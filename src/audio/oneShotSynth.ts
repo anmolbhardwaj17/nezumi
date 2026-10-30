@@ -61,7 +61,7 @@ export function oneShotClass(id: string): OneShotClass | null {
 }
 
 /** One-pole low pass in place. */
-function lowPass(x: Float32Array, hz: number, rate: number): void {
+export function lowPass(x: Float32Array, hz: number, rate: number): void {
   const a = 1 - Math.exp((-2 * Math.PI * hz) / rate);
   let y = 0;
   for (let i = 0; i < x.length; i++) {
@@ -71,7 +71,7 @@ function lowPass(x: Float32Array, hz: number, rate: number): void {
 }
 
 /** One-pole high pass in place. */
-function highPass(x: Float32Array, hz: number, rate: number): void {
+export function highPass(x: Float32Array, hz: number, rate: number): void {
   const a = Math.exp((-2 * Math.PI * hz) / rate);
   let px = 0;
   let y = 0;
@@ -83,14 +83,14 @@ function highPass(x: Float32Array, hz: number, rate: number): void {
   }
 }
 
-function noise(n: number, r: () => number): Float32Array {
+export function noise(n: number, r: () => number): Float32Array {
   const x = new Float32Array(n);
   for (let i = 0; i < n; i++) x[i] = r() * 2 - 1;
   return x;
 }
 
 /** Adds a decaying sine (Hz, amplitude, decay seconds) at sample `at`, optionally gliding by `glide` of its pitch. */
-function ring(x: Float32Array, at: number, hz: number, amp: number, tau: number, rate: number, glide = 0): void {
+export function ring(x: Float32Array, at: number, hz: number, amp: number, tau: number, rate: number, glide = 0): void {
   const len = Math.min(x.length - at, Math.round(tau * 6 * rate));
   let ph = 0;
   const att = Math.max(1, Math.round(0.0015 * rate));
@@ -101,7 +101,7 @@ function ring(x: Float32Array, at: number, hz: number, amp: number, tau: number,
 }
 
 /** Adds a short noise burst (decay seconds) through a band, at sample `at`. */
-function burst(x: Float32Array, at: number, amp: number, tau: number, lo: number, hi: number, rate: number, r: () => number): void {
+export function burst(x: Float32Array, at: number, amp: number, tau: number, lo: number, hi: number, rate: number, r: () => number): void {
   const len = Math.min(x.length - at, Math.round(tau * 6 * rate));
   if (len <= 0) return;
   const b = noise(len, r);
@@ -111,7 +111,7 @@ function burst(x: Float32Array, at: number, amp: number, tau: number, lo: number
 }
 
 /** Scales the peak to `peak` and fades both ends (5 ms in, 40 ms out) so a take never clicks. */
-function finish(x: Float32Array, peak: number, rate: number): Float32Array {
+export function finish(x: Float32Array, peak: number, rate: number): Float32Array {
   let m = 0;
   for (let i = 0; i < x.length; i++) m = Math.max(m, Math.abs(x[i] as number));
   const k = m > 0 ? peak / m : 0;

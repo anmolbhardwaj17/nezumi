@@ -192,6 +192,8 @@ export interface ProbeOneShot {
   rate?: number;
   /** A delivered file (true) or the synthesized blip or foley placeholder (false). */
   file: boolean;
+  /** P5-052: the gameplay sound kit class it played (no file), e.g. `chomp`, `crack`. */
+  synth?: string;
   /** Below audible after the volumes, so nothing played. */
   skipped?: true;
   /** P2B-014: occlusion tested when it started (positioned one-shots), its low-pass cutoff (Hz); P2B-013: its reverb send. */
@@ -226,6 +228,8 @@ export interface ProbeState {
   };
   loops: ProbeLoop[];
   oneShots: ProbeOneShot[];
+  /** P5-052: gameplay kit counters: class takes and sfx loop beds started, plays the voice cap dropped, blips, class voices held. */
+  kit?: { synth: number; capped: number; blips: number; voices: number };
   /** P2B-013: the wet bus (`ReverbBus.probe`): space, wet level, decay, IR in use, convolvers alive, fade. */
   reverb: ReverbProbe;
   /** P2B-014: the occlusion schedule's rays and CPU cost per frame. */
@@ -238,7 +242,7 @@ export interface ProbeState {
 }
 
 export type AudioLogEvent =
-  | { t: number; type: 'sfx:play'; id: string; pos: Vec3Tuple | null; gain: number; surface?: string; rate?: number; skipped?: true; occlusion?: number; cutoff?: number; send?: number }
+  | { t: number; type: 'sfx:play'; id: string; pos: Vec3Tuple | null; gain: number; surface?: string; rate?: number; synth?: string; skipped?: true; occlusion?: number; cutoff?: number; send?: number }
   | { t: number; type: 'loop:start' | 'loop:stop' | 'ambience:start' | 'ambience:stop'; id: string; pos?: Vec3Tuple | null; gain?: number }
   | { t: number; type: 'music:change'; track: string | null; from: string | null }
   | { t: number; type: 'context'; state: ProbeContextState }

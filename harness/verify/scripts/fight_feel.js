@@ -31,6 +31,16 @@ const since = (t, type) => D.events().filter((e) => e.t > t && (!type || e.type 
 const flat = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
 const r3 = (n) => (typeof n === 'number' ? Math.round(n * 1000) / 1000 : n);
 const fail = (reason, extra = {}) => ({ ok: false, reason, log, ...extra });
+
+/** P5-052: the fight's sfx since the last drain of the audio log: chomp and crack counts, ids in order, and any on the wrong class. */
+const WANT_CLASS = { sfx_combat_bite: 'chomp', sfx_combat_block: 'chomp', sfx_takedown_bite: 'chomp', sfx_combat_finisher: 'crack', sfx_combat_hit_heavy: 'crack' };
+function fightSounds() {
+  const ev = D.audio('log').events.filter((e) => e.type === 'sfx:play' && WANT_CLASS[e.id]);
+  // No `synth` on an event: a delivered file played (the file wins over the kit), so the counts are not judged.
+  const wrong = ev.filter((e) => e.synth && e.synth !== WANT_CLASS[e.id]).map((e) => `${e.id}:${e.synth}`);
+  const files = ev.filter((e) => !e.synth).length;
+  return { chomp: ev.filter((e) => e.synth === 'chomp').length, crack: ev.filter((e) => e.synth === 'crack').length, files, ids: ev.map((e) => `${e.id}:${e.synth || 'file'}@${e.t.toFixed(2)}`), wrong };
+}
 const DT = 1 / 60;
 /** The move stick (camera relative) toward a world point. */
 const stickTo = (to) => {
@@ -187,6 +197,8 @@ if (C.case === 'feedback') {
   await S.freshStart('start', 0.5);
   D.region('health', { refill: true });
   const t0 = mark();
+  // P5-052: the audio probe's log from here on (the call drains it): every bite and hit plays a gameplay kit class.
+  D.audio('log');
   const p0 = player();
   const fwd = [Math.sin(p0.yaw), Math.cos(p0.yaw)];
   const ahead = (m) => [p0.pos[0] + fwd[0] * m, p0.pos[1], p0.pos[2] + fwd[1] * m];
@@ -359,8 +371,21 @@ if (C.case === 'feedback') {
     finisher: { finisher: !!finHit.data.finisher, stop: finHit.data.stop, pop: finPop, health: finHealth, popReadAfter: finPopAt },
     telegraphFar: { dist: far ? r3(flat(far.pos, p2.pos)) : null, flash: far ? far.flash : null, phase: far ? far.phase : null, hudMark: farHud ? farHud.windup : null, ring: farRing },
     feel: ev.filter((e) => e.type === 'fight:feel').map((e) => `${e.data.kind}:${e.data.sec}:${e.data.why}`),
+    sound: fightSounds(),
+    kit: D.audio('state').kit,
+    context: D.audio('state').context.state,
   };
   const bad = [];
+  // P5-052: the bites (a blocked bite too) chomp, the lunge that breaks the guard and the finisher crack, one per hit stop.
+  const snd = metrics.sound;
+  if (snd.wrong.length) bad.push(`fight sounds on the wrong class: ${snd.wrong.join(', ')}`);
+  const stops = metrics.feel.filter((f) => f.startsWith('hitstop')).length;
+  // With a running context the takes really played (the bus's counter), and no fight sound blipped.
+  if (metrics.context === 'running' && !(metrics.kit && metrics.kit.synth >= snd.chomp + snd.crack)) bad.push(`the kit played ${JSON.stringify(metrics.kit)} for ${snd.chomp + snd.crack} hit sounds`);
+  if (!snd.files) {
+    if (!(snd.chomp >= 2) || !(snd.crack >= 2) || !snd.ids.some((i) => i.startsWith('sfx_combat_finisher:crack'))) bad.push(`fight sounds: chomp ${snd.chomp}, crack ${snd.crack} (${snd.ids.join(', ')})`);
+    if (snd.chomp + snd.crack < stops) bad.push(`${stops} hit stops but ${snd.chomp + snd.crack} chomp or crack sounds`);
+  }
   rows.forEach((r, i) => {
     if (!(r.hitStopAsked > 0)) bad.push(`hit ${i + 1}: no hit stop asked`);
     if (!(r.heldFrames >= (r.blocked ? 1 : 2))) bad.push(`hit ${i + 1}: the hit stop held ${r.heldFrames} frames`);

@@ -266,7 +266,7 @@ Every region also gets the look and life layer (baked light, AO, a colour grade,
 
 ## Audio
 
-Music: ambient lo-fi/jazz-noir loops per chapter, a tension layer that rises with detection, chase and boss tracks. SFX by id from `harness/requests/sfx.json`. Voice lines by id from `harness/requests/voice.json`. Positional audio for AI barks and environment loops. If a file is missing, the game plays a short synthesized placeholder blip (or nothing for voice, with subtitles always shown); ambience, claw foley and music have procedural placeholders. The mix, reverb spaces, occlusion, foley surfaces and music states: TECH.md "Audio standard".
+Music: ambient lo-fi/jazz-noir loops per chapter, a tension layer that rises with detection, chase and boss tracks. SFX by id from `harness/requests/sfx.json`. Voice lines by id from `harness/requests/voice.json`. Positional audio for AI barks and environment loops. If a file is missing, a gameplay sound plays a synthesized take of its class (P5-052: thud, chomp, crack, squeak, whoosh, clink, chime, splash, rattle, buzz, hiss, growl, creak, click), voice plays nothing (subtitles always shown), and ambience, claw foley and music have procedural placeholders. A delivered file always replaces the placeholder. The mix, reverb spaces, occlusion, foley surfaces and music states: TECH.md "Audio standard".
 
 ## Accessibility
 

@@ -5,6 +5,8 @@ import { OneShotScheduler, type OneShotDef, type OneShotPlay } from './oneShots'
 import { oneShotBuffer, oneShotClass, oneShotTake } from './oneShotSynth';
 import { placeholderBuffer, placeholderLoop } from './placeholders';
 import { blipFor } from './blip';
+import { Sfx_IDS } from '../assets/ids.generated';
+import { SFX_LOOP_MIX, SFX_RATE, SFX_SYNTH_MIX, SfxVoiceCap, placeholderRoute, playJitter, sfxClassBuffer, type SfxClass } from './sfxSynth';
 import { FOLEY_FILE_CUTOFF, foleyBases, foleyPlayGain, isFoleyId, VARIANTS } from './foley';
 import { foleyBuffer } from './placeholders';
 import { SURFACES } from '../systems/noise';
@@ -78,6 +80,9 @@ interface LoopEntry {
   send: number;
 }
 
+/** P5-052: the gameplay ids whose class takes are made ahead in idle callbacks (fights, the rat, pickups, keypads, throws). */
+const SYNTH_PREWARM = /^sfx_(combat_|rat_|takedown_|parry_|shield_|keypad_|coin_|throw_|pellet_|swim_|pup_|kobu_|ui_)/;
+
 /** One-shots the probe keeps (sim seconds). */
 const ONE_SHOT_SEC = 5;
 const ONE_SHOT_MAX = 400;
@@ -114,7 +119,8 @@ const SILENT_VOICE: VoiceHandle = { real: false, duration: Promise.resolve(null)
 
 /**
  * Game audio. Channels: master, music, sfx, voice, ambience (0..1 volumes). Ids refer to delivered files in the asset
- * manifest. A missing sfx file plays a soft synthesized blip, a missing voice file plays nothing, music and ambience
+ * manifest. A missing sfx file plays its placeholder (P5-052: a gameplay class take, `sfxSynth.ts`; foley, ambience takes
+ * and stingers have their own; the soft blip only for an id nothing covers), a missing voice file plays nothing, music and ambience
  * with no file are silent. Nothing here ever requests a file that is not in the manifest, so no network error and no
  * console output.
  */
@@ -132,7 +138,11 @@ export class AudioBus {
   readonly musicDirector: MusicDirector;
   private readonly musicPlayer: MusicPlayer;
   /** Counters for tests and the debug overlay. */
-  readonly stats = { blips: 0, files: 0, voiceMissing: 0, foley: 0, ambienceShots: 0 };
+  readonly stats = { blips: 0, files: 0, voiceMissing: 0, foley: 0, ambienceShots: 0, synth: 0, synthCapped: 0 };
+  /** P5-052: the gameplay class voices sounding (for the cap's steals) and the cap itself; `synthPlays` numbers the plays (jitter). */
+  private readonly synthCap = new SfxVoiceCap();
+  private readonly synthVoices = new Map<number, { src: AudioBufferSourceNode; gain: GainNode; end: number }>();
+  private synthPlays = 0;
   /**
    * P2B-018: the region's random one-shots (train, bell, thunder...), scheduled on sim time each step; they play on the
    * ambience channel with the camera's distance and pan, like the mixer's loops.
@@ -506,10 +516,13 @@ export class AudioBus {
     const occ = !opts.loop && !skipped && opts.pos ? this.occlusion.oneShot(opts.pos) : OPEN;
     const send = sendFor(id);
     const rate = opts.rate !== undefined && Number.isFinite(opts.rate) && opts.rate > 0 ? opts.rate : 1;
-    if (!opts.loop) this.recordShot(id, gain, opts.pos ?? null, opts.surface, skipped, occ, send, rate);
+    const url = this.deps.urlFor(id);
+    // P5-052: the placeholder class an id with no file plays (the probe's `synth`); a delivered file always wins.
+    const route = url ? null : placeholderRoute(id);
+    const synth = route?.kind === 'gameplay' ? route.cls : undefined;
+    if (!opts.loop) this.recordShot(id, gain, opts.pos ?? null, opts.surface, skipped, occ, send, rate, synth);
     if (skipped) return;
     if (opts.loop) return this.startLoop(id, opts.gain ?? 1, opts.pos ?? null);
-    const url = this.deps.urlFor(id);
     if (url && isFoleyId(id)) {
       // P3-048: a delivered foley file plays through the foley chain (level, low pass, occlusion, send), not Howler.
       this.stats.files++;
@@ -523,19 +536,88 @@ export class AudioBus {
         s.play();
       });
     } else if (isFoleyId(id) && this.foley(id, gain * occ.gain, { cutoff: occ.cutoff, send, rate, ...(opts.surface ? { surface: opts.surface } : {}) })) return;
-    else if ((id.startsWith('sfx_drip_') || id.startsWith('sfx_creature_') || id.startsWith('sfx_clutter_') || id.startsWith('sfx_steel_ball_') || id.startsWith('sfx_ball_box_')) && this.playTake(id, gain * occ.gain, occ.cutoff, send, opts.pos)) return;
+    // P5-052: a gameplay id plays its class take; an id with a fitting ambience one-shot take (drips, creatures, clutter,
+    // steel balls, a far train, a bell, a mew) plays that; only an id nothing covers (or a test context) blips.
+    else if (synth && this.playClass(id, synth, gain * occ.gain, occ.cutoff, send, opts.pos)) return;
+    else if (this.playTake(id, gain * occ.gain, occ.cutoff, send, opts.pos)) return;
     else this.blip(id, gain * occ.gain, { cutoff: occ.cutoff, send });
   }
 
-  private recordShot(id: string, gain: number, pos: Vec3Tuple | null, surface: string | undefined, skipped: boolean, occ: OcclusionValue, send: number, rate = 1): void {
+  /**
+   * P5-052: a gameplay sfx's class take (`sfxSynth.ts`) at `SFX_SYNTH_MIX` under its gain, with this play's pitch and
+   * level jitter, through the occlusion low pass, panned from the camera, with its reverb send. The voice cap drops a
+   * repeat of the id inside 30 ms and steals the oldest voice of a full class (a 15 ms fade). False when the context
+   * cannot play buffers (test fakes: the caller falls through to the blip).
+   */
+  private playClass(id: string, cls: SfxClass, heard: number, cutoff: number, send: number, pos: Vec3Tuple | null | undefined): boolean {
+    const ctx = this.getContext();
+    if (!ctx) return true;
+    if (typeof ctx.createBufferSource !== 'function' || typeof ctx.createBuffer !== 'function') return false;
+    const buf = sfxClassBuffer(ctx, id);
+    if (!buf) return false;
+    const j = playJitter(id, this.synthPlays++);
+    const now = ctx.currentTime;
+    const dur = Number.isFinite(buf.duration) ? buf.duration : buf.length / SFX_RATE;
+    const end = now + dur / j.rate;
+    for (const [k, v] of this.synthVoices) if (v.end <= now) this.synthVoices.delete(k);
+    const adm = this.synthCap.admit(cls, id, now, end - now);
+    if (!adm) {
+      this.stats.synthCapped++;
+      return true;
+    }
+    for (const k of adm.steal) {
+      const v = this.synthVoices.get(k);
+      this.synthVoices.delete(k);
+      if (!v) continue;
+      try {
+        v.gain.gain.setTargetAtTime(0, now, 0.005);
+        v.src.stop(now + 0.03);
+      } catch {
+        // already ended
+      }
+    }
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.playbackRate.value = j.rate;
+    const g = ctx.createGain();
+    g.gain.value = Math.min(1.5, heard) * SFX_SYNTH_MIX * j.gain;
+    let head: AudioNode = src;
+    if (cutoff < 19000 && typeof ctx.createBiquadFilter === 'function') {
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = cutoff;
+      lp.Q.value = 0.5;
+      src.connect(lp);
+      head = lp;
+    }
+    head.connect(g);
+    let out: AudioNode = g;
+    if (pos && typeof ctx.createStereoPanner === 'function') {
+      const cam = this.ambience.listenerPose();
+      const pan = ctx.createStereoPanner();
+      pan.pan.value = panFor({ pos: cam.pos, forward: cam.forward, up: [0, 1, 0] }, pos);
+      g.connect(pan);
+      out = pan;
+    }
+    out.connect(this.output(ctx));
+    const sg = this.sharedSend(ctx, send);
+    if (sg) g.connect(sg);
+    src.start();
+    this.synthVoices.set(adm.key, { src, gain: g, end });
+    this.stats.synth++;
+    return true;
+  }
+
+  private recordShot(id: string, gain: number, pos: Vec3Tuple | null, surface: string | undefined, skipped: boolean, occ: OcclusionValue, send: number, rate = 1, synth?: SfxClass): void {
     const t = this.now();
     const file = this.deps.urlFor(id) !== null;
     const occFields = pos && !skipped ? { occlusion: r4(occ.occlusion), cutoff: Math.round(occ.cutoff) } : {};
     const rateField = rate !== 1 ? { rate: r4(rate) } : {};
-    const shot: ProbeOneShot = { id, t, gain: r4(gain), pos, file, ...(surface ? { surface } : {}), ...rateField, ...(skipped ? { skipped: true as const } : {}), ...occFields, send };
+    const synthField = synth ? { synth } : {};
+    const shot: ProbeOneShot = { id, t, gain: r4(gain), pos, file, ...(surface ? { surface } : {}), ...rateField, ...synthField, ...(skipped ? { skipped: true as const } : {}), ...occFields, send };
     this.oneShots.push(shot);
     while (this.oneShots.length > ONE_SHOT_MAX || (this.oneShots.length > 0 && (this.oneShots[0] as ProbeOneShot).t < t - ONE_SHOT_SEC)) this.oneShots.shift();
-    this.log.push({ t, type: 'sfx:play', id, pos, gain: r4(gain), ...(surface ? { surface } : {}), ...rateField, ...(skipped ? { skipped: true as const } : {}), ...occFields, send });
+    this.log.push({ t, type: 'sfx:play', id, pos, gain: r4(gain), ...(surface ? { surface } : {}), ...rateField, ...synthField, ...(skipped ? { skipped: true as const } : {}), ...occFields, send });
   }
 
   /**
@@ -643,6 +725,30 @@ export class AudioBus {
     else setTimeout(run, 0);
   }
 
+  /**
+   * P5-052: makes the class takes of the sounds a fight, a pickup or a keypad plays first (`SYNTH_PREWARM`), one per idle
+   * callback after the context exists, so the first bite's hit stop never waits on a synthesis (about 0.5 to 2 ms a take).
+   * Other gameplay ids are made on first use.
+   */
+  private prewarmSynth(ctx: AudioContext): void {
+    const ids = Sfx_IDS.filter((id) => SYNTH_PREWARM.test(id) && placeholderRoute(id).kind === 'gameplay' && this.deps.urlFor(id) === null);
+    const idle = typeof window !== 'undefined' ? (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback : undefined;
+    let i = 0;
+    const next = (): void => {
+      const id = ids[i++];
+      if (!id) return;
+      try {
+        sfxClassBuffer(ctx, id);
+      } catch {
+        return; // a context that cannot make buffers blips instead
+      }
+      if (typeof idle === 'function') idle(next, { timeout: 2000 });
+      else setTimeout(next, 0);
+    };
+    if (typeof idle === 'function') idle(next, { timeout: 2000 });
+    else setTimeout(next, 0);
+  }
+
   private startLoop(id: string, base: number, pos: Vec3Tuple | null): void {
     if (this.loops.has(id)) return;
     const channel = this.channelOf(id);
@@ -684,8 +790,45 @@ export class AudioBus {
       this.loops.set(id, entry);
       return;
     }
-    // No file: a slow soft blip train stands in for the loop (each blip at the volumes, distance and occlusion of its moment).
     const send = sendFor(id, channel);
+    // P5-052: no file: the placeholder bed of the id's class (`placeholders.ts`, the ambience loops' synth) loops at the
+    // volumes, distance and occlusion of each step, started once a context exists. A context that cannot play buffers
+    // (test fakes) keeps the old slow blip train.
+    const ctx0 = this.getContext();
+    const canBuffer = (c: AudioContext): boolean => typeof c.createBufferSource === 'function' && typeof c.createBuffer === 'function';
+    if (!ctx0 || canBuffer(ctx0)) {
+      let node: { src: AudioBufferSourceNode; gain: GainNode; lp: BiquadFilterNode | null } | null = null;
+      const entry: LoopEntry = {
+        stop: () => {
+          try {
+            node?.src.stop();
+          } catch {
+            // never started
+          }
+          node = null;
+        },
+        pos,
+        base,
+        gain,
+        channel,
+        occ: OPEN,
+        send,
+        refresh: () => {
+          entry.gain = this.gainFor(id, base, pos);
+          if (!node) {
+            const ctx = this.getContext();
+            if (ctx && canBuffer(ctx)) node = this.startBed(ctx, id, send);
+          }
+          if (!node) return;
+          node.gain.gain.value = Math.min(1.5, entry.gain * entry.occ.gain) * SFX_LOOP_MIX;
+          if (node.lp) node.lp.frequency.value = Math.min(20000, entry.occ.cutoff);
+        },
+      };
+      this.loops.set(id, entry);
+      entry.refresh?.();
+      return;
+    }
+    // No buffers: a slow soft blip train stands in for the loop (each blip at the volumes, distance and occlusion of its moment).
     this.blip(id, gain, { send });
     const entry: LoopEntry = { stop: () => clearInterval(timer), pos, base, gain, channel, occ: OPEN, send };
     const timer = setInterval(() => {
@@ -693,6 +836,31 @@ export class AudioBus {
       if (entry.gain > 0.0005) this.blip(id, entry.gain * entry.occ.gain, { cutoff: entry.occ.cutoff, send });
     }, 280);
     this.loops.set(id, entry);
+  }
+
+  /** P5-052: an sfx loop's placeholder bed: the looping buffer, a low pass for occlusion, its gain and the reverb send. */
+  private startBed(ctx: AudioContext, id: string, send: number): { src: AudioBufferSourceNode; gain: GainNode; lp: BiquadFilterNode | null } {
+    const src = ctx.createBufferSource();
+    src.buffer = placeholderBuffer(ctx, id);
+    src.loop = true;
+    const gain = ctx.createGain();
+    gain.gain.value = 0;
+    let head: AudioNode = src;
+    let lp: BiquadFilterNode | null = null;
+    if (typeof ctx.createBiquadFilter === 'function') {
+      lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = 20000;
+      lp.Q.value = 0.5;
+      src.connect(lp);
+      head = lp;
+    }
+    head.connect(gain).connect(this.output(ctx));
+    const sg = this.sharedSend(ctx, send);
+    if (sg) gain.connect(sg);
+    src.start();
+    this.stats.synth++;
+    return { src, gain, lp };
   }
 
   stopLoop(id: string): void {
@@ -928,6 +1096,8 @@ export class AudioBus {
       meter: this.meter(),
       muted: this.muted,
       volumes: { ...this.volumes },
+      // P5-052: what the placeholders played (class takes and beds, voices the cap dropped, blips).
+      kit: { synth: this.stats.synth, capped: this.stats.synthCapped, blips: this.stats.blips, voices: this.synthVoices.size },
     };
   }
 
@@ -1023,6 +1193,7 @@ export class AudioBus {
       if (ctx.state === 'suspended') void ctx.resume().catch(() => undefined);
       this.output(ctx);
       this.prewarmFoley(ctx);
+      this.prewarmSynth(ctx);
       return ctx;
     } catch {
       return null;

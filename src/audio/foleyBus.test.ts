@@ -46,8 +46,11 @@ describe('claw foley on the bus (P2B-015)', () => {
     expect(bus.stats.foley).toBe(1);
     const ev = bus.drainLog().events[0];
     expect(ev).toMatchObject({ type: 'sfx:play', id: 'sfx_rat_step_metal_a', surface: 'metal', rate: 1.04, send: 0.3 });
-    // Other ids keep the blip.
+    // P5-052: other gameplay ids play their class take (the pickup's chime); only an id nothing covers blips.
     events.emit('sfx:play', { id: 'sfx_rat_pickup', pos: [0, 0, 0] });
+    expect(f.oscillators).toBe(0);
+    expect(f.sources).toHaveLength(2);
+    events.emit('sfx:play', { id: 'sfx_not_a_registered_id' as never, pos: [0, 0, 0] });
     expect(f.oscillators).toBe(1);
   });
 

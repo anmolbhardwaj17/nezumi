@@ -230,6 +230,8 @@ if (C.case === 'seq_bite' || C.case === 'seq_lunge') {
   D.setCamera({ pos: [a[0] - 0.7, 0.12, mid], target: [a[0], 0.055, mid] });
   await S.waitSim(0.5);
   const t = await S.holdAt(S.clock().t + 1 / 60);
+  // P5-052: the audio probe's log from the windup on (the call drains it).
+  D.audio('log');
   D.region('rivals', { op: 'windup', id: 'grunt_seq', attack });
   const len = attack === 'bite' ? 0.35 + 0.15 : 0.6 + 0.3;
   const n = 7;
@@ -242,12 +244,25 @@ if (C.case === 'seq_bite' || C.case === 'seq_lunge') {
     await S.shot(`combat_seq_${attack}_${i + 1}`);
   }
   S.release();
+  // P5-052: the snap's sounds: the windup squeal (squeak) or growl, the strike's whoosh, and a bite that meets Haru chomps.
+  await S.waitSim(0.3);
+  const sounds = D.audio('log').events.filter((e) => e.type === 'sfx:play' && !/^sfx_rat_(step|land|skid|climb|ledge|balance|wade|gnaw_bite|rustle)_/.test(e.id)).map((e) => ({ id: e.id, synth: e.synth || null, t: Number(e.t.toFixed(3)) }));
   D.region('rivals', { op: 'remove' });
   D.hud(true);
   note(`frames ${frames.map((f) => `${f.n}:${f.phase}@${f.t}`).join(' ')}`);
+  note(`sounds ${sounds.map((x) => `${x.id}:${x.synth}@${x.t}`).join(' ')}`);
   const phases = new Set(frames.map((f) => f.phase));
-  if (!phases.has('windup') || !phases.has('strike')) return fail(`the sequence missed the windup or the strike (${[...phases].join(',')})`, { frames });
-  return { ok: true, frames, log };
+  if (!phases.has('windup') || !phases.has('strike')) return fail(`the sequence missed the windup or the strike (${[...phases].join(',')})`, { frames, sounds });
+  const want = attack === 'bite' ? { sfx_rat_squeal_windup: 'squeak', sfx_combat_whoosh: 'whoosh' } : { sfx_dobu_growl_crouch: 'growl', sfx_rat_lunge: 'whoosh' };
+  const files = sounds.some((x) => !x.synth);
+  for (const [id, cls] of Object.entries(want)) {
+    const got = sounds.find((x) => x.id === id);
+    if (!got) return fail(`no ${id} in the ${attack} sequence`, { frames, sounds });
+    if (!files && got.synth !== cls) return fail(`${id} played ${got.synth}, want ${cls}`, { frames, sounds });
+  }
+  const bite = sounds.find((x) => x.id === 'sfx_combat_bite');
+  if (attack === 'bite' && !files && !(bite && bite.synth === 'chomp')) return fail(`the grunt's bite did not chomp (${JSON.stringify(sounds)})`, { frames, sounds });
+  return { ok: true, frames, sounds, log };
 }
 
 if (C.case === 'music') {
