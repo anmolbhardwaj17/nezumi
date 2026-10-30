@@ -6,12 +6,17 @@ import { GADOSHITA_ANCHORS } from '../../world/regions/gadoshita/layout';
 import { SHOTENGAI_ANCHORS } from '../../world/regions/shotengai/layout';
 import type { MissionScriptHost } from '../runtime/def';
 import { scriptHostDefaults } from '../runtime/testHost';
-import { AMBUSH_HOLD, AMBUSH_ID, AMBUSH_RESTART_HOLD, BEATEN_ID, EV, FAST_LOSE, FIGHT_OPEN_CAP, FIGHT_OPEN_MAX, KEEP, LANE_LINE, M17, STALL_SCRAPS, TAIL_IDS } from './data';
-import { createM17Script, FIGHT_HINT_ID, FIGHT_OPEN_ID } from './script';
+import type { AudioBus } from '../../audio/audioBus';
+import { DialogueSystem } from '../../narrative/dialogueSystem';
+import { LINE_GAP_SEC } from '../../narrative/dialogue';
+import { loadDialogue } from '../../narrative/dialogueData';
+import type { QueuePlayer } from '../../narrative/queue';
+import { AMBUSH_HOLD, AMBUSH_ID, AMBUSH_RESTART_HOLD, BEATEN_ID, EV, FAST_LOSE, FIGHT_OPEN_CAP, FIGHT_OPEN_MAX, KEEP, LANE_LINE, LUNGE_LINE_HOLD, M17, STALL_SCRAPS, TAIL_IDS } from './data';
+import { createM17Script, FIGHT_HINT_ID, FIGHT_OPEN_ID, M17_INSTRUCTIONS, M17_LINE_OBJECTIVES } from './script';
 
 /** A fake host for the M17 director: the region, the objective, the rat's feet, the rivals, what the script did. */
-function setup(opts: { current?: string; region?: string; done?: string[]; kept?: string[]; fresh?: boolean; elapsed?: number } = {}) {
-  const bus = new EventBus<GameEvents>();
+function setup(opts: { current?: string; region?: string; done?: string[]; kept?: string[]; fresh?: boolean; elapsed?: number; bus?: EventBus<GameEvents>; dialogue?: QueuePlayer } = {}) {
+  const bus = opts.bus ?? new EventBus<GameEvents>();
   const events: Array<{ type: string; data: Record<string, unknown> }> = [];
   bus.on('mission:event', (e) => events.push({ type: e.type, data: (e.data ?? {}) as Record<string, unknown> }));
   const delivered: Array<{ id: string; at: string }> = [];
@@ -36,7 +41,7 @@ function setup(opts: { current?: string; region?: string; done?: string[]; kept?
   const host: MissionScriptHost = {
     ...scriptHostDefaults(),
     bus,
-    dialogue: {
+    dialogue: opts.dialogue ?? {
       active: false,
       play: (id: string): Promise<boolean> => {
         st.played.push(id);
@@ -227,6 +232,180 @@ describe('M17 director (P3-033)', () => {
     expect(s.st.played).not.toContain('M17_bite');
     expect(s.st.played).not.toContain('M17_lunge');
     s.script.dispose();
+  });
+
+  /** P5-051 attempt 2: the real dialogue system (lines timed in game time) and the line log with the clock. */
+  const realDialogue = async () => {
+    // The game loads the mission's file before the fight; here the async import must finish before the first step.
+    await loadDialogue('M17_lunge');
+    const bus = new EventBus<GameEvents>();
+    const audio = { voice: () => ({ real: false, duration: Promise.resolve(null), stop() {} }) } as unknown as AudioBus;
+    const sys = new DialogueSystem(bus, audio, { show() {}, hide() {}, fadeOut() {} });
+    const s = setup({ current: M17.fight, region: 'gadoshita', done: [M17.notice, M17.lose, M17.exit, M17.lane], bus, dialogue: sys });
+    const lines: Array<{ id: string | null; at: number; seconds: number }> = [];
+    bus.on('dialogue:line', (e) => lines.push({ id: e.line ?? null, at: s.st.elapsed, seconds: e.seconds ?? 0 }));
+    let stops = 0;
+    const stop = sys.stop.bind(sys);
+    sys.stop = (): void => {
+      stops++;
+      stop();
+    };
+    const tick = async (sec = 1 / 60): Promise<void> => {
+      sys.tick(sec);
+      step(s, sec);
+      await Promise.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
+    };
+    const grunt = (alive: boolean, health: number, stunned = false): void => {
+      s.st.info = [{ id: AMBUSH_ID, alive, health, max: 3, stunned } as unknown as RivalInfo];
+    };
+    return { s, sys, lines, tick, grunt, stops: () => stops };
+  };
+  /** Every line shown stayed up its read time before the next one (the runtime's cut rule, lesson lines aside). */
+  const cuts = (lines: ReadonlyArray<{ id: string | null; at: number; seconds: number }>, lesson: (id: string | null) => boolean): string[] => {
+    const out: string[] = [];
+    for (let i = 1; i < lines.length; i++) {
+      const a = lines[i - 1] as { id: string | null; at: number; seconds: number };
+      const b = lines[i] as { id: string | null; at: number; seconds: number };
+      if (!lesson(a.id) && b.at - a.at < a.seconds - 0.05) out.push(`${a.id} up ${(b.at - a.at).toFixed(2)} of ${a.seconds.toFixed(2)}, then ${b.id}`);
+    }
+    return out;
+  };
+
+  it('P5-051: a lunge, then beaten 0.15 s later: "Lunge! Take that!" is not cut, the lunge lesson is dropped, his line follows it', async () => {
+    const t = await realDialogue();
+    t.grunt(true, 3);
+    await t.tick();
+    // The lesson on screen; end it as the fight's first lunge lands (he is stunned at 1 health).
+    t.sys.stop();
+    await t.tick();
+    t.grunt(true, 1);
+    t.s.bus.emit('mission:event', { type: 'lunge_hit', data: { target: AMBUSH_ID } });
+    for (let i = 0; i < 3; i++) await t.tick();
+    expect(t.sys.currentLineId).toBe('M17_370');
+    const lungeAt = t.lines.find((l) => l.id === 'M17_370')?.at as number;
+    while (t.s.st.elapsed < lungeAt + 0.15) await t.tick();
+    // The finisher bite beats him 0.15 s into Haru's line.
+    t.grunt(false, 0);
+    const stopsBefore = t.stops();
+    t.s.bus.emit('mission:event', { type: 'bite_hit', data: { target: AMBUSH_ID } });
+    t.s.bus.emit('mission:event', { type: 'dobu_beaten', data: { id: AMBUSH_ID } });
+    const beatenAt = t.s.st.elapsed;
+    for (let i = 0; i < 60 * 4; i++) await t.tick();
+    expect(t.stops()).toBe(stopsBefore);
+    const ids = t.lines.map((l) => l.id);
+    expect(ids).not.toContain('M17_380');
+    expect(ids).not.toContain('M17_360');
+    const i370 = ids.indexOf('M17_370');
+    expect(ids[i370 + 1]).toBe('M17_410');
+    const l370 = t.lines[i370] as { at: number; seconds: number };
+    const l410 = t.lines[i370 + 1] as { at: number };
+    // Haru's line stayed up its full read time; his line came right after it (2 s at most after he was beaten).
+    expect(l410.at - l370.at).toBeGreaterThanOrEqual(l370.seconds - 0.05);
+    expect(l410.at - beatenAt).toBeLessThan(l370.seconds + LINE_GAP_SEC + 0.1);
+    expect(cuts(t.lines, (id) => id !== null && Object.hasOwn(M17_INSTRUCTIONS, id))).toEqual([]);
+    t.s.script.dispose();
+  });
+
+  it('P5-051: a lunge stuns him, a finisher bite beats him 0.15 s later: the lunge lines never start, his line plays at once', async () => {
+    const t = await realDialogue();
+    t.grunt(true, 3);
+    await t.tick();
+    t.sys.stop();
+    await t.tick();
+    // The first lunge lands and stuns him at 1 health (the finisher window).
+    t.grunt(true, 1, true);
+    t.s.bus.emit('mission:event', { type: 'lunge_hit', data: { target: AMBUSH_ID } });
+    const lungeAt = t.s.st.elapsed;
+    while (t.s.st.elapsed < lungeAt + 0.15) await t.tick();
+    expect(t.sys.active).toBe(false);
+    // The finisher bite beats him.
+    t.grunt(false, 0);
+    t.s.bus.emit('mission:event', { type: 'bite_hit', data: { target: AMBUSH_ID } });
+    t.s.bus.emit('mission:event', { type: 'dobu_beaten', data: { id: AMBUSH_ID } });
+    await t.tick();
+    expect(t.sys.currentLineId).toBe('M17_410');
+    for (let i = 0; i < 60 * 3; i++) await t.tick();
+    const ids = t.lines.map((l) => l.id);
+    expect(ids).not.toContain('M17_370');
+    expect(ids).not.toContain('M17_380');
+    expect(ids).not.toContain('M17_360');
+    expect(cuts(t.lines, (id) => id !== null && Object.hasOwn(M17_INSTRUCTIONS, id))).toEqual([]);
+    t.s.script.dispose();
+  });
+
+  it('P5-051: the lunge lines wait out the stun, then play while he still fights', async () => {
+    const t = await realDialogue();
+    t.grunt(true, 3);
+    await t.tick();
+    t.sys.stop();
+    await t.tick();
+    t.grunt(true, 1, true);
+    t.s.bus.emit('mission:event', { type: 'lunge_hit', data: { target: AMBUSH_ID } });
+    const lungeAt = t.s.st.elapsed;
+    while (t.s.st.elapsed < lungeAt + 0.9) await t.tick();
+    expect(t.sys.active).toBe(false);
+    // The stun runs out with him still up: Haru's line now.
+    t.grunt(true, 1, false);
+    await t.tick();
+    expect(t.sys.currentLineId).toBe('M17_370');
+    // A stun that never ends (a missed read) holds the line at most LUNGE_LINE_HOLD s.
+    const u = await realDialogue();
+    u.grunt(true, 3);
+    await u.tick();
+    u.sys.stop();
+    await u.tick();
+    u.grunt(true, 1, true);
+    u.s.bus.emit('mission:event', { type: 'lunge_hit', data: { target: AMBUSH_ID } });
+    const at = u.s.st.elapsed;
+    while (u.sys.currentLineId !== 'M17_370' && u.s.st.elapsed < at + 3) await u.tick();
+    expect(u.s.st.elapsed - at).toBeGreaterThanOrEqual(LUNGE_LINE_HOLD - 0.02);
+    expect(u.s.st.elapsed - at).toBeLessThan(LUNGE_LINE_HOLD + 0.1);
+    t.s.script.dispose();
+    u.s.script.dispose();
+  });
+
+  it('P5-051: the lane flavour never starts in the fight; the first train window after it teaches the trains', async () => {
+    const s = setup({ current: M17.fight, region: 'gadoshita', done: [M17.notice, M17.lose, M17.exit, M17.lane] });
+    step(s);
+    const win = { zone: 'tracks', from: 'warning', to: 'window', clock: 0, start: 0, end: 4, factor: 0.3 };
+    s.bus.emit('noise:window', win);
+    s.bus.emit('hazard:zone', { id: 'smoke_a', kind: 'smoke', phase: 'enter', pos: [0, 0, 0] });
+    await Promise.resolve();
+    for (let i = 0; i < 5; i++) step(s);
+    expect(s.st.played).not.toContain('M17_train');
+    expect(s.st.played).not.toContain('M17_smoke');
+    expect(M17_LINE_OBJECTIVES['M17_train']).not.toContain(M17.fight);
+    s.advance(M17.deliver);
+    step(s);
+    s.bus.emit('noise:window', win);
+    await Promise.resolve();
+    for (let i = 0; i < 5; i++) step(s);
+    expect(s.st.played).toContain('M17_train');
+    s.script.dispose();
+  });
+
+  it('P5-051: the lunge that beats him says nothing; his line plays at once', async () => {
+    const t = await realDialogue();
+    t.grunt(true, 3);
+    await t.tick();
+    expect(t.sys.currentId).toBe(FIGHT_HINT_ID);
+    t.sys.stop();
+    await t.tick();
+    // The killing lunge on a free stage: his health is down before the event, his beaten event comes a step later.
+    t.grunt(false, 0);
+    t.s.bus.emit('mission:event', { type: 'lunge_hit', data: { target: AMBUSH_ID } });
+    await t.tick();
+    expect(t.sys.active).toBe(false);
+    t.s.bus.emit('mission:event', { type: 'dobu_beaten', data: { id: AMBUSH_ID } });
+    await t.tick();
+    expect(t.sys.currentLineId).toBe('M17_410');
+    for (let i = 0; i < 60 * 2; i++) await t.tick();
+    const ids = t.lines.map((l) => l.id);
+    expect(ids).not.toContain('M17_370');
+    expect(ids).not.toContain('M17_380');
+    t.s.script.dispose();
   });
 
   it('a restart at cp_fight puts the ambusher back with a short stare down; a knock out restart does not re-run the lane', () => {

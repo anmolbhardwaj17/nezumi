@@ -130,6 +130,13 @@ export const FIGHT_OPEN_CAP = 20;
 /** The fight beat ends when the beaten lines (M17.json `M17_beaten`) are over, or this long (s) after he was beaten. */
 export const BEATEN_ID = 'M17_beaten';
 export const BEATEN_MAX = 10;
+/**
+ * P5-051: Haru's "Lunge! Take that!" waits while the lunge's stun holds (the finisher window, 1 s), at most this long (s).
+ * A finisher in the window beats him: the line is dropped and his beaten line plays at once, with nothing to cut.
+ */
+export const LUNGE_LINE_HOLD = 1.5;
+/** P5-051: a story line on screen as he is beaten finishes first when at most this long (s) is left (he flees at 2.8 m/s). */
+export const STORY_FINISH_MAX = 2.2;
 export const AMBUSH_SPAWN: RivalSpec = { id: AMBUSH_ID, kind: 'grunt', group: 'm17_ambush', at: tracks('m17_ambush'), yaw: -Math.PI / 2, aware: true, hold: AMBUSH_HOLD };
 
 /**

@@ -31,11 +31,13 @@ import {
   KEEP,
   LANE_LINE,
   loseWayFor,
+  LUNGE_LINE_HOLD,
   M17,
   NEAR,
   NOTICE_LINE,
   NOTICE_MAX,
   NOTICE_WALK,
+  STORY_FINISH_MAX,
   SCRAP_RADIUS,
   SHUTTER_AT,
   STALL_AT,
@@ -93,6 +95,11 @@ export function composeFinale(file: unknown): DialogueDef {
 
 const IN_ARCADE = [M17.notice, M17.lose] as const;
 const UNDER_TRACKS = [M17.lane, M17.fight, M17.deliver] as const;
+/**
+ * P5-051: the lane's flavour (trains, smoke, the grills, the stall and its scraps) never starts during the fight: a story
+ * line on screen as he is beaten would hold his urgent line back (Ginko's train lines took 15 s, and he ran out of range).
+ */
+const LANE_TALK = [M17.lane, M17.deliver] as const;
 const ALL = [M17.notice, M17.lose, M17.exit, ...UNDER_TRACKS] as const;
 
 /**
@@ -120,12 +127,12 @@ export const M17_LINE_OBJECTIVES: Readonly<Record<string, readonly string[]>> = 
   M17_caught: [M17.lose],
   M17_retry: [...ALL],
   M17_idle: [M17.lose],
-  M17_train: [M17.exit, ...UNDER_TRACKS],
-  M17_train_warn: [M17.exit, ...UNDER_TRACKS],
-  M17_smoke: [...UNDER_TRACKS],
-  M17_heat_near: [...UNDER_TRACKS],
-  M17_heat_hurt: [...UNDER_TRACKS],
-  M17_stall: [M17.exit, ...UNDER_TRACKS],
+  M17_train: [M17.exit, ...LANE_TALK],
+  M17_train_warn: [M17.exit, ...LANE_TALK],
+  M17_smoke: [...LANE_TALK],
+  M17_heat_near: [...LANE_TALK],
+  M17_heat_hurt: [...LANE_TALK],
+  M17_stall: [M17.exit, ...LANE_TALK],
   M17_fight_start: [M17.fight],
   [FIGHT_OPEN_ID]: [M17.lane, M17.fight],
   [FIGHT_HINT_ID]: [M17.fight],
@@ -136,10 +143,10 @@ export const M17_LINE_OBJECTIVES: Readonly<Record<string, readonly string[]>> = 
   M17_hurt: [M17.fight],
   M17_low: [M17.fight],
   M17_beaten: [M17.fight, M17.deliver],
-  M17_scrap: [M17.exit, ...UNDER_TRACKS],
-  M17_tare: [M17.exit, ...UNDER_TRACKS],
-  M17_charcoal: [M17.exit, ...UNDER_TRACKS],
-  M17_tsukune: [M17.exit, ...UNDER_TRACKS],
+  M17_scrap: [M17.exit, ...LANE_TALK],
+  M17_tare: [M17.exit, ...LANE_TALK],
+  M17_charcoal: [M17.exit, ...LANE_TALK],
+  M17_tsukune: [M17.exit, ...LANE_TALK],
 };
 
 /**
@@ -162,6 +169,8 @@ export const M17_INSTRUCTIONS: Readonly<Record<string, readonly string[]>> = {
   M17_338: [M17.fight],
   M17_340: [M17.fight],
   M17_350: [M17.fight],
+  // P5-051: Ginko's bite lesson is an instruction like the dodge's and the lunge's (it ends when he is beaten).
+  M17_360: [M17.fight],
   M17_380: [M17.fight],
   M17_390: [M17.fight],
   M17_400: [M17.fight],
@@ -172,6 +181,11 @@ export const M17_INSTRUCTIONS: Readonly<Record<string, readonly string[]>> = {
 const REACTIONS = new Set(['M17_090', 'M17_100', 'M17_110', 'M17_120', 'M17_150', 'M17_190', 'M17_250', 'M17_260', 'M17_280', 'M17_290', 'M17_340', 'M17_350', 'M17_360', 'M17_370', 'M17_400', 'M17_410', 'M17_440', 'M17_450', 'M17_460']);
 /** The fight tutorial's events (the rival system's `mission:event`s): each plays Ginko's hint once a run. */
 const TUTORIAL = new Set(['combat_start', 'combat_telegraph', 'dodge_ok', 'bite_hit', 'lunge_hit']);
+/**
+ * P5-051: the fight's own dialogues (its opening, the lesson, the tutorial and hurt reactions). Once he is beaten they are
+ * stale: never queued again, and their lines still to come are refused, so his line follows the one on screen.
+ */
+const FIGHT_TALK = ['M17_telegraph', 'M17_dodge', 'M17_bite', 'M17_lunge', 'M17_hurt', 'M17_low'] as const;
 
 const flat = (a: Vec3Tuple, b: Vec3Tuple): number => Math.hypot(a[0] - b[0], a[2] - b[2]);
 
@@ -202,7 +216,10 @@ export function createM17Script(host: MissionScriptHost): MissionScript {
   /** When the ambush's opening lines started (P5-051: the lane's end counts from here). */
   let openAt: number | null = null;
   let crossedAt: number | null = null;
+  /** P5-051: the line on screen and its dialogue (a story line is never cut when he is beaten). */
+  let shown: { dialogue: string | null; line: string | null; end: number } | null = null;
   const offGiven = host.bus.on('dialogue:line', (e) => {
+    shown = { dialogue: e.dialogue ?? null, line: e.line ?? null, end: host.elapsed() + (e.seconds ?? 0) };
     given.shown(e.line);
     if (openAt === null && crossedAt !== null && e.line !== undefined && e.line !== null && e.line === fightLines.open.lines[0]?.id) openAt = host.elapsed();
     if (e.line === NOTICE_LINE) noticeSaid = true;
@@ -224,6 +241,7 @@ export function createM17Script(host: MissionScriptHost): MissionScript {
   let beatenAt: number | null = null;
   let beatenDone = false;
   const offEnd = host.bus.on('dialogue:end', (e) => {
+    if (shown && e.id === shown.dialogue) shown = null;
     if (e.id === FIGHT_OPEN_ID) openDone = true;
     if (e.id === BEATEN_ID) beatenDone = true;
     if (e.id === FIGHT_HINT_ID) endLesson();
@@ -233,8 +251,43 @@ export function createM17Script(host: MissionScriptHost): MissionScript {
     const c = host.current();
     return c === M17.notice ? null : c;
   }, () => host.elapsed() - enteredAt);
-  const lineOk = (line: FilterLine, index: number, lines: readonly FilterLine[]): boolean => (line.id !== undefined && REACTIONS.has(line.id)) || (instrOk(line) && clear(line, index, lines) && leadIn(line, index, lines));
-  const queue = new DialogueQueue(host.dialogue, lineAllowed(M17_LINE_OBJECTIVES, () => host.current()), lineOk, { leads });
+  const fightTalk = new Set<string>([...FIGHT_TALK, FIGHT_OPEN_ID, FIGHT_HINT_ID]);
+  const fightLineIds = new Set<string>(
+    [...fileDefs.filter((d) => fightTalk.has(d.id)), fightLines.open, fightLines.hint].flatMap((d) => d.lines.map((l) => l.id ?? '')).filter((id) => id !== ''),
+  );
+  /** P5-051: he is beaten: the fight's talk is over (its waiting dialogues dropped, its next lines refused). */
+  const fightOver = (): boolean => beatenAt !== null;
+  const lineOk = (line: FilterLine, index: number, lines: readonly FilterLine[]): boolean => {
+    if (fightOver() && line.id !== undefined && fightLineIds.has(line.id)) return false;
+    return (line.id !== undefined && REACTIONS.has(line.id)) || (instrOk(line) && clear(line, index, lines) && leadIn(line, index, lines));
+  };
+  const allowedNow = lineAllowed(M17_LINE_OBJECTIVES, () => host.current());
+  const queue = new DialogueQueue(host.dialogue, (id) => !(fightOver() && fightTalk.has(id)) && allowedNow(id), lineOk, { leads });
+  /**
+   * P5-051: a short story line of the mission is on screen and finishes before his beaten line (the runtime's cut rule: a
+   * listed dialogue's line that is not an instruction is never cut). Haru's "Lunge! Take that!" (2 s) is one; Ginko's
+   * lesson and tutorial lines are instructions and are cut. A story line with more than `STORY_FINISH_MAX` s left is cut
+   * too (none can start in the fight: `LANE_TALK`), since he would be out of speaker range by its end.
+   */
+  const storyOnScreen = (): boolean => {
+    const s = shown;
+    if (!s || s.dialogue === null || !host.dialogue.active) return false;
+    if (host.dialogue.currentId !== undefined && host.dialogue.currentId !== null && host.dialogue.currentId !== s.dialogue) return false;
+    if (s.end - host.elapsed() > STORY_FINISH_MAX) return false;
+    return Object.hasOwn(M17_LINE_OBJECTIVES, s.dialogue) && !(s.line !== null && Object.hasOwn(M17_INSTRUCTIONS, s.line));
+  };
+  /** P5-051: the hit that raised a tutorial event beat him (his health is down before the event): no lesson line for it. */
+  const ambushDown = (): boolean => {
+    const r = host.rivals?.().find((x) => x.id === AMBUSH_ID);
+    return r !== undefined && !r.alive;
+  };
+  /** P5-051: he is stunned by a lunge (the finisher window: a bite or lunge now does double damage and may beat him). */
+  const ambushStunned = (): boolean => host.rivals?.().find((x) => x.id === AMBUSH_ID)?.stunned === true;
+  /**
+   * P5-051: when the first lunge landed; its lines wait for the step (`stepLungeLine`) and while the stun holds. A
+   * finisher in the stun beats him: the lines are dropped, so "Lunge! Take that!" never starts under his beaten line.
+   */
+  let lungeAt: number | null = null;
 
   let cur: string | null = null;
   let enteredAt = host.elapsed();
@@ -436,10 +489,12 @@ export function createM17Script(host: MissionScriptHost): MissionScript {
       if (data.source === 'mission') return;
       // The fight tutorial: the rival system's events, Ginko's hint once each.
       if (TUTORIAL.has(e.type) && ready === TRACKS_ID && cur === M17.fight) {
-        // P5-051: once he is beaten the lesson is over: a lunge landing in the same step must not queue behind his line.
+        // P5-051: once he is beaten the lesson is over: the beating blow's own reaction ("Lunge! Take that!") is never said,
+        // so it cannot hold his line back or be cut by it.
         if (!said.has(e.type) && beatenAt === null) {
           said.add(e.type);
-          fire(`event:${e.type}`, beatNow());
+          if (e.type === 'lunge_hit') lungeAt = host.elapsed();
+          else if (!ambushDown()) fire(`event:${e.type}`, beatNow());
         }
         return;
       }
@@ -448,12 +503,13 @@ export function createM17Script(host: MissionScriptHost): MissionScript {
         // He runs off; his "The boss will hear about this", Haru's brag and Ginko's "Deliver" close the fight beat (the
         // tutorial lines still waiting are stale now), then the delivery beat starts (`stepTracks`).
         // P5-051: urgent: his line is said as he turns to run (he flees at 2.8 m/s and is gone in 4 s, out of speaker range
-        // in under 3 s), so the line on screen (a lunge reaction, a lesson line) is cut and nothing waits in front of it.
+        // in under 3 s), so nothing waits in front of it. A lesson line on screen is cut; a story line on screen (Haru's
+        // "Lunge! Take that!", 2 s at most) finishes, its dialogue's other fight lines are refused, and his line follows it.
         beatenAt ??= host.elapsed();
         if (!said.has(e.type)) {
           said.add(e.type);
           queue.clear();
-          host.dialogue.stop?.();
+          if (!storyOnScreen()) host.dialogue.stop?.();
           fire(`event:${e.type}`, beatNow());
         }
       }
@@ -480,12 +536,13 @@ export function createM17Script(host: MissionScriptHost): MissionScript {
     }),
     // The trains overhead (P3-008): the rumble's warning, the first window's teaching lines.
     host.bus.on('noise:window', (e) => {
-      if (ready !== TRACKS_ID) return;
+      // P5-051: not during the fight (the lines would be dropped there): the first window after it teaches them.
+      if (ready !== TRACKS_ID || cur === M17.fight) return;
       if (e.to === 'warning') once(EV.trainWarning, { zone: e.zone });
       if (e.to === 'window') once(EV.trainFirst, { zone: e.zone });
     }),
     host.bus.on('hazard:zone', (e) => {
-      if (ready === TRACKS_ID && e.kind === 'smoke' && e.phase === 'enter') once(EV.smoke, { id: e.id });
+      if (ready === TRACKS_ID && cur !== M17.fight && e.kind === 'smoke' && e.phase === 'enter') once(EV.smoke, { id: e.id });
     }),
     host.bus.on('player:hurt', (e) => {
       if (ready !== TRACKS_ID) return;
@@ -564,6 +621,22 @@ export function createM17Script(host: MissionScriptHost): MissionScript {
     }
   };
 
+  /**
+   * P5-051: the first lunge's lines ("Lunge! Take that!", Ginko's rhythm) start once its stun is over (at most
+   * `LUNGE_LINE_HOLD` s), or never when he was beaten meanwhile (the finisher): a story line cut by his urgent line is a
+   * mission cut violation, and one left to finish holds his line back while he runs off.
+   */
+  const stepLungeLine = (): void => {
+    if (lungeAt === null) return;
+    if (beatenAt !== null || ambushDown() || cur !== M17.fight || ready !== TRACKS_ID) {
+      lungeAt = null;
+      return;
+    }
+    if (ambushStunned() && host.elapsed() - lungeAt < LUNGE_LINE_HOLD) return;
+    lungeAt = null;
+    fire('event:lunge_hit', beatNow());
+  };
+
   /** The fight is won once his beaten lines are over (or `BEATEN_MAX` s after he ran): the delivery beat. */
   const stepFightEnd = (): void => {
     if (cur === M17.fight && !lessonOver && host.elapsed() - enteredAt >= LESSON_MAX) endLesson();
@@ -590,6 +663,7 @@ export function createM17Script(host: MissionScriptHost): MissionScript {
       if (feet && ready === ARCADE_ID) stepArcade(feet);
       if (feet && ready === TRACKS_ID) stepTracks(feet);
       stepFightEnd();
+      stepLungeLine();
       queue.step();
       if (cur === M17.lose && now - progressAt > IDLE_NUDGE && !queue.busy && !idleFired.has(cur)) {
         idleFired.add(cur);
