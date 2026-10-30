@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-30T22:30:52.718Z",
+  "updated": "2026-10-30T22:38:35.587Z",
   "phases": [
     {
       "id": "P0",
@@ -13874,7 +13874,9 @@
       "kind": "feature",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "Anmol approved the glint 2026-10-31 (decisions.md). Spec: glint only within 3 m and with clear line of sight, fades in and out at the range edge, off once collected; reuse the P5-055 VFX kit sparkle. Accept: scenario cheese_glint shows it near a cheese, off behind a wall, off past 3 m, off after pickup (events quoted); close-up shots in 2 or 3 regions incl. storm_drains read: visible in the dark, not glaring."
+      ],
       "created": "2026-10-30T10:42:37.094Z"
     },
     {
