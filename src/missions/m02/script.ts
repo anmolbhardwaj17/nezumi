@@ -82,7 +82,12 @@ export function createM02Script(host: MissionScriptHost): MissionScript {
   const clear = beatClear(M02_INSTRUCTIONS, () => host.current(), () => eta.seconds(), undefined, () => eta.soon(), { given: (o) => given.has(o) });
   // A lead-in line before the beat's instruction plays only when the instruction still starts within the pace limit.
   const leadIn = leadInFits(M02_INSTRUCTIONS, () => host.current(), () => host.elapsed() - enteredAt);
-  const lineOk = (line: FilterLine, index: number, lines: readonly FilterLine[]): boolean => instrOk(line) && clear(line, index, lines) && leadIn(line, index, lines);
+  // P5-044: the hid dialogue's lines (Ginko's "Stay still", Haru's dusty line) belong to the hide beat only: one not started when
+  // the cook gives up is skipped at its line boundary. A rat tucked in under the fridge got Haru's line after the beat ended, and
+  // "He gave up. Back to the drain." waited behind it past the 3 s pace limit.
+  const hidLines = new Set(defsFromFile(m02Dialogue).find((d) => d.id === 'M02_hid')?.lines.map((l) => l.id ?? '') ?? []);
+  const hidOk = (line: FilterLine): boolean => !line.id || !hidLines.has(line.id) || host.current() === M02.hide;
+  const lineOk = (line: FilterLine, index: number, lines: readonly FilterLine[]): boolean => instrOk(line) && hidOk(line) && clear(line, index, lines) && leadIn(line, index, lines);
   const queue = new DialogueQueue(host.dialogue, lineAllowed(M02_LINE_OBJECTIVES, () => host.current()), lineOk, { leads });
   let cur: string | null = null;
   let enteredAt = host.elapsed();
@@ -275,6 +280,9 @@ export function createM02Script(host: MissionScriptHost): MissionScript {
     }),
     host.bus.on('player:hide', (e) => {
       hiddenNow = e.hidden;
+      // P5-044: tucked in during the hide beat, the step's marker (on the fridge pocket the rat is in) has done its job: it is
+      // dropped until the rat comes out (the hide view frames the searching cook, and the marker sat on him).
+      if (cur === M02.hide) host.hideMarker?.(e.hidden);
       if (e.hidden && cur === M02.hide && searching) fire('event:hid', 4);
     }),
     host.bus.on('ai:state', (e) => {

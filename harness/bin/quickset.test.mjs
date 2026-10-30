@@ -153,5 +153,9 @@ describe('P5-042: a clean tree maps its last commit', () => {
     expect(useCommitFiles([])).toBe(true);
     expect(useCommitFiles(['harness/state/journal.md', 'harness/reports/latest.json', 'src/ui/hud/hud.test.ts'])).toBe(true);
     expect(useCommitFiles(['harness/state/journal.md', 'src/missions/defs/M02.ts'])).toBe(false);
+    // P5-042 attempt 2: a snapshot with stale untracked look proof outputs still maps the last commit.
+    const stale = Array.from({ length: 59 }, (_, i) => `harness/look_proof/after${i}/shot_${i}.png`);
+    expect(stale.some(isMappable)).toBe(false);
+    expect(useCommitFiles([...stale, 'harness/look_proof/atmoscheck.json'])).toBe(true);
   });
 });

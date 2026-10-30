@@ -20,7 +20,7 @@ import { spawnSync } from 'node:child_process';
 import { PATHS, ROOT, R, readJSON, writeJSON, nowISO, parseArgs, git, manifest, treeHash, TREE_RULE, powerInfo } from './lib.mjs';
 import { checkShots, shotsFromReport, judge, why } from './lightcheck.mjs';
 import { execSync } from 'node:child_process';
-import { npmRun, startServer, launch, openPage, waitReady, debugCall, runStep } from './browser.mjs';
+import { npmRun, startServer, launch, openPage, waitReady, debugCall, budgetedCall, runStep } from './browser.mjs';
 import { pickQuick, describePick, changedScenarioNames, useCommitFiles } from './quickset.mjs';
 import { FRAME_MS_FAIL, FRAME_MS_WARN, LOAD_PER_CORE_MAX, frameTimeGate, loadText, perfSummary, perfTable, runOrder } from './perfgate.mjs';
 import { gpuCostText, measureGpuCost } from './gpucost.mjs';
@@ -498,7 +498,10 @@ async function runMission(browser, base, id) {
         }
       }
     })();
-    const ap = await debugCall(page, 'autopilot', [id, { timeScale, timeoutMs }], timeoutMs + 15000);
+    // P5-044: the budget is load safe: past `timeoutMs` the bot goes on while it makes progress (a new step, objective, line,
+    // shot or region within 150 s), up to 3 x the budget; the page's own guard says where a stuck bot stood.
+    const ap = await budgetedCall(page, 'autopilot', [id, { timeScale, timeoutMs }], { budgetMs: timeoutMs });
+    if (ap.ok && ap.wallMs > timeoutMs) res.overBudget = `the bot ran ${Math.round(ap.wallMs / 1000)} s, past its ${Math.round(timeoutMs / 1000)} s budget while making progress: a loaded machine`;
     done = true; await poller.catch(() => {});
     if (!ap.ok) throw new Error(`autopilot: ${ap.error}`);
     const v = ap.value || {};

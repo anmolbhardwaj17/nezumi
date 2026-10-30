@@ -158,6 +158,54 @@ export async function debugCall(page, name, args = [], timeoutMs = 60000) {
   finally { clearTimeout(handle); }
 }
 
+/** A progress probe the page did not answer in time (P5-042 attempt 2): unknown, never read as "no marks". */
+export const UNKNOWN = Symbol('unknown');
+/** Reads `window[name]` (a progress mark `{n, label, at}`, or null) within `ms`; UNKNOWN when the page does not answer in time. */
+export async function readMark(page, name, ms = 5000) {
+  let handle;
+  const late = new Promise((r) => { handle = setTimeout(() => r(UNKNOWN), ms); });
+  try { return await Promise.race([page.evaluate((n) => window[n] || null, name).catch(() => UNKNOWN), late]); }
+  finally { clearTimeout(handle); }
+}
+
+/**
+ * P5-044: a debug call (the autopilot) under a load safe wall clock guard, the same rule as a script budget (P5-042) and the
+ * autopilot's own (`src/debug/autopilot/budget.ts`): `budgetMs` whatever happens; past it, on while the page's progress mark
+ * (`window[markName]`) is fresh within `stallMs`, up to `slowCap` x the budget. `graceMs` is added to each limit, so the page's
+ * own budget (which says where the bot was) normally ends the run first; this guard catches a page that stopped answering.
+ */
+export async function budgetedCall(page, name, args, { budgetMs, stallMs = 150000, slowCap = 3, graceMs = 15000, markName = '__pilotProgress' }) {
+  const t0 = Date.now();
+  const call = page.evaluate(async ({ name, args }) => {
+    const d = window.__nezumi && window.__nezumi.debug;
+    if (!d || typeof d[name] !== 'function') return { ok: false, error: `__nezumi.debug.${name} is not a function` };
+    try { const v = await d[name](...args); return { ok: true, value: v === undefined ? null : JSON.parse(JSON.stringify(v)) }; }
+    catch (e) { return { ok: false, error: String(e && e.message ? e.message : e) }; }
+  }, { name, args }).catch((e) => ({ ok: false, error: String(e.message || e).split('\n')[0] }));
+  const OUT = Symbol('out');
+  let handle;
+  const sleep = (ms) => new Promise((r) => { handle = setTimeout(() => r(OUT), Math.max(50, ms)); });
+  const limit = budgetMs + graceMs;
+  const cap = Math.round(budgetMs * slowCap) + graceMs;
+  let v = await Promise.race([call, sleep(limit)]);
+  clearTimeout(handle);
+  let last = null;
+  while (v === OUT) {
+    let mark = await readMark(page, markName, 5000);
+    if (mark === UNKNOWN) mark = last;
+    if (mark) last = mark;
+    const elapsed = Date.now() - t0;
+    const quiet = mark && typeof mark.at === 'number' ? Date.now() - mark.at : Infinity;
+    if (!mark || quiet > stallMs + graceMs || elapsed >= cap) {
+      const why = !mark ? 'no progress marks' : quiet > stallMs + graceMs ? `stalled: no progress for ${Math.round(quiet / 1000)} s, last mark ${mark.n} ${mark.label}` : `still progressing at the ${cap} ms cap, last mark ${mark.n} ${mark.label}`;
+      return { ok: false, error: `${name} timed out after ${elapsed} ms (budget ${budgetMs} ms; ${why})` };
+    }
+    v = await Promise.race([call, sleep(Math.min(5000, cap - elapsed))]);
+    clearTimeout(handle);
+  }
+  return { ...v, wallMs: Date.now() - t0 };
+}
+
 // Execute one scenario/shoot step. ctx = {page, shotsDir, shots[], perf}
 // `wait` is a pause on its own ({wait: 900}) or, next to an action ({viewport: [w, h], wait: 900}, {emulate, wait}), the settle
 // time AFTER that action. The action always runs first (P2-085: a wait handled first returned before the viewport branch, so
@@ -305,7 +353,11 @@ async function runAction(ctx, step) {
       clearTimeout(handle);
       let lastMark = null;
       while (v === OUT) {
-        const mark = await Promise.race([page.evaluate(() => window.__scriptProgress || null).catch(() => null), new Promise((r) => setTimeout(() => r(null), 5000))]);
+        // P5-042 attempt 2: a probe the busy page does not answer in time is unknown, not "no marks": the last mark read stands,
+        // and with none yet the probe is asked once more (longer) before the run is judged. A page that answers null has none.
+        let mark = await readMark(page, '__scriptProgress', 5000);
+        if (mark === UNKNOWN && !lastMark) mark = await readMark(page, '__scriptProgress', 15000);
+        if (mark === UNKNOWN) mark = lastMark;
         const elapsed = Date.now() - t0;
         const quietFor = mark && typeof mark.at === 'number' ? Date.now() - mark.at : Infinity;
         if (mark) lastMark = mark;

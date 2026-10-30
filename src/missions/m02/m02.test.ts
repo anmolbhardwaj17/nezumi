@@ -11,7 +11,7 @@ import { COOK_SPAWN, deliveredCount, DRAIN_DROP, DRAIN_POS, LID, M02, MARKER_STI
 import { createLid, LID_FALL, LID_HITS, LID_REST, lidPose } from './lid';
 import { createScrapKit } from './scraps';
 import m02Dialogue from '../../data/dialogue/M02.json';
-import { instructionDialogues } from '../../narrative/queue';
+import { instructionDialogues, type FilterLine } from '../../narrative/queue';
 import { defsFromFile } from '../../narrative/dialogueData';
 import { createM02Script, M02_INSTRUCTIONS } from './script';
 
@@ -71,6 +71,8 @@ describe('pot lid', () => {
 function setup(opts: { fresh?: boolean; current?: string; done?: string[]; region?: string } = {}) {
   const bus = new EventBus<GameEvents>();
   const played: string[] = [];
+  /** The line filter each dialogue was played with (P5-044). */
+  const filters: Record<string, (line: FilterLine, index: number, lines: readonly FilterLine[]) => boolean> = {};
   const sfx: string[] = [];
   const noises: Array<{ pos: Vec3Tuple; source?: string }> = [];
   const events: Array<{ type: string; data?: unknown }> = [];
@@ -89,6 +91,7 @@ function setup(opts: { fresh?: boolean; current?: string; done?: string[]; regio
     tips: [] as Array<{ id: string; spots: readonly Vec3Tuple[]; max?: number }>,
     tipOk: true,
     markers: [] as Array<Vec3Tuple | null>,
+    markerOff: false,
     cook: null as GuardInfo | null,
     feet: [-1.2, 0, 0.85] as Vec3Tuple,
   };
@@ -97,8 +100,9 @@ function setup(opts: { fresh?: boolean; current?: string; done?: string[]; regio
     bus,
     dialogue: {
       active: false,
-      play: (id: string): Promise<boolean> => {
+      play: (id: string, filter?: (line: FilterLine, index: number, lines: readonly FilterLine[]) => boolean): Promise<boolean> => {
         played.push(id);
+        if (filter) filters[id] = filter;
         return Promise.resolve(true);
       },
     },
@@ -131,6 +135,9 @@ function setup(opts: { fresh?: boolean; current?: string; done?: string[]; regio
       return st.tipOk;
     },
     setMarker: (p) => st.markers.push(p),
+    hideMarker: (on) => {
+      st.markerOff = on;
+    },
   };
   const script = createM02Script(host);
   const run = async (seconds: number, dt = 1 / 30): Promise<void> => {
@@ -141,7 +148,7 @@ function setup(opts: { fresh?: boolean; current?: string; done?: string[]; regio
       await Promise.resolve();
     }
   };
-  return { bus, played, sfx, noises, events, st, script, run };
+  return { bus, played, filters, sfx, noises, events, st, script, run };
 }
 
 describe('M02 director', () => {
@@ -323,6 +330,22 @@ describe('M02 director', () => {
     expect(a.played).not.toContain('M02_gave_up');
     await a.run(6);
     expect(a.played).toContain('M02_gave_up');
+  });
+
+  it('P5-044: a hid line not started when the cook gives up is skipped (it held "He gave up" past the pace limit)', async () => {
+    const a = setup({ current: M02.hide });
+    await a.run(0.3);
+    a.bus.emit('ai:state', { id: 'cook', from: 'patrol', to: 'search', reason: 'tipped', archetype: 'night_cook' });
+    a.bus.emit('player:hide', { hidden: true, spot: 'hide_fridge', kind: 'under' });
+    await a.run(0.3);
+    expect(a.st.markerOff).toBe(true);
+    const f = a.filters['M02_hid'];
+    expect(f).toBeDefined();
+    const dusty = { id: 'M02_180', speaker: 'haru', text: 'It is very dusty down here...' };
+    expect(f?.(dusty, 1, [{ id: 'M02_190' }, dusty])).toBe(true);
+    a.bus.emit('ai:state', { id: 'cook', from: 'search', to: 'return', reason: 'searched', archetype: 'night_cook' });
+    a.st.current = M02.last;
+    expect(f?.(dusty, 1, [{ id: 'M02_190' }, dusty])).toBe(false);
   });
 
   it('P5-037: a search that ends with the rat out of his sight ends the beat, hidden or not (the fridge is only suggested)', async () => {

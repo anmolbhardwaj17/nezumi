@@ -76,7 +76,8 @@ export const M04_SOLUTION: Solution = {
     face('noren_doorway'),
     shot('m04_beat2_carry'),
     goto('noren_doorway', { tol: 0.06, timeout: 20 }),
-    waitUntil('the arcade', (w) => w.region() === 'shotengai', { timeout: 20 }),
+    // P5-044: the arcade is built while the mission clock runs at time scale 4 (CONNECTOR_WAIT, as P5-039's connector trips).
+    waitUntil('the arcade', (w) => w.region() === 'shotengai', { timeout: CONNECTOR_WAIT }),
     waitUntil('the officer to be on the beat', (w) => w.guard(OFFICER_ID) !== null, { timeout: 10 }),
     waitUntil('the capsule back in the mouth', carrying, { timeout: 5 }),
 

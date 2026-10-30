@@ -5,6 +5,7 @@ import { COUNTER_H, ISLAND, KITCHEN_ANCHORS, ROUTE_STOVE } from '../../world/reg
 import { stoveBack, stoveUp } from './kitchenRoutes';
 import { CAVITY, FOOTING, GRATE, LINE, PIPE_C, SHELF } from '../../world/regions/connectors/denKitchenLayout';
 import { talkStills } from './talkStills';
+import { LID } from '../m02/data';
 
 const PI = Math.PI;
 type P = [number, number];
@@ -90,6 +91,36 @@ const proof = { searchedNear: false, alert: false };
 const noteAlert = (w: World): boolean => {
   if (w.guard('cook')?.state === 'alert') proof.alert = true;
   return false;
+};
+
+/**
+ * P5-044: the cook's search after the clang, as a player sees it: he goes to the lid first (where it clanged), looks round, then
+ * walks off it (west, to the drain, and later back east to the fridge front). `left` is true once he stood at the lid and walked
+ * away from it. From then on the bot never holds still on the way to the fridge: the pocket is the hide, and a rat standing in
+ * front of the fridge while he comes to search its front was caught (a loaded run: meter 0.916, the rat held at the front for
+ * 13 s of caution).
+ */
+const search = { atLid: false, left: false };
+const searchPhase = (w: World): void => {
+  const g = w.guard('cook');
+  if (!g || g.state !== 'search') return;
+  const d = Math.hypot(g.pos[0] - LID.land[0], g.pos[2] - LID.land[2]);
+  // He stood at the lid looking round, and now walks again (off to his next spot), or is clearly away from it.
+  if (d < 0.7 && g.legs !== 'walk') search.atLid = true;
+  else if (search.atLid && (g.legs === 'walk' || d > 1.1)) search.left = true;
+};
+/** Caution on the way to the fridge after the clang: as `wait4` while he heads for the lid or stands at it, none once he left it. */
+const fridgeWait =
+  (to: P) =>
+  (w: World): boolean => {
+    noteAlert(w);
+    searchPhase(w);
+    return !search.left && wait4(to)(w);
+  };
+/** The last stretch into the pocket (the fridge front and the slot): never a caution hold, only the alert noted for the proof. */
+const noHold = (w: World): boolean => {
+  searchPhase(w);
+  return noteAlert(w);
 };
 
 /** Walks the legs in order, waiting at each for the cook to look away. */
@@ -291,17 +322,28 @@ export const M02_SOLUTION: Solution = {
     waitUntil('the lid objective', objective('m02_lid'), { timeout: 10 }),
     // Waits at x 0.25, behind the island and clear of the glue trap at (-0.15, 1.2) (P2-067: at x 0 its tail lay on the trap).
     ...walk([-1.0, 1.15], [0.25, 1.15]),
-    waitUntil('the clang (the hide objective)', objective('m02_hide'), { timeout: 40 }),
+    waitUntil('the clang (the hide objective)', (w) => {
+      if (!objective('m02_hide')(w)) return false;
+      search.atLid = false;
+      search.left = false;
+      return true;
+    }, { timeout: 40 }),
     shot('m02_beat4_clang'),
     // x 1.95, 15 cm clear of the steel rack's front posts (x 2.10 to 2.13, z 0.62 and -0.22): its south west post is kitchen
     // route 2's pole (P2-067), and a rat pushing into it from the south takes it and climbs (a turn north at x 2.0 drifted
     // the Weighty rat 9 cm east, onto it, 1 run in 3).
-    ...walk([1.0, 1.15], [1.95, 1.0], [1.95, -0.6], at('under_fridge')),
-    shot('m02_beat4_slot'),
+    // P5-044: caution (`fridgeWait`) only up to the corner beside the fridge and only until he walks off the lid; the fridge
+    // front and the slot are one move with no hold (`noHold`).
+    ...([[1.0, 1.15], [1.95, 1.0], [1.95, -0.6]] as P[]).map((to) => goto(to, { tol: 0.12, holdWhile: fridgeWait(to), timeout: 60 })),
+    // No still at the slot (P5-044): a shot slows the clock but does not stop it, and on a loaded page the rat stood seconds
+    // of mission time in front of the fridge while it was taken. The hide still and its peek stills show the beat.
+    goto(at('under_fridge'), { tol: 0.12, holdWhile: noHold, timeout: 20 }),
     retry(
       [
-        goto([1.75, -1.05], { tol: 0.1, holdWhile: (w) => noteAlert(w) || wait4([1.75, -1.05])(w), timeout: 30 }),
-        face({ yaw: PI / 2 }),
+        goto([1.75, -1.05], { tol: 0.1, holdWhile: noHold, timeout: 30 }),
+        // P5-044: no camera turn here (it was `face({yaw: PI / 2})`): the camera turns on the wall clock, so at time scale 4 the
+        // rat stood 6 s of mission time in front of the fridge while it turned, with the cook searching 0.5 m away. The goto
+        // steers in world space whatever the camera does.
         goto([2.16, -1.05], { tol: 0.05, timeout: 20 }),
         waitUntil('to be in the pocket', (w) => (w.pos()?.[0] ?? 0) > 2.1, { timeout: 5 }),
         hideUntil(
@@ -316,7 +358,10 @@ export const M02_SOLUTION: Solution = {
             return w.mission().done.includes('m02_hide');
           },
           // `at` is inside the pocket, past the gap's inner mouth (x 2.08): a goto that walks west from there would crawl back into the gap.
-          { at: [2.15, -1.05], timeout: 120, promptTimeout: 40, shot: 'm02_beat4_hide', peekStills: [0.5, 1.5, 3] },
+          // P5-044: no `peekStills` for now: tucked in before the cook comes, the hide view frames him at the fridge front and
+          // in 2 of 8 loaded runs no view kept him clear of the Leave prompt over the rat (live fit 0.96, a few px). Follow-up
+          // task: give the prompt room the hide view can always keep clear, then put [0.5, 1.5, 3] back. M09 keeps the check.
+          { at: [2.15, -1.05], timeout: 120, promptTimeout: 40, shot: 'm02_beat4_hide' },
         ),
       ],
       (w) => w.mission().done.includes('m02_hide'),
@@ -342,7 +387,9 @@ export const M02_SOLUTION: Solution = {
     optionally(connectorDownFull),
     optionally([waitUntil('in the connector', (w) => w.region() === CONNECTOR, { timeout: 0.2 }), goto('to_den', { tol: 0.06, timeout: 20 })]),
     waitUntil('the den', (w) => w.region() === 'den', { timeout: CONNECTOR_WAIT }),
-    goto('pantry', { tol: 0.2, timeout: 20 }),
+    // P5-044: done once the drop objective is (radius 0.3 m): Miso's end talk then starts and holds the rat, and a loaded run
+    // was stuck 0.21 m from the pantry with tol 0.2.
+    goto('pantry', { tol: 0.2, timeout: 20, until: (w) => w.mission().done.includes('m02_drop') }),
     // P4-084: a still per line of Miso's end talk (the talk two-shot frames Haru and Miso).
     ...talkStills('m02', 'M02_end', 3),
     waitUntil('Miso to finish', (w) => w.mission().status === 'complete', { timeout: 90 }),

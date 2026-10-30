@@ -86,7 +86,19 @@ export async function runFightBot(debug: NezumiApi['debug'], opts: FightBotOptio
 export async function runAutopilot(debug: NezumiApi['debug'], id: string, opts: AutopilotOptions = {}, deps?: PilotDeps): Promise<AutopilotResult> {
   const solution = SOLUTIONS[id];
   if (!solution) return { ok: false, ms: 0, reason: `no solution script for ${id}`, detections: 0 };
-  return new Pilot(makeSafeDebug(debug), opts, deps ?? (debug.lockstep() ? lockstepDeps(debug) : undefined)).run(id, solution);
+  // P5-044 negative control: `?pilotstall=<step>` makes the bot stand still for ever at that step (1 based).
+  const stall = opts.stallAtStep ?? pageNumber('pilotstall');
+  return new Pilot(makeSafeDebug(debug), { ...opts, ...(stall ? { stallAtStep: stall } : {}) }, deps ?? (debug.lockstep() ? lockstepDeps(debug) : undefined)).run(id, solution);
+}
+
+/** A positive whole number page parameter (debug pages only), or undefined. */
+function pageNumber(name: string): number | undefined {
+  try {
+    const v = Number(new URLSearchParams(globalThis.location?.search ?? '').get(name));
+    return Number.isInteger(v) && v > 0 ? v : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 /** Render frames a control tick of `ms` waits in lockstep (60 Hz frames, at least one). */

@@ -6,6 +6,7 @@ import { cookBot } from './cook';
 import { chaseStart, chaseTick } from './chaseBot';
 import { fightBot } from './fightBot';
 import { FramePace } from './pace';
+import { budgetRule, budgetVerdict, type BudgetRule, type ProgressMark } from './budget';
 import { dist2d, FINE_RADIUS, FINE_TOL, gotoTick, moveAxis, stopDistance, StuckWatch } from './nav';
 import { feetOffset } from '../../actors/player/swing';
 import type { AutopilotDebug, AutopilotOptions, AutopilotResult, CrowSnapshot, GadgetSnapshot, GustSnapshot, KittenSnapshot, PupSnapshot, RivalSnapshot, ShiroSnapshot, Solution, TailSnapshot, CrowdSnapshot, Step, SwingSnapshot, Target, World } from './types';
@@ -70,6 +71,13 @@ export class Pilot {
   /** P4-027: the last crow strike already written to the step log (event time `t`). */
   private hitSeen = -1;
   readonly world: World;
+  /** P5-044: the wall clock budget (null: none) and the last progress mark (a step, objective, checkpoint, line, shot or region). */
+  private readonly budget: BudgetRule | null;
+  private mark: ProgressMark | null = null;
+  private progressKey = '';
+  private stepIndex = -1;
+  /** P5-044 negative control (`?pilotstall=<step>`): the bot stands still for ever at this step (1 based), making no progress. */
+  private readonly stallAt: number | null;
 
   constructor(
     private readonly d: AutopilotDebug,
@@ -77,6 +85,9 @@ export class Pilot {
     private readonly deps: PilotDeps = realDeps,
   ) {
     this.t0 = deps.wall();
+    this.budget = budgetRule(opts);
+    this.stallAt = opts.stallAtStep ?? null;
+    (globalThis as { __pilotProgress?: ProgressMark | null }).__pilotProgress = null;
     this.world = {
       state: () => d.state(),
       mission: () => d.mission('state'),
@@ -133,6 +144,9 @@ export class Pilot {
         // Readable from a verify script that wants to know where the bot is (debug aid only).
         (globalThis as { __pilotStep?: string }).__pilotStep = this.stepName;
         this.stepLog.push(`${d.mission('state').elapsed.toFixed(0)} ${this.stepName}`);
+        this.stepIndex = i;
+        this.noteProgress();
+        if (this.stallAt === i + 1) await this.waitFor('ever (pilotstall: a stuck bot, the budget negative control)', () => false, Infinity);
         // A cutscene that is playing when a step starts is watched to its end first (gameplay input is muted in one).
         if (step.kind !== 'cutscene' && d.state().cutscene) await this.cutscene({ kind: 'cutscene', start: 0 });
         await this.play(step);
@@ -1329,7 +1343,27 @@ export class Pilot {
     if (m.status === 'failed') throw new PilotFail(`the mission failed (${this.where()})`);
     // P2-113: a fail no longer ends the mission, it restarts at the checkpoint (the caught flow): for the bot it is a failure.
     if (m.status === 'retrying' || (m.retries ?? 0) > this.retries0) throw new PilotFail(`${m.lastFail?.text ?? 'failed'}: back to the checkpoint (${m.lastFail?.reason ?? '?'}; ${this.where()})`);
-    if (this.opts.timeoutMs && this.deps.wall() - this.t0 > this.opts.timeoutMs) throw new PilotFail('autopilot wall clock timeout');
+    this.noteProgress(m);
+    if (this.budget) {
+      const now = this.deps.wall();
+      const v = budgetVerdict(this.budget, now - this.t0, now, this.mark);
+      if (!v.go) throw new PilotFail(`autopilot wall clock timeout (${v.why})`);
+    }
+  }
+
+  /**
+   * P5-044: a progress mark when the bot started a step or the game moved on (an objective done, a checkpoint, a dialogue line,
+   * a cutscene shot, a region). Published as `globalThis.__pilotProgress` ({n, label, at: Date.now()}) for the verify harness,
+   * which extends its own wall clock guard while marks keep coming.
+   */
+  private noteProgress(m = this.d.mission('state')): void {
+    const st = this.d.state();
+    const key = `${this.stepIndex}|${m.done.length}|${m.objective?.id ?? ''}|${m.checkpoint ?? ''}|${m.dialogue ?? ''}|${st.cutscene?.shot ?? st.cutscene?.id ?? ''}|${st.region}`;
+    if (key === this.progressKey) return;
+    this.progressKey = key;
+    const label = `${this.stepName}${m.dialogue ? ` (line ${m.dialogue})` : ''}`.slice(0, 160);
+    this.mark = { n: (this.mark?.n ?? 0) + 1, label, at: this.deps.wall() };
+    (globalThis as { __pilotProgress?: ProgressMark | null }).__pilotProgress = { n: this.mark.n, label, at: Date.now() };
   }
 
   private async waitFor(what: string, test: () => boolean, timeoutSim: number): Promise<void> {

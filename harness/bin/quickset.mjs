@@ -19,7 +19,9 @@ const SPEC_SCRIPT = 1000;
 /** Files that ship or drive checks; test files and harness state map to nothing. */
 export function isMappable(file) {
   if (/\.test\.(ts|mts|js|mjs)$/.test(file)) return false;
-  if (/^harness\/(state|reports|requests)\//.test(file)) return false;
+  // P5-042 attempt 2: harness/look_proof/ holds proof outputs (sheets, PNGs, JSON a run writes): a verifier snapshot kept 59
+  // stale untracked ones, which hid the commit's files from `--quick`. A look change maps through its src/ files.
+  if (/^harness\/(state|reports|requests|look_proof)\//.test(file)) return false;
   return true;
 }
 

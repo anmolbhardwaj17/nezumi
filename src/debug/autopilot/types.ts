@@ -252,6 +252,15 @@ export interface AutopilotOptions {
   stopAtObjective?: string;
   /** P2-113: go on with the running mission from the first step with this label (back at a checkpoint after a catch). */
   resumeAt?: string;
-  /** Wall clock limit in ms. */
+  /**
+   * Wall clock budget in ms. P5-044: past it the run goes on while it keeps making progress (a mark within `stallMs`), up to
+   * `slowCap` times the budget (`budget.ts`).
+   */
   timeoutMs?: number;
+  /** P5-044: past the budget, the longest gap between progress marks (wall ms, default 150000). */
+  stallMs?: number;
+  /** P5-044: past the budget, the run never goes on past this many times it (default 3). */
+  slowCap?: number;
+  /** P5-044 negative control: the bot stands still for ever at this step (1 based); set from the page's `?pilotstall=<n>`. */
+  stallAtStep?: number;
 }

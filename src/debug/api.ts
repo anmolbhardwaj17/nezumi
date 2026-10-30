@@ -270,7 +270,7 @@ export interface NezumiApi {
     loadRegion(id: string, variant?: Record<string, string>): Promise<void>;
     autopilot(
       id: string,
-      opts?: { timeScale?: number; timeoutMs?: number; stopAtObjective?: string },
+      opts?: { timeScale?: number; timeoutMs?: number; stallMs?: number; slowCap?: number; stopAtObjective?: string },
     ): Promise<{ ok: boolean; ms: number; reason?: string; detections: number }>;
     /**
      * P2-016: the autopilot's cook step on the open cooking minigame (or one that opens within `waitOpen` frames): aims for

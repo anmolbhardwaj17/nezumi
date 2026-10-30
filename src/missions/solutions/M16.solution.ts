@@ -3,6 +3,7 @@ import type { Solution, World } from '../../debug/autopilot/types';
 import { M16 } from '../m16/data';
 import { acStackUp, callOn, drainToNest, facingEast, lead, lineAtLeast, men, menFar } from './m16Routes';
 import { talkStills } from './talkStills';
+import { CONNECTOR_WAIT } from './M02.solution';
 
 /** The street end's curb (BA.curbX 24.0, 12 cm): the run up and the take off on the street, and the alley floor past it. */
 const CURB_RUN: [number, number] = [24.45, 0.05];
@@ -93,10 +94,12 @@ export const M16_SOLUTION: Solution = {
     ...lead([[12.3, -0.8]], { tol: 0.1 }),
     waitUntil('the drain open', (w) => w.mission().done.includes(M16.drain), { timeout: 20 }),
     ...lead([[12.5, -1.08]], { tol: 0.08 }),
-    waitUntil('down the drain', (w) => w.region() === 'den', { timeout: 30 }),
+    // P5-044: the den is built while the mission clock runs at time scale 4 (a loaded machine took up to 15 s of it): the
+    // region waits use CONNECTOR_WAIT, as the connector trips do (P5-039).
+    waitUntil('down the drain', (w) => w.region() === 'den', { timeout: CONNECTOR_WAIT }),
 
     // Beat 4: the den, home to the nest.
-    waitUntil('the den', (w) => w.region() === 'den', { timeout: 20 }),
+    waitUntil('the den', (w) => w.region() === 'den', { timeout: CONNECTOR_WAIT }),
     waitUntil('the home objective', objective(M16.home), { timeout: 10 }),
     wait(0.6),
     shot('m16_beat4_den'),

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { MissionFacts } from '../../missions/runtime/mission';
-import { face, goto, hideUntil, interact, retry, waitUntil } from './steps';
+import { face, goto, hideUntil, interact, retry, wait, waitUntil } from './steps';
 import { Pilot, type PilotDeps } from './runner';
 import { makeSafeDebug } from './index';
 import type { AutopilotDebug, Solution } from './types';
@@ -229,4 +229,41 @@ describe('makeSafeDebug', () => {
     expect(safe.region('moveMetrics', { start: true })).toBe(1);
     expect(() => safe.region('simHold' as 'cameraYaw', { at: 1 })).toThrow(/may not call/);
   });
+
+  // P5-044: the wall clock budget is load safe: past it a run goes on while it makes progress, a stuck bot still fails.
+  describe('wall clock budget (P5-044)', () => {
+    const slowSteps = (n: number): Solution => ({ steps: [...Array.from({ length: n }, () => wait(0.6)), goto('goal')] });
+
+    it('a slow run that keeps making progress finishes past its budget', async () => {
+      const g = fakeGame({ anchors: { goal: [0, 0, 0.5] }, completeAt: [0, 0.5] });
+      const r = await new Pilot(g.dbg, { timeoutMs: 1000, stallMs: 2000, slowCap: 10 }, g.deps).run('X', slowSteps(8));
+      expect(r.reason).toBeUndefined();
+      expect(r.ok).toBe(true);
+      expect(r.ms).toBeGreaterThan(1000 * 4);
+    });
+
+    it('negative control: a stuck bot (no progress mark) fails as stalled once past the budget', async () => {
+      const g = fakeGame({ anchors: { goal: [0, 0, 0.5] }, completeAt: [0, 0.5] });
+      const sol: Solution = { steps: [wait(0.2), waitUntil('something that never happens', () => false, { timeout: 1e9 }), goto('goal')] };
+      const r = await new Pilot(g.dbg, { timeoutMs: 1000, stallMs: 2000, slowCap: 10 }, g.deps).run('X', sol);
+      expect(r.ok).toBe(false);
+      expect(r.reason).toMatch(/autopilot wall clock timeout \(stalled: no progress for [23] s/);
+      expect(r.ms).toBeLessThan(3000);
+    });
+
+    it('negative control: the pilotstall step stands still for ever and fails as stalled', async () => {
+      const g = fakeGame({ anchors: { goal: [0, 0, 0.5] }, completeAt: [0, 0.5] });
+      const r = await new Pilot(g.dbg, { timeoutMs: 1000, stallMs: 2000, slowCap: 10, stallAtStep: 2 }, g.deps).run('X', slowSteps(3));
+      expect(r.ok).toBe(false);
+      expect(r.reason).toMatch(/^step 2 wait: autopilot wall clock timeout \(stalled/);
+    });
+
+    it('a run still progressing at the cap fails at the cap', async () => {
+      const g = fakeGame({ anchors: { goal: [0, 0, 0.5] }, completeAt: [0, 0.5] });
+      const r = await new Pilot(g.dbg, { timeoutMs: 1000, stallMs: 2000, slowCap: 2 }, g.deps).run('X', slowSteps(20));
+      expect(r.ok).toBe(false);
+      expect(r.reason).toMatch(/still progressing at the 2000 ms cap/);
+    });
+  });
 });
+
