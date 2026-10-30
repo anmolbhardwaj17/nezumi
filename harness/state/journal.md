@@ -1604,3 +1604,6 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-30 07:50 [P5-046] start (attempt 1): Bot region waits on CONNECTOR_WAIT in M05, M11, M17, M18, M20, M23, M27
 - 2026-10-30 07:50 [P5-043] start (attempt 1): Flake: caught toast reads null under heavy load (wall clock toast expired)
 - 2026-10-30 07:50 [P5-045] start (attempt 1): Flake: region_leak texture count drifts under heavy load (79 -> 77/81)
+- 2026-10-30 08:37 [P5-007] done: Storm drains first reach: canal with currents and rafts (one sinks), ledges and pipe walks, two sentry towers with lighter lamps, patrol pair, balance pipe, stash alcove; anchors current_channel, junk_gate, sentry_tower real; routes A swim/raft, B ledges/pipes, C tower bypass. Verifier on 3ea19bcb: 3810 tests, CH2_end stills vs parent mean 0.24-0.87 (below perception), routes 5/5 each (A 0 det, B Hidden in gaps, C patrol reacts to loud landing), 265 shots lightcheck OK, 6 camera poses clear, drawStats 152 calls 426k tris, region_leak ok, M28 M30 flow_lab ok.
+- 2026-10-30 08:37 [P5-049] added: Perf: storm_drains chamber view 3-4x GPU cost since the reach (cull reach and its shadow lamps from the chamber)
+- 2026-10-30 08:37 [P5-050] added: Flake: m30_finale_skip 'Enter took 229 ms' (limit 200) under load

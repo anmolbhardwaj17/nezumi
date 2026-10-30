@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-30T02:20:14.255Z",
+  "updated": "2026-10-30T03:07:44.790Z",
   "phases": [
     {
       "id": "P0",
@@ -11948,7 +11948,8 @@
         "P5-006 polish: tower sentry is a tiny speck at 1x and the lamp cone barely shows (only floor pool and wall glow); some camp crate faces near-black in camp_patrol_pair.png; staged-meter subtitle covers camp shots.",
         "P5-037 polish: chashu scrap hidden behind pot and jars from counter A (small bob or glow); HIDDEN badge and E HIDE prompt show together when only in cover; Ginko M02_170 could say 'closest' or 'if you can'.",
         "P5-041 polish: hud.ts still hardcodes 'Capsule' and 'Pup' carry branches; move to carry_items.",
-        "P5-047: a respawn facing a high goal could tilt the camera up to pitch.min so the shelf shows (M02 cp_shade)."
+        "P5-047: a respawn facing a high goal could tilt the camera up to pitch.min so the shelf shows (M02 cp_shade).",
+        "P5-007 polish: sentries small at play distance (about 40 px of 1500; bigger lamp or brighter cap); sd_route_b_1/b_4 shelf shots face a flat dark wall with no next-step cue (rim, glimmer); unexplained dark half-disc at the shelf end in sd_route_b_3; optional: tighten shotdiff defaults to mean 1.2 and 1.5%."
       ],
       "created": "2026-10-28T10:20:14.968Z"
     },
@@ -12556,11 +12557,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-29T09:15:36.399Z",
-      "started": "2026-10-30T00:26:02.429Z"
+      "started": "2026-10-30T00:26:02.429Z",
+      "done": "2026-10-30T03:07:44.604Z",
+      "summary": "Storm drains first reach: canal with currents and rafts (one sinks), ledges and pipe walks, two sentry towers with lighter lamps, patrol pair, balance pipe, stash alcove; anchors current_channel, junk_gate, sentry_tower real; routes A swim/raft, B ledges/pipes, C tower bypass. Verifier on 3ea19bcb: 3810 tests, CH2_end stills vs parent mean 0.24-0.87 (below perception), routes 5/5 each (A 0 det, B Hidden in gaps, C patrol reacts to loud landing), 265 shots lightcheck OK, 6 camera poses clear, drawStats 152 calls 426k tris, region_leak ok, M28 M30 flow_lab ok.",
+      "commit": "d874c0d2"
     },
     {
       "id": "P5-008",
@@ -13602,6 +13606,40 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-10-30T01:56:50.770Z"
+    },
+    {
+      "id": "P5-049",
+      "phase": "P5",
+      "title": "Perf: storm_drains chamber view 3-4x GPU cost since the reach (cull reach and its shadow lamps from the chamber)",
+      "desc": "Verifier P5-007: storm_drains_medium_dpr2 (chamber, DPR 2 Medium) went from 97 calls and about 4-6 ms GPU on 87b129db to 159 calls and 18.4 ms on 3ea19bcb (54 fps). The reach meshes and shadow-casting lamps are still submitted from the chamber behind a 1.5 m wall (+62 calls). Add a portal or zone cull of the reach while the rat is in the chamber and cast shadows only from lamps near the camera. CH2_end stills must stay stable (shotdiff).",
+      "accept": [
+        "storm_drains_medium_dpr2 calls and GPU cost back near the parent (quote both on an idle machine); reach views unchanged; CH2_end shotdiff passes; region_leak_storm_drains ok; typecheck, test, quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-30T03:07:44.680Z"
+    },
+    {
+      "id": "P5-050",
+      "phase": "P5",
+      "title": "Flake: m30_finale_skip 'Enter took 229 ms' (limit 200) under load",
+      "desc": "Verifier P5-007: at load 79 m30_finale_skip failed 'Enter took 229 ms to start chapter card 2 leaving (limit 200)', passed alone. Measure in sim or by input-to-event frames, or use the P5-040 CPU rule; a real slow skip must still fail.",
+      "accept": [
+        "flakecheck m30_finale_skip --runs 8 --jobs 4 --load 2 gives 8/8; negative control fails; typecheck, test, quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-30T03:07:44.737Z"
     }
   ]
 }
