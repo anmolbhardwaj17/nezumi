@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-30T01:57:03.948Z",
+  "updated": "2026-10-30T02:20:14.255Z",
   "phases": [
     {
       "id": "P0",
@@ -11947,7 +11947,8 @@
         "P5-005 verifier: flow streaks faint from the bank angle (brighten near side); raft decks have little detail; untested edge case of a rat half on the bank as a raft sinks.",
         "P5-006 polish: tower sentry is a tiny speck at 1x and the lamp cone barely shows (only floor pool and wall glow); some camp crate faces near-black in camp_patrol_pair.png; staged-meter subtitle covers camp shots.",
         "P5-037 polish: chashu scrap hidden behind pot and jars from counter A (small bob or glow); HIDDEN badge and E HIDE prompt show together when only in cover; Ginko M02_170 could say 'closest' or 'if you can'.",
-        "P5-041 polish: hud.ts still hardcodes 'Capsule' and 'Pup' carry branches; move to carry_items."
+        "P5-041 polish: hud.ts still hardcodes 'Capsule' and 'Pup' carry branches; move to carry_items.",
+        "P5-047: a respawn facing a high goal could tilt the camera up to pitch.min so the shelf shows (M02 cp_shade)."
       ],
       "created": "2026-10-28T10:20:14.968Z"
     },
@@ -13481,10 +13482,11 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-10-29T20:53:04.150Z"
+      "created": "2026-10-29T20:53:04.150Z",
+      "started": "2026-10-30T02:20:14.208Z"
     },
     {
       "id": "P5-044",
@@ -13498,14 +13500,17 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 2,
       "notes": [
         "P5-041 builder: M02 --mission also timed out once ('autopilot timed out after 315000 ms', 648 s wall, load 29) at step 7 of 8 in the den with Obaa Miso's line showing; rerun passed in 78 s. Make M02's autopilot budget load-safe (budget on progress, like P5-042's S.progress) as part of this task.",
         "attempt 1 failed: browser.mjs budgetedCall: an unanswered first progress probe (last mark null) counts as 'no progress marks' and fails at once, exactly when a loaded page is busy; reproduced with a fake page (scratchpad probe/budget.mjs). Fix like the script path: retry once at 15 s as unknown, ideally share one helper. Add unit tests for readMark/budgetedCall (unanswered then fresh passes; null fails; never answered fails; mark then silence stalls; alternating marks fail at cap) and optionally a forced over-budget loaded run proving the extension carries a slow progressing mission to a pass. Everything else met: flakecheck M02 M16 M04 8/8, pilotstall control fails, 19/19 missions, m02 script changes right for players."
       ],
       "created": "2026-10-29T21:41:14.195Z",
-      "started": "2026-10-30T01:57:03.908Z"
+      "started": "2026-10-30T01:57:03.908Z",
+      "done": "2026-10-30T02:20:13.992Z",
+      "summary": "M02 bot hides early, M16 M04 CONNECTOR_WAIT, load-safe autopilot budget; attempt 2: shared budgetwait.mjs for both loops so an unanswered first probe retries 15 s as unknown. Verified: verifier (attempt 1) flakecheck M02 M16 M04 8/8, 19/19 missions, player check of m02 script; self-check attempt 2: budgetwait.test 12/12 incl. all fake-page cases, forced pilotbudget=40000 M02 passes 69 s over budget and stuck variant fails, quick FRESH OK, typecheck.",
+      "commit": "7516838a"
     },
     {
       "id": "P5-045",
@@ -13519,10 +13524,11 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-10-29T23:26:01.538Z"
+      "created": "2026-10-29T23:26:01.538Z",
+      "started": "2026-10-30T02:20:14.254Z"
     },
     {
       "id": "P5-046",
@@ -13536,10 +13542,11 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-10-30T00:25:43.394Z"
+      "created": "2026-10-30T00:25:43.394Z",
+      "started": "2026-10-30T02:20:14.163Z"
     },
     {
       "id": "P7-115",
@@ -13570,11 +13577,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-30T01:56:50.729Z",
-      "started": "2026-10-30T01:57:03.948Z"
+      "started": "2026-10-30T01:57:03.948Z",
+      "done": "2026-10-30T02:20:14.056Z",
+      "summary": "Caused by P5-037 (chashu marker at real shelf height 1.27 m): from cp_shade the lowest camera pitch cannot put it in the central 60%; game right. checkpoint_facing accepts a goal 0.6 m+ above the rat when the marker is pinned at the top edge within the central 60% across (highGoal). Self-check: --only ok, flakecheck 5/5, quick OK, shot read by builder.",
+      "commit": "7516838a"
     },
     {
       "id": "P5-048",

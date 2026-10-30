@@ -1599,3 +1599,8 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-30 07:26 [P5-048] added: M31: marker or visible cue for the junk gate squeeze
 - 2026-10-30 07:27 [P5-044] start (attempt 2): Flake: M02 rat caught walking to the fridge in the clang search under double load; M16 and M04 region waits
 - 2026-10-30 07:27 [P5-047] start (attempt 1): checkpoint_facing fails at HEAD (M02 cp_shade marker)
+- 2026-10-30 07:50 [P5-044] done: M02 bot hides early, M16 M04 CONNECTOR_WAIT, load-safe autopilot budget; attempt 2: shared budgetwait.mjs for both loops so an unanswered first probe retries 15 s as unknown. Verified: verifier (attempt 1) flakecheck M02 M16 M04 8/8, 19/19 missions, player check of m02 script; self-check attempt 2: budgetwait.test 12/12 incl. all fake-page cases, forced pilotbudget=40000 M02 passes 69 s over budget and stuck variant fails, quick FRESH OK, typecheck.
+- 2026-10-30 07:50 [P5-047] done: Caused by P5-037 (chashu marker at real shelf height 1.27 m): from cp_shade the lowest camera pitch cannot put it in the central 60%; game right. checkpoint_facing accepts a goal 0.6 m+ above the rat when the marker is pinned at the top edge within the central 60% across (highGoal). Self-check: --only ok, flakecheck 5/5, quick OK, shot read by builder.
+- 2026-10-30 07:50 [P5-046] start (attempt 1): Bot region waits on CONNECTOR_WAIT in M05, M11, M17, M18, M20, M23, M27
+- 2026-10-30 07:50 [P5-043] start (attempt 1): Flake: caught toast reads null under heavy load (wall clock toast expired)
+- 2026-10-30 07:50 [P5-045] start (attempt 1): Flake: region_leak texture count drifts under heavy load (79 -> 77/81)
