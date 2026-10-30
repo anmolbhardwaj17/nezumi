@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-30T03:07:44.790Z",
+  "updated": "2026-10-30T03:10:51.757Z",
   "phases": [
     {
       "id": "P0",
@@ -13486,11 +13486,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-29T20:53:04.150Z",
-      "started": "2026-10-30T02:20:14.208Z"
+      "started": "2026-10-30T02:20:14.208Z",
+      "done": "2026-10-30T03:10:51.572Z",
+      "summary": "HUD toast ends only when both wall and sim time run out (toastClock.ts); controlBack CPU rule for m04 m05 m07 m09. Self-check: flakecheck m02_caught_flow 8/8 at --load 4, noRetryToast=1 fails as intended, unit tests 13/13, quick OK (builder, state-only commit after), typecheck.",
+      "commit": "68eb00bb"
     },
     {
       "id": "P5-044",
@@ -13528,11 +13531,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-29T23:26:01.538Z",
-      "started": "2026-10-30T02:20:14.254Z"
+      "started": "2026-10-30T02:20:14.254Z",
+      "done": "2026-10-30T03:10:51.626Z",
+      "summary": "Did not reproduce at HEAD (16/16 at --load 4 and 6, 81 textures every cycle). Added a settle on textureFilesLoading and a named texture diff in the failure reason; region_leak_negative still catches a leak. Self-check: flakechecks, quick OK, typecheck.",
+      "commit": "68eb00bb"
     },
     {
       "id": "P5-046",
@@ -13546,11 +13552,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-30T00:25:43.394Z",
-      "started": "2026-10-30T02:20:14.163Z"
+      "started": "2026-10-30T02:20:14.163Z",
+      "done": "2026-10-30T03:10:51.514Z",
+      "summary": "M05 M11 M17 M18 M20 M23 M27 region waits on CONNECTOR_WAIT. Self-check: flakecheck --runs 4 --jobs 4 --load 2: six 4/4, M17 3/4 on a separate dialogue flake (P5-051), quick OK, typecheck, 3830 tests.",
+      "commit": "68eb00bb"
     },
     {
       "id": "P7-115",
@@ -13636,10 +13645,29 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-10-30T03:07:44.737Z"
+      "created": "2026-10-30T03:07:44.737Z",
+      "started": "2026-10-30T03:10:51.756Z"
+    },
+    {
+      "id": "P5-051",
+      "phase": "P5",
+      "title": "Flake: M17 absent speaker dobu_grunt for M17_410 after the fight ends",
+      "desc": "P5-046 builder: M17 run failed 'absent speaker: dobu_grunt speaks M17_beaten M17_410'. The line queued behind M17_380 and started at 161.1 s, after the fight objective ended (160.5 s) and the beaten grunt had run off. Mark M17_410 away/offscreen, or play it at once (urgent) on dobu_beaten.",
+      "accept": [
+        "flakecheck M17 --runs 8 --jobs 4 --load 2 gives 8/8; the line still plays; typecheck, test, quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "doing",
+      "attempts": 1,
+      "notes": [],
+      "created": "2026-10-30T03:10:51.679Z",
+      "started": "2026-10-30T03:10:51.718Z"
     }
   ]
 }
