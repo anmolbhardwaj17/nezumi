@@ -1651,3 +1651,6 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-30 21:58 [P5-058] added: CONSOLIDATE knowledge/verify-scripts-and-harness-tooling.md under 12 KB
 - 2026-10-30 21:58 [P5-058] start (attempt 1): CONSOLIDATE knowledge/verify-scripts-and-harness-tooling.md under 12 KB
 - 2026-10-30 21:59 [P5-058] done: verify-scripts-and-harness-tooling.md 12670 to 11983 bytes (wc -c); merged 4 duplicate bullets, wording tightened, no live gotcha dropped.
+- 2026-10-30 22:12 [P5-056] done: Per-group bake refine budgets (bakeBudgetOf; drains chamber 12k, reach 1.8k), rebaked drains night; reflectcheck writes per-view json. Verifier on 7eac9a8b: bakecheck drains Medium 0.032 High 0.155 ms (cap 0.2), sheet read with no pitch black (about 5% dimmer), reflectcheck.json unchanged, typecheck ok, quick ok, M20 and M02 ok; den bake same as parent.
+- 2026-10-30 22:12 [P5-059] added: Den bake cost back under 0.2 ms cap
+- 2026-10-30 22:12 [P7-118] added: Polish: lookproof --diff tolerance option

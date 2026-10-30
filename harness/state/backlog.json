@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-30T16:29:31.718Z",
+  "updated": "2026-10-30T16:42:06.917Z",
   "phases": [
     {
       "id": "P0",
@@ -13909,11 +13909,14 @@
       "agent": "builder",
       "priority": 3,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-30T15:27:21.791Z",
-      "started": "2026-10-30T15:46:34.873Z"
+      "started": "2026-10-30T15:46:34.873Z",
+      "done": "2026-10-30T16:42:06.810Z",
+      "summary": "Per-group bake refine budgets (bakeBudgetOf; drains chamber 12k, reach 1.8k), rebaked drains night; reflectcheck writes per-view json. Verifier on 7eac9a8b: bakecheck drains Medium 0.032 High 0.155 ms (cap 0.2), sheet read with no pitch black (about 5% dimmer), reflectcheck.json unchanged, typecheck ok, quick ok, M20 and M02 ok; den bake same as parent.",
+      "commit": "be20ac65"
     },
     {
       "id": "P7-117",
@@ -13977,6 +13980,44 @@
       "done": "2026-10-30T16:29:31.682Z",
       "summary": "verify-scripts-and-harness-tooling.md 12670 to 11983 bytes (wc -c); merged 4 duplicate bullets, wording tightened, no live gotcha dropped.",
       "commit": "b74d2fbb"
+    },
+    {
+      "id": "P5-059",
+      "phase": "P5",
+      "title": "Den bake cost back under 0.2 ms cap",
+      "desc": "Verifier on 7eac9a8b: bakecheck den gives Medium 0.235, High 0.36 to 0.39 ms, over the 0.2 ms cap, same on the parent commit. Committed bakecheck_den_night.json (0.108/0.15) is stale. Use the per-group bakeBudget from P5-056 (bakeBudgetOf) on the den, rebake, refresh the json. Den poses must not go darker or pitch black.",
+      "accept": [
+        "bakecheck den Medium and High under 0.2 ms (output quoted)",
+        "lookproof den before and after sheet read, no new pitch black",
+        "npm run typecheck && npm test && verify --quick pass",
+        "M01 and M02 --mission ok"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-30T16:42:06.873Z"
+    },
+    {
+      "id": "P7-118",
+      "phase": "P7",
+      "title": "Polish: lookproof --diff tolerance option",
+      "desc": "From P5-056 verifier: lookproof --diff fails on a strict 1.0 per-channel limit even for small expected bake changes. Add a --tol option or documented expected-diff note.",
+      "accept": [
+        "lookproof --diff --tol 3 p5008 p5056 passes",
+        "unit test covers the option"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 4,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-30T16:42:06.916Z"
     }
   ]
 }
