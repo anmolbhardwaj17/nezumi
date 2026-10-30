@@ -36,14 +36,32 @@ export const ENTRANCE: P = at('entrance_grate');
 export const MSG_FROM: P = [MESSAGE_AT[0] - 0.15, MESSAGE_AT[2] + 0.06];
 export const EEL_FROM: P = [EEL_AT[0] + 0.02, EEL_AT[2] + 0.23];
 
-/** From entrance_grate: round the ring ledge to the gate's mouth, the squeeze under the junk wall onto the tunnel floor. */
+/**
+ * P5-064: the gate's chamber mouth stands 2.5 cm from the ring ledge's open west end and 6 cm from its water edge, so the bot
+ * never stops on it: a goto that stopped there (tol 0.05 at time scale 4) slid off the ledge's end into the chamber's water on
+ * a loaded page and was knocked out (the verifier's M31 step 20 flake; 9 of 25 runs in m31Routes.test.ts). RING_END is the
+ * ring's last point (mid ledge, 0.2 m east of the mouth).
+ */
+export const RING_END: P = RING[RING.length - 1] as P;
+/** Where the bot stops before the gate (sneaking): 11 cm east of the mouth, 5 cm off the junk wall's face, 9 cm off the water. */
+export const GATE_APPROACH: P = [0.88, -2.07];
+
+/**
+ * From the ring ledge's end into the squeeze: a sneaking stop at GATE_APPROACH (a sneak slides a few cm at most), then the
+ * stick points through the gap at the tunnel side (inside the squeeze's 60 degree cone), so the rat pushes into the junk
+ * wall's face 1 cm west of the stop and the crawl takes it (it starts within 10 cm of the mouth): it never walks past the mouth.
+ */
+export const intoJunkGate = (): Step[] => [
+  goto(GATE_APPROACH, { mode: 'sneak', tol: 0.05, timeout: 10 }),
+  retry([goto([GATE.xb, GATE.b - 0.12], { tol: 0.08, timeout: 25 }), waitUntil('out of the gap in the tunnel', (w) => mode(w) === 'ground', { timeout: 4 })], (w) => z(w) < GATE.b - 0.05 && mode(w) === 'ground', { tries: 3 }),
+];
+
+/** From entrance_grate: round the ring ledge to its last point, the squeeze under the junk wall onto the tunnel floor. */
 export const toJunkGate = (): Step[] => [
   goto([0.9, 1.55], { tol: 0.12, timeout: 15 }),
   goto([1.12, 1.98], { tol: 0.1, timeout: 10 }),
   ...RING.map((p) => goto(p, { tol: 0.12, timeout: 10 })),
-  goto(GATE_MOUTH, { tol: 0.05, timeout: 10 }),
-  // Into the gap along it (a squeeze: the crawl carries on through to the tunnel side).
-  retry([goto([GATE.xb, GATE.b - 0.12], { tol: 0.08, timeout: 25 }), waitUntil('out of the gap in the tunnel', (w) => mode(w) === 'ground', { timeout: 4 })], (w) => z(w) < GATE.b - 0.05 && mode(w) === 'ground', { tries: 3 }),
+  ...intoJunkGate(),
 ];
 
 /** From the tunnel side of the gate: up the tunnel to the south quay at the ferry's south end, facing up the canal. */
@@ -152,15 +170,23 @@ export const swimHome = (): Step[] => [
   goto(SPOTS.southQuay, { tol: 0.08, timeout: 20 }),
 ];
 
+/**
+ * From the tunnel floor just behind the gate: the squeeze back to the chamber and out onto the ring ledge's last point. P5-064:
+ * the stick points at the ledge's middle (RING_END) the whole way, never at the mouth, which sits at the ledge's corner by the
+ * water: the crawl takes it (the cone holds from the tunnel side) and the rat stands up walking east along the ledge, not
+ * south toward its water edge 6 cm away.
+ */
+export const outOfJunkGate = (): Step[] => [
+  goto([GATE.xb, GATE.b - 0.1], { tol: 0.05, timeout: 8 }),
+  retry([goto(RING_END, { tol: 0.1, timeout: 25 }), waitUntil('out of the gap on the ring ledge', (w) => mode(w) === 'ground', { timeout: 4 })], (w) => z(w) > GATE.a - 0.12 && mode(w) === 'ground', { tries: 3 }),
+];
+
 /** From the south quay: down the tunnel to the gate, the squeeze back to the chamber, the ring ledge, entrance_grate. */
 export const quayToGrate = (): Step[] => [
   goto([0.5, -4.2], { tol: 0.12, timeout: 10 }),
   goto([0.58, -3.2], { tol: 0.1, timeout: 10 }),
-  goto([GATE.xb, GATE.b - 0.1], { tol: 0.05, timeout: 8 }),
-  // Back through the gap: the crawl ends standing on the ring ledge at its mouth.
-  // The stick stays on until the crawl stands up just past the mouth (on the ring ledge, clear of its water edge).
-  retry([goto(GATE_MOUTH, { tol: 0.08, timeout: 25 }), goto([0.8, -2.03], { tol: 0.03, timeout: 6 }), waitUntil('out of the gap on the ring ledge', (w) => mode(w) === 'ground', { timeout: 4 })], (w) => z(w) > GATE.a - 0.12 && mode(w) === 'ground', { tries: 3 }),
-  ...[...RING].reverse().map((p) => goto(p, { tol: 0.12, timeout: 10 })),
+  ...outOfJunkGate(),
+  ...[...RING].reverse().slice(1).map((p) => goto(p, { tol: 0.12, timeout: 10 })),
   goto([1.12, 1.98], { tol: 0.1, timeout: 10 }),
   goto(ENTRANCE, { tol: 0.06, timeout: 10 }),
 ];

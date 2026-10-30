@@ -4,7 +4,8 @@ import { loadPoses, validatePoses, anchorNames, knownRegions } from './lookposes
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { diffSets, overBudget, gradeTable, gradeKeys, blockingRuns, shotFailed, exitCodeFor, judgeDir, PERF_TIMEOUTS } from './lookproof.mjs';
+import { spawnSync } from 'node:child_process';
+import { diffSets, trackedSize, overBudget, gradeTable, gradeKeys, blockingRuns, shotFailed, exitCodeFor, judgeDir, PERF_TIMEOUTS } from './lookproof.mjs';
 
 const clone = (o) => JSON.parse(JSON.stringify(o));
 
@@ -106,27 +107,46 @@ describe('gradeTable (P2B-010)', () => {
 });
 
 describe('look proof folder size (P2B-033, VERIFY "Look proof workflow" size rule)', () => {
-  it('harness/look_proof stays under 40 MB on disk (rule: 30 MB; only before and after keep PNG sets)', async () => {
-    const fs = await import('node:fs');
-    const path = await import('node:path');
+  it('the git-tracked files in harness/look_proof stay under 40 MB (rule: 30 MB; only before and after keep PNG sets; P5-065: untracked generated files do not count)', async () => {
     const { LOOK_DIR } = await import('./lookproof.mjs');
-    const sizes = {};
-    let total = 0;
-    const walk = (d, top) => {
-      for (const e of fs.readdirSync(d, { withFileTypes: true })) {
-        const f = path.join(d, e.name);
-        if (e.isDirectory()) walk(f, top ?? e.name);
-        else {
-          const n = fs.statSync(f).size;
-          total += n;
-          sizes[top ?? '.'] = (sizes[top ?? '.'] ?? 0) + n;
-        }
-      }
-    };
-    walk(LOOK_DIR, null);
-    const mb = total / 1048576;
-    const top = Object.entries(sizes).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([k, v]) => `${k} ${(v / 1048576).toFixed(1)} MB`).join(', ');
-    expect(mb, `harness/look_proof is ${mb.toFixed(1)} MB (biggest: ${top}); replace finished sets' PNGs with a JPG sheet`).toBeLessThan(40);
+    const r = trackedSize(LOOK_DIR);
+    expect(r, 'git ls-files could not list harness/look_proof').not.toBeNull();
+    const mb = r.total / 1048576;
+    const top = Object.entries(r.sizes).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([k, v]) => `${k} ${(v / 1048576).toFixed(1)} MB`).join(', ');
+    expect(mb, `tracked harness/look_proof is ${mb.toFixed(1)} MB (biggest: ${top}); replace finished sets' PNGs with a JPG sheet`).toBeLessThan(40);
+  });
+
+  it('P5-065: trackedSize counts tracked files only, so a large untracked file (aocheck output in a verify snapshot) is ignored', () => {
+    const repo = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'lookproof-size-')));
+    const g = (...a) => { const r = spawnSync('git', a, { cwd: repo, encoding: 'utf8' }); if (r.status !== 0) throw new Error(`git ${a.join(' ')}: ${r.stderr}`); };
+    try {
+      g('init', '-q');
+      const dir = path.join(repo, 'look_proof');
+      fs.mkdirSync(path.join(dir, 'before'), { recursive: true });
+      fs.writeFileSync(path.join(dir, 'before', 'a.png'), Buffer.alloc(1000));
+      fs.writeFileSync(path.join(dir, 'poses.json'), Buffer.alloc(200));
+      g('add', '.');
+      // Untracked generated output: 45 MB sparse file, over the 40 MB rule on its own.
+      fs.mkdirSync(path.join(dir, 'ao_storm_drains'));
+      const big = path.join(dir, 'ao_storm_drains', 'frame.png');
+      const fd = fs.openSync(big, 'w'); fs.ftruncateSync(fd, 45 * 1048576); fs.closeSync(fd);
+      fs.writeFileSync(path.join(dir, 'perf.json'), Buffer.alloc(5000));
+      const r = trackedSize(dir, repo);
+      expect(r).toEqual({ total: 1200, sizes: { before: 1000, '.': 200 }, tracked: 2 });
+      // Once tracked it counts (the rule still guards what gets committed).
+      g('add', '.');
+      const t = trackedSize(dir, repo);
+      expect(t.total).toBe(1200 + 5000 + 45 * 1048576);
+      expect(t.total / 1048576).toBeGreaterThan(40);
+      // A tracked file deleted on disk is skipped, not an error.
+      fs.rmSync(path.join(dir, 'perf.json'));
+      expect(trackedSize(dir, repo).total).toBe(1200 + 45 * 1048576);
+      // Not a git repo: null (the folder test then fails loudly rather than passing on nothing).
+      const plain = fs.mkdtempSync(path.join(os.tmpdir(), 'lookproof-nogit-'));
+      try { expect(trackedSize(plain, plain)).toBeNull(); } finally { fs.rmSync(plain, { recursive: true, force: true }); }
+    } finally {
+      fs.rmSync(repo, { recursive: true, force: true });
+    }
   });
 });
 

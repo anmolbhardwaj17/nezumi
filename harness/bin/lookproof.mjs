@@ -190,6 +190,29 @@ export const shotFailed = (r) => r.verdict === 'FAIL' || r.verdict === 'ERROR' |
 /** Exit code of a shooting run (--set, --grades --shoot, --judge): 1 when any shot failed, 0 with --ok-on-fail. */
 export const exitCodeFor = (bad, okOnFail = false) => (bad.length && !okOnFail ? 1 : 0);
 
+/**
+ * P5-065: on-disk size of the git-TRACKED files under `dir` (the look proof size rule judges what gets committed).
+ * Untracked generated files (aocheck output, perf json, a fresh set not yet turned into a sheet) are left out,
+ * so a verify snapshot that ran aocheck does not fail the rule. `repo` is the git work tree to ask (default ROOT).
+ * Returns { total, sizes: {<top folder>: bytes}, tracked: <file count> }, or null when git cannot list (not a repo).
+ */
+export function trackedSize(dir, repo = ROOT) {
+  const res = spawnSync('git', ['ls-files', '-z', '--', path.relative(repo, dir) || '.'], { cwd: repo, encoding: 'buffer', maxBuffer: 64 * 1048576 });
+  if (res.status !== 0) return null;
+  const files = res.stdout.toString('utf8').split('\0').filter(Boolean);
+  const sizes = {};
+  let total = 0;
+  for (const rel of files) {
+    let n = 0;
+    try { n = fs.statSync(path.join(repo, rel)).size; } catch { continue; } // tracked but deleted on disk
+    const inner = path.relative(dir, path.join(repo, rel)).split(path.sep);
+    const top = inner.length > 1 ? inner[0] : '.';
+    sizes[top] = (sizes[top] ?? 0) + n;
+    total += n;
+  }
+  return { total, sizes, tracked: files.length };
+}
+
 /** The light check of every PNG in a folder (or a set), as --set judges its shots. Exported for the test. */
 export async function judgeDir(dir) {
   const rows = [];
