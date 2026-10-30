@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-30T04:03:12.831Z",
+  "updated": "2026-10-30T10:42:37.096Z",
   "phases": [
     {
       "id": "P0",
@@ -13630,7 +13630,9 @@
       "kind": "bug",
       "status": "doing",
       "attempts": 1,
-      "notes": [],
+      "notes": [
+        "Paused by Anmol during verification of f1f921e8; rerun the verifier on resume."
+      ],
       "created": "2026-10-30T03:07:44.680Z",
       "started": "2026-10-30T03:38:28.366Z"
     },
@@ -13667,13 +13669,184 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 1,
+      "status": "doing",
+      "attempts": 2,
       "notes": [
-        "attempt 1 failed: dobu_beaten handler's dialogue.stop() cuts Haru's story line M17_370 'Lunge! Take that!' after 0.15 s when the kill comes within about 2 s of the first lunge: mission cut violation, 1 of 24 runs (flakecheck 7/8, 8/8, 8/8), and audible. Keep queue.clear() but stop only Ginko lesson/instruction lines, or let a story line finish; better: skip the lunge tutorial lines when the lunge hit is the beating blow (order dobu_beaten before lunge_hit). Add a unit test (lunge hit then beaten 0.15 s later, M17_370 not cut) and get flakecheck M17 --runs 8 --jobs 4 --load 2 8/8 twice. M17_410 near (0.198 m) and the lane beat change are fine."
+        "attempt 1 failed: dobu_beaten handler's dialogue.stop() cuts Haru's story line M17_370 'Lunge! Take that!' after 0.15 s when the kill comes within about 2 s of the first lunge: mission cut violation, 1 of 24 runs (flakecheck 7/8, 8/8, 8/8), and audible. Keep queue.clear() but stop only Ginko lesson/instruction lines, or let a story line finish; better: skip the lunge tutorial lines when the lunge hit is the beating blow (order dobu_beaten before lunge_hit). Add a unit test (lunge hit then beaten 0.15 s later, M17_370 not cut) and get flakecheck M17 --runs 8 --jobs 4 --load 2 8/8 twice. M17_410 near (0.198 m) and the lane beat change are fine.",
+        "Paused by Anmol mid attempt 2; work in tree is partial, check git diff before resuming."
       ],
       "created": "2026-10-30T03:10:51.679Z",
-      "started": "2026-10-30T03:10:51.718Z"
+      "started": "2026-10-30T04:24:41.562Z"
+    },
+    {
+      "id": "P5-052",
+      "phase": "P5",
+      "title": "Feel: synthesized gameplay sound kit mapped to every sfx id (until real files arrive)",
+      "desc": "Feel audit harness/reports/feel_audit_2026-10-30.md item 1. See the report for evidence and proposal.",
+      "accept": [
+        "Acceptance per the report item; shots or probes read; npm run typecheck && npm test && verify --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-30T10:42:28.936Z"
+    },
+    {
+      "id": "P5-053",
+      "phase": "P5",
+      "title": "Feel: show the optional objective on briefing, pause and HUD; mission select shows best time, cheese and optional",
+      "desc": "Feel audit harness/reports/feel_audit_2026-10-30.md item 3. See the report for evidence and proposal.",
+      "accept": [
+        "Acceptance per the report item; shots or probes read; npm run typecheck && npm test && verify --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-30T10:42:30.211Z"
+    },
+    {
+      "id": "P5-054",
+      "phase": "P5",
+      "title": "Feel: catch moment: short shot on the catcher, toast names them; pull P7-108 fast retry earlier",
+      "desc": "Feel audit harness/reports/feel_audit_2026-10-30.md item 5. See the report for evidence and proposal.",
+      "accept": [
+        "Acceptance per the report item; shots or probes read; npm run typecheck && npm test && verify --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-30T10:42:30.607Z"
+    },
+    {
+      "id": "P5-055",
+      "phase": "P5",
+      "title": "Feel: small gameplay VFX kit (landing dust, splash, gnaw chips, hit spark; fold in P7-086)",
+      "desc": "Feel audit harness/reports/feel_audit_2026-10-30.md item 4. See the report for evidence and proposal.",
+      "accept": [
+        "Acceptance per the report item; shots or probes read; npm run typecheck && npm test && verify --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-30T10:42:32.112Z"
+    },
+    {
+      "id": "P6-001",
+      "phase": "P6",
+      "title": "Feel: per-character rat chatter under subtitles",
+      "desc": "Feel audit harness/reports/feel_audit_2026-10-30.md item 2. See the report for evidence and proposal.",
+      "accept": [
+        "Acceptance per the report item; shots or probes read; npm run typecheck && npm test && verify --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-30T10:42:33.260Z"
+    },
+    {
+      "id": "P6-002",
+      "phase": "P6",
+      "title": "Feel: less text on screen: goal first, hints on demand, Ginko tip after 2 catches, Hints setting",
+      "desc": "Feel audit harness/reports/feel_audit_2026-10-30.md item 6. See the report for evidence and proposal.",
+      "accept": [
+        "Acceptance per the report item; shots or probes read; npm run typecheck && npm test && verify --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-30T10:42:33.875Z"
+    },
+    {
+      "id": "P6-003",
+      "phase": "P6",
+      "title": "Feel: Haru alive: idles (groom, shake off water, tense), face, reaction barks (slice P2-077, P2-074)",
+      "desc": "Feel audit harness/reports/feel_audit_2026-10-30.md item 7. See the report for evidence and proposal.",
+      "accept": [
+        "Acceptance per the report item; shots or probes read; npm run typecheck && npm test && verify --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-30T10:42:34.428Z"
+    },
+    {
+      "id": "P6-004",
+      "phase": "P6",
+      "title": "Feel: results screen that celebrates: tick-in rows, grade stamp, For S line, unlock card on Haru",
+      "desc": "Feel audit harness/reports/feel_audit_2026-10-30.md item 8. See the report for evidence and proposal.",
+      "accept": [
+        "Acceptance per the report item; shots or probes read; npm run typecheck && npm test && verify --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-30T10:42:36.562Z"
+    },
+    {
+      "id": "P6-005",
+      "phase": "P6",
+      "title": "Feel: den keepsake shelf, rank steps between M10 and M30, cheese sink for decor later",
+      "desc": "Feel audit harness/reports/feel_audit_2026-10-30.md item 9. See the report for evidence and proposal.",
+      "accept": [
+        "Acceptance per the report item; shots or probes read; npm run typecheck && npm test && verify --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-30T10:42:36.930Z"
+    },
+    {
+      "id": "P6-006",
+      "phase": "P6",
+      "title": "Feel: hidden cheese worth finding: short-range glint, chapter reward, pickup value 10",
+      "desc": "Feel audit harness/reports/feel_audit_2026-10-30.md item 10. See the report for evidence and proposal.",
+      "accept": [
+        "Acceptance per the report item; shots or probes read; npm run typecheck && npm test && verify --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-30T10:42:37.094Z"
     }
   ]
 }

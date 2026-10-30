@@ -1616,3 +1616,16 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-30 09:08 [P5-049] start (attempt 1): Perf: storm_drains chamber view 3-4x GPU cost since the reach (cull reach and its shadow lamps from the chamber)
 - 2026-10-30 09:33 [P5-050] done: Chapter card skip judged by the card's own leave stamp (within 200 ms or 1 drawn frame of the press); m30 and m20 finale skip scripts; cardskipslow negative control. Verifier on 2f48a908: m30 and m20 finale skip 8/8 under load, cardskipslow=400 fails both, chapter_card ok, M17 M20 M30 ok, quick FRESH ok.
 - 2026-10-30 09:33 [P5-051] failed attempt 1: dobu_beaten handler's dialogue.stop() cuts Haru's story line M17_370 'Lunge! Take that!' after 0.15 s when the kill comes within about 2 s of the first lunge: mission cut violation, 1 of 24 runs (flakecheck 7/8, 8/8, 8/8), and audible. Keep queue.clear() but stop only Ginko lesson/instruction lines, or let a story line finish; better: skip the lunge tutorial lines when the lunge hit is the beating blow (order dobu_beaten before lunge_hit). Add a unit test (lunge hit then beaten 0.15 s later, M17_370 not cut) and get flakecheck M17 --runs 8 --jobs 4 --load 2 8/8 twice. M17_410 near (0.198 m) and the lane beat change are fine.
+- 2026-10-30 09:54 [P5-051] start (attempt 2): Flake: M17 absent speaker dobu_grunt for M17_410 after the fight ends
+- 2026-10-30 10:02 mentor message mmvuh7i0w handled: Started a read-only game feel audit agent (Opus). It will list the top 10 changes beyond graphics: feel, progression, readability, world life, audio, settings, replay. I will share the list and turn the ones you pick into tasks.
+- 2026-10-30 16:05 mentor message mmvuu3dhw handled: Resumed: P5-049 verifier restarted, the P5-051 builder continues from the saved M17 work, and the game feel audit restarted.
+- 2026-10-30 16:12 [P5-052] added: Feel: synthesized gameplay sound kit mapped to every sfx id (until real files arrive)
+- 2026-10-30 16:12 [P5-053] added: Feel: show the optional objective on briefing, pause and HUD; mission select shows best time, cheese and optional
+- 2026-10-30 16:12 [P5-054] added: Feel: catch moment: short shot on the catcher, toast names them; pull P7-108 fast retry earlier
+- 2026-10-30 16:12 [P5-055] added: Feel: small gameplay VFX kit (landing dust, splash, gnaw chips, hit spark; fold in P7-086)
+- 2026-10-30 16:12 [P6-001] added: Feel: per-character rat chatter under subtitles
+- 2026-10-30 16:12 [P6-002] added: Feel: less text on screen: goal first, hints on demand, Ginko tip after 2 catches, Hints setting
+- 2026-10-30 16:12 [P6-003] added: Feel: Haru alive: idles (groom, shake off water, tense), face, reaction barks (slice P2-077, P2-074)
+- 2026-10-30 16:12 [P6-004] added: Feel: results screen that celebrates: tick-in rows, grade stamp, For S line, unlock card on Haru
+- 2026-10-30 16:12 [P6-005] added: Feel: den keepsake shelf, rank steps between M10 and M30, cheese sink for decor later
+- 2026-10-30 16:12 [P6-006] added: Feel: hidden cheese worth finding: short-range glint, chapter reward, pickup value 10
