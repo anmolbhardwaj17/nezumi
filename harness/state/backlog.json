@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-29T23:32:09.937Z",
+  "updated": "2026-10-30T01:28:01.745Z",
   "phases": [
     {
       "id": "P0",
@@ -12555,10 +12555,11 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-10-29T09:15:36.399Z"
+      "created": "2026-10-29T09:15:36.399Z",
+      "started": "2026-10-30T00:26:02.429Z"
     },
     {
       "id": "P5-008",
@@ -13456,14 +13457,17 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 2,
       "notes": [
         "Verifier P5-037: region_leak also timed out at 180 s in the same loaded quick run and passed alone (43 s). Cover both region scenarios. Also: m02_markers, m02_hide_unseen, m02_hide_fridge were not picked into quick despite quick.json mapping; check the mapping.",
         "attempt 1 failed: Criterion 7: quick commit fallback does not fire in .worktrees/verify because 59 stale untracked harness/look_proof/ files count as mappable (quickset.mjs isMappable); ignore untracked files or unmappable look_proof, and optionally clean snapshot leftovers in snapshot.mjs. Also: a null 5 s __scriptProgress probe on a busy page was read as 'no progress marks' (retry once / treat as unknown). Flakecheck 8/8 passed on rerun."
       ],
       "created": "2026-10-29T19:43:02.033Z",
-      "started": "2026-10-29T23:26:15.007Z"
+      "started": "2026-10-29T23:26:15.007Z",
+      "done": "2026-10-30T01:28:01.674Z",
+      "summary": "Region scripts run on a progress budget (S.progress, 90 s stall, 3x cap); unanswered probe retried once as unknown; quick maps the last commit when the tree has only unmappable files (look_proof excluded). Verifier on 87b129db: region_travel and region_leak 8/8 under load twice, fake-page probe cases (null, unanswered then fresh, never answered, stall, throw) behave, quick --dry maps the commit in the dirty snapshot.",
+      "commit": "87b129db"
     },
     {
       "id": "P5-043",
@@ -13494,10 +13498,11 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "todo",
       "attempts": 1,
       "notes": [
-        "P5-041 builder: M02 --mission also timed out once ('autopilot timed out after 315000 ms', 648 s wall, load 29) at step 7 of 8 in the den with Obaa Miso's line showing; rerun passed in 78 s. Make M02's autopilot budget load-safe (budget on progress, like P5-042's S.progress) as part of this task."
+        "P5-041 builder: M02 --mission also timed out once ('autopilot timed out after 315000 ms', 648 s wall, load 29) at step 7 of 8 in the den with Obaa Miso's line showing; rerun passed in 78 s. Make M02's autopilot budget load-safe (budget on progress, like P5-042's S.progress) as part of this task.",
+        "attempt 1 failed: browser.mjs budgetedCall: an unanswered first progress probe (last mark null) counts as 'no progress marks' and fails at once, exactly when a loaded page is busy; reproduced with a fake page (scratchpad probe/budget.mjs). Fix like the script path: retry once at 15 s as unknown, ideally share one helper. Add unit tests for readMark/budgetedCall (unanswered then fresh passes; null fails; never answered fails; mark then silence stalls; alternating marks fail at cap) and optionally a forced over-budget loaded run proving the extension carries a slow progressing mission to a pass. Everything else met: flakecheck M02 M16 M04 8/8, pilotstall control fails, 19/19 missions, m02 script changes right for players."
       ],
       "created": "2026-10-29T21:41:14.195Z",
       "started": "2026-10-29T23:19:48.923Z"
@@ -13518,6 +13523,40 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-10-29T23:26:01.538Z"
+    },
+    {
+      "id": "P5-046",
+      "phase": "P5",
+      "title": "Bot region waits on CONNECTOR_WAIT in M05, M11, M17, M18, M20, M23, M27",
+      "desc": "P5-044 follow-up: these solutions still use 20 or 30 s mission-time waits for region changes that load on wall time; under load they time out. Move them to CONNECTOR_WAIT like M02, M04, M07, M10, M16.",
+      "accept": [
+        "flakecheck M05,M11,M17,M18,M20,M23,M27 --runs 4 --jobs 4 --load 2 all pass; npm run typecheck && npm test && verify --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-30T00:25:43.394Z"
+    },
+    {
+      "id": "P7-115",
+      "phase": "P7",
+      "title": "M02 hide peek: keep the searching cook clear of the Leave prompt, restore peekStills",
+      "desc": "P5-044: no hide view keeps the cook clear of the Leave prompt in M02's fridge pocket (live fit 0.96, a few px, 2 of 8 loaded runs); M02 peekStills removed. Give the prompt room or move it, then restore peekStills [0.5, 1.5, 3].",
+      "accept": [
+        "M02 peek stills restored and pass flakecheck M02 --runs 5"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-30T00:25:43.434Z"
     }
   ]
 }
