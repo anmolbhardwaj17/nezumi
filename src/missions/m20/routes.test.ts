@@ -8,6 +8,7 @@ import { DOBU_RULES } from '../../actors/dobu/rival';
 import { gridApproach } from '../../actors/dobu/rivals';
 import type { RoutePoint } from '../../actors/dobu/chase';
 import { RatGrid } from '../../world/nav/ratGrid';
+import { judgeBudget } from '../../testing/cpuBudget';
 import type { BuiltRegion } from '../../world/region';
 import { pachinko } from '../../world/regions/pachinko/index';
 import { backAlley } from '../../world/regions/back_alley/index';
@@ -18,14 +19,20 @@ import { ALLEY_ROUTE, ambushSpawns, HALL_ROUTE, inBack, JOIN, joinIndex, RESTART
  * walk only cells a Dobu-kai body has room on, the three grunts of the ambush step out on such cells wherever Haru comes into
  * the back, and the grab's way from Haru's side to the route is a grid path.
  */
-const grids: Record<string, { built: BuiltRegion; physics: PhysicsWorld; grid: RatGrid; ms: number }> = {};
+const grids: Record<string, { built: BuiltRegion; physics: PhysicsWorld; grid: RatGrid }> = {};
 
-const gridFor = (built: BuiltRegion, physics: PhysicsWorld): { grid: RatGrid; ms: number } => {
+const gridFor = (built: BuiltRegion, physics: PhysicsWorld): RatGrid => {
   const b = built.ratNav as NonNullable<BuiltRegion['ratNav']>;
-  const t0 = performance.now();
-  const grid = RatGrid.fromPhysics(physics, { min: b.min, max: b.max, cell: DOBU.nav.cell }, { floorY: 0, top: DOBU.nav.top, radius: DOBU.body.radius * 0.9, lift: 0.04, gaps: built.squeezeGaps ?? [], lines: built.balanceLines ?? [], stepRoom: DOBU.move.hopUp, bodyHeight: DOBU.body.height * 1.2 });
-  return { grid, ms: performance.now() - t0 };
+  return RatGrid.fromPhysics(physics, { min: b.min, max: b.max, cell: DOBU.nav.cell }, { floorY: 0, top: DOBU.nav.top, radius: DOBU.body.radius * 0.9, lift: 0.04, gaps: built.squeezeGaps ?? [], lines: built.balanceLines ?? [], stepRoom: DOBU.move.hopUp, bodyHeight: DOBU.body.height * 1.2 });
 };
+
+/**
+ * CPU budgets of one rival grid build, in calibration units (cu, src/testing/cpuBudget.ts), not wall ms (P5-063: the old
+ * `ms < 4000` wall check failed once in a full npm test under load). Measured 2026-10-31 at a load of 14 to 20: pachinko
+ * 11.7 to 16.2 cu (about 200 ms CPU), 10 builds 160; back alley 4.6 to 6.5 cu, 10 builds 47. Each budget is about 3x the
+ * most a normal build read and about 3x under a 10x slower build, so a 10x slowdown fails and load does not.
+ */
+const GRID_BUDGET_CU = { pachinko: 48, back_alley: 18 } as const;
 
 beforeAll(async () => {
   await initRapier();
@@ -38,7 +45,7 @@ beforeAll(async () => {
     const physics = new PhysicsWorld();
     physics.addStatics(built.colliders);
     physics.step();
-    grids[id] = { built, physics, ...gridFor(built, physics) };
+    grids[id] = { built, physics, grid: gridFor(built, physics) };
   }
 });
 
@@ -58,11 +65,15 @@ const clearRun = (grid: RatGrid, pts: readonly RoutePoint[]): string[] => {
 };
 
 describe('M20 rival rats on the real colliders (P3-035)', () => {
-  it('both regions have a nav grid over the places M20 uses, built fast enough for a spawn', () => {
-    expect(grids['pachinko']?.built.ratNav).toBeDefined();
-    expect(grids['back_alley']?.built.ratNav).toBeDefined();
-    // (Built once per region on the first spawn; recorded for the report.)
-    expect(grids['pachinko']?.ms ?? 0).toBeLessThan(4000);
+  it('both regions have a nav grid over the places M20 uses, built fast enough for a spawn', async () => {
+    // (Built once per region on the first spawn.) Judged in CPU calibration units, so a busy machine does not fail it.
+    for (const id of ['pachinko', 'back_alley'] as const) {
+      const w = grids[id];
+      expect(w?.built.ratNav, id).toBeDefined();
+      if (!w) continue;
+      const r = await judgeBudget(() => gridFor(w.built, w.physics), GRID_BUDGET_CU[id], { side: 'under' });
+      expect(r.ok, `${id} rival grid build: ${r.detail}`).toBe(true);
+    }
   });
 
   it("the thief's hall loop walks only cells with room, from the corridor round the rows and out the back exit", () => {
