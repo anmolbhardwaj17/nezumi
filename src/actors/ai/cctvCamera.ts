@@ -109,6 +109,8 @@ export class SecurityCamera {
       }),
       bus.on('gnaw:done', (e) => {
         if (e.id === cableId) this.turnOff('gnawed');
+        // P5-017: the shared feed cable (the koban camera room's) blinds every camera on it.
+        else if (spec.feed && e.id === spec.feed) this.turnOff('feed');
       }),
     );
     this.applyPan();
@@ -150,8 +152,8 @@ export class SecurityCamera {
     if (mission) this.bus.emit('mission:event', { type: mission, data: { by: this.spec.id, ...(extra.pos ? { pos: extra.pos } : {}) } });
   }
 
-  /** Cuts it off for good (the cable was gnawed through, or a mission switches it off). */
-  turnOff(reason: 'gnawed' | 'mission' = 'mission'): void {
+  /** Cuts it off for good (the cable was gnawed through, its shared feed cable was, or a mission switches it off). */
+  turnOff(reason: 'gnawed' | 'feed' | 'mission' = 'mission'): void {
     if (this.stateNow === 'off') return;
     const from = this.stateNow;
     this.stateNow = 'off';
@@ -164,7 +166,8 @@ export class SecurityCamera {
     this.cone.setSuppressed(true);
     this.bus.emit('ai:camera', { id: this.spec.id, phase: 'state', from, to: 'off', reason });
     this.event('off', 'camera_off', { reason });
-    this.bus.emit('sfx:play', { id: 'sfx_cable_gnaw_spark', pos: [this.layout.bite[0], this.layout.bite[1] + 0.03, this.layout.bite[2]] });
+    // A feed cut sparks where the feed was bitten (the region's own sound), not at each camera.
+    if (reason !== 'feed') this.bus.emit('sfx:play', { id: 'sfx_cable_gnaw_spark', pos: [this.layout.bite[0], this.layout.bite[1] + 0.03, this.layout.bite[2]] });
   }
 
   /** Staging (stills, scripts): puts the sweep clock at `t` and the pan right on it. */

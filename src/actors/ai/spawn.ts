@@ -122,6 +122,11 @@ export interface CameraSpawn {
    * cut, no cone and no gnawable; it raises no events.
    */
   cut?: boolean;
+  /**
+   * P5-017: the gnawable id of a shared feed cable (the koban camera room's): gnawing it through turns this camera off too
+   * (reason `feed`), whatever its own cable. Cameras that share a feed all go dark together.
+   */
+  feed?: string;
 }
 
 /**
@@ -166,6 +171,8 @@ export interface ResolvedCamera {
   overrides: Partial<ArchetypeTuning>;
   /** P3-030: spawned already cut. */
   cut: boolean;
+  /** P5-017: the shared feed cable's gnawable id (left out: none). */
+  feed?: string;
 }
 
 export function resolveCamera(spec: CameraSpawn, anchor: AnchorLookup, defaults: { sweepDeg: number; period: number; dwell: number; wallGap: number; gnawTime: number; passRadius: number }): { camera: ResolvedCamera | null; missing: string[] } {
@@ -194,6 +201,7 @@ export function resolveCamera(spec: CameraSpawn, anchor: AnchorLookup, defaults:
       passed,
       overrides: spec.overrides ?? {},
       cut: spec.cut === true,
+      ...(spec.feed ? { feed: spec.feed } : {}),
     },
     missing,
   };

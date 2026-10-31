@@ -28,6 +28,9 @@ export const REGION_LOADERS: Record<string, () => Promise<RegionModule>> = {
   inari_shrine: () => import('./inari_shrine').then((m) => m.inariShrine),
   // P4-024: Matsu-no-yu, the bathhouse (Chapter 3: M26; Chapter 4: M38): lockers, the bath hall, steam, the drain channel slide.
   sento: () => import('./sento').then((m) => m.sento),
+  // P5-017: the Kurohama Police Station interior, part 1 (Chapter 4: M35): the office, the lobby, the halls and their cameras,
+  // the interrogation room, the camera room and its feed cable, vents A and B. Part 2 (P5-018) builds the evidence wing.
+  koban: () => import('./koban').then((m) => m.koban),
   human_lab: () => import('./human_lab').then((m) => m.humanLab),
   art_bench: () => import('./art_bench').then((m) => m.artBench),
   stealth_lab: () => import('./stealth_lab').then((m) => m.stealthLab),
