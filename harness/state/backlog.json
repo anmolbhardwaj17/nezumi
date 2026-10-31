@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-31T09:07:46.077Z",
+  "updated": "2026-10-31T09:27:08.385Z",
   "phases": [
     {
       "id": "P0",
@@ -12812,11 +12812,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-29T09:15:36.399Z",
-      "started": "2026-10-31T07:30:13.323Z"
+      "started": "2026-10-31T07:30:13.323Z",
+      "done": "2026-10-31T09:27:08.281Z",
+      "summary": "heist.ts rules, HeistSet (keypad 12 plates, drawer, door, entries), graph anyOf and markers, checkpointAnyOfErrors, HUD step pair line 'Do either first', heist_lab and HEISTLAB. Verifier on 5d3e774b: tests 436/3996, heist_lab both orders with 3 wrongs alarm and officer, code 5164 from M26 save, negative control fails, shots read, quick ok, shared replay 21/21 missions and 10 HUD/sento scenarios ok.",
+      "commit": "250613fa"
     },
     {
       "id": "P5-016",
@@ -12884,7 +12887,9 @@
       "kind": "feature",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From P5-015 verifier: tell the player about the alarm after 3 wrong digits (first-use line); check the real follow camera at the pad with an officer present (keep his torso in frame, not just legs); the drawer key hovers 15 cm over the drawer (heistSet.ts item lift), rest it in the drawer or on a tag; digit 9 reads like p at a grazing angle."
+      ],
       "created": "2026-10-29T09:15:36.399Z"
     },
     {

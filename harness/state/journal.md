@@ -1725,3 +1725,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-31 14:37 [P5-075] added: M11 ceiling duct: the 'go down' step points at nothing
 - 2026-10-31 14:37 [P5-076] added: Wall kick chain on the jump button only
 - 2026-10-31 14:37 mentor message mmvw6gnex handled: Thanks, all three are now priority 1 tasks. M11: the bagman's head-down window will be clear and fair, and moving quietly will not end it. The duct step will point at the drop. Wall kick: jump only, the game picks the side.
+- 2026-10-31 14:57 [P5-015] done: heist.ts rules, HeistSet (keypad 12 plates, drawer, door, entries), graph anyOf and markers, checkpointAnyOfErrors, HUD step pair line 'Do either first', heist_lab and HEISTLAB. Verifier on 5d3e774b: tests 436/3996, heist_lab both orders with 3 wrongs alarm and officer, code 5164 from M26 save, negative control fails, shots read, quick ok, shared replay 21/21 missions and 10 HUD/sento scenarios ok.
