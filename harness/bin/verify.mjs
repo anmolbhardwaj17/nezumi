@@ -19,7 +19,7 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import { spawnSync } from 'node:child_process';
 import { PATHS, ROOT, R, readJSON, writeJSON, nowISO, parseArgs, git, manifest, treeHash, TREE_RULE, powerInfo } from './lib.mjs';
-import { checkShots, shotsFromReport, judge, why } from './lightcheck.mjs';
+import { checkShots, shotsFromReport, judge, why, kind } from './lightcheck.mjs';
 import { execSync } from 'node:child_process';
 import { npmRun, startServer, launch, openPage, waitReady, debugCall, budgetedCall, runStep } from './browser.mjs';
 import { pickQuick, describePick, changedScenarioNames, useCommitFiles } from './quickset.mjs';
@@ -649,7 +649,8 @@ async function main() {
 }
 
 // Readability: measure every shot, store visibility per shot (additive), fail on FAIL unless the scenario has darkOk.
-// A black block (P4-046, lightcheck.mjs) fails even under darkOk and is stored as visibility[shot].block.
+// A black block (P4-046, lightcheck.mjs) fails even under darkOk and is stored as visibility[shot].block. A whiteout
+// (P5-080: the darkest 5% of the frame is light) fails unless the shot is in the scenario's brightOkShots.
 async function lightPass() {
   const list = shotsFromReport(report);
   if (!list.length) return;
@@ -658,15 +659,16 @@ async function lightPass() {
   const fails = [];
   rows.forEach((r, i) => {
     const x = list[i];
-    const verdict = judge(r, x.darkOk);
-    report.visibility[x.f] = { mean: r.mean ?? null, dark: r.dark ?? null, verdict, from: x.from, ...(r.block ? { block: r.block } : {}) };
-    if (verdict === 'WARN') console.log(`  WARN too dim: ${x.f} (${x.from}) mean ${r.mean} dark ${Math.round((r.dark || 0) * 100)}%`);
+    const verdict = judge(r, x.darkOk, x.brightOk);
+    report.visibility[x.f] = { mean: r.mean ?? null, dark: r.dark ?? null, p05: r.p05 ?? null, white: r.white ?? null, verdict, from: x.from, ...(r.block ? { block: r.block } : {}) };
+    const k = kind(r);
+    if (verdict === 'WARN') console.log(`  WARN ${k === 'bright' ? 'washed out' : 'too dim'}: ${x.f} (${x.from}) ${why(r)}`);
     if (verdict === 'ERROR') { console.log(`  FAIL unreadable shot: ${x.f} (${x.from}) ${r.error || ''}`); fails.push(`${x.f} (${x.from}) unreadable`); }
-    if (verdict === 'FAIL') { console.log(`  FAIL ${r.block ? 'black block' : 'too dark'}: ${x.f} (${x.from}) ${why(r)}`); fails.push(`${x.f} (${x.from})${r.block ? ' black block' : ''}`); }
+    if (verdict === 'FAIL') { console.log(`  FAIL ${k === 'block' ? 'black block' : k === 'bright' ? 'whiteout' : 'too dark'}: ${x.f} (${x.from}) ${why(r)}`); fails.push(`${x.f} (${x.from})${k === 'block' ? ' black block' : k === 'bright' ? ' whiteout' : ''}`); }
   });
-  const n = (v) => rows.filter((r, i) => judge(r, list[i].darkOk) === v).length;
-  console.log(`  lightcheck: ${fails.length ? 'FAIL' : 'OK'} (${rows.length} shots, ${fails.length} too dark, black block or unreadable, ${n('WARN')} borderline)`);
-  if (fails.length) fail(`${fails.length} screenshot(s) too dark to play, with a black block or unreadable (lightcheck), first: ${fails[0]}`);
+  const n = (v) => rows.filter((r, i) => judge(r, list[i].darkOk, list[i].brightOk) === v).length;
+  console.log(`  lightcheck: ${fails.length ? 'FAIL' : 'OK'} (${rows.length} shots, ${fails.length} too dark, whiteout, black block or unreadable, ${n('WARN')} borderline)`);
+  if (fails.length) fail(`${fails.length} screenshot(s) too dark to play, washed out white, with a black block or unreadable (lightcheck), first: ${fails[0]}`);
 }
 
 // --repeat (P2B-105): every run's shots are measured as lightcheck would (the full pass is skipped in a repeat). A FAIL
@@ -681,9 +683,10 @@ async function repeatLight(sc, res) {
     const ok = sc.darkOk || sc.darkOkShots?.[path.basename(r.file)];
     if (r.verdict === 'ERROR') { res.ok = false; res.errors.push(`unreadable shot ${path.basename(r.file)}`); continue; }
     if (r.block) { res.ok = false; res.errors.push(`black block (lightcheck): ${path.basename(r.file)} ${why(r)}`); continue; }
+    if (r.brightVerdict === 'FAIL' && !sc.brightOk && !sc.brightOkShots?.[path.basename(r.file)]) { res.ok = false; res.errors.push(`whiteout (lightcheck): ${path.basename(r.file)} ${why(r)}`); continue; }
     if (ok) continue;
     if (!dark || r.mean < dark.mean) dark = { mean: r.mean, file: path.basename(r.file) };
-    if (r.verdict === 'FAIL') { res.ok = false; res.errors.push(`too dark (lightcheck): ${path.basename(r.file)} mean ${r.mean} dark ${Math.round(r.dark * 100)}%`); }
+    if ((r.darkVerdict ?? r.verdict) === 'FAIL') { res.ok = false; res.errors.push(`too dark (lightcheck): ${path.basename(r.file)} mean ${r.mean} dark ${Math.round(r.dark * 100)}%`); }
   }
   if (dark) res.light = dark;
   if (dark && MIN_MEAN != null && dark.mean < MIN_MEAN) { res.ok = false; res.errors.push(`darkest shot ${dark.file} mean ${dark.mean} is under --min-mean ${MIN_MEAN}`); }

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-31T18:30:52.511Z",
+  "updated": "2026-10-31T18:49:55.842Z",
   "phases": [
     {
       "id": "P0",
@@ -12958,7 +12958,8 @@
         "From P5-017: koban has no bake yet; add BAKE_BUDGET and run bakecheck. Light gem: most office floor reads Dim, under desks/file aisle/parts of lobby Hidden, only hall and stairs Lit; set lights with the gem. Radiator columns read like a fence at rat height; chair casters read as dark balls.",
         "From the P5-017 verifier polish: desk, drawer and beam undersides read as near-black slabs at rat height (6 to 15% of frame), small ambient lift on desk and beam materials; desks and chairs are flat dark blue boxes; route start shots koban_route_a_1 and _b_1 face a blank wall.",
         "From the P5-017 attempt 2 verifier: koban_view_windows has a pure black rectangle top left (desk underside); vent A mouth opening is small and high, reads only just; sill to duct step is dark (mean 0.34 vs 0.6 inside); a hard pale rectangle with two hotspots on the sill view (hanging grille specular).",
-        "From the P5-018 verifier: alley-side koban vent is a plain louvre with no glow (show where it goes, Anmol's lesson); jagged stair-stepped dark edge on the evidence room's left wall by the door frame (koban_view_evidence_room); locker top is a bare pale-blue plane; hall draws sit at 237 to 238 of 250, so any new hall prop needs wing.adopt or merging."
+        "From the P5-018 verifier: alley-side koban vent is a plain louvre with no glow (show where it goes, Anmol's lesson); jagged stair-stepped dark edge on the evidence room's left wall by the door frame (koban_view_evidence_room); locker top is a bare pale-blue plane; hall draws sit at 237 to 238 of 250, so any new hall prop needs wing.adopt or merging.",
+        "From P5-080: koban_views.js keeps its own page-side whiteout limits; mirror lightcheck LIMITS.failP05 and failWhite there so the numbers live in one place. lightcheck now WARNs washed out on koban_route_a_stairs (p05 0.62) and koban_evidence_b_pipe (18% near white)."
       ],
       "created": "2026-10-29T09:15:36.399Z"
     },

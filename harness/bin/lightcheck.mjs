@@ -1,8 +1,9 @@
 #!/usr/bin/env node
-// Readability check for game screenshots: is the scene bright enough to play, even at night?
+// Readability check for game screenshots: is the scene bright enough to play, even at night, and not washed out white?
 // Usage: node harness/bin/lightcheck.mjs            check every shot listed in harness/reports/latest.json
 //        node harness/bin/lightcheck.mjs a.png b.png check these files
-// Also importable: checkShots(paths) returns [{file, mean, p50, p90, dark, verdict, block}] (block: null or {x, y, w, h, area}).
+// Also importable: checkShots(paths) returns [{file, mean, p05, p50, p90, dark, white, verdict, darkVerdict, brightVerdict, block}]
+// (block: null or {x, y, w, h, area}).
 //
 // Calibrated on our own shots (2026-10-07): the night rain street, which reads well, has mean luminance 0.12 with
 // 48% near-black pixels. The TEST mission shots Anmol flagged as unplayable have mean 0.02 with 87% near-black.
@@ -10,6 +11,15 @@
 // A scenario that is dark on purpose (a blackout beat) sets "darkOk": "<reason>" in scenarios.json and is reported, not failed.
 // One shot that is dark on purpose (a frame held half way to black) is listed by file name in the scenario's
 // "darkOkShots": { "<name>.png": "<reason>" } (P2-176/P2-177): only that frame is exempt, the scenario's other shots are judged.
+//
+// Whiteout (P5-080): a veil over the whole frame (an additive haze film blew the koban vent A view white in P5-017 and
+// the mean check passed it). Even the darkest 5% of the frame is light: p05 luma. Calibrated on 24264 shots of
+// harness/reports (2026-10-31): the koban film p05 0.77 (mean 0.86); the palest honest views p05 0.42 to 0.50 (the test
+// course, the koban file aisle), the koban stairs 0.62; pale interiors reach mean 0.81, so the mean is not used.
+// FAIL: p05 > 0.68 or more than 25% of pixels near white (every channel 230+), the koban_views limits. WARN: p05 > 0.6 or
+// more than 15% near white. A shot that is pale on purpose (an overcast sky filling the frame) is listed by file name in
+// the scenario's "brightOkShots": { "<name>.png": "<reason>" } and is reported 'bright-ok', not failed; a scenario whose
+// every shot may be pale (the art bench's texture close ups) sets "brightOk": "<reason>". Neither excuses a black block.
 //
 // Black block (P4-046): a shot also FAILs when one contiguous pure black area (every channel below 4/255) looks pasted on:
 // at least 2.5% of the frame, enclosed on 3 or 4 sides (not a letterbox bar or a band running off both edges), solid
@@ -24,7 +34,14 @@ import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { PATHS, ROOT, readJSON } from './lib.mjs';
 
-export const LIMITS = { failMean: 0.06, failDark: 0.70, warnMean: 0.09, warnDark: 0.55, black: 0.05 };
+export const LIMITS = { failMean: 0.06, failDark: 0.70, warnMean: 0.09, warnDark: 0.55, black: 0.05, failP05: 0.68, failWhite: 0.25, warnP05: 0.6, warnWhite: 0.15, white: 230 };
+
+/** The dark and bright verdicts of a shot's measures (mean, dark share, p05 luma, near white share). Pure. */
+export function levelVerdicts({ mean, dark, p05, white }) {
+  const darkVerdict = mean < LIMITS.failMean || dark > LIMITS.failDark ? 'FAIL' : mean < LIMITS.warnMean || dark > LIMITS.warnDark ? 'WARN' : 'ok';
+  const brightVerdict = p05 > LIMITS.failP05 || white > LIMITS.failWhite ? 'FAIL' : p05 > LIMITS.warnP05 || white > LIMITS.warnWhite ? 'WARN' : 'ok';
+  return { darkVerdict, brightVerdict };
+}
 
 // Black block rules (P4-046, see the header). black: a pixel is pure black when every channel is below this (0..255).
 // work: the analysis grid is about this many cells wide; a cell is black only when every source pixel in it is, so noise
@@ -117,16 +134,27 @@ export async function blackBlock(file) {
   return b ? { x: b.x, y: b.y, w: b.w, h: b.h, area: b.area } : null;
 }
 
-/** Final verdict of a measured shot: a darkness FAIL in a darkOk scenario or shot is 'dark-ok'; a black block never is. */
-export function judge(r, darkOk) {
-  return r.verdict === 'FAIL' && darkOk && !r.block ? 'dark-ok' : r.verdict;
+/** Final verdict of a measured shot: a darkness FAIL in a darkOk scenario or shot is 'dark-ok', a whiteout FAIL in a
+ *  brightOkShots shot is 'bright-ok'; a black block never is. */
+export function judge(r, darkOk, brightOk = null) {
+  if (r.verdict !== 'FAIL' || r.block) return r.verdict;
+  const d = r.darkVerdict ?? r.verdict, b = r.brightVerdict ?? 'ok';
+  if ((d === 'FAIL' && !darkOk) || (b === 'FAIL' && !brightOk)) return 'FAIL';
+  return d === 'FAIL' ? 'dark-ok' : 'bright-ok';
+}
+
+/** What a shot's FAIL or WARN is about: 'block', 'bright' (washed out) or 'dark'. */
+export function kind(r) {
+  return r.block ? 'block' : r.brightVerdict && r.brightVerdict !== 'ok' && (r.darkVerdict ?? 'ok') === 'ok' ? 'bright' : 'dark';
 }
 
 /** One line for a FAIL or WARN: what is wrong with the shot. */
 export function why(r) {
   const b = r.block;
   const dark = `mean ${r.mean} dark ${Math.round((r.dark || 0) * 100)}%`;
-  return b ? `black block ${b.w}x${b.h} px at ${b.x},${b.y} (${Math.round(b.area * 100)}% of the frame), ${dark}` : dark;
+  if (b) return `black block ${b.w}x${b.h} px at ${b.x},${b.y} (${Math.round(b.area * 100)}% of the frame), ${dark}`;
+  if (kind(r) === 'bright') return `${r.brightVerdict === 'FAIL' ? 'whiteout' : 'washed out'}: p05 ${r.p05} (mean ${r.mean}), ${Math.round((r.white || 0) * 100)}% near white (limits p05 ${LIMITS.failP05}, ${LIMITS.failWhite * 100}%)`;
+  return dark;
 }
 
 export async function measure(file) {
@@ -134,12 +162,14 @@ export async function measure(file) {
   const L = new Float32Array(data.length / 3);
   for (let i = 0, j = 0; i < data.length; i += 3, j++) L[j] = (0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2]) / 255;
   const sorted = Float32Array.from(L).sort();
-  let sum = 0, dark = 0; for (const x of L) { sum += x; if (x < LIMITS.black) dark++; }
-  const mean = sum / L.length, darkFrac = dark / L.length;
+  let sum = 0, dark = 0, white = 0; for (const x of L) { sum += x; if (x < LIMITS.black) dark++; }
+  for (let i = 0; i < data.length; i += 3) if (data[i] >= LIMITS.white && data[i + 1] >= LIMITS.white && data[i + 2] >= LIMITS.white) white++;
+  const mean = sum / L.length, darkFrac = dark / L.length, whiteFrac = white / L.length;
+  const p05 = sorted[Math.floor(0.05 * (sorted.length - 1))];
   const block = await blackBlock(file);
-  const tooDark = mean < LIMITS.failMean || darkFrac > LIMITS.failDark;
-  const verdict = tooDark || block ? 'FAIL' : mean < LIMITS.warnMean || darkFrac > LIMITS.warnDark ? 'WARN' : 'ok';
-  return { file: path.relative(ROOT, path.resolve(file)), mean: +mean.toFixed(3), p50: +sorted[sorted.length >> 1].toFixed(3), p90: +sorted[Math.floor(sorted.length * 0.9)].toFixed(3), dark: +darkFrac.toFixed(2), verdict, block };
+  const { darkVerdict, brightVerdict } = levelVerdicts({ mean, dark: darkFrac, p05, white: whiteFrac });
+  const verdict = darkVerdict === 'FAIL' || brightVerdict === 'FAIL' || block ? 'FAIL' : darkVerdict === 'WARN' || brightVerdict === 'WARN' ? 'WARN' : 'ok';
+  return { file: path.relative(ROOT, path.resolve(file)), mean: +mean.toFixed(3), p05: +p05.toFixed(3), p50: +sorted[sorted.length >> 1].toFixed(3), p90: +sorted[Math.floor(sorted.length * 0.9)].toFixed(3), dark: +darkFrac.toFixed(2), white: +whiteFrac.toFixed(3), verdict, darkVerdict, brightVerdict, block };
 }
 
 export async function checkShots(files) {
@@ -148,35 +178,42 @@ export async function checkShots(files) {
   return out;
 }
 
-// Every shot in a verify report, tagged with the scenario or mission it came from, honouring "darkOk".
+// Every shot in a verify report, tagged with the scenario or mission it came from, honouring "darkOk", "darkOkShots",
+// "brightOk" and "brightOkShots". A repeat run's scenario key is "<name>#<k>": the allow lists are read for <name>.
 export function shotsFromReport(report) {
   const sc = readJSON(path.join(ROOT, 'harness', 'verify', 'scenarios.json'), { scenarios: [] }).scenarios || [];
   const darkOk = Object.fromEntries(sc.filter((s) => s.darkOk).map((s) => [s.name, s.darkOk]));
   const darkShots = Object.fromEntries(sc.filter((s) => s.darkOkShots).map((s) => [s.name, s.darkOkShots]));
+  const brightOk = Object.fromEntries(sc.filter((s) => s.brightOk).map((s) => [s.name, s.brightOk]));
+  const brightShots = Object.fromEntries(sc.filter((s) => s.brightOkShots).map((s) => [s.name, s.brightOkShots]));
   const list = [];
-  for (const [name, r] of Object.entries(report.scenarios || {})) for (const f of r.shots || []) list.push({ f, from: name, darkOk: darkOk[name] || darkShots[name]?.[path.basename(f)] || null });
-  for (const [name, r] of Object.entries(report.missions || {})) for (const f of r.shots || []) list.push({ f, from: name, darkOk: null });
+  for (const [key, r] of Object.entries(report.scenarios || {})) {
+    const name = key.split('#')[0];
+    for (const f of r.shots || []) list.push({ f, from: key, darkOk: darkOk[name] || darkShots[name]?.[path.basename(f)] || null, brightOk: brightOk[name] || brightShots[name]?.[path.basename(f)] || null });
+  }
+  for (const [name, r] of Object.entries(report.missions || {})) for (const f of r.shots || []) list.push({ f, from: name, darkOk: null, brightOk: null });
   return list;
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
   const files = process.argv.slice(2);
   let rows;
-  if (files.length) rows = (await checkShots(files.map((f) => path.resolve(f)))).map((r) => ({ ...r, from: '-', darkOk: null }));
+  if (files.length) rows = (await checkShots(files.map((f) => path.resolve(f)))).map((r) => ({ ...r, from: '-', darkOk: null, brightOk: null }));
   else {
     const rep = readJSON(PATHS.reportLatest, null);
     if (!rep) { console.log('no report yet: run verify.mjs first'); process.exit(1); }
     const list = shotsFromReport(rep);
     const res = await checkShots(list.map((x) => x.f));
-    rows = res.map((r, i) => ({ ...r, from: list[i].from, darkOk: list[i].darkOk }));
+    rows = res.map((r, i) => ({ ...r, from: list[i].from, darkOk: list[i].darkOk, brightOk: list[i].brightOk }));
   }
   let fails = 0;
   for (const r of rows) {
-    const v = judge(r, r.darkOk);
+    const v = judge(r, r.darkOk, r.brightOk);
     if (v === 'FAIL' || v === 'ERROR') fails++;
-    if (v !== 'ok') console.log(`${v.padEnd(7)} ${r.file}  (${r.from})  ${r.error ? r.error : why(r)}${r.darkOk ? '  darkOk: ' + r.darkOk : ''}`);
+    if (v !== 'ok') console.log(`${v.padEnd(9)} ${r.file}  (${r.from})  ${r.error ? r.error : why(r)}${r.darkOk ? '  darkOk: ' + r.darkOk : ''}${r.brightOk ? '  brightOk: ' + r.brightOk : ''}`);
   }
   const blocks = rows.filter((r) => r.block).length;
-  console.log(`LIGHTCHECK: ${fails ? 'FAIL' : 'OK'}  ${rows.length} shots, ${fails} too dark or black block (${blocks} black block), ${rows.filter((r) => r.verdict === 'WARN').length} borderline`);
+  const whites = rows.filter((r) => r.brightVerdict === 'FAIL' && judge(r, r.darkOk, r.brightOk) === 'FAIL').length;
+  console.log(`LIGHTCHECK: ${fails ? 'FAIL' : 'OK'}  ${rows.length} shots, ${fails} too dark, whiteout or black block (${blocks} black block, ${whites} whiteout), ${rows.filter((r) => r.verdict === 'WARN').length} borderline`);
   process.exit(fails ? 1 : 0);
 }

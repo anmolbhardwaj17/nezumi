@@ -440,6 +440,10 @@ export class PlayerSystem {
   private chimneyFlight: { dir: [number, number]; along: number; to: WallHit; t: number } | null = null;
   /** P5-078: a chimney flight that cleared the top of the wall ahead lands on that top (`senseTopLand`). */
   private topLand: TopLand | null = null;
+  /** P5-082: seconds left of the hold on a chimney top (or floor) after a flight or a top landing: a jump goes straight up. */
+  private topHoldT = 0;
+  /** P5-082: the top landing a hold began from: a rat that touched down on the lip goes on in to its stop depth. */
+  private topSettle: TopLand | null = null;
   /** P2-022: the speed a flow zone carries the rat at (m/s along x, z), easing to the water's flow and fading out of it. */
   private waterCarry: [number, number] = [0, 0];
   /** P2-022: the water at the feet this step (wading), or null. */
@@ -941,17 +945,14 @@ export class PlayerSystem {
       if (this.mode === 'air') this.kickBufT = MOVE.wallKick.buffer;
     }
     if (this.mode !== 'air') {
-      // P5-078: landed during a chimney flight or a top landing (on the top of the wall ahead, or back on the chimney's
-      // floor): the speed across is spent, so the rat stays on that top instead of running off its far side.
-      const fd: readonly [number, number] | null = this.chimneyFlight?.dir ?? (this.topLand ? [-this.topLand.normal[0], -this.topLand.normal[1]] : null);
-      if (fd) {
-        const a = this.vel[0] * fd[0] + this.vel[1] * fd[1];
-        if (a > 0) this.vel = [this.vel[0] - a * fd[0], this.vel[1] - a * fd[1]];
-      }
+      // P5-078: a flight or top landing that ended off the air (the landing itself spends the speed across, `enter`).
       this.kickBufT = 0;
       this.chimneyFlight = null;
       this.topLand = null;
-    }
+      if (this.mode === 'ground') this.topHoldT = Math.max(0, this.topHoldT - dt);
+      else this.topHoldT = 0;
+    } else this.topHoldT = 0;
+    if (this.topHoldT <= 0) this.topSettle = null;
     const feet = this.pos3();
     // P4-005: the wind gust at the feet this step (the ground push and the lean on a line read it).
     this.gustNow = this.ctx?.gust?.(this.controller.feetPosition()) ?? null;
@@ -1176,10 +1177,13 @@ export class PlayerSystem {
         // Over: too long, or the feet fell under the top (the wall is met again and the chain goes on).
         if (tl.t > C.topTime || feet[1] < tl.topY - 0.03 || this.chimneyFlight) this.topLand = null;
       }
+      // P5-082: while a top landing runs a press never kicks (a mashed press kicked off the wall being landed on and sent
+      // the rat back across the chimney over both tops) nor darts; it is kept for the landing, which jumps straight up.
+      if (this.topLand) sense.wallKick = false;
       const v = Math.hypot(this.vel[0], this.vel[1]);
       const locked = (h: WallHit): boolean => this.kickLock !== null && sameWall(this.kickLock.hit, h);
       const tw = this.wallTouch;
-      if (!sense.wallKick && kickPress) {
+      if (!sense.wallKick && kickPress && !this.topLand) {
         const flt = this.chimneyFlight;
         if (flt) {
           // Flying across: the press waits for the wall ahead. There it kicks (the window opened again for a rat pressed
@@ -1891,6 +1895,17 @@ export class PlayerSystem {
       this.groundAcc = 0;
       this.turnKindNow = 'none';
     }
+    // P5-082: touched down on the lip of a top (the feet met it before the stop depth): on in to the depth, stick idle.
+    if (!air && this.topSettle && !stick) {
+      const ts = this.topSettle;
+      const f = this.controller.feetPosition();
+      const left = ts.depth - (ts.plane - (f[0] * ts.normal[0] + f[2] * ts.normal[1]));
+      const dir: [number, number] = [-ts.normal[0], -ts.normal[1]];
+      const a = left > 0.002 ? Math.min(MOVE.wallKick.chimney.topSeek, left / dt) : 0;
+      const cur = this.vel[0] * dir[0] + this.vel[1] * dir[1];
+      this.vel = [this.vel[0] + (a - cur) * dir[0], this.vel[1] + (a - cur) * dir[1]];
+      if (a === 0) this.topSettle = null;
+    }
     // P3-013: planted for a bite, slowed in a lunge's recovery (most after a miss: the opening).
     if (!air && steppingIn(cb) && cb.aim !== null) {
       // P4-067: a locked bite steps in toward its rat on an ease out (the stick does not steer it).
@@ -2170,6 +2185,18 @@ export class PlayerSystem {
       this.surface = s.slideHit.path.surface;
       this.landOnLine(null);
     }
+    // P5-078, P5-082: landed during a chimney flight or a top landing (on the top of the wall ahead, or back on the
+    // chimney's floor): the speed across is spent here, before a buffered press jumps on this same step, and the rat is
+    // held `hold` s: a jump then goes straight up, so mashing jump never hops him off a thin top's far side.
+    if (from === 'air' && r.mode === 'ground') {
+      const fd: readonly [number, number] | null = this.chimneyFlight?.dir ?? (this.topLand ? [-this.topLand.normal[0], -this.topLand.normal[1]] : null);
+      if (fd) {
+        const a = this.vel[0] * fd[0] + this.vel[1] * fd[1];
+        if (a > 0) this.vel = [this.vel[0] - a * fd[0], this.vel[1] - a * fd[1]];
+        this.topHoldT = MOVE.wallKick.chimney.hold;
+        this.topSettle = this.topLand;
+      }
+    }
     const reason = from === 'air' && r.mode === 'ground' ? this.land() : r.reason;
     if (from === 'hide' && r.reason !== 'hide_out') this.leaveHide();
     this.mode = r.mode;
@@ -2205,6 +2232,12 @@ export class PlayerSystem {
 
     switch (r.reason) {
       case 'jump': {
+        // P5-082: held on a chimney top: straight up, no speed carried across or along.
+        if (this.topHoldT > 0 && from === 'ground') {
+          this.vel = [0, 0];
+          this.topHoldT = 0;
+          this.topSettle = null;
+        }
         this.controller.jump(MOVE.jump.v0, true);
         this.coyote = 0;
         this.fallSpeed = 0;
@@ -4835,6 +4868,8 @@ export class PlayerSystem {
     this.wallTouch = this.kickLock = null;
     this.chimneyFlight = null;
     this.topLand = null;
+    this.topHoldT = 0;
+    this.topSettle = null;
     this.kickBufT = 0;
     this.kickCtl = 0;
     this.pushDir = [0, 0];

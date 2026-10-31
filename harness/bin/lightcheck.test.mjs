@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
-import { findBlackBlocks, measure, judge } from './lightcheck.mjs';
+import { findBlackBlocks, measure, judge, levelVerdicts, why, LIMITS } from './lightcheck.mjs';
 
 // P4-046: a pasted pure black rectangle fails the light check; natural darkness of the same size does not.
 const FIX = path.join(path.dirname(fileURLToPath(import.meta.url)), 'fixtures', 'lightcheck');
@@ -94,6 +94,65 @@ describe('lightcheck black block (P4-046)', () => {
   });
   it('the fixtures stay small', async () => {
     for (const f of ['p4023_gate_lookproof.png', 'p4023_gate_shoot.png', 'natural_dark_wall.png', 'natural_dark_band.png']) {
+      const m = await sharp(path.join(FIX, f)).metadata();
+      expect(m.size ?? 0).toBeLessThan(200_000);
+    }
+  });
+});
+
+// P5-080: a washed out frame (an additive haze film over the koban vent A view in P5-017) fails like a dark one.
+describe('lightcheck dark, bright and whiteout (P5-080)', () => {
+  it('levels: dark FAIL and WARN, bright WARN, whiteout FAIL by p05 or by near white share, pale views ok', () => {
+    const v = (mean, dark, p05, white) => levelVerdicts({ mean, dark, p05, white });
+    // Dark: the unplayable TEST shots (mean 0.02, 87% near black) and a dim one.
+    expect(v(0.02, 0.87, 0, 0)).toEqual({ darkVerdict: 'FAIL', brightVerdict: 'ok' });
+    expect(v(0.08, 0.4, 0.01, 0)).toEqual({ darkVerdict: 'WARN', brightVerdict: 'ok' });
+    // The night rain street reads well (mean 0.12, 48% near black).
+    expect(v(0.12, 0.48, 0.0, 0.01)).toEqual({ darkVerdict: 'ok', brightVerdict: 'ok' });
+    // Pale but honest: an interior at mean 0.81 with p05 0.46, the test course p05 0.45.
+    expect(v(0.81, 0, 0.46, 0.01).brightVerdict).toBe('ok');
+    expect(v(0.65, 0, 0.45, 0).brightVerdict).toBe('ok');
+    // Too bright: p05 over 0.6 (the koban stairs 0.62) or 15% near white warns.
+    expect(v(0.81, 0, 0.62, 0).brightVerdict).toBe('WARN');
+    expect(v(0.8, 0, 0.34, 0.18).brightVerdict).toBe('WARN');
+    // Whiteout: the koban vent A film (p05 0.77, mean 0.86), or a quarter of the frame blown to white.
+    expect(v(0.86, 0, 0.77, 0.05)).toEqual({ darkVerdict: 'ok', brightVerdict: 'FAIL' });
+    expect(v(0.6, 0.1, 0.03, 0.3).brightVerdict).toBe('FAIL');
+    expect(LIMITS.failP05).toBe(0.68);
+    expect(LIMITS.failWhite).toBe(0.25);
+  });
+  it('a staged whiteout shot FAILs, a staged bright one WARNs, a pale honest view passes', async () => {
+    const w = await measure(path.join(FIX, 'staged_whiteout_kitchen.png'));
+    expect(w.p05).toBeGreaterThan(0.68);
+    expect(w.verdict).toBe('FAIL');
+    expect(w.brightVerdict).toBe('FAIL');
+    expect(w.darkVerdict).toBe('ok');
+    expect(w.block).toBeNull();
+    expect(judge(w, 'a dark beat')).toBe('FAIL'); // darkOk never excuses a whiteout
+    expect(why(w)).toMatch(/^whiteout: p05 0\.7\d/);
+    const b = await measure(path.join(FIX, 'staged_bright_kitchen.png'));
+    expect(b.verdict).toBe('WARN');
+    expect(b.brightVerdict).toBe('WARN');
+    expect(why(b)).toMatch(/^washed out/);
+    const p = await measure(path.join(FIX, 'pale_honest_course.png'));
+    expect(p.verdict).toBe('ok');
+    // The P4-023 frames still fail for their block, not for brightness; the natural dark ones stay out of FAIL.
+    const g = await measure(path.join(FIX, 'p4023_gate_shoot.png'));
+    expect(g.brightVerdict).toBe('ok');
+  });
+  it('an allow listed pale shot (an overcast sky fills the frame) is bright-ok; dark-ok still needs darkOk', async () => {
+    const r = await measure(path.join(FIX, 'overcast_sky_crow.png'));
+    expect(r.verdict).toBe('FAIL');
+    expect(judge(r, null)).toBe('FAIL');
+    expect(judge(r, null, 'an overcast day sky')).toBe('bright-ok');
+    const d = { verdict: 'FAIL', darkVerdict: 'FAIL', brightVerdict: 'ok', block: null };
+    expect(judge(d, 'a blackout beat')).toBe('dark-ok');
+    expect(judge(d, null, 'pale')).toBe('FAIL');
+    // A block is never excused.
+    expect(judge({ ...r, block: { x: 0, y: 0, w: 9, h: 9, area: 0.03 } }, 'dark', 'bright')).toBe('FAIL');
+  });
+  it('the new fixtures stay small', async () => {
+    for (const f of ['staged_whiteout_kitchen.png', 'staged_bright_kitchen.png', 'pale_honest_course.png', 'overcast_sky_crow.png']) {
       const m = await sharp(path.join(FIX, f)).metadata();
       expect(m.size ?? 0).toBeLessThan(200_000);
     }

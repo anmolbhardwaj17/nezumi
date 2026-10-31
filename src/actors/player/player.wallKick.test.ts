@@ -374,6 +374,51 @@ describe('chimney top and the kick hint (P5-078)', () => {
     }
   });
 
+  it('12 rapid jump presses through the climb end on the top, never past its far side (P5-082, thin and wide tops)', () => {
+    // Someone mashing jump: a held first jump, then 11 taps (3 steps each) at random gaps of 4 to 19 steps (0.06 to 0.32 s),
+    // pressed on through the landing on the top (nobody lets go there), then hands off.
+    const fails: string[] = [];
+    let onTops = 0;
+    for (const thick of [0.1, 0.4]) {
+      for (let seed = 1; seed <= 12; seed++) {
+        let h = seed * 7919;
+        const rnd = (): number => {
+          h = (h * 1664525 + 1013904223) % 4294967296;
+          return h / 4294967296;
+        };
+        const plan: Array<[number, number]> = [];
+        let at = 30;
+        plan.push([at, at + 7 + Math.floor(rnd() * 12)]);
+        at = (plan[0] as [number, number])[1];
+        for (let i = 0; i < 11; i++) {
+          at += 4 + Math.floor(rnd() * 16);
+          plan.push([at, at + 3]);
+          at += 3;
+        }
+        const r = rig(chimney(0.45, thick));
+        let far = 0;
+        let top = 0;
+        r.tick(at + 180, () => {
+          const k = r.step();
+          const p = r.player.snapshot().pos;
+          far = Math.max(far, Math.abs(p[0]));
+          top = Math.max(top, p[1]);
+          r.input.inject('jump', plan.some(([a, b]) => k >= a && k < b));
+        });
+        const s = r.player.snapshot();
+        const tag = `thick ${thick} seed ${seed} end ${s.mode} x${s.pos[0].toFixed(3)} y${s.pos[1].toFixed(3)} far ${far.toFixed(3)} top ${top.toFixed(3)} ${trace(r)}`;
+        if (top < 1.15) continue; // the taps did not get this one up (too slow a rhythm): not the case under test
+        onTops++;
+        // On the top, in from its inner face (no perch on the lip) and the body (radius 3 cm) clear of its outer edge.
+        const x = Math.abs(s.pos[0]);
+        const ok = s.mode === 'ground' && s.pos[1] > 1.19 && x >= 0.225 + 0.015 && x <= 0.225 + thick - 0.03 && far <= 0.225 + thick;
+        if (!ok) fails.push(tag);
+      }
+    }
+    expect(fails, fails.join('\n')).toEqual([]);
+    expect(onTops).toBeGreaterThanOrEqual(16);
+  });
+
   it('standing hops on a chimney floor with no kick bring up the hint once', () => {
     const r = rig(chimney(0.45));
     // Straight up hops in the middle of the chimney (one press per hop, let go in the air): 12 s.

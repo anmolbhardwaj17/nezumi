@@ -342,7 +342,8 @@ export function senseTopLand(ray: RayFn, feet: Vec3Tuple, to: Pick<WallHit, 'nor
     deep = d;
   }
   if (deep + 0.01 < C.topMin) return null;
-  return { normal: [n[0], n[1]], plane: to.plane, topY, depth: Math.min(C.topDepth, deep / 2 + 0.01), t: 0 };
+  // P5-082: a thin top is landed a little short of its middle (the far edge stays about 4 cm past the body on a 0.1 m top).
+  return { normal: [n[0], n[1]], plane: to.plane, topY, depth: Math.min(C.topDepth, Math.max(0.015, deep / 2 - 0.01)), t: 0 };
 }
 
 /**

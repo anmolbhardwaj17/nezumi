@@ -79,6 +79,8 @@ export const MOVE = {
    * P5-078: a flight that ends with the feet over the top of the wall ahead lands on that top (`senseTopLand`): the rat goes
    * on across (at least `topSeek` m/s) until its centre is `topDepth` m past the face (half the top when that is thinner,
    * none under `topMin` m), then stops across and drops onto it; this lasts at most `topTime` s.
+   * P5-082 (mashing jump): while a top landing runs, a press never kicks off the wall being landed on; landing from a flight
+   * or a top landing spends the speed across and holds the rat for `hold` s: a jump then (buffered or new) goes straight up.
    */
   wallKick: {
     window: 0.15,
@@ -88,7 +90,7 @@ export const MOVE = {
     lock: 0.35,
     control: 0.25,
     buffer: 0.25,
-    chimney: { width: 0.62, seek: 1.6, axial: 0.5, steer: 0.3, steerTau: 0.15, flight: 0.8, topDepth: 0.08, topMin: 0.04, topSeek: 0.8, topTime: 0.6 },
+    chimney: { width: 0.62, seek: 1.6, axial: 0.5, steer: 0.3, steerTau: 0.15, flight: 0.8, topDepth: 0.08, topMin: 0.04, topSeek: 0.8, topTime: 0.6, hold: 0.3 },
   },
   /**
    * Balance lines (P2-061, TECH.md "Traversal", Balance line; the same in every preset). Snap onto a line landing within

@@ -3055,6 +3055,7 @@
   {
    "name": "art_bench",
    "allOnly": true,
+   "brightOk": "texture close ups: a pale texture (white laminate, terry towel, beige wall tile) fills the frame by day (p05 up to 0.79)",
    "steps": [
     {
      "wait": 500
@@ -15422,6 +15423,10 @@
      "timeout": 120000
     }
    ],
+   "brightOkShots": {
+    "crow_glide.png": "an overcast day sky fills the frame behind the crow (p05 0.77), not a haze veil",
+    "crow_glide_rat.png": "the same overcast sky seen from the roof (p05 0.77), not a haze veil"
+   },
    "_note": "P4-006 SHOT script, crow_lab by day: crow_glide_rat, crow_glide, crow_dive_050/075/095 (rat height, the shadow growing, the hit circle from the aim), karasu_front, karasu_side, karasu_34, karasu_tilt, karasu_preen, karasu_hop, karasu_talk (the silver ring, the bottle cap necklace); perf: three flying crows mid dive add at most 6 draw calls and 15k triangles over every pass (drawStats quoted, metrics crowCalls and crowTriangles)."
   },
   {
