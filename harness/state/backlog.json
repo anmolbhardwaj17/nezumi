@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-31T16:20:28.685Z",
+  "updated": "2026-10-31T17:30:07.023Z",
   "phases": [
     {
       "id": "P0",
@@ -14691,11 +14691,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "polish",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-31T12:28:21.006Z",
-      "started": "2026-10-31T15:28:05.466Z"
+      "started": "2026-10-31T15:28:05.466Z",
+      "done": "2026-10-31T17:30:06.920Z",
+      "summary": "Chimney flight that loses the wall ahead over its top becomes topLand and lands on the top (thin and wide); landing zeroes speed across; one-time 'Press {jump} again while in the air' hint via OnceHints after 3 s of hops with no kick. Verifier on ad7cc339: tests 4043 ok, own probe 16 irregular jump-only climbs all end on a wall top, chimney_kick_hint once per save, 14 movement and HUD scenarios ok, 21/21 missions ok with 0 hint events.",
+      "commit": "1f1d138f"
     },
     {
       "id": "P5-079",
@@ -14770,6 +14773,23 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-10-31T14:54:55.718Z"
+    },
+    {
+      "id": "P5-082",
+      "phase": "P5",
+      "title": "Mashing jump on a chimney top hops the rat off the far side",
+      "desc": "From the P5-078 verifier: after the rat lands on a chimney top, a jump press buffered within 0.25 s fires on landing and he hops off a thin top and lands outside the far wall (6 of 14 mashing climbs, x -2.05). Anmol plays by pressing jump repeatedly here, so hold him on the top: for about 0.3 s after a top landing, a buffered or new jump goes straight up (no carry of speed across), or ignore the buffered press. Also land a thin top a little further from its outer edge (now 1 to 2 cm).",
+      "accept": [
+        "move_seq_wallkick, chimney_kick_hint, pachinko_route_b and M11 pass; verify --quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-31T17:30:07.022Z"
     }
   ]
 }
