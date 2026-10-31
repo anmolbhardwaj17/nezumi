@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-31T05:41:28.234Z",
+  "updated": "2026-10-31T06:02:28.749Z",
   "phases": [
     {
       "id": "P0",
@@ -14329,7 +14329,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "P5-071 fixed the bindings list clipping (all 13 rows fit at 720p, edge fade). Only the seq_block rival-facing part is left."
+        "P5-071 fixed the bindings list clipping (all 13 rows fit at 720p, edge fade). Only the seq_block rival-facing part is left.",
+        "P5-071 verifier: with the long migration notice open, Back is half hidden at the list foot (scroll cue); a little more list height would show it."
       ],
       "created": "2026-10-31T02:18:00.447Z"
     },
@@ -14415,11 +14416,14 @@
       "agent": "builder",
       "priority": 3,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-31T03:41:09.266Z",
-      "started": "2026-10-31T05:16:02.782Z"
+      "started": "2026-10-31T05:16:02.782Z",
+      "done": "2026-10-31T06:02:28.647Z",
+      "summary": "regionRuntime warmPlayerParts compiles player.warmParts after render.warm on plain load and quality change. Verifier on e0f214cd: shield_lab 53->53 and shield_warm_low 43->43, 0 programs at first guard-up; region_leak 97 unchanged, kitchen 85 flat, loading_m01_m02 0 made; quick ok; 6 missions ok.",
+      "commit": "30292946"
     },
     {
       "id": "P5-071",
@@ -14435,11 +14439,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-31T03:41:53.069Z",
-      "started": "2026-10-31T05:16:02.743Z"
+      "started": "2026-10-31T05:16:02.743Z",
+      "done": "2026-10-31T06:02:28.586Z",
+      "summary": "Block row was in the data but clipped below Dodge at 720p; bindings rows tightened so all 13 fit, menu lists fade at the edge with rows out of view; settingsPages.test.ts (3 tests). Verifier on e0f214cd: ui_bindings and ui_bindings_block shots read, Block rebound to Z persists in nezumi.bindings, ui scenarios ok, quick 43/43 ok, M01 M02 M10 M18 M20 M31 ok.",
+      "commit": "30292946"
     },
     {
       "id": "P7-126",
@@ -14457,6 +14464,23 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-10-31T05:41:05.683Z"
+    },
+    {
+      "id": "P5-072",
+      "phase": "P5",
+      "title": "Gadget and Block share LB and right mouse by default",
+      "desc": "From the P5-071 verifier: src/core/input/bindings.ts defaults put Gadget and Block on the same pad button (LB) and the same mouse button 2; the Key bindings screen shows LB on both rows. Pick distinct defaults (record in decisions.md), migrate stored bindings with BINDING_MIGRATIONS if needed, and add a test that no two default bindings collide within a device.",
+      "accept": [
+        "verify --quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-31T06:02:28.705Z"
     }
   ]
 }
