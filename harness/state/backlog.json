@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-31T11:39:47.984Z",
+  "updated": "2026-10-31T11:44:57.073Z",
   "phases": [
     {
       "id": "P0",
@@ -14576,12 +14576,13 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "Also do in this M11 pass (P5-074 verifier polish): give the watch meter's seconds number a unit or label ('4 s left'), and use the {sneak} key glyph in the M11 hint like {interact}. Mind the tall left HUD stack at 844x390."
       ],
-      "created": "2026-10-31T09:07:46.029Z"
+      "created": "2026-10-31T09:07:46.029Z",
+      "started": "2026-10-31T11:44:57.027Z"
     },
     {
       "id": "P5-076",
@@ -14619,6 +14620,41 @@
         "Also from the P5-016 verifier: the pulled key and capsule tube are tiny in the side view at the start of the arc; a short glint or a slightly larger item would read better."
       ],
       "created": "2026-10-31T10:01:18.438Z"
+    },
+    {
+      "id": "P5-077",
+      "phase": "P5",
+      "title": "M34 and M36 wall kick lines match jump-only kicks",
+      "desc": "From P5-076: the wall kick chain is now jump only (decisions.md 2026-10-31). M34 and M36 dialogue lines about wall kicks were left as they were; M36's 'swing the nose round' hints at steering. Rewrite any line that implies side keys or steering so it says to keep pressing jump near the wall. Keep ids and triggers; mark changed voice requests redo with assets.mjs.",
+      "accept": [
+        "changed voice requests marked redo"
+      ],
+      "deps": [],
+      "agent": "content-writer",
+      "priority": 3,
+      "kind": "content",
+      "status": "doing",
+      "attempts": 1,
+      "notes": [],
+      "created": "2026-10-31T11:44:40.990Z",
+      "started": "2026-10-31T11:44:57.072Z"
+    },
+    {
+      "id": "P7-129",
+      "phase": "P7",
+      "title": "move_feel row for the jump-only wall kick chain",
+      "desc": "From P5-076: no move_feel row measures the jump-only chimney chain; only move_seq_wallkick checks it. Add an enforced row (kicks to the top with jump presses only, time to top) so a later tuning change cannot break it quietly.",
+      "accept": [
+        "move_feel has the row and it passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 4,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-31T11:44:41.030Z"
     }
   ]
 }
