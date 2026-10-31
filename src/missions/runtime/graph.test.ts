@@ -277,3 +277,77 @@ describe('cook objective (P2-017)', () => {
     expect(any.grade('c')).toBe('C');
   });
 });
+
+describe('anyOf either-order groups (P5-015)', () => {
+  const heist: ObjectiveNode[] = [
+    { id: 'entry', type: 'scripted', text: 'Pick a vent', marker: 'vent_a', markers: ['vent_b'] },
+    { id: 'drawer', type: 'scripted', text: 'Open the drawer', marker: 'drawer', anyOf: 'desk_pad', after: ['entry'] },
+    { id: 'keypad', type: 'scripted', text: 'Enter the code', marker: 'keypad', anyOf: 'desk_pad', after: ['entry'] },
+    { id: 'exit', type: 'reach', text: 'Go in', anchor: 'evidence_in', after: ['drawer', 'keypad'] },
+  ];
+  const run = (order: string[]): { g: ObjectiveGraph; ev: GraphEvent[] } => {
+    const r = make(heist);
+    r.g.start();
+    r.g.forceComplete('entry');
+    for (const id of order) r.g.forceComplete(id);
+    return r;
+  };
+
+  it('validates: two or more required members with the same after, none after another, a group id of its own', () => {
+    expect(validateObjectives(heist)).toEqual([]);
+    const one = heist.map((n) => (n.id === 'keypad' ? { ...n, anyOf: 'other' } : n));
+    expect(validateObjectives(one)).toContain('anyOf group desk_pad has 1 member (needs two or more)');
+    const opt = heist.map((n) => (n.id === 'keypad' ? { ...n, optional: true } : n));
+    expect(validateObjectives(opt)).toContain('keypad: an anyOf member cannot be optional');
+    const chained = heist.map((n) => (n.id === 'keypad' ? { ...n, after: ['drawer'] } : n));
+    expect(validateObjectives(chained).some((e) => e.includes('a member of its own anyOf group'))).toBe(true);
+    const apart = heist.map((n) => (n.id === 'keypad' ? { ...n, after: [] } : n));
+    expect(validateObjectives(apart).some((e) => e.includes('must share the same after'))).toBe(true);
+    const clash = heist.map((n) => (n.id === 'drawer' || n.id === 'keypad' ? { ...n, anyOf: 'exit' } : n));
+    expect(validateObjectives(clash)).toContain("anyOf group exit has an objective's id");
+  });
+
+  it('both members start together and the tracker shows the pair while both are open', () => {
+    const { g, ev } = make(heist);
+    g.start();
+    expect(g.currentGroup()).toBeNull();
+    g.forceComplete('entry');
+    expect(g.active().map((n) => n.id)).toEqual(['drawer', 'keypad']);
+    expect(ev.filter((e) => e.type === 'objective_start').map((e) => (e as { id: string }).id)).toEqual(['entry', 'drawer', 'keypad']);
+    expect(g.currentGroup()).toEqual({ id: 'desk_pad', members: [{ id: 'drawer', done: false }, { id: 'keypad', done: false }] });
+  });
+
+  it('completes in either order, and neither order is refused', () => {
+    for (const order of [['drawer', 'keypad'], ['keypad', 'drawer']]) {
+      const { g, ev } = run(order.slice(0, 1));
+      // One member done: the next step stays locked, the other member is the step now (shown plain).
+      expect(g.nodeStatus('exit')).toBe('locked');
+      expect(g.current()?.id).toBe(order[1]);
+      expect(g.currentGroup()).toBeNull();
+      expect(g.forceComplete(order[1] ?? '')).toBe(true);
+      expect(g.nodeStatus('exit')).toBe('active');
+      expect(ev.filter((e) => e.type === 'objective_complete').map((e) => (e as { id: string }).id)).toEqual(['entry', ...order]);
+      expect(g.handle({ type: 'reach', anchor: 'evidence_in' })).toBe(true);
+      expect(g.status).toBe('complete');
+    }
+  });
+
+  it('a checkpoint snapshot taken after one member restores that member done and the other open', () => {
+    const { g } = run(['keypad']);
+    const snap = g.snapshot();
+    const { g: h, ev } = make(heist);
+    h.restore(snap);
+    expect(h.nodeStatus('keypad')).toBe('done');
+    expect(h.nodeStatus('drawer')).toBe('active');
+    expect(ev.filter((e) => e.type === 'objective_start').map((e) => (e as { id: string }).id)).toEqual(['drawer']);
+    h.forceComplete('drawer');
+    expect(h.nodeStatus('exit')).toBe('active');
+  });
+
+  it('leaves a plain list without groups exactly as before', () => {
+    const { g } = make(line);
+    g.start();
+    expect(g.currentGroup()).toBeNull();
+    expect(g.active().map((n) => n.id)).toEqual(['a']);
+  });
+});

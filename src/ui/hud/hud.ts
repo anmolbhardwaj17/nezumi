@@ -40,6 +40,11 @@ export interface HudSource {
   objectiveTarget(): Vec3Tuple | null;
   /** P4-057: the marker's spot and its radius (the ground ring's size), or null; without it the ring uses the target. */
   objectiveGoal?(): GoalRingState | null;
+  /**
+   * P5-015: more spots marked beside the main one (`MissionRuntime.objectiveMarks`): a choice of entrances, the other open
+   * member of an either-order step pair. Each gets its own marker (up to `EXTRA_MARKERS`).
+   */
+  objectiveMarks?(): Vec3Tuple[];
   /** P4-057: draws the objective's ground ring on the floor at its spot (a depth tested ring in the world), null hides it. */
   goalRing?(s: GoalRingState | null): void;
   /**
@@ -205,6 +210,9 @@ const EYE_BOX: readonly [number, number] = [74, 70];
 const TOAST_MS = 2600;
 /** P4-057: how long a finished step stays in the tracker with its tick before the next step shows (ms). */
 const STEP_DONE_MS = 1300;
+/** P5-015: how many extra markers the HUD can draw beside the main one. */
+const EXTRA_MARKERS = 2;
+
 /** P2-029: how long the escort's squeak hint stays up (ms). */
 const SQUEAK_MS = 2600;
 /** P4-067: how long a lunge's stamina cost shows as a red share of the arc (sim ms, P4-100). */
@@ -276,11 +284,14 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
   const trackerBody = el('div', 'hud-tracker-body');
   const trackerKick = el('div', 'hud-kicker');
   const trackerText = el('div', 'hud-objective');
+  // P5-015: the second objective of an either-order step pair (both open), under the first.
+  const trackerAlt = el('div', 'hud-objective hud-objective-alt');
+  trackerAlt.hidden = true;
   const trackerSub = el('div', 'hud-sub');
   // Tutorial hint (P2-075): the objective's `hint`, its `{action}` tokens drawn as the device's button glyphs.
   const trackerHint = el('div', 'hud-hint');
   trackerHint.hidden = true;
-  trackerBody.append(trackerKick, trackerText, trackerSub, trackerHint);
+  trackerBody.append(trackerKick, trackerText, trackerAlt, trackerSub, trackerHint);
   if (trackerIcon) stepBox.append(trackerIcon);
   stepBox.append(stepBadge);
   tracker.append(stepBox, trackerBody);
@@ -323,6 +334,17 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
   const markerDist = el('span', 'hud-marker-dist');
   if (markerImg) marker.append(markerImg);
   marker.append(markerArrow, markerDist);
+  // P5-015: markers for the other spots of the step (a choice of entrances, an either-order pair), drawn like the main one.
+  const extraMarkers = Array.from({ length: EXTRA_MARKERS }, () => {
+    const m = el('div', 'hud-marker hud-marker-extra');
+    m.hidden = true;
+    const img = iconImg(src.imageUrl('icon_objective'), 36, '');
+    const arrow = el('span', 'hud-marker-arrow');
+    const dist = el('span', 'hud-marker-dist');
+    if (img) m.append(img);
+    m.append(arrow, dist);
+    return { el: m, arrow, dist, faded: false };
+  });
 
   const prompt = el('div', 'hud-prompt-slot');
   prompt.hidden = true;
@@ -394,7 +416,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
   let optShown: { key: string; state: string } | null = null;
   // P4-013: the tail meter, under the objective tracker (top left when there is none).
   const tailMeter = createTailMeter();
-  root.append(world, eyesLayer, tracker, optRow, tailMeter.el, status, marker, squeak, prompt, gem, hideChip, healthRow, toast, saveMark.el);
+  root.append(world, eyesLayer, tracker, optRow, tailMeter.el, status, marker, ...extraMarkers.map((x) => x.el), squeak, prompt, gem, hideChip, healthRow, toast, saveMark.el);
   // P4-067: the fight layer (control strip, rival pips, pops).
   const combat = createCombatHud(root, src.glyphs);
   if (staminaIcon) root.append(staminaIcon);
@@ -438,6 +460,8 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
   let markerSlid = false;
   /** P4-057: the goal ring asked for this frame (spot and radius), or null. */
   let goalShown: GoalRingState | null = null;
+  /** P5-015: the extra markers drawn this frame (world spot, screen px, on the edge, faded). */
+  let extrasShown: Array<{ at: Vec3Tuple; x: number; y: number; edge: boolean; faded: boolean }> = [];
   /** Detection eyes: one widget per AI id, and what each shows now (for `describe`). */
   const eyeWidgets = new Map<string, EyeWidget>();
   let eyeState: Array<{ id: string; source?: 'camera' | 'rat' | 'crow'; kind: EyeKind; fill: number; state: string; dist: number; shown: boolean; angle: number; shape: string; color: string | null; x: number; y: number; pulse?: number }> = [];
@@ -644,6 +668,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     let text = '';
     let sub = '';
     let hint = '';
+    let alt = '';
     let step = 0;
     const held = stepDone && performance.now() < stepDone.until && !d && (f.status === 'running' || f.status === 'starting') ? stepDone : null;
     if (!held) stepDone = null;
@@ -664,6 +689,15 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
       stepShown = { id: f.objective.id, text: f.objective.text, step, total: f.counts.total, title: f.title ?? f.id ?? '' };
       text = f.objective.text;
       hint = f.objective.hint ?? '';
+      // P5-015: an either-order pair shows both open steps, one line each, with the "Do either first" hint.
+      const open = f.anyOf ? f.anyOf.members.filter((m) => !m.done) : [];
+      if (f.anyOf && open.length >= 2) {
+        const last = Math.min(f.counts.total, step + open.length - 1);
+        kicker = `${f.title ?? f.id ?? ''}  ·  Steps ${step} and ${last} of ${f.counts.total}`;
+        text = open[0]?.text ?? text;
+        alt = open.slice(1).map((m) => m.text).join('  /  ');
+        hint = f.anyOf.hint;
+      }
       if (f.objective.progress) sub = `${f.objective.progress.have} / ${f.objective.progress.need}`;
       // P4-032: a running clock (M28's flood) shows beside the progress of the objective it runs under.
       if (f.objective.timerLeft !== undefined) sub = sub ? `${sub}  ·  ${formatClock(f.objective.timerLeft)}` : formatClock(f.objective.timerLeft);
@@ -682,10 +716,13 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     drawHint(wantedHint);
     if (text === '') {
       trackerSub.hidden = true;
+      trackerAlt.hidden = true;
       return;
     }
     trackerKick.textContent = kicker;
     trackerText.textContent = text;
+    trackerAlt.textContent = alt;
+    trackerAlt.hidden = alt === '';
     trackerSub.textContent = sub;
     trackerSub.hidden = sub === '';
     if (text !== lastObjectiveText) {
@@ -969,6 +1006,8 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
       healthRow.hidden = true;
       healthShown = null;
       marker.hidden = true;
+      for (const x of extraMarkers) x.el.hidden = true;
+      extrasShown = [];
       squeak.hidden = true;
       prompt.hidden = true;
       tracker.hidden = tracker.hidden || demo === null;
@@ -1148,6 +1187,38 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
       markerArrow.style.transform = `rotate(${m.angle.toFixed(3)}rad)`;
       markerDist.textContent = `${tgtDist.toFixed(1)} m`;
     }
+    // P5-015: the extra markers (a choice of entrances, the other step of an either-order pair), only with a mission's tracker up.
+    const marks = src.settings.access.objectiveMarker && !tracker.hidden && !demo && facts?.id ? (src.objectiveMarks?.() ?? []) : [];
+    extrasShown = [];
+    for (let i = 0; i < extraMarkers.length; i++) {
+      const x = extraMarkers[i];
+      if (!x) continue;
+      const t = marks[i];
+      const dist = t ? markerDistance(feet, t) : 0;
+      const on = !!t && src.settings.access.objectiveMarker && !tracker.hidden && dist > MARKER_HOLD_M;
+      x.el.hidden = !on;
+      if (!on || !t) {
+        x.faded = false;
+        continue;
+      }
+      const m = clampToEdge(projectToScreen(camera, [t[0], t[1] + 0.12, t[2]], w, h), w, h, 44);
+      if (panelRects === null) panelRects = hudPanelRects();
+      const rects = ratRect ? [...panelRects, ratRect] : [...panelRects];
+      if (m.clamped) {
+        const slid = slideAlongBorder({ x: m.x, y: m.y }, rects, w, h, 44);
+        if (slid) {
+          m.x = slid.x;
+          m.y = slid.y;
+        }
+        x.faded = slid === null;
+      } else x.faded = markerOpacity(markerRect(m.x, m.y, false), rects) === 0;
+      place(x.el, m.x, m.y);
+      x.el.classList.toggle('edge', m.clamped);
+      x.el.classList.toggle('faded', x.faded);
+      x.arrow.style.transform = `rotate(${m.angle.toFixed(3)}rad)`;
+      x.dist.textContent = `${dist.toFixed(1)} m`;
+      extrasShown.push({ at: [Number(t[0].toFixed(2)), Number(t[1].toFixed(2)), Number(t[2].toFixed(2))], x: Math.round(m.x), y: Math.round(m.y), edge: m.clamped, faded: x.faded });
+    }
     // P4-057: the ground ring at the objective's spot (missions and demo objectives; it stays while the rat stands in it).
     const ringOn = src.settings.access.objectiveMarker && !!tgt && free === null && !tracker.hidden && !onFoe;
     const goal = !ringOn || !tgt ? null : demo ? { pos: tgt, radius: 0.25 } : (src.objectiveGoal?.() ?? { pos: tgt, radius: 0.25 });
@@ -1253,7 +1324,9 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
       return {
         active,
         // P4-057: `step` the number on the badge, `done` while a finished step shows its tick.
-        tracker: tracker.hidden ? null : { kicker: trackerKick.textContent, text: trackerText.textContent, sub: trackerSub.textContent, step: stepBadge.hidden ? null : Number(stepNum.textContent), done: tracker.classList.contains('done') },
+        tracker: tracker.hidden ? null : { kicker: trackerKick.textContent, text: trackerText.textContent, ...(trackerAlt.hidden ? {} : { alt: trackerAlt.textContent }), sub: trackerSub.textContent, hint: trackerHint.hidden ? null : (trackerHint.textContent ?? null), step: stepBadge.hidden ? null : Number(stepNum.textContent), done: tracker.classList.contains('done') },
+        // P5-015: the extra markers (a choice of entrances, an either-order pair's other step).
+        markers: extrasShown.map((m) => ({ ...m })),
         optional: optRow.hidden ? null : { text: optText.textContent, state: optRow.dataset['state'] ?? null },
         goal: goalShown,
         marker: !marker.hidden,

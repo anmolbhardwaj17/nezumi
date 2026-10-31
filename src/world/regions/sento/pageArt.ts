@@ -25,6 +25,9 @@ const GLYPHS: Record<string, Glyph> = {
   '7': { strokes: [[[0.08, 0.0], [0.92, 0.0], [0.38, 1.0]], [[0.3, 0.52], [0.76, 0.52]]] },
   '8': { strokes: [], rings: [[0.5, 0.25, 0.28, 0.25], [0.5, 0.73, 0.34, 0.27]] },
   '9': { strokes: [[[0.86, 0.38], [0.56, 0.52], [0.2, 0.42], [0.16, 0.14], [0.5, 0.0], [0.82, 0.14], [0.86, 0.38], [0.74, 1.0]]] },
+  // P5-015: the keypad's two non digit plates.
+  '*': { strokes: [[[0.5, 0.18], [0.5, 0.82]], [[0.2, 0.34], [0.8, 0.66]], [[0.2, 0.66], [0.8, 0.34]]] },
+  '#': { strokes: [[[0.38, 0.06], [0.3, 0.94]], [[0.7, 0.06], [0.62, 0.94]], [[0.12, 0.34], [0.9, 0.34]], [[0.1, 0.66], [0.88, 0.66]]] },
   S: { strokes: [[[0.86, 0.14], [0.62, 0.0], [0.26, 0.04], [0.14, 0.24], [0.38, 0.44], [0.8, 0.58], [0.88, 0.84], [0.62, 1.0], [0.22, 0.96], [0.08, 0.84]]] },
 };
 
@@ -48,8 +51,8 @@ function strokeSmooth(ctx: CanvasRenderingContext2D, pts: ReadonlyArray<readonly
   ctx.stroke();
 }
 
-/** Draws one glyph into the box (x, y, w, h), its strokes leaning `slant` (a hand's forward lean). */
-function drawGlyph(ctx: CanvasRenderingContext2D, ch: string, x: number, y: number, w: number, h: number, slant = 0.12): void {
+/** Draws one glyph into the box (x, y, w, h), its strokes leaning `slant` (a hand's forward lean). P5-015: the keypad's plates use it too. */
+export function drawGlyph(ctx: CanvasRenderingContext2D, ch: string, x: number, y: number, w: number, h: number, slant = 0.12): void {
   const g = GLYPHS[ch];
   if (!g) return;
   const at = (u: number, v: number): [number, number] => [x + u * w + (1 - v) * slant * w, y + v * h];

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CheckpointTracker, restartLine, type CheckpointDef, type CheckpointState } from './checkpoints';
+import { CheckpointTracker, checkpointAnyOfErrors, restartLine, type CheckpointDef, type CheckpointState } from './checkpoints';
 import type { ObjectiveNode } from './graph';
 
 const defs: CheckpointDef[] = [
@@ -65,5 +65,18 @@ describe('restartLine (P4-057)', () => {
     const t = new CheckpointTracker(named);
     t.save(named[1]!, { ...state(9), graph: { status: 'running', nodes: { o1: { status: 'done', have: 0, elapsed: 0 }, o2: { status: 'active', have: 0, elapsed: 0 }, o3: { status: 'locked', have: 0, elapsed: 0 } } } });
     expect(restartLine(objs, named, t.latest()).back).toBe('Back to checkpoint 2 of 3: by the fridge');
+  });
+});
+
+describe('checkpointAnyOfErrors (P5-015)', () => {
+  const objs: ObjectiveNode[] = [
+    { id: 'a', type: 'scripted', text: 'A', anyOf: 'g', marker: 'x' },
+    { id: 'b', type: 'scripted', text: 'B', anyOf: 'g', marker: 'y' },
+    { id: 'c', type: 'reach', text: 'C', anchor: 'z', after: ['a', 'b'] },
+  ];
+  it('a checkpoint names every member of an either-order group or none', () => {
+    expect(checkpointAnyOfErrors(objs, [{ id: 'cp', region: 'r', anchor: 'q', done: ['a', 'b'] }])).toEqual([]);
+    expect(checkpointAnyOfErrors(objs, [{ id: 'cp', region: 'r', anchor: 'q', done: ['c'] }])).toEqual([]);
+    expect(checkpointAnyOfErrors(objs, [{ id: 'cp', region: 'r', anchor: 'q', done: ['a'] }])).toEqual(['checkpoint cp names a of anyOf group g but not b']);
   });
 });

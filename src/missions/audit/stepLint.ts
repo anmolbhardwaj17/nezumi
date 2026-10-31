@@ -11,9 +11,9 @@ import type { ObjectiveNode } from '../runtime/graph';
 
 /** Imperative verbs a step text or hint may start with (lower case). "Back", "Up", "Out" and "Into" are not verbs here. */
 export const STEP_VERBS: ReadonlySet<string> = new Set([
-  'balance', 'beat', 'break', 'bring', 'carry', 'chase', 'climb', 'collect', 'cook', 'crawl', 'cross', 'deliver', 'dodge', 'drop',
+  'balance', 'beat', 'break', 'bring', 'carry', 'chase', 'climb', 'collect', 'cook', 'crawl', 'cross', 'deliver', 'dodge', 'drop', 'enter',
   'escape', 'fight', 'find', 'follow', 'gather', 'get', 'give', 'gnaw', 'go', 'hide', 'hold', 'hop', 'jump', 'keep', 'lead', 'leave',
-  'listen', 'look', 'lose', 'lure', 'meet', 'pick', 'press', 'pull', 'push', 'rear', 'ride', 'run', 'save', 'set', 'slip',
+  'listen', 'look', 'lose', 'lure', 'meet', 'open', 'pick', 'press', 'pull', 'push', 'rear', 'ride', 'run', 'save', 'set', 'slip',
   'sneak', 'sprint', 'squeeze', 'stand', 'stay', 'steal', 'stop', 'swim', 'swing', 'take', 'tap', 'throw', 'time', 'turn',
   'use', 'wait', 'walk', 'watch',
 ]);

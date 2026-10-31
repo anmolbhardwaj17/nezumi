@@ -337,6 +337,21 @@ export interface GameEvents {
   'dobu:whistle': { id: string; pos: Vec3Tuple; at: Vec3Tuple; radius: number; call: number; called: string[] };
   /** P5-006: a sentry's lighter lamp changed phase: `sputter` (the flame stutters), `gap` (out while it is struck again), `on`. */
   'dobu:lamp': { id: string; phase: 'on' | 'sputter' | 'gap' };
+  /**
+   * P5-015 heist toolkit (`systems/heist.ts`, `world/heist/heistSet.ts`): Haru pressed plate `key` of keypad `id` and it was the
+   * next digit of the code (`typed` digits right so far, a chirp); `keypad:wrong` a wrong press (a buzz heard `KEYPAD.wrongNoise`
+   * m; the entry reset; `wrongs` in a row, `alarm` when this one rang it); `keypad:ok` the last digit: it opens.
+   */
+  'keypad:digit': { id: string; key: string; typed: number; pos: Vec3Tuple };
+  'keypad:wrong': { id: string; key: string; wrongs: number; alarm: boolean; pos: Vec3Tuple };
+  'keypad:ok': { id: string; pos: Vec3Tuple };
+  /** P5-015: three wrong presses in a row at keypad `id` rang the station alarm at `pos` (a mission sends the nearest officer). */
+  'heist:alarm': { id: string; pos: Vec3Tuple };
+  /** P5-015: a drawer's pull started (`drawer:pull`, a scrape) and, `DRAWER.open` s later, it is open with `item` showing. */
+  'drawer:pull': { id: string; pos: Vec3Tuple };
+  'drawer:open': { id: string; item: string | null; pos: Vec3Tuple };
+  /** P5-015: Haru committed to entrance `id` of a heist (walked into its commit zone first). */
+  'heist:entry': { id: string; pos: Vec3Tuple };
   /** P3-015: the thief got away: Haru was more than 8 m behind him for 6 s (his chase ends `lost`). */
   'thief:lost': { id: string; behind: number; pos: Vec3Tuple };
   /** P3-015: the thief reached the end of his run (`lost`: he had already got away); he is gone. */

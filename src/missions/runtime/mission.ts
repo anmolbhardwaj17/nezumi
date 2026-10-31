@@ -24,7 +24,7 @@ import { gameRandom, seedGameRandom } from '../../core/random';
 import type { SaveStore } from '../../meta/save';
 import { CheckpointTracker, restartLine, type CheckpointDef, type CheckpointState } from './checkpoints';
 import type { MissionApi, MissionDef, MissionScript, MissionCookOptions, MissionShiroOp } from './def';
-import { ObjectiveGraph, type GraphEvent, type ObjectiveNode, type TalkNode } from './graph';
+import { ANY_OF_HINT, ObjectiveGraph, type GraphEvent, type ObjectiveNode, type TalkNode } from './graph';
 import { BeatOverlap, type OverlapSpec } from './overlap';
 import { BeatPace } from './pace';
 import { leftSpot, MissionCastStage, type CastBody } from './cast';
@@ -238,6 +238,11 @@ export interface MissionFacts {
   title: string | null;
   status: MissionStatus;
   objective: { id: string; text: string; hint?: string; type: string; region: string | null; progress?: { have: number; need: number }; timerLeft?: number } | null;
+  /**
+   * P5-015: the either-order group shown as one step pair (`ObjectiveGraph.currentGroup`) while two or more members are
+   * open: its members (list order) with their text and whether each is done, and the tracker's hint. Null otherwise.
+   */
+  anyOf?: { id: string; hint: string; members: Array<{ id: string; text: string; done: boolean }> } | null;
   active: string[];
   done: string[];
   counts: { done: number; total: number };
@@ -603,6 +608,7 @@ export class MissionRuntime {
             ...(cur.type === 'timer' ? { timerLeft: run?.graph.timerLeft(cur.id) ?? 0 } : this.clockLeft(run) !== null ? { timerLeft: this.clockLeft(run) ?? 0 } : {}),
           }
         : null,
+      anyOf: this.anyOfFacts(run),
       active: run?.graph.active().map((n) => n.id) ?? [],
       // A forced overlap (debug, P2-138) holds a done objective current: the bot sees it done and waits for the next one.
       done: run ? [...run.graph.done(), ...run.graph.heldIds()] : [],
@@ -619,6 +625,39 @@ export class MissionRuntime {
       dialogue: this.deps.dialogue.currentId,
       results: this.results,
     };
+  }
+
+  /** P5-015: the either-order group the tracker shows (see `MissionFacts.anyOf`). */
+  private anyOfFacts(run: Run | null): MissionFacts['anyOf'] {
+    const g = run?.graph.currentGroup() ?? null;
+    if (!run || !g) return null;
+    return { id: g.id, hint: ANY_OF_HINT, members: g.members.map((m) => ({ id: m.id, text: run.graph.node(m.id)?.text ?? m.id, done: m.done })) };
+  }
+
+  /**
+   * P5-015: the other spots the HUD marks beside the main marker (`objectiveTarget`): the current objective's extra `markers`
+   * (a choice of entrances) and the targets of the other open members of an either-order group. Only spots in this region.
+   */
+  objectiveMarks(): Vec3Tuple[] {
+    const run = this.run;
+    if (!run || this.status !== 'running' || run.loading) return [];
+    const cur = run.graph.current();
+    if (!cur) return [];
+    const here = this.deps.host.regionId();
+    const inHere = (n: ObjectiveNode): boolean => n.region === undefined || n.region === here;
+    const out: Vec3Tuple[] = [];
+    if (inHere(cur) && run.markerOff !== cur.id) for (const a of cur.markers ?? []) {
+      const p = this.deps.host.anchor(a);
+      if (p) out.push(p);
+    }
+    const g = run.graph.currentGroup();
+    if (g) for (const m of g.members) {
+      const n = run.graph.node(m.id);
+      if (!n || m.done || n.id === cur.id || !inHere(n) || run.graph.nodeStatus(n.id) !== 'active') continue;
+      const goal = this.goalOf(run, n);
+      if (goal) out.push(goal.pos);
+    }
+    return out;
   }
 
   /**
@@ -657,6 +696,13 @@ export class MissionRuntime {
       const link = host.links().find((l) => l.to === cur.region) ?? host.links().find((l) => run.def.regions.includes(l.to));
       return link ? { pos: link.pos, radius: link.radius ?? LINK_ENTER } : null;
     }
+    return this.goalOf(run, cur);
+  }
+
+  /** P4-057: an objective's own marker spot and ring radius in the current region (P5-015: for every member of a group). */
+  private goalOf(run: Run, cur: ObjectiveNode): { pos: Vec3Tuple; radius: number } | null {
+    const { host } = this.deps;
+    const here = host.regionId();
     const at = (name: string | undefined, radius: number): { pos: Vec3Tuple; radius: number } | null => {
       const pos = name ? host.anchor(name) : null;
       return pos ? { pos, radius } : null;

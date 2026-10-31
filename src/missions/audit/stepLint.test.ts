@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { MISSION_DEFS } from '../defs/index';
 import type { MissionDef } from '../runtime/def';
+import { checkpointAnyOfErrors } from '../runtime/checkpoints';
+import { validateObjectives } from '../runtime/graph';
 import { firstWord, markerIssues, startRegion, stepPlace, textIssues } from './stepLint';
 
 /** The playable missions (the trigger audit's list): every step of each is linted. */
@@ -57,5 +59,18 @@ describe('P4-057 step lint: every step says what to do', () => {
     expect(got.some((g) => g.startsWith('x1: a step with a place'))).toBe(true);
     expect(got.some((g) => g.startsWith('x3: it starts in a'))).toBe(true);
     expect(markerIssues(def, { ...regions, a: { anchors: { s: 1, door: 1, b_link: 1 }, links: [{ to: 'b', via: 'b_link' }] } }, new Set(['x1']))).toEqual([]);
+  });
+});
+
+describe('P5-015 either-order groups in every mission def', () => {
+  it('every def validates, and no checkpoint names only part of an anyOf group', () => {
+    const bad = Object.values(MISSION_DEFS).flatMap((d) => [...validateObjectives(d.objectives), ...checkpointAnyOfErrors(d.objectives, d.checkpoints)].map((e) => `${d.id}: ${e}`));
+    expect(bad, bad.join('\n')).toEqual([]);
+  });
+
+  it('HEISTLAB lints clean and uses a group (the lab of the order choice)', () => {
+    const d = defOf('HEISTLAB');
+    expect(textIssues(d).map((i) => `${i.objective} ${i.field}: ${i.problem}`)).toEqual([]);
+    expect(d.objectives.filter((n) => n.anyOf).length).toBe(2);
   });
 });

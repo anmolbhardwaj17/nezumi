@@ -5,6 +5,7 @@ import { CATLAB_MISSION } from './CATLAB';
 import { CUT_MISSION } from './CUT';
 import { FIGHTLAB_MISSION } from './FIGHTLAB';
 import { FLASHBACK_MISSION } from './FLASHBACK';
+import { HEISTLAB_MISSION } from './HEISTLAB';
 import { LAB_MISSION } from './LAB';
 import { M01_MISSION } from './M01';
 import { M02_MISSION } from './M02';
@@ -45,6 +46,7 @@ export const MISSION_DEFS: Record<string, MissionDef> = {
   [FLASHBACK_MISSION.id]: FLASHBACK_MISSION,
   [SHIELDLAB_MISSION.id]: SHIELDLAB_MISSION,
   [SHIROLAB_MISSION.id]: SHIROLAB_MISSION,
+  [HEISTLAB_MISSION.id]: HEISTLAB_MISSION,
   [M01_MISSION.id]: M01_MISSION,
   [M02_MISSION.id]: M02_MISSION,
   [M04_MISSION.id]: M04_MISSION,

@@ -413,6 +413,8 @@ html[data-sub-size='large'] { --sub-size: 27px; }
 .hud-tracker img { flex: none; display: block; filter: drop-shadow(0 0 6px rgba(46, 230, 214, 0.45)); }
 .hud-kicker { font-size: 13px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--sodium); }
 .hud-objective { font-size: 22px; font-weight: 600; line-height: 1.15; letter-spacing: 0.03em; text-shadow: 0 1px 0 var(--ink); }
+/* P5-015: the second step of an either-order pair, under the first. */
+.hud-objective-alt { margin-top: 3px; padding-top: 3px; border-top: 1px solid rgba(255, 158, 61, 0.35); }
 .hud-sub { margin-top: 1px; font-size: 17px; font-weight: 600; letter-spacing: 0.12em; color: var(--neon-cyan); }
 /* Tutorial hint under the objective (P2-075): text with the device's button glyphs. P3-034: inline flow, not flex: a
    glyph and the words beside it wrap like text (in a flex row every text run was one item, so a long run left its glyph

@@ -1,4 +1,4 @@
-import type { GraphSnapshot, ObjectiveNode } from './graph';
+import { anyOfGroups, type GraphSnapshot, type ObjectiveNode } from './graph';
 
 /**
  * A place the mission can restart from. Reached when its `zone` (a checkpoint zone id the region emits) is entered, or,
@@ -105,4 +105,20 @@ export function restartLine(objectives: readonly ObjectiveNode[], defs: readonly
   const done = req.filter((n) => st(n.id) === 'done').length;
   const cur = req.find((n) => st(n.id) === 'active');
   return { back, step: cur ? `Step ${Math.min(req.length, done + 1)}: ${cur.text}` : null };
+}
+
+/**
+ * P5-015: checkpoint rules for an either-order group (`ObjectiveNode.anyOf`): a checkpoint's `done` names every member of a
+ * group or none of them (a checkpoint after one member would depend on the order the player chose). A checkpoint reached
+ * between the two members is still fine in play: the snapshot keeps whichever member was done.
+ */
+export function checkpointAnyOfErrors(objectives: readonly ObjectiveNode[], defs: readonly CheckpointDef[]): string[] {
+  const out: string[] = [];
+  for (const [g, members] of anyOfGroups(objectives)) {
+    for (const d of defs) {
+      const named = members.filter((m) => d.done.includes(m));
+      if (named.length > 0 && named.length < members.length) out.push(`checkpoint ${d.id} names ${named.join(', ')} of anyOf group ${g} but not ${members.filter((m) => !named.includes(m)).join(', ')}`);
+    }
+  }
+  return out;
 }

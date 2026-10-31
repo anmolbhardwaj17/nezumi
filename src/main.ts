@@ -646,6 +646,8 @@ async function boot(): Promise<void> {
     objectiveTarget: () => missions.objectiveTarget(),
     // P4-057: the spot's radius for the ground ring, drawn on the floor by the region (depth tested).
     objectiveGoal: () => missions.objectiveGoal(),
+    // P5-015: the extra markers (a choice of entrances, the other step of an either-order pair).
+    objectiveMarks: () => missions.objectiveMarks(),
     goalRing: (s) => regions.setGoalRing(s),
     // P4-067: the fight layer (control strip, rival pips) and the target ring under the rat the soft lock picked.
     fight: () => regions.fightHud(),

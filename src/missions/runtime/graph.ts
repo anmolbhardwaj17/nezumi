@@ -20,7 +20,21 @@ interface NodeBase {
   region?: string;
   /** Anchor the HUD marker points at when the node has no target of its own (collect, scripted, timer). */
   marker?: string;
+  /**
+   * P5-015: more anchors the HUD marks while this node is current, beside its own target (a choice: M35's two entrance
+   * vents, either one finishes the step).
+   */
+  markers?: string[];
+  /**
+   * P5-015 order choice: the id of an either-order group (`anyOf`). Its members (two or more required nodes with the same
+   * `after`) are active together and may be done in either order; the tracker shows them as one step pair with a marker
+   * each and the "Do either first" hint (`ANY_OF_HINT`). A node after the group lists every member in its `after`.
+   */
+  anyOf?: string;
 }
+
+/** P5-015: the tracker's hint while an either-order group has two or more members open. */
+export const ANY_OF_HINT = 'Do either first';
 
 /** Stand within `radius` meters (default 0.25) of an anchor. */
 export interface ReachNode extends NodeBase {
@@ -167,6 +181,40 @@ export function validateObjectives(nodes: readonly ObjectiveNode[]): string[] {
   }
   if (left.size > 0) errors.push(`cycle among ${[...left.keys()].join(', ')}`);
   if (!nodes.some((n) => !n.optional)) errors.push('no required objective');
+  errors.push(...anyOfErrors(nodes, ids));
+  return errors;
+}
+
+/** P5-015: the either-order groups of a node list: group id to its member ids in list order. */
+export function anyOfGroups(nodes: readonly ObjectiveNode[]): Map<string, string[]> {
+  const out = new Map<string, string[]>();
+  for (const n of nodes) {
+    if (n.anyOf === undefined) continue;
+    const g = out.get(n.anyOf);
+    if (g) g.push(n.id);
+    else out.set(n.anyOf, [n.id]);
+  }
+  return out;
+}
+
+/**
+ * P5-015: an either-order group has two or more members, all required, with the same `after` (so they start together),
+ * none after another member; its id is not an objective's.
+ */
+function anyOfErrors(nodes: readonly ObjectiveNode[], ids: ReadonlySet<string>): string[] {
+  const errors: string[] = [];
+  const key = (n: ObjectiveNode): string => [...new Set(n.after ?? [])].sort().join(',');
+  for (const [g, members] of anyOfGroups(nodes)) {
+    if (ids.has(g)) errors.push(`anyOf group ${g} has an objective's id`);
+    if (members.length < 2) errors.push(`anyOf group ${g} has ${members.length} member (needs two or more)`);
+    const ms = members.map((id) => nodes.find((n) => n.id === id)).filter((n): n is ObjectiveNode => !!n);
+    for (const n of ms) {
+      if (n.optional) errors.push(`${n.id}: an anyOf member cannot be optional`);
+      for (const a of n.after ?? []) if (members.includes(a)) errors.push(`${n.id}: after ${a}, a member of its own anyOf group ${g}`);
+    }
+    const first = ms[0];
+    if (first) for (const n of ms) if (key(n) !== key(first)) errors.push(`${n.id}: anyOf group ${g} members must share the same after (${key(first) || 'none'} vs ${key(n) || 'none'})`);
+  }
   return errors;
 }
 
@@ -256,6 +304,18 @@ export class ObjectiveGraph {
 
   done(): string[] {
     return this.nodes.filter((n) => this.nodeStatus(n.id) === 'done').map((n) => n.id);
+  }
+
+  /**
+   * P5-015: the either-order group the tracker shows now: the current objective's group with its members (list order),
+   * each `done` or not, while two or more are still open; else null (one left is shown as a plain step).
+   */
+  currentGroup(): { id: string; members: Array<{ id: string; done: boolean }> } | null {
+    const cur = this.current();
+    if (!cur?.anyOf) return null;
+    const members = this.nodes.filter((n) => n.anyOf === cur.anyOf).map((n) => ({ id: n.id, done: this.nodeStatus(n.id) === 'done' }));
+    const open = members.filter((m) => !m.done && this.nodeStatus(m.id) === 'active').length;
+    return open >= 2 ? { id: cur.anyOf, members } : null;
   }
 
   /** `done / required` for the "step 2 of 3" counter. */

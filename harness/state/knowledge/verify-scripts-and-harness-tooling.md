@@ -30,3 +30,4 @@
 - Pixel stability of old shots (P5-007): shoot before the change, then `shotdiff.mjs <before> <after> [--match prefix]`; measure two runs of the old build first for the noise floor (water, motes, flames: mean up to ~1.2, 2% of pixels over 24).
 - checkpoint_facing (P5-047): a goal 0.6 m+ above the rat (M02 cp_shade chashu) counts when marker and goal are ahead, above the frame (rig looks up only to pitch.min -0.05).
 - P5-045/P5-043: a region load waits at most 3 s for its texture files (`whenLoaded`): count GPU textures only once `region('memory').textureFilesLoading` is 0 (region_leak).
+- Framing checks (P5-015): `screenOf` has no occlusion; a human's belt is over a rat-height frame (sample his shins too); a script's walk loop also needs a wall cap, since a mission's results screen pauses the sim (heist_lab hung 7 min).
