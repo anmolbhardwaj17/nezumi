@@ -19,3 +19,4 @@ AO, bake, reflections, grade, volumes and per region look notes are in `look-and
 - AI floor cones draw over transparent floor effects and wash them out: turn them off before judging a floor glow.
 - Dark square blocks fixed to the screen (32 px on Apple GPUs, hatched inside) on a surface are z-fighting of coplanar faces in one merged mesh (tile based depth), not shadow, AO or the dither: keep part boxes off each other's planes (P4-098 neon sign: case and frame tops 2 cm under the cap's).
 - A warm-up mesh outside the scene still makes a program at a connector hand-over ('used by no scene object' in connector_kitchen_pipe): keep warmParts in a hidden group under player.object so the background precompile reaches them (P5-016).
+- An additive glow film the follow camera can come near (a vent or hole the rat enters) must be one-sided, facing out, with a camera-distance fade (koban ventFilm.ts); a film box through a wall whites out the frame at point blank (P5-017).

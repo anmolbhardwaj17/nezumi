@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-31T15:05:18.941Z",
+  "updated": "2026-10-31T15:28:02.182Z",
   "phases": [
     {
       "id": "P0",
@@ -14743,7 +14743,9 @@
       "kind": "feature",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From P5-017 attempt 2: koban_views already has a page-side whiteout check using p05 luma (darkest 5%) over 0.68 and near-white share over 25%; old film gave p05 0.767, palest normal view 0.46, stairs 0.61. Move that rule into lightcheck.mjs and reuse the limits."
+      ],
       "created": "2026-10-31T13:59:27.311Z"
     },
     {

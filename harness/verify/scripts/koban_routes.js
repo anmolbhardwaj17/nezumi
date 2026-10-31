@@ -185,7 +185,9 @@ try {
   const t0 = now();
   summary.cameras = cams().map((c) => `${c.id}:${c.state}`);
   if (cams().length !== 3) return fail(`expected 3 cameras, got ${cams().length}`);
-  await turnTo(P / 2);
+  // The start view looks up the nook toward the station wall's vents and the conduit (facing the wall square on showed
+  // only blank block).
+  await turnTo(P - 0.35);
   await levelCamera(0.2);
   await S.shot(`${pre}_1`);
   if (R === 'A') {

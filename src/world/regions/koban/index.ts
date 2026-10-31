@@ -18,6 +18,7 @@ import { PartBuilder, type V3 } from '../../prefabs/parts';
 import type { PropMatId } from '../../prefabs/propMats';
 import { castsShadow } from '../../prefabs/propMats';
 import { coveredBy, type CoverBox, type CoverCamera } from './coverage';
+import { makeVentFilm } from './ventFilm';
 import {
   BENCH,
   BLD,
@@ -411,6 +412,9 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     pbox('f', 'metal', C.steelDark, [x1 - 0.015, 0, NOOK.z1 + 0.02], [x1, EXIT_VENT.h, NOOK.z1 + 0.035]);
     for (let k = 0; k < 6; k++) pbox('f', 'metal', C.steel, [x0 + 0.015, 0.02 + k * 0.04, NOOK.z1 + 0.02], [x1 - 0.015, 0.032 + k * 0.04, NOOK.z1 + 0.04], [0.5, 0, 0]);
     pbox('f', 'rust', 0x6a5a4c, [x0, 0, NOOK.z1 + 0.05], [x1, EXIT_VENT.h, NOOK.z1 + T - 0.005]);
+    // A faint cool glow from the duct beyond, between the louvres and the throat (render only, the grille's collider keeps
+    // the camera out): the way out reads from the nook.
+    pbox('f', 'haze', 0x5a6e8c, [x0 + 0.016, 0.01, NOOK.z1 + 0.042], [x1 - 0.016, EXIT_VENT.h - 0.01, NOOK.z1 + 0.048]);
   }
   // The canopy: corrugated tin on two brackets, its gutter along the west edge (drips in the rain), a lid collider.
   box([NOOK.x0 - T, NOOK.canopy, NOOK.z0 - T], [0, NOOK.canopy + 0.04, NOOK.z1 + T], canopyMat, 'nook_canopy', 'metal');
@@ -426,11 +430,19 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   {
     const z0 = VENT_A.z0;
     const z1 = VENT_A.z1;
-    pbox('h', 'metal', 0xa8aeb4, [-T - 0.01, VENT_A.y1, z0 - 0.012], [0.005, VENT_A.y1 + 0.012, z1 + 0.012]);
-    pbox('h', 'metal', 0xa8aeb4, [-T - 0.01, VENT_A.y0, z0 - 0.012], [0.005, VENT_A.y1, z0]);
-    pbox('h', 'metal', 0xa8aeb4, [-T - 0.01, VENT_A.y0, z1], [0.005, VENT_A.y1, z1 + 0.012]);
-    // The office's cool light inside the hole (a soft additive film, render only): the way in reads from the nook floor.
-    pbox('h', 'haze', 0xc8d8ff, [-T + 0.01, VENT_A.y0 + 0.005, z0 + 0.01], [-0.005, VENT_A.y1 - 0.01, z1 - 0.01]);
+    // The liner sits inside the hole (never flush with the wall's cut faces: coplanar faces z-fight in the follow view).
+    pbox('h', 'metal', 0xa8aeb4, [-T - 0.01, VENT_A.y1 - 0.012, z0], [0.005, VENT_A.y1, z1]);
+    pbox('h', 'metal', 0xa8aeb4, [-T - 0.01, VENT_A.y0, z0], [0.005, VENT_A.y1 - 0.012, z0 + 0.012]);
+    pbox('h', 'metal', 0xa8aeb4, [-T - 0.01, VENT_A.y0, z1 - 0.012], [0.005, VENT_A.y1 - 0.012, z1]);
+    // The office's cool light in the hole: a one sided film at the outer face (render only), so the way in reads from the
+    // nook floor. It fades as the camera comes within 1.6 m and is culled past the wall (attempt 1's box through the wall
+    // whited out the frame when the follow camera trailed the rat in).
+    {
+      const film = makeVentFilm('koban_vent_a_haze', 0x8c98b4, z1 - z0 - 0.03, VENT_A.y1 - VENT_A.y0 - 0.02, [-T + 0.012, (VENT_A.y0 + VENT_A.y1 - 0.012) / 2, (z0 + z1) / 2], [-1, 0, 0]);
+      geosOwn.push(film.geometry);
+      kit.track(film.material as THREE.Material);
+      root.add(film);
+    }
     // The grille, hanging from its top north screw, swung down along the wall north of the hole.
     const gx = -T - 0.015;
     pbox('h', 'metal', 0xc0c4c0, [gx - 0.01, VENT_A.y0 - 0.32, z1 + 0.03], [gx, VENT_A.y0 + 0.02, z1 + 0.37], [0, 0, 0]);

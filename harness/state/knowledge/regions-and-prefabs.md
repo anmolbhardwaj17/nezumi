@@ -37,3 +37,4 @@ Per region look and bake notes are in `look-and-life.md`; these are build, layou
 - A pullable is a carry prop plus a BuiltRegion.pullables row (same id). A grille is a solid collider tagged in the row; the pull line passes only that tag, and only when the item's size + 1 mm fits the gap. Keep the line 2 mm+ clear of shelf edges (mouth is feet + 0.12 fwd, 0.05 up) (P5-016).
 - koban (P5-017, `koban/layout.ts`): check camera sight with `coverage.ts` / `region('kobanCover')` before placing a camera or route; keep 0.85 m clear before a door. Indoor kills rain: show it on glass.
 - pachinko bake groups are PACHINKO_BAKE_BUDGET (house materials in PACHINKO_HOUSE_MATS). Cutting the back-of-house cream walls changed the desk and exit shots, so leave them (P5-079).
+- A liner or frame in a wall hole sits inside the hole, never flush with the wall's cut faces: coplanar faces z-fight as stripes in the follow view (P5-017).

@@ -17,6 +17,38 @@ const small = () => D.region('kobanSmall') || [];
 const near = (feet) => small().filter((p) => Math.hypot(p[1] - feet[0], p[2] - feet[1], p[3] - feet[2]) <= 2).length;
 const ANCHORS = ['koban_door', 'officer_desk', 'evidence_drawer', 'station_vent', 'office_floor', 'mori_desk', 'evidence_room', 'keypad', 'lockers', 'camera_room', 'exit_vent'];
 const r2 = (a) => a.map((n) => +n.toFixed(2));
+// Whiteout guard (P5-017 attempt 2): the frame just rendered, read in the same task as the render (the drawing buffer is
+// still there), scaled to 160 x 90. Luma is Rec. 709 of the sRGB values (0..1). A whiteout is a veil over the whole frame:
+// even its darkest 5% is light (p05). Calibrated on the koban shots (2026-10-31): attempt 1's vent A film p05 0.77; the
+// palest honest views (the stair under the ceiling, the file aisle) p05 0.45, the route's stairs 0.61. A view FAILS at
+// p05 over WHITE.p05 or more than WHITE.share of pixels near white (every channel 230+). The mean is logged.
+const WHITE = { p05: 0.68, share: 0.25 };
+const frameLook = async () => {
+  await D.frames(1);
+  const src = [...document.querySelectorAll('canvas')].sort((a, b) => b.width * b.height - a.width * a.height)[0];
+  if (!src) return null;
+  const c = document.createElement('canvas');
+  c.width = 160;
+  c.height = 90;
+  const g = c.getContext('2d', { willReadFrequently: true });
+  g.drawImage(src, 0, 0, 160, 90);
+  const px = g.getImageData(0, 0, 160, 90).data;
+  const L = new Float32Array(px.length / 4);
+  let sum = 0;
+  let white = 0;
+  for (let i = 0, k = 0; i < px.length; i += 4, k++) {
+    L[k] = (0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2]) / 255;
+    sum += L[k];
+    if (px[i] >= 230 && px[i + 1] >= 230 && px[i + 2] >= 230) white++;
+  }
+  L.sort();
+  return { mean: +(sum / L.length).toFixed(3), p05: +L[Math.floor(0.05 * (L.length - 1))].toFixed(3), share: +(white / L.length).toFixed(3) };
+};
+const whiteCheck = (name, f) => {
+  if (!f) bad.push(`${name}: frame not readable`);
+  else if (f.mean < 0.005) bad.push(`${name}: frame read empty (mean ${f.mean})`);
+  else if (f.p05 > WHITE.p05 || f.share > WHITE.share) bad.push(`${name}: whiteout, frame p05 ${f.p05} (mean ${f.mean}), ${Math.round(f.share * 100)}% near white (limits p05 ${WHITE.p05}, ${WHITE.share * 100}%)`);
+};
 const shoot = async (views) => {
   for (const v of views) {
     const r = D.region('cameraPlace', { feet: v.feet, yaw: v.yaw, pitch: v.pitch });
@@ -25,7 +57,9 @@ const shoot = async (views) => {
     const ci = D.region('cameraInfo');
     if (!ci || ci.clear === false) bad.push(`${v.name}: camera not clear`);
     const n = near(v.feet);
-    log.push(`${v.name}: ${n} small props within 2 m, light ${D.state().player.light}, camera ${ci ? r2(ci.pos) : '-'}`);
+    const f = await frameLook();
+    whiteCheck(v.name, f);
+    log.push(`${v.name}: ${n} small props within 2 m, light ${D.state().player.light}, camera ${ci ? r2(ci.pos) : '-'}, frame ${f ? `mean ${f.mean} p05 ${f.p05} white ${f.share}` : '-'}`);
     if (!v.noSmall && n === 0) bad.push(`${v.name}: no small prop within 2 m`);
     await S.shot(`koban_view_${v.name}`);
   }
@@ -63,6 +97,17 @@ try {
     { name: 'rack', feet: [5.6, 0, 8.83], yaw: P / 2, pitch: 0.15 },
     { name: 'exit_vent', feet: [-0.85, 0, 9.9], yaw: 0, pitch: 0.12 },
   ]);
+  // Vent A's way in, walked: the rat on the hole's sill and along the duct's first metre, the follow camera trailing it
+  // through the wall (attempt 1 whited out the frame here). No shots: the frame read only.
+  summary.ventAWalk = {};
+  for (const x of [-0.12, -0.05, 0.1, 0.3, 0.6, 1.0]) {
+    D.region('cameraPlace', { feet: [x, 2.55, 5.0], yaw: P / 2, pitch: 0.2 });
+    await S.waitSim(0.5);
+    const f = await frameLook();
+    summary.ventAWalk[x] = f;
+    whiteCheck(`vent A walk x ${x}`, f);
+  }
+  log.push(`vent A walk frames ${JSON.stringify(summary.ventAWalk)}`);
   // The two vents from the nook floor (fixed rat height poses): vent A high up the conduit, vent B by the radiator's pipe.
   for (const v of [
     { name: 'vent_a_mouth', feet: [-1.0, 0, 6.3], pose: { pos: [-1.35, 0.25, 6.2], target: [-0.15, 2.4, 5.0] } },
