@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-31T00:33:57.295Z",
+  "updated": "2026-10-31T01:03:56.776Z",
   "phases": [
     {
       "id": "P0",
@@ -12689,11 +12689,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-29T09:15:36.399Z",
-      "started": "2026-10-30T23:37:58.996Z"
+      "started": "2026-10-30T23:37:58.996Z",
+      "done": "2026-10-31T01:03:56.719Z",
+      "summary": "Sneak takedown: takedown.ts rules, combat takedown act, prompt with attack glyph, slump/stir/nape_bite clips, camp body found, dazed wake into search, events takedown:done/wake. Verifier on 072e93ee: 3912 tests, takedown_lab 3/3 (prompt 0.795 m, down 710/710, stir 26.98 s, wake 29.98 s, front gives bite and fight), sequences read, LMB/RT/R2 prompts, 58.7 fps, quick ok, 20/20 missions ok.",
+      "commit": "02c32940"
     },
     {
       "id": "P5-012",
@@ -14258,6 +14261,24 @@
       "done": "2026-10-31T00:33:57.264Z",
       "summary": "player-movement-and-camera.md 12190 to 11136 bytes; Combat and Health lines moved verbatim to new knowledge/combat-and-takedown.md (1275); routing row in knowledge.md and READ_MAP note added.",
       "commit": "9dea2adf"
+    },
+    {
+      "id": "P7-123",
+      "phase": "P7",
+      "title": "Polish: takedown close-up overlap and side view",
+      "desc": "From P5-011 verifier: in takedown_lab_down.png the slumped rival and Haru overlap visually; check at 2x that head and shoulder do not interpenetrate. In the side sequence Haru is hidden behind the body.",
+      "accept": [
+        "2x close-up read, no interpenetration",
+        "takedown_lab passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 4,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-31T01:03:56.775Z"
     }
   ]
 }
