@@ -1729,3 +1729,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-31 15:31 [P7-128] added: Thin red stick beside each foreleg in rat_sockets shots
 - 2026-10-31 15:31 [P5-074] start (attempt 1): M11 bagman window: make the cigarette box plant readable
 - 2026-10-31 16:03 [P5-016] done: magnet.ts rules, player pull (0.6 s arc to mouth or drop, clink 2.0 m at start and land), pullables with grille gaps, charm on right foreleg, workshop row and Stronger pull 4.5 m, magnet_lab. Verifier on 17fe84a9: tests 4003/4003, magnet_lab events quoted (3.417 m out_of_range at 3, pulled at 4.5), shots read, quick ok, 16 shared scenarios ok, 21/21 missions ok.
+- 2026-10-31 16:26 [P5-076] start (attempt 1): Wall kick chain on the jump button only
