@@ -39,7 +39,12 @@ const cams = () => {
 const heist = () => D.region('heist');
 const pad = () => heist().keypads[0];
 const fail = (reason) => {
-  const odd = D.events().filter((e) => /^(ai:camera|player:mode|player:blocked|magnet|keypad|drawer|squeeze)/.test(e.type)).slice(-30).map((e) => `${e.t.toFixed(2)} ${e.type} ${JSON.stringify(e.data ?? {}).slice(0, 110)}`);
+  try {
+    summary.staff = staffSummary(0);
+  } catch {
+    /* before the staff helpers */
+  }
+  const odd = D.events().filter((e) => /^(ai:camera|ai:state|ai:patrol|player:mode|player:blocked|magnet|keypad|drawer|squeeze)/.test(e.type)).slice(-30).map((e) => `${e.t.toFixed(2)} ${e.type} ${JSON.stringify(e.data ?? {}).slice(0, 110)}`);
   return { ok: false, reason: `${reason} | at ${r2(pos())} ${mode()}`, log: [...log, ...odd], summary };
 };
 const camYaw = () => D.region('cameraYaw');
@@ -89,9 +94,26 @@ const levelCamera = async (target = 0.15) => {
 };
 const until = (what, fn, simSec = 24) => S.until(what, fn, simSec, { ctx: () => `pos ${JSON.stringify(r2(pos()))}, mode ${mode()}` });
 
+// P5-019: the station's staff (three officers on foot and Mori, koban/staff.ts) are live: their state changes to suspicious or
+// more, their peak meters and any catch are quoted; an officer or Mori going alert (or a catch) fails the route.
+const STAFF_IDS = ['off_desk', 'off_hall_a', 'off_hall_b', 'off_door', 'mori'];
+const staffMeters = {};
+const sampleStaff = () => {
+  for (const g of D.region('aiState') || []) if (STAFF_IDS.includes(g.id)) staffMeters[g.id] = Math.max(staffMeters[g.id] ?? 0, g.meter ?? 0);
+};
+const staffDetections = (t0) => since(t0, 'ai:state').filter((e) => STAFF_IDS.includes(e.data.id) && ['suspicious', 'investigate', 'alert'].includes(e.data.to)).map((e) => `${(e.t - t0).toFixed(1)} ${e.data.id} ${e.data.from}>${e.data.to} (${e.data.reason})`);
+const staffSeen = (t0) => since(t0).filter((e) => (e.type === 'ai:state' && STAFF_IDS.includes(e.data.id) && e.data.to === 'alert') || e.type === 'ai:caught').map((e) => `${(e.t - t0).toFixed(1)} ${e.type} ${e.data.id} ${e.data.to ?? e.data.how ?? ''}`);
+const staffSummary = (t0) => ({
+  detect: staffDetections(t0),
+  meters: Object.fromEntries(Object.entries(staffMeters).map(([k, v]) => [k, +v.toFixed(3)])),
+  patrol: since(t0, 'ai:patrol').map((e) => `${(e.t - t0).toFixed(1)} ${e.data.id} ${e.data.phase}`),
+  clock: (D.region('kobanStaff') || {}).clock,
+});
 const meters = {};
 const sample = () => {
   for (const c of cams()) meters[c.id] = Math.max(meters[c.id] ?? 0, c.meter ?? 0);
+  sampleStaff();
+  if (typeof modesSince === 'function') modesSince(now() - 3);
 };
 /** Steers once per render frame toward (x, z). `o`: tol, timeout (sim s), sneak, sprint, minY (fail under it), keep, mag. */
 const goto = async (x, z, o = {}) => {
@@ -129,7 +151,19 @@ const loudest = (t0, t1 = Infinity) => {
   }
   return best;
 };
-const modesSince = (t0) => since(t0, 'player:mode').map((e) => `${e.data.to}:${e.data.reason}`);
+// P5-019: every mode seen is kept here as well (the debug event log is a ring of 600: with the staff live a long route's first
+// climb falls out of it before the end).
+const modesSeen = new Map();
+const modesSince = (t0) => {
+  const evs = since(t0, 'player:mode');
+  for (const e of evs) modesSeen.set(`${e.t}:${e.data.to}`, { t: e.t, m: `${e.data.to}:${e.data.reason}` });
+  return evs.map((e) => `${e.data.to}:${e.data.reason}`);
+};
+/** Every mode since `t0`: the log's and the ones kept from earlier reads. */
+const allModesSince = (t0) => {
+  modesSince(t0);
+  return [...modesSeen.values()].filter((x) => x.t > t0).sort((a, b) => a.t - b.t).map((x) => x.m);
+};
 const detections = (t0) => since(t0, 'ai:camera').filter((e) => e.data.phase === 'state' && ['suspicious', 'investigating', 'alert'].includes(e.data.to)).map((e) => `${(e.t - t0).toFixed(1)} ${e.data.id} ${e.data.from}>${e.data.to}`);
 /** Pushes into a squeeze mouth along (dx, dz) until the crawl, then on until `done` (standing past the far mouth). */
 const squeezeThrough = async (label, dx, dz, done) => {
@@ -255,8 +289,25 @@ const OL_LOBBY = [8.6, 4.3];
 const OL_OFFICE = [8.05, 4.3];
 const hallToOfficeDoor = () => path([LOBBY_N, LOBBY_S, BENCH_E, BENCH_W, OL_LOBBY, OL_OFFICE], { passTol: 0.1, tol: 0.05, sneak: true });
 const officeDoorToHall = () => path([OL_LOBBY, BENCH_W, BENCH_E, LOBBY_S, LOBBY_N, (() => { const h = anchor('hall_end'); return [h[0], h[2]]; })()], { passTol: 0.1, tol: 0.06, sneak: true });
+// P5-019: Mori sits at his desk by the drawer and hears it pulled. Just inside the office door (the file rows' east end hides the
+// rat from his chair, the door's jamb from the counter) the bot waits, still, until he is up and 1 m from his chair (his coffee
+// run to the kettle), then goes for the drawer. A read of where he is, like a player watching him; no staging.
+const waitForMori = async () => {
+  const seat = anchor('mori_seat');
+  const mori = () => (D.region('aiState') || []).find((g) => g.id === 'mori');
+  const t0 = now();
+  const away = () => {
+    sample();
+    const m = mori();
+    return !m || Math.hypot(m.pos[0] - seat[0], m.pos[2] - seat[2]) > 1.0;
+  };
+  if (!away()) await until('Mori up for his coffee', away, 100);
+  summary.waitedForMori = (summary.waitedForMori || 0) + +(now() - t0).toFixed(2);
+  note(`Mori away from his desk after ${(now() - t0).toFixed(2)} s (${JSON.stringify(r2(mori()?.pos ?? [0, 0, 0]))})`);
+};
 const toDesk = async () => {
   await hallToOfficeDoor();
+  await waitForMori();
   await path([[8.05, 3.3], [8.0, 0.76]], { passTol: 0.1, tol: 0.05, sneak: true });
   await pullDrawer();
   await path([[8.0, 0.76]], { tol: 0.06, sneak: true });
@@ -490,7 +541,10 @@ try {
   summary.loudest = loudest(t0);
   summary.detections = detections(t0);
   summary.meters = Object.fromEntries(Object.entries(meters).map(([k, v]) => [k, +v.toFixed(3)]));
-  summary.modes = [...new Set(modesSince(t0).map((m) => m.split(':')[0]))];
+  summary.staff = staffSummary(t0);
+  const seenBy = staffSeen(t0);
+  if (seenBy.length > 0) return fail(`seen by the staff: ${seenBy.join('; ')}`);
+  summary.modes = [...new Set(allModesSince(t0).map((m) => m.split(':')[0]))];
   summary.carrying = player().carrying;
   const need = { A: ['squeeze'], B: ['climb', 'balance', 'squeeze'], C: ['climb', 'swing', 'squeeze'] }[R];
   for (const k of need) if (!summary.modes.includes(k)) return fail(`${R}: no ${k} (modes ${summary.modes.join(' ')})`);

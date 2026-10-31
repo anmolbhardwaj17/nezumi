@@ -7,3 +7,4 @@
 - Long tools held upright are `TOOLS` + `toolLayout` (like the mop). A two handed work pose puts the left palm on the shaft with `ToolGrip` (right arm drawn in, `SWEEP.inward`: left abduction clamps at -0.6). Arm keys sit on the chest bone: under a torso lean add the lean to keep a hold hanging (`armR = hold + lean`). A bather's towel is loose shorts on the leg chain, not flap panels. White cloth in human_lab blooms near the fill: keep whites at 0xd0 or under.
 - Judge a wand or prop angle from a camera square to the human's side (a low camera makes a down pointing wand look raised).
 - Send a region human somewhere mid run with `routeGuard` (calm: walks at once, senses on), never a new spawn.
+- A seated long coat's back panels follow the thighs, tucked 0.4 rad further forward (seatedCoat). A chair a human sits on needs no collider, or the navmesh path stops 0.46 m short of the seat (P5-019).

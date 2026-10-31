@@ -20,6 +20,9 @@ import { castsShadow } from '../../prefabs/propMats';
 import { coveredBy, type CoverBox, type CoverCamera } from './coverage';
 import { makeVentFilm } from './ventFilm';
 import { buildExitVentMouth, buildWing, type WingKit } from './wing';
+import { KobanStaff, STAFF_IDS, type StaffLayout } from './staff';
+import { STATIC, writeStatic } from './monitorStatic';
+import type { GuardSeat } from '../../../actors/ai/guard';
 import {
   BENCH,
   BLD,
@@ -69,6 +72,8 @@ import {
   stepTop,
   stepZ,
   TABLE,
+  KETTLE,
+  STAFF_SEAT,
   VENT_A,
   VENT_B,
   W_CE,
@@ -617,7 +622,9 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     pbox('f', 'metal', C.chrome, [dx0 + 0.15, DESK.top - 0.12, Math.min(fz, fz + front * 0.012)], [dx0 + 0.3, DESK.top - 0.105, Math.max(fz, fz + front * 0.012)]);
     col([dx0, DESK.top - 0.18, z0 + 0.05], [x1 - 0.05, DESK.top - 0.03, z1 - 0.05], `${tag}_drawer`, 'metal');
   };
-  const chair = (x: number, z: number, yaw: number, tag: string): void => {
+  // P5-019: a chair a man sits on (the desk sitter's, Mori's) has no collider: the human navmesh must reach its seat (a solid
+  // chair is an obstacle, and its nearest walkable point lies 0.46 m off, out of the sitting reach).
+  const chair = (x: number, z: number, yaw: number, tag: string, solid = true): void => {
     const seat = 0.46;
     const c = Math.cos(yaw);
     const s = Math.sin(yaw);
@@ -632,17 +639,18 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     }
     pbox('f', 'cloth', 0x2a3240, [x - 0.23, seat - 0.05, z - 0.23], [x + 0.23, seat + 0.03, z + 0.23], [0, yaw, 0]);
     pbox('f', 'cloth', 0x2a3240, [x - 0.22 - s * 0.24, seat + 0.1, z - 0.03 - c * 0.24], [x + 0.22 - s * 0.24, seat + 0.5, z + 0.03 - c * 0.24], [0, yaw, 0]);
+    if (!solid) return;
     col([x - 0.2, seat - 0.05, z - 0.2], [x + 0.2, seat + 0.03, z + 0.2], `${tag}_seat`, 'cloth');
     col([x - 0.03, 0, z - 0.03], [x + 0.03, seat - 0.05, z + 0.03], `${tag}_stem`, 'metal');
   };
   for (const [i, x0] of ISLAND.xs.entries()) {
     desk(x0, ISLAND.zS, -1, `desk_s${i}`);
     desk(x0, ISLAND.zN, 1, `desk_n${i}`);
-    chair(x0 + 0.62, ISLAND.zS - 0.38, 0, `chair_s${i}`);
+    chair(x0 + 0.62, ISLAND.zS - 0.38, 0, `chair_s${i}`, i !== 1);
     chair(x0 + 0.78, ISLAND.zN + DESK.d + 0.38, Math.PI + 0.3 * (i - 1), `chair_n${i}`);
   }
   // Mori's desk (its pedestal drawer, P5-018) is built with the evidence wing (`wing.ts`); his chair pushed back west of it.
-  chair(MORI_CHAIR.x, MORI_CHAIR.z, 0.2, 'chair_mori');
+  chair(MORI_CHAIR.x, MORI_CHAIR.z, 0.2, 'chair_mori', false);
 
   // Desk clutter (the small detail rule): files and folder stacks, papers, mugs, a phone, a base radio, pen cups, a stamp pad.
   const smalls = smallsEarly;
@@ -723,6 +731,30 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   };
   deskLamp(MORI_DESK.x1 - 0.25, MORI_DESK.z0 + 0.5, 'lamp_mori');
   deskLamp(ISLAND.xs[0] + 0.25, ISLAND.zN + 0.55, 'lamp_island');
+  // P5-019: the low steel cabinet under the south wall east of the second window (Mori's coffee run): an electric kettle on its
+  // base, a coffee jar, a sugar tin, two mugs, a stack of paper cups.
+  box([KETTLE.x0, 0, KETTLE.z0], [KETTLE.x1, KETTLE.top - 0.03, KETTLE.z1], steelPaint, 'kettle_cabinet', 'metal', { cast: true });
+  box([KETTLE.x0 - 0.01, KETTLE.top - 0.03, KETTLE.z0], [KETTLE.x1 + 0.01, KETTLE.top, KETTLE.z1 + 0.01], deskTopMat, 'kettle_cabinet_top', 'wood');
+  pbox('f', 'metal', C.chrome, [KETTLE.x0 + 0.15, 0.3, KETTLE.z1 - 0.004], [KETTLE.x0 + 0.3, 0.32, KETTLE.z1 + 0.012]);
+  {
+    const K = KETTLE.top;
+    const kx = KETTLE.x0 + 0.14;
+    const kz = (KETTLE.z0 + KETTLE.z1) / 2;
+    pcyl('f', 'plastic', C.black, [kx, K, kz], [kx, K + 0.025, kz], 0.08, 14);
+    pcyl('f', 'plastic', 0xe8e4dc, [kx, K + 0.025, kz], [kx, K + 0.21, kz], 0.07, 14, 0.06);
+    pcyl('f', 'plastic', C.black, [kx, K + 0.21, kz], [kx, K + 0.225, kz], 0.045, 10);
+    pbox('f', 'plastic', C.black, [kx - 0.018, K + 0.08, kz - 0.1], [kx + 0.018, K + 0.2, kz - 0.06]);
+    pcyl('f', 'plastic', 0xe8e4dc, [kx, K + 0.17, kz + 0.06], [kx, K + 0.2, kz + 0.1], 0.016, 8, 0.01);
+    pcyl('f', 'glass', 0x4a2a14, [kx + 0.15, K, kz - 0.06], [kx + 0.15, K + 0.12, kz - 0.06], 0.04, 12);
+    pcyl('f', 'plastic', 0xb02a20, [kx + 0.15, K + 0.12, kz - 0.06], [kx + 0.15, K + 0.14, kz - 0.06], 0.042, 12);
+    pcyl('f', 'metal', 0xc8c0a8, [kx + 0.26, K, kz - 0.08], [kx + 0.26, K + 0.09, kz - 0.08], 0.035, 12);
+    for (const [dx, dz, c] of [[0.24, 0.07, 0xe8e0d0], [0.33, 0.02, 0x3a5a8a]] as const) {
+      pcyl('f', 'plastic', c, [kx + dx, K, kz + dz], [kx + dx, K + 0.09, kz + dz], 0.036, 12, 0.033);
+      pbox('f', 'plastic', c, [kx + dx + 0.034, K + 0.02, kz + dz - 0.006], [kx + dx + 0.055, K + 0.07, kz + dz + 0.006]);
+    }
+    pcyl('f', 'paper', 0xf0ece0, [KETTLE.x1 - 0.06, K, kz + 0.1], [KETTLE.x1 - 0.06, K + 0.12, kz + 0.1], 0.032, 10, 0.026);
+    smalls.push({ id: 'kettle', pos: [kx, K, kz] });
+  }
 
   // ---- The file aisle: row A (its 12 cm gap a hide) and row B against the north wall, grey 4 drawer cabinets.
   const cabinets = (x0: number, x1: number, z0: number, z1: number, faceZ: number, tag: string): void => {
@@ -1059,14 +1091,27 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   point([5.15, 1.25, MON_DESK.z0 - 0.15], LIGHTS.monitors, 'koban_monitors');
   panel(5.2, 9.0, { ...LIGHTS.panel, cd: 4.5 }, 'panel_camroom');
   let feedCut = false;
+  // P5-019: once the feed is cut the monitor bank shows static (the feed texture redrawn `STATIC.fps` times a second).
+  let staticFrame = -1;
+  let staticClock = 0;
+  const staticData = feedTex.image.data as Uint8Array;
+  const drawStatic = (dt: number): void => {
+    staticClock += dt;
+    const f = Math.floor(staticClock * STATIC.fps);
+    if (f === staticFrame) return;
+    staticFrame = f;
+    writeStatic(staticData, 64, 48, f);
+    feedTex.needsUpdate = true;
+  };
   const cutFeed = (): void => {
     if (feedCut) return;
     feedCut = true;
     feedMid.scale.setScalar(1e-3);
     feedMid.position.set(FEED_BITE[0], FEED_BITE[1], FEED_BITE[2]);
     for (const c of copper) c.scale.setScalar(1);
-    // The monitors drop to a blue no signal glow (P5-019 draws the static).
-    screenMat.emissive.setHex(0x3a5aa8);
+    // The monitors lose the picture: grey snow, a touch cooler and dimmer than the feed.
+    screenMat.emissive.setHex(0xb8c4cc);
+    drawStatic(0);
   };
 
   // ---- P5-018 part 2: Mori's desk and its drawer, the pinboard, the evidence corridor and its keypad, the evidence room (the
@@ -1210,10 +1255,45 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
       onDone: () => {
         cutFeed();
         api?.bus.emit('sfx:play', { id: 'sfx_cable_gnaw_spark', pos: [FEED_BITE[0], FEED_BITE[1] + 0.03, FEED_BITE[2]] });
+        // P5-019: every camera on the feed is blind for the rest of the visit; the staff hear of it (`staff.ts`: a check 20 s on).
+        api?.bus.emit('camera:blind', { feed: FEED_ID, cameras: KOBAN_CAMERAS.map((c) => c.id), pos: [...FEED_BITE] });
       },
     },
   ];
-  const actors: ActorSpawn[] = KOBAN_CAMERAS.map((c) => ({ kind: 'camera', id: c.id, at: c.id, cable: { side: c.side, run: c.run }, phase: c.phase, feed: FEED_ID }));
+  const actors: ActorSpawn[] = KOBAN_CAMERAS.map((c) => ({ kind: 'camera', id: c.id, at: c.id, cable: { side: c.side, run: c.run }, phase: c.phase, feed: FEED_ID, shadows: false }));
+  // ---- P5-019: the station's staff: three foot officers (the desk sitter, the hall pair at the counter, the door watcher) and
+  // Mori at his desk. The officers bark from the CH2 officer bank, Mori from his own (CH3). `staff.ts` moves them on.
+  const deskSeat = { seat: STAFF_SEAT.officer, counter: DESK.top, footZ: 0.36, handZ: 0.4 } as const;
+  const moriSeat = { seat: STAFF_SEAT.mori, counter: DESK.top, footZ: 0.34, handZ: 0.36 } as const;
+  const shift = { as: 'officer_shift', chapter: 2 } as const;
+  actors.push(
+    { id: STAFF_IDS.desk, archetype: 'officer', at: 'off_desk', seat: { at: 'off_desk', ...deskSeat }, bark: { as: 'officer_sleepy', chapter: 2 } },
+    { id: STAFF_IDS.hallA, archetype: 'officer', at: 'off_rest_a', bark: shift },
+    { id: STAFF_IDS.hallB, archetype: 'officer', at: 'off_rest_b', bark: shift },
+    { id: STAFF_IDS.door, archetype: 'officer', at: 'off_door', bark: shift },
+    { id: STAFF_IDS.mori, archetype: 'mori', at: 'mori_seat', seat: { at: 'mori_seat', ...moriSeat }, bark: { chapter: 3 } },
+  );
+  const spot = (n: string): { pos: Vec3Tuple; yaw: number } => {
+    const a = KOBAN_ANCHORS[n];
+    if (!a) throw new Error(`koban: no anchor ${n}`);
+    return { pos: [...a.pos], yaw: a.yaw };
+  };
+  const seatAt = (n: string, s: { seat: number; counter: number; footZ: number; handZ: number }): GuardSeat => ({ ...spot(n), ...s });
+  const staffLayout: StaffLayout = {
+    deskSeat: seatAt('off_desk', deskSeat),
+    deskWindow: spot('off_desk_window'),
+    restA: spot('off_rest_a'),
+    restB: spot('off_rest_b'),
+    hallE: spot('off_hall_e'),
+    hallW: spot('off_hall_w'),
+    door: spot('off_door'),
+    moriSeat: seatAt('mori_seat', moriSeat),
+    moriCoffee: spot('mori_coffee'),
+    check: spot('off_check'),
+    pad: spot('off_pad'),
+  };
+  let staff: KobanStaff | null = null;
+  const staffOffs: Array<() => void> = [];
 
   // ---- Merge: the hand built statics by material, the parts by surface.
   const merged = mergeStaticMeshes(root, statics, 'koban_static');
@@ -1297,12 +1377,26 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     onPhysics: (a) => {
       api = a;
       wing.heist.bind(a);
+      // P5-019: the staff schedule (a region without guards, a headless test, has none).
+      for (const off of staffOffs.splice(0)) off();
+      const g = a.guards;
+      staff = g
+        ? new KobanStaff({ info: () => g.info(), route: (id, r, m) => g.route(id, r, m), sit: (id, s) => g.sit(id, s), tipOff: (id, s, max) => g.tipOff(id, s, max), emit: (e) => a.bus.emit('ai:patrol', e) }, staffLayout)
+        : null;
+      staffOffs.push(
+        a.bus.on('camera:blind', () => staff?.blind()),
+        a.bus.on('heist:alarm', (e) => void staff?.alarm(e.pos)),
+      );
     },
     update: (_t: number, dt: number, _look, camera) => {
       if (DROPS > 0) writeDrops(Math.min(dt, 0.1));
       if (camera) wing.cull(camera.position);
+      if (feedCut) drawStatic(Math.min(dt, 0.1));
     },
-    stepActors: (dt, _humans, rat) => wing.heist.step(dt, rat),
+    stepActors: (dt, _humans, rat) => {
+      staff?.step(dt);
+      wing.heist.step(dt, rat);
+    },
     carryRat: (feet) => wing.heist.carryRat(feet),
     // On the keypad the camera looks along it toward the door; in front of Mori's drawer as it opens, into it.
     cameraGuide: (feet) => wing.heist.cameraGuide(feet),
@@ -1321,6 +1415,13 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
       if (cmd === 'kobanSmall') return smalls.map((p) => [p.id, p.pos[0], p.pos[1], p.pos[2]]);
       if (cmd === 'kobanWing') return { culled: wing.culled().length, shown: wing.culled().filter((o) => o.visible).length };
       if (cmd === 'kobanCover') return coverSnapshot();
+      // P5-019: the staff schedule: a snapshot; staging `{hold: true|false}` (nobody is sent anywhere new) or `{clock: t}`.
+      if (cmd === 'kobanStaff') {
+        const a = (args ?? {}) as Record<string, unknown>;
+        if (typeof a['hold'] === 'boolean') staff?.hold(a['hold']);
+        if (typeof a['clock'] === 'number') staff?.setClock(a['clock']);
+        return staff ? { ...staff.snapshot(), feedCut, static: staticFrame } : null;
+      }
       if (cmd !== 'kobanInfo') return undefined;
       return { id: ID, routes: ROUTES, feedCut, colliders: colliders.length, smalls: smalls.length, cameras: KOBAN_CAMERAS.map((c) => c.id), cover: coverSnapshot() };
     },
@@ -1331,6 +1432,8 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
       propKit.dispose();
       decalsBuilt.dispose();
       wing.heist.dispose();
+      for (const off of staffOffs.splice(0)) off();
+      staff = null;
     },
   };
 }

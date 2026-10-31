@@ -159,7 +159,8 @@ export class BarkSystem {
     this.chapter = deps.chapter ?? (() => 1);
     const offAi = bus.on('ai:state', (e) => {
       const state = barkStateFor(e);
-      if (state) void this.bark(e.archetype ?? 'night_cook', state);
+      // P5-019: a guard spawned with a bark chapter (the koban's officers: CH2) speaks from that bank whatever the mission.
+      if (state) void this.bark(e.archetype ?? 'night_cook', state, e.barkChapter !== undefined ? { chapter: e.barkChapter } : {});
     });
     const offEscort = bus.on('escort:bark', (e) => void this.escortBark(e.prefix, e.who, e.state));
     const offRival = bus.on('rival:bark', (e) => void this.rivalBark(e.archetype, e.state));
@@ -243,10 +244,10 @@ export class BarkSystem {
    * Asks for a bark: the chapter file's line, else the Chapter 1 line, else the fallback (registered under the chapter's
    * id). Resolves once it was queued or dropped (a story line was up).
    */
-  async bark(archetype: string, state: BarkLine, o: { fallback?: boolean } = {}): Promise<boolean> {
+  async bark(archetype: string, state: BarkLine, o: { fallback?: boolean; chapter?: number } = {}): Promise<boolean> {
     let chapter = 1;
     try {
-      chapter = barkChapter(this.chapter());
+      chapter = barkChapter(o.chapter ?? this.chapter());
     } catch {
       chapter = 1;
     }

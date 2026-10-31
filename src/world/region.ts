@@ -19,6 +19,8 @@ import type { RegionLook, RegionVariant, ResolvedLook } from '../render/look';
 import type { BakeLookTweak } from '../render/bake';
 import type { ColliderDesc } from '../physics/colliders';
 import type { RivalSpec } from '../actors/dobu/rival';
+import type { GuardInfo, GuardSeat } from '../actors/ai/guard';
+import type { RoutePoint } from '../actors/ai/brain';
 import type { EventBus, GameEvents, Vec3Tuple } from '../core/events';
 import type { BalanceLine } from '../systems/balance';
 import type { Climbable, ClimbPole } from '../systems/climb';
@@ -143,6 +145,23 @@ export interface RegionPhysicsApi {
   removeStatics(tag: string): number;
   /** Adds static colliders (a gate that closes, a pipe that comes back). */
   addStatics(descs: readonly ColliderDesc[]): void;
+  /** P5-019: the region's AI humans (its own staff schedule: the koban's officers and Mori). Missing in a region without guards. */
+  guards?: RegionGuardsApi;
+}
+
+/**
+ * P5-019: what a region's own staff schedule may do with the AI humans of the region (the same calls a mission script has:
+ * `routeGuard`, `seatGuard`). A guard who is not calm keeps chasing or searching; the new route waits for him.
+ */
+export interface RegionGuardsApi {
+  /** Read only snapshot of every AI human (state, position, meter). */
+  info(): readonly GuardInfo[];
+  /** A new patrol route (calm: he walks it at once). False when there is no such guard. */
+  route(id: string, route: readonly RoutePoint[], mode?: 'loop' | 'pingpong'): boolean;
+  /** The seat he sits on while calm at home, or null to stand up. */
+  sit(id: string, seat: GuardSeat | null): boolean;
+  /** Search these spots now, as if he had lost the rat there (the koban's keypad alarm). Not while he chases. */
+  tipOff(id: string, spots: readonly Vec3Tuple[], maxSeconds?: number): boolean;
 }
 
 /** A named spot with a facing (yaw 0 faces +z). The camera fields only matter where the player is placed. */

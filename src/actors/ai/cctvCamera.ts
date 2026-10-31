@@ -94,7 +94,7 @@ export class SecurityCamera {
     this.pan = sweepOffset(this.sweepT, this.sweep);
     this.meter = new DetectionMeter('cctv', this.tuning);
     this.layout = cableLayout(spec.pos, spec.baseYaw, spec.floorY, { wallGap: spec.wallGap, side: spec.cable.side, run: spec.cable.run });
-    this.model = buildCctvModel(spec.pos, spec.baseYaw, this.layout, { wallGap: spec.wallGap });
+    this.model = buildCctvModel(spec.pos, spec.baseYaw, this.layout, { wallGap: spec.wallGap, ...(spec.shadows === false ? { shadows: false } : {}) });
     this.model.object.name = `cctv:${spec.id}`;
     this.cone = new ConeView(this.tuning);
     this.cone.object.name = `cctv_cone:${spec.id}`;

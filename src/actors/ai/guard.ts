@@ -413,6 +413,8 @@ export class Guard {
   onShout: ((g: Guard, at: Vec3Tuple) => string | null) | null = null;
   /** P4-015: the bark archetype (Mori at the bath barks as `mori`). */
   private readonly barkArch: string;
+  /** P5-019: what `ai:state` carries for the barks (the archetype, and the bank's chapter when the spawn names one). */
+  private readonly barkTag: { archetype: string; barkChapter?: number };
   /** P4-013: a man Haru tails (`HumanSpawn.tail`): his one way walk, the look-back schedule and his awareness. */
   readonly tailWalk: TailWalk | null = null;
   /** P4-007: seconds of pepper blindness left, and seconds since the sneeze began (-1: none playing). */
@@ -534,7 +536,9 @@ export class Guard {
     this.ambient = spec.ambient === true;
     if (this.ambient) this.cone.setSuppressed(true);
     if (spec.seat) this.sit(spec.seat);
-    this.barkArch = variant.bark ?? spec.archetype;
+    this.barkArch = spec.bark?.as ?? variant.bark ?? spec.archetype;
+    // P5-019: a spawn may speak from another chapter's bank (the koban's officers: CH2), whatever the mission.
+    this.barkTag = { archetype: this.barkArch, ...(spec.bark?.chapter !== undefined ? { barkChapter: spec.bark.chapter } : {}) };
     // P4-015: a sleeper sits on his seat asleep: no cone until he wakes; his senses sitting up are the short seated ones.
     if (spec.sleep) {
       this.sleeper = new SleeperBrain();
@@ -612,7 +616,7 @@ export class Guard {
     const t = this.brain.beginSearch(spots, { meter: this.meter.value, lastKnown: this.meter.lastKnown, heard: this.heard, pos: this.pos, arrived: false, unseenFor: this.meter.unseenFor }, maxSeconds);
     if (!t) return false;
     this.lastSpots = spots.map((p) => [...p] as Vec3Tuple);
-    this.bus.emit('ai:state', { id: this.spec.id, from: t.from, to: t.to, reason: t.reason, archetype: this.barkArch });
+    this.bus.emit('ai:state', { id: this.spec.id, from: t.from, to: t.to, reason: t.reason, ...this.barkTag });
     // He has not arrived anywhere yet: `arrived` still describes the old goal (a patrol wait), and the brain would take it as the first spot.
     this.serial = -1;
     this.arrived = false;
@@ -643,7 +647,7 @@ export class Guard {
       { meter: this.meter.value, lastKnown: this.meter.lastKnown, heard: this.heard, pos: this.pos, arrived: false, unseenFor: this.meter.unseenFor },
     );
     if (!t) return null;
-    this.bus.emit('ai:state', { id: this.spec.id, from: t.from, to: t.to, reason: t.reason, archetype: this.barkArch });
+    this.bus.emit('ai:state', { id: this.spec.id, from: t.from, to: t.to, reason: t.reason, ...this.barkTag });
     this.bus.emit('ai:sweep', { id: this.spec.id, phase: 'called', pos: spot, at: [at[0], at[1], at[2]], how });
     this.sweeping = false;
     this.onChore = true;
@@ -685,7 +689,7 @@ export class Guard {
       if (!tr) continue;
       this.curioAt.set(t.id, this.age);
       this.curioSeen.set(t.id, 0);
-      this.bus.emit('ai:state', { id: this.spec.id, from: tr.from, to: tr.to, reason: tr.reason, archetype: this.barkArch });
+      this.bus.emit('ai:state', { id: this.spec.id, from: tr.from, to: tr.to, reason: tr.reason, ...this.barkTag });
       this.bus.emit('ai:curious', { id: this.spec.id, target: t.id, at: [t.pos[0], t.pos[1], t.pos[2]], spot });
       // He has not arrived anywhere yet: `arrived` still describes the old goal.
       this.serial = -1;
@@ -1201,7 +1205,7 @@ export class Guard {
         this.meter.reset();
         this.heard = false;
         this.brain.standDown();
-        this.bus.emit('ai:state', { id: this.spec.id, from: 'alert', to: 'return', reason: 'stood_down', archetype: this.barkArch });
+        this.bus.emit('ai:state', { id: this.spec.id, from: 'alert', to: 'return', reason: 'stood_down', ...this.barkTag });
         this.serial = -1;
       } else {
         this.actor.update(dt, this.attackMotion());
@@ -1428,7 +1432,7 @@ export class Guard {
       { meter: this.meter.value, lastKnown: this.meter.lastKnown, heard: this.heard, pos: this.pos, arrived: false, unseenFor: this.meter.unseenFor },
     );
     if (!tr) return { did: 'none', dist };
-    this.bus.emit('ai:state', { id: this.spec.id, from: tr.from, to: tr.to, reason: tr.reason, archetype: this.barkArch });
+    this.bus.emit('ai:state', { id: this.spec.id, from: tr.from, to: tr.to, reason: tr.reason, ...this.barkTag });
     // He has not arrived anywhere yet: `arrived` still describes the old goal.
     this.serial = -1;
     this.arrived = false;
@@ -1497,11 +1501,11 @@ export class Guard {
       this.cone.setSuppressed(false);
       this.sleepEvent('wake', { by: e.by, dist: Number(e.dist.toFixed(3)) });
       // He sits up: "what?" (the suspicious bark).
-      this.bus.emit('ai:state', { id: this.spec.id, from: 'idle', to: 'suspicious', reason: 'woke', archetype: this.barkArch });
+      this.bus.emit('ai:state', { id: this.spec.id, from: 'idle', to: 'suspicious', reason: 'woke', ...this.barkTag });
     } else if (e.type === 'shout') {
       const at: Vec3Tuple = pv ? [pv.pos[0], pv.pos[1], pv.pos[2]] : (this.meter.lastKnown ?? [...this.pos]);
       const head: Vec3Tuple = [this.pos[0], this.pos[1] + (this.sleepSenses?.eyeHeight ?? 1.2), this.pos[2]];
-      this.bus.emit('ai:state', { id: this.spec.id, from: 'suspicious', to: 'alert', reason: 'spotted', archetype: this.barkArch });
+      this.bus.emit('ai:state', { id: this.spec.id, from: 'suspicious', to: 'alert', reason: 'spotted', ...this.barkTag });
       this.bus.emit('noise:emit', { kind: 'shout', pos: head, radius: SLEEPER.shoutRadius, source: `human:${this.spec.id}` });
       this.bus.emit('mission:event', { type: 'detected', data: { by: this.spec.id } });
       this.bus.emit('sfx:play', { id: 'sfx_stinger_detected', pos: head });
@@ -1513,7 +1517,7 @@ export class Guard {
       this.cone.setSuppressed(true);
       this.cone.setFocus(null);
       this.sleepEvent('doze');
-      this.bus.emit('ai:state', { id: this.spec.id, from: this.sleeper?.shouted ? 'alert' : 'suspicious', to: 'idle', reason: 'dozed', archetype: this.barkArch });
+      this.bus.emit('ai:state', { id: this.spec.id, from: this.sleeper?.shouted ? 'alert' : 'suspicious', to: 'idle', reason: 'dozed', ...this.barkTag });
     }
   }
 
@@ -1809,7 +1813,7 @@ export class Guard {
 
   private onTransition(t: { from: string; to: string; reason: string }, pv: PlayerView | null): void {
     if (t.reason === 'seen') this.stirredBy = 'seen';
-    this.bus.emit('ai:state', { id: this.spec.id, from: t.from, to: t.to, reason: t.reason, archetype: this.barkArch });
+    this.bus.emit('ai:state', { id: this.spec.id, from: t.from, to: t.to, reason: t.reason, ...this.barkTag });
     if (t.to !== 'alert' && t.to !== 'search') this.chased = false;
     if (t.to === 'alert') {
       // A re-spot after a search that followed a chase is not a new detection; a search a mission tipped him off to is not a chase.

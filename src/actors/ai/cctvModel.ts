@@ -25,7 +25,7 @@ export interface CctvModel {
 
 const LED_ON = new THREE.Color(0xff0a04);
 
-export function buildCctvModel(lens: Vec3Tuple, baseYaw: number, cable: CableLayout, opts: { wallGap?: number; tiltDeg?: number } = {}): CctvModel {
+export function buildCctvModel(lens: Vec3Tuple, baseYaw: number, cable: CableLayout, opts: { wallGap?: number; tiltDeg?: number; shadows?: boolean } = {}): CctvModel {
   const gap = opts.wallGap ?? CCTV.wallGap;
   const tilt = ((opts.tiltDeg ?? CCTV.tiltDeg) * Math.PI) / 180;
   const geos: THREE.BufferGeometry[] = [];
@@ -48,7 +48,8 @@ export function buildCctvModel(lens: Vec3Tuple, baseYaw: number, cable: CableLay
   const mesh = (geo: THREE.BufferGeometry, mat: THREE.Material, parent: THREE.Object3D, at: Vec3Tuple, cast = true): THREE.Mesh => {
     const me = new THREE.Mesh(geo, mat);
     me.position.set(at[0], at[1], at[2]);
-    me.castShadow = cast;
+    // P5-019: a region over its draw budget may draw a camera without shadow map shadows (`CameraSpawn.shadows`).
+    me.castShadow = cast && opts.shadows !== false;
     me.receiveShadow = true;
     parent.add(me);
     return me;

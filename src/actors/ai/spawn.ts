@@ -78,6 +78,11 @@ export interface HumanSpawn {
    * `tail` again. `lookBack` overrides the schedule's numbers (s), `seed` its seed (default his id).
    */
   tail?: TailSpec;
+  /**
+   * P5-019: whose barks he speaks: `as` a bark archetype other than his variant's (the koban's officers: `officer_shift`, the
+   * desk sitter `officer_sleepy`), `chapter` the chapter bank to use first (2: the CH2 officer lines) instead of the mission's.
+   */
+  bark?: { as?: string; chapter?: number };
 }
 
 /** P4-013: see `HumanSpawn.tail`. */
@@ -127,6 +132,11 @@ export interface CameraSpawn {
    * (reason `feed`), whatever its own cable. Cameras that share a feed all go dark together.
    */
   feed?: string;
+  /**
+   * P5-019: false draws it without shadow map shadows (its parts cast none: a small camera high on a wall). The koban's four
+   * cameras: their shadow draws put the hall view over its 250 draw calls once the staff walk it.
+   */
+  shadows?: boolean;
 }
 
 /**
@@ -173,6 +183,8 @@ export interface ResolvedCamera {
   cut: boolean;
   /** P5-017: the shared feed cable's gnawable id (left out: none). */
   feed?: string;
+  /** P5-019: false: no shadow map shadows (see `CameraSpawn.shadows`). */
+  shadows?: boolean;
 }
 
 export function resolveCamera(spec: CameraSpawn, anchor: AnchorLookup, defaults: { sweepDeg: number; period: number; dwell: number; wallGap: number; gnawTime: number; passRadius: number }): { camera: ResolvedCamera | null; missing: string[] } {
@@ -202,6 +214,7 @@ export function resolveCamera(spec: CameraSpawn, anchor: AnchorLookup, defaults:
       overrides: spec.overrides ?? {},
       cut: spec.cut === true,
       ...(spec.feed ? { feed: spec.feed } : {}),
+      ...(spec.shadows === false ? { shadows: false } : {}),
     },
     missing,
   };
@@ -231,6 +244,8 @@ export interface ResolvedSpawn {
   carry?: 'basket';
   /** P4-013: a man Haru tails (see `HumanSpawn.tail`). */
   tail?: TailSpec;
+  /** P5-019: his bark archetype and chapter (see `HumanSpawn.bark`). */
+  bark?: { as?: string; chapter?: number };
 }
 
 export type AnchorLookup = (name: string) => { pos: Vec3Tuple; yaw: number } | null;
@@ -325,6 +340,7 @@ export function resolveSpawn(spec: HumanSpawn, anchor: AnchorLookup): { spawn: R
       ...(spec.sleep ? { sleep: { seat: spec.sleep.seat, footZ: spec.sleep.footZ ?? 0.4 } } : {}),
       ...(spec.carry ? { carry: spec.carry } : {}),
       ...(spec.tail ? { tail: spec.tail } : {}),
+      ...(spec.bark ? { bark: { ...spec.bark } } : {}),
     },
     missing,
   };

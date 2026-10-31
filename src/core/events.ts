@@ -206,7 +206,16 @@ export interface GameEvents {
   /** P2-160: a den story event fires (once per save, denHubLogic DEN_STORY_EVENTS): its `event:<type>` dialogue plays. */
   'den:event': { type: string };
   /** A guard changed what it is doing (see actors/ai/brain.ts): `id` is the spawn id, `reason` says why (seen, heard, escalated, calmed, searched, resumed ...). */
-  'ai:state': { id: string; from: string; to: string; reason: string; /** Human variant (night_cook, officer ...), for barks. */ archetype?: string };
+  'ai:state': {
+    id: string;
+    from: string;
+    to: string;
+    reason: string;
+    /** Human variant (night_cook, officer ...), for barks. */
+    archetype?: string;
+    /** P5-019: the chapter whose bark bank he speaks from (`HumanSpawn.bark.chapter`: the koban's officers use the CH2 officer lines), else the mission's. */
+    barkChapter?: number;
+  };
   /**
    * A guard's attack moved on (P2-070): `windup` (the foot lifts, `spot` is where it lands 0.6 s later), `contact` (the foot is
    * down, `hit` says it caught the rat), `grab_start`, `grab_abort`. Scripts assert attacks from these instead of sampling state.
@@ -231,6 +240,18 @@ export interface GameEvents {
    */
   'ai:crow': { id: string; phase: 'lock' | 'lost' | 'dive' | 'aim' | 'hit' | 'miss' | 'roost' | 'wake' | 'swoop' | 'strike'; why?: string; pos: Vec3Tuple; spot?: Vec3Tuple; dist?: number };
   'ai:camera': { id: string; phase: 'state' | 'seen_first' | 'spotted' | 'call' | 'gnaw_start' | 'off' | 'passed'; from?: string; to?: string; reason?: string; pos?: Vec3Tuple; by?: string };
+  /**
+   * P5-019: a shared feed cable was gnawed through (the koban camera room's): every camera on it (`cameras`) is blind for good and
+   * the monitor bank shows static. `pos` is the bite.
+   */
+  'camera:blind': { feed: string; cameras: string[]; pos: Vec3Tuple };
+  /**
+   * P5-019: a region's staff schedule moved a human on (koban, `koban/staff.ts`): `stretch` (the desk sitter stands up), `sit`
+   * (back on his seat), `swap` (the hall pair change places), `coffee` (Mori goes for coffee), `look` (Mori looks round from his
+   * seat), `check` (an officer goes to look at the blinded camera room), `checked` (he got there), `dispatch` (the alarm sent
+   * him to the keypad), `back` (back to his work). `at` is where he goes, `why` what set it off.
+   */
+  'ai:patrol': { id: string; phase: 'stretch' | 'sit' | 'swap' | 'coffee' | 'look' | 'check' | 'checked' | 'dispatch' | 'back'; at?: Vec3Tuple; why?: string };
   /**
    * P3-009: a guard on the spill chore (`Guard.attendSpill`, steel balls): `called` (he heard or saw the spill, `how`, and
    * walks to `pos`, the spot he sweeps from), `sweep` (he stands there sweeping), `done` (swept, he goes back to work),

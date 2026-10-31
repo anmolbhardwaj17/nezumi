@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { HumanModel } from './humanModel';
 import { HumanAnimator, type HumanMotion } from './animator';
-import { DEFAULT_STYLE, DOZE, neutralPose, solveDoze, solveSit, type HumanPose } from './gait';
+import { DEFAULT_STYLE, DOZE, SEATED_COAT, neutralPose, solveDoze, solveSit, type HumanPose } from './gait';
 import { seatedProblems, seatedProfile } from './seatedCheck';
 import { torsoChain, neckChain, weightsAt, BONE_NAMES } from './skeleton';
 import type { HumanVariantId } from './params';
@@ -9,6 +9,7 @@ import { BENCH as SENTO_BENCH, BATH, WALL_STATIONS } from '../../world/regions/s
 import { BENCH as GADO_BENCH } from '../../world/regions/gadoshita/layout';
 import { COOK_SEAT } from '../../missions/m10/data';
 import { DESK, M11_CHAIR } from '../../world/regions/pachinko/layout';
+import { DESK as KOBAN_DESK, STAFF_SEAT as KOBAN_SEAT } from '../../world/regions/koban/layout';
 
 // P4-044 (Anmol 2026-10-23, sento_view_changing_room.png): the bather dozing on the changing room bench showed a big hump on his
 // upper back with white slivers on it. The torso and neck skin chains were listed bottom up, so the chest skin followed the pelvis
@@ -88,6 +89,29 @@ describe('seated and dozing humans (P4-044)', () => {
       expect(problems, JSON.stringify(p)).toEqual([]);
     });
   }
+
+  // P5-019: the koban's desk officer and Mori at his desk sit on office chairs whose cushion is 0.41 to 0.49 m up. Their jacket
+  // skirt and coat tails go down past the hips' seat line (the P4-044 check above measures the hips with them), so the check here
+  // is the one a viewer sees: nothing of the hips, the skirt or the coat shows under the cushion, and the feet are on the floor.
+  for (const [name, id, seat, footZ, handZ] of [['the desk officer', 'officer', KOBAN_SEAT.officer, 0.36, 0.4], ['Mori in his coat', 'mori', KOBAN_SEAT.mori, 0.34, 0.36]] as const) {
+    it(`P5-019 koban: ${name} on his chair: nothing under the cushion (0.41 m), feet on the floor, a smooth back`, () => {
+      const p = seatedProfile(posed(id, { state: 'sit', speed: 0, seat, counter: KOBAN_DESK.top, footZ, handZ }));
+      expect(p.seatY, JSON.stringify(p)).toBeGreaterThan(0.41);
+      expect(Math.abs(p.footY)).toBeLessThan(0.02);
+      expect(p.napeDrop).toBeLessThan(0.045);
+      expect(p.headClear).toBeGreaterThan(0.12);
+    });
+  }
+
+  it("P5-019: seated, a long coat's back panels follow the thighs (Mori sits on his coat tails, none hang through the seat)", () => {
+    const p = solveSit(neutralPose(), 0.7, DEFAULT_STYLE, KOBAN_SEAT.mori, KOBAN_DESK.top, 0.34, 0.36);
+    expect(p.coatBL).toBeCloseTo(p.coatFL + SEATED_COAT.tuck, 9);
+    expect(p.coatBR).toBeCloseTo(p.coatFR + SEATED_COAT.tuck, 9);
+    expect(p.coatBL2).toBe(p.coatFL2);
+    expect(p.coatBR2).toBe(p.coatFR2);
+    // Forward along the thighs (a rotation about x is negative toward the front).
+    expect(p.coatBL).toBeLessThan(-0.8);
+  });
 
   it('the dozing bather no longer has a hump (the upper back rose 9 cm over his nape)', () => {
     const p = seatedProfile(posed('bather', SITTERS[0]!.motion));

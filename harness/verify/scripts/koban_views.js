@@ -10,6 +10,10 @@
 // M26's page, the evidence corridor, the keypad (the code staged: digits lit), inside the evidence room's door, the capsule
 // locker and its tubes (a fixed pose), the north shelf's and the west lockers' tops; four cameras; six more wall poses; two
 // more draw cost views (the evidence room, the corridor).
+// P5-019: the staff (three officers on foot and Mori) are spawned and held at home while the views are shot (the schedule
+// waits: `kobanStaff {hold}`); three more views from rat height: the desk sitter at his desk, the hall pair at the front counter,
+// Mori at his desk. The draw cost views come after the hall pair's first round is staged (the plan clock set to it), so the
+// hall view has an officer walking in it.
 // Timing: waits are sim time (window.__sim); shots hold the sim. No sleeps.
 const D = window.__nezumi.debug;
 const S = window.__sim;
@@ -83,6 +87,20 @@ try {
   summary.cover = cover;
   if (!(cover.hall_mid && cover.hall_mid.length >= 2)) bad.push(`hall_mid covered by ${JSON.stringify(cover.hall_mid)}`);
   for (const n of ['vent_a', 'vent_a_in', 'vent_b', 'vent_b_in', 'station_vent']) if (!cover[n] || cover[n].length !== 0) bad.push(`${n} covered by ${JSON.stringify(cover[n])}`);
+  // P5-019: the staff at home, held there while the views are shot.
+  const STAFF = ['off_desk', 'off_hall_a', 'off_hall_b', 'off_door', 'mori'];
+  D.region('kobanStaff', { hold: true });
+  const staffNow = () => (D.region('aiState') || []).filter((g) => STAFF.includes(g.id)).map((g) => `${g.id} ${g.state} ${r2(g.pos)}${g.seated ? ' seated' : ''}`);
+  summary.staff = staffNow();
+  if (summary.staff.length !== 5) bad.push(`expected 5 staff (3 officers on foot and Mori, 2 at the counter), got ${JSON.stringify(summary.staff)}`);
+  await shoot([
+    { name: 'staff_desk', feet: [4.6, 0, 0.55], yaw: -1.26, pitch: -0.15 },
+    { name: 'staff_pair', feet: [10.2, 0, 4.4], yaw: -2.77, pitch: -0.2 },
+    { name: 'staff_mori', feet: [6.25, 0, 0.62], yaw: 1.74, pitch: -0.15 },
+  ]);
+  summary.staffAtViews = staffNow();
+  log.push(`staff at the views: ${summary.staffAtViews.join('; ')}`);
+  for (const id of ['off_desk', 'mori']) if (!summary.staffAtViews.some((x) => x.startsWith(id) && x.endsWith('seated'))) bad.push(`${id} not seated at his desk for the views`);
   await shoot([
     { name: 'nook', feet: [-0.75, 0, 7.6], yaw: P - 0.35, pitch: 0.2 },
     { name: 'vent_a', feet: [-0.75, 0, 6.2], yaw: P - 0.5, pitch: -0.25 },
@@ -178,6 +196,11 @@ try {
   log.push(`camera heights ${JSON.stringify(summary.camHeights)}`);
   // Draw cost (P5-017 perf): every pass of one frame at three wide rat height views (the office, the hall, the lobby); budget
   // (TECH.md medium): under 250 draw calls and 600k triangles.
+  // P5-019: the hall pair's first round staged (the plan clock set to it): an officer walks into the hall for the draw cost views.
+  D.region('kobanStaff', { hold: false, clock: 94.9 });
+  await S.waitSim(7);
+  summary.staffAtDraw = staffNow();
+  log.push(`staff at the draw cost views: ${summary.staffAtDraw.join('; ')}`);
   summary.drawStats = {};
   for (const v of [
     { name: 'office', feet: [0.5, 0, 3.6], yaw: P / 2 + 0.5 },

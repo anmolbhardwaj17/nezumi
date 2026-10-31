@@ -1469,7 +1469,18 @@ export class RegionRuntime {
     this.releaseRegionBus(built);
     const regionBus = new ScopedBus(this.game.bus);
     this.regionBuses.set(built, regionBus);
-    built.onPhysics?.({ bus: regionBus, removeStatics: (tag) => (live() ? physics.removeStatics(tag) : 0), addStatics: (descs) => void (live() && physics.addStatics(descs)) });
+    built.onPhysics?.({
+      bus: regionBus,
+      removeStatics: (tag) => (live() ? physics.removeStatics(tag) : 0),
+      addStatics: (descs) => void (live() && physics.addStatics(descs)),
+      // P5-019: the region's own staff schedule moves its AI humans (the koban's officers and Mori).
+      guards: {
+        info: () => (live() ? (this.guards?.info() ?? []) : []),
+        route: (id, route, mode) => live() && (this.guards?.route(id, route, mode) ?? false),
+        sit: (id, seat) => live() && (this.guards?.sit(id, seat) ?? false),
+        tipOff: (id, spots, max) => live() && (this.guards?.tipOff(id, spots, max) ?? false),
+      },
+    });
     this.checkpointsSeen = new Set();
     this.lights.clear();
     for (const src of collectRegionLights(built.root)) this.lights.add(src);

@@ -739,7 +739,21 @@ export function solveSit(p: HumanPose, t: number, st: HumanStyle = DEFAULT_STYLE
   setArm(p, 'L', handZ, counter + 0.02, 0.12);
   setArm(p, 'R', handZ - 0.02, counter + 0.02, 0.12);
   coat(p);
+  seatedCoat(p);
   return p;
+}
+
+/**
+ * P5-019: a long coat's back panels on a chair (Mori at his desk): he sits on his coat tails, so the back panels follow the
+ * thighs like the front ones, `tuck` rad further forward so the tails stay inside the cushion (along the thighs they hung 19 cm
+ * under it), instead of hanging down through the seat or sticking out behind it. Only Mori's coat has back panels.
+ */
+export const SEATED_COAT = { tuck: -0.4 } as const;
+function seatedCoat(p: HumanPose): void {
+  p.coatBL = p.coatFL + SEATED_COAT.tuck;
+  p.coatBR = p.coatFR + SEATED_COAT.tuck;
+  p.coatBL2 = p.coatFL2;
+  p.coatBR2 = p.coatFR2;
 }
 
 /**

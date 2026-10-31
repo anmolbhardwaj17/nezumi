@@ -132,8 +132,18 @@ export const FEED_ID = 'koban_feed_cable';
 export const MORI_PED = { x0: MORI_DESK.x1 - 0.42, x1: MORI_DESK.x1 } as const;
 export const MORI_DRAWER = { w: 0.36, h: 0.22, d: 0.5, y0: 0.035 } as const;
 export const MORI_DRAWER_X = (MORI_PED.x0 + MORI_PED.x1) / 2;
-/** Mori's chair, pushed west of the pedestal (the drawer slides out past it). */
-export const MORI_CHAIR = { x: MORI_DESK.x0 + 0.55, z: MORI_DESK.z0 - 0.42 } as const;
+/**
+ * Mori's chair, pushed west of the pedestal (the drawer slides out past it). P5-019: close enough that Mori sitting in it hears
+ * his drawer pulled (0.5 m, his ears x1.3): the drawer waits for his coffee run.
+ */
+export const MORI_CHAIR = { x: MORI_DESK.x0 + 0.66, z: MORI_DESK.z0 - 0.42 } as const;
+/**
+ * P5-019: the seat heights the desk officer and Mori sit at (`HumanSpawn.seat.seat`): the office chairs' cushion is 0.41 to 0.49 m
+ * up; a little over its top so the jacket skirt and the coat tails stay inside the cushion (`seatedPose.test.ts`).
+ */
+export const STAFF_SEAT = { officer: 0.51, mori: 0.51 } as const;
+/** P5-019: the low steel cabinet under the office's south wall, east of the second window: the kettle (Mori's coffee run). */
+export const KETTLE = { x0: 5.25, x1: 5.75, z0: 0.03, z1: 0.43, top: 0.76 } as const;
 /** The pinboard on the office's east wall beside Mori's desk (the M26 'S' page pinned on it). */
 export const PINBOARD = { z0: 0.35, z1: 1.55, y0: 1.0, y1: 1.7 } as const;
 
@@ -390,14 +400,20 @@ export const KOBAN_ANCHORS: Record<string, Anchor> = {
   /** The file aisle (west end, by the cable), row A's top by the fan chain. */
   file_aisle: A(FILES.x0 + 0.5, 0, (AISLE.z0 + AISLE.z1) / 2, HALF_PI, 0.12),
   file_top_a: A(FAN.x, FILES.top, FILES.aZ[1] - 0.12, 0, 0.25),
-  // The officers' lanes (P5-019 spawns them): the desk sitter, the hall pair, the door watcher.
-  off_desk: A(2.9, 0, 0.8, 0),
+  // The officers' lanes (P5-019 spawns them, `staff.ts`): the desk sitter's chair (the south row's middle desk, facing it) and
+  // the window he stretches at; the hall pair's two spots at the front counter (paperwork) and the round's two ends; the door
+  // watcher inside the glass front door; the camera room spot the blind check walks to; the keypad spot the alarm sends one to.
+  off_desk: A(ISLAND.xs[1] + 0.62, 0, ISLAND.zS - 0.38, 0),
   off_desk_window: A(3.9, 0, 0.55, Math.PI),
   off_hall_w: A(4.6, 0, 6.4, HALF_PI),
   off_hall_e: A(10.0, 0, 6.4, -HALF_PI),
-  off_lobby: A(9.9, 0, 3.6, Math.PI),
-  off_door: A(9.6, 0, 1.2, Math.PI),
-  off_files: A(5.2, 0, (AISLE.z0 + AISLE.z1) / 2, HALF_PI),
+  off_rest_a: A(COUNTER.x1 + 0.38, 0, 1.75, -HALF_PI),
+  off_rest_b: A(COUNTER.x1 + 0.38, 0, 2.6, -HALF_PI),
+  off_door: A((FRONT_DOOR.x0 + FRONT_DOOR.x1) / 2, 0, 0.85, Math.PI),
+  off_check: A(5.3, 0, 9.5, 0),
+  // The alarm's officer stops south of the pad's east end looking at it (not on its east end: the follow camera on the pad
+  // trails the rat there).
+  off_pad: A(KPAD.pos[0] + PAD_D / 2 + 0.05, 0, EV_DOOR_Z - 0.95, -0.5),
   // P5-018 helpers: the evidence corridor's foot, the pad's door end (on the floor before the door), route B's riser foot, the
   // valve box's top and the pipe's end, route C's north shelf top (by the conduit), the corner shelf's south end, the west
   // lockers' top, the capsule locker's top (facing its tubes under the top grille), the office's way past the file rows.
@@ -411,21 +427,25 @@ export const KOBAN_ANCHORS: Record<string, Anchor> = {
   c_lockers_top: A(6.98, LOCKER.top, 8.6, Math.PI, 0.2),
   c_cap_top: A(8.7, LOCKER.top, 7.55, 0, 0.35),
   office_east: A(8.05, 0, 3.3, Math.PI, 0.12),
-  // Mori's patrol (P5-019 spawns him): his desk, the office by the file rows, the interrogation room, the evidence corridor.
-  mori_p_desk: A(7.1, 0, 2.05, Math.PI),
-  mori_p_office: A(5.25, 0, 4.4, 0),
-  mori_p_interrog: A(2.0, 0, 7.0, 0),
-  mori_p_corridor: A(10.85, 0, 8.6, 0),
+  // P5-019: Mori in the station: his chair at his desk (facing it), the kettle on the low cabinet under the office's south wall
+  // (he stands north of it facing the wall, his back to the room).
+  mori_seat: A(MORI_CHAIR.x, 0, MORI_CHAIR.z, 0.2),
+  mori_coffee: A((KETTLE.x0 + KETTLE.x1) / 2, 0, KETTLE.z1 + 0.36, Math.PI),
 };
 
-/** The three officers' lanes (anchor names; P5-019 spawns them): the desk sitter's stretch, the hall pair's beat, the door watch. */
-export const OFFICER_LANES: Record<'desk' | 'hall' | 'door' | 'mori', readonly string[]> = {
-  desk: ['off_desk', 'off_desk_window', 'off_files'],
-  hall: ['off_hall_w', 'off_hall_e', 'off_lobby'],
-  door: ['off_door', 'off_lobby'],
-  // P5-018: Mori's patrol through the halls: from his desk out to the hall, the interrogation room, the evidence corridor
-  // (he checks the keypad door), back through the hall to the office.
-  mori: ['mori_p_desk', 'mori_p_office', 'mori_p_interrog', 'mori_p_corridor'],
+/**
+ * The staff's lanes (anchor names; P5-019 `staff.ts` walks them): the desk sitter's stretch (chair, window), the hall pair's round
+ * (each from his counter spot to the hall's east end and its west end), the door watch, the blind check (the counter to the
+ * camera room), the alarm (the counter to the keypad), Mori's coffee run (chair, urn).
+ */
+export const OFFICER_LANES: Record<'desk' | 'hall' | 'hallB' | 'door' | 'check' | 'alarm' | 'mori', readonly string[]> = {
+  desk: ['off_desk', 'off_desk_window'],
+  hall: ['off_rest_a', 'off_hall_e', 'off_hall_w'],
+  hallB: ['off_rest_b', 'off_hall_e', 'off_hall_w'],
+  door: ['off_door'],
+  check: ['off_rest_b', 'off_check'],
+  alarm: ['off_rest_a', 'off_pad'],
+  mori: ['mori_seat', 'mori_coffee'],
 };
 
 // ---- Traversal routes (GAME.md "Traversal routes in every region") --------------------------------------------------------

@@ -47,6 +47,17 @@ describe('bark mapping', () => {
 });
 
 describe('BarkSystem', () => {
+  it("P5-019: a guard with a bark chapter speaks from that chapter's bank whatever the mission (the koban's officers: CH2)", async () => {
+    const r = rig([{ id: 'CH2_bark_officer_shift_alert', lines: [{ speaker: 'officer_shift', text: 'Oi!' }] }], () => 4);
+    r.bus.emit('ai:state', { id: 'off_hall_a', from: 'investigate', to: 'alert', reason: 'spotted', archetype: 'officer_shift', barkChapter: 2 });
+    await tick();
+    r.barks.step();
+    await tick();
+    expect(r.played).toEqual(['CH2_bark_officer_shift_alert']);
+    expect(r.barks.requested).toEqual(['CH2_bark_officer_shift_alert']);
+    expect(r.barks.fallbacks).toEqual([]);
+  });
+
   it('plays the CH1 line for a state change', async () => {
     const r = rig([{ id: 'CH1_bark_night_cook_alert', lines: [{ speaker: 'night_cook', text: 'Nezumi da!' }] }]);
     r.emit('investigate', 'alert', 'spotted');

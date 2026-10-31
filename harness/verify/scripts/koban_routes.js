@@ -36,7 +36,12 @@ const cams = () => {
   return Array.isArray(c) ? c : [c];
 };
 const fail = (reason) => {
-  const odd = D.events().filter((e) => /^(ai:camera|player:mode|player:blocked|gnaw|squeeze)/.test(e.type)).slice(-30).map((e) => `${e.t.toFixed(2)} ${e.type} ${JSON.stringify(e.data ?? {}).slice(0, 110)}`);
+  try {
+    summary.staff = staffSummary(0);
+  } catch {
+    /* before the staff helpers */
+  }
+  const odd = D.events().filter((e) => /^(ai:camera|ai:state|ai:patrol|player:mode|player:blocked|gnaw|squeeze)/.test(e.type)).slice(-30).map((e) => `${e.t.toFixed(2)} ${e.type} ${JSON.stringify(e.data ?? {}).slice(0, 110)}`);
   return { ok: false, reason: `${reason} | at ${r2(pos())} ${mode()}`, log: [...log, ...odd], summary };
 };
 
@@ -87,9 +92,26 @@ const levelCamera = async (target = 0.15) => {
 };
 const until = (what, fn, simSec = 24) => S.until(what, fn, simSec, { ctx: () => `pos ${JSON.stringify(r2(pos()))}, mode ${mode()}` });
 
+// P5-019: the station's staff (three officers on foot and Mori, koban/staff.ts) are live: their state changes to suspicious or
+// more, their peak meters and any catch are quoted; an officer or Mori going alert (or a catch) fails the route.
+const STAFF_IDS = ['off_desk', 'off_hall_a', 'off_hall_b', 'off_door', 'mori'];
+const staffMeters = {};
+const sampleStaff = () => {
+  for (const g of D.region('aiState') || []) if (STAFF_IDS.includes(g.id)) staffMeters[g.id] = Math.max(staffMeters[g.id] ?? 0, g.meter ?? 0);
+};
+const staffDetections = (t0) => since(t0, 'ai:state').filter((e) => STAFF_IDS.includes(e.data.id) && ['suspicious', 'investigate', 'alert'].includes(e.data.to)).map((e) => `${(e.t - t0).toFixed(1)} ${e.data.id} ${e.data.from}>${e.data.to} (${e.data.reason})`);
+const staffSeen = (t0) => since(t0).filter((e) => (e.type === 'ai:state' && STAFF_IDS.includes(e.data.id) && e.data.to === 'alert') || e.type === 'ai:caught').map((e) => `${(e.t - t0).toFixed(1)} ${e.type} ${e.data.id} ${e.data.to ?? e.data.how ?? ''}`);
+const staffSummary = (t0) => ({
+  detect: staffDetections(t0),
+  meters: Object.fromEntries(Object.entries(staffMeters).map(([k, v]) => [k, +v.toFixed(3)])),
+  patrol: since(t0, 'ai:patrol').map((e) => `${(e.t - t0).toFixed(1)} ${e.data.id} ${e.data.phase}`),
+  clock: (D.region('kobanStaff') || {}).clock,
+});
 const meters = {};
 const sample = () => {
   for (const c of cams()) meters[c.id] = Math.max(meters[c.id] ?? 0, c.meter ?? 0);
+  sampleStaff();
+  if (typeof modesSince === 'function') modesSince(now() - 3);
 };
 /** Steers once per render frame toward (x, z). `o`: tol, timeout (sim s), sneak, sprint, minY (fail under it), keep, mag. */
 const goto = async (x, z, o = {}) => {
@@ -127,7 +149,19 @@ const loudest = (t0, t1 = Infinity) => {
   }
   return best;
 };
-const modesSince = (t0) => since(t0, 'player:mode').map((e) => `${e.data.to}:${e.data.reason}`);
+// P5-019: every mode seen is kept here as well (the debug event log is a ring of 600: with the staff live a long route's first
+// climb falls out of it before the end).
+const modesSeen = new Map();
+const modesSince = (t0) => {
+  const evs = since(t0, 'player:mode');
+  for (const e of evs) modesSeen.set(`${e.t}:${e.data.to}`, { t: e.t, m: `${e.data.to}:${e.data.reason}` });
+  return evs.map((e) => `${e.data.to}:${e.data.reason}`);
+};
+/** Every mode since `t0`: the log's and the ones kept from earlier reads. */
+const allModesSince = (t0) => {
+  modesSince(t0);
+  return [...modesSeen.values()].filter((x) => x.t > t0).sort((a, b) => a.t - b.t).map((x) => x.m);
+};
 /** Pushes into a squeeze mouth along (dx, dz) until the crawl, then on until `done` (standing past the far mouth). */
 const squeezeThrough = async (label, dx, dz, done) => {
   const t0 = now();
@@ -291,7 +325,7 @@ try {
     summary.stairSteps = steps;
     note(`A: down the stairs in ${summary.stairsSec} s, feet on ${steps.join(' > ')} (${modesSince(tS).join(' ')})`);
     if (steps.length < 6) return fail(`A: not down the stairs step by step (${steps.join(' > ')})`);
-    summary.modes = [...new Set(modesSince(t0).map((m) => m.split(':')[0]))];
+    summary.modes = [...new Set(allModesSince(t0).map((m) => m.split(':')[0]))];
     for (const k of ['climb', 'balance']) if (!summary.modes.includes(k)) return fail(`A: no ${k} (modes ${summary.modes.join(' ')})`);
   } else {
     // ---- B and C: to vent B's gap, the squeeze beside the radiator's pipe into the interrogation room.
@@ -333,7 +367,7 @@ try {
       await levelCamera(0.06);
       await S.shot(`${pre}_bench`);
       await path([[9.75, 5.18]], { sneak: true });
-      summary.modes = [...new Set(modesSince(t0).map((m) => m.split(':')[0]))];
+      summary.modes = [...new Set(allModesSince(t0).map((m) => m.split(':')[0]))];
       if (!summary.modes.includes('squeeze')) return fail(`B: no squeeze (modes ${summary.modes.join(' ')})`);
     } else {
       // ---- C: to the transfer grille, through it into the camera room.
@@ -371,7 +405,7 @@ try {
       await levelCamera(0.1);
       await S.shot(`${pre}_hall`);
       await path([[10.5, 6.4]], { passTol: 0.1 });
-      summary.modes = [...new Set(modesSince(t0).map((m) => m.split(':')[0]))];
+      summary.modes = [...new Set(allModesSince(t0).map((m) => m.split(':')[0]))];
       if (!summary.modes.includes('squeeze')) return fail(`C: no squeeze (modes ${summary.modes.join(' ')})`);
     }
   }
@@ -386,6 +420,9 @@ try {
   summary.meters = Object.fromEntries(Object.entries(meters).map(([k, v]) => [k, +v.toFixed(3)]));
   summary.alerts = since(t0, 'ai:camera').filter((e) => e.data.phase === 'spotted').length;
   if (R === 'B' && det.length > 0) return fail(`B: seen by a camera: ${det.join('; ')}`);
+  summary.staff = staffSummary(t0);
+  const seenBy = staffSeen(t0);
+  if (seenBy.length > 0) return fail(`seen by the staff: ${seenBy.join('; ')}`);
   note(`summary ${JSON.stringify(summary)}`);
   return { ok: true, reason: '', log, summary };
 } catch (e) {
