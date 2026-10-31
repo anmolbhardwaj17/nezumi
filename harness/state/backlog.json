@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-31T17:30:07.023Z",
+  "updated": "2026-10-31T18:04:55.108Z",
   "phases": [
     {
       "id": "P0",
@@ -12926,7 +12926,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "From P5-017: spawn the officers on OFFICER_LANES (unit-tested on the navmesh); add the camera:blind event and monitor static (today a feed cut only tints the monitors blue). Route detection counts in P5-017 were cameras only."
+        "From P5-017: spawn the officers on OFFICER_LANES (unit-tested on the navmesh); add the camera:blind event and monitor static (today a feed cut only tints the monitors blue). Route detection counts in P5-017 were cameras only.",
+        "From P5-018: spawn Mori on OFFICER_LANES.mori; recheck the keypad's follow camera framing with an officer in the shot (keep his torso in frame)."
       ],
       "created": "2026-10-29T09:15:36.399Z"
     },
@@ -12996,7 +12997,8 @@
       "attempts": 0,
       "notes": [
         "Cast from P5-002: no in-person speaker in M35 (Ginko handler, Denki radio, Mori and officers bark only). Emit events in M35.json _events.",
-        "From P5-016: M35 magnet events (magnet_hint, magnet_clink, magnet_pull in M35.json) are not wired, and the autopilot has no magnet step yet."
+        "From P5-016: M35 magnet events (magnet_hint, magnet_clink, magnet_pull in M35.json) are not wired, and the autopilot has no magnet step yet.",
+        "From P5-018: M35 stages the save's code through cutsceneStage {heist:{code}}, which also redraws the pinboard page; the office fan chain and data cable are still on no route."
       ],
       "created": "2026-10-29T09:15:36.399Z"
     },
@@ -14750,12 +14752,13 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "From P5-017 attempt 2: koban_views already has a page-side whiteout check using p05 luma (darkest 5%) over 0.68 and near-white share over 25%; old film gave p05 0.767, palest normal view 0.46, stairs 0.61. Move that rule into lightcheck.mjs and reuse the limits."
       ],
-      "created": "2026-10-31T13:59:27.311Z"
+      "created": "2026-10-31T13:59:27.311Z",
+      "started": "2026-10-31T18:04:55.107Z"
     },
     {
       "id": "P5-081",
@@ -14786,10 +14789,11 @@
       "agent": "builder",
       "priority": 2,
       "kind": "polish",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-10-31T17:30:07.022Z"
+      "created": "2026-10-31T17:30:07.022Z",
+      "started": "2026-10-31T18:04:55.069Z"
     }
   ]
 }

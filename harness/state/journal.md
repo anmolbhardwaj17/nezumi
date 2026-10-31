@@ -1753,3 +1753,5 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-31 21:50 [P5-018] start (attempt 1): Region koban part 2: Mori’s desk, the evidence room, lockers, the keypad and the exit vent
 - 2026-10-31 23:00 [P5-078] done: Chimney flight that loses the wall ahead over its top becomes topLand and lands on the top (thin and wide); landing zeroes speed across; one-time 'Press {jump} again while in the air' hint via OnceHints after 3 s of hops with no kick. Verifier on ad7cc339: tests 4043 ok, own probe 16 irregular jump-only climbs all end on a wall top, chimney_kick_hint once per save, 14 movement and HUD scenarios ok, 21/21 missions ok with 0 hint events.
 - 2026-10-31 23:00 [P5-082] added: Mashing jump on a chimney top hops the rat off the far side
+- 2026-10-31 23:34 [P5-082] start (attempt 1): Mashing jump on a chimney top hops the rat off the far side
+- 2026-10-31 23:34 [P5-080] start (attempt 1): lightcheck flags whiteout frames, not only dark ones
