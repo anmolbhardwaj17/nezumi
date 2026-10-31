@@ -1827,3 +1827,10 @@ Why: Anmol found Space, A, Space, D confusing and said it works by luck. One but
 - Decision: the exit vent's link is a connector (`conn_koban_alley`, a short duct) to a new render only vent in the alley's north wall (`koban_vent`, x 18.8: the `ba_vent_louvre` prop outside the batch, no collider), so the alley's bakes and probes stand and no alley mission changes (links fire only in missions whose regions include the target). Why: the brief asked for the alley side's exit end; Denki's vent is a story place.
 - Decision: a drawer can show its item standing (`DrawerSpec.show: 'stand'`): Mori's keypad cover tag stands in a wire holder, its top over the drawer's front once open. Why: the P5-015 verifier saw the lab's key hover 15 cm over the drawer; the lab keeps `lift`.
 
+
+## 2026-10-31 P5-082 Mashing jump on a chimney top
+- Decision: a landing during a chimney flight or a top landing spends the speed across in `enter` (not on the next step) and holds the rat 0.3 s (`MOVE.wallKick.chimney.hold`): a ground jump in the hold, buffered or new, starts with no speed (straight up). While a top landing runs a press never kicks or darts; it waits for the landing. Why: a press buffered into the landing jumped on the landing step before the speed across was spent, and a press during the top landing kicked off the wall being landed on, flying the rat over both tops; mashing jump hopped him off a thin top's far side (6 of 14 verifier climbs).
+- Decision: a thin top is landed short of its middle (`deep / 2 - 0.01`, at least 1.5 cm): on a 0.1 m top the body ends about 4 cm from the outer edge (was 1 to 2 cm).
+
+## 2026-10-31 P5-080 lightcheck whiteout
+- Decision: lightcheck FAILs a whiteout (p05 luma over 0.68 or over 25% near white pixels, the koban_views limits) and WARNs over p05 0.6 or 15% near white. A pale on purpose shot is excused by `brightOkShots` (crow_shots: the overcast sky crow stills) or a scenario `brightOk` (art_bench texture close ups). Why: an additive haze film blew the koban vent A view white and the mean check passed it; p05, not the mean, separates a veil (0.77) from pale honest interiors (mean up to 0.81, p05 at most 0.62).

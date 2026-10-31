@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-31T18:04:55.108Z",
+  "updated": "2026-10-31T18:30:52.511Z",
   "phases": [
     {
       "id": "P0",
@@ -12894,7 +12894,7 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "From P5-015 verifier: tell the player about the alarm after 3 wrong digits (first-use line); check the real follow camera at the pad with an officer present (keep his torso in frame, not just legs); the drawer key hovers 15 cm over the drawer (heistSet.ts item lift), rest it in the drawer or on a tag; digit 9 reads like p at a grazing angle.",
@@ -12902,7 +12902,10 @@
         "From the P5-017 verifier: the exit vent grille is dark with no glow or marker; give it a visible way-out sign."
       ],
       "created": "2026-10-29T09:15:36.399Z",
-      "started": "2026-10-31T16:20:28.684Z"
+      "started": "2026-10-31T16:20:28.684Z",
+      "done": "2026-10-31T18:30:52.423Z",
+      "summary": "koban wing (wing.ts): Mori's desk, drawer and pinboard, keypad corridor, evidence room with a 12-tube capsule locker behind grilles, cam_evidence, Mori lane, exit vent link conn_koban_alley to back_alley, camera cull to keep the hall under 250 draws, digit 9 with a curled tail. Verifier on 68fde44e: koban tests 33/33, pulls at 2.59, 2.39 and 1.80 m and refused at range 2, koban_link both ways memory flat, routes a 159 s, b 135 s, c 163 s, 0 detections, hall 237 draws, camera 0.15 m, M05 M11 M16 M18 M20 M24 M26 M27 M28 ok.",
+      "commit": "e20150fd"
     },
     {
       "id": "P5-019",
@@ -12954,7 +12957,8 @@
         "From P5-016: M35 magnet events (magnet_hint, magnet_clink, magnet_pull in M35.json) are not wired, and the autopilot has no magnet step yet.",
         "From P5-017: koban has no bake yet; add BAKE_BUDGET and run bakecheck. Light gem: most office floor reads Dim, under desks/file aisle/parts of lobby Hidden, only hall and stairs Lit; set lights with the gem. Radiator columns read like a fence at rat height; chair casters read as dark balls.",
         "From the P5-017 verifier polish: desk, drawer and beam undersides read as near-black slabs at rat height (6 to 15% of frame), small ambient lift on desk and beam materials; desks and chairs are flat dark blue boxes; route start shots koban_route_a_1 and _b_1 face a blank wall.",
-        "From the P5-017 attempt 2 verifier: koban_view_windows has a pure black rectangle top left (desk underside); vent A mouth opening is small and high, reads only just; sill to duct step is dark (mean 0.34 vs 0.6 inside); a hard pale rectangle with two hotspots on the sill view (hanging grille specular)."
+        "From the P5-017 attempt 2 verifier: koban_view_windows has a pure black rectangle top left (desk underside); vent A mouth opening is small and high, reads only just; sill to duct step is dark (mean 0.34 vs 0.6 inside); a hard pale rectangle with two hotspots on the sill view (hanging grille specular).",
+        "From the P5-018 verifier: alley-side koban vent is a plain louvre with no glow (show where it goes, Anmol's lesson); jagged stair-stepped dark edge on the evidence room's left wall by the door frame (koban_view_evidence_room); locker top is a bare pale-blue plane; hall draws sit at 237 to 238 of 250, so any new hall prop needs wing.adopt or merging."
       ],
       "created": "2026-10-29T09:15:36.399Z"
     },
