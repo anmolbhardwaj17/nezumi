@@ -7,14 +7,15 @@ Every agent reads this file. Then read only the notes for your task's area: `har
 | `rat-rig-anatomy-face.md` | rat body, gait, clips, face, cosmetics |
 | `player-movement-and-camera.md` | verbs, feel, climbing, swing, throw, camera |
 | `combat-and-takedown.md` | the rat's combat verbs, sneak takedown, health and damage |
-| `physics-and-squeeze.md` | Rapier, KCC, rays, navmesh |
+| `physics-and-squeeze.md` | Rapier, KCC, rays, navmesh, jump reach for layouts |
 | `ai-and-stealth.md` | guards, senses, cats, crows, Shiro, rivals, pups, hazards |
 | `humans.md` | human rig, outfits, variants |
 | `regions-and-prefabs.md` | region build rules, per region layout and route notes |
 | `rendering-and-lighting.md` | tone map, lights, materials, swap frames, GPU cost |
 | `look-and-life.md` | AO, bake, reflections, grade, volumes, look passes, all audio |
-| `ui-menus-and-input.md` | input, menus, HUD, loading, workshop |
-| `missions-dialogue-and-autopilot.md` | mission runtime, dialogue, cutscenes, den, autopilot |
+| `ui-menus-and-input.md` | input, bindings, menus, HUD, loading, workshop |
+| `missions-dialogue-and-autopilot.md` | mission runtime, dialogue, cutscenes, speakers, den hub, save and shop |
+| `autopilot-and-solutions.md` | the autopilot bot, steps, timed presses, mission solution scripts, checkpoints in scripts |
 | `verify-scripts-and-harness-tooling.md` | verify, shoot, perf, look proof, scenario scripts |
 | `assets-and-ingest.md` | art ingest, materials, share image |
 
