@@ -1,27 +1,31 @@
 {
   "mission": "M33",
+  "cast": {
+    "denki": "at the grate beside the landing for his brief (MissionDef.cast); on the radio after it (away radio)",
+    "dobu_grunt": "a fortress grunt (a camp rival rat; its barks play only with one within 6 m)"
+  },
   "triggers": {
     "M33_open": "start",
     "M33_gate": "beat:2",
-    "M33_rear_up": "event:rear_up_hint",
-    "M33_patrol": "event:patrol_pair",
-    "M33_takedown": "event:takedown_hint",
+    "M33_rear_up": "event:behind_cover",
+    "M33_patrol": "event:pair_near",
+    "M33_takedown": "event:back_turned",
     "M33_takedown_done": "event:takedown_done",
     "M33_wake_warning": "event:grunt_waking",
-    "M33_junction": "beat:3",
-    "M33_pipes": "event:pipe_connector",
+    "M33_junction": "beat:4",
+    "M33_pipes": "event:pipe_in",
     "M33_ledger": "event:got_ledger",
     "M33_bulky_block": "event:squeeze_blocked",
     "M33_read": "event:ledger_open",
     "M33_escape": "beat:5",
-    "M33_slide": "event:channel_slide",
+    "M33_slide": "event:chute_slide",
     "M33_end": "end",
     "M33_caught": "event:detected",
     "M33_retry": "event:retry",
     "M33_idle": "idle:30",
     "M33_optional": "event:optional_goal",
     "M33_optional_done": "event:optional_done",
-    "M33_shield": "event:block_hint"
+    "M33_shield": "event:shield_given"
   },
   "dialogues": {
     "M33_open": {
@@ -33,7 +37,8 @@
           "emotion": "excited",
           "trigger": "start",
           "voice": "vo_M33_010",
-          "note": "very fast, high"
+          "note": "very fast, high",
+          "away": "radio"
         },
         {
           "id": "M33_020",
@@ -51,7 +56,8 @@
           "emotion": "excited",
           "trigger": "start",
           "voice": "vo_M33_030",
-          "note": "fast"
+          "note": "fast",
+          "away": "radio"
         }
       ]
     },
@@ -85,7 +91,7 @@
           "speaker": "ginko",
           "text": "Rear up on your hind legs. See over the cans, then duck.",
           "emotion": "dry",
-          "trigger": "event:rear_up_hint",
+          "trigger": "event:behind_cover",
           "voice": "vo_M33_060",
           "note": "rear up hint",
           "offscreen": "handler"
@@ -99,7 +105,7 @@
           "speaker": "ginko",
           "text": "Pairs split at the corner. One goes left. That is your window.",
           "emotion": "dry",
-          "trigger": "event:patrol_pair",
+          "trigger": "event:pair_near",
           "voice": "vo_M33_070",
           "note": "teacherly",
           "offscreen": "handler"
@@ -113,7 +119,7 @@
           "speaker": "ginko",
           "text": "Alone and facing away? Bite from behind. He sleeps for thirty seconds.",
           "emotion": "dry",
-          "trigger": "event:takedown_hint",
+          "trigger": "event:back_turned",
           "voice": "vo_M33_080",
           "note": "teacherly, takedown hint",
           "offscreen": "handler"
@@ -123,7 +129,7 @@
           "speaker": "haru",
           "text": "Thirty seconds of nap. Sorry, friend.",
           "emotion": "cheeky",
-          "trigger": "event:takedown_hint",
+          "trigger": "event:back_turned",
           "voice": "vo_M33_090",
           "note": "whisper"
         }
@@ -161,9 +167,9 @@
         {
           "id": "M33_120",
           "speaker": "ginko",
-          "text": "Pipe junction room. The ledger sits on a shelf. Look for the blue cover.",
+          "text": "Pipe junction room. The ledger is on the floor by the desk. A fat little book.",
           "emotion": "dry",
-          "trigger": "beat:3",
+          "trigger": "beat:4",
           "voice": "vo_M33_120",
           "note": "calm",
           "offscreen": "handler"
@@ -175,11 +181,11 @@
         {
           "id": "M33_130",
           "speaker": "ginko",
-          "text": "Pipe connectors join the junction. Climb the elbows, one by one.",
+          "text": "The pipe bends once under the wall. Keep low and follow it in.",
           "emotion": "dry",
-          "trigger": "event:pipe_connector",
+          "trigger": "event:pipe_in",
           "voice": "vo_M33_130",
-          "note": "pipe connector hint",
+          "note": "pipe hint",
           "offscreen": "handler"
         }
       ]
@@ -275,7 +281,7 @@
           "speaker": "ginko",
           "text": "Wet slope. Tuck in and slide. The shield rides your back.",
           "emotion": "dry",
-          "trigger": "event:channel_slide",
+          "trigger": "event:chute_slide",
           "voice": "vo_M33_210",
           "note": "slide hint",
           "offscreen": "handler"
@@ -391,16 +397,17 @@
           "speaker": "denki",
           "text": "Hold to block. Block just as the red flash lands, and the bite bounces!",
           "emotion": "excited",
-          "trigger": "event:block_hint",
+          "trigger": "event:shield_given",
           "voice": "vo_M33_035",
-          "note": "fast, proud"
+          "note": "fast, proud",
+          "away": "radio"
         },
         {
           "id": "M33_037",
           "speaker": "haru",
           "text": "Hold, flash, clang. Got it.",
           "emotion": "cheeky",
-          "trigger": "event:block_hint",
+          "trigger": "event:shield_given",
           "voice": "vo_M33_037",
           "note": "light"
         }
@@ -440,7 +447,7 @@
       "speaker": "dobu_grunt",
       "text": "Wake up, you lazy lump!",
       "emotion": "shouting",
-      "trigger": "event:grunt_found_asleep",
+      "trigger": "event:body_found",
       "voice": "vo_M33_b04",
       "note": "rough, rat speech"
     },
@@ -454,5 +461,5 @@
       "note": "rough, alarmed, rat speech"
     }
   ],
-  "_events": "Events the builder must emit: rear_up_hint, patrol_pair, takedown_hint, takedown_done, grunt_waking (stun in last 3 s), pipe_connector, got_ledger, squeeze_blocked, ledger_open, channel_slide, shield_given (Denki hands the shield at the grate), block_hint, grunt_missing, grunt_found_asleep, ledger_stolen, detected, retry, optional_goal, optional_done. Denki is IN PERSON at entrance_grate for M33_010 to M33_037, then on the radio. Ginko is a handler all mission."
+  "_events": "Events the M33 script emits (src/missions/m33/data.ts EV; P5-014 renamed the placeholders, the old name in brackets): shield_given (the brief at the grate starts, the shield lent; was block_hint for M33_shield), behind_cover (Haru behind the cover at the middle strip's south end, was rear_up_hint), pair_near (a patrol pair within 2.5 m in the yard, was patrol_pair), back_turned (the first lone grunt walking away within 2.2 m: the takedown lesson, was takedown_hint), takedown_done (Haru's takedown landed), grunt_waking (the takedown system's stir, 3 s before the wake), pipe_in (in the ledger pipe, was pipe_connector), got_ledger (the ledger picked up), squeeze_blocked (a squeeze refused the bulky ledger), chute_slide (the slide down the chute, was channel_slide), ledger_open (the end talk starts: Denki reads it on the radio), detected (a camp rat alert or a whistle), retry, optional_goal, optional_done, body_found (a camp rat found the downed grunt, was grunt_found_asleep), grunt_missing (Gori down 10 s with a grunt near), ledger_stolen (the ledger taken with a grunt near). Beat triggers: beat:2 on the culvert step (the junk gate ahead), beat:4 on the room step (was beat:3; missions.json beat 4 is the ledger room), beat:5 on the home step. Denki is IN PERSON at entrance_grate for the brief (M33_brief = M33_open + M33_shield, the talk objective; his lines carry away radio), then on the radio. Ginko is a handler all mission."
 }

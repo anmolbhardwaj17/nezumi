@@ -244,6 +244,11 @@ export interface MissionScriptHost {
   carryProp?(spec: PropSpec): () => void;
   /** P2-021: id of the prop in the rat's mouth now, or null. Optional so script tests need none. */
   carrying?(): string | null;
+  /**
+   * P5-014: picks the current region's own carryable prop `id` up into the rat's mouth (M33's ledger, a region prop, after a
+   * load at the checkpoint past its pickup). False when there is no such prop free to take. Optional so script tests need none.
+   */
+  takeProp?(id: string): boolean;
   addObject(o: Object3D): () => void;
   addInteractable(i: Interactable): () => void;
   /**

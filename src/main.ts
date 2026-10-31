@@ -366,6 +366,7 @@ async function boot(): Promise<void> {
       spawnActors: (list) => regions.spawnActors(list),
       addProps: (specs) => regions.addProps(specs),
       carryProp: (spec) => regions.carryProp(spec),
+      takeProp: (id) => regions.takeProp(id),
       carrying: () => regions.carryingId(),
       guardInfo: () => regions.aiInfo(),
       tipGuard: (id, spots, maxSeconds) => regions.tipGuard(id, spots, maxSeconds),

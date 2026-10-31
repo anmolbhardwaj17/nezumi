@@ -898,6 +898,21 @@ export class RegionRuntime {
     };
   }
 
+  /**
+   * Mission hook (P5-014): picks the region's own carryable prop `id` up into the rat's mouth (M33's ledger after a load at
+   * the checkpoint past its pickup). True when it is in the mouth now; false with no such prop free to take.
+   */
+  takeProp(id: string): boolean {
+    const world = this.props;
+    const player = this.player;
+    if (!world || !player) return false;
+    if (player.carriedId() === id) return true;
+    const prop = world.pickup(id);
+    if (!prop) return false;
+    player.holdInMouth(prop);
+    return true;
+  }
+
   /** Mission hook (P2-021): id of the prop in the rat's mouth, or null. */
   carryingId(): string | null {
     return this.player?.carriedId() ?? null;

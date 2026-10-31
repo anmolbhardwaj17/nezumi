@@ -9785,18 +9785,26 @@
     {
       "id": "vo_M33_120",
       "speaker": "ginko",
-      "text": "Pipe junction room. The ledger sits on a shelf. Look for the blue cover.",
+      "text": "Pipe junction room. The ledger is on the floor by the desk. A fat little book.",
       "direction": "calm",
       "mission": "M33",
-      "updated": "2026-10-29T11:00:32.375Z"
+      "updated": "2026-10-31T06:04:15.511Z",
+      "redo": {
+        "at": "2026-10-31T06:04:15.512Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M33_130",
       "speaker": "ginko",
-      "text": "Pipe connectors join the junction. Climb the elbows, one by one.",
-      "direction": "pipe connector hint",
+      "text": "The pipe bends once under the wall. Keep low and follow it in.",
+      "direction": "pipe hint",
       "mission": "M33",
-      "updated": "2026-10-29T11:00:32.408Z"
+      "updated": "2026-10-31T06:04:15.548Z",
+      "redo": {
+        "at": "2026-10-31T06:04:15.548Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M33_140",

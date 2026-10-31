@@ -133,6 +133,8 @@ export interface MissionHost {
   carryProp?(spec: PropSpec): () => void;
   /** P2-021: id of the prop in the rat's mouth, or null. Optional so tests need none. */
   carrying?(): string | null;
+  /** P5-014: the region's own prop `id` into the rat's mouth (`MissionScriptHost.takeProp`). Optional so tests need none. */
+  takeProp?(id: string): boolean;
   /** Read only snapshot of the AI humans of the current region. */
   guardInfo?(): GuardInfo[];
   /** Sends a guard to search these spots (a scripted tip off); false when there is no such guard or it is busy. */
@@ -1076,6 +1078,7 @@ export class MissionRuntime {
       addProps: (specs) => host.addProps?.(specs) ?? (() => undefined),
       carryProp: (spec) => host.carryProp?.(spec) ?? (() => undefined),
       carrying: () => host.carrying?.() ?? null,
+      takeProp: (id) => host.takeProp?.(id) ?? false,
       addObject: (o) => host.addObject(o),
       addInteractable: (i) => host.addInteractable(i),
       addGnawable: (g) => host.addGnawable?.(g) ?? (() => undefined),

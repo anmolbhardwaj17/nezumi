@@ -69,6 +69,8 @@ import { stormDrains } from '../../world/regions/storm_drains/index';
 import { STORM_DRAINS_ANCHORS } from '../../world/regions/storm_drains/layout';
 import { REACH_ANCHORS } from '../../world/regions/storm_drains/reachLayout';
 import { M31_MISSION } from '../defs/M31';
+import { M33_MISSION } from '../defs/M33';
+import { FORT_ANCHORS } from '../../world/regions/storm_drains/fortLayout';
 
 
 /**
@@ -119,7 +121,7 @@ beforeAll(async () => {
     regions['den_past_m28'] = { built: { ...b, colliders: [...b.colliders, ...createBoards().colliders()] }, anchors: DEN_ANCHORS };
   }
   // P5-010: M31's storm drains on a clear night (the entrance chamber and the first reach).
-  regions['storm_drains'] = { built: await stormDrains.build(q, { time: 'night', weather: 'clear', era: 'present' }), anchors: { ...STORM_DRAINS_ANCHORS, ...REACH_ANCHORS } };
+  regions['storm_drains'] = { built: await stormDrains.build(q, { time: 'night', weather: 'clear', era: 'present' }), anchors: { ...STORM_DRAINS_ANCHORS, ...REACH_ANCHORS, ...FORT_ANCHORS } };
   // P4-031: M27's rooftops (the colliders of the day build; dusk changes only the light) with the east block's anchors.
   regions['rooftops_all'] = { built: regions['rooftops'].built, anchors: ROOFTOPS_ALL_ANCHORS };
 });
@@ -352,6 +354,27 @@ const ROUTES: Record<string, Record<string, CheeseRoute>> = {
     // In the north quay's east corner by the pier: a few steps east of the ferry's north end (cp_raft, ferry_north).
     cheese_pier: { region: 'storm_drains', start: 'ferry_north', steps: () => [onto(at(M31_MISSION, 'cheese_pier'), 10)] },
   },
+  M33: {
+    // In the pocket under the planks (route C): from the culvert walkway's foot, the squeeze under the ramp and the deck.
+    cheese_pocket: {
+      region: 'storm_drains',
+      start: 'fort_culvert',
+      steps: () => [
+        goto([-0.55, -15.17], { mode: 'sneak', tol: 0.04, timeout: 10 }),
+        retry([goto([-0.55, -17.9], { mode: 'sneak', tol: 0.08, timeout: 30 }), waitUntil('out of the gap in the pocket', (w) => w.state().player?.mode === 'ground', { timeout: 4 })], (w) => (w.pos()?.[2] ?? 0) < -17.6 && w.state().player?.mode === 'ground', { tries: 3 }),
+        onto(at(M33_MISSION, 'cheese_pocket'), 10),
+      ],
+    },
+    // On the yard's west strip by the camp lamp's bucket (Gori's beat): through the gate, west along the yard's south side
+    // north of B's crate steps, round the drum and up the strip.
+    cheese_lamp: {
+      region: 'storm_drains',
+      start: 'fort_gate_in',
+      steps: () => [goto([-0.95, -17.4], { tol: 0.08, timeout: 10 }), goto([-2.45, -17.45], { tol: 0.08, timeout: 10 }), goto([-3.12, -17.6], { tol: 0.08, timeout: 10 }), goto([-3.12, -18.45], { tol: 0.08, timeout: 10 }), onto(at(M33_MISSION, 'cheese_lamp'), 8)],
+    },
+    // In the ledger room's north west corner beside the trunk pipe: west of the ledger (round it, never into it), then north.
+    cheese_room: { region: 'storm_drains', start: 'ledger_room', steps: () => [goto([-0.4, -20.95], { tol: 0.06, timeout: 10 }), onto(at(M33_MISSION, 'cheese_room'), 10)] },
+  },
   M30: {
     // On roof C behind the antenna mast (round its plinth's west side), off the walk to the crossing board.
     cheese_mast: { region: 'rooftops', start: 'antenna', steps: () => [goto([20.9, 11.4], { tol: 0.1, timeout: 10 }), ...toMastCheese()] },
@@ -464,7 +487,7 @@ const ROUTES: Record<string, Record<string, CheeseRoute>> = {
 /** P3-035: on the corridor's carton stack (pachinko route A's step down off the rack under the cable line's end). */
 const onStack = (w: World): boolean => grounded(w) && Math.abs(y(w) - 0.9) < 0.04;
 
-const MISSIONS = [M01_MISSION, M02_MISSION, M04_MISSION, M05_MISSION, M07_MISSION, M09_MISSION, M10_MISSION, M11_MISSION, M16_MISSION, M17_MISSION, M18_MISSION, M20_MISSION, M22_MISSION, M23_MISSION, M24_MISSION, M26_MISSION, M27_MISSION, M28_MISSION, M30_MISSION, M31_MISSION];
+const MISSIONS = [M01_MISSION, M02_MISSION, M04_MISSION, M05_MISSION, M07_MISSION, M09_MISSION, M10_MISSION, M11_MISSION, M16_MISSION, M17_MISSION, M18_MISSION, M20_MISSION, M22_MISSION, M23_MISSION, M24_MISSION, M26_MISSION, M27_MISSION, M28_MISSION, M30_MISSION, M31_MISSION, M33_MISSION];
 /** P3-031: a mission's own variant of a region, when it is not the one built under the region's id (M16's dusk alley). */
 const BUILD_OF: Record<string, Record<string, string>> = { M27: { back_alley: 'back_alley_dusk', rooftops: 'rooftops_all' }, M30: { rooftops: 'rooftops_all' }, M16: { back_alley: 'back_alley_dusk' }, M24: { ramen_kitchen: 'ramen_kitchen_past', back_alley: 'back_alley_past' }, M28: { den: 'den_past_m28' } };
 
