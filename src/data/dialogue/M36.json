@@ -90,7 +90,7 @@
         {
           "id": "M36_070",
           "speaker": "ginko",
-          "text": "Wall ahead. Kick off it, hard, and swing the nose round.",
+          "text": "Wall ahead. Press jump near it. The kick turns you for free.",
           "emotion": "dry",
           "trigger": "event:raft_wall_push",
           "voice": "vo_M36_070",

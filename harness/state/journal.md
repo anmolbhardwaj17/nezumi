@@ -1735,3 +1735,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-31 17:14 [P7-129] added: move_feel row for the jump-only wall kick chain
 - 2026-10-31 17:14 [P5-075] start (attempt 1): M11 ceiling duct: the 'go down' step points at nothing
 - 2026-10-31 17:14 [P5-077] start (attempt 1): M34 and M36 wall kick lines match jump-only kicks
+- 2026-10-31 17:15 [P5-077] done: M34_140 and M36_070 now say keep pressing jump near a wall (no steering or side keys); raft steering lines left as they are; vo_M34_140 and vo_M36_070 marked redo with new text. Files parse.

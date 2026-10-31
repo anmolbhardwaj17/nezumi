@@ -183,7 +183,7 @@
         {
           "id": "M34_140",
           "speaker": "ginko",
-          "text": "The crates are tall. Wall kick between the two walls and up.",
+          "text": "The crates are tall. Keep pressing jump near a wall. It kicks you across and up.",
           "emotion": "dry",
           "trigger": "event:alley_wall_kick",
           "voice": "vo_M34_140",

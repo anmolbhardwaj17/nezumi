@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-31T11:44:57.073Z",
+  "updated": "2026-10-31T11:45:52.007Z",
   "phases": [
     {
       "id": "P0",
@@ -14633,11 +14633,14 @@
       "agent": "content-writer",
       "priority": 3,
       "kind": "content",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-31T11:44:40.990Z",
-      "started": "2026-10-31T11:44:57.072Z"
+      "started": "2026-10-31T11:44:57.072Z",
+      "done": "2026-10-31T11:45:51.971Z",
+      "summary": "M34_140 and M36_070 now say keep pressing jump near a wall (no steering or side keys); raft steering lines left as they are; vo_M34_140 and vo_M36_070 marked redo with new text. Files parse.",
+      "commit": "593180e6"
     },
     {
       "id": "P7-129",

@@ -10101,10 +10101,21 @@
     {
       "id": "vo_M34_140",
       "speaker": "ginko",
-      "text": "The crates are tall. Wall kick between the two walls and up.",
-      "direction": "wall kick hint",
+      "text": "The crates are tall. Keep pressing jump near a wall. It kicks you across and up.",
+      "direction": "dry, quiet, teacherly",
       "mission": "M34",
-      "updated": "2026-10-08T20:41:06.075Z"
+      "updated": "2026-10-31T11:45:38.496Z",
+      "redo": {
+        "at": "2026-10-31T11:45:38.497Z",
+        "note": "line text changed"
+      },
+      "review": {
+        "at": "2026-10-31T11:45:27.738Z",
+        "verdict": "redo",
+        "note": "Line rewritten: Keep pressing jump near a wall. It kicks you across and up.",
+        "ingestedAt": null,
+        "removed": false
+      }
     },
     {
       "id": "vo_M34_150",
@@ -10629,10 +10640,21 @@
     {
       "id": "vo_M36_070",
       "speaker": "ginko",
-      "text": "Wall ahead. Kick off it, hard, and swing the nose round.",
-      "direction": "wall kick hint",
+      "text": "Wall ahead. Press jump near it. The kick turns you for free.",
+      "direction": "dry, urgent, teacherly",
       "mission": "M36",
-      "updated": "2026-10-08T20:41:08.561Z"
+      "updated": "2026-10-31T11:45:38.564Z",
+      "redo": {
+        "at": "2026-10-31T11:45:38.565Z",
+        "note": "line text changed"
+      },
+      "review": {
+        "at": "2026-10-31T11:45:27.809Z",
+        "verdict": "redo",
+        "note": "Line rewritten: Wall ahead. Press jump near it. The kick turns you for free.",
+        "ingestedAt": null,
+        "removed": false
+      }
     },
     {
       "id": "vo_M36_080",
