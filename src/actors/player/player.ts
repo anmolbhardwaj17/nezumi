@@ -4705,8 +4705,11 @@ export class PlayerSystem {
     return o;
   }
 
-  /** `keepModel` leaves the rat's model (its materials and so its shader programs) for the caller to dispose later (P2-076). */
-  dispose(o: { keepModel?: boolean } = {}): void {
+  /**
+   * `keepModel` leaves the rat's model (its materials and so its shader programs) for the caller to dispose later (P2-076),
+   * and returns the floor arc's materials kept the same way (P5-069); without it everything goes now and it returns null.
+   */
+  dispose(o: { keepModel?: boolean } = {}): { dispose(): void } | null {
     // P3-017: a rat taken away mid zip stops the whirr loop (the region's cords go with the region).
     if (this.threadHold?.kind === 'zip') this.sfx('sfx_thread_line_whirr', 'stop');
     this.threadHold = null;
@@ -4714,9 +4717,18 @@ export class PlayerSystem {
     this.unlisten = null;
     this.physics.removeRat(this.controller);
     // P5-012: the cap and the floor arc are the player's (taken off a kept model too).
-    this.shieldGear.dispose();
-    if (!o.keepModel) this.model.dispose();
+    const gear = this.shieldGear.retire();
+    if (!o.keepModel) {
+      this.model.dispose();
+      gear.dispose();
+    }
     this.dust.dispose();
     this.object.removeFromParent();
+    return o.keepModel ? gear : null;
+  }
+
+  /** P5-069: meshes a program warm up compiles on their own (hidden until used, so `renderer.compile` skips them in place). */
+  get warmParts(): readonly THREE.Object3D[] {
+    return this.shieldGear.parts;
   }
 }

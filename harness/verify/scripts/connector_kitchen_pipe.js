@@ -292,7 +292,7 @@ const tick = (t) => {
     const fresh = progs.filter((q) => q.id > rec.maxId);
     if (rec.keys && (fresh.length > 0 || reg !== rec.region)) {
       const made = fresh.map((q) => (rec.keys.has(keyOf(q)) ? `[again ${keyOf(q).slice(0, 60)}]` : whyNew(keyOf(q), rec.keys)));
-      if (reg !== rec.region) rec.made.push({ to: reg, made });
+      if (reg !== rec.region) rec.made.push({ to: reg, made, ids: fresh.map((q) => q.id) });
       else rec.madeOther.push(`${reg}/${ph}:+${fresh.length} ${made.join(' ')}`);
     }
     if (!rec.keys || fresh.length > 0 || progs.length !== rec.nProg) {
@@ -518,7 +518,9 @@ try {
   if (upWorst > 100) return fail(`a frame of ${upWorst} ms during the hand over (limit 100)`);
   // P2-169: nothing compiled or first linked at the hand over (each waits on the driver, 15 to 130 ms under a busy GPU).
   const upNew = upMade.reduce((n, m) => n + m.made.length, 0);
-  if (upNew > 0 || upLinks.length > 0) return fail(`the hand over to the kitchen made ${upNew} programs and linked ${upLinks.length} on first use: ${upMade.map((m) => m.made.join(' ')).join(' ')} ${upLinks.map((l) => l.what).join(' ; ')}`);
+  // P5-069: a program made at the swap is named by the objects that draw with it (debug.region('programUsers')).
+  const usersOf = (list) => list.flatMap((m) => m.ids || []).map((id) => `#${id} used by ${(D.region('programUsers', { id }) || []).slice(0, 4).join(', ') || 'no scene object'}`).join('; ');
+  if (upNew > 0 || upLinks.length > 0) return fail(`the hand over to the kitchen made ${upNew} programs and linked ${upLinks.length} on first use: ${upMade.map((m) => m.made.join(' ')).join(' ')} ${upLinks.map((l) => l.what).join(' ; ')} ${usersOf(upMade)}`);
   const drain = anchor('floor_drain');
   if (Math.hypot(pos()[0] - drain[0], pos()[2] - drain[2]) > 0.2) return fail(`not at the floor drain: ${JSON.stringify(r3(pos()))}`);
 
@@ -550,7 +552,7 @@ try {
   note(`hand over to the den: long frames ${longText(downFrames)}; long tasks ${rec.long.splice(0).join(' ') || 'none'}`);
   note(`hand over to the den: programs made at the swap ${downMade.map((m) => `${m.to} ${m.made.length} ${m.made.join(' ')}`).join('; ') || 'no region change seen'}; other programs made ${rec.madeOther.splice(0).join(' ') || 'none'}; programs linked on first use in the den ${downLinks.map((l) => l.what).join(' ; ') || 'none'}`);
   const downNew = downMade.reduce((n, m) => n + m.made.length, 0);
-  if (downNew > 0 || downLinks.length > 0) return fail(`the hand over to the den made ${downNew} programs and linked ${downLinks.length} on first use: ${downMade.map((m) => m.made.join(' ')).join(' ')} ${downLinks.map((l) => l.what).join(' ; ')}`);
+  if (downNew > 0 || downLinks.length > 0) return fail(`the hand over to the den made ${downNew} programs and linked ${downLinks.length} on first use: ${downMade.map((m) => m.made.join(' ')).join(' ')} ${downLinks.map((l) => l.what).join(' ; ')} ${usersOf(downMade)}`);
   if (downRec.mode !== 'short') return fail(`the repeat trip was not short: ${JSON.stringify(downRec)}`);
   if (!(downRec.seconds < upRec.seconds)) return fail(`repeat trip ${downRec.seconds} s is not shorter than the first ${upRec.seconds} s`);
   if (downWorst > 100) return fail(`a frame of ${downWorst} ms during the hand over to the den (limit 100)`);

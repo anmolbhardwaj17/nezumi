@@ -27,6 +27,11 @@ export const SHIELD_LOOK = {
 
 export class ShieldGear {
   readonly arc = new THREE.Group();
+  /**
+   * P5-069: the rim and fill meshes, for a program warm up (`RenderSystem.holdPrograms`): `renderer.compile` skips them
+   * under the hidden `arc` group, so a new rat's arc is compiled from these directly.
+   */
+  readonly parts: readonly THREE.Mesh[];
   private readonly rimMat: THREE.MeshBasicMaterial;
   private readonly fillMat: THREE.MeshBasicMaterial;
   private readonly rimGeo: THREE.RingGeometry;
@@ -59,6 +64,7 @@ export class ShieldGear {
       m.frustumCulled = false;
       m.userData['noOcclude'] = true;
     }
+    this.parts = [rim, fill];
     this.arc.name = 'shield_arc';
     this.arc.position.y = A.lift;
     this.arc.add(fill, rim);
@@ -132,11 +138,24 @@ export class ShieldGear {
   }
 
   dispose(): void {
+    this.retire().dispose();
+  }
+
+  /**
+   * Takes the cap off and the arc out of the scene now; the returned handle frees the arc's geometry and materials. P5-069:
+   * a connector hand over keeps it with the old rat's model until the new rat's arc holds the same shader program (three
+   * frees a program with its last material, and the new arc linked it again in the swap frame).
+   */
+  retire(): { dispose(): void } {
     this.wear(false);
     this.arc.removeFromParent();
-    this.rimGeo.dispose();
-    this.fillGeo.dispose();
-    this.rimMat.dispose();
-    this.fillMat.dispose();
+    return {
+      dispose: () => {
+        this.rimGeo.dispose();
+        this.fillGeo.dispose();
+        this.rimMat.dispose();
+        this.fillMat.dispose();
+      },
+    };
   }
 }

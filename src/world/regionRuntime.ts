@@ -1174,7 +1174,7 @@ export class RegionRuntime {
     // 15 to 130 ms waiting on the link under a busy GPU).
     if (this.player && this.retiredModels.length > 0) {
       const m = this.player.model;
-      this.render.holdPrograms([this.player.object, ...(this.noiseFx ? [this.noiseFx.object] : []), ...(this.goalFx ? [this.goalFx.object] : [])], [() => (m.setFade(0.5), () => m.setFade(1))]);
+      this.render.holdPrograms([this.player.object, ...this.player.warmParts, ...(this.noiseFx ? [this.noiseFx.object] : []), ...(this.goalFx ? [this.goalFx.object] : [])], [() => (m.setFade(0.5), () => m.setFade(1))]);
     }
     if (background) this.leftBehind.push(...this.retiredModels.splice(0));
     else for (const r of this.retiredModels.splice(0)) r.dispose();
@@ -2846,7 +2846,9 @@ export class RegionRuntime {
     // P2-076: the old rat's model lives until the new rat holds its programs (end of `load`): three frees a shader program
     // when its last material goes, and the new rat's identical materials compiled theirs again in the first frame.
     if (this.player) this.retiredModels.push(this.player.model);
-    this.player?.dispose({ keepModel: true });
+    // P5-069: the shield's floor arc materials are held the same way (its basic program was linked again in the swap frame).
+    const gear = this.player?.dispose({ keepModel: true });
+    if (gear) this.retiredModels.push(gear);
     this.player = null;
     // P2-169: the old noise ring is held like the old rat model (its materials keep their programs until the new ring has them).
     if (this.noiseFx) {
@@ -4096,6 +4098,24 @@ export class RegionRuntime {
     return out;
   }
 
+  /** Debug (P5-069): the objects drawing with program `id`, each as its name and up to 3 parent names, then the material. */
+  private programUsers(id: number): string[] {
+    const out: string[] = [];
+    const r = this.render.renderer;
+    this.world?.scene.traverse((o) => {
+      const mesh = o as THREE.Mesh;
+      const mats = Array.isArray(mesh.material) ? mesh.material : mesh.material ? [mesh.material] : [];
+      for (const m of mats) {
+        const p = (r.properties.get(m) as { currentProgram?: { id: number } }).currentProgram;
+        if (!p || p.id !== id) continue;
+        const chain: string[] = [];
+        for (let q: THREE.Object3D | null = o; q && chain.length < 4; q = q.parent) chain.push(q.name || q.type);
+        out.push(`${chain.join('<')}:${m.type}${m.name ? `(${m.name})` : ''}`);
+      }
+    });
+    return out;
+  }
+
   /** Debug: region specific commands (`debug.region`). Falls back to player commands. */
   regionCommand(cmd: string, args?: unknown): unknown {
     if (this.built?.debugCommand) {
@@ -4949,6 +4969,8 @@ export class RegionRuntime {
     }
     // Debug, in page only (P2-076): three's program objects (name, cacheKey, usedTimes, the GL handle).
     if (cmd === 'programsRaw') return this.render.renderer.info.programs ?? [];
+    // Debug, read only (P5-069): the scene objects whose material draws with three's program `id` ("name<parent<...:type").
+    if (cmd === 'programUsers') return this.programUsers(Number(a['id']));
     if (cmd === 'renderTimes') return { render: [...this.render.renderTimes], cpu: recentCpuMs() };
     // Staging (P2-076, never whitelisted for the autopilot): marks connector `id` as crossed or not in the save.
     if (cmd === 'connectorSeen') {
