@@ -173,7 +173,7 @@
         {
           "id": "M11_130",
           "speaker": "ginko",
-          "text": "The bagman is counting money. His cigarette box is open. Drop it in.",
+          "text": "The bagman counts with his head down. Sneak to his box while he counts. Loud steps make him look up.",
           "emotion": "tense",
           "trigger": "beat:4",
           "voice": "vo_M11_130",
@@ -399,7 +399,7 @@
         {
           "id": "M11_310",
           "speaker": "ginko",
-          "text": "Silver cigarette box, by his elbow. Drop the capsule in when he looks away.",
+          "text": "Silver cigarette box, by his elbow. Drop the capsule in while his head is down.",
           "emotion": "dry",
           "trigger": "event:cigarette_box_near",
           "voice": "vo_M11_310",

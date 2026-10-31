@@ -3157,10 +3157,14 @@
     {
       "id": "vo_M11_130",
       "speaker": "ginko",
-      "text": "The bagman is counting money. His cigarette box is open. Drop it in.",
+      "text": "The bagman counts with his head down. Sneak to his box while he counts. Loud steps make him look up.",
       "direction": "low",
       "mission": "M11",
-      "updated": "2026-10-08T12:25:25.488Z"
+      "updated": "2026-10-31T10:15:08.131Z",
+      "redo": {
+        "at": "2026-10-31T10:15:08.131Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M11_140",
@@ -16153,10 +16157,14 @@
     {
       "id": "vo_M11_310",
       "speaker": "ginko",
-      "text": "Silver cigarette box, by his elbow. Drop the capsule in when he looks away.",
+      "text": "Silver cigarette box, by his elbow. Drop the capsule in while his head is down.",
       "direction": "quiet, steady",
       "mission": "M11",
-      "updated": "2026-10-19T21:54:49.854Z"
+      "updated": "2026-10-31T10:15:08.173Z",
+      "redo": {
+        "at": "2026-10-31T10:15:08.173Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M11_320",

@@ -750,9 +750,13 @@ export function solveSit(p: HumanPose, t: number, st: HumanStyle = DEFAULT_STYLE
 export const COUNT = {
   /** Thumbing strokes per second. */
   rate: 2.4,
-  /** Head bow over the cash (rad, forward positive), and the head pitch looking up. */
-  headDown: 0.5,
-  headUp: -0.06,
+  /**
+   * Head bow over the cash (rad, forward positive), and the head pitch looking up. P5-074: a deeper bow and a chin lifted
+   * above level, so from a rat on the cabinet or the desk "counting" (the crown of his head) and "looking up" (his face, chin
+   * up) read apart at a glance.
+   */
+  headDown: 0.6,
+  headUp: -0.18,
   /** Hands over the desk: height above the desk top, the left a little nearer, both drawn in toward the middle (abduction). */
   handsUp: 0.05,
   abL: -0.42,
@@ -764,7 +768,7 @@ export function solveCount(p: HumanPose, t: number, st: HumanStyle = DEFAULT_STY
   const up = clamp01(lift);
   const down = 1 - up;
   p.spinePitch += 0.05 * down;
-  p.chestPitch += 0.06 * down - 0.04 * up;
+  p.chestPitch += 0.06 * down - 0.07 * up;
   p.headPitch = lerp(COUNT.headDown, COUNT.headUp, up) + 0.015 * Math.sin(0.5 * t);
   p.headYaw = 0.04 * Math.sin(0.4 * t) * (0.3 + 0.7 * up);
   // A stroke: the right hand comes forward and up off the bundle, then back down onto it.

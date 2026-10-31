@@ -106,7 +106,7 @@ describe('M11 def (P3-030)', () => {
   });
 
   it('the drop: the bagman sees it unless he counts with his head down, calm on his seat', () => {
-    const counting = (eyesDown: boolean) => ({ up: !eyesDown, lift: eyesDown ? 0 : 1, window: 1, start: 10, end: 12, eyesDown });
+    const counting = (eyesDown: boolean) => ({ up: !eyesDown, lift: eyesDown ? 0 : 1, window: 1, start: 10, end: 12, eyesDown, why: eyesDown ? null : ('glance' as const), left: 2 });
     expect(bagmanWatching({ seated: true, state: 'idle', counting: counting(true) })).toBe(false);
     expect(bagmanWatching({ seated: true, state: 'idle', counting: counting(false) })).toBe(true);
     expect(bagmanWatching({ seated: true, state: 'suspicious', counting: counting(true) })).toBe(true);

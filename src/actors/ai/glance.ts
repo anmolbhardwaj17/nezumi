@@ -8,10 +8,13 @@ import type { ArchetypeTuning } from './tuning';
  * glances (a mission, a test and a frame sequence all agree on when he looks up).
  */
 export const GLANCE = {
-  /** Seconds of counting before a glance (uniform per window). */
-  count: [3.5, 7.0] as const,
-  /** Seconds a glance up lasts (uniform per window). */
-  up: [1.2, 2.0] as const,
+  /**
+   * Seconds of counting before a glance (uniform per window). P5-074: at least 7 s, so a rat that starts to sneak from the
+   * cabinet as his head goes down reaches the cigarette box (about 3.1 s at a sneak) with more than 1.5x that to spare.
+   */
+  count: [7.0, 9.5] as const,
+  /** Seconds a glance up lasts (uniform per window). P5-074: 2 to 3 s, long enough to read as "he is looking up". */
+  up: [2.0, 3.0] as const,
   /** Seconds the head takes to lift or drop (the pose eases, the senses switch at the middle of it). */
   ease: 0.3,
   /**

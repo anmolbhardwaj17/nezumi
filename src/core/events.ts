@@ -231,9 +231,10 @@ export interface GameEvents {
    */
   /**
    * P3-011: a seated man counting money (the bagman, `GuardSeat.count`) looks up from the cash (`up`) or back down to it;
-   * `window` is the glance's index on his seeded schedule (a noise from above also lifts his head).
+   * `window` is the glance's index on his seeded schedule (a noise from above also lifts his head). P5-074: `why` on a look up
+   * says which: his own `glance`, or a noise he `heard`.
    */
-  'ai:glance': { id: string; up: boolean; pos: Vec3Tuple; window: number };
+  'ai:glance': { id: string; up: boolean; pos: Vec3Tuple; window: number; why?: 'glance' | 'heard' | null };
   /**
    * P3-012: a human's work (`humanWork.ts`): the exterminator lays a bait box (`place`, `at` its spot on the floor and his
    * `yaw`) and sprays a puff over it (`puff`, the gas cloud's id or null), or sprays at a rat he sees (`kind` spray); the

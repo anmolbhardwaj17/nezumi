@@ -159,6 +159,12 @@ export const CURIOUS = {
 export type EscortTarget = PlayerView & { id: string; light: number; taken?: boolean };
 
 /** Read only snapshot of a guard for the debug API and the autopilot (`region('aiState')`). */
+/**
+ * P5-074: why a man counting money has his head up now (null while he counts with his eyes on the cash): his own glance on
+ * the schedule, a noise he heard (a look up at a noise from above, or one that stirred him off the cash), or he saw the rat.
+ */
+export type CountWhy = 'glance' | 'heard' | 'seen' | null;
+
 export interface GuardInfo {
   id: string;
   archetype: string;
@@ -221,7 +227,7 @@ export interface GuardInfo {
    * P3-011: counting money on his seat (the bagman): looking up now (a glance, or at a noise from above), the head lift 0..1,
    * the glance window (index, start, end on his age clock) running or next, and whether the counting senses apply now.
    */
-  counting?: { up: boolean; lift: number; window: number; start: number; end: number; eyesDown: boolean } | null;
+  counting?: { up: boolean; lift: number; window: number; start: number; end: number; eyesDown: boolean; why: CountWhy; left: number } | null;
   /** P2-029: what he makes of the escort now (null without one), and which target the meter last filled from. */
   escort?: { sees: boolean; zone: Perception['zone']; blind: Perception['reason']; rate: number } | null;
   focus?: 'player' | 'escort';
@@ -817,6 +823,34 @@ export class Guard {
   private countSenses: ArchetypeTuning | null = null;
   private countLift = 0;
   private glanceUp = false;
+  /** P5-074: what last stirred him (a heard noise or a sight of the rat), for the HUD's reason while he is up. */
+  private stirredBy: 'heard' | 'seen' = 'seen';
+  /**
+   * P5-074: seconds the counting clock runs behind his age clock. A noise or a sight that stirred him off the cash pushes his
+   * next glance back so he counts at least `GLANCE.count[0]` s once he settles (a fresh window, never a short tail of one).
+   */
+  private glanceOff = 0;
+  private stirred = false;
+
+  /** P5-074: why his head is up now (null while he counts with his eyes on the cash). */
+  private countWhy(): CountWhy {
+    if (!this.glance) return null;
+    const s = this.brain.state;
+    const calm = s === 'idle' || s === 'patrol' || s === 'return';
+    if (!calm || !this.seated) return this.stirredBy;
+    if (this.lookUp.active) return 'heard';
+    if (this.glanceNow?.up) return 'glance';
+    return this.countLift >= 0.5 ? 'glance' : null;
+  }
+
+  /** P5-074: seconds until he looks up (counting) or back down (a glance, or the hold of a look up at a noise). */
+  private countLeft(): number {
+    const g = this.glanceNow;
+    if (!g) return 0;
+    const at = this.age - this.glanceOff;
+    if (this.lookUp.active) return Math.max(this.lookUp.left, g.up ? g.window.end - at : 0);
+    return Math.max(0, (g.up ? g.window.end : g.window.start) - at);
+  }
 
   /** P3-011: looking up from the cash now: a glance on his schedule, or a noise from above he turned to. */
   private looksUp(): boolean {
@@ -832,13 +866,23 @@ export class Guard {
   /** P3-011: advances the counting rhythm on his age clock; `ai:glance` when a glance starts or ends while he sits counting. */
   private stepGlance(dt: number): void {
     if (!this.glance) return;
-    this.glanceNow = this.glance.at(this.age);
+    const st = this.brain.state;
+    // Stirred by a noise or the rat (a look up, or off calm) until he sits calm with his head free again; his first sit is not.
+    const stirred = this.lookUp.active || !(st === 'idle' || st === 'patrol' || st === 'return') || (this.stirred && !this.seated);
+    if (this.stirred && !stirred) {
+      // Settled again: a full counting window from here (unless a glance of his own is running).
+      const g = this.glance.at(this.age - this.glanceOff);
+      const left = g.window.start - (this.age - this.glanceOff);
+      if (!g.up && left < GLANCE.count[0]) this.glanceOff += GLANCE.count[0] - left;
+    }
+    this.stirred = stirred;
+    this.glanceNow = this.glance.at(this.age - this.glanceOff);
     const up = this.looksUp();
     const target = this.lookUp.active ? 1 : this.glanceNow.lift;
     this.countLift += (target - this.countLift) * (1 - Math.exp(-12 * dt));
     // A glance that just ended: the clock already points at the next window.
     const w = this.glanceNow.window.index;
-    if (this.seated && up !== this.glanceUp) this.bus.emit('ai:glance', { id: this.spec.id, up, pos: [...this.pos], window: up || this.glanceNow.up ? w : w - 1 });
+    if (this.seated && up !== this.glanceUp) this.bus.emit('ai:glance', { id: this.spec.id, up, pos: [...this.pos], window: up || this.glanceNow.up ? w : w - 1, why: up ? (this.lookUp.active ? 'heard' : 'glance') : null });
     this.glanceUp = this.seated && up;
   }
 
@@ -1100,11 +1144,12 @@ export class Guard {
     const sn = this.senses();
     const h = hear(stim, { archetype: this.actor.model.variant.archetype, pos: this.pos, hearing: sn.hearing, height: sn.eyeHeight }, this.maskingZones);
     // P2-065: a noise he hears from 1 m or more above his feet makes him look up at it (turn, band, head), whatever it adds.
-    if (h.heard && !this.caught) this.lookUp.hear(e.pos, this.pos[1]);
+    if (h.heard && !this.caught && this.lookUp.hear(e.pos, this.pos[1])) this.stirredBy = 'heard';
     // P4-029: the kitten's bell or mew takes him to investigate at most, never to alert (not a detection of the rat).
     const gain = cappedGain(stim, guardGain(stim, h), this.meter.value);
     if (gain <= 0) return;
     this.heardSurface = e.surface ?? null;
+    this.stirredBy = 'heard';
     this.hearGain(gain, e.pos);
   }
 
@@ -1373,7 +1418,7 @@ export class Guard {
     if (dist > radius * sn.hearing) return null;
     if (this.sleeper) return { did: this.sleeper.phase !== 'awake' && this.wakeSleeper() ? 'wake' : 'none', dist };
     if (this.ambient || this.caught || this.acting || this.tailWalk || this.bike) return { did: 'none', dist };
-    if (!this.caught) this.lookUp.hear(at, this.pos[1]);
+    if (!this.caught && this.lookUp.hear(at, this.pos[1])) this.stirredBy = 'heard';
     const F = THROW.firecracker;
     const d = hypot2(this.pos, at);
     const k = d > 1e-3 ? Math.max(0, d - F.standOff) / d : 0;
@@ -1763,6 +1808,7 @@ export class Guard {
   }
 
   private onTransition(t: { from: string; to: string; reason: string }, pv: PlayerView | null): void {
+    if (t.reason === 'seen') this.stirredBy = 'seen';
     this.bus.emit('ai:state', { id: this.spec.id, from: t.from, to: t.to, reason: t.reason, archetype: this.barkArch });
     if (t.to !== 'alert' && t.to !== 'search') this.chased = false;
     if (t.to === 'alert') {
@@ -2009,7 +2055,7 @@ export class Guard {
       ...(this.seatSpec ? { seated: this.seated } : {}),
       ...(this.ambient ? { ambient: true } : {}),
       ...(this.glance && this.glanceNow
-        ? { counting: { up: this.looksUp(), lift: Number(this.countLift.toFixed(3)), window: this.glanceNow.window.index, start: Number(this.glanceNow.window.start.toFixed(3)), end: Number(this.glanceNow.window.end.toFixed(3)), eyesDown: this.eyesDown() } }
+        ? { counting: { up: this.looksUp(), lift: Number(this.countLift.toFixed(3)), window: this.glanceNow.window.index, start: Number((this.glanceNow.window.start + this.glanceOff).toFixed(3)), end: Number((this.glanceNow.window.end + this.glanceOff).toFixed(3)), eyesDown: this.eyesDown(), why: this.countWhy(), left: Number(this.countLeft().toFixed(2)) } }
         : {}),
       escort: this.escortPerception ? escortSight(this.escortPerception) : null,
       focus: this.focus,

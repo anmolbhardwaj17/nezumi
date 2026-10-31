@@ -1,4 +1,5 @@
 import { createTailMeter, type TailHud } from './tailMeter';
+import { createWatchMeter, type WatchHud } from './watchMeter';
 import type * as THREE from 'three';
 import type { EventBus, GameEvents, Vec3Tuple } from '../../core/events';
 import type { PromptDevice } from '../../core/input';
@@ -83,6 +84,8 @@ export interface HudSource {
   knockoutToast?(): boolean;
   /** P4-013: the tail meter while Haru tails someone (`RegionRuntime.tailInfo`), or null. */
   tail?(): TailHud | null;
+  /** P5-074: the watch meter while Haru is near a man counting money (M11's bagman: head down or up, and why), or null. */
+  watch?(): WatchHud | null;
   /**
    * P2-171: the context hint of the place the rat stands in (a region's `hints`: "{move} Push into the pipe to climb"), or
    * null. It replaces the objective's hint while it applies, and shows on its own (no objective text) outside a mission.
@@ -416,7 +419,9 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
   let optShown: { key: string; state: string } | null = null;
   // P4-013: the tail meter, under the objective tracker (top left when there is none).
   const tailMeter = createTailMeter();
-  root.append(world, eyesLayer, tracker, optRow, tailMeter.el, status, marker, ...extraMarkers.map((x) => x.el), squeak, prompt, gem, hideChip, healthRow, toast, saveMark.el);
+  // P5-074: the watch meter (a counting man's eyes), in the same slot (under the tail meter if both show).
+  const watchMeter = createWatchMeter();
+  root.append(world, eyesLayer, tracker, optRow, tailMeter.el, watchMeter.el, status, marker, ...extraMarkers.map((x) => x.el), squeak, prompt, gem, hideChip, healthRow, toast, saveMark.el);
   // P4-067: the fight layer (control strip, rival pips, pops).
   const combat = createCombatHud(root, src.glyphs);
   if (staminaIcon) root.append(staminaIcon);
@@ -476,6 +481,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     add(tracker);
     add(optRow);
     add(tailMeter.el);
+    add(watchMeter.el);
     for (const c of Array.from(status.children)) add(c);
     add(gem);
     add(hideChip);
@@ -880,6 +886,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     add('tracker', tracker);
     add('optional', optRow);
     add('tail', tailMeter.el);
+    add('watch', watchMeter.el);
     for (const c of Array.from(status.children)) {
       if (c.classList.contains('fade') && !c.classList.contains('show')) continue;
       for (const chip of c.classList.contains('hud-chip') ? [c] : Array.from(c.children)) add(`chip:${chip.className}`, chip);
@@ -987,6 +994,15 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
       else if (t && !tracker.hidden) top = tracker.getBoundingClientRect().bottom - root.getBoundingClientRect().top + 10;
       else if (t) top = tracker.offsetTop || 16;
       tailMeter.update(t, top);
+      // P5-074: the watch meter takes the same slot, 10 px under the tail meter when both show.
+      const wt = p ? (src.watch?.() ?? null) : null;
+      let wtop = top;
+      if (wt && t) wtop = tailMeter.el.getBoundingClientRect().bottom - root.getBoundingClientRect().top + 10;
+      else if (wt && !optRow.hidden) wtop = optRow.getBoundingClientRect().bottom - root.getBoundingClientRect().top + 10;
+      else if (wt && !tracker.hidden) wtop = tracker.getBoundingClientRect().bottom - root.getBoundingClientRect().top + 10;
+      else if (wt) wtop = tracker.offsetTop || 16;
+      watchMeter.update(wt, wtop);
+      watchMeter.el.dataset['cb'] = src.settings.access.colorblind ? '1' : '';
     }
     // Everything below needs a rat and a camera (the art bench and the rat lab have neither).
     const visible = !!p && !!cam;
@@ -1389,6 +1405,8 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
         hidden: !hideChip.hidden,
         // P4-013: the tail meter (band, its word, the countdown while red).
         tail: tailMeter.describe(),
+        // P5-074: the watch meter (a counting man's eyes: phase, why, its words, the seconds left).
+        watch: watchMeter.describe(),
       };
     },
     destroy() {

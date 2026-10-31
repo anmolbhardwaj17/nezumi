@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { EventBus, type GameEvents, type Vec3Tuple } from '../../core/events';
 import { Guard } from './guard';
-import { GlanceClock, countingSenses, glanceSeed } from './glance';
+import { GLANCE, GlanceClock, countingSenses, glanceSeed } from './glance';
 import { resolveSpawn, type HumanSpawn } from './spawn';
 import { ARCHETYPES } from './tuning';
 
@@ -97,6 +97,41 @@ describe('the bagman counting money (P3-011)', () => {
       noticed = g.info().meter >= 0.3;
     }
     expect(noticed).toBe(true);
+    g.dispose();
+  });
+
+  // P5-074 (Anmol 2026-10-31: "the moment I move, he looks up"): a loud step from above lifts his head at once and says so
+  // (why heard, on the event and the snapshot), a sneak's step does not reach him, and once he settles he counts a full window.
+  it('a loud step from above makes him look up (why heard); a sneak step does not; he settles into a full counting window', () => {
+    const bus = new EventBus<GameEvents>();
+    const g = make(BAGMAN, bus);
+    const glances: Array<GameEvents['ai:glance']> = [];
+    bus.on('ai:glance', (e) => glances.push(e));
+    for (let i = 0; i < 30; i++) g.step(DT, quiet);
+    expect(g.info().counting?.why).toBeNull();
+    expect(g.info().counting?.left).toBeGreaterThan(6);
+    // A sneak step on the steel cabinet 1.6 m from him, 1.8 m up (0.35 m x metal 1.4): unheard, the window goes on.
+    bus.emit('noise:emit', { kind: 'step', pos: [0.77, 1.8, -1.4], radius: 0.35 * 1.4, surface: 'metal', source: 'player' });
+    for (let i = 0; i < 10; i++) g.step(DT, quiet);
+    expect(g.info().counting?.eyesDown).toBe(true);
+    expect(glances).toEqual([]);
+    // A walking step there (1.4 m x 1.4): heard from above, his head comes up now, and the snapshot says why.
+    bus.emit('noise:emit', { kind: 'step', pos: [0.77, 1.8, -1.4], radius: 1.4 * 1.4, surface: 'metal', source: 'player' });
+    g.step(DT, quiet);
+    expect(glances[0]?.up).toBe(true);
+    expect(glances[0]?.why).toBe('heard');
+    expect(g.info().counting?.why).toBe('heard');
+    expect(g.info().counting?.eyesDown).toBe(false);
+    // The look up holds, then he goes back to the cash and counts at least GLANCE.count[0] before his next glance.
+    let t = 0;
+    while (g.info().counting?.why !== null && t < 10) {
+      g.step(DT, quiet);
+      t += DT;
+    }
+    const c = g.info().counting;
+    expect(c?.why).toBeNull();
+    expect(c?.left ?? 0).toBeGreaterThanOrEqual(GLANCE.count[0] - 0.5);
+    expect((c?.start ?? 0) - g.info().age).toBeCloseTo(c?.left ?? -1, 1);
     g.dispose();
   });
 

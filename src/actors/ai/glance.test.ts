@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { GLANCE, GlanceClock, countingSenses, glanceAt, glanceSeed } from './glance';
 import { ARCHETYPES } from './tuning';
 
-// P3-011: the bagman's counting rhythm is a pure seeded schedule: eyes on the cash for 3.5 to 7 s, a glance up for 1.2 to 2 s.
+// P3-011: the bagman's counting rhythm is a pure seeded schedule: eyes on the cash for 7 to 9.5 s, a glance up for 2 to 3 s (P5-074).
 describe('glance schedule (P3-011)', () => {
   it('is deterministic: the same seed gives the same windows, another seed others', () => {
     const a = new GlanceClock(glanceSeed('bagman')).windowsUntil(120);

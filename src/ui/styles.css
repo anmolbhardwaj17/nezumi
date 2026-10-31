@@ -476,6 +476,32 @@ html[data-sub-size='large'] { --sub-size: 27px; }
 .hud-tail-label { font-size: 18px; font-weight: 600; letter-spacing: 0.05em; line-height: 1.1; color: var(--bone); text-shadow: 0 1px 0 var(--ink); }
 .hud-tail-count { flex: none; min-width: 26px; font-size: 28px; font-weight: 700; line-height: 1; text-align: center; color: #ff6a5a; text-shadow: 0 0 10px rgba(226, 56, 43, 0.7); }
 .hud-tail-count[hidden] { display: none; }
+/* P5-074: the watch meter (a man counting money: M11's bagman). Green with a shut eye while his head is down, amber with an
+   open eye for his own glance up, red when Haru's noise or a sight of him stirred him. The label says which; the bar drains
+   to the change and the number is its seconds. */
+.hud-watch { --watch: #7bc86c; position: absolute; left: max(16px, env(safe-area-inset-left)); top: 16px; box-sizing: border-box; display: flex; align-items: center; gap: 10px; padding: 6px 12px 6px 8px; background: var(--panel); border: 1px solid var(--edge); box-shadow: var(--glow); }
+.hud-watch[hidden] { display: none; }
+.hud-watch[data-band='amber'] { --watch: #f2c14e; }
+.hud-watch[data-band='red'] { --watch: #e2382b; border-color: rgba(226, 56, 43, 0.75); }
+.hud-watch[data-cb='1'] { --watch: #4d9de0; }
+.hud-watch[data-cb='1'][data-band='amber'] { --watch: #b9a3e8; }
+.hud-watch[data-cb='1'][data-band='red'] { --watch: #ff9e3d; border-color: rgba(255, 158, 61, 0.75); }
+.hud-watch-eye { flex: none; display: block; overflow: visible; }
+.hud-watch-eye .lid { fill: rgba(11, 14, 20, 0.9); stroke: var(--bone); stroke-width: 2.4; stroke-linejoin: round; }
+.hud-watch-eye .iris { fill: var(--watch); filter: drop-shadow(0 0 4px var(--watch)); }
+.hud-watch-eye .pupil { fill: var(--ink); }
+.hud-watch-eye .glint { fill: var(--bone); }
+.hud-watch-eye .lidline { fill: none; stroke: var(--watch); stroke-width: 3.4; stroke-linecap: round; filter: drop-shadow(0 0 3px var(--watch)); }
+.hud-watch-eye .lash { fill: none; stroke: var(--watch); stroke-width: 2.4; stroke-linecap: round; }
+.hud-watch[data-phase='down'] .hud-watch-eye .open { display: none; }
+.hud-watch[data-phase='up'] .hud-watch-eye .shut { display: none; }
+.hud-watch-body { display: flex; flex-direction: column; gap: 4px; min-width: 150px; }
+.hud-watch-kicker { font-size: 13px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--sodium); line-height: 1; }
+.hud-watch-label { font-size: 18px; font-weight: 600; letter-spacing: 0.04em; line-height: 1.1; color: var(--bone); text-shadow: 0 1px 0 var(--ink); }
+.hud-watch-sub { font-size: 14px; font-weight: 600; letter-spacing: 0.04em; line-height: 1.1; color: var(--watch); }
+.hud-watch-track { height: 6px; background: rgba(232, 224, 208, 0.16); overflow: hidden; border-radius: 3px; }
+.hud-watch-fill { height: 100%; background: var(--watch); transform-origin: left center; box-shadow: 0 0 6px var(--watch); }
+.hud-watch-count { flex: none; min-width: 26px; font-size: 26px; font-weight: 700; line-height: 1; text-align: center; color: var(--watch); font-variant-numeric: tabular-nums; text-shadow: 0 0 8px rgba(0, 0, 0, 0.6); }
 
 .hud-status { position: absolute; right: max(16px, env(safe-area-inset-right)); top: max(16px, env(safe-area-inset-top)); display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
 /* P4-085 (Anmol 2026-10-28, the FISH CAKE label): every boxed HUD label has the same space left and right of what it shows,
