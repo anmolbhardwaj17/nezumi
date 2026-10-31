@@ -1748,3 +1748,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-31 20:24 [P5-081] added: Move the bake patch pow calls to the vertex shader
 - 2026-10-31 20:24 [P5-017] start (attempt 2): Region koban part 1: the police station interior, entrances, halls and the camera room (M35)
 - 2026-10-31 20:35 [P5-079] done: PACHINKO_BAKE_BUDGET groups and coarser base tess for carpet, ceiling and cabinets; rebaked (+16.3k tris vs +27.4k). Verifier on 2e96954a at 1-min load under 2: High 0.192 and 0.185 ms, Medium 0.144 (parent 0.264 and 0.207); 18 look and view shots diffed and read, no visible loss; M11 M20 ok; pachinko routes, m11_plant_window, region_leak_pachinko ok.
+- 2026-10-31 20:58 [P5-078] start (attempt 1): Wall kick chain: stop at the chimney top and a hint when no kick happens
