@@ -1759,3 +1759,5 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-01 00:20 [P5-019] start (attempt 1): Station staff and the camera feed: officers, Mori inside the station, the blind switch
 - 2026-11-01 01:01 [P5-082] done: Landing on a chimney top spends the speed across in enter and holds 0.3 s (jump goes straight up), no kick or dart during topLand, thin top landed about 4 cm from the edge. Verifier on 1893fcef: 24-seed vitest ok, own probe 20 of 20 mashing climbs end standing on a top, move scenarios ok, 21/21 missions ok.
 - 2026-11-01 01:01 [P5-080] done: lightcheck FAILs a whiteout (p05 luma over 0.68 or over 25% near white) and WARNs washed out (p05 over 0.6 or 15%); fixtures and unit tests for dark, bright and whiteout; narrow allow lists (art_bench brightOk, crow_glide shots). Verifier on 1893fcef: staged whiteout fixture FAILs, latest report 0 whiteout, quick ok.
+- 2026-11-01 02:42 [P5-083] added: Keypad camera keeps the alarm officer's torso in frame
+- 2026-11-01 02:42 [P5-081] start (attempt 1): Move the bake patch pow calls to the vertex shader
