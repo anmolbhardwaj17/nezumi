@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-31T03:41:53.069Z",
+  "updated": "2026-10-31T04:01:42.104Z",
   "phases": [
     {
       "id": "P0",
@@ -14382,11 +14382,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-31T03:16:14.822Z",
-      "started": "2026-10-31T03:16:34.460Z"
+      "started": "2026-10-31T03:16:34.460Z",
+      "done": "2026-10-31T04:01:42.088Z",
+      "summary": "Cause: P5-012 shield arc MeshBasicMaterials (shieldView.ts) freed at teardown and the hidden new arc skipped by holdPrograms. Fix: ShieldGear.retire handle into retiredModels, warmParts into holdPrograms; probe region('programUsers'). Verifier on 4449fb6e: connector_kitchen_pipe 5/5, quick ok 43/43 0 console errors, region_leak flat, M02 M04 M05 M10 M18 M20 M31 ok.",
+      "commit": "4de20938"
     },
     {
       "id": "P5-070",
