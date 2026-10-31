@@ -83,6 +83,19 @@ import {
 const ID = 'pachinko';
 /** How many lamp groups the machines' lamps are split into (one material and one flicker each). */
 const LAMP_GROUPS = 6;
+/**
+ * P5-079: the bake's triangle budget per part (`bakeBudgetOf`, as storm_drains P5-056). The region filled the bake's whole
+ * 20k and its pinned perf view (down a hall aisle) cost 0.26 ms on High against the 0.2 ms cap. Measured mesh by mesh
+ * (`region('bake', {op: 'swap'})`), the cost is the big hall surfaces seen at a grazing angle: the carpet, the ceiling, the
+ * cabinets under the machines; a split on a machine costs almost nothing. So those three get a coarser base (`tessOf`) and a
+ * small group budget, worst error first (contact shade at the cabinet feet and under the stools). The props keep about their
+ * share (the steel back panels in the service gaps need theirs). The back of house (the cream walls, lino, the office floor,
+ * the wood, cardboard, cloth and clay props: `PACHINKO_HOUSE_MATS`) keeps the 5k it had: off screen from the hall, it costs
+ * nothing there, and the corridor's box stack keeps its warm bounce.
+ */
+export const PACHINKO_BAKE_BUDGET = { floor: 450, ceiling: 300, walls: 1_800, props: 3_800, house: 5_000 } as const;
+/** P5-079: the PartBuilder surfaces only the back of house uses (group `house`). */
+const PACHINKO_HOUSE_MATS: ReadonlySet<string> = new Set(['wood', 'cardboard', 'cloth', 'clay']);
 
 /**
  * P3-025 look numbers (render only: none reaches the light gem, except `ambient`, see below). Rebake after changing `bake`
@@ -1136,11 +1149,17 @@ async function build(ctx: BuildContext, _variant: RegionVariant): Promise<BuiltR
   geosOwn.push(...merged.geos);
   // Bake density per surface (m between bake vertices; the default 0.5 split the big floor, walls and ceiling into
   // +66k triangles, over the 45k a region may add).
-  const tessOf = new Map<THREE.Material, number>([[ceilingMat, 2.5], [cream, 1.6], [glitter, 1.4], [carpet, 1.1], [cabinet, 1.2], [lino, 1.2], [officeFloor, 1.4]]);
+  const tessOf = new Map<THREE.Material, number>([[ceilingMat, 3.0], [cream, 1.6], [glitter, 1.4], [carpet, 2.2], [cabinet, 1.8], [lino, 1.2], [officeFloor, 1.4]]);
+  // P5-079: the bake budget group of each surface: the hall's floor and walls, else the back of house (cream, lino, office).
+  const hallGroup = new Map<THREE.Material, keyof typeof PACHINKO_BAKE_BUDGET>([[carpet, 'floor'], [glitter, 'walls'], [cabinet, 'walls'], [ceilingMat, 'ceiling']]);
   for (const m of [...merged.meshes, ...statics.filter((x) => x.parent === root)]) {
     m.userData['bake'] = 'target';
     const t = tessOf.get(m.material as THREE.Material);
     if (t) m.userData['bakeTess'] = t;
+    const group = hallGroup.get(m.material as THREE.Material) ?? 'house';
+    m.userData['bakeBudget'] = { group, max: PACHINKO_BAKE_BUDGET[group] };
+    // Named for the bake's per mesh A/B (`region('bake', {op: 'swap', match})`).
+    if (!m.name) m.name = m.material === ceilingMat ? 'pk_static_ceiling' : m.material === officeFloor ? 'pk_static_office_floor' : 'pk_static';
   }
   const geos = pb.build();
   for (const [mat, geo] of geos) {
@@ -1151,6 +1170,8 @@ async function build(ctx: BuildContext, _variant: RegionVariant): Promise<BuiltR
     if (mat !== 'glass' && mat !== 'glow') {
       m.userData['bake'] = 'target';
       m.userData['bakeTess'] = 0.9;
+      const group = PACHINKO_HOUSE_MATS.has(mat) ? 'house' : 'props';
+      m.userData['bakeBudget'] = { group, max: PACHINKO_BAKE_BUDGET[group] };
     }
     root.add(m);
   }
