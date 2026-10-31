@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MOVE } from './moveTuning';
-import { chimneyKicks, kickable, kickArc, kickMotion, sameWall, stepTouch, type WallHit } from './wallKick';
+import { chimneyKicks, chimneyVel, facesAcross, kickable, kickArc, kickMotion, sameWall, stepTouch, type WallHit } from './wallKick';
 
 const wall = (n: [number, number], plane: number): WallHit => ({ normal: n, plane, point: [0, 0.3, 0], surface: 'tile', dist: 0.032, top: null });
 
@@ -80,5 +80,36 @@ describe('wall touch and lock (P3-002)', () => {
     expect(kickable(stepTouch(null, a, 1 / 60), lock)).toBe(false);
     expect(kickable(stepTouch(null, b, 1 / 60), lock)).toBe(true);
     expect(kickable(stepTouch(null, a, 1 / 60), { hit: a, t: 0 })).toBe(true);
+  });
+});
+
+describe('chimney flight (P5-076: the jump button only)', () => {
+  const dir: [number, number] = [1, 0];
+  const fly = (stick: [number, number], steps = 30): [number, number] => {
+    let v: [number, number] = [MOVE.wallKick.out, 0];
+    for (let i = 0; i < steps; i++) v = chimneyVel(v, dir, MOVE.wallKick.out, stick, 1 / 60);
+    return v;
+  };
+
+  it('keeps the speed across with the stick let go (no drag on the way to the other wall)', () => {
+    expect(fly([0, 0])[0]).toBeCloseTo(MOVE.wallKick.out, 9);
+  });
+
+  it('a stick held back at the wall just left does not slow the flight', () => {
+    const v = fly([-2.6, 0]);
+    expect(v[0]).toBeCloseTo(MOVE.wallKick.out, 9);
+    expect(Math.abs(v[1])).toBeLessThan(1e-9);
+  });
+
+  it('the stick only drifts the rat along the walls, at most the steer speed', () => {
+    const v = fly([-1.1, 2.6]);
+    expect(v[0]).toBeCloseTo(MOVE.wallKick.out, 9);
+    expect(v[1]).toBeGreaterThan(0.25);
+    expect(v[1]).toBeLessThanOrEqual(MOVE.wallKick.chimney.steer + 1e-9);
+  });
+
+  it('two walls face each other when their normals are opposite', () => {
+    expect(facesAcross(wall([1, 0], -0.2), wall([-1, 0], -0.2))).toBe(true);
+    expect(facesAcross(wall([1, 0], -0.2), wall([0, 1], 0))).toBe(false);
   });
 });

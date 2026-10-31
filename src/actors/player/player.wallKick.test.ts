@@ -23,21 +23,25 @@ beforeAll(async () => {
 const FLOOR = boxFromBounds([-3, -0.3, -3], [3, 0, 3], { tag: 'floor', surface: 'tile' });
 const WALL_Z = 0.4;
 const single = (): ColliderDesc[] => [FLOOR, boxFromBounds([-0.5, 0, WALL_Z], [0.5, 1.5, WALL_Z + 0.1], { tag: 'wall', surface: 'tile' })];
-const chimney = (): ColliderDesc[] => [FLOOR, boxFromBounds([-0.325, 0, -0.3], [-0.225, 1.2, 0.3], { tag: 'w0', surface: 'metal' }), boxFromBounds([0.225, 0, -0.3], [0.325, 1.2, 0.3], { tag: 'w1', surface: 'metal' })];
+const chimney = (w = 0.45): ColliderDesc[] => [
+  FLOOR,
+  boxFromBounds([-w / 2 - 0.1, 0, -0.3], [-w / 2, 1.2, 0.3], { tag: 'w0', surface: 'metal' }),
+  boxFromBounds([w / 2, 0, -0.3], [w / 2 + 0.1, 1.2, 0.3], { tag: 'w1', surface: 'metal' }),
+];
 
 function rig(statics: ColliderDesc[], climbables: Climbable[] = []) {
   const phys = new PhysicsWorld();
   phys.addStatics(statics);
   const input = new InputManager();
   const bus = new EventBus<GameEvents>();
-  const modes: Array<{ to: string; reason: string; y: number; z: number; n: number }> = [];
+  const modes: Array<{ to: string; reason: string; x: number; y: number; z: number; n: number }> = [];
   const noises: Array<{ kind: string; radius: number; surface?: string }> = [];
   const sfx: string[] = [];
   let n = 0;
   const props = new PropWorld(phys, bus, new THREE.Group());
   const ctx: VerbContext = { bus, climbables, squeezeGaps: [], gnawables: [], interactables: [], props };
   const player = new PlayerSystem(phys, input, [0, 0, 0], 0, 'haru', ctx);
-  bus.on('player:mode', (e) => modes.push({ to: e.to, reason: e.reason, y: player.snapshot().pos[1], z: player.snapshot().pos[2], n }));
+  bus.on('player:mode', (e) => modes.push({ to: e.to, reason: e.reason, x: player.snapshot().pos[0], y: player.snapshot().pos[1], z: player.snapshot().pos[2], n }));
   bus.on('noise:emit', (e) => noises.push({ kind: e.kind, radius: e.radius, ...(e.surface ? { surface: e.surface } : {}) }));
   bus.on('sfx:play', (e) => sfx.push(e.id));
   const tick = (k: number, each?: () => void): void => {
@@ -196,5 +200,129 @@ describe('wall kick (P3-002)', () => {
       if (s.mode === 'ground' && WALL_Z - s.pos[2] <= 0.2 && !r.modes.some((m) => m.reason === 'jump')) r.input.inject('jump', true);
     });
     expect(r.modes.some((m) => m.reason === 'wall_kick')).toBe(false);
+  });
+});
+
+/**
+ * P5-076 (decisions.md "2026-10-31 Wall kick without left and right keys"): in a chimney the chain is the jump button only.
+ * The rat stands in the middle of the chimney facing along it (the walls to its left and right); no side input.
+ */
+describe('wall kick chain on the jump button only (P5-076)', () => {
+  const kicksOf = (r: ReturnType<typeof rig>) => r.modes.filter((m) => m.reason === 'wall_kick');
+  const trace = (r: ReturnType<typeof rig>): string => JSON.stringify(r.modes.map((m) => `${m.n} ${m.to}:${m.reason} x${m.x.toFixed(3)} y${m.y.toFixed(3)}`));
+  /** Kicks alternate walls: the feet's x at each kick changes side. */
+  const alternates = (ks: Array<{ x: number }>): boolean => ks.every((k, i) => i === 0 || Math.sign(k.x) !== Math.sign((ks[i - 1] as { x: number }).x));
+
+  it('a chain of jump presses alternates walls with no side input, up a 0.45 m chimney', () => {
+    const r = rig(chimney());
+    let top = 0;
+    // A full jump, then a press every 0.2 s (held 3 steps): the rhythm of someone tapping jump, nothing else.
+    r.tick(260, () => {
+      const k = r.step();
+      top = Math.max(top, r.player.snapshot().pos[1]);
+      if (k < 45) r.input.inject('jump', k >= 30 && k < 44);
+      else r.input.inject('jump', (k - 45) % 12 < 3);
+    });
+    const ks = kicksOf(r);
+    expect(ks.length, trace(r)).toBeGreaterThanOrEqual(3);
+    expect(alternates(ks), trace(r)).toBe(true);
+    for (let i = 1; i < ks.length; i++) expect((ks[i] as { y: number }).y).toBeGreaterThan((ks[i - 1] as { y: number }).y);
+    expect(top, trace(r)).toBeGreaterThanOrEqual(1.2);
+  });
+
+  it('the first press in the air darts to the nearer wall and kicks off it toward the other', () => {
+    const r = rig(chimney());
+    r.player.place([0.07, 0, 0], 0);
+    r.tick(10);
+    let dart = false;
+    r.tick(80, () => {
+      const k = r.step();
+      if (r.player.snapshot().chimney && !r.modes.some((m) => m.reason === 'wall_kick')) dart = true;
+      r.input.inject('jump', (k >= 40 && k < 52) || (k >= 62 && k < 64));
+    });
+    const ks = kicksOf(r);
+    expect(dart).toBe(true);
+    expect(ks.length, trace(r)).toBeGreaterThanOrEqual(1);
+    // The +x wall was the nearer: the kick is off it, flying toward -x.
+    expect((ks[0] as { x: number }).x).toBeGreaterThan(0.15);
+  });
+
+  it('a press 0.25 s before the touch is kept and still kicks (0.55 m chimney)', () => {
+    // Run 1: press on every touch, to learn when the second kick comes.
+    const a = rig(chimney(0.55));
+    a.player.place([0.18, 0, 0], 0);
+    a.tick(10);
+    a.input.inject('move', [-1, 0]);
+    a.tick(140, () => {
+      const k = a.step();
+      if (!a.modes.some((m) => m.reason === 'jump')) {
+        a.input.inject('jump', k >= 45);
+        return;
+      }
+      if (a.modes.some((m) => m.reason === 'wall_kick')) a.input.inject('move', [0, 0]);
+      else if (a.step() > 70) a.input.inject('move', [-1, 0]);
+      a.kickOnTouch();
+    });
+    const ka = kicksOf(a);
+    expect(ka.length, trace(a)).toBeGreaterThanOrEqual(2);
+    const k1 = (ka[0] as { n: number }).n;
+    const k2 = (ka[1] as { n: number }).n;
+    const early = k2 - 15;
+    expect(early).toBeGreaterThan(k1 + 1);
+    // Run 2: the same take off and first kick, then one press 15 steps (0.25 s) before the second touch and none after.
+    const b = rig(chimney(0.55));
+    b.player.place([0.18, 0, 0], 0);
+    b.tick(10);
+    b.input.inject('move', [-1, 0]);
+    let first = -1;
+    b.tick(140, () => {
+      const k = b.step();
+      if (!b.modes.some((m) => m.reason === 'jump')) {
+        b.input.inject('jump', k >= 45);
+        return;
+      }
+      if (first < 0) {
+        b.kickOnTouch();
+        const kk = kicksOf(b)[0];
+        if (kk) first = kk.n;
+        return;
+      }
+      b.input.inject('move', [0, 0]);
+      b.input.inject('jump', k >= early && k < early + 2);
+    });
+    const kb = kicksOf(b);
+    expect(first, trace(b)).toBe(k1);
+    expect(kb.length, trace(b)).toBeGreaterThanOrEqual(2);
+    expect(Math.abs((kb[1] as { n: number }).n - k2), trace(b)).toBeLessThanOrEqual(1);
+    expect(b.modes.some((m) => m.reason === 'double_jump' && m.n < (kb[1] as { n: number }).n)).toBe(false);
+  });
+
+  it('a side key held against the chain does not break it (0.55 m chimney: the flight outlasts the stick lock)', () => {
+    for (const side of [-1, 1]) {
+      const r = rig(chimney(0.55));
+      r.player.place([0.1, 0, 0], 0);
+      r.tick(10);
+      let top = 0;
+      // One side held from the start to the end (toward +x for -1, -x for +1), jump tapped.
+      r.input.inject('move', [side, 0]);
+      r.tick(300, () => {
+        const k = r.step();
+        top = Math.max(top, r.player.snapshot().pos[1]);
+        // Up on the top: let go of everything.
+        if (top >= 1.15) {
+          r.input.inject('jump', false);
+          r.input.inject('move', [0, 0]);
+          return;
+        }
+        // A full jump, then a tap every 0.2 s (held 3 steps), as in the first test.
+        if (k < 59) r.input.inject('jump', k >= 45);
+        else r.input.inject('jump', (k - 59) % 12 < 3);
+      });
+      const ks = kicksOf(r);
+      // Near the top a stick held into the wall ahead makes the press the double jump onto it (the low wall rule).
+      expect(ks.length, `side ${side} ${trace(r)}`).toBeGreaterThanOrEqual(2);
+      expect(alternates(ks), `side ${side} ${trace(r)}`).toBe(true);
+      expect(top, `side ${side} ${trace(r)}`).toBeGreaterThanOrEqual(1.15);
+    }
   });
 });

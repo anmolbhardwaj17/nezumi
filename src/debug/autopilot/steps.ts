@@ -68,6 +68,9 @@ export const dodge = (o: { toward?: (w: World) => [number, number] | null; until
  * P3-039: it stands still first (the rat stopped, the page's frames timed) and plays at a time scale fitted to the frame
  * rate (about 2 fixed steps a frame); `from`: the spot it must stand on (within 6 cm) before the run in, or the step fails
  * (a `retry` around it walks back there).
+ * P5-076: the game's chain needs only the jump button (a press in a chimney darts to a wall, a kick flies to the other
+ * wall whatever the stick says, a press is kept 0.25 s): the stick held at the first wall is a player jumping at it,
+ * and from the first touch on the bot only presses jump.
  */
 export const wallKick = (toward: Target, o: { from?: Target; press: number; top: number; drift?: [number, number]; timeout?: number }): Step => ({ kind: 'wallKick', toward, ...o });
 

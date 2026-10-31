@@ -174,7 +174,7 @@
         {
           "id": "M22_110",
           "speaker": "ginko",
-          "text": "Wall too tall? Hit it, kick off, then jump again.",
+          "text": "Wall too tall? Jump at it. Jump again the moment you touch it.",
           "emotion": "dry",
           "trigger": "event:tall_wall",
           "voice": "vo_M22_110",

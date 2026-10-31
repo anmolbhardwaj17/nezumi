@@ -85,7 +85,7 @@ export const M22_LINE_OBJECTIVES: Readonly<Record<string, readonly string[]>> = 
 
 /**
  * P2-116: M22's instruction lines: "Jump between them, not into them" and "Wind pushes hardest on a jump" (the bridge and the
- * way back), "Hit it, kick off, then jump again" (the wall on roof C), "Under the sun, you are a snack. Hide." (on the open
+ * way back), "Jump at it. Jump again the moment you touch it" (the wall on roof C), "Under the sun, you are a snack. Hide." (on the open
  * roof A, the opening's objective: a later hit gets the crow's own bark).
  */
 export const M22_INSTRUCTIONS: Readonly<Record<string, readonly string[]>> = {

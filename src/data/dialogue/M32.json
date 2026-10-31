@@ -203,7 +203,7 @@
         {
           "id": "M32_160",
           "speaker": "ginko",
-          "text": "Narrow shaft. Kick off one wall, then the other. Zigzag up.",
+          "text": "Narrow shaft. Just keep jumping. You kick wall to wall, all the way up.",
           "emotion": "dry",
           "trigger": "event:duct_wall_kick",
           "voice": "vo_M32_160",

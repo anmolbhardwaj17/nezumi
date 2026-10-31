@@ -70,8 +70,23 @@ export const MOVE = {
    * wall cannot be climbed by steering back to it), and the same wall is locked for `lock` s. A press while a kickable
    * wall is close ahead along the flight is kept for the kick (not spent on the double jump). The kick does not give the
    * double jump back. Its noise is `MOVE_NOISE.wallKick` (1.0 m) times the wall's surface.
+   * P5-076 (jump button only): a press in the air is kept `buffer` s for a kick (a press up to 0.25 s before the touch
+   * still kicks). In a `chimney` (two tall walls facing each other at most `width` m apart) a press darts to a wall at
+   * `seek` m/s (the one the stick or the flight points at, else the nearer; only while the run along the walls is under
+   * `axial` m/s) and each kick flies across to the other wall at `out` m/s however the stick is held: the stick only drifts
+   * the rat along the walls, at most `steer` m/s (eased over `steerTau` s). A flight ends on the other wall, over its top,
+   * or after `flight` s.
    */
-  wallKick: { window: 0.15, out: 1.6, up: 2.6, rise: 10.8, lock: 0.35, control: 0.25 },
+  wallKick: {
+    window: 0.15,
+    out: 1.6,
+    up: 2.6,
+    rise: 10.8,
+    lock: 0.35,
+    control: 0.25,
+    buffer: 0.25,
+    chimney: { width: 0.62, seek: 1.6, axial: 0.5, steer: 0.3, steerTau: 0.15, flight: 0.8 },
+  },
   /**
    * Balance lines (P2-061, TECH.md "Traversal", Balance line; the same in every preset). Snap onto a line landing within
    * `snapSide` m sideways and `snapUp` m above its top (walking onto it, up to `snapDown` below); speeds along it (m/s,

@@ -8578,6 +8578,227 @@
    "_note": "P3-002 chimney on Weighty (move_course, inner faces 0.45 m apart, 1.2 m tall): toward the +x wall, a full jump, then the stick let go and a press just before each touch (kept for it): kicks at about 0.57, 0.87, 1.17 and 1.47 s, the feet past 1.2 m after the fourth (move_feel detail.wallKick.weighty.chimney.modes). 6 frames every 220 ms of sim from 0.5 s, down the channel (side) and from over its open end (three quarter) (seq_chimney_<pose>_<n>): the rat zig-zags up between the walls, turned away from each wall it leaves, never inside a wall."
   },
   {
+   "name": "move_seq_wallkick",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "move_course",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'move_course'",
+     "timeout": 10000
+    },
+    {
+     "settle": 0.8
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "window.__nezumi.debug.region('movePreset', {name: 'weighty'})"
+    },
+    {
+     "eval": "window.__nezumi.debug.hud(false)"
+    },
+    {
+     "sequence": "wallkick",
+     "station": "chimney",
+     "frames": 6,
+     "every": 150,
+     "start": 300,
+     "poses": [
+      "side",
+      "three_quarter"
+     ],
+     "actions": [
+      {
+       "at": 0,
+       "eval": "window.__wk0 = window.__nezumi.debug.region('simHold').t; window.__wkS = []; window.__wkLog = null"
+      },
+      {
+       "at": 0,
+       "input": "jump",
+       "value": true
+      },
+      {
+       "at": 0,
+       "eval": "(() => { const p = window.__nezumi.debug.state().player; window.__wkS.push([0, +p.pos[0].toFixed(3), +p.pos[1].toFixed(3), p.mode]); })()"
+      },
+      {
+       "at": 50,
+       "eval": "(() => { const p = window.__nezumi.debug.state().player; window.__wkS.push([50, +p.pos[0].toFixed(3), +p.pos[1].toFixed(3), p.mode]); })()"
+      },
+      {
+       "at": 100,
+       "eval": "(() => { const p = window.__nezumi.debug.state().player; window.__wkS.push([100, +p.pos[0].toFixed(3), +p.pos[1].toFixed(3), p.mode]); })()"
+      },
+      {
+       "at": 150,
+       "eval": "(() => { const p = window.__nezumi.debug.state().player; window.__wkS.push([150, +p.pos[0].toFixed(3), +p.pos[1].toFixed(3), p.mode]); })()"
+      },
+      {
+       "at": 200,
+       "eval": "(() => { const p = window.__nezumi.debug.state().player; window.__wkS.push([200, +p.pos[0].toFixed(3), +p.pos[1].toFixed(3), p.mode]); })()"
+      },
+      {
+       "at": 230,
+       "input": "jump",
+       "value": false
+      },
+      {
+       "at": 250,
+       "input": "jump",
+       "value": true
+      },
+      {
+       "at": 250,
+       "eval": "(() => { const p = window.__nezumi.debug.state().player; window.__wkS.push([250, +p.pos[0].toFixed(3), +p.pos[1].toFixed(3), p.mode]); })()"
+      },
+      {
+       "at": 300,
+       "input": "jump",
+       "value": false
+      },
+      {
+       "at": 300,
+       "eval": "(() => { const p = window.__nezumi.debug.state().player; window.__wkS.push([300, +p.pos[0].toFixed(3), +p.pos[1].toFixed(3), p.mode]); })()"
+      },
+      {
+       "at": 350,
+       "eval": "(() => { const p = window.__nezumi.debug.state().player; window.__wkS.push([350, +p.pos[0].toFixed(3), +p.pos[1].toFixed(3), p.mode]); })()"
+      },
+      {
+       "at": 400,
+       "eval": "(() => { const p = window.__nezumi.debug.state().player; window.__wkS.push([400, +p.pos[0].toFixed(3), +p.pos[1].toFixed(3), p.mode]); })()"
+      },
+      {
+       "at": 450,
+       "input": "jump",
+       "value": true
+      },
+      {
+       "at": 450,
+       "eval": "(() => { const p = window.__nezumi.debug.state().player; window.__wkS.push([450, +p.pos[0].toFixed(3), +p.pos[1].toFixed(3), p.mode]); })()"
+      },
+      {
+       "at": 500,
+       "input": "jump",
+       "value": false
+      },
+      {
+       "at": 500,
+       "eval": "(() => { const p = window.__nezumi.debug.state().player; window.__wkS.push([500, +p.pos[0].toFixed(3), +p.pos[1].toFixed(3), p.mode]); })()"
+      },
+      {
+       "at": 550,
+       "eval": "(() => { const p = window.__nezumi.debug.state().player; window.__wkS.push([550, +p.pos[0].toFixed(3), +p.pos[1].toFixed(3), p.mode]); })()"
+      },
+      {
+       "at": 600,
+       "eval": "(() => { const p = window.__nezumi.debug.state().player; window.__wkS.push([600, +p.pos[0].toFixed(3), +p.pos[1].toFixed(3), p.mode]); })()"
+      },
+      {
+       "at": 650,
+       "input": "jump",
+       "value": true
+      },
+      {
+       "at": 650,
+       "eval": "(() => { const p = window.__nezumi.debug.state().player; window.__wkS.push([650, +p.pos[0].toFixed(3), +p.pos[1].toFixed(3), p.mode]); })()"
+      },
+      {
+       "at": 700,
+       "input": "jump",
+       "value": false
+      },
+      {
+       "at": 700,
+       "eval": "(() => { const p = window.__nezumi.debug.state().player; window.__wkS.push([700, +p.pos[0].toFixed(3), +p.pos[1].toFixed(3), p.mode]); })()"
+      },
+      {
+       "at": 750,
+       "eval": "(() => { const p = window.__nezumi.debug.state().player; window.__wkS.push([750, +p.pos[0].toFixed(3), +p.pos[1].toFixed(3), p.mode]); })()"
+      },
+      {
+       "at": 800,
+       "eval": "(() => { const p = window.__nezumi.debug.state().player; window.__wkS.push([800, +p.pos[0].toFixed(3), +p.pos[1].toFixed(3), p.mode]); })()"
+      },
+      {
+       "at": 850,
+       "input": "jump",
+       "value": true
+      },
+      {
+       "at": 850,
+       "eval": "(() => { const p = window.__nezumi.debug.state().player; window.__wkS.push([850, +p.pos[0].toFixed(3), +p.pos[1].toFixed(3), p.mode]); })()"
+      },
+      {
+       "at": 900,
+       "input": "jump",
+       "value": false
+      },
+      {
+       "at": 900,
+       "eval": "(() => { const p = window.__nezumi.debug.state().player; window.__wkS.push([900, +p.pos[0].toFixed(3), +p.pos[1].toFixed(3), p.mode]); })()"
+      },
+      {
+       "at": 950,
+       "eval": "(() => { const p = window.__nezumi.debug.state().player; window.__wkS.push([950, +p.pos[0].toFixed(3), +p.pos[1].toFixed(3), p.mode]); })()"
+      },
+      {
+       "at": 1000,
+       "eval": "(() => { const p = window.__nezumi.debug.state().player; window.__wkS.push([1000, +p.pos[0].toFixed(3), +p.pos[1].toFixed(3), p.mode]); })()"
+      },
+      {
+       "at": 1050,
+       "eval": "(() => { const p = window.__nezumi.debug.state().player; window.__wkS.push([1050, +p.pos[0].toFixed(3), +p.pos[1].toFixed(3), p.mode]); })()"
+      },
+      {
+       "at": 1100,
+       "eval": "(() => { const p = window.__nezumi.debug.state().player; window.__wkS.push([1100, +p.pos[0].toFixed(3), +p.pos[1].toFixed(3), p.mode]); })()"
+      },
+      {
+       "at": 1150,
+       "eval": "(() => { const p = window.__nezumi.debug.state().player; window.__wkS.push([1150, +p.pos[0].toFixed(3), +p.pos[1].toFixed(3), p.mode]); })()"
+      },
+      {
+       "at": 1200,
+       "eval": "(() => { const p = window.__nezumi.debug.state().player; window.__wkS.push([1200, +p.pos[0].toFixed(3), +p.pos[1].toFixed(3), p.mode]); })()"
+      },
+      {
+       "at": 1250,
+       "eval": "(() => { const p = window.__nezumi.debug.state().player; window.__wkS.push([1250, +p.pos[0].toFixed(3), +p.pos[1].toFixed(3), p.mode]); })()"
+      },
+      {
+       "at": 1300,
+       "eval": "(() => { const p = window.__nezumi.debug.state().player; window.__wkS.push([1300, +p.pos[0].toFixed(3), +p.pos[1].toFixed(3), p.mode]); })()"
+      },
+      {
+       "at": 1300,
+       "eval": "(() => { const D = window.__nezumi.debug; const t0 = window.__wk0; const ev = D.events().filter((e) => e.type === 'player:mode' && e.t >= t0 - 1e-6); const xAt = (ms) => { const s = window.__wkS.filter((x) => x[0] <= ms).pop(); return s ? s[1] : null; }; window.__wkLog = { modes: ev.map((e) => `${Math.round((e.t - t0) * 1000)} ${e.data.reason}`), kicks: ev.filter((e) => e.data.reason === 'wall_kick').map((e) => Math.round((e.t - t0) * 1000)), top: Math.max(...window.__wkS.map((x) => x[2])), samples: window.__wkS }; })()"
+      }
+     ]
+    },
+    {
+     "waitFor": "(() => { const L = window.__wkLog; if (!L || L.kicks.length < 3) return false; const S = L.samples; const sideAt = (ms) => { const s = S.filter((x) => x[0] >= ms).shift(); return s ? Math.sign(s[1] + 1.275) : 0; }; const sides = L.kicks.map((k) => sideAt(k)); return sides.every((s, i) => s !== 0 && (i === 0 || s !== sides[i - 1])) && L.top >= 0.9; })()",
+     "timeout": 3000
+    }
+   ],
+   "_note": "P5-076 wall kick chain on the jump button only (decisions.md 2026-10-31): Weighty, the move_course chimney (inner faces x -1.5 and -1.05, 1.2 m tall), the rat on s_chimney in the middle facing along it. Inputs: jump only, never the stick: held 0 to 230 ms (a full jump), then taps of 50 ms at 250, 450, 650 and 850 ms. A press in the air darts to the nearer wall and kicks; each kick flies to the other wall and the next tap (kept up to 0.25 s) kicks again. Expected kicks at about 370, 600 and 830 ms, alternating walls, feet up past 0.9 m. 6 frames every 150 ms of sim from 300 ms, down the channel (side) and from over its open end (three quarter) (seq_wallkick_<pose>_<n>). FAILS when fewer than 3 kicks, kicks not on alternating sides, or the feet never pass 0.9 m (window.__wkLog has the modes and 50 ms position samples)."
+  },
+  {
    "name": "move_seq_ledge",
    "lockstep": true,
    "steps": [

@@ -48,7 +48,7 @@ export const M11_MISSION: MissionDef = {
       type: 'reach',
       // P4-061: the step ends on island B's steel top (b_top), past the chimney: the text says where and the move.
       text: 'Climb to the top of island B: into its service gap, then wall kick up the chimney',
-      hint: 'Jump at one wall, then press {jump} each time you touch a wall to kick up',
+      hint: 'Jump, then press {jump} again near the wall. Keep pressing {jump} to zigzag up',
       anchor: 'b_top',
       radius: 0.5,
       region: 'pachinko',

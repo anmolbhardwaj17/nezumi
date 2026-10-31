@@ -228,3 +228,74 @@ export function chimneyKicks(width: number, from: number, top: number, o: { held
   }
   return { kicks: null, touches };
 }
+
+/**
+ * P5-076 (decisions.md "2026-10-31 Wall kick without left and right keys"): a chimney is two tall, flat, kickable walls
+ * facing each other at most `MOVE.wallKick.chimney.width` m apart (inner faces). In one the chain runs on the jump button
+ * alone: a press in the air darts to a wall and kicks off it, and each kick flies across to the other wall whatever the
+ * stick says (`chimneyVel`).
+ */
+export interface Chimney {
+  /** The wall the rat goes to next (its face normal points back at the rat). */
+  to: WallHit;
+  /** The wall across from it. */
+  other: WallHit;
+  /** Inner faces apart (m). */
+  width: number;
+}
+
+/** A wall the double jump alone clears (top within `WALL_SENSE.clearTop` over the feet): not a chimney wall. */
+const clearable = (h: WallHit): boolean => h.top !== null && h.top <= WALL_SENSE.clearTop;
+
+/** True when `a` and `b` face each other (opposite normals). */
+export function facesAcross(a: Pick<WallHit, 'normal'>, b: Pick<WallHit, 'normal'>): boolean {
+  return a.normal[0] * b.normal[0] + a.normal[1] * b.normal[1] < -WALL_SENSE.sameDot;
+}
+
+/**
+ * The chimney the rat is in, sensed along `dirs` (unit horizontal [x, z], for example the facing, its back and both sides):
+ * the nearest kickable wall within the chimney width, and a wall facing it across. `prefer` (a unit [x, z], the stick or
+ * the flight) picks the wall it points at as `to` when it points at one of the two (over 0.5 of the way); else `to` is the
+ * nearer wall. Null when there is no such pair, or either wall is low enough for the double jump alone.
+ */
+export function senseChimney(
+  ray: RayFn,
+  feet: Vec3Tuple,
+  dirs: ReadonlyArray<readonly [number, number]>,
+  climbables: readonly Climbable[] = [],
+  prefer: readonly [number, number] | null = null,
+): Chimney | null {
+  const width = MOVE.wallKick.chimney.width;
+  let best: Chimney | null = null;
+  for (const d of dirs) {
+    const a = senseWall(ray, feet, [d], climbables, width - BODY_REACH);
+    if (!a || clearable(a) || (best && Math.min(best.to.dist, best.other.dist) <= a.dist)) continue;
+    const b = senseWall(ray, feet, [a.normal], climbables, width - BODY_REACH);
+    if (!b || clearable(b) || !facesAcross(a, b) || a.dist + b.dist > width + 1e-6) continue;
+    const [near, far] = a.dist <= b.dist ? [a, b] : [b, a];
+    if (!best || near.dist < Math.min(best.to.dist, best.other.dist)) best = { to: near, other: far, width: near.dist + far.dist };
+  }
+  if (best && prefer) {
+    const at = (h: WallHit): number => -(prefer[0] * h.normal[0] + prefer[1] * h.normal[1]);
+    if (at(best.other) > 0.5) best = { to: best.other, other: best.to, width: best.width };
+  }
+  return best;
+}
+
+/**
+ * One air step of a chimney flight (P5-076): the speed across toward the next wall (`dir`, unit [x, z]) never drops under
+ * `along` m/s (no drag, and a stick held back at the wall just left is ignored), and the stick only drifts the rat along
+ * the walls, at most `MOVE.wallKick.chimney.steer` m/s (eased over `steerTau` s). `stick` is the stick's target velocity
+ * (m/s, world [x, z]). Pure.
+ */
+export function chimneyVel(vel: readonly [number, number], dir: readonly [number, number], along: number, stick: readonly [number, number], dt: number): [number, number] {
+  const C = MOVE.wallKick.chimney;
+  const a = Math.max(along, vel[0] * dir[0] + vel[1] * dir[1]);
+  const tv: [number, number] = [vel[0] - (vel[0] * dir[0] + vel[1] * dir[1]) * dir[0], vel[1] - (vel[0] * dir[0] + vel[1] * dir[1]) * dir[1]];
+  const sa = stick[0] * dir[0] + stick[1] * dir[1];
+  let st: [number, number] = [stick[0] - sa * dir[0], stick[1] - sa * dir[1]];
+  const sl = Math.hypot(st[0], st[1]);
+  if (sl > C.steer) st = [(st[0] / sl) * C.steer, (st[1] / sl) * C.steer];
+  const k = Math.min(1, dt / C.steerTau);
+  return [a * dir[0] + tv[0] + (st[0] - tv[0]) * k, a * dir[1] + tv[1] + (st[1] - tv[1]) * k];
+}

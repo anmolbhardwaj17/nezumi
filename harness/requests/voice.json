@@ -6253,10 +6253,14 @@
     {
       "id": "vo_M22_110",
       "speaker": "ginko",
-      "text": "Wall too tall? Hit it, kick off, then jump again.",
+      "text": "Wall too tall? Jump at it. Jump again the moment you touch it.",
       "direction": "wall kick hint, teacherly",
       "mission": "M22",
-      "updated": "2026-10-08T19:09:07.949Z"
+      "updated": "2026-10-31T11:24:17.916Z",
+      "redo": {
+        "at": "2026-10-31T11:24:17.916Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M22_120",
@@ -9557,10 +9561,14 @@
     {
       "id": "vo_M32_160",
       "speaker": "ginko",
-      "text": "Narrow shaft. Kick off one wall, then the other. Zigzag up.",
+      "text": "Narrow shaft. Just keep jumping. You kick wall to wall, all the way up.",
       "direction": "wall kick hint",
       "mission": "M32",
-      "updated": "2026-10-08T20:41:03.449Z"
+      "updated": "2026-10-31T11:24:17.955Z",
+      "redo": {
+        "at": "2026-10-31T11:24:17.956Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M32_170",

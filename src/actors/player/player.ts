@@ -46,7 +46,7 @@ import { stepCarry, type WaterSample } from '../../systems/water';
 import { strokeNoiseMul } from '../../systems/currents';
 import { GUST, type GustAt } from '../../systems/gusts';
 import { RAT_BODY } from '../../physics/ratController';
-import { kickable, kickMotion, senseWall, sameWall, stepTouch, WALL_SENSE, type WallHit, type WallTouch } from './wallKick';
+import { BODY_REACH, chimneyVel, facesAcross, kickable, kickMotion, senseChimney, senseWall, sameWall, stepTouch, WALL_SENSE, type WallHit, type WallTouch } from './wallKick';
 import { senseCord, type CordHit, type SwingCord } from '../../systems/swing';
 import { cordBelowPaws, feetOffset, feetVelocity, GRIP, gripRange, pendulumLength, releaseVelocity, stepSwing, swingArc, swingForward, type SwingState } from './swing';
 import { assistPump, landSide, releaseCue, releaseReady } from './swingAssist';
@@ -189,6 +189,8 @@ export interface PlayerSnapshot {
    * just kicked off), or null.
    */
   wallTouch: number | null;
+  /** P5-076: a chimney flight is on (a dart to a wall, or a kick flying across to the other wall). */
+  chimney: boolean;
   /** The double jump flip is playing. */
   flipping: boolean;
   /** The landing clip playing now (land_squash, land_roll, crouch_land, hard_land), or null. */
@@ -426,6 +428,12 @@ export class PlayerSystem {
   private kickLock: { hit: WallHit; t: number } | null = null;
   private kickCtl = 0;
   private pushDir: [number, number] = [0, 0];
+  /**
+   * P5-076: a jump pressed in the air is kept this long for a wall kick (`MOVE.wallKick.buffer`), and the chimney flight:
+   * the way across (`dir`), the least speed along it (m/s), the wall it flies at and its age (s).
+   */
+  private kickBufT = 0;
+  private chimneyFlight: { dir: [number, number]; along: number; to: WallHit; t: number } | null = null;
   /** P2-022: the speed a flow zone carries the rat at (m/s along x, z), easing to the water's flow and fading out of it. */
   private waterCarry: [number, number] = [0, 0];
   /** P2-022: the water at the feet this step (wading), or null. */
@@ -924,6 +932,11 @@ export class PlayerSystem {
     if (jumpPressed) {
       this.jumpFresh = false;
       this.bufferT = MOVE.buffer;
+      if (this.mode === 'air') this.kickBufT = MOVE.wallKick.buffer;
+    }
+    if (this.mode !== 'air') {
+      this.kickBufT = 0;
+      this.chimneyFlight = null;
     }
     const feet = this.pos3();
     // P4-005: the wind gust at the feet this step (the ground push and the lean on a line read it).
@@ -931,7 +944,7 @@ export class PlayerSystem {
     this.landTimers(dt);
     this.checkKill(feet);
     const stunned = this.stunT > 0 || this.knockedOut;
-    if (stunned) this.bufferT = 0;
+    if (stunned) this.bufferT = this.kickBufT = 0;
 
     // Stamina: sprint only while moving on the ground, never while sneaking or with the mouth working.
     const footed = this.mode === 'ground' || this.mode === 'balance';
@@ -1100,6 +1113,8 @@ export class PlayerSystem {
     // P3-002: a wall met in the air (flown into, or the stick pushing into it) opens the kick window; a press inside
     // it kicks off the wall (before the double jump). A press with a kickable wall close ahead along the flight is kept
     // for the touch instead of firing the double jump (a chimney pressed a moment early still kicks).
+    // P5-076: a press is kept `MOVE.wallKick.buffer` s for a kick. In a chimney the chain is the jump button only: a press
+    // darts to a wall (or kicks the one touched), and a kick's flight across holds every press for the wall ahead.
     if (this.mode === 'air' && world && !stunned) {
       const ray = (o: { x: number; y: number; z: number }, d: { x: number; y: number; z: number }, m: number, solid?: boolean) => this.physics.raycastWorld(o, d, m, solid);
       const dirs: Array<readonly [number, number]> = [];
@@ -1109,15 +1124,65 @@ export class PlayerSystem {
       this.wallTouch = stepTouch(this.wallTouch, senseWall(ray, feet, dirs, world.climbables), dt);
       // A low wall (its top within the double jump and the grab) with the stick held into it, or one the double jump alone
       // clears, is got onto: the press stays the double jump there (M01's dais beside the ladder, a rat let go from a hang).
+      const canDouble = this.airJumps > 0 && this.airT >= MOVE.double.minAir;
       const onto = (h: WallHit): boolean =>
-        sense.airJump && h.top !== null && (h.top <= WALL_SENSE.clearTop || (len > 0.3 && -(moveDir[0] * h.normal[0] + moveDir[1] * h.normal[1]) > 0.5));
-      sense.wallKick = buffered && kickable(this.wallTouch, this.kickLock) && !(this.wallTouch && onto(this.wallTouch.hit));
+        canDouble && h.top !== null && (h.top <= WALL_SENSE.clearTop || (len > 0.3 && -(moveDir[0] * h.normal[0] + moveDir[1] * h.normal[1]) > 0.5));
+      const kickPress = buffered || this.kickBufT > 0;
+      sense.wallKick = kickPress && kickable(this.wallTouch, this.kickLock) && !(this.wallTouch && onto(this.wallTouch.hit));
+      const C = MOVE.wallKick.chimney;
+      // P5-076: the chimney flight follows the wall ahead (pressed into it once there); it ends over that wall's top, on
+      // the next kick or after `C.flight` s.
+      const fl = this.chimneyFlight;
+      if (fl) {
+        fl.t += dt;
+        const ahead = fl.t <= C.flight ? senseWall(ray, feet, [fl.dir], world.climbables, C.width) : null;
+        if (!ahead) this.chimneyFlight = null;
+        else fl.to = ahead;
+      }
       const v = Math.hypot(this.vel[0], this.vel[1]);
-      if (!sense.wallKick && sense.airJump && v > 0.2) {
-        const ahead = senseWall(ray, feet, [[this.vel[0] / v, this.vel[1] / v]], world.climbables, Math.min(WALL_SENSE.aheadMax, v * MOVE.wallKick.window));
+      const locked = (h: WallHit): boolean => this.kickLock !== null && sameWall(this.kickLock.hit, h);
+      const tw = this.wallTouch;
+      if (!sense.wallKick && kickPress) {
+        const flt = this.chimneyFlight;
+        if (flt) {
+          // Flying across: the press waits for the wall ahead. There it kicks (the window opened again for a rat pressed
+          // into it a while), or, near the top (the double jump alone clears it), it is the double jump up and over.
+          sense.airJump = false;
+          if (tw?.now === true && sameWall(tw.hit, flt.to)) {
+            if (onto(tw.hit)) sense.airJump = true;
+            else if (!locked(tw.hit)) {
+              this.wallTouch = { hit: tw.hit, age: 0, now: true };
+              sense.wallKick = true;
+            }
+          }
+        } else {
+          // In a chimney (sensed ahead, behind and to both sides): a press kicks the wall touched (its window is opened
+          // again), else darts to the wall the stick or the flight points at, or the nearer one.
+          const f = facingVec;
+          const prefer: [number, number] | null = len > 0.3 ? moveDir : v > 0.2 ? [this.vel[0] / v, this.vel[1] / v] : null;
+          const ch = senseChimney(ray, feet, [f, [-f[0], -f[1]], [f[1], -f[0]], [-f[1], f[0]]], world.climbables, prefer);
+          if (ch && tw?.now === true && (sameWall(tw.hit, ch.to) || sameWall(tw.hit, ch.other)) && !locked(tw.hit) && !onto(tw.hit)) {
+            this.wallTouch = { hit: tw.hit, age: 0, now: true };
+            sense.wallKick = true;
+          } else if (ch && !locked(ch.to) && !onto(ch.to)) {
+            const dir: [number, number] = [-ch.to.normal[0], -ch.to.normal[1]];
+            const a = this.vel[0] * dir[0] + this.vel[1] * dir[1];
+            if (Math.hypot(this.vel[0] - a * dir[0], this.vel[1] - a * dir[1]) < C.axial) {
+              this.chimneyFlight = { dir, along: C.seek, to: ch.to, t: 0 };
+              this.kickBufT = Math.max(this.kickBufT, MOVE.wallKick.buffer);
+              sense.airJump = false;
+            }
+          }
+        }
+      }
+      if (!sense.wallKick && !this.chimneyFlight && sense.airJump && v > 0.2) {
+        const ahead = senseWall(ray, feet, [[this.vel[0] / v, this.vel[1] / v]], world.climbables, Math.min(WALL_SENSE.aheadMax, v * MOVE.wallKick.buffer));
         if (ahead && !onto(ahead) && !(this.kickLock && sameWall(this.kickLock.hit, ahead))) sense.airJump = false;
       }
-    } else this.wallTouch = null;
+    } else {
+      this.wallTouch = null;
+      this.chimneyFlight = null;
+    }
     // P2-175: the stick held toward the facing, as a ledge grab wants it (the lip catch in `moveFree` reads it).
     this.lipStick = len > 0.3 && moveDir[0] * facingVec[0] + moveDir[1] * facingVec[1] > 0.5;
     if (this.mode === 'air' && this.ledgeLock <= 0 && world && len > 0.3 && moveDir[0] * facingVec[0] + moveDir[1] * facingVec[1] > 0.5) {
@@ -1275,6 +1340,7 @@ export class PlayerSystem {
     }
 
     this.bufferT = Math.max(0, this.bufferT - dt);
+    this.kickBufT = Math.max(0, this.kickBufT - dt);
     // On a balance line too (P2-158): squeak (its noise sounds on the line's surface) and interact, but no hide prompt.
     if ((this.mode === 'ground' || this.mode === 'balance' || this.mode === 'swim') && !held) this.interactAndSqueak(feet);
     else if (this.mode === 'hide' && this.hiding && this.hiding.t >= HIDE.tuck) {
@@ -1751,6 +1817,13 @@ export class PlayerSystem {
       this.groundAcc = g.acc;
       this.turnKindNow = g.turn;
       this.turnSide = g.side;
+    } else if (air && this.chimneyFlight) {
+      // P5-076: a chimney flight goes across whatever the stick says; the stick only drifts it along the walls.
+      const k = stick ? (speed * mag) / len : 0;
+      this.vel = chimneyVel(this.vel, this.chimneyFlight.dir, this.chimneyFlight.along, [dx * k, dz * k], dt);
+      this.turnRate = 0;
+      this.groundAcc = 0;
+      this.turnKindNow = 'none';
     } else {
       if (stick) {
         const target = Math.atan2(dx, dz);
@@ -2112,7 +2185,8 @@ export class PlayerSystem {
         this.jumpKind = 'double';
         this.jumpCut = false;
         this.airJumps = 0;
-        this.bufferT = 0;
+        // P5-076: a chimney flight goes on (it presses the rat onto the top of the wall ahead).
+        this.bufferT = this.kickBufT = 0;
         this.fallSpeed = 0;
         this.flipT = MOVE.double.flip;
         this.animator.clips.play('flip');
@@ -2150,6 +2224,15 @@ export class PlayerSystem {
         this.kickCtl = MOVE.wallKick.control;
         this.kickLock = { hit, t: MOVE.wallKick.lock };
         this.wallTouch = null;
+        this.kickBufT = 0;
+        // P5-076: a wall facing this one across a chimney: the kick flies to it whatever the stick says.
+        this.chimneyFlight = null;
+        if (this.ctx) {
+          const W = MOVE.wallKick.chimney.width;
+          const f0 = this.pos3();
+          const across = senseWall((o, d, m, solid) => this.physics.raycastWorld(o, d, m, solid), f0, [hit.normal], this.ctx.climbables, W - BODY_REACH);
+          if (across && facesAcross(across, hit) && across.dist + hit.dist <= W + 1e-6) this.chimneyFlight = { dir: [hit.normal[0], hit.normal[1]], along: MOVE.wallKick.out, to: across, t: 0 };
+        }
         // Claws on the wall: the scuff and its noise are the wall's surface (TECH.md "Stealth balance": 1.0 m on tile).
         this.sfx('sfx_rat_wall_kick_scuff', undefined, hit.surface);
         this.ctx?.bus.emit('noise:emit', { kind: 'jump', pos: [...hit.point], radius: MOVE_NOISE.wallKick * SURFACE_INFO[hit.surface].loud * this.tuning.noiseMul, surface: hit.surface, source: 'player' });
@@ -4700,6 +4783,8 @@ export class PlayerSystem {
     this.surfaceDriver.reset();
     this.kick = [0, 0];
     this.wallTouch = this.kickLock = null;
+    this.chimneyFlight = null;
+    this.kickBufT = 0;
     this.kickCtl = 0;
     this.pushDir = [0, 0];
     this.waterCarry = [0, 0];
@@ -4863,6 +4948,7 @@ export class PlayerSystem {
       knockedOut: this.knockedOut,
       airJumps: this.airJumps,
       wallTouch: this.mode === 'air' && kickable(this.wallTouch, this.kickLock) && this.wallTouch ? Math.round(this.wallTouch.age * 1000) / 1000 : null,
+      chimney: this.chimneyFlight !== null,
       flipping: this.flipT > 0,
       landClip: LAND_CLIPS.find((c) => this.animator.clips.isPlaying(c)) ?? null,
       wading: this.wading?.zone.id ?? null,

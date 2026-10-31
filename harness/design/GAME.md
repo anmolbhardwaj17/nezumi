@@ -40,7 +40,7 @@ Den (hub between missions: talk, cook, shop, upgrade) -> mission briefing (Ginko
 | Sneak | Slow, quiet, smaller vision profile. |
 | Jump | Variable height: tap 0.20 m, hold 0.50 m. Double jump with a flip adds 0.25 m. Coyote time and jump buffer. Committed jumps with limited air control (Weighty default, 2026-10-09). |
 | Ledge grab | Automatic when a ledge top is within reach in the air; pull up, shimmy, drop. |
-| Wall kick | Kick off a plain wall in the air; chain up between two close walls. |
+| Wall kick | Kick off a plain wall in the air: jump at it holding forward, press Jump again on the touch. Chain up between two close walls (a chimney) with the Jump button only: each press in the air near a wall kicks to the other wall, the game picks the side, and A or D are never needed (P5-076). A press up to 0.25 s early still counts. |
 | Balance | Run along wires, ropes, chopsticks and pipes without falling while the stick points along the line. |
 | Swing | Grab a hanging cord in the air, pump (the stick forward and back with the swing), release (jump) to fly across a gap. Sprint climbs up the cord, sneak down; sneak held at its bottom lets go. |
 | Slide | Slide down pipes, gutters and rails; jump off with the speed. |
