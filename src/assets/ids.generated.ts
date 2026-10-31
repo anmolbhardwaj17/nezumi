@@ -667,6 +667,7 @@ export const Sfx_IDS = [
   'sfx_sentry_whistle',
   'sfx_shelf_rattle_items',
   'sfx_shield_block_clang',
+  'sfx_shield_parry_ring',
   'sfx_shiro_bell_tick',
   'sfx_shutter_roll_up',
   'sfx_sign_tilt_groan',

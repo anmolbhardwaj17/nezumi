@@ -4,7 +4,7 @@ import { renderPromptText } from '../glyphs/draw';
 import type { GlyphSource } from '../glyphs/context';
 import { promptTextLabel } from '../glyphs/promptText';
 import { projectToScreen, ratOverlaps, type HudItemRect, type Rect } from './layout';
-import { FIGHT_ROWS, type FightHud, type FightRowId } from './fightState';
+import { FIGHT_ROWS, SHIELD_ROWS, type FightHud, type FightRowId } from './fightState';
 
 /**
  * P4-067 the HUD's fight layer (Anmol 2026-10-27: "no controls were shown, I did not know how to attack"):
@@ -17,6 +17,8 @@ import { FIGHT_ROWS, type FightHud, type FightRowId } from './fightState';
  * - Health pips over each rival fighting Haru (solid for health left, hollow for lost, so never colour alone), a "Stunned"
  *   tag in the finisher window and a red warning mark through a telegraph. Kept off the rat's screen box.
  * - A short pop over the rat: "Perfect dodge" and "Finisher".
+ * - P5-012: with the bottle-cap shield in the gadget slot a Block row ("Hold {block} Block"), lit while the guard is up; pops
+ *   "Perfect block" and "Guard down" (the stamina ran out).
  */
 export interface CombatHudFrame {
   camera: THREE.Camera;
@@ -121,7 +123,9 @@ export function createCombatHud(parent: HTMLElement, glyphs: GlyphSource): Comba
       strip.classList.toggle('counter', counter);
       kicker.textContent = counter ? 'Counter now' : fr.lesson ? 'Lesson' : 'Fight';
       for (const r of rows) {
-        r.row.classList.toggle('lit', fr.lesson === r.id || (counter && r.id === 'lunge'));
+        // P5-012: the Block row only with the shield in the gadget slot; lit while the guard is up.
+        r.row.hidden = SHIELD_ROWS.includes(r.id) && f?.shield !== true;
+        r.row.classList.toggle('lit', fr.lesson === r.id || (counter && r.id === 'lunge') || (r.id === 'block' && f?.guard === true));
         const tired = r.id === 'lunge' && f !== null && !f.lungeReady && !counter;
         r.row.classList.toggle('tired', tired);
         r.subEl.textContent = tired ? 'too tired: get your breath back' : r.id === 'bite' && (f?.chain ?? 0) >= 2 ? 'next one finishes' : r.sub;
@@ -220,7 +224,7 @@ export function createCombatHud(parent: HTMLElement, glyphs: GlyphSource): Comba
     },
     describe() {
       return {
-        strip: strip.hidden ? null : { kicker: kicker.textContent, away: stripAway, lifted: stripLifted, rows: rows.map((r) => ({ id: r.id, label: r.label, sub: r.subEl.textContent, lit: r.row.classList.contains('lit'), tired: r.row.classList.contains('tired') })) },
+        strip: strip.hidden ? null : { kicker: kicker.textContent, away: stripAway, lifted: stripLifted, rows: rows.filter((r) => !r.row.hidden).map((r) => ({ id: r.id, label: r.label, sub: r.subEl.textContent, lit: r.row.classList.contains('lit'), tired: r.row.classList.contains('tired') })) },
         foes: shown.map((s) => ({ ...s })),
         pop: popEl.hidden ? null : popText,
         lesson: lessonShown,

@@ -15839,6 +15839,20 @@
    ],
    "_note": "P4-007, keyboard: a debug save after M18 with the Thread-Line in the gadget slot and both throwables owned (the pellet in the pouch). In the den hub (throwing off there) at Denki's bench E opens the workshop: Gadgets (Thread-Line, Equipped), then the Pouch heading with the Pepper Pellet (In pouch) and the Firecracker (shot throw_workshop_pouch). Enter on the Firecracker: Uses per job: 1, Put in the pouch; Enter: the save's pouch is the firecracker, the gadget slot keeps the Thread-Line, the row says In pouch (shot throw_workshop_page), the region's ready throwable is the firecracker. Escape twice closes it."
   },
+ {
+  "name": "shield_workshop",
+  "lockstep": true,
+  "steps": [
+   {
+    "wait": 500
+   },
+   {
+    "script": "harness/verify/scripts/shield_workshop.js",
+    "timeout": 180000
+   }
+  ],
+  "_note": "P5-012, keyboard: a debug save with the Thread-Line in the gadget slot and the bottle-cap shield owned (a spring, a magnet, 100 cheese). At Denki's bench E opens the workshop: Gadgets with the Thread-Line (Equipped) and the Bottle-cap Shield with its icon (shot shield_workshop_list). Enter on the shield: Perfect block window: 0.2 s, the controls line from the live bindings quoted per device (keyboard Q, mouse RMB, pad LB: summary.prompts), the Wider parry window row and Put in the gadget slot. Enter: the save's slot is the shield, the row says In your gadget slot (Equipped), the player holds the shield with the cap on his foreleg (shot shield_workshop_page). The upgrade built: 0.3 s on the page and on the player. Back on the list the shield is Equipped and the Thread-Line is not. Escape twice closes it."
+ },
   {
    "name": "rooftops_route_a",
    "lockstep": true,
@@ -18017,6 +18031,111 @@
    ],
    "_note": "P5-011 the sneak takedown on Weighty at camp_lab's takedown station by the west lantern: a grunt standing its post 0.4 m ahead with its back to Haru (staged at the first action), sneak, an attack tap at 100 ms. 6 frames every 140 ms of sim from 160 ms (seq_takedown_<pose>_<n>; the press is 100 ms in, the bite lands 0.22 s after it): 1 the spring toward its left shoulder, jaw open, 2 up over the shoulder onto the nape, 3 the jaws shut on the nape, a worry, the grunt's knees going, 4 to 6 Haru letting go and standing beside it, the grunt slumped flat (legs splayed, head down to one side); no paw, snout or body of Haru inside the grunt."
   },
+ {
+  "name": "shield_lab",
+  "lockstep": true,
+  "steps": [
+   {
+    "wait": 500
+   },
+   {
+    "call": "loadRegion",
+    "args": [
+     "combat_lab",
+     {
+      "time": "night",
+      "weather": "clear"
+     }
+    ],
+    "timeout": 30000
+   },
+   {
+    "waitFor": "window.__nezumi.debug.state().region === 'combat_lab'",
+    "timeout": 10000
+   },
+   {
+    "settle": 0.8
+   },
+   {
+    "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+    "timeout": 5000
+   },
+   {
+    "script": "harness/verify/scripts/shield_lab.js",
+    "timeout": 600000
+   }
+  ],
+  "_note": "P5-012 the bottle-cap shield in combat_lab on Weighty, input only (staging: the gadget slot, respawns, health refills and the rival spawns). 1. Five seeds (the grunts' ids seed their brains): two grunts and a bot that holds block once it has seen a rat's red telegraph flash for 0.2 s (a human's reaction) and keeps it up through that strike, facing it with a small stick push, and otherwise taps attack (bites, the combo's finisher); it never dodges. Every fight must end won on 2 pips or more (5 of 5; metrics.bot quotes the time, pips, blocks, perfect blocks, side hits, hurts, hits, finishers per seed). 2. A perfect block: the rat is in stagger and stunned on the next frame (metrics.bot[].perfect), a finisher lands in the 0.8 s window (finisherAfterPerfect), the world slows (slowmo 0.3x0.15s). Shots shield_lab_guard (the raised guard, the floor arc, the Block row lit), shield_lab_perfect (the Perfect block pop). 3. A novice who holds block all the time (no attack, no dodge, no stick) against two grunts for up to 40 s: he loses at least a quarter of the stamina bar (no refill while the guard is up) and is hit (metrics.holder: stamina low, blocks, drops, side hits, hurts, pips)."
+ },
+ {
+  "name": "move_seq_block",
+  "lockstep": true,
+  "steps": [
+   {
+    "wait": 500
+   },
+   {
+    "call": "loadRegion",
+    "args": [
+     "camp_lab",
+     {
+      "time": "night",
+      "weather": "clear"
+     }
+    ],
+    "timeout": 30000
+   },
+   {
+    "waitFor": "window.__nezumi.debug.state().region === 'camp_lab'",
+    "timeout": 10000
+   },
+   {
+    "settle": 0.8
+   },
+   {
+    "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+    "timeout": 5000
+   },
+   {
+    "eval": "window.__nezumi.debug.region('movePreset', {name: 'weighty'})"
+   },
+   {
+    "eval": "[window.__nezumi.debug.region('gadget', {owned: ['thread_line', 'bottlecap_shield'], equipped: 'bottlecap_shield'}), window.__nezumi.debug.ui('setting', {path: 'access.subtitles', value: false})]"
+   },
+   {
+    "sequence": "block",
+    "station": "block",
+    "frames": 6,
+    "every": 100,
+    "start": 150,
+    "poses": [
+     "side",
+     "three_quarter"
+    ],
+    "actions": [
+     {
+      "at": 0,
+      "eval": "window.__nezumi.debug.region('rivals', {op: 'spawn', rats: [{id: 'seq_grunt', at: [-5.22, 0, 0.94], yaw: -Math.PI / 2, aware: true, hold: 120}]})"
+     },
+     {
+      "at": 20,
+      "eval": "[window.__nezumi.debug.region('rivals', {op: 'windup', id: 'seq_grunt', attack: 'bite'}), window.__nezumi.debug.region('rivals', {op: 'hold', id: 'seq_grunt', sec: 0})]"
+     },
+     {
+      "at": 260,
+      "input": "block",
+      "value": true
+     },
+     {
+      "at": 1000,
+      "input": "block",
+      "value": false
+     }
+    ]
+   }
+  ],
+  "_note": "P5-012 the bottle-cap shield's perfect block on Weighty at camp_lab's block station (the takedown spot by the west lantern; cameras block_side from his left, block_three_quarter from his front left), HUD on, subtitles off: a grunt 0.4 m in front facing Haru in a stare down (staged at the first action), its bite forced at 20 ms (the red flash; the stare down ends so the bite can land), block held from 260 ms (so the bite lands about 0.15 s after the raise: a perfect block). 6 frames every 100 ms of sim from 150 ms (seq_block_<pose>_<n>): 1 the red flash, the cap on the lowered foreleg; 2 the foreleg coming up with the cap; 3 the guard up (the cap facing the grunt, the 120 degree floor arc), the snap; 4 the clang (the arc flashing gold, the Perfect block pop), the grunt knocked back; 5 and 6 the grunt staggering, stunned. The rat_sockets shot shows the cap on the foreleg at rest."
+ },
   {
    "name": "region_leak_camp_lab",
    "steps": [

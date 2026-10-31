@@ -33,6 +33,8 @@ export const ACTION_DEFS = {
   throw: { kind: 'button' },
   dodge: { kind: 'button' },
   attack: { kind: 'button' },
+  /** P5-012: hold to raise the bottle-cap shield (when it is the gadget in the slot). One button, no combo. */
+  block: { kind: 'button' },
   pause: { kind: 'button' },
   ui_up: { kind: 'button' },
   ui_down: { kind: 'button' },

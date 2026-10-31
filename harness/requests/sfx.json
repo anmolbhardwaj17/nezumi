@@ -289,7 +289,8 @@
       "mood": null,
       "used_by": [
         "M38",
-        "M40"
+        "M40",
+        "M33"
       ],
       "priority": 1,
       "created": "2026-10-29T09:17:54.901Z",
@@ -5353,6 +5354,21 @@
       ],
       "priority": 2,
       "created": "2026-10-31T00:13:15.892Z"
+    },
+    {
+      "id": "sfx_shield_parry_ring",
+      "desc": "a bright ringing ping of a crimped metal bottle cap hit at the perfect moment, a clean high ring that decays for half a second, close",
+      "prompt": null,
+      "duration_s": 0.7,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M33",
+        "M38",
+        "M40"
+      ],
+      "priority": 2,
+      "created": "2026-10-31T01:11:34.791Z"
     }
   ]
 }

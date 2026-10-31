@@ -196,4 +196,29 @@ describe('called off (P3-035)', () => {
     expect(ev.some((e) => e.kind === 'beaten')).toBe(false);
     expect(b.step(DT, { dist: 0.5 }).intent).toMatchObject({ phase: 'flee', move: 'away' });
   });
+
+  it('P5-012: a perfect block (parry) staggers the striker 0.8 s, gives the token back and counts its strike as a miss', () => {
+    const g = new FightGroup('g');
+    const b = new FightBrain('parry_a', 'grunt', g);
+    b.force('bite');
+    const ev = run(g, [b], DOBU.bite.windup + 0.05, () => 0.36);
+    expect(ev.some((x) => x.e.kind === 'strike')).toBe(true);
+    expect(b.phase).toBe('strike');
+    const out: BrainEvent[] = [];
+    b.parry(0.8, out);
+    expect(out).toContainEqual({ kind: 'recover', attack: 'bite', hit: false });
+    expect(b.phase).toBe('stagger');
+    expect(b.holdsToken).toBe(false);
+    expect(b.jawsOpen).toBe(false);
+    expect(b.health).toBe(b.maxHealth);
+    // Still staggered just short of 0.8 s, back to circling just after.
+    run(g, [b], 0.78, () => 0.36);
+    expect(b.phase).toBe('stagger');
+    run(g, [b], 0.04, () => 0.36);
+    expect(b.phase).toBe('circle');
+    // Only a strike can be parried.
+    const c = new FightBrain('parry_b', 'grunt', new FightGroup('h'));
+    c.parry(0.8);
+    expect(c.phase).toBe('approach');
+  });
 });

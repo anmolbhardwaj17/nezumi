@@ -1,3 +1,4 @@
+import { defaultBindings, isPadSource, primarySource, sourceLabel } from '../../core/input';
 import type { GadgetRow, UpgradeRow } from '../../meta/workshop';
 import { el, iconImg } from '../menu/dom';
 import type { MenuItem, MenuPage } from '../menu/model';
@@ -39,6 +40,14 @@ export interface WorkshopPage {
   describe(): Record<string, unknown>;
 }
 
+/**
+ * P5-012: a gadget's controls on its page, from the live bindings ("Hold Q or RMB to raise it, LB on a pad."): every key and
+ * mouse button bound, then the pad button in the pad's own family. Only gadgets listed here get the line.
+ */
+const GADGET_CONTROLS: Record<string, { action: 'block'; text: string }> = {
+  bottlecap_shield: { action: 'block', text: 'Hold {k} to raise it' },
+};
+
 /** "a spring, an LED bead and a wire coil" from part names ("Spring", "LED bead", "Wire coil"). */
 const listWords = (names: readonly string[]): string => {
   const a = names.map((n) => {
@@ -49,6 +58,17 @@ const listWords = (names: readonly string[]): string => {
 };
 
 export function createWorkshopPage(parent: HTMLElement, opts: WorkshopPageOptions): WorkshopPage {
+  const controlsLine = (id: string): string | null => {
+    const c = GADGET_CONTROLS[id];
+    if (!c) return null;
+    const b = opts.input.getBindings?.() ?? defaultBindings();
+    const keys = b[c.action].map((x) => x.source).filter((src) => !isPadSource(src) && !src.startsWith('act:'));
+    const pad = primarySource(b, c.action, 'gamepad');
+    const fam = opts.input.padFamily === 'playstation' || opts.input.padFamily === 'generic' ? opts.input.padFamily : 'xbox';
+    const k = keys.map((src) => sourceLabel(src, fam)).join(' or ');
+    return `${c.text.replace('{k}', k || '?')}${pad ? `, ${sourceLabel(pad, fam)} on a pad` : ''}.`;
+  };
+
   const header = (title: string, quote: boolean) => (): HTMLElement => {
     const wrap = el('div', 'brief-head');
     const top = el('div', 'shop-top');
@@ -141,6 +161,9 @@ export function createWorkshopPage(parent: HTMLElement, opts: WorkshopPageOption
     if (!g) return { id: `gadget_${id}`, title: 'Gadget', header: header('Gadget', false), items: [{ kind: 'button', id: 'gadget_back', label: 'Back', run: () => void shell.stack.cancel() }] };
     const items: MenuItem[] = [{ kind: 'note', id: 'gadget_desc', label: g.desc }];
     for (const [i, s] of g.stats.entries()) items.push({ kind: 'note', id: `gadget_stat_${i}`, label: s });
+    // P5-012: how to use it, with the buttons bound now.
+    const how = controlsLine(g.id);
+    if (how) items.push({ kind: 'note', id: 'gadget_controls', label: how });
     items.push({ kind: 'heading', id: 'h_upgrades', label: 'Upgrades' });
     if (g.upgrades.length === 0) items.push({ kind: 'note', id: 'no_upgrades', label: 'Denki has no upgrade for this one yet.' });
     for (const u of g.upgrades) items.push(...upgradeItems(u, g.icon));

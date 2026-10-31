@@ -260,7 +260,7 @@ describe('InputManager', () => {
     const m = new InputManager(rebindButton(defaultBindings(), 'squeak', 0, 'key:KeyM'));
     const dev = new FakeDevice();
     m.addDevice(dev);
-    dev.values = { 'key:KeyQ': 1 };
+    dev.values = { 'key:KeyV': 1 };
     m.poll(0.016);
     expect(m.down('squeak')).toBe(false);
     dev.values = { 'key:KeyM': 1 };

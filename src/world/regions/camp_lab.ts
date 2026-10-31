@@ -350,6 +350,8 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
     // P5-011: the takedown frame sequence's station (Haru behind the grunt) and the pacing lab's wait spot.
     s_takedown: { pos: v(CAMP_LAB.takedown.station.rat), yaw: Math.PI / 2 },
     td_wait: { pos: v(CAMP_LAB.takedown.wait), yaw: Math.PI / 2 },
+    // P5-012: the shield's frame sequence (move_seq_block): Haru on the takedown spot, a grunt 0.42 m in front facing him.
+    s_block: { pos: v(CAMP_LAB.takedown.station.rat), yaw: Math.PI / 2 },
   };
 
   return {
@@ -370,6 +372,9 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
       takedown_side: { pos: [-4.86, 0.13, 1.22], target: [-5.2, 0.05, 0.95] },
       takedown_three_quarter: { pos: [-5.5, 0.36, 0.5], target: [-5.2, 0.04, 0.96] },
       takedown_pace: { pos: [2.25, 0.3, -2.8], target: [2.88, 0.03, -2.02] },
+      // P5-012 the shield station: a profile of the pair from Haru's left (the cap's side), and a three quarter from his front left.
+      block_side: { pos: [-5.43, 0.1, 0.42], target: [-5.43, 0.05, 0.94] },
+      block_three_quarter: { pos: [-5.3, 0.17, 0.6], target: [-5.6, 0.05, 0.94] },
     },
     practicals,
     exposureBoost: CAMP_LAB.exposureBoost,

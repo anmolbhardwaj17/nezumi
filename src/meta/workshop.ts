@@ -29,7 +29,7 @@ interface RawUpgrade {
   cost: number;
   parts: string[];
   desc?: string;
-  effect?: { hook_range?: number; uses?: number };
+  effect?: { hook_range?: number; uses?: number; parry_window?: number };
 }
 
 const GADGETS = itemsJson.gadgets as RawGadget[];
@@ -39,6 +39,9 @@ const PART_NAMES = (itemsJson as { part_names?: Record<string, string> }).part_n
 
 /** The Thread-Line's hook range without an upgrade (m): the same as `MOVE.thread.range` (moveTuning.ts). */
 export const BASE_HOOK_RANGE = 3;
+
+/** P5-012: the bottle-cap shield's perfect block window without an upgrade (s): the same as `SHIELD.perfect` (systems/shield.ts). */
+export const BASE_PARRY_WINDOW = 0.2;
 
 /** Every part id, in items.json order. */
 export const partIds = (): readonly string[] => PART_IDS;
@@ -120,6 +123,16 @@ export function hookRange(save: Pick<SaveData, 'gadgets'>): number {
 }
 
 /**
+ * P5-012: the bottle-cap shield's perfect block window on this save (s): Denki's Wider parry window (`effect.parry_window`)
+ * once built, else the base 0.2 s.
+ */
+export function parryWindow(save: Pick<SaveData, 'gadgets'>): number {
+  let w = BASE_PARRY_WINDOW;
+  for (const u of UPGRADES) if (u.gadget === 'bottlecap_shield' && u.effect?.parry_window !== undefined && upgradeBuilt(save, u.id)) w = Math.max(w, u.effect.parry_window);
+  return w;
+}
+
+/**
  * P4-007: how many of a throwable Haru carries on a job: items.json `uses_per_mission` (pellets 2, the firecracker 1), or a
  * built upgrade's `effect.uses` (Third pellet: 3). 0 for anything that is not a throwable.
  */
@@ -134,6 +147,7 @@ export function throwUses(save: Pick<SaveData, 'gadgets'> | null, id: string): n
 /** The gadget's numbers shown on its page. Gadgets without a built system yet show none. */
 function gadgetStats(save: Pick<SaveData, 'gadgets'>, g: RawGadget): string[] {
   if (g.id === 'thread_line') return [`Hook range: ${hookRange(save)} m`];
+  if (g.id === 'bottlecap_shield') return [`Perfect block window: ${parryWindow(save)} s`];
   if (isThrowableId(g.id)) return [`Uses per job: ${throwUses(save, g.id)}`];
   if (g.uses_per_mission !== undefined) return [`Uses per job: ${g.uses_per_mission}`];
   return [];
@@ -212,7 +226,8 @@ export function buildUpgrade<T extends Pick<SaveData, 'cheese' | 'parts' | 'gadg
 
 /**
  * Puts an owned gadget in Haru's slot (null empties it). P4-007: a throwable goes in the pouch instead (the gadget slot keeps
- * the Thread-Line). Returns a new gadgets record, or null for a gadget not owned.
+ * the Thread-Line). P5-012: the slot holds one gadget (the Thread-Line, the shield or the magnet): putting one in takes the
+ * other out. Returns a new gadgets record, or null for a gadget not owned.
  */
 export function equipGadget(gadgets: SaveData['gadgets'], id: string | null): SaveData['gadgets'] | null {
   if (id !== null && !gadgets.owned.includes(id)) return null;

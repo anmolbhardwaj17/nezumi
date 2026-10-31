@@ -53,6 +53,8 @@ const WHISKER_SEGS = 3;
 export { STANCE_DROP, CHEST_SHARES, chestShares, HEAD_SHARES } from './clips/rig';
 /** Share of the tail's swing (its rest yaw) taken at the root joint, the rest bends along the tail (P2-055). */
 const TAIL_ROOT_BEND = 0.45;
+/** P5-012: the arm gear's seat: off the forearm bone's axis out to the rat's left (m at scale 1, the leg's half thickness), and how far from the elbow toward the wrist (share). */
+const ARM_GEAR = { out: 0.0042, at: 0.25, guardAt: 0.85, guardOut: 0.004 } as const;
 /** Distance of the tail socket from the tail base at tailLength 1 (m, model space): where the bandage sits. */
 const TAIL_SOCKET_AT = 0.083;
 
@@ -154,6 +156,8 @@ export class RatModel {
   private readonly ordered: THREE.Bone[];
   private readonly quat4 = new Float64Array(4);
   private readonly cosmetics = new Map<SocketName, Cosmetic>();
+  /** P5-012: gear strapped to the left foreleg (the bottle-cap shield), riding the forearm bone, or null. */
+  private armGear: Cosmetic | null = null;
   /** Rest landmarks measured on this rat's field (eyes, brow, mouth, whisker pad). */
   readonly landmarks: RatLandmarks;
   /**
@@ -1119,6 +1123,45 @@ export class RatModel {
     return this.cosmetics.get(slot);
   }
 
+  /**
+   * P5-012: straps gear to the outside of the left forearm (the bottle-cap shield; not a cosmetic slot: it is the gadget),
+   * replacing (and disposing) what was there; null takes it off. The gear's object sits at the forearm's middle, its +y out
+   * to the rat's left (the side of the leg), +z along the forearm toward the paw.
+   */
+  setArmGear(gear: Cosmetic | null): void {
+    if (this.armGear) {
+      this.armGear.object.removeFromParent();
+      this.armGear.dispose();
+      this.armGear = null;
+    }
+    if (!gear) return;
+    const a = this.rest['forearmL'] as V;
+    const b = this.rest['pawL'] as V;
+    const k = ARM_GEAR.at;
+    const mid: V = [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+    const o = gear.object;
+    // The bone's rest frame is the model's (identity rest rotations, the rig scaled as a whole): the middle of the forearm, outside.
+    o.position.set(mid[0] - a[0] + ARM_GEAR.out, mid[1] - a[1], mid[2] - a[2]);
+    // +y out to the left (+x), +z down the forearm toward the paw.
+    const along = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize();
+    const out = new THREE.Vector3(1, 0, 0);
+    const side = new THREE.Vector3().crossVectors(out, along).normalize();
+    const zz = new THREE.Vector3().crossVectors(side, out).normalize();
+    o.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(side, out, zz));
+    o.userData['restQuat'] = o.quaternion.clone();
+    o.userData['restPos'] = o.position.clone();
+    // Where the raised guard holds it: out at the wrist (the paw holds the strap), along the forearm in the bone's frame.
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+    o.userData['guardPos'] = o.position.clone().addScaledVector(along, len * (ARM_GEAR.guardAt - k)).add(new THREE.Vector3(ARM_GEAR.guardOut, 0, 0));
+    this.bone('forearmL').add(o);
+    this.armGear = gear;
+  }
+
+  /** P5-012: the gear on the left foreleg now (the shield cap), or null. */
+  get armGearObject(): THREE.Object3D | null {
+    return this.armGear?.object ?? null;
+  }
+
   /** World position of a socket (for tests and debug). */
   socketWorld(slot: SocketName, out = new THREE.Vector3()): THREE.Vector3 {
     this.rig.updateMatrixWorld(true);
@@ -1477,6 +1520,7 @@ export class RatModel {
 
   dispose(): void {
     for (const slot of [...this.cosmetics.keys()]) this.setCosmetic(slot, null);
+    this.setArmGear(null);
     for (const d of this.disposables) d.dispose();
     this.mesh.skeleton.dispose();
     this.object.removeFromParent();

@@ -131,7 +131,7 @@ import { HazardSystem } from './hazards/hazardSystem';
 import { HazardView, hazardPin } from './hazards/hazardView';
 import type { GasCloudSpec } from '../systems/hazards';
 import { equippedGadget, pouchItem, type SaveData } from '../meta/save';
-import { hookRange, throwUses } from '../meta/workshop';
+import { hookRange, parryWindow, throwUses } from '../meta/workshop';
 import { ThrowPouch, isThrowItem, type ThrowItem } from '../systems/throwables';
 import { ThrowSystem } from './throwables/throwSystem';
 import type { SwingCord } from '../systems/swing';
@@ -710,9 +710,10 @@ export class RegionRuntime {
     this.throwSave = { gadgets: sv.gadgets };
     // P4-010: playing as another rat (young Tetsu) the slot is empty whatever the save or the mission says.
     const id = loadoutFor(p.model.params.id, this.lentGadget, equippedGadget(sv.gadgets)).gadget;
-    // P3-018: Denki's Long line upgrade reaches hooks 4 m away instead of 3.
+    // P3-018: Denki's Long line upgrade reaches hooks 4 m away instead of 3. P5-012: his Wider parry window, 0.3 s.
     const range = hookRange(sv);
-    if (p.equippedGadget !== id || p.threadRange !== range) p.setGadget(id, { hookRange: range });
+    const parry = parryWindow(sv);
+    if (p.equippedGadget !== id || p.threadRange !== range || p.parryWindow !== parry) p.setGadget(id, { hookRange: range, parryWindow: parry });
   }
 
   /** Puts the equipped cosmetics from the save on the player's rat (`ratModel.setCosmetic`). */
@@ -2091,6 +2092,8 @@ export class RegionRuntime {
         lamps: findSentryLamps(built.root),
         // The guards' cone colour rule (P2-025).
         coneTint: (built.exposureBoost ?? 1) > CONE_TUNED_BOOST && this.currentVariant().time !== 'day' ? CONE_TUNED_BOOST / (built.exposureBoost ?? 1) : 1,
+        // P5-012: Haru's bottle-cap shield judges a strike before its damage.
+        guard: (kind, from, by) => this.player?.guardStrike(kind, from, by) ?? 'none',
       });
     }
     return this.rivals;
@@ -5594,15 +5597,17 @@ export class RegionRuntime {
       // P3-017: read the Thread-Line state (the gadget in the slot, what it aims at, the line in flight or held, the zip
       // slide). With `owned` (ids) and or `equipped` (an id or null) it is a stage (setup, never whitelisted for the
       // autopilot): the save's gadgets are set, and the slot follows.
-      if (this.saveStore && (Array.isArray(a['owned']) || 'equipped' in a)) {
+      // P5-012: `upgrades` ({id: level}) stages built upgrades too (the shield's Wider parry window).
+      if (this.saveStore && (Array.isArray(a['owned']) || 'equipped' in a || (a['upgrades'] && typeof a['upgrades'] === 'object'))) {
         this.saveStore.update((d) => {
           if (Array.isArray(a['owned'])) d.gadgets.owned = (a['owned'] as unknown[]).map(String);
           if ('equipped' in a) d.gadgets.equipped = typeof a['equipped'] === 'string' ? a['equipped'] : null;
+          if (a['upgrades'] && typeof a['upgrades'] === 'object') d.gadgets.upgrades = { ...d.gadgets.upgrades, ...(a['upgrades'] as Record<string, number>) };
         });
         this.applyGadget();
       }
       const g = this.saveStore?.get().gadgets ?? null;
-      return { ok: true, save: g ? { owned: g.owned, equipped: g.equipped } : null, ...(this.player?.gadgetInfo() ?? {}) };
+      return { ok: true, save: g ? { owned: g.owned, equipped: g.equipped, upgrades: { ...g.upgrades } } : null, ...(this.player?.gadgetInfo() ?? {}), shield: this.player?.shieldInfo() ?? null };
     }
     if (cmd === 'cameraSees' && Array.isArray(a['point'])) return this.cameraSees(a['point'] as [number, number, number]);
     if (cmd === 'playerLoadout') {
@@ -5749,7 +5754,8 @@ export class RegionRuntime {
     if (foes.length === 0 && this.fightIds.size === 0) return null;
     const on = this.fightIds.size > 0 || near;
     const ratLock = lock && foes.some((f) => f.id === lock.id) ? lock : null;
-    return { on, lock: ratLock, foes, counter: c.counter, lungeReady: (snap.stamina ?? 1) >= MOVE.combat.lunge.stamina - 1e-6, chain: c.chain };
+    const sh = p.shieldInfo();
+    return { on, lock: ratLock, foes, counter: c.counter, lungeReady: (snap.stamina ?? 1) >= MOVE.combat.lunge.stamina - 1e-6, chain: c.chain, shield: sh.equipped, guard: sh.up };
   }
 
   /** P4-057: what the goal ring shows now (debug and the HUD's describe). */
@@ -6153,12 +6159,13 @@ export class RegionRuntime {
     return this.physics?.colliderCount() ?? 0;
   }
 
-  playerSnapshot(): (PlayerSnapshot & { variant: string; light: number; health: { pips: number; max: number; fight: boolean }; combat: { act: string; t: number; sinceDodge: number | null; lock: string | null; chain: number; counter: boolean; perfect: boolean } }) | undefined {
+  playerSnapshot(): (PlayerSnapshot & { variant: string; light: number; health: { pips: number; max: number; fight: boolean }; combat: { act: string; t: number; sinceDodge: number | null; lock: string | null; chain: number; counter: boolean; perfect: boolean }; shield: { equipped: boolean; up: boolean; upT: number | null; window: number; blocks: number; perfects: number } }) | undefined {
     const p = this.player;
     const h = this.health;
     if (!p) return undefined;
     const c = p.combatInfo();
-    return { ...p.snapshot(), variant: p.model.params.id, light: Number(this.lightSampler.level.toFixed(3)), health: { pips: h.pips, max: h.max, fight: this.fighting }, combat: { act: c.act, t: c.t, sinceDodge: c.sinceDodge, lock: c.lock, chain: c.chain, counter: c.counter, perfect: c.perfect } };
+    const sh = p.shieldInfo();
+    return { ...p.snapshot(), variant: p.model.params.id, light: Number(this.lightSampler.level.toFixed(3)), health: { pips: h.pips, max: h.max, fight: this.fighting }, combat: { act: c.act, t: c.t, sinceDodge: c.sinceDodge, lock: c.lock, chain: c.chain, counter: c.counter, perfect: c.perfect }, shield: { equipped: sh.equipped, up: sh.up, upT: sh.upT, window: sh.window, blocks: sh.blocks, perfects: sh.perfects } };
   }
 
   /** P2-027 (the wardrobe preview): puts the player at `feet` facing `yaw` (a turn where he stands), camera behind him. */

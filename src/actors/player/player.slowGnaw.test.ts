@@ -107,8 +107,8 @@ describe('slow gnaw on the move_course pages (P4-004)', () => {
 });
 
 describe('slow gnaw input (P4-004): one button, no new binding', () => {
-  it('the action list is unchanged and gnaw keeps one key and one pad button', () => {
-    expect(ACTION_IDS).toEqual(['move', 'look', 'sprint', 'sneak', 'jump', 'rear', 'interact', 'gnaw', 'squeak', 'gadget', 'throw', 'dodge', 'attack', 'pause', 'ui_up', 'ui_down', 'ui_left', 'ui_right', 'ui_confirm', 'ui_cancel', 'ui_fullscreen']);
+  it('the action list (P5-012 added block) and gnaw keeps one key and one pad button', () => {
+    expect(ACTION_IDS).toEqual(['move', 'look', 'sprint', 'sneak', 'jump', 'rear', 'interact', 'gnaw', 'squeak', 'gadget', 'throw', 'dodge', 'attack', 'block', 'pause', 'ui_up', 'ui_down', 'ui_left', 'ui_right', 'ui_confirm', 'ui_cancel', 'ui_fullscreen']);
     const b = defaultBindings();
     expect(b.gnaw).toHaveLength(2);
   });

@@ -17,8 +17,8 @@ const page = () => (ui().pause || {}).page;
 const item = (id) => (ui().pause || { items: [] }).items.find((i) => i.id === id);
 // Row counts per page (P2-075 added Fullscreen to the pause menu and Graphics, Controller rumble and Rumble strength to Controls;
 // P2-059 added Camera follow to Controls, P2-101 Movement feel, P2B-012 Ambience to Audio, P2B-025 Camera raindrops to Accessibility,
-// P4-007 Throw to Key bindings).
-const ROWS = { pause: 5, settings: 6, settings_audio: 6, settings_graphics: 3, settings_controls: 10, settings_access: 8, settings_bindings: 12 };
+// P4-007 Throw to Key bindings, P5-012 Block to Key bindings).
+const ROWS = { pause: 5, settings: 6, settings_audio: 6, settings_graphics: 3, settings_controls: 10, settings_access: 8, settings_bindings: 13 };
 const rowsOk = (want) => {
   const p = ui().pause;
   const n = p ? p.items.length : -1;
@@ -156,7 +156,7 @@ try {
   if (!(await moveTo('bindings'))) return fail('could not focus Key bindings');
   await key('Enter');
   if (page() !== 'settings_bindings') return fail(`expected bindings, got ${page()}`);
-  rowsOk(['bind_rear', 'bind_reset']);
+  rowsOk(['bind_rear', 'bind_block', 'bind_reset']);
   if (!(await moveTo('bind_interact'))) return fail('could not focus the interact row');
   await key('Enter');
   if (!ui().pause.capturing) return fail('rebind did not start capturing');
@@ -175,10 +175,13 @@ try {
   // P2-056: the page lists Rear up (R, the left stick press) and it rebinds like the others.
   const rows = (ui().pause.items || []).filter((i) => String(i.id).startsWith('bind_') && i.id !== 'bind_reset').map((i) => i.id);
   log.push(`binding rows ${rows.join(' ')}`);
-  // P4-007 added Throw (T, the middle mouse button, the D-pad up).
-  if (rows.length !== 10) return fail(`expected 10 binding rows, got ${rows.length}: ${rows.join(' ')}`);
+  // P4-007 added Throw (T, the middle mouse button, the D-pad up); P5-012 Block (Q, LB; squeak moved to V).
+  if (rows.length !== 11) return fail(`expected 11 binding rows, got ${rows.length}: ${rows.join(' ')}`);
   const thr = item('bind_throw');
   if (!thr || thr.label !== 'Throw' || thr.key !== 'T' || thr.pad !== 'Up') return fail(`Throw row wrong: ${JSON.stringify(thr)}`);
+  const blk = item('bind_block');
+  if (!blk || blk.label !== 'Block' || blk.key !== 'Q' || blk.pad !== 'LB') return fail(`Block row wrong: ${JSON.stringify(blk)}`);
+  if (item('bind_squeak')?.key !== 'V') return fail(`Squeak row wrong: ${JSON.stringify(item('bind_squeak'))}`);
   const rear = item('bind_rear');
   if (!rear || rear.label !== 'Rear up' || rear.key !== 'R' || rear.pad !== 'LS') return fail(`Rear up row wrong: ${JSON.stringify(rear)}`);
   if (!(await moveTo('bind_rear'))) {

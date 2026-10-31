@@ -40,10 +40,13 @@ describe('labels', () => {
     const r = applyRebind(b, 'rear', 'key:KeyT');
     expect(r.ok).toBe(true);
     expect(actionLabel(r.map, 'rear', 'keyboard')).toBe('T');
-    // No pad button is shared by two gameplay actions.
+    // No pad button is shared by two gameplay actions. P5-012: block shares the gadget button (the slot holds one gadget: with
+    // the shield in it the gadget button does nothing else, with the Thread-Line block does nothing).
     const used = new Map<string, string>();
+    const slotPair = (x: string, y: string | undefined): boolean => (x === 'block' && y === 'gadget') || (x === 'gadget' && y === 'block');
     for (const a of REBINDABLE_ACTIONS) for (const x of b[a]) {
       if (!x.source.startsWith('pad:')) continue;
+      if (slotPair(a, used.get(x.source))) continue;
       expect(used.get(x.source), `${a} and ${used.get(x.source)} share ${x.source}`).toBeUndefined();
       used.set(x.source, a);
     }
@@ -75,6 +78,25 @@ describe('labels', () => {
     expect(sourceGlyph('mouse:3', 'keyboard').shape).toEqual({ kind: 'mouse', button: 'other' });
     expect(actionLabel(b, 'dodge', 'gamepad')).toBe('RB');
     expect(actionLabel(b, 'attack', 'gamepad')).toBe('RT');
+  });
+  it('block (P5-012): Q, the right mouse button and LB, a hold button, rebindable; squeak moved to V; only the gadget button is shared', () => {
+    const b = defaultBindings();
+    expect(b.block.map((x) => x.source)).toEqual(['key:KeyQ', 'mouse:2', 'pad:b4']);
+    expect(b.block.every((x) => x.type === 'button')).toBe(true);
+    expect(actionLabel(b, 'block', 'keyboard')).toBe('Q');
+    expect(actionLabel(b, 'block', 'gamepad')).toBe('LB');
+    expect(sourceLabel('mouse:2')).toBe('RMB');
+    expect(actionLabel(b, 'squeak', 'keyboard')).toBe('V');
+    expect(actionName('block')).toBe('Block');
+    expect(REBINDABLE_ACTIONS).toContain('block');
+    for (const other of [...REBINDABLE_ACTIONS, 'attack', 'pause'] as const) {
+      if (other === 'block' || other === 'gadget') continue;
+      for (const x of b[other]) expect(b.block.some((y) => y.source === x.source), `block and ${other} share ${x.source}`).toBe(false);
+    }
+    // Rebinding the key leaves the mouse and pad ones.
+    const r = applyRebind(b, 'block', 'key:KeyH');
+    expect(r.ok).toBe(true);
+    expect(r.map.block.map((x) => x.source)).toEqual(['key:KeyH', 'mouse:2', 'pad:b4']);
   });
   it('throw (P4-007): a key, a mouse button and a pad button, with glyphs, shared with no other gameplay action', () => {
     const b = defaultBindings();
@@ -139,12 +161,12 @@ describe('rebinding', () => {
   });
   it('persists only overrides and reloads them; bad storage gives defaults', () => {
     const s = mem();
-    const r = applyRebind(defaultBindings(), 'squeak', 'key:KeyV');
+    const r = applyRebind(defaultBindings(), 'squeak', 'key:KeyZ');
     saveBindings(r.map, s);
     expect(s.data.has(BINDINGS_KEY)).toBe(true);
-    expect(actionLabel(loadBindings(s), 'squeak', 'keyboard')).toBe('V');
+    expect(actionLabel(loadBindings(s), 'squeak', 'keyboard')).toBe('Z');
     s.data.set(BINDINGS_KEY, '{nope');
-    expect(actionLabel(loadBindings(s), 'squeak', 'keyboard')).toBe('Q');
+    expect(actionLabel(loadBindings(s), 'squeak', 'keyboard')).toBe('V');
     const bad = { getItem: () => { throw new Error('x'); }, setItem: () => { throw new Error('x'); } };
     expect(actionLabel(loadBindings(bad), 'jump', 'keyboard')).toBe('Space');
     expect(() => saveBindings(r.map, bad)).not.toThrow();

@@ -859,6 +859,7 @@ html[data-sub-size='large'] { --sub-size: 27px; }
 .hud-fight-row.lit { background: rgba(255, 158, 61, 0.16); border-left-color: var(--sodium); animation: hud-fight-lit 900ms ease-in-out infinite alternate; }
 .hud-fight-row.lit .hud-fight-sub { color: var(--sodium); }
 .hud-fight-row.tired { opacity: 0.5; }
+.hud-fight-row[hidden] { display: none; }
 .hud-fight-row.tired .hud-fight-sub { color: var(--lantern-red); }
 @keyframes hud-fight-lit { from { background: rgba(255, 158, 61, 0.1); } to { background: rgba(255, 158, 61, 0.26); } }
 /* Rival health over its head: diamonds (Haru's own pips are round), solid for health left, hollow for lost. */

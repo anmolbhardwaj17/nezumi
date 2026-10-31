@@ -31,6 +31,9 @@ export interface FightHud {
   lungeReady: boolean;
   /** Bites landed in a row (the combo: the next attack after `chain` 2 is the finisher). */
   chain: number;
+  /** P5-012: the bottle-cap shield is the gadget in the slot (the strip's Block row shows), and its guard is up now. */
+  shield?: boolean;
+  guard?: boolean;
 }
 
 /** Rivals within `show` m get pips; a hunting one within `near` m (or an open fight) puts the strip up. */
@@ -43,6 +46,11 @@ export const FIGHT_ROWS = [
   { id: 'lunge', text: 'Hold {attack} Lunge', sub: 'costs stamina' },
   // P4-090: a braced grunt blocks lone bites (P4-082); the combo's finisher or a counter breaks the guard.
   { id: 'guard', text: 'Break his guard', sub: 'finish the combo or counter' },
+  // P5-012: only with the bottle-cap shield in the gadget slot (`FightHud.shield`).
+  { id: 'block', text: 'Hold {block} Block', sub: 'raise it as he flashes red' },
 ] as const;
+
+/** P5-012: strip rows shown only with the shield in the gadget slot. */
+export const SHIELD_ROWS: readonly FightRowId[] = ['block'];
 
 export type FightRowId = (typeof FIGHT_ROWS)[number]['id'];

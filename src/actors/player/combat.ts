@@ -186,6 +186,12 @@ export const steppingIn = (s: CombatState): boolean => s.act === 'bite' && s.ste
 /** P4-067: the counter window after a perfect dodge is open (a lunge now is a counter). */
 export const counterOpen = (s: CombatState): boolean => s.perfect && s.act === 'none' && s.sinceDodge <= COMBAT.perfect.window + 1e-9;
 
+/**
+ * P5-012: the shield's guard may come up now: no act, a bite past its hit window, or a lunge's recovery after a hit (the
+ * dodge's rule; never in a dodge, a dash or the opening a missed lunge leaves). Raising it ends the act.
+ */
+export const guardFree = (s: CombatState): boolean => s.act === 'none' || (s.act === 'bite' && s.t > COMBAT.bite.hitTo) || (s.act === 'recover' && !s.missed);
+
 /** Ends whatever act runs (the rat left the floor, was stunned, knocked out or teleported). */
 export function cancelCombat(s: CombatState): void {
   s.act = 'none';

@@ -57,6 +57,8 @@ export interface RivalSystemEnv {
   /** P5-006 camp: the region's pooled sentry lamp lights (`addSentryLamps`), the cones' colour factor. */
   lamps?: readonly THREE.SpotLight[];
   coneTint?: number;
+  /** P5-012: Haru's bottle-cap shield judges a strike before its damage (`RivalEnv.guard`). */
+  guard?(kind: 'bite' | 'lunge', from: Vec3Tuple, by: string): 'none' | 'block' | 'perfect';
 }
 
 interface GroupState {
@@ -173,6 +175,7 @@ export class RivalSystem {
         floorY: this.env.floorY,
         cones: () => this.conesOn,
         ...(this.env.coneTint !== undefined ? { coneTint: this.env.coneTint } : {}),
+        ...(this.env.guard ? { guard: this.env.guard } : {}),
       });
       // A tail spawned while no rat tails him starts a fresh trail from where he stands.
       if (spec.tail && (!this.trail || !this.rats.some((r) => r.mode === 'tail'))) this.startTrail();

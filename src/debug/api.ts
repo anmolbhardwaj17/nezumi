@@ -95,6 +95,8 @@ export interface PlayerFacts {
   health?: { pips: number; max: number; fight: boolean };
   /** P3-014: Haru's combat act now (none, dodge, bite, lunge, recover), its time and the time since the last dodge ended. */
   combat?: { act: string; t: number; sinceDodge: number | null; lock?: string | null; chain?: number; counter?: boolean; perfect?: boolean };
+  /** P5-012: the bottle-cap shield's guard. */
+  shield?: { equipped: boolean; up: boolean; upT: number | null; window: number; blocks: number; perfects: number };
 }
 
 export interface NezumiDebugState {
@@ -148,6 +150,7 @@ export interface NezumiDebugState {
     health?: { pips: number; max: number; fight: boolean };
     /** P3-014: the combat act now (none, dodge, bite, lunge, recover), its time, the time since the last dodge ended (s). */
     combat?: { act: string; t: number; sinceDodge: number | null; lock?: string | null; chain?: number; counter?: boolean; perfect?: boolean };
+    shield?: { equipped: boolean; up: boolean; upT: number | null; window: number; blocks: number; perfects: number };
   };
   /** Rapier collider debug draw is on. */
   colliders?: boolean;
@@ -373,6 +376,7 @@ export function installDebugApi(host: DebugHost, version: string): NezumiApi {
                   ...(p.wading !== undefined ? { wading: p.wading, waterDepth: p.waterDepth ?? 0, waterCarry: p.waterCarry ?? [0, 0] } : {}),
                   ...(p.health ? { health: { ...p.health } } : {}),
                   ...(p.combat ? { combat: { ...p.combat } } : {}),
+                  ...(p.shield ? { shield: { ...p.shield } } : {}),
                 },
               }
             : {}),

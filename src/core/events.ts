@@ -53,6 +53,12 @@ export interface GameEvents {
   'player:combat': { act: 'dodge' | 'bite' | 'lunge' | 'takedown'; phase: 'start' | 'hit' | 'miss' | 'perfect' | 'block'; target?: string; pos: Vec3Tuple; kind?: string; cost?: number; chain?: number };
   /** P3-013: damage asked for while the dodge's invulnerable window ran was ignored (M17's "dodge ok", M49's dodged pounce). */
   'player:dodged': { source: string; pos: Vec3Tuple };
+  /**
+   * P5-012 the bottle-cap shield's guard: `up` and `down` (held and let go, or an attack took it down), `drop` (the stamina
+   * ran out), `block` (a strike `by` a rat spent on the cap: its `kind` and stamina `cost`), `perfect` (a perfect block: no
+   * cost, the rat staggers), `open` (a strike came while up from the `side` or from `behind`: the cap did nothing).
+   */
+  'player:shield': { phase: 'up' | 'down' | 'drop' | 'block' | 'perfect' | 'open'; by?: string; kind?: 'bite' | 'lunge'; cost?: number; miss?: 'side' | 'behind'; pos: Vec3Tuple };
   /** P3-013: a bite or lunge reached a fight target (`landed` false when the target refused it, a rival dodging). */
   /** P4-067: `finisher` (a hit on a stunned rat ends it), `lunge` the lunge's kind, `knock` m/s, `stop` the hit stop (s). */
   'fight:hit': { target: string; by: string; kind: 'bite' | 'lunge'; n: number; pos: Vec3Tuple; landed: boolean; finisher?: boolean; lunge?: string; knock?: number; stop?: number; /** P4-082: the bite met the rat's guard (no damage). */ blocked?: boolean; /** P4-082: the lunge broke a guard. */ guardBreak?: boolean };
@@ -296,7 +302,8 @@ export interface GameEvents {
    * P3-014: a rival's attack moved on: `windup` (the telegraph: a rear back before a bite, a crouch before a lunge),
    * `strike`, then `hit` (it bit Haru) or `miss`; `dodged` (Haru dodged it). Scripts assert attacks from these.
    */
-  'rival:attack': { id: string; kind: 'bite' | 'lunge'; phase: 'windup' | 'strike' | 'hit' | 'miss' | 'dodged'; pos: Vec3Tuple };
+  /** P5-012: `blocked` (it met Haru's shield) and `parried` (a perfect block: it staggers, open to a finisher). */
+  'rival:attack': { id: string; kind: 'bite' | 'lunge'; phase: 'windup' | 'strike' | 'hit' | 'miss' | 'dodged' | 'blocked' | 'parried'; pos: Vec3Tuple };
   /** P3-014: a rival says a bark: the CH2 line `CH2_bark_<archetype>_<state>` (dobu_grunt: alert, fight, hurt, lost, back_to_work). */
   'rival:bark': { id: string; archetype: string; state: string };
   /** P3-014: a rival cannot reach Haru: `why` too_big (only `gap`, a squeeze gap, leads to him) or no_path. */

@@ -85,12 +85,29 @@ export interface RatMotion {
   /** P4-072: stamina run out: the trot gets the tired look (`applyTired`), eased in and out over `TIRED.fade` s. */
   tired?: boolean;
   /**
+   * P5-012: 0..1 the shield guard (the owner eases it): the left foreleg, with the bottle cap strapped to it, comes up in
+   * front of the chest over the walking IK (`GUARD_ARM`); the other three legs keep walking.
+   */
+  guard?: number;
+  /**
    * P4-072: the top speed of the sprint now (m/s; 0 or left out when not sprinting). A sprint capped low (a balance line,
    * wading, a slow buff) gallops on a short stride (`gallopStride`); the speeding up and slowing down of a full sprint keep
    * the full stride.
    */
   sprintTop?: number;
 }
+
+/**
+ * P5-012 the shield guard's left foreleg (euler YXZ in each bone's rest frame, rad): the shoulder and the upper arm swing
+ * forward and in, the forearm comes up across the front of the chest (the cap on its outside faces the foe), the paw curls.
+ * Set after the foot IK, so the raised leg leaves the walk to the other three.
+ */
+export const GUARD_ARM: ReadonlyArray<readonly [string, number, number, number]> = [
+  ['shoulderL', -0.15, 0, -0.05],
+  ['upperArmL', -0.95, 0.1, -0.16],
+  ['forearmL', -0.62, 0, 0],
+  ['pawL', 0.35, 0, 0],
+];
 
 /** P4-072: head lift (rad, nose up) on the gallop while carrying, the carry trot's own lift (`GAITS.carry.headDown`). */
 export const CARRY_GALLOP_HEAD = 0.25;
@@ -757,6 +774,9 @@ export class RatAnimator {
     this.surface.applyTrunk(this.out.offset);
     this.loco.solve(h);
     this.surface.placeFeet(this.loco.weight);
+    // P5-012: the shield guard raises the left foreleg over the walking IK.
+    const gw = Math.min(1, Math.max(0, m.guard ?? 0));
+    if (gw > 1e-3) this.applyGuard(gw);
     // P2-062: on a round pole the paws and feet close round it from both sides (the climb pose's weight).
     if (cl?.kind === 'pole' && cl.radius !== undefined && this.climbWeight > 1e-3) {
       const o = this.model.object;
@@ -783,5 +803,19 @@ export class RatAnimator {
     // In the air the tail falls with the body (P2-127): the fall itself never swings it up.
     this.model.updateTail(h, state === 'air' && m.fall !== undefined ? { gravity: DEFAULT_TAIL_STEP.gravity + Math.max(0, m.fall) } : {});
     return state;
+  }
+
+  private readonly guardQ = new THREE.Quaternion();
+  private readonly guardE = new THREE.Euler(0, 0, 0, 'YXZ');
+
+  /** P5-012: the left foreleg toward the guard pose (`GUARD_ARM`) by weight `w`, over whatever the gait and the IK set. */
+  private applyGuard(w: number): void {
+    for (const [name, x, y, z] of GUARD_ARM) {
+      const b = this.model.bones[name];
+      if (!b) continue;
+      this.guardE.set(x, y, z, 'YXZ');
+      this.guardQ.setFromEuler(this.guardE);
+      b.quaternion.slerp(this.guardQ, w);
+    }
   }
 }

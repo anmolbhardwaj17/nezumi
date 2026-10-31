@@ -240,6 +240,24 @@ export class FightBrain {
   }
 
   /**
+   * P5-012: the strike met Haru's perfect block: no hit, the token goes back, it counts as a strike that missed (the miss
+   * event, the next attack's cooldown) and it staggers `stagger` s (the actor stuns it: open to a finisher).
+   */
+  parry(stagger: number, events: BrainEvent[] = []): void {
+    if (!this.alive || this.phase !== 'strike') return;
+    const a = this.attack ?? 'bite';
+    this.hit = false;
+    this.group.release(this.id);
+    events.push({ kind: 'recover', attack: a, hit: false });
+    this.n++;
+    this.cooldown = this.rand(3, DOBU.token.cooldown[0], DOBU.token.cooldown[1]);
+    this.attack = null;
+    this.staggerLen = stagger;
+    this.go('stagger', events);
+    this.t = 0;
+  }
+
+  /**
    * P3-035: called off (M20's grunts run when the thief has the capsule): the act in hand is cut, the token goes back and it
    * runs off like a beaten rat, but unhurt (no `beaten` event: it was not beaten).
    */

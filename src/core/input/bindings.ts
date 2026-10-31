@@ -78,7 +78,8 @@ export function defaultBindings(): BindingMap {
     rear: [key('KeyR'), pad(10)],
     interact: [key('KeyE'), pad(2)],
     gnaw: [key('KeyF'), pad(3)],
-    squeak: [key('KeyQ'), pad(1)],
+    // P5-012: squeak moved from Q to V (Q is the shield's block).
+    squeak: [key('KeyV'), pad(1)],
     gadget: [key('KeyG'), mouse(2), pad(4)],
     // P4-007: the throw on T, the middle mouse button and the pad's D-pad up (one press; in play the D-pad has no other use).
     throw: [key('KeyT'), mouse(1), pad(12)],
@@ -86,6 +87,10 @@ export function defaultBindings(): BindingMap {
     // dodge on X, the mouse's back side button and RB; attack on the left mouse button, B (for bite) and RT.
     dodge: [key('KeyX'), mouse(3), pad(5)],
     attack: [mouse(0), key('KeyB'), pad(7, 0.4)],
+    // P5-012: block (hold) on Q, the right mouse button and LB. The right mouse button and LB are the gadget button too: the
+    // gadget slot holds one gadget, and with the shield in it the gadget button has nothing else to do (with the Thread-Line
+    // in it, block does nothing). LT stays sprint (GAME.md asked for LT: a held LT could then never sprint with the shield).
+    block: [key('KeyQ'), mouse(2), pad(4)],
     pause: [key('Escape'), key('KeyP'), pad(9)],
     ui_up: [key('ArrowUp'), pad(12)],
     ui_down: [key('ArrowDown'), pad(13)],

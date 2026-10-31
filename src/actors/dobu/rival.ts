@@ -22,7 +22,11 @@ import type { Beam } from '../ai/beam';
 import { CAMP, CampMind, LampFlicker, PatrolRoute, PatrolWalker, campTuning, lampBeam, sweepYaw, type CampAct, type CampPeer, type LampPhase } from './camp';
 import { makeSentryHeadgear, SentryLampLight, type SentryHeadgear, type SentryLampPool } from './sentryLamp';
 import { TAKEDOWN, TakedownStun, type StunPhase, type TakedownSubject } from '../../systems/takedown';
+import { SHIELD } from '../../systems/shield';
 
+
+/** P5-012: a rat that met a perfect block is knocked back from Haru at this speed (m/s, it decays like any knockback). */
+const PARRY_KNOCK = 0.9;
 /**
  * P3-014 a Dobu-kai rival rat (GAME.md "Chapter 2 systems"; the move set is in `tuning.ts`): the shared rat rig with the
  * `dobu` variant, its own kinematic locomotion on the rat nav grid (`world/nav/ratGrid.ts`: walk, run, hop up 0.25 m, drop
@@ -137,6 +141,11 @@ export interface RivalEnv {
   cones?(): boolean;
   /** P5-006: the cones' colour factor (the guards' rule: 1 / the region's night exposure boost). */
   coneTint?: number;
+  /**
+   * P5-012: Haru's bottle-cap shield judges a strike of `kind` from this rat (at `from`, its feet) before any damage:
+   * `block` (spent on the cap), `perfect` (a perfect block: this rat staggers) or `none` (the damage goes on).
+   */
+  guard?(kind: 'bite' | 'lunge', from: Vec3Tuple, by: string): 'none' | 'block' | 'perfect';
 }
 
 export interface RivalInfo {
@@ -168,6 +177,9 @@ export interface RivalInfo {
   bitHaru: number;
   /** Strikes Haru rolled out of. */
   dodged: number;
+  /** P5-012: strikes spent on Haru's shield, and strikes it lost to a perfect block. */
+  shieldBlocked: number;
+  parried: number;
   /** P4-067: stunned by a lunge (the finisher window) and its seconds left; the coat's flash drawn now; seconds since a hit. */
   stunned: boolean;
   stun: number;
@@ -326,6 +338,9 @@ export class RivalRat implements FightTarget {
   private fightBarked = false;
   private hits = 0;
   private bitHaru = 0;
+  /** P5-012: strikes spent on Haru's shield, and strikes lost to his perfect block. */
+  private shieldBlocks = 0;
+  private parriedBy = 0;
   /** Haru rolled during this strike (a miss is then a dodge: `rival:attack` dodged, M17's dodge_ok). */
   private rolled = false;
   /** Strikes Haru dodged by rolling out of them. */
@@ -683,6 +698,36 @@ export class RivalRat implements FightTarget {
     if (!DOBU.guard.kinds.includes(this.ratKind)) return false;
     if (this.stunT > 0) return false;
     return !(this.brain.phase === 'recover' && !this.brain.hit);
+  }
+
+  /**
+   * P5-012: its strike met Haru's perfect block: no damage, the token goes back, it counts as a strike that missed, and it
+   * staggers `SHIELD.stagger` s stunned (a hit on it then is a finisher; its guard is open), knocked a little back from
+   * him. It stays wary after, as after any stun.
+   */
+  parried(): void {
+    if (!this.alive()) return;
+    const kind = this.brain.attack ?? 'bite';
+    const ev: BrainEvent[] = [];
+    this.brain.parry(SHIELD.stagger, ev);
+    this.stunT = SHIELD.stagger;
+    this.waryT = SHIELD.stagger + DOBU.guard.wary;
+    this.vel = [0, 0];
+    this.hop = null;
+    const f = this.env.foe();
+    if (f) {
+      const dx = this.pos[0] - f.pos[0];
+      const dz = this.pos[2] - f.pos[2];
+      const d = Math.hypot(dx, dz);
+      if (d > 1e-6) this.knock = [(dx / d) * PARRY_KNOCK, (dz / d) * PARRY_KNOCK];
+    }
+    this.parriedBy++;
+    if (this.telegraph) this.anim.clips.stop(this.telegraph);
+    this.telegraph = null;
+    this.anim.clips.stop('lunge');
+    this.anim.clips.play('stagger');
+    this.env.bus.emit('rival:attack', { id: this.id, kind, phase: 'parried', pos: r3(this.pos) });
+    this.handle(ev);
   }
 
   /** P4-082: a bite met the guard: no damage; it is shoved back along the bite (not while it winds up or strikes) and knows where Haru is. */
@@ -1841,10 +1886,22 @@ export class RivalRat implements FightTarget {
     const jz = this.pos[2] + Math.cos(this.yaw) * ahead;
     if (jawDistance([jx, jz], f) > DOBU.jaw.r + DOBU.haru.r || Math.abs(f.pos[1] - this.pos[1]) > 0.15) return;
     const kind = this.brain.attack ?? 'bite';
+    // P5-012: Haru's shield judges the strike first: a perfect block staggers this rat, a block spends it on the cap.
+    const guard = this.env.guard?.(kind, [...this.pos], this.id) ?? 'none';
+    if (guard === 'perfect') {
+      this.parried();
+      return;
+    }
     const ev: BrainEvent[] = [];
     this.brain.landed(ev);
     // The snout meets him: the snap stops dead (it never runs on into his body).
     this.vel = [0, 0];
+    if (guard === 'block') {
+      this.shieldBlocks++;
+      this.env.bus.emit('rival:attack', { id: this.id, kind, phase: 'blocked', pos: r3(this.pos) });
+      this.handle(ev);
+      return;
+    }
     this.bitHaru++;
     this.sfx('sfx_combat_bite');
     const n = kind === 'lunge' ? DOBU.lunge.damage : DOBU.bite.damage;
@@ -2024,6 +2081,8 @@ export class RivalRat implements FightTarget {
       hits: this.hits,
       bitHaru: this.bitHaru,
       dodged: this.dodgedBy,
+      shieldBlocked: this.shieldBlocks,
+      parried: this.parriedBy,
       stunned: this.stunned(),
       stun: Number(this.stunT.toFixed(3)),
       flash: { kind: this.flashShown.kind, k: Number(this.flashShown.k.toFixed(3)) },

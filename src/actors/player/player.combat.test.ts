@@ -398,3 +398,96 @@ describe('combat verbs in the player (P3-013)', () => {
     expect(w.starts.at(-1)?.act).toBe('bite');
   });
 });
+
+describe('bottle-cap shield in the player (P5-012)', () => {
+  const shieldRig = (o: Parameters<typeof rig>[0] = {}) => {
+    const r = rig(o);
+    const shield: string[] = [];
+    r.player.setGadget('bottlecap_shield');
+    // The rig's bus is private to it: listen through the context.
+    (r.player as unknown as { ctx: VerbContext }).ctx.bus.on('player:shield', (e) => shield.push(`${e.phase}${e.kind ? `:${e.kind}` : ''}${e.miss ? `:${e.miss}` : ''}`));
+    return { ...r, shield };
+  };
+
+  it('hold block raises the guard only with the shield in the slot; up, it walks at 0.6 of the speed, never sprints or dodges', () => {
+    const r = shieldRig();
+    r.input.inject('block', true);
+    r.tick(2);
+    expect(r.player.shieldInfo().up).toBe(true);
+    expect(r.shield).toContain('up');
+    // Walk with the guard up: the top speed is 0.6 of a walk; holding sprint does not sprint.
+    r.input.inject('move', [0, 1]);
+    r.input.inject('sprint', true);
+    r.tick(90);
+    const guarded = r.player.snapshot().speed;
+    expect(r.player.snapshot().sprinting).toBe(false);
+    r.input.inject('sprint', false);
+    r.input.inject('block', false);
+    r.tick(90);
+    const free = r.player.snapshot().speed;
+    expect(guarded / free).toBeGreaterThan(0.55);
+    expect(guarded / free).toBeLessThan(0.65);
+    r.input.inject('move', [0, 0]);
+    r.tick(60);
+    // No dodge while up.
+    r.input.inject('block', true);
+    r.tick(2);
+    r.press('dodge');
+    r.tick(3);
+    expect(r.player.combatInfo().act).toBe('none');
+    expect(r.starts.filter((s) => s.act === 'dodge')).toHaveLength(0);
+    // With the Thread-Line in the slot block does nothing.
+    r.input.inject('block', false);
+    r.tick(2);
+    r.player.setGadget('thread_line');
+    r.input.inject('block', true);
+    r.tick(3);
+    expect(r.player.shieldInfo().up).toBe(false);
+    expect(r.player.shieldInfo().gear.worn).toBe(false);
+  });
+
+  it('a strike in front is blocked for its stamina (a lunge shoves 0.4 m back); from the side or behind it is not', () => {
+    const r = shieldRig();
+    r.input.inject('block', true);
+    r.tick(30);
+    const s0 = r.player.snapshot().stamina ?? 1;
+    expect(r.player.guardStrike('bite', [0, 0, 0.4], 'g1')).toBe('block');
+    r.tick(1);
+    expect(s0 - (r.player.snapshot().stamina ?? 1)).toBeCloseTo(0.05, 3);
+    const z0 = r.player.snapshot().pos[2];
+    expect(r.player.guardStrike('lunge', [0.1, 0, 0.45], 'g1')).toBe('block');
+    r.tick(20);
+    expect(s0 - (r.player.snapshot().stamina ?? 1)).toBeCloseTo(0.2, 3);
+    expect(z0 - r.player.snapshot().pos[2]).toBeGreaterThan(0.36);
+    expect(z0 - r.player.snapshot().pos[2]).toBeLessThan(0.42);
+    const at = r.player.snapshot().pos;
+    expect(r.player.guardStrike('bite', [at[0] + 0.4, 0, at[2]], 'g2')).toBe('none');
+    expect(r.player.guardStrike('bite', [at[0], 0, at[2] - 0.4], 'g2')).toBe('none');
+    expect(r.shield.filter((x) => x.startsWith('open'))).toEqual(['open:bite:side', 'open:bite:behind']);
+    expect(r.feel.filter((f) => f.why === 'shield')).toHaveLength(2);
+  });
+
+  it('a raise within 0.2 s of the hit is a perfect block: no cost, a 0.15 s slow to 0.3; the guard drops at 0 stamina', () => {
+    const r = shieldRig();
+    r.tick(30);
+    r.input.inject('block', true);
+    r.tick(9);
+    const s0 = r.player.snapshot().stamina ?? 1;
+    expect(r.player.guardStrike('bite', [0, 0, 0.4], 'g1')).toBe('perfect');
+    expect(r.player.snapshot().stamina).toBeCloseTo(s0, 6);
+    expect(r.feel).toContainEqual({ kind: 'slowmo', sec: 0.15, why: 'perfect_block' });
+    expect(r.shield).toContain('perfect:bite');
+    // Lunges until the bar runs dry: the guard drops and the next strike is not blocked.
+    let n = 0;
+    while ((r.player.snapshot().stamina ?? 0) > 1e-6 && n < 20) {
+      expect(r.player.guardStrike('lunge', [0, 0, r.player.snapshot().pos[2] + 0.45], 'g1')).toBe('block');
+      r.tick(15);
+      n++;
+    }
+    expect(n).toBeGreaterThan(5);
+    r.tick(1);
+    expect(r.player.shieldInfo().up).toBe(false);
+    expect(r.shield).toContain('drop');
+    expect(r.player.guardStrike('bite', [0, 0, r.player.snapshot().pos[2] + 0.4], 'g1')).toBe('none');
+  });
+});

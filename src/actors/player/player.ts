@@ -56,10 +56,14 @@ import { findSlide, slideAt, slideLength, type SlideHit } from '../../systems/sl
 import { launcherNoise, launchVelocity, padUnder, type Launcher } from '../../systems/launcher';
 import { newSlide, slideTarget, slideVelocity, stepSlide, type SlideState, type SlideStepResult } from './slide';
 import type { FightBody, FightTarget } from '../../systems/fight';
-import { aimLunge, biteOpen, cancelCombat, COMBAT, counterOpen, dashing, dashSpeed, engaged, firstHit, invulnerable, jawVolume, landHit, lockTarget, lungeOpen, newCombat, peaceful, steppingIn, stepCombat, takedownBiteDue, takedownSpring, type CombatState } from './combat';
+import { aimLunge, biteOpen, cancelCombat, COMBAT, counterOpen, dashing, dashSpeed, engaged, firstHit, guardFree, invulnerable, jawVolume, landHit, lockTarget, lungeOpen, newCombat, peaceful, steppingIn, stepCombat, takedownBiteDue, takedownSpring, type CombatState } from './combat';
 import { biteSpot, napePoint, pickTakedown, snoutAt, TAKEDOWN, takedownNoise, type TakedownSubject } from '../../systems/takedown';
+import { bookBlock, guardLimits, judgeBlock, lowerShield, newShield, SHIELD, stepShield, type BlockResult, type ShieldState } from '../../systems/shield';
+import { ShieldGear } from './shieldView';
 
 const UP_AXIS = new THREE.Vector3(0, 1, 0);
+/** P5-012: how fast the raised guard squares up to the soft lock's rat (rad/s) while the stick is centred. */
+const GUARD_TURN = 6;
 /** Movement tunables in m/s (P2-057: they live in moveTuning.ts, the one tuning table). */
 export const PLAYER_SPEED = MOVE.speed;
 /** Speed factor while a bulky or any item is held in the mouth. */
@@ -570,6 +574,17 @@ export class PlayerSystem {
   private takedownPrompt: { id: string; pos: Vec3Tuple } | null = null;
   /** P3-013: hits this player landed (bites and lunges), for the probe. */
   combatHits = 0;
+  /**
+   * P5-012 bottle-cap shield (`systems/shield.ts`): the guard, the perfect block window from the save (Denki's Wider parry
+   * window: 0.3 s), a blocked lunge's shove back (direction, time into it), the heading to the soft lock's rat (the guard
+   * squares up to it), the drawn guard weight (render clock) and the cap and floor arc (`ShieldGear`).
+   */
+  private readonly shield: ShieldState = newShield();
+  private parryWin: number = SHIELD.perfect;
+  private shove: { dir: [number, number]; t: number } | null = null;
+  private lockYaw: number | null = null;
+  private guardW = 0;
+  private readonly shieldGear: ShieldGear;
 
   constructor(
     private readonly physics: PhysicsWorld,
@@ -599,6 +614,7 @@ export class PlayerSystem {
     this.surfaceDriver = new ClimbSurfaceDriver(this.animator.surface, this.model.params.scale);
     this.listen(ctx);
     this.object.add(this.model.object);
+    this.shieldGear = new ShieldGear(this.object, this.model);
     this.object.rotation.order = 'YXZ';
     this.object.position.copy(this.cur);
     this.object.rotation.y = yaw;
@@ -904,7 +920,23 @@ export class PlayerSystem {
     const footed = this.mode === 'ground' || this.mode === 'balance';
     // P2-062: the sprint climb (up only, not while sliding) spends stamina like a gallop.
     const climbSprint = this.mode === 'climb' && climbAxes().up > 0.15 && !this.input.down('sneak');
-    const wantsSprint = this.input.down('sprint') && (climbSprint || (!this.sneakWanted && len > 0.1 && footed));
+    // P5-012: the shield's guard (held `block`, the shield in the slot): up, no sprint, and the stamina does not refill.
+    const guardStep = stepShield(
+      this.shield,
+      {
+        want: this.gadget === SHIELD.id && this.input.down('block') && !this.knockedOut,
+        // Like a dodge, the guard may cut a bite past its hit window or a lunge's recovery after a hit (not a miss's opening).
+        can: this.mode === 'ground' && this.controller.grounded && !stunned && guardFree(this.combat) && this.gatherN === 0 && this.slipT <= 0 && this.rollT <= 0 && this.hideRequest === null,
+        exhausted: this.stamina.exhausted,
+      },
+      dt,
+    );
+    if (guardStep.raised) {
+      if (this.combat.act !== 'none') cancelCombat(this.combat);
+      this.ctx?.bus.emit('player:shield', { phase: 'up', pos: feet });
+    }
+    if (guardStep.lowered) this.ctx?.bus.emit('player:shield', { phase: guardStep.dropped ? 'drop' : 'down', pos: feet });
+    const wantsSprint = this.input.down('sprint') && guardLimits(this.shield.up).sprint && (climbSprint || (!this.sneakWanted && len > 0.1 && footed));
     const wasExhausted = this.stamina.exhausted;
     let sprintActive: boolean;
     if (this.mode === 'swim') {
@@ -915,6 +947,8 @@ export class PlayerSystem {
     } else {
       this.swimClock.drownT = 0;
       sprintActive = stepStamina(this.stamina, { dt, sprinting: wantsSprint, maxMul: this.tuning.staminaMaxMul, holdBreath: this.breathHold && !this.knockedOut });
+      // P5-012: holding the guard is effort: the bar waits to refill as after a sprint.
+      if (this.shield.up) this.stamina.delay = Math.max(this.stamina.delay, STAMINA.regenDelay);
     }
     if (wasExhausted !== this.stamina.exhausted) this.ctx?.bus.emit('stamina:exhausted', { exhausted: this.stamina.exhausted });
     this.sneaking = this.sneakWanted && footed;
@@ -1150,7 +1184,7 @@ export class PlayerSystem {
 
     // Rear up: only standing on the ground; any move input (or a jump, a verb) drops it at once.
     const wasReared = this.rear.up;
-    this.rear = stepRear(this.rear, { down: this.input.down('rear'), move: len, can: this.mode === 'ground' && this.controller.grounded && this.hideRequest === null && !stunned }, dt);
+    this.rear = stepRear(this.rear, { down: this.input.down('rear'), move: len, can: this.mode === 'ground' && this.controller.grounded && this.hideRequest === null && !stunned && !this.shield.up }, dt);
     const reared = this.rear.up;
     if (reared !== wasReared) this.ctx?.bus.emit('player:rear', { up: reared });
     // A landing this step may have just stunned the rat: it acts on that at once.
@@ -1264,6 +1298,7 @@ export class PlayerSystem {
     const lockable = targets.filter((t) => t.engaged?.() !== false).map((t) => t.body());
     const lock = canBite || this.mode === 'ground' ? lockTarget(feet, this.facing, lockable, this.lockId) : null;
     this.lockId = lock?.id ?? null;
+    this.lockYaw = lock?.yaw ?? null;
     const threat = this.ctx?.fightThreat?.() ?? null;
     // P5-011 sneak takedown: sneaking behind an unaware or suspicious rat within 0.5 m, attack springs at its nape (the prompt
     // shows from 0.8 m). Not while a takedown already runs.
@@ -1283,7 +1318,8 @@ export class PlayerSystem {
     const r = stepCombat(
       c,
       {
-        dodge: dodgeP,
+        // P5-012: no dodge while the shield's guard is up.
+        dodge: dodgeP && guardLimits(this.shield.up).dodge,
         attack: attackP,
         attackHeld: this.input.down('attack'),
         can,
@@ -1312,6 +1348,11 @@ export class PlayerSystem {
     if (r.start) {
       this.rear = newRear();
       this.recoverT = 0;
+      // P5-012: an attack takes the guard down for the act (held, it comes back up when the act ends).
+      if (this.shield.up) {
+        lowerShield(this.shield);
+        bus?.emit('player:shield', { phase: 'down', pos: this.pos3() });
+      }
       bus?.emit('player:combat', { act: r.start, phase: 'start', pos: this.pos3(), ...(r.start === 'lunge' ? { kind: c.lungeKind ?? 'dodge', cost: r.cost } : {}), ...(r.start === 'bite' ? { chain: c.chain } : {}), ...(r.start === 'takedown' && c.td ? { target: c.td.id, cost: 0 } : {}) });
     }
     if (r.start === 'dodge') {
@@ -1447,6 +1488,50 @@ export class PlayerSystem {
     return true;
   }
 
+  /**
+   * P5-012: a rival's strike of `kind` from a rat at `from` (its feet), `by` its id, reaches Haru: the shield's guard judges
+   * it (`judgeBlock`) before any damage. `block`: the strike is spent on the cap (its stamina cost; a lunge shoves Haru back
+   * 0.4 m; at 0 stamina the guard drops next step). `perfect`: no cost, the world slows to 0.3 for 0.15 s with a clang (the
+   * rival staggers itself). `none`: no shield, the guard down, or a hit from the side or behind; the damage goes on as before.
+   */
+  guardStrike(kind: 'bite' | 'lunge', from: Vec3Tuple, by: string): BlockResult {
+    if (this.gadget !== SHIELD.id || this.knockedOut || invulnerable(this.combat)) return 'none';
+    const feet = this.pos3();
+    const bus = this.ctx?.bus;
+    const j = judgeBlock(this.shield, { feet, facing: this.facing, from, kind, window: this.parryWin });
+    if (j.result === 'none') {
+      if (j.miss !== 'down') bus?.emit('player:shield', { phase: 'open', by, kind, miss: j.miss ?? undefined, pos: feet });
+      return 'none';
+    }
+    bookBlock(this.shield, j.result);
+    if (j.result === 'perfect') {
+      this.shieldGear.flash('perfect');
+      this.sfx('sfx_shield_parry_ring');
+      bus?.emit('player:shield', { phase: 'perfect', by, kind, cost: 0, pos: feet });
+      bus?.emit('fight:feel', { kind: 'slowmo', sec: SHIELD.slow.sec, k: SHIELD.slow.k, why: 'perfect_block' });
+      return 'perfect';
+    }
+    this.spendStamina(j.cost);
+    this.shieldGear.flash('block');
+    this.sfx('sfx_shield_block_clang');
+    if (kind === 'lunge') {
+      const dx = feet[0] - from[0];
+      const dz = feet[2] - from[2];
+      const l = Math.hypot(dx, dz);
+      this.shove = { dir: l > 1e-6 ? [dx / l, dz / l] : [-Math.sin(this.facing), -Math.cos(this.facing)], t: 0 };
+    }
+    bus?.emit('player:shield', { phase: 'block', by, kind, cost: j.cost, pos: feet });
+    bus?.emit('fight:feel', { kind: 'hitstop', sec: COMBAT.hitStop.block, why: 'shield' });
+    return 'block';
+  }
+
+  /** P5-012 debug read: the shield's guard (in the slot, up, how long, the perfect window, blocks and perfect blocks). */
+  shieldInfo(): { equipped: boolean; up: boolean; upT: number | null; fresh: boolean; window: number; blocks: number; perfects: number; shove: boolean; gear: { worn: boolean; arc: boolean; flash: string | null } } {
+    const s = this.shield;
+    const r = (x: number): number => Math.round(x * 1000) / 1000;
+    return { equipped: this.gadget === SHIELD.id, up: s.up, upT: Number.isFinite(s.upT) ? r(s.upT) : null, fresh: s.fresh, window: this.parryWin, blocks: s.blocks, perfects: s.perfects, shove: this.shove !== null, gear: this.shieldGear.info() };
+  }
+
   /** P3-014: the combat act under way (none, dodge, bite, lunge, recover): the rivals read whether Haru is rolling. */
   get combatAct(): string {
     return this.combat.act;
@@ -1547,7 +1632,8 @@ export class PlayerSystem {
     // P2-022: wading in a flow zone slows every ground speed, and the water carries the rat along (`waterCarry`).
     const water = air ? null : (this.ctx?.water?.(this.controller.feetPosition()) ?? null);
     this.wading = water;
-    const mul = this.tuning.speedMul * (this.carried ? CARRY_SPEED_MUL : 1) * (water ? water.slow : 1);
+    // P5-012: with the shield's guard up the rat walks at `SHIELD.walkMul` of his speed.
+    const mul = this.tuning.speedMul * (this.carried ? CARRY_SPEED_MUL : 1) * (water ? water.slow : 1) * (air ? 1 : guardLimits(this.shield.up).speedMul);
     let speed = (sprint ? PLAYER_SPEED.sprint : this.sneakWanted && !air ? PLAYER_SPEED.sneak : PLAYER_SPEED.walk) * mul;
     // In the air the top speed is the take off speed or a walk, whichever is more.
     if (air) speed = Math.max(PLAYER_SPEED.walk * mul, this.takeoffSpeed);
@@ -1682,6 +1768,21 @@ export class PlayerSystem {
       // P4-067: the soft lock turns the body onto the locked rat.
       const d = angleDelta(this.facing, cb.aim);
       const turn = Math.sign(d) * Math.min(Math.abs(d), COMBAT.lock.turn * dt);
+      this.facing += turn;
+      this.turnRate = turn / dt;
+    }
+    // P5-012: a blocked lunge shoves Haru back along the strike (eased out over `SHIELD.shoveTime`, the stick does not
+    // steer it); the raised guard squares up to the soft lock's rat while the stick is centred.
+    if (this.shove && !air && !dashing(cb)) {
+      const sh = this.shove;
+      const sp = dashSpeed(SHIELD.shove, SHIELD.shoveTime, sh.t, dt);
+      this.vel = [sh.dir[0] * sp, sh.dir[1] * sp];
+      sh.t += dt;
+      if (sh.t >= SHIELD.shoveTime - 1e-9) this.shove = null;
+    } else if (this.shove) this.shove = null;
+    if (!air && this.shield.up && !stick && this.lockYaw !== null && !dashing(cb)) {
+      const d = angleDelta(this.facing, this.lockYaw);
+      const turn = Math.sign(d) * Math.min(Math.abs(d), GUARD_TURN * dt);
       this.facing += turn;
       this.turnRate = turn / dt;
     }
@@ -2743,9 +2844,13 @@ export class PlayerSystem {
    * The gadget in Haru's slot (the save's equipped gadget, if owned), or null. Without the Thread-Line the `gadget` button
    * does nothing and no hook or zip line prompt shows.
    */
-  setGadget(id: string | null, opts: { hookRange?: number } = {}): void {
+  setGadget(id: string | null, opts: { hookRange?: number; parryWindow?: number } = {}): void {
     this.gadget = id;
     this.hookRange = opts.hookRange ?? MOVE.thread.range;
+    // P5-012: the shield's perfect window (Denki's upgrade) and the cap on the foreleg while it is in the slot.
+    this.parryWin = opts.parryWindow ?? SHIELD.perfect;
+    this.shieldGear.wear(id === SHIELD.id);
+    if (id !== SHIELD.id) lowerShield(this.shield);
     if (id !== THREAD_LINE) {
       this.threadAim = null;
       this.threadFire = null;
@@ -2754,6 +2859,11 @@ export class PlayerSystem {
 
   get equippedGadget(): string | null {
     return this.gadget;
+  }
+
+  /** P5-012: the shield's perfect block window now (s). */
+  get parryWindow(): number {
+    return this.parryWin;
   }
 
   /** P3-018: the Thread-Line's hook range now (m). */
@@ -3766,6 +3876,9 @@ export class PlayerSystem {
     if (animDt > 0) {
       this.object.updateMatrixWorld(true);
       this.chooseLook(animDt);
+      // P5-012: the guard pose eases up and down (`SHIELD.raiseTime`, `lowerTime`).
+      const gWant = this.shield.up ? 1 : 0;
+      this.guardW = gWant > this.guardW ? Math.min(1, this.guardW + animDt / SHIELD.raiseTime) : Math.max(0, this.guardW - animDt / SHIELD.lowerTime);
       const motion = (h: number): RatMotion => ({
         // The drawn body's own speed: held back at a wall it stands still while the capsule walks the last centimetres.
         speed: onCord || this.mode === 'slide' || this.mode === 'swim' ? 0 : driven ? this.speed3 : Math.max(0, this.velocity - this.noseRate),
@@ -3798,6 +3911,8 @@ export class PlayerSystem {
         sprintTop: this.sprinting && (this.mode === 'ground' || this.mode === 'balance') ? this.sprintTop : 0,
         // P4-072: run out of stamina the trot looks tired (head low, a pant), it does not cycle faster.
         tired: this.stamina.exhausted && (this.mode === 'ground' || this.mode === 'balance'),
+        // P5-012: the shield's guard raises the left foreleg.
+        guard: this.guardW,
       });
       // P2-123: the first pose at a new place (a spawn, a restart, a teleport) is settled at once: the verlet tail comes to
       // rest on the floor, the feet plant and the eases finish over a few 60 Hz frames here, so the pose a moment later no
@@ -3811,6 +3926,7 @@ export class PlayerSystem {
         this.foley.seenDowns = this.animator.loco.planner.downs;
       }
       this.animator.update(animDt, motion(animDt));
+      this.shieldGear.update(this.guardW, animDt);
       if (this.gaitProbe) this.recordGait(animDt);
       this.gripNow = this.readGrip();
       // P3-017: the Thread-Line in flight or reeling back runs from the paws; the reel back takes 0.12 s.
@@ -4375,6 +4491,8 @@ export class PlayerSystem {
     this.rear = newRear();
     cancelCombat(this.combat);
     this.combat.sinceDodge = Infinity;
+    lowerShield(this.shield);
+    this.shove = null;
     // A squeeze slot is too low to stand in: placed inside one, the rat is crawling through it.
     const inGap = this.ctx ? squeezeAt(this.ctx.squeezeGaps, feet, forwardOf(yaw), this.tuning.scale) : null;
     if (inGap && this.carried?.spec.carry?.bulky !== true) {
@@ -4595,6 +4713,8 @@ export class PlayerSystem {
     this.unlisten?.();
     this.unlisten = null;
     this.physics.removeRat(this.controller);
+    // P5-012: the cap and the floor arc are the player's (taken off a kept model too).
+    this.shieldGear.dispose();
     if (!o.keepModel) this.model.dispose();
     this.dust.dispose();
     this.object.removeFromParent();

@@ -4,6 +4,7 @@ import { CORD_RADIUS, cordThroughPaws, earGap, probePose, propClearance, type Pr
 import { heroProbe, runAnatomyMeasure } from '../../actors/rat/lab/anatomyProbe';
 import { buildGaitCourse, LAB_SURFACES, LAB_WIRE, labGround, lanePose, laneLead, type LabSurface } from '../../actors/rat/lab/gaitCourse';
 import { balanceHalf } from '../../systems/balance';
+import { ShieldGear } from '../../actors/player/shieldView';
 import { CORNER_NAMES, cornerDef, cornerFrame, cornerMeshes, isCornerName, type CornerDef, type CornerName } from '../../actors/rat/lab/cornerCourse';
 import { CornerRun, type CornerFrameStats } from '../../actors/rat/lab/cornerProbe';
 import type { BuildContext, BuiltRegion, RegionModule } from '../region';
@@ -101,6 +102,12 @@ interface HeroOpts {
    * beside Haru. Ignored for a moving or climbing hero.
    */
   beside?: string;
+  /**
+   * P5-012: the bottle-cap shield on the left foreleg (default: with `cosmetics: 'all'`), and the guard weight 0..1 (the
+   * raised foreleg, the cap facing forward, the floor arc).
+   */
+  shield?: boolean;
+  guard?: number;
 }
 
 /** P4-010 `beside`: how far the second rat stands from the hero (m) and how far the camera pulls back, per view. */
@@ -249,7 +256,13 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
     }
   };
 
+  /** P5-012: the hero's bottle-cap shield and its guard weight. */
+  let shieldGear: ShieldGear | null = null;
+  let heroGuard = 0;
   const clearRats = (): void => {
+    shieldGear?.dispose();
+    shieldGear = null;
+    heroGuard = 0;
     for (const r of rats) r.model.dispose();
     rats.length = 0;
     beside = null;
@@ -315,6 +328,11 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
     // P2-141: a variant's own outfit (Miso's apron and spectacles) unless the still asks for other cosmetics or none.
     const outfit = VARIANT_OUTFITS[variant];
     applyCosmetics(r.model, o.cosmetics ?? (outfit ? Object.fromEntries(outfit) : undefined));
+    if (o.shield ?? o.cosmetics === 'all') {
+      shieldGear = new ShieldGear(r.model.object, r.model);
+      shieldGear.wear(true);
+      heroGuard = Math.min(1, Math.max(0, o.guard ?? 0));
+    }
     if (o.climb === 'wall' || o.climb === 'pole') {
       // The rat faces the board or the pole (+z) with its feet point CLIMB_POSE.surface in front of the surface.
       climbKind = o.climb;
@@ -791,7 +809,8 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
       const climb = climbKind ? { kind: climbKind, surface: CLIMB_POSE.surface * r.model.params.scale, lift: CLIMB_POSE.lift * r.model.params.scale, ...(climbKind === 'pole' ? { radius: LAB_POLE.radius } : {}) } : null;
       // P2-061: on the wire lane the hero balances (feet closed in on the wire, tail held out against the lean).
       const balance = lane === 'wire' ? { on: 1, half: balanceHalf(LAB_WIRE.radius, r.model.params.scale) } : null;
-      r.anim.update(dt, { speed: moving ? speed : forced === 'climb' ? speed : 0, forced, turn: moving && !lane ? speed / radius : 0, lean, climb, balance });
+      r.anim.update(dt, { speed: moving ? speed : forced === 'climb' ? speed : 0, forced, turn: moving && !lane ? speed / radius : 0, lean, climb, balance, guard: heroGuard });
+      shieldGear?.update(heroGuard, dt);
       r.model.object.updateMatrixWorld(true);
       r.model.object.getWorldPosition(heroPos);
       r.model.object.getWorldQuaternion(heroQuat);

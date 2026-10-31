@@ -547,6 +547,11 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
       }
       if (e.phase === 'perfect') combat.pop('Perfect dodge', POP_MS, popNow());
     }),
+    // P5-012: the shield's perfect block and a guard dropped for want of stamina.
+    src.bus.on('player:shield', (e) => {
+      if (e.phase === 'perfect') combat.pop('Perfect block', POP_MS, popNow());
+      else if (e.phase === 'drop') combat.pop('Guard down', POP_MS, popNow());
+    }),
     src.bus.on('fight:hit', (e) => {
       if (e.by === 'haru' && e.landed && e.finisher) {
         if (src.finisherPop !== false) combat.pop('Finisher', POP_MS, popNow());
@@ -750,7 +755,8 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
       gadgetChip.replaceChildren();
       if (gadget) {
         const chip = hudChip(src.imageUrl(`icon_${gadget}`), unlockName(gadget), { cls: 'hud-gadget-chip', alt: 'Gadget' });
-        chip.append(glyphEl(actionGlyph(glyphs.getBindings(), 'gadget', glyphs.promptDevice, glyphs.padFamily), 24));
+        // P5-012: the shield is held up with block (Q, LB), not pressed with the gadget button.
+        chip.append(glyphEl(actionGlyph(glyphs.getBindings(), gadget === 'bottlecap_shield' ? 'block' : 'gadget', glyphs.promptDevice, glyphs.padFamily), 24));
         gadgetChip.append(chip);
       }
     }
