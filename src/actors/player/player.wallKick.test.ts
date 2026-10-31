@@ -23,10 +23,10 @@ beforeAll(async () => {
 const FLOOR = boxFromBounds([-3, -0.3, -3], [3, 0, 3], { tag: 'floor', surface: 'tile' });
 const WALL_Z = 0.4;
 const single = (): ColliderDesc[] => [FLOOR, boxFromBounds([-0.5, 0, WALL_Z], [0.5, 1.5, WALL_Z + 0.1], { tag: 'wall', surface: 'tile' })];
-const chimney = (w = 0.45): ColliderDesc[] => [
+const chimney = (w = 0.45, thick = 0.1): ColliderDesc[] => [
   FLOOR,
-  boxFromBounds([-w / 2 - 0.1, 0, -0.3], [-w / 2, 1.2, 0.3], { tag: 'w0', surface: 'metal' }),
-  boxFromBounds([w / 2, 0, -0.3], [w / 2 + 0.1, 1.2, 0.3], { tag: 'w1', surface: 'metal' }),
+  boxFromBounds([-w / 2 - thick, 0, -0.3], [-w / 2, 1.2, 0.3], { tag: 'w0', surface: 'metal' }),
+  boxFromBounds([w / 2, 0, -0.3], [w / 2 + thick, 1.2, 0.3], { tag: 'w1', surface: 'metal' }),
 ];
 
 function rig(statics: ColliderDesc[], climbables: Climbable[] = []) {
@@ -37,6 +37,7 @@ function rig(statics: ColliderDesc[], climbables: Climbable[] = []) {
   const modes: Array<{ to: string; reason: string; x: number; y: number; z: number; n: number }> = [];
   const noises: Array<{ kind: string; radius: number; surface?: string }> = [];
   const sfx: string[] = [];
+  const hints: Array<{ id: string; text: string; n: number }> = [];
   let n = 0;
   const props = new PropWorld(phys, bus, new THREE.Group());
   const ctx: VerbContext = { bus, climbables, squeezeGaps: [], gnawables: [], interactables: [], props };
@@ -44,6 +45,7 @@ function rig(statics: ColliderDesc[], climbables: Climbable[] = []) {
   bus.on('player:mode', (e) => modes.push({ to: e.to, reason: e.reason, x: player.snapshot().pos[0], y: player.snapshot().pos[1], z: player.snapshot().pos[2], n }));
   bus.on('noise:emit', (e) => noises.push({ kind: e.kind, radius: e.radius, ...(e.surface ? { surface: e.surface } : {}) }));
   bus.on('sfx:play', (e) => sfx.push(e.id));
+  bus.on('player:hint', (e) => hints.push({ ...e, n }));
   const tick = (k: number, each?: () => void): void => {
     for (let i = 0; i < k; i++) {
       each?.();
@@ -69,7 +71,7 @@ function rig(statics: ColliderDesc[], climbables: Climbable[] = []) {
       input.inject('jump', false);
     }
   };
-  return { player, input, tick, modes, noises, sfx, kickOnTouch, phys, step: () => n };
+  return { player, input, tick, modes, noises, sfx, hints, kickOnTouch, phys, step: () => n };
 }
 
 describe('wall kick (P3-002)', () => {
@@ -324,5 +326,92 @@ describe('wall kick chain on the jump button only (P5-076)', () => {
       expect(alternates(ks), `side ${side} ${trace(r)}`).toBe(true);
       expect(top, `side ${side} ${trace(r)}`).toBeGreaterThanOrEqual(1.15);
     }
+  });
+});
+
+/**
+ * P5-078: a chimney flight ends when the feet clear the top of the wall ahead, and the rat lands on that top (never past the
+ * far side of the wall); a player who only hops on the chimney floor gets a one-time hint.
+ */
+describe('chimney top and the kick hint (P5-078)', () => {
+  const trace = (r: ReturnType<typeof rig>): string => JSON.stringify(r.modes.map((m) => `${m.n} ${m.to}:${m.reason} x${m.x.toFixed(3)} y${m.y.toFixed(3)}`));
+
+  it('a late press at the top lands on the top of the wall ahead, not past it (thin 0.1 m and wide 0.4 m tops)', () => {
+    for (const thick of [0.1, 0.4]) {
+      // Tap rhythms from 10 to 18 steps: the faster ones press again at the top (a double jump flying across), the
+      // slower ones let the last kick carry the feet over the top.
+      for (const period of [10, 12, 14, 16, 18]) {
+        const r = rig(chimney(0.45, thick));
+        let far = 0;
+        let pressed = 0;
+        let onTop = false;
+        r.tick(240, () => {
+          const k = r.step();
+          far = Math.max(far, Math.abs(r.player.snapshot().pos[0]));
+          // Up on a top: let go for good (the run stops, the rat stays).
+          const s = r.player.snapshot();
+          if ((s.mode === 'ground' && s.pos[1] > 1.1) || r.modes.some((m) => m.reason.startsWith('land') && m.y > 1.1)) onTop = true;
+          if (onTop) {
+            r.input.inject('jump', false);
+            return;
+          }
+          if (k < 45) r.input.inject('jump', k >= 30 && k < 44);
+          else {
+            const on = (k - 45) % period < 3;
+            if (on && (k - 45) % period === 0) pressed++;
+            r.input.inject('jump', on);
+          }
+        });
+        const s = r.player.snapshot();
+        const tag = `thick ${thick} period ${period} presses ${pressed} end x${s.pos[0].toFixed(3)} y${s.pos[1].toFixed(3)} ${trace(r)}`;
+        expect(s.mode, tag).toBe('ground');
+        expect(s.pos[1], tag).toBeGreaterThan(1.19);
+        // On a wall's top: the centre between its inner face (0.225) and its outer face, never past the outer face.
+        expect(Math.abs(s.pos[0]), tag).toBeGreaterThanOrEqual(0.225);
+        expect(Math.abs(s.pos[0]), tag).toBeLessThanOrEqual(0.225 + thick);
+        expect(far, tag).toBeLessThanOrEqual(0.225 + thick);
+      }
+    }
+  });
+
+  it('standing hops on a chimney floor with no kick bring up the hint once', () => {
+    const r = rig(chimney(0.45));
+    // Straight up hops in the middle of the chimney (one press per hop, let go in the air): 12 s.
+    r.tick(720, () => {
+      const s = r.player.snapshot();
+      r.input.inject('jump', s.mode === 'ground' && r.step() % 2 === 0);
+    });
+    expect(r.modes.filter((m) => m.reason === 'jump').length).toBeGreaterThanOrEqual(6);
+    expect(r.modes.some((m) => m.reason === 'wall_kick')).toBe(false);
+    expect(r.hints.length, JSON.stringify(r.hints)).toBe(1);
+    expect(r.hints[0]?.id).toBe('wall_kick_chain');
+    expect(r.hints[0]?.text).toBe('Press {jump} again while in the air');
+    // About 3 s after the first jump (it was at step 30 or so).
+    const first = r.modes.find((m) => m.reason === 'jump')?.n ?? 0;
+    expect((r.hints[0]?.n ?? 0) - first).toBeGreaterThanOrEqual(180);
+    expect((r.hints[0]?.n ?? 0) - first).toBeLessThanOrEqual(240);
+  });
+
+  it('no hint after a kick in the chimney, and none for hops away from a chimney', () => {
+    const a = rig(chimney(0.45));
+    a.input.inject('move', [-1, 0]);
+    let kicked = false;
+    a.tick(600, () => {
+      const s = a.player.snapshot();
+      if (!kicked && a.modes.some((m) => m.reason === 'wall_kick')) kicked = true;
+      if (!a.modes.some((m) => m.reason === 'jump')) {
+        if (s.mode === 'ground' && 0.225 - s.pos[0] <= 0.12) a.input.inject('jump', true);
+        return;
+      }
+      a.input.inject('move', [0, 0]);
+      if (!kicked) a.kickOnTouch();
+      else a.input.inject('jump', s.mode === 'ground' && a.step() % 2 === 0 && s.pos[1] < 0.1);
+    });
+    expect(kicked, trace(a)).toBe(true);
+    expect(a.hints).toEqual([]);
+    const b = rig([FLOOR]);
+    b.tick(600, () => b.input.inject('jump', b.player.snapshot().mode === 'ground' && b.step() % 2 === 0));
+    expect(b.modes.filter((m) => m.reason === 'jump').length).toBeGreaterThanOrEqual(6);
+    expect(b.hints).toEqual([]);
   });
 });

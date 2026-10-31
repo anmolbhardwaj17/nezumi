@@ -299,3 +299,66 @@ export function chimneyVel(vel: readonly [number, number], dir: readonly [number
   const k = Math.min(1, dt / C.steerTau);
   return [a * dir[0] + tv[0] + (st[0] - tv[0]) * k, a * dir[1] + tv[1] + (st[1] - tv[1]) * k];
 }
+
+/**
+ * P5-078: a chimney flight whose feet cleared the top of the wall ahead lands on that top (it never flies on past the far
+ * face). `normal` and `plane` are the wall's face (the normal points back into the chimney), `topY` the top's height,
+ * `depth` how far past the face the rat's centre stops (m), `t` seconds since it began.
+ */
+export interface TopLand {
+  normal: [number, number];
+  plane: number;
+  topY: number;
+  depth: number;
+  t: number;
+}
+
+/**
+ * The top landing for a flight that just lost the wall ahead (`to`, last sensed) with the feet at `feet`: a ray down just
+ * inside the face from over the feet finds a flat top at or under the feet, and rays further in measure how deep it goes.
+ * Null when the feet are not over a top (the flight ran out of wall along the chimney, or timed out) or the top is thinner
+ * than `MOVE.wallKick.chimney.topMin`. Pure but for the rays.
+ */
+export function senseTopLand(ray: RayFn, feet: Vec3Tuple, to: Pick<WallHit, 'normal' | 'plane' | 'point'>, feetSlack = 0.03): TopLand | null {
+  const C = MOVE.wallKick.chimney;
+  const n = to.normal;
+  const y0 = feet[1] + WALL_SENSE.heights[1] + 0.01;
+  // A point on the face line at the feet (the face's point moved along the face to the rat).
+  const tg: [number, number] = [n[1], -n[0]];
+  const along = (feet[0] - to.point[0]) * tg[0] + (feet[2] - to.point[2]) * tg[1];
+  const base: [number, number] = [to.point[0] + tg[0] * along, to.point[2] + tg[1] * along];
+  const down = (d: number): number | null => {
+    const hit = ray({ x: base[0] - n[0] * d, y: y0, z: base[1] - n[1] * d }, { x: 0, y: -1, z: 0 }, y0 - feet[1] + 0.25, true);
+    if (!hit || hit.toi < 1e-4 || hit.normal.y < 0.7) return null;
+    return y0 - hit.toi;
+  };
+  const topY = down(WALL_SENSE.topIn);
+  if (topY === null || topY > feet[1] + feetSlack) return null;
+  // How deep the top goes (2 cm steps, up to twice the stop depth).
+  let deep: number = WALL_SENSE.topIn;
+  for (let d = 0.02; d <= 2 * C.topDepth + 1e-9; d += 0.02) {
+    const y = down(d);
+    if (y === null || Math.abs(y - topY) > 0.01) break;
+    deep = d;
+  }
+  if (deep + 0.01 < C.topMin) return null;
+  return { normal: [n[0], n[1]], plane: to.plane, topY, depth: Math.min(C.topDepth, deep / 2 + 0.01), t: 0 };
+}
+
+/**
+ * One air step of a top landing (P5-078): across the face (toward the wall, `-normal`) the rat goes on at its speed (at least
+ * `MOVE.wallKick.chimney.topSeek`, never past the stop depth in one step) until its centre at `feet` is `land.depth` past
+ * the face, then the speed across is 0 so it drops onto the top; along the face the stick drifts it as in a chimney flight
+ * (`chimneyVel`). `stick` is the stick's target velocity (m/s, world [x, z]). Pure.
+ */
+export function topLandVel(vel: readonly [number, number], land: Pick<TopLand, 'normal' | 'plane' | 'depth'>, feet: Vec3Tuple, stick: readonly [number, number], dt: number): [number, number] {
+  const C = MOVE.wallKick.chimney;
+  const dir: [number, number] = [-land.normal[0], -land.normal[1]];
+  const past = land.plane - (feet[0] * land.normal[0] + feet[2] * land.normal[1]);
+  const left = Math.max(0, land.depth - past);
+  const cur = vel[0] * dir[0] + vel[1] * dir[1];
+  const a = left <= 1e-4 ? 0 : Math.min(Math.max(cur, C.topSeek), left / dt);
+  const v = chimneyVel(vel, dir, 0, stick, dt);
+  const va = v[0] * dir[0] + v[1] * dir[1];
+  return [v[0] + (a - va) * dir[0], v[1] + (a - va) * dir[1]];
+}

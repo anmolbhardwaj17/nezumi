@@ -46,7 +46,8 @@ import { stepCarry, type WaterSample } from '../../systems/water';
 import { strokeNoiseMul } from '../../systems/currents';
 import { GUST, type GustAt } from '../../systems/gusts';
 import { RAT_BODY } from '../../physics/ratController';
-import { BODY_REACH, chimneyVel, facesAcross, kickable, kickMotion, senseChimney, senseWall, sameWall, stepTouch, WALL_SENSE, type WallHit, type WallTouch } from './wallKick';
+import { KICK_HINT, kickHintEvent, kickHintStep, newKickHint } from './kickHint';
+import { BODY_REACH, chimneyVel, facesAcross, kickable, kickMotion, senseChimney, senseTopLand, senseWall, sameWall, stepTouch, topLandVel, WALL_SENSE, type TopLand, type WallHit, type WallTouch } from './wallKick';
 import { senseCord, type CordHit, type SwingCord } from '../../systems/swing';
 import { cordBelowPaws, feetOffset, feetVelocity, GRIP, gripRange, pendulumLength, releaseVelocity, stepSwing, swingArc, swingForward, type SwingState } from './swing';
 import { assistPump, landSide, releaseCue, releaseReady } from './swingAssist';
@@ -426,6 +427,9 @@ export class PlayerSystem {
    */
   private wallTouch: WallTouch | null = null;
   private kickLock: { hit: WallHit; t: number } | null = null;
+  /** P5-078: the one-time chimney hint (hops with no kick), and the clock to its next chimney sense. */
+  private kickHint = newKickHint();
+  private kickHintT = 0;
   private kickCtl = 0;
   private pushDir: [number, number] = [0, 0];
   /**
@@ -434,6 +438,8 @@ export class PlayerSystem {
    */
   private kickBufT = 0;
   private chimneyFlight: { dir: [number, number]; along: number; to: WallHit; t: number } | null = null;
+  /** P5-078: a chimney flight that cleared the top of the wall ahead lands on that top (`senseTopLand`). */
+  private topLand: TopLand | null = null;
   /** P2-022: the speed a flow zone carries the rat at (m/s along x, z), easing to the water's flow and fading out of it. */
   private waterCarry: [number, number] = [0, 0];
   /** P2-022: the water at the feet this step (wading), or null. */
@@ -935,8 +941,16 @@ export class PlayerSystem {
       if (this.mode === 'air') this.kickBufT = MOVE.wallKick.buffer;
     }
     if (this.mode !== 'air') {
+      // P5-078: landed during a chimney flight or a top landing (on the top of the wall ahead, or back on the chimney's
+      // floor): the speed across is spent, so the rat stays on that top instead of running off its far side.
+      const fd: readonly [number, number] | null = this.chimneyFlight?.dir ?? (this.topLand ? [-this.topLand.normal[0], -this.topLand.normal[1]] : null);
+      if (fd) {
+        const a = this.vel[0] * fd[0] + this.vel[1] * fd[1];
+        if (a > 0) this.vel = [this.vel[0] - a * fd[0], this.vel[1] - a * fd[1]];
+      }
       this.kickBufT = 0;
       this.chimneyFlight = null;
+      this.topLand = null;
     }
     const feet = this.pos3();
     // P4-005: the wind gust at the feet this step (the ground push and the lean on a line read it).
@@ -1110,6 +1124,20 @@ export class PlayerSystem {
     // P5-016: the magnet charm (in the slot): what it would pull, a press pulls it, the item in flight lands.
     this.magnetStep(dt, feet, stunned);
     const facingVec = forwardOf(this.facing);
+    // P5-078: hops in a chimney with no kick bring up a one-time hint (on the floor or in the air, sensed every 0.1 s).
+    if (!this.kickHint.done) {
+      let inCh = this.kickHint.inChimney;
+      if ((this.mode === 'ground' || this.mode === 'air') && world && !stunned) {
+        this.kickHintT -= dt;
+        if (this.kickHintT <= 0) {
+          this.kickHintT = KICK_HINT.sense;
+          const f = facingVec;
+          const ray = (o: { x: number; y: number; z: number }, d: { x: number; y: number; z: number }, m: number, solid?: boolean) => this.physics.raycastWorld(o, d, m, solid);
+          inCh = senseChimney(ray, feet, [f, [f[1], -f[0]]], world.climbables) !== null;
+        }
+      } else inCh = false;
+      if (kickHintStep(this.kickHint, inCh, dt)) this.ctx?.bus.emit('player:hint', { id: KICK_HINT.id, text: KICK_HINT.text });
+    }
     // P3-002: a wall met in the air (flown into, or the stick pushing into it) opens the kick window; a press inside
     // it kicks off the wall (before the double jump). A press with a kickable wall close ahead along the flight is kept
     // for the touch instead of firing the double jump (a chimney pressed a moment early still kicks).
@@ -1136,8 +1164,17 @@ export class PlayerSystem {
       if (fl) {
         fl.t += dt;
         const ahead = fl.t <= C.flight ? senseWall(ray, feet, [fl.dir], world.climbables, C.width) : null;
-        if (!ahead) this.chimneyFlight = null;
-        else fl.to = ahead;
+        if (!ahead) {
+          this.chimneyFlight = null;
+          // P5-078: the feet cleared the top of the wall ahead: land on that top, not past its far side.
+          if (fl.t <= C.flight) this.topLand = senseTopLand(ray, feet, fl.to);
+        } else fl.to = ahead;
+      }
+      const tl = this.topLand;
+      if (tl) {
+        tl.t += dt;
+        // Over: too long, or the feet fell under the top (the wall is met again and the chain goes on).
+        if (tl.t > C.topTime || feet[1] < tl.topY - 0.03 || this.chimneyFlight) this.topLand = null;
       }
       const v = Math.hypot(this.vel[0], this.vel[1]);
       const locked = (h: WallHit): boolean => this.kickLock !== null && sameWall(this.kickLock.hit, h);
@@ -1182,6 +1219,7 @@ export class PlayerSystem {
     } else {
       this.wallTouch = null;
       this.chimneyFlight = null;
+      this.topLand = null;
     }
     // P2-175: the stick held toward the facing, as a ledge grab wants it (the lip catch in `moveFree` reads it).
     this.lipStick = len > 0.3 && moveDir[0] * facingVec[0] + moveDir[1] * facingVec[1] > 0.5;
@@ -1824,6 +1862,13 @@ export class PlayerSystem {
       this.turnRate = 0;
       this.groundAcc = 0;
       this.turnKindNow = 'none';
+    } else if (air && this.topLand) {
+      // P5-078: over the top of the wall ahead: on across to the stop depth, then straight down onto the top.
+      const k = stick ? (speed * mag) / len : 0;
+      this.vel = topLandVel(this.vel, this.topLand, this.controller.feetPosition(), [dx * k, dz * k], dt);
+      this.turnRate = 0;
+      this.groundAcc = 0;
+      this.turnKindNow = 'none';
     } else {
       if (stick) {
         const target = Math.atan2(dx, dz);
@@ -2135,6 +2180,10 @@ export class PlayerSystem {
     // Squeezing and hiding use the short capsule (the model shows it as a crawl pose, never a squash).
     this.controller.setLow(r.mode === 'squeeze' || r.mode === 'hide');
     bus?.emit('player:mode', { from, to: r.mode, reason });
+    // P5-078: the chimney hint counts jumps off the floor, landings back on it and kicks.
+    if (r.reason === 'wall_kick') kickHintEvent(this.kickHint, 'kick');
+    else if (r.reason === 'jump' && from === 'ground') kickHintEvent(this.kickHint, 'jump');
+    else if (from === 'air' && r.mode === 'ground') kickHintEvent(this.kickHint, 'land');
     // The double jump comes back with support: landing, a ledge grab, a climb, a cord (not a jump off a wall).
     if (r.mode === 'ground' || r.mode === 'hang' || r.mode === 'climb' || r.mode === 'mantle' || r.mode === 'balance' || r.mode === 'swing' || r.mode === 'zip' || r.mode === 'slide' || r.mode === 'swim') this.airJumps = 1;
     // P4-012: in and out of the water (missions and the HUD listen).
@@ -2227,6 +2276,7 @@ export class PlayerSystem {
         this.kickBufT = 0;
         // P5-076: a wall facing this one across a chimney: the kick flies to it whatever the stick says.
         this.chimneyFlight = null;
+        this.topLand = null;
         if (this.ctx) {
           const W = MOVE.wallKick.chimney.width;
           const f0 = this.pos3();
@@ -4784,6 +4834,7 @@ export class PlayerSystem {
     this.kick = [0, 0];
     this.wallTouch = this.kickLock = null;
     this.chimneyFlight = null;
+    this.topLand = null;
     this.kickBufT = 0;
     this.kickCtl = 0;
     this.pushDir = [0, 0];

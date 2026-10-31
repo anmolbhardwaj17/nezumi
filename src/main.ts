@@ -31,6 +31,8 @@ import { Game } from './core/game';
 import { attachPointerLock, GamepadDevice, InputManager, KeyboardMouseDevice, loadBindings, onePerPoll, RumbleSystem, serializeBindings, type RumblePad } from './core/input';
 import { settings } from './core/settings';
 import { createHud } from './ui/hud/hud';
+import { OnceHints, onceHintKey } from './ui/hud/onceHint';
+import { KICK_HINT } from './actors/player/kickHint';
 import { ratOverlaps } from './ui/hud/layout';
 import { createPauseMenu, createResultsScreen } from './ui/menu/gameMenus';
 import type { MenuShell } from './ui/menu/shell';
@@ -619,6 +621,20 @@ async function boot(): Promise<void> {
   });
 
   // ---- HUD, pause menu, results, title flow --------------------------------------------------------
+  // P5-078: one-time movement hints (once per save, `eventsSeen` `hint:<id>`): up on the tracker's hint line for
+  // `KICK_HINT.show` sim s, or until the move is done (a wall kick takes the chimney hint down).
+  const onceHints = new OnceHints();
+  game.bus.on('player:hint', ({ id, text }) => {
+    const key = onceHintKey(id);
+    if (save.get().eventsSeen.includes(key)) return;
+    save.update((d) => void d.eventsSeen.push(key));
+    onceHints.show(id, text, game.loop.simTime, KICK_HINT.show);
+    game.bus.emit('hud:hint', { id, text, ms: KICK_HINT.show * 1000 });
+  });
+  game.bus.on('player:mode', ({ reason }) => {
+    if (reason === 'wall_kick') onceHints.clear(KICK_HINT.id);
+  });
+  game.bus.on('region:loaded', () => onceHints.clear());
   const hud = createHud(hudRoot, {
     bus: game.bus,
     settings,
@@ -669,7 +685,7 @@ async function boot(): Promise<void> {
     // P2-113: in a mission the caught flow names a knock out after its fade; free roam keeps the old message.
     knockoutToast: () => missions.facts().id === null,
     // P2-171: a region's context hint for the place the rat stands in (a connector's climb, the exit light).
-    contextHint: () => regions.contextHint()?.text ?? null,
+    contextHint: () => onceHints.text(game.loop.simTime) ?? regions.contextHint()?.text ?? null,
     // P4-100: the lunge cost arc runs on the sim clock; `noCostArc=1` is fight_feedback's negative control.
     simTime: () => game.loop.simTime,
     costArc: new URLSearchParams(location.search).get('noCostArc') !== '1',

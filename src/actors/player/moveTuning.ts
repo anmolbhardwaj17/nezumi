@@ -76,6 +76,9 @@ export const MOVE = {
    * `axial` m/s) and each kick flies across to the other wall at `out` m/s however the stick is held: the stick only drifts
    * the rat along the walls, at most `steer` m/s (eased over `steerTau` s). A flight ends on the other wall, over its top,
    * or after `flight` s.
+   * P5-078: a flight that ends with the feet over the top of the wall ahead lands on that top (`senseTopLand`): the rat goes
+   * on across (at least `topSeek` m/s) until its centre is `topDepth` m past the face (half the top when that is thinner,
+   * none under `topMin` m), then stops across and drops onto it; this lasts at most `topTime` s.
    */
   wallKick: {
     window: 0.15,
@@ -85,7 +88,7 @@ export const MOVE = {
     lock: 0.35,
     control: 0.25,
     buffer: 0.25,
-    chimney: { width: 0.62, seek: 1.6, axial: 0.5, steer: 0.3, steerTau: 0.15, flight: 0.8 },
+    chimney: { width: 0.62, seek: 1.6, axial: 0.5, steer: 0.3, steerTau: 0.15, flight: 0.8, topDepth: 0.08, topMin: 0.04, topSeek: 0.8, topTime: 0.6 },
   },
   /**
    * Balance lines (P2-061, TECH.md "Traversal", Balance line; the same in every preset). Snap onto a line landing within

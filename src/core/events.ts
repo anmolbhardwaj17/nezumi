@@ -62,6 +62,13 @@ export interface GameEvents {
   /** P3-013: damage asked for while the dodge's invulnerable window ran was ignored (M17's "dodge ok", M49's dodged pounce). */
   'player:dodged': { source: string; pos: Vec3Tuple };
   /**
+   * P5-078: a one-time movement hint is due (`id`, its `text` with `{action}` tokens): `wall_kick_chain` after hops in a
+   * chimney with no kick. main.ts shows it once per save (`eventsSeen` `hint:<id>`) and then emits `hud:hint`.
+   */
+  'player:hint': { id: string; text: string };
+  /** P5-078: a one-time hint went up on the HUD (the tracker's hint line) for `ms` of sim time. */
+  'hud:hint': { id: string; text: string; ms: number };
+  /**
    * P5-012 the bottle-cap shield's guard: `up` and `down` (held and let go, or an attack took it down), `drop` (the stamina
    * ran out), `block` (a strike `by` a rat spent on the cap: its `kind` and stamina `cost`), `perfect` (a perfect block: no
    * cost, the rat staggers), `open` (a strike came while up from the `side` or from `behind`: the cap did nothing).

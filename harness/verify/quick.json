@@ -18,6 +18,8 @@
     { "path": "src/actors/player/verbs", "scenarios": ["ledge_pull_up", "balance_verbs", "rear_crate", "move_seq_pull_up", "move_seq_double_jump", "move_seq_land_roll", "kitchen_cord_climb"] },
     { "path": "src/actors/player/ledge", "scenarios": ["ledge_pull_up", "move_seq_ledge", "move_seq_shimmy", "move_seq_pull_up", "camera_ledge_overlook", "rat_seq_ledge_hang", "m10_stool"] },
     { "path": "src/actors/player/wallKick.ts", "scenarios": ["move_feel", "move_seq_wall_kick", "move_seq_chimney", "move_seq_wallkick", "pachinko_route_b", "ledge_pull_up"] },
+    { "path": "src/actors/player/kickHint.ts", "scenarios": ["chimney_kick_hint"] },
+    { "path": "src/ui/hud/onceHint.ts", "scenarios": ["chimney_kick_hint"] },
     { "path": "src/actors/player/balance", "scenarios": ["balance_verbs", "move_seq_balance_wire", "rat_seq_wire_balance", "move_seq_gust_lean"] },
     { "path": "src/actors/player/swing.ts", "scenarios": ["move_feel", "move_seq_swing", "move_seq_swing_close"] },
     { "path": "src/actors/player/threadLine.ts", "scenarios": ["move_feel", "move_seq_hook", "move_seq_zip"] },
