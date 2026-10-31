@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-31T15:28:05.466Z",
+  "updated": "2026-10-31T15:54:37.396Z",
   "phases": [
     {
       "id": "P0",
@@ -12863,13 +12863,16 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 2,
       "notes": [
         "attempt 1 failed: Vent A whiteout: the additive haze box 0xc8d8ff through the wall thickness (koban/index.ts:433) holds the follow camera when the rat steps in, so the frame goes white for the first 0.6 m (koban_view_vent_a_in, verifier vq_vent_a_in_a, vq_x0.1). Fix: thin low-opacity film at the outer face only, or fade by camera distance, or hide once past the wall plane; match vent B's tint. Add a koban_views assert (frame luma ceiling) so a whiteout fails; rerun koban_views, koban_route_a, koban_route_c, quick. Everything else passed: tests, coverage, routes A/B/C 0 detections, perf, leaks, 0.15 m camera, M01 M10 M11 M20 M33 ok."
       ],
       "created": "2026-10-29T09:15:36.399Z",
-      "started": "2026-10-31T14:54:55.756Z"
+      "started": "2026-10-31T14:54:55.756Z",
+      "done": "2026-10-31T15:54:37.334Z",
+      "summary": "New koban region (office floor, camera room, halls, two vents, hide spots, balance lines, fan-chain swing, CameraSpawn.feed so one gnawed cable blinds all three cameras); attempt 2: vent A film one-sided at the outer face with a camera-distance fade, liner moved inside the hole, whiteout assert in koban_views. Verifier on da6fe807: tests 4036 ok, coverage hall_mid by 2 cameras and vents by 0, routes A 69 s, B, C 36 s with 0 detections and all cameras off by feed, no whiteout at 6 vent A walk poses (p05 max 0.425), lightcheck OK, perf and leak ok, camera 0.15 m; attempt 1 replay M01 M10 M11 M20 M33 ok.",
+      "commit": "d53cb248"
     },
     {
       "id": "P5-018",
@@ -12948,7 +12951,8 @@
       "notes": [
         "From P5-016: M35 magnet events (magnet_hint, magnet_clink, magnet_pull in M35.json) are not wired, and the autopilot has no magnet step yet.",
         "From P5-017: koban has no bake yet; add BAKE_BUDGET and run bakecheck. Light gem: most office floor reads Dim, under desks/file aisle/parts of lobby Hidden, only hall and stairs Lit; set lights with the gem. Radiator columns read like a fence at rat height; chair casters read as dark balls.",
-        "From the P5-017 verifier polish: desk, drawer and beam undersides read as near-black slabs at rat height (6 to 15% of frame), small ambient lift on desk and beam materials; desks and chairs are flat dark blue boxes; route start shots koban_route_a_1 and _b_1 face a blank wall."
+        "From the P5-017 verifier polish: desk, drawer and beam undersides read as near-black slabs at rat height (6 to 15% of frame), small ambient lift on desk and beam materials; desks and chairs are flat dark blue boxes; route start shots koban_route_a_1 and _b_1 face a blank wall.",
+        "From the P5-017 attempt 2 verifier: koban_view_windows has a pure black rectangle top left (desk underside); vent A mouth opening is small and high, reads only just; sill to duct step is dark (mean 0.34 vs 0.6 inside); a hard pale rectangle with two hotspots on the sill view (hanging grille specular)."
       ],
       "created": "2026-10-29T09:15:36.399Z"
     },
