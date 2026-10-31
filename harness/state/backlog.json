@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-31T12:28:21.007Z",
+  "updated": "2026-10-31T12:48:35.989Z",
   "phases": [
     {
       "id": "P0",
@@ -14577,13 +14577,16 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "Also do in this M11 pass (P5-074 verifier polish): give the watch meter's seconds number a unit or label ('4 s left'), and use the {sneak} key glyph in the M11 hint like {interact}. Mind the tall left HUD stack at 844x390."
       ],
       "created": "2026-10-31T09:07:46.029Z",
-      "started": "2026-10-31T11:44:57.027Z"
+      "started": "2026-10-31T11:44:57.027Z",
+      "done": "2026-10-31T12:48:35.895Z",
+      "summary": "New M11 step m11_crawl 'Crawl to the end of the duct. Drop into the staff room' with a marker at the lit duct end (glow films and edge strip, pachinko rebaked); M20 staffDuctGoal marker follows the duct; meter shows 's left', bagman hint uses {sneak}, meter moves under the chips below 480 px. Verifier on 55b59325: duct shots read (old marker sat under the floor), M11 3/3, M20 M01 M04 M10 M18 M33 ok, 13 targeted scenarios ok, quick ok.",
+      "commit": "9e27bea3"
     },
     {
       "id": "P5-076",
@@ -14679,6 +14682,40 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-10-31T12:28:21.006Z"
+    },
+    {
+      "id": "P5-079",
+      "phase": "P5",
+      "title": "Pachinko bake cost on High is 0.26 ms against the 0.2 ms cap",
+      "desc": "From the P5-075 verifier: bakecheck pachinko on High reads 0.261 ms on 55b59325 and 0.259 ms on the parent eac3ea5f (about 27k extra triangles bake on vs off), so it was over before P5-075. Bring it under 0.2 ms: give pachinko a BAKE_BUDGET per group like storm_drains (P5-056, bakeBudgetOf), or cut bake-only triangles. Find which commit pushed it over if cheap.",
+      "accept": [
+        "M11 and M20 pass; verify --quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-31T12:48:35.950Z"
+    },
+    {
+      "id": "P7-130",
+      "phase": "P7",
+      "title": "Polish: M11 duct crawl details",
+      "desc": "From the P5-075 verifier: hide or reword the watch meter's 'Sneak in now' while Haru is still in the duct (m11_beat3_end, v_w3200); a black bar about 1 m wide across the duct floor behind the rat in m11_beat3_end and m20_beat1_duct (joint or collar shadow); the lit end is a small dim glow at 4 m. Also re-check marker positions on the drain steps in M02, M07, M10, M16, M26, M28.",
+      "accept": [
+        "M11 and M20 pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 4,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-31T12:48:35.989Z"
     }
   ]
 }
