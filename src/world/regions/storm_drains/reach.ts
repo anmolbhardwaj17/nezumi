@@ -26,6 +26,7 @@ import type { Surface } from '../../../systems/noise';
 import type { TextureId } from '../../../assets/ids.generated';
 import { conduit, ConnectorKit, verticalClimb } from '../../prefabs/connectors/kit';
 import { OUTFLOW } from './layout';
+import { OUTFLOW_PIPE } from './fortLayout';
 import {
   ALCOVE,
   AWNING,
@@ -193,7 +194,17 @@ export async function buildReach(ctx: BuildContext, root: THREE.Group, propKit: 
   // ---- Walls (brick, inward), the ceiling slab with its grates, arch ribs across.
   const wb = 0x9a9084;
   solid([x0 - T, FOOT, z0 - T], [x0, TOP, z1 + T], 'wallbrick', wb, { tag: 'reach_wall_w', surface: 'concrete' });
-  solid([x1, FOOT, EAST_LEDGE.z0], [x1 + T, TOP, z1 + T], 'wallbrick', wb, { tag: 'reach_wall_e', surface: 'concrete' });
+  // P5-013: the east wall over the east ledge, holed for the sento's outflow pipe (fort.ts draws the pipe).
+  {
+    const O = OUTFLOW_PIPE;
+    const hz0 = O.z - O.r - 0.03;
+    const hz1 = O.z + O.r + 0.03;
+    const hy1 = O.cy + O.r + 0.03;
+    solid([x1, FOOT, EAST_LEDGE.z0], [x1 + T, TOP, hz0], 'wallbrick', wb, { tag: 'reach_wall_e', surface: 'concrete' });
+    solid([x1, FOOT, hz1], [x1 + T, TOP, z1 + T], 'wallbrick', wb, { tag: 'reach_wall_e', surface: 'concrete' });
+    solid([x1, hy1, hz0], [x1 + T, TOP, hz1], 'wallbrick', wb, { tag: 'reach_wall_e' });
+    solid([x1, FOOT, hz0], [x1 + T, FLOOR - 0.02, hz1], 'wallbrick', wb, { tag: 'reach_wall_e' });
+  }
   solid([CANAL.x1, FOOT, CANAL.z0], [x1 + T, TOP, EAST_LEDGE.z0], 'wallbrick', 0x948a7e, { tag: 'reach_pier_e', surface: 'concrete' });
   solid([x1, FOOT, z0 - T], [x1 + T, TOP, CANAL.z0], 'wallbrick', wb, { tag: 'reach_wall_e', surface: 'concrete' });
   // North wall: solid but the alcove and the culvert mouth.
@@ -201,8 +212,7 @@ export async function buildReach(ctx: BuildContext, root: THREE.Group, propKit: 
   for (const [a, b] of [[x0 - T, ALCOVE.x0], [ALCOVE.x1, NC.x0], [NC.x1, x1 + T]] as const) solid([a, FOOT, z0 - T], [b, TOP, z0], 'wallbrick', wb, { tag: 'reach_wall_n', surface: 'concrete' });
   solid([ALCOVE.x0, ALCOVE.top, z0 - T], [ALCOVE.x1, TOP, z0], 'wallbrick', wb, { tag: 'reach_wall_n' });
   solid([NC.x0, NC.top, z0 - T], [NC.x1, TOP, z0], 'wallbrick', wb, { tag: 'reach_wall_n' });
-  solid([NC.x0, FOOT, z0 - T - 0.3], [NC.x1, FLOOR, z0], 'brick', 0x8e867a, { tag: 'reach_culvert_floor', surface: 'concrete' });
-  solid([NC.x0, FLOOR, z0 - T - 0.3], [NC.x1, NC.top, z0 - T], 'soot', 0x2a2a28, { tag: 'reach_culvert_back' });
+  // P5-013: the culvert's floor and the way up to the fortress are fort.ts's.
   // The alcove: back wall, sides behind the wall's thickness, its roof.
   solid([ALCOVE.x0 - 0.2, FOOT, ALCOVE.z0 - 0.2], [ALCOVE.x1 + 0.2, TOP, ALCOVE.z0], 'wallbrick', 0x8a8276, { tag: 'reach_alcove', surface: 'concrete' });
   for (const [a, b] of [[ALCOVE.x0 - 0.2, ALCOVE.x0], [ALCOVE.x1, ALCOVE.x1 + 0.2]] as const) solid([a, FOOT, ALCOVE.z0], [b, TOP, z0 - T], 'wallbrick', 0x8a8276, { tag: 'reach_alcove', surface: 'concrete' });
@@ -330,16 +340,7 @@ export async function buildReach(ctx: BuildContext, root: THREE.Group, propKit: 
     }
   }
 
-  // ---- The north culvert's junk barricade (the way on, part 2) and its collider.
-  colliders.push({ shape: 'box', pos: [0, (FLOOR + NC.top) / 2, z0 - 0.17], half: [(NC.x1 - NC.x0) / 2, (NC.top - FLOOR) / 2, 0.17], tag: 'reach_culvert_junk', surface: 'wood' });
-  props.push(
-    { id: 'pallet', pos: [0.02, 0.62, z0 - 0.26], yaw: 0, rot: [HALF_PI, 0, -0.04] },
-    { id: 'crate_wood', pos: [-0.32, FLOOR, z0 - 0.12], yaw: 0.1, tint: 0x9a8a78 },
-    { id: 'drum_steel', pos: [0.34, FLOOR, z0 - 0.14], yaw: 0.6, scale: 0.8, tint: 0x6a7a6a },
-    { id: 'trash_bag', pos: [-0.05, FLOOR, z0 - 0.05], yaw: 1.4, scale: 0.8 },
-    { id: 'crate_beer', pos: [-0.3, FLOOR + 0.31, z0 - 0.12], yaw: -0.2, tint: 0x5b5a2e },
-    { id: 'cardboard_flat', pos: [0.3, 0.9, z0 - 0.2], yaw: 0.2, rot: [0.3, 0, -0.1], scale: 0.7 },
-  );
+  // P5-013: the north culvert's junk barricade is gone (the culvert leads up to the fortress's junk gate, fort.ts).
 
   // ---- The stash alcove: the sentry's tin (the message capsule goes on it), the crate with the eel scrap on its lid, a
   // rag bedroll, the lighter lamp; the tin awning over the mouth (route C lands on it, loud).
@@ -481,11 +482,13 @@ export async function buildReach(ctx: BuildContext, root: THREE.Group, propKit: 
   }
   // The inflow under the north quay: a dark pipe mouth with a rusty lip at the waterline.
   {
-    const mouth = new THREE.CylinderGeometry(0.24, 0.24, 0.02, 20, 1, false, 0, Math.PI);
+    // P5-013: kept under the quay's top (a 0.24 m mouth stood 0.14 m proud of the quay, a dark hump in the views north from
+    // current_channel).
+    const mouth = new THREE.CylinderGeometry(0.075, 0.075, 0.02, 20, 1, false, 0, Math.PI);
     mouth.rotateZ(HALF_PI);
     mouth.rotateY(-HALF_PI);
     pb.add('soot', 0x1c2022, mouth, { at: [0.0, CANAL.surface, CANAL.z0 + 0.008] });
-    const lip = new THREE.TorusGeometry(0.26, 0.022, 6, 20, Math.PI);
+    const lip = new THREE.TorusGeometry(0.085, 0.012, 6, 20, Math.PI);
     pb.add('rust', 0x6a4a3a, lip, { at: [0.0, CANAL.surface, CANAL.z0 + 0.015] });
   }
 
@@ -542,7 +545,7 @@ export async function buildReach(ctx: BuildContext, root: THREE.Group, propKit: 
     const [x, , z] = c.pos;
     if (x >= PARAPET.x0 - 0.12 && x <= PARAPET.x1 + 0.12 && z >= PARAPET.z0 - 0.2 && z <= PARAPET.z1 + 0.2) return true;
     for (const t of TOWERS) if (Math.abs(x - t.x) < CRATE.w / 2 + 0.06 && Math.abs(z - t.z) < CRATE.d / 2 + 0.06) return true;
-    return Math.abs(x) < NC.x1 + 0.05 && z < z0 + 0.02;
+    return false;
   };
   colliders.push(...built.colliders.filter((c) => !inBox(c)));
 

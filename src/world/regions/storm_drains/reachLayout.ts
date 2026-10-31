@@ -51,8 +51,11 @@ export const DOWNPIPE = { x: -1.64, z: -4.6, r: 0.032 } as const;
 /** The stash alcove in the north wall, its tin awning over the mouth (route C lands on it). */
 export const ALCOVE = { x0: -2.0, x1: -1.1, z0: -15.65, z1: REACH.z0, top: 1.05 } as const;
 export const AWNING = { x0: -2.08, x1: -1.02, z0: REACH.z0 - 0.02, z1: -14.42, top: 0.92 } as const;
-/** The north culvert (the way on, part 2): its mouth in the north wall over the canal's head, barricaded with junk. */
-export const NORTH_CULVERT = { x0: -0.65, x1: 0.65, top: 1.3 } as const;
+/**
+ * The north culvert (the way on): its mouth in the north wall over the canal's head. P5-013: widened east to the east wall (the
+ * fortress's culvert, fortLayout.ts: the walkway up to the junk gate and the chute down beside it); its junk barricade is gone.
+ */
+export const NORTH_CULVERT = { x0: -0.65, x1: REACH.x1, top: 1.3 } as const;
 /** The junk parapet along the bank's canal edge (hides the canal from the camp at rat height): x band, top, gaps (z). */
 export const PARAPET = { x0: -1.0, x1: CANAL.x0, top: 0.46, z0: -13.7, z1: -5.7, gaps: [] as Array<[number, number]> } as const;
 

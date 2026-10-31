@@ -1326,9 +1326,9 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     navSources: [navFloor],
     anchors,
     cameraPoses,
-    // Both regions.json links are stubs for now (P4-024): the back alley has no sento link yet and the storm drains build
-    // the outflow later (P5); they stay in regions.json only, like the shrine's steps_bottom.
-    links: [],
+    // P5-013: the sump's outflow pipe down to the storm drains (drain_channel to storm_drains.sento_outflow, through the
+    // connector conn_sento_drains). The back alley link (entrance_shoes) stays a stub in regions.json: the alley has none yet.
+    links: [{ to: 'storm_drains', via: 'drain_channel' }],
     climbables: SENTO_CLIMBABLES,
     balanceLines: SENTO_BALANCE,
     slides: SENTO_SLIDES,

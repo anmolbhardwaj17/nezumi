@@ -50,6 +50,8 @@ export const PROBE_SPACING: Record<string, readonly [number, number]> = {
   ramen_kitchen: [0.5, 0.25],
   // P2B-023: the den kitchen pipe is 0.33 m across; a probe every 0.25 m puts samples inside it and on the shelf.
   conn_den_kitchen: [0.25, 0.2],
+  // P5-013: the sento to the storm drains pipe is 0.4 m across: as the den kitchen pipe.
+  conn_sento_drains: [0.25, 0.2],
   // P3-028: the storm drains' entrance chamber (4.8 m across, the rat on a landing and a 24 cm ledge).
   storm_drains: [0.5, 0.25],
 };

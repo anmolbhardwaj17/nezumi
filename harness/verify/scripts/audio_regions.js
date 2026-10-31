@@ -61,7 +61,9 @@ const SENTO = ['sfx_amb_sento_room_tone', 'sfx_amb_bath_echo_chatter', 'sfx_amb_
 // the chamber's drips, the culvert's trickle, the lapping and the chatter behind the junk; the reach's inflow rush, lapping,
 // drips on the west wall, the chatter past the north barricade, the seep through the junk; the two currents' hum (P5-005,
 // from the flows). No rain bed in the clear.
-const DRAINS_CLEAR = ['sfx_amb_drains_water', 'sfx_amb_sewer_drips', 'sfx_water_trickle_loop', 'sfx_amb_water_lap_gurgle', 'sfx_amb_rat_chatter_far', 'sfx_water_rush', 'sfx_amb_water_lap_gurgle', 'sfx_amb_sewer_drips', 'sfx_amb_rat_chatter_far', 'sfx_water_trickle_loop', 'sfx_current_rush_loop', 'sfx_current_rush_loop', 'sfx_current_rush_loop'];
+const DRAINS_CLEAR = ['sfx_amb_drains_water', 'sfx_amb_sewer_drips', 'sfx_water_trickle_loop', 'sfx_amb_water_lap_gurgle', 'sfx_amb_rat_chatter_far', 'sfx_water_rush', 'sfx_amb_water_lap_gurgle', 'sfx_amb_sewer_drips', 'sfx_amb_rat_chatter_far', 'sfx_water_trickle_loop', 'sfx_current_rush_loop', 'sfx_current_rush_loop', 'sfx_current_rush_loop',
+  // P5-013: the fortress's current channel and its lip hum too.
+  'sfx_current_rush_loop', 'sfx_current_rush_loop'];
 const VARIANTS = [
   { name: 'den night rain', region: 'den', time: 'night', weather: 'rain', at: 'a_bridge_east', want: DEN },
   { name: 'kitchen night rain', region: 'ramen_kitchen', time: 'night', weather: 'rain', at: 'cook_island', want: KITCHEN },

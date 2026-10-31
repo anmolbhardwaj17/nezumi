@@ -166,6 +166,20 @@
     "amount": 0.08
    }
   },
+  "_conn_sento_drains": "P5-013: the sento's outflow pipe down to the storm drains: as conn_den_kitchen (dark teal shadows over the rust, the far end's light the goal; the boiler room's warm light behind the sento end).",
+  "conn_sento_drains/night/*": {
+   "saturation": 0.96,
+   "contrast": 1.06,
+   "shoulder": -0.08,
+   "shadowTint": {
+    "color": "#2a8aa8",
+    "amount": 0.11
+   },
+   "highlightTint": {
+    "color": "#9fe0ea",
+    "amount": 0.08
+   }
+  },
   "_storm_drains": "P3-028: the drains' entrance chamber, started from conn_den_kitchen: dark teal shadows over the wet brick, the grates' street light pale cyan, a little less colour and a touch more contrast so the lighter lamp's warm pool is the one warm accent.",
   "storm_drains/night/*": {
    "saturation": 0.92,

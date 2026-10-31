@@ -56,6 +56,18 @@ export const CONNECTORS: readonly ConnectorDef[] = [
     exitRadius: 0.25,
     exitHeight: 0.2,
   },
+  {
+    // P5-013 (M36, M38): the sento's sump outflow down the old pipe to the storm drains' first reach (its east ledge).
+    id: 'conn_sento_drains',
+    name: "sento sump outflow to the storm drains' reach",
+    ends: [
+      { region: 'sento', via: 'drain_channel', spawn: 'from_sento', short: 'short_from_sento', exit: 'to_sento' },
+      { region: 'storm_drains', via: 'sento_outflow', spawn: 'from_drains', short: 'short_from_drains', exit: 'to_drains' },
+    ],
+    // The pipe's floor is 0.29 m wide: any walk down it crosses the circle.
+    exitRadius: 0.25,
+    exitHeight: 0.2,
+  },
 ];
 
 /** The exit zone of the end `end` (a trip toward it hands over inside it): the end's own radius or the connector's. */

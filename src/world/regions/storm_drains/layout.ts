@@ -65,10 +65,9 @@ const A = (x: number, y: number, z: number, yaw: number, pitch?: number): Anchor
 /**
  * The anchors regions.json lists for storm_drains that later P5 slices build. Each stands as a stub on the hidden walkway
  * behind the junk wall (in order up the outflow stub), facing north, away from the chamber. P5-007 built current_channel,
- * junk_gate and sentry_tower (the first reach, `reach.ts`).
+ * junk_gate and sentry_tower (the first reach, `reach.ts`); P5-013 ledger_room and sento_outflow (the fortress, `fort.ts`).
  */
 export const STUB_ANCHOR_IDS = [
-  'ledger_room',
   'junk_bridge',
   'bridge_anchor_a',
   'bridge_anchor_b',
@@ -77,7 +76,6 @@ export const STUB_ANCHOR_IDS = [
   'valve_a',
   'valve_b',
   'raft_dock',
-  'sento_outflow',
 ] as const;
 
 const stubAnchors = (): Record<string, Anchor> => {

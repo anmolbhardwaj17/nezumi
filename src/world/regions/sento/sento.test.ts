@@ -72,7 +72,8 @@ describe('sento (P4-024): anchors and links', () => {
     expect([...SENTO_ANCHOR_IDS].sort()).toEqual([...(def?.anchors ?? [])].sort());
     expect(built.reverb).toBe('bath');
     expect(def?.reverb).toBe('bath');
-    expect(built.links).toEqual([]);
+    // P5-013: the outflow pipe to the storm drains is built (its connector); the alley link stays a stub.
+    expect(built.links).toEqual([{ to: 'storm_drains', via: 'drain_channel' }]);
     expect(def?.links.some((l) => l.to === 'storm_drains' && l.via === 'drain_channel')).toBe(true);
     expect(def?.links.some((l) => l.to === 'back_alley' && l.via === 'entrance_shoes')).toBe(true);
     expect(built.indoor).toBe(true);

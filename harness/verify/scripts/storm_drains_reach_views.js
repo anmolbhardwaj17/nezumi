@@ -31,7 +31,7 @@ try {
   const names = new Set(D.region('anchors') || []);
   for (const a of ['entrance_grate', 'current_channel', 'junk_gate', 'sentry_tower', 'stash', 'reach_quay', 'shelf_foot', 'downpipe_foot', 'ledger_room']) if (!names.has(a)) bad.push(`anchor ${a} missing`);
   D.region('rivals', { op: 'remove' });
-  D.region('camp', { op: 'spawn' });
+  D.region('camp', { op: 'spawn', ids: ['sentry_a', 'sentry_b', 'patrol_a', 'patrol_b'] });
   // The AI cones off (debug view), as every route script.
   D.region('aiCones', { on: false });
   await S.waitSim(1.0);

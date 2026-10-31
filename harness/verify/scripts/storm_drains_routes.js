@@ -251,7 +251,7 @@ try {
   await S.freshStart('entrance_grate', 0.5);
   D.region('health', { refill: true });
   D.region('rivals', { op: 'remove' });
-  const spawned = D.region('camp', { op: 'spawn' });
+  const spawned = D.region('camp', { op: 'spawn', ids: ['sentry_a', 'sentry_b', 'patrol_a', 'patrol_b'] });
   // The AI cones off after the spawn (a debug view; the camp's rats make theirs as they spawn).
   D.region('aiCones', { on: false });
   note(`camp spawned: ${JSON.stringify(spawned).slice(0, 160)}`);

@@ -22,6 +22,8 @@ import { ConnectorKit } from '../../prefabs/connectors/kit';
 import { createDrainWater } from './water';
 import { buildReach, slabAround } from './reach';
 import { REACH, REACH_ANCHORS, REACH_CULL, reachDrawnFrom, TUNNEL_HAZE } from './reachLayout';
+import { buildFort } from './fort';
+import { FORT_ANCHORS, FORT_CULL, fortDrawnFrom, LEDGER_ROOM } from './fortLayout';
 import { DrainStaging } from './staging';
 import {
   CHAMBER,
@@ -640,9 +642,17 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   drips.push(...reach.drips);
   // P5-008: the canal is always wet for the reflection cards (on the chamber's sheet: never hidden by the reach cull).
   (water.sheet.userData['puddleSpots'] as Array<{ x: number; z: number; rx: number; rz: number }>).push(...reach.wetSpots);
+  // ---- P5-013: the junk fortress, the ledger room, the current channel and the sento's outflow (fort.ts), merged on its own.
+  const fort = await buildFort(ctx, root, propKit, skyMat, motion);
+  disposers.push(() => fort.dispose());
+  k.colliders.push(...fort.kit.colliders);
+  practicals.push(...fort.practicals);
+  volumes.push(...fort.volumes);
+  drips.push(...fort.drips);
+  (water.sheet.userData['puddleSpots'] as Array<{ x: number; z: number; rx: number; rz: number }>).push(...fort.wetSpots);
   // The reach's cards on the canal, and on a clear night the junk wall lighter's amber in the chamber's black water (rain
   // keeps CH2_end's water as it was).
-  const reflectionCards: ReflectionCardSpec[] = [...reach.cards];
+  const reflectionCards: ReflectionCardSpec[] = [...reach.cards, ...fort.cards];
   if (!wet) reflectionCards.push({ center: [LAMP.x, LAMP.y, LAMP.z], half: [0.02, 0.035, 0.02], color: LIGHTS.lamp.color, intensity: 1.6, floorY: WATER.y, practical: lampP });
 
   await ctx.slice?.();
@@ -736,7 +746,7 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   const camPos = new THREE.Vector3();
 
   const anchors: BuiltRegion['anchors'] = {};
-  for (const [name, a] of Object.entries({ ...STORM_DRAINS_ANCHORS, ...REACH_ANCHORS })) anchors[name] = { pos: new THREE.Vector3(...a.pos), yaw: a.yaw, ...(a.pitch !== undefined ? { pitch: a.pitch } : {}) };
+  for (const [name, a] of Object.entries({ ...STORM_DRAINS_ANCHORS, ...REACH_ANCHORS, ...FORT_ANCHORS })) anchors[name] = { pos: new THREE.Vector3(...a.pos), yaw: a.yaw, ...(a.pitch !== undefined ? { pitch: a.pitch } : {}) };
   const pose = (pos: V3, target: V3): CameraPose => ({ pos, target });
   const cameraPoses: Record<string, CameraPose> = {
     landing: pose([-0.55, 0.42, 2.05], [0.1, 0.15, 0.2]),
@@ -750,14 +760,27 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
 
   // P5-049: the reach's drawables are hidden while the camera is in the entrance chamber (`REACH_CULL`). Render only: the
   // bake and the probes read them as shown (`RENDER_CULL`), and the lights stay (their count must not change in play).
+  reach.drawn.push(...fort.reachDrawn);
   for (const o of reach.drawn) o.userData[RENDER_CULL] = true;
+  // P5-013: the fortress is hidden with the reach from the chamber, and from the reach's south part too (`FORT_CULL`).
+  for (const o of fort.drawn) {
+    o.userData[RENDER_CULL] = true;
+    o.userData['fortCull'] = true;
+  }
   let frames = 0;
   let reachShown = true;
   let reachPin: boolean | null = null;
+  let fortShown = true;
+  let fortPin: boolean | null = null;
   const showReach = (on: boolean): void => {
     if (reachShown === on) return;
     reachShown = on;
     for (const o of reach.drawn) o.visible = on;
+  };
+  const showFort = (on: boolean): void => {
+    if (fortShown === on) return;
+    fortShown = on;
+    for (const o of fort.drawn) o.visible = on;
   };
   const update = (t: number, dt: number, look: ResolvedLook, camera?: THREE.Camera): void => {
     if (camera) {
@@ -767,12 +790,14 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
       const fromReach = reachPin ?? reachDrawnFrom(z);
       tunnelHaze.visible = !fromReach;
       if (++frames > REACH_CULL.afterFrames || reachPin !== null) showReach(fromReach);
+      if (frames > REACH_CULL.afterFrames || fortPin !== null || reachPin !== null) showFort(fortPin ?? ((reachPin ?? fromReach) && fortDrawnFrom(z)));
     }
     simT = t;
     lampScale = look.lighting.practicals;
     setStealthIntensity(lamp, LIGHTS.lamp.cd * practicalLevel(lampP, lampScale) * candleFlicker(t, 0.7));
     water.update(t);
     reach.update(t, lampScale);
+    fort.update(t, lampScale);
     staging.update(t, dt);
   };
 
@@ -782,20 +807,33 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     colliders: k.colliders,
     anchors,
     cameraPoses,
-    // Built links: back to the alley only (regions.json also lists den, sento and subway; P5 builds those).
-    links: [{ to: 'back_alley', via: 'entrance_grate' }],
+    // Built links: back to the alley, P5-013 the sento through its outflow pipe (conn_sento_drains); regions.json also lists
+    // den and subway (later P5 tasks).
+    links: [
+      { to: 'back_alley', via: 'entrance_grate' },
+      { to: 'sento', via: 'sento_outflow' },
+    ],
+    // The outflow's link fires in the pipe's mouth (walking along the east ledge past it never does).
+    linkAt: { sento_outflow: 'sento_pipe_in' },
+    linkRadius: { sento_outflow: 0.1 },
     practicals,
     shadow: { center: new THREE.Vector3(0, 0.5, 0), halfSize: 3.2, follow: true },
     // P5-007 the first reach: currents, rafts, the junk gate, the routes' shelf pipe, high pipe and downpipe, the camp.
-    flows: reach.flows,
+    flows: [...reach.flows, ...fort.flows],
     // Foam on black water under a 3.4 exposure lift: fainter and greyer than the lab's lamp lit channel, still reading.
     flowCues: { alpha: 0.55, color: 0.42 },
     rafts: reach.rafts,
-    squeezeGaps: reach.squeezeGaps,
+    squeezeGaps: [...reach.squeezeGaps, ...fort.squeezeGaps],
+    // P5-013 the fortress: the chute (a slide), the pull-tab chain (a swing), the ledger (a bulky carry), the ledger pipe's camera.
+    slides: fort.slides,
+    swingCords: fort.swingCords,
+    props: fort.props,
+    tubeAt: fort.tubeAt,
+    cameraGuide: fort.cameraGuide,
     balanceLines: k.balanceLines,
     poles: k.poles,
-    campSpawns: reach.campSpawns,
-    ratNav: { min: [REACH.x0, REACH.z0], max: [REACH.x1, CHAMBER.r] },
+    campSpawns: [...reach.campSpawns, ...fort.campSpawns],
+    ratNav: { min: [REACH.x0, LEDGER_ROOM.z0], max: [REACH.x1, CHAMBER.r] },
     groundY: WATER.y,
     indoor: true,
     env: 'interior',
@@ -852,9 +890,17 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
           }
         }
         if (typeof a['haze'] === 'number') (tunnelHaze.material as THREE.MeshBasicMaterial).color.setHex(a['haze']);
-        return { shown: reachShown, haze: tunnelHaze.visible, pin: reachPin, showZ: REACH_CULL.showZ, camZ: +camPos.z.toFixed(3), drawn: reach.drawn.length, frames };
+        return { shown: reachShown, haze: tunnelHaze.visible, pin: reachPin, showZ: REACH_CULL.showZ, camZ: +camPos.z.toFixed(3), drawn: reach.drawn.length, frames, fort: { shown: fortShown, pin: fortPin, showZ: FORT_CULL.showZ, drawn: fort.drawn.length } };
       }
-      if (cmd === 'drainSmall') return [...smalls, ...floats, ...reach.smalls].map((p) => [p.id, p.pos[0], p.pos[1], p.pos[2]]);
+      // P5-013: the fortress's draw cull (`FORT_CULL`); `{pin: true|false|null}` as reachCull's.
+      if (cmd === 'fortCull') {
+        if ('pin' in a) {
+          fortPin = typeof a['pin'] === 'boolean' ? a['pin'] : null;
+          if (fortPin !== null) showFort(fortPin);
+        }
+        return { shown: fortShown, pin: fortPin, showZ: FORT_CULL.showZ, camZ: +camPos.z.toFixed(3), drawn: fort.drawn.length };
+      }
+      if (cmd === 'drainSmall') return [...smalls, ...floats, ...reach.smalls, ...fort.smalls].map((p) => [p.id, p.pos[0], p.pos[1], p.pos[2]]);
       if (cmd === 'drainStage') {
         // `{gonzo: rise 0..1 | null, face, dive: true}`: Gonzo reared up in the water at gonzo_rise (the water hides him
         // below the rise), and the thief's dive rings at dive_spot from now.

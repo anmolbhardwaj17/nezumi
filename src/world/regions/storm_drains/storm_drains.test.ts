@@ -17,6 +17,11 @@ import { bakeOccluders, layoutHash, RENDER_CULL } from '../../../render/bakeData
 import { RAFT } from '../../../systems/rafts';
 import { canClimbOut } from '../../../actors/player/swim';
 import { findSentryLamps } from '../../../actors/dobu/sentryLamp';
+import { connectorFor } from '../../connectors/defs';
+import { canClimbOut as climbOut } from '../../../actors/player/swim';
+import { CHANNEL, CHUTE, CULVERT, DECK, FORT_ANCHORS, FORT_CULL, FORT_FLOWS, FORT_SLIDES, FORT_SQUEEZES, fortDrawnFrom, JAMB, LEDGER, LEDGER_ROOM, POCKET, YARD } from './fortLayout';
+import { fortCampSpawns } from './fort';
+import { SQUEEZE } from '../../../systems/squeeze';
 
 let built: BuiltRegion;
 let physics: PhysicsWorld;
@@ -45,7 +50,7 @@ describe('storm drains entrance chamber (P3-028)', () => {
     const def = REGION_DEFS['storm_drains'];
     expect(def).toBeDefined();
     expect(missingAnchors(def ?? { anchors: [] }, built)).toEqual([]);
-    const builtHere = ['entrance_grate', 'current_channel', 'junk_gate', 'sentry_tower'];
+    const builtHere = ['entrance_grate', 'current_channel', 'junk_gate', 'sentry_tower', 'ledger_room', 'sento_outflow'];
     expect([...STUB_ANCHOR_IDS].sort()).toEqual((def?.anchors ?? []).filter((a) => !builtHere.includes(a)).sort());
     for (const id of builtHere) expect(STUB_ANCHOR_IDS as readonly string[], id).not.toContain(id);
     const note = (JSON.parse(fs.readFileSync('harness/data/regions.json', 'utf8')) as { regions: Array<{ id: string; notes: string }> }).regions.find((r) => r.id === 'storm_drains')?.notes ?? '';
@@ -53,8 +58,14 @@ describe('storm drains entrance chamber (P3-028)', () => {
     expect(note).toContain('P5');
   });
 
-  it('builds the link to the alley only (entrance_grate to back_alley), with the pipe reverb', () => {
-    expect(built.links).toEqual([{ to: 'back_alley', via: 'entrance_grate' }]);
+  it('builds the links to the alley (entrance_grate) and P5-013 the sento (sento_outflow, its connector), with the pipe reverb', () => {
+    expect(built.links).toEqual([
+      { to: 'back_alley', via: 'entrance_grate' },
+      { to: 'sento', via: 'sento_outflow' },
+    ]);
+    expect(REGION_DEFS['sento']?.links.some((l) => l.to === 'storm_drains' && l.via === 'drain_channel')).toBe(true);
+    expect(connectorFor('storm_drains', 'sento_outflow')?.def.id).toBe('conn_sento_drains');
+    expect(connectorFor('sento', 'drain_channel')?.to.via).toBe('sento_outflow');
     expect(REGION_DEFS['back_alley']?.links.some((l) => l.to === 'storm_drains' && l.via === 'drain_entrance')).toBe(true);
     expect(built.reverb).toBe('pipe');
   });
@@ -205,7 +216,7 @@ describe('storm drains entrance chamber (P3-028)', () => {
   });
 
   it('P5-007 the canal: currents and rafts inside it, the rafts 2 cm off its banks at full sway, a swimmer climbs out onto every bank', () => {
-    expect(built.flows?.map((f) => f.id).sort()).toEqual(REACH_FLOWS.map((f) => f.id).sort());
+    expect(built.flows?.map((f) => f.id).filter((id) => id.startsWith('reach_')).sort()).toEqual(REACH_FLOWS.map((f) => f.id).sort());
     for (const f of REACH_FLOWS) {
       expect(f.min[0]).toBeGreaterThanOrEqual(CANAL.x0);
       expect(f.max[0]).toBeLessThanOrEqual(CANAL.x1);
@@ -231,13 +242,13 @@ describe('storm drains entrance chamber (P3-028)', () => {
     for (const kv of built.killVolumes ?? []) expect(kv.max[2] < CANAL.z0 || kv.min[2] > CANAL.z1 || kv.max[1] < CANAL.bed).toBe(true);
   });
 
-  it('P5-007 routes: the shelf pipe, the high pipe and the downpipe are built; the camp is two sentries on towers and a patrol pair', () => {
+  it('P5-007 routes: the shelf pipe, the high pipe and the downpipe are built; the camp is two sentries on towers and a patrol pair (P5-013: and the fortress: a watch post, two pairs)', () => {
     expect(built.balanceLines?.map((l) => l.id).sort()).toEqual(['high_pipe', 'shelf_pipe']);
     expect(built.poles?.map((p) => p.id)).toEqual(['reach_downpipe']);
     const camp = built.campSpawns ?? [];
-    expect(camp.filter((r) => r.kind === 'sentry').length).toBe(2);
-    expect(camp.filter((r) => r.route || r.pair).length).toBe(2);
-    expect(findSentryLamps(built.root).length).toBe(2);
+    expect(camp.filter((r) => r.kind === 'sentry').length).toBe(3);
+    expect(camp.filter((r) => r.route || r.pair).length).toBe(6);
+    expect(findSentryLamps(built.root).length).toBe(3);
     // Each sentry stands on its deck.
     for (const r of camp.filter((x) => x.kind === 'sentry')) {
       const g = physics.groundHeight(r.at[0], r.at[2], r.at[1] + 0.2);
@@ -283,7 +294,8 @@ describe('storm drains entrance chamber (P3-028)', () => {
     built.root.updateMatrixWorld(true);
     const culled: THREE.Object3D[] = [];
     built.root.traverse((o) => {
-      if (o.userData[RENDER_CULL] === true) culled.push(o);
+      // P5-013: the fortress's drawables have their own cull line too (asserted in its own test).
+      if (o.userData[RENDER_CULL] === true && o.userData['fortCull'] !== true) culled.push(o);
     });
     expect(culled.length).toBeGreaterThanOrEqual(20);
     for (const o of culled) {
@@ -339,5 +351,118 @@ describe('storm drains entrance chamber (P3-028)', () => {
     expect(layoutHash(built.root).hash).toBe(shownHash);
     expect(bakeOccluders(built.root).length).toBe(shownOcc);
     step(REACH_CULL.showZ - 0.05);
+  });
+  it('P5-013 every fortress anchor stands on a floor the rat reaches, clear of colliders', () => {
+    for (const [name, a] of Object.entries(FORT_ANCHORS)) {
+      const g = physics.groundHeight(a.pos[0], a.pos[2], a.pos[1] + 0.2);
+      expect(g, name).not.toBeNull();
+      expect(Math.abs((g as number) - a.pos[1]), name).toBeLessThan(0.012);
+      expect(physics.sphereTouchesWorld({ x: a.pos[0], y: a.pos[1] + 0.06, z: a.pos[2] }, 0.035), `${name} inside geometry`).toBe(false);
+    }
+    // The ledger room's anchor is in the room (its floor at the deck's height), the outflow on the reach's east ledge.
+    const lr = FORT_ANCHORS['ledger_room']?.pos ?? [0, 0, 0];
+    expect(lr[0]).toBeGreaterThan(LEDGER_ROOM.x0);
+    expect(lr[2]).toBeLessThan(LEDGER_ROOM.z1);
+    expect(lr[1]).toBeCloseTo(DECK, 5);
+    expect(FORT_ANCHORS['sento_outflow']?.pos[0]).toBeGreaterThan(CANAL.x1);
+  });
+
+  it('P5-013 the squeezes: the junk gate through the jamb beside the scrap door, route C under the planks via the pocket; every mouth on its floor', () => {
+    const ids = (built.squeezeGaps ?? []).map((g) => g.id).sort();
+    expect(ids).toEqual(['fort_gate', 'junk_gate', 'planks_north', 'planks_south'].sort());
+    for (const gap of FORT_SQUEEZES) {
+      for (const m of [gap.a, gap.b]) {
+        const g = physics.groundHeight(m[0], m[2], m[1] + 0.2);
+        expect(Math.abs((g ?? -9) - m[1]), `${gap.id} mouth ${m.join(',')}`).toBeLessThan(0.012);
+        expect(physics.sphereTouchesWorld({ x: m[0], y: m[1] + 0.045, z: m[2] }, 0.03), `${gap.id} mouth inside geometry`).toBe(false);
+      }
+    }
+    const gate = FORT_SQUEEZES.find((g) => g.id === 'fort_gate');
+    expect((gate?.a[2] ?? 0) - SQUEEZE.mouthInset).toBeGreaterThanOrEqual(JAMB.z1 - 1e-6);
+    expect((gate?.b[2] ?? 0) + SQUEEZE.mouthInset).toBeLessThanOrEqual(JAMB.z0 + 1e-6);
+    // The pocket under the planks: the rat stands on the old floor with the planks over it (no way out but the squeezes).
+    const px = (POCKET.x0 + POCKET.x1) / 2;
+    const pz = (POCKET.z0 + POCKET.z1) / 2;
+    expect(physics.groundHeight(px, pz, POCKET.lid - 0.05)).toBeCloseTo(POCKET.floor, 2);
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+      const hit = physics.raycastWorld({ x: px, y: POCKET.floor + 0.12, z: pz }, { x: dx, y: 0, z: dz }, 1.0);
+      expect(hit, `pocket open toward ${dx},${dz}`).not.toBeNull();
+      expect(hit?.toi ?? 9).toBeLessThan(0.7);
+    }
+  });
+
+  it('P5-013 the current channel: 0.7 m/s south, swimmable, a climb out onto the deck and the room floor, the chute a 10 to 50 degree slide down to the old floor', () => {
+    const ch = FORT_FLOWS.find((f) => f.id === 'fort_channel');
+    expect(ch?.speed).toBe(0.7);
+    expect(ch?.dir).toEqual([0, 1]);
+    expect(CHANNEL.surface - CHANNEL.bed).toBeGreaterThan(0.08);
+    expect(climbOut(DECK, CHANNEL.surface)).toBe(true);
+    for (const f of built.flows ?? []) expect(f.speed).toBeLessThanOrEqual(0.9);
+    const chute = FORT_SLIDES[0];
+    const [a, b] = chute?.points ?? [];
+    if (!a || !b) throw new Error('no chute');
+    const deg = (Math.atan2(a[1] - b[1], Math.hypot(a[0] - b[0], a[2] - b[2])) * 180) / Math.PI;
+    expect(deg).toBeGreaterThan(10);
+    expect(deg).toBeLessThan(50);
+    expect(b[1]).toBeCloseTo(0.14, 3);
+    expect(b[2]).toBeGreaterThan(CULVERT.z0);
+    // The chute's surface under its line (the collider is the slab the slide rides).
+    const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2] as const;
+    expect(Math.abs((physics.groundHeight(mid[0], mid[2], mid[1] + 0.2) ?? -9) - mid[1])).toBeLessThan(0.015);
+    expect(CHUTE.top).toBeLessThan(CHANNEL.surface);
+    // The walkway's ramp rises north from the old floor to the gate's landing (the deck's height).
+    const rampY = (z: number): number => physics.groundHeight(-0.2, z, DECK + 0.2) ?? -9;
+    expect(rampY(-15.3)).toBeCloseTo(0.14, 2);
+    expect(rampY(-15.85)).toBeGreaterThan(0.28);
+    expect(rampY(-15.85)).toBeLessThan(0.36);
+    expect(rampY(-16.4)).toBeCloseTo(DECK, 2);
+    // No kill volume over the channel or the fortress (it is swum, not drowned in).
+    for (const kv of built.killVolumes ?? []) expect(kv.min[2]).toBeGreaterThan(YARD.z1);
+  });
+
+  it('P5-013 the ledger is a bulky carry on the room floor; the fortress camp stands on its floors; the chain swings clear', () => {
+    const led = (built.props ?? []).find((p) => p.id === 'gonzo_ledger');
+    expect(led?.carry?.bulky).toBe(true);
+    expect(led?.pos[1]).toBeCloseTo(DECK + LEDGER.half[1] + 0.001, 4);
+    expect(physics.groundHeight(LEDGER.x, LEDGER.z, DECK + 0.2)).toBeCloseTo(DECK, 2);
+    for (const r of fortCampSpawns()) {
+      const g = physics.groundHeight(r.at[0], r.at[2], r.at[1] + 0.2);
+      expect(Math.abs((g ?? -9) - r.at[1]), r.id).toBeLessThan(0.012);
+    }
+    const cord = (built.swingCords ?? []).find((c) => c.id === 'fort_chain');
+    expect(cord).toBeDefined();
+    if (!cord) return;
+    // The arc (0.6 m round the pivot, 65 degrees each way north and south) stays off every collider.
+    for (let a = -65; a <= 65; a += 5) {
+      const t = (a * Math.PI) / 180;
+      const p = { x: cord.pivot[0], y: cord.pivot[1] - Math.cos(t) * cord.length, z: cord.pivot[2] - Math.sin(t) * cord.length };
+      expect(physics.sphereTouchesWorld(p, 0.04), `chain arc at ${a}`).toBe(false);
+    }
+  });
+
+  it('P5-013 fortress cull: hidden from the chamber and the south part of the reach, drawn from FORT_CULL.showZ north; lights never hidden', () => {
+    const fortObjs: THREE.Object3D[] = [];
+    built.root.traverse((o) => {
+      if (o.userData['fortCull'] === true) fortObjs.push(o);
+    });
+    expect(fortObjs.length).toBeGreaterThanOrEqual(10);
+    for (const o of fortObjs) expect((o as THREE.Light).isLight, o.name).toBeFalsy();
+    expect(fortDrawnFrom(FORT_ANCHORS['fort_culvert']?.pos[2] ?? 0)).toBe(true);
+    expect(fortDrawnFrom(REACH_ANCHORS['reach_quay']?.pos[2] ?? 0)).toBe(false);
+    const cam = new THREE.PerspectiveCamera();
+    const look = { lighting: { practicals: 1 } } as unknown as Parameters<NonNullable<BuiltRegion['update']>>[2];
+    const step = (z: number, n = 1): void => {
+      cam.position.set(0, 0.4, z);
+      cam.updateMatrixWorld(true);
+      for (let i = 0; i < n; i++) built.update?.(i / 60, 1 / 60, look, cam);
+    };
+    step(-5.0, REACH_CULL.afterFrames + 2);
+    expect(fortObjs.every((o) => !o.visible)).toBe(true);
+    step(FORT_CULL.showZ - 0.1);
+    expect(fortObjs.every((o) => o.visible)).toBe(true);
+    step(1.2);
+    expect(fortObjs.every((o) => !o.visible)).toBe(true);
+    step(-14.0);
+    expect(fortObjs.every((o) => o.visible)).toBe(true);
   });
 });

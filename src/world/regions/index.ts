@@ -55,6 +55,8 @@ export const REGION_LOADERS: Record<string, () => Promise<RegionModule>> = {
   move_course: () => import('./move_course').then((m) => m.moveCourse),
   // P2-076: playable connectors between regions (src/world/connectors/defs.ts lists which link each one serves).
   conn_den_kitchen: () => import('./connectors/denKitchen').then((m) => m.connDenKitchen),
+  // P5-013: the sento's sump outflow to the storm drains' reach.
+  conn_sento_drains: () => import('./connectors/sentoDrains').then((m) => m.connSentoDrains),
 };
 
 export const knownRegionIds = (): string[] => Object.keys(REGION_LOADERS);
