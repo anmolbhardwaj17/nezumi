@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-31T01:04:03.476Z",
+  "updated": "2026-10-31T02:18:00.447Z",
   "phases": [
     {
       "id": "P0",
@@ -14280,6 +14280,42 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-10-31T01:03:56.775Z"
+    },
+    {
+      "id": "P5-067",
+      "phase": "P5",
+      "title": "HUD gadget chip shows the mission-lent gadget, not only the save slot",
+      "desc": "From P5-012: the HUD gadget chip reads the save's gadget slot, so a mission that forces or lends a gadget (shield in M33/M38/M40, Thread-Line) shows the wrong chip. Read the active gadget from the player runtime.",
+      "accept": [
+        "scenario: a mission-forced shield shows the shield chip while the save slot holds the Thread-Line (shot read)",
+        "ui scenarios in quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-31T02:18:00.404Z"
+    },
+    {
+      "id": "P7-124",
+      "phase": "P7",
+      "title": "Polish: staggered rival turns its back on knockback; bindings list scroll",
+      "desc": "From P5-012: a perfect-blocked rival turns its back while knocked back (seq_block 5-6); the Key bindings list now scrolls with the Block row half visible at the bottom.",
+      "accept": [
+        "seq_block frames show the rival facing Haru during stagger (Read)",
+        "bindings list shows every row or a clear scroll cue (shot)"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 4,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-31T02:18:00.447Z"
     }
   ]
 }

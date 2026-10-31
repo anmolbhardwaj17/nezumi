@@ -1689,3 +1689,5 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-31 06:33 [P5-011] done: Sneak takedown: takedown.ts rules, combat takedown act, prompt with attack glyph, slump/stir/nape_bite clips, camp body found, dazed wake into search, events takedown:done/wake. Verifier on 072e93ee: 3912 tests, takedown_lab 3/3 (prompt 0.795 m, down 710/710, stir 26.98 s, wake 29.98 s, front gives bite and fight), sequences read, LMB/RT/R2 prompts, 58.7 fps, quick ok, 20/20 missions ok.
 - 2026-10-31 06:33 [P7-123] added: Polish: takedown close-up overlap and side view
 - 2026-10-31 06:34 [P5-012] start (attempt 1): Bottle-cap shield: block, perfect block and shield combat
+- 2026-10-31 07:48 [P5-067] added: HUD gadget chip shows the mission-lent gadget, not only the save slot
+- 2026-10-31 07:48 [P7-124] added: Polish: staggered rival turns its back on knockback; bindings list scroll
