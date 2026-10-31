@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-31T13:32:21.628Z",
+  "updated": "2026-10-31T13:59:27.311Z",
   "phases": [
     {
       "id": "P0",
@@ -12863,9 +12863,11 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "todo",
       "attempts": 1,
-      "notes": [],
+      "notes": [
+        "attempt 1 failed: Vent A whiteout: the additive haze box 0xc8d8ff through the wall thickness (koban/index.ts:433) holds the follow camera when the rat steps in, so the frame goes white for the first 0.6 m (koban_view_vent_a_in, verifier vq_vent_a_in_a, vq_x0.1). Fix: thin low-opacity film at the outer face only, or fade by camera distance, or hide once past the wall plane; match vent B's tint. Add a koban_views assert (frame luma ceiling) so a whiteout fails; rerun koban_views, koban_route_a, koban_route_c, quick. Everything else passed: tests, coverage, routes A/B/C 0 detections, perf, leaks, 0.15 m camera, M01 M10 M11 M20 M33 ok."
+      ],
       "created": "2026-10-29T09:15:36.399Z",
       "started": "2026-10-31T12:17:18.962Z"
     },
@@ -12893,7 +12895,8 @@
       "attempts": 0,
       "notes": [
         "From P5-015 verifier: tell the player about the alarm after 3 wrong digits (first-use line); check the real follow camera at the pad with an officer present (keep his torso in frame, not just legs); the drawer key hovers 15 cm over the drawer (heistSet.ts item lift), rest it in the drawer or on a tag; digit 9 reads like p at a grazing angle.",
-        "From P5-017: build the exit_vent link and connector (regions.json links still stubs); evidence wing is an empty shell with placeholder anchors evidence_room, keypad, lockers, mori_desk; the fan-chain swing and the data cable are on no route yet (swing has a headless test, cable none)."
+        "From P5-017: build the exit_vent link and connector (regions.json links still stubs); evidence wing is an empty shell with placeholder anchors evidence_room, keypad, lockers, mori_desk; the fan-chain swing and the data cable are on no route yet (swing has a headless test, cable none).",
+        "From the P5-017 verifier: the exit vent grille is dark with no glow or marker; give it a visible way-out sign."
       ],
       "created": "2026-10-29T09:15:36.399Z"
     },
@@ -12944,7 +12947,8 @@
       "attempts": 0,
       "notes": [
         "From P5-016: M35 magnet events (magnet_hint, magnet_clink, magnet_pull in M35.json) are not wired, and the autopilot has no magnet step yet.",
-        "From P5-017: koban has no bake yet; add BAKE_BUDGET and run bakecheck. Light gem: most office floor reads Dim, under desks/file aisle/parts of lobby Hidden, only hall and stairs Lit; set lights with the gem. Radiator columns read like a fence at rat height; chair casters read as dark balls."
+        "From P5-017: koban has no bake yet; add BAKE_BUDGET and run bakecheck. Light gem: most office floor reads Dim, under desks/file aisle/parts of lobby Hidden, only hall and stairs Lit; set lights with the gem. Radiator columns read like a fence at rat height; chair casters read as dark balls.",
+        "From the P5-017 verifier polish: desk, drawer and beam undersides read as near-black slabs at rat height (6 to 15% of frame), small ambient lift on desk and beam materials; desks and chairs are flat dark blue boxes; route start shots koban_route_a_1 and _b_1 face a blank wall."
       ],
       "created": "2026-10-29T09:15:36.399Z"
     },
@@ -14721,6 +14725,23 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-10-31T12:48:35.989Z"
+    },
+    {
+      "id": "P5-080",
+      "phase": "P5",
+      "title": "lightcheck flags whiteout frames, not only dark ones",
+      "desc": "From P5-017: an additive haze box blew the whole frame white at the koban vent A entrance and lightcheck passed it, because it only checks too dark. Add a too-bright check (for example mean luma over 0.85 or more than 40% of pixels near white) as WARN, and FAIL for a near-full whiteout; keep known bright shots (snow, flash effects) on an allow list if any.",
+      "accept": [
+        "verify --quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-31T13:59:27.311Z"
     }
   ]
 }

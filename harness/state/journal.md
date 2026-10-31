@@ -1743,3 +1743,5 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-31 18:18 [P5-079] added: Pachinko bake cost on High is 0.26 ms against the 0.2 ms cap
 - 2026-10-31 18:18 [P7-130] added: Polish: M11 duct crawl details
 - 2026-10-31 19:02 [P5-079] start (attempt 1): Pachinko bake cost on High is 0.26 ms against the 0.2 ms cap
+- 2026-10-31 19:29 [P5-017] failed attempt 1: Vent A whiteout: the additive haze box 0xc8d8ff through the wall thickness (koban/index.ts:433) holds the follow camera when the rat steps in, so the frame goes white for the first 0.6 m (koban_view_vent_a_in, verifier vq_vent_a_in_a, vq_x0.1). Fix: thin low-opacity film at the outer face only, or fade by camera distance, or hide once past the wall plane; match vent B's tint. Add a koban_views assert (frame luma ceiling) so a whiteout fails; rerun koban_views, koban_route_a, koban_route_c, quick. Everything else passed: tests, coverage, routes A/B/C 0 detections, perf, leaks, 0.15 m camera, M01 M10 M11 M20 M33 ok.
+- 2026-10-31 19:29 [P5-080] added: lightcheck flags whiteout frames, not only dark ones
