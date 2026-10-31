@@ -1737,3 +1737,5 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-31 17:14 [P5-077] start (attempt 1): M34 and M36 wall kick lines match jump-only kicks
 - 2026-10-31 17:15 [P5-077] done: M34_140 and M36_070 now say keep pressing jump near a wall (no steering or side keys); raft steering lines left as they are; vo_M34_140 and vo_M36_070 marked redo with new text. Files parse.
 - 2026-10-31 17:47 [P5-017] start (attempt 1): Region koban part 1: the police station interior, entrances, halls and the camera room (M35)
+- 2026-10-31 17:58 [P5-076] done: Chimney wall kick chain on jump only: senseChimney, chimneyVel, dart to the nearer wall, 0.25 s kick buffer, side keys never break the chain; M11 hint, M22 and M32 lines, GAME.md and TECH.md rows. Verifier on 628e2234: tests 4015 ok, move_seq_wallkick jump-only zigzag read, own probe of 16 irregular runs (about 4 presses a second, A/D mashing harmless), 59 movement and route scenarios ok, 21/21 missions ok.
+- 2026-10-31 17:58 [P5-078] added: Wall kick chain: stop at the chimney top and a hint when no kick happens

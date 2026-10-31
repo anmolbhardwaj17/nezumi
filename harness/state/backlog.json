@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-31T12:17:18.965Z",
+  "updated": "2026-10-31T12:28:21.007Z",
   "phases": [
     {
       "id": "P0",
@@ -14597,11 +14597,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-31T09:07:46.076Z",
-      "started": "2026-10-31T10:56:14.994Z"
+      "started": "2026-10-31T10:56:14.994Z",
+      "done": "2026-10-31T12:28:20.950Z",
+      "summary": "Chimney wall kick chain on jump only: senseChimney, chimneyVel, dart to the nearer wall, 0.25 s kick buffer, side keys never break the chain; M11 hint, M22 and M32 lines, GAME.md and TECH.md rows. Verifier on 628e2234: tests 4015 ok, move_seq_wallkick jump-only zigzag read, own probe of 16 irregular runs (about 4 presses a second, A/D mashing harmless), 59 movement and route scenarios ok, 21/21 missions ok.",
+      "commit": "37c86397"
     },
     {
       "id": "P7-128",
@@ -14659,6 +14662,23 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-10-31T11:44:41.030Z"
+    },
+    {
+      "id": "P5-078",
+      "phase": "P5",
+      "title": "Wall kick chain: stop at the chimney top and a hint when no kick happens",
+      "desc": "From the P5-076 verifier: (1) the chimney flight keeps going after the feet clear the top, so a late press can fly the rat past the far wall (probe x -2.36); end the chimney flight when the feet clear the wall top so he lands on it. (2) A player who lets the first jump land just hops on the floor; if no kick happens within a few seconds in a chimney, show a one-time hint 'Press {jump} again while in the air'.",
+      "accept": [
+        "move_seq_wallkick, pachinko_route_b and M11 pass; verify --quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-31T12:28:21.006Z"
     }
   ]
 }
