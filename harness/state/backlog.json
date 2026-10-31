@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-31T09:27:08.385Z",
+  "updated": "2026-10-31T10:01:24.473Z",
   "phases": [
     {
       "id": "P0",
@@ -12935,7 +12935,9 @@
       "kind": "feature",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From P5-016: M35 magnet events (magnet_hint, magnet_clink, magnet_pull in M35.json) are not wired, and the autopilot has no magnet step yet."
+      ],
       "created": "2026-10-29T09:15:36.399Z"
     },
     {
@@ -14549,10 +14551,11 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-10-31T09:07:45.982Z"
+      "created": "2026-10-31T09:07:45.982Z",
+      "started": "2026-10-31T10:01:24.473Z"
     },
     {
       "id": "P5-075",
@@ -14587,6 +14590,23 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-10-31T09:07:46.076Z"
+    },
+    {
+      "id": "P7-128",
+      "phase": "P7",
+      "title": "Thin red stick beside each foreleg in rat_sockets shots",
+      "desc": "Seen by the P5-016 builder: with cosmetics 'all' in rat_lab, a thin red stick stands beside each foreleg (there with the magnet off too). Find which cosmetic or gear makes it and fix its placement or hide it.",
+      "accept": [
+        "verify --quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 4,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-31T10:01:18.438Z"
     }
   ]
 }
