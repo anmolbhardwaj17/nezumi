@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-31T14:54:55.756Z",
+  "updated": "2026-10-31T15:05:18.941Z",
   "phases": [
     {
       "id": "P0",
@@ -14703,11 +14703,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-31T12:48:35.950Z",
-      "started": "2026-10-31T13:32:21.628Z"
+      "started": "2026-10-31T13:32:21.628Z",
+      "done": "2026-10-31T15:05:18.922Z",
+      "summary": "PACHINKO_BAKE_BUDGET groups and coarser base tess for carpet, ceiling and cabinets; rebaked (+16.3k tris vs +27.4k). Verifier on 2e96954a at 1-min load under 2: High 0.192 and 0.185 ms, Medium 0.144 (parent 0.264 and 0.207); 18 look and view shots diffed and read, no visible loss; M11 M20 ok; pachinko routes, m11_plant_window, region_leak_pachinko ok.",
+      "commit": "8c1b616e"
     },
     {
       "id": "P7-130",
