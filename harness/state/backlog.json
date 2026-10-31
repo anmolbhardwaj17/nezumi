@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-31T12:48:35.989Z",
+  "updated": "2026-10-31T13:32:21.628Z",
   "phases": [
     {
       "id": "P0",
@@ -12892,7 +12892,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "From P5-015 verifier: tell the player about the alarm after 3 wrong digits (first-use line); check the real follow camera at the pad with an officer present (keep his torso in frame, not just legs); the drawer key hovers 15 cm over the drawer (heistSet.ts item lift), rest it in the drawer or on a tag; digit 9 reads like p at a grazing angle."
+        "From P5-015 verifier: tell the player about the alarm after 3 wrong digits (first-use line); check the real follow camera at the pad with an officer present (keep his torso in frame, not just legs); the drawer key hovers 15 cm over the drawer (heistSet.ts item lift), rest it in the drawer or on a tag; digit 9 reads like p at a grazing angle.",
+        "From P5-017: build the exit_vent link and connector (regions.json links still stubs); evidence wing is an empty shell with placeholder anchors evidence_room, keypad, lockers, mori_desk; the fan-chain swing and the data cable are on no route yet (swing has a headless test, cable none)."
       ],
       "created": "2026-10-29T09:15:36.399Z"
     },
@@ -12917,7 +12918,9 @@
       "kind": "feature",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From P5-017: spawn the officers on OFFICER_LANES (unit-tested on the navmesh); add the camera:blind event and monitor static (today a feed cut only tints the monitors blue). Route detection counts in P5-017 were cameras only."
+      ],
       "created": "2026-10-29T09:15:36.399Z"
     },
     {
@@ -12940,7 +12943,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "From P5-016: M35 magnet events (magnet_hint, magnet_clink, magnet_pull in M35.json) are not wired, and the autopilot has no magnet step yet."
+        "From P5-016: M35 magnet events (magnet_hint, magnet_clink, magnet_pull in M35.json) are not wired, and the autopilot has no magnet step yet.",
+        "From P5-017: koban has no bake yet; add BAKE_BUDGET and run bakecheck. Light gem: most office floor reads Dim, under desks/file aisle/parts of lobby Hidden, only hall and stairs Lit; set lights with the gem. Radiator columns read like a fence at rat height; chair casters read as dark balls."
       ],
       "created": "2026-10-29T09:15:36.399Z"
     },
@@ -14695,10 +14699,11 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-10-31T12:48:35.950Z"
+      "created": "2026-10-31T12:48:35.950Z",
+      "started": "2026-10-31T13:32:21.628Z"
     },
     {
       "id": "P7-130",

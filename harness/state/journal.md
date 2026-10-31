@@ -1742,3 +1742,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-31 18:18 [P5-075] done: New M11 step m11_crawl 'Crawl to the end of the duct. Drop into the staff room' with a marker at the lit duct end (glow films and edge strip, pachinko rebaked); M20 staffDuctGoal marker follows the duct; meter shows 's left', bagman hint uses {sneak}, meter moves under the chips below 480 px. Verifier on 55b59325: duct shots read (old marker sat under the floor), M11 3/3, M20 M01 M04 M10 M18 M33 ok, 13 targeted scenarios ok, quick ok.
 - 2026-10-31 18:18 [P5-079] added: Pachinko bake cost on High is 0.26 ms against the 0.2 ms cap
 - 2026-10-31 18:18 [P7-130] added: Polish: M11 duct crawl details
+- 2026-10-31 19:02 [P5-079] start (attempt 1): Pachinko bake cost on High is 0.26 ms against the 0.2 ms cap
