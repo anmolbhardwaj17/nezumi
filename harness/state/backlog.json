@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-31T02:49:36.252Z",
+  "updated": "2026-10-31T03:16:14.823Z",
   "phases": [
     {
       "id": "P0",
@@ -14358,6 +14358,27 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-10-31T02:49:26.881Z"
+    },
+    {
+      "id": "P5-069",
+      "phase": "P5",
+      "title": "connector_kitchen_pipe: kitchen hand-over compiles 1 program on first use (basic material)",
+      "desc": "verify --quick fails connector_kitchen_pipe on a clean HEAD (seen by the P5-068 builder with its changes stashed): 'the hand over to the kitchen made 1 programs and linked 0 on first use: basic material'. Probably since P5-012 (shield cap or arc material on the rat, or shield view mesh with a MeshBasicMaterial not in the precompile set). Find the material, add it to the warm-up/precompile set, keep the first-use rule.",
+      "accept": [
+        "cause named (material and owner file)",
+        "connector_kitchen_pipe passes 5/5 (flakecheck quoted)",
+        "verify --quick passes with zero console errors"
+      ],
+      "deps": [
+        "P5-012"
+      ],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-31T03:16:14.822Z"
     }
   ]
 }
