@@ -1699,3 +1699,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-31 08:46 [P5-069] added: connector_kitchen_pipe: kitchen hand-over compiles 1 program on first use (basic material)
 - 2026-10-31 08:46 [P5-069] start (attempt 1): connector_kitchen_pipe: kitchen hand-over compiles 1 program on first use (basic material)
 - 2026-10-31 09:11 [P5-070] added: Warm the hidden shield arc on a plain load
+- 2026-10-31 09:11 [P5-013] start (attempt 1): Region storm_drains part 2: junk gate, fortress, ledger room and the channel to the sento (M33, M38)
