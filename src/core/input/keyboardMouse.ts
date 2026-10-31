@@ -60,7 +60,7 @@ export class KeyboardMouseDevice implements InputDevice {
     if (!lc || this.doc.pointerLockElement) return false;
     return lc.target.contains(e.target as Node | null) && lc.canRequest();
   }
-  /** P3-013: the back and forward side buttons (dodge on Mouse 4) must not page the browser back or forward in play. */
+  /** P3-013: the back and forward side buttons (dodge on Mouse 4, the gadget on Mouse 5 since P5-072) must not page the browser back or forward in play. */
   private keepSideButton(e: MouseEvent): void {
     if ((e.button === 3 || e.button === 4) && this.doc.pointerLockElement) e.preventDefault();
   }
@@ -69,7 +69,7 @@ export class KeyboardMouseDevice implements InputDevice {
     this.latch.addDelta('mouse:dx', e.movementX);
     this.latch.addDelta('mouse:dy', e.movementY);
   };
-  /** Right mouse is the gadget button while playing; do not open the browser menu over the game. */
+  /** Right mouse is block while playing (P5-012); do not open the browser menu over the game. */
   private onContext = (e: Event): void => {
     if (this.doc.pointerLockElement) e.preventDefault();
   };

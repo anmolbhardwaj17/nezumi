@@ -181,6 +181,9 @@ try {
   if (!thr || thr.label !== 'Throw' || thr.key !== 'T' || thr.pad !== 'Up') return fail(`Throw row wrong: ${JSON.stringify(thr)}`);
   const blk = item('bind_block');
   if (!blk || blk.label !== 'Block' || blk.key !== 'Q' || blk.pad !== 'LB') return fail(`Block row wrong: ${JSON.stringify(blk)}`);
+  // P5-072: the gadget button no longer shares LB (and the right mouse button) with block: G and the D-pad right.
+  const gad = item('bind_gadget');
+  if (!gad || gad.key !== 'G' || gad.pad !== 'Right') return fail(`Gadget row wrong: ${JSON.stringify(gad)}`);
   if (item('bind_squeak')?.key !== 'V') return fail(`Squeak row wrong: ${JSON.stringify(item('bind_squeak'))}`);
   const rear = item('bind_rear');
   if (!rear || rear.label !== 'Rear up' || rear.key !== 'R' || rear.pad !== 'LS') return fail(`Rear up row wrong: ${JSON.stringify(rear)}`);

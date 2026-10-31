@@ -32,7 +32,8 @@ const closeAll = async () => {
 try {
   const stored = JSON.parse(localStorage.getItem('nezumi.bindings') || '{}');
   log.push(`stored after boot: ${JSON.stringify(stored)}`);
-  if (stored.v !== 2) return fail(`the bindings file was not upgraded: ${JSON.stringify(stored)}`);
+  // P5-072: version 3 (the 2 to 3 step parts the gadget button from block); a version 1 file runs both steps.
+  if (stored.v !== 3) return fail(`the bindings file was not upgraded: ${JSON.stringify(stored)}`);
   if (!localStorage.getItem('nezumi.bindings.notice')) return fail('no notice waiting for the Key bindings page');
   await D.loadRegion('den', { time: 'night', weather: 'clear' });
   await S.until('the rat on the ground', () => D.state().player && D.state().player.grounded, 10);
@@ -46,8 +47,11 @@ try {
   if (!/Squeak has no key/.test(note)) return fail(`the notice is not on the page: "${note}"`);
   if (rows.interact !== 'V' || rows.block !== 'Q' || rows.squeak !== 'None') return fail(`rows after the upgrade: ${JSON.stringify(rows)}`);
   if (item('bind_squeak').pad !== 'B') return fail(`squeak lost its pad button: ${JSON.stringify(item('bind_squeak'))}`);
+  const pads = (ui().pause.items || []).filter((i) => String(i.id).startsWith('bind_') && i.id !== 'bind_reset' && i.pad && i.pad !== 'None').map((i) => [i.id.slice(5), i.pad]);
+  const padTwice = pads.filter(([a, k]) => pads.some(([b, k2]) => b !== a && k2 === k));
+  if (padTwice.length) return fail(`a pad button on two verbs: ${JSON.stringify(padTwice)}`);
   const keys = Object.entries(rows).filter(([, k]) => k !== 'None');
-  const twice = keys.filter(([a, k]) => keys.some(([b, k2]) => b !== a && k2 === k && !(['gadget', 'block'].includes(a) && ['gadget', 'block'].includes(b))));
+  const twice = keys.filter(([a, k]) => keys.some(([b, k2]) => b !== a && k2 === k));
   if (twice.length) return fail(`a key on two verbs: ${JSON.stringify(twice)}`);
   if (localStorage.getItem('nezumi.bindings.notice')) return fail('the notice was not used up');
   await S.uiIdle('the bindings page to settle');

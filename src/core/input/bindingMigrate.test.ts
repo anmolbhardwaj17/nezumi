@@ -13,12 +13,12 @@ const mem = () => {
   return { data, getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => void data.set(k, v), removeItem: (k: string) => void data.delete(k) };
 };
 
-/** Every keyboard or pad source used by two gameplay actions (block and gadget may share theirs, the input rule). */
+/** Every keyboard, mouse or pad source used by two gameplay actions (none may share since P5-072). */
 function duplicates(m: BindingMap): string[] {
   const out: string[] = [];
   for (const a of REBINDABLE_ACTIONS) {
     for (const x of m[a]) {
-      const others = findConflicts(m, x.source, a).filter((o) => (REBINDABLE_ACTIONS as readonly string[]).includes(o) && !(a === 'block' && o === 'gadget') && !(a === 'gadget' && o === 'block'));
+      const others = findConflicts(m, x.source, a).filter((o) => (REBINDABLE_ACTIONS as readonly string[]).includes(o));
       if (others.length) out.push(`${a}/${others.join(',')}:${x.source}`);
     }
   }
@@ -75,6 +75,15 @@ describe('bindings migration v1 to v2 (P5-068)', () => {
     // The right mouse button is still a block key: no notice needed.
     expect(mig?.notice).toBe('');
   });
+  it('an old file whose gadget kept G but changed nothing else is left on the new defaults', () => {
+    // A version 1 file that changed gadget's key: the old default list (G, the right mouse button, LB) with H for G.
+    const mig = migrateBindings(v1({ gadget: [b('key:KeyH'), b('mouse:2'), b('pad:b4')] }));
+    const m = parseBindings(mig?.json);
+    expect(m.gadget.map((x) => x.source)).toEqual(['key:KeyH', 'mouse:4', 'pad:b15']);
+    expect(m.block).toEqual(defaultBindings().block);
+    expect(duplicates(m)).toEqual([]);
+    expect(mig?.notice).toBe('');
+  });
   it('current, newer, missing or broken files are left alone', () => {
     expect(migrateBindings(null)).toBeNull();
     expect(migrateBindings('{nope')).toBeNull();
@@ -92,7 +101,7 @@ describe('bindings migration v1 to v2 (P5-068)', () => {
     expect(s.data.has(BINDINGS_NOTICE_KEY)).toBe(true);
     expect(takeBindingNotice(s)).toMatch(/Squeak has no key/);
     expect(takeBindingNotice(s)).toBe('');
-    // A second load reads the stored version 2 file: same map, no new notice.
+    // A second load reads the stored current file: same map, no new notice.
     expect(loadBindings(s)).toEqual(m);
     expect(s.data.has(BINDINGS_NOTICE_KEY)).toBe(false);
   });
@@ -102,5 +111,51 @@ describe('bindings migration v1 to v2 (P5-068)', () => {
     expect(m.pause).toEqual(defaultBindings().pause);
     expect(m.ui_confirm).toEqual(defaultBindings().ui_confirm);
     expect(m.squeak).toEqual([]);
+  });
+});
+
+/** A version 2 file (P5-012 to P5-071: the gadget button shared the right mouse button and LB with block). */
+const v2 = (overrides: Record<string, unknown>): string => JSON.stringify({ v: 2, overrides });
+
+describe('bindings migration v2 to v3 (P5-072)', () => {
+  it('a file that never changed gadget gets the new gadget button, block keeps the right mouse button and LB', () => {
+    const mig = migrateBindings(v2({ gnaw: [b('key:KeyZ'), b('pad:b3')] }));
+    expect(mig?.from).toBe(2);
+    expect(mig?.notice).toBe('');
+    const m = parseBindings(mig?.json);
+    expect(m.gadget).toEqual(defaultBindings().gadget);
+    expect(m.block).toEqual(defaultBindings().block);
+    expect(duplicates(m)).toEqual([]);
+    expect((JSON.parse(mig?.json ?? '{}') as { v: number }).v).toBe(BINDINGS_VERSION);
+  });
+  it('a gadget stored with the shared right mouse button and LB moves them to Mouse 5 and the D-pad right', () => {
+    const mig = migrateBindings(v2({ gadget: [b('key:KeyH'), b('mouse:2'), b('pad:b4')] }));
+    const m = parseBindings(mig?.json);
+    expect(m.gadget.map((x) => x.source)).toEqual(['key:KeyH', 'mouse:4', 'pad:b15']);
+    expect(findConflicts(m, 'mouse:2')).toEqual(['block']);
+    expect(findConflicts(m, 'pad:b4')).toEqual(['block']);
+    expect(duplicates(m)).toEqual([]);
+    expect(mig?.notice).toBe('');
+  });
+  it('a verb the player put on the D-pad right keeps it; gadget has no pad button and says so', () => {
+    const mig = migrateBindings(v2({ throw: [b('key:KeyT'), b('mouse:1'), b('pad:b15')] }));
+    const m = parseBindings(mig?.json);
+    expect(m.throw.map((x) => x.source)).toEqual(['key:KeyT', 'mouse:1', 'pad:b15']);
+    expect(m.gadget.map((x) => x.source)).toEqual(['key:KeyG', 'mouse:4']);
+    expect(duplicates(m)).toEqual([]);
+    expect(mig?.notice).toBe('Gadget has no pad button: Right stays on Throw. Pick one below.');
+  });
+  it('a verb on Mouse 5 keeps it; gadget keeps G, no notice', () => {
+    const mig = migrateBindings(v2({ dodge: [b('key:KeyX'), b('mouse:4'), b('pad:b5')] }));
+    const m = parseBindings(mig?.json);
+    expect(m.gadget.map((x) => x.source)).toEqual(['key:KeyG', 'pad:b15']);
+    expect(duplicates(m)).toEqual([]);
+    expect(mig?.notice).toBe('');
+  });
+  it('the shipped defaults pass through every step unchanged', () => {
+    for (const v of [1, 2]) {
+      const m = parseBindings(migrateBindings(JSON.stringify({ v, overrides: {} }))?.json);
+      expect(m, `from ${v}`).toEqual(defaultBindings());
+    }
   });
 });

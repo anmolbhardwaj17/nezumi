@@ -41,8 +41,8 @@ const hasPad = (list: readonly ButtonBinding[]): boolean => list.some((b) => isP
  * 1 to 2 (P5-012 put block on Q, the right mouse button and LB, and moved squeak from Q to V). A squeak still on Q (a
  * version 1 file that changed squeak's other binding, or never changed it) moves to V when no other gameplay action has V;
  * when one has (the player put a verb on V), squeak loses Q and is left without a key. Block is new: a source the player
- * gave another action stays there and block lets go of it (only the gadget button may share block's sources). Either loss
- * of a key leaves a notice line.
+ * gave another action stays there and block lets go of it (the gadget button shared block's sources in version 2; the 2 to
+ * 3 step parts them). Either loss of a key leaves a notice line.
  */
 export function bindingsV1ToV2(overrides: string): BindingStep {
   const custom = parseOverrides(overrides) ?? {};
@@ -79,8 +79,45 @@ export function bindingsV1ToV2(overrides: string): BindingStep {
   return { map: m, notice };
 }
 
+/** P5-072: the gadget button's new default per device (key, mouse, pad). */
+const GADGET_NEW: Record<'key' | 'mouse' | 'pad', SourceId> = { key: 'key:KeyG', mouse: 'mouse:4', pad: 'pad:b15' };
+const deviceOf = (s: SourceId): 'key' | 'mouse' | 'pad' => (isPadSource(s) ? 'pad' : s.startsWith('mouse:') ? 'mouse' : 'key');
+
+/**
+ * 2 to 3 (P5-072: the gadget button left the right mouse button and LB, which it shared with block, for Mouse 5 and the
+ * D-pad right). Every gadget source another gameplay action also holds (block's right mouse button and LB in a file that
+ * changed gadget's key, or a verb the player put on Mouse 5 or the D-pad right) goes to the gadget's new default for that
+ * device when it is free; when it is not, the other action keeps it and gadget lets go. A gadget left with no key or no pad
+ * button leaves a notice line.
+ */
+export function bindingsV2ToV3(overrides: string): BindingStep {
+  const m = cloneBindings(parseBindings(overrides));
+  const kept: ButtonBinding[] = [];
+  const lost: { source: SourceId; holder: ActionId }[] = [];
+  for (const b of m.gadget) {
+    if (playUsers(m, b.source, ['gadget']).length === 0) {
+      if (!kept.some((k) => k.source === b.source)) kept.push(b);
+      continue;
+    }
+    const to = GADGET_NEW[deviceOf(b.source)];
+    const holder = playUsers(m, to, ['gadget'])[0];
+    if (holder) lost.push({ source: to, holder });
+    else if (!kept.some((k) => k.source === to)) kept.push({ type: 'button', source: to });
+  }
+  m.gadget = kept;
+  const notice: string[] = [];
+  const say = (device: 'key' | 'pad button', has: (l: readonly ButtonBinding[]) => boolean): void => {
+    if (has(m.gadget)) return;
+    const l = lost.find((x) => isPadSource(x.source) === (device === 'pad button'));
+    if (l) notice.push(`Gadget has no ${device}: ${sourceLabel(l.source)} stays on ${actionName(l.holder)}. Pick one below.`);
+  };
+  say('key', hasKey);
+  say('pad button', hasPad);
+  return { map: m, notice };
+}
+
 /** `BINDING_MIGRATIONS[n]` upgrades a version n overrides file (its JSON) to n+1. */
-export const BINDING_MIGRATIONS: Record<number, (overrides: string) => BindingStep> = { 1: bindingsV1ToV2 };
+export const BINDING_MIGRATIONS: Record<number, (overrides: string) => BindingStep> = { 1: bindingsV1ToV2, 2: bindingsV2ToV3 };
 
 /**
  * Upgrades a stored overrides file, or null when there is nothing to do (no file, not JSON, already current, or newer:

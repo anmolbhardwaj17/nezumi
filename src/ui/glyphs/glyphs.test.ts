@@ -26,7 +26,8 @@ describe('glyph for every action on every device (P2-075)', () => {
     expect(actionGlyph(b, 'squeak', 'xbox').shape).toMatchObject({ kind: 'face', text: 'B', color: '#f0473b' });
     expect(actionGlyph(b, 'interact', 'xbox').shape).toMatchObject({ kind: 'face', text: 'X', color: '#3d9bff' });
     expect(actionGlyph(b, 'gnaw', 'xbox').shape).toMatchObject({ kind: 'face', text: 'Y', color: '#f5c518' });
-    expect(actionGlyph(b, 'gadget', 'xbox').shape).toEqual({ kind: 'shoulder', text: 'LB', side: 'left' });
+    expect(actionGlyph(b, 'block', 'xbox').shape).toEqual({ kind: 'shoulder', text: 'LB', side: 'left' });
+    expect(actionGlyph(b, 'gadget', 'xbox').shape).toEqual({ kind: 'dpad', dir: 'right' });
     expect(actionGlyph(b, 'dodge', 'xbox').shape).toEqual({ kind: 'shoulder', text: 'RB', side: 'right' });
     expect(actionGlyph(b, 'sprint', 'xbox').shape).toEqual({ kind: 'trigger', text: 'LT', side: 'left' });
     expect(actionGlyph(b, 'attack', 'xbox').shape).toEqual({ kind: 'trigger', text: 'RT', side: 'right' });
@@ -42,7 +43,7 @@ describe('glyph for every action on every device (P2-075)', () => {
     expect(actionGlyph(b, 'squeak', 'playstation')).toMatchObject({ label: 'Circle', shape: { symbol: 'circle' } });
     expect(actionGlyph(b, 'interact', 'playstation')).toMatchObject({ label: 'Square', shape: { symbol: 'square' } });
     expect(actionGlyph(b, 'gnaw', 'playstation')).toMatchObject({ label: 'Triangle', shape: { symbol: 'triangle' } });
-    expect(actionGlyph(b, 'gadget', 'playstation').shape).toEqual({ kind: 'shoulder', text: 'L1', side: 'left' });
+    expect(actionGlyph(b, 'block', 'playstation').shape).toEqual({ kind: 'shoulder', text: 'L1', side: 'left' });
     expect(actionGlyph(b, 'sprint', 'playstation').shape).toEqual({ kind: 'trigger', text: 'L2', side: 'left' });
     expect(actionGlyph(b, 'attack', 'playstation').shape).toEqual({ kind: 'trigger', text: 'R2', side: 'right' });
     expect(actionGlyph(b, 'rear', 'playstation').shape).toEqual({ kind: 'stick', text: 'L3', side: 'left', press: true });

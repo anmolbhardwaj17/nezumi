@@ -80,16 +80,17 @@ export function defaultBindings(): BindingMap {
     gnaw: [key('KeyF'), pad(3)],
     // P5-012: squeak moved from Q to V (Q is the shield's block).
     squeak: [key('KeyV'), pad(1)],
-    gadget: [key('KeyG'), mouse(2), pad(4)],
+    // P5-072: the gadget button is G, the mouse's forward side button (Mouse 5) and the pad's D-pad right, one press like the
+    // throw on the D-pad up. It shared the right mouse button and LB with block until P5-072 (every verb has its own button).
+    gadget: [key('KeyG'), mouse(4), pad(15)],
     // P4-007: the throw on T, the middle mouse button and the pad's D-pad up (one press; in play the D-pad has no other use).
     throw: [key('KeyT'), mouse(1), pad(12)],
     // P3-013: every combat verb on a key, a mouse button and a pad button (one action per button, GAME.md input rule):
     // dodge on X, the mouse's back side button and RB; attack on the left mouse button, B (for bite) and RT.
     dodge: [key('KeyX'), mouse(3), pad(5)],
     attack: [mouse(0), key('KeyB'), pad(7, 0.4)],
-    // P5-012: block (hold) on Q, the right mouse button and LB. The right mouse button and LB are the gadget button too: the
-    // gadget slot holds one gadget, and with the shield in it the gadget button has nothing else to do (with the Thread-Line
-    // in it, block does nothing). LT stays sprint (GAME.md asked for LT: a held LT could then never sprint with the shield).
+    // P5-012: block (hold) on Q, the right mouse button and LB, the left hand's shoulder for a hold in a fight. LT stays sprint
+    // (GAME.md asked for LT: a held LT could then never sprint with the shield). No other gameplay action shares them (P5-072).
     block: [key('KeyQ'), mouse(2), pad(4)],
     pause: [key('Escape'), key('KeyP'), pad(9)],
     ui_up: [key('ArrowUp'), pad(12)],
@@ -237,10 +238,11 @@ function parseBinding(raw: unknown): Binding | null {
 }
 
 /**
- * Version of the stored overrides (`{v, overrides}`). P5-068: 2 since block took Q and squeak moved to V (P5-012); a
- * version 1 file is upgraded by `migrateBindings` (bindingMigrate.ts) when it loads.
+ * Version of the stored overrides (`{v, overrides}`). P5-068: 2 since block took Q and squeak moved to V (P5-012); 3 since
+ * the gadget button left the right mouse button and LB to block (P5-072). An older file is upgraded by `migrateBindings`
+ * (bindingMigrate.ts) when it loads.
  */
-export const BINDINGS_VERSION = 2;
+export const BINDINGS_VERSION = 3;
 
 /** Overrides persist as JSON: only actions the user changed. */
 export function serializeBindings(m: BindingMap): string {
