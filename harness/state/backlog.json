@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-31T02:18:00.447Z",
+  "updated": "2026-10-31T02:49:26.881Z",
   "phases": [
     {
       "id": "P0",
@@ -12715,11 +12715,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-29T09:15:36.399Z",
-      "started": "2026-10-31T01:04:03.475Z"
+      "started": "2026-10-31T01:04:03.475Z",
+      "done": "2026-10-31T02:49:26.791Z",
+      "summary": "Bottle-cap shield: shield.ts rules, guard step, perfect block stagger and slowmo, cap model on the left foreleg, workshop row and equip, Block row on the control strip; block on Q, RMB and LB (LT stays sprint), squeak moved to V. Verifier on c1b8b451: 3926 tests, shield_lab 5/5 seeds won (pips 2 to 3), holder KO 13.9 s, sequences and sockets read, workshop shots read, flake 3/3 plus quick, 20/20 missions ok, no hard-coded Q for squeak, Thread-Line still on RMB/LB.",
+      "commit": "7ab6ebf6"
     },
     {
       "id": "P5-013",
@@ -14316,6 +14319,43 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-10-31T02:18:00.447Z"
+    },
+    {
+      "id": "P5-068",
+      "phase": "P5",
+      "title": "Save migration: old saved squeak binding on Q now clashes with block",
+      "desc": "P5-012 moved squeak from Q to V and put block on Q. A save with custom bindings that stored squeak=Q (or any action on V) now conflicts. Add a bindings migration (SAVE_VERSION/MIGRATIONS): if squeak sits on Q with block on Q, move squeak to V when free, else unbind with a one time notice in the bindings screen.",
+      "accept": [
+        "unit test: old save with squeak=Q migrates to squeak=V, block=Q, no duplicate",
+        "unit test: V already used by a custom bind leaves squeak unbound and flags the notice",
+        "ui scenarios in quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-31T02:49:26.844Z"
+    },
+    {
+      "id": "P7-125",
+      "phase": "P7",
+      "title": "Polish: shield flash size and plain block coverage in shield_lab",
+      "desc": "From P5-012 verifier: the cap flash and clang pop are small at play distance; shield_lab bot never uses a plain block, so plain block costs are covered only by unit tests. Add a plain-block seed.",
+      "accept": [
+        "shield_lab logs plain blocks with stamina cost (quoted)",
+        "close-up shot of the flash read"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 4,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-31T02:49:26.881Z"
     }
   ]
 }
