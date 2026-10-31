@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-31T00:33:13.619Z",
+  "updated": "2026-10-31T00:33:57.295Z",
   "phases": [
     {
       "id": "P0",
@@ -14250,11 +14250,14 @@
       "agent": "planner",
       "priority": 4,
       "kind": "content",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-31T00:32:56.173Z",
-      "started": "2026-10-31T00:33:13.619Z"
+      "started": "2026-10-31T00:33:13.619Z",
+      "done": "2026-10-31T00:33:57.264Z",
+      "summary": "player-movement-and-camera.md 12190 to 11136 bytes; Combat and Health lines moved verbatim to new knowledge/combat-and-takedown.md (1275); routing row in knowledge.md and READ_MAP note added.",
+      "commit": "9dea2adf"
     }
   ]
 }

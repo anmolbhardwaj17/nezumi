@@ -1685,3 +1685,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-31 05:07 [P5-011] start (attempt 1): Sneak takedown: the bite from behind and the 30 s stun
 - 2026-10-31 06:02 [P5-066] added: CONSOLIDATE knowledge/player-movement-and-camera.md under 12 KB
 - 2026-10-31 06:03 [P5-066] start (attempt 1): CONSOLIDATE knowledge/player-movement-and-camera.md under 12 KB
+- 2026-10-31 06:03 [P5-066] done: player-movement-and-camera.md 12190 to 11136 bytes; Combat and Health lines moved verbatim to new knowledge/combat-and-takedown.md (1275); routing row in knowledge.md and READ_MAP note added.
