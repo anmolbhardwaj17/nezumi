@@ -46,6 +46,14 @@ export interface GameEvents {
   /** P3-017: a gadget used (the Thread-Line fired at a hook or a zip line). */
   'player:gadget': { id: string; kind: 'hook' | 'zip'; target: string };
   /**
+   * P5-016 the magnet charm: a pull started (the item `id`, its kind, `via` a clear line or a grille, mouth to item m, where it
+   * flies, the range then), each clink (`start` where it snapped loose, `land`), and where it landed (the mouth, its marked
+   * drop, or the feet when the mouth filled meanwhile).
+   */
+  'magnet:pull': { id: string; kind: string; via: 'clear' | 'grille'; dist: number; to: 'mouth' | 'drop'; range: number };
+  'magnet:clink': { id: string; phase: 'start' | 'land'; pos: Vec3Tuple };
+  'magnet:land': { id: string; to: 'mouth' | 'drop' | 'feet'; pos: Vec3Tuple };
+  /**
    * P3-013 combat verbs: a dodge, bite or lunge started (`start`), landed (`hit`, on `target`) or a lunge's dash ran out
    * (`miss`, the 0.5 s opening). Missions (the M17 tutorial hints) and the combat AI read it.
    */

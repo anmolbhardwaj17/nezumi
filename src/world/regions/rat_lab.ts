@@ -5,6 +5,7 @@ import { heroProbe, runAnatomyMeasure } from '../../actors/rat/lab/anatomyProbe'
 import { buildGaitCourse, LAB_SURFACES, LAB_WIRE, labGround, lanePose, laneLead, type LabSurface } from '../../actors/rat/lab/gaitCourse';
 import { balanceHalf } from '../../systems/balance';
 import { ShieldGear } from '../../actors/player/shieldView';
+import { makeMagnetCharm } from '../../actors/rat/magnetCharm';
 import { CORNER_NAMES, cornerDef, cornerFrame, cornerMeshes, isCornerName, type CornerDef, type CornerName } from '../../actors/rat/lab/cornerCourse';
 import { CornerRun, type CornerFrameStats } from '../../actors/rat/lab/cornerProbe';
 import type { BuildContext, BuiltRegion, RegionModule } from '../region';
@@ -108,6 +109,8 @@ interface HeroOpts {
    */
   shield?: boolean;
   guard?: number;
+  /** P5-016: the magnet charm on the right foreleg (default: with `cosmetics: 'all'`). */
+  magnet?: boolean;
 }
 
 /** P4-010 `beside`: how far the second rat stands from the hero (m) and how far the camera pulls back, per view. */
@@ -328,6 +331,7 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
     // P2-141: a variant's own outfit (Miso's apron and spectacles) unless the still asks for other cosmetics or none.
     const outfit = VARIANT_OUTFITS[variant];
     applyCosmetics(r.model, o.cosmetics ?? (outfit ? Object.fromEntries(outfit) : undefined));
+    if (o.magnet ?? o.cosmetics === 'all') r.model.setArmGear(makeMagnetCharm(), 'R');
     if (o.shield ?? o.cosmetics === 'all') {
       shieldGear = new ShieldGear(r.model.object, r.model);
       shieldGear.wear(true);

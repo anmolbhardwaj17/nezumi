@@ -67,6 +67,8 @@ export interface Prop {
   halfHeight: number;
   /** P4-032: a `floats` prop held on the water now. */
   afloat?: boolean;
+  /** P5-016: out of the simulation after a `restore` until the next `step`. */
+  reenable?: boolean;
 }
 
 /** P4-032: the water a floating prop rides (`PropWorld.water`): its surface over (x, z) and the flow there (m/s), or null. */
@@ -136,6 +138,12 @@ export class PropWorld {
   step(dt: number): void {
     for (const p of this.props.values()) {
       if (p.carried || p.delivered) continue;
+      if (p.reenable) {
+        p.reenable = false;
+        p.body.setEnabled(true);
+        p.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
+        p.body.setAngvel({ x: 0, y: 0, z: 0 }, true);
+      }
       if (p.spec.floats) this.float(p, dt);
       const t = p.body.translation();
       const r = p.body.rotation();
@@ -218,6 +226,32 @@ export class PropWorld {
     this.root.add(p.spec.mesh);
     p.impact.reset();
     p.cooldown = PROPS.impactCooldown; // the drop itself is reported as a `drop` noise, not a knock
+    return p;
+  }
+
+  /**
+   * P5-016 debug: puts a prop back where its spec placed it (lying in the world, at rest), whether it lay, was carried or was
+   * handed over. The caller empties a mouth that held it first.
+   */
+  restore(id: string): Prop | null {
+    const p = this.props.get(id);
+    if (!p) return null;
+    const yaw = p.spec.yaw ?? 0;
+    p.carried = false;
+    p.delivered = false;
+    // Out of the simulation for one physics step (back in at the next `step`): a body moved while in contact keeps that
+    // contact's warm started push for a step (keys just dropped on the floor were thrown off the shelf they went back to).
+    p.body.setEnabled(false);
+    p.body.setTranslation({ x: p.spec.pos[0], y: p.spec.pos[1], z: p.spec.pos[2] }, true);
+    p.body.setRotation({ x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) }, true);
+    p.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
+    p.body.setAngvel({ x: 0, y: 0, z: 0 }, true);
+    p.reenable = true;
+    p.spec.mesh.position.set(...p.spec.pos);
+    p.spec.mesh.quaternion.set(0, Math.sin(yaw / 2), 0, Math.cos(yaw / 2));
+    this.root.add(p.spec.mesh);
+    p.impact.reset();
+    p.cooldown = PROPS.impactCooldown;
     return p;
   }
 

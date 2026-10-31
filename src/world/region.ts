@@ -28,6 +28,7 @@ import type { PropSpec } from '../systems/props';
 import type { SqueezeGap } from '../systems/squeeze';
 import type { SwingCord } from '../systems/swing';
 import type { HookPoint, ZipLine } from '../systems/threadLine';
+import type { Pullable } from '../systems/magnet';
 import type { SlidePath } from '../systems/slide';
 import type { Launcher } from '../systems/launcher';
 import type { FightTarget } from '../systems/fight';
@@ -215,6 +216,13 @@ export interface BuiltRegion {
    * clear. The runtime draws the line unless `drawn` is false (the region draws its posts or brackets).
    */
   zipLines?: ZipLine[];
+  /**
+   * P5-016 magnet charm pullables (`systems/magnet.ts`): small metal carry props (keys, coins, pins, capsule tubes), each
+   * naming its prop in `props`, its kind, an optional grille in front of it (the collider's tag and its bar gap: the line
+   * passes when the item fits) and an optional marked drop it flies to instead of the mouth. With the magnet in the slot,
+   * one within 3 m (4.5 m with Stronger pull), in front and with a clear line shows a Pull prompt.
+   */
+  pullables?: Pullable[];
   /**
    * Slides (P2-064, `systems/slide.ts`): gutters and rails tilted 10 to 50 degrees. Each is the line the feet ride from the
    * high end down (a rail's top, the floor of a gutter's channel along its middle), the channel's inner width (0 on a

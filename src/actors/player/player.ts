@@ -60,6 +60,8 @@ import { aimLunge, biteOpen, cancelCombat, COMBAT, counterOpen, dashing, dashSpe
 import { biteSpot, napePoint, pickTakedown, snoutAt, TAKEDOWN, takedownNoise, type TakedownSubject } from '../../systems/takedown';
 import { bookBlock, guardLimits, judgeBlock, lowerShield, newShield, SHIELD, stepShield, type BlockResult, type ShieldState } from '../../systems/shield';
 import { ShieldGear } from './shieldView';
+import { MAGNET, MAGNET_ID, arcPoint, landingFor, mouthPoint, pullPrompt, pullRefusal, selectPull, type Crossing, type PullAim, type PullTarget } from '../../systems/magnet';
+import { MagnetGear } from './magnetView';
 
 const UP_AXIS = new THREE.Vector3(0, 1, 0);
 /** P5-012: how fast the raised guard squares up to the soft lock's rat (rad/s) while the stick is centred. */
@@ -71,6 +73,9 @@ export const CARRY_SPEED_MUL = MOVE.carryMul;
 /** P2-030: the HUD prompt of a gnawable (a pseudo interactable at the bite point; the HUD draws the gnaw button). */
 const gnawFocus = (g: Gnawable, prompt: string): Interactable => ({ id: `gnaw:${g.id}`, kind: 'generic', pos: g.pos, radius: g.reach ?? 0.13, prompt });
 /** P3-017: the Thread-Line's prompt over the hook it aims at ("Hook") or where its loop would catch a zip line ("Zip line"). */
+/** P5-016: the magnet's prompt over the item it would pull ("Pull key", the gadget button's glyph). */
+const magnetFocus = (a: PullAim): Interactable => ({ id: `magnet:${a.pull.id}`, kind: 'generic', pos: a.at, radius: 0, prompt: pullPrompt(a.pull) });
+
 const threadFocus = (a: ThreadAim): Interactable =>
   a.kind === 'hook' ? { id: `hook:${a.hook.id}`, kind: 'generic', pos: a.hook.point, radius: 0, prompt: 'Hook' } : { id: `zip:${a.line.id}`, kind: 'generic', pos: a.at, radius: 0, prompt: 'Zip line' };
 
@@ -585,6 +590,17 @@ export class PlayerSystem {
   private lockYaw: number | null = null;
   private guardW = 0;
   private readonly shieldGear: ShieldGear;
+  /**
+   * P5-016 the magnet charm: its pull range (Denki's Stronger pull: 4.5 m), the item it would pull now (the prompt), and the
+   * pull under way: the item taken out of the prop world flies `MAGNET.pull` s from where it lay (`from`) to the mouth or its
+   * marked drop (`to`; the mouth is read live), flat while still in a grille (`flatTo`), drawn in `root`.
+   */
+  private pullRangeM: number = MAGNET.range;
+  private magnetAim: PullAim | null = null;
+  private pulling: { aim: PullAim; prop: Prop; t: number; tPrev: number; from: Vec3Tuple; to: Vec3Tuple; land: 'mouth' | 'drop'; flatTo: number; root: THREE.Object3D | null; q0: THREE.Quaternion } | null = null;
+  private readonly magnetGear: MagnetGear;
+  private readonly pullV = new THREE.Vector3();
+  private readonly pullQ = new THREE.Quaternion();
 
   constructor(
     private readonly physics: PhysicsWorld,
@@ -615,6 +631,7 @@ export class PlayerSystem {
     this.listen(ctx);
     this.object.add(this.model.object);
     this.shieldGear = new ShieldGear(this.object, this.model);
+    this.magnetGear = new MagnetGear(this.object, this.model);
     this.object.rotation.order = 'YXZ';
     this.object.position.copy(this.cur);
     this.object.rotation.y = yaw;
@@ -1077,6 +1094,8 @@ export class PlayerSystem {
     if (this.mode === 'swing') sense.swingDrop = (this.swinging?.drop ?? true) || stunned;
     // P3-017: the Thread-Line (once owned): what it aims at, the line in flight, `gadget` letting go of a held line.
     this.threadStep(dt, feet, stunned, sense);
+    // P5-016: the magnet charm (in the slot): what it would pull, a press pulls it, the item in flight lands.
+    this.magnetStep(dt, feet, stunned);
     const facingVec = forwardOf(this.facing);
     // P3-002: a wall met in the air (flown into, or the stick pushing into it) opens the kick window; a press inside
     // it kicks off the wall (before the double jump). A press with a kickable wall close ahead along the flight is kept
@@ -2844,9 +2863,13 @@ export class PlayerSystem {
    * The gadget in Haru's slot (the save's equipped gadget, if owned), or null. Without the Thread-Line the `gadget` button
    * does nothing and no hook or zip line prompt shows.
    */
-  setGadget(id: string | null, opts: { hookRange?: number; parryWindow?: number } = {}): void {
+  setGadget(id: string | null, opts: { hookRange?: number; parryWindow?: number; magnetRange?: number } = {}): void {
     this.gadget = id;
     this.hookRange = opts.hookRange ?? MOVE.thread.range;
+    // P5-016: the magnet's range (Stronger pull) and the charm on the right foreleg while it is in the slot.
+    this.pullRangeM = opts.magnetRange ?? MAGNET.range;
+    this.magnetGear.wear(id === MAGNET_ID);
+    if (id !== MAGNET_ID) this.magnetAim = null;
     // P5-012: the shield's perfect window (Denki's upgrade) and the cap on the foreleg while it is in the slot.
     this.parryWin = opts.parryWindow ?? SHIELD.perfect;
     this.shieldGear.wear(id === SHIELD.id);
@@ -2859,6 +2882,11 @@ export class PlayerSystem {
 
   get equippedGadget(): string | null {
     return this.gadget;
+  }
+
+  /** P5-016: the magnet charm's pull range now (m). */
+  get magnetRange(): number {
+    return this.pullRangeM;
   }
 
   /** P5-012: the shield's perfect block window now (s). */
@@ -2933,6 +2961,179 @@ export class PlayerSystem {
       sense.hookGrab = f.aim.kind === 'hook';
       sense.zipGrab = f.aim.kind === 'zip';
     }
+  }
+
+  // ---------------------------------------------------------------------------------------------------------------
+  // Magnet charm (P5-016, GAME.md "Chapter 4 systems")
+
+  /** The region's pullables lying free now (their props' live bodies). */
+  private pullTargets(): PullTarget[] {
+    const props = this.ctx?.props;
+    const out: PullTarget[] = [];
+    if (!props) return out;
+    for (const pull of this.ctx?.pullables ?? []) {
+      const p = props.get(pull.id);
+      if (!p || p.carried || p.delivered) continue;
+      const t = p.body.translation();
+      out.push({ pull, at: [t.x, t.y, t.z] });
+    }
+    return out;
+  }
+
+  /**
+   * What the straight line from the mouth to an item crosses (stopping `MAGNET.short` short of its middle): each grille of
+   * the item's own (its collider's tag) gives its gap and the line looks on past it; anything else is solid and ends it.
+   * `near`: how far from the mouth the nearest grille's mouth side face is (m), or 0: the item is out of the grille there.
+   */
+  private pullLine(from: Vec3Tuple, t: PullTarget): { crossings: Crossing[]; near: number } {
+    const d: Vec3Tuple = [t.at[0] - from[0], t.at[1] - from[1], t.at[2] - from[2]];
+    const L = Math.hypot(d[0], d[1], d[2]);
+    const out: Crossing[] = [];
+    if (L < 0.03) return { crossings: out, near: 0 };
+    const dir = { x: d[0] / L, y: d[1] / L, z: d[2] / L };
+    const remain = L - MAGNET.short;
+    const g = t.pull.grille;
+    let gone = 0;
+    let near = 0;
+    for (let i = 0; i < 8 && gone < remain - 1e-4; i++) {
+      const o = { x: from[0] + dir.x * gone, y: from[1] + dir.y * gone, z: from[2] + dir.z * gone };
+      const hit = this.physics.raycastWorld(o, dir, remain - gone);
+      if (!hit) break;
+      if (g && hit.tag === g.tag) {
+        out.push(g.gap);
+        if (near === 0) near = gone + hit.toi;
+        gone += hit.toi + (g.depth ?? MAGNET.grilleDepth);
+        continue;
+      }
+      out.push(null);
+      break;
+    }
+    return { crossings: out, near };
+  }
+
+  /**
+   * Per step, sensing (P5-016): with the magnet in the slot, the item it would pull (standing or on a balance line, the mouth
+   * empty, not swimming, no pull under way); a fresh `gadget` press pulls it (or says why not: `player:blocked` verb
+   * `magnet`); the item in flight moves on and lands.
+   */
+  private magnetStep(dt: number, feet: Vec3Tuple, stunned: boolean): void {
+    this.stepPull(dt, feet);
+    const press = this.input.pressed('gadget') && this.gadgetFresh && this.gadget === MAGNET_ID;
+    if (press) this.gadgetFresh = false;
+    this.magnetAim = null;
+    const w = this.ctx;
+    if (this.gadget !== MAGNET_ID || !w || ((w.pullables?.length ?? 0) === 0 && !press)) return;
+    const free = (this.mode === 'ground' || this.mode === 'balance') && !stunned && !this.knockedOut && this.pulling === null && this.combat.act === 'none';
+    const swimming = this.mode === 'swim';
+    const carrying = this.carried !== null;
+    const targets = this.pullTargets();
+    const from = mouthPoint(feet, this.facing, this.model.params.scale);
+    const cross = (t: PullTarget): Crossing[] => this.pullLine(from, t).crossings;
+    if (free && !swimming && !carrying) this.magnetAim = selectPull(targets, from, this.facing, this.pullRangeM, cross);
+    if (!press) return;
+    if (this.magnetAim) this.startPull(this.magnetAim, from);
+    else w.bus.emit('player:blocked', { verb: 'magnet', reason: pullRefusal({ swimming, carrying, free }, targets, from, this.facing, this.pullRangeM, cross) ?? 'none' });
+  }
+
+  /** The pull starts: the item leaves the prop world (drawn where it lay), the clink where it snaps loose. */
+  private startPull(aim: PullAim, from: Vec3Tuple): void {
+    const props = this.ctx?.props;
+    const lying = props?.get(aim.pull.id);
+    if (!props || !lying) return;
+    const root = lying.spec.mesh.parent;
+    const q0 = lying.spec.mesh.quaternion.clone();
+    const prop = props.pickup(aim.pull.id);
+    if (!prop) return;
+    root?.add(prop.spec.mesh);
+    prop.spec.mesh.position.set(...aim.at);
+    const land = landingFor(aim.pull, true) === 'drop' ? 'drop' : 'mouth';
+    // Through a grille the item flies straight until it is out of it (the grille is at the item's end of the line).
+    const near = aim.via === 'grille' ? this.pullLine(from, aim).near : 0;
+    // Its back end clears the face 3 cm later (a 5 cm tube's half length and a hair).
+    const flatTo = near > 0 ? Math.min(0.6, Math.max(0, (aim.dist - near + 0.03) / aim.dist)) : 0;
+    const to: Vec3Tuple = land === 'drop' && aim.pull.drop ? [...aim.pull.drop] : from;
+    this.pulling = { aim, prop, t: 0, tPrev: 0, from: [...aim.at], to, land, flatTo, root, q0 };
+    this.magnetAim = null;
+    this.clink(aim.pull.id, aim.at, 'start');
+    this.ctx?.bus.emit('magnet:pull', { id: aim.pull.id, kind: aim.pull.kind, via: aim.via, dist: Math.round(aim.dist * 1000) / 1000, to: land, range: this.pullRangeM });
+  }
+
+  /** A clink of the pull (`MAGNET.noise` m, metal): the noise, the sound and the event. */
+  private clink(id: string, pos: Vec3Tuple, phase: 'start' | 'land'): void {
+    const bus = this.ctx?.bus;
+    bus?.emit('noise:emit', { kind: 'interact', pos: [...pos], radius: MAGNET.noise, surface: 'metal', source: 'player' });
+    bus?.emit('sfx:play', { id: 'sfx_magnet_pull_clink', pos: [...pos] });
+    bus?.emit('magnet:clink', { id, phase, pos: [...pos] });
+  }
+
+  /** The item in flight: its clock; at `MAGNET.pull` s it lands in the mouth (the carry), at its drop, or at the feet. */
+  private stepPull(dt: number, feet: Vec3Tuple): void {
+    const p = this.pulling;
+    if (!p) return;
+    p.tPrev = p.t;
+    p.t += dt;
+    if (p.land === 'mouth') p.to = mouthPoint(feet, this.facing, this.model.params.scale);
+    if (p.t < MAGNET.pull - 1e-9) return;
+    this.pulling = null;
+    const props = this.ctx?.props;
+    const id = p.prop.spec.id;
+    p.prop.spec.mesh.removeFromParent();
+    // The mouth filled or Haru went into the water meanwhile: it drops at his feet.
+    const land = p.land === 'drop' ? 'drop' : landingFor({}, this.carried === null && this.mode !== 'swim');
+    let at: Vec3Tuple;
+    if (land === 'mouth') {
+      p.prop.spec.mesh.quaternion.identity();
+      this.carry(p.prop);
+      at = p.to;
+    } else {
+      const f = forwardOf(this.facing);
+      at = land === 'drop' ? p.to : [feet[0] + f[0] * 0.09, feet[1] + p.prop.halfHeight + 0.012, feet[2] + f[1] * 0.09];
+      props?.drop(id, at, this.facing);
+    }
+    this.clink(id, at, 'land');
+    this.ctx?.bus.emit('magnet:land', { id, to: land, pos: [...at] });
+  }
+
+  /** Per render frame: the item in flight along its arc (the mouth read from the drawn pose), turning to its carry pose. */
+  private drawPull(): void {
+    const p = this.pulling;
+    if (!p) return;
+    const mesh = p.prop.spec.mesh;
+    const mouth = this.model.sockets.mouth;
+    let to = p.to;
+    if (p.land === 'mouth') {
+      mouth.updateWorldMatrix(true, false);
+      mouth.getWorldPosition(this.pullV);
+      to = [this.pullV.x, this.pullV.y, this.pullV.z];
+    }
+    const u = Math.min(1, (p.tPrev + (p.t - p.tPrev) * this.alpha + this.alpha / 60) / MAGNET.pull);
+    const at = arcPoint(p.from, to, u, p.flatTo);
+    mesh.position.set(at[0], at[1], at[2]);
+    // From how it lay to how it sits in the mouth (the socket's turn and the carry's `mouthRot`), after the grille.
+    const k = Math.min(1, Math.max(0, (u - p.flatTo) / Math.max(0.1, 1 - p.flatTo)));
+    if (p.land === 'mouth') {
+      mouth.getWorldQuaternion(this.pullQ);
+      const c = p.prop.spec.carry;
+      this.pullQ.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(...(c?.mouthRot ?? [0, 0, 0]))));
+      mesh.quaternion.copy(p.q0).slerp(this.pullQ, k * k * (3 - 2 * k));
+    } else mesh.quaternion.copy(p.q0);
+    // A quarter turn over the flight about the level line across it (0 at both ends): a flat key shows its face mid air.
+    const dx = to[0] - p.from[0];
+    const dz = to[2] - p.from[2];
+    const dl = Math.hypot(dx, dz);
+    if (dl > 1e-3) {
+      this.pullV.set(dz / dl, 0, -dx / dl);
+      mesh.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(this.pullV, 2 * Math.PI * k * (1 - k)));
+    }
+  }
+
+  /** P5-016 debug (`region('magnet', {reset})`): drops a pull under way at once (the item back to the prop world). */
+  cancelPull(): string | null {
+    const p = this.pulling;
+    if (!p) return null;
+    this.pulling = null;
+    p.prop.spec.mesh.removeFromParent();
+    return p.prop.spec.id;
   }
 
   /**
@@ -3160,6 +3361,21 @@ export class PlayerSystem {
       firing: this.threadFire ? { kind: this.threadFire.aim.kind, t: r(this.threadFire.t) } : null,
       holding: this.threadHold ? { kind: this.threadHold.kind, cord: this.threadHold.cord.id, len: r(this.swinging?.s.d ?? this.threadHold.cord.length - MOVE.swing.endKeep), pivot: this.threadHold.cord.pivot.map(r) } : null,
       zip: zp ? { line: zp.line.id, s: r(zp.z.s), v: r(zp.z.v), speed: r(Math.abs(zp.z.v)), theta: r(((this.swinging?.s.theta ?? 0) * 180) / Math.PI) } : null,
+      magnet: this.magnetInfo(),
+    };
+  }
+
+  /** P5-016 debug read (`region('gadget').magnet`, `region('magnet')`): the range, the aim, the pull in flight, the charm. */
+  magnetInfo(): Record<string, unknown> {
+    const r = (x: number): number => Math.round(x * 1000) / 1000;
+    const a = this.magnetAim;
+    const p = this.pulling;
+    return {
+      equipped: this.gadget === MAGNET_ID,
+      range: this.pullRangeM,
+      aim: a ? { id: a.pull.id, kind: a.pull.kind, dist: r(a.dist), via: a.via } : null,
+      pulling: p ? { id: p.aim.pull.id, t: r(p.t), to: p.land, at: p.prop.spec.mesh.position.toArray().map(r) } : null,
+      charm: this.magnetGear.info(),
     };
   }
 
@@ -3443,6 +3659,8 @@ export class PlayerSystem {
     else if (!focus && this.gnawSeen && this.mode === 'ground') this.setFocus(gnawFocus(this.gnawSeen, 'Gnaw'), 'gnaw');
     // P3-017: with nothing to use in reach, the Thread-Line's hook or zip line in reach shows its prompt (the gadget button).
     else if (!focus && this.threadAim) this.setFocus(threadFocus(this.threadAim), 'gadget');
+    // P5-016: with nothing to use in reach, the magnet's item in range shows "Pull ..." with the gadget button.
+    else if (!focus && this.magnetAim) this.setFocus(magnetFocus(this.magnetAim), 'gadget');
     else this.setFocus(focus);
     if (this.input.pressed('interact') && this.interactFresh && !this.interactSpent) {
       this.interactFresh = false;
@@ -3949,6 +4167,7 @@ export class PlayerSystem {
       this.strideDust();
       this.dust.update(animDt);
     }
+    this.drawPull();
     return this.tmp;
   }
 
@@ -4717,7 +4936,12 @@ export class PlayerSystem {
     this.unlisten = null;
     this.physics.removeRat(this.controller);
     // P5-012: the cap and the floor arc are the player's (taken off a kept model too).
-    const gear = this.shieldGear.retire();
+    const shieldGear = this.shieldGear.retire();
+    // P5-016: the magnet charm off the kept model; its warm up charm is held the same way. An item in flight goes with the region.
+    const magnetGear = this.magnetGear.retire();
+    this.pulling?.prop.spec.mesh.removeFromParent();
+    this.pulling = null;
+    const gear = { dispose: (): void => (shieldGear.dispose(), magnetGear.dispose()) };
     if (!o.keepModel) {
       this.model.dispose();
       gear.dispose();
@@ -4729,6 +4953,7 @@ export class PlayerSystem {
 
   /** P5-069: meshes a program warm up compiles on their own (hidden until used, so `renderer.compile` skips them in place). */
   get warmParts(): readonly THREE.Object3D[] {
-    return this.shieldGear.parts;
+    // P5-016: the magnet charm's warm up mesh too (the charm shows only once the magnet is in the slot).
+    return [...this.shieldGear.parts, ...this.magnetGear.parts];
   }
 }

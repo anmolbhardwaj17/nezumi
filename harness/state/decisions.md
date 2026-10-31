@@ -1778,3 +1778,10 @@ Why: Anmol 2026-10-29 playtest: an unseen rat was forced under the fridge, which
 ## 2026-10-31 Wall kick without left and right keys (Anmol feedback mmvw6gnex)
 Decision: in a chimney (two close walls) the wall kick chain uses the jump button only. Each jump press in the air near a wall kicks to the other wall; the game picks the side, and A or D are not needed. Holding forward toward a single wall kicks up it. The left-right look of the chain stays. The control hint shows one glyph ("Jump, Jump, Jump"), and a pressed key that does nothing is never needed.
 Why: Anmol found Space, A, Space, D confusing and said it works by luck. One button with the side chosen for you keeps the style and makes the move readable.
+
+## 2026-10-31 P5-016 Magnet charm
+- Decision: a pullable is a region carry prop plus a `BuiltRegion.pullables` row naming its prop id; the pull takes the prop out of the prop world, flies its own mesh and lands it with the normal carry (or `PropWorld.drop` at a marked drop). Why: the carry chip, deliver spots, missions' `item:pickup` and drops all work unchanged for a pulled item.
+- Decision: the grille rule is a tagged collider: the line may cross only the item's own grille tag, and passes when the item's thinnest cross section plus 1 mm fits the gap. Why: one solid collider keeps the rat out, and the line test needs no extra physics group.
+- Decision: the charm rides the right forearm (`setArmGear(.., 'R')`), the shield the left. Why: one gadget at a time, but the rat lab shows every gadget at once with `cosmetics: 'all'`; `rat_sockets` gains a right side shot.
+- Decision: both clinks are `interact` noises of a flat 2.0 m on metal with source player. Why: GAME.md gives 2.0 m; a new noise kind would touch every hearing table for the same result.
+

@@ -29,7 +29,7 @@ interface RawUpgrade {
   cost: number;
   parts: string[];
   desc?: string;
-  effect?: { hook_range?: number; uses?: number; parry_window?: number };
+  effect?: { hook_range?: number; uses?: number; parry_window?: number; magnet_range?: number };
 }
 
 const GADGETS = itemsJson.gadgets as RawGadget[];
@@ -42,6 +42,9 @@ export const BASE_HOOK_RANGE = 3;
 
 /** P5-012: the bottle-cap shield's perfect block window without an upgrade (s): the same as `SHIELD.perfect` (systems/shield.ts). */
 export const BASE_PARRY_WINDOW = 0.2;
+
+/** P5-016: the magnet charm's pull range without an upgrade (m): the same as `MAGNET.range` (systems/magnet.ts). */
+export const BASE_MAGNET_RANGE = 3;
 
 /** Every part id, in items.json order. */
 export const partIds = (): readonly string[] => PART_IDS;
@@ -132,6 +135,13 @@ export function parryWindow(save: Pick<SaveData, 'gadgets'>): number {
   return w;
 }
 
+/** P5-016: the magnet charm's pull range on this save (m): Denki's Stronger pull (`effect.magnet_range`) once built, else 3 m. */
+export function magnetRange(save: Pick<SaveData, 'gadgets'>): number {
+  let r = BASE_MAGNET_RANGE;
+  for (const u of UPGRADES) if (u.gadget === 'magnet_charm' && u.effect?.magnet_range !== undefined && upgradeBuilt(save, u.id)) r = Math.max(r, u.effect.magnet_range);
+  return r;
+}
+
 /**
  * P4-007: how many of a throwable Haru carries on a job: items.json `uses_per_mission` (pellets 2, the firecracker 1), or a
  * built upgrade's `effect.uses` (Third pellet: 3). 0 for anything that is not a throwable.
@@ -148,6 +158,7 @@ export function throwUses(save: Pick<SaveData, 'gadgets'> | null, id: string): n
 function gadgetStats(save: Pick<SaveData, 'gadgets'>, g: RawGadget): string[] {
   if (g.id === 'thread_line') return [`Hook range: ${hookRange(save)} m`];
   if (g.id === 'bottlecap_shield') return [`Perfect block window: ${parryWindow(save)} s`];
+  if (g.id === 'magnet_charm') return [`Pull range: ${magnetRange(save)} m`];
   if (isThrowableId(g.id)) return [`Uses per job: ${throwUses(save, g.id)}`];
   if (g.uses_per_mission !== undefined) return [`Uses per job: ${g.uses_per_mission}`];
   return [];

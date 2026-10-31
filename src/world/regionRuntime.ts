@@ -131,7 +131,7 @@ import { HazardSystem } from './hazards/hazardSystem';
 import { HazardView, hazardPin } from './hazards/hazardView';
 import type { GasCloudSpec } from '../systems/hazards';
 import { equippedGadget, pouchItem, type SaveData } from '../meta/save';
-import { hookRange, parryWindow, throwUses } from '../meta/workshop';
+import { hookRange, magnetRange, parryWindow, throwUses } from '../meta/workshop';
 import { ThrowPouch, isThrowItem, type ThrowItem } from '../systems/throwables';
 import { ThrowSystem } from './throwables/throwSystem';
 import type { SwingCord } from '../systems/swing';
@@ -713,7 +713,9 @@ export class RegionRuntime {
     // P3-018: Denki's Long line upgrade reaches hooks 4 m away instead of 3. P5-012: his Wider parry window, 0.3 s.
     const range = hookRange(sv);
     const parry = parryWindow(sv);
-    if (p.equippedGadget !== id || p.threadRange !== range || p.parryWindow !== parry) p.setGadget(id, { hookRange: range, parryWindow: parry });
+    // P5-016: his Stronger pull, the magnet reaching 4.5 m.
+    const pull = magnetRange(sv);
+    if (p.equippedGadget !== id || p.threadRange !== range || p.parryWindow !== parry || p.magnetRange !== pull) p.setGadget(id, { hookRange: range, parryWindow: parry, magnetRange: pull });
   }
 
   /** Puts the equipped cosmetics from the save on the player's rat (`ratModel.setCosmetic`). */
@@ -1413,6 +1415,7 @@ export class RegionRuntime {
       addSwingCord: (c) => this.addSwingCord(c),
       hooks: built.hooks ?? [],
       zipLines: built.zipLines ?? [],
+      pullables: built.pullables ?? [],
       slides: built.slides ?? [],
       launchers: built.launchers ?? [],
       squeezeGaps: built.squeezeGaps ?? [],
@@ -5663,6 +5666,25 @@ export class RegionRuntime {
       }
       const g = this.saveStore?.get().gadgets ?? null;
       return { ok: true, save: g ? { owned: g.owned, equipped: g.equipped, upgrades: { ...g.upgrades } } : null, ...(this.player?.gadgetInfo() ?? {}), shield: this.player?.shieldInfo() ?? null };
+    }
+    if (cmd === 'magnet') {
+      // P5-016 (read): the magnet charm on the player (range, aim, the pull in flight, the charm) and the region's pullables
+      // (where each lies now, free or not). `{reset: true}` is a setup (never whitelisted for the autopilot): a pull under way
+      // is dropped, a pulled item taken out of the mouth, and every pullable put back on its spot.
+      const list = this.built?.pullables ?? [];
+      if (a['reset'] === true && this.player && this.props) {
+        this.player.cancelPull();
+        const held = this.player.carriedId();
+        if (held && list.some((p) => p.id === held)) this.player.debugCarry(null);
+        for (const p of list) this.props.restore(p.id);
+      }
+      const r = (x: number): number => Math.round(x * 1000) / 1000;
+      const items = list.map((p) => {
+        const prop = this.props?.get(p.id);
+        const t = prop?.body.translation();
+        return { id: p.id, kind: p.kind, free: !!prop && !prop.carried && !prop.delivered, at: t ? [r(t.x), r(t.y), r(t.z)] : null, grille: p.grille ?? null, drop: p.drop ?? null };
+      });
+      return { ...(this.player?.magnetInfo() ?? {}), carrying: this.player?.carriedId() ?? null, pullables: items };
     }
     if (cmd === 'cameraSees' && Array.isArray(a['point'])) return this.cameraSees(a['point'] as [number, number, number]);
     if (cmd === 'playerLoadout') {

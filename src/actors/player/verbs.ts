@@ -10,6 +10,7 @@ import type { PropWorld } from '../../systems/props';
 import type { SqueezeGap } from '../../systems/squeeze';
 import type { SwingCord } from '../../systems/swing';
 import type { HookPoint, ZipLine } from '../../systems/threadLine';
+import type { Pullable } from '../../systems/magnet';
 import type { SlidePath } from '../../systems/slide';
 import type { Launcher } from '../../systems/launcher';
 import type { WaterSample } from '../../systems/water';
@@ -30,6 +31,8 @@ export interface VerbContext {
   /** P3-017: the region's Thread-Line hook points and zip lines (`BuiltRegion.hooks`, `zipLines`). */
   hooks?: readonly HookPoint[];
   zipLines?: readonly ZipLine[];
+  /** P5-016: the region's magnet charm pullables (`BuiltRegion.pullables`). */
+  pullables?: readonly Pullable[];
   /** P2-064: the region's slides (gutters, rails) and spring launchers (`BuiltRegion.slides`, `launchers`). */
   slides?: readonly SlidePath[];
   launchers?: readonly Launcher[];

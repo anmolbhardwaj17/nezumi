@@ -44,8 +44,10 @@ export interface WorkshopPage {
  * P5-012: a gadget's controls on its page, from the live bindings ("Hold Q or RMB to raise it, LB on a pad."): every key and
  * mouse button bound, then the pad button in the pad's own family. Only gadgets listed here get the line.
  */
-const GADGET_CONTROLS: Record<string, { action: 'block'; text: string }> = {
+const GADGET_CONTROLS: Record<string, { action: 'block' | 'gadget'; text: string }> = {
   bottlecap_shield: { action: 'block', text: 'Hold {k} to raise it' },
+  // P5-016: the magnet is one press of the gadget button with small metal in front.
+  magnet_charm: { action: 'gadget', text: 'Press {k} with small metal in front to pull it' },
 };
 
 /** "a spring, an LED bead and a wire coil" from part names ("Spring", "LED bead", "Wire coil"). */
@@ -66,7 +68,10 @@ export function createWorkshopPage(parent: HTMLElement, opts: WorkshopPageOption
     const pad = primarySource(b, c.action, 'gamepad');
     const fam = opts.input.padFamily === 'playstation' || opts.input.padFamily === 'generic' ? opts.input.padFamily : 'xbox';
     const k = keys.map((src) => sourceLabel(src, fam)).join(' or ');
-    return `${c.text.replace('{k}', k || '?')}${pad ? `, ${sourceLabel(pad, fam)} on a pad` : ''}.`;
+    // P5-016: a D-pad button reads "D-pad right" in a sentence (its glyph label is the bare direction).
+    const pl = pad ? sourceLabel(pad, fam) : '';
+    const padText = /^(Up|Down|Left|Right)$/.test(pl) ? `D-pad ${pl.toLowerCase()}` : pl;
+    return `${c.text.replace('{k}', k || '?')}${pad ? `, ${padText} on a pad` : ''}.`;
   };
 
   const header = (title: string, quote: boolean) => (): HTMLElement => {

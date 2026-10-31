@@ -18,3 +18,4 @@ AO, bake, reflections, grade, volumes and per region look notes are in `look-and
 - Hazard smoke thickness grows with the ellipsoid radii: use narrow plumes ~0.5 x 0.75 x 0.35 m. Smoke ignores geometry inside its ellipsoid (a pale box over girders): keep volumes clear of solids.
 - AI floor cones draw over transparent floor effects and wash them out: turn them off before judging a floor glow.
 - Dark square blocks fixed to the screen (32 px on Apple GPUs, hatched inside) on a surface are z-fighting of coplanar faces in one merged mesh (tile based depth), not shadow, AO or the dither: keep part boxes off each other's planes (P4-098 neon sign: case and frame tops 2 cm under the cap's).
+- A warm-up mesh outside the scene still makes a program at a connector hand-over ('used by no scene object' in connector_kitchen_pipe): keep warmParts in a hidden group under player.object so the background precompile reaches them (P5-016).
