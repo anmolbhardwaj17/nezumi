@@ -1721,3 +1721,7 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-31 13:21 [P7-127] added: Polish: M33 Gonzo's Ledger
 - 2026-10-31 13:37 [P5-072] done: Gadget defaults now G, Mouse 5, D-pad right; Block keeps Q, RMB, LB. BINDINGS_VERSION 3 with bindingsV2ToV3 (only shared gadget inputs move, custom choices kept). labels.test forbids shared defaults. Verifier on 0ae42ab8: tests 435/3976, ui_bindings and pad shots read, hud chips Q and G, ui and shield scenarios ok, quick ok, M04 M07 M10 M17 M18 M20 M31 M33 ok.
 - 2026-10-31 14:12 [P5-016] start (attempt 1): Magnet charm gadget: pull small metal from a distance
+- 2026-10-31 14:37 [P5-074] added: M11 bagman window: make the cigarette box plant readable
+- 2026-10-31 14:37 [P5-075] added: M11 ceiling duct: the 'go down' step points at nothing
+- 2026-10-31 14:37 [P5-076] added: Wall kick chain on the jump button only
+- 2026-10-31 14:37 mentor message mmvw6gnex handled: Thanks, all three are now priority 1 tasks. M11: the bagman's head-down window will be clear and fair, and moving quietly will not end it. The duct step will point at the drop. Wall kick: jump only, the game picks the side.

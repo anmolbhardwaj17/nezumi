@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-31T08:42:50.562Z",
+  "updated": "2026-10-31T09:07:46.077Z",
   "phases": [
     {
       "id": "P0",
@@ -14531,6 +14531,57 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-10-31T07:51:07.830Z"
+    },
+    {
+      "id": "P5-074",
+      "phase": "P5",
+      "title": "M11 bagman window: make the cigarette box plant readable",
+      "desc": "Anmol 2026-10-31: in M11 Golden Dragon the plant step is confusing. Ginko says the bagman is looking down, do it, but the moment Haru moves he looks up, and it is hard to know what to do. Fix: make the bagman's attention readable and fair. A clear cue for 'head down counting' and 'looking up' (pose plus HUD eye or meter), a counting window long enough to reach the box from the cover spot at a sneak (at least 1.5x the walk time), the window does not end because Haru starts moving (only his noise or being in plain view can make him look up early, and the HUD says why), and the hint text names the rule in one line (for example 'Wait for him to count. Sneak to the box while his head is down.'). Update the M11 dialogue line if it misleads.",
+      "accept": [
+        "npm run typecheck && npm test && verify --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "mentor",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-31T09:07:45.982Z"
+    },
+    {
+      "id": "P5-075",
+      "phase": "P5",
+      "title": "M11 ceiling duct: the 'go down' step points at nothing",
+      "desc": "Anmol 2026-10-31: in the M11 ceiling duct (the steel vent chamber) the step says to go down, but there is nothing like that. You just walk to the end of the duct and drop. Fix the step text, the marker and the hint so they show where to go: a marker at the duct end over the drop, text like 'Crawl to the end of the duct. Drop into the staff room.', and a visible opening (grille gap or light from below) at the drop. Check every other duct or vent step in playable missions for the same mismatch (text says one thing, the space shows another) and fix those too.",
+      "accept": [
+        "npm run typecheck && npm test && verify --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "mentor",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-31T09:07:46.029Z"
+    },
+    {
+      "id": "P5-076",
+      "phase": "P5",
+      "title": "Wall kick chain on the jump button only",
+      "desc": "Anmol 2026-10-31: the left-right wall jumping with A, D and Space is confusing; you press random keys and it works by luck. Keep the look. See decisions.md 2026-10-31 Wall kick without left and right keys: in a chimney each jump press in the air near a wall kicks to the other wall, the side is picked for you, A and D are not needed (they may steer a little but never break the chain); toward a single wall, jump while holding forward kicks up it. Generous timing: a jump press up to 0.25 s before contact is buffered. The hint and control strip show only the jump glyph. Update the move code, the autopilot and every solution or scenario that uses the old input, GAME.md controls rows, and the tutorial text where the move is taught.",
+      "accept": [
+        "npm run typecheck && npm test && verify --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "mentor",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-31T09:07:46.076Z"
     }
   ]
 }
