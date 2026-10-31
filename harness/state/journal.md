@@ -1704,3 +1704,5 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-31 09:11 [P5-067] done: HUD gadget chip reads the player runtime gadget (slotGadget). Verifier on de13fabd: hud_lent_gadget shot shows BOTTLE-CAP SHIELD [Q] with save slot thread_line, back to THREAD-LINE [G] after; M18 ok.
 - 2026-10-31 09:11 [P5-071] added: Block has no row on the Key bindings screen
 - 2026-10-31 09:31 [P5-069] done: Cause: P5-012 shield arc MeshBasicMaterials (shieldView.ts) freed at teardown and the hidden new arc skipped by holdPrograms. Fix: ShieldGear.retire handle into retiredModels, warmParts into holdPrograms; probe region('programUsers'). Verifier on 4449fb6e: connector_kitchen_pipe 5/5, quick ok 43/43 0 console errors, region_leak flat, M02 M04 M05 M10 M18 M20 M31 ok.
+- 2026-10-31 10:46 [P5-071] start (attempt 1): Block has no row on the Key bindings screen
+- 2026-10-31 10:46 [P5-070] start (attempt 1): Warm the hidden shield arc on a plain load
