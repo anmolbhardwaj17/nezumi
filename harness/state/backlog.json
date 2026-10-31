@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-31T07:51:07.830Z",
+  "updated": "2026-10-31T08:07:25.115Z",
   "phases": [
     {
       "id": "P0",
@@ -14336,7 +14336,8 @@
       "attempts": 0,
       "notes": [
         "P5-071 fixed the bindings list clipping (all 13 rows fit at 720p, edge fade). Only the seq_block rival-facing part is left.",
-        "P5-071 verifier: with the long migration notice open, Back is half hidden at the list foot (scroll cue); a little more list height would show it."
+        "P5-071 verifier: with the long migration notice open, Back is half hidden at the list foot (scroll cue); a little more list height would show it.",
+        "P5-072 verifier: the Key bindings screen shows only the first key and pad button per action, so Gadget's Mouse 5 is not shown there."
       ],
       "created": "2026-10-31T02:18:00.447Z"
     },
@@ -14483,11 +14484,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-31T06:02:28.705Z",
-      "started": "2026-10-31T07:14:25.504Z"
+      "started": "2026-10-31T07:14:25.504Z",
+      "done": "2026-10-31T08:07:25.055Z",
+      "summary": "Gadget defaults now G, Mouse 5, D-pad right; Block keeps Q, RMB, LB. BINDINGS_VERSION 3 with bindingsV2ToV3 (only shared gadget inputs move, custom choices kept). labels.test forbids shared defaults. Verifier on 0ae42ab8: tests 435/3976, ui_bindings and pad shots read, hud chips Q and G, ui and shield scenarios ok, quick ok, M04 M07 M10 M17 M18 M20 M31 M33 ok.",
+      "commit": "9f5ec8ef"
     },
     {
       "id": "P5-073",
