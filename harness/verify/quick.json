@@ -104,7 +104,7 @@
     { "path": "src/actors/dobu/rival.ts", "scenarios": ["combat_lab_1v1", "combat_lab_1v3", "fight_novice", "fight_feedback", "camp_lab", "camp_lab_whistle", "takedown_lab", "move_seq_takedown", "rival_tail", "thief_chase", "shield_lab", "move_seq_block"] },
     { "path": "src/systems/takedown.ts", "scenarios": ["takedown_lab", "move_seq_takedown"] },
     { "path": "src/systems/shield.ts", "scenarios": ["shield_lab", "move_seq_block", "shield_workshop"] },
-    { "path": "src/actors/player/shieldView.ts", "scenarios": ["shield_lab", "move_seq_block", "rat_sockets"] },
+    { "path": "src/actors/player/shieldView.ts", "scenarios": ["shield_lab", "move_seq_block", "rat_sockets", "shield_warm_low"] },
     { "path": "src/actors/rat/shieldCap.ts", "scenarios": ["move_seq_block", "rat_sockets", "shield_workshop"] },
     { "path": "src/actors/dobu/sentryLamp.ts", "scenarios": ["camp_lab", "camp_lab_whistle", "region_leak_camp_lab"] },
     { "path": "src/world/regions/camp_lab.ts", "scenarios": ["camp_lab", "camp_lab_whistle", "region_leak_camp_lab", "takedown_lab", "move_seq_takedown"] },
@@ -181,7 +181,7 @@
     { "path": "src/systems/catDistract.ts", "scenarios": ["cook_ch3"] },
     { "path": "src/systems/", "scenarios": ["bulky_squeeze", "stealth_lab_found", "region_openings"] },
 
-    { "path": "src/world/regionRuntime", "scenarios": ["connector_kitchen_pipe", "checkpoint_facing", "loading_m01_m02", "loading_fast", "region_leak_kitchen", "camera_tube_look"] },
+    { "path": "src/world/regionRuntime", "scenarios": ["connector_kitchen_pipe", "checkpoint_facing", "loading_m01_m02", "loading_fast", "region_leak_kitchen", "camera_tube_look", "shield_warm_low"] },
     { "path": "src/world/regionManager", "scenarios": ["region_leak_kitchen", "region_leak_negative", "region_leak_lab", "loading_fast"] },
     { "path": "src/world/region.ts", "scenarios": ["region_leak_kitchen", "region_leak_negative", "region_openings"] },
     { "path": "src/world/respawnAim", "scenarios": ["checkpoint_facing"] },

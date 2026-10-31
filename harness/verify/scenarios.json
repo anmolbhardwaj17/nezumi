@@ -18097,11 +18097,48 @@
     "timeout": 5000
    },
    {
+    "script": "harness/verify/scripts/shield_warm.js",
+    "timeout": 30000
+   },
+   {
     "script": "harness/verify/scripts/shield_lab.js",
     "timeout": 600000
    }
   ],
-  "_note": "P5-012 the bottle-cap shield in combat_lab on Weighty, input only (staging: the gadget slot, respawns, health refills and the rival spawns). 1. Five seeds (the grunts' ids seed their brains): two grunts and a bot that holds block once it has seen a rat's red telegraph flash for 0.2 s (a human's reaction) and keeps it up through that strike, facing it with a small stick push, and otherwise taps attack (bites, the combo's finisher); it never dodges. Every fight must end won on 2 pips or more (5 of 5; metrics.bot quotes the time, pips, blocks, perfect blocks, side hits, hurts, hits, finishers per seed). 2. A perfect block: the rat is in stagger and stunned on the next frame (metrics.bot[].perfect), a finisher lands in the 0.8 s window (finisherAfterPerfect), the world slows (slowmo 0.3x0.15s). Shots shield_lab_guard (the raised guard, the floor arc, the Block row lit), shield_lab_perfect (the Perfect block pop). 3. A novice who holds block all the time (no attack, no dodge, no stick) against two grunts for up to 40 s: he loses at least a quarter of the stamina bar (no refill while the guard is up) and is hit (metrics.holder: stamina low, blocks, drops, side hits, hurts, pips)."
+  "_note": "P5-012 the bottle-cap shield in combat_lab on Weighty, input only (staging: the gadget slot, respawns, health refills and the rival spawns). 1. Five seeds (the grunts' ids seed their brains): two grunts and a bot that holds block once it has seen a rat's red telegraph flash for 0.2 s (a human's reaction) and keeps it up through that strike, facing it with a small stick push, and otherwise taps attack (bites, the combo's finisher); it never dodges. Every fight must end won on 2 pips or more (5 of 5; metrics.bot quotes the time, pips, blocks, perfect blocks, side hits, hurts, hits, finishers per seed). 2. A perfect block: the rat is in stagger and stunned on the next frame (metrics.bot[].perfect), a finisher lands in the 0.8 s window (finisherAfterPerfect), the world slows (slowmo 0.3x0.15s). Shots shield_lab_guard (the raised guard, the floor arc, the Block row lit), shield_lab_perfect (the Perfect block pop). 3. A novice who holds block all the time (no attack, no dodge, no stick) against two grunts for up to 40 s: he loses at least a quarter of the stamina bar (no refill while the guard is up) and is hit (metrics.holder: stamina low, blocks, drops, side hits, hurts, pips). P5-070: first the shield_warm.js check (a plain load: the hidden floor arc has its program before any guard-up, and the first guard-up makes 0 programs)."
+ },
+ {
+  "name": "shield_warm_low",
+  "lockstep": true,
+  "quality": "low",
+  "steps": [
+   {
+    "wait": 500
+   },
+   {
+    "call": "loadRegion",
+    "args": [
+     "combat_lab",
+     {
+      "time": "night",
+      "weather": "clear"
+     }
+    ],
+    "timeout": 30000
+   },
+   {
+    "waitFor": "window.__nezumi.debug.state().region === 'combat_lab'",
+    "timeout": 10000
+   },
+   {
+    "settle": 0.8
+   },
+   {
+    "script": "harness/verify/scripts/shield_warm.js",
+    "timeout": 30000
+   }
+  ],
+  "_note": "P5-070: on Low (no post stack) the shield's floor arc has its own basic program (it is not tone mapped; the throw marker, which shares it on Medium and High, is). A plain load compiles it by mesh with the warm up (player.warmParts): the arc has a program before any guard-up and the first guard-up makes 0 programs (it made 1 before P5-070)."
  },
  {
   "name": "move_seq_block",

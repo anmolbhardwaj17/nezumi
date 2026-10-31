@@ -234,7 +234,24 @@ export function createMenuShell(parent: HTMLElement, opts: MenuShellOptions): Me
       li.classList.toggle('focus', on);
       if (on) (li as HTMLElement).scrollIntoView?.({ block: 'nearest' });
     }
+    scrollCue();
   };
+
+  // P5-071: a list taller than its room fades out at the edge that hides rows (`more-below`, `more-above`), so a row
+  // cut by the panel's foot reads as "scroll for more". Measured after layout (next frame), on scroll and on resize.
+  let cueFrame = 0;
+  const measureCue = (): void => {
+    cueFrame = 0;
+    const hidden = list.scrollHeight - list.clientHeight;
+    list.classList.toggle('more-below', hidden > 2 && list.scrollTop < hidden - 2);
+    list.classList.toggle('more-above', hidden > 2 && list.scrollTop > 2);
+  };
+  const scrollCue = (): void => {
+    if (cueFrame || typeof requestAnimationFrame !== 'function') return;
+    cueFrame = requestAnimationFrame(measureCue);
+  };
+  list.addEventListener('scroll', measureCue, { passive: true });
+  window.addEventListener('resize', scrollCue);
 
   const render = (): void => {
     const page = stack.page;
@@ -399,6 +416,8 @@ export function createMenuShell(parent: HTMLElement, opts: MenuShellOptions): Me
       offStack();
       for (const off of offs) off();
       window.removeEventListener('keydown', onKey);
+      window.removeEventListener('resize', scrollCue);
+      if (cueFrame) cancelAnimationFrame(cueFrame);
       root.remove();
     },
   };

@@ -177,6 +177,13 @@ html[data-sub-size='large'] { --sub-size: 27px; }
 .menu-shell.variant-title:not([data-page='title']) .title-sub { display: none; }
 
 .menu-list { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 2px 4px 2px 2px; list-style: none; overflow-y: auto; min-height: 0; scrollbar-width: thin; scrollbar-color: rgba(46, 230, 214, 0.4) transparent; }
+/* P5-071: a list with rows out of view fades at that edge (the scroll cue; shell.ts sets the classes). */
+.menu-list.more-below { -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 34px), rgba(0, 0, 0, 0.12)); mask-image: linear-gradient(180deg, #000 calc(100% - 34px), rgba(0, 0, 0, 0.12)); }
+.menu-list.more-above { -webkit-mask-image: linear-gradient(0deg, #000 calc(100% - 34px), rgba(0, 0, 0, 0.12)); mask-image: linear-gradient(0deg, #000 calc(100% - 34px), rgba(0, 0, 0, 0.12)); }
+.menu-list.more-above.more-below { -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.12), #000 34px, #000 calc(100% - 34px), rgba(0, 0, 0, 0.12)); mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.12), #000 34px, #000 calc(100% - 34px), rgba(0, 0, 0, 0.12)); }
+/* P5-071: the Key bindings page (11 verbs, Reset and Back) fits a 720 p window: tighter rows (the glyphs set the height). */
+[data-page='settings_bindings'] .menu-list { gap: 4px; }
+[data-page='settings_bindings'] .menu-row { min-height: 32px; padding-top: 2px; padding-bottom: 2px; }
 .menu-row {
   position: relative; box-sizing: border-box; display: flex; align-items: center; gap: 14px; min-height: 40px;
   padding: 5px 16px; cursor: pointer; user-select: none;

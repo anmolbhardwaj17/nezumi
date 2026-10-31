@@ -1186,6 +1186,10 @@ export class RegionRuntime {
       ratModel?.setFade(0.5);
       this.render.warm();
       ratModel?.setFade(1);
+      // P5-070: the warm up draws, so it skips the player's hidden parts (the shield's floor arc). Compiled here by mesh, or
+      // the first guard-up links one basic program. With a post stack the throw marker shares it; on Low it
+      // does not (the arc is not tone mapped, the marker is).
+      this.warmPlayerParts();
     }
     standInsNow?.park();
     // A background swap frees the old ones with the region it left (two frames later, P7-098).
@@ -1251,7 +1255,13 @@ export class RegionRuntime {
     if (this.world && this.sceneSetup) {
       this.render.setScene(this.world.scene, this.world.camera, this.sceneSetup);
       this.render.warm();
+      this.warmPlayerParts();
     }
+  }
+
+  /** P5-070: the player's hidden parts (`player.warmParts`) compiled for the live scene and pipeline. */
+  private warmPlayerParts(): void {
+    if (this.player && this.player.warmParts.length > 0) this.render.holdPrograms(this.player.warmParts);
   }
 
   private lastPoseSim = -1;

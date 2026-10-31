@@ -196,6 +196,38 @@ try {
   if (item('bind_rear').key !== 'T') return fail(`rear key is ${item('bind_rear').key}, expected T`);
   log.push('rear rebound to T');
   await uiShot('ui_bindings_rear');
+  // P5-071: Block (the last verb) is on screen with every other row at 720 p (no row cut by the panel's foot), rebinds like
+  // the others, and the new key is saved (the bindings file in localStorage keeps it as an override).
+  if (!(await moveTo('bind_block'))) return fail('could not focus the Block row');
+  await key('Enter');
+  if (!ui().pause.capturing) return fail('block rebind did not start capturing');
+  await key('KeyZ');
+  await S.frames(2);
+  if (ui().pause.capturing) return fail('block capture did not end after a key');
+  if (item('bind_block').key !== 'Z') return fail(`block key is ${item('bind_block').key}, expected Z`);
+  let stored = null;
+  try {
+    stored = JSON.parse(localStorage.getItem('nezumi.bindings') || 'null');
+  } catch {
+    stored = null;
+  }
+  const blockSaved = ((stored && stored.overrides && stored.overrides.block) || []).map((b) => b.source);
+  log.push(`block rebound to Z; saved block ${JSON.stringify(blockSaved)}`);
+  if (!blockSaved.includes('key:KeyZ') || blockSaved.includes('key:KeyQ')) return fail(`Block's new key not saved: ${JSON.stringify(stored)}`);
+  await S.frames(2);
+  {
+    const listBox = document.querySelector('.menu-shell:not([hidden]) .menu-list');
+    const lr = listBox && listBox.getBoundingClientRect();
+    const cut = [];
+    for (const li of (listBox && listBox.querySelectorAll('.menu-row')) || []) {
+      const r = li.getBoundingClientRect();
+      if (r.top < lr.top - 1 || r.bottom > lr.bottom + 1) cut.push(`${li.dataset.id} ${Math.round(r.top)}..${Math.round(r.bottom)}`);
+    }
+    log.push(`bindings list ${lr ? `${Math.round(lr.top)}..${Math.round(lr.bottom)}` : 'missing'} at ${innerWidth}x${innerHeight}; rows cut: ${cut.join(', ') || 'none'}`);
+    if (!lr) return fail('no bindings list on screen');
+    if (innerHeight >= 720 && cut.length > 0) return fail(`bindings rows cut by the panel at ${innerWidth}x${innerHeight}: ${cut.join(', ')}`);
+  }
+  await uiShot('ui_bindings_block');
   // Escape while capturing cancels it without leaving the page.
   await key('Enter');
   await key('Escape');

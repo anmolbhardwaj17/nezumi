@@ -46,6 +46,8 @@ const clear = () => {
   D.input('block', false);
 };
 
+// P5-070: the shield_warm.js step before this one (the first guard-up made no program), quoted here.
+for (const l of window.__shieldWarmLog || []) log.push(`shield_warm: ${l}`);
 clear();
 D.region('movePreset', { name: 'weighty' });
 D.ui('setting', { path: 'access.subtitles', value: true });
