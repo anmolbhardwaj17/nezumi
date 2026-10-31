@@ -1698,3 +1698,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-31 08:19 [P5-067] start (attempt 1): HUD gadget chip shows the mission-lent gadget, not only the save slot
 - 2026-10-31 08:46 [P5-069] added: connector_kitchen_pipe: kitchen hand-over compiles 1 program on first use (basic material)
 - 2026-10-31 08:46 [P5-069] start (attempt 1): connector_kitchen_pipe: kitchen hand-over compiles 1 program on first use (basic material)
+- 2026-10-31 09:11 [P5-070] added: Warm the hidden shield arc on a plain load

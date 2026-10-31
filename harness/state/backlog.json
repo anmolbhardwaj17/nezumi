@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-31T03:16:34.460Z",
+  "updated": "2026-10-31T03:41:09.268Z",
   "phases": [
     {
       "id": "P0",
@@ -14380,6 +14380,27 @@
       "notes": [],
       "created": "2026-10-31T03:16:14.822Z",
       "started": "2026-10-31T03:16:34.460Z"
+    },
+    {
+      "id": "P5-070",
+      "phase": "P5",
+      "title": "Warm the hidden shield arc on a plain load",
+      "desc": "From P5-069: on a plain load (no connector swap) RenderSystem.warm skips the hidden shield arc (renderer.compile skips hidden objects), so the first guard-up may compile one basic program on first use. Compile player.warmParts in the load warm-up.",
+      "accept": [
+        "first guard-up in shield_lab makes 0 programs (probe quoted)",
+        "region_leak and loading program counts unchanged or explained",
+        "verify --quick passes"
+      ],
+      "deps": [
+        "P5-069"
+      ],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-31T03:41:09.266Z"
     }
   ]
 }
