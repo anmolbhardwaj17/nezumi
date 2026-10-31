@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-30T23:37:58.996Z",
+  "updated": "2026-10-31T00:32:56.176Z",
   "phases": [
     {
       "id": "P0",
@@ -14236,6 +14236,24 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-10-30T23:37:51.795Z"
+    },
+    {
+      "id": "P5-066",
+      "phase": "P5",
+      "title": "CONSOLIDATE knowledge/player-movement-and-camera.md under 12 KB",
+      "desc": "12190 bytes after P5-011. Merge duplicates, keep every live gotcha.",
+      "accept": [
+        "file under 12000 bytes (wc -c)",
+        "merged lines listed"
+      ],
+      "deps": [],
+      "agent": "planner",
+      "priority": 4,
+      "kind": "content",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-31T00:32:56.173Z"
     }
   ]
 }

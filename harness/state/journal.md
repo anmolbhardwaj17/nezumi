@@ -1683,3 +1683,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-31 05:07 [P5-065] done: lookproof size test counts git-tracked files only (trackedSize via git ls-files); unit test with a 45 MB untracked file; 45 MB simulated drop: new test passes, old fails. Orchestrator reran lookproof.test.mjs: 16 passed.
 - 2026-10-31 05:07 [P7-122] added: Polish: footing in front of the M31 junk gate mouth
 - 2026-10-31 05:07 [P5-011] start (attempt 1): Sneak takedown: the bite from behind and the 30 s stun
+- 2026-10-31 06:02 [P5-066] added: CONSOLIDATE knowledge/player-movement-and-camera.md under 12 KB
