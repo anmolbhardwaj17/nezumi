@@ -6,6 +6,7 @@ import { DetectionMeter, type DetectionState } from '../ai/detection';
 import { guardGain, hear, type MaskingZone, type Stimulus } from '../ai/hearing';
 import { perceive, sighted, type Observer, type Perception, type SightEnv } from '../ai/perception';
 import { ARCHETYPES, THRESHOLDS, type ArchetypeTuning, type GazeBand, type Movement } from '../ai/tuning';
+import { TAKEDOWN } from '../../systems/takedown';
 
 /**
  * P5-006 Dobu-kai camp stealth (GAME.md "Chapter 4 systems", Dobu-kai camp stealth), the pure part: the numbers, a patrol
@@ -306,7 +307,7 @@ export type CampRole = 'grunt' | 'sentry';
  * (`investigate`), looks round there (`look`), walks back to its route (`return`), or `hunt`s (the fight AI, `rival.ts`); a
  * sentry `watch`es (the sweep) or `track`s a spot with its lamp. `down`: stunned or asleep (a body the others find).
  */
-export type CampAct = 'patrol' | 'wary' | 'investigate' | 'look' | 'return' | 'hunt' | 'watch' | 'track' | 'down';
+export type CampAct = 'patrol' | 'wary' | 'investigate' | 'look' | 'return' | 'hunt' | 'watch' | 'track' | 'down' | 'search';
 
 export interface CampFoe {
   pos: Vec3Tuple;
@@ -458,11 +459,11 @@ export class CampMind {
     this.setAct('look', 'arrived', false);
   }
 
-  /** Looking round: after `investigate.look` s with nothing, it gives up calm (0.1) and walks back. */
+  /** Looking round: after `investigate.look` s with nothing (P5-011: a dazed `search`, `TAKEDOWN.search` s), it gives up calm (0.1) and walks back. */
   stepLook(dt: number): void {
-    if (this.act !== 'look') return;
+    if (this.act !== 'look' && this.act !== 'search') return;
     this.lookT += dt;
-    if (this.lookT < CAMP.investigate.look) return;
+    if (this.lookT < (this.act === 'search' ? TAKEDOWN.search : CAMP.investigate.look)) return;
     const was = this.meter.state;
     this.meter.calm(CAMP.calm);
     if (this.meter.state !== was) this.events.push({ kind: 'meter', from: was, to: this.meter.state });
@@ -495,10 +496,25 @@ export class CampMind {
     this.setAct('down', 'down', false);
   }
 
-  /** Up again: it looks round where it lies, then goes back. */
-  wake(): void {
+  /**
+   * Up again: it looks round where it lies, then goes back. P5-011 `dazed` (a grunt's takedown stun ran out): it knows
+   * something put it down there, so it wakes investigating (`search` act, `TAKEDOWN.search` s of looking round the spot,
+   * then it walks back calm as after any search).
+   */
+  wake(dazed = false, at?: Vec3Tuple): void {
     if (this.act !== 'down') return;
     this.lookT = 0;
+    if (dazed && this.role === 'grunt') {
+      this.goal = null;
+      this.bodyGoal = false;
+      this.setAct('search', 'woke_dazed', false);
+      const was = this.meter.state;
+      const want = THRESHOLDS.investigating + 0.02;
+      if (this.meter.value < want) this.meter.stimulate(want - this.meter.value, [...(at ?? this.meter.lastKnown ?? [0, 0, 0])]);
+      if (this.meter.state !== was) this.events.push({ kind: 'meter', from: was, to: this.meter.state });
+      this.events.push({ kind: 'bark', state: 'investigating' });
+      return;
+    }
     this.setAct(this.role === 'sentry' ? 'watch' : 'look', 'woke', false);
   }
 
@@ -548,12 +564,12 @@ export class CampMind {
       this.setAct('hunt', reason, false);
       return;
     }
-    if (this.act === 'investigate' || this.act === 'look') {
+    if (this.act === 'investigate' || this.act === 'look' || this.act === 'search') {
       // Seen or heard again (fresh this step) somewhere else: it goes there instead.
       if (st === 'investigating' && this.meter.unseenFor === 0 && lk && (!this.goal || Math.hypot(lk[0] - this.goal[0], lk[2] - this.goal[2]) > 0.5)) {
         this.goal = [...lk];
         this.bodyGoal = false;
-        if (this.act === 'look') this.setAct('investigate', reason);
+        if (this.act === 'look' || this.act === 'search') this.setAct('investigate', reason);
       }
       return;
     }

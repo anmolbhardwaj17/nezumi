@@ -75,6 +75,17 @@ export const CAMP_LAB = {
     { id: 'grate_e', pos: [3.6, 2.2] as [number, number], cd: 6, dist: 4.0, angle: 0.55, color: 0xa8d2ff },
   ],
   exposureBoost: 2.2,
+  /**
+   * P5-011 sneak takedown (scenarios takedown_lab and move_seq_takedown). `pace`: a pacing grunt walks east and west south of
+   * the block line (z -2.0) between `a` (0.75 m east of the hide crate) and `b`, with a `pause` s look at each end; Haru waits
+   * at `wait` behind the hide crate's west face (the crate is between him and the pacer all the way). `station`: the frame
+   * sequence's spot by the west lantern (Haru `rat`, the grunt `grunt` facing east, its back to him, 0.4 m off).
+   */
+  takedown: {
+    pace: { a: [2.85, 0, -2.0] as Vec3Tuple, b: [4.45, 0, -2.0] as Vec3Tuple, pause: 6 },
+    wait: [1.32, 0, -2.0] as Vec3Tuple,
+    station: { rat: [-5.62, 0, 0.94] as Vec3Tuple, grunt: [-5.22, 0, 1.0] as Vec3Tuple },
+  },
   /** The render only cold fills (x, z) under the ceiling. */
   fills: [
     [-3.2, 0.0],
@@ -336,6 +347,9 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
     tower_a: { pos: v([CAMP_LAB.towers[0].sentry[0], towerTop(CAMP_LAB.towers[0].crates), CAMP_LAB.towers[0].sentry[1]]), yaw: Math.PI },
     tower_b: { pos: v([CAMP_LAB.towers[1].sentry[0], towerTop(CAMP_LAB.towers[1].crates), CAMP_LAB.towers[1].sentry[1]]), yaw: 0 },
     patrol_sw: { pos: v(CAMP_LAB.patrol[0] as Vec3Tuple), yaw: Math.PI / 2 },
+    // P5-011: the takedown frame sequence's station (Haru behind the grunt) and the pacing lab's wait spot.
+    s_takedown: { pos: v(CAMP_LAB.takedown.station.rat), yaw: Math.PI / 2 },
+    td_wait: { pos: v(CAMP_LAB.takedown.wait), yaw: Math.PI / 2 },
   };
 
   return {
@@ -352,6 +366,10 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
       overview: { pos: [-7.0, 2.3, -3.2], target: [-0.5, 0, 0.2] },
       towers: { pos: [-6.3, 0.35, -1.5], target: [-2.0, 0.6, 0.0] },
       patrol: { pos: [0.6, 0.4, -3.2], target: [3.4, 0.2, -0.6] },
+      // P5-011 the takedown station: the bite from the grunt's front right (north east: its face and nape, Haru's head coming down over its neck), and a three quarter from behind left.
+      takedown_side: { pos: [-4.86, 0.13, 1.22], target: [-5.2, 0.05, 0.95] },
+      takedown_three_quarter: { pos: [-5.5, 0.36, 0.5], target: [-5.2, 0.04, 0.96] },
+      takedown_pace: { pos: [2.25, 0.3, -2.8], target: [2.88, 0.03, -2.02] },
     },
     practicals,
     exposureBoost: CAMP_LAB.exposureBoost,

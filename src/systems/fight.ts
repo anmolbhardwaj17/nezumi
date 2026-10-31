@@ -1,4 +1,5 @@
 import type { Vec3Tuple } from '../core/events';
+import type { TakedownSubject } from './takedown';
 
 /**
  * P3-013 fight targets: what Haru's bite and lunge can hit (GAME.md "Chapter 2 systems"; combat is vs rats only). A target
@@ -53,6 +54,17 @@ export interface FightTarget {
   guards?(kind: 'bite' | 'lunge', breaker?: boolean): boolean;
   /** P4-082: a blocked hit: no damage, no stagger; the shove and the guard's flash. */
   blockHit?(h: FightHit): void;
+  /**
+   * P5-011 sneak takedown (`systems/takedown.ts`): what Haru reads for one (its pose, its detection state, whether it can be
+   * taken down at all), or null for a rat that never can (a fight rival, a thief, the sack).
+   */
+  takedown?(): TakedownSubject | null;
+  /** P5-011: Haru springs at it: it stands still for `sec` s (it never walks out of the jaws). */
+  seize?(sec: number): void;
+  /** P5-011: the bite at the nape landed (Haru's feet `from`): it slumps away from him, stunned (`TAKEDOWN.stun` s). Returns whether it went down. */
+  takeDown?(by: string, from?: Vec3Tuple): boolean;
+  /** P5-011: the takedown missed (the jaws never reached the nape): it is free again and knows he is there. */
+  release?(): void;
 }
 
 export interface DummySpec {

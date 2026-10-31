@@ -21,6 +21,7 @@ import { ConeView } from '../ai/coneView';
 import type { Beam } from '../ai/beam';
 import { CAMP, CampMind, LampFlicker, PatrolRoute, PatrolWalker, campTuning, lampBeam, sweepYaw, type CampAct, type CampPeer, type LampPhase } from './camp';
 import { makeSentryHeadgear, SentryLampLight, type SentryHeadgear, type SentryLampPool } from './sentryLamp';
+import { TAKEDOWN, TakedownStun, type StunPhase, type TakedownSubject } from '../../systems/takedown';
 
 /**
  * P3-014 a Dobu-kai rival rat (GAME.md "Chapter 2 systems"; the move set is in `tuning.ts`): the shared rat rig with the
@@ -45,7 +46,7 @@ import { makeSentryHeadgear, SentryLampLight, type SentryHeadgear, type SentryLa
 export type RivalMode = 'idle' | 'hunt' | 'blocked' | 'search' | 'return' | 'flee' | 'gone' | 'tail' | 'run' | 'patrol' | 'sentry' | 'wary' | 'investigate' | 'look' | 'down';
 
 /** P5-006: the rival mode a camp act shows as (`rival:state`). */
-const CAMP_MODE: Record<CampAct, RivalMode> = { patrol: 'patrol', watch: 'sentry', track: 'sentry', wary: 'wary', investigate: 'investigate', look: 'look', return: 'return', hunt: 'hunt', down: 'down' };
+const CAMP_MODE: Record<CampAct, RivalMode> = { patrol: 'patrol', watch: 'sentry', track: 'sentry', wary: 'wary', investigate: 'investigate', look: 'look', return: 'return', hunt: 'hunt', down: 'down', search: 'search' };
 
 export interface RivalSpec {
   id: string;
@@ -80,7 +81,7 @@ export interface RivalSpec {
    * and back) walked at 1.0 m/s with a 2 s look at each corner, from `start` m along it. The rat sees and hears with the camp's
    * senses (`camp.ts`) and fills the shared detection meter.
    */
-  route?: { points: readonly Vec3Tuple[]; start?: number };
+  route?: { points: readonly Vec3Tuple[]; start?: number; /** P5-011: the look at each corner (s, default `CAMP.patrol.pause` 2): a pacing grunt. */ pause?: number };
   /** P5-006: walks a body (`gap` m, default 0.6) behind rival `lead` on the lead's route: a patrol pair (they share an alarm). */
   pair?: { lead: string; gap?: number };
   /**
@@ -92,6 +93,8 @@ export interface RivalSpec {
   post?: boolean;
   /** P5-006: spawns down (stunned or asleep) for this many s (a body the camp finds; Infinity: until woken). */
   down?: number;
+  /** P5-011: never taken down by a sneak bite (a boss). Sentries never are (they stand on towers). */
+  noTakedown?: boolean;
 }
 
 /** What a rival reads of Haru each step. */
@@ -207,6 +210,9 @@ export interface CampInfo {
   /** Down: seconds left (null: up). */
   down: number | null;
   bodies: string[];
+  /** P5-011: a takedown's stun: seconds in, seconds left, phase (down, stir, woke); null when not taken down. Held still by a spring (s). */
+  stun: { t: number; left: number; phase: StunPhase } | null;
+  seized: number;
 }
 
 /** The two looks: a grunt (the `dobu` variant with its bandana and chain) and the thief (paler, leaner, a toothpick). */
@@ -382,6 +388,12 @@ export class RivalRat implements FightTarget {
   /** P5-006: the floor cone (camp rats), the seconds left down, the step's whistle (for the system), the return target. */
   private cone: ConeView | null = null;
   private downT = 0;
+  /** P5-011: a takedown's stun clock (null: not taken down), the hold of Haru's spring (s), the dazed sway after the wake (s). */
+  private stunClock: TakedownStun | null = null;
+  private seizeT = 0;
+  private dazedT = 0;
+  /** P5-011: the side a downed rat lies on (+1 its right: the `slump` clip, -1 its left: `slump_left`). */
+  private slumpSide: 1 | -1 = 1;
   whistleAt: Vec3Tuple | null = null;
   private campReturn: Vec3Tuple | null = null;
 
@@ -445,7 +457,7 @@ export class RivalRat implements FightTarget {
     // P5-006 camp stealth: the camp's senses, a route (a lead), a partner (a follower), a sentry's lamp.
     const isCamp = !this.run && !spec.tail && !spec.aware && (!!spec.route || !!spec.pair || !!spec.sentry || spec.post === true);
     this.camp = isCamp ? new CampMind(this.ratKind === 'sentry' ? 'sentry' : 'grunt') : null;
-    this.walker = isCamp && spec.route && !spec.pair ? new PatrolWalker(new PatrolRoute(spec.route.points), spec.route.start ?? 0) : null;
+    this.walker = isCamp && spec.route && !spec.pair ? new PatrolWalker(new PatrolRoute(spec.route.points), spec.route.start ?? 0, CAMP.patrol.speed, spec.route.pause ?? CAMP.patrol.pause) : null;
     this.pairLead = isCamp && spec.pair ? spec.pair.lead : null;
     this.pairGap = spec.pair?.gap ?? CAMP.patrol.gap;
     this.flicker = isCamp && this.ratKind === 'sentry' ? new LampFlicker(spec.sentry?.seed ?? spec.id) : null;
@@ -494,9 +506,11 @@ export class RivalRat implements FightTarget {
     }
   }
 
-  /** P5-006: a camp rat on its camp business (not hunting, searching, waiting at a gap, fleeing or gone). */
+  /** P5-006: a camp rat on its camp business (not hunting, searching for him after a fight, waiting at a gap, fleeing or gone). P5-011: a dazed `search` after a takedown is camp business. */
   private get campActive(): boolean {
-    return this.camp !== null && this.mode !== 'hunt' && this.mode !== 'blocked' && this.mode !== 'search' && this.mode !== 'flee' && this.mode !== 'gone';
+    if (this.camp === null) return false;
+    if (this.mode === 'search') return this.camp.act === 'search';
+    return this.mode !== 'hunt' && this.mode !== 'blocked' && this.mode !== 'flee' && this.mode !== 'gone';
   }
 
   /** P5-006: knocked down (stunned or asleep) for `sec` s (Infinity: until `wakeUp`): a body the camp finds. */
@@ -505,16 +519,78 @@ export class RivalRat implements FightTarget {
     this.brain.group.release(this.id);
     this.camp.knockDown();
     this.downT = sec;
+    this.stunClock = null;
+    this.seizeT = 0;
     this.drainCamp();
   }
 
-  /** P5-006: up again after being down. */
-  wakeUp(): void {
+  /** P5-006: up again after being down. P5-011 `dazed`: a takedown's stun ran out: it wakes dazed and searches the spot. */
+  wakeUp(dazed = false): void {
     if (!this.camp || this.camp.act !== 'down') return;
     this.downT = 0;
+    this.stunClock = null;
     this.lookBase = this.yaw;
-    this.camp.wake();
+    this.camp.wake(dazed, this.pos);
+    if (dazed) {
+      this.dazedT = TAKEDOWN.dazed;
+      this.env.bus.emit('takedown:wake', { id: this.id, pos: [...this.pos] });
+    }
     this.drainCamp();
+  }
+
+  // ---- P5-011 sneak takedown (`systems/takedown.ts`)
+
+  /** What Haru reads for a takedown: a camp grunt on its business (not a sentry, a boss, down or fighting); else null. */
+  takedown(): TakedownSubject | null {
+    const m = this.camp;
+    if (!m || this.ratKind !== 'grunt' || this.spec.noTakedown) return null;
+    const st = m.meter.state;
+    const can = this.alive() && this.campActive && m.act !== 'down' && m.act !== 'hunt';
+    return { id: this.id, pos: [...this.pos], yaw: this.yaw, scale: this.scale, state: st, can };
+  }
+
+  /** P5-011: Haru springs at it: it stands still (no senses, no steps) for `sec` s or until the bite. */
+  seize(sec: number): void {
+    if (!this.camp || this.camp.act === 'down') return;
+    this.seizeT = Math.max(this.seizeT, sec);
+    this.speed = 0;
+    this.vel = [0, 0];
+  }
+
+  /** P5-011: the bite at the nape: down for `TAKEDOWN.stun` s (the slump), the stir tell at the end, then a dazed search. */
+  takeDown(by: string, from?: Vec3Tuple): boolean {
+    if (!this.camp || this.camp.act === 'down' || !this.alive()) return false;
+    // It rolls onto the side away from Haru (onto its right when he bit from its left).
+    this.slumpSide = from && (from[0] - this.pos[0]) * -Math.cos(this.yaw) + (from[2] - this.pos[2]) * Math.sin(this.yaw) > 0 ? -1 : 1;
+    this.knockDown(TAKEDOWN.stun);
+    this.stunClock = new TakedownStun(TAKEDOWN.stun);
+    this.sfx('sfx_rat_body_slump');
+    this.env.bus.emit('takedown:done', { id: this.id, by, pos: [...this.pos], sec: TAKEDOWN.stun });
+    return true;
+  }
+
+  /** P5-011 staging (stills): moves a takedown's stun clock to `t` s (the stir tell from `stun - stir` on). */
+  seekStun(t: number): void {
+    const sc = this.stunClock;
+    if (!sc) return;
+    sc.t = Math.max(0, Math.min(sc.length - 1e-3, t));
+    this.downT = sc.left;
+    if (sc.phase === 'down' && sc.t >= sc.length - TAKEDOWN.stir) {
+      sc.phase = 'stir';
+      this.anim.clips.play(this.slumpSide > 0 ? 'slump_stir' : 'slump_stir_left');
+    }
+  }
+
+  /** P5-011: the slump clips let go (up again). */
+  private stopSlump(): void {
+    for (const c of ['slump', 'slump_left', 'slump_stir', 'slump_stir_left']) this.anim.clips.stop(c);
+  }
+
+  /** P5-011: the takedown missed: free again, and it knows Haru is right there (it turns and fights). */
+  release(): void {
+    if (this.seizeT <= 0 || !this.camp || this.camp.act === 'down') return;
+    this.seizeT = 0;
+    if (this.alive()) this.enterHunt('grabbed');
   }
 
   /** P5-006: a heard noise (the system hands every `noise:emit`), through the masking where it stands. */
@@ -708,8 +784,11 @@ export class RivalRat implements FightTarget {
     if (this.camp && this.camp.act !== 'hunt') {
       if (this.camp.act === 'down') {
         this.downT = 0;
+        this.stunClock = null;
         this.camp.wake();
+        this.stopSlump();
       }
+      this.seizeT = 0;
       this.camp.called(this.env.foe()?.pos ?? this.pos);
       this.camp.act = 'hunt';
       this.camp.events.length = 0;
@@ -742,7 +821,7 @@ export class RivalRat implements FightTarget {
     this.env.bus.emit('rival:bark', { id: this.id, archetype: `dobu_${this.ratKind}`, state });
   }
 
-  private sfx(id: 'sfx_rat_squeal_windup' | 'sfx_dobu_growl_crouch' | 'sfx_combat_whoosh' | 'sfx_rat_lunge' | 'sfx_combat_bite' | 'sfx_rat_squeak_alarm', gain?: number): void {
+  private sfx(id: 'sfx_rat_squeal_windup' | 'sfx_dobu_growl_crouch' | 'sfx_combat_whoosh' | 'sfx_rat_lunge' | 'sfx_combat_bite' | 'sfx_rat_squeak_alarm' | 'sfx_rat_body_slump' | 'sfx_dobu_grunt_stir', gain?: number): void {
     this.env.bus.emit('sfx:play', { id, pos: [this.pos[0], this.pos[1] + 0.06, this.pos[2]], ...(gain !== undefined ? { gain } : {}) });
   }
 
@@ -1104,7 +1183,18 @@ export class RivalRat implements FightTarget {
       }
     }
     if (mind.act === 'down') {
-      if (Number.isFinite(this.downT)) {
+      const sc = this.stunClock;
+      if (sc) {
+        // P5-011: a takedown's stun: the stir tell over its last seconds (a small shake, `grunt_waking`), then a dazed search.
+        const ch = sc.step(dt);
+        this.downT = sc.left;
+        if (ch === 'stir') {
+          this.anim.clips.play(this.slumpSide > 0 ? 'slump_stir' : 'slump_stir_left');
+          this.env.bus.emit('takedown:stir', { id: this.id, pos: [...this.pos], left: Number(sc.left.toFixed(3)) });
+          this.env.bus.emit('mission:event', { type: 'grunt_waking', data: { id: this.id } });
+          this.sfx('sfx_dobu_grunt_stir');
+        } else if (ch === 'wake') this.wakeUp(true);
+      } else if (Number.isFinite(this.downT)) {
         this.downT -= dt;
         if (this.downT <= 0) this.wakeUp();
       }
@@ -1114,6 +1204,14 @@ export class RivalRat implements FightTarget {
       this.updateLamp(0);
       return;
     }
+    if (this.seizeT > 0) {
+      // P5-011: Haru springs at it: it stands frozen (no senses, no steps) until the bite or the hold runs out.
+      this.seizeT = Math.max(0, this.seizeT - dt);
+      this.speed = 0;
+      this.vel = [0, 0];
+      return;
+    }
+    if (this.dazedT > 0) this.dazedT = Math.max(0, this.dazedT - dt);
     const peers: CampPeer[] = [];
     for (const o of this.env.others()) if (o !== this) peers.push({ id: o.id, pos: o.feet, down: o.mode === 'down', scale: o.scale });
     const foe = f && !f.out ? { pos: f.pos, movement: f.movement ?? (f.speed !== undefined && f.speed > 1.6 ? 'sprint' : f.speed !== undefined && f.speed > 0.05 ? 'walk' : 'still'), hidden: f.hidden, out: f.out, ...(f.reared ? { reared: true } : {}) } : null;
@@ -1226,6 +1324,11 @@ export class RivalRat implements FightTarget {
       const u = mind.lookT / CAMP.investigate.look;
       this.lookOff = 0;
       face = this.lookBase + CAMP.investigate.sweep * Math.sin(2 * Math.PI * u);
+    } else if (act === 'search') {
+      // P5-011: up from a takedown, dazed: it stands on the spot and looks round, wide and slow (one sweep each way).
+      const u = mind.lookT / TAKEDOWN.search;
+      this.lookOff = 0;
+      if (this.dazedT <= 0) face = this.lookBase + CAMP.investigate.sweep * 1.4 * Math.sin(2 * Math.PI * u);
     } else if (act === 'return') {
       this.lookOff = 0;
       if (!this.campReturn) {
@@ -1294,8 +1397,9 @@ export class RivalRat implements FightTarget {
           if (e.to === 'return' || e.to === 'patrol') this.campReturn = null;
           const to = CAMP_MODE[e.to];
           if (to !== this.mode) this.setMode(to, e.reason);
-          if (e.to === 'down') this.anim.clips.play('cower');
-          if (e.from === 'down') this.anim.clips.stop('cower');
+          // P5-011: a downed rat slumps flat (a takedown, or asleep); up again the slump and its stir let go.
+          if (e.to === 'down') this.anim.clips.play(this.slumpSide > 0 ? 'slump' : 'slump_left');
+          if (e.from === 'down') this.stopSlump();
         }
       } else if (e.kind === 'meter') {
         this.env.bus.emit('rival:detect', { id: this.id, from: e.from, to: e.to, act: mind.act, reason: 'meter', meter: Number(mind.meter.value.toFixed(3)) });
@@ -1330,12 +1434,13 @@ export class RivalRat implements FightTarget {
     const m = this.camp;
     if (!m) return 'patrol';
     if (this.mode === 'hunt' || this.mode === 'blocked') return 'alert';
-    if (this.mode === 'search') return 'search';
+    if (this.mode === 'search' && m.act !== 'search') return 'search';
     switch (m.act) {
       case 'wary':
         return 'suspicious';
       case 'investigate':
       case 'look':
+      case 'search':
         return 'investigate';
       case 'track':
         return m.meter.state === 'alert' || m.whistled ? 'alert' : m.meter.state === 'investigating' ? 'investigate' : 'suspicious';
@@ -1352,7 +1457,7 @@ export class RivalRat implements FightTarget {
     if (!cone) return;
     // In a fight the pips, the ring and the red flash are the cues: a grunt on the hunt draws no floor cone.
     // A sentry that has whistled shows where it looks with its lamp, not a red sheet over the floor under its tower.
-    const fighting = (this.camp?.role === 'grunt' && (this.mode === 'hunt' || this.mode === 'blocked' || this.mode === 'search')) || (this.camp?.role === 'sentry' && this.coneState() === 'alert');
+    const fighting = (this.camp?.role === 'grunt' && (this.mode === 'hunt' || this.mode === 'blocked' || (this.mode === 'search' && this.camp.act !== 'search'))) || (this.camp?.role === 'sentry' && this.coneState() === 'alert');
     const hide = fighting || this.mode === 'down' || this.mode === 'gone' || this.mode === 'flee' || !(this.env.cones ? this.env.cones() : true);
     cone.visible = !hide;
     if (hide) return;
@@ -1756,8 +1861,11 @@ export class RivalRat implements FightTarget {
     const p: Vec3Tuple = [this.prev[0] + (this.pos[0] - this.prev[0]) * a, this.prev[1] + (this.pos[1] - this.prev[1]) * a, this.prev[2] + (this.pos[2] - this.prev[2]) * a];
     const yaw = this.prevYaw + wrap(this.yaw - this.prevYaw) * a;
     this.object.position.set(...p);
-    // P4-067: a stunned rat sways on its feet (a slow roll), so the finisher window reads at a glance.
-    const sway = this.stunT > 0 ? Math.sin(this.clock * 9) * 0.07 * Math.min(1, this.stunT / 0.2) : 0;
+    // P4-067: a stunned rat sways on its feet (a slow roll), so the finisher window reads at a glance. P5-011: up from a
+    // takedown it sways slower for `TAKEDOWN.dazed` s (dazed), and in the stir tell it shivers where it lies.
+    let sway = this.stunT > 0 ? Math.sin(this.clock * 9) * 0.07 * Math.min(1, this.stunT / 0.2) : 0;
+    if (this.dazedT > 0) sway += Math.sin(this.clock * 5) * 0.08 * Math.min(1, this.dazedT / 0.6);
+    if (this.stunClock?.phase === 'stir') sway += Math.sin(this.clock * 31) * 0.035 * (0.6 + 0.4 * Math.sin(this.clock * 4.5));
     this.object.rotation.set(0, yaw, sway);
     this.drawFeel();
     this.drawCamp(p);
@@ -1782,7 +1890,7 @@ export class RivalRat implements FightTarget {
       this.anim.look.target = this.lookAt;
     } else if (this.looking) this.anim.look.target = null;
     this.looking = near || !!wary || campLook;
-    const campFace = this.mode === 'down' ? 'sleepy' : this.mode === 'wary' || this.mode === 'investigate' || this.mode === 'look' || (this.mode === 'sentry' && this.camp?.act === 'track') ? 'suspicious' : null;
+    const campFace = this.mode === 'down' || this.dazedT > 0 ? 'sleepy' : (this.mode === 'search' && this.camp?.act === 'search') || this.mode === 'wary' || this.mode === 'investigate' || this.mode === 'look' || (this.mode === 'sentry' && this.camp?.act === 'track') ? 'suspicious' : null;
     const face = campFace ?? (this.mode === 'flee' ? 'scared' : this.stunT > 0 ? 'surprised' : fighting ? 'angry' : this.mode === 'search' || this.mode === 'tail' ? 'suspicious' : this.mode === 'run' ? 'smug' : 'neutral');
     if (face !== this.faceShown) {
       this.faceShown = face;
@@ -1880,7 +1988,7 @@ export class RivalRat implements FightTarget {
     const m = this.camp;
     if (m && this.campActive) {
       const st = m.meter.state;
-      const state = st === 'alert' ? 'alert' : m.act === 'investigate' || m.act === 'look' || st === 'investigating' ? 'investigate' : st === 'suspicious' || m.act === 'wary' ? 'suspicious' : m.act === 'return' ? 'return' : 'patrol';
+      const state = st === 'alert' ? 'alert' : m.act === 'investigate' || m.act === 'look' || m.act === 'search' || st === 'investigating' ? 'investigate' : st === 'suspicious' || m.act === 'wary' ? 'suspicious' : m.act === 'return' ? 'return' : 'patrol';
       return { id: this.id, state, meter: Number(m.meter.value.toFixed(3)), pos: [...this.pos], kind: 'rat' };
     }
     const hot = this.mode === 'hunt' || this.mode === 'blocked' || this.mode === 'run';
@@ -1957,6 +2065,8 @@ export class RivalRat implements FightTarget {
         : null,
       down: m.act === 'down' ? Number((Number.isFinite(this.downT) ? this.downT : 9999).toFixed(2)) : null,
       bodies: [...m.bodies],
+      stun: this.stunClock ? { t: Number(this.stunClock.t.toFixed(2)), left: Number(this.stunClock.left.toFixed(2)), phase: this.stunClock.phase } : null,
+      seized: Number(this.seizeT.toFixed(3)),
     };
   }
 

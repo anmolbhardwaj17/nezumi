@@ -2,7 +2,7 @@
  * Gameplay sound kit (P5-052): every gameplay sfx id with no delivered file plays a synthesized take of its class, never
  * the generic blip. Fourteen classes, picked by keyword rules on the id (first match wins):
  *
- * - thud: landings, knockback, steps of humans, doors, slams, drops
+ * - thud: landings, knockback, steps of humans, doors, slams, drops, a body slumping (P5-011)
  * - chomp: bites, a blocked bite (jaws on a guard), gnawing, eating
  * - crack: the finisher, a heavy hit, snaps, traps, breaking glass, the firecracker
  * - squeak: rat squeaks and squeals, hurt, pups, chirps, whistles, the crow's call
@@ -106,7 +106,7 @@ const RULES: Array<[RegExp, SfxClass]> = [
   [/coin_pickup|clink|keypad_beep|bell_tick|jingle|parry|clang|spoon_boing|pachinko_balls|cook_plate/, 'clink'],
   [/splash|swim|dive|slosh|pour|raft|water|flood|drain|stir|slip/, 'splash'],
   [/rattle|drawer|grate|clatter|jar_|bottle_roll|can_knock|duct|shutter|coin_bag/, 'rattle'],
-  [/step|stomp|slam|knock|drop|thud|kick|pounce|paws|set$|clunk|back_door|wall_kick|knockout/, 'thud'],
+  [/step|stomp|slam|knock|drop|thud|kick|pounce|paws|set$|clunk|back_door|wall_kick|knockout|slump/, 'thud'],
 ];
 
 /**

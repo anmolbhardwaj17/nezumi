@@ -17912,6 +17912,112 @@
    "_note": "P5-006 the same camp_lab route at a sprint, input only (staging: the respawn and the camp spawn): sentry_a's lamp catches him, the sentry goes alert and blows its whistle (dobu:whistle quoted with metrics.called: every rival within 12 m), the patrol pair hunts and fights him (fight:start, a windup). He runs for the squeeze slot and crawls through: the grunts are too big and wait at its mouth (rival:blocked too_big camp_gap, the existing rule), then lose him (rival:lost). Shots camp_whistle_fight, camp_gap_wait."
   },
   {
+   "name": "takedown_lab",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "camp_lab",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'camp_lab'",
+     "timeout": 10000
+    },
+    {
+     "settle": 0.8
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "script": "harness/verify/scripts/takedown_lab.js",
+     "timeout": 300000
+    }
+   ],
+   "_note": "P5-011 sneak takedown in camp_lab, input only (staging: the respawns and the rival spawns). 1. A pacing grunt (a two point route south of the patrol block, a 6 s look at each end) stops at its west end facing east; Haru sneaks from behind the hide crate to its back, the Takedown prompt shows within 0.8 m (metrics.takedown.promptAt), attack bites its nape (player:combat takedown start cost 0 and hit, takedown:done quoted); shot takedown_lab_down. 2. He walks off out of its sight; a second grunt walks past and finds the body (rival:body, investigating, never alert). The pacer is down every sample for 27 s, stirs at 27 s (takedown:stir, mission:event grunt_waking; shot takedown_lab_stir), wakes at 30 s (takedown:wake) into a dazed search (rival:state down to search, investigating; shot takedown_lab_search), then walks back. 3. A grunt 0.3 m in front facing him: no prompt, attack is a plain bite (player:combat bite) and starts a fight (rival:state hunt, fight:start). 4. The prompt set by the west lantern with the HUD on: keyboard and mouse, Xbox and PlayStation (stubbed pads) prompt text and glyph device quoted in metrics.prompts, shots takedown_prompt_keyboard, takedown_prompt_xbox, takedown_prompt_playstation, and the frame cost (metrics.perf)."
+  },
+  {
+   "name": "move_seq_takedown",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "camp_lab",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'camp_lab'",
+     "timeout": 10000
+    },
+    {
+     "settle": 0.8
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "window.__nezumi.debug.region('movePreset', {name: 'weighty'})"
+    },
+    {
+     "eval": "window.__nezumi.debug.hud(false)"
+    },
+    {
+     "sequence": "takedown",
+     "station": "takedown",
+     "frames": 6,
+     "every": 140,
+     "start": 160,
+     "poses": [
+      "side",
+      "three_quarter"
+     ],
+     "actions": [
+      {
+       "at": 0,
+       "eval": "window.__nezumi.debug.region('rivals', {op: 'spawn', rats: [{id: 'seq_grunt', at: [-5.22, 0, 1.0], yaw: Math.PI / 2, group: 'camp', post: true}]})"
+      },
+      {
+       "at": 0,
+       "input": "sneak",
+       "value": true
+      },
+      {
+       "at": 100,
+       "input": "attack",
+       "value": true
+      },
+      {
+       "at": 150,
+       "input": "attack",
+       "value": false
+      }
+     ]
+    }
+   ],
+   "_note": "P5-011 the sneak takedown on Weighty at camp_lab's takedown station by the west lantern: a grunt standing its post 0.4 m ahead with its back to Haru (staged at the first action), sneak, an attack tap at 100 ms. 6 frames every 140 ms of sim from 160 ms (seq_takedown_<pose>_<n>; the press is 100 ms in, the bite lands 0.22 s after it): 1 the spring toward its left shoulder, jaw open, 2 up over the shoulder onto the nape, 3 the jaws shut on the nape, a worry, the grunt's knees going, 4 to 6 Haru letting go and standing beside it, the grunt slumped flat (legs splayed, head down to one side); no paw, snout or body of Haru inside the grunt."
+  },
+  {
    "name": "region_leak_camp_lab",
    "steps": [
     {

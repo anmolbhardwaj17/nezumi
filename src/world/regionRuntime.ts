@@ -4354,7 +4354,7 @@ export class RegionRuntime {
     // meter and its state, the last sight's rate and reason, gaze, the route station and pause, the pair gap; a sentry's lamp:
     // phase on, sputter or gap, the flame, gapLeft, nextGapIn, aim; the whistles blown). Staging (never for the autopilot):
     // `{op: 'spawn'}` spawns the region's camp (`BuiltRegion.campSpawns`; `ids` picks some; `rats` adds specs as `rivals`
-    // spawn does), `{op: 'remove'}`, `{op: 'down', id, sec}` (knocked down: a body), `{op: 'wake', id}`,
+    // spawn does), `{op: 'remove'}`, `{op: 'down', id, sec}` (knocked down: a body), `{op: 'takedown', id, at}` (P5-011), `{op: 'wake', id}`,
     // `{op: 'flicker', id, to: 'gap' | 'sputter', offset}` (the lamp's next gap in `offset` s), `{op: 'meter', id, value}`.
     if (cmd === 'camp') {
       const op = typeof a['op'] === 'string' ? a['op'] : 'info';
@@ -4372,6 +4372,12 @@ export class RegionRuntime {
       }
       const r = typeof a['id'] === 'string' ? sys?.get(a['id']) : null;
       if (op === 'down' && r) r.knockDown(typeof a['sec'] === 'number' ? a['sec'] : Infinity);
+      // P5-011 staging (stills): `{op: 'takedown', id, at?}` puts it down as a sneak bite does, `at` s into its stun (27 s and
+      // on is the stir tell).
+      else if (op === 'takedown' && r) {
+        r.takeDown('debug');
+        if (typeof a['at'] === 'number') r.seekStun(a['at']);
+      }
       else if (op === 'wake' && r) r.wakeUp();
       else if (op === 'flicker' && r) r.seekFlicker(a['to'] === 'sputter' ? 'sputter' : 'gap', typeof a['offset'] === 'number' ? a['offset'] : 0);
       else if (op === 'meter' && r) r.stageMeter(typeof a['value'] === 'number' ? a['value'] : 0);
@@ -6277,7 +6283,7 @@ function campFields(r: Record<string, unknown>): Partial<RivalSpec> {
   const route = r['route'] as Record<string, unknown> | undefined;
   if (route && Array.isArray(route['points'])) {
     const pts = (route['points'] as unknown[]).map(v3).filter((p): p is Vec3Tuple => p !== null);
-    if (pts.length >= 2) out.route = { points: pts, ...(typeof route['start'] === 'number' ? { start: route['start'] } : {}) };
+    if (pts.length >= 2) out.route = { points: pts, ...(typeof route['start'] === 'number' ? { start: route['start'] } : {}), ...(typeof route['pause'] === 'number' ? { pause: route['pause'] } : {}) };
   }
   const pair = r['pair'] as Record<string, unknown> | undefined;
   if (pair && typeof pair['lead'] === 'string') out.pair = { lead: pair['lead'], ...(typeof pair['gap'] === 'number' ? { gap: pair['gap'] } : {}) };
@@ -6296,5 +6302,7 @@ function campFields(r: Record<string, unknown>): Partial<RivalSpec> {
   if (out.sentry) out.kind = 'sentry';
   if (r['post'] === true) out.post = true;
   if (typeof r['down'] === 'number') out.down = r['down'];
+  // P5-011: a boss never taken down by a sneak bite.
+  if (r['noTakedown'] === true) out.noTakedown = true;
   return out;
 }

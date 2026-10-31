@@ -8,6 +8,8 @@ import { PhysicsWorld } from '../../physics/world';
 import { TrainingDummy, type FightHit } from '../../systems/fight';
 import { PropWorld } from '../../systems/props';
 import { COMBAT } from './combat';
+import { SURFACE_INFO } from '../../systems/noise';
+import { napePoint, snoutAt, TAKEDOWN, type TakedownState, type TakedownSubject } from '../../systems/takedown';
 import { PlayerSystem } from './player';
 import type { VerbContext } from './verbs';
 
@@ -26,8 +28,35 @@ class GuardDummy extends TrainingDummy {
   }
 }
 
+/** P5-011: a sack that can be taken down like an unaware camp grunt facing `yaw` (its detection state `state`). */
+class TakedownDummy extends TrainingDummy {
+  readonly calls: string[] = [];
+  down = false;
+  constructor(
+    spec: ConstructorParameters<typeof TrainingDummy>[0],
+    readonly yaw: number,
+    public state: TakedownState = 'unaware',
+  ) {
+    super(spec);
+  }
+  takedown(): TakedownSubject | null {
+    return { id: this.id, pos: [...this.body().pos], yaw: this.yaw, scale: 1.18, state: this.state, can: !this.down };
+  }
+  seize(sec: number): void {
+    this.calls.push(`seize ${sec}`);
+  }
+  takeDown(by: string): boolean {
+    this.calls.push(`down ${by}`);
+    this.down = true;
+    return true;
+  }
+  release(): void {
+    this.calls.push('release');
+  }
+}
+
 /** P3-013: Haru's combat verbs headless with real Rapier and input: open tile, a sparring sack ahead when asked. */
-function rig(o: { dummyAt?: number | null; dummyPos?: Vec3Tuple; humans?: Vec3Tuple[]; fightOn?: boolean; threat?: () => number | null; guard?: boolean } = {}) {
+function rig(o: { dummyAt?: number | null; dummyPos?: Vec3Tuple; humans?: Vec3Tuple[]; fightOn?: boolean; threat?: () => number | null; guard?: boolean; takedown?: { yaw: number; state?: TakedownState } } = {}) {
   const phys = new PhysicsWorld();
   phys.addStatics([boxFromBounds([-4, -0.3, -4], [4, 0, 4], { tag: 'floor', surface: 'tile' })]);
   const input = new InputManager();
@@ -45,7 +74,7 @@ function rig(o: { dummyAt?: number | null; dummyPos?: Vec3Tuple; humans?: Vec3Tu
   const props = new PropWorld(phys, bus, new THREE.Group());
   const at: Vec3Tuple | null = o.dummyPos ?? (o.dummyAt != null ? [0, 0, o.dummyAt] : null);
   const spec = { id: 'dummy', pos: at ?? ([0, 0, 0] as Vec3Tuple), radius: 0.045, height: 0.11 };
-  const dummy = at ? (o.guard ? new GuardDummy(spec) : new TrainingDummy(spec)) : null;
+  const dummy = at ? (o.takedown ? new TakedownDummy(spec, o.takedown.yaw, o.takedown.state) : o.guard ? new GuardDummy(spec) : new TrainingDummy(spec)) : null;
   const ctx: VerbContext = { bus, climbables: [], squeezeGaps: [], gnawables: [], interactables: [], props, fightTargets: dummy ? [dummy] : [], nonCombatants: () => o.humans ?? [], fightOn: () => o.fightOn === true, ...(o.threat ? { fightThreat: o.threat } : {}) };
   const player = new PlayerSystem(phys, input, [0, 0, 0], 0, 'haru', ctx);
   const tick = (n: number, each?: (i: number) => void): void => {
@@ -323,5 +352,49 @@ describe('combat verbs in the player (P3-013)', () => {
     r.tick(21 + 30);
     r.press('attack');
     expect(r.starts.at(-1)?.act).toBe('bite');
+  });
+
+  it('P5-011 sneaking behind an unaware rat: Takedown prompt, attack springs to the nape (no stamina, a 0.4 m scuffle), it goes down', () => {
+    const r = rig({ dummyAt: 0.42, takedown: { yaw: 0 } });
+    const d = r.dummy as TakedownDummy;
+    r.input.inject('sneak', true);
+    r.tick(10);
+    expect(r.player.combatInfo().prompt).toBe('dummy');
+    const st0 = r.player.snapshot().stamina;
+    r.press('attack');
+    expect(r.starts.at(-1)).toEqual({ act: 'takedown', cost: 0 });
+    expect(d.calls[0]).toBe(`seize ${TAKEDOWN.seize}`);
+    r.tick(Math.ceil(TAKEDOWN.hitAt * 60) + 1);
+    expect(d.calls).toContain('down haru');
+    expect(r.combat).toContain('takedown:hit:dummy');
+    const sc = r.noises.filter((n) => n.kind === 'scuffle');
+    expect(sc).toHaveLength(1);
+    expect(sc[0]?.radius).toBeCloseTo(0.4 * SURFACE_INFO.tile.loud, 6);
+    // Beside its shoulder, the snout on the nape, the feet clear of its body.
+    const p = r.player.snapshot();
+    const n = napePoint(d.takedown() as TakedownSubject);
+    const tip = snoutAt(p.pos, p.yaw);
+    expect(Math.hypot(tip[0] - n[0], tip[1] - n[2])).toBeLessThan(TAKEDOWN.tol);
+    expect(Math.hypot(p.pos[0], p.pos[2] - 0.42)).toBeGreaterThan(0.1);
+    r.tick(40);
+    expect(r.player.snapshot().stamina).toBeGreaterThanOrEqual(st0 - 1e-6);
+    expect(r.player.combatInfo().act).toBe('none');
+  });
+
+  it('P5-011 no takedown from the front, on an alert rat, or walking: attack is the plain bite', () => {
+    for (const o of [{ yaw: Math.PI }, { yaw: 0, state: 'alert' as const }]) {
+      const r = rig({ dummyAt: 0.2, takedown: o });
+      r.input.inject('sneak', true);
+      r.tick(10);
+      expect(r.player.combatInfo().prompt).toBeNull();
+      r.press('attack');
+      expect(r.starts.at(-1)?.act).toBe('bite');
+      expect((r.dummy as TakedownDummy).calls).toEqual([]);
+    }
+    const w = rig({ dummyAt: 0.2, takedown: { yaw: 0 } });
+    w.tick(10);
+    expect(w.player.combatInfo().prompt).toBeNull();
+    w.press('attack');
+    expect(w.starts.at(-1)?.act).toBe('bite');
   });
 });

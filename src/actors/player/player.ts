@@ -56,7 +56,8 @@ import { findSlide, slideAt, slideLength, type SlideHit } from '../../systems/sl
 import { launcherNoise, launchVelocity, padUnder, type Launcher } from '../../systems/launcher';
 import { newSlide, slideTarget, slideVelocity, stepSlide, type SlideState, type SlideStepResult } from './slide';
 import type { FightBody, FightTarget } from '../../systems/fight';
-import { aimLunge, biteOpen, cancelCombat, COMBAT, counterOpen, dashing, dashSpeed, engaged, firstHit, invulnerable, jawVolume, landHit, lockTarget, lungeOpen, newCombat, peaceful, steppingIn, stepCombat, type CombatState } from './combat';
+import { aimLunge, biteOpen, cancelCombat, COMBAT, counterOpen, dashing, dashSpeed, engaged, firstHit, invulnerable, jawVolume, landHit, lockTarget, lungeOpen, newCombat, peaceful, steppingIn, stepCombat, takedownBiteDue, takedownSpring, type CombatState } from './combat';
+import { biteSpot, napePoint, pickTakedown, snoutAt, TAKEDOWN, takedownNoise, type TakedownSubject } from '../../systems/takedown';
 
 const UP_AXIS = new THREE.Vector3(0, 1, 0);
 /** Movement tunables in m/s (P2-057: they live in moveTuning.ts, the one tuning table). */
@@ -564,6 +565,9 @@ export class PlayerSystem {
   /** P4-067: the rat the soft lock picked last (a near tie keeps it; the HUD's target ring). */
   private lockId: string | null = null;
   private attackFresh = true;
+  /** P5-011: the rat a takedown holds still now (released if the act ends before its bite), and the Takedown prompt's rat. */
+  private tdSeized: string | null = null;
+  private takedownPrompt: { id: string; pos: Vec3Tuple } | null = null;
   /** P3-013: hits this player landed (bites and lunges), for the probe. */
   combatHits = 0;
 
@@ -1261,6 +1265,21 @@ export class PlayerSystem {
     const lock = canBite || this.mode === 'ground' ? lockTarget(feet, this.facing, lockable, this.lockId) : null;
     this.lockId = lock?.id ?? null;
     const threat = this.ctx?.fightThreat?.() ?? null;
+    // P5-011 sneak takedown: sneaking behind an unaware or suspicious rat within 0.5 m, attack springs at its nape (the prompt
+    // shows from 0.8 m). Not while a takedown already runs.
+    const subjects: TakedownSubject[] = [];
+    if (this.sneaking && this.mode === 'ground' && c.act !== 'takedown') for (const t of targets) {
+      const s = t.takedown?.();
+      if (s) subjects.push(s);
+    }
+    const tdOpen = canBite ? pickTakedown(feet, subjects) : null;
+    // P5-011: a plain bite at a camp grunt that is not fighting him yet (from the front, or one that is alert) steps in and
+    // turns onto it like a locked bite, so it lands and starts the fight. The ring and the camera keep to rats that fight.
+    const campRats = lock || tdOpen ? [] : targets.filter((t) => t.engaged?.() !== true && t.takedown?.() != null).map((t) => t.body());
+    const biteLock = lock ?? (campRats.length > 0 ? lockTarget(feet, this.facing, campRats, null) : null);
+    const tdAim = tdOpen ? { id: tdOpen.id, ...biteSpot(feet, tdOpen, this.tuning.scale) } : null;
+    const tdPrompt = can && this.carried === null ? pickTakedown(feet, subjects, TAKEDOWN.prompt) : null;
+    this.takedownPrompt = tdPrompt ? { id: tdPrompt.id, pos: napePoint(tdPrompt) } : null;
     const r = stepCombat(
       c,
       {
@@ -1274,11 +1293,18 @@ export class PlayerSystem {
         stick: len > 0.3 ? moveDir : null,
         facing: this.facing,
         aim: aimLunge(feet, this.facing, bodies),
-        lock: lock ? { yaw: lock.yaw, step: lock.step } : null,
+        lock: biteLock ? { yaw: biteLock.yaw, step: biteLock.step } : null,
         threat,
+        takedown: tdAim ? { id: tdAim.id, spot: tdAim.spot, yaw: tdAim.yaw } : null,
       },
       dt,
     );
+    // P5-011: a takedown that ended (or was cut off the floor) before its bite lets its rat go.
+    if (this.tdSeized && (c.act !== 'takedown' || c.td?.id !== this.tdSeized)) {
+      const was = this.tdSeized;
+      this.tdSeized = null;
+      if (c.hit !== was) targets.find((t) => t.id === was)?.release?.();
+    }
     const bus = this.ctx?.bus;
     // The scuffle sounds on the floor under the feet now (the footstep's surface may be stale on a fresh start).
     if (r.start) this.surface = this.physics.surfaceBelow(feet[0], feet[1], feet[2]);
@@ -1286,7 +1312,7 @@ export class PlayerSystem {
     if (r.start) {
       this.rear = newRear();
       this.recoverT = 0;
-      bus?.emit('player:combat', { act: r.start, phase: 'start', pos: this.pos3(), ...(r.start === 'lunge' ? { kind: c.lungeKind ?? 'dodge', cost: r.cost } : {}), ...(r.start === 'bite' ? { chain: c.chain } : {}) });
+      bus?.emit('player:combat', { act: r.start, phase: 'start', pos: this.pos3(), ...(r.start === 'lunge' ? { kind: c.lungeKind ?? 'dodge', cost: r.cost } : {}), ...(r.start === 'bite' ? { chain: c.chain } : {}), ...(r.start === 'takedown' && c.td ? { target: c.td.id, cost: 0 } : {}) });
     }
     if (r.start === 'dodge') {
       this.spendStamina(r.cost);
@@ -1310,6 +1336,38 @@ export class PlayerSystem {
       this.animator.clips.play('lunge');
       this.noise('scuffle', COMBAT.lunge.noise * loud);
       this.sfx('sfx_rat_lunge');
+    }
+    if (r.start === 'takedown' && c.td) {
+      // P5-011: the spring and the bite at the nape: no stamina, a 0.4 m scuffle times the floor; the rat is held still.
+      const tgt = targets.find((t) => t.id === c.td?.id);
+      tgt?.seize?.(TAKEDOWN.seize);
+      this.tdSeized = c.td.id;
+      this.animator.clips.stop('bite');
+      this.animator.clips.play('nape_bite');
+      this.noise('scuffle', takedownNoise(loud));
+      this.sfx('sfx_combat_whoosh');
+    }
+    if (takedownBiteDue(c) && c.td) {
+      const td = c.td;
+      const tgt = targets.find((t) => t.id === td.id);
+      const subj = tgt?.takedown?.() ?? null;
+      const snout = snoutAt(feet, this.facing, this.tuning.scale);
+      const nape = subj ? napePoint(subj) : null;
+      const gap = nape ? Math.hypot(snout[0] - nape[0], snout[1] - nape[2]) : Infinity;
+      if (tgt && gap <= TAKEDOWN.tol && tgt.takeDown?.('haru', feet) === true) {
+        c.hit = td.id;
+        this.tdSeized = null;
+        this.combatHits++;
+        this.sfx('sfx_takedown_nape_bite');
+        bus?.emit('fight:feel', { kind: 'hitstop', sec: COMBAT.hitStop.bite, why: 'takedown' });
+        bus?.emit('player:combat', { act: 'takedown', phase: 'hit', target: td.id, pos: this.pos3() });
+      } else {
+        // The jaws closed on air (a wall stopped the spring, or the rat was gone): it is free and knows he is there.
+        c.hit = `miss:${td.id}`;
+        this.tdSeized = null;
+        tgt?.release?.();
+        bus?.emit('player:combat', { act: 'takedown', phase: 'miss', target: td.id, pos: this.pos3(), ...(Number.isFinite(gap) ? { kind: `gap ${gap.toFixed(3)}` } : {}) });
+      }
     }
     if (r.miss) bus?.emit('player:combat', { act: 'lunge', phase: 'miss', pos: this.pos3() });
     if (!biteOpen(c) && !lungeOpen(c)) return;
@@ -1395,10 +1453,10 @@ export class PlayerSystem {
   }
 
   /** P3-013 debug read: the combat act under way, its time, the lunge window and the hits landed. */
-  combatInfo(): { act: string; t: number; invulnerable: boolean; sinceDodge: number | null; queued: boolean; hit: string | null; missed: boolean; side: number; dir: [number, number]; hits: number; targets: FightBody[]; lock: string | null; chain: number; buffered: boolean; perfect: boolean; counter: boolean; lungeKind: string | null; step: number } {
+  combatInfo(): { act: string; t: number; invulnerable: boolean; sinceDodge: number | null; queued: boolean; hit: string | null; missed: boolean; side: number; dir: [number, number]; hits: number; targets: FightBody[]; lock: string | null; chain: number; buffered: boolean; perfect: boolean; counter: boolean; lungeKind: string | null; step: number; takedown: { id: string; spot: Vec3Tuple; yaw: number } | null; prompt: string | null } {
     const c = this.combat;
     const r = (x: number): number => Math.round(x * 10000) / 10000;
-    return { act: c.act, t: r(c.t), invulnerable: invulnerable(c), sinceDodge: Number.isFinite(c.sinceDodge) ? r(c.sinceDodge) : null, queued: c.queued, hit: c.hit, missed: c.missed, side: c.side, dir: [r(c.dir[0]), r(c.dir[1])], hits: this.combatHits, targets: this.fightTargets().map((t) => t.body()), lock: this.lockId, chain: c.chain, buffered: c.buffered, perfect: c.perfect, counter: counterOpen(c), lungeKind: c.lungeKind, step: r(c.step) };
+    return { act: c.act, t: r(c.t), invulnerable: invulnerable(c), sinceDodge: Number.isFinite(c.sinceDodge) ? r(c.sinceDodge) : null, queued: c.queued, hit: c.hit, missed: c.missed, side: c.side, dir: [r(c.dir[0]), r(c.dir[1])], hits: this.combatHits, targets: this.fightTargets().map((t) => t.body()), lock: this.lockId, chain: c.chain, buffered: c.buffered, perfect: c.perfect, counter: counterOpen(c), lungeKind: c.lungeKind, step: r(c.step), takedown: c.td ? { id: c.td.id, spot: [r(c.td.spot[0]), r(c.td.spot[1]), r(c.td.spot[2])], yaw: r(c.td.yaw) } : null, prompt: this.takedownPrompt?.id ?? null };
   }
 
   /**
@@ -1510,7 +1568,26 @@ export class PlayerSystem {
       const cause = wetSlip({ vel: this.vel, stick: stick ? [dx / len, dz / len] : null, sneak: this.style === 'sneak' });
       if (cause) this.slipOnWet(cause);
     }
-    if (!air && dashing(cb)) {
+    if (!air && cb.act === 'takedown' && cb.td) {
+      // P5-011: the takedown springs to the bite spot beside the rat's shoulder (eased, capped), then plants for the bite;
+      // the body turns onto the bite's heading. The stick does not steer it.
+      const td = cb.td;
+      const f = this.controller.feetPosition();
+      if (takedownSpring(cb)) {
+        const left = Math.max(dt, TAKEDOWN.step - cb.t);
+        const ex = td.spot[0] - f[0];
+        const ez = td.spot[2] - f[2];
+        const d = Math.hypot(ex, ez);
+        const sp = Math.min(TAKEDOWN.speed, d / left);
+        this.vel = d > 1e-5 ? [(ex / d) * sp, (ez / d) * sp] : [0, 0];
+      } else this.vel = [0, 0];
+      const d = angleDelta(this.facing, td.yaw);
+      const turn = Math.sign(d) * Math.min(Math.abs(d), COMBAT.lock.turn * dt);
+      this.facing += turn;
+      this.turnRate = turn / dt;
+      this.groundAcc = 0;
+      this.turnKindNow = 'none';
+    } else if (!air && dashing(cb)) {
       // P3-013: the dodge roll and the lunge's dash carry the body on their own ease out profile; the stick does not steer.
       // The dodge keeps the heading (the rat keeps facing its foe); the lunge turns onto its line.
       const D = cb.act === 'dodge' ? COMBAT.dodge : null;
@@ -3234,7 +3311,7 @@ export class PlayerSystem {
     return this.hiding?.spot.id === h.id ? { ...i, prompt: 'Leave' } : i;
   }
 
-  private setFocus(f: Interactable | null, action?: 'gnaw' | 'gadget' | 'jump'): void {
+  private setFocus(f: Interactable | null, action?: 'gnaw' | 'gadget' | 'jump' | 'attack'): void {
     const id = f?.id ?? null;
     const prompt = f?.prompt ?? null;
     if (id === this.focusId && prompt === this.focusPrompt) return;
@@ -3247,9 +3324,13 @@ export class PlayerSystem {
     const w = this.ctx;
     if (!w) return;
     const focus = pickFocus(this.interactables(), feet, forwardOf(this.facing), this.carried !== null);
+    const td = this.mode === 'ground' && this.combat.act === 'none' ? this.takedownPrompt : null;
+    // P5-011: sneaking behind a rat a takedown is open on (within 0.8 m): "Takedown" with the attack button's glyph, over its
+    // nape. It wins over the other prompts (attack and interact are separate buttons; the pill names the one that matters).
+    if (td) this.setFocus({ id: `takedown:${td.id}`, prompt: 'Takedown', pos: td.pos, radius: 0, kind: 'generic' }, 'attack');
     // While carrying, the prompt for dropping shows when nothing else is in reach. P2-030: with nothing to use in reach, a
     // gnawable in reach shows the Gnaw prompt (the gnaw button's glyph): a player sees where the teeth work.
-    if (!focus && this.gnawSeen && this.mode === 'ground') this.setFocus(gnawFocus(this.gnawSeen, 'Gnaw'), 'gnaw');
+    else if (!focus && this.gnawSeen && this.mode === 'ground') this.setFocus(gnawFocus(this.gnawSeen, 'Gnaw'), 'gnaw');
     // P3-017: with nothing to use in reach, the Thread-Line's hook or zip line in reach shows its prompt (the gadget button).
     else if (!focus && this.threadAim) this.setFocus(threadFocus(this.threadAim), 'gadget');
     else this.setFocus(focus);

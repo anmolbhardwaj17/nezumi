@@ -417,7 +417,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
   let gnawMeterShown: { progress: number; tear: number } | null = null;
   let toastLowered = false;
   let pulse = { r: 0, age: 9 };
-  let focus: { id: string; verb: string; pos: Vec3Tuple; action: 'interact' | 'gnaw' | 'gadget' | 'jump' } | null = null;
+  let focus: { id: string; verb: string; pos: Vec3Tuple; action: 'interact' | 'gnaw' | 'gadget' | 'jump' | 'attack' } | null = null;
   let cheeseUntil = 0;
   /** P5-043: the toast's end on the wall and the sim clock (`toastClock.ts`): it ends when both ran out. */
   let toastClock: ToastClock = NO_TOAST;
@@ -1041,7 +1041,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     const carrying = (p as HudPlayer).carrying ?? null;
     let promptAt: { x: number; y: number } | null = null;
     let verb = '';
-    let action: 'interact' | 'gnaw' | 'gadget' | 'jump' = 'interact';
+    let action: 'interact' | 'gnaw' | 'gadget' | 'jump' | 'attack' = 'interact';
     if (focus) {
       action = focus.action;
       const pt = projectToScreen(camera, [focus.pos[0], focus.pos[1] + 0.07, focus.pos[2]], w, h);

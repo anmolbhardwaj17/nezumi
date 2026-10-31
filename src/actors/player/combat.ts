@@ -1,6 +1,7 @@
 import type { Vec3Tuple } from '../../core/events';
 import type { FightBody } from '../../systems/fight';
 import { MOVE } from './moveTuning';
+import { TAKEDOWN } from '../../systems/takedown';
 
 /**
  * P3-013 combat verbs for Haru (GAME.md "Chapter 2 systems": Dodge, Bite, Lunge; numbers in `MOVE.combat`). Pure: a small
@@ -12,7 +13,8 @@ import { MOVE } from './moveTuning';
  */
 export const COMBAT = MOVE.combat;
 
-export type CombatAct = 'none' | 'dodge' | 'bite' | 'lunge' | 'recover';
+/** P5-011: `takedown` is the sneak takedown's spring and bite at a rat's nape (`systems/takedown.ts`). */
+export type CombatAct = 'none' | 'dodge' | 'bite' | 'lunge' | 'recover' | 'takedown';
 
 export interface CombatState {
   act: CombatAct;
@@ -47,11 +49,20 @@ export interface CombatState {
   step: number;
   /** P4-067: a dodge pressed while one cannot start yet (in a bite's snap, a dash) is kept this many seconds more. */
   dodgeBuf: number;
+  /** P5-011: the takedown under way: its rat, the bite spot Haru springs to (feet) and his heading there; else null. */
+  td: TakedownAim | null;
+}
+
+/** P5-011: a takedown's rat, the spot Haru's feet spring to and his heading for the bite (`biteSpot`). */
+export interface TakedownAim {
+  id: string;
+  spot: Vec3Tuple;
+  yaw: number;
 }
 
 export type LungeKind = 'dodge' | 'gallop' | 'counter' | 'finisher' | 'hold';
 
-export const newCombat = (): CombatState => ({ act: 'none', t: 0, dir: [0, 1], side: 1, sinceDodge: Infinity, queued: false, hit: null, recover: 0, missed: false, chain: 0, chainT: Infinity, buffered: false, held: false, perfect: false, lungeKind: null, aim: null, step: 0, dodgeBuf: 0 });
+export const newCombat = (): CombatState => ({ act: 'none', t: 0, dir: [0, 1], side: 1, sinceDodge: Infinity, queued: false, hit: null, recover: 0, missed: false, chain: 0, chainT: Infinity, buffered: false, held: false, perfect: false, lungeKind: null, aim: null, step: 0, dodgeBuf: 0, td: null });
 
 export interface CombatInput {
   /** Fresh presses this step (a held button presses once). */
@@ -80,11 +91,16 @@ export interface CombatInput {
   lock?: { yaw: number; step: number } | null;
   /** P4-067: seconds until a rival's strike is due on Haru (its telegraph's end), or null: a dodge within `perfect.lead` is perfect. */
   threat?: number | null;
+  /**
+   * P5-011: a takedown is open now (sneaking, behind an unaware or suspicious rat within `TAKEDOWN.range`, `pickTakedown`):
+   * `attack` springs at its nape instead of a bite. Null: attack is the plain bite.
+   */
+  takedown?: TakedownAim | null;
 }
 
 export interface CombatStep {
   /** An act that started on this step. */
-  start: 'dodge' | 'bite' | 'lunge' | null;
+  start: 'dodge' | 'bite' | 'lunge' | 'takedown' | null;
   /** An act that ended on this step (a lunge's dash ending in its recovery counts as `lunge`). */
   ended: CombatAct | null;
   /** The lunge's dash ended without a hit on this step (the 0.5 s recovery starts). */
@@ -110,6 +126,8 @@ export function actLength(s: CombatState): number {
       return COMBAT.lunge.dash;
     case 'recover':
       return s.recover;
+    case 'takedown':
+      return TAKEDOWN.time;
     default:
       return 0;
   }
@@ -153,8 +171,14 @@ export const biteOpen = (s: CombatState): boolean => s.act === 'bite' && s.hit =
 /** The lunge is dashing and has not hit anything yet. */
 export const lungeOpen = (s: CombatState): boolean => s.act === 'lunge' && s.hit === null;
 
-/** The act moves the body on its own this step (the stick does not steer it): the dodge and the lunge's dash. */
-export const dashing = (s: CombatState): boolean => s.act === 'dodge' || s.act === 'lunge';
+/** The act moves the body on its own this step (the stick does not steer it): the dodge, the lunge's dash, the takedown. */
+export const dashing = (s: CombatState): boolean => s.act === 'dodge' || s.act === 'lunge' || s.act === 'takedown';
+
+/** P5-011: the takedown's jaws close on this step (its `hitAt`, once). */
+export const takedownBiteDue = (s: CombatState): boolean => s.act === 'takedown' && s.hit === null && s.td !== null && s.t >= TAKEDOWN.hitAt - 1e-9;
+
+/** P5-011: the takedown's spring to the bite spot is under way (its first `TAKEDOWN.step` s). */
+export const takedownSpring = (s: CombatState): boolean => s.act === 'takedown' && s.td !== null && s.t < TAKEDOWN.step - 1e-9;
 
 /** P4-067: the bite is stepping in toward its locked rat this step (the lock's step, eased out over `lock.stepTime`). */
 export const steppingIn = (s: CombatState): boolean => s.act === 'bite' && s.step > 1e-4 && s.t < COMBAT.lock.stepTime - 1e-9;
@@ -178,6 +202,7 @@ export function cancelCombat(s: CombatState): void {
   s.aim = null;
   s.step = 0;
   s.dodgeBuf = 0;
+  s.td = null;
 }
 
 /**
@@ -291,6 +316,7 @@ export function stepCombat(s: CombatState, i: CombatInput, dt: number): CombatSt
         s.missed = false;
         s.aim = null;
         s.step = 0;
+        s.td = null;
       }
     }
   }
@@ -326,6 +352,25 @@ export function stepCombat(s: CombatState, i: CombatInput, dt: number): CombatSt
   }
   if (s.act === 'dodge') {
     if (i.attack && i.canBite) s.queued = true;
+    return out;
+  }
+  if (s.act === 'takedown') return out;
+  // P5-011: attack with a takedown open springs at the rat's nape (no stamina, never a lunge or a combo bite).
+  if (i.attack && s.act === 'none' && i.canBite && i.takedown) {
+    s.act = 'takedown';
+    s.t = 0;
+    s.hit = null;
+    s.td = { id: i.takedown.id, spot: [...i.takedown.spot], yaw: i.takedown.yaw };
+    s.queued = false;
+    s.buffered = false;
+    s.held = false;
+    s.chain = 0;
+    s.chainT = Infinity;
+    s.aim = null;
+    s.step = 0;
+    s.lungeKind = null;
+    out.start = 'takedown';
+    out.cost = 0;
     return out;
   }
   // P4-067: a press in a bite from its hit window on is kept (the combo's next bite).

@@ -50,7 +50,7 @@ export interface GameEvents {
    * (`miss`, the 0.5 s opening). Missions (the M17 tutorial hints) and the combat AI read it.
    */
   /** P4-067: `perfect` (a dodge just as a strike was due: the counter window), `lunge` starts say their `kind` and stamina `cost`. */
-  'player:combat': { act: 'dodge' | 'bite' | 'lunge'; phase: 'start' | 'hit' | 'miss' | 'perfect' | 'block'; target?: string; pos: Vec3Tuple; kind?: string; cost?: number; chain?: number };
+  'player:combat': { act: 'dodge' | 'bite' | 'lunge' | 'takedown'; phase: 'start' | 'hit' | 'miss' | 'perfect' | 'block'; target?: string; pos: Vec3Tuple; kind?: string; cost?: number; chain?: number };
   /** P3-013: damage asked for while the dodge's invulnerable window ran was ignored (M17's "dodge ok", M49's dodged pounce). */
   'player:dodged': { source: string; pos: Vec3Tuple };
   /** P3-013: a bite or lunge reached a fight target (`landed` false when the target refused it, a rival dodging). */
@@ -113,7 +113,7 @@ export interface GameEvents {
   /** A verb was refused (for a prompt or a tutorial hint), for example squeezing while carrying a bulky item. */
   'player:blocked': { verb: string; reason: string };
   /** Interact prompt focus changed (HUD reads this). `id` null means nothing in reach. */
-  'interact:focus': { id: string | null; prompt: string | null; /** World position of the focused spot, for the HUD prompt. */ pos?: Vec3Tuple; /** P2-030: the button the prompt names (default interact; a gnawable shows gnaw, P3-017 a Thread-Line hook or zip line the gadget; P4-056 the swing assist's release cue the jump). */ action?: 'gnaw' | 'gadget' | 'jump' };
+  'interact:focus': { id: string | null; prompt: string | null; /** World position of the focused spot, for the HUD prompt. */ pos?: Vec3Tuple; /** P2-030: the button the prompt names (default interact; a gnawable shows gnaw, P3-017 a Thread-Line hook or zip line the gadget; P4-056 the swing assist's release cue the jump; P5-011 the Takedown prompt attack). */ action?: 'gnaw' | 'gadget' | 'jump' | 'attack' };
   'interact:use': { id: string; kind: string };
   'item:pickup': { id: string; itemId?: string; bulky: boolean };
   'item:drop': { id: string; pos: Vec3Tuple };
@@ -314,6 +314,15 @@ export interface GameEvents {
   'rival:detect': { id: string; from: string; to: string; act: string; reason: string; meter: number };
   /** P5-006: a camp rival found a downed mate (`body`): it goes to look (investigating, never alert). */
   'rival:body': { id: string; body: string; pos: Vec3Tuple };
+  /**
+   * P5-011 sneak takedown (`systems/takedown.ts`): Haru's bite at the nape put rival `id` down (stunned `sec` s). Mission scripts
+   * and a "No takedowns" optional listen for it.
+   */
+  'takedown:done': { id: string; by: string; pos: Vec3Tuple; sec: number };
+  /** P5-011: the taken down rat stirs (the last 3 s of its stun: a small shake; also `mission:event` `grunt_waking`). */
+  'takedown:stir': { id: string; pos: Vec3Tuple; left: number };
+  /** P5-011: the taken down rat is up again, dazed, and searches (its camp act `search`). */
+  'takedown:wake': { id: string; pos: Vec3Tuple };
   /**
    * P5-006: a sentry went alert and blew its whistle at `pos` (heard `radius` m, through any masking): every rival within `call`
    * m hunts Haru at `at` (his last known spot); `called` lists them.

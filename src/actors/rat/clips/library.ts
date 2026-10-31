@@ -3,7 +3,7 @@ import { resolveRatParams } from '../params';
 import { buildRatSkeleton } from '../skeleton';
 import { bindPose } from './pose';
 import { rigInfo } from './rig';
-import type { ClipDef, ClipKey, PoseDef, Rot, TailPose } from './types';
+import type { ClipDef, ClipKey, PoseDef, Rot, TailPose, V3 } from './types';
 
 /**
  * The rat's pose clips (P2-053), written in code on the P2-051 bones. Numbers are radians (euler YXZ, local to the rest
@@ -1004,6 +1004,107 @@ const cower: ClipDef = {
   keys: [key(0, COWER_POSE(0.025)), key(0.12, COWER_POSE(-0.025), 'inOut'), key(0.24, COWER_POSE(0.025), 'inOut')],
 };
 
+/**
+ * P5-011 slump (a Dobu-kai rat taken down by Haru's bite at the nape, or asleep on the floor): the knees go, it sags and rolls
+ * over onto its side (`side` +1 its right, -1 its left: away from Haru), the legs loose and bent, the head down on the floor,
+ * the ears back, the tail limp. Held until it wakes (the rival stops it). The stir tell (`slump_stir`) loops over the same
+ * lying pose: the head lifts off the floor and shakes a little, the ears twitch, the paws paddle once.
+ */
+const SLUMP_PIVOT: V3 = [0, 0.034, -0.01];
+const SLUMP_ROLL = 1.25;
+const SLUMP_LIE = (side: 1 | -1, lift = 0, yaw = 0, paddle = 0): PoseDef => ({
+  bones: merge(
+    {
+      spine: [0.16, 0.05 * side, 0],
+      head: [0.2 - lift, (0.12 + yaw) * side, -0.28 * side + lift * 0.8 * side],
+      upperArm: [-0.15 + paddle, 0, 0.12],
+      forearm: [-0.7 - paddle, 0, 0],
+      paw: [0.4, 0, 0],
+      thigh: [0.55 - paddle * 0.5, 0, 0.12],
+      shin: [-1.0, 0, 0],
+      foot: [0.5, 0, 0],
+    },
+    EARS_BACK(0.9 - lift * 1.5),
+  ),
+  root: [0, 0, SLUMP_ROLL * side],
+  offset: [0, 0.002 + lift * 0.004, 0],
+  tail: { lift: 0.1, yaw: 0.3 * side },
+  whisker: lift * 1.5,
+});
+const slumpDef = (name: string, side: 1 | -1): ClipDef => ({
+  name,
+  mode: 'override',
+  end: 'hold',
+  fadeIn: 0.08,
+  fadeOut: 0.2,
+  fixedFade: true,
+  pivot: SLUMP_PIVOT,
+  grounded: [0, 0.2],
+  look: 0,
+  note: `slump 0.55 s (taken down, held): knees go, it rolls onto its ${side > 0 ? 'right' : 'left'} side, legs loose, head down on the floor, tail limp`,
+  keys: [
+    key(0, { bones: merge({ head: [0.05, 0, 0], upperArm: [0, 0, 0.08], thigh: [0, 0, 0.08] }, EARS_BACK(0.5)), tail: { lift: 0.05 }, plant: { front: true, hind: true } }),
+    key(0.18, { bones: merge(SPLAT, { head: [0.1, 0.1 * side, 0.1 * side], upperArm: [0, 0, 0.3], thigh: [0, 0, 0.28] }, EARS_BACK(1)), offset: [0, -0.006, 0], tail: { lift: 0.05 }, plant: { front: true, hind: true, reachFront: 0.006, reachHind: -0.006 } }, 'inOut'),
+    key(0.55, SLUMP_LIE(side), 'inOut'),
+  ],
+});
+const slump = slumpDef('slump', 1);
+const slumpLeft = slumpDef('slump_left', -1);
+const slumpStirDef = (name: string, side: 1 | -1): ClipDef => ({
+  name,
+  mode: 'override',
+  end: 'loop',
+  fadeIn: 0.15,
+  fadeOut: 0.2,
+  fixedFade: true,
+  pivot: SLUMP_PIVOT,
+  grounded: false,
+  look: 0,
+  note: `slump stir (loop over the ${side > 0 ? 'right' : 'left'} side slump): the head lifts off the floor and shakes, the ears twitch, a paddle of the paws`,
+  keys: [
+    key(0, SLUMP_LIE(side, 0.04)),
+    key(0.2, SLUMP_LIE(side, 0.18, -0.14, 0.25), 'inOut'),
+    key(0.4, SLUMP_LIE(side, 0.13, 0.12, 0.1), 'inOut'),
+    key(0.6, SLUMP_LIE(side, 0.04), 'inOut'),
+  ],
+});
+const slumpStir = slumpStirDef('slump_stir', 1);
+const slumpStirLeft = slumpStirDef('slump_stir_left', -1);
+
+/**
+ * P5-011 the takedown bite (0.62 s, Haru, `TAKEDOWN` timings): a low spring forward with the jaw open, up onto the haunches
+ * with the forequarters over the rat's shoulder and the head down onto its nape, the jaw shuts at 0.22 s, a short worry of
+ * the head, let go at 0.46 s and back into the stand.
+ */
+const NAPE_REAR = (head: number, jaw: number, yaw = 0, roll = 0): PoseDef => ({
+  bones: merge({ hips: [-0.14, 0, 0], lumbar: [-0.16, 0, 0], chest: [0.02, 0, 0], head: [head, yaw, roll], jaw: [jaw, 0, 0], upperArm: [-0.32, 0, 0.14], forearm: [-0.45, 0, 0], paw: [0.35, 0, 0], thigh: [0.75, 0, 0.1], shin: [-0.85, 0, 0] }, EARS_BACK(0.9)),
+  offset: [0, 0.004, 0.004],
+  tail: { lift: 0.3 },
+  whisker: 0.8,
+  plant: { hind: true, reachHind: 0.004 },
+});
+const napeBite: ClipDef = {
+  name: 'nape_bite',
+  mode: 'override',
+  end: 'once',
+  fadeIn: 0.06,
+  fadeOut: 0.12,
+  fixedFade: true,
+  grounded: true,
+  look: 0,
+  note: 'takedown bite 0.62 s: a low spring, up over the shoulder, jaw shut on the nape at 0.22 s, a worry, let go, stand',
+  keys: [
+    key(0, { bones: merge({ head: [0.08, 0, 0], upperArm: [0, 0, 0.08], thigh: [0, 0, 0.08] }, EARS_BACK(0.3)), tail: { lift: 0.05 }, plant: { front: true, hind: true } }),
+    key(0.11, { bones: merge(LUNGE_REACH, { jaw: [0.34, 0, 0] }), offset: [0, 0.006, 0.006], tail: { lift: 0.35 }, whisker: 0.6 }, 'inOut'),
+    key(0.2, NAPE_REAR(0.16, 0.3), 'inOut'),
+    key(0.24, NAPE_REAR(0.28, 0.02), 'linear'),
+    key(0.32, NAPE_REAR(0.28, 0.02, 0.14, 0.1), 'inOut'),
+    key(0.4, NAPE_REAR(0.28, 0.02, -0.12, -0.08), 'inOut'),
+    key(0.46, NAPE_REAR(0.12, 0.26), 'inOut'),
+    key(0.62, { bones: merge({ head: [0.08, 0, 0], upperArm: [0, 0, 0.08], thigh: [0, 0, 0.08] }, EARS_BACK(0.3)), tail: { lift: 0.05 }, plant: { front: true, hind: true } }, 'inOut'),
+  ],
+};
+
 export const CLIPS = {
   flip,
   land_squash: landSquash,
@@ -1041,6 +1142,11 @@ export const CLIPS = {
   push_off: pushOff,
   balance,
   cower,
+  slump,
+  slump_left: slumpLeft,
+  slump_stir: slumpStir,
+  slump_stir_left: slumpStirLeft,
+  nape_bite: napeBite,
 } satisfies Record<string, ClipDef>;
 
 export type ClipName = keyof typeof CLIPS;

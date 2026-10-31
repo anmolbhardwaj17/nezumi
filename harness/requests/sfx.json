@@ -5314,6 +5314,45 @@
       ],
       "priority": 2,
       "created": "2026-10-30T12:26:22.264Z"
+    },
+    {
+      "id": "sfx_takedown_nape_bite",
+      "desc": "a rat's teeth clamping on the scruff of another rat's neck from behind, a muffled bite into fur and a squeak cut short, small, close",
+      "prompt": null,
+      "duration_s": 1.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "P5-011"
+      ],
+      "priority": 2,
+      "created": "2026-10-31T00:13:15.827Z"
+    },
+    {
+      "id": "sfx_rat_body_slump",
+      "desc": "a small rat going limp and slumping onto wet concrete, a soft thud of fur and a tiny exhale, close",
+      "prompt": null,
+      "duration_s": 1.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "P5-011"
+      ],
+      "priority": 2,
+      "created": "2026-10-31T00:13:15.860Z"
+    },
+    {
+      "id": "sfx_dobu_grunt_stir",
+      "desc": "a stunned rat coming round, a groggy low squeak, a sniff and a small head shake rustle, close",
+      "prompt": null,
+      "duration_s": 1.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "P5-011"
+      ],
+      "priority": 2,
+      "created": "2026-10-31T00:13:15.892Z"
     }
   ]
 }
