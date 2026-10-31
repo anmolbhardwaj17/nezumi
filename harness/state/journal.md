@@ -1694,3 +1694,5 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-31 08:19 [P5-012] done: Bottle-cap shield: shield.ts rules, guard step, perfect block stagger and slowmo, cap model on the left foreleg, workshop row and equip, Block row on the control strip; block on Q, RMB and LB (LT stays sprint), squeak moved to V. Verifier on c1b8b451: 3926 tests, shield_lab 5/5 seeds won (pips 2 to 3), holder KO 13.9 s, sequences and sockets read, workshop shots read, flake 3/3 plus quick, 20/20 missions ok, no hard-coded Q for squeak, Thread-Line still on RMB/LB.
 - 2026-10-31 08:19 [P5-068] added: Save migration: old saved squeak binding on Q now clashes with block
 - 2026-10-31 08:19 [P7-125] added: Polish: shield flash size and plain block coverage in shield_lab
+- 2026-10-31 08:19 [P5-068] start (attempt 1): Save migration: old saved squeak binding on Q now clashes with block
+- 2026-10-31 08:19 [P5-067] start (attempt 1): HUD gadget chip shows the mission-lent gadget, not only the save slot
