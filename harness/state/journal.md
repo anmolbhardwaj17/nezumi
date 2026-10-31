@@ -1707,3 +1707,5 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-31 10:46 [P5-071] start (attempt 1): Block has no row on the Key bindings screen
 - 2026-10-31 10:46 [P5-070] start (attempt 1): Warm the hidden shield arc on a plain load
 - 2026-10-31 10:57 [P5-013] done: Junk gate, fortress (two patrol pairs, watch post, cover, pull-tab chain), ledger room by pipe, current channel 0.7 m/s plus chute, sento_outflow linked both ways (conn_sento_drains). Verifier on 8ab2b4aa: tests 431 ok, quick 43/43 0 errors, drain_link ok both ways memory exact, fort_a 48.4 s, fort_b 52.0 s, fort_c 68.3 s squeeze_blocked bulky, 0 detections, leaks ok, fort 145 calls 444k tris, camera 0.165 to 0.185, pipes 0.119 on shared tube rail, bake high 0.17 ms, M20 M26 M31 ok.
+- 2026-10-31 11:11 [P7-126] added: Let bite (attack) be rebound on the Key bindings screen
+- 2026-10-31 11:11 [P5-014] start (attempt 1): M33 Gonzo’s Ledger
