@@ -112,6 +112,12 @@ export const CULVERT = { x: 12.5 } as const;
 export const STAIRS = { x0: 9.6, run: 0.25, rise: 0.18, steps: 8, z0: 0.75, landing: { x0: 11.6, x1: 12.8 }, top: { x0: 14.8, x1: 15.8 } } as const;
 export const STAIR_LANDING_Y = STAIRS.rise * STAIRS.steps;
 
+/**
+ * P5-018: the koban's old exhaust vent low in the north wall near the street end (a louvred steel vent, render only: the link to
+ * koban.exit_vent through conn_koban_alley hands over on its anchor, `koban_vent`), and its draw scale.
+ */
+export const KOBAN_VENT = { x: 18.8, scale: 1.3 } as const;
+
 /** The steel ladder up the north wall to the roof (roof_ladder, link rooftops). */
 export const ROOF_LADDER = { x: 21.5, w: 0.42, top: 7.4 } as const;
 
@@ -351,6 +357,8 @@ export const BACK_ALLEY_ANCHORS: Record<string, Anchor> = {
   roof_ladder_top: A(ROOF_LADDER.x, BA.hN, BA.zN - 0.25, Math.PI, 0.3),
   /** On the street past the curb, facing back up the alley. */
   street_end: A(24.55, BA.street, 0.1, -HALF_PI, 0.2),
+  /** P5-018: out of the koban's wall vent low in the arcade backs, facing into the alley (link koban.exit_vent through its duct). */
+  koban_vent: A(KOBAN_VENT.x, 0, BA.zN + 0.28, 0, 0.2),
   // Helpers (not in regions.json).
   start: A(0.62, WEST_LANDING.top, 0.05, HALF_PI, 0.25),
   /** Where a rat swept off the curb by the flood climbs out: the stairs' first step. */

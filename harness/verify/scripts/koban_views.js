@@ -6,6 +6,10 @@
 // Checks: every regions.json anchor exists, the camera is clear at every view, a small prop lies within 2 m of the rat in the
 // floor views, the three cameras are spawned on the feed, the coverage snapshot (`kobanCover`) holds (the hall's middle seen
 // by 2+ cameras, the vents by none), and 6 poses pressed against walls and desks keep the camera over 0.12 m off the floor.
+// P5-018 part 2 adds: vent B's way out from inside, Mori's desk and its open drawer (the keypad cover tag), the pinboard with
+// M26's page, the evidence corridor, the keypad (the code staged: digits lit), inside the evidence room's door, the capsule
+// locker and its tubes (a fixed pose), the north shelf's and the west lockers' tops; four cameras; six more wall poses; two
+// more draw cost views (the evidence room, the corridor).
 // Timing: waits are sim time (window.__sim); shots hold the sim. No sleeps.
 const D = window.__nezumi.debug;
 const S = window.__sim;
@@ -51,6 +55,7 @@ const whiteCheck = (name, f) => {
 };
 const shoot = async (views) => {
   for (const v of views) {
+    if (v.stage) v.stage();
     const r = D.region('cameraPlace', { feet: v.feet, yaw: v.yaw, pitch: v.pitch });
     if (!r) bad.push(`${v.name}: cameraPlace failed`);
     await S.waitSim(0.7);
@@ -73,7 +78,7 @@ try {
   for (const a of ANCHORS) if (!anchors.has(a)) bad.push(`anchor ${a} missing`);
   const cams = D.region('cctv') || [];
   summary.cameras = (Array.isArray(cams) ? cams : [cams]).map((c) => ({ id: c.id, state: c.state }));
-  if (summary.cameras.length !== 3) bad.push(`expected 3 cameras, got ${summary.cameras.length}`);
+  if (summary.cameras.length !== 4) bad.push(`expected 4 cameras (P5-018: the evidence room's), got ${summary.cameras.length}`);
   const cover = D.region('kobanCover') || {};
   summary.cover = cover;
   if (!(cover.hall_mid && cover.hall_mid.length >= 2)) bad.push(`hall_mid covered by ${JSON.stringify(cover.hall_mid)}`);
@@ -96,7 +101,23 @@ try {
     { name: 'camera_room', feet: [5.0, 0, 9.4], yaw: 0.5, pitch: 0.05 },
     { name: 'rack', feet: [5.6, 0, 8.83], yaw: P / 2, pitch: 0.15 },
     { name: 'exit_vent', feet: [-0.85, 0, 9.9], yaw: 0, pitch: 0.12 },
+    // P5-018 part 2: vent B's way out from inside, Mori's desk, the evidence corridor, the keypad (the save's code staged: the
+    // digits lit), inside the evidence room's door, the capsule locker (its tubes behind the door grille), the north shelf's
+    // top and the west lockers' top (route C).
+    { name: 'vent_b_out', feet: [0.6, 0, 8.7], yaw: -P / 2 - 0.3, pitch: 0.05 },
+    { name: 'mori_desk', feet: [7.59, 0, 0.62], yaw: 0, pitch: 0.12 },
+    { name: 'ev_corridor', feet: [11.0, 0, 7.75], yaw: 0, pitch: 0.1 },
+    // On the pad's frame at its foot (no plate under the feet): the camera looks along it to the door, the digits ahead.
+    { name: 'pad', feet: [10.58, 0.014, 10.1], yaw: -P / 2, pitch: 0.2, stage: () => D.region('heist', { op: 'code', code: '4821' }) },
+    { name: 'evidence_room', feet: [8.9, 0, 10.38], yaw: P + 0.1, pitch: 0.1 },
+    { name: 'locker', feet: [8.7, 0, 8.32], yaw: P, pitch: 0.0 },
+    { name: 'shelf_top', feet: [8.6, 2.0, 10.8], yaw: -P / 2, pitch: 0.2, noSmall: true },
+    { name: 'lockers_top', feet: [6.98, 1.8, 8.6], yaw: P, pitch: 0.25, noSmall: true },
   ]);
+  // Mori's drawer open (the keypad cover tag standing in its tray, the notebook), from rat height in front of it.
+  D.region('heist', { op: 'open', drawer: 'mori' });
+  await shoot([{ name: 'mori_drawer', feet: [7.59, 0, 0.42], yaw: 0, pitch: 0.2 }]);
+  D.region('heist', { op: 'reset' });
   // Vent A's way in, walked: the rat on the hole's sill and along the duct's first metre, the follow camera trailing it
   // through the wall (attempt 1 whited out the frame here). No shots: the frame read only.
   summary.ventAWalk = {};
@@ -112,7 +133,12 @@ try {
   for (const v of [
     { name: 'vent_a_mouth', feet: [-1.0, 0, 6.3], pose: { pos: [-1.35, 0.25, 6.2], target: [-0.15, 2.4, 5.0] } },
     { name: 'vent_b_mouth', feet: [-1.0, 0, 8.6], pose: { pos: [-1.2, 0.18, 8.2], target: [-0.15, 0.05, 9.0] } },
+    // P5-018: the pinboard by Mori's desk (M26's 'S' page with the save's code, pinned among the notes), from the floor.
+    { name: 'pinboard', feet: [7.6, 0, 2.2], pose: { pos: [7.62, 1.25, 1.0], target: [8.2, 1.33, 0.98] }, stage: () => D.region('heist', { op: 'code', code: '4821' }) },
+    // P5-018: the capsule tubes standing in their rack behind the locker's door grille, from the floor in front of it.
+    { name: 'capsule_tubes', feet: [8.7, 0, 8.9], pose: { pos: [8.72, 0.12, 8.42], target: [8.7, 0.08, 7.9] } },
   ]) {
+    if (v.stage) v.stage();
     D.region('cameraPlace', { feet: v.feet, yaw: P / 2, pitch: 0.1 });
     await S.waitSim(0.4);
     D.setCamera(v.pose);
@@ -131,6 +157,13 @@ try {
     { name: 'hall_north_wall', feet: [8.0, 0, 7.1], yaw: 0 },
     { name: 'radiator', feet: [0.24, 0, 9.2], yaw: -P / 2 },
     { name: 'rack_side', feet: [5.92, 0, 8.7], yaw: P / 2 },
+    // P5-018: six more in the evidence wing and at Mori's desk.
+    { name: 'ev_corridor_wall', feet: [11.5, 0, 9.0], yaw: P / 2 },
+    { name: 'ev_keypad_wall', feet: [9.45, 0, 9.3], yaw: -P / 2 },
+    { name: 'ev_lockers', feet: [8.0, 0, 8.12], yaw: P },
+    { name: 'ev_shelf', feet: [8.2, 0, 10.48], yaw: 0 },
+    { name: 'mori_desk_front', feet: [7.59, 0, 0.75], yaw: 0 },
+    { name: 'pinboard_wall', feet: [8.12, 0, 0.4], yaw: P / 2 },
   ];
   summary.camHeights = {};
   for (const v of poses) {
@@ -150,6 +183,8 @@ try {
     { name: 'office', feet: [0.5, 0, 3.6], yaw: P / 2 + 0.5 },
     { name: 'hall', feet: [4.3, 0, 6.4], yaw: P / 2 },
     { name: 'lobby', feet: [9.4, 0, 4.0], yaw: P - 0.3 },
+    { name: 'evidence_room', feet: [8.9, 0, 10.38], yaw: P + 0.3 },
+    { name: 'ev_corridor', feet: [11.0, 0, 7.6], yaw: 0 },
   ]) {
     D.region('cameraPlace', { feet: v.feet, yaw: v.yaw, pitch: 0.12 });
     await S.waitSim(0.5);

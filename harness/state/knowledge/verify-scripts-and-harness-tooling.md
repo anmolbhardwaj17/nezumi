@@ -31,3 +31,4 @@
 - P5-045/P5-043: a region load waits at most 3 s for its texture files (`whenLoaded`): count GPU textures only once `region('memory').textureFilesLoading` is 0 (region_leak).
 - Framing checks (P5-015): `screenOf` has no occlusion; a human's belt is over a rat-height frame (sample his shins too); a script's walk loop also needs a wall cap, since a mission's results screen pauses the sim (heist_lab hung 7 min).
 - A page script can read the frame right after await D.frames(1) with drawImage on the game canvas; it matches lightcheck's mean. For whiteout use the darkest 5% luma (p05 over ~0.68), not the mean: pale interiors reach mean 0.81 (P5-017 koban_views).
+- D.mission('save').codes.evidence_room is the save's keypad code; a fresh save has none, so stage one with region('heist', {op:'code'}) (P5-018).

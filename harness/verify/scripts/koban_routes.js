@@ -1,6 +1,6 @@
 // P5-017: the koban's three routes (regions.json koban notes, layout.ts ROUTES), one per scenario (window.__kobanRoute = 'A' |
 // 'B' | 'C'), driven end to end with real input only. Page side: the body of an async function; the scenario runs in lockstep.
-// Staging: Haru starts fresh at station_vent (the alley nook) with the three cameras live (no officers yet: P5-019 spawns them);
+// Staging: Haru starts fresh at station_vent (the alley nook) with the cameras live (four since P5-018; no officers yet: P5-019 spawns them);
 // after that the script drives the game ONLY through debug.input and reads state, events and probes (region('cctv')).
 //   A "ceiling duct and pipe" (high, quiet; the cameras see only the stairs): the conduit (a pole climb) to vent A, the mantle
 //     into it, east along the insulated duct's top through the wall into the lobby, south along the ceiling pipe (balance) over
@@ -10,11 +10,11 @@
 //     of its door under the hall's west camera, the office, under the desk island, the file aisle, a hop over the file boxes,
 //     the lobby door, under the bench, the lobby's door to the hall, hall_end.
 //   C "camera room" (blind the cameras, then walk the halls): vent B, the transfer grille (a squeeze) into the camera room, a hop
-//     onto the recorder rack, the feed cable gnawed (all three cameras off: ai:camera off reason feed), down, out of the camera
+//     onto the recorder rack, the feed cable gnawed (every camera off: ai:camera off reason feed), down, out of the camera
 //     room's door, east down the hall, hall_end.
 // FAILS when the route does not reach hall_end, a move of the route does not happen (pole climb, balance, squeeze, jump, gnaw),
-// the rat falls off the high part (A), B is seen by a camera (any camera going suspicious), or C does not turn all three
-// cameras off with the feed. Quotes (summary): the time, the loudest noise, the camera detections (ai:camera state changes to
+// the rat falls off the high part (A), B is seen by a camera (any camera going suspicious), or C does not turn every
+// camera off with the feed. Quotes (summary): the time, the loudest noise, the camera detections (ai:camera state changes to
 // suspicious or more), the cameras' peak meters, the moves, C's off events. Shots: koban_route_<r>_<n> and _end (rat height).
 const D = window.__nezumi.debug;
 const S = window.__sim;
@@ -184,7 +184,8 @@ try {
   D.region('aiCones', { on: false });
   const t0 = now();
   summary.cameras = cams().map((c) => `${c.id}:${c.state}`);
-  if (cams().length !== 3) return fail(`expected 3 cameras, got ${cams().length}`);
+  // P5-018: four cameras (the evidence room's over its door joined the three of part 1).
+  if (cams().length !== 4) return fail(`expected 4 cameras, got ${cams().length}`);
   // The start view looks up the nook toward the station wall's vents and the conduit (facing the wall square on showed
   // only blank block).
   await turnTo(P - 0.35);
@@ -349,12 +350,13 @@ try {
       await levelCamera(0.25);
       const tG = now();
       D.input('gnaw', true);
-      await until('the three cameras off', () => cams().every((c) => c.state === 'off'), 10);
+      await until('every camera off', () => cams().every((c) => c.state === 'off'), 10);
       D.input('gnaw', false);
       summary.gnawSec = +(now() - tG).toFixed(2);
       summary.offs = since(tG, 'ai:camera').filter((e) => e.data.phase === 'off').map((e) => `${e.data.id}:${e.data.reason}`);
       note(`C: the feed cut after ${summary.gnawSec} s: ${summary.offs.join(', ')}`);
-      if (summary.offs.length !== 3 || !summary.offs.every((s) => s.endsWith(':feed'))) return fail(`C: the feed did not blind all three (${summary.offs.join(', ')})`);
+      // P5-018: four on the feed (the evidence room's camera too).
+      if (summary.offs.length !== 4 || !summary.offs.every((s) => s.endsWith(':feed'))) return fail(`C: the feed did not blind all four (${summary.offs.join(', ')})`);
       await S.shot(`${pre}_gnawed`);
       // Down, out of the camera room's door, east down the hall.
       const tD = now();

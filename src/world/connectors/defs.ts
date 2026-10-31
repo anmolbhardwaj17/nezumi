@@ -68,6 +68,19 @@ export const CONNECTORS: readonly ConnectorDef[] = [
     exitRadius: 0.25,
     exitHeight: 0.2,
   },
+  {
+    // P5-018 (M35's way out): the koban's exit vent in the alley nook along the station's old exhaust duct to the back alley's
+    // wall vent near the street end.
+    id: 'conn_koban_alley',
+    name: "koban exit vent to the back alley's wall vent",
+    ends: [
+      { region: 'koban', via: 'exit_vent', spawn: 'from_koban', short: 'short_from_koban', exit: 'to_koban' },
+      { region: 'back_alley', via: 'koban_vent', spawn: 'from_alley', short: 'short_from_alley', exit: 'to_alley' },
+    ],
+    // The duct's floor is 0.29 m wide: any walk down it crosses the circle.
+    exitRadius: 0.25,
+    exitHeight: 0.2,
+  },
 ];
 
 /** The exit zone of the end `end` (a trip toward it hands over inside it): the end's own radius or the connector's. */

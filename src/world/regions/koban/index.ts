@@ -19,6 +19,7 @@ import type { PropMatId } from '../../prefabs/propMats';
 import { castsShadow } from '../../prefabs/propMats';
 import { coveredBy, type CoverBox, type CoverCamera } from './coverage';
 import { makeVentFilm } from './ventFilm';
+import { buildExitVentMouth, buildWing, type WingKit } from './wing';
 import {
   BENCH,
   BLD,
@@ -51,6 +52,9 @@ import {
   KOBAN_POLES,
   KOBAN_SQUEEZE,
   LOBBY,
+  MORI_CHAIR,
+  EV_CORR,
+  WING_POLES,
   MIRROR,
   MON_DESK,
   MORI_DESK,
@@ -348,6 +352,29 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     pbox('h', 'metal', C.chrome, [x - 0.62, H - 0.045, z - 0.17], [x + 0.62, H - 0.03, z - 0.15], rotY ? [0, rotY, 0] : undefined);
     point([x, H - 0.32, z], l, `koban_${name}`);
   };
+  // P5-018: the part 2 builder (`wing.ts`) works with these same helpers.
+  const smallsEarly: Array<{ id: string; pos: Vec3Tuple }> = [];
+  const frameOf = { f: (_axis: 'x' | 'z', _a0: number, _a1: number, _t0: number, _t1: number): void => undefined };
+  const wk: WingKit = {
+    root,
+    kit,
+    colliders,
+    geosOwn,
+    textures,
+    practicals,
+    smalls: smallsEarly,
+    box,
+    col,
+    cylCol,
+    pbox,
+    pcyl,
+    psph,
+    wall,
+    frame: (axis, a0, a1, t0, t1) => frameOf.f(axis, a0, a1, t0, t1),
+    point,
+    panel,
+    mats: { wall: wallMat, steelPaint, door: doorMat, deskTop: deskTopMat, skirt: skirtMat },
+  };
 
   // ---- Floors.
   box([OFFICE.x0, -0.2, OFFICE.z0], [OFFICE.x1, 0, OFFICE.z1], officeFloorMat, 'floor_office', 'tile', { nav: 'floor' });
@@ -356,7 +383,7 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   box([HALL.x0, -0.2, W_S.z0], [HALL.x1, 0, HALL.z1], vinylMat, 'floor_hall', 'tile', { nav: 'floor' });
   box([INTERROG.x0, -0.2, INTERROG.z0], [W_IH.x1, 0, INTERROG.z1], vinylMat, 'floor_interrog', 'tile', { nav: 'floor' });
   box([CAMROOM.x0, -0.2, W_N.z0], [CAMROOM.x1, 0, CAMROOM.z1], vinylMat, 'floor_camroom', 'tile', { nav: 'floor' });
-  box([W_CE.x0, -0.2, W_N.z0], [WING.x1, 0, WING.z1], wingFloorMat, 'floor_wing', 'tile');
+  box([W_CE.x0, -0.2, W_N.z0], [WING.x1, 0, WING.z1], wingFloorMat, 'floor_wing', 'tile', { nav: 'floor' });
   box([NOOK.x0, -0.2, NOOK.z0], [0, 0, NOOK.z1], nookFloorMat, 'floor_nook', 'concrete');
 
   // ---- Outer walls. The west wall in two layers (beige inside, sooty concrete outside), vent A high and vent B low in it.
@@ -406,15 +433,8 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     box([NOOK.x0, -0.02, NOOK.z1], [x0, NOOK.wallTop, NOOK.z1 + T], blockMat, 'nook_wall_n', 'concrete');
     box([x1, -0.02, NOOK.z1], [-T, NOOK.wallTop, NOOK.z1 + T], blockMat, 'nook_wall_n', 'concrete');
     box([x0, EXIT_VENT.h, NOOK.z1], [x1, NOOK.wallTop, NOOK.z1 + T], blockMat, 'nook_wall_n', 'concrete');
-    // The exit vent: a louvred steel grille in the hole (shut until part 2's connector), the duct's dark throat behind it.
-    col([x0, 0, NOOK.z1 + 0.02], [x1, EXIT_VENT.h, NOOK.z1 + 0.04], 'exit_vent_grille', 'metal');
-    pbox('f', 'metal', C.steelDark, [x0, 0, NOOK.z1 + 0.02], [x0 + 0.015, EXIT_VENT.h, NOOK.z1 + 0.035]);
-    pbox('f', 'metal', C.steelDark, [x1 - 0.015, 0, NOOK.z1 + 0.02], [x1, EXIT_VENT.h, NOOK.z1 + 0.035]);
-    for (let k = 0; k < 6; k++) pbox('f', 'metal', C.steel, [x0 + 0.015, 0.02 + k * 0.04, NOOK.z1 + 0.02], [x1 - 0.015, 0.032 + k * 0.04, NOOK.z1 + 0.04], [0.5, 0, 0]);
-    pbox('f', 'rust', 0x6a5a4c, [x0, 0, NOOK.z1 + 0.05], [x1, EXIT_VENT.h, NOOK.z1 + T - 0.005]);
-    // A faint cool glow from the duct beyond, between the louvres and the throat (render only, the grille's collider keeps
-    // the camera out): the way out reads from the nook.
-    pbox('f', 'haze', 0x5a6e8c, [x0 + 0.016, 0.01, NOOK.z1 + 0.042], [x1 - 0.016, EXIT_VENT.h - 0.01, NOOK.z1 + 0.048]);
+    // The exit vent (P5-018): open, the link to the back alley through conn_koban_alley.
+    buildExitVentMouth(wk, { x0, x1, h: EXIT_VENT.h, z: NOOK.z1, t: T });
   }
   // The canopy: corrugated tin on two brackets, its gutter along the west edge (drips in the rain), a lid collider.
   box([NOOK.x0 - T, NOOK.canopy, NOOK.z0 - T], [0, NOOK.canopy + 0.04, NOOK.z1 + T], canopyMat, 'nook_canopy', 'metal');
@@ -461,6 +481,14 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     pbox('f', 'metal', 0xb0b4b0, [-T - 0.22, 0.004, z0 - 0.3], [-T - 0.04, 0.012, z0 - 0.08], [0, 0.4, 0]);
     // Warm light inside the gap (the radiator room beyond): a soft additive film (render only).
     pbox('f', 'haze', 0xffc890, [-T + 0.01, 0.005, z0 + 0.01], [-0.005, VENT_B.h - 0.01, z1 - 0.01]);
+    // P5-018: and the way out seen from inside, under the radiator: the nook's cool night in the gap (one sided, facing the
+    // room, faded as the camera comes near: every vent shows where it goes).
+    {
+      const film = makeVentFilm('koban_vent_b_out', 0x8ca4c8, z1 - z0 - 0.02, VENT_B.h - 0.02, [-0.004, VENT_B.h / 2, VENT_B.z], [1, 0, 0]);
+      geosOwn.push(film.geometry);
+      kit.track(film.material as THREE.Material);
+      root.add(film);
+    }
   }
   // Odds in the nook: flattened boxes against the block wall (a hide), a bin, cans, puddles, a caged bulb over the wall.
   pbox('f', 'cardboard', 0xb08a5a, [NOOK.x0 + 0.02, 0, 9.2], [NOOK.x0 + 0.08, 0.9, 9.95], [0, 0, -0.22]);
@@ -540,13 +568,6 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     pbox('f', 'metal', 0x9aa0a4, [FRONT_DOOR.x0, 0, BLD.z0], [FRONT_DOOR.x1, 0.1, BLD.z0 + 0.03]);
     for (const x of [(FRONT_DOOR.x0 + FRONT_DOOR.x1) / 2 - 0.06, (FRONT_DOOR.x0 + FRONT_DOOR.x1) / 2 + 0.06]) pcyl('f', 'metal', C.chrome, [x, 0.8, BLD.z0 + 0.06], [x, 1.25, BLD.z0 + 0.06], 0.012, 8);
   }
-  {
-    const [x0, x1] = W_N.evidence;
-    box([x0, 0, W_N.z0 + 0.04], [x1, DOOR_H, W_N.z1 - 0.04], doorMat, 'evidence_door', 'metal');
-    pbox('f', 'metal', C.chrome, [x1 - 0.18, 0.95, W_N.z0 + 0.02], [x1 - 0.06, 1.0, W_N.z0 + 0.04]);
-    pbox('f', 'glass', 0x1a2430, [(x0 + x1) / 2 - 0.12, 1.45, W_N.z0 + 0.035], [(x0 + x1) / 2 + 0.12, 1.75, W_N.z0 + 0.042]);
-    pbox('f', 'paint', 0xe8e0c8, [(x0 + x1) / 2 - 0.15, 1.2, W_N.z0 + 0.035], [(x0 + x1) / 2 + 0.15, 1.3, W_N.z0 + 0.042]);
-  }
   // The interrogation room's door open into the room against... standing out from the wall on its hinge (north jamb).
   box([W_IH.x0 - 0.8, 0.01, W_IH.door[1] + 0.02], [W_IH.x0 - 0.02, DOOR_H - 0.02, W_IH.door[1] + 0.06], doorMat, 'interrog_door', 'metal');
   // The camera room's door open into the room (hinged at its east jamb).
@@ -564,6 +585,7 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
       pbox('f', 'enamel', 0x6a706c, [t0 - 0.01, DOOR_H, a0], [t1 + 0.01, DOOR_H + f, a1]);
     }
   };
+  frameOf.f = frame;
   frame('x', W_S.office[0], W_S.office[1], W_S.z0, W_S.z1);
   frame('x', W_S.lobby[0], W_S.lobby[1], W_S.z0, W_S.z1);
   frame('x', W_N.cam[0], W_N.cam[1], W_N.z0, W_N.z1);
@@ -602,7 +624,10 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     pcyl('f', 'metal', C.black, [x, 0.06, z], [x, seat - 0.04, z], 0.022, 8);
     for (let k = 0; k < 5; k++) {
       const a = (k / 5) * Math.PI * 2 + yaw;
-      pbox('f', 'plastic', 0x34363a, [x - 0.012, 0.03, z - 0.012], [x + 0.012, 0.05, z + 0.26], [0, a, 0]);
+      // A spoke from the stem out to its caster (the box turned about its own middle, so its middle sits half way out).
+      const mx = x + Math.sin(a) * 0.13;
+      const mz = z + Math.cos(a) * 0.13;
+      pbox('f', 'plastic', 0x34363a, [mx - 0.012, 0.03, mz - 0.13], [mx + 0.012, 0.05, mz + 0.13], [0, a, 0]);
       psph('f', 'plastic', 0x4a4c50, [x + Math.sin(a) * 0.26, 0.016, z + Math.cos(a) * 0.26], 0.016, 6);
     }
     pbox('f', 'cloth', 0x2a3240, [x - 0.23, seat - 0.05, z - 0.23], [x + 0.23, seat + 0.03, z + 0.23], [0, yaw, 0]);
@@ -616,11 +641,11 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     chair(x0 + 0.62, ISLAND.zS - 0.38, 0, `chair_s${i}`);
     chair(x0 + 0.78, ISLAND.zN + DESK.d + 0.38, Math.PI + 0.3 * (i - 1), `chair_n${i}`);
   }
-  desk(MORI_DESK.x0, MORI_DESK.z0, -1, 'mori_desk');
-  chair(MORI_DESK.x0 + 0.7, MORI_DESK.z0 - 0.4, 0.2, 'chair_mori');
+  // Mori's desk (its pedestal drawer, P5-018) is built with the evidence wing (`wing.ts`); his chair pushed back west of it.
+  chair(MORI_CHAIR.x, MORI_CHAIR.z, 0.2, 'chair_mori');
 
   // Desk clutter (the small detail rule): files and folder stacks, papers, mugs, a phone, a base radio, pen cups, a stamp pad.
-  const smalls: Array<{ id: string; pos: Vec3Tuple }> = [];
+  const smalls = smallsEarly;
   const Y = DESK.top;
   const mug = (x: number, z: number, color: number, coffee = true): void => {
     pcyl('f', 'plastic', color, [x, Y, z], [x, Y + 0.09, z], 0.038, 12, 0.035);
@@ -1044,8 +1069,21 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     screenMat.emissive.setHex(0x3a5aa8);
   };
 
-  // ---- The evidence wing (part 2 builds it): a dim shell behind its shut door.
-  point([9.2, 2.6, 9.2], LIGHTS.wing, 'koban_wing', { practical: false });
+  // ---- P5-018 part 2: Mori's desk and its drawer, the pinboard, the evidence corridor and its keypad, the evidence room (the
+  // lockers, the capsule locker and its tubes, the shelves, the fan, the camera's conduit), route B's pipe (`wing.ts`).
+  const wing = buildWing(wk);
+  // The evidence room's caged bulb (dim: the camera's floor reads, the tops stay dark).
+  {
+    const bp: V3 = [8.1, H - 0.25, 9.2];
+    pcyl('h', 'metal', C.black, [bp[0], bp[1] + 0.06, bp[2]], [bp[0], H, bp[2]], 0.01, 6);
+    const bulb = mesh(new THREE.SphereGeometry(0.035, 10, 8), bulbMat, bp, { dynamic: true });
+    bulb.name = 'koban_wing_bulb';
+    for (let k = 0; k < 4; k++) {
+      const a = (k / 4) * Math.PI * 2;
+      pcyl('h', 'metal', C.black, [bp[0] + Math.cos(a) * 0.05, bp[1] - 0.05, bp[2] + Math.sin(a) * 0.05], [bp[0] + Math.cos(a) * 0.05, bp[1] + 0.06, bp[2] + Math.sin(a) * 0.05], 0.003, 4);
+    }
+    point([bp[0], bp[1] - 0.12, bp[2]], LIGHTS.wing, 'koban_wing');
+  }
 
   // ---- Lights: office panels, hall panels, the lobby's panel, the street's glow through the front door.
   panel(1.9, 2.2, LIGHTS.panel, 'panel_office_w');
@@ -1067,13 +1105,16 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   }
 
   // ---- Small props (prefabs) and decals: wanted posters on the walls, shoe prints, coffee rings, puddles in the nook.
-  const place = (id: string, x: number, y: number, z: number, ry = 0, s = 1): void => {
+  const place = (id: string, x: number, y: number, z: number, ry = 0, s = 1): THREE.Object3D => {
     const o = propKit.object(id);
     o.position.set(x, y, z);
     o.rotation.y = ry;
     o.scale.setScalar(s);
     root.add(o);
     smalls.push({ id, pos: [x, y, z] });
+    // P5-018: small things in the evidence wing are hidden with its other small drawables while the camera cannot see in.
+    if (x > WING.x0 && z > W_N.z1) wing.adopt(o);
+    return o;
   };
   place('trash_bin', 0.35, 0, 0.45, 0.4);
   colliders.push({ shape: 'cylinder', pos: [0.35, 0.17, 0.45], halfHeight: 0.17, radius: 0.14, tag: 'bin', surface: 'metal' });
@@ -1096,6 +1137,20 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   place('cigarette_butt', 10.3, 0, 6.55, 0.3);
   place('paper_ball', 9.6, 0, 6.95, 0.0);
   place('coin', 11.3, 0, 5.05, 1.2);
+  // P5-018: the evidence corridor and room: a mop bucket by the corridor's wall, a cable coil, scraps, a dropped tag, butts.
+  place('bucket', 11.3, 0, 8.9, 0.6);
+  colliders.push({ shape: 'cylinder', pos: [11.3, 0.14, 8.9], halfHeight: 0.14, radius: 0.14, tag: 'ev_bucket', surface: 'metal' });
+  place('cable_coil', 9.7, 0, 7.6, 0.4);
+  place('paper_scrap', 10.4, 0, 9.1, 0.3);
+  place('cigarette_butt', 11.2, 0, 7.9, 1.7);
+  place('rubber_band', 9.8, 0, 8.6, 2.1);
+  place('coin', 10.95, 0, 10.75, 0.4);
+  place('paper_scrap', 8.4, 0, 9.6, 1.1);
+  place('rubber_band', 7.9, 0, 9.9, 0.6);
+  place('cigarette_butt', 8.8, 0, 8.6, 2.6);
+  place('paper_ball', 7.7, 0, 9.4, 0.2);
+  place('coin', 7.95, 0, 0.55, 0.9);
+  place('paper_scrap', 7.2, 0, 0.2, 2.4);
   const decals = new DecalBatch(20, [-2, -1]);
   const g = (id: string, x: number, z: number, yaw: number, scale: number, y = 0.002): DecalPlacement => ({ id, pos: [x, y, z], yaw, scale, orient: 'ground' });
   const w = (id: string, x: number, y: number, z: number, yaw: number, scale: number, roll = 0): DecalPlacement => ({ id, pos: [x, y, z], yaw, scale, orient: 'wall', roll });
@@ -1112,6 +1167,13 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     g('decal_coffee_ring_papers', 2.6, 2.6, 0.5, 0.5, DESK.top + 0.002),
     g('decal_coffee_ring_papers', MORI_DESK.x0 + 0.55, MORI_DESK.z0 + 0.4, -0.3, 0.5, DESK.top + 0.002),
     g('decal_ashtray_spill', 2.1, 8.95, 0.7, 0.35, TABLE.top + 0.002),
+    // P5-018: wet shoe prints up the evidence corridor to the keypad, grime by the lockers.
+    g('decal_wet_shoe_prints', 10.9, 8.2, 0.05, 0.9),
+    g('decal_wet_shoe_prints', 10.3, 9.6, -1.4, 0.8),
+    g('decal_grime_smudge', 8.0, 8.5, 0.4, 0.8),
+    g('decal_dust_footprints_rat', 7.3, 9.9, 1.2, 0.45),
+    w('decal_wanted_poster_blank', EV_CORR.x1 - 0.006, 1.55, 9.6, -HALF_PI, 0.9, 0.03),
+    w('decal_torn_flyer', EV_CORR.x1 - 0.006, 1.3, 8.4, -HALF_PI, 0.7, -0.08),
     // Wanted posters: the office's west wall, the hall's walls, the lobby's notice board.
     w('decal_wanted_poster_blank', 0.006, 1.55, 1.6, HALF_PI, 1.0, 0.03),
     w('decal_wanted_poster_blank', 0.006, 1.6, 2.4, HALF_PI, 0.9, -0.05),
@@ -1207,14 +1269,19 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     cameraPoses,
     // Both regions.json links stay stubs here: the shotengai door (M15, held back) and the exit vent to the back alley (part 2
     // builds its connector).
-    links: [],
-    poles: KOBAN_POLES,
+    // P5-018: the exit vent leads to the back alley through conn_koban_alley; the shotengai door stays a stub (M15, held back).
+    links: [{ to: 'back_alley', via: 'exit_vent' }],
+    poles: [...KOBAN_POLES, ...WING_POLES],
     balanceLines: KOBAN_BALANCE,
     swingCords: KOBAN_CORDS,
     squeezeGaps: KOBAN_SQUEEZE,
     hideSpots: KOBAN_HIDE_SPOTS,
     gnawables,
     actors,
+    // P5-018: the twelve capsule tubes (carry props the magnet pulls), Mori's drawer and the keypad (the heist set).
+    props: wing.props,
+    pullables: wing.pullables,
+    interactables: wing.heist.interactables,
     practicals,
     drips,
     shadow: { center: new THREE.Vector3(5.5, 0, 5.5), halfSize: 8, follow: true },
@@ -1229,12 +1296,30 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     ratNav: { min: [NOOK.x0, BLD.z0], max: [BLD.x1, BLD.z1] },
     onPhysics: (a) => {
       api = a;
+      wing.heist.bind(a);
     },
-    update: (_t: number, dt: number) => {
+    update: (_t: number, dt: number, _look, camera) => {
       if (DROPS > 0) writeDrops(Math.min(dt, 0.1));
+      if (camera) wing.cull(camera.position);
     },
-    debugCommand: (cmd) => {
+    stepActors: (dt, _humans, rat) => wing.heist.step(dt, rat),
+    carryRat: (feet) => wing.heist.carryRat(feet),
+    // On the keypad the camera looks along it toward the door; in front of Mori's drawer as it opens, into it.
+    cameraGuide: (feet) => wing.heist.cameraGuide(feet),
+    // A mission stages the save's code (`{ heist: { code } }`): the pad takes it and Mori's page on the pinboard shows it.
+    cutsceneStage: (args) => {
+      wing.heist.stage(args);
+      const h = args?.['heist'] as Record<string, unknown> | undefined;
+      if (h && 'code' in h) wing.page?.redraw(typeof h['code'] === 'string' ? h['code'] : null);
+    },
+    debugCommand: (cmd, args) => {
+      if (cmd === 'heist') {
+        const a = (args ?? {}) as Record<string, unknown>;
+        if (a['op'] === 'code') wing.page?.redraw(typeof a['code'] === 'string' ? a['code'] : null);
+        return wing.heist.debug(args);
+      }
       if (cmd === 'kobanSmall') return smalls.map((p) => [p.id, p.pos[0], p.pos[1], p.pos[2]]);
+      if (cmd === 'kobanWing') return { culled: wing.culled().length, shown: wing.culled().filter((o) => o.visible).length };
       if (cmd === 'kobanCover') return coverSnapshot();
       if (cmd !== 'kobanInfo') return undefined;
       return { id: ID, routes: ROUTES, feedCut, colliders: colliders.length, smalls: smalls.length, cameras: KOBAN_CAMERAS.map((c) => c.id), cover: coverSnapshot() };
@@ -1245,6 +1330,7 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
       for (const t of textures) t.dispose();
       propKit.dispose();
       decalsBuilt.dispose();
+      wing.heist.dispose();
     },
   };
 }

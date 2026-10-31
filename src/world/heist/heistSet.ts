@@ -50,6 +50,12 @@ export interface DrawerSpec {
   item?: { id: string; object?: THREE.Object3D };
   /** The drawer's colour (painted steel). */
   color?: number;
+  /**
+   * How the item shows once open (GAME.md "shows what is inside"): `lift` (default) lifts it over the front and turns it while
+   * the rat is near; `stand` leaves it where the region built it (an item tall enough to stand in the tray and show over the
+   * front, P5-018: nothing hovers over the tray).
+   */
+  show?: 'lift' | 'stand';
 }
 
 export interface HeistSpec {
@@ -358,8 +364,8 @@ export class HeistSet {
    * `ITEM_SHOW.hold` s), then settles back into the tray when he leaves.
    */
   private showItem(d: LiveDrawer, dt: number, feet: Vec3Tuple | null): void {
-    if (!d.item || !d.rest) return;
     if (d.state.open) d.openFor += dt;
+    if (!d.item || !d.rest || d.spec.show === 'stand') return;
     const front = this.drawerPoint(d.spec, 0, 0, DRAWER.travel);
     const near = !!feet && Math.hypot(feet[0] - front[0], feet[2] - front[2]) < ITEM_SHOW.near;
     const want = d.state.open && (near || d.openFor < ITEM_SHOW.hold) ? 1 : 0;

@@ -52,6 +52,8 @@ export const PROBE_SPACING: Record<string, readonly [number, number]> = {
   conn_den_kitchen: [0.25, 0.2],
   // P5-013: the sento to the storm drains pipe is 0.4 m across: as the den kitchen pipe.
   conn_sento_drains: [0.25, 0.2],
+  // P5-018: the koban exit vent's duct to the alley is 0.4 m across: as the den kitchen pipe.
+  conn_koban_alley: [0.25, 0.2],
   // P3-028: the storm drains' entrance chamber (4.8 m across, the rat on a landing and a 24 cm ledge).
   storm_drains: [0.5, 0.25],
 };

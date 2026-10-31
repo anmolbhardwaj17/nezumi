@@ -67,6 +67,7 @@ import {
   floods,
   GAS_PIPE,
   JUNCTION_BOX,
+  KOBAN_VENT,
   KITCHEN_DOOR,
   KITCHEN_DOOR_X,
   HOOK_Y,
@@ -840,6 +841,17 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
       const t = tess.get(m.material);
       if (t !== undefined) m.userData['bakeTess'] = t;
     });
+  }
+
+  // P5-018: the koban's wall vent low in the arcade backs near the street end (the duct from the koban's exit vent comes out
+  // here, link koban.exit_vent through conn_koban_alley). Render only, no collider (the link hands over on its anchor): never a
+  // bake target or an occluder, so the alley's bakes and probes stand.
+  {
+    const v = propKit.object('ba_vent_louvre');
+    v.position.set(KOBAN_VENT.x, 0, BA.zN + 0.001);
+    v.scale.setScalar(KOBAN_VENT.scale);
+    v.name = 'koban_vent';
+    root.add(v);
   }
 
   // ---- Anchors, camera poses.

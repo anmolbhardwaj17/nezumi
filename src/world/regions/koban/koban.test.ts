@@ -25,6 +25,7 @@ import {
   BENCH,
   CAMROOM,
   DUCT,
+  EV_ROOM,
   FEED_ID,
   FILES,
   HIDE_ROOMS,
@@ -73,13 +74,13 @@ const cams = KOBAN_CAMERAS.map((c) => ({ id: c.id, lens: c.lens, yaw: c.yaw }));
 const cover = (p: Vec3Tuple): string[] => coveredBy(cams, p, boxes);
 
 describe('koban (P5-017): anchors, links, rooms', () => {
-  it('defines every regions.json anchor, the kitchen reverb, no built links yet (both are stubs), indoor', () => {
+  it('defines every regions.json anchor, the kitchen reverb, the exit vent link (P5-018; the shotengai door a stub), indoor', () => {
     const def = REGION_DEFS['koban'];
     expect(def).toBeDefined();
     expect(missingAnchors(def ?? { anchors: [] }, built)).toEqual([]);
     expect([...KOBAN_ANCHOR_IDS].sort()).toEqual([...(def?.anchors ?? [])].sort());
     expect(built.reverb).toBe('kitchen');
-    expect(built.links).toEqual([]);
+    expect(built.links).toEqual([{ to: 'back_alley', via: 'exit_vent' }]);
     expect(def?.links.some((l) => l.to === 'back_alley' && l.via === 'exit_vent')).toBe(true);
     expect(def?.links.some((l) => l.to === 'shotengai' && l.via === 'koban_door')).toBe(true);
     expect(built.indoor).toBe(true);
@@ -101,6 +102,7 @@ describe('koban (P5-017): anchors, links, rooms', () => {
       hall: HALL,
       interrogation: INTERROG,
       camera_room: CAMROOM,
+      evidence_room: EV_ROOM,
     };
     for (const room of Object.keys(rooms)) expect(Object.values(HIDE_ROOMS), room).toContain(room);
     for (const h of KOBAN_HIDE_SPOTS) {
@@ -117,9 +119,9 @@ describe('koban (P5-017): anchors, links, rooms', () => {
 });
 
 describe('koban: the cameras (P3 CCTV rules) and their coverage', () => {
-  it('three cameras on the feed cable: the hall centre is covered by both hall cameras, the vents and the start by none, hall_end is in a blind ring', () => {
+  it("four cameras on the feed cable (P5-018: the evidence room's): the hall centre is covered by both hall cameras, the vents and the start by none, hall_end is in a blind ring", () => {
     const camsBuilt = (built.actors ?? []).filter((a) => 'kind' in a && a.kind === 'camera') as CameraSpawn[];
-    expect(camsBuilt.map((c) => c.id).sort()).toEqual(['cam_hall_e', 'cam_hall_w', 'cam_lobby']);
+    expect(camsBuilt.map((c) => c.id).sort()).toEqual(['cam_evidence', 'cam_hall_e', 'cam_hall_w', 'cam_lobby']);
     for (const c of camsBuilt) expect(c.feed, c.id).toBe(FEED_ID);
     const snap: Record<string, string[]> = {};
     for (const n of ['hall_mid', 'hall_end', 'vent_a', 'vent_a_in', 'vent_b', 'vent_b_in', 'station_vent', 'interrogation', 'office_floor', 'camera_room']) snap[n] = cover(anchor(n));
@@ -160,11 +162,11 @@ describe('koban: the cameras (P3 CCTV rules) and their coverage', () => {
     const live = (built.actors ?? []).filter((a) => 'kind' in a && a.kind === 'camera').map((s) => new SecurityCamera(resolveCamera(s as CameraSpawn, look, defaults).camera!, bus));
     const other = new SecurityCamera(resolveCamera({ kind: 'camera', id: 'other', at: { pos: [0, 2.2, 0], yaw: 0 } }, look, defaults).camera!, bus);
     try {
-      expect(live.length).toBe(3);
+      expect(live.length).toBe(4);
       bus.emit('gnaw:done', { id: 'cam_hall_w_cable' } as GameEvents['gnaw:done']);
       expect(offs).toEqual(['cam_hall_w:gnawed']);
       bus.emit('gnaw:done', { id: FEED_ID } as GameEvents['gnaw:done']);
-      expect(offs.sort()).toEqual(['cam_hall_e:feed', 'cam_hall_w:gnawed', 'cam_lobby:feed']);
+      expect(offs.sort()).toEqual(['cam_evidence:feed', 'cam_hall_e:feed', 'cam_hall_w:gnawed', 'cam_lobby:feed']);
       expect(live.every((c) => c.off)).toBe(true);
       expect(other.off).toBe(false);
       // The region's own gnawable is the feed (wire, the CCTV gnaw time, on the rack's top).

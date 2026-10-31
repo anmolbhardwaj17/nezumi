@@ -5,6 +5,7 @@ import type { HideSpot } from '../../../systems/hide';
 import type { SqueezeGap } from '../../../systems/squeeze';
 import type { SwingCord } from '../../../systems/swing';
 import type { Surface } from '../../../systems/noise';
+import { KEYPAD, platePitch } from '../../../systems/heist';
 
 /**
  * The Kurohama Police Station interior (regions.json "koban", P5-017 part 1), night, rain. Every number of the layout, meters,
@@ -78,7 +79,7 @@ export const VENT_B = { z: 9.0, w: 0.16, h: 0.1 } as const;
 export const RADIATOR = { x0: 0.03, x1: 0.15, z0: 8.4, z1: 9.6, y0: 0.15, y1: 0.72 } as const;
 /** The transfer grille low in the interrogation room's east wall into the camera room (a squeeze). */
 export const GRILLE = { z: 10.3, w: 0.2, h: 0.1 } as const;
-/** The exit vent in the nook's north wall (to the back alley; part 2 builds the connector). */
+/** The exit vent in the nook's north wall (P5-018: the link to the back alley through conn_koban_alley). */
 export const EXIT_VENT = { x: -0.85, w: 0.34, h: 0.26 } as const;
 
 // ---- Furniture -------------------------------------------------------------------------------------------------------------
@@ -122,6 +123,89 @@ export const RACK = { x0: 6.0, x1: 6.58, z0: 8.55, z1: 9.1, top: 0.36 } as const
 export const FEED_BITE: Vec3Tuple = [6.28, RACK.top, 8.83];
 export const FEED_ID = 'koban_feed_cable';
 
+// ---- Part 2 (P5-018): Mori's desk, the evidence wing, the exit vent -------------------------------------------------------
+
+/**
+ * Mori's desk's pedestal (its east end, the drawers under the top) and the heist drawer (`HeistSet`, P5-015) at its foot,
+ * facing south (the chair side): the keypad cover tag stands in its tray beside his notebook. `y0` is the drawer's bottom.
+ */
+export const MORI_PED = { x0: MORI_DESK.x1 - 0.42, x1: MORI_DESK.x1 } as const;
+export const MORI_DRAWER = { w: 0.36, h: 0.22, d: 0.5, y0: 0.035 } as const;
+export const MORI_DRAWER_X = (MORI_PED.x0 + MORI_PED.x1) / 2;
+/** Mori's chair, pushed west of the pedestal (the drawer slides out past it). */
+export const MORI_CHAIR = { x: MORI_DESK.x0 + 0.55, z: MORI_DESK.z0 - 0.42 } as const;
+/** The pinboard on the office's east wall beside Mori's desk (the M26 'S' page pinned on it). */
+export const PINBOARD = { z0: 0.35, z1: 1.55, y0: 1.0, y1: 1.7 } as const;
+
+/**
+ * The evidence wing (x 6.75 to 11.6, z 7.35 to 11): the evidence room west (`EV_ROOM`) and the evidence corridor east
+ * (`EV_CORR`, in from the hall's wing door), the wall between them with the keypad door (`W_EV.door`, z). The keypad door
+ * slides south along the corridor's face of that wall (`EV_DOOR_SLIDE` m); the hall's wing door stands open into the corridor
+ * (hinged on its west jamb).
+ */
+export const W_EV = { x0: 9.2, x1: 9.35, door: [9.7, 10.5] as const } as const;
+export const EV_ROOM = { x0: WING.x0, x1: W_EV.x0, z0: WING.z0, z1: WING.z1 } as const;
+export const EV_CORR = { x0: W_EV.x1, x1: WING.x1, z0: WING.z0, z1: WING.z1 } as const;
+export const EV_DOOR_SLIDE = 0.78;
+export const EV_DOOR_Z = (W_EV.door[0] + W_EV.door[1]) / 2;
+/** The floor keypad in the corridor before the door: its middle and heading (local +z at the door: west), the gap to the wall. */
+export const PAD_GAP = 0.25;
+export const PAD_W = KEYPAD.cols * platePitch() + 0.07;
+export const PAD_D = KEYPAD.rows * platePitch() + 0.07;
+export const KPAD = { pos: [W_EV.x1 + PAD_GAP + PAD_D / 2, 0, EV_DOOR_Z] as Vec3Tuple, yaw: -HALF_PI } as const;
+/** The read out plaque on the corridor's face of the wall north of the door (pad frame: x left facing the door, z toward it). */
+export const PAD_READOUT: [number, number] = [W_EV.door[1] + 0.21 - EV_DOOR_Z, KPAD.pos[0] - (W_EV.x1 + 0.015)];
+
+/**
+ * The evidence room's lockers (steel, 0.7 m deep, 1.8 m tall): the south row along the hall wall (faces north) and the west
+ * row (faces east), meeting at the south west corner. The capsule locker is the south row's east end: a vent grille low in its
+ * door (vertical bars, 1 cm gaps) and one in its top; the twelve capsule tubes lie on its floor, pointing out through the door's
+ * grille, one behind every other gap. Evidence boxes stand along the rows' front edges on their tops.
+ */
+export const LOCKER = { d: 0.7, top: 1.8, door: 0.018, floor: 0.055 } as const;
+export const LOCKERS_S = { x0: EV_ROOM.x0, x1: 8.95, z0: EV_ROOM.z0, z1: EV_ROOM.z0 + LOCKER.d } as const;
+export const LOCKERS_W = { x0: EV_ROOM.x0, x1: EV_ROOM.x0 + LOCKER.d, z0: LOCKERS_S.z1, z1: 9.55 } as const;
+export const CAP_LOCKER = { x0: 8.45, x1: LOCKERS_S.x1, z0: LOCKERS_S.z0, z1: LOCKERS_S.z1 } as const;
+/** The capsule locker's door grille (x span, heights) and its top grille (x and z span), one bar every 14 mm. */
+export const CAP_GRILLE = { x0: 8.52, x1: 8.88, y0: 0.05, y1: 0.18, bar: 0.004, gap: 0.01 } as const;
+export const CAP_TOP_GRILLE = { x0: 8.52, x1: 8.88, z0: 7.42, z1: 7.98 } as const;
+export const CAP_GRILLE_TAG = 'capsule_grille';
+/** The capsule tubes: 12, lying along z on the locker's floor (x: the middles of every other gap between the door's bars). */
+export const CAPSULES = Array.from({ length: 12 }, (_, i) => ({ id: `capsule_${String(i + 1).padStart(2, '0')}`, x: CAP_GRILLE.x0 + CAP_GRILLE.bar + CAP_GRILLE.gap / 2 + i * 2 * (CAP_GRILLE.bar + CAP_GRILLE.gap), z: CAP_LOCKER.z1 - LOCKER.door - 0.1 }));
+/** Evidence boxes on the rows' tops along their front edges (the camera's line to a rat on the tops passes into them). */
+export const TOP_BOXES = { depth: 0.25, h: 0.22 } as const;
+/**
+ * The tall evidence shelves (2.0 m, steel) along the north wall and in the north west corner, one top: the high way round the
+ * room from the cable conduit by the door to the fan.
+ */
+export const SHELF_N = { x0: LOCKERS_W.x1, x1: 9.05, z0: 10.55, z1: EV_ROOM.z1, top: 2.0 } as const;
+export const SHELF_NW = { x0: EV_ROOM.x0, x1: LOCKERS_W.x1, z0: 10.25, z1: EV_ROOM.z1, top: 2.0 } as const;
+/** The evidence room's small ceiling fan over the gap between the corner shelf and the west lockers; its pull chain swings. */
+export const FAN_EV = { x: 7.08, z: SHELF_NW.z0 - 0.6, pivot: 2.9, chain: 0.6 } as const;
+/** The camera's cable conduit down the room's east wall north of the door (a pole up to the north shelf's top). */
+export const EV_CONDUIT = { x: W_EV.x0 - 0.05, z: 10.63, r: 0.02 } as const;
+/**
+ * Route B's lagged heating pipe: up the corridor's south east corner (a pole) to its valve box, then north along the east wall
+ * under the ceiling tiles (a balance line, cloth: quiet) to over the floor east of the keypad (a drop).
+ */
+export const EV_RISER = { x: 11.5, z: 7.47, r: 0.025 } as const;
+export const VALVE_BOX = { x0: 11.38, x1: EV_CORR.x1, z0: 7.58, z1: 7.8, top: 2.35 } as const;
+export const EV_PIPE = { x: 11.49, r: 0.035, z0: VALVE_BOX.z1 - 0.01, z1: 9.55, top: VALVE_BOX.top } as const;
+/**
+ * The evidence room's two floor spots for the magnet: inside the door (the camera's blind ring under its lens, 2.3 m from the
+ * tubes) and the far corner before the north shelf by the fan (out of its sweep, 2.5 m from the mouth: the long floor pull).
+ */
+export const EV_IN: Vec3Tuple = [8.9, 0, 10.38];
+export const EV_PULL: Vec3Tuple = [7.62, 0, 10.42];
+/**
+ * The hall's wing door, standing open into the corridor on its west hinge, 60 degrees from shut (its free end toward the north
+ * east): the east hall camera's sight through the doorway to the corridor's far end runs into it, and the way in stays 0.75 m
+ * wide east of it. `len` its width, `angle` from the wall's line (rad).
+ */
+export const WING_DOOR = { hx: W_N.evidence[0], hz: W_N.z1 + 0.025, len: W_N.evidence[1] - W_N.evidence[0], angle: (60 * Math.PI) / 180, t: 0.04 } as const;
+/** A point along the open wing door's face (0 at the hinge, 1 at its free end). */
+export const wingDoorAt = (u: number): [number, number] => [WING_DOOR.hx + Math.cos(WING_DOOR.angle) * WING_DOOR.len * u, WING_DOOR.hz + Math.sin(WING_DOOR.angle) * WING_DOOR.len * u];
+
 // ---- Traversal data --------------------------------------------------------------------------------------------------------
 
 /** Route A's climb: the cable conduit up the outside of the west wall to vent A, mantled east into the duct's mouth. */
@@ -137,6 +221,31 @@ export const KOBAN_POLES: ClimbPole[] = [
     exit: [0.08, DUCT.top, DUCT_Z],
   },
 ];
+/**
+ * P5-018 (`KOBAN_POLES` gets them in the build): route C's camera cable conduit up the evidence room's east wall north of the
+ * door (climbed on its south side, mantled onto the north shelf's top), route B's lagged riser in the corridor's south east
+ * corner (climbed on its west side, mantled north onto the valve box).
+ */
+export const WING_POLES: ClimbPole[] = [
+  {
+    id: 'ev_conduit',
+    kind: 'pipe',
+    foot: [EV_CONDUIT.x, 0, EV_CONDUIT.z],
+    top: [EV_CONDUIT.x, SHELF_N.top, EV_CONDUIT.z],
+    radius: EV_CONDUIT.r,
+    arc: { mid: Math.PI, half: (70 * Math.PI) / 180 },
+    exit: [8.96, SHELF_N.top, 10.8],
+  },
+  {
+    id: 'ev_riser',
+    kind: 'pipe',
+    foot: [EV_RISER.x, 0, EV_RISER.z],
+    top: [EV_RISER.x, VALVE_BOX.top, EV_RISER.z],
+    radius: EV_RISER.r,
+    arc: { mid: -HALF_PI, half: (60 * Math.PI) / 180 },
+    exit: [EV_PIPE.x, VALVE_BOX.top, (VALVE_BOX.z0 + VALVE_BOX.z1) / 2],
+  },
+];
 
 /**
  * Balance lines. The ceiling pipe (route A): from the duct's south face over the stairs (metal). The data cable: strung across
@@ -150,10 +259,16 @@ export const CABLE = { x: FILES.x0 + 0.22, r: 0.008 } as const;
 export const KOBAN_BALANCE: BalanceLine[] = [
   { id: 'ceiling_pipe', points: [[PIPE.x, PIPE_Y, PIPE.z0], [PIPE.x, PIPE_Y, PIPE.z1]], radius: PIPE.r, surface: 'metal' },
   { id: 'data_cable', points: [[CABLE.x, FILES.top - CABLE.r, FILES.aZ[1] + 0.01], [CABLE.x, FILES.top - CABLE.r, FILES.bZ[0] - 0.01]], radius: CABLE.r, surface: 'cloth' },
+  // P5-018 route B: the lagged heating pipe north along the corridor's east wall under the ceiling tiles (cloth: quiet).
+  { id: 'ev_pipe', points: [[EV_PIPE.x, EV_PIPE.top - EV_PIPE.r, EV_PIPE.z0], [EV_PIPE.x, EV_PIPE.top - EV_PIPE.r, EV_PIPE.z1]], radius: EV_PIPE.r, surface: 'cloth' },
 ];
 
 /** The ceiling fan's pull chain over the file aisle (a swing cord, metal). */
-export const KOBAN_CORDS: SwingCord[] = [{ id: 'fan_chain', pivot: [FAN.x, FAN.body, FAN.z], length: FAN.chain, surface: 'metal', radius: 0.0035, color: 0x9a948a, glow: 0x2a2620 }];
+export const KOBAN_CORDS: SwingCord[] = [
+  { id: 'fan_chain', pivot: [FAN.x, FAN.body, FAN.z], length: FAN.chain, surface: 'metal', radius: 0.0035, color: 0x9a948a, glow: 0x2a2620 },
+  // P5-018 route C: the evidence room's small fan's pull chain, between the corner shelf and the west lockers.
+  { id: 'fan_ev_chain', pivot: [FAN_EV.x, FAN_EV.pivot, FAN_EV.z], length: FAN_EV.chain, surface: 'metal', radius: 0.0035, color: 0x9a948a, glow: 0x2a2620 },
+];
 
 /** Vent B (the radiator pipe's gap through the west wall) and the transfer grille (interrogation room to camera room). */
 export const KOBAN_SQUEEZE: SqueezeGap[] = [
@@ -172,6 +287,8 @@ export const KOBAN_HIDE_SPOTS: HideSpot[] = [
   { id: 'hide_hall_bench', kind: 'under', pos: [8.2, 0, 6.98], radius: 0.14, along: HALF_PI },
   { id: 'hide_interrog_table', kind: 'under', pos: [(TABLE.x0 + TABLE.x1) / 2, 0, (TABLE.z0 + TABLE.z1) / 2], radius: 0.16, along: HALF_PI },
   { id: 'hide_monitor_desk', kind: 'under', pos: [5.0, 0, 10.62], radius: 0.16, along: HALF_PI },
+  // P5-018: among the sealed evidence bags heaped on the floor by the north shelf.
+  { id: 'hide_evidence_bags', kind: 'bag', pos: [8.2, 0, 10.4], radius: 0.14 },
 ];
 /** Which room each hide spot is in (the test checks every room has one). */
 export const HIDE_ROOMS: Record<string, string> = {
@@ -184,6 +301,7 @@ export const HIDE_ROOMS: Record<string, string> = {
   hide_hall_bench: 'hall',
   hide_interrog_table: 'interrogation',
   hide_monitor_desk: 'camera_room',
+  hide_evidence_bags: 'evidence_room',
 };
 
 // ---- Cameras ---------------------------------------------------------------------------------------------------------------
@@ -203,12 +321,18 @@ export interface KobanCamera {
   phase: number;
 }
 const LOBBY_CAM_YAW = (125 * Math.PI) / 180;
+/** P5-018: the evidence room camera's wall point (over the keypad door, the room's side), its lens height and base heading. */
+export const EV_CAM = { x: 9.2 - 0.012, z: 10.1, y: 2.3, yaw: (-160 * Math.PI) / 180 } as const;
 export const KOBAN_CAMERAS: KobanCamera[] = [
   { id: 'cam_hall_w', lens: [W_IH.x1 + 0.2, 2.2, 6.95], yaw: HALF_PI, side: -1, run: 0.2, phase: 0 },
   { id: 'cam_hall_e', lens: [HALL.x1 - 0.2, 2.2, 6.75], yaw: -HALF_PI, side: 1, run: 0.4, phase: 3.2 },
   // The lobby's camera turned 35 degrees south of square to the wall (a swivel bracket): the stairs and the front door, not
   // the lobby's door to the hall or the bench under the duct.
   { id: 'cam_lobby', lens: [LOBBY.x0 + 0.012 + 0.188 * Math.sin(LOBBY_CAM_YAW), 2.2, 3.65 + 0.188 * Math.cos(LOBBY_CAM_YAW)], yaw: LOBBY_CAM_YAW, side: -1, run: 0.25, phase: 5.6 },
+  // P5-018: inside the evidence room over its door (on the room's face of the keypad wall, a swivel bracket turned toward the
+  // lockers): it sees the room's floor and the lockers' fronts; its blind ring is the floor inside the door, the north shelf
+  // and the corner by the fan are out of its sweep.
+  { id: 'cam_evidence', lens: [EV_CAM.x + 0.188 * Math.sin(EV_CAM.yaw), EV_CAM.y, EV_CAM.z + 0.188 * Math.cos(EV_CAM.yaw)], yaw: EV_CAM.yaw, side: 1, run: 0.3, phase: 1.9 },
 ];
 
 // ---- Anchors ---------------------------------------------------------------------------------------------------------------
@@ -229,11 +353,15 @@ export const KOBAN_ANCHORS: Record<string, Anchor> = {
   station_vent: A(-0.75, 0, 7.2, HALF_PI, 0.15),
   /** The office floor north of the desk island, facing east down the room. */
   office_floor: A(3.2, 0, 3.4, HALF_PI, 0.1),
-  /** Part 2: Mori's corner desk (in front of it), the evidence room, its keypad, the lockers. */
-  mori_desk: A((MORI_DESK.x0 + MORI_DESK.x1) / 2, 0, MORI_DESK.z1 + 0.35, Math.PI, 0.1),
-  evidence_room: A(9.0, 0, 9.4, 0, 0.1),
-  keypad: A((W_N.evidence[0] + W_N.evidence[1]) / 2, 0, 7.95, 0, 0.1),
-  lockers: A(9.0, 0, 10.4, 0, 0.1),
+  /**
+   * P5-018: in front of Mori's desk's drawer (facing it, its handle in reach); inside the evidence room's door (the camera's
+   * blind ring: the floor pull's spot, facing the capsule locker); on the floor east of the keypad (facing the door along it);
+   * in front of the capsule locker (facing its grille).
+   */
+  mori_desk: A(MORI_DRAWER_X, 0, MORI_DESK.z0 - 0.14, 0, 0.1),
+  evidence_room: A(EV_IN[0], 0, EV_IN[2], Math.PI + 0.08, 0.12),
+  keypad: A(KPAD.pos[0] + PAD_D / 2 + 0.24, 0, EV_DOOR_Z, -HALF_PI, 0.15),
+  lockers: A((CAP_LOCKER.x0 + CAP_LOCKER.x1) / 2, 0, CAP_LOCKER.z1 + 0.35, Math.PI, 0.1),
   /** In the camera room in front of the recorder rack, facing it. */
   camera_room: A(5.6, 0, 8.83, HALF_PI, 0.12),
   /** At the grille in the nook's north wall (the back alley link; part 2 builds its connector). */
@@ -270,18 +398,39 @@ export const KOBAN_ANCHORS: Record<string, Anchor> = {
   off_lobby: A(9.9, 0, 3.6, Math.PI),
   off_door: A(9.6, 0, 1.2, Math.PI),
   off_files: A(5.2, 0, (AISLE.z0 + AISLE.z1) / 2, HALF_PI),
+  // P5-018 helpers: the evidence corridor's foot, the pad's door end (on the floor before the door), route B's riser foot, the
+  // valve box's top and the pipe's end, route C's north shelf top (by the conduit), the corner shelf's south end, the west
+  // lockers' top, the capsule locker's top (facing its tubes under the top grille), the office's way past the file rows.
+  ev_corridor: A(11.0, 0, 7.75, 0, 0.12),
+  ev_door: A(W_EV.x1 + 0.12, 0, EV_DOOR_Z, -HALF_PI, 0.12),
+  b_riser: A(EV_RISER.x - 0.07, 0, EV_RISER.z, HALF_PI, 0.3),
+  b_valve: A(EV_PIPE.x, VALVE_BOX.top, (VALVE_BOX.z0 + VALVE_BOX.z1) / 2, 0, 0.2),
+  b_pipe_end: A(EV_PIPE.x, EV_PIPE.top, EV_PIPE.z1 - 0.06, 0, 0.2),
+  c_shelf: A(8.96, SHELF_N.top, 10.8, -HALF_PI, 0.2),
+  c_shelf_nw: A(FAN_EV.x, SHELF_NW.top, SHELF_NW.z0 + 0.12, Math.PI, 0.15),
+  c_lockers_top: A(6.98, LOCKER.top, 8.6, Math.PI, 0.2),
+  c_cap_top: A(8.7, LOCKER.top, 7.55, 0, 0.35),
+  office_east: A(8.05, 0, 3.3, Math.PI, 0.12),
+  // Mori's patrol (P5-019 spawns him): his desk, the office by the file rows, the interrogation room, the evidence corridor.
+  mori_p_desk: A(7.1, 0, 2.05, Math.PI),
+  mori_p_office: A(5.25, 0, 4.4, 0),
+  mori_p_interrog: A(2.0, 0, 7.0, 0),
+  mori_p_corridor: A(10.85, 0, 8.6, 0),
 };
 
 /** The three officers' lanes (anchor names; P5-019 spawns them): the desk sitter's stretch, the hall pair's beat, the door watch. */
-export const OFFICER_LANES: Record<'desk' | 'hall' | 'door', readonly string[]> = {
+export const OFFICER_LANES: Record<'desk' | 'hall' | 'door' | 'mori', readonly string[]> = {
   desk: ['off_desk', 'off_desk_window', 'off_files'],
   hall: ['off_hall_w', 'off_hall_e', 'off_lobby'],
   door: ['off_door', 'off_lobby'],
+  // P5-018: Mori's patrol through the halls: from his desk out to the hall, the interrogation room, the evidence corridor
+  // (he checks the keypad door), back through the hall to the office.
+  mori: ['mori_p_desk', 'mori_p_office', 'mori_p_interrog', 'mori_p_corridor'],
 };
 
 // ---- Traversal routes (GAME.md "Traversal routes in every region") --------------------------------------------------------
 
-export type RouteMove = 'walk' | 'sneak' | 'sprint' | 'jump' | 'drop' | 'pole' | 'mantle' | 'balance' | 'squeeze' | 'swing';
+export type RouteMove = 'walk' | 'sneak' | 'sprint' | 'jump' | 'drop' | 'pole' | 'mantle' | 'balance' | 'squeeze' | 'swing' | 'drawer' | 'keypad' | 'magnet';
 
 export interface RouteLeg {
   move: RouteMove;
@@ -294,7 +443,7 @@ export interface RouteLeg {
 export interface Route {
   id: 'A' | 'B' | 'C';
   name: string;
-  kind: 'high' | 'low' | 'blind';
+  kind: 'high' | 'low' | 'blind' | 'floor' | 'cable';
   from: string;
   to: string;
   via: string[];
@@ -391,6 +540,175 @@ export const ROUTES: Record<'A' | 'B' | 'C', Route> = {
       L('walk', [5.75, 0, 8.6], anc('c_door'), 'tile', "to the camera room's door"),
       L('walk', [(W_N.cam[0] + W_N.cam[1]) / 2, 0, W_N.z0 - 0.2], anc('hall_mid'), 'tile', 'out into the hall: east down it past the blinded cameras'),
       L('walk', anc('hall_mid'), anc('hall_end'), 'tile', 'hall_end'),
+    ],
+  },
+};
+
+// ---- Part 2 routes (P5-018): from the hall to the exit vent, each with the drawer, the keypad and the magnet pull ----------
+
+const V = (x: number, y: number, z: number): Vec3Tuple => [x, y, z];
+const LOBBY_N = V(11.15, 0, 5.85);
+const LOBBY_S = V(11.15, 0, 5.25);
+const BENCH_E = V(9.75, 0, 5.18);
+const BENCH_W = V(8.8, 0, 5.18);
+const OL_LOBBY = V(8.6, 0, 4.3);
+const OL_OFFICE = V(8.05, 0, 4.3);
+const DESK_EAST = V(8.0, 0, MORI_DESK.z0 - 0.14);
+const PAD_EAST = (): Vec3Tuple => anc('keypad');
+const DOOR_IN = (): Vec3Tuple => anc('ev_door');
+const sn = (a: Vec3Tuple, b: Vec3Tuple, note: string, surface: Surface = 'tile'): RouteLeg => L('sneak', a, b, surface, note);
+
+/** The hall to the office (through the lobby, under its bench, the office's lobby door, past the file rows to Mori's desk). */
+const toMoriDesk = (): RouteLeg[] => [
+  sn(anc('hall_end'), LOBBY_N, 'to the lobby door (the east camera is blind under itself)'),
+  sn(LOBBY_N, LOBBY_S, 'through it'),
+  sn(LOBBY_S, BENCH_E, 'under the waiting bench'),
+  sn(BENCH_E, BENCH_W, 'along under it'),
+  sn(BENCH_W, OL_LOBBY, "to the office's lobby door"),
+  sn(OL_LOBBY, OL_OFFICE, 'into the office'),
+  sn(OL_OFFICE, anc('office_east'), 'past the file rows by the wall'),
+  sn(anc('office_east'), DESK_EAST, "down the gap by Mori's desk"),
+  sn(DESK_EAST, anc('mori_desk'), "to his drawer: mori_desk"),
+  L('drawer', anc('mori_desk'), anc('mori_desk'), 'tile', "pull Mori's drawer open (the keypad cover tag, his notebook)"),
+];
+/** Mori's desk back to the hall (the way it came). */
+const deskToHall = (): RouteLeg[] => [
+  sn(anc('mori_desk'), DESK_EAST, 'back out of the gap'),
+  sn(DESK_EAST, anc('office_east'), 'north by the wall'),
+  sn(anc('office_east'), OL_OFFICE, "to the office's lobby door"),
+  sn(OL_OFFICE, OL_LOBBY, 'into the lobby'),
+  sn(OL_LOBBY, BENCH_W, 'to the bench'),
+  sn(BENCH_W, BENCH_E, 'under it'),
+  sn(BENCH_E, LOBBY_S, 'to the lobby door'),
+  sn(LOBBY_S, LOBBY_N, 'into the hall'),
+  sn(LOBBY_N, anc('hall_end'), 'hall_end'),
+];
+/** The hall into the evidence corridor and onto the floor east of the keypad. */
+const toPad = (): RouteLeg[] => [
+  sn(anc('hall_end'), anc('ev_corridor'), "through the hall's open wing door into the evidence corridor"),
+  sn(anc('ev_corridor'), PAD_EAST(), 'up the corridor to the floor keypad: keypad'),
+];
+/** The code on the pad (stand still on each digit), across it to the door it opened. */
+const thePad = (): RouteLeg[] => [
+  L('keypad', PAD_EAST(), PAD_EAST(), 'metal', "enter the code from Mori's page (M26) by standing on the key plates in turn: the door slides open"),
+  sn(PAD_EAST(), DOOR_IN(), 'across the pad to the open door'),
+];
+/** Out of the evidence room, back down the corridor to the hall. */
+const roomToHall = (from: Vec3Tuple): RouteLeg[] => [
+  sn(from, DOOR_IN(), 'out through the door'),
+  sn(DOOR_IN(), V(11.0, 0, 9.0), 'across the pad (the door is open: it presses nothing)'),
+  sn(V(11.0, 0, 9.0), anc('ev_corridor'), 'down the corridor'),
+  sn(anc('ev_corridor'), anc('hall_end'), 'into the hall: hall_end'),
+];
+/** The office (from its lobby door or Mori's desk) out to the hall's west end, the interrogation room, vent B, the exit vent. */
+const officeToExit = (from: Vec3Tuple): RouteLeg[] => [
+  sn(from, V(8.0, 0, 2.3), 'into the office past the file rows'),
+  sn(V(8.0, 0, 2.3), V(5.25, 0, 2.3), "west between Mori's desk and the file rows"),
+  sn(V(5.25, 0, 2.3), V(5.25, 0, 4.6), 'north past the desk island'),
+  sn(V(5.25, 0, 4.6), V(4.6, 0, W_S.z0 - 0.2), "to the office's hall door"),
+  sn(V(4.6, 0, W_S.z1 + 0.2), V(W_IH.x1 + 0.2, 0, 6.15), "out into the hall's west end (the west camera's blind ring)"),
+  sn(V(W_IH.x0 - 0.2, 0, 6.15), anc('interrogation'), 'into the interrogation room: interrogation'),
+  sn(anc('interrogation'), anc('vent_b_in'), 'to the radiator over vent B: vent_b_in'),
+  sn(anc('vent_b_in'), [0.04, 0, VENT_B.z], 'under it to the gap'),
+  L('squeeze', [0.04, 0, VENT_B.z], [-WALL - 0.04, 0, VENT_B.z], 'metal', 'out through vent B into the alley nook (a squeeze)'),
+  L('walk', [-WALL - 0.04, 0, VENT_B.z], V(-0.6, 0, 9.7), 'concrete', 'north up the nook'),
+  L('walk', V(-0.6, 0, 9.7), anc('exit_vent'), 'concrete', "to the exit vent's open grille: exit_vent (the duct to the back alley)"),
+];
+/** The hall back through the lobby and the office's lobby door (no drawer: it was pulled on the way in). */
+const hallToOffice = (): RouteLeg[] => deskToHall().slice(3).reverse().map((l) => ({ ...l, from: l.to, to: l.from, note: `back: ${l.note}` }));
+
+/**
+ * P5-018, from the hall (hall_end) to the exit vent; every route pulls Mori's drawer, enters the code on the floor keypad and
+ * pulls a capsule tube with the magnet charm, then leaves by vent B and the nook.
+ * A "the long way" (floor, quiet, slow): the lobby and the office to Mori's drawer first, back to the hall, the corridor, the
+ * keypad, the evidence room's door, along under the north shelf (out of the camera's sweep) to the corner by the fan, the floor
+ * pull at 2.5 m through the capsule locker's door grille, out, the hall, the lobby, the office, the hall's west end, the
+ * interrogation room, vent B, the nook, exit_vent.
+ * B "the ceiling tiles" (high over the corridor, quiet): the corridor, up the lagged riser in its corner (a pole) onto the valve
+ * box, north along the heating pipe under the ceiling tiles (a balance line), a drop to the keypad, the code, the floor pull
+ * from inside the door (the camera's blind ring, 2.3 m), out, the lobby, the office, Mori's drawer, on to the exit vent.
+ * C "the cable run" (high in the evidence room): the corridor, the code, inside the door, up the camera's cable conduit (a pole)
+ * onto the north shelf's top, west to the corner shelf, a sprint jump into the fan's pull chain (a swing) onto the west
+ * lockers' top, behind the evidence boxes to the capsule locker's top, the pull down through its top grille, back to the
+ * corner shelf (a jump), along the north shelf, a drop by the door, out, the lobby, the office, Mori's drawer, the exit vent.
+ */
+export const EVIDENCE_ROUTES: Record<'A' | 'B' | 'C', Route> = {
+  A: {
+    id: 'A',
+    name: 'the long way',
+    kind: 'floor',
+    from: 'hall_end',
+    to: 'exit_vent',
+    via: ['mori_desk', 'keypad', 'evidence_room', 'lockers', 'interrogation', 'vent_b_in'],
+    legs: [
+      ...toMoriDesk(),
+      ...deskToHall(),
+      ...toPad(),
+      ...thePad(),
+      sn(DOOR_IN(), anc('evidence_room'), 'into the evidence room, under its camera: evidence_room'),
+      sn(anc('evidence_room'), EV_PULL, 'west along the north shelf (out of the camera sweep) to the corner by the fan'),
+      L('magnet', EV_PULL, EV_PULL, 'tile', "the magnet pulls a capsule tube out through the capsule locker's door grille from 2.5 m: lockers"),
+      sn(EV_PULL, anc('evidence_room'), 'back along the shelf'),
+      ...roomToHall(anc('evidence_room')),
+      ...hallToOffice(),
+      ...officeToExit(OL_OFFICE),
+    ],
+  },
+  B: {
+    id: 'B',
+    name: 'the ceiling tiles',
+    kind: 'high',
+    from: 'hall_end',
+    to: 'exit_vent',
+    via: ['ev_corridor', 'b_valve', 'keypad', 'evidence_room', 'lockers', 'mori_desk', 'vent_b_in'],
+    legs: [
+      sn(anc('hall_end'), anc('ev_corridor'), "through the hall's open wing door into the evidence corridor"),
+      sn(anc('ev_corridor'), anc('b_riser'), 'to the lagged riser behind the open door'),
+      L('pole', anc('b_riser'), [EV_RISER.x - 0.07, VALVE_BOX.top, EV_RISER.z], 'cloth', "up the lagged heating riser in the corridor's corner (a pole)"),
+      L('mantle', [EV_RISER.x - 0.07, VALVE_BOX.top, EV_RISER.z], anc('b_valve'), 'cloth', 'onto the valve box'),
+      L('balance', anc('b_valve'), anc('b_pipe_end'), 'cloth', 'north along the heating pipe under the ceiling tiles (a balance line, quiet)'),
+      L('drop', anc('b_pipe_end'), V(EV_PIPE.x, 0, EV_PIPE.z1 + 0.06), 'tile', "off the pipe's end: a drop to the keypad"),
+      sn(V(EV_PIPE.x, 0, EV_PIPE.z1 + 0.06), PAD_EAST(), 'to the pad: keypad'),
+      ...thePad(),
+      sn(DOOR_IN(), anc('evidence_room'), 'inside the door, under its camera: evidence_room'),
+      L('magnet', anc('evidence_room'), anc('evidence_room'), 'tile', "the magnet pulls a capsule tube out through the capsule locker's door grille from 2.3 m: lockers"),
+      ...roomToHall(anc('evidence_room')),
+      ...toMoriDesk(),
+      sn(anc('mori_desk'), DESK_EAST, "out of the gap by Mori's desk"),
+      ...officeToExit(DESK_EAST),
+    ],
+  },
+  C: {
+    id: 'C',
+    name: 'the cable run',
+    kind: 'cable',
+    from: 'hall_end',
+    to: 'exit_vent',
+    via: ['ev_corridor', 'keypad', 'evidence_room', 'c_shelf', 'c_shelf_nw', 'c_lockers_top', 'c_cap_top', 'lockers', 'mori_desk', 'vent_b_in'],
+    legs: [
+      ...toPad(),
+      ...thePad(),
+      sn(DOOR_IN(), anc('evidence_room'), 'inside the door, under its camera: evidence_room'),
+      sn(anc('evidence_room'), [EV_CONDUIT.x, 0, EV_CONDUIT.z - 0.06], "to the camera's cable conduit"),
+      L('pole', [EV_CONDUIT.x, 0, EV_CONDUIT.z - 0.06], [EV_CONDUIT.x, SHELF_N.top, EV_CONDUIT.z - 0.06], 'metal', "up the camera's cable conduit (a pole: the cable run)"),
+      L('mantle', [EV_CONDUIT.x, SHELF_N.top, EV_CONDUIT.z - 0.06], anc('c_shelf'), 'metal', "onto the north shelf's top: c_shelf"),
+      sn(anc('c_shelf'), V(FAN_EV.x, SHELF_N.top, 10.78), 'west along the shelf top (out of the camera sweep)', 'metal'),
+      sn(V(FAN_EV.x, SHELF_N.top, 10.78), anc('c_shelf_nw'), "south to the corner shelf's end: c_shelf_nw", 'metal'),
+      L('swing', anc('c_shelf_nw'), anc('c_lockers_top'), 'metal', "a sprint jump into the fan's pull chain, a swing, let go onto the west lockers' top: c_lockers_top"),
+      sn(anc('c_lockers_top'), V(6.98, LOCKER.top, 7.6), 'south behind the evidence boxes', 'metal'),
+      sn(V(6.98, LOCKER.top, 7.6), anc('c_cap_top'), "east to the capsule locker's top: c_cap_top", 'metal'),
+      L('magnet', anc('c_cap_top'), anc('c_cap_top'), 'metal', "the magnet pulls a capsule tube up through the top grille: lockers"),
+      sn(anc('c_cap_top'), V(6.88, LOCKER.top, 7.6), 'back west behind the boxes', 'metal'),
+      sn(V(6.88, LOCKER.top, 7.6), V(6.88, LOCKER.top, LOCKERS_W.z1 - 0.08), "north to the lockers' end", 'metal'),
+      L('jump', V(6.88, LOCKER.top, LOCKERS_W.z1 - 0.08), V(6.88, SHELF_NW.top, SHELF_NW.z0 + 0.12), 'metal', 'a jump past the chain up onto the corner shelf'),
+      sn(V(6.88, SHELF_NW.top, SHELF_NW.z0 + 0.12), V(6.9, SHELF_N.top, 10.78), 'north on it', 'metal'),
+      sn(V(6.9, SHELF_N.top, 10.78), V(8.9, SHELF_N.top, 10.78), 'east along the north shelf', 'metal'),
+      L('drop', V(8.9, SHELF_N.top, 10.78), V(8.9, 0, 10.4), 'tile', 'a drop by the door (the camera blind under itself)'),
+      sn(V(8.9, 0, 10.4), anc('evidence_room'), 'to the door: evidence_room'),
+      ...roomToHall(anc('evidence_room')),
+      ...toMoriDesk(),
+      sn(anc('mori_desk'), DESK_EAST, "out of the gap by Mori's desk"),
+      ...officeToExit(DESK_EAST),
     ],
   },
 };

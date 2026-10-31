@@ -64,6 +64,8 @@ export const REGION_LOADERS: Record<string, () => Promise<RegionModule>> = {
   conn_den_kitchen: () => import('./connectors/denKitchen').then((m) => m.connDenKitchen),
   // P5-013: the sento's sump outflow to the storm drains' reach.
   conn_sento_drains: () => import('./connectors/sentoDrains').then((m) => m.connSentoDrains),
+  // P5-018: the koban's exit vent to the back alley's wall vent.
+  conn_koban_alley: () => import('./connectors/kobanAlley').then((m) => m.connKobanAlley),
 };
 
 export const knownRegionIds = (): string[] => Object.keys(REGION_LOADERS);
