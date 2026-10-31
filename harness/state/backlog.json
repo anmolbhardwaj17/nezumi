@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-31T06:02:28.749Z",
+  "updated": "2026-10-31T07:14:25.543Z",
   "phases": [
     {
       "id": "P0",
@@ -14477,10 +14477,29 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-10-31T06:02:28.705Z"
+      "created": "2026-10-31T06:02:28.705Z",
+      "started": "2026-10-31T07:14:25.504Z"
+    },
+    {
+      "id": "P5-073",
+      "phase": "P5",
+      "title": "M33_070 line does not match how the patrol pairs walk",
+      "desc": "From P5-014: M33_070 'Pairs split at the corner' does not match the fortress pairs, which walk together and the pacer looks along its next leg at a corner. Rewrite the line in character (Ginko handler) to match, keep its trigger, update the voice request.",
+      "accept": [
+        "voice request for vo_M33_070 updated via assets.mjs"
+      ],
+      "deps": [],
+      "agent": "content-writer",
+      "priority": 3,
+      "kind": "content",
+      "status": "doing",
+      "attempts": 1,
+      "notes": [],
+      "created": "2026-10-31T07:14:04.386Z",
+      "started": "2026-10-31T07:14:25.543Z"
     }
   ]
 }

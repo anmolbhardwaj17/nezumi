@@ -1712,3 +1712,6 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-31 11:32 [P5-071] done: Block row was in the data but clipped below Dodge at 720p; bindings rows tightened so all 13 fit, menu lists fade at the edge with rows out of view; settingsPages.test.ts (3 tests). Verifier on e0f214cd: ui_bindings and ui_bindings_block shots read, Block rebound to Z persists in nezumi.bindings, ui scenarios ok, quick 43/43 ok, M01 M02 M10 M18 M20 M31 ok.
 - 2026-10-31 11:32 [P5-070] done: regionRuntime warmPlayerParts compiles player.warmParts after render.warm on plain load and quality change. Verifier on e0f214cd: shield_lab 53->53 and shield_warm_low 43->43, 0 programs at first guard-up; region_leak 97 unchanged, kitchen 85 flat, loading_m01_m02 0 made; quick ok; 6 missions ok.
 - 2026-10-31 11:32 [P5-072] added: Gadget and Block share LB and right mouse by default
+- 2026-10-31 12:44 [P5-073] added: M33_070 line does not match how the patrol pairs walk
+- 2026-10-31 12:44 [P5-072] start (attempt 1): Gadget and Block share LB and right mouse by default
+- 2026-10-31 12:44 [P5-073] start (attempt 1): M33_070 line does not match how the patrol pairs walk
