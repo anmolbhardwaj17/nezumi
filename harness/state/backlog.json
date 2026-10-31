@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-31T10:56:14.996Z",
+  "updated": "2026-10-31T11:39:47.984Z",
   "phases": [
     {
       "id": "P0",
@@ -14555,11 +14555,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-31T09:07:45.982Z",
-      "started": "2026-10-31T10:01:24.473Z"
+      "started": "2026-10-31T10:01:24.473Z",
+      "done": "2026-10-31T11:39:47.839Z",
+      "summary": "Cause: the P2-065 look-up rule heard Haru's first walking step on the steel cabinet (1.96 m noise, 1 m+ above his feet), and windows were 3.5 to 7 s. Fix: 7 to 9.5 s counting, clock reset to a full 7 s after a noise or sighting, counting.why/left and ai:glance why, HUD watch meter (counting/looking up/heard/saw with bar and seconds), deeper bow and chin lift, plain step text, hint and Ginko lines. Verifier on ecd355ea: m11_plant_window window 9.16 s sneak 3.07 s planted with 4.84 s left, loud step look-up 0.02 s with HUD reason, M11 3/3, 21/21 missions ok, 10 HUD and AI scenarios ok, mobile meter readable.",
+      "commit": "802eb532"
     },
     {
       "id": "P5-075",
@@ -14575,7 +14578,9 @@
       "kind": "mentor",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "Also do in this M11 pass (P5-074 verifier polish): give the watch meter's seconds number a unit or label ('4 s left'), and use the {sneak} key glyph in the M11 hint like {interact}. Mind the tall left HUD stack at 844x390."
+      ],
       "created": "2026-10-31T09:07:46.029Z"
     },
     {
