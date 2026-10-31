@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-31T07:30:13.324Z",
+  "updated": "2026-10-31T07:51:07.830Z",
   "phases": [
     {
       "id": "P0",
@@ -12785,13 +12785,16 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "Cast from P5-001: Denki in person at storm_drains.entrance_grate during the opening objective (M33_010 to M33_037), then offscreen radio (M33_170, M33_220); Ginko handler. Emit events in M33.json _events incl. block_hint, shield_given, grunt_waking (last 3 s of stun), body_found."
       ],
       "created": "2026-10-29T09:15:36.399Z",
-      "started": "2026-10-31T05:41:28.233Z"
+      "started": "2026-10-31T05:41:28.233Z",
+      "done": "2026-10-31T07:51:07.742Z",
+      "summary": "M33 def, script, solution and routes, three cheese, cp_gate cp_room cp_channel, takeProp host hook for region props, Gori as the sixth rat, m33_takedown, m33_bulky, m33_fight_pair. Verifier on fdd17a34: M33 3/3 (184 to 232 s, 0 detections), 21 lines 0 absent, triggers OK, save cheese 55 S no_takedowns bottlecap_shield, fight_pair 5/5 on final tree, stun wakes 29.98 s, lightcheck 0 borderline; shared replay 20/20 missions ok.",
+      "commit": "8190b5df"
     },
     {
       "id": "P5-015",
@@ -14506,6 +14509,23 @@
       "done": "2026-10-31T07:15:02.970Z",
       "summary": "M33_070 now: 'Pairs walk together. The pacer looks along its next leg at a corner. Move behind that gaze.' id, speaker, trigger unchanged; vo_M33_070 request text updated. Both files parse.",
       "commit": "c9f73b45"
+    },
+    {
+      "id": "P7-127",
+      "phase": "P7",
+      "title": "Polish: M33 Gonzo's Ledger",
+      "desc": "From the P5-014 verifier: (1) shield slot shows at step 1 while Denki is still handing it over (M33_start.png): show it on shield_given; (2) M33_070 (pair_near) plays mid-fight and as the gate step ends (M33_beat3_strip, m33_fight_block): fire it before the yard, not in a fight; (3) m33_takedown_prompt and _down: a trash bag fills the frame and dither-fades the takedown pose, nudge the bag or the camera; (4) junk gate and ledger room beat shots are the dimmest (gate objective shot 0.090 in 1 of 5 builder runs).",
+      "accept": [
+        "verify --mission M33 passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 4,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-31T07:51:07.830Z"
     }
   ]
 }

@@ -1717,3 +1717,5 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-31 12:44 [P5-073] start (attempt 1): M33_070 line does not match how the patrol pairs walk
 - 2026-10-31 12:45 [P5-073] done: M33_070 now: 'Pairs walk together. The pacer looks along its next leg at a corner. Move behind that gaze.' id, speaker, trigger unchanged; vo_M33_070 request text updated. Both files parse.
 - 2026-10-31 13:00 [P5-015] start (attempt 1): Heist toolkit: keypad, desk drawers, either-order objectives and entry choice
+- 2026-10-31 13:21 [P5-014] done: M33 def, script, solution and routes, three cheese, cp_gate cp_room cp_channel, takeProp host hook for region props, Gori as the sixth rat, m33_takedown, m33_bulky, m33_fight_pair. Verifier on fdd17a34: M33 3/3 (184 to 232 s, 0 detections), 21 lines 0 absent, triggers OK, save cheese 55 S no_takedowns bottlecap_shield, fight_pair 5/5 on final tree, stun wakes 29.98 s, lightcheck 0 borderline; shared replay 20/20 missions ok.
+- 2026-10-31 13:21 [P7-127] added: Polish: M33 Gonzo's Ledger
