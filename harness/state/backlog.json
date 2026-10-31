@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-31T03:41:22.336Z",
+  "updated": "2026-10-31T03:41:53.069Z",
   "phases": [
     {
       "id": "P0",
@@ -14298,11 +14298,14 @@
       "agent": "builder",
       "priority": 3,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-31T02:18:00.404Z",
-      "started": "2026-10-31T02:49:36.252Z"
+      "started": "2026-10-31T02:49:36.252Z",
+      "done": "2026-10-31T03:41:53.013Z",
+      "summary": "HUD gadget chip reads the player runtime gadget (slotGadget). Verifier on de13fabd: hud_lent_gadget shot shows BOTTLE-CAP SHIELD [Q] with save slot thread_line, back to THREAD-LINE [G] after; M18 ok.",
+      "commit": "0d642bd8"
     },
     {
       "id": "P7-124",
@@ -14336,11 +14339,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-31T02:49:26.844Z",
-      "started": "2026-10-31T02:49:36.213Z"
+      "started": "2026-10-31T02:49:36.213Z",
+      "done": "2026-10-31T03:41:52.961Z",
+      "summary": "Bindings got BINDINGS_VERSION 2 and BINDING_MIGRATIONS (bindingMigrate.ts, 8 tests): squeak on Q moves to V, or is left keyless with a one time notice if V is taken. Verifier on de13fabd: unit tests read, ui_bindings_migrate shot read, ui scenarios ok, M09 M16 M17 M10 M18 M31 ok.",
+      "commit": "0d642bd8"
     },
     {
       "id": "P7-125",
@@ -14402,6 +14408,25 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-10-31T03:41:09.266Z"
+    },
+    {
+      "id": "P5-071",
+      "phase": "P5",
+      "title": "Block has no row on the Key bindings screen",
+      "desc": "From the P5-068 verifier: the Key bindings list ends at Dodge, so Block (Q, RMB, LB) cannot be rebound, though GAME.md says it is rebindable and the migration notice says 'Q is Block now ... Pick one below'. Add the Block row (and check every action in the actions list has a row), and fix the list clipping from P7-124 if cheap.",
+      "accept": [
+        "ui_bindings shot shows a Block row, rebinding it works and persists (scenario quoted)",
+        "a unit test asserts every rebindable action has a bindings row",
+        "ui scenarios in quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-31T03:41:53.069Z"
     }
   ]
 }

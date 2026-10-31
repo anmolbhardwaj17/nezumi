@@ -1700,3 +1700,6 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-31 08:46 [P5-069] start (attempt 1): connector_kitchen_pipe: kitchen hand-over compiles 1 program on first use (basic material)
 - 2026-10-31 09:11 [P5-070] added: Warm the hidden shield arc on a plain load
 - 2026-10-31 09:11 [P5-013] start (attempt 1): Region storm_drains part 2: junk gate, fortress, ledger room and the channel to the sento (M33, M38)
+- 2026-10-31 09:11 [P5-068] done: Bindings got BINDINGS_VERSION 2 and BINDING_MIGRATIONS (bindingMigrate.ts, 8 tests): squeak on Q moves to V, or is left keyless with a one time notice if V is taken. Verifier on de13fabd: unit tests read, ui_bindings_migrate shot read, ui scenarios ok, M09 M16 M17 M10 M18 M31 ok.
+- 2026-10-31 09:11 [P5-067] done: HUD gadget chip reads the player runtime gadget (slotGadget). Verifier on de13fabd: hud_lent_gadget shot shows BOTTLE-CAP SHIELD [Q] with save slot thread_line, back to THREAD-LINE [G] after; M18 ok.
+- 2026-10-31 09:11 [P5-071] added: Block has no row on the Key bindings screen
