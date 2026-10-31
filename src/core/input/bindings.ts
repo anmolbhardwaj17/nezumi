@@ -236,6 +236,12 @@ function parseBinding(raw: unknown): Binding | null {
   return null;
 }
 
+/**
+ * Version of the stored overrides (`{v, overrides}`). P5-068: 2 since block took Q and squeak moved to V (P5-012); a
+ * version 1 file is upgraded by `migrateBindings` (bindingMigrate.ts) when it loads.
+ */
+export const BINDINGS_VERSION = 2;
+
 /** Overrides persist as JSON: only actions the user changed. */
 export function serializeBindings(m: BindingMap): string {
   const def = defaultBindings();
@@ -243,31 +249,49 @@ export function serializeBindings(m: BindingMap): string {
   for (const a of [...BUTTON_ACTIONS, ...AXIS_ACTIONS]) {
     if (JSON.stringify(m[a]) !== JSON.stringify(def[a])) out[a] = m[a] as Binding[];
   }
-  return JSON.stringify({ v: 1, overrides: out });
+  return JSON.stringify({ v: BINDINGS_VERSION, overrides: out });
 }
 
 /**
- * Parses saved overrides on top of defaults. Never throws: unknown actions, wrong-kind bindings
- * and malformed entries are dropped, and an action left with no valid bindings keeps its defaults.
+ * P5-068: a gameplay button action may be stored with no binding at all (`[]`: unbound, the bindings migration leaves
+ * squeak so when its new key is taken). Movement, the camera, pause and the menu actions never: an empty list keeps them.
  */
-export function parseBindings(json: string | null | undefined): BindingMap {
-  const m = defaultBindings();
-  if (!json) return m;
+const mayBeUnbound = (a: ActionId): boolean => ACTION_DEFS[a].kind === 'button' && a !== 'pause' && !a.startsWith('ui_');
+
+/**
+ * The valid overrides in stored JSON (only the actions it names with at least one usable binding, or an empty list where
+ * `mayBeUnbound`), or null when it is not an overrides file. Never throws.
+ */
+export function parseOverrides(json: string | null | undefined): Partial<Record<ActionId, Binding[]>> | null {
+  if (!json) return null;
   let data: unknown;
   try {
     data = JSON.parse(json);
   } catch {
-    return m;
+    return null;
   }
   const overrides = (data as { overrides?: unknown } | null)?.overrides;
-  if (typeof overrides !== 'object' || overrides === null) return m;
+  if (typeof overrides !== 'object' || overrides === null) return null;
+  const out: Partial<Record<ActionId, Binding[]>> = {};
   for (const [name, list] of Object.entries(overrides)) {
     if (!isActionId(name) || !Array.isArray(list)) continue;
     const wantButton = ACTION_DEFS[name].kind === 'button';
     const ok = list
       .map(parseBinding)
       .filter((b): b is Binding => b !== null && (b.type === 'button') === wantButton);
-    if (ok.length > 0) (m as Record<ActionId, Binding[]>)[name] = ok;
+    if (ok.length > 0 || (list.length === 0 && mayBeUnbound(name))) out[name] = ok;
   }
+  return out;
+}
+
+/**
+ * Parses saved overrides on top of defaults. Never throws: unknown actions, wrong-kind bindings
+ * and malformed entries are dropped, and an action left with no valid bindings keeps its defaults (a stored empty list
+ * unbinds a gameplay button action, see `parseOverrides`). The version is not checked here: `loadBindings` migrates.
+ */
+export function parseBindings(json: string | null | undefined): BindingMap {
+  const m = defaultBindings();
+  const overrides = parseOverrides(json);
+  if (overrides) for (const [name, list] of Object.entries(overrides)) (m as Record<string, Binding[]>)[name] = list;
   return m;
 }

@@ -1,4 +1,4 @@
-import { actionLabel, actionName, applyRebind, defaultBindings, primarySource, REBINDABLE_ACTIONS, saveBindings, type InputManager, type RebindableAction } from '../../core/input';
+import { actionLabel, actionName, applyRebind, defaultBindings, primarySource, REBINDABLE_ACTIONS, saveBindings, takeBindingNotice, type InputManager, type RebindableAction } from '../../core/input';
 import type { FullscreenController } from '../fullscreen';
 import { CAMERA_FOLLOW_MODES, prefersReducedMotion, QUALITY_NAMES, SENSITIVITY_RANGE, SUBTITLE_SIZES, type CameraFollowMode, type SettingsStore } from '../../core/settings';
 import type { MenuItem, MenuPage, MenuStack, PageFactory } from './model';
@@ -10,6 +10,8 @@ export interface SettingsServices {
   input: Pick<InputManager, 'getBindings' | 'setBindings'> & { readonly padFamily?: InputManager['padFamily'] };
   /** Waits for the next key or pad button (the menu shell shows the banner). `null` means cancelled. */
   capture(text: string, done: (source: string | null) => void): void;
+  /** P5-068: takes the bindings migration's one time notice (default: `takeBindingNotice` on localStorage). */
+  bindingNotice?: () => string;
   /** P2B-025: the reduced motion preference now (default: the browser's media query). */
   reducedMotion?: () => boolean;
   /** Fullscreen on and off (P2-075). Without it the row is not shown (art bench). */
@@ -84,12 +86,19 @@ export function settingsRoot(svc: SettingsServices, stack: () => MenuStack, kick
   });
 
   const bindings: PageFactory = () => {
+    // P5-068: the line an old bindings file's upgrade left (a key it had to take away), once, the first time the page opens.
+    if (!migrationSeen) {
+      migrationSeen = true;
+      const n = (svc.bindingNotice ?? takeBindingNotice)();
+      if (n) notice = n;
+    }
     const rows = REBINDABLE_ACTIONS.map(
       (a): MenuItem => ({
         kind: 'rebind',
         id: `bind_${a}`,
         label: actionName(a),
-        keyLabel: () => actionLabel(svc.input.getBindings(), a, 'keyboard'),
+        // P5-068: a key the bindings migration had to take away shows None (not the pad button's name in a key cap).
+        keyLabel: () => (primarySource(svc.input.getBindings(), a, 'keyboard') ? actionLabel(svc.input.getBindings(), a, 'keyboard') : 'None'),
         padLabel: () => actionLabel(svc.input.getBindings(), a, svc.input.padFamily ?? 'xbox'),
         keySource: () => primarySource(svc.input.getBindings(), a, 'keyboard'),
         padSource: () => primarySource(svc.input.getBindings(), a, 'gamepad'),
@@ -118,6 +127,7 @@ export function settingsRoot(svc: SettingsServices, stack: () => MenuStack, kick
     };
   };
   let notice = '';
+  let migrationSeen = false;
   const beginRebind = (a: RebindableAction): void => {
     notice = '';
     svc.capture(`Press a key or button for ${actionName(a)}. Esc cancels.`, (source) => {

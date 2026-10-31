@@ -54,6 +54,11 @@ export interface HudSource {
   imageUrl(id: string): string | null;
   /** P4-010: the player is not Haru (young Tetsu in a flashback): no gadget chip and no throw chip. */
   loadoutLocked?(): boolean;
+  /**
+   * P5-067: the gadget in the player's slot now (`RegionRuntime.slotGadget`: a mission's lent gadget wins over the save),
+   * null for none, undefined with no player (or no source): the chip then reads the save's equipped gadget.
+   */
+  gadget?(): string | null | undefined;
   /** P4-007: the ready throwable and the throws of it left on this job (of `max`), or null: the throw chip. */
   throwable?(): { id: string; left: number; max: number } | null;
   /** 0 dark to 1 lit: the player's 10 Hz light sample (`RegionRuntime.playerLight`). */
@@ -747,8 +752,9 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
       buffChip.title = buff ? buffText(buff.dish) : '';
       if (buff) buffChip.append(hudChip(src.imageUrl(`icon_dish_${buff.dish}`) ?? src.imageUrl('icon_buff'), `${dishName(buff.dish)} ${buff.grade}`, { cls: 'hud-buff-chip', alt: 'Dish buff' }));
     }
-    const gs = src.save.get().gadgets;
-    const gadget = src.loadoutLocked?.() ? null : equippedGadget(gs);
+    // P5-067: the slot's gadget from the player (a mission's lent shield or Thread-Line), the save's only with no player.
+    const live = src.gadget?.();
+    const gadget = src.loadoutLocked?.() ? null : live !== undefined ? live : equippedGadget(src.save.get().gadgets);
     const gk = gadget ? `${gadget}:${glyphs.promptKey}` : '';
     if (gk !== gadgetKey) {
       gadgetKey = gk;
@@ -1296,6 +1302,8 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
         carry: carryChip.textContent,
         buff: buffChip.textContent,
         gadget: gadgetChip.textContent || null,
+        // P5-067: the chip's gadget id and its button glyph (the shield shows block's, the Thread-Line the gadget button's).
+        gadgetChip: gadgetKey ? { id: gadgetKey.split(':')[0] ?? null, glyph: gadgetChip.querySelector<HTMLElement>('.glyph')?.getAttribute('aria-label') ?? null } : null,
         // P4-007: the throw chip (the ready throwable, the throws left of it, the button); none while the loadout is locked (young Tetsu).
         throwChip: throwShown ? { ...throwShown, text: throwChip.textContent, glyph: throwChip.querySelector<HTMLElement>('.glyph')?.getAttribute('aria-label') ?? null } : null,
         loadoutLocked: src.loadoutLocked?.() === true,

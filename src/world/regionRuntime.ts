@@ -3560,6 +3560,14 @@ export class RegionRuntime {
     return this.player ? loadoutFor(this.player.model.params.id, null, null).locked : false;
   }
 
+  /**
+   * P5-067: the gadget in the player's slot now (a mission's lent gadget wins over the save: the shield M33, M38 and M40
+   * force, M18's Thread-Line; null for young Tetsu), or undefined with no player (the HUD then reads the save).
+   */
+  get slotGadget(): string | null | undefined {
+    return this.player ? this.player.equippedGadget : undefined;
+  }
+
   /** P7-098: the rat model built with the next region in the background, taken by its player at the load. */
   private prebuiltRat: { built: BuiltRegion; model: RatModel } | null = null;
 

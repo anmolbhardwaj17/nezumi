@@ -625,6 +625,8 @@ async function boot(): Promise<void> {
     player: () => regions.playerSnapshot() ?? null,
     // P4-010: playing as young Tetsu there is no gadget or throw chip (his slots are empty; the save keeps Haru's).
     loadoutLocked: () => regions.loadoutLocked,
+    // P5-067: the gadget chip shows the gadget in the player's slot (a mission's lent one), not only the save's.
+    gadget: () => regions.slotGadget,
     // P4-007: the throw chip: the ready throwable, the throws left of it (none for young Tetsu).
     throwable: () => regions.throwItem(),
     lightLevel: () => regions.playerLight(),

@@ -3128,6 +3128,42 @@
    ]
   },
   {
+   "name": "ui_bindings_migrate",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "eval": "(localStorage.setItem('nezumi.bindings', \"{\\\"v\\\": 1, \\\"overrides\\\": {\\\"interact\\\": [{\\\"type\\\": \\\"button\\\", \\\"source\\\": \\\"key:KeyV\\\"}, {\\\"type\\\": \\\"button\\\", \\\"source\\\": \\\"pad:b2\\\"}]}}\"), localStorage.removeItem('nezumi.bindings.notice'), true)"
+    },
+    {
+     "reload": true
+    },
+    {
+     "wait": 800
+    },
+    {
+     "script": "harness/verify/scripts/ui_bindings_migrate.js",
+     "timeout": 90000
+    }
+   ],
+   "_note": "P5-068: an old (version 1) key bindings file with Interact on V (squeak was Q) is upgraded at boot to version 2: Interact keeps V, Block has Q, Squeak shows None and keeps pad B, no key on two verbs; the Key bindings page shows the notice (shot ui_bindings_migrate_notice), used up from storage so a reload never shows it again, and up until Squeak is given a key (K)."
+  },
+  {
+   "name": "hud_lent_gadget",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/hud_lent_gadget.js",
+     "timeout": 120000
+    }
+   ],
+   "_note": "P5-067: the HUD gadget chip reads the player's slot. The save has the Thread-Line equipped (the shield owned too); the debug mission SHIELDLAB lends the bottle-cap shield like M33, M38 and M40: the slot holds the shield, the save stays Thread-Line, the chip reads Bottle-cap Shield with block's Q (shot hud_lent_gadget_shield). After the mission a plain combat_lab load shows the Thread-Line chip with G (shot hud_lent_gadget_after)."
+  },
+  {
    "name": "ui_gamepad",
    "steps": [
     {
