@@ -9,6 +9,8 @@ export const M11 = {
   doors: 'm11_doors',
   rows: 'm11_rows',
   duct: 'm11_duct',
+  /** P5-075: along the duct to its open end over the staff room (the drop onto the cabinet). */
+  crawl: 'm11_crawl',
   box: 'm11_box',
   exit: 'm11_exit',
   end: 'm11_end',
@@ -19,6 +21,7 @@ export const BEAT_OF: Record<string, number> = {
   [M11.doors]: 1,
   [M11.rows]: 2,
   [M11.duct]: 3,
+  [M11.crawl]: 3,
   [M11.box]: 4,
   [M11.exit]: 5,
   [M11.end]: 5,

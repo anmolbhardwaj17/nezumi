@@ -27,6 +27,7 @@ import {
   PACHINKO_ID,
   QUIET_AFTER,
   ROWS_X,
+  staffDuctGoal,
   THIEF_ID,
   PICKUP,
   thiefAfterGrab,
@@ -153,6 +154,8 @@ export function createM20Script(host: MissionScriptHost): MissionScript {
   let pickPending = false;
   let startFeet: Vec3Tuple | null = null;
   // The ambush: when and where it caught him (this load), the stare down's end, the grunts beaten.
+  /** P5-075: the duct goal the marker and hint show now (null: the step's own). */
+  let ductShown: ReturnType<typeof staffDuctGoal> = null;
   let ambushAt: number | null = null;
   let ambushFeet: Vec3Tuple | null = null;
   // Seconds every grunt still standing has been at least `AMBUSH.flee` m off (he ran).
@@ -505,6 +508,13 @@ export function createM20Script(host: MissionScriptHost): MissionScript {
     const now = host.elapsed();
     if (cur === M20.staff && startFeet && flat(feet, startFeet) >= QUIET_AFTER) once(EV.quiet);
     if ((cur === M20.staff || cur === M20.ambush) && ambushAt === null && !done(M20.ambush) && inBack(feet)) startAmbush(feet);
+    // P5-075: through the duct, the marker and hint follow it (its lit end, then the room's floor), not the door below.
+    const ductGoal = cur === M20.staff ? staffDuctGoal(feet) : null;
+    if (ductGoal !== ductShown) {
+      ductShown = ductGoal;
+      host.setMarker(ductGoal ? [...ductGoal.at] : null);
+      host.setHint?.(ductGoal ? ductGoal.hint : null);
+    }
     if (cur === M20.staff && ambushAt !== null && (ambushLinesDone || now - ambushAt >= AMBUSH.openMax)) host.complete(M20.staff);
     if (cur === M20.ambush && grabAt !== null && (grabLinesDone || now - grabAt >= AMBUSH.grabMax)) host.complete(M20.ambush);
     if (cur === M20.ambush && ambushAt !== null && ambushFeet && !grabbed) {
@@ -560,7 +570,7 @@ export function createM20Script(host: MissionScriptHost): MissionScript {
         splashAt = null;
         host.bus.emit('sfx:play', { id: 'sfx_thief_drain_dive', pos: [0.48, 0, 0.55] });
       }
-      if (!(grabbed && !done(M20.chase)) && cur !== M20.chase && cur !== M20.alley) host.setMarker(null);
+      if (!ductShown && !(grabbed && !done(M20.chase)) && cur !== M20.chase && cur !== M20.alley) host.setMarker(null);
       // The opening first, then "Staff room next" (the instruction would jump the queue ahead of it).
       if (cur === M20.staff && !said.has('beat:1') && (openDone || now - enteredAt > 14)) {
         said.add('beat:1');

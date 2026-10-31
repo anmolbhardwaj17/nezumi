@@ -35,10 +35,10 @@ describe('M11 def (P3-030)', () => {
 
   it('is a valid objective graph: the five beats of missions.json in order, ending with the talk at the back exit', () => {
     expect(validateObjectives(m.objectives)).toEqual([]);
-    expect(m.objectives.map((o) => o.id)).toEqual([M11.doors, M11.rows, M11.duct, M11.box, M11.exit, M11.end]);
+    expect(m.objectives.map((o) => o.id)).toEqual([M11.doors, M11.rows, M11.duct, M11.crawl, M11.box, M11.exit, M11.end]);
     expect(design?.beats).toHaveLength(5);
     expect(design?.moved_in.beats).toHaveLength(1);
-    expect(m.objectives.map((o) => BEAT_OF[o.id])).toEqual([1, 2, 3, 4, 5, 5]);
+    expect(m.objectives.map((o) => BEAT_OF[o.id])).toEqual([1, 2, 3, 3, 4, 5, 5]);
     expect(m.objectives.filter((o) => o.optional)).toEqual([]);
     expect(m.objectives.at(-1)).toMatchObject({ id: M11.end, type: 'talk', dialogue: FINALE_ID, auto: true });
   });
@@ -102,7 +102,7 @@ describe('M11 def (P3-030)', () => {
     const link = (via: string, to: string) => ({ to, via, pos: [0, 0, 0] as [number, number, number] });
     expect(gate(link('pachinko_entrance', 'pachinko'), { done: [], active: [M11.doors] })).toBe(true);
     expect(gate(link('entrance', 'shotengai'), { done: [M11.doors], active: [M11.rows] })).toBe(false);
-    expect(gate(link('back_exit', 'back_alley'), { done: [M11.doors, M11.rows, M11.duct, M11.box], active: [M11.exit] })).toBe(false);
+    expect(gate(link('back_exit', 'back_alley'), { done: [M11.doors, M11.rows, M11.duct, M11.crawl, M11.box], active: [M11.exit] })).toBe(false);
   });
 
   it('the drop: the bagman sees it unless he counts with his head down, calm on his seat', () => {

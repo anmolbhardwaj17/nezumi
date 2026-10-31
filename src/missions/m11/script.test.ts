@@ -118,7 +118,7 @@ describe('M11 director (P3-030)', () => {
     a.bus.emit('mission:event', { type: 'camera_off', data: { by: CAMERA_ID } });
     expect(a.st.kept.has(KEEP.camCut)).toBe(true);
     a.script.dispose();
-    const b = setup({ current: M11.exit, region: 'pachinko', done: [M11.doors, M11.rows, M11.duct, M11.box], kept: [KEEP.camCut, KEEP.ran], fresh: false });
+    const b = setup({ current: M11.exit, region: 'pachinko', done: [M11.doors, M11.rows, M11.duct, M11.crawl, M11.box], kept: [KEEP.camCut, KEEP.ran], fresh: false });
     b.script.step(1 / 60);
     expect(b.st.spawned.find((s) => s.id === CAMERA_ID)).toMatchObject({ cut: true });
     expect(b.st.carrying).toBeNull();
@@ -127,7 +127,7 @@ describe('M11 director (P3-030)', () => {
   });
 
   it('the drop: in while he counts with his head down; under his eyes it is the capsule rule catch', () => {
-    const ok = setup({ current: M11.box, region: 'pachinko', done: [M11.doors, M11.rows, M11.duct] });
+    const ok = setup({ current: M11.box, region: 'pachinko', done: [M11.doors, M11.rows, M11.duct, M11.crawl] });
     ok.st.feet = [DROP.pos[0] + 0.12, DROP.pos[1], DROP.pos[2]];
     ok.script.step(1 / 60);
     ok.st.guards = [bagman(true)];
@@ -141,7 +141,7 @@ describe('M11 director (P3-030)', () => {
     expect(ok.events.some((e) => e.type === 'capsule_seen')).toBe(false);
     ok.script.dispose();
 
-    const seen = setup({ current: M11.box, region: 'pachinko', done: [M11.doors, M11.rows, M11.duct] });
+    const seen = setup({ current: M11.box, region: 'pachinko', done: [M11.doors, M11.rows, M11.duct, M11.crawl] });
     seen.script.step(1 / 60);
     seen.st.guards = [bagman(false)];
     seen.st.inter.get(DROP.id)?.use?.();

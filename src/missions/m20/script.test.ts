@@ -7,7 +7,8 @@ import { PACHINKO_ANCHORS } from '../../world/regions/pachinko/layout';
 import type { MissionScriptHost } from '../runtime/def';
 import { scriptHostDefaults } from '../runtime/testHost';
 import { CAPSULE } from '../m04/capsule';
-import { AMBUSH, EV, FIVE_HITS, GRUNT_IDS, KEEP, M20, THIEF_ID } from './data';
+import { DUCT } from '../../world/regions/pachinko/layout';
+import { AMBUSH, DUCT_STEP, EV, FIVE_HITS, GRUNT_IDS, KEEP, M20, staffDuctGoal, THIEF_ID } from './data';
 import { createM20Script, GOT_AWAY } from './script';
 
 /** A fake host for the M20 director: the region, the objective, the rat's feet and mouth, the rivals, what the script did. */
@@ -31,6 +32,7 @@ function setup(opts: { current?: string; region?: string; done?: string[]; kept?
     mouth: null as string | null,
     floor: [] as PropSpec[],
     marker: null as Vec3Tuple | null,
+    hint: null as string | null,
   };
   const anchors = { ...PACHINKO_ANCHORS, ...BACK_ALLEY_ANCHORS } as Record<string, { pos: Vec3Tuple }>;
   const host: MissionScriptHost = {
@@ -81,6 +83,9 @@ function setup(opts: { current?: string; region?: string; done?: string[]; kept?
     setMarker: (p) => {
       st.marker = p;
     },
+    setHint: (t) => {
+      st.hint = t;
+    },
     keep: (k) => void st.kept.add(k),
     kept: (k) => st.kept.has(k),
   };
@@ -124,6 +129,29 @@ describe('M20 director (P3-035)', () => {
     s.bus.emit('dialogue:end', { id: 'M20_ambush' });
     step(s);
     expect(s.st.completed).toEqual([M20.staff]);
+    s.script.dispose();
+  });
+
+  it('P5-075: through the duct the marker and hint follow it (its lit end, then the room floor), the door again outside it', () => {
+    expect(staffDuctGoal([12.4, DUCT.floor, DUCT.z])).toBe(DUCT_STEP.inDuct);
+    expect(staffDuctGoal([19.45, 1.8, 8.3])).toBe(DUCT_STEP.onTop);
+    expect(staffDuctGoal([18.4, 0, 8.3])).toBe(null);
+    expect(staffDuctGoal([10.85, 1.6, 8.05])).toBe(null);
+    const s = setup();
+    step(s);
+    s.st.feet = [12.4, DUCT.floor, DUCT.z];
+    step(s);
+    expect(s.st.marker).toEqual([...DUCT_STEP.inDuct.at]);
+    expect(s.st.hint).toBe(DUCT_STEP.inDuct.hint);
+    s.st.feet = [19.45, 1.8, 8.3];
+    step(s);
+    expect(s.st.marker).toEqual([...DUCT_STEP.onTop.at]);
+    expect(s.st.hint).toBe(DUCT_STEP.onTop.hint);
+    // Back on the hall floor (climbed down again): the step's own marker and hint.
+    s.st.feet = [8, 0, 2];
+    step(s);
+    expect(s.st.marker).toBe(null);
+    expect(s.st.hint).toBe(null);
     s.script.dispose();
   });
 

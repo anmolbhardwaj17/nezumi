@@ -106,7 +106,8 @@ try {
   await S.waitSim(0.3);
   const m1 = M();
   if (resultsFrames) return fail('the results page opened on the catch');
-  if (m1.checkpoint !== 'cp_duct' || m1.objective?.id !== 'm11_box') return fail(`not back at cp_duct on the box objective: ${m1.checkpoint} ${m1.objective?.id}`);
+  // (P5-075: cp_duct restarts in the duct on the crawl step, its marker at the duct's lit end.)
+  if (m1.checkpoint !== 'cp_duct' || m1.objective?.id !== 'm11_crawl') return fail(`not back at cp_duct on the crawl objective: ${m1.checkpoint} ${m1.objective?.id}`);
   if (m1.timesCaught !== 1) return fail(`the drop under his eyes must count as a catch: timesCaught ${m1.timesCaught}`);
   await until('the capsule back in the mouth after the restart', () => player().carrying === CAPSULE, 3);
   await clearShot('m11_box_seen_back');

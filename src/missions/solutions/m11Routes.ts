@@ -87,7 +87,12 @@ export const conduitUp = (): Step[] => [
 ];
 
 /** Along the duct east into the staff room: a sprint over the hall and the corridor (the camera is deaf), a sneak over the bagman. */
-export const ductToEnd = (): Step[] => [walk([14.6, DUCT.z], 0.2, undefined, 20, 'sprint'), goto([DUCT.x1 - 0.12, DUCT.z], { tol: 0.06, timeout: 20, mode: 'sneak' })];
+export const ductToEnd = (midway: Step[] = []): Step[] => [
+  walk([14.6, DUCT.z], 0.2, undefined, 20, 'sprint'),
+  // P5-075: `midway` runs 1.5 m short of the end (M11's crawl step still up: a shot of the lit end and its marker).
+  ...(midway.length ? [goto([DUCT.x1 - 1.5, DUCT.z], { tol: 0.08, timeout: 20, mode: 'sneak' }), ...midway] : []),
+  goto([DUCT.x1 - 0.12, DUCT.z], { tol: 0.06, timeout: 20, mode: 'sneak' }),
+];
 
 /** Out of the duct's end onto the steel cabinet (sneaking: a soft landing), then to its north edge over the desk. */
 export const ductToCabinet = (): Step[] => [

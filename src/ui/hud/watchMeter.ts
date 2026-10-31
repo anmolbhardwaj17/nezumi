@@ -5,7 +5,7 @@ import type { CountWhy } from '../../actors/ai/guard';
  * P5-074: the HUD watch meter (M11's bagman, any man counting money on his seat, `GuardSeat.count`): while Haru is near him it
  * says where his eyes are. Head down counting (green, a shut eye, "Sneak in now") or up (amber for his own glance, red when a
  * noise or a sight of the rat stirred him), with a word for why (never colour alone: the eye is shut or open and the label
- * names it), a bar of the time left in that state and its seconds.
+ * names it), a bar of the time left in that state and its seconds ("4" over "s left").
  */
 export interface WatchHud {
   id: string;
@@ -104,8 +104,11 @@ export function createWatchMeter(): WatchMeterView {
   const fill = div('hud-watch-fill');
   track.append(fill);
   body.append(kicker, label, track, sub);
+  // The seconds left in this state, with its unit under it (P5-075: a bare number read as a score).
+  const countBox = div('hud-watch-countbox');
   const count = div('hud-watch-count');
-  el.append(eye, body, count);
+  countBox.append(count, div('hud-watch-unit', 's left'));
+  el.append(eye, body, countBox);
   let shown: WatchHud | null = null;
   let key = '';
   let span = 1;

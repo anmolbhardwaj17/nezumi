@@ -108,7 +108,8 @@ export const M11_SOLUTION: Solution = {
     // A few steps in, the duct's tin and its far end ahead (at the mouth the camera looks back out at the dark hall ceiling).
     goto([11.9, 8.3], { tol: 0.1, timeout: 8 }),
     shot('m11_beat3_duct'),
-    ...ductToEnd(),
+    // P5-075: the crawl step (the duct's lit end ahead, its marker over the drop), shot from a metre and a half short of it.
+    ...ductToEnd([waitUntil('the crawl objective', objective(M11.crawl), { timeout: 4 }), face({ yaw: Math.PI / 2 }), wait(0.4), shot('m11_beat3_end')]),
     ...ductToCabinet(),
 
     // Beat 4: on the cabinet until the bagman counts with his head down for long enough; onto the desk, into the box.

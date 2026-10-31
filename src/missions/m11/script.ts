@@ -21,7 +21,7 @@ export function composeFinale(file: unknown, fast: boolean): DialogueDef {
   return { id: FINALE_ID, lines: [...(fast ? lines('M11_fast') : []), ...lines('M11_end')] };
 }
 
-const IN_PARLOUR = [M11.rows, M11.duct, M11.box, M11.exit] as const;
+const IN_PARLOUR = [M11.rows, M11.duct, M11.crawl, M11.box, M11.exit] as const;
 const ALL = [M11.doors, ...IN_PARLOUR] as const;
 
 /**
@@ -33,9 +33,9 @@ export const M11_LINE_OBJECTIVES: Readonly<Record<string, readonly string[]>> = 
   M11_open: [M11.doors],
   M11_door: [M11.doors],
   M11_rows: [M11.rows],
-  M11_balls: [M11.rows, M11.duct],
-  M11_box: [M11.rows, M11.duct, M11.box],
-  M11_duct: [M11.duct, M11.box],
+  M11_balls: [M11.rows, M11.duct, M11.crawl],
+  M11_box: [M11.rows, M11.duct, M11.crawl, M11.box],
+  M11_duct: [M11.duct, M11.crawl, M11.box],
   M11_bagman: [M11.box],
   M11_cigbox: [M11.box],
   M11_dropped: [M11.exit],
@@ -65,7 +65,8 @@ export const M11_INSTRUCTIONS: Readonly<Record<string, readonly string[]>> = {
   M11_130: [M11.box],
   M11_310: [M11.box],
   M11_160: [M11.exit],
-  M11_260: [...IN_PARLOUR],
+  // (P5-075: not the crawl along the duct; its HUD step and hint carry it, and no line fits it.)
+  M11_260: IN_PARLOUR.filter((o) => o !== M11.crawl),
 };
 
 /** The corridor camera's mission events (cctvCamera.ts), each a trigger of M11.json's camera lines. */

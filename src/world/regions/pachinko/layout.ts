@@ -191,6 +191,8 @@ export const PACHINKO_ANCHORS: Record<string, Anchor> = {
   b_top: A(10.85, ISLAND_B.top, 8.05, HALF_PI),
   /** On the cabinet under the duct's end. */
   b_cabinet: A(19.4, CABINET.top, 8.3, 0),
+  /** P5-075: inside the duct at its far end, over the drop onto the cabinet (M11's crawl step's marker), facing east. */
+  duct_end: A(DUCT.x1 - 0.25, DUCT.floor, DUCT.z, HALF_PI, 0.3),
   // M11 (P3-030): the three staff's beats (each a pair walked back and forth), the floor in the desk's lee (the drop's
   // checkpoint, hidden from the bagman by the desk), inside the staff room by its door, the corridor past the camera.
   /** The front aisle's east half (staff 1). */

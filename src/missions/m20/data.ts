@@ -2,7 +2,7 @@ import type { RivalSpec } from '../../actors/dobu/rival';
 import type { RoutePoint } from '../../actors/dobu/chase';
 import type { Vec3Tuple } from '../../core/events';
 import { BACK_ALLEY_ANCHORS, CULVERT, WEST_LANDING } from '../../world/regions/back_alley/layout';
-import { CORRIDOR, PACHINKO_ANCHORS, RACK, STACK, STAFF_DOOR } from '../../world/regions/pachinko/layout';
+import { CORRIDOR, DUCT, PACHINKO_ANCHORS, RACK, STACK, STAFF_DOOR, STAFF_ROOM } from '../../world/regions/pachinko/layout';
 
 /** Objective ids of M20 (the def in `defs/M20.ts` builds the graph from these). */
 export const M20 = {
@@ -73,6 +73,23 @@ export const BACK = { x0: CORRIDOR.x0, z0: CORRIDOR.z0, floor: 0.3 } as const;
 /** Is the rat in the back (the staff corridor or the staff room), down on the floor? */
 export function inBack(feet: Vec3Tuple): boolean {
   return feet[0] >= BACK.x0 + 0.05 && feet[2] >= BACK.z0 && feet[1] < BACK.floor;
+}
+
+/**
+ * P5-075 (Anmol, M11's duct: "it shows you have to go down, but there is nothing like that"): the staff step's marker is the
+ * staff door, which a rat who took the duct ("or climb the duct") saw under the duct's floor. While he is in the duct it
+ * points along it to its lit open end; once out on the cabinet or the desk, down to the staff room's floor (where the ambush
+ * comes). Null elsewhere (the door's own marker).
+ */
+export const DUCT_STEP = {
+  inDuct: { at: PACHINKO_ANCHORS['duct_end']?.pos ?? [DUCT.x1 - 0.25, DUCT.floor, DUCT.z], hint: 'Crawl to the lit end of the duct and drop into the staff room' },
+  onTop: { at: PACHINKO_ANCHORS['m11_room_out']?.pos ?? [18.4, 0, 8.3], hint: 'Drop down to the staff room floor' },
+} as const satisfies Record<string, { at: Vec3Tuple; hint: string }>;
+export function staffDuctGoal(feet: Vec3Tuple): (typeof DUCT_STEP)[keyof typeof DUCT_STEP] | null {
+  const inDuct = feet[1] > DUCT.floor - 0.12 && feet[0] > DUCT.x0 - 0.15 && feet[0] < DUCT.x1 + 0.08 && Math.abs(feet[2] - DUCT.z) < DUCT.half + 0.08;
+  if (inDuct) return DUCT_STEP.inDuct;
+  const upInRoom = feet[0] > STAFF_ROOM.x0 && feet[2] > STAFF_ROOM.z0 && feet[1] >= BACK.floor && feet[1] < DUCT.floor - 0.12;
+  return upInRoom ? DUCT_STEP.onTop : null;
 }
 
 /** The parlour is empty: "The floor is empty" plays once he is this far (m) into the hall (flat, from the entrance). */

@@ -17,7 +17,8 @@ import { CAPSULE_SEEN } from '../runtime/retry';
  *                                                          staff walk the aisles, loose balls slip a running rat, a knocked
  *                                                          ball box sends the staff to sweep)
  *  3 Climb into the ceiling duct to reach the staff       m11_duct (reach ceiling_duct: up the conduit, into the tin duct,
- *    room                                                  along it over the staff corridor)
+ *    room                                                  along it over the staff corridor), m11_crawl (P5-075: reach
+ *                                                          duct_end, the duct's lit open end over the staff room's cabinet)
  *  4 Put the capsule in the bagman's cigarette box while  m11_box (scripted: out of the duct onto the steel cabinet, onto the
  *    he counts money                                       desk; the Drop it in prompt at the cigarette box while his eyes are
  *                                                          on the cash; pressed while he looks up it is a catch)
@@ -56,14 +57,27 @@ export const M11_MISSION: MissionDef = {
     },
     { id: M11.duct, type: 'reach', text: 'Climb the pipe at the row end into the ceiling duct', anchor: 'ceiling_duct', radius: 0.35, region: 'pachinko', after: [M11.rows] },
     {
+      // P5-075 (Anmol: "it shows you have to go down, but there is nothing like that"): inside the duct the box step's marker
+      // sat under the duct's floor. This step points along the duct to its lit open end, where the drop is.
+      id: M11.crawl,
+      type: 'reach',
+      text: 'Crawl to the end of the duct. Drop into the staff room',
+      hint: 'Walk off the lit end onto the steel cabinet below',
+      anchor: 'duct_end',
+      radius: 0.3,
+      region: 'pachinko',
+      after: [M11.duct],
+    },
+    {
       id: M11.box,
       type: 'scripted',
       text: "Sneak to the bagman's cigarette box while he counts and drop the capsule in",
-      // P5-074: the rule in one line (the watch meter by the tracker shows his eyes and why they came up).
-      hint: 'Wait till his head is down, then sneak to the box and press {interact}',
+      // P5-074: the rule in one line (the watch meter by the tracker shows his eyes and why they came up). P5-075: the sneak
+      // key as a glyph, like the drop's.
+      hint: 'Wait till his head is down. Hold {sneak} to the box, then press {interact}',
       marker: 'staff_desk',
       region: 'pachinko',
-      after: [M11.duct],
+      after: [M11.crawl],
     },
     { id: M11.exit, type: 'reach', text: 'Leave by the back exit, past the corridor camera', hint: 'Time its sweep, or gnaw its cable', anchor: 'back_exit', radius: 0.45, region: 'pachinko', after: [M11.box] },
     { id: M11.end, type: 'talk', text: 'Listen to Ginko', dialogue: FINALE_ID, auto: true, region: 'pachinko', after: [M11.exit] },

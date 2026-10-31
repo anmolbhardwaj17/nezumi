@@ -877,6 +877,32 @@ async function build(ctx: BuildContext, _variant: RegionVariant): Promise<BuiltR
     }
     // The mouth's raw edge and a bent flap of tin hanging from its roof (the grille that was here is gone).
     pb.box('enamel', 0x9aa0a8, [0.01, 0.12, 2 * D.half - 0.06], { at: [D.x0 + 0.005, yR - 0.05, D.z], rot: [0, 0, 0.5] });
+    // P5-075 (Anmol: the step said go down, the duct showed nothing): the far end reads from inside as a way down, not a
+    // wall. The floor's cut end is a bright raw strip (an edge: the floor stops there), and the staff room's lamp
+    // light comes up through the opening: warm low in the opening and on the roof's last stretch (additive, render only).
+    pbox('enamel', 0xc4c9d0, [D.x1 - 0.018, yF, zA], [D.x1, yF + 0.003, zB]);
+    {
+      const w = 2 * D.half - 0.004;
+      const film = new THREE.PlaneGeometry(w, D.h, 8, 6);
+      film.rotateY(-HALF_PI);
+      const f0 = pb.parts.length;
+      pb.add('haze', 0xd08a48, film, { at: [D.x1 + 0.03, yF + D.h / 2, D.z] });
+      pb.shade(f0, (_x, y, z) => {
+        const u = Math.min(1, Math.abs(z - D.z) / D.half);
+        const t = Math.min(1, Math.max(0, (y - yF) / D.h));
+        return 1.25 * (1 - u * u * u * u) * (1 - t) * (1 - t);
+      });
+      const len = 0.6;
+      const roof = new THREE.PlaneGeometry(len, w, 10, 6);
+      roof.rotateX(HALF_PI);
+      const f1 = pb.parts.length;
+      pb.add('haze', 0x9a5a28, roof, { at: [D.x1 - len / 2, yR - 0.002, D.z] });
+      pb.shade(f1, (x, _y, z) => {
+        const u = Math.min(1, Math.abs(z - D.z) / D.half);
+        const v = Math.min(1, Math.max(0, (x - (D.x1 - len)) / len));
+        return 0.9 * (1 - u * u) * (1 - u * u) * v * v;
+      });
+    }
     // Collars where it passes the walls.
     // (A frame of four strips on each face of the wall, round the duct: the hole's edge, never across the duct.)
     for (const x of [EAST_WALL.x0, EAST_WALL.x1, CORRIDOR.x1, CORRIDOR.x1 + T]) {

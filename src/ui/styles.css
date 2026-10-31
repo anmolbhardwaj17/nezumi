@@ -481,6 +481,8 @@ html[data-sub-size='large'] { --sub-size: 27px; }
    to the change and the number is its seconds. */
 .hud-watch { --watch: #7bc86c; position: absolute; left: max(16px, env(safe-area-inset-left)); top: 16px; box-sizing: border-box; display: flex; align-items: center; gap: 10px; padding: 6px 12px 6px 8px; background: var(--panel); border: 1px solid var(--edge); box-shadow: var(--glow); }
 .hud-watch[hidden] { display: none; }
+/* P5-075: a short screen puts it on the right, under the status chips (the left stack runs into the subtitles). */
+.hud-watch[data-side='right'] { left: auto; right: max(16px, env(safe-area-inset-right)); }
 .hud-watch[data-band='amber'] { --watch: #f2c14e; }
 .hud-watch[data-band='red'] { --watch: #e2382b; border-color: rgba(226, 56, 43, 0.75); }
 .hud-watch[data-cb='1'] { --watch: #4d9de0; }
@@ -501,7 +503,9 @@ html[data-sub-size='large'] { --sub-size: 27px; }
 .hud-watch-sub { font-size: 14px; font-weight: 600; letter-spacing: 0.04em; line-height: 1.1; color: var(--watch); }
 .hud-watch-track { height: 6px; background: rgba(232, 224, 208, 0.16); overflow: hidden; border-radius: 3px; }
 .hud-watch-fill { height: 100%; background: var(--watch); transform-origin: left center; box-shadow: 0 0 6px var(--watch); }
-.hud-watch-count { flex: none; min-width: 26px; font-size: 26px; font-weight: 700; line-height: 1; text-align: center; color: var(--watch); font-variant-numeric: tabular-nums; text-shadow: 0 0 8px rgba(0, 0, 0, 0.6); }
+.hud-watch-countbox { flex: none; display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 34px; }
+.hud-watch-count { min-width: 26px; font-size: 26px; font-weight: 700; line-height: 1; text-align: center; color: var(--watch); font-variant-numeric: tabular-nums; text-shadow: 0 0 8px rgba(0, 0, 0, 0.6); }
+.hud-watch-unit { font-size: 11px; font-weight: 600; letter-spacing: 0.08em; line-height: 1; white-space: nowrap; color: var(--bone); opacity: 0.8; }
 
 .hud-status { position: absolute; right: max(16px, env(safe-area-inset-right)); top: max(16px, env(safe-area-inset-top)); display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
 /* P4-085 (Anmol 2026-10-28, the FISH CAKE label): every boxed HUD label has the same space left and right of what it shows,

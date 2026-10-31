@@ -206,6 +206,8 @@ const PIPS_PAD: readonly [number, number] = [7, 5];
 const PIP_LOST_MS = 700;
 /** Gap between the rat's box and anything placed beside or above it (px). */
 const RAT_GAP = 10;
+/** P5-075: under this height (px, a phone on its side) the watch meter sits on the right, under the status chips. */
+const SHORT_HUD_H = 480;
 const CHEESE_SHOW_MS = 3200;
 /** Screen box of one detection eye with its pointer (px). */
 const EYE_BOX: readonly [number, number] = [74, 70];
@@ -1001,6 +1003,11 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
       else if (wt && !optRow.hidden) wtop = optRow.getBoundingClientRect().bottom - root.getBoundingClientRect().top + 10;
       else if (wt && !tracker.hidden) wtop = tracker.getBoundingClientRect().bottom - root.getBoundingClientRect().top + 10;
       else if (wt) wtop = tracker.offsetTop || 16;
+      // P5-075: on a short screen (a phone on its side) the left stack runs into the subtitles: the meter goes right, under
+      // the status chips (the carry), unless the tail meter holds the left slot above it.
+      const right = !!wt && !t && h < SHORT_HUD_H;
+      if (right) wtop = (status.hidden ? 16 : status.getBoundingClientRect().bottom - root.getBoundingClientRect().top + 10);
+      watchMeter.el.dataset['side'] = right ? 'right' : '';
       watchMeter.update(wt, wtop);
       watchMeter.el.dataset['cb'] = src.settings.access.colorblind ? '1' : '';
     }
