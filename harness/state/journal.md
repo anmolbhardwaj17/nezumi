@@ -1715,3 +1715,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-31 12:44 [P5-073] added: M33_070 line does not match how the patrol pairs walk
 - 2026-10-31 12:44 [P5-072] start (attempt 1): Gadget and Block share LB and right mouse by default
 - 2026-10-31 12:44 [P5-073] start (attempt 1): M33_070 line does not match how the patrol pairs walk
+- 2026-10-31 12:45 [P5-073] done: M33_070 now: 'Pairs walk together. The pacer looks along its next leg at a corner. Move behind that gaze.' id, speaker, trigger unchanged; vo_M33_070 request text updated. Both files parse.

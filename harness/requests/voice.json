@@ -9741,10 +9741,14 @@
     {
       "id": "vo_M33_070",
       "speaker": "ginko",
-      "text": "Pairs split at the corner. One goes left. That is your window.",
+      "text": "Pairs walk together. The pacer looks along its next leg at a corner. Move behind that gaze.",
       "direction": "teacherly",
       "mission": "M33",
-      "updated": "2026-10-29T11:00:32.200Z"
+      "updated": "2026-10-31T07:14:49.736Z",
+      "redo": {
+        "at": "2026-10-31T07:14:49.737Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M33_080",

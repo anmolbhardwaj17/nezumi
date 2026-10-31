@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-31T07:14:25.543Z",
+  "updated": "2026-10-31T07:15:03.001Z",
   "phases": [
     {
       "id": "P0",
@@ -14495,11 +14495,14 @@
       "agent": "content-writer",
       "priority": 3,
       "kind": "content",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-31T07:14:04.386Z",
-      "started": "2026-10-31T07:14:25.543Z"
+      "started": "2026-10-31T07:14:25.543Z",
+      "done": "2026-10-31T07:15:02.970Z",
+      "summary": "M33_070 now: 'Pairs walk together. The pacer looks along its next leg at a corner. Move behind that gaze.' id, speaker, trigger unchanged; vo_M33_070 request text updated. Both files parse.",
+      "commit": "c9f73b45"
     }
   ]
 }
