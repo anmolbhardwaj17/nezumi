@@ -16,7 +16,7 @@ Notes: `harness/state/knowledge/rat-rig-anatomy-face.md`
 - Source: `src/actors/rat/skeleton.ts`, `skinning.ts`, `ratShape.ts`, `sdf.ts`, `ratModel.ts`, `params.ts`, `animator.ts`, `locomotion.ts`, `footIk.ts`, `gait.ts`, `tail.ts`, `clips/library.ts`, `clips/player.ts`, `spine/` (surface following spine, P2-081), `face/faceRig.ts`, `face/faceShader.ts`, `face/expressions.json`, `lab/anatomyProbe.ts`, `gaitProbe.ts` (P4-072 sprint gait probe), `src/world/regions/rat_lab.ts`; targets `harness/verify/anatomy_targets.json`; scripts `rat_gait.js`, `rat_clip_seq.js`, `rat_face.js`, `rat_tail_seq.js`.
 
 ## Player movement and camera
-Notes: `harness/state/knowledge/player-movement-and-camera.md`
+Notes: `harness/state/knowledge/player-movement-and-camera.md`; combat, takedown and health lines: `harness/state/knowledge/combat-and-takedown.md`
 - ARCH: "Player verbs (P1-004)", "Balance lines (P2-061)", "Run, jump and landing feel (P2-057, P2-058)", "P2-059 (platformer follow camera)", "Tight spaces: camera, see-through occluders, crawl pose (P2-071, P2-072)", "Subtitle framing (P1-023)", "Movement test course, metrics probe and frame sequences (P2-049)", "Teleport snap (P2-087)"; the camera table in "Source map".
 - TECH: "Movement feel (mentor, 2026-10-08)" with "How it is measured", "Run and momentum", "Jump", "Landings and falls", "Traversal", "Camera (platformer follow)", "Stealth balance", "Level design rules that follow"; "Movement presets (mentor, 2026-10-09)" with "Momentum and stopping", "Turning", "Body weight", "Air", "Camera weight"; "Input".
 - GAME: "Player verbs", "Movement feel (mentor, 2026-10-08)".

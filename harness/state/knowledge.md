@@ -5,7 +5,8 @@ Every agent reads this file. Then read only the notes for your task's area: `har
 | Area file | Covers |
 |---|---|
 | `rat-rig-anatomy-face.md` | rat body, gait, clips, face, cosmetics |
-| `player-movement-and-camera.md` | verbs, feel, climbing, swing, combat, throw, camera |
+| `player-movement-and-camera.md` | verbs, feel, climbing, swing, throw, camera |
+| `combat-and-takedown.md` | the rat's combat verbs, sneak takedown, health and damage |
 | `physics-and-squeeze.md` | Rapier, KCC, rays, navmesh |
 | `ai-and-stealth.md` | guards, senses, cats, crows, Shiro, rivals, pups, hazards |
 | `humans.md` | human rig, outfits, variants |

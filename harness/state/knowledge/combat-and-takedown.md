@@ -1,0 +1,6 @@
+# Notes: Combat, takedown and health (player side)
+
+The rat's own fight verbs, the sneak takedown and damage. Rival and camp AI gotchas are in `ai-and-stealth.md`; movement and camera in `player-movement-and-camera.md`.
+
+- Health: RegionRuntime owns the HealthState (a new PlayerSystem per region). Damage goes through bus `player:damage {n, source}`; stage with `region('damage', {n, source})`. A health KO holds 0.5 s (`HEALTH.koHold`); a fall KO 1.2 s (`player:knockout`, `RegionRuntime.onKnockout`).
+- Combat: `stepCombat` runs in preStep after the mode decision. A dodge spans 21 moving steps and its act ends on the 22nd step's decision. move_feel presses register on the next step: press at windowEnd + delay - DT. Attack needs a fight target within 2 m or an open fight id: open floor tests place a target or set `ctx.fightOn`. Haru cannot bite or lunge while carrying (`canBite` needs carried === null). A bite steps in to its locked rat (up to 0.3 m) and presses inside a bite are kept, so two quick presses bite twice; the lock only takes `FightTarget.engaged` rats (tail rats are not). A guarded hit goes to `blockHit`, never `takeHit`. P5-011 takedown: needs `sneaking` and `canBite`; lands at `hitAt` if `snoutAt` is within 9 cm of `napePoint`, else `release`.
