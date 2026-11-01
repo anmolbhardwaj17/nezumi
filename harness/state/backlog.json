@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-01T18:50:13.539Z",
+  "updated": "2026-11-01T19:19:49.846Z",
   "phases": [
     {
       "id": "P0",
@@ -14786,13 +14786,16 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "Paused 2026-11-01 07:05: commit e4e22d5b waits for its verifier; rerun the verifier in .worktrees/verify on resume."
       ],
       "created": "2026-10-31T14:54:55.718Z",
-      "started": "2026-10-31T21:12:32.310Z"
+      "started": "2026-10-31T21:12:32.310Z",
+      "done": "2026-11-01T19:19:49.781Z",
+      "summary": "bake.ts bakeCurve: vertex pow x^(p/k) times a whole power k in the fragment shader, no per-pixel pow (program key bake2). Verifier on e4e22d5b, alternated parent/after at load 2 to 45: storm_drains High median 0.42 to 0.06 ms (every after below every before), den 0.37 to 0.31 unchanged and still over (P5-085), pachinko within noise (could not confirm the builder's 0.21 to 0.17). shotdiff over 116 look shots and 10 den shots: no visible change (only rain streak noise). 23 look, loading and leak scenarios ok, M01 M10 M20 M26 M31 M33 ok.",
+      "commit": "e50ffccd"
     },
     {
       "id": "P5-082",
@@ -14889,6 +14892,23 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-01T18:50:13.491Z"
+    },
+    {
+      "id": "P5-087",
+      "phase": "P5",
+      "title": "bakecheck readings are unusable under machine load",
+      "desc": "From the P5-081 verifier: at 1-minute load 2 to 45 bakecheck High gave pachinko bake costs from -1.6 to +0.7 ms (negative cost is noise), so A/B comparisons could not be confirmed. Make bakecheck robust: take several interleaved on/off samples and report the median and spread, refuse or mark NOISY when the spread is over a limit or the 1-minute load is over a set value, and print the load. Keep the existing cap logic.",
+      "accept": [
+        "verify --quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-01T19:19:49.846Z"
     }
   ]
 }
