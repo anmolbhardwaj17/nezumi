@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-01T19:19:49.846Z",
+  "updated": "2026-11-01T20:15:36.149Z",
   "phases": [
     {
       "id": "P0",
@@ -14871,10 +14871,12 @@
       "priority": 1,
       "kind": "bug",
       "status": "doing",
-      "attempts": 1,
-      "notes": [],
+      "attempts": 2,
+      "notes": [
+        "attempt 1 failed: Partial: DEN_BAKE per-group budgets cut bake triangles 20.8k to 8.7k with no visible change; Medium 0.13 to 0.14 OK; High still 0.202 / 0.230 / 0.218 (paired A/B 0.215, parent 0.369). The rest is the bake patch (about 0.10 ms) and the floor splits (0.07). Attempt 2: change the shared bake shader patch in src/render/bake.ts (bounce add and vBakeLight varying), allowed by decisions.md 2026-11-02, with shotdiff across every baked region."
+      ],
       "created": "2026-11-01T01:25:09.612Z",
-      "started": "2026-11-01T18:50:13.539Z"
+      "started": "2026-11-01T20:15:36.149Z"
     },
     {
       "id": "P5-086",
