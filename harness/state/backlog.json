@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-31T21:57:13.622Z",
+  "updated": "2026-11-01T01:25:23.773Z",
   "phases": [
     {
       "id": "P0",
@@ -14829,6 +14829,41 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-10-31T21:12:32.265Z"
+    },
+    {
+      "id": "P5-084",
+      "phase": "P5",
+      "title": "Flake: storm_drains_look gem lit junk_wall_ledge reads 0.2949 against 0.3",
+      "desc": "From P5-081: storm_drains_look failed once (light gem lit at junk_wall_ledge 0.2949, want over 0.3) and passed on a rerun of the same build at 0.3182; other builds read 0.3172. The light gem never reads bake data, so it is run-to-run variation. Find the source of the variation (sample timing, a moving light or flicker, rat pose) and make the reading stable, or move the probe point so its margin is real; do not just lower the threshold without a reason.",
+      "accept": [
+        "verify --quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "doing",
+      "attempts": 1,
+      "notes": [],
+      "created": "2026-11-01T01:25:09.567Z",
+      "started": "2026-11-01T01:25:23.773Z"
+    },
+    {
+      "id": "P5-085",
+      "phase": "P5",
+      "title": "Den bake cost 0.37 ms on High and 0.24 on Medium, over the 0.2 cap",
+      "desc": "From P5-081: den High bake costs 0.37 ms and Medium 0.24 (it was 0.15 on 2026-10-15); most is geometry (+40.7k triangles on High) and the patch bounce term is about 0.07 ms. Give the den per-group bake budgets like storm_drains and pachinko (bakeBudgetOf, coarser base tess for big grazing surfaces), find which change since 2026-10-15 added the triangles if cheap, and keep the den look (den is the hub players see most).",
+      "accept": [
+        "den missions and den_hub scenarios pass; verify --quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-01T01:25:09.612Z"
     }
   ]
 }

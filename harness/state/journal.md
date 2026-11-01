@@ -1762,3 +1762,6 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-01 02:42 [P5-083] added: Keypad camera keeps the alarm officer's torso in frame
 - 2026-11-01 02:42 [P5-081] start (attempt 1): Move the bake patch pow calls to the vertex shader
 - 2026-11-01 03:27 [P5-019] done: koban staff.ts: desk sitter, hall pair with 90 s rounds, door watcher, Mori with coffee runs; feed gnaw blinds all cameras (camera:blind) with monitor static; an officer checks the camera room 20 s after; heist:alarm sends the nearest officer; RegionGuardsApi; cameras shadows:false. Verifier on ee4ef245: tests 4081 ok, koban_staff check at 20 s with Haru hidden, open run noticed, shots read, flakecheck 5/5, delayed starts (+15 s, +30 s) on five routes never caught, 16 scenarios and 21/21 missions ok.
+- 2026-11-01 06:55 [P5-084] added: Flake: storm_drains_look gem lit junk_wall_ledge reads 0.2949 against 0.3
+- 2026-11-01 06:55 [P5-085] added: Den bake cost 0.37 ms on High and 0.24 on Medium, over the 0.2 cap
+- 2026-11-01 06:55 [P5-084] start (attempt 1): Flake: storm_drains_look gem lit junk_wall_ledge reads 0.2949 against 0.3
