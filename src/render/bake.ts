@@ -66,8 +66,23 @@ export interface BakeUniforms {
   bakeAmt: THREE.IUniform<number>;
   bakeBounce: THREE.IUniform<number>;
   bakeDirect: THREE.IUniform<number>;
-  bakePow: THREE.IUniform<number>;
-  bakeBouncePow: THREE.IUniform<number>;
+  /** Vertex shader exponents (`bakeCurve`): x on the AO, y on the bounce. */
+  bakePowV: THREE.IUniform<THREE.Vector2>;
+  /** Whole powers the fragment shader finishes with (1, 2 or 3; `bakeCurve`): x the AO, y the bounce. */
+  bakeK: THREE.IUniform<THREE.Vector2>;
+}
+
+/**
+ * P5-081: how the AO and bounce curves (`aoPow`, `bouncePow`) are split between the shaders. The fragment shader used to
+ * take both pows per pixel (8 transcendentals, about 0.1 ms on the High perf views). Now the vertex shader takes
+ * x^(p / k) and the fragment shader multiplies the interpolated value by itself to the whole power k = round(p) in 1..3,
+ * so x^p at every vertex as before, and between vertices the curve bends almost as the per pixel pow did (p / k is near 1,
+ * so the interpolated value is nearly linear in x). Plain vertex pows (k = 1) brightened AO gradients across big
+ * triangles visibly (worst case 0.25 of AO at p 2); this split's worst case is 0.06 at p 2.4 and exact at whole p.
+ */
+export function bakeCurve(p: number): { v: number; k: number } {
+  const k = Math.min(3, Math.max(1, Math.round(p)));
+  return { v: p / k, k };
 }
 
 export interface BakeStatus {
@@ -179,8 +194,16 @@ export function setBakeLook(root: THREE.Object3D, look: Partial<Record<keyof typ
   const s = statuses.get(root);
   if (!s?.uniforms) return false;
   if (look.directAo !== undefined) s.uniforms.bakeDirect.value = look.directAo;
-  if (look.aoPow !== undefined) s.uniforms.bakePow.value = look.aoPow;
-  if (look.bouncePow !== undefined) s.uniforms.bakeBouncePow.value = look.bouncePow;
+  if (look.aoPow !== undefined) {
+    const c = bakeCurve(look.aoPow);
+    s.uniforms.bakePowV.value.x = c.v;
+    s.uniforms.bakeK.value.x = c.k;
+  }
+  if (look.bouncePow !== undefined) {
+    const c = bakeCurve(look.bouncePow);
+    s.uniforms.bakePowV.value.y = c.v;
+    s.uniforms.bakeK.value.y = c.k;
+  }
   if (look.bounceGain !== undefined) s.uniforms.bakeBounce.value = bounceMax * look.bounceGain;
   return true;
 }
@@ -276,16 +299,25 @@ export function loadBakeFile(url: string): Promise<BakeFile> {
 // negative on some edge pixels (GPU rounding); pow of a negative is NaN (Metal: exp2(y * log2(x))), and one NaN pixel
 // spreads through the bloom's mip chain into a hard black rectangle (the inari_shrine gate pose).
 
-const VERT_DECL = 'attribute vec4 bakeLight;\nvarying vec4 vBakeLight;\n';
-const FRAG_DECL = 'varying vec4 vBakeLight;\nuniform float bakeAmt;\nuniform float bakeBounce;\nuniform float bakeDirect;\nuniform float bakePow;\nuniform float bakeBouncePow;\n';
+// P5-081: the pows run per vertex (on the 0..1 bytes, never negative); the fragment shader only multiplies, so a tiny
+// negative from interpolation can no longer make a NaN, but it is still clamped (a cube of a negative stays negative).
+
+const VERT_DECL = 'attribute vec4 bakeLight;\nvarying vec4 vBakeLight;\nuniform vec2 bakePowV;\n';
+export const BAKE_VERT_BODY = '\n\tvBakeLight = vec4( pow( bakeLight.rgb, vec3( bakePowV.y ) ), pow( bakeLight.a, bakePowV.x ) );';
+const FRAG_DECL = 'varying vec4 vBakeLight;\nuniform float bakeAmt;\nuniform float bakeBounce;\nuniform float bakeDirect;\nuniform vec2 bakeK;\n';
 export const BAKE_FRAG_BODY = `
-	float bakeAo = mix( 1.0, pow( clamp( vBakeLight.a, 0.0, 1.0 ), bakePow ), bakeAmt );
+	vec4 bakeV = clamp( vBakeLight, 0.0, 1.0 );
+	vec2 bakeK2 = step( vec2( 1.5 ), bakeK );
+	vec2 bakeK3 = step( vec2( 2.5 ), bakeK );
+	float bakeAoP = bakeV.a * mix( 1.0, bakeV.a, bakeK2.x ) * mix( 1.0, bakeV.a, bakeK3.x );
+	vec3 bakeBn = bakeV.rgb * mix( vec3( 1.0 ), bakeV.rgb, bakeK2.y ) * mix( vec3( 1.0 ), bakeV.rgb, bakeK3.y );
+	float bakeAo = mix( 1.0, bakeAoP, bakeAmt );
 	reflectedLight.indirectDiffuse *= bakeAo;
 	reflectedLight.indirectSpecular *= bakeAo;
 	reflectedLight.directDiffuse *= mix( 1.0, bakeAo, bakeDirect );
-	reflectedLight.indirectDiffuse += pow( max( vBakeLight.rgb, vec3( 0.0 ) ), vec3( bakeBouncePow ) ) * ( bakeBounce * bakeAmt ) * BRDF_Lambert( material.diffuseColor );`;
+	reflectedLight.indirectDiffuse += bakeBn * ( bakeBounce * bakeAmt ) * BRDF_Lambert( material.diffuseColor );`;
 /** Program cache key suffix: the same patched code everywhere, so regions share programs (uniforms are per material). */
-export const BAKE_PROGRAM_KEY = 'bake1';
+export const BAKE_PROGRAM_KEY = 'bake2';
 
 const patched = new WeakSet<THREE.Material>();
 
@@ -309,7 +341,7 @@ export function patchBakeMaterial(m: THREE.Material, u: BakeUniforms): boolean {
     prev.call(this, shader, renderer);
     if (this.userData['bakeOff'] === true) return;
     Object.assign(shader.uniforms, this.userData['bakeUniforms'] as BakeUniforms);
-    shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>\n${VERT_DECL}`).replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvBakeLight = bakeLight;');
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>\n${VERT_DECL}`).replace('#include <begin_vertex>', `#include <begin_vertex>${BAKE_VERT_BODY}`);
     shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>\n${FRAG_DECL}`).replace('#include <lights_fragment_end>', `#include <lights_fragment_end>${BAKE_FRAG_BODY}`);
   };
   m.customProgramCacheKey = function () {
@@ -409,7 +441,9 @@ export async function applyBake(root: THREE.Object3D, file: BakeFile, time: stri
     else if ((users.get(old) ?? 0) <= 1) old.dispose();
   }
   const look = { ...BAKE_LOOK, ...(opts.look ?? {}) };
-  const u: BakeUniforms = { bakeAmt: { value: 1 }, bakeBounce: { value: file.header.bounceMax * look.bounceGain }, bakeDirect: { value: look.directAo }, bakePow: { value: look.aoPow }, bakeBouncePow: { value: look.bouncePow } };
+  const ao = bakeCurve(look.aoPow);
+  const bn = bakeCurve(look.bouncePow);
+  const u: BakeUniforms = { bakeAmt: { value: 1 }, bakeBounce: { value: file.header.bounceMax * look.bounceGain }, bakeDirect: { value: look.directAo }, bakePowV: { value: new THREE.Vector2(ao.v, bn.v) }, bakeK: { value: new THREE.Vector2(ao.k, bn.k) } };
   let materials = 0;
   let neutral = 0;
   const mats = (m: THREE.Mesh): THREE.Material[] => (Array.isArray(m.material) ? m.material : [m.material]);

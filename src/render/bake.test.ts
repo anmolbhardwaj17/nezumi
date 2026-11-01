@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { BAKE_PARAMS, BAKE_VERSION, bakeCommand, bakeKeyOf, bakeSlot, bakeTargets, decodeBake, decodeSplits, encodeBake, encodeSplits, layoutHash, slotVariant, type BakeHeader } from './bakeData';
 import { probeCommand, probeKeyOf } from './probeData';
-import { applyBake, BAKE_FRAG_BODY, BAKE_PROGRAM_KEY, bakeOnFor, readBakeOff } from './bake';
+import { applyBake, BAKE_FRAG_BODY, BAKE_PROGRAM_KEY, BAKE_VERT_BODY, bakeCurve, bakeOnFor, readBakeOff } from './bake';
 import { QUALITY_PRESETS } from './quality';
 import { Refiner } from './tessellate';
 
@@ -148,7 +148,7 @@ describe('bake apply (P2B-006)', () => {
     s.mat.onBeforeCompile(shader, {} as THREE.WebGLRenderer);
     expect(shader.vertexShader).toContain('attribute vec4 bakeLight');
     expect(shader.fragmentShader).toContain('reflectedLight.indirectDiffuse *= bakeAo');
-    expect(Object.keys(shader.uniforms)).toEqual(['bakeAmt', 'bakeBounce', 'bakeDirect', 'bakePow', 'bakeBouncePow']);
+    expect(Object.keys(shader.uniforms)).toEqual(['bakeAmt', 'bakeBounce', 'bakeDirect', 'bakePowV', 'bakeK']);
   });
 
   it('a stale file (the layout moved) is ignored: nothing changes, and the status names the bake command', async () => {
@@ -174,10 +174,23 @@ describe('bake apply (P2B-006)', () => {
   });
 });
 
-describe('bake shader patch (P4-023)', () => {
-  it('clamps the bake varying before every pow (a tiny negative from interpolation is a NaN pixel, a bloomed black block)', () => {
-    const pows = [...BAKE_FRAG_BODY.matchAll(/pow\(\s*([^,]+?),/g)].map((m) => m[1] ?? '');
-    expect(pows.length).toBeGreaterThanOrEqual(2);
-    for (const arg of pows) expect(arg).toMatch(/^(clamp|max)\(/);
+describe('bake shader patch (P4-023, P5-081)', () => {
+  it('takes no pow per pixel and clamps the varying before it multiplies (a tiny negative from interpolation)', () => {
+    expect(BAKE_FRAG_BODY).not.toMatch(/\bpow\(/);
+    expect(BAKE_FRAG_BODY).toMatch(/clamp\(\s*vBakeLight,/);
+    // The vertex pows read the normalized bytes (0..1, never negative).
+    const pows = [...BAKE_VERT_BODY.matchAll(/pow\(\s*([^,]+?),/g)].map((m) => m[1] ?? '');
+    expect(pows).toEqual(['bakeLight.rgb', 'bakeLight.a']);
+  });
+
+  it('splits each curve into a vertex pow and a whole power 1..3 that give x^p at every vertex', () => {
+    for (const p of [1.4, 1.8, 2, 2.2, 2.4, 2.6, 2.8, 3, 3.2, 4]) {
+      const c = bakeCurve(p);
+      expect(Number.isInteger(c.k) && c.k >= 1 && c.k <= 3).toBe(true);
+      expect(c.v * c.k).toBeCloseTo(p, 10);
+      for (const x of [0, 0.3, 1]) expect(Math.pow(Math.pow(x, c.v), c.k)).toBeCloseTo(Math.pow(x, p), 10);
+    }
+    expect(bakeCurve(2)).toEqual({ v: 1, k: 2 });
+    expect(bakeCurve(3.2).k).toBe(3);
   });
 });
