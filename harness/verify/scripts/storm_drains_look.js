@@ -1,12 +1,16 @@
 // P5-008 storm drains look and sound pass checks, night clear (M31, M33, M39). Page-side script (the body of an async
-// function), Medium. Free roam (no camp spawned: its sentries carry their own lamps). Timing: the gem is read on one held
-// step, shots hold the region's visual clock, so two builds log the same numbers.
+// function), Medium. Free roam (no camp spawned: its sentries carry their own lamps). Timing: the gem is read on held
+// visual clock phases, shots hold the region's visual clock, so two builds log the same numbers.
 // 1. The light gem at the stealth stations: `region('lightInfo', {pos})`, logged `gem clear <kind> <station> <value>` and
-//    returned in summary.gems. FAILS when a dark station (route B's shelf spots wait_a and wait_b, the shelf's gap, the
-//    bank's west side between the towers, the tunnel behind the junk) reads 0.25 or more (Lit), or a lit station (the
-//    chamber's junk ledge under its lighter, the bank by the camp's lighter, the stash's mouth by its lighter) reads 0.3 or
-//    less. The grates' cold pools barely lift the gem over the drains' ambient (about 0.195): logged only. The look pass
-//    changes render numbers only, so these are the P5-007 numbers.
+//    returned in summary.gems. The lighters' gem intensity follows their candle flicker (about 0.81 to 1.19 of full, by
+//    the region's visual clock), so one free read swings with the sim time the load happened to end on (P5-084: the junk
+//    ledge read 0.2949 once, 0.318 most runs). The gem is read at GEM_PHASES held clock phases instead, all stations on
+//    each phase: a dark station is judged at its brightest phase, a lit one at its darkest, so the margin never depends on
+//    the phase and every run reads the same numbers. FAILS when a dark station (route B's shelf spots wait_a and wait_b,
+//    the shelf's gap, the bank's west side between the towers, the tunnel behind the junk) peaks at 0.25 or more (Lit), or
+//    a lit station (the chamber's junk ledge under its lighter, the bank by the camp's lighter, the stash's mouth by its
+//    lighter) dips to 0.3 or less. The grates' cold pools barely lift the gem over the drains' ambient (about 0.195):
+//    logged only. The look pass changes render numbers only, so these are the P5-007 numbers.
 // 2. The look in force: the grade key `storm_drains/night/clear` on screen, the wet materials at the clear layer's wetness
 //    (0.9, not the weather's 0.35), the reflection cards on the canal (the reach's lighters and grates).
 // 3. Sound (heard gains over the ambience and master volumes): the drains' far water bed everywhere; at the canal's head
@@ -38,7 +42,9 @@ const STATIONS = {
     ['tunnel', [0.0, 0.14, -3.6]],
   ],
   lit: [
-    ['junk_wall_ledge', [-1.25, 0.14, -1.92]],
+    // P5-084: on the ring ledge 0.27 m east of the junk_wall anchor (-1.25, -1.92), into the lighter's pool: at the
+    // anchor the flicker's trough read 0.295 (under 0.3), here 0.313 (the ledge's walkable end is x -0.76).
+    ['junk_wall_ledge', [-1.0, 0.14, -2.049]],
     ['camp_lamp_bank', [-1.4, 0.14, -10.0]],
     // P5-010: behind the rolled rag (it is solid now; the old point -15.1 sat inside it), between the tin and the crate.
     ['stash_mouth', [-1.6, 0.14, -15.3]],
@@ -55,12 +61,27 @@ const STATIONS = {
   ],
 };
 
-function gemsOf(list) {
+/** Held visual clock phases the gem is read at (P5-084): 3.7 s in 0.037 s steps, over five of the candle flicker's
+ * slowest cycles (sin(9.1 t), 0.69 s) and finer than its fastest (sin(41.3 t), 0.15 s). */
+const GEM_PHASES = Array.from({ length: 100 }, (_, i) => 10 + i * 0.037);
+
+/** Each station's gem over the held phases: {min, max} (all stations on one phase between two frames). */
+async function gemRanges(list) {
   const out = {};
-  for (const [id, p] of list) {
-    const d = D.region('lightInfo', { pos: p });
-    out[id] = d ? d.level : null;
+  for (const [id] of list) out[id] = { min: null, max: null };
+  for (const at of GEM_PHASES) {
+    D.region('visualClock', { at });
+    // A sim step or two so the region's update sets the lights' gem intensity at the held phase.
+    await S.waitSim(0.04);
+    for (const [id, p] of list) {
+      const d = D.region('lightInfo', { pos: p });
+      if (!d) continue;
+      const o = out[id];
+      o.min = o.min === null ? d.level : Math.min(o.min, d.level);
+      o.max = o.max === null ? d.level : Math.max(o.max, d.level);
+    }
   }
+  D.region('visualClock', { at: null });
   return out;
 }
 
@@ -128,12 +149,12 @@ try {
   await S.until('the storm drains at night', () => D.state().region === REGION && grounded(), 20);
   await S.waitSim(1.3);
 
-  // ---- 1. Gems on one held step.
-  await S.holdNow();
+  // ---- 1. Gems over the held flicker phases: dark stations at their brightest, lit ones at their darkest.
   note(`clear ambient ${D.region('lightInfo').ambient}`);
-  gems.clear = { dark: gemsOf(STATIONS.dark), lit: gemsOf(STATIONS.lit), logged: gemsOf(STATIONS.logged) };
-  S.release();
-  for (const kind of ['dark', 'lit', 'logged']) for (const [id, v] of Object.entries(gems.clear[kind])) note(`gem clear ${kind} ${id} ${v}`);
+  const ranges = await gemRanges([...STATIONS.dark, ...STATIONS.lit, ...STATIONS.logged]);
+  const pick = (list, key) => Object.fromEntries(list.map(([id]) => [id, ranges[id][key]]));
+  gems.clear = { dark: pick(STATIONS.dark, 'max'), lit: pick(STATIONS.lit, 'min'), logged: pick(STATIONS.logged, 'max'), ranges };
+  for (const kind of ['dark', 'lit', 'logged']) for (const [id] of STATIONS[kind]) note(`gem clear ${kind} ${id} ${kind === 'lit' ? ranges[id].min : ranges[id].max} (min ${ranges[id].min} max ${ranges[id].max})`);
   for (const [id, v] of Object.entries(gems.clear.dark)) if (!(v < 0.25)) bad.push(`dark ${id} ${v} (want under 0.25)`);
   for (const [id, v] of Object.entries(gems.clear.lit)) if (!(v > 0.3)) bad.push(`lit ${id} ${v} (want over 0.3)`);
   if (bad.length) return fail(`gem: ${bad.join('; ')}`);
