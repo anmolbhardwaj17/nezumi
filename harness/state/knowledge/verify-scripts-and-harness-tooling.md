@@ -20,3 +20,4 @@
 - P5-045/P5-043: a region load waits at most 3 s for its texture files (`whenLoaded`): count GPU textures only once `region('memory').textureFilesLoading` is 0 (region_leak).
 - With the staff live, long koban routes push their first player:mode events out of the 600-event log: collect modes as the run goes (allModesSince) (P5-019).
 - A gem check near a flickering light is only stable on held visual clock phases; S.holdNow() freezes whatever phase the load happened to end on (P5-084).
+- A wait loop of pgrep -f "verify.mjs" matches its own zsh command line and never ends; write the pattern as "node harness/bin/(verify|...)" (P5-085).

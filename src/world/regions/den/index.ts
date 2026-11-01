@@ -149,6 +149,24 @@ export const DEN_LOOK = {
   brickNormal: 0.6,
 } as const;
 
+/**
+ * P5-085: the bake's triangle budget per part (`bakeBudgetOf`, as storm_drains P5-056 and pachinko P5-079) and the shell's
+ * base density (m, `bakeTessOf`). The den filled the bake's whole 20k (the same 20.8k as its first bake on 2026-10-15),
+ * 10.8k of it on the four outer brick walls (3.1 m tall, seen at a grazing angle). Paired A/B on the pinned perf view
+ * (High, `region('bake', {op: 'swap'})`): the walls and pier were cut to about 2.5k with no visible change; the floor's
+ * splits cost about 0.07 ms whatever their count (1.3k to 3k: the pools by Haru's nest right in front of the camera keep
+ * their refinement first), and a smaller floor budget lost the candle pool on the floor by Tetsu's mat, so the floor keeps
+ * its 3k. The props' and trench's splits measured about free. Rebake after a change (`bakelight.mjs den --time night`, and
+ * `--era past`).
+ */
+export const DEN_BAKE = {
+  walls: { tess: 1.0, max: 1_500 },
+  pier: { tess: 0.8, max: 1_000 },
+  floor: { max: 3_000 },
+  trench: { tess: 1.0, max: 600 },
+  props: { max: 2_600 },
+} as const;
+
 /** P2B-104: soft fills only the vertex bake sees, at the openings a player must read at night (see the light block). */
 const DEN_BAKE_FILLS: ReadonlyArray<readonly [[number, number, number], BakeFill]> = [
   // Attempt 2: 1.7 to 2.6 and the arch fill 1.1 to 2.0, so the darker brick keeps both openings above the readability floor.
@@ -1085,6 +1103,24 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   {
     const merged = mergeStaticMeshes(root, statics, 'den_static');
     geos.push(...merged.geos);
+    // P5-085: the shell's bake targets by surface, named for the per mesh A/B (`region('bake', {op: 'swap', match})`).
+    // Each carries its group's share of the bake's triangles (`DEN_BAKE`, `bakeBudgetOf`) and the shell its base density.
+    const shell = new Map<THREE.Material, [string, Exclude<keyof typeof DEN_BAKE, 'props'>]>([
+      [brick, ['den_shell_brick', 'walls']],
+      [brickDark, ['den_shell_brick_dark', 'pier']],
+      [concrete, ['den_shell_floor', 'floor']],
+      [slime, ['den_shell_trench', 'trench']],
+    ]);
+    let n = 0;
+    for (const m of [...merged.meshes, ...statics.filter((x) => x.parent === root)]) {
+      if (m.userData['bake'] !== 'target') continue;
+      const s = shell.get(m.material as THREE.Material);
+      m.name = s ? s[0] : m.name || `den_static_${n++}`;
+      const group = s ? s[1] : 'props';
+      const b = DEN_BAKE[group];
+      if ('tess' in b) m.userData['bakeTess'] = b.tess;
+      m.userData['bakeBudget'] = { group, max: b.max };
+    }
   }
 
   // ---- Anchors, camera poses, verbs.
