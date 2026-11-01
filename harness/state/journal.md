@@ -1768,3 +1768,6 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-01 07:15 mentor message mmediately handled: Paused. Builder and verifier stopped. P5-084 resumes from the tree and P5-081 still needs its verifier.
 - 2026-11-02 00:04 mentor message mmvx63tr6 handled: Paused: builder and verifier stopped, state committed.
 - 2026-11-02 00:04 mentor message mmvy65fuk handled: Resumed: P5-081 verifier rerun and P5-084 builder continue from the tree.
+- 2026-11-02 00:20 [P5-084] done: Cause: the chamber lighter's gem follows candleFlicker (0.81 to 1.19) and the check read one free step at a random phase; the old junk_wall point read 0.295 at the low. Fix: read every station over 100 held visual clock phases (lit at min, dark at max), junk_wall_ledge moved 0.27 m east into the pool on the ledge; threshold unchanged. Self-check: flakecheck storm_drains_look 10/10 --load 2, junk_wall_ledge min 0.3139, dark stations max 0.1951; quick OK 0 console errors.
+- 2026-11-02 00:20 [P5-086] added: Audit gem checks near flickering lights for the one-free-step flake
+- 2026-11-02 00:20 [P5-085] start (attempt 1): Den bake cost 0.37 ms on High and 0.24 on Medium, over the 0.2 cap
