@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-01T01:25:23.773Z",
+  "updated": "2026-11-01T01:45:02.647Z",
   "phases": [
     {
       "id": "P0",
@@ -14788,7 +14788,9 @@
       "kind": "feature",
       "status": "doing",
       "attempts": 1,
-      "notes": [],
+      "notes": [
+        "Paused 2026-11-01 07:05: commit e4e22d5b waits for its verifier; rerun the verifier in .worktrees/verify on resume."
+      ],
       "created": "2026-10-31T14:54:55.718Z",
       "started": "2026-10-31T21:12:32.310Z"
     },
@@ -14844,7 +14846,9 @@
       "kind": "bug",
       "status": "doing",
       "attempts": 1,
-      "notes": [],
+      "notes": [
+        "Paused by Anmol 2026-11-01 07:05 mid-attempt; builder stopped, partial work may be in the working tree (git status). Resume: continue from the tree."
+      ],
       "created": "2026-11-01T01:25:09.567Z",
       "started": "2026-11-01T01:25:23.773Z"
     },
