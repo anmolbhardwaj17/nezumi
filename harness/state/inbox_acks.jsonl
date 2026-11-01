@@ -226,3 +226,5 @@
 {"id":"mmvvk01s0","ts":"2026-10-30T22:38:35.631Z","reply":"Noted in decisions.md. The glint goes into P6-006 and reuses the effects kit sparkle from P5-055.","tasks":["P6-006"]}
 {"id":"mmvw6gnex","ts":"2026-10-31T09:07:52.742Z","reply":"Thanks, all three are now priority 1 tasks. M11: the bagman's head-down window will be clear and fair, and moving quietly will not end it. The duct step will point at the drop. Wall kick: jump only, the game picks the side.","tasks":["P5-074","P5-075","P5-076"]}
 {"id":"mmediately","ts":"2026-11-01T01:45:02.723Z","reply":"Paused. Builder and verifier stopped. P5-084 resumes from the tree and P5-081 still needs its verifier.","tasks":[]}
+{"id":"mmvx63tr6","ts":"2026-11-01T18:34:14.930Z","reply":"Paused: builder and verifier stopped, state committed.","tasks":[]}
+{"id":"mmvy65fuk","ts":"2026-11-01T18:34:14.963Z","reply":"Resumed: P5-081 verifier rerun and P5-084 builder continue from the tree.","tasks":[]}

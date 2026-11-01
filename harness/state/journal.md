@@ -1766,3 +1766,5 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-01 06:55 [P5-085] added: Den bake cost 0.37 ms on High and 0.24 on Medium, over the 0.2 cap
 - 2026-11-01 06:55 [P5-084] start (attempt 1): Flake: storm_drains_look gem lit junk_wall_ledge reads 0.2949 against 0.3
 - 2026-11-01 07:15 mentor message mmediately handled: Paused. Builder and verifier stopped. P5-084 resumes from the tree and P5-081 still needs its verifier.
+- 2026-11-02 00:04 mentor message mmvx63tr6 handled: Paused: builder and verifier stopped, state committed.
+- 2026-11-02 00:04 mentor message mmvy65fuk handled: Resumed: P5-081 verifier rerun and P5-084 builder continue from the tree.
