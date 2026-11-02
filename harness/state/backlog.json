@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-02T03:39:21.737Z",
+  "updated": "2026-11-02T04:27:45.162Z",
   "phases": [
     {
       "id": "P0",
@@ -14893,11 +14893,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-01T18:50:13.491Z",
-      "started": "2026-11-02T03:39:21.699Z"
+      "started": "2026-11-02T03:39:21.699Z",
+      "done": "2026-11-02T04:27:45.090Z",
+      "summary": "Audit of gem checks near moving lights: den_light_gem, inari_shrine_look, back_alley_dusk_m16_views (a real flake: the van's scheduled pass read 0.718 against <0.25) and storm_drains_look now use S.gemRanges over held phases (lit at min, dark at max, keep() skips the van mid pass); others listed as unchanged with reasons. Self-check: flakecheck of the 4 scenarios --runs 5 --load 2 all 5/5; typecheck, 4090 tests, quick OK.",
+      "commit": "cae527ac"
     },
     {
       "id": "P5-087",
@@ -14911,13 +14914,16 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "From the P5-085 verifier: den High has a thin margin (median 0.19, single readings up to 0.206 even at load 2.5, noise about 0.015). Judge the cap on the median of 3+ interleaved samples at load under 3, print the spread, and reword 'programs same false' so it no longer reads like a failure (expected since P5-085)."
       ],
       "created": "2026-11-01T19:19:49.846Z",
-      "started": "2026-11-02T03:39:21.737Z"
+      "started": "2026-11-02T03:39:21.737Z",
+      "done": "2026-11-02T04:27:45.147Z",
+      "summary": "bakecheck: median of 9 interleaved paired on/off reps, IQR and load printed, NOISY exit 2 when load over 4 or IQR over 0.04 ms, disturbed samples re-taken, programs line reworded (bakejudge.mjs + tests). Self-check: pachinko High medians 0.150, 0.156, 0.147 at load under 3 (spread 0.016 to 0.025); a load 79.7 run printed NOISY; typecheck, tests, quick OK.",
+      "commit": "cae527ac"
     }
   ]
 }
