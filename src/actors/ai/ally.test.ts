@@ -177,6 +177,39 @@ describe('Ginko the ally (P5-023): follow, wait, distract, block, hurt', () => {
     expect(ALLY.hop.up).toBe(0.25);
   });
 
+  it('P5-090: a fresh spawn next to Haru (a region arrival) is not blocked and does not call, whatever his first frames are', () => {
+    // Each arrival: Ginko's spot, Haru's spot, then his first frames (mode, position) as the region settles him.
+    const arrivals: Array<{ name: string; ginko: Vec3Tuple; haru: Vec3Tuple; frames: Array<[string, Vec3Tuple]> }> = [];
+    const settle = (from: Vec3Tuple, n: number): Array<[string, Vec3Tuple]> => Array.from({ length: n }, (_, k) => ['air', [from[0], from[1] - ((k + 1) / n) * from[1], from[2]] as Vec3Tuple]);
+    // No room behind him: she starts on his own spot while he drops the last 3 cm onto the floor.
+    arrivals.push({ name: 'on his spot, he settles', ginko: [0, 0.03, 0], haru: [0, 0.03, 0], frames: settle([0, 0.03, 0], 6) });
+    // 0.9 m behind on the floor, he lands from 12 cm (her trail starts on her own spot), then walks 0.4 m on.
+    arrivals.push({ name: 'behind, he lands from 12 cm', ginko: [0, 0, -0.9], haru: [0, 0.12, 0], frames: [...settle([0, 0.12, 0], 10), ...Array.from({ length: 20 }, (_, k): [string, Vec3Tuple] => ['ground', [0, 0, ((k + 1) / 20) * 0.4]])] });
+    // 0.9 m behind, he stands still.
+    arrivals.push({ name: 'behind, he stands', ginko: [0, 0, -0.9], haru: [0, 0, 0], frames: [] });
+    for (const a of arrivals) {
+      const b = new AllyBrain(openWorld());
+      b.start([...a.ginko], 0, [...a.haru]);
+      const states: string[] = [];
+      const calls: AllyEvent[] = [];
+      let last: Vec3Tuple = [...a.haru];
+      const tick = (mode: string, pos: Vec3Tuple, moving: boolean): void => {
+        const f = frame(pos, 0, mode, moving ? 1 : 0, moving);
+        b.follower.trail.record(f, DT);
+        const o = b.step(DT, f);
+        states.push(o.ally);
+        calls.push(...o.allyEvents.filter((e) => e.kind === 'call'));
+      };
+      for (const [mode, pos] of a.frames) {
+        tick(mode, pos, true);
+        last = pos;
+      }
+      for (let i = 0; i < 180; i++) tick('ground', last, false);
+      expect({ name: a.name, blocked: states.includes('blocked'), calls: calls.length }).toEqual({ name: a.name, blocked: false, calls: 0 });
+      expect(b.follower.trail.segments.every((g) => g.followable)).toBe(true);
+    }
+  });
+
   it('hurt: a guard seeing her costs a pip and a 1.2 s flinch (once per 3 s); at 0 pips she is out', () => {
     const r = rig();
     r.hold(0.5);

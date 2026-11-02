@@ -299,6 +299,7 @@ export class Trail<P = unknown> {
     this.base = 0;
     this.segments.length = 0;
     this.nextSeg = 0;
+    this.leaderSeen = false;
     this.add({ pos: [...pos], yaw, mode: 'ground', verb: 'walk', speed: 0, sneak: false, sprint: false, tau: 0, s: 0, seg: this.open('walk', true), ...(payload !== undefined ? { payload } : {}) });
   }
 
@@ -314,7 +315,14 @@ export class Trail<P = unknown> {
       const pos: Vec3Tuple = [from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t, from[2] + (to[2] - from[2]) * t];
       this.record({ pos, yaw, mode: 'ground', speed: ESCORT.joinSpeed, sneaking: false, sprinting: false, airJumps: 1, hidden: false, ...(payload !== undefined ? { payload } : {}) }, DT_JOIN);
     }
+    this.leaderSeen = false;
   }
+
+  /**
+   * P5-090: whether a leader step was recorded since the last reset or join. Until then the trail's last sample is the
+   * follower's own spot (a spawn, a rejoin), not where the leader took off from.
+   */
+  private leaderSeen = false;
 
   private add(s: TrailSample<P>): void {
     this.list.push(s);
@@ -346,7 +354,9 @@ export class Trail<P = unknown> {
       if (cur && cur.open && cur.verb === 'jump' && cur.followable) this.closeHop(cur, f.pos, verb);
       if (verb === 'jump') {
         this.jumpsAtTakeoff = Math.max(f.airJumps, 1);
-        this.takeoff = last ? [...last.pos] : [...f.pos];
+        // P5-090: a jump already under way at a spawn (Haru settling onto the floor at a region arrival) takes off where he
+        // was first seen, not from the follower's own spot (that made a 0.9 m hop "too far").
+        this.takeoff = last && this.leaderSeen ? [...last.pos] : [...f.pos];
       }
       const why = verb === null ? `mode ${f.mode}` : this.cannot(verb, f);
       segId = this.open(verb ?? 'walk', why === undefined, why);
@@ -360,6 +370,7 @@ export class Trail<P = unknown> {
     const s = last ? last.s + dist3(f.pos, last.pos) : 0;
     this.add({ pos: [f.pos[0], f.pos[1], f.pos[2]], yaw: f.yaw, mode: f.mode, verb: seg.verb, speed: f.speed, sneak: f.sneaking, sprint: f.sprinting, tau, s, seg: segId, ...(f.payload !== undefined ? { payload: f.payload } : {}) });
     seg.last = this.end - 1;
+    this.leaderSeen = true;
     // Keep the trail bounded: drop the oldest samples (the follower trims behind itself first).
     if (this.list.length > ESCORT.maxSamples) this.trimBefore(this.end - ESCORT.maxSamples);
     return true;

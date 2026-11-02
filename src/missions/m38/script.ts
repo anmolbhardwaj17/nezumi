@@ -116,8 +116,7 @@ const MOVED = 0.5;
 /** The attendant's barks play only with him this close to Haru (m): a human's voice carries 12 m. */
 const HUMAN_NEAR = 10;
 const HALF_PI = Math.PI / 2;
-/** Seconds after Ginko's spawn when her call is not voiced; seconds she must stay stuck before it is. */
-const CALL_QUIET = 3;
+/** Seconds Ginko must stay stuck before her call is voiced. */
 const CALL_HOLD = 2;
 
 const flat = (a: readonly number[], b: readonly number[]): number => Math.hypot((a[0] ?? 0) - (b[0] ?? 0), (a[2] ?? 0) - (b[2] ?? 0));
@@ -164,8 +163,6 @@ export function createM38Script(host: MissionScriptHost): MissionScript {
   let trapSet = false;
   let catSpawned = false;
   let gruntsFree = false;
-  /** When Ginko was last spawned (mission clock): her call right after an arrival is not about a climb. */
-  let spawnedAt = -Infinity;
   /** Her last call (she cannot follow), waiting to be voiced if she stays stuck. */
   let callAt: { t: number; at: Vec3Tuple } | null = null;
 
@@ -211,7 +208,6 @@ export function createM38Script(host: MissionScriptHost): MissionScript {
 
   /** Ginko at an anchor (or behind the rat), her pips carried, her commands on, her nav grid built at once. */
   const spawnGinko = (o: { anchor?: string; behind?: number; yaw?: number; order?: 'follow' | 'wait' }): void => {
-    spawnedAt = host.elapsed();
     host.ally?.({ op: 'spawn', ...(o.anchor ? { anchor: o.anchor } : {}), ...(o.behind !== undefined ? { behind: o.behind } : {}), ...(o.yaw !== undefined ? { yaw: o.yaw } : {}), pips, commands: true, order: o.order ?? 'follow', nav: true });
   };
 
@@ -416,9 +412,7 @@ export function createM38Script(host: MissionScriptHost): MissionScript {
       if (e.from === 'back' && (e.to === 'follow' || e.to === 'wait')) event(EV.ginkoBack);
     }),
     host.bus.on('ally:call', (e) => {
-      // Not the hand over's first steps (a region's arrival: her trail starts with the pipe's mouth); voiced only if she is
-      // still stuck `CALL_HOLD` s on (a climb she cannot follow, not a step she catches up on at once).
-      if (host.elapsed() - spawnedAt < CALL_QUIET) return;
+      // Voiced only if she is still stuck `CALL_HOLD` s on (a climb she cannot follow, not a step she catches up on at once).
       callAt = { t: host.elapsed(), at: [e.pos[0], e.pos[1], e.pos[2]] };
     }),
     host.bus.on('ally:hurt', (e) => {
@@ -536,7 +530,6 @@ export function createM38Script(host: MissionScriptHost): MissionScript {
           teardown();
           ready = region ?? null;
           if (region) {
-            spawnedAt = host.elapsed();
             host.ally?.({ op: 'spawn', behind: 0.7, pips, commands: true, order: 'follow' });
           }
         }

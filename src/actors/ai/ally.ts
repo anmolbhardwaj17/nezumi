@@ -384,7 +384,9 @@ export class AllyBrain<P = unknown> {
     // the one call while that move is still ahead of her, a creep closer included).
     const ahead = !o.hidden && tr.segments.some((g) => g.id > cur && !g.followable);
     const noPath = ahead && (o.rate === 0 || this.stateNow === 'blocked');
-    const s: AllyState = o.state === 'hide' ? 'hide' : this.follower.halt ? 'wait' : o.state === 'blocked' || noPath ? 'blocked' : 'follow';
+    // P5-090: the follower also stops at a jump Haru has not landed yet (its verdict is still open): that is a wait, not a
+    // block (a fresh trail at a region arrival, Haru settling onto the floor right where she stands, must not call).
+    const s: AllyState = o.state === 'hide' ? 'hide' : this.follower.halt ? 'wait' : (o.state === 'blocked' && ahead) || noPath ? 'blocked' : 'follow';
     if (s === 'blocked' && !this.called) {
       this.called = true;
       ev.push({ kind: 'call', at: [...o.pos] });

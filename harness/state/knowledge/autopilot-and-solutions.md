@@ -21,3 +21,4 @@ Bot runner, steps and solution scripts. Mission runtime, dialogue and cutscenes 
 - Time an ally send to a guard's patrol arrival, never to a fixed delay; a send as he leaves his post gets her seen (P5-023).
 - Raise the view with tilt(-x) before a far throw or distract. The sento attendant walks a ping-pong lane on a 49 s cycle; his hall stop is held 13-19 s and 35-41 s (P5-024).
 - A goto whose target is only a few cm past a squeeze's exit can let go mid-crawl on a long tick (the crawl stops with the stick, mode squeeze): repeat the goto (the second starts from rest) or aim well past the exit (M26 slit, P5-091).
+- A follower stops at a jump Haru has not landed yet (follower state blocked); Ginko is blocked only when an unfollowable segment is ahead. A fresh trail takes Haru's first jump off from where he was first seen, not from her spawn spot (P5-090).
