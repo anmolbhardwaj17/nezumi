@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-02T16:29:01.007Z",
+  "updated": "2026-11-02T21:04:10.430Z",
   "phases": [
     {
       "id": "P0",
@@ -13139,10 +13139,11 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-10-29T09:15:36.399Z"
+      "created": "2026-10-29T09:15:36.399Z",
+      "started": "2026-11-02T21:04:10.430Z"
     },
     {
       "id": "P5-026",
@@ -15096,11 +15097,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-02T15:06:22.027Z",
-      "started": "2026-11-02T16:29:01.007Z"
+      "started": "2026-11-02T16:29:01.007Z",
+      "done": "2026-11-02T21:04:10.334Z",
+      "summary": "Two causes: ally.ts treated any follower 'blocked' (an open jump at arrival) as a block; follower.ts judged a fresh trail's first jump from Ginko's spawn spot. Fix: blocked only with an unfollowable segment ahead; Trail.leaderSeen takes the first takeoff from where Haru was first seen; M38's 3 s spawn quiet removed. Self-check: new vitest failed before and passes (3 arrival cases), 4167 tests, M38 ok, ally_lab ok, quick OK; escort missions M07 and M16 replayed ok.",
+      "commit": "90f9d729"
     },
     {
       "id": "P7-136",
@@ -15139,6 +15143,23 @@
       "done": "2026-11-02T16:18:37.399Z",
       "summary": "Cause from the failing step log: the M26 slit in-leg goto aimed 8 cm past the exit and let go mid-crawl on a long tick, parking the rat in squeeze; each retry repeated it. Fix: the in-leg goto runs twice per try (the second from rest). Self-check: flakecheck M26 --runs 10 --load 2 10/10 before and after (could not reproduce), typecheck, 4166 tests, quick OK.",
       "commit": "2971cdd4"
+    },
+    {
+      "id": "P7-137",
+      "phase": "P7",
+      "title": "Kobu escort HUD may flash 'stuck' at an arrival",
+      "desc": "From P5-090: Kobu's escort follower still reports blocked at an open jump right after a spawn, so his HUD may flash 'stuck' for a moment at an arrival. Apply the same 'blocked only with an unfollowable segment ahead' rule as Ginko.",
+      "accept": [
+        "escort scenarios pass; no stuck flash at arrival (event log quoted)"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 4,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-02T21:04:10.389Z"
     }
   ]
 }
