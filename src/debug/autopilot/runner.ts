@@ -9,7 +9,7 @@ import { FramePace } from './pace';
 import { budgetRule, budgetVerdict, type BudgetRule, type ProgressMark } from './budget';
 import { dist2d, FINE_RADIUS, FINE_TOL, gotoTick, moveAxis, stopDistance, StuckWatch } from './nav';
 import { feetOffset } from '../../actors/player/swing';
-import type { AutopilotDebug, AutopilotOptions, AutopilotResult, CrowSnapshot, GadgetSnapshot, GustSnapshot, KittenSnapshot, PupSnapshot, RivalSnapshot, ShiroSnapshot, Solution, TailSnapshot, CrowdSnapshot, RaftSnapshot, CampSnapshot, Step, SwingSnapshot, Target, World } from './types';
+import type { AutopilotDebug, AutopilotOptions, AutopilotResult, CrowSnapshot, GadgetSnapshot, GustSnapshot, KittenSnapshot, PupSnapshot, RivalSnapshot, ShiroSnapshot, Solution, TailSnapshot, CrowdSnapshot, RaftSnapshot, CampSnapshot, StaffSnapshot, Step, SwingSnapshot, Target, World } from './types';
 
 /** Thrown to end the run early with a reason. */
 class PilotFail extends Error {}
@@ -113,6 +113,7 @@ export class Pilot {
       crowd: () => (d.region('crowd') as CrowdSnapshot | null) ?? null,
       rafts: () => ((d.region('rafts') as { rafts?: RaftSnapshot[] } | null)?.rafts ?? null),
       camp: () => (d.region('camp') as CampSnapshot | null) ?? null,
+      staff: () => (d.region('kobanStaff') as StaffSnapshot | null) ?? null,
       pos: () => d.state().player?.pos ?? null,
       region: () => d.state().region,
     };
@@ -196,6 +197,8 @@ export class Pilot {
         const done = (): boolean => this.d.events().some((e) => e.t > mark && e.type === 'gnaw:done' && (!step.id || (e.data as { id?: string } | undefined)?.id === step.id));
         return this.hold('gnaw', undefined, () => done(), step.timeout ?? 20);
       }
+      case 'magnet':
+        return this.magnet(step);
       case 'jump': {
         if (step.toward !== undefined) this.steer(await this.resolve(step.toward));
         else this.d.input('move', [0, 1]);
@@ -1042,6 +1045,39 @@ export class Pilot {
     this.d.input('sneak', false);
     this.d.input('sprint', false);
     await this.nap(60);
+  }
+
+  /**
+   * P5-021: a magnet pull. The rat stands; short taps of the stick (0.25 for two frames, then let go) turn it toward the
+   * target until the charm aims (the Pull prompt), then a tap of the gadget button; done when the item lands (`magnet:land`).
+   */
+  private async magnet(step: Extract<Step, { kind: 'magnet' }>): Promise<void> {
+    const charm = (): GadgetSnapshot['magnet'] => (this.d.region('gadget') as GadgetSnapshot | null)?.magnet ?? null;
+    const aim = (): boolean => !!charm()?.aim;
+    const target = await this.resolve(step.toward);
+    const limit = this.simNow() + (step.timeout ?? 8);
+    try {
+      for (let i = 0; !aim(); i++) {
+        await this.pause();
+        if (this.simNow() > limit) throw new PilotFail(`the magnet aims at nothing (${JSON.stringify(charm())})`);
+        const p = this.d.state().player?.pos;
+        if (p) {
+          const ax = moveAxis(target[0] - p[0], target[1] - p[2], this.yaw());
+          this.d.input('move', [ax[0] * 0.25, ax[1] * 0.25]);
+        }
+        await this.simFor(0);
+        await this.simFor(0);
+        this.d.input('move', [0, 0]);
+        for (let k = 0; k < 4; k++) await this.simFor(0);
+      }
+    } finally {
+      this.d.input('move', [0, 0]);
+    }
+    const mark = this.d.events().at(-1)?.t ?? -Infinity;
+    const id = charm()?.aim?.id ?? '?';
+    await this.tap('gadget');
+    await this.waitFor(`the pulled ${id} to land`, () => this.d.events().some((e) => e.t > mark && e.type === 'magnet:land'), Math.max(2, limit - this.simNow()));
+    this.stepLog.push(`${this.simNow().toFixed(0)} magnet pulled ${id}`);
   }
 
   private async hold(action: string, seconds: number | undefined, until: ((w: World) => boolean) | undefined, timeout: number): Promise<void> {

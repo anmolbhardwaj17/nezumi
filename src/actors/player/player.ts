@@ -20,7 +20,7 @@ import { OCCLUDER, updateOccluder } from '../../render/occluderDither';
 import type { DrawnOccluders } from '../../render/drawnOccluders';
 import { findSqueeze, squeezeAt, squeezePoint, stepSqueeze, type SqueezeEntry, type SqueezeProgress } from '../../systems/squeeze';
 import { CAMERA, CameraRig, ratFade, type CameraFrameInput, type CameraFrameState } from './cameraRig';
-import { PEEK, type PeekTarget } from './hidePeek';
+import { PEEK, peekDebug, type PeekTarget } from './hidePeek';
 import { makeTailCollide } from './tailCollide';
 import { makeRatGround } from './ratGround';
 import { ClimbSurfaceDriver } from '../rat/spine/climbProfile';
@@ -4567,6 +4567,8 @@ export class PlayerSystem {
 
   /** P4-055: the threat the hide peek frames (`ctx.threats`, within `PEEK.range`; an alerted one at half its distance), or null. */
   private peekThreat(feet: { x: number; y: number; z: number }): PeekTarget | null {
+    // P5-021 negative control (`region('peekThreatOff', {on: true})`, m35_keypad's m35framingneg): no threat is framed.
+    if (peekDebug.threatOff) return null;
     let best: PeekTarget | null = null;
     let bestD = Infinity;
     for (const t of this.ctx?.threats?.() ?? []) {

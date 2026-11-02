@@ -71,6 +71,9 @@ import { REACH_ANCHORS } from '../../world/regions/storm_drains/reachLayout';
 import { M31_MISSION } from '../defs/M31';
 import { M33_MISSION } from '../defs/M33';
 import { FORT_ANCHORS } from '../../world/regions/storm_drains/fortLayout';
+import { koban } from '../../world/regions/koban/index';
+import { KOBAN_ANCHORS } from '../../world/regions/koban/layout';
+import { M35_MISSION } from '../defs/M35';
 
 
 /**
@@ -122,6 +125,8 @@ beforeAll(async () => {
   }
   // P5-010: M31's storm drains on a clear night (the entrance chamber and the first reach).
   regions['storm_drains'] = { built: await stormDrains.build(q, { time: 'night', weather: 'clear', era: 'present' }), anchors: { ...STORM_DRAINS_ANCHORS, ...REACH_ANCHORS, ...FORT_ANCHORS } };
+  // P5-021: M35's police station at night in the rain.
+  regions['koban'] = { built: await koban.build(q, { time: 'night', weather: 'rain', era: 'present' }), anchors: KOBAN_ANCHORS };
   // P4-031: M27's rooftops (the colliders of the day build; dusk changes only the light) with the east block's anchors.
   regions['rooftops_all'] = { built: regions['rooftops'].built, anchors: ROOFTOPS_ALL_ANCHORS };
 });
@@ -375,6 +380,15 @@ const ROUTES: Record<string, Record<string, CheeseRoute>> = {
     // In the ledger room's north west corner beside the trunk pipe: west of the ledger (round it, never into it), then north.
     cheese_room: { region: 'storm_drains', start: 'ledger_room', steps: () => [goto([-0.4, -20.95], { tol: 0.06, timeout: 10 }), onto(at(M33_MISSION, 'cheese_room'), 10)] },
   },
+  M35: {
+    // Under the interrogation table: a step north of the way across the room from vent B (vent_b_in, cp_entry).
+    cheese_table: { region: 'koban', start: 'vent_b_in', steps: () => [goto([1.0, 8.95], { tol: 0.08, timeout: 10 }), onto(at(M35_MISSION, 'cheese_table'), 10)] },
+    // Under the camera room's monitor desk, in its corner by the hide spot (from the recorder rack's front, camera_room).
+    cheese_monitor: { region: 'koban', start: 'camera_room', steps: () => [goto([5.55, 10.0], { tol: 0.08, timeout: 10 }), onto(at(M35_MISSION, 'cheese_monitor'), 10)] },
+    // In the evidence room's west nook under the fan's chain, between the west lockers' end and the corner shelf (from inside
+    // the door, evidence_room: along the north shelf's foot, then south).
+    cheese_nook: { region: 'koban', start: 'evidence_room', steps: () => [goto([8.3, 10.15], { tol: 0.08, timeout: 10 }), goto([7.6, 10.05], { tol: 0.08, timeout: 10 }), onto(at(M35_MISSION, 'cheese_nook'), 10)] },
+  },
   M30: {
     // On roof C behind the antenna mast (round its plinth's west side), off the walk to the crossing board.
     cheese_mast: { region: 'rooftops', start: 'antenna', steps: () => [goto([20.9, 11.4], { tol: 0.1, timeout: 10 }), ...toMastCheese()] },
@@ -487,7 +501,7 @@ const ROUTES: Record<string, Record<string, CheeseRoute>> = {
 /** P3-035: on the corridor's carton stack (pachinko route A's step down off the rack under the cable line's end). */
 const onStack = (w: World): boolean => grounded(w) && Math.abs(y(w) - 0.9) < 0.04;
 
-const MISSIONS = [M01_MISSION, M02_MISSION, M04_MISSION, M05_MISSION, M07_MISSION, M09_MISSION, M10_MISSION, M11_MISSION, M16_MISSION, M17_MISSION, M18_MISSION, M20_MISSION, M22_MISSION, M23_MISSION, M24_MISSION, M26_MISSION, M27_MISSION, M28_MISSION, M30_MISSION, M31_MISSION, M33_MISSION];
+const MISSIONS = [M01_MISSION, M02_MISSION, M04_MISSION, M05_MISSION, M07_MISSION, M09_MISSION, M10_MISSION, M11_MISSION, M16_MISSION, M17_MISSION, M18_MISSION, M20_MISSION, M22_MISSION, M23_MISSION, M24_MISSION, M26_MISSION, M27_MISSION, M28_MISSION, M30_MISSION, M31_MISSION, M33_MISSION, M35_MISSION];
 /** P3-031: a mission's own variant of a region, when it is not the one built under the region's id (M16's dusk alley). */
 const BUILD_OF: Record<string, Record<string, string>> = { M27: { back_alley: 'back_alley_dusk', rooftops: 'rooftops_all' }, M30: { rooftops: 'rooftops_all' }, M16: { back_alley: 'back_alley_dusk' }, M24: { ramen_kitchen: 'ramen_kitchen_past', back_alley: 'back_alley_past' }, M28: { den: 'den_past_m28' } };
 

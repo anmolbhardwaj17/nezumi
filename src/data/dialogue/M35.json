@@ -1,20 +1,24 @@
 {
   "mission": "M35",
+  "cast": {
+    "officer": "a station officer (koban/staff.ts: the desk sitter, the hall pair, the door watch); his barks play only with one within 12 m",
+    "mori": "Inspector Mori at his desk or on his coffee run (koban/staff.ts); his barks play only with him within 12 m"
+  },
   "triggers": {
     "M35_open": "start",
-    "M35_choice": "beat:2",
+    "M35_choice": "beat:1",
     "M35_ventA": "event:vent_a_chosen",
     "M35_ventB": "event:vent_b_chosen",
-    "M35_halls": "beat:3",
+    "M35_halls": "beat:2",
     "M35_feed": "event:feed_cable",
     "M35_feed_cut": "event:feed_cut",
-    "M35_swing": "event:cord_swing",
+    "M35_swing": "event:chain_swing",
     "M35_pipe": "event:pipe_balance",
-    "M35_mori": "event:mori_patrol",
-    "M35_keypad": "beat:4",
+    "M35_mori": "event:mori_coffee",
+    "M35_keypad": "beat:3",
     "M35_keypad_wrong": "event:keypad_wrong",
     "M35_keypad_ok": "event:keypad_ok",
-    "M35_magnet": "beat:5",
+    "M35_magnet": "beat:4",
     "M35_pull": "event:magnet_pull",
     "M35_exit": "event:capsules_taken",
     "M35_end": "end",
@@ -32,7 +36,7 @@
     "M35_keypad_alarm": "event:keypad_alarm",
     "M35_magnet_hint": "event:magnet_hint",
     "M35_clink": "event:magnet_clink",
-    "M35_mori_station": "event:mori_station"
+    "M35_mori_station": "event:mori_back"
   },
   "dialogues": {
     "M35_open": {
@@ -75,7 +79,7 @@
           "speaker": "ginko",
           "text": "Two vents. A is short and watched. B is long and quiet. Your pick.",
           "emotion": "dry",
-          "trigger": "beat:2",
+          "trigger": "beat:1",
           "voice": "vo_M35_040",
           "note": "teacherly",
           "offscreen": "handler"
@@ -85,7 +89,7 @@
           "speaker": "haru",
           "text": "Short and watched, or long and boring.",
           "emotion": "cheeky",
-          "trigger": "beat:2",
+          "trigger": "beat:1",
           "voice": "vo_M35_050",
           "note": "whisper"
         }
@@ -144,7 +148,7 @@
           "speaker": "ginko",
           "text": "Three cameras cover the hall. Time your moves, or blind them.",
           "emotion": "tense",
-          "trigger": "beat:3",
+          "trigger": "beat:2",
           "voice": "vo_M35_080",
           "note": "low, teacherly",
           "offscreen": "handler"
@@ -192,11 +196,11 @@
         {
           "id": "M35_120",
           "speaker": "ginko",
-          "text": "The lamp cord hangs low. Swing across the gap and release at the top.",
+          "text": "The fan chain hangs low. Swing across the gap and let go at the top.",
           "emotion": "dry",
-          "trigger": "event:cord_swing",
+          "trigger": "event:chain_swing",
           "voice": "vo_M35_120",
-          "note": "swing hint",
+          "note": "swing hint (P5-021: the fan's pull chain, the station has no lamp cord)",
           "offscreen": "handler"
         }
       ]
@@ -220,9 +224,9 @@
         {
           "id": "M35_140",
           "speaker": "ginko",
-          "text": "Mori. He frowns at everything. Wait for his shoes to pass.",
+          "text": "Mori. Up for his coffee, his back to you. Go now.",
           "emotion": "tense",
-          "trigger": "event:mori_patrol",
+          "trigger": "event:mori_coffee",
           "voice": "vo_M35_140",
           "note": "whisper, urgent",
           "offscreen": "handler"
@@ -236,7 +240,7 @@
           "speaker": "ginko",
           "text": "The keypad. The order is on Mori's page from the bathhouse.",
           "emotion": "dry",
-          "trigger": "beat:4",
+          "trigger": "beat:3",
           "voice": "vo_M35_150",
           "note": "calm",
           "offscreen": "handler"
@@ -246,7 +250,7 @@
           "speaker": "haru",
           "text": "Plates for feet. Right order, soft steps.",
           "emotion": "curious",
-          "trigger": "beat:4",
+          "trigger": "beat:3",
           "voice": "vo_M35_160",
           "note": "whisper"
         }
@@ -271,7 +275,7 @@
         {
           "id": "M35_180",
           "speaker": "haru",
-          "text": "Click. The locker is open.",
+          "text": "Click. The door is open.",
           "emotion": "happy",
           "trigger": "event:keypad_ok",
           "voice": "vo_M35_180",
@@ -286,7 +290,7 @@
           "speaker": "denki",
           "text": "Magnet charm! Aim at the locker! Capsules go whoosh! Do not drop it!",
           "emotion": "excited",
-          "trigger": "beat:5",
+          "trigger": "beat:4",
           "voice": "vo_M35_190",
           "note": "very fast, high",
           "offscreen": "radio"
@@ -296,7 +300,7 @@
           "speaker": "haru",
           "text": "Whoosh. Got it.",
           "emotion": "cocky",
-          "trigger": "beat:5",
+          "trigger": "beat:4",
           "voice": "vo_M35_200",
           "note": "whisper"
         }
@@ -569,9 +573,9 @@
         {
           "id": "M35_420",
           "speaker": "ginko",
-          "text": "Mori walks the station loop. Be gone, or be still.",
+          "text": "Mori is walking back to his desk. Be gone, or be still.",
           "emotion": "tense",
-          "trigger": "event:mori_station",
+          "trigger": "event:mori_back",
           "voice": "vo_M35_420",
           "note": "low",
           "offscreen": "handler"
@@ -582,7 +586,7 @@
   "barks": [
     {
       "id": "M35_b01",
-      "speaker": "officer_foot",
+      "speaker": "officer",
       "text": "Jiken wa nai na.",
       "romaji": "Jiken wa nai na.",
       "meaning": "No incidents.",
@@ -593,7 +597,7 @@
     },
     {
       "id": "M35_b02",
-      "speaker": "officer_foot",
+      "speaker": "officer",
       "text": "Ijou nashi.",
       "romaji": "Ijou nashi.",
       "meaning": "All clear.",
@@ -609,7 +613,7 @@
       "romaji": "Hm.",
       "meaning": "Hm.",
       "emotion": "calm",
-      "trigger": "event:mori_patrol",
+      "trigger": "event:mori_coffee",
       "voice": "vo_bark_mori_hm",
       "note": "low, thinking, Japanese only"
     },
@@ -626,12 +630,12 @@
     },
     {
       "id": "M35_b05",
-      "speaker": "officer_foot",
+      "speaker": "officer",
       "text": "Denki ga okashii.",
       "romaji": "Denki ga okashii.",
       "meaning": "The power is odd.",
       "emotion": "puzzled",
-      "trigger": "event:feed_cut_officer",
+      "trigger": "event:camera_check",
       "voice": "vo_M35_b05",
       "note": "puzzled, Japanese only"
     },
@@ -648,7 +652,7 @@
     },
     {
       "id": "M35_b07",
-      "speaker": "officer_foot",
+      "speaker": "officer",
       "text": "Oi, ima nanika kikoeta?",
       "romaji": "Oi, ima nanika kikoeta?",
       "meaning": "Hey, did I just hear something?",
@@ -659,7 +663,7 @@
     },
     {
       "id": "M35_b08",
-      "speaker": "officer_foot",
+      "speaker": "officer",
       "text": "Keihou da!",
       "romaji": "Keihou da!",
       "meaning": "It is the alarm!",
@@ -692,7 +696,7 @@
     },
     {
       "id": "M35_b11",
-      "speaker": "officer_foot",
+      "speaker": "officer",
       "text": "Ame ga yamanai na.",
       "romaji": "Ame ga yamanai na.",
       "meaning": "The rain will not stop.",
@@ -713,5 +717,5 @@
       "note": "sharp, Japanese only"
     }
   ],
-  "_events": "Events the builder must emit: vent_a_chosen, vent_b_chosen, camera_sweep (a camera swings toward the route, once), feed_cable, feed_cut, cord_swing, pipe_balance, mori_patrol, mori_station (Mori starts the station loop), order_hint (the first of the two entry objectives shows), drawer_hint (near Mori's desk), drawer_open (the drawer slides open), got_tag (the keypad cover tag taken), drawer_noticed (Mori sees the open drawer), keypad_right (a right plate), keypad_wrong (a wrong plate, resets entry), keypad_alarm (three wrongs in a row), magnet_hint (gadget ready near the locker), magnet_clink (each clink), magnet_pull, capsules_taken, capsules_missed, detected, retry, optional_goal, optional_done, feed_cut_officer. No line says a keypad digit. Cast: Ginko is a handler (offscreen) all mission. Denki gives the magnet charm in person in the den brief, so his lines here are radio (away). Haru speaks near himself. Mori and the officers only bark."
+  "_events": "Events the M35 script emits (P5-021; renames from the P5-002 draft in brackets): vent_a_chosen, vent_b_chosen (the heist kit's entry zones), order_hint (the camera and drawer pair opens), camera_sweep (Haru in the hall, the lobby or on the stairs with the cameras live, once), feed_cable (by the transfer grille or in the camera room, cameras live), feed_cut (camera:blind), camera_check [feed_cut_officer] (the officer sent to look at the blind cameras reached the camera room), pipe_balance (the first balance line), chain_swing [cord_swing] (the first swing: a fan's pull chain), mori_coffee [mori_patrol] (Mori up for his coffee with Haru in the office), mori_back [mori_station] (Mori walking back to his chair with Haru in the office), drawer_hint (Haru in the office with the drawer step open), drawer_open, got_tag, drawer_noticed (Mori sat down again with his drawer open), keypad_right (the first right plate), keypad_wrong, keypad_alarm, keypad_ok, magnet_hint (in the evidence room with the pull step open), magnet_pull (the first pull), magnet_clink (the first landing clink), capsules_taken (all twelve tubes out), capsules_missed (a station man went alert after the pull), detected, retry, optional_goal, optional_done. Beats: beat:1 the entry choice, beat:2 the cameras and the drawer, beat:3 the keypad, beat:4 the magnet (the draft numbered them one higher). No line says a keypad digit. Cast: Ginko is a handler (offscreen) all mission. Denki gives the magnet charm in person in the den brief, so his lines here are radio (away). Haru speaks near himself. Mori and the officers only bark."
 }

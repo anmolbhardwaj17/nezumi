@@ -28,7 +28,9 @@ export * from './steps';
 // rafts (P5-010) is the floating rafts' read only snapshot (where each deck is, its path place, dwell, sink phase) and camp
 // (P5-010) the Dobu-kai camp's (each rat's act, meter, a sentry's lamp phase): never passed any argument (rafts' `show` and
 // `op: 'stage'`, camp's `spawn`, `flicker`, `meter` ops stage them).
-const READ_REGION = new Set(['anchorPos', 'cameraYaw', 'aiState', 'moveMetrics', 'escort', 'rivals', 'cctv', 'pupLine', 'gadget', 'swing', 'crows', 'slide', 'gusts', 'kitten', 'shiro', 'tail', 'crowd', 'rafts', 'camp']);
+// kobanStaff (P5-021) is the police station staff schedule's read only snapshot (each man's job, the next hall round: the 90 s
+// rhythm a player learns by watching): never passed any argument (its `hold` and `clock` stage the schedule).
+const READ_REGION = new Set(['anchorPos', 'cameraYaw', 'aiState', 'moveMetrics', 'escort', 'rivals', 'cctv', 'pupLine', 'gadget', 'swing', 'crows', 'slide', 'gusts', 'kitten', 'shiro', 'tail', 'crowd', 'rafts', 'camp', 'kobanStaff']);
 
 /**
  * Hands the autopilot a restricted view of the debug API: the real input action layer plus read only state.
@@ -44,7 +46,7 @@ export function makeSafeDebug(d: NezumiApi['debug']): AutopilotDebug {
       if (!READ_REGION.has(cmd)) throw new Error(`autopilot may not call region command ${cmd}`);
       const op = (args as { op?: unknown } | undefined)?.op;
       if ((cmd === 'escort' || cmd === 'rivals' || cmd === 'pupLine' || cmd === 'crows' || cmd === 'kitten' || cmd === 'crowd') && op !== undefined && op !== 'info') throw new Error(`autopilot may not call region ${cmd} op ${String(op)}`);
-      if (cmd === 'gadget' || cmd === 'swing' || cmd === 'slide' || cmd === 'gusts' || cmd === 'shiro' || cmd === 'tail' || cmd === 'rafts' || cmd === 'camp') return d.region(cmd, {});
+      if (cmd === 'gadget' || cmd === 'swing' || cmd === 'slide' || cmd === 'gusts' || cmd === 'shiro' || cmd === 'tail' || cmd === 'rafts' || cmd === 'camp' || cmd === 'kobanStaff') return d.region(cmd, {});
       if (cmd === 'cctv') {
         const id = (args as { id?: unknown } | undefined)?.id;
         return d.region(cmd, typeof id === 'string' ? { id } : {});

@@ -18,3 +18,4 @@ Stills, look proof, frame sequences, negative controls and framing checks in ver
 - checkpoint_facing (P5-047): a goal 0.6 m+ above the rat (M02 cp_shade chashu) counts when marker and goal are ahead, above the frame (rig looks up only to pitch.min -0.05).
 - lightcheck also FAILs a whiteout (p05 luma over 0.68 or over 25% near white) and WARNs washed out (p05 over 0.6 or 15%). A shot pale on purpose goes in the scenario's brightOkShots; a whole scenario uses brightOk (art_bench). The mean is never used for brightness (P5-080).
 - Gem checks near any light that moves with the visual clock (candles, the alley TV, the M16 van's scheduled pass) use S.gemRanges(list, {phases, keep}) from lib/sim.js: judge dark at max, lit at min; keep() skips phases such as the van mid pass (P5-086).
+- region('peekThreatOff',{on}) is the negative control for the hide peek's threat framing (P5-021).

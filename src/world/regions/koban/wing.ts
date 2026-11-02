@@ -21,6 +21,7 @@ import {
   CAPSULES,
   DESK,
   DOOR_H,
+  ENTRY_ZONES,
   EV_CONDUIT,
   EV_CORR,
   EV_DOOR_SLIDE,
@@ -346,6 +347,8 @@ export function buildWing(k: WingKit): WingBuilt {
       },
     ],
     drawers: [{ id: 'mori', pos: [MORI_DRAWER_X, dr.y0, D.z0 - 0.012], yaw: Math.PI, w: dr.w, h: dr.h, d: dr.d, item: { id: 'keypad_cover_tag', object: drawerItem }, color: 0x5d6b62, show: 'stand' }],
+    // P5-021: M35's entry choice (vent A on the duct, vent B by the radiator): `heist:entry` with the vent's id.
+    entries: ENTRY_ZONES,
   });
   k.root.add(heist.root);
   k.colliders.push(...heist.colliders);

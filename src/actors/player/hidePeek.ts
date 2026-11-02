@@ -399,7 +399,7 @@ const HUD_BOXES = [boxOf(PEEK.hud.card), boxOf(PEEK.hud.chip), boxOf(PEEK.hud.ba
 const HUD_SUB = [...HUD_BOXES, boxOf(PEEK.hud.subtitle)];
 
 /** P4-075 debug (`region('peekHudOff')`, camera_tight's negative control): the peek ignores the HUD. */
-export const peekDebug = { hudOff: false };
+export const peekDebug = { hudOff: false, threatOff: false };
 
 /** The HUD boxes the peek keeps the rat and the threat off (`PEEK.hud`; the subtitle box only while a line is up). */
 export function peekHud(subtitle = false): readonly NdcBox[] {

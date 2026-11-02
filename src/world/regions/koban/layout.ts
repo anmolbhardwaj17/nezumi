@@ -5,7 +5,7 @@ import type { HideSpot } from '../../../systems/hide';
 import type { SqueezeGap } from '../../../systems/squeeze';
 import type { SwingCord } from '../../../systems/swing';
 import type { Surface } from '../../../systems/noise';
-import { KEYPAD, platePitch } from '../../../systems/heist';
+import { KEYPAD, platePitch, type EntryZone } from '../../../systems/heist';
 
 /**
  * The Kurohama Police Station interior (regions.json "koban", P5-017 part 1), night, rain. Every number of the layout, meters,
@@ -280,6 +280,16 @@ export const KOBAN_CORDS: SwingCord[] = [
   { id: 'fan_ev_chain', pivot: [FAN_EV.x, FAN_EV.pivot, FAN_EV.z], length: FAN_EV.chain, surface: 'metal', radius: 0.0035, color: 0x9a948a, glow: 0x2a2620 },
 ];
 
+/**
+ * P5-021 (M35's entry choice, the heist kit's commit zones): the first one the feet come into is the vent the run took. Vent A:
+ * on the insulated duct's top just inside the west wall (the mantle out of the conduit lands here); vent B: on the floor just
+ * out of the squeeze beside the radiator's pipe. Nothing else reaches either before a vent is chosen.
+ */
+export const ENTRY_ZONES: readonly EntryZone[] = [
+  { id: 'vent_a', min: [0.05, DUCT.top - 0.15, DUCT.z0], max: [0.8, DUCT.top + 0.35, DUCT.z1] },
+  { id: 'vent_b', min: [0.05, -0.1, VENT_B.z - 0.4], max: [0.6, 0.35, VENT_B.z + 0.4] },
+];
+
 /** Vent B (the radiator pipe's gap through the west wall) and the transfer grille (interrogation room to camera room). */
 export const KOBAN_SQUEEZE: SqueezeGap[] = [
   { id: 'vent_b', a: [-WALL - 0.04, 0, VENT_B.z], b: [0.04, 0, VENT_B.z], height: 0.09, width: VENT_B.w },
@@ -299,6 +309,9 @@ export const KOBAN_HIDE_SPOTS: HideSpot[] = [
   { id: 'hide_monitor_desk', kind: 'under', pos: [5.0, 0, 10.62], radius: 0.16, along: HALF_PI },
   // P5-018: among the sealed evidence bags heaped on the floor by the north shelf.
   { id: 'hide_evidence_bags', kind: 'bag', pos: [8.2, 0, 10.4], radius: 0.14 },
+  // P5-021: behind the mop bucket in the evidence corridor (the wall side): where a rat that rang the keypad's alarm can tuck in
+  // while the officer searches the pad (0.9 m from his stop, out of his 0.6 m search reach).
+  { id: 'hide_ev_bucket', kind: 'cans', pos: [11.44, 0, 8.62], radius: 0.12 },
 ];
 /** Which room each hide spot is in (the test checks every room has one). */
 export const HIDE_ROOMS: Record<string, string> = {
@@ -312,6 +325,7 @@ export const HIDE_ROOMS: Record<string, string> = {
   hide_interrog_table: 'interrogation',
   hide_monitor_desk: 'camera_room',
   hide_evidence_bags: 'evidence_room',
+  hide_ev_bucket: 'corridor',
 };
 
 // ---- Cameras ---------------------------------------------------------------------------------------------------------------

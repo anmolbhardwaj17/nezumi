@@ -568,15 +568,35 @@ export class HeistSet {
   // ---- Staging and debug ---------------------------------------------------------------------------
 
   /**
-   * Staging (`BuiltRegion.cutsceneStage`, a mission's `stageRegion`): `{ heist: { code, id?, reset? } }`. `reset` puts every
-   * keypad, drawer, door and the entry choice back as built (a mission start or restart); `code` writes keypad `id`'s code
-   * (the first pad by default).
+   * Staging (`BuiltRegion.cutsceneStage`, a mission's `stageRegion`): `{ heist: { code, id?, reset?, dark?, open? } }`. `reset`
+   * puts every keypad, drawer, door and the entry choice back as built (a mission start or restart); `code` writes keypad `id`'s
+   * code (the first pad by default); `dark` (P5-021) leaves it without one; `open` (P5-021) stands it open, its door slid.
    */
   stage(args: Record<string, unknown> | null): void {
     const h = args?.['heist'] as Record<string, unknown> | undefined;
     if (!h) return;
     if (h['reset'] === true) this.reset();
     if ('code' in h) this.setCode(typeof h['id'] === 'string' ? h['id'] : null, h['code']);
+    // P5-021: `dark` leaves the pad without a code (presses do nothing) while the region still draws the code on Mori's page.
+    if (h['dark'] === true) this.setCode(typeof h['id'] === 'string' ? h['id'] : null, null);
+    // P5-021: a checkpoint past the code (M35 after the keypad) loads with the pad's door already open (no events, no sound).
+    if (h['open'] === true) this.openNow(typeof h['id'] === 'string' ? h['id'] : null);
+  }
+
+  /** P5-021: keypad `id` (the first by default) stands open with its door slid, as after the right code; nothing is emitted. */
+  openNow(id: string | null): boolean {
+    const k = id ? this.pads.find((p) => p.spec.id === id) : this.pads[0];
+    if (!k) return false;
+    k.entry = { ...k.entry, open: true };
+    const dr = k.spec.door;
+    if (dr && !k.door.open) {
+      k.door.open = true;
+      k.door.t = dr.time ?? DOOR_TIME;
+      if (dr.object && k.door.from) dr.object.position.set(k.door.from.x + dr.slide[0], k.door.from.y + dr.slide[1], k.door.from.z + dr.slide[2]);
+      this.api?.removeStatics(dr.tag);
+      if (dr.openCollider) this.api?.addStatics([{ ...dr.openCollider, tag: `${dr.tag}_open` }]);
+    }
+    return true;
   }
 
   setCode(id: string | null, code: unknown): boolean {

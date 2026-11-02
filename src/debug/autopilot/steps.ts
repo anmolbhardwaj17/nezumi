@@ -27,6 +27,12 @@ export const hold = (action: string, o: { seconds?: number; until?: (w: World) =
 /** Hold gnaw until the gnawable (`id`, any if omitted) is chewed through. */
 export const gnaw = (id?: string, o: { timeout?: number } = {}): Step => ({ kind: 'gnaw', ...(id ? { id } : {}), ...o });
 
+/**
+ * P5-021: one magnet charm pull (the gadget button, G / Mouse 5 / D-pad right): the rat turns toward `toward` with short stick
+ * taps until the charm aims at something (its Pull prompt), presses the gadget and waits until the item lands (`magnet:land`).
+ */
+export const magnet = (toward: Target, o: { timeout?: number } = {}): Step => ({ kind: 'magnet', toward, ...o });
+
 /** Sneak on or off for the goto steps that follow. */
 export const sneak = (on = true): Step => ({ kind: 'sneak', on });
 

@@ -249,6 +249,12 @@ export interface MissionScriptHost {
    * load at the checkpoint past its pickup). False when there is no such prop free to take. Optional so script tests need none.
    */
   takeProp?(id: string): boolean;
+  /**
+   * P5-021: the current region's carryable prop `id` is stowed for good (handed over, out of the world; the mouth emptied first
+   * when it holds it): M35's capsule tubes after the magnet pulls each one into the mouth. False when there is no such prop.
+   * Optional so script tests need none.
+   */
+  stowProp?(id: string): boolean;
   addObject(o: Object3D): () => void;
   addInteractable(i: Interactable): () => void;
   /**

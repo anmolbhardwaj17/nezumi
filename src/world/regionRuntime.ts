@@ -915,6 +915,19 @@ export class RegionRuntime {
     return true;
   }
 
+  /**
+   * Mission hook (P5-021): stows the current region's carryable prop `id` for good (M35's capsule tubes, each pulled into the
+   * mouth): out of the mouth when it is there (no drop), then handed over (out of the world, never pulled or taken again).
+   */
+  stowProp(id: string): boolean {
+    const world = this.props;
+    if (!world?.get(id)) return false;
+    const player = this.player;
+    if (player && player.carriedId() === id) player.holdInMouth(null);
+    world.deliver(id);
+    return true;
+  }
+
   /** Mission hook (P2-021): id of the prop in the rat's mouth, or null. */
   carryingId(): string | null {
     return this.player?.carriedId() ?? null;
@@ -5595,6 +5608,11 @@ export class RegionRuntime {
     if (cmd === 'peekHudOff') {
       peekDebug.hudOff = a['on'] === true;
       return { on: peekDebug.hudOff };
+    }
+    // P5-021 debug (negative control): {on: true} makes the hide peek frame no threat (m35_keypad's officer check must then fail).
+    if (cmd === 'peekThreatOff') {
+      peekDebug.threatOff = a['on'] === true;
+      return { on: peekDebug.threatOff };
     }
     if (cmd === 'ratDrawn' && this.player && this.world) {
       // Read only (P2-114 attempt 2): the drawn rat's screen box (posed fur and eye vertices, the tail excluded) for the

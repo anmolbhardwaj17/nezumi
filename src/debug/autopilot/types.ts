@@ -5,6 +5,7 @@ import type { EscortInfo } from '../../actors/ai/escort';
 import type { CameraInfo } from '../../actors/ai/cctvCamera';
 import type { PupEscortSystem } from '../../actors/pup/pupEscort';
 import type { RivalSystem } from '../../actors/dobu/rivals';
+import type { StaffSnapshot } from '../../world/regions/koban/staff';
 
 /**
  * The only debug surface the autopilot may touch. `input` is the real action layer; everything else is read only.
@@ -18,7 +19,7 @@ export interface AutopilotDebug {
    * Read only: `anchorPos {name}`, `cameraYaw`, `aiState {id?}` (every guard: position, gaze yaw, state, meter, cone) and
    * `moveMetrics {start | stop}` (the movement probe: records the player every fixed step and summarises it).
    */
-  region(cmd: 'anchorPos' | 'cameraYaw' | 'aiState' | 'moveMetrics' | 'escort' | 'rivals' | 'cctv' | 'pupLine' | 'gadget' | 'swing' | 'crows' | 'slide' | 'gusts' | 'kitten' | 'shiro' | 'tail' | 'crowd' | 'rafts' | 'camp', args?: unknown): unknown;
+  region(cmd: 'anchorPos' | 'cameraYaw' | 'aiState' | 'moveMetrics' | 'escort' | 'rivals' | 'cctv' | 'pupLine' | 'gadget' | 'swing' | 'crows' | 'slide' | 'gusts' | 'kitten' | 'shiro' | 'tail' | 'crowd' | 'rafts' | 'camp' | 'kobanStaff', args?: unknown): unknown;
   /** Read only: `state`. */
   mission(cmd: 'state'): MissionFacts;
   timeScale(n: number): void;
@@ -104,6 +105,11 @@ export interface World {
    * or null. A player reads the same from the rats, their HUD eyes and the lamps' flames.
    */
   camp?(): CampSnapshot | null;
+  /**
+   * P5-021: read only snapshot of the police station's staff schedule (`region('kobanStaff')`: the plan clock, each man's job,
+   * when the next hall round starts and who walks it), or null outside the koban. A player learns the rhythm by watching.
+   */
+  staff?(): StaffSnapshot | null;
 }
 
 /** P4-031: what `World.tail` reads (`region('tail')`): only what the bot needs. */
@@ -133,6 +139,9 @@ export interface RaftSnapshot {
 }
 
 /** P5-010: what `World.camp` reads (`region('camp')`, `RivalSystem.campInfo`): only what the bot needs. */
+/** P5-021: what `World.staff` reads (`region('kobanStaff')`, `KobanStaff.snapshot`). */
+export type { StaffSnapshot };
+
 export interface CampSnapshot {
   rats: Array<{ id: string; kind: string; pos: [number, number, number]; yaw: number; act?: string; meter?: number; state?: string; lamp?: { phase: string; gapLeft?: number; nextGapIn?: number } | null; route?: { s: number; length: number; pause: number } | null }>;
   whistles: Array<{ t: number; id: string }>;
@@ -177,6 +186,8 @@ export interface GadgetSnapshot {
   aim: { kind: 'hook' | 'zip'; id: string } | null;
   holding: { kind: 'hook' | 'zip'; cord: string; len: number; pivot: [number, number, number] } | null;
   zip: { line: string; s: number; speed: number } | null;
+  /** P5-021: the magnet charm (`PlayerSystem.magnetInfo`): what it would pull now (the Pull prompt) and the pull in flight. */
+  magnet?: { equipped: boolean; range: number; aim: { id: string; kind: string; dist: number; via: string } | null; pulling: { id: string; t: number; to: string } | null } | null;
 }
 
 /** P3-034: what the hook step reads of the swing (`region('swing').swing`, `PlayerSystem.swingInfo`): degrees, rad/s, m. */
@@ -211,6 +222,7 @@ export type Step =
   | { kind: 'interact'; focus?: string; at?: Target; timeout?: number }
   | { kind: 'hold'; action: string; seconds?: number; until?: (w: World) => boolean; timeout?: number }
   | { kind: 'gnaw'; id?: string; timeout?: number }
+  | { kind: 'magnet'; toward: Target; timeout?: number }
   | { kind: 'sneak'; on: boolean }
   | { kind: 'jump'; toward?: Target; sprint?: boolean; runUp?: number; takeoff?: Target; hold?: number; double?: number; doubleHold?: number; steerAir?: boolean; pullUp?: boolean; paced?: boolean }
   | { kind: 'climb'; toward: Target; timeout?: number }

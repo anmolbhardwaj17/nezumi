@@ -29,6 +29,7 @@ import {
   FEED_ID,
   FILES,
   HIDE_ROOMS,
+  EV_CORR,
   HALL,
   INTERROG,
   KOBAN_ANCHOR_IDS,
@@ -103,6 +104,7 @@ describe('koban (P5-017): anchors, links, rooms', () => {
       interrogation: INTERROG,
       camera_room: CAMROOM,
       evidence_room: EV_ROOM,
+      corridor: EV_CORR,
     };
     for (const room of Object.keys(rooms)) expect(Object.values(HIDE_ROOMS), room).toContain(room);
     for (const h of KOBAN_HIDE_SPOTS) {

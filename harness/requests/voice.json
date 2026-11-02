@@ -10368,10 +10368,14 @@
     {
       "id": "vo_M35_120",
       "speaker": "ginko",
-      "text": "The lamp cord hangs low. Swing across the gap and release at the top.",
+      "text": "The fan chain hangs low. Swing across the gap and let go at the top.",
       "direction": "swing hint",
       "mission": "M35",
-      "updated": "2026-10-29T11:06:37.066Z"
+      "updated": "2026-11-02T07:51:07.581Z",
+      "redo": {
+        "at": "2026-11-02T07:51:07.581Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M35_130",
@@ -10384,10 +10388,14 @@
     {
       "id": "vo_M35_140",
       "speaker": "ginko",
-      "text": "Mori. He frowns at everything. Wait for his shoes to pass.",
+      "text": "Mori. Up for his coffee, his back to you. Go now.",
       "direction": "whisper, urgent",
       "mission": "M35",
-      "updated": "2026-10-29T11:06:37.136Z"
+      "updated": "2026-11-02T07:51:07.619Z",
+      "redo": {
+        "at": "2026-11-02T07:51:07.619Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M35_150",
@@ -10424,10 +10432,14 @@
     {
       "id": "vo_M35_180",
       "speaker": "haru",
-      "text": "Click. The locker is open.",
+      "text": "Click. The door is open.",
       "direction": "whisper",
       "mission": "M35",
-      "updated": "2026-10-29T11:06:37.284Z"
+      "updated": "2026-11-02T07:51:07.657Z",
+      "redo": {
+        "at": "2026-11-02T07:51:07.657Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M35_190",
@@ -17799,10 +17811,14 @@
     {
       "id": "vo_M35_420",
       "speaker": "ginko",
-      "text": "Mori walks the station loop. Be gone, or be still.",
+      "text": "Mori is walking back to his desk. Be gone, or be still.",
       "direction": "low",
       "mission": "M35",
-      "updated": "2026-10-29T11:06:38.121Z"
+      "updated": "2026-11-02T07:51:07.697Z",
+      "redo": {
+        "at": "2026-11-02T07:51:07.697Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M35_b07",
