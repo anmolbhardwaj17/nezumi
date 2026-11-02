@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-02T08:03:13.537Z",
+  "updated": "2026-11-02T09:41:41.960Z",
   "phases": [
     {
       "id": "P0",
@@ -15003,10 +15003,28 @@
       "agent": "builder",
       "priority": 3,
       "kind": "bug",
+      "status": "doing",
+      "attempts": 1,
+      "notes": [],
+      "created": "2026-11-02T08:03:13.536Z",
+      "started": "2026-11-02T09:41:41.959Z"
+    },
+    {
+      "id": "P7-133",
+      "phase": "P7",
+      "title": "Polish: M35 Evidence",
+      "desc": "From P5-021: the start view faces the dark station wall with both vent markers only as edge arrows; the 'Pull capsule tube' prompt is cut off at the right screen edge when the locker is off frame (HUD prompt edge handling); exit shots' darkest mean is 0.102, just over 0.10.",
+      "accept": [
+        "verify --mission M35 passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 4,
+      "kind": "polish",
       "status": "todo",
       "attempts": 0,
       "notes": [],
-      "created": "2026-11-02T08:03:13.536Z"
+      "created": "2026-11-02T09:41:20.860Z"
     }
   ]
 }

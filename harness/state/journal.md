@@ -1791,3 +1791,5 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-02 13:33 [P5-083] done: heistSet cameraGuide frames a not-calm man within 3.9 m of the pad (yaw toward him, arm 0.95, pitch 0.08; cameraRig guideFrame eases in, look input releases it). Verifier on 03c15a64: koban_alarm_cam 64 samples, officer torso in frame in all 42 within 3 m, Haru whole in all, negative control fails, flakecheck 5/5, heist_lab and koban staff ok, 12 camera scenarios ok, 21/21 missions ok; north-wall plate keeps head and upper body in view.
 - 2026-11-02 13:33 [P7-132] added: Polish: keypad alarm camera swing
 - 2026-11-02 13:33 [P5-089] added: verify.mjs ignores unknown --only names without a warning
+- 2026-11-02 15:11 [P7-133] added: Polish: M35 Evidence
+- 2026-11-02 15:11 [P5-089] start (attempt 1): verify.mjs ignores unknown --only names without a warning
