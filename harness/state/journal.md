@@ -1804,3 +1804,9 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-02 18:13 [P7-135] added: Polish: Ginko ally visibility
 - 2026-11-02 18:13 [P5-024] start (attempt 1): M38 Bathhouse Truce
 - 2026-11-02 18:37 mentor message mmvz9wksl handled: Done: verifiers now replay only the missions a change touches (full replay at the gate), flakecheck is 3 runs for non-camera tasks, performance work stays.
+- 2026-11-02 20:36 [P5-090] added: Ginko's spawn at a region arrival raises a false blocked call
+- 2026-11-02 20:36 [P7-136] added: Polish: sento drain slide camera and M38 details
+- 2026-11-02 21:15 [P5-024] failed attempt 1: Only criterion 7: the grate end-talk shots m38_talk_1/2/3 read mean 0.091 to 0.097 (lightcheck WARN, floor 0.10) in every run. Everything else passed: M38 3/3 (252, 252, 290 s), save 55 S ginko_unhurt, stealth lines, cat with and without scrap, shield fight, trap and skip, framing 204 samples with negative control failing, quick OK, M07 M16 M30 M31 M33 ok. Fix: lift the light at entrance_grate or the talk-shot exposure so each reads 0.10 or more.
+- 2026-11-02 21:15 [P5-091] added: Flake: M26 bot stuck at locker 12 after the M38 sento changes
+- 2026-11-02 21:15 [P5-024] start (attempt 2): M38 Bathhouse Truce
+- 2026-11-02 21:15 [P5-091] start (attempt 1): Flake: M26 bot stuck at locker 12 after the M38 sento changes
