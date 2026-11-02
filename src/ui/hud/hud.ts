@@ -19,6 +19,7 @@ import { arcDash, awaySide, MARKER_HOLD_M, markerDistance, besideRat, clampToEdg
 import type { NoiseRingState } from './noiseRing3d';
 import type { GoalRingState } from './goalRing3d';
 import { createCombatHud } from './combatHud';
+import { createBossBar, type BossHud } from './bossBar';
 import type { FightHud, FightRowId } from './fightState';
 import { hudChip, promptPill } from './parts';
 import { createSaveMark, SaveMarkQueue } from './saveMark';
@@ -95,6 +96,8 @@ export interface HudSource {
   fight?(): FightHud | null;
   /** P4-067: draws the fight's target ring under the locked rat (a depth tested ring in the world), null hides it. */
   targetRing?(s: GoalRingState | null): void;
+  /** P5-025: the boss bar's state (Gonzo in his fight: name, segments, ticks), or null outside a boss fight. */
+  boss?(): BossHud | null;
   /** P3-016: the group escort's pups (with you, waiting, lost, of the total), or null when there is none: the pup chip. */
   pups?(): { with: number; waiting: number; lost: number; total: number } | null;
   /**
@@ -437,6 +440,8 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
   root.append(world, eyesLayer, tracker, optRow, tailMeter.el, watchMeter.el, status, marker, ...extraMarkers.map((x) => x.el), squeak, prompt, gem, hideChip, healthRow, toast, saveMark.el);
   // P4-067: the fight layer (control strip, rival pips, pops).
   const combat = createCombatHud(root, src.glyphs);
+  // P5-025: the boss bar (top middle, only in a boss fight).
+  const bossBar = createBossBar(root);
   if (staminaIcon) root.append(staminaIcon);
   parent.append(root);
 
@@ -956,6 +961,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     if (staminaIcon && !staminaIcon.hidden) add('staminaIcon', staminaIcon);
     if (!healthRow.hidden) add('health', healthRow);
     out.push(...combat.rects());
+    out.push(...bossBar.rects());
     for (const [id, wd] of eyeWidgets) if (eyeState.find((e) => e.id === id)?.shown) add(`eye:${id}`, wd.root);
     return out;
   }
@@ -1016,6 +1022,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
       src.targetRing?.(null);
       targetShown = null;
       combat.hide();
+      bossBar.update(null, { w: 0, h: 0, ratRect: null, card: null, status: null, dt: 0 });
       noiseShown = { ring: false, level: 0, pulse: null };
       if (!active) return;
     }
@@ -1308,6 +1315,15 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
       if (lesson && nowMs >= lesson.until) lesson = null;
       const hiddenRat = (p as HudPlayer).hidden === true;
       combat.update(fh, { camera, w, h, ratRect, hidden: hiddenRat, lesson: lesson?.row ?? null, now: popNow() });
+      // P5-025: the boss bar, between the objective card and the status chips.
+      const rectOf = (e: HTMLElement): Rect | null => {
+        if (e.hidden) return null;
+        const q = e.getBoundingClientRect();
+        return q.width > 0 && q.height > 0 ? { x0: q.left, y0: q.top, x1: q.right, y1: q.bottom } : null;
+      };
+      const statusRects = Array.from(status.children).map((c) => rectOf(c as HTMLElement)).filter((r): r is Rect => r !== null);
+      const statusBox = statusRects.length > 0 ? { x0: Math.min(...statusRects.map((r) => r.x0)), y0: Math.min(...statusRects.map((r) => r.y0)), x1: Math.max(...statusRects.map((r) => r.x1)), y1: Math.max(...statusRects.map((r) => r.y1)) } : null;
+      bossBar.update(src.boss?.() ?? null, { w, h, ratRect, card: rectOf(tracker), status: statusBox, dt });
       const ring = fh && fh.on && fh.lock && !hiddenRat ? { pos: fh.lock.pos, radius: TARGET_RING_R } : null;
       src.targetRing?.(ring);
       targetShown = ring ? { pos: [Number(ring.pos[0].toFixed(2)), Number(ring.pos[1].toFixed(2)), Number(ring.pos[2].toFixed(2))], radius: ring.radius } : null;
@@ -1438,6 +1454,8 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
         health: healthShown ? { ...healthShown } : null,
         // P4-067: the fight layer (strip, rival pips, pop), the target ring, a lunge's stamina cost on the arc.
         fight: combat.describe(),
+        // P5-025: the boss bar (null outside a boss fight).
+        boss: bossBar.describe(),
         targetRing: targetShown,
         staminaCost: costShown,
         promptLifted,

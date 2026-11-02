@@ -1,0 +1,85 @@
+/**
+ * P5-025 Gonzo, the Dobu-kai boss (GAME.md "Chapter 4 systems", Boss: Gonzo; "AI archetypes"): every number of the boss
+ * actor. Contract numbers are GAME.md's (scale 1.55, 3 bars, a bite 1 tick, a lunge or a finisher 2, the 0.9 s paw scrape
+ * and the 4.0 m/s charge, a 3.0 s wall stun, the 1.2 m slam ring after a 0.8 s raised paw, the junk's 0.4 m shadow for
+ * 0.8 s, the bite's 1.0 s tell, a 2.0 s stagger from a perfect block, 1 pip a hit on Haru); the rest is tuning a builder
+ * may change (record it in decisions.md). The brain (the phases) is a later task: this is the body, its moves, its hits.
+ */
+export const GONZO = {
+  /** The `gonzo` rat variant's scale (its body is the rat rig at 1.55). */
+  scale: 1.55,
+  /**
+   * The body Haru's jaws test (`FightBody`, a vertical cylinder): centred `ahead` m in front of the feet point (the rat's
+   * feet point sits behind the middle of its body), `radius` and `height` m. Haru's own capsule as Gonzo's jaws test it
+   * is `DOBU.haru` (the rivals' rule).
+   */
+  body: { ahead: 0.07, radius: 0.12, height: 0.2 },
+  /** His snout tip, m ahead of the feet (0.156 x 1.55): the bite cone and the charge's front. */
+  nose: 0.24,
+  /**
+   * Health: `bars` bars of `perBar` ticks. A bite takes 1 tick, a lunge 2; a hit while he is stunned (a wall stun, a
+   * perfect block's stagger) takes `stunBonus` more (a finisher lunge is 2 + 1). A bar never spills into the next on one
+   * hit. `gates[i]`: wall stuns needed before bar i can empty (it holds at its last tick until then): GAME.md "the bar
+   * empties after 3 wall stuns and 6 ticks".
+   */
+  health: { bars: 3, perBar: 6, stunBonus: 1, gates: [3, 0, 0] as readonly number[] },
+  move: {
+    /** Walking (staging and the brain's repositioning) and the body's turn rate. */
+    walk: 0.9,
+    turnRate: 5,
+  },
+  /**
+   * The charge: a `tell` s paw scrape with a red floor line along the path (to the first wall, at most `maxDist` m), then a
+   * run at `speed` m/s (reached at `accel` m/s2) that cannot turn. A wall in the way stuns him `stun` s (open to bites);
+   * the run's end with no wall is a `skid` s stop. Touching Haru in the run is 1 pip (unblockable). A wall bounces him back
+   * at `recoil` m/s (about 6 cm) as he goes down.
+   */
+  charge: { tell: 0.9, speed: 4.0, accel: 14, maxDist: 6, skid: 0.5, stun: 3.0, damage: 1, lineWidth: 0.16, recoil: 0.5 },
+  /**
+   * The slam: up on the haunches (`rise` s), the right paw raised for `tell` s (the 0.8 s tell), down onto the floor in
+   * `down` s; a ground ring runs out from the paw to `ring` m in `ringTime` s. Haru on the floor inside the ring when it
+   * passes him loses 1 pip (unblockable: a jump or a dodge beats it); `recover` s after.
+   */
+  slam: { rise: 0.4, tell: 0.45, down: 0.35, ring: 1.2, ringTime: 0.35, recover: 0.45, damage: 1 },
+  /** The roar (phase 2 summons the grunts): `tell` s up on the haunches, `hold` s of the roar, `recover` s down. */
+  roar: { tell: 0.3, hold: 1.0, recover: 0.3 },
+  /**
+   * The junk throw: a scoop (`scoop` s), the lob wound up behind the shoulder, let go at `release` s; the junk flies
+   * `flight` s on an arc to the spot (its shadow, `shadow` m across, grows on the floor all the flight); Haru within the
+   * shadow when it lands loses 1 pip (the shield blocks it). `recover` s after the release.
+   */
+  throwJunk: { scoop: 0.3, release: 0.75, flight: 0.8, shadow: 0.4, apex: 0.7, recover: 0.55, damage: 1 },
+  /**
+   * The bite: a `tell` s rear back with a red flash (the parry cue), then the snap: a `dash` m lunge in `strike` s, jaws
+   * shut at `shut` s into it; the cone from `apexAhead` m ahead of the feet reaches `range` m in a `half` rad half angle.
+   * A perfect block staggers him `parryStagger` s (open to finishers). `recover` s after the strike.
+   */
+  bite: { tell: 1.0, strike: 0.2, shut: 0.12, dash: 0.15, apexAhead: 0.1, range: 0.3, half: 0.55, recover: 0.6, damage: 1, parryStagger: 2.0 },
+  /** Hit reactions (s): a flinch (additive, no interruption), a stagger (a lunge that lands), the fall (beaten, held). */
+  react: { flinch: 0.34, stagger: 0.8, fall: 1.4 },
+  /**
+   * The hit stop and slow motion hook (bus `fight:feel` on the game clock): a wall stun holds the world `wallStop` s, a
+   * bar breaking slows it to `bar.k` for `bar.sec` s, the last tick to `beaten.k` for `beaten.sec` s.
+   */
+  feel: { wallStop: 0.12, bar: { sec: 0.6, k: 0.3 }, beaten: { sec: 1.0, k: 0.25 } },
+  /**
+   * The coat's flashes: white on a hit (`hit` colour for `flash` s), the bite tell's red pulse (`bite` strength range), a
+   * faint red pulse through the unblockable tells (`heavy`: their floor marks carry them), `pulse` rad/s; the bite's red rises
+   * over the last 40% of its tell (from `flashFrom`).
+   */
+  look: { flash: 0.12, hit: [0.95, 0.9, 0.8] as const, red: [1, 0.1, 0.04] as const, bite: [0.03, 0.2] as const, heavy: [0.025, 0.07] as const, flashFrom: 0.6, pulse: 22 },
+  /** A face shown after a hit (s) before the act's own face comes back. */
+  painFor: 0.6,
+  /** He looks at Haru within this range (m). */
+  lookRange: 4,
+  /** He fights Haru within this range (the soft lock, the fight camera, the HUD strip) while the fight is on. */
+  engageRange: 3.5,
+} as const;
+
+/** What Gonzo is doing (the brain picks the moves; staging starts them directly). */
+export type GonzoAct = 'idle' | 'walk' | 'charge' | 'slam' | 'roar' | 'throw' | 'bite' | 'stagger' | 'stun' | 'fall';
+/** The moves a brain or staging starts (the reactions start themselves). */
+export type GonzoMove = 'charge' | 'slam' | 'roar' | 'throw' | 'bite';
+export const GONZO_MOVES: readonly GonzoMove[] = ['charge', 'slam', 'roar', 'throw', 'bite'];
+/** Where a move is: its telegraph, the strike (the charge's run, the slam's ring, the junk in the air, the snap), recovery. */
+export type GonzoPhase = 'tell' | 'strike' | 'recover' | 'hold';

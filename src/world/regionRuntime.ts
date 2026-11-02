@@ -53,6 +53,7 @@ import { KittenSystem, type KittenAct, type KittenInfo, type KittenSpec } from '
 import { AllySystem, type AllyHud, type AllyInfo, type AllySpec } from '../actors/ai/allySystem';
 import { ALLY, type AllyOrder } from '../actors/ai/ally';
 import { RivalSystem } from '../actors/dobu/rivals';
+import { BossHost } from '../actors/boss/bossHost';
 import { findSentryLamps } from '../actors/dobu/sentryLamp';
 import { RIVAL_FEEL, type RivalSpec } from '../actors/dobu/rival';
 import type { PupCounts } from '../actors/pup/pupLine';
@@ -60,7 +61,7 @@ import type { LeaderFrame } from '../actors/ai/follower';
 import type { CatPoseName } from '../actors/cat/catPoses';
 import { buildGuardLook, type Guard, type GuardAct, type GuardSeat, type GuardInfo, type GuardLook, type PlayerView } from '../actors/ai/guard';
 import type { RoutePoint } from '../actors/ai/brain';
-import { isCrowSpawn, isHumanSpawn, type ActorSpawn } from '../actors/ai/spawn';
+import { isCrowSpawn, isGonzoSpawn, isHumanSpawn, type ActorSpawn } from '../actors/ai/spawn';
 import type { RegionArrival, RuntimeActorLooks } from './arrival';
 import { ActorStandIns, capWait } from './actorStandIns';
 import { cornersOf, type SearchCandidate } from '../actors/ai/search';
@@ -297,6 +298,8 @@ export class RegionRuntime {
   private ally: AllySystem | null = null;
   /** P3-014: the Dobu-kai rival rats of this region (made on the first spawn), or null. */
   private rivals: RivalSystem | null = null;
+  /** P5-025: the region's boss (Gonzo), made on first use. */
+  private boss: BossHost | null = null;
   /** P2-115: the floor noise ring and the rat's body screen box (both exist while a player does). */
   private noiseFx: NoiseRingFx | null = null;
   /** P4-057: the objective's ground ring (lives with the noise ring) and the floor found under its spot (cached per spot). */
@@ -1641,6 +1644,8 @@ export class RegionRuntime {
       this.ally?.step(dt);
       // P3-014: the rivals step after Haru (they read where he is now and bite through the damage bus).
       this.rivals?.step(dt);
+      // P5-025: Gonzo after Haru too (his strikes read where Haru is now).
+      this.boss?.step(dt);
       // P3-007: gas (breath, cough), heat and pups in gas, after the player's step and its health.
       hazards.step(dt);
       // P4-007: the throw press (the rat's position after its step), the lobs, the puffs and the fuses.
@@ -1831,6 +1836,11 @@ export class RegionRuntime {
     for (const spec of built.actors ?? []) {
       // P4-006: crows go to the crow system (`setupCrows`).
       if (isCrowSpawn(spec)) continue;
+      // P5-025: Gonzo goes to the boss host.
+      if (isGonzoSpawn(spec)) {
+        if (!this.ensureBoss()?.spawnFrom(spec)) console.warn(`actor ${spec.id}: missing anchor`);
+        continue;
+      }
       const r = guards.spawn(spec);
       if (!r.guard && !r.camera && r.missing.length > 0) console.warn(`actor ${spec.id}: missing anchors ${r.missing.join(', ')}`);
     }
@@ -2199,6 +2209,41 @@ export class RegionRuntime {
     return this.rivals;
   }
 
+  /** P5-025: the region's boss host (made on first use: a spawn). Needs a physics world and a built region. */
+  private ensureBoss(): BossHost | null {
+    const physics = this.physics;
+    const built = this.built;
+    const scene = built?.root.parent ?? null;
+    if (!physics || !built || !scene) return null;
+    if (!this.boss) {
+      this.boss = new BossHost({
+        bus: this.game.bus,
+        physics,
+        scene,
+        foe: () => {
+          const p = this.player?.snapshot();
+          return p ? { pos: p.pos, yaw: p.yaw, grounded: p.grounded, out: p.knockedOut } : null;
+        },
+        damage: (n, source) => this.damagePlayer(n, source),
+        guard: (kind, from, by) => this.player?.guardStrike(kind, from, by) ?? 'none',
+        addTarget: (t) => this.addFightTarget(t),
+        warm: (objects) => this.render.holdPrograms(objects),
+        anchor: (name) => this.anchorPose(name),
+      });
+    }
+    return this.boss;
+  }
+
+  /** P5-025: the boss bar's state (Gonzo with his fight on), or null. */
+  bossHud(): ReturnType<BossHost['hud']> {
+    return this.boss?.hud() ?? null;
+  }
+
+  /** P5-025 mission hook: the region's Gonzo (the boss brain and mission scripts drive him), or null. */
+  get gonzo(): BossHost['gonzo'] {
+    return this.boss?.gonzo ?? null;
+  }
+
   /** P4-067 mission hook: a rival hunting Haru stands and faces him for `sec` s (0 ends the stare down: M17's lesson). */
   holdRival(id: string, sec: number): void {
     this.rivals?.get(id)?.setHold(sec);
@@ -2395,6 +2440,7 @@ export class RegionRuntime {
     this.kitten?.occluders(out);
     this.ally?.occluders(out);
     this.rivals?.occluders(out);
+    this.boss?.occluders(out);
     return out;
   }
 
@@ -2440,7 +2486,15 @@ export class RegionRuntime {
     const made: string[] = [];
     const crowsMade: string[] = [];
     const crowSys = this.crows;
+    let bossMade: BossHost | null = null;
     for (const spec of list) {
+      // P5-025: Gonzo goes to the boss host (one at a time).
+      if (isGonzoSpawn(spec)) {
+        const host = this.ensureBoss();
+        if (host?.spawnFrom(spec)) bossMade = host;
+        else console.warn(`actor ${spec.id}: missing anchor`);
+        continue;
+      }
       // P4-006: a crow goes to the crow system.
       if (isCrowSpawn(spec)) {
         const c = crowSys?.spawn(spec);
@@ -2461,6 +2515,7 @@ export class RegionRuntime {
     return () => {
       for (const id of made) this.guards?.remove(id);
       if (this.crows === crowSys) for (const id of crowsMade) crowSys?.remove(id);
+      if (bossMade && this.boss === bossMade) bossMade.removeGonzo();
     };
   }
 
@@ -3000,6 +3055,8 @@ export class RegionRuntime {
     this.ally = null;
     this.rivals?.dispose();
     this.rivals = null;
+    this.boss?.dispose();
+    this.boss = null;
     this.nav = null;
     this.stopStep?.();
     this.stopStep = null;
@@ -3101,6 +3158,7 @@ export class RegionRuntime {
       this.kitten?.sync(alpha);
       this.ally?.sync(alpha, animDt);
       this.rivals?.sync(alpha, animDt);
+      this.boss?.sync(alpha, animDt);
       const now = performance.now();
       const frameDt = this.lastPoseWall < 0 ? 1 / 60 : Math.min(0.1, (now - this.lastPoseWall) / 1000);
       this.lastPoseWall = now;
@@ -4493,6 +4551,13 @@ export class RegionRuntime {
     // rats: [{id, kind, at: [x, y, z] | anchor, yaw, group, aware, tail, run, carry}]}` (P3-015: `tail: true | {keep}` tails Haru;
     // `run: '<BuiltRegion.rivalRoutes name>' | {points}` is a thief's scripted run, `carry: 'capsule'`), `{op: 'remove', id?}`, `{op: 'windup', id, attack}`
     // (that rat winds up now: frame sequences of the telegraphs), `{op: 'path', id, to: [x, y, z]}` (a nav grid query).
+    // P5-025 Gonzo the boss (`actors/boss/bossHost.ts` lists the staging ops: spawn, remove, place, move, walk, idle, react,
+    // hit, health, face, fight, seek). No op (or `info`) is his read only snapshot, null without him.
+    if (cmd === 'gonzo') {
+      const op = typeof a['op'] === 'string' ? a['op'] : 'info';
+      if (op === 'info' && !this.boss) return null;
+      return this.ensureBoss()?.command(a) ?? null;
+    }
     if (cmd === 'rivals') {
       const op = typeof a['op'] === 'string' ? a['op'] : 'info';
       if (op === 'spawn') {
@@ -6019,7 +6084,8 @@ export class RegionRuntime {
   fightHud(): FightHud | null {
     const p = this.player;
     const sys = this.rivals;
-    if (!p || !sys) return null;
+    const boss = this.boss?.gonzo ?? null;
+    if (!p || (!sys && !boss)) return null;
     const snap = p.snapshot();
     const feet = snap.pos;
     const flat = (a: Vec3Tuple): number => Math.hypot(a[0] - feet[0], a[2] - feet[2]);
@@ -6027,7 +6093,10 @@ export class RegionRuntime {
     const lock = p.lockInfo();
     const foes: FightFoe[] = [];
     let near = false;
-    for (const r of sys.rats) {
+    // P5-025: Gonzo fighting Haru puts the strip up (his health is the boss bar, not pips).
+    const bossNear = !!boss && boss.engaged();
+    if (bossNear) near = true;
+    for (const r of sys?.rats ?? []) {
       if (!r.engaged()) continue;
       const pos = r.feet;
       const d = flat(pos);
@@ -6036,9 +6105,9 @@ export class RegionRuntime {
       const b = r.brain;
       foes.push({ id: r.id, pos, health: b.health, max: b.maxHealth, stunned: r.stunned(), windup: r.flashing() ? (b.attack ?? 'bite') : null, locked: lock?.id === r.id, ...(r.sinceBlock < FIGHT_HUD.blocked ? { blocked: true } : {}) });
     }
-    if (foes.length === 0 && this.fightIds.size === 0) return null;
+    if (foes.length === 0 && this.fightIds.size === 0 && !bossNear) return null;
     const on = this.fightIds.size > 0 || near;
-    const ratLock = lock && foes.some((f) => f.id === lock.id) ? lock : null;
+    const ratLock = lock && (foes.some((f) => f.id === lock.id) || (bossNear && boss?.id === lock.id)) ? lock : null;
     const sh = p.shieldInfo();
     return { on, lock: ratLock, foes, counter: c.counter, lungeReady: (snap.stamina ?? 1) >= MOVE.combat.lunge.stamina - 1e-6, chain: c.chain, shield: sh.equipped, guard: sh.up };
   }

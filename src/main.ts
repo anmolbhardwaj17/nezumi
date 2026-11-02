@@ -695,6 +695,8 @@ async function boot(): Promise<void> {
     goalRing: (s) => regions.setGoalRing(s),
     // P4-067: the fight layer (control strip, rival pips) and the target ring under the rat the soft lock picked.
     fight: () => regions.fightHud(),
+    // P5-025: the boss bar (Gonzo's fight).
+    boss: () => regions.bossHud(),
     targetRing: (s) => regions.setTargetRing(s),
     // P2-026: in the den hub (no mission) the marker points at Ginko until her briefing was opened.
     freeTarget: () => hub.markerTarget(),

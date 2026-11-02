@@ -129,6 +129,8 @@
     { "path": "src/actors/rat/magnetCharm.ts", "scenarios": ["move_seq_magnet", "rat_sockets", "magnet_workshop"] },
     { "path": "src/world/regions/magnet_lab.ts", "scenarios": ["magnet_lab", "move_seq_magnet", "region_leak_magnet_lab"] },
     { "path": "src/actors/dobu/", "scenarios": ["combat_lab_1v1", "combat_lab_1v3", "combat_lab_still", "combat_lab_gap", "combat_seq_bite", "combat_seq_lunge", "audio_music_combat_lab", "combat_lab_leak", "rival_tail", "thief_chase", "fight_novice", "fight_feedback"] },
+    { "path": "src/actors/boss/", "scenarios": ["gonzo_hits", "gonzo_seq_slam", "gonzo_bar", "gonzo_perf"] },
+    { "path": "src/ui/hud/bossBar.ts", "scenarios": ["gonzo_bar"] },
     { "path": "harness/verify/scripts/rival_chase.js", "scenarios": ["rival_tail", "thief_chase"] },
     { "path": "src/actors/cat/", "scenarios": ["stealth_lab_cat", "cat_shots", "region_leak_cat", "camera_actors", "m05_cat_wakes"] },
     { "path": "src/actors/cat/catShape.ts", "scenarios": ["cat_shots", "stealth_lab_cat", "m05_cat_wakes", "shiro_shots", "cat_seq_walk"] },

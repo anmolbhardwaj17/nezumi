@@ -1105,6 +1105,240 @@ const napeBite: ClipDef = {
   ],
 };
 
+// ---- P5-025 Gonzo the boss: the rat rig's clips for his moves (rig space; his model is the rig at 1.55) -----------------
+
+/**
+ * The charge's tell, the bull scrape (0.9 s, held to the run): head low on the foe, ears flat, haunches loaded high, the
+ * tail up and lashing, and the right forepaw scraping back along the floor twice. The left foreleg stands braced.
+ */
+const SCRAPE = (upper: number, fore: number, lash: number): PoseDef => ({
+  bones: merge(STAND, { hips: [-0.04, 0, 0], head: [0.08, 0, 0], thigh: [0.62, 0, 0.12], shin: [-1.05, 0, 0], upperArmR: [upper, 0, -0.1], forearmR: [fore, 0, 0], pawR: [0.3, 0, 0] }, EARS_BACK(1)),
+  offset: [0, -0.002, -0.003],
+  tail: { lift: 0.35, yaw: lash },
+  whisker: 0.9,
+  plant: { hind: true, reachHind: -0.003 },
+});
+/** The scrape's forepaw: lifted forward, and dragged back along the floor. */
+const SCR_UP: readonly [number, number] = [0, -0.95];
+const SCR_BACK: readonly [number, number] = [0.35, -0.6];
+const gonzoScrape: ClipDef = {
+  name: 'gonzo_scrape',
+  mode: 'override',
+  end: 'hold',
+  fadeIn: 0.1,
+  fadeOut: 0.1,
+  fixedFade: true,
+  grounded: true,
+  look: 0.4,
+  note: 'Gonzo charge tell 0.9 s: head low, haunches loaded, the right forepaw scrapes back twice, tail lashing; held to the run',
+  keys: [
+    key(0, { bones: merge(STAND, { head: [0.05, 0, 0] }, EARS_BACK(0.4)), tail: { lift: 0.05 }, plant: { front: true, hind: true } }),
+    key(0.15, SCRAPE(SCR_UP[0], SCR_UP[1], 0.25), 'inOut'),
+    key(0.3, SCRAPE(SCR_BACK[0], SCR_BACK[1], -0.25), 'inOut'),
+    key(0.45, SCRAPE(SCR_UP[0], SCR_UP[1], 0.25), 'inOut'),
+    key(0.6, SCRAPE(SCR_BACK[0], SCR_BACK[1], -0.25), 'inOut'),
+    key(0.75, SCRAPE(SCR_UP[0], SCR_UP[1], 0.15), 'inOut'),
+    key(0.9, SCRAPE(0.3, -0.55, 0), 'inOut'),
+  ],
+};
+
+/** The charge run's head (the gait runs the legs): head down and forward, ears flat, jaw a little open. Held. */
+const gonzoChargeHead: ClipDef = {
+  name: 'gonzo_charge_head',
+  mode: 'override',
+  end: 'hold',
+  fadeIn: 0.12,
+  fadeOut: 0.15,
+  mask: { body: 0, tail: 0 },
+  grounded: true,
+  look: 0,
+  note: 'Gonzo charge run: head down and forward on the line, ears flat, jaw a little open (the gait runs the body); held',
+  keys: [key(0, { bones: merge({ head: [0.05, 0, 0] }, EARS_BACK(0.4)) }), key(0.2, { bones: merge({ head: [0.3, 0, 0], jaw: [0.14, 0, 0] }, EARS_BACK(1)), whisker: 1 }, 'inOut')],
+};
+
+/**
+ * The slam (2.0 s): up on the haunches in 0.4 s with the right forepaw raised high, up by his head (a rat's short arm) (held 0.45 s with a small
+ * lift: the 0.8 s tell runs from the top to the impact), down in 0.35 s onto both forepaws at 1.2 s (the ground ring), held
+ * low while the ring runs out, then up.
+ */
+const SLAM_TOP = (paw: number): PoseDef => ({
+  bones: merge({ hips: [-0.65, 0, 0], lumbar: [-1.1, 0, 0], chest: [0.15, 0, 0], head: [1.6, 0, 0], upperArmL: [-0.2, 0, 0.12], forearmL: [-1.1, 0, 0], pawL: [0.6, 0, 0], upperArmR: [paw, 0, -0.5], forearmR: [0.25, 0, 0], pawR: [-0.25, 0, 0], thigh: [1.4, 0, 0.12], shin: [-0.9, 0, 0] }, EARS_BACK(0.7)),
+  offset: [0, 0.007, -0.022],
+  tail: { lift: 0.5 },
+  whisker: 0.8,
+  plant: { hind: true, reachHind: 0.01 },
+});
+const SLAM_LOW: PoseDef = {
+  bones: merge({ hips: [0.02, 0, 0], spine: [0.05, 0, 0], head: [-0.06, 0, 0], upperArm: [-0.4, 0, 0.3], forearm: [-0.25, 0, 0], thigh: [0.6, 0, 0.16], shin: [-1.0, 0, 0] }, EARS_BACK(1)),
+  offset: [0, -0.005, 0.006],
+  tail: { lift: 0.3 },
+  whisker: 1,
+  plant: { front: true, hind: true, reachFront: 0.02, reachHind: -0.006 },
+};
+const gonzoSlam: ClipDef = {
+  name: 'gonzo_slam',
+  mode: 'override',
+  end: 'once',
+  fadeIn: 0.1,
+  fadeOut: 0.15,
+  fixedFade: true,
+  grounded: true,
+  look: 0.3,
+  note: 'Gonzo slam 2.0 s: rear up with the right paw raised high (the 0.8 s tell from 0.4 s), down onto both forepaws at 1.2 s, held low, up',
+  keys: [
+    key(0, { bones: merge(STAND, { head: [0.05, 0, 0] }, EARS_BACK(0.4)), tail: { lift: 0.05 }, plant: { front: true, hind: true } }),
+    key(0.2, { bones: merge({ hips: [-0.4, 0, 0], lumbar: [-0.5, 0, 0], chest: [0.15, 0, 0], head: [0.55, 0, 0], upperArmL: [0.0, 0, 0.1], forearmL: [-0.8, 0, 0], pawL: [0.3, 0, 0], upperArmR: [-0.75, 0, -0.16], forearmR: [-0.4, 0, 0], pawR: [0.1, 0, 0], thigh: [0.95, 0, 0.1] }, EARS_BACK(0.5)), offset: [0, 0.006, -0.012], tail: { lift: 0.25 }, plant: { hind: true, reachHind: 0.005 } }, 'linear'),
+    key(0.4, SLAM_TOP(-1.5), 'linear'),
+    key(0.85, SLAM_TOP(-1.65), 'inOut'),
+    key(1.03, { bones: merge({ hips: [-0.3, 0, 0], lumbar: [-0.42, 0, 0], chest: [0.12, 0, 0], head: [0.42, 0, 0], upperArmL: [-0.3, 0, 0.2], forearmL: [-0.6, 0, 0], pawL: [0.3, 0, 0], upperArmR: [-0.85, 0, -0.22], forearmR: [-0.3, 0, 0], pawR: [0.15, 0, 0], thigh: [0.95, 0, 0.12] }, EARS_BACK(0.9)), offset: [0, 0.004, -0.009], tail: { lift: 0.4 }, whisker: 0.9, plant: { hind: true, reachHind: 0.004 } }, 'linear'),
+    key(1.2, SLAM_LOW, 'linear'),
+    key(1.55, { ...SLAM_LOW, offset: [0, -0.004, 0.004], plant: { front: true, hind: true, reachFront: 0.012, reachHind: -0.004 } }, 'inOut'),
+    key(2.0, { bones: merge(STAND, { head: [0.08, 0, 0] }, EARS_BACK(0.3)), tail: { lift: 0.08 }, plant: { front: true, hind: true } }, 'inOut'),
+  ],
+  lab: { lift: 0.08 },
+};
+
+/** The roar (1.6 s): up on the haunches, forepaws out wide, head thrown back and the jaw wide, a shake of the head, down. */
+const ROAR = (jaw: number, yaw: number, pitch = -0.15): PoseDef => ({
+  bones: merge({ hips: [-0.42, 0, 0], lumbar: [-0.55, 0, 0], chest: [0.12, 0, 0], head: [pitch + 0.6, yaw, -yaw * 0.5], jaw: [jaw, 0, 0], upperArm: [-0.75, 0, 0.42], forearm: [-0.55, 0, 0], paw: [0.3, 0, 0], thigh: [1.15, 0, 0.14], shin: [-0.9, 0, 0] }, EARS_BACK(1)),
+  offset: [0, 0.004, -0.014],
+  tail: { lift: 0.5 },
+  whisker: 1,
+  plant: { hind: true, reachHind: 0.008 },
+});
+const gonzoRoar: ClipDef = {
+  name: 'gonzo_roar',
+  mode: 'override',
+  end: 'once',
+  fadeIn: 0.1,
+  fadeOut: 0.15,
+  fixedFade: true,
+  grounded: true,
+  look: 0,
+  note: 'Gonzo roar 1.6 s: up on the haunches, forepaws out wide, head back, jaw wide, a shake of the head, down',
+  keys: [
+    key(0, { bones: merge(STAND, { head: [0.05, 0, 0] }, EARS_BACK(0.4)), tail: { lift: 0.05 }, plant: { front: true, hind: true } }),
+    key(0.3, ROAR(0.3, 0), 'inOut'),
+    key(0.45, ROAR(0.55, 0.1), 'inOut'),
+    key(0.75, ROAR(0.55, -0.12), 'inOut'),
+    key(1.05, ROAR(0.52, 0.1, -0.1), 'inOut'),
+    key(1.3, ROAR(0.4, 0, -0.05), 'inOut'),
+    key(1.6, { bones: merge(STAND, { head: [0.08, 0, 0] }, EARS_BACK(0.3)), tail: { lift: 0.08 }, plant: { front: true, hind: true } }, 'inOut'),
+  ],
+  lab: { lift: 0.06 },
+};
+
+/**
+ * The junk throw (1.3 s): a dip down and to the right to scoop the junk with the right forepaw (0.3 s), up on the
+ * haunches with the paw drawn back over the shoulder (0.55 s), the lob forward and up (let go at 0.75 s), back down.
+ */
+const THROW_UP = (upper: number, fore: number, paw: number): PoseDef => ({
+  bones: merge({ hips: [-0.35, 0, 0], lumbar: [-0.45, 0, 0], chest: [0.1, 0, 0], head: [0.55, 0, 0], upperArmL: [-0.3, 0, 0.12], forearmL: [-1.0, 0, 0], pawL: [0.5, 0, 0], upperArmR: [upper, 0, -0.3], forearmR: [fore, 0, 0], pawR: [paw, 0, 0], thigh: [1.0, 0, 0.12], shin: [-0.9, 0, 0] }, EARS_BACK(0.6)),
+  offset: [0, 0.004, -0.012],
+  tail: { lift: 0.4 },
+  whisker: 0.7,
+  plant: { hind: true, reachHind: 0.006 },
+});
+const gonzoThrow: ClipDef = {
+  name: 'gonzo_throw',
+  mode: 'override',
+  end: 'once',
+  fadeIn: 0.1,
+  fadeOut: 0.15,
+  fixedFade: true,
+  grounded: true,
+  look: 0.3,
+  note: 'Gonzo junk throw 1.3 s: scoop down to the right with the right forepaw, up with it drawn back over the shoulder, lob at 0.75 s, down',
+  keys: [
+    key(0, { bones: merge(STAND, { head: [0.05, 0, 0] }, EARS_BACK(0.3)), tail: { lift: 0.05 }, plant: { front: true, hind: true } }),
+    key(0.25, { bones: merge({ hips: [0, 0.06, 0], spine: [0.04, -0.14, 0], head: [-0.04, -0.22, 0], upperArm: [0, 0, 0.14], thigh: [0, 0, 0.12] }, EARS_BACK(0.3)), offset: [0, -0.003, 0.002], tail: { lift: 0.2 }, plant: { front: true, hind: true, reachFront: [0.004, 0.022], reachHind: -0.004 } }, 'inOut'),
+    key(0.55, THROW_UP(-1.25, -1.1, 0.4), 'linear'),
+    key(0.75, THROW_UP(-1.7, -0.2, -0.2), 'linear'),
+    key(1.0, THROW_UP(-1.2, -0.3, 0), 'inOut'),
+    key(1.3, { bones: merge(STAND, { head: [0.08, 0, 0] }, EARS_BACK(0.3)), tail: { lift: 0.08 }, plant: { front: true, hind: true } }, 'inOut'),
+  ],
+  lab: { lift: 0.06 },
+};
+
+/**
+ * Gonzo lying on his right side (the wall stun, the fall): the shared slump's lie, lifted 11 mm (his big belly and the
+ * folded leg under him met the floor) with the down side hind leg folded up along the body.
+ */
+const GONZO_LIE = (lift = 0, yaw = 0, paddle = 0): PoseDef => {
+  const p = SLUMP_LIE(1, lift, yaw, paddle);
+  return { ...p, bones: merge(p.bones ?? {}, { thighR: [0.3, 0, 0.6], shinR: [-1.3, 0, 0], footR: [0.9, 0, 0] }), offset: [0, 0.011 + lift * 0.004, 0] };
+};
+/** Half way over onto the side (the roll's middle): the down side hind leg already folded up out of the floor. */
+const GONZO_ROLLING: PoseDef = { ...GONZO_LIE(), root: [0, 0, SLUMP_ROLL * 0.55], offset: [0, 0.006, 0] };
+/** The wall stun (held until the stir): the knees go and he rolls onto his right side, dazed. */
+const gonzoStun: ClipDef = {
+  name: 'gonzo_stun',
+  mode: 'override',
+  end: 'hold',
+  fadeIn: 0.08,
+  fadeOut: 0.2,
+  fixedFade: true,
+  pivot: SLUMP_PIVOT,
+  grounded: [0, 0.2],
+  look: 0,
+  note: 'Gonzo wall stun 0.7 s (held): the knees go, he rolls onto his right side, legs loose, head down, dazed',
+  keys: [
+    key(0, { bones: merge({ head: [0.05, 0, 0], upperArm: [0, 0, 0.08], thigh: [0, 0, 0.08] }, EARS_BACK(0.5)), tail: { lift: 0.05 }, plant: { front: true, hind: true } }),
+    key(0.2, { bones: merge(SPLAT, { head: [0.1, 0.1, 0.1], upperArm: [0, 0, 0.3], thigh: [0, 0, 0.28] }, EARS_BACK(1)), offset: [0, -0.004, 0], tail: { lift: 0.05 }, plant: { front: true, hind: true, reachFront: 0.006, reachHind: -0.006 } }, 'inOut'),
+    key(0.4, { ...GONZO_ROLLING, root: [0, 0, SLUMP_ROLL * 0.3], offset: [0, 0.006, 0] }, 'inOut'),
+    key(0.53, GONZO_ROLLING, 'inOut'),
+    key(0.7, GONZO_LIE(), 'inOut'),
+  ],
+};
+/** The stun's last 0.6 s (a loop over the lie): the head lifts and shakes, the paws paddle. */
+const gonzoStunStir: ClipDef = {
+  name: 'gonzo_stun_stir',
+  mode: 'override',
+  end: 'loop',
+  fadeIn: 0.15,
+  fadeOut: 0.2,
+  fixedFade: true,
+  pivot: SLUMP_PIVOT,
+  grounded: false,
+  look: 0,
+  note: 'Gonzo stun stir (loop over the lie): the head lifts off the floor and shakes, a paddle of the paws',
+  keys: [key(0, GONZO_LIE(0.04)), key(0.2, GONZO_LIE(0.18, -0.14, 0.25), 'inOut'), key(0.4, GONZO_LIE(0.13, 0.12, 0.1), 'inOut'), key(0.6, GONZO_LIE(0.04), 'inOut')],
+};
+
+/** Beaten (held): the knees go, the chest drops with the chin to the floor, then he rolls heavily onto his right side. */
+const gonzoFall: ClipDef = {
+  name: 'gonzo_fall',
+  mode: 'override',
+  end: 'hold',
+  fadeIn: 0.1,
+  fadeOut: 0.2,
+  fixedFade: true,
+  pivot: SLUMP_PIVOT,
+  grounded: [0, 0.6],
+  look: 0,
+  note: 'Gonzo beaten 1.4 s (held): knees go, chest down with the chin on the floor, then a heavy roll onto his right side',
+  keys: [
+    key(0, { bones: merge({ head: [0.05, 0, 0], upperArm: [0, 0, 0.08], thigh: [0, 0, 0.08] }, EARS_BACK(0.5)), tail: { lift: 0.05 }, plant: { front: true, hind: true } }),
+    key(0.3, { bones: merge(SPLAT, { head: [0.08, 0, 0], upperArm: [0, 0, 0.36], thigh: [0, 0, 0.3] }, EARS_BACK(1)), offset: [0, -0.008, 0], tail: { lift: 0 }, plant: { front: true, hind: true, reachFront: 0.01, reachHind: -0.006 } }, 'inOut'),
+    key(0.6, { bones: merge(SPLAT, { spine: [0.1, 0.05, 0], head: [0.05, 0.08, 0.06], upperArm: [0, 0, 0.42], thigh: [0, 0, 0.32] }, EARS_BACK(1)), offset: [0, -0.01, 0], tail: { lift: 0 }, plant: { front: true, hind: true, reachFront: 0.016, reachHind: -0.008 } }, 'inOut'),
+    key(0.8, { ...GONZO_ROLLING, root: [0, 0, SLUMP_ROLL * 0.3], offset: [0, 0.006, 0] }, 'inOut'),
+    key(1.0, GONZO_ROLLING, 'inOut'),
+    key(1.4, GONZO_LIE(), 'inOut'),
+  ],
+};
+
+/** Idle breathing (a driven additive loop of 1.8 s: the actor drives its weight and time): a heavy chest rise and fall. */
+const gonzoBreathe: ClipDef = {
+  name: 'gonzo_breathe',
+  mode: 'additive',
+  end: 'loop',
+  fadeIn: 0.3,
+  fadeOut: 0.3,
+  grounded: true,
+  note: 'Gonzo idle breathing, additive loop 1.8 s: a heavy chest rise and fall',
+  keys: [key(0, { bones: {} }), key(0.8, plantedDelta({ bones: { chest: [-0.05, 0, 0], head: [-0.04, 0, 0] }, offset: [0, 0.0015, 0] }), 'inOut'), key(1.8, { bones: {} }, 'inOut')],
+};
+
 export const CLIPS = {
   flip,
   land_squash: landSquash,
@@ -1147,6 +1381,15 @@ export const CLIPS = {
   slump_stir: slumpStir,
   slump_stir_left: slumpStirLeft,
   nape_bite: napeBite,
+  gonzo_scrape: gonzoScrape,
+  gonzo_charge_head: gonzoChargeHead,
+  gonzo_slam: gonzoSlam,
+  gonzo_roar: gonzoRoar,
+  gonzo_throw: gonzoThrow,
+  gonzo_fall: gonzoFall,
+  gonzo_stun: gonzoStun,
+  gonzo_stun_stir: gonzoStunStir,
+  gonzo_breathe: gonzoBreathe,
 } satisfies Record<string, ClipDef>;
 
 export type ClipName = keyof typeof CLIPS;

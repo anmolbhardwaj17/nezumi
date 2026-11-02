@@ -6,7 +6,8 @@ import data from './expressions.json';
  * (neutral, then the preset, then the variant's own preset changes, then its offsets). Pure: no three.
  */
 
-export const FACE_PRESETS = ['neutral', 'curious', 'determined', 'suspicious', 'scared', 'surprised', 'angry', 'sad', 'smug', 'sleepy'] as const;
+/** P5-025: `snarl`, `laugh` and `pain` are Gonzo's (the boss fight), usable on any rat. */
+export const FACE_PRESETS = ['neutral', 'curious', 'determined', 'suspicious', 'scared', 'surprised', 'angry', 'sad', 'smug', 'sleepy', 'snarl', 'laugh', 'pain'] as const;
 export type FacePreset = (typeof FACE_PRESETS)[number];
 
 export const FACE_CHANNELS = [

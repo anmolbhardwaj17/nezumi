@@ -243,7 +243,10 @@
       "headTilt": 0.3,
       "headPitch": 0.45,
       "smile": 0.3
-    }
+    },
+    "snarl": { "lidUpper": 0.48, "lidLower": 0.5, "lidTilt": 0.7, "browRaise": -0.8, "browTilt": 0.95, "earBack": 0.85, "earFlat": 0.45, "whiskerFwd": 0.7, "whiskerSpread": 0.8, "noseWrinkle": 1, "pupil": -0.2, "headPitch": 0.3, "smile": -1, "nervous": 0.15 },
+    "laugh": { "lidUpper": 0.34, "lidLower": 0.52, "lidTilt": -0.1, "browRaise": 0.45, "browTilt": -0.1, "earBack": -0.25, "whiskerSpread": 0.6, "whiskerTwitch": 0.6, "noseTwitch": 0.4, "gazeUp": 0.25, "headTilt": 0.3, "headPitch": -0.55, "smile": 1 },
+    "pain": { "lidUpper": 0.3, "lidLower": 0.4, "lidTilt": -0.6, "browRaise": 0.2, "browTilt": -0.9, "earBack": 0.95, "earFlat": 0.85, "whiskerFwd": -0.6, "whiskerSpread": -0.4, "whiskerTwitch": 0.4, "noseWrinkle": 0.8, "pupil": 0.3, "gazeUp": -0.3, "headTilt": -0.3, "headPitch": 0.35, "nervous": 0.8, "smile": -0.85 }
   },
   "variants": {
     "haru": {

@@ -157,11 +157,23 @@ export interface CrowSpawn {
   npc?: { at: string | { pos: Vec3Tuple; yaw: number } };
 }
 
-/** Anything a region or a mission spawns as an actor: a human (the default), a camera (guard system) or a crow (crow system). */
-export type ActorSpawn = HumanSpawn | CameraSpawn | CrowSpawn;
+/**
+ * P5-025: Gonzo the boss (`actors/boss`, owned by the region runtime's boss host): where he stands (an anchor or a point and a
+ * yaw) and whether his fight is on (the boss bar, the soft lock). One at a time; a second spawn replaces him.
+ */
+export interface GonzoSpawn {
+  kind: 'gonzo';
+  id: string;
+  at: string | { pos: Vec3Tuple; yaw: number };
+  fight?: boolean;
+}
+
+/** Anything a region or a mission spawns as an actor: a human (the default), a camera (guard system), a crow (crow system) or Gonzo (boss host). */
+export type ActorSpawn = HumanSpawn | CameraSpawn | CrowSpawn | GonzoSpawn;
 
 export const isCameraSpawn = (s: ActorSpawn): s is CameraSpawn => s.kind === 'camera';
 export const isCrowSpawn = (s: ActorSpawn): s is CrowSpawn => s.kind === 'crow';
+export const isGonzoSpawn = (s: ActorSpawn): s is GonzoSpawn => s.kind === 'gonzo';
 export const isHumanSpawn = (s: ActorSpawn): s is HumanSpawn => s.kind === undefined || s.kind === 'human';
 
 /** A camera spawn with its anchors turned into positions. */

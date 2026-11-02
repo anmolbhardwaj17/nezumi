@@ -358,6 +358,19 @@ export interface GameEvents {
    */
   /** P5-012: `blocked` (it met Haru's shield) and `parried` (a perfect block: it staggers, open to a finisher). */
   'rival:attack': { id: string; kind: 'bite' | 'lunge'; phase: 'windup' | 'strike' | 'hit' | 'miss' | 'dodged' | 'blocked' | 'parried'; pos: Vec3Tuple };
+  /**
+   * P5-025 Gonzo the boss (`actors/boss/gonzoActor.ts`): `gonzo:act` his act or a move's phase changed (`move` the move, the
+   * phase tell, strike, recover or hold); `gonzo:hit` Haru's bite or lunge landed (`ticks` taken, `left` of `max`, `bars`
+   * left, his `reaction`, `gated` when the bar's wall gate held it); `gonzo:bar` a bar emptied (`bar` its index, `left` bars
+   * left, 0 beaten); `gonzo:strike` one of his strikes (`phase` impact, release, land, hit, miss, dodged, blocked, parried);
+   * `gonzo:stun` a charge met a wall; `gonzo:roar` the roar (phase 2 calls the grunts in).
+   */
+  'gonzo:act': { id: string; from: string; act: string; phase: string; move: string | null };
+  'gonzo:hit': { id: string; kind: 'bite' | 'lunge'; ticks: number; left: number; max: number; bars: number; reaction: string; stunned: boolean; gated: boolean };
+  'gonzo:bar': { id: string; bar: number; left: number };
+  'gonzo:strike': { id: string; move: string; phase: 'impact' | 'release' | 'land' | 'hit' | 'miss' | 'dodged' | 'blocked' | 'parried'; pos: Vec3Tuple; landed?: boolean };
+  'gonzo:stun': { id: string; why: 'wall'; sec: number; wallStuns: number; pos: Vec3Tuple };
+  'gonzo:roar': { id: string; pos: Vec3Tuple };
   /** P3-014: a rival says a bark: the CH2 line `CH2_bark_<archetype>_<state>` (dobu_grunt: alert, fight, hurt, lost, back_to_work). */
   'rival:bark': { id: string; archetype: string; state: string };
   /** P3-014: a rival cannot reach Haru: `why` too_big (only `gap`, a squeeze gap, leads to him) or no_path. */
