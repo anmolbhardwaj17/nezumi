@@ -35,6 +35,10 @@ export const ACTION_DEFS = {
   attack: { kind: 'button' },
   /** P5-012: hold to raise the bottle-cap shield (when it is the gadget in the slot). One button, no combo. */
   block: { kind: 'button' },
+  /** P5-023: Ginko, the ally escort: toggle Wait here and Follow. One press, its own button. */
+  ally_hold: { kind: 'button' },
+  /** P5-023: send Ginko to the marker under the screen centre to rattle something (a distraction). One press, its own button. */
+  ally_distract: { kind: 'button' },
   pause: { kind: 'button' },
   ui_up: { kind: 'button' },
   ui_down: { kind: 'button' },

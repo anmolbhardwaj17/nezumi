@@ -1892,3 +1892,10 @@ Why: the remaining in-scope cut (a smaller den floor budget) visibly lost the ca
 ## 2026-11-02 Fish scrap turns market cats only (P5-022)
 Decision: the fish scrap lures awake market cats only. Sleeping alley cats stay asleep and the kitten ignores it; hunting Shiro is never turned.
 Why: a sleeping cat that wakes for a scrap would add a new threat where the player throws to make a gap, which is the opposite of what the lure is for. GAME.md's "every non-hunting cat within 6 m" means every awake cat on guard.
+
+## 2026-11-02 P5-023 Ally escort commands (Ginko)
+- Decision: `ally_hold` is 1 and the D-pad left, `ally_distract` 2 and the D-pad down, no mouse button; `BINDINGS_VERSION` 4 with a v3 to v4 step (a key the player gave another verb stays there and the ally command lets go of it, with a notice). Why: G is the gadget button since P5-072 and no two gameplay verbs may share a default; number keys are the usual squad command keys and sit by the left hand; in play the D-pad's left and down had no use.
+- Decision: the distract goes along her way on the rat nav grid (`RatGrid`, built on the first send that is not a straight clear run) out and back the same way, not a straight line. Why: a straight line through a rack or a wall was refused for every useful spot behind cover; the grid is the one the rivals use, and 30 ms once in the lab.
+- Decision: a hit is a guard going alert on her (`escort_spotted`, which now names the escort); a guard's catch of her is the fail ("Ginko is hurt", reason `ally_hurt`, not a catch of Haru). Why: guards have no damage path to an escort; the brief says a normal catch of her is a fail and a sighting costs a pip.
+- Decision: her rattle is a lure noise (source `ally:<id>`, capped under alert like the kitten's) plus `GuardSystem.bang(at, 6, 'rattle')` for the look; she runs back early when a guard sent to look comes within 2.2 m. Why: the GAME.md 2.5 m noise alone could not send a guard 6 m off, and a guard who reached her would always see her.
+

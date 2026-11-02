@@ -66,6 +66,25 @@ describe('labels', () => {
     expect(findConflicts(b, 'mouse:2').filter((a) => !a.startsWith('ui_'))).toEqual(['block']);
     expect(findConflicts(b, 'pad:b4').filter((a) => !a.startsWith('ui_'))).toEqual(['block']);
   });
+  it('Ginko\'s commands (P5-023): 1 and the D-pad left, 2 and the D-pad down, rebindable, no mouse button, shared with nothing', () => {
+    const b = defaultBindings();
+    expect(b.ally_hold.map((x) => x.source)).toEqual(['key:Digit1', 'pad:b14']);
+    expect(b.ally_distract.map((x) => x.source)).toEqual(['key:Digit2', 'pad:b13']);
+    expect(actionLabel(b, 'ally_hold', 'keyboard')).toBe('1');
+    expect(actionLabel(b, 'ally_hold', 'gamepad')).toBe('Left');
+    expect(actionLabel(b, 'ally_distract', 'keyboard')).toBe('2');
+    expect(actionLabel(b, 'ally_distract', 'gamepad')).toBe('Down');
+    expect(actionName('ally_hold')).toBe('Ginko wait');
+    expect(actionName('ally_distract')).toBe('Ginko distract');
+    expect(REBINDABLE_ACTIONS).toContain('ally_hold');
+    expect(REBINDABLE_ACTIONS).toContain('ally_distract');
+    for (const a of ['ally_hold', 'ally_distract'] as const) {
+      expect(b[a].some((x) => x.source.startsWith('mouse:'))).toBe(false);
+      for (const x of b[a]) expect(findConflicts(b, x.source, a).filter((o) => !o.startsWith('ui_'))).toEqual([]);
+    }
+    expect(sourceGlyph('pad:b14', 'xbox').shape).toEqual({ kind: 'dpad', dir: 'left' });
+    expect(sourceGlyph('pad:b13', 'xbox').shape).toEqual({ kind: 'dpad', dir: 'down' });
+  });
   it('combat verbs (P3-013): dodge and attack each have a key, a mouse button and a pad button, with glyphs, one button each', () => {
     const b = defaultBindings();
     for (const a of ['dodge', 'attack'] as const) {

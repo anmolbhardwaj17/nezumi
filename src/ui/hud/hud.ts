@@ -98,6 +98,11 @@ export interface HudSource {
   /** P3-016: the group escort's pups (with you, waiting, lost, of the total), or null when there is none: the pup chip. */
   pups?(): { with: number; waiting: number; lost: number; total: number } | null;
   /**
+   * P5-023: Ginko the ally (her state word, pips, whether her commands are on, her order), or null when she is not with
+   * Haru: the Ginko chip with her portrait and the two command prompts.
+   */
+  ally?(): { state: string; pips: number; max: number; commands: boolean; order: string } | null;
+  /**
    * P4-100: the game's sim clock (s). Game state shown as it changes (a lunge's stamina cost) runs on it, so a slow page or a
    * shot between frames never ends it early. Omitted: the frame's wall dt.
    */
@@ -330,6 +335,12 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
   let throwKey = '';
   let throwShown: { id: string; left: number; max: number } | null = null;
   status.append(cheeseChip, carryChip, buffChip, gadgetChip, pupChip);
+  // P5-023: the Ginko chip (her portrait, her name and pips, her state word, the two command buttons while they work). In
+  // the status column only while she is with Haru (the slot leaves the DOM, never hidden by :empty).
+  const allyChip = el('div', 'hud-chip hud-ally');
+  let allyKey = '';
+  let allyShown: { state: string; pips: number; max: number; commands: boolean; order: string } | null = null;
+  const ALLY_WORDS: Record<string, string> = { following: 'Following', waiting: 'Waiting', distracting: 'Distracting', stuck: 'Can\'t follow', hurt: 'Hurt', out: 'Out' };
 
   // ---- World layer: marker, prompt, rings ------------------------------------------------------
   const marker = el('div', 'hud-marker');
@@ -811,6 +822,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
         gadgetChip.append(chip);
       }
     }
+    renderAlly();
     const th = src.loadoutLocked?.() ? null : (src.throwable?.() ?? null);
     const tk = th ? `${th.id}:${th.left}:${th.max}:${glyphs.promptKey}` : '';
     if (tk !== throwKey) {
@@ -829,6 +841,46 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
         throwChip.remove();
       }
     }
+  }
+
+  /** P5-023: the Ginko chip: rebuilt when her state, pips, commands or the prompt device change. */
+  function renderAlly(): void {
+    const a = src.ally?.() ?? null;
+    const k = a ? `${a.state}:${a.pips}:${a.max}:${a.commands}:${a.order}:${glyphs.promptKey}` : '';
+    if (k === allyKey) return;
+    allyKey = k;
+    allyShown = a ? { ...a } : null;
+    if (!a) {
+      allyChip.remove();
+      return;
+    }
+    allyChip.replaceChildren();
+    allyChip.dataset['state'] = a.state;
+    const face = iconImg(src.imageUrl('portrait_ginko'), 44, 'Ginko');
+    if (face) {
+      face.classList.add('hud-ally-face');
+      allyChip.append(face);
+    }
+    const body = el('div', 'hud-ally-body');
+    const top = el('div', 'hud-ally-top');
+    const pips = el('span', 'hud-ally-pips');
+    pips.setAttribute('aria-label', `${a.pips} of ${a.max}`);
+    for (let i = 0; i < a.max; i++) pips.append(el('i', i < a.pips ? 'on' : 'off'));
+    top.append(el('span', 'hud-ally-name', 'Ginko'), pips);
+    body.append(top, el('div', 'hud-ally-state', ALLY_WORDS[a.state] ?? a.state));
+    if (a.commands) {
+      const cmds = el('div', 'hud-ally-cmds');
+      const cmd = (action: 'ally_hold' | 'ally_distract', word: string): HTMLElement => {
+        const c = el('span', `hud-ally-cmd hud-ally-${action === 'ally_hold' ? 'hold' : 'distract'}`);
+        c.append(glyphEl(actionGlyph(glyphs.getBindings(), action, glyphs.promptDevice, glyphs.padFamily), 22), el('span', 'hud-ally-cmd-word', word));
+        return c;
+      };
+      cmds.append(cmd('ally_hold', a.order === 'wait' ? 'Follow' : 'Wait'), cmd('ally_distract', 'Distract'));
+      body.append(cmds);
+    }
+    allyChip.append(body);
+    allyChip.setAttribute('aria-label', `Ginko: ${ALLY_WORDS[a.state] ?? a.state}, ${a.pips} of ${a.max}`);
+    if (!allyChip.isConnected) status.append(allyChip);
   }
 
   /** One eye per AI within 12 m, on an ellipse around the screen centre at the direction of that AI. */
@@ -1403,6 +1455,15 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
         // P4-007: the throw chip (the ready throwable, the throws left of it, the button); none while the loadout is locked (young Tetsu).
         throwChip: throwShown ? { ...throwShown, text: throwChip.textContent, glyph: throwChip.querySelector<HTMLElement>('.glyph')?.getAttribute('aria-label') ?? null } : null,
         loadoutLocked: src.loadoutLocked?.() === true,
+        // P5-023: the Ginko chip (her state word, pips, the two command buttons and their glyphs), null without her.
+        ally: allyShown
+          ? {
+              ...allyShown,
+              text: allyChip.querySelector('.hud-ally-state')?.textContent ?? null,
+              prompts: [...allyChip.querySelectorAll<HTMLElement>('.hud-ally-cmd')].map((c) => ({ word: c.querySelector('.hud-ally-cmd-word')?.textContent ?? '', glyph: c.querySelector<HTMLElement>('.glyph')?.getAttribute('aria-label') ?? null })),
+              box: allyChip.isConnected ? (() => { const r = allyChip.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map((v) => Math.round(v)); })() : null,
+            }
+          : null,
         pups: pupChip.hidden ? null : { with: Number(pupParts[0]?.n.textContent), waiting: Number(pupParts[1]?.n.textContent), lost: Number(pupParts[2]?.n.textContent), nest: pupParts[3]?.part.hidden ? 0 : Number(pupParts[3]?.n.textContent), text: pupChip.textContent },
         light: gem.dataset['light'] ?? null,
         lightStep: gem.dataset['step'] === undefined ? null : Number(gem.dataset['step']),

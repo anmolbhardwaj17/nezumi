@@ -5439,6 +5439,19 @@
       ],
       "priority": 3,
       "created": "2026-11-02T04:46:41.669Z"
+    },
+    {
+      "id": "sfx_ginko_squeak",
+      "desc": "an adult female rat calling out once to her partner: two short clear squeaks, a little urgent, close, dry",
+      "prompt": null,
+      "duration_s": 1.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "P5-023"
+      ],
+      "priority": 2,
+      "created": "2026-11-02T11:10:55.273Z"
     }
   ]
 }

@@ -5,7 +5,7 @@
  * grade). The timeline itself is `src/ui/retryFlow.ts`.
  */
 
-export type FailKind = 'caught' | 'capsule_seen' | 'timer' | 'knockout' | 'pups_lost' | 'thief_lost' | 'tail_lost' | 'tail_seen' | 'water_took' | 'sign_early' | 'swept' | 'fell_off' | 'other';
+export type FailKind = 'caught' | 'capsule_seen' | 'timer' | 'knockout' | 'pups_lost' | 'thief_lost' | 'tail_lost' | 'tail_seen' | 'water_took' | 'sign_early' | 'swept' | 'fell_off' | 'ally_hurt' | 'other';
 
 /** The fail reason a debug mission or M04 uses when the rat is seen while it carries the capsule. */
 export const CAPSULE_SEEN = 'capsule_seen';
@@ -36,6 +36,11 @@ export const SIGN_EARLY = 'sign_early';
 export const SWEPT = 'swept';
 /** P4-056: M18's fall off a roof swing onto the arcade floor: back to the checkpoint before the swing ("Fell"). Not a catch. */
 export const FELL_OFF = 'fell_off';
+/**
+ * P5-023: Ginko the ally was caught by a guard, or lost her last pip (GAME.md "Chapter 4 systems", Ally escort commands):
+ * "Ginko is hurt", back at the last checkpoint. Not a catch of Haru.
+ */
+export const ALLY_HURT = 'ally_hurt';
 /** The reason of a knock out restart (a fall over 6 m or a kill volume, P2-058). */
 export const KNOCKOUT = 'knockout';
 /** P4-027: the flow's toast for a knock out by a fall over 6 m (a gust off a cable bridge); its reason stays `knockout`. */
@@ -73,6 +78,7 @@ export function failKind(reason: string): FailKind {
   if (reason === SIGN_EARLY) return 'sign_early';
   if (reason === SWEPT) return 'swept';
   if (reason === FELL_OFF) return 'fell_off';
+  if (reason === ALLY_HURT) return 'ally_hurt';
   if (reason.startsWith('timer') || reason === 'time_out' || reason === 'out_of_time') return 'timer';
   return 'other';
 }
@@ -103,6 +109,8 @@ export function failToast(reason: string): string {
       return 'Swept away';
     case 'fell_off':
       return 'Fell';
+    case 'ally_hurt':
+      return 'Ginko is hurt';
     default:
       return 'Mission failed';
   }

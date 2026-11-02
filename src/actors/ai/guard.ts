@@ -156,7 +156,7 @@ export const CURIOUS = {
 } as const;
 
 /** P2-029 / P3-016: an escort as a guard's eyes see it (`EscortView`). */
-export type EscortTarget = PlayerView & { id: string; light: number; taken?: boolean };
+export type EscortTarget = PlayerView & { id: string; light: number; taken?: boolean; ally?: boolean };
 
 /** Read only snapshot of a guard for the debug API and the autopilot (`region('aiState')`). */
 /**
@@ -366,6 +366,8 @@ export class Guard {
   private focusEscort: string | null = null;
   /** P2-030: guard age (s) when he last saw the escort clearly (`ESCORT_SEEN.rate`). */
   private escortClearAt = -Infinity;
+  /** P5-023: the id of the escort seen clearly then (the `escort_spotted` names it). */
+  private escortClearId: string | null = null;
   /** P4-011: how much he has seen of each curious target, and when he last went to look at it (guard age). */
   private readonly curioSeen = new Map<string, number>();
   private readonly curioAt = new Map<string, number>();
@@ -1258,7 +1260,10 @@ export class Guard {
     }
     if (ev && this.escortPerception) {
       const per = this.escortPerception;
-      if (sighted(per) && per.rate >= ESCORT_SEEN.rate) this.escortClearAt = this.age;
+      if (sighted(per) && per.rate >= ESCORT_SEEN.rate) {
+        this.escortClearAt = this.age;
+        this.escortClearId = ev.id;
+      }
       if (per.rate >= NOTICE_FLOOR && (!sight || per.rate > sight.rate)) {
         sight = { rate: per.rate, pos: [ev.pos[0], ev.pos[1], ev.pos[2]] };
         this.heard = false;
@@ -1415,7 +1420,7 @@ export class Guard {
    * faces it and looks `THROW.firecracker.look` s). A man chasing or searching keeps on the rat; an ambient walker, a man off
    * stage, on a staged act or tailed by Haru only hears it. Returns what he did, or null when it did not reach him.
    */
-  hearBang(at: Vec3Tuple, radius: number): { did: 'look' | 'wake' | 'none'; dist: number } | null {
+  hearBang(at: Vec3Tuple, radius: number, reason = 'bang'): { did: 'look' | 'wake' | 'none'; dist: number } | null {
     if (this.bike?.ride.away) return null;
     const sn = this.sleeper ? (this.sleepSenses ?? this.senses()) : this.senses();
     const dist = noiseDistance(at, this.pos, this.sleeper ? SLEEPER.height : sn.eyeHeight);
@@ -1428,7 +1433,7 @@ export class Guard {
     const k = d > 1e-3 ? Math.max(0, d - F.standOff) / d : 0;
     const spot: Vec3Tuple = [this.pos[0] + (at[0] - this.pos[0]) * k, this.pos[1], this.pos[2] + (at[2] - this.pos[2]) * k];
     const tr = this.brain.beginChore(
-      { spot, at: [at[0], at[1], at[2]], face: bearing(spot, at), seconds: F.look, look: true, reason: 'bang' },
+      { spot, at: [at[0], at[1], at[2]], face: bearing(spot, at), seconds: F.look, look: true, reason },
       { meter: this.meter.value, lastKnown: this.meter.lastKnown, heard: this.heard, pos: this.pos, arrived: false, unseenFor: this.meter.unseenFor },
     );
     if (!tr) return { did: 'none', dist };
@@ -1830,7 +1835,9 @@ export class Guard {
       // A clear sight of him beside the rat in the last moments counts too (his own rate at least `ESCORT_SEEN.rate`).
       const ep = this.escortPerception;
       const clear = (ep !== null && sighted(ep) && ep.rate >= NOTICE_FLOOR && this.focus === 'escort') || this.age - this.escortClearAt <= ESCORT_SEEN.memory;
-      if (clear) this.bus.emit('mission:event', { type: 'escort_spotted', data: { by: this.spec.id } });
+      // P5-023: which escort (Ginko loses a pip when it is her).
+      const who = ep && this.focus === 'escort' && this.focusEscort ? this.focusEscort : this.escortClearId;
+      if (clear) this.bus.emit('mission:event', { type: 'escort_spotted', data: { by: this.spec.id, ...(who ? { id: who } : {}) } });
     }
     // Gave up searching: back to work calm, so the return walk is not met by a half full meter.
     if (t.from === 'search' && t.to === 'return') this.meter.calm(0.1);
@@ -1851,7 +1858,8 @@ export class Guard {
     this.focus = 'player';
     this.focusEscort = null;
     this.bus.emit('escort:grabbed', { id: t.id, by: this.spec.id, how });
-    this.bus.emit('mission:event', { type: 'pup_lost', data: { id: t.id, by: this.spec.id, how } });
+    // P5-023: Ginko (an `ally` target) is no pup: her owner fails the mission on the grab ("Ginko is hurt").
+    if (!t.ally) this.bus.emit('mission:event', { type: 'pup_lost', data: { id: t.id, by: this.spec.id, how } });
   }
 
   private onCaught(how: 'stomp' | 'grab', pv: PlayerView | null, escort: string | null = null): void {

@@ -4,7 +4,7 @@
 // of each icon, button glyph, light gem diamond (its turned box) and pips. It fails when the left and right gaps, or the top
 // and bottom gaps, differ by more than 2 px. The labels: the carry chip (FISH CAKE), every status chip shown, the interact
 // prompt (E HIDE, then E LEAVE), the HIDING chip, the light gem panel (HIDDEN), the step badge and the checkpoint save mark
-// (P4-083, bottom right, also checked off the rat, the prompt, the tracker and the subtitle box).
+// (P4-083, bottom right, also checked off the rat, the prompt, the tracker and the subtitle box), and (P5-023) the Ginko chip.
 // Shots: hud_labels_carry (FISH CAKE, the badge, the save mark, the gem) and hud_labels_hidden (E LEAVE, HIDING, HIDDEN).
 const D = window.__nezumi.debug;
 const S = window.__sim;
@@ -166,6 +166,14 @@ try {
   note(`B: prompt ${ui().hud.prompt} light ${ui().hud.lightLabel} hidden ${ui().hud.hidden}`);
   check('B', ['prompt', 'hiding chip', 'light gem']);
   await S.shot('hud_labels_hidden');
+  // C. P5-023: the Ginko chip (her portrait, GINKO and her pips, her state, the two command buttons), out of the tent.
+  await S.press('interact');
+  await S.until('out of the tent', () => player().hidden !== true, 4);
+  D.region('ally', { op: 'spawn' });
+  await S.until('the Ginko chip', () => ui().hud.ally && ui().hud.ally.text === 'Following', 3);
+  await S.waitSim(0.3);
+  check('C', ['hud-ally']);
+  D.region('ally', { op: 'remove' });
   D.ui('light', { v: null });
   D.ui('demoObjective', {});
   return { ok: true, log };

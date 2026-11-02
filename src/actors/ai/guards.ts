@@ -240,12 +240,13 @@ export class GuardSystem {
 
   /**
    * P4-007: the firecracker went off at `at` (`radius` m, masking ignored): each human who hears it goes to look at the spot
-   * or wakes (`Guard.hearBang`). Returns who heard it and what each did.
+   * or wakes (`Guard.hearBang`). Returns who heard it and what each did. P5-023: Ginko's rattle uses it too (`reason`
+   * `rattle`, 6 m).
    */
-  bang(at: Vec3Tuple, radius: number): Array<{ id: string; did: 'look' | 'wake' | 'none'; dist: number }> {
+  bang(at: Vec3Tuple, radius: number, reason = 'bang'): Array<{ id: string; did: 'look' | 'wake' | 'none'; dist: number }> {
     const out: Array<{ id: string; did: 'look' | 'wake' | 'none'; dist: number }> = [];
     for (const g of this.list.values()) {
-      const h = g.hearBang(at, radius);
+      const h = g.hearBang(at, radius, reason);
       if (h) out.push({ id: g.spec.id, did: h.did, dist: Number(h.dist.toFixed(2)) });
     }
     return out;

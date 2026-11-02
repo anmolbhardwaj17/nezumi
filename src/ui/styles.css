@@ -181,9 +181,10 @@ html[data-sub-size='large'] { --sub-size: 27px; }
 .menu-list.more-below { -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 34px), rgba(0, 0, 0, 0.12)); mask-image: linear-gradient(180deg, #000 calc(100% - 34px), rgba(0, 0, 0, 0.12)); }
 .menu-list.more-above { -webkit-mask-image: linear-gradient(0deg, #000 calc(100% - 34px), rgba(0, 0, 0, 0.12)); mask-image: linear-gradient(0deg, #000 calc(100% - 34px), rgba(0, 0, 0, 0.12)); }
 .menu-list.more-above.more-below { -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.12), #000 34px, #000 calc(100% - 34px), rgba(0, 0, 0, 0.12)); mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.12), #000 34px, #000 calc(100% - 34px), rgba(0, 0, 0, 0.12)); }
-/* P5-071: the Key bindings page (11 verbs, Reset and Back) fits a 720 p window: tighter rows (the glyphs set the height). */
-[data-page='settings_bindings'] .menu-list { gap: 4px; }
-[data-page='settings_bindings'] .menu-row { min-height: 32px; padding-top: 2px; padding-bottom: 2px; }
+/* P5-071: the Key bindings page fits a 720 p window: tighter rows (the 26 px glyphs set the height). P5-023: 13 verbs (Ginko
+   wait and Ginko distract), Reset and Back: rows 28 px with no vertical padding, 2 px apart. */
+[data-page='settings_bindings'] .menu-list { gap: 2px; }
+[data-page='settings_bindings'] .menu-row { min-height: 28px; padding-top: 0; padding-bottom: 0; }
 .menu-row {
   position: relative; box-sizing: border-box; display: flex; align-items: center; gap: 14px; min-height: 40px;
   padding: 5px 16px; cursor: pointer; user-select: none;
@@ -537,6 +538,22 @@ html[data-sub-size='large'] { --sub-size: 27px; }
 .hud-pups-part.zero { opacity: 0.45; }
 .hud-pups-part.bad .hud-pups-n, .hud-pups-part.bad .hud-pups-word { color: #ff6b5e; opacity: 1; }
 .hud-carry-chip { border-color: var(--sodium); }
+/* P5-023: the Ginko chip: her round portrait, GINKO and her pips, her state word, the two command buttons. The state word is
+   always a word (never colour alone); hurt and out turn it red, distracting turns it sodium. */
+.hud-ally { gap: 10px; padding: 6px 10px; align-items: center; }
+.hud-ally .hud-ally-face { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; border: 1px solid rgba(46, 230, 214, 0.45); background: #1f2533; }
+.hud-ally-body { display: flex; flex-direction: column; gap: 5px; min-width: 128px; }
+.hud-ally-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.hud-ally-name { --ls: 0.12em; font-size: 14px; font-weight: 700; letter-spacing: var(--ls); margin-right: calc(var(--ls) * -1); text-transform: uppercase; color: var(--bone); line-height: 1; }
+.hud-ally-pips { display: inline-flex; gap: 4px; }
+.hud-ally-pips i { width: 8px; height: 8px; border-radius: 50%; background: var(--bone); box-shadow: 0 0 4px rgba(232, 224, 208, 0.5); }
+.hud-ally-pips i.off { background: transparent; box-shadow: none; border: 1px solid rgba(232, 224, 208, 0.5); width: 6px; height: 6px; }
+.hud-ally-state { font-size: 17px; font-weight: 600; letter-spacing: 0.04em; line-height: 1.05; color: var(--bone); }
+.hud-ally[data-state='distracting'] .hud-ally-state { color: var(--sodium); }
+.hud-ally[data-state='hurt'] .hud-ally-state, .hud-ally[data-state='out'] .hud-ally-state, .hud-ally[data-state='stuck'] .hud-ally-state { color: #ff6b5e; }
+.hud-ally-cmds { display: flex; gap: 10px; }
+.hud-ally-cmd { display: inline-flex; align-items: center; gap: 5px; }
+.hud-ally-cmd-word { font-size: 13px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--bone); opacity: 0.9; line-height: 1; }
 
 .hud-marker { position: absolute; left: 0; top: 0; width: 36px; height: 36px; margin: -44px 0 0 -18px; will-change: transform; transition: opacity 140ms ease-out; }
 .hud-marker.faded { opacity: 0; }

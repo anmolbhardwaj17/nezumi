@@ -27,6 +27,11 @@ export interface ThrowHost {
   use(id: ThrowItem): boolean;
   /** Throwing is allowed here now (not in the den hub, not under a menu). */
   enabled(): boolean;
+  /**
+   * P5-023: Ginko's distract wants the marker (her commands are on and she can be sent): with no throwable ready the marker
+   * shows her spot (the same aim, clamped to `range`). Optional: no ally, no marker of hers.
+   */
+  allyAim?(): { range: { min: number; max: number } } | null;
   /** The guards and cats of the region (null when there are none). */
   guards(): { pepper(puff: PepperPuff, seconds: number): string[]; bang(at: Vec3Tuple, radius: number): Array<{ id: string; did: 'look' | 'wake' | 'none'; dist: number }> } | null;
   cats(): {
@@ -403,7 +408,7 @@ export class ThrowSystem {
    * rat's feet is clamped to 1 to 4 m along that bearing, and the throwable drops to the floor there. A ray into the sky,
    * or one that meets nothing in 30 m, throws the full 4 m along the camera's heading.
    */
-  computeAim(): ThrowAim | null {
+  computeAim(range: { min: number; max: number } = { min: THROW.minRange, max: THROW.maxRange }): ThrowAim | null {
     const p = this.host.player();
     const cam = this.host.aimPose();
     if (!p || !cam) return null;
@@ -418,10 +423,10 @@ export class ThrowSystem {
       target = [hit.point.x, hit.point.y, hit.point.z];
       from = hit.point.y + 0.05;
     } else {
-      target = [p.pos[0] + Math.sin(yaw) * THROW.maxRange, p.pos[1], p.pos[2] + Math.cos(yaw) * THROW.maxRange];
+      target = [p.pos[0] + Math.sin(yaw) * range.max, p.pos[1], p.pos[2] + Math.cos(yaw) * range.max];
       from = p.pos[1] + 0.4;
     }
-    const c = clampThrow(p.pos, target, yaw);
+    const c = clampThrow(p.pos, target, yaw, range);
     if (c.clamped) {
       // Clamped: the ray's height over that spot (when it passes there), else a little over the rat's own height.
       const h = Math.hypot(dx, dz);
@@ -459,7 +464,9 @@ export class ThrowSystem {
     }
     const on = h.enabled() && !!p && p.free;
     const ready = on && !!item && item.left > 0;
-    this.aim = ready ? this.computeAim() : null;
+    // P5-023: with nothing to throw, the marker shows where Ginko's distract would send her (when she can be sent).
+    const ally = !ready && on ? (h.allyAim?.() ?? null) : null;
+    this.aim = ready ? this.computeAim() : ally ? this.computeAim(ally.range) : null;
     const press = h.pressed();
     if (!press) this.fresh = true;
     if (press && this.fresh) {

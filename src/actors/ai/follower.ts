@@ -192,6 +192,8 @@ export interface FollowerOptions {
 export interface FollowerTune {
   /** Fastest playback on a walk (x the leader's own pace there): a slow stretch of his trail (a corner) is caught up at this. */
   maxRate: number;
+  /** P5-023: how hard the playback rate pulls the gap back to `hold` (rate 1 + gain x (gap - hold)); Kobu's `ESCORT.gain`. */
+  gain: number;
   goGap: number;
   stopGap: number;
   minGap: number;
@@ -206,6 +208,7 @@ export interface FollowerTune {
 
 const tuneOf = (t: Partial<FollowerTune> = {}): FollowerTune => ({
   maxRate: ESCORT.maxRate,
+  gain: ESCORT.gain,
   goGap: ESCORT.goGap,
   stopGap: ESCORT.stopGap,
   minGap: ESCORT.minGap,
@@ -703,7 +706,7 @@ export class EscortFollower<P = unknown> {
 
   /** Playback rate that keeps him `hold` m behind (faster on the flat when far behind). */
   private paceFor(gap: number, verb: TrailVerb): number {
-    const r = 1 + ESCORT.gain * (gap - this.T.hold);
+    const r = 1 + this.T.gain * (gap - this.T.hold);
     return Math.min(verb === 'walk' ? this.T.maxRate : ESCORT.maxVerb, Math.max(ESCORT.minRate, r));
   }
 
@@ -755,6 +758,9 @@ export class EscortFollower<P = unknown> {
     this.clock += dt;
     const events: FollowerEvent[] = [];
     const tr = this.trail;
+    // P5-023: a follower held off its trail for long (Ginko on a trip while Haru walked on) may find its spot trimmed off the
+    // trail's front (it keeps `ESCORT.maxSamples`): it goes on from the oldest kept sample.
+    if (this.idx < tr.first) this.cursorTo(tr.first);
     const from = this.stateNow;
     let next: EscortState = from;
     let gap = leader ? this.gapTo(leader.pos) : 0;

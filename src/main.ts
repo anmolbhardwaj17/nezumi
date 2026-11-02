@@ -361,6 +361,24 @@ async function boot(): Promise<void> {
       // P5-022: the hired market cat (MissionScriptHost.marketCat).
       spawnMarketCat: (spec) => regions.spawnMarketCat(spec),
       marketCatInfo: () => regions.marketCatInfo(),
+      // P5-023: Ginko the ally (MissionScriptHost.ally): at an anchor (its yaw unless given) or behind the rat.
+      spawnAlly: (o) => {
+        const snap = regions.playerSnapshot() ?? null;
+        const pose = o.anchor ? regions.anchorPose(o.anchor) : null;
+        if (o.anchor && !pose) return null;
+        const at = pose?.pos ?? snap?.pos ?? null;
+        if (!at) return null;
+        return regions.spawnAlly({
+          at,
+          yaw: o.yaw ?? pose?.yaw ?? snap?.yaw ?? 0,
+          ...(o.behind !== undefined ? { behind: o.behind } : {}),
+          ...(o.pips !== undefined ? { pips: o.pips } : {}),
+          ...(o.commands !== undefined ? { commands: o.commands } : {}),
+          ...(o.order ? { order: o.order } : {}),
+        });
+      },
+      allyAct: (op) => regions.allyAct(op),
+      allyInfo: () => regions.allyInfo(),
       removeActor: (id) => regions.removeActor(id),
       addObject: (o) => regions.addObject(o),
       addGnawable: (g) => regions.addGnawable(g),
@@ -655,6 +673,8 @@ async function boot(): Promise<void> {
     // P2-065: cats see in the dark, so while one has the rat in sight the gem says so instead of a plain Hidden.
     catSees: () => regions.catWatching(),
     pups: () => regions.pupCounts(),
+    // P5-023: Ginko the ally's chip.
+    ally: () => regions.allyHud(),
     // P2-023: the cats of the region get an eye too (asleep it shows only while the wake meter fills).
     // P2-020: a bicycle patrol off stage between laps has no eye.
     // P3-010: CCTV cameras that are on get an eye too (with a camera badge).

@@ -116,8 +116,35 @@ export function bindingsV2ToV3(overrides: string): BindingStep {
   return { map: m, notice };
 }
 
+/**
+ * 3 to 4 (P5-023: Ginko's commands are new actions, `ally_hold` on 1 and the D-pad left, `ally_distract` on 2 and the D-pad
+ * down). A version 3 file has no line for them, so they get those defaults; a source the player gave another gameplay verb
+ * stays with that verb and the ally command lets go of it (as block did in 1 to 2), with a notice when one is left with no
+ * key or no pad button.
+ */
+export function bindingsV3ToV4(overrides: string): BindingStep {
+  const m = cloneBindings(parseBindings(overrides));
+  const notice: string[] = [];
+  for (const a of ['ally_hold', 'ally_distract'] as const) {
+    const kept: ButtonBinding[] = [];
+    const lost: { source: SourceId; holder: ActionId }[] = [];
+    for (const b of m[a]) {
+      const holder = playUsers(m, b.source, [a])[0];
+      if (holder) lost.push({ source: b.source, holder });
+      else kept.push(b);
+    }
+    m[a] = kept;
+    for (const [device, has] of [['key', hasKey], ['pad button', hasPad]] as const) {
+      if (has(m[a])) continue;
+      const l = lost.find((x) => isPadSource(x.source) === (device === 'pad button'));
+      if (l) notice.push(`${actionName(a)} has no ${device}: ${sourceLabel(l.source)} stays on ${actionName(l.holder)}. Pick one below.`);
+    }
+  }
+  return { map: m, notice };
+}
+
 /** `BINDING_MIGRATIONS[n]` upgrades a version n overrides file (its JSON) to n+1. */
-export const BINDING_MIGRATIONS: Record<number, (overrides: string) => BindingStep> = { 1: bindingsV1ToV2, 2: bindingsV2ToV3 };
+export const BINDING_MIGRATIONS: Record<number, (overrides: string) => BindingStep> = { 1: bindingsV1ToV2, 2: bindingsV2ToV3, 3: bindingsV3ToV4 };
 
 /**
  * Upgrades a stored overrides file, or null when there is nothing to do (no file, not JSON, already current, or newer:

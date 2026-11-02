@@ -87,11 +87,11 @@ export function actionLabel(bindings: BindingMap, action: ActionId, device: Devi
 }
 
 /** Button actions the player can rebind in the settings (gameplay verbs; menus and pause stay fixed). */
-export const REBINDABLE_ACTIONS = ['sprint', 'sneak', 'jump', 'rear', 'interact', 'gnaw', 'squeak', 'gadget', 'throw', 'dodge', 'block'] as const satisfies readonly ActionId[];
+export const REBINDABLE_ACTIONS = ['sprint', 'sneak', 'jump', 'rear', 'interact', 'gnaw', 'squeak', 'gadget', 'throw', 'dodge', 'block', 'ally_hold', 'ally_distract'] as const satisfies readonly ActionId[];
 export type RebindableAction = (typeof REBINDABLE_ACTIONS)[number];
 
 /** Names that are not just the id with a capital (menus, prompts, rebind notices). */
-const ACTION_NAMES: Partial<Record<ActionId, string>> = { rear: 'Rear up' };
+const ACTION_NAMES: Partial<Record<ActionId, string>> = { rear: 'Rear up', ally_hold: 'Ginko wait', ally_distract: 'Ginko distract' };
 
 /** Display name of an action ("gnaw" becomes "Gnaw", "rear" is "Rear up"). */
 export const actionName = (a: ActionId): string => ACTION_NAMES[a] ?? a.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());

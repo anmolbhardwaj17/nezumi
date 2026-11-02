@@ -155,7 +155,11 @@ export const guardGain = (s: Stimulus, h: Heard): number => {
  * look (his meter rises up to investigating), but it never takes him to alert: a kitten heard is not the rat detected, so
  * it never raises the mission's `detected` (decisions.md 2026-10-23).
  */
-export const notRatNoise = (s: { source?: string }): boolean => (s.source ?? '').startsWith('kitten:');
+export const notRatNoise = (s: { source?: string }): boolean => {
+  const src = s.source ?? '';
+  // P5-023: Ginko's rattle (source `ally:<id>`) is a lure: it takes a guard to look, never to a chase by itself.
+  return src.startsWith('kitten:') || src.startsWith('ally:');
+};
 
 /** P4-029: the most a `notRatNoise` fills a guard's meter to (just under alert). */
 export const NOT_RAT_CAP = THRESHOLDS.alert - 0.05;

@@ -335,6 +335,19 @@ export interface GameEvents {
   /** P2-029: the escort says a bark: the dialogue `<prefix>_bark_<who>_<state>` (M07_bark_kobu_freeze), else a fallback line. */
   'escort:bark': { id: string; who: string; state: string; prefix: string };
   /**
+   * P5-023: Ginko the ally (`actors/ai/allySystem.ts`) changed state: follow, wait, blocked, hide, go, rattle, back, hurt,
+   * out. `order` is her standing order (follow or wait), `pips` her pips left.
+   */
+  'ally:state': { id: string; from: string; to: string; order: string; pips: number };
+  /** P5-023: a command to the ally: `hold` (Wait here / Follow) or `distract`; refused with `why` (busy, no_path, hurt, out, off). */
+  'ally:command': { id: string; cmd: 'hold' | 'distract'; ok: boolean; order?: string; why?: string; to?: Vec3Tuple; dist?: number };
+  /** P5-023: the ally's rattle: `start` (the guards sent to look), `noise` (each rattle sound), `end` (time, guard, hurt). */
+  'ally:rattle': { id: string; phase: 'start' | 'noise' | 'end'; at: Vec3Tuple; why?: string; guards?: string[] };
+  /** P5-023: a guard saw the ally: one pip gone (`pips` left); at 0 she is out and the mission fails ("Ginko is hurt"). */
+  'ally:hurt': { id: string; pips: number; by: string };
+  /** P5-023: the ally cannot follow Haru (a climb he took): she waits and calls once. */
+  'ally:call': { id: string; pos: Vec3Tuple };
+  /**
    * P3-014: a Dobu-kai rival rat (`actors/dobu/rival.ts`) changed mode: idle, hunt, blocked (only a squeeze gap leads to
    * Haru: `too_big`), search, return, flee (beaten), gone.
    */

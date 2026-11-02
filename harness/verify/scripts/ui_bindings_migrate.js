@@ -32,8 +32,9 @@ const closeAll = async () => {
 try {
   const stored = JSON.parse(localStorage.getItem('nezumi.bindings') || '{}');
   log.push(`stored after boot: ${JSON.stringify(stored)}`);
-  // P5-072: version 3 (the 2 to 3 step parts the gadget button from block); a version 1 file runs both steps.
-  if (stored.v !== 3) return fail(`the bindings file was not upgraded: ${JSON.stringify(stored)}`);
+  // P5-072: version 3 (the 2 to 3 step parts the gadget button from block); P5-023: version 4 (Ginko's commands); a version 1
+  // file runs every step.
+  if (stored.v !== 4) return fail(`the bindings file was not upgraded: ${JSON.stringify(stored)}`);
   if (!localStorage.getItem('nezumi.bindings.notice')) return fail('no notice waiting for the Key bindings page');
   await D.loadRegion('den', { time: 'night', weather: 'clear' });
   await S.until('the rat on the ground', () => D.state().player && D.state().player.grounded, 10);

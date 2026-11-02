@@ -24,14 +24,16 @@ import { rankName, unlockName } from '../../meta/rewards';
 import { gameRandom, seedGameRandom } from '../../core/random';
 import type { SaveStore } from '../../meta/save';
 import { CheckpointTracker, restartLine, type CheckpointDef, type CheckpointState } from './checkpoints';
-import type { MissionApi, MissionDef, MissionScript, MissionCookOptions, MissionMarketCatOp, MissionShiroOp } from './def';
+import type { MissionAllyOp, MissionApi, MissionDef, MissionScript, MissionCookOptions, MissionMarketCatOp, MissionShiroOp } from './def';
+import type { AllyInfo } from '../../actors/ai/allySystem';
+import type { AllyOrder } from '../../actors/ai/ally';
 import { ANY_OF_HINT, ObjectiveGraph, type GraphEvent, type ObjectiveNode, type TalkNode } from './graph';
 import { BeatOverlap, type OverlapSpec } from './overlap';
 import { BeatPace } from './pace';
 import { leftSpot, MissionCastStage, type CastBody } from './cast';
 import { TalkShot, type TalkShotHost } from './talkShot';
 import { judgeSpeaker, settleSpeaker, SPEAKER_RANGE, type SpeakerCheck, type SpeakerHit } from '../../narrative/speakers';
-import { CAPSULE_SEEN, countsAsCaught, FELL, KNOCKOUT, retryInfo, type Captor, type RetryInfo } from './retry';
+import { ALLY_HURT, CAPSULE_SEEN, countsAsCaught, FELL, KNOCKOUT, retryInfo, type Captor, type RetryInfo } from './retry';
 import { buildResults, goalLabel, optionalRowState, type MissionResults, type OptionalRowState } from './results';
 import { CHEESE_PICKUP_RADIUS, cheeseInReach, LINK_ENTER, LinkTrigger, withinAnchor, type LinkSpot } from './triggers';
 
@@ -83,6 +85,12 @@ export interface MissionHost {
   spawnMarketCat?(spec: { id: string; post: string; face?: string; yaw?: number; lurk?: string; lurkYaw?: number }): () => void;
   /** P5-022: read only snapshot of the market cats (`MissionScriptHost.marketCats`). */
   marketCatInfo?(): MarketCatInfo[];
+  /** P5-023: Ginko the ally at an anchor or behind the rat (`MissionScriptHost.ally` spawn); returns the remover. */
+  spawnAlly?(o: { anchor?: string; yaw?: number; behind?: number; pips?: number; commands?: boolean; order?: AllyOrder }): (() => void) | null;
+  /** P5-023: Ginko's commands on or off, her order (`MissionScriptHost.ally`). False without her. */
+  allyAct?(op: { commands?: boolean; order?: AllyOrder }): boolean;
+  /** P5-023: read only snapshot of Ginko (`MissionScriptHost.allyInfo`). */
+  allyInfo?(): AllyInfo | null;
   /** P4-034: a cue to the hunting white cat (`MissionScriptHost.shiro` lure, swoop, hold). False when it cannot. */
   shiroCue?(cue: ShiroCue): boolean;
   /** P4-031: the held moving cat `id` driven one step (`MissionScriptHost.shiro` drive). False when there is none. */
@@ -329,6 +337,8 @@ interface Run {
   shiroOff?: (() => void) | null;
   /** P5-022: removes each market cat the script put in the current region (`MissionScriptHost.marketCat`), by id. */
   marketOff: Map<string, () => void>;
+  /** P5-023: removes Ginko the script put in the current region (`MissionScriptHost.ally`), or null. */
+  allyOff?: (() => void) | null;
   /**
    * P4-070: the results of a won run, already written to the save: set the moment only the finale cutscene is left (or at
    * the end), so a reload or a hang during the finale, the results or the next load never loses the mission.
@@ -970,6 +980,26 @@ export class MissionRuntime {
     return true;
   }
 
+  /** P5-023: the script's word to Ginko (`MissionScriptHost.ally`): spawn (bound to the region load), commands, order, out. */
+  private allyOp(run: Run, op: MissionAllyOp): boolean {
+    const { host } = this.deps;
+    if (op.op === 'spawn') {
+      if (!host.spawnAlly) return false;
+      run.allyOff?.();
+      const { op: _op, ...o } = op;
+      const off = host.spawnAlly(o);
+      if (!off) return false;
+      run.allyOff = off;
+      run.regionBound.push(off);
+      return host.allyInfo?.() !== null;
+    }
+    if (op.op === 'commands') return host.allyAct?.({ commands: op.on }) ?? false;
+    if (op.op === 'order') return host.allyAct?.({ order: op.order }) ?? false;
+    run.allyOff?.();
+    run.allyOff = null;
+    return true;
+  }
+
   /**
    * P4-028: the script's Shiro cue (`MissionScriptHost.shiro`): the white cat put at an anchor and held, the hunt started with
    * the mission's ambush spots of this region, or both taken out. Bound to the region load (`regionBound`).
@@ -1184,6 +1214,8 @@ export class MissionRuntime {
       kittenAct: (op) => host.kittenAct?.(op) ?? false,
       shiro: (op) => this.shiroOp(run, op),
       marketCat: (op) => this.marketCatOp(run, op),
+      ally: (op) => this.allyOp(run, op),
+      allyInfo: () => host.allyInfo?.() ?? null,
       marketCats: () => host.marketCatInfo?.() ?? [],
       shiroInfo: () => host.shiroInfo?.() ?? null,
       spawnCrowd: (count, seed) => host.spawnCrowd?.(count, seed) ?? (() => undefined),
@@ -1365,6 +1397,7 @@ export class MissionRuntime {
       if (def) this.saveCheckpoint(run, def);
     } else if (e.type === 'detected') run.detections++;
     else if (e.type === 'caught') run.graph.failMission('caught'); // a guard stomped or grabbed the rat
+    else if (e.type === 'ally_hurt') run.graph.failMission(ALLY_HURT); // P5-023: Ginko caught, or her last pip gone
     const api: MissionApi = {
       complete: (id) => void run.graph.forceComplete(id),
       fail: (reason) => run.graph.failMission(reason),

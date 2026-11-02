@@ -60,11 +60,13 @@ export interface EscortSpec {
    * neither listens for the free and spotted events nor barks.
    */
   external?: boolean;
-  /** P3-016: the squeak sound id (default Kobu's). */
-  squeakSfx?: 'sfx_kobu_squeak' | 'sfx_pup_squeak';
+  /** P3-016: the squeak sound id (default Kobu's; P5-023 Ginko's call). */
+  squeakSfx?: EscortSqueakSfx;
   /** P3-016: a guard who grabs it takes it away (a pup is lost) rather than catching the player (a failed run). */
   taken?: boolean;
 }
+
+export type EscortSqueakSfx = 'sfx_kobu_squeak' | 'sfx_pup_squeak' | 'sfx_ginko_squeak';
 
 export interface EscortEnv {
   bus: EventBus<GameEvents>;
@@ -83,6 +85,8 @@ export interface EscortView extends PlayerView {
   light: number;
   /** P3-016: a catch takes it (a pup lost, `escort:grabbed`), never a caught player. */
   taken?: boolean;
+  /** P5-023: Ginko the ally: a catch of her is no pup lost (her owner fails the mission). */
+  ally?: boolean;
 }
 
 export interface EscortInfo {
@@ -145,7 +149,12 @@ export class EscortSystem {
   private spotted = 0;
   private haruScale = 1;
   private scaredFace = false;
-  private readonly squeakSfx: 'sfx_kobu_squeak' | 'sfx_pup_squeak';
+  private readonly squeakSfx: EscortSqueakSfx;
+  /**
+   * P5-023: an act drawn over the replayed verb by an outside owner (Ginko): `rattle` works the head down at a tin lid (the
+   * gnaw state), `hurt` cowers with the scared face.
+   */
+  act: 'rattle' | 'hurt' | null = null;
   private readonly external: boolean;
   private readonly taken: boolean;
   /** P3-016: sat up on its haunches (a pup told to wait): the `sit_up` clip. */
@@ -401,7 +410,7 @@ export class EscortSystem {
       sprint: s.sprint,
       airborne: s.verb === 'jump',
       turn: this.turn,
-      forced: this.verbState(s),
+      forced: this.act === 'rattle' ? 'gnaw' : this.verbState(s),
       crawl: Math.max(this.flatten, this.tuck),
       climb: s.mode === 'climb' || s.mode === 'hang' || (s.mode === 'air' && pl?.climb) ? climb : null,
       surface,
@@ -413,10 +422,10 @@ export class EscortSystem {
       fall: s.verb === 'jump' ? (pl?.fall ?? 0) : 0,
       // P2-030: frozen while Haru sneaks he cowers (hunched into a ball, ears flat), never the flat sneak crouch.
       // Stuck, the cower eases off and back in: a little pull against the glue every second or so.
-      cower: cowering ? (stuck ? 0.7 + 0.3 * Math.cos(this.anim.time * 5.2) : 1) : 0,
+      cower: this.act === 'hurt' ? 0.85 : cowering ? (stuck ? 0.7 + 0.3 * Math.cos(this.anim.time * 5.2) : 1) : 0,
     };
     // Scared face while he cowers or is stuck in the glue; his own cheerful face otherwise.
-    const scared = o.state === 'freeze' || o.state === 'stuck';
+    const scared = o.state === 'freeze' || o.state === 'stuck' || this.act === 'hurt';
     if (scared !== this.scaredFace) {
       this.scaredFace = scared;
       this.anim.face.setPreset(scared ? 'scared' : 'neutral');

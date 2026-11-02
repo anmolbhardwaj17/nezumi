@@ -153,9 +153,38 @@ describe('bindings migration v2 to v3 (P5-072)', () => {
     expect(mig?.notice).toBe('');
   });
   it('the shipped defaults pass through every step unchanged', () => {
-    for (const v of [1, 2]) {
+    for (const v of [1, 2, 3]) {
       const m = parseBindings(migrateBindings(JSON.stringify({ v, overrides: {} }))?.json);
       expect(m, `from ${v}`).toEqual(defaultBindings());
     }
+  });
+});
+
+describe('bindings migration v3 to v4 (P5-023)', () => {
+  const v3 = (overrides: Record<string, unknown>): string => JSON.stringify({ v: 3, overrides });
+  it('a version 3 file gets Ginko\'s commands on 1, 2 and the D-pad left and down, nothing else moves', () => {
+    const mig = migrateBindings(v3({ gnaw: [b('key:KeyZ'), b('pad:b3')] }));
+    expect(mig?.from).toBe(3);
+    expect(mig?.notice).toBe('');
+    const m = parseBindings(mig?.json);
+    expect(m.ally_hold.map((x) => x.source)).toEqual(['key:Digit1', 'pad:b14']);
+    expect(m.ally_distract.map((x) => x.source)).toEqual(['key:Digit2', 'pad:b13']);
+    expect(m.gnaw.map((x) => x.source)).toEqual(['key:KeyZ', 'pad:b3']);
+    expect(duplicates(m)).toEqual([]);
+  });
+  it('a verb the player put on 1 keeps it; Ginko wait has no key and says so', () => {
+    const mig = migrateBindings(v3({ squeak: [b('key:Digit1'), b('pad:b1')] }));
+    const m = parseBindings(mig?.json);
+    expect(m.squeak.map((x) => x.source)).toEqual(['key:Digit1', 'pad:b1']);
+    expect(m.ally_hold.map((x) => x.source)).toEqual(['pad:b14']);
+    expect(duplicates(m)).toEqual([]);
+    expect(mig?.notice).toBe('Ginko wait has no key: 1 stays on Squeak. Pick one below.');
+  });
+  it('a verb on the D-pad down keeps it; Ginko distract has no pad button and says so', () => {
+    const mig = migrateBindings(v3({ throw: [b('key:KeyT'), b('mouse:1'), b('pad:b13')] }));
+    const m = parseBindings(mig?.json);
+    expect(m.ally_distract.map((x) => x.source)).toEqual(['key:Digit2']);
+    expect(duplicates(m)).toEqual([]);
+    expect(mig?.notice).toBe('Ginko distract has no pad button: Down stays on Throw. Pick one below.');
   });
 });

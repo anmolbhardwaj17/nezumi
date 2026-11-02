@@ -12,6 +12,8 @@ import type { EscortInfo, EscortSpec } from '../../actors/ai/escort';
 import type { RivalInfo, RivalSpec } from '../../actors/dobu/rival';
 import type { PupSquadSpec } from '../../actors/pup/pupEscort';
 import type { KittenAct, KittenInfo, KittenSpec } from '../../actors/cat/kittenSystem';
+import type { AllyInfo } from '../../actors/ai/allySystem';
+import type { AllyOrder } from '../../actors/ai/ally';
 import type { PupCounts } from '../../actors/pup/pupLine';
 import type { FlowZone } from '../../systems/water';
 import type { PropSpec } from '../../systems/props';
@@ -181,6 +183,18 @@ export type MissionMarketCatOp =
   | { op: 'spawn'; id?: string; post: string; face?: string; yaw?: number; lurk?: string; lurkYaw?: number }
   | { op: 'ambush'; id?: string }
   | { op: 'remove'; id?: string };
+
+/**
+ * P5-023 Ginko the ally (`MissionScriptHost.ally`): `spawn` puts her at `anchor` (facing its yaw, or `yaw`) or `behind` the
+ * rat (m, where there is room), with `pips` left (default 3: a script carries them across loads) and her commands on unless
+ * `commands` is false; `commands` turns the buttons on or off; `order` sets Wait here or Follow; `remove` takes her out. Bound
+ * to the region load. A guard's catch of her, or her last pip, fails the mission with `ally_hurt` ("Ginko is hurt").
+ */
+export type MissionAllyOp =
+  | { op: 'spawn'; anchor?: string; yaw?: number; behind?: number; pips?: number; commands?: boolean; order?: AllyOrder }
+  | { op: 'commands'; on: boolean }
+  | { op: 'order'; order: AllyOrder }
+  | { op: 'remove' };
 
 export type MissionShiroOp =
   | { op: 'appear'; anchor: string; yaw?: number }
@@ -381,6 +395,10 @@ export interface MissionScriptHost {
   marketCat?(op: MissionMarketCatOp): boolean;
   /** P5-022: read only snapshot of the current region's market cats (state, place, scrap, the pounce). */
   marketCats?(): MarketCatInfo[];
+  /** P5-023: Ginko the ally in the current region (spawn, commands, order, remove). False when it cannot. */
+  ally?(op: MissionAllyOp): boolean;
+  /** P5-023: read only snapshot of Ginko (state, order, pips, place, trip), or null. */
+  allyInfo?(): AllyInfo | null;
   /**
    * P4-031: pedestrians on the current region's sidewalk lanes (`BuiltRegion.crowd`, the crowd archetype: M27's street canyon);
    * returns the remover (a no-op once the region changed). Optional so script tests need none.

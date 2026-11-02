@@ -50,6 +50,8 @@ import { TailTracker, type TailInfo } from '../actors/ai/tailTracker';
 import { EscortSystem, type EscortInfo, type EscortPayload, type EscortSpec } from '../actors/ai/escort';
 import { PupEscortSystem, type PupSquadSpec } from '../actors/pup/pupEscort';
 import { KittenSystem, type KittenAct, type KittenInfo, type KittenSpec } from '../actors/cat/kittenSystem';
+import { AllySystem, type AllyHud, type AllyInfo, type AllySpec } from '../actors/ai/allySystem';
+import { ALLY, type AllyOrder } from '../actors/ai/ally';
 import { RivalSystem } from '../actors/dobu/rivals';
 import { findSentryLamps } from '../actors/dobu/sentryLamp';
 import { RIVAL_FEEL, type RivalSpec } from '../actors/dobu/rival';
@@ -291,6 +293,8 @@ export class RegionRuntime {
   private pups: PupEscortSystem | null = null;
   /** P4-011: young Shiro following young Tetsu (`actors/cat/kittenSystem.ts`), or null. */
   private kitten: KittenSystem | null = null;
+  /** P5-023: Ginko the ally on Haru's trail with her two commands (`actors/ai/allySystem.ts`), or null. */
+  private ally: AllySystem | null = null;
   /** P3-014: the Dobu-kai rival rats of this region (made on the first spawn), or null. */
   private rivals: RivalSystem | null = null;
   /** P2-115: the floor noise ring and the rat's body screen box (both exist while a player does). */
@@ -1451,6 +1455,8 @@ export class RegionRuntime {
       enabled: () => this.throwAllowed(),
       guards: () => this.guards,
       cats: () => this.cats,
+      // P5-023: with nothing to throw, the marker shows where Ginko's distract would send her.
+      allyAim: () => (this.ally?.wantsAim() ? { range: { min: ALLY.distract.min, max: ALLY.distract.max } } : null),
     });
     // P4-005: wind gusts (their masking joins the noise windows below; the dust is drawn under the root, compiled at the load).
     this.gustView?.dispose();
@@ -1631,6 +1637,8 @@ export class RegionRuntime {
       this.pups?.step(dt);
       // P4-011: the kitten follows Tetsu's trail after his step.
       this.kitten?.step(dt);
+      // P5-023: Ginko (her commands, her trail, her trip) after Haru's step.
+      this.ally?.step(dt);
       // P3-014: the rivals step after Haru (they read where he is now and bite through the damage bus).
       this.rivals?.step(dt);
       // P3-007: gas (breath, cough), heat and pups in gas, after the player's step and its health.
@@ -1791,7 +1799,8 @@ export class RegionRuntime {
         searchSpots: () => spots,
         addLight: (src) => this.addLight(src),
         escort: () => this.escort?.view() ?? null,
-        escorts: () => this.pups?.views() ?? [],
+        // P5-023: Ginko is seen as a rat (an ally target: a catch of her fails the mission).
+        escorts: () => (this.ally ? [...(this.pups?.views() ?? []), ...this.ally.views()] : (this.pups?.views() ?? [])),
         // P4-011: the kitten is only looked at (a human walks over to it), never chased.
         curios: () => this.kitten?.views() ?? [],
         // P3-012: the exterminator's sprayer (a puff over a bait box, or at a rat he sees).
@@ -2233,6 +2242,7 @@ export class RegionRuntime {
 
   private applyFollowerHold(): void {
     if (this.pups && this.pups.line.holding !== this.followersHeld) this.pups.line.hold(this.followersHeld);
+    if (this.ally && this.ally.brain.held !== this.followersHeld) this.ally.brain.held = this.followersHeld;
     const e = this.followersHeld ? this.escort : null;
     if (e === this.heldEscort) return;
     if (this.heldEscort) this.heldEscort.follower.halt = false;
@@ -2282,6 +2292,62 @@ export class RegionRuntime {
   }
 
   /**
+   * P5-023 hook: Ginko the ally on the player's trail (`actors/ai/allySystem.ts`), replacing any earlier one; her commands
+   * (`ally_hold`, `ally_distract`) work while `commands` is on. Returns the remover (a no-op once the region changed).
+   */
+  spawnAlly(spec: AllySpec): () => void {
+    const physics = this.physics;
+    const built = this.built;
+    const scene = built?.root.parent ?? null;
+    if (!physics || !built || !scene || !this.player) return () => undefined;
+    this.ally?.dispose();
+    const sys = new AllySystem(spec, {
+      bus: this.game.bus,
+      physics,
+      scene,
+      leader: () => this.leaderFrame(),
+      sampleLight: (pos) => this.sampleLight(pos),
+      pressed: (action) => this.input.pressed(action),
+      canCommand: () => {
+        const p = this.player?.snapshot();
+        return !!p && !p.knockedOut && !this.cutscenePlaying && this.throwAllowed();
+      },
+      aim: () => this.throws?.computeAim({ min: ALLY.distract.min, max: ALLY.distract.max })?.land ?? null,
+      nav: { bounds: built.ratNav ?? null, floorY: built.groundY ?? 0, gaps: built.squeezeGaps ?? [], lines: built.balanceLines ?? [] },
+      guards: () => {
+        const g = this.guards;
+        return g ? { bang: (at, r, reason) => g.bang(at, r, reason), info: () => g.info() } : null;
+      },
+    });
+    this.ally = sys;
+    this.applyFollowerHold();
+    return () => {
+      if (this.ally !== sys) return;
+      sys.dispose();
+      this.ally = null;
+    };
+  }
+
+  /** P5-023: read only snapshot of Ginko the ally, or null. */
+  allyInfo(): AllyInfo | null {
+    return this.ally?.info() ?? null;
+  }
+
+  /** P5-023: the HUD chip's facts (her state word, pips, commands on), or null without her. */
+  allyHud(): AllyHud | null {
+    return this.ally?.hud() ?? null;
+  }
+
+  /** P5-023: a mission's word to Ginko: the commands on or off, her order. False without her. */
+  allyAct(op: { commands?: boolean; order?: AllyOrder }): boolean {
+    const a = this.ally;
+    if (!a) return false;
+    if (op.commands !== undefined) a.setCommands(op.commands);
+    if (op.order) a.brain.setOrder(op.order);
+    return true;
+  }
+
+  /**
    * P4-029 (M24): what a mission does with its kitten: `release` (fed: out of the basket toward Tetsu), `curl` (walk to `at`
    * and curl up asleep facing `yaw`), `nestle` (the same against the rat: beside his right flank, `side` m out, facing the way
    * he faces, as the debug `sleep` op), `place` (following again from `at`). False without a kitten.
@@ -2327,6 +2393,7 @@ export class RegionRuntime {
     if (this.crowd) for (const w of this.crowd.walkers) out.push(w.occluder);
     this.pups?.occluders(out);
     this.kitten?.occluders(out);
+    this.ally?.occluders(out);
     this.rivals?.occluders(out);
     return out;
   }
@@ -2929,6 +2996,8 @@ export class RegionRuntime {
     this.pups = null;
     this.kitten?.dispose();
     this.kitten = null;
+    this.ally?.dispose();
+    this.ally = null;
     this.rivals?.dispose();
     this.rivals = null;
     this.nav = null;
@@ -3030,6 +3099,7 @@ export class RegionRuntime {
       this.escort?.sync(alpha, animDt);
       this.pups?.sync(alpha, animDt);
       this.kitten?.sync(alpha);
+      this.ally?.sync(alpha, animDt);
       this.rivals?.sync(alpha, animDt);
       const now = performance.now();
       const frameDt = this.lastPoseWall < 0 ? 1 / 60 : Math.min(0.1, (now - this.lastPoseWall) / 1000);
@@ -4553,6 +4623,66 @@ export class RegionRuntime {
         return null;
       }
       return this.kittenInfo();
+    }
+    // P5-023 staging (never whitelisted for the autopilot): Ginko the ally. No op reads the info. `spawn {at?, yaw?, behind?,
+    // pips?, commands?, order?}` (at: 1.0 m behind the rat); `commands {on}`; `order {order}`; `hit {by}` (a guard saw her);
+    // `distract {to}` (as the button, to a point); `remove`.
+    if (cmd === 'ally') {
+      const op = typeof a['op'] === 'string' ? a['op'] : 'info';
+      const v3 = (x: unknown): Vec3Tuple | null => (Array.isArray(x) && x.length === 3 ? [Number(x[0]), Number(x[1]), Number(x[2])] : null);
+      if (op === 'spawn') {
+        const snap = this.player?.snapshot();
+        if (!snap) return null;
+        const at = v3(a['at']) ?? ([snap.pos[0] - Math.sin(snap.yaw) * 1.0, snap.pos[1], snap.pos[2] - Math.cos(snap.yaw) * 1.0] as Vec3Tuple);
+        const order = a['order'] === 'wait' ? 'wait' : a['order'] === 'follow' ? 'follow' : null;
+        this.spawnAlly({
+          at,
+          yaw: typeof a['yaw'] === 'number' ? a['yaw'] : snap.yaw,
+          ...(typeof a['behind'] === 'number' ? { behind: a['behind'] } : {}),
+          ...(typeof a['pips'] === 'number' ? { pips: a['pips'] } : {}),
+          ...(a['commands'] === false ? { commands: false } : {}),
+          ...(order ? { order } : {}),
+        });
+        return this.allyInfo();
+      }
+      const al = this.ally;
+      if (!al) return null;
+      // Read only: where the distract would send her now (the marker's aim, 1 to 5 m), as the press would read it.
+      if (op === 'aim') return this.throws?.computeAim({ min: ALLY.distract.min, max: ALLY.distract.max }) ?? null;
+      // Read only (framing checks): her drawn body's screen box (CSS px, the tail left out), whether all of it is in front of
+      // the lens, and the lens's distance to her nearest drawn vertex (m).
+      if (op === 'screen') {
+        if (!this.world) return null;
+        const cam = this.world.camera;
+        const W = this.render.renderer.domElement.clientWidth || window.innerWidth;
+        const H = this.render.renderer.domElement.clientHeight || window.innerHeight;
+        al.body.model.mesh.skeleton.update();
+        const r = al.body.model.drawnScreen(cam, W, H);
+        const near = al.body.model.nearestDrawn(cam.getWorldPosition(new THREE.Vector3()));
+        return { ...r, lens: +near.body.toFixed(4), shown: al.body.object.visible };
+      }
+      // Read only: her way from where she stands to `{to}` as a send would take it (the nav grid round corners), or null.
+      if (op === 'route') {
+        const to = v3(a['to']);
+        return to ? { points: al.routeTo(to), gridMs: al.info().gridMs } : null;
+      }
+      // Negative control (framing checks): `{at}` draws her body pinned at a point (null lets go).
+      if (op === 'pin') {
+        al.pin = v3(a['at']);
+        return this.allyInfo();
+      }
+      if (op === 'commands') al.setCommands(a['on'] !== false);
+      else if (op === 'order') al.brain.setOrder(a['order'] === 'wait' ? 'wait' : 'follow');
+      else if (op === 'hit') al.brain.hit(typeof a['by'] === 'string' ? a['by'] : 'debug');
+      else if (op === 'distract') {
+        const to = v3(a['to']);
+        if (to) return { ...al.brain.distract(to), info: this.allyInfo() };
+      } else if (op === 'remove') {
+        al.dispose();
+        this.ally = null;
+        return null;
+      }
+      return this.allyInfo();
     }
     if (cmd === 'pupLine') {
       const op = typeof a['op'] === 'string' ? a['op'] : 'info';

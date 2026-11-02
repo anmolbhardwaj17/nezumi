@@ -512,6 +512,7 @@ export const Sfx_IDS = [
   'sfx_gas_spray_hiss',
   'sfx_gate_drop',
   'sfx_ginko_rattle',
+  'sfx_ginko_squeak',
   'sfx_glass_break_small',
   'sfx_glue_trap_rip',
   'sfx_gonzo_charge_scrape',

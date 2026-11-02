@@ -69,10 +69,11 @@ const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.m
 
 /**
  * The aimed spot clamped to the throw range: the horizontal distance from the rat's feet to `aim` is held in 1 to 4 m along
- * the same bearing (an aim right on the rat goes `minRange` along `fallbackYaw`). Returns the floor plane point (x, z), the
+ * the same bearing (an aim right on the rat goes `minRange` along `fallbackYaw`). P5-023: `range` is another clamp (Ginko's
+ * distract marker: 1 to 5 m). Returns the floor plane point (x, z), the
  * distance and whether it was clamped.
  */
-export function clampThrow(feet: Vec3Tuple, aim: Vec3Tuple, fallbackYaw: number): { x: number; z: number; dist: number; clamped: boolean } {
+export function clampThrow(feet: Vec3Tuple, aim: Vec3Tuple, fallbackYaw: number, range: { min: number; max: number } = { min: THROW.minRange, max: THROW.maxRange }): { x: number; z: number; dist: number; clamped: boolean } {
   let dx = aim[0] - feet[0];
   let dz = aim[2] - feet[2];
   let d = Math.hypot(dx, dz);
@@ -80,10 +81,10 @@ export function clampThrow(feet: Vec3Tuple, aim: Vec3Tuple, fallbackYaw: number)
     dx = Math.sin(fallbackYaw);
     dz = Math.cos(fallbackYaw);
     d = 1;
-    const k = THROW.minRange;
+    const k = range.min;
     return { x: feet[0] + dx * k, z: feet[2] + dz * k, dist: k, clamped: true };
   }
-  const c = clamp(d, THROW.minRange, THROW.maxRange);
+  const c = clamp(d, range.min, range.max);
   return { x: feet[0] + (dx / d) * c, z: feet[2] + (dz / d) * c, dist: c, clamped: Math.abs(c - d) > 1e-6 };
 }
 

@@ -58,6 +58,9 @@ export const REGION_LOADERS: Record<string, () => Promise<RegionModule>> = {
   heist_lab: () => import('./heist_lab').then((m) => m.heistLab),
   // P5-016: the magnet charm (keys across a trench, coins to a marked tray, capsule tubes behind a locker's grille); debug only.
   magnet_lab: () => import('./magnet_lab').then((m) => m.magnetLab),
+  // P5-023: Ginko's commands (a crate she cannot follow onto, a basin rack, an attendant pacing a lit aisle, a can pile in a
+  // dark nook to rattle); debug only.
+  ally_lab: () => import('./ally_lab').then((m) => m.allyLab),
   prefab_gallery: () => import('./prefab_gallery').then((m) => m.prefabGallery),
   move_course: () => import('./move_course').then((m) => m.moveCourse),
   // P2-076: playable connectors between regions (src/world/connectors/defs.ts lists which link each one serves).

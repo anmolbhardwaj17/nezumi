@@ -92,6 +92,10 @@ export function defaultBindings(): BindingMap {
     // P5-012: block (hold) on Q, the right mouse button and LB, the left hand's shoulder for a hold in a fight. LT stays sprint
     // (GAME.md asked for LT: a held LT could then never sprint with the shield). No other gameplay action shares them (P5-072).
     block: [key('KeyQ'), mouse(2), pad(4)],
+    // P5-023: Ginko's two commands, each its own button (GAME.md input rule): Wait here / Follow on 1 and the D-pad left,
+    // distract on 2 and the D-pad down (in play the D-pad has no other use). No mouse button: the mouse has none free.
+    ally_hold: [key('Digit1'), pad(14)],
+    ally_distract: [key('Digit2'), pad(13)],
     pause: [key('Escape'), key('KeyP'), pad(9)],
     ui_up: [key('ArrowUp'), pad(12)],
     ui_down: [key('ArrowDown'), pad(13)],
@@ -239,10 +243,11 @@ function parseBinding(raw: unknown): Binding | null {
 
 /**
  * Version of the stored overrides (`{v, overrides}`). P5-068: 2 since block took Q and squeak moved to V (P5-012); 3 since
- * the gadget button left the right mouse button and LB to block (P5-072). An older file is upgraded by `migrateBindings`
+ * the gadget button left the right mouse button and LB to block (P5-072); 4 since Ginko's commands took 1, 2 and the D-pad's
+ * left and down (P5-023). An older file is upgraded by `migrateBindings`
  * (bindingMigrate.ts) when it loads.
  */
-export const BINDINGS_VERSION = 3;
+export const BINDINGS_VERSION = 4;
 
 /** Overrides persist as JSON: only actions the user changed. */
 export function serializeBindings(m: BindingMap): string {
