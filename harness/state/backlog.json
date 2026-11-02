@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-02T10:27:19.364Z",
+  "updated": "2026-11-02T10:59:29.135Z",
   "phases": [
     {
       "id": "P0",
@@ -13060,12 +13060,13 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "From P5-072: G is now the gadget key (labels.test forbids any shared default input). Give ally_hold a different keyboard key, not G."
       ],
-      "created": "2026-10-29T09:15:36.399Z"
+      "created": "2026-10-29T09:15:36.399Z",
+      "started": "2026-11-02T10:59:29.135Z"
     },
     {
       "id": "P5-024",
@@ -14576,7 +14577,9 @@
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "Also: P5-022 market cat's chest sits about 13 mm into the floor in the crouch (eat and tell); close-up only."
+      ],
       "created": "2026-10-31T07:51:07.830Z"
     },
     {
