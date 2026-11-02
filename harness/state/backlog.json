@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-02T07:12:36.718Z",
+  "updated": "2026-11-02T07:34:12.408Z",
   "phases": [
     {
       "id": "P0",
@@ -13007,15 +13007,16 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "Cast from P5-002: no in-person speaker in M35 (Ginko handler, Denki radio, Mori and officers bark only). Emit events in M35.json _events.",
         "From P5-016: M35 magnet events (magnet_hint, magnet_clink, magnet_pull in M35.json) are not wired, and the autopilot has no magnet step yet.",
         "From P5-018: M35 stages the save's code through cutsceneStage {heist:{code}}, which also redraws the pinboard page; the office fan chain and data cable are still on no route.",
         "From the P5-019 verifier (Anmol wants clear steps): nothing tells the player an officer comes to check about 20 s after the gnaw; add a Ginko line or HUD hint on the ai:patrol check event ('Someone will check the cameras. Hide.'). Officers carry no visible flashlight indoors (draw budget), so the HUD eye is the only cone cue; Mori seated spots a rat crossing the office if he is not on his coffee run, so teach the coffee run timing."
       ],
-      "created": "2026-10-29T09:15:36.399Z"
+      "created": "2026-10-29T09:15:36.399Z",
+      "started": "2026-11-02T07:34:12.407Z"
     },
     {
       "id": "P5-022",
@@ -14961,11 +14962,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-02T07:10:37.668Z",
-      "started": "2026-11-02T07:10:37.714Z"
+      "started": "2026-11-02T07:10:37.714Z",
+      "done": "2026-11-02T07:34:12.346Z",
+      "summary": "The renders were cheap (19 stems 0.57 s); vitest's deep toEqual on 600k-sample Float32Arrays cost about 0.5 s per stem. Test now compares bitwise (firstDiff over Uint32 views) and still proves pieces equal one go, repeatable, other seed differs (with a check that firstDiff finds it). Self-check: seed test 905 to 137 cu; npm test 3 runs in a row under a 2-page load, 4097 tests each, no watchdog kills; typecheck clean; quick OK.",
+      "commit": "7e70ed69"
     }
   ]
 }
