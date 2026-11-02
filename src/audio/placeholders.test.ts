@@ -64,7 +64,7 @@ const SAMPLES: Record<PlaceholderClass, string[]> = {
   drips: ['sfx_amb_sewer_drips', 'sfx_roof_drip_puddle'],
   rumble: ['sfx_amb_train_rumble'],
   birds: ['sfx_amb_birds_dawn'],
-  crackle: ['sfx_amb_candle_flicker'],
+  crackle: ['sfx_amb_candle_flicker', 'sfx_amb_typing_keys'],
 };
 
 describe('ambience placeholders', () => {

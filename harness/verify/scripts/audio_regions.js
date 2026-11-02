@@ -64,6 +64,11 @@ const SENTO = ['sfx_amb_sento_room_tone', 'sfx_amb_bath_echo_chatter', 'sfx_amb_
 const DRAINS_CLEAR = ['sfx_amb_drains_water', 'sfx_amb_sewer_drips', 'sfx_water_trickle_loop', 'sfx_amb_water_lap_gurgle', 'sfx_amb_rat_chatter_far', 'sfx_water_rush', 'sfx_amb_water_lap_gurgle', 'sfx_amb_sewer_drips', 'sfx_amb_rat_chatter_far', 'sfx_water_trickle_loop', 'sfx_current_rush_loop', 'sfx_current_rush_loop', 'sfx_current_rush_loop',
   // P5-013: the fortress's current channel and its lip hum too.
   'sfx_current_rush_loop', 'sfx_current_rush_loop'];
+// P5-020: the koban (police station) at night in the rain (M35), from the office floor: the tubes' hum (the station's box bed),
+// the typing and the base radio at the desk island, the counter's handheld radios, the ceiling fan and the failing tube over the
+// file aisle, the rain on the two windows and the front door, the street beyond the door, the evidence room's tube, the rain on
+// the nook's tin canopy outside.
+const KOBAN_RAIN = ['sfx_amb_koban_fluorescent_hum', 'sfx_amb_typing_keys', 'sfx_amb_koban_radio', 'sfx_amb_koban_radio', 'sfx_amb_ceiling_fan_whir', 'sfx_amb_tube_buzz_failing', 'sfx_amb_rain_on_window', 'sfx_amb_rain_on_window', 'sfx_amb_rain_on_window', 'sfx_amb_alley_street_far', 'sfx_amb_evidence_tube_hum', 'sfx_amb_rain_on_tin'];
 const VARIANTS = [
   { name: 'den night rain', region: 'den', time: 'night', weather: 'rain', at: 'a_bridge_east', want: DEN },
   { name: 'kitchen night rain', region: 'ramen_kitchen', time: 'night', weather: 'rain', at: 'cook_island', want: KITCHEN },
@@ -84,6 +89,7 @@ const VARIANTS = [
   { name: 'inari shrine night fog', region: 'inari_shrine', time: 'night', weather: 'fog', at: 'steps_bottom', want: SHRINE_FOG },
   { name: 'sento night clear', region: 'sento', time: 'night', weather: 'clear', at: 'bucket_stack', want: SENTO },
   { name: 'storm drains night clear', region: 'storm_drains', time: 'night', weather: 'clear', at: 'current_channel', want: DRAINS_CLEAR },
+  { name: 'koban night rain', region: 'koban', time: 'night', weather: 'rain', at: 'office_floor', want: KOBAN_RAIN },
 ];
 const RAIN = { clear: 0, rain: 0.6, heavy_rain: 1, fog: 0 };
 const sorted = (xs) => [...xs].sort();
@@ -297,6 +303,6 @@ try {
 function radiusOf(l, region) {
   const RADII = { sfx_amb_rain_on_window: 6, sfx_amb_rain_glass_roof: 30, sfx_roof_drip_puddle: 3, sfx_amb_alley_rain: 25, sfx_amb_gutter_rain: 5, sfx_amb_rain_on_metal: 4 };
   // P3-027: rain loops whose radius differs in a region (src/data/ambience.json).
-  const BY_REGION = { gadoshita: { sfx_amb_rain_on_deck: 30, sfx_amb_rain_on_metal: 9 }, rooftops: { sfx_amb_rooftop_rain: 40, sfx_amb_rain_on_tin: 6, sfx_amb_rain_on_metal: 8 }, inari_shrine: { sfx_amb_rain_on_leaves: 30 } };
+  const BY_REGION = { gadoshita: { sfx_amb_rain_on_deck: 30, sfx_amb_rain_on_metal: 9 }, rooftops: { sfx_amb_rooftop_rain: 40, sfx_amb_rain_on_tin: 6, sfx_amb_rain_on_metal: 8 }, inari_shrine: { sfx_amb_rain_on_leaves: 30 }, koban: { sfx_amb_rain_on_tin: 4 } };
   return BY_REGION[region]?.[l.id] ?? RADII[l.id] ?? 1;
 }

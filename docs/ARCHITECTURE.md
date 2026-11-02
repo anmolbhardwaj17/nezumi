@@ -2264,6 +2264,23 @@ Region `actors` (spawned on every load): three foot officers (`officer`) and Mor
 
 Scenarios: `koban_staff`, `koban_staff_open` (negative), plus the koban ones above with the staff live.
 
+### The koban look and sound pass: night rain (P5-020)
+
+M35 plays the koban at night in the rain (clear shares the look). One night bake (`bakelight.mjs koban --time night`): the hand built statics and the furniture's parts (steel, enamel, wood) are bake targets; the small props (paper, plastic, cloth, rubber) are not (each patched material costs every pixel it draws). The lights were set again with the gem (scenario `koban_look`): the office's three panels and the lobby's are troffers (spots down; the lobby's turned toward the front door and the stairs), the street's glow through the windows and the front door is render only (`noLight`), so the office floor reads Dim, under the desks, the file aisle and under the lobby bench Hidden, the hall and the stairs Lit. The hall, the camera room, the interrogation room and the wing keep P5-017's and P5-018's lights (colours only).
+
+| Path | What |
+|---|---|
+| `src/world/regions/koban/index.ts` | `KOBAN_LOOK` (`ambient` 0.6 for the gem; render only: `exposureBoost` 0.65, `aoScale`, a cool damp fog, the bake's look), `KOBAN_BAKE_BUDGET` and `BAKED_PARTS` (the bake's triangle shares and the part surfaces it writes to), the troffers (`TROFFER`, `LOBBY_TROFFER`, `panel(..., {spot})`), the light colours (cold green white tubes `TUBE`, amber desk lamps, a harsh blue white bulb in the evidence room), the failing tube over the file aisle (its own diffuser, a `tube` flicker on the visual clock; the gem reads it steady through `setStealthIntensity`), the office fan's blades turning (`koban_fan_blades`), the ceiling leak by the windows (a water stain, drips in rain, a wet sheen under it) and a wet sheen off the front door's mat (the only wet floors; the hall's and the corridor's prints are dry), Mori's carpet square (`CARPET`, foley spot `cloth`; the vinyl keeps the tile takes), bake fills (each troffer's bounce under the ceiling, the floor's bounce under the desk island, the evidence room's harsh white, vent A's sill, the counter's face, the alley nook's bulbs, under the lobby bench), the render only fills only on Low (the nook's two on every preset), pale grey green steel desks, twin wheel casters, a back web behind the radiator's columns, a dull painted vent A grille, `debugCommand` `kobanLook` (the fan's turns, the tube's level and its gem value). |
+| `src/world/regions/koban/wing.ts` | The lockers' tops: dust over the paint, a crown lip, smudges; the headless page fallback is its own mesh (never a part: the bake's layout hash is the same with or without a DOM). |
+| `src/audio/music.ts`, `placeholderMusic.ts` | `REGION_CHAPTER_BEDS.koban`: the heist bed `mus_heist_koban` from Chapter 4 (M35); M15's corner box in Chapter 2 keeps the chapter's bed. Its placeholder stem on the 75 bpm grid. |
+| `src/audio/placeholders.ts` | Typing and keyboard ids get the sparse `crackle` placeholder. |
+| `src/data/ambience.json` | `koban`: the tubes' hum (a box bed over the building), the typing and the base radio at the desk island, the counter's handheld radios, the ceiling fan and the failing tube over the file aisle, rain on the two windows and the front door (rain loops), the street beyond the door, the evidence room's tube, rain on the nook's tin canopy; one-shot: a filing drawer shut upstairs. The `kitchen` reverb (a hard room). |
+| `src/data/grades.json` | `koban/night/*`. |
+| `src/data/bake/koban.night.bin`, `src/data/probes/koban.night.bin` | `node harness/bin/bakelight.mjs koban --time night`. |
+| Scripts | `koban_look.js` (the gem at the stations over held phases, the look in force, the sound, the claw foley on vinyl and carpet, the fan and the tube, 14 rat height shots); `audio_regions.js` (the koban at night in the rain). |
+
+Scenarios: `koban_look`, `audio_regions`; `look_proof` views `koban` and `koban_wing` and the `koban` perf view (bakecheck, aocheck).
+
 ### Flashlights and the bicycle patrol (P2-020)
 
 Moving light cones that matter for stealth. One real spot light per carrier (no shadow), registered with the stealth light sampler as a live source; only its intensity, cone and position change at runtime.

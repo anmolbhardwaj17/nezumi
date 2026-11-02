@@ -291,6 +291,16 @@ Every Chapter 1 region, actor and mission task builds to this. Change it here fi
 - Sound: a tiled hall (the bath reverb, RT60 1.5 s, bright): the bathhouse's room tone everywhere, bathers talking low over the partition in the hall, the spout pouring into the bath, the drips plopping into the water, the boiler's roar in the back (muffled through the wall) and its fire crackling up close, the sump gurgling, the cooler's hum, the street outside the front door; now and then a bucket set down across the hall and the hot water pipes knocking. Wet tile steps sound wet, the boards and the duckboard knock dry, the mat and the towels are soft, the spilled water at the stations splashes.
 - Readability: the `sento_look` shots read 0.11 to 0.49 mean (the lockers' face and the locker tops the darkest).
 
+### The koban (night rain; look and sound P5-020)
+
+- Night rain (M35): a police station after midnight under cold green white fluorescent tubes. The office's troffers light the desk island and the aisles below them (the floor Dim), the floor under the desks, the file aisle and the space under the lobby bench in shadow (Hidden); the hall is the brightest lane (Lit) and the stairs with it. Amber desk lamps warm Mori's corner and the island's west end (the one warm accent). The evidence room's bare bulb burns a harsh blue white.
+- The tube over the file aisle is failing: it stutters now and then (photosensitive safe) and buzzes. The office's ceiling fan turns slowly over the aisle.
+- Rain: drops slide on the two office windows and the glass front door; a brown water stain in the ceiling tiles by the windows drips into a small wet pool. The only wet floors are that pool and the wet sheen off the front door's mat (rain walked in); the hall's and the corridor's prints are dry.
+- Colours: pale grey green steel desks and cabinets (never dark blue slabs), a paler green grey in the hall, a worn dark carpet square in Mori's corner; the lockers' tops dusty with a crown lip; chair casters are twin wheels.
+- Grade `koban/night/*`: saturation 0.9, contrast 1.06, a soft shoulder (-0.06), cold blue green shadows (0.10), a faint cold green on the highs (0.05).
+- Sound: a hard room (the kitchen reverb): the tubes' hum through the station, an officer typing slowly at the island beside the base radio's chatter, the handheld radios on the counter, the fan's whir and the failing tube in the file aisle, rain on the windows and the front door's glass, the street beyond it, the evidence room's harsher hum, rain on the nook's tin canopy outside; now and then a filing drawer shut upstairs. Claws click on the vinyl (the tile takes) and go soft on Mori's carpet and the door mat. From Chapter 4 the koban has its own heist bed (`mus_heist_koban`).
+- Readability: the `koban_look` shots read 0.13 to 0.50 mean (the alley nook the darkest, the hall the brightest).
+
 ### Flashback era variants (thirty years ago; P4-026)
 
 - Under the sepia every tone sits on the sepia_dark to sepia_light ramp, so darkness never goes black but dark things melt into one brown and pale things into one cream. Keep shapes in the middle of the ramp: pale walls (less soot thirty years ago), plain duller steel, black bags, a dark rat over pale tile.

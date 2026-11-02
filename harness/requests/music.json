@@ -422,6 +422,17 @@
       "created": "2026-10-29T09:17:56.642Z",
       "batch": "B37 music: Chapter 4",
       "promptAt": "2026-10-29T09:17:56.684Z"
+    },
+    {
+      "id": "mus_heist_koban",
+      "desc": "Kurohama police station heist stealth bed, M35",
+      "prompt": "slow tense heist stealth music for a rat sneaking through a police station at night: a ticking muted pizzicato pulse like a clock, a cold electric piano motif, a low bowed bass, soft brushed snare now and then, a faint fluorescent drone, much empty space, instrumental, seamless loop",
+      "duration_s": 90,
+      "loop": true,
+      "mood": "tense",
+      "used_by": [],
+      "priority": 2,
+      "created": "2026-11-02T04:46:41.700Z"
     }
   ]
 }

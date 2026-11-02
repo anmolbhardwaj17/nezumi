@@ -21,3 +21,5 @@ AO, bake, reflections, grade, volumes and per region look notes are in `look-and
 - A warm-up mesh outside the scene still makes a program at a connector hand-over ('used by no scene object' in connector_kitchen_pipe): keep warmParts in a hidden group under player.object so the background precompile reaches them (P5-016).
 - An additive glow film the follow camera can come near (a vent or hole the rat enters) must be one-sided, facing out, with a camera-distance fade (koban ventFilm.ts); a film box through a wall whites out the frame at point blank (P5-017).
 - Small coloured parts can become one vertex-coloured mesh with coloured() in koban/wing.ts (one draw, no shadow) (P5-018).
+- Each bake-patched material costs every pixel it draws, and extra point lights make the patch heavier: in koban, baking every part plus 10 render fills cost 0.2 ms on High from the patch alone; bake only the furniture's steel, enamel and wood and keep render fills Low-only (koban 0.39 to 0.15 ms) (P5-020).
+- A part built only when there is no DOM changes the bake layout hash between vitest and the browser (stale-bake test fails): make that fallback its own mesh (P5-020).

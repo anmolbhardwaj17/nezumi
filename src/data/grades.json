@@ -332,6 +332,20 @@
     "color": "#ffb070",
     "amount": 0.08
    }
+  },
+  "_koban": "P5-020 look pass, started from shotengai/night/* (a lit hall at night) and cooled for a police station in the rain: a little less colour, cold blue green shadows under the desks and in the corners, a faint cold green cast on the tubes' highs (the desk lamps stay amber), a soft shoulder so the diffusers roll off.",
+  "koban/night/*": {
+   "saturation": 0.9,
+   "contrast": 1.06,
+   "shoulder": -0.06,
+   "shadowTint": {
+    "color": "#2a6a7a",
+    "amount": 0.1
+   },
+   "highlightTint": {
+    "color": "#c8f0dc",
+    "amount": 0.05
+   }
   }
  }
 }

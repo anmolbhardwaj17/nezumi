@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Vec3Tuple } from '../../../core/events';
 import { createRng } from '../../../core/rng';
 import type { BuildContext, BuiltRegion, CameraPose, RegionModule, RegionPhysicsApi, RegionVariant } from '../../region';
@@ -8,8 +9,14 @@ import type { Gnawable } from '../../../systems/gnaw';
 import type { ActorSpawn } from '../../../actors/ai/spawn';
 import { CCTV } from '../../../actors/ai/cctv';
 import type { Practical } from '../../../render/materials';
-import type { RegionLook } from '../../../render/look';
+import { practicalLevel } from '../../../render/materials';
+import type { RegionLook, ResolvedLook } from '../../../render/look';
 import type { DripEmitter } from '../../../render/drips';
+import type { BakeLookTweak } from '../../../render/bake';
+import { addBakeFill, type BakeFill } from '../../../render/bakeData';
+import { lightMotionFor } from '../../../render/lightMotion';
+import { setStealthIntensity } from '../../../systems/lightSources';
+import type { FoleySpot } from '../../../audio/foley';
 import { PropKit } from '../../prefabs/propKit';
 import { DecalBatch, type DecalPlacement } from '../../prefabs/decals';
 import { mergeStaticMeshes } from '../../prefabs/mergeStatic';
@@ -94,33 +101,68 @@ import {
  * stairs; route B's vent B (a squeeze beside the radiator's pipe), the desk island's kneeholes, the bench; route C's transfer
  * grille (a squeeze), the recorder rack (a hop) and the feed cable (gnawed through, every camera goes dark: `CameraSpawn.feed`).
  * The ceiling fan's pull chain (a swing cord) and the data cable (a balance line) cross the file aisle. Nine hide spots.
+ *
+ * P5-020 look and sound pass (night rain): cold green white tubes (the office's and the lobby's as troffers set with the gem),
+ * amber desk lamps, the evidence room's harsh white bulb, a failing tube over the file aisle, the fan turning, a ceiling leak
+ * by the windows, the night bake (`KOBAN_BAKE_BUDGET`, `BAKED_PARTS`), the grade `koban/night/*`, Mori's carpet, the
+ * ambience in ambience.json and the kitchen reverb (a hard room).
  */
 const ID = 'koban';
+/** P5-020: Mori's carpet square (x, z): under his desk and chair, short of the kettle cabinet and the pinboard wall. */
+const CARPET = { x0: 6.15, x1: 8.12, z0: 0.08, z1: 2.0 } as const;
+/** P5-020: the rain leak through the ceiling by the office's windows (the stain, the drips, the pool under them). */
+const LEAK = { x: 3.0, z: 0.62 } as const;
 
-/** The look numbers (night). `ambient` is a stealth number (the gem's ambient floor); the rest is render only. */
+/**
+ * The look numbers (night). `ambient` is a stealth number (the gem's ambient floor, set with the lamps); the rest is render
+ * only (P5-020 look pass): `exposureBoost`, `aoScale`, the look (a cool damp fog, the follow fill's reach), the bake's look
+ * (`bakelight.mjs koban --time night`).
+ */
 export const KOBAN_LOOK = {
   ambient: 0.6,
-  exposureBoost: 1.1,
-  look: { envScale: 1.4, hemiGround: 0x3a342c, fogColor: 0x0e1218, vignette: 0.4, fillReach: 2.2 } satisfies RegionLook,
+  exposureBoost: 0.65,
+  aoScale: 1.4,
+  look: { envScale: 1.1, hemiGround: 0x2c3430, fogColor: 0x0c1216, vignette: 0.45, fillReach: 2.0, tunnelFill: 0.6 } satisfies RegionLook,
+  bake: { night: { bounceGain: 12, bouncePow: 1.6, aoPow: 2.8 } } as Partial<Record<string, BakeLookTweak>>,
 } as const;
 
-/** Night lights (cd, m): cool fluorescent panels, amber desk lamps, the interrogation room's shaded bulb, the nook's caged bulb. */
+/**
+ * P5-020: the bake's triangle budget per part (`bakeBudgetOf`, as pachinko's P5-079): the big floors, walls and ceiling get a
+ * coarse base (`tessOf` in the build) and a small group share; the furniture's parts (the desks, cabinets, chairs, the wing's
+ * lockers) keep the contact shade the rat reads at its height.
+ */
+/** P5-020: the PartBuilder surfaces the bake writes to (the furniture's frames and panels). */
+const BAKED_PARTS: ReadonlySet<string> = new Set(['metal', 'enamel', 'wood']);
+export const KOBAN_BAKE_BUDGET = { floor: 300, walls: 300, ceiling: 120, props: 600, nook: 500 } as const;
+
+/**
+ * Night lights (cd, m). P5-017 set the intensities and places with the gem; P5-020 (the look pass) set the colours (cold
+ * green white tubes, amber desk lamps, a harsh blue white bulb in the evidence room) and turned the office's and the lobby's
+ * panels into troffers that light down (spots), so the office floor reads Dim, under the desks, the file aisle and under the
+ * lobby bench Hidden, the hall and the stairs Lit (scenario koban_look). The street's glow through the windows and the front
+ * door is render only (`noLight`): it lit the floor under the desks.
+ */
+const TUBE = 0xdcf2e4;
 const LIGHTS = {
-  panel: { color: 0xe4ecff, cd: 14, dist: 6.5 },
-  hall: { color: 0xe8eeff, cd: 20, dist: 6.5 },
-  lobby: { color: 0xe8eeff, cd: 16, dist: 6.5 },
-  desk: { color: 0xffc27a, cd: 2.0, dist: 2.6 },
-  interrog: { color: 0xffd6a0, cd: 9.0, dist: 4.5 },
-  monitors: { color: 0x9ab8ff, cd: 2.6, dist: 3.4 },
+  panel: { color: TUBE, cd: 14, dist: 5.0 },
+  hall: { color: TUBE, cd: 20, dist: 6.5 },
+  lobby: { color: TUBE, cd: 16, dist: 6.0 },
+  desk: { color: 0xffa850, cd: 2.0, dist: 2.6 },
+  interrog: { color: 0xffd09a, cd: 9.0, dist: 4.5 },
+  monitors: { color: 0x8ab0ff, cd: 2.6, dist: 3.4 },
   well: { color: 0xffe0b8, cd: 4.0, dist: 4.0 },
-  nook: { color: 0xffb870, cd: 8.0, dist: 6.5 },
-  street: { color: 0x7a9ac8, cd: 2.5, dist: 4.0 },
-  wing: { color: 0xc8d8ff, cd: 1.5, dist: 4.0 },
+  nook: { color: 0xffb060, cd: 8.0, dist: 6.5 },
+  street: { color: 0x6a8ec8, cd: 2.5, dist: 4.0 },
+  wing: { color: 0xeef4ff, cd: 1.5, dist: 4.0 },
 } as const;
+/** P5-020: the office troffers' cone (straight down) and the lobby's (turned toward the front door and the stairs). */
+const TROFFER = { angle: 1.05, penumbra: 0.55 } as const;
+const LOBBY_TROFFER = { angle: 1.0, penumbra: 0.4, dir: [0.32, -0.92, -0.23] as V3 } as const;
 
 const C = {
-  steel: 0x7f8a86,
-  steelDark: 0x55605c,
+  // P5-020: the office's steel desks a pale institutional grey green (at rat height the old mid grey read as dark blue slabs).
+  steel: 0x9ea8a2,
+  steelDark: 0x6e7874,
   cabinet: 0x8e9692,
   black: 0x1c1e22,
   paper: 0xe6e0d0,
@@ -222,7 +264,8 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   const vinylMat = kit.surface({ texture: 'tex_vinyl_koban_floor', wet: false });
   const officeFloorMat = kit.surface({ texture: 'tex_vinyl_koban_floor', wet: false, tint: 0xc4c0b4 });
   const wallMat = kit.surface({ texture: 'tex_wall_station_beige', wet: false });
-  const hallWallMat = kit.surface({ texture: 'tex_wall_station_beige', wet: false, tint: 0xd2ccbe });
+  // P5-020: the hall's paint a paler institutional green grey (the beige glared yellow under the tubes).
+  const hallWallMat = kit.surface({ texture: 'tex_wall_station_beige', wet: false, tint: 0xbcc4b8 });
   const interrogWallMat = kit.surface({ texture: 'tex_wall_station_beige', wet: false, tint: 0xb0b2aa });
   const ceilMat = kit.surface({ texture: 'tex_ceiling_tile', wet: false });
   const outerMat = kit.surface({ texture: 'tex_wall_station_beige', wet: false, tint: 0x9aa0a0 });
@@ -239,10 +282,17 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   // The duct's foil faced insulation (crinkled silver), quiet underfoot.
   const foilMat = kit.surface({ color: C.foil, roughness: 0.5, metalness: 0.55 });
   const mirrorMat = kit.track(new THREE.MeshStandardMaterial({ color: 0x1a2026, roughness: 0.06, metalness: 0.7, emissive: 0x0c1218, emissiveIntensity: 1 }));
-  const panelMat = kit.track(new THREE.MeshStandardMaterial({ color: 0xe8eef8, roughness: 0.6, emissive: 0xdfe8ff, emissiveIntensity: 1.3 }));
+  // P5-020: the tubes' diffusers a cold green white; the failing tube over the file aisle has its own (it stutters alone).
+  const panelMat = kit.track(new THREE.MeshStandardMaterial({ color: 0xe4f0e8, roughness: 0.6, emissive: TUBE, emissiveIntensity: 1.3 }));
   practicals.push({ material: panelMat, emissiveBase: 1.3, minOn: 0.97 });
+  const failingMat = kit.track(new THREE.MeshStandardMaterial({ color: 0xe4f0e8, roughness: 0.6, emissive: TUBE, emissiveIntensity: 1.3 }));
   const bulbMat = kit.track(new THREE.MeshStandardMaterial({ color: 0x40382a, emissive: 0xffd6a0, emissiveIntensity: 2.0, roughness: 0.5 }));
   practicals.push({ material: bulbMat, emissiveBase: 2.0, minOn: 0.95 });
+  // P5-020: the evidence room's bare bulb burns a harsh blue white.
+  const harshMat = kit.track(new THREE.MeshStandardMaterial({ color: 0xe8eef8, emissive: 0xf2f6ff, emissiveIntensity: 2.6, roughness: 0.4 }));
+  practicals.push({ material: harshMat, emissiveBase: 2.6, minOn: 0.95 });
+  // P5-020: Mori's corner has a worn carpet square (claw foley: cloth); the rest of the floors are vinyl (the tile takes).
+  const carpetMat = kit.surface({ color: 0x2c3036, roughness: 1, metalness: 0 });
 
   // The windows' night street (rain on it) and the monitors' feed.
   const streetTex = new THREE.DataTexture(streetPixels(rainy, 91), 64, 64, THREE.RGBAFormat);
@@ -252,7 +302,7 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   streetTex.generateMipmaps = false;
   streetTex.needsUpdate = true;
   textures.push(streetTex);
-  const glassMat = kit.track(new THREE.MeshStandardMaterial({ color: 0x0a0e14, map: streetTex, emissiveMap: streetTex, emissive: 0xffffff, emissiveIntensity: 0.55, roughness: 0.15, metalness: 0 }));
+  const glassMat = kit.track(new THREE.MeshStandardMaterial({ color: 0x0a0e14, map: streetTex, emissiveMap: streetTex, emissive: 0xd8e4ff, emissiveIntensity: 0.6, roughness: 0.15, metalness: 0 }));
   glassMat.userData['reflectCard'] = false;
   const feedTex = new THREE.DataTexture(feedPixels(17), 64, 48, THREE.RGBAFormat);
   feedTex.colorSpace = THREE.SRGBColorSpace;
@@ -344,18 +394,32 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     if (o.practical !== false) practicals.push({ light: p, lightBase: l.cd, minOn: 0.95 });
     return p;
   };
-  /** A ceiling fluorescent panel (lit diffuser) and its light 0.3 m under it. */
+  /**
+   * A ceiling fluorescent panel (lit diffuser) and its light 0.3 m under it. P5-020: `spot` makes the light a troffer that
+   * lights down its cone (the office, the lobby); `mat` gives the diffuser its own material (the failing tube).
+   */
   const panelGeo = new THREE.BoxGeometry(1.2, 0.03, 0.3);
   geosOwn.push(panelGeo);
-  const panel = (x: number, z: number, l: { color: number; cd: number; dist: number }, name: string, rotY = 0): void => {
-    const m = new THREE.Mesh(panelGeo, panelMat);
+  type PanelOpts = { spot?: { angle: number; penumbra: number; dir?: V3 }; mat?: THREE.MeshStandardMaterial };
+  const panel = (x: number, z: number, l: { color: number; cd: number; dist: number }, name: string, rotY = 0, o: PanelOpts = {}): THREE.PointLight | THREE.SpotLight => {
+    const m = new THREE.Mesh(panelGeo, o.mat ?? panelMat);
     m.position.set(x, H - 0.016, z);
     m.rotation.y = rotY;
     m.userData['reflectCard'] = false;
     root.add(m);
-    statics.push(m);
+    if (o.mat) m.name = `koban_${name}_diffuser`;
+    else statics.push(m);
     pbox('h', 'metal', C.chrome, [x - 0.62, H - 0.045, z - 0.17], [x + 0.62, H - 0.03, z - 0.15], rotY ? [0, rotY, 0] : undefined);
-    point([x, H - 0.32, z], l, `koban_${name}`);
+    if (!o.spot) return point([x, H - 0.32, z], l, `koban_${name}`);
+    const d = o.spot.dir ?? [0, -1, 0];
+    const sp = new THREE.SpotLight(l.color, l.cd, l.dist, o.spot.angle, o.spot.penumbra, 1.5);
+    sp.position.set(x, H - 0.32, z);
+    sp.target.position.set(x + d[0], H - 0.32 + d[1], z + d[2]);
+    sp.name = `koban_${name}`;
+    sp.castShadow = false;
+    root.add(sp, sp.target);
+    practicals.push({ light: sp, lightBase: l.cd, minOn: 0.95 });
+    return sp;
   };
   // P5-018: the part 2 builder (`wing.ts`) works with these same helpers.
   const smallsEarly: Array<{ id: string; pos: Vec3Tuple }> = [];
@@ -470,8 +534,9 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     }
     // The grille, hanging from its top north screw, swung down along the wall north of the hole.
     const gx = -T - 0.015;
-    pbox('h', 'metal', 0xc0c4c0, [gx - 0.01, VENT_A.y0 - 0.32, z1 + 0.03], [gx, VENT_A.y0 + 0.02, z1 + 0.37], [0, 0, 0]);
-    for (let k = 0; k < 6; k++) pbox('h', 'metal', 0x8a8e8a, [gx - 0.018, VENT_A.y0 - 0.3 + k * 0.055, z1 + 0.05], [gx - 0.008, VENT_A.y0 - 0.288 + k * 0.055, z1 + 0.35]);
+    // P5-020: painted, dull (bare galvanised, its flat face mirrored the nook's two bulbs as hot spots on the sill view).
+    pbox('h', 'enamel', 0x8a8e88, [gx - 0.01, VENT_A.y0 - 0.32, z1 + 0.03], [gx, VENT_A.y0 + 0.02, z1 + 0.37], [0, 0, 0]);
+    for (let k = 0; k < 6; k++) pbox('h', 'enamel', 0x6a6e6a, [gx - 0.018, VENT_A.y0 - 0.3 + k * 0.055, z1 + 0.05], [gx - 0.008, VENT_A.y0 - 0.288 + k * 0.055, z1 + 0.35]);
   }
   // Vent B's mouth: the radiator's feed pipe out of the ground and through the gap, a grille bent back off the gap.
   {
@@ -634,11 +699,19 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
       // A spoke from the stem out to its caster (the box turned about its own middle, so its middle sits half way out).
       const mx = x + Math.sin(a) * 0.13;
       const mz = z + Math.cos(a) * 0.13;
-      pbox('f', 'plastic', 0x34363a, [mx - 0.012, 0.03, mz - 0.13], [mx + 0.012, 0.05, mz + 0.13], [0, a, 0]);
-      psph('f', 'plastic', 0x4a4c50, [x + Math.sin(a) * 0.26, 0.016, z + Math.cos(a) * 0.26], 0.016, 6);
+      pbox('f', 'plastic', 0x4a4e54, [mx - 0.012, 0.03, mz - 0.13], [mx + 0.012, 0.05, mz + 0.13], [0, a, 0]);
+      // P5-020: a twin wheel caster on a short fork (it read as a dark ball at rat height).
+      const cx = x + Math.sin(a) * 0.26;
+      const cz = z + Math.cos(a) * 0.26;
+      const ax = Math.cos(a) * 0.011;
+      const az = -Math.sin(a) * 0.011;
+      pcyl('f', 'plastic', 0x5c6066, [cx - ax, 0.017, cz - az], [cx + ax, 0.017, cz + az], 0.017, 10);
+      pbox('f', 'metal', 0x8a8e92, [cx - 0.006, 0.017, cz - 0.006], [cx + 0.006, 0.034, cz + 0.006]);
     }
-    pbox('f', 'cloth', 0x2a3240, [x - 0.23, seat - 0.05, z - 0.23], [x + 0.23, seat + 0.03, z + 0.23], [0, yaw, 0]);
-    pbox('f', 'cloth', 0x2a3240, [x - 0.22 - s * 0.24, seat + 0.1, z - 0.03 - c * 0.24], [x + 0.22 - s * 0.24, seat + 0.5, z + 0.03 - c * 0.24], [0, yaw, 0]);
+    // P5-020: a mid grey blue weave seat on a pale plastic shell (the old dark navy read as a flat dark box).
+    pbox('f', 'cloth', 0x4a5464, [x - 0.23, seat - 0.02, z - 0.23], [x + 0.23, seat + 0.03, z + 0.23], [0, yaw, 0]);
+    pbox('f', 'plastic', 0x6a6e72, [x - 0.235, seat - 0.055, z - 0.235], [x + 0.235, seat - 0.02, z + 0.235], [0, yaw, 0]);
+    pbox('f', 'cloth', 0x4a5464, [x - 0.22 - s * 0.24, seat + 0.1, z - 0.03 - c * 0.24], [x + 0.22 - s * 0.24, seat + 0.5, z + 0.03 - c * 0.24], [0, yaw, 0]);
     if (!solid) return;
     col([x - 0.2, seat - 0.05, z - 0.2], [x + 0.2, seat + 0.03, z + 0.2], `${tag}_seat`, 'cloth');
     col([x - 0.03, 0, z - 0.03], [x + 0.03, seat - 0.05, z + 0.03], `${tag}_stem`, 'metal');
@@ -651,6 +724,13 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   }
   // Mori's desk (its pedestal drawer, P5-018) is built with the evidence wing (`wing.ts`); his chair pushed back west of it.
   chair(MORI_CHAIR.x, MORI_CHAIR.z, 0.2, 'chair_mori', false);
+  // P5-020: the worn carpet square in Mori's corner (drawn only, 4 mm of pile: the rat's claws go soft on it, `foleySpots`).
+  {
+    const c = mesh(tiledBox(CARPET.x1 - CARPET.x0, 0.004, CARPET.z1 - CARPET.z0, 1), carpetMat, [(CARPET.x0 + CARPET.x1) / 2, 0.002, (CARPET.z0 + CARPET.z1) / 2]);
+    c.name = 'koban_carpet';
+    pbox('f', 'cloth', 0x3a3c38, [CARPET.x0 - 0.01, 0, CARPET.z0 - 0.01], [CARPET.x1 + 0.01, 0.003, CARPET.z0 + 0.02]);
+    pbox('f', 'cloth', 0x3a3c38, [CARPET.x0 - 0.01, 0, CARPET.z1 - 0.02], [CARPET.x1 + 0.01, 0.003, CARPET.z1 + 0.01]);
+  }
 
   // Desk clutter (the small detail rule): files and folder stacks, papers, mugs, a phone, a base radio, pen cups, a stamp pad.
   const smalls = smallsEarly;
@@ -756,6 +836,7 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     smalls.push({ id: 'kettle', pos: [kx, K, kz] });
   }
 
+  let fanBlades: THREE.Mesh | null = null;
   // ---- The file aisle: row A (its 12 cm gap a hide) and row B against the north wall, grey 4 drawer cabinets.
   const cabinets = (x0: number, x1: number, z0: number, z1: number, faceZ: number, tag: string): void => {
     box([x0, 0, z0], [x1, FILES.top, z1], steelPaint, tag, 'metal', { cast: true });
@@ -792,10 +873,22 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     const y = FAN.body;
     pcyl('h', 'metal', 0x8a8478, [FAN.x, y + 0.08, FAN.z], [FAN.x, H, FAN.z], 0.012, 8);
     pcyl('h', 'enamel', 0x8a8478, [FAN.x, y, FAN.z], [FAN.x, y + 0.1, FAN.z], 0.09, 16, 0.07);
+    // P5-020: the four blades turn slowly (one mesh about the downrod, render only: never a bake target or a collider).
+    const blades: THREE.BufferGeometry[] = [];
     for (let k = 0; k < 4; k++) {
-      const a = (k / 4) * Math.PI * 2 + 0.4;
-      pbox('h', 'wood', C.wood, [FAN.x + 0.1, y + 0.07, FAN.z - 0.055], [FAN.x + 0.5, y + 0.078, FAN.z + 0.055], [0, a, 0]);
+      const b = new THREE.BoxGeometry(0.4, 0.008, 0.11);
+      b.translate(0.3, 0, 0);
+      b.rotateY((k / 4) * Math.PI * 2 + 0.4);
+      blades.push(b);
     }
+    const bladeGeo = mergeGeometries(blades);
+    for (const b of blades) b.dispose();
+    // The prop surfaces draw with vertex colours (`PartBuilder`): the blades' wood tint as one.
+    const wc = new THREE.Color(C.wood);
+    const nb = bladeGeo.getAttribute('position').count;
+    bladeGeo.setAttribute('color', new THREE.BufferAttribute(Float32Array.from({ length: nb * 3 }, (_, i) => (i % 3 === 0 ? wc.r : i % 3 === 1 ? wc.g : wc.b)), 3));
+    fanBlades = mesh(bladeGeo, propKit.material('wood'), [FAN.x, y + 0.074, FAN.z], { dynamic: true });
+    fanBlades.name = 'koban_fan_blades';
     psph('h', 'glass', 0xe8dcc0, [FAN.x, y - 0.005, FAN.z], 0.06, 12, [1, 0.55, 1]);
   }
 
@@ -983,6 +1076,8 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     pcyl('f', 'enamel', 0xd8d0bc, [RADIATOR.x0 + 0.01, RADIATOR.y1 - 0.02, z], [RADIATOR.x1 - 0.01, RADIATOR.y1 - 0.02, z], 0.019, 8);
   }
   pbox('f', 'enamel', 0xd0c8b4, [RADIATOR.x0 + 0.01, RADIATOR.y0 + 0.02, RADIATOR.z0], [RADIATOR.x1 - 0.01, RADIATOR.y0 + 0.06, RADIATOR.z1]);
+  // P5-020: a shaded back web between the columns (through the gaps the lit wall made the columns read as a fence).
+  pbox('f', 'enamel', 0x8c8474, [RADIATOR.x0 + 0.02, RADIATOR.y0 + 0.02, RADIATOR.z0 + 0.02], [RADIATOR.x0 + 0.045, RADIATOR.y1 - 0.04, RADIATOR.z1 - 0.02]);
   pbox('f', 'enamel', 0xd0c8b4, [RADIATOR.x0 + 0.01, RADIATOR.y1 - 0.06, RADIATOR.z0], [RADIATOR.x1 - 0.01, RADIATOR.y1 - 0.02, RADIATOR.z1]);
   for (const z of [RADIATOR.z0 + 0.05, RADIATOR.z1 - 0.05]) {
     pbox('f', 'enamel', 0xc8c0aa, [RADIATOR.x0 + 0.02, 0, z - 0.02], [RADIATOR.x1 - 0.02, RADIATOR.y0, z + 0.02]);
@@ -1089,7 +1184,7 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   pbox('h', 'metal', 0x6a6e70, [W_CE.x0 - 0.08, H - 0.25, 8.7], [W_CE.x0, H - 0.05, 8.96]);
   // Monitor light (cool) and a small lamp.
   point([5.15, 1.25, MON_DESK.z0 - 0.15], LIGHTS.monitors, 'koban_monitors');
-  panel(5.2, 9.0, { ...LIGHTS.panel, cd: 4.5 }, 'panel_camroom');
+  panel(5.2, 9.0, { ...LIGHTS.panel, cd: 4.5, dist: 6.5 }, 'panel_camroom');
   let feedCut = false;
   // P5-019: once the feed is cut the monitor bank shows static (the feed texture redrawn `STATIC.fps` times a second).
   let staticFrame = -1;
@@ -1121,7 +1216,8 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   {
     const bp: V3 = [8.1, H - 0.25, 9.2];
     pcyl('h', 'metal', C.black, [bp[0], bp[1] + 0.06, bp[2]], [bp[0], H, bp[2]], 0.01, 6);
-    const bulb = mesh(new THREE.SphereGeometry(0.035, 10, 8), bulbMat, bp, { dynamic: true });
+    // P5-020: a bare bulb burning harsh blue white (the evidence room's cold light, set against the office's amber lamps).
+    const bulb = mesh(new THREE.SphereGeometry(0.035, 10, 8), harshMat, bp, { dynamic: true });
     bulb.name = 'koban_wing_bulb';
     for (let k = 0; k < 4; k++) {
       const a = (k / 4) * Math.PI * 2;
@@ -1131,21 +1227,30 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   }
 
   // ---- Lights: office panels, hall panels, the lobby's panel, the street's glow through the front door.
-  panel(1.9, 2.2, LIGHTS.panel, 'panel_office_w');
-  panel(4.5, 2.2, LIGHTS.panel, 'panel_office_e');
-  panel(6.9, 3.15, LIGHTS.panel, 'panel_files', HALF_PI);
-  panel(1.8, 7.2, { ...LIGHTS.panel, cd: 3.5 }, 'panel_interrog_back');
+  panel(1.9, 2.2, LIGHTS.panel, 'panel_office_w', 0, { spot: TROFFER });
+  panel(4.5, 2.2, LIGHTS.panel, 'panel_office_e', 0, { spot: TROFFER });
+  // P5-020: the tube over the file aisle is failing (it stutters on the visual clock; the gem reads it steady).
+  const failing = panel(6.9, 3.15, LIGHTS.panel, 'panel_files', HALF_PI, { spot: TROFFER, mat: failingMat });
+  panel(1.8, 7.2, { ...LIGHTS.panel, cd: 3.5, dist: 6.5 }, 'panel_interrog_back');
   panel(5.7, 6.4, LIGHTS.hall, 'panel_hall_w');
   panel(9.6, 6.4, LIGHTS.hall, 'panel_hall_e');
-  panel(9.6, 2.4, LIGHTS.lobby, 'panel_lobby', HALF_PI);
-  point([(FRONT_DOOR.x0 + FRONT_DOOR.x1) / 2, 1.4, 0.35], LIGHTS.street, 'koban_street_glow', { practical: false });
-  point([3.0, 1.6, 0.35], { ...LIGHTS.street, cd: 1.8 }, 'koban_window_glow', { practical: false });
-  // Render only fills (the light gem never reads them): faces turned from every lamp read as paint, not holes.
-  for (const [x, y, z] of [[1.5, 1.2, 4.2], [4.2, 0.8, 0.9], [7.5, 0.9, 2.4], [10.0, 0.9, 3.8], [8.0, 0.9, 6.4], [1.2, 1.0, 10.2], [5.0, 0.9, 8.4], [-0.8, 1.2, 9.4], [-0.8, 1.4, 5.4], [11.1, 1.8, 3.2]] as Array<[number, number, number]>) {
-    const f = new THREE.PointLight(0xc8d4e8, 1.6, 3.6, 1.0);
+  panel(9.6, 2.4, LIGHTS.lobby, 'panel_lobby', HALF_PI, { spot: LOBBY_TROFFER });
+  // The street's glow through the front door and the windows: render only since P5-020 (it lit the floor under the desks).
+  point([(FRONT_DOOR.x0 + FRONT_DOOR.x1) / 2, 1.4, 0.35], LIGHTS.street, 'koban_street_glow', { practical: false }).userData['noLight'] = true;
+  point([3.0, 1.6, 0.35], { ...LIGHTS.street, cd: 1.8 }, 'koban_window_glow', { practical: false }).userData['noLight'] = true;
+  // Render only fills (the light gem never reads them): faces turned from every lamp read as paint, not holes. P5-020: only on
+  // Low (no bake there). On Medium and High the bake's bounce and its fills do that work on the statics and the probes light
+  // the characters; the ten point lights cost every lit pixel and made the bake's shader patch cost 0.2 ms on High.
+  const fillCd = 1.6;
+  // The alley nook's two (its dark block and concrete take little from the bake) stay on every preset, warmer.
+  const lowFills: Array<[number, number, number]> = [[1.5, 1.2, 4.2], [4.2, 0.8, 0.9], [7.5, 0.9, 2.4], [10.0, 0.9, 3.8], [8.0, 0.9, 6.4], [1.2, 1.0, 10.2], [5.0, 0.9, 8.4], [11.1, 1.8, 3.2]];
+  const nookFills: Array<[number, number, number]> = [[-0.8, 1.2, 9.4], [-0.8, 1.4, 5.4]];
+  for (const [x, y, z] of [...(ctx.quality.level === 'low' ? lowFills : []), ...nookFills]) {
+    const f = new THREE.PointLight(x < 0 ? 0xd8c8b0 : 0xc4d4dc, x < 0 ? 2.4 : fillCd, 3.6, 1.0);
     f.position.set(x, y, z);
     f.name = 'koban_fill';
     f.userData['noLight'] = true;
+    f.userData['bakeSkip'] = true;
     root.add(f);
   }
 
@@ -1201,8 +1306,12 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   const w = (id: string, x: number, y: number, z: number, yaw: number, scale: number, roll = 0): DecalPlacement => ({ id, pos: [x, y, z], yaw, scale, orient: 'wall', roll });
   decals.addAll([
     g('decal_wet_shoe_prints', 9.6, 1.2, 0.1, 1.0),
+    // P5-020: rain walked in: a wet sheen off the front door's mat; under the ceiling leak by the window, its drips' pool.
+    g('decal_wet_tile_sheen', 9.45, 1.05, 0.4, 1.3),
+    g('decal_wet_tile_sheen', LEAK.x, LEAK.z, 1.1, 1.0),
     g('decal_wet_shoe_prints', 10.2, 3.4, 0.6, 0.9),
-    g('decal_wet_shoe_prints', 7.0, 6.4, 1.6, 0.9),
+    // P5-020: the hall's prints are dry (wet floor reads only at the front door's mat and under the leak by the window).
+    g('decal_grime_smudge', 7.0, 6.4, 1.6, 0.8),
     g('decal_dust_footprints_rat', 5.6, 8.3, 0.2, 0.5),
     g('decal_grime_smudge', 1.1, 6.6, 0.9, 0.7),
     g('decal_receipt_crumpled', 3.0, 4.1, 1.2, 0.4),
@@ -1213,8 +1322,8 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     g('decal_coffee_ring_papers', MORI_DESK.x0 + 0.55, MORI_DESK.z0 + 0.4, -0.3, 0.5, DESK.top + 0.002),
     g('decal_ashtray_spill', 2.1, 8.95, 0.7, 0.35, TABLE.top + 0.002),
     // P5-018: wet shoe prints up the evidence corridor to the keypad, grime by the lockers.
-    g('decal_wet_shoe_prints', 10.9, 8.2, 0.05, 0.9),
-    g('decal_wet_shoe_prints', 10.3, 9.6, -1.4, 0.8),
+    g('decal_grime_smudge', 10.9, 8.2, 0.05, 0.8),
+    g('decal_grime_smudge', 10.3, 9.6, -1.4, 0.6),
     g('decal_grime_smudge', 8.0, 8.5, 0.4, 0.8),
     g('decal_dust_footprints_rat', 7.3, 9.9, 1.2, 0.45),
     w('decal_wanted_poster_blank', EV_CORR.x1 - 0.006, 1.55, 9.6, -HALF_PI, 0.9, 0.03),
@@ -1237,8 +1346,18 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   const decalsBuilt = decals.build();
   root.add(decalsBuilt.group);
 
+  // ---- P5-020: the leak by the windows: a brown water stain in the ceiling tiles (rings drying out from its middle, one
+  // tile's edge sagging), its drips into the pool on the floor (rain only).
+  {
+    const sy = H - 0.002;
+    pcyl('h', 'cloth', 0x8a7a5c, [LEAK.x - 0.05, sy - 0.001, LEAK.z + 0.04], [LEAK.x - 0.05, sy, LEAK.z + 0.04], 0.34, 18);
+    pcyl('h', 'cloth', 0x7a6a4c, [LEAK.x, sy - 0.0025, LEAK.z], [LEAK.x, sy - 0.0015, LEAK.z], 0.22, 16);
+    pcyl('h', 'cloth', 0x5e5038, [LEAK.x + 0.02, sy - 0.004, LEAK.z - 0.01], [LEAK.x + 0.02, sy - 0.003, LEAK.z - 0.01], 0.09, 12);
+    pbox('h', 'cloth', 0x6a5c42, [LEAK.x - 0.3, sy - 0.018, LEAK.z + 0.28], [LEAK.x + 0.3, sy - 0.006, LEAK.z + 0.3], [0.12, 0, 0]);
+  }
   // ---- Drips: off the canopy's gutter in the nook (rain only), from the duct's riser seam onto the stair's foot (any weather).
   const drips: DripEmitter[] = [
+    { id: 'koban_leak', pos: [LEAK.x + 0.02, H - 0.01, LEAK.z - 0.01], height: H - 0.01, rate: 0.5, weather: 'wet', lanes: 1, ring: 0.035, sfx: 'sfx_drip_pane', hear: 3.5 },
     { id: 'koban_canopy', pos: [NOOK.x0 + 0.05, NOOK.canopy - 0.1, 5.2], height: NOOK.canopy - 0.1, rate: 0.6, weather: 'wet', lanes: 3, spread: 2.2, ring: 0.04, sfx: 'sfx_drip_pipe', hear: 4 },
     { id: 'koban_canopy_n', pos: [NOOK.x0 + 0.05, NOOK.canopy - 0.1, 9.6], height: NOOK.canopy - 0.1, rate: 0.4, weather: 'wet', lanes: 2, spread: 0.8, ring: 0.035, sfx: 'sfx_drip_pipe', hear: 4 },
   ];
@@ -1295,9 +1414,69 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   let staff: KobanStaff | null = null;
   const staffOffs: Array<() => void> = [];
 
+  // ---- P5-020 living world (render only): the failing tube over the file aisle stutters (photosensitive safe, steady with the
+  // no flashing setting; the gem reads it steady at its full intensity), the ceiling fan turns.
+  const motion = lightMotionFor(root);
+  let tubeScale = 1;
+  const failingPractical: Practical = { light: failing, lightBase: LIGHTS.panel.cd, material: failingMat, emissiveBase: 1.3, minOn: 0.95 };
+  practicals.push(failingPractical);
+  const drawFailing = (f: number): void => {
+    failing.intensity = LIGHTS.panel.cd * practicalLevel(failingPractical, tubeScale) * f;
+    failingMat.emissiveIntensity = 1.3 * practicalLevel(failingPractical, tubeScale) * (0.35 + 0.65 * f);
+  };
+  motion.addFlicker({ id: 'koban_tube', kind: 'tube', seed: 2, apply: (sm) => drawFailing(sm.level) });
+  let fanAngle = 0;
+  let fanTurns = 0;
+  // Claw foley (foley only: the floor colliders and the noise stay tile): the carpet in Mori's corner, the front door's mat.
+  const foleySpots: FoleySpot[] = [
+    { x: (CARPET.x0 + CARPET.x1) / 2, z: (CARPET.z0 + CARPET.z1) / 2, rx: (CARPET.x1 - CARPET.x0) / 2 - 0.02, rz: (CARPET.z1 - CARPET.z0) / 2 - 0.02, surface: 'cloth' },
+    { x: (FRONT_DOOR.x0 + FRONT_DOOR.x1) / 2, z: 0.5, rx: (FRONT_DOOR.x1 - FRONT_DOOR.x0) / 2 - 0.08, rz: 0.38, surface: 'cloth' },
+  ];
+
+  // ---- P5-020 bake fills (bake only: no gem, no probes, no GPU cost): the troffers light only down, so each one's bounce up
+  // under the ceiling; a faint floor bounce under the desk island (the desk tops' undersides and the modesty panels read as
+  // black slabs at rat height); the evidence room's harsh white on its walls and lockers; vent A's sill and the duct's top
+  // inside the wall; the stair well's landing light down the stairs.
+  const fills: ReadonlyArray<readonly [V3, BakeFill]> = [
+    ...([[1.9, 2.2], [4.5, 2.2], [6.9, 3.15], [9.6, 2.4], [5.7, 6.4], [9.6, 6.4], [10.55, 8.5]] as const).map(([x, z]): readonly [V3, BakeFill] => [[x, H - 0.3, z], { color: TUBE, intensity: 1.6, distance: 2.4, decay: 1.6 }]),
+    ...([1.5, 2.9, 4.3] as const).flatMap((x): Array<readonly [V3, BakeFill]> => [
+      [[x, 0.3, ISLAND.zS + 0.35], { color: 0xb8c8c0, intensity: 0.35, distance: 1.0, decay: 1.6 }],
+      [[x, 0.3, ISLAND.zN + 0.35], { color: 0xb8c8c0, intensity: 0.35, distance: 1.0, decay: 1.6 }],
+    ]),
+    [[8.1, 2.45, 9.2], { color: 0xeef4ff, intensity: 4.5, distance: 3.6, decay: 1.6 }],
+    [[7.6, 1.2, 8.9], { color: 0xeef4ff, intensity: 1.2, distance: 1.8, decay: 1.6 }],
+    [[8.2, 1.0, 10.1], { color: 0xeef4ff, intensity: 1.2, distance: 1.8, decay: 1.6 }],
+    [[0.3, 2.7, (DUCT.z0 + DUCT.z1) / 2], { color: TUBE, intensity: 0.8, distance: 1.1, decay: 1.6 }],
+    // The front counter's face toward the lobby (the troffer lights its top, not its front).
+    [[8.65, 0.5, 1.8], { color: TUBE, intensity: 0.8, distance: 1.6, decay: 1.6 }],
+    // The alley nook: its two caged bulbs' warm spill on the block wall, the canopy's underside and the concrete; the alley's
+    // cool glow at the open south end; the exit vent's corner.
+    [[-0.5, 2.3, 7.6], { color: 0xffb060, intensity: 6.0, distance: 4.0, decay: 1.6 }],
+    [[-0.5, 2.1, 10.1], { color: 0xffb060, intensity: 4.0, distance: 3.0, decay: 1.6 }],
+    [[-0.9, 1.4, 5.0], { color: 0x6a8ec8, intensity: 3.0, distance: 3.0, decay: 1.6 }],
+    [[-0.85, 0.6, 9.9], { color: 0xffc080, intensity: 1.6, distance: 1.6, decay: 1.6 }],
+    // Under the lobby bench's slats (a black slab over a rat beside it).
+    [[9.25, 0.15, 5.05], { color: TUBE, intensity: 0.5, distance: 0.9, decay: 1.6 }],
+  ];
+  for (const [pos, fill] of fills) addBakeFill(root, pos, fill, 'koban_bake_fill');
+
   // ---- Merge: the hand built statics by material, the parts by surface.
   const merged = mergeStaticMeshes(root, statics, 'koban_static');
   geosOwn.push(...merged.geos);
+  // P5-020 bake density (m between base bake vertices) and each surface's share of the bake's triangles (`KOBAN_BAKE_BUDGET`).
+  const tessOf = new Map<THREE.Material, number>([[officeFloorMat, 2.5], [vinylMat, 2.5], [wingFloorMat, 2.5], [carpetMat, 2.5], [deskTopMat, 0.9], [wallMat, 2.0], [hallWallMat, 2.0], [interrogWallMat, 2.0], [ceilMat, 4.0], [outerMat, 1.2], [blockMat, 1.0], [nookFloorMat, 1.0], [canopyMat, 1.5]]);
+  const groupOf = new Map<THREE.Material, keyof typeof KOBAN_BAKE_BUDGET>([[officeFloorMat, 'floor'], [vinylMat, 'floor'], [wingFloorMat, 'floor'], [carpetMat, 'floor'], [wallMat, 'walls'], [hallWallMat, 'walls'], [interrogWallMat, 'walls'], [ceilMat, 'ceiling'], [outerMat, 'nook'], [blockMat, 'nook'], [nookFloorMat, 'nook'], [canopyMat, 'nook']]);
+  let nStatic = 0;
+  for (const m of [...merged.meshes, ...statics.filter((x) => x.parent === root)]) {
+    if (m.userData['bake'] !== 'target') continue;
+    const mat = m.material as THREE.Material;
+    const t = tessOf.get(mat);
+    if (t) m.userData['bakeTess'] = t;
+    const group = groupOf.get(mat) ?? 'props';
+    m.userData['bakeBudget'] = { group, max: KOBAN_BAKE_BUDGET[group] };
+    // Named for the bake's per mesh A/B (`region('bake', {op: 'swap', match})`).
+    if (!m.name || m.name.startsWith('koban_static')) m.name = `koban_static_${group}_${nStatic++}`;
+  }
   const partGeos: THREE.BufferGeometry[] = [];
   for (const [b, y, tag] of [[pb, 0, 'f'], [pbHigh, HIGH_Y, 'h']] as const) {
     if (b.parts.length === 0) continue;
@@ -1308,6 +1487,13 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
       m.castShadow = castsShadow(mat) && shadowsOn && mat !== 'glow';
       m.receiveShadow = true;
       m.name = `koban_${tag}_${mat}`;
+      // P5-020: the furniture's parts are bake targets (contact shade, the bounce under the desks: steel, enamel, wood); the
+      // small things (paper, plastic, cloth, rubber...) are not: each patched material costs every pixel it draws (bakecheck).
+      if (BAKED_PARTS.has(mat)) {
+        m.userData['bake'] = 'target';
+        m.userData['bakeTess'] = 3.0;
+        m.userData['bakeBudget'] = { group: 'props', max: KOBAN_BAKE_BUDGET.props };
+      }
       root.add(m);
     }
   }
@@ -1371,7 +1557,13 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     exposureBoost: KOBAN_LOOK.exposureBoost,
     ambientScale: KOBAN_LOOK.ambient,
     look: KOBAN_LOOK.look,
-    rim: { color: 0xc8ccd8, scale: 0.9 },
+    // P5-020 look pass (render only): AO, the bake's look, the failing tube's stutter, the claws on the carpet and the mat.
+    aoScale: KOBAN_LOOK.aoScale,
+    ...(KOBAN_LOOK.bake[variant.time] ? { bakeLook: KOBAN_LOOK.bake[variant.time] } : {}),
+    lightMotion: motion,
+    foleySpots,
+    rim: { color: 0xc8d0d4, scale: 0.9 },
+    // A hard room (vinyl, plaster, steel furniture): the kitchen space (P5-020 sound pass; regions.json reverb).
     reverb: 'kitchen',
     ratNav: { min: [NOOK.x0, BLD.z0], max: [BLD.x1, BLD.z1] },
     onPhysics: (a) => {
@@ -1388,7 +1580,18 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
         a.bus.on('heist:alarm', (e) => void staff?.alarm(e.pos)),
       );
     },
-    update: (_t: number, dt: number, _look, camera) => {
+    update: (t: number, dt: number, look: ResolvedLook, camera) => {
+      tubeScale = look.lighting.practicals;
+      motion.update(t);
+      // The gem reads the failing tube steady (it never changes with a render setting or the visual clock).
+      setStealthIntensity(failing, LIGHTS.panel.cd * practicalLevel(failingPractical, tubeScale));
+      // The fan turns about 40 times a minute on the visual clock (held with it for stills).
+      const a = t * 4.2;
+      if (fanBlades && a !== fanAngle) {
+        fanTurns += Math.abs(a - fanAngle) > 1e-6 ? 1 : 0;
+        fanAngle = a;
+        fanBlades.rotation.y = a;
+      }
       if (DROPS > 0) writeDrops(Math.min(dt, 0.1));
       if (camera) wing.cull(camera.position);
       if (feedCut) drawStatic(Math.min(dt, 0.1));
@@ -1415,6 +1618,8 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
       if (cmd === 'kobanSmall') return smalls.map((p) => [p.id, p.pos[0], p.pos[1], p.pos[2]]);
       if (cmd === 'kobanWing') return { culled: wing.culled().length, shown: wing.culled().filter((o) => o.visible).length };
       if (cmd === 'kobanCover') return coverSnapshot();
+      // P5-020: the look pass's moving parts (the fan's turns counted by frames that moved it, the failing tube's level).
+      if (cmd === 'kobanLook') return { fanTurns, fanAngle: Number(fanAngle.toFixed(3)), tube: Number(failing.intensity.toFixed(3)), tubeGem: failing.userData['stealthIntensity'] ?? null };
       // P5-019: the staff schedule: a snapshot; staging `{hold: true|false}` (nobody is sent anywhere new) or `{clock: t}`.
       if (cmd === 'kobanStaff') {
         const a = (args ?? {}) as Record<string, unknown>;

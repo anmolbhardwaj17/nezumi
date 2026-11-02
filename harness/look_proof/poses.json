@@ -255,6 +255,30 @@
     { "id": "shelf", "from": "wait_a", "feet": [-3.78, 0.7, -7.15], "yaw": 3.1416, "pitch": 0.15 },
     { "id": "tunnel", "from": "junk_gate", "feet": [0.0, 0.14, -3.9], "yaw": 3.1416, "pitch": 0.12 }
    ]
+  },
+  {
+   "id": "koban",
+   "_note": "P5-020: the koban (police station) at night in the rain (M35): the office floor from the desk island's west end (the island under the green white tubes, the file aisle, the windows), the camera room (the monitor bank, the recorder rack), Mori's desk (his amber lamp, the pinboard). Staff live.",
+   "region": "koban",
+   "sheet": "koban",
+   "variant": { "time": "night", "weather": "rain" },
+   "poses": [
+    { "id": "office", "from": "office_floor", "feet": [3.2, 0, 3.4], "yaw": 2.7416, "pitch": 0.1 },
+    { "id": "camera_room", "from": "camera_room", "feet": [5.0, 0, 9.4], "yaw": 0.5, "pitch": 0.05 },
+    { "id": "mori_desk", "from": "mori_desk", "feet": [7.59, 0, 0.62], "yaw": 0, "pitch": 0.12 }
+   ]
+  },
+  {
+   "id": "koban_wing",
+   "_note": "P5-020: the koban's evidence wing and the way out at night in the rain: on the floor keypad looking along it to the keypad door, the evidence room from inside its door (the lockers, the shelves, the harsh white light), the exit vent in the alley nook. Last in the list.",
+   "region": "koban",
+   "sheet": "koban",
+   "variant": { "time": "night", "weather": "rain" },
+   "poses": [
+    { "id": "keypad", "from": "keypad", "feet": [10.58, 0.014, 10.1], "yaw": -1.5708, "pitch": 0.2 },
+    { "id": "evidence_room", "from": "evidence_room", "feet": [8.9, 0, 10.38], "yaw": 3.2416, "pitch": 0.1 },
+    { "id": "exit_vent", "from": "exit_vent", "feet": [-0.85, 0, 9.9], "yaw": 0, "pitch": 0.12 }
+   ]
   }
  ],
  "perf": {
@@ -276,7 +300,8 @@
    { "id": "rooftops_rain", "region": "rooftops", "variant": { "time": "night", "weather": "heavy_rain" }, "feet": [25.2, 0.018, 12.8], "yaw": 2.25, "pitch": 0.15 },
    { "id": "inari_shrine", "region": "inari_shrine", "variant": { "time": "night", "weather": "fog" }, "feet": [4.3, 0.015, 5.0], "yaw": 1.5708, "pitch": 0.12 },
    { "id": "sento", "region": "sento", "variant": { "time": "night", "weather": "clear" }, "feet": [7.0, 0, 5.95], "yaw": -0.25, "pitch": 0.12 },
-   { "id": "storm_drains", "region": "storm_drains", "variant": { "time": "night", "weather": "clear" }, "feet": [0.42, 0.14, -5.3], "yaw": 3.1416, "pitch": 0.12 }
+   { "id": "storm_drains", "region": "storm_drains", "variant": { "time": "night", "weather": "clear" }, "feet": [0.42, 0.14, -5.3], "yaw": 3.1416, "pitch": 0.12 },
+   { "id": "koban", "region": "koban", "variant": { "time": "night", "weather": "rain" }, "feet": [0.5, 0, 3.6], "yaw": 2.07, "pitch": 0.12 }
   ]
  }
 }

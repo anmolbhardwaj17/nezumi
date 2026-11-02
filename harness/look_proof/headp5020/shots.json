@@ -1,0 +1,218 @@
+{
+  "set": "headp5020",
+  "commit": "ecc58588",
+  "dirty": true,
+  "madeAt": "2026-11-02T05:57:20.628Z",
+  "quality": "medium",
+  "dpr": 1,
+  "viewport": [
+    1280,
+    720
+  ],
+  "width": 960,
+  "simStart": {
+    "t": 2.9999999999999942,
+    "steps": 180,
+    "scale": 1,
+    "lockstep": true
+  },
+  "encode": {
+    "blur": 0.7,
+    "dither": 0.5
+  },
+  "totalBytes": 1094521,
+  "shots": {
+    "koban_office": {
+      "view": "koban",
+      "pose": "office",
+      "region": "koban",
+      "cam": [
+        2.929,
+        0.15,
+        4.042
+      ],
+      "dir": [
+        0.382,
+        0.199,
+        -0.903
+      ],
+      "rat": [
+        3.2,
+        0,
+        3.4
+      ],
+      "clear": true,
+      "simT": 9.633,
+      "grade": "time:night",
+      "mean": 0.375,
+      "dark": 0.15,
+      "verdict": "ok",
+      "rgb": [
+        93.649,
+        95.484,
+        98.399
+      ],
+      "bytes": 160148
+    },
+    "koban_camera_room": {
+      "view": "koban",
+      "pose": "camera_room",
+      "region": "koban",
+      "cam": [
+        4.665,
+        0.115,
+        8.786
+      ],
+      "dir": [
+        0.465,
+        0.247,
+        0.85
+      ],
+      "rat": [
+        5,
+        0,
+        9.4
+      ],
+      "clear": true,
+      "simT": 10.317,
+      "grade": "time:night",
+      "mean": 0.456,
+      "dark": 0.07,
+      "verdict": "ok",
+      "rgb": [
+        114.537,
+        115.806,
+        119.757
+      ],
+      "bytes": 184310
+    },
+    "koban_mori_desk": {
+      "view": "koban",
+      "pose": "mori_desk",
+      "region": "koban",
+      "cam": [
+        7.59,
+        0.15,
+        0.04
+      ],
+      "dir": [
+        0,
+        0.136,
+        0.991
+      ],
+      "rat": [
+        7.59,
+        0,
+        0.62
+      ],
+      "clear": true,
+      "simT": 11,
+      "grade": "time:night",
+      "mean": 0.428,
+      "dark": 0.13,
+      "verdict": "ok",
+      "rgb": [
+        116.771,
+        107.277,
+        98.235
+      ],
+      "bytes": 153638
+    },
+    "koban_wing_keypad": {
+      "view": "koban_wing",
+      "pose": "keypad",
+      "region": "koban",
+      "cam": [
+        11.266,
+        0.233,
+        10.1
+      ],
+      "dir": [
+        -0.997,
+        0.082,
+        0
+      ],
+      "rat": [
+        10.58,
+        0.014,
+        10.1
+      ],
+      "clear": true,
+      "simT": 15.633,
+      "grade": "time:night",
+      "mean": 0.452,
+      "dark": 0.01,
+      "verdict": "ok",
+      "rgb": [
+        120.557,
+        113.963,
+        108.138
+      ],
+      "bytes": 152813
+    },
+    "koban_wing_evidence_room": {
+      "view": "koban_wing",
+      "pose": "evidence_room",
+      "region": "koban",
+      "cam": [
+        8.207,
+        0.15,
+        10.313
+      ],
+      "dir": [
+        0.976,
+        0.198,
+        0.094
+      ],
+      "rat": [
+        8.9,
+        0,
+        10.38
+      ],
+      "clear": true,
+      "simT": 16.317,
+      "grade": "time:night",
+      "mean": 0.315,
+      "dark": 0.04,
+      "verdict": "ok",
+      "rgb": [
+        84.346,
+        78.866,
+        78.244
+      ],
+      "bytes": 125780
+    },
+    "koban_wing_exit_vent": {
+      "view": "koban_wing",
+      "pose": "exit_vent",
+      "region": "koban",
+      "cam": [
+        -0.85,
+        0.164,
+        9.205
+      ],
+      "dir": [
+        0,
+        0.175,
+        0.985
+      ],
+      "rat": [
+        -0.85,
+        0,
+        9.9
+      ],
+      "clear": true,
+      "simT": 17,
+      "grade": "time:night",
+      "mean": 0.156,
+      "dark": 0.01,
+      "verdict": "ok",
+      "rgb": [
+        45.343,
+        37.339,
+        39.921
+      ],
+      "bytes": 317832
+    }
+  }
+}

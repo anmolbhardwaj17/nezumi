@@ -5369,6 +5369,76 @@
       ],
       "priority": 2,
       "created": "2026-10-31T01:11:34.791Z"
+    },
+    {
+      "id": "sfx_amb_koban_fluorescent_hum",
+      "desc": "fluorescent tubes humming in a police station office at night: a faint mains buzz and a thin ballast whine, steady, loopable",
+      "prompt": null,
+      "duration_s": 20,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "koban",
+        "M35"
+      ],
+      "priority": 2,
+      "created": "2026-11-02T04:46:41.546Z"
+    },
+    {
+      "id": "sfx_amb_evidence_tube_hum",
+      "desc": "one bare fluorescent tube buzzing harder in a small closed evidence storeroom, a hard edged electrical hum, steady, loopable",
+      "prompt": null,
+      "duration_s": 20,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "koban",
+        "M35"
+      ],
+      "priority": 3,
+      "created": "2026-11-02T04:46:41.576Z"
+    },
+    {
+      "id": "sfx_amb_ceiling_fan_whir",
+      "desc": "an old office ceiling fan turning slowly overhead: a soft motor whir, air moving, a faint tick once each turn, loopable",
+      "prompt": null,
+      "duration_s": 20,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "koban",
+        "M35"
+      ],
+      "priority": 2,
+      "created": "2026-11-02T04:46:41.607Z"
+    },
+    {
+      "id": "sfx_amb_typing_keys",
+      "desc": "one officer typing slowly on an old keyboard across a quiet night office: a few words, a pause, a few more, a space bar thump, loopable",
+      "prompt": null,
+      "duration_s": 30,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "koban",
+        "M35"
+      ],
+      "priority": 2,
+      "created": "2026-11-02T04:46:41.639Z"
+    },
+    {
+      "id": "sfx_amb_drawer_clank_far",
+      "desc": "a steel filing cabinet drawer shut somewhere else in the station, a muffled metal clank with a short rattle",
+      "prompt": null,
+      "duration_s": 1.2,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "koban",
+        "M35"
+      ],
+      "priority": 3,
+      "created": "2026-11-02T04:46:41.669Z"
     }
   ]
 }

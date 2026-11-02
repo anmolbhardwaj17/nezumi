@@ -68,7 +68,8 @@ export type StemId =
   | 'mus_ch2_finale_sting'
   | 'mus_boss_shiro'
   | 'mus_ch3_finale_sting'
-  | 'mus_stealth_ch4_camp';
+  | 'mus_stealth_ch4_camp'
+  | 'mus_heist_koban';
 export const STEM_IDS: readonly StemId[] = [
   'mus_title',
   'mus_den_theme',
@@ -88,6 +89,7 @@ export const STEM_IDS: readonly StemId[] = [
   'mus_boss_shiro',
   'mus_ch3_finale_sting',
   'mus_stealth_ch4_camp',
+  'mus_heist_koban',
 ];
 /** P3-022: the Chapter 2 stems (region beds, the Chapter 2 stealth bed, the rival chase and fight loops). */
 export const CH2_STEM_IDS: readonly StemId[] = ['mus_stealth_ch2', 'mus_pachinko_floor', 'mus_gadoshita', 'mus_ambush_chase', 'mus_rat_fight'];
@@ -152,6 +154,8 @@ export const STEM_SPECS: Record<StemId, StemSpec> = {
   mus_ch3_finale_sting: { id: 'mus_ch3_finale_sting', bpm: 60, beats: 4, bars: 3, peak: dbToGain(-15), oneShot: true },
   // P5-008: the Dobu-kai camp's stealth bed in the storm drains (Chapter 4), on the 75 bpm grid so tension, chase and fight stack.
   mus_stealth_ch4_camp: { id: 'mus_stealth_ch4_camp', bpm: 75, beats: 4, bars: 8, peak: dbToGain(-17) },
+  // P5-020: the police station heist bed (the koban from Chapter 4, M35), on the 75 bpm grid so tension, chase and fight stack.
+  mus_heist_koban: { id: 'mus_heist_koban', bpm: 75, beats: 4, bars: 8, peak: dbToGain(-17) },
 };
 
 export const isStemId = (id: string): id is StemId => (STEM_IDS as readonly string[]).includes(id);
@@ -459,6 +463,17 @@ export function stemNotes(id: StemId, seed: number): Note[] {
       });
       add('flute', 3 * bar + 2 * beat, 3 * beat, hz(N.A4), 0.22);
       add('flute', 7 * bar, 3.5 * beat, hz(N.D4), 0.2);
+      break;
+    }
+    case 'mus_heist_koban': {
+      // The station at night: a clock tick pizzicato on every beat (an accent on 1), a cold electric piano motif in E minor
+      // every two bars, a low bowed bass under it, a brushed snare late in every fourth bar. Much empty space.
+      for (let i = 0; i < s.bars * s.beats; i++) add('pluck', i * beat + human(0.006), 0, hz(i % 4 === 0 ? N.E3 : N.B4 - 12), i % 4 === 0 ? 0.32 : 0.18, 0.4);
+      const motif: Array<[number, number, number]> = [[0, N.E4, 1.5], [1.5, N.G4, 1], [2.5, N.Fs4, 1.5], [4, N.B4 - 12, 3]];
+      for (let b = 0; b < s.bars; b += 2) for (const [at, m, len] of motif) add('epiano', b * bar + at * beat + human(0.01), len * beat, hz(b % 4 === 2 && m === N.Fs4 ? N.D4 : m), 0.24);
+      const bassRoots = [N.E2, N.C2, N.A1, N.Bb1 + 1];
+      bassRoots.forEach((m, i) => add('pad', i * 2 * bar, 2 * bar, hz(m), 0.4));
+      for (let b = 3; b < s.bars; b += 4) add('brush', b * bar + 3.5 * beat + human(0.01), 0.2, 0, 0.2);
       break;
     }
     case 'mus_gadoshita': {

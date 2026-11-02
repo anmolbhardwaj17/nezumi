@@ -233,7 +233,17 @@ export function buildWing(k: WingKit): WingBuilt {
         };
       }
     }
-    if (!page) pbox('f', 'paper', 0xe2d8bf, [at[0] - 0.001, at[1] - H / 2, at[2] - W / 2], [at[0] + 0.001, at[1] + H / 2, at[2] + W / 2]);
+    // With no DOM (headless tests) a plain sheet, its own mesh like the page (P5-020: never a part, so the bake targets and the
+    // bake's layout hash are the same with or without a DOM).
+    if (!page) {
+      const geo = new THREE.PlaneGeometry(W, H);
+      k.geosOwn.push(geo);
+      const m = new THREE.Mesh(geo, kit.surface({ color: 0xe2d8bf, roughness: 0.9 }));
+      m.position.set(...at);
+      m.rotation.set(0, -HALF_PI, 0.04);
+      m.name = 'koban_mori_page';
+      k.root.add(m);
+    }
     psph('f', 'plastic', C.red, [at[0] - 0.004, at[1] + H / 2 - 0.015, at[2]], 0.007, 6);
   }
 
@@ -374,6 +384,14 @@ export function buildWing(k: WingKit): WingBuilt {
   for (let u = Wr.z0; u < Wr.z1 - 0.01; u += 0.5) doorDetail(u, u + 0.5, 'x', Wr.x1, n++);
   // The corner locker's two faces (it belongs to both rows): plain panels.
   pbox('f', 'enamel', 0x4a5054, [S.x0 + LOCKER.d - 0.004, 0.02, S.z1], [S.x0 + LOCKER.d, LOCKER.top - 0.02, S.z1 + 0.003]);
+  // P5-020: the tops are years of dust over the paint (a bare pale plane under the evidence room's white bulb), a darker crown
+  // lip along the front edges, a few grey smudges where boxes once stood.
+  const TY = LOCKER.top;
+  pbox('f', 'cloth', 0x6c6a62, [S.x0 + 0.01, TY, S.z0 + 0.01], [capX0 - 0.01, TY + 0.002, S.z1 - 0.01]);
+  pbox('f', 'cloth', 0x6c6a62, [Wr.x0 + 0.01, TY, Wr.z0], [Wr.x1 - 0.01, TY + 0.002, Wr.z1 - 0.01]);
+  for (const [x0, z0, x1, z1] of [[7.3, 7.45, 7.62, 7.75], [7.95, 7.5, 8.2, 7.7], [6.9, 8.6, 7.2, 8.95]] as const) pbox('f', 'cloth', 0x585750, [x0, TY + 0.002, z0], [x1, TY + 0.0028, z1]);
+  pbox('f', 'enamel', 0x56605c, [S.x0 + LOCKER.d, TY - 0.03, S.z1 - 0.004], [capX0, TY + 0.004, S.z1 + 0.006]);
+  pbox('f', 'enamel', 0x56605c, [Wr.x1 - 0.004, TY - 0.03, Wr.z0], [Wr.x1 + 0.006, TY + 0.004, Wr.z1]);
 
   // The capsule locker: plinth (its floor), sides, back, the top with its vent grille, the door with its low grille.
   const CL = CAP_LOCKER;
@@ -585,7 +603,7 @@ export function buildWing(k: WingKit): WingBuilt {
   }
 
   // ---- Lights: the corridor's panel, a wall light over the keypad door (the pad reads in it), the evidence room's caged bulb.
-  k.panel(10.55, 8.5, { color: 0xe4ecff, cd: 12, dist: 6.0 }, 'panel_ev_corridor', HALF_PI);
+  k.panel(10.55, 8.5, { color: 0xdcf2e4, cd: 12, dist: 6.0 }, 'panel_ev_corridor', HALF_PI);
   {
     const pos: V3 = [W_EV.x1 + 0.1, DOOR_H + 0.35, EV_DOOR_Z - 0.1];
     pbox('f', 'metal', C.black, [W_EV.x1, pos[1] - 0.03, pos[2] - 0.08], [W_EV.x1 + 0.04, pos[1] + 0.03, pos[2] + 0.08]);

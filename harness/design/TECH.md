@@ -697,6 +697,8 @@ Spot check of Chapter 1 (P2B-033) and Chapter 2's regions as their look passes l
 | `foleySpots` | yes | yes | yes | none | yes (back exit plate, mop streaks) | yes (the drain cover, the rain's puddles) | yes (the tin sheet, roof B's drain, the rain's puddles) | yes (the street's gutter grate, the ginkgo leaf drifts crunch) | yes (the front door's mat, the towel heap, the stations' spilled water; the channel grate is a metal collider) |
 | `soundOccluders` | the vault mass | none | none | none | none | none | none | none | none |
 
+P5-020 koban (night rain): reverb `kitchen`; ambience.json entry (the tubes' hum as a box bed, typing and the base radio at the desk island, the counter's radios, the ceiling fan and the failing tube, rain on the windows and the front door, the street, the evidence room's tube, rain on the nook's canopy; one-shot: a filing drawer upstairs); bake and probe files night (rain shares them; `KOBAN_BAKE_BUDGET`, only the furniture's steel, enamel and wood parts baked); `look`, `aoScale`, `bakeLook`, `exposureBoost` 0.65 (`ambientScale` 0.6, the office's and the lobby's panels as troffers set with the gem); grade `koban/night/*`; no volumes or glare (the tubes are diffusers); drips (the ceiling leak and the nook's canopy, rain); `lightMotion` (the failing tube); no wind, creatures or clutter; `foleySpots` (Mori's carpet, the front door's mat); a music hook (`REGION_CHAPTER_BEDS.koban`, Chapter 4).
+
 ## Conventions
 
 - Strict TS, no `any` without a comment. Small modules. Pure logic (detection math, objective graph, cooking scoring, save migration) gets vitest tests.

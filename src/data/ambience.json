@@ -234,6 +234,28 @@
         { "id": "sfx_amb_bucket_clank_far", "min": 14, "max": 34, "box": [[0.6, 0.2, 6.2], [7.4, 0.2, 8.4]], "gain": [0.25, 0.45], "radius": 14, "dur": 1.5 },
         { "id": "sfx_amb_pipe_clank_far", "min": 22, "max": 48, "box": [[9.0, 1.77, 0.25], [12.8, 1.77, 0.25]], "gain": [0.2, 0.35], "radius": 12, "dur": 1.0 }
       ]
+    },
+    "koban": {
+      "_note": "P5-020 sound pass, night rain (M35). The Kurohama police station after midnight: the fluorescent tubes' hum through the whole station (a box bed, fading out in the alley nook); the officer at the desk island typing slowly and the base radio's chatter beside him; the handheld radios on the front counter; the office's ceiling fan turning over the file aisle and the failing tube buzzing beside it; the rain on the two office windows and on the glass front door (rain loops), the street beyond the door; the evidence room's harsher tube hum. Outside in the nook: the rain drumming on the tin canopy. One-shot: a steel filing drawer shut somewhere upstairs. The leak by the windows and the canopy sound from their drips (render drips). The counter's radios, the failing tube, the second window, the street, the evidence room's hum and the canopy are left out on Low. A hard room: the kitchen reverb.",
+      "beds": [
+        { "id": "sfx_amb_koban_fluorescent_hum", "pos": [5.8, 2.6, 5.5], "radius": 2.5, "bed": true, "box": [[0.0, 0.0, 0.0], [11.6, 3.0, 11.0]], "gain": 0.36, "note": "the tubes' mains hum and ballast whine, the station's room tone (the building's box, fading out in the nook)" }
+      ],
+      "spots": [
+        { "id": "sfx_amb_typing_keys", "pos": [2.9, 0.8, 1.65], "radius": 5, "gain": 0.42, "note": "the desk officer typing slowly at the island's south row" },
+        { "id": "sfx_amb_koban_radio", "pos": [2.9, 0.84, 1.9], "radius": 6, "gain": 0.36, "note": "the base radio on the island: dispatch chatter, squelch, a fan in it" },
+        { "id": "sfx_amb_koban_radio", "pos": [8.6, 1.1, 2.58], "radius": 4, "gain": 0.22, "low": false, "note": "the handheld radios in their charger on the front counter" },
+        { "id": "sfx_amb_ceiling_fan_whir", "pos": [6.9, 2.75, 4.48], "radius": 8, "gain": 0.5, "note": "the office's ceiling fan over the file aisle, a slow whir and a tick each turn" },
+        { "id": "sfx_amb_tube_buzz_failing", "pos": [6.9, 2.9, 3.15], "radius": 6, "gain": 0.42, "low": false, "note": "the failing tube over the file aisle, stuttering now and then" },
+        { "id": "sfx_amb_rain_on_window", "pos": [1.8, 1.5, 0.08], "radius": 6, "rain": true, "gain": 0.55, "note": "rain on the office's west window" },
+        { "id": "sfx_amb_rain_on_window", "pos": [4.2, 1.5, 0.08], "radius": 6, "rain": true, "gain": 0.5, "low": false, "note": "rain on the office's east window" },
+        { "id": "sfx_amb_rain_on_window", "pos": [9.6, 1.2, 0.08], "radius": 6, "rain": true, "gain": 0.6, "note": "rain on the glass front door" },
+        { "id": "sfx_amb_alley_street_far", "pos": [9.6, 1.0, 0.1], "radius": 5, "gain": 0.3, "low": false, "note": "the street beyond the front door: a far car on wet tarmac, a scooter" },
+        { "id": "sfx_amb_evidence_tube_hum", "pos": [8.1, 2.6, 9.2], "radius": 6, "gain": 0.55, "low": false, "note": "the evidence room's bare tube, buzzing harder in the closed storeroom" },
+        { "id": "sfx_amb_rain_on_tin", "pos": [-0.85, 3.0, 7.5], "radius": 4, "rain": true, "gain": 0.45, "low": false, "note": "rain drumming on the nook's tin canopy outside the west wall" }
+      ],
+      "oneShots": [
+        { "id": "sfx_amb_drawer_clank_far", "min": 18, "max": 40, "box": [[1.0, 3.6, 1.0], [10.0, 3.6, 4.0]], "gain": [0.2, 0.35], "radius": 14, "dur": 1.2 }
+      ]
     }
   }
 }

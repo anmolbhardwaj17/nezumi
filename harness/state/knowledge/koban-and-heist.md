@@ -10,3 +10,4 @@ The police station region (koban, part 1 and the evidence wing) and the heist ki
 - Staff come from koban/staff.ts via RegionPhysicsApi.guards; stage with region('kobanStaff',{hold,clock}). Hall rounds run at 95 s from load, then every 90 s (75 s pushed route B off hall_end, 85 s caught the rat in evidence C) (P5-019).
 - Each CCTV camera costs about 23 main + 10 shadow draws; each human 2 + 2. The koban cameras use shadows:false (P5-019).
 - Mori seated hears his own drawer; the evidence scripts wait at the office door (8.05, 4.3), hidden from him and the counter, until his coffee run (P5-019).
+- Point panels with a long reach light through walls (only the 4 strongest lights get a shadow ray): use troffer spots and keep street glow noLight so under-desk spots read Hidden. hall_end gem is 0.357, close to the 0.35 Lit limit (P5-020).

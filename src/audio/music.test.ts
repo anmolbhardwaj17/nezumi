@@ -358,6 +358,9 @@ describe('music director: fight and rival chase states (P3-022)', () => {
     expect(missionBed(1, null)).toBe('mus_stealth_ch1');
     // P5-008: the storm drains are the Dobu-kai camp's bed from Chapter 4 on; M20's end there (Chapter 2) keeps the Chapter 2 bed.
     expect(missionBed(4, 'storm_drains')).toBe('mus_stealth_ch4_camp');
+    // P5-020: the police station is a heist bed from Chapter 4 (M35); M15's koban in Chapter 2 keeps the chapter's.
+    expect(missionBed(4, 'koban')).toBe('mus_heist_koban');
+    expect(missionBed(2, 'koban')).toBe('mus_stealth_ch2');
     expect(missionBed(2, 'storm_drains')).toBe('mus_stealth_ch2');
     const r = rig();
     run(r, 0.1, { scene: 'mission', chapter: 2, ai: [], region: 'shotengai' });
