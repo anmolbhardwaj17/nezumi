@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-02T12:10:51.697Z",
+  "updated": "2026-11-02T12:43:14.990Z",
   "phases": [
     {
       "id": "P0",
@@ -13063,13 +13063,16 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "From P5-072: G is now the gadget key (labels.test forbids any shared default input). Give ally_hold a different keyboard key, not G."
       ],
       "created": "2026-10-29T09:15:36.399Z",
-      "started": "2026-11-02T10:59:29.135Z"
+      "started": "2026-11-02T10:59:29.135Z",
+      "done": "2026-11-02T12:43:14.891Z",
+      "summary": "Ginko ally: ally.ts brain and allySystem (follow 0.8 to 1.6 m, wait, distract along the nav grid with a 4 s rattle and early run back, call once when blocked, 3 pips, 'Ginko is hurt' fail), escort_spotted with id, bindings v4 (1 / D-pad left wait, 2 / D-pad down distract), HUD chip, one-time hint, 15-row bindings page. Verifier on bad5e179: tests 4156 ok, ally_lab runs A and B quoted, chip and prompt shots read, framing 145 samples 0 problems with negative control failing, flakecheck 5/5, 22/22 missions and 14 UI, escort and throw scenarios ok.",
+      "commit": "91a63e1a"
     },
     {
       "id": "P5-024",
@@ -13105,13 +13108,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "Cast from P5-002: Ginko in person all mission (escort, following Haru); dobu_envoy in person at sento.boiler_room during the meeting objectives AND the cutscene objective; Tetsu 010/020 offscreen unseen. M38_trap: sento cutsceneStage needs keys envoy, grunts, cat, steam; meeting_start plays 110-130 and trap_sprung 140,150,360, which the cutscene also plays: do not play twice. Camera at points are guesses near boiler_room (12.9,0,4.0), probe them. No music key: add placeholder stems for mus_truce_tense (and mus_ch4_drains) then set music. Orphan voice ids vo_M38_b05/b06 in voice.json (no voice-remove command).",
         "From P5-023: warm Ginko's body for a mid-region spawn (runtimeActors.warm) and prebuild her nav grid at spawn (the sento is bigger than ally_lab, so the first-send build costs more than 30 ms); keys: wait 1 / D-pad left, distract 2 / D-pad down; time ally sends to a guard's patrol arrival. Add Ginko bark lines for wait, follow, call and hurt (dialogue, voice requests). Polish: she is mostly behind the 0.7 m camera arm; a sidestep beside Haru when he stops would help."
       ],
-      "created": "2026-10-29T09:15:36.399Z"
+      "created": "2026-10-29T09:15:36.399Z",
+      "started": "2026-11-02T12:43:14.990Z"
     },
     {
       "id": "P5-025",
@@ -15058,6 +15062,23 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-02T11:32:56.489Z"
+    },
+    {
+      "id": "P7-135",
+      "phase": "P7",
+      "title": "Polish: Ginko ally visibility",
+      "desc": "From the P5-023 verifier: the distract marker (small pale disc) is subtle at distance, use a brighter ring; Ginko is on screen in only 25 of 145 follow samples (behind the 0.7 m camera arm): add an off-screen indicator or a sidestep beside Haru when he stops.",
+      "accept": [
+        "ally_lab passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 4,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-02T12:43:14.949Z"
     }
   ]
 }
