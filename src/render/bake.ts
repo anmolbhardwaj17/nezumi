@@ -9,10 +9,11 @@ import { Refiner } from './tessellate';
  * the time of day (`src/data/bake/<region>.<time>.bin`, gzip), checks its layout hash against the fresh build, splits the
  * targets' triangles as the bake tool did (`tessellate.ts` `Refiner`) and puts the data on them as a normalized RGBA8 vertex
  * attribute `bakeLight` (RGB = sqrt(bounce / max), A = AO). The splits are the file's own (the tool records each pass; the
- * runtime replays them without measuring anything), so the build pays only for the new vertices. Every lit material of the region is patched in place (one
- * program per material, as before: no new draw call, texture or program) to multiply its indirect light by the AO, its
- * direct diffuse a little (`BAKE_LOOK.directAo`, the soft contact shadows), and to add the bounce. Meshes that share a
- * patched material but have no bake (instanced props, decals) get a neutral attribute (no AO, no bounce).
+ * runtime replays them without measuring anything), so the build pays only for the new vertices. Every material a bake
+ * target draws with is patched in place (one program variant per patched material: no new draw call or texture) to
+ * multiply its indirect light by the AO, its direct diffuse a little (`BAKE_LOOK.directAo`, the soft contact shadows), and
+ * to add the bounce. Meshes that share a patched material but have no bake (instanced props, decals) get a neutral
+ * attribute (no AO, no bounce); P5-085: a lit material no target uses stays plain (it would look the same).
  *
  * Off on Low, with `?bake=0` (A/B shots) and for a time of day or era without a matching file (AO only). P4-026: a file is
  * keyed by its slot (`bakeSlot`: the time, or `past_<time>` in the flashback era). A stale file
@@ -189,10 +190,14 @@ export function bakeStatus(root: THREE.Object3D): BakeStatus | null {
   return statuses.get(root) ?? null;
 }
 
-/** Debug tuning (no recompile): the look numbers of an applied bake (`region('bake', {look: {directAo, bounceGain, aoPow}})`). */
+/**
+ * Debug tuning: the look numbers of an applied bake (`region('bake', {look: {directAo, bounceGain, aoPow}})`). No recompile,
+ * except when a curve's whole power k changes (a compile time define, P5-085): then the region's patched materials rebuild.
+ */
 export function setBakeLook(root: THREE.Object3D, look: Partial<Record<keyof typeof BAKE_LOOK, number>>, bounceMax: number): boolean {
   const s = statuses.get(root);
   if (!s?.uniforms) return false;
+  const key = bakeProgramKey(s.uniforms);
   if (look.directAo !== undefined) s.uniforms.bakeDirect.value = look.directAo;
   if (look.aoPow !== undefined) {
     const c = bakeCurve(look.aoPow);
@@ -205,6 +210,14 @@ export function setBakeLook(root: THREE.Object3D, look: Partial<Record<keyof typ
     s.uniforms.bakeK.value.y = c.k;
   }
   if (look.bounceGain !== undefined) s.uniforms.bakeBounce.value = bounceMax * look.bounceGain;
+  if (bakeProgramKey(s.uniforms) !== key) {
+    const u = s.uniforms;
+    root.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh) return;
+      for (const x of Array.isArray(m.material) ? m.material : [m.material]) if (x.userData['bakeUniforms'] === u) x.needsUpdate = true;
+    });
+  }
   return true;
 }
 
@@ -302,22 +315,61 @@ export function loadBakeFile(url: string): Promise<BakeFile> {
 // P5-081: the pows run per vertex (on the 0..1 bytes, never negative); the fragment shader only multiplies, so a tiny
 // negative from interpolation can no longer make a NaN, but it is still clamped (a cube of a negative stays negative).
 
+// P5-085: what the patch costs per pixel is mostly the varying and how the driver's compiler lays out the whole shader
+// around it, not the patch's own math (paired A/B on one page, High, against the plain programs). Three changes, each
+// measured in the den, pachinko and storm_drains: the varying is read at the top of the shader (`BAKE_FRAG_EARLY`,
+// before `normal_fragment_begin`: its interpolation overlaps the lighting instead of stalling the end), the whole powers k
+// are compile time (`#define BAKE_KA`/`BAKE_KB`, part of the program key) instead of picked per pixel with step and mix,
+// and only the materials a bake target draws with are patched (`applyBake`). Keep the clamp to 0..1 on the whole vec4:
+// with max(x, 0), or with the uniform scales folded into the vertex value, storm_drains cost about 0.3 ms more (the
+// compiler's choice, not the op count).
 const VERT_DECL = 'attribute vec4 bakeLight;\nvarying vec4 vBakeLight;\nuniform vec2 bakePowV;\n';
 export const BAKE_VERT_BODY = '\n\tvBakeLight = vec4( pow( bakeLight.rgb, vec3( bakePowV.y ) ), pow( bakeLight.a, bakePowV.x ) );';
-const FRAG_DECL = 'varying vec4 vBakeLight;\nuniform float bakeAmt;\nuniform float bakeBounce;\nuniform float bakeDirect;\nuniform vec2 bakeK;\n';
+const FRAG_DECL = 'varying vec4 vBakeLight;\nuniform float bakeAmt;\nuniform float bakeBounce;\nuniform float bakeDirect;\n';
+/** Where the varying is read (early); a shader without this chunk reads it right before the body instead. */
+export const BAKE_FRAG_EARLY_AT = '#include <normal_fragment_begin>';
+export const BAKE_FRAG_EARLY = '\tvec4 bakeV = clamp( vBakeLight, 0.0, 1.0 );\n';
 export const BAKE_FRAG_BODY = `
-	vec4 bakeV = clamp( vBakeLight, 0.0, 1.0 );
-	vec2 bakeK2 = step( vec2( 1.5 ), bakeK );
-	vec2 bakeK3 = step( vec2( 2.5 ), bakeK );
-	float bakeAoP = bakeV.a * mix( 1.0, bakeV.a, bakeK2.x ) * mix( 1.0, bakeV.a, bakeK3.x );
-	vec3 bakeBn = bakeV.rgb * mix( vec3( 1.0 ), bakeV.rgb, bakeK2.y ) * mix( vec3( 1.0 ), bakeV.rgb, bakeK3.y );
-	float bakeAo = mix( 1.0, bakeAoP, bakeAmt );
-	reflectedLight.indirectDiffuse *= bakeAo;
-	reflectedLight.indirectSpecular *= bakeAo;
-	reflectedLight.directDiffuse *= mix( 1.0, bakeAo, bakeDirect );
-	reflectedLight.indirectDiffuse += bakeBn * ( bakeBounce * bakeAmt ) * BRDF_Lambert( material.diffuseColor );`;
-/** Program cache key suffix: the same patched code everywhere, so regions share programs (uniforms are per material). */
-export const BAKE_PROGRAM_KEY = 'bake2';
+\tfloat bakeAoP = bakeV.a;
+\tvec3 bakeBn = bakeV.rgb;
+#if BAKE_KA > 1
+\tbakeAoP *= bakeV.a;
+#endif
+#if BAKE_KA > 2
+\tbakeAoP *= bakeV.a;
+#endif
+#if BAKE_KB > 1
+\tbakeBn *= bakeV.rgb;
+#endif
+#if BAKE_KB > 2
+\tbakeBn *= bakeV.rgb;
+#endif
+\tfloat bakeAo = mix( 1.0, bakeAoP, bakeAmt );
+\treflectedLight.indirectDiffuse *= bakeAo;
+\treflectedLight.indirectSpecular *= bakeAo;
+\treflectedLight.directDiffuse *= mix( 1.0, bakeAo, bakeDirect );
+\treflectedLight.indirectDiffuse += bakeBn * ( bakeBounce * bakeAmt ) * BRDF_Lambert( material.diffuseColor );`;
+
+/** The patched fragment shader: declarations, the early read of the varying and the body after the lights. */
+export function patchBakeFragment(fs: string, defines: string): string {
+  const early = fs.includes(BAKE_FRAG_EARLY_AT);
+  let out = fs.replace('#include <common>', `#include <common>\n${defines}${FRAG_DECL}`);
+  if (early) out = out.replace(BAKE_FRAG_EARLY_AT, `${BAKE_FRAG_EARLY}${BAKE_FRAG_EARLY_AT}`);
+  return out.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${early ? '' : BAKE_FRAG_EARLY}${BAKE_FRAG_BODY}`);
+}
+/** Program cache key prefix: the same patched code everywhere, so regions with the same whole powers share programs (uniforms are per material). */
+export const BAKE_PROGRAM_KEY = 'bake3';
+
+/** The compile time defines of a bake patch: the whole powers of its curves (`bakeCurve` k, 1..3). */
+export function bakeDefines(u: BakeUniforms): string {
+  const k = (x: number): number => Math.min(3, Math.max(1, Math.round(x)));
+  return `#define BAKE_KA ${k(u.bakeK.value.x)}\n#define BAKE_KB ${k(u.bakeK.value.y)}\n`;
+}
+
+/** The program key of a patched material: the patch plus its whole powers. */
+export function bakeProgramKey(u: BakeUniforms): string {
+  return `${BAKE_PROGRAM_KEY}k${Math.round(u.bakeK.value.x)}${Math.round(u.bakeK.value.y)}`;
+}
 
 const patched = new WeakSet<THREE.Material>();
 
@@ -342,10 +394,10 @@ export function patchBakeMaterial(m: THREE.Material, u: BakeUniforms): boolean {
     if (this.userData['bakeOff'] === true) return;
     Object.assign(shader.uniforms, this.userData['bakeUniforms'] as BakeUniforms);
     shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>\n${VERT_DECL}`).replace('#include <begin_vertex>', `#include <begin_vertex>${BAKE_VERT_BODY}`);
-    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>\n${FRAG_DECL}`).replace('#include <lights_fragment_end>', `#include <lights_fragment_end>${BAKE_FRAG_BODY}`);
+    shader.fragmentShader = patchBakeFragment(shader.fragmentShader, bakeDefines(this.userData['bakeUniforms'] as BakeUniforms));
   };
   m.customProgramCacheKey = function () {
-    return this.userData['bakeOff'] === true ? prevKey.call(this) : `${prevKey.call(this)}|${BAKE_PROGRAM_KEY}`;
+    return this.userData['bakeOff'] === true ? prevKey.call(this) : `${prevKey.call(this)}|${bakeProgramKey(this.userData['bakeUniforms'] as BakeUniforms)}`;
   };
   m.needsUpdate = true;
   return true;
@@ -447,15 +499,16 @@ export async function applyBake(root: THREE.Object3D, file: BakeFile, time: stri
   let materials = 0;
   let neutral = 0;
   const mats = (m: THREE.Mesh): THREE.Material[] => (Array.isArray(m.material) ? m.material : [m.material]);
-  root.traverse((o) => {
-    const m = o as THREE.Mesh;
-    if (!m.isMesh) return;
-    for (const x of mats(m)) {
-      if (!patchBakeMaterial(x, u)) continue;
-      materials++;
-      restore?.mats.push(x);
-    }
-  });
+  // P5-085: only the materials a bake target draws with. Another mesh that shares one gets the neutral attribute below;
+  // a material no target uses stays plain (a neutral bake is no AO and no bounce, so it looks the same, and its meshes
+  // skip the varying: big prop batches and the family's rats in the den).
+  const targetMats = new Set<THREE.Material>();
+  for (const t of layout.targets) for (const x of mats(t)) targetMats.add(x);
+  for (const x of targetMats) {
+    if (!patchBakeMaterial(x, u)) continue;
+    materials++;
+    restore?.mats.push(x);
+  }
   root.traverse((o) => {
     const m = o as THREE.Mesh;
     if (!m.isMesh || m.geometry.getAttribute('bakeLight')) return;

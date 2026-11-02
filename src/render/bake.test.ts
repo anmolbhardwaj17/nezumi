@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { BAKE_PARAMS, BAKE_VERSION, bakeCommand, bakeKeyOf, bakeSlot, bakeTargets, decodeBake, decodeSplits, encodeBake, encodeSplits, layoutHash, slotVariant, type BakeHeader } from './bakeData';
 import { probeCommand, probeKeyOf } from './probeData';
-import { applyBake, BAKE_FRAG_BODY, BAKE_PROGRAM_KEY, BAKE_VERT_BODY, bakeCurve, bakeOnFor, readBakeOff } from './bake';
+import { applyBake, BAKE_FRAG_BODY, BAKE_FRAG_EARLY, patchBakeFragment, BAKE_PROGRAM_KEY, BAKE_VERT_BODY, bakeCurve, bakeDefines, bakeOnFor, bakeProgramKey, readBakeOff, type BakeUniforms } from './bake';
 import { QUALITY_PRESETS } from './quality';
 import { Refiner } from './tessellate';
 
@@ -124,7 +124,7 @@ describe('bake slots (P4-026)', () => {
 });
 
 describe('bake apply (P2B-006)', () => {
-  it('a fresh file splits the targets, adds the attribute and patches every lit material once (neutral elsewhere)', async () => {
+  it('a fresh file splits the targets, adds the attribute and patches the targets\' materials once (neutral where shared)', async () => {
     const s = scene();
     const file = decodeBake(fakeBake(s.root));
     const floorGeo = s.floor.geometry;
@@ -139,16 +139,20 @@ describe('bake apply (P2B-006)', () => {
     // The decal shares the floor material: it gets the neutral attribute (no AO, no bounce).
     const nb = s.decal.geometry.getAttribute('bakeLight') as THREE.BufferAttribute;
     expect([nb.getX(0), nb.getW(0)]).toEqual([0, 1]);
-    // The instanced prop's material is lit too: patched, neutral attribute on its geometry.
-    expect(s.prop.geometry.getAttribute('bakeLight')).toBeTruthy();
+    // P5-085: the instanced prop's material is lit but no target draws with it: it stays plain, with no attribute.
+    expect(s.prop.geometry.getAttribute('bakeLight')).toBeUndefined();
+    expect((s.prop.material as THREE.Material).customProgramCacheKey()).not.toContain(BAKE_PROGRAM_KEY);
     expect(s.mat.customProgramCacheKey()).toContain(BAKE_PROGRAM_KEY);
-    expect(st.materials).toBe(3);
+    expect(st.materials).toBe(2);
     // The patch puts the attribute and the light terms into the shader.
     const shader = { uniforms: {}, vertexShader: '#include <common>\n#include <begin_vertex>', fragmentShader: '#include <common>\n#include <lights_fragment_end>' } as unknown as THREE.WebGLProgramParametersWithUniforms;
     s.mat.onBeforeCompile(shader, {} as THREE.WebGLRenderer);
     expect(shader.vertexShader).toContain('attribute vec4 bakeLight');
     expect(shader.fragmentShader).toContain('reflectedLight.indirectDiffuse *= bakeAo');
+    // No normal_fragment_begin in this stub: the varying is read right before the body.
+    expect(shader.fragmentShader.indexOf(BAKE_FRAG_EARLY)).toBeGreaterThan(shader.fragmentShader.indexOf('#include <lights_fragment_end>'));
     expect(Object.keys(shader.uniforms)).toEqual(['bakeAmt', 'bakeBounce', 'bakeDirect', 'bakePowV', 'bakeK']);
+    expect(shader.fragmentShader).toContain('#define BAKE_KA 2\n#define BAKE_KB 1');
   });
 
   it('a stale file (the layout moved) is ignored: nothing changes, and the status names the bake command', async () => {
@@ -177,10 +181,31 @@ describe('bake apply (P2B-006)', () => {
 describe('bake shader patch (P4-023, P5-081)', () => {
   it('takes no pow per pixel and clamps the varying before it multiplies (a tiny negative from interpolation)', () => {
     expect(BAKE_FRAG_BODY).not.toMatch(/\bpow\(/);
-    expect(BAKE_FRAG_BODY).toMatch(/clamp\(\s*vBakeLight,/);
+    // P5-085: the clamp to 0..1 on the whole vec4 stays (max(x, 0) cost storm_drains about 0.3 ms: the driver's compiler).
+    expect(BAKE_FRAG_EARLY).toMatch(/clamp\(\s*vBakeLight,\s*0\.0,\s*1\.0\s*\)/);
+    // No per pixel choice of the whole power: it is a define.
+    expect(BAKE_FRAG_BODY).not.toMatch(/\b(step|bakeK)\b/);
     // The vertex pows read the normalized bytes (0..1, never negative).
     const pows = [...BAKE_VERT_BODY.matchAll(/pow\(\s*([^,]+?),/g)].map((m) => m[1] ?? '');
     expect(pows).toEqual(['bakeLight.rgb', 'bakeLight.a']);
+  });
+
+  it('reads the varying early, before normal_fragment_begin, in the real three shaders (P5-085)', () => {
+    for (const id of ['physical', 'lambert', 'phong'] as const) {
+      const fs = patchBakeFragment(THREE.ShaderLib[id].fragmentShader, '#define BAKE_KA 2\n#define BAKE_KB 1\n');
+      const early = fs.indexOf(BAKE_FRAG_EARLY);
+      expect(early).toBeGreaterThan(fs.indexOf('void main()'));
+      expect(early).toBeLessThan(fs.indexOf('#include <normal_fragment_begin>'));
+      expect(fs.indexOf(BAKE_FRAG_BODY)).toBeGreaterThan(fs.indexOf('#include <lights_fragment_end>'));
+      expect(fs.split(BAKE_FRAG_EARLY).length).toBe(2);
+    }
+  });
+
+  it('compiles the whole powers in: the defines and the program key follow k (P5-085)', () => {
+    const u = (ka: number, kb: number): BakeUniforms => ({ bakeAmt: { value: 1 }, bakeBounce: { value: 1 }, bakeDirect: { value: 1 }, bakePowV: { value: new THREE.Vector2(1, 1) }, bakeK: { value: new THREE.Vector2(ka, kb) } });
+    expect(bakeDefines(u(3, 1))).toBe('#define BAKE_KA 3\n#define BAKE_KB 1\n');
+    expect(bakeProgramKey(u(2, 1))).toBe(`${BAKE_PROGRAM_KEY}k21`);
+    expect(bakeProgramKey(u(3, 3))).not.toBe(bakeProgramKey(u(3, 2)));
   });
 
   it('splits each curve into a vertex pow and a whole power 1..3 that give x^p at every vertex', () => {

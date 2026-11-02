@@ -21,3 +21,4 @@
 - With the staff live, long koban routes push their first player:mode events out of the 600-event log: collect modes as the run goes (allModesSince) (P5-019).
 - A gem check near a flickering light is only stable on held visual clock phases; S.holdNow() freezes whatever phase the load happened to end on (P5-084).
 - A wait loop of pgrep -f "verify.mjs" matches its own zsh command line and never ends; write the pattern as "node harness/bin/(verify|...)" (P5-085).
+- npm run build runs tsc on the tests; for experiment builds with a changed export use npx vite build. Vite output hashes are not reproducible across rebuilds of the same source (P5-085).
