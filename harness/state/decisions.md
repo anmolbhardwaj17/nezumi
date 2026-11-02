@@ -1899,3 +1899,7 @@ Why: a sleeping cat that wakes for a scrap would add a new threat where the play
 - Decision: a hit is a guard going alert on her (`escort_spotted`, which now names the escort); a guard's catch of her is the fail ("Ginko is hurt", reason `ally_hurt`, not a catch of Haru). Why: guards have no damage path to an escort; the brief says a normal catch of her is a fail and a sighting costs a pip.
 - Decision: her rattle is a lure noise (source `ally:<id>`, capped under alert like the kitten's) plus `GuardSystem.bang(at, 6, 'rattle')` for the look; she runs back early when a guard sent to look comes within 2.2 m. Why: the GAME.md 2.5 m noise alone could not send a guard 6 m off, and a guard who reached her would always see her.
 
+
+## 2026-11-02 Faster per-task checks (Anmol)
+Decision: (1) verifiers replay only the missions that use what a task changed (about 6 at most) instead of every playable mission; the full replay waits for the phase gate. (4) Builders' flakecheck is 3 runs for non-camera tasks; camera and framing tasks keep 5. Performance work stays (Anmol: it is important). Older task acceptance text that says "5 times" means 3 for non-camera tasks from now on.
+Why: each task spent 25 to 40 minutes replaying 22 missions and 15 to 30 minutes on 5-run flakechecks; usage is tight this week. The phase gate still runs everything.
