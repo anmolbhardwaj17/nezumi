@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-02T16:18:37.417Z",
+  "updated": "2026-11-02T16:28:48.635Z",
   "phases": [
     {
       "id": "P0",
@@ -13108,7 +13108,7 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 2,
       "notes": [
         "Cast from P5-002: Ginko in person all mission (escort, following Haru); dobu_envoy in person at sento.boiler_room during the meeting objectives AND the cutscene objective; Tetsu 010/020 offscreen unseen. M38_trap: sento cutsceneStage needs keys envoy, grunts, cat, steam; meeting_start plays 110-130 and trap_sprung 140,150,360, which the cutscene also plays: do not play twice. Camera at points are guesses near boiler_room (12.9,0,4.0), probe them. No music key: add placeholder stems for mus_truce_tense (and mus_ch4_drains) then set music. Orphan voice ids vo_M38_b05/b06 in voice.json (no voice-remove command).",
@@ -13116,7 +13116,10 @@
         "attempt 1 failed: Only criterion 7: the grate end-talk shots m38_talk_1/2/3 read mean 0.091 to 0.097 (lightcheck WARN, floor 0.10) in every run. Everything else passed: M38 3/3 (252, 252, 290 s), save 55 S ginko_unhurt, stealth lines, cat with and without scrap, shield fight, trap and skip, framing 204 samples with negative control failing, quick OK, M07 M16 M30 M31 M33 ok. Fix: lift the light at entrance_grate or the talk-shot exposure so each reads 0.10 or more."
       ],
       "created": "2026-10-29T09:15:36.399Z",
-      "started": "2026-11-02T15:45:28.736Z"
+      "started": "2026-11-02T15:45:28.736Z",
+      "done": "2026-11-02T16:28:48.619Z",
+      "summary": "M38 def, script, solution and routes (escort Ginko, steam and locker-tops lines, envoy meeting, M38_trap cutscene, fish scrap turns the market cat, shield fight, drain escape), 3 checkpoints, 3 cheese, Ginko barks, mus_truce_tense; attempt 2 lights the grate talk with the existing chamber lights. Verifier: attempt 1 on 32590fb2 passed all but the dim talk shots (M38 3/3, save 55 S ginko_unhurt, stealth, cat, fight, trap and skip, framing 204 samples, M07 M16 M30 M31 M33 ok); attempt 2 on fd6b328d M38 3/3 with 0 borderline shots, M31 lights reset, M26 ok.",
+      "commit": "fd6b328d"
     },
     {
       "id": "P5-025",
