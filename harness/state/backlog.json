@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-02T22:34:37.164Z",
+  "updated": "2026-11-02T22:35:28.405Z",
   "phases": [
     {
       "id": "P0",
@@ -15174,9 +15174,11 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "todo",
+      "status": "skipped",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "skipped: Re-added with desc and acceptance (add used a wrong flag)"
+      ],
       "created": "2026-11-02T22:22:56.027Z"
     },
     {
@@ -15189,9 +15191,11 @@
       "agent": "builder",
       "priority": 2,
       "kind": "builder",
-      "status": "todo",
+      "status": "skipped",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "skipped: Re-added with desc and acceptance (add used a wrong flag)"
+      ],
       "created": "2026-11-02T22:22:56.067Z"
     },
     {
@@ -15204,9 +15208,11 @@
       "agent": "builder",
       "priority": 3,
       "kind": "builder",
-      "status": "todo",
+      "status": "skipped",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "skipped: Re-added with desc and acceptance (add used a wrong flag)"
+      ],
       "created": "2026-11-02T22:22:56.107Z"
     },
     {
@@ -15219,10 +15225,93 @@
       "agent": "builder",
       "priority": 3,
       "kind": "builder",
+      "status": "skipped",
+      "attempts": 0,
+      "notes": [
+        "skipped: Re-added with desc and acceptance (add used a wrong flag)"
+      ],
+      "created": "2026-11-02T22:34:37.163Z"
+    },
+    {
+      "id": "P5-094",
+      "phase": "P5",
+      "title": "Shared slump lie sinks grunts into the floor",
+      "desc": "Found in P5-025: the shared 'slump' lie clip (src/actors/rat/clips/library.ts) sinks a grunt's feet about 18 mm and body 8 mm into the floor. clipProbe only checks its first 0.2 s. GONZO_LIE fixed the same thing by lifting about 11 mm and folding the down-side hind leg.",
+      "accept": [
+        "clipProbe checks the whole slump clip and shows no floor clip over 5 mm",
+        "Close-up shots of a slumped grunt side and three_quarter (Read them): no feet or body under the floor",
+        "Fight missions M31 M33 M38 replayed ok",
+        "typecheck, npm test and verify --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "bug",
+      "status": "doing",
+      "attempts": 1,
+      "notes": [],
+      "created": "2026-11-02T22:35:25.851Z",
+      "started": "2026-11-02T22:35:28.405Z"
+    },
+    {
+      "id": "P5-095",
+      "phase": "P5",
+      "title": "Gonzo body push-out, charge knockback and fight strip hint",
+      "desc": "Follow-ups from P5-025: Haru can walk through Gonzo (no body push-out); his charge and slam give Haru no knockback; the fight strip shows 'Break his guard' for Gonzo, who has no guard.",
+      "accept": [
+        "vitest for push-out and knockback",
+        "gonzo_lab scenario shows Haru pushed out of Gonzo's body and knocked back by charge and slam",
+        "Fight strip shot in the Gonzo fight shows a Gonzo-fitting hint, no guard text (Read it)",
+        "typecheck, npm test and verify --quick pass"
+      ],
+      "deps": [
+        "P5-028"
+      ],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
       "status": "todo",
       "attempts": 0,
       "notes": [],
-      "created": "2026-11-02T22:34:37.163Z"
+      "created": "2026-11-02T22:35:25.890Z"
+    },
+    {
+      "id": "P7-140",
+      "phase": "P7",
+      "title": "LOD for distant fight rats",
+      "desc": "A cheaper mesh for rats far from the camera in fights (each rat is about 56k triangles). Only needed if the Gonzo arena goes over budget.",
+      "accept": [
+        "drawStats in the Gonzo arena drop with the LOD on",
+        "Shots show no visible pop when a rat switches mesh (Read them)"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-02T22:35:25.928Z"
+    },
+    {
+      "id": "P7-141",
+      "phase": "P7",
+      "title": "Polish: Gonzo looks",
+      "desc": "From the P5-025 verifier: the roar holds one pose for about 1 s; the snarl, laugh and pain faces differ only subtly; the slam ring is a thin yellow line that is easy to miss on brick at distance; the thrown can is small.",
+      "accept": [
+        "Roar has a head shake or jaw motion in gonzo_seq_roar shots",
+        "Snarl, laugh and pain read as different in close-ups",
+        "Slam ring readable at play distance",
+        "Thrown can readable at play distance (Read all shots)"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-02T22:35:25.967Z"
     }
   ]
 }

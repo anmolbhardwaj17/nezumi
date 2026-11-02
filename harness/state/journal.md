@@ -1821,3 +1821,12 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-03 03:52 [P7-138] added: LOD for distant fight rats
 - 2026-11-03 04:04 [P5-025] done: GonzoActor in src/actors/boss (3-bar health, reactions, hitboxes, 9 gonzo clips, snarl/laugh/pain faces, fight targets), boss bar HUD, ActorSpawn gonzo, region('gonzo') ops, 8 gonzo scenarios. Perf criterion replaced (one rat is 56k tris): effects 3 calls/288 tris, scene peak 131 calls/336k within Medium. Verifier on 3fe9b5db: 4191 tests, 10 frame sequences and bar shots read, gonzo_* and fight scenarios 12/12, M31 M33 M38 M20 M17 ok, quick fresh.
 - 2026-11-03 04:04 [P7-139] added: Polish: Gonzo looks
+- 2026-11-03 04:05 [P5-092] skipped: Re-added with desc and acceptance (add used a wrong flag)
+- 2026-11-03 04:05 [P5-093] skipped: Re-added with desc and acceptance (add used a wrong flag)
+- 2026-11-03 04:05 [P7-138] skipped: Re-added with desc and acceptance (add used a wrong flag)
+- 2026-11-03 04:05 [P7-139] skipped: Re-added with desc and acceptance (add used a wrong flag)
+- 2026-11-03 04:05 [P5-094] added: Shared slump lie sinks grunts into the floor
+- 2026-11-03 04:05 [P5-095] added: Gonzo body push-out, charge knockback and fight strip hint
+- 2026-11-03 04:05 [P7-140] added: LOD for distant fight rats
+- 2026-11-03 04:05 [P7-141] added: Polish: Gonzo looks
+- 2026-11-03 04:05 [P5-094] start (attempt 1): Shared slump lie sinks grunts into the floor
