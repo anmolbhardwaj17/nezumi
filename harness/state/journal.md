@@ -1830,3 +1830,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-03 04:05 [P7-140] added: LOD for distant fight rats
 - 2026-11-03 04:05 [P7-141] added: Polish: Gonzo looks
 - 2026-11-03 04:05 [P5-094] start (attempt 1): Shared slump lie sinks grunts into the floor
+- 2026-11-03 04:28 [P5-026] start (attempt 1): Region storm_drains part 3: the arena, the low ring, the platforms, the valves
