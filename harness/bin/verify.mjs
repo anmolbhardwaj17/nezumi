@@ -25,6 +25,7 @@ import { npmRun, startServer, launch, openPage, waitReady, debugCall, budgetedCa
 import { pickQuick, describePick, changedScenarioNames, useCommitFiles } from './quickset.mjs';
 import { FRAME_MS_FAIL, FRAME_MS_WARN, LOAD_PER_CORE_MAX, frameTimeGate, loadText, perfSummary, perfTable, runOrder } from './perfgate.mjs';
 import { gpuCostText, measureGpuCost } from './gpucost.mjs';
+import { checkVerifyArgs, scenarioNames, missionIds, VERIFY_BOOLEANS } from './cliguard.mjs';
 
 // --help or -h prints the usage above and exits without running anything (verifiers started real runs by asking for help).
 if (process.argv.includes('--help') || process.argv.includes('-h')) {
@@ -32,7 +33,13 @@ if (process.argv.includes('--help') || process.argv.includes('-h')) {
   console.log(head);
   process.exit(0);
 }
-const args = parseArgs(process.argv.slice(2));
+const args = parseArgs(process.argv.slice(2), { booleans: VERIFY_BOOLEANS });
+// P5-089: an unknown flag, a bare word (`--mission M01 M20`), a mission with no solution script or an --only name that
+// matches no scenario stops here with close matches, exit 2, before any build (a check must never silently not run).
+{
+  const chk = checkVerifyArgs(args, { scenarios: scenarioNames(ROOT), missions: missionIds(ROOT) });
+  if (chk.exit !== null) { console.log(chk.text); process.exit(chk.exit); }
+}
 const mode = args.all ? 'all' : args.mission ? 'mission' : args.only ? 'only' : 'quick';
 // --only: scenario names, a trailing * matches a prefix (for example "test_street*,mission_test").
 const onlyPats = args.only ? String(args.only).split(',').map((x) => x.trim()).filter(Boolean) : null;

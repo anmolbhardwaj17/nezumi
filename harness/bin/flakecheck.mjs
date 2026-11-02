@@ -9,17 +9,24 @@
 // It never runs typecheck or the unit tests (use npm test), never writes harness/reports/latest.json: the report is
 // harness/reports/flakecheck/last.json (the load run is stopped at the end and keeps no report). Exit 1 if any run failed.
 // --out <file> (P4-101) also writes the whole pass table, scenarios and missions, as JSON (gateretry.mjs reads it).
+// Names are comma or space separated. An unknown name or flag exits 2 with close matches before anything builds (P5-089).
 import path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
 import { ROOT, readJSON, writeJSON, parseArgs, nowISO, git } from './lib.mjs';
+import { checkFlakeArgs, scenarioNames, missionIds, isMissionName as isMission, FLAKE_BOOLEANS } from './cliguard.mjs';
 
-const args = parseArgs(process.argv.slice(2));
+const args = parseArgs(process.argv.slice(2), { booleans: FLAKE_BOOLEANS });
 if (args.help || args.h || !args._.length) {
-  console.log(String((await import('node:fs')).readFileSync(new URL(import.meta.url), 'utf8')).split('\n').slice(1, 10).map((l) => l.replace(/^\/\/ ?/, '')).join('\n'));
-  process.exit(args._.length ? 0 : 1);
+  console.log(String((await import('node:fs')).readFileSync(new URL(import.meta.url), 'utf8')).split('\n').slice(1, 12).map((l) => l.replace(/^\/\/ ?/, '')).join('\n'));
+  process.exit(args.help || args.h ? 0 : 1);
+}
+// P5-089: unknown scenario names (or prefix*), mission ids with no solution script and unknown flags stop here, exit 2,
+// with close matches, before the build (verify --only used to skip an unknown name silently).
+{
+  const chk = checkFlakeArgs(args, { scenarios: scenarioNames(ROOT), missions: missionIds(ROOT) });
+  if (chk.exit !== null) { console.log(chk.text); process.exit(chk.exit); }
 }
 const names = args._.join(',').split(',').map((s) => s.trim()).filter(Boolean);
-const isMission = (n) => /^(M\d{2}|TEST|CUT)$/.test(n);
 const list = names.filter((n) => !isMission(n)).join(',');
 const missions = names.filter(isMission);
 const runs = Math.max(1, Number(args.runs || 10) | 0);
