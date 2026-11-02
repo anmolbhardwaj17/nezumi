@@ -1,8 +1,9 @@
 // P4-023 Inari shrine look and sound pass checks, night fog (M23). Page-side script (the body of an async function), Medium.
-// The priest is taken out of the frame's way (his sweeping post is off the stations). Timing: the gem is read on one held
-// step, shots hold the region's visual clock, so two builds log the same numbers.
-// 1. The light gem at the stealth stations: `region('lightInfo', {pos})`, logged `gem fog <kind> <station> <value>` and
-//    returned in summary.gems. FAILS when a tunnel station (both sections away from the break: the stepping slabs, the
+// The priest is taken out of the frame's way (his sweeping post is off the stations). Timing: the gem is read on held
+// visual clock phases (S.gemRanges, P5-086: the kento's and the hall's candles flutter, so one held step read the kento
+// break anywhere from 0.405 to 0.509), shots hold the region's visual clock, so two builds log the same numbers.
+// 1. The light gem at the stealth stations: `region('lightAt', {pos})` (S.gemRanges), logged `gem fog <kind> <station> <value>` and
+//    returned in summary.gems: a tunnel station at its brightest phase, a lit one at its darkest. FAILS when a tunnel station (both sections away from the break: the stepping slabs, the
 //    south sill, the squeeze gaps) reads 0.15 or more, or a lantern pool (the kento's in the break, under the festival
 //    lanterns, the hall's two lanterns on the podium) or the offering table's top reads 0.35 or less. The forecourt, the
 //    stone lanterns' sides, the ema rail, the stoop, the eaves and the street are logged only.
@@ -57,13 +58,14 @@ const NIGHT = {
   ],
 };
 
-/** Gems at a list of stations on the held step now: {id: value}. */
-function gemsOf(list) {
+/** Gems at a list of stations over the held phases (`ranges`, from S.gemRanges), each at `side` ('min' or 'max'). */
+function gemsOf(list, ranges, side) {
   const out = {};
   for (const [id, p] of list) {
+    const r = ranges[id];
+    out[id] = r ? r[side] : null;
     const d = D.region('lightInfo', { pos: p });
-    out[id] = d ? d.level : null;
-    note(`  ${id} [${p.join(', ')}]: level ${d && d.level}, ambient ${d && d.ambient}, sky ${d && d.sky}`);
+    note(`  ${id} [${p.join(', ')}]: level ${r && r[side]} (min ${r && r.min} max ${r && r.max}), ambient ${d && d.ambient}, sky ${d && d.sky}`);
   }
   return out;
 }
@@ -111,14 +113,13 @@ try {
   await S.until('the shrine at night in fog', () => D.state().region === 'inari_shrine' && grounded(), 20);
   await S.waitSim(0.3);
 
-  // ---- 1. Gems on one held step.
-  await S.holdNow();
+  // ---- 1. Gems over the held candle phases: tunnel stations at their brightest, lit ones at their darkest.
   note(`fog ambient (open sky) ${D.region('lightInfo').ambient}`);
-  gems.fog = { dark: gemsOf(NIGHT.dark), lit: gemsOf(NIGHT.lit), logged: gemsOf(NIGHT.logged) };
-  S.release();
+  const ranges = await S.gemRanges([...NIGHT.dark, ...NIGHT.lit, ...NIGHT.logged]);
+  gems.fog = { dark: gemsOf(NIGHT.dark, ranges, 'max'), lit: gemsOf(NIGHT.lit, ranges, 'min'), logged: gemsOf(NIGHT.logged, ranges, 'max'), ranges };
   for (const [id, v] of Object.entries(gems.fog.dark)) if (!(v < 0.15)) bad.push(`fog tunnel ${id} ${v} (want under 0.15)`);
   for (const [id, v] of Object.entries(gems.fog.lit)) if (!(v > 0.35)) bad.push(`fog lit ${id} ${v} (want over 0.35)`);
-  for (const kind of ['dark', 'lit', 'logged']) for (const [id, v] of Object.entries(gems.fog[kind])) note(`gem fog ${kind} ${id} ${v}`);
+  for (const kind of ['dark', 'lit', 'logged']) for (const [id, v] of Object.entries(gems.fog[kind])) note(`gem fog ${kind} ${id} ${v} (min ${ranges[id].min} max ${ranges[id].max})`);
   if (bad.length) return fail(`gem: ${bad.join('; ')}`);
 
   // ---- 2. Sound.

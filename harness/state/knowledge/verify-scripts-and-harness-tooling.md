@@ -22,3 +22,4 @@
 - A gem check near a flickering light is only stable on held visual clock phases; S.holdNow() freezes whatever phase the load happened to end on (P5-084).
 - A wait loop of pgrep -f "verify.mjs" matches its own zsh command line and never ends; write the pattern as "node harness/bin/(verify|...)" (P5-085).
 - npm run build runs tsc on the tests; for experiment builds with a changed export use npx vite build. Vite output hashes are not reproducible across rebuilds of the same source (P5-085).
+- The back alley at dusk: the M16 van's stealth beam runs on its own schedule (14 to 22 s apart, 6 s long), so a free gem read on the alley floor can land in a pass (0.72) (P5-086).

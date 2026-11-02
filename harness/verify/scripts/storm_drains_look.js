@@ -4,7 +4,7 @@
 // 1. The light gem at the stealth stations: `region('lightInfo', {pos})`, logged `gem clear <kind> <station> <value>` and
 //    returned in summary.gems. The lighters' gem intensity follows their candle flicker (about 0.81 to 1.19 of full, by
 //    the region's visual clock), so one free read swings with the sim time the load happened to end on (P5-084: the junk
-//    ledge read 0.2949 once, 0.318 most runs). The gem is read at GEM_PHASES held clock phases instead, all stations on
+//    ledge read 0.2949 once, 0.318 most runs). The gem is read at 100 held clock phases instead (S.gemRanges), all stations on
 //    each phase: a dark station is judged at its brightest phase, a lit one at its darkest, so the margin never depends on
 //    the phase and every run reads the same numbers. FAILS when a dark station (route B's shelf spots wait_a and wait_b,
 //    the shelf's gap, the bank's west side between the towers, the tunnel behind the junk) peaks at 0.25 or more (Lit), or
@@ -61,29 +61,9 @@ const STATIONS = {
   ],
 };
 
-/** Held visual clock phases the gem is read at (P5-084): 3.7 s in 0.037 s steps, over five of the candle flicker's
- * slowest cycles (sin(9.1 t), 0.69 s) and finer than its fastest (sin(41.3 t), 0.15 s). */
-const GEM_PHASES = Array.from({ length: 100 }, (_, i) => 10 + i * 0.037);
-
-/** Each station's gem over the held phases: {min, max} (all stations on one phase between two frames). */
-async function gemRanges(list) {
-  const out = {};
-  for (const [id] of list) out[id] = { min: null, max: null };
-  for (const at of GEM_PHASES) {
-    D.region('visualClock', { at });
-    // A sim step or two so the region's update sets the lights' gem intensity at the held phase.
-    await S.waitSim(0.04);
-    for (const [id, p] of list) {
-      const d = D.region('lightInfo', { pos: p });
-      if (!d) continue;
-      const o = out[id];
-      o.min = o.min === null ? d.level : Math.min(o.min, d.level);
-      o.max = o.max === null ? d.level : Math.max(o.max, d.level);
-    }
-  }
-  D.region('visualClock', { at: null });
-  return out;
-}
+// The gem is read on held visual clock phases with `S.gemRanges` (lib/sim.js, P5-086; P5-084 first did it here): its
+// default 100 phases over 3.7 s cover five of the candle flicker's slowest cycles (sin(9.1 t), 0.69 s) and are finer than
+// its fastest (sin(41.3 t), 0.15 s). All stations are read on each phase.
 
 async function shotAt(name, v) {
   if (!D.region('cameraPlace', { feet: v.feet, yaw: v.yaw, pitch: v.pitch ?? 0.12 })) throw new Error(`${name}: cameraPlace failed`);
@@ -151,7 +131,7 @@ try {
 
   // ---- 1. Gems over the held flicker phases: dark stations at their brightest, lit ones at their darkest.
   note(`clear ambient ${D.region('lightInfo').ambient}`);
-  const ranges = await gemRanges([...STATIONS.dark, ...STATIONS.lit, ...STATIONS.logged]);
+  const ranges = await S.gemRanges([...STATIONS.dark, ...STATIONS.lit, ...STATIONS.logged]);
   const pick = (list, key) => Object.fromEntries(list.map(([id]) => [id, ranges[id][key]]));
   gems.clear = { dark: pick(STATIONS.dark, 'max'), lit: pick(STATIONS.lit, 'min'), logged: pick(STATIONS.logged, 'max'), ranges };
   for (const kind of ['dark', 'lit', 'logged']) for (const [id] of STATIONS[kind]) note(`gem clear ${kind} ${id} ${kind === 'lit' ? ranges[id].min : ranges[id].max} (min ${ranges[id].min} max ${ranges[id].max})`);

@@ -70,6 +70,44 @@
     await holdAt(h.t);
     return true;
   }
+
+  /** P5-086: 100 visual clock phases 0.037 s apart from 10 s: five of the candle flutter's slowest cycles (sin(9.1 t),
+   * 0.69 s), finer than its fastest (sin(41.3 t), 0.15 s). `gemPhases(n, step, from)` for other lights. */
+  const gemPhases = (n = 100, step = 0.037, from = 10) => Array.from({ length: n }, (_, i) => from + i * step);
+  /**
+   * P5-086: the light gem at stations near a light that moves with the region's visual clock (a candle's flutter, the
+   * alley TV, the M16 van's scheduled pass). One free read (or `holdNow` then a read) lands on whatever phase the load
+   * happened to end on (P5-084: storm_drains_look flaked), so this holds the visual clock at each of `o.phases` (default
+   * `gemPhases()`), lets `o.settle` of sim run (0.04: the region's update sets the lights' gem intensity at the held phase)
+   * and reads `region('lightAt', {pos})` at every station of `list` ([id, pos] pairs) on that phase. A phase where
+   * `o.keep()` returns false is skipped (the van mid pass). Returns {id: {min, max, minAt, maxAt, n}}: judge a dark station
+   * at its max and a lit one at its min, so the margin never depends on the phase. The visual clock's hold is put back.
+   */
+  async function gemRanges(list, o = {}) {
+    const phases = o.phases ?? gemPhases();
+    const settle = o.settle ?? 0.04;
+    const prev = D.region('visualClock', {});
+    const out = {};
+    for (const [id] of list) out[id] = { min: null, max: null, minAt: null, maxAt: null, n: 0 };
+    try {
+      for (const at of phases) {
+        D.region('visualClock', { at });
+        await waitSim(settle);
+        if (o.keep && !o.keep()) continue;
+        for (const [id, p] of list) {
+          const v = D.region('lightAt', { pos: p });
+          if (typeof v !== 'number') continue;
+          const r = out[id];
+          if (r.min === null || v < r.min) { r.min = v; r.minAt = at; }
+          if (r.max === null || v > r.max) { r.max = v; r.maxAt = at; }
+          r.n++;
+        }
+      }
+    } finally {
+      D.region('visualClock', { at: prev && typeof prev.held === 'number' ? prev.held : null });
+    }
+    return out;
+  }
   /**
    * A fresh start for a lockstep script (P2-155). The steps a scenario runs before its script (a waitFor polled every 200
    * ms, the start shot) are wall clock, and an idle rat creeps 0.1 mm a step for seconds after a spawn, so a script that
@@ -272,5 +310,5 @@
     window.__scriptProgress = { n: (prev && prev.n ? prev.n : 0) + 1, at: Date.now(), label: String(label).slice(0, 120) };
   }
 
-  return { D, clock, frames, until, waitSim, hold, holdAt, holdNow, release, freshStart, simPress, press, key, shot, subtitleCovers, uiBusy, uiIdle, where, retryParts, controlBack, cardSkip, progress };
+  return { D, clock, frames, until, waitSim, hold, holdAt, holdNow, gemPhases, gemRanges, release, freshStart, simPress, press, key, shot, subtitleCovers, uiBusy, uiIdle, where, retryParts, controlBack, cardSkip, progress };
 })()

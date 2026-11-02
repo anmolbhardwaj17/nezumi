@@ -3,6 +3,10 @@
 //    is started with region('lightMotion', {trigger}) (staging, as the light motion scenarios do). The rat waits on the
 //    floor in the beam's path (cameraPlace, then nothing but reads): `state().player.light` (the 10 Hz gem) and
 //    region('lightAt') are logged before the pass (dark), at the pass's brightest (lit) and after it (dark again).
+//    P5-086: the van also passes on its own schedule (VAN_BEAM.every, 14 to 22 s apart, 6 s long, by the region's visual
+//    clock) and the TV over the alley flickers, so a free read before or after could land in a scheduled pass (the gem
+//    there reads 0.66). The dark readings are taken on held visual clock phases with the van at rest (S.gemRanges over
+//    150 phases, 9 s: the TV's slowest cycle), judged at the brightest of them; the 10 Hz gem is read held on that phase.
 // 2. Shots at rat height (cameraPlace: the real follow camera, the rat in frame): ba_m16_van (the van's headlights in the
 //    mouth, mid pass), ba_m16_nest_1 to _4 (each pup nest: under the stairs, behind the trash bags, in the beer crate, by
 //    the gas meters), ba_m16_bait (a laid bait box by the meter box).
@@ -17,6 +21,28 @@ const fail = (reason, extra = {}) => ({ ok: false, reason, log, summary: extra }
 const SWEEP = 'kujo_van_headlights';
 const r3 = (n) => Math.round(n * 1000) / 1000;
 const sweep = () => (D.region('lightMotion').sweeps || []).find((s) => s.id === SWEEP);
+/** The van at rest (no scheduled or triggered pass shining) on the current visual clock. */
+const vanAtRest = () => {
+  const s = sweep();
+  const v = D.region('pestVan');
+  return !(s && s.active) && !(v && v.level > 1e-3);
+};
+/**
+ * The gem at `station` between passes: the brightest of 150 held visual clock phases from 0.5 s ahead (0.061 s apart)
+ * on which the van is at rest, then the rat's 10 Hz gem read with the clock held on that phase.
+ */
+async function darkGem(station) {
+  const t = S.clock().t;
+  const r = (await S.gemRanges([['station', station]], { phases: S.gemPhases(150, 0.061, t + 0.5), keep: vanAtRest })).station;
+  if (!(r.n >= 30)) throw new Error(`only ${r.n} held phases with the van at rest`);
+  D.region('visualClock', { at: r.maxAt });
+  await S.waitSim(0.3);
+  const gem = r3(D.state().player.light);
+  const rest = vanAtRest();
+  D.region('visualClock', { at: null });
+  if (!rest) throw new Error(`the van is not at rest on the held phase ${r.maxAt}`);
+  return { gem, at: r.max, min: r.min, phase: r3(r.maxAt), phases: r.n };
+}
 async function place(feet, yaw, pitch, camYaw) {
   if (!D.region('cameraPlace', { feet, yaw, pitch, ...(camYaw !== undefined ? { camYaw } : {}) })) throw new Error(`cameraPlace failed at ${JSON.stringify(feet)}`);
   await S.waitSim(0.6);
@@ -38,8 +64,8 @@ try {
   const STATION = [19.0, 0, -0.45];
   await place(STATION, -P / 2, 0.15);
   await S.waitSim(0.5);
-  const before = { gem: r3(D.state().player.light), at: D.region('lightAt', { pos: STATION }) };
-  note(`before the pass: gem ${before.gem}, lightAt ${before.at}, van ${JSON.stringify(D.region('pestVan'))}`);
+  const before = await darkGem(STATION);
+  note(`before the pass: gem ${before.gem}, lightAt ${before.at} (held phases ${before.phases}, ${before.min} to ${before.at}), van ${JSON.stringify(D.region('pestVan'))}`);
   D.region('lightMotion', { trigger: SWEEP });
   let peak = { gem: 0, at: 0, u: 0, cd: 0 };
   let vanShot = false;
@@ -55,8 +81,8 @@ try {
   }
   note(`in the pass (brightest gem): ${JSON.stringify(peak)}`);
   await S.waitSim(1.0);
-  const after = { gem: r3(D.state().player.light), at: D.region('lightAt', { pos: STATION }) };
-  note(`after the pass: gem ${after.gem}, lightAt ${after.at}`);
+  const after = await darkGem(STATION);
+  note(`after the pass: gem ${after.gem}, lightAt ${after.at} (held phases ${after.phases}, ${after.min} to ${after.at})`);
 
   // ---- 2. Shots. The van mid pass from rat height down the alley (the headlights in the mouth).
   await place([18.6, 0, -0.15], P / 2 + 0.05, 0.08);
@@ -109,5 +135,6 @@ try {
 } catch (e) {
   return { ok: false, reason: String(e && e.message ? e.message : e), log };
 } finally {
+  D.region('visualClock', { at: null });
   D.hud(true);
 }

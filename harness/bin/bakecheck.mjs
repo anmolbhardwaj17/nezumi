@@ -1,13 +1,16 @@
 #!/usr/bin/env node
 // P2B-006 bake check: what the baked light costs on the GPU, on one page per preset at DPR 2 (1280 x 720 CSS), the pinned
 // den perf view of den_medium_dpr2 / den_high_dpr2.
-//   node harness/bin/bakecheck.mjs [--region den|<id> (its poses.json perf view)] [--time night] [--presets medium,high] [--no-build] [--rounds 2] [--max-load 4] [--split]
+//   node harness/bin/bakecheck.mjs [--region den|<id> (its poses.json perf view)] [--time night] [--presets medium,high] [--no-build] [--reps 9] [--max-load 4] [--max-spread 0.04] [--split]
 // --split also measures the split geometry with the plain materials (where the cost is: triangles or shader).
 // The page is opened with ?bakeab=1 (the build keeps its original geometry), then the stable GPU cost (perf.gpuCost.ms,
-// P2B-102, never the raw timer p95) is measured with the bake on, removed (region('bake', {op: 'remove'}): the original
-// geometry and the plain programs), on again, and so on for --rounds; the delta is mean(on) - mean(off) on the same page
-// and frame. Also prints draw calls, triangles, programs, texture MB and the light gem in each state, and the TECH
-// "Lighting standard (P2B)" cap (0.2 ms Medium and High). Measure with no other harness run going.
+// P2B-102, never the raw timer p95; a sample with a disturbed bench is taken again) is measured in --reps interleaved reps on the same page: each rep measures the bake on
+// and removed (region('bake', {op: 'remove'}): the original geometry and the plain programs), the order turned every rep
+// (on off, off on, ...). P5-087: the cap is judged on the median of the per rep differences on minus off (bakejudge.mjs;
+// P5-085 resolved about 0.01 ms this way at load 3 to 6, where one old reading swung 0.1 ms), with their spread (IQR) and
+// the 1 minute load printed; a load over --max-load at any sample or a spread over --max-spread is NOISY, not judged.
+// Also prints draw calls, triangles, programs, texture MB and the light gem in each state, and the TECH "Lighting standard
+// (P2B)" cap (0.2 ms Medium and High). Measure with no other harness run going.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -15,21 +18,29 @@ import { execSync } from 'node:child_process';
 import { H, cliArgs, writeJSON, nowISO, git } from './lib.mjs';
 import { npmRun, startServer, launch, openPage, waitReady, runStep, debugCall } from './browser.mjs';
 import { measureGpuCost } from './gpucost.mjs';
+import { BAKE_JUDGE_DEFAULTS, judgeBake, judgeText, pairedDiffs, repOrder } from './bakejudge.mjs';
 
 const USAGE = `bakecheck: the baked light's GPU cost on its pinned perf view at DPR 2, per preset (cap 0.2 ms).
-  node harness/bin/bakecheck.mjs [--region den|<id>] [--time night] [--presets medium,high] [--rounds 2] [--split] [--no-build] [--max-load 4]
-  --region <id>   that region's poses.json perf view (default den)
-  --split         also measure the split geometry with the plain materials
-  --help          print this and exit
-Builds unless --no-build. Writes harness/look_proof/bake/bakecheck_<region>_<time>.json.`;
+  node harness/bin/bakecheck.mjs [--region den|<id>] [--time night] [--presets medium,high] [--reps 9] [--split] [--no-build] [--max-load 4] [--max-spread 0.04]
+  --region <id>     that region's poses.json perf view (default den)
+  --reps N          interleaved on/off reps per preset (default 9, at least 3; --rounds is the old name)
+  --split           also measure the split geometry with the plain materials in each rep
+  --max-load N      a 1 minute load over N at any sample makes the preset NOISY (default 4)
+  --max-spread MS   an IQR of the paired differences over MS makes it NOISY (default 0.04)
+  --help            print this and exit
+The cap is judged on the median of the per rep differences (on minus off). Exit 1 when a preset is OVER, 2 when none is
+OVER but one is NOISY. Builds unless --no-build. Writes harness/look_proof/bake/bakecheck_<region>_<time>.json.`;
 // P5-057: --help or an unknown flag prints the usage and exits before anything builds or writes.
-const args = cliArgs(process.argv.slice(2), ['region', 'time', 'presets', 'rounds', 'split', 'no-build', 'max-load'], USAGE);
+const args = cliArgs(process.argv.slice(2), ['region', 'time', 'presets', 'reps', 'rounds', 'split', 'no-build', 'max-load', 'max-spread'], USAGE);
 const region = String(args.region || 'den');
 const time = String(args.time || 'night');
 const presets = String(args.presets || 'medium,high').split(',');
-const rounds = Math.max(1, Number(args.rounds || 2));
-const maxLoad = Number(args['max-load'] ?? 4);
+const reps = Math.max(BAKE_JUDGE_DEFAULTS.minReps, Number(args.reps ?? args.rounds ?? 9));
+const maxLoad = Number(args['max-load'] ?? BAKE_JUDGE_DEFAULTS.maxLoad);
+const maxSpread = Number(args['max-spread'] ?? BAKE_JUDGE_DEFAULTS.maxSpread);
 const CAP = { medium: 0.2, high: 0.2 };
+/** A sample whose bench pairs spread more than this (relative, gpucost.mjs) is measured again (P5-087). */
+const BENCH_RETRY = 0.03;
 /**
  * The pinned view: the den perf view, or (P5-008) for another `--region` its pinned perf view in harness/look_proof/poses.json
  * (perf.views, by id or region), so a region look pass measures its own bake where the camera sees it.
@@ -62,8 +73,9 @@ async function main() {
   const { browser, gl } = await launch();
   const out = { measuredAt: nowISO(), commit: git('rev-parse --short HEAD') || null, gl: gl.renderer, region, time, view: VIEW, loadAtStart: r3(os.loadavg()[0]), otherRuns: otherRuns(), presets: {} };
   console.log(`bakecheck: ${region} ${time}, ${gl.renderer}, load ${out.loadAtStart}${out.otherRuns.length ? `, other runs: ${out.otherRuns.length}` : ''}`);
-  if (out.loadAtStart > maxLoad) console.log(`bakecheck: WARNING load ${out.loadAtStart} over ${maxLoad}: the numbers are noisy`);
+  if (out.loadAtStart > maxLoad) console.log(`bakecheck: load ${out.loadAtStart} over --max-load ${maxLoad} at the start: a sample over it makes the preset NOISY`);
   let over = false;
+  let noisy = false;
   try {
     for (const preset of presets) {
       const { page, log } = await openPage(browser, `${server.url}index.html?debug=1&verify=1&bakeab=1&quality=${preset}`, { width: 1280, height: 720, dpr: 2 });
@@ -89,44 +101,91 @@ async function main() {
       const ctx = { page, shotsDir: H('reports', 'shots'), shots: [], perf: null };
       const placed = await call('region', ['cameraPlace', VIEW]);
       if (!placed.ok) throw new Error(placed.error);
+      const loads = [];
+      // One sample: the stable GPU cost in the current state; the first sample of a state also takes the frame's numbers.
+      const firstOf = {};
       const sample = async (label) => {
         await runStep(ctx, { settle: 0.8 });
-        const cost = await measureGpuCost((name, a) => debugCall(page, name, a, 60000));
-        const r = await runStep(ctx, { perf: 1500 });
-        if (!r.ok) throw new Error(r.error);
-        const p = ctx.perf;
-        const mem = (await call('region', ['memory'])).value;
-        const light = await page.evaluate(() => window.__nezumi.debug.region('lightResample'));
-        const row = { label, gpuCost: cost.ms ?? null, spread: cost.spread ?? null, drawCalls: p.drawCalls, triangles: p.triangles, programs: mem?.programs ?? null, textureMB: r3(p.textureMB || 0), light };
-        console.log(`  ${preset} ${label}: cost ${row.gpuCost} ms (spread ${row.spread}), ${row.drawCalls} calls, ${row.triangles} tris, ${row.programs} programs, ${row.textureMB} MB tex, light ${row.light}`);
+        loads.push(r3(os.loadavg()[0]));
+        // A measurement whose own bench pairs disagree (spread over BENCH_RETRY, a hitch on the machine) is taken again,
+        // up to twice; the steadiest one counts.
+        let cost = await measureGpuCost((name, a) => debugCall(page, name, a, 60000));
+        let tries = 1;
+        while (tries < 3 && !(cost.spread != null && cost.spread <= BENCH_RETRY)) {
+          const again = await measureGpuCost((name, a) => debugCall(page, name, a, 60000));
+          tries++;
+          if (again.ms != null && (cost.ms == null || (again.spread ?? 9) < (cost.spread ?? 9))) cost = again;
+        }
+        const row = { label, gpuCost: cost.ms ?? null, spread: cost.spread ?? null, tries, load: loads[loads.length - 1] };
+        if (!firstOf[label]) {
+          const r = await runStep(ctx, { perf: 1500 });
+          if (!r.ok) throw new Error(r.error);
+          const p = ctx.perf;
+          const mem = (await call('region', ['memory'])).value;
+          const light = await page.evaluate(() => window.__nezumi.debug.region('lightResample'));
+          Object.assign(row, { drawCalls: p.drawCalls, triangles: p.triangles, programs: mem?.programs ?? null, textureMB: r3(p.textureMB || 0), light });
+          firstOf[label] = row;
+        }
+        console.log(`  ${preset} ${label}: cost ${row.gpuCost} ms (bench spread ${row.spread}${tries > 1 ? `, ${tries} tries` : ''}), load ${row.load}${row.drawCalls != null ? `, ${row.drawCalls} calls, ${row.triangles} tris, ${row.programs} programs, ${row.textureMB} MB tex, light ${row.light}` : ''}`);
         return row;
       };
-      const rows = [await sample('on')];
-      if (args.split) {
-        // Where the cost is: the material patch off, the split geometry kept (`{op: 'shader'}`).
-        await call('region', ['bake', { op: 'shader', on: false }]);
-        rows.push(await sample('geometry_only'));
-        await call('region', ['bake', { op: 'shader', on: true }]);
-        rows.push(await sample('on'));
-      }
-      for (let i = 0; i < rounds; i++) {
-        if (!(await call('region', ['bake', { op: 'remove' }])).value) throw new Error('remove failed');
-        rows.push(await sample('off'));
-        if ((await call('region', ['bake', { op: 'reapply' }])).value !== 'applied') throw new Error('reapply failed');
-        rows.push(await sample('on'));
-      }
-      const mean = (l) => {
-        const v = rows.filter((r) => r.label === l && r.gpuCost != null).map((r) => r.gpuCost);
-        return v.reduce((a, b) => a + b, 0) / Math.max(1, v.length);
+      // States and how to enter and leave each; the bake starts applied ('on').
+      const enter = {
+        on: async () => {},
+        geometry_only: async () => call('region', ['bake', { op: 'shader', on: false }]),
+        off: async () => {
+          if (!(await call('region', ['bake', { op: 'remove' }])).value) throw new Error('remove failed');
+        },
       };
-      const delta = r3(mean('on') - mean('off'));
-      const cap = CAP[preset] ?? 0.2;
-      const on = rows.find((r) => r.label === 'on');
-      const off = rows.find((r) => r.label === 'off');
-      const res = { rows, delta, cap, ok: delta <= cap, sameCalls: on.drawCalls === off.drawCalls, samePrograms: on.programs === off.programs, sameTextureMB: on.textureMB === off.textureMB, addedTriangles: on.triangles - off.triangles, consoleErrors: log.errors.slice(0, 3) };
+      const leave = {
+        on: async () => {},
+        geometry_only: async () => call('region', ['bake', { op: 'shader', on: true }]),
+        off: async () => {
+          if ((await call('region', ['bake', { op: 'reapply' }])).value !== 'applied') throw new Error('reapply failed');
+        },
+      };
+      const states = args.split ? ['on', 'geometry_only', 'off'] : ['on', 'off'];
+      const rows = [];
+      const by = Object.fromEntries(states.map((k) => [k, []]));
+      for (let i = 0; i < reps; i++) {
+        for (const k of repOrder(states, i)) {
+          await enter[k]();
+          const row = await sample(k);
+          row.rep = i;
+          rows.push(row);
+          by[k][i] = row.gpuCost;
+          await leave[k]();
+        }
+      }
+      const judged = judgeBake(pairedDiffs(by.on, by.off), CAP[preset] ?? 0.2, loads, { maxLoad, maxSpread });
+      const split = args.split
+        ? { shader: judgeBake(pairedDiffs(by.on, by.geometry_only), CAP[preset] ?? 0.2, loads, { maxLoad, maxSpread }), geometry: judgeBake(pairedDiffs(by.geometry_only, by.off), CAP[preset] ?? 0.2, loads, { maxLoad, maxSpread }) }
+        : null;
+      const on = firstOf.on;
+      const off = firstOf.off;
+      const res = {
+        rows,
+        ...judged,
+        delta: judged.median,
+        ok: judged.verdict === 'OK',
+        noisy: judged.verdict === 'NOISY',
+        split: split ? { shaderMedian: split.shader.median, shaderSpread: split.shader.spread, geometryMedian: split.geometry.median, geometrySpread: split.geometry.spread } : null,
+        sameCalls: on.drawCalls === off.drawCalls,
+        programsOn: on.programs,
+        programsOff: off.programs,
+        sameTextureMB: on.textureMB === off.textureMB,
+        addedTriangles: on.triangles - off.triangles,
+        consoleErrors: log.errors.slice(0, 3),
+      };
       out.presets[preset] = res;
-      if (!res.ok) over = true;
-      console.log(`  ${preset}: bake costs ${delta} ms (cap ${cap}) ${res.ok ? 'OK' : 'OVER'}; calls same ${res.sameCalls}, programs same ${res.samePrograms}, texture MB same ${res.sameTextureMB}, +${res.addedTriangles} triangles`);
+      if (judged.verdict === 'OVER') over = true;
+      if (judged.verdict === 'NOISY') noisy = true;
+      console.log(`  ${judgeText(preset, judged)}`);
+      if (split) console.log(`  ${preset} split: the shader patch ${split.shader.median} ms (spread ${split.shader.spread}), the split geometry ${split.geometry.median} ms (spread ${split.geometry.spread}), medians of paired differences`);
+      // P5-087: since P5-085 the bake patches only the materials a bake target draws with (plain variants stay for the
+      // rest), so the program counts on and off differ by design; this is a count, not a check.
+      const progs = on.programs === off.programs ? `programs ${on.programs} both` : `programs ${on.programs} on, ${off.programs} off (expected: the bake patches only its targets' materials, so each state compiles its own set)`;
+      console.log(`  ${preset}: draw calls ${on.drawCalls === off.drawCalls ? `${on.drawCalls} both` : `${on.drawCalls} on, ${off.drawCalls} off (DIFFER)`}, ${progs}, texture MB ${on.textureMB === off.textureMB ? 'same' : `${on.textureMB} on, ${off.textureMB} off (DIFFER)`}, +${res.addedTriangles} triangles`);
       await page.close();
     }
   } finally {
@@ -138,6 +197,7 @@ async function main() {
   writeJSON(file, out);
   console.log(`bakecheck: wrote ${path.relative(process.cwd(), file)} (load ${out.loadAtStart} to ${out.loadAtEnd})`);
   if (over) process.exitCode = 1;
+  else if (noisy) process.exitCode = 2;
 }
 
 main().catch((e) => {
