@@ -1793,3 +1793,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-02 13:33 [P5-089] added: verify.mjs ignores unknown --only names without a warning
 - 2026-11-02 15:11 [P7-133] added: Polish: M35 Evidence
 - 2026-11-02 15:11 [P5-089] start (attempt 1): verify.mjs ignores unknown --only names without a warning
+- 2026-11-02 15:21 [P5-089] done: cliguard.mjs: verify and flakecheck exit 2 before the build on an unknown scenario or mission name, a bare word or unknown flag, listing close matches; space separated --mission refused with the comma form; lib.mjs parseArgs booleans. Self-check: verify --only camera_jump suggests move_seq_camera_jump and exits 2; 9 cliguard tests; typecheck, 4128 tests, quick OK.

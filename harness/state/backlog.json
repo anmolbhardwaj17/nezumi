@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-02T09:41:41.960Z",
+  "updated": "2026-11-02T09:51:52.349Z",
   "phases": [
     {
       "id": "P0",
@@ -15003,11 +15003,14 @@
       "agent": "builder",
       "priority": 3,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-02T08:03:13.536Z",
-      "started": "2026-11-02T09:41:41.959Z"
+      "started": "2026-11-02T09:41:41.959Z",
+      "done": "2026-11-02T09:51:52.328Z",
+      "summary": "cliguard.mjs: verify and flakecheck exit 2 before the build on an unknown scenario or mission name, a bare word or unknown flag, listing close matches; space separated --mission refused with the comma form; lib.mjs parseArgs booleans. Self-check: verify --only camera_jump suggests move_seq_camera_jump and exits 2; 9 cliguard tests; typecheck, 4128 tests, quick OK.",
+      "commit": "982b2336"
     },
     {
       "id": "P7-133",
