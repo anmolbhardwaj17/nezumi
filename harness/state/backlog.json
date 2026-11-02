@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-02T07:34:12.408Z",
+  "updated": "2026-11-02T08:03:13.537Z",
   "phases": [
     {
       "id": "P0",
@@ -14835,11 +14835,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-31T21:12:32.265Z",
-      "started": "2026-11-02T06:27:26.871Z"
+      "started": "2026-11-02T06:27:26.871Z",
+      "done": "2026-11-02T08:03:13.431Z",
+      "summary": "heistSet cameraGuide frames a not-calm man within 3.9 m of the pad (yaw toward him, arm 0.95, pitch 0.08; cameraRig guideFrame eases in, look input releases it). Verifier on 03c15a64: koban_alarm_cam 64 samples, officer torso in frame in all 42 within 3 m, Haru whole in all, negative control fails, flakecheck 5/5, heist_lab and koban staff ok, 12 camera scenarios ok, 21/21 missions ok; north-wall plate keeps head and upper body in view.",
+      "commit": "68651400"
     },
     {
       "id": "P5-084",
@@ -14970,6 +14973,40 @@
       "done": "2026-11-02T07:34:12.346Z",
       "summary": "The renders were cheap (19 stems 0.57 s); vitest's deep toEqual on 600k-sample Float32Arrays cost about 0.5 s per stem. Test now compares bitwise (firstDiff over Uint32 views) and still proves pieces equal one go, repeatable, other seed differs (with a check that firstDiff finds it). Self-check: seed test 905 to 137 cu; npm test 3 runs in a row under a 2-page load, 4097 tests each, no watchdog kills; typecheck clean; quick OK.",
       "commit": "7e70ed69"
+    },
+    {
+      "id": "P7-132",
+      "phase": "P7",
+      "title": "Polish: keypad alarm camera swing",
+      "desc": "From the P5-083 verifier: when the officer comes within 3.9 m the pad camera yaw swings about 100 degrees in about 1.5 s (stick directions rotate if the player moves); slow the rate or lean less. On a north-wall plate the officer's belt and chest leave the top of the frame under 0.9 m; at 0.42 m on the default plate the chest is 48 px from the top.",
+      "accept": [
+        "koban_alarm_cam passes and the swing rate is quoted lower"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 4,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-02T08:03:13.493Z"
+    },
+    {
+      "id": "P5-089",
+      "phase": "P5",
+      "title": "verify.mjs ignores unknown --only names without a warning",
+      "desc": "From the P5-083 verifier: verify --only with a name that is not a scenario (camera_jump) runs nothing for it and prints no warning, so a check can silently not run. Make verify.mjs (and flakecheck) fail or warn loudly on unknown scenario or mission names, listing close matches.",
+      "accept": [
+        "verify --quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-02T08:03:13.536Z"
     }
   ]
 }
