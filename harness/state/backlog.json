@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-02T09:52:01.886Z",
+  "updated": "2026-11-02T10:27:19.364Z",
   "phases": [
     {
       "id": "P0",
@@ -13007,7 +13007,7 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "Cast from P5-002: no in-person speaker in M35 (Ginko handler, Denki radio, Mori and officers bark only). Emit events in M35.json _events.",
@@ -13016,7 +13016,10 @@
         "From the P5-019 verifier (Anmol wants clear steps): nothing tells the player an officer comes to check about 20 s after the gnaw; add a Ginko line or HUD hint on the ai:patrol check event ('Someone will check the cameras. Hide.'). Officers carry no visible flashlight indoors (draw budget), so the HUD eye is the only cone cue; Mori seated spots a rat crossing the office if he is not on his coffee run, so teach the coffee run timing."
       ],
       "created": "2026-10-29T09:15:36.399Z",
-      "started": "2026-11-02T07:34:12.407Z"
+      "started": "2026-11-02T07:34:12.407Z",
+      "done": "2026-11-02T10:27:19.274Z",
+      "summary": "M35 def, script, solution and routes (vent A and B entries, anyOf cameras and drawer, dark pad until the pair, 12-pull magnet collect, exit vent), 3 checkpoints, 3 cheese, stowProp host hook, magnet autopilot step, bucket hide spot, camera-check HUD warnings, coffee and alarm hints. Verifier on 9dbbc128: M35 3/3 (376 s, 0 detections, 32 lines, 0 absent), save cheese 60 S ghost magnet_charm, entry A and B ok, keypad wrongs and alarm quoted, seeded code 7395 only, framing 49/49 with negative control failing, flakecheck 5/5, 21/21 earlier missions and 21 koban, heist and hide scenarios ok.",
+      "commit": "8c1dfa62"
     },
     {
       "id": "P5-022",
@@ -15027,7 +15030,9 @@
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From the P5-021 verifier: label the two start arrows A and B or spawn facing the vents; the camera-check HUD warnings have no shot yet (add one to m35_entry_b); a large black shelf area fills the left of m35_beat4_pull."
+      ],
       "created": "2026-11-02T09:41:20.860Z"
     }
   ]
