@@ -74,6 +74,8 @@ import { FORT_ANCHORS } from '../../world/regions/storm_drains/fortLayout';
 import { koban } from '../../world/regions/koban/index';
 import { KOBAN_ANCHORS } from '../../world/regions/koban/layout';
 import { M35_MISSION } from '../defs/M35';
+import { M38_MISSION } from '../defs/M38';
+import { ledgeCheese, tankCheese, topsCheese } from './m38Routes';
 
 
 /**
@@ -380,6 +382,14 @@ const ROUTES: Record<string, Record<string, CheeseRoute>> = {
     // In the ledger room's north west corner beside the trunk pipe: west of the ledger (round it, never into it), then north.
     cheese_room: { region: 'storm_drains', start: 'ledger_room', steps: () => [goto([-0.4, -20.95], { tol: 0.06, timeout: 10 }), onto(at(M33_MISSION, 'cheese_room'), 10)] },
   },
+  M38: {
+    // On the locker tops over locker 20 (the tops line's lookout): from the tops' west end (up the bath towel), east along them.
+    cheese_tops: { region: 'sento', start: 'a_locker_top', steps: () => [...topsCheese().slice(0, -1), onto(at(M38_MISSION, 'cheese_tops'), 16)] },
+    // Behind the hot water tank in the boiler room (from boiler_room: east past the chopping block, round the tank's south).
+    cheese_tank: { region: 'sento', start: 'boiler_room', steps: () => [...tankCheese().slice(0, -1), onto(at(M38_MISSION, 'cheese_tank'), 8)] },
+    // On the storm drains' east ledge at its north end, a few steps north of the outflow pipe's mouth (sento_outflow).
+    cheese_ledge: { region: 'storm_drains', start: 'sento_outflow', steps: () => [...ledgeCheese().slice(0, -1), onto(at(M38_MISSION, 'cheese_ledge'), 8)] },
+  },
   M35: {
     // Under the interrogation table: a step north of the way across the room from vent B (vent_b_in, cp_entry).
     cheese_table: { region: 'koban', start: 'vent_b_in', steps: () => [goto([1.0, 8.95], { tol: 0.08, timeout: 10 }), onto(at(M35_MISSION, 'cheese_table'), 10)] },
@@ -501,7 +511,7 @@ const ROUTES: Record<string, Record<string, CheeseRoute>> = {
 /** P3-035: on the corridor's carton stack (pachinko route A's step down off the rack under the cable line's end). */
 const onStack = (w: World): boolean => grounded(w) && Math.abs(y(w) - 0.9) < 0.04;
 
-const MISSIONS = [M01_MISSION, M02_MISSION, M04_MISSION, M05_MISSION, M07_MISSION, M09_MISSION, M10_MISSION, M11_MISSION, M16_MISSION, M17_MISSION, M18_MISSION, M20_MISSION, M22_MISSION, M23_MISSION, M24_MISSION, M26_MISSION, M27_MISSION, M28_MISSION, M30_MISSION, M31_MISSION, M33_MISSION, M35_MISSION];
+const MISSIONS = [M01_MISSION, M02_MISSION, M04_MISSION, M05_MISSION, M07_MISSION, M09_MISSION, M10_MISSION, M11_MISSION, M16_MISSION, M17_MISSION, M18_MISSION, M20_MISSION, M22_MISSION, M23_MISSION, M24_MISSION, M26_MISSION, M27_MISSION, M28_MISSION, M30_MISSION, M31_MISSION, M33_MISSION, M35_MISSION, M38_MISSION];
 /** P3-031: a mission's own variant of a region, when it is not the one built under the region's id (M16's dusk alley). */
 const BUILD_OF: Record<string, Record<string, string>> = { M27: { back_alley: 'back_alley_dusk', rooftops: 'rooftops_all' }, M30: { rooftops: 'rooftops_all' }, M16: { back_alley: 'back_alley_dusk' }, M24: { ramen_kitchen: 'ramen_kitchen_past', back_alley: 'back_alley_past' }, M28: { den: 'den_past_m28' } };
 

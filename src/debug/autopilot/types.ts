@@ -19,7 +19,7 @@ export interface AutopilotDebug {
    * Read only: `anchorPos {name}`, `cameraYaw`, `aiState {id?}` (every guard: position, gaze yaw, state, meter, cone) and
    * `moveMetrics {start | stop}` (the movement probe: records the player every fixed step and summarises it).
    */
-  region(cmd: 'anchorPos' | 'cameraYaw' | 'aiState' | 'moveMetrics' | 'escort' | 'rivals' | 'cctv' | 'pupLine' | 'gadget' | 'swing' | 'crows' | 'slide' | 'gusts' | 'kitten' | 'shiro' | 'tail' | 'crowd' | 'rafts' | 'camp' | 'kobanStaff', args?: unknown): unknown;
+  region(cmd: 'anchorPos' | 'cameraYaw' | 'aiState' | 'moveMetrics' | 'escort' | 'rivals' | 'cctv' | 'pupLine' | 'gadget' | 'swing' | 'crows' | 'slide' | 'gusts' | 'kitten' | 'shiro' | 'tail' | 'crowd' | 'rafts' | 'camp' | 'kobanStaff' | 'ally' | 'marketCat', args?: unknown): unknown;
   /** Read only: `state`. */
   mission(cmd: 'state'): MissionFacts;
   timeScale(n: number): void;
@@ -110,6 +110,28 @@ export interface World {
    * when the next hall round starts and who walks it), or null outside the koban. A player learns the rhythm by watching.
    */
   staff?(): StaffSnapshot | null;
+  /** P5-024: read only snapshot of Ginko the ally (`region('ally')`: state, order, pips, place), or null without her. */
+  ally?(): AllySnapshot | null;
+  /** P5-024: read only snapshot of the region's hired market cats (`region('marketCat')`: state, place). */
+  marketCats?(): MarketCatSnapshot[];
+}
+
+/** P5-024: what `World.ally` reads (`region('ally')`, `AllySystem.info`): only what the bot needs. */
+export interface AllySnapshot {
+  state: string;
+  ally: string;
+  order: string;
+  pips: number;
+  pos: [number, number, number];
+  gap: number;
+}
+
+/** P5-024: what `World.marketCats` reads (`region('marketCat')`, `MarketCatInfo`): only what the bot needs. */
+export interface MarketCatSnapshot {
+  id: string;
+  state: string;
+  pos: [number, number, number];
+  yaw: number;
 }
 
 /** P4-031: what `World.tail` reads (`region('tail')`): only what the bot needs. */

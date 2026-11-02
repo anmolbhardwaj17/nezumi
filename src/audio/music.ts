@@ -64,6 +64,7 @@ export const MUSIC_IDS = [
   'mus_ch3_finale_sting',
   'mus_stealth_ch4_camp',
   'mus_heist_koban',
+  'mus_truce_tense',
 ] as const;
 
 /** P3-022: the fight loop (fight layer) and the rival chase loop (it takes the chase layer during a rival chase). */
@@ -243,6 +244,8 @@ export const REGION_CHAPTER_BEDS: Readonly<Record<string, { from: number; id: st
   storm_drains: { from: 4, id: 'mus_stealth_ch4_camp' },
   // P5-020: the police station is a heist from Chapter 4 (M35); M15's corner box (Chapter 2) keeps the chapter's bed.
   koban: { from: 4, id: 'mus_heist_koban' },
+  // P5-024: the bathhouse is the false truce from Chapter 4 (M38); M26's night in Chapter 3 keeps the chapter's bed.
+  sento: { from: 4, id: 'mus_truce_tense' },
 };
 
 /** P3-022: the mission bed: the region's own (REGION_BEDS, REGION_CHAPTER_BEDS) or the chapter's stealth bed. */

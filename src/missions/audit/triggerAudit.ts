@@ -101,6 +101,9 @@ export function auditMission(def: MissionDef, regions: Readonly<Record<string, R
     for (const l of reg.links) {
       if (!def.regions.includes(l.to) || !(l.via in reg.anchors) || seen.has(l.via)) continue;
       seen.add(l.via);
+      // P5-024: a link the mission's gate shuts whatever is done (M38 goes into the storm drains, never back) is never taken.
+      const all = { done: def.objectives.map((o) => o.id), active: [] as string[] };
+      if (def.travelGate && !def.travelGate({ to: l.to, via: l.via, pos: [0, 0, 0] }, all)) continue;
       const via = connectors.find((d) => d.ends.some((e) => e.region === rid && e.via === l.via));
       push({ mission: def.id, region: rid, kind: 'link', id: l.via, cls: 'zone', size: reg.linkRadius?.[l.via] ?? LINK_ENTER, note: `to ${l.to}${via ? ` (connector ${via.id})` : ''}${def.travelGate ? ', gated by the mission' : ''}` });
     }

@@ -4,7 +4,8 @@ import { EscortFollower, type FollowerOut, type LeaderFrame, type TrailRules, ty
 /**
  * Ginko, the ally escort (P5-023, GAME.md "Chapter 4 systems": Ally escort commands). Pure: the follow, the two commands,
  * the distract trip and the pips. She follows Haru's trail with the escort follower (P2-029) under her own rules (`ALLY`:
- * squeezes, hops up to 0.25 m, no climbs, no hangs, no balance lines, poles or cords), 0.8 to 1.6 m behind.
+ * squeezes, hops up to 0.25 m, slides down a gutter (P5-024), no climbs, no hangs, no balance lines, poles or cords), 0.8 to 1.6
+ * m behind.
  *
  *   order     `follow` or `wait` (the `ally_hold` toggle: Wait here holds her where she is, the trail keeps recording, and Follow
  *             walks her down it after Haru).
@@ -50,7 +51,7 @@ export const ALLY = {
 } as const;
 
 /** Her trail rules (`ALLY.hop`): squeezes and hops; no climb, hang or balance line (a pole, a cord, a cable). */
-export const ALLY_RULES: TrailRules = { climb: false, balance: false, minLineRadius: 1, hopUp: ALLY.hop.up, hopDown: ALLY.hop.down, hopFar: ALLY.hop.far, squeeze: true };
+export const ALLY_RULES: TrailRules = { climb: false, balance: false, minLineRadius: 1, hopUp: ALLY.hop.up, hopDown: ALLY.hop.down, hopFar: ALLY.hop.far, squeeze: true, slide: true };
 
 export type AllyOrder = 'follow' | 'wait';
 export type AllyState = 'follow' | 'wait' | 'blocked' | 'hide' | 'go' | 'rattle' | 'back' | 'hurt' | 'out';

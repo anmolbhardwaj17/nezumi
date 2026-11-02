@@ -446,7 +446,7 @@
     {
       "id": "CH4_bark_dobu_grunt_ch4_alert",
       "speaker": "dobu_grunt",
-      "text": "Runner! Get him before he gets the ledger!",
+      "text": "Runner! Get him! Nobody gets past us!",
       "emotion": "shouting",
       "trigger": "ai:alert",
       "voice": "vo_bark_dobu_grunt_ch4_alert",

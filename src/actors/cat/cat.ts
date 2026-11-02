@@ -510,6 +510,7 @@ export class CatSystem {
   /** P5-022: the hired market cats on their walkers (by walker id). */
   private readonly marketById = new Map<string, MarketCat>();
   private readonly offAmbush: () => void;
+  private readonly offTurn: () => void;
   /**
    * P4-008: the region's cat nav, built on first use from the factory the runtime sets (`BuiltRegion.catNav`): its clear
    * test casts rays at the colliders, and Rapier answers queries on new colliders only after the first physics step.
@@ -530,6 +531,10 @@ export class CatSystem {
     // P5-022: the ambush trigger springs every lurking market cat (or the one named).
     this.offAmbush = bus.on('cat:ambush', (e) => {
       for (const m of this.marketById.values()) if (!e.id || e.id === m.id) m.ambush();
+    });
+    // P5-024: a market cat turned for good (M38): it rests at its new post and no longer hunts the rat.
+    this.offTurn = bus.on('cat:turn', (e) => {
+      for (const m of this.marketById.values()) if (!e.id || e.id === m.id) m.brain.turn(e.post ?? null);
     });
   }
 
@@ -819,6 +824,7 @@ export class CatSystem {
     for (const m of this.marketById.values()) m.dispose();
     this.marketById.clear();
     this.offAmbush();
+    this.offTurn();
     for (const w of this.walkersById.values()) w.dispose();
     this.walkersById.clear();
   }

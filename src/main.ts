@@ -375,6 +375,7 @@ async function boot(): Promise<void> {
           ...(o.pips !== undefined ? { pips: o.pips } : {}),
           ...(o.commands !== undefined ? { commands: o.commands } : {}),
           ...(o.order ? { order: o.order } : {}),
+          ...(o.nav ? { nav: true } : {}),
         });
       },
       allyAct: (op) => regions.allyAct(op),

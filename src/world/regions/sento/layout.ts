@@ -7,6 +7,7 @@ import type { SlidePath } from '../../../systems/slide';
 import type { SmokeVolume } from '../../../systems/hazards';
 import type { FlowZone } from '../../../systems/water';
 import type { Surface } from '../../../systems/noise';
+import { floorRects, type CatNavSpec } from '../../nav/catNav';
 
 /**
  * Matsu-no-yu, the old public bathhouse (regions.json "sento", P4-024), night. Every number of the layout, meters, world space.
@@ -124,6 +125,11 @@ export const woodZ = (k: number): [number, number] => [WOOD_STACK.z0 + k * WOOD_
 export const PIPE = { r: 0.03, z: 0.25, x0: LOCKERS_X1 + 0.005, x1: BOILER.x0 + 0.25, top: LOCKERS.top + 0.005, riserX: LOCKERS_X1 + 0.035, riserZ: 0.05 } as const;
 export const PIPE_Y = PIPE.top - PIPE.r;
 export const PIPE_HOLE = { z0: 0.06, z1: 0.44, y0: 1.7, y1: 2.12 } as const;
+/**
+ * P5-024 (M38): the staff door from the bath hall's east aisle into the boiler room: a doorway in the east wall (z span, its
+ * head), its wooden sliding door slid most of the way open (`gap`, m, wide enough for the follow camera): the rats' way in and out on foot.
+ */
+export const BOILER_DOOR = { z0: 6.35, z1: 7.1, h: 1.95, gap: 0.6 } as const;
 /** The sump pit: floor at -1.1, steps down its south side (east part), the drain chute in from the west, the outflow east. */
 export const PIT = { x0: W_EAST.x1, x1: 13.4, z0: 8.35, z1: 11.6, floor: -1.1 } as const;
 export const PIT_STEPS = { x0: 12.1, x1: PIT.x1, tread: 0.25, rise: 0.22, n: 4 } as const;
@@ -235,6 +241,21 @@ export const SENTO_ANCHORS: Record<string, Anchor> = {
   att_door: A(7.0, 0, 4.4, 0),
   att_hall: A(8.9, 0, 6.3, 0),
   att_bath: A(4.6, 0, 9.25, 0),
+  // P5-024 (M38): the staff door's gap (hall side and boiler room side), the meeting spots in the boiler room.
+  door_hall: A(W_EAST.x0 - 0.35, 0, BOILER_DOOR.z1 - BOILER_DOOR.gap / 2, HALF_PI, 0.15),
+  door_boiler: A(W_EAST.x1 + 0.3, 0, BOILER_DOOR.z1 - BOILER_DOOR.gap / 2, -HALF_PI, 0.15),
+  /** Ginko beside boiler_room at the meeting; the hired market cat's lurk spot behind the tank, its post guarding the door, its rest by the firebox. */
+  m38_ginko_start: A(1.05, 0, 3.0, HALF_PI, 0.15),
+  /** The bath hall's side of the glass door, on the duckboard (M38's changing room step). */
+  m38_glass_in: A(7.0, DUCKBOARD.top, (DUCKBOARD.z0 + DUCKBOARD.z1) / 2, 0, 0.15),
+  m38_ginko: A(13.3, 0, 4.15, Math.PI, 0.1),
+  /** On the sump's floor past the drain slide's foot, facing the outflow (M38's checkpoint at the sump). */
+  m38_sump: A(12.4, PIT.floor, CHANNEL.z, HALF_PI, 0.1),
+  /** Haru at boiler_room turned to face the door (the trap cutscene's last shot hands over facing the threat). */
+  m38_haru_turn: A(12.9, 0, 4.0, 0, 0.1),
+  m38_cat_lurk: A(13.75, 0, 6.05, 0),
+  m38_cat_post: A(12.3, 0, 6.1, -0.88),
+  m38_cat_rest: A(11.7, 0, 1.0, HALF_PI),
   // Sitters: the floor spot under each one's hips (seat_bench on the bench, seat_bath on the bath's step, seat_mori's stool).
   seat_bench: A((BENCH.x0 + BENCH.x1) / 2, 0, (BENCH.z0 + BENCH.z1) / 2, 0),
   seat_bath: A(3.6, BATH.floor, (BATH_IN.z0 + BATH.step.z1) / 2, 0),
@@ -356,3 +377,23 @@ export const ROUTES: Record<'A' | 'B', Route> = {
     ],
   },
 };
+
+// ---- P5-024 the boiler room's cat nav (M38's hired market cat) ---------------------------------------------------------
+
+/** A cat's body clearance off walls and solids (m), as shiro_lab's. */
+const CAT_CLEAR = 0.14;
+/**
+ * Where a moving cat's feet may be in the boiler room (`BuiltRegion.catNav`): its floor south of the sump, round the boiler,
+ * the firewood, the chopping block, the hot water tank and the crate of scrap lumber. The cat never leaves the room.
+ */
+export function sentoCatNav(): CatNavSpec {
+  const B = BOILER;
+  const holes = [
+    { min: [B.x0, B.z0] as const, max: [B.x1, B.z1] as const },
+    { min: [WOOD_STACK.x0, WOOD_STACK.z0] as const, max: [WOOD_STACK.x1, woodZ(WOOD_STACK.tops.length - 1)[1]] as const },
+    { min: [13.82, 2.82] as const, max: [14.18, 3.18] as const },
+    { min: [13.95, 5.15] as const, max: [14.85, 6.05] as const },
+    { min: [14.1, 7.35] as const, max: [14.7, 7.85] as const },
+  ];
+  return { surfaces: floorRects('boiler', { min: [BOILER_ROOM.x0, BOILER_ROOM.z0], max: [BOILER_ROOM.x1, PIT.z0 - 0.1] }, holes, CAT_CLEAR, 0) };
+}

@@ -11211,18 +11211,26 @@
     {
       "id": "vo_M38_080",
       "speaker": "ginko",
-      "text": "Tile wall with a pipe above. Kick off, then up the pipe.",
-      "direction": "wall kick hint",
+      "text": "Bath towel on the rail. Climb it to the locker tops. I wait here.",
+      "direction": "climb hint, low",
       "mission": "M38",
-      "updated": "2026-10-29T11:06:38.966Z"
+      "updated": "2026-11-02T13:05:44.002Z",
+      "redo": {
+        "at": "2026-11-02T13:05:44.003Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M38_090",
       "speaker": "ginko",
-      "text": "Steam pipe is hot, but the valve rail is safe. Balance along it.",
-      "direction": "balance hint",
+      "text": "From up there you see his whole lane. Watch him, then send me.",
+      "direction": "scouting hint, low",
       "mission": "M38",
-      "updated": "2026-10-29T11:06:39.003Z"
+      "updated": "2026-11-02T13:05:44.045Z",
+      "redo": {
+        "at": "2026-11-02T13:05:44.046Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M38_100",
@@ -11299,10 +11307,14 @@
     {
       "id": "vo_M38_190",
       "speaker": "ginko",
-      "text": "Valve chain. Swing across and let go at the top.",
-      "direction": "swing hint",
+      "text": "Out the gap, then left into the steam. The drain is by the bath.",
+      "direction": "directions, urgent",
       "mission": "M38",
-      "updated": "2026-10-29T11:06:39.413Z"
+      "updated": "2026-11-02T13:05:44.082Z",
+      "redo": {
+        "at": "2026-11-02T13:05:44.082Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M38_200",
@@ -17675,10 +17687,14 @@
     {
       "id": "vo_bark_dobu_grunt_ch4_alert",
       "speaker": "dobu_grunt",
-      "text": "Runner! Get him before he gets the ledger!",
+      "text": "Runner! Get him! Nobody gets past us!",
       "direction": "rough, shouting",
       "mission": "CH4",
-      "updated": "2026-10-29T11:00:33.239Z"
+      "updated": "2026-11-02T13:21:18.577Z",
+      "redo": {
+        "at": "2026-11-02T13:21:18.578Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_bark_dobu_grunt_ch4_lost",
@@ -18115,6 +18131,14 @@
       "direction": "very deep, snarl",
       "mission": "M40",
       "updated": "2026-10-29T11:18:53.024Z"
+    },
+    {
+      "id": "vo_M38_330",
+      "speaker": "ginko",
+      "text": "I cannot climb that. Come back down for me.",
+      "direction": "low, a little annoyed",
+      "mission": "M38",
+      "updated": "2026-11-02T13:05:44.117Z"
     }
   ]
 }

@@ -5,6 +5,7 @@ import type { ColliderDesc } from '../physics/colliders';
 import { DEN_HUB, NESTS } from '../world/regions/den/layout';
 import { HARU_NEST_SCALE, NEST } from '../world/regions/den/nest';
 import type { ShotClutter } from './denHubLogic';
+import { castLook } from '../narrative/cutsceneCast';
 
 /** Who stands where in the den hub (P2-026). */
 export type ClanId = 'ginko' | 'miso' | 'tetsu';
@@ -41,8 +42,9 @@ export const CLAN: readonly ClanSpec[] = [
 export function castMember(who: string): ClanMember | null {
   const base = CLAN.find((c) => c.id === who);
   if (base) return new ClanMember({ ...base, pos: [...base.pos] });
-  if (!(who in RAT_VARIANTS) || who === 'haru') return null;
-  const look = who as keyof typeof RAT_VARIANTS;
+  // P5-024: a Dobu-kai speaker (`dobu_envoy`) draws the Dobu-kai look (`castLook`); the body is named after the speaker.
+  const look = castLook(who);
+  if (!look) return null;
   // The spec id names the body (`clan_<who>`, the dialogue speaker it draws); only the hub's own three are ClanIds.
   return new ClanMember({ id: who as ClanId, name: who, look, cosmetics: outfit(look), pos: [0, 0, 0], yaw: 0, talkRadius: 0.5 });
 }

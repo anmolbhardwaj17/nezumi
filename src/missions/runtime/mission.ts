@@ -86,7 +86,7 @@ export interface MissionHost {
   /** P5-022: read only snapshot of the market cats (`MissionScriptHost.marketCats`). */
   marketCatInfo?(): MarketCatInfo[];
   /** P5-023: Ginko the ally at an anchor or behind the rat (`MissionScriptHost.ally` spawn); returns the remover. */
-  spawnAlly?(o: { anchor?: string; yaw?: number; behind?: number; pips?: number; commands?: boolean; order?: AllyOrder }): (() => void) | null;
+  spawnAlly?(o: { anchor?: string; yaw?: number; behind?: number; pips?: number; commands?: boolean; order?: AllyOrder; nav?: boolean }): (() => void) | null;
   /** P5-023: Ginko's commands on or off, her order (`MissionScriptHost.ally`). False without her. */
   allyAct?(op: { commands?: boolean; order?: AllyOrder }): boolean;
   /** P5-023: read only snapshot of Ginko (`MissionScriptHost.allyInfo`). */
@@ -973,6 +973,13 @@ export class MissionRuntime {
     }
     if (op.op === 'ambush') {
       this.deps.host.bus.emit('cat:ambush', { ...(op.id ? { id: op.id } : {}), by: 'mission' });
+      return true;
+    }
+    if (op.op === 'turn') {
+      const at = op.post ? host.anchor(op.post) : null;
+      const f = op.face ? host.anchor(op.face) : null;
+      const yaw = op.yaw ?? (at && f ? Math.atan2(f[0] - at[0], f[2] - at[2]) : 0);
+      this.deps.host.bus.emit('cat:turn', { ...(op.id ? { id: op.id } : {}), post: at ? { at: [at[0], at[1], at[2]], yaw } : null, by: 'mission' });
       return true;
     }
     run.marketOff.get(id)?.();

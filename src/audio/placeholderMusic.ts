@@ -69,7 +69,8 @@ export type StemId =
   | 'mus_boss_shiro'
   | 'mus_ch3_finale_sting'
   | 'mus_stealth_ch4_camp'
-  | 'mus_heist_koban';
+  | 'mus_heist_koban'
+  | 'mus_truce_tense';
 export const STEM_IDS: readonly StemId[] = [
   'mus_title',
   'mus_den_theme',
@@ -90,6 +91,7 @@ export const STEM_IDS: readonly StemId[] = [
   'mus_ch3_finale_sting',
   'mus_stealth_ch4_camp',
   'mus_heist_koban',
+  'mus_truce_tense',
 ];
 /** P3-022: the Chapter 2 stems (region beds, the Chapter 2 stealth bed, the rival chase and fight loops). */
 export const CH2_STEM_IDS: readonly StemId[] = ['mus_stealth_ch2', 'mus_pachinko_floor', 'mus_gadoshita', 'mus_ambush_chase', 'mus_rat_fight'];
@@ -156,6 +158,8 @@ export const STEM_SPECS: Record<StemId, StemSpec> = {
   mus_stealth_ch4_camp: { id: 'mus_stealth_ch4_camp', bpm: 75, beats: 4, bars: 8, peak: dbToGain(-17) },
   // P5-020: the police station heist bed (the koban from Chapter 4, M35), on the 75 bpm grid so tension, chase and fight stack.
   mus_heist_koban: { id: 'mus_heist_koban', bpm: 75, beats: 4, bars: 8, peak: dbToGain(-17) },
+  // P5-024: the false truce at the bathhouse (the sento from Chapter 4, M38), on the 75 bpm grid so tension, chase and fight stack.
+  mus_truce_tense: { id: 'mus_truce_tense', bpm: 75, beats: 4, bars: 8, peak: dbToGain(-17) },
 };
 
 export const isStemId = (id: string): id is StemId => (STEM_IDS as readonly string[]).includes(id);
@@ -474,6 +478,20 @@ export function stemNotes(id: StemId, seed: number): Note[] {
       const bassRoots = [N.E2, N.C2, N.A1, N.Bb1 + 1];
       bassRoots.forEach((m, i) => add('pad', i * 2 * bar, 2 * bar, hz(m), 0.4));
       for (let b = 3; b < s.bars; b += 4) add('brush', b * bar + 3.5 * beat + human(0.01), 0.2, 0, 0.2);
+      break;
+    }
+    case 'mus_truce_tense': {
+      // The false truce: a polite koto-like pluck tune in A minor pentatonic (gentle, two bars a phrase), over a low unsettled
+      // drone (A and a bending B flat under it) and a slow heartbeat pulse (two soft low hits each bar). The softness hides it.
+      const tune: Array<[number, number]> = [[0, N.A4], [1, N.C5], [1.5, N.D5], [2, N.E5], [3.5, N.D5], [4, N.C5], [5, N.A4], [6, N.G4]];
+      for (let b = 0; b < s.bars; b += 2) for (const [at, m] of tune) add('pluck', b * bar + (at + 0.25) * beat + human(0.01), 0, hz(b % 4 === 2 && m === N.E5 ? N.D5 : m), 0.22 + human(0.03), 1.2);
+      add('pad', 0, 4 * bar, hz(N.A1 + 12), 0.4);
+      add('pad', 4 * bar, 4 * bar, hz(N.Bb1 + 12), 0.34);
+      add('pad', 0, 8 * bar, hz(N.E2), 0.22);
+      for (let b = 0; b < s.bars; b++) {
+        add('taiko', b * bar + 0.5 * beat + human(0.004), 0, hz(N.A1 + 12), 0.32);
+        add('taiko', b * bar + 0.95 * beat + human(0.004), 0, hz(N.A1 + 12), 0.22);
+      }
       break;
     }
     case 'mus_gadoshita': {

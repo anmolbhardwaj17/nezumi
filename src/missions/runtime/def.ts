@@ -182,6 +182,8 @@ export interface AmbushSpotDef {
 export type MissionMarketCatOp =
   | { op: 'spawn'; id?: string; post: string; face?: string; yaw?: number; lurk?: string; lurkYaw?: number }
   | { op: 'ambush'; id?: string }
+  /** P5-024: turned for good (M38): it rests at the anchor `post` (facing its yaw, `yaw`, or the anchor `face`) and no longer hunts. */
+  | { op: 'turn'; id?: string; post?: string; face?: string; yaw?: number }
   | { op: 'remove'; id?: string };
 
 /**
@@ -191,7 +193,7 @@ export type MissionMarketCatOp =
  * to the region load. A guard's catch of her, or her last pip, fails the mission with `ally_hurt` ("Ginko is hurt").
  */
 export type MissionAllyOp =
-  | { op: 'spawn'; anchor?: string; yaw?: number; behind?: number; pips?: number; commands?: boolean; order?: AllyOrder }
+  | { op: 'spawn'; anchor?: string; yaw?: number; behind?: number; pips?: number; commands?: boolean; order?: AllyOrder; nav?: boolean }
   | { op: 'commands'; on: boolean }
   | { op: 'order'; order: AllyOrder }
   | { op: 'remove' };

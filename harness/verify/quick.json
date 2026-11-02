@@ -371,6 +371,8 @@
     { "path": "src/missions/defs/M33.ts", "scenarios": ["m33_bulky", "m33_takedown", "m33_fight_pair"] },
     { "path": "src/missions/m35", "scenarios": ["m35_keypad", "m35_anyof"] },
     { "path": "src/missions/defs/M35.ts", "scenarios": ["m35_keypad", "m35_anyof"] },
+    { "path": "src/missions/m38", "scenarios": ["m38_cat", "m38_shield_fight"] },
+    { "path": "src/missions/defs/M38.ts", "scenarios": ["m38_cat", "m38_shield_fight"] },
     { "path": "harness/verify/scripts/m35_keypad.js", "scenarios": ["m35_keypad"] },
     { "path": "harness/verify/scripts/m35_anyof.js", "scenarios": ["m35_anyof"] },
     { "path": "harness/verify/scripts/m35_entry.js", "scenarios": ["m35_entry_a", "m35_entry_b"] },

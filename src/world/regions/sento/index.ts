@@ -39,6 +39,7 @@ import {
   BATH_IN,
   BENCH,
   BOILER,
+  BOILER_DOOR,
   BOILER_ROOM,
   BUCKET_STACK,
   CEIL,
@@ -87,6 +88,7 @@ import {
   SENTO_SLIDES,
   SENTO_SQUEEZE,
   SENTO_STEAM,
+  sentoCatNav,
   SENTO_WATER,
   SLIT,
   TOWEL,
@@ -473,17 +475,41 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   {
     const E = W_EAST;
     const H = PIPE_HOLE;
+    const D = BOILER_DOOR;
     tbox([E.x0, -0.02, 0], [E.x1, CEIL.bath, H.z0], plasterMat, 'wall_east', 'concrete');
-    tbox([E.x0, -0.02, H.z1], [E.x1, CEIL.bath, ROOM.z1], plasterMat, 'wall_east', 'concrete');
+    // P5-024: the wall round the boiler room's staff door (the doorway from the hall's east aisle, D.z0 to D.z1).
+    tbox([E.x0, -0.02, H.z1], [E.x1, CEIL.bath, D.z0], plasterMat, 'wall_east', 'concrete');
+    tbox([E.x0, -0.02, D.z1], [E.x1, CEIL.bath, ROOM.z1], plasterMat, 'wall_east', 'concrete');
+    tbox([E.x0, D.h, D.z0], [E.x1, CEIL.bath, D.z1], plasterMat, 'wall_east_door_head', 'concrete');
     tbox([E.x0, -0.02, H.z0], [E.x1, H.y0, H.z1], plasterMat, 'wall_east', 'concrete');
     tbox([E.x0, H.y1, H.z0], [E.x1, CEIL.bath, H.z1], plasterMat, 'wall_east', 'concrete');
     // P4-025: the boiler room's side of it is bare concrete (round the pipe's hole), not the changing room's plaster.
     face([E.x1, 0, 0], [E.x1 + 0.012, CEIL.boiler, H.z0], boilerFloorMat);
-    face([E.x1, 0, H.z1], [E.x1 + 0.012, CEIL.boiler, ROOM.z1], boilerFloorMat);
+    face([E.x1, 0, H.z1], [E.x1 + 0.012, CEIL.boiler, D.z0], boilerFloorMat);
+    face([E.x1, 0, D.z1], [E.x1 + 0.012, CEIL.boiler, ROOM.z1], boilerFloorMat);
+    face([E.x1, D.h, D.z0], [E.x1 + 0.012, CEIL.boiler, D.z1], boilerFloorMat);
     face([E.x1, 0, H.z0], [E.x1 + 0.012, H.y0, H.z1], boilerFloorMat);
     face([E.x1, H.y1, H.z0], [E.x1 + 0.012, CEIL.boiler, H.z1], boilerFloorMat);
-    // The hall's side of it: tiles to 1.8 m; the changing room's: the wainscot.
-    face([E.x0 - 0.012, 0, HALL.z0 + 0.2], [E.x0, 1.8, HALL.z1], wallTileMat);
+    // The hall's side of it: tiles to 1.8 m (round the doorway); the changing room's: the wainscot.
+    face([E.x0 - 0.012, 0, HALL.z0 + 0.2], [E.x0, 1.8, D.z0], wallTileMat);
+    face([E.x0 - 0.012, 0, D.z1], [E.x0, 1.8, HALL.z1], wallTileMat);
+    face([E.x0 - 0.012, D.h, D.z0], [E.x0, 1.8, D.z1], wallTileMat);
+    // P5-024 the staff door: a wooden threshold flush with the floors, a dark frame, and the door (a wooden panel with a
+    // frosted pane, slid along its track on the boiler room side) left open a rat's width at its north end; a kick plate and
+    // a sun-faded STAFF tag hook (the small detail). The panel's collider closes the rest of the doorway.
+    tbox([E.x0 - 0.02, -0.02, D.z0], [E.x1 + 0.02, 0, D.z1], lockerMat, 'boiler_door_sill', 'wood');
+    pbox('f', 'wood', C.darkWood, [E.x0 - 0.03, 0, D.z0 - 0.05], [E.x1 + 0.03, D.h + 0.04, D.z0]);
+    pbox('f', 'wood', C.darkWood, [E.x0 - 0.03, 0, D.z1], [E.x1 + 0.03, D.h + 0.04, D.z1 + 0.05]);
+    pbox('f', 'wood', C.darkWood, [E.x0 - 0.03, D.h, D.z0], [E.x1 + 0.03, D.h + 0.05, D.z1]);
+    // The panel hangs from its track on the boiler room side, slid south along the wall: its north edge stands in the doorway.
+    const panel = { x0: E.x1 + 0.004, x1: E.x1 + 0.044, z0: D.z0 - 0.6, z1: D.z1 - D.gap };
+    pbox('f', 'wood', 0x6a4a32, [panel.x0, 0.01, panel.z0], [panel.x1, D.h - 0.03, panel.z1]);
+    pbox('f', 'enamel', 0x55585a, [panel.x1, 0.01, panel.z0 + 0.03], [panel.x1 + 0.004, 0.18, panel.z1 - 0.03]);
+    mesh(new THREE.BoxGeometry(0.008, 0.7, panel.z1 - panel.z0 - 0.24), frostMat, [panel.x1 + 0.002, 1.3, (panel.z0 + panel.z1) / 2]);
+    pbox('f', 'enamel', 0x2a2a2a, [panel.x1, 0.95, panel.z1 - 0.07], [panel.x1 + 0.012, 1.05, panel.z1 - 0.04]);
+    pbox('f', 'metal', 0x6a6c6e, [E.x1 + 0.004, D.h - 0.02, panel.z0 - 0.04], [E.x1 + 0.05, D.h + 0.02, D.z1 + 0.04]);
+    col([E.x0, -0.02, D.z0], [panel.x1, D.h, panel.z1], 'boiler_door', 'wood');
+    // The changing room's side of the wall: the wainscot.
     pbox('f', 'wood', C.wainscot, [E.x0 - 0.012, 0, 0.5], [E.x0, 1.0, CHANGING.z1]);
     // The hole's ragged plaster lip (the small detail): chips round the pipe.
     for (const [z, y] of [[H.z0 + 0.02, H.y0 + 0.01], [H.z1 - 0.03, H.y0 + 0.02], [H.z0 + 0.03, H.y1 - 0.02], [H.z1 - 0.02, H.y1 - 0.03]] as const) pbox('f', 'paint', 0xb8ae9a, [E.x0 - 0.008, y - 0.015, z - 0.015], [E.x0, y + 0.015, z + 0.015]);
@@ -1304,6 +1330,16 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     }
   }
 
+  // ---- P5-024 camera guides: down the drain slide (from its head on the hall floor under the east wall into the sump) the
+  // camera looks along it from behind and above, at about the chute's own slope (a flatter arm meets the rising chute behind);
+  // through the staff door's gap it looks along the gap (the way the rat faces).
+  const D_GAP = { z0: BOILER_DOOR.z1 - BOILER_DOOR.gap, z1: BOILER_DOOR.z1 };
+  const sentoGuide = (f: [number, number, number], facing: number): number | { yaw: number; arm: number; pitch: number } | null => {
+    if (f[2] > CH_Z0 - 0.12 && f[2] < CH_Z1 + 0.12 && f[0] > CHANNEL.x0 - 0.3 && f[0] < CHANNEL_X1 + 0.35 && f[1] < 0.03) return { yaw: HALF_PI, arm: 0.5, pitch: 0.55 };
+    if (f[2] > D_GAP.z0 - 0.08 && f[2] < D_GAP.z1 + 0.08 && f[0] > W_EAST.x0 - 0.45 && f[0] < W_EAST.x1 + 0.45 && f[1] > -0.1) return Math.abs(Math.atan2(Math.sin(facing - HALF_PI), Math.cos(facing - HALF_PI))) < HALF_PI ? HALF_PI : -HALF_PI;
+    return null;
+  };
+
   // ---- Anchors, camera poses.
   const anchors: BuiltRegion['anchors'] = {};
   for (const [name, a] of Object.entries(SENTO_ANCHORS)) anchors[name] = { pos: new THREE.Vector3(...a.pos), yaw: a.yaw, ...(a.pitch !== undefined ? { pitch: a.pitch } : {}) };
@@ -1329,6 +1365,13 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     // P5-013: the sump's outflow pipe down to the storm drains (drain_channel to storm_drains.sento_outflow, through the
     // connector conn_sento_drains). The back alley link (entrance_shoes) stays a stub in regions.json: the alley has none yet.
     links: [{ to: 'storm_drains', via: 'drain_channel' }],
+    // P5-024 (M38): the rat nav grid (rivals, Ginko's runs) covers the whole building.
+    ratNav: { min: [ROOM.x0, ROOM.z0], max: [ROOM.x1, ROOM.z1] },
+    // P5-024 (M38): the boiler room's floor for a moving cat (the hired market cat).
+    catNav: sentoCatNav(),
+    // P5-024: down the drain slide's lower half under the east wall into the sump, the camera looks along the slide from
+    // behind and above (the follow camera's arm met the wall over the culvert and lost the rat under the frame).
+    cameraGuide: (f, facing) => sentoGuide(f, facing),
     climbables: SENTO_CLIMBABLES,
     balanceLines: SENTO_BALANCE,
     slides: SENTO_SLIDES,

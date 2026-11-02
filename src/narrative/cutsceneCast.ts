@@ -37,7 +37,9 @@ const OUTFITS: Partial<Record<RatVariantId, ReadonlyArray<readonly [SocketName, 
 /** The rat variant a cast name draws (`tetsu`, `ginko`, `miso`, `denki`, `kobu` ...), or null for an unknown name. */
 export function castLook(who: string): RatVariantId | null {
   const k = who.toLowerCase();
-  return k in RAT_VARIANTS && k !== 'haru' ? (k as RatVariantId) : null;
+  if (k in RAT_VARIANTS && k !== 'haru') return k as RatVariantId;
+  // P5-024: the Dobu-kai's envoy and grunts (`dobu_envoy`, `grunt1`...) draw the Dobu-kai look; the name stays the speaker.
+  return /^dobu_[a-z0-9_]+$|^grunt[0-9]$/.test(k) ? 'dobu' : null;
 }
 
 /**

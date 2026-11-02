@@ -9,7 +9,7 @@ import { FramePace } from './pace';
 import { budgetRule, budgetVerdict, type BudgetRule, type ProgressMark } from './budget';
 import { dist2d, FINE_RADIUS, FINE_TOL, gotoTick, moveAxis, stopDistance, StuckWatch } from './nav';
 import { feetOffset } from '../../actors/player/swing';
-import type { AutopilotDebug, AutopilotOptions, AutopilotResult, CrowSnapshot, GadgetSnapshot, GustSnapshot, KittenSnapshot, PupSnapshot, RivalSnapshot, ShiroSnapshot, Solution, TailSnapshot, CrowdSnapshot, RaftSnapshot, CampSnapshot, StaffSnapshot, Step, SwingSnapshot, Target, World } from './types';
+import type { AutopilotDebug, AutopilotOptions, AutopilotResult, CrowSnapshot, GadgetSnapshot, GustSnapshot, KittenSnapshot, PupSnapshot, RivalSnapshot, ShiroSnapshot, Solution, TailSnapshot, CrowdSnapshot, RaftSnapshot, CampSnapshot, StaffSnapshot, AllySnapshot, MarketCatSnapshot, Step, SwingSnapshot, Target, World } from './types';
 
 /** Thrown to end the run early with a reason. */
 class PilotFail extends Error {}
@@ -114,6 +114,8 @@ export class Pilot {
       rafts: () => ((d.region('rafts') as { rafts?: RaftSnapshot[] } | null)?.rafts ?? null),
       camp: () => (d.region('camp') as CampSnapshot | null) ?? null,
       staff: () => (d.region('kobanStaff') as StaffSnapshot | null) ?? null,
+      ally: () => (d.region('ally') as AllySnapshot | null) ?? null,
+      marketCats: () => ((d.region('marketCat') as { cats?: MarketCatSnapshot[] } | null)?.cats ?? []),
       pos: () => d.state().player?.pos ?? null,
       region: () => d.state().region,
     };

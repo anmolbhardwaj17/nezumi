@@ -122,12 +122,24 @@ export class MarketCatBrain {
   private heedT = 0;
   /** A pounce was reported as a detection (once per spell on the rat). */
   private reported = false;
+  /**
+   * P5-024 (M38, "it likes the fish more than the job"): turned for good by its paymaster's rival. Off the hunt it no longer
+   * sees or hears the rat; after any meal it walks to its post (a new one when `turn` gave it) and lies there.
+   */
+  turned = false;
 
   constructor(
-    readonly post: MarketSpot,
+    public post: MarketSpot,
     readonly lurkSpot: MarketSpot | null = null,
   ) {
     this.state = lurkSpot ? 'lurk' : 'guard';
+  }
+
+  /** P5-024: turned for good (see `turned`), resting at `post` when given. A hunting cat finishes its hunt first. */
+  turn(post?: MarketSpot | null): void {
+    this.turned = true;
+    if (post) this.post = { at: [...post.at], yaw: post.yaw };
+    if (this.state === 'guard' || this.state === 'lurk' || this.state === 'look') this.set('return', 'turned');
   }
 
   /** On the hunt (chasing, pouncing, recovering, or it caught the rat): a lure does nothing to it. */
@@ -227,7 +239,9 @@ export class MarketCatBrain {
     this.set('chase', reason);
   }
 
-  tick(dt: number, s: MarketSense): MarketCommand {
+  tick(dt: number, sense: MarketSense): MarketCommand {
+    // P5-024: a turned cat off the hunt neither sees nor hears the rat.
+    const s: MarketSense = this.turned && !this.hunting ? { ...sense, seen: false, heard: null } : sense;
     this.stateT += dt;
     const c = this.cmd;
     c.move = 'stand';
@@ -293,7 +307,8 @@ export class MarketCatBrain {
           c.to = this.post.at;
           break;
         }
-        c.move = 'stand';
+        // P5-024: a turned cat lies at its post (the crouch), facing the way it rests.
+        c.move = this.turned ? 'crouch' : 'stand';
         c.face = this.heedT > 0 && this.heedAt ? this.heedAt : ahead(this.post, MARKET.watch);
         c.look = this.heedT > 0 ? this.heedAt : ahead(this.post, MARKET.watch);
         break;

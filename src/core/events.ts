@@ -441,6 +441,8 @@ export interface GameEvents {
    * (or only `id`) springs to its post. `by` says what pulled it.
    */
   'cat:ambush': { id?: string; by?: string };
+  /** P5-024: a market cat (or every one) turned for good: it rests at `post` and no longer hunts the rat. */
+  'cat:turn': { id?: string; post?: { at: Vec3Tuple; yaw: number } | null; by?: string };
   /** The mission ended (complete or failed); the results screen reads this. */
   'mission:results': MissionResults;
   /**

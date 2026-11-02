@@ -1,18 +1,24 @@
 {
   "mission": "M38",
+  "cast": {
+    "ginko": "Ginko, the ally escort, in person all mission (P5-023: the ally body on Haru's trail; the cutscene's own Ginko in M38_trap)",
+    "dobu_envoy": "Gonzo's envoy in the boiler room (MissionDef.cast) for the meeting, and in the cutscene M38_trap",
+    "attendant": "the bathhouse attendant scrubbing the tile lanes (the sento's guard); his barks play only with him within 10 m",
+    "dobu_grunt": "a Dobu-kai grunt of the trap (the two door grunts, rival rats); its barks play only with one within 6 m"
+  },
   "triggers": {
     "M38_open": "start",
     "M38_entry": "beat:2",
     "M38_command": "event:command_hint",
     "M38_distract": "event:ginko_distract",
-    "M38_wallkick": "event:tile_wall_kick",
-    "M38_balance": "event:steam_pipe",
+    "M38_wallkick": "event:towel_climb",
+    "M38_balance": "event:on_tops",
     "M38_boiler": "beat:3",
     "M38_envoy": "event:meeting_start",
     "M38_trap": "event:trap_sprung",
     "M38_escape": "beat:4",
     "M38_steam": "event:steam_cover",
-    "M38_swing": "event:chain_swing",
+    "M38_swing": "event:out_door",
     "M38_ginko_hurt": "event:ginko_hit",
     "M38_drain": "beat:5",
     "M38_end": "end",
@@ -23,6 +29,7 @@
     "M38_optional_done": "event:optional_done",
     "M38_wait": "event:ally_waiting",
     "M38_follow": "event:ally_following",
+    "M38_call": "event:ginko_call",
     "M38_ready": "event:ginko_ready",
     "M38_back": "event:ginko_back",
     "M38_scrap_hint": "event:scrap_hint",
@@ -122,11 +129,11 @@
         {
           "id": "M38_080",
           "speaker": "ginko",
-          "text": "Tile wall with a pipe above. Kick off, then up the pipe.",
+          "text": "Bath towel on the rail. Climb it to the locker tops. I wait here.",
           "emotion": "dry",
-          "trigger": "event:tile_wall_kick",
+          "trigger": "event:towel_climb",
           "voice": "vo_M38_080",
-          "note": "wall kick hint"
+          "note": "climb hint, low"
         }
       ]
     },
@@ -135,11 +142,11 @@
         {
           "id": "M38_090",
           "speaker": "ginko",
-          "text": "Steam pipe is hot, but the valve rail is safe. Balance along it.",
+          "text": "From up there you see his whole lane. Watch him, then send me.",
           "emotion": "dry",
-          "trigger": "event:steam_pipe",
+          "trigger": "event:on_tops",
           "voice": "vo_M38_090",
-          "note": "balance hint"
+          "note": "scouting hint, low"
         }
       ]
     },
@@ -258,11 +265,11 @@
         {
           "id": "M38_190",
           "speaker": "ginko",
-          "text": "Valve chain. Swing across and let go at the top.",
+          "text": "Out the gap, then left into the steam. The drain is by the bath.",
           "emotion": "dry",
-          "trigger": "event:chain_swing",
+          "trigger": "event:out_door",
           "voice": "vo_M38_190",
-          "note": "swing hint"
+          "note": "directions, urgent"
         }
       ]
     },
@@ -420,6 +427,19 @@
           "trigger": "event:ally_following",
           "voice": "vo_M38_320",
           "note": "low"
+        }
+      ]
+    },
+    "M38_call": {
+      "lines": [
+        {
+          "id": "M38_330",
+          "speaker": "ginko",
+          "text": "I cannot climb that. Come back down for me.",
+          "emotion": "dry",
+          "trigger": "event:ginko_call",
+          "voice": "vo_M38_330",
+          "note": "low, a little annoyed"
         }
       ]
     },
@@ -595,7 +615,7 @@
       "speaker": "dobu_grunt",
       "text": "Nobody leaves the boiler room!",
       "emotion": "shouting",
-      "trigger": "event:trap_sprung",
+      "trigger": "event:trap_closed",
       "voice": "vo_M38_b03",
       "note": "rough, rat speech"
     },
@@ -647,5 +667,5 @@
       "meaning": "What is that noise?"
     }
   ],
-  "_events": "Events the builder must emit: command_hint, ally_waiting (Wait here toggled on), ally_following, ginko_distract (a distract command sent), ginko_ready (the noise lands, the guard turns: her cue 'Now.'), ginko_back, ginko_distract_attendant, tile_wall_kick, steam_pipe, meeting_start (plays the M38_trap cutscene lines 110 to 130), trap_sprung (cutscene M38_trap lines 140, 150, 360), scrap_hint (fish scrap pouch given, cat in view), scrap_thrown, cat_turned (the market cat walks to the scrap), shield_fight_start, block_hint (first raise or first hit blocked), perfect_block, shield_fight_won, grunt_chase, ginko_chased, steam_cover, steam_cover_grunt, chain_swing, ginko_hit, ginko_out (Ginko at 0 pips, the mission fail), grate_reached, detected, retry, optional_goal, optional_done. Cast: Ginko is in person all mission (she is the escort). The envoy (dobu_envoy) is in person at sento.boiler_room for the meeting and the trap cutscene. Tetsu's lines 010 and 020 are the den brief, away (unseen) at the mission start. The market cat has no lines (its barks were removed). Grunts only bark."
+  "_events": "Events the script emits (P5-024; renamed from the P5-002 placeholders: tile_wall_kick to towel_climb, steam_pipe to on_tops, chain_swing to out_door, the grunts' trap_sprung bark to trap_closed; new: ginko_call): command_hint (the changing room step: her commands on), ally_waiting and ally_following (ally_hold), ginko_distract (a distract sent), ginko_ready (her rattle sent a guard to look), ginko_distract_attendant (the attendant sent), ginko_back (back on the trail), ginko_call (she cannot follow a climb), towel_climb, on_tops (the tops line), meeting_start (the cutscene M38_trap starts: it plays M38_110 to 130 itself), trap_sprung (its shot 3, or the skip: it plays M38_140, 150, 360 itself), trap_closed (play resumes in the trap), scrap_hint (the cat step), scrap_thrown, cat_turned (the cat eats a scrap), grunt_chase and shield_fight_start (the door grunts come), block_hint, perfect_block, shield_fight_won, ginko_chased, out_door, steam_cover, steam_cover_grunt, ginko_hit, ginko_out (the fail), grate_reached, detected, retry, optional_goal, optional_done. Cast: Ginko in person all mission (the ally). The envoy in person in the boiler room for the meeting and the cutscene. Tetsu's 010 and 020 are the den brief, away (unseen). The market cat has no lines. Grunts and the attendant only bark."
 }

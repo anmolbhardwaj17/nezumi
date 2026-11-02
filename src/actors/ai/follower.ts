@@ -170,6 +170,11 @@ export interface TrailRules {
   hopFar: number | null;
   /** P4-011: squeeze gaps (default true; the kitten cannot). */
   squeeze?: boolean;
+  /**
+   * P5-024: a gutter slide (a `slide` mode run, M38's drain channel) is followed as a walk down it, in Haru's time (default
+   * false: Kobu and the pups cannot slide, mentor 2026-10-08; Ginko can).
+   */
+  slide?: boolean;
 }
 
 export const KOBU_RULES: TrailRules = { climb: true, balance: true, minLineRadius: ESCORT.minLineRadius, hopUp: null, hopDown: null, hopFar: null };
@@ -329,7 +334,7 @@ export class Trail<P = unknown> {
    * a new segment; a double jump, a thin line or an unknown mode marks its segment as one Kobu cannot follow.
    */
   record(f: LeaderFrame<P>, dt: number): boolean {
-    const verb = verbOf(f.mode);
+    const verb = verbOf(f.mode) ?? (f.mode === 'slide' && this.rules.slide === true ? 'walk' : null);
     const last = this.last;
     const cur = this.segments[this.segments.length - 1];
     if (last && cur && verb === cur.verb) {

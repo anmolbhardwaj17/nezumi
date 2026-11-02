@@ -30,6 +30,11 @@ export interface AllySpec {
   /** The commands are on (the buttons work, the HUD shows them). Default true. */
   commands?: boolean;
   order?: AllyOrder;
+  /**
+   * P5-024: build her rat nav grid on her first step instead of on the first routed send (a big region: the sento's grid
+   * costs more than a frame, so M38 pays it under the region's load or a cutscene's fade, not on a press).
+   */
+  nav?: boolean;
 }
 
 export interface AllyEnv {
@@ -151,6 +156,7 @@ export class AllySystem {
     this.brain.start([...start], spec.yaw, leader?.pos ?? null, leader?.payload);
     if (spec.pips !== undefined) this.brain.pips = Math.max(1, Math.min(ALLY.pips, spec.pips));
     if (spec.order) this.brain.setOrder(spec.order);
+    this.navEarly = spec.nav === true;
     // A guard's alert on her costs a pip; a catch of her fails the mission.
     this.offs.push(
       env.bus.on('mission:event', (e) => {
@@ -211,6 +217,8 @@ export class AllySystem {
   }
 
   private grid: RatGrid | null = null;
+  /** P5-024: build the grid on the first step (`AllySpec.nav`). */
+  private navEarly = false;
   /** Ms the grid took to build (debug). */
   private gridMs = 0;
 
@@ -285,6 +293,10 @@ export class AllySystem {
   step(dt: number): void {
     this.clock += dt;
     const env = this.env;
+    if (this.navEarly) {
+      this.navEarly = false;
+      this.navGrid(this.body.follower.pos);
+    }
     const leader = env.leader();
     if (leader) this.brain.follower.trail.record(leader, dt);
     if (this.commands && !this.hinted && env.canCommand()) {
