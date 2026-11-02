@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-02T07:10:37.715Z",
+  "updated": "2026-11-02T07:12:36.718Z",
   "phases": [
     {
       "id": "P0",
@@ -12955,7 +12955,7 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "From P5-016: M35 magnet events (magnet_hint, magnet_clink, magnet_pull in M35.json) are not wired, and the autopilot has no magnet step yet.",
@@ -12967,7 +12967,10 @@
         "From the P5-019 verifier: the hall officers' raised-arm pose reads like a salute (koban_view_staff_pair); rounds and checks have no bark when they start."
       ],
       "created": "2026-10-29T09:15:36.399Z",
-      "started": "2026-11-02T04:27:51.644Z"
+      "started": "2026-11-02T04:27:51.644Z",
+      "done": "2026-11-02T07:12:36.656Z",
+      "summary": "Koban night rain: troffer tubes, amber desk lamps, rain on windows, drips, cool grade, baked AO and light (bake only furniture steel, enamel, wood), harsher evidence room light, ambience hum, typing, radio, fan, window rain, kitchen reverb, tile and cloth foley, koban heist music bed. Verifier on 72ad42bb: lookproof before/after read (cold night with amber accents, no pure black), lightcheck OK, aocheck Medium +0.91 High +1.43, bakecheck High 0.16 Medium 0.103 at load 3.7, 60 fps, leak ok, audio layers and kitchen reverb quoted, gem Hidden under desks and Lit in the hall, six routes and staff scenarios ok, M01 M20 M26 ok.",
+      "commit": "fd4b4300"
     },
     {
       "id": "P5-021",
@@ -14941,7 +14944,9 @@
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From the P5-020 verifier: the evidence room's harsher white reads cool blue-teal and subtle (shelf cavities near black); office pose has 28% near black under desk undersides; lobby stair side shows vertical streak banding; exit vent floor and wall dim green-black; evidence bulb stem is pure black from inside the room."
+      ],
       "created": "2026-11-02T06:27:11.762Z"
     },
     {
