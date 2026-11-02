@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-01T20:15:36.149Z",
+  "updated": "2026-11-02T03:39:03.790Z",
   "phases": [
     {
       "id": "P0",
@@ -14870,13 +14870,16 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 2,
       "notes": [
         "attempt 1 failed: Partial: DEN_BAKE per-group budgets cut bake triangles 20.8k to 8.7k with no visible change; Medium 0.13 to 0.14 OK; High still 0.202 / 0.230 / 0.218 (paired A/B 0.215, parent 0.369). The rest is the bake patch (about 0.10 ms) and the floor splits (0.07). Attempt 2: change the shared bake shader patch in src/render/bake.ts (bounce add and vBakeLight varying), allowed by decisions.md 2026-11-02, with shotdiff across every baked region."
       ],
       "created": "2026-11-01T01:25:09.612Z",
-      "started": "2026-11-01T20:15:36.149Z"
+      "started": "2026-11-01T20:15:36.149Z",
+      "done": "2026-11-02T03:39:03.734Z",
+      "summary": "DEN_BAKE per-group budgets (bake triangles 20.8k to 8.7k) plus a shared bake.ts patch change: bake value read early, whole powers as compile-time defines in the program key, only bake-target materials patched. Verifier on 39747666: den High 12 quiet runs median about 0.19 ms (9 of 12 under 0.2, max 0.206), Medium 0.115 to 0.135; parent about 0.37. 200-shot shotdiff vs parent shows only rain and flicker noise; 57 look, den, leak and loading scenarios ok, 21/21 missions ok.",
+      "commit": "39747666"
     },
     {
       "id": "P5-086",
@@ -14909,7 +14912,9 @@
       "kind": "feature",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From the P5-085 verifier: den High has a thin margin (median 0.19, single readings up to 0.206 even at load 2.5, noise about 0.015). Judge the cap on the median of 3+ interleaved samples at load under 3, print the spread, and reword 'programs same false' so it no longer reads like a failure (expected since P5-085)."
+      ],
       "created": "2026-11-01T19:19:49.846Z"
     }
   ]
