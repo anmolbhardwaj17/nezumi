@@ -1810,3 +1810,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-02 21:15 [P5-091] added: Flake: M26 bot stuck at locker 12 after the M38 sento changes
 - 2026-11-02 21:15 [P5-024] start (attempt 2): M38 Bathhouse Truce
 - 2026-11-02 21:15 [P5-091] start (attempt 1): Flake: M26 bot stuck at locker 12 after the M38 sento changes
+- 2026-11-02 21:48 [P5-091] done: Cause from the failing step log: the M26 slit in-leg goto aimed 8 cm past the exit and let go mid-crawl on a long tick, parking the rat in squeeze; each retry repeated it. Fix: the in-leg goto runs twice per try (the second from rest). Self-check: flakecheck M26 --runs 10 --load 2 10/10 before and after (could not reproduce), typecheck, 4166 tests, quick OK.

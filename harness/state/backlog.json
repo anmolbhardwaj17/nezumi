@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-02T15:45:28.777Z",
+  "updated": "2026-11-02T16:18:37.417Z",
   "phases": [
     {
       "id": "P0",
@@ -15127,11 +15127,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-02T15:45:28.692Z",
-      "started": "2026-11-02T15:45:28.777Z"
+      "started": "2026-11-02T15:45:28.777Z",
+      "done": "2026-11-02T16:18:37.399Z",
+      "summary": "Cause from the failing step log: the M26 slit in-leg goto aimed 8 cm past the exit and let go mid-crawl on a long tick, parking the rat in squeeze; each retry repeated it. Fix: the in-leg goto runs twice per try (the second from rest). Self-check: flakecheck M26 --runs 10 --load 2 10/10 before and after (could not reproduce), typecheck, 4166 tests, quick OK.",
+      "commit": "2971cdd4"
     }
   ]
 }
