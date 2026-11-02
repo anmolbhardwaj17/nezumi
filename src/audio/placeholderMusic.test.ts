@@ -29,6 +29,18 @@ const twoLoops = (x: Float32Array): Float32Array => {
   out.set(x, x.length);
   return out;
 };
+/**
+ * P5-088: the first sample index where two renders differ bit for bit (-1: identical, the lengths included). vitest's
+ * deep `toEqual` walks a 600k sample Float32Array element by element through its generic equality: about 0.5 s a stem,
+ * 11 s of CPU for the seed test (25 s under load, killed by the CPU watchdog). This loop is about 1 ms a stem.
+ */
+const firstDiff = (a: Float32Array, b: Float32Array): number => {
+  if (a.length !== b.length) return Math.min(a.length, b.length);
+  const x = new Uint32Array(a.buffer, a.byteOffset, a.length);
+  const y = new Uint32Array(b.buffer, b.byteOffset, b.length);
+  for (let i = 0; i < x.length; i++) if (x[i] !== y[i]) return i;
+  return -1;
+};
 const stems = new Map<StemId, Float32Array>(STEM_IDS.map((id) => [id, renderStem(id)]));
 const stem = (id: StemId): Float32Array => stems.get(id) as Float32Array;
 
@@ -40,11 +52,14 @@ describe('placeholder music stems (P2B-017)', () => {
       while (!again.step(STEM_PIECE + 777)) {
         /* a piece a slice, as the game renders it */
       }
-      expect(again.samples).toEqual(stem(id));
+      expect(firstDiff(again.samples, stem(id)), `${id}: first sample that differs (pieces vs one go)`).toBe(-1);
+      expect(firstDiff(renderStem(id), stem(id)), `${id}: first sample that differs (one go, twice)`).toBe(-1);
       const other = renderStem(id, stemSeed(id) + 1);
       let diff = 0;
       for (let i = 0; i < other.length; i++) diff = Math.max(diff, Math.abs((other[i] as number) - (stem(id)[i] as number)));
       expect(diff).toBeGreaterThan(1e-4);
+      // The comparison bites: it finds the other seed's first different sample.
+      expect(firstDiff(other, stem(id))).toBeGreaterThanOrEqual(0);
     }
   });
 
@@ -72,9 +87,10 @@ describe('placeholder music stems (P2B-017)', () => {
     for (const id of STEM_IDS.filter((i) => !isOneShotStem(i))) {
       const x = twoLoops(stem(id));
       const n = stem(id).length;
-      const diffs: number[] = [];
-      for (let i = 1; i < x.length; i++) diffs.push(Math.abs((x[i] as number) - (x[i - 1] as number)));
-      const sorted = [...diffs].sort((a, b) => a - b);
+      // P5-088: a typed array sorts numerically in native code (a boxed number[] with a comparator took 4.6 s of CPU).
+      const sorted = new Float64Array(x.length - 1);
+      for (let i = 1; i < x.length; i++) sorted[i - 1] = Math.abs((x[i] as number) - (x[i - 1] as number));
+      sorted.sort();
       const p999 = sorted[Math.floor(sorted.length * 0.999)] as number;
       expect(Math.abs((x[n] as number) - (x[n - 1] as number))).toBeLessThanOrEqual(p999);
     }
@@ -151,7 +167,7 @@ describe('placeholder music stems (P2B-017)', () => {
       expect(peakDb(x)).toBeLessThan(-12);
       expect(peakDb(x)).toBeGreaterThan(-20);
       expect(Math.abs(x[x.length - 1] as number)).toBeLessThan(1e-3);
-      expect(renderStinger(k)).toEqual(x);
+      expect(firstDiff(renderStinger(k), x), `${k}: first sample that differs`).toBe(-1);
     }
     // The caught tone falls (more low energy in its second half), the complete arpeggio rises (more high energy late).
     const caught = renderStinger('caught');
