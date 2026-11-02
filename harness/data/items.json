@@ -47,7 +47,8 @@
     {"id": "pepper_pellet", "name": "Pepper Pellet", "desc": "Throwable sansho pepper puff: blinds and makes humans/cats sneeze for 3 s.", "unlock": "M23", "uses_per_mission": 2, "throwable": true},
     {"id": "firecracker", "name": "Firecracker", "desc": "Big distraction noise at a thrown spot. Alerts everyone nearby to that spot.", "unlock": "M27", "uses_per_mission": 1, "throwable": true},
     {"id": "bottlecap_shield", "name": "Bottle-cap Shield", "desc": "Block in combat. Perfect block staggers.", "unlock": "M33"},
-    {"id": "magnet_charm", "name": "Magnet Charm", "desc": "Pull small metal items (keys, coins, pins) from a short distance.", "unlock": "M35"}
+    {"id": "magnet_charm", "name": "Magnet Charm", "desc": "Pull small metal items (keys, coins, pins) from a short distance.", "unlock": "M35"},
+    {"id": "fish_scrap", "name": "Fish Scrap", "desc": "A raw fish scrap to throw. Any cat near it leaves its post to eat it for 5 s. Missions hand them out, 2 a job.", "unlock": "", "uses_per_mission": 2, "throwable": true, "mission_only": true}
   ],
   "gadget_upgrades": [
     {"id": "thread_line_long", "gadget": "thread_line", "name": "Long line", "cost": 30, "parts": ["spring", "led_bead", "wire_coil"], "effect": {"hook_range": 4}, "desc": "More line on the reel: hooks reach 4 m instead of 3 m."},

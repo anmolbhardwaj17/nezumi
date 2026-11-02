@@ -358,6 +358,9 @@ async function boot(): Promise<void> {
       crowdPositions: () => regions.crowdPositions(),
       prepareActors: (looks) => regions.prepareActorShapes(looks),
       shiroInfo: () => regions.shiroInfo()[0] ?? null,
+      // P5-022: the hired market cat (MissionScriptHost.marketCat).
+      spawnMarketCat: (spec) => regions.spawnMarketCat(spec),
+      marketCatInfo: () => regions.marketCatInfo(),
       removeActor: (id) => regions.removeActor(id),
       addObject: (o) => regions.addObject(o),
       addGnawable: (g) => regions.addGnawable(g),

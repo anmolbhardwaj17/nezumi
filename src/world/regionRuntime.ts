@@ -37,7 +37,8 @@ import { findCarrierLights, showCarrierLights } from '../actors/ai/carrierLights
 import { CatSystem, type CatInfo, type CatPlayerView, type CatSpawn } from '../actors/cat/cat';
 import { CatNav, type CatBarrier } from './nav/catNav';
 import { CutsceneCats } from './cutsceneCat';
-import { shiroDebug, shiroHuntDebug } from '../actors/cat/catDebug';
+import { marketCatDebug, shiroDebug, shiroHuntDebug } from '../actors/cat/catDebug';
+import type { MarketCatInfo } from '../actors/cat/marketCat';
 import { ShiroMemory, type AmbushSpot, type ShiroState } from '../actors/cat/shiroBrain';
 import type { ShiroCue, ShiroInfo, ShiroRatView } from '../actors/cat/shiro';
 import { CrowSystem, type CrowInfo } from '../actors/crow/crows';
@@ -611,6 +612,42 @@ export class RegionRuntime {
     return true;
   }
 
+  /**
+   * P5-022 mission hook (`MissionScriptHost.marketCat` spawn): the hired market cat guarding the anchor `post` (facing the
+   * anchor's yaw, `yaw`, or the anchor `face`), lurking at the anchor `lurk` until the ambush trigger (`cat:ambush`) when
+   * given. Returns the remover (a no-op once the region changed or it was removed).
+   */
+  spawnMarketCat(spec: { id: string; post: string; face?: string; yaw?: number; lurk?: string; lurkYaw?: number }): () => void {
+    const cats = this.cats;
+    if (!cats) return () => undefined;
+    const pose = (name: string, yaw?: number, face?: string): { at: Vec3Tuple; yaw: number } | null => {
+      const p = this.anchorPose(name);
+      if (!p) return null;
+      const f = face ? this.anchorPos(face) : null;
+      return { at: p.pos, yaw: yaw ?? (f ? Math.atan2(f[0] - p.pos[0], f[2] - p.pos[2]) : p.yaw) };
+    };
+    const post = pose(spec.post, spec.yaw, spec.face);
+    if (!post) {
+      console.warn(`market cat ${spec.id}: no anchor ${spec.post}`);
+      return () => undefined;
+    }
+    const lurk = spec.lurk ? pose(spec.lurk, spec.lurkYaw) : null;
+    const m = cats.spawnMarket({ id: spec.id, post, lurk });
+    if (!m) return () => undefined;
+    installOccluderDither(m.walker.object);
+    let gone = false;
+    return () => {
+      if (gone || this.cats !== cats) return;
+      gone = true;
+      cats.removeWalker(spec.id);
+    };
+  }
+
+  /** P5-022: read only snapshot of the market cats of this region. */
+  marketCatInfo(id?: string): MarketCatInfo[] {
+    return this.cats?.marketInfo(id) ?? [];
+  }
+
   /** P4-009: read only snapshot of the hunters (Shiro) of this region. */
   shiroInfo(id?: string): ShiroInfo[] {
     return this.cats?.hunterInfo(id) ?? [];
@@ -638,11 +675,13 @@ export class RegionRuntime {
 
   /**
    * P4-028 (`MissionDef.removeActors`): takes an AI human the region spawned out. P4-031: or a crow (M27 takes the rooftops'
-   * two flying crows out at dusk). False when there is none.
+   * two flying crows out at dusk). P5-022: or a moving cat. False when there is none.
    */
   removeActor(id: string): boolean {
     if (this.guards?.remove(id)) return true;
-    return this.crows?.remove(id) ?? false;
+    if (this.crows?.remove(id)) return true;
+    // P5-022: or a moving cat of the region (CATLURELAB takes shiro_lab's white cat out).
+    return this.cats?.removeWalker(id) ?? false;
   }
 
   /** P4-009: the prediction's inputs now: the objective marker and the ambush spots (the mission's, else a debug plan). */
@@ -3083,6 +3122,7 @@ export class RegionRuntime {
       return { id: by, kind: 'human', name: humanName(g.spec.archetype), via, surface: via === 'noise' ? (cause?.surface ?? null) : null };
     }
     if (this.cats?.hunter(by)) return { id: by, kind: 'shiro', name: 'Shiro' };
+    if (this.cats?.market(by)) return { id: by, kind: 'cat', name: 'The market cat' };
     if (this.cats?.get(by) || this.cats?.walker(by)) return { id: by, kind: 'cat', name: 'The cat' };
     if (this.guards?.cameras.some((c) => c.spec.id === by)) return { id: by, kind: 'camera', name: 'The camera' };
     if (by === 'cage') return { id: by, kind: 'trap', name: 'The trap' };
@@ -4296,6 +4336,15 @@ export class RegionRuntime {
         },
         objective: () => this.objectiveSource?.() ?? null,
         memory: this.shiroMemory,
+      });
+    }
+    // P5-022 the hired market cat (`actors/cat/catDebug.ts` marketCatDebug): read only with no op; staging ops for scenarios.
+    if (cmd === 'marketCat') {
+      if (!this.cats) return null;
+      return marketCatDebug(a, this.cats, {
+        anchor: (n) => this.anchorPose(n),
+        ambush: (id) => this.game.bus.emit('cat:ambush', { ...(id ? { id } : {}), by: 'debug' }),
+        patch: (o) => installOccluderDither(o),
       });
     }
     // Read only (P2-023): every cat (or the one named `id`): state, wake and sight meters, attention, leap.

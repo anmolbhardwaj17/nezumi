@@ -280,3 +280,76 @@ export function shiroHuntDebug(a: Record<string, unknown>, cats: CatSystem, host
   }
   return null;
 }
+
+/**
+ * P5-022 the hired market cat (`debug.region('marketCat', args)`): read only with no `op` (every market cat's facts and its
+ * walker); staging ops for scenarios and stills (never whitelisted for the autopilot):
+ *   {op: 'spawn', id?, post, postYaw?, face?, lurk?, lurkYaw?, lurkFace?}  a market cat guarding `post` (an anchor or a point)
+ *                                             facing `postYaw` or the anchor or point `face`; with `lurk` it waits there
+ *                                             until the ambush trigger
+ *   {op: 'ambush', id?}                       the trigger (`cat:ambush` on the bus, `by: 'debug'`)
+ *   {op: 'remove', id?}                       takes it out
+ *   {op: 'pose', id?, pose, at, yaw, t?, scrap?}  stills: `eat` (the eating crouch over `scrap`, default 0.17 m ahead),
+ *                                             `guard` (standing, its head on the watch point), held; {op: 'release'} lets go
+ */
+export interface MarketDebugHost {
+  anchor(name: string): { pos: Vec3Tuple; yaw: number } | null;
+  ambush(id: string | undefined): void;
+  patch(o: THREE.Object3D): void;
+}
+
+export function marketCatDebug(a: Record<string, unknown>, cats: CatSystem, host: MarketDebugHost): unknown {
+  const id = typeof a['id'] === 'string' ? a['id'] : 'market_cat';
+  const pt = (x: unknown): Vec3Tuple | null => (typeof x === 'string' ? (host.anchor(x)?.pos ?? null) : v3(x));
+  const yawOf = (x: unknown, at: Vec3Tuple, face: unknown, yaw: unknown): number => {
+    if (typeof yaw === 'number') return yaw;
+    const f = pt(face);
+    if (f) return Math.atan2(f[0] - at[0], f[2] - at[2]);
+    return typeof x === 'string' ? (host.anchor(x)?.yaw ?? 0) : 0;
+  };
+  const op = a['op'];
+  if (op === undefined) return { cats: cats.marketInfo(), walkers: cats.walkerInfo().filter((w) => w.look === 'market') };
+  if (op === 'spawn') {
+    const post = pt(a['post']);
+    if (!post) return null;
+    const lurk = pt(a['lurk']);
+    const m = cats.spawnMarket({
+      id,
+      post: { at: post, yaw: yawOf(a['post'], post, a['face'], a['postYaw']) },
+      lurk: lurk ? { at: lurk, yaw: yawOf(a['lurk'], lurk, a['lurkFace'], a['lurkYaw']) } : null,
+    });
+    if (m) host.patch(m.walker.object);
+    return m ? m.info() : null;
+  }
+  if (op === 'ambush') {
+    host.ambush(typeof a['id'] === 'string' ? a['id'] : undefined);
+    return cats.marketInfo();
+  }
+  if (op === 'remove') return cats.removeWalker(id);
+  const m = cats.market(id);
+  if (!m) return null;
+  const w = m.walker;
+  if (op === 'pose') {
+    const at = pt(a['at']);
+    if (!at) return null;
+    const yaw = typeof a['yaw'] === 'number' ? a['yaw'] : 0;
+    const t = typeof a['t'] === 'number' ? a['t'] : 0.6;
+    if (a['pose'] === 'eat') {
+      w.pupil = 0.8;
+      w.eyeWide = 0;
+      w.look = { yaw: 0, pitch: typeof a['pitch'] === 'number' ? a['pitch'] : 0.55 };
+      w.stageCrouch(at, yaw, 0, t);
+    } else if (a['pose'] === 'guard') {
+      w.pupil = 1;
+      w.eyeWide = 0;
+      w.look = null;
+      w.stage(at, yaw, null, 'walk', t);
+    } else return null;
+    return m.info();
+  }
+  if (op === 'release') {
+    w.frozen = false;
+    return true;
+  }
+  return null;
+}

@@ -466,7 +466,7 @@ export const CAT_COLORS = {
 } as const;
 
 /** P4-008: collar, string, bell and paper colours (sRGB; the portrait's red leather and brass). */
-export const COLLAR_COLORS = { leather: 0x8e2620, leatherEdge: 0x6a1a16, string: 0xa32c26, brass: 0xb38a3c, brassDark: 0x4a3514, paper: 0xe4ddcc, paperShade: 0xc7bea9, ring: 0x9c7a3a } as const;
+export const COLLAR_COLORS = { leather: 0x8e2620, leatherEdge: 0x6a1a16, string: 0xa32c26, brass: 0xb38a3c, brassDark: 0x4a3514, paper: 0xe4ddcc, paperShade: 0xc7bea9, ring: 0x9c7a3a, apron: 0x3d5c8c, apronEdge: 0x2a4166, apronFade: 0x6a84ab } as const;
 
 /**
  * Tabby pattern weights for the fur shader: five floats a vertex, the share of the torso, tail, leg and head patterns (soft
@@ -830,8 +830,9 @@ function addCollar(piece: Piece, prims: Prim[], L: CatLookDef): CatShape['bell']
   const nk = rigBone(rig, 'neck').head;
   const hd = rigBone(rig, 'head').head;
   const kitten = L.collar === 'string_bell';
-  // On the neck, a little toward the head; its axis runs along the neck.
-  const c: V3 = add3(nk, [hd[0] - nk[0], hd[1] - nk[1], hd[2] - nk[2]], kitten ? 0.3 : 0.38);
+  const apron = L.collar === 'apron_strap';
+  // On the neck, a little toward the head; its axis runs along the neck. The apron strap sits lower, toward the shoulders.
+  const c: V3 = add3(nk, [hd[0] - nk[0], hd[1] - nk[1], hd[2] - nk[2]], kitten ? 0.3 : apron ? 0.22 : 0.38);
   const axis = norm3([hd[0] - nk[0], hd[1] - nk[1], hd[2] - nk[2]]);
   const u: V3 = [1, 0, 0];
   const w: V3 = norm3(cross3(axis, u));
@@ -847,6 +848,10 @@ function addCollar(piece: Piece, prims: Prim[], L: CatLookDef): CatShape['bell']
     skinVertex(prims, p[0], p[1], p[2], idx, wt, 0);
     return { i: Uint16Array.from(idx), w: Float32Array.from(wt) };
   };
+  if (apron) {
+    addApronStrap(piece, c, u, w, axis, surfR, skinAt);
+    return null;
+  }
   const leather = lin(kitten ? COLLAR_COLORS.string : COLLAR_COLORS.leather);
   const edge = lin(kitten ? COLLAR_COLORS.string : COLLAR_COLORS.leatherEdge);
   if (kitten) {
@@ -963,6 +968,58 @@ function addCollar(piece: Piece, prims: Prim[], L: CatLookDef): CatShape['bell']
     addBlob(piece, slotC, axes, [br * 0.16, br * 0.12, br * 0.6], 6, 10, () => ({ col: brassDark, surf: CAT_SURF.brass }), sk);
   }
   return { center: bellC, r: br };
+}
+
+/**
+ * P5-022 the market cat's strap: a strip of a fishmonger's indigo cotton apron round his neck, a soft band 18 mm wide and
+ * 2.7 mm thick lying on the fur (its inside 1 mm in: no gap), faded along its middle, with a knot on his left side and two
+ * short tie ends hanging from it. No bell. Every vertex takes the skin of the fur under it.
+ */
+function addApronStrap(piece: Piece, c: V3, u: V3, w: V3, axis: V3, surfR: (t: number) => number, skinAt: (p: V3) => { i: Uint16Array; w: Float32Array }): void {
+  const cloth = lin(COLLAR_COLORS.apron);
+  const edge = lin(COLLAR_COLORS.apronEdge);
+  const fade = lin(COLLAR_COLORS.apronFade);
+  const hw = 0.009;
+  const th = 0.0027;
+  const sec: Array<{ a: number; o: number; n: [number, number] }> = [
+    { a: -hw, o: -0.001, n: [-0.2, -1] },
+    { a: -hw - 0.0006, o: th * 0.5, n: [0, -1] },
+    { a: -hw * 0.7, o: th, n: [0.7, -0.7] },
+    { a: -hw * 0.2, o: th + 0.0003, n: [1, -0.1] },
+    { a: hw * 0.2, o: th + 0.0003, n: [1, 0.1] },
+    { a: hw * 0.7, o: th, n: [0.7, 0.7] },
+    { a: hw + 0.0006, o: th * 0.5, n: [0, 1] },
+    { a: hw, o: -0.001, n: [-0.2, 1] },
+  ];
+  // A soft cloth: the band's middle rows faded by wear, a wave of creases along it.
+  addRing(piece, c, u, w, axis, (t) => surfR(t) + 0.0004 * Math.sin(t * 9), sec, 56, (row, t) => (row === 3 || row === 4 ? (Math.sin(t * 5) > 0.2 ? fade : cloth) : row === 2 || row === 5 ? cloth : edge), CAT_SURF.leather, skinAt);
+  // The knot on his left side, a little under the middle: the angle round the neck halfway from his side toward the throat.
+  let tb = 0;
+  let low = Infinity;
+  for (let j = 0; j < 64; j++) {
+    const t = (j / 64) * Math.PI * 2;
+    const y = Math.cos(t) * u[1] + Math.sin(t) * w[1];
+    if (y < low) {
+      low = y;
+      tb = t;
+    }
+  }
+  const down = norm3(add3([u[0] * Math.cos(tb), u[1] * Math.cos(tb), u[2] * Math.cos(tb)], w, Math.sin(tb)));
+  const side = norm3(add3(u, down, 0.75));
+  // The angle of that direction round the neck (for the fur radius there).
+  const ts = Math.atan2(side[0] * w[0] + side[1] * w[1] + side[2] * w[2], side[0] * u[0] + side[1] * u[1] + side[2] * u[2]);
+  const rk = surfR(ts);
+  const sk = skinAt(add3(c, side, rk));
+  const knotC = add3(c, side, rk + 0.0042);
+  const fwd = norm3(cross3(side, axis));
+  addBlob(piece, knotC, [fwd, axis, side], [0.0062, 0.0075, 0.0045], 8, 12, (d) => ({ col: d[2] > 0.5 ? fade : cloth, surf: CAT_SURF.leather }), sk, (d) => 0.12 * Math.sin(d[0] * 7 + d[1] * 4));
+  // Two tie ends hanging from the knot (down and a little apart), flat strips of cloth lying on the shoulder fur.
+  for (const k of [-1, 1] as const) {
+    const hang = norm3(add3(add3([0, -1, 0], fwd, 0.35 * k), side, 0.25));
+    const endC = add3(add3(knotC, hang, 0.0135), side, -0.0012);
+    const across = norm3(cross3(hang, side));
+    addBlob(piece, endC, [across, hang, side], [0.0048, 0.0125, 0.0013], 6, 10, (d) => ({ col: d[1] > 0.85 ? edge : Math.abs(d[0]) > 0.8 ? edge : cloth, surf: CAT_SURF.leather }), sk);
+  }
 }
 
 function whiskerRoots(rig: CatRigDef = LOAF_RIG): CatShape['whiskers'] {

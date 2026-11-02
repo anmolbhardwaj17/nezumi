@@ -7,6 +7,7 @@ import type { GuardAct, GuardInfo, GuardSeat } from '../../actors/ai/guard';
 import type { RoutePoint } from '../../actors/ai/brain';
 import type { CatInfo, CatSpawn } from '../../actors/cat/cat';
 import type { ShiroInfo } from '../../actors/cat/shiro';
+import type { MarketCatInfo } from '../../actors/cat/marketCat';
 import type { EscortInfo, EscortSpec } from '../../actors/ai/escort';
 import type { RivalInfo, RivalSpec } from '../../actors/dobu/rival';
 import type { PupSquadSpec } from '../../actors/pup/pupEscort';
@@ -170,6 +171,17 @@ export interface AmbushSpotDef {
 }
 
 /** P4-028: what a mission script does with Shiro (`MissionScriptHost.shiro`). */
+/**
+ * P5-022 the hired market cat (`MissionScriptHost.marketCat`): `spawn` puts it at the anchor `post` (facing the anchor's yaw,
+ * `yaw`, or the anchor `face`) and, with `lurk`, has it wait at that anchor until the ambush; `ambush` is the trigger (the bus
+ * event `cat:ambush`: every lurking market cat, or `id`, springs to its post); `remove` takes it out. The id defaults to
+ * `market_cat`. Fish scraps for it: `lendThrowable('fish_scrap')` (2 a job).
+ */
+export type MissionMarketCatOp =
+  | { op: 'spawn'; id?: string; post: string; face?: string; yaw?: number; lurk?: string; lurkYaw?: number }
+  | { op: 'ambush'; id?: string }
+  | { op: 'remove'; id?: string };
+
 export type MissionShiroOp =
   | { op: 'appear'; anchor: string; yaw?: number }
   /** P4-034: `search` starts by looking where `known` (an anchor) is, as after losing sight of Haru there. */
@@ -365,6 +377,10 @@ export interface MissionScriptHost {
   shiro?(op: MissionShiroOp): boolean;
   /** P4-028: read only snapshot of the hunting Shiro (state, place, ambush spot, the pounce), or null with none. */
   shiroInfo?(): ShiroInfo | null;
+  /** P5-022: the hired market cat on the script's cue in the current region (spawn, ambush, remove). False when it cannot. */
+  marketCat?(op: MissionMarketCatOp): boolean;
+  /** P5-022: read only snapshot of the current region's market cats (state, place, scrap, the pounce). */
+  marketCats?(): MarketCatInfo[];
   /**
    * P4-031: pedestrians on the current region's sidewalk lanes (`BuiltRegion.crowd`, the crowd archetype: M27's street canyon);
    * returns the remover (a no-op once the region changed). Optional so script tests need none.

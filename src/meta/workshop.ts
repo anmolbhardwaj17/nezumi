@@ -21,6 +21,8 @@ interface RawGadget {
   uses_per_mission?: number;
   /** P4-007: a throwable (pouch slot), not a gadget slot item. */
   throwable?: boolean;
+  /** P5-022: only a mission hands it out (the fish scrap): never owned, never in the workshop or the pouch. */
+  mission_only?: boolean;
 }
 interface RawUpgrade {
   id: string;
@@ -173,10 +175,13 @@ type WithMissions = { missions?: SaveData['missions'] };
  * save never ran that mission's rewards (a debug save, an old save). Owned order first, then items.json order.
  */
 export function ownedGadgets(save: Pick<SaveData, 'gadgets'> & WithMissions): string[] {
-  const out = [...save.gadgets.owned];
-  for (const g of GADGETS) if (!out.includes(g.id) && save.missions?.[g.unlock]?.completed === true) out.push(g.id);
+  const out = save.gadgets.owned.filter((id) => !isMissionOnly(id));
+  for (const g of GADGETS) if (!out.includes(g.id) && !g.mission_only && g.unlock && save.missions?.[g.unlock]?.completed === true) out.push(g.id);
   return out;
 }
+
+/** P5-022: a throwable only missions hand out (the fish scrap): the workshop never lists it, the pouch never holds it. */
+export const isMissionOnly = (id: string): boolean => gadgetById(id)?.mission_only === true;
 
 /** The gadgets the save has (`ownedGadgets`), in items.json order, each with its upgrades. */
 export function workshopGadgets(save: Pick<SaveData, 'cheese' | 'parts' | 'gadgets'> & WithMissions): GadgetRow[] {

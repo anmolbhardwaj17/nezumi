@@ -15,6 +15,8 @@ import type { CatNav } from '../../world/nav/catNav';
 import { catBoneIndex } from './catRig';
 import { THROW, senseOpen, sneezePose } from '../../systems/throwables';
 import { ShiroHunter, type ShiroEnv, type ShiroInfo } from './shiro';
+import { MarketCat, type MarketCatInfo, type MarketCatSpawn } from './marketCat';
+import { lureTakes, type FishScrap } from '../../systems/foodLure';
 import type { ShiroState } from './shiroBrain';
 
 /**
@@ -503,8 +505,11 @@ export class CatSystem {
   private readonly walkersById = new Map<string, CatWalker>();
   /** P4-009: Shiro hunters on their walkers (by walker id). */
   private readonly huntersById = new Map<string, ShiroHunter>();
-  /** P4-009: what a hunter senses and reads (set by the region runtime). */
+  /** P4-009: what a hunter senses and reads (set by the region runtime). P5-022: the market cats sense with it too. */
   shiroEnv: ShiroEnv | null = null;
+  /** P5-022: the hired market cats on their walkers (by walker id). */
+  private readonly marketById = new Map<string, MarketCat>();
+  private readonly offAmbush: () => void;
   /**
    * P4-008: the region's cat nav, built on first use from the factory the runtime sets (`BuiltRegion.catNav`): its clear
    * test casts rays at the colliders, and Rapier answers queries on new colliders only after the first physics step.
@@ -521,7 +526,12 @@ export class CatSystem {
     private readonly physics: PhysicsWorld | null,
     private readonly scene: THREE.Object3D,
     private readonly env: CatEnv,
-  ) {}
+  ) {
+    // P5-022: the ambush trigger springs every lurking market cat (or the one named).
+    this.offAmbush = bus.on('cat:ambush', (e) => {
+      for (const m of this.marketById.values()) if (!e.id || e.id === m.id) m.ambush();
+    });
+  }
 
   spawn(spec: CatSpawn): CatActor | null {
     if (this.list.has(spec.id)) return null;
@@ -572,7 +582,75 @@ export class CatSystem {
   /** P4-009: a hunter is after the rat (any state but off or done): the hide verb is offered as with a guard about. */
   hunting(): boolean {
     for (const h of this.huntersById.values()) if (h.state !== 'idle' && h.state !== 'caught') return true;
+    for (const m of this.marketById.values()) if (m.brain.hunting && m.state !== 'caught') return true;
     return false;
+  }
+
+  /**
+   * P5-022: the hired market cat (the `market` look) at its post, or lurking at `lurk` until the ambush trigger. Null when
+   * the id is taken or there is no sensing env yet.
+   */
+  spawnMarket(spec: MarketCatSpawn): MarketCat | null {
+    const env = this.shiroEnv;
+    if (!env) return null;
+    const start = spec.lurk ?? spec.post;
+    const w = this.spawnWalker({ id: spec.id, look: 'market', at: [...start.at], yaw: start.yaw });
+    if (!w) return null;
+    const m = new MarketCat(w, spec, () => this.nav, this.bus, env);
+    this.marketById.set(spec.id, m);
+    return m;
+  }
+
+  market(id?: string): MarketCat | undefined {
+    return id ? this.marketById.get(id) : this.marketById.values().next().value;
+  }
+
+  marketInfo(id?: string): MarketCatInfo[] {
+    const out: MarketCatInfo[] = [];
+    for (const m of this.marketById.values()) if (!id || m.id === id) out.push(m.info());
+    return out;
+  }
+
+  /**
+   * P5-022 the food lure: the scraps lying now. Every market cat that is not hunting and not busy with a scrap takes the
+   * nearest fresh scrap within 6 m (`lureTakes`) and goes to eat it; the cats' eat, ate and leave events keep each scrap's
+   * takers and eaters. Shiro (a hunter) is never turned. Returns the ids each scrap turned this step.
+   */
+  lure(scraps: readonly FishScrap[]): Array<{ scrap: string; cats: string[] }> {
+    const out: Array<{ scrap: string; cats: string[] }> = [];
+    const byId = new Map(scraps.map((s) => [s.id, s]));
+    for (const m of this.marketById.values()) {
+      for (const e of m.scrapEvents) {
+        const sc = byId.get(e.scrap);
+        if (!sc) continue;
+        if (e.type === 'eat') sc.startEating(m.id);
+        else if (e.type === 'ate') sc.finish(m.id);
+        else sc.drop(m.id);
+      }
+      m.scrapEvents.length = 0;
+      const b = m.brain;
+      // Its scrap is no longer on the floor: back to its post.
+      if (b.scrap && !byId.has(b.scrap.id)) b.scrapGone(b.scrap.id);
+      if (m.walker.frozen) continue;
+      const me = { id: m.id, pos: m.walker.pos, hunting: b.hunting, busy: !b.lurable };
+      let best: FishScrap | null = null;
+      let bd = Infinity;
+      for (const sc of scraps) {
+        if (sc.gone || !lureTakes(me, sc)) continue;
+        const d = Math.hypot(sc.at[0] - me.pos[0], sc.at[2] - me.pos[2]);
+        if (d < bd) {
+          bd = d;
+          best = sc;
+        }
+      }
+      if (best && m.lure({ id: best.id, at: best.at })) {
+        best.take(m.id);
+        const row = out.find((r) => r.scrap === best.id);
+        if (row) row.cats.push(m.id);
+        else out.push({ scrap: best.id, cats: [m.id] });
+      }
+    }
+    return out;
   }
 
   hunter(id?: string): ShiroHunter | undefined {
@@ -600,6 +678,8 @@ export class CatSystem {
     if (!w) return false;
     this.huntersById.get(id)?.dispose();
     this.huntersById.delete(id);
+    this.marketById.get(id)?.dispose();
+    this.marketById.delete(id);
     w.dispose();
     this.walkersById.delete(id);
     return true;
@@ -632,6 +712,7 @@ export class CatSystem {
     for (const c of this.list.values()) c.step(dt, this.env);
     // P4-009: a hunter senses and orders before its walker moves.
     for (const h of this.huntersById.values()) h.step(dt);
+    for (const m of this.marketById.values()) m.step(dt);
     for (const w of this.walkersById.values()) w.step(dt);
   }
 
@@ -662,6 +743,8 @@ export class CatSystem {
       this.bus.emit('ai:sneeze', { id: w.spec.id, kind: 'walker', pos: [...w.pos], seconds, puff: puff.id });
       // P4-009: Shiro is blind 3 s (he loses his lock), then searches.
       this.huntersById.get(w.spec.id)?.pepper(seconds);
+      // P5-022: a market cat is blind 3 s too, then goes back to its post.
+      this.marketById.get(w.spec.id)?.pepper(seconds);
       out.push(w.spec.id);
     }
     return out;
@@ -685,6 +768,13 @@ export class CatSystem {
         if (r) out.push({ id: w.spec.id, kind: 'walker', did: r.did, dist: Number(r.dist.toFixed(2)) });
         continue;
       }
+      // P5-022: a market cat looks at the bang 2 s (it leaves a scrap for it).
+      const m = this.marketById.get(w.spec.id);
+      if (m) {
+        const r = m.hearBang(at, radius);
+        if (r) out.push({ id: w.spec.id, kind: 'walker', did: r.did, dist: Number(r.dist.toFixed(2)) });
+        continue;
+      }
       const d = Math.hypot(at[0] - w.pos[0], at[1] - w.pos[1], at[2] - w.pos[2]);
       if (d <= radius * CAT.hearing) out.push({ id: w.spec.id, kind: 'walker', did: 'none', dist: Number(d.toFixed(2)) });
     }
@@ -698,6 +788,7 @@ export class CatSystem {
   watching(): boolean {
     for (const c of this.list.values()) if (c.seesRat) return true;
     for (const h of this.huntersById.values()) if (h.seesRat) return true;
+    for (const m of this.marketById.values()) if (m.seesRat) return true;
     return false;
   }
 
@@ -712,6 +803,11 @@ export class CatSystem {
       const e = h.eye();
       out.push({ id: h.id, state: e.state, meter: e.meter, pos: [...h.walker.pos], music: e.music, ...(e.pulse ? { pulse: e.pulse } : {}) });
     }
+    // P5-022: the market cats' eyes.
+    for (const m of this.marketById.values()) {
+      const e = m.eye();
+      out.push({ id: m.id, state: e.state, meter: e.meter, pos: [...m.walker.pos], music: e.music, ...(e.pulse ? { pulse: e.pulse } : {}) });
+    }
     return out;
   }
 
@@ -720,6 +816,9 @@ export class CatSystem {
     this.list.clear();
     for (const h of this.huntersById.values()) h.dispose();
     this.huntersById.clear();
+    for (const m of this.marketById.values()) m.dispose();
+    this.marketById.clear();
+    this.offAmbush();
     for (const w of this.walkersById.values()) w.dispose();
     this.walkersById.clear();
   }

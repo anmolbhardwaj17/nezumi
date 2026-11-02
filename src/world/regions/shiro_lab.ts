@@ -72,6 +72,20 @@ export const SHIRO_LAB = {
     ambEast: [3.15, 0, 1.7] as Vec3Tuple,
     ambMid: [-0.2, 0, 2.45] as Vec3Tuple,
   },
+  /**
+   * P5-022 the food lure (mission CATLURELAB): the hired market cat lurks at `lurk` (north of the middle gap) until Haru sets
+   * off from `start` (east, out of its view); then it guards `post`, in the 1.6 m gap between the pillars gap_1 and gap_2,
+   * facing south. `goal` is behind it. From `throwAt` (south east of the gap, outside its 110 degree cone) a scrap thrown to
+   * `scrap` (south west of the post) takes it off the gap facing away from Haru's way through.
+   */
+  lure: {
+    start: [4.3, 0, 0.6] as Vec3Tuple,
+    throwAt: [1.6, 0, 1.0] as Vec3Tuple,
+    post: [-0.2, 0, 1.7] as Vec3Tuple,
+    lurk: [-0.2, 0, 3.3] as Vec3Tuple,
+    goal: [-0.2, 0, 2.95] as Vec3Tuple,
+    scrap: [-1.3, 0, 0.6] as Vec3Tuple,
+  },
   lamps: [
     { id: 'lamp_n', pos: [-1.5, 3.92] as [number, number], y: 2.05, dir: -1, intensity: 14, distance: 9, color: 0xffc98e },
     { id: 'lamp_ne', pos: [3.0, 3.92] as [number, number], y: 2.05, dir: -1, intensity: 13, distance: 9, color: 0xffd3a0 },
@@ -470,6 +484,13 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     exit_mid: v(L.hunt.exitMid),
     amb_east: { pos: v(L.hunt.ambEast), yaw: -Math.PI / 2 },
     amb_mid: { pos: v(L.hunt.ambMid), yaw: Math.PI },
+    // P5-022: the food lure (mission CATLURELAB).
+    lure_start: { pos: v(L.lure.start), yaw: -Math.PI / 2 },
+    lure_throw: v(L.lure.throwAt),
+    lure_post: { pos: v(L.lure.post), yaw: Math.PI },
+    lure_lurk: { pos: v(L.lure.lurk), yaw: Math.PI },
+    lure_goal: v(L.lure.goal),
+    lure_scrap: v(L.lure.scrap),
   };
 
   return {

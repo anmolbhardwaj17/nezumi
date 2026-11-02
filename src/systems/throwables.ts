@@ -60,9 +60,10 @@ export type PepperSense = keyof typeof PEPPER_SENSES;
 /** True when `sense` may raise the meter of a man who is `blind` (peppered) now. */
 export const senseOpen = (sense: PepperSense, blind: boolean): boolean => !blind || PEPPER_SENSES[sense];
 
-export type ThrowItem = 'pepper_pellet' | 'firecracker';
-export const THROW_ITEMS: readonly ThrowItem[] = ['pepper_pellet', 'firecracker'];
-export const isThrowItem = (id: string | null | undefined): id is ThrowItem => id === 'pepper_pellet' || id === 'firecracker';
+/** P5-022: `fish_scrap` (the food lure, `systems/foodLure.ts`) is granted by missions only. */
+export type ThrowItem = 'pepper_pellet' | 'firecracker' | 'fish_scrap';
+export const THROW_ITEMS: readonly ThrowItem[] = ['pepper_pellet', 'firecracker', 'fish_scrap'];
+export const isThrowItem = (id: string | null | undefined): id is ThrowItem => id === 'pepper_pellet' || id === 'firecracker' || id === 'fish_scrap';
 
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
 

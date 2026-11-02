@@ -418,8 +418,18 @@ export const CAT_HELD = {
    * to the floor (`tellNeck`) with the ears pinned flat back (`tellEars`): the read from up close, where only his head is
    * in view.
    */
-  crouch: { sink: 0.115, pitch: 0.08, flex: 0.05, neck: 0.85, frontAhead: 0.074, frontY: 0.014, frontPaw: -0.22, hindAhead: 0.04, hindY: 0.023, tellSink: -0.04, tellPitch: 0.24, tellTail: 0.25, tellNeck: 0.55, tellEars: 1, tread: 0.008, wiggleHz: 4.5, wiggleYaw: 0.09, lash: 0.7, lashHz: 3.2, tailPitch: -0.45 },
+  crouch: { sink: 0.115, pitch: 0.08, flex: 0.05, neck: 0.85, frontAhead: 0.074, frontY: 0.014, frontPaw: -0.22, hindAhead: 0.04, hindY: 0.023, tellSink: -0.04, tellPitch: 0.24, tellTail: 0.25, tellNeck: 0.55, tellEars: 1, tread: 0.008, wiggleHz: 4.5, wiggleYaw: 0.09, lash: 0.7, lashHz: 3.2, tailPitch: -0.45, lowTail: 0.8 },
 } as const;
+
+/**
+ * P5-022: a tail carried down at rest (the market cat's, `tailLift` under 0) is raised in the crouch by `lowTail` times that
+ * droop, so it lies along the floor instead of going under it. Shiro's bob and the kitten's tail (carried up) get 0.
+ */
+export function crouchTailLift(rig: CatRigDef): number {
+  const t = rig.tail;
+  const lift = Math.atan2(t.tip[1] - t.base[1], t.base[2] - t.tip[2]);
+  return Math.max(0, -lift) * CAT_HELD.crouch.lowTail;
+}
 
 /**
  * P4-035 Shiro's pin (CH3_end): one fore paw held down on a point (Haru's back), the body lowered `sink` and tipped nose
@@ -573,7 +583,7 @@ export function catBodyPlan(G: CatGaitRig, inp: CatBodyInput, plan: CatBodyPlan 
   setRot(out, I['earR'] as number, 0.25 * (back + lay) - 0.35 * twR * twitch + EAR_PIN.yaw * pin, 0.35 * (back + lay) + 0.25 * twR * twitch + EAR_PIN.pitch * pin, -0.2 * twR * twitch + EAR_PIN.roll * pin);
   // Tail (the bob): carried up, a lazy sway and now and then the white flick (Shiro's tell, GAME.md).
   const crouchK = inp.mode === 'crouch' ? smooth(jt) : 0;
-  const carriage = lerp(lerp(gw('tail') * spd + (inp.mode === 'air' ? 0.15 : 0) + (moving ? 0 : 0.15), CAT_HELD.crouch.tailPitch, crouchK), CAT_HELD.crouch.tellTail, tell);
+  const carriage = lerp(lerp(gw('tail') * spd + (inp.mode === 'air' ? 0.15 : 0) + (moving ? 0 : 0.15), CAT_HELD.crouch.tailPitch + crouchTailLift(G.rig), crouchK), CAT_HELD.crouch.tellTail, tell);
   // P4-009: a forced flick (the tell near the rat) or the tell's lash beat the idle pulse.
   const flickAmp = Math.max(pulse(inp.life, 5.5, 0.45, inp.seed + 3), clamp(inp.flick ?? 0, 0, 1));
   let flick = flickAmp * Math.sin((inp.life * 2 * Math.PI) / 0.3);

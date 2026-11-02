@@ -4,6 +4,7 @@ import type { GuardAct, GuardSeat, GuardInfo } from '../../actors/ai/guard';
 import type { RoutePoint } from '../../actors/ai/brain';
 import type { CatInfo, CatSpawn } from '../../actors/cat/cat';
 import type { ShiroCue, ShiroInfo } from '../../actors/cat/shiro';
+import type { MarketCatInfo } from '../../actors/cat/marketCat';
 import type { EscortInfo, EscortSpec } from '../../actors/ai/escort';
 import type { PupSquadSpec } from '../../actors/pup/pupEscort';
 import type { KittenAct, KittenInfo, KittenSpec } from '../../actors/cat/kittenSystem';
@@ -23,7 +24,7 @@ import { rankName, unlockName } from '../../meta/rewards';
 import { gameRandom, seedGameRandom } from '../../core/random';
 import type { SaveStore } from '../../meta/save';
 import { CheckpointTracker, restartLine, type CheckpointDef, type CheckpointState } from './checkpoints';
-import type { MissionApi, MissionDef, MissionScript, MissionCookOptions, MissionShiroOp } from './def';
+import type { MissionApi, MissionDef, MissionScript, MissionCookOptions, MissionMarketCatOp, MissionShiroOp } from './def';
 import { ANY_OF_HINT, ObjectiveGraph, type GraphEvent, type ObjectiveNode, type TalkNode } from './graph';
 import { BeatOverlap, type OverlapSpec } from './overlap';
 import { BeatPace } from './pace';
@@ -78,6 +79,10 @@ export interface MissionHost {
   spawnCatWalker?(spec: { id: string; look: 'shiro'; at: Vec3Tuple; yaw: number; hold: boolean }): () => void;
   /** P4-028: read only snapshot of the region's hunting Shiro, or null (`MissionScriptHost.shiroInfo`). */
   shiroInfo?(): ShiroInfo | null;
+  /** P5-022: the hired market cat at an anchor (`MissionScriptHost.marketCat` spawn); returns the remover. */
+  spawnMarketCat?(spec: { id: string; post: string; face?: string; yaw?: number; lurk?: string; lurkYaw?: number }): () => void;
+  /** P5-022: read only snapshot of the market cats (`MissionScriptHost.marketCats`). */
+  marketCatInfo?(): MarketCatInfo[];
   /** P4-034: a cue to the hunting white cat (`MissionScriptHost.shiro` lure, swoop, hold). False when it cannot. */
   shiroCue?(cue: ShiroCue): boolean;
   /** P4-031: the held moving cat `id` driven one step (`MissionScriptHost.shiro` drive). False when there is none. */
@@ -322,6 +327,8 @@ interface Run {
   paceOpening: boolean;
   /** P4-028: removes the white cat the script put in the current region (`MissionScriptHost.shiro`), or null. */
   shiroOff?: (() => void) | null;
+  /** P5-022: removes each market cat the script put in the current region (`MissionScriptHost.marketCat`), by id. */
+  marketOff: Map<string, () => void>;
   /**
    * P4-070: the results of a won run, already written to the save: set the moment only the finale cutscene is left (or at
    * the end), so a reload or a hang during the finale, the results or the next load never loses the mission.
@@ -827,6 +834,7 @@ export class MissionRuntime {
     if (late.length > 0) this.deps.host.prepareActors?.({ cats: late.flatMap((l) => l.cats ?? []), rivals: late.flatMap((l) => l.rivals ?? []) });
     const run: Run = {
       token,
+      marketOff: new Map(),
       def,
       graph: this.makeGraph(def, token),
       tracker: new CheckpointTracker(def.checkpoints),
@@ -896,6 +904,7 @@ export class MissionRuntime {
   private clearBound(run: Run): void {
     for (const off of run.regionBound.splice(0)) off();
     run.shiroOff = null;
+    run.marketOff.clear();
     for (const c of run.cheeseSpots) c.visual = null;
     run.cheeseSpots = [];
   }
@@ -936,6 +945,29 @@ export class MissionRuntime {
     if (hunts.length && host.huntShiro) run.regionBound.push(host.huntShiro(hunts, (run.def.ambushSpots ?? []).filter((sp) => sp.region === here)));
     // P4-028: actors of the region this mission takes out (M23 sweeps its own priest at another post: `def.actors`).
     for (const id of run.def.removeActors ?? []) host.removeActor?.(id);
+  }
+
+  /**
+   * P5-022: the script's market cat cue (`MissionScriptHost.marketCat`): spawn (bound to the region load), the ambush trigger
+   * on the bus, or out.
+   */
+  private marketCatOp(run: Run, op: MissionMarketCatOp): boolean {
+    const { host } = this.deps;
+    const id = op.id ?? 'market_cat';
+    if (op.op === 'spawn') {
+      if (!host.spawnMarketCat || !host.anchor(op.post)) return false;
+      const off = host.spawnMarketCat({ id, post: op.post, ...(op.face ? { face: op.face } : {}), ...(op.yaw !== undefined ? { yaw: op.yaw } : {}), ...(op.lurk ? { lurk: op.lurk } : {}), ...(op.lurkYaw !== undefined ? { lurkYaw: op.lurkYaw } : {}) });
+      run.marketOff.set(id, off);
+      run.regionBound.push(off);
+      return (host.marketCatInfo?.() ?? []).some((m) => m.id === id);
+    }
+    if (op.op === 'ambush') {
+      this.deps.host.bus.emit('cat:ambush', { ...(op.id ? { id: op.id } : {}), by: 'mission' });
+      return true;
+    }
+    run.marketOff.get(id)?.();
+    run.marketOff.delete(id);
+    return true;
   }
 
   /**
@@ -1151,6 +1183,8 @@ export class MissionRuntime {
       kitten: () => host.kittenInfo?.() ?? null,
       kittenAct: (op) => host.kittenAct?.(op) ?? false,
       shiro: (op) => this.shiroOp(run, op),
+      marketCat: (op) => this.marketCatOp(run, op),
+      marketCats: () => host.marketCatInfo?.() ?? [],
       shiroInfo: () => host.shiroInfo?.() ?? null,
       spawnCrowd: (count, seed) => host.spawnCrowd?.(count, seed) ?? (() => undefined),
       crowd: () => host.crowdPositions?.() ?? [],

@@ -298,7 +298,11 @@ export interface GameEvents {
    * of it remain), `empty` (a press with none left: nothing happens), `land`, `puff` (a pepper pellet burst at `at`), `fuse` (a
    * firecracker lies lit at `at`), `bang` (it went off: `heard` lists who heard it and what each did: look, wake).
    */
-  'throw:event': { phase: 'toss' | 'empty' | 'land' | 'puff' | 'fuse' | 'bang'; item: string; at: Vec3Tuple; from?: Vec3Tuple; left?: number; dist?: number; heard?: Array<{ id: string; kind: 'human' | 'cat' | 'walker'; did: 'look' | 'wake' | 'none'; dist: number }> };
+  /**
+   * P4-007 a throw's phases. P5-022 the fish scrap: `scrap` (it lies), `lure` (cats it turned: `cats`), `eaten`, `gone` (it
+   * went stale untouched); `id` names the scrap.
+   */
+  'throw:event': { phase: 'toss' | 'empty' | 'land' | 'puff' | 'fuse' | 'bang' | 'scrap' | 'lure' | 'eaten' | 'gone'; item: string; at: Vec3Tuple; from?: Vec3Tuple; left?: number; dist?: number; heard?: Array<{ id: string; kind: 'human' | 'cat' | 'walker'; did: 'look' | 'wake' | 'none'; dist: number }>; id?: string; cats?: string[] };
   /**
    * P4-007: a human, a cat or a moving cat (`walker`: Shiro, his reaction is the Shiro hunter task P4-009) breathed a pepper
    * puff: it sneezes and is blind `seconds` (perception off). `puff` is the puff's id.
@@ -413,6 +417,17 @@ export interface GameEvents {
    * bell tick within 2 m), sniff, learn (a hide spot Haru used: count), blind, look. `pos` is Shiro's feet.
    */
   'ai:shiro': { id: string; type: string; pos: Vec3Tuple; from?: string; to?: string; reason?: string; data?: Record<string, unknown> };
+  /**
+   * P5-022 the hired market cat (`actors/cat/marketCat.ts`): `type` state (from, to, reason), ambush (it springs to its post),
+   * lure (a scrap turned it: scrap, at, dist), eat (it eats: scrap, yaw), ate, leave (it left a scrap unfinished: why), tell,
+   * leap, land (hit, dist, why), blind. `pos` is its feet.
+   */
+  'ai:marketcat': { id: string; type: string; pos: Vec3Tuple; from?: string; to?: string; reason?: string; data?: Record<string, unknown> };
+  /**
+   * P5-022 the market cat's ambush trigger (a mission script or a region trigger): every lurking market cat of the region
+   * (or only `id`) springs to its post. `by` says what pulled it.
+   */
+  'cat:ambush': { id?: string; by?: string };
   /** The mission ended (complete or failed); the results screen reads this. */
   'mission:results': MissionResults;
   /**

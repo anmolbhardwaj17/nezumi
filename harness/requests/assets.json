@@ -7453,7 +7453,8 @@
       },
       "used_by": [
         "hud",
-        "M21"
+        "M21",
+        "M38"
       ],
       "priority": 4,
       "batch": "B24 icons: Chapter 3",

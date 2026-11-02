@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { EventBus, GameEvents, Vec3Tuple } from '../../core/events';
 import type { PhysicsWorld } from '../../physics/world';
 import { Fuse, PepperPuff, THROW, clampThrow, lobAt, makeLob, type Lob, type ThrowItem } from '../../systems/throwables';
+import { FishScrap, LURE } from '../../systems/foodLure';
 
 /**
  * Throwables in a region (P4-007, GAME.md "Chapter 3 systems": Throwables): the `throw` press, the aim and its landing marker,
@@ -28,8 +29,19 @@ export interface ThrowHost {
   enabled(): boolean;
   /** The guards and cats of the region (null when there are none). */
   guards(): { pepper(puff: PepperPuff, seconds: number): string[]; bang(at: Vec3Tuple, radius: number): Array<{ id: string; did: 'look' | 'wake' | 'none'; dist: number }> } | null;
-  cats(): { pepper(puff: PepperPuff, seconds: number): string[]; bang(at: Vec3Tuple, radius: number): Array<{ id: string; kind: 'cat' | 'walker'; did: 'look' | 'wake' | 'none'; dist: number }> } | null;
+  cats(): {
+    pepper(puff: PepperPuff, seconds: number): string[];
+    bang(at: Vec3Tuple, radius: number): Array<{ id: string; kind: 'cat' | 'walker'; did: 'look' | 'wake' | 'none'; dist: number }>;
+    /** P5-022: the fish scraps lying now; the cats they turn this step. */
+    lure(scraps: readonly FishScrap[]): Array<{ scrap: string; cats: string[] }>;
+  } | null;
 }
+
+/**
+ * P5-022: the one-time hint the first time the fish scrap is the ready throwable (once per save: `player:hint`, OnceHints).
+ * It says what the scrap does, so a first-time player knows why a mission hands it over.
+ */
+export const FISH_HINT = { id: 'fish_scrap', text: 'Fish scrap: press {throw} to toss it. A cat near it leaves its post to eat for 5 s.' } as const;
 
 /** Where a throw would land now: the floor point, the distance, and whether the aim was clamped into 1 to 4 m. */
 export interface ThrowAim {
@@ -69,6 +81,13 @@ interface FuseView {
 interface Flash {
   mesh: THREE.Mesh;
   t: number;
+}
+
+interface ScrapView {
+  scrap: FishScrap;
+  mesh: THREE.Object3D;
+  /** Seconds its first eater has eaten. */
+  eatT: number;
 }
 
 /**
@@ -188,6 +207,10 @@ export class ThrowSystem {
   private readonly wideMat: THREE.MeshBasicMaterial;
   private readonly pelletTpl: THREE.Group;
   private readonly crackerTpl: THREE.Group;
+  /** P5-022: the fish scrap (a mackerel's tail end: silver skin, a pink cut face, the forked tail fin). */
+  private readonly scrapTpl: THREE.Group;
+  private readonly scraps: ScrapView[] = [];
+  private hinted = false;
   private readonly sparkGeo: THREE.BufferGeometry;
   private readonly sparkMat: THREE.MeshBasicMaterial;
   private readonly flashMat: THREE.MeshBasicMaterial;
@@ -269,7 +292,8 @@ export class ThrowSystem {
     fuse.position.set(0.002, 0.028, 0);
     fuse.rotation.z = -0.35;
     this.crackerTpl.add(tube, band, capTop, fuse);
-    for (const tpl of [this.pelletTpl, this.crackerTpl]) {
+    this.scrapTpl = this.makeScrapTemplate();
+    for (const tpl of [this.pelletTpl, this.crackerTpl, this.scrapTpl]) {
       tpl.traverse((o) => {
         if (o instanceof THREE.Mesh) o.castShadow = true;
       });
@@ -287,6 +311,73 @@ export class ThrowSystem {
     warmFlash.position.set(0, -50, 0);
     this.object.add(warmSpark, warmFlash);
     this.warm = [warmPuff, warmSpark, warmFlash];
+  }
+
+  /**
+   * P5-022: the fish scrap, the tail end of a mackerel (6.5 cm), lying on its flank (x along it, the cut end at -x, its back
+   * toward +z, its flank up). One vertex coloured mesh: a blue green back with dark wavy bars fading to a silver belly, a
+   * pink cut face at the thick end, and the forked tail fin drooping to the floor at the thin end.
+   */
+  private makeScrapTemplate(): THREE.Group {
+    const mat = this.mat(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0.05 }));
+    const finMat = this.mat(new THREE.MeshStandardMaterial({ color: 0x46606a, roughness: 0.5, metalness: 0.1, side: THREE.DoubleSide }));
+    const L = 0.065;
+    const R = 0.0135;
+    // A capped cylinder along x: the bottom cap (y -L/2 before the turn) becomes the cut end at -x.
+    const body = new THREE.CylinderGeometry(R * 0.3, R, L, 18, 8, false).rotateZ(-Math.PI / 2);
+    const P = body.getAttribute('position');
+    const N = body.getAttribute('normal');
+    const col = new Float32Array(P.count * 3);
+    const back = new THREE.Color(0x24505a);
+    const bar = new THREE.Color(0x15262c);
+    const belly = new THREE.Color(0xaab6bb);
+    const flesh = new THREE.Color(0xd9796c);
+    const c = new THREE.Color();
+    for (let i = 0; i < P.count; i++) {
+      const x = P.getX(i);
+      const u = (x + L / 2) / L;
+      // A fish's profile: fullest a third of the way from the cut, narrowing to the tail.
+      const k = u < 0.35 ? 1 + 0.12 * Math.sin((u / 0.35) * (Math.PI / 2)) : 1.12 - 0.12 * ((u - 0.35) / 0.65);
+      // Flattened side to side: it lies on its flank (thin in y).
+      P.setXYZ(i, x, P.getY(i) * k * 0.55, P.getZ(i) * k);
+      const nx = N.getX(i);
+      if (nx < -0.9 && x < -L / 2 + 1e-4) c.copy(flesh).lerp(new THREE.Color(0xf0b0a4), Math.max(0, 1 - Math.hypot(P.getY(i), P.getZ(i)) / (R * 0.5)) * 0.5);
+      else {
+        // The flank (up, the side seen from above) and the back (+z) blue green with dark wavy bars; only the belly edge (-z)
+        // and the underside are silver.
+        const zz = P.getZ(i) / (R * k);
+        const up = P.getY(i) / (R * k * 0.55);
+        const backK = Math.min(1, Math.max(0, (zz + 0.55 + 0.4 * up) / 0.5));
+        const wave = Math.sin(x * 380 + Math.sin(zz * 6) * 1.6) > 0.35 ? 1 : 0;
+        c.copy(belly).lerp(back, backK);
+        if (wave && backK > 0.4) c.lerp(bar, 0.75);
+      }
+      col[i * 3] = c.r;
+      col[i * 3 + 1] = c.g;
+      col[i * 3 + 2] = c.b;
+    }
+    body.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    body.computeVertexNormals();
+    const bodyMesh = new THREE.Mesh(this.geo(body), mat);
+    bodyMesh.castShadow = true;
+    // The tail: a forked fin at the thin end, flat (in the x z plane).
+    const shape = new THREE.Shape();
+    shape.moveTo(0, 0);
+    shape.lineTo(0.019, 0.013);
+    shape.quadraticCurveTo(0.013, 0.003, 0.0145, 0);
+    shape.quadraticCurveTo(0.013, -0.003, 0.019, -0.013);
+    shape.lineTo(0, 0);
+    const tail = new THREE.Mesh(this.geo(new THREE.ShapeGeometry(shape, 4).rotateX(Math.PI / 2)), finMat);
+    // It joins the body at its axis and droops to the floor at its tips.
+    tail.position.set(L / 2 - 0.003, 0, 0);
+    tail.rotation.z = -0.36;
+    const holder = new THREE.Group();
+    const g = new THREE.Group();
+    g.add(bodyMesh, tail);
+    // Resting on the floor: the flattened body's half height.
+    g.position.y = R * 0.55 * 1.12 - 0.0005;
+    holder.add(g);
+    return holder;
   }
 
   /** Meshes drawn only on the warm up frame (their programs compile with the region), removed on the first step. */
@@ -361,6 +452,11 @@ export class ThrowSystem {
     const h = this.host;
     const p = h.player();
     const item = h.item();
+    // P5-022: the first time the fish scrap is ready, say what it does (once per save, main.ts OnceHints).
+    if (!this.hinted && item?.id === 'fish_scrap' && h.enabled()) {
+      this.hinted = true;
+      h.bus.emit('player:hint', { id: FISH_HINT.id, text: FISH_HINT.text });
+    }
     const on = h.enabled() && !!p && p.free;
     const ready = on && !!item && item.left > 0;
     this.aim = ready ? this.computeAim() : null;
@@ -380,6 +476,7 @@ export class ThrowSystem {
     this.stepFlights(dt);
     this.stepPuffs(dt);
     this.stepFuses(dt);
+    this.stepScraps(dt);
     for (let i = this.flashes.length - 1; i >= 0; i--) {
       const f = this.flashes[i] as Flash;
       f.t += dt;
@@ -398,6 +495,7 @@ export class ThrowSystem {
     this.warm = null;
     this.pelletTpl.visible = false;
     this.crackerTpl.visible = false;
+    this.scrapTpl.visible = false;
   }
 
   private toss(item: ThrowItem, p: { pos: Vec3Tuple; yaw: number }, aim: ThrowAim, left: number): void {
@@ -405,7 +503,7 @@ export class ThrowSystem {
     const M = THROW.mouth;
     const from: Vec3Tuple = [p.pos[0] + Math.sin(dir) * M.ahead, p.pos[1] + M.up, p.pos[2] + Math.cos(dir) * M.ahead];
     const lob = makeLob(from, aim.land, aim.ceiling);
-    const mesh = (item === 'firecracker' ? this.crackerTpl : this.pelletTpl).clone();
+    const mesh = (item === 'firecracker' ? this.crackerTpl : item === 'fish_scrap' ? this.scrapTpl : this.pelletTpl).clone();
     mesh.visible = true;
     mesh.position.set(from[0], from[1], from[2]);
     this.object.add(mesh);
@@ -444,6 +542,21 @@ export class ThrowSystem {
       this.note({ phase: 'puff', id: f.id, at: at.map((v) => Number(v.toFixed(3))) });
       // Whoever stands in it now breathes it at once.
       this.pepper(puff);
+      return;
+    }
+    if (f.item === 'fish_scrap') {
+      // P5-022: it lies on the floor (along the throw) for the cats near it.
+      const mesh = this.scrapTpl.clone();
+      mesh.visible = true;
+      mesh.rotation.set(0, Math.atan2(f.lob.to[0] - f.lob.from[0], f.lob.to[2] - f.lob.from[2]) + Math.PI / 2, 0);
+      mesh.position.set(at[0], at[1], at[2]);
+      this.object.add(mesh);
+      const scrap = new FishScrap(f.id, at);
+      this.scraps.push({ scrap, mesh, eatT: 0 });
+      h.bus.emit('noise:emit', { kind: 'drop', pos: [at[0], at[1] + 0.03, at[2]], radius: LURE.noise, source: 'throw' });
+      h.bus.emit('sfx:play', { id: 'sfx_fish_scrap_throw', pos: [at[0], at[1] + 0.03, at[2]] });
+      h.bus.emit('throw:event', { phase: 'scrap', item: f.item, at, id: f.id });
+      this.note({ phase: 'scrap', id: f.id, at: at.map((v) => Number(v.toFixed(3))) });
       return;
     }
     const mesh = this.crackerTpl.clone();
@@ -503,6 +616,35 @@ export class ThrowSystem {
       billboard(flash);
       this.object.add(flash);
       this.flashes.push({ mesh: flash, t: 0 });
+    }
+  }
+
+  /**
+   * P5-022: the scraps age; the cats near a fresh one are turned (`CatSystem.lure`); an eaten scrap, or a stale one no cat
+   * is on, goes.
+   */
+  private stepScraps(dt: number): void {
+    if (this.scraps.length === 0) return;
+    const h = this.host;
+    for (const v of this.scraps) {
+      v.scrap.step(dt);
+      if (v.scrap.eaters.size > 0) v.eatT += dt;
+    }
+    const turned = h.cats()?.lure(this.scraps.map((v) => v.scrap)) ?? [];
+    for (const t of turned) {
+      const v = this.scraps.find((x) => x.scrap.id === t.scrap);
+      if (!v) continue;
+      h.bus.emit('throw:event', { phase: 'lure', item: 'fish_scrap', at: [...v.scrap.at], id: t.scrap, cats: t.cats });
+      this.note({ phase: 'lure', id: t.scrap, cats: t.cats });
+    }
+    for (let i = this.scraps.length - 1; i >= 0; i--) {
+      const v = this.scraps[i] as ScrapView;
+      if (!v.scrap.gone) continue;
+      this.scraps.splice(i, 1);
+      v.mesh.removeFromParent();
+      const phase = v.scrap.eaten ? 'eaten' : 'gone';
+      h.bus.emit('throw:event', { phase, item: 'fish_scrap', at: [...v.scrap.at], id: v.scrap.id });
+      this.note({ phase, id: v.scrap.id, age: Number(v.scrap.age.toFixed(3)) });
     }
   }
 
@@ -568,6 +710,11 @@ export class ThrowSystem {
         q.scale.set(size, size, size);
       });
     }
+    for (const v of this.scraps) {
+      // Eaten down over the meal; a stale one fades into the floor over its last half second.
+      const k = v.scrap.left(v.eatT);
+      v.mesh.scale.setScalar(k);
+    }
     for (const v of this.fuses) {
       const k = 1 - v.fuse.burnt;
       v.spark.position.set(0.004, 0.022 + 0.014 * k, 0);
@@ -596,6 +743,7 @@ export class ThrowSystem {
         return { id: v.puff.id, at: r3(v.puff.at), age: Number(v.puff.age.toFixed(3)), touched: [...v.puff.touched], drawn: { inScene: top instanceof THREE.Scene, visible: v.group.visible, opacity: Number(v.mat.opacity.toFixed(3)), blobs: v.group.children.length, first: q ? r3(q.getWorldPosition(new THREE.Vector3()).toArray()) : null, size: q ? Number(q.scale.x.toFixed(3)) : 0 } };
       }),
       fuses: this.fuses.map((v) => ({ id: v.fuse.id, at: r3(v.fuse.at), age: Number(v.fuse.age.toFixed(3)) })),
+      scraps: this.scraps.map((v) => ({ id: v.scrap.id, at: r3(v.scrap.at), age: Number(v.scrap.age.toFixed(3)), stale: v.scrap.stale, takers: [...v.scrap.takers], eaters: [...v.scrap.eaters], eatT: Number(v.eatT.toFixed(3)), drawn: Number(v.mesh.scale.x.toFixed(3)) })),
       log: this.log.slice(),
     };
   }
@@ -606,6 +754,7 @@ export class ThrowSystem {
     this.flights.length = 0;
     this.fuses.length = 0;
     this.flashes.length = 0;
+    this.scraps.length = 0;
     this.object.removeFromParent();
     for (const g of this.geos) g.dispose();
     for (const m of this.mats) m.dispose();

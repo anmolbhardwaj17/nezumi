@@ -31,8 +31,8 @@ export interface CatLookDef {
   eye: number;
   /** One ear notched (+1 his left, -1 his right, 0 none). */
   notch: 0 | 1 | -1;
-  /** What hangs round the neck. */
-  collar: 'none' | 'collar_bell' | 'string_bell';
+  /** What hangs round the neck. P5-022: `apron_strap`, the market cat's strip of a fishmonger's indigo apron, knotted. */
+  collar: 'none' | 'collar_bell' | 'string_bell' | 'apron_strap';
   /** Fur sheen toward the outline (the tabby's 0.9; white fur keeps it low or the rim clips). */
   sheen: number;
   /** Extra fluff: a soft lift of the outline (m) for the kitten's fluffball look. */
@@ -205,7 +205,8 @@ export const CAT_LOOKS: Record<CatLook, CatLookDef> = {
     irisSoft: 1,
   },
   // P4-054: the fish market's cat (portrait_market_cat): a heavy orange tabby tom, cream muzzle and chest, amber eyes
-  // under a heavy grumpy lid, his right ear torn, a full tail.
+  // under a heavy grumpy lid, his right ear torn, a full tail. P5-022: the hired market cat wears the strap of a fishmonger's
+  // indigo apron knotted round his neck (the Dobu-kai pay him in fish).
   market: {
     id: 'market',
     rig: standRig(MARKET_RIG),
@@ -224,7 +225,7 @@ export const CAT_LOOKS: Record<CatLook, CatLookDef> = {
     ],
     eye: 1,
     notch: -1,
-    collar: 'none',
+    collar: 'apron_strap',
     sheen: 0.5,
     fluff: 0,
     cell: 1.08,
