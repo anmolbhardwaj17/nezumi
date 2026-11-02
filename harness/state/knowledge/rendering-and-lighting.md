@@ -23,3 +23,4 @@ AO, bake, reflections, grade, volumes and per region look notes are in `look-and
 - Small coloured parts can become one vertex-coloured mesh with coloured() in koban/wing.ts (one draw, no shadow) (P5-018).
 - Each bake-patched material costs every pixel it draws, and extra point lights make the patch heavier: in koban, baking every part plus 10 render fills cost 0.2 ms on High from the patch alone; bake only the furniture's steel, enamel and wood and keep render fills Low-only (koban 0.39 to 0.15 ms) (P5-020).
 - A part built only when there is no DOM changes the bake layout hash between vitest and the browser (stale-bake test fails): make that fallback its own mesh (P5-020).
+- A setFlash emissive over about 0.1 on a big rat reads as an orange blow-out (P5-025).

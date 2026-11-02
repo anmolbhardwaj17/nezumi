@@ -7,6 +7,8 @@ import * as THREE from 'three';
 import { cordThroughPaws, noseToRump, probePose, propClearance } from './probe';
 import { BonePose, gaitToBones } from './rig';
 import { cordBelowPaws } from '../../player/swing';
+import { rivalParams } from '../../dobu/rival';
+import type { ClipDef } from './types';
 
 /** GAME.md "No interpenetration": limbs no deeper than 3 mm into the torso, paws no deeper than 2 mm under the floor. */
 const TORSO_MAX = 0.003;
@@ -14,6 +16,8 @@ const GROUND_MAX = 0.002;
 /** The fur of the body and head stays out of the floor in grounded clip frames too (a roll, a splat, the rump when reared). */
 const BODY_MAX = 0.0035;
 const SAMPLES = 30;
+/** P5-094: the takedown lie of the Dobu-kai grunts (lying on the floor the whole way, checked in every frame). */
+const SLUMPS: readonly string[] = ['slump', 'slump_left', 'slump_stir', 'slump_stir_left'];
 
 /** The clip at full weight over the standing gait (masked out groups keep the gait), as the model would show it. */
 function poseAt(m: RatModel, name: (typeof CLIP_NAMES)[number], t: number): void {
@@ -32,6 +36,8 @@ describe('clip poses keep the body whole (P2-053)', () => {
       const m = new RatModel(variant);
       const problems: string[] = [];
       for (const name of CLIP_NAMES) {
+        // Gonzo never plays the grunts' slump: he lies with his own lifted lie (gonzo_stun, gonzo_fall) for his belly.
+        if (variant === 'gonzo' && SLUMPS.includes(name)) continue;
         const c = bindClip(CLIPS[name], m.rigInfo);
         for (let k = 0; k < SAMPLES; k++) {
           const t = (c.duration * k) / (SAMPLES - 1);
@@ -84,6 +90,49 @@ describe('clip poses keep the body whole (P2-053)', () => {
     expect(ok.torsoDepth).toBeLessThanOrEqual(TORSO_MAX);
     expect(ok.groundMin).toBeGreaterThan(-GROUND_MAX);
     m.dispose();
+  });
+});
+
+/**
+ * P5-094: the slump (a grunt taken down at the nape) lay its loose down side hind leg 18 to 22 mm into the floor and the
+ * flank 8 to 10 mm, and the probe only looked at its first 0.2 s. Now the whole roll and the held lie and the stir loop are
+ * checked on every rival look (and Haru): paws no deeper than 2 mm, the body no deeper than 3.5 mm (times the rat's scale).
+ */
+describe('the slump lie stays out of the floor (P5-094)', () => {
+  const looks = [...(['grunt', 'thief', 'sentry'] as const).map((k) => [k, rivalParams(k)] as const), ['haru', 'haru'] as const];
+  const probeLie = (m: RatModel, def: ClipDef, frames: number): string[] => {
+    const c = bindClip(def, m.rigInfo);
+    const problems: string[] = [];
+    for (let k = 0; k < frames; k++) {
+      const t = (c.duration * k) / (frames - 1);
+      const base = gaitToBones(solveGait('idle', 0, 0), new BonePose(m.rigInfo));
+      base.blend(sampleClip(c, t, new BonePose(m.rigInfo)), { body: 1, head: 1, tail: 1 });
+      m.writeBones(base);
+      const p = probePose(m);
+      const sc = m.params.scale;
+      if (p.groundMin < -GROUND_MAX * sc) problems.push(`${def.name} t ${t.toFixed(3)}: ${p.groundPart} ${(-p.groundMin * 1000).toFixed(1)} mm under the floor`);
+      if (p.bodyMin < -BODY_MAX * sc) problems.push(`${def.name} t ${t.toFixed(3)}: body ${(-p.bodyMin * 1000).toFixed(1)} mm under the floor`);
+      if (p.torsoDepth > TORSO_MAX * sc) problems.push(`${def.name} t ${t.toFixed(3)}: ${p.worst} ${(p.torsoDepth * 1000).toFixed(1)} mm into the torso`);
+    }
+    return problems;
+  };
+  for (const [id, look] of looks) {
+    it(`${id}: 60 frames of each slump clip keep the paws and the body out of the floor`, () => {
+      const m = new RatModel(look);
+      const problems = SLUMPS.flatMap((n) => {
+        expect(groundedAt(CLIPS[n as keyof typeof CLIPS], CLIPS[n as keyof typeof CLIPS].keys.at(-1)?.t ?? 0)).toBe(true);
+        return probeLie(m, CLIPS[n as keyof typeof CLIPS], 60);
+      });
+      m.dispose();
+      expect(problems).toEqual([]);
+    });
+  }
+  it('the check fails the held lie dropped 1 cm (a grunt sunk into the floor)', () => {
+    const m = new RatModel(rivalParams('grunt'));
+    const sunk: ClipDef = { ...CLIPS.slump_stir, keys: CLIPS.slump_stir.keys.map((k) => ({ ...k, pose: { ...k.pose, offset: [0, (k.pose.offset?.[1] ?? 0) - 0.01, 0] } })) };
+    const problems = probeLie(m, sunk, 8);
+    m.dispose();
+    expect(problems.some((p) => p.includes('body'))).toBe(true);
   });
 });
 

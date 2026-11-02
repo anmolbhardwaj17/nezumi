@@ -1012,7 +1012,8 @@ const cower: ClipDef = {
  */
 const SLUMP_PIVOT: V3 = [0, 0.034, -0.01];
 const SLUMP_ROLL = 1.25;
-const SLUMP_LIE = (side: 1 | -1, lift = 0, yaw = 0, paddle = 0): PoseDef => ({
+/** The lie as first authored (P5-011): the legs loose, the head down. Its folded down side hind leg is added by `SLUMP_LIE`. */
+const LIE_BASE = (side: 1 | -1, lift = 0, yaw = 0, paddle = 0): PoseDef => ({
   bones: merge(
     {
       spine: [0.16, 0.05 * side, 0],
@@ -1031,6 +1032,24 @@ const SLUMP_LIE = (side: 1 | -1, lift = 0, yaw = 0, paddle = 0): PoseDef => ({
   tail: { lift: 0.1, yaw: 0.3 * side },
   whisker: lift * 1.5,
 });
+/**
+ * P5-094: the down side hind leg folded up along the body (the loose leg went 18 to 22 mm under the floor and the flank 8 to
+ * 10 mm), the whole lie lifted `SLUMP_LIFT` (rig m) so the flank rests on the floor. Gonzo's lie lifts more (his belly).
+ */
+const SLUMP_LIFT = 0.0025;
+const LIE_FOLD = (side: 1 | -1): Record<string, V3> =>
+  side > 0 ? { thighR: [0.3, 0, 0.6], shinR: [-1.3, 0, 0], footR: [0.9, 0, 0] } : { thighL: [0.3, 0, -0.6], shinL: [-1.3, 0, 0], footL: [0.9, 0, 0] };
+const SLUMP_LIE = (side: 1 | -1, lift = 0, yaw = 0, paddle = 0, rise = SLUMP_LIFT): PoseDef => {
+  const p = LIE_BASE(side, lift, yaw, paddle);
+  return { ...p, bones: merge(p.bones ?? {}, LIE_FOLD(side)), offset: [0, rise + lift * 0.004, 0] };
+};
+/** Half way over onto the side (the roll's middle, `k` of the full roll): the down side hind leg already folded up out of the floor. */
+const SLUMP_ROLLING = (side: 1 | -1, k: number, rise: number): PoseDef => {
+  const p = SLUMP_LIE(side);
+  // The down side forepaw tucked in as it goes over (loose, it reached 3 mm into the floor half way round).
+  const s = side > 0 ? 'R' : 'L';
+  return { ...p, bones: merge(p.bones ?? {}, { [`upperArm${s}`]: [-0.35, 0, 0.12 * -side], [`forearm${s}`]: [-1.1, 0, 0], [`paw${s}`]: [0.6, 0, 0] }), root: [0, 0, SLUMP_ROLL * k * side], offset: [0, rise, 0] };
+};
 const slumpDef = (name: string, side: 1 | -1): ClipDef => ({
   name,
   mode: 'override',
@@ -1039,13 +1058,17 @@ const slumpDef = (name: string, side: 1 | -1): ClipDef => ({
   fadeOut: 0.2,
   fixedFade: true,
   pivot: SLUMP_PIVOT,
-  grounded: [0, 0.2],
+  // P5-094: lying on the floor the whole way (the probe checks every frame; the tail lies on the floor, not through it).
+  grounded: true,
   look: 0,
-  note: `slump 0.55 s (taken down, held): knees go, it rolls onto its ${side > 0 ? 'right' : 'left'} side, legs loose, head down on the floor, tail limp`,
+  note: `slump 0.65 s (taken down, held): knees go, it rolls onto its ${side > 0 ? 'right' : 'left'} side, the down side hind leg folded under, head down on the floor, tail limp`,
   keys: [
     key(0, { bones: merge({ head: [0.05, 0, 0], upperArm: [0, 0, 0.08], thigh: [0, 0, 0.08] }, EARS_BACK(0.5)), tail: { lift: 0.05 }, plant: { front: true, hind: true } }),
     key(0.18, { bones: merge(SPLAT, { head: [0.1, 0.1 * side, 0.1 * side], upperArm: [0, 0, 0.3], thigh: [0, 0, 0.28] }, EARS_BACK(1)), offset: [0, -0.006, 0], tail: { lift: 0.05 }, plant: { front: true, hind: true, reachFront: 0.006, reachHind: -0.006 } }, 'inOut'),
-    key(0.55, SLUMP_LIE(side), 'inOut'),
+    // The down side hind leg folds up out of the floor as it goes over (0.2 s: quicker breaks the 0.15 rad a frame limit).
+    key(0.38, SLUMP_ROLLING(side, 0.3, 0.005), 'inOut'),
+    key(0.5, SLUMP_ROLLING(side, 0.55, 0.003), 'inOut'),
+    key(0.65, SLUMP_LIE(side), 'inOut'),
   ],
 });
 const slump = slumpDef('slump', 1);
@@ -1058,7 +1081,7 @@ const slumpStirDef = (name: string, side: 1 | -1): ClipDef => ({
   fadeOut: 0.2,
   fixedFade: true,
   pivot: SLUMP_PIVOT,
-  grounded: false,
+  grounded: true,
   look: 0,
   note: `slump stir (loop over the ${side > 0 ? 'right' : 'left'} side slump): the head lifts off the floor and shakes, the ears twitch, a paddle of the paws`,
   keys: [
@@ -1264,10 +1287,7 @@ const gonzoThrow: ClipDef = {
  * Gonzo lying on his right side (the wall stun, the fall): the shared slump's lie, lifted 11 mm (his big belly and the
  * folded leg under him met the floor) with the down side hind leg folded up along the body.
  */
-const GONZO_LIE = (lift = 0, yaw = 0, paddle = 0): PoseDef => {
-  const p = SLUMP_LIE(1, lift, yaw, paddle);
-  return { ...p, bones: merge(p.bones ?? {}, { thighR: [0.3, 0, 0.6], shinR: [-1.3, 0, 0], footR: [0.9, 0, 0] }), offset: [0, 0.011 + lift * 0.004, 0] };
-};
+const GONZO_LIE = (lift = 0, yaw = 0, paddle = 0): PoseDef => SLUMP_LIE(1, lift, yaw, paddle, 0.011);
 /** Half way over onto the side (the roll's middle): the down side hind leg already folded up out of the floor. */
 const GONZO_ROLLING: PoseDef = { ...GONZO_LIE(), root: [0, 0, SLUMP_ROLL * 0.55], offset: [0, 0.006, 0] };
 /** The wall stun (held until the stir): the knees go and he rolls onto his right side, dazed. */

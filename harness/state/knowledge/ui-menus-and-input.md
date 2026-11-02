@@ -29,3 +29,4 @@
 - Short screens (P5-075): at 844x390 the left HUD stack (tracker, optional row, a meter) runs under the subtitle box; under `SHORT_HUD_H` (480 px) the watch meter sits right, under the status chips. Check any new left stack panel at 844x390.
 - One-time hints: player:hint {id,text} goes to main.ts OnceHints (src/ui/hud/onceHint.ts): once per save through eventsSeen hint:<id>, sits on the tracker hint line ahead of the context hint for sim seconds, emits hud:hint (P5-078).
 - Bindings are version 4 (Ginko wait on 1 and D-pad left, distract on 2 and D-pad down). The Key bindings page has 15 rows at 720p (28 px rows, 2 px gap); ui_menus.js moveTo tries 20 downs (P5-023).
+- ui('state').hud.boss {segments, trail, box, away, ja}; the bar shows only while the boss fight is on (P5-025).
