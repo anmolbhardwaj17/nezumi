@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-02T11:32:56.490Z",
+  "updated": "2026-11-02T12:10:51.697Z",
   "phases": [
     {
       "id": "P0",
@@ -13108,7 +13108,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "Cast from P5-002: Ginko in person all mission (escort, following Haru); dobu_envoy in person at sento.boiler_room during the meeting objectives AND the cutscene objective; Tetsu 010/020 offscreen unseen. M38_trap: sento cutsceneStage needs keys envoy, grunts, cat, steam; meeting_start plays 110-130 and trap_sprung 140,150,360, which the cutscene also plays: do not play twice. Camera at points are guesses near boiler_room (12.9,0,4.0), probe them. No music key: add placeholder stems for mus_truce_tense (and mus_ch4_drains) then set music. Orphan voice ids vo_M38_b05/b06 in voice.json (no voice-remove command)."
+        "Cast from P5-002: Ginko in person all mission (escort, following Haru); dobu_envoy in person at sento.boiler_room during the meeting objectives AND the cutscene objective; Tetsu 010/020 offscreen unseen. M38_trap: sento cutsceneStage needs keys envoy, grunts, cat, steam; meeting_start plays 110-130 and trap_sprung 140,150,360, which the cutscene also plays: do not play twice. Camera at points are guesses near boiler_room (12.9,0,4.0), probe them. No music key: add placeholder stems for mus_truce_tense (and mus_ch4_drains) then set music. Orphan voice ids vo_M38_b05/b06 in voice.json (no voice-remove command).",
+        "From P5-023: warm Ginko's body for a mid-region spawn (runtimeActors.warm) and prebuild her nav grid at spawn (the sento is bigger than ally_lab, so the first-send build costs more than 30 ms); keys: wait 1 / D-pad left, distract 2 / D-pad down; time ally sends to a guard's patrol arrival. Add Ginko bark lines for wait, follow, call and hurt (dialogue, voice requests). Polish: she is mostly behind the 0.7 m camera arm; a sidestep beside Haru when he stops would help."
       ],
       "created": "2026-10-29T09:15:36.399Z"
     },
