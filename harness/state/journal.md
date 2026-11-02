@@ -1831,3 +1831,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-03 04:05 [P7-141] added: Polish: Gonzo looks
 - 2026-11-03 04:05 [P5-094] start (attempt 1): Shared slump lie sinks grunts into the floor
 - 2026-11-03 04:28 [P5-026] start (attempt 1): Region storm_drains part 3: the arena, the low ring, the platforms, the valves
+- 2026-11-03 04:37 [P5-094] done: Slump lie: LIE_BASE + LIE_FOLD folds the down-side hind leg, 2.5 mm lift, roll retimed to 0.65 s, slump and stir grounded; GONZO_LIE unchanged. Worst grunt frame paw -1.7 mm, body +2.0 mm (was -22.5/-9.6). Verifier on d1b37df8: clipProbe 60-frame block 19/19 with negative control, slump close-ups read, M31 M33 M38 ok, takedown_lab, move_seq_takedown, gonzo_seq_stun, rat_face ok, 4196 tests, quick fresh.

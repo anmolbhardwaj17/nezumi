@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-02T22:58:11.137Z",
+  "updated": "2026-11-02T23:07:19.982Z",
   "phases": [
     {
       "id": "P0",
@@ -15248,11 +15248,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-02T22:35:25.851Z",
-      "started": "2026-11-02T22:35:28.405Z"
+      "started": "2026-11-02T22:35:28.405Z",
+      "done": "2026-11-02T23:07:19.966Z",
+      "summary": "Slump lie: LIE_BASE + LIE_FOLD folds the down-side hind leg, 2.5 mm lift, roll retimed to 0.65 s, slump and stir grounded; GONZO_LIE unchanged. Worst grunt frame paw -1.7 mm, body +2.0 mm (was -22.5/-9.6). Verifier on d1b37df8: clipProbe 60-frame block 19/19 with negative control, slump close-ups read, M31 M33 M38 ok, takedown_lab, move_seq_takedown, gonzo_seq_stun, rat_face ok, 4196 tests, quick fresh.",
+      "commit": "ff416a6c"
     },
     {
       "id": "P5-095",
