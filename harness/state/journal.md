@@ -1799,3 +1799,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-02 16:29 [P5-023] start (attempt 1): Ally escort commands: Ginko follows, waits and distracts
 - 2026-11-02 17:02 [P5-022] done: foodLure.ts (6 m radius, 6 s scrap, 5 s eat, noise 0.3, hunting and busy cats ignore it), market cat (tabby, torn ear, strap in the fur mesh, guard, cat:ambush, pounce with a tell), fish_scrap mission-only 2 a job, one-time hint, M38 host API marketCat. Verifier on 3a2103b7: tests 4141 ok, cat_lure_lab caught without the scrap and slips past with it, shots read, flakecheck 5/5, 22/22 missions and 17 shiro, throw and cat scenarios ok.
 - 2026-11-02 17:02 [P7-134] added: Polish: market cat and fish scrap readability
+- 2026-11-02 17:07 mentor message mmvz6p5zb handled: Keeping on: Ginko builder finishes, then verify, then pause if the weekly limit runs out.

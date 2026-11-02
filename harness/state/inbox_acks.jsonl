@@ -228,3 +228,4 @@
 {"id":"mmediately","ts":"2026-11-01T01:45:02.723Z","reply":"Paused. Builder and verifier stopped. P5-084 resumes from the tree and P5-081 still needs its verifier.","tasks":[]}
 {"id":"mmvx63tr6","ts":"2026-11-01T18:34:14.930Z","reply":"Paused: builder and verifier stopped, state committed.","tasks":[]}
 {"id":"mmvy65fuk","ts":"2026-11-01T18:34:14.963Z","reply":"Resumed: P5-081 verifier rerun and P5-084 builder continue from the tree.","tasks":[]}
+{"id":"mmvz6p5zb","ts":"2026-11-02T11:37:10.613Z","reply":"Keeping on: Ginko builder finishes, then verify, then pause if the weekly limit runs out.","tasks":[]}
