@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Vec3Tuple } from '../../core/events';
 import type { ColliderDesc } from '../../physics/colliders';
 import type { Interactable } from '../../systems/interact';
-import { DRAWER, EntryChoice, KEYPAD, KEY_LABELS, PlatePresser, drawerSlide, fromPadLocal, keypadCodeOk, newDrawer, newKeypadEntry, plateLocal, plateWorld, pressKey, pullDrawer, stepDrawer, toPadLocal, type DrawerState, type EntryZone, type KeypadEntry } from '../../systems/heist';
+import { DRAWER, EntryChoice, KEYPAD, KEY_LABELS, PlatePresser, drawerSlide, fromPadLocal, keypadCodeOk, newDrawer, newKeypadEntry, PAD_THREAT, padThreatYaw, pickPadThreat, plateLocal, plateWorld, pressKey, pullDrawer, stepDrawer, toPadLocal, type DrawerState, type EntryZone, type KeypadEntry } from '../../systems/heist';
 import type { RegionPhysicsApi } from '../region';
 import { SurfaceKit } from '../prefabs/geom';
 import { drawGlyph } from '../regions/sento/pageArt';
@@ -163,6 +163,9 @@ export class HeistSet {
   private api: RegionPhysicsApi | null = null;
   private feet: Vec3Tuple | null = null;
   private stepT = 0;
+  /** P5-083: the human the pad camera frames (`PAD_THREAT`), and the debug switch for the negative control. */
+  private threat: string | null = null;
+  private threatCam = true;
 
   constructor(readonly spec: HeistSpec) {
     this.root.name = 'heist_set';
@@ -403,9 +406,11 @@ export class HeistSet {
   /**
    * `BuiltRegion.cameraGuide`: on a keypad (and `KEYPAD_GUIDE` m round it) the camera turns to look along the pad toward its
    * door (the pad's heading, turned a little toward its middle line from a side column), so the plates lie ahead in the frame
-   * whichever way the rat turns on them. Null elsewhere.
+   * whichever way the rat turns on them. With a human coming for the rat (P5-083, `PAD_THREAT`: the alarm's officer, not calm,
+   * within 3.9 m) it looks from the rat toward him instead, leaned toward the pad, so his torso and the rat share the frame.
+   * Null elsewhere.
    */
-  cameraGuide(feet: Vec3Tuple): number | null {
+  cameraGuide(feet: Vec3Tuple): number | { yaw: number; arm: number; pitch: number } | null {
     const half = (n: number): number => (n * (KEYPAD.plate + KEYPAD.gap)) / 2 + KEYPAD_GUIDE;
     // In front of a drawer that is being pulled or just came open: look into it (the front, the item shown over it).
     for (const d of this.drawers) {
@@ -422,9 +427,21 @@ export class HeistSet {
       if (k.entry.open) continue;
       const l = toPadLocal(k.spec, feet);
       // Turned a little toward the pad's middle line from a side column, so the far column stays in the frame too.
-      if (Math.abs(l[0]) <= half(KEYPAD.cols) && Math.abs(l[2]) <= half(KEYPAD.rows) && Math.abs(l[1]) < 0.3) return k.spec.yaw + Math.atan2(-l[0], KEYPAD_GUIDE_TURN);
+      if (Math.abs(l[0]) <= half(KEYPAD.cols) && Math.abs(l[2]) <= half(KEYPAD.rows) && Math.abs(l[1]) < 0.3) {
+        const man = this.padThreat(feet);
+        if (man) return { yaw: padThreatYaw(k.spec.yaw, feet, man), arm: PAD_THREAT.arm, pitch: PAD_THREAT.pitch };
+        return k.spec.yaw + Math.atan2(-l[0], KEYPAD_GUIDE_TURN);
+      }
     }
+    this.threat = null;
     return null;
+  }
+
+  /** P5-083: where the human the pad camera frames stands (`pickPadThreat`), or null. */
+  private padThreat(feet: Vec3Tuple): Vec3Tuple | null {
+    const all = this.threatCam ? (this.api?.guards?.info() ?? []) : [];
+    this.threat = pickPadThreat(all, feet, this.threat);
+    return all.find((g) => g.id === this.threat)?.pos ?? null;
   }
 
   private pull(d: LiveDrawer): void {
@@ -605,7 +622,8 @@ export class HeistSet {
 
   /**
    * `region('heist')`: read only snapshot. Ops (staging): `{op: 'code', id?, code}`, `{op: 'reset'}`, `{op: 'open', drawer}` (a
-   * drawer straight open, for stills), `{op: 'press', id?, key}` (a press as if stepped on: the unit level path, never in a run).
+   * drawer straight open, for stills), `{op: 'press', id?, key}` (a press as if stepped on: the unit level path, never in a run), `{op: 'threatCam', on}` (P5-083
+   * negative control: off keeps the pad camera on the pad with a human near).
    */
   debug(args: unknown): unknown {
     const a = (args ?? {}) as Record<string, unknown>;
@@ -621,6 +639,12 @@ export class HeistSet {
       d.group.position.set(d.spec.pos[0] + Math.sin(d.spec.yaw) * DRAWER.travel, d.spec.pos[1], d.spec.pos[2] + Math.cos(d.spec.yaw) * DRAWER.travel);
       this.opened(d);
       return true;
+    }
+    // P5-083 negative control (koban_alarm_cam_neg): `{op: 'threatCam', on: false}` keeps the pad camera on the pad.
+    if (a['op'] === 'threatCam') {
+      this.threatCam = a['on'] !== false;
+      if (!this.threatCam) this.threat = null;
+      return this.threatCam;
     }
     if (a['op'] === 'press' && typeof a['key'] === 'string') {
       const k = typeof a['id'] === 'string' ? this.pads.find((p) => p.spec.id === a['id']) : this.pads[0];
@@ -673,6 +697,8 @@ export class HeistSet {
         item: d.spec.item?.id ?? null,
         itemPos: d.item ? (d.item.updateWorldMatrix(true, false), v3(d.item.getWorldPosition(new THREE.Vector3()).toArray() as Vec3Tuple)) : null,
       })),
+      /** P5-083: the human the pad camera frames, if any. */
+      camThreat: this.threat,
       entry: { chosen: this.entry.chosen, zones: this.entry.zones.map((z) => ({ id: z.id, min: v3(z.min), max: v3(z.max) })) },
     };
   }

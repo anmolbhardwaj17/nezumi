@@ -111,8 +111,10 @@ export const CAMERA = {
   /**
    * P2-076: a region's camera guide (a connector's pipe): the yaw turns toward the guide at up to `rate` rad/s, once
    * `afterLook` s have passed since the last look input (look input always wins). The squeeze swing waits while it guides.
+   * P5-083: a guide may also ask for an arm of at least `arm` m and an orbit pitch (`CameraFrameInput.guideFrame`: the keypad
+   * framing a man who comes for the rat, his torso and the rat in one frame); both ease in and out with `tau` s while it guides.
    */
-  guide: { rate: 2.6, afterLook: 1.2 },
+  guide: { rate: 2.6, afterLook: 1.2, tau: 0.45 },
   /**
    * P2-076 attempt 2: in a tube (a connector's pipe, `BuiltRegion.tubeAt`, in tunnel framing) the camera stays behind the
    * rat at about its height: the yaw (target and smoothed) is held to the nearest yaw whose arm has `arm` m of room, level
@@ -390,6 +392,8 @@ export interface CameraFrameInput {
   follow?: FollowMode;
   /** P2-076: a yaw the region wants the camera to look along here (`CAMERA.guide`), or null. */
   guide?: number | null;
+  /** P5-083: with `guide`, the arm (at least, m) and orbit pitch (rad) the region wants while it guides (`CAMERA.guide.tau`). */
+  guideFrame?: { arm: number; pitch: number } | null;
   /**
    * P2-076 attempt 2: the rat is in a tube (`CAMERA.tube`). Attempt 3: with the pipe's `heading` (the direction along it the
    * camera looks) and the `rail` point behind the rat (x, z), the camera rides the rail.
@@ -510,6 +514,10 @@ export class CameraRig {
   private followerS = 0;
   /** P4-067: the fight framing's eased weight (`CAMERA.foe`; its pivot shift shares `followerD`). */
   private foeS = 0;
+  /** P5-083: the guide's frame (`CameraFrameInput.guideFrame`): its eased weight and the last arm and pitch it asked for. */
+  private guideS = 0;
+  private guideArm = 0;
+  private guidePitch = 0;
   /** P4-067 probe: the fight framing's weight now (0 off, 1 framing a rival beside the rat). */
   get foeWeight(): number {
     return Math.round(this.foeS * 1000) / 1000;
@@ -826,6 +834,7 @@ export class CameraRig {
     this.rearS = 0;
     this.followerS = 0;
     this.foeS = 0;
+    this.guideS = 0;
     this.followerD.x = this.followerD.z = 0;
     this.shotW = this.shot ? 1 : 0;
     this.subtitleS = this.subtitleOn;
@@ -1472,6 +1481,14 @@ export class CameraRig {
       const diff = wrapAngle((input.guide as number) - this.yaw);
       this.yaw = wrapAngle(this.yaw + Math.sign(diff) * Math.min(Math.abs(diff), CAMERA.guide.rate * step));
     }
+    // P5-083: the guide's frame (a longer arm, a lower orbit) eases in while it guides and out after (look input releases it).
+    const gFrame = guided && input.guideFrame ? input.guideFrame : null;
+    if (gFrame) {
+      this.guideArm = gFrame.arm;
+      this.guidePitch = gFrame.pitch;
+    }
+    this.guideS = this.fresh ? (gFrame ? 1 : 0) : approach(this.guideS, gFrame ? 1 : 0, step, CAMERA.guide.tau);
+    if (!gFrame && this.guideS < 1e-4) this.guideS = 0;
     // P4-055: hidden, the orbit turns to the peek spot (hidePeek.ts) that shows the rat and the threat or the way out.
     const peeking = this.peekStep(step, input, hide, this.tunnelS);
     // Ledge overlook (CAMERA.overlook, last step's state): the camera cannot go round behind the rat into the wall; the yaw
@@ -1536,7 +1553,8 @@ export class CameraRig {
       if (!foeIn && this.foeS < 1e-4) this.foeS = 0;
       if (!fIn && !foeIn && this.followerS === 0 && this.foeS === 0) this.followerD.x = this.followerD.z = 0;
     }
-    const orbitPitch0 = linePitch + Math.max(0, F.pitch - linePitch) * this.followerS + Math.max(0, Fo.pitch - linePitch) * this.foeS;
+    const orbitPitchF = linePitch + Math.max(0, F.pitch - linePitch) * this.followerS + Math.max(0, Fo.pitch - linePitch) * this.foeS;
+    const orbitPitch0 = orbitPitchF + (this.guidePitch - orbitPitchF) * this.guideS;
     const pitchGoal = orbitPitch0 * (1 - sq) + CAMERA.tunnel.pitch * sq + CAMERA.rear.pitch * rear;
     // P4-055: the hide peek's elevation wins over the tunnel framing's too (its plan was judged in the pocket).
     this.sPitch = this.peekCut ? this.peekElev : approach(this.sPitch, pitchGoal + (this.peekElev - pitchGoal) * this.peekW, step, CAMERA.tau.orbit);
@@ -1747,7 +1765,7 @@ export class CameraRig {
     this.pullK = approach(this.pullK, kWant, step, kWant > this.pullK ? activeMove().cam.pullTauIn : activeMove().cam.pullTauOut);
     const normal0 = input.sneak && this.pullK < 0.01 ? CAMERA.distance.sneak : CAMERA.distance.walk;
     // P4-029: a follower in view takes the longer arm (CAMERA.follower).
-    const normalF = normal0 + Math.max(0, CAMERA.follower.arm - normal0) * this.followerS + Math.max(0, CAMERA.foe.arm - normal0) * this.foeS;
+    const normalF = normal0 + Math.max(0, CAMERA.follower.arm - normal0) * this.followerS + Math.max(0, CAMERA.foe.arm - normal0) * this.foeS + Math.max(0, this.guideArm - normal0) * this.guideS;
     const normal = normalF + (CAMERA.rear.arm - normalF) * rear;
     const hideArm0 = CAMERA.distance.hide + (CAMERA.tightHide.arm - CAMERA.distance.hide) * tight;
     // P4-055: the peek plan's arm (already cut to the room it has) while it steers.

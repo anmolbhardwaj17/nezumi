@@ -74,7 +74,7 @@ export interface VerbContext {
    * P2-076: a camera yaw to turn toward here (a connector's pipe: along the pipe the way the rat faces), or null. In a tight
    * space auto follow is off, so without it the camera stayed looking down the pipe's first leg after a bend.
    */
-  cameraGuide?: (feet: Vec3Tuple, facing: number) => number | null;
+  cameraGuide?: (feet: Vec3Tuple, facing: number) => number | { yaw: number; arm: number; pitch: number } | null;
   /** P4-029: a follower the follow camera keeps in view (the kitten on young Tetsu's trail), or null (`CAMERA.follower`). */
   cameraFollower?: () => Vec3Tuple | null;
   /** P2-076 attempt 2: the tube the rat is in (a connector's pipe: axis yaw, floor half width), or null (`BuiltRegion.tubeAt`). */

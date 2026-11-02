@@ -283,3 +283,44 @@ export function nearestResponder(guards: ReadonlyArray<{ id: string; archetype: 
   }
   return best;
 }
+
+/**
+ * P5-083: the keypad camera frames a human who comes for the rat (the alarm's officer). One not calm (any state but `idle` and
+ * `patrol`: a calm man walking past is not framed) within `enter` m of the feet (flat, on the same floor: `floor` m up or
+ * down) is picked, the nearest; the picked one is kept while he is within `leave` m and not calm. `enter` is over the 3 m the
+ * framing is promised from, so the turn (about 0.7 s at `CAMERA.guide.rate`) is done by the time he is that close.
+ * `lean`: how far (rad) the look leans from him toward the pad's heading, so the plates stay in the frame too. `arm` (m, at
+ * least) and `pitch` (orbit, rad): the camera pulls back and drops to a level look, so a 1.7 m man a step from the rat shows
+ * his torso, not only his legs (at the walk arm 0.7 m and pitch 0.15 his chest left the frame's top 0.8 m from the rat).
+ */
+export const PAD_THREAT = { enter: 3.9, leave: 4.4, floor: 1.2, lean: 0.35, arm: 0.95, pitch: 0.08 } as const;
+
+const CALM_STATES: readonly string[] = ['idle', 'patrol'];
+
+/** The id of the human the pad camera frames (`PAD_THREAT`), or null. `kept`: the one framed on the last step. */
+export function pickPadThreat(guards: ReadonlyArray<{ id: string; state: string; pos: Vec3Tuple }>, feet: Vec3Tuple, kept: string | null): string | null {
+  let best: string | null = null;
+  let bestD = Infinity;
+  for (const g of guards) {
+    if (CALM_STATES.includes(g.state) || Math.abs(g.pos[1] - feet[1]) > PAD_THREAT.floor) continue;
+    const d = Math.hypot(g.pos[0] - feet[0], g.pos[2] - feet[2]);
+    if (g.id === kept && d <= PAD_THREAT.leave) return g.id;
+    if (d <= PAD_THREAT.enter && d < bestD) {
+      bestD = d;
+      best = g.id;
+    }
+  }
+  return best;
+}
+
+/**
+ * The pad camera's yaw with a human at `at` to frame (`PAD_THREAT`): the look from the rat toward him, so the camera stands on
+ * the rat's far side from him (as far from him as the arm reaches: his torso, not only his shins, fits the frame), leaned at
+ * most `lean` rad toward the pad's heading `padYaw`. Yaw 0 looks along +z.
+ */
+export function padThreatYaw(padYaw: number, feet: Vec3Tuple, at: Vec3Tuple): number {
+  const toward = Math.atan2(at[0] - feet[0], at[2] - feet[2]);
+  const d = Math.atan2(Math.sin(padYaw - toward), Math.cos(padYaw - toward));
+  const y = toward + Math.max(-PAD_THREAT.lean, Math.min(PAD_THREAT.lean, d));
+  return Math.atan2(Math.sin(y), Math.cos(y));
+}

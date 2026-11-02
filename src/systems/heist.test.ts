@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Vec3Tuple } from '../core/events';
-import { DRAWER, EntryChoice, nearestResponder, KEYPAD, KEY_LABELS, PlatePresser, drawerSlide, newDrawer, newKeypadEntry, plateOf, plateUnder, plateWorld, pressKey, pullDrawer, stepDrawer, toPadLocal } from './heist';
+import { DRAWER, EntryChoice, nearestResponder, KEYPAD, KEY_LABELS, PlatePresser, drawerSlide, newDrawer, newKeypadEntry, plateOf, plateUnder, plateWorld, pressKey, pullDrawer, stepDrawer, toPadLocal, PAD_THREAT, padThreatYaw, pickPadThreat } from './heist';
 
 const DT = 1 / 60;
 const PAD = { pos: [1.5, 0, 0.8] as Vec3Tuple, yaw: Math.PI / 2 };
@@ -176,5 +176,30 @@ describe('heist alarm responder (P5-015)', () => {
     ];
     expect(nearestResponder(gs, at)).toBe('near');
     expect(nearestResponder(gs.slice(0, 1), at)).toBeNull();
+  });
+});
+
+describe('P5-083 pad camera threat', () => {
+  const feet: [number, number, number] = [0, 0, 0];
+  const man = (id: string, state: string, x: number, z: number, y = 0) => ({ id, state, pos: [x, y, z] as [number, number, number] });
+  it('picks the nearest human who is not calm within enter m, on the same floor', () => {
+    expect(pickPadThreat([man('a', 'patrol', 1, 0), man('b', 'idle', 0.5, 0)], feet, null)).toBeNull();
+    expect(pickPadThreat([man('a', 'search', 3.5, 0), man('b', 'alert', 2, 0)], feet, null)).toBe('b');
+    expect(pickPadThreat([man('a', 'search', PAD_THREAT.enter + 0.05, 0)], feet, null)).toBeNull();
+    expect(pickPadThreat([man('a', 'search', 1, 0, 2.5)], feet, null)).toBeNull();
+  });
+  it('keeps the framed one out to leave m (no flicker at the edge), drops him when calm', () => {
+    const d = (PAD_THREAT.enter + PAD_THREAT.leave) / 2;
+    expect(pickPadThreat([man('a', 'search', d, 0)], feet, null)).toBeNull();
+    expect(pickPadThreat([man('a', 'search', d, 0)], feet, 'a')).toBe('a');
+    expect(pickPadThreat([man('a', 'search', PAD_THREAT.leave + 0.05, 0)], feet, 'a')).toBeNull();
+    expect(pickPadThreat([man('a', 'patrol', 1, 0)], feet, 'a')).toBeNull();
+  });
+  it('looks from the rat toward him, leaned at most lean rad toward the pad heading', () => {
+    // Him due south (yaw PI), the pad heading west (-PI/2): leaned by lean toward west.
+    const y = padThreatYaw(-Math.PI / 2, feet, [0, 0, -2]);
+    expect(Math.abs(Math.atan2(Math.sin(y - (Math.PI + PAD_THREAT.lean)), Math.cos(y - (Math.PI + PAD_THREAT.lean))))).toBeLessThan(1e-9);
+    // Him almost along the heading: the look is the heading.
+    expect(padThreatYaw(0, feet, [0.1, 0, 2])).toBeCloseTo(0, 9);
   });
 });

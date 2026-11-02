@@ -4522,7 +4522,10 @@ export class PlayerSystem {
     const bx = Math.sin(this.facing) * this.drawnBack;
     const bz = Math.cos(this.facing) * this.drawnBack;
     const tail = { x: tip.x - at.x - bx, y: tip.y - at.y, z: tip.z - at.z - bz };
-    const guide = this.ctx?.cameraGuide?.([feet.x, feet.y, feet.z], this.facing) ?? null;
+    const guideAt = this.ctx?.cameraGuide?.([feet.x, feet.y, feet.z], this.facing) ?? null;
+    // P5-083: a guide may carry the arm and orbit pitch to frame with (the keypad framing a man who comes for the rat).
+    const guide = typeof guideAt === 'number' || guideAt === null ? guideAt : guideAt.yaw;
+    const guideFrame = typeof guideAt === 'object' && guideAt !== null ? { arm: guideAt.arm, pitch: guideAt.pitch } : null;
     // P2-076 attempt 3: in a tube the camera rides a rail behind the rat along the pipe (CAMERA.tube). It frames the drawn
     // body, which the nose stop may hold back from the feet point (P2-150): the rat nosing the pipe wall at a bend sat
     // 0.15 m nearer the lens than the feet, its tail 0.2 m from it.
@@ -4559,7 +4562,7 @@ export class PlayerSystem {
         if (floats(bedDepth(ws, down ? ws + 0.01 - down.toi : null))) water = ws;
       }
     }
-    return { feet: camFeet, sneak: this.sneaking, sprint: this.sprinting, squeeze: this.flatten, hide: this.tuck, rear: this.rear.up ? 1 : 0, ...(this.mode === 'swim' ? { swim: true } : {}), ...(water !== null ? { water } : {}), ...(sw ? { line: true } : {}), ...(follower ? { follower } : {}), ...(foe ? { foe } : {}), motion, follow: settings.camera.follow, facing: this.facing, tail, guide, ...(tube || this.noseBack <= 0 ? {} : { bodyBack: this.noseBack }), ...(tube ? { tube } : {}), ...(avoid ? { avoid } : {}), ...(frame ? { frame, people } : {}), ...(rest ? { hideRest: rest } : {}) };
+    return { feet: camFeet, sneak: this.sneaking, sprint: this.sprinting, squeeze: this.flatten, hide: this.tuck, rear: this.rear.up ? 1 : 0, ...(this.mode === 'swim' ? { swim: true } : {}), ...(water !== null ? { water } : {}), ...(sw ? { line: true } : {}), ...(follower ? { follower } : {}), ...(foe ? { foe } : {}), motion, follow: settings.camera.follow, facing: this.facing, tail, guide, ...(guideFrame ? { guideFrame } : {}), ...(tube || this.noseBack <= 0 ? {} : { bodyBack: this.noseBack }), ...(tube ? { tube } : {}), ...(avoid ? { avoid } : {}), ...(frame ? { frame, people } : {}), ...(rest ? { hideRest: rest } : {}) };
   }
 
   /** P4-055: the threat the hide peek frames (`ctx.threats`, within `PEEK.range`; an alerted one at half its distance), or null. */

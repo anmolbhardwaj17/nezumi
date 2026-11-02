@@ -1134,3 +1134,46 @@ describe('line over a drop (P3-034)', () => {
     expect(CAMERA.line.pitch).toBeGreaterThan(CAMERA.pitch.default);
   });
 });
+
+// P5-083: a guide's frame (the keypad framing a man who comes for the rat): a longer arm and a lower orbit while it guides.
+describe('guide frame', () => {
+  const floorWorld = (): PhysicsWorld => {
+    const w = new PhysicsWorld();
+    w.addStatics([boxFromBounds([-10, -0.3, -10], [10, 0, 10])]);
+    w.step();
+    return w;
+  };
+  const run = (frame: { arm: number; pitch: number } | null, steps: number, rig = new CameraRig(floorWorld(), 0)) => {
+    let s = rig.update(1 / 60, { feet: feetAt(0, 0), facing: 0, guide: 0.4, guideFrame: frame });
+    for (let i = 1; i < steps; i++) s = rig.update(1 / 60, { feet: feetAt(0, 0), facing: 0, guide: 0.4, guideFrame: frame });
+    return { rig, s };
+  };
+  it('pulls the arm out to the asked length and lowers the camera, eased (no jump)', () => {
+    const plain = run(null, 180).s;
+    const rig = new CameraRig(floorWorld(), 0);
+    let last = rig.update(1 / 60, { feet: feetAt(0, 0), facing: 0, guide: 0.4 });
+    let maxStep = 0;
+    for (let i = 0; i < 180; i++) {
+      const s = rig.update(1 / 60, { feet: feetAt(0, 0), facing: 0, guide: 0.4, guideFrame: { arm: 0.95, pitch: 0.0 } });
+      maxStep = Math.max(maxStep, Math.abs(s.length - last.length));
+      last = s;
+    }
+    expect(plain.length).toBeLessThan(0.75);
+    expect(last.length).toBeGreaterThan(0.93);
+    expect(last.position.y).toBeLessThan(plain.position.y - 0.05);
+    // Eased: the arm rate cap (CAMERA.armRate.out m/s) bounds every step.
+    expect(maxStep).toBeLessThanOrEqual(CAMERA.armRate.out / 60 + 1e-6);
+    expect(Math.abs(rig.camYaw - 0.4)).toBeLessThan(0.02);
+  });
+  it('lets go after the frame ends or the player looks (look input always wins)', () => {
+    const { rig } = run({ arm: 0.95, pitch: 0.0 }, 180);
+    const cam = { ...defaultSettings().camera, invertX: false, invertY: false, sensitivity: 1 };
+    rig.applyLook({ x: 0.01, y: 0 }, cam);
+    let s = rig.update(1 / 60, { feet: feetAt(0, 0), facing: 0, guide: 0.4, guideFrame: { arm: 0.95, pitch: 0.0 } });
+    // Under `CAMERA.guide.afterLook` s since the look: no guide, the frame eases out.
+    for (let i = 0; i < 60; i++) s = rig.update(1 / 60, { feet: feetAt(0, 0), facing: 0, guide: 0.4, guideFrame: { arm: 0.95, pitch: 0.0 } });
+    expect(s.length).toBeLessThan(0.76);
+    const after = run(null, 180, run({ arm: 0.95, pitch: 0.0 }, 180).rig).s;
+    expect(after.length).toBeLessThan(0.75);
+  });
+});

@@ -497,8 +497,12 @@ export interface BuiltRegion {
    * flooded footprint, its floor and its islands; `show(level)` draws the level (m over the floor) whenever it changes.
    */
   risingWater?: { spec: RisingWaterSpec; show?: (level: number) => void };
-  /** P2-076: the camera yaw to look along at a place (a connector's pipe: along it the way the rat faces), or null. */
-  cameraGuide?(feet: [number, number, number], facing: number): number | null;
+  /**
+   * P2-076: the camera yaw to look along at a place (a connector's pipe: along it the way the rat faces), or null. P5-083: or a
+   * yaw with an arm (at least, m) and an orbit pitch (rad) to frame with (`CameraFrameInput.guideFrame`: the keypad framing a man
+   * who comes for the rat).
+   */
+  cameraGuide?(feet: [number, number, number], facing: number): number | { yaw: number; arm: number; pitch: number } | null;
   /**
    * P2-076 attempt 2: the tube the rat is in here (a connector's pipe), or null: the pipe axis yaw (either way along it) and
    * the half width of its floor. In a tube the camera keeps its arm level along the pipe (the look yaw is held to where the

@@ -152,7 +152,7 @@ describe('conn_den_kitchen layout', () => {
       expect(built.hazards?.[0]?.id).toBe('drip');
       // The camera guide looks along the pipe the way the rat faces, and lets go in the cavity.
       expect(built.cameraGuide?.([0, 0, 1], 0.1)).toBeCloseTo(0, 3);
-      expect(Math.abs(built.cameraGuide?.([0, 0, 1], Math.PI) ?? 0)).toBeCloseTo(Math.PI, 3);
+      expect(Math.abs((built.cameraGuide?.([0, 0, 1], Math.PI) as number | null) ?? 0)).toBeCloseTo(Math.PI, 3);
       expect(built.cameraGuide?.([CAVITY.x0 + 0.5, 0, 2.3], 0)).toBeNull();
     } finally {
       physics.dispose();
