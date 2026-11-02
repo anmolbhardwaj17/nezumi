@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-02T06:27:26.872Z",
+  "updated": "2026-11-02T07:10:37.715Z",
   "phases": [
     {
       "id": "P0",
@@ -14943,6 +14943,24 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-02T06:27:11.762Z"
+    },
+    {
+      "id": "P5-088",
+      "phase": "P5",
+      "title": "Flake: placeholderMusic.test killed by the CPU watchdog under load",
+      "desc": "From P5-083: src/audio/placeholderMusic.test.ts ('the same seed gives identical samples ... another seed differs') used 25.5 s of CPU and the watchdog (limit 25.3 s) killed it at machine load 45; a rerun on the same tree passed. P5-020 just added the koban heist bed (REGION_CHAPTER_BEDS.koban, mus_heist_koban), which may have made the render longer. Make the test cheap and stable: render shorter spans or fewer beds per test, or split it, so it uses a small fraction of the watchdog limit; do not raise the watchdog limit.",
+      "accept": [
+        "verify --quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "doing",
+      "attempts": 1,
+      "notes": [],
+      "created": "2026-11-02T07:10:37.668Z",
+      "started": "2026-11-02T07:10:37.714Z"
     }
   ]
 }

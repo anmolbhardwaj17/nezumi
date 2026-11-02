@@ -1783,3 +1783,5 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-02 09:57 [P5-020] start (attempt 1): Koban look and sound pass: night rain
 - 2026-11-02 11:57 [P7-131] added: Polish: koban leftovers
 - 2026-11-02 11:57 [P5-083] start (attempt 1): Keypad camera keeps the alarm officer's torso in frame
+- 2026-11-02 12:40 [P5-088] added: Flake: placeholderMusic.test killed by the CPU watchdog under load
+- 2026-11-02 12:40 [P5-088] start (attempt 1): Flake: placeholderMusic.test killed by the CPU watchdog under load
