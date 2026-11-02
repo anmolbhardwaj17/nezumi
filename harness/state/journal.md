@@ -1816,3 +1816,8 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-03 02:34 [P5-090] done: Two causes: ally.ts treated any follower 'blocked' (an open jump at arrival) as a block; follower.ts judged a fresh trail's first jump from Ginko's spawn spot. Fix: blocked only with an unfollowable segment ahead; Trail.leaderSeen takes the first takeoff from where Haru was first seen; M38's 3 s spawn quiet removed. Self-check: new vitest failed before and passes (3 arrival cases), 4167 tests, M38 ok, ally_lab ok, quick OK; escort missions M07 and M16 replayed ok.
 - 2026-11-03 02:34 [P7-137] added: Kobu escort HUD may flash 'stuck' at an arrival
 - 2026-11-03 02:34 [P5-025] start (attempt 1): Gonzo the boss: actor, animation set and the boss bar
+- 2026-11-03 03:52 [P5-092] added: Shared slump lie sinks grunts into the floor
+- 2026-11-03 03:52 [P5-093] added: Gonzo body push-out, charge knockback and fight strip text
+- 2026-11-03 03:52 [P7-138] added: LOD for distant fight rats
+- 2026-11-03 04:04 [P5-025] done: GonzoActor in src/actors/boss (3-bar health, reactions, hitboxes, 9 gonzo clips, snarl/laugh/pain faces, fight targets), boss bar HUD, ActorSpawn gonzo, region('gonzo') ops, 8 gonzo scenarios. Perf criterion replaced (one rat is 56k tris): effects 3 calls/288 tris, scene peak 131 calls/336k within Medium. Verifier on 3fe9b5db: 4191 tests, 10 frame sequences and bar shots read, gonzo_* and fight scenarios 12/12, M31 M33 M38 M20 M17 ok, quick fresh.
+- 2026-11-03 04:04 [P7-139] added: Polish: Gonzo looks

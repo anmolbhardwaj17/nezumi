@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-02T21:04:10.430Z",
+  "updated": "2026-11-02T22:34:37.164Z",
   "phases": [
     {
       "id": "P0",
@@ -13139,11 +13139,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-29T09:15:36.399Z",
-      "started": "2026-11-02T21:04:10.430Z"
+      "started": "2026-11-02T21:04:10.430Z",
+      "done": "2026-11-02T22:34:37.108Z",
+      "summary": "GonzoActor in src/actors/boss (3-bar health, reactions, hitboxes, 9 gonzo clips, snarl/laugh/pain faces, fight targets), boss bar HUD, ActorSpawn gonzo, region('gonzo') ops, 8 gonzo scenarios. Perf criterion replaced (one rat is 56k tris): effects 3 calls/288 tris, scene peak 131 calls/336k within Medium. Verifier on 3fe9b5db: 4191 tests, 10 frame sequences and bar shots read, gonzo_* and fight scenarios 12/12, M31 M33 M38 M20 M17 ok, quick fresh.",
+      "commit": "3fe9b5db"
     },
     {
       "id": "P5-026",
@@ -15160,6 +15163,66 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-02T21:04:10.389Z"
+    },
+    {
+      "id": "P5-092",
+      "phase": "P5",
+      "title": "Shared slump lie sinks grunts into the floor",
+      "desc": "",
+      "accept": [],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-02T22:22:56.027Z"
+    },
+    {
+      "id": "P5-093",
+      "phase": "P5",
+      "title": "Gonzo body push-out, charge knockback and fight strip text",
+      "desc": "",
+      "accept": [],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "builder",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-02T22:22:56.067Z"
+    },
+    {
+      "id": "P7-138",
+      "phase": "P7",
+      "title": "LOD for distant fight rats",
+      "desc": "",
+      "accept": [],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "builder",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-02T22:22:56.107Z"
+    },
+    {
+      "id": "P7-139",
+      "phase": "P7",
+      "title": "Polish: Gonzo looks",
+      "desc": "",
+      "accept": [],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "builder",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-02T22:34:37.163Z"
     }
   ]
 }
