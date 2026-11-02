@@ -168,6 +168,12 @@ export const CHASE_NEAR = 1.0;
 
 /** On the storm drains' landing at entrance_grate (the home step), Ginko with him. */
 export const GRATE_RADIUS = 0.3;
+/**
+ * P5-024 attempt 2: the storm drains' chamber lights (staging `light`, render only, the CH2_end cold fill and rim; in the
+ * scene at 0 in play, so no new program) at this level from the grate to the mission's end: the end talk on the dark
+ * landing read mean 0.09 (lightcheck WARN) from the far side of the landing. Back to 0 when the script lets go.
+ */
+export const TALK_LIGHT = 0.7;
 
 // ---- Hidden cheese -----------------------------------------------------------------------------------------------------
 

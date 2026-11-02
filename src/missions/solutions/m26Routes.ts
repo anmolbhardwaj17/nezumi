@@ -95,7 +95,11 @@ export const dropToL12 = (): Step[] => [
 export const intoSlit = (): Step[] => [
   sneak(true),
   face({ yaw: PI }),
-  retry([goto([L12_X, LOCKERS.z1 + 0.12], { tol: 0.04, timeout: 6 }), goto(L12_IN_AT, { tol: 0.03, timeout: 12 })], (w) => inLocker(w) && grounded(w) && z(w) < L12_IN_AT[1] + 0.04, { tries: 3 }),
+  // P5-091: the in leg twice. Its target is 8 cm past the slit's exit, and a goto lets go on a slide it predicts from the
+  // rat's speed: on a long tick (a loaded machine) round the squeeze's snap it let go inside the slit (the crawl stops with
+  // the stick: parked in `squeeze`) or just past it, and every try did the same. The second goto starts from rest and walks
+  // the rest (a no-op when the first one got there).
+  retry([goto([L12_X, LOCKERS.z1 + 0.12], { tol: 0.04, timeout: 6 }), goto(L12_IN_AT, { tol: 0.03, timeout: 12 }), goto(L12_IN_AT, { tol: 0.03, timeout: 6 })], (w) => inLocker(w) && grounded(w) && z(w) < L12_IN_AT[1] + 0.04, { tries: 3 }),
 ];
 
 /** Out through the slit again (pushed north into it from the box) onto the boards in front of the door. */

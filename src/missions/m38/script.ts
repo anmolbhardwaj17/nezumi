@@ -31,6 +31,7 @@ import {
   SENTO_ID,
   SLIDE_HEAD,
   SLIDE_NEAR,
+  TALK_LIGHT,
   TRAP_CUTSCENE,
   WITH_HER,
 } from './data';
@@ -272,6 +273,21 @@ export function createM38Script(host: MissionScriptHost): MissionScript {
     teardown();
     ready = DRAINS_ID;
     spawnGinko({ behind: 0.9 });
+    // The chamber lights are off on the way home (a cached build may still hold them from an earlier run).
+    talkLight(cur === M38.end);
+  };
+
+  /** The end talk's chamber lights (`TALK_LIGHT`) on or off; only while the drains are the region (the hook is its own). */
+  let lightOn = false;
+  const talkLight = (on: boolean): void => {
+    if (host.region() !== DRAINS_ID) return;
+    host.stageRegion?.({ light: on ? TALK_LIGHT : 0 });
+    if (on && !lightOn)
+      removers.push(() => {
+        lightOn = false;
+        if (host.region() === DRAINS_ID) host.stageRegion?.({ light: 0 });
+      });
+    lightOn = on;
   };
 
   const enter = (id: string): void => {
@@ -316,6 +332,7 @@ export function createM38Script(host: MissionScriptHost): MissionScript {
         break;
       case M38.end:
         queue.clear();
+        talkLight(true);
         if (!hurt) host.bus.emit('mission:event', { type: EV.optionalDone, data: { source: 'm38' } });
         break;
     }
@@ -496,6 +513,7 @@ export function createM38Script(host: MissionScriptHost): MissionScript {
       const grate = host.anchor('entrance_grate');
       if (grate && flat(feet, grate) < GRATE_RADIUS && Math.abs(feet[1] - grate[1]) < 0.1 && ginko && flat(ginko.pos, feet) < WITH_HER) {
         // Its line ("The grate. Home is close.") opens the end talk (the composed finale).
+        talkLight(true);
         host.emit(EV.grateReached);
         host.complete(M38.home);
       }
