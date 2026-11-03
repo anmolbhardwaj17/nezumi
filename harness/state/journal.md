@@ -1852,3 +1852,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-03 14:56 [P5-030] start (attempt 1): Storm drains look and sound pass: night storm and the arena flood
 - 2026-11-03 16:15 [P5-099] added: Flake: gonzo_cam grunt framing under 98% under load
 - 2026-11-03 16:15 [P5-099] start (attempt 1): Flake: gonzo_cam grunt framing under 98% under load
+- 2026-11-03 16:48 [P5-030] done: Storm pass (storm.ts): rain through roof and grates, lightning 0.2 s flash every 8 to 14 s with no-flash setting, rumble, flood sheen and fixed cloudiness, Gonzo lantern rim (ratModel setRim, fur v11), boss music p1 to p3 placeholders, storm and flood loops. Verifier on f3462bdc: lookproof storm views read, flash luma step 0.123 (limit 0.15), lightcheck 0 FAIL, reflectcheck +0.024 ms, bakecheck all pairs negative, 60 fps Medium 166 calls, leak ok, 4247 tests, quick OK, M31 M33 M38 M20 M30 M11 ok.
