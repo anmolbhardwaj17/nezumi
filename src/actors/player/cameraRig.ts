@@ -537,12 +537,16 @@ export class CameraRig {
   private bossIds = '';
   private bossVel = new Map<string, { x: number; z: number; vx: number; vz: number }>();
   private bossLast: { out: number[]; hud: number[]; ids: string[] } | null = null;
+  /** P5-099: the boss lens's extra degrees (eased; the lens stays at or under `CAMERA.fov.sprint`) and the tunnel framing's weight last step (probe). */
+  private bossWide = 0;
+  private bossFov0: number = CAMERA.fov.base;
+  private sqS = 0;
   /** P5-029 probe: the boss framing's weight, its plan and the last view turn. */
-  get bossInfo(): { on: number; plan: BossPlan | null; turn: [number, number]; last: { out: number[]; hud: number[]; ids: string[] } | null; cam: number[]; view: number[]; arm: number; lift: number } {
+  get bossInfo(): { on: number; plan: BossPlan | null; turn: [number, number]; last: { out: number[]; hud: number[]; ids: string[] } | null; cam: number[]; view: number[]; arm: number; lift: number; wide: number; sq: number } {
     const r = (v: number): number => Math.round(v * 1000) / 1000;
     const p = this.bossPlan;
     const e = new THREE.Euler().setFromQuaternion(this.state.quaternion, 'YXZ');
-    return { on: r(this.bossS), plan: p ? { yaw: r(p.yaw), elev: r(p.elev), arm: r(p.arm), sx: r(p.sx), sz: r(p.sz), cost: r(p.cost), loss: r(p.loss) } : null, turn: [r(this.bossDy), r(this.bossDp)], last: this.bossLast, cam: [this.state.position.x, this.state.position.y, this.state.position.z].map(r), view: [r(e.y), r(e.x)], arm: r(this.length), lift: r(this.lift) };
+    return { on: r(this.bossS), plan: p ? { yaw: r(p.yaw), elev: r(p.elev), arm: r(p.arm), sx: r(p.sx), sz: r(p.sz), cost: r(p.cost), loss: r(p.loss) } : null, turn: [r(this.bossDy), r(this.bossDp)], last: this.bossLast, cam: [this.state.position.x, this.state.position.y, this.state.position.z].map(r), view: [r(e.y), r(e.x)], arm: r(this.length), lift: r(this.lift), wide: r(this.bossWide), sq: r(this.sqS) };
   }
   /** Hard landing shake (P2-058): strength (0 to 1) and its age (s); a small rotation jitter, never a move into a wall. */
   private shakeK = 0;
@@ -861,6 +865,7 @@ export class CameraRig {
     this.bossPlan = null;
     this.bossAge = 0;
     this.bossDy = this.bossDp = this.bossYawOff = 0;
+    this.bossWide = 0;
     this.bossLast = null;
     this.bossIds = '';
     this.bossVel.clear();
@@ -2217,6 +2222,10 @@ export class CameraRig {
     this.fov = Math.min(CAMERA.fov.sprint, lens + Math.max(0, CAMERA.drop.fov - lens) * this.dropS);
     // P4-055: the hide peek opens the lens to `PEEK.fov` (65 degrees, rubric 14) so the rat and the threat share the frame.
     if (this.peekS > 0) this.fov += (PEEK.fov - this.fov) * this.peekS;
+    // P5-099: the boss lens (see the view turn below) widens it toward the 68 degree cap while a subject sits at the edge.
+    this.bossFov0 = this.fov;
+    if (this.bossWide > 0) this.fov = Math.max(this.fov, Math.min(CAMERA.fov.sprint, this.fov + this.bossWide));
+    this.sqS = sq;
     this.state.fovGoal = Math.min(CAMERA.fov.sprint, this.lensS + (CAMERA.fov.sprint - CAMERA.fov.base) * kWant);
 
     const s = this.state;
@@ -2541,6 +2550,25 @@ export class CameraRig {
         }
       }
       if (!bossIn && Math.abs(this.bossDy) < 1e-4 && Math.abs(this.bossDp) < 1e-4) this.bossDy = this.bossDp = 0;
+      // P5-099 the boss lens: a subject whose centre sits past `BOSS_CAM.wideBox` NDC at the lens without it (a plan's swing
+      // or arm still easing in, a ceiling cutting the arm) widens the lens at once, up to the 68 degree cap; it eases back
+      // slowly. No new view and no move: the camera only sees a little wider while the orbit catches up.
+      {
+        let want = 0;
+        if (bossIn && this.bossSubs.length > 0) {
+          const tanV = Math.tan((this.bossFov0 * Math.PI) / 360);
+          const tanH = tanV * this.aspect;
+          let need = 0;
+          for (const b of this.bossSubs) {
+            const bx = subjectBox(s.position, this.euler.y + this.bossDy, this.euler.x + this.bossDp, { ...b, r: 0 }, tanH, tanV);
+            if (bx) need = Math.max(need, Math.abs(bx.x0), Math.abs(bx.y0));
+          }
+          if (need > BOSS_CAM.wideBox) want = (Math.atan(tanV * (need / BOSS_CAM.wideBox)) * 360) / Math.PI - this.bossFov0;
+          want = Math.min(want, Math.max(0, CAMERA.fov.sprint - this.bossFov0));
+        }
+        this.bossWide = this.fresh ? want : approach(this.bossWide, want, step, want > this.bossWide ? BOSS_CAM.wideIn : BOSS_CAM.wideOut);
+        if (this.bossWide < 1e-3) this.bossWide = 0;
+      }
       this.euler.y += this.bossDy;
       this.euler.x += this.bossDp;
       s.quaternion.setFromEuler(this.euler);

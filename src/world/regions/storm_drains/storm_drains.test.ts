@@ -611,6 +611,28 @@ describe('storm drains entrance chamber (P3-028)', () => {
     }
   });
 
+  it('P5-099 nothing gets under a ramp: the space under each slab is solid from its foot to the walkway, side to side', () => {
+    for (const rp of RAMPS) {
+      // Every point under the slab at rat height (feet to back) is inside a collider.
+      for (let r = rp.rIn + 0.3; r <= RING_WALK.r0 - 0.05; r += 0.1) {
+        for (const side of [-0.3, 0, 0.3]) {
+          const [x, z] = arenaPoint(r, rp.a);
+          const px = x + Math.cos(rp.a) * side;
+          const pz = z - Math.sin(rp.a) * side;
+          const under = (RING_WALK.top - LOW_FLOOR) * ((r - rp.rIn) / (RING_WALK.r0 - rp.rIn)) - 0.07;
+          for (const y of [0.03, 0.08]) if (y < under) expect(physics.sphereTouchesWorld({ x: px, y: LOW_FLOOR + y, z: pz }, 0.02), `${rp.id} r ${r.toFixed(2)} side ${side} y ${y}`).toBe(true);
+        }
+      }
+      // A rat beside the ramp's foot walking in under it stops at its side face.
+      const [fx, fz] = arenaPoint(rp.rIn + 0.62, rp.a);
+      const nx = Math.cos(rp.a);
+      const nz = -Math.sin(rp.a);
+      const hit = physics.castSphere({ x: fx + nx * 0.6, y: LOW_FLOOR + 0.04, z: fz + nz * 0.6 }, { x: -nx, y: 0, z: -nz }, 0.6, 0.02);
+      expect(hit, `${rp.id} side`).not.toBeNull();
+      expect(hit ?? 0).toBeLessThan(0.6 - rp.w / 2 + 0.02);
+    }
+  });
+
   it('P5-026/P5-027 the water of the low ring: the dry sheet 0.02, valve A floods to 0.06 (a wade: no rat swims), phase 3 to 0.3 (swim depth, a swimmer climbs out by the ramps)', () => {
     const levels: string[] = [];
     const info = (): { water: { level: number; sheetY: number } } => built.debugCommand?.('arena', {}) as { water: { level: number; sheetY: number } };

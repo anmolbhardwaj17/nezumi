@@ -108,6 +108,14 @@ export const BOSS_CAM = {
   haruEdge: 0.76,
   /** The most the rig's lift may raise the arm (rad) in a boss fight: a cut arm comes in instead of tipping the view down. */
   maxLift: 0.3,
+  /**
+   * P5-099 the boss lens: while a subject's centre sits past `wideBox` NDC at the plain lens (after the view turn), the lens
+   * widens just enough to bring it to `wideBox`, never past the 68 degree cap (`CAMERA.fov.sprint`), in over `wideIn` s and
+   * back over `wideOut` s.
+   */
+  wideBox: 0.84,
+  wideIn: 0.05,
+  wideOut: 0.6,
   /** The probe's safe box (NDC half size, `region('bossCam')`): gonzo_cam wants every actor's centre inside it. */
   probeSafe: 0.9,
   /** Swimming: the camera stays this far over the surface. */

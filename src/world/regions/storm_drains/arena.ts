@@ -401,6 +401,15 @@ export async function buildArena(ctx: BuildContext, root: THREE.Group, propKit: 
     const [x, z] = arenaPoint(rm, rp.a);
     const y = (W.top + LOW_FLOOR) / 2 - t / 2 / Math.cos(ang);
     colliders.push({ shape: 'box', pos: [x, y, z], half: [rp.w / 2, t / 2, len / 2 + 0.01], rot: [q.x, q.y, q.z, q.w], tag: rp.id, surface: 'concrete' });
+    // P5-099: a solid wedge under the whole slab, its top on the slab's underside and its foot under the floor. The stepped
+    // fills below leave the slab's low quarter open (the first fill is under a centimetre) and gaps between them, and the
+    // brick side faces are drawn only: a knocked back rat slid in under the ramp's foot and the camera went into its tunnel
+    // framing in Gonzo's fight (gonzo_cam).
+    {
+      const T = 0.8;
+      const d = t / 2 + T / 2;
+      colliders.push({ shape: 'box', pos: [x + Math.sin(rp.a) * Math.sin(ang) * d, y - Math.cos(ang) * d, z + Math.cos(rp.a) * Math.sin(ang) * d], half: [rp.w / 2, T / 2, len / 2 + 0.01], rot: [q.x, q.y, q.z, q.w], tag: `${rp.id}_under`, surface: 'concrete' });
+    }
     const g = tiledBox(rp.w, t, len + 0.02, tc);
     g.applyQuaternion(q);
     pb.add('concrete', 0x8a847a, g, { at: [x, y, z] });

@@ -69,7 +69,7 @@ function sample(n, t0) {
   }
   const g = D.region('gonzo') || null;
   const pl = p.rig && p.rig.plan;
-  const s = { t: r2(now() - t0), n, on: p.on, actors: [], hudOn: [], valve: p.valve, water: p.water, move: g ? `${g.act}:${g.phase}` : null, rig: pl ? `plan ${r2(pl.yaw)}/${pl.elev}/${pl.arm} loss ${pl.loss} turn ${JSON.stringify(p.rig.turn)} cam ${JSON.stringify(p.cam.pos)} rig ${JSON.stringify(p.rig.cam)} view ${JSON.stringify(p.rig.view)} arm ${p.rig.arm} lift ${p.rig.lift} last ${JSON.stringify(p.rig.last)}` : 'no plan' };
+  const s = { t: r2(now() - t0), n, on: p.on, actors: [], hudOn: [], valve: p.valve, water: p.water, move: g ? `${g.act}:${g.phase}` : null, rig: pl ? `plan ${r2(pl.yaw)}/${pl.elev}/${pl.arm} loss ${pl.loss} turn ${JSON.stringify(p.rig.turn)} cam ${JSON.stringify(p.cam.pos)} rig ${JSON.stringify(p.rig.cam)} view ${JSON.stringify(p.rig.view)} arm ${p.rig.arm} lift ${p.rig.lift} wide ${p.rig.wide} sq ${p.rig.sq} fov ${p.cam.fov} haru ${JSON.stringify((p.actors[0] || {}).pos)} last ${JSON.stringify(p.rig.last)}` : 'no plan' };
   for (const a of p.actors) {
     s.actors.push({ id: a.id, kind: a.kind, dist: a.dist, ndc: a.ndc, safe: a.safe, front: a.front, whole: a.whole, px: a.px, pos: a.pos });
     // Haru: the HUD's own rule (P2-115: its drawn body box and every HUD element on it). Gonzo: his box from the probe.
@@ -200,7 +200,7 @@ for (const s of samples) {
     if (a.safe) e.ok++;
     else e.miss.push(`p${s.n} ${s.t}s ${a.dist}m ndc ${JSON.stringify(a.ndc)} at ${JSON.stringify(a.pos)} ${s.move} ${s.rig}`);
   }
-  if (s.hudOn.length) hudHits.push(`p${s.n} ${s.t}s ${s.hudOn.join(', ')}`);
+  if (s.hudOn.length) hudHits.push(`p${s.n} ${s.t}s ${s.hudOn.join(', ')} haru ${JSON.stringify((s.actors[0] || {}).ndc)} box ${JSON.stringify((s.actors[0] || {}).px)} ${s.move} ${s.rig}`);
   if (s.valve) {
     valveS.n++;
     if (!s.valve.safe) valveS.out.push(`p${s.n} ${s.t}s ${JSON.stringify(s.valve.ndc)}`);
