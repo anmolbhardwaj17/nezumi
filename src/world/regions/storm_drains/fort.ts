@@ -28,6 +28,7 @@ import type { Surface } from '../../../systems/noise';
 import type { TextureId } from '../../../assets/ids.generated';
 import { bendPath, ConnectorKit, pathCapsules, pathNearest, pathPointAt, pipeEnd, pipeRun, solidGround, sweepTube, type PathSamples } from '../../prefabs/connectors/kit';
 import { FLOOR, REACH } from './reachLayout';
+import { ENTRY as ARENA_ENTRY } from './arenaLayout';
 import {
   CHAIN,
   CHANNEL,
@@ -238,7 +239,13 @@ export async function buildFort(ctx: BuildContext, root: THREE.Group, propKit: P
   const tw = 0.9;
   solid([YARD.x0 - T, FOOT, YARD.z1], [CULVERT.x0 - T, YARD.top, YARD.z1 + tw], 'wallbrick', wb, { tag: 'fort_wall_s', surface: 'concrete' });
   solid([CULVERT.x0 - T, CULVERT.top + 0.3, YARD.z1], [CULVERT.x1 + T, YARD.top, YARD.z1 + 0.3], 'wallbrick', wb, { tag: 'fort_wall_s' });
-  solid([YARD.x0 - T, FOOT, LEDGER_ROOM.z0 - T], [YARD.x0, YARD.top, YARD.z1 + tw], 'wallbrick', wb, { tag: 'fort_wall_w', surface: 'concrete' });
+  // P5-026: the west wall has the doorway into the tunnel to Gonzo's arena (arena.ts builds the tunnel's floor and sides).
+  solid([YARD.x0 - T, FOOT, LEDGER_ROOM.z0 - T], [YARD.x0, YARD.top, ARENA_ENTRY.z0], 'wallbrick', wb, { tag: 'fort_wall_w', surface: 'concrete' });
+  solid([YARD.x0 - T, FOOT, ARENA_ENTRY.z1], [YARD.x0, YARD.top, YARD.z1 + tw], 'wallbrick', wb, { tag: 'fort_wall_w', surface: 'concrete' });
+  solid([YARD.x0 - T, ARENA_ENTRY.top, ARENA_ENTRY.z0], [YARD.x0, YARD.top, ARENA_ENTRY.z1], 'wallbrick', wb, { tag: 'fort_wall_w' });
+  // Its lintel (an old rail) and an olive rag on a nail: the gang's door to the boss.
+  pb.box('rust', 0x5a4a40, [0.05, 0.06, ARENA_ENTRY.z1 - ARENA_ENTRY.z0 + 0.3], { at: [YARD.x0 + 0.02, ARENA_ENTRY.top - 0.03, (ARENA_ENTRY.z0 + ARENA_ENTRY.z1) / 2] });
+  pb.box('cloth', 0x3e3d22, [0.004, 0.1, 0.05], { at: [YARD.x0 + 0.004, ARENA_ENTRY.top - 0.12, ARENA_ENTRY.z0 - 0.06], rot: [0.06, 0, -0.05] });
   solid([YARD.x1, FOOT, LEDGER_ROOM.z0 - T], [YARD.x1 + T, YARD.top, CULVERT.z1 - 0.3], 'wallbrick', wb, { tag: 'fort_wall_e', surface: 'concrete' });
   // The north wall: west of the pipe's mouth, over it, east of it to the room, the room's south wall, over the channel's arch.
   const PM = { x0: LEDGER_PIPE.x - LEDGER_PIPE.r - 0.03, x1: LEDGER_PIPE.x + LEDGER_PIPE.r + 0.03, top: DECK + LEDGER_PIPE.cy + LEDGER_PIPE.r + 0.03 };
@@ -508,7 +515,8 @@ export async function buildFort(ctx: BuildContext, root: THREE.Group, propKit: P
   chainAt([YARD.x0 + 0.01, 1.7, -17.4], [YARD.x0 + 0.01, 1.65, -18.9], 0.1);
   props.push(
     { id: 'drum_steel', pos: [-3.55, DECK, -17.25], yaw: 0.4, scale: 0.85, tint: 0x6a7a6a },
-    { id: 'trash_bag', pos: [-3.5, DECK, -19.55], yaw: 1.4, scale: 0.75 },
+    // P5-026: moved off the arena's doorway (it was at z -19.55).
+    { id: 'trash_bag', pos: [-3.55, DECK, -17.75], yaw: 1.4, scale: 0.75 },
     { id: 'styro_crate', pos: [-3.45, DECK, -18.85], yaw: 0.2, scale: 0.6, tint: 0xa8aca4 },
     { id: 'bucket', pos: [-3.62, DECK, -18.32], yaw: 0.3, tint: 0x5b5a2e },
     { id: 'cardboard_box', pos: [-0.25, DECK, -19.62], yaw: 0.25, scale: 0.6, tint: 0x8a7a62 },

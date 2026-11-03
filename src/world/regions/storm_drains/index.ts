@@ -25,6 +25,8 @@ import { REACH, REACH_ANCHORS, REACH_CULL, reachDrawnFrom, TUNNEL_HAZE } from '.
 import { buildFort } from './fort';
 import { FORT_ANCHORS, FORT_CULL, fortDrawnFrom, LEDGER_ROOM } from './fortLayout';
 import { DrainStaging } from './staging';
+import { buildArena } from './arena';
+import { ARENA, ARENA_ANCHORS, ARENA_CULL, ARENA_RISING, ARENA_WATER, arenaCurrentZone, arenaDrawnFrom, inArena, PLATFORMS, platformGaps, VALVES } from './arenaLayout';
 import {
   CHAMBER,
   CULVERT,
@@ -650,9 +652,18 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   volumes.push(...fort.volumes);
   drips.push(...fort.drips);
   (water.sheet.userData['puddleSpots'] as Array<{ x: number; z: number; rx: number; rz: number }>).push(...fort.wetSpots);
+  // ---- P5-026: Gonzo's arena west of the fortress yard (arena.ts), its tunnel from the yard, merged on its own.
+  const arena = await buildArena(ctx, root, propKit, skyMat, motion);
+  disposers.push(() => arena.dispose());
+  k.colliders.push(...arena.kit.colliders);
+  k.balanceLines.push(...arena.kit.balanceLines);
+  k.poles.push(...arena.kit.poles);
+  practicals.push(...arena.practicals);
+  volumes.push(...arena.volumes);
+  drips.push(...arena.drips);
   // The reach's cards on the canal, and on a clear night the junk wall lighter's amber in the chamber's black water (rain
   // keeps CH2_end's water as it was).
-  const reflectionCards: ReflectionCardSpec[] = [...reach.cards, ...fort.cards];
+  const reflectionCards: ReflectionCardSpec[] = [...reach.cards, ...fort.cards, ...arena.cards];
   if (!wet) reflectionCards.push({ center: [LAMP.x, LAMP.y, LAMP.z], half: [0.02, 0.035, 0.02], color: LIGHTS.lamp.color, intensity: 1.6, floorY: WATER.y, practical: lampP });
 
   await ctx.slice?.();
@@ -746,7 +757,7 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   const camPos = new THREE.Vector3();
 
   const anchors: BuiltRegion['anchors'] = {};
-  for (const [name, a] of Object.entries({ ...STORM_DRAINS_ANCHORS, ...REACH_ANCHORS, ...FORT_ANCHORS })) anchors[name] = { pos: new THREE.Vector3(...a.pos), yaw: a.yaw, ...(a.pitch !== undefined ? { pitch: a.pitch } : {}) };
+  for (const [name, a] of Object.entries({ ...STORM_DRAINS_ANCHORS, ...REACH_ANCHORS, ...FORT_ANCHORS, ...ARENA_ANCHORS })) anchors[name] = { pos: new THREE.Vector3(...a.pos), yaw: a.yaw, ...(a.pitch !== undefined ? { pitch: a.pitch } : {}) };
   const pose = (pos: V3, target: V3): CameraPose => ({ pos, target });
   const cameraPoses: Record<string, CameraPose> = {
     landing: pose([-0.55, 0.42, 2.05], [0.1, 0.15, 0.2]),
@@ -756,6 +767,11 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     dive: pose([-0.32, 0.42, 1.5], [DIVE.x - 0.02, 0.02, DIVE.z + 0.05]),
     junk: pose([-0.62, 0.42, -0.72], [-0.55, 0.42, -2.25]),
     overview: pose([1.6, 1.95, 1.7], [-0.3, 0.1, -0.7]),
+    // P5-026 the arena: the boss view (high and back over the entry, the whole low ring and both valves), a low wide one.
+    // The boss camera: behind and over Haru on the low ring, Gonzo in the grate's pool beyond (the fight's framing).
+    arena_boss: pose([ARENA.cx + 1.65, 0.85, ARENA.cz + 1.3], [ARENA.cx + 0.6, 0.18, ARENA.cz + 0.4]),
+    arena_wide: pose([ARENA.cx - 0.6, 2.2, ARENA.cz + 6.75], [ARENA.cx, 0.3, ARENA.cz - 2.0]),
+    arena_valves: pose([ARENA.cx - 1.4, 1.5, ARENA.cz + 0.4], [ARENA.cx - 5.6, 0.7, ARENA.cz - 0.2]),
   };
 
   // P5-049: the reach's drawables are hidden while the camera is in the entrance chamber (`REACH_CULL`). Render only: the
@@ -767,11 +783,20 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     o.userData[RENDER_CULL] = true;
     o.userData['fortCull'] = true;
   }
+  // P5-026: the arena is drawn only from the yard's west part and past it (`ARENA_CULL`); from inside it the reach and the
+  // fortress are hidden. Its tunnel is never culled; a haze card stands in for whichever side is hidden.
+  for (const o of arena.drawn) {
+    o.userData[RENDER_CULL] = true;
+    o.userData['arenaCull'] = true;
+  }
   let frames = 0;
   let reachShown = true;
   let reachPin: boolean | null = null;
   let fortShown = true;
   let fortPin: boolean | null = null;
+  let arenaShown = true;
+  let arenaPin: boolean | null = null;
+  let camIn = false;
   const showReach = (on: boolean): void => {
     if (reachShown === on) return;
     reachShown = on;
@@ -782,15 +807,27 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     fortShown = on;
     for (const o of fort.drawn) o.visible = on;
   };
+  const showArena = (on: boolean): void => {
+    if (arenaShown === on) return;
+    arenaShown = on;
+    for (const o of arena.drawn) o.visible = on;
+    arena.water.shown(on);
+  };
   const update = (t: number, dt: number, look: ResolvedLook, camera?: THREE.Camera): void => {
     if (camera) {
       // The haze card from the first frame (the load's warm up drew it): only from the chamber side of the show line, so a
       // camera following the rat out of the gate never has it in front of the rat. The reach after the warm up frames.
       const z = camPos.copy(camera.position).z;
-      const fromReach = reachPin ?? reachDrawnFrom(z);
+      const x = camPos.x;
+      // P5-026: from inside the arena the reach and the fortress are hidden (lights stay).
+      camIn = inArena(x);
+      const fromReach = reachPin ?? (reachDrawnFrom(z) && !camIn);
       tunnelHaze.visible = !fromReach;
       if (++frames > REACH_CULL.afterFrames || reachPin !== null) showReach(fromReach);
       if (frames > REACH_CULL.afterFrames || fortPin !== null || reachPin !== null) showFort(fortPin ?? ((reachPin ?? fromReach) && fortDrawnFrom(z)));
+      if (frames > REACH_CULL.afterFrames || arenaPin !== null) showArena(arenaPin ?? arenaDrawnFrom(x, z));
+      arena.haze.arenaEnd.visible = !arenaShown;
+      arena.haze.door.visible = !fortShown && arenaShown;
     }
     simT = t;
     lampScale = look.lighting.practicals;
@@ -798,6 +835,7 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     water.update(t);
     reach.update(t, lampScale);
     fort.update(t, lampScale);
+    arena.update(t, lampScale);
     staging.update(t, dt);
   };
 
@@ -832,6 +870,10 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     cameraGuide: fort.cameraGuide,
     balanceLines: k.balanceLines,
     poles: k.poles,
+    // P5-026: the valves' prompts (the 3 s hold and what they open are P5-027's).
+    interactables: arena.interactables,
+    // P5-026: the arena's low ring floods (valve A to 0.3, phase 3 to 0.5); a dry room at every load (the drawn 0.02 sheet).
+    risingWater: { spec: ARENA_RISING, show: (level: number) => arena.water.show(level) },
     campSpawns: [...reach.campSpawns, ...fort.campSpawns],
     ratNav: { min: [REACH.x0, LEDGER_ROOM.z0], max: [REACH.x1, CHAMBER.r] },
     groundY: WATER.y,
@@ -900,7 +942,33 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
         }
         return { shown: fortShown, pin: fortPin, showZ: FORT_CULL.showZ, camZ: +camPos.z.toFixed(3), drawn: fort.drawn.length };
       }
-      if (cmd === 'drainSmall') return [...smalls, ...floats, ...reach.smalls, ...fort.smalls].map((p) => [p.id, p.pos[0], p.pos[1], p.pos[2]]);
+      if (cmd === 'drainSmall') return [...smalls, ...floats, ...reach.smalls, ...fort.smalls, ...arena.smalls].map((p) => [p.id, p.pos[0], p.pos[1], p.pos[2]]);
+      // P5-026 the arena: `{current: true|false}` shows the flood current's cue sheet (the zone itself is the runtime's:
+      // `region('waterZone', {zone: currentZone})`, P5-027 turns it on with valve B), `{pin}` holds its draw cull. The read: the
+      // water (the level the runtime's rising water last gave, the drawn sheet's height over the floor), the valves (prompt,
+      // presses), the platforms (top, drawn y), the jumps of the platform route, the cull, the current's zone at a level.
+      if (cmd === 'arena') {
+        if (typeof a['current'] === 'boolean') arena.water.current(a['current']);
+        if ('pin' in a) {
+          arenaPin = typeof a['pin'] === 'boolean' ? a['pin'] : null;
+          if (arenaPin !== null) showArena(arenaPin);
+        }
+        const w = arena.water.info();
+        return {
+          center: [ARENA.cx, ARENA.cz],
+          r: ARENA.r,
+          levels: ARENA_WATER,
+          water: w,
+          currentZone: arenaCurrentZone(typeof a['level'] === 'number' ? a['level'] : Math.max(w.level, ARENA_WATER.low)),
+          valves: VALVES.map((v) => {
+            const it = arena.interactables.find((i) => i.id === v.id);
+            return { id: v.id, label: v.label, prompt: it?.pos ?? null, radius: it?.radius ?? null, presses: w.presses[v.id] ?? 0, wheelTurn: +(arena.wheels.get(v.id)?.rotation.z ?? 0).toFixed(3) };
+          }),
+          platforms: PLATFORMS.map((p) => ({ id: p.id, top: p.top, y: +(arena.platforms.get(p.id)?.position.y ?? 0).toFixed(3), sink: p.sink })),
+          gaps: platformGaps().map((g) => ({ ...g, gap: +g.gap.toFixed(3), rise: +g.rise.toFixed(3) })),
+          cull: { shown: arenaShown, pin: arenaPin, camIn, camX: +camPos.x.toFixed(3), drawn: arena.drawn.length, reach: reachShown, fort: fortShown, showX: ARENA_CULL.showX, insideX: ARENA_CULL.insideX },
+        };
+      }
       if (cmd === 'drainStage') {
         // `{gonzo: rise 0..1 | null, face, dive: true}`: Gonzo reared up in the water at gonzo_rise (the water hides him
         // below the rise), and the thief's dive rings at dive_spot from now.

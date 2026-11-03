@@ -58,6 +58,11 @@ export const PROBE_SPACING: Record<string, readonly [number, number]> = {
   storm_drains: [0.5, 0.25],
 };
 export const PROBE_SPACING_DEFAULT: readonly [number, number] = [1.0, 0.5];
+/**
+ * P5-026: regions allowed more probes than `PROBE_PARAMS.maxProbes` (a long region whose rat scale rooms must keep their fine
+ * grid): the storm drains run from the entrance chamber through the reach and the fortress to Gonzo's 14 m arena.
+ */
+export const PROBE_MAX: Record<string, number> = { storm_drains: 26_000 };
 
 /** Largest committed probe file (gzip), bytes. */
 export const PROBE_FILE_MAX = 160 * 1024;
@@ -118,7 +123,7 @@ export function probeGridFor(region: string, colliders: readonly ColliderDesc[],
   for (;;) {
     const nx = Math.max(1, Math.ceil((b.max.x - x0) / h - 1e-6) + 1);
     const nz = Math.max(1, Math.ceil((b.max.z - z0) / h - 1e-6) + 1);
-    if (nx * ny * nz <= PROBE_PARAMS.maxProbes || h > 1000) return { origin: [x0, y0, z0], step: [h, v, h], dims: [nx, ny, nz] };
+    if (nx * ny * nz <= (PROBE_MAX[region] ?? PROBE_PARAMS.maxProbes) || h > 1000) return { origin: [x0, y0, z0], step: [h, v, h], dims: [nx, ny, nz] };
     h = round(h * 1.25);
   }
 }

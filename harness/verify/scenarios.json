@@ -13,6 +13,235 @@
    ]
   },
   {
+   "name": "arena_route_a",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "storm_drains",
+      {
+       "time": "night",
+       "weather": "storm"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'storm_drains'",
+     "timeout": 10000
+    },
+    {
+     "settle": 1.5
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "(() => { window.__sdArena = 'A'; return true; })()"
+    },
+    {
+     "script": "harness/verify/scripts/storm_drains_arena.js",
+     "timeout": 420000
+    }
+   ],
+   "_note": "P5-026 Gonzo's arena route A 'the walkway' (dry, long) with real input only, night storm: from the arena start (the tunnel's mouth, east) north round the walkway inside the east stand to valve B, on round the west inside the west stand and its steps to valve A (each prompt focused, a press turns the wheel), then down the SW ramp onto the low ring and back up to valve A. Quotes the time from the start to each valve and from the low ring to valve A."
+  },
+  {
+   "name": "arena_route_b",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "storm_drains",
+      {
+       "time": "night",
+       "weather": "storm"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'storm_drains'",
+     "timeout": 10000
+    },
+    {
+     "settle": 1.5
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "(() => { window.__sdArena = 'B'; return true; })()"
+    },
+    {
+     "script": "harness/verify/scripts/storm_drains_arena.js",
+     "timeout": 420000
+    }
+   ],
+   "_note": "P5-026 Gonzo's arena route B 'the platforms' (hops over the water) with real input only: south to the walkway's east end, six sprint jumps (with the double jump) onto the five iron platforms over the gap and off onto the walkway's west end, valve A, then north to valve B. Quotes every jump (take off, landing, how far off the platform's centre) and the time to each valve. FAILS on a missed platform."
+  },
+  {
+   "name": "arena_route_c",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "storm_drains",
+      {
+       "time": "night",
+       "weather": "storm"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'storm_drains'",
+     "timeout": 10000
+    },
+    {
+     "settle": 1.5
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "(() => { window.__sdArena = 'C'; return true; })()"
+    },
+    {
+     "script": "harness/verify/scripts/storm_drains_arena.js",
+     "timeout": 420000
+    }
+   ],
+   "_note": "P5-026 Gonzo's arena route C 'the overhead pipe' (high) with real input only: up the east pole onto its stand, along the overhead pipe across the arena (balance), down the west stand's junk steps onto the walkway, valve A, then valve B. Quotes the time to each valve, the climb and the pipe. FAILS without a climb or a balance."
+  },
+  {
+   "name": "storm_drains_arena_views",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "storm_drains",
+      {
+       "time": "night",
+       "weather": "storm"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'storm_drains'",
+     "timeout": 10000
+    },
+    {
+     "settle": 1.5
+    },
+    {
+     "script": "harness/verify/scripts/storm_drains_arena_views.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P5-026 Gonzo's arena at night in the storm: the water levels measured at a rat in the low ring (the drawn dry sheet 0.02, valve A's low flood 0.3, phase 3's full flood 0.5: level, depth and swim quoted) and the flood current carrying a swimmer east (m in 1 s quoted); rat height views (the start, both valves, a charge scuff, the platforms from the walkway's east end, the overhead pipe from the east stand: sd_arena_<name>); the boss camera (arena_boss: behind Haru on the low ring, Gonzo in the grate's pool) at dry, low and full flood with the current on (sd_arena_boss_<level>); rat height in the low and full flood; drawStats of the full flood boss view (every pass). FAILS on a missing anchor, a wrong level, no swim, no current or no small prop near a view."
+  },
+  {
+   "name": "storm_drains_arena_cam",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "storm_drains",
+      {
+       "time": "night",
+       "weather": "storm"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'storm_drains'",
+     "timeout": 10000
+    },
+    {
+     "settle": 1.5
+    },
+    {
+     "script": "harness/verify/scripts/storm_drains_arena_cam.js",
+     "timeout": 180000
+    }
+   ],
+   "_note": "P5-026 the follow camera at eight tight spots of Gonzo's arena by its walls: swimming at the low flood against the walkway's face and the gap's wall, at the full flood along the face, on platform 1 by the wall, on platform 5 at the hop off, on the walkway pressed to the wall, at valve B facing the wheel, in the entry tunnel. Over 1.5 s (sampled every 0.25 s) the lens stays 0.12 m or more over the feet, clear, and the rat in the frame (lowest lift quoted per spot)."
+  },
+  {
+   "name": "storm_drains_arena_medium_dpr2",
+   "allOnly": true,
+   "perf": true,
+   "quality": "medium",
+   "dpr": 2,
+   "budgetMB": 256,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "storm_drains",
+      {
+       "time": "night",
+       "weather": "storm"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'storm_drains'",
+     "timeout": 10000
+    },
+    {
+     "settle": 1.5
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "(() => { const D = window.__nezumi.debug; const c = D.region('arena').center; D.region('water', { level: 0.5 }); D.region('arena', { current: true }); D.region('gonzo', { op: 'spawn', at: [c[0] + 0.3, 0, c[1] + 0.12], yaw: 0.83 }); const a = D.region('anchorPos', { name: 'arena' }); const r = D.region('cameraPlace', { feet: a, yaw: -Math.PI / 2, pitch: 0.2 }); if (!r) throw new Error('cameraPlace failed'); return true; })()"
+    },
+    {
+     "settle": 1.5
+    },
+    {
+     "eval": "(() => { if (window.devicePixelRatio !== 2) throw new Error('devicePixelRatio is ' + window.devicePixelRatio); return true; })()"
+    },
+    {
+     "shot": "storm_drains_arena_medium_dpr2"
+    }
+   ],
+   "_note": "P5-026 perf (Medium, DPR 2, allOnly): Gonzo's arena from the arena start looking over the whole low ring at the full flood with the current's sheet on and Gonzo spawned (the water sheet, the cues, the grate shaft, five lamps, four fills): fps, draw calls, triangles and GPU memory within the Medium budgets."
+  },
+  {
    "name": "title_keyart",
    "_note": "P2-080: full bleed key art (object-fit cover, drift, vignette, grain, no scanlines) at 16:9 1080p, 4:3, 21:9 and 16:10; the drift runs.",
    "steps": [

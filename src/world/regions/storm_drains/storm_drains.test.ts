@@ -22,6 +22,39 @@ import { canClimbOut as climbOut } from '../../../actors/player/swim';
 import { CHANNEL, CHUTE, CULVERT, DECK, FORT_ANCHORS, FORT_CULL, FORT_FLOWS, FORT_SLIDES, FORT_SQUEEZES, fortDrawnFrom, JAMB, LEDGER, LEDGER_ROOM, POCKET, YARD } from './fortLayout';
 import { fortCampSpawns } from './fort';
 import { SQUEEZE } from '../../../systems/squeeze';
+import { WaterLevel } from '../../../systems/waterLevel';
+import { bedDepth, floats } from '../../../actors/player/swim';
+import { pickFocus } from '../../../systems/interact';
+import { inCurrent } from '../../../systems/currents';
+import { sampleWater } from '../../../systems/water';
+import {
+  ARENA,
+  ARENA_ANCHORS,
+  ARENA_CULL,
+  ARENA_FLOW,
+  ARENA_RISING,
+  ARENA_WATER,
+  arenaCurrentZone,
+  arenaDrawnFrom,
+  arenaPoint,
+  arenaPolar,
+  EAST_POLE,
+  ENTRY,
+  inArena,
+  INFLOW,
+  LOW_FLOOR,
+  OUTFLOW_SLOT,
+  OVER_PIPE,
+  overPipeTop,
+  PLATFORM,
+  platformGaps,
+  PLATFORMS,
+  RAMPS,
+  RING_WALK,
+  STANDS,
+  VALVES,
+  WEST_STEPS,
+} from './arenaLayout';
 
 let built: BuiltRegion;
 let physics: PhysicsWorld;
@@ -50,7 +83,7 @@ describe('storm drains entrance chamber (P3-028)', () => {
     const def = REGION_DEFS['storm_drains'];
     expect(def).toBeDefined();
     expect(missingAnchors(def ?? { anchors: [] }, built)).toEqual([]);
-    const builtHere = ['entrance_grate', 'current_channel', 'junk_gate', 'sentry_tower', 'ledger_room', 'sento_outflow'];
+    const builtHere = ['entrance_grate', 'current_channel', 'junk_gate', 'sentry_tower', 'ledger_room', 'sento_outflow', 'arena', 'valve_a', 'valve_b'];
     expect([...STUB_ANCHOR_IDS].sort()).toEqual((def?.anchors ?? []).filter((a) => !builtHere.includes(a)).sort());
     for (const id of builtHere) expect(STUB_ANCHOR_IDS as readonly string[], id).not.toContain(id);
     const note = (JSON.parse(fs.readFileSync('harness/data/regions.json', 'utf8')) as { regions: Array<{ id: string; notes: string }> }).regions.find((r) => r.id === 'storm_drains')?.notes ?? '';
@@ -243,8 +276,9 @@ describe('storm drains entrance chamber (P3-028)', () => {
   });
 
   it('P5-007 routes: the shelf pipe, the high pipe and the downpipe are built; the camp is two sentries on towers and a patrol pair (P5-013: and the fortress: a watch post, two pairs)', () => {
-    expect(built.balanceLines?.map((l) => l.id).sort()).toEqual(['high_pipe', 'shelf_pipe']);
-    expect(built.poles?.map((p) => p.id)).toEqual(['reach_downpipe']);
+    // P5-026: and the arena's overhead pipe and its east pole.
+    expect(built.balanceLines?.map((l) => l.id).sort()).toEqual(['arena_pipe', 'high_pipe', 'shelf_pipe']);
+    expect(built.poles?.map((p) => p.id)).toEqual(['reach_downpipe', 'arena_pole']);
     const camp = built.campSpawns ?? [];
     expect(camp.filter((r) => r.kind === 'sentry').length).toBe(3);
     expect(camp.filter((r) => r.route || r.pair).length).toBe(6);
@@ -295,7 +329,7 @@ describe('storm drains entrance chamber (P3-028)', () => {
     const culled: THREE.Object3D[] = [];
     built.root.traverse((o) => {
       // P5-013: the fortress's drawables have their own cull line too (asserted in its own test).
-      if (o.userData[RENDER_CULL] === true && o.userData['fortCull'] !== true) culled.push(o);
+      if (o.userData[RENDER_CULL] === true && o.userData['fortCull'] !== true && o.userData['arenaCull'] !== true) culled.push(o);
     });
     expect(culled.length).toBeGreaterThanOrEqual(20);
     for (const o of culled) {
@@ -464,5 +498,280 @@ describe('storm drains entrance chamber (P3-028)', () => {
     expect(fortObjs.every((o) => !o.visible)).toBe(true);
     step(-14.0);
     expect(fortObjs.every((o) => o.visible)).toBe(true);
+  });
+
+  // ---------------------------------------------------------------------------------------------------------------------
+  // P5-026: Gonzo's arena.
+
+  it('P5-026 every arena anchor stands on a floor the rat reaches (the walkway, the low ring, the platforms, the stands, the tunnel), clear of colliders', () => {
+    const rows: string[] = [];
+    for (const [name, a] of Object.entries(ARENA_ANCHORS)) {
+      const g = physics.groundHeight(a.pos[0], a.pos[2], a.pos[1] + 0.2);
+      expect(g, name).not.toBeNull();
+      expect(Math.abs((g as number) - a.pos[1]), name).toBeLessThan(0.012);
+      expect(physics.sphereTouchesWorld({ x: a.pos[0], y: a.pos[1] + 0.06, z: a.pos[2] }, 0.035), `${name} inside geometry`).toBe(false);
+      rows.push(`${name} ${(g as number).toFixed(3)}`);
+    }
+    // The start is on the walkway at the tunnel's mouth (east), the valves on the walkway (west), the low ring under them.
+    expect(ARENA_ANCHORS['arena']?.pos[1]).toBeCloseTo(RING_WALK.top, 5);
+    expect(arenaPolar(ARENA_ANCHORS['arena']?.pos[0] ?? 0, ARENA_ANCHORS['arena']?.pos[2] ?? 0).a).toBeCloseTo(Math.PI / 2, 3);
+    for (const v of ['valve_a', 'valve_b']) expect(ARENA_ANCHORS[v]?.pos[1], v).toBeCloseTo(RING_WALK.top, 5);
+    expect(ARENA_ANCHORS['arena_low']?.pos[1]).toBe(LOW_FLOOR);
+    // The low ring's floor everywhere inside the walkway, and in the gap out to the wall.
+    for (let a = 0; a < Math.PI * 2; a += Math.PI / 12) {
+      for (const r of [1.0, 3.0, 5.3]) {
+        const [x, z] = arenaPoint(r, a);
+        const g = physics.groundHeight(x, z, 0.3);
+        if (RAMPS.some((rp) => Math.abs(Math.atan2(Math.sin(a - rp.a), Math.cos(a - rp.a))) * r < rp.w / 2 + 0.05 && r > rp.rIn - 0.05)) continue;
+        expect(Math.abs((g ?? -9) - LOW_FLOOR), `floor at ${r}, ${((a * 180) / Math.PI).toFixed(0)}`).toBeLessThan(0.012);
+      }
+    }
+    // The walkway's top all round its span (and none over the gap).
+    for (let a = RING_WALK.a0 + 0.02; a < RING_WALK.a1; a += 0.05) {
+      const [x, z] = arenaPoint(6.3, a);
+      const g = physics.groundHeight(x, z, RING_WALK.top + 0.3);
+      // The pipe's stands (and the west stand's junk steps south of it) stand on the walkway.
+      if (z - OVER_PIPE.z > -0.3 && z - OVER_PIPE.z < 1.25 && Math.abs(Math.abs(x - ARENA.cx) - 6.3) < 0.6) continue;
+      expect(Math.abs((g ?? -9) - RING_WALK.top), `walkway at ${((a * 180) / Math.PI).toFixed(0)}`).toBeLessThan(0.012);
+    }
+    const [gx, gz] = arenaPoint(6.6, 0.2);
+    expect(physics.groundHeight(gx, gz, 0.4)).toBeCloseTo(LOW_FLOOR, 2);
+    expect(rows.length).toBeGreaterThanOrEqual(15);
+  });
+
+  it('P5-026 the valves: prompts on the walkway in front of each wheel, picked facing the wheel; reached along the walkway from the start and up a ramp from the low ring', () => {
+    const its = built.interactables ?? [];
+    for (const v of VALVES) {
+      const it = its.find((i) => i.id === v.id);
+      expect(it, v.id).toBeDefined();
+      if (!it) continue;
+      const a = ARENA_ANCHORS[v.id];
+      if (!a) throw new Error(v.id);
+      // The painted ring (the anchor) is on the walkway, the prompt's point at the wheel 0.33 m out.
+      expect(physics.groundHeight(a.pos[0], a.pos[2], a.pos[1] + 0.2)).toBeCloseTo(RING_WALK.top, 2);
+      expect(Math.hypot(it.pos[0] - a.pos[0], it.pos[2] - a.pos[2])).toBeLessThan(it.radius - 0.05);
+      expect(pickFocus(its, a.pos, [Math.sin(a.yaw), Math.cos(a.yaw)], false)?.id).toBe(v.id);
+      // Not from the low ring under it (0.6 down) nor the next valve along.
+      expect(pickFocus(its, [a.pos[0], LOW_FLOOR, a.pos[2]], [Math.sin(a.yaw), Math.cos(a.yaw)], false)).toBeNull();
+      // The wheel in front of the rat (its collider stops the nose short of it, never in the way of the prompt).
+      const hit = physics.raycastWorld({ x: a.pos[0], y: a.pos[1] + 0.2, z: a.pos[2] }, { x: Math.sin(a.yaw), y: 0, z: Math.cos(a.yaw) }, 1.0);
+      expect(hit?.toi ?? 9).toBeLessThan(0.4);
+    }
+    // From the start along the walkway (route A): a rat height ray between samples finds nothing but the stands' and the
+    // valves' own parts off the rat's line (r 6.3), and the floor is there all the way round both ways.
+    const walk = (from: number, to: number): number => {
+      let len = 0;
+      const n = Math.ceil(Math.abs(to - from) / 0.03);
+      for (let i = 0; i < n; i++) {
+        const a0 = from + ((to - from) * i) / n;
+        const a1 = from + ((to - from) * (i + 1)) / n;
+        const [x0, z0] = arenaPoint(6.3, a0);
+        const [x1, z1] = arenaPoint(6.3, a1);
+        len += Math.hypot(x1 - x0, z1 - z0);
+        expect(physics.groundHeight(x1, z1, RING_WALK.top + 0.2), `walkway ${a1}`).not.toBeNull();
+      }
+      return len;
+    };
+    const lenB = walk(Math.PI / 2, VALVES[1].a);
+    const lenA = walk(Math.PI / 2, VALVES[0].a);
+    expect(lenA).toBeGreaterThan(lenB);
+    // From the low ring: each valve is a short walk along the walkway from a ramp's top, and the ramp climbs steadily.
+    for (const v of VALVES) {
+      const rp = [...RAMPS].sort((p, q) => Math.abs(Math.atan2(Math.sin(p.a - v.a), Math.cos(p.a - v.a))) - Math.abs(Math.atan2(Math.sin(q.a - v.a), Math.cos(q.a - v.a))))[0];
+      if (!rp) throw new Error('no ramp');
+      let last = LOW_FLOOR;
+      for (let r = rp.rIn - 0.2; r <= RING_WALK.r0 + 0.2; r += 0.1) {
+        const [x, z] = arenaPoint(r, rp.a);
+        const g = physics.groundHeight(x, z, RING_WALK.top + 0.1) ?? -9;
+        expect(g, `${rp.id} at ${r.toFixed(1)}`).toBeGreaterThanOrEqual(last - 0.005);
+        expect(g - last, `${rp.id} step at ${r.toFixed(1)}`).toBeLessThan(0.06);
+        last = g;
+      }
+      expect(last).toBeCloseTo(RING_WALK.top, 2);
+      const [tx, tz] = arenaPoint(RING_WALK.r0 + 0.2, rp.a);
+      const p = ARENA_ANCHORS[v.id]?.pos ?? [0, 0, 0];
+      expect(Math.hypot(p[0] - tx, p[2] - tz), `${v.id} from ${rp.id}`).toBeLessThan(2.8);
+    }
+  });
+
+  it('P5-026 the water of the low ring: the dry sheet 0.02, valve A floods to 0.3 (a rat swims), phase 3 to 0.5 (swim depth, a swimmer climbs out onto the walkway)', () => {
+    const levels: string[] = [];
+    const info = (): { water: { level: number; sheetY: number } } => built.debugCommand?.('arena', {}) as { water: { level: number; sheetY: number } };
+    built.risingWater?.show?.(0);
+    expect(info().water.sheetY).toBeCloseTo(ARENA_WATER.dry, 4);
+    levels.push(`dry sheet ${info().water.sheetY}`);
+    const wl = new WaterLevel(ARENA_RISING);
+    expect(wl.zone()).toBeNull();
+    const [lx, lz] = arenaPoint(3.0, 0.5);
+    const floor = physics.groundHeight(lx, lz, 1) ?? -9;
+    expect(floor).toBeCloseTo(LOW_FLOOR, 3);
+    for (const [name, lv] of [['low', ARENA_WATER.low], ['full', ARENA_WATER.full]] as const) {
+      wl.hold(lv);
+      built.risingWater?.show?.(wl.level);
+      const z = wl.zone();
+      expect(z, name).not.toBeNull();
+      if (!z) continue;
+      const s = sampleWater([z], [lx, floor, lz]);
+      expect(s?.depth, name).toBeCloseTo(lv, 4);
+      expect(floats(bedDepth(wl.surface, floor)), name).toBe(true);
+      expect(info().water.sheetY, name).toBeCloseTo(lv, 4);
+      // The walkway is dry at every level (its top over the surface); the platforms too.
+      expect(wl.surface).toBeLessThan(RING_WALK.top);
+      for (const p of PLATFORMS) expect(p.top).toBeGreaterThan(wl.surface + 0.3);
+      levels.push(`${name} ${s?.depth}`);
+    }
+    // In full flood a swimmer climbs out onto the walkway anywhere; in the low flood only by the ramps (0.3 over the water).
+    expect(canClimbOut(RING_WALK.top, LOW_FLOOR + ARENA_WATER.full)).toBe(true);
+    expect(canClimbOut(RING_WALK.top, LOW_FLOOR + ARENA_WATER.low)).toBe(false);
+    // The zone covers the whole low ring and nothing of the fortress (its box ends west of the yard's wall).
+    expect(ARENA_RISING.box.max[0]).toBeLessThan(ENTRY.x0);
+    built.risingWater?.show?.(0);
+    expect(levels.length).toBe(3);
+  });
+
+  it('P5-026 the flood current: 0.9 m/s from the inflow (west) to the outflow slot (east, under the start), through the middle, clear of the ramps and the platforms; it pushes swimmers only', () => {
+    expect(ARENA_FLOW.speed).toBe(0.9);
+    expect(ARENA_FLOW.dir).toEqual([1, 0]);
+    const [ix] = arenaPoint(RING_WALK.r0, INFLOW.a);
+    const [ox, oz] = arenaPoint(RING_WALK.r0, OUTFLOW_SLOT.a);
+    expect(ARENA_FLOW.min[0]).toBeCloseTo(ix, 3);
+    expect(ARENA_FLOW.max[0]).toBeCloseTo(ox, 3);
+    expect(ARENA_FLOW.min[1]).toBeLessThan(oz);
+    expect(ARENA_FLOW.max[1]).toBeGreaterThan(oz);
+    // Rat height rays along its box find only the walkway's faces at its ends (no ramp, platform, junk or pillar inside).
+    for (const dz of [-0.5, 0, 0.5]) {
+      const hit = physics.raycastWorld({ x: ix + 0.05, y: 0.08, z: ARENA.cz + dz }, { x: 1, y: 0, z: 0 }, 12);
+      expect(hit?.toi ?? 0, `current lane ${dz}`).toBeGreaterThan(ox - ix - 0.2);
+    }
+    const z = arenaCurrentZone(ARENA_WATER.low);
+    const swim = sampleWater([z], [ARENA.cx, LOW_FLOOR + ARENA_WATER.low - 0.05, ARENA.cz]);
+    expect(inCurrent(swim)).toBe(true);
+    expect(swim?.flow[0]).toBeCloseTo(0.9, 3);
+  });
+
+  it('P5-026 the platform ring: five iron platforms over the gap (0.9 to 1.2), every jump 0.4 to 1.1 m and at most 0.3 m up; each its own collider and group', () => {
+    const gaps = platformGaps();
+    expect(gaps.length).toBe(6);
+    for (const g of gaps) {
+      expect(g.gap, `${g.from} to ${g.to}`).toBeLessThanOrEqual(1.1);
+      expect(g.gap, `${g.from} to ${g.to}`).toBeGreaterThan(0.4);
+      expect(g.rise, `${g.from} to ${g.to}`).toBeLessThanOrEqual(0.3 + 1e-9);
+    }
+    expect(PLATFORMS.length).toBe(5);
+    for (const p of PLATFORMS) {
+      expect(p.top).toBeGreaterThanOrEqual(0.9);
+      expect(p.top).toBeLessThanOrEqual(1.2);
+      const [x, z] = arenaPoint(PLATFORM.r, p.a);
+      expect(physics.groundHeight(x, z, p.top + 0.2)).toBeCloseTo(p.top, 2);
+      // Over the gap (no walkway under it), its collider tagged with its id (P5-027 moves it), its group drawn.
+      expect(arenaPolar(x, z).a < RING_WALK.a0 || arenaPolar(x, z).a > RING_WALK.a1).toBe(true);
+      expect(built.colliders.filter((c) => c.tag === p.id).length).toBe(2);
+      expect(built.root.getObjectByName(p.id)).toBeDefined();
+      // Room over each platform for a rat and the camera (nothing within 0.5 m over its top).
+      expect(physics.sphereTouchesWorld({ x, y: p.top + 0.3, z }, 0.2)).toBe(false);
+    }
+  });
+
+  it('P5-026 the overhead pipe: a balance line from stand to stand over the arena, the stands at its top, the east pole up onto the east stand, the west steps down', () => {
+    const line = built.balanceLines?.find((l) => l.id === 'arena_pipe');
+    expect(line).toBeDefined();
+    if (!line) return;
+    const [a, b] = line.points;
+    if (!a || !b) throw new Error('pipe');
+    const top = overPipeTop();
+    for (const s of [STANDS.east, STANDS.west]) {
+      expect(physics.groundHeight((s.x0 + s.x1) / 2, (s.z0 + s.z1) / 2, top + 0.2)).toBeCloseTo(top, 2);
+    }
+    expect(a[0]).toBeGreaterThan(STANDS.east.x0);
+    expect(b[0]).toBeLessThan(STANDS.west.x1);
+    expect(Math.abs(a[0] - b[0])).toBeGreaterThan(10);
+    // Clear over the line (a rat walking it, the camera behind) all the way.
+    for (let u = 0.05; u < 0.95; u += 0.05) {
+      const x = a[0] + (b[0] - a[0]) * u;
+      expect(physics.sphereTouchesWorld({ x, y: top + 0.08, z: OVER_PIPE.z }, 0.05), `over the pipe at ${u.toFixed(2)}`).toBe(false);
+    }
+    const pole = built.poles?.find((p) => p.id === 'arena_pole');
+    expect(pole?.foot[1]).toBeCloseTo(RING_WALK.top, 5);
+    expect(pole?.top[1]).toBeCloseTo(top, 5);
+    expect(pole?.exit?.[1]).toBeCloseTo(top, 5);
+    expect(Math.hypot((pole?.foot[0] ?? 0) - EAST_POLE.x, (pole?.foot[2] ?? 0) - EAST_POLE.z)).toBeLessThan(1e-6);
+    // The west steps: each a drop of at most 0.4 m from the stand down to the walkway.
+    let y = top;
+    for (const st of WEST_STEPS) {
+      expect(physics.groundHeight(st.x, st.z, st.top + 0.2)).toBeCloseTo(st.top, 2);
+      expect(y - st.top).toBeLessThanOrEqual(0.4);
+      y = st.top;
+    }
+    expect(y - RING_WALK.top).toBeLessThanOrEqual(0.4);
+  });
+
+  it('P5-026 arena cull: hidden from the chamber, the reach and the yard east, drawn from the yard west and in the arena; from inside it the reach and the fortress are hidden; lights never hidden', () => {
+    const arenaObjs: THREE.Object3D[] = [];
+    // The current's cue sheet is culled with the arena but shown only with the current on (asserted below).
+    built.root.traverse((o) => {
+      if (o.userData['arenaCull'] === true && o.name !== 'arena_current_cues') arenaObjs.push(o);
+    });
+    const cues = built.root.getObjectByName('arena_current_cues') as THREE.Mesh;
+    expect(cues.userData['arenaCull']).toBe(true);
+    expect(arenaObjs.length).toBeGreaterThanOrEqual(10);
+    for (const o of arenaObjs) expect((o as THREE.Light).isLight, o.name).toBeFalsy();
+    const reachObjs: THREE.Object3D[] = [];
+    const fortObjs: THREE.Object3D[] = [];
+    built.root.traverse((o) => {
+      if (o.userData['fortCull'] === true) fortObjs.push(o);
+      else if (o.userData[RENDER_CULL] === true && o.userData['arenaCull'] !== true) reachObjs.push(o);
+    });
+    // Every arena drawable lies west of the yard's west wall (none reaches into the fortress).
+    built.root.updateMatrixWorld(true);
+    for (const o of arenaObjs) {
+      const bb = new THREE.Box3().setFromObject(o);
+      if (!bb.isEmpty()) expect(bb.max.x, o.name).toBeLessThanOrEqual(ENTRY.x0 + 0.02);
+    }
+    expect(arenaDrawnFrom(0, 1.0)).toBe(false);
+    expect(arenaDrawnFrom(-1.7, -18.0)).toBe(false);
+    expect(arenaDrawnFrom(-3.5, -18.5)).toBe(true);
+    expect(inArena(ARENA.cx)).toBe(true);
+    expect(inArena(-3.5)).toBe(false);
+    const lights = (): number => {
+      let n = 0;
+      built.root.traverse((o) => {
+        if ((o as THREE.Light).isLight && o.visible) n++;
+      });
+      return n;
+    };
+    const before = lights();
+    const cam = new THREE.PerspectiveCamera();
+    const look = { lighting: { practicals: 1 } } as unknown as Parameters<NonNullable<BuiltRegion['update']>>[2];
+    const step = (x: number, z: number, n = 1): void => {
+      cam.position.set(x, 0.8, z);
+      cam.updateMatrixWorld(true);
+      for (let i = 0; i < n; i++) built.update?.(i / 60, 1 / 60, look, cam);
+    };
+    const endHaze = built.root.getObjectByName('arena_haze_end') as THREE.Mesh;
+    const doorHaze = built.root.getObjectByName('arena_haze_door') as THREE.Mesh;
+    step(0, 1.2, REACH_CULL.afterFrames + 2);
+    expect(arenaObjs.every((o) => !o.visible)).toBe(true);
+    step(-1.7, -18.0);
+    expect(arenaObjs.every((o) => !o.visible)).toBe(true);
+    expect(fortObjs.every((o) => o.visible)).toBe(true);
+    expect(endHaze.visible).toBe(true);
+    step(-3.4, -19.4);
+    expect(arenaObjs.every((o) => o.visible)).toBe(true);
+    expect(endHaze.visible).toBe(false);
+    step(ARENA.cx + 5.0, ARENA.cz);
+    expect(arenaObjs.every((o) => o.visible)).toBe(true);
+    expect(fortObjs.every((o) => !o.visible)).toBe(true);
+    expect(reachObjs.every((o) => !o.visible)).toBe(true);
+    expect(doorHaze.visible).toBe(true);
+    expect(lights()).toBe(before);
+    expect(cues.visible).toBe(false);
+    built.debugCommand?.('arena', { current: true });
+    expect(cues.visible).toBe(true);
+    step(0, 1.2);
+    expect(cues.visible).toBe(false);
+    built.debugCommand?.('arena', { current: false });
+    step(-14.0 + 12.0, -12.0);
+    expect(fortObjs.every((o) => o.visible)).toBe(true);
+    expect(ARENA_CULL.insideX).toBeLessThan(ENTRY.x0);
   });
 });

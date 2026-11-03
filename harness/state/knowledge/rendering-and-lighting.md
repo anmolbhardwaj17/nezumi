@@ -24,3 +24,4 @@ AO, bake, reflections, grade, volumes and per region look notes are in `look-and
 - Each bake-patched material costs every pixel it draws, and extra point lights make the patch heavier: in koban, baking every part plus 10 render fills cost 0.2 ms on High from the patch alone; bake only the furniture's steel, enamel and wood and keep render fills Low-only (koban 0.39 to 0.15 ms) (P5-020).
 - A part built only when there is no DOM changes the bake layout hash between vitest and the browser (stale-bake test fails): make that fallback its own mesh (P5-020).
 - A setFlash emissive over about 0.1 on a big rat reads as an orange blow-out (P5-025).
+- A point fill over a glossy water sheet shows as a bright round blob on it from rat height: keep fills high (under the slab) and the sheet rough (0.45, metalness 0); a light behind a face (a lamp on the wall behind a walkway's inner face) never lights that face (P5-026).
