@@ -85,6 +85,12 @@ export type ValveHook = (id: string, kind: 'start' | 'step' | 'cancel' | 'open',
 const FOAM = { color: 0xb4bebb, emissive: 0x1c2426, opacity: 0.55, width: 0.05, from: 0.03 } as const;
 /** The low ring's water: dark and glossy, more opaque as it deepens (the floor reads through the dry sheet). */
 const WATER_LOOK = { color: 0x0a1416, roughness: 0.45, opacity: { dry: 0.5, deep: 0.88 } } as const;
+/**
+ * P5-030: the flood's surface sheen: a slow ripple normal map (drifting, `repeat` tiles over the sheet) that comes in with
+ * the water, and a smoother surface once it floods (the lamps, the grate's pool and the lightning glint on it in broken
+ * streaks instead of one round blob). The dry sheet keeps its old look (no ripple, roughness 0.45).
+ */
+export const WATER_SHEEN = { repeat: 22, normal: 0.35, roughness: 0.34, env: 1.5, drift: [0.011, 0.017] as const } as const;
 
 type Geo = { pos: number[]; nor: number[]; uv: number[]; shade: number[] };
 const geoOf = (g: Geo): THREE.BufferGeometry => {
@@ -231,7 +237,7 @@ export interface ArenaBuilt {
   /** The valves' wheels (a group each, turned about the wall pipe's axis), by id. */
   wheels: Map<string, THREE.Group>;
   /** The drawn water: `show(level)` from the runtime's rising water (m over the floor), the current's cue sheet on or off. */
-  water: { show(level: number): void; current(on: boolean): void; shown(on: boolean): void; info(): { level: number; sheetY: number; opacity: number; current: boolean; foam: boolean; presses: Record<string, number> } };
+  water: { show(level: number): void; current(on: boolean): void; shown(on: boolean): void; info(): { level: number; sheetY: number; opacity: number; roughness: number; ripple: number; current: boolean; foam: boolean; presses: Record<string, number> } };
   /** P5-027: the valves' holds tell this hook (the region's hazards). */
   setValveHook(fn: ValveHook | null): void;
   /** P5-027: a valve back to shut (staging: its prompt again), or marked open without a hold. */
@@ -911,7 +917,46 @@ export async function buildArena(ctx: BuildContext, root: THREE.Group, propKit: 
   colliders.push(...built.colliders.filter(keep));
 
   // ---- The water of the low ring: a dark glossy sheet the rising water lifts, and the flood current's cue sheet.
-  const waterMat = new THREE.MeshStandardMaterial({ color: WATER_LOOK.color, roughness: WATER_LOOK.roughness, metalness: 0, emissive: 0x041012, emissiveIntensity: 0.4, transparent: true, opacity: WATER_LOOK.opacity.dry, depthWrite: true });
+  const rippleTex = (() => {
+    // Tileable ripples: a few plane waves with whole cycles across the tile, their slopes as the normal.
+    const n = 128;
+    const data = new Uint8Array(n * n * 4);
+    const waves = [
+      [3, 1, 0.5, 0.3],
+      [-2, 4, 0.35, 1.7],
+      [5, -3, 0.22, 2.9],
+      [1, 7, 0.16, 4.1],
+      [-7, -2, 0.12, 0.8],
+    ] as const;
+    for (let j = 0; j < n; j++) {
+      for (let i = 0; i < n; i++) {
+        let gx = 0;
+        let gy = 0;
+        for (const [kx, ky, amp, ph] of waves) {
+          const a = (TAU * (kx * i + ky * j)) / n + ph + rnd(i * 3 + j * 977, 1.3) * 0.15;
+          const c = Math.cos(a) * amp;
+          gx += c * kx;
+          gy += c * ky;
+        }
+        const nx = -gx * 0.09;
+        const ny = -gy * 0.09;
+        const l = Math.hypot(nx, ny, 1);
+        data.set([Math.round((nx / l) * 127.5 + 127.5), Math.round((ny / l) * 127.5 + 127.5), Math.round((1 / l) * 127.5 + 127.5), 255], (j * n + i) * 4);
+      }
+    }
+    const t = new THREE.DataTexture(data, n, n, THREE.RGBAFormat);
+    t.wrapS = THREE.RepeatWrapping;
+    t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(WATER_SHEEN.repeat, WATER_SHEEN.repeat);
+    t.magFilter = THREE.LinearFilter;
+    t.minFilter = THREE.LinearMipmapLinearFilter;
+    t.generateMipmaps = true;
+    t.name = 'arena_water_ripple';
+    t.needsUpdate = true;
+    return t;
+  })();
+  disposers.push(() => rippleTex.dispose());
+  const waterMat = new THREE.MeshStandardMaterial({ color: WATER_LOOK.color, roughness: WATER_LOOK.roughness, metalness: 0, emissive: 0x041012, emissiveIntensity: 0.4, transparent: true, opacity: WATER_LOOK.opacity.dry, depthWrite: true, normalMap: rippleTex, normalScale: new THREE.Vector2(0, 0) });
   matsOwn.push(waterMat);
   const sheetGeo = new THREE.CircleGeometry(R - 0.01, 96);
   sheetGeo.rotateX(-HALF_PI);
@@ -998,8 +1043,15 @@ export async function buildArena(ctx: BuildContext, root: THREE.Group, propKit: 
     water.level = Math.max(0, level);
     const shown = Math.max(water.level, ARENA_WATER.dry);
     sheet.position.y = LOW_FLOOR + shown;
-    const k = THREE.MathUtils.smoothstep(ARENA_WATER.dry, ARENA_WATER.low, shown);
-    waterMat.opacity = WATER_LOOK.opacity.dry + (WATER_LOOK.opacity.deep - WATER_LOOK.opacity.dry) * k;
+    // P5-030: the water clouds over as it deepens (a wading rat still reads through the low flood); the sheen is full from
+    // the low flood on.
+    const deep = THREE.MathUtils.smoothstep(shown, ARENA_WATER.dry, ARENA_WATER.full);
+    const k = THREE.MathUtils.smoothstep(shown, ARENA_WATER.dry, ARENA_WATER.low);
+    waterMat.opacity = WATER_LOOK.opacity.dry + (WATER_LOOK.opacity.deep - WATER_LOOK.opacity.dry) * deep;
+    // P5-030: the sheen comes in with the water (none on the dry sheet).
+    waterMat.normalScale.set(WATER_SHEEN.normal * k, WATER_SHEEN.normal * k);
+    waterMat.roughness = WATER_LOOK.roughness + (WATER_SHEEN.roughness - WATER_LOOK.roughness) * k;
+    waterMat.envMapIntensity = 1 + (WATER_SHEEN.env - 1) * k;
     flowView.mesh.position.y = shown;
     foam.position.y = LOW_FLOOR + shown + 0.002;
     foam.visible = water.level >= FOAM.from && sheet.visible;
@@ -1073,6 +1125,7 @@ export async function buildArena(ctx: BuildContext, root: THREE.Group, propKit: 
     lampScale = practicalsScale;
     for (const l of lamps) setStealthIntensity(l.light, l.cd * practicalLevel(l.p, lampScale) * candleFlicker(t, l.seed));
     flowView.update(t);
+    rippleTex.offset.set((t * WATER_SHEEN.drift[0]) % 1, (t * WATER_SHEEN.drift[1]) % 1);
   };
 
   return {
@@ -1097,7 +1150,7 @@ export async function buildArena(ctx: BuildContext, root: THREE.Group, propKit: 
         flowView.mesh.visible = on && water.current;
         foam.visible = on && water.level >= FOAM.from;
       },
-      info: () => ({ level: +water.level.toFixed(4), sheetY: +(sheet.position.y - LOW_FLOOR).toFixed(4), opacity: +waterMat.opacity.toFixed(3), current: water.current, foam: foam.visible, presses: Object.fromEntries(presses) }),
+      info: () => ({ level: +water.level.toFixed(4), sheetY: +(sheet.position.y - LOW_FLOOR).toFixed(4), opacity: +waterMat.opacity.toFixed(3), roughness: +waterMat.roughness.toFixed(3), ripple: +waterMat.normalScale.x.toFixed(3), current: water.current, foam: foam.visible, presses: Object.fromEntries(presses) }),
     },
     setValveHook: (fn: ValveHook | null) => {
       valveHook.fn = fn;

@@ -179,6 +179,8 @@ export class RatModel {
   /** Face rig uniforms (P2-073): the eye material (lids, gaze, iris) and the fur material (brows, nose, wrinkles). */
   readonly eyeU: EyeUniforms = eyeUniforms();
   readonly furU: FurFaceUniforms = furFaceUniforms();
+  /** P5-030: the lantern rim's colour times its strength (`setRim`; black is off). */
+  readonly rimU = { ratRim: { value: new THREE.Color(0, 0, 0) } };
   /** P2B-007: the light probe term of the fur shader (written each frame by `ProbeSystem`). */
   readonly probeU: ProbeUniforms = probeUniforms();
   private whiskerFloored = false;
@@ -274,14 +276,15 @@ export class RatModel {
       shader.vertexShader = shader.vertexShader
         .replace('#include <common>', `#include <common>\nattribute float ratTail;\nattribute float ratLimb;\nvarying vec3 vRatP;\nvarying float vRatTail;\nvarying float vRatLimb;${FUR_FACE_VERTEX_DECL}`)
         .replace('#include <begin_vertex>', `#include <begin_vertex>\nvRatP = position;\nvRatTail = ratTail;\nvRatLimb = ratLimb;${FUR_FACE_VERTEX}`);
-      Object.assign(shader.uniforms, this.furU, this.probeU);
+      Object.assign(shader.uniforms, this.furU, this.probeU, this.rimU);
       shader.fragmentShader = shader.fragmentShader
         .replace(
           '#include <common>',
           `#include <common>
         varying vec3 vRatP;
         varying float vRatTail;
-        varying float vRatLimb;${FUR_FACE_FRAGMENT_DECL}
+        varying float vRatLimb;
+        uniform vec3 ratRim;${FUR_FACE_FRAGMENT_DECL}
         float ratHash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
         float ratNoise(vec3 x) {
           vec3 i = floor(x); vec3 f = fract(x); f = f * f * (3.0 - 2.0 * f);
@@ -357,10 +360,14 @@ export class RatModel {
           '#include <emissivemap_fragment>',
           `#include <emissivemap_fragment>
         vec3 ratWorldN = inverseTransformDirection(normal, viewMatrix);
-        totalEmissiveRadiance += diffuseColor.rgb * 0.05 * clamp(0.4 - 0.9 * ratWorldN.y, 0.0, 1.0);`,
+        totalEmissiveRadiance += diffuseColor.rgb * 0.05 * clamp(0.4 - 0.9 * ratWorldN.y, 0.0, 1.0);
+        // P5-030: a lantern rim (setRim): a warm light along the outline, strongest where the coat turns away from the
+        // camera, faint on the belly and the tail. Black (0) for every rat but the boss.
+        float ratRimK = pow(1.0 - clamp(abs(dot(normal, normalize(vViewPosition))), 0.0, 1.0), 2.6) * (vRatTail < 0.0 ? 1.0 : 0.35) * clamp(0.55 + 0.6 * ratWorldN.y, 0.2, 1.0);
+        totalEmissiveRadiance += ratRim * ratRimK;`,
         );
     };
-    furMat.customProgramCacheKey = (): string => `rat_fur_v10_${probeProgramKey()}`;
+    furMat.customProgramCacheKey = (): string => `rat_fur_v11_${probeProgramKey()}`;
     // P2B-007: the light probe grid's ambient cube at the rat (`render/probes.ts`); 0 keeps the flat ambient (Low, no grid).
     this.disposables.push({ dispose: registerProbeActor(this.object, this.probeU, 0.05, [furMat]) });
     const eyeMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.06, metalness: 0.15 });
@@ -1524,6 +1531,14 @@ export class RatModel {
    * P4-067: an emissive tint over the whole coat (a rival's hit flash and its telegraph's red pulse); 0, 0, 0 is off. The
    * standard material always has its emissive uniform, so this never builds a new program.
    */
+  /**
+   * P5-030: a warm lantern rim along the coat's outline (an emissive term at grazing angles), so a dark rat reads against
+   * dark water from a far camera. A uniform: never builds a new program. 0, 0, 0 is off (every rat but the boss).
+   */
+  setRim(r: number, g: number, b: number): void {
+    this.rimU.ratRim.value.setRGB(r, g, b);
+  }
+
   setFlash(r: number, g: number, b: number): void {
     const mats = this.mesh.material as THREE.Material[];
     const fur = mats[0] as THREE.MeshStandardMaterial | undefined;

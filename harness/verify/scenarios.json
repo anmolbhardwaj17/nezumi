@@ -242,6 +242,86 @@
    "_note": "P5-026 perf (Medium, DPR 2, allOnly): Gonzo's arena from the arena start looking over the whole low ring at the full flood (0.3 since P5-027) with the current's sheet on and Gonzo spawned (the water sheet, the cues, the grate shaft, five lamps, four fills): fps, draw calls, triangles and GPU memory within the Medium budgets."
   },
   {
+   "name": "storm_drains_storm",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "storm_drains",
+      {
+       "time": "night",
+       "weather": "storm"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'storm_drains'",
+     "timeout": 10000
+    },
+    {
+     "settle": 1.5
+    },
+    {
+     "script": "harness/verify/scripts/storm_drains_storm.js",
+     "timeout": 300000
+    }
+   ],
+   "_note": "P5-030 the storm drains' night storm (M36, M40; storm.ts): the lightning's luminance step on held frames (pinned off and at its peak, dry and the low flood; under 0.15, at most 1% near white), the flash frame shot for the light check (sd_storm_flash_low), 40 s of the schedule as played (flashes counted, gaps 8 s or more, at most 3 a second, the frame luminance through one flash), the no flashing setting (no flash, the thunder still rolls), the thunder per flash, the storm on the arena's grate, the flood's rush loop with the current, Gonzo's boss music phase loops (mus_boss_gonzo_p1 to _p3, off when the fight stops), the light gem the same with the flash."
+  },
+  {
+   "name": "storm_drains_storm_medium_dpr2",
+   "allOnly": true,
+   "perf": true,
+   "quality": "medium",
+   "dpr": 2,
+   "budgetMB": 256,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "storm_drains",
+      {
+       "time": "night",
+       "weather": "storm"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'storm_drains'",
+     "timeout": 10000
+    },
+    {
+     "settle": 1.5
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "(() => { const D = window.__nezumi.debug; const c = D.region('arena').center; D.region('water', { level: 0.06 }); D.region('arena', { current: true }); D.region('gonzo', { op: 'spawn', at: [c[0] + 0.3, 0, c[1] + 0.12], yaw: 0.83 }); D.region('rivals', { op: 'spawn', rats: [{ id: 'g1', at: [c[0] + 1.6, 0, c[1] - 1.2], yaw: 1.2, hold: 60 }, { id: 'g2', at: [c[0] + 2.0, 0, c[1] + 1.4], yaw: 1.8, hold: 60 }, { id: 'g3', at: [c[0] - 0.8, 0, c[1] + 1.6], yaw: 1.0, hold: 60 }] }); const a = D.region('anchorPos', { name: 'arena' }); const r = D.region('cameraPlace', { feet: a, yaw: -Math.PI / 2, pitch: 0.2 }); if (!r) throw new Error('cameraPlace failed'); return true; })()"
+    },
+    {
+     "settle": 1.5
+    },
+    {
+     "eval": "(() => { if (window.devicePixelRatio !== 2) throw new Error('devicePixelRatio is ' + window.devicePixelRatio); const D = window.__nezumi.debug; const s = D.region('storm'); if (!s || !s.on) throw new Error('no storm'); return true; })()"
+    },
+    {
+     "shot": "storm_drains_storm_medium_dpr2"
+    }
+   ],
+   "_note": "P5-030 perf (Medium, DPR 2, allOnly): Gonzo's arena in the storm from the arena start over the low ring at valve A's low flood with the current's cues on, Gonzo and three grunts spawned (held in a stare down), the rain column through the grate and the lightning running: fps, draw calls, triangles and GPU memory within the Medium budgets."
+  },
+  {
    "name": "arena_hazards",
    "lockstep": true,
    "steps": [

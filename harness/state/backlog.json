@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-03T09:26:48.028Z",
+  "updated": "2026-11-03T10:45:06.223Z",
   "phases": [
     {
       "id": "P0",
@@ -13393,7 +13393,8 @@
       "notes": [
         "Cast from P5-003: Gonzo in person (staged gonzo); grunts barks; Ginko offscreen handler all mission; Denki offscreen radio. Emit every event in M40.json _events (gonzo_*, valve_*, parry, haru_hit, retry_phase1-3, checkpoint:1-3, optional_*). detected renamed haru_hit.",
         "From P5-027: autopilot hold-interact step for valves (see P5-031).",
-        "From P5-028: M40 calls BossHost.startFight and listens to boss:phase and boss:end."
+        "From P5-028: M40 calls BossHost.startFight and listens to boss:phase and boss:end.",
+        "From P5-030: M40's script keeps the boss music on over cutscenes and raises music:boss again on start (start clears it)."
       ],
       "created": "2026-10-29T09:15:36.399Z"
     },
@@ -15426,6 +15427,26 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-03T09:26:29.383Z"
+    },
+    {
+      "id": "P5-099",
+      "phase": "P5",
+      "title": "Flake: gonzo_cam grunt framing under 98% under load",
+      "desc": "Seen in the P5-030 final --quick (4 pages): 'gonzo_grunt_1_1 in the safe box in 97.53% of 162 samples (want 98%)'; then passed 3/3 with no code change. The P5-029 verifier already called the grunt margin thin (98.56 to 98.79%). Find the misses (single samples at the frame edge, e.g. a grunt at the bottom during a stun hold) and fix the camera (or the check's sample rule if the miss is not a player-facing problem, with a reason in decisions.md).",
+      "accept": [
+        "Root cause quoted from the failing samples",
+        "gonzo_cam weakest grunt at or above 99% in each run",
+        "flakecheck gonzo_cam --runs 10 --load 2: 10/10",
+        "verify --quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-03T10:45:06.180Z"
     }
   ]
 }

@@ -9,6 +9,9 @@
 // P2B-005: `lookquality=high` shoots the same poses on another preset (switched through the settings before the first
 // load, so every region is built on it); `lookrepeat=1` also shoots each pose a second time on the same held step
 // (look_<view>_<pose>__again), so two consecutive held frames can be diffed (flicker check).
+// P5-030: a view may list `stage` and a pose `stage` (region commands `[cmd, args]` run in order: a view's after its load, a
+// pose's before its cameraPlace: water levels, Gonzo, a pinned lightning flash) and `camera` (a region camera pose set with
+// setCamera after the place, e.g. `arena_boss`).
 const D = window.__nezumi.debug;
 const S = window.__sim;
 const P = window.__scriptData;
@@ -63,6 +66,7 @@ try {
     const slotT = START_T + VIEW_SLOT * (views.indexOf(v) + 1);
     if (D.clock().t > slotT - 0.5) return fail(`${v.id}: loaded at sim ${D.clock().t.toFixed(2)} s, too late for its slot at ${slotT} s (raise VIEW_SLOT)`);
     await S.until(`the view slot at ${slotT} s`, () => D.clock().t >= slotT - 1e-9, VIEW_SLOT + 1);
+    for (const [cmd, args] of v.stage || []) D.region(cmd, args);
     const live = new Set(D.region('anchors') || []);
     const missing = v.poses.flatMap((p) => [p.from, p.anchor]).filter((a) => a !== undefined && !live.has(a));
     if (missing.length) return fail(`${v.id}: unknown anchor(s) in ${v.region}: ${missing.join(', ')}`);
@@ -78,11 +82,16 @@ try {
         await S.until('the talk two-shot', () => D.ui('den').talkCamera && D.ui('den').talkCamera.who === who, 4);
         await S.waitSim(0.8);
       } else {
+        for (const [cmd, args] of p.stage || []) D.region(cmd, args);
         const args = { feet: p.feet, yaw: p.yaw, pitch: p.pitch };
         if (typeof p.camYaw === 'number') args.camYaw = p.camYaw;
         if (typeof p.arm === 'number') args.arm = p.arm;
         if (!D.region('cameraPlace', args)) return fail(`${name}: cameraPlace failed`);
         await S.waitSim(settle);
+        if (typeof p.camera === 'string') {
+          D.setCamera(p.camera);
+          await S.waitSim(0.3);
+        }
       }
       D.hud(false);
       await S.frames(2);

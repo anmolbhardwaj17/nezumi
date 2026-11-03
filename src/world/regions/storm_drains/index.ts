@@ -29,6 +29,12 @@ import { buildArena } from './arena';
 import { ARENA, ARENA_ANCHORS, ARENA_CULL, ARENA_CUT_CAMS, ARENA_FLOW, ARENA_RISING, ARENA_WATER, arenaCurrentZone, arenaDrawnFrom, arenaPoint, inArena, LOW_FLOOR as LOW_FLOOR_ARENA, PLATFORM, PLATFORMS, JUNK_PILES, platformAt, platformGaps, RAMPS, RING_WALK, valvePrompt, VALVES } from './arenaLayout';
 import { actorMul, ARENA_HAZ, ArenaHazards, valveGuide, VALVE_CAM } from './arenaHazards';
 import { makeGonzoArena } from './gonzoArena';
+import { DrainStorm, type RainColumnSpec, type StormLightSpec } from './storm';
+import { FORT_GRATE, YARD, CHANNEL } from './fortLayout';
+import { REACH_GRATES } from './reachLayout';
+import { ARENA_GRATE } from './arenaLayout';
+import { lightMotionCalm } from '../../../render/lightMotion';
+import { atmosphereClock } from '../../../render/atmosphere';
 import type { Vec3Tuple } from '../../../core/events';
 import type { RegionPhysicsApi } from '../../region';
 import {
@@ -103,6 +109,13 @@ export const DRAINS_VOLUMES = {
   grate: { shape: 'box', dir: [0.02, -1, -0.12], length: 2.45, side: [1, 0, 0], color: 0x9fd4ff, strength: 0.6, fade: [0.06, 0.08], noise: { scale: 2.4, scroll: [0.01, -0.05, 0.02], amount: 0.5 }, moteBand: [0.35, 0.95], motes: 0.3, moteGain: 0.45 },
   water: { shape: 'box', dir: [0.02, -1, -0.11], length: 2.6, side: [1, 0, 0], color: 0x8fcaff, strength: 0.55, fade: [0.06, 0.06], noise: { scale: 2.0, scroll: [0.0, -0.04, 0.01], amount: 0.55 }, moteBand: [0.3, 0.95], motes: 0.25, moteGain: 0.45 },
 } satisfies Record<string, Omit<LightVolume, 'id' | 'from'>>;
+
+/**
+ * P5-030: the lightning's gains on the lights it drives (drawn intensity x (1 + gain x level), render only): the arena's
+ * grate spot (the cold white key through the roof opening) and its four high cold fills, the other grates' spots and the
+ * fortress's fills, the street's sky panels; and the rain columns' streaks.
+ */
+export const STORM_FLASH = { arenaKey: 2.6, arenaFill: 0.42, grateKey: 3, fill: 0.6, sky: 3, arenaStreaks: 90, fortStreaks: 36 } as const;
 
 /** P5-008: the chamber's shafts on a clear night are the reach's teal (rain keeps the CH2_end pale blue). */
 const CLEAR_SHAFT = { grate: 0x8fdcd6, water: 0x7fd2d0 } as const;
@@ -662,6 +675,13 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   // P5-027: the arena's hazards (the valves' floods, the current, the platforms' sink, the current slam), wired to the bus and
   // the runtime's water once the physics world exists (`onPhysics`).
   let physApi: RegionPhysicsApi | null = null;
+  let floodRush = false;
+  // On the current's lane, east of the middle toward the outflow slot (where the flood pours out).
+  const FLOOD_RUSH_AT: Vec3Tuple = [ARENA.cx + 2.0, LOW_FLOOR_ARENA + 0.1, (ARENA_FLOW.min[1] + ARENA_FLOW.max[1]) / 2];
+  disposers.push(() => {
+    if (floodRush) physApi?.bus.emit('sfx:play', { id: 'sfx_amb_arena_flood_rush', pos: FLOOD_RUSH_AT, loop: 'stop' });
+    floodRush = false;
+  });
   const hazards = new ArenaHazards({
     emit: (type, data) => physApi?.bus.emit(type, data),
     rise: (r) => physApi?.bus.emit('water:rise', { rise: r }),
@@ -670,7 +690,13 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
       if (z) physApi.water.set(z);
       else physApi.water.remove('arena_current');
     },
-    cues: (on) => arena.water.current(on),
+    cues: (on) => {
+      arena.water.current(on);
+      // P5-030: the flood rushing along the current's lane to the outflow while the current runs (a loop: started, stopped).
+      if (on === floodRush) return;
+      floodRush = on;
+      physApi?.bus.emit('sfx:play', { id: 'sfx_amb_arena_flood_rush', pos: FLOOD_RUSH_AT, gain: 0.85, loop: on ? 'start' : 'stop' });
+    },
     platform: (id, drop) => {
       arena.dropPlatform(id, drop);
       const p = PLATFORMS.find((q) => q.id === id);
@@ -843,6 +869,61 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     arena_flood: pose([ARENA.cx - 2.2, 1.0, ARENA.cz + 2.2], [ARENA.cx - 5.0, 0.12, ARENA.cz + 1.0]),
   };
 
+  // ---- P5-030: the night storm (M36, M40): lightning through the grates (the lights already there, render only), heavy rain
+  // falling through the arena's and the fortress's grates, the thunder after each flash. Built only in the storm.
+  const storm = variant.weather === 'storm' ? buildStorm() : null;
+  function buildStorm(): DrainStorm {
+    const named = (name: string): Array<THREE.PointLight | THREE.SpotLight> => {
+      const out: Array<THREE.PointLight | THREE.SpotLight> = [];
+      root.traverse((o) => {
+        const l = o as THREE.PointLight;
+        if (o.name === name && (l.isPointLight || (o as THREE.SpotLight).isSpotLight)) out.push(l);
+      });
+      return out;
+    };
+    const lights: StormLightSpec[] = [];
+    for (const l of named('arena_grate')) lights.push({ light: l, gain: STORM_FLASH.arenaKey, practical: true });
+    for (const l of named('arena_fill')) lights.push({ light: l, gain: STORM_FLASH.arenaFill });
+    for (const l of named(FORT_GRATE.id)) lights.push({ light: l, gain: STORM_FLASH.grateKey, practical: true });
+    for (const l of named('fort_fill')) lights.push({ light: l, gain: STORM_FLASH.fill });
+    for (const g of REACH_GRATES) for (const l of named(g.id)) lights.push({ light: l, gain: STORM_FLASH.grateKey, practical: true });
+    lights.push({ light: grateLight, gain: STORM_FLASH.grateKey, practical: true }, { light: waterLight, gain: STORM_FLASH.grateKey, practical: true });
+    const columns: RainColumnSpec[] = [
+      { id: 'arena', x: ARENA_GRATE.x, z: ARENA_GRATE.z, w: ARENA_GRATE.w, d: ARENA_GRATE.d, top: ARENA.top + 0.25, floor: () => LOW_FLOOR_ARENA + Math.max(ARENA_WATER.dry, hazards.level), count: STORM_FLASH.arenaStreaks, spread: 0.12 },
+      { id: 'fort', x: FORT_GRATE.x, z: FORT_GRATE.z, w: FORT_GRATE.w, d: FORT_GRATE.d, top: YARD.top + 0.25, floor: CHANNEL.surface, count: STORM_FLASH.fortStreaks, spread: 0.06 },
+    ];
+    const grates: Vec3Tuple[] = [
+      [ARENA_GRATE.x, ARENA.top + 0.4, ARENA_GRATE.z],
+      [FORT_GRATE.x, YARD.top + 0.4, FORT_GRATE.z],
+      ...REACH_GRATES.map((g) => [g.x, 2.7 + 0.4, g.z] as Vec3Tuple),
+      [GRATE.x, TOP + 0.4, GRATE.z],
+    ];
+    const s = new DrainStorm(root, {
+      columns,
+      lights,
+      sky: { material: skyMat, base: 1.1, gain: STORM_FLASH.sky },
+      rumbleAt: (cam) => {
+        if (!cam) return grates[0] as Vec3Tuple;
+        let best = grates[0] as Vec3Tuple;
+        let bd = Infinity;
+        for (const g of grates) {
+          const d = Math.hypot(g[0] - cam.x, g[2] - cam.z);
+          if (d < bd) {
+            bd = d;
+            best = g;
+          }
+        }
+        return best;
+      },
+      emit: (id, pos, gain) => physApi?.bus.emit('sfx:play', { id, pos: [...pos] as Vec3Tuple, gain }),
+    });
+    const [arenaRain, fortRain] = s.meshes;
+    if (arenaRain) arena.drawn.push(arenaRain);
+    if (fortRain) fort.drawn.push(fortRain);
+    disposers.push(() => s.dispose());
+    return s;
+  }
+
   // P5-049: the reach's drawables are hidden while the camera is in the entrance chamber (`REACH_CULL`). Render only: the
   // bake and the probes read them as shown (`RENDER_CULL`), and the lights stay (their count must not change in play).
   reach.drawn.push(...fort.reachDrawn);
@@ -906,6 +987,7 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     fort.update(t, lampScale);
     arena.update(t, lampScale);
     staging.update(t, dt);
+    storm?.update(t, camera ? camPos.copy(camera.position) : null, lightMotionCalm.force ?? lightMotionCalm.on, atmosphereClock.hold ?? t);
   };
 
   return {
@@ -1074,6 +1156,12 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
       // phase's hazards, as `arena:phase`), `{op: 'platforms'}` (back up), `{op: 'reset'}` (valves shut, current off, platforms
       // up; the water is `region('water', {level})`), `{op: 'valveCam', on}` (the valve camera; off is the framing check's
       // negative control). The read adds `hazards` (valves, level, current, phase 3's clock, the drops, counts, the slam).
+      // P5-030: the storm (`{pin: 0..1 | null}` holds the lightning at a level; the read: level, flashes, thunder, lights).
+      if (cmd === 'storm') {
+        if (!storm) return { on: false };
+        if ('pin' in a) storm.pin(typeof a['pin'] === 'number' ? a['pin'] : null);
+        return { on: true, ...storm.info() };
+      }
       if (cmd === 'arena') {
         const op = typeof a['op'] === 'string' ? a['op'] : null;
         if (op === 'valve' && typeof a['id'] === 'string' && VALVES.some((v) => v.id === a['id'])) {

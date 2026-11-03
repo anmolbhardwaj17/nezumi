@@ -65,7 +65,15 @@ export const MUSIC_IDS = [
   'mus_stealth_ch4_camp',
   'mus_heist_koban',
   'mus_truce_tense',
+  'mus_boss_gonzo_p1',
+  'mus_boss_gonzo_p2',
+  'mus_boss_gonzo_p3',
 ] as const;
+
+/** P5-030: Gonzo's boss loops, one per phase (his brain raises `music:boss` with the phase's loop; `gonzoBossTrack`). */
+export const GONZO_BOSS_TRACKS = ['mus_boss_gonzo_p1', 'mus_boss_gonzo_p2', 'mus_boss_gonzo_p3'] as const;
+/** P5-030: the boss loop of Gonzo's phase `n` (1 to 3). */
+export const gonzoBossTrack = (n: number): string => GONZO_BOSS_TRACKS[Math.max(0, Math.min(2, Math.round(n) - 1))] as string;
 
 /** P3-022: the fight loop (fight layer) and the rival chase loop (it takes the chase layer during a rival chase). */
 export const FIGHT_TRACK = 'mus_rat_fight';
@@ -87,6 +95,8 @@ export const MISSION_CUES: Readonly<Record<string, readonly string[]>> = {
   M20: ['mus_ch2_finale_sting'],
   // P4-034: the white cat's boss loop is ready before his first phase starts; P4-035 the CH3_end sting with it.
   M30: ['mus_boss_shiro', 'mus_ch3_finale_sting'],
+  // P5-030: Gonzo's three phase loops are ready before his fight starts.
+  M40: GONZO_BOSS_TRACKS,
 };
 /** P3-046: a sting comes in at once (its first hit is the point), not over SCENE_FADE_IN. */
 export const STING_FADE_IN = 0.02;

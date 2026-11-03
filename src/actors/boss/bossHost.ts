@@ -301,6 +301,12 @@ export class BossHost {
         break;
       case 'probe':
         return { ...g.probe(), info: g.info() };
+      // P5-030 (look tuning): his lantern rim `{op: 'rim', rgb: [r, g, b]}` (linear; [0, 0, 0] off).
+      case 'rim': {
+        const c = Array.isArray(a['rgb']) ? (a['rgb'] as number[]).map(Number) : [0, 0, 0];
+        g.model.setRim(c[0] ?? 0, c[1] ?? 0, c[2] ?? 0);
+        break;
+      }
       // P5-028: the boss fight: `{op: 'brain', phase: 1|2|3, placeHaru}` starts his brain at a phase; `{op: 'brain', on: false}`
       // stops it; `{op: 'retry'}` puts the fight back to the phase start (as a knock out does).
       case 'brain': {

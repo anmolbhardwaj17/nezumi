@@ -433,6 +433,39 @@
       "used_by": [],
       "priority": 2,
       "created": "2026-11-02T04:46:41.700Z"
+    },
+    {
+      "id": "mus_boss_gonzo_p1",
+      "desc": "boss fight against Gonzo, a huge yakuza sewer rat king, phase 1: heavy low taiko and a menacing bass ostinato in a flooded storm drain, steady and threatening, loops",
+      "prompt": null,
+      "duration_s": 90,
+      "loop": true,
+      "mood": "menacing, heavy, measured",
+      "used_by": [],
+      "priority": 2,
+      "created": "2026-11-03T09:39:26.767Z"
+    },
+    {
+      "id": "mus_boss_gonzo_p2",
+      "desc": "Gonzo boss fight phase 2: the same theme with his gang joining, faster driving percussion, metallic scrapes and shouts of a crowd of rats, loops",
+      "prompt": null,
+      "duration_s": 90,
+      "loop": true,
+      "mood": "rising, crowded, aggressive",
+      "used_by": [],
+      "priority": 2,
+      "created": "2026-11-03T09:39:26.799Z"
+    },
+    {
+      "id": "mus_boss_gonzo_p3",
+      "desc": "Gonzo boss fight phase 3: the arena floods in a thunderstorm, full taiko ensemble, urgent strings and brass over rushing water, the climax of the theme, loops",
+      "prompt": null,
+      "duration_s": 90,
+      "loop": true,
+      "mood": "desperate, climactic, stormy",
+      "used_by": [],
+      "priority": 2,
+      "created": "2026-11-03T09:39:26.829Z"
     }
   ]
 }

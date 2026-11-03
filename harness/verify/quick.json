@@ -232,6 +232,8 @@
     { "path": "harness/verify/scripts/storm_drains_arena.js", "scenarios": ["arena_route_a", "arena_route_b", "arena_route_c"] },
     { "path": "harness/verify/scripts/storm_drains_arena_views.js", "scenarios": ["storm_drains_arena_views"] },
     { "path": "harness/verify/scripts/storm_drains_arena_cam.js", "scenarios": ["storm_drains_arena_cam"] },
+    { "path": "src/world/regions/storm_drains/storm.ts", "scenarios": ["storm_drains_storm", "storm_drains_arena_views", "gonzo_cam"] },
+    { "path": "harness/verify/scripts/storm_drains_storm.js", "scenarios": ["storm_drains_storm"] },
     { "path": "src/world/regions/connectors/sentoDrains.ts", "scenarios": ["drain_link", "region_leak_sento"] },
     { "path": "src/world/regions/pachinko/", "scenarios": ["pachinko_views", "pachinko_look", "region_leak_pachinko", "pachinko_route_a", "pachinko_route_b", "look_proof"] },
     { "path": "src/world/regions/gadoshita/", "scenarios": ["gadoshita_views", "gadoshita_look", "region_leak_gadoshita", "gadoshita_route_a", "gadoshita_route_b", "look_proof"] },

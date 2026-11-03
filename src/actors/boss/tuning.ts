@@ -5,6 +5,13 @@
  * 0.8 s, the bite's 1.0 s tell, a 2.0 s stagger from a perfect block, 1 pip a hit on Haru); the rest is tuning a builder
  * may change (record it in decisions.md). The brain (the phases) is a later task: this is the body, its moves, its hits.
  */
+/**
+ * P5-030: Gonzo's lantern rim (linear emissive at the outline, `RatModel.setRim`): the arena's lighter lamps' warm amber,
+ * so his dark brown coat reads against the dark flood from the boss camera at 6 m. Low numbers: the storm drains lift
+ * the exposure 3.4 times.
+ */
+export const GONZO_RIM: readonly [number, number, number] = [0.11, 0.06, 0.022];
+
 export const GONZO = {
   /** The `gonzo` rat variant's scale (its body is the rat rig at 1.55). */
   scale: 1.55,

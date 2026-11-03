@@ -40,6 +40,10 @@
  * - `mus_boss_shiro` (P4-034, M30's boss state): cold and stalking, a low taiko heartbeat on D2 (two hits a bar, a third in
  *   the fourth bar of each phrase), a muted bass ostinato in eighths on D and Eb (the flat second), a high glassy bell-like
  *   pluck on the off beats that ticks like his stuffed bell, and sixteenth ticks; 150 bpm, 8 bars.
+ * - `mus_boss_gonzo_p1` to `_p3` (P5-030, Gonzo's fight in M40, a loop per phase on the 150 bpm grid): phase 1 a heavy taiko
+ *   on E1 (the downbeat and the "and" of 3) under a slow bass ostinato on E with the flat second (F), brass swells on the
+ *   bar; phase 2 adds driving eighths in the bass and off beat block hits (the gang joins); phase 3 doubles the taiko, adds
+ *   a pad on E minor and a falling brass call every two bars over sixteenth ticks (the flood).
  * Stingers (one-shots, not loops): caught (a low falling tone), complete (a rising D major arpeggio), chapter (a low
  * bell), detected (a short bright stab), and (P3-022) win (a taiko hit under a fast rising D major run) and knockout (a
  * dull taiko thud under a falling bend).
@@ -70,7 +74,10 @@ export type StemId =
   | 'mus_ch3_finale_sting'
   | 'mus_stealth_ch4_camp'
   | 'mus_heist_koban'
-  | 'mus_truce_tense';
+  | 'mus_truce_tense'
+  | 'mus_boss_gonzo_p1'
+  | 'mus_boss_gonzo_p2'
+  | 'mus_boss_gonzo_p3';
 export const STEM_IDS: readonly StemId[] = [
   'mus_title',
   'mus_den_theme',
@@ -92,6 +99,9 @@ export const STEM_IDS: readonly StemId[] = [
   'mus_stealth_ch4_camp',
   'mus_heist_koban',
   'mus_truce_tense',
+  'mus_boss_gonzo_p1',
+  'mus_boss_gonzo_p2',
+  'mus_boss_gonzo_p3',
 ];
 /** P3-022: the Chapter 2 stems (region beds, the Chapter 2 stealth bed, the rival chase and fight loops). */
 export const CH2_STEM_IDS: readonly StemId[] = ['mus_stealth_ch2', 'mus_pachinko_floor', 'mus_gadoshita', 'mus_ambush_chase', 'mus_rat_fight'];
@@ -160,6 +170,10 @@ export const STEM_SPECS: Record<StemId, StemSpec> = {
   mus_heist_koban: { id: 'mus_heist_koban', bpm: 75, beats: 4, bars: 8, peak: dbToGain(-17) },
   // P5-024: the false truce at the bathhouse (the sento from Chapter 4, M38), on the 75 bpm grid so tension, chase and fight stack.
   mus_truce_tense: { id: 'mus_truce_tense', bpm: 75, beats: 4, bars: 8, peak: dbToGain(-17) },
+  // P5-030: Gonzo's boss loops (M40), one per phase of the fight, all on the 150 bpm grid (the bed swaps on each phase).
+  mus_boss_gonzo_p1: { id: 'mus_boss_gonzo_p1', bpm: 150, beats: 4, bars: 8, peak: dbToGain(-14) },
+  mus_boss_gonzo_p2: { id: 'mus_boss_gonzo_p2', bpm: 150, beats: 4, bars: 8, peak: dbToGain(-14) },
+  mus_boss_gonzo_p3: { id: 'mus_boss_gonzo_p3', bpm: 150, beats: 4, bars: 8, peak: dbToGain(-13) },
 };
 
 export const isStemId = (id: string): id is StemId => (STEM_IDS as readonly string[]).includes(id);
@@ -198,7 +212,7 @@ const A4 = 440;
 export const hz = (midi: number): number => A4 * Math.pow(2, (midi - 69) / 12);
 // MIDI numbers (D minor and D major pentatonic material).
 const N = {
-  A1: 33, Bb1: 34, C2: 36, D2: 38, E2: 40, F2: 41, G2: 43, A2: 45, Bb2: 46, C3: 48, D3: 50, E3: 52, F3: 53, Fs3: 54, G3: 55, A3: 57, Bb3: 58,
+  E1: 28, B1: 35, A1: 33, Bb1: 34, C2: 36, D2: 38, E2: 40, F2: 41, G2: 43, A2: 45, Bb2: 46, C3: 48, D3: 50, E3: 52, F3: 53, Fs3: 54, G3: 55, A3: 57, Bb3: 58, B3: 59,
   Ab1: 32, Cs4: 61, C4: 60, D4: 62, E4: 64, F4: 65, Fs4: 66, G4: 67, A4: 69, B4: 71, C5: 72, D5: 74, E5: 76, F5: 77, Fs5: 78, G5: 79, A5: 81, B5: 83, C6: 84, D7: 98, A7: 105,
 } as const;
 
@@ -622,6 +636,35 @@ export function stemNotes(id: StemId, seed: number): Note[] {
       for (let b = 0; b < s.bars; b++) for (const k of [1.5, 3.5]) add('pluck', b * bar + k * beat + human(0.004), 0, hz(k === 1.5 ? N.A4 + 12 : N.D5 + 12), 0.12, 0.6);
       // Sixteenth ticks, quiet, the off beats a little louder.
       for (let i = 0; i < s.bars * s.beats * 4; i++) add('tick', i * beat * 0.25, 0, 0, i % 4 === 2 ? 0.22 : 0.08);
+      break;
+    }
+    case 'mus_boss_gonzo_p1':
+    case 'mus_boss_gonzo_p2':
+    case 'mus_boss_gonzo_p3': {
+      const ph = s.id === 'mus_boss_gonzo_p1' ? 1 : s.id === 'mus_boss_gonzo_p2' ? 2 : 3;
+      // Heavy taiko on E1: the downbeat and the "and" of 3 (phase 3: every beat, the off beats softer).
+      for (let b = 0; b < s.bars; b++) {
+        add('taiko', b * bar + human(0.003), 0, hz(N.E1), 1);
+        add('taiko', b * bar + 2.5 * beat + human(0.003), 0, hz(N.E1), 0.6);
+        if (ph === 3) for (const k of [1, 2, 3]) add('taiko', b * bar + k * beat + human(0.003), 0, hz(N.B1), 0.45);
+      }
+      // A slow bass ostinato on E with the flat second (F): half notes in phase 1, driving eighths from phase 2.
+      for (let b = 0; b < s.bars; b++) {
+        const root = b % 4 === 3 ? N.D2 : N.E2;
+        if (ph === 1) for (const k of [0, 2]) add('bass', b * bar + k * beat + human(0.003), beat * 1.8, hz(root + (k === 2 && b % 2 === 1 ? 1 : 0)), 0.55);
+        else for (let e = 0; e < 8; e++) add('drive', b * bar + e * beat * 0.5 + human(0.003), beat * 0.35, hz(root + ([0, 0, 1, 0, 0, 0, 1, 3][e] as number)), 0.42 + (e % 4 === 0 ? 0.12 : 0) + human(0.03));
+      }
+      // A brass swell at each four bar phrase (phase 3: a falling call every two bars).
+      for (let b = 0; b < s.bars; b += ph === 3 ? 2 : 4) {
+        add('brass', b * bar + human(0.005), beat * (ph === 3 ? 1.5 : 3), hz(N.E3 + (ph === 3 ? 7 : 0)), 0.3);
+        if (ph === 3) add('brass', b * bar + 2 * beat + human(0.005), beat * 2, hz(N.E3 + 3), 0.28);
+      }
+      // Phase 2 on: the gang's off beat block hits; phase 3: a pad on E minor and sixteenth ticks.
+      if (ph >= 2) for (let b = 0; b < s.bars; b++) for (const k of [1.5, 3.5]) add('block', b * bar + k * beat + human(0.004), 0, 0, 0.3);
+      if (ph === 3) {
+        for (let b = 0; b < s.bars; b += 4) [N.E3, N.G3, N.B3].forEach((m, j) => add('pad', b * bar, 4 * bar, hz(m), j === 0 ? 0.32 : 0.22));
+        for (let i = 0; i < s.bars * s.beats * 4; i++) add('tick', i * beat * 0.25, 0, 0, i % 4 === 2 ? 0.2 : 0.07);
+      }
       break;
     }
     case 'mus_title': {

@@ -5,6 +5,7 @@ import type { ArenaPose, ArenaSnapshot, BossArena } from './bossArena';
 import type { GonzoActor } from './gonzoActor';
 import { barsLeft } from './gonzoHealth';
 import { GONZO, GONZO_BRAIN, type GonzoMove } from './tuning';
+import { gonzoBossTrack } from '../../audio/music';
 
 /**
  * P5-028 Gonzo's brain (GAME.md "Chapter 4 systems", Boss: Gonzo): picks his moves in the three phases of the fight. The actor
@@ -204,6 +205,8 @@ export class GonzoBrain {
 
   /** Ends the brain (the fight is called off: a mission's own end, the region unloading). The grunts are left. */
   stop(): void {
+    // P5-030: a fight called off mid way ends its boss music (a won fight ended it already).
+    if (this.mode !== 'off' && this.mode !== 'over') this.env.bus.emit('music:boss', { track: null });
     this.release();
     this.clearMoves();
     this.gonzo.idle();
@@ -212,6 +215,8 @@ export class GonzoBrain {
 
   private emitPhase(n: number, retry: boolean): void {
     this.env.bus.emit('boss:phase', { id: this.gonzo.id, n, retry });
+    // P5-030: the boss music's phase layer (the bed swaps to the phase's loop; a mission's own script may raise it again).
+    this.env.bus.emit('music:boss', { track: gonzoBossTrack(n) });
     this.mission('boss_phase', { n, retry });
     this.note('phase', { n, retry });
   }
@@ -360,6 +365,7 @@ export class GonzoBrain {
     this.outcome = 'won';
     this.setMode('over');
     this.env.bus.emit('boss:end', { id: this.gonzo.id, outcome: 'won' });
+    this.env.bus.emit('music:boss', { track: null });
     this.mission('gonzo_beaten');
   }
 

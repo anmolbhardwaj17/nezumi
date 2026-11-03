@@ -45,13 +45,14 @@ const BENCH_RETRY = 0.03;
  * The pinned view: the den perf view, or (P5-008) for another `--region` its pinned perf view in harness/look_proof/poses.json
  * (perf.views, by id or region), so a region look pass measures its own bake where the camera sees it.
  */
-const DEN_VIEW = { feet: [-2.3, 0, 0.95], yaw: Math.PI / 2, pitch: 0.45 };
+const DEN_VIEW = { feet: [-2.3, 0, 0.95], yaw: Math.PI / 2, pitch: 0.45, region: 'den', weather: 'clear' };
 function viewFor(r) {
   if (r === 'den') return DEN_VIEW;
   const pj = JSON.parse(fs.readFileSync(H('look_proof', 'poses.json'), 'utf8'));
   const pv = pj.perf.views.find((v) => v.id === r) ?? pj.perf.views.find((v) => v.region === r && !v.hub);
   if (!pv) throw new Error(`no perf view for ${r} in harness/look_proof/poses.json`);
-  return { feet: pv.feet, yaw: pv.yaw, pitch: pv.pitch };
+  // P5-030: a view id (storm_drains_storm) names its own region and weather.
+  return { feet: pv.feet, yaw: pv.yaw, pitch: pv.pitch, region: pv.region, weather: pv.variant?.weather ?? 'clear' };
 }
 const VIEW = viewFor(region);
 const r3 = (v) => Math.round(v * 1000) / 1000;
@@ -83,9 +84,9 @@ async function main() {
       if (!ready.ok) throw new Error(ready.reason);
       const call = (name, a, ms = 120000) => debugCall(page, name, a, ms);
       const staged = await page.evaluate(
-        async ({ region, time }) => {
+        async ({ region, time, weather }) => {
           const D = window.__nezumi.debug;
-          await D.loadRegion(region, { time, weather: 'clear' });
+          await D.loadRegion(region, { time, weather });
           const t0 = performance.now();
           while (!(D.state().region === region && D.state().player && D.state().player.grounded)) {
             if (performance.now() - t0 > 20000) return `${region} never came`;
@@ -95,7 +96,7 @@ async function main() {
           const b = D.region('bake');
           return b && b.state === 'applied' && b.ab ? null : `the bake is not applied with originals kept (${b && b.state})`;
         },
-        { region, time },
+        { region: VIEW.region, time, weather: VIEW.weather },
       );
       if (staged) throw new Error(staged);
       const ctx = { page, shotsDir: H('reports', 'shots'), shots: [], perf: null };

@@ -5452,6 +5452,50 @@
       ],
       "priority": 2,
       "created": "2026-11-02T11:10:55.273Z"
+    },
+    {
+      "id": "sfx_thunder_drains_rumble",
+      "desc": "thunder heard from under the street through an iron storm drain grate: a deep rolling rumble with a dull crack at the start, muffled by concrete, 3 to 4 seconds, echoing down brick tunnels",
+      "prompt": null,
+      "duration_s": 4,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M36",
+        "M40",
+        "storm_drains"
+      ],
+      "priority": 2,
+      "created": "2026-11-03T09:39:26.675Z"
+    },
+    {
+      "id": "sfx_amb_storm_on_iron",
+      "desc": "heavy storm rain hammering on a cast iron street grate overhead, heard from a brick sewer below: dense metallic drumming and splashes, water pouring through the bars, steady loop",
+      "prompt": null,
+      "duration_s": 20,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "M36",
+        "M40",
+        "storm_drains"
+      ],
+      "priority": 2,
+      "created": "2026-11-03T09:39:26.706Z"
+    },
+    {
+      "id": "sfx_amb_arena_flood_rush",
+      "desc": "a flooded round sewer chamber: storm water rushing across a stone floor toward an outflow slot, deep churning flow and foam, steady loop",
+      "prompt": null,
+      "duration_s": 20,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "M40",
+        "storm_drains"
+      ],
+      "priority": 2,
+      "created": "2026-11-03T09:39:26.737Z"
     }
   ]
 }

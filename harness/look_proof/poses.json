@@ -279,6 +279,45 @@
     { "id": "evidence_room", "from": "evidence_room", "feet": [8.9, 0, 10.38], "yaw": 3.2416, "pitch": 0.1 },
     { "id": "exit_vent", "from": "exit_vent", "feet": [-0.85, 0, 9.9], "yaw": 0, "pitch": 0.12 }
    ]
+  },
+  {
+   "id": "storm_drains_storm_boss",
+   "_note": "P5-030: Gonzo's arena at night in the storm (M40) from the boss camera (`arena_boss`) over Haru on the low ring, Gonzo in the grate's pool beyond: the dry ring, valve A's low flood (0.06, a wade) and phase 3's full flood (0.3, Haru swims), the current's cues on in the floods. Gonzo staged (`gonzo place`), the lightning pinned off (`storm pin 0`).",
+   "region": "storm_drains",
+   "sheet": "storm_drains_storm",
+   "variant": { "time": "night", "weather": "storm" },
+   "stage": [["rivals", {"op": "remove"}], ["aiCones", {"on": false}], ["gonzo", {"op": "spawn", "at": [-12.4, 0, -19.38], "yaw": 0.83}]],
+   "poses": [
+    {"id": "dry", "stage": [["water", {"level": 0}], ["arena", {"current": false}], ["gonzo", {"op": "place", "at": [-12.4, 0, -19.38], "yaw": 0.83}], ["storm", {"pin": 0}]], "feet": [-11.7, 0, -18.72], "yaw": -2.3208, "pitch": 0.25, "camera": "arena_boss"},
+    {"id": "low", "stage": [["water", {"level": 0.06}], ["arena", {"current": true}], ["gonzo", {"op": "place", "at": [-12.4, 0, -19.38], "yaw": 0.83}], ["storm", {"pin": 0}]], "feet": [-11.7, 0, -18.72], "yaw": -2.3208, "pitch": 0.25, "camera": "arena_boss"},
+    {"id": "full", "stage": [["water", {"level": 0.3}], ["arena", {"current": true}], ["gonzo", {"op": "place", "at": [-12.4, 0, -19.38], "yaw": 0.83}], ["storm", {"pin": 0}]], "feet": [-11.7, 0, -18.72], "yaw": -2.3208, "pitch": 0.25, "camera": "arena_boss"}
+   ]
+  },
+  {
+   "id": "storm_drains_storm_ring",
+   "_note": "P5-030: the same arena from rat height on the low ring's east side looking north, Gonzo about 4.6 m off under the north lamp (on the walkway at the full flood, 6.3 m, where he keeps out of the water): dry, low flood, full flood from the one camera. Lightning pinned off.",
+   "region": "storm_drains",
+   "sheet": "storm_drains_storm",
+   "variant": { "time": "night", "weather": "storm" },
+   "stage": [["rivals", {"op": "remove"}], ["aiCones", {"on": false}], ["gonzo", {"op": "spawn", "at": [-12.4, 0, -19.38], "yaw": 0.83}]],
+   "poses": [
+    {"id": "dry", "stage": [["water", {"level": 0}], ["arena", {"current": false}], ["gonzo", {"op": "place", "at": [-13.07, 0, -23.78], "yaw": 0.55}], ["storm", {"pin": 0}]], "feet": [-10.53, 0, -19.88], "yaw": -2.264, "pitch": 0.15},
+    {"id": "low", "stage": [["water", {"level": 0.06}], ["arena", {"current": true}], ["gonzo", {"op": "place", "at": [-13.07, 0, -23.78], "yaw": 0.55}], ["storm", {"pin": 0}]], "feet": [-10.53, 0, -19.88], "yaw": -2.264, "pitch": 0.15},
+    {"id": "full", "stage": [["water", {"level": 0.3}], ["arena", {"current": true}], ["gonzo", {"op": "place", "at": [-13.73, 0.6, -25.36], "yaw": 0.55}], ["storm", {"pin": 0}]], "feet": [-10.53, 0, -19.88], "yaw": -2.264, "pitch": 0.15}
+   ]
+  },
+  {
+   "id": "storm_drains_storm_fort",
+   "_note": "P5-030: the fortress yard in the storm from the middle strip's south end (north into the yard, the camp's lighter and the grate's pool), the channel under the street grate from the middle strip's north end (the rain column, the grate's pool on the water), and the boss camera at the low flood with a lightning flash pinned at its peak (`storm pin 1`: the flash frame's light check). Last in the list.",
+   "region": "storm_drains",
+   "sheet": "storm_drains_storm",
+   "variant": { "time": "night", "weather": "storm" },
+   "stage": [["rivals", {"op": "remove"}], ["aiCones", {"on": false}], ["gonzo", {"op": "spawn", "at": [-12.4, 0, -19.38], "yaw": 0.83}]],
+   "poses": [
+    {"id": "yard", "from": "fort_mid_s", "stage": [["water", {"level": 0}], ["arena", {"current": false}], ["gonzo", {"op": "place", "at": [-12.4, 0, -19.38], "yaw": 0.83}], ["storm", {"pin": 0}]], "feet": [-1.7, 0.5, -17.4], "yaw": 3.1416, "pitch": 0.15},
+    {"id": "grate", "from": "fort_mid_n", "stage": [["water", {"level": 0}], ["arena", {"current": false}], ["gonzo", {"op": "place", "at": [-12.4, 0, -19.38], "yaw": 0.83}], ["storm", {"pin": 0}]], "feet": [-1.7, 0.5, -19.3], "yaw": 1.415, "pitch": 0.12},
+    {"id": "flash", "stage": [["water", {"level": 0.06}], ["arena", {"current": true}], ["gonzo", {"op": "place", "at": [-12.4, 0, -19.38], "yaw": 0.83}], ["storm", {"pin": 1}]], "feet": [-11.7, 0, -18.72], "yaw": -2.3208, "pitch": 0.25, "camera": "arena_boss"}
+   ]
   }
  ],
  "perf": {
@@ -301,7 +340,8 @@
    { "id": "inari_shrine", "region": "inari_shrine", "variant": { "time": "night", "weather": "fog" }, "feet": [4.3, 0.015, 5.0], "yaw": 1.5708, "pitch": 0.12 },
    { "id": "sento", "region": "sento", "variant": { "time": "night", "weather": "clear" }, "feet": [7.0, 0, 5.95], "yaw": -0.25, "pitch": 0.12 },
    { "id": "storm_drains", "region": "storm_drains", "variant": { "time": "night", "weather": "clear" }, "feet": [0.42, 0.14, -5.3], "yaw": 3.1416, "pitch": 0.12 },
-   { "id": "koban", "region": "koban", "variant": { "time": "night", "weather": "rain" }, "feet": [0.5, 0, 3.6], "yaw": 2.07, "pitch": 0.12 }
+   { "id": "koban", "region": "koban", "variant": { "time": "night", "weather": "rain" }, "feet": [0.5, 0, 3.6], "yaw": 2.07, "pitch": 0.12 },
+   { "id": "storm_drains_storm", "region": "storm_drains", "variant": { "time": "night", "weather": "storm" }, "feet": [-6.35, 0.6, -19.5], "yaw": -1.5708, "pitch": 0.2 }
   ]
  }
 }

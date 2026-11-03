@@ -14,7 +14,7 @@ import { probePose } from '../rat/clips/probe';
 import { applyDamage, barsLeft, maxTicks, newGonzoHealth, reactionFor, setTicks, ticksFor, type GonzoHealth, type GonzoReaction } from './gonzoHealth';
 import { chargeTouches, haruPoints, inBiteCone, junkArc, knockFor, moveLength, phaseAt, slamRingRadius, strikeAt } from './gonzoMoves';
 import { GonzoFx } from './gonzoFx';
-import { GONZO, type GonzoAct, type GonzoMove, type GonzoPhase } from './tuning';
+import { GONZO, GONZO_RIM, type GonzoAct, type GonzoMove, type GonzoPhase } from './tuning';
 
 /** Haru as Gonzo sees him (the runtime's player snapshot). */
 export interface GonzoFoe {
@@ -154,6 +154,7 @@ export class GonzoActor implements FightTarget {
     this.fightOn = spec.fight === true;
     this.model = new RatModel('gonzo');
     this.model.setCosmetic('neck', COSMETIC_MAKERS.silverChain());
+    this.model.setRim(...GONZO_RIM);
     this.anim = new RatAnimator(this.model, 41);
     this.anim.clipClock = 'step';
     this.model.tailCollide = makeTailCollide(env.physics);
