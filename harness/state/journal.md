@@ -1870,3 +1870,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-04 02:07 [P5-102] added: M33: reuse the junk gate marker for the tunnel
 - 2026-11-04 02:16 [P5-048] done: M31 gate cue: HUD marker and ground ring at the junk gate mouth on m31_gate (chamber), junk_gate on m31_home, hints say push into the gap. Cue only in the mission script, no region change. Verifier on f3738f7c: read m31_gate_cue shots (marker at the east end, text matches), ch2hold shots unchanged, M31 and M33 ok, 4260 tests, quick fresh.
 - 2026-11-04 02:16 [P7-142] added: Mission marker polish: ground ring reads at grazing angles
+- 2026-11-04 02:16 [P5-032] start (attempt 1): Chapter 4 cosmetic maker: foil tooth
