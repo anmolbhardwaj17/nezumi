@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-03T12:56:44.593Z",
+  "updated": "2026-11-03T12:57:16.524Z",
   "phases": [
     {
       "id": "P0",
@@ -13324,14 +13324,15 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "From P5-027: the autopilot needs a hold-interact step (hold interact 3 s at a valve wheel, Interactable.hold, input.down) for the boss bot and M40.",
         "From P5-028: build on src/debug/autopilot/gonzoBot.ts (already drives p1 to p3).",
         "From P5-029: the swim water-line framing case is untested because the skilled bot never swims in phase 3; the boss bot should include one swim leg in the flood (or a scenario variant) so gonzo_cam checks the water line. Also the boss camera solve costs about 2.6 ms every 0.2 s plus up to about 180 sphere casts: quote a GPU-alone perf number."
       ],
-      "created": "2026-10-29T09:15:36.399Z"
+      "created": "2026-10-29T09:15:36.399Z",
+      "started": "2026-11-03T12:57:16.523Z"
     },
     {
       "id": "P5-032",
