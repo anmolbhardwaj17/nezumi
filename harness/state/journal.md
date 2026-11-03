@@ -1878,3 +1878,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-04 04:13 [P5-103] added: Valve A can be turned in phase 2
 - 2026-11-04 04:13 [P5-102] start (attempt 1): M33: reuse the junk gate marker for the tunnel
 - 2026-11-04 04:35 [P5-096] start (attempt 1): Haru wheel-turn pose for the arena valves
+- 2026-11-04 04:41 [P5-102] done: M33 tunnel marker: shared junkGateMarker in src/missions/junkGate.ts used by M31 gateMarker and M33 tunnelMarker; scenario m33_gate_cue. Verifier on 38d6a4e5: read m33_gate_cue.png (lantern and ring on the gate mouth, card and hint match), M31 and M33 missions ok, gate cue scenarios ok, 4269 tests, quick fresh.

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-03T23:05:01.109Z",
+  "updated": "2026-11-03T23:11:14.069Z",
   "phases": [
     {
       "id": "P0",
@@ -15539,11 +15539,14 @@
       "agent": "builder",
       "priority": 3,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-03T20:37:24.964Z",
-      "started": "2026-11-03T22:43:49.103Z"
+      "started": "2026-11-03T22:43:49.103Z",
+      "done": "2026-11-03T23:11:13.970Z",
+      "summary": "M33 tunnel marker: shared junkGateMarker in src/missions/junkGate.ts used by M31 gateMarker and M33 tunnelMarker; scenario m33_gate_cue. Verifier on 38d6a4e5: read m33_gate_cue.png (lantern and ring on the gate mouth, card and hint match), M31 and M33 missions ok, gate cue scenarios ok, 4269 tests, quick fresh.",
+      "commit": "0607e0b2"
     },
     {
       "id": "P7-142",
@@ -15561,7 +15564,9 @@
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From P5-102 verifier: in m33_gate_cue.png the ground ring is faint and mostly hidden behind the ledge lip from the grate."
+      ],
       "created": "2026-11-03T20:46:00.767Z"
     },
     {
