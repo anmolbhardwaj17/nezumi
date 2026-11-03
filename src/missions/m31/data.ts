@@ -1,7 +1,7 @@
 import type { Vec3Tuple } from '../../core/events';
 import type { RivalSpec } from '../../actors/dobu/rival';
 import { STORM_DRAINS_ANCHORS } from '../../world/regions/storm_drains/layout';
-import { CANAL, EAST_LEDGE, FLOOR, NORTH_QUAY, REACH_ANCHORS, SHELF, TOWERS } from '../../world/regions/storm_drains/reachLayout';
+import { CANAL, EAST_LEDGE, FLOOR, GATE, NORTH_QUAY, REACH_ANCHORS, SHELF, TOWERS } from '../../world/regions/storm_drains/reachLayout';
 import { reachCampSpawns } from '../../world/regions/storm_drains/reach';
 
 /** Objective ids of M31 (the def in `defs/M31.ts` builds the graph from these). */
@@ -92,6 +92,23 @@ export const MESSAGE_RADIUS = 0.24;
 export const EEL_AT: Vec3Tuple = anc('m31_eel');
 export const EEL_TAKE = 'm31_take_eel';
 export const EEL_RADIUS = 0.27;
+
+/**
+ * P5-048: the junk gate's two mouths. The squeeze is hidden from the chamber (CH2_end's look), so while M31 needs it the
+ * marker points at the mouth on the player's side: on the gate step from the chamber (the ring ledge's east end,
+ * `gate_mouth`), on the home step from the tunnel behind the junk (`junk_gate`). Raised a centimetre so the ring reads on the
+ * floor. Inside the squeeze and past it the objective's own target (reach_quay, entrance_grate) is back.
+ */
+export const GATE_MOUTH: Vec3Tuple = anc('gate_mouth');
+export const GATE_TUNNEL: Vec3Tuple = anc('junk_gate');
+export function gateMarker(cur: string | null, feet: Vec3Tuple): Vec3Tuple | null {
+  const lift = (p: Vec3Tuple): Vec3Tuple => [p[0], p[1] + 0.01, p[2]];
+  // The chamber side: south of the squeeze's chamber end (the whole chamber lies south of the junk wall's face).
+  if (cur === M31.gate && feet[2] > GATE.a) return lift(GATE_MOUTH);
+  // The tunnel side: north of the squeeze's tunnel end (the reach and the tunnel behind the junk).
+  if (cur === M31.home && feet[2] < GATE.b) return lift(GATE_TUNNEL);
+  return null;
+}
 
 /** The north quay: feet on it (north of the canal's head, on the floor) end the canal step (the raft or the shelf). */
 export const onNorthQuay = (p: Vec3Tuple): boolean => p[2] < NORTH_QUAY.z1 - 0.02 && p[1] > FLOOR - 0.04 && p[1] < FLOOR + 0.1;

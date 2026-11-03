@@ -1866,3 +1866,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-04 01:40 [P5-100] added: Gonzo phase 2 balance: fairness profiles finish in time
 - 2026-11-04 01:40 [P5-101] added: Gonzo brain: stuck on the outer walkway and walking forever in the flood
 - 2026-11-04 01:41 [P5-048] start (attempt 1): M31: marker or visible cue for the junk gate squeeze
+- 2026-11-04 01:52 mentor message mmw14wprx handled: About 4 or 5 by 10:30: P5-031, P5-048, P5-100, P5-101, maybe P5-032.

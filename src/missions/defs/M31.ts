@@ -51,12 +51,12 @@ export const M31_MISSION: MissionDef = {
   // P4-078: the message and the eel the script lays are drawn in the load's warm up.
   runtimeActors: { [DRAINS_ID]: { rivals: [{ kind: 'sentry' }, { kind: 'grunt' }], warm: m31DrainsWarm } },
   objectives: [
-    { id: M31.gate, type: 'reach', text: "Squeeze under the junk wall's east end and go up the tunnel to the canal", hint: 'Go round the ledge to the gap under the junk. Crawl through', anchor: 'reach_quay', radius: 0.5, region: DRAINS_ID },
+    { id: M31.gate, type: 'reach', text: "Squeeze under the junk wall's east end and go up the tunnel to the canal", hint: 'Go round the ledge to its east end at the junk. Push into the gap under it', anchor: 'reach_quay', radius: 0.5, region: DRAINS_ID },
     { id: M31.canal, type: 'scripted', text: 'Ride a raft up the canal to the north quay', hint: 'Hop onto the crate lid at the south quay. Or climb the west shelf past the towers', marker: FERRY_NORTH, region: DRAINS_ID, after: [M31.gate] },
     { id: M31.camp, type: 'reach', text: "Sneak past the camp to the sentry's stash under the tin awning", hint: 'Stay out of the lamp light. Cross when the flame dips', anchor: 'stash', radius: 0.35, region: DRAINS_ID, after: [M31.canal] },
     { id: M31.message, type: 'scripted', text: 'Take the message off the red stash tin', hint: 'Stand at the tin and press {interact}', region: DRAINS_ID, after: [M31.camp] },
     { id: M31.eel, type: 'scripted', text: 'Take the eel scrap off the crate lid', hint: 'Stand at the crate beside the tin and press {interact}', region: DRAINS_ID, after: [M31.message] },
-    { id: M31.home, type: 'reach', text: 'Swim back down the canal to the grate', hint: 'Jump in at the canal head and ride the current south. Then the gap', anchor: 'entrance_grate', radius: 0.35, region: DRAINS_ID, after: [M31.eel] },
+    { id: M31.home, type: 'reach', text: 'Swim back down the canal to the grate', hint: 'Jump in at the canal head and ride the current south. Then push into the gap under the junk', anchor: 'entrance_grate', radius: 0.35, region: DRAINS_ID, after: [M31.eel] },
     { id: M31.end, type: 'talk', text: 'Listen to Ginko', dialogue: FINALE_ID, auto: true, region: DRAINS_ID, after: [M31.home] },
   ],
   checkpoints: [

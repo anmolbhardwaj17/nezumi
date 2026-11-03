@@ -18,6 +18,7 @@ import {
   EEL_RADIUS,
   EEL_TAKE,
   EV,
+  gateMarker,
   KEEP,
   LAMP_NEAR,
   M31,
@@ -445,7 +446,8 @@ export function createM31Script(host: MissionScriptHost): MissionScript {
     }
     if (cur === M31.message && !done(M31.message)) host.setMarker([MESSAGE_AT[0], MESSAGE_AT[1] + 0.01, MESSAGE_AT[2]]);
     else if (cur === M31.eel && !done(M31.eel)) host.setMarker([EEL_AT[0], EEL_AT[1] + 0.01, EEL_AT[2]]);
-    else host.setMarker(null);
+    // P5-048: the hidden squeeze's mouth on the player's side of the junk wall (gate step, home step), else the target's own.
+    else host.setMarker(gateMarker(cur, feet));
   };
 
   return {

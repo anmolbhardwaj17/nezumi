@@ -17759,6 +17759,20 @@
    "_note": "P5-010: a debug save with Chapters 1 to 3 done (the Chapter 4 intro heard) enters the den; Ginko's card names the built M31 (Start open); Start shows the Chapter 4 start card (Chapter 4, 水没区, Drowned Quarter; shot m31_chapter_card) before the load and marks ch4_start seen; a click lets it go and M31 runs in the storm drains on m31_gate (shot m31_card_start); a second start shows no card."
   },
   {
+   "name": "m31_gate_cue",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/m31_gate_cue.js",
+     "timeout": 180000
+    }
+   ],
+   "_note": "P5-048: the junk gate's cue in M31 (the squeeze is hidden from the chamber, CH2_end held). Staged by the debug start and respawns only. Gate step from the grate: the HUD goal and ground ring at the squeeze's chamber mouth (gate_mouth, the ring ledge's east end), the marker on screen (shot m31_gate_cue); through the squeeze (junk_gate): the step's own reach_quay. Home step (cp_stash) on the south quay: the goal at the squeeze's tunnel mouth (junk_gate, shot m31_gate_cue_home); back in the chamber: the grate. FAILS on a goal 5 cm+ off."
+  },
+  {
    "name": "m31_framing",
    "lockstep": true,
    "steps": [

@@ -8,7 +8,7 @@ import { STORM_DRAINS_ANCHORS } from '../../world/regions/storm_drains/layout';
 import { REACH_ANCHORS, REACH_FLOWS } from '../../world/regions/storm_drains/reachLayout';
 import { validateObjectives } from '../runtime/graph';
 import { evaluateOptional } from '../runtime/results';
-import { BEAT_OF, EV, M31, onNorthQuay } from '../m31/data';
+import { BEAT_OF, EV, GATE_MOUTH, GATE_TUNNEL, gateMarker, M31, onNorthQuay } from '../m31/data';
 import { AgainstJudge, composeFinale, flowAt, M31_LINE_OBJECTIVES } from '../m31/script';
 import { M31_MISSION } from './M31';
 import { missionDesign } from './index';
@@ -98,6 +98,34 @@ describe('M31 def (P5-010)', () => {
     expect(after.dishes).toContain('eel_skewer');
     expect(after.ingredients['eel_scrap']).toBe(1);
     expect(design?.reward.unlocks).toContain('eel_skewer');
+  });
+});
+
+describe('M31 junk gate marker (P5-048)', () => {
+  const grate = A.entrance_grate!.pos;
+  const quay = A.reach_quay!.pos;
+  it('points at the squeeze\'s chamber mouth from the chamber on the gate step, then lets the reach target back', () => {
+    const m = gateMarker(M31.gate, grate);
+    expect(m?.[0]).toBeCloseTo(GATE_MOUTH[0]);
+    expect(m?.[2]).toBeCloseTo(GATE_MOUTH[2]);
+    // The mouth is at the ring ledge's east end, by the junk wall: a rat there is a step from the squeeze.
+    expect(A.gate_mouth!.pos).toEqual(GATE_MOUTH);
+    // In the squeeze and up the tunnel: the objective's own target (reach_quay).
+    expect(gateMarker(M31.gate, [0.7, GATE_MOUTH[1], GATE_MOUTH[2] - 0.3])).toBeNull();
+    expect(gateMarker(M31.gate, quay)).toBeNull();
+  });
+  it('points at the squeeze\'s tunnel mouth from the reach on the home step, then lets the grate back', () => {
+    const m = gateMarker(M31.home, quay);
+    expect(m?.[2]).toBeCloseTo(GATE_TUNNEL[2]);
+    expect(gateMarker(M31.home, A.current_channel!.pos)?.[2]).toBeCloseTo(GATE_TUNNEL[2]);
+    expect(gateMarker(M31.home, grate)).toBeNull();
+    expect(gateMarker(M31.home, [0.68, GATE_TUNNEL[1], GATE_MOUTH[2] - 0.2])).toBeNull();
+  });
+  it('is off on every other step', () => {
+    for (const id of [M31.canal, M31.camp, M31.message, M31.eel, M31.end, null]) {
+      expect(gateMarker(id, grate)).toBeNull();
+      expect(gateMarker(id, quay)).toBeNull();
+    }
   });
 });
 
