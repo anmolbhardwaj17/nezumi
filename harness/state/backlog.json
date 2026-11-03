@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-03T05:56:54.336Z",
+  "updated": "2026-11-03T05:57:18.428Z",
   "phases": [
     {
       "id": "P0",
@@ -13262,7 +13262,9 @@
       "kind": "feature",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From P5-028: the follow camera often leaves Gonzo off screen in the fight shots (gonzo_fight_* shots)."
+      ],
       "created": "2026-10-29T09:15:36.399Z"
     },
     {
@@ -13310,7 +13312,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "From P5-027: the autopilot needs a hold-interact step (hold interact 3 s at a valve wheel, Interactable.hold, input.down) for the boss bot and M40."
+        "From P5-027: the autopilot needs a hold-interact step (hold interact 3 s at a valve wheel, Interactable.hold, input.down) for the boss bot and M40.",
+        "From P5-028: build on src/debug/autopilot/gonzoBot.ts (already drives p1 to p3)."
       ],
       "created": "2026-10-29T09:15:36.399Z"
     },
@@ -13376,7 +13379,8 @@
       "attempts": 0,
       "notes": [
         "Cast from P5-003: Gonzo in person (staged gonzo); grunts barks; Ginko offscreen handler all mission; Denki offscreen radio. Emit every event in M40.json _events (gonzo_*, valve_*, parry, haru_hit, retry_phase1-3, checkpoint:1-3, optional_*). detected renamed haru_hit.",
-        "From P5-027: autopilot hold-interact step for valves (see P5-031)."
+        "From P5-027: autopilot hold-interact step for valves (see P5-031).",
+        "From P5-028: M40 calls BossHost.startFight and listens to boss:phase and boss:end."
       ],
       "created": "2026-10-29T09:15:36.399Z"
     },
@@ -15359,6 +15363,25 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-03T02:25:59.028Z"
+    },
+    {
+      "id": "P5-097",
+      "phase": "P5",
+      "title": "HIDDEN chip shows all the time in the Gonzo arena",
+      "desc": "From P5-028: the HUD 'HIDDEN' chip stays on throughout the boss arena (pre-existing). In a lit boss fight Haru is not hidden; the chip should follow the real stealth state or be suppressed during a boss fight.",
+      "accept": [
+        "Shot of the Gonzo fight shows no HIDDEN chip while Haru is in the light (Read it)",
+        "A hiding spot in storm_drains outside the fight still shows the chip",
+        "typecheck, npm test and verify --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-03T05:57:18.428Z"
     }
   ]
 }
