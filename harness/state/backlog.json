@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-03T06:24:49.448Z",
+  "updated": "2026-11-03T08:52:04.286Z",
   "phases": [
     {
       "id": "P0",
@@ -13292,7 +13292,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "From P5-028 verifier: in phase 3 Gonzo is a dark brown rat in dark blue water, small and dim past about 4 m (gonzo_fight_p3_4.png); give him a rim or brighter silhouette or a faint ring in the flood. Also the 3 borderline-dim arena cam shots."
+        "From P5-028 verifier: in phase 3 Gonzo is a dark brown rat in dark blue water, small and dim past about 4 m (gonzo_fight_p3_4.png); give him a rim or brighter silhouette or a faint ring in the flood. Also the 3 borderline-dim arena cam shots.",
+        "From P5-029: the boss camera often looks down steeply and Gonzo is small and dim past 4 m; two borderline dim stills (gonzo_cam_p2_07, p1_03)."
       ],
       "created": "2026-10-29T09:15:36.399Z"
     },
@@ -13319,7 +13320,8 @@
       "attempts": 0,
       "notes": [
         "From P5-027: the autopilot needs a hold-interact step (hold interact 3 s at a valve wheel, Interactable.hold, input.down) for the boss bot and M40.",
-        "From P5-028: build on src/debug/autopilot/gonzoBot.ts (already drives p1 to p3)."
+        "From P5-028: build on src/debug/autopilot/gonzoBot.ts (already drives p1 to p3).",
+        "From P5-029: the swim water-line framing case is untested because the skilled bot never swims in phase 3; the boss bot should include one swim leg in the flood (or a scenario variant) so gonzo_cam checks the water line. Also the boss camera solve costs about 2.6 ms every 0.2 s plus up to about 180 sphere casts: quote a GPU-alone perf number."
       ],
       "created": "2026-10-29T09:15:36.399Z"
     },
