@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-03T02:55:00.958Z",
+  "updated": "2026-11-03T02:55:09.141Z",
   "phases": [
     {
       "id": "P0",
@@ -13230,14 +13230,15 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "From P5-026/decisions 2026-11-03: Gonzo does not swim; at wade depth (0.06 m) he moves x0.6; in phase 3 (0.3 m middle) he keeps to the walkway and platforms. The storm_drains ratNav bounds do not cover the arena yet: extend them for the brain without bloating M31/M33 grid builds.",
         "From P5-027: Haru wades the arena 0.06 m flood at x0.8 (decisions.md 2026-11-03), not WATER.minSlow x0.35; implement this arena-scoped override. Rival nav grid is not rebuilt after platforms sink; rivals' scripted route moves are not slowed by the flood (only steered moves are).",
         "From P5-027 verifier: teach hold-interact with a clear tutorial line in the fight (prompt says only 'Hold to turn'); add a hold-progress ring or bar on the HUD for the 3 s valve hold; the current slam needs an impact flash or dust and a small shake at the wall (slam stills read dark, Gonzo small)."
       ],
-      "created": "2026-10-29T09:15:36.399Z"
+      "created": "2026-10-29T09:15:36.399Z",
+      "started": "2026-11-03T02:55:09.141Z"
     },
     {
       "id": "P5-029",
