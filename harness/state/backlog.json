@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-03T00:53:31.514Z",
+  "updated": "2026-11-03T02:25:59.028Z",
   "phases": [
     {
       "id": "P0",
@@ -13230,7 +13230,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "From P5-026/decisions 2026-11-03: Gonzo does not swim; at wade depth (0.06 m) he moves x0.6; in phase 3 (0.3 m middle) he keeps to the walkway and platforms. The storm_drains ratNav bounds do not cover the arena yet: extend them for the brain without bloating M31/M33 grid builds."
+        "From P5-026/decisions 2026-11-03: Gonzo does not swim; at wade depth (0.06 m) he moves x0.6; in phase 3 (0.3 m middle) he keeps to the walkway and platforms. The storm_drains ratNav bounds do not cover the arena yet: extend them for the brain without bloating M31/M33 grid builds.",
+        "From P5-027: Haru wades the arena 0.06 m flood at x0.8 (decisions.md 2026-11-03), not WATER.minSlow x0.35; implement this arena-scoped override. Rival nav grid is not rebuilt after platforms sink; rivals' scripted route moves are not slowed by the flood (only steered moves are)."
       ],
       "created": "2026-10-29T09:15:36.399Z"
     },
@@ -13303,7 +13304,9 @@
       "kind": "feature",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From P5-027: the autopilot needs a hold-interact step (hold interact 3 s at a valve wheel, Interactable.hold, input.down) for the boss bot and M40."
+      ],
       "created": "2026-10-29T09:15:36.399Z"
     },
     {
@@ -13367,7 +13370,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "Cast from P5-003: Gonzo in person (staged gonzo); grunts barks; Ginko offscreen handler all mission; Denki offscreen radio. Emit every event in M40.json _events (gonzo_*, valve_*, parry, haru_hit, retry_phase1-3, checkpoint:1-3, optional_*). detected renamed haru_hit."
+        "Cast from P5-003: Gonzo in person (staged gonzo); grunts barks; Ginko offscreen handler all mission; Denki offscreen radio. Emit every event in M40.json _events (gonzo_*, valve_*, parry, haru_hit, retry_phase1-3, checkpoint:1-3, optional_*). detected renamed haru_hit.",
+        "From P5-027: autopilot hold-interact step for valves (see P5-031)."
       ],
       "created": "2026-10-29T09:15:36.399Z"
     },
@@ -13396,7 +13400,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "From P5-003: CH4_end 7 shots at storm_drains anchor arena, cardsAfterResults true, cards 水没区 then 溝の誓い (Ch5). No music key: add a placeholder stem for mus_ch4_finale_sting and a MISSION_CUES row, then set music. Add staging keys gonzo {at,down,laugh,face,eyes,lightning}, storm fade, water still; helper anchors cut_haru_rim, cut_gonzo_down, cut_cam_s2..s5 from/to; camera >= 0.6 m from Haru, 15 cm off walls. Ginko lines in s6/s7 are voice-over (handler). Den path shows the Ch5 card while M41 is unbuilt. 5-run flakecheck on the cutscene camera."
+        "From P5-003: CH4_end 7 shots at storm_drains anchor arena, cardsAfterResults true, cards 水没区 then 溝の誓い (Ch5). No music key: add a placeholder stem for mus_ch4_finale_sting and a MISSION_CUES row, then set music. Add staging keys gonzo {at,down,laugh,face,eyes,lightning}, storm fade, water still; helper anchors cut_haru_rim, cut_gonzo_down, cut_cam_s2..s5 from/to; camera >= 0.6 m from Haru, 15 cm off walls. Ginko lines in s6/s7 are voice-over (handler). Den path shows the Ch5 card while M41 is unbuilt. 5-run flakecheck on the cutscene camera.",
+        "From P5-027: CH4_end anchors exist; the staging keys (down, laugh, eyes, lightning) are this task's."
       ],
       "created": "2026-10-29T09:15:36.399Z"
     },
@@ -15327,6 +15332,26 @@
         "From P5-094: gonzo_stun_stir is grounded:false so the tail may drop under the floor; gonzo_stun and gonzo_fall are probed only partly. Give them grounded:true and full-length clipProbe. Also slumped rats' up-side paws show over the back (P5-011 look)."
       ],
       "created": "2026-11-02T22:35:25.967Z"
+    },
+    {
+      "id": "P5-096",
+      "phase": "P5",
+      "title": "Haru wheel-turn pose for the arena valves",
+      "desc": "From P5-027: Haru has no pose for turning a valve wheel (wheel 0.1 to 0.3 m over the walkway). Add a rear-and-paw turn clip that plays while the 3 s hold runs, paws on the wheel rim, using Interactable.hold.",
+      "accept": [
+        "Frame sequence of Haru turning valve A side and three_quarter (Read them): paws on the rim, no clip through the wheel or floor",
+        "clipProbe covers the clip",
+        "arena_hazards still ok",
+        "typecheck, npm test and verify --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-03T02:25:59.028Z"
     }
   ]
 }
