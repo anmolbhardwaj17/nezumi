@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-03T23:11:14.069Z",
+  "updated": "2026-11-03T23:11:59.685Z",
   "phases": [
     {
       "id": "P0",
@@ -15493,13 +15493,16 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "From the P5-031 verifier: average seed 5 gave 82 s/0 deaths in one run and 135 s/2 deaths in another, so fairness runs are not deterministic under load; fix that with the skilled flake. Valve A is never turned in any run (gonzoBot.ts about line 482 untested): prove it with a reach figure. Quick picks up any scenarios.json entry changed in the commit, so gonzo_fairness_skilled ran in the P5-031 quick; it should drop out once untouched."
       ],
       "created": "2026-11-03T20:10:31.732Z",
-      "started": "2026-11-03T21:15:28.317Z"
+      "started": "2026-11-03T21:15:28.317Z",
+      "done": "2026-11-03T23:11:59.627Z",
+      "summary": "Phase 2 balance: grunts 3 to 2, gruntHold 10 s, walkThrow 5.5 s, valve A in phase 2 calls the grunts off; flake fix: FightGroup.reset on startFight (attack-token history carried across fights); gonzo_replay scenario. Valve A count no longer required (decisions.md, moved to P5-103). Verifier on 7396daaf: skilled 5/5 mean 171.46 s max 279.37 s (same table both runs), average 5/5, novice 5/5 per phase, replay frames identical, gonzo fight and cam scenarios ok, M17 M20 M31 M33 M38 ok, 4267 tests, quick fresh.",
+      "commit": "f0227c67"
     },
     {
       "id": "P5-101",
@@ -15607,7 +15610,9 @@
       "kind": "feature",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From the P5-100 verifier: the average bot opens valve A in 5 of 5 seeds but the skilled bot never does (bot logic). The fight card says 'Hold E at valve A: the flood slows him' and does not say it also sends the grunts away; reword it and give a first-time player a cue during the 10 s stare down. Phase 2 swings 16 s to 214 s; skilled seed 2 has only 21 s of margin under 300 s, lower that variance if the fix allows."
+      ],
       "created": "2026-11-03T22:43:34.037Z"
     }
   ]
