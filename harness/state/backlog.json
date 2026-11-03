@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-03T02:25:59.028Z",
+  "updated": "2026-11-03T02:55:00.958Z",
   "phases": [
     {
       "id": "P0",
@@ -13197,14 +13197,17 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "Water levels decided 2026-11-03 (decisions.md): valve A low flood is 0.06 m (wade for both, not 0.3); phase 3 middle is 0.3 m swim depth. Also wire: 3 s valve hold, arenaCurrentZone(level), platform sinking (tagged collider plus group), CH4_end helper anchors (P5-026 builder follow-ups).",
         "From P5-026 verifier POLISH: low and full flood look the same from the boss camera; add a foam line at the walkway edge or a brighter surface so the level change reads. Dim swim shots near walls (sd_arena_cam_swim_face, swim_gap_wall, plat_5_hop) are readable but dark."
       ],
       "created": "2026-10-29T09:15:36.399Z",
-      "started": "2026-11-03T00:53:31.513Z"
+      "started": "2026-11-03T00:53:31.513Z",
+      "done": "2026-11-03T02:55:00.860Z",
+      "summary": "Arena hazards (arenaHazards.ts): general hold-to-use Interactable.hold (3 s valve hold, cancel on release or move), valve A wade flood 0 to 0.06 m over 6 s (override), x0.6 wade for Gonzo and grunts, phase 3 to 0.3 m with platforms sinking east to west, valve B current 0.9 m/s, current slam of a staggered Gonzo (carried 5.03 m, knocked out), foam waterline, region('arena') ops, CH4_end anchors. Verifier on c55241de: 4217 tests, arena_hazards ok with levels and slam quoted, shots and framing sheet read, negative control fails, flakecheck 3/3, quick fresh, M11 M33 M38 M31 M02 M24 M04 M10 M16 ok.",
+      "commit": "91052ad1"
     },
     {
       "id": "P5-028",
@@ -13231,7 +13234,8 @@
       "attempts": 0,
       "notes": [
         "From P5-026/decisions 2026-11-03: Gonzo does not swim; at wade depth (0.06 m) he moves x0.6; in phase 3 (0.3 m middle) he keeps to the walkway and platforms. The storm_drains ratNav bounds do not cover the arena yet: extend them for the brain without bloating M31/M33 grid builds.",
-        "From P5-027: Haru wades the arena 0.06 m flood at x0.8 (decisions.md 2026-11-03), not WATER.minSlow x0.35; implement this arena-scoped override. Rival nav grid is not rebuilt after platforms sink; rivals' scripted route moves are not slowed by the flood (only steered moves are)."
+        "From P5-027: Haru wades the arena 0.06 m flood at x0.8 (decisions.md 2026-11-03), not WATER.minSlow x0.35; implement this arena-scoped override. Rival nav grid is not rebuilt after platforms sink; rivals' scripted route moves are not slowed by the flood (only steered moves are).",
+        "From P5-027 verifier: teach hold-interact with a clear tutorial line in the fight (prompt says only 'Hold to turn'); add a hold-progress ring or bar on the HUD for the 3 s valve hold; the current slam needs an impact flash or dust and a small shake at the wall (slam stills read dark, Gonzo small)."
       ],
       "created": "2026-10-29T09:15:36.399Z"
     },
@@ -15329,7 +15333,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "From P5-094: gonzo_stun_stir is grounded:false so the tail may drop under the floor; gonzo_stun and gonzo_fall are probed only partly. Give them grounded:true and full-length clipProbe. Also slumped rats' up-side paws show over the back (P5-011 look)."
+        "From P5-094: gonzo_stun_stir is grounded:false so the tail may drop under the floor; gonzo_stun and gonzo_fall are probed only partly. Give them grounded:true and full-length clipProbe. Also slumped rats' up-side paws show over the back (P5-011 look).",
+        "From P5-027 verifier: the 0.06 m wade flood reads only as a faint waterline, add some surface sheen; FIGHT controls panel overlaps valve shots lower right; valve camera drifts the wheel to the right edge after +2 s; 3 borderline-dim arena cam shots."
       ],
       "created": "2026-11-02T22:35:25.967Z"
     },
