@@ -1851,3 +1851,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-03 14:56 [P5-098] added: Boss camera: prove swim, off-screen charge and no snap
 - 2026-11-03 14:56 [P5-030] start (attempt 1): Storm drains look and sound pass: night storm and the arena flood
 - 2026-11-03 16:15 [P5-099] added: Flake: gonzo_cam grunt framing under 98% under load
+- 2026-11-03 16:15 [P5-099] start (attempt 1): Flake: gonzo_cam grunt framing under 98% under load
