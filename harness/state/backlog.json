@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-03T08:52:04.286Z",
+  "updated": "2026-11-03T09:26:29.384Z",
   "phases": [
     {
       "id": "P0",
@@ -13263,13 +13263,16 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "From P5-028: the follow camera often leaves Gonzo off screen in the fight shots (gonzo_fight_* shots)."
       ],
       "created": "2026-10-29T09:15:36.399Z",
-      "started": "2026-11-03T06:24:49.447Z"
+      "started": "2026-11-03T06:24:49.447Z",
+      "done": "2026-11-03T09:26:29.271Z",
+      "summary": "Boss camera (bossCam.ts in cameraRig): frames Haru, Gonzo and grunts within 4 m, pivot biased to the most dangerous foe, look-ahead on charge tells, valve must-frame while turning, arm 1.6 m (2.0 to 2.4 m only for phase 2 summons), HUD keeps off Gonzo, region('bossCam') probe. Verifier on cf79e33d: gonzo_cam 536 samples Haru 100%, Gonzo 99.59%, grunts at least 98.79%, HUD overlap 0, valve 0/12 out; negative control fails; flakecheck 5/5; sheets read; 4243 tests; M31 M33 M38 M11 M20 M02 M30 ok.",
+      "commit": "f7d2565d"
     },
     {
       "id": "P5-030",
@@ -15389,11 +15392,38 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-03T05:57:18.428Z",
-      "started": "2026-11-03T06:24:49.408Z"
+      "started": "2026-11-03T06:24:49.408Z",
+      "done": "2026-11-03T09:26:29.328Z",
+      "summary": "Light gem hidden while the boss bar is up (hud.ts). Verifier: 536 fight samples with 0 gem shown, gem reads HIDDEN at a dark spot before the fight (gonzo_cam_gem_nofight.png).",
+      "commit": "f7d2565d"
+    },
+    {
+      "id": "P5-098",
+      "phase": "P5",
+      "title": "Boss camera: prove swim, off-screen charge and no snap",
+      "desc": "From the P5-029 verifier: gonzo_cam never ran the swim water-line case (the bot stays on the walkway), every real charge began on screen so the off-screen look-ahead is untested, and 'no snap' is backed only by code reading. Also Gonzo leaves the frame past 6 m in phase 2 and a first-time player may lose him: consider an edge pointer. The weakest grunt margin is thin (98.79%).",
+      "accept": [
+        "gonzo_cam includes a swim leg in the phase 3 flood and the water line stays in frame (numbers quoted)",
+        "A staged charge from beyond the screen edge is framed before Gonzo reaches Haru (quoted)",
+        "A per-frame yaw-rate and Haru-NDC-jump check shows no snap (max values quoted)",
+        "An off-screen pointer or other cue shows where Gonzo is when he is out of frame (shot Read)",
+        "Flakecheck gonzo_cam 5/5 --load 2",
+        "typecheck, npm test and verify --quick pass"
+      ],
+      "deps": [
+        "P5-031"
+      ],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-03T09:26:29.383Z"
     }
   ]
 }
