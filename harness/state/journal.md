@@ -1865,3 +1865,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-04 01:37 mentor message mmw14dke0 handled: Test round ends about 01:35. Builder report about 02:00. Verifier result about 03:00.
 - 2026-11-04 01:40 [P5-100] added: Gonzo phase 2 balance: fairness profiles finish in time
 - 2026-11-04 01:40 [P5-101] added: Gonzo brain: stuck on the outer walkway and walking forever in the flood
+- 2026-11-04 01:41 [P5-048] start (attempt 1): M31: marker or visible cue for the junk gate squeeze
