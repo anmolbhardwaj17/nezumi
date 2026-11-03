@@ -191,6 +191,12 @@ export class GonzoActor implements FightTarget {
     return this.yaw;
   }
 
+  /** P5-029: the move under way, its phase and the charge's line (the boss camera's danger and look ahead). */
+  get moveNow(): { act: GonzoAct; move: GonzoMove | null; phase: GonzoPhase; charge: { yaw: number; len: number; ran: number } | null } {
+    const c = this.charge;
+    return { act: this.act, move: this.move, phase: this.phase, charge: c ? { yaw: c.yaw, len: c.len, ran: c.ran } : null };
+  }
+
   get currentAct(): GonzoAct {
     return this.act;
   }

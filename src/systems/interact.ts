@@ -104,6 +104,11 @@ export class HoldUse {
     return this.it?.id ?? null;
   }
 
+  /** P5-029: where the interactable held now is (the boss camera keeps a valve Haru turns in frame), or null. */
+  get pos(): Vec3Tuple | null {
+    return this.it ? this.it.pos : null;
+  }
+
   /** 0..1 of the hold now (0 when idle). */
   get k(): number {
     const h = this.it?.hold;

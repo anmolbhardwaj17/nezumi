@@ -1,5 +1,6 @@
 import type { EventBus, GameEvents, Vec3Tuple } from '../../core/events';
 import type { FoleyEnv } from './foley';
+import type { BossFrameIn } from './bossCam';
 import type { BalanceLine } from '../../systems/balance';
 import type { Climbable, ClimbPole } from '../../systems/climb';
 import type { Gnawable } from '../../systems/gnaw';
@@ -77,6 +78,8 @@ export interface VerbContext {
   cameraGuide?: (feet: Vec3Tuple, facing: number) => number | { yaw: number; arm: number; pitch: number } | null;
   /** P4-029: a follower the follow camera keeps in view (the kitten on young Tetsu's trail), or null (`CAMERA.follower`). */
   cameraFollower?: () => Vec3Tuple | null;
+  /** P5-029: while a boss fight runs, what the boss camera frames beside Haru (`bossCam.ts`), else null. */
+  cameraBoss?: (feet: Vec3Tuple) => BossFrameIn | null;
   /** P2-076 attempt 2: the tube the rat is in (a connector's pipe: axis yaw, floor half width), or null (`BuiltRegion.tubeAt`). */
   tubeAt?: (feet: Vec3Tuple, behind?: { yaw: number; dist: number }) => { yaw: number; halfWidth: number; side?: number; heading?: number; rail?: [number, number] } | null;
   /** P2-022: the water at the feet (a flow zone: wading slows the rat, the flow carries it), or null when dry. */

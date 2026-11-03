@@ -20,6 +20,7 @@ import type { NoiseRingState } from './noiseRing3d';
 import type { GoalRingState } from './goalRing3d';
 import { createCombatHud } from './combatHud';
 import { createBossBar, type BossHud } from './bossBar';
+import { ratBoxCorners } from './ratBox';
 import type { FightHud, FightRowId } from './fightState';
 import { hudChip, promptPill } from './parts';
 import { createSaveMark, SaveMarkQueue } from './saveMark';
@@ -485,6 +486,8 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
   let noiseShown: { ring: boolean; level: number; pulse: number | null } = { ring: false, level: 0, pulse: null };
   /** The rat's screen box this frame (P2-115) and the side the stamina gauge sits on. */
   let ratRect: Rect | null = null;
+  /** P5-029: the boss's (Gonzo's) screen box this frame, or null: the widgets beside the rat keep off it too. */
+  let bossBox: Rect | null = null;
   let gaugeSide: RatSide = 'right';
   let gaugeAt: { x: number; y: number; side: RatSide | 'above' | 'below' } | null = null;
   let promptLifted = false;
@@ -940,6 +943,12 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
         at.x = Math.min(w - EYE_BOX[0] / 2, Math.max(EYE_BOX[0] / 2, at.x + d.dx));
         at.y = Math.min(h - EYE_BOX[1] / 2, Math.max(EYE_BOX[1] / 2, at.y + d.dy));
       }
+      // P5-029: nor on the boss (Gonzo).
+      if (bossBox) {
+        const d = pushClear(rectAt(at.x, at.y, EYE_BOX[0], EYE_BOX[1]), bossBox, { x: Math.cos(angle), y: Math.sin(angle) });
+        at.x = Math.min(w - EYE_BOX[0] / 2, Math.max(EYE_BOX[0] / 2, at.x + d.dx));
+        at.y = Math.min(h - EYE_BOX[1] / 2, Math.max(EYE_BOX[1] / 2, at.y + d.dy));
+      }
       const shown = kind !== 'unaware';
       const pulse = Math.min(1, Math.max(0, ai.pulse ?? 0));
       widget.set({ x: at.x, y: at.y, angle, kind, fill: ai.meter, colorblind: cb, shown, pulse });
@@ -972,7 +981,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     add('optional', optRow);
     add('tail', tailMeter.el);
     add('watch', watchMeter.el);
-    for (const c of Array.from(status.children)) {
+    for (const c of status.classList.contains('away') ? [] : Array.from(status.children)) {
       if (c.classList.contains('fade') && !c.classList.contains('show')) continue;
       for (const chip of c.classList.contains('hud-chip') ? [c] : Array.from(c.children)) add(`chip:${chip.className}`, chip);
     }
@@ -1033,7 +1042,33 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     const pw = hp.max * PIP + (hp.max - 1) * PIP_GAP + PIPS_PAD[0] * 2;
     const ph = PIP + PIPS_PAD[1] * 2;
     const slot = gaugeAt ?? besideRat(ratRect, GAUGE_BOX, GAUGE_BOX, w, h, (gaugeSide = awaySide(ratRect, w, gaugeSide)), RAT_GAP);
-    const at = pipsBeside(ratRect, slot, GAUGE_BOX, pw, ph, w, h);
+    let at = pipsBeside(ratRect, slot, GAUGE_BOX, pw, ph, w, h);
+    // P5-029: never on the boss: with Gonzo where the pips (or the stamina gauge over them) would go, the slot goes round
+    // the rat (the other side, above, below) to the first place clear of him, the gauge with it.
+    const boss = bossBox;
+    const onBoss = (q: Rect): boolean => boss !== null && ratOverlaps(boss, [{ name: 'p', rect: q }]).length > 0;
+    if (boss && (onBoss(rectAt(at.x, at.y, pw, ph)) || (gaugeAt !== null && onBoss(rectAt(gaugeAt.x, gaugeAt.y, GAUGE_BOX, GAUGE_BOX))))) {
+      const r = ratRect;
+      const cx = (r.x0 + r.x1) / 2;
+      const half = GAUGE_BOX / 2 + RAT_GAP;
+      // Last: out past Gonzo's box on the side of the rat away from him.
+      const away: RatSide = (boss.x0 + boss.x1) / 2 > cx ? 'left' : 'right';
+      const far = { x: away === 'left' ? Math.min(r.x0, boss.x0) - RAT_GAP - GAUGE_BOX / 2 : Math.max(r.x1, boss.x1) + RAT_GAP + GAUGE_BOX / 2, y: besideRat(r, GAUGE_BOX, GAUGE_BOX, w, h, away, RAT_GAP).y, side: away };
+      const cands = [besideRat(r, GAUGE_BOX, GAUGE_BOX, w, h, 'left', RAT_GAP), besideRat(r, GAUGE_BOX, GAUGE_BOX, w, h, 'right', RAT_GAP), { x: cx, y: r.y0 - half, side: 'above' as const }, { x: cx, y: r.y1 + half, side: 'below' as const }, ...(far.x - GAUGE_BOX / 2 >= 12 && far.x + GAUGE_BOX / 2 <= w - 12 ? [far] : [])];
+      for (const c of cands) {
+        if (c.y - GAUGE_BOX / 2 < 12 || c.y + GAUGE_BOX / 2 > h - 12) continue;
+        const a2 = pipsBeside(r, c, GAUGE_BOX, pw, ph, w, h);
+        if (onBoss(rectAt(a2.x, a2.y, pw, ph)) || (gaugeAt !== null && onBoss(rectAt(c.x, c.y, GAUGE_BOX, GAUGE_BOX)))) continue;
+        at = a2;
+        if (gaugeAt !== null) {
+          gaugeAt = c;
+          if (c.side === 'left' || c.side === 'right') gaugeSide = c.side;
+          staminaGroup.setAttribute('transform', `translate(${c.x.toFixed(1)} ${c.y.toFixed(1)})`);
+          if (staminaIcon) place(staminaIcon, c.x - GAUGE_ICON / 2, c.y - GAUGE_ICON / 2);
+        }
+        break;
+      }
+    }
     place(healthRow, at.x - pw / 2, at.y - ph / 2);
     healthShown = { pips: hp.pips, max: hp.max, at: { x: Math.round(at.x), y: Math.round(at.y) } };
   }
@@ -1098,7 +1133,8 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     }
     // Everything below needs a rat and a camera (the art bench and the rat lab have neither).
     const visible = !!p && !!cam;
-    gem.hidden = !visible;
+    // P5-097: no light gem in a boss fight (stealth plays no part there: its "Hidden" step read wrong in the lit arena).
+    gem.hidden = !visible || (src.boss?.() ?? null) !== null;
     status.hidden = !visible;
     hideChip.hidden = !visible || (p as HudPlayer).hidden !== true;
     world.style.display = visible ? '' : 'none';
@@ -1132,6 +1168,35 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     // P2-115: the rat's real screen box; nothing of the HUD may cover it. Without one (a faded rat) a small box round the centre.
     const box = src.ratBox?.() ?? null;
     ratRect = box ?? (centre.onScreen ? rectAt(centre.x, centre.y, 70, 60) : null);
+    // P5-029: Gonzo's screen box (the rat box's corners at his scale): the strip, the rivals' pips, the bar, the stamina
+    // gauge and the pops keep off him.
+    const bossNow = src.boss?.() ?? null;
+    let bossRect: Rect | null = null;
+    if (bossNow?.feet) {
+      const sc = bossNow.scale ?? 1;
+      const f = bossNow.feet;
+      let behind = false;
+      const r = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
+      for (const c of ratBoxCorners([0, 0, 0], bossNow.yaw ?? 0)) {
+        const q = projectToScreen(camera, [f[0] + c[0] * sc, f[1] + c[1] * sc, f[2] + c[2] * sc], w, h);
+        behind = behind || q.behind;
+        r.x0 = Math.min(r.x0, q.x);
+        r.y0 = Math.min(r.y0, q.y);
+        r.x1 = Math.max(r.x1, q.x);
+        r.y1 = Math.max(r.y1, q.y);
+      }
+      bossRect = behind ? null : r;
+    }
+    bossBox = bossRect;
+    // P5-029: the status chips (the gadget chip, top right) fade off Gonzo standing under them (as the strip and the bar do).
+    {
+      const bb = bossRect;
+      const away = bb !== null && Array.from(status.children).some((c) => {
+        const q = (c as HTMLElement).getBoundingClientRect();
+        return q.width > 0 && q.height > 0 && ratOverlaps(bb, [{ name: 'chip', rect: { x0: q.left, y0: q.top, x1: q.right, y1: q.bottom } }]).length > 0;
+      });
+      status.classList.toggle('away', away);
+    }
 
     // Light gem: four steps from the player's light sample (hysteresis keeps it from flickering at an edge).
     const light = lightOverride ?? src.lightLevel?.() ?? 0.5;
@@ -1180,6 +1245,26 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
       // the middle), clamped on screen; it moves to the other side or above when the edge pushes it onto the rat.
       gaugeSide = awaySide(ratRect, w, gaugeSide);
       gaugeAt = besideRat(ratRect, GAUGE_BOX, GAUGE_BOX, w, h, gaugeSide, RAT_GAP);
+      // P5-029: never on the boss: the other side when Gonzo stands where the gauge (and the pips under it) would go.
+      const onBoss = (q: { x: number; y: number }): boolean => bossRect !== null && ratOverlaps(bossRect, [{ name: 'g', rect: rectAt(q.x, q.y, GAUGE_BOX, GAUGE_BOX * 2) }]).length > 0;
+      if (onBoss(gaugeAt)) {
+        const other: RatSide = gaugeSide === 'left' ? 'right' : 'left';
+        const alt = besideRat(ratRect, GAUGE_BOX, GAUGE_BOX, w, h, other, RAT_GAP);
+        const cx = (ratRect.x0 + ratRect.x1) / 2;
+        const half = GAUGE_BOX / 2 + RAT_GAP;
+        const above = { x: cx, y: ratRect.y0 - half - GAUGE_BOX / 2, side: 'above' as const };
+        const below = { x: cx, y: ratRect.y1 + half, side: 'below' as const };
+        // Last: out past Gonzo's box on the side of the rat away from him.
+        const bb = bossRect as Rect;
+        const awaySide: RatSide = (bb.x0 + bb.x1) / 2 > cx ? 'left' : 'right';
+        const far = { x: awaySide === 'left' ? Math.min(ratRect.x0, bb.x0) - RAT_GAP - GAUGE_BOX / 2 : Math.max(ratRect.x1, bb.x1) + RAT_GAP + GAUGE_BOX / 2, y: gaugeAt.y, side: awaySide };
+        const ok = [alt, above, below, far].find((q) => !onBoss(q) && q.y - GAUGE_BOX / 2 >= 12 && q.y + GAUGE_BOX * 1.5 <= h - 12 && q.x - GAUGE_BOX / 2 >= 12 && q.x + GAUGE_BOX / 2 <= w - 12);
+        if (ok) {
+          if (ok === alt) gaugeSide = other;
+          else if (ok === far) gaugeSide = awaySide;
+          gaugeAt = ok;
+        }
+      }
       staminaGroup.setAttribute('transform', `translate(${gaugeAt.x.toFixed(1)} ${gaugeAt.y.toFixed(1)})`);
       const { dasharray } = arcDash(GAUGE_R, stamina);
       staminaArc.setAttribute('stroke-dasharray', dasharray);
@@ -1343,7 +1428,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
       const nowMs = performance.now();
       if (lesson && nowMs >= lesson.until) lesson = null;
       const hiddenRat = (p as HudPlayer).hidden === true;
-      combat.update(fh, { camera, w, h, ratRect, hidden: hiddenRat, lesson: lesson?.row ?? null, now: popNow() });
+      combat.update(fh, { camera, w, h, ratRect, bossRect, hidden: hiddenRat, lesson: lesson?.row ?? null, now: popNow() });
       // P5-025: the boss bar, between the objective card and the status chips.
       const rectOf = (e: HTMLElement): Rect | null => {
         if (e.hidden) return null;
@@ -1352,7 +1437,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
       };
       const statusRects = Array.from(status.children).map((c) => rectOf(c as HTMLElement)).filter((r): r is Rect => r !== null);
       const statusBox = statusRects.length > 0 ? { x0: Math.min(...statusRects.map((r) => r.x0)), y0: Math.min(...statusRects.map((r) => r.y0)), x1: Math.max(...statusRects.map((r) => r.x1)), y1: Math.max(...statusRects.map((r) => r.y1)) } : null;
-      bossBar.update(src.boss?.() ?? null, { w, h, ratRect, card: rectOf(tracker), status: statusBox, dt });
+      bossBar.update(bossNow, { w, h, ratRect, bossRect, card: rectOf(tracker), status: statusBox, dt });
       const ring = fh && fh.on && fh.lock && !hiddenRat ? { pos: fh.lock.pos, radius: TARGET_RING_R } : null;
       src.targetRing?.(ring);
       targetShown = ring ? { pos: [Number(ring.pos[0].toFixed(2)), Number(ring.pos[1].toFixed(2)), Number(ring.pos[2].toFixed(2))], radius: ring.radius } : null;

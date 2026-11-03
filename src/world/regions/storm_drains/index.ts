@@ -939,7 +939,8 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     // P5-027: at a valve the camera frames the wheel, Haru and the rats coming at him (`valveGuide`); else the fortress's.
     cameraGuide: (feet, facing) => {
       if (valveCam && inArena(feet[0])) {
-        const g = valveGuide(feet, bossFeet ? [...rats, bossFeet] : rats, (id) => hazards.guideLive(id), camHeld);
+        // P5-029: Gonzo counts from the boss camera's 6 m (the grunts from the valve camera's own range).
+        const g = valveGuide(feet, rats, (id) => hazards.guideLive(id), camHeld, bossFeet ? [bossFeet] : []);
         lastGuide = g;
         if (g) {
           camHeld = { side: g.side, lean: g.lean, arm: g.arm };

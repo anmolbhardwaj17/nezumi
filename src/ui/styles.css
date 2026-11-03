@@ -508,7 +508,9 @@ html[data-sub-size='large'] { --sub-size: 27px; }
 .hud-watch-count { min-width: 26px; font-size: 26px; font-weight: 700; line-height: 1; text-align: center; color: var(--watch); font-variant-numeric: tabular-nums; text-shadow: 0 0 8px rgba(0, 0, 0, 0.6); }
 .hud-watch-unit { font-size: 11px; font-weight: 600; letter-spacing: 0.08em; line-height: 1; white-space: nowrap; color: var(--bone); opacity: 0.8; }
 
-.hud-status { position: absolute; right: max(16px, env(safe-area-inset-right)); top: max(16px, env(safe-area-inset-top)); display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+.hud-status { position: absolute; right: max(16px, env(safe-area-inset-right)); top: max(16px, env(safe-area-inset-top)); display: flex; flex-direction: column; align-items: flex-end; gap: 8px; transition: opacity 160ms; }
+/* P5-029: faded off the boss standing under the chips. */
+.hud-status.away { opacity: 0.18; }
 /* P4-085 (Anmol 2026-10-28, the FISH CAKE label): every boxed HUD label has the same space left and right of what it shows,
    and its text sits in the middle from top to bottom. Two root causes: the padding was 5 px left (meant for an icon) and
    14 px right even when there was no icon, and letter-spacing adds its space after the last letter too. So: even padding,

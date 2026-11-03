@@ -152,6 +152,11 @@ export class GonzoBrain {
     return this.mode !== 'off' && this.mode !== 'over';
   }
 
+  /** P5-029: the roar is under way and its grunts are still to come (the boss camera frames their doors ahead). */
+  get summonDue(): boolean {
+    return this.mode === 'roar' && !this.summoned && this.phase === 2;
+  }
+
   get grunts(): readonly string[] {
     return this.gruntIds;
   }
@@ -173,7 +178,6 @@ export class GonzoBrain {
     g.setHealth(ticks, wallStuns);
     const pose = this.env.arena.phaseStart(phase);
     if (phase > 1 || o.placeHaru) g.place(pose.gonzo.pos, pose.gonzo.yaw);
-    if (o.placeHaru) this.env.resetHaru(pose.haru);
     this.starts.clear();
     this.starts.set(phase, { arena: this.env.arena.snapshot(), ticks, wallStuns });
     this.clearMoves();
@@ -192,6 +196,9 @@ export class GonzoBrain {
       this.summoned = false;
       g.startMove('roar');
     }
+    // P5-029: Haru placed once the fight's mode is set: the camera's settle at the placing already frames the fight (the
+    // boss camera, with the doors of a phase 2 roar).
+    if (o.placeHaru) this.env.resetHaru(pose.haru);
     this.emitPhase(phase, false);
   }
 
@@ -244,15 +251,16 @@ export class GonzoBrain {
     g.idle();
     const pose = this.env.arena.phaseStart(n as 1 | 2 | 3);
     g.place(pose.gonzo.pos, pose.gonzo.yaw);
-    this.env.resetHaru(pose.haru);
-    this.retries++;
-    this.mission(`retry_phase${n}`);
-    this.emitPhase(n, true);
     if (n === 2) {
       this.summoned = false;
       this.setMode('roar');
       g.startMove('roar');
     } else this.setMode(n === 1 ? 'enter' : 'fight');
+    // P5-029: Haru placed once the mode is set (the camera's settle frames the phase start as the fight has it).
+    this.env.resetHaru(pose.haru);
+    this.retries++;
+    this.mission(`retry_phase${n}`);
+    this.emitPhase(n, true);
     this.rest = GONZO_BRAIN.enter;
     return true;
   }

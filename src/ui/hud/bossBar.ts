@@ -21,6 +21,10 @@ export interface BossHud {
   perBar: number;
   ticks: number;
   stunned: boolean;
+  /** P5-029: where he stands (feet, facing, body scale): his screen box, which the HUD never covers. */
+  feet?: [number, number, number];
+  yaw?: number;
+  scale?: number;
 }
 
 export const BOSS_BAR = { maxW: 520, minW: 300, top: 16, gap: 14, trailHold: 0.35, trailDrain: 0.6 } as const;
@@ -39,6 +43,8 @@ export interface BossBarFrame {
   w: number;
   h: number;
   ratRect: Rect | null;
+  /** P5-029: the boss's own screen box (the bar fades away off him too, as off the rat), or null. */
+  bossRect?: Rect | null;
   /** The objective card's box and the status chips' box now (null when not shown). */
   card: Rect | null;
   status: Rect | null;
@@ -127,7 +133,7 @@ export function createBossBar(parent: HTMLElement): BossBarView {
     root.style.width = `${box.w}px`;
     const r = root.getBoundingClientRect();
     const rect: Rect = { x0: r.left, y0: r.top, x1: r.right, y1: r.bottom };
-    const away = f.ratRect !== null && ratOverlaps(f.ratRect, [{ name: 'boss', rect }]).length > 0;
+    const away = [f.ratRect, f.bossRect ?? null].some((q) => q !== null && ratOverlaps(q, [{ name: 'boss', rect }]).length > 0);
     root.classList.toggle('away', away);
     shown = { id: b.id, ticks: b.ticks, segments: fills.map((x) => Number(x.toFixed(3))), trail: segs.map((s) => Number(s.trailK.toFixed(3))), box: [Math.round(rect.x0), Math.round(rect.y0), Math.round(rect.x1), Math.round(rect.y1)], away, under: box.under, name: b.name, ja: b.ja, stunned: b.stunned };
   }

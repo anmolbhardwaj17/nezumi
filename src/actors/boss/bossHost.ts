@@ -8,11 +8,28 @@ import { isFacePreset } from '../rat';
 import type { BossHud } from '../../ui/hud/bossBar';
 import { GonzoActor, type GonzoEnv, type GonzoSpec } from './gonzoActor';
 import { maxTicks } from './gonzoHealth';
-import { GONZO_BRAIN, GONZO_MOVES, type GonzoMove } from './tuning';
+import { GONZO, GONZO_BRAIN, GONZO_MOVES, type GonzoMove } from './tuning';
 import { flatArena, type ArenaPose, type BossArena } from './bossArena';
 import { GONZO_GROUP, GonzoBrain } from './gonzoBrain';
 import { FightGroup } from '../dobu/fightBrain';
 import type { RivalSpec } from '../dobu/rival';
+import type { BossFrameIn, BossSubject } from '../player/bossCam';
+
+/**
+ * P5-029 what the boss camera frames (`BossHost.cameraFrame`): grunts within `range` m of Haru (at half weight past
+ * `near` m: one coming in is framed before it is near); one winding up within
+ * `windupNear` m is the danger; Gonzo's sphere (`gonzoR` m round a point `gonzoY` m over his feet, `gonzoAhead` m forward);
+ * on a charge's telegraph and run the point `lookAhead` m on along his line is framed too (the look ahead).
+ */
+export const BOSS_FRAME = { range: 7, near: 6, windupNear: 4, gonzoR: 0.22, gonzoY: 0.11, gonzoAhead: 0.07, gruntR: 0.1, gruntY: 0.05, lookAhead: 1.5 } as const;
+
+/** The grunt as the boss camera reads it. */
+export interface CamRival {
+  feet: Vec3Tuple;
+  alive: boolean;
+  /** Winding up a strike on Haru now. */
+  winding: boolean;
+}
 
 /** Gonzo's names on the boss bar (STORY.md cast: Gonzo, 権三; the Japanese only while the word list has it). */
 export const GONZO_NAME = { en: 'Gonzo', ja: '権三' } as const;
@@ -163,12 +180,54 @@ export class BossHost {
     if (this.gonzo) out.push(this.gonzo.occluder);
   }
 
+  /**
+   * P5-029: what the boss camera frames beside Haru while the fight runs (`bossCam.ts`), else null: Gonzo (a must while one
+   * of his moves is telegraphed or strikes), the point on along his charge's line (`BOSS_FRAME.lookAhead`), every grunt of
+   * his alive within `BOSS_FRAME.range` m of Haru, and the danger the pivot leans toward: Gonzo telegraphing or striking,
+   * else the nearest grunt winding up within `windupNear` m, else Gonzo.
+   */
+  cameraFrame(haru: Vec3Tuple, rival: (id: string) => CamRival | null): BossFrameIn | null {
+    const g = this.gonzo;
+    const b = this.brain;
+    if (!g || !b || !b.active) return null;
+    const F = BOSS_FRAME;
+    const flat = (p: Vec3Tuple): number => Math.hypot(p[0] - haru[0], p[2] - haru[2]);
+    const mv = g.moveNow;
+    const telling = mv.move !== null && mv.move !== 'roar' && (mv.phase === 'tell' || mv.phase === 'strike');
+    const f = g.feet;
+    const yaw = g.heading;
+    const gp = { x: f[0] + Math.sin(yaw) * F.gonzoAhead, y: f[1] + F.gonzoY, z: f[2] + Math.cos(yaw) * F.gonzoAhead };
+    const subjects: BossSubject[] = [{ id: g.id, ...gp, r: F.gonzoR, w: 3, hud: true, ...(telling ? { must: true } : {}) }];
+    if (mv.charge && (mv.phase === 'tell' || mv.phase === 'strike')) {
+      const on = Math.max(0, Math.min(F.lookAhead, mv.charge.len - mv.charge.ran));
+      if (on > 0.2) subjects.push({ id: 'charge_ahead', x: f[0] + Math.sin(mv.charge.yaw) * on, y: f[1] + 0.05, z: f[2] + Math.cos(mv.charge.yaw) * on, r: 0.08, w: 1 });
+    }
+    // The roar of phase 2: the doors the grunts come in by, framed before they come (the look ahead of the summons).
+    const arena = b.summonDue ? (this.env.arena?.() ?? null) : null;
+    if (arena) arena.gruntDoors().forEach((d, i) => subjects.push({ id: `door_${i}`, x: d.pos[0], y: d.pos[1] + F.gruntY, z: d.pos[2], r: F.gruntR, w: 1 }));
+    let danger: { x: number; y: number; z: number } | null = telling ? gp : null;
+    let windD = Infinity;
+    for (const id of b.grunts) {
+      const r = rival(id);
+      if (!r || !r.alive) continue;
+      const d = flat(r.feet);
+      if (d > F.range) continue;
+      const p = { x: r.feet[0], y: r.feet[1] + F.gruntY, z: r.feet[2] };
+      subjects.push({ id, ...p, r: F.gruntR, w: r.winding && d <= F.windupNear ? 2 : d > F.near ? 0.5 : 1 });
+      if (!telling && r.winding && d <= F.windupNear && d < windD) {
+        windD = d;
+        danger = p;
+      }
+    }
+    return { subjects, danger: danger ?? gp };
+  }
+
   /** The boss bar: only while his fight is on (beaten, the bar stays empty until the fight ends). */
   hud(): BossHud | null {
     const g = this.gonzo;
     if (!g || !g.fightOn) return null;
     const h = g.health;
-    return { id: g.id, name: GONZO_NAME.en, ja: isKnownWord(GONZO_NAME.ja) ? GONZO_NAME.ja : null, bars: h.bars, perBar: h.perBar, ticks: Math.max(0, Math.min(maxTicks(h), h.ticks)), stunned: g.stunned() };
+    return { id: g.id, name: GONZO_NAME.en, ja: isKnownWord(GONZO_NAME.ja) ? GONZO_NAME.ja : null, bars: h.bars, perBar: h.perBar, ticks: Math.max(0, Math.min(maxTicks(h), h.ticks)), stunned: g.stunned(), ...(g.alive() ? { feet: g.feet, yaw: g.heading, scale: GONZO.scale } : {}) };
   }
 
   /**

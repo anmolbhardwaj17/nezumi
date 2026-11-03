@@ -25,6 +25,8 @@ export interface CombatHudFrame {
   w: number;
   h: number;
   ratRect: Rect | null;
+  /** P5-029: the boss's screen box (Gonzo): the strip fades away off him and no rival's pips are drawn over him. */
+  bossRect?: Rect | null;
   /** The rat is tucked into a hide spot: the strip is off (the hide peek's view uses that corner of the frame). */
   hidden: boolean;
   /** The lesson row lit now (M17), or null. */
@@ -147,7 +149,8 @@ export function createCombatHud(parent: HTMLElement, glyphs: GlyphSource): Comba
       }
       stripLifted = strip.style.bottom !== '';
       // Never on the rat: a rat down in the corner sends the strip away (faded out) until it moves.
-      stripAway = fr.ratRect !== null && ratOverlaps(fr.ratRect, [{ name: 'fight', rect: boxOf(strip) }]).length > 0;
+      // P5-029: nor on the boss (Gonzo under the strip sends it away too).
+      stripAway = [fr.ratRect, fr.bossRect ?? null].some((q) => q !== null && ratOverlaps(q, [{ name: 'fight', rect: boxOf(strip) }]).length > 0);
       strip.classList.toggle('away', stripAway);
     } else stripAway = false;
     // ---- Pips over the rivals.
@@ -176,6 +179,12 @@ export function createCombatHud(parent: HTMLElement, glyphs: GlyphSource): Comba
         lifted = true;
         e.box.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`;
       }
+      // P5-029: on the boss (a grunt in front of Gonzo): lifted above his box, as over the rat (its warning stays readable).
+      if (fr.bossRect && ratOverlaps(fr.bossRect, [{ name: 'foe', rect: boxOf(e.box) }]).length > 0) {
+        y = Math.min(y, fr.bossRect.y0 - RAT_GAP);
+        lifted = true;
+        e.box.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`;
+      }
       x = Math.round(x);
       y = Math.round(y);
       shown.push({ id: foe.id, x, y, health: foe.health, max: foe.max, stunned: foe.stunned, windup: foe.windup, locked: foe.locked, lifted, blocked: foe.blocked === true });
@@ -195,7 +204,8 @@ export function createCombatHud(parent: HTMLElement, glyphs: GlyphSource): Comba
       // P4-082: never on a rival's pips (a rival right in front has its pips lifted over the rat, where the pop goes): above them.
       for (let i = 0; i < 3; i++) {
         const pr = boxOf(popEl);
-        const over = [...foeEls.values()].map((e) => boxOf(e.box)).filter((b) => b.x1 > b.x0 && pr.x0 < b.x1 + 4 && pr.x1 > b.x0 - 4 && pr.y0 < b.y1 + 4 && pr.y1 > b.y0 - 4);
+        // P5-029: nor on the boss (Gonzo right behind the rat): above him too.
+        const over = [...[...foeEls.values()].map((e) => boxOf(e.box)), ...(fr.bossRect ? [fr.bossRect] : [])].filter((b) => b.x1 > b.x0 && pr.x0 < b.x1 + 4 && pr.x1 > b.x0 - 4 && pr.y0 < b.y1 + 4 && pr.y1 > b.y0 - 4);
         if (over.length === 0) break;
         y = Math.max(24, Math.min(...over.map((b) => b.y0)) - 6);
         popEl.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`;

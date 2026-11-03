@@ -54,6 +54,8 @@ import { AllySystem, type AllyHud, type AllyInfo, type AllySpec } from '../actor
 import { ALLY, type AllyOrder } from '../actors/ai/ally';
 import { RivalSystem } from '../actors/dobu/rivals';
 import { BossHost } from '../actors/boss/bossHost';
+import { GONZO } from '../actors/boss/tuning';
+import { BOSS_CAM, bossCamDebug, type BossFrameIn } from '../actors/player/bossCam';
 import { bodyPushOut } from '../actors/boss/gonzoMoves';
 import { findSentryLamps } from '../actors/dobu/sentryLamp';
 import { RIVAL_FEEL, type RivalSpec } from '../actors/dobu/rival';
@@ -1518,6 +1520,8 @@ export class RegionRuntime {
       ...(built.cameraGuide ? { cameraGuide: (f: Vec3Tuple, facing: number) => built.cameraGuide?.(f, facing) ?? null } : {}),
       // P4-029: the kitten on young Tetsu's trail stays in the follow camera's view.
       cameraFollower: () => this.kitten?.cameraTarget() ?? null,
+      // P5-029: in a boss fight the boss camera frames Gonzo, his grunts near Haru and the danger (BossHost.cameraFrame).
+      cameraBoss: (f: Vec3Tuple) => this.bossCamFrame(f),
       ...(built.tubeAt ? { tubeAt: (f: Vec3Tuple, behind?: { yaw: number; dist: number }) => built.tubeAt?.(f, behind) ?? null } : {}),
       water: (f: Vec3Tuple) => this.water.sample(f),
       waterSurface: (x: number, z: number) => this.water.surfaceAt(x, z)?.y ?? null,
@@ -2299,6 +2303,93 @@ export class RegionRuntime {
   private bossPushes = 0;
 
   /** P5-025: the boss bar's state (Gonzo with his fight on), or null. */
+  /** P5-029: the fixed arena camera of the negative control (`region('bossCam', {fixed})`), or null. */
+  private bossCamFixed: { pos: Vec3Tuple; target: Vec3Tuple; fov: number } | null = null;
+
+  /** P5-029: what the boss camera frames (null outside a boss fight, and while the fixed control camera holds). */
+  private bossCamFrame(f: Vec3Tuple): BossFrameIn | null {
+    if (this.bossCamFixed || !this.boss) return null;
+    return this.boss.cameraFrame(f, (id) => {
+      const r = this.rivals?.get(id);
+      return r ? { feet: r.feet, alive: r.alive(), winding: r.engaged() && r.brain.phase === 'windup' } : null;
+    });
+  }
+
+  /**
+   * P5-029 read only: the boss fight's actors as the live camera sees them (`region('bossCam')`): Haru, Gonzo and every grunt
+   * of his alive, each with its distance from Haru, its NDC centre (x right, y up), its NDC box (the rat box's 8 corners,
+   * Gonzo's at his scale), its CSS pixel box, `front` (all of it before the camera) and `safe` (the centre inside
+   * `BOSS_CAM.probeSafe`); the valve Haru turns and the water line at Haru (the flood's surface) the same way; the rig's plan.
+   */
+  bossCamProbe(): Record<string, unknown> | null {
+    const w = this.world;
+    const p = this.player;
+    if (!w || !p) return null;
+    const cam = w.camera;
+    cam.updateMatrixWorld();
+    const W = this.render.renderer.domElement.clientWidth || window.innerWidth;
+    const H = this.render.renderer.domElement.clientHeight || window.innerHeight;
+    const v = new THREE.Vector3();
+    const r3 = (x: number): number => Math.round(x * 1000) / 1000;
+    const S = BOSS_CAM.probeSafe;
+    const haruFeet: Vec3Tuple = [p.object.position.x, p.object.position.y, p.object.position.z];
+    const ndc = (q: Vec3Tuple): { x: number; y: number; front: boolean } => {
+      v.set(q[0], q[1], q[2]).applyMatrix4(cam.matrixWorldInverse);
+      const front = v.z < -0.02;
+      v.set(q[0], q[1], q[2]).project(cam);
+      return { x: v.x, y: v.y, front };
+    };
+    const corners = (feet: Vec3Tuple, yaw: number, scale: number): Vec3Tuple[] =>
+      ratBoxCorners([0, 0, 0], yaw).map((c) => [feet[0] + c[0] * scale, feet[1] + c[1] * scale, feet[2] + c[2] * scale] as Vec3Tuple);
+    const actor = (id: string, kind: string, feet: Vec3Tuple, yaw: number, scale: number): Record<string, unknown> => {
+      const c = ndc([feet[0], feet[1] + 0.06 * scale, feet[2]]);
+      let x0 = Infinity;
+      let y0 = Infinity;
+      let x1 = -Infinity;
+      let y1 = -Infinity;
+      let front = c.front;
+      for (const q of corners(feet, yaw, scale)) {
+        const n = ndc(q);
+        front = front && n.front;
+        x0 = Math.min(x0, n.x);
+        x1 = Math.max(x1, n.x);
+        y0 = Math.min(y0, n.y);
+        y1 = Math.max(y1, n.y);
+      }
+      const safe = front && Math.abs(c.x) <= S && Math.abs(c.y) <= S;
+      const whole = front && x0 >= -1 && x1 <= 1 && y0 >= -1 && y1 <= 1;
+      const px = [((x0 + 1) / 2) * W, ((1 - y1) / 2) * H, ((x1 + 1) / 2) * W, ((1 - y0) / 2) * H].map((q) => Math.round(q));
+      return { id, kind, pos: feet.map(r3), dist: r3(Math.hypot(feet[0] - haruFeet[0], feet[2] - haruFeet[2])), ndc: [r3(c.x), r3(c.y)], box: [r3(x0), r3(y0), r3(x1), r3(y1)], px, front, safe, whole };
+    };
+    const actors: Array<Record<string, unknown>> = [actor('haru', 'haru', haruFeet, p.object.rotation.y, 1)];
+    const g = this.boss?.gonzo ?? null;
+    if (g && g.alive()) actors.push(actor(g.id, 'gonzo', g.feet, g.heading, GONZO.scale));
+    for (const id of this.boss?.brain?.grunts ?? []) {
+      const r = this.rivals?.get(id);
+      if (r && r.alive()) actors.push(actor(id, 'grunt', r.feet, r.object.rotation.y, r.scale));
+    }
+    const point = (q: Vec3Tuple): Record<string, unknown> => {
+      const n = ndc(q);
+      return { pos: q.map(r3), ndc: [r3(n.x), r3(n.y)], front: n.front, safe: n.front && Math.abs(n.x) <= S && Math.abs(n.y) <= S };
+    };
+    const hold = p.holdAt;
+    const arena = this.built?.bossArena ?? null;
+    const level = arena ? arena.level() : 0;
+    return {
+      on: p.rig.bossInfo.on,
+      fixed: this.bossCamFixed !== null,
+      off: bossCamDebug.off,
+      fight: this.boss?.brain?.active === true,
+      phase: this.boss?.brain?.phase ?? 0,
+      viewport: [W, H],
+      cam: { pos: [cam.position.x, cam.position.y, cam.position.z].map(r3), fov: r3(cam.fov) },
+      rig: p.rig.bossInfo,
+      actors,
+      valve: hold && hold.id.includes('valve') ? { id: hold.id, ...point(hold.pos) } : null,
+      water: level > 0.03 ? { level: r3(level), swim: p.mode === 'swim', ...point([haruFeet[0], level, haruFeet[2]]) } : null,
+    };
+  }
+
   bossHud(): ReturnType<BossHost['hud']> {
     return this.boss?.hud() ?? null;
   }
@@ -4619,6 +4710,22 @@ export class RegionRuntime {
     // (that rat winds up now: frame sequences of the telegraphs), `{op: 'path', id, to: [x, y, z]}` (a nav grid query).
     // P5-025 Gonzo the boss (`actors/boss/bossHost.ts` lists the staging ops: spawn, remove, place, move, walk, idle, react,
     // hit, health, face, fight, seek). No op (or `info`) is his read only snapshot, null without him.
+    // P5-029 the boss camera probe (read only with no args): every actor of the fight (Haru, Gonzo, the grunts), the valve
+    // Haru turns and the water line, each with its NDC centre and box from the live camera, its distance from Haru and
+    // whether it is in the safe box; the rig's plan and view turn. Debug: {off: true} turns the boss framing off, {fixed:
+    // {pos, target} | false} holds a fixed arena camera (the negative control: gonzo_cam with NEZUMI_QUERY=gonzoCamFixed=1).
+    if (cmd === 'bossCam') {
+      if (typeof a['off'] === 'boolean') bossCamDebug.off = a['off'];
+      if (a['fixed'] === false) {
+        this.bossCamFixed = null;
+        this.setCutsceneCamera(null);
+      } else if (a['fixed'] && typeof a['fixed'] === 'object') {
+        const fx = a['fixed'] as { pos: Vec3Tuple; target: Vec3Tuple; fov?: number };
+        this.bossCamFixed = { pos: fx.pos, target: fx.target, fov: fx.fov ?? CAMERA.fov.base };
+        this.setCutsceneCamera(this.bossCamFixed);
+      }
+      return this.bossCamProbe();
+    }
     // P5-028 read only: the boss fight (Gonzo's state, his brain, the arena's water and valves; Haru's pushes out of his body).
     if (cmd === 'boss') {
       const r = this.boss?.read() ?? null;

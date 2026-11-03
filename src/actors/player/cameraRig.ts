@@ -3,6 +3,7 @@ import { lookDelta, type CameraSettings } from '../../core/settings';
 import { HIDE } from '../../systems/hide';
 import { AutoFollow, Deadzone, Lookahead, MoveRef, speedK, type FollowMode } from './cameraFollow';
 import { activeMove, MOVE } from './moveTuning';
+import { BOSS_CAM, bossCamDebug, bossShift, fitBossView, groupLean, outside, solveBossOrbit, subjectBox, yawToward, type BossFrameIn, type BossPlan, type BossSubject } from './bossCam';
 import { exitTarget, faceShare, lookAngles, mouthOf, PEEK, peekFrame, peekNeedsFar, solvePeek, solvePeekFar, wallArea, wallShare, type PeekFrameResult, type PeekPlan, type PeekQuery, type PeekTarget } from './hidePeek';
 
 /**
@@ -378,6 +379,8 @@ export interface CameraFrameInput {
   follower?: { x: number; y: number; z: number };
   /** P4-067: the rival Haru fights, to frame beside him (`CAMERA.foe`). */
   foe?: { x: number; y: number; z: number };
+  /** P5-029: a boss fight runs: Gonzo, the grunts near Haru, the valve Haru turns share the frame (`bossCam.ts`). */
+  boss?: BossFrameIn | null;
   /**
    * The rat's motion this step (P2-059): velocity (m/s), whether something holds it up (ground, a climb, a hide spot) and
    * whether it moves freely (ground or air mode). Without it the pivot stays on the feet, there is no lookahead and no
@@ -523,6 +526,24 @@ export class CameraRig {
     return Math.round(this.foeS * 1000) / 1000;
   }
   private readonly followerD = { x: 0, z: 0 };
+  /** P5-029 the boss framing (`bossCam.ts`): its eased weight, the orbit plan and its age, the eased view turn (rad). */
+  private bossS = 0;
+  private bossPlan: BossPlan | null = null;
+  private bossAge = 0;
+  private bossDy = 0;
+  private bossDp = 0;
+  private bossYawOff = 0;
+  private bossSubs: BossSubject[] = [];
+  private bossIds = '';
+  private bossVel = new Map<string, { x: number; z: number; vx: number; vz: number }>();
+  private bossLast: { out: number[]; hud: number[]; ids: string[] } | null = null;
+  /** P5-029 probe: the boss framing's weight, its plan and the last view turn. */
+  get bossInfo(): { on: number; plan: BossPlan | null; turn: [number, number]; last: { out: number[]; hud: number[]; ids: string[] } | null; cam: number[]; view: number[]; arm: number; lift: number } {
+    const r = (v: number): number => Math.round(v * 1000) / 1000;
+    const p = this.bossPlan;
+    const e = new THREE.Euler().setFromQuaternion(this.state.quaternion, 'YXZ');
+    return { on: r(this.bossS), plan: p ? { yaw: r(p.yaw), elev: r(p.elev), arm: r(p.arm), sx: r(p.sx), sz: r(p.sz), cost: r(p.cost), loss: r(p.loss) } : null, turn: [r(this.bossDy), r(this.bossDp)], last: this.bossLast, cam: [this.state.position.x, this.state.position.y, this.state.position.z].map(r), view: [r(e.y), r(e.x)], arm: r(this.length), lift: r(this.lift) };
+  }
   /** Hard landing shake (P2-058): strength (0 to 1) and its age (s); a small rotation jitter, never a move into a wall. */
   private shakeK = 0;
   private shakeAge = 9;
@@ -760,7 +781,7 @@ export class CameraRig {
     this.stickMag = Math.hypot(stickX, stickY);
     // P2-163: in a ledge overlook the view is turned toward the rat's facing (`sideS`): move input follows the view.
     // P4-055: in a hide peek the view is turned toward the threat (`peekYawOff`): move input follows the view too.
-    const ref = this.moveRef.yawFor(stickX, stickY, wrapAngle(this.yaw + this.sideS + this.peekYawOff));
+    const ref = this.moveRef.yawFor(stickX, stickY, wrapAngle(this.yaw + this.sideS + this.peekYawOff + this.bossYawOff));
     if (this.tubeHeading === null) return ref;
     // P2-076 attempt 3: in a tube, along the pipe (the direction nearest the reference); a held reference follows the bends.
     const along = nearestAlong(this.tubeHeading, ref);
@@ -770,7 +791,7 @@ export class CameraRig {
 
   /** The yaw move input is relative to right now (debug `cameraYaw`: the held reference, else what `moveYaw` would take). */
   get moveBase(): number {
-    const ref = this.moveRef.locked ?? wrapAngle(this.yaw + this.sideS + this.peekYawOff);
+    const ref = this.moveRef.locked ?? wrapAngle(this.yaw + this.sideS + this.peekYawOff + this.bossYawOff);
     return this.tubeHeading === null ? ref : nearestAlong(this.tubeHeading, ref);
   }
 
@@ -836,6 +857,13 @@ export class CameraRig {
     this.foeS = 0;
     this.guideS = 0;
     this.followerD.x = this.followerD.z = 0;
+    this.bossS = 0;
+    this.bossPlan = null;
+    this.bossAge = 0;
+    this.bossDy = this.bossDp = this.bossYawOff = 0;
+    this.bossLast = null;
+    this.bossIds = '';
+    this.bossVel.clear();
     this.shotW = this.shot ? 1 : 0;
     this.subtitleS = this.subtitleOn;
     this.subtitleHold = this.subtitleOn ? CAMERA.subtitleHold : 0;
@@ -1450,7 +1478,7 @@ export class CameraRig {
     this.tunnelS = approach(this.tunnelS, Math.min(1, Math.max(0, input.squeeze ?? 0, tight, camCeil)), step, CAMERA.tunnel.tau);
     const sq = this.tunnelS;
     // Auto follow (P2-059): only while moving freely in the open, never hidden, squeezed, in a tunnel, a dialogue or a cutscene.
-    const followOk = !!m && m.free && hide < 0.02 && sq < 0.05 && tight < 0.05 && !this.shot && !this.dialogue && (input.rear ?? 0) < 0.5 && this.foeS < 0.5;
+    const followOk = !!m && m.free && hide < 0.02 && sq < 0.05 && tight < 0.05 && !this.shot && !this.dialogue && (input.rear ?? 0) < 0.5 && this.foeS < 0.5 && this.bossS < 0.5;
     this.yaw = wrapAngle(this.yaw + this.follow.step(step, { yaw: this.yaw, vx: m?.vx ?? 0, vz: m?.vz ?? 0, allowed: followOk, mode: input.follow ?? 'off' }));
     // P2-076: a region's guide (along a connector's pipe) turns the yaw at a capped rate when nobody looked for a while.
     this.sinceLook += step;
@@ -1476,7 +1504,9 @@ export class CameraRig {
       this.tubeLookS += (this.tubeLook - this.tubeLookS) * (1 - Math.exp(-step / T.view));
       if (Math.abs(this.tubeLook) < 1e-5 && Math.abs(this.tubeLookS) < 1e-5) this.tubeLook = this.tubeLookS = 0;
     }
-    const guided = !tube && input.guide !== undefined && input.guide !== null && this.sinceLook > CAMERA.guide.afterLook && !this.shot;
+    // P5-029: in a boss fight the boss framing owns the orbit (the valve camera's guide is for the arena without the fight).
+    const bossOn = !!input.boss && !bossCamDebug.off && !!m && hide < 0.02 && (input.squeeze ?? 0) < 0.05 && !this.shot && (input.rear ?? 0) < 0.5;
+    const guided = !tube && input.guide !== undefined && input.guide !== null && this.sinceLook > CAMERA.guide.afterLook && !this.shot && !bossOn;
     if (guided) {
       const diff = wrapAngle((input.guide as number) - this.yaw);
       this.yaw = wrapAngle(this.yaw + Math.sign(diff) * Math.min(Math.abs(diff), CAMERA.guide.rate * step));
@@ -1525,7 +1555,71 @@ export class CameraRig {
     const fIn = input.follower && m && m.free && hide < 0.02 && sq < 0.05 && !this.shot && rear < 0.5 ? input.follower : null;
     // P4-067: the rival Haru fights (CAMERA.foe), framed the same way when there is no follower.
     const Fo = CAMERA.foe;
-    const foeIn = !fIn && input.foe && m && m.free && hide < 0.02 && sq < 0.05 && tight < 0.05 && !this.shot && rear < 0.5 && Math.hypot(input.foe.x - input.feet.x, input.foe.z - input.feet.z) <= Fo.near ? input.foe : null;
+    // P5-029: a boss fight (bossCam.ts): Haru, Gonzo, the grunts near Haru and the valve he turns share the frame. It takes
+    // the fight framing's place (an orbit plan a few times a second, the pivot leaning toward the danger, a view turn).
+    // Under a low ceiling (the side of a ramp) it holds on; in a squeeze gap or a hide spot their own framings win.
+    const bossIn = bossOn && input.boss && rear < 0.5 ? input.boss : null;
+    if (bossIn) {
+      this.bossSubs = [{ id: 'haru', x: input.feet.x, y: input.feet.y + BOSS_CAM.haruY, z: input.feet.z, r: BOSS_CAM.haruR, w: 1, must: true, hud: true }, ...bossIn.subjects];
+      // Each subject's velocity (eased, from its last step's place): the plan also frames where the movers will be.
+      const seen = new Map<string, { x: number; z: number; vx: number; vz: number }>();
+      for (const b of this.bossSubs) {
+        const o = this.bossVel.get(b.id);
+        const k = 1 - Math.exp(-step / 0.15);
+        const vx = o && step > 0 ? o.vx + ((b.x - o.x) / step - o.vx) * k : 0;
+        const vz = o && step > 0 ? o.vz + ((b.z - o.z) / step - o.vz) * k : 0;
+        seen.set(b.id, { x: b.x, z: b.z, vx: Math.abs(vx) < 20 ? vx : 0, vz: Math.abs(vz) < 20 ? vz : 0 });
+      }
+      this.bossVel = seen;
+      this.bossAge += step;
+      // A new subject (a grunt coming in) is planned for at once, not at the next solve.
+      const ids = this.bossSubs.map((b) => b.id).join(',');
+      if (!this.bossPlan || this.bossAge >= BOSS_CAM.every - 1e-9 || ids !== this.bossIds) {
+        this.bossIds = ids;
+        this.bossAge = 0;
+        const sh = bossShift(input.feet, bossIn.danger);
+        const mid = groupLean(input.feet, this.bossSubs);
+        // Behind Haru toward the danger (and a little to each side of it: the two side by side) are always tried.
+        const toward = bossIn.danger ? yawToward(input.feet, bossIn.danger) : null;
+        const extraYaws = toward === null ? [] : [toward, toward + 0.45, toward - 0.45];
+        // Judged from where the pivot really was last step (its height on a ramp or a rim), less its lean.
+        const base = this.prevPivotOk ? { x: input.feet.x, y: this.prevPivot.y - CAMERA.pivotHeight, z: input.feet.z } : input.feet;
+        this.bossPlan = solveBossOrbit({
+          feet: base,
+          pivotH: CAMERA.pivotHeight,
+          leans: [
+            { x: sh.x, z: sh.z, cost: 0 },
+            { x: mid.x, z: mid.z, cost: BOSS_CAM.groupCost },
+          ],
+          subjects: [
+            ...this.bossSubs,
+            ...this.bossSubs.flatMap((b) => {
+              const v = this.bossVel.get(b.id);
+              if (!v || Math.hypot(v.vx, v.vz) < 0.5) return [];
+              const t = BOSS_CAM.ahead;
+              return [{ ...b, id: `${b.id}+`, x: b.x + v.vx * t, z: b.z + v.vz * t, w: b.w * 0.5, must: false, hud: false }];
+            }),
+          ],
+          yaw: this.yaw,
+          plan: this.bossPlan,
+          fov: this.fov,
+          aspect: this.aspect,
+          lookUp: CAMERA.lookUp,
+          // The rig's sphere, along the yaw and a little to each side of it: a plan holds while the orbit swings to it past
+          // a pillar (a wider sphere started inside the ramp beside Haru and read every arm as 0).
+          clear: (pv, y, e, max) => Math.min(...[0, -BOSS_CAM.clearSide, BOSS_CAM.clearSide].map((d) => this.clearLengthFrom(pv, y + d, e, max, CAMERA.probeRadius))),
+          swim: bossIn.swim ?? null,
+          extraYaws,
+        });
+      }
+    } else this.bossSubs = [];
+    this.bossS = this.fresh ? (bossIn ? 1 : 0) : approach(this.bossS, bossIn ? 1 : 0, step, BOSS_CAM.tau);
+    if (!bossIn && this.bossS < 1e-4) {
+      this.bossS = 0;
+      this.bossPlan = null;
+      this.bossLast = null;
+    }
+    const foeIn = !fIn && !bossIn && input.foe && m && m.free && hide < 0.02 && sq < 0.05 && tight < 0.05 && !this.shot && rear < 0.5 && Math.hypot(input.foe.x - input.feet.x, input.foe.z - input.feet.z) <= Fo.near ? input.foe : null;
     {
       let tx = 0;
       let tz = 0;
@@ -1543,18 +1637,28 @@ export class CameraRig {
         const k = d > 1e-3 ? Math.min(Fo.maxShift, d * Fo.shift) / d : 0;
         tx = dx * k;
         tz = dz * k;
+      } else if (bossIn) {
+        // The plan's lean (toward the danger, or a spread group's middle). A region guide (the valve camera, P5-027) owns
+        // the orbit while it guides: no lean then.
+        const sh = this.bossPlan ? { x: this.bossPlan.sx, z: this.bossPlan.sz } : bossShift(input.feet, bossIn.danger);
+        tx = sh.x * (1 - this.guideS);
+        tz = sh.z * (1 - this.guideS);
       }
-      const a = this.fresh ? 1 : 1 - Math.exp(-step / (foeIn && !fIn ? Fo.tau : F.tau));
+      const a = this.fresh ? 1 : 1 - Math.exp(-step / (foeIn && !fIn ? Fo.tau : bossIn && !fIn ? BOSS_CAM.tau : F.tau));
       this.followerS += ((fIn ? 1 : 0) - this.followerS) * a;
       this.foeS += ((foeIn ? 1 : 0) - this.foeS) * a;
       this.followerD.x += (tx - this.followerD.x) * a;
       this.followerD.z += (tz - this.followerD.z) * a;
       if (!fIn && this.followerS < 1e-4) this.followerS = 0;
       if (!foeIn && this.foeS < 1e-4) this.foeS = 0;
-      if (!fIn && !foeIn && this.followerS === 0 && this.foeS === 0) this.followerD.x = this.followerD.z = 0;
+      if (!fIn && !foeIn && !bossIn && this.followerS === 0 && this.foeS === 0 && this.bossS === 0) this.followerD.x = this.followerD.z = 0;
     }
     const orbitPitchF = linePitch + Math.max(0, F.pitch - linePitch) * this.followerS + Math.max(0, Fo.pitch - linePitch) * this.foeS;
-    const orbitPitch0 = orbitPitchF + (this.guidePitch - orbitPitchF) * this.guideS;
+    // P5-029: the boss plan's elevation (it wins over the player's look pitch, as the fight framing's does).
+    // A region guide (the valve camera, P5-027) owns the orbit while it guides: the boss framing keeps only its view turn.
+    const bossOrbitK = this.bossS * (1 - this.guideS);
+    const orbitPitchB = this.bossPlan ? orbitPitchF + (this.bossPlan.elev - orbitPitchF) * bossOrbitK : orbitPitchF;
+    const orbitPitch0 = orbitPitchB + (this.guidePitch - orbitPitchB) * this.guideS;
     const pitchGoal = orbitPitch0 * (1 - sq) + CAMERA.tunnel.pitch * sq + CAMERA.rear.pitch * rear;
     // P4-055: the hide peek's elevation wins over the tunnel framing's too (its plan was judged in the pocket).
     this.sPitch = this.peekCut ? this.peekElev : approach(this.sPitch, pitchGoal + (this.peekElev - pitchGoal) * this.peekW, step, CAMERA.tau.orbit);
@@ -1612,7 +1716,8 @@ export class CameraRig {
       py += this.rimS;
     }
     // Lookahead along the velocity, cut short by a wall in front (the pivot never goes into geometry).
-    this.ahead.step(step, m?.vx ?? 0, m?.vz ?? 0, !!m && m.free && hide < 0.02 && sq < 0.05 && !this.shot && rear < 0.5);
+    // P5-029: none in a boss fight (the boss plan's pivot is the feet plus its lean, so its frames hold as Haru runs).
+    this.ahead.step(step, m?.vx ?? 0, m?.vz ?? 0, !!m && m.free && hide < 0.02 && sq < 0.05 && !this.shot && rear < 0.5 && this.bossS < 0.5);
     this.lead.x = this.ahead.x;
     this.lead.z = this.ahead.z;
     // Falling in a ledge drop the pivot leads further along the fall (CAMERA.drop.lead), away from the face it dropped from,
@@ -1644,7 +1749,7 @@ export class CameraRig {
     // The lagged point is kept on the free side of anything between it and the goal (it never cuts a corner into a wall).
     const gx = input.feet.x + this.lead.x;
     const gz = input.feet.z + this.lead.z;
-    this.lagStep(step, input.feet.x, input.feet.z, !!m && m.free && hide < 0.02 && sq < 0.05 && !this.shot && rear < 0.5 && this.dropS < 0.5);
+    this.lagStep(step, input.feet.x, input.feet.z, !!m && m.free && hide < 0.02 && sq < 0.05 && !this.shot && rear < 0.5 && this.dropS < 0.5 && this.bossS < 0.5);
     const lagLen = Math.hypot(this.lagD.x, this.lagD.z);
     if (lagLen > 1e-4) {
       this.pivot.set(gx, py, gz);
@@ -1737,6 +1842,12 @@ export class CameraRig {
         this.yaw = wrapAngle(this.yaw + Math.sign(d) * Math.min(Math.abs(d), Fo.swingRate * step * Math.min(1, this.foeS * 1.5)));
       }
     }
+    // P5-029: the orbit swings to the boss plan's yaw (no look input lately), capped and eased near it: never a cut.
+    if (bossIn && this.bossPlan && this.bossS > 0.02 && !guided && this.sinceLook > BOSS_CAM.afterLook) {
+      const d = wrapAngle(this.bossPlan.yaw - this.yaw);
+      const rate = Math.min(BOSS_CAM.swingRate, Math.abs(d) / BOSS_CAM.yawTau) * Math.min(1, this.bossS * 1.5);
+      this.yaw = wrapAngle(this.yaw + Math.sign(d) * Math.min(Math.abs(d), rate * step));
+    }
     if (tight > 0.5 && hide > 0.3 && !this.shot && !peeking) {
       // Pointing into a wall of the pocket: swing to the nearest direction with room (the player's look keeps steering from there).
       const th = CAMERA.tightHide;
@@ -1765,7 +1876,9 @@ export class CameraRig {
     this.pullK = approach(this.pullK, kWant, step, kWant > this.pullK ? activeMove().cam.pullTauIn : activeMove().cam.pullTauOut);
     const normal0 = input.sneak && this.pullK < 0.01 ? CAMERA.distance.sneak : CAMERA.distance.walk;
     // P4-029: a follower in view takes the longer arm (CAMERA.follower).
-    const normalF = normal0 + Math.max(0, CAMERA.follower.arm - normal0) * this.followerS + Math.max(0, CAMERA.foe.arm - normal0) * this.foeS + Math.max(0, this.guideArm - normal0) * this.guideS;
+    const normalF0 = normal0 + Math.max(0, CAMERA.follower.arm - normal0) * this.followerS + Math.max(0, CAMERA.foe.arm - normal0) * this.foeS + Math.max(0, this.guideArm - normal0) * this.guideS;
+    // P5-029: the boss plan's arm (up to `BOSS_CAM.maxArm`).
+    const normalF = this.bossPlan ? normalF0 + (this.bossPlan.arm - normalF0) * this.bossS * (1 - this.guideS) : normalF0;
     const normal = normalF + (CAMERA.rear.arm - normalF) * rear;
     const hideArm0 = CAMERA.distance.hide + (CAMERA.tightHide.arm - CAMERA.distance.hide) * tight;
     // P4-055: the peek plan's arm (already cut to the room it has) while it steers.
@@ -1783,7 +1896,7 @@ export class CameraRig {
     const hideK = peeking && this.peekPlan ? Math.max(hide, this.peekS) : hide;
     const want = this.shot?.distance ?? (this.openingArm > 0 ? this.openingArm : (normal + (squeezeArm - normal) * sq) * (1 - hideK) + hideArm * hideK);
     this.desiredS = approach(this.desiredS, want, step, CAMERA.tau.distOut);
-    const pull = this.shot ? 0 : (CAMERA.distance.sprint - CAMERA.distance.walk) * this.pullK * (1 - sq) * (1 - hide) * (1 - rear);
+    const pull = this.shot ? 0 : (CAMERA.distance.sprint - CAMERA.distance.walk) * this.pullK * (1 - sq) * (1 - hide) * (1 - rear) * (1 - this.bossS);
     // A ledge drop holds a shorter arm, so the camera passes over the edge it hugs without a long jump (CAMERA.drop).
     const desired0 = this.desiredS + pull;
     const dropArm = CAMERA.drop.arm;
@@ -1796,7 +1909,9 @@ export class CameraRig {
     const level = -this.sPitch;
     if (sq > 0.5 && level < -1e-3) offsets.push(level);
     // In a tube (CAMERA.tube) never lifted over the rat: level or the tunnel pitch only.
-    if (!tube) for (const l of CAMERA.lifts) if (l > 0) offsets.push(l);
+    // P5-029: in a boss fight only small lifts (`BOSS_CAM.maxLift`): a cut arm comes in (or holds out past a thin thing)
+    // instead of tipping the view top down over Haru; the plan's yaws have clear arms, this is for the steps before.
+    if (!tube) for (const l of CAMERA.lifts) if (l > 0 && (this.bossS < 0.5 || l <= BOSS_CAM.maxLift)) offsets.push(l);
     if (sq <= 0.5 && level < -1e-3) offsets.push(level);
     const search = (radius: number): { lift: number; len: number } => {
       let best = 0;
@@ -1863,7 +1978,7 @@ export class CameraRig {
     // under a low ceiling that is no squeeze gap (tunnel framing from `tightHide.ceiling`: the counter A nook under the
     // spice board, its back to the range's riser, lifted the camera over the riser to a -1.5 view).
     const squeezed = (input.squeeze ?? 0) >= 0.05;
-    this.backOn = !!m && m.supported && m.free && !this.shot && !tube && hide < 0.02 && !squeezed && rear < 0.5 && !this.dropOn && input.facing !== undefined && this.wallBehind(input.feet, input.facing);
+    this.backOn = !!m && m.supported && m.free && !this.shot && !tube && hide < 0.02 && !squeezed && rear < 0.5 && this.bossS < 0.5 && !this.dropOn && input.facing !== undefined && this.wallBehind(input.feet, input.facing);
     this.overOn = this.backOn && sq < 0.05 && this.dropAhead(input.feet, input.facing as number);
     this.overS = approach(this.overS, this.overOn ? 1 : 0, step, CAMERA.overlook.tau);
     if (this.overS < 1e-4) {
@@ -1977,7 +2092,7 @@ export class CameraRig {
       if (prefer && !this.overOn && f !== undefined) for (const t of CAMERA.backView.turns) prefer.push([f + H - t, f - H + t].map(wrapAngle));
       // P4-055 attempt 3: a still rat beside a wall face the lens runs along (CAMERA.faceSwing).
       if (!still || side || this.follow.lookIdle < CAMERA.wallSwing.idle || hide > 0.02 || sq > 0.05 || tight > 0.05) this.faceLift = 0;
-      if (still && !side && !cramped && this.swingTo === null) this.faceSwing(step, desired, hide, sq, tight, input.feet, input.follow ?? 'off');
+      if (still && !side && !cramped && this.swingTo === null && this.bossS < 0.5) this.faceSwing(step, desired, hide, sq, tight, input.feet, input.follow ?? 'off');
       else this.faceAge = 0;
       // P4-076: the idle swing's lift (a still rat in a corner: the view looks down on it and the floor, not into the corner).
       if (this.faceLift > 0) liftTarget = Math.max(liftTarget, this.faceLift);
@@ -2365,6 +2480,72 @@ export class CameraRig {
     }
     s.drop = this.dropS;
     s.anchor = this.anchorS;
+    // P5-029: the boss framing's view turn (bossCam.ts), judged from where the camera really is this step and eased in and
+    // out (`BOSS_CAM.viewTau`). Look input wins: none while the player looked within `afterLook` s.
+    this.bossYawOff = 0;
+    if (bossIn || this.bossDy !== 0 || this.bossDp !== 0) {
+      let wy = 0;
+      let wp = 0;
+      if (bossIn && this.bossSubs.length > 0 && this.sinceLook > BOSS_CAM.afterLook) {
+        const tanV = Math.tan((this.fov * Math.PI) / 360);
+        // Movers are judged a little ahead (`BOSS_CAM.viewLead`, their eased velocity): the eased turn then keeps up with a
+        // charge crossing the frame.
+        const led = [
+          ...this.bossSubs,
+          ...this.bossSubs.flatMap((b) => {
+            const v = this.bossVel.get(b.id);
+            if (!v || b.id === 'haru' || Math.hypot(v.vx, v.vz) < 0.5) return [];
+            return [{ ...b, id: `${b.id}+`, x: b.x + v.vx * BOSS_CAM.viewLead, z: b.z + v.vz * BOSS_CAM.viewLead, w: b.w * 0.5, must: false, hud: false }];
+          }),
+        ];
+        const fit = fitBossView(s.position, this.euler.y, this.euler.x, led, tanV * this.aspect, tanV, { prefer: { dy: this.bossDy, dp: this.bossDp } });
+        wy = fit.dy;
+        wp = fit.dp;
+        const r = (v: number): number => Math.round(v * 1000) / 1000;
+        this.bossLast = { out: fit.out.slice(0, this.bossSubs.length).map(r), hud: fit.hud.slice(0, this.bossSubs.length).map(r), ids: this.bossSubs.map((b) => `${b.id}@${r(b.x)},${r(b.z)}`) };
+      }
+      // Faster while something is out of the frame at the turn it has (the base view moved on: a new plan's swing).
+      let tau: number = BOSS_CAM.viewTau;
+      if (bossIn && this.bossSubs.length > 0 && (wy !== this.bossDy || wp !== this.bossDp)) {
+        const tanV = Math.tan((this.fov * Math.PI) / 360);
+        const tanH = tanV * this.aspect;
+        if (this.bossSubs.some((b) => outside(subjectBox(s.position, this.euler.y + this.bossDy, this.euler.x + this.bossDp, b, tanH, tanV), BOSS_CAM.viewBox) > 0)) tau = BOSS_CAM.viewTauOut;
+      }
+      const k = this.fresh ? 1 : 1 - Math.exp(-step / tau);
+      this.bossDy += (wy - this.bossDy) * k;
+      this.bossDp += (wp - this.bossDp) * k;
+      // Haru never leaves the frame while the turn eases: his centre is held inside `BOSS_CAM.haruEdge` at once (he moves
+      // continuously, so this tracks him, it never cuts).
+      const haru = bossIn ? this.bossSubs[0] : undefined;
+      if (haru) {
+        const tanV = Math.tan((this.fov * Math.PI) / 360);
+        const tanH = tanV * this.aspect;
+        const L = BOSS_CAM.haruEdge;
+        const at = (dy: number, dp: number): { x: number; y: number } | null => {
+          const b = subjectBox(s.position, this.euler.y + dy, this.euler.x + dp, haru, tanH, tanV);
+          return b ? { x: (b.x0 + b.x1) / 2, y: (b.y0 + b.y1) / 2 } : null;
+        };
+        for (let pass = 0; pass < 2; pass++) {
+          const c = at(this.bossDy, this.bossDp);
+          if (!c || (Math.abs(c.x) <= L && Math.abs(c.y) <= L)) break;
+          if (Math.abs(c.x) > L) {
+            const c1 = at(this.bossDy + 0.01, this.bossDp);
+            const d = c1 ? (c1.x - c.x) / 0.01 : 0;
+            if (Math.abs(d) > 1e-3) this.bossDy += (Math.sign(c.x) * L - c.x) / d;
+          }
+          if (Math.abs(c.y) > L) {
+            const c1 = at(this.bossDy, this.bossDp + 0.01);
+            const d = c1 ? (c1.y - c.y) / 0.01 : 0;
+            if (Math.abs(d) > 1e-3) this.bossDp += (Math.sign(c.y) * L - c.y) / d;
+          }
+        }
+      }
+      if (!bossIn && Math.abs(this.bossDy) < 1e-4 && Math.abs(this.bossDp) < 1e-4) this.bossDy = this.bossDp = 0;
+      this.euler.y += this.bossDy;
+      this.euler.x += this.bossDp;
+      s.quaternion.setFromEuler(this.euler);
+      this.bossYawOff = this.bossDy;
+    }
     const la = this.shot?.lookAt;
     this.shotW = approach(this.shotW, la ? Math.min(1, Math.max(0, this.shot?.weight ?? 1)) : 0, step, CAMERA.tau.shot);
     if (la && this.shotW > 1e-3) {
@@ -2638,7 +2819,8 @@ export class CameraRig {
   private wallSwing(step: number, arm: number, cramped: boolean, hide: number, sq: number, m: CameraFrameInput['motion'], follow: FollowMode, prefer: number[][] | null = null, byView: { x: number; y: number; z: number } | null = null): void {
     const W = CAMERA.wallSwing;
     if (step <= 0) return;
-    if (this.shot || hide > 0.02 || sq > 0.05 || this.rearS > 0.5 || (this.dropOn && !m?.supported) || follow === 'off' || this.follow.lookIdle < W.idle) {
+    // P5-029: none in a boss fight (the boss plan picks a yaw whose arm is clear).
+    if (this.shot || hide > 0.02 || sq > 0.05 || this.rearS > 0.5 || (this.dropOn && !m?.supported) || follow === 'off' || this.follow.lookIdle < W.idle || this.bossS > 0.5) {
       this.swingTo = null;
       this.swingBack = false;
       return;

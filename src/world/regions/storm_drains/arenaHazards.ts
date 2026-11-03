@@ -113,6 +113,8 @@ export const VALVE_CAM = {
   dy: 0.15,
   /** AI rats within this (m, flat) count as threats to frame (well past the 3 m a rat is near: the camera eases in first). */
   range: 4.5,
+  /** P5-029: the boss (the `far` threats) is framed from further off: the boss camera's 6 m. */
+  farRange: 6,
   /** The look's lean off the walkway's line (rad, + in toward the room) and the arms it tries (m). */
   leans: [-0.45, -0.375, -0.3, -0.225, -0.15, -0.075, 0, 0.075, 0.15, 0.225, 0.3] as readonly number[],
   arms: [1.05, 1.2, 1.35, 1.5, 1.65, 1.8, 1.95, 2.1, 2.25] as readonly number[],
@@ -159,6 +161,7 @@ export function valveGuide(
   threats: readonly Vec3Tuple[],
   live: (id: string) => boolean = () => true,
   prev: { side: 1 | -1; lean: number; arm: number } | null = null,
+  far: readonly Vec3Tuple[] = [],
 ): { id: string; yaw: number; arm: number; pitch: number; side: 1 | -1; lean: number; worst: number } | null {
   const C = VALVE_CAM;
   for (const v of VALVES) {
@@ -171,8 +174,8 @@ export function valveGuide(
     const [wx, wz] = arenaPoint(ARENA.r - VALVE.wallOut, v.a);
     const pts: Array<[number, number]> = [[wx, wz]];
     let low = false;
-    for (const p of threats) {
-      if (Math.hypot(p[0] - feet[0], p[2] - feet[2]) > C.range) continue;
+    for (const p of [...threats, ...far]) {
+      if (Math.hypot(p[0] - feet[0], p[2] - feet[2]) > (far.includes(p) ? C.farRange : C.range)) continue;
       pts.push([p[0], p[2]]);
       if (p[1] < feet[1] - C.lowBy) low = true;
     }

@@ -21,6 +21,7 @@ import type { DrawnOccluders } from '../../render/drawnOccluders';
 import { findSqueeze, squeezeAt, squeezePoint, stepSqueeze, type SqueezeEntry, type SqueezeProgress } from '../../systems/squeeze';
 import { CAMERA, CameraRig, ratFade, type CameraFrameInput, type CameraFrameState } from './cameraRig';
 import { PEEK, peekDebug, type PeekTarget } from './hidePeek';
+import type { BossFrameIn } from './bossCam';
 import { makeTailCollide } from './tailCollide';
 import { makeRatGround } from './ratGround';
 import { ClimbSurfaceDriver } from '../rat/spine/climbProfile';
@@ -3852,6 +3853,13 @@ export class PlayerSystem {
     if (this.input.pressed('squeak')) this.squeak(feet);
   }
 
+  /** P5-029: the interactable held now (a valve's turn) and where it is, or null (the boss camera probe). */
+  get holdAt(): { id: string; pos: Vec3Tuple } | null {
+    const pos = this.holdUse.active ? this.holdUse.pos : null;
+    const id = this.holdUse.id;
+    return pos && id ? { id, pos } : null;
+  }
+
   /** P5-027: a hold's start, progress and end for the debug read (`snapshot().hold`). */
   private holdShown: { id: string; k: number } | null = null;
   private holdEvent(ev: HoldEvent | null): void {
@@ -4576,6 +4584,16 @@ export class PlayerSystem {
     // P4-067: in a fight the rival Haru fights shares the frame (the soft lock's rat, else the nearest rival fighting him).
     const foeAt = this.cameraFoe(camFeet);
     const foe = foeAt ? { x: foeAt[0], y: foeAt[1], z: foeAt[2] } : null;
+    // P5-029: a boss fight frames Gonzo, the grunts near Haru and the danger (the region's), plus the valve Haru turns (a
+    // hold under way) and, swimming, the water's surface (the camera stays over it).
+    const bossAt = this.ctx?.cameraBoss?.([camFeet.x, camFeet.y, camFeet.z]) ?? null;
+    let boss: BossFrameIn | null = null;
+    if (bossAt) {
+      const hp = this.holdUse.active ? this.holdUse.pos : null;
+      const subjects = hp ? [...bossAt.subjects, { id: 'valve', x: hp[0], y: hp[1], z: hp[2], r: 0.08, w: 3, must: true }] : bossAt.subjects;
+      const swimY = this.mode === 'swim' ? (this.ctx?.waterSurface?.(feet.x, feet.z) ?? null) : null;
+      boss = { subjects, danger: bossAt.danger, swim: swimY };
+    }
     // P5-060: falling (off a jump, or walked off an edge) over deep water (floating depth), its surface: a fall into it beside
     // a low face keeps the rim lift (CAMERA.rim).
     let water: number | null = null;
@@ -4586,7 +4604,7 @@ export class PlayerSystem {
         if (floats(bedDepth(ws, down ? ws + 0.01 - down.toi : null))) water = ws;
       }
     }
-    return { feet: camFeet, sneak: this.sneaking, sprint: this.sprinting, squeeze: this.flatten, hide: this.tuck, rear: this.rear.up ? 1 : 0, ...(this.mode === 'swim' ? { swim: true } : {}), ...(water !== null ? { water } : {}), ...(sw ? { line: true } : {}), ...(follower ? { follower } : {}), ...(foe ? { foe } : {}), motion, follow: settings.camera.follow, facing: this.facing, tail, guide, ...(guideFrame ? { guideFrame } : {}), ...(tube || this.noseBack <= 0 ? {} : { bodyBack: this.noseBack }), ...(tube ? { tube } : {}), ...(avoid ? { avoid } : {}), ...(frame ? { frame, people } : {}), ...(rest ? { hideRest: rest } : {}) };
+    return { feet: camFeet, sneak: this.sneaking, sprint: this.sprinting, squeeze: this.flatten, hide: this.tuck, rear: this.rear.up ? 1 : 0, ...(this.mode === 'swim' ? { swim: true } : {}), ...(water !== null ? { water } : {}), ...(sw ? { line: true } : {}), ...(follower ? { follower } : {}), ...(foe ? { foe } : {}), ...(boss ? { boss } : {}), motion, follow: settings.camera.follow, facing: this.facing, tail, guide, ...(guideFrame ? { guideFrame } : {}), ...(tube || this.noseBack <= 0 ? {} : { bodyBack: this.noseBack }), ...(tube ? { tube } : {}), ...(avoid ? { avoid } : {}), ...(frame ? { frame, people } : {}), ...(rest ? { hideRest: rest } : {}) };
   }
 
   /** P4-055: the threat the hide peek frames (`ctx.threats`, within `PEEK.range`; an alerted one at half its distance), or null. */
