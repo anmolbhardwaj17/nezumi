@@ -99,6 +99,8 @@ export interface RivalSpec {
   down?: number;
   /** P5-011: never taken down by a sneak bite (a boss). Sentries never are (they stand on towers). */
   noTakedown?: boolean;
+  /** P5-028: its windups last at least this long (s): Gonzo's grunts (every strike in the boss fight telegraphed 0.8 s or more). */
+  minTell?: number;
 }
 
 /** What a rival reads of Haru each step. */
@@ -437,6 +439,8 @@ export class RivalRat implements FightTarget {
     this.ground = makeRatGround(env.physics, 0.3);
     this.anim.setGround(this.ground);
     this.brain = new FightBrain(spec.id, this.ratKind, group);
+    // P5-028: a boss fight's grunts telegraph longer (`RivalSpec.minTell`).
+    if (spec.minTell !== undefined) this.brain.minWindup = spec.minTell;
     this.home = [...spec.at];
     this.homeYaw = spec.yaw;
     const g = this.ground(spec.at[0], spec.at[2], spec.at[1] + 0.15);

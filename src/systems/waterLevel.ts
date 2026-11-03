@@ -28,6 +28,8 @@ export interface RisingWaterSpec {
   bed: number;
   /** Islands, any order (they are kept sorted by top). */
   islands: WaterIsland[];
+  /** P5-028: the room's water's slowest wading speed (`FlowZone.minSlow`); left out: the usual rule. */
+  minSlow?: number;
 }
 
 /** A rise: the level (m over `base`) goes from `from` to `to` linearly over `over` s. */
@@ -140,6 +142,6 @@ export class WaterLevel {
   zone(id = 'rising_water'): FlowZone | null {
     if (this.levelNow <= 1e-4) return null;
     const s = this.spec;
-    return { id, shape: { kind: 'box', min: [...s.box.min], max: [...s.box.max] }, floorY: s.bed, depth: this.surface - s.bed, dir: [1, 0], strength: 0 };
+    return { id, shape: { kind: 'box', min: [...s.box.min], max: [...s.box.max] }, floorY: s.bed, depth: this.surface - s.bed, dir: [1, 0], strength: 0, ...(s.minSlow !== undefined ? { minSlow: s.minSlow } : {}) };
   }
 }

@@ -396,6 +396,17 @@ export interface GameEvents {
   'arena:current': { on: boolean };
   'arena:sink': { id: string; order: number; depth: number };
   'arena:phase': { phase: number };
+  /**
+   * P5-028 the boss brain (`actors/boss/gonzoBrain.ts`): `boss:phase` a phase of the fight starts (`n` 1 to 3: each is a
+   * checkpoint; `retry` true when Haru was knocked out and the fight went back to its start); `boss:end` the fight is over
+   * (`won`: the current slammed him; the mission raises its finish cutscene).
+   */
+  'boss:phase': { id: string; n: number; retry: boolean };
+  'boss:end': { id: string; outcome: 'won' };
+  /** P5-028: the floor of an area changed (the arena's platforms sank or came back up): the rival nav grid is stale. */
+  'nav:changed': { why: string };
+  /** P5-095: one of Gonzo's strikes knocks Haru back (`dir` x, z unit; `dist` m over `sec` s): the charge and the slam. */
+  'gonzo:knock': { id: string; move: string; dir: [number, number]; dist: number; sec: number };
   /** P3-014: a rival says a bark: the CH2 line `CH2_bark_<archetype>_<state>` (dobu_grunt: alert, fight, hurt, lost, back_to_work). */
   'rival:bark': { id: string; archetype: string; state: string };
   /** P3-014: a rival cannot reach Haru: `why` too_big (only `gap`, a squeeze gap, leads to him) or no_path. */

@@ -80,13 +80,18 @@ export function createCombatHud(parent: HTMLElement, glyphs: GlyphSource): Comba
   let last: FightHud | null = null;
   let lessonShown: FightRowId | null = null;
 
+  /** P5-095: the guard row's text now (a boss hint replaces it). */
+  let hintText: string | null = null;
+
   function drawKeys(): void {
-    if (keyDrawn === glyphs.promptKey) return;
-    keyDrawn = glyphs.promptKey;
+    const key = `${glyphs.promptKey}|${hintText ?? ''}`;
+    if (keyDrawn === key) return;
+    keyDrawn = key;
     const b = glyphs.getBindings();
     for (const r of rows) {
-      renderPromptText(r.key, r.text, b, glyphs.promptDevice, glyphs.padFamily, 26);
-      r.label = promptTextLabel(r.text, b, glyphs.promptDevice, glyphs.padFamily);
+      const text = r.id === 'guard' && hintText ? hintText : r.text;
+      renderPromptText(r.key, text, b, glyphs.promptDevice, glyphs.padFamily, 26);
+      r.label = promptTextLabel(text, b, glyphs.promptDevice, glyphs.padFamily);
     }
   }
 
@@ -118,6 +123,7 @@ export function createCombatHud(parent: HTMLElement, glyphs: GlyphSource): Comba
     const stripOn = !fr.hidden && ((f?.on ?? false) || fr.lesson !== null);
     strip.hidden = !stripOn;
     if (stripOn) {
+      hintText = f?.hint?.text ?? null;
       drawKeys();
       const counter = f?.counter ?? false;
       strip.classList.toggle('counter', counter);
@@ -128,7 +134,8 @@ export function createCombatHud(parent: HTMLElement, glyphs: GlyphSource): Comba
         r.row.classList.toggle('lit', fr.lesson === r.id || (counter && r.id === 'lunge') || (r.id === 'block' && f?.guard === true));
         const tired = r.id === 'lunge' && f !== null && !f.lungeReady && !counter;
         r.row.classList.toggle('tired', tired);
-        r.subEl.textContent = tired ? 'too tired: get your breath back' : r.id === 'bite' && (f?.chain ?? 0) >= 2 ? 'next one finishes' : r.sub;
+        r.subEl.textContent = tired ? 'too tired: get your breath back' : r.id === 'bite' && (f?.chain ?? 0) >= 2 ? 'next one finishes' : r.id === 'guard' && f?.hint ? f.hint.sub : r.sub;
+        r.row.classList.toggle('boss-hint', r.id === 'guard' && !!f?.hint);
       }
       // Never on a subtitle: with a line up whose box reaches the strip's corner, the strip sits above the box.
       strip.style.bottom = '';

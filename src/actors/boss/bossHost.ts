@@ -8,10 +8,23 @@ import { isFacePreset } from '../rat';
 import type { BossHud } from '../../ui/hud/bossBar';
 import { GonzoActor, type GonzoEnv, type GonzoSpec } from './gonzoActor';
 import { maxTicks } from './gonzoHealth';
-import { GONZO_MOVES, type GonzoMove } from './tuning';
+import { GONZO_BRAIN, GONZO_MOVES, type GonzoMove } from './tuning';
+import { flatArena, type ArenaPose, type BossArena } from './bossArena';
+import { GONZO_GROUP, GonzoBrain } from './gonzoBrain';
+import { FightGroup } from '../dobu/fightBrain';
+import type { RivalSpec } from '../dobu/rival';
 
 /** Gonzo's names on the boss bar (STORY.md cast: Gonzo, 権三; the Japanese only while the word list has it). */
 export const GONZO_NAME = { en: 'Gonzo', ja: '権三' } as const;
+
+/** P5-028: the region's rival rats as the boss brain uses them (the grunts of phase 2 share his token). */
+export interface BossRivals {
+  group(id: string): FightGroup;
+  spawn(specs: readonly RivalSpec[]): ReadonlyArray<{ id: string }>;
+  callOff(ids?: readonly string[]): void;
+  remove(id?: string): void;
+  prepareGrid(near?: Vec3Tuple): number;
+}
 
 export interface BossHostEnv extends GonzoEnv {
   /** Joins a fight target to the region's list (Haru's bite and lunge); returns the remover. */
@@ -20,6 +33,12 @@ export interface BossHostEnv extends GonzoEnv {
   warm(objects: readonly THREE.Object3D[]): void;
   /** A region anchor's pose, or null. */
   anchor(name: string): { pos: Vec3Tuple; yaw: number } | null;
+  /** P5-028: the region's boss arena (`BuiltRegion.bossArena`), or null (combat_lab: a flat one round Gonzo). */
+  arena?(): BossArena | null;
+  /** P5-028: the region's rival system (made on first use), or null. */
+  rivals?(): BossRivals | null;
+  /** P5-028: Haru back at a phase start (placed, full pips, the knock out over). */
+  resetHaru?(p: ArenaPose): void;
 }
 
 /**
@@ -28,7 +47,10 @@ export interface BossHostEnv extends GonzoEnv {
  */
 export class BossHost {
   gonzo: GonzoActor | null = null;
+  /** P5-028: his brain while the boss fight runs (`startFight`). */
+  brain: GonzoBrain | null = null;
   private removeTarget: (() => void) | null = null;
+  private ownGroup: FightGroup | null = null;
 
   constructor(private readonly env: BossHostEnv) {}
 
@@ -50,7 +72,77 @@ export class BossHost {
     return this.spawnGonzo({ id: s.id, at: at.pos, yaw: at.yaw, ...(s.fight ? { fight: true } : {}) });
   }
 
+  /**
+   * P5-028: starts the boss fight (the brain) at a phase: 1 the arena intro, 2 or 3 a checkpoint start. Needs Gonzo spawned.
+   * `placeHaru` puts Haru at the phase's start too. Returns the brain, or null without Gonzo.
+   */
+  startFight(phase: 1 | 2 | 3 = 1, o: { placeHaru?: boolean } = {}): GonzoBrain | null {
+    const g = this.gonzo;
+    if (!g) return null;
+    this.stopFight();
+    const arena = this.env.arena?.() ?? flatArena({ cx: g.feet[0], cz: g.feet[2], r: 3.5, y: g.feet[1] });
+    const riv = this.env.rivals?.() ?? null;
+    // The grunts' nav grid now (the arena's area), not at the roar.
+    riv?.prepareGrid(arena.gruntDoors()[0]?.pos ?? g.feet);
+    const group = riv ? riv.group(GONZO_GROUP) : (this.ownGroup ??= new FightGroup(GONZO_GROUP));
+    let serial = 0;
+    const brain = new GonzoBrain(g, {
+      bus: this.env.bus,
+      arena,
+      foe: () => {
+        const f = this.env.foe();
+        return f ? { pos: f.pos, yaw: f.yaw, out: f.out } : null;
+      },
+      group,
+      ownsGroup: !riv,
+      summon: (doors) => {
+        if (!riv) return [];
+        serial++;
+        const specs: RivalSpec[] = doors.map((d, i) => ({ id: `gonzo_grunt_${serial}_${i + 1}`, kind: 'grunt', at: [...d.pos], yaw: d.yaw, group: GONZO_GROUP, aware: true, minTell: GONZO_BRAIN.minTell }));
+        return riv.spawn(specs).map((r) => r.id);
+      },
+      callOff: (ids) => riv?.callOff(ids),
+      removeRats: (ids) => {
+        for (const id of ids) riv?.remove(id);
+      },
+      resetHaru: (p) => this.env.resetHaru?.(p),
+    });
+    this.brain = brain;
+    brain.start(phase, o);
+    return brain;
+  }
+
+  stopFight(): void {
+    this.brain?.stop();
+    this.brain?.dispose();
+    this.brain = null;
+  }
+
+  /** P5-028: Haru knocked out while the boss fight runs: the brain puts the fight back to the phase's start (true). */
+  retryKnockout(): boolean {
+    return this.brain?.retry() ?? false;
+  }
+
+  /**
+   * P5-095: the fight strip's hint for his fight (the grunts' "Break his guard" does not fit him: he has no guard). `{key}`
+   * tokens are the device's glyphs. Null when his fight is not on.
+   */
+  hint(): { text: string; sub: string } | null {
+    const g = this.gonzo;
+    if (!g || !g.fightOn || !g.alive()) return null;
+    const b = this.brain;
+    const arena = b ? (this.env.arena?.() ?? null) : null;
+    const phase = b?.phase ?? 1;
+    if (phase === 3) {
+      if (arena && !arena.valveOpen('valve_b')) return { text: 'Hold {interact} at valve B', sub: 'the inflow makes a current' };
+      return { text: 'Block his bite in the current', sub: 'the water slams him' };
+    }
+    if (phase === 2 && arena && !arena.valveOpen('valve_a') && !arena.valveOpen('valve_b')) return { text: 'Hold {interact} at valve A', sub: 'the flood slows him' };
+    return { text: 'Bait his charge into a wall', sub: 'bite him while he is down' };
+  }
+
   removeGonzo(): void {
+    this.stopFight();
     this.removeTarget?.();
     this.removeTarget = null;
     this.gonzo?.dispose();
@@ -58,6 +150,8 @@ export class BossHost {
   }
 
   step(dt: number): void {
+    // P5-028: the brain picks before his body steps.
+    this.brain?.step(dt);
     this.gonzo?.step(dt);
   }
 
@@ -148,6 +242,19 @@ export class BossHost {
         break;
       case 'probe':
         return { ...g.probe(), info: g.info() };
+      // P5-028: the boss fight: `{op: 'brain', phase: 1|2|3, placeHaru}` starts his brain at a phase; `{op: 'brain', on: false}`
+      // stops it; `{op: 'retry'}` puts the fight back to the phase start (as a knock out does).
+      case 'brain': {
+        if (a['on'] === false) {
+          this.stopFight();
+          break;
+        }
+        const ph = a['phase'] === 2 ? 2 : a['phase'] === 3 ? 3 : 1;
+        this.startFight(ph, { placeHaru: a['placeHaru'] === true });
+        return { info: g.info(), brain: this.brain?.info() ?? null };
+      }
+      case 'retry':
+        return { retried: this.retryKnockout(), brain: this.brain?.info() ?? null };
       case 'seek': {
         const sec = typeof a['sec'] === 'number' ? Math.max(0, Math.min(10, a['sec'])) : 0;
         for (let t = 0; t < sec - 1e-9; t += 1 / 60) g.step(1 / 60);
@@ -157,6 +264,19 @@ export class BossHost {
         break;
     }
     return g.info();
+  }
+
+  /** P5-028 read only (`region('boss')`, the bot may read it): Gonzo, his brain, the arena's water and valves. */
+  read(): { gonzo: ReturnType<GonzoActor['info']>; brain: ReturnType<GonzoBrain['info']> | null; arena: { level: number; goal: number; valves: Record<string, boolean>; current: boolean } | null } | null {
+    const g = this.gonzo;
+    if (!g) return null;
+    const ar = this.env.arena?.() ?? null;
+    const info = g.info();
+    return {
+      gonzo: { ...info, log: [] },
+      brain: this.brain?.info() ?? null,
+      arena: ar ? { level: Math.round(ar.level() * 1000) / 1000, goal: Math.round(ar.waterGoal() * 1000) / 1000, valves: { valve_a: ar.valveOpen('valve_a'), valve_b: ar.valveOpen('valve_b') }, current: ar.current() } : null,
+    };
   }
 
   dispose(): void {

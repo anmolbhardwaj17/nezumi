@@ -42,6 +42,12 @@ export const ARENA_HAZ = {
   /** Phase 3's platforms: the first starts down `delay` s after the flood starts, the next `gap` s later, each over `over` s. */
   sink: { delay: 2.0, gap: 1.5, over: 2.5 },
   /**
+   * P5-028: phase 3's flood goes back down. Once it is up (the full level) with valve B open, the inflow's current carries it
+   * out of the outflow slot: `delay` s later the water falls to the wade over `over` s (from the full level), and Gonzo comes
+   * down into it (he never swims). Decisions 2026-11-03 (P5-028).
+   */
+  drain: { delay: 2.0, over: 6 },
+  /**
    * The slam: a staggered body is swept at the water's surge (it outruns the 0.9 m/s flow: a body off its feet in a rushing
    * channel), up to `speed` m/s at `accel`; caught only with the water `minLevel` deep and the feet on the low ring (`onFloor`
    * m over it). A carry stops after `maxCarry` m or `maxTime` s without a wall (a safety: the lane ends at the walkway's face).
@@ -239,6 +245,13 @@ export class ArenaHazards {
   current = false;
   /** Seconds into phase 3's flood (null before it). */
   phase3T: number | null = null;
+  /** P5-028: the level the water is going to (the last rise or drain started), else the level. */
+  goal = 0;
+  /** P5-028: phase 3's drain: seconds the full flood has stood with valve B open, and whether it has started. */
+  private drainWait = 0;
+  drained = false;
+  /** P5-028: phase 3's platforms all down (the rival nav grid is stale: `nav:changed` once). */
+  private sunkAll = false;
   readonly drops: number[] = PLATFORMS.map(() => 0);
   /** Turns started, opens, slams (the debug read). */
   readonly counts = { turns: 0, cancels: 0, opens: 0, sinks: 0, swept: 0, slams: 0 };
@@ -312,6 +325,7 @@ export class ArenaHazards {
   flood(to: number, over: number, why: string): RiseSpec | null {
     const r = floodRise(this.level, to, over);
     if (!r) return null;
+    this.goal = Math.max(this.goal, to);
     this.io.rise(r);
     this.io.emit('arena:flood', { level: to, over: Math.round(r.over * 1000) / 1000, why });
     return r;
@@ -350,7 +364,30 @@ export class ArenaHazards {
     if (this.phase3T !== null) {
       this.phase3T += dt;
       this.applySinks();
+      this.stepDrain(dt);
     }
+  }
+
+  /** P5-028: phase 3's full flood with valve B open drains back to the wade (`ARENA_HAZ.drain`). */
+  private stepDrain(dt: number): void {
+    if (this.drained || this.valves['valve_b'] !== 'open' || this.level < ARENA_HAZ.full.to - 0.005) {
+      if (!this.drained) this.drainWait = 0;
+      return;
+    }
+    this.drainWait += dt;
+    if (this.drainWait < ARENA_HAZ.drain.delay) return;
+    this.drained = true;
+    const to = ARENA_HAZ.low.to;
+    const over = Math.max(0.5, (ARENA_HAZ.drain.over * (this.level - to)) / Math.max(1e-6, ARENA_HAZ.full.to - to));
+    this.goal = to;
+    this.io.rise({ from: this.level, to, over });
+    this.io.emit('arena:flood', { level: to, over: Math.round(over * 1000) / 1000, why: 'drain' });
+    this.sfx('sfx_water_rush', [ARENA.cx + RING_WALK.r0 - 0.2, LOW_FLOOR + 0.1, ARENA.cz]);
+  }
+
+  /** P5-028: the hazards as they stand (a phase's checkpoint): which valves are open, the level, phase 3 under way. */
+  snapshot(): { valves: Record<string, boolean>; level: number; phase3: boolean } {
+    return { valves: Object.fromEntries(VALVES.map((v) => [v.id, this.valves[v.id] === 'open'])), level: Math.round(this.level * 10000) / 10000, phase3: this.phase3T !== null };
   }
 
   private applySinks(): void {
@@ -369,15 +406,25 @@ export class ArenaHazards {
       this.drops[i] = d;
       this.io.platform(p.id, d);
     });
+    // P5-028: every platform down: the rival nav grid no longer matches the floor.
+    if (!this.sunkAll && PLATFORMS.every((p, i) => (this.drops[i] ?? 0) >= p.sink - 1e-6)) {
+      this.sunkAll = true;
+      this.io.emit('nav:changed', { why: 'arena_sink' });
+    }
   }
 
   /** Puts the platforms back up and the sink clock off (staging). */
   resetPlatforms(): void {
+    const moved = this.drops.some((d) => d > 0);
     this.phase3T = null;
+    this.sunkAll = false;
+    this.drainWait = 0;
+    this.drained = false;
     PLATFORMS.forEach((p, i) => {
       this.drops[i] = 0;
       this.io.platform(p.id, 0);
     });
+    if (moved) this.io.emit('nav:changed', { why: 'arena_platforms' });
   }
 
   /** The current slam, per step after Gonzo's own step. */
@@ -410,7 +457,8 @@ export class ArenaHazards {
     if (r === 'wall') {
       this.carry = null;
       b.carry(false);
-      b.knockOut();
+      // The splash where his body met the wall (downstream of his feet by his body's half width).
+      b.knockOut([after[0] + (ARENA_FLOW.dir[0] / n) * 0.14, after[1], after[2] + (ARENA_FLOW.dir[1] / n) * 0.14]);
       this.counts.slams++;
       const carried = Math.round(c.carried * 1000) / 1000;
       this.lastSlam = { id: b.id, from: c.from, pos: [...after], carried, t: Math.round(c.t * 1000) / 1000 };
@@ -427,6 +475,11 @@ export class ArenaHazards {
     }
   }
 
+  /** P5-028: a level held from outside (a retry's checkpoint): the goal is that level. */
+  holdGoal(level: number): void {
+    this.goal = Math.max(0, level);
+  }
+
   /** Everything back to the dry room (staging): valves shut, current off, the platforms up. The water is the runtime's. */
   reset(): void {
     for (const v of VALVES) this.valves[v.id] = 'shut';
@@ -435,6 +488,7 @@ export class ArenaHazards {
     this.carry = null;
     this.openedAt.clear();
     this.lastSlam = null;
+    this.goal = 0;
   }
 
   info(): { valves: Record<string, ValveState>; level: number; current: boolean; phase3T: number | null; drops: number[]; counts: ArenaHazards['counts']; carrying: { id: string; carried: number; v: number } | null; lastSlam: ArenaHazards['lastSlam'] } {

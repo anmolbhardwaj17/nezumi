@@ -34,6 +34,11 @@ export interface FightHud {
   /** P5-012: the bottle-cap shield is the gadget in the slot (the strip's Block row shows), and its guard is up now. */
   shield?: boolean;
   guard?: boolean;
+  /**
+   * P5-095: a boss fight's own hint in place of the guard row (Gonzo has no guard: "Bait his charge into a wall"); `{action}`
+   * glyph tokens as the rows. Null or left out: the guard row as it is.
+   */
+  hint?: { text: string; sub: string } | null;
 }
 
 /** Rivals within `show` m get pips; a hunting one within `near` m (or an open fight) puts the strip up. */

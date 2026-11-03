@@ -1,3 +1,4 @@
+import type { BossArena } from '../actors/boss/bossArena';
 import type { CrowdLane } from '../systems/crowd';
 import type * as THREE from 'three';
 import type { Practical } from '../render/materials';
@@ -167,7 +168,8 @@ export interface BossBody {
   /** Moves the feet by (dx, dz) along the floor: `wall` when his body meets a wall first (he stops against it). */
   shove(dx: number, dz: number): 'moved' | 'wall' | 'blocked';
   /** Knocked out against the wall (the fall: beaten). */
-  knockOut(): void;
+  /** `at`: where he met the wall (the impact's splash; P5-028). */
+  knockOut(at?: Vec3Tuple): void;
 }
 
 /**
@@ -287,6 +289,14 @@ export interface BuiltRegion {
    * first rival spawn). Left out: a 16 m square round the first spawn.
    */
   ratNav?: { min: [number, number]; max: [number, number] };
+  /**
+   * P5-028: more rat nav areas (x, z corners, the floor height and how high over it the grid looks for a surface): a rival
+   * spawned inside one gets the grid of that area (the storm drains arena, away from the reach and the fortress of `ratNav`).
+   * One grid at a time: a spawn in another area rebuilds it there.
+   */
+  ratNavAreas?: ReadonlyArray<{ id: string; min: [number, number]; max: [number, number]; floorY: number; top: number }>;
+  /** P5-028: the boss arena Gonzo's brain fights in (`actors/boss/bossArena.ts`): the storm drains arena. */
+  bossArena?: BossArena;
   /**
    * P3-015: authored rival runs by name (a thief's scripted route: points with `move` run, hop or drop, `actors/dobu/chase.ts`),
    * used by `region('rivals', {op: 'spawn', rats: [{run: '<name>'}]})` and missions.

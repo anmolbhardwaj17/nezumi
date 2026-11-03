@@ -135,6 +135,8 @@ export interface HudPlayer {
   health?: { pips: number; max: number; fight?: boolean };
   /** P4-004 slow gnaw: the delicate gnawable in reach or in the teeth (its progress and tear meter): two bars at its prompt. */
   gnawMeter?: { id: string; progress: number; tear: number; torn: boolean } | null;
+  /** P5-028: a hold to use under way (a valve wheel): its interactable and progress (0..1): one bar on its prompt. */
+  hold?: { id: string; k: number } | null;
 }
 
 /** An objective shown without a mission (debug `ui('demoObjective')`, and review shots in regions that have no mission yet). */
@@ -276,6 +278,29 @@ function drawGnawMeter(pill: HTMLElement | null, m: { progress: number; tear: nu
   if (te) te.style.width = pct(m.tear);
   box.classList.toggle('hot', m.tear >= 0.7);
   return { progress: Math.round(m.progress * 1000) / 1000, tear: Math.round(m.tear * 1000) / 1000 };
+}
+
+/**
+ * P5-028: a hold to use's progress bar on its prompt pill (a valve's 3 s turn), filling left to right; null takes it off.
+ * Returns what it shows (the HUD's describe).
+ */
+function drawHoldMeter(pill: HTMLElement | null, k: number | null): number | null {
+  const old = pill?.querySelector<HTMLElement>('.hud-hold-meter') ?? null;
+  if (!pill || k === null) {
+    old?.remove();
+    return null;
+  }
+  let box = old;
+  if (!box) {
+    box = el('div', 'hud-gnaw-meter hud-hold-meter');
+    const row = el('div', 'hud-gnaw-bar hud-gnaw-progress');
+    row.append(el('div', 'hud-gnaw-fill'));
+    box.append(row);
+    pill.append(box);
+  }
+  const fill = box.querySelector<HTMLElement>('.hud-gnaw-fill');
+  if (fill) fill.style.width = `${Math.round(Math.min(1, Math.max(0, k)) * 1000) / 10}%`;
+  return Math.round(k * 1000) / 1000;
 }
 
 export function createHud(parent: HTMLElement, src: HudSource): Hud {
@@ -465,6 +490,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
   let promptLifted = false;
   /** P4-004: the slow gnaw meter drawn now (progress and tear), or null. */
   let gnawMeterShown: { progress: number; tear: number } | null = null;
+  let holdMeterShown: number | null = null;
   let toastLowered = false;
   let pulse = { r: 0, age: 9 };
   let focus: { id: string; verb: string; pos: Vec3Tuple; action: 'interact' | 'gnaw' | 'gadget' | 'jump' | 'attack' } | null = null;
@@ -1229,6 +1255,9 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     // P4-004: a delicate gnawable's two bar meter (progress, tear) on its Gnaw prompt.
     const gm = (p as HudPlayer).gnawMeter ?? null;
     gnawMeterShown = drawGnawMeter(prompt.hidden ? null : (prompt.firstElementChild as HTMLElement | null), gm && action === 'gnaw' && focus?.id === `gnaw:${gm.id}` ? gm : null);
+    // P5-028: a hold to use (a valve wheel) fills a bar on its prompt while interact is held.
+    const hd = (p as HudPlayer).hold ?? null;
+    holdMeterShown = drawHoldMeter(prompt.hidden ? null : (prompt.firstElementChild as HTMLElement | null), hd && focus?.id === hd.id ? hd.k : null);
 
     // Objective marker (can be turned off in the settings).
     const free = demo || facts?.id ? null : (src.freeTarget?.() ?? null);
@@ -1460,6 +1489,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
         staminaCost: costShown,
         promptLifted,
         gnawMeter: gnawMeterShown,
+        holdMeter: holdMeterShown,
         toastHigh: toastLowered,
         // The rat's screen box this frame and every visible HUD element on it (must stay empty).
         ratBox: ratRect ? [ratRect.x0, ratRect.y0, ratRect.x1, ratRect.y1].map((v) => Math.round(v)) : null,

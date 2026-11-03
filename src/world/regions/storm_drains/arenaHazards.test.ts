@@ -279,3 +279,49 @@ describe('P5-027 the arena hazards (world side of the Gonzo fight)', () => {
     expect(valveGuide(feet, [], () => false)).toBeNull();
   });
 });
+
+describe('P5-028 phase 3 drain, snapshot and the arena wade', () => {
+  it('the full flood with valve B open drains to the wade (Gonzo comes down into it); without B it stays up', () => {
+    const r = rig();
+    r.hz.phase(3);
+    r.run(ARENA_HAZ.full.over + 0.1);
+    expect(r.hz.level).toBeCloseTo(ARENA_WATER.full, 3);
+    // Valve B shut: it holds.
+    r.run(4);
+    expect(r.hz.level).toBeCloseTo(ARENA_WATER.full, 3);
+    expect(r.hz.goal).toBeCloseTo(ARENA_WATER.full, 3);
+    r.hz.open('valve_b', [0, 0.6, 0]);
+    r.run(ARENA_HAZ.drain.delay - 0.1);
+    expect(r.hz.drained).toBe(false);
+    r.run(0.2);
+    expect(r.hz.drained).toBe(true);
+    expect(r.hz.goal).toBeCloseTo(ARENA_WATER.low, 6);
+    const fl = r.ev.filter((e) => e.type === 'arena:flood').map((e) => e.data as { why: string; level: number; over: number });
+    expect(fl.at(-1)).toEqual({ level: ARENA_WATER.low, over: ARENA_HAZ.drain.over, why: 'drain' });
+    r.run(ARENA_HAZ.drain.over + 0.1);
+    expect(r.hz.level).toBeCloseTo(ARENA_WATER.low, 3);
+    // The platforms all down: the rival nav grid is stale (once).
+    expect(r.ev.filter((e) => e.type === 'nav:changed')).toHaveLength(1);
+  });
+
+  it('the snapshot keeps the open valves, the level and phase 3 (a retry restores them)', () => {
+    const r = rig();
+    r.hz.open('valve_a', [0, 0.6, 0]);
+    r.run(ARENA_HAZ.low.over + 0.1);
+    expect(r.hz.snapshot()).toEqual({ valves: { valve_a: true, valve_b: false }, level: ARENA_WATER.low, phase3: false });
+    r.hz.phase(3);
+    expect(r.hz.snapshot().phase3).toBe(true);
+  });
+
+  it('Haru wades the arena flood at x0.8 (the region rule); other shallow water keeps WATER.minSlow', () => {
+    const wl = new WaterLevel(ARENA_RISING);
+    wl.hold(ARENA_WATER.low);
+    const z = wl.zone('arena');
+    expect(z).not.toBeNull();
+    const feet: Vec3Tuple = [ARENA.cx + 1, LOW_FLOOR, ARENA.cz + 1];
+    const s = sampleWater(z ? [z] : [], feet);
+    expect(s?.slow).toBeCloseTo(0.8, 6);
+    const plain = sampleWater([{ ...(z as NonNullable<typeof z>), minSlow: undefined }], feet);
+    expect(plain?.slow).toBeCloseTo(0.35, 6);
+  });
+});

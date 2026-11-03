@@ -19,7 +19,7 @@ export interface AutopilotDebug {
    * Read only: `anchorPos {name}`, `cameraYaw`, `aiState {id?}` (every guard: position, gaze yaw, state, meter, cone) and
    * `moveMetrics {start | stop}` (the movement probe: records the player every fixed step and summarises it).
    */
-  region(cmd: 'anchorPos' | 'cameraYaw' | 'aiState' | 'moveMetrics' | 'escort' | 'rivals' | 'cctv' | 'pupLine' | 'gadget' | 'swing' | 'crows' | 'slide' | 'gusts' | 'kitten' | 'shiro' | 'tail' | 'crowd' | 'rafts' | 'camp' | 'kobanStaff' | 'ally' | 'marketCat', args?: unknown): unknown;
+  region(cmd: 'anchorPos' | 'cameraYaw' | 'aiState' | 'moveMetrics' | 'escort' | 'rivals' | 'cctv' | 'pupLine' | 'gadget' | 'swing' | 'crows' | 'slide' | 'gusts' | 'kitten' | 'shiro' | 'tail' | 'crowd' | 'rafts' | 'camp' | 'kobanStaff' | 'ally' | 'marketCat' | 'boss', args?: unknown): unknown;
   /** Read only: `state`. */
   mission(cmd: 'state'): MissionFacts;
   timeScale(n: number): void;

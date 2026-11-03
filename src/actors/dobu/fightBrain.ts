@@ -103,8 +103,8 @@ export interface BrainIntent {
   want: number;
 }
 
-const phaseLen = (p: FightPhase, a: AttackKind | null, hit: boolean, stagger: number): number => {
-  if (p === 'windup') return a === 'lunge' ? DOBU.lunge.windup : DOBU.bite.windup;
+const phaseLen = (p: FightPhase, a: AttackKind | null, hit: boolean, stagger: number, minWindup = 0): number => {
+  if (p === 'windup') return Math.max(minWindup, a === 'lunge' ? DOBU.lunge.windup : DOBU.bite.windup);
   if (p === 'strike') return a === 'lunge' ? DOBU.lunge.dash : DOBU.bite.strike;
   if (p === 'recover') return a === 'lunge' ? (hit ? DOBU.lunge.recoverHit : DOBU.lunge.recoverMiss) : DOBU.bite.recover;
   if (p === 'stagger') return stagger;
@@ -128,6 +128,11 @@ export class FightBrain {
   private n = 0;
   /** Seconds this rat has held the token without winding up. */
   private holdT = 0;
+  /**
+   * P5-028: the shortest windup (s). 0 keeps the P3-014 telegraphs (0.35 s bite, 0.6 s lunge); Gonzo's grunts hold theirs 0.8 s
+   * (the boss fight's fairness rule: every strike telegraphed 0.8 s or more). The red flash stays the windup's last 0.35 s.
+   */
+  minWindup = 0;
   private readonly seed: number;
   private lastDt = 1 / 60;
 
@@ -168,7 +173,7 @@ export class FightBrain {
 
   /** Seconds until the strike starts (in the windup), else null: what a player reads off the telegraph. */
   get strikeIn(): number | null {
-    return this.phase === 'windup' ? Math.max(0, phaseLen('windup', this.attack, false, 0) - this.t) : null;
+    return this.phase === 'windup' ? Math.max(0, phaseLen('windup', this.attack, false, 0, this.minWindup) - this.t) : null;
   }
 
   private go(to: FightPhase, events: BrainEvent[]): void {
@@ -277,7 +282,7 @@ export class FightBrain {
     const d = inp.dist;
     const F = DOBU.fight;
     // Timed phases run out first.
-    const len = phaseLen(this.phase, this.attack, this.hit, this.staggerLen);
+    const len = phaseLen(this.phase, this.attack, this.hit, this.staggerLen, this.minWindup);
     if (this.t >= len - 1e-9) {
       if (this.phase === 'windup') {
         this.go('strike', events);

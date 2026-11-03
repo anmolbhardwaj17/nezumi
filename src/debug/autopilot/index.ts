@@ -3,6 +3,7 @@ import type { MissionFacts } from '../../missions/runtime/mission';
 import type { NezumiApi } from '../api';
 import { cookBot, type CookBotResult } from './cook';
 import { fightBot, type FightBotOptions, type FightBotResult } from './fightBot';
+import { gonzoBot, type GonzoBotOptions, type GonzoBotResult } from './gonzoBot';
 import { Pilot, type PilotDeps } from './runner';
 import type { AutopilotDebug, AutopilotOptions, AutopilotResult } from './types';
 
@@ -32,7 +33,7 @@ export * from './steps';
 // rhythm a player learns by watching): never passed any argument (its `hold` and `clock` stage the schedule).
 // ally (P5-024) is Ginko's read only snapshot (her state, order, pips, place) and marketCat (P5-024) the hired market cats'
 // (state, place): never passed any argument (their ops spawn, order, distract, pin and ambush stage them).
-const READ_REGION = new Set(['anchorPos', 'cameraYaw', 'aiState', 'moveMetrics', 'escort', 'rivals', 'cctv', 'pupLine', 'gadget', 'swing', 'crows', 'slide', 'gusts', 'kitten', 'shiro', 'tail', 'crowd', 'rafts', 'camp', 'kobanStaff', 'ally', 'marketCat']);
+const READ_REGION = new Set(['anchorPos', 'cameraYaw', 'aiState', 'moveMetrics', 'escort', 'rivals', 'cctv', 'pupLine', 'gadget', 'swing', 'crows', 'slide', 'gusts', 'kitten', 'shiro', 'tail', 'crowd', 'rafts', 'camp', 'kobanStaff', 'ally', 'marketCat', 'boss']);
 
 /**
  * Hands the autopilot a restricted view of the debug API: the real input action layer plus read only state.
@@ -48,7 +49,7 @@ export function makeSafeDebug(d: NezumiApi['debug']): AutopilotDebug {
       if (!READ_REGION.has(cmd)) throw new Error(`autopilot may not call region command ${cmd}`);
       const op = (args as { op?: unknown } | undefined)?.op;
       if ((cmd === 'escort' || cmd === 'rivals' || cmd === 'pupLine' || cmd === 'crows' || cmd === 'kitten' || cmd === 'crowd') && op !== undefined && op !== 'info') throw new Error(`autopilot may not call region ${cmd} op ${String(op)}`);
-      if (cmd === 'gadget' || cmd === 'swing' || cmd === 'slide' || cmd === 'gusts' || cmd === 'shiro' || cmd === 'tail' || cmd === 'rafts' || cmd === 'camp' || cmd === 'kobanStaff' || cmd === 'ally' || cmd === 'marketCat') return d.region(cmd, {});
+      if (cmd === 'gadget' || cmd === 'swing' || cmd === 'slide' || cmd === 'gusts' || cmd === 'shiro' || cmd === 'tail' || cmd === 'rafts' || cmd === 'camp' || cmd === 'kobanStaff' || cmd === 'ally' || cmd === 'marketCat' || cmd === 'boss') return d.region(cmd, {});
       if (cmd === 'cctv') {
         const id = (args as { id?: unknown } | undefined)?.id;
         return d.region(cmd, typeof id === 'string' ? { id } : {});
@@ -87,6 +88,11 @@ export async function runCookBot(debug: NezumiApi['debug'], grade: 'S' | 'A' | '
  */
 export async function runFightBot(debug: NezumiApi['debug'], opts: FightBotOptions = {}): Promise<FightBotResult> {
   return fightBot(makeSafeDebug(debug), opts, (n: number) => debug.frames(n), () => debug.clock().t);
+}
+
+/** P5-028 `debug.gonzoBot(opts)`: the scripted boss bot plays one phase of Gonzo's fight (input only). */
+export async function runGonzoBot(debug: NezumiApi['debug'], opts: GonzoBotOptions): Promise<GonzoBotResult> {
+  return gonzoBot(makeSafeDebug(debug), opts, (n: number) => debug.frames(n), () => debug.clock().t);
 }
 
 /** `debug.autopilot(id, opts)`: plays the mission's solution script and reports whether it completed. */

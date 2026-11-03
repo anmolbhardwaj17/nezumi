@@ -285,6 +285,12 @@ export interface NezumiApi {
      * is knocked out or `timeout` sim s (default 60) ran out; quotes the sim time, pips left and the presses.
      */
     fightBot(opts?: { timeout?: number }): Promise<{ ok: boolean; reason?: string; sim: number; pips: number | null; max: number | null; beaten: number; dodges: number; lunges: number; bites: number; log: string[] }>;
+    /**
+     * P5-028: the scripted boss bot (`src/debug/autopilot/gonzoBot.ts`, input only): plays one phase of Gonzo's fight (the
+     * brain started with `region('gonzo', {op: 'brain', phase})`); `profile` skilled or novice; `untilRetry` ends at the first
+     * retry after a knock out. Quotes the sim time, pips lost, knock outs, retries and the presses.
+     */
+    gonzoBot(opts: import('./autopilot/gonzoBot').GonzoBotOptions): Promise<import('./autopilot/gonzoBot').GonzoBotResult>;
     cook(opts: { grade: 'S' | 'A' | 'B' | 'C'; waitOpen?: number }): Promise<{ ok: boolean; grade: string | null; score: number | null; steps: Array<{ kind: string; score: number; grade: string }>; frames: number; reason?: string }>;
   };
 }
@@ -457,6 +463,7 @@ export function installDebugApi(host: DebugHost, version: string): NezumiApi {
       autopilot: async (id, opts) => (await import('./autopilot')).runAutopilot(api.debug, id, opts),
       cook: async (opts) => (await import('./autopilot')).runCookBot(api.debug, opts.grade, opts.waitOpen !== undefined ? { waitOpen: opts.waitOpen } : {}),
       fightBot: async (opts) => (await import('./autopilot')).runFightBot(api.debug, opts ?? {}),
+      gonzoBot: async (opts) => (await import('./autopilot')).runGonzoBot(api.debug, opts),
     },
   };
   window.__nezumi = api;

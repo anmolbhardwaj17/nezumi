@@ -582,6 +582,9 @@ html[data-sub-size='large'] { --sub-size: 27px; }
 .hud-gnaw-tear .hud-gnaw-fill { background: var(--lantern-red); }
 .hud-gnaw-meter.hot { border-color: #e0574a; box-shadow: 0 0 10px rgba(224, 87, 74, 0.45); }
 .hud-gnaw-meter.hot .hud-gnaw-tear .hud-gnaw-fill { background: #ff6a52; }
+/* P5-028: a hold to use (a valve's 3 s turn): one gold bar over its prompt. */
+.hud-hold-meter .hud-gnaw-bar { height: 6px; }
+.hud-hold-meter .hud-gnaw-progress .hud-gnaw-fill { background: var(--gold, #d8b25a); }
 
 .hud-rings { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .hud-stamina .back { fill: rgba(11, 14, 20, 0.62); stroke: rgba(46, 230, 214, 0.28); stroke-width: 1; }

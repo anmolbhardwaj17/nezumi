@@ -312,4 +312,130 @@ if (C.case === 'hits') {
   return { ok: true, log };
 }
 
+if (C.case === 'push') {
+  // P5-095: Haru cannot walk through Gonzo (pushed out of his body), his charge and slam knock Haru back, and the fight strip
+  // shows a Gonzo hint (he has no guard). FAILS when Haru's feet get inside his body capsule, a pip lost to the charge or the
+  // slam moves Haru less than 0.25 m away from him, there is no gonzo:knock, or the strip says "guard".
+  D.hud(true);
+  D.region('aiCones', { on: false });
+  await S.freshStart('arena', 0.5);
+  D.region('health', { refill: true });
+  const me0 = D.state().player;
+  const f0 = fwdOf(me0.yaw);
+  const res = {};
+  const stickTo = (to, k = 1) => {
+    const cy = D.region('cameraYaw');
+    const p = D.state().player.pos;
+    const dx = to[0] - p[0];
+    const dz = to[2] - p[2];
+    const l = Math.hypot(dx, dz) || 1;
+    return [((dx * -Math.cos(cy) + dz * Math.sin(cy)) / l) * k, ((dx * Math.sin(cy) + dz * Math.cos(cy)) / l) * k];
+  };
+  /** Haru's feet and head (0.09 m ahead) from Gonzo's spine (the body capsule: 0.12 m behind his feet to 0.12 m ahead), flat. */
+  const spineDist = () => {
+    const g = G();
+    const pl = D.state().player;
+    const fx = Math.sin(g.yaw);
+    const fz = Math.cos(g.yaw);
+    const ax = g.pos[0] - fx * 0.12;
+    const az = g.pos[2] - fz * 0.12;
+    const from = (p) => {
+      const u = Math.max(0, Math.min(0.24, (p[0] - ax) * fx + (p[2] - az) * fz));
+      return Math.hypot(p[0] - (ax + fx * u), p[2] - (az + fz * u));
+    };
+    const head = add(pl.pos, fwdOf(pl.yaw), 0.09);
+    return Math.min(from(pl.pos), from(head));
+  };
+  // 1. Haru walks into his flank for 1.5 s: pushed out, never inside (0.125 m: his flank 0.09 + Haru 0.035).
+  const flankAt = add(me0.pos, f0, 0.75);
+  G({ op: 'spawn', at: flankAt, yaw: me0.yaw + Math.PI / 2, fight: true });
+  await S.waitSim(0.5);
+  const push0 = D.region('boss').pushes;
+  let minD = Infinity;
+  const t1 = now();
+  while (now() - t1 < 1.5) {
+    D.input('move', stickTo(G().pos, 0.8));
+    await S.frames(1);
+    minD = Math.min(minD, spineDist());
+  }
+  await S.shot('gonzo_push_flank');
+  D.input('move', [0, 0]);
+  res.flank = { minFromSpine: Math.round(minD * 1000) / 1000, pushes: D.region('boss').pushes - push0, haru: D.state().player.pos.map((v) => Math.round(v * 100) / 100), gonzo: G().pos };
+  note(`push out: ${JSON.stringify(res.flank)}`);
+  if (res.flank.pushes < 1) return fail('Haru was never pushed out of his body', { res });
+  if (minD < 0.125 - 0.02) return fail(`Haru's feet got ${res.flank.minFromSpine} m from his spine (inside his body)`, { res });
+  // The side view of the contact: Haru at his flank, not in it.
+  {
+    const g = G();
+    const p = D.state().player.pos;
+    const mid = [(g.pos[0] + p[0]) / 2, 0, (g.pos[2] + p[2]) / 2];
+    // Square to the line from Haru to him: both bodies side on, the gap between them in view.
+    const lx = g.pos[0] - p[0];
+    const lz = g.pos[2] - p[2];
+    const ll = Math.hypot(lx, lz) || 1;
+    const side = [-lz / ll, 0, lx / ll];
+    D.hud(false);
+    D.setCamera({ pos: add(add(mid, side, 0.7), [0, 1, 0], 0.22), target: add(mid, [0, 1, 0], 0.06) });
+    await S.shot('gonzo_push_flank_side');
+    D.hud(true);
+  }
+  // 2. The charge: Gonzo 1.7 m in front facing Haru; Haru stands; the run knocks him back.
+  G({ op: 'remove' });
+  await S.freshStart('arena', 0.5);
+  D.region('health', { refill: true });
+  const me = D.state().player;
+  const f = fwdOf(me.yaw);
+  G({ op: 'spawn', at: add(me.pos, f, 1.7), yaw: me.yaw + Math.PI, fight: true });
+  await S.waitSim(0.4);
+  let m0 = D.events().at(-1)?.t ?? 0;
+  const before = D.state().player.pos;
+  G({ op: 'move', move: 'charge' });
+  await S.until('the charge knocks Haru', () => D.events().some((e) => e.t > m0 && e.type === 'gonzo:knock'), 3);
+  const k1 = D.events().filter((e) => e.t > m0 && e.type === 'gonzo:knock')[0].data;
+  await S.waitSim(0.12);
+  await S.shot('gonzo_push_charge_knock');
+  await S.waitSim(0.3);
+  const after = D.state().player.pos;
+  const moved = Math.hypot(after[0] - before[0], after[2] - before[2]);
+  res.charge = { knock: k1, moved: Math.round(moved * 1000) / 1000, hurt: D.events().filter((e) => e.t > m0 && e.type === 'player:hurt').map((e) => e.data.source) };
+  note(`charge knock: ${JSON.stringify(res.charge)}`);
+  if (k1.move !== 'charge' || moved < 0.25) return fail(`the charge moved Haru ${res.charge.moved} m`, { res });
+  // 3. The slam: Gonzo 0.7 m in front facing Haru; the ring knocks him back out from the paw.
+  G({ op: 'remove' });
+  await S.freshStart('arena', 0.5);
+  D.region('health', { refill: true });
+  const me2 = D.state().player;
+  const f2 = fwdOf(me2.yaw);
+  G({ op: 'spawn', at: add(me2.pos, f2, 0.7), yaw: me2.yaw + Math.PI, fight: true });
+  await S.waitSim(0.4);
+  m0 = D.events().at(-1)?.t ?? 0;
+  const before2 = D.state().player.pos;
+  G({ op: 'move', move: 'slam' });
+  await S.until('the slam knocks Haru', () => D.events().some((e) => e.t > m0 && e.type === 'gonzo:knock'), 3);
+  const k2 = D.events().filter((e) => e.t > m0 && e.type === 'gonzo:knock')[0].data;
+  await S.waitSim(0.1);
+  await S.shot('gonzo_push_slam_knock');
+  await S.waitSim(0.3);
+  const after2 = D.state().player.pos;
+  const g2 = G().pos;
+  const moved2 = Math.hypot(after2[0] - before2[0], after2[2] - before2[2]);
+  const out2 = Math.hypot(after2[0] - g2[0], after2[2] - g2[2]) - Math.hypot(before2[0] - g2[0], before2[2] - g2[2]);
+  res.slam = { knock: k2, moved: Math.round(moved2 * 1000) / 1000, outward: Math.round(out2 * 1000) / 1000 };
+  note(`slam knock: ${JSON.stringify(res.slam)}`);
+  if (k2.move !== 'slam' || moved2 < 0.25 || out2 < 0.2) return fail(`the slam moved Haru ${res.slam.moved} m (${res.slam.outward} m away from him)`, { res });
+  // 4. The fight strip in his fight: a Gonzo hint in place of "Break his guard".
+  G({ op: 'idle' });
+  await S.waitSim(0.6);
+  const strip = (D.ui('state').hud.fight || {}).strip;
+  res.strip = strip ? strip.rows.map((r) => `${r.id}: ${r.label} / ${r.sub}`) : null;
+  note(`strip: ${JSON.stringify(res.strip)}`);
+  await S.shot('gonzo_strip_hint');
+  if (!strip) return fail('no fight strip in his fight', { res });
+  // The row id stays `guard` (the strip's slot); its words must not.
+  if (strip.rows.some((r) => /guard/i.test(`${r.label} ${r.sub}`))) return fail(`the strip still talks of a guard: ${JSON.stringify(res.strip)}`, { res });
+  if (!res.strip.some((r) => r.includes('Bait his charge into a wall'))) return fail(`no Gonzo hint on the strip: ${JSON.stringify(res.strip)}`, { res });
+  G({ op: 'remove' });
+  return { ok: true, res, log };
+}
+
 return fail(`unknown case ${C.case}`);

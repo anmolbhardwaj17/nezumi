@@ -26,8 +26,9 @@ import { buildFort } from './fort';
 import { FORT_ANCHORS, FORT_CULL, fortDrawnFrom, LEDGER_ROOM } from './fortLayout';
 import { DrainStaging } from './staging';
 import { buildArena } from './arena';
-import { ARENA, ARENA_ANCHORS, ARENA_CULL, ARENA_CUT_CAMS, ARENA_RISING, ARENA_WATER, arenaCurrentZone, arenaDrawnFrom, arenaPoint, inArena, LOW_FLOOR as LOW_FLOOR_ARENA, PLATFORM, PLATFORMS, platformAt, platformGaps, valvePrompt, VALVES } from './arenaLayout';
+import { ARENA, ARENA_ANCHORS, ARENA_CULL, ARENA_CUT_CAMS, ARENA_FLOW, ARENA_RISING, ARENA_WATER, arenaCurrentZone, arenaDrawnFrom, arenaPoint, inArena, LOW_FLOOR as LOW_FLOOR_ARENA, PLATFORM, PLATFORMS, JUNK_PILES, platformAt, platformGaps, RAMPS, RING_WALK, valvePrompt, VALVES } from './arenaLayout';
 import { actorMul, ARENA_HAZ, ArenaHazards, valveGuide, VALVE_CAM } from './arenaHazards';
+import { makeGonzoArena } from './gonzoArena';
 import type { Vec3Tuple } from '../../../core/events';
 import type { RegionPhysicsApi } from '../../region';
 import {
@@ -690,6 +691,26 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     else if (kind === 'cancel') hazards.turnCancel(id, k);
     else hazards.open(id, valvePos(id));
   });
+  // P5-028: the arena as Gonzo's brain sees it; a retry puts the hazards back as the phase's start had them.
+  const bossArena = makeGonzoArena({
+    hazards,
+    restore: (snap) => {
+      hazards.reset();
+      for (const v of VALVES) arena.setValveOpen(v.id, false);
+      physApi?.bus.emit('water:rise', { hold: snap.level });
+      hazards.setLevel(snap.level);
+      hazards.holdGoal(snap.level);
+      for (const v of VALVES) {
+        if (!snap.valves[v.id]) continue;
+        hazards.valves[v.id] = 'open';
+        arena.setValveOpen(v.id, true);
+        if (v.id === 'valve_b') hazards.setCurrent(true);
+      }
+      // An open valve's flood finishes rising (a retry from a phase start caught mid rise).
+      if (snap.valves['valve_a'] || snap.valves['valve_b']) hazards.flood(ARENA_HAZ.low.to, ARENA_HAZ.low.over, 'retry');
+      if (snap.phase3) hazards.phase(3, 'retry');
+    },
+  });
   // The AI rats near Haru (the valve camera leans toward them), the last step's.
   let rats: readonly Vec3Tuple[] = [];
   let bossFeet: Vec3Tuple | null = null;
@@ -972,6 +993,9 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     },
     campSpawns: [...reach.campSpawns, ...fort.campSpawns],
     ratNav: { min: [REACH.x0, LEDGER_ROOM.z0], max: [REACH.x1, CHAMBER.r] },
+    // P5-028: the arena's own rat nav area (the low ring, the ramps and the walkway; the platforms over 0.85 are left out).
+    ratNavAreas: [{ id: 'arena', min: [ARENA.cx - ARENA.r - 0.1, ARENA.cz - ARENA.r - 0.1], max: [ARENA.cx + ARENA.r + 0.1, ARENA.cz + ARENA.r + 0.1], floorY: LOW_FLOOR_ARENA, top: 0.85 }],
+    bossArena,
     groundY: WATER.y,
     indoor: true,
     env: 'interior',
@@ -1087,6 +1111,18 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
           }),
           platforms: PLATFORMS.map((p) => ({ id: p.id, top: p.top, y: +(arena.platforms.get(p.id)?.position.y ?? 0).toFixed(3), sink: p.sink })),
           gaps: platformGaps().map((g) => ({ ...g, gap: +g.gap.toFixed(3), rise: +g.rise.toFixed(3) })),
+          // P5-028: what a fight bot needs of the room (the walkway, its span, the ramps' feet and tops, the current's lane).
+          walk: { r0: RING_WALK.r0, r1: RING_WALK.r1, top: RING_WALK.top, a0: RING_WALK.a0, a1: RING_WALK.a1 },
+          ramps: RAMPS.map((rp) => {
+            const [fx, fz] = arenaPoint(rp.rIn - 0.35, rp.a);
+            const [tx, tz] = arenaPoint(RING_WALK.r0 + 0.3, rp.a);
+            return { id: rp.id, a: rp.a, foot: [+fx.toFixed(3), LOW_FLOOR_ARENA, +fz.toFixed(3)], top: [+tx.toFixed(3), RING_WALK.top, +tz.toFixed(3)] };
+          }),
+          lane: { min: [...ARENA_FLOW.min], max: [...ARENA_FLOW.max] },
+          junk: JUNK_PILES.map((jp) => {
+            const [x, z] = arenaPoint(jp.r, jp.a);
+            return { id: jp.id, at: [+x.toFixed(3), LOW_FLOOR_ARENA, +z.toFixed(3)], r: 0.6 };
+          }),
           cull: { shown: arenaShown, pin: arenaPin, camIn, camX: +camPos.x.toFixed(3), drawn: arena.drawn.length, reach: reachShown, fort: fortShown, showX: ARENA_CULL.showX, insideX: ARENA_CULL.insideX },
           hazards: { ...hazards.info(), numbers: ARENA_HAZ, valveCam, camReach: VALVE_CAM.reach, guide: lastGuide ? { ...lastGuide, yaw: +lastGuide.yaw.toFixed(3) } : null },
           wheels: VALVES.map((v) => ({ id: v.id, at: (() => {

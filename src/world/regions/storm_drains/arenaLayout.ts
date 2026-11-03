@@ -74,6 +74,8 @@ export const ARENA_RISING: RisingWaterSpec = {
     // The walkway and the platform ring never go under (0.5 at most); listed so a script reads the levels against them.
     { id: 'arena_walkway', top: RING_WALK.top },
   ],
+  // P5-028: Haru wades the arena's flood at x0.8 (the flood is his tool against Gonzo; decisions 2026-11-03).
+  minSlow: 0.8,
 };
 
 /** The ramps from the walkway's inner edge down to the low ring (radial): angle, width, how far in they reach. */
@@ -189,6 +191,8 @@ export const arenaCurrentZone = (level: number): FlowZone => ({
   dir: [...ARENA_FLOW.dir],
   strength: ARENA_FLOW.speed,
   current: true,
+  // P5-028: the same x0.8 wade as the arena's flood.
+  minSlow: ARENA_RISING.minSlow ?? 0.8,
 });
 
 /** The grate over the centre (the storm comes through it): size, shaft depth through the slab. */

@@ -45,6 +45,11 @@ export interface FlowZone {
    * masked (x0.5 noise) and it draws foam cues and plays a hum.
    */
   current?: boolean;
+  /**
+   * P5-028: this water's slowest wading speed in place of `WATER.minSlow` (the Gonzo arena's 0.06 flood: Haru wades at x0.8,
+   * decisions 2026-11-03). Left out: the usual rule.
+   */
+  minSlow?: number;
 }
 
 /** What the water does to feet standing in it this step. */
@@ -75,10 +80,10 @@ export const WATER = {
   release: 8,
 } as const;
 
-/** Speed multiplier for wading in `depth` m of water. */
-export function slowFactor(depth: number): number {
+/** Speed multiplier for wading in `depth` m of water (`minSlow` the water's own slowest, default `WATER.minSlow`). */
+export function slowFactor(depth: number, minSlow: number = WATER.minSlow): number {
   const k = Math.max(0, Math.min(1, depth / WATER.wadeDepth));
-  return 1 - (1 - WATER.minSlow) * k;
+  return 1 - (1 - minSlow) * k;
 }
 
 /** Where (x, z) lies along a stream: `u` 0 at `from` to 1 at `to`, `side` the distance off its axis; null off its ends. */
@@ -130,9 +135,19 @@ export function sampleWater(zones: readonly FlowZone[], feet: Vec3Tuple): WaterS
   let best: WaterSample | null = null;
   let bestSpeed = -1;
   let deepest = 0;
+  let minSlow: number = WATER.minSlow;
+  let slowSet = false;
   for (const z of zones) {
     if (z.active === false || !zoneContains(z, feet[0], feet[2]) || !feetInWater(z, feet[1])) continue;
     const depth = Math.max(0, z.floorY + z.depth - Math.max(feet[1], z.floorY));
+    // P5-028: the deepest water's own wading rule (a zone with `minSlow`) sets the slowest speed; ties keep the gentler.
+    if (z.minSlow !== undefined && (depth > deepest + 1e-6 || !slowSet || (Math.abs(depth - deepest) <= 1e-6 && z.minSlow > minSlow))) {
+      minSlow = z.minSlow;
+      slowSet = true;
+    } else if (z.minSlow === undefined && depth > deepest + 1e-6) {
+      minSlow = WATER.minSlow;
+      slowSet = false;
+    }
     deepest = Math.max(deepest, depth);
     const flow = flowAt(z, feet[0], feet[2]);
     const sp = Math.hypot(flow[0], flow[1]);
@@ -143,7 +158,7 @@ export function sampleWater(zones: readonly FlowZone[], feet: Vec3Tuple): WaterS
   }
   if (best) {
     best.depth = deepest;
-    best.slow = slowFactor(deepest);
+    best.slow = slowFactor(deepest, minSlow);
   }
   return best;
 }

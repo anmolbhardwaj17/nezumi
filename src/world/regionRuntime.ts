@@ -54,6 +54,7 @@ import { AllySystem, type AllyHud, type AllyInfo, type AllySpec } from '../actor
 import { ALLY, type AllyOrder } from '../actors/ai/ally';
 import { RivalSystem } from '../actors/dobu/rivals';
 import { BossHost } from '../actors/boss/bossHost';
+import { bodyPushOut } from '../actors/boss/gonzoMoves';
 import { findSentryLamps } from '../actors/dobu/sentryLamp';
 import { RIVAL_FEEL, type RivalSpec } from '../actors/dobu/rival';
 import type { PupCounts } from '../actors/pup/pupLine';
@@ -428,6 +429,16 @@ export class RegionRuntime {
     });
     // P2-064: a launcher that fired flips from this sim time on (the drawing reads it per frame).
     this.game.bus.on('launcher:fire', (e) => this.launcherView?.fire(e.id, this.game.loop.simTime));
+    // P5-095: Gonzo's charge and slam knock Haru back (the crow knock's mover).
+    this.game.bus.on('gonzo:knock', (e) => {
+      if (this.player?.snapshot().knockedOut) return;
+      this.crowKnock = { dir: [e.dir[0], e.dir[1]], left: e.dist, rate: e.dist / Math.max(0.05, e.sec) };
+    });
+    // P5-028: the current slams Gonzo into the wall (and a charge meets one): a small shake by distance.
+    this.game.bus.on('gonzo:slam', (e) => void this.player?.feelImpact(e.pos));
+    this.game.bus.on('gonzo:stun', (e) => void this.player?.feelImpact(e.pos));
+    // P5-028: the floor changed (the arena's platforms sank): the rival nav grid is built again.
+    this.game.bus.on('nav:changed', () => this.rivals?.invalidateGrid());
     // P4-009: every hide spot Haru tucks into counts for Shiro's search order this mission (hunting or not).
     this.game.bus.on('player:hide', (e) => {
       if (e.hidden) this.shiroMemory.use(e.spot);
@@ -1652,6 +1663,8 @@ export class RegionRuntime {
       this.rivals?.step(dt);
       // P5-025: Gonzo after Haru too (his strikes read where Haru is now).
       this.boss?.step(dt);
+      // P5-095: Gonzo's body is solid to Haru (he has no collider): Haru is pushed out of it.
+      this.bossPushOut();
       // P5-027: the region's hazards on him (the arena's current slam) after his own step.
       if (built.stepBoss) built.stepBoss(dt, this.boss?.gonzo ?? null, this.rivals ? this.rivals.rats.filter((r) => r.mode !== 'gone').map((r) => r.feet) : []);
       // P3-007: gas (breath, cough), heat and pups in gas, after the player's step and its health.
@@ -2203,6 +2216,8 @@ export class RegionRuntime {
         squeezeGaps: built.squeezeGaps ?? [],
         bounds: built.ratNav,
         floorY: built.groundY ?? 0,
+        // P5-028: more nav areas (the storm drains arena): a spawn inside one gets that area's grid.
+        ...(built.ratNavAreas ? { areas: built.ratNavAreas } : {}),
         // P5-006 camp stealth: Haru's light (the 10 Hz sample), the masking now, the stealth light registry, the sentry lamps.
         light: () => this.lightSampler.level,
         masking: () => this.noiseWindows?.zonesNow() ?? built.masking ?? [],
@@ -2241,10 +2256,47 @@ export class RegionRuntime {
         anchor: (name) => this.anchorPose(name),
         // P5-027: the region slows him (the arena's flood).
         ...(built.actorSpeedMul ? { speedMul: (feet: Vec3Tuple) => built.actorSpeedMul?.(feet, 'boss') ?? 1 } : {}),
+        // P5-028: the brain's world: the arena, the grunts (the region's rivals), Haru back at a phase start.
+        arena: () => this.built?.bossArena ?? null,
+        rivals: () => this.ensureRivals(),
+        resetHaru: (pose) => this.resetHaruAt(pose.pos, pose.yaw),
       });
     }
     return this.boss;
   }
+
+  /** P5-028: Haru back at a boss phase's start: placed, full pips, the knock out over, the camera his. */
+  private resetHaruAt(pos: Vec3Tuple, yaw: number): void {
+    const p = this.player;
+    if (!p) return;
+    this.crowKnock = null;
+    this.knockoutT = 0;
+    p.place([pos[0], pos[1], pos[2]], yaw, CAMERA.pitch.default);
+    fillHealth(this.health);
+    if (this.world) this.world.manualCamera = false;
+  }
+
+  /** P5-095: pushes Haru out of Gonzo's body (a capsule along his heading; `bodyPushOut`), never into a wall. */
+  private bossPushOut(): void {
+    const g = this.boss?.gonzo;
+    const p = this.player;
+    const physics = this.physics;
+    if (!g || !p || !physics) return;
+    const s = p.snapshot();
+    if (s.knockedOut || s.hidden || (s.mode !== 'ground' && s.mode !== 'swim')) return;
+    const f = p.controller.feetPosition();
+    const push = bodyPushOut(g.feet, g.heading, [f[0], f[1], f[2]], s.yaw ?? null);
+    if (!push) return;
+    const d = Math.hypot(push[0], push[1]);
+    const dir = { x: push[0] / d, y: 0, z: push[1] / d };
+    const hit = physics.raycastWorld({ x: f[0], y: f[1] + 0.04, z: f[2] }, dir, d + 0.04, false);
+    const step = hit ? Math.max(0, hit.toi - 0.04) : d;
+    if (step > 1e-5) p.controller.setFeet(f[0] + dir.x * step, f[1], f[2] + dir.z * step);
+    this.bossPushes++;
+  }
+
+  /** P5-095: pushes of Haru out of Gonzo's body so far (the debug read). */
+  private bossPushes = 0;
 
   /** P5-025: the boss bar's state (Gonzo with his fight on), or null. */
   bossHud(): ReturnType<BossHost['hud']> {
@@ -2706,6 +2758,8 @@ export class RegionRuntime {
     const hold = p.knockCause === 'health' ? HEALTH.koHold : LANDING.knockoutHold;
     if (this.knockoutT < hold) return;
     this.knockoutT = 0;
+    // P5-028: knocked out in the boss fight: the fight goes back to the phase's start (its checkpoint), Haru with full pips.
+    if (this.boss?.retryKnockout()) return;
     if (this.onKnockout?.(p.knockCause)) return;
     const anchor = this.arrivalAnchorName ?? this.manager.arrivalAnchor(built, '') ?? 'start';
     if (!this.respawn(anchor)) this.respawn('start');
@@ -4565,6 +4619,11 @@ export class RegionRuntime {
     // (that rat winds up now: frame sequences of the telegraphs), `{op: 'path', id, to: [x, y, z]}` (a nav grid query).
     // P5-025 Gonzo the boss (`actors/boss/bossHost.ts` lists the staging ops: spawn, remove, place, move, walk, idle, react,
     // hit, health, face, fight, seek). No op (or `info`) is his read only snapshot, null without him.
+    // P5-028 read only: the boss fight (Gonzo's state, his brain, the arena's water and valves; Haru's pushes out of his body).
+    if (cmd === 'boss') {
+      const r = this.boss?.read() ?? null;
+      return r ? { ...r, pushes: this.bossPushes } : null;
+    }
     if (cmd === 'gonzo') {
       const op = typeof a['op'] === 'string' ? a['op'] : 'info';
       if (op === 'info' && !this.boss) return null;
@@ -6121,7 +6180,9 @@ export class RegionRuntime {
     const on = this.fightIds.size > 0 || near;
     const ratLock = lock && (foes.some((f) => f.id === lock.id) || (bossNear && boss?.id === lock.id)) ? lock : null;
     const sh = p.shieldInfo();
-    return { on, lock: ratLock, foes, counter: c.counter, lungeReady: (snap.stamina ?? 1) >= MOVE.combat.lunge.stamina - 1e-6, chain: c.chain, shield: sh.equipped, guard: sh.up };
+    // P5-095: in Gonzo's fight the guard row is his hint (he has no guard).
+    const hint = bossNear ? (this.boss?.hint() ?? null) : null;
+    return { on, lock: ratLock, foes, counter: c.counter, lungeReady: (snap.stamina ?? 1) >= MOVE.combat.lunge.stamina - 1e-6, chain: c.chain, shield: sh.equipped, guard: sh.up, ...(hint ? { hint } : {}) };
   }
 
   /** P4-057: what the goal ring shows now (debug and the HUD's describe). */

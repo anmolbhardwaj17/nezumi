@@ -46,6 +46,8 @@ export interface RivalSystemEnv {
   /** The area the nav grid covers (default a `nav.window` m square round the first spawn) and the floor height. */
   bounds?: { min: [number, number]; max: [number, number] } | undefined;
   floorY: number;
+  /** P5-028: more nav areas (`BuiltRegion.ratNavAreas`): a spawn inside one gets that area's grid (one grid at a time). */
+  areas?: ReadonlyArray<{ id: string; min: [number, number]; max: [number, number]; floorY: number; top: number }>;
   /** P3-015: the region's balance lines (never a floor on the nav grid). */
   balanceLines?: readonly BalanceLine[];
   /** P3-015: Haru's step as a trail records it (the escort's leader frame), or null. */
@@ -122,19 +124,59 @@ export class RivalSystem {
    * not (0.1 s in the M17 lane). Only with the region's bounds (`RegionDef ratNav`): without them the grid is cut around
    * the first spawn. Returns the ms it took (0 when it was there or cannot be built ahead).
    */
-  prepareGrid(): number {
+  prepareGrid(near?: Vec3Tuple): number {
+    if (near) {
+      const had = this.grid;
+      this.ensureGrid(near);
+      return this.grid !== had ? this.gridMs : 0;
+    }
     if (this.grid || !this.env.bounds) return 0;
     this.ensureGrid([0, 0, 0]);
     return this.gridMs;
   }
 
+  /** P5-028: the declared nav area holding (x, z), or null. */
+  private areaAt(x: number, z: number): NonNullable<RivalSystemEnv['areas']>[number] | null {
+    return this.env.areas?.find((a) => x >= a.min[0] && x <= a.max[0] && z >= a.min[1] && z <= a.max[1]) ?? null;
+  }
+
+  private gridArea: string | null = null;
+
   private ensureGrid(near: Vec3Tuple): void {
-    if (this.grid) return;
+    // P5-028: a spawn in another declared area than the grid's builds that area's grid (one at a time).
+    const area = this.areaAt(near[0], near[2]);
+    if (this.grid && (area?.id ?? null) === this.gridArea) return;
+    if (this.grid && !area && this.gridArea === null) return;
     const t0 = performance.now();
     const w = DOBU.nav.window / 2;
-    const b = this.env.bounds ?? { min: [near[0] - w, near[2] - w] as [number, number], max: [near[0] + w, near[2] + w] as [number, number] };
-    this.grid = RatGrid.fromPhysics(this.env.physics, { min: b.min, max: b.max, cell: DOBU.nav.cell }, { floorY: this.env.floorY, top: DOBU.nav.top, radius: DOBU.body.radius * 0.9, lift: 0.04, gaps: this.env.squeezeGaps, lines: this.env.balanceLines ?? [], stepRoom: DOBU.move.hopUp, bodyHeight: DOBU.body.height * 1.2 });
+    const b = area ?? this.env.bounds ?? { min: [near[0] - w, near[2] - w] as [number, number], max: [near[0] + w, near[2] + w] as [number, number] };
+    const floorY = area ? area.floorY : this.env.floorY;
+    const top = area ? area.top : DOBU.nav.top;
+    this.grid = RatGrid.fromPhysics(this.env.physics, { min: b.min, max: b.max, cell: DOBU.nav.cell }, { floorY, top, radius: DOBU.body.radius * 0.9, lift: 0.04, gaps: this.env.squeezeGaps, lines: this.env.balanceLines ?? [], stepRoom: DOBU.move.hopUp, bodyHeight: DOBU.body.height * 1.2 });
+    this.gridArea = area?.id ?? null;
     this.gridMs = performance.now() - t0;
+  }
+
+  /**
+   * P5-028: the floor changed (the arena's platforms sank): with no rat standing, the grid is dropped (the next spawn builds it
+   * again); with rats on it, it is built again now in its area.
+   */
+  invalidateGrid(): void {
+    if (!this.grid) return;
+    const live = this.rats.filter((r) => r.mode !== 'gone');
+    const near = live[0]?.feet ?? null;
+    this.grid = null;
+    const keep = this.gridArea;
+    this.gridArea = null;
+    if (near) {
+      const a = keep ? this.env.areas?.find((q) => q.id === keep) : null;
+      this.ensureGrid(a ? [(a.min[0] + a.max[0]) / 2, 0, (a.min[1] + a.max[1]) / 2] : near);
+    }
+  }
+
+  /** P5-028: a fight group by name (Gonzo's brain shares the grunts' attack token: `GONZO_GROUP`). */
+  group(id: string): FightGroup {
+    return this.groupOf(id).group;
   }
 
   private groupOf(id: string): GroupState {

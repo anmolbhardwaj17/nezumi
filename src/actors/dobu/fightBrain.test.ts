@@ -221,4 +221,21 @@ describe('called off (P3-035)', () => {
     c.parry(0.8);
     expect(c.phase).toBe('approach');
   });
+
+  it('P5-028: a minimum windup holds the telegraph longer (Gonzo\'s grunts: 0.8 s), the strike after it', () => {
+    const g = new FightGroup('boss');
+    const b = new FightBrain('slow', 'grunt', g);
+    b.minWindup = 0.8;
+    b.force('bite');
+    let t = 0;
+    let struck: number | null = null;
+    for (let i = 0; i < 120 && struck === null; i++) {
+      t += 1 / 60;
+      const r = b.step(1 / 60, { dist: 0.4 });
+      if (r.events.some((e) => e.kind === 'strike')) struck = t;
+    }
+    expect(struck).not.toBeNull();
+    expect(struck ?? 0).toBeGreaterThanOrEqual(0.8 - 1e-6);
+    expect(struck ?? 9).toBeLessThan(0.8 + 2 / 60);
+  });
 });

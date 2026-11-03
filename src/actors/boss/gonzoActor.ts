@@ -12,7 +12,7 @@ import type { GroundFn } from '../rat/feet';
 import { SkinnedOccluder, type ActorOccluder } from '../../render/actorOccluders';
 import { probePose } from '../rat/clips/probe';
 import { applyDamage, barsLeft, maxTicks, newGonzoHealth, reactionFor, setTicks, ticksFor, type GonzoHealth, type GonzoReaction } from './gonzoHealth';
-import { chargeTouches, haruPoints, inBiteCone, junkArc, moveLength, phaseAt, slamRingRadius, strikeAt } from './gonzoMoves';
+import { chargeTouches, haruPoints, inBiteCone, junkArc, knockFor, moveLength, phaseAt, slamRingRadius, strikeAt } from './gonzoMoves';
 import { GonzoFx } from './gonzoFx';
 import { GONZO, type GonzoAct, type GonzoMove, type GonzoPhase } from './tuning';
 
@@ -143,6 +143,8 @@ export class GonzoActor implements FightTarget {
   private readonly log: Array<{ t: number; kind: string; data?: unknown }> = [];
   /** P5-027: carried by the arena's current (his reaction holds until he hits the wall). */
   private carried = false;
+  /** P5-028: a hit on a wall (the charge's stun, the current's slam): a splash and dust ring at his front for 0.45 s. */
+  private impact: { at: Vec3Tuple; t: number; r: number } | null = null;
 
   constructor(
     spec: GonzoSpec,
@@ -370,9 +372,16 @@ export class GonzoActor implements FightTarget {
   }
 
   /** P5-027 (`BossBody`): knocked out (the current slammed him into the wall): the fall, beaten. */
-  knockOut(): void {
+  knockOut(at?: Vec3Tuple): void {
     this.carried = false;
     this.react('fall');
+    this.setImpact(0.6, at);
+  }
+
+  /** The wall hit's ring at `at` (default his body's front: the side that met the wall), `r` m out. */
+  private setImpact(r: number, at?: Vec3Tuple): void {
+    const b = this.body().pos;
+    this.impact = { at: at ? [at[0], this.pos[1], at[2]] : [b[0] + Math.sin(this.yaw) * 0.1, this.pos[1], b[2] + Math.cos(this.yaw) * 0.1], t: 0, r };
   }
 
   private clearMove(): void {
@@ -401,6 +410,26 @@ export class GonzoActor implements FightTarget {
     if (act === 'stun' || act === 'fall' || act === 'stagger') this.fx.hideAll();
     this.env.bus.emit('gonzo:act', { id: this.id, from, act, phase: this.phase, move: this.move });
     this.note('act', { from, act, len: Number.isFinite(len) ? len : null });
+  }
+
+  /**
+   * P5-028: whether a walk of `dist` m along `yaw` is open from where he stands (a floor he can step on, no wall or prop in the
+   * way of his body): the brain backs out of a stuck walk along an open way.
+   */
+  canStep(yaw: number, dist: number): boolean {
+    const dir = { x: Math.sin(yaw), y: 0, z: Math.cos(yaw) };
+    const hit = this.env.physics.raycastWorld({ x: this.pos[0], y: this.pos[1] + 0.07, z: this.pos[2] }, dir, dist + GONZO.body.radius + 0.05, true);
+    if (hit) return false;
+    for (const k of [0.5, 1]) {
+      const g = this.ground(this.pos[0] + dir.x * dist * k, this.pos[2] + dir.z * dist * k, this.pos[1] + 0.12);
+      if (!g || g.y - this.pos[1] > 0.1 || this.pos[1] - g.y > GONZO.move.stepDown) return false;
+    }
+    return true;
+  }
+
+  /** P5-028: the charge line's length along `yaw` from where he stands (the brain charges only at a wall in reach). */
+  chargeLength(yaw: number): number {
+    return this.lineLength(yaw);
   }
 
   /** The charge line's length: his nose to the first wall along `yaw`, at most `maxDist` m. */
@@ -461,6 +490,10 @@ export class GonzoActor implements FightTarget {
         break;
     }
     this.stepJunk(dt);
+    if (this.impact) {
+      this.impact.t += dt;
+      if (this.impact.t > 0.45) this.impact = null;
+    }
     // The bounce off a wall: a short slide back from it while he goes down.
     if (this.recoil > 0) {
       this.advance(-this.recoil * dt);
@@ -501,12 +534,16 @@ export class GonzoActor implements FightTarget {
     this.advance(this.speed * dt);
   }
 
-  /** Moves the feet `dist` m along the heading, onto the floor there; false when there is no floor (a drop or a wall). */
+  /**
+   * Moves the feet `dist` m along the heading, onto the floor there; false when there is no floor (a drop or a wall). P5-028: he
+   * steps up at most 0.1 m and down at most `GONZO.move.stepDown` (off a ramp's side, never off the walkway).
+   */
   private advance(dist: number): boolean {
     const x = this.pos[0] + Math.sin(this.yaw) * dist;
     const z = this.pos[2] + Math.cos(this.yaw) * dist;
-    const g = this.ground(x, z, this.pos[1] + 0.12);
-    if (!g || Math.abs(g.y - this.pos[1]) > 0.1) return false;
+    // A probe on a seam between two floors (a ramp's top edge under the walkway's) can hit an edge face: look 2 cm on.
+    const g = this.ground(x, z, this.pos[1] + 0.12) ?? this.ground(x + Math.sin(this.yaw) * 0.02 * Math.sign(dist || 1), z + Math.cos(this.yaw) * 0.02 * Math.sign(dist || 1), this.pos[1] + 0.12);
+    if (!g || g.y - this.pos[1] > 0.1 || this.pos[1] - g.y > GONZO.move.stepDown) return false;
     this.pos = [x, g.y, z];
     return true;
   }
@@ -559,6 +596,7 @@ export class GonzoActor implements FightTarget {
       this.sfx('sfx_junk_clatter', 0.8);
       this.setAct('stun', GONZO.charge.stun);
       this.recoil = GONZO.charge.recoil;
+      this.setImpact(0.35);
       return;
     }
     if (c.ran >= GONZO.charge.maxDist) c.skid = 1e-6;
@@ -648,6 +686,10 @@ export class GonzoActor implements FightTarget {
     if (landed) {
       this.struck++;
       this.laughT = 1.4;
+      // P5-095: the charge and the slam throw Haru back (the bite and the junk do not).
+      const f = this.env.foe();
+      const k = f && !r.knockout ? knockFor(move, { pos: this.pos, yaw: this.yaw, chargeYaw: this.charge?.yaw ?? this.yaw, slamAt: this.slamAt }, f.pos) : null;
+      if (k) this.env.bus.emit('gonzo:knock', { id: this.id, move, dir: k.dir, dist: k.dist, sec: k.sec });
     }
     this.env.bus.emit('gonzo:strike', { id: this.id, move, phase: landed ? 'hit' : dodged ? 'dodged' : 'miss', pos: [...this.pos] });
     this.note('strike', { move, landed, dodged });
@@ -769,6 +811,10 @@ export class GonzoActor implements FightTarget {
       const u = this.actT - s;
       const ringK = u > 0 ? Math.max(0, 1 - u / (GONZO.slam.ringTime + 0.15)) : 0;
       fx.setSlam(at, reach, slamRingRadius(u), ringK);
+    } else if (this.impact) {
+      // P5-028: the wall hit's ring (a splash of dust and water off the wall), out to `r` in 0.25 s, fading by 0.45 s.
+      const k = Math.min(1, this.impact.t / 0.25);
+      fx.setSlam(this.impact.at, 0, 0.08 + (this.impact.r - 0.08) * (1 - (1 - k) ** 2), Math.max(0, 1 - this.impact.t / 0.45));
     } else fx.setSlam(null, 0, 0, 0);
     // The junk: in the paw from the scoop to the release, then on its arc; its shadow at the spot.
     if (this.act === 'throw' && this.actT >= GONZO.throwJunk.scoop * 0.8 && this.actT < GONZO.throwJunk.release) {

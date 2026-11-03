@@ -27,6 +27,8 @@ export const GONZO = {
     /** Walking (staging and the brain's repositioning) and the body's turn rate. */
     walk: 0.9,
     turnRate: 5,
+    /** P5-028: the most he steps down in a walk or a run (off a ramp's side; the walkway's 0.6 m edge stops him). */
+    stepDown: 0.25,
   },
   /**
    * The charge: a `tell` s paw scrape with a red floor line along the path (to the first wall, at most `maxDist` m), then a
@@ -83,3 +85,49 @@ export type GonzoMove = 'charge' | 'slam' | 'roar' | 'throw' | 'bite';
 export const GONZO_MOVES: readonly GonzoMove[] = ['charge', 'slam', 'roar', 'throw', 'bite'];
 /** Where a move is: its telegraph, the strike (the charge's run, the slam's ring, the junk in the air, the snap), recovery. */
 export type GonzoPhase = 'tell' | 'strike' | 'recover' | 'hold';
+
+/**
+ * P5-028 the boss brain (`gonzoBrain.ts`): when Gonzo picks each move in each phase. Contract numbers (GAME.md "Chapter 4
+ * systems", Boss: Gonzo; the P5-028 fairness rules): every strike telegraphed at least `minTell` s, never two strikes (his
+ * or a grunt's) inside `gap` s (the shared attack token, `DOBU.token.gap` 1.8 s after a strike ends), 1 pip a hit. The rest is
+ * tuning a builder may change (record it in decisions.md).
+ */
+export const GONZO_BRAIN = {
+  /** Fairness: the shortest telegraph of any strike (s) and the shortest time between two strikes' hits (s). */
+  minTell: 0.8,
+  gap: 1.2,
+  /** The arena intro: he stands this long after `gonzo_enters` before the first move (s). */
+  enter: 1.2,
+  /** A breath between his moves (s, seeded in the range): he never chains moves back to back. */
+  rest: [0.5, 0.9] as const,
+  /** After he gets up from a wall stun or a stagger (s). */
+  restAfterStun: 0.6,
+  /** A bar breaking: the slow motion plays out before the next phase's roar (s). */
+  barPause: 0.7,
+  /**
+   * Phase 1 (and 2): the slam when Haru is within `slamWithin` m (feet to feet), the charge from `chargeFrom` m out to
+   * `chargeTo` m; between them he walks in to slam range. He keeps `faceRoom` m off the low ring's wall when he stalks.
+   */
+  slamWithin: 0.85,
+  chargeFrom: 1.3,
+  chargeTo: 6.0,
+  /** Phase 2: the junk throw from `throwFrom` m to `throwTo` m; one move in `throwShare` is a throw when both fit. */
+  throwFrom: 1.6,
+  throwTo: 5.0,
+  throwShare: 0.55,
+  /** Phase 2: the grunts he roars in (P3-014 rules; one token with him). */
+  grunts: 3,
+  /** Phase 3: the bite (the parry cue) when Haru is within `biteWithin` m; he walks in to `biteStop` m first. */
+  biteWithin: 0.48,
+  biteStop: 0.4,
+  /** Phase 3 on the walkway: a charge along it only within this (m: the walkway curves). */
+  walkCharge: [1.3, 2.6] as const,
+  /** The water he steps into: at most this deep (m: the wade; the 0.3 flood he keeps out of). */
+  wadeMax: 0.09,
+  /** A walk that makes no headway for this long (s) gives up its target (a junk pile in the way). */
+  stuck: 1.0,
+  /** A stuck walk backs out toward the room's middle for up to this long (s) before the next plan. */
+  unstick: 1.5,
+  /** Retry: Haru knocked out in the fight goes back to the phase start after this (s of the knock out hold). */
+  retryHold: 0.5,
+} as const;
