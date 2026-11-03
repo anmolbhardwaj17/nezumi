@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-03T05:57:18.428Z",
+  "updated": "2026-11-03T06:24:35.793Z",
   "phases": [
     {
       "id": "P0",
@@ -13230,7 +13230,7 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "From P5-026/decisions 2026-11-03: Gonzo does not swim; at wade depth (0.06 m) he moves x0.6; in phase 3 (0.3 m middle) he keeps to the walkway and platforms. The storm_drains ratNav bounds do not cover the arena yet: extend them for the brain without bloating M31/M33 grid builds.",
@@ -13238,7 +13238,10 @@
         "From P5-027 verifier: teach hold-interact with a clear tutorial line in the fight (prompt says only 'Hold to turn'); add a hold-progress ring or bar on the HUD for the 3 s valve hold; the current slam needs an impact flash or dust and a small shake at the wall (slam stills read dark, Gonzo small)."
       ],
       "created": "2026-10-29T09:15:36.399Z",
-      "started": "2026-11-03T02:55:09.141Z"
+      "started": "2026-11-03T02:55:09.141Z",
+      "done": "2026-11-03T06:24:35.681Z",
+      "summary": "GonzoBrain (src/actors/boss/gonzoBrain.ts, bossArena.ts, gonzoArena.ts): phase 1 charges and slam, phase 2 roar with 3 grunts and junk lobs on a shared token, phase 3 flood, bite parry and the current slam (full flood drains to wade 2 s after valve B); retry at phase start; valve hold tutorial lines and fill bar; slam dust and shake; arena wade x0.8 for Haru; gonzoBot autopilot. Verifier on 60d111b3: 4236 tests, p1 54.7 s 0 pips, p2 22.6 to 48.1 s at most 1 pip, p3 ends in slam and boss:end won, tells 0.8 s or more, min gap 2.58 s, novice fair retry, flakecheck 3/3 each, quick fresh, M31 M33 M38 M20 M16 M24 ok.",
+      "commit": "c519b836"
     },
     {
       "id": "P5-029",
@@ -13287,7 +13290,9 @@
       "kind": "feature",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From P5-028 verifier: in phase 3 Gonzo is a dark brown rat in dark blue water, small and dim past about 4 m (gonzo_fight_p3_4.png); give him a rim or brighter silhouette or a faint ring in the flood. Also the 3 borderline-dim arena cam shots."
+      ],
       "created": "2026-10-29T09:15:36.399Z"
     },
     {
@@ -15297,11 +15302,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-02T22:35:25.890Z",
-      "started": "2026-11-03T05:56:54.336Z"
+      "started": "2026-11-03T05:56:54.336Z",
+      "done": "2026-11-03T06:24:35.737Z",
+      "summary": "Gonzo body push-out (0.125 m off his spine), charge knock 0.47 m and slam knock 0.35 m outward with gonzo:knock, fight strip hint 'Bait his charge into a wall / bite him while he is down'. Verifier on 60d111b3: vitest push and knock, gonzo_push ok, push and strip shots read.",
+      "commit": "c519b836"
     },
     {
       "id": "P7-140",
