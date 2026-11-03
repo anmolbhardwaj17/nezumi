@@ -1876,3 +1876,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-04 03:04 [P5-032] done: Foil tooth cosmetic (cosmeticsCh4.ts makeFoilTooth): gold crown on Haru's right upper incisor (rats have no canines, decisions.md), mouth slot, owned only after M40's reward, never sold; rat_lab mouth views; scenarios rat_sockets_ch4 and den_wardrobe_ch4. Verifier on 4f381c1f: read mouth_front, bite open, bite snap, run and wardrobe shots (no clipping, reads gold, icon matches), 4267 tests, mapped scenarios ok, quick fresh.
 - 2026-11-04 03:04 [P7-143] added: Cosmetics polish: foil tooth size and wardrobe mouth framing
 - 2026-11-04 04:13 [P5-103] added: Valve A can be turned in phase 2
+- 2026-11-04 04:13 [P5-102] start (attempt 1): M33: reuse the junk gate marker for the tunnel
