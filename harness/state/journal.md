@@ -1844,3 +1844,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-03 11:54 [P5-095] done: Gonzo body push-out (0.125 m off his spine), charge knock 0.47 m and slam knock 0.35 m outward with gonzo:knock, fight strip hint 'Bait his charge into a wall / bite him while he is down'. Verifier on 60d111b3: vitest push and knock, gonzo_push ok, push and strip shots read.
 - 2026-11-03 11:54 [P5-097] start (attempt 1): HIDDEN chip shows all the time in the Gonzo arena
 - 2026-11-03 11:54 [P5-029] start (attempt 1): Boss fight camera: Gonzo, the grunts and Haru share the frame
+- 2026-11-03 14:43 mentor message mmw0h00n0 handled: Next: finish Chapter 4 (12 tasks: arena look and sound, boss bot, M40, finale cutscene, audit), then the P5 gate. Then plan and build Chapter 5 (M41 to M50, Shiro final boss), then P7 polish and ship.
