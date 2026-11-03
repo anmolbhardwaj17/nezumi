@@ -1877,3 +1877,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-04 03:04 [P7-143] added: Cosmetics polish: foil tooth size and wardrobe mouth framing
 - 2026-11-04 04:13 [P5-103] added: Valve A can be turned in phase 2
 - 2026-11-04 04:13 [P5-102] start (attempt 1): M33: reuse the junk gate marker for the tunnel
+- 2026-11-04 04:35 [P5-096] start (attempt 1): Haru wheel-turn pose for the arena valves
