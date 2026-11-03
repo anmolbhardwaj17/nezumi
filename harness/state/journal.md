@@ -1872,3 +1872,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-04 02:16 [P7-142] added: Mission marker polish: ground ring reads at grazing angles
 - 2026-11-04 02:16 [P5-032] start (attempt 1): Chapter 4 cosmetic maker: foil tooth
 - 2026-11-04 02:31 [P5-031] done: Boss bot (gonzoBot.ts): input-only Gonzo autopilot with profiles exact/skilled/average/novice/helpless, seeds, valves, swim leg; general holdInteract autopilot step; gonzo_fairness harness (3 profiles); gonzo_fight_p3_swim. Scope split (time box): skilled 5/5 and novice checkpoints moved to P5-100, brain stuck bugs to P5-101. Verifier on b937b41f: guard.test and grep clean, average 5/5 (mean 123 s, max 221 s), valve reach 0.31 to 0.42 m, gonzo_fight p1/p2/p3/p3_swim/novice and gonzo_cam ok, 4257 tests, M31 M33 M38 ok; quick 42/43, only gonzo_fairness_skilled (P5-100).
+- 2026-11-04 02:45 [P5-100] start (attempt 1): Gonzo phase 2 balance: fairness profiles finish in time
