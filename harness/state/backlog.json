@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-03T00:36:51.100Z",
+  "updated": "2026-11-03T00:53:19.513Z",
   "phases": [
     {
       "id": "P0",
@@ -13168,11 +13168,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-29T09:15:36.399Z",
-      "started": "2026-11-02T22:58:11.137Z"
+      "started": "2026-11-02T22:58:11.137Z",
+      "done": "2026-11-03T00:53:19.457Z",
+      "summary": "Gonzo's arena in storm_drains: low ring, walkway ring with ramps, 5 platforms, overhead pipe and pole, inflow/outflow, 2 valve prefabs, scuffs, junk, grate light, rain, fort doorway; water sheet 0.02/0.3/0.5 and 0.9 m/s current. Verifier on 3ed9d501: storm_drains.test 26 pass, routes A/B/C input-only ok (gaps 0.645 to 0.774 m), shots read, lightcheck 0 FAIL, 60 fps 144 calls 239k tris, leak ok, cam min lift 0.185 in 8 poses, 4203 tests, quick OK, M31 M33 M38 ok.",
+      "commit": "c7e00bd9"
     },
     {
       "id": "P5-027",
@@ -13197,7 +13200,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "Water levels decided 2026-11-03 (decisions.md): valve A low flood is 0.06 m (wade for both, not 0.3); phase 3 middle is 0.3 m swim depth. Also wire: 3 s valve hold, arenaCurrentZone(level), platform sinking (tagged collider plus group), CH4_end helper anchors (P5-026 builder follow-ups)."
+        "Water levels decided 2026-11-03 (decisions.md): valve A low flood is 0.06 m (wade for both, not 0.3); phase 3 middle is 0.3 m swim depth. Also wire: 3 s valve hold, arenaCurrentZone(level), platform sinking (tagged collider plus group), CH4_end helper anchors (P5-026 builder follow-ups).",
+        "From P5-026 verifier POLISH: low and full flood look the same from the boss camera; add a foam line at the walkway edge or a brighter surface so the level change reads. Dim swim shots near walls (sd_arena_cam_swim_face, swim_gap_wall, plat_5_hop) are readable but dark."
       ],
       "created": "2026-10-29T09:15:36.399Z"
     },
