@@ -122,8 +122,18 @@ export const GONZO_BRAIN = {
   throwFrom: 1.6,
   throwTo: 5.0,
   throwShare: 0.55,
-  /** Phase 2: the grunts he roars in (P3-014 rules; one token with him). */
-  grunts: 3,
+  /**
+   * Phase 2: the grunts he roars in (P3-014 rules; one token with him). P5-100: 2 (was 3), at the NE and NW ramp tops, away
+   * from valve A; each stands there `gruntHold` s (the stare down, `RivalSpec.hold`) before it comes down. Valve A's flood
+   * sends them off (they do not fight in the water): the window to turn it before they come.
+   */
+  grunts: 2,
+  gruntHold: 10,
+  /**
+   * P5-100: phase 2 with Haru up on the walkway (out of his reach): a throw at most every `walkThrow` s (start to start; he digs
+   * the junk out of the piles). The token's gap alone let a throw start every 3.35 s, which left no 3 s turn of a valve.
+   */
+  walkThrow: 5.5,
   /** Phase 3: the bite (the parry cue) when Haru is within `biteWithin` m; he walks in to `biteStop` m first. */
   biteWithin: 0.48,
   biteStop: 0.4,

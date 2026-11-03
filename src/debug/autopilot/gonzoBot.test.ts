@@ -81,12 +81,16 @@ describe('gonzo boss bot profiles (P5-031)', () => {
     }
   });
 
-  it('sets out for valve A in phase 2 once the grunts are down (beaten), not while one still fights', () => {
+  it('sets out for valve A in phase 2 as soon as the roar called the grunts (P5-100); exact only once they are down', () => {
     const grunt = (alive: boolean) => ({ id: 'g1', pos: [2, 0, 2] as [number, number, number], alive, phase: 'approach', attack: null, strikeIn: null });
     const far = gonzo({ pos: [0, 0, -4] });
-    const up = gonzoBotTick(view({ phase: 2, valveA: false, summoned: 3, grunts: [grunt(true)], g: far }), newBotMem(), ARENA, 'skilled');
-    expect(up.why).not.toMatch(/valve A|ramp/);
-    const down = gonzoBotTick(view({ phase: 2, valveA: false, summoned: 3, grunts: [grunt(false)], g: far }), newBotMem(), ARENA, 'skilled');
+    // P5-100: the fairness profiles go while the grunts still stand at the ramp tops (valve A's flood sends them off).
+    const up = gonzoBotTick(view({ phase: 2, valveA: false, summoned: 2, grunts: [grunt(true)], g: far }), newBotMem(), ARENA, 'skilled');
+    expect(up.why).toMatch(/^back up a ramp/);
+    // The exact profile keeps P5-031's rule: not while one still fights, up once they are down.
+    const exactUp = gonzoBotTick(view({ phase: 2, valveA: false, summoned: 2, grunts: [grunt(true)], g: far }), newBotMem(), ARENA, 'exact');
+    expect(exactUp.why).not.toMatch(/valve A|ramp/);
+    const down = gonzoBotTick(view({ phase: 2, valveA: false, summoned: 2, grunts: [grunt(false)], g: far }), newBotMem(), ARENA, 'exact');
     expect(down.why).toMatch(/^back up a ramp/);
     // Before the roar called them (none summoned) it does not go.
     expect(gonzoBotTick(view({ phase: 2, valveA: false, summoned: 0, grunts: [], g: far }), newBotMem(), ARENA, 'skilled').why).not.toMatch(/valve A|ramp/);

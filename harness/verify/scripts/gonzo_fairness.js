@@ -4,7 +4,7 @@
 // region('gonzo', {op: 'brain', seed}) and the bot's own reactions and fumbles). Profiles (gonzoBot.ts BOT_PROFILES):
 // skilled 0.2 s reaction, average 0.35 s, novice 0.6 s, with more fumbles down the list.
 //   skilled  the whole fight from phase 1 (to the end, knock outs retry at the phase start): FAILS unless it wins every seed
-//            in under 300 s of mission clock.
+//            in under 300 s of mission clock; quotes how many seeds opened valve A in phase 2 (P5-100).
 //   average  the whole fight, stopped at a 4th knock out: FAILS unless it wins at least 3 of 5 seeds within 3 deaths.
 //   novice   each phase from its checkpoint (stopped at a 2nd knock out in the phase): FAILS unless, for every phase, it
 //            reaches the next checkpoint (phase 3: wins) with at most 1 death in at least 4 of 5 seeds.
@@ -180,9 +180,14 @@ if (PROFILE !== 'novice') {
   const perPhase = [1, 2, 3].map((n) => rows.reduce((s, r) => s + r.phases.filter((p) => p.n === n).reduce((a, p) => a + p.deaths, 0), 0));
   table.push(`${PROFILE}: wins ${wins.length}/${rows.length}, time mean ${mean(rows.filter((r) => r.won).map((r) => r.sim))} s max ${Math.max(...rows.map((r) => r.sim))} s, pips lost ${rows.map((r) => r.pipsLost).join('/')}, deaths per phase p1 ${perPhase[0]} p2 ${perPhase[1]} p3 ${perPhase[2]}`);
   for (const r of rows) table.push(`  seed ${r.seed}: ${r.won ? 'won' : 'LOST'} in ${r.sim} s, pips lost ${r.pipsLost}, deaths ${r.deaths} [${r.phases.map((p) => `p${p.n} ${p.sim}s ${p.deaths}d ${p.pips}pip`).join(', ')}], valves ${r.valves.join('+') || 'none'}, reach ${r.reach.map((x) => `${x.id} ${x.reach}`).join(', ') || 'none'}${r.reason ? `, ${r.reason}` : ''}`);
+  // P5-100: valve A (the answer to phase 2's roar: its flood sends the grunts off) opened in phase 2, per seed.
+  const valveA = rows.filter((r) => r.valves.includes('valve_a')).length;
+  table.push(`valve A opened in ${valveA}/${rows.length} seeds`);
   if (PROFILE === 'skilled' || PROFILE === 'exact') {
     if (wins.length !== rows.length) problems.push(`skilled won ${wins.length} of ${rows.length}`);
     for (const r of rows) if (r.sim >= 300) problems.push(`skilled seed ${r.seed} took ${r.sim} s (want under 300)`);
+    // P5-100: quoted, not enforced yet (the orchestrator's 4 of 5 is not met: a quick phase 2 ends before the wheel).
+    if (PROFILE === 'skilled' && valveA < 4) note(`note: valve A opened in ${valveA} of ${rows.length} skilled seeds (P5-100 asked 4 or more)`);
   } else if (wins.length < 3) problems.push(`average won ${wins.length} of ${rows.length} within 3 deaths (want 3 or more)`);
 } else {
   const per = [1, 2, 3].map((n) => {

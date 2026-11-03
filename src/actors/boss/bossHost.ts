@@ -102,6 +102,8 @@ export class BossHost {
     // The grunts' nav grid now (the arena's area), not at the roar.
     riv?.prepareGrid(arena.gruntDoors()[0]?.pos ?? g.feet);
     const group = riv ? riv.group(GONZO_GROUP) : (this.ownGroup ??= new FightGroup(GONZO_GROUP));
+    // P5-100: every fight starts with a fresh token (the grunts' ids repeat per fight: a carried history replayed seeds apart).
+    group.reset();
     let serial = 0;
     const brain = new GonzoBrain(g, {
       bus: this.env.bus,
@@ -115,7 +117,7 @@ export class BossHost {
       summon: (doors) => {
         if (!riv) return [];
         serial++;
-        const specs: RivalSpec[] = doors.map((d, i) => ({ id: `gonzo_grunt_${serial}_${i + 1}`, kind: 'grunt', at: [...d.pos], yaw: d.yaw, group: GONZO_GROUP, aware: true, minTell: GONZO_BRAIN.minTell }));
+        const specs: RivalSpec[] = doors.map((d, i) => ({ id: `gonzo_grunt_${serial}_${i + 1}`, kind: 'grunt', at: [...d.pos], yaw: d.yaw, group: GONZO_GROUP, aware: true, minTell: GONZO_BRAIN.minTell, hold: GONZO_BRAIN.gruntHold }));
         return riv.spawn(specs).map((r) => r.id);
       },
       callOff: (ids) => riv?.callOff(ids),

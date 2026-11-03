@@ -16,8 +16,8 @@ import { moveAxis } from './nav';
  *     retry test).
  *
  * P5-031 the full boss autopilot: `toEnd` plays on from the phase it starts in to the end of the fight (the knock outs go to the
- * brain's retry at the phase start); in phase 2 it turns valve A once the grunts are down (beaten, run off or gone), in phase 3
- * valve B while the arena floods. The fairness profiles (`BOT_PROFILES`): skilled, average and novice answer a cue (a tell's
+ * brain's retry at the phase start); in phase 2 it turns valve A (P5-100: the fairness profiles as soon as the roar called the
+ * grunts, its flood sends them off; `exact` once they are down), in phase 3 valve B while the arena floods. The fairness profiles (`BOT_PROFILES`): skilled, average and novice answer a cue (a tell's
  * start, a stun) only after their reaction time (0.2, 0.35, 0.6 s, a seeded spread per cue), time the parry and their rolls
  * with a seeded error, and fumble a share of the cues (no side step, a late roll, a mistimed parry, the junk ignored). `exact`
  * (the default) is P5-028's skilled bot with no reaction time: the camera and phase scenarios keep their paths on it.
@@ -478,9 +478,11 @@ function decide(v: BotView, mem: BotMem, A: BotArena, profile: BotProfile, o: { 
   }
   if (g.act === 'stun' && v.phase < 3) return { ...NONE, move: stick(me[0] - g.pos[0], me[2] - g.pos[2]), sprint: true, why: 'back off: he stirs' };
 
-  // ---- 3. Valve A (phase 2): once the grunts the roar called are down (beaten, run off or gone), up to the wheel.
+  // ---- 3. Valve A (phase 2). P5-100: the fairness profiles set out for it as soon as the roar called the grunts (they stand
+  // at the ramp tops for the stare down; its flood sends them off); the exact profile only once they are down (beaten, run
+  // off or gone).
   if (v.phase === 2 && A.valveA && v.valveA === false && !mem.valveAOff) {
-    const down = (v.summoned ?? 0) > 0 && v.grunts.every((r) => !r.alive);
+    const down = (v.summoned ?? 0) > 0 && (c.smart || v.grunts.every((r) => !r.alive));
     if (mem.valveAFrom === null && down) mem.valveAFrom = v.t;
     if (mem.valveAFrom !== null) {
       if (v.t - mem.valveAFrom > VALVE_A_GIVE_UP) mem.valveAOff = true;
@@ -525,12 +527,15 @@ function arcTo(c: Ctx, target: Vec3, why: string, o: { sprint?: boolean; pass?: 
   return go([C[0] + Math.sin(a) * r, A.walk.top, C[1] + Math.cos(a) * r], why, { sprint: o.sprint ?? true });
 }
 
-/** The ramp to climb (the fairness profiles): the nearest foot, kept off one Gonzo is near (he takes the same way up). */
-function pickRamp(c: Ctx): BotArena['ramps'][number] {
+/**
+ * The ramp to climb (the fairness profiles): the nearest foot, kept off one Gonzo is near (he takes the same way up). P5-100:
+ * with a target on the walkway (a valve), the walk from the ramp's top to it counts too.
+ */
+function pickRamp(c: Ctx, to?: Vec3): BotArena['ramps'][number] {
   const { me, g, A, mem } = c;
   const kept = A.ramps.find((rp) => rp.id === mem.ramp);
   if (kept) return kept;
-  const score = (rp: BotArena['ramps'][number]): number => flat(me, rp.foot) + Math.max(0, 2.0 - flat(g.pos, rp.foot)) * 2;
+  const score = (rp: BotArena['ramps'][number]): number => flat(me, rp.foot) + (to ? flat(rp.top, to) : 0) + Math.max(0, 2.0 - flat(g.pos, rp.foot)) * 2;
   const best = A.ramps.reduce((b, rp) => (score(rp) < score(b) ? rp : b), A.ramps[0] as BotArena['ramps'][number]);
   mem.ramp = best.id;
   return best;
@@ -558,7 +563,7 @@ function toValve(c: Ctx, id: string, label: string, at: Vec3): BotPress {
   const { v, me, A, polar, stick, go } = c;
   if (!c.onWalk) {
     const near = A.ramps.reduce((b, rp) => (flat(me, rp.foot) < flat(me, b.foot) ? rp : b), A.ramps[0] as BotArena['ramps'][number]);
-    if (c.smart) return upRamp(c, pickRamp(c), 'back up a ramp');
+    if (c.smart) return upRamp(c, pickRamp(c, at), 'back up a ramp');
     const foot = flat(me, near.foot) > 0.4 && polar(me).r < polar(near.foot).r + 0.2;
     return go(foot ? near.foot : near.top, 'back up a ramp', { sprint: true });
   }

@@ -79,6 +79,18 @@ export class FightGroup {
     this.holder = null;
     this.nextFree = this.clock + DOBU.token.gap;
   }
+
+  /**
+   * P5-100: a fresh token (no holder, no gap, no queue or history). A new fight that reuses rat ids (Gonzo's grunts are
+   * `gonzo_grunt_<n>_<i>` per fight) would otherwise inherit who held it last, and replay a seed differently.
+   */
+  reset(): void {
+    this.holder = null;
+    this.nextFree = this.clock;
+    this.lastHeld.clear();
+    this.asked.clear();
+    this.log.length = 0;
+  }
 }
 
 export interface BrainInput {

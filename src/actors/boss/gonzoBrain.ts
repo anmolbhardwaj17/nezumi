@@ -93,6 +93,10 @@ export class GonzoBrain {
   private unstickT = 0;
   private gruntIds: string[] = [];
   private summoned = false;
+  /** P5-100: this summon's grunts were sent off by valve A's flood. */
+  private flushed = false;
+  /** P5-100: when he last threw at Haru up on the walkway (brain clock). */
+  private walkThrowAt = Number.NEGATIVE_INFINITY;
   private readonly starts = new Map<number, PhaseStart>();
   private nextPhase: 2 | 3 = 2;
   private outcome: 'won' | null = null;
@@ -187,6 +191,7 @@ export class GonzoBrain {
     this.starts.clear();
     this.starts.set(phase, { arena: this.env.arena.snapshot(), ticks, wallStuns });
     this.clearMoves();
+    this.walkThrowAt = Number.NEGATIVE_INFINITY;
     this.hitsSeen = g.info().hits;
     if (phase === 3) {
       // A start at phase 3 (a checkpoint, staging): the flood is under way as the phase start has it.
@@ -254,6 +259,7 @@ export class GonzoBrain {
     this.clearMoves();
     if (this.gruntIds.length > 0) this.env.removeRats(this.gruntIds);
     this.gruntIds = [];
+    this.walkThrowAt = Number.NEGATIVE_INFINITY;
     if (s) {
       this.env.arena.restore(s.arena);
       g.setHealth(s.ticks, s.wallStuns);
@@ -292,6 +298,7 @@ export class GonzoBrain {
     this.watchMove();
     if (!g.alive()) return this.end();
     this.watchToken();
+    this.watchValveA();
     // A bar gone: the next phase (after the slow motion).
     const bl = barsLeft(g.health);
     if (this.mode !== 'bar') {
@@ -317,6 +324,18 @@ export class GonzoBrain {
       default:
         break;
     }
+  }
+
+  /**
+   * P5-100: valve A's flood sends phase 2's grunts off (they do not fight in the water, as in phase 3's flood): the player's
+   * answer to the roar. Grunts called in while it is already open leave at once.
+   */
+  private watchValveA(): void {
+    if (this.phase !== 2 || this.flushed || this.gruntIds.length === 0 || !this.env.arena.valveOpen('valve_a')) return;
+    this.flushed = true;
+    this.env.callOff(this.gruntIds);
+    this.mission('grunts_flushed', { ids: [...this.gruntIds] });
+    this.note('flushed', { ids: [...this.gruntIds] });
   }
 
   private toBar(next: 2 | 3): void {
@@ -355,6 +374,7 @@ export class GonzoBrain {
       if (this.phase === 2) {
         const doors = this.env.arena.gruntDoors().slice(0, GONZO_BRAIN.grunts);
         this.gruntIds = this.env.summon(doors);
+        this.flushed = false;
         this.mission('grunts_summoned', { ids: [...this.gruntIds] });
       }
     }
@@ -607,8 +627,11 @@ export class GonzoBrain {
       else if (g.currentAct === 'walk') g.idle();
       return;
     }
-    // Haru up out of his reach: junk at him (phase 2), or under him on the low ring.
-    if (this.phase === 2 && d <= B.throwTo && this.tryMove('throw', { to: [...f.pos] })) return;
+    // Haru up out of his reach: junk at him (phase 2; P5-100 at most every `walkThrow` s), or under him on the low ring.
+    if (this.phase === 2 && d <= B.throwTo && this.clock - this.walkThrowAt >= B.walkThrow && this.tryMove('throw', { to: [...f.pos] })) {
+      this.walkThrowAt = this.clock;
+      return;
+    }
     this.goTo(A.nearestLow(f.pos, 0.55), dt, 0.1);
   }
 

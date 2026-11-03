@@ -4,7 +4,7 @@
 // the bottle-cap shield is in the slot. Haru is then played by the scripted boss bot (debug.gonzoBot, input only).
 //   p1      phase 1 (the charge, the slam, 3 wall stuns): FAILS when it does not clear in under 90 s of sim, Haru loses more
 //           than 1 pip, a strike of his is telegraphed under 0.8 s or two strikes land inside 1.2 s.
-//   p2      phase 2 (the roar, 3 grunts on the shared token, the junk): FAILS over 120 s, no grunts, no junk, the same
+//   p2      phase 2 (the roar, 2 grunts on the shared token (P5-100: was 3), the junk): FAILS over 120 s, no grunts, no junk, the same
 //           telegraph and gap rules (his strikes and the grunts').
 //   p3      phase 3 (the flood, the parry, valve B, the drain, the current slam): FAILS without a perfect block, valve B,
 //           gonzo:slam and boss:end, over 150 s, or the telegraph and gap rules.
@@ -146,7 +146,7 @@ if (C.case === 'p1' || C.case === 'p2' || C.case === 'p3' || C.case === 'p3swim'
   if (res.knockouts > 0) throw new Error(`the skilled bot was knocked out ${res.knockouts} times`);
   checkFair(f, `phase ${n}`);
   if (n === 1 && summary.events.stuns < 3) throw new Error(`phase 1 cleared with ${summary.events.stuns} wall stuns`);
-  if (n === 2 && (summary.events.summoned.length !== 1 || (summary.events.summoned[0] || []).length !== 3)) throw new Error(`phase 2: grunts summoned ${JSON.stringify(summary.events.summoned)}`);
+  if (n === 2 && (summary.events.summoned.length !== 1 || (summary.events.summoned[0] || []).length !== 2)) throw new Error(`phase 2: grunts summoned ${JSON.stringify(summary.events.summoned)}`);
   if (n === 2 && summary.events.junk < 1) throw new Error('phase 2: no junk thrown');
   if (n === 3) {
     if (summary.events.parries < 1) throw new Error('phase 3: no perfect block staggered him');
