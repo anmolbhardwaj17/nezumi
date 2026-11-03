@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-03T21:15:28.317Z",
+  "updated": "2026-11-03T21:34:17.322Z",
   "phases": [
     {
       "id": "P0",
@@ -13352,11 +13352,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-29T09:15:36.399Z",
-      "started": "2026-11-03T20:46:12.363Z"
+      "started": "2026-11-03T20:46:12.363Z",
+      "done": "2026-11-03T21:34:17.256Z",
+      "summary": "Foil tooth cosmetic (cosmeticsCh4.ts makeFoilTooth): gold crown on Haru's right upper incisor (rats have no canines, decisions.md), mouth slot, owned only after M40's reward, never sold; rat_lab mouth views; scenarios rat_sockets_ch4 and den_wardrobe_ch4. Verifier on 4f381c1f: read mouth_front, bite open, bite snap, run and wardrobe shots (no clipping, reads gold, icon matches), 4267 tests, mapped scenarios ok, quick fresh.",
+      "commit": "95d011d1"
     },
     {
       "id": "P5-033",
@@ -15558,6 +15561,26 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-03T20:46:00.767Z"
+    },
+    {
+      "id": "P7-143",
+      "phase": "P7",
+      "title": "Cosmetics polish: foil tooth size and wardrobe mouth framing",
+      "desc": "From P5-032 verifier: the foil tooth crown looks a little large and hangs slightly below the mouth line in the mouth close-up; in the wardrobe preview the tooth is a tiny dot. Trim the crown a bit and frame the wardrobe preview closer on the snout when a mouth item is selected. Also from the P5-032 builder: the art bench 'head' frame looks at Haru from behind, so mouth items (foil tooth, toothpick, cigarette) never show on the bench; add a front head view for mouth items.",
+      "accept": [
+        "rat_ch4_foilTooth_mouth_front: crown in proportion, at the mouth line",
+        "wardrobe_ch4_tooth: tooth clearly visible",
+        "art bench shows mouth items from the front",
+        "quick green"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 4,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-03T21:34:17.322Z"
     }
   ]
 }
