@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-03T20:11:04.685Z",
+  "updated": "2026-11-03T20:46:00.767Z",
   "phases": [
     {
       "id": "P0",
@@ -13751,11 +13751,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-30T01:56:50.770Z",
-      "started": "2026-11-03T20:11:04.684Z"
+      "started": "2026-11-03T20:11:04.684Z",
+      "done": "2026-11-03T20:46:00.658Z",
+      "summary": "M31 gate cue: HUD marker and ground ring at the junk gate mouth on m31_gate (chamber), junk_gate on m31_home, hints say push into the gap. Cue only in the mission script, no region change. Verifier on f3738f7c: read m31_gate_cue shots (marker at the east end, text matches), ch2hold shots unchanged, M31 and M33 ok, 4260 tests, quick fresh.",
+      "commit": "f3738f7c"
     },
     {
       "id": "P5-049",
@@ -15508,6 +15511,46 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-03T20:10:31.775Z"
+    },
+    {
+      "id": "P5-102",
+      "phase": "P5",
+      "title": "M33: reuse the junk gate marker for the tunnel",
+      "desc": "From P5-048: M33 goes through the junk gate (m33_tunnel reaches reach_quay) with no marker. Reuse gateMarker from src/missions/m31/data.ts so the HUD marker points at the gate mouth while Haru is in the chamber.",
+      "accept": [
+        "M33 shot from the chamber shows the marker on the gate mouth",
+        "verify --mission M33 ok",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+      ],
+      "deps": [
+        "P5-048"
+      ],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-03T20:37:24.964Z"
+    },
+    {
+      "id": "P7-142",
+      "phase": "P7",
+      "title": "Mission marker polish: ground ring reads at grazing angles",
+      "desc": "From P5-048 verifier: in m31_gate_cue.png from the ledge at a grazing angle and 3.2 m, the dotted orange ground ring is faint. Make the goal ring slightly brighter or wider at grazing angles, everywhere it is used.",
+      "accept": [
+        "m31_gate_cue shot: ring clearly visible at 3.2 m grazing",
+        "lightcheck OK",
+        "quick green"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 4,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-03T20:46:00.767Z"
     }
   ]
 }

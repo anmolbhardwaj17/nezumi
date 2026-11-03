@@ -1867,3 +1867,6 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-04 01:40 [P5-101] added: Gonzo brain: stuck on the outer walkway and walking forever in the flood
 - 2026-11-04 01:41 [P5-048] start (attempt 1): M31: marker or visible cue for the junk gate squeeze
 - 2026-11-04 01:52 mentor message mmw14wprx handled: About 4 or 5 by 10:30: P5-031, P5-048, P5-100, P5-101, maybe P5-032.
+- 2026-11-04 02:07 [P5-102] added: M33: reuse the junk gate marker for the tunnel
+- 2026-11-04 02:16 [P5-048] done: M31 gate cue: HUD marker and ground ring at the junk gate mouth on m31_gate (chamber), junk_gate on m31_home, hints say push into the gap. Cue only in the mission script, no region change. Verifier on f3738f7c: read m31_gate_cue shots (marker at the east end, text matches), ch2hold shots unchanged, M31 and M33 ok, 4260 tests, quick fresh.
+- 2026-11-04 02:16 [P7-142] added: Mission marker polish: ground ring reads at grazing angles
