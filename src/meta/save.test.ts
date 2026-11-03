@@ -190,6 +190,19 @@ describe('SaveStore', () => {
     expect(s.discarded).toBe(true);
   });
 
+  it("P5-032: Gonzo's foil tooth survives a write and a load (owned foil_tooth, worn foilTooth on the mouth)", () => {
+    const mem = new MemStorage();
+    const a = new SaveStore(mem);
+    a.load();
+    a.update((s) => {
+      s.cosmetics.owned = ['foil_tooth'];
+      s.cosmetics.equipped = { mouth: 'foilTooth' };
+    });
+    const b = new SaveStore(mem).load();
+    expect(b.cosmetics.owned).toEqual(['foil_tooth']);
+    expect(b.cosmetics.equipped).toEqual({ mouth: 'foilTooth' });
+  });
+
   it('P4-016: the Chapter 3 cosmetics survive a write and a load (owned items.json ids, worn rat ids)', () => {
     const mem = new MemStorage();
     const a = new SaveStore(mem);

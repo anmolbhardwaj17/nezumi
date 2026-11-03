@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-03T20:46:12.364Z",
+  "updated": "2026-11-03T21:01:23.959Z",
   "phases": [
     {
       "id": "P0",
@@ -13324,7 +13324,7 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "From P5-027: the autopilot needs a hold-interact step (hold interact 3 s at a valve wheel, Interactable.hold, input.down) for the boss bot and M40.",
@@ -13333,7 +13333,10 @@
         "Scope split 2026-11-04 (time box): skilled 5/5, novice checkpoints and the skilled flakecheck moved to the phase 2 balance task; the Gonzo stuck bugs to the brain task. Done bar here: guard.test, grep, average passes, valve reach under 0.6 m, quick green without gonzo_fairness_skilled."
       ],
       "created": "2026-10-29T09:15:36.399Z",
-      "started": "2026-11-03T12:57:16.523Z"
+      "started": "2026-11-03T12:57:16.523Z",
+      "done": "2026-11-03T21:01:23.901Z",
+      "summary": "Boss bot (gonzoBot.ts): input-only Gonzo autopilot with profiles exact/skilled/average/novice/helpless, seeds, valves, swim leg; general holdInteract autopilot step; gonzo_fairness harness (3 profiles); gonzo_fight_p3_swim. Scope split (time box): skilled 5/5 and novice checkpoints moved to P5-100, brain stuck bugs to P5-101. Verifier on b937b41f: guard.test and grep clean, average 5/5 (mean 123 s, max 221 s), valve reach 0.31 to 0.42 m, gonzo_fight p1/p2/p3/p3_swim/novice and gonzo_cam ok, 4257 tests, M31 M33 M38 ok; quick 42/43, only gonzo_fairness_skilled (P5-100).",
+      "commit": "0b83859b"
     },
     {
       "id": "P5-032",
@@ -15488,7 +15491,9 @@
       "kind": "bug",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From the P5-031 verifier: average seed 5 gave 82 s/0 deaths in one run and 135 s/2 deaths in another, so fairness runs are not deterministic under load; fix that with the skilled flake. Valve A is never turned in any run (gonzoBot.ts about line 482 untested): prove it with a reach figure. Quick picks up any scenarios.json entry changed in the commit, so gonzo_fairness_skilled ran in the P5-031 quick; it should drop out once untouched."
+      ],
       "created": "2026-11-03T20:10:31.732Z"
     },
     {

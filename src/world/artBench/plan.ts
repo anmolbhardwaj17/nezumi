@@ -71,7 +71,7 @@ export const WARDROBE_ICONS: Record<string, WardrobeEntry> = {
   icon_leather_vest: { cosmetic: { slot: 'body', id: 'leatherVest' }, frame: 'body' },
   icon_haori_mini: { cosmetic: { slot: 'body', id: 'haoriMini' }, frame: 'body' },
   icon_aviators_gold: { cosmetic: null, frame: 'head' },
-  icon_foil_tooth: { cosmetic: null, frame: 'head' },
+  icon_foil_tooth: { cosmetic: { slot: 'mouth', id: 'foilTooth' }, frame: 'head' },
   icon_silent_bell: { cosmetic: null, frame: 'body' },
 };
 

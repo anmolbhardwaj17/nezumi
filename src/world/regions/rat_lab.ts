@@ -17,7 +17,7 @@ import { SurfaceKit, tileOf, tiledBox } from '../prefabs/geom';
  * A lineup mode shows the clan and the Dobu-kai side by side. Driven by `debug.region(cmd, args)`.
  */
 
-export type LabView = 'front' | 'side' | 'three_quarter' | 'three_quarter_right' | 'head_right' | 'rear_three_quarter' | 'rear' | 'top' | 'top_wide' | 'head' | 'face' | 'face_close' | 'face_three_quarter' | 'face_front' | 'tail' | 'ear_side' | 'ear_front' | 'ear_rear' | 'ear_top';
+export type LabView = 'front' | 'side' | 'three_quarter' | 'three_quarter_right' | 'head_right' | 'rear_three_quarter' | 'rear' | 'top' | 'top_wide' | 'head' | 'face' | 'face_close' | 'face_three_quarter' | 'face_front' | 'mouth_front' | 'mouth_low' | 'tail' | 'ear_side' | 'ear_front' | 'ear_rear' | 'ear_top';
 
 const VIEWS: Record<LabView, { offset: [number, number, number]; look: [number, number, number]; fov?: number }> = {
   front: { offset: [0, 0.075, 0.5], look: [0, 0.05, 0] },
@@ -38,6 +38,10 @@ const VIEWS: Record<LabView, { offset: [number, number, number]; look: [number, 
   face_three_quarter: { offset: [0.135, 0.083, 0.205], look: [0, 0.054, 0.104], fov: 22 },
   /** Straight on, a little above: both eyes, for glances (the head turn shows too). */
   face_front: { offset: [0, 0.1, 0.27], look: [0, 0.058, 0.09], fov: 26 },
+  /** P5-032: low in front of the snout, a little to the rat's right, on the teeth (a mouth piece under the nose). */
+  mouth_front: { offset: [-0.03, 0.062, 0.3], look: [0, 0.056, 0.13], fov: 16 },
+  /** The same lower and wider, for a head dropped to the floor (the snap of the bite). */
+  mouth_low: { offset: [-0.09, 0.035, 0.27], look: [0, 0.035, 0.14], fov: 24 },
   /** Ear seat close-ups (P2-082): where each ear grows out of the head, from the side, front, rear and above. */
   ear_side: { offset: [0.17, 0.075, 0.075], look: [0, 0.06, 0.07] },
   ear_front: { offset: [0.02, 0.085, 0.24], look: [0, 0.062, 0.07] },
@@ -435,8 +439,9 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
    * `region('clip', {variant, name, t, view, steps, hold, look})`: the clip pinned at time t at full weight over its lab
    * gait state, the feet on the clip's lab path (a ledge, cord or wall prop where it needs one), the camera fixed on the
    * middle of the path so a sequence shows the travel. `look` [x, y, z] (world) is a test sound for the head look at.
+   * `cosmetics` (P5-032) puts cosmetics on as in `hero` (a mouth piece through the bite).
    */
-  const setClip = (o: { variant?: string; name?: string; t?: number; view?: string; steps?: number; hold?: boolean; look?: [number, number, number] | null }): unknown => {
+  const setClip = (o: { variant?: string; name?: string; t?: number; view?: string; steps?: number; hold?: boolean; look?: [number, number, number] | null; cosmetics?: HeroOpts['cosmetics'] }): unknown => {
     const name = (CLIP_NAMES as readonly string[]).includes(o.name ?? '') ? (o.name as ClipName) : null;
     if (!name) return { error: `unknown clip ${o.name}`, clips: CLIP_NAMES };
     clearRats();
@@ -460,6 +465,7 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
     matchbox.visible = true;
     cap.visible = true;
     const r = spawn(variant, 0.3);
+    applyCosmetics(r.model, o.cosmetics);
     r.anim.look.reset();
     if (Array.isArray(o.look)) r.anim.look.target = new THREE.Vector3(o.look[0], o.look[1], o.look[2]);
     const sc = r.model.params.scale;

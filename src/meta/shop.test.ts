@@ -128,6 +128,22 @@ describe('wardrobe (P2-027)', () => {
     for (const [slot, item, rat] of wear) expect(equip(s, slot, item)?.cosmetics.equipped[slot], item).toBe(rat);
   });
 
+  it("P5-032: Gonzo's foil tooth shows in the wardrobe (mouth) only once M40's reward gave it, and it can be worn", () => {
+    const run = { missionId: 'M40', timeSec: 400, detections: 0, grade: 'A' as const, cheeseFound: [], optionalDone: [], reward: 80, pickupValue: 5 };
+    const before = savedThrough(39, 999);
+    const mouth = (s: SaveData) => wardrobeSlots(s).find((x) => x.slot === 'mouth')!;
+    expect(ownsCosmetic(before, 'foil_tooth')).toBe(false);
+    expect(mouth(before).options.map((o) => o.item)).not.toContain('foil_tooth');
+    expect(equip(before, 'mouth', 'foil_tooth')).toBeNull();
+    const after = applyRun(before, run).save;
+    expect(ownsCosmetic(after, 'foil_tooth')).toBe(true);
+    expect(mouth(after).options.map((o) => o.item)).toContain('foil_tooth');
+    expect(mouth(after).notReady).toEqual([]);
+    expect(equip(after, 'mouth', 'foil_tooth')?.cosmetics.equipped.mouth).toBe('foilTooth');
+    // Never sold, before or after.
+    expect(buyRefusal(after, 'foil_tooth')).not.toBeNull();
+  });
+
   it('refuses items that are not owned, not for that slot, or have no model yet', () => {
     const s = buy(savedThrough(6, 45), 'sunglasses')!.save;
     expect(equip(s, 'mouth', 'toothpick')).toBeNull();

@@ -58,6 +58,8 @@ export const WEARABLE: Readonly<Record<string, CosmeticId>> = {
   eye_patch: 'eyePatch',
   leather_vest: 'leatherVest',
   haori_mini: 'haoriMini',
+  // P5-032: Chapter 4 (M40's reward, never sold).
+  foil_tooth: 'foilTooth',
 };
 
 /** Item ids are snake_case; names in items.json may carry a note in brackets ("Soy sauce drop (in a fish-shaped ...)"). */

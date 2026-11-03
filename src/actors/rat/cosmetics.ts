@@ -7,6 +7,7 @@ import { ratBodyField, TORSO_SOCKETS } from './ratShape';
 import { buildRatSkeleton } from './skeleton';
 import { makeBandanaTied, makeCigarette, makeFedora, makeHachimaki, makeKnitScarf } from './cosmeticsCh2';
 import { makeEyePatch, makeHaoriMini, makeLeatherVest } from './cosmeticsCh3';
+import { makeFoilTooth } from './cosmeticsCh4';
 import { makeSunglasses } from './sunglasses';
 
 /** Sunglasses for the `eyes` socket live in sunglasses.ts (P2-154, round gold wire frame after the key art). */
@@ -558,6 +559,8 @@ export const COSMETIC_MAKERS = {
   eyePatch: makeEyePatch,
   leatherVest: makeLeatherVest,
   haoriMini: makeHaoriMini,
+  /** P5-032, Chapter 4: Gonzo's foil tooth, M40's reward (cosmeticsCh4.ts, cut for Haru). */
+  foilTooth: makeFoilTooth,
 } as const;
 export type CosmeticId = keyof typeof COSMETIC_MAKERS;
 
