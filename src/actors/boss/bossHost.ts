@@ -93,7 +93,7 @@ export class BossHost {
    * P5-028: starts the boss fight (the brain) at a phase: 1 the arena intro, 2 or 3 a checkpoint start. Needs Gonzo spawned.
    * `placeHaru` puts Haru at the phase's start too. Returns the brain, or null without Gonzo.
    */
-  startFight(phase: 1 | 2 | 3 = 1, o: { placeHaru?: boolean } = {}): GonzoBrain | null {
+  startFight(phase: 1 | 2 | 3 = 1, o: { placeHaru?: boolean; seed?: number } = {}): GonzoBrain | null {
     const g = this.gonzo;
     if (!g) return null;
     this.stopFight();
@@ -307,7 +307,8 @@ export class BossHost {
         g.model.setRim(c[0] ?? 0, c[1] ?? 0, c[2] ?? 0);
         break;
       }
-      // P5-028: the boss fight: `{op: 'brain', phase: 1|2|3, placeHaru}` starts his brain at a phase; `{op: 'brain', on: false}`
+      // P5-028: the boss fight: `{op: 'brain', phase: 1|2|3, placeHaru, seed?}` starts his brain at a phase (P5-031: `seed` varies
+      // his rests and move picks for the fairness runs); `{op: 'brain', on: false}`
       // stops it; `{op: 'retry'}` puts the fight back to the phase start (as a knock out does).
       case 'brain': {
         if (a['on'] === false) {
@@ -315,7 +316,7 @@ export class BossHost {
           break;
         }
         const ph = a['phase'] === 2 ? 2 : a['phase'] === 3 ? 3 : 1;
-        this.startFight(ph, { placeHaru: a['placeHaru'] === true });
+        this.startFight(ph, { placeHaru: a['placeHaru'] === true, ...(typeof a['seed'] === 'number' ? { seed: a['seed'] } : {}) });
         return { info: g.info(), brain: this.brain?.info() ?? null };
       }
       case 'retry':

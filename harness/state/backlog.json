@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-03T13:24:36.916Z",
+  "updated": "2026-11-03T20:10:31.860Z",
   "phases": [
     {
       "id": "P0",
@@ -13329,7 +13329,8 @@
       "notes": [
         "From P5-027: the autopilot needs a hold-interact step (hold interact 3 s at a valve wheel, Interactable.hold, input.down) for the boss bot and M40.",
         "From P5-028: build on src/debug/autopilot/gonzoBot.ts (already drives p1 to p3).",
-        "From P5-029: the swim water-line framing case is untested because the skilled bot never swims in phase 3; the boss bot should include one swim leg in the flood (or a scenario variant) so gonzo_cam checks the water line. Also the boss camera solve costs about 2.6 ms every 0.2 s plus up to about 180 sphere casts: quote a GPU-alone perf number."
+        "From P5-029: the swim water-line framing case is untested because the skilled bot never swims in phase 3; the boss bot should include one swim leg in the flood (or a scenario variant) so gonzo_cam checks the water line. Also the boss camera solve costs about 2.6 ms every 0.2 s plus up to about 180 sphere casts: quote a GPU-alone perf number.",
+        "Scope split 2026-11-04 (time box): skilled 5/5, novice checkpoints and the skilled flakecheck moved to the phase 2 balance task; the Gonzo stuck bugs to the brain task. Done bar here: guard.test, grep, average passes, valve reach under 0.6 m, quick green without gonzo_fairness_skilled."
       ],
       "created": "2026-10-29T09:15:36.399Z",
       "started": "2026-11-03T12:57:16.523Z"
@@ -13398,7 +13399,8 @@
         "Cast from P5-003: Gonzo in person (staged gonzo); grunts barks; Ginko offscreen handler all mission; Denki offscreen radio. Emit every event in M40.json _events (gonzo_*, valve_*, parry, haru_hit, retry_phase1-3, checkpoint:1-3, optional_*). detected renamed haru_hit.",
         "From P5-027: autopilot hold-interact step for valves (see P5-031).",
         "From P5-028: M40 calls BossHost.startFight and listens to boss:phase and boss:end.",
-        "From P5-030: M40's script keeps the boss music on over cutscenes and raises music:boss again on start (start clears it)."
+        "From P5-030: M40's script keeps the boss music on over cutscenes and raises music:boss again on start (start clears it).",
+        "Time box (Anmol 2026-11-04): fight or balance tuning gets one fix plus one test round per attempt; if numbers still miss slightly, report them instead of looping."
       ],
       "created": "2026-10-29T09:15:36.399Z"
     },
@@ -15432,7 +15434,8 @@
       "attempts": 0,
       "notes": [
         "From P5-099: last gonzo_cam miss at p2 18 s: Haru under the south platform ring cuts the real arm to 0.92 m (lift 0.26) while the plan counts on 1.3 m; the plan needs to see the cut arm. Also a 2.6 rad plan flip when Haru runs at a stunned Gonzo with grunts chasing. Judge camera tweaks only with a 10-run flakecheck --load 2 (bots steer camera-relative).",
-        "From P5-099 verifier: in gonzo_cam_p2_08 the grunt health pips cover the BOTTLE-CAP SHIELD chip text top right; extend the HUD overlap check to the chips."
+        "From P5-099 verifier: in gonzo_cam_p2_08 the grunt health pips cover the BOTTLE-CAP SHIELD chip text top right; extend the HUD overlap check to the chips.",
+        "From P5-031: boss camera far pass in phase 2 (plus 3 grunts) costs median 8.8 ms of JS with 272 sphere casts every 0.2 s, a frame spike. Phase 1 is 1.3 ms. Cut it (fewer casts, spread over frames) and quote the number."
       ],
       "created": "2026-11-03T09:26:29.383Z"
     },
@@ -15459,6 +15462,51 @@
       "done": "2026-11-03T13:24:36.850Z",
       "summary": "Root cause: Haru knocked under the SW ramp's low end (faces drawn, no collider), rig fell into tunnel framing and grunts in reach left the frame. Fix: solid wedge collider under each arena ramp (test fails without it), boss lens widens up to 68 deg for edge subjects, probes rebaked. Verifier on 8abd8bb4: flakecheck gonzo_cam 5/5 under load (builder 10/10), weakest grunt 98.89% every run (amended limit 98.5%, decisions.md), negative control fails, no fisheye, shotdiff unchanged, 13 scenarios and M31 M33 M38 ok, 4248 tests, quick fresh.",
       "commit": "0d56e158"
+    },
+    {
+      "id": "P5-100",
+      "phase": "P5",
+      "title": "Gonzo phase 2 balance: fairness profiles finish in time",
+      "desc": "From P5-031: phase 2 (Gonzo plus summoned grunts) takes 77 to 308 s for the fairness profiles vs about 24 s for the exact bot. When grunt rolls fail at an empty stamina bar, Gonzo slam loops follow. Valve A never opens because phase 2 ends before the grunts-beaten rule. Make one design fix (shorten phase 2: fewer grunts, a phase timer or a lower end condition, and open valve A on a reachable rule) or a working bot grunt policy. The skilled seed 1 result moved between runs under load: treat as a flake to fix. TIME BOX: one fix plus one 3-profile test round per attempt; report numbers if they miss slightly. Re-add gonzo_fairness_skilled to harness/verify/quick.json when it passes.",
+      "accept": [
+        "gonzo_fairness quoted: skilled wins 5 of 5 under 300 s, average at least 3 of 5 within 3 deaths, novice reaches the next phase checkpoint within 1 death in at least 4 of 5 seeds per phase",
+        "Valve A opens in at least 4 of 5 skilled seeds",
+        "flakecheck.mjs --runs 5 --load 2 on gonzo_fairness_skilled: 5 of 5 passes, table quoted",
+        "gonzo_fairness_skilled is back in quick.json",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+      ],
+      "deps": [
+        "P5-031"
+      ],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-03T20:10:31.732Z"
+    },
+    {
+      "id": "P5-101",
+      "phase": "P5",
+      "title": "Gonzo brain: stuck on the outer walkway and walking forever in the flood",
+      "desc": "From P5-031: Gonzo gets stuck walking on the walkway by the outer wall near valve B and never bites (the bot steps in to draw a bite as a workaround). In phase 3's 0.3 m flood he walks forever at about r 2.9. Also the exact bot drowns at every phase 3 start (2 to 3 deaths a run). Fix the brain's pathing or target pick so he always closes and attacks, and make the exact bot survive the phase 3 flood start.",
+      "accept": [
+        "A scenario or test puts Haru on the outer walkway near valve B and in the phase 3 flood: Gonzo attacks within 6 s in both, numbers quoted",
+        "gonzo_fight exact bot: 0 drowning deaths at phase 3 start over 5 seeds",
+        "gonzo_fight_p1/p2/p3/p3_swim and gonzo_cam still pass",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+      ],
+      "deps": [
+        "P5-031"
+      ],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-03T20:10:31.775Z"
     }
   ]
 }

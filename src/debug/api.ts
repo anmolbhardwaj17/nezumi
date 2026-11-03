@@ -72,6 +72,8 @@ export interface PlayerFacts {
   carryingBulky?: boolean;
   squeakCooldown?: number;
   focus?: string | null;
+  /** P5-031: the hold to use under way (a valve wheel), or null. */
+  hold?: { id: string; k: number } | null;
   /** Tucked into a hide spot (the hide verb) and which one. */
   hidden?: boolean;
   hideSpot?: string | null;
@@ -123,6 +125,8 @@ export interface NezumiDebugState {
     carryingBulky?: boolean;
     squeakCooldown?: number;
     focus?: string | null;
+    /** P5-031: the hold to use under way (a valve wheel): its interactable and 0..1 of it, or null. */
+    hold?: { id: string; k: number } | null;
     /** Id of the hide spot the rat is tucked into, or null. */
     hideSpot?: string | null;
     /** How lit the rat is, 0 (dark) to 1 (lit); 10 Hz sample. */
@@ -287,8 +291,11 @@ export interface NezumiApi {
     fightBot(opts?: { timeout?: number }): Promise<{ ok: boolean; reason?: string; sim: number; pips: number | null; max: number | null; beaten: number; dodges: number; lunges: number; bites: number; log: string[] }>;
     /**
      * P5-028: the scripted boss bot (`src/debug/autopilot/gonzoBot.ts`, input only): plays one phase of Gonzo's fight (the
-     * brain started with `region('gonzo', {op: 'brain', phase})`); `profile` skilled or novice; `untilRetry` ends at the first
-     * retry after a knock out. Quotes the sim time, pips lost, knock outs, retries and the presses.
+     * brain started with `region('gonzo', {op: 'brain', phase})`); `untilRetry` ends at the first retry after a knock out.
+     * Quotes the sim time, pips lost, knock outs, retries and the presses. P5-031: `profile` exact (default, P5-028's skilled),
+     * skilled, average, novice (the fairness profiles: 0.2, 0.35, 0.6 s reaction and more fumbles) or helpless (P5-028's
+     * novice); `toEnd` plays on to the end of the fight with valves A and B; `seed`, `maxKnockouts`, `maxPhaseKnockouts`,
+     * `swimLeg` (a swim in phase 3's flood); the result adds the phases played, the valve holds and the seconds swum.
      */
     gonzoBot(opts: import('./autopilot/gonzoBot').GonzoBotOptions): Promise<import('./autopilot/gonzoBot').GonzoBotResult>;
     cook(opts: { grade: 'S' | 'A' | 'B' | 'C'; waitOpen?: number }): Promise<{ ok: boolean; grade: string | null; score: number | null; steps: Array<{ kind: string; score: number; grade: string }>; frames: number; reason?: string }>;
@@ -371,6 +378,7 @@ export function installDebugApi(host: DebugHost, version: string): NezumiApi {
                   ...(p.carrying !== undefined ? { carrying: p.carrying, carryingBulky: p.carryingBulky ?? false } : {}),
                   ...(p.squeakCooldown !== undefined ? { squeakCooldown: p.squeakCooldown } : {}),
                   ...(p.focus !== undefined ? { focus: p.focus } : {}),
+                  ...(p.hold !== undefined ? { hold: p.hold } : {}),
                   ...(p.hideSpot !== undefined ? { hideSpot: p.hideSpot } : {}),
                   ...(p.light !== undefined ? { light: p.light } : {}),
                   ...(p.reared !== undefined ? { reared: p.reared } : {}),

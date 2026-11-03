@@ -242,6 +242,8 @@ export type Step =
   | { kind: 'waitUntil'; label: string; test: (w: World) => boolean; timeout?: number }
   | { kind: 'wait'; seconds: number }
   | { kind: 'interact'; focus?: string; at?: Target; timeout?: number }
+  /** P5-031: interact held on a hold to use (a valve wheel) until it is done; a cancelled hold is pressed again (`tries`). */
+  | { kind: 'holdInteract'; focus?: string; at?: Target; timeout?: number; tries?: number }
   | { kind: 'hold'; action: string; seconds?: number; until?: (w: World) => boolean; timeout?: number }
   | { kind: 'gnaw'; id?: string; timeout?: number }
   | { kind: 'magnet'; toward: Target; timeout?: number }

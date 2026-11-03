@@ -8,7 +8,8 @@
 //           telegraph and gap rules (his strikes and the grunts').
 //   p3      phase 3 (the flood, the parry, valve B, the drain, the current slam): FAILS without a perfect block, valve B,
 //           gonzo:slam and boss:end, over 150 s, or the telegraph and gap rules.
-//   novice  the novice profile (never blocks, rolls late) in each phase until it is knocked out: FAILS when it is knocked out
+//   p3swim  phase 3 with the bot's swim leg (P5-031): the p3 rules, and FAILS when it swam under 1 s.
+//   novice  the helpless profile (P5-028's novice: never blocks, rolls late; P5-031 renamed it) in each phase until it is knocked out: FAILS when it is knocked out
 //           more than once in a phase, the retry does not fire boss:phase {n, retry: true}, or does not put Gonzo, his
 //           health and Haru (full pips) back at the phase's start; quotes the strikes that knocked it out (each telegraphed).
 const D = window.__nezumi.debug;
@@ -94,16 +95,19 @@ async function play(opts, shots) {
 
 const summary = { case: C.case };
 
-if (C.case === 'p1' || C.case === 'p2' || C.case === 'p3') {
-  const n = Number(C.case.slice(1));
+if (C.case === 'p1' || C.case === 'p2' || C.case === 'p3' || C.case === 'p3swim') {
+  // P5-031: p3swim is phase 3 with the bot's swim leg (down into the flood after valve B, about 2 s swimming, back out).
+  const swim = C.case === 'p3swim';
+  const n = swim ? 3 : Number(C.case.slice(1));
+  const tag = swim ? 'p3swim' : `p${n}`;
   const limit = n === 1 ? 90 : n === 2 ? 120 : 150;
   await D.gonzoBot({ phase: 1, arena: botArena(), timeout: 0 });
   const t0 = await startAt(n);
   const hp0 = player().health.pips;
-  const res = await play({ phase: n, arena: botArena(), timeout: limit + 10 }, { name: `gonzo_fight_p${n}`, first: 4, every: n === 3 ? 12 : 9, max: 6 });
+  const res = await play({ phase: n, arena: botArena(), timeout: limit + 10, ...(swim ? { swimLeg: true } : {}) }, { name: `gonzo_fight_${tag}`, first: 4, every: n === 3 ? 12 : 9, max: 6 });
   const b = boss();
   const f = fairness(t0);
-  summary.bot = { ok: res.ok, reason: res.reason, sim: r2(res.sim), pipsLost: res.pipsLost, knockouts: res.knockouts, retries: res.retries, dodges: res.dodges, bites: res.bites, blocks: res.blocks, phaseEnd: res.phaseEnd, outcome: res.outcome };
+  summary.bot = { ok: res.ok, reason: res.reason, sim: r2(res.sim), pipsLost: res.pipsLost, knockouts: res.knockouts, retries: res.retries, dodges: res.dodges, bites: res.bites, blocks: res.blocks, phaseEnd: res.phaseEnd, outcome: res.outcome, swim: res.swim };
   summary.fair = f;
   summary.events = {
     phase: since(t0, 'boss:phase').map((e) => e.data),
@@ -170,9 +174,10 @@ if (C.case === 'p1' || C.case === 'p2' || C.case === 'p3') {
       S.release();
     }
   };
-  await frameGonzo(`gonzo_fight_p${n}_gonzo`);
+  if (swim && !(res.swim >= 1)) throw new Error(`p3swim: the bot swam ${res.swim} s (want 1 or more)`);
+  await frameGonzo(`gonzo_fight_${tag}_gonzo`);
   await S.waitSim(0.6);
-  await S.shot(`gonzo_fight_p${n}_end`);
+  await S.shot(`gonzo_fight_${tag}_end`);
   const hud = (D.ui('state').hud || {}).fight || null;
   summary.strip = hud && hud.strip ? hud.strip.rows.map((r) => `${r.id}: ${r.label} / ${r.sub}`) : null;
 }
@@ -184,7 +189,7 @@ if (C.case === 'novice') {
     const t0 = await startAt(n);
     const pose0 = boss().gonzo.pos;
     const ticks0 = boss().gonzo.health.ticks;
-    const res = await play({ phase: n, profile: 'novice', arena: botArena(), timeout: 120, untilRetry: true }, null);
+    const res = await play({ phase: n, profile: 'helpless', arena: botArena(), timeout: 120, untilRetry: true }, null);
     await S.waitSim(0.3);
     const b = boss();
     const retryEv = since(t0, 'boss:phase').filter((e) => e.data.retry);

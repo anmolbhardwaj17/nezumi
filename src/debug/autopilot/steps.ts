@@ -21,6 +21,13 @@ export const wait = (seconds: number): Step => ({ kind: 'wait', seconds });
  */
 export const interact = (o: { focus?: string; at?: Target; timeout?: number } = {}): Step => ({ kind: 'interact', ...o });
 
+/**
+ * P5-031: a hold to use (a valve wheel, `Interactable.hold`): waits for the focus as `interact` does (creeping back to `at`),
+ * then holds interact until the hold is done (its progress `state().player.hold` reached the end). A hold cancelled part way
+ * (a step, the focus lost) lets go and presses again, up to `tries` (default 3). `timeout` is sim seconds per try (default 8).
+ */
+export const holdInteract = (o: { focus?: string; at?: Target; timeout?: number; tries?: number } = {}): Step => ({ kind: 'holdInteract', ...o });
+
 /** Hold an action for some seconds or until the predicate holds. */
 export const hold = (action: string, o: { seconds?: number; until?: (w: World) => boolean; timeout?: number } = {}): Step => ({ kind: 'hold', action, ...o });
 

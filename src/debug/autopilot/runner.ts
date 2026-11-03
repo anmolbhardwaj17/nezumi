@@ -191,6 +191,8 @@ export class Pilot {
         return;
       case 'interact':
         return this.interact(step);
+      case 'holdInteract':
+        return this.holdInteract(step);
       case 'hold':
         return this.hold(step.action, step.seconds, step.until, step.timeout ?? (step.seconds ?? 10) + 10);
       case 'gnaw': {
@@ -815,6 +817,60 @@ export class Pilot {
     }
     await this.waitFor(label, want, Math.max(0.2, timeout - (this.simNow() - start)));
     await this.tap('interact');
+  }
+
+  /**
+   * P5-031: a hold to use. The focus as `interact` finds it, then interact held while `state().player.hold` runs; done once the
+   * hold had reached 0.9 or more and is over. A hold that never starts (1 s) or is cancelled part way is let go and pressed again.
+   */
+  private async holdInteract(step: Extract<Step, { kind: 'holdInteract' }>): Promise<void> {
+    const want = (): boolean => {
+      const f = this.d.state().player?.focus;
+      return step.focus !== undefined ? f === step.focus : !!f;
+    };
+    const label = step.focus !== undefined ? `focus ${step.focus}` : 'anything to hold';
+    const tries = Math.max(1, step.tries ?? 3);
+    const timeout = step.timeout ?? 8;
+    for (let n = 1; n <= tries; n++) {
+      const start = this.simNow();
+      if (!(await this.poll(want, Math.min(NUDGE.wait, timeout)))) {
+        const at = step.at !== undefined ? await this.resolve(step.at) : this.lastTarget;
+        if (at) await this.nudge(at, want, Math.min(NUDGE.max, timeout));
+      }
+      await this.waitFor(label, want, Math.max(0.2, timeout - (this.simNow() - start)));
+      const id = this.d.state().player?.focus ?? null;
+      // A fresh press: let go for a step first.
+      this.d.input('interact', false);
+      await this.poll(() => false, 0.05);
+      let k = 0;
+      let started = false;
+      let result: 'done' | 'cancel' | 'none' = 'none';
+      const t0 = this.simNow();
+      this.d.input('interact', true);
+      try {
+        for (;;) {
+          await this.pause();
+          const h = this.d.state().player?.hold ?? null;
+          if (h && h.id === id) {
+            started = true;
+            k = h.k;
+          } else if (started) {
+            result = k >= 0.9 ? 'done' : 'cancel';
+            break;
+          } else if (this.simNow() - t0 > 1) break;
+          if (this.simNow() - t0 > timeout) throw new PilotFail(`holding interact on ${id ?? 'nothing'} timed out at ${k}`);
+          await this.deps.sleep(TICK_MS);
+        }
+      } finally {
+        this.d.input('interact', false);
+      }
+      if (result === 'done') {
+        this.stepLog.push(`${this.simNow().toFixed(0)} hold ${id} done`);
+        return;
+      }
+      this.stepLog.push(`${this.simNow().toFixed(0)} hold ${id ?? 'nothing'}: ${result === 'cancel' ? `cancelled at ${k.toFixed(2)}` : 'never started'}, try ${n} of ${tries}`);
+    }
+    throw new PilotFail(`the hold on ${step.focus ?? 'the focus'} never finished in ${tries} tries`);
   }
 
   /** Sneaks toward `at` until `done` holds, the rat stands on it or `limit` sim seconds pass; only from close by. */

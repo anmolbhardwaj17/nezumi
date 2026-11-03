@@ -82,7 +82,7 @@ export class GonzoBrain {
   private modeT = 0;
   private rest = 0;
   private picks = 0;
-  private readonly seed: number;
+  private seed: number;
   /** The move he holds the token for (given back once its strike is over). */
   private holding: GonzoMove | null = null;
   private route: Vec3Tuple[] = [];
@@ -166,8 +166,13 @@ export class GonzoBrain {
    * Starts the fight at a phase (1 the arena intro; 2 or 3 a checkpoint start: health, the arena and Gonzo's place as the
    * phase start has them). Haru is left where he is unless `placeHaru`.
    */
-  start(phase: 1 | 2 | 3 = 1, o: { placeHaru?: boolean } = {}): void {
+  start(phase: 1 | 2 | 3 = 1, o: { placeHaru?: boolean; seed?: number } = {}): void {
     const g = this.gonzo;
+    // P5-031: a fight seed (the fairness runs) varies his rests and move picks; none keeps the default.
+    if (o.seed !== undefined) {
+      this.seed = hashSeed(`gonzo_brain:${g.id}:${o.seed}`);
+      this.picks = 0;
+    }
     g.fightOn = true;
     // P5-028: only the current slam ends the fight: the last bar holds at its last tick against bites.
     g.health.gates[2] = Number.POSITIVE_INFINITY;
