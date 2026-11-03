@@ -55,3 +55,4 @@ Adding a gotcha: one short line, appended to the area file (merge into an existi
 ## Writing
 - Plain direct English, short lines, no em dashes, in docs, dialogue, journal and dashboard text.
 - Orchestrator rule: after registering assets, run npm test before committing (sfxSynth test fails on any unmapped sfx id).
+- While a builder works in the main checkout, orchestrator bookkeeping commits must add only harness/state (git add harness/state), never git add -A, or they sweep the builder's half-done files into the wrong commit (P5-032, 2026-11-04).
