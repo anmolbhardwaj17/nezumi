@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { solveGait } from '../gait';
 import { RatModel } from '../ratModel';
-import { CLIP_NAMES, CLIPS, LAB_LEDGE, LAB_LEDGE_FACE } from './library';
+import { CLIP_NAMES, CLIPS, LAB_LEDGE, LAB_LEDGE_FACE, WHEEL_TURN } from './library';
 import { bindClip, groundedAt, sampleClip } from './pose';
 import * as THREE from 'three';
-import { cordThroughPaws, noseToRump, probePose, propClearance } from './probe';
+import { cordThroughPaws, noseToRump, pawsOnRim, probePose, propClearance, type WheelShape } from './probe';
 import { BonePose, gaitToBones } from './rig';
 import { cordBelowPaws } from '../../player/swing';
 import { rivalParams } from '../../dobu/rival';
@@ -246,5 +246,54 @@ describe('props stay clear of the head and body (P2-084)', () => {
     m.dispose();
     expect(r.body).toBeLessThan(0);
     expect(r.head).toBeLessThan(0);
+  });
+});
+
+/**
+ * P5-096: Haru turning a valve wheel (`wheel_turn`, the arena's valves). The lab's wheel in the feet frame (`WHEEL_TURN`): in
+ * 60 frames of the loop the head stays 3 mm off the wheel (rim, spokes and hub), the trunk 2 mm, no hand goes into the
+ * spokes' disc or the hub, a gripping paw lies on the rim (its closest hand vertex between 3.5 mm into the enamel and 2.5 mm
+ * off it) and at least one paw grips in every frame (one lets go at a time to re-grip). Both grip at the loop's ends.
+ */
+describe('the wheel turn keeps the paws on the rim and the head off the wheel (P5-096)', () => {
+  const W = WHEEL_TURN;
+  const wheelAt = (dz = 0): WheelShape => ({ kind: 'wheel', centre: new THREE.Vector3(0, W.hubY, W.z + dz), axis: new THREE.Vector3(0, 0, 1), radius: W.radius, tube: W.tube, spoke: W.spoke, hub: W.hub });
+  const RIM_IN = -0.0035;
+  const RIM_OFF = 0.0025;
+  const on = (d: number): boolean => d >= RIM_IN && d <= RIM_OFF;
+  const probeTurn = (m: RatModel, wheel: WheelShape, frames: number): { problems: string[]; rows: string[] } => {
+    const c = bindClip(CLIPS.wheel_turn, m.rigInfo);
+    const problems: string[] = [];
+    const rows: string[] = [];
+    for (let k = 0; k < frames; k++) {
+      const t = (c.duration * k) / (frames - 1);
+      poseAt(m, 'wheel_turn', t);
+      const cl = propClearance(m, wheel);
+      const r = pawsOnRim(m, wheel);
+      const mm = (x: number): string => (x * 1000).toFixed(1);
+      rows.push(`t ${t.toFixed(2)}: head ${mm(cl.head)} body ${mm(cl.body)} paws ${mm(r.L)} ${mm(r.R)} through ${mm(r.through)}`);
+      if (cl.head < 0.003) problems.push(`t ${t.toFixed(2)}: the wheel ${mm(cl.head)} mm from the head`);
+      if (cl.body < 0.002) problems.push(`t ${t.toFixed(2)}: the wheel ${mm(cl.body)} mm from the trunk`);
+      if (r.through < -0.001) problems.push(`t ${t.toFixed(2)}: a hand ${mm(-r.through)} mm into the spokes or hub`);
+      if (Math.min(r.L, r.R) < RIM_IN) problems.push(`t ${t.toFixed(2)}: a paw ${mm(-Math.min(r.L, r.R))} mm into the rim`);
+      if (!on(r.L) && !on(r.R)) problems.push(`t ${t.toFixed(2)}: no paw on the rim (${mm(r.L)}, ${mm(r.R)} mm)`);
+      const ends = k === 0 || k === frames - 1;
+      if (ends && !(on(r.L) && on(r.R))) problems.push(`t ${t.toFixed(2)}: both paws should grip (${mm(r.L)}, ${mm(r.R)} mm)`);
+    }
+    return { problems, rows };
+  };
+  it('haru: 60 frames of the loop, paws on the rim, head and trunk clear of the wheel', () => {
+    const m = new RatModel('haru');
+    const { problems, rows } = probeTurn(m, wheelAt(), 60);
+    m.dispose();
+    expect(problems, rows.join('\n')).toEqual([]);
+  });
+  it('the check fails a wheel 1.5 cm closer (the nose in the spokes) and one 2 cm farther (paws off the rim)', () => {
+    const m = new RatModel('haru');
+    const near = probeTurn(m, wheelAt(-0.015), 8).problems;
+    const far = probeTurn(m, wheelAt(0.02), 8).problems;
+    m.dispose();
+    expect(near.some((p) => p.includes('head') || p.includes('spokes') || p.includes('into the rim'))).toBe(true);
+    expect(far.some((p) => p.includes('no paw on the rim'))).toBe(true);
   });
 });

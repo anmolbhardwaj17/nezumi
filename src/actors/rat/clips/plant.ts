@@ -77,8 +77,20 @@ export interface PlantOpts {
   /** Move the planted spot forward (+) or back (m) from where it stands: one number for the pair, or [left, right]. */
   reachFront?: number | readonly [number, number];
   reachHind?: number | readonly [number, number];
-  /** Put the wrists at this rig space point (y, z) instead of their standing spot: front paws hooked on a ledge top. */
-  frontAt?: readonly [number, number];
+  /**
+   * Put the wrists at this rig space point (y, z) instead of their standing spot: front paws hooked on a ledge top. A pair
+   * of points ([left, right]) puts each wrist on its own spot (P5-096: paws gripping a valve wheel, one over the other).
+   */
+  frontAt?: readonly [number, number] | readonly [readonly [number, number], readonly [number, number]];
+  /** P5-096: front hands pitched this much (rad, + curls the fingers down) from flat when on `frontAt`: a grip on a rim. */
+  frontPitch?: number;
+}
+
+/** The wrist spot of side `k` (0 left, 1 right) from `frontAt`, or null. */
+function frontSpot(o: PlantOpts, k: 0 | 1): readonly [number, number] | null {
+  const a = o.frontAt;
+  if (!a) return null;
+  return typeof a[0] === 'number' ? (a as readonly [number, number]) : ((a as readonly [readonly [number, number], readonly [number, number]])[k] ?? null);
 }
 
 /**
@@ -89,13 +101,13 @@ export function plantLegs(rig: RigInfo, e: Float64Array, offset: readonly number
   const st = standing(rig);
   // A flip or roll key ends a whole turn round: the legs solve the same as at 0.
   const rootX = wrap(rootTurn);
-  const legs: Array<[string, string, string, number, boolean]> = [];
+  const legs: Array<[string, string, string, number, boolean, 0 | 1]> = [];
   const side = (r: number | readonly [number, number] | undefined, k: 0 | 1): number => (typeof r === 'number' ? r : r ? r[k] : 0);
   for (const [s, k] of [['L', 0], ['R', 1]] as const) {
-    if (o.front) legs.push([`upperArm${s}`, `forearm${s}`, `paw${s}`, side(o.reachFront, k), true]);
-    if (o.hind) legs.push([`thigh${s}`, `shin${s}`, `foot${s}`, side(o.reachHind, k), false]);
+    if (o.front) legs.push([`upperArm${s}`, `forearm${s}`, `paw${s}`, side(o.reachFront, k), true, k]);
+    if (o.hind) legs.push([`thigh${s}`, `shin${s}`, `foot${s}`, side(o.reachHind, k), false, k]);
   }
-  for (const [up, low, end, reach, isFront] of legs) {
+  for (const [up, low, end, reach, isFront, k] of legs) {
     const iu = rig.index[up];
     const il = rig.index[low];
     const ie = rig.index[end];
@@ -103,7 +115,8 @@ export function plantLegs(rig: RigInfo, e: Float64Array, offset: readonly number
     const f = fk(rig, e, offset, rootX, pivot);
     const J = f.pos[iu] as P2;
     // A hair above the standing spot: in between two planted keys the euler blend dips a little.
-    const target: P2 = isFront && o.frontAt ? [o.frontAt[0], o.frontAt[1] + reach] : [(st.pos[ie] as P2)[0] + PLANT_LIFT, (st.pos[ie] as P2)[1] + reach];
+    const spot = isFront ? frontSpot(o, k) : null;
+    const target: P2 = spot ? [spot[0], spot[1] + reach] : [(st.pos[ie] as P2)[0] + PLANT_LIFT, (st.pos[ie] as P2)[1] + reach];
     const ru = rig.rest[iu] as V3;
     const rl = rig.rest[il] as V3;
     const re = rig.rest[ie] as V3;
@@ -135,6 +148,6 @@ export function plantLegs(rig: RigInfo, e: Float64Array, offset: readonly number
     e[il * 3] = wrap(best[1]);
     // Hand and hind foot flat: the same world pitch as standing.
     const f2 = fk(rig, e, offset, rootX, pivot);
-    e[ie * 3] = wrap((st.ang[ie] as number) - (f2.ang[il] as number));
+    e[ie * 3] = wrap((st.ang[ie] as number) - (f2.ang[il] as number) + (spot ? (o.frontPitch ?? 0) : 0));
   }
 }

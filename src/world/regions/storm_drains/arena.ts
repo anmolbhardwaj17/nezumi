@@ -611,6 +611,8 @@ export async function buildArena(ctx: BuildContext, root: THREE.Group, propKit: 
       radius: VALVE.reach,
       prompt: 'Hold to turn',
       enabled: () => !opened.has(v.id),
+      // P5-096: Haru is drawn on the walkway in front of the wheel with his forepaws on its low rim while the hold runs.
+      turn: { at: [wx, VALVE.wheelY, wz], normal: [-Math.sin(v.a), -Math.cos(v.a)] },
       hold: {
         seconds: VALVE_HOLD.seconds,
         start: () => {

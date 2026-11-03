@@ -33,6 +33,12 @@ export interface Interactable {
    * progress (0..1) every step while held, `cancel` how far it got.
    */
   hold?: InteractHold;
+  /**
+   * P5-096: a wheel the rat turns with its forepaws while the hold runs (a valve): the wheel's hub (world) and the flat unit
+   * normal of its face toward where the rat stands. The player draws the rat at the spot in front of it where the
+   * `wheel_turn` clip's paws meet the rim (looks only: the feet and the hold's move cancel stay where they are).
+   */
+  turn?: { at: Vec3Tuple; normal: [number, number] };
 }
 
 export interface InteractHold {
@@ -107,6 +113,11 @@ export class HoldUse {
   /** P5-029: where the interactable held now is (the boss camera keeps a valve Haru turns in frame), or null. */
   get pos(): Vec3Tuple | null {
     return this.it ? this.it.pos : null;
+  }
+
+  /** P5-096: the wheel the hold under way turns (`Interactable.turn`), or null. */
+  get turn(): Interactable['turn'] | null {
+    return this.it?.turn ?? null;
   }
 
   /** 0..1 of the hold now (0 when idle). */

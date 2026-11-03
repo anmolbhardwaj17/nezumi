@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { CLIMB_POSE, CLIP_NAMES, CLIPS, COSMETIC_MAKERS, VARIANT_OUTFITS, FACE_PRESETS, isFacePreset, LAB_LEDGE, LAB_LEDGE_FACE, RatAnimator, RatModel, RAT_VARIANT_IDS, isRatVariantId, RAT_STATES, type ClipName, type CosmeticId, type RatState, type RatVariantId, type SocketName } from '../../actors/rat';
-import { CORD_RADIUS, cordThroughPaws, earGap, probePose, propClearance, type PropShape } from '../../actors/rat/clips/probe';
+import { CORD_RADIUS, cordThroughPaws, earGap, pawsOnRim, probePose, propClearance, type PropShape, type WheelShape } from '../../actors/rat/clips/probe';
+import { WHEEL_TURN } from '../../actors/rat/clips/library';
 import { heroProbe, runAnatomyMeasure } from '../../actors/rat/lab/anatomyProbe';
 import { buildGaitCourse, LAB_SURFACES, LAB_WIRE, labGround, lanePose, laneLead, type LabSurface } from '../../actors/rat/lab/gaitCourse';
 import { balanceHalf } from '../../systems/balance';
@@ -189,6 +190,42 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
     m.visible = false;
     root.add(m);
   }
+  // P5-096: the valve wheel the wheel turn grips (the arena's: a red enamel rim, four spokes, a steel hub), on a stub pipe
+  // (no wall behind it, so the three quarter view sees the rat through the wheel). Its plane is `WHEEL_TURN.z` ahead of the feet; it spins as the clip runs (half a turn a second).
+  const wheel = new THREE.Group();
+  const wheelSpin = new THREE.Group();
+  {
+    const W = WHEEL_TURN;
+    const enamel = kit.surface({ color: 0xa0382a, roughness: 0.6 });
+    const steel = kit.surface({ color: 0x5a5e62, roughness: 0.45, metalness: 0.6 });
+    const rimGeo = new THREE.TorusGeometry(W.radius, W.tube, 8, 40);
+    const spokeGeo = new THREE.BoxGeometry(0.008, 2 * W.radius, 2 * W.spoke);
+    const hubGeo = new THREE.CylinderGeometry(W.hub.r, W.hub.r, 2 * W.hub.half, 16).rotateX(Math.PI / 2);
+    const stubGeo = new THREE.CylinderGeometry(0.03, 0.03, 0.04, 14).rotateX(Math.PI / 2);
+    geos.push(rimGeo, spokeGeo, hubGeo, stubGeo);
+    wheelSpin.add(new THREE.Mesh(rimGeo, enamel));
+    for (let j = 0; j < 4; j++) {
+      const sp = new THREE.Mesh(spokeGeo, enamel);
+      sp.rotation.z = (j * Math.PI) / 4;
+      wheelSpin.add(sp);
+    }
+    wheelSpin.add(new THREE.Mesh(hubGeo, steel));
+    const stub = new THREE.Mesh(stubGeo, steel);
+    stub.position.z = 0.03;
+    wheel.add(wheelSpin, stub);
+    wheel.traverse((o) => {
+      o.castShadow = true;
+      o.receiveShadow = true;
+    });
+    wheel.visible = false;
+    root.add(wheel);
+  }
+  /** The lab wheel as a probe shape (world), while it shows. */
+  const wheelShape = (): WheelShape => {
+    const W = WHEEL_TURN;
+    const sc = wheel.scale.x;
+    return { kind: 'wheel', centre: wheel.getWorldPosition(new THREE.Vector3()), axis: new THREE.Vector3(0, 0, 1), radius: W.radius * sc, tube: W.tube * sc, spoke: W.spoke * sc, hub: { r: W.hub.r * sc, half: W.hub.half * sc } };
+  };
 
   // Gait course (P2-054): a 20 degree ramp and a field of 2 cm steps beside the floor, on the analytic lab ground.
   const ground = labGround();
@@ -478,6 +515,12 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
       ledge.position.set(0, LAB_LEDGE / 2, face + 0.18);
       // The tail stays out of the ledge (in game the world collision does this).
       r.model.tailCollide = (_from, to, rad) => (to.z > face - rad && to.y < LAB_LEDGE ? { x: to.x, y: to.y, z: face - rad } : null);
+    } else if (def.lab?.prop === 'wheel') {
+      // The wheel scales with the rat (the clip's grip is in rig space); it turns half a turn a second with the clip.
+      wheel.visible = true;
+      wheel.scale.setScalar(sc);
+      wheel.position.set(0, WHEEL_TURN.hubY * sc, WHEEL_TURN.z * sc);
+      wheelSpin.rotation.z = -Math.PI * t;
     } else if (def.lab?.prop === 'wall') {
       wall.visible = true;
       const face = -0.1 * sc;
@@ -630,10 +673,13 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
         const shapes: Array<{ name: string; shape: PropShape }> = [];
         if (cord.visible && cordProp) shapes.push({ name: 'cord', shape: cordProp });
         if (ledge.visible) shapes.push({ name: 'ledge', shape: { kind: 'ledge', box: new THREE.Box3().setFromObject(ledge) } });
+        if (wheel.visible) shapes.push({ name: 'wheel', shape: wheelShape() });
         if (!shapes.length) return null;
         return shapes.map(({ name, shape }) => {
           const c = propClearance(m, shape);
-          return { prop: name, head: +c.head.toFixed(4), body: +c.body.toFixed(4), headRest: c.headRest.map((x) => +x.toFixed(4)), bodyRest: c.bodyRest.map((x) => +x.toFixed(4)) };
+          // P5-096: how the paws sit on the wheel's rim (m: the closest hand vertex per paw, negative inside the enamel).
+          const rim = shape.kind === 'wheel' ? pawsOnRim(m, shape) : null;
+          return { prop: name, head: +c.head.toFixed(4), body: +c.body.toFixed(4), headRest: c.headRest.map((x) => +x.toFixed(4)), bodyRest: c.bodyRest.map((x) => +x.toFixed(4)), ...(rim ? { pawL: +rim.L.toFixed(4), pawR: +rim.R.toFixed(4), through: +rim.through.toFixed(4) } : {}) };
         });
       })(),
       // P2-082: how far each ear base has pulled off the head since the bind pose (m).

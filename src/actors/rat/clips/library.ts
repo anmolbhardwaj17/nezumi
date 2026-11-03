@@ -1128,6 +1128,76 @@ const napeBite: ClipDef = {
   ],
 };
 
+// ---- P5-096 Haru turns a valve wheel (the arena's valves, `Interactable.hold`) ---------------------------------------------
+
+/**
+ * The wheel the clip grips, in the rat's feet frame (rig space at Haru's scale 1, m): its hub `hubY` over the floor and `z`
+ * ahead of the feet (the wheel's plane), the rim's radius and tube (the arena's `VALVE.wheelR` and its 11 mm enamel rim), the
+ * spokes' half depth and the hub. The player draws the rat this far from the wheel while a hold runs (`PlayerSystem`, the
+ * turn spot), so the paws meet the rim in game as in the lab.
+ */
+export const WHEEL_TURN = { hubY: 0.2, radius: 0.1, tube: 0.011, z: 0.03, spoke: 0.004, hub: { r: 0.02, half: 0.015 } } as const;
+/** The paws' spread across the rim (m, the wrists' x: about where the shoulders put them). */
+const GRIP_X = 0.021;
+/**
+ * Wrist spot (y, z) for a paw hooked over the low rim: just over the tube's top at the paws' spread, a little short of the
+ * wheel's plane (the arm is at its full reach there: the hand pitched down over the tube makes the hook). `up` lifts the paw
+ * off to re-grip (m).
+ */
+const GRIP = (up = 0): readonly [number, number] => {
+  const W = WHEEL_TURN;
+  return [W.hubY - Math.sqrt(W.radius ** 2 - GRIP_X ** 2) + W.tube + 0.009 + up, W.z - 0.006 - 0.6 * up];
+};
+
+/**
+ * A high rear in front of the wheel, both forepaws hooked over its low rim, the head turned to the left and looking up past
+ * the rim at the hub (about 40 degrees up: the snout stays clear of the spokes and the hub). `twist` turns the shoulders toward the left paw (+) and the head with them, `liftL` / `liftR` take a paw off the
+ * rim to re-grip (m), `sink` drops the hips a few mm into a heave.
+ */
+const WHEEL_GRIP = (o: { twist?: number; liftL?: number; liftR?: number; sink?: number } = {}): PoseDef => {
+  const tw = o.twist ?? 0;
+  return {
+    bones: merge(
+      {
+        // Looking up past the wheel at its hub, the head turned to the left (a level nose would go into the spokes).
+        head: [0.2, 0.7 - 0.5 * tw, 0.25 * tw],
+        hips: [-0.6, 0, 0],
+        lumbar: [-1.0, 0.3 * tw, 0],
+        chest: [0.3, 0.6 * tw, 0.2 * tw],
+        upperArm: [-0.4, 0, 0.12],
+        thigh: [1.35, 0, 0.12],
+        shin: [-0.9, 0, 0],
+      },
+      EARS_BACK(0.35),
+    ),
+    offset: [0, 0.006 - (o.sink ?? 0), -0.02],
+    tail: { lift: 0.5, yaw: -0.3 * tw },
+    whisker: 0.7,
+    plant: { hind: true, reachHind: 0.008, front: true, frontAt: [GRIP(o.liftL ?? 0), GRIP(o.liftR ?? 0)], frontPitch: 0.9 },
+  };
+};
+/** One paw over the other: the shoulders swing to the paw that pulls while the other lets go and re-grips. */
+const WHEEL_TW = 0.15;
+const WHEEL_LIFT = 0.012;
+const wheelTurn: ClipDef = {
+  name: 'wheel_turn',
+  mode: 'override',
+  end: 'loop',
+  fadeIn: 0.2,
+  fadeOut: 0.2,
+  grounded: true,
+  look: 0,
+  note: 'turning a valve wheel (loop 1.2 s, played while a hold runs): reared, forepaws hooked over the low rim, paw over paw',
+  keys: [
+    key(0, WHEEL_GRIP({ twist: WHEEL_TW })),
+    key(0.3, WHEEL_GRIP({ liftR: WHEEL_LIFT, sink: 0.002 }), 'inOut'),
+    key(0.6, WHEEL_GRIP({ twist: -WHEEL_TW }), 'inOut'),
+    key(0.9, WHEEL_GRIP({ liftL: WHEEL_LIFT, sink: 0.002 }), 'inOut'),
+    key(1.2, WHEEL_GRIP({ twist: WHEEL_TW }), 'inOut'),
+  ],
+  lab: { prop: 'wheel', lift: 0.08, zoom: 1.6 },
+};
+
 // ---- P5-025 Gonzo the boss: the rat rig's clips for his moves (rig space; his model is the rig at 1.55) -----------------
 
 /**
@@ -1410,6 +1480,7 @@ export const CLIPS = {
   gonzo_stun: gonzoStun,
   gonzo_stun_stir: gonzoStunStir,
   gonzo_breathe: gonzoBreathe,
+  wheel_turn: wheelTurn,
 } satisfies Record<string, ClipDef>;
 
 export type ClipName = keyof typeof CLIPS;

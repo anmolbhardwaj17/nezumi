@@ -48,7 +48,7 @@ export interface PoseDef {
    * Plant the legs (override poses): the planar solver (`plant.ts`) sets the leg pitches so the wrists and heels stay
    * where they stand (moved by `reachFront` / `reachHind` m), hands and hind feet flat. Splay (roll) is kept.
    */
-  plant?: { front?: boolean; hind?: boolean; reachFront?: number | readonly [number, number]; reachHind?: number | readonly [number, number]; frontAt?: readonly [number, number] };
+  plant?: { front?: boolean; hind?: boolean; reachFront?: number | readonly [number, number]; reachHind?: number | readonly [number, number]; frontAt?: readonly [number, number] | readonly [readonly [number, number], readonly [number, number]]; frontPitch?: number };
 }
 
 export type EaseName = 'linear' | 'in' | 'out' | 'inOut' | 'hold';
@@ -97,7 +97,7 @@ export interface ClipDef {
 }
 
 export interface ClipLab {
-  prop?: 'ledge' | 'cord' | 'wall';
+  prop?: 'ledge' | 'cord' | 'wall' | 'wheel';
   /** Gait state under the clip in the lab (what drives the groups the clip masks out); default idle. */
   state?: 'idle' | 'climb' | 'air';
   /** Feet position (rig space, m) over the clip, from t in seconds. Default: standing still at the origin. */

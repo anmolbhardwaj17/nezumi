@@ -255,7 +255,65 @@ export function noseToRump(m: RatModel): number {
  * A clip prop in world space (P2-084): a cord (a segment with a radius) or a ledge (a box). The lab builds these from the
  * props it shows; `propClearance` measures the posed rat against them.
  */
-export type PropShape = { kind: 'cord'; a: THREE.Vector3; b: THREE.Vector3; radius: number } | { kind: 'ledge'; box: THREE.Box3 };
+export type PropShape = { kind: 'cord'; a: THREE.Vector3; b: THREE.Vector3; radius: number } | { kind: 'ledge'; box: THREE.Box3 } | WheelShape;
+
+/**
+ * P5-096: a valve wheel (world): the rim (a torus of `radius` and `tube` round `centre` in the plane normal to `axis`), the
+ * spokes as a thin disc inside it (they spin, so they sweep the whole disc) and the hub. Distances are to the union.
+ */
+export interface WheelShape {
+  kind: 'wheel';
+  centre: THREE.Vector3;
+  /** Unit normal of the wheel's plane. */
+  axis: THREE.Vector3;
+  radius: number;
+  tube: number;
+  /** Half the spokes' depth along the axis (m). */
+  spoke: number;
+  hub: { r: number; half: number };
+}
+
+/** Wheel frame of a point: along the axis (u) and out from the axle in the wheel's plane (rho). */
+function wheelLocal(w: WheelShape, p: THREE.Vector3): { u: number; rho: number } {
+  const d = new THREE.Vector3().subVectors(p, w.centre);
+  const u = d.dot(w.axis);
+  const rho = Math.sqrt(Math.max(0, d.lengthSq() - u * u));
+  return { u, rho };
+}
+/** Signed distance to a capped cylinder along the axis (radius r, half length h). */
+const cylSd = (u: number, rho: number, r: number, h: number): number => {
+  const dx = rho - r;
+  const dy = Math.abs(u) - h;
+  return Math.min(Math.max(dx, dy), 0) + Math.hypot(Math.max(dx, 0), Math.max(dy, 0));
+};
+/** Signed distance from a world point to the wheel's rim alone (the torus; m, negative inside). */
+export function rimDistance(w: WheelShape, p: THREE.Vector3): number {
+  const { u, rho } = wheelLocal(w, p);
+  return Math.hypot(rho - w.radius, u) - w.tube;
+}
+
+/**
+ * P5-096: how the front paws sit on a wheel's rim: per paw the closest skinned hand vertex to the rim's surface (m, negative
+ * inside it), and the deepest any hand vertex goes into the spokes' disc or the hub (a paw through the wheel).
+ */
+export function pawsOnRim(m: RatModel, w: WheelShape): { L: number; R: number; through: number } {
+  m.object.updateMatrixWorld(true);
+  const v = new THREE.Vector3();
+  const out = { L: Infinity, R: Infinity, through: 0 };
+  for (const [part, k] of [['pawFL', 'L'], ['pawFR', 'R']] as const) {
+    const r = m.ranges[part];
+    if (!r) continue;
+    for (let i = r[0]; i < r[1]; i++) {
+      m.mesh.getVertexPosition(i, v);
+      v.applyMatrix4(m.rig.matrixWorld);
+      out[k] = Math.min(out[k], rimDistance(w, v));
+      const { u, rho } = wheelLocal(w, v);
+      const inner = Math.min(cylSd(u, rho, w.radius - w.tube, w.spoke), cylSd(u, rho, w.hub.r, w.hub.half));
+      out.through = Math.min(out.through, inner);
+    }
+  }
+  return out;
+}
 
 export interface PropClearance {
   /** Closest head point (snout, skull, jaw fur and the nose) to the prop surface (m, world; negative inside it). */
@@ -308,6 +366,10 @@ export function propDistance(prop: PropShape, p: THREE.Vector3): number {
     const ab = new THREE.Vector3().subVectors(prop.b, prop.a);
     const t = Math.max(0, Math.min(1, new THREE.Vector3().subVectors(p, prop.a).dot(ab) / Math.max(1e-12, ab.lengthSq())));
     return p.distanceTo(new THREE.Vector3().copy(prop.a).addScaledVector(ab, t)) - prop.radius;
+  }
+  if (prop.kind === 'wheel') {
+    const { u, rho } = wheelLocal(prop, p);
+    return Math.min(rimDistance(prop, p), cylSd(u, rho, prop.radius, prop.spoke), cylSd(u, rho, prop.hub.r, prop.hub.half));
   }
   const b = prop.box;
   const dx = Math.max(b.min.x - p.x, p.x - b.max.x);

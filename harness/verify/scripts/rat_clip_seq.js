@@ -37,6 +37,14 @@ try {
         log.push(`  ${c.prop}: head ${(c.head * 1000).toFixed(1)} mm, body ${(c.body * 1000).toFixed(1)} mm`);
         if (c.head < PROP.head) problems.push(`${view} ${n}: the ${c.prop} is ${(c.head * 1000).toFixed(1)} mm from the head (rest ${c.headRest.join(',')}), under ${PROP.head * 1000} mm`);
         if (c.body < PROP.body) problems.push(`${view} ${n}: the ${c.prop} is ${(-c.body * 1000).toFixed(1)} mm into the body (rest ${c.bodyRest.join(',')})`);
+        // P5-096: a wheel's rim: at least one paw on it every frame (closest hand vertex 3.5 mm in to 2.5 mm off), no hand in the spokes.
+        if (c.prop === 'wheel') {
+          const on = (d) => d >= -0.0035 && d <= 0.0025;
+          log.push(`  rim: paw L ${(c.pawL * 1000).toFixed(1)} mm, R ${(c.pawR * 1000).toFixed(1)} mm, through ${(c.through * 1000).toFixed(1)} mm`);
+          if (!on(c.pawL) && !on(c.pawR)) problems.push(`${view} ${n}: no paw on the rim (${(c.pawL * 1000).toFixed(1)}, ${(c.pawR * 1000).toFixed(1)} mm)`);
+          if (Math.min(c.pawL, c.pawR) < -0.0035) problems.push(`${view} ${n}: a paw ${(-Math.min(c.pawL, c.pawR) * 1000).toFixed(1)} mm into the rim`);
+          if (c.through < -0.001) problems.push(`${view} ${n}: a hand ${(-c.through * 1000).toFixed(1)} mm into the spokes or hub`);
+        }
       }
       if (typeof window.__shot === 'function') await window.__shot(`rat_seq_${cfg.name}_${view}_${n}`);
     }

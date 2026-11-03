@@ -35,7 +35,7 @@ import { perchVelocity, sensePerch } from './perch';
 import { nextMode, noSense, type ModeReason, type ModeResult, type PlayerMode } from './playerMode';
 import { newRear, stepRear, type RearState } from './rear';
 import { defaultTuning, type PlayerTuning, type VerbContext } from './verbs';
-import { CLIMB_POSE, RatAnimator, RatModel, SWIM_STROKE, type ClimbSurface, type RatMotion, type RatState, type RatVariantId } from '../rat';
+import { CLIMB_POSE, RatAnimator, RatModel, SWIM_STROKE, WHEEL_TURN, type ClimbSurface, type RatMotion, type RatState, type RatVariantId } from '../rat';
 import { activeMove, impactShake, LANDING, landingShake, MOVE, SHAKE, type LandingKind } from './moveTuning';
 import { landSlide, WET, wetPreset, wetSlip, type WetSlipCause } from './wetTiles';
 import { classifyLanding, jumpGravity, landingNoiseMul, releaseCut, releaseCuts, stepGround, stepVelocity, turnToward, wrapDelta, type JumpKind, type TurnKind, type V2 } from './motion';
@@ -236,6 +236,12 @@ export function angleDelta(a: number, b: number): number {
 }
 
 const smooth = (t: number): number => t * t * (3 - 2 * t);
+/**
+ * P5-096: the wheel turn's drawn spot. While a hold on a wheel runs (`Interactable.turn`) the body is drawn from the feet to
+ * the spot in front of the wheel where `wheel_turn`'s paws meet its rim, at `speed` (m/s, at least `minT` s), the gait
+ * stepping as it moves; after the hold it hops back to the feet over `outT` s.
+ */
+const WHEEL_DRAW = { speed: 0.8, minT: 0.2, outT: 0.25 } as const;
 
 /** The same ledge face (P2-109): the same top and wall plane. */
 const sameLedge = (a: LedgeHit, b: LedgeHit): boolean =>
@@ -569,6 +575,18 @@ export class PlayerSystem {
   private interactSpent = false;
   /** P5-027: a hold to use under way (a valve wheel: interact held 3 s). */
   private readonly holdUse = new HoldUse();
+  /**
+   * P5-096: the wheel turn (`WHEEL_DRAW`): how far (0..1, this step and the last) the body is drawn from the feet to the
+   * spot in front of the wheel, the spot and the facing that looks at the wheel, whether the clip plays, and the drawn
+   * body's speed this step (the gait steps while it moves). Looks only: the capsule and the camera's feet stay put.
+   */
+  private wheelW = 0;
+  private wheelWPrev = 0;
+  private wheelSpot: { x: number; z: number; yaw: number; dist: number } | null = null;
+  private wheelClip = false;
+  private wheelGlide = 0;
+  /** The wheel draw weight of the frame drawn last (0 off a wheel). */
+  private wheelDrawn = 0;
   private squeakCooldown = 0;
   private focusId: string | null = null;
   private focusPrompt: string | null = null;
@@ -3853,6 +3871,36 @@ export class PlayerSystem {
     if (this.input.pressed('squeak')) this.squeak(feet);
   }
 
+  /**
+   * P5-096: a hold on a wheel (`Interactable.turn`) plays `wheel_turn` and draws the body to the spot in front of the wheel
+   * (the clip's `WHEEL_TURN.z`), facing it; letting go, or the turn done, stops the clip and eases the body back to the feet.
+   */
+  private stepWheelTurn(dt: number): void {
+    this.wheelWPrev = this.wheelW;
+    const turn = this.holdUse.active ? this.holdUse.turn : null;
+    const f = this.cur;
+    if (turn && !this.wheelClip) {
+      const x = turn.at[0] + turn.normal[0] * WHEEL_TURN.z;
+      const z = turn.at[2] + turn.normal[1] * WHEEL_TURN.z;
+      this.wheelSpot = { x, z, yaw: Math.atan2(-turn.normal[0], -turn.normal[1]), dist: Math.hypot(x - f.x, z - f.z) };
+      this.wheelClip = true;
+      this.animator.clips.play('wheel_turn');
+    } else if (!turn && this.wheelClip) {
+      this.wheelClip = false;
+      this.animator.clips.stop('wheel_turn');
+    }
+    const spot = this.wheelSpot;
+    if (!spot) {
+      this.wheelGlide = 0;
+      return;
+    }
+    if (this.wheelClip) this.wheelW = Math.min(1, this.wheelW + dt / Math.max(WHEEL_DRAW.minT, spot.dist / WHEEL_DRAW.speed));
+    else this.wheelW = Math.max(0, this.wheelW - dt / WHEEL_DRAW.outT);
+    // The gait steps on the way in; the way back is a short hop off the wheel (no steps: they would walk backward).
+    this.wheelGlide = this.wheelClip ? (Math.abs(smooth(this.wheelW) - smooth(this.wheelWPrev)) * spot.dist) / dt : 0;
+    if (this.wheelW === 0 && !this.wheelClip) this.wheelSpot = null;
+  }
+
   /** P5-029: the interactable held now (a valve's turn) and where it is, or null (the boss camera probe). */
   get holdAt(): { id: string; pos: Vec3Tuple } | null {
     const pos = this.holdUse.active ? this.holdUse.pos : null;
@@ -3964,6 +4012,7 @@ export class PlayerSystem {
     this.noseBackPrev = this.noseBack;
     this.noseBack = stepNoseBack(this.noseBack, this.noseTarget(f), dt);
     this.noseRate = (this.noseBack - this.noseBackPrev) / dt;
+    this.stepWheelTurn(dt);
     const free = this.mode === 'ground' || this.mode === 'air';
     if (free) {
       // In the air momentum follows what really happened: a wall takes the speed away (the slide along it stays), so the
@@ -4289,6 +4338,17 @@ export class PlayerSystem {
     this.slidePitch += (slideWant - this.slidePitch) * (1 - Math.exp(-dtv / 0.05));
     if (Math.abs(this.slidePitch) < 1e-4 && slideWant === 0) this.slidePitch = 0;
     if (this.swingPitch !== 0 || this.slidePitch !== 0) this.object.rotation.x = this.slidePitch - this.swingPitch;
+    // P5-096: turning a wheel the body is drawn at the spot in front of it, facing it (the feet point stays put).
+    const ww = this.wheelSpot ? this.wheelWPrev + (this.wheelW - this.wheelWPrev) * this.alpha : 0;
+    this.wheelDrawn = ww;
+    if (ww > 0 && this.wheelSpot) {
+      const k = smooth(ww);
+      const sp = this.wheelSpot;
+      this.object.position.x += (sp.x - this.object.position.x) * k;
+      this.object.position.z += (sp.z - this.object.position.z) * k;
+      const dy = Math.atan2(Math.sin(sp.yaw - this.facing), Math.cos(sp.yaw - this.facing));
+      this.object.rotation.y = this.facing + dy * k;
+    }
     if (animDt > 0) {
       this.object.updateMatrixWorld(true);
       this.chooseLook(animDt);
@@ -4297,7 +4357,7 @@ export class PlayerSystem {
       this.guardW = gWant > this.guardW ? Math.min(1, this.guardW + animDt / SHIELD.raiseTime) : Math.max(0, this.guardW - animDt / SHIELD.lowerTime);
       const motion = (h: number): RatMotion => ({
         // The drawn body's own speed: held back at a wall it stands still while the capsule walks the last centimetres.
-        speed: onCord || this.mode === 'slide' || this.mode === 'swim' ? 0 : driven ? this.speed3 : Math.max(0, this.velocity - this.noseRate),
+        speed: onCord || this.mode === 'slide' || this.mode === 'swim' ? 0 : driven ? this.speed3 : Math.max(0, this.velocity - this.noseRate) + this.wheelGlide,
         sneak: this.sneaking,
         sprint: this.sprinting,
         airborne: !this.controller.grounded && this.mode === 'air',
@@ -4356,7 +4416,7 @@ export class PlayerSystem {
       // The step's hold back was found with the last frame's head; a head that whipped round since (a Snappy turn) can
       // reach further now: hold the body back that much more on this frame (never less).
       const fresh = this.noseTarget([this.tmp.x, this.tmp.y, this.tmp.z]);
-      if (fresh > back + 1e-4) {
+      if (fresh > back + 1e-4 && this.wheelDrawn === 0) {
         this.object.position.x -= Math.sin(this.facing) * (fresh - back);
         this.object.position.z -= Math.cos(this.facing) * (fresh - back);
         this.object.updateMatrixWorld(true);
@@ -5023,6 +5083,11 @@ export class PlayerSystem {
     this.tipPeak = 0;
     this.noseBack = this.noseBackPrev = this.noseTarget(feet);
     this.noseRate = 0;
+    // P5-096: a teleport ends a wheel turn's drawn spot at once.
+    if (this.wheelClip) this.animator.clips.stop('wheel_turn');
+    this.wheelClip = false;
+    this.wheelSpot = null;
+    this.wheelW = this.wheelWPrev = this.wheelGlide = this.wheelDrawn = 0;
     // Pose now, so even a frame drawn before the next step (a paused game, a shot) shows the rat at the new place.
     this.object.rotation.y = this.facing;
     const at = this.sync(1, 1 / 60);
