@@ -19,8 +19,8 @@ import { DECK, YARD } from './fortLayout';
  *                      south (0): the gap, the platform ring hops over the water
  *
  * Levels: the low ring (the floor) at 0.0 holds a shallow sheet of water (0.02, drawn only: a dry room for the rising
- * water), valve A floods it to 0.3 and phase 3 to 0.5 (swim depth over the whole low ring, 0.1 under the walkway, so a
- * swimmer climbs out onto it anywhere). The raised walkway (0.6) runs round three quarters of the wall; its gap (south) is
+ * water), valve A floods it to 0.06 (a wade) and phase 3 to 0.3 (swim depth over the whole low ring; a swimmer climbs out by
+ * the ramps). The raised walkway (0.6) runs round three quarters of the wall; its gap (south) is
  * bridged by the platform ring: five iron platforms on pillars (0.9 to 1.2) that P5-027 sinks in phase 3. Ramps go down
  * from the walkway's inner edge to the low ring (NE, NW and SW). The overhead pipe (a balance pipe at 1.73) runs east to west
  * between two stands on the walkway, a little north of the centre's grate. The inflow culvert (west) and the outflow slot
@@ -57,8 +57,13 @@ export const onWalkSpan = (a: number): boolean => {
   return u >= RING_WALK.a0 - 1e-9 && u <= RING_WALK.a1 + 1e-9;
 };
 
-/** The water of the low ring (m over the floor): the drawn dry sheet, valve A's low flood, phase 3's full flood (swim depth). */
-export const ARENA_WATER = { dry: 0.02, low: 0.3, full: 0.5 } as const;
+/**
+ * The water of the low ring (m over the floor): the drawn dry sheet, valve A's low flood (P5-027: a wade for both rats, under
+ * Haru's 0.08 swim rule and about a third of Gonzo's height), phase 3's full flood (swim depth; Gonzo keeps out of it).
+ */
+export const ARENA_WATER = { dry: 0.02, low: 0.06, full: 0.3 } as const;
+/** The line the old storm floods left on the walls and the pillars (m over the floor): drawn slime, higher than any flood now. */
+export const ARENA_STAIN = 0.5;
 
 /** The rising water (`BuiltRegion.risingWater`): the arena's square (the wall fills its corners), the floor its base and bed. */
 export const ARENA_RISING: RisingWaterSpec = {
@@ -85,11 +90,12 @@ export const RAMPS = [
  */
 export const PLATFORM = { r: 6.0, radius: 0.5, plate: 0.05, pillar: 0.07 } as const;
 export const PLATFORMS = [
-  { id: 'arena_plat_1', a: 34 * DEG, top: 0.9, sink: 0.6 },
-  { id: 'arena_plat_2', a: 17 * DEG, top: 1.05, sink: 0.75 },
-  { id: 'arena_plat_3', a: 0, top: 1.2, sink: 0.9 },
-  { id: 'arena_plat_4', a: -17 * DEG, top: 1.05, sink: 0.75 },
-  { id: 'arena_plat_5', a: -34 * DEG, top: 0.9, sink: 0.6 },
+  // P5-027: each sinks to 0.2 (0.1 under the full flood's 0.3: a rat on it swims off).
+  { id: 'arena_plat_1', a: 34 * DEG, top: 0.9, sink: 0.7 },
+  { id: 'arena_plat_2', a: 17 * DEG, top: 1.05, sink: 0.85 },
+  { id: 'arena_plat_3', a: 0, top: 1.2, sink: 1.0 },
+  { id: 'arena_plat_4', a: -17 * DEG, top: 1.05, sink: 0.85 },
+  { id: 'arena_plat_5', a: -34 * DEG, top: 0.9, sink: 0.7 },
 ] as const;
 export const platformAt = (p: { a: number }): [number, number] => arenaPoint(PLATFORM.r, p.a);
 
@@ -171,7 +177,10 @@ export const ARENA_FLOW: FlowSpec = {
   dir: [1, 0],
   speed: 0.9,
 };
-/** The current's live zone at a water level (m over the floor): a current pushes swimmers only. */
+/**
+ * The current's live zone at a water level (m over the floor): a current pushes swimmers only (Haru wading the low flood is not
+ * pushed); the slam on a staggered Gonzo is the hazards' own (`arenaHazards.ts`).
+ */
 export const arenaCurrentZone = (level: number): FlowZone => ({
   id: ARENA_FLOW.id,
   shape: { kind: 'box', min: [...ARENA_FLOW.min], max: [...ARENA_FLOW.max] },
@@ -268,10 +277,31 @@ export const ARENA_ANCHORS: Record<string, Anchor> = {
   arena_pole: A(EAST_POLE.x - 0.12, RING_WALK.top, EAST_POLE.z, HALF_PI, 0.3),
   arena_stand_e: A((STANDS.east.x0 + STANDS.east.x1) / 2 - 0.12, overPipeTop(), OVER_PIPE.z, -HALF_PI, 0.25),
   arena_stand_w: A((STANDS.west.x0 + STANDS.west.x1) / 2 + 0.12, overPipeTop(), OVER_PIPE.z, HALF_PI, 0.25),
+  // P5-027: the CH4_end helper anchors (Gonzo down against the walkway's face where the current slams him, by the outflow;
+  // Haru on the rim over him; the camera points 0.6 m or more from Haru, 15 cm or more off the walls).
+  cut_gonzo_down: (() => {
+    const z = ARENA.cz + 0.25;
+    return A(ARENA.cx + Math.sqrt(RING_WALK.r0 ** 2 - 0.25 ** 2) - 0.27, LOW_FLOOR, z, -HALF_PI + 0.35);
+  })(),
+  cut_haru_rim: onWalk(84 * DEG, 5.75, -HALF_PI - 0.5, 0.2),
   ...Object.fromEntries(
     PLATFORMS.map((p) => {
       const [x, z] = platformAt(p);
       return [p.id, A(x, p.top, z, p.a - HALF_PI, 0.25)];
     }),
   ),
+};
+
+/**
+ * P5-027: CH4_end's camera points (in the air over the low ring, so not floor anchors): low over the water west of Gonzo down
+ * at the outflow wall, 0.6 m or more from Haru on the rim and 15 cm or more off every wall (storm_drains.test).
+ */
+export const ARENA_CUT_CAMS: Record<string, Anchor> = {
+  cut_cam_s2_from: A(ARENA.cx + 4.55, 0.34, ARENA.cz + 0.75, HALF_PI),
+  cut_cam_s2_to: A(ARENA.cx + 4.62, 0.32, ARENA.cz + 0.68, HALF_PI),
+  cut_cam_s3_from: A(ARENA.cx + 4.45, 0.22, ARENA.cz - 0.15, HALF_PI),
+  cut_cam_s3_to: A(ARENA.cx + 4.58, 0.2, ARENA.cz - 0.05, HALF_PI),
+  cut_cam_s4_to: A(ARENA.cx + 4.68, 0.2, ARENA.cz + 0.0, HALF_PI),
+  cut_cam_s5_from: A(ARENA.cx + 4.4, 0.3, ARENA.cz + 1.2, HALF_PI),
+  cut_cam_s5_to: A(ARENA.cx + 4.5, 0.3, ARENA.cz + 1.1, HALF_PI),
 };

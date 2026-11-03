@@ -26,7 +26,10 @@ import { buildFort } from './fort';
 import { FORT_ANCHORS, FORT_CULL, fortDrawnFrom, LEDGER_ROOM } from './fortLayout';
 import { DrainStaging } from './staging';
 import { buildArena } from './arena';
-import { ARENA, ARENA_ANCHORS, ARENA_CULL, ARENA_RISING, ARENA_WATER, arenaCurrentZone, arenaDrawnFrom, inArena, PLATFORMS, platformGaps, VALVES } from './arenaLayout';
+import { ARENA, ARENA_ANCHORS, ARENA_CULL, ARENA_CUT_CAMS, ARENA_RISING, ARENA_WATER, arenaCurrentZone, arenaDrawnFrom, arenaPoint, inArena, LOW_FLOOR as LOW_FLOOR_ARENA, PLATFORM, PLATFORMS, platformAt, platformGaps, valvePrompt, VALVES } from './arenaLayout';
+import { actorMul, ARENA_HAZ, ArenaHazards, valveGuide, VALVE_CAM } from './arenaHazards';
+import type { Vec3Tuple } from '../../../core/events';
+import type { RegionPhysicsApi } from '../../region';
 import {
   CHAMBER,
   CULVERT,
@@ -655,6 +658,47 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   // ---- P5-026: Gonzo's arena west of the fortress yard (arena.ts), its tunnel from the yard, merged on its own.
   const arena = await buildArena(ctx, root, propKit, skyMat, motion);
   disposers.push(() => arena.dispose());
+  // P5-027: the arena's hazards (the valves' floods, the current, the platforms' sink, the current slam), wired to the bus and
+  // the runtime's water once the physics world exists (`onPhysics`).
+  let physApi: RegionPhysicsApi | null = null;
+  const hazards = new ArenaHazards({
+    emit: (type, data) => physApi?.bus.emit(type, data),
+    rise: (r) => physApi?.bus.emit('water:rise', { rise: r }),
+    zone: (z) => {
+      if (!physApi?.water) return;
+      if (z) physApi.water.set(z);
+      else physApi.water.remove('arena_current');
+    },
+    cues: (on) => arena.water.current(on),
+    platform: (id, drop) => {
+      arena.dropPlatform(id, drop);
+      const p = PLATFORMS.find((q) => q.id === id);
+      if (!p || !physApi?.moveStatic) return;
+      const [x, z] = platformAt(p);
+      const plateY = p.top - PLATFORM.plate / 2 - drop;
+      physApi.moveStatic(id, [x, plateY, z], [0, 0, 0, 1]);
+      physApi.moveStatic(`${id}_pillar`, [x, LOW_FLOOR_ARENA + (p.top - PLATFORM.plate - LOW_FLOOR_ARENA) / 2 - drop, z], [0, 0, 0, 1]);
+    },
+  });
+  const valvePos = (id: string): Vec3Tuple => {
+    const v = VALVES.find((q) => q.id === id);
+    return v ? valvePrompt(v) : [ARENA.cx, 0.6, ARENA.cz];
+  };
+  arena.setValveHook((id, kind, k) => {
+    if (kind === 'start') hazards.turnStart(id, valvePos(id));
+    else if (kind === 'step') hazards.turnStep(id, k, valvePos(id));
+    else if (kind === 'cancel') hazards.turnCancel(id, k);
+    else hazards.open(id, valvePos(id));
+  });
+  // The AI rats near Haru (the valve camera leans toward them), the last step's.
+  let rats: readonly Vec3Tuple[] = [];
+  let bossFeet: Vec3Tuple | null = null;
+  let valveCam = true;
+  let camHeld: { side: 1 | -1; lean: number; arm: number } | null = null;
+  let lastGuide: ReturnType<typeof valveGuide> = null;
+  // Platforms under a rat standing on one as it sinks: where its top was last step.
+  const plateTop = (i: number): number => (PLATFORMS[i]?.top ?? 0) - (hazards.drops[i] ?? 0);
+  let lastTops = PLATFORMS.map((_, i) => plateTop(i));
   k.colliders.push(...arena.kit.colliders);
   k.balanceLines.push(...arena.kit.balanceLines);
   k.poles.push(...arena.kit.poles);
@@ -757,7 +801,7 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   const camPos = new THREE.Vector3();
 
   const anchors: BuiltRegion['anchors'] = {};
-  for (const [name, a] of Object.entries({ ...STORM_DRAINS_ANCHORS, ...REACH_ANCHORS, ...FORT_ANCHORS, ...ARENA_ANCHORS })) anchors[name] = { pos: new THREE.Vector3(...a.pos), yaw: a.yaw, ...(a.pitch !== undefined ? { pitch: a.pitch } : {}) };
+  for (const [name, a] of Object.entries({ ...STORM_DRAINS_ANCHORS, ...REACH_ANCHORS, ...FORT_ANCHORS, ...ARENA_ANCHORS, ...ARENA_CUT_CAMS })) anchors[name] = { pos: new THREE.Vector3(...a.pos), yaw: a.yaw, ...(a.pitch !== undefined ? { pitch: a.pitch } : {}) };
   const pose = (pos: V3, target: V3): CameraPose => ({ pos, target });
   const cameraPoses: Record<string, CameraPose> = {
     landing: pose([-0.55, 0.42, 2.05], [0.1, 0.15, 0.2]),
@@ -772,6 +816,10 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     arena_boss: pose([ARENA.cx + 1.65, 0.85, ARENA.cz + 1.3], [ARENA.cx + 0.6, 0.18, ARENA.cz + 0.4]),
     arena_wide: pose([ARENA.cx - 0.6, 2.2, ARENA.cz + 6.75], [ARENA.cx, 0.3, ARENA.cz - 2.0]),
     arena_valves: pose([ARENA.cx - 1.4, 1.5, ARENA.cz + 0.4], [ARENA.cx - 5.6, 0.7, ARENA.cz - 0.2]),
+    // P5-027: the flood current's lane from its south side by the outflow (its streaks), and the low ring by the SW ramp from
+    // over the middle (the flood's level on the walkway's face: its foam line).
+    arena_current: pose([ARENA.cx + 4.55, 0.78, ARENA.cz + 1.75], [ARENA.cx + 4.1, 0.04, ARENA.cz - 0.05]),
+    arena_flood: pose([ARENA.cx - 2.2, 1.0, ARENA.cz + 2.2], [ARENA.cx - 5.0, 0.12, ARENA.cz + 1.0]),
   };
 
   // P5-049: the reach's drawables are hidden while the camera is in the entrance chamber (`REACH_CULL`). Render only: the
@@ -867,13 +915,61 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     swingCords: fort.swingCords,
     props: fort.props,
     tubeAt: fort.tubeAt,
-    cameraGuide: fort.cameraGuide,
+    // P5-027: at a valve the camera frames the wheel, Haru and the rats coming at him (`valveGuide`); else the fortress's.
+    cameraGuide: (feet, facing) => {
+      if (valveCam && inArena(feet[0])) {
+        const g = valveGuide(feet, bossFeet ? [...rats, bossFeet] : rats, (id) => hazards.guideLive(id), camHeld);
+        lastGuide = g;
+        if (g) {
+          camHeld = { side: g.side, lean: g.lean, arm: g.arm };
+          return { yaw: g.yaw, arm: g.arm, pitch: g.pitch };
+        }
+      }
+      camHeld = null;
+      return fort.cameraGuide(feet, facing);
+    },
     balanceLines: k.balanceLines,
     poles: k.poles,
-    // P5-026: the valves' prompts (the 3 s hold and what they open are P5-027's).
+    // P5-026: the valves' prompts; P5-027 interact held 3 s turns one (`arenaHazards.ts`).
     interactables: arena.interactables,
-    // P5-026: the arena's low ring floods (valve A to 0.3, phase 3 to 0.5); a dry room at every load (the drawn 0.02 sheet).
-    risingWater: { spec: ARENA_RISING, show: (level: number) => arena.water.show(level) },
+    // P5-026: the arena's low ring floods (P5-027: valve A to 0.06, a wade; phase 3 to 0.3, swim depth); a dry room at every
+    // load (the drawn 0.02 sheet). The hazards' current follows the level.
+    risingWater: {
+      spec: ARENA_RISING,
+      show: (level: number) => {
+        arena.water.show(level);
+        hazards.setLevel(level);
+      },
+    },
+    onPhysics: (api) => {
+      physApi = api;
+      // The boss brain (or a mission script) asks for a phase's hazards: phase 3 floods the middle and sinks the platforms.
+      api.bus.on('arena:phase', (e) => hazards.phase(e.phase));
+    },
+    // P5-027: the hazards step on the sim clock; the current slam acts on Gonzo after his own step.
+    stepBoss: (dt, boss, ratFeet) => {
+      rats = ratFeet;
+      bossFeet = boss && boss.alive() ? boss.feet : null;
+      hazards.step(dt);
+      hazards.stepBoss(dt, boss);
+    },
+    // P5-027: the flood slows Gonzo and the grunts (x0.6 wading, Gonzo x0.5 in the current's path).
+    actorSpeedMul: (feet, who) => actorMul(feet, hazards, who),
+    // P5-027: a platform sinking under Haru takes him down with it (he swims off once it is under).
+    carryRat: (feet) => {
+      const tops = PLATFORMS.map((_, i) => plateTop(i));
+      let out: Vec3Tuple | null = null;
+      PLATFORMS.forEach((p, i) => {
+        const was = lastTops[i] ?? p.top;
+        const now = tops[i] ?? p.top;
+        if (out || now >= was - 1e-6) return;
+        const [x, z] = platformAt(p);
+        if (Math.hypot(feet[0] - x, feet[2] - z) > PLATFORM.radius + 0.02 || Math.abs(feet[1] - was) > 0.03) return;
+        out = [feet[0], now, feet[2]];
+      });
+      lastTops = tops;
+      return out;
+    },
     campSpawns: [...reach.campSpawns, ...fort.campSpawns],
     ratNav: { min: [REACH.x0, LEDGER_ROOM.z0], max: [REACH.x1, CHAMBER.r] },
     groundY: WATER.y,
@@ -947,7 +1043,32 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
       // `region('waterZone', {zone: currentZone})`, P5-027 turns it on with valve B), `{pin}` holds its draw cull. The read: the
       // water (the level the runtime's rising water last gave, the drawn sheet's height over the floor), the valves (prompt,
       // presses), the platforms (top, drawn y), the jumps of the platform route, the cull, the current's zone at a level.
+      // P5-027 staging ops (never for the autopilot): `{op: 'valve', id, open: true|false}` (opens it as a finished turn would:
+      // its flood or its current; false shuts it again, its prompt back), `{op: 'flood', to, over}` (a rise to `to` m over the
+      // floor at the pace of `over` s from dry), `{op: 'current', on}` (the flood current and its cues), `{op: 'phase', n}` (a
+      // phase's hazards, as `arena:phase`), `{op: 'platforms'}` (back up), `{op: 'reset'}` (valves shut, current off, platforms
+      // up; the water is `region('water', {level})`), `{op: 'valveCam', on}` (the valve camera; off is the framing check's
+      // negative control). The read adds `hazards` (valves, level, current, phase 3's clock, the drops, counts, the slam).
       if (cmd === 'arena') {
+        const op = typeof a['op'] === 'string' ? a['op'] : null;
+        if (op === 'valve' && typeof a['id'] === 'string' && VALVES.some((v) => v.id === a['id'])) {
+          const id = a['id'];
+          if (a['open'] === false) {
+            hazards.valves[id] = 'shut';
+            arena.setValveOpen(id, false);
+            if (id === 'valve_b') hazards.setCurrent(false);
+          } else {
+            arena.setValveOpen(id, true);
+            hazards.open(id, valvePos(id), 'debug');
+          }
+        } else if (op === 'flood' && typeof a['to'] === 'number') hazards.flood(a['to'], typeof a['over'] === 'number' ? a['over'] : ARENA_HAZ.low.over, 'debug');
+        else if (op === 'current') hazards.setCurrent(a['on'] !== false);
+        else if (op === 'phase' && typeof a['n'] === 'number') hazards.phase(a['n'], 'debug');
+        else if (op === 'platforms') hazards.resetPlatforms();
+        else if (op === 'reset') {
+          hazards.reset();
+          for (const v of VALVES) arena.setValveOpen(v.id, false);
+        } else if (op === 'valveCam') valveCam = a['on'] !== false;
         if (typeof a['current'] === 'boolean') arena.water.current(a['current']);
         if ('pin' in a) {
           arenaPin = typeof a['pin'] === 'boolean' ? a['pin'] : null;
@@ -967,6 +1088,11 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
           platforms: PLATFORMS.map((p) => ({ id: p.id, top: p.top, y: +(arena.platforms.get(p.id)?.position.y ?? 0).toFixed(3), sink: p.sink })),
           gaps: platformGaps().map((g) => ({ ...g, gap: +g.gap.toFixed(3), rise: +g.rise.toFixed(3) })),
           cull: { shown: arenaShown, pin: arenaPin, camIn, camX: +camPos.x.toFixed(3), drawn: arena.drawn.length, reach: reachShown, fort: fortShown, showX: ARENA_CULL.showX, insideX: ARENA_CULL.insideX },
+          hazards: { ...hazards.info(), numbers: ARENA_HAZ, valveCam, camReach: VALVE_CAM.reach, guide: lastGuide ? { ...lastGuide, yaw: +lastGuide.yaw.toFixed(3) } : null },
+          wheels: VALVES.map((v) => ({ id: v.id, at: (() => {
+            const [x, z] = arenaPoint(ARENA.r - 0.12, v.a);
+            return [+x.toFixed(3), 0.8, +z.toFixed(3)];
+          })() })),
         };
       }
       if (cmd === 'drainStage') {

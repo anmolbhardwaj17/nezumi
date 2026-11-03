@@ -27,6 +27,19 @@ export interface Interactable {
   weak?: boolean;
   /** Runs when used. */
   use?: () => void;
+  /**
+   * P5-027: a hold to use (a valve wheel): interact held `seconds` on it runs `use` at the end. Letting go, the focus moving
+   * off it or the feet moving `HOLD.moveCancel` m cancels (the progress goes back to 0). `start` hears the press, `step` the
+   * progress (0..1) every step while held, `cancel` how far it got.
+   */
+  hold?: InteractHold;
+}
+
+export interface InteractHold {
+  seconds: number;
+  start?(): void;
+  step?(k: number): void;
+  cancel?(k: number): void;
 }
 
 export const INTERACT = {
@@ -64,4 +77,75 @@ export function pickFocus(list: readonly Interactable[], feet: Vec3Tuple, facing
     }
   }
   return best;
+}
+
+export const HOLD = {
+  /** The feet moving this far (m, flat) from where the hold started cancel it. */
+  moveCancel: 0.1,
+} as const;
+
+/** What one step of a hold did: started it, moved it on, finished it (`use` runs) or cancelled it; null when idle. */
+export type HoldEvent = { kind: 'start' | 'step' | 'done' | 'cancel'; id: string; k: number };
+
+/**
+ * P5-027 the hold to use (pure): `begin` on a fresh press of interact on an interactable with `hold`, then `step` every fixed
+ * step with whether interact is still held, the focus now and the feet. The progress runs 0 to 1 over `hold.seconds`.
+ */
+export class HoldUse {
+  private it: Interactable | null = null;
+  private t = 0;
+  private at: [number, number] = [0, 0];
+
+  get active(): boolean {
+    return this.it !== null;
+  }
+
+  get id(): string | null {
+    return this.it?.id ?? null;
+  }
+
+  /** 0..1 of the hold now (0 when idle). */
+  get k(): number {
+    const h = this.it?.hold;
+    return h ? Math.min(1, this.t / Math.max(1e-6, h.seconds)) : 0;
+  }
+
+  begin(it: Interactable, feet: Vec3Tuple): HoldEvent | null {
+    if (!it.hold) return null;
+    this.it = it;
+    this.t = 0;
+    this.at = [feet[0], feet[2]];
+    it.hold.start?.();
+    return { kind: 'start', id: it.id, k: 0 };
+  }
+
+  /** One fixed step: `down` interact still held, `focusId` the interactable in focus now. */
+  step(dt: number, down: boolean, focusId: string | null, feet: Vec3Tuple): HoldEvent | null {
+    const it = this.it;
+    if (!it || !it.hold) return null;
+    const moved = Math.hypot(feet[0] - this.at[0], feet[2] - this.at[1]) > HOLD.moveCancel;
+    if (!down || focusId !== it.id || moved || (it.enabled && !it.enabled())) return this.cancel();
+    this.t += dt;
+    // Sixty steps of 1/60 s sum a hair under 1 s: the last step of the hold counts as its end.
+    if (this.t >= it.hold.seconds - 1e-6) this.t = it.hold.seconds;
+    const k = this.k;
+    it.hold.step?.(k);
+    if (k >= 1) {
+      this.it = null;
+      this.t = 0;
+      return { kind: 'done', id: it.id, k: 1 };
+    }
+    return { kind: 'step', id: it.id, k };
+  }
+
+  /** Lets go now (a cancel; nothing when idle). */
+  cancel(): HoldEvent | null {
+    const it = this.it;
+    if (!it) return null;
+    const k = this.k;
+    this.it = null;
+    this.t = 0;
+    it.hold?.cancel?.(k);
+    return { kind: 'cancel', id: it.id, k };
+  }
 }

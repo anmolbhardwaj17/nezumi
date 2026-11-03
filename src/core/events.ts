@@ -371,6 +371,31 @@ export interface GameEvents {
   'gonzo:strike': { id: string; move: string; phase: 'impact' | 'release' | 'land' | 'hit' | 'miss' | 'dodged' | 'blocked' | 'parried'; pos: Vec3Tuple; landed?: boolean };
   'gonzo:stun': { id: string; why: 'wall'; sec: number; wallStuns: number; pos: Vec3Tuple };
   'gonzo:roar': { id: string; pos: Vec3Tuple };
+  /**
+   * P5-027 the arena's hazards (`world/regions/storm_drains/arenaHazards.ts`, the world side; the boss brain reads them):
+   * `gonzo:swept` the flood current caught a staggered Gonzo in its path (`from` where); `gonzo:slam` it carried him `carried`
+   * m into the wall and knocked him out (`pos` where he hit).
+   */
+  'gonzo:swept': { id: string; from: Vec3Tuple };
+  'gonzo:slam': { id: string; from: Vec3Tuple; pos: Vec3Tuple; carried: number };
+  /**
+   * P5-027 the arena's valves: `valve:turn` Haru started turning a wheel (a hold of interact, noise 1.0 m), `valve:cancel` he let
+   * go before the 3 s (`k` how far it got, 0..1), `valve:open` the 3 s turn is done (valve A floods the low ring, valve B opens
+   * the inflow and the current).
+   */
+  'valve:turn': { id: string; pos: Vec3Tuple };
+  'valve:cancel': { id: string; k: number };
+  'valve:open': { id: string; pos: Vec3Tuple };
+  /**
+   * P5-027: the arena's water: `arena:flood` a rise starts (`level` m over the low ring's floor it goes to, `over` s, `why`
+   * valve_a, valve_b, phase3 or debug); `arena:current` the flood current on or off; `arena:sink` a platform starts down
+   * (`order` 1 first); `arena:phase` asks the world for a phase's hazards (the brain or a script emits it: 3 floods the middle
+   * to swim depth and sinks the platforms).
+   */
+  'arena:flood': { level: number; over: number; why: string };
+  'arena:current': { on: boolean };
+  'arena:sink': { id: string; order: number; depth: number };
+  'arena:phase': { phase: number };
   /** P3-014: a rival says a bark: the CH2 line `CH2_bark_<archetype>_<state>` (dobu_grunt: alert, fight, hurt, lost, back_to_work). */
   'rival:bark': { id: string; archetype: string; state: string };
   /** P3-014: a rival cannot reach Haru: `why` too_big (only `gap`, a squeeze gap, leads to him) or no_path. */

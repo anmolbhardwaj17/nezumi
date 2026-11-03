@@ -4,13 +4,14 @@
 // current's cue sheet is shown with `region('arena', {current: true})` and its zone added with `region('waterZone')`;
 // Gonzo is spawned with `region('gonzo', {op: 'spawn'})` for the boss camera shots (`setCamera('arena_boss')`).
 //   1. The water levels measured by the probe at a rat standing in the low ring: the dry sheet (drawn: 0.02), valve A's low
-//      flood (0.3) and phase 3's full flood (0.5, swim depth): `region('water')` (level, depth at the rat, swim) quoted.
+//      flood (P5-027: 0.06, a wade) and phase 3's full flood (0.3, swim depth): `region('water')` (level, depth at the rat,
+//      swim) quoted.
 //   2. Rat height views (dry): the start, valve A, valve B, a charge scuff, the platform ring from the walkway's east end,
 //      the overhead pipe from the east stand (sd_arena_<name>). FAILS without a small prop within 2 m.
 //   3. The boss camera (wide, high over the entry) with Gonzo in the low ring at dry, low and full flood (sd_arena_boss_<level>),
-//      rat height at the low flood (swimming in the current) and the full flood (from the walkway, the current on).
+//      rat height at the low flood (wading by the current's lane) and the full flood (from the walkway, the current on).
 //   4. drawStats of the boss view at full flood (the water sheet and the current's sheet drawn), every pass quoted.
-// FAILS when a listed anchor is missing, a level reads wrong, the rat does not swim at the low or full flood, the current is not
+// FAILS when a listed anchor is missing, a level reads wrong, the rat swims at the low flood or not at the full, the current is not
 // felt by a swimmer in it, or a view has no small prop near.
 const D = window.__nezumi.debug;
 const S = window.__sim;
@@ -63,17 +64,17 @@ try {
   const wDry = D.region('water');
   summary.levels.dry = { sheet: dry.sheetY, level: wDry.rising?.level ?? null, depthAtRat: wDry.at?.depth ?? 0, swim: !!wDry.swim };
   if (Math.abs(dry.sheetY - 0.02) > 1e-3) bad.push(`dry sheet ${dry.sheetY}`);
-  for (const [name, lv] of [['low', 0.3], ['full', 0.5]]) {
+  for (const [name, lv] of [['low', 0.06], ['full', 0.3]]) {
     await setLevel(lv, false);
     await place(low, -P / 2, 0.2, 1.0);
     const w = D.region('water');
     const st = D.state().player;
     summary.levels[name] = { level: w.rising?.level ?? null, surface: w.rising?.surface ?? null, depthAtRat: w.at ? r3(w.at.depth) : null, swim: st.mode === 'swim', feetY: r3(st.pos[1]), sheet: info().water.sheetY };
     if (Math.abs((w.rising?.level ?? 0) - lv) > 1e-3) bad.push(`${name}: level ${w.rising?.level}`);
-    if (st.mode !== 'swim') bad.push(`${name}: the rat does not swim (${st.mode})`);
+    if ((st.mode === 'swim') !== (name === 'full')) bad.push(`${name}: the rat ${st.mode === 'swim' ? 'swims' : 'does not swim'} (${st.mode})`);
     if (Math.abs(info().water.sheetY - lv) > 1e-3) bad.push(`${name}: sheet ${info().water.sheetY}`);
   }
-  // The current: a swimmer in its lane is carried east at the low flood.
+  // The current: a swimmer in its lane is carried east at the full flood (at the low flood's wade nobody swims).
   await setLevel(0.3, true);
   const lane = [info().center[0] - 2.0, 0, info().center[1]];
   await place(lane, P / 2, 0.2, 0.3);
@@ -111,7 +112,7 @@ try {
   const haruAt = [c[0] + 1.0, 0, c[1] + 0.78];
   const gonzoAt = [c[0] + 0.3, 0, c[1] + 0.12];
   D.region('gonzo', { op: 'spawn', at: gonzoAt, yaw: 0.83 });
-  for (const [name, lv, cur] of [['dry', 0, false], ['low', 0.3, true], ['full', 0.5, true]]) {
+  for (const [name, lv, cur] of [['dry', 0, false], ['low', 0.06, true], ['full', 0.3, true]]) {
     await setLevel(lv, cur);
     D.region('gonzo', { op: 'place', at: gonzoAt, yaw: 0.83 });
     await place(haruAt, -P / 2 - 0.75, 0.25, 0.5);
@@ -122,12 +123,12 @@ try {
     await pressShot(`sd_arena_boss_${name}`);
   }
   D.region('gonzo', { op: 'remove' });
-  // Rat height: swimming in the low flood at the current's lane (looking downstream at the outflow), and from the walkway at
-  // the full flood over the water to the platforms.
-  await setLevel(0.3, true);
+  // Rat height: wading the low flood by the current's lane (looking downstream at the outflow), and from the walkway at the full
+  // flood over the water to the platforms.
+  await setLevel(0.06, true);
   await place([info().center[0] + 1.2, 0, info().center[1] + 0.9], P / 2 - 0.2, 0.18, 0.6);
   await pressShot('sd_arena_rat_low');
-  await setLevel(0.5, true);
+  await setLevel(0.3, true);
   await place(ptAt(6.2, 75 * DEG, 0.6), -0.3, 0.2, 0.6);
   await pressShot('sd_arena_rat_full');
 

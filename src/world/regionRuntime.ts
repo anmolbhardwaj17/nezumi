@@ -1541,6 +1541,12 @@ export class RegionRuntime {
         sit: (id, seat) => live() && (this.guards?.sit(id, seat) ?? false),
         tipOff: (id, spots, max) => live() && (this.guards?.tipOff(id, spots, max) ?? false),
       },
+      // P5-027: a sinking platform's collider; the arena's flood current in and out of the live water.
+      moveStatic: (tag, pos, rot) => live() && physics.moveStatic(tag, pos, rot),
+      water: {
+        set: (z) => void (live() && this.water.set(z)),
+        remove: (id) => live() && this.water.remove(id),
+      },
     });
     this.checkpointsSeen = new Set();
     this.lights.clear();
@@ -1646,6 +1652,8 @@ export class RegionRuntime {
       this.rivals?.step(dt);
       // P5-025: Gonzo after Haru too (his strikes read where Haru is now).
       this.boss?.step(dt);
+      // P5-027: the region's hazards on him (the arena's current slam) after his own step.
+      if (built.stepBoss) built.stepBoss(dt, this.boss?.gonzo ?? null, this.rivals ? this.rivals.rats.filter((r) => r.mode !== 'gone').map((r) => r.feet) : []);
       // P3-007: gas (breath, cough), heat and pups in gas, after the player's step and its health.
       hazards.step(dt);
       // P4-007: the throw press (the rat's position after its step), the lobs, the puffs and the fuses.
@@ -2204,6 +2212,8 @@ export class RegionRuntime {
         coneTint: (built.exposureBoost ?? 1) > CONE_TUNED_BOOST && this.currentVariant().time !== 'day' ? CONE_TUNED_BOOST / (built.exposureBoost ?? 1) : 1,
         // P5-012: Haru's bottle-cap shield judges a strike before its damage.
         guard: (kind, from, by) => this.player?.guardStrike(kind, from, by) ?? 'none',
+        // P5-027: the region slows them (the arena's flood).
+        ...(built.actorSpeedMul ? { speedMul: (feet: Vec3Tuple) => built.actorSpeedMul?.(feet, 'rival') ?? 1 } : {}),
       });
     }
     return this.rivals;
@@ -2229,6 +2239,8 @@ export class RegionRuntime {
         addTarget: (t) => this.addFightTarget(t),
         warm: (objects) => this.render.holdPrograms(objects),
         anchor: (name) => this.anchorPose(name),
+        // P5-027: the region slows him (the arena's flood).
+        ...(built.actorSpeedMul ? { speedMul: (feet: Vec3Tuple) => built.actorSpeedMul?.(feet, 'boss') ?? 1 } : {}),
       });
     }
     return this.boss;

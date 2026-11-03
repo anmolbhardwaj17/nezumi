@@ -26,6 +26,7 @@ import {
   ARENA_FLOW,
   ARENA_GRATE,
   ARENA_LAMPS,
+  ARENA_STAIN,
   ARENA_WATER,
   arenaPoint,
   EAST_POLE,
@@ -76,6 +77,12 @@ const FILLS: ReadonlyArray<{ x: number; y: number; z: number; cd: number; dist: 
 ];
 const SHAFT_COLOR = 0x8fd0e0;
 const SHAFT: Omit<LightVolume, 'id' | 'from'> = { shape: 'box', dir: [0.0, -1, 0.04], length: 3.4, side: [1, 0, 0], color: SHAFT_COLOR, strength: 0.5, fade: [0.05, 0.12], noise: { scale: 2.0, scroll: [0.01, -0.07, 0.02], amount: 0.55 }, moteBand: [0.3, 0.95], motes: 0.35, moteGain: 0.45 };
+/** P5-027: the valve's hold (s) and how far the wheel turns over it (turns). */
+export const VALVE_HOLD = { seconds: 3.0, turns: 1.5 } as const;
+/** P5-027: what a valve's hold tells the region (the hazards): its start, its progress, a let go, the open. */
+export type ValveHook = (id: string, kind: 'start' | 'step' | 'cancel' | 'open', k: number) => void;
+/** P5-027: the foam line where the flood meets the walkway's face and the gap's wall (shown from `from` m deep). */
+const FOAM = { color: 0xb4bebb, emissive: 0x1c2426, opacity: 0.55, width: 0.05, from: 0.03 } as const;
 /** The low ring's water: dark and glossy, more opaque as it deepens (the floor reads through the dry sheet). */
 const WATER_LOOK = { color: 0x0a1416, roughness: 0.45, opacity: { dry: 0.5, deep: 0.88 } } as const;
 
@@ -224,7 +231,13 @@ export interface ArenaBuilt {
   /** The valves' wheels (a group each, turned about the wall pipe's axis), by id. */
   wheels: Map<string, THREE.Group>;
   /** The drawn water: `show(level)` from the runtime's rising water (m over the floor), the current's cue sheet on or off. */
-  water: { show(level: number): void; current(on: boolean): void; shown(on: boolean): void; info(): { level: number; sheetY: number; opacity: number; current: boolean; presses: Record<string, number> } };
+  water: { show(level: number): void; current(on: boolean): void; shown(on: boolean): void; info(): { level: number; sheetY: number; opacity: number; current: boolean; foam: boolean; presses: Record<string, number> } };
+  /** P5-027: the valves' holds tell this hook (the region's hazards). */
+  setValveHook(fn: ValveHook | null): void;
+  /** P5-027: a valve back to shut (staging: its prompt again), or marked open without a hold. */
+  setValveOpen(id: string, open: boolean): void;
+  /** P5-027: a platform drawn `drop` m under its top (phase 3's sink; the region moves its collider). */
+  dropPlatform(id: string, drop: number): void;
   update(t: number, practicalsScale: number): void;
   dispose(): void;
 }
@@ -245,7 +258,7 @@ export async function buildArena(ctx: BuildContext, root: THREE.Group, propKit: 
   const tc = tileOf('tex_concrete_wet');
 
   // ---- The round wall: brick, inward facing, the tunnel's mouth cut out (east, over the walkway). A wet dark foot, a tide
-  // line of slime a little over the full flood, soot toward the slab, vertical streaks.
+  // line of slime the old storm floods left (`ARENA_STAIN`), soot toward the slab, vertical streaks.
   const tunnelHalf = Math.asin((ENTRY.z1 - ENTRY.z0) / 2 / R);
   {
     const shade = (y: number, a: number): number => {
@@ -257,7 +270,7 @@ export async function buildArena(ctx: BuildContext, root: THREE.Group, propKit: 
     const geo = arcFace(R, 0, TAU, [LOW_FLOOR, 0.3, W.top, 1.0, ENTRY.top, 2.0, TOP], 180, true, tb, [{ a: HALF_PI, half: tunnelHalf, y0: W.top, y1: ENTRY.top }], shade);
     pb.add('wallbrick', 0xa0968a, geo);
     // The slime line the old floods left (a band over the full flood's level), only where the low ring meets the wall (the gap).
-    const band = arcFace(R - 0.004, -W.a0, W.a0, [ARENA_WATER.full + 0.02, ARENA_WATER.full + 0.09], 24, true, tb);
+    const band = arcFace(R - 0.004, -W.a0, W.a0, [ARENA_STAIN + 0.02, ARENA_STAIN + 0.09], 24, true, tb);
     pb.add('slime', 0x4e5a44, band);
   }
   // Wall colliders: segments round the ring (the tunnel's mouth leaves its gap; a lintel over it).
@@ -445,7 +458,7 @@ export async function buildArena(ctx: BuildContext, root: THREE.Group, propKit: 
     }
     ppb.cyl('concrete', 0x6a6458, 0.16, 0.18, 0.06, { at: [0, LOW_FLOOR + 0.03, 0] }, 14);
     // Slime and rust where the floods reached on the pillar.
-    ppb.cyl('slime', 0x4e5a44, PLATFORM.pillar + 0.004, PLATFORM.pillar + 0.004, 0.05, { at: [0, ARENA_WATER.full + 0.01, 0] }, 14);
+    ppb.cyl('slime', 0x4e5a44, PLATFORM.pillar + 0.004, PLATFORM.pillar + 0.004, 0.05, { at: [0, ARENA_STAIN + 0.01, 0] }, 14);
     const grp = new THREE.Group();
     grp.name = p.id;
     grp.position.set(x, 0, z);
@@ -466,7 +479,8 @@ export async function buildArena(ctx: BuildContext, root: THREE.Group, propKit: 
     drawn.push(grp);
     platforms.set(p.id, grp);
     colliders.push({ shape: 'cylinder', pos: [x, plateY, z], halfHeight: PLATFORM.plate / 2, radius: PLATFORM.radius, tag: p.id, surface: 'metal' });
-    colliders.push({ shape: 'cylinder', pos: [x, LOW_FLOOR + (plateY - PLATFORM.plate / 2) / 2, z], halfHeight: (plateY - PLATFORM.plate / 2 - LOW_FLOOR) / 2, radius: PLATFORM.pillar + 0.01, tag: p.id, surface: 'metal' });
+    // P5-027: the pillar on its own tag (phase 3 moves the plate by its id, `RegionPhysicsApi.moveStatic` moves a tag's first).
+    colliders.push({ shape: 'cylinder', pos: [x, LOW_FLOOR + (plateY - PLATFORM.plate / 2) / 2, z], halfHeight: (plateY - PLATFORM.plate / 2 - LOW_FLOOR) / 2, radius: PLATFORM.pillar + 0.01, tag: `${p.id}_pillar`, surface: 'metal' });
   }
 
   // ---- The overhead pipe (route C): a balance pipe east to west on two iron stands, hung from the slab between them.
@@ -515,6 +529,8 @@ export async function buildArena(ctx: BuildContext, root: THREE.Group, propKit: 
   const wheelGeos: THREE.BufferGeometry[] = [];
   const interactables: Interactable[] = [];
   const presses = new Map<string, number>();
+  const opened = new Set<string>();
+  const valveHook: { fn: ValveHook | null } = { fn: null };
   for (const v of VALVES) {
     const out = R - VALVE.wallOut;
     const [wx, wz] = arenaPoint(out, v.a);
@@ -570,16 +586,32 @@ export async function buildArena(ctx: BuildContext, root: THREE.Group, propKit: 
     // An iron tag on the trunk pipe (no text: the colour tells them apart, the sluice is A).
     pb.box('paint', v.id === 'valve_a' ? 0xc8b040 : 0x4a8ab0, [0.06, 0.04, 0.004], { at: [px - Math.sin(v.a) * 0.05, VALVE.wheelY + 0.18, pz - Math.cos(v.a) * 0.05], rot: [0, v.a, 0] });
     presses.set(v.id, 0);
+    // P5-027: interact held 3 s turns the wheel (1.5 turns over the hold, it stays where a let go leaves it); the hazards hear
+    // the start, the progress, a cancel and the open (`valveHook`). An open valve offers no prompt.
+    let base = 0;
     interactables.push({
       id: v.id,
       kind: 'generic',
       pos: valvePrompt(v),
       radius: VALVE.reach,
-      prompt: 'Turn',
-      // P5-026: the wheel gives a quarter turn on a press; the 3 s hold and what it opens are P5-027's.
+      prompt: 'Hold to turn',
+      enabled: () => !opened.has(v.id),
+      hold: {
+        seconds: VALVE_HOLD.seconds,
+        start: () => {
+          presses.set(v.id, (presses.get(v.id) ?? 0) + 1);
+          base = spin.rotation.z;
+          valveHook.fn?.(v.id, 'start', 0);
+        },
+        step: (k: number) => {
+          spin.rotation.z = base - k * VALVE_HOLD.turns * TAU;
+          valveHook.fn?.(v.id, 'step', k);
+        },
+        cancel: (k: number) => valveHook.fn?.(v.id, 'cancel', k),
+      },
       use: () => {
-        presses.set(v.id, (presses.get(v.id) ?? 0) + 1);
-        spin.rotation.z += HALF_PI / 2;
+        opened.add(v.id);
+        valveHook.fn?.(v.id, 'open', 1);
       },
     });
   }
@@ -898,6 +930,69 @@ export async function buildArena(ctx: BuildContext, root: THREE.Group, propKit: 
   flowView.mesh.name = 'arena_current_cues';
   flowView.mesh.visible = false;
   flowView.mesh.userData['arenaCull'] = true;
+  // P5-027: the foam line where the flood meets the walkway's face (its span) and the gap's wall, broken by a hashed alpha.
+  const foamTex = (() => {
+    const n = 64;
+    const data = new Uint8Array(n * n * 4);
+    for (let j = 0; j < n; j++) {
+      for (let i = 0; i < n; i++) {
+        // Clumps (smooth value noise on an 8 texel grid that wraps) with a fine grain: broken foam, gaps between the clumps.
+        const a = rnd(i * 7 + j * 131, 3.1);
+        const cell = 8;
+        const cn = n / cell;
+        const ci = Math.floor(i / cell);
+        const cj = Math.floor(j / cell);
+        const fx = (i % cell) / cell;
+        const fy = (j % cell) / cell;
+        const sx = fx * fx * (3 - 2 * fx);
+        const sy = fy * fy * (3 - 2 * fy);
+        const h = (x: number, y: number): number => rnd((x % cn) * 13 + (y % cn) * 57, 5.7);
+        const top = h(ci, cj) + (h(ci + 1, cj) - h(ci, cj)) * sx;
+        const bot = h(ci, cj + 1) + (h(ci + 1, cj + 1) - h(ci, cj + 1)) * sx;
+        const b = top + (bot - top) * sy;
+        const m = 0.8 * b + 0.2 * a;
+        const v = Math.round(255 * THREE.MathUtils.smoothstep(m, 0.3, 0.75));
+        data.set([v, v, v, 255], (j * n + i) * 4);
+      }
+    }
+    const t = new THREE.DataTexture(data, n, n, THREE.RGBAFormat);
+    t.wrapS = THREE.RepeatWrapping;
+    t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(36, 36);
+    // A data texture samples nearest by default: smooth it (close to the lens the foam read as a checker).
+    t.magFilter = THREE.LinearFilter;
+    t.minFilter = THREE.LinearMipmapLinearFilter;
+    t.generateMipmaps = true;
+    t.needsUpdate = true;
+    return t;
+  })();
+  // Lit (the lamps and the grate's pool show it, the dark stretches hide it), a faint glow so the line still reads at night.
+  const foamMat = new THREE.MeshStandardMaterial({ color: FOAM.color, emissive: FOAM.emissive, roughness: 0.85, metalness: 0, transparent: true, opacity: FOAM.opacity, alphaMap: foamTex, depthWrite: false });
+  matsOwn.push(foamMat);
+  const foamGeos = [
+    new THREE.RingGeometry(W.r0 - FOAM.width, W.r0 - 0.004, 120, 1, W.a0 - HALF_PI, W.a1 - W.a0),
+    new THREE.RingGeometry(R - 0.012 - FOAM.width, R - 0.012, 32, 1, W.a1 - HALF_PI, TAU - (W.a1 - W.a0)),
+  ];
+  const foam = new THREE.Group();
+  foam.name = 'arena_foam';
+  foam.visible = false;
+  foam.position.set(cx, 0, cz);
+  for (const g2 of foamGeos) {
+    g2.rotateX(-HALF_PI);
+    geosOwn.push(g2);
+    const m = new THREE.Mesh(g2, foamMat);
+    m.name = 'arena_foam_line';
+    m.renderOrder = 3;
+    m.castShadow = false;
+    m.receiveShadow = false;
+    m.userData['reflectCard'] = false;
+    foam.add(m);
+  }
+  foamTex.name = 'arena_foam_alpha';
+  disposers.push(() => foamTex.dispose());
+  // Shown with the water deep enough and while the arena is drawn (`water.shown`, never in `drawn`, as the current's cues).
+  foam.userData['arenaCull'] = true;
+  root.add(foam);
   const water = { level: 0, current: false };
   const showLevel = (level: number): void => {
     water.level = Math.max(0, level);
@@ -906,6 +1001,8 @@ export async function buildArena(ctx: BuildContext, root: THREE.Group, propKit: 
     const k = THREE.MathUtils.smoothstep(ARENA_WATER.dry, ARENA_WATER.low, shown);
     waterMat.opacity = WATER_LOOK.opacity.dry + (WATER_LOOK.opacity.deep - WATER_LOOK.opacity.dry) * k;
     flowView.mesh.position.y = shown;
+    foam.position.y = LOW_FLOOR + shown + 0.002;
+    foam.visible = water.level >= FOAM.from && sheet.visible;
   };
   showLevel(0);
 
@@ -998,8 +1095,20 @@ export async function buildArena(ctx: BuildContext, root: THREE.Group, propKit: 
       },
       shown: (on: boolean) => {
         flowView.mesh.visible = on && water.current;
+        foam.visible = on && water.level >= FOAM.from;
       },
-      info: () => ({ level: +water.level.toFixed(4), sheetY: +(sheet.position.y - LOW_FLOOR).toFixed(4), opacity: +waterMat.opacity.toFixed(3), current: water.current, presses: Object.fromEntries(presses) }),
+      info: () => ({ level: +water.level.toFixed(4), sheetY: +(sheet.position.y - LOW_FLOOR).toFixed(4), opacity: +waterMat.opacity.toFixed(3), current: water.current, foam: foam.visible, presses: Object.fromEntries(presses) }),
+    },
+    setValveHook: (fn: ValveHook | null) => {
+      valveHook.fn = fn;
+    },
+    setValveOpen: (id: string, open: boolean) => {
+      if (open) opened.add(id);
+      else opened.delete(id);
+    },
+    dropPlatform: (id: string, drop: number) => {
+      const g2 = platforms.get(id);
+      if (g2) g2.position.y = -drop;
     },
     update,
     dispose: () => {

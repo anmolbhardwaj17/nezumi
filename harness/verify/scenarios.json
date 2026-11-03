@@ -159,7 +159,7 @@
      "timeout": 240000
     }
    ],
-   "_note": "P5-026 Gonzo's arena at night in the storm: the water levels measured at a rat in the low ring (the drawn dry sheet 0.02, valve A's low flood 0.3, phase 3's full flood 0.5: level, depth and swim quoted) and the flood current carrying a swimmer east (m in 1 s quoted); rat height views (the start, both valves, a charge scuff, the platforms from the walkway's east end, the overhead pipe from the east stand: sd_arena_<name>); the boss camera (arena_boss: behind Haru on the low ring, Gonzo in the grate's pool) at dry, low and full flood with the current on (sd_arena_boss_<level>); rat height in the low and full flood; drawStats of the full flood boss view (every pass). FAILS on a missing anchor, a wrong level, no swim, no current or no small prop near a view."
+   "_note": "P5-026 Gonzo's arena at night in the storm: the water levels measured at a rat in the low ring (the drawn dry sheet 0.02, valve A's low flood 0.06 a wade, phase 3's full flood 0.3 swim depth since P5-027: level, depth and swim quoted) and the flood current carrying a swimmer east (m in 1 s quoted); rat height views (the start, both valves, a charge scuff, the platforms from the walkway's east end, the overhead pipe from the east stand: sd_arena_<name>); the boss camera (arena_boss: behind Haru on the low ring, Gonzo in the grate's pool) at dry, low and full flood with the current on (sd_arena_boss_<level>); rat height in the low and full flood; drawStats of the full flood boss view (every pass). FAILS on a missing anchor, a wrong level, no swim, no current or no small prop near a view."
   },
   {
    "name": "storm_drains_arena_cam",
@@ -227,7 +227,7 @@
      "timeout": 5000
     },
     {
-     "eval": "(() => { const D = window.__nezumi.debug; const c = D.region('arena').center; D.region('water', { level: 0.5 }); D.region('arena', { current: true }); D.region('gonzo', { op: 'spawn', at: [c[0] + 0.3, 0, c[1] + 0.12], yaw: 0.83 }); const a = D.region('anchorPos', { name: 'arena' }); const r = D.region('cameraPlace', { feet: a, yaw: -Math.PI / 2, pitch: 0.2 }); if (!r) throw new Error('cameraPlace failed'); return true; })()"
+     "eval": "(() => { const D = window.__nezumi.debug; const c = D.region('arena').center; D.region('water', { level: 0.3 }); D.region('arena', { current: true }); D.region('gonzo', { op: 'spawn', at: [c[0] + 0.3, 0, c[1] + 0.12], yaw: 0.83 }); const a = D.region('anchorPos', { name: 'arena' }); const r = D.region('cameraPlace', { feet: a, yaw: -Math.PI / 2, pitch: 0.2 }); if (!r) throw new Error('cameraPlace failed'); return true; })()"
     },
     {
      "settle": 1.5
@@ -239,7 +239,46 @@
      "shot": "storm_drains_arena_medium_dpr2"
     }
    ],
-   "_note": "P5-026 perf (Medium, DPR 2, allOnly): Gonzo's arena from the arena start looking over the whole low ring at the full flood with the current's sheet on and Gonzo spawned (the water sheet, the cues, the grate shaft, five lamps, four fills): fps, draw calls, triangles and GPU memory within the Medium budgets."
+   "_note": "P5-026 perf (Medium, DPR 2, allOnly): Gonzo's arena from the arena start looking over the whole low ring at the full flood (0.3 since P5-027) with the current's sheet on and Gonzo spawned (the water sheet, the cues, the grate shaft, five lamps, four fills): fps, draw calls, triangles and GPU memory within the Medium budgets."
+  },
+  {
+   "name": "arena_hazards",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "storm_drains",
+      {
+       "time": "night",
+       "weather": "storm"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'storm_drains'",
+     "timeout": 10000
+    },
+    {
+     "settle": 1.5
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "script": "harness/verify/scripts/arena_hazards.js",
+     "timeout": 300000
+    },
+    {
+     "sheets": true
+    }
+   ],
+   "_note": "P5-027 Gonzo's arena hazards (the world side) with Haru on real input only (the stick and a held interact); dummies staged (two grunts standing aware, Gonzo walking or staggered). Valve A: interact held at the wheel, valve:turn at the press and valve:open after 3.0 s held (quoted), the wheel turned; the low ring floods 0 to 0.06 over 6 s (the level each second quoted), Gonzo wading at x0.6 (speed quoted). Framing every 0.25 s from the press to 1.5 s after the open: Haru whole, the wheel on screen, every AI rat within 3 m on screen and not behind the world (grunt_plat on platform 5, grunt_low on the low ring, Gonzo walking in from over 4 m and off screen); stills every 0.5 s (sheet_arena_hazards). Valve B: the current on (arena:current, its zone 0.9 m/s east); a staggered Gonzo 5 m upstream of the outflow wall is swept and slammed into it (gonzo:slam quoted, knocked out; arena_hz_slam_1 to 3); an unstaggered one is not moved and walks at x0.5 in the current. Shots arena_hz_wheel, arena_hz_dry and arena_hz_flooded (the same view), arena_hz_current. Negative control: NEZUMI_QUERY=arenahazneg=1 turns the valve camera off: must FAIL on framing."
   },
   {
    "name": "title_keyart",

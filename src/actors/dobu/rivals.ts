@@ -59,6 +59,8 @@ export interface RivalSystemEnv {
   coneTint?: number;
   /** P5-012: Haru's bottle-cap shield judges a strike before its damage (`RivalEnv.guard`). */
   guard?(kind: 'bite' | 'lunge', from: Vec3Tuple, by: string): 'none' | 'block' | 'perfect';
+  /** P5-027: a rat's speed factor with its feet here (`RivalEnv.speedMul`). */
+  speedMul?(feet: Vec3Tuple): number;
 }
 
 interface GroupState {
@@ -176,6 +178,7 @@ export class RivalSystem {
         cones: () => this.conesOn,
         ...(this.env.coneTint !== undefined ? { coneTint: this.env.coneTint } : {}),
         ...(this.env.guard ? { guard: this.env.guard } : {}),
+        ...(this.env.speedMul ? { speedMul: this.env.speedMul } : {}),
       });
       // A tail spawned while no rat tails him starts a fresh trail from where he stands.
       if (spec.tail && (!this.trail || !this.rats.some((r) => r.mode === 'tail'))) this.startTrail();

@@ -33,6 +33,8 @@ export interface GonzoEnv {
   damage(n: number, source: string): DamageResult | null;
   /** P5-012: Haru's bottle-cap shield judges a blockable strike first (the bite, the junk). */
   guard?(kind: 'bite' | 'lunge', from: Vec3Tuple, by: string): 'none' | 'block' | 'perfect';
+  /** P5-027: his speed factor with the feet here (the arena's flood: x0.6 wading, x0.5 in the current). Default 1. */
+  speedMul?(feet: Vec3Tuple): number;
 }
 
 export interface GonzoSpec {
@@ -139,6 +141,8 @@ export class GonzoActor implements FightTarget {
   private readonly lookAt = new THREE.Vector3();
   private occ: ActorOccluder | null = null;
   private readonly log: Array<{ t: number; kind: string; data?: unknown }> = [];
+  /** P5-027: carried by the arena's current (his reaction holds until he hits the wall). */
+  private carried = false;
 
   constructor(
     spec: GonzoSpec,
@@ -323,6 +327,54 @@ export class GonzoActor implements FightTarget {
     this.settle = true;
   }
 
+  /** P5-027: the flood's slow on his walk and his charge (1 dry). */
+  private waterMul(): number {
+    const k = this.env.speedMul?.(this.pos) ?? 1;
+    return Number.isFinite(k) ? Math.max(0.05, Math.min(1, k)) : 1;
+  }
+
+  /** P5-027 (`BossBody`): carried by the current, his reaction (the stagger) holds until `carry(false)`. */
+  carry(on: boolean): void {
+    if (this.carried === on) return;
+    this.carried = on;
+    this.note('carry', { on });
+  }
+
+  get isCarried(): boolean {
+    return this.carried;
+  }
+
+  /**
+   * P5-027 (`BossBody`): moved by (dx, dz) along the floor, his heading kept (the current tumbles him sideways). A wall within his
+   * body's radius plus the move stops him against it (`wall`); no floor there (a drop, a step up) is `blocked`.
+   */
+  shove(dx: number, dz: number): 'moved' | 'wall' | 'blocked' {
+    const d = Math.hypot(dx, dz);
+    if (d < 1e-9) return 'moved';
+    const dir = { x: dx / d, y: 0, z: dz / d };
+    const b = this.body().pos;
+    const reach = GONZO.body.radius + 0.02;
+    const hit = this.env.physics.raycastWorld({ x: b[0], y: this.pos[1] + 0.07, z: b[2] }, dir, reach + d, true);
+    let step = d;
+    let wall = false;
+    if (hit && hit.toi <= reach + d) {
+      step = Math.max(0, hit.toi - reach);
+      wall = true;
+    }
+    const x = this.pos[0] + dir.x * step;
+    const z = this.pos[2] + dir.z * step;
+    const g = this.ground(x, z, this.pos[1] + 0.12);
+    if (!g || Math.abs(g.y - this.pos[1]) > 0.1) return 'blocked';
+    this.pos = [x, g.y, z];
+    return wall ? 'wall' : 'moved';
+  }
+
+  /** P5-027 (`BossBody`): knocked out (the current slammed him into the wall): the fall, beaten. */
+  knockOut(): void {
+    this.carried = false;
+    this.react('fall');
+  }
+
   private clearMove(): void {
     this.move = null;
     this.charge = null;
@@ -414,7 +466,7 @@ export class GonzoActor implements FightTarget {
       this.advance(-this.recoil * dt);
       this.recoil = Math.max(0, this.recoil - (GONZO.charge.recoil / 0.25) * dt);
     }
-    if (this.act !== 'fall' && this.actT >= this.actLen) this.endAct();
+    if (this.act !== 'fall' && this.actT >= this.actLen && !this.carried) this.endAct();
     this.anim.stepClips(dt);
   }
 
@@ -445,7 +497,7 @@ export class GonzoActor implements FightTarget {
     const step = Math.max(-maxTurn, Math.min(maxTurn, dy));
     this.yaw = wrap(this.yaw + step);
     this.turn = step / dt;
-    this.speed = Math.abs(dy) > 0.9 ? 0.15 : Math.min(GONZO.move.walk, d / dt);
+    this.speed = Math.abs(dy) > 0.9 ? 0.15 : Math.min(GONZO.move.walk * this.waterMul(), d / dt);
     this.advance(this.speed * dt);
   }
 
@@ -476,7 +528,8 @@ export class GonzoActor implements FightTarget {
       if (c.skid >= GONZO.charge.skid) this.endAct();
       return;
     }
-    this.speed = Math.min(GONZO.charge.speed, this.speed + GONZO.charge.accel * dt);
+    const mul = this.waterMul();
+    this.speed = Math.min(GONZO.charge.speed * mul, this.speed + GONZO.charge.accel * mul * dt);
     let step = this.speed * dt;
     // A wall ahead within the nose and this step: he meets it (the wall stun).
     const dir = { x: Math.sin(c.yaw), y: 0, z: Math.cos(c.yaw) };

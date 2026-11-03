@@ -147,6 +147,27 @@ export interface RegionPhysicsApi {
   addStatics(descs: readonly ColliderDesc[]): void;
   /** P5-019: the region's AI humans (its own staff schedule: the koban's officers and Mori). Missing in a region without guards. */
   guards?: RegionGuardsApi;
+  /** P5-027: moves the first static collider with this tag (a platform that sinks); false when there is none. */
+  moveStatic?(tag: string, pos: readonly [number, number, number], rot: readonly [number, number, number, number]): boolean;
+  /** P5-027: the runtime's live water zones (the arena's flood current goes in and out with valve B). */
+  water?: { set(zone: FlowZone): void; remove(id: string): boolean };
+}
+
+/**
+ * P5-027: the boss as the region's world sees him (`BuiltRegion.stepBoss`): the arena's flood current carries a staggered
+ * Gonzo into the wall. `GonzoActor` is one.
+ */
+export interface BossBody {
+  readonly id: string;
+  readonly feet: Vec3Tuple;
+  readonly currentAct: string;
+  alive(): boolean;
+  /** While carried his reaction does not run out (he tumbles in the water until he hits something). */
+  carry(on: boolean): void;
+  /** Moves the feet by (dx, dz) along the floor: `wall` when his body meets a wall first (he stops against it). */
+  shove(dx: number, dz: number): 'moved' | 'wall' | 'blocked';
+  /** Knocked out against the wall (the fall: beaten). */
+  knockOut(): void;
 }
 
 /**
@@ -523,6 +544,16 @@ export interface BuiltRegion {
    * the rat's own step, its feet now; returns where the platform puts them this step, or null to leave them.
    */
   carryRat?(feet: Vec3Tuple): Vec3Tuple | null;
+  /**
+   * P5-027: per fixed step after the boss's own step: the region's hazards act on him (the arena's current slam). `boss` is the
+   * region's Gonzo, or null; `rats` the feet of the region's AI rats (the grunts) now.
+   */
+  stepBoss?(dt: number, boss: BossBody | null, rats: readonly Vec3Tuple[]): void;
+  /**
+   * P5-027: the speed factor of an AI rat's moves with its feet here (the arena's flood slows Gonzo and the grunts to x0.6;
+   * `staggered` for a boss in a reaction). 1 where nothing slows it. Haru's own wading is the water zones' rule.
+   */
+  actorSpeedMul?(feet: Vec3Tuple, who: 'boss' | 'rival'): number;
   /** Called once after the physics world and props exist; keep the api to run gates and levers from `onDone` and `use`. */
   onPhysics?(api: RegionPhysicsApi): void;
   /** Staging regions that own their camera (turntables): called per frame while no manual pose is set; return true if it moved the camera. */

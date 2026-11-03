@@ -31,6 +31,7 @@ import {
   ARENA,
   ARENA_ANCHORS,
   ARENA_CULL,
+  ARENA_CUT_CAMS,
   ARENA_FLOW,
   ARENA_RISING,
   ARENA_WATER,
@@ -539,6 +540,22 @@ describe('storm drains entrance chamber (P3-028)', () => {
     expect(rows.length).toBeGreaterThanOrEqual(15);
   });
 
+  it('P5-027 the CH4_end helper anchors: Gonzo down on the low ring by the outflow wall, Haru on the rim over him, every camera point 15 cm off the walls and 0.6 m or more from Haru', () => {
+    const g = ARENA_ANCHORS['cut_gonzo_down'];
+    const h = ARENA_ANCHORS['cut_haru_rim'];
+    if (!g || !h) throw new Error('missing cut anchors');
+    expect(g.pos[1]).toBe(LOW_FLOOR);
+    expect(h.pos[1]).toBeCloseTo(RING_WALK.top, 5);
+    // Gonzo against the walkway's face (his body's half length off it), Haru a body length or two away on the rim.
+    expect(RING_WALK.r0 - arenaPolar(g.pos[0], g.pos[2]).r).toBeLessThan(0.35);
+    expect(Math.hypot(g.pos[0] - h.pos[0], g.pos[2] - h.pos[2])).toBeLessThan(1.0);
+    for (const [name, c] of Object.entries(ARENA_CUT_CAMS)) {
+      expect(physics.sphereTouchesWorld({ x: c.pos[0], y: c.pos[1], z: c.pos[2] }, 0.15), `${name} within 15 cm of a wall`).toBe(false);
+      expect(Math.hypot(c.pos[0] - h.pos[0], c.pos[1] - h.pos[1] - 0.1, c.pos[2] - h.pos[2]), `${name} from Haru`).toBeGreaterThanOrEqual(0.6);
+      expect(built.anchors[name], name).toBeDefined();
+    }
+  });
+
   it('P5-026 the valves: prompts on the walkway in front of each wheel, picked facing the wheel; reached along the walkway from the start and up a ramp from the low ring', () => {
     const its = built.interactables ?? [];
     for (const v of VALVES) {
@@ -594,7 +611,7 @@ describe('storm drains entrance chamber (P3-028)', () => {
     }
   });
 
-  it('P5-026 the water of the low ring: the dry sheet 0.02, valve A floods to 0.3 (a rat swims), phase 3 to 0.5 (swim depth, a swimmer climbs out onto the walkway)', () => {
+  it('P5-026/P5-027 the water of the low ring: the dry sheet 0.02, valve A floods to 0.06 (a wade: no rat swims), phase 3 to 0.3 (swim depth, a swimmer climbs out by the ramps)', () => {
     const levels: string[] = [];
     const info = (): { water: { level: number; sheetY: number } } => built.debugCommand?.('arena', {}) as { water: { level: number; sheetY: number } };
     built.risingWater?.show?.(0);
@@ -613,16 +630,15 @@ describe('storm drains entrance chamber (P3-028)', () => {
       if (!z) continue;
       const s = sampleWater([z], [lx, floor, lz]);
       expect(s?.depth, name).toBeCloseTo(lv, 4);
-      expect(floats(bedDepth(wl.surface, floor)), name).toBe(true);
+      expect(floats(bedDepth(wl.surface, floor)), name).toBe(name === 'full');
       expect(info().water.sheetY, name).toBeCloseTo(lv, 4);
       // The walkway is dry at every level (its top over the surface); the platforms too.
       expect(wl.surface).toBeLessThan(RING_WALK.top);
       for (const p of PLATFORMS) expect(p.top).toBeGreaterThan(wl.surface + 0.3);
       levels.push(`${name} ${s?.depth}`);
     }
-    // In full flood a swimmer climbs out onto the walkway anywhere; in the low flood only by the ramps (0.3 over the water).
-    expect(canClimbOut(RING_WALK.top, LOW_FLOOR + ARENA_WATER.full)).toBe(true);
-    expect(canClimbOut(RING_WALK.top, LOW_FLOOR + ARENA_WATER.low)).toBe(false);
+    // At the full flood (0.3 under the walkway's top) a swimmer climbs out by the ramps, not up the walkway's face.
+    expect(canClimbOut(RING_WALK.top, LOW_FLOOR + ARENA_WATER.full)).toBe(false);
     // The zone covers the whole low ring and nothing of the fortress (its box ends west of the yard's wall).
     expect(ARENA_RISING.box.max[0]).toBeLessThan(ENTRY.x0);
     built.risingWater?.show?.(0);
@@ -665,7 +681,9 @@ describe('storm drains entrance chamber (P3-028)', () => {
       expect(physics.groundHeight(x, z, p.top + 0.2)).toBeCloseTo(p.top, 2);
       // Over the gap (no walkway under it), its collider tagged with its id (P5-027 moves it), its group drawn.
       expect(arenaPolar(x, z).a < RING_WALK.a0 || arenaPolar(x, z).a > RING_WALK.a1).toBe(true);
-      expect(built.colliders.filter((c) => c.tag === p.id).length).toBe(2);
+      // P5-027: the plate on its id (phase 3 moves it), the pillar on its own tag.
+      expect(built.colliders.filter((c) => c.tag === p.id).length).toBe(1);
+      expect(built.colliders.filter((c) => c.tag === `${p.id}_pillar`).length).toBe(1);
       expect(built.root.getObjectByName(p.id)).toBeDefined();
       // Room over each platform for a rat and the camera (nothing within 0.5 m over its top).
       expect(physics.sphereTouchesWorld({ x, y: p.top + 0.3, z }, 0.2)).toBe(false);
@@ -707,9 +725,10 @@ describe('storm drains entrance chamber (P3-028)', () => {
 
   it('P5-026 arena cull: hidden from the chamber, the reach and the yard east, drawn from the yard west and in the arena; from inside it the reach and the fortress are hidden; lights never hidden', () => {
     const arenaObjs: THREE.Object3D[] = [];
-    // The current's cue sheet is culled with the arena but shown only with the current on (asserted below).
+    // The current's cue sheet and P5-027's foam line are culled with the arena but shown only with the current on or the
+    // water deep enough (asserted below).
     built.root.traverse((o) => {
-      if (o.userData['arenaCull'] === true && o.name !== 'arena_current_cues') arenaObjs.push(o);
+      if (o.userData['arenaCull'] === true && o.name !== 'arena_current_cues' && o.name !== 'arena_foam') arenaObjs.push(o);
     });
     const cues = built.root.getObjectByName('arena_current_cues') as THREE.Mesh;
     expect(cues.userData['arenaCull']).toBe(true);
@@ -770,6 +789,18 @@ describe('storm drains entrance chamber (P3-028)', () => {
     step(0, 1.2);
     expect(cues.visible).toBe(false);
     built.debugCommand?.('arena', { current: false });
+    // P5-027: the foam line shows from 3 cm of water, and only while the arena is drawn.
+    const foam = built.root.getObjectByName('arena_foam') as THREE.Group;
+    step(ARENA.cx + 5.0, ARENA.cz);
+    expect(foam.visible).toBe(false);
+    built.risingWater?.show?.(0.06);
+    expect(foam.visible).toBe(true);
+    step(0, 1.2);
+    expect(foam.visible).toBe(false);
+    step(ARENA.cx + 5.0, ARENA.cz);
+    expect(foam.visible).toBe(true);
+    built.risingWater?.show?.(0);
+    expect(foam.visible).toBe(false);
     step(-14.0 + 12.0, -12.0);
     expect(fortObjs.every((o) => o.visible)).toBe(true);
     expect(ARENA_CULL.insideX).toBeLessThan(ENTRY.x0);

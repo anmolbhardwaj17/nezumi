@@ -146,6 +146,11 @@ export interface RivalEnv {
    * `block` (spent on the cap), `perfect` (a perfect block: this rat staggers) or `none` (the damage goes on).
    */
   guard?(kind: 'bite' | 'lunge', from: Vec3Tuple, by: string): 'none' | 'block' | 'perfect';
+  /**
+   * P5-027: the speed factor of its moves with the feet here (the arena's flood: x0.6 wading); applied to the steered moves
+   * (hunt, fight, flee, tail), not to a scripted route's kinematic steps. Default 1.
+   */
+  speedMul?(feet: Vec3Tuple): number;
 }
 
 export interface RivalInfo {
@@ -1835,8 +1840,10 @@ export class RivalRat implements FightTarget {
   /** Moves the feet by the velocity over the grid: blocked cells stop it (it slides along a wall), a step up or down becomes a hop. */
   private advance(dt: number): void {
     const grid = this.env.grid();
-    const nx = this.pos[0] + this.vel[0] * dt;
-    const nz = this.pos[2] + this.vel[1] * dt;
+    const sm = this.env.speedMul?.(this.pos) ?? 1;
+    const mul = Number.isFinite(sm) ? Math.max(0.05, Math.min(1, sm)) : 1;
+    const nx = this.pos[0] + this.vel[0] * dt * mul;
+    const nz = this.pos[2] + this.vel[1] * dt * mul;
     const ok = (x: number, z: number): boolean => !grid || grid.walkable(x, z);
     let x = nx;
     let z = nz;

@@ -7,7 +7,7 @@ import type { SfxId } from '../../assets/ids.generated';
 import type { NoiseKind, Vec3Tuple } from '../../core/events';
 import { atBottom, atTop, CLIMB, climbFeet, climbStickAxes, climbStickLatch, climbTopExit, findClimbable, findPole, isThin, poleAtTop, poleAxis, poleFace, poleFeet, stepClimb, stepPole, tangentOf, toLocal, type Climbable, type ClimbPole, type ClimbState, type PoleState } from '../../systems/climb';
 import { coolGnaw, DELICATE, findGnawable, newGnaw, stepGnaw, type Gnawable, type GnawProgress } from '../../systems/gnaw';
-import { pickFocus, type Interactable } from '../../systems/interact';
+import { HoldUse, pickFocus, type HoldEvent, type Interactable } from '../../systems/interact';
 import { HIDE, nearestHuman, hideFeet, hideIdle, hideFits, hideInteractable, hideYaw, leavesHide, type HideSpot } from '../../systems/hide';
 import { nextSneak } from '../../systems/sneak';
 import { actionRadius, landRadius, MOVE_NOISE, StepCounter, stepRadius, SURFACE_INFO, type MoveStyle, type Surface } from '../../systems/noise';
@@ -155,6 +155,8 @@ export interface PlayerSnapshot {
   squeakCooldown: number;
   /** Interact prompt target id, or null. */
   focus: string | null;
+  /** P5-027: a hold to use under way (a valve wheel): the interactable and its progress 0..1, or null. */
+  hold: { id: string; k: number } | null;
   /** Horizontal speed of the last fixed step (m/s) and how the rat is moving: what a guard's eyes see (AI perception). */
   speed: number;
   sneaking: boolean;
@@ -564,6 +566,8 @@ export class PlayerSystem {
   private interactFresh = true;
   /** This step's interact press is the one that left a hiding place: it must not start anything else. */
   private interactSpent = false;
+  /** P5-027: a hold to use under way (a valve wheel: interact held 3 s). */
+  private readonly holdUse = new HoldUse();
   private squeakCooldown = 0;
   private focusId: string | null = null;
   private focusPrompt: string | null = null;
@@ -1384,7 +1388,9 @@ export class PlayerSystem {
     this.bufferT = Math.max(0, this.bufferT - dt);
     this.kickBufT = Math.max(0, this.kickBufT - dt);
     // On a balance line too (P2-158): squeak (its noise sounds on the line's surface) and interact, but no hide prompt.
-    if ((this.mode === 'ground' || this.mode === 'balance' || this.mode === 'swim') && !held) this.interactAndSqueak(feet);
+    const usesHands = (this.mode === 'ground' || this.mode === 'balance' || this.mode === 'swim') && !held;
+    if (!usesHands) this.holdEvent(this.holdUse.cancel());
+    if (usesHands) this.interactAndSqueak(feet, dt);
     else if (this.mode === 'hide' && this.hiding && this.hiding.t >= HIDE.tuck) {
       // Tucked in: the only prompt is the way out (interact leaves, see `runHide`).
       const i = this.hideSpotPrompt(this.hiding.spot);
@@ -3812,10 +3818,20 @@ export class PlayerSystem {
     this.ctx?.bus.emit('interact:focus', { id, prompt: f ? f.prompt : null, ...(f ? { pos: f.pos } : {}), ...(f && action ? { action } : {}) });
   }
 
-  private interactAndSqueak(feet: Vec3Tuple): void {
+  private interactAndSqueak(feet: Vec3Tuple, dt: number): void {
     const w = this.ctx;
     if (!w) return;
     const focus = pickFocus(this.interactables(), feet, forwardOf(this.facing), this.carried !== null);
+    // P5-027: a hold under way steps with interact still held on the same focus (letting go, the focus moving or the feet
+    // moving cancel it); done, it uses the interactable as a press would.
+    if (this.holdUse.active) {
+      const ev = this.holdUse.step(dt, this.input.down('interact'), focus?.id ?? null, feet);
+      this.holdEvent(ev);
+      if (ev?.kind === 'done' && focus) {
+        w.bus.emit('interact:use', { id: focus.id, kind: focus.kind });
+        focus.use?.();
+      }
+    }
     const td = this.mode === 'ground' && this.combat.act === 'none' ? this.takedownPrompt : null;
     // P5-011: sneaking behind a rat a takedown is open on (within 0.8 m): "Takedown" with the attack button's glyph, over its
     // nape. It wins over the other prompts (attack and interact are separate buttons; the pill names the one that matters).
@@ -3830,9 +3846,17 @@ export class PlayerSystem {
     else this.setFocus(focus);
     if (this.input.pressed('interact') && this.interactFresh && !this.interactSpent) {
       this.interactFresh = false;
-      this.useInteract(focus, feet);
+      if (focus?.hold && !this.carried) this.holdEvent(this.holdUse.begin(focus, feet));
+      else this.useInteract(focus, feet);
     }
     if (this.input.pressed('squeak')) this.squeak(feet);
+  }
+
+  /** P5-027: a hold's start, progress and end for the debug read (`snapshot().hold`). */
+  private holdShown: { id: string; k: number } | null = null;
+  private holdEvent(ev: HoldEvent | null): void {
+    if (!ev) return;
+    this.holdShown = ev.kind === 'start' || ev.kind === 'step' ? { id: ev.id, k: ev.k } : null;
   }
 
   private useInteract(focus: Interactable | null, feet: Vec3Tuple): void {
@@ -5022,6 +5046,7 @@ export class PlayerSystem {
       canDrop: this.canDrop() && this.mode !== 'swim',
       squeakCooldown: this.squeakCooldown,
       focus: this.focusId,
+      hold: this.holdShown ? { id: this.holdShown.id, k: Math.round(this.holdShown.k * 1000) / 1000 } : null,
       speed: this.velocity,
       sneaking: this.sneaking,
       sprinting: this.sprinting,
