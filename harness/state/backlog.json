@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-02T23:07:19.982Z",
+  "updated": "2026-11-03T00:36:51.100Z",
   "phases": [
     {
       "id": "P0",
@@ -13196,7 +13196,9 @@
       "kind": "feature",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "Water levels decided 2026-11-03 (decisions.md): valve A low flood is 0.06 m (wade for both, not 0.3); phase 3 middle is 0.3 m swim depth. Also wire: 3 s valve hold, arenaCurrentZone(level), platform sinking (tagged collider plus group), CH4_end helper anchors (P5-026 builder follow-ups)."
+      ],
       "created": "2026-10-29T09:15:36.399Z"
     },
     {
@@ -13222,7 +13224,9 @@
       "kind": "feature",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From P5-026/decisions 2026-11-03: Gonzo does not swim; at wade depth (0.06 m) he moves x0.6; in phase 3 (0.3 m middle) he keeps to the walkway and platforms. The storm_drains ratNav bounds do not cover the arena yet: extend them for the brain without bloating M31/M33 grid builds."
+      ],
       "created": "2026-10-29T09:15:36.399Z"
     },
     {
