@@ -30,6 +30,7 @@ import {
   PAIR_NEAR,
   pastGate,
   queueBeat,
+  tunnelMarker,
 } from './data';
 
 /** Denki's brief at the grate (the talk objective `m33_brief`): M33_open, then his block lesson (M33_shield). */
@@ -353,7 +354,8 @@ export function createM33Script(host: MissionScriptHost): MissionScript {
     // The home step: current_channel with the ledger in the mouth (the bulky carry the wide way round).
     if (cur === M33.home && flat(feet, HOME_AT) < HOME_RADIUS && Math.abs(feet[1] - HOME_AT[1]) < 0.15 && host.carrying?.() === LEDGER_PROP) host.complete(M33.home);
     if (cur === M33.ledger && !done(M33.ledger) && host.carrying?.() !== LEDGER_PROP) host.setMarker(LEDGER_AT);
-    else host.setMarker(null);
+    // P5-102: the junk gate's chamber mouth on the tunnel step from the chamber (the squeeze is hidden), else the target's own.
+    else host.setMarker(tunnelMarker(cur, feet));
 
     if (cur === M33.yard || cur === M33.room) {
       const rats = host.rivals?.() ?? [];

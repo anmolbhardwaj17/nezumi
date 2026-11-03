@@ -4,6 +4,7 @@ import { STORM_DRAINS_ANCHORS } from '../../world/regions/storm_drains/layout';
 import { NORTH_QUAY, REACH_ANCHORS } from '../../world/regions/storm_drains/reachLayout';
 import { CHANNEL, DECK, FORT_ANCHORS, JAMB, LEDGER, LEDGER_ROOM, POCKET, YARD } from '../../world/regions/storm_drains/fortLayout';
 import { fortCampSpawns } from '../../world/regions/storm_drains/fort';
+import { junkGateMarker } from '../junkGate';
 
 /** Objective ids of M33 (the def in `defs/M33.ts` builds the graph from these). */
 export const M33 = {
@@ -99,6 +100,15 @@ export const LEDGER_PROP = 'gonzo_ledger';
 
 /** Denki at the grate: on the landing west of entrance_grate, facing Haru (beat 1). */
 export const DENKI_AT: Vec3Tuple = [-0.32, STORM_DRAINS_ANCHORS['entrance_grate']?.pos[1] ?? 0.14, 1.12];
+
+/**
+ * P5-102: the tunnel step goes through the chamber's junk gate (hidden from the chamber, CH2_end held), so from the chamber
+ * the marker points at the squeeze's chamber mouth (`gate_mouth`, shared with M31); in the squeeze and past it, null (the
+ * step's own reach_quay). Every other step: null.
+ */
+export function tunnelMarker(cur: string | null, feet: Vec3Tuple): Vec3Tuple | null {
+  return cur === M33.tunnel ? junkGateMarker('out', feet) : null;
+}
 
 /** The north quay (or the culvert north of it): feet there end the canal step (off the ferry, or a swim up). */
 export const onNorthQuay = (p: Vec3Tuple): boolean => p[2] < NORTH_QUAY.z1 - 0.02 && p[1] > 0.1 && p[1] < 0.6;

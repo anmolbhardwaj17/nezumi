@@ -17819,6 +17819,20 @@
    "_note": "P5-048: the junk gate's cue in M31 (the squeeze is hidden from the chamber, CH2_end held). Staged by the debug start and respawns only. Gate step from the grate: the HUD goal and ground ring at the squeeze's chamber mouth (gate_mouth, the ring ledge's east end), the marker on screen (shot m31_gate_cue); through the squeeze (junk_gate): the step's own reach_quay. Home step (cp_stash) on the south quay: the goal at the squeeze's tunnel mouth (junk_gate, shot m31_gate_cue_home); back in the chamber: the grate. FAILS on a goal 5 cm+ off."
   },
   {
+   "name": "m33_gate_cue",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/m33_gate_cue.js",
+     "timeout": 180000
+    }
+   ],
+   "_note": "P5-102: the junk gate's cue on M33's tunnel step (the shared junkGateMarker, as M31's m31_gate_cue). Staged by the debug start, the brief completed by the debug API and respawns only. From the grate: the HUD goal and ground ring at the squeeze's chamber mouth (gate_mouth), the marker on screen (shot m33_gate_cue); through the squeeze (junk_gate): the step's own reach_quay. FAILS on a goal 5 cm+ off."
+  },
+  {
    "name": "m31_framing",
    "lockstep": true,
    "steps": [

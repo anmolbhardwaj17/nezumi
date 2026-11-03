@@ -1,8 +1,9 @@
 import type { Vec3Tuple } from '../../core/events';
 import type { RivalSpec } from '../../actors/dobu/rival';
 import { STORM_DRAINS_ANCHORS } from '../../world/regions/storm_drains/layout';
-import { CANAL, EAST_LEDGE, FLOOR, GATE, NORTH_QUAY, REACH_ANCHORS, SHELF, TOWERS } from '../../world/regions/storm_drains/reachLayout';
+import { CANAL, EAST_LEDGE, FLOOR, NORTH_QUAY, REACH_ANCHORS, SHELF, TOWERS } from '../../world/regions/storm_drains/reachLayout';
 import { reachCampSpawns } from '../../world/regions/storm_drains/reach';
+import { GATE_MOUTH, GATE_TUNNEL, junkGateMarker } from '../junkGate';
 
 /** Objective ids of M31 (the def in `defs/M31.ts` builds the graph from these). */
 export const M31 = {
@@ -94,19 +95,14 @@ export const EEL_TAKE = 'm31_take_eel';
 export const EEL_RADIUS = 0.27;
 
 /**
- * P5-048: the junk gate's two mouths. The squeeze is hidden from the chamber (CH2_end's look), so while M31 needs it the
- * marker points at the mouth on the player's side: on the gate step from the chamber (the ring ledge's east end,
- * `gate_mouth`), on the home step from the tunnel behind the junk (`junk_gate`). Raised a centimetre so the ring reads on the
- * floor. Inside the squeeze and past it the objective's own target (reach_quay, entrance_grate) is back.
+ * P5-048: the junk gate's cue (shared with M33 in `../junkGate`): on the gate step from the chamber the marker is the
+ * squeeze's chamber mouth (`gate_mouth`), on the home step from the reach its tunnel mouth (`junk_gate`); else null (the
+ * objective's own target, reach_quay or entrance_grate).
  */
-export const GATE_MOUTH: Vec3Tuple = anc('gate_mouth');
-export const GATE_TUNNEL: Vec3Tuple = anc('junk_gate');
+export { GATE_MOUTH, GATE_TUNNEL };
 export function gateMarker(cur: string | null, feet: Vec3Tuple): Vec3Tuple | null {
-  const lift = (p: Vec3Tuple): Vec3Tuple => [p[0], p[1] + 0.01, p[2]];
-  // The chamber side: south of the squeeze's chamber end (the whole chamber lies south of the junk wall's face).
-  if (cur === M31.gate && feet[2] > GATE.a) return lift(GATE_MOUTH);
-  // The tunnel side: north of the squeeze's tunnel end (the reach and the tunnel behind the junk).
-  if (cur === M31.home && feet[2] < GATE.b) return lift(GATE_TUNNEL);
+  if (cur === M31.gate) return junkGateMarker('out', feet);
+  if (cur === M31.home) return junkGateMarker('home', feet);
   return null;
 }
 

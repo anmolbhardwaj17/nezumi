@@ -8,7 +8,9 @@ import { DECK, FORT_ANCHORS } from '../../world/regions/storm_drains/fortLayout'
 import { triggersOf } from '../../narrative/dialogueData';
 import type { MissionScriptHost } from '../runtime/def';
 import { scriptHostDefaults } from '../runtime/testHost';
-import { EV, GORI_ID, KEEP, LEDGER_PROP, M33, ORDER } from './data';
+import { GATE_MOUTH } from '../junkGate';
+import { gateMarker, M31 } from '../m31/data';
+import { EV, GORI_ID, KEEP, LEDGER_PROP, M33, ORDER, tunnelMarker } from './data';
 import { backTurned, BRIEF_ID, composeBrief, composeFinale, createM33Script, FINALE_ID } from './script';
 
 const ANCHORS = { ...STORM_DRAINS_ANCHORS, ...REACH_ANCHORS, ...FORT_ANCHORS };
@@ -192,5 +194,24 @@ describe('M33 director (P5-014)', () => {
     expect(h.st.hint).toMatch(/\{attack\}/);
     h.step(10.5);
     expect(h.st.hint).toBeNull();
+  });
+});
+
+describe('M33 junk gate marker (P5-102)', () => {
+  it('on the tunnel step from the chamber: the squeeze\'s chamber mouth, the same spot as M31\'s gate step', () => {
+    // The grate (the step's start) and the ring ledge a step short of the mouth.
+    for (const p of [at('entrance_grate'), [GATE_MOUTH[0] - 0.3, GATE_MOUTH[1], GATE_MOUTH[2] + 0.2] as Vec3Tuple]) {
+      const m = tunnelMarker(M33.tunnel, p);
+      expect(m?.[0]).toBeCloseTo(GATE_MOUTH[0]);
+      expect(m?.[2]).toBeCloseTo(GATE_MOUTH[2]);
+      expect(m).toEqual(gateMarker(M31.gate, p));
+    }
+  });
+  it('in the squeeze, up the tunnel and on every other step: null (the objective\'s own target)', () => {
+    expect(tunnelMarker(M33.tunnel, [0.7, GATE_MOUTH[1], GATE_MOUTH[2] - 0.3])).toBeNull();
+    expect(tunnelMarker(M33.tunnel, at('junk_gate'))).toBeNull();
+    expect(tunnelMarker(M33.tunnel, at('reach_quay'))).toBeNull();
+    for (const id of ORDER.filter((o) => o !== M33.tunnel)) expect(tunnelMarker(id, at('entrance_grate'))).toBeNull();
+    expect(tunnelMarker(null, at('entrance_grate'))).toBeNull();
   });
 });
