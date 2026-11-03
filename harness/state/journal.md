@@ -1845,3 +1845,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-03 11:54 [P5-097] start (attempt 1): HIDDEN chip shows all the time in the Gonzo arena
 - 2026-11-03 11:54 [P5-029] start (attempt 1): Boss fight camera: Gonzo, the grunts and Haru share the frame
 - 2026-11-03 14:43 mentor message mmw0h00n0 handled: Next: finish Chapter 4 (12 tasks: arena look and sound, boss bot, M40, finale cutscene, audit), then the P5 gate. Then plan and build Chapter 5 (M41 to M50, Shiro final boss), then P7 polish and ship.
+- 2026-11-03 14:44 mentor message mmw0h1021 handled: Likely today: boss camera and HIDDEN chip done, arena look and sound pass, boss autopilot, and M40 started. Estimate from today's pace of about one big task every 2 to 3 hours.
