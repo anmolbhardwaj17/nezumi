@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-03T12:57:16.524Z",
+  "updated": "2026-11-03T13:24:36.916Z",
   "phases": [
     {
       "id": "P0",
@@ -15431,7 +15431,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "From P5-099: last gonzo_cam miss at p2 18 s: Haru under the south platform ring cuts the real arm to 0.92 m (lift 0.26) while the plan counts on 1.3 m; the plan needs to see the cut arm. Also a 2.6 rad plan flip when Haru runs at a stunned Gonzo with grunts chasing. Judge camera tweaks only with a 10-run flakecheck --load 2 (bots steer camera-relative)."
+        "From P5-099: last gonzo_cam miss at p2 18 s: Haru under the south platform ring cuts the real arm to 0.92 m (lift 0.26) while the plan counts on 1.3 m; the plan needs to see the cut arm. Also a 2.6 rad plan flip when Haru runs at a stunned Gonzo with grunts chasing. Judge camera tweaks only with a 10-run flakecheck --load 2 (bots steer camera-relative).",
+        "From P5-099 verifier: in gonzo_cam_p2_08 the grunt health pips cover the BOTTLE-CAP SHIELD chip text top right; extend the HUD overlap check to the chips."
       ],
       "created": "2026-11-03T09:26:29.383Z"
     },
@@ -15450,11 +15451,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-03T10:45:06.180Z",
-      "started": "2026-11-03T10:45:34.967Z"
+      "started": "2026-11-03T10:45:34.967Z",
+      "done": "2026-11-03T13:24:36.850Z",
+      "summary": "Root cause: Haru knocked under the SW ramp's low end (faces drawn, no collider), rig fell into tunnel framing and grunts in reach left the frame. Fix: solid wedge collider under each arena ramp (test fails without it), boss lens widens up to 68 deg for edge subjects, probes rebaked. Verifier on 8abd8bb4: flakecheck gonzo_cam 5/5 under load (builder 10/10), weakest grunt 98.89% every run (amended limit 98.5%, decisions.md), negative control fails, no fisheye, shotdiff unchanged, 13 scenarios and M31 M33 M38 ok, 4248 tests, quick fresh.",
+      "commit": "0d56e158"
     }
   ]
 }
