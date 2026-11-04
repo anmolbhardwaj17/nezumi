@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-04T08:05:33.559Z",
+  "updated": "2026-11-04T09:11:27.793Z",
   "phases": [
     {
       "id": "P0",
@@ -15382,7 +15382,8 @@
         "From P5-094: gonzo_stun_stir is grounded:false so the tail may drop under the floor; gonzo_stun and gonzo_fall are probed only partly. Give them grounded:true and full-length clipProbe. Also slumped rats' up-side paws show over the back (P5-011 look).",
         "From P5-027 verifier: the 0.06 m wade flood reads only as a faint waterline, add some surface sheen; FIGHT controls panel overlaps valve shots lower right; valve camera drifts the wheel to the right edge after +2 s; 3 borderline-dim arena cam shots.",
         "From P5-030 verifier: lookproof boss_full pose stages Gonzo underwater; stage him on the walkway (about [-13.73,0.6,-25.36]) with a framing camera; a closer ring pose to show the lantern rim; dim borderline shots sd_arena_cam_swim_face, gonzo_cam_p1_03, p2_07, look_storm_drains_reach_tunnel, sd_look_tunnel.",
-        "Arena night shots gonzo_fight_p2_gonzo, gonzo_fight_p2_end, gonzo_fight_p3_gonzo and gonzo_cam_p1_03 keep getting lightcheck 'too dim' warnings (mean about 0.08). Lift the arena fill a little."
+        "Arena night shots gonzo_fight_p2_gonzo, gonzo_fight_p2_end, gonzo_fight_p3_gonzo and gonzo_cam_p1_03 keep getting lightcheck 'too dim' warnings (mean about 0.08). Lift the arena fill a little.",
+        "From the P5-098 verifier: the GONZO edge pointer is small at 1x when it sits at the bottom edge (gonzo_cam_charge_behind_1.png); make the arrow a little bigger. The fight help panel sits over the lower right in phase 3 stills."
       ],
       "created": "2026-11-02T22:35:25.967Z"
     },
@@ -15452,7 +15453,7 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 2,
       "notes": [
         "From P5-099: last gonzo_cam miss at p2 18 s: Haru under the south platform ring cuts the real arm to 0.92 m (lift 0.26) while the plan counts on 1.3 m; the plan needs to see the cut arm. Also a 2.6 rad plan flip when Haru runs at a stunned Gonzo with grunts chasing. Judge camera tweaks only with a 10-run flakecheck --load 2 (bots steer camera-relative).",
@@ -15462,7 +15463,10 @@
         "Attempt 2 scope (2026-11-04, Anmol says it is slow): fix only the phase 3 pop and the load dependence; the perf probe is optional. If the pop cannot be fixed in one try, hold Haru and Gonzo still for that case (camera rule: simplest reliable fix)."
       ],
       "created": "2026-11-03T09:26:29.383Z",
-      "started": "2026-11-04T07:18:06.692Z"
+      "started": "2026-11-04T07:18:06.692Z",
+      "done": "2026-11-04T09:11:27.729Z",
+      "summary": "Boss camera proof: swim leg (703 frames, water line 0 out), staged off-screen charges framed at 0.15/0.17/0.38 s before reach at 2.0/1.75/1.63 s, per-sim-step snap check, edge pointer (bossPointer.ts), rival pips under status chips. Attempt 2 cause: ledge drop framing bypassed the arm rate cap when Haru ran off the walkway into the flood; boss fight now has no drop framing, elevation at most 2.4 rad/s, camera move at most 10 m/s in free space. Verifier on 66a443a7: flakecheck gonzo_cam 5/5 --load 2 identical, maxima yaw 0.1067 pitch 0.0688 ndc 0.1616 cam 0.1667, negative control gonzoCamRaw fails with 12 snaps, 20 camera scenarios and M17 M20 M10 ok, 4287 tests. Boss camera JS cost probe not built (skipped).",
+      "commit": "7c5235d4"
     },
     {
       "id": "P5-099",
