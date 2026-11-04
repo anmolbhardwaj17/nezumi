@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-04T19:38:55.867Z",
+  "updated": "2026-11-04T22:25:29.632Z",
   "phases": [
     {
       "id": "P0",
@@ -16010,6 +16010,47 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-04T19:38:55.866Z"
+    },
+    {
+      "id": "P5-115",
+      "phase": "P5",
+      "title": "M40 phase 2: Gonzo throws forever when no charge line",
+      "desc": "GATE P5 full run: m40_skilled took 514 s (want under 300); flakecheck 1/3. In phase 2 fightLow (src/actors/boss/gonzoBrain.ts about 630-636) Gonzo throws junk whenever chargeOk is false, so when Haru stands where no wall is in charge reach he never charges, is never stunned, and phase 2 never ends (bot loops on bait spot, throw, off junk spot for 400 s). Fix in the brain only (src/actors/boss/, not src/debug/autopilot, so the gate can take the gateretry path): after at most N consecutive throws Gonzo repositions to a line where a charge is possible, or charges at a nearby wall line anyway. This is also a real fairness fix for players. Time-box: one fix plus one test round.",
+      "accept": [
+        "vitest: in phase 2 with Haru at a no-charge spot, Gonzo charges within N throws (N at most 3)",
+        "flakecheck m40_skilled --runs 5 --load 2: 5/5 pass, each under 300 s mission clock (quote times)",
+        "m40_novice, m40_framing, gonzo_fairness_exact and gonzo_fairness_skilled pass; --mission M40 ok",
+        "npm run typecheck && npm test && verify --quick pass, zero console errors",
+        "no file under src/debug/autopilot or other shared_paths.json entry changed"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-04T22:25:29.592Z"
+    },
+    {
+      "id": "P5-116",
+      "phase": "P5",
+      "title": "m04_capsule_seen: control return limit has no load margin",
+      "desc": "GATE P5 full run: m04_capsule_seen failed 'control came back 2484.9 ms after the catch (over 2 s, load 7.5 on 12 cores)', region loadMs 1433.9; passed alone. Repeat of P2B-101. Fix in the scenario check only (harness/verify/scripts, not shared code): judge control return on the time minus the region loadMs, the same way the fade check already does, keeping the 2 s limit for the non-load part. Do not touch src/world/regionRuntime.ts or src/ui/transition.",
+      "accept": [
+        "the scenario still fails if control return excluding load is over 2 s (negative control shown)",
+        "flakecheck m04_capsule_seen --runs 3 --load 2: 3/3",
+        "npm test && verify --quick pass",
+        "no shared_paths.json file changed"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-04T22:25:29.632Z"
     }
   ]
 }

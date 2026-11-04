@@ -1955,3 +1955,5 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-05 00:11 [P5-035] start (attempt 1): Chapter 4 critical path audit and flow check (M30 to M40)
 - 2026-11-05 01:07 [P5-035] done: Critical path audit as pure code (pathAudit.ts with negative controls), PATH_AUDITED M30 M31 M33 M35 M38 M40, step lint for the Chapter 4 missions. Fixed: 8 hint texts, M38 cat step marker, new M38 cp_drains so a slip in the drains well no longer restarts in the sento sump; M40 phase checkpoints measured from the fight's real phase start. Verifier on 1edbcdbb: audit 0 skippable, 0 unfair, 0 unreachable, 0 wrong ends over 78 rows; mission_chain M30 to M40 with cards ch4_start, ch4_complete, ch5_start once each and none on replay; M31 M33 M35 M38 M40 ok; 4337 tests; quick fresh.
 - 2026-11-05 01:08 [P7-147] added: Match Gonzo and foil tooth to delivered art
+- 2026-11-05 03:55 [P5-115] added: M40 phase 2: Gonzo throws forever when no charge line
+- 2026-11-05 03:55 [P5-116] added: m04_capsule_seen: control return limit has no load margin
