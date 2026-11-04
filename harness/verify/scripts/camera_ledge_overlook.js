@@ -18,6 +18,7 @@
 const D = window.__nezumi.debug;
 const S = window.__sim;
 const log = [];
+window.__scriptLog = log;
 const problems = [];
 const note = (s) => log.push(`${S.clock().t.toFixed(2)}s ${s}`);
 const VIEW_MIN = -0.9;
@@ -84,6 +85,7 @@ const sample = (tag) => {
 };
 // Steps the sim `sec` in exact 2 step holds, sampling each; `each(t)` runs before each hold (input).
 const run = async (tag, sec, each) => {
+  S.progress(tag); // P5-110: load proof budget
   const t0 = S.hold().t;
   for (let t = STEP; t <= sec + 1e-6; t += STEP) {
     if (each) each(t);

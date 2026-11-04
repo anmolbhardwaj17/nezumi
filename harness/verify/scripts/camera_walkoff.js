@@ -12,6 +12,7 @@
 const D = window.__nezumi.debug;
 const S = window.__sim;
 const log = [];
+window.__scriptLog = log;
 const note = (s) => log.push(s);
 const hold = S.hold;
 const holdAt = S.holdAt;
@@ -26,6 +27,7 @@ const CALM = { pitch: 3, height: 0.03, after: 2.6 };
 const f3 = (n) => (typeof n === 'number' ? n.toFixed(3) : String(n));
 
 async function walkOff(c) {
+  S.progress(c.anchor); // P5-110: load proof budget
   release();
   clear();
   D.timeScale(1);

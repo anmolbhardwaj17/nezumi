@@ -15,6 +15,7 @@
 const D = window.__nezumi.debug;
 const S = window.__sim;
 const log = [];
+window.__scriptLog = log;
 const problems = [];
 const r3 = (v) => (typeof v === 'number' ? +v.toFixed(3) : Array.isArray(v) ? v.map(r3) : v);
 const clearInput = () => {
@@ -62,6 +63,7 @@ function check(tag) {
 
 /** `frames` sim steps, steering with `steer` before each, checking every frame; a shot every `shotEvery` frames. */
 async function watch(name, frames, steer, shot) {
+  S.progress(name); // P5-110: load proof budget
   let last = null;
   let minArm = Infinity;
   let lowest = Infinity;

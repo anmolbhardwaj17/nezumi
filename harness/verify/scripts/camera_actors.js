@@ -19,6 +19,7 @@ const D = window.__nezumi.debug;
 const S = window.__sim;
 const cfg = { off: /[?&]camactoff=1/.test(location.search), ...(window.__camActors || {}) };
 const log = [];
+window.__scriptLog = log;
 const problems = [];
 const r3 = (v) => (typeof v === 'number' ? +v.toFixed(3) : Array.isArray(v) ? v.map(r3) : v);
 
@@ -55,6 +56,7 @@ try {
   // The line runs west from the rat (the camera is behind it): x = RAT.x - d.
   const st = { blocked: 0, low: 0, maxDither: 0 };
   const cross = async (name, n, at, pose, o = {}) => {
+    S.progress(name); // P5-110: load proof budget
     const st1 = { blocked: 0, low: 0, maxDither: 0 };
     let shotAt = -1;
     let best = 0;

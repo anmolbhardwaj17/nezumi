@@ -14,6 +14,7 @@
 const D = window.__nezumi.debug;
 const S = window.__sim;
 const log = [];
+window.__scriptLog = log;
 const note = (s) => log.push(`${S.clock().t.toFixed(2)}s ${s}`);
 const ID = 'conn_den_kitchen';
 const player = () => D.state().player;
@@ -181,6 +182,7 @@ try {
   ];
   const fails = [];
   for (const [tag, run] of cases) {
+    S.progress(tag); // P5-110: load proof budget
     await fresh();
     const w = worst();
     await run(w, tag);

@@ -23,6 +23,7 @@
 const D = window.__nezumi.debug;
 const S = window.__sim;
 const log = [];
+window.__scriptLog = log;
 const problems = [];
 const result = {};
 const r3 = (v) => (typeof v === 'number' ? +v.toFixed(3) : Array.isArray(v) ? v.map(r3) : v);
@@ -185,6 +186,7 @@ function sample(tag) {
   return c;
 }
 async function run(sec, tag, each) {
+  S.progress(tag); // P5-110: load proof budget
   const t0 = D.clock().t;
   while (D.clock().t < t0 + sec - 1e-6) {
     if (each) each(D.clock().t - t0);

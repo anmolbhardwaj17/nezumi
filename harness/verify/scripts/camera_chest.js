@@ -11,10 +11,12 @@
 // Then the same at a sprint for `sprintOffsets`. Shots camchest_<mouth>[_sprint]_<m|p><offset x10>_<n> every 0.3 s from the
 // start (8 a run), contact sheets sheet_camchest_<mouth> (`summary.sheets`).
 // Config: window.__camChest = { prefix, offsets, mouths, sprint, sprintOffsets, shotEvery, maxShots, verbose }.
-// Timing (P2-093): sim time and frames (window.__sim). No sleeps.
+// Timing (P2-093): sim time and frames (window.__sim). No sleeps. P5-110: each run marks progress (`S.progress`) and the log is
+// published as window.__scriptLog, so under load the step budget runs on while runs finish (132 s alone, 300 s+ loaded).
 const D = window.__nezumi.debug;
 const S = window.__sim;
 const log = [];
+window.__scriptLog = log;
 const problems = [];
 const cfg = Object.assign({ prefix: 'camchest', offsets: [-1.2, -0.8, -0.4, 0, 0.4, 0.8, 1.2], mouths: ['east', 'west'], sprint: false, sprintOffsets: [-1.0, 1.0], shotEvery: 0.3, maxShots: 8 }, window.__camChest || {});
 const r3 = (v) => (typeof v === 'number' ? +v.toFixed(3) : Array.isArray(v) ? v.map(r3) : v);
@@ -56,6 +58,7 @@ function check(tag) {
 
 async function run(mouth, off, sprint) {
   const M = MOUTHS[mouth];
+  S.progress(`${mouth}${sprint ? ' sprint' : ''} ${off}`);
   const name = `${mouth}${sprint ? ' sprint' : ''} ${off >= 0 ? '+' : ''}${off.toFixed(1)}`;
   const tagName = `${cfg.prefix}_${mouth}${sprint ? '_sprint' : ''}_${off < 0 ? 'm' : 'p'}${Math.round(Math.abs(off) * 10)}`;
   clearInput();
@@ -148,6 +151,7 @@ try {
   if (D.state().region !== 'den') await D.loadRegion('den', { time: 'night', weather: 'clear' });
   await S.until('the rat on the ground', () => D.state().player && D.state().player.grounded, 10);
   if (D.region('movePreset', { name: 'weighty' }).name !== 'weighty') throw new Error('preset weighty did not switch');
+  S.progress('den ready');
   D.hud(false);
   const sheets = [];
   for (const mouth of cfg.mouths) {

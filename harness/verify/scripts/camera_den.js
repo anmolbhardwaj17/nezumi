@@ -17,6 +17,7 @@
 const D = window.__nezumi.debug;
 const S = window.__sim;
 const log = [];
+window.__scriptLog = log;
 const problems = [];
 const r3 = (v) => (typeof v === 'number' ? +v.toFixed(3) : Array.isArray(v) ? v.map(r3) : v);
 const clearInput = () => {
@@ -46,6 +47,7 @@ function check(tag, o) {
 /** Runs `sec` of sim frame by frame, checking each; `blockedFor` counts frames hidden with the dither still under 0.3.
  * `o.armRate` (m per 50 ms): fails a larger arm change over any 3 sim steps (the step times from the sim clock). */
 async function watch(name, sec, o = {}) {
+  S.progress(name); // P5-110: load proof budget
   const t0 = D.clock().t;
   let lowRun = 0;
   let worstLow = 0;
