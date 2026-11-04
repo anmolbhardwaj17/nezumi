@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-04T07:18:06.692Z",
+  "updated": "2026-11-04T07:44:50.060Z",
   "phases": [
     {
       "id": "P0",
@@ -13408,7 +13408,8 @@
         "From P5-028: M40 calls BossHost.startFight and listens to boss:phase and boss:end.",
         "From P5-030: M40's script keeps the boss music on over cutscenes and raises music:boss again on start (start clears it).",
         "Time box (Anmol 2026-11-04): fight or balance tuning gets one fix plus one test round per attempt; if numbers still miss slightly, report them instead of looping.",
-        "From P5-103/105: valve wheels keep their turn after a let go (3 s is total held time), Gonzo rests 1.8 s after a parried stagger, the fight strip reads 'Hold E at valve A' / 'now, before the grunts come down' / 'the flood sends the grunts off' and for valve B 'block his bite, turn as he reels'. M40 dialogue line 'Grunts, junk, then valve A.' should match the new valve wording."
+        "From P5-103/105: valve wheels keep their turn after a let go (3 s is total held time), Gonzo rests 1.8 s after a parried stagger, the fight strip reads 'Hold E at valve A' / 'now, before the grunts come down' / 'the flood sends the grunts off' and for valve B 'block his bite, turn as he reels'. M40 dialogue line 'Grunts, junk, then valve A.' should match the new valve wording.",
+        "From the P5-103 verifier (M11 lesson): no world marker points at valve A during the phase 2 stare down; a first-time player finds it only from the strip text and the small red wheel. M40 should set a marker on valve A during the stare down (and on valve B as the arena floods)."
       ],
       "created": "2026-10-29T09:15:36.399Z"
     },
@@ -15626,13 +15627,16 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "From the P5-100 verifier: the average bot opens valve A in 5 of 5 seeds but the skilled bot never does (bot logic). The fight card says 'Hold E at valve A: the flood slows him' and does not say it also sends the grunts away; reword it and give a first-time player a cue during the 10 s stare down. Phase 2 swings 16 s to 214 s; skilled seed 2 has only 21 s of margin under 300 s, lower that variance if the fix allows."
       ],
       "created": "2026-11-03T22:43:34.037Z",
-      "started": "2026-11-04T06:07:42.992Z"
+      "started": "2026-11-04T06:07:42.992Z",
+      "done": "2026-11-04T07:44:49.912Z",
+      "summary": "Valve wheels keep their turn after a let go (InteractHold.resume; 3 s is total held time; reset starts over); fight strip 'Hold E at valve A / now, before the grunts come down' then 'the flood sends the grunts off'; bot valveFirst option and gonzo_fight_p2_valve. Verifier on 1cad76ed: valve A opened at 27.2 s after 4 holds, reach max 0.415 m, kept progress visible in the hold meter shot, skilled 5/5 mean 105.49 s max 134.7 s, M33 and valve scenarios ok, 4287 tests, quick fresh.",
+      "commit": "af192ac3"
     },
     {
       "id": "P7-144",
@@ -15695,11 +15699,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-04T02:23:55.795Z",
-      "started": "2026-11-04T06:07:35.405Z"
+      "started": "2026-11-04T06:07:35.405Z",
+      "done": "2026-11-04T07:44:49.979Z",
+      "summary": "Gonzo rests 1.8 s after a parried stagger (was 0.6 s), next bite 4.9 s after the parry so a 3 s turn fits; bot step-in workaround removed; gonzo_fairness_exact in quick. Verifier on 1cad76ed: exact 5/5 max 192.35 s, 0 phase 3 deaths; skilled without the workaround 5/5 max 134.7 s; average 5/5; novice every phase within 1 death; restAfterParry unit test; gonzo_cam ok.",
+      "commit": "af192ac3"
     },
     {
       "id": "P7-145",
