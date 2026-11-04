@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-04T06:07:35.406Z",
+  "updated": "2026-11-04T06:07:42.993Z",
   "phases": [
     {
       "id": "P0",
@@ -15623,12 +15623,13 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "From the P5-100 verifier: the average bot opens valve A in 5 of 5 seeds but the skilled bot never does (bot logic). The fight card says 'Hold E at valve A: the flood slows him' and does not say it also sends the grunts away; reword it and give a first-time player a cue during the 10 s stare down. Phase 2 swings 16 s to 214 s; skilled seed 2 has only 21 s of margin under 300 s, lower that variance if the fix allows."
       ],
-      "created": "2026-11-03T22:43:34.037Z"
+      "created": "2026-11-03T22:43:34.037Z",
+      "started": "2026-11-04T06:07:42.992Z"
     },
     {
       "id": "P7-144",
