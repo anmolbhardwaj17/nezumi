@@ -256,3 +256,4 @@
 {"id":"mmw25csay","ts":"2026-11-04T13:22:51.933Z","reply":"Thanks. The art-reviewer checks each upload as it arrives.","tasks":[]}
 {"id":"mmw25nv34","ts":"2026-11-04T13:31:34.710Z","reply":"Yes. Verifier is checking lighting and M40; starting the M38 flake fix builder now.","tasks":[]}
 {"id":"mmw2d06f5","ts":"2026-11-04T16:57:06.583Z","reply":"6 Ch4 tasks left (2 running), then the Ch4 gate. Chapter 5 planning likely starts around 08:00 to 10:00.","tasks":[]}
+{"id":"mmw2dzu26","ts":"2026-11-04T17:24:50.289Z","reply":"True: about 15 tasks a day lately vs 25 before. Causes: the boss fight's long sim tests, flake hunting, outside machine load. Gonzo work is nearly done.","tasks":[]}
