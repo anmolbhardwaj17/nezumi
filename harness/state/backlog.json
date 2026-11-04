@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-04T02:24:11.976Z",
+  "updated": "2026-11-04T03:18:59.461Z",
   "phases": [
     {
       "id": "P0",
@@ -15376,7 +15376,8 @@
       "notes": [
         "From P5-094: gonzo_stun_stir is grounded:false so the tail may drop under the floor; gonzo_stun and gonzo_fall are probed only partly. Give them grounded:true and full-length clipProbe. Also slumped rats' up-side paws show over the back (P5-011 look).",
         "From P5-027 verifier: the 0.06 m wade flood reads only as a faint waterline, add some surface sheen; FIGHT controls panel overlaps valve shots lower right; valve camera drifts the wheel to the right edge after +2 s; 3 borderline-dim arena cam shots.",
-        "From P5-030 verifier: lookproof boss_full pose stages Gonzo underwater; stage him on the walkway (about [-13.73,0.6,-25.36]) with a framing camera; a closer ring pose to show the lantern rim; dim borderline shots sd_arena_cam_swim_face, gonzo_cam_p1_03, p2_07, look_storm_drains_reach_tunnel, sd_look_tunnel."
+        "From P5-030 verifier: lookproof boss_full pose stages Gonzo underwater; stage him on the walkway (about [-13.73,0.6,-25.36]) with a framing camera; a closer ring pose to show the lantern rim; dim borderline shots sd_arena_cam_swim_face, gonzo_cam_p1_03, p2_07, look_storm_drains_reach_tunnel, sd_look_tunnel.",
+        "Arena night shots gonzo_fight_p2_gonzo, gonzo_fight_p2_end, gonzo_fight_p3_gonzo and gonzo_cam_p1_03 keep getting lightcheck 'too dim' warnings (mean about 0.08). Lift the arena fill a little."
       ],
       "created": "2026-11-02T22:35:25.967Z"
     },
@@ -15525,13 +15526,16 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "Scope 2026-11-04 (decisions.md): gonzo_fairness_exact's win rule moved to P5-104 and P5-105."
       ],
       "created": "2026-11-03T20:10:31.775Z",
-      "started": "2026-11-03T23:40:13.006Z"
+      "started": "2026-11-03T23:40:13.006Z",
+      "done": "2026-11-04T03:18:59.394Z",
+      "summary": "Cause: arenaRoute sent Gonzo back to a ramp foot (r 2.85) while he stood between it and the ramp (r 3.2); re-planning every 0.5 s he turned round forever in the flood. Fix in gonzoArena.ts (inFront strip counts as on the ramp) with a test; bot flood rules (climb out by the nearest ramp, no sprint in flood). New gonzo_attack scenario. Verifier on 7e910bcd: Gonzo attacks in 0.02 to 4.95 s in every walkway and flood case, exact bot 0 phase 3 drownings over 5 seeds, skilled 5/5 mean 164.23 s max 265.55 s, average and novice pass, gonzo fight, cam and replay ok, 4277 tests. Exact bot win rule moved to P5-104/P5-105.",
+      "commit": "0ce2b34f"
     },
     {
       "id": "P5-102",
