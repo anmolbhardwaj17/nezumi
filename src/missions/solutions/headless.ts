@@ -51,6 +51,11 @@ export interface DriveOptions {
    * the player reads the push and the bot reads `region('gusts')` as in a mission.
    */
   gusts?: { clock: number };
+  /**
+   * P5-106: the mission clock when the route starts (s, default 0), as a mission page where the bot starts some way into the
+   * mission (its boot, a checkpoint). The clock still runs in 1/60 s steps from there, so its float sums round as on that page.
+   */
+  clock0?: number;
 }
 
 const DT = 1 / 60;
@@ -140,12 +145,13 @@ export async function driveRoute(steps: Step[], o: DriveOptions): Promise<{ r: A
       lastLanding = s.lastLanding;
       tr.landings.push({ height: s.lastLanding.height, kind: s.lastLanding.kind, at: [...s.pos] });
     }
-    o.probe?.(player, t);
+    o.probe?.(player, t - clock0);
     const w = o.watch;
     if (w && !tr.dipped && s.pos[0] > w.x0 && s.pos[0] < w.x1 && s.pos[2] > w.z0 && s.pos[2] < w.z1 && s.pos[1] < w.y) tr.dipped = [...s.pos];
   };
+  const clock0 = o.clock0 ?? 0;
   for (let i = 0; i < 30; i++) step();
-  t = 0;
+  t = clock0;
   gustRun = true;
   let scaleNow = o.scale;
   let acc = 0;
@@ -197,7 +203,7 @@ export async function driveRoute(steps: Step[], o: DriveOptions): Promise<{ r: A
     },
   };
   const r = await new Pilot(dbg, { timeScale: o.scale }, deps).run('X', { steps: [...steps, { kind: 'waitUntil', label: 'the end', test: () => (done = true) }] });
-  tr.t = t;
+  tr.t = t - clock0;
   return { r, tr, end: player.snapshot().pos };
 }
 

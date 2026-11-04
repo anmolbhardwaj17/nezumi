@@ -254,4 +254,3 @@ describe('called off (P3-035)', () => {
     expect(play(used)).toBe(play(new FightGroup('gonzo')));
   });
 });
-

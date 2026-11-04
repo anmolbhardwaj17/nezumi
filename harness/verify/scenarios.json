@@ -12315,6 +12315,40 @@
    "_note": "P3-033: M17 from cp_fight. Haru stands still (no input): after the ambusher's stare down his bites and lunges knock Haru out (player:knockout cause health, every player:hurt from bite: or lunge:dobu_ambush), the caught flow, back at cp_fight on the fight objective within 0.3 m of the anchor with full pips and the ambusher there again. metrics.koAfter, windups. Shots m17_fight_ko_hit, m17_fight_ko_back."
   },
   {
+   "name": "m17_fight_replay",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 300
+    },
+    {
+     "call": "startMission",
+     "args": [
+      "M17",
+      {
+       "checkpoint": 2
+      }
+     ],
+     "timeout": 60000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().mission === 'M17' && window.__nezumi.debug.state().region === 'gadoshita' && window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 30000
+    },
+    {
+     "settle": 0.5
+    },
+    {
+     "eval": "window.__rivalDet = {anchor: 'm17_fight', rats: [{id: 'm17_replay', kind: 'grunt', group: 'm17_replay', anchor: 'm17_ambush', aware: true, hold: 1}], sim: 60, shift: 0.37}"
+    },
+    {
+     "script": "harness/verify/scripts/rival_replay.js",
+     "timeout": 300000
+    }
+   ],
+   "_note": "P5-106: the M17 fight replays the same at two start times. M17 from cp_fight (the mission running); the input only fight bot (debug.fightBot, its clock whole steps from its own start) fights a grunt from the ambusher's spot twice in one page, the second start 0.37 s of sim later (the page clock reads another float). Each run: rivals removed, Haru respawned at m17_fight on exact holds, full pips, the same spawn. FAILS at the first frame where Haru, his stamina, pips or act, the camera yaw or the grunt differs, or when the two runs' bot sim times differ. Quotes both page t0s, the frames, the sim and the pips."
+  },
+  {
    "name": "trigger_spots",
    "lockstep": true,
    "steps": [

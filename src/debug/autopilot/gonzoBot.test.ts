@@ -145,4 +145,3 @@ describe('runClock (P5-104)', () => {
     expect(seen.size).toBe(2);
   });
 });
-

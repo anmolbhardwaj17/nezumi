@@ -85,9 +85,10 @@ export async function runCookBot(debug: NezumiApi['debug'], grade: 'S' | 'A' | '
 /**
  * `debug.fightBot(opts)` (P3-014): the input only fight bot against the Dobu-kai rivals in the current region, through the
  * same restricted debug view as a mission run (it reads their positions and wind-up phase, presses dodge and attack).
+ * P5-106: its clock is this run's sim steps over 60 (`runClock`, as the boss bot's), not the page's sim time.
  */
 export async function runFightBot(debug: NezumiApi['debug'], opts: FightBotOptions = {}): Promise<FightBotResult> {
-  return fightBot(makeSafeDebug(debug), opts, (n: number) => debug.frames(n), () => debug.clock().t);
+  return fightBot(makeSafeDebug(debug), opts, (n: number) => debug.frames(n), runClock(() => debug.clock().steps));
 }
 
 /**
@@ -99,7 +100,6 @@ export async function runFightBot(debug: NezumiApi['debug'], opts: FightBotOptio
 export async function runGonzoBot(debug: NezumiApi['debug'], opts: GonzoBotOptions): Promise<GonzoBotResult> {
   return gonzoBot(makeSafeDebug(debug), opts, (n: number) => debug.frames(n), runClock(() => debug.clock().steps));
 }
-
 
 /** `debug.autopilot(id, opts)`: plays the mission's solution script and reports whether it completed. */
 export async function runAutopilot(debug: NezumiApi['debug'], id: string, opts: AutopilotOptions = {}, deps?: PilotDeps): Promise<AutopilotResult> {

@@ -57,6 +57,8 @@ export class Pilot {
   /** +1 or -1: which way a positive look input turns the camera yaw (measured on first use). */
   private lookSign = 0;
   private readonly t0: number;
+  /** P5-106: the mission clock's whole step count at the run's first read of a running mission (the bot's clock starts there). */
+  private stepBase: number | null = null;
   /** Fail restarts already counted when the run began (P2-113). */
   private retries0 = 0;
   private stepName = 'start';
@@ -307,7 +309,7 @@ export class Pilot {
             await this.deps.sleep(TICK_MS);
           }
           const c = this.d.state().player?.combat;
-          this.stepLog.push(`${this.simNow().toFixed(0)} dodge toward ${away ? away.map((n) => n.toFixed(2)).join(',') : 'back'} (${c?.act ?? '?'})`);
+          this.stepLog.push(`${this.logNow()} dodge toward ${away ? away.map((n) => n.toFixed(2)).join(',') : 'back'} (${c?.act ?? '?'})`);
         } finally {
           this.d.input('dodge', false);
           this.d.input('move', [0, 0]);
@@ -349,7 +351,7 @@ export class Pilot {
           await this.face([r.pos[0], r.pos[2]], step.timeout ?? 8);
         } catch (e) {
           if (!(e instanceof PilotFail)) throw e;
-          this.stepLog.push(`${this.simNow().toFixed(0)} faceRival ${step.id}: ${e.message}`);
+          this.stepLog.push(`${this.logNow()} faceRival ${step.id}: ${e.message}`);
         }
         return;
       }
@@ -372,7 +374,7 @@ export class Pilot {
         if (!d.cooking || !d.frames) throw new PilotFail('no cooking channel in this debug view');
         const frames = d.frames.bind(d);
         const r = await cookBot({ input: (a, v) => d.input(a, v), cooking: () => (d.cooking as () => unknown)(), frames }, step.grade, { waitOpenFrames: step.waitOpen ?? 240 });
-        this.stepLog.push(`${this.simNow().toFixed(0)} cooked ${r.grade ?? 'nothing'} (${r.score?.toFixed(2) ?? '-'})`);
+        this.stepLog.push(`${this.logNow()} cooked ${r.grade ?? 'nothing'} (${r.score?.toFixed(2) ?? '-'})`);
         if (!r.ok) throw new PilotFail(r.reason ?? 'cooking failed');
         return;
       }
@@ -388,7 +390,7 @@ export class Pilot {
         try {
           const until = step.until;
           const r = await fightBot(d, { timeout: step.timeout ?? 60, ...(until ? { stop: () => until(this.world) } : {}), ...(step.arena ? { arena: step.arena } : {}) }, frames, () => this.simNow());
-          this.stepLog.push(`${this.simNow().toFixed(0)} fight ${r.ok ? 'won' : 'lost'} in ${r.sim.toFixed(1)} s (pips ${r.pips}/${r.max}, dodges ${r.dodges}, lunges ${r.lunges}, bites ${r.bites})`);
+          this.stepLog.push(`${this.logNow()} fight ${r.ok ? 'won' : 'lost'} in ${r.sim.toFixed(1)} s (pips ${r.pips}/${r.max}, dodges ${r.dodges}, lunges ${r.lunges}, bites ${r.bites})`);
           if (!r.ok) throw new PilotFail(`fight: ${r.reason ?? 'not won'}; ${r.log.slice(-6).join(' | ')}`);
         } finally {
           d.timeScale(this.scale);
@@ -625,7 +627,7 @@ export class Pilot {
         }
         await frame();
       }
-      this.stepLog.push(`${this.simNow().toFixed(0)} up the chimney in ${kicks} kicks (${this.paceText(pace)}; ${diagText()})`);
+      this.stepLog.push(`${this.logNow()} up the chimney in ${kicks} kicks (${this.paceText(pace)}; ${diagText()})`);
     } finally {
       set(false);
       d.input('move', [0, 0]);
@@ -692,7 +694,7 @@ export class Pilot {
         const stick = (dir: number): void => d.input('move', moveAxis(fx * dir, fz * dir, this.yaw()));
         if (out && this.simNow() - tGrab >= (s.pumpFor ?? 0) && (s.until?.(this.world) ?? true)) {
           out = false;
-          this.stepLog.push(`${this.simNow().toFixed(0)} hook ${s.hook}: out done at ${P(p.pos)} (arc ${sw.arc.toFixed(0)}, grip ${sw.d.toFixed(2)})`);
+          this.stepLog.push(`${this.logNow()} hook ${s.hook}: out done at ${P(p.pos)} (arc ${sw.arc.toFixed(0)}, grip ${sw.d.toFixed(2)})`);
           if (s.shot) {
             // A still on the line (the shot slows the clock and puts the run's time scale back: the pace's is set again).
             await this.shot(s.shot);
@@ -704,7 +706,7 @@ export class Pilot {
           if (lastW > 0 && sw.omega <= 0 && sw.theta > 0) {
             d.input('move', [0, 0]);
             d.input('jump', true);
-            this.stepLog.push(`${this.simNow().toFixed(0)} hook ${s.hook}: jump off at ${P(p.pos)} (theta ${sw.theta.toFixed(0)})`);
+            this.stepLog.push(`${this.logNow()} hook ${s.hook}: jump off at ${P(p.pos)} (theta ${sw.theta.toFixed(0)})`);
             break;
           }
           stick(Math.abs(sw.omega) < 0.05 ? 1 : Math.sign(sw.omega));
@@ -736,7 +738,7 @@ export class Pilot {
             if (turning && inBox(p.pos[0], p.pos[2], 0.04)) {
               d.input('move', [0, 0]);
               d.input('gadget', true);
-              this.stepLog.push(`${this.simNow().toFixed(0)} hook ${s.hook}: let go at ${P(p.pos)} (${pumps} pumps back)`);
+              this.stepLog.push(`${this.logNow()} hook ${s.hook}: let go at ${P(p.pos)} (${pumps} pumps back)`);
               break;
             }
             // Short of the box: pump with the swing both ways (from still, toward the box) until its turn this side would reach
@@ -869,10 +871,10 @@ export class Pilot {
         this.d.input('interact', false);
       }
       if (result === 'done') {
-        this.stepLog.push(`${this.simNow().toFixed(0)} hold ${id} done`);
+        this.stepLog.push(`${this.logNow()} hold ${id} done`);
         return;
       }
-      this.stepLog.push(`${this.simNow().toFixed(0)} hold ${id ?? 'nothing'}: ${result === 'cancel' ? `cancelled at ${k.toFixed(2)}` : 'never started'}, try ${n} of ${tries}`);
+      this.stepLog.push(`${this.logNow()} hold ${id ?? 'nothing'}: ${result === 'cancel' ? `cancelled at ${k.toFixed(2)}` : 'never started'}, try ${n} of ${tries}`);
     }
     throw new PilotFail(`the hold on ${step.focus ?? 'the focus'} never finished in ${tries} tries`);
   }
@@ -884,11 +886,11 @@ export class Pilot {
     if (dist2d(p0, at[0], at[1]) < NUDGE.close) {
       // P2B-117: already on the spot, so a creep cannot turn the rat; a step that can stop facing away from its target names
       // the target itself in `at`. Logged so a timeout here reads as that, not as a missed prompt.
-      this.stepLog.push(`${this.simNow().toFixed(0)} no creep: on the spot (${dist2d(p0, at[0], at[1]).toFixed(3)} m), prompt not up`);
+      this.stepLog.push(`${this.logNow()} no creep: on the spot (${dist2d(p0, at[0], at[1]).toFixed(3)} m), prompt not up`);
       return;
     }
     // In the report's step list, so a run shows when the prompt was missed after a skid.
-    this.stepLog.push(`${this.simNow().toFixed(0)} creep back ${dist2d(p0, at[0], at[1]).toFixed(3)} m for the prompt`);
+    this.stepLog.push(`${this.logNow()} creep back ${dist2d(p0, at[0], at[1]).toFixed(3)} m for the prompt`);
     const end = this.simNow() + limit;
     try {
       for (;;) {
@@ -918,7 +920,7 @@ export class Pilot {
       await this.tap('interact');
       if (await this.poll(() => this.d.state().player?.hidden === true, 1.2)) break;
       if (this.simNow() > limit) throw new PilotFail(`timed out waiting to be hidden in ${s.spot}`);
-      this.stepLog.push(`${this.simNow().toFixed(0)} hide ${s.spot}: the press missed, again`);
+      this.stepLog.push(`${this.logNow()} hide ${s.spot}: the press missed, again`);
     }
     if (s.shot && s.peekStills?.length) {
       // P4-075: stills on the hide's own clock as played (0.5, 1.5 and 3 s after hiding): the hide view must frame the threat
@@ -927,7 +929,7 @@ export class Pilot {
       for (const at of s.peekStills) {
         const cue = await this.poll(() => s.until(this.world), Math.max(0, t0 + at - this.simNow()));
         if (cue) {
-          this.stepLog.push(`${this.simNow().toFixed(0)} hide ${s.spot}: the cue to leave came before the ${at} s still`);
+          this.stepLog.push(`${this.logNow()} hide ${s.spot}: the cue to leave came before the ${at} s still`);
           break;
         }
         await this.shot(`${s.shot}_peek${String(Math.round(at * 10)).padStart(2, '0')}`);
@@ -992,14 +994,14 @@ export class Pilot {
       } catch (e) {
         if (!(e instanceof PilotFail)) throw e;
         // P2-066: the report's step list says why each try failed (a retry that ends "still not done" hid it).
-        this.stepLog.push(`${this.simNow().toFixed(0)} try ${n} failed: ${e.message}`);
+        this.stepLog.push(`${this.logNow()} try ${n} failed: ${e.message}`);
         if (n === tries && !s.soft) throw e;
         this.release();
         await this.nap(200);
         continue;
       }
       if (s.until(this.world)) return;
-      if (!s.soft) this.stepLog.push(`${this.simNow().toFixed(0)} try ${n} ran through, not done yet`);
+      if (!s.soft) this.stepLog.push(`${this.logNow()} try ${n} ran through, not done yet`);
       this.release();
     }
     if (!s.soft && !s.until(this.world)) throw new PilotFail(`still not done after ${tries} tries`);
@@ -1007,7 +1009,7 @@ export class Pilot {
 
   /**
    * P5-033 Gonzo's fight by the boss bot, once a render frame at time scale 1 (its parry is timed to a tenth of a second). Its
-   * clock is the mission's in whole steps (P5-104). Each result is kept on `globalThis.__bossFights` (the M40 scenarios
+   * clock is the bot's own (`simNow`: whole steps, P5-104 and P5-106). Each result is kept on `globalThis.__bossFights` (the M40 scenarios
    * quote them).
    */
   private async bossFight(step: Extract<Step, { kind: 'bossFight' }>): Promise<void> {
@@ -1027,11 +1029,11 @@ export class Pilot {
         d,
         { phase, profile, arena: step.arena, toEnd: true, timeout: step.timeout ?? 420, logMax: 400, ...(step.stopAt ? { stopAt: step.stopAt } : {}), ...(maxKnockouts !== undefined ? { maxKnockouts } : {}), ...(step.seed !== undefined ? { seed: step.seed } : {}) },
         frames,
-        () => Math.round(this.simNow() * FIXED_HZ) / FIXED_HZ,
+        () => this.simNow(),
       );
       const g = globalThis as { __bossFights?: unknown[] };
       (g.__bossFights ??= []).push({ profile, from: phase, stopAt: step.stopAt ?? null, ok: r.ok, reason: r.reason ?? null, sim: Math.round(r.sim * 10) / 10, phaseEnd: r.phaseEnd, outcome: r.outcome, knockouts: r.knockouts, retries: r.retries, pipsLost: r.pipsLost, blocks: r.blocks, phases: r.phases, holds: r.holds, log: r.log.slice(-40) });
-      this.stepLog.push(`${this.simNow().toFixed(0)} boss fight ${profile} from phase ${phase}: ${r.ok ? (r.outcome === 'won' ? 'won' : `phase ${r.phaseEnd}`) : 'lost'} in ${r.sim.toFixed(1)} s (knock outs ${r.knockouts}, pips lost ${r.pipsLost})`);
+      this.stepLog.push(`${this.logNow()} boss fight ${profile} from phase ${phase}: ${r.ok ? (r.outcome === 'won' ? 'won' : `phase ${r.phaseEnd}`) : 'lost'} in ${r.sim.toFixed(1)} s (knock outs ${r.knockouts}, pips lost ${r.pipsLost})`);
       if (!r.ok) throw new PilotFail(`boss fight: ${r.reason ?? 'not won'}; ${r.log.slice(-6).join(' | ')}`);
     } finally {
       d.timeScale(this.scale);
@@ -1172,7 +1174,7 @@ export class Pilot {
     const id = charm()?.aim?.id ?? '?';
     await this.tap('gadget');
     await this.waitFor(`the pulled ${id} to land`, () => this.d.events().some((e) => e.t > mark && e.type === 'magnet:land'), Math.max(2, limit - this.simNow()));
-    this.stepLog.push(`${this.simNow().toFixed(0)} magnet pulled ${id}`);
+    this.stepLog.push(`${this.logNow()} magnet pulled ${id}`);
   }
 
   private async hold(action: string, seconds: number | undefined, until: ((w: World) => boolean) | undefined, timeout: number): Promise<void> {
@@ -1371,10 +1373,23 @@ export class Pilot {
     return [a[0], a[2]];
   }
 
-  /** The mission clock (simulated seconds), with the wall clock scaled as a fallback while it is not running. */
+  /**
+   * The bot's clock (simulated seconds): the mission clock's whole steps since the run's first read of it, with the wall clock
+   * scaled as a fallback while the mission is not running. P5-106: whole steps from the run's own start, so `now - since >= x`
+   * gives the same step on every run (the mission clock is a float sum of 1/60 s steps, and how far into the mission the bot
+   * starts depends on the page's boot and load, so a raw read could flip such a test by one step).
+   */
   private simNow(): number {
     const m = this.d.mission('state');
-    return m.status === 'running' ? m.elapsed : ((this.deps.wall() - this.t0) / 1000) * this.scale;
+    if (m.status !== 'running') return ((this.deps.wall() - this.t0) / 1000) * this.scale;
+    const steps = Math.round(m.elapsed * FIXED_HZ);
+    this.stepBase ??= steps;
+    return (steps - this.stepBase) / FIXED_HZ;
+  }
+
+  /** The mission clock in whole seconds, for the step log (the report reads mission times). */
+  private logNow(): string {
+    return this.d.mission('state').elapsed.toFixed(0);
   }
 
   /**
@@ -1397,7 +1412,7 @@ export class Pilot {
         const c = this.d.state().player?.combat;
         if (c && c.act !== 'dodge' && this.dodgeKey) {
           this.dodged.delete(this.dodgeKey);
-          this.stepLog.push(`${now.toFixed(0)} the dodge did not take (${c.act})`);
+          this.stepLog.push(`${this.logNow()} the dodge did not take (${c.act})`);
         }
         this.dodgeKey = null;
       }
@@ -1416,7 +1431,7 @@ export class Pilot {
     if (this.dodged.has(key)) return;
     if (g.when && !g.when(this.world)) {
       // Not here (a narrow top): said once per dive in the step log, the dive then hits or misses on its own.
-      if (!this.dodged.has(`${key}!`)) this.stepLog.push(`${now.toFixed(0)} no dodge ${dive.id} here at ${p.pos.map((n) => n.toFixed(2)).join(',')}`);
+      if (!this.dodged.has(`${key}!`)) this.stepLog.push(`${this.logNow()} no dodge ${dive.id} here at ${p.pos.map((n) => n.toFixed(2)).join(',')}`);
       this.dodged.add(`${key}!`);
       return;
     }
@@ -1427,7 +1442,7 @@ export class Pilot {
     this.dodgeSteered = to !== null;
     this.d.input('dodge', true);
     this.dodgeAt = now;
-    this.stepLog.push(`${now.toFixed(0)} dodge ${dive.id} (dive ${(dive.diveU ?? 0).toFixed(2)}) at ${p.pos.map((n) => n.toFixed(2)).join(',')}`);
+    this.stepLog.push(`${this.logNow()} dodge ${dive.id} (dive ${(dive.diveU ?? 0).toFixed(2)}) at ${p.pos.map((n) => n.toFixed(2)).join(',')}`);
   }
 
   /** P4-027: each crow strike on the rat goes in the step log once (a debug aid: where a hit put the rat). */
@@ -1437,7 +1452,7 @@ export class Pilot {
       if ((e.data as { type?: string } | undefined)?.type !== 'crow_hit') continue;
       this.hitSeen = e.t;
       const p = this.d.state().player;
-      this.stepLog.push(`${this.simNow().toFixed(0)} crow hit at ${p ? p.pos.map((n) => n.toFixed(2)).join(',') : '?'} (mode ${p?.mode ?? '?'})`);
+      this.stepLog.push(`${this.logNow()} crow hit at ${p ? p.pos.map((n) => n.toFixed(2)).join(',') : '?'} (mode ${p?.mode ?? '?'})`);
     }
   }
 

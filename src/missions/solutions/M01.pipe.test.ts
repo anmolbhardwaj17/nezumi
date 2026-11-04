@@ -62,6 +62,8 @@ interface Trace {
   touch: Vec3Tuple[];
   /** Where the feet first went 5 cm under the floor over the drain (on the way down into it). */
   fellAt: Vec3Tuple | null;
+  /** P5-106: the feet rose again in the air after coming down (the double jump fired), whatever height it reached. */
+  rose: boolean;
 }
 
 /**
@@ -78,11 +80,13 @@ async function drive(steps: Step[], start: Vec3Tuple, yaw: number, seed: number,
   const bus = new EventBus<GameEvents>();
   const ctx: VerbContext = { bus, climbables: DEN_CLIMBABLES, balanceLines: built.balanceLines ?? [], squeezeGaps: built.squeezeGaps ?? [], gnawables: [], interactables: [], props: null, hideSpots: [], killVolumes: [] };
   const player = new PlayerSystem(phys, input, start, yaw, 'haru', ctx);
-  const tr: Trace = { modes: [], maxY: -1, fell: false, landings: [], balanceOn: [], touch: [], fellAt: null };
+  const tr: Trace = { modes: [], maxY: -1, fell: false, landings: [], balanceOn: [], touch: [], fellAt: null, rose: false };
   let t = 0;
   let done = false;
   let mode = 'ground';
   let lastLanding: unknown = null;
+  let airY = 0;
+  let airDown = false;
   const step = (): void => {
     input.poll(DT);
     player.preStep(DT);
@@ -91,6 +95,11 @@ async function drive(steps: Step[], start: Vec3Tuple, yaw: number, seed: number,
     input.endStep();
     t += DT;
     const s = player.snapshot();
+    if (s.mode === 'air' && mode === 'air') {
+      if (s.pos[1] < airY - 1e-4) airDown = true;
+      else if (airDown && s.pos[1] > airY + 1e-4) tr.rose = true;
+    } else airDown = false;
+    airY = s.pos[1];
     if (s.mode !== mode) {
       tr.modes.push(s.mode);
       if (mode === 'air') tr.touch.push([...s.pos]);
@@ -246,7 +255,8 @@ describe('M01 solution on a loaded page, headless (P2-143, P2-066)', () => {
       const land = c.tr.fellAt;
       const where = `hold ${hold} double at ${dbl}: modes ${c.tr.modes.join('>')} max height ${c.tr.maxY.toFixed(2)}, under the floor at ${land?.map((n) => n.toFixed(2))}`;
       expect(c.tr.modes, where).toContain('air');
-      expect(c.tr.maxY, where).toBeGreaterThan(0.52); // over the full jump: the double jump fired
+      // The double jump fired: over the full jump, or (P5-106) a rise after the fall (a press late on the way down peaks at 0.40 m).
+      expect(c.tr.maxY > 0.52 || c.tr.rose, where).toBe(true);
       expect(land?.[0] ?? 9, where).toBeLessThan(TRENCH.x1 - 0.2);
       longest = Math.max(longest, (land?.[0] ?? 0) - TRENCH.x0);
     }
