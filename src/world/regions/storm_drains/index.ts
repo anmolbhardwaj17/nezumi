@@ -113,9 +113,10 @@ export const DRAINS_VOLUMES = {
 /**
  * P5-030: the lightning's gains on the lights it drives (drawn intensity x (1 + gain x level), render only): the arena's
  * grate spot (the cold white key through the roof opening) and its four high cold fills, the other grates' spots and the
- * fortress's fills, the street's sky panels; and the rain columns' streaks.
+ * fortress's fills, the street's sky panels; and the rain columns' streaks. P5-108: the arena's fills were lifted, so their gain
+ * came down (0.42 to 0.12) to hold the flash's display luma step at about 0.12 (limit 0.15).
  */
-export const STORM_FLASH = { arenaKey: 2.6, arenaFill: 0.42, grateKey: 3, fill: 0.6, sky: 3, arenaStreaks: 90, fortStreaks: 36 } as const;
+export const STORM_FLASH = { arenaKey: 2.6, arenaFill: 0.12, grateKey: 3, fill: 0.6, sky: 3, arenaStreaks: 90, fortStreaks: 36 } as const;
 
 /** P5-008: the chamber's shafts on a clear night are the reach's teal (rain keeps the CH2_end pale blue). */
 const CLEAR_SHAFT = { grate: 0x8fdcd6, water: 0x7fd2d0 } as const;

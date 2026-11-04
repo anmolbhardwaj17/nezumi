@@ -1380,6 +1380,8 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
       const rects = promptAt ? [...panelRects, { x0: promptAt.x - 90, y0: promptAt.y - 50, x1: promptAt.x + 90, y1: promptAt.y }] : [...panelRects];
       // P2-115: the rat counts as a panel too (an on screen marker over the rat fades, an edge marker slides past it).
       if (ratRect) rects.push(ratRect);
+      // P5-108: so does Gonzo in his fight (M40's phase 3 marker on valve B faded over Haru but sat on him by the wheel).
+      if (bossBox) rects.push(bossBox);
       if (m.clamped) {
         const slid = slideAlongBorder({ x: m.x, y: m.y }, rects, w, h, 44);
         if (slid) {
@@ -1495,6 +1497,8 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
           m.y = slid.y;
         }
         place(bossPointer, m.x, m.y);
+        // P5-108: on the bottom border the pointer reads small at 1x (over the floor's noise): a size up there.
+        bossPointer.classList.toggle('bottom', m.y >= h - BOSS_POINTER.margin - 2);
         bossPointerArrow.style.transform = `rotate(${m.angle.toFixed(3)}rad)`;
         if (bossPointerName.textContent !== (bossNow?.name ?? '')) bossPointerName.textContent = bossNow?.name ?? '';
         bossPointerShown = { x: Math.round(m.x), y: Math.round(m.y), angle: Number(m.angle.toFixed(3)), behind: bp.behind };

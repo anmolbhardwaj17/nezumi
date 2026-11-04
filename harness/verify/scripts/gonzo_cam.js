@@ -21,7 +21,8 @@
 // phase's checkpoint (the mission script starts the fight, BossHost.startFight; Haru on the phase start), subtitles ON (the
 // mission's lines play: the HUD check then covers the subtitle box too), the same sampling every 0.25 s from the phase's
 // first step to its last (phase 3 to the win), the same checks. The staged parts (the gem before the fight, the staged
-// charges, the drop leg) need a free arena and are skipped: gonzo_cam keeps them.
+// charges, the drop leg) need a free arena and are skipped: gonzo_cam keeps them. P5-108: samples in the first 0.75 s
+// after each checkpoint start or knock out respawn (a camera cut) are left out; the 98% rule holds outside that window.
 // Negative control: NEZUMI_QUERY=gonzoCamFixed=1 holds a fixed arena camera (south of the centre, up on the wall) instead:
 // the same check must fail, quoting the failing samples.
 const D = window.__nezumi.debug;
@@ -59,6 +60,9 @@ async function startAt(n) {
       const b = D.region('boss');
       return D.mission('state').status === 'running' && b && b.brain && b.brain.phase === n && D.state().player && D.state().player.grounded !== undefined;
     }, 60, { wallMs: 120000 });
+    // P5-108: the checkpoint start (Haru put on the phase start) is a camera cut: the settle window starts here.
+    cut.at = now();
+    cut.retries = bossRetries();
     await S.waitSim(0.2);
     return now();
   }
@@ -75,6 +79,27 @@ async function startAt(n) {
   return now();
 }
 
+// P5-108 (P5-033 amendment): in mission mode a checkpoint start or a knock out's respawn is a camera cut. Samples in the
+// first CUT_SETTLE s after one are left out of every check (the camera settles from a cut, as P5-029's fresh cut rule);
+// outside that window every rule stands. The staged runs (gonzo_cam) keep every sample.
+const CUT_SETTLE = 0.75;
+const cut = { at: -1e9, retries: 0, skipped: 0 };
+function bossRetries() {
+  const b = D.region('boss');
+  return (b && b.brain && b.brain.retries) || 0;
+}
+/** Mission mode: a new knock out retry since the last frame starts the settle window again. */
+function cutFrame() {
+  if (!MISSION) return;
+  const r = bossRetries();
+  if (r !== cut.retries) {
+    cut.retries = r;
+    cut.at = now();
+    note(`cut: knock out retry ${r}`);
+  }
+}
+const inCut = () => !!MISSION && now() - cut.at < CUT_SETTLE - 1e-6;
+
 /** Intersection (CSS px, more than 2 px each way) of two [x0, y0, x1, y1] boxes. */
 const covers = (a, b) => Math.min(a[2], b[2]) - Math.max(a[0], b[0]) > 2 && Math.min(a[3], b[3]) - Math.max(a[1], b[1]) > 2;
 
@@ -87,6 +112,10 @@ const pointerS = { n: 0, shown: 0, miss: [] };
 function sample(n, t0) {
   const p = D.region('bossCam');
   if (!p) return null;
+  if (inCut()) {
+    cut.skipped++;
+    return null;
+  }
   const hud = D.ui('hudOverlap') || { items: [] };
   const hs = D.ui('state').hud || {};
   if (hs.boss) {
@@ -277,6 +306,7 @@ for (const n of PHASES) {
   const first = samples.length;
   track.reset();
   while (!done) {
+    cutFrame();
     track.frame(n, t0);
     if (now() >= nextSample - 1e-6) {
       sample(n, t0);
@@ -444,6 +474,7 @@ const summary = {
   staged,
   pointer: pointerS,
   gem,
+  cut: { settle: MISSION ? CUT_SETTLE : 0, skipped: cut.skipped },
   charges: { n: charges.length, offAtTell: offCharges.length, late: lateCharges.length, list: charges.slice(0, 12).map((c) => `p${c.n} ${c.at}s off ${c.offAtTell} framed ${c.framedAt} reach ${c.reach}`) },
   sheets,
 };

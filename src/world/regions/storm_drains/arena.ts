@@ -66,12 +66,16 @@ const LIGHTS = {
   grate: { color: 0xa8d2ff, cd: 9.0, dist: 5.4, angle: 0.62 },
   lamp: { color: 0xff9a44 },
 } as const;
-/** Render only cold fills (noLight, bakeSkip): the walls and the walkway read round the grate's pool. */
+/**
+ * Render only cold fills (noLight, bakeSkip): the walls and the walkway read round the grate's pool. P5-108 lifted them
+ * (7.0 to 11.6 cd, reach 6.6 to 7.2 m) so the boss camera's views of the walls and the walkway's inner face read 0.10 mean;
+ * a longer reach spills into the fortress yard and washes the pool flat. `dist` is in the bake hash: rebake after it.
+ */
 const FILLS: ReadonlyArray<{ x: number; y: number; z: number; cd: number; dist: number }> = [
-  { x: ARENA.cx + 3.6, y: 2.85, z: ARENA.cz - 3.4, cd: 7.0, dist: 6.6 },
-  { x: ARENA.cx - 3.6, y: 2.85, z: ARENA.cz - 3.4, cd: 7.0, dist: 6.6 },
-  { x: ARENA.cx - 3.4, y: 2.85, z: ARENA.cz + 3.6, cd: 6.6, dist: 6.6 },
-  { x: ARENA.cx + 3.4, y: 2.85, z: ARENA.cz + 3.6, cd: 6.6, dist: 6.6 },
+  { x: ARENA.cx + 3.6, y: 2.85, z: ARENA.cz - 3.4, cd: 11.6, dist: 7.2 },
+  { x: ARENA.cx - 3.6, y: 2.85, z: ARENA.cz - 3.4, cd: 11.6, dist: 7.2 },
+  { x: ARENA.cx - 3.4, y: 2.85, z: ARENA.cz + 3.6, cd: 11.0, dist: 7.2 },
+  { x: ARENA.cx + 3.4, y: 2.85, z: ARENA.cz + 3.6, cd: 11.0, dist: 7.2 },
   // The tunnel from the yard (its walls and floor read from the walkway).
   { x: ENTRY.x0 - 0.7, y: 1.05, z: ARENA.cz, cd: 1.0, dist: 1.4 },
 ];
