@@ -2001,12 +2001,12 @@
       "batch": "B6 icons: wardrobe and shop",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-07T12:09:37.186Z",
+        "at": "2026-11-04T19:38:56.044Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T16:39:18.731Z",
-        "fit": "pending",
-        "fitNote": "P1 recheck: card still reads well. No 3D item yet (P7-002 builds it): check shape, colour and material on the bench wardrobe view then."
+        "fit": "mismatch",
+        "fitNote": "Icon is a crumpled gold crown over the whole incisor, 3D is a small faceted nugget. Reads as a gold tooth, so minor. Same builder task."
       }
     },
     {
@@ -2824,12 +2824,12 @@
       "batch": "B8 portraits (use one ChatGPT chat for all)",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-07T12:09:51.707Z",
+        "at": "2026-11-04T19:38:55.933Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T16:46:40.514Z",
         "fit": "mismatch",
-        "fitNote": "P1 recheck: dark brown fur, scar and gold tooth match the new smooth Gonzo. The 3D Gonzo shows no chain now; P7-002 adds the mixed silver and gold pull-tab chain."
+        "fitNote": "Art is the better design (huge dark wet brown, chain, gold tooth). In game Gonzo reads pale tan, Haru-sized, no chain. Builder task added to match the 3D boss to the art."
       }
     },
     {
@@ -7974,12 +7974,12 @@
       "batch": "B26 textures: Chapter 4",
       "created": "2026-10-08T20:38:49.066Z",
       "review": {
-        "at": "2026-10-15T13:50:26.447Z",
+        "at": "2026-11-04T19:38:56.105Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-15T13:34:06.805Z",
-        "fit": "pending",
-        "fitNote": "scene check on art bench, Chapter 4 region not built yet"
+        "fit": "ok",
+        "fitNote": "Storm drains reach and fort shots: reads at rat height, no stamped grid, sits with the brick and wet concrete."
       }
     },
     {
@@ -8010,12 +8010,12 @@
       "batch": "B26 textures: Chapter 4",
       "created": "2026-10-08T20:38:49.113Z",
       "review": {
-        "at": "2026-10-15T13:50:26.524Z",
+        "at": "2026-11-04T19:38:56.164Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-15T13:33:18.563Z",
-        "fit": "pending",
-        "fitNote": "scene check on art bench, Chapter 4 region not built yet"
+        "fit": "ok",
+        "fitNote": "Storm drains reach and fort shots: reads at rat height, no stamped grid, sits with the brick and wet concrete."
       }
     },
     {
@@ -9419,12 +9419,12 @@
       "batch": "B30 key art: Chapter 4",
       "created": "2026-10-08T20:38:58.401Z",
       "review": {
-        "at": "2026-10-15T19:17:23.458Z",
+        "at": "2026-11-04T19:38:55.988Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-15T13:54:33.287Z",
-        "fit": "pending",
-        "fitNote": "scene check on art bench / when consumer lands"
+        "fit": "mismatch",
+        "fitNote": "Card art shows Gonzo huge, dark and wet; in game he is tan and small. Same builder task. Card art itself reads well; the chapter title shown on the bench is the raw id, not the final card text."
       }
     },
     {
@@ -11728,12 +11728,12 @@
       "batch": "B34 icons: Chapter 4 HUD and heist",
       "created": "2026-10-29T09:17:30.247Z",
       "review": {
-        "at": "2026-10-30T20:17:57.531Z",
+        "at": "2026-11-04T19:38:56.227Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-30T20:14:25.153Z",
         "fit": "pending",
-        "fitNote": "scene check on art bench: readable at HUD size"
+        "fitNote": "Boss bar is built (gonzo_bar shots) but the icon frame use is not confirmed; recheck at HUD size."
       }
     },
     {

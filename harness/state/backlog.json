@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-04T19:37:40.853Z",
+  "updated": "2026-11-04T19:38:55.867Z",
   "phases": [
     {
       "id": "P0",
@@ -15993,6 +15993,23 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-04T18:17:38.652Z"
+    },
+    {
+      "id": "P7-147",
+      "phase": "P7",
+      "title": "Match Gonzo and foil tooth to delivered art",
+      "desc": "Gonzo in game (fight and M40 shots) is pale tan and about Haru size. portrait_gonzo and keyart_m40_gonzo_defeated show a huge, dark, wet matted brown bull-necked rat with a chunky pull-tab chain and a gold tooth. params.ts gonzo has scale 1.55 and fur 0x54402f but the lit result reads tan: check the fur and belly colours under the drain lights (wet, darker, a little roughness and sheen), make the boss visibly much bigger than Haru in the arena (about 2x body length) and keep the chain visible during the fight (it is missing in the sd_gonzo and gonzo_fight shots). Foil tooth: icon_foil_tooth is a crumpled gold crown cap over the whole incisor; the 3D tooth is a small faceted gold nugget. Make the 3D cap wrap the incisor tip with a rim and crumpled foil highlights.",
+      "accept": [
+        "Shots of Gonzo beside Haru in the storm drains arena show a dark wet brown rat clearly about twice Haru's size with the pull-tab chain. rat_ch4_foilTooth close-up shows a crown-shaped gold cap over the incisor like the icon. Read the PNGs."
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "art",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-04T19:38:55.866Z"
     }
   ]
 }
