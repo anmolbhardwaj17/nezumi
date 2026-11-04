@@ -1946,3 +1946,6 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-04 23:25 [P5-112] start (attempt 1): Trim look-and-life.md under the 12 KB cap
 - 2026-11-04 23:25 [P5-113] start (attempt 1): Progress marks in every long sim-paced verify script
 - 2026-11-04 23:25 [P5-114] start (attempt 1): M38 solution: pipe gotos after the region switch
+- 2026-11-04 23:47 [P5-055] done: Gameplay fx kit (src/fx): one pooled instanced emitter (1 draw call, caps 64/48/24), landing dust by fall height and surface, splash and wake, gnaw chips in the material colour, hit sparks sized by hit, cheese pickup sparkle with sfx_cheese_pickup and a chip pop (P7-086), reduced motion and no-flash handling, face rule. Verifier on 425259dd: read all fx shots, Gonzo arena drawStats fx main:1, grep shows fx code emits no events, groundBelow move is read-only, M01 M05 M07 M17 M31 M40 and 4 movement and HUD scenarios ok, 4322 tests, quick fresh.
+- 2026-11-04 23:47 [P7-086] skipped: Folded into P5-055 (pickup sparkle, sfx_cheese_pickup, chip pop), verified there.
+- 2026-11-04 23:47 [P7-146] added: FX polish: landing dust, block spark, gnaw chips from the front

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-04T17:55:50.908Z",
+  "updated": "2026-11-04T18:17:38.653Z",
   "phases": [
     {
       "id": "P0",
@@ -5155,9 +5155,11 @@
       "agent": "builder",
       "priority": 4,
       "kind": "feature",
-      "status": "todo",
+      "status": "skipped",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "skipped: Folded into P5-055 (pickup sparkle, sfx_cheese_pickup, chip pop), verified there."
+      ],
       "created": "2026-10-09T19:00:22.125Z"
     },
     {
@@ -13925,11 +13927,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-30T10:42:32.112Z",
-      "started": "2026-11-04T16:46:20.240Z"
+      "started": "2026-11-04T16:46:20.240Z",
+      "done": "2026-11-04T18:17:38.523Z",
+      "summary": "Gameplay fx kit (src/fx): one pooled instanced emitter (1 draw call, caps 64/48/24), landing dust by fall height and surface, splash and wake, gnaw chips in the material colour, hit sparks sized by hit, cheese pickup sparkle with sfx_cheese_pickup and a chip pop (P7-086), reduced motion and no-flash handling, face rule. Verifier on 425259dd: read all fx shots, Gonzo arena drawStats fx main:1, grep shows fx code emits no events, groundBelow move is read-only, M01 M05 M07 M17 M31 M40 and 4 movement and HUD scenarios ok, 4322 tests, quick fresh.",
+      "commit": "c7dc21b7"
     },
     {
       "id": "P6-001",
@@ -15952,6 +15957,25 @@
       "notes": [],
       "created": "2026-11-04T15:22:37.893Z",
       "started": "2026-11-04T17:55:50.908Z"
+    },
+    {
+      "id": "P7-146",
+      "phase": "P7",
+      "title": "FX polish: landing dust, block spark, gnaw chips from the front",
+      "desc": "From the P5-055 verifier: landing dust is a grey translucent smudge on light tile and overlaps Haru's belly in side views (fx_land_2, fx_land_side_1): warmer or brighter, spawned outward from the paws. The block spark (0.034 m) is nearly invisible (fx_hit_block_1). Gnaw chips hide behind the rat from the front (fx_gnaw_2/3). Reduced motion drops fight sparks entirely; consider a static hit mark. Builder notes: the noise ring sits over water rings in follow shots, drops read as round white beads, a skid scuff frame check is missing.",
+      "accept": [
+        "fx shots re-read: dust reads at 1x on light and dark floors, block spark visible, chips visible from the front",
+        "still 1 draw call",
+        "quick green"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 4,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-04T18:17:38.652Z"
     }
   ]
 }
