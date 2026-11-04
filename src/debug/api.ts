@@ -328,6 +328,25 @@ const MAX_EVENTS = 600;
 /** Too chatty for the log: sound requests (the noise events carry the same facts). */
 const UNLOGGED_EVENTS = new Set(['sfx:play']);
 
+type AutopilotModule = typeof import('./autopilot');
+let autopilotModule: AutopilotModule | null = null;
+let autopilotLoading: Promise<AutopilotModule> | null = null;
+
+/**
+ * P5-107: the autopilot chunk (the bots), loaded once. A bot call on a loaded chunk starts in the same frame as the call;
+ * the first call used to wait for the chunk (and every call for an `import()` hop), a wall time gap in which lockstep
+ * frames ran on, so the first boss bot run in a page started some steps later than the next ones under load. The debug
+ * boot awaits this before `ready`.
+ */
+export function preloadAutopilot(): Promise<AutopilotModule> {
+  return (autopilotLoading ??= import('./autopilot').then((m) => (autopilotModule = m)));
+}
+
+/** Runs `fn` on the autopilot chunk: at once when it is loaded, else after the load. */
+function withAutopilot<T>(fn: (m: AutopilotModule) => Promise<T>): Promise<T> {
+  return autopilotModule ? fn(autopilotModule) : preloadAutopilot().then(fn);
+}
+
 export function installDebugApi(host: DebugHost, version: string): NezumiApi {
   // `w`: performance.now() when the event fired (P2-113: wall clock timings such as the caught flow's catch to control).
   const log: Array<{ t: number; w: number; type: string; data?: unknown }> = [];
@@ -468,10 +487,10 @@ export function installDebugApi(host: DebugHost, version: string): NezumiApi {
         return host.audioCommand(cmd, args);
       },
       loadRegion: (id, variant) => host.loadRegion(id, variant),
-      autopilot: async (id, opts) => (await import('./autopilot')).runAutopilot(api.debug, id, opts),
-      cook: async (opts) => (await import('./autopilot')).runCookBot(api.debug, opts.grade, opts.waitOpen !== undefined ? { waitOpen: opts.waitOpen } : {}),
-      fightBot: async (opts) => (await import('./autopilot')).runFightBot(api.debug, opts ?? {}),
-      gonzoBot: async (opts) => (await import('./autopilot')).runGonzoBot(api.debug, opts),
+      autopilot: (id, opts) => withAutopilot((m) => m.runAutopilot(api.debug, id, opts)),
+      cook: (opts) => withAutopilot((m) => m.runCookBot(api.debug, opts.grade, opts.waitOpen !== undefined ? { waitOpen: opts.waitOpen } : {})),
+      fightBot: (opts) => withAutopilot((m) => m.runFightBot(api.debug, opts ?? {})),
+      gonzoBot: (opts) => withAutopilot((m) => m.runGonzoBot(api.debug, opts)),
     },
   };
   window.__nezumi = api;

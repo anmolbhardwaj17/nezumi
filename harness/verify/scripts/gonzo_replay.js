@@ -2,7 +2,8 @@
 // `shift` s of sim (window.__gonzoDet = {phase, seed, sim, shift, profile}). Haru's, Gonzo's and every grunt's place, the
 // stamina, the camera yaw and the acts are compared on every frame. FAILS at the first frame that differs (the fight carried
 // state from the last run, or read the wall clock or the absolute sim time), with both runs' rows and bot logs there.
-// Quotes the phase time, pips, knock outs and valve opens of the run.
+// Quotes the phase time, pips, knock outs and valve opens of the run. P5-107: {swimLeg: true} passes the bot's swim leg
+// (phase 3), {cold: true} skips the warm up bot call.
 const D = window.__nezumi.debug;
 const S = window.__sim;
 const F = window.__gonzoDet || {};
@@ -36,7 +37,7 @@ async function once(shift, seed = SEED, opts = {}) {
   const tr = [];
   let done = null;
   const trace = opts.trace !== false;
-  const run = D.gonzoBot({ phase: PHASE, profile: F.profile || 'skilled', arena: botArena(), seed: F.order ? seed : seed * 10 + PHASE, timeout: opts.timeout ?? SIM, logMax: 3000, ...(F.toEnd ? { toEnd: true } : {}) }).then((r) => { done = r; });
+  const run = D.gonzoBot({ phase: PHASE, profile: F.profile || 'skilled', arena: botArena(), seed: F.order ? seed : seed * 10 + PHASE, timeout: opts.timeout ?? SIM, logMax: 3000, ...(F.toEnd ? { toEnd: true } : {}), ...(F.swimLeg ? { swimLeg: true } : {}) }).then((r) => { done = r; });
   while (!done) {
     if (trace) {
       const p = D.state().player;
@@ -53,7 +54,8 @@ async function once(shift, seed = SEED, opts = {}) {
   await run;
   return { seed, t0, tr: trace ? tr : [], log: done.log, sim: done.sim, pips: done.pipsLost, ok: done.ok, ko: done.knockouts, phases: (done.phases || []).map((ph) => `p${ph.n} ${ph.sim}s`).join(' '), holds: done.holds.map((h) => `${h.id}@${h.t}`).join(','), valve: D.events().filter((e) => e.type === 'valve:open' && e.t > t0).map((e) => `${e.data.id}@${r3(e.t - t0)}`).join(',') };
 }
-await D.gonzoBot({ phase: 1, arena: botArena(), timeout: 0 });
+// P5-107 `cold`: no warm up call, so run A is the page's first bot call (it used to start steps late under load).
+if (!F.cold) await D.gonzoBot({ phase: 1, arena: botArena(), timeout: 0 });
 let a;
 let b;
 if (F.order) {

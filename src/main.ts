@@ -38,7 +38,7 @@ import { createPauseMenu, createResultsScreen } from './ui/menu/gameMenus';
 import type { MenuShell } from './ui/menu/shell';
 import { bindSettings } from './ui/settingsApply';
 import { nextStoryAfter, STORY_ORDER } from './meta/progress';
-import { debugFrameDone, frameStats, installDebugApi } from './debug/api';
+import { debugFrameDone, frameStats, installDebugApi, preloadAutopilot } from './debug/api';
 import { attachFrameProbe, frameBegin, frameEnd, setSlowFrame, slowFrameWork } from './debug/frameProbe';
 import { seedGameRandom } from './core/random';
 import { createInputOverlay, inputOverlayWanted, type InputOverlay } from './debug/inputOverlay';
@@ -1830,6 +1830,8 @@ async function boot(): Promise<void> {
     if (cardSkipSlow > 0) chapterCards.setDebugSkipDelay(cardSkipSlow);
     const reverbSlow = Number(new URLSearchParams(location.search).get('reverbslow'));
     if (reverbSlow > 0) audio.reverb.setDebugSlowSwap(reverbSlow);
+    // P5-107: the bots' chunk is in before a script can call one, so a first bot run starts on the frame it is called.
+    await preloadAutopilot().catch(() => undefined);
     api.ready = true;
   }
   // P4-070: a page reloaded by Retry (or by a stale page's own reload) goes straight back where it was going.
