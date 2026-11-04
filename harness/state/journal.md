@@ -1890,3 +1890,5 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-04 09:26 [P7-145] added: Perf: why the baked floor's split geometry costs 0.05 to 0.09 ms
 - 2026-11-04 09:35 [P5-059] done: Den bake already under the cap on the current tree; old over-cap readings were from 7eac9a8b (before P5-085) and GPU-shared runs. No budget change; refreshed bakecheck_den_night.json; debug-only region('bake',{op:'shader',match}) toggle. Verifier on fb32b2b4 (machine quiet): bakecheck den Medium 0.128/0.125 ms, High 0.187/0.191 ms, not NOISY; lookproof diff identical; M01 M02 ok; 4277 tests; quick fresh.
 - 2026-11-04 09:35 [P5-104] start (attempt 1): Flake: Gonzo fight state carries between fights in one page
+- 2026-11-04 10:32 [P5-106] added: Flake risk: fightBot and the mission Pilot read the absolute sim clock
+- 2026-11-04 10:32 [P5-098] start (attempt 1): Boss camera: prove swim, off-screen charge and no snap
