@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-04T03:56:07.462Z",
+  "updated": "2026-11-04T04:05:21.278Z",
   "phases": [
     {
       "id": "P0",
@@ -14144,11 +14144,14 @@
       "agent": "builder",
       "priority": 3,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-30T16:42:06.873Z",
-      "started": "2026-11-04T02:24:11.975Z"
+      "started": "2026-11-04T02:24:11.975Z",
+      "done": "2026-11-04T04:05:21.219Z",
+      "summary": "Den bake already under the cap on the current tree; old over-cap readings were from 7eac9a8b (before P5-085) and GPU-shared runs. No budget change; refreshed bakecheck_den_night.json; debug-only region('bake',{op:'shader',match}) toggle. Verifier on fb32b2b4 (machine quiet): bakecheck den Medium 0.128/0.125 ms, High 0.187/0.191 ms, not NOISY; lookproof diff identical; M01 M02 ok; 4277 tests; quick fresh.",
+      "commit": "444ab7f2"
     },
     {
       "id": "P7-118",
@@ -15661,10 +15664,11 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-11-04T02:23:55.755Z"
+      "created": "2026-11-04T02:23:55.755Z",
+      "started": "2026-11-04T04:05:21.278Z"
     },
     {
       "id": "P5-105",
