@@ -5496,6 +5496,989 @@
       ],
       "priority": 2,
       "created": "2026-11-03T09:39:26.737Z"
+    },
+    {
+      "id": "sfx_raid_siren_distant",
+      "desc": "Police and van sirens wailing far away through heavy rain, two overlapping siren tones rising and falling, thin and distant with soft city reverb, 10 seconds, seamless loop.",
+      "prompt": "Police and van sirens wailing far away through heavy rain, two overlapping siren tones rising and falling, thin and distant with soft city reverb, 10 seconds, seamless loop.",
+      "duration_s": 10,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "M41",
+        "den",
+        "shotengai"
+      ],
+      "priority": 1,
+      "created": "2026-11-04T13:08:32.563Z",
+      "batch": "B-ch5-audio-raid",
+      "promptAt": "2026-11-04T13:08:32.602Z"
+    },
+    {
+      "id": "sfx_gas_canister_hiss_close",
+      "desc": "A pest control gas canister hissing right next to the microphone, a dry sharp steady spray, close and dry, 3 seconds, one shot.",
+      "prompt": "A pest control gas canister hissing right next to the microphone, a dry sharp steady spray, close and dry, 3 seconds, one shot.",
+      "duration_s": 3,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M41",
+        "ramen_kitchen"
+      ],
+      "priority": 1,
+      "created": "2026-11-04T13:08:32.637Z",
+      "batch": "B-ch5-audio-raid",
+      "promptAt": "2026-11-04T13:08:32.678Z"
+    },
+    {
+      "id": "sfx_boots_rush_wet",
+      "desc": "Several pairs of heavy rubber boots running fast on a wet tiled floor, splashy and urgent, medium distance, small room reverb, 3 seconds, one shot.",
+      "prompt": "Several pairs of heavy rubber boots running fast on a wet tiled floor, splashy and urgent, medium distance, small room reverb, 3 seconds, one shot.",
+      "duration_s": 3,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M41"
+      ],
+      "priority": 1,
+      "created": "2026-11-04T13:08:32.722Z",
+      "batch": "B-ch5-audio-raid",
+      "promptAt": "2026-11-04T13:08:32.761Z"
+    },
+    {
+      "id": "sfx_door_kick_open",
+      "desc": "A wooden back door kicked open hard, a wood crack and a bang against a wall, close, short room reverb, 1.5 seconds, one shot.",
+      "prompt": "A wooden back door kicked open hard, a wood crack and a bang against a wall, close, short room reverb, 1.5 seconds, one shot.",
+      "duration_s": 1.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M41",
+        "den"
+      ],
+      "priority": 1,
+      "created": "2026-11-04T13:08:32.799Z",
+      "batch": "B-ch5-audio-raid",
+      "promptAt": "2026-11-04T13:08:32.842Z"
+    },
+    {
+      "id": "sfx_amb_raid_rain_arcade",
+      "desc": "Heavy rain drumming on a covered shopping arcade glass roof, dense and loud, with distant shouts and clattering far below, medium distance, large hall reverb, 20 seconds, seamless loop.",
+      "prompt": "Heavy rain drumming on a covered shopping arcade glass roof, dense and loud, with distant shouts and clattering far below, medium distance, large hall reverb, 20 seconds, seamless loop.",
+      "duration_s": 20,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "M41",
+        "shotengai"
+      ],
+      "priority": 1,
+      "created": "2026-11-04T13:08:32.879Z",
+      "batch": "B-ch5-audio-raid",
+      "promptAt": "2026-11-04T13:08:32.923Z"
+    },
+    {
+      "id": "sfx_cage_clasp_tetsu",
+      "desc": "A heavy steel wire cage door slamming shut with a metal latch click, then a short rattle of bars, close, dry, 2 seconds, one shot.",
+      "prompt": "A heavy steel wire cage door slamming shut with a metal latch click, then a short rattle of bars, close, dry, 2 seconds, one shot.",
+      "duration_s": 2,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M41"
+      ],
+      "priority": 1,
+      "created": "2026-11-04T13:08:32.962Z",
+      "batch": "B-ch5-audio-raid",
+      "promptAt": "2026-11-04T13:08:33.004Z"
+    },
+    {
+      "id": "sfx_flashlight_beam_sweep_gas",
+      "desc": "A heavy flashlight being swung quickly with a soft click and a faint cloth swish, close, dry, 1.5 seconds, one shot.",
+      "prompt": "A heavy flashlight being swung quickly with a soft click and a faint cloth swish, close, dry, 1.5 seconds, one shot.",
+      "duration_s": 1.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M41",
+        "den"
+      ],
+      "priority": 2,
+      "created": "2026-11-04T13:08:33.041Z",
+      "batch": "B-ch5-audio-raid",
+      "promptAt": "2026-11-04T13:08:33.079Z"
+    },
+    {
+      "id": "sfx_scroll_rustle_carry",
+      "desc": "Rolled stiff paper scroll carried against cloth, a dry papery rustle with a faint wooden rod tick, close, dry, 3 seconds, loop.",
+      "prompt": "Rolled stiff paper scroll carried against cloth, a dry papery rustle with a faint wooden rod tick, close, dry, 3 seconds, loop.",
+      "duration_s": 3,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "M41"
+      ],
+      "priority": 2,
+      "created": "2026-11-04T13:08:33.118Z",
+      "batch": "B-ch5-audio-raid",
+      "promptAt": "2026-11-04T13:08:33.161Z"
+    },
+    {
+      "id": "sfx_van_engine_drive_loop",
+      "desc": "A white work van driving past on a wet road, a steady diesel engine drone with tyres hissing on wet asphalt, medium distance, open street, 12 seconds, seamless loop.",
+      "prompt": "A white work van driving past on a wet road, a steady diesel engine drone with tyres hissing on wet asphalt, medium distance, open street, 12 seconds, seamless loop.",
+      "duration_s": 12,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "M42",
+        "shotengai"
+      ],
+      "priority": 2,
+      "created": "2026-11-04T13:08:33.200Z",
+      "batch": "B-ch5-audio-vans-facility",
+      "promptAt": "2026-11-04T13:08:33.240Z"
+    },
+    {
+      "id": "sfx_van_brake_stop",
+      "desc": "A work van braking to a stop on wet asphalt, a squeal then a soft thump of the suspension and the engine dropping to idle, medium distance, 3 seconds, one shot.",
+      "prompt": "A work van braking to a stop on wet asphalt, a squeal then a soft thump of the suspension and the engine dropping to idle, medium distance, 3 seconds, one shot.",
+      "duration_s": 3,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M42"
+      ],
+      "priority": 2,
+      "created": "2026-11-04T13:08:33.276Z",
+      "batch": "B-ch5-audio-vans-facility",
+      "promptAt": "2026-11-04T13:08:33.312Z"
+    },
+    {
+      "id": "sfx_van_rear_door_open",
+      "desc": "The rear doors of a metal work van being opened, a latch clunk then a hinge creak, close, slight echo, 2 seconds, one shot.",
+      "prompt": "The rear doors of a metal work van being opened, a latch clunk then a hinge creak, close, slight echo, 2 seconds, one shot.",
+      "duration_s": 2,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M42",
+        "harbor"
+      ],
+      "priority": 2,
+      "created": "2026-11-04T13:08:33.353Z",
+      "batch": "B-ch5-audio-vans-facility",
+      "promptAt": "2026-11-04T13:08:33.392Z"
+    },
+    {
+      "id": "sfx_bicycle_ride_loop",
+      "desc": "A bicycle riding along a wet street, chain whirr and tyres hissing with an occasional rattle of a metal basket, close, open street, 8 seconds, seamless loop.",
+      "prompt": "A bicycle riding along a wet street, chain whirr and tyres hissing with an occasional rattle of a metal basket, close, open street, 8 seconds, seamless loop.",
+      "duration_s": 8,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "M42",
+        "shotengai"
+      ],
+      "priority": 2,
+      "created": "2026-11-04T13:08:33.431Z",
+      "batch": "B-ch5-audio-vans-facility",
+      "promptAt": "2026-11-04T13:08:33.473Z"
+    },
+    {
+      "id": "sfx_delivery_cart_rattle",
+      "desc": "A delivery cart with small plastic wheels rolling over wet paving, a rattly clatter of crates, close, dry, 6 seconds, seamless loop.",
+      "prompt": "A delivery cart with small plastic wheels rolling over wet paving, a rattly clatter of crates, close, dry, 6 seconds, seamless loop.",
+      "duration_s": 6,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "M42"
+      ],
+      "priority": 2,
+      "created": "2026-11-04T13:08:33.510Z",
+      "batch": "B-ch5-audio-vans-facility",
+      "promptAt": "2026-11-04T13:08:33.549Z"
+    },
+    {
+      "id": "sfx_truck_idle_diesel",
+      "desc": "A big truck idling at a stop, deep diesel rumble with a light metal rattle of the bumper, medium distance, open street, 10 seconds, seamless loop.",
+      "prompt": "A big truck idling at a stop, deep diesel rumble with a light metal rattle of the bumper, medium distance, open street, 10 seconds, seamless loop.",
+      "duration_s": 10,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "M42"
+      ],
+      "priority": 2,
+      "created": "2026-11-04T13:08:33.588Z",
+      "batch": "B-ch5-audio-vans-facility",
+      "promptAt": "2026-11-04T13:08:33.625Z"
+    },
+    {
+      "id": "sfx_hitch_grab_thump",
+      "desc": "A small animal landing and gripping on a metal bumper, a soft thump and a light claw scratch, very close, dry, 0.6 seconds, one shot.",
+      "prompt": "A small animal landing and gripping on a metal bumper, a soft thump and a light claw scratch, very close, dry, 0.6 seconds, one shot.",
+      "duration_s": 0.6,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M42"
+      ],
+      "priority": 2,
+      "created": "2026-11-04T13:08:33.667Z",
+      "batch": "B-ch5-audio-vans-facility",
+      "promptAt": "2026-11-04T13:08:33.706Z"
+    },
+    {
+      "id": "sfx_amb_facility_vent_hum",
+      "desc": "The inside of a cold clinical building: a steady low ventilation hum with a faint high electrical whine and distant air flow, wide room tone, dry cold reverb, 20 seconds, seamless loop.",
+      "prompt": "The inside of a cold clinical building: a steady low ventilation hum with a faint high electrical whine and distant air flow, wide room tone, dry cold reverb, 20 seconds, seamless loop.",
+      "duration_s": 20,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "kujo_facility",
+        "M43",
+        "M44"
+      ],
+      "priority": 1,
+      "created": "2026-11-04T13:08:33.744Z",
+      "batch": "B-ch5-audio-vans-facility",
+      "promptAt": "2026-11-04T13:08:33.786Z"
+    },
+    {
+      "id": "sfx_amb_cage_room_rats",
+      "desc": "Dozens of caged rats: soft scratching, small squeaks and rustling in wire cages, distant and sad, with a quiet fan hum, large room reverb, 20 seconds, seamless loop.",
+      "prompt": "Dozens of caged rats: soft scratching, small squeaks and rustling in wire cages, distant and sad, with a quiet fan hum, large room reverb, 20 seconds, seamless loop.",
+      "duration_s": 20,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "kujo_facility",
+        "M43",
+        "M44"
+      ],
+      "priority": 1,
+      "created": "2026-11-04T13:08:33.821Z",
+      "batch": "B-ch5-audio-vans-facility",
+      "promptAt": "2026-11-04T13:08:33.861Z"
+    },
+    {
+      "id": "sfx_amb_conveyor_loop",
+      "desc": "A factory conveyor belt running steadily, a smooth rubber belt rumble with a regular small clack from a roller joint, medium distance, big hall reverb, 8 seconds, seamless loop.",
+      "prompt": "A factory conveyor belt running steadily, a smooth rubber belt rumble with a regular small clack from a roller joint, medium distance, big hall reverb, 8 seconds, seamless loop.",
+      "duration_s": 8,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "kujo_facility",
+        "M44"
+      ],
+      "priority": 2,
+      "created": "2026-11-04T13:08:33.899Z",
+      "batch": "B-ch5-audio-vans-facility",
+      "promptAt": "2026-11-04T13:08:33.943Z"
+    },
+    {
+      "id": "sfx_gas_chamber_hiss_cycle",
+      "desc": "A sealed gas test chamber filling: a rising pressurized hiss and a deep metal thud at the start, steady for a while, then a long exhaust sigh, medium distance, hard room reverb, 8 seconds, one shot.",
+      "prompt": "A sealed gas test chamber filling: a rising pressurized hiss and a deep metal thud at the start, steady for a while, then a long exhaust sigh, medium distance, hard room reverb, 8 seconds, one shot.",
+      "duration_s": 8,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "kujo_facility",
+        "M43"
+      ],
+      "priority": 1,
+      "created": "2026-11-04T13:08:33.985Z",
+      "batch": "B-ch5-audio-vans-facility",
+      "promptAt": "2026-11-04T13:08:34.026Z"
+    },
+    {
+      "id": "sfx_gas_chamber_vent_open",
+      "desc": "A heavy steel vent hatch swinging open with a clunk and a rush of released air, medium distance, hard room reverb, 2 seconds, one shot.",
+      "prompt": "A heavy steel vent hatch swinging open with a clunk and a rush of released air, medium distance, hard room reverb, 2 seconds, one shot.",
+      "duration_s": 2,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "kujo_facility",
+        "M43"
+      ],
+      "priority": 1,
+      "created": "2026-11-04T13:08:34.063Z",
+      "batch": "B-ch5-audio-vans-facility",
+      "promptAt": "2026-11-04T13:08:34.103Z"
+    },
+    {
+      "id": "sfx_hazmat_step_rubber",
+      "desc": "Slow heavy footsteps of rubber boots in disposable boot covers on a clean tiled floor, with the swish of a stiff plastic suit, medium distance, clean tiled room reverb, 4 seconds, one shot.",
+      "prompt": "Slow heavy footsteps of rubber boots in disposable boot covers on a clean tiled floor, with the swish of a stiff plastic suit, medium distance, clean tiled room reverb, 4 seconds, one shot.",
+      "duration_s": 4,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "kujo_facility",
+        "M43",
+        "M44"
+      ],
+      "priority": 1,
+      "created": "2026-11-04T13:08:34.140Z",
+      "batch": "B-ch5-audio-vans-facility",
+      "promptAt": "2026-11-04T13:08:34.182Z"
+    },
+    {
+      "id": "sfx_hazmat_breath_filter",
+      "desc": "Heavy breathing through a respirator with filters, a slow rasp in and out with a faint plastic rattle, close, dry, 5 seconds, seamless loop.",
+      "prompt": "Heavy breathing through a respirator with filters, a slow rasp in and out with a faint plastic rattle, close, dry, 5 seconds, seamless loop.",
+      "duration_s": 5,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "kujo_facility",
+        "M43",
+        "M44"
+      ],
+      "priority": 2,
+      "created": "2026-11-04T13:08:34.219Z",
+      "batch": "B-ch5-audio-vans-facility",
+      "promptAt": "2026-11-04T13:08:34.258Z"
+    },
+    {
+      "id": "sfx_master_switch_clunk",
+      "desc": "A heavy industrial wall lever switch thrown down, a loud mechanical clunk followed by relays clicking and a rising hum of power, close, small office reverb, 3 seconds, one shot.",
+      "prompt": "A heavy industrial wall lever switch thrown down, a loud mechanical clunk followed by relays clicking and a rising hum of power, close, small office reverb, 3 seconds, one shot.",
+      "duration_s": 3,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "kujo_facility",
+        "M43",
+        "M44"
+      ],
+      "priority": 1,
+      "created": "2026-11-04T13:08:34.296Z",
+      "batch": "B-ch5-audio-vans-facility",
+      "promptAt": "2026-11-04T13:08:34.358Z"
+    },
+    {
+      "id": "sfx_cage_door_swing_open",
+      "desc": "A rat cage door popping open, a spring latch click and a short bright creak of the wire door swinging, close, dry, 1 second, one shot.",
+      "prompt": "A rat cage door popping open, a spring latch click and a short bright creak of the wire door swinging, close, dry, 1 second, one shot.",
+      "duration_s": 1,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "kujo_facility",
+        "M44",
+        "M46"
+      ],
+      "priority": 1,
+      "created": "2026-11-04T13:08:34.413Z",
+      "batch": "B-ch5-audio-vans-facility",
+      "promptAt": "2026-11-04T13:08:34.458Z"
+    },
+    {
+      "id": "sfx_cage_bars_rattle",
+      "desc": "Many small animals shaking wire cage doors, a crowded metallic rattle with squeaks, medium distance, large room reverb, 3 seconds, one shot.",
+      "prompt": "Many small animals shaking wire cage doors, a crowded metallic rattle with squeaks, medium distance, large room reverb, 3 seconds, one shot.",
+      "duration_s": 3,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "kujo_facility",
+        "M43",
+        "M44"
+      ],
+      "priority": 2,
+      "created": "2026-11-04T13:08:34.495Z",
+      "batch": "B-ch5-audio-vans-facility",
+      "promptAt": "2026-11-04T13:08:34.537Z"
+    },
+    {
+      "id": "sfx_sprinkler_burst",
+      "desc": "Ceiling sprinklers bursting on, a sharp pop then a loud steady spray hitting a tiled floor, medium distance, large hall reverb, 3 seconds, one shot.",
+      "prompt": "Ceiling sprinklers bursting on, a sharp pop then a loud steady spray hitting a tiled floor, medium distance, large hall reverb, 3 seconds, one shot.",
+      "duration_s": 3,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "kujo_facility",
+        "M44"
+      ],
+      "priority": 2,
+      "created": "2026-11-04T13:08:34.575Z",
+      "batch": "B-ch5-audio-vans-facility",
+      "promptAt": "2026-11-04T13:08:34.620Z"
+    },
+    {
+      "id": "sfx_sprinkler_rain_loop",
+      "desc": "Indoor sprinkler rain falling on tile and steel, a dense steady hiss with splashing, wide, large hall reverb, 12 seconds, seamless loop.",
+      "prompt": "Indoor sprinkler rain falling on tile and steel, a dense steady hiss with splashing, wide, large hall reverb, 12 seconds, seamless loop.",
+      "duration_s": 12,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "kujo_facility",
+        "M44"
+      ],
+      "priority": 2,
+      "created": "2026-11-04T13:08:34.660Z",
+      "batch": "B-ch5-audio-vans-facility",
+      "promptAt": "2026-11-04T13:08:34.701Z"
+    },
+    {
+      "id": "sfx_facility_alarm_klaxon",
+      "desc": "A cold industrial klaxon alarm, a two-tone electronic blare repeating, medium distance with hard room echo, 6 seconds, seamless loop.",
+      "prompt": "A cold industrial klaxon alarm, a two-tone electronic blare repeating, medium distance with hard room echo, 6 seconds, seamless loop.",
+      "duration_s": 6,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "kujo_facility",
+        "M44"
+      ],
+      "priority": 2,
+      "created": "2026-11-04T13:08:34.738Z",
+      "batch": "B-ch5-audio-vans-facility",
+      "promptAt": "2026-11-04T13:08:34.780Z"
+    },
+    {
+      "id": "sfx_security_camera_whirr",
+      "desc": "A small security camera motor turning, a short smooth servo whirr then a tiny click, close, dry, 1.5 seconds, one shot.",
+      "prompt": "A small security camera motor turning, a short smooth servo whirr then a tiny click, close, dry, 1.5 seconds, one shot.",
+      "duration_s": 1.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "kujo_facility",
+        "M43"
+      ],
+      "priority": 3,
+      "created": "2026-11-04T13:08:34.818Z",
+      "batch": "B-ch5-audio-vans-facility",
+      "promptAt": "2026-11-04T13:08:34.860Z"
+    },
+    {
+      "id": "sfx_prisoner_rats_stampede",
+      "desc": "A crowd of small rats running together over steel and tile, a fast pattering rush with excited squeaks, medium distance, large hall reverb, 5 seconds, one shot.",
+      "prompt": "A crowd of small rats running together over steel and tile, a fast pattering rush with excited squeaks, medium distance, large hall reverb, 5 seconds, one shot.",
+      "duration_s": 5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "kujo_facility",
+        "M44"
+      ],
+      "priority": 2,
+      "created": "2026-11-04T13:08:34.896Z",
+      "batch": "B-ch5-audio-vans-facility",
+      "promptAt": "2026-11-04T13:08:34.938Z"
+    },
+    {
+      "id": "sfx_amb_typhoon_wind_harbor",
+      "desc": "A typhoon wind over a harbor, a deep howling roar with gusts surging and falling, rattling metal and flapping tarps, very wide, open space, 25 seconds, seamless loop.",
+      "prompt": "A typhoon wind over a harbor, a deep howling roar with gusts surging and falling, rattling metal and flapping tarps, very wide, open space, 25 seconds, seamless loop.",
+      "duration_s": 25,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "harbor",
+        "M44",
+        "M46"
+      ],
+      "priority": 2,
+      "created": "2026-11-04T13:08:34.975Z",
+      "batch": "B-ch5-audio-typhoon",
+      "promptAt": "2026-11-04T13:08:35.012Z"
+    },
+    {
+      "id": "sfx_amb_typhoon_rain_harbor",
+      "desc": "Torrential rain on a harbor: dense hissing on water and concrete with heavier drumming on metal containers, wide, open, 20 seconds, seamless loop.",
+      "prompt": "Torrential rain on a harbor: dense hissing on water and concrete with heavier drumming on metal containers, wide, open, 20 seconds, seamless loop.",
+      "duration_s": 20,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "harbor",
+        "M46"
+      ],
+      "priority": 2,
+      "created": "2026-11-04T13:08:35.052Z",
+      "batch": "B-ch5-audio-typhoon",
+      "promptAt": "2026-11-04T13:08:35.089Z"
+    },
+    {
+      "id": "sfx_wave_slam_dock",
+      "desc": "A large sea wave slamming into a concrete dock wall, a heavy boom and then a long water hiss, medium distance, open, 4 seconds, one shot.",
+      "prompt": "A large sea wave slamming into a concrete dock wall, a heavy boom and then a long water hiss, medium distance, open, 4 seconds, one shot.",
+      "duration_s": 4,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "harbor",
+        "M46"
+      ],
+      "priority": 2,
+      "created": "2026-11-04T13:08:35.124Z",
+      "batch": "B-ch5-audio-typhoon",
+      "promptAt": "2026-11-04T13:08:35.168Z"
+    },
+    {
+      "id": "sfx_ship_horn_far_storm",
+      "desc": "A deep cargo ship horn blowing once, very far away through storm wind, low and sad, long tail, 5 seconds, one shot.",
+      "prompt": "A deep cargo ship horn blowing once, very far away through storm wind, low and sad, long tail, 5 seconds, one shot.",
+      "duration_s": 5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "harbor",
+        "M46"
+      ],
+      "priority": 2,
+      "created": "2026-11-04T13:08:35.206Z",
+      "batch": "B-ch5-audio-typhoon",
+      "promptAt": "2026-11-04T13:08:35.246Z"
+    },
+    {
+      "id": "sfx_ship_horn_departing",
+      "desc": "A cargo boat horn blowing twice, close and loud as the boat prepares to leave, deep and brassy with a harbor echo, 5 seconds, one shot.",
+      "prompt": "A cargo boat horn blowing twice, close and loud as the boat prepares to leave, deep and brassy with a harbor echo, 5 seconds, one shot.",
+      "duration_s": 5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "harbor",
+        "M46"
+      ],
+      "priority": 2,
+      "created": "2026-11-04T13:08:35.283Z",
+      "batch": "B-ch5-audio-typhoon",
+      "promptAt": "2026-11-04T13:08:35.322Z"
+    },
+    {
+      "id": "sfx_chain_clank_gust",
+      "desc": "Loose heavy chains swinging and clanking against a steel container in strong wind, medium distance, open, 5 seconds, seamless loop.",
+      "prompt": "Loose heavy chains swinging and clanking against a steel container in strong wind, medium distance, open, 5 seconds, seamless loop.",
+      "duration_s": 5,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "harbor",
+        "M46"
+      ],
+      "priority": 2,
+      "created": "2026-11-04T13:08:35.357Z",
+      "batch": "B-ch5-audio-typhoon",
+      "promptAt": "2026-11-04T13:08:35.403Z"
+    },
+    {
+      "id": "sfx_mooring_rope_strain",
+      "desc": "A thick mooring rope pulled tight under strain, a long low creak and groan of twisting fibre with a few small snaps, close, damp, 4 seconds, one shot.",
+      "prompt": "A thick mooring rope pulled tight under strain, a long low creak and groan of twisting fibre with a few small snaps, close, damp, 4 seconds, one shot.",
+      "duration_s": 4,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "harbor",
+        "M46"
+      ],
+      "priority": 2,
+      "created": "2026-11-04T13:08:35.444Z",
+      "batch": "B-ch5-audio-typhoon",
+      "promptAt": "2026-11-04T13:08:35.485Z"
+    },
+    {
+      "id": "sfx_container_bang_gust",
+      "desc": "A steel shipping container door banging in a gust, one heavy metallic bang with a long ring, medium distance, open harbor, 3 seconds, one shot.",
+      "prompt": "A steel shipping container door banging in a gust, one heavy metallic bang with a long ring, medium distance, open harbor, 3 seconds, one shot.",
+      "duration_s": 3,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "harbor",
+        "M46"
+      ],
+      "priority": 2,
+      "created": "2026-11-04T13:08:35.523Z",
+      "batch": "B-ch5-audio-typhoon",
+      "promptAt": "2026-11-04T13:08:35.562Z"
+    },
+    {
+      "id": "sfx_debris_fly_whoosh",
+      "desc": "A piece of plastic and wood debris flying past in a gale, a fast whoosh with flapping, close then away, open, 1.5 seconds, one shot.",
+      "prompt": "A piece of plastic and wood debris flying past in a gale, a fast whoosh with flapping, close then away, open, 1.5 seconds, one shot.",
+      "duration_s": 1.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "harbor",
+        "M46",
+        "M47"
+      ],
+      "priority": 2,
+      "created": "2026-11-04T13:08:35.601Z",
+      "batch": "B-ch5-audio-typhoon",
+      "promptAt": "2026-11-04T13:08:35.640Z"
+    },
+    {
+      "id": "sfx_debris_crash_metal",
+      "desc": "A loose metal sheet and a barrel crashing onto a dock, a bang and a clattering scatter, medium distance, open, 2.5 seconds, one shot.",
+      "prompt": "A loose metal sheet and a barrel crashing onto a dock, a bang and a clattering scatter, medium distance, open, 2.5 seconds, one shot.",
+      "duration_s": 2.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "harbor",
+        "M46",
+        "M47"
+      ],
+      "priority": 2,
+      "created": "2026-11-04T13:08:35.678Z",
+      "batch": "B-ch5-audio-typhoon",
+      "promptAt": "2026-11-04T13:08:35.714Z"
+    },
+    {
+      "id": "sfx_boat_engine_idle_storm",
+      "desc": "A cargo boat diesel engine idling and building, a deep low throb with a metal vibration, rain hitting the deck, medium distance, open harbor, 12 seconds, seamless loop.",
+      "prompt": "A cargo boat diesel engine idling and building, a deep low throb with a metal vibration, rain hitting the deck, medium distance, open harbor, 12 seconds, seamless loop.",
+      "duration_s": 12,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "harbor",
+        "M46"
+      ],
+      "priority": 2,
+      "created": "2026-11-04T13:08:35.750Z",
+      "batch": "B-ch5-audio-typhoon",
+      "promptAt": "2026-11-04T13:08:35.788Z"
+    },
+    {
+      "id": "sfx_lock_string_gnaw_snap",
+      "desc": "A small animal chewing through a tough twine, rapid tiny gnaws and then a soft snap, very close, dry, 1.5 seconds, one shot.",
+      "prompt": "A small animal chewing through a tough twine, rapid tiny gnaws and then a soft snap, very close, dry, 1.5 seconds, one shot.",
+      "duration_s": 1.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M46",
+        "harbor"
+      ],
+      "priority": 2,
+      "created": "2026-11-04T13:08:35.823Z",
+      "batch": "B-ch5-audio-typhoon",
+      "promptAt": "2026-11-04T13:08:35.862Z"
+    },
+    {
+      "id": "sfx_thunder_crack_close",
+      "desc": "A very close thunder crack with a rolling rumble following, sharp then deep, open air, 5 seconds, one shot.",
+      "prompt": "A very close thunder crack with a rolling rumble following, sharp then deep, open air, 5 seconds, one shot.",
+      "duration_s": 5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "harbor",
+        "M46",
+        "M49"
+      ],
+      "priority": 2,
+      "created": "2026-11-04T13:08:35.899Z",
+      "batch": "B-ch5-audio-typhoon",
+      "promptAt": "2026-11-04T13:08:35.939Z"
+    },
+    {
+      "id": "sfx_boat_deck_rain_wet",
+      "desc": "Rain and sea spray hitting a steel boat deck, dense splashing and drumming, close, open air, 15 seconds, seamless loop.",
+      "prompt": "Rain and sea spray hitting a steel boat deck, dense splashing and drumming, close, open air, 15 seconds, seamless loop.",
+      "duration_s": 15,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "harbor",
+        "M46"
+      ],
+      "priority": 3,
+      "created": "2026-11-04T13:08:35.976Z",
+      "batch": "B-ch5-audio-typhoon",
+      "promptAt": "2026-11-04T13:08:36.013Z"
+    },
+    {
+      "id": "sfx_amb_typhoon_rooftop_wind",
+      "desc": "A typhoon wind on a high rooftop, a wide howling roar with sharp gusts, rain lashing and a thin metallic whine from an antenna, open, 25 seconds, seamless loop.",
+      "prompt": "A typhoon wind on a high rooftop, a wide howling roar with sharp gusts, rain lashing and a thin metallic whine from an antenna, open, 25 seconds, seamless loop.",
+      "duration_s": 25,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "kurosawa_hq",
+        "M48",
+        "M49"
+      ],
+      "priority": 3,
+      "created": "2026-11-04T13:08:36.048Z",
+      "batch": "B-ch5-audio-finale",
+      "promptAt": "2026-11-04T13:08:36.084Z"
+    },
+    {
+      "id": "sfx_amb_neon_sign_buzz_storm",
+      "desc": "A huge neon sign buzzing and flickering in heavy rain, a loud electric hum with crackles and small pops, medium distance, open air, 12 seconds, seamless loop.",
+      "prompt": "A huge neon sign buzzing and flickering in heavy rain, a loud electric hum with crackles and small pops, medium distance, open air, 12 seconds, seamless loop.",
+      "duration_s": 12,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "kurosawa_hq",
+        "M49"
+      ],
+      "priority": 3,
+      "created": "2026-11-04T13:08:36.119Z",
+      "batch": "B-ch5-audio-finale",
+      "promptAt": "2026-11-04T13:08:36.157Z"
+    },
+    {
+      "id": "sfx_neon_letter_bolt_creak",
+      "desc": "A big steel bolt loosening, a long groan of metal under strain with a thin squeal and a snap of a bolt head, close, open air, 3 seconds, one shot.",
+      "prompt": "A big steel bolt loosening, a long groan of metal under strain with a thin squeal and a snap of a bolt head, close, open air, 3 seconds, one shot.",
+      "duration_s": 3,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "kurosawa_hq",
+        "M49"
+      ],
+      "priority": 3,
+      "created": "2026-11-04T13:08:36.194Z",
+      "batch": "B-ch5-audio-finale",
+      "promptAt": "2026-11-04T13:08:36.232Z"
+    },
+    {
+      "id": "sfx_neon_letter_fall_crash",
+      "desc": "A giant neon sign letter tearing loose and crashing onto a concrete roof, a huge metal crash, glass tubes shattering, a shower of sparks fizzing, then rain, medium distance, open air, 6 seconds, one shot.",
+      "prompt": "A giant neon sign letter tearing loose and crashing onto a concrete roof, a huge metal crash, glass tubes shattering, a shower of sparks fizzing, then rain, medium distance, open air, 6 seconds, one shot.",
+      "duration_s": 6,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "kurosawa_hq",
+        "M49"
+      ],
+      "priority": 3,
+      "created": "2026-11-04T13:08:36.269Z",
+      "batch": "B-ch5-audio-finale",
+      "promptAt": "2026-11-04T13:08:36.308Z"
+    },
+    {
+      "id": "sfx_cat_claws_slip_wet",
+      "desc": "A cat scrabbling claws on wet concrete and a metal edge as it slips, quick scratches and a gasp, close, open air, 2 seconds, one shot.",
+      "prompt": "A cat scrabbling claws on wet concrete and a metal edge as it slips, quick scratches and a gasp, close, open air, 2 seconds, one shot.",
+      "duration_s": 2,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "kurosawa_hq",
+        "M49"
+      ],
+      "priority": 3,
+      "created": "2026-11-04T13:08:36.343Z",
+      "batch": "B-ch5-audio-finale",
+      "promptAt": "2026-11-04T13:08:36.380Z"
+    },
+    {
+      "id": "sfx_thread_line_taut_hold",
+      "desc": "A thin strong thread pulled very tight, a high thin vibrating creak with a faint hum, close, dry, 4 seconds, seamless loop.",
+      "prompt": "A thin strong thread pulled very tight, a high thin vibrating creak with a faint hum, close, dry, 4 seconds, seamless loop.",
+      "duration_s": 4,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "kurosawa_hq",
+        "M49"
+      ],
+      "priority": 3,
+      "created": "2026-11-04T13:08:36.423Z",
+      "batch": "B-ch5-audio-finale",
+      "promptAt": "2026-11-04T13:08:36.465Z"
+    },
+    {
+      "id": "sfx_water_tank_boom",
+      "desc": "A big steel water tank hit by a body, a deep hollow boom with water sloshing inside, close, open air, 2.5 seconds, one shot.",
+      "prompt": "A big steel water tank hit by a body, a deep hollow boom with water sloshing inside, close, open air, 2.5 seconds, one shot.",
+      "duration_s": 2.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "kurosawa_hq",
+        "M49"
+      ],
+      "priority": 3,
+      "created": "2026-11-04T13:08:36.503Z",
+      "batch": "B-ch5-audio-finale",
+      "promptAt": "2026-11-04T13:08:36.543Z"
+    },
+    {
+      "id": "sfx_shiro_walks_away_rain",
+      "desc": "A cat walking away slowly on a wet roof in steady rain, soft wet paw steps fading into the distance and a tiny single brass bell ting left behind, open air, 8 seconds, one shot.",
+      "prompt": "A cat walking away slowly on a wet roof in steady rain, soft wet paw steps fading into the distance and a tiny single brass bell ting left behind, open air, 8 seconds, one shot.",
+      "duration_s": 8,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "kurosawa_hq",
+        "M49"
+      ],
+      "priority": 3,
+      "created": "2026-11-04T13:08:36.579Z",
+      "batch": "B-ch5-audio-finale",
+      "promptAt": "2026-11-04T13:08:36.623Z"
+    },
+    {
+      "id": "sfx_amb_koi_courtyard_night",
+      "desc": "A quiet courtyard garden at night in light rain: water trickling into a pond, a bamboo deer-scarer clunk now and then, distant city hum, medium distance, 20 seconds, seamless loop.",
+      "prompt": "A quiet courtyard garden at night in light rain: water trickling into a pond, a bamboo deer-scarer clunk now and then, distant city hum, medium distance, 20 seconds, seamless loop.",
+      "duration_s": 20,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "kurosawa_hq",
+        "M45"
+      ],
+      "priority": 3,
+      "created": "2026-11-04T13:08:36.663Z",
+      "batch": "B-ch5-audio-finale",
+      "promptAt": "2026-11-04T13:08:36.709Z"
+    },
+    {
+      "id": "sfx_koi_snap_splash",
+      "desc": "A big koi fish lunging at the pond surface, a sudden splash and a wet snap, close, open air, 1.2 seconds, one shot.",
+      "prompt": "A big koi fish lunging at the pond surface, a sudden splash and a wet snap, close, open air, 1.2 seconds, one shot.",
+      "duration_s": 1.2,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "kurosawa_hq",
+        "M45"
+      ],
+      "priority": 3,
+      "created": "2026-11-04T13:08:36.746Z",
+      "batch": "B-ch5-audio-finale",
+      "promptAt": "2026-11-04T13:08:36.784Z"
+    },
+    {
+      "id": "sfx_amb_flood_alley_debris",
+      "desc": "A flooding back alley in a storm: rushing water along a gutter, wind and rattling debris, medium distance, enclosed alley reverb, 20 seconds, seamless loop.",
+      "prompt": "A flooding back alley in a storm: rushing water along a gutter, wind and rattling debris, medium distance, enclosed alley reverb, 20 seconds, seamless loop.",
+      "duration_s": 20,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "M47",
+        "back_alley"
+      ],
+      "priority": 3,
+      "created": "2026-11-04T13:08:36.826Z",
+      "batch": "B-ch5-audio-finale",
+      "promptAt": "2026-11-04T13:08:36.864Z"
+    },
+    {
+      "id": "sfx_amb_morning_after_storm",
+      "desc": "A washed city the morning after a typhoon: birds singing, water dripping from roofs, a faint distant broom and a cleanup crew talking far away, airy and calm, open, 25 seconds, seamless loop.",
+      "prompt": "A washed city the morning after a typhoon: birds singing, water dripping from roofs, a faint distant broom and a cleanup crew talking far away, airy and calm, open, 25 seconds, seamless loop.",
+      "duration_s": 25,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "M50",
+        "shotengai",
+        "rooftops"
+      ],
+      "priority": 3,
+      "created": "2026-11-04T13:08:36.906Z",
+      "batch": "B-ch5-audio-finale",
+      "promptAt": "2026-11-04T13:08:36.946Z"
+    },
+    {
+      "id": "sfx_squeegee_wipe",
+      "desc": "A human squeegee wiping water off a glass window, a squeaky smooth drag, medium distance, open, 3 seconds, one shot.",
+      "prompt": "A human squeegee wiping water off a glass window, a squeaky smooth drag, medium distance, open, 3 seconds, one shot.",
+      "duration_s": 3,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M50"
+      ],
+      "priority": 3,
+      "created": "2026-11-04T13:08:36.983Z",
+      "batch": "B-ch5-audio-finale",
+      "promptAt": "2026-11-04T13:08:37.025Z"
+    },
+    {
+      "id": "sfx_puddle_splash_run",
+      "desc": "A small animal running through a shallow puddle, light quick splashes, close, open air, 2 seconds, one shot.",
+      "prompt": "A small animal running through a shallow puddle, light quick splashes, close, open air, 2 seconds, one shot.",
+      "duration_s": 2,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M50"
+      ],
+      "priority": 3,
+      "created": "2026-11-04T13:08:37.062Z",
+      "batch": "B-ch5-audio-finale",
+      "promptAt": "2026-11-04T13:08:37.100Z"
+    },
+    {
+      "id": "sfx_haori_cloth_pass",
+      "desc": "Silk cloth being lifted and draped over shoulders, a soft smooth fabric rustle, close, dry, 2 seconds, one shot.",
+      "prompt": "Silk cloth being lifted and draped over shoulders, a soft smooth fabric rustle, close, dry, 2 seconds, one shot.",
+      "duration_s": 2,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M50",
+        "den"
+      ],
+      "priority": 3,
+      "created": "2026-11-04T13:08:37.136Z",
+      "batch": "B-ch5-audio-finale",
+      "promptAt": "2026-11-04T13:08:37.174Z"
+    },
+    {
+      "id": "sfx_den_feast_murmur_warm",
+      "desc": "A cozy crowd of small animals eating together: tiny clinks of bowls, soft laughter-like squeaks and a warm low murmur, close room, small room reverb, 20 seconds, seamless loop.",
+      "prompt": "A cozy crowd of small animals eating together: tiny clinks of bowls, soft laughter-like squeaks and a warm low murmur, close room, small room reverb, 20 seconds, seamless loop.",
+      "duration_s": 20,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "M47",
+        "M50",
+        "den"
+      ],
+      "priority": 3,
+      "created": "2026-11-04T13:08:37.213Z",
+      "batch": "B-ch5-audio-finale",
+      "promptAt": "2026-11-04T13:08:37.250Z"
+    },
+    {
+      "id": "sfx_bowl_clink_toast",
+      "desc": "Small ceramic bowls clinking together in a toast, three soft clinks, close, dry, 2 seconds, one shot.",
+      "prompt": "Small ceramic bowls clinking together in a toast, three soft clinks, close, dry, 2 seconds, one shot.",
+      "duration_s": 2,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M47",
+        "M50",
+        "den"
+      ],
+      "priority": 3,
+      "created": "2026-11-04T13:08:37.288Z",
+      "batch": "B-ch5-audio-finale",
+      "promptAt": "2026-11-04T13:08:37.327Z"
     }
   ]
 }

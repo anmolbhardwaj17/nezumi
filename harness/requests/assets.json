@@ -365,7 +365,8 @@
         "ingestedAt": "2026-10-06T15:59:19.239Z",
         "fit": "ok",
         "fitNote": "Art bench: green painted panels with rust read at rat height and on the drain pipe prop. Rust blobs repeat on a huge wall; fine for pipes and panels."
-      }
+      },
+      "promptAt": "2026-11-04T13:08:46.123Z"
     },
     {
       "id": "tex_corrugated_metal",
@@ -671,7 +672,7 @@
       "used_by": [
         "harbor"
       ],
-      "priority": 3,
+      "priority": 2,
       "batch": "B3 textures: chapter 3 to 5",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
@@ -681,7 +682,8 @@
         "ingestedAt": "2026-10-06T16:59:34.300Z",
         "fit": "ok",
         "fitNote": "Art bench: corrugation reads vertical on the wall at 0.9 m tile, rust and blue paint sit well."
-      }
+      },
+      "promptAt": "2026-11-04T13:08:46.044Z"
     },
     {
       "id": "tex_dock_planks_wet",
@@ -706,7 +708,7 @@
         "harbor",
         "fish_market"
       ],
-      "priority": 3,
+      "priority": 2,
       "batch": "B3 textures: chapter 3 to 5",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
@@ -721,7 +723,7 @@
         "at": "2026-10-07T07:34:11.368Z",
         "note": "Close, but two plank rows came out as copies with the same knots in the same places, so on a long dock floor or wall the knots line up in dotted rows. Please make it once more: the new prompt asks for every plank to be different."
       },
-      "promptAt": "2026-10-07T07:34:11.368Z"
+      "promptAt": "2026-11-04T13:08:46.084Z"
     },
     {
       "id": "tex_styrofoam",
@@ -3276,7 +3278,7 @@
         "harbor",
         "sky"
       ],
-      "priority": 3,
+      "priority": 2,
       "batch": "B10 backdrops",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
@@ -3286,7 +3288,8 @@
         "ingestedAt": "2026-10-08T21:40:45.620Z",
         "fit": "ok",
         "fitNote": "Art bench sky card: reads well, rain overlay sits fine on it."
-      }
+      },
+      "promptAt": "2026-11-04T13:08:46.165Z"
     },
     {
       "id": "tex_burlap_climb",
@@ -5279,7 +5282,7 @@
         "M16",
         "back_alley"
       ],
-      "priority": 3,
+      "priority": 1,
       "batch": "B17 humans: Chapter 2 (one chat)",
       "created": "2026-10-08T12:24:00.166Z",
       "review": {
@@ -5289,7 +5292,8 @@
         "ingestedAt": "2026-10-08T13:48:32.223Z",
         "fit": "pending",
         "fitNote": "Subtitle box on art bench reads fine. No 3D human for this archetype yet: compare shoes, clothes and held item with the 3D variant when it lands."
-      }
+      },
+      "promptAt": "2026-11-04T13:08:46.002Z"
     },
     {
       "id": "portrait_human_maintenance",
@@ -11765,6 +11769,2347 @@
         "fit": "pending",
         "fitNote": "scene check on art bench: subtitle box"
       }
+    },
+    {
+      "id": "tex_tile_clinical_white",
+      "kind": "texture",
+      "intent": "Cold clean white wall and floor tile of the Kujo facility",
+      "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, small square clinical white-grey ceramic tiles with thin pale grout lines, very faint cold blue tint, tiny scuffs and a few faint water marks spread evenly, the cleanest surface in the game, even detail spread across the whole surface, no single standout feature (no one big stain, crack, rope or patch), uniform brightness edge to edge, seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": true,
+        "normalMap": true,
+        "alpha": false,
+        "out": "textures/tex_tile_clinical_white.webp"
+      },
+      "placeholder": {
+        "color": "#c9d3d8",
+        "pattern": "grid",
+        "scale": 1
+      },
+      "used_by": [
+        "kujo_facility",
+        "M43",
+        "M44"
+      ],
+      "priority": 1,
+      "batch": "B-ch5-facility",
+      "created": "2026-11-04T13:07:25.100Z"
+    },
+    {
+      "id": "tex_wire_cage_mesh",
+      "kind": "texture",
+      "intent": "Welded steel wire mesh of the rat cages, shown as a mesh pattern on a dark ground",
+      "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, galvanized welded wire cage mesh seen straight on, thin grey steel wires in a regular square grid over a dark blue-black background, tiny dull scratches spread evenly, no reflections, no highlight bands, matte, even detail spread across the whole surface, no single standout feature (no one big stain, crack, rope or patch), uniform brightness edge to edge, seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": true,
+        "normalMap": true,
+        "alpha": false,
+        "out": "textures/tex_wire_cage_mesh.webp"
+      },
+      "placeholder": {
+        "color": "#6b7480",
+        "pattern": "grid",
+        "scale": 1
+      },
+      "used_by": [
+        "kujo_facility",
+        "M43",
+        "M44"
+      ],
+      "priority": 1,
+      "batch": "B-ch5-facility",
+      "created": "2026-11-04T13:07:25.140Z"
+    },
+    {
+      "id": "tex_conveyor_belt_rubber",
+      "kind": "texture",
+      "intent": "Black rubber conveyor belt of the facility",
+      "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, black ribbed rubber conveyor belt with fine parallel grooves, light grey dust and tiny scuffs spread evenly, no reflections, no highlight bands, matte, even detail spread across the whole surface, no single standout feature (no one big stain, crack, rope or patch), uniform brightness edge to edge, seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": true,
+        "normalMap": true,
+        "alpha": false,
+        "out": "textures/tex_conveyor_belt_rubber.webp"
+      },
+      "placeholder": {
+        "color": "#1a1d22",
+        "pattern": "stripes",
+        "scale": 1
+      },
+      "used_by": [
+        "kujo_facility",
+        "M43",
+        "M44"
+      ],
+      "priority": 2,
+      "batch": "B-ch5-facility",
+      "created": "2026-11-04T13:07:25.180Z"
+    },
+    {
+      "id": "tex_hazard_stripe_floor",
+      "kind": "texture",
+      "intent": "Yellow and black hazard stripe floor paint of the gas chamber approach",
+      "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, diagonal hazard stripes in worn hazard yellow and matte black, equal width, the paint chipped and scuffed evenly over grey concrete showing through, stripes only, no symbols, even detail spread across the whole surface, no single standout feature (no one big stain, crack, rope or patch), uniform brightness edge to edge, seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": true,
+        "normalMap": true,
+        "alpha": false,
+        "out": "textures/tex_hazard_stripe_floor.webp"
+      },
+      "placeholder": {
+        "color": "#b9a02a",
+        "pattern": "stripes",
+        "scale": 1
+      },
+      "used_by": [
+        "kujo_facility",
+        "M43"
+      ],
+      "priority": 1,
+      "batch": "B-ch5-facility",
+      "created": "2026-11-04T13:07:25.217Z"
+    },
+    {
+      "id": "tex_glass_frosted_panel",
+      "kind": "texture",
+      "intent": "Frosted wire glass of the gas chamber window",
+      "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, frosted translucent glass panel with an embedded fine wire diamond grid, milky pale blue-grey, tiny scratches spread evenly, no reflections, no highlight bands, matte, even detail spread across the whole surface, no single standout feature (no one big stain, crack, rope or patch), uniform brightness edge to edge, seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": true,
+        "normalMap": true,
+        "alpha": false,
+        "out": "textures/tex_glass_frosted_panel.webp"
+      },
+      "placeholder": {
+        "color": "#9fb2bb",
+        "pattern": "grid",
+        "scale": 1
+      },
+      "used_by": [
+        "kujo_facility",
+        "M43"
+      ],
+      "priority": 2,
+      "batch": "B-ch5-facility",
+      "created": "2026-11-04T13:07:25.253Z"
+    },
+    {
+      "id": "tex_lab_bench_laminate",
+      "kind": "texture",
+      "intent": "Pale lab bench top with chemical wear",
+      "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, pale grey-green laminate lab bench surface, faint chemical stain rings and fine scratches spread evenly across the whole surface, even detail spread across the whole surface, no single standout feature (no one big stain, crack, rope or patch), uniform brightness edge to edge, seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": true,
+        "normalMap": true,
+        "alpha": false,
+        "out": "textures/tex_lab_bench_laminate.webp"
+      },
+      "placeholder": {
+        "color": "#9aa59f",
+        "pattern": "noise",
+        "scale": 1
+      },
+      "used_by": [
+        "kujo_facility",
+        "M43"
+      ],
+      "priority": 2,
+      "batch": "B-ch5-facility",
+      "created": "2026-11-04T13:07:25.292Z"
+    },
+    {
+      "id": "tex_vent_duct_galvanized",
+      "kind": "texture",
+      "intent": "Galvanized vent duct metal of the vent route",
+      "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, galvanized sheet steel duct wall with soft dull zinc spangle pattern, a few small rivet dots spread evenly, thin dust film, no reflections, no highlight bands, matte, even detail spread across the whole surface, no single standout feature (no one big stain, crack, rope or patch), uniform brightness edge to edge, seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": true,
+        "normalMap": true,
+        "alpha": false,
+        "out": "textures/tex_vent_duct_galvanized.webp"
+      },
+      "placeholder": {
+        "color": "#7d8790",
+        "pattern": "noise",
+        "scale": 1
+      },
+      "used_by": [
+        "kujo_facility",
+        "M43"
+      ],
+      "priority": 1,
+      "batch": "B-ch5-facility",
+      "created": "2026-11-04T13:07:25.340Z"
+    },
+    {
+      "id": "tex_wall_panel_cold_blue",
+      "kind": "texture",
+      "intent": "Cold pale blue insulated wall panel",
+      "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, smooth pale blue-grey insulated wall panels with thin seam lines every quarter of the image, faint fingerprints and scuffs spread evenly, even detail spread across the whole surface, no single standout feature (no one big stain, crack, rope or patch), uniform brightness edge to edge, seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": true,
+        "normalMap": true,
+        "alpha": false,
+        "out": "textures/tex_wall_panel_cold_blue.webp"
+      },
+      "placeholder": {
+        "color": "#a9bcc6",
+        "pattern": "grid",
+        "scale": 1
+      },
+      "used_by": [
+        "kujo_facility",
+        "M43",
+        "M44"
+      ],
+      "priority": 2,
+      "batch": "B-ch5-facility",
+      "created": "2026-11-04T13:07:25.376Z"
+    },
+    {
+      "id": "tex_concrete_facility_floor",
+      "kind": "texture",
+      "intent": "Sealed grey concrete floor of the loading dock and conveyor hall",
+      "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, sealed smooth mid-grey concrete floor with tiny pores, faint tyre scuffs and fine hairline cracks spread evenly, even detail spread across the whole surface, no single standout feature (no one big stain, crack, rope or patch), uniform brightness edge to edge, seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": true,
+        "normalMap": true,
+        "alpha": false,
+        "out": "textures/tex_concrete_facility_floor.webp"
+      },
+      "placeholder": {
+        "color": "#7b838a",
+        "pattern": "noise",
+        "scale": 1
+      },
+      "used_by": [
+        "kujo_facility",
+        "M44"
+      ],
+      "priority": 2,
+      "batch": "B-ch5-facility",
+      "created": "2026-11-04T13:07:25.413Z"
+    },
+    {
+      "id": "decal_cage_tag_blank",
+      "kind": "decal",
+      "intent": "Blank paper tag zip-tied to a cage",
+      "prompt": "Stylized hand-painted game decal, gritty Japanese urban noir, isolated element, a small blank cream paper tag on a short white cable tie, creased and slightly damp, lying flat, top-down, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 512,
+        "h": 512,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "decals/decal_cage_tag_blank.webp"
+      },
+      "placeholder": {
+        "color": "#e8e0d0",
+        "pattern": "none",
+        "scale": 1
+      },
+      "used_by": [
+        "kujo_facility",
+        "M43",
+        "M44"
+      ],
+      "priority": 2,
+      "batch": "B-ch5-facility",
+      "created": "2026-11-04T13:07:25.449Z"
+    },
+    {
+      "id": "decal_gas_residue_floor",
+      "kind": "decal",
+      "intent": "Pale residue left by gas on the floor",
+      "prompt": "Stylized hand-painted game decal, gritty Japanese urban noir, isolated element, a faint irregular patch of sickly green-yellow powder residue with soft edges and a few dry cracks, top-down, no sharp outline, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 512,
+        "h": 512,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "decals/decal_gas_residue_floor.webp"
+      },
+      "placeholder": {
+        "color": "#9aa04a",
+        "pattern": "noise",
+        "scale": 1
+      },
+      "used_by": [
+        "kujo_facility",
+        "M43"
+      ],
+      "priority": 2,
+      "batch": "B-ch5-facility",
+      "created": "2026-11-04T13:07:25.485Z"
+    },
+    {
+      "id": "decal_floor_drain_steel",
+      "kind": "decal",
+      "intent": "Steel floor drain with a grate",
+      "prompt": "Stylized hand-painted game decal, gritty Japanese urban noir, isolated element, a square stainless steel floor drain with a fine slotted grate and a dark wet rim, top-down, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 512,
+        "h": 512,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "decals/decal_floor_drain_steel.webp"
+      },
+      "placeholder": {
+        "color": "#8a939a",
+        "pattern": "grid",
+        "scale": 1
+      },
+      "used_by": [
+        "kujo_facility",
+        "M43",
+        "M44"
+      ],
+      "priority": 3,
+      "batch": "B-ch5-facility",
+      "created": "2026-11-04T13:07:25.519Z"
+    },
+    {
+      "id": "decal_hazard_arrow_floor",
+      "kind": "decal",
+      "intent": "Yellow arrow painted on the facility floor",
+      "prompt": "Stylized hand-painted game decal, gritty Japanese urban noir, isolated element, a worn yellow painted direction arrow, chipped and scuffed, top-down, arrow shape only, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 512,
+        "h": 512,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "decals/decal_hazard_arrow_floor.webp"
+      },
+      "placeholder": {
+        "color": "#d6b52e",
+        "pattern": "none",
+        "scale": 1
+      },
+      "used_by": [
+        "kujo_facility",
+        "M43",
+        "M44"
+      ],
+      "priority": 3,
+      "batch": "B-ch5-facility",
+      "created": "2026-11-04T13:07:25.554Z"
+    },
+    {
+      "id": "decal_rat_fur_tufts",
+      "kind": "decal",
+      "intent": "Tufts of grey and brown rat fur",
+      "prompt": "Stylized hand-painted game decal, gritty Japanese urban noir, isolated element, a loose small scatter of grey and brown rat fur tufts and a few tiny wood shavings, top-down, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 512,
+        "h": 512,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "decals/decal_rat_fur_tufts.webp"
+      },
+      "placeholder": {
+        "color": "#5a5148",
+        "pattern": "noise",
+        "scale": 1
+      },
+      "used_by": [
+        "kujo_facility",
+        "M43",
+        "M44"
+      ],
+      "priority": 3,
+      "batch": "B-ch5-facility",
+      "created": "2026-11-04T13:07:25.588Z"
+    },
+    {
+      "id": "decal_sprinkler_wet_pool",
+      "kind": "decal",
+      "intent": "Water pooling under the facility sprinklers",
+      "prompt": "Stylized hand-painted game decal, gritty Japanese urban noir, isolated element, a thin glossy cold-blue puddle with soft ripples and a few droplets around it, top-down, soft edges, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 512,
+        "h": 512,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "decals/decal_sprinkler_wet_pool.webp"
+      },
+      "placeholder": {
+        "color": "#3d5a70",
+        "pattern": "noise",
+        "scale": 1
+      },
+      "used_by": [
+        "kujo_facility",
+        "M44"
+      ],
+      "priority": 2,
+      "batch": "B-ch5-facility",
+      "created": "2026-11-04T13:07:25.623Z"
+    },
+    {
+      "id": "icon_master_switch",
+      "kind": "icon",
+      "intent": "Master switch lever in the security office (M43, M44)",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, a chunky steel wall lever switch on a grey plate, big red lever knob in the up position, small cyan indicator light beside it, bold and simple, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 256,
+        "h": 256,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_master_switch.webp"
+      },
+      "placeholder": {
+        "color": "#E2382B",
+        "pattern": "none",
+        "scale": 1
+      },
+      "used_by": [
+        "kujo_facility",
+        "M43",
+        "M44"
+      ],
+      "priority": 1,
+      "batch": "B-ch5-facility",
+      "created": "2026-11-04T13:07:25.657Z"
+    },
+    {
+      "id": "icon_cable_bundle",
+      "kind": "icon",
+      "intent": "Wire bundle to gnaw in the security office",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, a thick bundle of three coloured wires (red, cyan, sodium orange) bound with a black tie and bare copper tips, small tooth marks on the insulation, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 256,
+        "h": 256,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_cable_bundle.webp"
+      },
+      "placeholder": {
+        "color": "#2EE6D6",
+        "pattern": "none",
+        "scale": 1
+      },
+      "used_by": [
+        "kujo_facility",
+        "M44"
+      ],
+      "priority": 2,
+      "batch": "B-ch5-facility",
+      "created": "2026-11-04T13:07:25.693Z"
+    },
+    {
+      "id": "icon_gas_cycle_timer",
+      "kind": "icon",
+      "intent": "Gas chamber cycle timer HUD icon",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, a round dial clock face with a sickly green-yellow wedge for the gas phase and a bone white wedge for the safe phase, one thick hand, a tiny gas cloud swirl above it, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 256,
+        "h": 256,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_gas_cycle_timer.webp"
+      },
+      "placeholder": {
+        "color": "#9aa04a",
+        "pattern": "none",
+        "scale": 1
+      },
+      "used_by": [
+        "kujo_facility",
+        "M43"
+      ],
+      "priority": 1,
+      "batch": "B-ch5-facility",
+      "created": "2026-11-04T13:07:25.728Z"
+    },
+    {
+      "id": "icon_escort_count",
+      "kind": "icon",
+      "intent": "Freed prisoner follow count HUD icon (mass escort)",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, three small rat heads in a row, each smaller than the one before, tiny squeak arcs above them, neon cyan outline accent, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 256,
+        "h": 256,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_escort_count.webp"
+      },
+      "placeholder": {
+        "color": "#2EE6D6",
+        "pattern": "none",
+        "scale": 1
+      },
+      "used_by": [
+        "kujo_facility",
+        "M44"
+      ],
+      "priority": 2,
+      "batch": "B-ch5-facility",
+      "created": "2026-11-04T13:07:25.763Z"
+    },
+    {
+      "id": "icon_cage_lock_string",
+      "kind": "icon",
+      "intent": "Lock string on a cage that Haru gnaws open",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, a small steel cage door with a knotted loop of white twine through the latch and a few teeth marks on the twine, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 256,
+        "h": 256,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_cage_lock_string.webp"
+      },
+      "placeholder": {
+        "color": "#d9d4c4",
+        "pattern": "none",
+        "scale": 1
+      },
+      "used_by": [
+        "kujo_facility",
+        "harbor",
+        "M44",
+        "M46"
+      ],
+      "priority": 2,
+      "batch": "B-ch5-facility",
+      "created": "2026-11-04T13:07:25.799Z"
+    },
+    {
+      "id": "icon_oath_scroll",
+      "kind": "icon",
+      "intent": "Tetsu oath scroll carried in the raid (bulky item)",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, a long rolled paper scroll tied with a lantern red cord, aged cream paper, brass end caps, blank paper with no writing, tilted 3/4 view, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 256,
+        "h": 256,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_oath_scroll.webp"
+      },
+      "placeholder": {
+        "color": "#d9b98a",
+        "pattern": "none",
+        "scale": 1
+      },
+      "used_by": [
+        "M41",
+        "den"
+      ],
+      "priority": 1,
+      "batch": "B-ch5-raid",
+      "created": "2026-11-04T13:07:25.833Z"
+    },
+    {
+      "id": "portrait_human_kujo_staff",
+      "kind": "portrait",
+      "intent": "Kujo facility staff in a full hazmat suit, different from the field exterminator",
+      "prompt": "Character portrait, full-body three-quarter view standing and facing slightly right, human character from a Japanese neon-noir yakuza story, stylized not realistic, painterly noir, bold ink linework, ukiyo-e influence mixed with modern neon noir illustration, rim light in neon cyan and magenta, deep shadows, a Kujo facility technician in a sealed white hazmat suit with a clear hooded face shield, a full face respirator with one large filter, a hard-wired clipboard in a gloved left hand, thick grey rubber gloves, white boot covers over black boots, a small blue ID clip on the chest with no writing, hunched careful posture, palette of white, pale grey and pale blue with hazard yellow trim, full body visible head to shoes, no backdrop, one character only, no writing on any surface, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, portrait 1024x1536.",
+      "generate": "portrait 1024x1536",
+      "target": {
+        "w": 512,
+        "h": 768,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "portraits/portrait_human_kujo_staff.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "M43",
+        "M44",
+        "kujo_facility"
+      ],
+      "priority": 1,
+      "batch": "B-ch5-facility",
+      "created": "2026-11-04T13:07:25.868Z"
+    },
+    {
+      "id": "portrait_tetsu_caged",
+      "kind": "portrait",
+      "intent": "Tetsu behind cage bars (M41 capture, M43 cage room)",
+      "prompt": "Character portrait, head and shoulders bust facing slightly right, anthropomorphic animal from a Japanese neon-noir yakuza story, bold ink linework, ukiyo-e influence mixed with modern neon noir illustration, rim light in neon cyan and magenta, deep shadows, Tetsu, an old grey rat clan boss with a torn right ear, a scar across his snout, a cloudy left eye, wearing a haori made from a silk tea bag, gripping two thin steel cage bars in front of the chest, bars drawn in the foreground, tired but dignified, chin lifted, a dim cold blue light on one side and a warm sodium glow on the other, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, portrait 1024x1536.",
+      "generate": "portrait 1024x1536",
+      "target": {
+        "w": 512,
+        "h": 768,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "portraits/portrait_tetsu_caged.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "M41",
+        "M43"
+      ],
+      "priority": 1,
+      "batch": "B-ch5-raid",
+      "created": "2026-11-04T13:07:25.903Z"
+    },
+    {
+      "id": "portrait_human_dock_worker",
+      "kind": "portrait",
+      "intent": "Harbor dock worker (M42, M46)",
+      "prompt": "Character portrait, full-body three-quarter view standing and facing slightly right, human character from a Japanese neon-noir yakuza story, stylized not realistic, painterly noir, bold ink linework, ukiyo-e influence mixed with modern neon noir illustration, rim light in neon cyan and magenta, deep shadows, a heavyset harbor dock worker in a yellow rain slicker with the hood up, rubber waders, grey work gloves, a hard hat, a coil of rope over one shoulder, a thick neck and a tired squint, palette of rain-slick yellow, navy and rust, full body visible head to shoes, no backdrop, one character only, no writing on any surface, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, portrait 1024x1536.",
+      "generate": "portrait 1024x1536",
+      "target": {
+        "w": 512,
+        "h": 768,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "portraits/portrait_human_dock_worker.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "M42",
+        "M46",
+        "harbor"
+      ],
+      "priority": 2,
+      "batch": "B-ch5-typhoon",
+      "created": "2026-11-04T13:07:25.943Z"
+    },
+    {
+      "id": "decal_boot_prints_wet_heavy",
+      "kind": "decal",
+      "intent": "Wet heavy boot prints from the raid",
+      "prompt": "Stylized hand-painted game decal, gritty Japanese urban noir, isolated element, a pair of overlapping wet muddy rubber boot sole prints with deep tread, one slightly smudged, dark brown-grey on nothing, top-down, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 512,
+        "h": 512,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "decals/decal_boot_prints_wet_heavy.webp"
+      },
+      "placeholder": {
+        "color": "#3a3530",
+        "pattern": "noise",
+        "scale": 1
+      },
+      "used_by": [
+        "M41",
+        "den",
+        "ramen_kitchen",
+        "shotengai"
+      ],
+      "priority": 1,
+      "batch": "B-ch5-raid",
+      "created": "2026-11-04T13:07:25.981Z"
+    },
+    {
+      "id": "decal_gas_haze_floor",
+      "kind": "decal",
+      "intent": "Low drifting pest control gas haze at floor level",
+      "prompt": "Stylized hand-painted game decal, gritty Japanese urban noir, isolated element, a soft translucent sickly green-yellow mist patch with swirling wisps and fading edges, top-down, semi transparent, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 512,
+        "h": 512,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "decals/decal_gas_haze_floor.webp"
+      },
+      "placeholder": {
+        "color": "#a8b050",
+        "pattern": "noise",
+        "scale": 1
+      },
+      "used_by": [
+        "M41",
+        "den",
+        "ramen_kitchen"
+      ],
+      "priority": 1,
+      "batch": "B-ch5-raid",
+      "created": "2026-11-04T13:07:26.019Z"
+    },
+    {
+      "id": "decal_spilled_stock_pot",
+      "kind": "decal",
+      "intent": "Overturned stock pot spill in the kitchen",
+      "prompt": "Stylized hand-painted game decal, gritty Japanese urban noir, isolated element, a wide spill of pale broth with a few floating scallion rings and noodle strands, soft rounded outline, top-down, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 512,
+        "h": 512,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "decals/decal_spilled_stock_pot.webp"
+      },
+      "placeholder": {
+        "color": "#c9a86a",
+        "pattern": "noise",
+        "scale": 1
+      },
+      "used_by": [
+        "M41",
+        "ramen_kitchen"
+      ],
+      "priority": 2,
+      "batch": "B-ch5-raid",
+      "created": "2026-11-04T13:07:26.057Z"
+    },
+    {
+      "id": "decal_trampled_flyers",
+      "kind": "decal",
+      "intent": "Trampled paper flyers in the arcade",
+      "prompt": "Stylized hand-painted game decal, gritty Japanese urban noir, isolated element, three crumpled and footprint-smudged blank paper flyers overlapping, torn corners, no writing, top-down, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 512,
+        "h": 512,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "decals/decal_trampled_flyers.webp"
+      },
+      "placeholder": {
+        "color": "#d8d0bc",
+        "pattern": "noise",
+        "scale": 1
+      },
+      "used_by": [
+        "M41",
+        "shotengai"
+      ],
+      "priority": 3,
+      "batch": "B-ch5-raid",
+      "created": "2026-11-04T13:07:26.091Z"
+    },
+    {
+      "id": "icon_raid_alert",
+      "kind": "icon",
+      "intent": "Raid state HUD icon (siren)",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, a round red police-style siren light with three bone white alarm arcs on each side and a tiny cyan highlight, bold and simple, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 256,
+        "h": 256,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_raid_alert.webp"
+      },
+      "placeholder": {
+        "color": "#E2382B",
+        "pattern": "none",
+        "scale": 1
+      },
+      "used_by": [
+        "M41",
+        "hud"
+      ],
+      "priority": 1,
+      "batch": "B-ch5-raid",
+      "created": "2026-11-04T13:07:26.126Z"
+    },
+    {
+      "id": "icon_exit_marker_east",
+      "kind": "icon",
+      "intent": "East exit marker for the escape (M41)",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, a small arch doorway shape with a bold neon cyan arrow pointing into it and tiny cyan sparkles, bold and simple, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 256,
+        "h": 256,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_exit_marker_east.webp"
+      },
+      "placeholder": {
+        "color": "#2EE6D6",
+        "pattern": "none",
+        "scale": 1
+      },
+      "used_by": [
+        "M41",
+        "shotengai"
+      ],
+      "priority": 2,
+      "batch": "B-ch5-raid",
+      "created": "2026-11-04T13:07:26.162Z"
+    },
+    {
+      "id": "keyart_m41_raid",
+      "kind": "keyart",
+      "intent": "M41 cutscene card: the raid on Hotaru Ramen",
+      "prompt": "Painted video game cover art, digital oil painting with visible confident brushstrokes, cinematic dramatic lighting, realistic proportions with slight stylization, a muted palette with one warm accent. A narrow ramen shop back door in heavy rain at night seen from rat height, two figures in pale yellow-grey hazmat coveralls with respirators and strong flashlight beams cut white shafts through green-yellow gas. In the foreground small and low a brown street rat with a nicked left ear and sunglasses crouches behind a toppled bowl, a rolled scroll at his side, looking back. A lantern red paper lantern is the one warm accent, swinging and glowing. The rat has a crisp, clearly defined silhouette. No text, letters, numbers or symbols anywhere; all signs, banners and lanterns are blank. Landscape 1536x1024.",
+      "generate": "landscape 1536x1024",
+      "target": {
+        "w": 1536,
+        "h": 1024,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": false,
+        "out": "keyart/keyart_m41_raid.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "M41"
+      ],
+      "priority": 1,
+      "batch": "B-ch5-raid",
+      "created": "2026-11-04T13:07:26.197Z"
+    },
+    {
+      "id": "keyart_m41_tetsu_caught",
+      "kind": "keyart",
+      "intent": "M41 cutscene card: Tetsu is caged by Kujo",
+      "prompt": "Painted video game cover art, digital oil painting with visible confident brushstrokes, cinematic dramatic lighting, realistic proportions with slight stylization, a muted palette with one warm accent. On a wet shopping arcade floor at night seen from rat height, an old grey rat with a torn right ear, a scarred snout and a cloudy left eye, wearing a tea-bag haori, sits very upright inside a steel wire cage carried by a gloved human hand, calm and unafraid. Far off on the right, small and blurred, a brown street rat with sunglasses watches from behind a bicycle wheel. The haori red trim is the one warm accent, everything else cold blue-black. Rain streaks, flashlight glare. The rat has a crisp, clearly defined silhouette. No text, letters, numbers or symbols anywhere; all signs, banners and lanterns are blank. Landscape 1536x1024.",
+      "generate": "landscape 1536x1024",
+      "target": {
+        "w": 1536,
+        "h": 1024,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": false,
+        "out": "keyart/keyart_m41_tetsu_caught.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "M41"
+      ],
+      "priority": 1,
+      "batch": "B-ch5-raid",
+      "created": "2026-11-04T13:07:26.231Z"
+    },
+    {
+      "id": "tex_van_paint_white",
+      "kind": "texture",
+      "intent": "White work van body paint with grime",
+      "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, dirty white enamel van body panel with faint road spray along the bottom half, a few tiny dents and scuffs spread evenly, slightly cool off-white, no reflections, no highlight bands, matte, even detail spread across the whole surface, no single standout feature (no one big stain, crack, rope or patch), uniform brightness edge to edge, seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": true,
+        "normalMap": true,
+        "alpha": false,
+        "out": "textures/tex_van_paint_white.webp"
+      },
+      "placeholder": {
+        "color": "#d4d6d2",
+        "pattern": "noise",
+        "scale": 1
+      },
+      "used_by": [
+        "M42",
+        "M43",
+        "harbor"
+      ],
+      "priority": 2,
+      "batch": "B-ch5-typhoon",
+      "created": "2026-11-04T13:07:26.269Z"
+    },
+    {
+      "id": "tex_wicker_basket",
+      "kind": "texture",
+      "intent": "Bicycle basket weave for hitching",
+      "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, woven steel-wire and plastic strip bicycle basket weave in dull silver and faded blue, a few frayed ends spread evenly, even detail spread across the whole surface, no single standout feature (no one big stain, crack, rope or patch), uniform brightness edge to edge, seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": true,
+        "normalMap": true,
+        "alpha": false,
+        "out": "textures/tex_wicker_basket.webp"
+      },
+      "placeholder": {
+        "color": "#8f9aa3",
+        "pattern": "grid",
+        "scale": 1
+      },
+      "used_by": [
+        "M42",
+        "shotengai"
+      ],
+      "priority": 2,
+      "batch": "B-ch5-typhoon",
+      "created": "2026-11-04T13:07:26.303Z"
+    },
+    {
+      "id": "tex_rope_mooring",
+      "kind": "texture",
+      "intent": "Thick mooring rope fibers",
+      "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, thick twisted hemp mooring rope fibres running as even diagonal twists across the entire image, damp dark tan, tiny frayed hairs spread evenly, even detail spread across the whole surface, no single standout feature (no one big stain, crack, rope or patch), uniform brightness edge to edge, seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": true,
+        "normalMap": true,
+        "alpha": false,
+        "out": "textures/tex_rope_mooring.webp"
+      },
+      "placeholder": {
+        "color": "#6b5a3e",
+        "pattern": "stripes",
+        "scale": 1
+      },
+      "used_by": [
+        "harbor",
+        "M46"
+      ],
+      "priority": 2,
+      "batch": "B-ch5-typhoon",
+      "created": "2026-11-04T13:07:26.339Z"
+    },
+    {
+      "id": "tex_tarp_black_wet",
+      "kind": "texture",
+      "intent": "Wet black tarpaulin over cargo",
+      "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, black waterproof tarp with fine woven grid pattern and small soft wrinkles spread evenly, wet matte sheen but no highlights, no reflections, no highlight bands, matte, even detail spread across the whole surface, no single standout feature (no one big stain, crack, rope or patch), uniform brightness edge to edge, seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": true,
+        "normalMap": true,
+        "alpha": false,
+        "out": "textures/tex_tarp_black_wet.webp"
+      },
+      "placeholder": {
+        "color": "#15181d",
+        "pattern": "noise",
+        "scale": 1
+      },
+      "used_by": [
+        "harbor",
+        "M46"
+      ],
+      "priority": 3,
+      "batch": "B-ch5-typhoon",
+      "created": "2026-11-04T13:07:26.374Z"
+    },
+    {
+      "id": "tex_boat_deck_steel_wet",
+      "kind": "texture",
+      "intent": "Wet steel deck plate of the Kujo boat",
+      "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, dull grey-green painted steel deck plate with a raised diamond tread pattern, worn paint at the ridges, a faint damp darkening spread evenly, no reflections, no highlight bands, matte, even detail spread across the whole surface, no single standout feature (no one big stain, crack, rope or patch), uniform brightness edge to edge, seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": true,
+        "normalMap": true,
+        "alpha": false,
+        "out": "textures/tex_boat_deck_steel_wet.webp"
+      },
+      "placeholder": {
+        "color": "#4a5a5c",
+        "pattern": "grid",
+        "scale": 1
+      },
+      "used_by": [
+        "harbor",
+        "M46"
+      ],
+      "priority": 2,
+      "batch": "B-ch5-typhoon",
+      "created": "2026-11-04T13:07:26.409Z"
+    },
+    {
+      "id": "tex_boat_hull_paint",
+      "kind": "texture",
+      "intent": "White and navy painted boat hull plates",
+      "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, chipped navy blue painted steel hull plate with fine rust bleeding from small rivets in a regular row pattern, salt crust spread evenly, no reflections, no highlight bands, matte, even detail spread across the whole surface, no single standout feature (no one big stain, crack, rope or patch), uniform brightness edge to edge, seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": true,
+        "normalMap": true,
+        "alpha": false,
+        "out": "textures/tex_boat_hull_paint.webp"
+      },
+      "placeholder": {
+        "color": "#243456",
+        "pattern": "noise",
+        "scale": 1
+      },
+      "used_by": [
+        "harbor",
+        "M46"
+      ],
+      "priority": 3,
+      "batch": "B-ch5-typhoon",
+      "created": "2026-11-04T13:07:26.446Z"
+    },
+    {
+      "id": "tex_loading_dock_concrete",
+      "kind": "texture",
+      "intent": "Painted concrete floor of the warehouse and loading dock",
+      "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, smooth grey concrete floor with worn fork-lift tyre marks fading evenly, faint yellow paint flecks and small oil spots spread evenly, even detail spread across the whole surface, no single standout feature (no one big stain, crack, rope or patch), uniform brightness edge to edge, seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": true,
+        "normalMap": true,
+        "alpha": false,
+        "out": "textures/tex_loading_dock_concrete.webp"
+      },
+      "placeholder": {
+        "color": "#6c747a",
+        "pattern": "noise",
+        "scale": 1
+      },
+      "used_by": [
+        "harbor",
+        "M44",
+        "M46"
+      ],
+      "priority": 2,
+      "batch": "B-ch5-typhoon",
+      "created": "2026-11-04T13:07:26.480Z"
+    },
+    {
+      "id": "tex_wooden_pallet",
+      "kind": "texture",
+      "intent": "Old wooden shipping pallet slats",
+      "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, weathered pale pine pallet boards laid side by side with dark gaps between, grey wet grain, nail heads spread evenly, even detail spread across the whole surface, no single standout feature (no one big stain, crack, rope or patch), uniform brightness edge to edge, seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": true,
+        "normalMap": true,
+        "alpha": false,
+        "out": "textures/tex_wooden_pallet.webp"
+      },
+      "placeholder": {
+        "color": "#9c8864",
+        "pattern": "stripes",
+        "scale": 1
+      },
+      "used_by": [
+        "harbor",
+        "M44",
+        "M46"
+      ],
+      "priority": 3,
+      "batch": "B-ch5-typhoon",
+      "created": "2026-11-04T13:07:26.514Z"
+    },
+    {
+      "id": "decal_storm_debris_scatter",
+      "kind": "decal",
+      "intent": "Typhoon debris: leaves, plastic scraps and torn paper",
+      "prompt": "Stylized hand-painted game decal, gritty Japanese urban noir, isolated element, a loose scatter of wet leaves, torn blank paper and small crumpled plastic scraps blown in one direction, top-down, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 512,
+        "h": 512,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "decals/decal_storm_debris_scatter.webp"
+      },
+      "placeholder": {
+        "color": "#4a5040",
+        "pattern": "noise",
+        "scale": 1
+      },
+      "used_by": [
+        "harbor",
+        "M46",
+        "M47"
+      ],
+      "priority": 2,
+      "batch": "B-ch5-typhoon",
+      "created": "2026-11-04T13:07:26.547Z"
+    },
+    {
+      "id": "decal_wave_foam_dock_edge",
+      "kind": "decal",
+      "intent": "White sea foam splashing over the dock edge",
+      "prompt": "Stylized hand-painted game decal, gritty Japanese urban noir, isolated element, an uneven band of white-grey sea foam with bubbles and thin streaks, soft edges, top-down, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 512,
+        "h": 512,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "decals/decal_wave_foam_dock_edge.webp"
+      },
+      "placeholder": {
+        "color": "#c8d0d4",
+        "pattern": "noise",
+        "scale": 1
+      },
+      "used_by": [
+        "harbor",
+        "M46"
+      ],
+      "priority": 2,
+      "batch": "B-ch5-typhoon",
+      "created": "2026-11-04T13:07:26.582Z"
+    },
+    {
+      "id": "decal_oil_slick_dock",
+      "kind": "decal",
+      "intent": "Rainbow oil slick on wet dock concrete",
+      "prompt": "Stylized hand-painted game decal, gritty Japanese urban noir, isolated element, an irregular thin oil slick with muted purple, teal and amber swirls and soft edges, top-down, semi transparent, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 512,
+        "h": 512,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "decals/decal_oil_slick_dock.webp"
+      },
+      "placeholder": {
+        "color": "#2f2a40",
+        "pattern": "noise",
+        "scale": 1
+      },
+      "used_by": [
+        "harbor",
+        "M44",
+        "M46"
+      ],
+      "priority": 3,
+      "batch": "B-ch5-typhoon",
+      "created": "2026-11-04T13:07:26.622Z"
+    },
+    {
+      "id": "decal_fishing_net_tangle",
+      "kind": "decal",
+      "intent": "Tangled fishing net on the dock",
+      "prompt": "Stylized hand-painted game decal, gritty Japanese urban noir, isolated element, a tangled heap of dark green fishing net with a few orange floats and tiny shells, top-down, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 512,
+        "h": 512,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "decals/decal_fishing_net_tangle.webp"
+      },
+      "placeholder": {
+        "color": "#2d4a3a",
+        "pattern": "grid",
+        "scale": 1
+      },
+      "used_by": [
+        "harbor",
+        "M42",
+        "M46"
+      ],
+      "priority": 3,
+      "batch": "B-ch5-typhoon",
+      "created": "2026-11-04T13:07:26.660Z"
+    },
+    {
+      "id": "decal_container_scrape_paint",
+      "kind": "decal",
+      "intent": "Scraped paint marks on container ground",
+      "prompt": "Stylized hand-painted game decal, gritty Japanese urban noir, isolated element, long thin scraped streaks of red and blue container paint on grey concrete, top-down, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 512,
+        "h": 512,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "decals/decal_container_scrape_paint.webp"
+      },
+      "placeholder": {
+        "color": "#8a4a40",
+        "pattern": "stripes",
+        "scale": 1
+      },
+      "used_by": [
+        "harbor",
+        "M42"
+      ],
+      "priority": 3,
+      "batch": "B-ch5-typhoon",
+      "created": "2026-11-04T13:07:26.697Z"
+    },
+    {
+      "id": "icon_wind_gust",
+      "kind": "icon",
+      "intent": "Typhoon gust warning HUD icon",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, three bold swooping wind swirl lines in bone white with a small flying leaf and a rain streak, with an arrow showing direction in neon cyan, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 256,
+        "h": 256,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_wind_gust.webp"
+      },
+      "placeholder": {
+        "color": "#2EE6D6",
+        "pattern": "none",
+        "scale": 1
+      },
+      "used_by": [
+        "harbor",
+        "M46",
+        "M49",
+        "hud"
+      ],
+      "priority": 2,
+      "batch": "B-ch5-typhoon",
+      "created": "2026-11-04T13:07:26.731Z"
+    },
+    {
+      "id": "icon_mooring_rope",
+      "kind": "icon",
+      "intent": "Mooring rope climb target (M46)",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, a thick coiled rope tied to a steel bollard, one end hanging taut upward, a cyan highlight dot on the rope, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 256,
+        "h": 256,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_mooring_rope.webp"
+      },
+      "placeholder": {
+        "color": "#6b5a3e",
+        "pattern": "none",
+        "scale": 1
+      },
+      "used_by": [
+        "harbor",
+        "M46"
+      ],
+      "priority": 2,
+      "batch": "B-ch5-typhoon",
+      "created": "2026-11-04T13:07:26.767Z"
+    },
+    {
+      "id": "icon_boat_departure",
+      "kind": "icon",
+      "intent": "Boat departure countdown HUD icon (M46)",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, a small cargo boat leaving a dock with a wake, over a round dial ring that is half filled in lantern red, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 256,
+        "h": 256,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_boat_departure.webp"
+      },
+      "placeholder": {
+        "color": "#E2382B",
+        "pattern": "none",
+        "scale": 1
+      },
+      "used_by": [
+        "harbor",
+        "M46"
+      ],
+      "priority": 2,
+      "batch": "B-ch5-typhoon",
+      "created": "2026-11-04T13:07:26.801Z"
+    },
+    {
+      "id": "icon_hitch_ride",
+      "kind": "icon",
+      "intent": "Hitch a ride prompt (bike basket, cart, bumper) for M42",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, a small bicycle front basket seen in 3/4 view with a tiny rat paw print on its edge and a neon cyan up arrow, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 256,
+        "h": 256,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_hitch_ride.webp"
+      },
+      "placeholder": {
+        "color": "#2EE6D6",
+        "pattern": "none",
+        "scale": 1
+      },
+      "used_by": [
+        "M42",
+        "hud"
+      ],
+      "priority": 2,
+      "batch": "B-ch5-typhoon",
+      "created": "2026-11-04T13:07:26.837Z"
+    },
+    {
+      "id": "icon_van_tail_marker",
+      "kind": "icon",
+      "intent": "Kujo van tail marker HUD icon (never lose sight)",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, a small white van silhouette inside a thin neon cyan targeting ring, with a tiny red rat-and-bar emblem blank, bold and simple, no letters, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 256,
+        "h": 256,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_van_tail_marker.webp"
+      },
+      "placeholder": {
+        "color": "#d4d6d2",
+        "pattern": "none",
+        "scale": 1
+      },
+      "used_by": [
+        "M42",
+        "hud"
+      ],
+      "priority": 2,
+      "batch": "B-ch5-typhoon",
+      "created": "2026-11-04T13:07:26.871Z"
+    },
+    {
+      "id": "backdrop_harbor_night_storm",
+      "kind": "backdrop",
+      "intent": "Harbor skyline at night in the typhoon (M44, M46)",
+      "prompt": "Distant city backdrop painting for a game skybox card, Japanese port city, layered silhouettes, painterly, no foreground, Kurohama harbor at night in a typhoon, silhouettes of tall cranes bending slightly, stacked containers, a moored cargo boat with a single warm sodium floodlight, sea spray, low dark clouds, whipping rain, no text, no letters, no watermark, landscape 1536x1024.",
+      "generate": "landscape 1536x1024",
+      "target": {
+        "w": 1536,
+        "h": 1024,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": false,
+        "out": "backdrops/backdrop_harbor_night_storm.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "harbor",
+        "M44",
+        "M46"
+      ],
+      "priority": 2,
+      "batch": "B-ch5-typhoon",
+      "created": "2026-11-04T13:07:26.905Z"
+    },
+    {
+      "id": "backdrop_harbor_day_rain",
+      "kind": "backdrop",
+      "intent": "Harbor in grey day rain (M42)",
+      "prompt": "Distant city backdrop painting for a game skybox card, Japanese port city, layered silhouettes, painterly, no foreground, Kurohama harbor on a grey rainy day, pale overcast sky, cranes and container stacks in layered cool grey silhouettes, mist over the water, desaturated and exposed, no text, no letters, no watermark, landscape 1536x1024.",
+      "generate": "landscape 1536x1024",
+      "target": {
+        "w": 1536,
+        "h": 1024,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": false,
+        "out": "backdrops/backdrop_harbor_day_rain.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "harbor",
+        "M42"
+      ],
+      "priority": 2,
+      "batch": "B-ch5-typhoon",
+      "created": "2026-11-04T13:07:26.941Z"
+    },
+    {
+      "id": "keyart_m44_jailbreak",
+      "kind": "keyart",
+      "intent": "M44 card: the mass escape from the facility",
+      "prompt": "Painted video game cover art, digital oil painting with visible confident brushstrokes, cinematic dramatic lighting, realistic proportions with slight stylization, a muted palette with one warm accent. Inside a cold white-blue industrial facility seen from rat height, rows of open wire cages and a stream of dozens of small rats, brown and grey, spilling out across a steel floor toward a lit exit. At the front a small brown street rat with sunglasses and a nicked left ear leads them looking back with a raised paw. Sprinkler water falls like silver rain. One warm sodium exit light is the only warm accent. The rat has a crisp, clearly defined silhouette. No text, letters, numbers or symbols anywhere; all signs, banners and lanterns are blank. Landscape 1536x1024.",
+      "generate": "landscape 1536x1024",
+      "target": {
+        "w": 1536,
+        "h": 1024,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": false,
+        "out": "keyart/keyart_m44_jailbreak.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "M44"
+      ],
+      "priority": 2,
+      "batch": "B-ch5-typhoon",
+      "created": "2026-11-04T13:07:26.976Z"
+    },
+    {
+      "id": "keyart_m46_typhoon_boat",
+      "kind": "keyart",
+      "intent": "M46 card: the Kujo boat in the typhoon",
+      "prompt": "Painted video game cover art, digital oil painting with visible confident brushstrokes, cinematic dramatic lighting, realistic proportions with slight stylization, a muted palette with one warm accent. A dark harbor in a typhoon at night, seen from low on a wet dock. A cargo boat rises and falls at the dock edge, thick mooring ropes taut as bowstrings. On one rope a tiny brown street rat with sunglasses and a gold chain climbs toward the deck, rain slanting almost sideways. A single sodium orange floodlight on the boat is the one warm accent, spray and foam flying. The rat has a crisp, clearly defined silhouette. No text, letters, numbers or symbols anywhere; all signs, banners and lanterns are blank. Landscape 1536x1024.",
+      "generate": "landscape 1536x1024",
+      "target": {
+        "w": 1536,
+        "h": 1024,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": false,
+        "out": "keyart/keyart_m46_typhoon_boat.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "M46"
+      ],
+      "priority": 2,
+      "batch": "B-ch5-typhoon",
+      "created": "2026-11-04T13:07:27.010Z"
+    },
+    {
+      "id": "tex_roof_concrete_storm",
+      "kind": "texture",
+      "intent": "Smooth wet concrete of the Kurosawa HQ rooftop",
+      "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, smooth grey roof concrete with a very fine sandy grain and faint hairline expansion cracks, evenly damp and darker grey, a few tiny rust stains from bolts spread evenly, even detail spread across the whole surface, no single standout feature (no one big stain, crack, rope or patch), uniform brightness edge to edge, seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": true,
+        "normalMap": true,
+        "alpha": false,
+        "out": "textures/tex_roof_concrete_storm.webp"
+      },
+      "placeholder": {
+        "color": "#4b5159",
+        "pattern": "noise",
+        "scale": 1
+      },
+      "used_by": [
+        "kurosawa_hq",
+        "M48",
+        "M49"
+      ],
+      "priority": 2,
+      "batch": "B-ch5-rooftop-finale",
+      "created": "2026-11-04T13:07:27.046Z"
+    },
+    {
+      "id": "tex_neon_panel_red_tube",
+      "kind": "texture",
+      "intent": "Red neon letter panel face of the giant rooftop sign",
+      "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, dark steel panel face with evenly spaced rows of glowing lantern red (#E2382B) neon tube segments, soft red glow bleeding evenly, no letters, no symbols, a regular rhythmic pattern of tubes only, even detail spread across the whole surface, no single standout feature (no one big stain, crack, rope or patch), uniform brightness edge to edge, seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": true,
+        "normalMap": true,
+        "alpha": false,
+        "out": "textures/tex_neon_panel_red_tube.webp"
+      },
+      "placeholder": {
+        "color": "#a02a22",
+        "pattern": "stripes",
+        "scale": 1
+      },
+      "used_by": [
+        "kurosawa_hq",
+        "M49"
+      ],
+      "priority": 2,
+      "batch": "B-ch5-rooftop-finale",
+      "created": "2026-11-04T13:07:27.081Z"
+    },
+    {
+      "id": "tex_stone_genkan",
+      "kind": "texture",
+      "intent": "Dark stone tile floor of the genkan entrance",
+      "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, dark grey-green slate stone tiles with fine pale grout lines and a faint wet sheen spread evenly, matte, even detail spread across the whole surface, no single standout feature (no one big stain, crack, rope or patch), uniform brightness edge to edge, seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": true,
+        "normalMap": true,
+        "alpha": false,
+        "out": "textures/tex_stone_genkan.webp"
+      },
+      "placeholder": {
+        "color": "#3d4540",
+        "pattern": "grid",
+        "scale": 1
+      },
+      "used_by": [
+        "kurosawa_hq",
+        "M45"
+      ],
+      "priority": 3,
+      "batch": "B-ch5-rooftop-finale",
+      "created": "2026-11-04T13:07:27.118Z"
+    },
+    {
+      "id": "tex_koi_pond_water",
+      "kind": "texture",
+      "intent": "Dark koi pond water surface",
+      "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, dark green-black pond water seen from above with soft concentric ripples spread evenly, a few tiny floating leaves and faint orange fish shadows spread evenly, even detail spread across the whole surface, no single standout feature (no one big stain, crack, rope or patch), uniform brightness edge to edge, seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": true,
+        "normalMap": true,
+        "alpha": false,
+        "out": "textures/tex_koi_pond_water.webp"
+      },
+      "placeholder": {
+        "color": "#1c2c2a",
+        "pattern": "noise",
+        "scale": 1
+      },
+      "used_by": [
+        "kurosawa_hq",
+        "M45"
+      ],
+      "priority": 3,
+      "batch": "B-ch5-rooftop-finale",
+      "created": "2026-11-04T13:07:27.157Z"
+    },
+    {
+      "id": "tex_shoji_paper",
+      "kind": "texture",
+      "intent": "Shoji sliding door paper panels",
+      "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, warm cream washi paper in a grid of thin dark wood lattice, a few faint fibre marks and a soft glow from behind, spread evenly, even detail spread across the whole surface, no single standout feature (no one big stain, crack, rope or patch), uniform brightness edge to edge, seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": true,
+        "normalMap": true,
+        "alpha": false,
+        "out": "textures/tex_shoji_paper.webp"
+      },
+      "placeholder": {
+        "color": "#d8cba8",
+        "pattern": "grid",
+        "scale": 1
+      },
+      "used_by": [
+        "kurosawa_hq",
+        "M45"
+      ],
+      "priority": 3,
+      "batch": "B-ch5-rooftop-finale",
+      "created": "2026-11-04T13:07:27.194Z"
+    },
+    {
+      "id": "tex_asphalt_washed_day",
+      "kind": "texture",
+      "intent": "Washed clean asphalt in morning light, the day after the typhoon",
+      "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, cool grey asphalt with fine aggregate, freshly rinsed and darker in patches, scattered tiny wet leaf scraps, neutral overcast morning, even detail spread across the whole surface, no single standout feature (no one big stain, crack, rope or patch), uniform brightness edge to edge, seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": true,
+        "normalMap": true,
+        "alpha": false,
+        "out": "textures/tex_asphalt_washed_day.webp"
+      },
+      "placeholder": {
+        "color": "#5f666d",
+        "pattern": "noise",
+        "scale": 1
+      },
+      "used_by": [
+        "shotengai",
+        "rooftops",
+        "M50"
+      ],
+      "priority": 3,
+      "batch": "B-ch5-rooftop-finale",
+      "created": "2026-11-04T13:07:27.230Z"
+    },
+    {
+      "id": "decal_roof_puddle_storm",
+      "kind": "decal",
+      "intent": "Rain puddle with heavy ripples on the rooftop",
+      "prompt": "Stylized hand-painted game decal, gritty Japanese urban noir, isolated element, a shallow rain puddle with many small circular ripples and a pale grey sky reflection, soft edges, top-down, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 512,
+        "h": 512,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "decals/decal_roof_puddle_storm.webp"
+      },
+      "placeholder": {
+        "color": "#3c4a56",
+        "pattern": "noise",
+        "scale": 1
+      },
+      "used_by": [
+        "kurosawa_hq",
+        "M48",
+        "M49"
+      ],
+      "priority": 2,
+      "batch": "B-ch5-rooftop-finale",
+      "created": "2026-11-04T13:07:27.265Z"
+    },
+    {
+      "id": "decal_bolt_ring_rust",
+      "kind": "decal",
+      "intent": "Rusty bolt head with a ring of rust on a steel base plate",
+      "prompt": "Stylized hand-painted game decal, gritty Japanese urban noir, isolated element, a big hex bolt head with a nut on a steel base plate and a ring of orange rust stain around it, top-down, readable and chunky, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 512,
+        "h": 512,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "decals/decal_bolt_ring_rust.webp"
+      },
+      "placeholder": {
+        "color": "#8a5a30",
+        "pattern": "none",
+        "scale": 1
+      },
+      "used_by": [
+        "kurosawa_hq",
+        "M49"
+      ],
+      "priority": 2,
+      "batch": "B-ch5-rooftop-finale",
+      "created": "2026-11-04T13:07:27.301Z"
+    },
+    {
+      "id": "decal_shiro_paw_prints_wet",
+      "kind": "decal",
+      "intent": "Wet white cat paw prints",
+      "prompt": "Stylized hand-painted game decal, gritty Japanese urban noir, isolated element, a short trail of four wet pale cat paw prints, round pads with tiny toes, slightly smeared, top-down, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 512,
+        "h": 512,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "decals/decal_shiro_paw_prints_wet.webp"
+      },
+      "placeholder": {
+        "color": "#b8c0c6",
+        "pattern": "none",
+        "scale": 1
+      },
+      "used_by": [
+        "kurosawa_hq",
+        "M48",
+        "M49"
+      ],
+      "priority": 3,
+      "batch": "B-ch5-rooftop-finale",
+      "created": "2026-11-04T13:07:27.336Z"
+    },
+    {
+      "id": "decal_white_fur_tufts",
+      "kind": "decal",
+      "intent": "White cat fur tufts",
+      "prompt": "Stylized hand-painted game decal, gritty Japanese urban noir, isolated element, a few tufts of pure white cat fur and a couple of single strands, wet and clumped, top-down, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 512,
+        "h": 512,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "decals/decal_white_fur_tufts.webp"
+      },
+      "placeholder": {
+        "color": "#e6e8ea",
+        "pattern": "none",
+        "scale": 1
+      },
+      "used_by": [
+        "kurosawa_hq",
+        "M49"
+      ],
+      "priority": 3,
+      "batch": "B-ch5-rooftop-finale",
+      "created": "2026-11-04T13:07:27.372Z"
+    },
+    {
+      "id": "decal_shide_paper_zigzag",
+      "kind": "decal",
+      "intent": "Zigzag shide paper strips at the kamidana",
+      "prompt": "Stylized hand-painted game decal, gritty Japanese urban noir, isolated element, two white zigzag folded paper shide strips hanging flat on a small dark shelf end, blank paper, top-down, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 512,
+        "h": 512,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "decals/decal_shide_paper_zigzag.webp"
+      },
+      "placeholder": {
+        "color": "#e8e0d0",
+        "pattern": "none",
+        "scale": 1
+      },
+      "used_by": [
+        "kurosawa_hq",
+        "M45"
+      ],
+      "priority": 3,
+      "batch": "B-ch5-rooftop-finale",
+      "created": "2026-11-04T13:07:27.406Z"
+    },
+    {
+      "id": "decal_koi_ripples",
+      "kind": "decal",
+      "intent": "Ripples at the edge of the koi pond",
+      "prompt": "Stylized hand-painted game decal, gritty Japanese urban noir, isolated element, a few soft concentric ripple rings on dark water with one orange-white koi tail fin breaking the surface, top-down, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 512,
+        "h": 512,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "decals/decal_koi_ripples.webp"
+      },
+      "placeholder": {
+        "color": "#23403c",
+        "pattern": "noise",
+        "scale": 1
+      },
+      "used_by": [
+        "kurosawa_hq",
+        "M45"
+      ],
+      "priority": 3,
+      "batch": "B-ch5-rooftop-finale",
+      "created": "2026-11-04T13:07:27.442Z"
+    },
+    {
+      "id": "decal_broken_umbrella",
+      "kind": "decal",
+      "intent": "Broken umbrella after the typhoon",
+      "prompt": "Stylized hand-painted game decal, gritty Japanese urban noir, isolated element, a snapped black umbrella with bent ribs and torn fabric lying flat, wet, top-down, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 512,
+        "h": 512,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "decals/decal_broken_umbrella.webp"
+      },
+      "placeholder": {
+        "color": "#1d2026",
+        "pattern": "none",
+        "scale": 1
+      },
+      "used_by": [
+        "shotengai",
+        "M50"
+      ],
+      "priority": 3,
+      "batch": "B-ch5-rooftop-finale",
+      "created": "2026-11-04T13:07:27.476Z"
+    },
+    {
+      "id": "decal_wet_leaves_morning",
+      "kind": "decal",
+      "intent": "Wet leaves and twigs after the storm",
+      "prompt": "Stylized hand-painted game decal, gritty Japanese urban noir, isolated element, a scatter of wet green-brown leaves, tiny twigs and a few pale petals, top-down, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 512,
+        "h": 512,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "decals/decal_wet_leaves_morning.webp"
+      },
+      "placeholder": {
+        "color": "#4d5a3a",
+        "pattern": "noise",
+        "scale": 1
+      },
+      "used_by": [
+        "shotengai",
+        "rooftops",
+        "M50"
+      ],
+      "priority": 3,
+      "batch": "B-ch5-rooftop-finale",
+      "created": "2026-11-04T13:07:27.510Z"
+    },
+    {
+      "id": "decal_puddle_sky_morning",
+      "kind": "decal",
+      "intent": "Puddle reflecting a pale morning sky",
+      "prompt": "Stylized hand-painted game decal, gritty Japanese urban noir, isolated element, a rounded puddle with a soft pale blue-white sky reflection and a few drifting light ripples, soft edges, top-down, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 512,
+        "h": 512,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "decals/decal_puddle_sky_morning.webp"
+      },
+      "placeholder": {
+        "color": "#b9c3cc",
+        "pattern": "noise",
+        "scale": 1
+      },
+      "used_by": [
+        "shotengai",
+        "rooftops",
+        "M50"
+      ],
+      "priority": 3,
+      "batch": "B-ch5-rooftop-finale",
+      "created": "2026-11-04T13:07:27.546Z"
+    },
+    {
+      "id": "decal_cleanup_brush_marks",
+      "kind": "decal",
+      "intent": "Wide broom sweep marks on drying ground",
+      "prompt": "Stylized hand-painted game decal, gritty Japanese urban noir, isolated element, wide parallel arced broom bristle sweep marks in a damp surface, top-down, faint, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 512,
+        "h": 512,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "decals/decal_cleanup_brush_marks.webp"
+      },
+      "placeholder": {
+        "color": "#6a7076",
+        "pattern": "stripes",
+        "scale": 1
+      },
+      "used_by": [
+        "shotengai",
+        "M50"
+      ],
+      "priority": 3,
+      "batch": "B-ch5-rooftop-finale",
+      "created": "2026-11-04T13:07:27.580Z"
+    },
+    {
+      "id": "icon_tail_hold_stamina",
+      "kind": "icon",
+      "intent": "Hold-on stamina HUD icon for the tail catch (M49 phase 3)",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, a tight loop of thin glowing thread wrapped around a white bobbed cat tail tip, with a neon cyan stamina arc around the outside that is mostly full, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 256,
+        "h": 256,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_tail_hold_stamina.webp"
+      },
+      "placeholder": {
+        "color": "#2EE6D6",
+        "pattern": "none",
+        "scale": 1
+      },
+      "used_by": [
+        "M49",
+        "hud"
+      ],
+      "priority": 2,
+      "batch": "B-ch5-rooftop-finale",
+      "created": "2026-11-04T13:07:27.614Z"
+    },
+    {
+      "id": "icon_neon_bolt",
+      "kind": "icon",
+      "intent": "Bolt to gnaw on the giant sign (M49 phase 2)",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, a large hex bolt with a rusty ring and tiny tooth marks, a lantern red glow behind it, bold and simple, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 256,
+        "h": 256,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_neon_bolt.webp"
+      },
+      "placeholder": {
+        "color": "#E2382B",
+        "pattern": "none",
+        "scale": 1
+      },
+      "used_by": [
+        "M49",
+        "kurosawa_hq"
+      ],
+      "priority": 2,
+      "batch": "B-ch5-rooftop-finale",
+      "created": "2026-11-04T13:07:27.650Z"
+    },
+    {
+      "id": "icon_haori_ginko",
+      "kind": "icon",
+      "intent": "Haori handed to Ginko at the epilogue",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, a small folded haori coat made from a silk tea bag, pale cream with a thin lantern red trim, a small bent pin beside it, blank fabric with no pattern, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 256,
+        "h": 256,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_haori_ginko.webp"
+      },
+      "placeholder": {
+        "color": "#d9b98a",
+        "pattern": "none",
+        "scale": 1
+      },
+      "used_by": [
+        "M50",
+        "den"
+      ],
+      "priority": 3,
+      "batch": "B-ch5-rooftop-finale",
+      "created": "2026-11-04T13:07:27.684Z"
+    },
+    {
+      "id": "portrait_shiro_wet",
+      "kind": "portrait",
+      "intent": "Shiro soaked on the typhoon rooftop (M49)",
+      "prompt": "Character portrait, head and shoulders bust facing slightly right, anthropomorphic animal from a Japanese neon-noir yakuza story, bold ink linework, ukiyo-e influence mixed with modern neon noir illustration, rim light in neon cyan and magenta, deep shadows, Shiro, a large pure white bobtail cat with a short bobbed tail, one notched left ear, cold pale eyes, a red leather collar with a small brass bell stuffed silent with a twist of paper, wet fur plastered flat and dripping, ears back, eyes wide and unsure for the first time, rain streaks across the frame, a cold cyan rim light from the left and a red neon glow from the right, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, portrait 1024x1536.",
+      "generate": "portrait 1024x1536",
+      "target": {
+        "w": 512,
+        "h": 768,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "portraits/portrait_shiro_wet.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "M49"
+      ],
+      "priority": 3,
+      "batch": "B-ch5-rooftop-finale",
+      "created": "2026-11-04T13:07:27.721Z"
+    },
+    {
+      "id": "portrait_tetsu_rooftop",
+      "kind": "portrait",
+      "intent": "Tetsu resolved in the rain (M49)",
+      "prompt": "Character portrait, head and shoulders bust facing slightly right, anthropomorphic animal from a Japanese neon-noir yakuza story, bold ink linework, ukiyo-e influence mixed with modern neon noir illustration, rim light in neon cyan and magenta, deep shadows, Tetsu, an old grey rat clan boss with a torn right ear, a scar across his snout, a cloudy left eye, wearing a haori made from a silk tea bag, wet and weary but standing firm, jaw set, rain running off his whiskers, a red neon glow on his cloudy eye, looking straight ahead, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, portrait 1024x1536.",
+      "generate": "portrait 1024x1536",
+      "target": {
+        "w": 512,
+        "h": 768,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "portraits/portrait_tetsu_rooftop.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "M49"
+      ],
+      "priority": 3,
+      "batch": "B-ch5-rooftop-finale",
+      "created": "2026-11-04T13:07:27.757Z"
+    },
+    {
+      "id": "portrait_ginko_oyabun",
+      "kind": "portrait",
+      "intent": "Ginko as the new oyabun, wearing the tea-bag haori (M50)",
+      "prompt": "Character portrait, head and shoulders bust facing slightly right, anthropomorphic animal from a Japanese neon-noir yakuza story, bold ink linework, ukiyo-e influence mixed with modern neon noir illustration, rim light in neon cyan and magenta, deep shadows, Ginko, a sleek silver-white female rat with a bent-pin earring and a red string bracelet, now wearing the old grey tea-bag haori on her shoulders, standing straighter, a rare faint smile, soft warm morning light on one side and a cool fill on the other, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, portrait 1024x1536.",
+      "generate": "portrait 1024x1536",
+      "target": {
+        "w": 512,
+        "h": 768,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "portraits/portrait_ginko_oyabun.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "M50"
+      ],
+      "priority": 3,
+      "batch": "B-ch5-rooftop-finale",
+      "created": "2026-11-04T13:07:27.791Z"
+    },
+    {
+      "id": "portrait_haru_wakagashira",
+      "kind": "portrait",
+      "intent": "Haru as wakagashira at the epilogue (M50)",
+      "prompt": "Character portrait, head and shoulders bust facing slightly right, anthropomorphic animal from a Japanese neon-noir yakuza story, bold ink linework, ukiyo-e influence mixed with modern neon noir illustration, rim light in neon cyan and magenta, deep shadows, a small brown street rat with a nicked left ear, round dark sunglasses, a thin gold chain around his neck and a small brass message capsule strapped to his back, a proud small grin, a red cord tied loosely round his neck, warm morning light, less cocky and more settled than in earlier portraits, round sunglasses pushed up on his head, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, portrait 1024x1536.",
+      "generate": "portrait 1024x1536",
+      "target": {
+        "w": 512,
+        "h": 768,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "portraits/portrait_haru_wakagashira.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "M50"
+      ],
+      "priority": 3,
+      "batch": "B-ch5-rooftop-finale",
+      "created": "2026-11-04T13:07:27.832Z"
+    },
+    {
+      "id": "portrait_tetsu_elder_peace",
+      "kind": "portrait",
+      "intent": "Tetsu at peace, haori given away (M50)",
+      "prompt": "Character portrait, head and shoulders bust facing slightly right, anthropomorphic animal from a Japanese neon-noir yakuza story, bold ink linework, ukiyo-e influence mixed with modern neon noir illustration, rim light in neon cyan and magenta, deep shadows, Tetsu, an old grey rat clan boss with a torn right ear, a scar across his snout, a cloudy left eye, no haori now, a plain scrap of cloth around his shoulders, relaxed and gentle, a tiny smile, warm morning light, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, portrait 1024x1536.",
+      "generate": "portrait 1024x1536",
+      "target": {
+        "w": 512,
+        "h": 768,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "portraits/portrait_tetsu_elder_peace.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "M50"
+      ],
+      "priority": 3,
+      "batch": "B-ch5-rooftop-finale",
+      "created": "2026-11-04T13:07:27.871Z"
+    },
+    {
+      "id": "portrait_human_kurosawa",
+      "kind": "portrait",
+      "intent": "Old Kurosawa, the human yakuza oyabun (M45)",
+      "prompt": "Character portrait, full-body three-quarter view standing and facing slightly right, human character from a Japanese neon-noir yakuza story, stylized not realistic, painterly noir, bold ink linework, ukiyo-e influence mixed with modern neon noir illustration, rim light in neon cyan and magenta, deep shadows, a very old man in a dark kimono with a grey haori, a deeply lined stern face, thick white eyebrows, small round dark glasses, short white hair, a worn wooden cane held in both hands, sitting-stand posture with a heavy dignified stillness, palette of charcoal, grey and a thin lantern red cord at the waist, full body visible head to shoes, no backdrop, one character only, no writing on any surface, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, portrait 1024x1536.",
+      "generate": "portrait 1024x1536",
+      "target": {
+        "w": 512,
+        "h": 768,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "portraits/portrait_human_kurosawa.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "M45",
+        "kurosawa_hq"
+      ],
+      "priority": 3,
+      "batch": "B-ch5-rooftop-finale",
+      "created": "2026-11-04T13:07:27.909Z"
+    },
+    {
+      "id": "portrait_human_yakuza_guard",
+      "kind": "portrait",
+      "intent": "Kurosawa-gumi guard (M45, M48)",
+      "prompt": "Character portrait, full-body three-quarter view standing and facing slightly right, human character from a Japanese neon-noir yakuza story, stylized not realistic, painterly noir, bold ink linework, ukiyo-e influence mixed with modern neon noir illustration, rim light in neon cyan and magenta, deep shadows, a broad-shouldered yakuza guard in a black suit, white shirt, thin dark tie, slicked back hair, dark sunglasses, a small gold lapel pin with no symbol, hands clasped in front, highly polished black shoes, palette of black, white and a little neon magenta on the rim light, full body visible head to shoes, no backdrop, one character only, no writing on any surface, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, portrait 1024x1536.",
+      "generate": "portrait 1024x1536",
+      "target": {
+        "w": 512,
+        "h": 768,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "portraits/portrait_human_yakuza_guard.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "M45",
+        "M48",
+        "kurosawa_hq"
+      ],
+      "priority": 3,
+      "batch": "B-ch5-rooftop-finale",
+      "created": "2026-11-04T13:07:27.946Z"
+    },
+    {
+      "id": "keyart_m49_save_shiro",
+      "kind": "keyart",
+      "intent": "M49 card: Haru saves Shiro from the fall",
+      "prompt": "Painted video game cover art, digital oil painting with visible confident brushstrokes, cinematic dramatic lighting, realistic proportions with slight stylization, a muted palette with one warm accent. On a typhoon rooftop edge at night seen from low, a pale white cat with a bobbed tail slips over the wet parapet and hangs by his tail, held by a single thin glowing thread pulled taut by a tiny brown street rat with sunglasses who braces with all four feet against the roof, rain slanting hard. In the background a huge red neon letter panel lies fallen and sparking. The red neon glow is the one warm accent. The rat has a crisp, clearly defined silhouette. No text, letters, numbers or symbols anywhere; all signs, banners and lanterns are blank. Landscape 1536x1024.",
+      "generate": "landscape 1536x1024",
+      "target": {
+        "w": 1536,
+        "h": 1024,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": false,
+        "out": "keyart/keyart_m49_save_shiro.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "M49"
+      ],
+      "priority": 3,
+      "batch": "B-ch5-rooftop-finale",
+      "created": "2026-11-04T13:07:27.988Z"
+    },
+    {
+      "id": "keyart_m49_shiro_leaves",
+      "kind": "keyart",
+      "intent": "M49 cutscene card: Shiro walks into the rain",
+      "prompt": "Painted video game cover art, digital oil painting with visible confident brushstrokes, cinematic dramatic lighting, realistic proportions with slight stylization, a muted palette with one warm accent. A white cat with a bobbed tail walks away on a wet rooftop into heavy rain, seen from behind and slightly low, his red collar open and loose. Behind him on the wet concrete lies a tiny brass bell with a twist of paper, and an old grey rat with a torn ear and a tiny brown rat with sunglasses stand side by side watching him go. Cool blue-black everywhere, the bell and the red collar are the two warm accents. The rat has a crisp, clearly defined silhouette. No text, letters, numbers or symbols anywhere; all signs, banners and lanterns are blank. Landscape 1536x1024.",
+      "generate": "landscape 1536x1024",
+      "target": {
+        "w": 1536,
+        "h": 1024,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": false,
+        "out": "keyart/keyart_m49_shiro_leaves.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "M49"
+      ],
+      "priority": 3,
+      "batch": "B-ch5-rooftop-finale",
+      "created": "2026-11-04T13:07:28.028Z"
+    },
+    {
+      "id": "keyart_m50_morning_courier",
+      "kind": "keyart",
+      "intent": "M50 card: first run of a new era",
+      "prompt": "Painted video game cover art, digital oil painting with visible confident brushstrokes, cinematic dramatic lighting, realistic proportions with slight stylization, a muted palette with one warm accent. Morning after the typhoon, pale clear sky, a washed shopping arcade seen from rat height with puddles shining gold, cleanup crews far off as soft shapes. A small brown street rat with sunglasses and a message capsule runs across a puddle mid stride, spray lifting, joyful. The low morning sun is the one warm accent, everything else soft and cool. The rat has a crisp, clearly defined silhouette. No text, letters, numbers or symbols anywhere; all signs, banners and lanterns are blank. Landscape 1536x1024.",
+      "generate": "landscape 1536x1024",
+      "target": {
+        "w": 1536,
+        "h": 1024,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": false,
+        "out": "keyart/keyart_m50_morning_courier.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "M50"
+      ],
+      "priority": 3,
+      "batch": "B-ch5-rooftop-finale",
+      "created": "2026-11-04T13:07:28.065Z"
+    },
+    {
+      "id": "keyart_m50_oath_ginko",
+      "kind": "keyart",
+      "intent": "M50 cutscene card: Tetsu hands his haori to Ginko",
+      "prompt": "Painted video game cover art, digital oil painting with visible confident brushstrokes, cinematic dramatic lighting, realistic proportions with slight stylization, a muted palette with one warm accent. Inside a warm small rat den lit by candle stubs and soft morning light through a grate, an old grey rat with a torn ear holds a tea-bag haori out with both paws to a sleek silver-white rat who bows her head, a small brown street rat with sunglasses stands beside them with a lump in his throat, other clan rats gather in a quiet circle. Sodium candle light is the one warm accent. The rat has a crisp, clearly defined silhouette. No text, letters, numbers or symbols anywhere; all signs, banners and lanterns are blank. Landscape 1536x1024.",
+      "generate": "landscape 1536x1024",
+      "target": {
+        "w": 1536,
+        "h": 1024,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": false,
+        "out": "keyart/keyart_m50_oath_ginko.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "M50"
+      ],
+      "priority": 3,
+      "batch": "B-ch5-rooftop-finale",
+      "created": "2026-11-04T13:07:28.105Z"
+    },
+    {
+      "id": "keyart_credits_epilogue",
+      "kind": "keyart",
+      "intent": "Credits background",
+      "prompt": "Painted video game cover art, digital oil painting with visible confident brushstrokes, cinematic dramatic lighting, realistic proportions with slight stylization, a muted palette with one warm accent. A wide quiet view of the Kurohama arcade rooftops at sunrise after the storm, seen from low on a wet roof, a small group of rats sitting in a row on a water tank edge looking out at the city, long soft shadows, pale gold sun the one warm accent. The rat has a crisp, clearly defined silhouette. No text, letters, numbers or symbols anywhere; all signs, banners and lanterns are blank. Landscape 1536x1024.",
+      "generate": "landscape 1536x1024",
+      "target": {
+        "w": 1536,
+        "h": 1024,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": false,
+        "out": "keyart/keyart_credits_epilogue.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "credits"
+      ],
+      "priority": 3,
+      "batch": "B-ch5-rooftop-finale",
+      "created": "2026-11-04T13:07:28.142Z"
+    },
+    {
+      "id": "backdrop_city_morning_washed",
+      "kind": "backdrop",
+      "intent": "Skyline the morning after the typhoon (M50)",
+      "prompt": "Distant city backdrop painting for a game skybox card, Japanese port city, layered silhouettes, painterly, no foreground, Kurohama skyline at morning after a typhoon, clear pale blue and peach sky with torn white clouds, layered cool silhouettes of buildings and cranes, mist rising, fresh and washed, no text, no letters, no watermark, landscape 1536x1024.",
+      "generate": "landscape 1536x1024",
+      "target": {
+        "w": 1536,
+        "h": 1024,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": false,
+        "out": "backdrops/backdrop_city_morning_washed.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "rooftops",
+        "shotengai",
+        "M50"
+      ],
+      "priority": 3,
+      "batch": "B-ch5-rooftop-finale",
+      "created": "2026-11-04T13:07:28.178Z"
     }
   ]
 }

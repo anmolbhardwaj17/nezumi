@@ -2052,3 +2052,13 @@ While a hold on a wheel runs, the player draws the body at the clip's turn spot 
 - Decision: `STORM_FLASH.arenaFill` 0.42 to 0.12. Why: the brighter base made the same flash gain step the display luma 0.136 at the dry ring (limit 0.15); with the final fills the step is 0.135 dry and 0.118 at the low flood (the toe of the tone curve steps more from a brighter base).
 - Decision: m40_framing leaves out samples in the first 0.75 s after a checkpoint start or a knock out respawn (P5-033 amendment); gonzo_cam's staged runs keep every sample. The objective marker fades over Gonzo's screen box as it does over Haru's. Why: the last m40_framing miss was the phase 3 marker on valve B sitting on Gonzo staggered by the wheel; fading is the marker's existing rule for the rat.
 - Decision: the boss pointer is a size up on the bottom border (name 15 px, arrow 26 px; 20 px elsewhere). Why: the P5-098 verifier found it small at 1x there over the floor's noise.
+
+- 2026-11-04 Chapter 5 art calls (from the art-director run-ahead, so P6 art is not blocked):
+  1. The giant neon sign spells 黒沢 as code-built tube geometry on the blank red panel texture (tex_neon_panel_red_tube); in M49 Shiro hangs from its 黒 letter.
+  2. New humans (hazmat facility staff, dock worker) reuse model_human_exterminator with material tints and props; no new 3D models.
+  3. Tetsu's haori is a visible cosmetic on Ginko's 3D model in M50, reusing Tetsu's haori mesh.
+  4. Typhoon Shiro gets a wet-fur material variant on the 3D cat (darker, clumped, sheen) in the typhoon rooftop only.
+  5. M44 prisoners reuse the generic rat model; Dobu-kai prisoners get the olive fur tint.
+  6. The facility is cold and clinical on purpose; it is not a style clash.
+  7. Chapter 5 key art follows the painted cover-art anchor of keyart_chapter5.
+  8. The new typhoon ambience loops are kept; the old harbor storm and rooftop wind loops stay for non-typhoon scenes.

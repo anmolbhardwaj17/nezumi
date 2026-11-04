@@ -164,7 +164,9 @@
         "M49"
       ],
       "priority": 3,
-      "created": "2026-10-06T11:00:00.000Z"
+      "created": "2026-10-06T11:00:00.000Z",
+      "batch": "B-ch5-audio-finale",
+      "promptAt": "2026-11-04T13:08:38.680Z"
     },
     {
       "id": "mus_ending",
@@ -466,6 +468,263 @@
       "used_by": [],
       "priority": 2,
       "created": "2026-11-03T09:39:26.829Z"
+    },
+    {
+      "id": "mus_ch5_sirens",
+      "desc": "Chase and escape theme for the raid on Hotaru Ramen: frantic taiko pulse, sirens-like rising synth strings, urgent plucked shamisen, high tension and fear, dark and rainy, instrumental, seamless loop.",
+      "prompt": "Chase and escape theme for the raid on Hotaru Ramen: frantic taiko pulse, sirens-like rising synth strings, urgent plucked shamisen, high tension and fear, dark and rainy, instrumental, seamless loop.",
+      "duration_s": 90,
+      "loop": true,
+      "mood": "frantic, desperate",
+      "used_by": [
+        "M41"
+      ],
+      "priority": 1,
+      "created": "2026-11-04T13:08:37.361Z",
+      "batch": "B-ch5-audio-raid",
+      "promptAt": "2026-11-04T13:08:37.399Z"
+    },
+    {
+      "id": "mus_tetsu_captured_sting",
+      "desc": "Short sad sting: one deep taiko hit, a low string swell and a lonely shakuhachi phrase falling away, with rain, instrumental, one shot, ends with a natural fade.",
+      "prompt": "Short sad sting: one deep taiko hit, a low string swell and a lonely shakuhachi phrase falling away, with rain, instrumental, one shot, ends with a natural fade.",
+      "duration_s": 12,
+      "loop": false,
+      "mood": "sorrowful, shocked",
+      "used_by": [
+        "M41"
+      ],
+      "priority": 1,
+      "created": "2026-11-04T13:08:37.435Z",
+      "batch": "B-ch5-audio-raid",
+      "promptAt": "2026-11-04T13:08:37.475Z"
+    },
+    {
+      "id": "mus_tail_the_vans",
+      "desc": "Tailing a van through the city in daylight rain: a driving but light groove, pizzicato strings, muted trumpet and a steady hand drum, playful tension, instrumental, seamless loop.",
+      "prompt": "Tailing a van through the city in daylight rain: a driving but light groove, pizzicato strings, muted trumpet and a steady hand drum, playful tension, instrumental, seamless loop.",
+      "duration_s": 90,
+      "loop": true,
+      "mood": "tense, driving",
+      "used_by": [
+        "M42"
+      ],
+      "priority": 2,
+      "created": "2026-11-04T13:08:37.511Z",
+      "batch": "B-ch5-audio-vans-facility",
+      "promptAt": "2026-11-04T13:08:37.548Z"
+    },
+    {
+      "id": "mus_stealth_kujo_facility",
+      "desc": "Cold sterile stealth music: slow sparse synth drones, glassy high pings, soft sub bass and a distant ticking pulse, clinical and unsettling with no warmth, instrumental, seamless loop.",
+      "prompt": "Cold sterile stealth music: slow sparse synth drones, glassy high pings, soft sub bass and a distant ticking pulse, clinical and unsettling with no warmth, instrumental, seamless loop.",
+      "duration_s": 120,
+      "loop": true,
+      "mood": "cold, clinical, uneasy",
+      "used_by": [
+        "M43",
+        "M44",
+        "kujo_facility"
+      ],
+      "priority": 1,
+      "created": "2026-11-04T13:08:37.584Z",
+      "batch": "B-ch5-audio-vans-facility",
+      "promptAt": "2026-11-04T13:08:37.619Z"
+    },
+    {
+      "id": "mus_facility_gas_tension_layer",
+      "desc": "Tension layer to play over cold sterile stealth music: a rising metallic shimmer and a low pulsing heartbeat bass, no melody, instrumental, seamless loop, meant to be mixed on top.",
+      "prompt": "Tension layer to play over cold sterile stealth music: a rising metallic shimmer and a low pulsing heartbeat bass, no melody, instrumental, seamless loop, meant to be mixed on top.",
+      "duration_s": 60,
+      "loop": true,
+      "mood": "rising dread",
+      "used_by": [
+        "M43"
+      ],
+      "priority": 1,
+      "created": "2026-11-04T13:08:37.653Z",
+      "batch": "B-ch5-audio-vans-facility",
+      "promptAt": "2026-11-04T13:08:37.694Z"
+    },
+    {
+      "id": "mus_jailbreak_escort",
+      "desc": "Jailbreak escape theme: fast taiko and snare, bright urgent strings, a heroic shakuhachi motif, hopeful and loud, instrumental, seamless loop.",
+      "prompt": "Jailbreak escape theme: fast taiko and snare, bright urgent strings, a heroic shakuhachi motif, hopeful and loud, instrumental, seamless loop.",
+      "duration_s": 90,
+      "loop": true,
+      "mood": "heroic, urgent",
+      "used_by": [
+        "M44"
+      ],
+      "priority": 2,
+      "created": "2026-11-04T13:08:37.731Z",
+      "batch": "B-ch5-audio-vans-facility",
+      "promptAt": "2026-11-04T13:08:37.770Z"
+    },
+    {
+      "id": "mus_ch5_typhoon_chase",
+      "desc": "Typhoon dockside chase: huge taiko ensemble, roaring low brass, driving strings and a stormy chaotic energy, climactic but not final, instrumental, seamless loop.",
+      "prompt": "Typhoon dockside chase: huge taiko ensemble, roaring low brass, driving strings and a stormy chaotic energy, climactic but not final, instrumental, seamless loop.",
+      "duration_s": 100,
+      "loop": true,
+      "mood": "stormy, desperate",
+      "used_by": [
+        "M46"
+      ],
+      "priority": 2,
+      "created": "2026-11-04T13:08:37.807Z",
+      "batch": "B-ch5-audio-typhoon",
+      "promptAt": "2026-11-04T13:08:37.846Z"
+    },
+    {
+      "id": "mus_kurosawa_hq_stealth",
+      "desc": "Quiet stealth theme in a yakuza office: slow koto plucks, soft shakuhachi, a low drum pulse and the faint tick of a shishi-odoshi, polite and dangerous, instrumental, seamless loop.",
+      "prompt": "Quiet stealth theme in a yakuza office: slow koto plucks, soft shakuhachi, a low drum pulse and the faint tick of a shishi-odoshi, polite and dangerous, instrumental, seamless loop.",
+      "duration_s": 120,
+      "loop": true,
+      "mood": "quiet, formal, tense",
+      "used_by": [
+        "M45"
+      ],
+      "priority": 3,
+      "created": "2026-11-04T13:08:37.881Z",
+      "batch": "B-ch5-audio-finale",
+      "promptAt": "2026-11-04T13:08:37.920Z"
+    },
+    {
+      "id": "mus_oath_feast_warm",
+      "desc": "The clan feast before the last night: warm jazz-tinged shamisen and soft brushed drums, a quiet bittersweet melody, cozy kitchen feeling, instrumental, seamless loop.",
+      "prompt": "The clan feast before the last night: warm jazz-tinged shamisen and soft brushed drums, a quiet bittersweet melody, cozy kitchen feeling, instrumental, seamless loop.",
+      "duration_s": 90,
+      "loop": true,
+      "mood": "warm, bittersweet",
+      "used_by": [
+        "M47"
+      ],
+      "priority": 3,
+      "created": "2026-11-04T13:08:37.957Z",
+      "batch": "B-ch5-audio-finale",
+      "promptAt": "2026-11-04T13:08:37.999Z"
+    },
+    {
+      "id": "mus_tetsu_walk",
+      "desc": "Slow solemn walk through a storm: low sustained strings, a lone shakuhachi, sparse taiko beats far away, tension without panic, instrumental, seamless loop.",
+      "prompt": "Slow solemn walk through a storm: low sustained strings, a lone shakuhachi, sparse taiko beats far away, tension without panic, instrumental, seamless loop.",
+      "duration_s": 90,
+      "loop": true,
+      "mood": "solemn, tense",
+      "used_by": [
+        "M48"
+      ],
+      "priority": 3,
+      "created": "2026-11-04T13:08:38.037Z",
+      "batch": "B-ch5-audio-finale",
+      "promptAt": "2026-11-04T13:08:38.081Z"
+    },
+    {
+      "id": "mus_boss_shiro_p1",
+      "desc": "Boss fight phase 1 against a white cat on a rooftop: cautious plucked shamisen, low taiko heartbeat and a tense shakuhachi, stalking, quiet storm wind, instrumental, seamless loop.",
+      "prompt": "Boss fight phase 1 against a white cat on a rooftop: cautious plucked shamisen, low taiko heartbeat and a tense shakuhachi, stalking, quiet storm wind, instrumental, seamless loop.",
+      "duration_s": 90,
+      "loop": true,
+      "mood": "stalking, tense",
+      "used_by": [
+        "M49"
+      ],
+      "priority": 3,
+      "created": "2026-11-04T13:08:38.123Z",
+      "batch": "B-ch5-audio-finale",
+      "promptAt": "2026-11-04T13:08:38.167Z"
+    },
+    {
+      "id": "mus_boss_shiro_p2_layer",
+      "desc": "Boss fight phase 2 layer: full taiko ensemble joins, urgent strings, gusting wind noise, more aggressive, meant to be mixed on top of the phase 1 theme, instrumental, seamless loop.",
+      "prompt": "Boss fight phase 2 layer: full taiko ensemble joins, urgent strings, gusting wind noise, more aggressive, meant to be mixed on top of the phase 1 theme, instrumental, seamless loop.",
+      "duration_s": 90,
+      "loop": true,
+      "mood": "aggressive, stormy",
+      "used_by": [
+        "M49"
+      ],
+      "priority": 3,
+      "created": "2026-11-04T13:08:38.207Z",
+      "batch": "B-ch5-audio-finale",
+      "promptAt": "2026-11-04T13:08:38.252Z"
+    },
+    {
+      "id": "mus_boss_shiro_p3_rescue",
+      "desc": "Boss fight phase 3, a rescue: the theme turns from battle to heartbreak, a sweeping string melody, a solo shakuhachi, a slow heavy taiko pulse, rising to a held note, instrumental, seamless loop.",
+      "prompt": "Boss fight phase 3, a rescue: the theme turns from battle to heartbreak, a sweeping string melody, a solo shakuhachi, a slow heavy taiko pulse, rising to a held note, instrumental, seamless loop.",
+      "duration_s": 90,
+      "loop": true,
+      "mood": "desperate, emotional",
+      "used_by": [
+        "M49"
+      ],
+      "priority": 3,
+      "created": "2026-11-04T13:08:38.288Z",
+      "batch": "B-ch5-audio-finale",
+      "promptAt": "2026-11-04T13:08:38.327Z"
+    },
+    {
+      "id": "mus_shiro_walks_away",
+      "desc": "Quiet cutscene piece after a storm: a sparse shakuhachi, soft koto, rain, a long sad resolution that fades out, instrumental, one shot.",
+      "prompt": "Quiet cutscene piece after a storm: a sparse shakuhachi, soft koto, rain, a long sad resolution that fades out, instrumental, one shot.",
+      "duration_s": 45,
+      "loop": false,
+      "mood": "quiet, forgiving",
+      "used_by": [
+        "M49"
+      ],
+      "priority": 3,
+      "created": "2026-11-04T13:08:38.363Z",
+      "batch": "B-ch5-audio-finale",
+      "promptAt": "2026-11-04T13:08:38.403Z"
+    },
+    {
+      "id": "mus_ch5_finale_sting",
+      "desc": "Short heavy finale sting: a deep taiko hit, a long string swell resolving to a warm major chord with a shakuhachi, rain fading, instrumental, one shot, ends cleanly with a natural fade.",
+      "prompt": "Short heavy finale sting: a deep taiko hit, a long string swell resolving to a warm major chord with a shakuhachi, rain fading, instrumental, one shot, ends cleanly with a natural fade.",
+      "duration_s": 12,
+      "loop": false,
+      "mood": "relieved, solemn",
+      "used_by": [
+        "M49"
+      ],
+      "priority": 3,
+      "created": "2026-11-04T13:08:38.438Z",
+      "batch": "B-ch5-audio-finale",
+      "promptAt": "2026-11-04T13:08:38.477Z"
+    },
+    {
+      "id": "mus_ginko_oyabun_ceremony",
+      "desc": "Small clan ceremony: a calm koto theme, soft low taiko, warm strings entering slowly, pride and dignity, instrumental, one shot that ends with a held chord.",
+      "prompt": "Small clan ceremony: a calm koto theme, soft low taiko, warm strings entering slowly, pride and dignity, instrumental, one shot that ends with a held chord.",
+      "duration_s": 60,
+      "loop": false,
+      "mood": "dignified, warm",
+      "used_by": [
+        "M50"
+      ],
+      "priority": 3,
+      "created": "2026-11-04T13:08:38.514Z",
+      "batch": "B-ch5-audio-finale",
+      "promptAt": "2026-11-04T13:08:38.557Z"
+    },
+    {
+      "id": "mus_epilogue_courier",
+      "desc": "Relaxed final courier run in the morning sun: a light bouncy theme on koto, upright bass and brushed drums, cheerful and carefree with a hint of nostalgia, instrumental, seamless loop.",
+      "prompt": "Relaxed final courier run in the morning sun: a light bouncy theme on koto, upright bass and brushed drums, cheerful and carefree with a hint of nostalgia, instrumental, seamless loop.",
+      "duration_s": 120,
+      "loop": true,
+      "mood": "carefree, hopeful",
+      "used_by": [
+        "M50"
+      ],
+      "priority": 3,
+      "created": "2026-11-04T13:08:38.595Z",
+      "batch": "B-ch5-audio-finale",
+      "promptAt": "2026-11-04T13:08:38.635Z"
     }
   ]
 }
