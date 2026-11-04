@@ -72,6 +72,15 @@ function arc(a: number, b: number): Vec3Tuple[] {
 const foot = (rp: (typeof RAMPS)[number]): Vec3Tuple => at(rp.rIn - FOOT_IN, rp.a, LOW_FLOOR);
 const top = (rp: (typeof RAMPS)[number]): Vec3Tuple => at(RING_WALK.r0 + TOP_OUT, rp.a, RING_WALK.top);
 
+/** P5-101: on the low ring on a ramp's line, from a little before its foot point up to where the ramp starts. */
+function inFront(p: Vec3Tuple, rp: (typeof RAMPS)[number]): boolean {
+  if (p[1] > LOW_FLOOR + 0.1) return false;
+  const { a, r } = arenaPolar(p[0], p[2]);
+  const lateral = Math.abs(r * Math.sin(a - rp.a));
+  const along = r * Math.cos(a - rp.a);
+  return lateral <= rp.w / 2 - 0.1 && along >= rp.rIn - FOOT_IN - 0.1 && along <= rp.rIn + 0.05;
+}
+
 /**
  * A straight walk on the low ring that would cross a ramp's raised part goes round its foot (its sides are steps he cannot
  * walk up).
@@ -112,7 +121,9 @@ export function arenaRoute(from: Vec3Tuple, to: Vec3Tuple): Vec3Tuple[] {
     // Already at the ramp's top (within a step of the arc): straight down it, no walk out to the walkway's middle first.
     const nearTop = a === 'walk' && flat(from, top(rp)) < 0.8;
     // On this ramp already: on along it (never back to its foot or top first).
-    const onIt = rampAt(from[0], from[2])?.id === rp.id && from[1] > LOW_FLOOR + 0.02;
+    // P5-101: also on its line between its foot point and where it starts (a wade there is too slow to get past the start
+    // between two re-plans, and a route back to the foot first turned him round for ever at r 2.9).
+    const onIt = (rampAt(from[0], from[2])?.id === rp.id && from[1] > LOW_FLOOR + 0.02) || inFront(from, rp);
     const up: Vec3Tuple[] = onIt ? [top(rp)] : [...lowLeg(from, foot(rp)), top(rp)];
     const down: Vec3Tuple[] = onIt ? [foot(rp)] : [...(nearTop ? [] : arc(pa, rp.a)), top(rp), foot(rp)];
     const pts: Vec3Tuple[] = a === 'low' ? [...up, ...arc(rp.a, pb), goal] : [...down, ...lowLeg(foot(rp), goal)];

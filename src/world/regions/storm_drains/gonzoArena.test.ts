@@ -37,6 +37,20 @@ describe('gonzoArena (P5-028)', () => {
     expect(top).toBeGreaterThan(foot);
   });
 
+  it('P5-101: between a ramp foot point and the ramp, the walk up goes straight on (never back to the foot first)', () => {
+    const rp = RAMPS[1];
+    const goal = at(6.25, rp.a / DEG, RING_WALK.top);
+    // The foot point is 0.35 m in front of the ramp (r 2.85); every spot from there up to the ramp's start heads up it.
+    for (const r of [2.85, 2.95, 3.05, 3.15]) {
+      const from = at(r, rp.a / DEG, LOW_FLOOR);
+      const route = arenaRoute(from, goal);
+      const first = route[0] as Vec3Tuple;
+      // The first waypoint is up the ramp (its top or further), never the foot behind him.
+      expect(Math.hypot(first[0] - ARENA.cx, first[2] - ARENA.cz)).toBeGreaterThan(r);
+      expect(first[1]).toBe(RING_WALK.top);
+    }
+  });
+
   it('round the walkway never through its south gap', () => {
     const r = arenaRoute(at(6.3, 60, RING_WALK.top), at(6.3, 300, RING_WALK.top));
     for (const p of r) {

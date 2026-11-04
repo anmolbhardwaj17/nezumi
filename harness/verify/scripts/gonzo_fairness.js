@@ -5,6 +5,7 @@
 // skilled 0.2 s reaction, average 0.35 s, novice 0.6 s, with more fumbles down the list.
 //   skilled  the whole fight from phase 1 (to the end, knock outs retry at the phase start): FAILS unless it wins every seed
 //            in under 300 s of mission clock; quotes how many seeds opened valve A in phase 2 (P5-100).
+//   exact    (P5-101) the skilled rules with the exact bot, and FAILS on any knock out in phase 3 (the flood start).
 //   average  the whole fight, stopped at a 4th knock out: FAILS unless it wins at least 3 of 5 seeds within 3 deaths.
 //   novice   each phase from its checkpoint (stopped at a 2nd knock out in the phase): FAILS unless, for every phase, it
 //            reaches the next checkpoint (phase 3: wins) with at most 1 death in at least 4 of 5 seeds.
@@ -184,8 +185,10 @@ if (PROFILE !== 'novice') {
   const valveA = rows.filter((r) => r.valves.includes('valve_a')).length;
   table.push(`valve A opened in ${valveA}/${rows.length} seeds`);
   if (PROFILE === 'skilled' || PROFILE === 'exact') {
-    if (wins.length !== rows.length) problems.push(`skilled won ${wins.length} of ${rows.length}`);
-    for (const r of rows) if (r.sim >= 300) problems.push(`skilled seed ${r.seed} took ${r.sim} s (want under 300)`);
+    if (wins.length !== rows.length) problems.push(`${PROFILE} won ${wins.length} of ${rows.length}`);
+    for (const r of rows) if (r.sim >= 300) problems.push(`${PROFILE} seed ${r.seed} took ${r.sim} s (want under 300)`);
+    // P5-101: the exact bot (no stamina rules) must get out of phase 3's rising flood alive: no knock out in phase 3.
+    if (PROFILE === 'exact') for (const r of rows) for (const p of r.phases) if (p.n === 3 && p.deaths > 0) problems.push(`exact seed ${r.seed}: ${p.deaths} knock outs in phase 3 (want 0)`);
     // P5-100: quoted, not enforced yet (the orchestrator's 4 of 5 is not met: a quick phase 2 ends before the wheel).
     if (PROFILE === 'skilled' && valveA < 4) note(`note: valve A opened in ${valveA} of ${rows.length} skilled seeds (P5-100 asked 4 or more)`);
   } else if (wins.length < 3) problems.push(`average won ${wins.length} of ${rows.length} within 3 deaths (want 3 or more)`);
@@ -211,6 +214,6 @@ table.push(`fairness: shortest telegraph ${minTell} s, shortest gap between stri
 if (minTell < 0.8 - 1e-6) problems.push(`a strike telegraphed only ${minTell} s`);
 if (minGap < 1.2 - 1e-6) problems.push(`two strikes ${minGap} s apart`);
 for (const l of table) note(l);
-if (problems.length) return { ok: false, log, reason: `${problems.join('; ')} | ${table.join(' | ')} | ${log.filter((l) => /log tail/.test(l)).slice(-3).join(' || ')}` };
+if (problems.length) return { ok: false, log, reason: `${problems.join('; ')} | ${table.join(' | ')} | ${log.filter((l) => /log tail/.test(l)).slice(-3).join(' || ')}${F.debug ? ` | DEBUG ${log.filter((l) => /hit context|where:/.test(l)).slice(-40).join(' || ')}` : ''}` };
 
 return { ok: true, log, summary: { profile: PROFILE, table, rows }, metrics: { profile: PROFILE, runs: rows.length } };

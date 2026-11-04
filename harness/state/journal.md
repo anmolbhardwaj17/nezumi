@@ -1883,3 +1883,5 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-04 05:10 [P5-101] start (attempt 1): Gonzo brain: stuck on the outer walkway and walking forever in the flood
 - 2026-11-04 05:34 [P5-096] done: Wheel turn pose: wheel_turn 1.2 s loop (paws hooked on the low rim, paw over paw), per-side frontAt and frontPitch, Interactable.turn on the arena valves, player stepWheelTurn draws the body up to 0.3 m to the wheel (looks only) and hops back in 0.25 s. Verifier on fb053235: read sheet_valve_turn and side, three_quarter and after stills (paws on rim, no clipping, head reads as straining), clipProbe with negative control, arena_hazards, valve_turn_seq, gonzo_fight_p3, gonzo_cam, M31 M33, 11 movement scenarios ok, 4276 tests, quick fresh.
 - 2026-11-04 05:34 [P7-144] added: Valve wheels: prompt spot closer to the wheel
+- 2026-11-04 07:53 [P5-104] added: Flake: Gonzo fight state carries between fights in one page
+- 2026-11-04 07:53 [P5-105] added: Gonzo valve B loop: the 3 s turn fits after a parry

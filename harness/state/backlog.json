@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-04T00:04:36.605Z",
+  "updated": "2026-11-04T02:23:55.834Z",
   "phases": [
     {
       "id": "P0",
@@ -15526,7 +15526,9 @@
       "kind": "bug",
       "status": "doing",
       "attempts": 1,
-      "notes": [],
+      "notes": [
+        "Scope 2026-11-04 (decisions.md): gonzo_fairness_exact's win rule moved to P5-104 and P5-105."
+      ],
       "created": "2026-11-03T20:10:31.775Z",
       "started": "2026-11-03T23:40:13.006Z"
     },
@@ -15637,6 +15639,49 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-04T00:04:36.604Z"
+    },
+    {
+      "id": "P5-104",
+      "phase": "P5",
+      "title": "Flake: Gonzo fight state carries between fights in one page",
+      "desc": "From P5-101: whole-fight exact runs depend on seed order and machine load. Seed 4's phase 1 took 20.22 s when run first but 61.43 s when run fourth in the same page. P5-100 reset FightGroup on startFight; something else still carries (brain timers, rival pool, hazards, water level, stamina, RNG, junk pickups). Find it by running the same seed first and fourth in one page and diffing traces, like gonzo_replay. TIME BOX: about 1.5 h.",
+      "accept": [
+        "A replay test: the same seed run first and fourth in one page gives identical traces, numbers quoted",
+        "gonzo_replay and gonzo_fairness skilled still pass",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+      ],
+      "deps": [
+        "P5-101"
+      ],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-04T02:23:55.755Z"
+    },
+    {
+      "id": "P5-105",
+      "phase": "P5",
+      "title": "Gonzo valve B loop: the 3 s turn fits after a parry",
+      "desc": "From P5-101: with Gonzo biting from right beside valve B, his next bite comes about 3.6 s after a parry, so the 3 s turn never fits (skilled seed 1 looped 237 s without the bot's 'step in to draw his bite' workaround; exact seed 5 lost stuck in phase 3). Give a longer rest after a parried stagger, or similar, so a player can turn valve B. Then remove the skilled bot's workaround and make gonzo_fairness_exact pass its 5/5 win rule; add it to quick.json. TIME BOX: one fix and one test round.",
+      "accept": [
+        "gonzo_fairness_exact: 5/5 wins, 0 phase 3 drowning deaths, quoted",
+        "skilled bot without the step-in workaround: 5/5 under 300 s",
+        "average and novice still pass",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+      ],
+      "deps": [
+        "P5-104"
+      ],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-04T02:23:55.795Z"
     }
   ]
 }

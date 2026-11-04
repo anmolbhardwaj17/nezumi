@@ -266,30 +266,40 @@ interface Ctx {
   dt: number;
   /** The fairness profiles (not `exact` or `helpless`): ramp routing that a swimmer can follow. */
   smart: boolean;
+  /** P5-101: the smart ramp routing for every profile while phase 3's flood is up (`floodUp`). */
+  climb: boolean;
+  /** P5-101: the bot plays on into the next phases (`GonzoBotOptions.toEnd`). */
+  toEnd: boolean;
 }
 
+/** P5-101: phase 3's flood is up or on its way up (before valve B, or the water still over a wade). */
+const floodUp = (v: BotView): boolean => v.phase === 3 && (!v.valveB || v.level > WADE);
+
 /** One decision (pure but for `mem`): what to press now. */
-export function gonzoBotTick(v: BotView, mem: BotMem, A: BotArena, profile: BotProfile, o: { swimLeg?: boolean } = {}): BotPress {
+export function gonzoBotTick(v: BotView, mem: BotMem, A: BotArena, profile: BotProfile, o: { swimLeg?: boolean; toEnd?: boolean } = {}): BotPress {
   let out = decide(v, mem, A, profile, o);
   // The fairness profiles keep a stamina reserve for the next roll (a player learns that an empty bar means no dodge) and
   // never sprint while swimming (the swim spends the bar; an empty bar in the water costs pips).
   const keep = BOT_PROFILES[profile].reserve ?? 0;
   // Phase 3's flood rising round Haru on the low ring: no sprint either, the bar is what the swim to a ramp runs on (a full bar
   // swims 16 s, a sprint empties it in a few).
-  const flooding = keep > 0 && v.phase === 3 && v.pos[1] < A.walk.top - 0.3;
+  // P5-101: the exact bot too while phase 3's flood is up (before valve B, or still over a wade): it drowned at every phase 3
+  // start of a whole fight, sprinting its bar empty on the way to a ramp.
+  const exactFlood = profile === 'exact' && floodUp(v);
+  const flooding = (keep > 0 || exactFlood) && v.phase === 3 && v.pos[1] < A.walk.top - 0.3;
   // With a hysteresis: under the reserve it walks until the bar is back to the reserve plus 0.3 (a sprint is a burst, not a
   // flicker at the reserve that never lets the bar fill).
   if (keep > 0 && v.stamina < keep) mem.tired = true;
   else if (v.stamina >= keep + 0.3) mem.tired = false;
   // Getting away from him (backing off to bait, out of the slam's ring) may still sprint: walking off he keeps up and slams.
   const away = out.why.startsWith('back off to bait') || out.why === 'out of the slam ring';
-  if (out.sprint && (flooding || (mem.tired && !away) || (keep > 0 && v.mode === 'swim'))) out = { ...out, sprint: false };
+  if (out.sprint && (flooding || (mem.tired && !away) || ((keep > 0 || exactFlood) && v.mode === 'swim'))) out = { ...out, sprint: false };
   mem.prev = out;
   mem.lastT = v.t;
   return out;
 }
 
-function decide(v: BotView, mem: BotMem, A: BotArena, profile: BotProfile, o: { swimLeg?: boolean }): BotPress {
+function decide(v: BotView, mem: BotMem, A: BotArena, profile: BotProfile, o: { swimLeg?: boolean; toEnd?: boolean }): BotPress {
   const P = BOT_PROFILES[profile];
   const me = v.pos;
   const g = v.g;
@@ -314,7 +324,7 @@ function decide(v: BotView, mem: BotMem, A: BotArena, profile: BotProfile, o: { 
   const helpless = P.helpless === true;
   const dt = mem.lastT === null ? 0 : Math.max(0, Math.min(0.25, v.t - mem.lastT));
   if (onWalk) mem.ramp = null;
-  const c: Ctx = { v, mem, A, P, me, g, dG, onWalk, polar, stick, go, swimLeg: o.swimLeg === true, dt, smart: profile !== 'exact' && profile !== 'helpless' };
+  const c: Ctx = { v, mem, A, P, me, g, dG, onWalk, polar, stick, go, swimLeg: o.swimLeg === true, dt, smart: profile !== 'exact' && profile !== 'helpless', climb: profile !== 'helpless' && floodUp(v), toEnd: o.toEnd === true };
   // P5-031: his move or stun as a cue (its seeded reaction, timing error and fumble); the grunts' windups likewise.
   const cue = CUE_ACTS.has(g.act) ? cueFor(mem, P, `g:${g.act}`, v.t - g.t) : null;
   const ready = cue === null || g.t >= cue.react;
@@ -469,7 +479,9 @@ function decide(v: BotView, mem: BotMem, A: BotArena, profile: BotProfile, o: { 
     // swim to a ramp after it (a finisher lunge spends 0.3 of the bar; a player learns the flood follows).
     const h = g.health;
     const lastBlows = v.phase === 2 && h !== undefined && h.barsLeft === 2 && h.ticks - h.perBar <= 3;
-    if (c.smart && lastBlows && v.stamina < 0.5) return { ...NONE, why: 'save stamina for the flood' };
+    // P5-101: the exact bot too when it plays on into phase 3 (it swam to a ramp on an empty bar and drowned); a checkpoint run
+    // that stops at the phase's end (gonzo_fight_p2, gonzo_cam) keeps its path.
+    if ((c.smart || (profile === 'exact' && c.toEnd)) && lastBlows && v.stamina < 0.5) return { ...NONE, why: 'save stamina for the flood' };
     if (v.act === 'none' && v.t - mem.lastAttack >= 0.3) {
       mem.lastAttack = v.t;
       return { ...NONE, attack: true, why: 'bite the stunned Gonzo' };
@@ -517,7 +529,7 @@ function arcTo(c: Ctx, target: Vec3, why: string, o: { sprint?: boolean; pass?: 
   const qt = polar(target).a;
   const dA = qt - qa;
   // Still at a ramp's top (inside the walkway's inner face): straight out onto the walkway first, never off the ramp's side.
-  if (c.smart && polar(me).r < A.walk.r0 + 0.12) return go([C[0] + Math.sin(qa) * (A.walk.r0 + 0.4), A.walk.top, C[1] + Math.cos(qa) * (A.walk.r0 + 0.4)], `${why} (off the ramp)`, { sprint: o.sprint ?? true });
+  if ((c.smart || c.climb) && polar(me).r < A.walk.r0 + 0.12) return go([C[0] + Math.sin(qa) * (A.walk.r0 + 0.4), A.walk.top, C[1] + Math.cos(qa) * (A.walk.r0 + 0.4)], `${why} (off the ramp)`, { sprint: o.sprint ?? true });
   if (Math.abs(dA) * walkR < 0.5) return go(target, why, { sprint: o.sprint ?? true, k: flat(me, target) < 0.3 ? 0.5 : 1 });
   const step = Math.sign(dA) * Math.min(Math.abs(dA), 0.28);
   let r = walkR;
@@ -564,6 +576,9 @@ function toValve(c: Ctx, id: string, label: string, at: Vec3): BotPress {
   if (!c.onWalk) {
     const near = A.ramps.reduce((b, rp) => (flat(me, rp.foot) < flat(me, b.foot) ? rp : b), A.ramps[0] as BotArena['ramps'][number]);
     if (c.smart) return upRamp(c, pickRamp(c, at), 'back up a ramp');
+    // P5-101: the exact bot in phase 3's flood: out of the water by the nearest ramp first (a far ramp nearer the valve was a
+    // 12 s swim that emptied the bar), then round the walkway.
+    if (c.climb) return upRamp(c, pickRamp(c), 'back up a ramp');
     const foot = flat(me, near.foot) > 0.4 && polar(me).r < polar(near.foot).r + 0.2;
     return go(foot ? near.foot : near.top, 'back up a ramp', { sprint: true });
   }
@@ -694,6 +709,7 @@ function phase3(c: Ctx): BotPress {
       const waited = c.smart && mem.waitFrom !== null && v.t - mem.waitFrom > 6;
       if ((between || (c.smart && dG < 1.2)) && !staggered && g.act !== 'stun' && dG < 2.4 && !waited) {
         // He stands off (pinned at the wall or a lamp stick) and never comes to bite: a step in draws it (the guard is ready).
+        // P5-101: kept. Without it skilled seed 1 looped at valve B for 237 s (his bites at the wheel never left a 3 s turn).
         if (c.smart && mem.waitFrom !== null && v.t - mem.waitFrom > 3 && g.act !== 'bite') return dG > 0.44 ? go(g.pos, 'step in to draw his bite', { k: 0.4 }) : { ...NONE, why: 'wait for his bite (close)' };
         if (dG < 0.75) return { ...NONE, move: stick(me[0] - g.pos[0], me[2] - g.pos[2], 0.25), why: 'a step back: wait for his bite' };
         return { ...NONE, why: 'wait for his bite' };
@@ -719,7 +735,7 @@ function phase3(c: Ctx): BotPress {
       sx = Math.max(C[0] - A.walk.r0 + 0.6, Math.min(C[0] + A.walk.r0 - 0.6, sx));
       return go([sx, 0, sz], 'swim in the flood');
     }
-    if (!onWalk) return c.smart ? upRamp(c, pickRamp(c), 'up out of the flood') : go(ramp.top, 'up out of the flood', { sprint: true });
+    if (!onWalk) return c.smart || c.climb ? upRamp(c, pickRamp(c), 'up out of the flood') : go(ramp.top, 'up out of the flood', { sprint: true });
     if (dG < 1.5 && !staggered) {
       const qa = polar(me).a;
       const qg = polar(g.pos).a;
@@ -933,7 +949,7 @@ export async function gonzoBot(d: AutopilotDebug, opts: GonzoBotOptions, frames:
         sinceDodge: typeof combat?.sinceDodge === 'number' && Number.isFinite(combat.sinceDodge) ? combat.sinceDodge : null,
         grunts: (rv?.rats ?? []).filter((r) => ids.has(r.id) && r.mode !== 'gone' && r.mode !== 'flee'),
       };
-      const press = p.knockedOut ? { ...NONE, why: 'out' } : gonzoBotTick(view, mem, opts.arena, profile, { swimLeg: opts.swimLeg === true });
+      const press = p.knockedOut ? { ...NONE, why: 'out' } : gonzoBotTick(view, mem, opts.arena, profile, { swimLeg: opts.swimLeg === true, toEnd: opts.toEnd === true });
       d.input('move', press.move);
       d.input('sprint', press.sprint);
       d.input('dodge', press.dodge);
