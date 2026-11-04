@@ -1905,3 +1905,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-04 13:14 [P5-105] done: Gonzo rests 1.8 s after a parried stagger (was 0.6 s), next bite 4.9 s after the parry so a 3 s turn fits; bot step-in workaround removed; gonzo_fairness_exact in quick. Verifier on 1cad76ed: exact 5/5 max 192.35 s, 0 phase 3 deaths; skilled without the workaround 5/5 max 134.7 s; average 5/5; novice every phase within 1 death; restAfterParry unit test; gonzo_cam ok.
 - 2026-11-04 13:23 mentor message mmw1tltno handled: It is the second attempt at P5-098, the boss camera proof: fixing a camera jolt in the phase 3 flood.
 - 2026-11-04 13:35 [P5-107] added: Flake: first phase 3 run in a page differs from later runs
+- 2026-11-04 13:35 [P5-107] start (attempt 1): Flake: first phase 3 run in a page differs from later runs
