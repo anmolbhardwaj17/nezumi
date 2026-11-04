@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-04T18:17:38.653Z",
+  "updated": "2026-11-04T18:41:46.723Z",
   "phases": [
     {
       "id": "P0",
@@ -13474,10 +13474,13 @@
       "agent": "builder",
       "priority": 4,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
-      "notes": [],
-      "created": "2026-10-29T09:15:36.399Z"
+      "status": "doing",
+      "attempts": 1,
+      "notes": [
+        "From P5-114: in one of 3 M38 flake runs the steam line had 'try 1 failed: stuck 0.18 m from the target at 10.63,0,6.98' near the staff door's hall side; the soft when(viaSteam) skipped the rest and the run passed. Check it in the M30 to M40 flow audit. Also ai-and-stealth.md (12028 bytes) and autopilot-and-solutions.md (12261) are over the 12 KB knowledge cap: merge pass."
+      ],
+      "created": "2026-10-29T09:15:36.399Z",
+      "started": "2026-11-04T18:41:46.722Z"
     },
     {
       "id": "P5-036",
@@ -15912,11 +15915,14 @@
       "agent": "builder",
       "priority": 4,
       "kind": "polish",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-04T14:24:29.682Z",
-      "started": "2026-11-04T17:55:50.820Z"
+      "started": "2026-11-04T17:55:50.820Z",
+      "done": "2026-11-04T18:41:46.507Z",
+      "summary": "look-and-life.md 13547 to 11994 bytes, bake GPU cost lines merged, every gotcha kept. Self-check: npm test 4327/4327.",
+      "commit": "64944225"
     },
     {
       "id": "P5-113",
@@ -15932,11 +15938,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-04T14:46:03.217Z",
-      "started": "2026-11-04T17:55:50.865Z"
+      "started": "2026-11-04T17:55:50.865Z",
+      "done": "2026-11-04T18:41:46.566Z",
+      "summary": "Shared fix instead of 246 hand edits: harness/verify/scripts/lib/sim.js marks progress whenever an until resolves and once per sim second inside frames(); browser.mjs enables it only for steps with budgets of 150 s or more; art_bench.js marks per shot; new scriptprogress.test.mjs fails on a long script that neither uses window.__sim nor marks. Self-check: a temporary 150 s budget on beat_overlap ran 302 s on 513 automatic marks; flakecheck beat_overlap, audio_regions, m11_camera_seen 3/3 at load 2; npm test 4327/4327; quick OK.",
+      "commit": "64944225"
     },
     {
       "id": "P5-114",
@@ -15952,11 +15961,14 @@
       "agent": "builder",
       "priority": 3,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-04T15:22:37.893Z",
-      "started": "2026-11-04T17:55:50.908Z"
+      "started": "2026-11-04T17:55:50.908Z",
+      "done": "2026-11-04T18:41:46.623Z",
+      "summary": "m38Routes.ts wraps each pipe goto in when(inOutflowPipe), so the gotos after the region switch are skipped. Self-check: --mission M38 ok with no pipe retry; flakecheck M38 3/3 at load 2 (231 to 238 s, pipe to drains about 11 s vs 21 s before); npm test 4327/4327.",
+      "commit": "64944225"
     },
     {
       "id": "P7-146",
