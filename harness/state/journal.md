@@ -1919,3 +1919,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-04 17:40 [P5-109] added: Flake: M38 grate wait timed out once under load
 - 2026-11-04 17:40 [P5-110] added: Flake: camera_chest script timed out once under load
 - 2026-11-04 17:46 mentor message mmw22ytjw handled: Thanks. Continuing with the arena lighting, then M40's second attempt.
+- 2026-11-04 18:23 [P5-033] start (attempt 2): M40 King of the Gutter
