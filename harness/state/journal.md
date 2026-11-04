@@ -1914,3 +1914,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-04 16:28 [P5-108] added: Storm drains arena lighting lift: no dim WARN in boss shots
 - 2026-11-04 16:29 [P5-108] start (attempt 1): Storm drains arena lighting lift: no dim WARN in boss shots
 - 2026-11-04 16:43 mentor message mmw20pxas handled: M40 built and being verified; arena lighting builder running. 13 tasks done since 01:50.
+- 2026-11-04 16:58 mentor message mmw21a23c handled: By 6am: likely M40, arena lighting, finale cutscene, VFX kit, bot clock fix and the Ch4 audit done, with the Ch4 gate running or just finished.
