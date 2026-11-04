@@ -1957,3 +1957,6 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-05 01:08 [P7-147] added: Match Gonzo and foil tooth to delivered art
 - 2026-11-05 03:55 [P5-115] added: M40 phase 2: Gonzo throws forever when no charge line
 - 2026-11-05 03:55 [P5-116] added: m04_capsule_seen: control return limit has no load margin
+- 2026-11-05 03:55 [P5-115] start (attempt 1): M40 phase 2: Gonzo throws forever when no charge line
+- 2026-11-05 03:55 [P5-116] start (attempt 1): m04_capsule_seen: control return limit has no load margin
+- 2026-11-05 04:03 mentor message mmw2p0g8f handled: No need to do anything. Do not clear now, it would stop the builder that is fixing the Chapter 4 gate. The session compacts itself and keeps going overnight; the fresh session can wait until you are back.

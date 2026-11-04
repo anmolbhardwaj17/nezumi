@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-04T22:25:29.632Z",
+  "updated": "2026-11-04T22:25:37.055Z",
   "phases": [
     {
       "id": "P0",
@@ -16027,10 +16027,11 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-11-04T22:25:29.592Z"
+      "created": "2026-11-04T22:25:29.592Z",
+      "started": "2026-11-04T22:25:37.012Z"
     },
     {
       "id": "P5-116",
@@ -16047,10 +16048,11 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-11-04T22:25:29.632Z"
+      "created": "2026-11-04T22:25:29.632Z",
+      "started": "2026-11-04T22:25:37.055Z"
     }
   ]
 }
