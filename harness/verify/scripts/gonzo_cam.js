@@ -15,6 +15,7 @@
 //   - P5-098: phase 3 plays the bot's swim leg: FAILS with no swim frames, or the water line at Haru off screen in any frame;
 //     a staged charge (Gonzo put off screen to the left, the right and behind the camera) not framed before he reaches
 //     Haru; the off screen pointer hidden in a frame or sample with Gonzo out of frame; a snap in any sim step (SNAP).
+//   - P5-098 attempt 2: a snap in the staged drop leg (Haru off the walkway's edge into phase 3's flood by the NW ramp).
 // Stills every 3 s of sim go on the contact sheets (sheet_gonzo_cam_p<n>).
 // Negative control: NEZUMI_QUERY=gonzoCamFixed=1 holds a fixed arena camera (south of the centre, up on the wall) instead:
 // the same check must fail, quoting the failing samples.
@@ -164,7 +165,7 @@ const track = {
       const at = `p${n} ${r2(now() - t0)}s`;
       for (const k of ['yaw', 'pitch', 'ndc', 'cam']) {
         if (sn[k] > snap[k].v) snap[k] = { v: sn[k], at };
-        if (sn[k] > SNAP[k] && snap.over.length < 12) snap.over.push(`${at} ${k} ${sn[k]} (plan ${JSON.stringify(p && p.rig.plan)} turn ${JSON.stringify(p && p.rig.turn)} wide ${p && p.rig.wide} arm ${p && p.rig.arm} ids ${p && p.rig.last ? p.rig.last.ids.join(';') : ''} out ${p && p.rig.last ? JSON.stringify(p.rig.last.out) : ''})`);
+        if (sn[k] > SNAP[k] && snap.over.length < 12) snap.over.push(`${at} ${k} ${sn[k]} (plan ${JSON.stringify(p && p.rig.plan)} turn ${JSON.stringify(p && p.rig.turn)} wide ${p && p.rig.wide} arm ${p && p.rig.arm} ids ${p && p.rig.last ? p.rig.last.ids.join(';') : ''} out ${p && p.rig.last ? JSON.stringify(p.rig.last.out) : ''} why ${sn.why || ''})`);
       }
     }
     if (p && p.water && p.water.swim) {
@@ -176,6 +177,61 @@ const track = {
     return p;
   },
 };
+
+// P5-098 attempt 2, the staged drop leg: phase 3's flood, Gonzo on the walkway north, Haru sprinting off the walkway's inner
+// edge by the NW ramp into the water (the loaded run's pop: the ledge drop framing cut the arm 1.6 to 1.15 m and lifted the
+// view 0.3 rad in one step), and beside the ramp's side (a lean cut as he dropped moved the camera 0.42 m). Each run's every
+// sim step goes through the no snap check. Iteration and negative control: NEZUMI_QUERY=gonzoCamOnly=drop runs only this
+// leg; with gonzoCamRaw=1 (the boss rules of attempt 2 off: the drop framing, no elevation or move rate cap) it must fail.
+const RAW = new URLSearchParams(location.search).get('gonzoCamRaw') === '1';
+const ONLY = new URLSearchParams(location.search).get('gonzoCamOnly');
+const drops = [];
+async function dropLeg() {
+  if (RAW) D.region('bossCam', { raw: true });
+  const A = D.region('arena');
+  for (const deg of [214, 216, 224, 228]) {
+    const t0 = await startAt(3);
+    const a = (deg * Math.PI) / 180;
+    const feet = [A.center[0] + 6.3 * Math.sin(a), 0.6, A.center[1] + 6.3 * Math.cos(a)];
+    const tgt = [A.center[0] + 3.6 * Math.sin(a), A.center[1] + 3.6 * Math.cos(a)];
+    const yaw = Math.atan2(A.center[0] - feet[0], A.center[1] - feet[2]);
+    D.region('gonzo', { op: 'place', at: [-12.5, 0.6, -25.6], yaw: 0 });
+    D.region('cameraPlace', { feet, yaw, camYaw: yaw });
+    await S.waitSim(1.2);
+    track.reset();
+    const over0 = snap.over.length;
+    const k0 = { cam: snap.cam, pitch: snap.pitch };
+    snap.cam = { v: 0, at: '' };
+    snap.pitch = { v: 0, at: '' };
+    D.input('sprint', true);
+    let swam = false;
+    for (let i = 0; i < 150; i++) {
+      const pp = player().pos;
+      const cy = D.region('cameraYaw') || 0;
+      const dx = tgt[0] - pp[0];
+      const dz = tgt[1] - pp[2];
+      const L = Math.hypot(dx, dz);
+      D.input('move', L < 0.2 ? [0, 0] : [(dx / L) * -Math.cos(cy) + (dz / L) * Math.sin(cy), (dx / L) * Math.sin(cy) + (dz / L) * Math.cos(cy)]);
+      await S.frames(1);
+      track.frame('d', t0);
+      if (player().mode === 'swim') swam = true;
+    }
+    D.input('move', [0, 0]);
+    D.input('sprint', false);
+    drops.push({ deg, swam, cam: snap.cam.v, pitch: snap.pitch.v, over: snap.over.length - over0, end: r2(player().pos) });
+    if (k0.cam.v > snap.cam.v) snap.cam = k0.cam;
+    if (k0.pitch.v > snap.pitch.v) snap.pitch = k0.pitch;
+    D.region('gonzo', { op: 'brain', on: false });
+  }
+  if (RAW) D.region('bossCam', { raw: false });
+  note(`drop leg ${JSON.stringify(drops)}`);
+}
+if (ONLY === 'drop') {
+  await dropLeg();
+  const bad = drops.filter((d) => !d.swam);
+  if (snap.over.length || bad.length) throw new Error(`${RAW ? 'NEGATIVE CONTROL (gonzoCamRaw): ' : ''}drop leg: ${snap.over.length} snaps over ${JSON.stringify(SNAP)}${bad.length ? `, ${bad.length} runs never swam` : ''}: ${snap.over.slice(0, 6).join(' | ')} || ${JSON.stringify(drops)}`);
+  return { ok: true, log, summary: { drops, snap, sheets: [] }, metrics: { snapCam: snap.cam.v, snapPitch: snap.pitch.v } };
+}
 
 const phases = [];
 await D.gonzoBot({ phase: 1, arena: botArena(), timeout: 0 });
@@ -314,6 +370,7 @@ for (const [label, bearing] of [['left', -1.9], ['right', 1.9], ['behind', 2.75]
   D.region('gonzo', { op: 'brain', on: false });
 }
 if (FIXED) D.region('bossCam', { fixed: false });
+await dropLeg();
 
 // ---- The checks over every sample.
 const per = {};
@@ -363,6 +420,7 @@ const summary = {
   water: { n: waterS.n, out: waterS.out.length, first: waterS.out.slice(0, 6) },
   waterFrames: waterF,
   snap: { ...snap, limits: SNAP },
+  drops,
   staged,
   pointer: pointerS,
   gem,

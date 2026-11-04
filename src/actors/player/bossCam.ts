@@ -81,6 +81,13 @@ export const BOSS_CAM = {
   viewTauOut: 0.07,
   /** P5-098: the most the eased view turn moves (rad/s, yaw and pitch each): no whip on a new plan (Haru's hold is apart). */
   turnRate: 3.0,
+  /** P5-098 attempt 2: the orbit elevation moves toward a new plan's at most this fast (rad/s): a plan's 0.95 to 0.45 swap pitched the view 0.15 rad in one step. */
+  elevRate: 2.4,
+  /**
+   * P5-098 attempt 2: the camera moves at most this fast (m/s) in a boss fight, through free space with a clear line to the
+   * pivot (else at once): a lean or arm cut as Haru drops off the walkway into the flood moved it 0.3 to 0.42 m in one step.
+   */
+  moveRate: 10,
   /** P5-098: a lean cut short by a wall eases back out over this (s) in a boss fight, never at once. */
   leanOut: 0.25,
   /** P5-098: a lean cut short eases in over this (s) while the eased pivot is still in free space. */
@@ -140,8 +147,12 @@ export const BOSS_CAM = {
   ] as readonly NdcBox[],
 } as const;
 
-/** P5-029 debug: `off` turns the boss framing off (the plain fight camera; region('bossCam', {off: true})). */
-export const bossCamDebug = { off: false };
+/**
+ * P5-029 debug: `off` turns the boss framing off (the plain fight camera; region('bossCam', {off: true})). P5-098 attempt 2:
+ * `raw` drops the boss fight's no ledge drop framing, elevation rate and move rate rules (the negative control of gonzo_cam's
+ * staged drop leg: NEZUMI_QUERY=gonzoCamOnly=drop&gonzoCamRaw=1 must fail).
+ */
+export const bossCamDebug = { off: false, raw: false };
 
 const wrap = (d: number): number => {
   let a = (d + Math.PI) % (Math.PI * 2);

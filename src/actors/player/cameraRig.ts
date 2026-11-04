@@ -548,14 +548,19 @@ export class CameraRig {
    * take. A settle (`fresh`, Haru placed) starts it again.
    */
   private bossSnapPrev: { yaw: number; pitch: number; x: number; y: number; z: number; nx: number; ny: number } | null = null;
-  private bossSnap = { steps: 0, yaw: 0, pitch: 0, cam: 0, ndc: 0 };
+  private bossSnap = { steps: 0, yaw: 0, pitch: 0, cam: 0, ndc: 0, why: '' };
+  /** P5-098 diagnosis: the rig's state behind the last step (arm, lift, ledge drop, view turn, pivot), kept for the worst step. */
+  private bossSnapState: number[] = [];
+  /** P5-098 attempt 2: scratch for the boss move cap, and the steps it held the camera back (probe). */
+  private readonly bossMv = new THREE.Vector3();
+  private bossHeld = 0;
   private sqS = 0;
   /** P5-029 probe: the boss framing's weight, its plan and the last view turn. */
-  get bossInfo(): { on: number; plan: BossPlan | null; turn: [number, number]; last: { out: number[]; hud: number[]; ids: string[] } | null; cam: number[]; view: number[]; arm: number; lift: number; wide: number; sq: number } {
+  get bossInfo(): { on: number; plan: BossPlan | null; turn: [number, number]; last: { out: number[]; hud: number[]; ids: string[] } | null; cam: number[]; view: number[]; arm: number; lift: number; wide: number; sq: number; drop: number; held: number } {
     const r = (v: number): number => Math.round(v * 1000) / 1000;
     const p = this.bossPlan;
     const e = new THREE.Euler().setFromQuaternion(this.state.quaternion, 'YXZ');
-    return { on: r(this.bossS), plan: p ? { yaw: r(p.yaw), elev: r(p.elev), arm: r(p.arm), sx: r(p.sx), sz: r(p.sz), cost: r(p.cost), loss: r(p.loss) } : null, turn: [r(this.bossDy), r(this.bossDp)], last: this.bossLast, cam: [this.state.position.x, this.state.position.y, this.state.position.z].map(r), view: [r(e.y), r(e.x)], arm: r(this.length), lift: r(this.lift), wide: r(this.bossWide), sq: r(this.sqS) };
+    return { on: r(this.bossS), plan: p ? { yaw: r(p.yaw), elev: r(p.elev), arm: r(p.arm), sx: r(p.sx), sz: r(p.sz), cost: r(p.cost), loss: r(p.loss) } : null, turn: [r(this.bossDy), r(this.bossDp)], last: this.bossLast, cam: [this.state.position.x, this.state.position.y, this.state.position.z].map(r), view: [r(e.y), r(e.x)], arm: r(this.length), lift: r(this.lift), wide: r(this.bossWide), sq: r(this.sqS), drop: r(this.dropS), held: this.bossHeld };
   }
   /** Hard landing shake (P2-058): strength (0 to 1) and its age (s); a small rotation jitter, never a move into a wall. */
   private shakeK = 0;
@@ -1677,7 +1682,15 @@ export class CameraRig {
     const orbitPitch0 = orbitPitchB + (this.guidePitch - orbitPitchB) * this.guideS;
     const pitchGoal = orbitPitch0 * (1 - sq) + CAMERA.tunnel.pitch * sq + CAMERA.rear.pitch * rear;
     // P4-055: the hide peek's elevation wins over the tunnel framing's too (its plan was judged in the pocket).
-    this.sPitch = this.peekCut ? this.peekElev : approach(this.sPitch, pitchGoal + (this.peekElev - pitchGoal) * this.peekW, step, CAMERA.tau.orbit);
+    {
+      const was = this.sPitch;
+      this.sPitch = this.peekCut ? this.peekElev : approach(this.sPitch, pitchGoal + (this.peekElev - pitchGoal) * this.peekW, step, CAMERA.tau.orbit);
+      // P5-098 attempt 2: in a boss fight the elevation swings to a new plan's at a capped rate (as the orbit yaw does).
+      if (this.bossS > 0.02 && !this.fresh && !this.peekCut && !bossCamDebug.raw) {
+        const cap = BOSS_CAM.elevRate * step;
+        this.sPitch = was + Math.max(-cap, Math.min(cap, this.sPitch - was));
+      }
+    }
 
     const off = this.shot?.pivotOffset;
     // Behind the shoulder in tunnels: the pivot moves to the view's right (-cos yaw, sin yaw), so the rat sits a little left.
@@ -1971,7 +1984,9 @@ export class CameraRig {
     // Ledge drop (CAMERA.drop): on when the rat drops below the support it left with the normal arm blocked; off once
     // the normal arm is clear (the rat walked on, or the player turned the camera to open space) or in a framing of its
     // own (hide, squeeze, tunnel, cutscene, climbing).
-    const dropAllowed = !!m && m.free && !this.shot && hide < 0.02 && sq < 0.05;
+    // P5-098: none in a boss fight (the plan holds the arm and the elevation; Haru off the walkway into the flood cut the arm
+    // 1.6 to 1.15 m and lifted the view 0.27 rad in one step).
+    const dropAllowed = !!m && m.free && !this.shot && hide < 0.02 && sq < 0.05 && (this.bossS < 0.5 || bossCamDebug.raw);
     // Where the dropping rat's pivot will be on the way down (CAMERA.drop.path), so the camera starts to rise before the
     // pivot passes the edge rather than after the arm is already cut short.
     const path = m && !m.supported && this.deadzone.dropping && dropAllowed ? this.fallPath(input.feet, m, yOff) : 0;
@@ -2340,6 +2355,24 @@ export class CameraRig {
     }
     this.peekPrev.copy(s.position);
     this.peekPrevOk = true;
+    // P5-098 attempt 2: in a boss fight the camera moves at most `BOSS_CAM.moveRate` m/s, straight toward the rig's spot through
+    // free space with a clear line to the pivot (a lean or arm cut as Haru dropped off the walkway popped it 0.3 to 0.42 m in a
+    // step). Where that is not free it goes at once. The view keeps the arm's direction; the boss view turn frames from here.
+    if (this.bossS > 0.02 && !this.fresh && this.peekW <= 0.02 && !bossCamDebug.raw && this.probe.sphereTouchesWorld) {
+      const v = this.bossMv.copy(s.position).sub(this.prev.position);
+      const d = v.length();
+      const max = BOSS_CAM.moveRate * step;
+      if (d > max && max > 0) {
+        v.multiplyScalar(1 / d);
+        const c = this.dropV.copy(this.prev.position).addScaledVector(v, max);
+        const to = this.dropD.copy(c).sub(this.pivot);
+        const L = to.length();
+        if (L > 1e-3 && !this.probe.sphereTouchesWorld(c, radius) && this.probe.castSphere(this.prev.position, v, max, radius * 0.5) === null && this.probe.castSphere(this.pivot, to.multiplyScalar(1 / L), L, 0.01) === null) {
+          s.position.copy(c);
+          this.bossHeld++;
+        }
+      }
+    }
 
     // View: look at the pivot (down by `elevation`), then tilt up so the world towers.
     this.subtitleHold = this.subtitleOn ? CAMERA.subtitleHold : Math.max(0, this.subtitleHold - step);
@@ -2638,18 +2671,27 @@ export class CameraRig {
     if (!p) return;
     const S = this.bossSnap;
     S.steps++;
+    const mv = Math.hypot(cur.x - p.x, cur.y - p.y, cur.z - p.z);
+    const dp = cur.pitch - p.pitch;
+    const st = [this.length, this.lift, this.dropS, this.bossDy, this.bossDp, this.pivot.x, this.pivot.y, this.pivot.z, feet.y, this.bossWide, this.sYaw, this.sPitch];
+    if ((mv > 0.08 || Math.abs(dp) > 0.05) && (mv > S.cam || Math.abs(dp) > S.pitch)) {
+      const r = (v: number): number => Math.round(v * 1000) / 1000;
+      const f = (a: number[]): string => `arm ${r(a[0] ?? 0)} lift ${r(a[1] ?? 0)} drop ${r(a[2] ?? 0)} turn ${r(a[3] ?? 0)},${r(a[4] ?? 0)} pivot ${a.slice(5, 8).map(r).join(',')} feet y ${r(a[8] ?? 0)} wide ${r(a[9] ?? 0)} orbit ${r(a[10] ?? 0)},${r(a[11] ?? 0)}`;
+      S.why = `${r(mv)} m ${r(dp)} rad: ${f(this.bossSnapState)} -> ${f(st)}`;
+    }
+    this.bossSnapState = st;
     S.yaw = Math.max(S.yaw, Math.abs(wrapAngle(cur.yaw - p.yaw)));
-    S.pitch = Math.max(S.pitch, Math.abs(cur.pitch - p.pitch));
-    S.cam = Math.max(S.cam, Math.hypot(cur.x - p.x, cur.y - p.y, cur.z - p.z));
+    S.pitch = Math.max(S.pitch, Math.abs(dp));
+    S.cam = Math.max(S.cam, mv);
     if (b) S.ndc = Math.max(S.ndc, Math.hypot(cur.nx - p.nx, cur.ny - p.ny));
   }
 
   /** P5-098 probe: the no snap record's maxima since the last take (per sim step), then a fresh record. */
-  takeBossSnap(): { steps: number; yaw: number; pitch: number; cam: number; ndc: number } {
+  takeBossSnap(): { steps: number; yaw: number; pitch: number; cam: number; ndc: number; why: string } {
     const r = (v: number): number => Math.round(v * 10000) / 10000;
     const S = this.bossSnap;
-    const out = { steps: S.steps, yaw: r(S.yaw), pitch: r(S.pitch), cam: r(S.cam), ndc: r(S.ndc) };
-    this.bossSnap = { steps: 0, yaw: 0, pitch: 0, cam: 0, ndc: 0 };
+    const out = { steps: S.steps, yaw: r(S.yaw), pitch: r(S.pitch), cam: r(S.cam), ndc: r(S.ndc), why: S.why };
+    this.bossSnap = { steps: 0, yaw: 0, pitch: 0, cam: 0, ndc: 0, why: '' };
     return out;
   }
 
