@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-04T14:12:29.374Z",
+  "updated": "2026-11-04T14:24:29.683Z",
   "phases": [
     {
       "id": "P0",
@@ -15864,11 +15864,32 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-04T14:02:51.391Z",
-      "started": "2026-11-04T14:02:51.439Z"
+      "started": "2026-11-04T14:02:51.439Z",
+      "done": "2026-11-04T14:24:29.624Z",
+      "summary": "24 Chapter 5 sfx ids get placeholder rules in sfxSynth (route diff: only the 24 blip ids changed), assets:sync, 48 materials rows, 10 portrait variants and 3 backdrop looks wired, p5030 and p5059 look_proof sets turned into sheets (tracked 41.0 to 35.1 MB), autopilot knowledge trimmed to 11993 bytes. Self-check: typecheck ok, npm test 468 files 4302/4302, builder quick OK 42 scenarios 0 console errors.",
+      "commit": "e14972e6"
+    },
+    {
+      "id": "P5-112",
+      "phase": "P5",
+      "title": "Trim look-and-life.md under the 12 KB cap",
+      "desc": "From P5-111: harness/state/knowledge/look-and-life.md is 12.9 KB, over its 12 KB cap. Merge lines, keep every gotcha.",
+      "accept": [
+        "file under 12 KB",
+        "npm test passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 4,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-04T14:24:29.682Z"
     }
   ]
 }
