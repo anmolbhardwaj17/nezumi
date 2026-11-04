@@ -1924,3 +1924,5 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-04 18:52 mentor message mmw25csay handled: Thanks. The art-reviewer checks each upload as it arrives.
 - 2026-11-04 19:01 [P5-109] start (attempt 1): Flake: M38 grate wait timed out once under load
 - 2026-11-04 19:01 mentor message mmw25nv34 handled: Yes. Verifier is checking lighting and M40; starting the M38 flake fix builder now.
+- 2026-11-04 19:32 [P5-111] added: Fix tests broken by the Chapter 5 asset requests and the look_proof size
+- 2026-11-04 19:32 [P5-111] start (attempt 1): Fix tests broken by the Chapter 5 asset requests and the look_proof size
