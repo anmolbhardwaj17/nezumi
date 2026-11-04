@@ -5912,7 +5912,7 @@ export class RegionRuntime {
         });
       }
       if (a['op'] === 'remove') return removeBake(built.root);
-      if (a['op'] === 'shader') return setBakeShader(built.root, a['on'] !== false);
+      if (a['op'] === 'shader') return setBakeShader(built.root, a['on'] !== false, String(a['match'] ?? ''));
       if (a['op'] === 'reapply') return reapplyBake(built.root).then((st) => st?.state ?? null);
       if (a['op'] === 'swap') return swapBakeGeometry(built.root, String(a['match'] ?? ''), a['original'] !== false);
       if (a['op'] === 'meshes') return bakeMeshStats(built.root, this.world?.camera ?? null);

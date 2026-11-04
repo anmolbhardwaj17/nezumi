@@ -165,11 +165,21 @@ export function swapBakeGeometry(root: THREE.Object3D, match: string, original: 
   return out;
 }
 
-/** Debug A/B (`{op: 'shader', on}`, needs `?bakeab=1`): only the material patch off or on, the split geometry kept. */
-export function setBakeShader(root: THREE.Object3D, on: boolean): boolean {
+/**
+ * Debug A/B (`{op: 'shader', on, match}`, needs `?bakeab=1`): only the material patch off or on, the split geometry kept.
+ * With `match` (P5-059; `a|b` for several), only the materials of the targets whose name holds it (where the cost is).
+ */
+export function setBakeShader(root: THREE.Object3D, on: boolean, match = ''): boolean {
   const r = statuses.get(root)?.restore;
   if (!r) return false;
+  let only: Set<THREE.Material> | null = null;
+  if (match) {
+    only = new Set();
+    const parts = match.split('|');
+    for (const { mesh } of r.geos) if (parts.some((p) => mesh.name.includes(p))) for (const x of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) only.add(x);
+  }
   for (const m of r.mats) {
+    if (only && !only.has(m)) continue;
     m.userData['bakeOff'] = !on;
     m.needsUpdate = true;
   }
