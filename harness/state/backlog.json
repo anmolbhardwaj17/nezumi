@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-04T18:41:46.723Z",
+  "updated": "2026-11-04T19:18:18.047Z",
   "phases": [
     {
       "id": "P0",
@@ -15613,7 +15613,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "From P5-102 verifier: in m33_gate_cue.png the ground ring is faint and mostly hidden behind the ledge lip from the grate."
+        "From P5-102 verifier: in m33_gate_cue.png the ground ring is faint and mostly hidden behind the ledge lip from the grate.",
+        "From P5-035: in cp_M38_drains_back.png the 'Knocked out' toast overlaps the end of the tracker's hint text (the shared caught-flow toast layout)."
       ],
       "created": "2026-11-03T20:46:00.767Z"
     },
