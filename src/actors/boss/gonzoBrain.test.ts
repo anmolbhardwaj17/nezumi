@@ -37,14 +37,20 @@ interface Lab {
   run(sec: number, each?: () => void): void;
 }
 
-function makeLab(o: { guard?: () => 'none' | 'block' | 'perfect'; group?: FightGroup; haru?: Vec3Tuple } = {}): Lab {
+function makeLab(
+  o: { guard?: () => 'none' | 'block' | 'perfect'; group?: FightGroup; haru?: Vec3Tuple; half?: number; extra?: Array<[Vec3Tuple, Vec3Tuple]> } = {},
+): Lab {
   const physics = new PhysicsWorld();
+  // A walled room `half` m each way (default 3: the 6 m room), plus any `extra` boxes (a junk pile in the way).
+  const h = o.half ?? 3;
+  const e = h + 1;
   physics.addStatics([
-    boxFromBounds([-4, -0.2, -4], [4, 0, 4]),
-    boxFromBounds([-4, 0, 3.0], [4, 1, 4]),
-    boxFromBounds([-4, 0, -4], [4, 1, -3.0]),
-    boxFromBounds([3.0, 0, -4], [4, 1, 4]),
-    boxFromBounds([-4, 0, -4], [-3.0, 1, 4]),
+    boxFromBounds([-e, -0.2, -e], [e, 0, e]),
+    boxFromBounds([-e, 0, h], [e, 1, e]),
+    boxFromBounds([-e, 0, -e], [e, 1, -h]),
+    boxFromBounds([h, 0, -e], [e, 1, e]),
+    boxFromBounds([-e, 0, -e], [-h, 1, e]),
+    ...(o.extra ?? []).map(([lo, hi]) => boxFromBounds(lo, hi)),
   ]);
   physics.step();
   const bus = new EventBus<GameEvents>();
@@ -67,7 +73,7 @@ function makeLab(o: { guard?: () => 'none' | 'block' | 'perfect'; group?: FightG
       guard: () => o.guard?.() ?? 'none',
     },
   );
-  const arena = flatArena({ cx: 0, cz: 0, r: 2.95 });
+  const arena = flatArena({ cx: 0, cz: 0, r: h - 0.05 });
   const group = o.group ?? new FightGroup(GONZO_GROUP);
   const summons: ArenaPose[][] = [];
   const resets: ArenaPose[] = [];
@@ -253,6 +259,47 @@ describe('GonzoBrain (P5-028)', () => {
     expect(missionOf(lab, 'junk_throw').length).toBeGreaterThan(0);
     lab.g.dispose();
   });
+
+  // P5-115: Haru where no charge line fits (the wall behind him out of reach, or a junk pile on the line): Gonzo threw for
+  // ever and phase 2 never ended. Now at most `throwsInRow` throws, then he walks to a line with a wall in reach and charges.
+  for (const c of [
+    { name: 'the wall behind Haru out of reach (a 12 m room)', half: 6, haru: [2.5, 0, 1.0] as Vec3Tuple, extra: [] as Array<[Vec3Tuple, Vec3Tuple]> },
+    { name: 'a junk pile on the straight line', half: 3, haru: [0, 0, 1.6] as Vec3Tuple, extra: [[[-0.35, 0, 0.1], [0.35, 0.25, 0.4]]] as Array<[Vec3Tuple, Vec3Tuple]> },
+  ]) {
+    it(`P5-115 phase 2, no charge line from his place (${c.name}): he charges within ${GONZO_BRAIN.throwsInRow} throws and a wall stuns him`, () => {
+      expect(GONZO_BRAIN.throwsInRow).toBeLessThanOrEqual(3);
+      const lab = makeLab({ haru: c.haru, half: c.half, extra: c.extra });
+      lab.brain.start(2);
+      // At the phase start no charge line fits from where he stands (the case under test).
+      const me = lab.g.feet;
+      const d = Math.hypot(c.haru[0] - me[0], c.haru[2] - me[2]);
+      const line = lab.g.chargeLength(Math.atan2(c.haru[0] - me[0], c.haru[2] - me[2]));
+      expect(d).toBeGreaterThanOrEqual(GONZO_BRAIN.throwFrom);
+      expect(d).toBeLessThanOrEqual(GONZO_BRAIN.throwTo);
+      expect(line > d - GONZO.nose && line < GONZO.charge.maxDist - 0.05).toBe(false);
+      let stunned = false;
+      lab.run(40, () => {
+        if (lab.g.currentAct === 'stun') stunned = true;
+      });
+      const moves = of(lab, 'gonzo:act')
+        .map((e) => e.data as { act: string; phase: string })
+        .filter((a) => a.phase === 'tell')
+        .map((a) => a.act);
+      const first = moves.indexOf('charge');
+      expect(first, `moves ${moves.join(' ')}`).toBeGreaterThan(0);
+      const throwsBefore = moves.slice(0, first).filter((m) => m === 'throw').length;
+      expect(throwsBefore).toBeLessThanOrEqual(GONZO_BRAIN.throwsInRow);
+      // He never throws more than `throwsInRow` in a row the whole time.
+      let row = 0;
+      for (const m of moves) {
+        row = m === 'throw' ? row + 1 : m === 'roar' ? row : 0;
+        expect(row).toBeLessThanOrEqual(GONZO_BRAIN.throwsInRow);
+      }
+      expect(stunned).toBe(true);
+      expect(lab.brain.info().log.some((l) => l.kind === 'charge_spot')).toBe(true);
+      lab.g.dispose();
+    });
+  }
 
   it('bar 2 gone: phase 3 (boss:phase 3, arena:phase 3); his bite is the parry cue; a perfect block staggers him 2.0 s; only the slam ends it', () => {
     let guard: 'none' | 'perfect' = 'none';

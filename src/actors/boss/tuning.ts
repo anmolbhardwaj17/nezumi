@@ -129,6 +129,13 @@ export const GONZO_BRAIN = {
   throwTo: 5.0,
   throwShare: 0.55,
   /**
+   * P5-115: at most this many throws in a row on the low ring; then he stops throwing until he has charged or slammed: he
+   * walks to a spot `chargeStand` m off Haru with a wall in reach behind him (or closes in to slam when there is none).
+   * Without it a Haru standing where no charge line fits was pelted for ever and phase 2 never ended.
+   */
+  throwsInRow: 3,
+  chargeStand: [2.2, 1.7, 2.8] as const,
+  /**
    * Phase 2: the grunts he roars in (P3-014 rules; one token with him). P5-100: 2 (was 3), at the NE and NW ramp tops, away
    * from valve A; each stands there `gruntHold` s (the stare down, `RivalSpec.hold`) before it comes down. Valve A's flood
    * sends them off (they do not fight in the water): the window to turn it before they come.

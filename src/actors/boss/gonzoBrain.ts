@@ -99,6 +99,10 @@ export class GonzoBrain {
   private summonAt = -99;
   /** P5-100: when he last threw at Haru up on the walkway (brain clock). */
   private walkThrowAt = Number.NEGATIVE_INFINITY;
+  /** P5-115: his throws on the low ring since his last charge or slam (`GONZO_BRAIN.throwsInRow` at most). */
+  private lowThrows = 0;
+  /** P5-115: the spot with a charge line at Haru he walks to once he is out of throws, and when it was picked. */
+  private chargeSpot: { at: Vec3Tuple | null; foe: Vec3Tuple; t: number } | null = null;
   private readonly starts = new Map<number, PhaseStart>();
   private nextPhase: 2 | 3 = 2;
   private outcome: 'won' | null = null;
@@ -242,6 +246,8 @@ export class GonzoBrain {
   }
 
   private clearMoves(): void {
+    this.lowThrows = 0;
+    this.chargeSpot = null;
     this.route = [];
     this.goal = null;
     this.stuckFrom = null;
@@ -488,6 +494,10 @@ export class GonzoBrain {
     }
     this.holding = move;
     this.picks++;
+    if (move !== 'throw' && move !== 'roar') {
+      this.lowThrows = 0;
+      this.chargeSpot = null;
+    }
     this.route = [];
     this.goal = null;
     const c = g.info().charge;
@@ -627,13 +637,26 @@ export class GonzoBrain {
     const level = Math.abs(f.pos[1] - me[1]) < 0.12;
     if (hers === 'low' || (hers === 'ramp' && level)) {
       if (d <= B.slamWithin && this.tryMove('slam')) return;
-      const throwOk = this.phase === 2 && d >= B.throwFrom && d <= B.throwTo;
+      // P5-115: out of throws (`throwsInRow` since his last charge or slam): no more junk until he has charged.
+      const throwOk = this.phase === 2 && d >= B.throwFrom && d <= B.throwTo && this.lowThrows < B.throwsInRow;
       // He charges at Haru with a wall behind him in reach (a run that would only skid out is not worth it to him).
       // The line must also reach Haru (not a wall between them).
       const line = d >= B.chargeFrom && d <= B.chargeTo ? g.chargeLength(Math.atan2(f.pos[0] - me[0], f.pos[2] - me[2])) : 0;
       const chargeOk = line > d - GONZO.nose && line < GONZO.charge.maxDist - 0.05;
-      if (throwOk && (!chargeOk || this.rand(2, 0, 1) < B.throwShare) && this.tryMove('throw', { to: [...f.pos] })) return;
+      if (throwOk && (!chargeOk || this.rand(2, 0, 1) < B.throwShare) && this.tryMove('throw', { to: [...f.pos] })) {
+        this.lowThrows++;
+        return;
+      }
       if (chargeOk && this.tryMove('charge')) return;
+      if (!chargeOk && this.phase === 2) {
+        // P5-115: phase 2 with no charge line from here: between throws (and once out of them) he walks round to a spot that
+        // has one (a wall in reach behind Haru) rather than straight in, so a Haru who keeps his distance still gets a charge.
+        const spot = this.findChargeSpot(f);
+        if (spot) {
+          if (this.goTo(spot, dt, 0.08) && g.currentAct === 'walk') g.idle();
+          return;
+        }
+      }
       // No move fits (or no wall behind Haru): he closes in (the slam, or a line with a wall in reach).
       if (d > B.slamWithin - 0.05) this.goTo(f.pos, dt, B.slamWithin - 0.15);
       else if (g.currentAct === 'walk') g.idle();
@@ -645,6 +668,42 @@ export class GonzoBrain {
       return;
     }
     this.goTo(A.nearestLow(f.pos, 0.55), dt, 0.1);
+  }
+
+  /**
+   * P5-115: a spot on the low ring `chargeStand` m off Haru from which his charge line runs through Haru into a wall in reach
+   * (the same test as the charge itself), the nearest to Gonzo; re-picked every 0.5 s or when Haru moved. Null when none fits
+   * (Haru in the open middle: he closes in to slam instead).
+   */
+  private findChargeSpot(f: BrainFoe): Vec3Tuple | null {
+    const g = this.gonzo;
+    const me = g.feet;
+    const c = this.chargeSpot;
+    if (c && this.clock - c.t < 0.5 && flat(c.foe, f.pos) < 0.3) return c.at;
+    const A = this.env.arena;
+    const max = GONZO.charge.maxDist - 0.3;
+    let best: Vec3Tuple | null = null;
+    let bestD = Number.POSITIVE_INFINITY;
+    for (let k = 0; k < 24; k++) {
+      const yaw = (k / 24) * Math.PI * 2;
+      const ux = Math.sin(yaw);
+      const uz = Math.cos(yaw);
+      for (const s of GONZO_BRAIN.chargeStand) {
+        const at: Vec3Tuple = [f.pos[0] - ux * s, me[1], f.pos[2] - uz * s];
+        const dMe = flat(me, at);
+        if (dMe >= bestD) continue;
+        if (A.where(at) !== 'low') continue;
+        const line = g.chargeLengthFrom(at, yaw);
+        if (line > s - GONZO.nose + 0.1 && line < max) {
+          best = at;
+          bestD = dMe;
+          break;
+        }
+      }
+    }
+    this.chargeSpot = { at: best, foe: [...f.pos], t: this.clock };
+    if (best && (!c?.at || flat(c.at, best) > 0.3)) this.note('charge_spot', { at: best.map(r3), throws: this.lowThrows });
+    return best;
   }
 
   /** Phase 3: the walkway while the flood is up; the low ring once it is a wade again. */

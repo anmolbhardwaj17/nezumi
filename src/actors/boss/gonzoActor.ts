@@ -469,10 +469,15 @@ export class GonzoActor implements FightTarget {
     return this.lineLength(yaw);
   }
 
+  /** P5-115: the charge line's length along `yaw` if he stood at `at` (the brain looks for a spot with a wall in reach). */
+  chargeLengthFrom(at: Vec3Tuple, yaw: number): number {
+    return this.lineLength(yaw, at);
+  }
+
   /** The charge line's length: his nose to the first wall along `yaw`, at most `maxDist` m. */
-  private lineLength(yaw: number): number {
+  private lineLength(yaw: number, at: Vec3Tuple = this.pos): number {
     const dir = { x: Math.sin(yaw), y: 0, z: Math.cos(yaw) };
-    const o = { x: this.pos[0] + dir.x * GONZO.nose, y: this.pos[1] + 0.07, z: this.pos[2] + dir.z * GONZO.nose };
+    const o = { x: at[0] + dir.x * GONZO.nose, y: at[1] + 0.07, z: at[2] + dir.z * GONZO.nose };
     const hit = this.env.physics.raycastWorld(o, dir, GONZO.charge.maxDist, true);
     return hit ? hit.toi : GONZO.charge.maxDist;
   }
