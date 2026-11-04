@@ -88,6 +88,16 @@ export const SFX_LOOP_MIX = 0.78;
 
 /** Keyword rules on the id (first match wins). Ids other systems cover never reach these (see `placeholderRoute`). */
 const RULES: Array<[RegExp, SfxClass]> = [
+  // Chapter 5 (the raid, the facility, the harbor, the typhoon, the epilogue): ids the general keywords below miss.
+  [/klaxon|siren/, 'buzz'],
+  [/_crash/, 'crack'],
+  [/cage_clasp/, 'clink'],
+  [/cage_door|rear_door_open|brake_stop|taut_hold|squeegee/, 'creak'],
+  [/cloth_pass/, 'whoosh'],
+  [/vent_open|breath_filter|rustle/, 'hiss'],
+  [/horn|truck_idle|murmur/, 'growl'],
+  [/sprinkler|rain_wet/, 'splash'],
+  [/boots_rush|thump|stampede|walks_away/, 'thud'],
   // Electric and error sounds first: "cable_gnaw_spark" is a spark, "keypad_wrong" a buzzer, not a digit.
   [/spark|zap|keypad_wrong|alarm_bell|cook_(burn|miss)|servo|whirr|optional_lost/, 'buzz'],
   // Hits that stop the world: the finisher, a lunge that lands, snaps and breaks.

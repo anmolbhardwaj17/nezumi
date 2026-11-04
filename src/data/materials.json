@@ -942,6 +942,230 @@
       "wet": null,
       "normalScale": 0.5,
       "note": "pull-tab chain mail for the Dobu-kai camp (Chapter 4, size from the art request; tune when the region is built)"
+    },
+    "tex_tile_clinical_white": {
+      "tile": 1.0,
+      "roughness": 0.35,
+      "metalness": 0,
+      "wet": null,
+      "normalScale": 0.2,
+      "note": "clinical white wall and floor tile of the Kujo facility; footsteps: tile (Chapter 5, size from the art request; tune when the region is built)"
+    },
+    "tex_wire_cage_mesh": {
+      "tile": 0.5,
+      "roughness": 0.5,
+      "metalness": 0.6,
+      "wet": null,
+      "normalScale": 0.4,
+      "note": "welded steel wire mesh of the facility rat cages; footsteps: metal (Chapter 5, size from the art request; tune when the region is built)"
+    },
+    "tex_conveyor_belt_rubber": {
+      "tile": 1.0,
+      "roughness": 0.85,
+      "metalness": 0,
+      "wet": null,
+      "normalScale": 0.3,
+      "note": "black rubber conveyor belt of the facility; footsteps: rubber (Chapter 5, size from the art request; tune when the region is built)"
+    },
+    "tex_hazard_stripe_floor": {
+      "tile": 1.0,
+      "roughness": 0.6,
+      "metalness": 0,
+      "wet": null,
+      "normalScale": 0.2,
+      "note": "yellow and black hazard stripe floor paint at the gas chamber; footsteps: concrete (Chapter 5, size from the art request; tune when the region is built)"
+    },
+    "tex_glass_frosted_panel": {
+      "tile": 1.0,
+      "roughness": 0.3,
+      "metalness": 0,
+      "wet": null,
+      "normalScale": 0.1,
+      "note": "frosted wire glass of the gas chamber window (Chapter 5, size from the art request; tune when the region is built)"
+    },
+    "tex_lab_bench_laminate": {
+      "tile": 1.0,
+      "roughness": 0.5,
+      "metalness": 0,
+      "wet": null,
+      "normalScale": 0.15,
+      "note": "pale lab bench laminate with chemical wear; footsteps: wood (Chapter 5, size from the art request; tune when the region is built)"
+    },
+    "tex_vent_duct_galvanized": {
+      "tile": 1.0,
+      "roughness": 0.45,
+      "metalness": 0.7,
+      "wet": null,
+      "normalScale": 0.3,
+      "note": "galvanized vent duct metal of the facility vent route; footsteps: metal (Chapter 5, size from the art request; tune when the region is built)"
+    },
+    "tex_wall_panel_cold_blue": {
+      "tile": 1.5,
+      "roughness": 0.6,
+      "metalness": 0,
+      "wet": null,
+      "normalScale": 0.2,
+      "note": "cold pale blue insulated wall panel of the facility (Chapter 5, size from the art request; tune when the region is built)"
+    },
+    "tex_concrete_facility_floor": {
+      "tile": 1.5,
+      "roughness": 0.7,
+      "metalness": 0,
+      "wet": null,
+      "normalScale": 0.15,
+      "note": "sealed grey concrete floor of the facility dock and conveyor hall; footsteps: concrete (Chapter 5, size from the art request; tune when the region is built)"
+    },
+    "tex_van_paint_white": {
+      "tile": 1.5,
+      "roughness": 0.45,
+      "metalness": 0.2,
+      "wet": {
+        "wetRoughness": 0.27,
+        "darken": 0.7,
+        "envBoost": 1.2
+      },
+      "normalScale": 0.2,
+      "note": "white work van body paint with grime (Chapter 5, size from the art request; tune when the region is built)"
+    },
+    "tex_wicker_basket": {
+      "tile": 0.3,
+      "roughness": 0.9,
+      "metalness": 0,
+      "wet": null,
+      "normalScale": 0.5,
+      "note": "bicycle basket weave for hitching; footsteps: wood (Chapter 5, size from the art request; tune when the region is built)"
+    },
+    "tex_rope_mooring": {
+      "tile": 0.5,
+      "roughness": 0.95,
+      "metalness": 0,
+      "wet": {
+        "wetRoughness": 0.57,
+        "darken": 0.7,
+        "envBoost": 1.2
+      },
+      "normalScale": 0.5,
+      "note": "thick mooring rope fibers on the harbor; footsteps: cloth (Chapter 5, size from the art request; tune when the region is built)"
+    },
+    "tex_tarp_black_wet": {
+      "tile": 1.5,
+      "roughness": 0.35,
+      "metalness": 0,
+      "wet": {
+        "wetRoughness": 0.21,
+        "darken": 0.7,
+        "envBoost": 1.2
+      },
+      "normalScale": 0.3,
+      "note": "wet black tarpaulin over harbor cargo; footsteps: cloth (Chapter 5, size from the art request; tune when the region is built)"
+    },
+    "tex_boat_deck_steel_wet": {
+      "tile": 1.0,
+      "roughness": 0.4,
+      "metalness": 0.6,
+      "wet": {
+        "wetRoughness": 0.24,
+        "darken": 0.7,
+        "envBoost": 1.2
+      },
+      "normalScale": 0.3,
+      "note": "wet steel deck plate of the Kujo boat; footsteps: metal (Chapter 5, size from the art request; tune when the region is built)"
+    },
+    "tex_boat_hull_paint": {
+      "tile": 1.5,
+      "roughness": 0.55,
+      "metalness": 0.3,
+      "wet": {
+        "wetRoughness": 0.33,
+        "darken": 0.7,
+        "envBoost": 1.2
+      },
+      "normalScale": 0.2,
+      "note": "white and navy painted boat hull plates (Chapter 5, size from the art request; tune when the region is built)"
+    },
+    "tex_loading_dock_concrete": {
+      "tile": 1.5,
+      "roughness": 0.75,
+      "metalness": 0,
+      "wet": {
+        "wetRoughness": 0.45,
+        "darken": 0.7,
+        "envBoost": 1.2
+      },
+      "normalScale": 0.15,
+      "note": "painted concrete floor of the harbor warehouse and loading dock; footsteps: concrete (Chapter 5, size from the art request; tune when the region is built)"
+    },
+    "tex_wooden_pallet": {
+      "tile": 1.0,
+      "roughness": 0.85,
+      "metalness": 0,
+      "wet": {
+        "wetRoughness": 0.51,
+        "darken": 0.7,
+        "envBoost": 1.2
+      },
+      "normalScale": 0.4,
+      "note": "old wooden shipping pallet slats; footsteps: wood (Chapter 5, size from the art request; tune when the region is built)"
+    },
+    "tex_roof_concrete_storm": {
+      "tile": 1.5,
+      "roughness": 0.6,
+      "metalness": 0,
+      "wet": {
+        "wetRoughness": 0.36,
+        "darken": 0.7,
+        "envBoost": 1.2
+      },
+      "normalScale": 0.15,
+      "note": "smooth wet concrete of the Kurosawa HQ rooftop; footsteps: concrete (Chapter 5, size from the art request; tune when the region is built)"
+    },
+    "tex_neon_panel_red_tube": {
+      "tile": 1.5,
+      "roughness": 0.4,
+      "metalness": 0.3,
+      "wet": null,
+      "normalScale": 0.2,
+      "note": "red neon letter panel face of the giant rooftop sign; footsteps: metal (Chapter 5, size from the art request; tune when the region is built)"
+    },
+    "tex_stone_genkan": {
+      "tile": 1.0,
+      "roughness": 0.55,
+      "metalness": 0,
+      "wet": {
+        "wetRoughness": 0.33,
+        "darken": 0.7,
+        "envBoost": 1.2
+      },
+      "normalScale": 0.25,
+      "note": "dark stone tile floor of the Kurosawa genkan; footsteps: stone (Chapter 5, size from the art request; tune when the region is built)"
+    },
+    "tex_koi_pond_water": {
+      "tile": 2.0,
+      "roughness": 0.1,
+      "metalness": 0,
+      "wet": null,
+      "normalScale": 0.2,
+      "note": "dark koi pond water surface (Chapter 5, size from the art request; tune when the region is built)"
+    },
+    "tex_shoji_paper": {
+      "tile": 1.0,
+      "roughness": 0.9,
+      "metalness": 0,
+      "wet": null,
+      "normalScale": 0.2,
+      "note": "shoji sliding door paper panels (Chapter 5, size from the art request; tune when the region is built)"
+    },
+    "tex_asphalt_washed_day": {
+      "tile": 1.5,
+      "roughness": 0.7,
+      "metalness": 0,
+      "wet": {
+        "wetRoughness": 0.42,
+        "darken": 0.7,
+        "envBoost": 1.2
+      },
+      "normalScale": 0.15,
+      "note": "washed clean asphalt in morning light after the typhoon; footsteps: asphalt (Chapter 5, size from the art request; tune when the region is built)"
     }
   },
   "decals": {
@@ -1393,6 +1617,156 @@
       "surface": "ground",
       "roughness": 0.9,
       "note": "rat footprints in dust (Chapter 4, size from the art request; tune when the region is built)"
+    },
+    "decal_cage_tag_blank": {
+      "size": 0.06,
+      "surface": "wall",
+      "roughness": 0.9,
+      "note": "blank paper tag zip-tied to a facility cage (Chapter 5, size from the art request; tune when the region is built)"
+    },
+    "decal_gas_residue_floor": {
+      "size": 1.0,
+      "surface": "ground",
+      "roughness": 0.8,
+      "note": "pale gas residue on the facility floor (Chapter 5, size from the art request; tune when the region is built)"
+    },
+    "decal_floor_drain_steel": {
+      "size": 0.3,
+      "surface": "ground",
+      "roughness": 0.4,
+      "note": "steel floor drain with a grate (Chapter 5, size from the art request; tune when the region is built)"
+    },
+    "decal_hazard_arrow_floor": {
+      "size": 0.6,
+      "surface": "ground",
+      "roughness": 0.6,
+      "note": "yellow arrow painted on the facility floor (Chapter 5, size from the art request; tune when the region is built)"
+    },
+    "decal_rat_fur_tufts": {
+      "size": 0.15,
+      "surface": "ground",
+      "roughness": 0.95,
+      "note": "tufts of grey and brown rat fur (Chapter 5, size from the art request; tune when the region is built)"
+    },
+    "decal_sprinkler_wet_pool": {
+      "size": 1.0,
+      "surface": "ground",
+      "roughness": 0.1,
+      "note": "water pooling under the facility sprinklers (Chapter 5, size from the art request; tune when the region is built)"
+    },
+    "decal_boot_prints_wet_heavy": {
+      "size": 1.2,
+      "surface": "ground",
+      "roughness": 0.3,
+      "note": "wet heavy boot prints from the raid, a trail of human prints (Chapter 5, size from the art request; tune when the region is built)"
+    },
+    "decal_gas_haze_floor": {
+      "size": 1.5,
+      "surface": "ground",
+      "roughness": 0.9,
+      "note": "low pest control gas haze at floor level (Chapter 5, size from the art request; tune when the region is built)"
+    },
+    "decal_spilled_stock_pot": {
+      "size": 1.0,
+      "surface": "ground",
+      "roughness": 0.2,
+      "note": "overturned stock pot spill in the kitchen (Chapter 5, size from the art request; tune when the region is built)"
+    },
+    "decal_trampled_flyers": {
+      "size": 0.8,
+      "surface": "ground",
+      "roughness": 0.9,
+      "note": "trampled paper flyers in the arcade (Chapter 5, size from the art request; tune when the region is built)"
+    },
+    "decal_storm_debris_scatter": {
+      "size": 1.2,
+      "surface": "ground",
+      "roughness": 0.9,
+      "note": "typhoon debris: leaves, plastic scraps and torn paper (Chapter 5, size from the art request; tune when the region is built)"
+    },
+    "decal_wave_foam_dock_edge": {
+      "size": 1.5,
+      "surface": "ground",
+      "roughness": 0.2,
+      "note": "sea foam splashing over the dock edge (Chapter 5, size from the art request; tune when the region is built)"
+    },
+    "decal_oil_slick_dock": {
+      "size": 1.0,
+      "surface": "ground",
+      "roughness": 0.1,
+      "note": "rainbow oil slick on wet dock concrete (Chapter 5, size from the art request; tune when the region is built)"
+    },
+    "decal_fishing_net_tangle": {
+      "size": 1.0,
+      "surface": "ground",
+      "roughness": 0.9,
+      "note": "tangled fishing net on the dock (Chapter 5, size from the art request; tune when the region is built)"
+    },
+    "decal_container_scrape_paint": {
+      "size": 1.0,
+      "surface": "ground",
+      "roughness": 0.7,
+      "note": "scraped paint marks on the container yard ground (Chapter 5, size from the art request; tune when the region is built)"
+    },
+    "decal_roof_puddle_storm": {
+      "size": 1.0,
+      "surface": "ground",
+      "roughness": 0.1,
+      "note": "rain puddle with heavy ripples on the HQ rooftop (Chapter 5, size from the art request; tune when the region is built)"
+    },
+    "decal_bolt_ring_rust": {
+      "size": 0.12,
+      "surface": "ground",
+      "roughness": 0.7,
+      "note": "rusty bolt head with a rust ring on a steel base plate (Chapter 5, size from the art request; tune when the region is built)"
+    },
+    "decal_shiro_paw_prints_wet": {
+      "size": 0.8,
+      "surface": "ground",
+      "roughness": 0.3,
+      "note": "a trail of wet white cat paw prints (Chapter 5, size from the art request; tune when the region is built)"
+    },
+    "decal_white_fur_tufts": {
+      "size": 0.15,
+      "surface": "ground",
+      "roughness": 0.95,
+      "note": "white cat fur tufts (Chapter 5, size from the art request; tune when the region is built)"
+    },
+    "decal_shide_paper_zigzag": {
+      "size": 0.25,
+      "surface": "wall",
+      "roughness": 0.9,
+      "note": "zigzag shide paper strips at the kamidana (Chapter 5, size from the art request; tune when the region is built)"
+    },
+    "decal_koi_ripples": {
+      "size": 0.8,
+      "surface": "ground",
+      "roughness": 0.1,
+      "note": "ripples at the edge of the koi pond (Chapter 5, size from the art request; tune when the region is built)"
+    },
+    "decal_broken_umbrella": {
+      "size": 0.9,
+      "surface": "ground",
+      "roughness": 0.6,
+      "note": "broken umbrella on the ground after the typhoon (Chapter 5, size from the art request; tune when the region is built)"
+    },
+    "decal_wet_leaves_morning": {
+      "size": 0.8,
+      "surface": "ground",
+      "roughness": 0.6,
+      "note": "wet leaves and twigs after the storm (Chapter 5, size from the art request; tune when the region is built)"
+    },
+    "decal_puddle_sky_morning": {
+      "size": 1.0,
+      "surface": "ground",
+      "roughness": 0.05,
+      "note": "puddle reflecting a pale morning sky (Chapter 5, size from the art request; tune when the region is built)"
+    },
+    "decal_cleanup_brush_marks": {
+      "size": 1.2,
+      "surface": "ground",
+      "roughness": 0.8,
+      "note": "wide broom sweep marks on drying ground (Chapter 5, size from the art request; tune when the region is built)"
     }
   }
 }

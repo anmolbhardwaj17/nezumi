@@ -133,7 +133,17 @@ export const PORTRAIT_VARIANT: Record<string, RatVariantId | null> = {
   portrait_human_dogcatcher: null,
   portrait_market_cat: null,
   // Chapter 2 festival (B5-ch2-portraits, M19): a human, so no rat beside it; its 3D human comes with M19.
-  portrait_human_takoyaki_vendor: null,
+  portrait_human_takoyaki_vendor: null,  // Chapter 5 (B-ch5 batches): costume portraits of the main rats sit beside their base 3D rat; humans and Shiro have none.
+  portrait_tetsu_caged: 'tetsu',
+  portrait_tetsu_rooftop: 'tetsu',
+  portrait_tetsu_elder_peace: 'tetsu',
+  portrait_ginko_oyabun: 'ginko',
+  portrait_haru_wakagashira: 'haru',
+  portrait_shiro_wet: null,
+  portrait_human_kujo_staff: null,
+  portrait_human_dock_worker: null,
+  portrait_human_kurosawa: null,
+  portrait_human_yakuza_guard: null,
 };
 
 /**
@@ -154,6 +164,10 @@ export const BACKDROP_LOOK: Record<string, LookName> = {
   backdrop_gadoshita_tracks_night: 'night',
   // P4-020: the rooftops at dusk (M27); the art bench has no dusk look, night is the closest.
   backdrop_city_dusk: 'night',
+  // Chapter 5: the harbor in the typhoon and in grey day rain, the skyline the morning after (M50).
+  backdrop_harbor_night_storm: 'storm',
+  backdrop_harbor_day_rain: 'day',
+  backdrop_city_morning_washed: 'dawn',
 };
 
 /** Every shot one asset gets. The names are part of the contract: `art_<id>_<view>.png`. */
