@@ -565,6 +565,12 @@ html[data-sub-size='large'] { --sub-size: 27px; }
 .hud-marker-arrow { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
 .hud-marker-arrow::before { content: ''; position: absolute; left: 28px; top: -8px; border-left: 12px solid var(--sodium); border-top: 8px solid transparent; border-bottom: 8px solid transparent; filter: drop-shadow(0 0 4px rgba(255, 158, 61, 0.8)); }
 .hud-marker:not(.edge) .hud-marker-arrow { display: none; }
+/* P5-098: the boss's off screen pointer: his name in a small pill on the screen edge, a lantern red arrow toward him. */
+.hud-boss-pointer { position: absolute; left: 0; top: 0; width: 0; height: 0; will-change: transform; pointer-events: none; }
+.hud-boss-pointer-name { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); padding: 3px 8px 3px 10px; font-size: 13px; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; white-space: nowrap; line-height: 1.2; background: rgba(11, 14, 20, 0.82); border: 1px solid var(--lantern-red); color: var(--bone); }
+.hud-boss-pointer-arrow { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+/* A notched arrowhead (a plain triangle turned about 120 degrees reads as the same triangle pointing the other way). */
+.hud-boss-pointer-arrow::before { content: ''; position: absolute; left: 40px; top: -9px; width: 18px; height: 18px; background: var(--lantern-red); clip-path: polygon(0 0, 100% 50%, 0 100%, 35% 50%); }
 /* P2-029: the escort's squeak (Kobu calling): a small pill over him, or on the screen edge with the marker's arrow toward him. */
 .hud-squeak { position: absolute; left: 0; top: 0; width: 0; height: 0; will-change: transform; }
 .hud-squeak-text { position: absolute; left: 0; top: 0; transform: translate(-50%, -100%); padding: 2px 10px; font-size: 15px; font-weight: 700; letter-spacing: 0.1em; white-space: nowrap; background: rgba(11, 14, 20, 0.78); border: 1px solid var(--sodium); color: var(--bone); animation: squeak-pop 0.5s ease-out 2; }

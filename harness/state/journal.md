@@ -1893,3 +1893,5 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-04 10:32 [P5-106] added: Flake risk: fightBot and the mission Pilot read the absolute sim clock
 - 2026-11-04 10:32 [P5-098] start (attempt 1): Boss camera: prove swim, off-screen charge and no snap
 - 2026-11-04 10:52 [P5-104] done: Cause: the page's absolute sim clock (float sum of 1/60 s steps) made t - last >= 0.3 checks fire a step early or late depending on the run's start time, which depends on boot and load. Fix: gonzoBot counts whole steps (runClock); FightGroup.reset zeroes clock and nextFree. New gonzo_replay_order. Verifier on f95053ab: seed 4 first and fourth identical over 4370 frames (t0 3.27 vs 416.47), gonzo_replay ok, skilled 5/5 mean 144.44 s, M17 M20 M38 and gonzo_fight_p2 ok, 4279 tests, quick fresh.
+- 2026-11-04 10:55 mentor message mmw1oapk7 handled: 9 tasks done since 01:50. Builder is on the boss camera proof (P5-098).
+- 2026-11-04 11:26 mentor message mmw1pe5io handled: Boss camera proof (P5-098): swim framing, off-screen charge, no snap, Gonzo pointer.

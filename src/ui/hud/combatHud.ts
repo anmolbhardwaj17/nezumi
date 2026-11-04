@@ -27,6 +27,8 @@ export interface CombatHudFrame {
   ratRect: Rect | null;
   /** P5-029: the boss's screen box (Gonzo): the strip fades away off him and no rival's pips are drawn over him. */
   bossRect?: Rect | null;
+  /** P5-098: HUD panels a rival's pips never cover (the status chips, the boss bar): the pips drop under the panel. */
+  panels?: readonly Rect[];
   /** The rat is tucked into a hide spot: the strip is off (the hide peek's view uses that corner of the frame). */
   hidden: boolean;
   /** The lesson row lit now (M17), or null. */
@@ -182,6 +184,14 @@ export function createCombatHud(parent: HTMLElement, glyphs: GlyphSource): Comba
       // P5-029: on the boss (a grunt in front of Gonzo): lifted above his box, as over the rat (its warning stays readable).
       if (fr.bossRect && ratOverlaps(fr.bossRect, [{ name: 'foe', rect: boxOf(e.box) }]).length > 0) {
         y = Math.min(y, fr.bossRect.y0 - RAT_GAP);
+        lifted = true;
+        e.box.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`;
+      }
+      // P5-098: never on a HUD panel's text (a grunt high in the frame put its pips over the gadget chip): just under it.
+      for (const q of fr.panels ?? []) {
+        const b = boxOf(e.box);
+        if (b.x1 <= b.x0 || !(b.x0 < q.x1 && b.x1 > q.x0 && b.y0 < q.y1 && b.y1 > q.y0)) continue;
+        y = q.y1 + (b.y1 - b.y0) + 4;
         lifted = true;
         e.box.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`;
       }

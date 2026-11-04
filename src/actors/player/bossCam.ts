@@ -79,6 +79,12 @@ export const BOSS_CAM = {
   viewTau: 0.16,
   /** The view turn's ease while a subject is out of the frame at the turn it has (s). */
   viewTauOut: 0.07,
+  /** P5-098: the most the eased view turn moves (rad/s, yaw and pitch each): no whip on a new plan (Haru's hold is apart). */
+  turnRate: 3.0,
+  /** P5-098: a lean cut short by a wall eases back out over this (s) in a boss fight, never at once. */
+  leanOut: 0.25,
+  /** P5-098: a lean cut short eases in over this (s) while the eased pivot is still in free space. */
+  leanIn: 0.08,
   /** No orbit swing for this long after look input (the player's look wins). */
   afterLook: 1.0,
   /** A new plan replaces the one it has only when it scores this much better. */
@@ -345,15 +351,19 @@ export function solveBossOrbit(q: BossOrbitQuery): BossPlan {
   for (const y of q.extraYaws ?? []) yaws.push(wrap(y));
   for (let i = 0; i < BOSS_CAM.yawSteps; i++) yaws.push(wrap(q.yaw + (i * Math.PI * 2) / BOSS_CAM.yawSteps));
   const clearCache = new Map<string, number>();
+  const farMax = Math.max(BOSS_CAM.maxArm, ...BOSS_CAM.farArms);
   const judge = (lean: { x: number; z: number; cost: number }, yaw: number, elev: number, arm: number): BossPlan => {
     const pivot = { x: q.feet.x + lean.x, y: q.feet.y + q.pivotH, z: q.feet.z + lean.z };
-    const max = arm > BOSS_CAM.maxArm + 1e-6 ? Math.max(...BOSS_CAM.farArms) : BOSS_CAM.maxArm;
-    const key = `${lean.x.toFixed(3)},${lean.z.toFixed(3)}:${yaw.toFixed(4)}:${elev}:${max}`;
-    let clear = clearCache.get(key);
-    if (clear === undefined) {
-      clear = q.clear(pivot, yaw, elev, max);
-      clearCache.set(key, clear);
+    const max = arm > BOSS_CAM.maxArm + 1e-6 ? farMax : BOSS_CAM.maxArm;
+    // P5-098: one sweep per (lean, yaw, elevation) out to the far arms' length serves both arm sets (the clear length up to
+    // `max` is the same sweep cut at `max`): the far pass of a phase 2 summons cast every sweep twice.
+    const key = `${lean.x.toFixed(3)},${lean.z.toFixed(3)}:${yaw.toFixed(4)}:${elev}`;
+    let far = clearCache.get(key);
+    if (far === undefined) {
+      far = q.clear(pivot, yaw, elev, farMax);
+      clearCache.set(key, far);
     }
+    const clear = Math.min(far, max);
     const len = Math.max(0.05, Math.min(arm, clear - 0.03));
     const ce = Math.cos(elev);
     const cam = { x: pivot.x - Math.sin(yaw) * ce * len, y: pivot.y + Math.sin(elev) * len, z: pivot.z - Math.cos(yaw) * ce * len };

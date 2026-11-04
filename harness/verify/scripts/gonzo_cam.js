@@ -6,11 +6,15 @@
 //   - Haru is out of the safe box (centre inside 0.9 NDC, all of him in front of the lens) in any sample,
 //   - any other actor within 6 m of Haru (Gonzo, each grunt) is in the safe box in under 98% of its samples in range,
 //   - a HUD panel (the boss bar, the pips, the fight strip, the chips) covers Haru's or Gonzo's screen box in any sample,
+//     or (P5-098) a rival's pips or the off screen pointer cover a status chip or the boss bar,
 //   - the valve Haru turns is out of the safe box in more than 2% of the samples of its turn, or the water line at a
 //     swimming Haru is off screen in any,
 //   - a charge that starts with Gonzo off screen is not framed before he reaches Haru (his run's end, or 0.6 m from Haru).
 //   - P5-097: the light gem shows in a fight sample (it is off in a boss fight), or does not show "Hidden" in the dark arena
 //     before the fight (still gonzo_cam_gem_nofight).
+//   - P5-098: phase 3 plays the bot's swim leg: FAILS with no swim frames, or the water line at Haru off screen in any frame;
+//     a staged charge (Gonzo put off screen to the left, the right and behind the camera) not framed before he reaches
+//     Haru; the off screen pointer hidden in a frame or sample with Gonzo out of frame; a snap in any sim step (SNAP).
 // Stills every 3 s of sim go on the contact sheets (sheet_gonzo_cam_p<n>).
 // Negative control: NEZUMI_QUERY=gonzoCamFixed=1 holds a fixed arena camera (south of the centre, up on the wall) instead:
 // the same check must fail, quoting the failing samples.
@@ -56,6 +60,7 @@ const covers = (a, b) => Math.min(a[2], b[2]) - Math.max(a[0], b[0]) > 2 && Math
 const samples = [];
 const sheets = [];
 const charges = [];
+const pointerS = { n: 0, shown: 0, miss: [] };
 
 /** One sample: the probe, the HUD panels on Haru and Gonzo, Gonzo's move. */
 function sample(n, t0) {
@@ -75,6 +80,20 @@ function sample(n, t0) {
     // Haru: the HUD's own rule (P2-115: its drawn body box and every HUD element on it). Gonzo: his box from the probe.
     if (a.kind === 'haru') for (const o of hud.overlap || []) s.hudOn.push(`${typeof o === 'string' ? o : o.name || JSON.stringify(o)} on haru`);
     if (a.kind === 'gonzo') for (const it of hud.items || []) if (a.front && covers(a.px, it.rect)) s.hudOn.push(`${it.name} on ${a.id}`);
+  }
+  // P5-098: no rival's pips (and not the off screen pointer) over a status chip or the boss bar (the P5-099 verifier saw a
+  // grunt's pips over the BOTTLE-CAP SHIELD chip's text).
+  {
+    const items = hud.items || [];
+    const panels = items.filter((it) => /^chip:|^boss/.test(it.name));
+    for (const it of items) if (/^foe:|^bossPointer$/.test(it.name)) for (const q of panels) if (covers(it.rect, q.rect)) s.hudOn.push(`${it.name} on ${q.name}`);
+  }
+  // P5-098: Gonzo out of the frame (behind the lens or his centre off screen): the HUD's pointer shows toward him.
+  const gzo = s.actors.find((a) => a.kind === 'gonzo');
+  if (gzo && (!gzo.front || Math.abs(gzo.ndc[0]) > 1 || Math.abs(gzo.ndc[1]) > 1)) {
+    pointerS.n++;
+    if (hs.bossPointer) pointerS.shown++;
+    else if (pointerS.miss.length < 8) pointerS.miss.push(`p${n} ${s.t}s ndc ${JSON.stringify(gzo.ndc)} front ${gzo.front}`);
   }
   samples.push(s);
   // Charges: off screen at the telegraph's start, framed before he reaches Haru?
@@ -119,10 +138,49 @@ const gem = { before: null, spots: [], fight: { n: 0, shown: 0 } };
   if (Number(gem.before.light) < 0.22 && gem.before.label !== 'Hidden') throw new Error(`outside the fight, dark, the gem should read "Hidden": ${JSON.stringify(gem)}`);
 }
 
+// P5-098 no snap: every sim step of every phase (and of the staged charges) the rig records the view's turn and pitch, the
+// camera's move and the jump of Haru's NDC centre from the step before (`region('bossCam', {snap: 'take'})`, the most
+// since the last take; a settle, Haru placed at a phase start or a knock out's retry, starts it again). Taken every frame.
+// A cut (a snap) is a jump in one 1/60 s step: FAILS when the view turns more than SNAP.yaw rad, pitches more than
+// SNAP.pitch, Haru's centre jumps more than SNAP.ndc NDC or the camera more than SNAP.cam m in one step.
+// Iteration only: NEZUMI_QUERY=gonzoCamTrace=<phase or c>&gonzoCamTraceAt=<s> lists every take 1.2 s from that time.
+const TRACE = new URLSearchParams(location.search).get('gonzoCamTrace');
+const TRACE_AT = Number(new URLSearchParams(location.search).get('gonzoCamTraceAt') || 0);
+// The limits sit over the eased moves by design (the orbit swing 3.4 rad/s plus the view turn's 3.0 rad/s cap: 0.107 rad a
+// step) and well under any cut: the pops P5-098 fixed were 0.56 m and 0.2 rad of pitch in one step.
+const SNAP = { yaw: 0.15, pitch: 0.12, ndc: 0.25, cam: 0.25 };
+const waterF = { n: 0, max: 0, out: 0 };
+const snap = { steps: 0, yaw: { v: 0, at: '' }, pitch: { v: 0, at: '' }, ndc: { v: 0, at: '' }, cam: { v: 0, at: '' }, over: [] };
+const track = {
+  reset() {
+    D.region('bossCam', { snap: 'take' });
+  },
+  frame(n, t0) {
+    const sn = D.region('bossCam', { snap: 'take' });
+    const p = D.region('bossCam');
+    if (TRACE && String(n) === TRACE && now() - t0 >= TRACE_AT && now() - t0 < TRACE_AT + 1.2) (snap.trace || (snap.trace = [])).push(`trace ${r2(now() - t0)} ${JSON.stringify(sn)} plan ${JSON.stringify(p && p.rig.plan)} turn ${JSON.stringify(p && p.rig.turn)} on ${p && p.rig.on} view ${JSON.stringify(p && p.rig.view)} arm ${p && p.rig.arm} lift ${p && p.rig.lift} sq ${p && p.rig.sq} haru ${JSON.stringify(p && p.actors[0].ndc)} feet ${JSON.stringify(p && p.actors[0].pos)} cam ${JSON.stringify(p && p.cam)} rig ${JSON.stringify(p && p.rig.cam)} g ${JSON.stringify(D.region('gonzo') && [D.region('gonzo').act, D.region('gonzo').phase])}`);
+    if (sn && sn.steps) {
+      snap.steps += sn.steps;
+      const at = `p${n} ${r2(now() - t0)}s`;
+      for (const k of ['yaw', 'pitch', 'ndc', 'cam']) {
+        if (sn[k] > snap[k].v) snap[k] = { v: sn[k], at };
+        if (sn[k] > SNAP[k] && snap.over.length < 12) snap.over.push(`${at} ${k} ${sn[k]} (plan ${JSON.stringify(p && p.rig.plan)} turn ${JSON.stringify(p && p.rig.turn)} wide ${p && p.rig.wide} arm ${p && p.rig.arm} ids ${p && p.rig.last ? p.rig.last.ids.join(';') : ''} out ${p && p.rig.last ? JSON.stringify(p.rig.last.out) : ''})`);
+      }
+    }
+    if (p && p.water && p.water.swim) {
+      waterF.n++;
+      const m = p.water.front ? Math.max(Math.abs(p.water.ndc[0]), Math.abs(p.water.ndc[1])) : 9;
+      if (m > waterF.max) waterF.max = Math.round(m * 1000) / 1000;
+      if (m > 1) waterF.out++;
+    }
+    return p;
+  },
+};
+
 const phases = [];
 await D.gonzoBot({ phase: 1, arena: botArena(), timeout: 0 });
 // Iteration only: NEZUMI_QUERY=gonzoCamPhases=2 (or 1,3) runs only those phases (the check needs all three).
-const PHASES = (new URLSearchParams(location.search).get('gonzoCamPhases') || '1,2,3').split(',').map(Number);
+const PHASES = (new URLSearchParams(location.search).get('gonzoCamPhases') || '1,2,3').split(',').map(Number).filter((x) => x >= 1 && x <= 3);
 for (const n of PHASES) {
   const t0 = await startAt(n);
   if (FIXED) {
@@ -131,7 +189,9 @@ for (const n of PHASES) {
   }
   const limit = n === 1 ? 100 : n === 2 ? 130 : 160;
   let done = null;
-  const bot = D.gonzoBot({ phase: n, arena: botArena(), timeout: limit }).then((r) => {
+  // P5-098: phase 3 plays the bot's swim leg (down a ramp into the flood after valve B, about 2 s swimming, back out),
+  // so the water line check has swim samples.
+  const bot = D.gonzoBot({ phase: n, arena: botArena(), timeout: limit, ...(n === 3 ? { swimLeg: true } : {}) }).then((r) => {
     done = r;
   });
   let nextSample = now();
@@ -139,7 +199,9 @@ for (const n of PHASES) {
   let k = 0;
   const stills = [];
   const first = samples.length;
+  track.reset();
   while (!done) {
+    track.frame(n, t0);
     if (now() >= nextSample - 1e-6) {
       sample(n, t0);
       nextSample += SAMPLE;
@@ -180,6 +242,77 @@ for (const n of PHASES) {
   });
   D.region('gonzo', { op: 'brain', on: false });
 }
+// P5-098 the staged charges from beyond the screen's edge: phase 1 just started (Haru placed, the camera settled on the
+// fight), Gonzo is put 3 to 4.5 m from Haru off screen (to the left, to the right, behind the camera) and sent on a charge
+// at once. Every frame: when he is first in the safe box (framed), when he reaches Haru (0.6 m) or his run ends. FAILS
+// when he is not off screen at the tell (staging), or not framed before he reaches Haru. The no snap check runs on these
+// frames too (the hardest swing). Stills: the tell (the off screen pointer), framed, the reach.
+const staged = [];
+for (const [label, bearing] of [['left', -1.9], ['right', 1.9], ['behind', 2.75]]) {
+  const t0 = await startAt(1);
+  track.reset();
+  // 0.8 s of the camera on the fight (12 frames of 4 steps), inside his 1.2 s rest at a phase start.
+  for (let i = 0; i < 12; i++) {
+    track.frame('c', t0);
+    await S.frames(1);
+  }
+  const A = D.region('arena');
+  const p0 = D.region('bossCam');
+  const h = p0.actors[0].pos;
+  const cam = p0.cam.pos;
+  const g0 = D.region('gonzo');
+  const fwd = Math.atan2(h[0] - cam[0], h[2] - cam[2]);
+  let at = null;
+  for (const d of [4.5, 4, 3.5, 3]) {
+    for (const k of [0, 1, -1, 2, -2]) {
+      const a = fwd + bearing + k * 0.15;
+      const q = [h[0] + Math.sin(a) * d, g0.feet ? g0.feet[1] : h[1], h[2] + Math.cos(a) * d];
+      if (Math.hypot(q[0] - A.center[0], q[2] - A.center[1]) < A.walk.r0 - 0.6) {
+        at = q;
+        break;
+      }
+    }
+    if (at) break;
+  }
+  if (!at) throw new Error(`staged charge ${label}: no spot on the low ring (haru ${JSON.stringify(h)}, cam ${JSON.stringify(cam)})`);
+  D.region('gonzo', { op: 'place', at, yaw: Math.atan2(h[0] - at[0], h[2] - at[2]) });
+  const pa = D.region('bossCam');
+  const gz0 = pa.actors.find((a) => a.kind === 'gonzo');
+  const mv = D.region('gonzo', { op: 'move', move: 'charge' });
+  if (mv && mv.error) throw new Error(`staged charge ${label}: ${JSON.stringify(mv)}`);
+  const c = { label, at: at.map(r2), dist: gz0 ? gz0.dist : null, ndc0: gz0 ? gz0.ndc : null, off: gz0 ? !gz0.safe : null, behind: gz0 ? !gz0.front : null, framedAt: null, reach: null, pointer0: null, pointerOff: 0, offFrames: 0 };
+  const c0 = now();
+  let shotK = 0;
+  for (let i = 0; i < 300; i++) {
+    await S.frames(1);
+    const p = track.frame('c', t0);
+    const g = D.region('gonzo');
+    const gz = p && p.actors.find((a) => a.kind === 'gonzo');
+    const hs = D.ui('state').hud || {};
+    const pt = hs.bossPointer || null;
+    if (i === 0) c.pointer0 = pt;
+    const offNow = gz && (!gz.front || Math.abs(gz.ndc[0]) > 1 || Math.abs(gz.ndc[1]) > 1);
+    if (offNow) {
+      c.offFrames++;
+      if (!pt) c.pointerOff++;
+    }
+    const t = r2(now() - c0);
+    if (c.framedAt === null && gz && gz.safe) c.framedAt = t;
+    if (i === 0 || (shotK === 1 && c.framedAt !== null)) {
+      shotK++;
+      await S.shot(`gonzo_cam_charge_${label}_${shotK}`);
+    }
+    if (c.reach === null && ((gz && gz.dist <= 0.6) || !g || g.act !== 'charge' || g.phase === 'recover')) {
+      c.reach = t;
+      c.reachDist = gz ? gz.dist : null;
+      await S.shot(`gonzo_cam_charge_${label}_3`);
+      break;
+    }
+  }
+  staged.push(c);
+  note(`staged charge ${JSON.stringify(c)}`);
+  D.region('gonzo', { op: 'brain', on: false });
+}
 if (FIXED) D.region('bossCam', { fixed: false });
 
 // ---- The checks over every sample.
@@ -215,6 +348,8 @@ const all = rows.reduce((a, r) => ({ n: a.n + r.n, ok: a.ok + r.ok }), { n: 0, o
 const haruN = samples.length;
 const offCharges = charges.filter((c) => c.offAtTell);
 const lateCharges = offCharges.filter((c) => c.framedAt === null || (c.reach !== null && c.framedAt > c.reach));
+const lateStaged = staged.filter((c) => !c.off || c.framedAt === null || c.framedAt > c.reach);
+const pointerMiss = staged.reduce((a, c) => a + c.pointerOff, 0) + (pointerS.n - pointerS.shown);
 const summary = {
   fixed: FIXED,
   samples: haruN,
@@ -226,6 +361,10 @@ const summary = {
   hud: { hits: hudHits.length, first: hudHits.slice(0, 10) },
   valve: { n: valveS.n, out: valveS.out.length, first: valveS.out.slice(0, 6) },
   water: { n: waterS.n, out: waterS.out.length, first: waterS.out.slice(0, 6) },
+  waterFrames: waterF,
+  snap: { ...snap, limits: SNAP },
+  staged,
+  pointer: pointerS,
   gem,
   charges: { n: charges.length, offAtTell: offCharges.length, late: lateCharges.length, list: charges.slice(0, 12).map((c) => `p${c.n} ${c.at}s off ${c.offAtTell} framed ${c.framedAt} reach ${c.reach}`) },
   sheets,
@@ -239,5 +378,10 @@ if (valveS.n && valveS.out.length / valveS.n > 0.02) fails.push(`the valve out o
 if (waterS.out.length) fails.push(`the water line off screen in ${waterS.out.length} of ${waterS.n} swim samples: ${waterS.out.slice(0, 4).join(' | ')}`);
 if (gem.fight.shown > 0) fails.push(`the light gem shows in ${gem.fight.shown} of ${gem.fight.n} fight samples (P5-097: off in a boss fight)`);
 if (lateCharges.length) fails.push(`${lateCharges.length} of ${offCharges.length} charges from off screen not framed before he reached Haru: ${lateCharges.slice(0, 4).map((c) => `p${c.n} ${c.at}s framed ${c.framedAt} reach ${c.reach}`).join(' | ')}`);
-if (fails.length) throw new Error(`${FIXED ? 'NEGATIVE CONTROL (fixed arena camera): ' : ''}${fails.join(' || ')} || summary ${JSON.stringify({ samples: haruN, haru: summary.haru.share, actors: rows.map((r) => `${r.id} ${r.share}%/${r.n}`), others: summary.others, hud: hudHits.length, valve: summary.valve, water: summary.water, charges: summary.charges })}`);
-return { ok: true, log, summary, metrics: { gemFightShown: gem.fight.shown, samples: haruN, haru: summary.haru.share, others: summary.others.share, hud: hudHits.length, valveOut: valveS.out.length, chargesLate: lateCharges.length } };
+if (!waterF.n) fails.push('P5-098: the swim leg never swam in phase 3 (no swim frames)');
+if (waterF.out) fails.push(`the water line off screen in ${waterF.out} of ${waterF.n} swim frames (max ${waterF.max} NDC)`);
+if (snap.over.length) fails.push(`snap: ${snap.over.length}+ frames over the limits ${JSON.stringify(SNAP)}: ${snap.over.slice(0, 6).join(' | ')}`);
+if (lateStaged.length) fails.push(`${lateStaged.length} of ${staged.length} staged charges from off screen not framed before he reached Haru: ${lateStaged.map((c) => `${c.label} off ${c.off} ndc0 ${JSON.stringify(c.ndc0)} framed ${c.framedAt} reach ${c.reach}`).join(' | ')}`);
+if (pointerMiss) fails.push(`the off screen pointer hidden in ${pointerMiss} frames or samples with Gonzo out of frame: ${pointerS.miss.join(' | ')}`);
+if (fails.length) throw new Error(`${FIXED ? 'NEGATIVE CONTROL (fixed arena camera): ' : ''}${fails.join(' || ')} || summary ${JSON.stringify({ samples: haruN, haru: summary.haru.share, actors: rows.map((r) => `${r.id} ${r.share}%/${r.n}`), others: summary.others, hud: hudHits.length, valve: summary.valve, water: summary.water, waterFrames: waterF, snap: summary.snap, staged, pointer: pointerS, charges: summary.charges })}`);
+return { ok: true, log, summary, metrics: { gemFightShown: gem.fight.shown, samples: haruN, haru: summary.haru.share, others: summary.others.share, hud: hudHits.length, valveOut: valveS.out.length, chargesLate: lateCharges.length, swimFrames: waterF.n, waterMax: waterF.max, snapYaw: snap.yaw.v, snapPitch: snap.pitch.v, snapNdc: snap.ndc.v, snapCam: snap.cam.v, stagedLate: lateStaged.length, pointerMiss } };

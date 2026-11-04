@@ -526,6 +526,8 @@ export class CameraRig {
     return Math.round(this.foeS * 1000) / 1000;
   }
   private readonly followerD = { x: 0, z: 0 };
+  /** P5-098: the share of the follower or boss lean the pivot got last step (a cut eases back out in a boss fight). */
+  private leanCutK = 1;
   /** P5-029 the boss framing (`bossCam.ts`): its eased weight, the orbit plan and its age, the eased view turn (rad). */
   private bossS = 0;
   private bossPlan: BossPlan | null = null;
@@ -540,6 +542,13 @@ export class CameraRig {
   /** P5-099: the boss lens's extra degrees (eased; the lens stays at or under `CAMERA.fov.sprint`) and the tunnel framing's weight last step (probe). */
   private bossWide = 0;
   private bossFov0: number = CAMERA.fov.base;
+  /**
+   * P5-098 the no snap record (probe `region('bossCam', {snap: 'take'})`): per sim step of the boss framing, the view's turn
+   * and pitch (rad) and the camera's move (m) from the last step, and the jump of Haru's NDC centre; the most since the last
+   * take. A settle (`fresh`, Haru placed) starts it again.
+   */
+  private bossSnapPrev: { yaw: number; pitch: number; x: number; y: number; z: number; nx: number; ny: number } | null = null;
+  private bossSnap = { steps: 0, yaw: 0, pitch: 0, cam: 0, ndc: 0 };
   private sqS = 0;
   /** P5-029 probe: the boss framing's weight, its plan and the last view turn. */
   get bossInfo(): { on: number; plan: BossPlan | null; turn: [number, number]; last: { out: number[]; hud: number[]; ids: string[] } | null; cam: number[]; view: number[]; arm: number; lift: number; wide: number; sq: number } {
@@ -660,6 +669,7 @@ export class CameraRig {
   private lookYaw = 0;
   /** Aspect of the camera the rig was last applied to (the overlook's view turn keeps the rat inside a narrow frame). */
   private aspect = 16 / 9;
+  private readonly snapEuler = new THREE.Euler();
   /**
    * P4-055 hide peek (hidePeek.ts): the plan (orbit yaw, elevation, arm), seconds until the next solve, the framed target
    * and the cached way out (with the feet it was found from), the eased weight of the view, the eased elevation, and the
@@ -861,6 +871,7 @@ export class CameraRig {
     this.foeS = 0;
     this.guideS = 0;
     this.followerD.x = this.followerD.z = 0;
+    this.leanCutK = 1;
     this.bossS = 0;
     this.bossPlan = null;
     this.bossAge = 0;
@@ -1775,7 +1786,19 @@ export class CameraRig {
       if (fl > 1e-4) {
         this.pivot.set(lx, py, lz);
         const hit = this.probe.castSphere(this.pivot, { x: fx / fl, y: 0, z: fz / fl }, fl, CAMERA.pivotFree);
-        const k = hit === null ? 1 : Math.max(0, hit - 0.005) / fl;
+        let k = hit === null ? 1 : Math.max(0, hit - 0.005) / fl;
+        // P5-098: in a boss fight a cut lean eases back out (Haru past the ramp that cut it popped the pivot 0.55 m in one
+        // step), and eases in too while the eased pivot is still in free space (Haru lunging at a stunned Gonzo cut it by
+        // his body: a 0.2 m pop); it comes in at once only when the eased pivot would touch the world.
+        if (this.bossS > 0.02 && !this.fresh) {
+          if (k > this.leanCutK) k = approach(this.leanCutK, k, step, BOSS_CAM.leanOut);
+          else if (k < this.leanCutK && this.probe.sphereTouchesWorld) {
+            const kIn = approach(this.leanCutK, k, step, BOSS_CAM.leanIn);
+            this.pivot.set(lx + fx * kIn, py, lz + fz * kIn);
+            if (!this.probe.sphereTouchesWorld(this.pivot, CAMERA.pivotFree)) k = kIn;
+          }
+        }
+        this.leanCutK = k;
         lx += fx * k;
         lz += fz * k;
       }
@@ -2521,8 +2544,10 @@ export class CameraRig {
         if (this.bossSubs.some((b) => outside(subjectBox(s.position, this.euler.y + this.bossDy, this.euler.x + this.bossDp, b, tanH, tanV), BOSS_CAM.viewBox) > 0)) tau = BOSS_CAM.viewTauOut;
       }
       const k = this.fresh ? 1 : 1 - Math.exp(-step / tau);
-      this.bossDy += (wy - this.bossDy) * k;
-      this.bossDp += (wp - this.bossDp) * k;
+      // P5-098: the eased turn moves at most `BOSS_CAM.turnRate` rad/s (a new plan's swing whipped the view 0.17 rad a step).
+      const cap = this.fresh ? Infinity : BOSS_CAM.turnRate * step;
+      this.bossDy += Math.max(-cap, Math.min(cap, (wy - this.bossDy) * k));
+      this.bossDp += Math.max(-cap, Math.min(cap, (wp - this.bossDp) * k));
       // Haru never leaves the frame while the turn eases: his centre is held inside `BOSS_CAM.haruEdge` at once (he moves
       // continuously, so this tracks him, it never cuts).
       const haru = bossIn ? this.bossSubs[0] : undefined;
@@ -2589,6 +2614,9 @@ export class CameraRig {
     s.near = radius === CAMERA.tight.radius ? CAMERA.tight.near : CAMERA.near;
     s.through = through;
     s.tunnel = sq;
+    // P5-098: the boss framing's no snap record (a settle starts it again).
+    if (this.bossS > 0.02 && !this.fresh && !this.peekCut) this.recordBossSnap(s.position, s.quaternion, s.fov, input.feet);
+    else this.bossSnapPrev = null;
     // P4-055: a peek cut is a cut (no blend from the last step's frame).
     if (this.fresh || this.peekCut) {
       this.peekCut = false;
@@ -2598,6 +2626,31 @@ export class CameraRig {
       this.fresh = false;
     }
     return s;
+  }
+
+  private recordBossSnap(pos: THREE.Vector3, q: THREE.Quaternion, fov: number, feet: { x: number; y: number; z: number }): void {
+    const e = this.snapEuler.setFromQuaternion(q, 'YXZ');
+    const tanV = Math.tan((fov * Math.PI) / 360);
+    const b = subjectBox(pos, e.y, e.x, { x: feet.x, y: feet.y + BOSS_CAM.haruY, z: feet.z, r: 0 }, tanV * this.aspect, tanV);
+    const cur = { yaw: e.y, pitch: e.x, x: pos.x, y: pos.y, z: pos.z, nx: b ? (b.x0 + b.x1) / 2 : 0, ny: b ? (b.y0 + b.y1) / 2 : 0 };
+    const p = this.bossSnapPrev;
+    this.bossSnapPrev = cur;
+    if (!p) return;
+    const S = this.bossSnap;
+    S.steps++;
+    S.yaw = Math.max(S.yaw, Math.abs(wrapAngle(cur.yaw - p.yaw)));
+    S.pitch = Math.max(S.pitch, Math.abs(cur.pitch - p.pitch));
+    S.cam = Math.max(S.cam, Math.hypot(cur.x - p.x, cur.y - p.y, cur.z - p.z));
+    if (b) S.ndc = Math.max(S.ndc, Math.hypot(cur.nx - p.nx, cur.ny - p.ny));
+  }
+
+  /** P5-098 probe: the no snap record's maxima since the last take (per sim step), then a fresh record. */
+  takeBossSnap(): { steps: number; yaw: number; pitch: number; cam: number; ndc: number } {
+    const r = (v: number): number => Math.round(v * 10000) / 10000;
+    const S = this.bossSnap;
+    const out = { steps: S.steps, yaw: r(S.yaw), pitch: r(S.pitch), cam: r(S.cam), ndc: r(S.ndc) };
+    this.bossSnap = { steps: 0, yaw: 0, pitch: 0, cam: 0, ndc: 0 };
+    return out;
   }
 
   /**

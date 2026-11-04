@@ -20,6 +20,7 @@ import type { NoiseRingState } from './noiseRing3d';
 import type { GoalRingState } from './goalRing3d';
 import { createCombatHud } from './combatHud';
 import { createBossBar, type BossHud } from './bossBar';
+import { BOSS_POINTER, bossPointerAt } from './bossPointer';
 import { ratBoxCorners } from './ratBox';
 import type { FightHud, FightRowId } from './fightState';
 import { hudChip, promptPill } from './parts';
@@ -400,6 +401,14 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
   const squeakArrow = el('span', 'hud-marker-arrow');
   squeak.append(squeakArrow, el('span', 'hud-squeak-text', 'Squeak!'));
 
+  // P5-098: the boss's off screen pointer (Gonzo out of the frame in his fight): a lantern red arrow on the edge toward him.
+  const bossPointer = el('div', 'hud-boss-pointer');
+  bossPointer.hidden = true;
+  const bossPointerArrow = el('span', 'hud-boss-pointer-arrow');
+  const bossPointerName = el('span', 'hud-boss-pointer-name');
+  bossPointer.append(bossPointerArrow, bossPointerName);
+  let bossPointerShown: { x: number; y: number; angle: number; behind: boolean } | null = null;
+
   // The noise ring is drawn in the world (src.noiseRing, a depth tested ring on the floor); this layer keeps the stamina gauge.
   const world = svgEl('svg', { class: 'hud-rings', width: '100%', height: '100%' });
   const staminaGroup = svgEl('g', { class: 'hud-stamina' });
@@ -463,7 +472,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
   const tailMeter = createTailMeter();
   // P5-074: the watch meter (a counting man's eyes), in the same slot (under the tail meter if both show).
   const watchMeter = createWatchMeter();
-  root.append(world, eyesLayer, tracker, optRow, tailMeter.el, watchMeter.el, status, marker, ...extraMarkers.map((x) => x.el), squeak, prompt, gem, hideChip, healthRow, toast, saveMark.el);
+  root.append(world, eyesLayer, tracker, optRow, tailMeter.el, watchMeter.el, status, marker, ...extraMarkers.map((x) => x.el), squeak, bossPointer, prompt, gem, hideChip, healthRow, toast, saveMark.el);
   // P4-067: the fight layer (control strip, rival pips, pops).
   const combat = createCombatHud(root, src.glyphs);
   // P5-025: the boss bar (top middle, only in a boss fight).
@@ -992,6 +1001,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     if (!prompt.hidden) add('prompt', prompt.firstElementChild);
     if (!marker.hidden && !markerFaded) add('marker', marker);
     if (!squeak.hidden) add('squeak', squeak);
+    if (!bossPointer.hidden) add('bossPointer', bossPointer);
     if (staminaGroup.style.display !== 'none') add('stamina', staminaGroup);
     if (staminaIcon && !staminaIcon.hidden) add('staminaIcon', staminaIcon);
     if (!healthRow.hidden) add('health', healthRow);
@@ -1153,6 +1163,8 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
       for (const x of extraMarkers) x.el.hidden = true;
       extrasShown = [];
       squeak.hidden = true;
+      bossPointer.hidden = true;
+      bossPointerShown = null;
       prompt.hidden = true;
       tracker.hidden = tracker.hidden || demo === null;
       optRow.hidden = true;
@@ -1428,14 +1440,16 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
       const nowMs = performance.now();
       if (lesson && nowMs >= lesson.until) lesson = null;
       const hiddenRat = (p as HudPlayer).hidden === true;
-      combat.update(fh, { camera, w, h, ratRect, bossRect, hidden: hiddenRat, lesson: lesson?.row ?? null, now: popNow() });
-      // P5-025: the boss bar, between the objective card and the status chips.
       const rectOf = (e: HTMLElement): Rect | null => {
         if (e.hidden) return null;
         const q = e.getBoundingClientRect();
         return q.width > 0 && q.height > 0 ? { x0: q.left, y0: q.top, x1: q.right, y1: q.bottom } : null;
       };
       const statusRects = Array.from(status.children).map((c) => rectOf(c as HTMLElement)).filter((r): r is Rect => r !== null);
+      // P5-098: the rivals' pips keep off the status chips and the boss bar (last frame's box) as well.
+      const pipPanels = bossNow ? [...statusRects, ...bossBar.rects().map((q) => q.rect)] : statusRects;
+      combat.update(fh, { camera, w, h, ratRect, bossRect, panels: pipPanels, hidden: hiddenRat, lesson: lesson?.row ?? null, now: popNow() });
+      // P5-025: the boss bar, between the objective card and the status chips.
       const statusBox = statusRects.length > 0 ? { x0: Math.min(...statusRects.map((r) => r.x0)), y0: Math.min(...statusRects.map((r) => r.y0)), x1: Math.max(...statusRects.map((r) => r.x1)), y1: Math.max(...statusRects.map((r) => r.y1)) } : null;
       bossBar.update(bossNow, { w, h, ratRect, bossRect, card: rectOf(tracker), status: statusBox, dt });
       const ring = fh && fh.on && fh.lock && !hiddenRat ? { pos: fh.lock.pos, radius: TARGET_RING_R } : null;
@@ -1463,6 +1477,28 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
       place(squeak, m.x, m.y);
       squeak.classList.toggle('edge', m.clamped);
       squeakArrow.style.transform = `rotate(${m.angle.toFixed(3)}rad)`;
+    }
+
+    // P5-098: Gonzo out of the frame in his fight: the pointer on the border toward him, sliding off the HUD panels and the rat.
+    {
+      const f = bossNow?.feet;
+      const sc = bossNow?.scale ?? 1;
+      const bp = f ? projectToScreen(camera, [f[0], f[1] + BOSS_POINTER.centreY * sc, f[2]], w, h) : null;
+      const m = bp ? bossPointerAt(bp, w, h, bossPointerShown !== null) : null;
+      bossPointer.hidden = m === null;
+      if (m && bp) {
+        if (frame % 3 === 0 || panelRects === null) panelRects = hudPanelRects();
+        const keepOff = [...panelRects, ...bossBar.rects().map((q) => q.rect), ...(ratRect ? [ratRect] : [])];
+        const slid = slideAlongBorder({ x: m.x, y: m.y }, keepOff, w, h, BOSS_POINTER.margin);
+        if (slid) {
+          m.x = slid.x;
+          m.y = slid.y;
+        }
+        place(bossPointer, m.x, m.y);
+        bossPointerArrow.style.transform = `rotate(${m.angle.toFixed(3)}rad)`;
+        if (bossPointerName.textContent !== (bossNow?.name ?? '')) bossPointerName.textContent = bossNow?.name ?? '';
+        bossPointerShown = { x: Math.round(m.x), y: Math.round(m.y), angle: Number(m.angle.toFixed(3)), behind: bp.behind };
+      } else bossPointerShown = null;
     }
 
     // The short message sits high in the middle; when the rat is up there it moves to the very top.
@@ -1545,6 +1581,8 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
         savePending: saveQueue.waitingFor,
         markerEdge: marker.classList.contains('edge'),
         squeak: squeak.hidden ? null : { at: squeak.style.transform, edge: squeakEdge },
+        // P5-098: the boss's off screen pointer (CSS px, the arrow's angle, Gonzo behind the lens), or null.
+        bossPointer: bossPointer.hidden ? null : bossPointerShown,
         markerAt: marker.hidden ? null : marker.style.transform,
         eyes: eyeState.map((e) => ({ ...e })),
         eyesColorblind: src.settings.access.colorblind,

@@ -4714,7 +4714,9 @@ export class RegionRuntime {
     // Haru turns and the water line, each with its NDC centre and box from the live camera, its distance from Haru and
     // whether it is in the safe box; the rig's plan and view turn. Debug: {off: true} turns the boss framing off, {fixed:
     // {pos, target} | false} holds a fixed arena camera (the negative control: gonzo_cam with NEZUMI_QUERY=gonzoCamFixed=1).
+    // P5-098: {snap: 'take'} returns the rig's no snap record since the last take (per sim step maxima) and starts a new one.
     if (cmd === 'bossCam') {
+      if (a['snap'] === 'take') return this.player?.rig.takeBossSnap() ?? null;
       if (typeof a['off'] === 'boolean') bossCamDebug.off = a['off'];
       if (a['fixed'] === false) {
         this.bossCamFixed = null;

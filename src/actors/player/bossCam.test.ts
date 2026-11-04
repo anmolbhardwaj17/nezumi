@@ -98,4 +98,24 @@ describe('P5-029 boss camera math', () => {
     const plan = solveBossOrbit({ feet: FEET, pivotH: 0.08, leans: LEANS, subjects: subs, yaw: 0, plan: null, fov: FOV, aspect: ASPECT, lookUp: LOOK_UP, clear });
     expect(Math.abs(Math.atan2(Math.sin(plan.yaw), Math.cos(plan.yaw)))).toBeGreaterThanOrEqual(0.6);
   });
+
+  it('P5-098: one sweep per lean, yaw and elevation serves both arm sets (half the sweeps in a far pass)', () => {
+    // A ring of walls 1.1 to 2.6 m out (by yaw), and a summons spread round Haru so the far pass runs.
+    const wall = (yaw: number): number => 1.1 + 1.5 * (0.5 + 0.5 * Math.sin(yaw * 3 + 0.4));
+    let n = 0;
+    const clear = (_p: unknown, yaw: number, _e: number, max: number): number => {
+      n++;
+      return Math.min(max, wall(yaw));
+    };
+    const subs = [haru(), gonzo(0, 4), grunt('g1', 3.5, -2), grunt('g2', -3.5, -2.5), grunt('g3', -0.5, -4)];
+    const q = { feet: FEET, pivotH: 0.08, leans: [{ x: 0, z: 0, cost: 0 }, { x: 0.3, z: -0.4, cost: BOSS_CAM.groupCost }], subjects: subs, yaw: 0, plan: null, fov: FOV, aspect: ASPECT, lookUp: LOOK_UP, clear };
+    const plan = solveBossOrbit(q);
+    const sweeps = n;
+    // The far pass ran (nothing near framed everyone), and the plan's arm still keeps inside the wall along its yaw.
+    expect(plan.loss).toBeGreaterThan(BOSS_CAM.farFrom);
+    expect(Math.min(plan.arm, wall(plan.yaw) - 0.03)).toBeGreaterThan(0);
+    // Each (lean, yaw, elevation) is swept once, out to the far arm: 2 leans x 4 elevations x 16 yaws = 128 sweeps (the
+    // old cache keyed by the arm set swept each twice in a far pass: 256).
+    expect(sweeps).toBe(2 * BOSS_CAM.elevs.length * BOSS_CAM.yawSteps);
+  });
 });
