@@ -43,6 +43,7 @@
     { "path": "src/actors/player/noseStop", "scenarios": ["nose_walls", "move_snag"] },
     { "path": "src/actors/player/tailCollide", "scenarios": ["rat_tail_seq", "tight_spaces_w", "camera_tube_look"] },
     { "path": "src/actors/player/dust", "scenarios": ["move_seq_w_land_040", "move_seq_hard_land"] },
+    { "path": "src/fx/", "scenarios": ["gameplay_fx_course", "gameplay_fx_fight", "pickup_juice"] },
     { "path": "src/actors/player/ratGround", "scenarios": ["rat_seq_walk_ramp", "rat_seq_step_up", "move_snag", "rat_seq_climb"] },
     { "path": "src/actors/player/", "scenarios": ["move_feel", "move_snag", "ledge_pull_up", "balance_verbs", "rear_crate"] },
 

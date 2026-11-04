@@ -115,7 +115,8 @@ export interface GameEvents {
    */
   'player:knockout': { height: number; cause: 'fall' | 'volume' | 'health'; pos: Vec3Tuple };
   /** P3-034: the rat touched down from the air (P2-058 landing): the fall height (m) since its last support and the landing kind. */
-  'player:land': { height: number; kind: string; pos: Vec3Tuple };
+  /** P5-055: `surface` (the floor's foley surface) and `wet` (a wet floor) pick the landing dust (render only). */
+  'player:land': { height: number; kind: string; pos: Vec3Tuple; surface?: string; wet?: boolean };
   /** P2-064: a spring launcher threw the rat (the runtime's launcher view flips it). */
   'launcher:fire': { id: string; pos: Vec3Tuple };
   /**
@@ -136,11 +137,13 @@ export interface GameEvents {
   /** Interact prompt focus changed (HUD reads this). `id` null means nothing in reach. */
   'interact:focus': { id: string | null; prompt: string | null; /** World position of the focused spot, for the HUD prompt. */ pos?: Vec3Tuple; /** P2-030: the button the prompt names (default interact; a gnawable shows gnaw, P3-017 a Thread-Line hook or zip line the gadget; P4-056 the swing assist's release cue the jump; P5-011 the Takedown prompt attack). */ action?: 'gnaw' | 'gadget' | 'jump' | 'attack' };
   'interact:use': { id: string; kind: string };
-  'item:pickup': { id: string; itemId?: string; bulky: boolean };
+  /** P5-055: `pos` where it was picked up (the pickup sparkle). */
+  'item:pickup': { id: string; itemId?: string; bulky: boolean; pos?: Vec3Tuple };
   'item:drop': { id: string; pos: Vec3Tuple };
   'item:deliver': { id: string; at: string };
   /** `tear`: P4-004, a delicate gnawable's tear meter (0 to 1). */
-  'gnaw:progress': { id: string; progress: number; tear?: number };
+  /** P5-055: `pos` (the bite point) and `kind` (what is gnawed) on the pulses, for the gnaw chips (render only). */
+  'gnaw:progress': { id: string; progress: number; tear?: number; pos?: Vec3Tuple; kind?: string };
   /** `torn`: P4-004, a delicate gnawable came free torn (its tear meter filled first). */
   'gnaw:done': { id: string; torn?: boolean };
   /** P4-004 slow gnaw: a delicate gnawable's tear meter filled: it tore at `progress` (it still completes, `gnaw:done` follows). */
@@ -192,7 +195,7 @@ export interface GameEvents {
   /** The subtitle box shows or hides (the follow camera lifts the rat clear of it while it is up). */
   'subtitle:visible': { visible: boolean };
   /** A hidden cheese was picked up. `found` and `total` count this mission. */
-  'cheese:collect': { id: string; found: number; total: number };
+  'cheese:collect': { id: string; found: number; total: number; /** P5-055: where it lay (the pickup sparkle). */ pos?: Vec3Tuple };
   /** A sleeper (the M01 pups) changed state: `event` is the transition, `state` and `meter` the result. */
   'pup:state': { id: string; event: 'stirred' | 'woke' | 'calmed' | 'asleep_again'; state: 'asleep' | 'stirred' | 'awake'; meter: number; pos?: Vec3Tuple };
   /** Mission scripts drive the den's flood: `level` 0 (dry) to 1 (the trench is brimming and the pipe is awash); `blocked` takes the pipe away. */

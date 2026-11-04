@@ -1618,8 +1618,9 @@ export class MissionRuntime {
     run.cheeseFound.add(id);
     const spot = run.cheeseSpots.find((c) => c.id === id);
     spot?.remove();
-    this.deps.host.bus.emit('sfx:play', { id: 'sfx_rat_pickup', pos: spot?.pos ?? [0, 0, 0], gain: 0.7 });
-    this.deps.host.bus.emit('cheese:collect', { id, found: run.cheeseFound.size, total: run.def.cheese.length });
+    // P7-086 (in P5-055): the cheese's own pickup sound, and where it lay for the sparkle.
+    this.deps.host.bus.emit('sfx:play', { id: 'sfx_cheese_pickup', pos: spot?.pos ?? [0, 0, 0], gain: 0.7 });
+    this.deps.host.bus.emit('cheese:collect', { id, found: run.cheeseFound.size, total: run.def.cheese.length, ...(spot ? { pos: [...spot.pos] as Vec3Tuple } : {}) });
     this.emit('cheese', { id, found: run.cheeseFound.size });
   }
 

@@ -93,6 +93,7 @@ import { CookingScreen } from './ui/cooking/cookingScreen';
 import { gameRandom } from './core/random';
 import { continueTarget, HUB_VARIANT, TWO_SHOT } from './hub/denHubLogic';
 import { prebuildRatLooks } from './actors/pup/pupEscort';
+import { GameplayFx } from './fx/gameplayFx';
 
 async function boot(): Promise<void> {
   const gameRoot = document.getElementById('game-root') as HTMLElement;
@@ -299,6 +300,23 @@ async function boot(): Promise<void> {
   });
 
   game.addSystem(() => world.update(game.loop.simTime));
+  // P5-055: the gameplay VFX kit (landing dust, splash and wake, gnaw chips, hit spark, skid scuff, pickup sparkle): one
+  // pooled instanced draw fed by bus events, stepped on the sim clock, drawn each frame after the camera is posed.
+  const fxBuf = new THREE.Vector2();
+  const gameplayFx = new GameplayFx({
+    bus: game.bus,
+    scene: () => world.scene,
+    camera: () => world.camera,
+    quality: () => render.quality.level,
+    reducedMotion: () => render.reducedMotion,
+    calm: () => !render.lightningEnabled,
+    exposure: () => renderer.toneMappingExposure,
+    bufferHeight: () => renderer.getDrawingBufferSize(fxBuf).y,
+    now: () => game.loop.simTime,
+    player: () => regions.playerSnapshot() ?? null,
+    playerBody: () => regions.playerSkinnedBody(),
+  });
+  game.addSystem((dt) => gameplayFx.step(dt));
   bindSettings(settings, { audio, dialogue, render, setQuality: (l) => regions.setQuality(l), setMovePreset: (n) => void setMovePreset(n), doc: document });
   let overlay: InputOverlay | null = null;
   let title: TitleScreen | null = null;
@@ -1405,6 +1423,7 @@ async function boot(): Promise<void> {
     hub.tickMenus();
     cooking.tick();
     const tD = performance.now();
+    gameplayFx.frame();
     render.render(dtMs / 1000, game.loop.simTime + alpha * game.loop.stepSec);
     // P2B-112: the render call is its own part (it can wait on a GPU shared with other pages), and audio is apart from pose.
     const tE = performance.now();
@@ -1514,6 +1533,7 @@ async function boot(): Promise<void> {
           }
           throw new Error(`unknown audio command: ${cmd} (state, log, meter, reverbOffline, reverbResetPeak, occlusion, musicCpu, retimePiece, musicOffline, emit)`);
         },
+        fxCommand: (cmd, args) => gameplayFx.command(cmd, args),
         uiCommand: (cmd, args = {}) => {
           const describeShell = (sh: MenuShell | null): unknown =>
             sh && sh.visible

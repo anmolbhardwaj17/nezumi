@@ -3584,13 +3584,14 @@ export class PlayerSystem {
     const kind = classifyLanding(height, speed);
     const soft = this.sneakWanted;
     this.lastLanding = { height: Math.round(height * 10000) / 10000, kind, speed: Math.round(speed * 10000) / 10000, soft };
-    this.ctx?.bus.emit('player:land', { height: this.lastLanding.height, kind, pos: feet });
+    // P4-004: a wet floor under the landing (the slide on comes after the kind's own aftermath, below). P5-055: the landing
+    // event says the surface and the wet floor (the VFX kit's dust or droplets).
+    const wetLand = this.physics.groundBelow(...feet).wet;
+    this.ctx?.bus.emit('player:land', { height: this.lastLanding.height, kind, pos: feet, surface: this.surface, wet: wetLand });
     this.peakY = feet[1];
     this.fallSpeed = 0;
     this.kick = [0, 0];
     this.flipT = 0;
-    // P4-004: a wet floor under the landing (the slide on comes after the kind's own aftermath, below).
-    const wetLand = this.physics.groundBelow(...feet).wet;
     this.onWet = wetLand;
     this.landSlidePending = null;
     this.landSlideT = 0;
@@ -3770,7 +3771,7 @@ export class PlayerSystem {
     if (res.pulse) {
       // P4-004: careful teeth on a delicate one are quieter (x0.5).
       this.noise('gnaw', actionRadius('gnaw', this.surface, this.tuning.noiseMul) * (g.delicate ? DELICATE.noise : 1));
-      this.ctx?.bus.emit('gnaw:progress', { id: g.id, progress: p.amount, ...(g.delicate ? { tear: Math.round(p.tear * 1000) / 1000 } : {}) });
+      this.ctx?.bus.emit('gnaw:progress', { id: g.id, progress: p.amount, ...(g.delicate ? { tear: Math.round(p.tear * 1000) / 1000 } : {}), pos: [...g.pos], kind: g.kind });
     }
     if (res.finished) {
       if (res.torn) {
@@ -3965,10 +3966,12 @@ export class PlayerSystem {
     this.carried = prop;
     const c = prop.spec.carry;
     const mesh = prop.spec.mesh;
+    // P5-055: where it lay (the pickup sparkle), before it moves into the mouth.
+    const at = mesh.getWorldPosition(new THREE.Vector3());
     mesh.position.set(...(c?.mouthPos ?? [0, -0.004, 0.004]));
     mesh.quaternion.setFromEuler(new THREE.Euler(...(c?.mouthRot ?? [0, 0, 0])));
     this.model.sockets.mouth.add(mesh);
-    this.ctx?.bus.emit('item:pickup', { id: prop.spec.id, ...(c?.itemId ? { itemId: c.itemId } : {}), bulky: c?.bulky === true });
+    this.ctx?.bus.emit('item:pickup', { id: prop.spec.id, ...(c?.itemId ? { itemId: c.itemId } : {}), bulky: c?.bulky === true, pos: [at.x, at.y, at.z] });
     this.sfx('sfx_rat_pickup');
   }
 

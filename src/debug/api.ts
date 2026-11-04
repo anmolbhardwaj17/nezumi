@@ -55,6 +55,8 @@ export interface DebugHost {
   cutsceneFacts?(): { id: string; shot: string | null; t: number; shotT?: number } | null;
   /** P2B-011: the audio probe (`state`, `log`, `meter`); read only. */
   audioCommand?(cmd: string, args?: Record<string, unknown>): unknown;
+  /** P5-055: the gameplay VFX kit's probe (`state`, `reduced`, `clear`, `resetFace`). */
+  fxCommand?(cmd: string, args?: Record<string, unknown>): unknown;
 }
 
 /** What the player system tells the debug API (a subset of PlayerSnapshot). */
@@ -274,6 +276,8 @@ export interface NezumiApi {
      * (a promise of their peaks), `audio('emit', {id, gain?, pos?})` staging only: plays an sfx event as the game would.
      */
     audio(cmd: 'state' | 'log' | 'meter' | 'reverbOffline' | 'reverbResetPeak' | 'occlusion' | 'musicCpu' | 'retimePiece' | 'musicOffline' | 'emit', args?: Record<string, unknown>): unknown;
+    /** P5-055 the gameplay VFX kit: `fx('state')` (live particles, bursts, face rule stats), `fx('reduced', {on})` (null: the media query), `clear`, `resetFace`. */
+    fx(cmd: 'state' | 'reduced' | 'clear' | 'resetFace', args?: Record<string, unknown>): unknown;
     loadRegion(id: string, variant?: Record<string, string>): Promise<void>;
     autopilot(
       id: string,
@@ -485,6 +489,10 @@ export function installDebugApi(host: DebugHost, version: string): NezumiApi {
       audio: (cmd, args) => {
         if (!host.audioCommand) throw new Error('audio probe not available');
         return host.audioCommand(cmd, args);
+      },
+      fx: (cmd, args) => {
+        if (!host.fxCommand) throw new Error('fx probe not available');
+        return host.fxCommand(cmd, args);
       },
       loadRegion: (id, variant) => host.loadRegion(id, variant),
       autopilot: (id, opts) => withAutopilot((m) => m.runAutopilot(api.debug, id, opts)),

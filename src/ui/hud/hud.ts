@@ -515,6 +515,8 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
   let pipLostAt = -1e9;
   let pipLostIndex = -1;
   let cheeseText = '';
+  /** P7-086: how many times the cheese chip popped (the probe). */
+  let cheesePops = 0;
   let frame = 0;
   let panelRects: Rect[] | null = null;
   let markerFaded = false;
@@ -618,6 +620,11 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     src.bus.on('cheese:collect', (e) => {
       cheeseText = `${e.found} / ${e.total}`;
       cheeseUntil = performance.now() + CHEESE_SHOW_MS;
+      // P7-086 (in P5-055): the chip's icon pops (the CSS keyframe; reduced motion keeps the plain change).
+      cheeseChip.classList.remove('pop');
+      void cheeseChip.offsetWidth;
+      cheeseChip.classList.add('pop');
+      cheesePops++;
     }),
     src.bus.on('player:knockout', () => {
       if (src.knockoutToast && !src.knockoutToast()) return;
@@ -1622,6 +1629,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
         ratBox: ratRect ? [ratRect.x0, ratRect.y0, ratRect.x1, ratRect.y1].map((v) => Math.round(v)) : null,
         ratOverlap: active ? ratOverlaps(ratRect, itemRects()) : [],
         cheese: cheeseChip.classList.contains('show') ? cheeseText : null,
+        cheesePops,
         carry: carryChip.textContent,
         buff: buffChip.textContent,
         gadget: gadgetChip.textContent || null,
