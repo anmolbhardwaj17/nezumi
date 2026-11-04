@@ -275,11 +275,11 @@ export class ArenaHazards {
     this.io.emit('sfx:play', { id, pos: [...pos] });
   }
 
-  /** Haru starts turning a wheel (the press of a hold). */
-  turnStart(id: string, pos: Vec3Tuple): void {
+  /** Haru starts turning a wheel (the press of a hold); P5-103: `k` how far it already stood turned (a hold goes on). */
+  turnStart(id: string, pos: Vec3Tuple, k = 0): void {
     if (this.valves[id] === 'open') return;
     this.valves[id] = 'turning';
-    this.creak.set(id, 0);
+    this.creak.set(id, k * ARENA_HAZ.valve.hold);
     this.counts.turns++;
     this.io.emit('valve:turn', { id, pos: [...pos] });
     this.noise(id, pos);

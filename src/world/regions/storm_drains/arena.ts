@@ -545,6 +545,8 @@ export async function buildArena(ctx: BuildContext, root: THREE.Group, propKit: 
   const interactables: Interactable[] = [];
   const presses = new Map<string, number>();
   const opened = new Set<string>();
+  // P5-103: how far each shut wheel was turned when it was let go (0..1 of the hold): the next hold goes on from there.
+  const turned = new Map<string, number>();
   const valveHook: { fn: ValveHook | null } = { fn: null };
   for (const v of VALVES) {
     const out = R - VALVE.wallOut;
@@ -602,7 +604,8 @@ export async function buildArena(ctx: BuildContext, root: THREE.Group, propKit: 
     pb.box('paint', v.id === 'valve_a' ? 0xc8b040 : 0x4a8ab0, [0.06, 0.04, 0.004], { at: [px - Math.sin(v.a) * 0.05, VALVE.wheelY + 0.18, pz - Math.cos(v.a) * 0.05], rot: [0, v.a, 0] });
     presses.set(v.id, 0);
     // P5-027: interact held 3 s turns the wheel (1.5 turns over the hold, it stays where a let go leaves it); the hazards hear
-    // the start, the progress, a cancel and the open (`valveHook`). An open valve offers no prompt.
+    // the start, the progress, a cancel and the open (`valveHook`). An open valve offers no prompt. P5-103: the turn stays too:
+    // a hold after a let go goes on from where the wheel stands (the 3 s are held time in all, not one unbroken hold).
     let base = 0;
     interactables.push({
       id: v.id,
@@ -615,18 +618,24 @@ export async function buildArena(ctx: BuildContext, root: THREE.Group, propKit: 
       turn: { at: [wx, VALVE.wheelY, wz], normal: [-Math.sin(v.a), -Math.cos(v.a)] },
       hold: {
         seconds: VALVE_HOLD.seconds,
+        resume: () => turned.get(v.id) ?? 0,
         start: () => {
           presses.set(v.id, (presses.get(v.id) ?? 0) + 1);
-          base = spin.rotation.z;
-          valveHook.fn?.(v.id, 'start', 0);
+          const k0 = turned.get(v.id) ?? 0;
+          base = spin.rotation.z + k0 * VALVE_HOLD.turns * TAU;
+          valveHook.fn?.(v.id, 'start', k0);
         },
         step: (k: number) => {
           spin.rotation.z = base - k * VALVE_HOLD.turns * TAU;
           valveHook.fn?.(v.id, 'step', k);
         },
-        cancel: (k: number) => valveHook.fn?.(v.id, 'cancel', k),
+        cancel: (k: number) => {
+          turned.set(v.id, k);
+          valveHook.fn?.(v.id, 'cancel', k);
+        },
       },
       use: () => {
+        turned.delete(v.id);
         opened.add(v.id);
         valveHook.fn?.(v.id, 'open', 1);
       },
@@ -1169,6 +1178,8 @@ export async function buildArena(ctx: BuildContext, root: THREE.Group, propKit: 
     setValveOpen: (id: string, open: boolean) => {
       if (open) opened.add(id);
       else opened.delete(id);
+      // A reset or a retry's restore: the wheel's turn starts over.
+      turned.delete(id);
     },
     dropPlatform: (id: string, drop: number) => {
       const g2 = platforms.get(id);

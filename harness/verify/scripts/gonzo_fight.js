@@ -9,6 +9,8 @@
 //   p3      phase 3 (the flood, the parry, valve B, the drain, the current slam): FAILS without a perfect block, valve B,
 //           gonzo:slam and boss:end, over 150 s, or the telegraph and gap rules.
 //   p3swim  phase 3 with the bot's swim leg (P5-031): the p3 rules, and FAILS when it swam under 1 s.
+//   p2valve phase 2, the skilled profile going to valve A first (P5-103): FAILS unless the turn finishes, the grunts are sent
+//           off, every hold is under 0.6 m from the wheel and phase 2 clears in 150 s without a knock out; quotes the holds.
 //   novice  the helpless profile (P5-028's novice: never blocks, rolls late; P5-031 renamed it) in each phase until it is knocked out: FAILS when it is knocked out
 //           more than once in a phase, the retry does not fire boss:phase {n, retry: true}, or does not put Gonzo, his
 //           health and Haru (full pips) back at the phase's start; quotes the strikes that knocked it out (each telegraphed).
@@ -65,7 +67,7 @@ function checkFair(f, where) {
 }
 
 /** Runs the bot while taking a few stills (every `every` s of sim, at most `max`; and one halfway through a valve's hold). */
-async function play(opts, shots) {
+async function play(opts, shots, each) {
   let done = null;
   const bot = D.gonzoBot(opts).then((r) => {
     done = r;
@@ -74,6 +76,7 @@ async function play(opts, shots) {
   let n = 0;
   let holdShot = false;
   while (!done) {
+    if (each) each();
     if (shots && now() >= next && n < shots.max) {
       n++;
       next = now() + shots.every;
@@ -90,6 +93,7 @@ async function play(opts, shots) {
     await S.frames(2);
   }
   await bot;
+  if (each) each();
   return done;
 }
 
@@ -182,6 +186,58 @@ if (C.case === 'p1' || C.case === 'p2' || C.case === 'p3' || C.case === 'p3swim'
   summary.strip = hud && hud.strip ? hud.strip.rows.map((r) => `${r.id}: ${r.label} / ${r.sub}`) : null;
 }
 
+if (C.case === 'p2valve') {
+  // P5-103: phase 2 with the bot going to valve A first (the skilled profile, `valveFirst`: no bites on a stunned Gonzo until
+  // it is open). FAILS unless the turn finishes (valve:open valve_a), the flood sends the grunts off (grunts_flushed), every
+  // hold starts under 0.6 m from the wheel's prompt, and phase 2 clears within 150 s with no knock out; quotes the holds
+  // (each try's start, reach and how far it got), the time to the open and the phase's length.
+  await D.gonzoBot({ phase: 1, arena: botArena(), timeout: 0 });
+  const t0 = await startAt(2);
+  const arena = { ...botArena(), valveA: D.region('anchorPos', { name: 'valve_a' }) };
+  // The debug event ring holds 600: a long phase drops its start, so the events are collected as they come.
+  const seen = [];
+  let mark = t0 - 1e-6;
+  const collect = () => {
+    const evs = D.events();
+    for (const e of evs) if (e.t > mark && (e.type.startsWith('valve:') || (e.type === 'mission:event' && e.data && e.data.type === 'grunts_flushed'))) seen.push(e);
+    for (const e of evs) mark = Math.max(mark, e.t);
+  };
+  const res = await play({ phase: 2, profile: 'skilled', seed: C.seed || 1, arena, valveFirst: true, timeout: 160, logMax: 3000 }, { name: 'gonzo_fight_p2valve', first: 4, every: 8, max: 5 }, collect);
+  const turns = seen.filter((e) => e.type === 'valve:turn' && e.data.id === 'valve_a');
+  const cancels = seen.filter((e) => e.type === 'valve:cancel' && e.data.id === 'valve_a');
+  const open = seen.filter((e) => e.type === 'valve:open' && e.data.id === 'valve_a');
+  const flushed = seen.filter((e) => e.type === 'mission:event');
+  const holds = res.holds.filter((h) => h.id === 'valve_a').map((h) => {
+    const ev = turns.slice().sort((a, b) => Math.abs(a.t - t0 - h.t) - Math.abs(b.t - t0 - h.t))[0];
+    return { t: h.t, reach: ev ? r3(Math.hypot(h.feet[0] - ev.data.pos[0], h.feet[1] - ev.data.pos[1], h.feet[2] - ev.data.pos[2])) : null };
+  });
+  const f = fairness(t0);
+  summary.valveA = {
+    opened: open.length === 1,
+    openAt: open.length ? r2(open[0].t - t0) : null,
+    tries: turns.length,
+    cancelledAt: cancels.map((e) => e.data.k),
+    holds,
+    maxReach: holds.length ? Math.max(...holds.map((h) => (h.reach === null ? 9 : h.reach))) : null,
+    flushedAt: flushed.length ? r2(flushed[0].t - t0) : null,
+    phase2: r2(res.sim),
+    cleared: res.ok,
+    pipsLost: res.pipsLost,
+    knockouts: res.knockouts,
+  };
+  summary.fair = f;
+  note(`valve A ${JSON.stringify(summary.valveA)}`);
+  note(`fair ${JSON.stringify(f)}`);
+  summary.log = res.log.filter((l) => /valve|hold|hit:|roll|knocked/.test(l)).slice(0, 40);
+  if (open.length !== 1) throw new Error(`p2valve: valve A never opened (${turns.length} holds, cancelled at ${JSON.stringify(summary.valveA.cancelledAt)}; bot ${res.ok} ${res.reason || ''} ${r2(res.sim)} s) | ${summary.log.join(' | ')} | head ${res.log.filter((l, i, a) => i === 0 || l.slice(l.indexOf(' ')) !== a[i - 1].slice(a[i - 1].indexOf(' '))).slice(0, 60).join(' | ')} | anchor ${JSON.stringify(arena.valveA)}`);
+  if (holds.length === 0 || summary.valveA.maxReach === null || summary.valveA.maxReach >= 0.6) throw new Error(`p2valve: a valve A hold ${summary.valveA.maxReach} m from the wheel (want under 0.6): ${JSON.stringify(holds)}`);
+  if (flushed.length !== 1) throw new Error('p2valve: valve A opened but no grunts_flushed');
+  if (!res.ok) throw new Error(`p2valve: phase 2 not cleared: ${res.reason} | ${res.log.slice(-10).join(' | ')}`);
+  if (res.knockouts > 0) throw new Error(`p2valve: knocked out ${res.knockouts} times`);
+  checkFair(f, 'p2valve');
+  await S.shot('gonzo_fight_p2valve_end');
+}
+
 if (C.case === 'novice') {
   await D.gonzoBot({ phase: 1, arena: botArena(), timeout: 0 });
   summary.phases = [];
@@ -236,4 +292,4 @@ if (C.case === 'novice') {
   if (since(0, 'boss:end').length > 0) throw new Error('the novice won the fight');
 }
 
-return { ok: true, log, summary, metrics: summary.bot ? { sim: summary.bot.sim, pipsLost: summary.bot.pipsLost, minTell: summary.fair.minTell, minGap: summary.fair.minGap } : { phases: summary.phases.length } };
+return { ok: true, log, summary, metrics: summary.bot ? { sim: summary.bot.sim, pipsLost: summary.bot.pipsLost, minTell: summary.fair.minTell, minGap: summary.fair.minGap } : summary.valveA ? { openAt: summary.valveA.openAt, tries: summary.valveA.tries, maxReach: summary.valveA.maxReach, phase2: summary.valveA.phase2 } : { phases: summary.phases.length } };

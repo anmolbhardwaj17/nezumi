@@ -712,7 +712,7 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     return v ? valvePrompt(v) : [ARENA.cx, 0.6, ARENA.cz];
   };
   arena.setValveHook((id, kind, k) => {
-    if (kind === 'start') hazards.turnStart(id, valvePos(id));
+    if (kind === 'start') hazards.turnStart(id, valvePos(id), k);
     else if (kind === 'step') hazards.turnStep(id, k, valvePos(id));
     else if (kind === 'cancel') hazards.turnCancel(id, k);
     else hazards.open(id, valvePos(id));

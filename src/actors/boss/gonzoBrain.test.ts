@@ -292,6 +292,41 @@ describe('GonzoBrain (P5-028)', () => {
     lab.g.dispose();
   });
 
+  it('P5-105: after a parried stagger he rests restAfterParry before his next bite (a whole 3 s valve turn fits)', () => {
+    let guard: 'none' | 'perfect' = 'none';
+    const lab = makeLab({ haru: [0, 0, -0.95], guard: () => guard });
+    lab.brain.start(3);
+    let staggerEnd: number | null = null;
+    let nextBite: number | null = null;
+    let wasStagger = false;
+    lab.run(14, () => {
+      const i = lab.g.info();
+      // Parry the first bite only.
+      guard = staggerEnd === null && i.act === 'bite' && i.t >= 0.95 ? 'perfect' : 'none';
+      if (wasStagger && i.act !== 'stagger' && staggerEnd === null) staggerEnd = lab.clock();
+      wasStagger = i.act === 'stagger';
+      if (staggerEnd !== null && nextBite === null && i.act === 'bite') nextBite = lab.clock();
+    });
+    expect(staggerEnd).not.toBeNull();
+    expect(nextBite).not.toBeNull();
+    // From the stagger's end to the next bite's tell: the parry rest (Haru stands in reach, so he bites as soon as he may).
+    expect((nextBite ?? 0) - (staggerEnd ?? 0)).toBeGreaterThanOrEqual(GONZO_BRAIN.restAfterParry - 0.05);
+    // The parry to his next snap leaves a whole 3 s turn plus a second to reach the wheel.
+    expect(GONZO.bite.parryStagger + GONZO_BRAIN.restAfterParry + GONZO.bite.tell).toBeGreaterThanOrEqual(4.5);
+    lab.g.dispose();
+  });
+
+  it('P5-103: the stare down is true for gruntHold s after the roar called the grunts', () => {
+    const lab = makeLab({ haru: [0, 0, 1.6] });
+    lab.brain.start(2);
+    lab.run(2.5);
+    expect(lab.summons).toHaveLength(1);
+    expect(lab.brain.stareDown).toBe(true);
+    lab.run(GONZO_BRAIN.gruntHold);
+    expect(lab.brain.stareDown).toBe(false);
+    lab.g.dispose();
+  });
+
   it('a retry puts Gonzo at the phase start (place, health, grunts called again) and Haru at its start with full pips', () => {
     const lab = makeLab({ haru: [0, 0, 1.6] });
     lab.brain.start(2);

@@ -109,6 +109,12 @@ export const GONZO_BRAIN = {
   rest: [0.5, 0.9] as const,
   /** After he gets up from a wall stun or a stagger (s). */
   restAfterStun: 0.6,
+  /**
+   * P5-105: after he gets up from a parried stagger (s). A parry is the player's window: 2.0 s reeling plus this rest is
+   * 3.8 s to his next bite's tell, its snap 4.9 s after the parry, room for a whole 3 s valve turn. With 0.6 his next bite
+   * snapped 3.7 s after the parry and valve B's turn never fit with him biting beside it.
+   */
+  restAfterParry: 1.8,
   /** A bar breaking: the slow motion plays out before the next phase's roar (s). */
   barPause: 0.7,
   /**

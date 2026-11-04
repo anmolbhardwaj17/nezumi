@@ -43,6 +43,11 @@ export interface Interactable {
 
 export interface InteractHold {
   seconds: number;
+  /**
+   * P5-103: how far (0..1) a new hold starts (a valve wheel keeps the turn a let go left it at); left out, every hold starts
+   * at 0. The progress `step` and `cancel` hear counts from 0 as before (a resumed hold starts part way).
+   */
+  resume?(): number;
   start?(): void;
   step?(k: number): void;
   cancel?(k: number): void;
@@ -129,10 +134,11 @@ export class HoldUse {
   begin(it: Interactable, feet: Vec3Tuple): HoldEvent | null {
     if (!it.hold) return null;
     this.it = it;
-    this.t = 0;
+    const k0 = Math.max(0, Math.min(0.999, it.hold.resume?.() ?? 0));
+    this.t = k0 * it.hold.seconds;
     this.at = [feet[0], feet[2]];
     it.hold.start?.();
-    return { kind: 'start', id: it.id, k: 0 };
+    return { kind: 'start', id: it.id, k: k0 };
   }
 
   /** One fixed step: `down` interact still held, `focusId` the interactable in focus now. */

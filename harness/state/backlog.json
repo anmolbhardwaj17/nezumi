@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-04T07:01:38.655Z",
+  "updated": "2026-11-04T07:17:49.006Z",
   "phases": [
     {
       "id": "P0",
@@ -13407,7 +13407,8 @@
         "From P5-027: autopilot hold-interact step for valves (see P5-031).",
         "From P5-028: M40 calls BossHost.startFight and listens to boss:phase and boss:end.",
         "From P5-030: M40's script keeps the boss music on over cutscenes and raises music:boss again on start (start clears it).",
-        "Time box (Anmol 2026-11-04): fight or balance tuning gets one fix plus one test round per attempt; if numbers still miss slightly, report them instead of looping."
+        "Time box (Anmol 2026-11-04): fight or balance tuning gets one fix plus one test round per attempt; if numbers still miss slightly, report them instead of looping.",
+        "From P5-103/105: valve wheels keep their turn after a let go (3 s is total held time), Gonzo rests 1.8 s after a parried stagger, the fight strip reads 'Hold E at valve A' / 'now, before the grunts come down' / 'the flood sends the grunts off' and for valve B 'block his bite, turn as he reels'. M40 dialogue line 'Grunts, junk, then valve A.' should match the new valve wording."
       ],
       "created": "2026-10-29T09:15:36.399Z"
     },

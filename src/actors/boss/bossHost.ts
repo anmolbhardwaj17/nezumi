@@ -153,10 +153,15 @@ export class BossHost {
     const arena = b ? (this.env.arena?.() ?? null) : null;
     const phase = b?.phase ?? 1;
     if (phase === 3) {
-      if (arena && !arena.valveOpen('valve_b')) return { text: 'Hold {interact} at valve B', sub: 'the inflow makes a current' };
+      // P5-105: a parry is the window for the turn (he rests longer after one); P5-103: the wheel keeps its turn.
+      if (arena && !arena.valveOpen('valve_b')) return { text: 'Hold {interact} at valve B', sub: 'block his bite, turn as he reels' };
       return { text: 'Block his bite in the current', sub: 'the water slams him' };
     }
-    if (phase === 2 && arena && !arena.valveOpen('valve_a') && !arena.valveOpen('valve_b')) return { text: 'Hold {interact} at valve A', sub: 'the flood slows him' };
+    // P5-103: valve A's flood sends the grunts off (and slows him); while they stand at the ramp tops, now is the time.
+    if (phase === 2 && arena && !arena.valveOpen('valve_a') && !arena.valveOpen('valve_b')) {
+      if (b?.stareDown) return { text: 'Hold {interact} at valve A', sub: 'now, before the grunts come down' };
+      return { text: 'Hold {interact} at valve A', sub: 'the flood sends the grunts off' };
+    }
     return { text: 'Bait his charge into a wall', sub: 'bite him while he is down' };
   }
 

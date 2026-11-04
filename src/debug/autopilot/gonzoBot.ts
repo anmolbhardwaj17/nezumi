@@ -271,13 +271,15 @@ interface Ctx {
   climb: boolean;
   /** P5-101: the bot plays on into the next phases (`GonzoBotOptions.toEnd`). */
   toEnd: boolean;
+  /** P5-103: phase 2 goes to valve A first (`GonzoBotOptions.valveFirst`): no bites on a stunned Gonzo until it is open. */
+  valveFirst: boolean;
 }
 
 /** P5-101: phase 3's flood is up or on its way up (before valve B, or the water still over a wade). */
 const floodUp = (v: BotView): boolean => v.phase === 3 && (!v.valveB || v.level > WADE);
 
 /** One decision (pure but for `mem`): what to press now. */
-export function gonzoBotTick(v: BotView, mem: BotMem, A: BotArena, profile: BotProfile, o: { swimLeg?: boolean; toEnd?: boolean } = {}): BotPress {
+export function gonzoBotTick(v: BotView, mem: BotMem, A: BotArena, profile: BotProfile, o: { swimLeg?: boolean; toEnd?: boolean; valveFirst?: boolean } = {}): BotPress {
   let out = decide(v, mem, A, profile, o);
   // The fairness profiles keep a stamina reserve for the next roll (a player learns that an empty bar means no dodge) and
   // never sprint while swimming (the swim spends the bar; an empty bar in the water costs pips).
@@ -300,7 +302,7 @@ export function gonzoBotTick(v: BotView, mem: BotMem, A: BotArena, profile: BotP
   return out;
 }
 
-function decide(v: BotView, mem: BotMem, A: BotArena, profile: BotProfile, o: { swimLeg?: boolean; toEnd?: boolean }): BotPress {
+function decide(v: BotView, mem: BotMem, A: BotArena, profile: BotProfile, o: { swimLeg?: boolean; toEnd?: boolean; valveFirst?: boolean }): BotPress {
   const P = BOT_PROFILES[profile];
   const me = v.pos;
   const g = v.g;
@@ -325,7 +327,7 @@ function decide(v: BotView, mem: BotMem, A: BotArena, profile: BotProfile, o: { 
   const helpless = P.helpless === true;
   const dt = mem.lastT === null ? 0 : Math.max(0, Math.min(0.25, v.t - mem.lastT));
   if (onWalk) mem.ramp = null;
-  const c: Ctx = { v, mem, A, P, me, g, dG, onWalk, polar, stick, go, swimLeg: o.swimLeg === true, dt, smart: profile !== 'exact' && profile !== 'helpless', climb: profile !== 'helpless' && floodUp(v), toEnd: o.toEnd === true };
+  const c: Ctx = { v, mem, A, P, me, g, dG, onWalk, polar, stick, go, swimLeg: o.swimLeg === true, dt, smart: profile !== 'exact' && profile !== 'helpless', climb: profile !== 'helpless' && floodUp(v), toEnd: o.toEnd === true, valveFirst: o.valveFirst === true };
   // P5-031: his move or stun as a cue (its seeded reaction, timing error and fumble); the grunts' windups likewise.
   const cue = CUE_ACTS.has(g.act) ? cueFor(mem, P, `g:${g.act}`, v.t - g.t) : null;
   const ready = cue === null || g.t >= cue.react;
@@ -456,8 +458,9 @@ function decide(v: BotView, mem: BotMem, A: BotArena, profile: BotProfile, o: { 
     if (!striking && front && !(mem.cues.get(`r:${front.id}`)?.fumble ?? false)) return { ...NONE, attack: true, why: `lunge into ${front.id}` };
   }
 
-  // ---- 2. Gonzo stunned by a wall: bite him.
-  if (g.act === 'stun' && g.t < G.stun - 0.55 && v.phase < 3) {
+  // ---- 2. Gonzo stunned by a wall: bite him (P5-103 `valveFirst`: not while valve A is still to turn in phase 2).
+  const valveAFirst = c.valveFirst && v.phase === 2 && A.valveA !== undefined && v.valveA === false && !mem.valveAOff;
+  if (g.act === 'stun' && g.t < G.stun - 0.55 && v.phase < 3 && !valveAFirst) {
     if (!ready) return unseen();
     const bx = g.pos[0] + Math.sin(g.yaw) * 0.07;
     const bz = g.pos[2] + Math.cos(g.yaw) * 0.07;
@@ -489,13 +492,13 @@ function decide(v: BotView, mem: BotMem, A: BotArena, profile: BotProfile, o: { 
     }
     return { ...NONE, why: 'bite again' };
   }
-  if (g.act === 'stun' && v.phase < 3) return { ...NONE, move: stick(me[0] - g.pos[0], me[2] - g.pos[2]), sprint: true, why: 'back off: he stirs' };
+  if (g.act === 'stun' && v.phase < 3 && !valveAFirst) return { ...NONE, move: stick(me[0] - g.pos[0], me[2] - g.pos[2]), sprint: true, why: 'back off: he stirs' };
 
   // ---- 3. Valve A (phase 2). P5-100: the fairness profiles set out for it as soon as the roar called the grunts (they stand
   // at the ramp tops for the stare down; its flood sends them off); the exact profile only once they are down (beaten, run
   // off or gone).
   if (v.phase === 2 && A.valveA && v.valveA === false && !mem.valveAOff) {
-    const down = (v.summoned ?? 0) > 0 && (c.smart || v.grunts.every((r) => !r.alive));
+    const down = c.valveFirst || ((v.summoned ?? 0) > 0 && (c.smart || v.grunts.every((r) => !r.alive)));
     if (mem.valveAFrom === null && down) mem.valveAFrom = v.t;
     if (mem.valveAFrom !== null) {
       if (v.t - mem.valveAFrom > VALVE_A_GIVE_UP) mem.valveAOff = true;
@@ -709,9 +712,8 @@ function phase3(c: Ctx): BotPress {
       else mem.waitFrom ??= v.t;
       const waited = c.smart && mem.waitFrom !== null && v.t - mem.waitFrom > 6;
       if ((between || (c.smart && dG < 1.2)) && !staggered && g.act !== 'stun' && dG < 2.4 && !waited) {
-        // He stands off (pinned at the wall or a lamp stick) and never comes to bite: a step in draws it (the guard is ready).
-        // P5-101: kept. Without it skilled seed 1 looped at valve B for 237 s (his bites at the wheel never left a 3 s turn).
-        if (c.smart && mem.waitFrom !== null && v.t - mem.waitFrom > 3 && g.act !== 'bite') return dG > 0.44 ? go(g.pos, 'step in to draw his bite', { k: 0.4 }) : { ...NONE, why: 'wait for his bite (close)' };
+        // P5-105: no "step in to draw his bite" any more: a parry now leaves a whole turn (he rests 1.8 s after a parried
+        // stagger) and the wheel keeps its turn after a let go (P5-103), so the bot only waits for his bite as a player would.
         if (dG < 0.75) return { ...NONE, move: stick(me[0] - g.pos[0], me[2] - g.pos[2], 0.25), why: 'a step back: wait for his bite' };
         return { ...NONE, why: 'wait for his bite' };
       }
@@ -783,6 +785,8 @@ export interface GonzoBotOptions {
   swimLeg?: boolean;
   /** P5-031: the log lines kept (default 160, the last ones). */
   logMax?: number;
+  /** P5-103: in phase 2, straight to valve A from the phase start (no bites on a stunned Gonzo until it is open). */
+  valveFirst?: boolean;
 }
 
 /** One phase of a run as played (P5-031): its sim seconds, the pips lost and the knock outs in it, and whether it was cleared. */
@@ -960,7 +964,7 @@ export async function gonzoBot(d: AutopilotDebug, opts: GonzoBotOptions, frames:
         sinceDodge: typeof combat?.sinceDodge === 'number' && Number.isFinite(combat.sinceDodge) ? combat.sinceDodge : null,
         grunts: (rv?.rats ?? []).filter((r) => ids.has(r.id) && r.mode !== 'gone' && r.mode !== 'flee'),
       };
-      const press = p.knockedOut ? { ...NONE, why: 'out' } : gonzoBotTick(view, mem, opts.arena, profile, { swimLeg: opts.swimLeg === true, toEnd: opts.toEnd === true });
+      const press = p.knockedOut ? { ...NONE, why: 'out' } : gonzoBotTick(view, mem, opts.arena, profile, { swimLeg: opts.swimLeg === true, toEnd: opts.toEnd === true, valveFirst: opts.valveFirst === true });
       d.input('move', press.move);
       d.input('sprint', press.sprint);
       d.input('dodge', press.dodge);

@@ -152,6 +152,17 @@ for (const seed of SEEDS) {
         hist[k] = (hist[k] || 0) + (ls[i + 1][0] - ls[i][0]);
       }
       note(`  time per decision: ${Object.entries(hist).sort((a, b) => b[1] - a[1]).slice(0, 14).map(([k, v]) => `${k} ${v.toFixed(1)}`).join('; ')}`);
+      // P5-103: the bot's decisions over phase 2 (the valve A turns and what broke them).
+      const p2 = res.phases.findIndex((p) => p.n === 2);
+      if (p2 >= 0) {
+        const from = res.phases.slice(0, p2).reduce((a, p) => a + p.sim, 0);
+        const to = from + res.phases[p2].sim;
+        const ls = res.log.filter((l) => {
+          const t = Number(l.split(' ')[0]);
+          return t >= from - 0.5 && t <= to + 0.5 && /valve|hold|hit:|roll|grunt|knocked|lunge|stunned/.test(l);
+        });
+        note(`  phase 2 (${r2(from)} to ${r2(to)}): ${ls.slice(0, 160).join(' | ')}`);
+      }
       note(`  moves: ${JSON.stringify((boss().brain.log || []).filter((x) => x.kind === 'move').map((x) => x.data.move).reduce((a, m) => ((a[m] = (a[m] || 0) + 1), a), {}))}`);
     }
     if (seed === SEEDS[0]) await S.shot(`gonzo_fair_${PROFILE}_end`);

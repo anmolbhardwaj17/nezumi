@@ -95,6 +95,8 @@ export class GonzoBrain {
   private summoned = false;
   /** P5-100: this summon's grunts were sent off by valve A's flood. */
   private flushed = false;
+  /** P5-103: when (brain clock) this summon's grunts came. */
+  private summonAt = -99;
   /** P5-100: when he last threw at Haru up on the walkway (brain clock). */
   private walkThrowAt = Number.NEGATIVE_INFINITY;
   private readonly starts = new Map<number, PhaseStart>();
@@ -164,6 +166,14 @@ export class GonzoBrain {
 
   get grunts(): readonly string[] {
     return this.gruntIds;
+  }
+
+  /**
+   * P5-103: phase 2's grunts are in their stare down at the ramp tops (summoned under `gruntHold` s ago, valve A not yet
+   * open): the fight strip tells a first time player that now is the time for valve A.
+   */
+  get stareDown(): boolean {
+    return this.phase === 2 && !this.flushed && this.gruntIds.length > 0 && this.clock - this.summonAt < GONZO_BRAIN.gruntHold;
   }
 
   /**
@@ -374,6 +384,7 @@ export class GonzoBrain {
       if (this.phase === 2) {
         const doors = this.env.arena.gruntDoors().slice(0, GONZO_BRAIN.grunts);
         this.gruntIds = this.env.summon(doors);
+        this.summonAt = this.clock;
         this.flushed = false;
         this.mission('grunts_summoned', { ids: [...this.gruntIds] });
       }
@@ -573,7 +584,8 @@ export class GonzoBrain {
     const act = g.currentAct;
     const f = this.env.foe();
     if (act === 'stun' || act === 'stagger') {
-      this.rest = Math.max(this.rest, GONZO_BRAIN.restAfterStun);
+      // P5-105: a parried stagger rests longer (the window to turn a valve after a parry).
+      this.rest = Math.max(this.rest, g.stunned() && act === 'stagger' ? GONZO_BRAIN.restAfterParry : GONZO_BRAIN.restAfterStun);
       this.route = [];
       return;
     }
