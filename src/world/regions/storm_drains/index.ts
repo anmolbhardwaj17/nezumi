@@ -1239,7 +1239,27 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
       }
       return undefined;
     },
-    cutsceneStage: (args, o) => staging.stage(args, o),
+    cutsceneStage: (args, o) => {
+      // P5-034 (CH4_end): the storm (`lightning: true` one staged flash, `storm: 'fade'` quiets it, `'on'` gives it back)
+      // and the arena's water (`water: 'still'`: the current and its cues off; `'low'`: held at the wade). The end (null) keeps a quieted storm and the
+      // still water (the end beat and the results follow on that arena); a storm only flashed gets its schedule back.
+      if (args === null) {
+        if (storm && !((storm.info().staged?.quiet ?? 0) > 0)) storm.stage({ on: false });
+      } else {
+        if (args['lightning'] === true) storm?.stage({ flash: true, ...(o?.instant ? { instant: true } : {}) });
+        if (args['storm'] === 'fade' || typeof args['storm'] === 'number') storm?.stage({ fade: typeof args['storm'] === 'number' ? args['storm'] : true, ...(o?.instant ? { instant: true } : {}) });
+        else if (args['storm'] === 'on') storm?.stage({ on: false });
+        if (args['water'] === 'still') hazards.setCurrent(false);
+        // `water: 'low'`: the ring's water held at the wade (where phase 3's drain leaves it after the win: Gonzo lies half
+        // out of it), whatever stood before (a debug start mid flood).
+        if (args['water'] === 'low') {
+          physApi?.bus.emit('water:rise', { hold: ARENA_WATER.low });
+          hazards.setLevel(ARENA_WATER.low);
+          hazards.holdGoal(ARENA_WATER.low);
+        }
+      }
+      staging.stage(args, o);
+    },
     dispose: () => {
       staging.dispose();
       for (const fn of disposers) fn();

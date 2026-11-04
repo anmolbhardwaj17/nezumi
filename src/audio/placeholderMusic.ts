@@ -37,6 +37,10 @@
  *   soft taiko hit on D2, low strings (a pad on D minor) under a single breathy shakuhachi-like phrase that falls and rises,
  *   then a brief resolve onto a D major chord with the minor third left in the flute (hope with a trace of sorrow), and a
  *   fade into silence before the end; 60 bpm, 3 bars.
+ * - `mus_ch4_finale_sting` (P5-034, the Chapter 4 finale `CH4_end`, Gonzo beaten, the water goes quiet): a one-shot (12 s)
+ *   in E: one deep taiko hit on E1, a surging low string swell on E minor that settles onto E minor with the ninth, one
+ *   lonely shakuhachi-like phrase of relief and exhaustion falling to E4, and a few far apart high plucks like water
+ *   dripping before the end; 60 bpm, 3 bars.
  * - `mus_boss_shiro` (P4-034, M30's boss state): cold and stalking, a low taiko heartbeat on D2 (two hits a bar, a third in
  *   the fourth bar of each phrase), a muted bass ostinato in eighths on D and Eb (the flat second), a high glassy bell-like
  *   pluck on the off beats that ticks like his stuffed bell, and sixteenth ticks; 150 bpm, 8 bars.
@@ -72,6 +76,7 @@ export type StemId =
   | 'mus_ch2_finale_sting'
   | 'mus_boss_shiro'
   | 'mus_ch3_finale_sting'
+  | 'mus_ch4_finale_sting'
   | 'mus_stealth_ch4_camp'
   | 'mus_heist_koban'
   | 'mus_truce_tense'
@@ -96,6 +101,7 @@ export const STEM_IDS: readonly StemId[] = [
   'mus_ch2_finale_sting',
   'mus_boss_shiro',
   'mus_ch3_finale_sting',
+  'mus_ch4_finale_sting',
   'mus_stealth_ch4_camp',
   'mus_heist_koban',
   'mus_truce_tense',
@@ -164,6 +170,8 @@ export const STEM_SPECS: Record<StemId, StemSpec> = {
   mus_boss_shiro: { id: 'mus_boss_shiro', bpm: 150, beats: 4, bars: 8, peak: dbToGain(-14) },
   // P4-035: the Chapter 3 finale sting (CH3_end), a one-shot of 12 s (the requested file's length).
   mus_ch3_finale_sting: { id: 'mus_ch3_finale_sting', bpm: 60, beats: 4, bars: 3, peak: dbToGain(-15), oneShot: true },
+  // P5-034: the Chapter 4 finale sting (CH4_end), a one-shot of 12 s (the requested file's length).
+  mus_ch4_finale_sting: { id: 'mus_ch4_finale_sting', bpm: 60, beats: 4, bars: 3, peak: dbToGain(-15), oneShot: true },
   // P5-008: the Dobu-kai camp's stealth bed in the storm drains (Chapter 4), on the 75 bpm grid so tension, chase and fight stack.
   mus_stealth_ch4_camp: { id: 'mus_stealth_ch4_camp', bpm: 75, beats: 4, bars: 8, peak: dbToGain(-17) },
   // P5-020: the police station heist bed (the koban from Chapter 4, M35), on the 75 bpm grid so tension, chase and fight stack.
@@ -212,7 +220,7 @@ const A4 = 440;
 export const hz = (midi: number): number => A4 * Math.pow(2, (midi - 69) / 12);
 // MIDI numbers (D minor and D major pentatonic material).
 const N = {
-  E1: 28, B1: 35, A1: 33, Bb1: 34, C2: 36, D2: 38, E2: 40, F2: 41, G2: 43, A2: 45, Bb2: 46, C3: 48, D3: 50, E3: 52, F3: 53, Fs3: 54, G3: 55, A3: 57, Bb3: 58, B3: 59,
+  E1: 28, B1: 35, A1: 33, Bb1: 34, C2: 36, D2: 38, E2: 40, F2: 41, G2: 43, A2: 45, Bb2: 46, B2: 47, C3: 48, D3: 50, E3: 52, F3: 53, Fs3: 54, G3: 55, A3: 57, Bb3: 58, B3: 59,
   Ab1: 32, Cs4: 61, C4: 60, D4: 62, E4: 64, F4: 65, Fs4: 66, G4: 67, A4: 69, B4: 71, C5: 72, D5: 74, E5: 76, F5: 77, Fs5: 78, G5: 79, A5: 81, B5: 83, C6: 84, D7: 98, A7: 105,
 } as const;
 
@@ -617,6 +625,26 @@ export function stemNotes(id: StemId, seed: number): Note[] {
         [2, 0.2, 1.5, N.F4],
       ];
       for (const [b, k, d, m] of phrase) add('flute', b * bar + k * beat + human(0.01), d * beat, hz(m), 0.4 * (1 + human(0.05)), 5 + r() * 0.6);
+      break;
+    }
+    case 'mus_ch4_finale_sting': {
+      // P5-034, a one-shot (12 s), in Gonzo's E: one deep taiko hit on E1 with B1 under it.
+      add('taiko', 0, 0, hz(N.E1), 0.9);
+      add('taiko', 0.012, 0, hz(N.B1), 0.5);
+      // A surging low string swell on E minor (E2, B2, G3) over the first two bars, a low drone under it all.
+      add('drone', 0, 9.5, hz(N.E2), 0.22, 2);
+      [N.E2, N.B2, N.G3].forEach((m, j) => add('pad', 0.1 + j * 0.05, 2 * bar - 0.4, hz(m), j === 0 ? 0.44 : 0.3));
+      // Then a weary rest on E minor with the ninth (E2, Fs3, B3), thinning out before the end.
+      [N.E2, N.Fs3, N.B3].forEach((m, j) => add('pad', 2 * bar - 0.3 + j * 0.06, bar - 2.4, hz(m), j === 0 ? 0.36 : 0.22));
+      // One lonely shakuhachi-like phrase (bar, beat, beats held, MIDI): relief and exhaustion, falling to E4.
+      const phrase: Array<[number, number, number, number]> = [
+        [0, 1, 1.6, N.B4],
+        [0, 3, 0.5, N.A4], [0, 3.5, 1.4, N.G4],
+        [1, 1.5, 0.5, N.Fs4], [1, 2, 2.2, N.E4],
+      ];
+      for (const [b, k, d, m] of phrase) add('flute', b * bar + k * beat + human(0.01), d * beat, hz(m), 0.38 * (1 + human(0.05)), 4.6 + r() * 0.6);
+      // Water dripping at the end: a few soft high plucks, far apart.
+      for (const [t, m] of [[8.3, N.E5 + 12], [9.1, N.B5], [9.75, N.E5 + 12], [10.6, N.G5]] as Array<[number, number]>) add('pluck', t + human(0.02), 0, hz(m), 0.09, 0.35);
       break;
     }
     case 'mus_boss_shiro': {

@@ -322,6 +322,36 @@ export class GonzoActor implements FightTarget {
     this.faceForced = p;
   }
 
+  /**
+   * P5-034 (CH4_end): down and beaten for a cutscene: the fall's lie on his right side (settled at once when he was not down
+   * yet), `laugh` the stir loop over the lie (the head lifts and shakes: a wet laugh) with the laugh face, `face` a forced
+   * face, `rim` a rim light strength (times his lantern rim; 1 his own). Never his fight: the brain is stopped first.
+   */
+  stageDown(o: { laugh?: boolean; face?: FacePreset | null; rim?: number }): void {
+    this.fightOn = false;
+    if (this.act !== 'fall') {
+      this.react('fall');
+      // The fall's 1.4 s run on the clip clock now, so the first frame drawn is the lie.
+      for (let i = 0; i < 100; i++) this.anim.stepClips(1 / 60);
+      this.settle = true;
+    }
+    this.impact = null;
+    this.carried = false;
+    if (o.laugh === true) this.anim.clips.play('gonzo_stun_stir');
+    else if (o.laugh === false && this.anim.clips.isPlaying('gonzo_stun_stir')) {
+      // The stir took the override from the fall: the lie comes back held at its end (a cut: the next shot starts on it).
+      this.anim.clips.stop('gonzo_stun_stir');
+      this.anim.clips.play('gonzo_fall');
+      for (let i = 0; i < 100; i++) this.anim.stepClips(1 / 60);
+      this.settle = true;
+    }
+    if (o.face !== undefined) this.faceForced = o.face;
+    if (o.rim !== undefined) {
+      const k = Math.max(0, Math.min(4, o.rim));
+      this.model.setRim(GONZO_RIM[0] * k, GONZO_RIM[1] * k, GONZO_RIM[2] * k);
+    }
+  }
+
   /** P3-033 style: places him (staging), on the floor under `at`. */
   place(at: Vec3Tuple, yaw: number): void {
     const g = this.ground(at[0], at[2], at[1] + 0.2);

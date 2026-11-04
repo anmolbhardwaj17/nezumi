@@ -326,6 +326,13 @@ export function validateCutscene(def: CutsceneDef): string[] {
       if (!Array.isArray(s.key.at) || s.key.at.length !== 3 || !s.key.at.every((n) => Number.isFinite(n))) out.push(`${s.id}: key needs a point at [x, y, z]`);
       if (s.key.scale !== undefined && !(s.key.scale > 0 && s.key.scale <= CUT_KEY_MAX)) out.push(`${s.id}: key scale ${s.key.scale} is outside 0 to ${CUT_KEY_MAX}`);
     }
+    // P5-034: a camera point or aim is [x, y, z] (CH4_end once named an anchor in `at`: the camera went to NaN, a black shot).
+    const point = (v: unknown): boolean => Array.isArray(v) && v.length === 3 && v.every((n) => Number.isFinite(n));
+    for (const [k, p] of [['from', s.camera?.from], ['to', s.camera?.to]] as const) {
+      if (!p) continue;
+      if (p.at !== undefined && !point(p.at)) out.push(`${s.id}: camera ${k}.at needs a point [x, y, z] (an anchor goes in ${k}.anchor)`);
+      if (p.look?.at !== undefined && !point(p.look.at)) out.push(`${s.id}: camera ${k}.look.at needs a point [x, y, z]`);
+    }
   }
   return out;
 }

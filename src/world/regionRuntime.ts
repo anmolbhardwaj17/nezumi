@@ -15,6 +15,7 @@ import { CAMERA, rimDebug, type CameraShot } from '../actors/player/cameraRig';
 import { PEEK, peekDebug } from '../actors/player/hidePeek';
 import { settings, type CameraSettings } from '../core/settings';
 import { COSMETIC_MAKERS, isFacePreset, RAT_STATES, SOCKET_NAMES, type CosmeticId, type RatState, type SocketName } from '../actors/rat';
+import type { FacePreset } from '../actors/rat/face/presets';
 import { isRatVariantId, type RatVariantId } from '../actors/rat/params';
 import { loadoutFor } from '../meta/loadout';
 import type { SaveStore } from '../meta/save';
@@ -268,6 +269,8 @@ const onGrid = (k: number): number => {
  * usually faces a door or a wall (the goal), and the side view shows the street or the room it crossed.
  */
 export const END_CAMERA = { pitch: 0.4, yawOff: -1.2 };
+/** P5-034: a cutscene's down Gonzo's lantern rim, times his own (the storm's dark water needs his outline). */
+export const CUT_GONZO_RIM = 2.6;
 
 /** P2B-028: creature sounds play only within this distance of the rat (m). */
 const CREATURE_HEAR = 3;
@@ -1043,9 +1046,37 @@ export class RegionRuntime {
       else if (b.fight === 1 || b.fight === 2 || b.fight === 3) this.boss?.startFight(b.fight, { placeHaru: b.placeHaru === true, ...(typeof b.seed === 'number' ? { seed: b.seed } : {}) });
       return;
     }
-    if (args === null) this.cutsceneCats.reset();
-    else if (args['cat'] !== undefined) this.cutsceneCats.stage(args['cat'], o);
+    if (args === null) {
+      this.cutsceneCats.reset();
+      this.boss?.resetStage();
+    } else if (args['cat'] !== undefined) this.cutsceneCats.stage(args['cat'], o);
+    // P5-034 (CH4_end): `{gonzo: {at, down: true, laugh, face, eyes, lightning, rim}}` is the region's live boss down on the
+    // floor (`BossHost.stageDown`, spawned for a free roam play), never the CH2_end Gonzo rising in the chamber water (`rise`,
+    // `to`, `x`, `z`: the region's own staging). `lightning` goes on to the region (its storm's one flash).
+    const g = args?.['gonzo'];
+    if (args && g && typeof g === 'object' && ((g as Record<string, unknown>)['down'] === true || typeof (g as Record<string, unknown>)['at'] === 'string' || this.boss?.staged)) {
+      const rest: Record<string, unknown> = { ...args };
+      delete rest['gonzo'];
+      this.stageBossDown(g as Record<string, unknown>);
+      if ((g as Record<string, unknown>)['lightning'] === true) rest['lightning'] = true;
+      this.built?.cutsceneStage?.(rest, o);
+      return;
+    }
     this.built?.cutsceneStage?.(args, o);
+  }
+
+  /** P5-034: the cutscene's down Gonzo (`cutsceneStage({gonzo: {down}})`): placed at `at` (an anchor), his laugh, face and rim. */
+  private stageBossDown(g: Record<string, unknown>): void {
+    const face = (v: unknown): FacePreset | null | undefined => (v === null ? null : typeof v === 'string' && isFacePreset(v) ? v : undefined);
+    const eyes = g['eyes'];
+    // His eyes closing or closed are the sleepy face (the lids come down over the face's ease).
+    const f = eyes === 'closing' || eyes === 'closed' ? 'sleepy' : g['laugh'] === true && g['face'] === undefined ? 'laugh' : face(g['face']);
+    const o = { ...(typeof g['laugh'] === 'boolean' ? { laugh: g['laugh'] } : {}), ...(f !== undefined ? { face: f } : {}), rim: typeof g['rim'] === 'number' ? g['rim'] : CUT_GONZO_RIM };
+    const an = typeof g['at'] === 'string' ? this.anchorPose(g['at']) : null;
+    const boss = this.ensureBoss();
+    if (!boss) return;
+    if (an && (g['down'] === true || !boss.staged)) boss.stageDown([...an.pos], typeof g['yaw'] === 'number' ? g['yaw'] : an.yaw, o);
+    else boss.stageMore(o);
   }
   /** P4-035: the cats a cutscene stages (`cutsceneStage({cat})`). */
   private readonly cutsceneCats = new CutsceneCats({
@@ -4753,7 +4784,7 @@ export class RegionRuntime {
     // P5-028 read only: the boss fight (Gonzo's state, his brain, the arena's water and valves; Haru's pushes out of his body).
     if (cmd === 'boss') {
       const r = this.boss?.read() ?? null;
-      return r ? { ...r, pushes: this.bossPushes } : null;
+      return r ? { ...r, pushes: this.bossPushes, staged: this.boss?.staged ?? null } : null;
     }
     if (cmd === 'gonzo') {
       const op = typeof a['op'] === 'string' ? a['op'] : 'info';

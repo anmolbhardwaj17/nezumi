@@ -290,9 +290,11 @@ export const ARENA_ANCHORS: Record<string, Anchor> = {
   // Haru on the rim over him; the camera points 0.6 m or more from Haru, 15 cm or more off the walls).
   cut_gonzo_down: (() => {
     const z = ARENA.cz + 0.25;
-    return A(ARENA.cx + Math.sqrt(RING_WALK.r0 ** 2 - 0.25 ** 2) - 0.27, LOW_FLOOR, z, -HALF_PI + 0.35);
+    // P5-034: he lies along the face, head south toward Haru on the rim, his back to the wall (the fall's lie is on his
+    // right side), so the arena side sees his face and his gold tooth.
+    return A(ARENA.cx + Math.sqrt(RING_WALK.r0 ** 2 - 0.25 ** 2) - 0.2, LOW_FLOOR, z, Math.PI - 0.08);
   })(),
-  cut_haru_rim: onWalk(84 * DEG, 5.75, -HALF_PI - 0.5, 0.2),
+  cut_haru_rim: onWalk(91 * DEG, 5.75, -1.1, 0.2),
   ...Object.fromEntries(
     PLATFORMS.map((p) => {
       const [x, z] = platformAt(p);
@@ -302,15 +304,22 @@ export const ARENA_ANCHORS: Record<string, Anchor> = {
 };
 
 /**
- * P5-027: CH4_end's camera points (in the air over the low ring, so not floor anchors): low over the water west of Gonzo down
- * at the outflow wall, 0.6 m or more from Haru on the rim and 15 cm or more off every wall (storm_drains.test).
+ * P5-027, P5-034: CH4_end's camera points, one rail per shot (`cut_cam_s<n>_from` to `_to`; s4 starts where s3 ends), in the
+ * air over the low ring west of Gonzo down against the walkway's face (so not floor anchors): 0.6 m or more from Haru on the
+ * rim and 15 cm or more off every wall (storm_drains.test). The shots aim at world points (CH4_end.json `look.at`).
  */
 export const ARENA_CUT_CAMS: Record<string, Anchor> = {
-  cut_cam_s2_from: A(ARENA.cx + 4.55, 0.34, ARENA.cz + 0.75, HALF_PI),
-  cut_cam_s2_to: A(ARENA.cx + 4.62, 0.32, ARENA.cz + 0.68, HALF_PI),
-  cut_cam_s3_from: A(ARENA.cx + 4.45, 0.22, ARENA.cz - 0.15, HALF_PI),
-  cut_cam_s3_to: A(ARENA.cx + 4.58, 0.2, ARENA.cz - 0.05, HALF_PI),
-  cut_cam_s4_to: A(ARENA.cx + 4.68, 0.2, ARENA.cz + 0.0, HALF_PI),
-  cut_cam_s5_from: A(ARENA.cx + 4.4, 0.3, ARENA.cz + 1.2, HALF_PI),
-  cut_cam_s5_to: A(ARENA.cx + 4.5, 0.3, ARENA.cz + 1.1, HALF_PI),
+  cut_cam_s1_from: A(ARENA.cx + 4.0, 0.5, ARENA.cz - 0.65, HALF_PI),
+  cut_cam_s1_to: A(ARENA.cx + 4.15, 0.48, ARENA.cz - 0.55, HALF_PI),
+  cut_cam_s2_from: A(ARENA.cx + 4.95, 0.8, ARENA.cz + 0.3, HALF_PI),
+  cut_cam_s2_to: A(ARENA.cx + 5.0, 0.78, ARENA.cz + 0.27, HALF_PI),
+  cut_cam_s3_from: A(ARENA.cx + 4.98, 0.17, ARENA.cz - 0.16, HALF_PI),
+  cut_cam_s3_to: A(ARENA.cx + 5.01, 0.165, ARENA.cz - 0.14, HALF_PI),
+  cut_cam_s4_to: A(ARENA.cx + 5.04, 0.16, ARENA.cz - 0.12, HALF_PI),
+  cut_cam_s5_from: A(ARENA.cx + 4.4, 0.5, ARENA.cz - 0.8, HALF_PI),
+  cut_cam_s5_to: A(ARENA.cx + 4.45, 0.49, ARENA.cz - 0.75, HALF_PI),
+  cut_cam_s6_from: A(ARENA.cx + 2.5, 0.85, ARENA.cz - 1.4, HALF_PI),
+  cut_cam_s6_to: A(ARENA.cx + 2.25, 0.95, ARENA.cz - 1.45, HALF_PI),
+  cut_cam_s7_from: A(ARENA.cx + 2.7, 1.3, ARENA.cz - 0.95, HALF_PI),
+  cut_cam_s7_to: A(ARENA.cx + 2.1, 1.6, ARENA.cz - 1.15, HALF_PI),
 };

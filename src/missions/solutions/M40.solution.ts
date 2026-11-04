@@ -52,8 +52,23 @@ export const M40_SOLUTION: Solution = {
     shot('m40_beat4_flood'),
     bossFight({ arena: botArena(), profile: m40Profile, timeout: 420, maxKnockouts: KNOCKOUTS }),
     shot('m40_beat4_slam'),
-    waitUntil('the win settled', (w) => objective(M40.end)(w) || done(M40.end)(w), { timeout: 20 }),
-    cutscene({ timeout: 120 }),
+    // P5-034: the Chapter 4 finale CH4_end, watched to its end with a still per shot while its line is up (its cards come
+    // after the results: m40_finale_skip and the transitions scenario). No step before it: it starts once the slam has
+    // settled and Haru stands still (`start` waits for it), and a cutscene already playing when a step starts is waited out
+    // with no stills.
+    cutscene({
+      start: 25,
+      timeout: 120,
+      shots: [
+        { name: 'm40_cut_s1_down', shot: 'CH4_end_s1', after: 3.2 },
+        { name: 'm40_cut_s2_haru', shot: 'CH4_end_s2', after: 2.0 },
+        { name: 'm40_cut_s3_reveal', shot: 'CH4_end_s3', after: 3.0 },
+        { name: 'm40_cut_s4_paid', shot: 'CH4_end_s4', after: 2.0 },
+        { name: 'm40_cut_s5_bell', shot: 'CH4_end_s5', after: 4.6 },
+        { name: 'm40_cut_s6_quiet', shot: 'CH4_end_s6', after: 3.5 },
+        { name: 'm40_cut_s7_held', shot: 'CH4_end_s7', after: 7.0 },
+      ],
+    }),
     waitUntil('the mission complete', (w) => w.mission().status === 'complete', { timeout: 60 }),
   ],
 };

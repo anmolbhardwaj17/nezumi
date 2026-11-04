@@ -62,6 +62,7 @@ export const MUSIC_IDS = [
   'mus_ch2_finale_sting',
   'mus_boss_shiro',
   'mus_ch3_finale_sting',
+  'mus_ch4_finale_sting',
   'mus_stealth_ch4_camp',
   'mus_heist_koban',
   'mus_truce_tense',
@@ -95,8 +96,8 @@ export const MISSION_CUES: Readonly<Record<string, readonly string[]>> = {
   M20: ['mus_ch2_finale_sting'],
   // P4-034: the white cat's boss loop is ready before his first phase starts; P4-035 the CH3_end sting with it.
   M30: ['mus_boss_shiro', 'mus_ch3_finale_sting'],
-  // P5-030: Gonzo's three phase loops are ready before his fight starts.
-  M40: GONZO_BOSS_TRACKS,
+  // P5-030: Gonzo's three phase loops are ready before his fight starts; P5-034 the CH4_end sting with them.
+  M40: [...GONZO_BOSS_TRACKS, 'mus_ch4_finale_sting'],
 };
 /** P3-046: a sting comes in at once (its first hit is the point), not over SCENE_FADE_IN. */
 export const STING_FADE_IN = 0.02;
@@ -146,6 +147,8 @@ export const FILE_TRACKS: Record<string, { bar?: number; loop?: boolean }> = {
   mus_ch2_finale_sting: { loop: false },
   // P4-035: the Chapter 3 finale sting (12 s) likewise.
   mus_ch3_finale_sting: { loop: false },
+  // P5-034: the Chapter 4 finale sting (12 s) likewise.
+  mus_ch4_finale_sting: { loop: false },
 };
 
 /** P3-046: a track that plays once and comes in at once (a sting): its placeholder stem is a one-shot (file or not). */

@@ -89,6 +89,20 @@ export function rumblesIn(t0: number, t1: number): number[] {
   return out;
 }
 
+/**
+ * P5-034 (CH4_end): a cutscene's own storm. While a cutscene stages it the scheduled flashes stop (one staged flash at a
+ * time: no strobe on top of the schedule), `flash` fires one pulse now (a near strike, full strength, its thunder after
+ * `STAGED_STORM.rumble` s), and `fade` quiets it over `fadeSec`: the rain thins out to nothing and no flash or thunder comes.
+ */
+export const STAGED_STORM = { fadeSec: 3.5, rumble: 0.9, rumbleGain: 0.85 } as const;
+
+/** P5-034: how far the staged fade is (0 the storm, 1 quiet) `u` s after it started over `over` s (smooth). Pure. */
+export function quietAt(u: number, over: number): number {
+  if (!(over > 0)) return u >= 0 ? 1 : 0;
+  const k = Math.min(1, Math.max(0, u / over));
+  return k * k * (3 - 2 * k);
+}
+
 /** A rain column through a grate: its footprint, the height it falls from and the floor it lands on (m, world). */
 export interface RainColumnSpec {
   id: string;
@@ -260,6 +274,8 @@ export class DrainStorm {
   private rumbles = 0;
   private lastRumble: { n: number; at: number; gain: number; pos: Vec3Tuple } | null = null;
   private calm = false;
+  /** P5-034: a cutscene's storm (`stage`): the staged flash's start, the fade's start and length (sim s); null in play. */
+  private staged: { flashAt: number | null; rumbleDue: number | null; fadeAt: number | null; fadeOver: number; quiet: number } | null = null;
 
   constructor(
     root: THREE.Object3D,
@@ -295,6 +311,29 @@ export class DrainStorm {
     this.apply(this.pinLevel ?? (this.calm || this.lastT === null ? 0 : lightningLevel(this.lastT)));
   }
 
+  /**
+   * P5-034: a cutscene's storm. `on` false gives the storm back to its schedule (the rain full again); `flash` one pulse
+   * now; `fade` (true or seconds) quiets it from now (`instant` at once). A staged storm has no scheduled flash.
+   */
+  stage(o: { on?: boolean; flash?: boolean; fade?: boolean | number; instant?: boolean }): void {
+    if (o.on === false) {
+      this.staged = null;
+      for (const c of this.columns) c.mesh.visible = true;
+      return;
+    }
+    const t = this.lastT ?? 0;
+    this.staged ??= { flashAt: null, rumbleDue: null, fadeAt: null, fadeOver: STAGED_STORM.fadeSec, quiet: 0 };
+    const st = this.staged;
+    if (o.fade !== undefined && o.fade !== false) {
+      st.fadeOver = o.instant ? 0 : typeof o.fade === 'number' ? Math.max(0, o.fade) : STAGED_STORM.fadeSec;
+      if (st.fadeAt === null || o.instant) st.fadeAt = t;
+    }
+    if (o.flash === true && !o.instant && st.quiet < 0.5) {
+      st.flashAt = t;
+      st.rumbleDue = t + STAGED_STORM.rumble;
+    }
+  }
+
   /** Draws the lightning at `level`: the lights' drawn intensity and colour, the sky panels, the rain's brightness. */
   private apply(level: number): void {
     this.level = level;
@@ -312,7 +351,10 @@ export class DrainStorm {
    */
   update(t: number, cam: THREE.Vector3 | null, calm: boolean, visual = t): void {
     this.calm = calm;
-    const level = this.pinLevel ?? (calm ? 0 : lightningLevel(t));
+    const st = this.staged;
+    if (st) st.quiet = st.fadeAt === null ? 0 : quietAt(t - st.fadeAt, st.fadeOver);
+    const sched = st ? (st.flashAt === null ? 0 : flashPulse(t - st.flashAt)) : lightningLevel(t);
+    const level = this.pinLevel ?? (calm ? 0 : sched);
     if (level > 0.5 && !this.wasLit) this.flashes++;
     this.wasLit = level > 0.5;
     this.apply(level);
@@ -330,6 +372,23 @@ export class DrainStorm {
       }
     }
     for (const c of this.columns) c.update(visual, rx, rz, cam);
+    // P5-034: a staged fade thins the rain out (gone once quiet), and the staged flash's one thunder roll.
+    if (st) {
+      const q = st.quiet;
+      this.rainMat.color.multiplyScalar(1 - q);
+      for (const c of this.columns) c.mesh.visible = q < 0.995;
+      if (st.rumbleDue !== null && t >= st.rumbleDue) {
+        st.rumbleDue = null;
+        const pos = this.o.rumbleAt(cam);
+        if (q < 0.5) {
+          this.o.emit('sfx_thunder_drains_rumble', pos, STAGED_STORM.rumbleGain);
+          this.rumbles++;
+          this.lastRumble = { n: -1, at: Math.round(t * 1000) / 1000, gain: STAGED_STORM.rumbleGain, pos };
+        }
+      }
+      this.lastT = t;
+      return;
+    }
     // The thunder after each flash (on the sim clock; a jump of more than a second, a load or a seek, rolls none).
     if (this.lastT !== null && t > this.lastT && t - this.lastT < 1) {
       for (const n of rumblesIn(this.lastT, t)) {
@@ -343,8 +402,9 @@ export class DrainStorm {
     this.lastT = t;
   }
 
-  info(): { level: number; pinned: number | null; calm: boolean; flashes: number; rumbles: number; lastRumble: DrainStorm['lastRumble']; columns: Array<{ id: string; count: number; shown: boolean }>; lights: Array<{ name: string; base: number; drawn: number; gem: number | null }> } {
+  info(): { staged: { flashAt: number | null; quiet: number } | null; level: number; pinned: number | null; calm: boolean; flashes: number; rumbles: number; lastRumble: DrainStorm['lastRumble']; columns: Array<{ id: string; count: number; shown: boolean }>; lights: Array<{ name: string; base: number; drawn: number; gem: number | null }> } {
     return {
+      staged: this.staged ? { flashAt: this.staged.flashAt, quiet: Math.round(this.staged.quiet * 1000) / 1000 } : null,
       level: Math.round(this.level * 1000) / 1000,
       pinned: this.pinLevel,
       calm: this.calm,

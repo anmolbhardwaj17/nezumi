@@ -150,3 +150,22 @@ describe('GonzoActor (P5-025)', () => {
     g.dispose();
   });
 });
+
+describe('P5-034 Gonzo staged down for CH4_end', () => {
+  it('lies beaten at once (the fall held at its end, the fight off), laughs with the stir over the lie, and stays down when the laugh stops', () => {
+    const { g, run } = makeLab([0, 0, -1]);
+    g.stageDown({ laugh: true, rim: 2 });
+    expect(g.currentAct).toBe('fall');
+    expect(g.fightOn).toBe(false);
+    expect(g.alive()).toBe(false);
+    expect(g.anim.clips.isPlaying('gonzo_stun_stir')).toBe(true);
+    run(2);
+    // The laugh over: the lie comes back (the stir had the override), he never gets up.
+    g.stageDown({ laugh: false, face: 'smug' });
+    expect(g.anim.clips.isPlaying('gonzo_stun_stir')).toBe(false);
+    expect(g.anim.clips.isPlaying('gonzo_fall')).toBe(true);
+    run(5);
+    expect(g.currentAct).toBe('fall');
+    expect(g.anim.clips.isPlaying('gonzo_fall')).toBe(true);
+  });
+});

@@ -5,6 +5,7 @@ import type { ActorOccluder } from '../../render/actorOccluders';
 import { installOccluderDither } from '../../render/occluderDither';
 import { isKnownWord } from '../../world/signage/words';
 import { isFacePreset } from '../rat';
+import type { FacePreset } from '../rat/face/presets';
 import type { BossHud } from '../../ui/hud/bossBar';
 import { GonzoActor, type GonzoEnv, type GonzoSpec } from './gonzoActor';
 import { maxTicks } from './gonzoHealth';
@@ -137,6 +138,52 @@ export class BossHost {
     this.brain = null;
   }
 
+  /** P5-034: Gonzo spawned by a cutscene's staging (a free roam play of CH4_end), taken out again at its end. */
+  private stagedSpawn = false;
+  /** P5-034: a cutscene has Gonzo down (`stageDown`), for the debug read. */
+  staged: { at: Vec3Tuple; yaw: number; laugh: boolean; face: string | null } | null = null;
+
+  /**
+   * P5-034 (CH4_end): Gonzo down at `at` (feet on the floor under it) facing `yaw` for a cutscene: the fight is stopped, he
+   * lies beaten (`GonzoActor.stageDown`). With no Gonzo (a free roam play) one is spawned, taken out by `resetStage`.
+   */
+  stageDown(at: Vec3Tuple, yaw: number, o: { laugh?: boolean; face?: FacePreset | null; rim?: number }): GonzoActor {
+    let g = this.gonzo;
+    if (!g) {
+      g = this.spawnGonzo({ id: 'gonzo', at, yaw });
+      this.stagedSpawn = true;
+    }
+    this.stopFight();
+    g.place(at, yaw);
+    g.stageDown(o);
+    this.staged = { at: [...at], yaw, laugh: o.laugh === true || (o.laugh === undefined && this.staged?.laugh === true), face: o.face !== undefined ? o.face : (this.staged?.face ?? null) };
+    return g;
+  }
+
+  /** P5-034: more of a staged Gonzo's state (laugh, face, rim) where he lies. */
+  stageMore(o: { laugh?: boolean; face?: FacePreset | null; rim?: number }): void {
+    const g = this.gonzo;
+    if (!g || !this.staged) return;
+    g.stageDown(o);
+    if (o.laugh !== undefined) this.staged.laugh = o.laugh;
+    if (o.face !== undefined) this.staged.face = o.face;
+  }
+
+  /**
+   * P5-034: the cutscene's end: a Gonzo spawned for it goes; the mission's own stays down where he lies (the end beat and the
+   * results show him there), his lantern rim back to his own.
+   */
+  resetStage(): void {
+    if (!this.staged) return;
+    this.staged = null;
+    if (this.stagedSpawn) {
+      this.stagedSpawn = false;
+      this.removeGonzo();
+      return;
+    }
+    this.gonzo?.stageDown({ laugh: false, rim: 1 });
+  }
+
   /** P5-028: Haru knocked out while the boss fight runs: the brain puts the fight back to the phase's start (true). */
   retryKnockout(): boolean {
     return this.brain?.retry() ?? false;
@@ -167,6 +214,8 @@ export class BossHost {
 
   removeGonzo(): void {
     this.stopFight();
+    this.staged = null;
+    this.stagedSpawn = false;
     this.removeTarget?.();
     this.removeTarget = null;
     this.gonzo?.dispose();

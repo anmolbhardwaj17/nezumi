@@ -598,6 +598,8 @@ describe('the boss state (P4-034)', () => {
     expect(r.d.track).toBe('mus_den_theme');
     expect(r.d.mood).toBe('calm');
     expect(MISSION_CUES.M30).toEqual(['mus_boss_shiro', 'mus_ch3_finale_sting']);
+    // P5-034: Gonzo's phase loops and the CH4_end sting are ready before M40 asks for them.
+    expect(MISSION_CUES.M40).toEqual(['mus_boss_gonzo_p1', 'mus_boss_gonzo_p2', 'mus_boss_gonzo_p3', 'mus_ch4_finale_sting']);
     expect(trackData('mus_boss_shiro', false).loop).toBe(true);
   });
 });

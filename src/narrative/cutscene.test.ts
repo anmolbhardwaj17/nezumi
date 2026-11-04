@@ -3,6 +3,7 @@ import intro from '../data/cutscenes/CH1_intro.json';
 import ending from '../data/cutscenes/CH1_end.json';
 import ending2 from '../data/cutscenes/CH2_end.json';
 import testCut from '../data/cutscenes/TEST_cut.json';
+import ending4 from '../data/cutscenes/CH4_end.json';
 import { estimateSpeechSeconds } from '../audio/blip';
 import { LINE_GAP_SEC, type DialogueLine } from './dialogue';
 import { buildTimeline, CUT, cutLineSeconds, defaultMove, ease, evalPose, fadeAt, panAt, panTransform, parseCutscene, railAt, safePose, shotAt, SkipHold, validateCutscene, withoutEndCards, type CutsceneDef } from './cutscene';
@@ -72,6 +73,18 @@ describe('cutscene files', () => {
     expect(d.shots[0]?.place?.image).toBe('keyart_chapter1');
     expect(d.shots.at(-1)?.card).toEqual({ chapter: 1, kind: 'start' });
     expect(d.shots.at(-2)?.id).toBe('CH1_intro_s8');
+  });
+  it('P5-034: CH4_end validates (a camera point is [x, y, z]; an anchor name in `at` is refused) and leaves its cards for after the results', () => {
+    const d = parseCutscene(ending4) as CutsceneDef;
+    expect(validateCutscene(d)).toEqual([]);
+    expect(d.music).toBe('mus_ch4_finale_sting');
+    const { def: cut, cards } = withoutEndCards(d);
+    expect(cards).toEqual([{ chapter: 4, kind: 'complete' }, { chapter: 5, kind: 'start' }]);
+    expect(cut.shots.map((s) => s.id)).toEqual(['CH4_end_s1', 'CH4_end_s2', 'CH4_end_s3', 'CH4_end_s4', 'CH4_end_s5', 'CH4_end_s6', 'CH4_end_s7']);
+    // Every shot's camera runs between two arena anchors (dist 0) and aims at a world point.
+    for (const s of cut.shots) for (const p of [s.camera?.from, s.camera?.to]) expect(p?.anchor && p.dist === 0 && Array.isArray(p.look?.at), s.id).toBeTruthy();
+    const bad = { ...d, shots: [{ id: 'x_s1', camera: { from: { at: 'cut_cam_s2_from' as unknown as [number, number, number] } } }] } as CutsceneDef;
+    expect(validateCutscene(bad).some((m) => m.includes('camera from.at needs a point'))).toBe(true);
   });
   it('P4-093: the M10 finale leaves its two chapter cards for after the results', () => {
     const d = parseCutscene(ending) as CutsceneDef;

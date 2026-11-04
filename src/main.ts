@@ -1734,7 +1734,7 @@ async function boot(): Promise<void> {
               // patches the save's kitchen (a debug save for den_cook).
               if (args['stove'] === true) hub.openPicker();
               // P2-027: {shop: true} / {wardrobe: true} open them (shots), {buy: id} and {wear: {slot, item}} act like the rows,
-              // {save: {cheese, completed, owned, equipped, cardsSeen, eventsSeen, codes}} patches the save (the shop's debug save).
+              // {save: {cheese, rank, completed, owned, equipped, cardsSeen, eventsSeen, codes}} patches the save (the shop's debug save).
               if (args['shop'] === true) hub.openShop();
               if (args['wardrobe'] === true) hub.openWardrobe();
               if (typeof args['buy'] === 'string') hub.purchase(args['buy']);
@@ -1745,10 +1745,12 @@ async function boot(): Promise<void> {
               if (typeof args['upgrade'] === 'string') hub.upgrade(args['upgrade']);
               const wear = args['wear'] as { slot?: string; item?: string | null } | undefined;
               if (wear && typeof wear.slot === 'string') hub.wear(wear.slot as WardrobeSlot, wear.item ?? null);
-              const sv = args['save'] as { cheese?: number; completed?: string[]; owned?: string[]; equipped?: Record<string, string>; cardsSeen?: string[]; eventsSeen?: string[]; codes?: Record<string, string>; parts?: Record<string, number>; gadgets?: { owned?: string[]; equipped?: string | null; pouch?: string | null; upgrades?: Record<string, number> }; records?: Record<string, { bestGrade?: Grade | null; bestTimeSec?: number | null; cheeseFound?: string[]; optionalDone?: string[] }> } | undefined;
+              const sv = args['save'] as { cheese?: number; rank?: string; completed?: string[]; owned?: string[]; equipped?: Record<string, string>; cardsSeen?: string[]; eventsSeen?: string[]; codes?: Record<string, string>; parts?: Record<string, number>; gadgets?: { owned?: string[]; equipped?: string | null; pouch?: string | null; upgrades?: Record<string, number> }; records?: Record<string, { bestGrade?: Grade | null; bestTimeSec?: number | null; cheeseFound?: string[]; optionalDone?: string[] }> } | undefined;
               if (sv && typeof sv === 'object') {
                 save.update((d) => {
                   if (typeof sv.cheese === 'number') d.cheese = sv.cheese;
+                  // P5-034: the rank (a finale's debug save: Chapter 4 done but M40 keeps Made Rat).
+                  if (typeof sv.rank === 'string' && sv.rank !== '') d.rank = sv.rank;
                   for (const id of sv.completed ?? []) d.missions[id] = { ...(d.missions[id] ?? emptyMissionRecord()), completed: true, plays: Math.max(1, d.missions[id]?.plays ?? 0) };
                   // P5-053: a mission select row's record (best grade and time, cheese found, the optional done).
                   for (const [id, r] of Object.entries(sv.records ?? {})) d.missions[id] = { ...(d.missions[id] ?? emptyMissionRecord()), ...r };
