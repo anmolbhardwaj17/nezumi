@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-04T14:24:37.213Z",
+  "updated": "2026-11-04T14:33:31.799Z",
   "phases": [
     {
       "id": "P0",
@@ -15758,7 +15758,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "From the P5-104 verifier: the fightBrain.test.ts replay-equality assertion does not catch the old reset (only the clock==0 line does); pick a sequence where the old reset differs, or assert nextFree. No test covers the runGonzoBot runClock wiring in autopilot/index.ts. Trim stray trailing blank lines in fightBrain.test.ts, gonzoBot.test.ts, index.ts."
+        "From the P5-104 verifier: the fightBrain.test.ts replay-equality assertion does not catch the old reset (only the clock==0 line does); pick a sequence where the old reset differs, or assert nextFree. No test covers the runGonzoBot runClock wiring in autopilot/index.ts. Trim stray trailing blank lines in fightBrain.test.ts, gonzoBot.test.ts, index.ts.",
+        "From the P5-109 verifier: under load the M38 pipe step throughOutflowPipe (m38Routes.ts, about step 54) fails its first try ('goto timed out 9.9 m from the target at 0.65,-2.60', or 'stuck 0.19 m from the target at 0.13,7.13') and recovers on retry, costing about 20 s. Also the M38 door fight runs 14.6 to 27.4 s depending on load and decides a 30 s attendant wait. Both look like the absolute-clock problem this task fixes."
       ],
       "created": "2026-11-04T05:02:10.367Z"
     },
@@ -15823,13 +15824,16 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "Builder: cause was a straight goto cutting the canal's NE corner, so Haru swam and Ginko stayed blocked; route now goes up the east ledge first, plus an early Ginko-behind check; flakecheck M38 5/5 at load 2. Verify after P5-111 makes npm test green."
       ],
       "created": "2026-11-04T12:10:36.552Z",
-      "started": "2026-11-04T13:31:34.592Z"
+      "started": "2026-11-04T13:31:34.592Z",
+      "done": "2026-11-04T14:33:31.724Z",
+      "summary": "Cause: the M38 solution's straight goto from the outflow mouth to the south quay cut the canal's NE corner, so Haru swam and Ginko stayed blocked at the swim start. Route now goes up the east ledge first, plus an early 'Ginko behind on the quay' check; headless probe m38Routes.test.ts (new route 0/25 in the canal, old route >20/25 negative control). Verifier on edf49034: flakecheck M38 5/5 at load 2 (237 to 305 s; the slow runs are the load-sensitive door fight, P5-106), guard.test ok, 4302 tests, quick fresh.",
+      "commit": "400c3077"
     },
     {
       "id": "P5-110",
