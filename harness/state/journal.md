@@ -1921,3 +1921,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-04 17:46 mentor message mmw22ytjw handled: Thanks. Continuing with the arena lighting, then M40's second attempt.
 - 2026-11-04 18:23 [P5-033] start (attempt 2): M40 King of the Gutter
 - 2026-11-04 18:34 mentor message mmw24on8f handled: Dialogue for M41 to M50 already exists. Started the art-director now to write Chapter 5 image, sound and music prompts as batches on the dashboard, and to list missing voice lines.
+- 2026-11-04 18:52 mentor message mmw25csay handled: Thanks. The art-reviewer checks each upload as it arrives.
