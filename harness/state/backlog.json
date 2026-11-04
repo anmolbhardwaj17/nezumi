@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-04T14:02:51.439Z",
+  "updated": "2026-11-04T14:03:12.052Z",
   "phases": [
     {
       "id": "P0",
@@ -15820,7 +15820,9 @@
       "kind": "bug",
       "status": "doing",
       "attempts": 1,
-      "notes": [],
+      "notes": [
+        "Builder: cause was a straight goto cutting the canal's NE corner, so Haru swam and Ginko stayed blocked; route now goes up the east ledge first, plus an early Ginko-behind check; flakecheck M38 5/5 at load 2. Verify after P5-111 makes npm test green."
+      ],
       "created": "2026-11-04T12:10:36.552Z",
       "started": "2026-11-04T13:31:34.592Z"
     },
