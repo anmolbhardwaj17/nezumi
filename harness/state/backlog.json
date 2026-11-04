@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-03T23:40:13.006Z",
+  "updated": "2026-11-04T00:04:36.605Z",
   "phases": [
     {
       "id": "P0",
@@ -15394,11 +15394,14 @@
       "agent": "builder",
       "priority": 3,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-03T02:25:59.028Z",
-      "started": "2026-11-03T23:05:01.109Z"
+      "started": "2026-11-03T23:05:01.109Z",
+      "done": "2026-11-04T00:04:36.538Z",
+      "summary": "Wheel turn pose: wheel_turn 1.2 s loop (paws hooked on the low rim, paw over paw), per-side frontAt and frontPitch, Interactable.turn on the arena valves, player stepWheelTurn draws the body up to 0.3 m to the wheel (looks only) and hops back in 0.25 s. Verifier on fb053235: read sheet_valve_turn and side, three_quarter and after stills (paws on rim, no clipping, head reads as straining), clipProbe with negative control, arena_hazards, valve_turn_seq, gonzo_fight_p3, gonzo_cam, M31 M33, 11 movement scenarios ok, 4276 tests, quick fresh.",
+      "commit": "888e94e8"
     },
     {
       "id": "P5-097",
@@ -15615,6 +15618,25 @@
         "From the P5-100 verifier: the average bot opens valve A in 5 of 5 seeds but the skilled bot never does (bot logic). The fight card says 'Hold E at valve A: the flood slows him' and does not say it also sends the grunts away; reword it and give a first-time player a cue during the 10 s stare down. Phase 2 swings 16 s to 214 s; skilled seed 2 has only 21 s of margin under 300 s, lower that variance if the fix allows."
       ],
       "created": "2026-11-03T22:43:34.037Z"
+    },
+    {
+      "id": "P7-144",
+      "phase": "P7",
+      "title": "Valve wheels: prompt spot closer to the wheel",
+      "desc": "From P5-096: the painted ring and prompt leave Haru's feet about 0.3 m from the valve wheel, so the body is drawn forward during the turn and hops back 0.25 s after (valve_turn_after_0 still shows the nose-up pose 0.3 m back). Move the ring and prompt about 0.25 m closer to the wheel and update the mission and autopilot anchors, then drop the draw.",
+      "accept": [
+        "valve_turn_seq: draw offset under 0.05 m",
+        "gonzo_fight_p3, gonzo_fairness_skilled and M33 ok",
+        "quick green"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 4,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-04T00:04:36.604Z"
     }
   ]
 }
