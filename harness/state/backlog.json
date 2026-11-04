@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-04T03:18:59.461Z",
+  "updated": "2026-11-04T03:56:07.462Z",
   "phases": [
     {
       "id": "P0",
@@ -15687,6 +15687,25 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-04T02:23:55.795Z"
+    },
+    {
+      "id": "P7-145",
+      "phase": "P7",
+      "title": "Perf: why the baked floor's split geometry costs 0.05 to 0.09 ms",
+      "desc": "From P5-059: in the den, swapping in the floor's split geometry costs 0.07 to 0.09 ms on High (0.05 on Medium) whatever its triangle count, even with a 1.0 m base. The bake shader patch costs about 0.08 ms in all. High has only about 0.01 ms of margin under the 0.2 ms cap. Find the cause (vertex layout, extra attribute, GPU tiling) and cut it for every baked region. Use region('bake',{op:'shader'}) to split costs. Judge only non-NOISY bakecheck runs (load under 4).",
+      "accept": [
+        "bakecheck den, storm_drains and two other baked regions: High at least 0.05 ms lower, quoted",
+        "lookproof diff identical",
+        "quick green"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-04T03:56:07.461Z"
     }
   ]
 }
