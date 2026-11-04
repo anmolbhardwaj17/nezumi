@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-04T09:24:47.971Z",
+  "updated": "2026-11-04T10:13:19.332Z",
   "phases": [
     {
       "id": "P0",
@@ -15769,11 +15769,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-04T08:05:15.841Z",
-      "started": "2026-11-04T08:05:33.559Z"
+      "started": "2026-11-04T08:05:33.559Z",
+      "done": "2026-11-04T10:13:19.313Z",
+      "summary": "Cause: the debug API started every bot with await import('./autopilot'); the first call waited for the chunk while lockstep frames ran, so under load bots started steps late. Fix: preloadAutopilot before ready in debug boot, withAutopilot. New gonzo_replay_p3 (cold). Verifier on 26750598: flakecheck gonzo_replay_p3 3/3 at load 2, 1810 vs 1810 frames; skilled 5/5 mean 100.21 s max 119.08 s; autopilot chunk not loaded without ?debug; M01 M05 M17 M20 M31 M38 ok; gonzo_replay, _order and gonzo_cam ok; 4287 tests; quick OK.",
+      "commit": "bbf19fe8"
     }
   ]
 }
