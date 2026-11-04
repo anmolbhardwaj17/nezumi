@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-04T16:46:20.243Z",
+  "updated": "2026-11-04T17:29:17.298Z",
   "phases": [
     {
       "id": "P0",
@@ -13441,7 +13441,7 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "From P5-003: CH4_end 7 shots at storm_drains anchor arena, cardsAfterResults true, cards 水没区 then 溝の誓い (Ch5). No music key: add a placeholder stem for mus_ch4_finale_sting and a MISSION_CUES row, then set music. Add staging keys gonzo {at,down,laugh,face,eyes,lightning}, storm fade, water still; helper anchors cut_haru_rim, cut_gonzo_down, cut_cam_s2..s5 from/to; camera >= 0.6 m from Haru, 15 cm off walls. Ginko lines in s6/s7 are voice-over (handler). Den path shows the Ch5 card while M41 is unbuilt. 5-run flakecheck on the cutscene camera.",
@@ -13449,7 +13449,10 @@
         "From P5-033: the CH4_end staging keys are this task's. During boss fights the tracker and fight strip crowd the frame; consider compacting them."
       ],
       "created": "2026-10-29T09:15:36.399Z",
-      "started": "2026-11-04T15:22:37.938Z"
+      "started": "2026-11-04T15:22:37.938Z",
+      "done": "2026-11-04T17:29:17.204Z",
+      "summary": "CH4_end: 7 shots in the flooded arena (Gonzo down at the ring edge, laugh, the STORY.md reveal word for word, the gold tooth glints, still water, held wide), staged flash, storm fade, mus_ch4_finale_sting placeholder and MISSION_CUES.M40, cardsAfterResults: results, Ch4 card, Ch5 card, den. Verifier on ac90b675: read all 7 cut shots, cards and the 0.25 s framing sheet; negative control fails; flakecheck m40_finale_framing 5/5 and full transitions 5/5 at load 2; skip still awards 80 cheese and foil_tooth; M10 M20 M30 M38 M40 and the music and finale-skip scenarios ok; 4313 tests.",
+      "commit": "3933898e"
     },
     {
       "id": "P5-035",
@@ -15393,7 +15396,8 @@
         "From P5-030 verifier: lookproof boss_full pose stages Gonzo underwater; stage him on the walkway (about [-13.73,0.6,-25.36]) with a framing camera; a closer ring pose to show the lantern rim; dim borderline shots sd_arena_cam_swim_face, gonzo_cam_p1_03, p2_07, look_storm_drains_reach_tunnel, sd_look_tunnel.",
         "Arena night shots gonzo_fight_p2_gonzo, gonzo_fight_p2_end, gonzo_fight_p3_gonzo and gonzo_cam_p1_03 keep getting lightcheck 'too dim' warnings (mean about 0.08). Lift the arena fill a little.",
         "From the P5-098 verifier: the GONZO edge pointer is small at 1x when it sits at the bottom edge (gonzo_cam_charge_behind_1.png); make the arrow a little bigger. The fight help panel sits over the lower right in phase 3 stills.",
-        "From the P5-033 verifier: the stunned or slammed Gonzo reads as a small dim grey lump at 1x (m40_framing_p3_13.png, m40_beat4_slam.png); give the stun pose a brighter or red rim, or a tighter camera at the slam."
+        "From the P5-033 verifier: the stunned or slammed Gonzo reads as a small dim grey lump at 1x (m40_framing_p3_13.png, m40_beat4_slam.png); give the stun pose a brighter or red rim, or a tighter camera at the slam.",
+        "From the P5-034 verifier: in the CH4_end wides Gonzo is pale tan and about Haru's size, while the Chapter 4 card art shows him huge, dark and wet; make the Gonzo model read bigger, darker and wetter to match. Rain streaks are hard to see in s1 to s5."
       ],
       "created": "2026-11-02T22:35:25.967Z"
     },
