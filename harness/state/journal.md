@@ -1885,3 +1885,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-04 05:34 [P7-144] added: Valve wheels: prompt spot closer to the wheel
 - 2026-11-04 07:53 [P5-104] added: Flake: Gonzo fight state carries between fights in one page
 - 2026-11-04 07:53 [P5-105] added: Gonzo valve B loop: the 3 s turn fits after a parry
+- 2026-11-04 07:54 [P5-059] start (attempt 1): Den bake cost back under 0.2 ms cap
