@@ -74,6 +74,8 @@ export function startServer({ port = 0, overlay = null } = {}) {
   return new Promise((resolve) => server.listen(port, '127.0.0.1', () => resolve({ url: `http://127.0.0.1:${server.address().port}/`, close: () => new Promise((r) => server.close(r)) })));
 }
 
+/** P5-113: script steps with a budget of this many ms or more get automatic progress marks (harness/verify/scripts/lib/sim.js autoMark). */
+export const AUTO_PROGRESS_MIN_MS = 150000;
 const NOISE = [/GL Driver Message/i, /Automatic fallback to software WebGL/i, /GPU stall due to ReadPixels/i, /favicon\.ico/i];
 
 async function probeGL(browser) {
@@ -310,7 +312,9 @@ async function runAction(ctx, step) {
       }
       // The sim timed helpers (harness/verify/scripts/lib/sim.js, P2-093) as window.__sim, fresh for every script step.
       const lib = fs.readFileSync(path.join(ROOT, 'harness', 'verify', 'scripts', 'lib', 'sim.js'), 'utf8');
-      await page.evaluate(`window.__sim = ${lib.replace(/^(\/\/.*\n)+/, '')}; window.__scriptProgress = null; window.__scriptLog = null;`);
+      // P5-113: a step with a budget of AUTO_PROGRESS_MIN_MS or more gets the sim helpers' automatic progress marks.
+      const autoProgress = (step.timeout || 180000) >= AUTO_PROGRESS_MIN_MS;
+      await page.evaluate(`window.__sim = ${lib.replace(/^(\/\/.*\n)+/, '')}; window.__scriptProgress = null; window.__scriptLog = null; window.__scriptAutoProgress = ${autoProgress};`);
       const src = fs.readFileSync(path.resolve(ROOT, step.script), 'utf8');
       // P5-042: `timeout` is the script's budget. A script that marks its progress (`S.progress(label)`, window.__scriptProgress)
       // and is still making it when the budget runs out (a mark within `stallMs`, default 90 s) runs on, up to `slowCap` times

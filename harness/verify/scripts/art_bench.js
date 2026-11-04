@@ -2,12 +2,14 @@
 // One page load for the whole run. Names: art_<id>_<view>.png (see VERIFY.md, "Art bench"). Page-side script: the body
 // of an async function; it may call `await window.__shot(name)`. Options come from the URL: ?bench=<id prefix filter>.
 const D = window.__nezumi.debug;
+const S = window.__sim; // P5-113: S.progress per shot (900 s budget, no sim helpers to mark for it)
 const t0 = performance.now();
 const log = [];
 const filter = new URLSearchParams(location.search).get('bench') || '';
 const LOOK_ORDER = ['night', 'day', 'dawn', 'storm'];
 try {
   await D.loadRegion('art_bench', { time: 'night', weather: 'rain' });
+  S.progress('art_bench loaded');
   const plan = D.region('artBench', { cmd: 'plan' });
   const items = plan.items.filter((i) => i.delivered && i.id.startsWith(filter));
   const jobs = [];
@@ -20,6 +22,7 @@ try {
     const r = await D.region('artBench', { id: j.id, view: j.view, look: j.look });
     if (!r || !r.ok) return { ok: false, reason: `artBench ${j.id} ${j.view}: ${r && r.error}`, log };
     await window.__shot(r.shot);
+    S.progress(`${j.id} ${j.view}`);
     shot[j.id] = (shot[j.id] || 0) + 1;
     (byId[j.id] = byId[j.id] || []).push(r.shot);
   }
@@ -28,6 +31,7 @@ try {
       const r = await D.region('artBench', { cmd: 'decalSheet', look: o.look });
       if (!r || !r.ok) return { ok: false, reason: `decal sheet ${o.look}: ${r && r.error}`, log };
       await window.__shot(r.shot);
+      S.progress(`decal sheet ${o.look}`);
     }
   }
   const missing = items.filter((i) => !shot[i.id]).map((i) => i.id);

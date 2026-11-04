@@ -134,7 +134,8 @@ export const M38_SOLUTION: Solution = {
     wait(9),
     ...sumpToDrain(),
     waitUntil('into the outflow pipe', (w) => w.region() === PIPE_CONNECTOR || w.region() === 'storm_drains', { timeout: CONNECTOR_WAIT }),
-    when((w) => w.region() === PIPE_CONNECTOR, throughOutflowPipe()),
+    // P5-114: each pipe goto runs only while Haru is still in the pipe (the hand over comes before its last points).
+    ...throughOutflowPipe(),
     waitUntil('into the storm drains', (w) => w.region() === 'storm_drains', { timeout: CONNECTOR_WAIT }),
     waitUntil('the outflow done', done(M38.outflow), { timeout: 10 }),
 

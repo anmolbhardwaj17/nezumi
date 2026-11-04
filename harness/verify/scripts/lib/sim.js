@@ -7,8 +7,29 @@
 (() => {
   const D = window.__nezumi.debug;
   const clock = () => D.clock();
+  // P5-113: automatic progress marks for long script steps. browser.mjs sets window.__scriptAutoProgress for a step whose
+  // budget is AUTO_PROGRESS_MIN_MS (150 s) or more: every `until` that resolves (so every waitSim, holdAt, simPress and
+  // shot) marks, and so does every second of sim that frames() sees pass (steering loops). A lockstep run under load is
+  // just slower, so a script whose sim still moves runs on past its budget (up to slowCap x), while one whose sim stopped
+  // (a hung page, a wait that never ends while paused) gets no marks and fails as stalled. A script that calls
+  // S.progress itself (camera_*, region_leak, P5-110) keeps only its own marks: those say more than "the sim moved".
+  let ownMarks = false;
+  let autoSimT = null;
+  function autoMark(label) {
+    if (ownMarks || window.__scriptAutoProgress !== true) return;
+    const prev = window.__scriptProgress;
+    window.__scriptProgress = { n: (prev && prev.n ? prev.n : 0) + 1, at: Date.now(), label: `auto ${String(label).slice(0, 110)}`, auto: true };
+  }
   /** Resolves after `n` render frames (their steps and render), before the next frame. */
-  const frames = (n = 1) => D.frames(n);
+  async function frames(n = 1) {
+    const r = await D.frames(n);
+    if (!ownMarks && window.__scriptAutoProgress === true) {
+      const t = clock().t;
+      if (autoSimT === null || t < autoSimT) autoSimT = t;
+      else if (t - autoSimT >= 1) { autoSimT = t; autoMark(`sim ${t.toFixed(1)} s`); }
+    }
+    return r;
+  }
   /** Wall ms a wait may take per sim second at the current time scale before it counts as a stopped sim (a page at an
    * eighth of real speed is broken, not slow). */
   const wallCap = (simSec) => 15000 + (simSec / Math.max(0.25, clock().scale)) * 1000 * 8;
@@ -29,7 +50,7 @@
     const cap = o.wallMs ?? wallCap(simSec);
     for (;;) {
       const v = fn();
-      if (v) return v;
+      if (v) { autoMark(what); return v; }
       const c = clock();
       const simUp = !o.paused && c.t - c0.t > simSec;
       const wallUp = performance.now() - w0 > cap;
@@ -303,9 +324,11 @@
   /**
    * P5-042: marks that the script is making progress (a region loaded, a trip done). The harness reads the last mark when the
    * step's `timeout` budget runs out: a script still making progress runs on (up to `slowCap` times the budget), one with no
-   * mark in `stallMs` fails as stalled (browser.mjs). Scripts that never mark keep the plain timeout.
+   * mark in `stallMs` fails as stalled (browser.mjs). Scripts that never mark keep the plain timeout, unless the
+   * step's budget is 150 s or more (P5-113: then the helpers mark on their own, see autoMark).
    */
   function progress(label = '') {
+    ownMarks = true;
     const prev = window.__scriptProgress;
     window.__scriptProgress = { n: (prev && prev.n ? prev.n : 0) + 1, at: Date.now(), label: String(label).slice(0, 120) };
   }

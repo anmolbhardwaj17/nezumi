@@ -275,18 +275,24 @@ export const doorToSump = (): Step[] => [
 ];
 export { sumpToDrain };
 
-/** The outflow pipe (the connector conn_sento_drains): down its S bends to the drains end's grate (the hand over). */
+/**
+ * The outflow pipe (the connector conn_sento_drains): down its S bends to the drains end's grate (the hand over). P5-114: the
+ * region switches to storm_drains before the last points (the hand over is short of the pipe's end), and a goto started
+ * after it walked at pipe coordinates in the drains until it timed out (~19 s of mission clock every run): each point is
+ * walked only while Haru is still in the pipe.
+ */
 export const PIPE_CONNECTOR = 'conn_sento_drains';
+export const inOutflowPipe = (w: World): boolean => w.region() === PIPE_CONNECTOR;
 export const throughOutflowPipe = (): Step[] => {
   const path = PIPE_PATH();
   const L = pipeLength();
   const out: Step[] = [];
   for (let s = 0.9; s < L - 0.2; s += 0.6) {
     const p = pathPointAt(path, s);
-    out.push(goto([p[0], p[1]], { tol: 0.14, timeout: 8 }));
+    out.push(when(inOutflowPipe, [goto([p[0], p[1]], { tol: 0.14, timeout: 8 })]));
   }
   const end = pathPointAt(path, L - 0.05);
-  out.push(goto([end[0], end[1]], { tol: 0.1, timeout: 8 }));
+  out.push(when(inOutflowPipe, [goto([end[0], end[1]], { tol: 0.1, timeout: 8 })]));
   return out;
 };
 
