@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-04T10:59:15.406Z",
+  "updated": "2026-11-04T12:10:36.596Z",
   "phases": [
     {
       "id": "P0",
@@ -13400,7 +13400,7 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "todo",
       "attempts": 1,
       "notes": [
         "Cast from P5-003: Gonzo in person (staged gonzo); grunts barks; Ginko offscreen handler all mission; Denki offscreen radio. Emit every event in M40.json _events (gonzo_*, valve_*, parry, haru_hit, retry_phase1-3, checkpoint:1-3, optional_*). detected renamed haru_hit.",
@@ -13409,7 +13409,8 @@
         "From P5-030: M40's script keeps the boss music on over cutscenes and raises music:boss again on start (start clears it).",
         "Time box (Anmol 2026-11-04): fight or balance tuning gets one fix plus one test round per attempt; if numbers still miss slightly, report them instead of looping.",
         "From P5-103/105: valve wheels keep their turn after a let go (3 s is total held time), Gonzo rests 1.8 s after a parried stagger, the fight strip reads 'Hold E at valve A' / 'now, before the grunts come down' / 'the flood sends the grunts off' and for valve B 'block his bite, turn as he reels'. M40 dialogue line 'Grunts, junk, then valve A.' should match the new valve wording.",
-        "From the P5-103 verifier (M11 lesson): no world marker points at valve A during the phase 2 stare down; a first-time player finds it only from the strip text and the small red wheel. M40 should set a marker on valve A during the stare down (and on valve B as the arena floods)."
+        "From the P5-103 verifier (M11 lesson): no world marker points at valve A during the phase 2 stare down; a first-time player finds it only from the strip text and the small red wheel. M40 should set a marker on valve A during the stare down (and on valve B as the arena floods).",
+        "attempt 1 failed: Verifier on 2fb501bb: criteria 1-7, 9-11, 13 met (flakecheck m40_novice and M40 5/5 at load 2, retries reset Gonzo to the phase start, rewards saved, 23 speaker checks, triggers OK). FAIL: m40_framing HUD check: at phase 3 36 s (m40_framing_p3_13.png) the valve B lane marker (lantern, 2.6 m label, ring) sits exactly on the staggered Gonzo, whose low flat pose is a ~60 px dark lump on the water, so the threat is hidden at the key stunned beat; m40_beat4_slam.png has no Gonzo in frame. Fix: hide or move the lane marker while Gonzo is within about 2 m of it or his screen box overlaps it (or make the stunned Gonzo read: brighter, red rim). The grunt misses are inside the 0.75 s checkpoint window (39/39 after it); the window itself is being added in P5-108. Polish: the step 3 done card still shows the valve A edge marker."
       ],
       "created": "2026-10-29T09:15:36.399Z",
       "started": "2026-11-04T09:24:47.971Z"
@@ -15801,6 +15802,43 @@
       ],
       "created": "2026-11-04T10:58:37.138Z",
       "started": "2026-11-04T10:59:15.405Z"
+    },
+    {
+      "id": "P5-109",
+      "phase": "P5",
+      "title": "Flake: M38 grate wait timed out once under load",
+      "desc": "From the P5-033 verifier: mission M38 failed once with 'step 83 waitUntil at the grate with Ginko timed out' (mission clock 296 s, pos 0.16,0.14,1.04) while other verify jobs were running, then passed twice alone (246 s, 248 s). regionRuntime.ts changed in P5-033. Find whether it is load sensitivity (wall-clock wait, a timeout in real ms) or a real path change; make the wait sim-time based.",
+      "accept": [
+        "flakecheck M38 --runs 5 --load 2: 5/5, table quoted",
+        "cause named with evidence",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-04T12:10:36.552Z"
+    },
+    {
+      "id": "P5-110",
+      "phase": "P5",
+      "title": "Flake: camera_chest script timed out once under load",
+      "desc": "From the P5-033 verifier: camera_chest failed once with 'script timed out after 300014 ms (no progress marks)' while other verify jobs ran on the machine; alone it passed in 131.7 s. A 300 s wall timeout on a 132 s script under load suggests the script waits in wall time or lacks progress marks. Make it load-proof (sim-time waits, progress marks).",
+      "accept": [
+        "flakecheck camera_chest --runs 5 --load 2: 5/5, table quoted",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-04T12:10:36.596Z"
     }
   ]
 }
