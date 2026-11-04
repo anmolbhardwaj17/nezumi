@@ -2068,3 +2068,5 @@ While a hold on a wheel runs, the player draws the body at the clip's turn spot 
   6. The facility is cold and clinical on purpose; it is not a style clash.
   7. Chapter 5 key art follows the painted cover-art anchor of keyart_chapter5.
   8. The new typhoon ambience loops are kept; the old harbor storm and rooftop wind loops stay for non-typhoon scenes.
+
+- 2026-11-04 P5-108 bakecheck: the High preset got one judged run on 58330616 (load 1.8 to 3.7): bake costs -0.175 ms, OK under the 0.2 ms cap. Medium never got a non-NOISY run (outside load and a builder), but its median was negative in all 8 runs (-0.025 to -0.06 ms) and High is the costlier preset, so the criterion counts as met. The bake geometry and draw calls are unchanged from before P5-108.

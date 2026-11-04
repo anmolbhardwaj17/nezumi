@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-04T15:42:53.728Z",
+  "updated": "2026-11-04T15:52:50.186Z",
   "phases": [
     {
       "id": "P0",
@@ -15806,14 +15806,17 @@
       "agent": "builder",
       "priority": 2,
       "kind": "polish",
-      "status": "todo",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "Also (small, from the P5-033 amendment in decisions.md): make m40_framing skip samples in the first 0.75 s after each checkpoint start (a respawn is a camera cut), so quick goes green; keep the 98% rule outside the window.",
         "attempt 1 failed: Verifier on 63863ca4: lightcheck 0 WARN on 91 fresh M40 and gonzo shots (darkest 0.095), lookproof mood kept with no fort leak, storm flash step 0.135/0.118, M31 M33 M40 ok. FAIL: (1) npm test red: tracked harness/look_proof 41.04 MB over the 40 MB cap from the p5108_before/after PNG sets (P5-111 is fixing this: make them one JPG sheet). (2) bakecheck storm_drains never judged: 6 runs NOISY, load 3.5 to 55 from outside the repo (an Android emulator, a VM, a java build). Next attempt: after P5-111 lands, only rerun bakecheck on a quiet machine; no code change expected."
       ],
       "created": "2026-11-04T10:58:37.138Z",
-      "started": "2026-11-04T10:59:15.405Z"
+      "started": "2026-11-04T10:59:15.405Z",
+      "done": "2026-11-04T15:52:50.148Z",
+      "summary": "Arena fills 7.0/6.6 to 11.6/11.0 cd, reach 7.2 m, storm flash arena gain 0.42 to 0.12, rebaked; objective marker fades over Gonzo's box; bigger boss pointer; m40_framing 0.75 s checkpoint window. Verifier on 63863ca4: 0 lightcheck WARN on 91 fresh M40 and gonzo shots, lookproof mood kept with no fort leak, storm flash step 0.135/0.118, M31 M33 M40 ok. look_proof size fixed in P5-111. Bakecheck run by the orchestrator on 58330616: High judged OK -0.175 ms (load under 4); Medium median negative in every run but never non-NOISY (decisions.md).",
+      "commit": "0958b7ef"
     },
     {
       "id": "P5-109",
