@@ -1912,3 +1912,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-04 14:54 [P5-033] start (attempt 1): M40 King of the Gutter
 - 2026-11-04 15:43 [P5-107] done: Cause: the debug API started every bot with await import('./autopilot'); the first call waited for the chunk while lockstep frames ran, so under load bots started steps late. Fix: preloadAutopilot before ready in debug boot, withAutopilot. New gonzo_replay_p3 (cold). Verifier on 26750598: flakecheck gonzo_replay_p3 3/3 at load 2, 1810 vs 1810 frames; skilled 5/5 mean 100.21 s max 119.08 s; autopilot chunk not loaded without ?debug; M01 M05 M17 M20 M31 M38 ok; gonzo_replay, _order and gonzo_cam ok; 4287 tests; quick OK.
 - 2026-11-04 16:28 [P5-108] added: Storm drains arena lighting lift: no dim WARN in boss shots
+- 2026-11-04 16:29 [P5-108] start (attempt 1): Storm drains arena lighting lift: no dim WARN in boss shots

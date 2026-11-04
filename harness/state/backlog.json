@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-04T10:58:37.182Z",
+  "updated": "2026-11-04T10:59:15.406Z",
   "phases": [
     {
       "id": "P0",
@@ -15794,10 +15794,13 @@
       "agent": "builder",
       "priority": 2,
       "kind": "polish",
-      "status": "todo",
-      "attempts": 0,
-      "notes": [],
-      "created": "2026-11-04T10:58:37.138Z"
+      "status": "doing",
+      "attempts": 1,
+      "notes": [
+        "Also (small, from the P5-033 amendment in decisions.md): make m40_framing skip samples in the first 0.75 s after each checkpoint start (a respawn is a camera cut), so quick goes green; keep the 98% rule outside the window."
+      ],
+      "created": "2026-11-04T10:58:37.138Z",
+      "started": "2026-11-04T10:59:15.405Z"
     }
   ]
 }
