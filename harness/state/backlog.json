@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-04T07:44:50.060Z",
+  "updated": "2026-11-04T08:05:15.842Z",
   "phases": [
     {
       "id": "P0",
@@ -15749,6 +15749,25 @@
         "From the P5-104 verifier: the fightBrain.test.ts replay-equality assertion does not catch the old reset (only the clock==0 line does); pick a sequence where the old reset differs, or assert nextFree. No test covers the runGonzoBot runClock wiring in autopilot/index.ts. Trim stray trailing blank lines in fightBrain.test.ts, gonzoBot.test.ts, index.ts."
       ],
       "created": "2026-11-04T05:02:10.367Z"
+    },
+    {
+      "id": "P5-107",
+      "phase": "P5",
+      "title": "Flake: first phase 3 run in a page differs from later runs",
+      "desc": "From P5-098 attempt 2: the first phase 3 run in a page differs from later runs from step 1265 (Haru swimming at 0 stamina in the rising water, water 0.111, 1 mm off). Runs 2 and 3 match each other even with a 0.37 s sim shift; camera yaw identical at the split, so the rig is not the cause. Look at swim, flood or drown state not reset at a phase start (stamina, buoyancy, water level, drown timer). Repro: harness/verify/scripts/p5098_hold_repro.js with holdFrames=2,2,2&holdPhase=3&holdSim=23&holdGap=0.37. Add a gonzo_replay case for phase 3. TIME BOX about 1.5 h.",
+      "accept": [
+        "gonzo_replay phase 3 case: first and later runs in one page identical, frame counts quoted",
+        "gonzo_fight_p3, p3_swim and gonzo_fairness skilled still pass",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-04T08:05:15.841Z"
     }
   ]
 }
