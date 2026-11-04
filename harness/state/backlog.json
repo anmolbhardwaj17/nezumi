@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-04T05:02:22.565Z",
+  "updated": "2026-11-04T05:22:56.203Z",
   "phases": [
     {
       "id": "P0",
@@ -15665,11 +15665,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-04T02:23:55.755Z",
-      "started": "2026-11-04T04:05:21.278Z"
+      "started": "2026-11-04T04:05:21.278Z",
+      "done": "2026-11-04T05:22:56.135Z",
+      "summary": "Cause: the page's absolute sim clock (float sum of 1/60 s steps) made t - last >= 0.3 checks fire a step early or late depending on the run's start time, which depends on boot and load. Fix: gonzoBot counts whole steps (runClock); FightGroup.reset zeroes clock and nextFree. New gonzo_replay_order. Verifier on f95053ab: seed 4 first and fourth identical over 4370 frames (t0 3.27 vs 416.47), gonzo_replay ok, skilled 5/5 mean 144.44 s, M17 M20 M38 and gonzo_fight_p2 ok, 4279 tests, quick fresh.",
+      "commit": "579d73a8"
     },
     {
       "id": "P5-105",
@@ -15730,7 +15733,9 @@
       "kind": "bug",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From the P5-104 verifier: the fightBrain.test.ts replay-equality assertion does not catch the old reset (only the clock==0 line does); pick a sequence where the old reset differs, or assert nextFree. No test covers the runGonzoBot runClock wiring in autopilot/index.ts. Trim stray trailing blank lines in fightBrain.test.ts, gonzoBot.test.ts, index.ts."
+      ],
       "created": "2026-11-04T05:02:10.367Z"
     }
   ]
