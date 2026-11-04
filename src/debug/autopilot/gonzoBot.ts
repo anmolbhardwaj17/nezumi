@@ -787,6 +787,11 @@ export interface GonzoBotOptions {
   logMax?: number;
   /** P5-103: in phase 2, straight to valve A from the phase start (no bites on a stunned Gonzo until it is open). */
   valveFirst?: boolean;
+  /**
+   * P5-033: with `toEnd`, stops (ok) once the brain has reached this phase (M40's solution takes a still at each phase start
+   * and plays on with a new call: the whole fight's rules, the stamina kept for the flood, stay on).
+   */
+  stopAt?: 2 | 3;
 }
 
 /** One phase of a run as played (P5-031): its sim seconds, the pips lost and the knock outs in it, and whether it was cleared. */
@@ -923,6 +928,11 @@ export async function gonzoBot(d: AutopilotDebug, opts: GonzoBotOptions, frames:
       if (opts.untilRetry && (out.retries > 0 || b.phase > opts.phase || b.outcome === 'won')) {
         out.ok = true;
         note(out.retries > 0 ? `retry at phase ${b.phase}` : `phase ${opts.phase} got through (no knock out)`);
+        break;
+      }
+      if (opts.stopAt !== undefined && b.outcome !== 'won' && b.phase >= opts.stopAt && b.mode !== 'bar') {
+        out.ok = true;
+        note(`phase ${b.phase} reached`);
         break;
       }
       if (b.outcome === 'won' || (!opts.untilRetry && !opts.toEnd && b.phase > opts.phase)) {

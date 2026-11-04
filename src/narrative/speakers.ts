@@ -52,6 +52,8 @@ export function speakerIdsOf(o: THREE.Object3D): string[] {
   } else if (n === 'karasu') out.push('karasu', 'crow');
   else if (n === 'crow') out.push('crow');
   else if (n === 'staged_gonzo') out.push('gonzo');
+  // P5-033: the live boss (`BossHost`'s GonzoActor, `boss_<id>`) is Gonzo in M40's lines.
+  else if (/^boss_/.test(n)) out.push('gonzo');
   else if (n === 'staged_thief') out.push('dobu_thief');
   else if ((m = /^rat:(.+)$/.exec(n))) out.push(m[1] as string);
   if (out.some((s) => /^pup/.test(s))) out.push(...PUP_SPEAKERS);

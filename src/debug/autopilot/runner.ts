@@ -5,6 +5,8 @@ import { DEFAULT_MOVE_PRESET, isMovePresetName, MOVE_PRESETS, type MovePreset } 
 import { cookBot } from './cook';
 import { chaseStart, chaseTick } from './chaseBot';
 import { fightBot } from './fightBot';
+import { gonzoBot, type GonzoBotResult } from './gonzoBot';
+import { FIXED_HZ } from '../../core/loop';
 import { FramePace } from './pace';
 import { budgetRule, budgetVerdict, type BudgetRule, type ProgressMark } from './budget';
 import { dist2d, FINE_RADIUS, FINE_TOL, gotoTick, moveAxis, stopDistance, StuckWatch } from './nav';
@@ -393,6 +395,8 @@ export class Pilot {
         }
         return;
       }
+      case 'bossFight':
+        return this.bossFight(step);
       case 'chase':
         return this.chase(step);
       case 'hookSwing':
@@ -999,6 +1003,39 @@ export class Pilot {
       this.release();
     }
     if (!s.soft && !s.until(this.world)) throw new PilotFail(`still not done after ${tries} tries`);
+  }
+
+  /**
+   * P5-033 Gonzo's fight by the boss bot, once a render frame at time scale 1 (its parry is timed to a tenth of a second). Its
+   * clock is the mission's in whole steps (P5-104). Each result is kept on `globalThis.__bossFights` (the M40 scenarios
+   * quote them).
+   */
+  private async bossFight(step: Extract<Step, { kind: 'bossFight' }>): Promise<void> {
+    const d = this.d;
+    if (!d.frames) throw new PilotFail('no frame channel in this debug view');
+    const frames = d.frames.bind(d);
+    const brain = (): { phase: number; outcome: string | null } | null => (d.region('boss') as { brain?: { phase: number; outcome: string | null } | null } | null)?.brain ?? null;
+    await this.waitFor('the boss fight', () => brain() !== null, 10);
+    const b = brain();
+    const phase = (b && b.phase >= 1 && b.phase <= 3 ? b.phase : 1) as 1 | 2 | 3;
+    const profile = typeof step.profile === 'function' ? step.profile() : (step.profile ?? 'skilled');
+    const maxKnockouts = typeof step.maxKnockouts === 'function' ? step.maxKnockouts() : step.maxKnockouts;
+    this.release();
+    d.timeScale(1);
+    try {
+      const r: GonzoBotResult = await gonzoBot(
+        d,
+        { phase, profile, arena: step.arena, toEnd: true, timeout: step.timeout ?? 420, logMax: 400, ...(step.stopAt ? { stopAt: step.stopAt } : {}), ...(maxKnockouts !== undefined ? { maxKnockouts } : {}), ...(step.seed !== undefined ? { seed: step.seed } : {}) },
+        frames,
+        () => Math.round(this.simNow() * FIXED_HZ) / FIXED_HZ,
+      );
+      const g = globalThis as { __bossFights?: unknown[] };
+      (g.__bossFights ??= []).push({ profile, from: phase, stopAt: step.stopAt ?? null, ok: r.ok, reason: r.reason ?? null, sim: Math.round(r.sim * 10) / 10, phaseEnd: r.phaseEnd, outcome: r.outcome, knockouts: r.knockouts, retries: r.retries, pipsLost: r.pipsLost, blocks: r.blocks, phases: r.phases, holds: r.holds, log: r.log.slice(-40) });
+      this.stepLog.push(`${this.simNow().toFixed(0)} boss fight ${profile} from phase ${phase}: ${r.ok ? (r.outcome === 'won' ? 'won' : `phase ${r.phaseEnd}`) : 'lost'} in ${r.sim.toFixed(1)} s (knock outs ${r.knockouts}, pips lost ${r.pipsLost})`);
+      if (!r.ok) throw new PilotFail(`boss fight: ${r.reason ?? 'not won'}; ${r.log.slice(-6).join(' | ')}`);
+    } finally {
+      d.timeScale(this.scale);
+    }
   }
 
   private async shot(name: string): Promise<void> {

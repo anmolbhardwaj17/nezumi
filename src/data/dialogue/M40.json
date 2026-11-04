@@ -1,5 +1,9 @@
 {
   "mission": "M40",
+  "cast": {
+    "gonzo": "Gonzo in person: the boss host's actor on the low ring (MissionDef.actors kind gonzo), fighting Haru all three phases; in CH4_end the finale's staging",
+    "dobu_grunt": "the two grunts Gonzo's roar calls in phase 2 (rival rats at the ramp tops); barks only"
+  },
   "triggers": {
     "M40_open": "start",
     "M40_gonzo_in": "event:gonzo_enters",
@@ -18,7 +22,7 @@
     "M40_bite_tell": "event:gonzo_bite_tell",
     "M40_parry": "event:parry",
     "M40_valve_b": "event:valve_b",
-    "M40_slam": "event:valve_b_open",
+    "M40_slam": "event:gonzo_slammed",
     "M40_jump": "event:high_ground",
     "M40_cut1": "event:cutscene_gonzo_down",
     "M40_cut2": "event:cutscene_gonzo_reveal",
@@ -191,7 +195,7 @@
         {
           "id": "M40_110",
           "speaker": "ginko",
-          "text": "Three grunts. Keep moving. Valve A floods the low ring.",
+          "text": "Two grunts at the ramp tops. Turn valve A now, before they come down.",
           "emotion": "tense",
           "trigger": "beat:3",
           "voice": "vo_M40_110",
@@ -205,7 +209,7 @@
         {
           "id": "M40_115",
           "speaker": "ginko",
-          "text": "Checkpoint. Grunts, junk, then valve A.",
+          "text": "Checkpoint. Valve A first, before the grunts come down.",
           "emotion": "dry",
           "trigger": "checkpoint:2",
           "voice": "vo_M40_115",
@@ -349,7 +353,7 @@
           "speaker": "ginko",
           "text": "The current! Keep him in its path!",
           "emotion": "alarmed",
-          "trigger": "event:valve_b_open",
+          "trigger": "event:gonzo_slammed",
           "voice": "vo_M40_190",
           "note": "sharp",
           "offscreen": "handler"
@@ -359,7 +363,7 @@
           "speaker": "gonzo",
           "text": "Urgh!",
           "emotion": "shouting",
-          "trigger": "event:valve_b_open",
+          "trigger": "event:gonzo_slammed",
           "voice": "vo_M40_200",
           "note": "very deep, gasp"
         }
@@ -370,7 +374,7 @@
         {
           "id": "M40_220",
           "speaker": "ginko",
-          "text": "The platform ring is high ground. Hop up when the water climbs.",
+          "text": "The walkway is high ground. Swim to a ramp and climb out.",
           "emotion": "dry",
           "trigger": "event:high_ground",
           "voice": "vo_M40_220",
@@ -631,7 +635,7 @@
       "speaker": "dobu_grunt",
       "text": "Boss! Hold on, Boss!",
       "emotion": "shouting",
-      "trigger": "event:grunt_summoned",
+      "trigger": "event:grunts_summoned",
       "voice": "vo_M40_b05",
       "note": "rough, panicked, rat speech"
     },
@@ -681,5 +685,5 @@
       "note": "very deep, snarl"
     }
   ],
-  "_events": "Events the builder must emit: gonzo_enters (after the arena intro, his entrance), gonzo_stalk (idle prowl bark), gonzo_charge_tell (the 0.9 s scrape and red floor line: Ginko's 'Wait. Wait. Now!'), gonzo_charge (the run starts), gonzo_miss (a charge dodged), gonzo_slam_tell (the 0.8 s raised paw), gonzo_stunned (a wall stun), gonzo_hurt (any bite lands), grunts_summoned (phase 2 start, three grunts climb in), grunt_down, junk_throw (the first junk shadow of the mission, once per phase), valve_a (Haru starts turning the wheel), valve_a_open (3 s turn done, the low ring floods), arena_flood (phase 3 start, the flood rises), gonzo_bite_tell (the 1.0 s red flash of the phase 3 bite), parry (a perfect block), valve_b (turning), valve_b_open (the current slams Gonzo), high_ground (Haru first stands on the platform ring in phase 3, once), haru_hit (a pip lost, rate limited), retry_phase1, retry_phase2, retry_phase3 (the respawn at that phase's checkpoint), checkpoint:1, checkpoint:2, checkpoint:3 (each phase start), optional_goal, optional_done (5 parries), then the finale cutscene CH4_end raises cutscene_gonzo_down (s1), cutscene_gonzo_reveal (s3) and cutscene_quiet (s5) on the shots that say those lines; the lines are played by the shots, not by these triggers. Cast: Haru and Gonzo are in person. Ginko is a handler voice (away) all mission and in the finale. Denki is a radio voice (away). Grunts only bark. M39 is held back: the Dobu-kai muster is told in Ginko's briefing (M40_010), and Gonzo's opening taunt (M40_050, M40_060) is about the muster and the courier contract. M40_210 (pipe swing) was cut: the arena has no overhead pipe in the Gonzo contract."
+  "_events": "Events the builder must emit: gonzo_enters (after the arena intro, his entrance), gonzo_stalk (idle prowl bark), gonzo_charge_tell (the 0.9 s scrape and red floor line: Ginko's 'Wait. Wait. Now!'), gonzo_charge (the run starts), gonzo_miss (a charge dodged), gonzo_slam_tell (the 0.8 s raised paw), gonzo_stunned (a wall stun), gonzo_hurt (any bite lands), grunts_summoned (phase 2 start, three grunts climb in), grunt_down, junk_throw (the first junk shadow of the mission, once per phase), valve_a (Haru starts turning the wheel), valve_a_open (3 s turn done, the low ring floods), arena_flood (phase 3 start, the flood rises), gonzo_bite_tell (the 1.0 s red flash of the phase 3 bite), parry (a perfect block), valve_b (turning), valve_b_open (the current slams Gonzo), high_ground (Haru first stands on the platform ring in phase 3, once), haru_hit (a pip lost, rate limited), retry_phase1, retry_phase2, retry_phase3 (the respawn at that phase's checkpoint), checkpoint:1, checkpoint:2, checkpoint:3 (each phase start), optional_goal, optional_done (5 parries), then the finale cutscene CH4_end raises cutscene_gonzo_down (s1), cutscene_gonzo_reveal (s3) and cutscene_quiet (s5) on the shots that say those lines; the lines are played by the shots, not by these triggers. Cast: Haru and Gonzo are in person. Ginko is a handler voice (away) all mission and in the finale. Denki is a radio voice (away). Grunts only bark. M39 is held back: the Dobu-kai muster is told in Ginko's briefing (M40_010), and Gonzo's opening taunt (M40_050, M40_060) is about the muster and the courier contract. M40_210 (pipe swing) was cut: the arena has no overhead pipe in the Gonzo contract. P5-033 (M40 built): renamed event:grunt_summoned to event:grunts_summoned (the brain's event); M40_slam plays on event:gonzo_slammed (the current's slam, gonzo:slam) instead of valve_b_open, so Gonzo is near when he says Urgh; high_ground is raised when phase 3's flood starts with Haru on the low ring (the platforms sink in the flood: the walkway is the high ground), and M40_220 says so; M40_110 and M40_115 follow P5-100 and P5-103 (two grunts, valve A first)."
 }

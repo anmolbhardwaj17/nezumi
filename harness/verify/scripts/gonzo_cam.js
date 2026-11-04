@@ -17,11 +17,17 @@
 //     Haru; the off screen pointer hidden in a frame or sample with Gonzo out of frame; a snap in any sim step (SNAP).
 //   - P5-098 attempt 2: a snap in the staged drop leg (Haru off the walkway's edge into phase 3's flood by the NW ramp).
 // Stills every 3 s of sim go on the contact sheets (sheet_gonzo_cam_p<n>).
+// P5-033 mission mode (scenario m40_framing: window.__gonzoCam = {mission: 'M40'}): each phase is M40 started at that
+// phase's checkpoint (the mission script starts the fight, BossHost.startFight; Haru on the phase start), subtitles ON (the
+// mission's lines play: the HUD check then covers the subtitle box too), the same sampling every 0.25 s from the phase's
+// first step to its last (phase 3 to the win), the same checks. The staged parts (the gem before the fight, the staged
+// charges, the drop leg) need a free arena and are skipped: gonzo_cam keeps them.
 // Negative control: NEZUMI_QUERY=gonzoCamFixed=1 holds a fixed arena camera (south of the centre, up on the wall) instead:
 // the same check must fail, quoting the failing samples.
 const D = window.__nezumi.debug;
 const S = window.__sim;
 const FIXED = new URLSearchParams(location.search).get('gonzoCamFixed') === '1';
+const MISSION = (window.__gonzoCam && window.__gonzoCam.mission) || null;
 const SAMPLE = 0.25;
 const STILL = 3;
 const RANGE = 6;
@@ -33,8 +39,12 @@ const player = () => D.state().player;
 
 D.input('move', [0, 0]);
 D.region('movePreset', { name: 'weighty' });
-D.ui('setting', { path: 'access.subtitles', value: false });
+D.ui('setting', { path: 'access.subtitles', value: !!MISSION });
 D.region('gadget', { owned: ['thread_line', 'bottlecap_shield'], equipped: 'bottlecap_shield' });
+if (MISSION) {
+  D.mission('resetSave');
+  D.ui('den', { save: { cardsSeen: ['ch1_start', 'ch1_complete', 'ch2_start', 'ch2_complete', 'ch3_start', 'ch3_complete', 'ch4_start'] } });
+}
 
 function botArena() {
   const a = D.region('arena');
@@ -42,6 +52,16 @@ function botArena() {
 }
 
 async function startAt(n) {
+  if (MISSION) {
+    // The mission at the phase's checkpoint: its script starts the fight at that phase (Haru put on the phase start).
+    await D.startMission(MISSION, { checkpoint: n });
+    await S.until(`${MISSION}'s fight at phase ${n}`, () => {
+      const b = D.region('boss');
+      return D.mission('state').status === 'running' && b && b.brain && b.brain.phase === n && D.state().player && D.state().player.grounded !== undefined;
+    }, 60, { wallMs: 120000 });
+    await S.waitSim(0.2);
+    return now();
+  }
   D.region('gonzo', { op: 'remove' });
   D.region('rivals', { op: 'remove' });
   D.region('arena', { op: 'reset' });
@@ -116,7 +136,7 @@ function sample(n, t0) {
 // (well under the 0.25 step, clear of its hysteresis); in the fight (every sample below) it is off: stealth plays no part
 // in a boss fight.
 const gem = { before: null, spots: [], fight: { n: 0, shown: 0 } };
-{
+if (!MISSION) {
   D.region('gonzo', { op: 'remove' });
   D.region('rivals', { op: 'remove' });
   let best = null;
@@ -266,7 +286,7 @@ for (const n of PHASES) {
     if (now() >= nextStill && k < 60) {
       k++;
       nextStill += STILL;
-      const name = `gonzo_cam_p${n}_${String(k).padStart(2, '0')}`;
+      const name = `${MISSION ? MISSION.toLowerCase() + '_framing' : 'gonzo_cam'}_p${n}_${String(k).padStart(2, '0')}`;
       const s = samples[samples.length - 1];
       stills.push({ name, t: s ? s.t : r2(now() - t0), s });
       await S.shot(name);
@@ -289,14 +309,14 @@ for (const n of PHASES) {
     });
   }
   sheets.push({
-    name: `sheet_gonzo_cam_p${n}`,
-    title: `Boss camera, phase ${n}${FIXED ? ' (negative control: fixed arena camera)' : ''}`,
+    name: `sheet_${MISSION ? MISSION.toLowerCase() + '_framing' : 'gonzo_cam'}_p${n}`,
+    title: `Boss camera${MISSION ? ` in ${MISSION}` : ''}, phase ${n}${FIXED ? ' (negative control: fixed arena camera)' : ''}`,
     subtitle: `a still every ${STILL} s of sim (the probe samples every ${SAMPLE} s); sub line: h Haru, g Gonzo, g grunts within ${RANGE} m, ! out of the safe box`,
     times: Array.from({ length: 6 }, (_, j) => `+${j * STILL} s`),
     tile: [320, 180],
     rows,
   });
-  D.region('gonzo', { op: 'brain', on: false });
+  if (!MISSION) D.region('gonzo', { op: 'brain', on: false });
 }
 // P5-098 the staged charges from beyond the screen's edge: phase 1 just started (Haru placed, the camera settled on the
 // fight), Gonzo is put 3 to 4.5 m from Haru off screen (to the left, to the right, behind the camera) and sent on a charge
@@ -304,7 +324,7 @@ for (const n of PHASES) {
 // when he is not off screen at the tell (staging), or not framed before he reaches Haru. The no snap check runs on these
 // frames too (the hardest swing). Stills: the tell (the off screen pointer), framed, the reach.
 const staged = [];
-for (const [label, bearing] of [['left', -1.9], ['right', 1.9], ['behind', 2.75]]) {
+for (const [label, bearing] of MISSION ? [] : [['left', -1.9], ['right', 1.9], ['behind', 2.75]]) {
   const t0 = await startAt(1);
   track.reset();
   // 0.8 s of the camera on the fight (12 frames of 4 steps), inside his 1.2 s rest at a phase start.
@@ -370,7 +390,7 @@ for (const [label, bearing] of [['left', -1.9], ['right', 1.9], ['behind', 2.75]
   D.region('gonzo', { op: 'brain', on: false });
 }
 if (FIXED) D.region('bossCam', { fixed: false });
-await dropLeg();
+if (!MISSION) await dropLeg();
 
 // ---- The checks over every sample.
 const per = {};

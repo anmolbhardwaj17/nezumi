@@ -1,3 +1,4 @@
+import type { BotArena, BotProfile } from './gonzoBot';
 import type { AiState } from '../../actors/ai/brain';
 import type { ChaseStill, CutsceneStill, MoveMode, Step, Target, World } from './types';
 
@@ -155,6 +156,14 @@ export const fight = (o: { timeout?: number; until?: (w: World) => boolean; aren
  * sim seconds (default 60) or when the mission restarts (he got away). `shots`: a still once the thief's arc on his run passes
  * `at` m, or he is inside `box` (x0, z0, x1, z1), with the follow camera behind Haru and the thief ahead within 3 m.
  */
+/**
+ * P5-033 Gonzo's boss fight (M40): the boss bot (`gonzoBot.ts`, input only: it reads `region('boss')` and the grunts as a
+ * player sees them) plays on from the phase the brain is in, through the later phases (`toEnd`), until the fight is won, or
+ * until the brain reaches `stopAt` (a still at a phase start, then another call). `profile` (default skilled; a function is
+ * read when the step runs) is the bot's skill; `arena` the room as the bot reads it (`m40Routes.botArena`). Runs at time
+ * scale 1. Fails when the fight is not won (or `stopAt` not reached) in `timeout` s (default 420) or `maxKnockouts` knock outs.
+ */
+export const bossFight = (o: { arena: BotArena; profile?: BotProfile | (() => BotProfile); stopAt?: 2 | 3; timeout?: number; maxKnockouts?: number | (() => number | undefined); seed?: number }): Step => ({ kind: 'bossFight', ...o });
 export const chase = (id: string, o: { timeout?: number; shots?: ChaseStill[] } = {}): Step => ({ kind: 'chase', id, ...o });
 
 // ---- Read only predicates for `waitUntil` (a bot may look at the guards, as a player does) ----------------------------------

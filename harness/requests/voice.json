@@ -11807,12 +11807,12 @@
     {
       "id": "vo_M40_110",
       "speaker": "ginko",
-      "text": "Three grunts. Keep moving. Valve A floods the low ring.",
+      "text": "Two grunts at the ramp tops. Turn valve A now, before they come down.",
       "direction": "low",
       "mission": "M40",
-      "updated": "2026-10-29T11:18:51.844Z",
+      "updated": "2026-11-04T09:45:08.581Z",
       "redo": {
-        "at": "2026-10-29T11:18:51.844Z",
+        "at": "2026-11-04T09:45:08.582Z",
         "note": "line text changed"
       }
     },
@@ -11919,12 +11919,12 @@
     {
       "id": "vo_M40_220",
       "speaker": "ginko",
-      "text": "The platform ring is high ground. Hop up when the water climbs.",
+      "text": "The walkway is high ground. Swim to a ramp and climb out.",
       "direction": "calm",
       "mission": "M40",
-      "updated": "2026-10-29T11:18:52.300Z",
+      "updated": "2026-11-04T09:45:08.662Z",
       "redo": {
-        "at": "2026-10-29T11:18:52.300Z",
+        "at": "2026-11-04T09:45:08.662Z",
         "note": "line text changed"
       }
     },
@@ -18047,10 +18047,14 @@
     {
       "id": "vo_M40_115",
       "speaker": "ginko",
-      "text": "Checkpoint. Grunts, junk, then valve A.",
+      "text": "Checkpoint. Valve A first, before the grunts come down.",
       "direction": "quiet",
       "mission": "M40",
-      "updated": "2026-10-29T11:18:51.877Z"
+      "updated": "2026-11-04T09:45:08.622Z",
+      "redo": {
+        "at": "2026-11-04T09:45:08.622Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M40_165",

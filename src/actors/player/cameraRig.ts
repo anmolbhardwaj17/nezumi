@@ -3,7 +3,7 @@ import { lookDelta, type CameraSettings } from '../../core/settings';
 import { HIDE } from '../../systems/hide';
 import { AutoFollow, Deadzone, Lookahead, MoveRef, speedK, type FollowMode } from './cameraFollow';
 import { activeMove, MOVE } from './moveTuning';
-import { BOSS_CAM, bossCamDebug, bossShift, fitBossView, groupLean, outside, solveBossOrbit, subjectBox, yawToward, type BossFrameIn, type BossPlan, type BossSubject } from './bossCam';
+import { BOSS_CAM, bossCamDebug, bossShift, fitBossView, groupLean, outside, solveBossOrbit, subjectBox, yawToward, type BossFrameIn, type BossPlan, type BossSubject, type NdcBox } from './bossCam';
 import { exitTarget, faceShare, lookAngles, mouthOf, PEEK, peekFrame, peekNeedsFar, solvePeek, solvePeekFar, wallArea, wallShare, type PeekFrameResult, type PeekPlan, type PeekQuery, type PeekTarget } from './hidePeek';
 
 /**
@@ -536,6 +536,14 @@ export class CameraRig {
   private bossDp = 0;
   private bossYawOff = 0;
   private bossSubs: BossSubject[] = [];
+  /** P5-033: the region's extra HUD panels this fight frame (a mission's tracker). */
+  private bossHudExtra: readonly NdcBox[] = [];
+  /** P5-033: the HUD panels the boss framing keeps Haru and Gonzo off now: the fight's, the region's extra, a line's subtitle box. */
+  private bossHudNow(): readonly NdcBox[] {
+    const sub = this.subtitleOn > 0 || this.subtitleHold > 0;
+    if (!sub && this.bossHudExtra.length === 0) return BOSS_CAM.hud;
+    return [...BOSS_CAM.hud, ...this.bossHudExtra, ...(sub ? [BOSS_CAM.subtitle] : [])];
+  }
   private bossIds = '';
   private bossVel = new Map<string, { x: number; z: number; vx: number; vz: number }>();
   private bossLast: { out: number[]; hud: number[]; ids: string[] } | null = null;
@@ -1581,6 +1589,7 @@ export class CameraRig {
     // Under a low ceiling (the side of a ramp) it holds on; in a squeeze gap or a hide spot their own framings win.
     const bossIn = bossOn && input.boss && rear < 0.5 ? input.boss : null;
     if (bossIn) {
+      this.bossHudExtra = bossIn.hud ?? [];
       this.bossSubs = [{ id: 'haru', x: input.feet.x, y: input.feet.y + BOSS_CAM.haruY, z: input.feet.z, r: BOSS_CAM.haruR, w: 1, must: true, hud: true }, ...bossIn.subjects];
       // Each subject's velocity (eased, from its last step's place): the plan also frames where the movers will be.
       const seen = new Map<string, { x: number; z: number; vx: number; vz: number }>();
@@ -1606,6 +1615,7 @@ export class CameraRig {
         // Judged from where the pivot really was last step (its height on a ramp or a rim), less its lean.
         const base = this.prevPivotOk ? { x: input.feet.x, y: this.prevPivot.y - CAMERA.pivotHeight, z: input.feet.z } : input.feet;
         this.bossPlan = solveBossOrbit({
+          hud: this.bossHudNow(),
           feet: base,
           pivotH: CAMERA.pivotHeight,
           leans: [
@@ -2563,7 +2573,8 @@ export class CameraRig {
             return [{ ...b, id: `${b.id}+`, x: b.x + v.vx * BOSS_CAM.viewLead, z: b.z + v.vz * BOSS_CAM.viewLead, w: b.w * 0.5, must: false, hud: false }];
           }),
         ];
-        const fit = fitBossView(s.position, this.euler.y, this.euler.x, led, tanV * this.aspect, tanV, { prefer: { dy: this.bossDy, dp: this.bossDp } });
+        // P5-033: with a line up, Haru and Gonzo keep above the subtitle box too.
+        const fit = fitBossView(s.position, this.euler.y, this.euler.x, led, tanV * this.aspect, tanV, { prefer: { dy: this.bossDy, dp: this.bossDp }, hud: this.bossHudNow() });
         wy = fit.dy;
         wp = fit.dp;
         const r = (v: number): number => Math.round(v * 1000) / 1000;

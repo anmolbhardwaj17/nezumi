@@ -71,10 +71,13 @@ import { REACH_ANCHORS } from '../../world/regions/storm_drains/reachLayout';
 import { M31_MISSION } from '../defs/M31';
 import { M33_MISSION } from '../defs/M33';
 import { FORT_ANCHORS } from '../../world/regions/storm_drains/fortLayout';
+import { ARENA_ANCHORS } from '../../world/regions/storm_drains/arenaLayout';
 import { koban } from '../../world/regions/koban/index';
 import { KOBAN_ANCHORS } from '../../world/regions/koban/layout';
 import { M35_MISSION } from '../defs/M35';
 import { M38_MISSION } from '../defs/M38';
+import { M40_MISSION } from '../defs/M40';
+import { gapCheese, northCheese, westCheese } from './m40Routes';
 import { ledgeCheese, tankCheese, topsCheese } from './m38Routes';
 
 
@@ -126,7 +129,7 @@ beforeAll(async () => {
     regions['den_past_m28'] = { built: { ...b, colliders: [...b.colliders, ...createBoards().colliders()] }, anchors: DEN_ANCHORS };
   }
   // P5-010: M31's storm drains on a clear night (the entrance chamber and the first reach).
-  regions['storm_drains'] = { built: await stormDrains.build(q, { time: 'night', weather: 'clear', era: 'present' }), anchors: { ...STORM_DRAINS_ANCHORS, ...REACH_ANCHORS, ...FORT_ANCHORS } };
+  regions['storm_drains'] = { built: await stormDrains.build(q, { time: 'night', weather: 'clear', era: 'present' }), anchors: { ...STORM_DRAINS_ANCHORS, ...REACH_ANCHORS, ...FORT_ANCHORS, ...ARENA_ANCHORS } };
   // P5-021: M35's police station at night in the rain.
   regions['koban'] = { built: await koban.build(q, { time: 'night', weather: 'rain', era: 'present' }), anchors: KOBAN_ANCHORS };
   // P4-031: M27's rooftops (the colliders of the day build; dusk changes only the light) with the east block's anchors.
@@ -390,6 +393,12 @@ const ROUTES: Record<string, Record<string, CheeseRoute>> = {
     // On the storm drains' east ledge at its north end, a few steps north of the outflow pipe's mouth (sento_outflow).
     cheese_ledge: { region: 'storm_drains', start: 'sento_outflow', steps: () => [...ledgeCheese().slice(0, -1), onto(at(M38_MISSION, 'cheese_ledge'), 8)] },
   },
+  M40: {
+    // P5-033: Gonzo's arena (route A round the walkway; the low ring behind the south junk pile).
+    cheese_gap: { region: 'storm_drains', start: 'arena_low', steps: () => [...gapCheese(), onto(at(M40_MISSION, 'cheese_gap'), 10)] },
+    cheese_walk_west: { region: 'storm_drains', start: 'valve_a', steps: () => [...westCheese(), onto(at(M40_MISSION, 'cheese_walk_west'), 8)] },
+    cheese_north: { region: 'storm_drains', start: 'arena', steps: () => [...northCheese(), onto(at(M40_MISSION, 'cheese_north'), 10)] },
+  },
   M35: {
     // Under the interrogation table: a step north of the way across the room from vent B (vent_b_in, cp_entry).
     cheese_table: { region: 'koban', start: 'vent_b_in', steps: () => [goto([1.0, 8.95], { tol: 0.08, timeout: 10 }), onto(at(M35_MISSION, 'cheese_table'), 10)] },
@@ -511,7 +520,7 @@ const ROUTES: Record<string, Record<string, CheeseRoute>> = {
 /** P3-035: on the corridor's carton stack (pachinko route A's step down off the rack under the cable line's end). */
 const onStack = (w: World): boolean => grounded(w) && Math.abs(y(w) - 0.9) < 0.04;
 
-const MISSIONS = [M01_MISSION, M02_MISSION, M04_MISSION, M05_MISSION, M07_MISSION, M09_MISSION, M10_MISSION, M11_MISSION, M16_MISSION, M17_MISSION, M18_MISSION, M20_MISSION, M22_MISSION, M23_MISSION, M24_MISSION, M26_MISSION, M27_MISSION, M28_MISSION, M30_MISSION, M31_MISSION, M33_MISSION, M35_MISSION, M38_MISSION];
+const MISSIONS = [M01_MISSION, M02_MISSION, M04_MISSION, M05_MISSION, M07_MISSION, M09_MISSION, M10_MISSION, M11_MISSION, M16_MISSION, M17_MISSION, M18_MISSION, M20_MISSION, M22_MISSION, M23_MISSION, M24_MISSION, M26_MISSION, M27_MISSION, M28_MISSION, M30_MISSION, M31_MISSION, M33_MISSION, M35_MISSION, M38_MISSION, M40_MISSION];
 /** P3-031: a mission's own variant of a region, when it is not the one built under the region's id (M16's dusk alley). */
 const BUILD_OF: Record<string, Record<string, string>> = { M27: { back_alley: 'back_alley_dusk', rooftops: 'rooftops_all' }, M30: { rooftops: 'rooftops_all' }, M16: { back_alley: 'back_alley_dusk' }, M24: { ramen_kitchen: 'ramen_kitchen_past', back_alley: 'back_alley_past' }, M28: { den: 'den_past_m28' } };
 

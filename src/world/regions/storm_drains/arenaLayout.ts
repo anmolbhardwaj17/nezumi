@@ -259,6 +259,11 @@ export const ARENA_ANCHORS: Record<string, Anchor> = {
   /** Valve B (the inflow): on the walkway in front of its wheel, facing it. */
   valve_b: onWalk(VALVES[1].a, VALVE.promptR, VALVES[1].a, 0.2),
   // Helpers (not in regions.json).
+  /**
+   * P5-033 (M40): where Haru faces Gonzo on the low ring at the fight's start (gonzoArena GONZO_STARTS[1].haru), facing west
+   * at him: the first step's goal and the phase 1 and 2 checkpoints.
+   */
+  arena_face: A(ARENA.cx + 1.6, LOW_FLOOR, ARENA.cz + 0.7, -HALF_PI, 0.2),
   /** In the tunnel from the yard, at the top of its little ramp (the walkway's height), facing the arena (west). */
   arena_tunnel: A(ENTRY.rampX - 0.15, RING_WALK.top, ARENA.cz, -HALF_PI, 0.2),
   /** In the yard by the doorway, facing it (west). */

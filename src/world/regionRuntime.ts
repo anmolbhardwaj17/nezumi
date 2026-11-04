@@ -445,6 +445,11 @@ export class RegionRuntime {
     this.game.bus.on('player:hide', (e) => {
       if (e.hidden) this.shiroMemory.use(e.spot);
     });
+    // P5-033: a mission's step tracker is up (top left) from its first objective to its end: the boss framing keeps clear of it.
+    this.game.bus.on('mission:event', (e) => {
+      if (e.type === 'objective_start' || e.type === 'start') this.missionTracker = true;
+      else if (e.type === 'complete' || e.type === 'failed' || e.type === 'fail') this.missionTracker = false;
+    });
     this.game.bus.on('subtitle:visible', (e) => {
       this.subtitleUp = e.visible;
       if (!e.visible) this.storyLineUp = false;
@@ -1029,6 +1034,15 @@ export class RegionRuntime {
    * part stages a moving cat of the region's cat system (`CutsceneCats`, Shiro in CH3_end) in any region.
    */
   cutsceneStage(args: Record<string, unknown> | null, o?: { instant?: boolean }): void {
+    // P5-033 (M40): a mission script's boss fight through `MissionScriptHost.stageRegion`: `{boss: {fight: 1|2|3, placeHaru,
+    // seed}}` starts Gonzo's brain at that phase (`BossHost.startFight`), `{boss: {stop: true}}` ends it. Never the region's.
+    const boss = args?.['boss'];
+    if (boss && typeof boss === 'object') {
+      const b = boss as { fight?: unknown; placeHaru?: unknown; seed?: unknown; stop?: unknown };
+      if (b.stop === true) this.boss?.stopFight();
+      else if (b.fight === 1 || b.fight === 2 || b.fight === 3) this.boss?.startFight(b.fight, { placeHaru: b.placeHaru === true, ...(typeof b.seed === 'number' ? { seed: b.seed } : {}) });
+      return;
+    }
     if (args === null) this.cutsceneCats.reset();
     else if (args['cat'] !== undefined) this.cutsceneCats.stage(args['cat'], o);
     this.built?.cutsceneStage?.(args, o);
@@ -2309,11 +2323,15 @@ export class RegionRuntime {
   /** P5-029: what the boss camera frames (null outside a boss fight, and while the fixed control camera holds). */
   private bossCamFrame(f: Vec3Tuple): BossFrameIn | null {
     if (this.bossCamFixed || !this.boss) return null;
-    return this.boss.cameraFrame(f, (id) => {
+    const fr = this.boss.cameraFrame(f, (id) => {
       const r = this.rivals?.get(id);
       return r ? { feet: r.feet, alive: r.alive(), winding: r.engaged() && r.brain.phase === 'windup' } : null;
     });
+    return fr && this.missionTracker ? { ...fr, hud: [BOSS_CAM.tracker] } : fr;
   }
+
+  /** P5-033: a mission's step tracker is on screen (a mission objective up): the boss framing keeps off it. */
+  private missionTracker = false;
 
   /**
    * P5-029 read only: the boss fight's actors as the live camera sees them (`region('bossCam')`): Haru, Gonzo and every grunt
@@ -2379,6 +2397,8 @@ export class RegionRuntime {
       on: p.rig.bossInfo.on,
       fixed: this.bossCamFixed !== null,
       off: bossCamDebug.off,
+      // P5-033: the mission's tracker panel is in the framing's HUD list.
+      tracker: this.missionTracker,
       fight: this.boss?.brain?.active === true,
       phase: this.boss?.brain?.phase ?? 0,
       viewport: [W, H],

@@ -40,6 +40,8 @@ export interface BossFrameIn {
   danger: V3 | null;
   /** The water's surface while Haru swims in it (the camera stays over it), else null. */
   swim?: number | null;
+  /** P5-033: HUD panels up this frame besides `BOSS_CAM.hud` (a mission's step tracker, top left), NDC. */
+  hud?: readonly NdcBox[];
 }
 
 export interface NdcBox {
@@ -145,6 +147,17 @@ export const BOSS_CAM = {
     { x0: 0.5, y0: 0.64, x1: 0.98, y1: 0.81 },
     { x0: 0.57, y0: -0.96, x1: 0.98, y1: -0.16 },
   ] as readonly NdcBox[],
+  /**
+   * P5-033 (M40): the subtitle box (bottom middle, 780 x 84 px at 1280 x 720, a little margin): while a line is up the rig
+   * adds it to `hud`, so Haru and Gonzo stay above it (gonzo_cam plays with subtitles off and never sees it).
+   */
+  subtitle: { x0: -0.64, y0: -1.0, x1: 0.64, y1: -0.66 } as NdcBox,
+  /**
+   * P5-033 (M40): a mission's step tracker (top left: the step, its hint, the optional's row; 16 to 450 px across, 16 to 212
+   * px down at 1280 x 720), with a margin for his drawn body over his sphere (a roar rears him up). The region adds it
+   * while a mission objective is up (gonzo_cam's staged fights have none).
+   */
+  tracker: { x0: -1.0, y0: 0.22, x1: -0.2, y1: 1.0 } as NdcBox,
 } as const;
 
 /**
@@ -346,6 +359,8 @@ export interface BossOrbitQuery {
   swim?: number | null;
   /** Yaws that must be tried besides the grid (behind Haru toward the danger). */
   extraYaws?: readonly number[];
+  /** P5-033: the HUD panels to keep the `hud` subjects off (default `BOSS_CAM.hud`; the rig adds the subtitle box). */
+  hud?: readonly NdcBox[];
 }
 
 /**
@@ -378,7 +393,7 @@ export function solveBossOrbit(q: BossOrbitQuery): BossPlan {
     const len = Math.max(0.05, Math.min(arm, clear - 0.03));
     const ce = Math.cos(elev);
     const cam = { x: pivot.x - Math.sin(yaw) * ce * len, y: pivot.y + Math.sin(elev) * len, z: pivot.z - Math.cos(yaw) * ce * len };
-    const fit = fitBossView(cam, yaw + Math.PI, q.lookUp - elev, q.subjects, tanH, tanV, { b: BOSS_CAM.box, fine: false });
+    const fit = fitBossView(cam, yaw + Math.PI, q.lookUp - elev, q.subjects, tanH, tanV, { b: BOSS_CAM.box, fine: false, ...(q.hud ? { hud: q.hud } : {}) });
     let cost = fit.cost;
     // A wall cut the arm: count it (the view is closer than planned, and the arm then hunts along the wall).
     if (len < arm - 0.05) cost += 1 + 2 * (arm - len);

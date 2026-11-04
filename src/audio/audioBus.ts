@@ -580,12 +580,14 @@ export class AudioBus {
     src.buffer = buf;
     src.playbackRate.value = j.rate;
     const g = ctx.createGain();
-    g.gain.value = Math.min(1.5, heard) * SFX_SYNTH_MIX * j.gain;
+    // P5-033: a non-finite level, cutoff or pan (a cutscene camera's listener pose) would throw on the AudioParam: kept finite.
+    const level = Math.min(1.5, heard) * SFX_SYNTH_MIX * j.gain;
+    g.gain.value = Number.isFinite(level) ? level : 0;
     let head: AudioNode = src;
     if (cutoff < 19000 && typeof ctx.createBiquadFilter === 'function') {
       const lp = ctx.createBiquadFilter();
       lp.type = 'lowpass';
-      lp.frequency.value = cutoff;
+      lp.frequency.value = Number.isFinite(cutoff) ? cutoff : 19000;
       lp.Q.value = 0.5;
       src.connect(lp);
       head = lp;
@@ -595,7 +597,8 @@ export class AudioBus {
     if (pos && typeof ctx.createStereoPanner === 'function') {
       const cam = this.ambience.listenerPose();
       const pan = ctx.createStereoPanner();
-      pan.pan.value = panFor({ pos: cam.pos, forward: cam.forward, up: [0, 1, 0] }, pos);
+      const p = panFor({ pos: cam.pos, forward: cam.forward, up: [0, 1, 0] }, pos);
+      pan.pan.value = Number.isFinite(p) ? p : 0;
       g.connect(pan);
       out = pan;
     }

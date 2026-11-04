@@ -1,3 +1,4 @@
+import type { BotArena, BotProfile } from './gonzoBot';
 import type { MissionFacts } from '../../missions/runtime/mission';
 import type { NezumiDebugState } from '../api';
 import type { GuardInfo } from '../../actors/ai/guard';
@@ -273,6 +274,8 @@ export type Step =
   | { kind: 'cook'; grade: 'S' | 'A' | 'B' | 'C'; waitOpen?: number }
   | { kind: 'wallKick'; toward: Target; from?: Target; press: number; top: number; drift?: [number, number]; timeout?: number }
   | { kind: 'fight'; timeout?: number; until?: (w: World) => boolean; arena?: { min: [number, number]; max: [number, number] } }
+  /** P5-033: Gonzo's boss fight by the boss bot (`gonzoBot.ts`, input only) from the phase the brain is in (see `bossFight`). */
+  | { kind: 'bossFight'; arena: BotArena; profile?: BotProfile | (() => BotProfile); stopAt?: 2 | 3; timeout?: number; maxKnockouts?: number | (() => number | undefined); seed?: number }
   | { kind: 'chase'; id: string; timeout?: number; shots?: ChaseStill[] }
   | { kind: 'hookSwing'; hook: string; out: 'pump' | 'climb'; until?: (w: World) => boolean; pumpFor?: number; release?: 'back' | 'jump'; land: { x0: number; x1: number; z0: number; z1: number; y: number }; timeout?: number; shot?: string }
   | { kind: 'zipRide'; line: string; timeout?: number }

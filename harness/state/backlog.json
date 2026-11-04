@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-04T10:13:19.332Z",
+  "updated": "2026-11-04T10:58:37.182Z",
   "phases": [
     {
       "id": "P0",
@@ -13440,7 +13440,8 @@
       "attempts": 0,
       "notes": [
         "From P5-003: CH4_end 7 shots at storm_drains anchor arena, cardsAfterResults true, cards 水没区 then 溝の誓い (Ch5). No music key: add a placeholder stem for mus_ch4_finale_sting and a MISSION_CUES row, then set music. Add staging keys gonzo {at,down,laugh,face,eyes,lightning}, storm fade, water still; helper anchors cut_haru_rim, cut_gonzo_down, cut_cam_s2..s5 from/to; camera >= 0.6 m from Haru, 15 cm off walls. Ginko lines in s6/s7 are voice-over (handler). Den path shows the Ch5 card while M41 is unbuilt. 5-run flakecheck on the cutscene camera.",
-        "From P5-027: CH4_end anchors exist; the staging keys (down, laugh, eyes, lightning) are this task's."
+        "From P5-027: CH4_end anchors exist; the staging keys (down, laugh, eyes, lightning) are this task's.",
+        "From P5-033: the CH4_end staging keys are this task's. During boss fights the tracker and fight strip crowd the frame; consider compacting them."
       ],
       "created": "2026-10-29T09:15:36.399Z"
     },
@@ -15777,6 +15778,26 @@
       "done": "2026-11-04T10:13:19.313Z",
       "summary": "Cause: the debug API started every bot with await import('./autopilot'); the first call waited for the chunk while lockstep frames ran, so under load bots started steps late. Fix: preloadAutopilot before ready in debug boot, withAutopilot. New gonzo_replay_p3 (cold). Verifier on 26750598: flakecheck gonzo_replay_p3 3/3 at load 2, 1810 vs 1810 frames; skilled 5/5 mean 100.21 s max 119.08 s; autopilot chunk not loaded without ?debug; M01 M05 M17 M20 M31 M38 ok; gonzo_replay, _order and gonzo_cam ok; 4287 tests; quick OK.",
       "commit": "bbf19fe8"
+    },
+    {
+      "id": "P5-108",
+      "phase": "P5",
+      "title": "Storm drains arena lighting lift: no dim WARN in boss shots",
+      "desc": "From P5-033: lightcheck WARN (mean 0.079 to 0.09) on M40_03, M40_04, m40_skilled_beat3_roar and the gonzo_fight_p2/p3 end, gonzo_cam_p1_03 and p3_06 shots. The walkway's inner face and the north east side read dim. Lift the arena fill or add a practical light (a lantern, a grate light) in the style bible, keep the night storm mood, rebake. Also from P5-098: GONZO edge pointer slightly bigger at the bottom edge. Run lookproof before and after.",
+      "accept": [
+        "lightcheck: no WARN on M40 beat shots and gonzo_* shots (means quoted, 0.10 or more)",
+        "lookproof storm_drains arena before and after sheet read, mood kept",
+        "bakecheck storm_drains under cap",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-04T10:58:37.138Z"
     }
   ]
 }
