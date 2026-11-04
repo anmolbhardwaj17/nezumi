@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-04T19:18:18.047Z",
+  "updated": "2026-11-04T19:37:40.853Z",
   "phases": [
     {
       "id": "P0",
@@ -13474,13 +13474,16 @@
       "agent": "builder",
       "priority": 4,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "From P5-114: in one of 3 M38 flake runs the steam line had 'try 1 failed: stuck 0.18 m from the target at 10.63,0,6.98' near the staff door's hall side; the soft when(viaSteam) skipped the rest and the run passed. Check it in the M30 to M40 flow audit. Also ai-and-stealth.md (12028 bytes) and autopilot-and-solutions.md (12261) are over the 12 KB knowledge cap: merge pass."
       ],
       "created": "2026-10-29T09:15:36.399Z",
-      "started": "2026-11-04T18:41:46.722Z"
+      "started": "2026-11-04T18:41:46.722Z",
+      "done": "2026-11-04T19:37:40.766Z",
+      "summary": "Critical path audit as pure code (pathAudit.ts with negative controls), PATH_AUDITED M30 M31 M33 M35 M38 M40, step lint for the Chapter 4 missions. Fixed: 8 hint texts, M38 cat step marker, new M38 cp_drains so a slip in the drains well no longer restarts in the sento sump; M40 phase checkpoints measured from the fight's real phase start. Verifier on 1edbcdbb: audit 0 skippable, 0 unfair, 0 unreachable, 0 wrong ends over 78 rows; mission_chain M30 to M40 with cards ch4_start, ch4_complete, ch5_start once each and none on replay; M31 M33 M35 M38 M40 ok; 4337 tests; quick fresh.",
+      "commit": "93c108c9"
     },
     {
       "id": "P5-036",
@@ -15614,7 +15617,8 @@
       "attempts": 0,
       "notes": [
         "From P5-102 verifier: in m33_gate_cue.png the ground ring is faint and mostly hidden behind the ledge lip from the grate.",
-        "From P5-035: in cp_M38_drains_back.png the 'Knocked out' toast overlaps the end of the tracker's hint text (the shared caught-flow toast layout)."
+        "From P5-035: in cp_M38_drains_back.png the 'Knocked out' toast overlaps the end of the tracker's hint text (the shared caught-flow toast layout).",
+        "From the P5-035 verifier: M38 hints are terse after shortening ('{ally_hold}: Ginko waits, follows'); try '{ally_hold} toggles Ginko wait or follow'. At the cp_drains restart Ginko is out of frame (only the HUD shows Following); nudge the camera or wait a moment."
       ],
       "created": "2026-11-03T20:46:00.767Z"
     },
