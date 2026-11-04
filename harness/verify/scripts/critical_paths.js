@@ -13,6 +13,8 @@
 //        cp_tunnel a catch: back at cp_tunnel. cp_chase keeps the capsule.
 //   M27  cp_canyon, the canyon and the tail done: cp_unit; a fall: back at cp_unit on the window unit, the tail done. From
 //        cp_canyon a tail fail: back at cp_canyon.
+//   M38  cp_drains (P5-035): a start there stands Haru out of the outflow pipe on the drains' east ledge with Ginko out
+//        of it behind him, following; a knock out on the way home: back at cp_drains with her, the way home open.
 //   M11  the rows step's marker at b_top. M17  the lose step's marker by the start and at the vending row.
 const D = window.__nezumi.debug;
 const S = window.__sim;
@@ -160,6 +162,25 @@ try {
   out.M27_unit = { ...b, tailDone: M().done.includes('m27_tail'), anchor: r2v(anchor('m27_unit')) };
   if (b.checkpoint !== 'cp_unit' || b.objective !== 'm27_window' || !near(pos(), anchor('m27_unit')) || !out.M27_unit.tailDone) return fail(`M27: a fall at the window jump, back at ${JSON.stringify(out.M27_unit)}`);
   await clearShot('cp_M27_unit_back');
+
+  // ---- M38: cp_drains (P5-035) -----------------------------------------------------------------------------------------
+  await startAt('M38', 4, 'storm_drains');
+  const withHer = async (label) => {
+    const ok = await until(`${label}: Ginko out of the pipe behind Haru`, () => {
+      const g = D.region('ally');
+      return !!g && flat(g.pos, pos()) < 1.9 && g.ally === 'follow';
+    }, 8);
+    const g = D.region('ally');
+    return { ok, ginko: g ? { at: r2v(g.pos), off: r2(flat(g.pos, pos())), ally: g.ally } : null };
+  };
+  let her = await withHer('the start');
+  out.M38_start = { checkpoint: M().checkpoint, objective: M().objective?.id, at: r2v(pos()), anchor: r2v(anchor('sento_outflow')), ...her };
+  if (out.M38_start.checkpoint !== 'cp_drains' || out.M38_start.objective !== 'm38_home' || !near(pos(), anchor('sento_outflow'), 0.4) || !her.ok) return fail(`M38: the cp_drains start ${JSON.stringify(out.M38_start)}`);
+  b = await catchBack('knockout');
+  her = await withHer('the restart');
+  out.M38_back = { ...b, ...her, region: D.state().region };
+  if (b.checkpoint !== 'cp_drains' || b.objective !== 'm38_home' || out.M38_back.region !== 'storm_drains' || !near(pos(), anchor('sento_outflow'), 0.4) || !her.ok) return fail(`M38: a knock out on the way home, back at ${JSON.stringify(out.M38_back)}`);
+  await clearShot('cp_M38_drains_back');
 
   // ---- M11: the rows step's marker -------------------------------------------------------------------------------------
   await startAt('M11', 1, 'pachinko');

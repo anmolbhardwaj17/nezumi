@@ -14,6 +14,9 @@ import { MISSION_DEFS } from '../defs/index';
 import type { MissionDef, MissionScriptHost } from '../runtime/def';
 import { auditMission, formatTable, TRIGGER_FLOOR, violations, type RegionFacts, type ScriptAdds, type TriggerRow } from './triggerAudit';
 import { markerIssues } from './stepLint';
+import { auditPath, formatPathTable, pathFindings, type PathRow, type RestartOverride } from './pathAudit';
+import { GONZO_STARTS } from '../../world/regions/storm_drains/gonzoArena';
+import missionsJson from '../../../harness/data/missions.json';
 
 
 /**
@@ -198,4 +201,35 @@ describe('P2-172 trigger audit', () => {
     }
     expect(bad, `steps with a place and no marker to follow:\n${bad.join('\n')}`).toEqual([]);
   });
+});
+
+/**
+ * P5-035 critical path audit (`pathAudit.ts`): per mission, every step reachable and required for the end, the checkpoints in
+ * route order with no restart behind a walk back, the start and the end on missions.json's anchors. Chapter 4's core
+ * missions and its way in (M30). The table goes to harness/reports/critical_path/latest.md.
+ */
+export const PATH_AUDITED = ['M30', 'M31', 'M33', 'M35', 'M38', 'M40'] as const;
+/** M40: a checkpoint start puts Haru on the fight's phase start (`startFight(n, placeHaru)`), where a knock out in that phase retries too. */
+const RESTARTS: Record<string, Record<string, RestartOverride>> = {
+  M40: Object.fromEntries(([1, 2, 3] as const).map((n) => [`cp_phase${n}`, { pos: [...GONZO_STARTS[n].haru.pos] as Vec3Tuple, why: `the fight's phase ${n} start` }])),
+};
+const DESIGN = (missionsJson as unknown as { missions: Array<{ id: string; start?: string; end?: string }> }).missions;
+
+describe('P5-035 critical path audit', () => {
+  const rows: PathRow[] = [];
+  for (const id of PATH_AUDITED.filter((m) => missions.includes(m))) {
+    it(`critical path ${id}: every step reachable and not skippable, fair checkpoints, ends on missions.json's anchor`, () => {
+      const def = MISSION_DEFS[id];
+      if (!def) throw new Error(`no mission def ${id}`);
+      const facts = factsFor(def);
+      const anchors = Object.fromEntries(Object.entries(facts).map(([k, v]) => [k, v.anchors]));
+      const got = auditPath(def, anchors, DESIGN.find((m) => m.id === id) ?? {}, RESTARTS[id]);
+      rows.push(...got);
+      mkdirSync('harness/reports/critical_path', { recursive: true });
+      writeFileSync('harness/reports/critical_path/latest.md', `# Critical path audit (${[...new Set(rows.map((r) => r.mission))].join(', ')})\n\n${formatPathTable(rows)}\n`);
+      const bad = pathFindings(got).map((r) => `${r.mission} ${r.kind} ${r.id}: ${r.verdict}: ${r.detail}`);
+      expect(bad, bad.join('\n')).toEqual([]);
+      expect(got.filter((r) => r.kind === 'step').length).toBe(def.objectives.length);
+    });
+  }
 });

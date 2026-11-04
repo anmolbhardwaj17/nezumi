@@ -29,7 +29,7 @@ import type { MissionDef } from '../runtime/def';
  *    channel.                                              hall's steam (steam_cover) to the drain channel's head (beat 5),
  *                                                          down the slide into the sump with her. Checkpoint cp_sump after
  *                                                          it), m38_outflow (scripted: into the outflow pipe: the storm
- *                                                          drains)
+ *                                                          drains. Checkpoint cp_drains after it, P5-035)
  *  4 Reach the drain grate home.                          m38_home (scripted: along the east ledge, the south quay, the
  *                                                          tunnel, the junk gate, the ring ledge to entrance_grate with her:
  *                                                          grate_reached), m38_end (talk, auto: Ginko and Haru)
@@ -55,15 +55,15 @@ export const M38_MISSION: MissionDef = {
   removeActors: ['mori'],
   objectives: [
     { id: M38.brief, type: 'talk', text: 'Listen to Tetsu and Ginko', dialogue: BRIEF_ID, auto: true, region: SENTO_ID },
-    { id: M38.changing, type: 'scripted', text: 'Lead Ginko through the changing room into the bath hall', hint: 'Sneak past the dozing bather. Go when the attendant turns away. {ally_hold} makes Ginko wait or follow', marker: 'm38_glass_in', region: SENTO_ID, after: [M38.brief] },
-    { id: M38.hall, type: 'scripted', text: 'Take Ginko to the boiler room door, unseen', hint: 'Go when the attendant walks off to the bath, or press {ally_distract} to send Ginko to rattle something far from the door', marker: 'door_hall', region: SENTO_ID, after: [M38.changing] },
+    { id: M38.changing, type: 'scripted', text: 'Lead Ginko through the changing room into the bath hall', hint: 'Sneak past the dozing bather. Go as the attendant turns. {ally_hold}: Ginko waits, follows', marker: 'm38_glass_in', region: SENTO_ID, after: [M38.brief] },
+    { id: M38.hall, type: 'scripted', text: 'Take Ginko to the boiler room door, unseen', hint: 'Go as the attendant walks to the bath, or {ally_distract}: Ginko rattles far from the door', marker: 'door_hall', region: SENTO_ID, after: [M38.changing] },
     { id: M38.boiler, type: 'scripted', text: 'Go through the door gap and meet the envoy in the boiler room', hint: 'Walk to the envoy by the firewood. Ginko follows', marker: 'boiler_room', region: SENTO_ID, after: [M38.hall] },
     { id: M38.trap, type: 'cutscene', text: 'Watch the meeting', cutscene: TRAP_CUTSCENE, region: SENTO_ID, after: [M38.boiler] },
-    { id: M38.cat, type: 'scripted', text: 'Throw a fish scrap to turn the hired cat', hint: 'Aim near the cat and press {throw}. Stand still until it eats', region: SENTO_ID, after: [M38.trap] },
+    { id: M38.cat, type: 'scripted', text: 'Throw a fish scrap to turn the hired cat', marker: 'm38_cat_post', hint: 'Aim near the cat and press {throw}. Stand still until it eats', region: SENTO_ID, after: [M38.trap] },
     { id: M38.fight, type: 'scripted', text: 'Beat the two grunts at the door', hint: 'Hold {block} when a grunt flashes red, then bite with {attack}', marker: 'door_boiler', region: SENTO_ID, after: [M38.cat] },
-    { id: M38.escape, type: 'scripted', text: 'Escape with Ginko through the steam and down the drain slide', hint: 'Out the door gap, left through the steam to the drain by the bath. Slide down it', marker: 'b_slide', region: SENTO_ID, after: [M38.fight] },
+    { id: M38.escape, type: 'scripted', text: 'Escape with Ginko through the steam and down the drain slide', hint: 'Go out the door gap, left through the steam to the drain by the bath. Slide down it', marker: 'b_slide', region: SENTO_ID, after: [M38.fight] },
     { id: M38.outflow, type: 'scripted', text: 'Go through the outflow pipe into the storm drains', hint: 'Walk into the pipe at the end of the sump', marker: 'drain_channel', region: SENTO_ID, after: [M38.escape] },
-    { id: M38.home, type: 'scripted', text: 'Lead Ginko down the tunnel and through the junk gate to the grate', hint: 'South along the ledge, down the tunnel, crawl under the junk wall, round the ledge', marker: 'entrance_grate', region: DRAINS_ID, after: [M38.outflow] },
+    { id: M38.home, type: 'scripted', text: 'Lead Ginko down the tunnel and through the junk gate to the grate', hint: 'Go south along the ledge, down the tunnel, under the junk wall and round the ledge', marker: 'entrance_grate', region: DRAINS_ID, after: [M38.outflow] },
     { id: M38.end, type: 'talk', text: 'Listen to Ginko', dialogue: FINALE_ID, auto: true, region: DRAINS_ID, after: [M38.home] },
   ],
   checkpoints: [
@@ -73,6 +73,9 @@ export const M38_MISSION: MissionDef = {
     { id: 'cp_trap', region: SENTO_ID, anchor: 'boiler_room', done: [M38.brief, M38.changing, M38.hall, M38.boiler, M38.trap], face: 'm38_cat_post', label: 'in the trap' },
     // At the sump: past the drain slide's foot, the outflow ahead.
     { id: 'cp_sump', region: SENTO_ID, anchor: 'm38_sump', done: [M38.brief, M38.changing, M38.hall, M38.boiler, M38.trap, M38.cat, M38.fight, M38.escape], face: 'drain_channel', label: 'in the sump' },
+    // P5-035: out of the outflow pipe on the drains' east ledge, as every arrival stands (facing out over the canal; Ginko
+    // comes out of the pipe behind him). A slip into the entrance chamber's well on the way home no longer restarts in the sump.
+    { id: 'cp_drains', region: DRAINS_ID, anchor: 'sento_outflow', done: [M38.brief, M38.changing, M38.hall, M38.boiler, M38.trap, M38.cat, M38.fight, M38.escape, M38.outflow], label: 'in the storm drains, out of the outflow pipe' },
   ],
   // P2-172: the places the script judges itself (the trigger audit, harness/bin/triggers.mjs).
   spots: [

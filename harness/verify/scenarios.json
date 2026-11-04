@@ -4148,7 +4148,7 @@
      "timeout": 420000
     }
    ],
-   "_note": "P4-059 to P4-066 (the P4-058 critical path audit): M10 cp_sake (a catch after the sake restarts by the cook's counter with the sake kept, before it at cp_salt), M16 cp_line (after the gather: four pups following within 1 m; before: in their nests), M22 cp_ball (the ball picked up on roof C: a fall restarts there with the ball in the mouth; on the way out at cp_bridge with nothing), M23 cp_table (past the tunnel, the capsule not taken; in the tunnel cp_tunnel; cp_chase keeps the capsule), M27 cp_unit (on the window unit with the tail done; a tail fail at cp_canyon), M11's rows marker at b_top, M17's lose marker at the vending row (not the start corner). Staging: checkpoint starts, steps forced done, the staged fail, the rat placed for marker reads, one interact press at M22's ball. Shots cp_<M>_*_back, cp_M17_lose_row."
+   "_note": "P4-059 to P4-066 (the P4-058 critical path audit): M10 cp_sake (a catch after the sake restarts by the cook's counter with the sake kept, before it at cp_salt), M16 cp_line (after the gather: four pups following within 1 m; before: in their nests), M22 cp_ball (the ball picked up on roof C: a fall restarts there with the ball in the mouth; on the way out at cp_bridge with nothing), M23 cp_table (past the tunnel, the capsule not taken; in the tunnel cp_tunnel; cp_chase keeps the capsule), M27 cp_unit (on the window unit with the tail done; a tail fail at cp_canyon), M11's rows marker at b_top, M17's lose marker at the vending row (not the start corner), M38 cp_drains (P5-035: a start and a knock out on the way home stand Haru out of the outflow pipe on the drains' east ledge with Ginko following within 1.9 m; shot cp_M38_drains_back). Staging: checkpoint starts, steps forced done, the staged fail, the rat placed for marker reads, one interact press at M22's ball. Shots cp_<M>_*_back, cp_M17_lose_row."
   },
   {
    "name": "ui_quality_switch",
@@ -18183,7 +18183,7 @@
     "timeout": 900000
    }
   ],
-  "_note": "P4-070: M10, M20, M28 and M30 each finished 5 times (objectives forced done, the finale skipped), then continued from the results by input: Next into the next mission, or Back to den and Start on Ginko's card (M30: the den, its next job is not built). Each press is timed to playable, every load stage (LoadRecord.stages) under 20 s, no load watchdog trouble, no unhandled rejection, and the save holds the mission while its finale plays."
+  "_note": "P4-070: M10, M20, M28 and M30 each finished 5 times (objectives forced done, the finale skipped), then continued from the results by input: Next into the next mission, or Back to den and Start on Ginko's card (M30: the den, its next job is not built). Each press is timed to playable, every load stage (LoadRecord.stages) under 20 s, no load watchdog trouble, no unhandled rejection, and the save holds the mission while its finale plays. P5-035: then Chapter 4 from a debug save with M30 done, by input: Ginko's card Start (M31, the Chapter 4 card), M31 Next, M33 den and Start, M35 Next, M38 den and Start, M40 den (Chapter 4 complete, then Chapter 5, Ginko's card without Start); each step's unlocks quoted (eel_skewer and eel_scrap, bottlecap_shield, magnet_charm, none, foil_tooth), the cards in order ch4_start, ch4_complete, ch5_start, each once, a replay of M40 shows none."
  },
  {
   "name": "mission_chain_slow",

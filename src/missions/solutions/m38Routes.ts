@@ -6,7 +6,7 @@ import { FORT_ANCHORS } from '../../world/regions/storm_drains/fortLayout';
 import { REACH_ANCHORS } from '../../world/regions/storm_drains/reachLayout';
 import { PIPE_PATH, pipeLength } from '../../world/regions/connectors/sentoDrainsLayout';
 import { pathPointAt } from '../../world/prefabs/connectors/kit';
-import { ATTENDANT_ID, CAT_ID, CHEESE } from '../m38/data';
+import { ATTENDANT_ID, CAT_ID, CHEESE, M38 } from '../m38/data';
 import { quayToGrate } from './m31Routes';
 import { inSump, onTops, sumpToDrain } from './m26Routes';
 
@@ -158,13 +158,21 @@ export const norenToDoorSide = (): Step[] => [
  * The steam line: through the glass door and east along the hall's south side to the gap (the steam by the drain on the left)
  * while the attendant walks off to the bath front.
  */
+/** The hall step done (the game's own check: within 0.4 m of the gap, Ginko near) and Haru within 0.2 m of the gap. */
+const hallDoneAtDoor = (w: World): boolean => {
+  const p = w.pos();
+  return !!p && Math.hypot(p[0] - DOOR_HALL[0], p[2] - DOOR_HALL[1]) <= 0.2 && w.mission().done.includes(M38.hall);
+};
+
 export const steamToDoor = (): Step[] => [
   goto(GLASS_OUT, { tol: 0.1, timeout: 8 }),
   goto(GLASS_IN, { tol: 0.1, timeout: 8 }),
   goto(AISLE, { tol: 0.15, timeout: 10 }),
   goto(AISLE_N, { tol: 0.15, timeout: 10 }),
   goto([DOOR_HALL[0] - 0.25, DOOR_HALL[1]], { tol: 0.1, timeout: 10 }),
-  goto(DOOR_HALL, { tol: 0.06, timeout: 8 }),
+  // P5-035: the last few cm end once the game has the hall step done within 0.2 m of the gap (one run in 3 stuck 0.18 m
+  // short, inside the step's 0.4 m radius: a bot miss the soft `when` swallowed, never a skipped step).
+  goto(DOOR_HALL, { tol: 0.06, timeout: 8, until: hallDoneAtDoor }),
 ];
 
 /** The tops line, part 1: Ginko told to wait at the towel, up onto the locker tops, the lookout, back down beside her. */

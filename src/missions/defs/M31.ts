@@ -56,7 +56,7 @@ export const M31_MISSION: MissionDef = {
     { id: M31.camp, type: 'reach', text: "Sneak past the camp to the sentry's stash under the tin awning", hint: 'Stay out of the lamp light. Cross when the flame dips', anchor: 'stash', radius: 0.35, region: DRAINS_ID, after: [M31.canal] },
     { id: M31.message, type: 'scripted', text: 'Take the message off the red stash tin', hint: 'Stand at the tin and press {interact}', region: DRAINS_ID, after: [M31.camp] },
     { id: M31.eel, type: 'scripted', text: 'Take the eel scrap off the crate lid', hint: 'Stand at the crate beside the tin and press {interact}', region: DRAINS_ID, after: [M31.message] },
-    { id: M31.home, type: 'reach', text: 'Swim back down the canal to the grate', hint: 'Jump in at the canal head and ride the current south. Then push into the gap under the junk', anchor: 'entrance_grate', radius: 0.35, region: DRAINS_ID, after: [M31.eel] },
+    { id: M31.home, type: 'reach', text: 'Swim back down the canal to the grate', hint: 'Jump in at the canal head and ride the current south. Then crawl under the junk wall', anchor: 'entrance_grate', radius: 0.35, region: DRAINS_ID, after: [M31.eel] },
     { id: M31.end, type: 'talk', text: 'Listen to Ginko', dialogue: FINALE_ID, auto: true, region: DRAINS_ID, after: [M31.home] },
   ],
   checkpoints: [

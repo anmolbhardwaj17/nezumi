@@ -16,7 +16,7 @@ describe('M38 "Bathhouse Truce" (P5-024)', () => {
     expect(M38_MISSION.regions).toEqual(['sento', 'storm_drains']);
     expect(M38_MISSION.reward).toBe(55);
     expect(M38_MISSION.gadget).toBe('bottlecap_shield');
-    expect(M38_MISSION.checkpoints.map((c) => c.id)).toEqual(['cp_door', 'cp_trap', 'cp_sump']);
+    expect(M38_MISSION.checkpoints.map((c) => c.id)).toEqual(['cp_door', 'cp_trap', 'cp_sump', 'cp_drains']);
   });
 
   it('every trigger of M38.json is a real event the script raises (or a beat, the start, the end, an idle)', () => {
