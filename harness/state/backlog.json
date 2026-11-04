@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-04T14:33:31.799Z",
+  "updated": "2026-11-04T14:46:03.258Z",
   "phases": [
     {
       "id": "P0",
@@ -15755,13 +15755,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "From the P5-104 verifier: the fightBrain.test.ts replay-equality assertion does not catch the old reset (only the clock==0 line does); pick a sequence where the old reset differs, or assert nextFree. No test covers the runGonzoBot runClock wiring in autopilot/index.ts. Trim stray trailing blank lines in fightBrain.test.ts, gonzoBot.test.ts, index.ts.",
         "From the P5-109 verifier: under load the M38 pipe step throughOutflowPipe (m38Routes.ts, about step 54) fails its first try ('goto timed out 9.9 m from the target at 0.65,-2.60', or 'stuck 0.19 m from the target at 0.13,7.13') and recovers on retry, costing about 20 s. Also the M38 door fight runs 14.6 to 27.4 s depending on load and decides a 30 s attendant wait. Both look like the absolute-clock problem this task fixes."
       ],
-      "created": "2026-11-04T05:02:10.367Z"
+      "created": "2026-11-04T05:02:10.367Z",
+      "started": "2026-11-04T14:46:03.257Z"
     },
     {
       "id": "P5-107",
@@ -15848,11 +15849,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-04T12:10:36.596Z",
-      "started": "2026-11-04T14:24:37.212Z"
+      "started": "2026-11-04T14:24:37.212Z",
+      "done": "2026-11-04T14:46:03.159Z",
+      "summary": "Cause: camera_chest waited only on sim time but made no progress marks, so its 300 s budget was a hard wall; under load the lockstep run takes up to 270 s (132 s alone). Fix: S.progress marks per run (and __scriptLog) in camera_chest and the 8 other camera scripts with budgets of 150 s or more. Self-check: builder flakecheck camera_chest 5/5 at load 2 (load average about 25, slowest 269.9 s), npm test 4302/4302, quick OK 41 scenarios 0 console errors. Verify-harness only, no game change.",
+      "commit": "53a26096"
     },
     {
       "id": "P5-111",
@@ -15895,6 +15899,25 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-04T14:24:29.682Z"
+    },
+    {
+      "id": "P5-113",
+      "phase": "P5",
+      "title": "Progress marks in every long sim-paced verify script",
+      "desc": "From P5-110: scripts with budgets of 150 s or more that make no S.progress marks (m11_camera_seen.js at 180 s and others outside camera_*) hit a hard wall timeout under load, because a lockstep run is just slower. Add per-segment S.progress to each, as P5-110 did for camera_*. List the scripts.",
+      "accept": [
+        "grep list of scripts with budget >= 150 s, each now marks progress",
+        "flakecheck on 2 of the longest at --load 2: all pass",
+        "npm test and verify --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-04T14:46:03.217Z"
     }
   ]
 }
