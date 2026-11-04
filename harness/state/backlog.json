@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-04T22:25:37.055Z",
+  "updated": "2026-11-04T23:56:56.338Z",
   "phases": [
     {
       "id": "P0",
@@ -16027,11 +16027,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-04T22:25:29.592Z",
-      "started": "2026-11-04T22:25:37.012Z"
+      "started": "2026-11-04T22:25:37.012Z",
+      "done": "2026-11-04T23:56:56.267Z",
+      "summary": "Phase 2 throw cap (3 in a row) plus findChargeSpot: Gonzo walks to a spot where a charge runs through Haru into a wall. Verifier on 7948cd51: vitest 14/14 with fix-off negative cases, flakecheck m40_skilled 5/5 at 175 to 188 s, m40_novice, m40_framing, fairness exact and skilled ok, --mission M40 ok, no shared path changed.",
+      "commit": "7948cd51"
     },
     {
       "id": "P5-116",
@@ -16048,11 +16051,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-04T22:25:29.632Z",
-      "started": "2026-11-04T22:25:37.055Z"
+      "started": "2026-11-04T22:25:37.055Z",
+      "done": "2026-11-04T23:56:56.323Z",
+      "summary": "m04_capsule_seen judges control return minus region load against 2 s, load ceiling 3000 ms. Verifier: retryfade=1600 and reloadstall=3000 fail, reloadstall=1200 passes, flakecheck 3/3, quick fresh, no shared path changed.",
+      "commit": "7948cd51"
     }
   ]
 }

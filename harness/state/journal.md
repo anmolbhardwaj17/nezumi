@@ -1960,3 +1960,5 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-05 03:55 [P5-115] start (attempt 1): M40 phase 2: Gonzo throws forever when no charge line
 - 2026-11-05 03:55 [P5-116] start (attempt 1): m04_capsule_seen: control return limit has no load margin
 - 2026-11-05 04:03 mentor message mmw2p0g8f handled: No need to do anything. Do not clear now, it would stop the builder that is fixing the Chapter 4 gate. The session compacts itself and keeps going overnight; the fresh session can wait until you are back.
+- 2026-11-05 05:26 [P5-115] done: Phase 2 throw cap (3 in a row) plus findChargeSpot: Gonzo walks to a spot where a charge runs through Haru into a wall. Verifier on 7948cd51: vitest 14/14 with fix-off negative cases, flakecheck m40_skilled 5/5 at 175 to 188 s, m40_novice, m40_framing, fairness exact and skilled ok, --mission M40 ok, no shared path changed.
+- 2026-11-05 05:26 [P5-116] done: m04_capsule_seen judges control return minus region load against 2 s, load ceiling 3000 ms. Verifier: retryfade=1600 and reloadstall=3000 fail, reloadstall=1200 passes, flakecheck 3/3, quick fresh, no shared path changed.
