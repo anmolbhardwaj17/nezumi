@@ -1943,3 +1943,6 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-04 22:27 mentor message mmw2d06f5 handled: 6 Ch4 tasks left (2 running), then the Ch4 gate. Chapter 5 planning likely starts around 08:00 to 10:00.
 - 2026-11-04 22:54 mentor message mmw2dzu26 handled: True: about 15 tasks a day lately vs 25 before. Causes: the boss fight's long sim tests, flake hunting, outside machine load. Gonzo work is nearly done.
 - 2026-11-04 22:59 [P5-034] done: CH4_end: 7 shots in the flooded arena (Gonzo down at the ring edge, laugh, the STORY.md reveal word for word, the gold tooth glints, still water, held wide), staged flash, storm fade, mus_ch4_finale_sting placeholder and MISSION_CUES.M40, cardsAfterResults: results, Ch4 card, Ch5 card, den. Verifier on ac90b675: read all 7 cut shots, cards and the 0.25 s framing sheet; negative control fails; flakecheck m40_finale_framing 5/5 and full transitions 5/5 at load 2; skip still awards 80 cheese and foil_tooth; M10 M20 M30 M38 M40 and the music and finale-skip scenarios ok; 4313 tests.
+- 2026-11-04 23:25 [P5-112] start (attempt 1): Trim look-and-life.md under the 12 KB cap
+- 2026-11-04 23:25 [P5-113] start (attempt 1): Progress marks in every long sim-paced verify script
+- 2026-11-04 23:25 [P5-114] start (attempt 1): M38 solution: pipe gotos after the region switch

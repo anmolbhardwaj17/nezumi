@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-04T17:29:17.298Z",
+  "updated": "2026-11-04T17:55:50.908Z",
   "phases": [
     {
       "id": "P0",
@@ -15907,10 +15907,11 @@
       "agent": "builder",
       "priority": 4,
       "kind": "polish",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-11-04T14:24:29.682Z"
+      "created": "2026-11-04T14:24:29.682Z",
+      "started": "2026-11-04T17:55:50.820Z"
     },
     {
       "id": "P5-113",
@@ -15926,10 +15927,11 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-11-04T14:46:03.217Z"
+      "created": "2026-11-04T14:46:03.217Z",
+      "started": "2026-11-04T17:55:50.865Z"
     },
     {
       "id": "P5-114",
@@ -15945,10 +15947,11 @@
       "agent": "builder",
       "priority": 3,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-11-04T15:22:37.893Z"
+      "created": "2026-11-04T15:22:37.893Z",
+      "started": "2026-11-04T17:55:50.908Z"
     }
   ]
 }
