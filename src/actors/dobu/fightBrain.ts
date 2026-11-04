@@ -86,7 +86,10 @@ export class FightGroup {
    */
   reset(): void {
     this.holder = null;
-    this.nextFree = this.clock;
+    // P5-104: the clock from 0 too. It is a float sum of steps: the queue's 0.1 s window and the gap came out a step apart
+    // depending on how long the group had run before (an earlier fight in the page).
+    this.clock = 0;
+    this.nextFree = 0;
     this.lastHeld.clear();
     this.asked.clear();
     this.log.length = 0;

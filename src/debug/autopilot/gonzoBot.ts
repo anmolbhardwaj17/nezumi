@@ -1,5 +1,6 @@
 import type { AutopilotDebug } from './types';
 import { moveAxis } from './nav';
+import { FIXED_HZ } from '../../core/loop';
 
 /**
  * P5-028 the scripted boss bot (VERIFY.md autopilot rules: input only): plays one phase of Gonzo's fight in the storm drains
@@ -825,6 +826,16 @@ interface RivalSnap {
 }
 
 /** Runs the bot until its phase is cleared (ok; with `toEnd` the fight won), the time runs out, a stop rule, or the first retry. */
+/**
+ * P5-104: a run's own clock in sim seconds, counted in whole steps from its start (`steps` is the page's step count). The
+ * same on every run wherever it starts in the page: the page's sim time is a float sum of 1/60 s steps, so differences of
+ * it land a hair over or under a whole number of steps depending on how far into the page they are.
+ */
+export function runClock(steps: () => number): () => number {
+  const s0 = steps();
+  return () => (steps() - s0) / FIXED_HZ;
+}
+
 export async function gonzoBot(d: AutopilotDebug, opts: GonzoBotOptions, frames: (n: number) => Promise<unknown>, clock: () => number): Promise<GonzoBotResult> {
   const t0 = clock();
   const limit = opts.timeout ?? 150;

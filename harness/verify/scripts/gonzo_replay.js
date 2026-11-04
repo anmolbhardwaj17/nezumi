@@ -30,32 +30,53 @@ async function startAt(n, seed) {
   await S.waitSim(0.2);
   return S.clock().t;
 }
-async function once(shift) {
+async function once(shift, seed = SEED, opts = {}) {
   if (shift > 0) await S.waitSim(shift);
-  const t0 = await startAt(PHASE, SEED);
+  const t0 = await startAt(PHASE, seed);
   const tr = [];
   let done = null;
-  const run = D.gonzoBot({ phase: PHASE, profile: F.profile || 'skilled', arena: botArena(), seed: SEED * 10 + PHASE, timeout: SIM, logMax: 3000 }).then((r) => { done = r; });
+  const trace = opts.trace !== false;
+  const run = D.gonzoBot({ phase: PHASE, profile: F.profile || 'skilled', arena: botArena(), seed: F.order ? seed : seed * 10 + PHASE, timeout: opts.timeout ?? SIM, logMax: 3000, ...(F.toEnd ? { toEnd: true } : {}) }).then((r) => { done = r; });
   while (!done) {
-    const p = D.state().player;
-    const b = D.region('boss');
-    const rv = D.region('rivals');
-    tr.push({ t: r3(S.clock().t - t0), h: p.pos.map(r3), st: r3(p.stamina), cy: r3(D.region('cameraYaw')), g: b && b.gonzo ? b.gonzo.pos.map(r3) : null, ga: b && b.gonzo ? b.gonzo.act : null, r: (rv && rv.rats || []).map((x) => `${x.id}:${x.pos.map(r3).join(',')}:${x.phase || ''}`).join(' ') });
+    if (trace) {
+      const p = D.state().player;
+      const b = D.region('boss');
+      const rv = D.region('rivals');
+      const g = b && b.gonzo;
+      tr.push({ t: r3(S.clock().t - t0), h: p.pos.map(r3), st: r3(p.stamina), hp: p.health ? p.health.pips : null, ca: p.combat ? p.combat.act : null, cy: r3(D.region('cameraYaw')), g: g ? g.pos.map(r3) : null, ga: g ? `${g.act}:${g.move || ''}:${g.phase}` : null, bm: b && b.brain ? `${b.brain.phase}:${b.brain.mode}` : null, lv: b && b.arena ? b.arena.level : null, r: (rv && rv.rats || []).map((x) => `${x.id}:${x.pos.map(r3).join(',')}:${x.phase || ''}`).join(' ') });
+    } else if (S.clock().t - t0 > (tr.length + 1) * 10) {
+      tr.push(null);
+      S.progress(`fill seed ${seed} ${r3(S.clock().t - t0)} s`);
+    }
     await S.frames(1);
   }
   await run;
-  return { t0, tr, log: done.log, sim: done.sim, pips: done.pipsLost, ok: done.ok, ko: done.knockouts, holds: done.holds.map((h) => `${h.id}@${h.t}`).join(','), valve: D.events().filter((e) => e.type === 'valve:open' && e.t > t0).map((e) => `${e.data.id}@${r3(e.t - t0)}`).join(',') };
+  return { seed, t0, tr: trace ? tr : [], log: done.log, sim: done.sim, pips: done.pipsLost, ok: done.ok, ko: done.knockouts, phases: (done.phases || []).map((ph) => `p${ph.n} ${ph.sim}s`).join(' '), holds: done.holds.map((h) => `${h.id}@${h.t}`).join(','), valve: D.events().filter((e) => e.type === 'valve:open' && e.t > t0).map((e) => `${e.data.id}@${r3(e.t - t0)}`).join(',') };
 }
 await D.gonzoBot({ phase: 1, arena: botArena(), timeout: 0 });
-const a = await once(0);
-const b = await once(SHIFT);
+let a;
+let b;
+if (F.order) {
+  // P5-104 the seed order: the first and the last seed of `order` are traced (the same seed), the ones between play their
+  // whole fight untraced (`fill` s of sim at most), as gonzo_fairness plays its seeds one after another in one page.
+  const order = F.order;
+  a = await once(0, order[0]);
+  for (const s of order.slice(1, -1)) {
+    const f = await once(0, s, { trace: false, timeout: F.fill || 330 });
+    log.push(`fill seed ${s}: ok ${f.ok} ${r3(f.sim)} s, ${f.phases}, ko ${f.ko}, opens ${f.valve}`);
+  }
+  b = await once(0, order[order.length - 1]);
+} else {
+  a = await once(0);
+  b = await once(SHIFT);
+}
 const n = Math.min(a.tr.length, b.tr.length);
 let first = -1;
 for (let i = 0; i < n; i++) {
   const x = a.tr[i], y = b.tr[i];
   if (JSON.stringify({ ...x, t: 0 }) !== JSON.stringify({ ...y, t: 0 })) { first = i; break; }
 }
-const info = `t0 ${a.t0} vs ${b.t0}; frames ${a.tr.length} vs ${b.tr.length}; pips ${a.pips} vs ${b.pips}; cleared ${a.ok} ${r3(a.sim)}s vs ${b.ok} ${r3(b.sim)}s; ko ${a.ko} vs ${b.ko}; holds ${a.holds} | ${b.holds}; opens ${a.valve} | ${b.valve}`;
+const info = `${F.order ? `order ${F.order.join(',')}; phases ${a.phases} | ${b.phases}; ` : ''}t0 ${a.t0} vs ${b.t0}; frames ${a.tr.length} vs ${b.tr.length}; pips ${a.pips} vs ${b.pips}; cleared ${a.ok} ${r3(a.sim)}s vs ${b.ok} ${r3(b.sim)}s; ko ${a.ko} vs ${b.ko}; holds ${a.holds} | ${b.holds}; opens ${a.valve} | ${b.valve}`;
 log.push(`replay: ${info}`);
 if (first < 0 && a.tr.length === b.tr.length) return { ok: true, log, summary: { info, frames: a.tr.length }, metrics: { frames: a.tr.length } };
 const ctx = (tr, i) => tr.slice(Math.max(0, i - 2), i + 2).map((x) => JSON.stringify(x)).join(' / ');

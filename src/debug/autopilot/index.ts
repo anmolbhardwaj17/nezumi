@@ -3,7 +3,7 @@ import type { MissionFacts } from '../../missions/runtime/mission';
 import type { NezumiApi } from '../api';
 import { cookBot, type CookBotResult } from './cook';
 import { fightBot, type FightBotOptions, type FightBotResult } from './fightBot';
-import { gonzoBot, type GonzoBotOptions, type GonzoBotResult } from './gonzoBot';
+import { gonzoBot, runClock, type GonzoBotOptions, type GonzoBotResult } from './gonzoBot';
 import { Pilot, type PilotDeps } from './runner';
 import type { AutopilotDebug, AutopilotOptions, AutopilotResult } from './types';
 
@@ -90,10 +90,16 @@ export async function runFightBot(debug: NezumiApi['debug'], opts: FightBotOptio
   return fightBot(makeSafeDebug(debug), opts, (n: number) => debug.frames(n), () => debug.clock().t);
 }
 
-/** P5-028 `debug.gonzoBot(opts)`: the scripted boss bot plays one phase of Gonzo's fight (input only). */
+/**
+ * P5-028 `debug.gonzoBot(opts)`: the scripted boss bot plays one phase of Gonzo's fight (input only).
+ * P5-104: its clock is the sim steps since this run started, over 60 (exact: an integer count), not the page's sim time. The
+ * page's sim time is a float sum of 1/60 s steps, so `t - lastBite >= 0.3` came out a step early or late depending on how far
+ * into the page the run started (an earlier fight, a slower boot under load): the same seed played a different fight.
+ */
 export async function runGonzoBot(debug: NezumiApi['debug'], opts: GonzoBotOptions): Promise<GonzoBotResult> {
-  return gonzoBot(makeSafeDebug(debug), opts, (n: number) => debug.frames(n), () => debug.clock().t);
+  return gonzoBot(makeSafeDebug(debug), opts, (n: number) => debug.frames(n), runClock(() => debug.clock().steps));
 }
+
 
 /** `debug.autopilot(id, opts)`: plays the mission's solution script and reports whether it completed. */
 export async function runAutopilot(debug: NezumiApi['debug'], id: string, opts: AutopilotOptions = {}, deps?: PilotDeps): Promise<AutopilotResult> {

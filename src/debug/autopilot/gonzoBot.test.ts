@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BOT_PROFILES, cueFor, gonzoBotTick, hash01, newBotMem, type BotArena, type BotView, type GonzoSeen } from './gonzoBot';
+import { BOT_PROFILES, cueFor, gonzoBotTick, hash01, newBotMem, runClock, type BotArena, type BotView, type GonzoSeen } from './gonzoBot';
 
 /** A round arena like the storm drains' (centre at the origin): the walkway 6 to 7 m out at 0.6 m, two ramps, the valves. */
 const ARENA: BotArena = {
@@ -117,3 +117,32 @@ describe('gonzo boss bot profiles (P5-031)', () => {
     expect(gonzoBotTick(view({ phase: 2, grunts: [g1], g: gonzo({ pos: [0, 0, -1] }), sinceDodge: 0.05 }), newBotMem(), ARENA, 'skilled').attack).toBe(false);
   });
 });
+
+describe('runClock (P5-104)', () => {
+  it('reads the same at the same step whether the run starts 3 s or 515 s into the page', () => {
+    // The page's sim time is a float sum of steps: a bite every 0.3 s (18 steps) read from it came a step early or late
+    // depending on where the run started. The run clock counts whole steps.
+    const at = (start: number): number[] => {
+      let steps = start;
+      const c = runClock(() => steps);
+      const out: number[] = [];
+      for (let i = 0; i < 600; i++) {
+        steps++;
+        out.push(c());
+      }
+      return out;
+    };
+    const a = at(173);
+    expect(at(30915)).toEqual(a);
+    expect(a[17]).toBe(18 / 60);
+    // The 0.3 s attack gap in steps is the same at every start: the page sim time's float sum is not.
+    let sim = 0;
+    const sims: number[] = [];
+    for (let i = 0; i < 31000; i++) sims.push((sim += 1 / 60));
+    const gaps = (k: number): boolean => (sims[k + 18] as number) - (sims[k] as number) >= 0.3;
+    const seen = new Set<boolean>();
+    for (let k = 0; k + 18 < sims.length; k += 7) seen.add(gaps(k));
+    expect(seen.size).toBe(2);
+  });
+});
+

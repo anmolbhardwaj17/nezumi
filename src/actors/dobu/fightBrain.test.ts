@@ -238,4 +238,20 @@ describe('called off (P3-035)', () => {
     expect(struck ?? 0).toBeGreaterThanOrEqual(0.8 - 1e-6);
     expect(struck ?? 9).toBeLessThan(0.8 + 2 / 60);
   });
+
+  it('P5-104: a group reset after a long fight plays the next fight exactly like a new group (its clock from 0)', () => {
+    const play = (g: FightGroup): string => {
+      const brains = ['gonzo_grunt_1_1', 'gonzo_grunt_1_2', 'gonzo_grunt_1_3'].map((id) => new FightBrain(id, 'grunt', g));
+      return run(g, brains, 12, () => 0.42)
+        .map((x) => `${x.t.toFixed(4)} ${x.id} ${x.e.kind}`)
+        .join('|');
+    };
+    const used = new FightGroup('gonzo');
+    // An earlier fight's 517 s in the page: the clock's float sum is far from a whole number of steps over 60.
+    for (let i = 0; i < 31020; i++) used.step(DT);
+    used.reset();
+    expect(used.clock).toBe(0);
+    expect(play(used)).toBe(play(new FightGroup('gonzo')));
+  });
 });
+
