@@ -1935,3 +1935,5 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-04 20:16 [P5-110] done: Cause: camera_chest waited only on sim time but made no progress marks, so its 300 s budget was a hard wall; under load the lockstep run takes up to 270 s (132 s alone). Fix: S.progress marks per run (and __scriptLog) in camera_chest and the 8 other camera scripts with budgets of 150 s or more. Self-check: builder flakecheck camera_chest 5/5 at load 2 (load average about 25, slowest 269.9 s), npm test 4302/4302, quick OK 41 scenarios 0 console errors. Verify-harness only, no game change.
 - 2026-11-04 20:16 [P5-113] added: Progress marks in every long sim-paced verify script
 - 2026-11-04 20:16 [P5-106] start (attempt 1): Flake risk: fightBot and the mission Pilot read the absolute sim clock
+- 2026-11-04 20:52 [P5-114] added: M38 solution: pipe gotos after the region switch
+- 2026-11-04 20:52 [P5-034] start (attempt 1): Chapter 4 finale cutscene: the reveal, results, chapter cards
