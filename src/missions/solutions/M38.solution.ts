@@ -143,6 +143,8 @@ export const M38_SOLUTION: Solution = {
     face({ yaw: Math.PI }),
     wait(1.0),
     shot('m38_beat3_outflow'),
+    // P5-109: she must be with him on the quay (a swim on the way there leaves her blocked at the ledge for good).
+    waitUntil('Ginko behind on the quay', ginkoNear(1.8), { timeout: 10 }),
     ...quayToGrateVia(),
     waitUntil('at the grate with Ginko', done(M38.home), { timeout: 30 }),
     shot('m38_beat4_grate'),

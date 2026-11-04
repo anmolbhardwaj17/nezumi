@@ -293,8 +293,17 @@ export const throughOutflowPipe = (): Step[] => {
 // ---- The storm drains -------------------------------------------------------------------------------------------------------
 
 export const OUTFLOW: P = dAt('sento_outflow');
-/** From the outflow pipe's mouth south along the east ledge to the south quay. */
-export const outflowToQuay = (): Step[] => [goto([OUTFLOW[0] - 0.05, -6.2], { tol: 0.12, timeout: 10 }), goto([0.55, -5.15], { tol: 0.12, timeout: 10 })];
+/**
+ * From the outflow pipe's mouth south along the east ledge to the south quay. P5-109: up the ledge's middle onto the quay
+ * first (z past CANAL.z1 -5.4), then west along it: the old straight line from the ledge to (0.55, -5.15) cut the canal's
+ * corner (x < 0.8 while z < -5.4) and put Haru in the water, a swim Ginko cannot follow (blocked, rejoined only when he came
+ * back within 0.4 m of her stop: by chance, so the grate wait timed out once). m38Routes.test.ts is the headless probe.
+ */
+export const outflowToQuay = (): Step[] => [
+  goto([OUTFLOW[0] - 0.05, -6.2], { tol: 0.12, timeout: 10 }),
+  goto([OUTFLOW[0] - 0.05, -5.15], { tol: 0.12, timeout: 10 }),
+  goto([0.55, -5.15], { tol: 0.12, timeout: 10 }),
+];
 /**
  * From the south quay M31's way down the tunnel, through the junk gate and round the ring ledge, then into the alley
  * culvert's mouth and back north onto the landing at entrance_grate (Ginko behind in the culvert's light for the end talk).
