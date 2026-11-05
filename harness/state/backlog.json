@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-05T01:43:30.956Z",
+  "updated": "2026-11-05T02:24:54.435Z",
   "phases": [
     {
       "id": "P0",
@@ -173,7 +173,7 @@
     {
       "id": "P5",
       "name": "Chapter 4: Drowned Quarter",
-      "status": "active",
+      "status": "done",
       "missions": [
         "M31",
         "M40"
@@ -184,13 +184,29 @@
         "Gonzo boss beatable by bot and fair for players",
         "playtest checklist written"
       ],
-      "playtest": [],
-      "planned": true
+      "playtest": [
+        "M30 to M31: after the Shiro finale, do the Chapter 4 card and the den lead you into M31 clearly, and does the mission order through Chapter 4 make sense?",
+        "M31: can you read the currents and ride the trash platforms on the first try, are the sentry lamp cones easy to see on black water, and is the junk gate squeeze easy to find?",
+        "M33: does the bite from behind takedown work when you expect it to, and do the patrol pairs leave fair gaps to slip through?",
+        "M33: is it clear that the bulky ledger stops you squeezing, and is the escape down the current channel fun or just slow?",
+        "M35: do vent A and vent B feel like real choices with different risks, and is it easy to step out the keypad code from Mori's page?",
+        "Magnet (G) in M35: is it clear what you can pull and from how far, and does pulling the capsules out of the locker feel good?",
+        "M38: are Ginko's commands useful (1 wait, 2 distract), and does she follow you without getting stuck or spotted unfairly?",
+        "M38 trap: does the fish scrap clearly turn the market cat, and is the short shield fight against two grunts fair?",
+        "Block (Q): can you tell a normal block from a perfect block, is the perfect block window too tight or too loose, and does Q do anything else by mistake?",
+        "M40 phase 1: can you bait Gonzo's charge into a wall on purpose, is his wind-up easy to read, and does the stun and bite feel rewarding?",
+        "M40 phase 2: stand in the open away from walls for a while. Does Gonzo stop throwing junk after a few throws and come for a charge so the phase still ends? Is valve A easy to find and turn?",
+        "M40 phase 3: is the parry then valve B loop clear, is the 3 s valve turn fair under pressure, and does the current slam on Gonzo read well?",
+        "M40 overall: is the boss fair on the first try, too long or too easy? Note your time and how many tries. After a fail, does the retry put you back at a fair point?",
+        "Chapter 4 checkpoints and ending: after being caught, do you restart close by and facing the right way, and do the finale cutscene, results, Chapter 4 card and Chapter 5 card play in order without dragging?"
+      ],
+      "planned": true,
+      "doneAt": "2026-11-05T02:24:54.435Z"
     },
     {
       "id": "P6",
       "name": "Chapter 5: Oath of the Gutter",
-      "status": "planned",
+      "status": "active",
       "missions": [
         "M41",
         "M50"

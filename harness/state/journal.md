@@ -1966,3 +1966,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-05 06:10 [P5-117] start (attempt 1): M40 mission autopilot stalls in the boss fight after the P5-115 brain change
 - 2026-11-05 06:47 [P7-148] added: verify mission mode keeps trace and lastEvents when the autopilot fails
 - 2026-11-05 07:13 [P5-117] done: Cause: P5-115 livelock, Gonzo stops a few cm off a charge spot where chargeOk is false and idles with throws used up. Fix: spot duds after 0.8 s with no charge, skip near duds, slam after 3 duds. Verifier on 90fe0b2a: 4 new tests fail on old code and pass now, flakecheck M40 3/3 (147, 203, 150 s), m40_skilled 3/3 under 300 s, novice and fairness ok, no shared path.
+- 2026-11-05 07:54 PHASE P5 DONE: Chapter 4: Drowned Quarter. Next: P6 Chapter 5: Oath of the Gutter
