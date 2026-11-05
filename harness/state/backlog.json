@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-05T19:45:51.161Z",
+  "updated": "2026-11-05T20:14:05.849Z",
   "phases": [
     {
       "id": "P0",
@@ -17425,7 +17425,9 @@
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From P6-053: the bark queue cannot see a director's waiting lines, so a suspicious or alert bark can still cut a bark and restart an instruction's wait. Near_miss take 3 (longest) would add about 1 s and could fail the 3 s pace: shorten it or skip barks when an instruction waits."
+      ],
       "created": "2026-11-05T18:19:32.606Z"
     },
     {
@@ -17489,11 +17491,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-05T19:35:37.405Z",
-      "started": "2026-11-05T19:35:58.782Z"
+      "started": "2026-11-05T19:35:58.782Z",
+      "done": "2026-11-05T20:14:05.792Z",
+      "summary": "Cause: P6-003 Haru near_miss bark, cut by the cook's back_to_work bark, restarted the wait for M02_200 and sat on the 3 s edge; not P6-052. back_to_work no longer cuts another speaker's bark; the 3 s limit is unchanged. Self-check: flakecheck beat_overlap 3/3 at 2.25-2.28 s, --mission M02 ok, quick OK 0 console errors, tests green.",
+      "commit": "62cc2058"
     },
     {
       "id": "P7-158",
