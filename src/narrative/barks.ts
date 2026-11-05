@@ -319,6 +319,12 @@ export class BarkSystem {
       this.register({ id, lines: [{ speaker: archetype, text: fb.text }] });
       this.fallbacks.push(id);
     }
+    // P6-053: "back to work" tells nobody anything, so it never cuts another speaker's bark. He often gets back to his lane a second
+    // after a search, while Haru says "That was close.": the cut restarted the wait of the next beat's instruction (M02_200).
+    if (state === 'back_to_work') {
+      const up = this.queue.barkUp;
+      if (up !== null && !up.includes(`_bark_${archetype}_`)) return false;
+    }
     // A state change cuts the guard's earlier bark ("Nan da?" gives way to the alert shout). Over a story line the alert shout still
     // waits its turn instead of being dropped; the other barks are dropped.
     if (this.queue.bark(id)) return true;

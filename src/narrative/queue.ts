@@ -255,6 +255,12 @@ export class DialogueQueue {
     return this.items.some((i) => !i.bark) || ((this.playing || this.player.active) && !this.playingBark);
   }
 
+  /** The bark of this queue that waits or is on screen (null: none); the newest when one waits (P6-053). */
+  get barkUp(): string | null {
+    for (let i = this.items.length - 1; i >= 0; i--) if ((this.items[i] as Item).bark) return (this.items[i] as Item).id;
+    return this.playing && this.playingBark && !this.othersOnScreen ? this.playingId : null;
+  }
+
   /**
    * An ambient line from a state change. It replaces any bark still waiting and cuts a bark that is on screen (the guard's
    * newest state matters most), but never a story line: then it is dropped. Returns whether it was accepted.

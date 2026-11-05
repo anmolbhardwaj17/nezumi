@@ -109,6 +109,42 @@ describe('BarkSystem', () => {
     expect(r.played).toEqual(['CH1_bark_night_cook_back_to_work', 'CH1_bark_night_cook_suspicious', 'CH1_bark_night_cook_alert']);
   });
 
+  it('back to work never cuts another speaker, but still replaces the same guard (P6-053)', async () => {
+    const bus = new EventBus<GameEvents>();
+    const played: string[] = [];
+    const known = new Map<string, DialogueDef>(defsFromFile(ch1).map((d) => [d.id, d]));
+    const player: QueuePlayer & { currentId: string | null } = {
+      active: false,
+      currentId: null,
+      play(id) {
+        played.push(id);
+        this.currentId = id;
+        return new Promise<boolean>(() => {});
+      },
+    };
+    const queue = new DialogueQueue(player);
+    const barks = new BarkSystem(bus, queue, { load: async (id) => known.get(id) ?? null, register: (d) => void known.set(d.id, d) });
+    const cook = (from: string, to: string, reason: string): void => bus.emit('ai:state', { id: 'cook', from, to, reason, archetype: 'night_cook' });
+    const start = async (): Promise<void> => {
+      await tick();
+      barks.step();
+      await tick();
+    };
+    bus.emit('escort:bark', { id: 'haru', who: 'haru', state: 'near_miss', prefix: 'HARU' });
+    await start();
+    expect(played).toEqual(['HARU_bark_haru_near_miss']);
+    cook('return', 'patrol', 'resumed');
+    await start();
+    expect(played).toEqual(['HARU_bark_haru_near_miss']);
+    // A state that tells the player something still cuts it.
+    cook('patrol', 'alert', 'spotted');
+    await start();
+    expect(played.at(-1)).toBe('CH1_bark_night_cook_alert');
+    cook('return', 'patrol', 'resumed');
+    await start();
+    expect(played.at(-1)).toBe('CH1_bark_night_cook_back_to_work');
+  });
+
   it('a bark never cuts a running dialogue', async () => {
     const r = rig();
     r.queue.say('M01_beat1');
