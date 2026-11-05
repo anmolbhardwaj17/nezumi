@@ -507,6 +507,37 @@ html[data-sub-size='large'] { --sub-size: 27px; }
 .hud-watch-countbox { flex: none; display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 34px; }
 .hud-watch-count { min-width: 26px; font-size: 26px; font-weight: 700; line-height: 1; text-align: center; color: var(--watch); font-variant-numeric: tabular-nums; text-shadow: 0 0 8px rgba(0, 0, 0, 0.6); }
 .hud-watch-unit { font-size: 11px; font-weight: 600; letter-spacing: 0.08em; line-height: 1; white-space: nowrap; color: var(--bone); opacity: 0.8; }
+/* P6-014: the gas cycle ring (a gas chamber within 3 m): the cycle as five arcs, a marker, the icon, words and the seconds. */
+.hud-gas { --gas: #7bc86c; position: absolute; left: max(16px, env(safe-area-inset-left)); top: 16px; box-sizing: border-box; display: flex; align-items: center; gap: 10px; padding: 6px 12px 6px 6px; background: var(--panel); border: 1px solid var(--edge); box-shadow: var(--glow); }
+.hud-gas[hidden] { display: none; }
+.hud-gas[data-side='right'] { left: auto; right: max(16px, env(safe-area-inset-right)); }
+.hud-gas[data-band='amber'] { --gas: #f2c14e; }
+.hud-gas[data-band='red'] { --gas: #e2382b; border-color: rgba(226, 56, 43, 0.75); }
+.hud-gas[data-cb='1'] { --gas: #4d9de0; }
+.hud-gas[data-cb='1'][data-band='amber'] { --gas: #b9a3e8; }
+.hud-gas[data-cb='1'][data-band='red'] { --gas: #ff9e3d; border-color: rgba(255, 158, 61, 0.75); }
+.hud-gas-ringbox { position: relative; flex: none; width: 58px; height: 58px; }
+.hud-gas-ring { display: block; overflow: visible; }
+.hud-gas-ring .track { fill: rgba(11, 14, 20, 0.85); stroke: rgba(232, 224, 208, 0.12); stroke-width: 7; }
+.hud-gas-ring .arc { fill: none; stroke-width: 6; opacity: 0.38; }
+.hud-gas-ring .arc.now { opacity: 1; stroke-width: 7; }
+.hud-gas-ring .arc-safe { stroke: #7bc86c; }
+.hud-gas-ring .arc-warning, .hud-gas-ring .arc-clear { stroke: #f2c14e; }
+.hud-gas-ring .arc-fill, .hud-gas-ring .arc-gas { stroke: #e2382b; }
+.hud-gas[data-cb='1'] .hud-gas-ring .arc-safe { stroke: #4d9de0; }
+.hud-gas[data-cb='1'] .hud-gas-ring .arc-warning, .hud-gas[data-cb='1'] .hud-gas-ring .arc-clear { stroke: #b9a3e8; }
+.hud-gas[data-cb='1'] .hud-gas-ring .arc-fill, .hud-gas[data-cb='1'] .hud-gas-ring .arc-gas { stroke: #ff9e3d; }
+.hud-gas-ring .marker { fill: var(--bone); stroke: var(--ink); stroke-width: 1.6; filter: drop-shadow(0 0 3px var(--gas)); }
+.hud-gas-icon, .hud-gas-glyph { position: absolute; left: 16px; top: 16px; width: 26px; height: 26px; display: block; }
+.hud-gas-glyph .cloud { fill: var(--gas); opacity: 0.9; }
+.hud-gas-glyph .vent { fill: none; stroke: var(--bone); stroke-width: 2.2; stroke-linecap: round; }
+.hud-gas-body { display: flex; flex-direction: column; gap: 4px; min-width: 120px; }
+.hud-gas-kicker { font-size: 13px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--sodium); line-height: 1; }
+.hud-gas-label { font-size: 18px; font-weight: 600; letter-spacing: 0.04em; line-height: 1.1; color: var(--bone); text-shadow: 0 1px 0 var(--ink); }
+.hud-gas-sub { font-size: 14px; font-weight: 600; letter-spacing: 0.04em; line-height: 1.1; color: var(--gas); }
+.hud-gas-countbox { flex: none; display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 34px; }
+.hud-gas-count { min-width: 26px; font-size: 26px; font-weight: 700; line-height: 1; text-align: center; color: var(--gas); font-variant-numeric: tabular-nums; text-shadow: 0 0 8px rgba(0, 0, 0, 0.6); }
+.hud-gas-unit { font-size: 11px; font-weight: 600; letter-spacing: 0.08em; line-height: 1; white-space: nowrap; color: var(--bone); opacity: 0.8; }
 
 .hud-status { position: absolute; right: max(16px, env(safe-area-inset-right)); top: max(16px, env(safe-area-inset-top)); display: flex; flex-direction: column; align-items: flex-end; gap: 8px; transition: opacity 160ms; }
 /* P5-029: faded off the boss standing under the chips. */

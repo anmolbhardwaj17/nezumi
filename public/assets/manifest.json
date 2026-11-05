@@ -3620,6 +3620,24 @@
       "kind": "portrait",
       "quality": 85,
       "ingestedAt": "2026-10-30T20:16:07.890Z"
+    },
+    "icon_gas_cycle_timer": {
+      "path": "assets/icons/icon_gas_cycle_timer.webp",
+      "w": 256,
+      "h": 256,
+      "normal": null,
+      "kind": "icon",
+      "quality": 85,
+      "ingestedAt": "2026-11-05T08:30:45.583Z"
+    },
+    "icon_master_switch": {
+      "path": "assets/icons/icon_master_switch.webp",
+      "w": 256,
+      "h": 256,
+      "normal": null,
+      "kind": "icon",
+      "quality": 85,
+      "ingestedAt": "2026-11-05T08:30:53.203Z"
     }
   },
   "audio": {},

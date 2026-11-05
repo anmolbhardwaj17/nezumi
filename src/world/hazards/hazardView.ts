@@ -4,6 +4,8 @@ import { gasRadius, gasStrength, HAZARDS, volumeRadii, type HeatZone } from '../
 import { steamLightAt, steamLightOf, STEAM_DISPLAY_MAX, type SteamLight } from '../prefabs/steam';
 import { skipInReflections } from '../../render/puddle';
 import type { HazardSystem } from './hazardSystem';
+import { GasChamberView } from './gasChamberView';
+import { gasCycleAt, gasDensity, type GasChamberSpec } from '../../systems/gasCycle';
 
 /**
  * P3-007: how the hazard volumes look. Gas clouds and smoke volumes are soft ellipsoids of haze, each drawn analytically:
@@ -24,7 +26,7 @@ import type { HazardSystem } from './hazardSystem';
  * a degenerate instance when the region has none yet); `updateHazardViews` (RenderSystem, each frame) feeds it the camera,
  * the clock and the lights. `hazardPin.on = false` hides it all (a same page GPU A/B).
  */
-export const HAZE_MAX = 10;
+export const HAZE_MAX = 12;
 export const HEAT_MAX = 6;
 
 /** The look of a kind of haze (linear albedo; `glow` is display light before the exposure, like the steam's). */
@@ -213,6 +215,43 @@ interface HazeSlot {
   seed: number;
   /** P3-027: the volume's own albedo (linear), else its kind's. */
   albedo?: [number, number, number];
+  /** P6-014: the floor the haze stops at (a chamber's floor), else the region's. */
+  floor?: number;
+}
+
+/** P6-014: the most haze blobs one chamber's cloud takes (of `HAZE_MAX`). */
+export const CHAMBER_BLOBS_MAX = 5;
+/** P6-014: the cloud's blobs at density 0 are this share of their full size (they swell from the vents as it fills). */
+export const CHAMBER_BLOB_MIN = 0.4;
+
+/**
+ * P6-014: a gas chamber's cloud as overlapping haze ellipsoids along its long axis (one per 0.8 m or so, at most
+ * `CHAMBER_BLOBS_MAX`), each a little longer than its share so they merge, as wide and as high as the box, sitting low. They
+ * swell from `CHAMBER_BLOB_MIN` of their size as the gas fills and shrink as it clears.
+ */
+export function chamberBlobs(c: GasChamberSpec, density: number): Array<{ center: Vec3Tuple; radii: Vec3Tuple }> {
+  const lx = c.max[0] - c.min[0];
+  const ly = c.max[1] - c.min[1];
+  const lz = c.max[2] - c.min[2];
+  const alongX = lx >= lz;
+  const len = alongX ? lx : lz;
+  const wid = alongX ? lz : lx;
+  const n = Math.max(1, Math.min(CHAMBER_BLOBS_MAX, Math.round(len / Math.max(0.8, wid * 0.9))));
+  const seg = len / n;
+  const k = CHAMBER_BLOB_MIN + (1 - CHAMBER_BLOB_MIN) * Math.min(1, Math.max(0, density));
+  // Wider than the box a little (the haze is thin at its rim) so the cloud reaches the glass; its top stays under the roof; the
+  // end blobs spill at most 0.15 of a share out of the mouths (the gas hurts only inside the box).
+  const rl = seg * 0.65 * k;
+  const rw = (wid / 2) * 1.12 * k;
+  const rh = ly * 0.62 * k;
+  const y = c.min[1] + ly * 0.32;
+  const out: Array<{ center: Vec3Tuple; radii: Vec3Tuple }> = [];
+  for (let i = 0; i < n; i++) {
+    const a = (alongX ? c.min[0] : c.min[2]) + seg * (i + 0.5);
+    const mid = alongX ? (c.min[2] + c.max[2]) / 2 : (c.min[0] + c.max[0]) / 2;
+    out.push({ center: alongX ? [a, y, mid] : [mid, y, a], radii: alongX ? [rl, rh, rw] : [rw, rh, rl] });
+  }
+  return out;
 }
 
 function hazeMesh(name: string, side: THREE.Side, depthTest: boolean, base: THREE.BufferGeometry, uniforms: Record<string, THREE.IUniform>): THREE.Mesh<THREE.InstancedBufferGeometry, THREE.ShaderMaterial> {
@@ -270,6 +309,8 @@ export class HazardView {
     smoke: { albedo: toLinear(HAZE_LOOK.smoke.albedo), glow: toLinear(HAZE_LOOK.smoke.glow) },
     steam: { albedo: toLinear(HAZE_LOOK.steam.albedo), glow: toLinear(HAZE_LOOK.steam.glow) },
   };
+  /** P6-014: the gas chambers' lamps and residue. */
+  readonly chamberView: GasChamberView;
   /** What the last update drew (debug). */
   drawn = { front: 0, back: 0, cards: 0, ids: [] as string[] };
 
@@ -320,6 +361,8 @@ export class HazardView {
     for (const m of [this.front, this.back, this.cards]) this.unskip.push(skipInReflections(m));
     // Until the first update every mesh draws one degenerate instance, so the load's warm up compiles all three programs.
     parent.add(this.root);
+    // P6-014: the chambers' lamps (their render only lights are under the parent before the light list below is read).
+    this.chamberView = new GasChamberView(parent, system.chambers);
     parent.traverse((o) => {
       const l = o as THREE.Light;
       if (((l as THREE.PointLight).isPointLight || (l as THREE.SpotLight).isSpotLight) && (l as THREE.PointLight).decay !== 1.625) this.lights.push(l);
@@ -332,6 +375,16 @@ export class HazardView {
     for (const c of this.system.clouds) {
       const r = gasRadius(c);
       out.push({ kind: 'gas', id: c.id, center: c.pos, radii: [r, r * HAZARDS.gas.flat, r], strength: gasStrength(c), seed: hashSeed(c.id) });
+    }
+    // P6-014: the gas chambers' clouds (gas look), drawn while there is any gas in them.
+    for (const c of this.system.chambers) {
+      const d = gasDensity(gasCycleAt(c, this.system.clock));
+      if (d <= 0.001) continue;
+      const blobs = chamberBlobs(c, d);
+      for (let i = 0; i < blobs.length; i++) {
+        const b = blobs[i] as { center: Vec3Tuple; radii: Vec3Tuple };
+        out.push({ kind: 'gas', id: `${c.id}#${i}`, center: b.center, radii: b.radii, strength: d, seed: hashSeed(`${c.id}#${i}`), floor: c.min[1] });
+      }
     }
     if (this.system.smokeOn) {
       for (const v of this.system.smoke) {
@@ -350,6 +403,7 @@ export class HazardView {
 
   /** Per frame: which volumes draw from which side, their lit colours, the heat cards. `ease` 0..1 toward the new light. */
   update(t: number, cam: THREE.Vector3, lights: readonly SteamLight[], exposure: number, ease: number): void {
+    this.chamberView.update(this.system.clock, hazardPin.on);
     (this.hazeUniforms['uCam'] as THREE.IUniform<THREE.Vector3>).value.copy(cam);
     (this.hazeUniforms['uTime'] as THREE.IUniform<number>).value = t;
     (this.cardUniforms['uCam'] as THREE.IUniform<THREE.Vector3>).value.copy(cam);
@@ -383,7 +437,7 @@ export class HazardView {
       (g.getAttribute('aCenter') as THREE.InstancedBufferAttribute).setXYZ(i, s.center[0], s.center[1], s.center[2]);
       (g.getAttribute('aRadii') as THREE.InstancedBufferAttribute).setXYZ(i, s.radii[0], s.radii[1], s.radii[2]);
       // From inside, the chord runs through the rat to the far rim (no depth to stop it at the rat): a little thinner there.
-      (g.getAttribute('aParams') as THREE.InstancedBufferAttribute).setXYZW(i, look.density, this.floorY, s.seed, look.alpha * s.strength * (inside ? HAZE_INSIDE_ALPHA : 1));
+      (g.getAttribute('aParams') as THREE.InstancedBufferAttribute).setXYZW(i, look.density, s.floor ?? this.floorY, s.seed, look.alpha * s.strength * (inside ? HAZE_INSIDE_ALPHA : 1));
       (g.getAttribute('aColor') as THREE.InstancedBufferAttribute).setXYZ(i, c[0], c[1], c[2]);
     }
     for (const id of [...this.lit.keys()]) if (!live.has(id)) this.lit.delete(id);
@@ -422,6 +476,7 @@ export class HazardView {
 
   dispose(): void {
     liveViews.delete(this);
+    this.chamberView.dispose();
     for (const u of this.unskip) u();
     this.root.removeFromParent();
     this.hazeBase.dispose();

@@ -711,6 +711,7 @@ async function boot(): Promise<void> {
     tail: () => regions.tailInfo(),
     // P5-074: the watch meter while Haru is near a man counting money (M11's bagman).
     watch: () => watchHud(regions.aiInfo(), regions.playerSnapshot()?.pos ?? null),
+    gas: () => regions.gasCycleHud(),
     facts: () => missions.facts(),
     objectiveTarget: () => missions.objectiveTarget(),
     // P4-057: the spot's radius for the ground ring, drawn on the floor by the region (depth tested).

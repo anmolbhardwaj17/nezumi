@@ -163,6 +163,11 @@ export interface GameEvents {
    * P3-007: a gas cloud was spawned (`spawn`: by a script, a sprayer, the region or debug) or thinned away (`end`).
    */
   'hazard:gas': { id: string; phase: 'spawn' | 'end'; pos: Vec3Tuple; radius: number; life: number; source: string };
+  /**
+   * P6-014: a gas cycle chamber changed phase (safe, warning, fill, gas, clear) on the region clock: its id, the new phase and
+   * the one before (null on a first read), the box's middle, the seconds left in the new phase, the region clock.
+   */
+  'gas:phase': { id: string; phase: 'safe' | 'warning' | 'fill' | 'gas' | 'clear'; prev: 'safe' | 'warning' | 'fill' | 'gas' | 'clear' | null; pos: Vec3Tuple; left: number; clock: number };
   /** P3-007: the rat went into (`enter`) or out of (`leave`) a hazard volume: a gas cloud, a heat zone, a smoke volume. */
   'hazard:zone': { kind: 'gas' | 'heat' | 'smoke'; id: string; phase: 'enter' | 'leave'; pos: Vec3Tuple };
   /** P2-022: a flow zone swept the rat off its end (`zone`); it is carried to the reset anchor `anchor` (from `pos`). */

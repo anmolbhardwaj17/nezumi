@@ -16239,6 +16239,58 @@
    "_note": "P6-013 input only (region aiState, anchorPos, cameraYaw, audio log read only; staging between A and B: aiRemove and aiSpawn of the staff at the same post facing the far corner): stealth_lab_hazmat, a Kujo hazmat staff in the north east corner facing the east wall. A: the rat walks round behind him and sneaks north along the lane 0.6 m behind his back: no ai:state, his meter stays under 0.1 (closest distance and the 0.35 m sneak steps quoted). His filter breath: ai:breath every 3.00 s on his clock (age gaps quoted), heard within 5 m, and an sfx_hazmat_breath_filter play in the audio log for each heard one. B: he is spawned again facing the lit south west corner, 7 m off on the diagonal; the rat walks to and fro there until he turns suspicious (ai:state quoted with the rat's distance, at least 6.5 m, and his best sight rate). Shots hazmat_lab_behind, hazmat_lab_far, hazmat_lab_overview."
   },
   {
+   "name": "gas_cycle_lab",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "gas_cycle_lab",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'gas_cycle_lab'",
+     "timeout": 10000
+    },
+    {
+     "settle": 1.5
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "script": "harness/verify/scripts/gas_cycle_lab.js",
+     "timeout": 300000
+    }
+   ],
+   "_note": "P6-014 input only (staging: respawn at the lab anchors and a health refill between runs, region('gasCycle', {seek, id, at}) moves the region clock to a phase of chamber_a before a run, {hold} only for stills): gas_cycle_lab, a 4 m fumigation tunnel (chamber_a) and a 2.4 m one (chamber_b) on their own seeded offsets. P: the phase table on the live clock (safe 4, warning 1.5, fill 1, gas 4, clear 1.5). H: the HUD ring hidden at far, shown at the west mouth. A: a sprint crossing started at the safe phase start takes no gas (pips quoted). B: a walk started 3 s into the safe phase takes at least one gas pip after the gas is thick (cycle 6.0 s on; player:hurt, hazard:zone and the HP quoted). E: gas:phase warning, fill, gas in order; the hiss and vent sounds in the audio log. G: the light gem in front of the west mouth is the same in the warning (lamp full) and the safe phase. Stills gas_cycle_safe, _warning, _fill, _gas, _clear (rat height down the tunnel), gas_cycle_side_gas, gas_cycle_hud."
+  },
+  {
+   "name": "region_leak_gas_cycle_lab",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "eval": "(() => { window.__regionLeak = { ids: ['gas_cycle_lab', 'test_room'], cycles: 4 }; return true; })()"
+    },
+    {
+     "script": "harness/verify/scripts/region_leak.js",
+     "timeout": 180000
+    }
+   ],
+   "_note": "P6-014 leak check of the gas lab (the chambers, their haze, the red lamps and their render only lights, the residue stains)"
+  },
+  {
    "name": "human_lab_ch3",
    "steps": [
     {

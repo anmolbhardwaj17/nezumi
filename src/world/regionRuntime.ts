@@ -140,6 +140,7 @@ import type { FightTarget } from '../systems/fight';
 import { HazardSystem } from './hazards/hazardSystem';
 import { HazardView, hazardPin } from './hazards/hazardView';
 import type { GasCloudSpec } from '../systems/hazards';
+import { GAS_PHASES, gasRingHud, type GasPhase, type GasRingHud } from '../systems/gasCycle';
 import { equippedGadget, pouchItem, type SaveData } from '../meta/save';
 import { hookRange, magnetRange, parryWindow, throwUses } from '../meta/workshop';
 import { ThrowPouch, isThrowItem, type ThrowItem } from '../systems/throwables';
@@ -2166,6 +2167,15 @@ export class RegionRuntime {
       g && sn ? { id: g.spec.id, pos: g.pos, yaw: g.gaze(), state: g.tailWalk?.aiState ?? 'patrol', cone: { half: sn.visionHalfAngleDeg, range: sn.visionRange }, eyeHeight: sn.eyeHeight, band: g.band() } : null,
       this.occluder(),
     );
+  }
+
+  /** P6-014: the gas cycle ring for the chamber nearest the rat (within 3 m), or null. */
+  gasCycleHud(): GasRingHud | null {
+    const h = this.hazards;
+    if (!h || h.chambers.length === 0 || !this.player) return null;
+    const p = this.player.snapshot();
+    if (p.knockedOut) return null;
+    return gasRingHud(h.chambers, p.pos, h.clock);
   }
 
   /** P4-013: the tail meter now (the HUD's eye and bands), or null when nobody is tailed. */
@@ -5694,6 +5704,31 @@ export class RegionRuntime {
       if (typeof a['steamHold'] === 'boolean') h.steamHold = a['steamHold'];
       if (typeof a['draw'] === 'boolean') hazardPin.on = a['draw'];
       return { region: this.regionId, ...h.info(), ...(spawned ? { spawned } : {}), view: this.hazardView ? { ...this.hazardView.drawn, on: hazardPin.on } : null };
+    }
+    if (cmd === 'gasCycle') {
+      // P6-014 probe: the gas cycle chambers (phase, progress, seconds left, density, thick, offset), the region clock, the
+      // rat's chamber pip clock, the lamps (render only level and light) and the HUD ring. Staging (never whitelisted for the
+      // autopilot): `{seek: phase, id?, at?}` moves the region clock to `at` (0 to 1, default 0) of that phase of chamber `id`
+      // (or the first): one clock, so every chamber (and any steam) moves with it; `{clock: s}` sets the clock; `{hold:
+      // true|false}` holds it (stills; the same hold as the steam's).
+      const h = this.hazards;
+      if (!h) return { none: true };
+      let sought: boolean | null = null;
+      if (typeof a['seek'] === 'string' && (GAS_PHASES as readonly string[]).includes(a['seek'])) sought = h.seekGasCycle(a['seek'] as GasPhase, typeof a['id'] === 'string' ? a['id'] : undefined, typeof a['at'] === 'number' ? a['at'] : 0);
+      if (typeof a['clock'] === 'number') h.clock = a['clock'];
+      if (typeof a['hold'] === 'boolean') h.steamHold = a['hold'];
+      const info = h.info();
+      return {
+        region: this.regionId,
+        clock: info['clock'],
+        hold: h.steamHold,
+        chambers: info['chambers'],
+        rat: info['rat'],
+        log: info['log'],
+        lamps: this.hazardView?.chamberView.describe(h.clock) ?? [],
+        hud: this.gasCycleHud(),
+        ...(sought !== null ? { sought } : {}),
+      };
     }
     if (cmd === 'damage') {
       // P3-006: staged damage through the real damage API (`player:damage` on the bus): {n (default 1), source (default debug)}.

@@ -1,5 +1,7 @@
 import { createTailMeter, type TailHud } from './tailMeter';
 import { createWatchMeter, type WatchHud } from './watchMeter';
+import { createGasRing } from './gasRing';
+import type { GasRingHud } from '../../systems/gasCycle';
 import type * as THREE from 'three';
 import type { EventBus, GameEvents, Vec3Tuple } from '../../core/events';
 import type { PromptDevice } from '../../core/input';
@@ -89,6 +91,8 @@ export interface HudSource {
   tail?(): TailHud | null;
   /** P5-074: the watch meter while Haru is near a man counting money (M11's bagman: head down or up, and why), or null. */
   watch?(): WatchHud | null;
+  /** P6-014: the gas cycle ring while Haru is within 3 m of a gas chamber (its phase, the cycle, the seconds), or null. */
+  gas?(): GasRingHud | null;
   /**
    * P2-171: the context hint of the place the rat stands in (a region's `hints`: "{move} Push into the pipe to climb"), or
    * null. It replaces the objective's hint while it applies, and shows on its own (no objective text) outside a mission.
@@ -477,7 +481,9 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
   const tailMeter = createTailMeter();
   // P5-074: the watch meter (a counting man's eyes), in the same slot (under the tail meter if both show).
   const watchMeter = createWatchMeter();
-  root.append(world, eyesLayer, tracker, optRow, tailMeter.el, watchMeter.el, status, marker, ...extraMarkers.map((x) => x.el), squeak, bossPointer, prompt, gem, hideChip, healthRow, toast, saveMark.el);
+  // P6-014: the gas cycle ring, in the same left slot (under the watch meter or the tail meter if they show).
+  const gasRing = createGasRing(src.imageUrl('icon_gas_cycle_timer'));
+  root.append(world, eyesLayer, tracker, optRow, tailMeter.el, watchMeter.el, gasRing.el, status, marker, ...extraMarkers.map((x) => x.el), squeak, bossPointer, prompt, gem, hideChip, healthRow, toast, saveMark.el);
   // P4-067: the fight layer (control strip, rival pips, pops).
   const combat = createCombatHud(root, src.glyphs);
   // P5-025: the boss bar (top middle, only in a boss fight).
@@ -545,6 +551,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     add(optRow);
     add(tailMeter.el);
     add(watchMeter.el);
+    add(gasRing.el);
     for (const c of Array.from(status.children)) add(c);
     add(gem);
     add(hideChip);
@@ -1006,6 +1013,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     add('optional', optRow);
     add('tail', tailMeter.el);
     add('watch', watchMeter.el);
+    add('gas', gasRing.el);
     for (const c of status.classList.contains('away') ? [] : Array.from(status.children)) {
       if (c.classList.contains('fade') && !c.classList.contains('show')) continue;
       for (const chip of c.classList.contains('hud-chip') ? [c] : Array.from(c.children)) add(`chip:${chip.className}`, chip);
@@ -1156,6 +1164,20 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
       watchMeter.el.dataset['side'] = right ? 'right' : '';
       watchMeter.update(wt, wtop);
       watchMeter.el.dataset['cb'] = src.settings.access.colorblind ? '1' : '';
+      // P6-014: the gas ring takes the next place down the left stack (or the right side on a short screen, as the watch).
+      const gs = p ? (src.gas?.() ?? null) : null;
+      let gtop = top;
+      const below = (e: Element): number => e.getBoundingClientRect().bottom - root.getBoundingClientRect().top + 10;
+      if (gs && wt && !right) gtop = below(watchMeter.el);
+      else if (gs && t) gtop = below(tailMeter.el);
+      else if (gs && !optRow.hidden) gtop = below(optRow);
+      else if (gs && !tracker.hidden) gtop = below(tracker);
+      else if (gs) gtop = tracker.offsetTop || 16;
+      const gright = !!gs && !t && !wt && h < SHORT_HUD_H;
+      if (gright) gtop = status.hidden ? 16 : status.getBoundingClientRect().bottom - root.getBoundingClientRect().top + 10;
+      gasRing.el.dataset['side'] = gright ? 'right' : '';
+      gasRing.update(gs, gtop);
+      gasRing.el.dataset['cb'] = src.settings.access.colorblind ? '1' : '';
     }
     // Everything below needs a rat and a camera (the art bench and the rat lab have neither).
     const visible = !!p && !!cam;
@@ -1669,6 +1691,8 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
         tail: tailMeter.describe(),
         // P5-074: the watch meter (a counting man's eyes: phase, why, its words, the seconds left).
         watch: watchMeter.describe(),
+        // P6-014: the gas cycle ring (phase, band, words, the count and the cycle marker).
+        gas: gasRing.describe(),
       };
     },
     destroy() {

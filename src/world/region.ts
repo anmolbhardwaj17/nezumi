@@ -14,6 +14,7 @@ import type { ClutterSet } from './clutter/clutterSet';
 import type { BallField } from './balls/ballSet';
 import type { SteamEmitter } from './prefabs/steam';
 import type { GasCloudSpec, HeatZone, SmokeVolume } from '../systems/hazards';
+import type { GasChamberSpec } from '../systems/gasCycle';
 import type { ShadowBounds } from '../render/lightingRig';
 import type { QualityPreset } from '../render/quality';
 import type { RegionLook, RegionVariant, ResolvedLook } from '../render/look';
@@ -487,6 +488,12 @@ export interface BuiltRegion {
    */
   gasClouds?: GasCloudSpec[];
   gasReady?: boolean;
+  /**
+   * P6-014 gas cycle chambers (`systems/gasCycle.ts`): boxes whose gas runs safe, warning, fill, gas, clear on the region
+   * clock with a seeded offset each. The runtime draws the cloud, the red lamp (render only) and the floor residue
+   * (`world/hazards/gasChamberView.ts`); the region draws the chamber itself.
+   */
+  gasChambers?: GasChamberSpec[];
   /**
    * P3-031: rat looks a mission spawns here at run time (M16's four pups in the dusk alley): their body shapes (about 0.4 s
    * each, cached for the session) are made by a build hook behind the loading screen, not in the first frame of the spawn.
