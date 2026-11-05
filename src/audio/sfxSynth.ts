@@ -100,7 +100,7 @@ const RULES: Array<[RegExp, SfxClass]> = [
   [/stamina_low/, 'buzz'],
   [/_crash/, 'crack'],
   [/cage_clasp/, 'clink'],
-  [/cage_door|rear_door_open|brake_stop|taut_hold|squeegee/, 'creak'],
+  [/cage_door|rear_door_open|brake_stop|taut_hold|squeegee|trapped_struggle/, 'creak'],
   [/cloth_pass/, 'whoosh'],
   [/vent_open|breath_filter|rustle/, 'hiss'],
   [/horn|truck_idle|murmur/, 'growl'],
@@ -114,7 +114,7 @@ const RULES: Array<[RegExp, SfxClass]> = [
   [/bite|combat_block|gnaw|_eat(ing)?$|chop/, 'chomp'],
   // Air: dodges, lunges, throws, jumps, swings, wings, sweeps (gust_whistle is wind, not a whistle).
   [/whoosh|dodge|lunge|throw|toss|_jump$|thread_line_(fire|zip)|crow_(dive|wing)|gust|gutter_slide|bicycle_pass|sweep|scrub|brush|shuffle|door_auto/, 'whoosh'],
-  [/squeak|squeal|chirp|_hurt$|crow_caw|whistle/, 'squeak'],
+  [/squeak|squeal|chirp|_hurt$|crow_caw|whistle|nuzzle/, 'squeak'],
   [/hiss|fuse|sizzle|sneeze|puff|season|tear|_rip$|cough|crackle/, 'hiss'],
   [/growl|roar|snore|purr|engine|pull_away|rumble/, 'growl'],
   [/creak|groan|scrape|locker_open|fridge_door/, 'creak'],

@@ -7,6 +7,8 @@ import type { SfxId } from '../../assets/ids.generated';
 import type { NoiseKind, Vec3Tuple } from '../../core/events';
 import { atBottom, atTop, CLIMB, climbFeet, climbStickAxes, climbStickLatch, climbTopExit, findClimbable, findPole, isThin, poleAtTop, poleAxis, poleFace, poleFeet, stepClimb, stepPole, tangentOf, toLocal, type Climbable, type ClimbPole, type ClimbState, type PoleState } from '../../systems/climb';
 import { coolGnaw, DELICATE, findGnawable, newGnaw, stepGnaw, type Gnawable, type GnawProgress } from '../../systems/gnaw';
+import { RELEASE_CAM, rescueCameraYaw, rescueSide } from '../ai/rescueBeat';
+import { gnawClipName, gnawPrompt, gnawSetOf, gnawStage, gnawStand, gnawWord, RELEASE_BEAT, type GnawSet } from '../../systems/gnawSets';
 import { HoldUse, pickFocus, type HoldEvent, type Interactable } from '../../systems/interact';
 import { HIDE, nearestHuman, hideFeet, hideIdle, hideFits, hideInteractable, hideYaw, leavesHide, type HideSpot } from '../../systems/hide';
 import { nextSneak } from '../../systems/sneak';
@@ -184,6 +186,10 @@ export interface PlayerSnapshot {
   landSlide: number;
   /** P4-004 slow gnaw: the delicate gnawable in reach or in the teeth, its progress and tear meter (the HUD's two bars). */
   gnawMeter: { id: string; progress: number; tear: number; torn: boolean } | null;
+  /** P6-051: the plain gnawable in reach or in the teeth: its progress, the binding's step and word (the HUD's ring on the key). */
+  gnawRing: { id: string; progress: number; stage: number; word: string; held: boolean } | null;
+  /** P6-051: the teeth are on something, or a rescue's release beat plays (the HUD hides the goal ring). */
+  chewing: boolean;
   /** Knocked out by a fall over 6 m or a kill volume: lying still until the restart puts the rat back (`place`). */
   knockedOut: boolean;
   /** The double jump is still available in this air time. */
@@ -562,6 +568,12 @@ export class PlayerSystem {
   private lastLaunch: { id: string; step: number; vel: Vec3Tuple } | null = null;
   launches = 0;
   private gnawing: Gnawable | null = null;
+  /** P6-051: the chew under way: its set, its clip and the spot the body is drawn to. */
+  private chew: { set: GnawSet; clip: string; spot: { x: number; z: number; yaw: number; dist: number } } | null = null;
+  /** P6-051: seconds the HUD keeps the goal ring off after a rescue. */
+  private goalRingOffT = 0;
+  /** P6-051: the release beat of a rescue: time left (s), the rat it frees and where the look goes. */
+  private gnawBeat: { left: number; who: string; cam: { yaw: number; arm: number; pitch: number; close: number; rate: number } } | null = null;
   private readonly gnawProgress = new Map<string, GnawProgress>();
   private carried: Prop | null = null;
   /** Hide verb: the spot chosen with interact (taken on the next mode decision), and the spot the rat is tucked into. */
@@ -853,6 +865,12 @@ export class PlayerSystem {
   private chooseLook(dt: number): void {
     this.lookClock += dt;
     const look = this.animator.look;
+    // P6-051: through the release beat she looks at the rat she freed.
+    const freed = this.gnawBeat ? (this.ctx?.ratPos?.(this.gnawBeat.who) ?? null) : null;
+    if (freed) {
+      look.target = (look.target ?? this.lookTarget).set(freed[0], freed[1] + 0.05, freed[2]);
+      return;
+    }
     if (this.mode !== 'ground' && this.mode !== 'air' && this.mode !== 'balance') {
       look.target = null;
       return;
@@ -1038,6 +1056,7 @@ export class PlayerSystem {
     sense.grounded = this.mode === 'ground' ? this.controller.grounded || this.coyote > 0 : this.controller.grounded;
     sense.carrying = this.carried !== null;
     sense.gnawHeld = this.input.down('gnaw');
+    sense.gnawBeat = this.gnawBeat !== null;
     const world = this.ctx;
     // P4-012: the water under the feet (ground, air and swim): its surface, the floor under it and the depth between. Deep
     // enough (over 0.08 m) floats a walking rat, or a falling one once down at the float depth; a swimmer stands up where
@@ -1416,10 +1435,9 @@ export class PlayerSystem {
       const i = this.hideSpotPrompt(this.hiding.spot);
       this.setFocus({ ...i, kind: 'generic' });
     } else if (this.mode === 'gnaw' && this.gnawing) {
-      // P2-030: while gnawing, the prompt stays over the bite point with how far through it the teeth are.
+      // P2-030: while gnawing, the prompt stays over the bite point; P6-051: the ring on its key shows how far through it is.
       const g = this.gnawing;
-      const pct = Math.min(99, Math.floor((this.gnawProgress.get(g.id)?.amount ?? 0) * 20) * 5);
-      this.setFocus(gnawFocus(g, `Gnaw ${pct}%`), 'gnaw');
+      this.setFocus(this.gnawBeat ? null : gnawFocus(g, gnawPrompt(g)), 'gnaw');
     } else if (this.threadAim && this.mode === 'air') this.setFocus(threadFocus(this.threadAim), 'gadget');
     else if (this.releaseCueOn()) {
       // P4-056: the release cue over the swinging rat: "Let go" with the jump glyph.
@@ -2129,6 +2147,7 @@ export class PlayerSystem {
     }
     this.flipT = Math.max(0, this.flipT - dt);
     this.recoverT = Math.max(0, this.recoverT - dt);
+    this.goalRingOffT = Math.max(0, this.goalRingOffT - dt);
     // P4-004: delicate gnawables' tear meters cool while the teeth are not on them.
     for (const [id, p] of this.gnawProgress) if (p.tear > 0 && !(this.mode === 'gnaw' && this.gnawing?.id === id)) coolGnaw(p, dt);
     this.runOutT = this.mode === 'ground' ? Math.max(0, this.runOutT - dt) : 0;
@@ -2230,6 +2249,8 @@ export class PlayerSystem {
     // The hang clip is held: anything but hanging or the pull up that follows lets it go (P2-056: a pull up that ended
     // before it was fully faded in left ledge_hang under the walk and the next climb, the rat climbed head down).
     if (r.mode !== 'hang' && r.mode !== 'mantle') this.animator.clips.stop('ledge_hang');
+    // P6-051: every way out of the verb ends the chew (the floor went from under her: a tilting sign).
+    if (r.mode !== 'gnaw') this.chewEnd();
     // Squeezing and hiding use the short capsule (the model shows it as a crawl pose, never a squash).
     this.controller.setLow(r.mode === 'squeeze' || r.mode === 'hide');
     bus?.emit('player:mode', { from, to: r.mode, reason });
@@ -2531,11 +2552,14 @@ export class PlayerSystem {
         this.gnawing = s.gnawTarget;
         // P2B-015: the bites play while gnawing (postStep), the first one now.
         if (s.gnawTarget) {
+          const set = gnawSetOf(s.gnawTarget.kind);
+          this.chewStart(s.gnawTarget, set);
           this.foley.gnawT = 0;
-          if (!this.foley.muted) this.foley.play(GNAW, this.pos3(), 0.6, this.surface);
+          if (!this.foley.muted) this.foley.play(set.sfx, this.pos3(), 0.6, this.surface);
         }
         break;
       case 'gnaw_end':
+        this.chewEnd();
         this.gnawing = null;
         break;
       case 'hide_in':
@@ -3756,11 +3780,47 @@ export class PlayerSystem {
     this.turnRate = 0;
   }
 
+  /** P6-051: the teeth start on `g`: the set's clip at the bite's height, the body drawn so the mouth meets the bite. */
+  private chewStart(g: Gnawable, set: GnawSet): void {
+    const f = this.controller.feetPosition();
+    const st = gnawStand(f, g.pos, set, this.model.params.scale);
+    const clip = gnawClipName(set.id, st.height);
+    this.chew = { set, clip, spot: { x: st.x, z: st.z, yaw: st.yaw, dist: Math.hypot(st.x - f[0], st.z - f[2]) } };
+    this.animator.clips.play(clip);
+    if (g.rescue) this.rescueEvent(g, 'chew');
+  }
+
+  /** P6-051: the teeth come off (let go, or the beat is over): the clip and the draw ease out. */
+  private chewEnd(): void {
+    if (!this.chew) return;
+    this.animator.clips.stop(this.chew.clip);
+    this.animator.clips.stop('gnaw_release');
+    const g = this.gnawing;
+    if (g?.rescue && !this.gnawBeat && !this.gnawProgress.get(g.id)?.done) this.rescueEvent(g, 'pause');
+    this.chew = null;
+    this.gnawBeat = null;
+  }
+
+  private rescueEvent(g: Gnawable, phase: 'chew' | 'pause' | 'stage' | 'release', extra: { beat?: number } = {}): void {
+    if (!g.rescue) return;
+    const stage = this.gnawProgress.get(g.id)?.stage ?? 0;
+    const f = this.controller.feetPosition();
+    const sp = this.chew?.spot;
+    // `by`: where she is drawn (the rat comes to her body, not to the feet point).
+    this.ctx?.bus.emit('gnaw:rescue', { who: g.rescue.who, id: g.id, phase, stage, by: sp ? [sp.x, f[1], sp.z] : [...f], yaw: sp?.yaw ?? this.facing, ...extra });
+  }
+
   private runGnaw(dt: number): void {
     const g = this.gnawing;
     this.controller.step(dt, 0, 0);
     this.turnRate = 0;
     if (!g) return;
+    // P6-051: the release beat: the teeth are off, she sits back and watches the rat she freed until it ends.
+    if (this.gnawBeat) {
+      this.gnawBeat.left -= dt;
+      if (this.gnawBeat.left <= 0) this.gnawBeat = null;
+      return;
+    }
     // Face the bite point.
     const f = this.controller.feetPosition();
     const want = Math.atan2(g.pos[0] - f[0], g.pos[2] - f[2]);
@@ -3776,15 +3836,38 @@ export class PlayerSystem {
       this.noise('gnaw', actionRadius('gnaw', this.surface, this.tuning.noiseMul) * (g.delicate ? DELICATE.noise : 1));
       this.ctx?.bus.emit('gnaw:progress', { id: g.id, progress: p.amount, ...(g.delicate ? { tear: Math.round(p.tear * 1000) / 1000 } : {}), pos: [...g.pos], kind: g.kind });
     }
+    // P6-051: the binding weakens in steps: the owner shows it, the HUD ring names it, a held rat feels it.
+    const stage = gnawStage(p.amount);
+    if (stage > p.stage && stage < 3) {
+      p.stage = stage;
+      g.onStage?.(stage);
+      this.ctx?.bus.emit('gnaw:stage', { id: g.id, stage, kind: g.kind, word: gnawWord(gnawSetOf(g.kind), stage), pos: [...g.pos] });
+      if (g.rescue) this.rescueEvent(g, 'stage');
+    }
     if (res.finished) {
       if (res.torn) {
         // P4-004: the tear meter filled: the page tears, and it still comes free (the item completes).
         this.sfx('sfx_paper_tear');
         this.ctx?.bus.emit('gnaw:torn', { id: g.id, progress: Math.round(p.amount * 1000) / 1000 });
       } else this.sfx('sfx_rat_gnaw_snap');
+      p.stage = 3;
       this.ctx?.bus.emit('gnaw:progress', { id: g.id, progress: 1 });
-      this.ctx?.bus.emit('gnaw:done', { id: g.id, ...(g.delicate ? { torn: res.torn } : {}) });
+      this.ctx?.bus.emit('gnaw:done', { id: g.id, ...(g.delicate ? { torn: res.torn } : {}), pos: [...g.pos], kind: g.kind });
       g.onDone?.({ torn: res.torn });
+      if (g.rescue) {
+        // The release: the teeth come off, she sits back; the rat has `beat` seconds to tear free and thank her.
+        const beat = g.rescue.beat ?? RELEASE_BEAT.seconds;
+        const sp = this.chew?.spot;
+        const yaw = sp?.yaw ?? this.facing;
+        const rat = this.ctx?.ratPos?.(g.rescue.who) ?? null;
+        const side = rat ? rescueSide(rat, sp ? [sp.x, 0, sp.z] : f, yaw) : 1;
+        // The goal ring stays off through the thanks too: the step is done, it would flash back on the freed trap.
+        this.goalRingOffT = beat + 7;
+        this.gnawBeat = { left: beat, who: g.rescue.who, cam: { yaw: rescueCameraYaw(yaw, side), arm: 0, pitch: RELEASE_CAM.pitch, close: RELEASE_CAM.arm, rate: RELEASE_CAM.rate } };
+        if (this.chew) this.animator.clips.stop(this.chew.clip);
+        this.animator.clips.play('gnaw_release');
+        this.rescueEvent(g, 'release', { beat });
+      } else this.animator.clips.play('gnaw_snap');
     }
   }
 
@@ -3860,8 +3943,8 @@ export class PlayerSystem {
     // nape. It wins over the other prompts (attack and interact are separate buttons; the pill names the one that matters).
     if (td) this.setFocus({ id: `takedown:${td.id}`, prompt: 'Takedown', pos: td.pos, radius: 0, kind: 'generic' }, 'attack');
     // While carrying, the prompt for dropping shows when nothing else is in reach. P2-030: with nothing to use in reach, a
-    // gnawable in reach shows the Gnaw prompt (the gnaw button's glyph): a player sees where the teeth work.
-    else if (!focus && this.gnawSeen && this.mode === 'ground') this.setFocus(gnawFocus(this.gnawSeen, 'Gnaw'), 'gnaw');
+    // gnawable in reach shows its prompt (the gnaw button's glyph, what the chew does in plain words): a player sees where the teeth work.
+    else if (!focus && this.gnawSeen && this.mode === 'ground') this.setFocus(gnawFocus(this.gnawSeen, gnawPrompt(this.gnawSeen)), 'gnaw');
     // P3-017: with nothing to use in reach, the Thread-Line's hook or zip line in reach shows its prompt (the gadget button).
     else if (!focus && this.threadAim) this.setFocus(threadFocus(this.threadAim), 'gadget');
     // P5-016: with nothing to use in reach, the magnet's item in range shows "Pull ..." with the gadget button.
@@ -3883,6 +3966,9 @@ export class PlayerSystem {
     this.wheelWPrev = this.wheelW;
     const turn = this.holdUse.active ? this.holdUse.turn : null;
     const f = this.cur;
+    // P6-051: the chew draws the body the same way, so the mouth meets the bite; the feet point stays put.
+    const chew = this.chew?.spot ?? null;
+    if (chew) this.wheelSpot = chew;
     if (turn && !this.wheelClip) {
       const x = turn.at[0] + turn.normal[0] * WHEEL_TURN.z;
       const z = turn.at[2] + turn.normal[1] * WHEEL_TURN.z;
@@ -3898,11 +3984,12 @@ export class PlayerSystem {
       this.wheelGlide = 0;
       return;
     }
-    if (this.wheelClip) this.wheelW = Math.min(1, this.wheelW + dt / Math.max(WHEEL_DRAW.minT, spot.dist / WHEEL_DRAW.speed));
+    const drawing = this.wheelClip || chew !== null;
+    if (drawing) this.wheelW = Math.min(1, this.wheelW + dt / Math.max(WHEEL_DRAW.minT, spot.dist / WHEEL_DRAW.speed));
     else this.wheelW = Math.max(0, this.wheelW - dt / WHEEL_DRAW.outT);
     // The gait steps on the way in; the way back is a short hop off the wheel (no steps: they would walk backward).
     this.wheelGlide = this.wheelClip ? (Math.abs(smooth(this.wheelW) - smooth(this.wheelWPrev)) * spot.dist) / dt : 0;
-    if (this.wheelW === 0 && !this.wheelClip) this.wheelSpot = null;
+    if (this.wheelW === 0 && !drawing) this.wheelSpot = null;
   }
 
   /** P5-029: the interactable held now (a valve's turn) and where it is, or null (the boss camera probe). */
@@ -4100,10 +4187,13 @@ export class PlayerSystem {
     } else if (this.mode !== 'climb') this.climbNoiseT = 0;
     // P2B-015: gnaw bites while gnawing, a fur rustle while crawling through a squeeze gap.
     if (this.mode === 'gnaw' && this.gnawing && !this.foley.muted) {
+      // P6-051: bites at the set's rhythm, its own sound; none in the release beat.
+      const set = this.chew?.set;
+      const every = set?.biteEvery ?? GNAW_EVERY;
       this.foley.gnawT += dt;
-      if (this.foley.gnawT >= GNAW_EVERY - 1e-9) {
-        this.foley.gnawT -= GNAW_EVERY;
-        this.foley.play(GNAW, this.pos3(), 0.6, this.surface);
+      if (this.foley.gnawT >= every - 1e-9 && !this.gnawBeat) {
+        this.foley.gnawT -= every;
+        this.foley.play(set?.sfx ?? GNAW, this.pos3(), 0.6, this.surface);
       }
     } else this.foley.gnawT = 0;
     if (this.mode === 'squeeze' && this.speed3 > 0.02 && !this.foley.muted) {
@@ -4620,10 +4710,12 @@ export class PlayerSystem {
     const bx = Math.sin(this.facing) * this.drawnBack;
     const bz = Math.cos(this.facing) * this.drawnBack;
     const tail = { x: tip.x - at.x - bx, y: tip.y - at.y, z: tip.z - at.z - bz };
-    const guideAt = this.ctx?.cameraGuide?.([feet.x, feet.y, feet.z], this.facing) ?? null;
+    // P6-051: the release beat holds a close two shot of Haru and the rat she freed, once nobody looks round.
+    const beatCam = this.gnawBeat ? this.gnawBeat.cam : null;
+    const guideAt: number | { yaw: number; arm: number; pitch: number; close?: number; rate?: number } | null = beatCam ?? this.ctx?.cameraGuide?.([feet.x, feet.y, feet.z], this.facing) ?? null;
     // P5-083: a guide may carry the arm and orbit pitch to frame with (the keypad framing a man who comes for the rat).
     const guide = typeof guideAt === 'number' || guideAt === null ? guideAt : guideAt.yaw;
-    const guideFrame = typeof guideAt === 'object' && guideAt !== null ? { arm: guideAt.arm, pitch: guideAt.pitch } : null;
+    const guideFrame = typeof guideAt === 'object' && guideAt !== null ? { arm: guideAt.arm, pitch: guideAt.pitch, ...(guideAt.close !== undefined ? { close: guideAt.close } : {}), ...(guideAt.rate !== undefined ? { rate: guideAt.rate } : {}) } : null;
     // P2-076 attempt 3: in a tube the camera rides a rail behind the rat along the pipe (CAMERA.tube). It frames the drawn
     // body, which the nose stop may hold back from the feet point (P2-150): the rat nosing the pipe wall at a bend sat
     // 0.15 m nearer the lens than the feet, its tail 0.2 m from it.
@@ -4950,6 +5042,8 @@ export class PlayerSystem {
     this.mode = 'ground';
     this.hideRequest = null;
     this.climbing = this.hanging = this.mantle = this.squeezing = this.gnawing = null;
+    this.chew = null;
+    this.gnawBeat = null;
     this.balancing = null;
     this.balanceStep = { off: 0, end: false, turn: 0 };
     this.balanceLock = 0;
@@ -5150,6 +5244,8 @@ export class PlayerSystem {
       wet: this.onWet,
       landSlide: Math.round(this.landSlideT * 1000) / 1000,
       gnawMeter: this.gnawMeter(),
+      gnawRing: this.gnawRing(),
+      chewing: (this.mode === 'gnaw' && this.gnawing?.delicate !== true) || this.goalRingOffT > 0,
       knockedOut: this.knockedOut,
       airJumps: this.airJumps,
       wallTouch: this.mode === 'air' && kickable(this.wallTouch, this.kickLock) && this.wallTouch ? Math.round(this.wallTouch.age * 1000) / 1000 : null,
@@ -5206,6 +5302,23 @@ export class PlayerSystem {
     const p = this.gnawProgress.get(g.id);
     const r = (x: number): number => Math.round(x * 1000) / 1000;
     return { id: g.id, progress: r(p?.amount ?? 0), tear: r(p?.tear ?? 0), torn: p?.torn ?? false };
+  }
+
+  /** P6-051: the ring on the prompt's key: the plain gnawable in reach or in the teeth (progress kept after letting go), or null. */
+  private gnawRing(): { id: string; progress: number; stage: number; word: string; held: boolean } | null {
+    if (this.gnawBeat) return null;
+    const held = this.mode === 'gnaw';
+    const g = held ? this.gnawing : this.gnawSeen;
+    if (!g || g.delicate) return null;
+    const amount = this.gnawProgress.get(g.id)?.amount ?? 0;
+    const stage = gnawStage(amount);
+    return { id: g.id, progress: Math.round(amount * 1000) / 1000, stage, word: gnawWord(gnawSetOf(g.kind), stage), held };
+  }
+
+  /** P6-051: `region('gnaw')`: the drawn mouth, the clips on the body, the chew under way and the release beat. */
+  gnawInfo(): { mouth: Vec3Tuple; clips: string[]; set: string | null; clip: string | null; drawn: number; beat: number | null } {
+    const m = this.model.socketWorld('mouth', new THREE.Vector3());
+    return { mouth: [m.x, m.y, m.z], clips: this.animator.clips.info().map((l) => l.name), set: this.chew?.set.id ?? null, clip: this.chew?.clip ?? null, drawn: this.wheelDrawn, beat: this.gnawBeat?.left ?? null };
   }
 
   /** Gnaw progress per gnawable id (0 to 1), for debug and the HUD. */

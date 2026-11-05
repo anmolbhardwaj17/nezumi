@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import type { EventBus, GameEvents, Vec3Tuple } from '../core/events';
 import { skipInReflections } from '../render/puddle';
-import { clearOfFace, faceFade, faceGap, faceRadiusOf, FX, FX_KIND, FX_KIND_NAMES, FxPool, fxAlpha, fxSize, gnawChips, hitSpark, landDust, pickupSparkle, skidScuff, swimWake, waterSplash, type FxQuality, type FxSpawn } from './fxKit';
+import type { GnawKind } from '../systems/gnaw';
+import { gnawSetOf } from '../systems/gnawSets';
+import { clearOfFace, faceFade, faceGap, faceRadiusOf, FX, FX_KIND, FX_KIND_NAMES, FxPool, fxAlpha, fxSize, gnawChips, gnawFibres, gnawSnapBurst, gnawSparks, hitSpark, landDust, pickupSparkle, skidScuff, swimWake, waterSplash, type FxQuality, type FxSpawn } from './fxKit';
 import { FxMesh } from './fxMesh';
 
 /**
@@ -95,7 +97,17 @@ export class GameplayFx {
         if (!e.pos) return;
         const feet = this.deps.player()?.pos;
         const at = e.pos;
-        this.burst('gnaw', at, (k, s) => gnawChips(at, e.kind ?? 'rope', feet ? feet[1] : at[1] - 0.03, k, s));
+        const kind = (e.kind ?? 'rope') as GnawKind;
+        const floor = feet ? feet[1] : at[1] - 0.03;
+        // P6-051: what flies comes from the chew set: fibres, sparks and chips, or splinters.
+        const fx = gnawSetOf(kind).fx;
+        this.burst('gnaw', at, (k, s) => (fx === 'fibres' ? gnawFibres(at, kind, floor, k, s) : fx === 'sparks' ? gnawSparks(at, kind, floor, k, s, this.deps.calm()) : gnawChips(at, kind, floor, k, s)));
+      }),
+      b.on('gnaw:done', (e) => {
+        const at = e.pos;
+        if (!at) return;
+        const feet = this.deps.player()?.pos;
+        this.burst('gnaw_snap', at, (k, s) => gnawSnapBurst(at, e.kind ?? 'rope', feet ? feet[1] : at[1] - 0.03, k, s, this.deps.calm()));
       }),
       b.on('fight:hit', (e) => {
         if (e.by !== 'haru' || !(e.landed || e.blocked)) return;

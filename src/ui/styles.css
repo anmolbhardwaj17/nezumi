@@ -632,6 +632,17 @@ html[data-sub-size='large'] { --sub-size: 27px; }
 .hud-gnaw-meter.hot { border-color: #e0574a; box-shadow: 0 0 10px rgba(224, 87, 74, 0.45); }
 .hud-gnaw-meter.hot .hud-gnaw-tear .hud-gnaw-fill { background: #ff6a52; }
 /* P5-028: a hold to use (a valve's 3 s turn): one gold bar over its prompt. */
+/* P6-051: the chew ring round the prompt's key cap, a tick at each step; the binding's state in words over the pill. */
+.hud-prompt.has-chew-ring { padding-left: 16px; min-height: 50px; }
+.hud-prompt.has-chew-ring .hud-prompt-verb { margin-left: 8px; }
+.hud-chew-ring { position: absolute; left: 9px; top: 50%; transform: translateY(-50%); pointer-events: none; }
+.hud-chew-ring circle { fill: none; stroke-width: 4; }
+.hud-chew-ring .track { stroke: rgba(232, 224, 208, 0.22); }
+.hud-chew-ring .fill { stroke: var(--bone); stroke-linecap: butt; }
+.hud-chew-ring[data-stage='1'] .fill { stroke: var(--sodium); }
+.hud-chew-ring[data-stage='2'] .fill { stroke: #ffd27a; }
+.hud-chew-ring .tick { stroke: var(--panel-solid, #15120f); stroke-width: 2; }
+.hud-chew-word { position: absolute; left: 10px; bottom: calc(100% + 4px); padding: 2px 6px; background: var(--panel); font-size: 14px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--bone); white-space: nowrap; }
 .hud-hold-meter .hud-gnaw-bar { height: 6px; }
 .hud-hold-meter .hud-gnaw-progress .hud-gnaw-fill { background: var(--gold, #d8b25a); }
 

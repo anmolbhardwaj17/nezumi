@@ -1,10 +1,22 @@
 import type { Vec3Tuple } from '../core/events';
 
 /**
- * Gnawables: rope, string, wire, bags, paper, cardboard. Hold gnaw next to one and its progress fills; noise is made
- * in pulses. When it fills, the region's `onDone` runs (a gate drops, a camera loses its cable, a bag opens).
+ * Gnawables: rope, string, wire, plastic, wood, bags, paper, cardboard. Hold gnaw next to one and its progress fills; noise is
+ * made in pulses. Letting go keeps the progress. When it fills, the region's `onDone` runs (a gate drops, a camera loses its
+ * cable, a bag opens). P6-051: what the rat does and how the prompt reads comes from the kind's chew set (`gnawSets.ts`).
  */
-export type GnawKind = 'rope' | 'string' | 'wire' | 'bag' | 'paper' | 'cardboard';
+export type GnawKind = 'rope' | 'string' | 'wire' | 'plastic' | 'wood' | 'bag' | 'paper' | 'cardboard';
+
+/**
+ * P6-051: a gnawable that holds a rat (Kobu's glue paper, a Chapter 5 cage's string). The rat reacts on the bus (`gnaw:rescue`:
+ * `chew`, `pause`, `stage`, `release`), Haru holds a short release beat (`RELEASE_BEAT`) when it comes free. `who` is the rat's
+ * id (`EscortSpec.id`, a prisoner's id).
+ */
+export interface GnawRescue {
+  who: string;
+  /** Seconds of the release beat (default `RELEASE_BEAT.seconds`). */
+  beat?: number;
+}
 
 export interface Gnawable {
   id: string;
@@ -15,6 +27,12 @@ export interface Gnawable {
   time: number;
   /** Runs once when chewed through (P4-004: `torn` when a delicate one came free torn). */
   onDone?: (o?: { torn: boolean }) => void;
+  /** P6-051: the prompt, what the chew does in plain words ("Free Kobu"); left out, the kind's own (`gnawPrompt`). */
+  prompt?: string;
+  /** P6-051: runs when the binding weakens a step (`gnawStage`: 1, 2): the owner shows it fray, split or gap (`GnawBindingView`). */
+  onStage?: (stage: number) => void;
+  /** P6-051: it holds a rat: the rescue beat runs on it. */
+  rescue?: GnawRescue;
   /**
    * P2-030: horizontal reach (m) from the feet for this one (default `GNAW.reach`). A mission gnaw spot a player must find
    * by eye (M07's glue trap paper, the cage's string) is a little wider; the HUD shows a Gnaw prompt in reach.
@@ -60,9 +78,11 @@ export interface GnawProgress {
   /** P4-004: a delicate gnawable's tear meter (0 to 1) and whether it tore. */
   tear: number;
   torn: boolean;
+  /** P6-051: the binding's step shown so far (`gnawStage`). */
+  stage: number;
 }
 
-export const newGnaw = (): GnawProgress => ({ amount: 0, sincePulse: GNAW.pulseEvery * 0.5, done: false, tear: 0, torn: false });
+export const newGnaw = (): GnawProgress => ({ amount: 0, sincePulse: GNAW.pulseEvery * 0.5, done: false, tear: 0, torn: false, stage: 0 });
 
 /** The nearest unfinished gnawable in reach, or null. */
 export function findGnawable(list: readonly Gnawable[], progress: ReadonlyMap<string, GnawProgress>, feet: Vec3Tuple): Gnawable | null {

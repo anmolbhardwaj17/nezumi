@@ -4,6 +4,8 @@
     "M07_brief": "start",
     "M07_stuck": "beat:2",
     "M07_gnaw": "event:gnaw_start",
+    "M07_paper_one": "event:paper_stage_one",
+    "M07_paper_two": "event:paper_stage_two",
     "M07_gnaw_stop": "event:gnaw_noise",
     "M07_freed": "event:kobu_freed",
     "M07_cage": "beat:3",
@@ -122,7 +124,7 @@
         {
           "id": "M07_090",
           "speaker": "ginko",
-          "text": "Gnaw the backing, not the glue. He will pull free.",
+          "text": "Chew through the paper, not the glue. He will pull free.",
           "emotion": "dry",
           "trigger": "event:gnaw_start",
           "voice": "vo_M07_090",
@@ -130,14 +132,50 @@
           "offscreen": "handler"
         },
         {
+          "id": "M07_095",
+          "speaker": "ginko",
+          "text": "Hold your teeth on it. Let go when you must. What you chewed stays chewed.",
+          "emotion": "dry",
+          "trigger": "event:gnaw_start",
+          "voice": "vo_M07_095",
+          "note": "calm, teacherly, explains the chew once",
+          "offscreen": "handler"
+        },
+        {
           "id": "M07_100",
           "speaker": "ginko",
-          "text": "Gnawing is loud. Stop when the cook turns around.",
+          "text": "Chewing is loud. Stop when the cook turns around.",
           "emotion": "tense",
           "trigger": "event:gnaw_start",
           "voice": "vo_M07_100",
           "note": "low, urgent",
           "offscreen": "handler"
+        }
+      ]
+    },
+    "M07_paper_one": {
+      "lines": [
+        {
+          "id": "M07_112",
+          "speaker": "kobu",
+          "text": "It moved! I felt it move!",
+          "emotion": "excited",
+          "trigger": "event:paper_stage_one",
+          "voice": "vo_M07_112",
+          "note": "a squeak of hope, whispering too loud"
+        }
+      ]
+    },
+    "M07_paper_two": {
+      "lines": [
+        {
+          "id": "M07_114",
+          "speaker": "kobu",
+          "text": "Nearly! My foot is coming! Keep going!",
+          "emotion": "excited",
+          "trigger": "event:paper_stage_two",
+          "voice": "vo_M07_114",
+          "note": "straining, breathless"
         }
       ]
     },
@@ -192,7 +230,7 @@
         {
           "id": "M07_150",
           "speaker": "ginko",
-          "text": "Gnaw the string. Then it cannot snap shut.",
+          "text": "Chew through the string. Then it cannot snap shut.",
           "emotion": "dry",
           "trigger": "beat:3",
           "voice": "vo_M07_150",

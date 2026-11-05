@@ -325,11 +325,13 @@ export function swimWake(at: Vec3Tuple): FxSpawn[] {
   return [{ kind: 'ring', pos: [at[0], at[1] + 0.002, at[2]], life: 0.8, size: [0.03, 0.1], alpha: 0.2, bright: 0.75, color: WATER, water: true }];
 }
 
-/** Chip colours by what is gnawed (sRGB): rope fibre, string, wire (insulation and a copper fleck), bag, paper, cardboard. */
+/** Chip colours by what is gnawed (sRGB): rope fibre, string, wire (insulation and a copper fleck), plastic, wood, bag, paper, cardboard. */
 export const CHIP_COLOR: Record<string, readonly number[]> = {
   rope: [0x9a7b52, 0x846845],
   string: [0xd6cdb4, 0xbfb59a],
   wire: [0x2e2e30, 0xb87333],
+  plastic: [0xd8d2c4, 0x8c8678],
+  wood: [0xc09a62, 0x9a7646],
   bag: [0xa89474, 0x8f7c5e],
   paper: [0xd2c8b0, 0xa89c84],
   cardboard: [0x9b7a50, 0x86683f],
@@ -359,6 +361,56 @@ export function gnawChips(bite: Vec3Tuple, kind: string, floorY: number, k: numb
     });
   }
   return out;
+}
+
+/**
+ * P6-051: rope or string: small light fibres torn off, more of them, floating out to the sides and settling slowly
+ * (`gnaw:progress` pulses).
+ */
+export function gnawFibres(bite: Vec3Tuple, kind: string, floorY: number, k: number, seed: number): FxSpawn[] {
+  const r = burstRng(seed);
+  const colors = CHIP_COLOR[kind] ?? CHIP_COLOR['rope'] ?? [0x9a7b52];
+  const n = count(7, k);
+  const out: FxSpawn[] = [];
+  for (let i = 0; i < n; i++) {
+    const v = ringVel(i, n, r, lerp(0.25, 0.5, r()), lerp(0.5, 0.9, r()));
+    out.push({ kind: 'chip', pos: [bite[0], bite[1], bite[2]], vel: v, life: lerp(0.9, 1.3, r()), size: [lerp(0.0035, 0.005, r()), lerp(0.003, 0.004, r())], alpha: 1, color: colors[i % colors.length] as number, rot: r() * Math.PI, spin: lerp(-9, 9, r()), grav: -3.6, drag: 3.2, floor: floorY + 0.002 });
+  }
+  return out;
+}
+
+/**
+ * P6-051: wire or plastic: a small white spark on a live wire (a dim warm fleck with no flashing), and hard little chips of
+ * sheath and copper spat fast and low. Plastic has chips only.
+ */
+export function gnawSparks(bite: Vec3Tuple, kind: string, floorY: number, k: number, seed: number, calm: boolean): FxSpawn[] {
+  const r = burstRng(seed);
+  const colors = CHIP_COLOR[kind] ?? CHIP_COLOR['wire'] ?? [0x2e2e30];
+  const n = count(3, k);
+  const out: FxSpawn[] = [];
+  for (let i = 0; i < n; i++) {
+    const v = ringVel(i, n, r, lerp(0.5, 0.8, r()), lerp(0.4, 0.8, r()));
+    out.push({ kind: 'chip', pos: [bite[0], bite[1], bite[2]], vel: v, life: lerp(0.6, 0.8, r()), size: [lerp(0.004, 0.006, r()), lerp(0.004, 0.0055, r())], alpha: 1, color: colors[i % colors.length] as number, rot: r() * Math.PI, spin: lerp(-24, 24, r()), grav: FX.gravity, floor: floorY + 0.002 });
+  }
+  if (kind !== 'wire') return out;
+  if (calm) {
+    out.push({ kind: 'star', pos: [bite[0], bite[1] + 0.006, bite[2]], life: 0.14, size: [0.012, 0.008], alpha: 0.5, color: 0xd8b070, bright: 0.7, add: 0, rot: r() * 0.8 });
+    return out;
+  }
+  out.push({ kind: 'star', pos: [bite[0], bite[1] + 0.006, bite[2]], life: 0.1, size: [0.016, 0.009], alpha: 1, color: 0xfff0c8, bright: 1.3, add: 1, rot: r() * 0.8 });
+  const m = count(3, k);
+  for (let i = 0; i < m; i++) {
+    const v = ringVel(i, m, r, lerp(0.7, 1.1, r()), lerp(0.4, 0.9, r()));
+    out.push({ kind: 'twinkle', pos: [bite[0], bite[1] + 0.004, bite[2]], vel: v, life: lerp(0.14, 0.22, r()), size: [0.006, 0.003], alpha: 0.9, color: 0xffd68a, add: 1, grav: -4, drag: 3 });
+  }
+  return out;
+}
+
+/** P6-051: the binding gives: a bigger puff of its own bits (`gnawChips` twice over) and, on a wire, a last spark. */
+export function gnawSnapBurst(bite: Vec3Tuple, kind: string, floorY: number, k: number, seed: number, calm: boolean): FxSpawn[] {
+  const a = gnawChips(bite, kind, floorY, Math.min(1, k * 1.6), seed);
+  const b = kind === 'rope' || kind === 'string' ? gnawFibres(bite, kind, floorY, k, seed + 1) : kind === 'wire' ? gnawSparks(bite, kind, floorY, k, seed + 1, calm) : gnawChips(bite, kind, floorY, k, seed + 1);
+  return [...a, ...b];
 }
 
 export interface HitSparkOpts {

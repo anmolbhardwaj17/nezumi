@@ -26,6 +26,7 @@ import { BOSS_POINTER, bossPointerAt } from './bossPointer';
 import { ratBoxCorners } from './ratBox';
 import type { FightHud, FightRowId } from './fightState';
 import { hudChip, promptPill } from './parts';
+import { drawChewRing, type ChewRingState } from './gnawRing';
 import { createSaveMark, SaveMarkQueue } from './saveMark';
 import { glyphEl } from '../glyphs/draw';
 import { equippedGadget } from '../../meta/save';
@@ -143,6 +144,10 @@ export interface HudPlayer {
   health?: { pips: number; max: number; fight?: boolean };
   /** P4-004 slow gnaw: the delicate gnawable in reach or in the teeth (its progress and tear meter): two bars at its prompt. */
   gnawMeter?: { id: string; progress: number; tear: number; torn: boolean } | null;
+  /** P6-051: the teeth are on something, or a rescue's release beat plays. */
+  chewing?: boolean;
+  /** P6-051: the plain gnawable in reach or in the teeth (the ring on the prompt's key). */
+  gnawRing?: { id: string; progress: number; stage: number; word: string; held: boolean } | null;
   /** P5-028: a hold to use under way (a valve wheel): its interactable and progress (0..1): one bar on its prompt. */
   hold?: { id: string; k: number } | null;
 }
@@ -514,6 +519,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
   /** P4-004: the slow gnaw meter drawn now (progress and tear), or null. */
   let gnawMeterShown: { progress: number; tear: number } | null = null;
   let holdMeterShown: number | null = null;
+  let chewRingShown: ChewRingState | null = null;
   let toastLowered = false;
   let pulse = { r: 0, age: 9 };
   let focus: { id: string; verb: string; pos: Vec3Tuple; action: 'interact' | 'gnaw' | 'gadget' | 'jump' | 'attack' } | null = null;
@@ -1390,6 +1396,9 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     // P4-004: a delicate gnawable's two bar meter (progress, tear) on its Gnaw prompt.
     const gm = (p as HudPlayer).gnawMeter ?? null;
     gnawMeterShown = drawGnawMeter(prompt.hidden ? null : (prompt.firstElementChild as HTMLElement | null), gm && action === 'gnaw' && focus?.id === `gnaw:${gm.id}` ? gm : null);
+    // P6-051: a plain gnawable's ring on the key of its prompt, also after letting go (the progress keeps).
+    const gr = (p as HudPlayer).gnawRing ?? null;
+    chewRingShown = drawChewRing(prompt.hidden ? null : (prompt.firstElementChild as HTMLElement | null), gr && action === 'gnaw' && focus?.id === `gnaw:${gr.id}` ? gr : null);
     // P5-028: a hold to use (a valve wheel) fills a bar on its prompt while interact is held.
     const hd = (p as HudPlayer).hold ?? null;
     holdMeterShown = drawHoldMeter(prompt.hidden ? null : (prompt.firstElementChild as HTMLElement | null), hd && focus?.id === hd.id ? hd.k : null);
@@ -1468,7 +1477,8 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
       extrasShown.push({ at: [Number(t[0].toFixed(2)), Number(t[1].toFixed(2)), Number(t[2].toFixed(2))], x: Math.round(m.x), y: Math.round(m.y), edge: m.clamped, faded: x.faded });
     }
     // P4-057: the ground ring at the objective's spot (missions and demo objectives; it stays while the rat stands in it).
-    const ringOn = src.settings.access.objectiveMarker && !!tgt && free === null && !tracker.hidden && !onFoe;
+    // P6-051: not while the teeth work or a rescue's release plays: the ring lay over the very thing she chews.
+    const ringOn = src.settings.access.objectiveMarker && !!tgt && free === null && !tracker.hidden && !onFoe && (p as HudPlayer).chewing !== true;
     const goal = !ringOn || !tgt ? null : demo ? { pos: tgt, radius: 0.25 } : (src.objectiveGoal?.() ?? { pos: tgt, radius: 0.25 });
     src.goalRing?.(goal);
     goalShown = goal ? { pos: [Number(goal.pos[0].toFixed(2)), Number(goal.pos[1].toFixed(2)), Number(goal.pos[2].toFixed(2))], radius: Number(goal.radius.toFixed(3)) } : null;
@@ -1655,6 +1665,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
         promptLifted,
         gnawMeter: gnawMeterShown,
         holdMeter: holdMeterShown,
+        chewRing: chewRingShown,
         toastHigh: toastLowered,
         // The rat's screen box this frame and every visible HUD element on it (must stay empty).
         ratBox: ratRect ? [ratRect.x0, ratRect.y0, ratRect.x1, ratRect.y1].map((v) => Math.round(v)) : null,

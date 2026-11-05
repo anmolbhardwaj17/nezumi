@@ -125,14 +125,14 @@ export function foleyBases(): string[] {
   for (const f of ['solid', 'metal', 'soft', 'water'] as const) out.add(`sfx_rat_land_${f}`);
   for (const f of ['solid', 'metal', 'soft'] as const) out.add(`sfx_rat_skid_${f}`);
   for (const k of ['metal', 'wood', 'cloth'] as const) out.add(`sfx_rat_climb_${k}`);
-  for (const b of [LEDGE_GRAB, LEDGE_PULLUP, BALANCE, WADE, GNAW, RUSTLE]) out.add(b);
+  for (const b of [LEDGE_GRAB, LEDGE_PULLUP, BALANCE, WADE, GNAW, RUSTLE, 'sfx_rat_gnaw_tug', 'sfx_rat_gnaw_grind', 'sfx_rat_gnaw_rip']) out.add(b);
   return [...out];
 }
 
 /** Every foley id (each base's three variants). */
 export const foleyIds = (): string[] => foleyBases().flatMap((b) => VARIANTS.map((v) => `${b}_${v}`));
 
-const FOLEY_RE = /^sfx_rat_(step|land|skid|climb|ledge|balance|wade|gnaw_bite|rustle)_/;
+const FOLEY_RE = /^sfx_rat_(step|land|skid|climb|ledge|balance|wade|gnaw_bite|gnaw_tug|gnaw_grind|gnaw_rip|rustle)_/;
 /** Is this a foley id (its missing file plays the surface placeholder, not the blip)? The old single landing ids count too. */
 export const isFoleyId = (id: string): boolean => FOLEY_RE.test(id) || id === 'sfx_rat_land' || id === 'sfx_rat_squeeze' || id === 'sfx_hide_rustle';
 

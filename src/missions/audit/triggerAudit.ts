@@ -1,6 +1,7 @@
 import type { Vec3Tuple } from '../../core/events';
 import type { Climbable, ClimbPole } from '../../systems/climb';
 import { GNAW, type Gnawable } from '../../systems/gnaw';
+import { gnawPrompt } from '../../systems/gnawSets';
 import { HIDE, type HideSpot } from '../../systems/hide';
 import type { Interactable } from '../../systems/interact';
 import { PROPS, type PropSpec } from '../../systems/props';
@@ -124,7 +125,7 @@ export function auditMission(def: MissionDef, regions: Readonly<Record<string, R
     for (const c of reg.climbables ?? []) push({ mission: def.id, region: rid, kind: 'climb', id: c.id, cls: 'surface', size: c.halfWidth * 2, note: `${c.kind}, ${r3(c.height)} m tall` });
     for (const p of reg.poles ?? []) push({ mission: def.id, region: rid, kind: 'pole', id: p.id, cls: 'surface', size: p.radius * 2, note: `${p.kind}${p.arc ? `, grab within ${Math.round((p.arc.half * 360) / Math.PI)} deg` : ''}` });
     for (const s of reg.squeezeGaps ?? []) push({ mission: def.id, region: rid, kind: 'squeeze', id: s.id, cls: 'surface', size: s.width, note: `${r3(s.height)} m high slot` });
-    for (const g of reg.gnawables ?? []) push({ mission: def.id, region: rid, kind: 'gnaw', id: g.id, cls: 'prompt', size: g.reach ?? GNAW.reach, prompt: 'Gnaw' });
+    for (const g of reg.gnawables ?? []) push({ mission: def.id, region: rid, kind: 'gnaw', id: g.id, cls: 'prompt', size: g.reach ?? GNAW.reach, prompt: gnawPrompt(g) });
     for (const z of reg.checkpoints ?? []) push({ mission: def.id, region: rid, kind: 'checkpoint', id: z.id, cls: 'zone', size: Math.min(z.max[0] - z.min[0], z.max[2] - z.min[2]) / 2 });
   }
 

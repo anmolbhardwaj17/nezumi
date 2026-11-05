@@ -569,6 +569,11 @@ export class EscortFollower<P = unknown> {
     if (leader) this.rejoin(leader);
   }
 
+  /** P6-051: no "wait for me" bark for this start (a rescued rat's thanks is on stage). */
+  quietStart(): void {
+    this.pendingStart = false;
+  }
+
   /** P4-011: starts over from where he is with a straight walk to the leader (the kitten fetched after it was left behind). */
   regather(leader: Vec3Tuple): void {
     this.rejoin(leader);

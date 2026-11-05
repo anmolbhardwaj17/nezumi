@@ -19,7 +19,7 @@ const player = () => D.state().player;
 const r2 = (n) => Math.round(n * 100) / 100;
 const db = (a, b) => 20 * Math.log10(a / b);
 const isStep = (e) => e.type === 'sfx:play' && /^sfx_rat_step_/.test(e.id);
-const isFoley = (e) => e.type === 'sfx:play' && /^sfx_rat_(step|land|skid|climb|ledge|balance|wade|gnaw_bite|rustle)_/.test(e.id);
+const isFoley = (e) => e.type === 'sfx:play' && /^sfx_rat_(step|land|skid|climb|ledge|balance|wade|gnaw_bite|gnaw_tug|gnaw_grind|gnaw_rip|rustle)_/.test(e.id);
 // Every sound event of the run, in order (each drain adds to it), for the "no id twice in a row" check over all of it.
 const everything = [];
 const drain = () => {

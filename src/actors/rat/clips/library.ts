@@ -1198,6 +1198,224 @@ const wheelTurn: ClipDef = {
   lab: { prop: 'wheel', lift: 0.08, zoom: 1.6 },
 };
 
+// ---- P6-051 the chew sets (`systems/gnawSets.ts`): one loop per material at two heights, the release and the rescued rat -----
+
+/**
+ * The chew's body: `low` crouched over the thing on the floor, paws pinning it either side of the bite, head down onto it; `mid`
+ * a half rear curled over the line, both paws up under the chin holding it. `head` adds to the head (pitch, yaw, roll: the head turns on
+ * the neck), `jaw` opens it, `pull` draws the body back off the bite (m), `wristL` / `wristR` move a paw's grip (y, z).
+ */
+interface ChewOpts {
+  head?: Rot;
+  jaw?: number;
+  pull?: number;
+  chest?: Rot;
+  reach?: readonly [number, number];
+  wrist?: readonly [readonly [number, number], readonly [number, number]];
+  ears?: number;
+  whisker?: number;
+  tail?: number;
+}
+const CHEW_LOW = (o: ChewOpts = {}): PoseDef => {
+  const h = o.head ?? [0, 0, 0];
+  const c = o.chest ?? [0, 0, 0];
+  const pull = o.pull ?? 0;
+  return {
+    bones: merge({ hips: [0.05, 0, 0], lumbar: [0.02, 0, 0], chest: [0.1 + c[0], c[1], c[2]], head: [0.05 + h[0], h[1], h[2]], jaw: [o.jaw ?? 0.03, 0, 0], thigh: [0.5, 0, 0.1], shin: [-0.95, 0, 0] }, EARS_BACK(o.ears ?? 0.4)),
+    offset: [0, 0, 0.008 - pull],
+    tail: { lift: o.tail ?? 0.15 },
+    whisker: o.whisker ?? 0.6,
+    plant: { hind: true, reachHind: 0.004, front: true, reachFront: o.reach ?? [0.06, 0.06] },
+  };
+};
+const CHEW_MID = (o: ChewOpts = {}): PoseDef => {
+  const h = o.head ?? [0, 0, 0];
+  const c = o.chest ?? [0, 0, 0];
+  const pull = o.pull ?? 0;
+  const w = o.wrist ?? [
+    [0.028, 0.1],
+    [0.028, 0.1],
+  ];
+  return {
+    bones: merge({ hips: [-0.3, 0, 0], lumbar: [-0.5, 0, 0], chest: [0.1 + c[0], c[1], c[2]], head: [1.3 + h[0], h[1], h[2]], jaw: [o.jaw ?? 0.03, 0, 0], upperArm: [-0.3, 0, 0.12], thigh: [1.15, 0, 0.12], shin: [-1.15, 0, 0] }, EARS_BACK(o.ears ?? 0.4)),
+    offset: [0, -0.002, -0.004 - pull],
+    tail: { lift: o.tail ?? 0.3 },
+    whisker: o.whisker ?? 0.6,
+    plant: { hind: true, reachHind: 0.006, front: true, frontAt: [[w[0][0], w[0][1] - pull], [w[1][0], w[1][1] - pull]], frontPitch: 0.7 },
+  };
+};
+type ChewPose = (o?: ChewOpts) => PoseDef;
+
+/** Rope or string: two tugging bites, the head pulling back and shaking to one side and then the other. */
+const chewFibre = (name: string, pose: ChewPose, note: string): ClipDef => {
+  const bite = (jaw: number): PoseDef => pose({ jaw });
+  const tug = (s: number): PoseDef => pose({ pull: 0.008, head: [-0.16, 0.2 * s, 0.14 * s], chest: [-0.06, 0.05 * s, 0], ears: 0.6, whisker: 0.8 });
+  return {
+    name,
+    mode: 'override',
+    end: 'loop',
+    fadeIn: 0.14,
+    fadeOut: 0.14,
+    grounded: true,
+    look: 0,
+    note,
+    keys: [key(0, bite(0.03)), key(0.15, tug(1), 'inOut'), key(0.24, bite(0.2), 'inOut'), key(0.3, bite(0.03), 'inOut'), key(0.45, tug(-1), 'inOut'), key(0.54, bite(0.2), 'inOut'), key(0.6, bite(0.03), 'inOut')],
+  };
+};
+/** Wire or plastic: side on in the back teeth, four quick short grinds, one paw on the line. */
+const chewHard = (name: string, pose: ChewPose, note: string): ClipDef => {
+  const SIDE: Rot = [0, 0.34, 0.62];
+  const low = pose === CHEW_LOW;
+  const paws: Partial<ChewOpts> = low
+    ? { reach: [0.065, 0.03] }
+    : {
+        wrist: [
+          [0.03, 0.1],
+          [0.014, 0.06],
+        ],
+      };
+  const shut = (j: number): PoseDef => pose({ ...paws, head: [SIDE[0], SIDE[1] + 0.04 * j, SIDE[2]], jaw: 0.02, ears: 0.7, whisker: 0.3 });
+  const open = (j: number): PoseDef => pose({ ...paws, head: [SIDE[0] + 0.03, SIDE[1] - 0.04 * j, SIDE[2]], jaw: 0.15, ears: 0.7, whisker: 0.3 });
+  return {
+    name,
+    mode: 'override',
+    end: 'loop',
+    fadeIn: 0.14,
+    fadeOut: 0.14,
+    grounded: true,
+    look: 0,
+    note,
+    keys: [key(0, shut(1)), key(0.07, open(1), 'inOut'), key(0.14, shut(-1), 'inOut'), key(0.21, open(-1), 'inOut'), key(0.28, shut(1), 'inOut'), key(0.35, open(1), 'inOut'), key(0.42, shut(-1), 'inOut'), key(0.49, open(-1), 'inOut'), key(0.56, shut(1), 'inOut')],
+  };
+};
+/** Wood, cardboard, paper: a bite down into it, then a rip up and to one side with the jaw full, spitting the chip. */
+const chewChip = (name: string, pose: ChewPose, note: string): ClipDef => {
+  const down = pose({ head: [0.1, 0, 0], jaw: 0.03 });
+  const rip = (s: number): PoseDef => pose({ head: [-0.3, 0.22 * s, 0.1 * s], chest: [-0.1, 0, 0], pull: 0.004, jaw: 0.05, ears: 0.55 });
+  const spit = (s: number): PoseDef => pose({ head: [-0.2, 0.1 * s, 0.05 * s], jaw: 0.26, ears: 0.5 });
+  return {
+    name,
+    mode: 'override',
+    end: 'loop',
+    fadeIn: 0.14,
+    fadeOut: 0.14,
+    grounded: true,
+    look: 0,
+    note,
+    keys: [key(0, down), key(0.1, rip(1), 'inOut'), key(0.17, spit(1), 'inOut'), key(0.24, down, 'inOut'), key(0.34, rip(-1), 'inOut'), key(0.41, spit(-1), 'inOut'), key(0.48, down, 'inOut')],
+  };
+};
+const gnawFibreLow = chewFibre('gnaw_fibre_low', CHEW_LOW, 'rope or string on the floor (loop 0.6 s): two tugging bites, the head shakes left and right, paws pinning it');
+const gnawFibreMid = chewFibre('gnaw_fibre_mid', CHEW_MID, 'rope or string at mouth height (loop 0.6 s): half reared, paws on the line, two tugging bites with head shakes');
+const gnawHardLow = chewHard('gnaw_hard_low', CHEW_LOW, 'wire or plastic on the floor (loop 0.56 s): head side on in the back teeth, four short grinds, one paw on it');
+const gnawHardMid = chewHard('gnaw_hard_mid', CHEW_MID, 'wire or plastic at mouth height (loop 0.56 s): half reared, head side on, four short grinds, one paw on the line');
+const gnawChipLow = chewChip('gnaw_chip_low', CHEW_LOW, 'wood, cardboard or paper on the floor (loop 0.48 s): a bite down, ripped up to one side and spat, paws pinning it');
+const gnawChipMid = chewChip('gnaw_chip_mid', CHEW_MID, 'wood or cardboard at mouth height (loop 0.48 s): half reared, a bite in, ripped up to one side and spat');
+
+/** The binding gives: the head comes up and back off it with a little toss (additive, 0.34 s). */
+const gnawSnap: ClipDef = {
+  name: 'gnaw_snap',
+  mode: 'additive',
+  end: 'once',
+  fadeIn: 0,
+  fadeOut: 0,
+  grounded: true,
+  note: 'additive 0.34 s: the thing gives, the head tosses up and back off it',
+  keys: [key(0, { bones: {} }), key(0.1, plantedDelta({ bones: merge({ chest: [-0.1, 0, 0], head: [-0.34, 0.1, 0.06], jaw: [0.2, 0, 0] }, EARS_BACK(0.2)), offset: [0, 0.001, -0.004], whisker: 0.6 }), 'inOut'), key(0.34, { bones: {} }, 'inOut')],
+};
+
+/**
+ * The release: Haru sits back from what she bit through, forepaws low, her head free for the look at (the rat she freed).
+ * Held for the beat (`RELEASE_BEAT`).
+ */
+const gnawRelease: ClipDef = {
+  name: 'gnaw_release',
+  mode: 'override',
+  end: 'hold',
+  fadeIn: 0.16,
+  fadeOut: 0.2,
+  mask: { head: 0.35 },
+  grounded: true,
+  look: 1,
+  note: 'release beat: sat back from the bite, forepaws low, the head turned to the rat she freed (the look at); held',
+  keys: [key(0, CHEW_LOW({ head: [-0.2, 0, 0] })), key(0.3, { bones: merge({ head: [0.1, 0, 0], hips: [-0.3, 0, 0], lumbar: [-0.3, 0, 0], chest: [0.26, 0, 0], thigh: [1.0, 0, 0.12], shin: [-1.15, 0, 0] }, EARS_BACK(0.1)), offset: [0, 0.002, -0.01], tail: { lift: 0.3 }, whisker: 0.8, plant: { hind: true, reachHind: 0.005, front: true, reachFront: [0.012, 0.012] } }, 'inOut')],
+};
+
+/**
+ * A rat held by the feet pulling against it (a loop of 1.44 s): the body leans back off its stuck paws and heaves, twice,
+ * head turned up; the hands stay where they stick.
+ */
+const STRAIN = (lean: number, head: number, yaw: number): PoseDef => ({
+  bones: merge({ hips: [0.1 - 0.3 * lean, 0.06 * yaw, 0], lumbar: [-0.16 * lean, 0, 0], chest: [-0.1 * lean, 0.1 * yaw, 0], head: [-0.05 - 0.2 * head, 0.24 * yaw, 0.08 * yaw], thigh: [0.62 + 0.25 * lean, 0, 0.1], shin: [-1.1, 0, 0] }, EARS_BACK(0.55 + 0.3 * lean)),
+  offset: [0, 0.002 * lean, -0.012 * lean],
+  tail: { lift: 0.1 + 0.25 * lean, yaw: -0.2 * yaw },
+  whisker: 0.8,
+  plant: { hind: true, reachHind: 0.002, front: true },
+});
+const trappedStrain: ClipDef = {
+  name: 'trapped_strain',
+  mode: 'override',
+  end: 'loop',
+  fadeIn: 0.2,
+  fadeOut: 0.2,
+  mask: { head: 0.6 },
+  grounded: true,
+  look: 0.7,
+  note: 'a rat stuck by the feet heaving against it (loop 1.44 s): leans back off its planted paws, twice, the look at on who helps',
+  keys: [key(0, STRAIN(0.15, 0, 0)), key(0.38, STRAIN(0.9, 1, 1), 'inOut'), key(0.72, STRAIN(0.15, 0.2, 0), 'inOut'), key(1.1, STRAIN(0.9, 1, -1), 'inOut'), key(1.44, STRAIN(0.15, 0, 0), 'inOut')],
+};
+
+/** The binding weakens a step: a startled jerk up on the rat that feels it go (additive, 0.32 s). */
+const trappedJolt: ClipDef = {
+  name: 'trapped_jolt',
+  mode: 'additive',
+  end: 'once',
+  fadeIn: 0,
+  fadeOut: 0,
+  grounded: true,
+  note: 'additive 0.32 s: the binding gave a step, a quick jerk up and back',
+  keys: [key(0, { bones: {} }), key(0.1, plantedDelta({ bones: merge({ chest: [-0.2, 0, 0], head: [-0.26, 0, 0] }), offset: [0, 0.004, -0.004], tail: { lift: 0.2 }, whisker: 0.6 }), 'inOut'), key(0.32, { bones: {} }, 'inOut')],
+};
+
+/** The rat tears free: one last heave, the paws come up off the trap and it is out, a low skitter pose at the end (0.5 s). */
+const rescueSlip: ClipDef = {
+  name: 'rescue_slip',
+  mode: 'override',
+  end: 'once',
+  fadeIn: 0.1,
+  fadeOut: 0.16,
+  grounded: [0, 0.05],
+  mask: { head: 0.6 },
+  look: 0.6,
+  note: 'torn free 0.5 s: a last heave back, the paws rip up off the trap, a little hop out',
+  keys: [
+    key(0, STRAIN(1, 0.6, 0)),
+    key(0.2, { bones: merge({ hips: [-0.34, 0, 0], lumbar: [-0.2, 0, 0], head: [-0.14, 0, 0], upperArm: [-0.6, 0, 0.14], forearm: [-0.7, 0, 0], thigh: [0.8, 0, 0.12], shin: [-0.9, 0, 0] }, EARS_BACK(0.3)), offset: [0, 0.012, -0.008], tail: { lift: 0.4 }, whisker: 1 }, 'inOut'),
+    key(0.36, { bones: merge({ hips: [0.06, 0, 0], upperArm: [-0.4, 0, 0.12], forearm: [-0.4, 0, 0], thigh: [0.6, 0, 0.1], shin: [-0.9, 0, 0] }, EARS_BACK(0.1)), offset: [0, 0.008, 0.006], tail: { lift: 0.3 }, whisker: 0.9 }, 'inOut'),
+    key(0.5, { bones: merge(STAND, { head: [0.08, 0, 0] }), tail: { lift: 0.1 }, plant: { front: true, hind: true } }, 'inOut'),
+  ],
+};
+
+/** Thanks: pressed in against Haru's cheek, rubbing the head up and down her jaw, tail up (loop 0.9 s, `RELEASE_BEAT`). */
+const NUZZLE = (rub: number): PoseDef => ({
+  bones: merge({ hips: [0.04, 0, 0], chest: [0.02, 0, 0.04], head: [-0.06 + 0.05 * rub, -0.2 + 0.1 * rub, -0.34], thigh: [0.56, 0, 0.1], shin: [-1.0, 0, 0] }, EARS_BACK(0.45)),
+  offset: [0, -0.003, 0.004 + 0.006 * rub],
+  tail: { lift: 0.5, yaw: 0.2 * rub },
+  whisker: 0.3,
+  plant: { hind: true, front: true, reachFront: 0.006 },
+});
+const rescueNuzzle: ClipDef = {
+  name: 'rescue_nuzzle',
+  mode: 'override',
+  end: 'loop',
+  fadeIn: 0.16,
+  fadeOut: 0.2,
+  grounded: true,
+  look: 0,
+  note: 'thanks (loop 0.9 s): head tilted, pressed against the one who freed it, rubbing up and down, tail up',
+  keys: [key(0, NUZZLE(-1)), key(0.45, NUZZLE(1), 'inOut'), key(0.9, NUZZLE(-1), 'inOut')],
+};
+
 // ---- P5-025 Gonzo the boss: the rat rig's clips for his moves (rig space; his model is the rig at 1.55) -----------------
 
 /**
@@ -1481,6 +1699,18 @@ export const CLIPS = {
   gonzo_stun_stir: gonzoStunStir,
   gonzo_breathe: gonzoBreathe,
   wheel_turn: wheelTurn,
+  gnaw_fibre_low: gnawFibreLow,
+  gnaw_fibre_mid: gnawFibreMid,
+  gnaw_hard_low: gnawHardLow,
+  gnaw_hard_mid: gnawHardMid,
+  gnaw_chip_low: gnawChipLow,
+  gnaw_chip_mid: gnawChipMid,
+  gnaw_snap: gnawSnap,
+  gnaw_release: gnawRelease,
+  trapped_strain: trappedStrain,
+  trapped_jolt: trappedJolt,
+  rescue_slip: rescueSlip,
+  rescue_nuzzle: rescueNuzzle,
 } satisfies Record<string, ClipDef>;
 
 export type ClipName = keyof typeof CLIPS;

@@ -1446,7 +1446,7 @@ export class MissionRuntime {
     this.flushPace(run);
     const span = run.def.lines?.[dialogue];
     const instr = lineId ? run.def.instructions?.[lineId] : undefined;
-    this.checkCut(run, dialogue, lineId, text, seconds, span !== undefined && !instr);
+    this.checkCut(run, dialogue, lineId, text, seconds, span !== undefined && !instr && !run.def.staleLines?.includes(dialogue));
     if (!span && !instr) return;
     this.lineCheck.shown++;
     const cur = run.graph.current()?.id ?? null;

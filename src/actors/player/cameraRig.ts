@@ -396,7 +396,7 @@ export interface CameraFrameInput {
   /** P2-076: a yaw the region wants the camera to look along here (`CAMERA.guide`), or null. */
   guide?: number | null;
   /** P5-083: with `guide`, the arm (at least, m) and orbit pitch (rad) the region wants while it guides (`CAMERA.guide.tau`). */
-  guideFrame?: { arm: number; pitch: number } | null;
+  guideFrame?: { arm: number; pitch: number; close?: number; rate?: number } | null;
   /**
    * P2-076 attempt 2: the rat is in a tube (`CAMERA.tube`). Attempt 3: with the pipe's `heading` (the direction along it the
    * camera looks) and the `rail` point behind the rat (x, z), the camera rides the rail.
@@ -521,6 +521,8 @@ export class CameraRig {
   private guideS = 0;
   private guideArm = 0;
   private guidePitch = 0;
+  /** P6-051: a guide that comes in close (the release beat's two shot): the arm it eases to, 0 for none. */
+  private guideClose = 0;
   /** P4-067 probe: the fight framing's weight now (0 off, 1 framing a rival beside the rat). */
   get foeWeight(): number {
     return Math.round(this.foeS * 1000) / 1000;
@@ -1538,13 +1540,14 @@ export class CameraRig {
     const guided = !tube && input.guide !== undefined && input.guide !== null && this.sinceLook > CAMERA.guide.afterLook && !this.shot && !bossOn;
     if (guided) {
       const diff = wrapAngle((input.guide as number) - this.yaw);
-      this.yaw = wrapAngle(this.yaw + Math.sign(diff) * Math.min(Math.abs(diff), CAMERA.guide.rate * step));
+      this.yaw = wrapAngle(this.yaw + Math.sign(diff) * Math.min(Math.abs(diff), (input.guideFrame?.rate ?? CAMERA.guide.rate) * step));
     }
     // P5-083: the guide's frame (a longer arm, a lower orbit) eases in while it guides and out after (look input releases it).
     const gFrame = guided && input.guideFrame ? input.guideFrame : null;
     if (gFrame) {
       this.guideArm = gFrame.arm;
       this.guidePitch = gFrame.pitch;
+      this.guideClose = gFrame.close ?? 0;
     }
     this.guideS = this.fresh ? (gFrame ? 1 : 0) : approach(this.guideS, gFrame ? 1 : 0, step, CAMERA.guide.tau);
     if (!gFrame && this.guideS < 1e-4) this.guideS = 0;
@@ -1930,7 +1933,8 @@ export class CameraRig {
     const normalF0 = normal0 + Math.max(0, CAMERA.follower.arm - normal0) * this.followerS + Math.max(0, CAMERA.foe.arm - normal0) * this.foeS + Math.max(0, this.guideArm - normal0) * this.guideS;
     // P5-029: the boss plan's arm (up to `BOSS_CAM.maxArm`).
     const normalF = this.bossPlan ? normalF0 + (this.bossPlan.arm - normalF0) * this.bossS * (1 - this.guideS) : normalF0;
-    const normal = normalF + (CAMERA.rear.arm - normalF) * rear;
+    const normalG = this.guideClose > 0 ? normalF + (this.guideClose - normalF) * this.guideS : normalF;
+    const normal = normalG + (CAMERA.rear.arm - normalG) * rear;
     const hideArm0 = CAMERA.distance.hide + (CAMERA.tightHide.arm - CAMERA.distance.hide) * tight;
     // P4-055: the peek plan's arm (already cut to the room it has) while it steers.
     const hideArm = peeking && this.peekPlan ? hideArm0 + (this.peekArm - hideArm0) * this.peekS : hideArm0;

@@ -35,6 +35,9 @@ export const EV = {
   disarmed: 'cage_disarmed',
   gnawStart: 'gnaw_start',
   gnawNoise: 'gnaw_noise',
+  /** P6-051: the paper gave a step: Kobu feels it (M07_paper_one, M07_paper_two). */
+  paperOne: 'paper_stage_one',
+  paperTwo: 'paper_stage_two',
   leftBehind: 'kobu_left_behind',
   spotted: 'kobu_spotted',
   snapped: 'cage_snapped',

@@ -42,6 +42,8 @@ export const M07_LINE_OBJECTIVES: Readonly<Record<string, readonly string[]>> = 
   M07_stuck: [M07.free],
   M07_gnaw: [M07.free],
   M07_gnaw_stop: [M07.free],
+  M07_paper_one: [M07.free],
+  M07_paper_two: [M07.free],
   M07_freed: [M07.free],
   M07_cage: [M07.cage],
   M07_disarmed: [M07.cage],
@@ -65,6 +67,9 @@ export const M07_INSTRUCTIONS: Readonly<Record<string, readonly string[]>> = {
   M07_140: [M07.cage],
   M07_190: [M07.drain, M07.home],
 };
+
+/** P6-051: lines the moment overtakes: the chewing advice and Kobu's reactions make way for the release and for "Too loud". */
+export const M07_STALE_LINES = ['M07_gnaw', 'M07_paper_one', 'M07_paper_two'] as const;
 
 /** Reaction lines that play even when their beat is about to end (they are about now): the noise warning, Kobu spotted. */
 const REACTIONS = new Set(['M07_110', 'M07_230']);
@@ -98,7 +103,15 @@ export function createM07Script(host: MissionScriptHost): MissionScript {
   const eta = new GoalEta();
   const instrOk = instructionAllowed(M07_INSTRUCTIONS, () => host.current());
   const given = new GivenInstructions(M07_INSTRUCTIONS);
-  const offGiven = host.bus.on('dialogue:line', (e) => given.shown(e.line));
+  /** P6-051: the dialogue on screen now: only a stale one is stopped for something that is about now, never the story's talk. */
+  let inPlay: string | null = null;
+  const offGiven = host.bus.on('dialogue:line', (e) => {
+    given.shown(e.line);
+    inPlay = e.dialogue ?? null;
+  });
+  const stopStale = (): void => {
+    if (inPlay !== null && (M07_STALE_LINES as readonly string[]).includes(inPlay)) host.dialogue.stop?.();
+  };
   const clear = beatClear(M07_INSTRUCTIONS, () => host.current(), () => eta.seconds(), undefined, () => eta.soon(), { given: (o) => given.has(o) });
   const leadIn = leadInFits(M07_INSTRUCTIONS, () => {
     const c = host.current();
@@ -137,6 +150,8 @@ export function createM07Script(host: MissionScriptHost): MissionScript {
   let disarmedHere = false;
   let cleanSent = false;
   let gnawingPaper = false;
+  /** P6-051: the paper's steps Kobu has reacted to in this run. */
+  let paperLines = 0;
 
   const fire = (trigger: string, beat: number): void => {
     for (const id of triggers[trigger] ?? []) if (known.has(id)) queue.say(id, beat);
@@ -184,9 +199,11 @@ export function createM07Script(host: MissionScriptHost): MissionScript {
         host.addGnawable({
           id: STRING.id,
           kind: 'string',
+          prompt: 'Chew through the string',
           pos: STRING_POS,
           time: STRING.time,
           reach: STRING.reach,
+          onStage: (s) => cage?.setStage(s),
           onDone: () => {
             disarmedHere = true;
             cage?.cut();
@@ -209,21 +226,34 @@ export function createM07Script(host: MissionScriptHost): MissionScript {
     removers.push(host.addObject(glue.object));
     // Its top as a thin collider (cardboard): Kobu's feet stand on the glue, not 1.4 cm down in it with his legs hidden.
     removers.push(host.addColliders?.([{ shape: 'box', pos: [M07_TRAP.x, 0.007, M07_TRAP.z], half: [M07_TRAP.w / 2, 0.007, M07_TRAP.d / 2], tag: 'm07_glue', surface: 'cardboard' }], 'm07_glue') ?? (() => undefined));
-    if (done(M07.free)) glue.setTorn(1);
+    if (done(M07.free)) glue.setFreed();
     else if (host.addGnawable) {
       removers.push(
         host.addGnawable({
           id: PAPER.id,
           kind: 'paper',
+          // P6-051: the reference case: the prompt says what it does, Kobu reacts (`gnaw:rescue`), the release is a beat.
+          prompt: 'Free Kobu',
+          rescue: { who: KOBU_ID },
           pos: PAPER.pos,
           time: PAPER.time,
           reach: PAPER.reach,
+          onStage: (s) => {
+            glue?.setStage(s);
+            // Kobu feels it go: his two lines, once a run.
+            if (paperLines < s) {
+              paperLines = s;
+              fire(`event:${s === 1 ? EV.paperOne : EV.paperTwo}`, beatNow());
+            }
+          },
           onDone: () => {
-            glue?.setTorn(1);
+            glue?.setStage(3);
             host.bus.emit('sfx:play', { id: 'sfx_glue_trap_rip', pos: KOBU_AT });
-            // The escort listens for this event and walks free. The gnawing advice still queued is stale now.
+            // The escort listens for this event and walks free. The gnawing advice still queued or playing is stale now:
+            // his thanks plays right on the release.
             host.emit(EV.freed);
             queue.clear();
+            stopStale();
             fire(`event:${EV.freed}`, beatNow());
             finishing = { id: M07.free, since: host.elapsed() };
           },
@@ -332,6 +362,9 @@ export function createM07Script(host: MissionScriptHost): MissionScript {
       host.emit(EV.gnawNoise, { to: e.to });
       if (now - lastNoise < COOLDOWN.noise) return;
       lastNoise = now;
+      // P6-051: the warning is about now: it takes over from the advice and Kobu's reactions in the queue.
+      queue.clear();
+      stopStale();
       fire(`event:${EV.gnawNoise}`, beatNow());
     }),
     // Left behind on the way home: his squeak, and Ginko's "You are too far ahead".
@@ -386,6 +419,7 @@ export function createM07Script(host: MissionScriptHost): MissionScript {
       // Beat 1: found him (Haru within 0.35 m of the trap's middle, on the floor).
       if (cur === M07.find && feet && ready === KITCHEN_ID && Math.hypot(feet[0] - KOBU_AT[0], feet[2] - KOBU_AT[2]) < FIND_RADIUS && feet[1] < 0.1) host.complete(M07.find);
       if (ready === KITCHEN_ID) stepCage(feet, dt);
+      glue?.step(dt);
       // A freed or disarmed beat ends once its reaction lines are over (the next beat's instruction is then on time).
       if (finishing && cur === finishing.id && ((!queue.busy && !host.dialogue.active && now - finishing.since > 0.4) || now - finishing.since > REACTION_MAX)) {
         const id = finishing.id;

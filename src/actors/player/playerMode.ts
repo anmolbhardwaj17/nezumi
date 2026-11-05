@@ -33,6 +33,8 @@ export interface ModeSense {
   gnawHeld: boolean;
   /** A gnawable is within reach and not yet chewed through. */
   gnawTarget: boolean;
+  /** P6-051: the release beat of a rescue runs: the verb holds, the input waits. */
+  gnawBeat: boolean;
   /** The mouth is full, so no gnawing. */
   carrying: boolean;
   /** A squeeze gap mouth is right here, the rat is pushing into it, and the rat fits (not a bulky carry, not too big). */
@@ -160,6 +162,7 @@ export const noSense = (): ModeSense => ({
   jumpPressed: false,
   gnawHeld: false,
   gnawTarget: false,
+  gnawBeat: false,
   carrying: false,
   squeezeEntry: false,
   climbEntry: false,
@@ -273,6 +276,7 @@ export function nextMode(mode: PlayerMode, s: ModeSense): ModeResult {
       if (s.swimFloor) return to('ground', 'swim_stand');
       return to('swim', 'stay');
     case 'gnaw':
+      if (s.gnawBeat && s.grounded) return to('gnaw', 'stay');
       if (!s.gnawHeld || !s.gnawTarget) return to('ground', 'gnaw_end');
       if (!s.grounded) return to('air', 'fall');
       return to('gnaw', 'stay');

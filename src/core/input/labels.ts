@@ -91,9 +91,9 @@ export const REBINDABLE_ACTIONS = ['sprint', 'sneak', 'jump', 'rear', 'interact'
 export type RebindableAction = (typeof REBINDABLE_ACTIONS)[number];
 
 /** Names that are not just the id with a capital (menus, prompts, rebind notices). */
-const ACTION_NAMES: Partial<Record<ActionId, string>> = { rear: 'Rear up', ally_hold: 'Ginko wait', ally_distract: 'Ginko distract' };
+const ACTION_NAMES: Partial<Record<ActionId, string>> = { gnaw: 'Chew', rear: 'Rear up', ally_hold: 'Ginko wait', ally_distract: 'Ginko distract' };
 
-/** Display name of an action ("gnaw" becomes "Gnaw", "rear" is "Rear up"). */
+/** Display name of an action ("sneak" becomes "Sneak", "rear" is "Rear up"; P6-051: "gnaw" is "Chew", the word players know). */
 export const actionName = (a: ActionId): string => ACTION_NAMES[a] ?? a.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
 
 /** Sources a rebind may capture: buttons and keys, never sticks or mouse movement. */

@@ -755,6 +755,7 @@ export async function buildEast(env: EastEnv): Promise<EastBuilt> {
     {
       id: 'neon_stay',
       kind: 'wire',
+      prompt: 'Bite through the stay',
       pos: STAY_GNAW,
       time: CCTV.gnawTime,
       onDone: () => cut(),

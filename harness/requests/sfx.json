@@ -6618,6 +6618,149 @@
       "created": "2026-11-05T02:53:39.851Z",
       "batch": "B-ch5-audio-vans-facility",
       "promptAt": "2026-11-05T02:53:39.883Z"
+    },
+    {
+      "id": "sfx_rat_gnaw_tug_a",
+      "desc": "rat teeth tugging at rope, fibres dragging and tearing, small, close, take a",
+      "prompt": null,
+      "duration_s": 1.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M07"
+      ],
+      "priority": 2,
+      "created": "2026-11-05T13:05:17.384Z"
+    },
+    {
+      "id": "sfx_rat_gnaw_tug_b",
+      "desc": "rat teeth tugging at rope, fibres dragging and tearing, small, close, take b",
+      "prompt": null,
+      "duration_s": 1.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M07"
+      ],
+      "priority": 2,
+      "created": "2026-11-05T13:05:17.438Z"
+    },
+    {
+      "id": "sfx_rat_gnaw_tug_c",
+      "desc": "rat teeth tugging at rope, fibres dragging and tearing, small, close, take c",
+      "prompt": null,
+      "duration_s": 1.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M07"
+      ],
+      "priority": 2,
+      "created": "2026-11-05T13:05:17.480Z"
+    },
+    {
+      "id": "sfx_rat_gnaw_grind_a",
+      "desc": "rat back teeth grinding on wire, a thin hard scrape, small, close, take a",
+      "prompt": null,
+      "duration_s": 1.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M07"
+      ],
+      "priority": 2,
+      "created": "2026-11-05T13:05:17.523Z"
+    },
+    {
+      "id": "sfx_rat_gnaw_grind_b",
+      "desc": "rat back teeth grinding on wire, a thin hard scrape, small, close, take b",
+      "prompt": null,
+      "duration_s": 1.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M07"
+      ],
+      "priority": 2,
+      "created": "2026-11-05T13:05:17.565Z"
+    },
+    {
+      "id": "sfx_rat_gnaw_grind_c",
+      "desc": "rat back teeth grinding on wire, a thin hard scrape, small, close, take c",
+      "prompt": null,
+      "duration_s": 1.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M07"
+      ],
+      "priority": 2,
+      "created": "2026-11-05T13:05:17.608Z"
+    },
+    {
+      "id": "sfx_rat_gnaw_rip_a",
+      "desc": "rat teeth ripping a chip off cardboard or wood, small, close, take a",
+      "prompt": null,
+      "duration_s": 1.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M07"
+      ],
+      "priority": 2,
+      "created": "2026-11-05T13:05:17.649Z"
+    },
+    {
+      "id": "sfx_rat_gnaw_rip_b",
+      "desc": "rat teeth ripping a chip off cardboard or wood, small, close, take b",
+      "prompt": null,
+      "duration_s": 1.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M07"
+      ],
+      "priority": 2,
+      "created": "2026-11-05T13:05:17.693Z"
+    },
+    {
+      "id": "sfx_rat_gnaw_rip_c",
+      "desc": "rat teeth ripping a chip off cardboard or wood, small, close, take c",
+      "prompt": null,
+      "duration_s": 1.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M07"
+      ],
+      "priority": 2,
+      "created": "2026-11-05T13:05:17.731Z"
+    },
+    {
+      "id": "sfx_trapped_struggle",
+      "desc": "a small rat heaving against a sticky glue trap, tiny sticky pull and claws scrabbling on paper, close",
+      "prompt": null,
+      "duration_s": 1.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M07"
+      ],
+      "priority": 2,
+      "created": "2026-11-05T13:05:17.774Z"
+    },
+    {
+      "id": "sfx_rescue_nuzzle",
+      "desc": "a small rat's soft happy chirp and fur rub, a nuzzle, very close",
+      "prompt": null,
+      "duration_s": 1.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M07"
+      ],
+      "priority": 2,
+      "created": "2026-11-05T13:05:17.833Z"
     }
   ]
 }

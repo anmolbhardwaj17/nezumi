@@ -25,6 +25,7 @@ import { damageHealth, HEALTH, healthMaxFor, newHealth, refillHealth as fillHeal
 import { CatDistract } from '../systems/catDistract';
 import type { Interactable } from '../systems/interact';
 import type { Gnawable } from '../systems/gnaw';
+import { gnawPrompt } from '../systems/gnawSets';
 import { ScopedBus, type Vec3Tuple } from '../core/events';
 import type { Game } from '../core/game';
 import type { InputManager } from '../core/input';
@@ -1572,6 +1573,7 @@ export class RegionRuntime {
       hideAvailable: () => this.rivalsOnHim() || this.cats?.hunting() === true || ((this.guards?.positions().length ?? 0) > 0 && (!this.storyLineUp || this.guards?.onTheHunt() === true)),
       canDrop: (id: string) => !this.heldCarry.has(id),
       humans: () => this.guards?.positions() ?? [],
+      ratPos: (who) => (this.escort?.id === who ? (this.escort.info().pos as Vec3Tuple) : null),
       // P4-055: the hide peek view frames these (humans with senses, then Shiro on the hunt).
       threats: () => [
         ...(this.guards?.threats().map((t) => ({ pos: t.pos, yaw: t.yaw, kind: 'human' as const, alert: t.alert, ambient: t.ambient, sitting: t.sitting })) ?? []),
@@ -5812,6 +5814,8 @@ export class RegionRuntime {
       if (a['pose'] !== undefined) this.setPlayerPose(typeof a['pose'] === 'string' ? a['pose'] : null);
       return this.cats?.walkerInfo() ?? [];
     }
+    // P6-051: the chew: what can be chewed here, the drawn mouth and the clips on the rat (read only).
+    if (cmd === 'gnaw' && this.player) return { ...this.player.gnawInfo(), amounts: this.player.gnawAmounts(), gnawables: this.liveGnawables.map((g) => ({ id: g.id, kind: g.kind, pos: [...g.pos], prompt: gnawPrompt(g), rescue: g.rescue?.who ?? null })) };
     if (cmd === 'playerState' && this.player) {
       // Forces a rat state on the player (climb, carry, gnaw ...); `{state: null}` returns to velocity driven gait.
       const st = a['state'];

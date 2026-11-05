@@ -1147,6 +1147,7 @@ function chapter3Stations(
     gnawables.push({
       id: pg.id,
       kind: 'paper',
+      prompt: 'Ease the page out',
       delicate: true,
       pos: [pg.x, top + 0.002, pageZ - pl / 2 + 0.006],
       time: 4,

@@ -55,7 +55,7 @@ export const M30_MISSION: MissionDef = {
     { id: M30.tanks, type: 'scripted', text: 'Get past the water tanks into the laundry maze', hint: 'Press {dodge} when he wiggles: he leaps next', marker: MAZE_GATE, region: ROOFTOPS_ID, after: [M30.cross] },
     { id: M30.maze, type: 'scripted', text: 'Break his line of sight in the laundry maze until he loses you', hint: 'Slip under the sheets. Keep moving away from him', region: ROOFTOPS_ID, after: [M30.tanks] },
     { id: M30.sign, type: 'reach', text: "Climb the catwalk's leg and the sign's wire onto the neon sign", hint: 'Climb the leg at the catwalk’s west end', anchor: SIGN_TOP, radius: 0.35, region: ROOFTOPS_ID, after: [M30.maze] },
-    { id: M30.lure, type: 'scripted', text: 'Wait on the sign until he is under it, then gnaw through its stay', hint: 'Hold {gnaw} at the clamp once he is in the bay', region: ROOFTOPS_ID, after: [M30.sign] },
+    { id: M30.lure, type: 'scripted', text: 'Wait on the sign until he is under it, then bite through its stay', hint: 'Hold {gnaw} at the clamp once he is in the bay', region: ROOFTOPS_ID, after: [M30.sign] },
     // P4-035: the Chapter 3 finale cutscene (the trap, the pin, the message, Haru alone); its chapter cards come after the results.
     { id: M30.end, type: 'cutscene', text: 'Watch the white cat fall', cutscene: FINALE_CUTSCENE, region: ROOFTOPS_ID, after: [M30.lure] },
   ],

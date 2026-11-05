@@ -61,6 +61,8 @@ export interface VerbContext {
   fightThreat?: () => number | null;
   /** Feet positions of the AI humans in the region: the hide camera keeps its arm clear of the nearest one. */
   humans?: () => readonly Vec3Tuple[];
+  /** P6-051: where a rat a rescue holds is now (`GnawRescue.who`), or null: Haru looks at it through the release beat. */
+  ratPos?: (who: string) => Vec3Tuple | null;
   /**
    * P4-055: who the hide peek view frames (hidePeek.ts): the AI humans and hunting cats, `alert` when on to something
    * (suspicious, investigating, searching, chasing): those are framed first; `ambient` walkers are never framed, only kept

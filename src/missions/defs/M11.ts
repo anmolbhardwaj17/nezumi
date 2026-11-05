@@ -79,7 +79,7 @@ export const M11_MISSION: MissionDef = {
       region: 'pachinko',
       after: [M11.crawl],
     },
-    { id: M11.exit, type: 'reach', text: 'Leave by the back exit, past the corridor camera', hint: 'Time its sweep, or gnaw its cable', anchor: 'back_exit', radius: 0.45, region: 'pachinko', after: [M11.box] },
+    { id: M11.exit, type: 'reach', text: 'Leave by the back exit, past the corridor camera', hint: 'Time its sweep, or bite through its cable', anchor: 'back_exit', radius: 0.45, region: 'pachinko', after: [M11.box] },
     { id: M11.end, type: 'talk', text: 'Listen to Ginko', dialogue: FINALE_ID, auto: true, region: 'pachinko', after: [M11.exit] },
   ],
   checkpoints: [

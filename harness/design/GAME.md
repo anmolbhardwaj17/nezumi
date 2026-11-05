@@ -49,7 +49,7 @@ Den (hub between missions: talk, cook, shop, upgrade) -> mission briefing (Ginko
 | Climb | On tagged surfaces only: cloth, towels, cables, poles, broom handles, pipes, rough wood, rope. Circle around poles. Climbable surfaces read visually (fibrous/grippy). |
 | Squeeze | Through tagged gaps under doors, between boxes, into pipes. Humans and cats cannot follow. Big rats cannot fit some gaps. |
 | Carry | One item in the mouth (capsule, ingredient, coin). Carrying slows you and disables squeeze for bulky items. |
-| Gnaw | Hold to chew rope, string, wire, bags, paper. Makes noise in pulses. |
+| Gnaw (players see "Chew") | Hold to chew rope, string, wire, bags, paper, cardboard, wood. Makes noise in pulses. Letting go keeps the progress. The prompt says the result ("Free Kobu", "Chew through the rope", "Bite the wire"), never "Gnaw", with a ring on the key that shows the binding's state. The action follows the material (P6-051): rope or string tugging bites with head shakes and fibres, wire or plastic side on grinding with sparks and chips, wood or cardboard chips ripped off. A rat held by what is chewed reacts, the binding gives in steps, and the release is a beat: it tears free, comes to Haru and thanks her. |
 | Push / knock | Push small objects; knock items off ledges to make noise (distraction). |
 | Hide | In hide spots: under cloth, in bags, in shoe, behind cans. Hidden = not visible unless searched directly. |
 | Squeak (lure) | Short noise you control to pull a guard's attention to a spot. Cooldown. |
@@ -272,7 +272,7 @@ Every mission has: 1 to 4 checkpoints (P4-058 audit: one before each hard part, 
 - Carried item icon; capsule icon when carrying a message.
 - Active dish buff icon with timer if timed.
 - Cheese counter on pickup (fades).
-- Interact prompts in world space ("[E] Gnaw").
+- Interact prompts in world space ("[F] Chew through the rope").
 - Dialogue: bottom subtitle box with speaker name and portrait; voice plays if file exists.
 - Minimap: off by default, optional simple top-down outline for large regions.
 - Pause menu: resume, restart from checkpoint, settings, quit to den.

@@ -2154,6 +2154,40 @@ The world side of the Gonzo fight (the boss brain reads its events; P5-028). Lev
 
 
 
+### Gnaw rework: plain prompts, chew sets, bindings, the rescue beat (P6-051)
+
+GAME.md "Player verbs" (Gnaw). Anmol 2026-11-05: "i dont even know what gnaw even means" and "it didnt feel like i was helping". M07's Kobu rescue is the reference case. A gnawable's time, reach, noise and bus events are unchanged, so AI and mission flow read what they read before; everything here is what the player sees and hears, plus the release beat. One system: a Chapter 5 cage's lock string is a `Gnawable` with `kind: 'string'`, `rescue` and a `lineBinding`.
+
+Audit of every gnaw (2026-11-05). Built:
+
+| Target (id) | Mission, region | What it frees or opens | Prompt before | Prompt now | Animation before | Animation now |
+|---|---|---|---|---|---|---|
+| Glue trap paper (`m07_paper`, paper) | M07, ramen_kitchen | Frees Kobu; mission `kobu_freed` | Gnaw | Free Kobu | generic sit up loop | chip, low; rescue beat |
+| Cage trigger string (`m07_string`, string) | M07, ramen_kitchen | Disarms the cage over the drain | Gnaw | Chew through the string | generic | fibre, mid; the string thins in steps |
+| CCTV cable (`<camera>_cable`, wire) | M11, koban and kujo_facility cameras | That camera off for the run | Gnaw | Bite the camera cable | generic | hard, low; sparks |
+| Page in Mori's notebook (`mori_page`, paper, delicate) | M26, sento | Page comes free, or torn | Gnaw | Ease the page out | generic | chip, low; tap, two bar meter kept |
+| Neon sign stay (`neon_stay`, wire) | M30, rooftops | The sign tilts onto Shiro | Gnaw | Bite through the stay | generic | hard; sparks |
+| Camera feed cable (`koban_feed_cable`, wire) | M35, koban | Every hall camera blind | Gnaw | Bite the feed cable | generic | hard; sparks |
+| Gate rope (`gate_rope`, rope) | test_course (debug) | The gate drops | Gnaw | Chew through the rope | generic | fibre, mid |
+| Pages (`page_a`, `page_b`, paper, delicate) | move_course (debug) | Slow gnaw station | Gnaw | Ease the page out | generic | chip, low |
+
+In dialogue only so far (to build with these kits): M29 live cables (Denki), M39 three ropes, M44 and CH5 three wires in the security office, the third opens every cage, M46 lock strings of rope and wax, M49 three bolts, M43 and M44 prisoners. Instruction lines of built missions now say chew, bite or ease (M07_090, M07_100, M07_150, M26_110, M30_160, M35_090); Haru's banter keeps the word (M11_280, M30_170, M35_100).
+
+| Module | What it does |
+|---|---|
+| `src/systems/gnawSets.ts` | Pure table. `GNAW_SETS` fibre (rope, string: tug bites, 0.3 s), hard (wire, plastic: side on grind, 0.14 s, body turned off the line), chip (wood, cardboard, paper, bag: rip and spit, 0.24 s), each with sound, particles and state words; `GNAW_MOUTH` (where each clip puts the mouth, tested against the clip), `gnawHeight` (low under 3 cm over the feet, else mid), `gnawStand` (the drawn spot), `gnawStage` (0 to 3 at 1/3, 2/3, 1), `gnawPrompt` (`Gnawable.prompt` or the material's words; never "Gnaw"), `RELEASE_BEAT`. Tests `gnawSets.test.ts`. |
+| `src/systems/gnaw.ts` | `Gnawable` gains `prompt`, `onStage`, `rescue` (`GnawRescue`: `who`, `beat`), kinds `plastic`, `wood`. Progress keeps on letting go, as before. |
+| `src/actors/rat/clips/library.ts` | `gnaw_<set>_<low or mid>` loops (`CHEW_LOW` head down over a thing on the floor, paws pinning; `CHEW_MID` curled over a line, paws under the chin), `gnaw_snap` (additive toss when it gives), `gnaw_release` (sat back, the look at free), `trapped_strain`, `trapped_jolt`, `rescue_slip`, `rescue_nuzzle`. |
+| `src/actors/player/player.ts`, `playerMode.ts` | `chewStart`, `chewEnd`, `runGnaw`: the set's clip, the body drawn to `gnawStand` by the wheel draw (`stepWheelTurn`), `gnaw:stage`, `gnaw:rescue` (`rescueEvent`), the release beat (`gnawBeat`, `ModeSense.gnawBeat`: the verb holds, no input, she looks at the rat by `VerbContext.ratPos`, the guide camera), `gnawRing`, `chewing`, debug `region('gnaw')`. |
+| `src/world/gnawBinding.ts` | `GnawBindingView`: `lineBinding` (rope, string, wire: the neck thins, fibres or copper strands stand out, the ends whip back and rest on the floor), `boardBinding` (a door held by a strip over its seam: a jagged gap opens, the door swings). |
+| `src/missions/m07/traps.ts` | `GlueTrapKit`: tear lines, a strip that peels in steps and folds over on the release, the dark gap (`setStage`, `step`, `setFreed`). `CageKit.setStage`: the string thins. |
+| `src/actors/ai/rescueBeat.ts`, `escort.ts` | Pure path of the release (`rescuePath`, `rescuePhase`, `rescueAt`: slip, come, nuzzle), `RELEASE_CAM`, `rescueSide`, `rescueCameraYaw`. `Escort.onRescue` on `gnaw:rescue`: heaves (`trapped_strain`) while the teeth work, jolts and squeaks at each step, his face turns scared, surprised, laugh; tears free, comes to her side, nuzzles; his follower starts from there. `EscortInfo.rescue`. Tests `rescueBeat.test.ts`. |
+| `src/ui/hud/gnawRing.ts` | The chew ring round the prompt's key (a tick at each step, also after letting go) and the state word over the pill. `HudPlayer.gnawRing`, `describe().chewRing`. The goal ring hides while `HudPlayer.chewing`. |
+| `src/fx/fxKit.ts`, `gameplayFx.ts` | `gnawFibres`, `gnawSparks` (a calm version with no flash), `gnawChips`, `gnawSnapBurst` (recipe `gnaw_snap`, on `gnaw:done`). |
+| `src/audio/foley.ts`, `placeholders.ts` | Foley bases `sfx_rat_gnaw_tug`, `_grind`, `_rip` (takes a, b, c) at the set's rhythm; one shots `sfx_trapped_struggle`, `sfx_rescue_nuzzle`. |
+| `src/actors/player/cameraRig.ts` | `guideFrame.close` (an arm to ease to) and `rate` (the swing): the release beat's close two shot. |
+| `src/world/regions/gnaw_lab.ts` | Debug region: rope, wire, carton door, Kobu tied to a stake. Scenarios `gnaw_lab`, `region_leak_gnaw_lab`, `m07_kobu_rescue` (game camera), `m07_kobu_rescue_side` (`gnaw_lab.js`, `m07_kobu_rescue.js`). |
+
 ### Haru turns a valve wheel (P5-096)
 
 Looks only. A hold on an interactable with `turn` (`Interactable.turn`: the wheel's hub and the flat normal of its face; the arena's valves set it) plays `wheel_turn` (`clips/library.ts`, a 1.2 s loop: a high rear, both forepaws hooked over the wheel's low rim by the plant solver's per side `frontAt` and `frontPitch`, paw over paw, the head turned left and up past the rim at the hub so the snout stays clear of the spokes). The clip is posed on `WHEEL_TURN` (hub 0.2 m up, rim 0.1 m, the wheel's plane 0.03 m ahead of the feet), which must match the arena's `VALVE` (`valveWheel.test.ts`). The player (`stepWheelTurn`, `WHEEL_DRAW`) draws the body from the feet to that spot in front of the wheel, facing it (0.8 m/s with the gait stepping, at least 0.2 s), and hops it back over 0.25 s after the hold; the capsule, the feet the camera follows and the hold's move cancel never move, and the nose stop's fresh push back is off while drawn. Checks: `clipProbe.test.ts` (`pawsOnRim`, the `wheel` prop shape in `probe.ts`: a paw on the rim every frame, head 3 mm and trunk 2 mm off the rim, spokes and hub), `wheelTurn.test.ts` (the drawn spot and the way back), scenarios `rat_seq_wheel_turn` (the rat lab's `wheel` prop) and `valve_turn_seq` (valve A in the arena, side and three quarter stills, sheet `sheet_valve_turn`).

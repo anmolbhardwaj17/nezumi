@@ -145,7 +145,15 @@ export interface GameEvents {
   /** P5-055: `pos` (the bite point) and `kind` (what is gnawed) on the pulses, for the gnaw chips (render only). */
   'gnaw:progress': { id: string; progress: number; tear?: number; pos?: Vec3Tuple; kind?: string };
   /** `torn`: P4-004, a delicate gnawable came free torn (its tear meter filled first). */
-  'gnaw:done': { id: string; torn?: boolean };
+  /** P6-051: `pos` and `kind` for the snap burst (render only). */
+  'gnaw:done': { id: string; torn?: boolean; pos?: Vec3Tuple; kind?: string };
+  /** P6-051: the binding weakened a step (1, 2; the chew set's words in `word`). */
+  'gnaw:stage': { id: string; stage: number; kind: string; word: string; pos: Vec3Tuple };
+  /**
+   * P6-051: a rescue gnaw for the rat it holds (`Gnawable.rescue`): the teeth start (`chew`) and stop (`pause`), the binding
+   * weakens (`stage`), it comes free (`release`, `beat` seconds of the release beat, `by` Haru's feet and `yaw`).
+   */
+  'gnaw:rescue': { who: string; id: string; phase: 'chew' | 'pause' | 'stage' | 'release'; stage: number; by: Vec3Tuple; yaw: number; beat?: number };
   /** P4-004 slow gnaw: a delicate gnawable's tear meter filled: it tore at `progress` (it still completes, `gnaw:done` follows). */
   'gnaw:torn': { id: string; progress: number };
   /** Stamina ran out (sprint is locked until it recovers) or recovered. The HUD arc reads `PlayerSnapshot.stamina` every frame. */

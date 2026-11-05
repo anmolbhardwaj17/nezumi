@@ -510,6 +510,10 @@ export function foleySpec(id: string, surface?: string): FoleySpec {
   if (bare === 'sfx_rat_balance') return { kind: 'balance', timbre: surface ? fromSurface : 'metal', wet: false, variant };
   if (bare === 'sfx_rat_wade_water') return { kind: 'wade', timbre: 'splash', wet: true, variant };
   if (bare === 'sfx_rat_gnaw_bite') return { kind: 'gnaw', timbre: 'wood', wet: false, variant };
+  // P6-051: the chew sets: a fibrous tug, a metal grind, a chip ripped off.
+  if (bare === 'sfx_rat_gnaw_tug') return { kind: 'gnaw', timbre: 'cloth', wet: false, variant };
+  if (bare === 'sfx_rat_gnaw_grind') return { kind: 'gnaw', timbre: 'metal', wet: false, variant };
+  if (bare === 'sfx_rat_gnaw_rip') return { kind: 'gnaw', timbre: 'cardboard', wet: false, variant };
   return { kind: 'rustle', timbre: 'cloth', wet: false, variant };
 }
 
@@ -650,9 +654,21 @@ export function synthFoley(spec: FoleySpec, rate = FOLEY_RATE): Float32Array {
       contact(x, 'splash', 0.05, 0.5, p * 1.2, rate, r);
       break;
     case 'gnaw':
-      // A rasp: incisors scraping in short bursts, low and dry.
-      for (let k = 0; k < 4; k++) addNoise(x, 0.003 + k * 0.02, 0.7, 0.004, 450, 1700, rate, r, 0.015);
-      addRing(x, 0.003, 700 * p, 0.15, 0.01, rate);
+      // A rasp: incisors scraping in short bursts, low and dry. P6-051: a tug drags soft and low, a grind rings thin and
+      // quick, a rip is one torn burst.
+      if (t === 'cloth') {
+        addNoise(x, 0.004, 0.8, 0.03, 220, 1100, rate, r, 0.06, true);
+        addNoise(x, 0.05, 0.4, 0.01, 300, 900, rate, r, 0.02);
+      } else if (t === 'metal') {
+        for (let k = 0; k < 5; k++) addNoise(x, 0.004 + k * 0.012, 0.55, 0.005, 550, 1350, rate, r, 0.008);
+        addRing(x, 0.005, 800 * p, 0.08, 0.012, rate);
+      } else if (t === 'cardboard') {
+        addNoise(x, 0.004, 0.9, 0.012, 500, 2300, rate, r, 0.05, true);
+        addRing(x, 0.003, 500 * p, 0.12, 0.012, rate);
+      } else {
+        for (let k = 0; k < 4; k++) addNoise(x, 0.003 + k * 0.02, 0.7, 0.004, 450, 1700, rate, r, 0.015);
+        addRing(x, 0.003, 700 * p, 0.15, 0.01, rate);
+      }
       break;
     case 'rustle':
       addNoise(x, 0.005, 0.8, 0.05, 150, 900, rate, r, 0.19, true);

@@ -42,7 +42,7 @@ try {
 
   // ---- A. Keyboard: taps.
   D.respawn('s_gnaw');
-  await until('the Gnaw prompt over page_a', () => hud().prompt && /Gnaw/.test(hud().prompt) && player().focus === 'gnaw:page_a', 5);
+  await until('the Gnaw prompt over page_a', () => hud().prompt && /Ease the page out/.test(hud().prompt) && player().focus === 'gnaw:page_a', 5);
   const glyphA = hud().promptGlyph;
   const meter0 = hud().gnawMeter;
   note(`prompt ${hud().prompt} glyph ${JSON.stringify(glyphA)} meter ${JSON.stringify(meter0)}`);

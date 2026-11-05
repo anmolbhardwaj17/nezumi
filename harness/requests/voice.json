@@ -2173,18 +2173,26 @@
     {
       "id": "vo_M07_090",
       "speaker": "ginko",
-      "text": "Gnaw the backing, not the glue. He will pull free.",
+      "text": "Chew through the paper, not the glue. He will pull free.",
       "direction": "calm, teacherly",
       "mission": "M07",
-      "updated": "2026-10-07T12:48:45.150Z"
+      "updated": "2026-11-05T13:08:51.288Z",
+      "redo": {
+        "at": "2026-11-05T13:08:51.293Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M07_100",
       "speaker": "ginko",
-      "text": "Gnawing is loud. Stop when the cook turns around.",
+      "text": "Chewing is loud. Stop when the cook turns around.",
       "direction": "low, urgent",
       "mission": "M07",
-      "updated": "2026-10-07T12:48:45.187Z"
+      "updated": "2026-11-05T13:08:51.380Z",
+      "redo": {
+        "at": "2026-11-05T13:08:51.380Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M07_110",
@@ -2221,10 +2229,14 @@
     {
       "id": "vo_M07_150",
       "speaker": "ginko",
-      "text": "Gnaw the string. Then it cannot snap shut.",
+      "text": "Chew through the string. Then it cannot snap shut.",
       "direction": "dry",
       "mission": "M07",
-      "updated": "2026-10-07T12:48:45.370Z"
+      "updated": "2026-11-05T13:08:51.425Z",
+      "redo": {
+        "at": "2026-11-05T13:08:51.426Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M07_160",
@@ -7293,12 +7305,12 @@
     {
       "id": "vo_M26_110",
       "speaker": "ginko",
-      "text": "Gnaw slowly. Watch the tear meter. Fast gnawing fills it and the page rips.",
+      "text": "Ease it out slowly. Watch the tear meter. Fast chewing fills it and the page rips.",
       "direction": "teacherly, slow gnaw hint",
       "mission": "M26",
-      "updated": "2026-10-21T16:12:43.838Z",
+      "updated": "2026-11-05T13:34:18.815Z",
       "redo": {
-        "at": "2026-10-21T16:12:43.839Z",
+        "at": "2026-11-05T13:34:18.815Z",
         "note": "line text changed"
       }
     },
@@ -8305,10 +8317,14 @@
     {
       "id": "vo_M30_160",
       "speaker": "ginko",
-      "text": "Billboard catwalk. Lure him out, then gnaw the sign's cable.",
+      "text": "Billboard catwalk. Lure him out, then bite through the sign's cable.",
       "direction": "urgent",
       "mission": "M30",
-      "updated": "2026-10-08T19:09:17.587Z"
+      "updated": "2026-11-05T13:34:18.849Z",
+      "redo": {
+        "at": "2026-11-05T13:34:18.849Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M30_170",
@@ -10348,10 +10364,14 @@
     {
       "id": "vo_M35_090",
       "speaker": "ginko",
-      "text": "There. Follow the cable to the camera room. Gnaw it. All three go dark.",
+      "text": "There. Follow the cable to the camera room. Bite through it. All three go dark.",
       "direction": "calm",
       "mission": "M35",
-      "updated": "2026-10-29T11:06:36.958Z"
+      "updated": "2026-11-05T13:34:18.882Z",
+      "redo": {
+        "at": "2026-11-05T13:34:18.882Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M35_100",
@@ -19443,6 +19463,30 @@
       "direction": "squeaky, puffing, sheepish",
       "mission": "M41",
       "updated": "2026-11-05T07:47:25.512Z"
+    },
+    {
+      "id": "vo_M07_095",
+      "speaker": "ginko",
+      "text": "Hold your teeth on it. Let go when you must. What you chewed stays chewed.",
+      "direction": "calm, teacherly, explains the chew once",
+      "mission": "M07",
+      "updated": "2026-11-05T13:08:51.337Z"
+    },
+    {
+      "id": "vo_M07_112",
+      "speaker": "kobu",
+      "text": "It moved! I felt it move!",
+      "direction": "a squeak of hope, whispering too loud",
+      "mission": "M07",
+      "updated": "2026-11-05T13:08:51.468Z"
+    },
+    {
+      "id": "vo_M07_114",
+      "speaker": "kobu",
+      "text": "Nearly! My foot is coming! Keep going!",
+      "direction": "straining, breathless",
+      "mission": "M07",
+      "updated": "2026-11-05T13:08:51.512Z"
     }
   ]
 }

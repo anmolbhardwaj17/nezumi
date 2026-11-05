@@ -27,40 +27,110 @@ function twine(a: THREE.Vector3, b: THREE.Vector3, mat: THREE.Material): THREE.M
   return m;
 }
 
-/** Kobu's glue trap: the library prefab and a paper flap at the bite (south edge) that peels up with the gnawing. */
+/** The flap's stand by the binding's step (rad) and how far the tear lines run north from the edge (m, of `TEAR_LEN`). */
+const FLAP_UP = [0, 0.42, 0.85, 2.9] as const;
+const FLAP = { w: 0.11, d: 0.052 } as const;
+/** P6-051: the tear runs to Kobu's near feet (his flank is 6 cm in from the edge). */
+const TEAR_LEN = 0.058;
+const TEAR_K = [0, 0.45, 0.85, 1] as const;
+
+/**
+ * Kobu's glue trap: the library prefab and the paper under his near feet, cut free in steps as Haru chews (P6-051): two tear
+ * lines run in from the south edge, the strip between them peels up toward Haru, and on the release it folds right over onto
+ * the floor with the dark gap showing where it was, so the way out is there to see.
+ */
 export class GlueTrapKit {
   readonly object = new THREE.Group();
   private readonly kit = new PropKit();
   private readonly flap: THREE.Mesh;
   private readonly flapMat: THREE.MeshStandardMaterial;
+  private readonly glueMat: THREE.MeshStandardMaterial;
+  private readonly tearMat: THREE.MeshStandardMaterial;
+  private readonly tears: THREE.Mesh[] = [];
+  private readonly gap: THREE.Mesh;
+  private readonly geos: THREE.BufferGeometry[] = [];
+  private angle = 0;
+  private want = 0;
 
   constructor(at: Vec3Tuple, depth: number) {
     this.object.name = 'm07_glue_trap';
     this.object.add(this.kit.object('glue_trap'));
-    // The flap: a strip of the cardboard backing along the south edge, hinged on the edge, folding up as it is chewed loose.
+    // The flap: a strip of the cardboard backing along the south edge, hinged on the edge, folding up as it is chewed loose;
+    // glue on its under side. The hinge is the south edge, so it folds toward Haru.
     this.flapMat = new THREE.MeshStandardMaterial({ color: 0xe9dcc0, roughness: 0.9 });
-    const geo = new THREE.BoxGeometry(0.07, 0.003, 0.03);
-    geo.translate(0, 0.0015, -0.015);
+    this.glueMat = new THREE.MeshStandardMaterial({ color: 0xc4ae68, roughness: 0.55 });
+    this.tearMat = new THREE.MeshStandardMaterial({ color: 0x241a10, roughness: 1 });
+    const geo = new THREE.BoxGeometry(FLAP.w, 0.003, FLAP.d);
+    geo.translate(0, 0.0015, -FLAP.d / 2);
+    const under = new THREE.BoxGeometry(FLAP.w - 0.004, 0.001, FLAP.d - 0.004);
+    under.translate(0, -0.0002, -FLAP.d / 2);
     this.flap = new THREE.Mesh(geo, this.flapMat);
-    this.flap.position.set(0, 0.004, depth / 2);
+    this.flap.add(new THREE.Mesh(under, this.glueMat));
+    this.flap.position.set(0, 0.0145, depth / 2 - 0.004);
     this.flap.visible = false;
     this.object.add(this.flap);
+    // The gap the strip leaves: the bare floor, dark, in the glue's face.
+    const gapGeo = new THREE.BoxGeometry(FLAP.w - 0.006, 0.0006, FLAP.d - 0.008);
+    this.gap = new THREE.Mesh(gapGeo, this.tearMat);
+    this.gap.position.set(0, 0.0146, depth / 2 - 0.004 - FLAP.d / 2);
+    this.gap.visible = false;
+    this.object.add(this.gap);
+    // The two tear lines, scaled along z by the step.
+    const tearGeo = new THREE.BoxGeometry(0.0024, 0.0008, 1);
+    tearGeo.translate(0, 0, -0.5);
+    for (const sx of [-1, 1]) {
+      const t = new THREE.Mesh(tearGeo, this.tearMat);
+      t.position.set(sx * (FLAP.w / 2 + 0.001), 0.0148, depth / 2 - 0.004);
+      t.visible = false;
+      this.tears.push(t);
+      this.object.add(t);
+    }
+    this.geos.push(geo, under, gapGeo, tearGeo);
     this.object.position.set(...at);
     this.object.updateMatrixWorld(true);
     installOccluderDither(this.object);
   }
 
-  /** 0..1 of the paper chewed through: the flap shows from the first bite and stands up to about 60 degrees. */
+  /** The paper's step (`gnawStage`, 3 through): the tears run in and the strip peels; `step` eases it there. */
+  setStage(stage: number): void {
+    const s = Math.min(3, Math.max(0, stage));
+    this.want = FLAP_UP[s] as number;
+    const k = TEAR_K[s] as number;
+    for (const t of this.tears) {
+      t.visible = k > 0;
+      t.scale.z = Math.max(0.001, k * TEAR_LEN);
+    }
+    this.gap.visible = s >= 2;
+    this.gap.scale.z = s >= 3 ? 1 : 0.6;
+  }
+
+  /** 0..1 of the paper chewed through between steps: a bite shows at once (a small lift from the first bite). */
   setTorn(k: number): void {
     const t = Math.min(1, Math.max(0, k));
     this.flap.visible = t > 0.02;
-    this.flap.rotation.x = -t * 1.05;
+    if (this.want < (FLAP_UP[2] as number)) this.want = Math.max(this.want, t * (FLAP_UP[2] as number) * 0.9);
+  }
+
+  /** Eases the flap to its step (a sim or render step, s). */
+  step(dt: number): void {
+    this.angle += (this.want - this.angle) * (1 - Math.exp(-14 * dt));
+    this.flap.rotation.x = this.angle;
+  }
+
+  /** Straight to the end (a restart after the release). */
+  setFreed(): void {
+    this.setStage(3);
+    this.flap.visible = true;
+    this.angle = this.want;
+    this.flap.rotation.x = this.angle;
   }
 
   dispose(): void {
     this.object.removeFromParent();
-    this.flap.geometry.dispose();
+    for (const g of this.geos) g.dispose();
     this.flapMat.dispose();
+    this.glueMat.dispose();
+    this.tearMat.dispose();
     this.kit.dispose();
   }
 }
@@ -155,6 +225,12 @@ export class CageKit {
     this.object.position.set(...at);
     this.object.updateMatrixWorld(true);
     installOccluderDither(this.object);
+  }
+
+  /** P6-051: the string thins in steps where the teeth work (`gnawStage`). */
+  setStage(stage: number): void {
+    const k = stage >= 2 ? 0.34 : stage === 1 ? 0.66 : 1;
+    this.down.scale.set(k, 1, k);
   }
 
   /** The string chewed through: the door stays up, the trigger pulls nothing. */

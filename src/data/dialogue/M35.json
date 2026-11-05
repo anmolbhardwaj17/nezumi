@@ -160,7 +160,7 @@
         {
           "id": "M35_090",
           "speaker": "ginko",
-          "text": "There. Follow the cable to the camera room. Gnaw it. All three go dark.",
+          "text": "There. Follow the cable to the camera room. Bite through it. All three go dark.",
           "emotion": "dry",
           "trigger": "event:feed_cable",
           "voice": "vo_M35_090",

@@ -100,7 +100,7 @@ export class SecurityCamera {
     this.cone.object.name = `cctv_cone:${spec.id}`;
     this.cone.place(this.base[0], this.base[1], this.base[2]);
     const cableId = `${spec.id}_cable`;
-    this.gnawable = { id: cableId, kind: 'wire', pos: this.layout.bite, time: spec.cable.time, reach: CCTV.gnawReach, onDone: () => this.turnOff('gnawed') };
+    this.gnawable = { id: cableId, kind: 'wire', prompt: 'Bite the camera cable', pos: this.layout.bite, time: spec.cable.time, reach: CCTV.gnawReach, onDone: () => this.turnOff('gnawed') };
     this.offs.push(
       bus.on('gnaw:progress', (e) => {
         if (e.id !== cableId || this.stateNow === 'off') return;

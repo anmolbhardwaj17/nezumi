@@ -103,7 +103,7 @@ describe('gnaw', () => {
     expect(findGnawable([rope], none, [0, 0, 5.9])).toBe(rope);
     expect(findGnawable([rope], none, [0, 0, 5.5])).toBeNull();
     expect(findGnawable([rope], none, [0, 0.5, 5.9])).toBeNull();
-    expect(findGnawable([rope], new Map([['rope', { amount: 1, sincePulse: 0, done: true, tear: 0, torn: false }]]), [0, 0, 5.9])).toBeNull();
+    expect(findGnawable([rope], new Map([['rope', { amount: 1, sincePulse: 0, done: true, tear: 0, torn: false, stage: 3 }]]), [0, 0, 5.9])).toBeNull();
   });
 
   it('fills in `time` seconds, pulses noise, and finishes once', () => {

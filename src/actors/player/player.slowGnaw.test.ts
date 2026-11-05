@@ -81,7 +81,7 @@ describe('slow gnaw on the move_course pages (P4-004)', () => {
       r.tick(24);
     }
     const done = r.events.find((e) => e.type === 'gnaw:done');
-    expect(done?.e).toEqual({ id: 'page_a', torn: false });
+    expect(done?.e).toMatchObject({ id: 'page_a', torn: false });
     expect(r.events.some((e) => e.type === 'gnaw:torn')).toBe(false);
     expect(maxTear).toBeLessThan(0.3);
     // The pulses are quiet: x0.5 of a plain gnaw on the plank's wood.
@@ -98,7 +98,7 @@ describe('slow gnaw on the move_course pages (P4-004)', () => {
     const torn = r.events.find((e) => e.type === 'gnaw:torn');
     const done = r.events.find((e) => e.type === 'gnaw:done');
     expect(torn?.e).toMatchObject({ id: 'page_b' });
-    expect(done?.e).toEqual({ id: 'page_b', torn: true });
+    expect(done?.e).toMatchObject({ id: 'page_b', torn: true });
     expect(done!.step).toBe(torn!.step);
     const firstProgress = r.events.find((e) => e.type === 'gnaw:progress')!;
     expect((torn!.step - firstProgress.step) / 60).toBeLessThan(2.1);

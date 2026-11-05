@@ -10,6 +10,8 @@ import { COSMETIC_MAKERS, RatAnimator, RatModel, type ClimbSurface, type RatMoti
 import { ClimbSurfaceDriver } from '../rat/spine/climbProfile';
 import type { GroundFn } from '../rat/feet';
 import type { PlayerView } from './guard';
+import { rescueAt, rescuePath, rescuePhase, type RescuePath } from './rescueBeat';
+import { RELEASE_BEAT } from '../../systems/gnawSets';
 import { EscortFollower, type EscortBark, type EscortState, type FollowerOut, type LeaderFrame, type TrailSample } from './follower';
 import type { Movement } from './tuning';
 import { SkinnedOccluder, type ActorOccluder } from '../../render/actorOccluders';
@@ -102,6 +104,8 @@ export interface EscortInfo {
   speed: number;
   hidden: boolean;
   stuck: boolean;
+  /** P6-051: a rescue gnaw: teeth on what holds him, the steps it gave, the release beat's part, his face. */
+  rescue?: { helped: boolean; stage: number; phase: string | null; face: string };
   light: number;
   /** The verbs he replayed, in order (repeats folded), the last 64. */
   verbs: string[];
@@ -148,7 +152,7 @@ export class EscortSystem {
   private squeaks = 0;
   private spotted = 0;
   private haruScale = 1;
-  private scaredFace = false;
+  private facePreset = 'neutral';
   private readonly squeakSfx: EscortSqueakSfx;
   /**
    * P5-023: an act drawn over the replayed verb by an outside owner (Ginko): `rattle` works the head down at a tin lid (the
@@ -160,6 +164,13 @@ export class EscortSystem {
   /** P3-016: sat up on its haunches (a pup told to wait): the `sit_up` clip. */
   private sitting = false;
   private sitShown = false;
+  /** P6-051: Haru's teeth are on what holds him: he heaves against it (`trapped_strain`) and watches her. */
+  private helped = false;
+  private strainShown = false;
+  /** P6-051: the binding has given this many steps: the face turns from scared to hoping. */
+  private helpStage = 0;
+  /** P6-051: the release beat: time into it, his path to Haru's side, the heading he started on, the nuzzle shown. */
+  private rescue: { t: number; path: RescuePath; yaw0: number; nuzzle: boolean } | null = null;
 
   constructor(
     spec: EscortSpec,
@@ -224,7 +235,56 @@ export class EscortSystem {
           if (this.follower.barkNow('spotted')) this.say('spotted');
         }
       }),
+      env.bus.on('gnaw:rescue', (e) => {
+        if (e.who === this.id) this.onRescue(e);
+      }),
     );
+  }
+
+  /** P6-051: someone is chewing what holds him. He heaves with it, feels each step give, and tears free on the release. */
+  private onRescue(e: GameEvents['gnaw:rescue']): void {
+    const at: Vec3Tuple = [this.cur[0], this.cur[1] + 0.05, this.cur[2]];
+    if (e.phase === 'chew') this.helped = true;
+    else if (e.phase === 'pause') this.helped = false;
+    else if (e.phase === 'stage') {
+      this.helpStage = e.stage;
+      this.anim.clips.play('trapped_jolt');
+      this.env.bus.emit('sfx:play', { id: this.squeakSfx, pos: at });
+      this.env.bus.emit('sfx:play', { id: 'sfx_trapped_struggle', pos: at, gain: 0.6 });
+    } else {
+      this.helped = false;
+      this.helpStage = 3;
+      this.free();
+      this.follower.quietStart();
+      this.anim.clips.play('rescue_slip');
+      this.env.bus.emit('sfx:play', { id: 'sfx_trapped_struggle', pos: at });
+      this.rescue = { t: 0, path: rescuePath(this.cur, e.by, e.yaw, e.beat ?? RELEASE_BEAT.seconds, this.curYaw), yaw0: this.curYaw, nuzzle: false };
+    }
+  }
+
+  /** P6-051: one step of the release beat: he goes to Haru's side and nuzzles; at its end his follower starts from there. */
+  private stepRescue(dt: number): void {
+    const r = this.rescue;
+    if (!r) return;
+    r.t += dt;
+    const phase = rescuePhase(r.path, r.t);
+    const at = rescueAt(r.path, r.t, r.yaw0);
+    // `apply` has just written the follower's own spot, which is still where he was held: the path's spot wins, also on the
+    // last step, where his follower takes over from it.
+    this.cur = at.pos;
+    this.curYaw = at.yaw;
+    if (phase === 'done') {
+      this.rescue = null;
+      this.anim.clips.stop('rescue_nuzzle');
+      this.follower.start(at.pos, at.yaw, this.env.leader()?.pos ?? null);
+      this.follower.quietStart();
+      return;
+    }
+    if (phase === 'nuzzle' && !r.nuzzle) {
+      r.nuzzle = true;
+      this.anim.clips.play('rescue_nuzzle');
+      this.env.bus.emit('sfx:play', { id: 'sfx_rescue_nuzzle', pos: [at.pos[0], at.pos[1] + 0.05, at.pos[2]] });
+    }
   }
 
   get state(): EscortState {
@@ -292,6 +352,7 @@ export class EscortSystem {
     this.prevYaw = this.curYaw;
     this.cur = [...o.pos];
     this.curYaw = o.yaw;
+    this.stepRescue(dt);
     const dx = this.cur[0] - this.prev[0];
     const dy = this.cur[1] - this.prev[1];
     const dz = this.cur[2] - this.prev[2];
@@ -402,7 +463,14 @@ export class EscortSystem {
     this.looking = near;
     const ground = s.verb === 'walk' || s.verb === 'jump' || s.verb === 'balance';
     const stuck = this.follower.isStuck;
-    const cowering = (o.state === 'freeze' || stuck) && o.rate === 0 && s.verb === 'walk';
+    const cowering = (o.state === 'freeze' || stuck) && o.rate === 0 && s.verb === 'walk' && !this.rescue;
+    // P6-051: Haru chewing what holds him: he heaves against it instead of cowering.
+    const strain = this.helped && stuck;
+    if (strain !== this.strainShown) {
+      this.strainShown = strain;
+      if (strain) this.anim.clips.play('trapped_strain');
+      else this.anim.clips.stop('trapped_strain');
+    }
     const motion: RatMotion = {
       speed: this.speed,
       // Cowering stands on the plain idle (the cower pose goes on top), not on the low sneak crouch.
@@ -422,13 +490,15 @@ export class EscortSystem {
       fall: s.verb === 'jump' ? (pl?.fall ?? 0) : 0,
       // P2-030: frozen while Haru sneaks he cowers (hunched into a ball, ears flat), never the flat sneak crouch.
       // Stuck, the cower eases off and back in: a little pull against the glue every second or so.
-      cower: this.act === 'hurt' ? 0.85 : cowering ? (stuck ? 0.7 + 0.3 * Math.cos(this.anim.time * 5.2) : 1) : 0,
+      cower: this.act === 'hurt' ? 0.85 : cowering && !strain ? (stuck ? 0.7 + 0.3 * Math.cos(this.anim.time * 5.2) : 1) : 0,
     };
-    // Scared face while he cowers or is stuck in the glue; his own cheerful face otherwise.
-    const scared = o.state === 'freeze' || o.state === 'stuck' || this.act === 'hurt';
-    if (scared !== this.scaredFace) {
-      this.scaredFace = scared;
-      this.anim.face.setPreset(scared ? 'scared' : 'neutral');
+    // Scared face while he cowers or is stuck in the glue; his own cheerful face otherwise. P6-051: it turns to hope as the
+    // binding gives, and to joy in the release.
+    const scared = (o.state === 'freeze' || o.state === 'stuck' || this.act === 'hurt') && !this.rescue;
+    const face = this.rescue ? 'laugh' : scared ? (this.helpStage >= 1 && stuck ? 'surprised' : 'scared') : 'neutral';
+    if (face !== this.facePreset) {
+      this.facePreset = face;
+      this.anim.face.setPreset(face);
     }
     // P3-016: a pup told to wait sits up on its haunches once it has stopped.
     const sit = this.sitting && o.rate === 0 && s.verb === 'walk' && !stuck;
@@ -459,6 +529,8 @@ export class EscortSystem {
       speed: Number(this.speed.toFixed(3)),
       hidden: o?.hidden ?? false,
       stuck: this.follower.isStuck,
+      // P6-051: what the scenario reads of a rescue.
+      rescue: { helped: this.helped, stage: this.helpStage, phase: this.rescue ? rescuePhase(this.rescue.path, this.rescue.t) : null, face: this.facePreset },
       light: Number(this.light.level.toFixed(3)),
       verbs: [...this.verbs],
       segments: segs,

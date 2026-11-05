@@ -103,6 +103,11 @@ export interface MissionDef {
    */
   instructions?: Readonly<Record<string, readonly string[]>>;
   /**
+   * P6-051: dialogues the moment can overtake (advice while the teeth work, a held rat's reaction): the director may stop one
+   * mid line for something that is about now, so the runtime's no cut check (P2-129) leaves them out.
+   */
+  staleLines?: readonly string[];
+  /**
    * P2-172: places the script judges by itself (a `scripted` objective done by standing somewhere, M09's cover), declared for
    * the trigger audit (`src/missions/audit`, `node harness/bin/triggers.mjs`). Every scripted objective needs an entry; one
    * judged by state, not by a place ("hide until he gives up"), has `radius: null` and says so in `note`.

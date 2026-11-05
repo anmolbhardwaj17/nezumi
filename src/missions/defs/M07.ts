@@ -1,5 +1,5 @@
 import { COOK_SPAWN, DRAIN_GAP, FIND_RADIUS, HOME_HARU, M07, NEVER_SPOTTED, PAPER, SPOTTED_KEY, STRING } from '../m07/data';
-import { createM07Script, HOME_CUTSCENE, M07_INSTRUCTIONS, M07_LINE_OBJECTIVES } from '../m07/script';
+import { createM07Script, HOME_CUTSCENE, M07_INSTRUCTIONS, M07_LINE_OBJECTIVES, M07_STALE_LINES } from '../m07/script';
 import type { MissionDef } from '../runtime/def';
 
 /**
@@ -38,8 +38,8 @@ export const M07_MISSION: MissionDef = {
   objectives: [
     { id: M07.pipe, type: 'reach', text: 'Climb the pipe up to the ramen kitchen', anchor: 'floor_drain', radius: 0.35, region: 'ramen_kitchen' },
     { id: M07.find, type: 'scripted', text: "Find Kobu: follow his squeaks", hint: 'Listen: the squeaks come from where he is', marker: 'kobu_trap', region: 'ramen_kitchen', after: [M07.pipe] },
-    { id: M07.free, type: 'scripted', text: "Gnaw the glue trap's paper while the cook's back is turned", hint: 'Hold {gnaw} at the edge of the trap', marker: 'kobu_trap', region: 'ramen_kitchen', after: [M07.find] },
-    { id: M07.cage, type: 'scripted', text: "Gnaw the cage trap's string at its back end", hint: 'Stay out of the open door. Hold {gnaw} at the string', marker: 'm07_string', region: 'ramen_kitchen', after: [M07.free] },
+    { id: M07.free, type: 'scripted', text: "Free Kobu: chew the trap's paper while the cook's back is turned", hint: 'Hold {gnaw} at the edge of the trap', marker: 'kobu_trap', region: 'ramen_kitchen', after: [M07.find] },
+    { id: M07.cage, type: 'scripted', text: "Chew through the cage trap's string at its back end", hint: 'Stay out of the open door. Hold {gnaw} at the string', marker: 'm07_string', region: 'ramen_kitchen', after: [M07.free] },
     { id: M07.drain, type: 'reach', text: 'Take Kobu down the drain', hint: 'Walk, do not sneak: he freezes when you sneak', anchor: 'a_pipe_out', radius: 0.5, region: 'den', after: [M07.cage] },
     { id: M07.home, type: 'scripted', text: 'Bring Kobu home to the nest', hint: 'Go through the drawer slot', marker: 'spawn_nest', region: 'den', after: [M07.drain] },
     // P4-074: the homecoming scene at the nest (Miso and Ginko wait there, `cast`; Miso hugs Kobu).
@@ -56,8 +56,8 @@ export const M07_MISSION: MissionDef = {
   // P2-172: the places the script judges itself (the trigger audit, harness/bin/triggers.mjs).
   spots: [
     { objective: M07.find, region: 'ramen_kitchen', at: 'kobu_trap', radius: FIND_RADIUS, note: 'round the glue trap (kobu_trap), on the floor' },
-    { objective: M07.free, region: 'ramen_kitchen', radius: PAPER.reach, prompt: 'Gnaw', note: 'the gnaw on the trap paper' },
-    { objective: M07.cage, region: 'ramen_kitchen', radius: STRING.reach, prompt: 'Gnaw', note: 'the gnaw on the cage string' },
+    { objective: M07.free, region: 'ramen_kitchen', radius: PAPER.reach, prompt: 'Free Kobu', note: 'the chew on the trap paper' },
+    { objective: M07.cage, region: 'ramen_kitchen', radius: STRING.reach, prompt: 'Chew through the string', note: 'the chew on the cage string' },
     { objective: M07.home, region: 'den', at: 'spawn_nest', radius: HOME_HARU, note: 'at spawn_nest, Kobu within 0.7 m too' },
   ],
   // P4-074: Ginko's brief beside the kitchen pipe; Obaa Miso and Ginko wait at Haru's nest for the walk home and the scene.
@@ -73,6 +73,7 @@ export const M07_MISSION: MissionDef = {
   ],
   lines: M07_LINE_OBJECTIVES,
   instructions: M07_INSTRUCTIONS,
+  staleLines: M07_STALE_LINES,
   optional: { id: NEVER_SPOTTED, text: 'Kobu is never spotted', kind: 'custom', lostKey: SPOTTED_KEY },
   reward: 25,
   travelGate: (link, now) => {

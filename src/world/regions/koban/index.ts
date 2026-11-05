@@ -1368,6 +1368,7 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     {
       id: FEED_ID,
       kind: 'wire',
+      prompt: 'Bite the feed cable',
       pos: [FEED_BITE[0], FEED_BITE[1], FEED_BITE[2]],
       time: CCTV.gnawTime,
       reach: 0.22,

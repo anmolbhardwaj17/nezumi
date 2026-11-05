@@ -1171,6 +1171,7 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     {
       id: 'mori_page',
       kind: 'paper',
+      prompt: 'Ease the page out',
       delicate: true,
       pos: [...PAGE.pos],
       time: 4,
