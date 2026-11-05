@@ -2047,3 +2047,8 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-06 00:29 [P6-052] start (attempt 1): Step text pass: shorten goal lines and write Ginko tips for every playable step
 - 2026-11-06 00:41 [P6-052] done: Goal lines over 36 characters 68 of 129 to 0; method moved into hints (M23 escape, M26 lockers fixed); 133 Ginko tips with voice ids across 23 missions; M24 and M28 have no tips (Ginko not in the era). Self-check: missions and asset vitest 847 pass, 0 em dashes, step_hints script updated for the new M27 text.
 - 2026-11-06 00:41 [P7-157] added: Tips: speaker field for M24 and M28, spot check tips against scripts
+- 2026-11-06 01:05 [P6-053] added: beat_overlap fails: M02 m02_last first instruction 3.02 s after the objective
+- 2026-11-06 01:05 [P6-004] start (attempt 2): Feel: results screen that celebrates: tick-in rows, grade stamp, For S line, unlock card on Haru
+- 2026-11-06 01:05 [P6-053] start (attempt 1): beat_overlap fails: M02 m02_last first instruction 3.02 s after the objective
+- 2026-11-06 01:15 [P6-004] done: Results reveal: rows tick 0.12 s apart, cheese counts up, grade stamps with sting and shake, For S line, unlock cards with Haru turning or dish buff, rank card with Tetsu's line, reduced motion, two-press skip. Verifier PASS on 4c55081b: 5 scenarios ok, For S matches gradeRun, shots read, 4 results in a row no leak (one live context), M10 M41 ok; only beat_overlap red (P6-053, not this task). Real non-debug path only via scripted play.
+- 2026-11-06 01:15 [P7-158] added: Results polish: start reveal after card fade, portrait layout

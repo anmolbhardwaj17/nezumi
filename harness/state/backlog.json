@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-05T19:11:31.961Z",
+  "updated": "2026-11-05T19:45:51.161Z",
   "phases": [
     {
       "id": "P0",
@@ -14036,12 +14036,17 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
-      "attempts": 1,
-      "notes": [],
+      "status": "done",
+      "attempts": 2,
+      "notes": [
+        "Attempt counter shows 2 by an orchestrator slip (start run twice); it is the first attempt."
+      ],
       "created": "2026-10-30T10:42:36.562Z",
       "order": 90,
-      "started": "2026-11-05T18:43:05.246Z"
+      "started": "2026-11-05T19:35:37.496Z",
+      "done": "2026-11-05T19:45:51.044Z",
+      "summary": "Results reveal: rows tick 0.12 s apart, cheese counts up, grade stamps with sting and shake, For S line, unlock cards with Haru turning or dish buff, rank card with Tetsu's line, reduced motion, two-press skip. Verifier PASS on 4c55081b: 5 scenarios ok, For S matches gradeRun, shots read, 4 results in a row no leak (one live context), M10 M41 ok; only beat_overlap red (P6-053, not this task). Real non-debug path only via scripted play.",
+      "commit": "4c55081b"
     },
     {
       "id": "P6-005",
@@ -17473,6 +17478,37 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-05T19:11:31.961Z"
+    },
+    {
+      "id": "P6-053",
+      "phase": "P6",
+      "title": "beat_overlap fails: M02 m02_last first instruction 3.02 s after the objective",
+      "desc": "verify --quick is red on beat_overlap: M02 m02_last, first instruction M02_200 starts 3.02 s after the objective (limit 3 s, 2 other lines first). Fails on a clean worktree at 8954d9e6 without P6-004, repeats, so it is a real failure. Quick last passed at 8047d186 (P6-002), so the cause is in what landed after it: P6-052 (133 tips, goal text) is the first suspect; git diff 8047d186 8954d9e6 and find the true cause. Do not widen the 3 s limit to hide it: if the line order or a pace is wrong, fix it; a tip or goal change must not move a line. Accept: beat_overlap ok 3 of 3 (flakecheck --runs 3 --load 2) with the cause named; verify --quick OK.",
+      "accept": [],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "doing",
+      "attempts": 1,
+      "notes": [],
+      "created": "2026-11-05T19:35:37.405Z",
+      "started": "2026-11-05T19:35:58.782Z"
+    },
+    {
+      "id": "P7-158",
+      "phase": "P7",
+      "title": "Results polish: start reveal after card fade, portrait layout",
+      "desc": "From the P6-004 verifier: on the real end-beat path the card fades in over 450 ms while the first rows already tick, so start the reveal clock at fadeMs; scripted runs cannot see this, so test the real path. Portrait phone 390x844 with unlock cards squeezes the panel to 164 px and TIME collides with 0:00: stack the cards under the panel at portrait widths. Tetsu's rank portrait is about 60 px; rank lines need voice or chatter.",
+      "accept": [],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-05T19:45:51.161Z"
     }
   ]
 }
