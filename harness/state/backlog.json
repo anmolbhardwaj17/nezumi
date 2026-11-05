@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-05T02:52:06.417Z",
+  "updated": "2026-11-05T02:54:32.379Z",
   "phases": [
     {
       "id": "P0",
@@ -16189,12 +16189,15 @@
       "agent": "art-director",
       "priority": 2,
       "kind": "art",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-05T02:38:08.125Z",
       "order": 30,
-      "started": "2026-11-05T02:52:06.417Z"
+      "started": "2026-11-05T02:52:06.417Z",
+      "done": "2026-11-05T02:54:32.362Z",
+      "summary": "174 B-ch5 requests with final prompts and priorities; 24 side-only set to priority 3 with note 'side job, P7'; 9 added (tex_cage_frame_steel_grey, sfx_kujo_trap_clamp, sfx_prisoner_grabbed_squeal, sfx_valve_wheel_turn_squeal, sfx_gust_warning_howl_rise, sfx_boat_timer_tick, sfx_gangway_lift_clank, sfx_boat_pulls_away, sfx_thread_line_stamina_low); raid and facility first. Checked: requests parse. npm test asset sync checks need wiring (assets:sync, sfx recipes, assetwiring rows) in P6-011 or P6-010.",
+      "commit": "b89a9af5"
     },
     {
       "id": "P6-010",
