@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-05T09:10:30.087Z",
+  "updated": "2026-11-05T09:39:19.444Z",
   "phases": [
     {
       "id": "P0",
@@ -17092,7 +17092,8 @@
         "Also from P6-013: the dock worker shows a flat dark headband strip under the hood at close range.",
         "From P6-012: Tetsu reads washed out by torch light in the M41 cage cutscene shot s4.",
         "From the P6-012 verifier: M41_caught s5 van shot: right Kujo staff and van interior blown white by torch light, Tetsu tiny and faint; s4 torch washes out Tetsu; s1, s2, s6 are long static shots (consider a slow camera move); the den trap area in m41_beat2_kobu is a bit murky.",
-        "From the P6-014 verifier: gas chamber cloud from the mouth reads as a few round green discs at the front, far half looks clear; spread the blobs along the tunnel to match the hurt volume."
+        "From the P6-014 verifier: gas chamber cloud from the mouth reads as a few round green discs at the front, far half looks clear; spread the blobs along the tunnel to match the hurt volume.",
+        "Consolidate harness/state/knowledge/ai-and-stealth.md, now 12.6 KB over the 12 KB cap (planner CONSOLIDATE)."
       ],
       "created": "2026-11-05T04:20:14.261Z"
     },
@@ -17125,13 +17126,16 @@
       "agent": "builder",
       "priority": 3,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "The m41.test.ts trigger check exempts M41_bark_kobu_* triggers (orchestrator fix after P6-042). When you wire rain, gas and caught_up, make the test assert those three are raised by the script, and the six escort states by the escort."
       ],
       "created": "2026-11-05T07:47:58.732Z",
-      "started": "2026-11-05T08:31:24.260Z"
+      "started": "2026-11-05T08:31:24.260Z",
+      "done": "2026-11-05T09:39:19.290Z",
+      "summary": "M41 escort prefix 'M41', script raises kobu_rain/gas/caught_up as escort:bark, take rotation for all escorts, M41_b20 renamed left_behind_4. Verifier PASS on a37aeceb (rebuilt dist): M41 runs show rotating M41_bark_kobu_* lines between story lines, rain every 45 s, M07 barks ok, 4429 tests, quick FRESH ok.",
+      "commit": "a37aeceb"
     },
     {
       "id": "P6-044",
@@ -17143,11 +17147,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-05T08:09:14.471Z",
-      "started": "2026-11-05T08:31:24.368Z"
+      "started": "2026-11-05T08:31:24.368Z",
+      "done": "2026-11-05T09:39:19.371Z",
+      "summary": "raid_den_trap shot uses the follow camera behind the rat; lightcheck FAIL 0.057 now WARN 0.068 (no FAIL), shot read by verifier, raid_shots ok.",
+      "commit": "a37aeceb"
     },
     {
       "id": "P6-045",
@@ -17159,10 +17166,11 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-11-05T09:10:29.940Z"
+      "created": "2026-11-05T09:10:29.940Z",
+      "started": "2026-11-05T09:17:20.968Z"
     },
     {
       "id": "P6-046",
@@ -17174,10 +17182,28 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
+      "status": "doing",
+      "attempts": 1,
+      "notes": [],
+      "created": "2026-11-05T09:10:30.010Z",
+      "started": "2026-11-05T09:17:21.012Z"
+    },
+    {
+      "id": "P6-047",
+      "phase": "P6",
+      "title": "Flake: M41 bot stalls on counter A when raid_kit_1 goes alert",
+      "desc": "From P6-043 flakecheck: 'step 43 goto -1.15,-1.52: stood still for 120 s waiting at -1.10,0.90,-1.61'. The bot waits on counter A for Miso's 'Go, boy!'; raid_kit_1 saw it at 75.7 s, alert at 98 s, stayed alert idle 0.5 m below the counter for over 100 s; the exposed hold in src/missions/solutions/m41Routes.ts never lets it move. Find why raid_kit_1 sees the rat on counter A in some runs (a guard placement or sight line the player would also hit is a mission fairness bug: fix the mission, not only the bot), and give the bot a recovery. Accept: flakecheck M41 --runs 5 --load 2 passes 5/5 unchanged (table quoted); if the sight line is real, the fix and a shot of it.",
+      "accept": [],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
-      "created": "2026-11-05T09:10:30.010Z"
+      "notes": [
+        "Reproduced again by the P6-043 verifier (1 of 3 M41 runs): same stall at step 43, CH5_bark_exterminator_alert at 104.1. Also: during the stall Kobu's gas bark repeated every ~32 s; consider a once-per-region cap."
+      ],
+      "created": "2026-11-05T09:17:09.929Z"
     }
   ]
 }

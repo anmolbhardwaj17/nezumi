@@ -58,3 +58,4 @@ Adding a gotcha: one short line, appended to the area file (merge into an existi
 - While a builder works in the main checkout, orchestrator bookkeeping commits must add only harness/state (git add harness/state), never git add -A, or they sweep the builder's half-done files into the wrong commit (P5-032, 2026-11-04).
 - verify.mjs --only --no-build in a verify worktree uses whatever dist is there; after snapshot.mjs build first or stale dist gives false fails (P5-032).
 - Adding many asset requests (assets.mjs add) breaks npm test until assets:sync, sfx placeholder recipes and assetwiring entries are added; after an art-director run-ahead, add a small builder task right away (P5-111, 2026-11-04).
+- snapshot.mjs does not rebuild dist/: a verifier in .worktrees/verify must run npm run build (or let verify.mjs build) before any --no-build run, or it tests a stale game (P6-043, 2026-11-05).

@@ -2001,3 +2001,8 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-05 14:40 [P6-014] done: GasCycle hazard (safe 4 s, warning 1.5, fill 1, gas 4, clear 1.5; seeded offsets), cloud fx, red lamp (render only), hiss and vent sounds, HUD ring within 3 m, gas:phase, region('gasCycle') seek and probe, follower gas:contact. Verifier PASS on snapshot c4662a86: 4419 tests, gas_cycle_lab sprint 0 pips vs walk at 3 s loses 1 pip, 8 phase shots read, gem 0.1951 both, M16 M17 M26 M38 M41 ok, 0 console errors. Safe cut 6 to 4 s judged sound.
 - 2026-11-05 14:40 [P6-045] added: Flake: budgetwait.test.mjs 'within the budget: no probe' fails under load
 - 2026-11-05 14:40 [P6-046] added: Flake: connector_kitchen_pipe 299.9 ms hand-over frame under parallel load
+- 2026-11-05 14:47 [P6-047] added: Flake: M41 bot stalls on counter A when raid_kit_1 goes alert
+- 2026-11-05 14:47 [P6-045] start (attempt 1): Flake: budgetwait.test.mjs 'within the budget: no probe' fails under load
+- 2026-11-05 14:47 [P6-046] start (attempt 1): Flake: connector_kitchen_pipe 299.9 ms hand-over frame under parallel load
+- 2026-11-05 15:09 [P6-043] done: M41 escort prefix 'M41', script raises kobu_rain/gas/caught_up as escort:bark, take rotation for all escorts, M41_b20 renamed left_behind_4. Verifier PASS on a37aeceb (rebuilt dist): M41 runs show rotating M41_bark_kobu_* lines between story lines, rain every 45 s, M07 barks ok, 4429 tests, quick FRESH ok.
+- 2026-11-05 15:09 [P6-044] done: raid_den_trap shot uses the follow camera behind the rat; lightcheck FAIL 0.057 now WARN 0.068 (no FAIL), shot read by verifier, raid_shots ok.
