@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-05T18:19:32.607Z",
+  "updated": "2026-11-05T18:59:23.819Z",
   "phases": [
     {
       "id": "P0",
@@ -13992,12 +13992,15 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-30T10:42:33.875Z",
       "order": 70,
-      "started": "2026-11-05T18:01:59.533Z"
+      "started": "2026-11-05T18:01:59.533Z",
+      "done": "2026-11-05T18:59:23.706Z",
+      "summary": "Goal first from Chapter 2, hint at first start, back after 20 s or a catch, fades on use; Ginko tip after 2 catches (per-step tip field); Hints Full, Smart, Off. Verifier PASS on 8047d186: 4528 tests, step_hints on M16 with every rule logged and shots read, flakecheck 3/3, control hints kept, 20 cut steps audited, M16 M27 M41 ok, quick FRESH 0 console errors.",
+      "commit": "8047d186"
     },
     {
       "id": "P6-003",
@@ -14033,11 +14036,12 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
       "created": "2026-10-30T10:42:36.562Z",
-      "order": 90
+      "order": 90,
+      "started": "2026-11-05T18:43:05.246Z"
     },
     {
       "id": "P6-005",
@@ -17418,6 +17422,39 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-05T18:19:32.606Z"
+    },
+    {
+      "id": "P6-052",
+      "phase": "P6",
+      "title": "Step text pass: shorten goal lines and write Ginko tips for every playable step",
+      "desc": "From P6-002. 1) About 72 Chapter 2+ goal lines are over 36 characters and wrap to two lines: rewrite each to one line, goal only, no method. Text after ': ' or '. ' on a step with a hint is now hidden in Smart and Off, so check nothing a player must know lives only there; move it into the hint. Chapter 1 keeps its fuller hints. 2) Add a tip to every step of playable missions with defs: tip: 'one spoken line', at most 110 characters, no {tokens}, no dashes (stepLint enforces), said as Ginko off screen, line id <mission>_tip_<objective id>, register voice vo_<that id> with assets.mjs voice-add. A step where Ginko is not the handler needs a speaker field first: list those. M16 is done as the proof. Accept: stepLint and the missions tests pass; count of goal lines over 36 characters quoted, target 0 outside a listed few; 0 em dashes.",
+      "accept": [],
+      "deps": [],
+      "agent": "content-writer",
+      "priority": 2,
+      "kind": "content",
+      "status": "doing",
+      "attempts": 1,
+      "notes": [
+        "From the P6-002 verifier: move the cut clause into the hint on M23 escape ('Climb a pole or rope: he cannot follow') and M26 lockers (locker 12, bottom row, sixth from the west). Hardest steps first: chases, fights, M22 gusts and crows, M23 white cat, M27 tail, M40, M41. Add a lint that every tip fits TIP_MAX if stepLint does not. Also from the verifier: on a catch the hint can repeat what Ginko's restart line says, which is fine."
+      ],
+      "created": "2026-11-05T18:42:54.025Z",
+      "started": "2026-11-05T18:59:23.819Z"
+    },
+    {
+      "id": "P7-156",
+      "phase": "P7",
+      "title": "Step hint polish: card width snap, hint and subtitle overlap",
+      "desc": "From P6-002: the card width snaps narrower when the hint hides after the fade; a catch's hint can wait out its 4 s quiet cap and then overlap a subtitle; add an Off-mode scenario check for place hints and one-time hints.",
+      "accept": [],
+      "deps": [],
+      "agent": "builder",
+      "priority": 4,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-05T18:42:54.072Z"
     }
   ]
 }

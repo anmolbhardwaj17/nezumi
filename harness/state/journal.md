@@ -2040,3 +2040,8 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-05 23:31 [P6-002] start (attempt 1): Feel: less text on screen: goal first, hints on demand, Ginko tip after 2 catches, Hints setting
 - 2026-11-05 23:49 [P6-003] done: Haru idles: groom, shake off water with wet coat, tense idle near threats; emotion drives his face; 5 reaction barks at most one per 20 s; 2 sfx, 15 voice ids. Verifier PASS on 2e12df29: 4508 tests, frame sheets read, cosmetics groom shots no clipping, cancel within 2 frames, rat_idle_life and haru_bark_face 2/2, move_feel ok, M01 M07 M41 ok, quick FRESH 0 console errors. P2-077 and P2-074 keep the rest.
 - 2026-11-05 23:49 [P7-155] added: Haru alive polish: shake torso twist, tense breathing, bark gap
+- 2026-11-06 00:12 [P6-052] added: Step text pass: shorten goal lines and write Ginko tips for every playable step
+- 2026-11-06 00:12 [P7-156] added: Step hint polish: card width snap, hint and subtitle overlap
+- 2026-11-06 00:13 [P6-004] start (attempt 1): Feel: results screen that celebrates: tick-in rows, grade stamp, For S line, unlock card on Haru
+- 2026-11-06 00:29 [P6-002] done: Goal first from Chapter 2, hint at first start, back after 20 s or a catch, fades on use; Ginko tip after 2 catches (per-step tip field); Hints Full, Smart, Off. Verifier PASS on 8047d186: 4528 tests, step_hints on M16 with every rule logged and shots read, flakecheck 3/3, control hints kept, 20 cut steps audited, M16 M27 M41 ok, quick FRESH 0 console errors.
+- 2026-11-06 00:29 [P6-052] start (attempt 1): Step text pass: shorten goal lines and write Ginko tips for every playable step
