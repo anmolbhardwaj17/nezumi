@@ -61,6 +61,8 @@ export interface SceneLookSetup {
   look?: RegionLook;
   /** P2B-009: the floor turns wet with the weather, so the SSR (High) and the reflection cards (Medium) mirror on it. */
   wetFloor?: boolean;
+  /** P6-016: a fixed floor mirror share (`BuiltRegion.reflectFloor`), over the weather's. */
+  reflectFloor?: number;
   /** P2B-010: the region id the colour grade is keyed by (grades.json `region/time/weather`); none is the neutral grade. */
   region?: string;
 }
@@ -578,7 +580,7 @@ export class RenderSystem {
   private cardsPin: boolean | null = null;
 
   private applyPostLook(l: ResolvedLook | null): void {
-    this.reflectK = l && !l.flashback && this.setup?.wetFloor ? reflectWet(l.wetness) : 0;
+    this.reflectK = l && !l.flashback ? (this.setup?.reflectFloor ?? (this.setup?.wetFloor ? reflectWet(l.wetness) : 0)) : 0;
     if (!this.post) return;
     this.post.ssr?.setStrength(this.reflectK);
     // AO (P2B-005): off in the flashback's sepia look and in scenes that ask for none (art bench stills).

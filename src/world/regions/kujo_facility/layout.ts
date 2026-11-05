@@ -169,6 +169,23 @@ export const HOSE = { x: 24.075, z: R2_Z, r: 0.016, top: 1.9 } as const;
 export const TETSU_TABLE = { x0: 24.0, x1: 24.85, z0: 4.1, z1: 4.9, top: 0.6 } as const;
 export const TETSU_CAGE = { length: 0.6, width: 0.4, height: 0.32 } as const;
 
+// ---- The look's fixtures (P6-016) -----------------------------------------------------------------------------------------
+
+/**
+ * The roof's wired glass skylights (night sky by day and night, the storm's lightning): x0, x1, z0, z1, between the roof beams.
+ * Drawn panes under the slab; the roof stays one solid box. The rat never reaches them.
+ */
+export const SKYLIGHTS: ReadonlyArray<readonly [number, number, number, number]> = [
+  [3.4, 5.6, 1.2, 3.2],
+  [6.4, 8.6, 7.4, 9.4],
+  [18.4, 20.6, 3.4, 5.6],
+  [21.4, 23.4, 7.4, 9.4],
+];
+/** The cage room's monitor bank on its west wall north of the door: three screens over the feed sacks, out of everyone's reach. */
+export const MONITORS = { x: CAGES.x0, z: [7.3, 7.92, 8.54], y: 1.72, w: 0.56, h: 0.4, depth: 0.09 } as const;
+/** Where the thunder comes from: the loading dock's door in the north hall's east end (part 2 opens it to the harbor). */
+export const DOCK_DOOR = [24.6, 1.6, 19.6] as const;
+
 // ---- Cameras --------------------------------------------------------------------------------------------------------------
 
 /** The three CCTV cameras (P3-010 rules): lens 2.4 m up, 0.2 m out from its wall, the base heading out of it. */

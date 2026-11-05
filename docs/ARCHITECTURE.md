@@ -2664,6 +2664,26 @@ regions.json `kujo_facility` (Chapter 5: M43 night clear, M44 night storm). Own 
 
 Scenarios: `kujo_facility_views`, `kujo_facility_route_a`, `kujo_facility_route_b`, `region_leak_kujo_facility`, `kujo_facility_medium_dpr2` (perf, `--only`).
 
+
+### The Kujo facility look and sound pass: night clear and storm (P6-016)
+
+M43 plays the facility on a clear night, M44 in the storm. One night bake and probe file serves both (`bakelight.mjs kujo_facility --time night`): weather never changes the build's bake targets, the storm's parts are the panes and fills that are always there. Part 2's rooms rebake under this rig (any new mesh, collider or light makes the file stale and `bakeFiles.test.ts` names the command).
+
+| Path | What |
+|---|---|
+| `src/world/regions/kujo_facility/index.ts` | `KUJO_LOOK`: `ambient` 0.68 with the tubes for the gem; render only: `exposureBoost`, `aoScale`, the slanted key, `look.wetness` held dry, the bake's look, the skylights' pane and the flash's gains, the cage room's wet spec and `reflectFloor`. `KUJO_BAKE_BUDGET` (the bake's triangle shares), the tubes as spots that light down, the monitor bank, the skylights' curbs and panes, bake fills, `makeWireTop` (the pale wire on the rack tops and ends, replaces the art there: the art's mean is near black), `makeMonitorTex`, the storm (`DrainStorm` with no rain columns), `region('storm', {pin})`. |
+| `src/world/regions/kujo_facility/layout.ts` | `SKYLIGHTS`, `MONITORS`, `DOCK_DOOR` (where the thunder plays from). |
+| `src/world/regions/storm_drains/storm.ts` | `DrainStorm` takes an optional `thunder` id (default the drains' rumble). The flash schedule is shared. |
+| `src/world/region.ts`, `src/render/renderSystem.ts`, `src/world/regionRuntime.ts` | `BuiltRegion.reflectFloor`: the High SSR's and the cards' floor share, held in any weather with `wetFloor` off. Only a wettable surface under the SSR's roughness limit mirrors, so one room can be wet while the rest stay dry and steps stay dry by the weather. `RegionRuntime.gasNear` (a working chamber within 6 m of the rat). |
+| `src/render/bakeData.ts`, `probeData.ts`, `src/world/hazards/gasChamberView.ts` | `userData.noBakeHash`: a runtime view's render only light (the gas lamps join the root after the build's hash) stays out of both hashes. |
+| `src/audio/music.ts`, `placeholderMusic.ts`, `src/main.ts` | `REGION_BEDS.kujo_facility`, `REGION_TENSION` (a region's own track on the tension layer), `GAS_TENSION`, `MusicUpdate.gas`; the two placeholder stems on the 75 bpm grid. |
+| `src/missions/defs/KUJOLAB.ts` | A debug mission in the facility: a debug region plays no music, so this proves the bed and the gas layer until M43 exists. |
+| `src/data/ambience.json`, `src/data/grades.json` | `kujo_facility` entries. |
+| `src/data/bake/kujo_facility.night.bin`, `src/data/probes/kujo_facility.night.bin` | The night bake and probes. |
+| Scripts | `kujo_look.js` (`window.__kujoLook` picks clear, storm, high or music: the gem stations, the red lamps render only, the look in force, the sound, the flash on held frames, the schedule, the no flashing setting, 13 rat height shots); `audio_regions.js` (both variants). |
+
+Scenarios: `kujo_look`, `kujo_look_storm`, `kujo_look_high`, `kujo_look_music`, `audio_regions`; `look_proof` views `kujo_facility`, `_b`, `_storm`, `_storm_b` and the `kujo_facility` perf view (bakecheck).
+
 ### M07 "The Night Cook's Trap" (P2-030)
 
 Fifth core mission (chapter 1, night, rain): the den, up the kitchen pipe connector, the night cook's kitchen (Kobu on a glue trap, a cage over the drain), back down and home to Haru's nest with Kobu following. Flow: `defs/M07.ts` (seven objectives, header comment maps the four beats to ids), `m07/script.ts` (the director), `m07/data.ts`, `m07/traps.ts`, `solutions/M07.solution.ts` and `solutions/m07Routes.ts` (the bot).

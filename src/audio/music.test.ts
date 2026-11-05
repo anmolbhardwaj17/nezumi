@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { EventBus, type GameEvents } from '../core/events';
 import { AudioBus } from './audioBus';
 import {
+  GAS_TENSION,
   CEILING,
   DB3,
   MOOD_TARGETS,
@@ -361,6 +362,8 @@ describe('music director: fight and rival chase states (P3-022)', () => {
     // P5-020: the police station is a heist bed from Chapter 4 (M35); M15's koban in Chapter 2 keeps the chapter's.
     expect(missionBed(4, 'koban')).toBe('mus_heist_koban');
     expect(missionBed(2, 'koban')).toBe('mus_stealth_ch2');
+    // P6-016: the Kujo facility has its own cold bed.
+    expect(missionBed(5, 'kujo_facility')).toBe('mus_stealth_kujo_facility');
     expect(missionBed(2, 'storm_drains')).toBe('mus_stealth_ch2');
     const r = rig();
     run(r, 0.1, { scene: 'mission', chapter: 2, ai: [], region: 'shotengai' });
@@ -383,6 +386,29 @@ describe('music director: fight and rival chase states (P3-022)', () => {
       const k = bed.bar / d.bar;
       expect(Math.abs(k - Math.round(k)) < 1e-9 || Math.abs(1 / k - Math.round(1 / k)) < 1e-9).toBe(true);
     }
+  });
+});
+
+describe('the Kujo facility gas tension layer (P6-016)', () => {
+  it('plays the region tension track, lifted while a chamber near the rat is working, and follows the mood otherwise', () => {
+    const r = rig();
+    run(r, 0.1, { scene: 'mission', chapter: 5, ai: [], region: 'kujo_facility' });
+    expect(r.d.active('bed')?.id).toBe('mus_stealth_kujo_facility');
+    expect(r.d.active('tension')?.id).toBe('mus_facility_gas_tension_layer');
+    expect(r.d.active('tension')?.target).toBe(0);
+    run(r, 0.1, { scene: 'mission', chapter: 5, ai: [], region: 'kujo_facility', gas: true });
+    expect(r.d.active('tension')?.target).toBe(GAS_TENSION.gain);
+    // The gas only lifts a quieter row: an investigation keeps its 1.
+    run(r, 0.1, { scene: 'mission', chapter: 5, ai: ['investigate'], region: 'kujo_facility', gas: true });
+    expect(r.d.active('tension')?.target).toBe(1);
+    run(r, 0.1, { scene: 'mission', chapter: 5, ai: [], region: 'kujo_facility' });
+    expect(r.d.active('tension')?.target).toBe(0);
+  });
+  it('never lifts the shared AI pulse in another region', () => {
+    const r = rig();
+    run(r, 0.1, { scene: 'mission', chapter: 5, ai: [], region: 'shotengai', gas: true });
+    expect(r.d.active('tension')?.id).toBe('mus_tension_layer');
+    expect(r.d.active('tension')?.target).toBe(0);
   });
 });
 

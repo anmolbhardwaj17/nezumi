@@ -258,6 +258,27 @@
       "oneShots": [
         { "id": "sfx_amb_drawer_clank_far", "min": 18, "max": 40, "box": [[1.0, 3.6, 1.0], [10.0, 3.6, 4.0]], "gain": [0.2, 0.35], "radius": 14, "dur": 1.2 }
       ]
+    },
+    "kujo_facility": {
+      "_note": "P6-016 sound pass, night clear (M43) and night storm (M44). The Kujo Pest Control facility after hours: the ventilation's cold hum through the whole of part 1 (a box bed), the caged rats scratching and squeaking through the cage room (its own box bed, fading out past the door), the fan coil box at the trunk's end, the air in the galvanised duct over the lab and the corridor, the fume hood's extract in the lab, the tubes' hum in the corridor's closed space, the conveyor's machinery through the north wall. In the storm: the rain on the big steel roof (a box bed at the rain level) and on the skylights' glass; the thunder rolls from the loading dock's door after each flash (`sfx:play` from the region, `DrainStorm`, not a one shot here). One shots: the wire cages rattling, the duct ticking as it cools. Left out on Low: the hood, the duct's air, the corridor's tubes, the skylights. The vault reverb. Part 2's conveyor, sprinklers and alarm add their own loops.",
+      "beds": [
+        { "id": "sfx_amb_facility_vent_hum", "pos": [12.5, 2.5, 5.5], "radius": 3, "bed": true, "box": [[0.0, 0.0, 0.0], [25.0, 4.2, 11.0]], "gain": 0.5, "note": "the ventilation's cold hum and whine, the building's room tone" },
+        { "id": "sfx_amb_rain_on_metal", "pos": [12.5, 4.0, 5.5], "radius": 3, "bed": true, "rain": true, "box": [[0.0, 0.0, 0.0], [25.0, 4.2, 11.0]], "gain": 0.42, "when": { "weather": ["storm"] }, "note": "the storm's rain on the big steel roof, the same through the building" }
+      ],
+      "spots": [
+        { "id": "sfx_amb_cage_room_rats", "pos": [20.0, 0.6, 5.5], "radius": 3, "bed": true, "box": [[15.3, 0.0, 0.0], [25.0, 3.0, 11.0]], "gain": 0.6, "note": "dozens of caged rats scratching and squeaking, the cage room's box" },
+        { "id": "sfx_amb_exhaust_fan", "pos": [16.42, 3.0, 4.5], "radius": 10, "gain": 0.5, "note": "the fan coil box at the trunk's end, a steady fan" },
+        { "id": "sfx_amb_duct_draft", "pos": [6.0, 3.34, 4.5], "radius": 6, "gain": 0.45, "low": false, "note": "the air in the galvanised trunk over the lab, heard on its top (route A)" },
+        { "id": "sfx_amb_office_ac_hum", "pos": [1.8, 2.45, 0.92], "radius": 5, "gain": 0.32, "low": false, "note": "the fume hood's extract fan" },
+        { "id": "sfx_amb_evidence_tube_hum", "pos": [12.1, 3.5, 3.55], "radius": 9, "gain": 0.4, "low": false, "note": "the corridor's tube buzzing in the closed space over the chambers" },
+        { "id": "sfx_amb_conveyor_loop", "pos": [17.0, 0.8, 11.4], "radius": 11, "gain": 0.5, "note": "the conveyor's machinery in the north hall, through the wall (machinery)" },
+        { "id": "sfx_amb_rain_on_window", "pos": [4.5, 3.9, 2.2], "radius": 10, "rain": true, "gain": 0.6, "low": false, "when": { "weather": ["storm"] }, "note": "rain on the lab's skylight" },
+        { "id": "sfx_amb_rain_on_window", "pos": [19.5, 3.9, 4.5], "radius": 10, "rain": true, "gain": 0.6, "low": false, "when": { "weather": ["storm"] }, "note": "rain on the cage room's skylight" }
+      ],
+      "oneShots": [
+        { "id": "sfx_cage_bars_rattle", "min": 20, "max": 46, "box": [[16.5, 0.6, 0.4], [24.0, 0.6, 10.6]], "gain": [0.14, 0.26], "radius": 10, "dur": 3.0 },
+        { "id": "sfx_amb_pipe_clank_far", "min": 24, "max": 52, "box": [[1.0, 3.2, 4.5], [15.0, 3.2, 4.5]], "gain": [0.14, 0.26], "radius": 12, "dur": 1.0 }
+      ]
     }
   }
 }

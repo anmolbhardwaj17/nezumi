@@ -79,6 +79,8 @@ export type StemId =
   | 'mus_ch4_finale_sting'
   | 'mus_stealth_ch4_camp'
   | 'mus_heist_koban'
+  | 'mus_stealth_kujo_facility'
+  | 'mus_facility_gas_tension_layer'
   | 'mus_truce_tense'
   | 'mus_boss_gonzo_p1'
   | 'mus_boss_gonzo_p2'
@@ -105,6 +107,8 @@ export const STEM_IDS: readonly StemId[] = [
   'mus_ch4_finale_sting',
   'mus_stealth_ch4_camp',
   'mus_heist_koban',
+  'mus_stealth_kujo_facility',
+  'mus_facility_gas_tension_layer',
   'mus_truce_tense',
   'mus_boss_gonzo_p1',
   'mus_boss_gonzo_p2',
@@ -178,6 +182,9 @@ export const STEM_SPECS: Record<StemId, StemSpec> = {
   mus_stealth_ch4_camp: { id: 'mus_stealth_ch4_camp', bpm: 75, beats: 4, bars: 8, peak: dbToGain(-17) },
   // P5-020: the police station heist bed (the koban from Chapter 4, M35), on the 75 bpm grid so tension, chase and fight stack.
   mus_heist_koban: { id: 'mus_heist_koban', bpm: 75, beats: 4, bars: 8, peak: dbToGain(-17) },
+  // P6-016: the Kujo facility's cold bed and its gas tension layer, on the 75 bpm grid so tension, chase and fight stack.
+  mus_stealth_kujo_facility: { id: 'mus_stealth_kujo_facility', bpm: 75, beats: 4, bars: 8, peak: dbToGain(-17) },
+  mus_facility_gas_tension_layer: { id: 'mus_facility_gas_tension_layer', bpm: 75, beats: 4, bars: 4, peak: dbToGain(-18) },
   // P5-024: the false truce at the bathhouse (the sento from Chapter 4, M38), on the 75 bpm grid so tension, chase and fight stack.
   mus_truce_tense: { id: 'mus_truce_tense', bpm: 75, beats: 4, bars: 8, peak: dbToGain(-17) },
   // P5-030: Gonzo's boss loops (M40), one per phase of the fight, all on the 150 bpm grid (the bed swaps on each phase).
@@ -504,6 +511,28 @@ export function stemNotes(id: StemId, seed: number): Note[] {
       const bassRoots = [N.E2, N.C2, N.A1, N.Bb1 + 1];
       bassRoots.forEach((m, i) => add('pad', i * 2 * bar, 2 * bar, hz(m), 0.4));
       for (let b = 3; b < s.bars; b += 4) add('brush', b * bar + 3.5 * beat + human(0.01), 0.2, 0, 0.2);
+      break;
+    }
+    case 'mus_stealth_kujo_facility': {
+      // Cold and sterile: a long low drone on D, a glassy bell ping in the empty bars, a soft sub every other bar, a far tick on
+      // every beat. No warmth, no melody, much empty space.
+      for (let b = 0; b < s.bars; b += 4) {
+        add('drone', b * bar, 4 * bar, hz(N.D2), 0.42);
+        add('pad', b * bar, 4 * bar, hz(b === 0 ? N.A3 : N.Bb3), 0.14);
+      }
+      for (let i = 0; i < s.bars * s.beats; i++) add('tick', i * beat + human(0.003), 0, 0, i % 4 === 0 ? 0.2 : 0.11);
+      for (let b = 0; b < s.bars; b += 2) add('bass', b * bar, 1.5 * beat, hz(N.D2), 0.34);
+      const pings: Array<[number, number, number]> = [[1, 2.5, N.D5], [3, 0.5, N.A4], [4, 3.5, N.F5], [6, 1.5, N.D5], [7, 2.5, N.A4]];
+      for (const [b, at, m] of pings) add('bell', b * bar + at * beat, 2 * beat, hz(m), 0.2);
+      break;
+    }
+    case 'mus_facility_gas_tension_layer': {
+      // Rising dread over the bed: a low heartbeat (two soft taiko beats) and a metallic shimmer climbing a step every bar.
+      for (let b = 0; b < s.bars; b++) {
+        for (const [k, a] of [[0, 0.7], [0.55, 0.45], [2, 0.6], [2.55, 0.38]] as const) add('taiko', b * bar + k * beat + human(0.003), 0, hz(N.D2), a);
+        for (let e = 0; e < 8; e++) add('bell', b * bar + e * beat * 0.5 + human(0.002), beat * 0.45, hz(N.D5 + b), e % 2 === 0 ? 0.08 : 0.05);
+        add('pad', b * bar, bar, hz(N.D4 + b), 0.18);
+      }
       break;
     }
     case 'mus_ch5_sirens': {

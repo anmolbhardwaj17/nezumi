@@ -1,0 +1,410 @@
+{
+  "set": "headp6016",
+  "commit": "d91f978b",
+  "dirty": true,
+  "madeAt": "2026-11-05T14:23:51.410Z",
+  "quality": "medium",
+  "dpr": 1,
+  "viewport": [
+    1280,
+    720
+  ],
+  "width": 960,
+  "simStart": {
+    "t": 2.9999999999999942,
+    "steps": 180,
+    "scale": 1,
+    "lockstep": true
+  },
+  "encode": {
+    "blur": 0.7,
+    "dither": 0.5
+  },
+  "totalBytes": 2391472,
+  "shots": {
+    "kujo_facility_lab_floor": {
+      "view": "kujo_facility",
+      "pose": "lab_floor",
+      "region": "kujo_facility",
+      "cam": [
+        6.65,
+        0.136,
+        8.134
+      ],
+      "dir": [
+        -0.629,
+        0.218,
+        -0.746
+      ],
+      "rat": [
+        6.2,
+        0,
+        7.6
+      ],
+      "clear": true,
+      "simT": 9.633,
+      "grade": "time:night",
+      "mean": 0.5,
+      "dark": 0.02,
+      "verdict": "ok",
+      "rgb": [
+        114.202,
+        129.197,
+        143.323
+      ],
+      "bytes": 151014
+    },
+    "kujo_facility_gas_chamber": {
+      "view": "kujo_facility",
+      "pose": "gas_chamber",
+      "region": "kujo_facility",
+      "cam": [
+        8.955,
+        0.164,
+        4.5
+      ],
+      "dir": [
+        0.985,
+        0.175,
+        0
+      ],
+      "rat": [
+        9.65,
+        0,
+        4.5
+      ],
+      "clear": true,
+      "simT": 10.317,
+      "grade": "time:night",
+      "mean": 0.377,
+      "dark": 0.1,
+      "verdict": "ok",
+      "rgb": [
+        98.157,
+        94.169,
+        104.402
+      ],
+      "bytes": 149086
+    },
+    "kujo_facility_cage_room": {
+      "view": "kujo_facility",
+      "pose": "cage_room",
+      "region": "kujo_facility",
+      "cam": [
+        14.905,
+        0.164,
+        4.5
+      ],
+      "dir": [
+        0.985,
+        0.175,
+        0
+      ],
+      "rat": [
+        15.6,
+        0,
+        4.5
+      ],
+      "clear": true,
+      "simT": 11,
+      "grade": "time:night",
+      "mean": 0.469,
+      "dark": 0.01,
+      "verdict": "ok",
+      "rgb": [
+        109.417,
+        120.488,
+        133.948
+      ],
+      "bytes": 202604
+    },
+    "kujo_facility_b_cross_aisle": {
+      "view": "kujo_facility_b",
+      "pose": "cross_aisle",
+      "region": "kujo_facility",
+      "cam": [
+        18.681,
+        1.487,
+        2.35
+      ],
+      "dir": [
+        1,
+        -0.031,
+        0
+      ],
+      "rat": [
+        19.35,
+        1.2,
+        2.35
+      ],
+      "clear": true,
+      "simT": 15.633,
+      "grade": "time:night",
+      "mean": 0.462,
+      "dark": 0.08,
+      "verdict": "ok",
+      "rgb": [
+        107.808,
+        118.627,
+        132.315
+      ],
+      "bytes": 232801
+    },
+    "kujo_facility_b_r3_top": {
+      "view": "kujo_facility_b",
+      "pose": "r3_top",
+      "region": "kujo_facility",
+      "cam": [
+        22.764,
+        1.419,
+        6.65
+      ],
+      "dir": [
+        0.997,
+        0.082,
+        0
+      ],
+      "rat": [
+        23.45,
+        1.2,
+        6.65
+      ],
+      "clear": true,
+      "simT": 16.317,
+      "grade": "time:night",
+      "mean": 0.65,
+      "dark": 0.02,
+      "verdict": "ok",
+      "rgb": [
+        158.37,
+        166.208,
+        176.055
+      ],
+      "bytes": 237095
+    },
+    "kujo_facility_b_tetsu_cage": {
+      "view": "kujo_facility_b",
+      "pose": "tetsu_cage",
+      "region": "kujo_facility",
+      "cam": [
+        23.158,
+        0.185,
+        4.5
+      ],
+      "dir": [
+        0.99,
+        0.14,
+        0
+      ],
+      "rat": [
+        23.85,
+        0,
+        4.5
+      ],
+      "clear": true,
+      "simT": 17,
+      "grade": "time:night",
+      "mean": 0.477,
+      "dark": 0.01,
+      "verdict": "ok",
+      "rgb": [
+        113.239,
+        122.107,
+        135.156
+      ],
+      "bytes": 219593
+    },
+    "kujo_facility_storm_lab_floor": {
+      "view": "kujo_facility_storm",
+      "pose": "lab_floor",
+      "region": "kujo_facility",
+      "cam": [
+        6.65,
+        0.136,
+        8.134
+      ],
+      "dir": [
+        -0.629,
+        0.218,
+        -0.746
+      ],
+      "rat": [
+        6.2,
+        0,
+        7.6
+      ],
+      "clear": true,
+      "simT": 21.633,
+      "grade": "time:night",
+      "mean": 0.489,
+      "dark": 0.03,
+      "verdict": "ok",
+      "rgb": [
+        112.055,
+        126.465,
+        139.81
+      ],
+      "bytes": 151219
+    },
+    "kujo_facility_storm_gas_chamber": {
+      "view": "kujo_facility_storm",
+      "pose": "gas_chamber",
+      "region": "kujo_facility",
+      "cam": [
+        8.955,
+        0.164,
+        4.5
+      ],
+      "dir": [
+        0.985,
+        0.175,
+        0
+      ],
+      "rat": [
+        9.65,
+        0,
+        4.5
+      ],
+      "clear": true,
+      "simT": 22.317,
+      "grade": "time:night",
+      "mean": 0.358,
+      "dark": 0.11,
+      "verdict": "ok",
+      "rgb": [
+        81.72,
+        92.39,
+        102.396
+      ],
+      "bytes": 146917
+    },
+    "kujo_facility_storm_cage_room": {
+      "view": "kujo_facility_storm",
+      "pose": "cage_room",
+      "region": "kujo_facility",
+      "cam": [
+        14.905,
+        0.164,
+        4.5
+      ],
+      "dir": [
+        0.985,
+        0.175,
+        0
+      ],
+      "rat": [
+        15.6,
+        0,
+        4.5
+      ],
+      "clear": true,
+      "simT": 23,
+      "grade": "time:night",
+      "mean": 0.46,
+      "dark": 0.01,
+      "verdict": "ok",
+      "rgb": [
+        107.593,
+        118.093,
+        130.92
+      ],
+      "bytes": 206425
+    },
+    "kujo_facility_storm_b_cross_aisle": {
+      "view": "kujo_facility_storm_b",
+      "pose": "cross_aisle",
+      "region": "kujo_facility",
+      "cam": [
+        18.681,
+        1.487,
+        2.35
+      ],
+      "dir": [
+        1,
+        -0.031,
+        0
+      ],
+      "rat": [
+        19.35,
+        1.2,
+        2.35
+      ],
+      "clear": true,
+      "simT": 27.633,
+      "grade": "time:night",
+      "mean": 0.457,
+      "dark": 0.08,
+      "verdict": "ok",
+      "rgb": [
+        106.691,
+        117.394,
+        130.863
+      ],
+      "bytes": 233699
+    },
+    "kujo_facility_storm_b_r3_top": {
+      "view": "kujo_facility_storm_b",
+      "pose": "r3_top",
+      "region": "kujo_facility",
+      "cam": [
+        22.764,
+        1.419,
+        6.65
+      ],
+      "dir": [
+        0.997,
+        0.082,
+        0
+      ],
+      "rat": [
+        23.45,
+        1.2,
+        6.65
+      ],
+      "clear": true,
+      "simT": 28.317,
+      "grade": "time:night",
+      "mean": 0.646,
+      "dark": 0.03,
+      "verdict": "ok",
+      "rgb": [
+        157.564,
+        165.382,
+        175.031
+      ],
+      "bytes": 242193
+    },
+    "kujo_facility_storm_b_tetsu_cage": {
+      "view": "kujo_facility_storm_b",
+      "pose": "tetsu_cage",
+      "region": "kujo_facility",
+      "cam": [
+        23.158,
+        0.185,
+        4.5
+      ],
+      "dir": [
+        0.99,
+        0.14,
+        0
+      ],
+      "rat": [
+        23.85,
+        0,
+        4.5
+      ],
+      "clear": true,
+      "simT": 29,
+      "grade": "time:night",
+      "mean": 0.472,
+      "dark": 0.01,
+      "verdict": "ok",
+      "rgb": [
+        112.076,
+        120.782,
+        133.385
+      ],
+      "bytes": 218826
+    }
+  }
+}

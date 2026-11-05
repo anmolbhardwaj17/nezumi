@@ -365,6 +365,8 @@ export function layoutHash(root: THREE.Object3D): BakeLayout {
   root.traverse((o) => {
     const l = o as THREE.PointLight;
     if (!l.isLight || !((l as THREE.PointLight).isPointLight || (l as unknown as THREE.SpotLight).isSpotLight)) return;
+    // P6-016: a runtime view's render only light (a gas chamber's lamp) joins the root after the build's hash.
+    if (l.userData['noBakeHash'] === true) return;
     l.getWorldPosition(p).applyMatrix4(toRoot);
     h.str(l.type);
     h.int(Math.round(p.x * 1000));

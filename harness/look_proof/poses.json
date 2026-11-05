@@ -318,6 +318,54 @@
     {"id": "grate", "from": "fort_mid_n", "stage": [["water", {"level": 0}], ["arena", {"current": false}], ["gonzo", {"op": "place", "at": [-12.4, 0, -19.38], "yaw": 0.83}], ["storm", {"pin": 0}]], "feet": [-1.7, 0.5, -19.3], "yaw": 1.415, "pitch": 0.12},
     {"id": "flash", "stage": [["water", {"level": 0.06}], ["arena", {"current": true}], ["gonzo", {"op": "place", "at": [-12.4, 0, -19.38], "yaw": 0.83}], ["storm", {"pin": 1}]], "feet": [-11.7, 0, -18.72], "yaw": -2.3208, "pitch": 0.25, "camera": "arena_boss"}
    ]
+  },
+  {
+   "id": "kujo_facility",
+   "_note": "P6-016: the Kujo facility at night, clear (M43): the lab floor from the north east (the bench, the shelf, the tube pools), the corridor's head before the two chamber mouths and the console, the cage room's main aisle from its door. Rat height, the real follow camera.",
+   "region": "kujo_facility",
+   "sheet": "kujo_facility",
+   "variant": { "time": "night", "weather": "clear" },
+   "poses": [
+    { "id": "lab_floor", "from": "lab_floor", "feet": [6.2, 0, 7.6], "yaw": 3.8416, "pitch": 0.08 },
+    { "id": "gas_chamber", "from": "gas_chamber", "feet": [9.65, 0, 4.5], "yaw": 1.5708, "pitch": 0.12 },
+    { "id": "cage_room", "from": "cage_room", "feet": [15.6, 0, 4.5], "yaw": 1.5708, "pitch": 0.12 }
+   ]
+  },
+  {
+   "id": "kujo_facility_b",
+   "_note": "P6-016: the Kujo facility at night, clear: R2a's wire top at the cross aisle (the wire grids, the shadowed bands of P6-015), R3's top by the suits, Tetsu's table from the main aisle's east end.",
+   "region": "kujo_facility",
+   "sheet": "kujo_facility",
+   "variant": { "time": "night", "weather": "clear" },
+   "poses": [
+    { "id": "cross_aisle", "from": "b_r2a_end", "feet": [19.35, 1.2, 2.35], "yaw": 1.5708, "pitch": 0.3 },
+    { "id": "r3_top", "from": "a_r3_end", "feet": [23.45, 1.2, 6.65], "yaw": 1.5708, "pitch": 0.2 },
+    { "id": "tetsu_cage", "from": "tetsu_cage", "feet": [23.85, 0, 4.5], "yaw": 1.5708, "pitch": 0.15 }
+   ]
+  },
+  {
+   "id": "kujo_facility_storm",
+   "_note": "P6-016: the same three poses as kujo_facility in the night storm (M44): the bake shared, rain on the skylights, lightning off in these frames (the flash is measured on held frames by kujo_look).",
+   "region": "kujo_facility",
+   "sheet": "kujo_facility",
+   "variant": { "time": "night", "weather": "storm" },
+   "poses": [
+    { "id": "lab_floor", "from": "lab_floor", "feet": [6.2, 0, 7.6], "yaw": 3.8416, "pitch": 0.08 },
+    { "id": "gas_chamber", "from": "gas_chamber", "feet": [9.65, 0, 4.5], "yaw": 1.5708, "pitch": 0.12 },
+    { "id": "cage_room", "from": "cage_room", "feet": [15.6, 0, 4.5], "yaw": 1.5708, "pitch": 0.12 }
+   ]
+  },
+  {
+   "id": "kujo_facility_storm_b",
+   "_note": "P6-016: the same three poses as kujo_facility_b in the night storm (M44). Last in the list.",
+   "region": "kujo_facility",
+   "sheet": "kujo_facility",
+   "variant": { "time": "night", "weather": "storm" },
+   "poses": [
+    { "id": "cross_aisle", "from": "b_r2a_end", "feet": [19.35, 1.2, 2.35], "yaw": 1.5708, "pitch": 0.3 },
+    { "id": "r3_top", "from": "a_r3_end", "feet": [23.45, 1.2, 6.65], "yaw": 1.5708, "pitch": 0.2 },
+    { "id": "tetsu_cage", "from": "tetsu_cage", "feet": [23.85, 0, 4.5], "yaw": 1.5708, "pitch": 0.15 }
+   ]
   }
  ],
  "perf": {
@@ -341,7 +389,8 @@
    { "id": "sento", "region": "sento", "variant": { "time": "night", "weather": "clear" }, "feet": [7.0, 0, 5.95], "yaw": -0.25, "pitch": 0.12 },
    { "id": "storm_drains", "region": "storm_drains", "variant": { "time": "night", "weather": "clear" }, "feet": [0.42, 0.14, -5.3], "yaw": 3.1416, "pitch": 0.12 },
    { "id": "koban", "region": "koban", "variant": { "time": "night", "weather": "rain" }, "feet": [0.5, 0, 3.6], "yaw": 2.07, "pitch": 0.12 },
-   { "id": "storm_drains_storm", "region": "storm_drains", "variant": { "time": "night", "weather": "storm" }, "feet": [-6.35, 0.6, -19.5], "yaw": -1.5708, "pitch": 0.2 }
+   { "id": "storm_drains_storm", "region": "storm_drains", "variant": { "time": "night", "weather": "storm" }, "feet": [-6.35, 0.6, -19.5], "yaw": -1.5708, "pitch": 0.2 },
+   { "id": "kujo_facility", "region": "kujo_facility", "variant": { "time": "night", "weather": "clear" }, "feet": [15.6, 0, 4.5], "yaw": 1.5708, "pitch": 0.12 }
   ]
  }
 }

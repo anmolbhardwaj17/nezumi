@@ -69,6 +69,10 @@ const DRAINS_CLEAR = ['sfx_amb_drains_water', 'sfx_amb_sewer_drips', 'sfx_water_
 // file aisle, the rain on the two windows and the front door, the street beyond the door, the evidence room's tube, the rain on
 // the nook's tin canopy outside.
 const KOBAN_RAIN = ['sfx_amb_koban_fluorescent_hum', 'sfx_amb_typing_keys', 'sfx_amb_koban_radio', 'sfx_amb_koban_radio', 'sfx_amb_ceiling_fan_whir', 'sfx_amb_tube_buzz_failing', 'sfx_amb_rain_on_window', 'sfx_amb_rain_on_window', 'sfx_amb_rain_on_window', 'sfx_amb_alley_street_far', 'sfx_amb_evidence_tube_hum', 'sfx_amb_rain_on_tin'];
+// P6-016: the Kujo facility at night, clear (M43) and storm (M44), from the cage room's door: the ventilation's box bed, the caged rats' box bed,
+// the fan coil box, the corridor's tube, the conveyor's machinery through the north wall; in the storm the rain on the steel roof (a box bed) and on the
+// cage room's skylight. The vault reverb (region data).
+const KUJO = ['sfx_amb_facility_vent_hum', 'sfx_amb_cage_room_rats', 'sfx_amb_exhaust_fan', 'sfx_amb_duct_draft', 'sfx_amb_office_ac_hum', 'sfx_amb_evidence_tube_hum', 'sfx_amb_conveyor_loop'];
 const VARIANTS = [
   { name: 'den night rain', region: 'den', time: 'night', weather: 'rain', at: 'a_bridge_east', want: DEN },
   { name: 'kitchen night rain', region: 'ramen_kitchen', time: 'night', weather: 'rain', at: 'cook_island', want: KITCHEN },
@@ -90,6 +94,8 @@ const VARIANTS = [
   { name: 'sento night clear', region: 'sento', time: 'night', weather: 'clear', at: 'bucket_stack', want: SENTO },
   { name: 'storm drains night clear', region: 'storm_drains', time: 'night', weather: 'clear', at: 'current_channel', want: DRAINS_CLEAR },
   { name: 'koban night rain', region: 'koban', time: 'night', weather: 'rain', at: 'office_floor', want: KOBAN_RAIN },
+  { name: 'kujo_facility night clear', region: 'kujo_facility', time: 'night', weather: 'clear', at: 'cage_room', want: KUJO },
+  { name: 'kujo_facility night storm', region: 'kujo_facility', time: 'night', weather: 'storm', at: 'cage_room', want: [...KUJO, 'sfx_amb_rain_on_metal', 'sfx_amb_rain_on_window', 'sfx_amb_rain_on_window'] },
 ];
 const RAIN = { clear: 0, rain: 0.6, heavy_rain: 1, fog: 0 };
 const sorted = (xs) => [...xs].sort();
@@ -303,6 +309,6 @@ try {
 function radiusOf(l, region) {
   const RADII = { sfx_amb_rain_on_window: 6, sfx_amb_rain_glass_roof: 30, sfx_roof_drip_puddle: 3, sfx_amb_alley_rain: 25, sfx_amb_gutter_rain: 5, sfx_amb_rain_on_metal: 4 };
   // P3-027: rain loops whose radius differs in a region (src/data/ambience.json).
-  const BY_REGION = { gadoshita: { sfx_amb_rain_on_deck: 30, sfx_amb_rain_on_metal: 9 }, rooftops: { sfx_amb_rooftop_rain: 40, sfx_amb_rain_on_tin: 6, sfx_amb_rain_on_metal: 8 }, inari_shrine: { sfx_amb_rain_on_leaves: 30 }, koban: { sfx_amb_rain_on_tin: 4 } };
+  const BY_REGION = { kujo_facility: { sfx_amb_rain_on_metal: 3, sfx_amb_rain_on_window: 10 }, gadoshita: { sfx_amb_rain_on_deck: 30, sfx_amb_rain_on_metal: 9 }, rooftops: { sfx_amb_rooftop_rain: 40, sfx_amb_rain_on_tin: 6, sfx_amb_rain_on_metal: 8 }, inari_shrine: { sfx_amb_rain_on_leaves: 30 }, koban: { sfx_amb_rain_on_tin: 4 } };
   return BY_REGION[region]?.[l.id] ?? RADII[l.id] ?? 1;
 }

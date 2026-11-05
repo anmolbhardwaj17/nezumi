@@ -349,6 +349,12 @@ export interface BuiltRegion {
   /** P2B-009: reflection cards for emitters the practicals do not list (a bulb lit only by its light), Medium only. */
   reflectionCards?: ReflectionCardSpec[];
   /**
+   * P6-016: an indoor region with one wet floor (the Kujo cage room): the High SSR's and the cards' floor share, held at this
+   * (0..1) in any weather. Only a surface glossy enough mirrors (a wettable spec whose dry roughness is already wet), so the dry
+   * rooms stay dry, and `wetFloor` stays off (no wet steps or puddles by the weather).
+   */
+  reflectFloor?: number;
+  /**
    * P2B-024: authored light shafts (`src/render/volumes.ts`): a cone or a box each, a colour, a strength and a noise
    * scroll, drawn as soft additive volumes that stop at geometry, with dust motes inside them (Medium and High). Render
    * only: they never reach the light gem. At most `VOLUME_MAX_REGION`; a region picks them per variant (time of day).

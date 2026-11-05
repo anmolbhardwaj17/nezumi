@@ -346,6 +346,20 @@
     "color": "#c8f0dc",
     "amount": 0.05
    }
+  },
+  "_kujo_facility": "P6-016 look pass, started from ramen_kitchen/night/* (the cold steel canyon) and kept cold for the least noir place in the game: colour held back, a green blue steel in the shadows, the amber highlights swapped for a pale ice cast on the tubes' highs, the same soft shoulder so the white tile rolls off. The red lamps and the monitors stay saturated in their small pools. Clear and storm share it.",
+  "kujo_facility/night/*": {
+   "saturation": 0.98,
+   "contrast": 1.05,
+   "shoulder": -0.1,
+   "shadowTint": {
+    "color": "#3a6f9a",
+    "amount": 0.07
+   },
+   "highlightTint": {
+    "color": "#d4e8ff",
+    "amount": 0.06
+   }
   }
  }
 }

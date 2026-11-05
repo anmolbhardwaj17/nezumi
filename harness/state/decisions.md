@@ -2189,3 +2189,15 @@ While a hold on a wheel runs, the player draws the body at the clip's turn spot 
 - Decision (P6-051): the release beat holds Haru in the gnaw mode 2.6 s (input off), only for a gnawable with `rescue`. Why: the beat needs both rats still and the camera in; a plain rope gets a head toss and no pause, so stealth keeps its pace.
 - Decision (P6-051): Kobu's two reaction lines (M07_112, M07_114) queue like any line and are dropped at the release, so they never cut off Ginko's explanation (M07_095); the jolt, the squeak and the face always play.
 - Decision (P6-051): M07 stops a stale line in play (`MissionDef.staleLines`: the chew advice, Kobu's reactions, never the story talk) so "I am free!" lands on the release and "Too loud" lands at once; the escort's "wait for me" start bark is off for a rescue (`quietStart`).
+
+## 2026-11-05 P6-016 Kujo facility look and sound (builder)
+- Decision: the tubes became spots that light down (a 1.5 rad soft cone), with `ambientScale` 0.68. Why: as point lights they left round hot blobs on the tile and lit everything alike; the ambient alone read 0.16 on the gem at 0.8, so no station could read Hidden.
+- Decision: a new `BuiltRegion.reflectFloor` holds the SSR and the cards' floor share in any weather while `wetFloor` stays off, and `look.wetness` is held at 0.35. Why: `wetFloor` would make every step in the dry lab sound wet in the storm and tie the mirror to the weather, and a wetness of 1 turned the prop kit's surfaces wet indoors. The brief wants a wet floor only where the sprinklers run.
+- Decision: the wire tops use a pale procedural map instead of `tex_wire_cage_mesh` on this region's racks. Why: the art's mean is near black (sRGB 34 to 49), so the tops read as black slabs and no tint fixes it without burning the wires white. It also takes one big texture off the region's budget. The art stays in the manifest and on the field cage.
+- Decision: four skylights are drawn panes under a solid roof, in every weather. Why: the brief's lightning needs skylights and P6-015 built none; a storm only mesh would make the night bake stale in one weather, and the panes are not bake targets.
+- Decision: the flash drives only the panes and the render only fills, not the tubes. Why: the P5-030 method on existing lights, and nothing the gem reads moves; the fills are `noLight`.
+- Decision: `DrainStorm` is reused with no rain columns and an optional thunder id. Why: one flash schedule, one photosensitive rule; the rain indoors is sound only.
+- Decision: the region's tension layer is `mus_facility_gas_tension_layer` for AI moods too, and a working chamber within 6 m lifts it to 0.7 in calmer moods. Why: only four music layers exist, and the file is written to sit over this bed.
+- Decision: gas lamp lights carry `userData.noBakeHash`. Why: `HazardView` adds them to the root after the build's hash, so a region with chambers could never bake; no other region sets it, so their files stay valid.
+- Decision: debug mission KUJOLAB proves the music. Why: a debug region plays none and M43 is not built; retire it when M43 lands.
+

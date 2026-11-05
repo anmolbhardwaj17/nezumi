@@ -139,6 +139,7 @@ import { ThreadLineView } from './threadLineView';
 import { LauncherView } from './launcherView';
 import type { FightTarget } from '../systems/fight';
 import { HazardSystem } from './hazards/hazardSystem';
+import { gasCycleAt } from '../systems/gasCycle';
 import { HazardView, hazardPin } from './hazards/hazardView';
 import type { GasCloudSpec } from '../systems/hazards';
 import { GAS_PHASES, gasRingHud, type GasPhase, type GasRingHud } from '../systems/gasCycle';
@@ -247,8 +248,12 @@ const setupOf = (built: BuiltRegion): NonNullable<Parameters<RenderSystem['setSc
   ...(built.aoScale !== undefined ? { aoScale: built.aoScale } : {}),
   ...(built.look ? { look: built.look } : {}),
   wetFloor: built.wetFloor ?? built.indoor !== true,
+  ...(built.reflectFloor !== undefined ? { reflectFloor: built.reflectFloor } : {}),
   region: built.id,
 });
+
+/** P6-016: how near a working gas chamber (m) the rat hears the music's gas layer. */
+const GAS_MUSIC_RANGE = 6;
 
 /** P2-076: a `pass` trip (debug) stays in the connector at least this long before it hands over (s of sim). */
 const PASS_MIN_SEC = 0.25;
@@ -2579,6 +2584,21 @@ export class RegionRuntime {
       run.dispose();
       this.raid = null;
     };
+  }
+
+  /** P6-016: a gas chamber within `GAS_MUSIC_RANGE` m of the rat is warning, filling or full (the music's gas layer). */
+  gasNear(): boolean {
+    const h = this.hazards;
+    const rat = this.playerFeet();
+    if (!h || !rat || h.chambers.length === 0) return false;
+    for (const c of h.chambers) {
+      const x = Math.max(c.min[0], Math.min(c.max[0], rat[0]));
+      const z = Math.max(c.min[2], Math.min(c.max[2], rat[2]));
+      if (Math.hypot(x - rat[0], z - rat[2]) > GAS_MUSIC_RANGE) continue;
+      const phase = gasCycleAt(c, h.clock).phase;
+      if (phase === 'warning' || phase === 'fill' || phase === 'gas') return true;
+    }
+    return false;
   }
 
   /** P6-011: the raid is on in the current region (the HUD chip, the music bed). */

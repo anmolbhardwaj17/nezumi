@@ -111,6 +111,8 @@ export class GasChamberView {
       light.castShadow = false;
       light.userData['noLight'] = true;
       light.userData['bakeSkip'] = true;
+      // Built after the region's bake hash (`HazardView` joins the root at the load): never part of it.
+      light.userData['noBakeHash'] = true;
       g.add(base, dome, ring, hoopA, hoopB);
       this.root.add(g, light);
       this.lights.push(light);

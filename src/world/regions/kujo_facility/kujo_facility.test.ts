@@ -17,7 +17,7 @@ import { initNav } from '../../nav/recast';
 import { missingAnchors } from '../../regionManager';
 import type { BuiltRegion } from '../../region';
 import { coveredBy, type CoverBox } from '../koban/coverage';
-import { kujoFacility } from './index';
+import { KUJO_BAKE_BUDGET, KUJO_LOOK, kujoFacility } from './index';
 import {
   BUILT_ANCHOR_IDS,
   CONSOLE,
@@ -25,6 +25,10 @@ import {
   KUJO_ANCHORS,
   KUJO_CAMERAS,
   KUJO_HIDE_SPOTS,
+  CAGES,
+  DOCK_DOOR,
+  MONITORS,
+  SKYLIGHTS,
   RACK_TOP,
   ROUTES,
   STUB_ANCHOR_IDS,
@@ -282,5 +286,28 @@ describe('kujo_facility: headless route pieces', () => {
     } finally {
       r.dispose();
     }
+  });
+});
+
+describe('kujo_facility look and sound (P6-016)', () => {
+  it('holds the rig the gem and the budgets rely on', () => {
+    // The gem reads the ambient: the hidden stations sit under 0.15 only below about 0.7 (scenario kujo_look).
+    expect(KUJO_LOOK.ambient).toBeLessThanOrEqual(0.7);
+    // Dry indoors in any weather: only the cage room's floor is wet (`reflectFloor`), the weather's wetness is held.
+    expect(KUJO_LOOK.look.wetness).toBeLessThan(0.5);
+    expect(KUJO_LOOK.floorWet.dryRoughness).toBeLessThan(0.44);
+    expect(Object.values(KUJO_BAKE_BUDGET).reduce((a, b) => a + b, 0)).toBeLessThanOrEqual(4000);
+  });
+  it('keeps the fixtures clear of what the rat reaches and the beams', () => {
+    for (const [x0, x1, z0, z1] of SKYLIGHTS) {
+      expect(x1).toBeGreaterThan(x0);
+      expect(z1).toBeGreaterThan(z0);
+      for (const beam of [3.0, 6.0, 12.0, 18.0, 21.0, 23.8]) expect(beam < x0 - 0.1 || beam > x1 + 0.1).toBe(true);
+    }
+    // The monitors hang on the cage room's west wall over any jump from the floor and the crates (no collider of their own).
+    expect(MONITORS.x).toBe(CAGES.x0);
+    expect(MONITORS.y - MONITORS.h / 2).toBeGreaterThan(RACK_TOP);
+    // The thunder comes from the dock's end of the north hall.
+    expect(DOCK_DOOR[2]).toBeGreaterThan(18);
   });
 });

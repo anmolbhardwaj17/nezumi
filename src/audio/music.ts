@@ -90,7 +90,16 @@ export const RAID_BED = 'mus_ch5_sirens';
 export const REGION_BEDS: Readonly<Record<string, string>> = {
   pachinko: 'mus_pachinko_floor',
   gadoshita: 'mus_gadoshita',
+  // P6-016: the Kujo facility's cold bed (M43, M44).
+  kujo_facility: 'mus_stealth_kujo_facility',
 };
+
+/** P6-016: a region's own track on the tension layer (the mood table's row still sets its gain). */
+export const REGION_TENSION: Readonly<Record<string, string>> = {
+  kujo_facility: 'mus_facility_gas_tension_layer',
+};
+/** P6-016: a gas chamber near the rat works up the region's tension layer in calm moods (`MusicUpdate.gas`). */
+export const GAS_TENSION = { gain: 0.7, sec: 1.5 } as const;
 /**
  * P3-046: a mission's cutscene tracks to have ready before its cutscene asks for them (a one-shot sting must not start
  * late while its stem renders). Rendered after the playing tracks, like the combat loops.
@@ -296,6 +305,8 @@ export interface MusicUpdate {
   mission?: string | null;
   /** P6-011: the current region is raided: the raid's bed (`mus_ch5_sirens`) replaces the mission bed. */
   raid?: boolean;
+  /** P6-016: a gas chamber near the rat is warning, filling or full (`RegionRuntime.gasNear`): the region's tension layer rises. */
+  gas?: boolean;
 }
 
 /** One track playing on a layer (or fading out of it). */
@@ -608,7 +619,10 @@ export class MusicDirector {
         const fresh = this.track !== bed;
         this.mood = mood;
         this.setLayer('bed', bed, t.bed.gain, fresh ? Math.max(SCENE_FADE_IN, t.bed.sec) : t.bed.sec);
-        this.setLayer('tension', 'mus_tension_layer', t.tension.gain, t.tension.sec);
+        // P6-016: a region's own tension track; a gas chamber near the rat lifts it (only that region's, never the AI's pulse).
+        const tension = (input.region ? REGION_TENSION[input.region] : undefined) ?? 'mus_tension_layer';
+        const gasUp = input.gas === true && tension !== 'mus_tension_layer' && t.tension.gain < GAS_TENSION.gain;
+        this.setLayer('tension', tension, gasUp ? GAS_TENSION.gain : t.tension.gain, gasUp ? GAS_TENSION.sec : t.tension.sec);
         // P3-022: a rival chase puts its own loop on the chase layer; a guard alert or chase the usual one; any other mood
         // keeps the track that is there and fades it (so the rival loop leaves over the hidden ramp, not a swap).
         const chaseId = mood === 'rival_chase' ? RIVAL_CHASE_TRACK : mood === 'alert' || mood === 'chase' ? 'mus_chase' : (this.active('chase')?.id ?? 'mus_chase');

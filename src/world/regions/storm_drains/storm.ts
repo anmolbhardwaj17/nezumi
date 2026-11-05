@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Vec3Tuple } from '../../../core/events';
 import { hashUnit } from '../../../render/flicker';
 import { setStealthIntensity } from '../../../systems/lightSources';
+import type { SfxId } from '../../../assets/ids.generated';
 
 /**
  * P5-030: the night storm over the storm drains (M36, M40): lightning through the street grates and heavy rain falling
@@ -283,9 +284,11 @@ export class DrainStorm {
       columns: readonly RainColumnSpec[];
       lights: readonly StormLightSpec[];
       sky?: { material: THREE.MeshStandardMaterial; base: number; gain: number };
+      /** P6-016: the thunder's sound (default the drains' rumble; the Kujo facility hears it through its dock). */
+      thunder?: SfxId;
       /** Where the thunder plays from (the grate nearest the camera). */
       rumbleAt: (cam: THREE.Vector3 | null) => Vec3Tuple;
-      emit: (id: 'sfx_thunder_drains_rumble', pos: Vec3Tuple, gain: number) => void;
+      emit: (id: SfxId, pos: Vec3Tuple, gain: number) => void;
     },
   ) {
     this.rainMat = new THREE.MeshBasicMaterial({ color: this.rainColor.clone().multiplyScalar(STORM_RAIN.opacity), vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide });
@@ -381,7 +384,7 @@ export class DrainStorm {
         st.rumbleDue = null;
         const pos = this.o.rumbleAt(cam);
         if (q < 0.5) {
-          this.o.emit('sfx_thunder_drains_rumble', pos, STAGED_STORM.rumbleGain);
+          this.o.emit(this.o.thunder ?? 'sfx_thunder_drains_rumble', pos, STAGED_STORM.rumbleGain);
           this.rumbles++;
           this.lastRumble = { n: -1, at: Math.round(t * 1000) / 1000, gain: STAGED_STORM.rumbleGain, pos };
         }
@@ -394,7 +397,7 @@ export class DrainStorm {
       for (const n of rumblesIn(this.lastT, t)) {
         const r = rumbleOf(n);
         const pos = this.o.rumbleAt(cam);
-        this.o.emit('sfx_thunder_drains_rumble', pos, r.gain);
+        this.o.emit(this.o.thunder ?? 'sfx_thunder_drains_rumble', pos, r.gain);
         this.rumbles++;
         this.lastRumble = { n, at: Math.round(r.at * 1000) / 1000, gain: Math.round(r.gain * 1000) / 1000, pos };
       }
