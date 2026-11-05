@@ -5649,10 +5649,11 @@
       "used_by": [
         "M42"
       ],
-      "priority": 2,
+      "priority": 3,
       "created": "2026-11-04T13:08:33.276Z",
       "batch": "B-ch5-audio-vans-facility",
-      "promptAt": "2026-11-04T13:08:33.312Z"
+      "promptAt": "2026-11-04T13:08:33.312Z",
+      "note": "side job, P7"
     },
     {
       "id": "sfx_van_rear_door_open",
@@ -5665,10 +5666,11 @@
         "M42",
         "harbor"
       ],
-      "priority": 2,
+      "priority": 3,
       "created": "2026-11-04T13:08:33.353Z",
       "batch": "B-ch5-audio-vans-facility",
-      "promptAt": "2026-11-04T13:08:33.392Z"
+      "promptAt": "2026-11-04T13:08:33.392Z",
+      "note": "side job, P7"
     },
     {
       "id": "sfx_bicycle_ride_loop",
@@ -5681,10 +5683,11 @@
         "M42",
         "shotengai"
       ],
-      "priority": 2,
+      "priority": 3,
       "created": "2026-11-04T13:08:33.431Z",
       "batch": "B-ch5-audio-vans-facility",
-      "promptAt": "2026-11-04T13:08:33.473Z"
+      "promptAt": "2026-11-04T13:08:33.473Z",
+      "note": "side job, P7"
     },
     {
       "id": "sfx_delivery_cart_rattle",
@@ -5696,10 +5699,11 @@
       "used_by": [
         "M42"
       ],
-      "priority": 2,
+      "priority": 3,
       "created": "2026-11-04T13:08:33.510Z",
       "batch": "B-ch5-audio-vans-facility",
-      "promptAt": "2026-11-04T13:08:33.549Z"
+      "promptAt": "2026-11-04T13:08:33.549Z",
+      "note": "side job, P7"
     },
     {
       "id": "sfx_truck_idle_diesel",
@@ -5711,10 +5715,11 @@
       "used_by": [
         "M42"
       ],
-      "priority": 2,
+      "priority": 3,
       "created": "2026-11-04T13:08:33.588Z",
       "batch": "B-ch5-audio-vans-facility",
-      "promptAt": "2026-11-04T13:08:33.625Z"
+      "promptAt": "2026-11-04T13:08:33.625Z",
+      "note": "side job, P7"
     },
     {
       "id": "sfx_hitch_grab_thump",
@@ -5726,10 +5731,11 @@
       "used_by": [
         "M42"
       ],
-      "priority": 2,
+      "priority": 3,
       "created": "2026-11-04T13:08:33.667Z",
       "batch": "B-ch5-audio-vans-facility",
-      "promptAt": "2026-11-04T13:08:33.706Z"
+      "promptAt": "2026-11-04T13:08:33.706Z",
+      "note": "side job, P7"
     },
     {
       "id": "sfx_amb_facility_vent_hum",
@@ -6218,7 +6224,7 @@
         "M48",
         "M49"
       ],
-      "priority": 3,
+      "priority": 2,
       "created": "2026-11-04T13:08:36.048Z",
       "batch": "B-ch5-audio-finale",
       "promptAt": "2026-11-04T13:08:36.084Z"
@@ -6234,7 +6240,7 @@
         "kurosawa_hq",
         "M49"
       ],
-      "priority": 3,
+      "priority": 2,
       "created": "2026-11-04T13:08:36.119Z",
       "batch": "B-ch5-audio-finale",
       "promptAt": "2026-11-04T13:08:36.157Z"
@@ -6250,7 +6256,7 @@
         "kurosawa_hq",
         "M49"
       ],
-      "priority": 3,
+      "priority": 2,
       "created": "2026-11-04T13:08:36.194Z",
       "batch": "B-ch5-audio-finale",
       "promptAt": "2026-11-04T13:08:36.232Z"
@@ -6266,7 +6272,7 @@
         "kurosawa_hq",
         "M49"
       ],
-      "priority": 3,
+      "priority": 2,
       "created": "2026-11-04T13:08:36.269Z",
       "batch": "B-ch5-audio-finale",
       "promptAt": "2026-11-04T13:08:36.308Z"
@@ -6282,7 +6288,7 @@
         "kurosawa_hq",
         "M49"
       ],
-      "priority": 3,
+      "priority": 2,
       "created": "2026-11-04T13:08:36.343Z",
       "batch": "B-ch5-audio-finale",
       "promptAt": "2026-11-04T13:08:36.380Z"
@@ -6298,7 +6304,7 @@
         "kurosawa_hq",
         "M49"
       ],
-      "priority": 3,
+      "priority": 2,
       "created": "2026-11-04T13:08:36.423Z",
       "batch": "B-ch5-audio-finale",
       "promptAt": "2026-11-04T13:08:36.465Z"
@@ -6314,7 +6320,7 @@
         "kurosawa_hq",
         "M49"
       ],
-      "priority": 3,
+      "priority": 2,
       "created": "2026-11-04T13:08:36.503Z",
       "batch": "B-ch5-audio-finale",
       "promptAt": "2026-11-04T13:08:36.543Z"
@@ -6330,7 +6336,7 @@
         "kurosawa_hq",
         "M49"
       ],
-      "priority": 3,
+      "priority": 2,
       "created": "2026-11-04T13:08:36.579Z",
       "batch": "B-ch5-audio-finale",
       "promptAt": "2026-11-04T13:08:36.623Z"
@@ -6349,7 +6355,8 @@
       "priority": 3,
       "created": "2026-11-04T13:08:36.663Z",
       "batch": "B-ch5-audio-finale",
-      "promptAt": "2026-11-04T13:08:36.709Z"
+      "promptAt": "2026-11-04T13:08:36.709Z",
+      "note": "side job, P7"
     },
     {
       "id": "sfx_koi_snap_splash",
@@ -6365,7 +6372,8 @@
       "priority": 3,
       "created": "2026-11-04T13:08:36.746Z",
       "batch": "B-ch5-audio-finale",
-      "promptAt": "2026-11-04T13:08:36.784Z"
+      "promptAt": "2026-11-04T13:08:36.784Z",
+      "note": "side job, P7"
     },
     {
       "id": "sfx_amb_flood_alley_debris",
@@ -6381,7 +6389,8 @@
       "priority": 3,
       "created": "2026-11-04T13:08:36.826Z",
       "batch": "B-ch5-audio-finale",
-      "promptAt": "2026-11-04T13:08:36.864Z"
+      "promptAt": "2026-11-04T13:08:36.864Z",
+      "note": "side job, P7"
     },
     {
       "id": "sfx_amb_morning_after_storm",
@@ -6395,7 +6404,7 @@
         "shotengai",
         "rooftops"
       ],
-      "priority": 3,
+      "priority": 2,
       "created": "2026-11-04T13:08:36.906Z",
       "batch": "B-ch5-audio-finale",
       "promptAt": "2026-11-04T13:08:36.946Z"
@@ -6410,7 +6419,7 @@
       "used_by": [
         "M50"
       ],
-      "priority": 3,
+      "priority": 2,
       "created": "2026-11-04T13:08:36.983Z",
       "batch": "B-ch5-audio-finale",
       "promptAt": "2026-11-04T13:08:37.025Z"
@@ -6425,7 +6434,7 @@
       "used_by": [
         "M50"
       ],
-      "priority": 3,
+      "priority": 2,
       "created": "2026-11-04T13:08:37.062Z",
       "batch": "B-ch5-audio-finale",
       "promptAt": "2026-11-04T13:08:37.100Z"
@@ -6441,7 +6450,7 @@
         "M50",
         "den"
       ],
-      "priority": 3,
+      "priority": 2,
       "created": "2026-11-04T13:08:37.136Z",
       "batch": "B-ch5-audio-finale",
       "promptAt": "2026-11-04T13:08:37.174Z"
@@ -6458,7 +6467,7 @@
         "M50",
         "den"
       ],
-      "priority": 3,
+      "priority": 2,
       "created": "2026-11-04T13:08:37.213Z",
       "batch": "B-ch5-audio-finale",
       "promptAt": "2026-11-04T13:08:37.250Z"
@@ -6475,10 +6484,140 @@
         "M50",
         "den"
       ],
-      "priority": 3,
+      "priority": 2,
       "created": "2026-11-04T13:08:37.288Z",
       "batch": "B-ch5-audio-finale",
       "promptAt": "2026-11-04T13:08:37.327Z"
+    },
+    {
+      "id": "sfx_gust_warning_howl_rise",
+      "desc": "A rising low howl of wind building over open ground with thin whistling on top, a warning that a strong gust is coming, medium distance, outdoors, lightly reverberant, 1.2 seconds, one shot.",
+      "prompt": "A rising low howl of wind building over open ground with thin whistling on top, a warning that a strong gust is coming, medium distance, outdoors, lightly reverberant, 1.2 seconds, one shot.",
+      "duration_s": 1.2,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "harbor",
+        "M46",
+        "M49",
+        "hud"
+      ],
+      "priority": 2,
+      "created": "2026-11-05T02:53:39.410Z",
+      "batch": "B-ch5-audio-typhoon",
+      "promptAt": "2026-11-05T02:53:39.444Z"
+    },
+    {
+      "id": "sfx_thread_line_stamina_low",
+      "desc": "A thin strong thread pulled almost to breaking, a rapid anxious high creak and fraying ticks that get faster, close, dry, 3 seconds, seamless loop.",
+      "prompt": "A thin strong thread pulled almost to breaking, a rapid anxious high creak and fraying ticks that get faster, close, dry, 3 seconds, seamless loop.",
+      "duration_s": 3,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "M49",
+        "kurosawa_hq"
+      ],
+      "priority": 2,
+      "created": "2026-11-05T02:53:39.474Z",
+      "batch": "B-ch5-audio-finale",
+      "promptAt": "2026-11-05T02:53:39.506Z"
+    },
+    {
+      "id": "sfx_boat_timer_tick",
+      "desc": "A single deep wooden and metal clock tick like a ship bell clapper tapping once, close, dry, short, 0.5 seconds, one shot, repeats once per second in game.",
+      "prompt": "A single deep wooden and metal clock tick like a ship bell clapper tapping once, close, dry, short, 0.5 seconds, one shot, repeats once per second in game.",
+      "duration_s": 0.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M46",
+        "harbor"
+      ],
+      "priority": 2,
+      "created": "2026-11-05T02:53:39.536Z",
+      "batch": "B-ch5-audio-typhoon",
+      "promptAt": "2026-11-05T02:53:39.569Z"
+    },
+    {
+      "id": "sfx_gangway_lift_clank",
+      "desc": "A heavy steel boat gangway being winched up with a chain rattle and a final metallic thunk, medium distance, outdoors in rain, lightly reverberant, 4 seconds, one shot.",
+      "prompt": "A heavy steel boat gangway being winched up with a chain rattle and a final metallic thunk, medium distance, outdoors in rain, lightly reverberant, 4 seconds, one shot.",
+      "duration_s": 4,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M46",
+        "harbor"
+      ],
+      "priority": 2,
+      "created": "2026-11-05T02:53:39.601Z",
+      "batch": "B-ch5-audio-typhoon",
+      "promptAt": "2026-11-05T02:53:39.632Z"
+    },
+    {
+      "id": "sfx_boat_pulls_away",
+      "desc": "A cargo boat engine revving up and the hull sliding away from a concrete dock with churning water, far then fading, stormy harbor, reverberant, 6 seconds, one shot.",
+      "prompt": "A cargo boat engine revving up and the hull sliding away from a concrete dock with churning water, far then fading, stormy harbor, reverberant, 6 seconds, one shot.",
+      "duration_s": 6,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M46",
+        "harbor"
+      ],
+      "priority": 2,
+      "created": "2026-11-05T02:53:39.662Z",
+      "batch": "B-ch5-audio-typhoon",
+      "promptAt": "2026-11-05T02:53:39.695Z"
+    },
+    {
+      "id": "sfx_kujo_trap_clamp",
+      "desc": "A heavy steel pipe-trap clamp snapping shut over a drain hole with a hard clang and a short ring, close, dry, 1.2 seconds, one shot.",
+      "prompt": "A heavy steel pipe-trap clamp snapping shut over a drain hole with a hard clang and a short ring, close, dry, 1.2 seconds, one shot.",
+      "duration_s": 1.2,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M41",
+        "den"
+      ],
+      "priority": 1,
+      "created": "2026-11-05T02:53:39.724Z",
+      "batch": "B-ch5-audio-raid",
+      "promptAt": "2026-11-05T02:53:39.755Z"
+    },
+    {
+      "id": "sfx_prisoner_grabbed_squeal",
+      "desc": "A small rat squealing in panic as a gloved hand snatches it up, a short high squeak ending in a muffled rustle, close, dry, 1.2 seconds, one shot.",
+      "prompt": "A small rat squealing in panic as a gloved hand snatches it up, a short high squeak ending in a muffled rustle, close, dry, 1.2 seconds, one shot.",
+      "duration_s": 1.2,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M44",
+        "kujo_facility"
+      ],
+      "priority": 2,
+      "created": "2026-11-05T02:53:39.786Z",
+      "batch": "B-ch5-audio-vans-facility",
+      "promptAt": "2026-11-05T02:53:39.818Z"
+    },
+    {
+      "id": "sfx_valve_wheel_turn_squeal",
+      "desc": "A big rusty metal valve wheel being turned, a squealing grind with slow metallic knocks, close, slightly reverberant in a tiled room, 3 seconds, one shot, can loop while held.",
+      "prompt": "A big rusty metal valve wheel being turned, a squealing grind with slow metallic knocks, close, slightly reverberant in a tiled room, 3 seconds, one shot, can loop while held.",
+      "duration_s": 3,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M44",
+        "kujo_facility"
+      ],
+      "priority": 2,
+      "created": "2026-11-05T02:53:39.851Z",
+      "batch": "B-ch5-audio-vans-facility",
+      "promptAt": "2026-11-05T02:53:39.883Z"
     }
   ]
 }

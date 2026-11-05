@@ -163,7 +163,7 @@
       "used_by": [
         "M49"
       ],
-      "priority": 3,
+      "priority": 2,
       "created": "2026-10-06T11:00:00.000Z",
       "batch": "B-ch5-audio-finale",
       "promptAt": "2026-11-04T13:08:38.680Z"
@@ -509,10 +509,11 @@
       "used_by": [
         "M42"
       ],
-      "priority": 2,
+      "priority": 3,
       "created": "2026-11-04T13:08:37.511Z",
       "batch": "B-ch5-audio-vans-facility",
-      "promptAt": "2026-11-04T13:08:37.548Z"
+      "promptAt": "2026-11-04T13:08:37.548Z",
+      "note": "side job, P7"
     },
     {
       "id": "mus_stealth_kujo_facility",
@@ -589,7 +590,8 @@
       "priority": 3,
       "created": "2026-11-04T13:08:37.881Z",
       "batch": "B-ch5-audio-finale",
-      "promptAt": "2026-11-04T13:08:37.920Z"
+      "promptAt": "2026-11-04T13:08:37.920Z",
+      "note": "side job, P7"
     },
     {
       "id": "mus_oath_feast_warm",
@@ -601,7 +603,7 @@
       "used_by": [
         "M47"
       ],
-      "priority": 3,
+      "priority": 2,
       "created": "2026-11-04T13:08:37.957Z",
       "batch": "B-ch5-audio-finale",
       "promptAt": "2026-11-04T13:08:37.999Z"
@@ -619,7 +621,8 @@
       "priority": 3,
       "created": "2026-11-04T13:08:38.037Z",
       "batch": "B-ch5-audio-finale",
-      "promptAt": "2026-11-04T13:08:38.081Z"
+      "promptAt": "2026-11-04T13:08:38.081Z",
+      "note": "side job, P7"
     },
     {
       "id": "mus_boss_shiro_p1",
@@ -631,7 +634,7 @@
       "used_by": [
         "M49"
       ],
-      "priority": 3,
+      "priority": 2,
       "created": "2026-11-04T13:08:38.123Z",
       "batch": "B-ch5-audio-finale",
       "promptAt": "2026-11-04T13:08:38.167Z"
@@ -646,7 +649,7 @@
       "used_by": [
         "M49"
       ],
-      "priority": 3,
+      "priority": 2,
       "created": "2026-11-04T13:08:38.207Z",
       "batch": "B-ch5-audio-finale",
       "promptAt": "2026-11-04T13:08:38.252Z"
@@ -661,7 +664,7 @@
       "used_by": [
         "M49"
       ],
-      "priority": 3,
+      "priority": 2,
       "created": "2026-11-04T13:08:38.288Z",
       "batch": "B-ch5-audio-finale",
       "promptAt": "2026-11-04T13:08:38.327Z"
@@ -676,7 +679,7 @@
       "used_by": [
         "M49"
       ],
-      "priority": 3,
+      "priority": 2,
       "created": "2026-11-04T13:08:38.363Z",
       "batch": "B-ch5-audio-finale",
       "promptAt": "2026-11-04T13:08:38.403Z"
@@ -691,7 +694,7 @@
       "used_by": [
         "M49"
       ],
-      "priority": 3,
+      "priority": 2,
       "created": "2026-11-04T13:08:38.438Z",
       "batch": "B-ch5-audio-finale",
       "promptAt": "2026-11-04T13:08:38.477Z"
@@ -706,7 +709,7 @@
       "used_by": [
         "M50"
       ],
-      "priority": 3,
+      "priority": 2,
       "created": "2026-11-04T13:08:38.514Z",
       "batch": "B-ch5-audio-finale",
       "promptAt": "2026-11-04T13:08:38.557Z"
@@ -721,7 +724,7 @@
       "used_by": [
         "M50"
       ],
-      "priority": 3,
+      "priority": 2,
       "created": "2026-11-04T13:08:38.595Z",
       "batch": "B-ch5-audio-finale",
       "promptAt": "2026-11-04T13:08:38.635Z"

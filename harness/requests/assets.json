@@ -12672,7 +12672,7 @@
         "M43",
         "harbor"
       ],
-      "priority": 2,
+      "priority": 1,
       "batch": "B-ch5-typhoon",
       "created": "2026-11-04T13:07:26.269Z"
     },
@@ -12699,9 +12699,10 @@
         "M42",
         "shotengai"
       ],
-      "priority": 2,
+      "priority": 3,
       "batch": "B-ch5-typhoon",
-      "created": "2026-11-04T13:07:26.303Z"
+      "created": "2026-11-04T13:07:26.303Z",
+      "note": "side job, P7"
     },
     {
       "id": "tex_rope_mooring",
@@ -13003,7 +13004,8 @@
       ],
       "priority": 3,
       "batch": "B-ch5-typhoon",
-      "created": "2026-11-04T13:07:26.697Z"
+      "created": "2026-11-04T13:07:26.697Z",
+      "note": "side job, P7"
     },
     {
       "id": "icon_wind_gust",
@@ -13111,9 +13113,10 @@
         "M42",
         "hud"
       ],
-      "priority": 2,
+      "priority": 3,
       "batch": "B-ch5-typhoon",
-      "created": "2026-11-04T13:07:26.837Z"
+      "created": "2026-11-04T13:07:26.837Z",
+      "note": "side job, P7"
     },
     {
       "id": "icon_van_tail_marker",
@@ -13138,9 +13141,10 @@
         "M42",
         "hud"
       ],
-      "priority": 2,
+      "priority": 3,
       "batch": "B-ch5-typhoon",
-      "created": "2026-11-04T13:07:26.871Z"
+      "created": "2026-11-04T13:07:26.871Z",
+      "note": "side job, P7"
     },
     {
       "id": "backdrop_harbor_night_storm",
@@ -13193,9 +13197,10 @@
         "harbor",
         "M42"
       ],
-      "priority": 2,
+      "priority": 3,
       "batch": "B-ch5-typhoon",
-      "created": "2026-11-04T13:07:26.941Z"
+      "created": "2026-11-04T13:07:26.941Z",
+      "note": "side job, P7"
     },
     {
       "id": "keyart_m44_jailbreak",
@@ -13329,7 +13334,8 @@
       ],
       "priority": 3,
       "batch": "B-ch5-rooftop-finale",
-      "created": "2026-11-04T13:07:27.118Z"
+      "created": "2026-11-04T13:07:27.118Z",
+      "note": "side job, P7"
     },
     {
       "id": "tex_koi_pond_water",
@@ -13356,7 +13362,8 @@
       ],
       "priority": 3,
       "batch": "B-ch5-rooftop-finale",
-      "created": "2026-11-04T13:07:27.157Z"
+      "created": "2026-11-04T13:07:27.157Z",
+      "note": "side job, P7"
     },
     {
       "id": "tex_shoji_paper",
@@ -13383,7 +13390,8 @@
       ],
       "priority": 3,
       "batch": "B-ch5-rooftop-finale",
-      "created": "2026-11-04T13:07:27.194Z"
+      "created": "2026-11-04T13:07:27.194Z",
+      "note": "side job, P7"
     },
     {
       "id": "tex_asphalt_washed_day",
@@ -13409,7 +13417,7 @@
         "rooftops",
         "M50"
       ],
-      "priority": 3,
+      "priority": 2,
       "batch": "B-ch5-rooftop-finale",
       "created": "2026-11-04T13:07:27.230Z"
     },
@@ -13492,7 +13500,7 @@
         "M48",
         "M49"
       ],
-      "priority": 3,
+      "priority": 2,
       "batch": "B-ch5-rooftop-finale",
       "created": "2026-11-04T13:07:27.336Z"
     },
@@ -13519,7 +13527,7 @@
         "kurosawa_hq",
         "M49"
       ],
-      "priority": 3,
+      "priority": 2,
       "batch": "B-ch5-rooftop-finale",
       "created": "2026-11-04T13:07:27.372Z"
     },
@@ -13548,7 +13556,8 @@
       ],
       "priority": 3,
       "batch": "B-ch5-rooftop-finale",
-      "created": "2026-11-04T13:07:27.406Z"
+      "created": "2026-11-04T13:07:27.406Z",
+      "note": "side job, P7"
     },
     {
       "id": "decal_koi_ripples",
@@ -13575,7 +13584,8 @@
       ],
       "priority": 3,
       "batch": "B-ch5-rooftop-finale",
-      "created": "2026-11-04T13:07:27.442Z"
+      "created": "2026-11-04T13:07:27.442Z",
+      "note": "side job, P7"
     },
     {
       "id": "decal_broken_umbrella",
@@ -13600,7 +13610,7 @@
         "shotengai",
         "M50"
       ],
-      "priority": 3,
+      "priority": 2,
       "batch": "B-ch5-rooftop-finale",
       "created": "2026-11-04T13:07:27.476Z"
     },
@@ -13764,7 +13774,7 @@
         "M50",
         "den"
       ],
-      "priority": 3,
+      "priority": 2,
       "batch": "B-ch5-rooftop-finale",
       "created": "2026-11-04T13:07:27.684Z"
     },
@@ -13790,7 +13800,7 @@
       "used_by": [
         "M49"
       ],
-      "priority": 3,
+      "priority": 2,
       "batch": "B-ch5-rooftop-finale",
       "created": "2026-11-04T13:07:27.721Z"
     },
@@ -13816,7 +13826,7 @@
       "used_by": [
         "M49"
       ],
-      "priority": 3,
+      "priority": 2,
       "batch": "B-ch5-rooftop-finale",
       "created": "2026-11-04T13:07:27.757Z"
     },
@@ -13842,7 +13852,7 @@
       "used_by": [
         "M50"
       ],
-      "priority": 3,
+      "priority": 2,
       "batch": "B-ch5-rooftop-finale",
       "created": "2026-11-04T13:07:27.791Z"
     },
@@ -13868,7 +13878,7 @@
       "used_by": [
         "M50"
       ],
-      "priority": 3,
+      "priority": 2,
       "batch": "B-ch5-rooftop-finale",
       "created": "2026-11-04T13:07:27.832Z"
     },
@@ -13894,7 +13904,7 @@
       "used_by": [
         "M50"
       ],
-      "priority": 3,
+      "priority": 2,
       "batch": "B-ch5-rooftop-finale",
       "created": "2026-11-04T13:07:27.871Z"
     },
@@ -13923,7 +13933,8 @@
       ],
       "priority": 3,
       "batch": "B-ch5-rooftop-finale",
-      "created": "2026-11-04T13:07:27.909Z"
+      "created": "2026-11-04T13:07:27.909Z",
+      "note": "side job, P7"
     },
     {
       "id": "portrait_human_yakuza_guard",
@@ -13951,7 +13962,8 @@
       ],
       "priority": 3,
       "batch": "B-ch5-rooftop-finale",
-      "created": "2026-11-04T13:07:27.946Z"
+      "created": "2026-11-04T13:07:27.946Z",
+      "note": "side job, P7"
     },
     {
       "id": "keyart_m49_save_shiro",
@@ -13975,7 +13987,7 @@
       "used_by": [
         "M49"
       ],
-      "priority": 3,
+      "priority": 2,
       "batch": "B-ch5-rooftop-finale",
       "created": "2026-11-04T13:07:27.988Z"
     },
@@ -14001,7 +14013,7 @@
       "used_by": [
         "M49"
       ],
-      "priority": 3,
+      "priority": 2,
       "batch": "B-ch5-rooftop-finale",
       "created": "2026-11-04T13:07:28.028Z"
     },
@@ -14027,7 +14039,7 @@
       "used_by": [
         "M50"
       ],
-      "priority": 3,
+      "priority": 2,
       "batch": "B-ch5-rooftop-finale",
       "created": "2026-11-04T13:07:28.065Z"
     },
@@ -14053,7 +14065,7 @@
       "used_by": [
         "M50"
       ],
-      "priority": 3,
+      "priority": 2,
       "batch": "B-ch5-rooftop-finale",
       "created": "2026-11-04T13:07:28.105Z"
     },
@@ -14061,7 +14073,7 @@
       "id": "keyart_credits_epilogue",
       "kind": "keyart",
       "intent": "Credits background",
-      "prompt": "Painted video game cover art, digital oil painting with visible confident brushstrokes, cinematic dramatic lighting, realistic proportions with slight stylization, a muted palette with one warm accent. A wide quiet view of the Kurohama arcade rooftops at sunrise after the storm, seen from low on a wet roof, a small group of rats sitting in a row on a water tank edge looking out at the city, long soft shadows, pale gold sun the one warm accent. The rat has a crisp, clearly defined silhouette. No text, letters, numbers or symbols anywhere; all signs, banners and lanterns are blank. Landscape 1536x1024.",
+      "prompt": "Painted video game cover art, digital oil painting with visible confident brushstrokes, cinematic dramatic lighting, realistic proportions with slight stylization, a muted palette with one warm accent. A wide quiet view of the Kurohama arcade rooftops at sunrise after the storm, seen from low on a wet roof, a small group of rats sitting in a row on a water tank edge looking out at the city, long soft shadows, pale gold sun the one warm accent. Keep the top third a calm, empty pale sky so credits text can sit on it. The rat has a crisp, clearly defined silhouette. No text, letters, numbers or symbols anywhere; all signs, banners and lanterns are blank. Landscape 1536x1024.",
       "generate": "landscape 1536x1024",
       "target": {
         "w": 1536,
@@ -14079,7 +14091,7 @@
       "used_by": [
         "credits"
       ],
-      "priority": 3,
+      "priority": 2,
       "batch": "B-ch5-rooftop-finale",
       "created": "2026-11-04T13:07:28.142Z"
     },
@@ -14107,9 +14119,39 @@
         "shotengai",
         "M50"
       ],
-      "priority": 3,
+      "priority": 2,
       "batch": "B-ch5-rooftop-finale",
       "created": "2026-11-04T13:07:28.178Z"
+    },
+    {
+      "id": "tex_cage_frame_steel_grey",
+      "kind": "texture",
+      "intent": "Kujo cage frame and trolley steel, painted grey metal",
+      "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, flat grey powder-coated steel plate with a very fine even paint grain, tiny chips and scuffs scattered evenly in the same size, a faint cold blue tint, no rivets, no seams, no reflections, no highlight bands, matte, even detail spread across the whole surface, no single standout feature (no one big stain, crack, rope or patch), uniform brightness edge to edge, seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": true,
+        "normalMap": true,
+        "alpha": false,
+        "out": "textures/tex_cage_frame_steel_grey.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "noise",
+        "scale": 1
+      },
+      "used_by": [
+        "kujo_facility",
+        "M41",
+        "M43",
+        "M44",
+        "M46"
+      ],
+      "priority": 1,
+      "batch": "B-ch5-facility",
+      "created": "2026-11-05T02:53:39.375Z"
     }
   ]
 }
