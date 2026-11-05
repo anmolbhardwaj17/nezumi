@@ -96,6 +96,11 @@ export interface GasCloudSpec {
    * clouds never set it.
    */
   standing?: boolean;
+  /**
+   * P6-011: the cloud hides the rat from sight as smoke does (x`HAZARDS.smoke.sight` on a sight line through its core while it
+   * is at least `minStrength` thick): the raid's sprayer clouds. Older clouds (M16) only hurt.
+   */
+  hides?: boolean;
 }
 
 export interface GasCloud {
@@ -108,6 +113,8 @@ export interface GasCloud {
   age: number;
   source: string;
   standing: boolean;
+  /** P6-011: hides the rat from sight (`GasCloudSpec.hides`). */
+  hides?: boolean;
 }
 
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
@@ -132,6 +139,7 @@ export function newGasCloud(spec: GasCloudSpec, id: string): GasCloud {
     age: 0,
     source: spec.source ?? 'script',
     standing,
+    ...(spec.hides === true ? { hides: true } : {}),
   };
 }
 
@@ -355,6 +363,19 @@ export function segmentInEllipsoid(a: Vec3Tuple, b: Vec3Tuple, c: Vec3Tuple, r: 
  * The factor on a sight rate along `from` to `to` at region time `t`: the lowest of the volumes on it (smoke
  * `HAZARDS.smoke.sight`; steam by its cycle, P4-004), else 1.
  */
+/**
+ * P6-011: the sight factor of the hiding gas clouds along a sight line: `HAZARDS.smoke.sight` when the line runs through the
+ * core of a cloud with `hides` that is at least `minStrength` thick (the same core and flattening as `inGas`), else 1.
+ */
+export function gasSight(clouds: readonly GasCloud[], from: Vec3Tuple, to: Vec3Tuple): number {
+  for (const c of clouds) {
+    if (!c.hides || gasStrength(c) < HAZARDS.gas.minStrength) continue;
+    const r = gasRadius(c) * HAZARDS.gas.core;
+    if (segmentInEllipsoid(from, to, c.pos, [r, r * HAZARDS.gas.flat, r])) return HAZARDS.smoke.sight;
+  }
+  return 1;
+}
+
 export function smokeSight(volumes: readonly SmokeVolume[], from: Vec3Tuple, to: Vec3Tuple, t = 0): number {
   let f = 1;
   for (const v of volumes) {

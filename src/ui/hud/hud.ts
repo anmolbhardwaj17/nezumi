@@ -102,6 +102,8 @@ export interface HudSource {
   boss?(): BossHud | null;
   /** P3-016: the group escort's pups (with you, waiting, lost, of the total), or null when there is none: the pup chip. */
   pups?(): { with: number; waiting: number; lost: number; total: number } | null;
+  /** P6-011: the current region is raided: the Raid chip (icon_raid_alert and the word). */
+  raid?(): boolean;
   /**
    * P5-023: Ginko the ally (her state word, pips, whether her commands are on, her order), or null when she is not with
    * Haru: the Ginko chip with her portrait and the two command prompts.
@@ -364,7 +366,10 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
   const throwChip = el('div', 'hud-throw');
   let throwKey = '';
   let throwShown: { id: string; left: number; max: number } | null = null;
-  status.append(cheeseChip, carryChip, buffChip, gadgetChip, pupChip);
+  // P6-011: the Raid chip, up while the current region is raided (the icon and the word, never colour alone).
+  const raidChip = hudChip(src.imageUrl('icon_raid_alert'), 'Raid', { cls: 'hud-raid', alt: 'Raid' });
+  raidChip.hidden = true;
+  status.append(raidChip, cheeseChip, carryChip, buffChip, gadgetChip, pupChip);
   // P5-023: the Ginko chip (her portrait, her name and pips, her state word, the two command buttons while they work). In
   // the status column only while she is with Haru (the slot leaves the DOM, never hidden by :empty).
   const allyChip = el('div', 'hud-chip hud-ally');
@@ -823,6 +828,8 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
   }
 
   function renderStatus(p: HudPlayer | null): void {
+    const raided = src.raid?.() === true;
+    if (raidChip.hidden === raided) raidChip.hidden = !raided;
     const pc = src.pups?.() ?? null;
     const pk = pc ? `${pc.with}:${pc.waiting}:${pc.lost}:${pc.total}` : '';
     if (pk !== pupKey) {
@@ -847,7 +854,9 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
       const capsule = /capsule/.test(carrying);
       // P4-012: a pup held by the scruff (`pupCarry`, M28) shows the pup icon.
       const pup = /^pup_carry/.test(carrying);
-      carryChip.append(hudChip(capsule ? src.imageUrl('icon_capsule') : pup ? src.imageUrl('icon_pup_carry') : null, capsule ? 'Capsule' : pup ? 'Pup' : carryName(carrying, p?.carryingItem), { cls: 'hud-carry-chip', alt: 'Carrying' }));
+      // P6-011: the oath scroll shows its own icon.
+      const scroll = p?.carryingItem === 'oath_scroll';
+      carryChip.append(hudChip(capsule ? src.imageUrl('icon_capsule') : pup ? src.imageUrl('icon_pup_carry') : scroll ? src.imageUrl('icon_oath_scroll') : null, capsule ? 'Capsule' : pup ? 'Pup' : carryName(carrying, p?.carryingItem), { cls: 'hud-carry-chip', alt: 'Carrying' }));
     }
     // P2-017: the dish buff waiting for (or used by) the next mission: the dish icon, its name and the grade.
     const buff = src.save.get().buff;
@@ -1631,6 +1640,8 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
         cheese: cheeseChip.classList.contains('show') ? cheeseText : null,
         cheesePops,
         carry: carryChip.textContent,
+        // P6-011: the Raid chip.
+        raid: raidChip.hidden ? null : raidChip.textContent,
         buff: buffChip.textContent,
         gadget: gadgetChip.textContent || null,
         // P5-067: the chip's gadget id and its button glyph (the shield shows block's, the Thread-Line the gadget button's).

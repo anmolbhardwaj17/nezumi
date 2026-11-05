@@ -69,7 +69,7 @@
     {"id": "shiny_ring", "name": "Ring"},
     {"id": "shiny_cap", "name": "Bottle cap"},
     {"id": "shiny_ball", "name": "Pachinko ball"},
-    {"id": "matchbox", "name": "Matchbox"}, {"id": "loose_key", "name": "Key"}, {"id": "loose_coin", "name": "Coin"}, {"id": "loose_pin", "name": "Pin"}, {"id": "capsule_tube", "name": "Capsule tube"}
+    {"id": "matchbox", "name": "Matchbox"}, {"id": "loose_key", "name": "Key"}, {"id": "loose_coin", "name": "Coin"}, {"id": "loose_pin", "name": "Pin"}, {"id": "capsule_tube", "name": "Capsule tube"}, {"id": "oath_scroll", "name": "Oath scroll"}
   ],
   "cosmetics": [
     {"id": "sunglasses", "name": "Sunglasses", "slot": "eyes", "cost": 30, "unlock": "M04"},

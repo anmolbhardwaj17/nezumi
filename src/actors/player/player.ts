@@ -1033,7 +1033,8 @@ export class PlayerSystem {
     const buffered = this.bufferT > 0 && !stunned;
     // On a slide (P2-064) a press is kept like on the floor: a jump pressed just before landing on one jumps on the catch.
     sense.jumpPressed = footed || this.mode === 'slide' ? buffered : jumpPressed;
-    sense.airJump = this.mode === 'air' && buffered && this.airJumps > 0 && this.airT >= MOVE.double.minAir;
+    // P6-011: a tap jump carry (the oath scroll) has no double jump.
+    sense.airJump = this.mode === 'air' && buffered && this.airJumps > 0 && this.airT >= MOVE.double.minAir && this.carried?.spec.carry?.tapJump !== true;
     sense.grounded = this.mode === 'ground' ? this.controller.grounded || this.coyote > 0 : this.controller.grounded;
     sense.carrying = this.carried !== null;
     sense.gnawHeld = this.input.down('gnaw');
@@ -2276,6 +2277,8 @@ export class PlayerSystem {
         this.jumpHeld = 0;
         this.gatherDur = this.heldAtTakeoff;
         this.relHeld = this.relPending;
+        // P6-011: with a tap jump carry (the oath scroll) every ground jump is a tap: the press counts as let go at once.
+        if (this.carried?.spec.carry?.tapJump === true) this.relHeld = this.relHeld >= 0 ? Math.min(this.relHeld, this.gatherDur) : this.gatherDur;
         this.heldAtTakeoff = 0;
         this.relPending = -1;
         gatherTakeoff(this.body);

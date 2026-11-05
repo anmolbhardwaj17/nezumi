@@ -235,6 +235,10 @@ async function boot(): Promise<void> {
     const a = ambienceFor(id, regions.ambience());
     audio.setAmbience(id, a.loops, a.oneShots);
   };
+  // P6-011: the raid adds its own bed (the arcade's rain and shouts) and takes it away again.
+  game.bus.on('raid:state', () => {
+    if (game.scene !== 'title' && regions.regionId) setRegionAmbience(regions.regionId);
+  });
   let reverbRegion: string | null = null;
   game.bus.on('region:loaded', ({ id }) => {
     if (game.scene !== 'title') setRegionAmbience(id);
@@ -407,6 +411,7 @@ async function boot(): Promise<void> {
       },
       addColliders: (descs, tag) => regions.addColliders(descs, tag),
       spawnActors: (list) => regions.spawnActors(list),
+      startRaid: () => regions.startRaid(),
       addProps: (specs) => regions.addProps(specs),
       carryProp: (spec) => regions.carryProp(spec),
       takeProp: (id) => regions.takeProp(id),
@@ -692,6 +697,8 @@ async function boot(): Promise<void> {
     // P2-065: cats see in the dark, so while one has the rat in sight the gem says so instead of a plain Hidden.
     catSees: () => regions.catWatching(),
     pups: () => regions.pupCounts(),
+    // P6-011: the raid chip.
+    raid: () => regions.raidOn(),
     // P5-023: Ginko the ally's chip.
     ally: () => regions.allyHud(),
     // P2-023: the cats of the region get an eye too (asleep it shows only while the wake meter fills).
@@ -1354,7 +1361,7 @@ async function boot(): Promise<void> {
       for (const c of regions.crowEyes()) if (near(c.pos)) musicAi.push(c.state);
     }
     // P3-022: the region picks its own bed where it has one (pachinko, gadoshita).
-    return { scene: past ? 'flashback' : 'mission', chapter: chapterOf(missions.facts().id)?.n ?? 1, ai: musicAi, chapterCard: chapterCards.visible, region: regions.regionId ?? null, mission: missions.facts().id ?? null };
+    return { scene: past ? 'flashback' : 'mission', chapter: chapterOf(missions.facts().id)?.n ?? 1, ai: musicAi, chapterCard: chapterCards.visible, region: regions.regionId ?? null, mission: missions.facts().id ?? null, raid: regions.raidOn() };
   };
 
   /**

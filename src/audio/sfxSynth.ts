@@ -90,6 +90,14 @@ export const SFX_LOOP_MIX = 0.78;
 const RULES: Array<[RegExp, SfxClass]> = [
   // Chapter 5 (the raid, the facility, the harbor, the typhoon, the epilogue): ids the general keywords below miss.
   [/klaxon|siren/, 'buzz'],
+  // P6-011 (with the P6-009 requests): the Kujo trap's clamp snaps shut; the boat's timer ticks, its gangway clanks up, its
+  // engine pulls away; the valve wheel's metal squeal is a creak, not a rat; the Thread-Line's low stamina warning buzzes.
+  [/trap_clamp/, 'crack'],
+  [/timer_tick/, 'click'],
+  [/lift_clank/, 'rattle'],
+  [/pulls_away/, 'growl'],
+  [/wheel_turn_squeal/, 'creak'],
+  [/stamina_low/, 'buzz'],
   [/_crash/, 'crack'],
   [/cage_clasp/, 'clink'],
   [/cage_door|rear_door_open|brake_stop|taut_hold|squeegee/, 'creak'],

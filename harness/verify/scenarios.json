@@ -5086,6 +5086,57 @@
    "_note": "P3-007 input only (staging: respawn at the lab anchors, region('hazards', {smoke}) for the open run, region('aiRemove') after the smoke part, region('hazards', {spawn}) for a sprayed cloud): stealth_lab_hazard, a charcoal grill (heat zone, smoke column over it), a still cook facing west across the smoke, a standing gas cloud. C: the same 24 step walk on the lit strip with the smoke on and off: every step's sight rate through smoke is 0.25 of the open rate (perception reason smoke), the meter fills at about a quarter. A: into the gas: stamina drains 0.25 a second, never refills, a cough (noise:emit cough 2.0 m from the player) and a gas pip about 4 s in, the next 1.5 s later; out of it the bar refills. B: up to the grill: the first heat pip 0.6 s after hazard:zone heat enter, the next 1.2 s later. D: a sprayed cloud drifts 0.2 m/s and ends at its 12 s life. Rat height stills hazard_smoke_rat, hazard_gas_rat, hazard_heat_rat, hazard_overview_rat, plus hazard_gas_follow (the follow camera in the cloud)."
   },
   {
+   "name": "raid_lab",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "den",
+      {
+       "time": "night",
+       "weather": "heavy_rain"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'den'",
+     "timeout": 10000
+    },
+    {
+     "settle": 1.5
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "script": "harness/verify/scripts/raid_lab.js",
+     "timeout": 300000
+    }
+   ],
+   "_note": "P6-011 input only (staging: region('raid', {on}), respawn at the den's and the raid's anchors, region('aiRemove') of the two raid men and region('aiSpawn') of one raid exterminator posted at the raid's arch post): the den at night in heavy rain under the raid. 0: two exterminators with chest torches, the Kujo trap (the rat walking south in the basin stops at its face, short of drain_exit), the bake applied with the same hash. B: a rat that sneaks onto Haru's nest and tucks under its rim is never found while the torch sweeps over it (reason hidden, meter under 0.15). A: a walking rat in the sweep is found (beam on it, ai:state to suspicious or alert). C: he sprays at the rat (ai:work spray puff, hazard:gas spawn from his sprayer, a hiding raid cloud), a sight line through it reads smoke, standing in it costs a gas pip (player:hurt source gas). Events quoted. Stills raid_lab_sweep, raid_lab_found, raid_lab_gas."
+  },
+  {
+   "name": "raid_shots",
+   "lockstep": true,
+   "quality": "medium",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/raid_shots.js",
+     "timeout": 420000
+    }
+   ],
+   "_note": "P6-011 stills (staging: the script loads each region, region('raid', {on}), region('visualClock', {at}) holds the siren turn, region('raid', {sirens}) for the same page A/B, respawn at raid anchors): the den, the ramen kitchen and the arcade at night under the raid (den and arcade heavy rain, the kitchen rain), from rat height, each with the siren sweep on the walls and floor and the same view with the sirens hidden (raid_<region>_siren, raid_<region>_nosiren); plus the van (raid_arcade_van) and the trap (raid_den_trap). The gem: the rat's light sample and the HUD gem with the red beam aimed on the rat equal the ones with the beams away (quoted per region). drawStats on the page's preset per region (quoted)."
+  },
+  {
    "name": "region_leak_hazard",
    "steps": [
     {

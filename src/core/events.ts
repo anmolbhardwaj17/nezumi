@@ -296,6 +296,10 @@ export interface GameEvents {
   'ai:work': { id: string; kind: 'bait' | 'lamp' | 'spray' | 'sweep'; phase: 'start' | 'place' | 'puff' | 'end'; pos: Vec3Tuple; at?: Vec3Tuple; gas?: string | null; target?: 'bait' | 'rat'; yaw?: number };
   /** P4-011: a guard saw a curious target (the kitten, `GuardEnv.curios`) and walks over to look at it from `spot`. */
   'ai:curious': { id: string; target: string; at: Vec3Tuple; spot: Vec3Tuple };
+  /** P6-011: the raid was laid over the current region (or taken off it): its searchers, gas, trap, van and sirens. */
+  'raid:state': { region: string; on: boolean; humans: string[] };
+  /** P6-011: a raid sprayer's tank left a drifting cloud behind him (the gas id). */
+  'raid:gas': { by: string; id: string; pos: Vec3Tuple };
   /**
    * P4-007 throwables (`world/throwables/throwSystem.ts`): `toss` (the rat threw `item` from `from` to land at `at`; `left` throws
    * of it remain), `empty` (a press with none left: nothing happens), `land`, `puff` (a pepper pellet burst at `at`), `fuse` (a

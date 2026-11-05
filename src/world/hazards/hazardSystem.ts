@@ -10,6 +10,7 @@ import {
   newHeat,
   segmentInEllipsoid,
   smokeSight,
+  gasSight,
   steamSeek,
   steamSightFactor,
   steamThickness,
@@ -126,7 +127,9 @@ export class HazardSystem {
 
   /** The sight factor along an AI's ray: x0.25 through any smoke volume (`HAZARDS.smoke.sight`), steam by its cycle, else 1. */
   sight(from: Vec3Tuple, to: Vec3Tuple): number {
-    return this.smokeOn && this.smoke.length > 0 ? smokeSight(this.smoke, from, to, this.clock) : 1;
+    const smoke = this.smokeOn && this.smoke.length > 0 ? smokeSight(this.smoke, from, to, this.clock) : 1;
+    // P6-011: a hiding gas cloud (the raid's sprayers) on the line counts as smoke.
+    return this.clouds.length > 0 ? Math.min(smoke, gasSight(this.clouds, from, to)) : smoke;
   }
 
   /** P4-004: a steam volume's thickness now (0 thinned out to 1 full); 1 for smoke. */
@@ -232,7 +235,7 @@ export class HazardSystem {
   /** Debug and scripts (`region('hazards')`). */
   info(): Record<string, unknown> {
     return {
-      gas: this.clouds.map((c) => ({ id: c.id, pos: r3(c.pos), radius: Math.round(gasRadius(c) * 1000) / 1000, strength: Math.round(gasStrength(c) * 1000) / 1000, age: Math.round(c.age * 1000) / 1000, life: c.life === Infinity ? null : c.life, drift: r3(c.drift), source: c.source, standing: c.standing })),
+      gas: this.clouds.map((c) => ({ id: c.id, pos: r3(c.pos), radius: Math.round(gasRadius(c) * 1000) / 1000, strength: Math.round(gasStrength(c) * 1000) / 1000, age: Math.round(c.age * 1000) / 1000, life: c.life === Infinity ? null : c.life, drift: r3(c.drift), source: c.source, standing: c.standing, ...(c.hides ? { hides: true } : {}) })),
       heat: this.heat.map((z) => ({ id: z.id, min: z.min, max: z.max })),
       smoke: this.smoke.map((v) => {
         if (!v.steam) return { id: v.id, pos: v.pos, radii: v.radii };

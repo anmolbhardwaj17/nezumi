@@ -1,5 +1,6 @@
 import { PLAYER_RAT, playAsOf } from '../../meta/loadout';
 import type { Object3D } from 'three';
+import { raidLinkShut } from '../../systems/raid';
 import type { GuardAct, GuardSeat, GuardInfo } from '../../actors/ai/guard';
 import type { RoutePoint } from '../../actors/ai/brain';
 import type { CatInfo, CatSpawn } from '../../actors/cat/cat';
@@ -104,6 +105,8 @@ export interface MissionHost {
   /** P4-028: takes an actor the region spawned out (`MissionDef.removeActors`). False when there is none. */
   removeActor?(id: string): boolean;
   addObject(o: Object3D): () => void;
+  /** P6-011: lays the raid over the current region (`MissionDef.raid`); returns the remover, null when it cannot. Optional so tests need none. */
+  startRaid?(): (() => void) | null;
   /** Spawns AI humans in the current region; returns the remover. Optional so tests need none. */
   spawnActors?(list: readonly ActorSpawn[]): () => void;
   setNeeded(ids: string[]): void;
@@ -946,7 +949,14 @@ export class MissionRuntime {
       }
       run.cheeseSpots.push({ id: c.id, pos, visual, remove });
     }
-    run.links.setLinks(host.links().filter((l) => run.def.regions.includes(l.to)));
+    // P6-011: a raided region (`MissionDef.raid`): the raid is laid over it for this load, and a link it shuts (the den's
+    // drain exit under the Kujo trap) is not walked.
+    const raided = !!here && (run.def.raid ?? []).includes(here);
+    if (raided && host.startRaid) {
+      const off = host.startRaid();
+      if (off) run.regionBound.push(off);
+    }
+    run.links.setLinks(host.links().filter((l) => run.def.regions.includes(l.to) && !(raided && raidLinkShut(here, l.via))));
     for (const id of run.def.muteInteractables ?? []) if (host.muteInteractable) run.regionBound.push(host.muteInteractable(id));
     if (run.def.holdCarry?.length && host.holdCarry) run.regionBound.push(host.holdCarry(run.def.holdCarry));
     if (run.def.gadget && host.lendGadget) run.regionBound.push(host.lendGadget(run.def.gadget));

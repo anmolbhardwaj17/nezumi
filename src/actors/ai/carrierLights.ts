@@ -99,6 +99,24 @@ export class CarrierLights implements CarrierHost {
     return m;
   }
 
+  /**
+   * P6-011: makes sure `n` lights are free, making the missing ones now, all at once, in the scene (outside the region root,
+   * so the bake's layout hash never sees them): the raid's torches cost one light count change, not one per man. Returns
+   * how many it made.
+   */
+  reserve(n: number): number {
+    let made = 0;
+    while (this.free.length < n) {
+      const m = makeCarrierLight(`carrier_extra_${this.n++}`);
+      m.visible = true;
+      this.scene.add(m, m.target);
+      this.made.push(m);
+      this.free.unshift(m);
+      made++;
+    }
+    return made;
+  }
+
   give(light: THREE.SpotLight): void {
     light.intensity = 0;
     if (!this.free.includes(light)) this.free.push(light);

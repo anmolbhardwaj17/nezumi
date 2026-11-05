@@ -152,6 +152,12 @@ export interface MissionDef {
    * priest out and sweeps its own at another post, `actors`). Ids of `BuiltRegion.actors`.
    */
   removeActors?: readonly string[];
+  /**
+   * P6-011 raid state (GAME.md "Chapter 5 systems"): the regions this mission raids (den, ramen_kitchen, shotengai: M41).
+   * Each load of one lays the raid over it (`systems/raid.ts`: the searchers, the gas, the den's Kujo trap over the drain
+   * exit, the arcade's Kujo van, the siren sweeps, the HUD chip, the raid music). Off in every mission that does not list it.
+   */
+  raid?: readonly string[];
   /** Mission specific reactions; kept small, most missions need none. */
   onEvent?(e: { type: string; data?: unknown }, api: MissionApi): void;
   /**

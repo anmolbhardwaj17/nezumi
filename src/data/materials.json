@@ -312,6 +312,14 @@
       "normalScale": 0.3,
       "note": "roll-up shutter slats about 6.5 cm"
     },
+    "tex_cage_frame_steel_grey": {
+      "tile": 0.5,
+      "roughness": 0.55,
+      "metalness": 0.6,
+      "wet": null,
+      "normalScale": 0.3,
+      "note": "P6-009: grey painted steel of the Kujo cage frames (facility cage room, Tetsu's cage), 0.5 m repeat; footsteps: metal"
+    },
     "tex_steel_brushed": {
       "tile": 1,
       "roughness": 0.35,

@@ -166,8 +166,8 @@ void main() {
   #include <colorspace_fragment>
 }`;
 
-/** One shared program for every sweep card (uniform branches, not defines). */
-function sweepMaterial(): THREE.ShaderMaterial {
+/** One shared program for every sweep card (uniform branches, not defines). P6-011: the raid's siren cards use it too. */
+export function sweepMaterial(): THREE.ShaderMaterial {
   const m = new THREE.ShaderMaterial({
     name: 'LightSweep',
     vertexShader: VERT,

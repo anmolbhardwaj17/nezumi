@@ -17,6 +17,17 @@ export interface PropCarry {
   itemId?: string;
   /** Bulky items block squeezing while carried (ledgers, scrolls, boxes). */
   bulky?: boolean;
+  /**
+   * P6-011 (Bulky scroll carry): a long, heavy carry the rat can only hop with: every ground jump is a tap (the held jump is
+   * cut as at a release), no double jump. Only the oath scroll; older bulky carries (the capsule, the ledger, a pup) keep
+   * their jumps (their missions' solutions jump with them).
+   */
+  tapJump?: boolean;
+  /**
+   * P6-011: lying on the floor (not carried) it is a curious sight to the guards (`GuardEnv.curios`): one who sees it walks over
+   * to look (`ai:curious`).
+   */
+  curio?: boolean;
   /** Mouth pose: rotation and offset on the `mouth` socket (the item's long axis usually along x). */
   mouthRot?: [number, number, number];
   mouthPos?: Vec3Tuple;

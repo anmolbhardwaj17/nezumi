@@ -82,7 +82,8 @@ export type StemId =
   | 'mus_truce_tense'
   | 'mus_boss_gonzo_p1'
   | 'mus_boss_gonzo_p2'
-  | 'mus_boss_gonzo_p3';
+  | 'mus_boss_gonzo_p3'
+  | 'mus_ch5_sirens';
 export const STEM_IDS: readonly StemId[] = [
   'mus_title',
   'mus_den_theme',
@@ -108,6 +109,7 @@ export const STEM_IDS: readonly StemId[] = [
   'mus_boss_gonzo_p1',
   'mus_boss_gonzo_p2',
   'mus_boss_gonzo_p3',
+  'mus_ch5_sirens',
 ];
 /** P3-022: the Chapter 2 stems (region beds, the Chapter 2 stealth bed, the rival chase and fight loops). */
 export const CH2_STEM_IDS: readonly StemId[] = ['mus_stealth_ch2', 'mus_pachinko_floor', 'mus_gadoshita', 'mus_ambush_chase', 'mus_rat_fight'];
@@ -182,6 +184,8 @@ export const STEM_SPECS: Record<StemId, StemSpec> = {
   mus_boss_gonzo_p1: { id: 'mus_boss_gonzo_p1', bpm: 150, beats: 4, bars: 8, peak: dbToGain(-14) },
   mus_boss_gonzo_p2: { id: 'mus_boss_gonzo_p2', bpm: 150, beats: 4, bars: 8, peak: dbToGain(-14) },
   mus_boss_gonzo_p3: { id: 'mus_boss_gonzo_p3', bpm: 150, beats: 4, bars: 8, peak: dbToGain(-13) },
+  // P6-011: the raid's bed (M41), on the 75 bpm grid (a 150 bpm pulse inside it) so tension, chase and fight stack.
+  mus_ch5_sirens: { id: 'mus_ch5_sirens', bpm: 75, beats: 4, bars: 8, peak: dbToGain(-15) },
 };
 
 export const isStemId = (id: string): id is StemId => (STEM_IDS as readonly string[]).includes(id);
@@ -500,6 +504,20 @@ export function stemNotes(id: StemId, seed: number): Note[] {
       const bassRoots = [N.E2, N.C2, N.A1, N.Bb1 + 1];
       bassRoots.forEach((m, i) => add('pad', i * 2 * bar, 2 * bar, hz(m), 0.4));
       for (let b = 3; b < s.bars; b += 4) add('brush', b * bar + 3.5 * beat + human(0.01), 0.2, 0, 0.2);
+      break;
+    }
+    case 'mus_ch5_sirens': {
+      // The raid: a frantic taiko pulse in eighths on D2 (accents on 1 and the "and" of 2), a rising two note siren swell on
+      // the pad every two bars (D to E flat, then up a fourth), urgent low plucks in sixteenths under it, a brush on each off beat.
+      for (let b = 0; b < s.bars; b++) {
+        for (let e = 0; e < 8; e++) add('taiko', b * bar + e * beat * 0.5 + human(0.003), 0, hz(e % 4 === 0 ? N.D2 : N.A1 + 12), e === 0 || e === 3 ? 0.8 : 0.42);
+        for (let k = 0; k < 16; k++) add('pluck', b * bar + k * beat * 0.25 + human(0.003), 0, hz(k % 4 === 3 ? N.F3 : N.D3), k % 4 === 0 ? 0.32 : 0.18, 0.3);
+        for (let k = 0; k < 4; k++) add('brush', b * bar + (k + 0.5) * beat + human(0.004), 0.05, 0, 0.18);
+      }
+      for (let b = 0; b < s.bars; b += 2) {
+        add('pad', b * bar, bar, hz(N.D4), 0.26);
+        add('pad', b * bar + bar, bar, hz(N.D4 + 1 + (b % 4 === 2 ? 5 : 0)), 0.28);
+      }
       break;
     }
     case 'mus_truce_tense': {

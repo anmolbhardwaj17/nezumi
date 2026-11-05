@@ -1,0 +1,414 @@
+import type { HumanSpawn } from '../actors/ai/spawn';
+import type { Vec3Tuple } from '../core/events';
+import type { SfxId } from '../assets/ids.generated';
+import { GRATE, ceilingAt } from '../world/regions/den/layout';
+import { NOREN, WINDOW } from '../world/regions/ramen_kitchen/layout';
+
+/**
+ * P6-011 raid state (GAME.md "Chapter 5 systems", Raid state): the Kujo and police raid on the den, the ramen kitchen and the
+ * arcade in M41 (night, heavy rain). Pure data: who searches each raided region and where (the raid's own anchors, routes and
+ * lanes), the gas sprayers, the Kujo trap that shuts the den's drain exit, the parked Kujo van at the arcade's east end, and
+ * the siren sweeps (red and blue, 0.5 Hz). The runtime (`src/world/raid/raidRun.ts`) builds them over a loaded region.
+ *
+ * The raid is a flag on a mission (`MissionDef.raid`, region ids), never a region variant: a raided region is the same build
+ * as always (same bake hash, same lights under its root), with the raid laid over it at the load. Staged with
+ * `region('raid', {on: true})`.
+ *
+ * Render only rule (P5-108): the sirens are light motion cards (additive, no light): no gem light, no bake bounce, no rebake.
+ * The torches are pooled carrier lights added to the scene, outside the region root (the bake hash reads the root's lights).
+ */
+
+export const RAID_REGIONS = ['den', 'ramen_kitchen', 'shotengai'] as const;
+export type RaidRegion = (typeof RAID_REGIONS)[number];
+export const isRaidRegion = (id: string | null | undefined): id is RaidRegion => !!id && (RAID_REGIONS as readonly string[]).includes(id);
+
+export const RAID = {
+  /** The raid's music bed (it replaces the chapter's stealth bed while a raided region is current) and its HUD chip icon. */
+  music: 'mus_ch5_sirens',
+  chip: 'icon_raid_alert',
+  /** Siren sweeps: one turn of the beacon every 1 / hz s (GAME.md: 0.5 Hz), red and blue half a turn apart. */
+  siren: { hz: 0.5, red: 0xff2a24, blue: 0x2f62ff },
+  /**
+   * The sprayers' drifting clouds (the M16 gas hazard): every `every` s (seeded per man, `min` to `max`) a man with a tank
+   * leaves a cloud `behind` m behind him, `lift` m up, drifting along his heading at `drift` m/s. They hide the rat
+   * (`GasCloudSpec.hides`: the smoke rule) as well as hurt him.
+   */
+  gas: { every: { min: 9, max: 13 }, behind: 0.45, lift: 0.22, radius: 0.8, drift: 0.1, life: 14 },
+  /** The oath scroll (Bulky scroll carry): its items.json id and HUD icon. */
+  scroll: { itemId: 'oath_scroll', icon: 'icon_oath_scroll' },
+} as const;
+
+export interface RaidAnchor {
+  pos: Vec3Tuple;
+  yaw: number;
+}
+
+/** The Kujo trap over the den's drain exit: the box its collider fills, and the region link it shuts. */
+export interface RaidTrap {
+  via: string;
+  min: Vec3Tuple;
+  max: Vec3Tuple;
+  /** The culvert's mouth (the shutter plate on it): x centre, the floor under it, the wall plane. */
+  mouth: { x: number; y: number; z: number; w: number; h: number };
+}
+
+/** The parked Kujo van: the middle of its rear bumper on the floor, its heading (its nose points along yaw), size. */
+export interface RaidVan {
+  rear: Vec3Tuple;
+  yaw: number;
+  length: number;
+  width: number;
+  height: number;
+}
+
+/** A card quad (world): a corner and two edges; the normal is a x b (`quadCard`), fades in m at a=0, a=1, b=0, b=1. */
+export interface RaidQuad {
+  o: Vec3Tuple;
+  a: Vec3Tuple;
+  b: Vec3Tuple;
+  fade?: [number, number, number, number];
+}
+
+/**
+ * One siren source: a beacon at `lamp` whose beam's aim point runs round an ellipse (`aim` centre, radii along x and z) once
+ * per turn, red and blue half a turn apart. `aperture` (the den grate, the kitchen window and doorway): the light reaches the
+ * card only through that opening. `quads`: the surfaces it lights (1 to 2 cm off them).
+ */
+export interface RaidSiren {
+  id: string;
+  lamp: Vec3Tuple;
+  /** The lamp's own swing round `lamp` (x and z amplitude, m): through an opening, the lit patch then runs across the room. */
+  swing?: [number, number];
+  aim: { center: Vec3Tuple; rx: number; rz: number };
+  /** Spot cone (outer, inner, degrees) and the reach (m) where it is at half. */
+  cone: [number, number];
+  reach: number;
+  gain: number;
+  /** Phase of the red beam's turn (rad); blue is half a turn on. */
+  phase: number;
+  aperture?: { center: Vec3Tuple; x: Vec3Tuple; z: Vec3Tuple; half: [number, number]; soft: number };
+  quads: RaidQuad[];
+}
+
+export interface RaidSpec {
+  region: RaidRegion;
+  /** The raid's own anchors, added to the region's at the raid's start (never in regions.json). */
+  anchors: Record<string, RaidAnchor>;
+  humans: HumanSpawn[];
+  /** Ids of the men whose tanks leave drifting clouds. */
+  sprayers: readonly string[];
+  trap?: RaidTrap;
+  van?: RaidVan;
+  sirens: RaidSiren[];
+  /** A region bed the raid adds (sfx id), at the region's middle. */
+  ambience?: { id: SfxId; at: Vec3Tuple; radius: number; gain: number };
+  /** Where the oath scroll lies at the raid's start in this region, if it does (Tetsu's mat). */
+  scroll?: RaidAnchor;
+}
+
+const HALF_PI = Math.PI / 2;
+
+// ---- The den (x -3 to 4.8, z -2 to 2; the drain basin x 0.45 to 2.65 is 0.1 m down; the east room past it).
+// No human navmesh here: each man walks a lane (`HumanSpawn.walkway`) through his half. A: the east room between the pups'
+// nests and Tetsu's mat, in from the hatch. B: the middle room, ending at the arch over Miso's drawer chest, where he turns his
+// chest torch west across Haru's room (the nest).
+const DEN_A = { hatch: [4.25, 0, -0.3] as Vec3Tuple, mid: [3.05, 0, -0.3] as Vec3Tuple, mat: [3.05, 0, 0.55] as Vec3Tuple };
+const DEN_B = { pantry: [0.22, 0, -0.85] as Vec3Tuple, mid: [0.18, 0, 0.42] as Vec3Tuple, arch: [-0.33, 0, 1.15] as Vec3Tuple };
+/** The den's culvert (the trench's south end, `den/index.ts` CULVERT_X) and the drain basin floor. */
+export const DEN_CULVERT = { x: 1.55, floor: -0.1, wall: 2 } as const;
+
+/** The grate over Tetsu's mat (`den/index.ts`: in the vault, 1.2 cm under it). */
+const DEN_GRATE_Y = ceilingAt(GRATE.z) - 0.012;
+
+const DEN: RaidSpec = {
+  region: 'den',
+  anchors: {
+    raid_den_a_hatch: { pos: DEN_A.hatch, yaw: -HALF_PI },
+    raid_den_a_mid: { pos: DEN_A.mid, yaw: -HALF_PI },
+    raid_den_a_mat: { pos: DEN_A.mat, yaw: HALF_PI },
+    raid_den_b_pantry: { pos: DEN_B.pantry, yaw: Math.PI },
+    raid_den_b_mid: { pos: DEN_B.mid, yaw: 0 },
+    raid_den_b_arch: { pos: DEN_B.arch, yaw: -HALF_PI },
+    // Staging spots for the raid lab (raid_lab.js), never on a raid route: a floor spot in Haru's room, and a post by the
+    // pier there facing Haru's nest (the lab stands one raid man there: the drawer chest hides the room's floor from the arch).
+    raid_den_west_floor: { pos: [-1.55, 0, 0.35], yaw: HALF_PI },
+    raid_den_west_post: { pos: [-1.35, 0, -0.55], yaw: -0.44 },
+  },
+  humans: [
+    {
+      id: 'raid_ext_a',
+      archetype: 'exterminator',
+      at: 'raid_den_a_hatch',
+      flashlight: true,
+      mode: 'pingpong',
+      walkway: [DEN_A.hatch, DEN_A.mid, DEN_A.mat],
+      route: [
+        { anchor: 'raid_den_a_hatch', wait: 2, look: true },
+        { anchor: 'raid_den_a_mid', wait: 3, look: true, yaw: 0 },
+        { anchor: 'raid_den_a_mat', wait: 4, look: true, yaw: HALF_PI },
+      ],
+    },
+    {
+      id: 'raid_ext_b',
+      archetype: 'exterminator',
+      at: 'raid_den_b_pantry',
+      flashlight: true,
+      mode: 'pingpong',
+      walkway: [DEN_B.pantry, DEN_B.mid, DEN_B.arch],
+      route: [
+        { anchor: 'raid_den_b_pantry', wait: 2, look: true, yaw: Math.PI },
+        { anchor: 'raid_den_b_mid', wait: 2, look: true },
+        { anchor: 'raid_den_b_arch', wait: 6, look: true, yaw: -HALF_PI },
+      ],
+    },
+  ],
+  sprayers: ['raid_ext_a', 'raid_ext_b'],
+  // A steel box trap bolted into the culvert's mouth, its shutter down over the opening: the drain exit (the anchor 0.8 m in
+  // from the wall, in the basin) is inside its collider, so the way out is the kitchen pipe.
+  trap: {
+    via: 'drain_exit',
+    min: [DEN_CULVERT.x - 0.36, DEN_CULVERT.floor, 0.98],
+    max: [DEN_CULVERT.x + 0.36, DEN_CULVERT.floor + 0.42, DEN_CULVERT.wall],
+    mouth: { x: DEN_CULVERT.x, y: DEN_CULVERT.floor, z: DEN_CULVERT.wall - 0.012, w: 0.78, h: 0.52 },
+  },
+  // The patrol cars stand in the street over the den: their beacons through the grate over Tetsu's mat (x 3.93, the vault's
+  // south side) light the east room's floor, the mat and the north wall.
+  sirens: [
+    {
+      id: 'den_grate',
+      lamp: [GRATE.x, DEN_GRATE_Y - 0.06, GRATE.z - 0.04],
+      aim: { center: [3.7, 0, 0.1], rx: 1.0, rz: 1.35 },
+      cone: [18, 7],
+      reach: 2.6,
+      gain: 0.24,
+      phase: 0,
+      quads: [
+        { o: [2.68, 0.012, 1.98], a: [2.1, 0, 0], b: [0, 0, -3.96], fade: [0.4, 0.05, 0.1, 0.1] },
+        { o: [3.2, 0.087, 1.65], a: [1.1, 0, 0], b: [0, 0, -0.7], fade: [0.03, 0.03, 0.03, 0.03] },
+        { o: [2.68, 0.02, -1.988], a: [2.1, 0, 0], b: [0, 1.55, 0], fade: [0.4, 0.05, 0.05, 0.4] },
+      ],
+    },
+  ],
+  scroll: { pos: [3.62, 0.075, 1.22], yaw: 0.25 },
+};
+
+// ---- The ramen kitchen (x -2.5 to 2.5, z -2 to 2; the counters on the north wall, the island in the middle, the noren
+// doorway in the west wall, the back door in the south wall). Three exterminators and Mori. The sirens come in through the
+// window over counter A and through the noren doorway.
+const KITCHEN: RaidSpec = {
+  region: 'ramen_kitchen',
+  anchors: {
+    raid_kit_1a: { pos: [-1.55, 0, -0.95], yaw: Math.PI },
+    raid_kit_1b: { pos: [1.65, 0, -0.95], yaw: Math.PI },
+    raid_kit_2a: { pos: [1.45, 0, -0.3], yaw: HALF_PI },
+    raid_kit_2b: { pos: [1.45, 0, 0.95], yaw: HALF_PI },
+    raid_kit_3a: { pos: [-0.2, 0, 1.2], yaw: 0 },
+    raid_kit_3b: { pos: [1.1, 0, 1.2], yaw: 0 },
+    raid_kit_mori: { pos: [-1.85, 0, 0.55], yaw: HALF_PI },
+  },
+  humans: [
+    {
+      id: 'raid_kit_1',
+      archetype: 'exterminator',
+      at: 'raid_kit_1a',
+      flashlight: true,
+      route: [
+        { anchor: 'raid_kit_1a', wait: 3, look: true, yaw: Math.PI },
+        { anchor: 'raid_kit_1b', wait: 3, look: true, yaw: Math.PI },
+      ],
+    },
+    {
+      id: 'raid_kit_2',
+      archetype: 'exterminator',
+      at: 'raid_kit_2b',
+      route: [
+        { anchor: 'raid_kit_2a', wait: 3, look: true, yaw: HALF_PI },
+        { anchor: 'raid_kit_2b', wait: 3, look: true, yaw: HALF_PI },
+      ],
+    },
+    {
+      id: 'raid_kit_3',
+      archetype: 'exterminator',
+      at: 'raid_kit_3a',
+      route: [
+        { anchor: 'raid_kit_3a', wait: 3, look: true, yaw: 0 },
+        { anchor: 'raid_kit_3b', wait: 3, look: true, yaw: 0 },
+      ],
+    },
+    { id: 'raid_mori', archetype: 'mori', at: 'raid_kit_mori', flashlight: true, route: [{ anchor: 'raid_kit_mori', wait: 6, look: true, yaw: HALF_PI }] },
+  ],
+  sprayers: ['raid_kit_1', 'raid_kit_2', 'raid_kit_3'],
+  sirens: [
+    {
+      id: 'kitchen_window',
+      // A beacon over the patrol car out the back (3.2 m up the street side, 2.2 m out): its light falls through the window
+      // onto the floor by the island, the car's two beacons swinging it along the room.
+      lamp: [WINDOW.cx, 3.2, -4.2],
+      swing: [1.6, 0],
+      aim: { center: [WINDOW.cx, WINDOW.cy, -2], rx: 0, rz: 0 },
+      cone: [26, 12],
+      reach: 4.5,
+      gain: 0.36,
+      phase: 0,
+      aperture: { center: [WINDOW.cx, WINDOW.cy, -2], x: [1, 0, 0], z: [0, 1, 0], half: [WINDOW.w / 2, WINDOW.h / 2], soft: 0.05 },
+      quads: [
+        { o: [-2.48, 0.012, 1.98], a: [4.96, 0, 0], b: [0, 0, -3.36], fade: [0.1, 0.1, 0.1, 0.3] },
+        { o: [-2.48, 0.02, 1.988], a: [4.96, 0, 0], b: [0, 2.7, 0], fade: [0.1, 0.1, 0.05, 0.5] },
+        { o: [-0.7, 0.912, 0.8], a: [1.5, 0, 0], b: [0, 0, -0.7] },
+      ],
+    },
+    {
+      id: 'kitchen_noren',
+      // The beacons out in the arcade through the dining room and the noren doorway: the patch runs along the floor west of the island.
+      lamp: [-6.0, 3.0, (NOREN.z0 + NOREN.z1) / 2],
+      swing: [0, 1.8],
+      aim: { center: [-2.5, NOREN.h / 2, (NOREN.z0 + NOREN.z1) / 2], rx: 0, rz: 0 },
+      cone: [26, 12],
+      reach: 5,
+      gain: 0.34,
+      phase: 1.9,
+      aperture: { center: [-2.5, NOREN.h / 2, (NOREN.z0 + NOREN.z1) / 2], x: [0, 0, 1], z: [0, 1, 0], half: [(NOREN.z1 - NOREN.z0) / 2, NOREN.h / 2], soft: 0.06 },
+      quads: [
+        { o: [-2.48, 0.012, 1.98], a: [4.96, 0, 0], b: [0, 0, -3.36], fade: [0.1, 0.1, 0.1, 0.3] },
+        { o: [2.488, 0.02, 1.98], a: [0, 0, -3.36], b: [0, 2.7, 0], fade: [0.1, 0.3, 0.05, 0.5] },
+        { o: [-0.7, 0.912, 0.8], a: [1.5, 0, 0], b: [0, 0, -0.7] },
+      ],
+    },
+  ],
+};
+
+/**
+ * The foot officers search the tiles: the hand torch pitched down 0.55 rad (the patrol's 0.36 holds the cone's top edge level
+ * at the hip, so a rat 1 to 3 m in front looked straight down the cone and saw it as a bright disc). The beam's centre meets
+ * the floor about 1.6 m ahead.
+ */
+export const SEARCH_TORCH = { pitch: 0.55 } as const;
+
+// ---- The arcade (x 0 to 40 along it, z -4 to 4 across it): three foot officers with torches, the Kujo van parked at the
+// east end (south side, its rear doors open toward the arcade), the patrol cars' beacons in the street past the east exit.
+const ARCADE: RaidSpec = {
+  region: 'shotengai',
+  anchors: {
+    raid_arc_1a: { pos: [30.5, 0, -1.6], yaw: -HALF_PI },
+    raid_arc_1b: { pos: [21.5, 0, -1.6], yaw: -HALF_PI },
+    raid_arc_2a: { pos: [13.5, 0, 1.3], yaw: -HALF_PI },
+    raid_arc_2b: { pos: [4.5, 0, 1.3], yaw: -HALF_PI },
+    raid_arc_3: { pos: [34.6, 0, -0.5], yaw: -HALF_PI },
+    raid_arc_van_doors: { pos: [34.9, 0, 1.75], yaw: HALF_PI },
+  },
+  humans: [
+    {
+      id: 'raid_off_1',
+      archetype: 'officer',
+      at: 'raid_arc_1a',
+      flashlight: SEARCH_TORCH,
+      route: [
+        { anchor: 'raid_arc_1a', wait: 3, look: true },
+        { anchor: 'raid_arc_1b', wait: 3, look: true },
+      ],
+    },
+    {
+      id: 'raid_off_2',
+      archetype: 'officer',
+      at: 'raid_arc_2a',
+      flashlight: SEARCH_TORCH,
+      route: [
+        { anchor: 'raid_arc_2a', wait: 3, look: true },
+        { anchor: 'raid_arc_2b', wait: 3, look: true },
+      ],
+    },
+    { id: 'raid_off_3', archetype: 'officer', at: 'raid_arc_3', flashlight: SEARCH_TORCH, route: [{ anchor: 'raid_arc_3', wait: 6, look: true, yaw: -HALF_PI }] },
+  ],
+  sprayers: [],
+  van: { rear: [35.75, 0, 1.75], yaw: HALF_PI, length: 4.4, width: 1.72, height: 1.95 },
+  sirens: [
+    {
+      id: 'arcade_east',
+      // The light bar on a riot van's roof (3 m up) in the street: its beams come down the arcade over the wet tiles at a low
+      // angle, so the card's gain is high (the grazing floor takes little of it).
+      lamp: [42.5, 3.0, -0.6],
+      aim: { center: [32, 0.6, -0.36], rx: 6, rz: 1.6 },
+      cone: [12, 4],
+      reach: 16,
+      gain: 0.42,
+      phase: 0,
+      quads: [
+        { o: [24, 0.012, 3.86], a: [15.9, 0, 0], b: [0, 0, -7.72], fade: [5, 0.2, 0.2, 0.2] },
+        { o: [24, 0.02, -3.88], a: [15.9, 0, 0], b: [0, 2.6, 0], fade: [5, 0.2, 0.05, 0.6] },
+        { o: [39.9, 0.02, 3.88], a: [-15.9, 0, 0], b: [0, 2.6, 0], fade: [0.2, 5, 0.05, 0.6] },
+      ],
+    },
+  ],
+  ambience: { id: 'sfx_amb_raid_rain_arcade', at: [20, 4, 0], radius: 26, gain: 0.55 },
+};
+
+export const RAID_SPECS: Readonly<Record<RaidRegion, RaidSpec>> = { den: DEN, ramen_kitchen: KITCHEN, shotengai: ARCADE };
+
+/** The raid's spec for a region (null: the region is never raided). */
+export function raidSpec(region: string | null | undefined): RaidSpec | null {
+  return isRaidRegion(region) ? RAID_SPECS[region] : null;
+}
+
+/** The humans a raid spawns in a region (empty for a region it never touches). */
+export function raidSpawns(region: string | null | undefined): HumanSpawn[] {
+  return raidSpec(region)?.humans ?? [];
+}
+
+/** True when the raid shuts this region link (the den's drain exit under the Kujo trap). */
+export function raidLinkShut(region: string | null | undefined, via: string): boolean {
+  return raidSpec(region)?.trap?.via === via;
+}
+
+/** True when the point is inside the trap's box (on the floor plane and up to its top). */
+export function inRaidTrap(trap: RaidTrap, p: Vec3Tuple, pad = 0): boolean {
+  return p[0] >= trap.min[0] - pad && p[0] <= trap.max[0] + pad && p[2] >= trap.min[2] - pad && p[2] <= trap.max[2] + pad && p[1] >= trap.min[1] - pad && p[1] <= trap.max[1] + pad;
+}
+
+/** Where a siren beam aims at time t (s) for the red (0) or blue (1) beacon: the middle of its lit patch for a spot. */
+export function sirenAim(s: RaidSiren, t: number, beam: 0 | 1, hz: number = RAID.siren.hz): Vec3Tuple {
+  const a = 2 * Math.PI * hz * t + s.phase + (beam === 1 ? Math.PI : 0);
+  return [s.aim.center[0] + s.aim.rx * Math.cos(a), s.aim.center[1], s.aim.center[2] + s.aim.rz * Math.sin(a)];
+}
+
+/** A siren beacon's pose at time t (s) for the red (0) or blue (1) beam: the lamp (with its swing) and the beam's unit direction. */
+export function sirenPose(s: RaidSiren, t: number, beam: 0 | 1, hz: number = RAID.siren.hz): { lamp: Vec3Tuple; dir: Vec3Tuple } {
+  const a = 2 * Math.PI * hz * t + s.phase + (beam === 1 ? Math.PI : 0);
+  const sw = s.swing ?? [0, 0];
+  const lamp: Vec3Tuple = [s.lamp[0] + sw[0] * Math.cos(a), s.lamp[1], s.lamp[2] + sw[1] * Math.sin(a)];
+  const aim = sirenAim(s, t, beam, hz);
+  const dx = aim[0] - lamp[0];
+  const dy = aim[1] - lamp[1];
+  const dz = aim[2] - lamp[2];
+  const l = Math.hypot(dx, dy, dz) || 1;
+  return { lamp, dir: [dx / l, dy / l, dz / l] };
+}
+
+/**
+ * The middle of a siren beam's lit patch on the floor (height `floorY`) at time t: along the beam for a spot, along the ray
+ * from the lamp through the opening's middle for an aperture siren. Null when that line never comes down to the floor.
+ */
+export function sirenPatch(s: RaidSiren, t: number, beam: 0 | 1, floorY = 0): Vec3Tuple | null {
+  const { lamp, dir } = sirenPose(s, t, beam);
+  let d = dir;
+  if (s.aperture) {
+    const c = s.aperture.center;
+    const v: Vec3Tuple = [c[0] - lamp[0], c[1] - lamp[1], c[2] - lamp[2]];
+    const l = Math.hypot(...v) || 1;
+    d = [v[0] / l, v[1] / l, v[2] / l];
+  }
+  if (d[1] >= -1e-4) return null;
+  const k = (floorY - lamp[1]) / d[1];
+  return [lamp[0] + d[0] * k, floorY, lamp[2] + d[2] * k];
+}
+
+/** The seconds between a sprayer's clouds (seeded by his id and the cloud count), in `RAID.gas.every`. */
+export function sprayGap(id: string, n: number): number {
+  let h = 2166136261;
+  const s = `${id}:${n}`;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
+  const u = ((h >>> 0) % 10007) / 10007;
+  return RAID.gas.every.min + (RAID.gas.every.max - RAID.gas.every.min) * u;
+}
+
+/** The music bed of a mission region: the raid's while the region is raided. */
+export const raidBed = (raided: boolean): string | null => (raided ? RAID.music : null);

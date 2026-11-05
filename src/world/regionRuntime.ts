@@ -51,6 +51,8 @@ import { TailTracker, type TailInfo } from '../actors/ai/tailTracker';
 import { EscortSystem, type EscortInfo, type EscortPayload, type EscortSpec } from '../actors/ai/escort';
 import { PupEscortSystem, type PupSquadSpec } from '../actors/pup/pupEscort';
 import { KittenSystem, type KittenAct, type KittenInfo, type KittenSpec } from '../actors/cat/kittenSystem';
+import { RaidRun } from './raid/raidRun';
+import { isRaidRegion, raidLinkShut } from '../systems/raid';
 import { AllySystem, type AllyHud, type AllyInfo, type AllySpec } from '../actors/ai/allySystem';
 import { ALLY, type AllyOrder } from '../actors/ai/ally';
 import { RivalSystem } from '../actors/dobu/rivals';
@@ -300,6 +302,8 @@ export class RegionRuntime {
   private pups: PupEscortSystem | null = null;
   /** P4-011: young Shiro following young Tetsu (`actors/cat/kittenSystem.ts`), or null. */
   private kitten: KittenSystem | null = null;
+  /** P6-011: the raid laid over the current region (`world/raid/raidRun.ts`), or null. */
+  private raid: RaidRun | null = null;
   /** P5-023: Ginko the ally on Haru's trail with her two commands (`actors/ai/allySystem.ts`), or null. */
   private ally: AllySystem | null = null;
   /** P3-014: the Dobu-kai rival rats of this region (made on the first spawn), or null. */
@@ -1157,7 +1161,10 @@ export class RegionRuntime {
     const b = this.built;
     if (!b) return [];
     // P5-005: each current hums, louder for a faster one.
-    return b.flows?.length ? [...(b.ambience ?? []), ...b.flows.map(currentHum)] : (b.ambience ?? []);
+    const base = b.flows?.length ? [...(b.ambience ?? []), ...b.flows.map(currentHum)] : (b.ambience ?? []);
+    // P6-011: the raid's own bed (the arcade's rain and the shouts far off).
+    const ra = this.raid?.spec.ambience;
+    return ra ? [...base, { id: ra.id, pos: [...ra.at], radius: ra.radius, gain: ra.gain, bed: true }] : base;
   }
 
   /** P2B-013: the current region's reverb space (null: dry). */
@@ -1256,6 +1263,8 @@ export class RegionRuntime {
       manualCamera: false,
       update: (t) => {
         built.update?.(this.visualHold ?? t, 1 / 60, this.render.look, camera);
+        // P6-011: the raid's siren beacons turn on the visual clock.
+        this.raid?.updateSirens(this.visualHold ?? t);
         // P4-005: the dust streaks on the region clock (a held sim holds them), facing this view's camera.
         if (this.gustView && this.noiseWindows) this.gustView.update(this.noiseWindows.clock, camera.getWorldPosition(this.gustCam));
         // P5-005: the current cues on the sim clock.
@@ -1690,6 +1699,8 @@ export class RegionRuntime {
       this.player?.preStep(dt);
       lap?.('pre');
       this.guards?.step(dt);
+      // P6-011: the raid's sprayers leave their clouds (after the men moved).
+      this.raid?.step(dt);
       this.cats?.step(dt);
       // P3-023: automatic doors and the like see the walkers and the rat before this step's physics.
       if (built.stepActors) built.stepActors(dt, this.guards?.positions() ?? [], this.player ? this.player.snapshot().pos : null);
@@ -1877,9 +1888,11 @@ export class RegionRuntime {
         // P5-023: Ginko is seen as a rat (an ally target: a catch of her fails the mission).
         escorts: () => (this.ally ? [...(this.pups?.views() ?? []), ...this.ally.views()] : (this.pups?.views() ?? [])),
         // P4-011: the kitten is only looked at (a human walks over to it), never chased.
-        curios: () => this.kitten?.views() ?? [],
+        // P6-011: and the raid's lying oath scroll.
+        curios: () => (this.raid ? [...(this.kitten?.views() ?? []), ...this.raid.curios()] : (this.kitten?.views() ?? [])),
         // P3-012: the exterminator's sprayer (a puff over a bait box, or at a rat he sees).
-        spawnGas: (spec) => this.spawnGas(spec),
+        // P6-011: in a raid every sprayer's cloud hides the rat (the smoke rule) as well as hurting him.
+        spawnGas: (spec) => this.spawnGas(this.raid ? { ...spec, hides: true } : spec),
       },
       findCarrierLights(built.root),
       (g) => this.addGnawable(g),
@@ -2509,6 +2522,49 @@ export class RegionRuntime {
   /** P3-016: read only snapshot of the group escort, or null. */
   pupInfo(): ReturnType<PupEscortSystem['info']> | null {
     return this.pups?.info() ?? null;
+  }
+
+  /**
+   * P6-011 raid state (GAME.md "Chapter 5 systems"): lays the raid over the current region (a raided mission's load,
+   * `MissionDef.raid`, or the `region('raid')` staging). Returns the remover (a no-op once the region changed); null when the
+   * region is never raided or nothing is loaded.
+   */
+  startRaid(): (() => void) | null {
+    const built = this.built;
+    const id = this.regionId;
+    if (!built || !id || !isRaidRegion(id) || !this.guards) return null;
+    if (this.raid) return this.stopRaidFn(this.raid);
+    const run = new RaidRun(id, {
+      bus: this.game.bus,
+      root: built.root,
+      anchors: built.anchors,
+      physics: this.physics,
+      guards: this.guards,
+      props: this.props,
+      spawnActors: (list) => this.spawnActors(list),
+      spawnGas: (spec) => this.spawnGas(spec),
+      sampleLight: (pos) => this.sampleLight(pos),
+    });
+    this.raid = run;
+    return this.stopRaidFn(run);
+  }
+
+  private stopRaidFn(run: RaidRun): () => void {
+    return () => {
+      if (this.raid !== run) return;
+      run.dispose();
+      this.raid = null;
+    };
+  }
+
+  /** P6-011: the raid is on in the current region (the HUD chip, the music bed). */
+  raidOn(): boolean {
+    return this.raid !== null;
+  }
+
+  /** P6-011: the raid shuts this link of the current region (the den's drain exit under the Kujo trap). */
+  raidShut(via: string): boolean {
+    return this.raid !== null && raidLinkShut(this.regionId, via);
   }
 
   /**
@@ -3234,6 +3290,9 @@ export class RegionRuntime {
 
   private teardownPhysics(): void {
     this.cutsceneAim = null;
+    // P6-011: the raid goes with its region (its men, statics and cards first, while the world is still there).
+    this.raid?.dispose();
+    this.raid = null;
     this.throws?.dispose();
     this.throws = null;
     for (const p of this.pupCarries.values()) p.dispose();
@@ -4584,6 +4643,21 @@ export class RegionRuntime {
       // P5-006: the camp rivals' cones too.
       this.rivals?.setConesVisible(a['on'] !== false);
       return { on: a['on'] !== false };
+    }
+    if (cmd === 'raid') {
+      // P6-011: read only by default (the raid's men, sprayers, clouds, sirens, trap, van, scroll; null when off). Staging (never
+      // whitelisted for the autopilot): `{on: true|false}` lays the raid over the current region or takes it off,
+      // `{scroll: true | [x, y, z], yaw}` lays the oath scroll (its spot, or there), `{sirens: false|true}` hides or shows the
+      // siren cards (a same page A/B), `{patchAt: s, floorY}` adds where each beam's patch lies on the floor at s; the sirens turn on the visual clock (`region('visualClock', {at})` holds them).
+      if (a['on'] === true && !this.raid) this.startRaid();
+      if (a['on'] === false && this.raid) {
+        this.raid.dispose();
+        this.raid = null;
+      }
+      if (this.raid && typeof a['sirens'] === 'boolean') this.raid.showSirens(a['sirens']);
+      if (this.raid && (a['scroll'] === true || Array.isArray(a['scroll']))) this.raid.placeScroll(Array.isArray(a['scroll']) ? (a['scroll'] as Vec3Tuple) : undefined, typeof a['yaw'] === 'number' ? a['yaw'] : undefined);
+      if (this.raid && typeof a['patchAt'] === 'number') return { ...this.raid.info(), patches: this.raid.patchesAt(a['patchAt'], typeof a['floorY'] === 'number' ? a['floorY'] : 0) };
+      return this.raid ? this.raid.info() : null;
     }
     if (cmd === 'aiState') return this.guards?.info(typeof a['id'] === 'string' ? a['id'] : undefined) ?? [];
     // Read only (P3-012): the bait boxes the exterminators laid in this region (where, by whom).
