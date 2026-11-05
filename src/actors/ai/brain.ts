@@ -44,6 +44,11 @@ export interface BrainConfig {
   home: { pos: Vec3Tuple; yaw: number };
   /** P2-033: this guard's own pace (Mori is slow and thorough); missing fields take `BRAIN`'s. */
   pace?: { lookAround?: number; searchDwell?: number; searchMax?: number };
+  /**
+   * P6-047: an alert guard who stands in front of a rat he sees but cannot get at (up on a counter, past a wall) for this many
+   * seconds gives up the chase and goes back to work (`return`, reason `out_of_reach`). Off when missing (the raid men set it).
+   */
+  reachGiveUp?: number;
 }
 
 export const BRAIN = {
@@ -104,6 +109,8 @@ export interface BrainSense {
   unseenFor?: number;
   /** Where to search once the rat is lost: asked once, when the search starts (hide spots and corners near the last known point, reachable only). */
   searchSpots?: () => Vec3Tuple[];
+  /** P6-047: he stands as close as he can get and still sees the rat, but it is out of his reach (too high, walled off). */
+  outOfReach?: boolean;
 }
 
 export interface Transition {
@@ -136,6 +143,8 @@ export class Brain {
   stateTime = 0;
   /** Seconds since he last calmed down from suspicious (the re-arm hysteresis). */
   private sinceCalm = Infinity;
+  /** P6-047: seconds he has stood alert in front of a rat out of his reach (`BrainSense.outOfReach`). */
+  private reachT = 0;
   /** Index of the route point being walked to (or waited at). */
   wp = 0;
   private dir = 1;
@@ -254,6 +263,7 @@ export class Brain {
   tick(dt: number, s: BrainSense): Transition | null {
     this.stateTime += dt;
     this.sinceCalm += dt;
+    this.reachT = this.state === 'alert' && s.outOfReach === true ? this.reachT + dt : 0;
     const t = this.transition(s);
     if (t) {
       const from = this.state;
@@ -307,6 +317,13 @@ export class Brain {
       case 'alert': {
         const u = s.unseenFor ?? 0;
         if ((u >= BRAIN.loseAfter && s.arrived) || u >= BRAIN.loseMax) return { to: 'search', reason: 'lost' };
+        // P6-047: he cannot get at it: back to work, with the re-arm hysteresis as after calming down.
+        const giveUp = this.cfg.reachGiveUp;
+        if (giveUp !== undefined && this.reachT >= giveUp) {
+          this.sinceCalm = 0;
+          this.reachT = 0;
+          return { to: 'return', reason: 'out_of_reach' };
+        }
         return null;
       }
       case 'search': {

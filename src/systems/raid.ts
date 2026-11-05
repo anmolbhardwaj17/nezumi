@@ -36,6 +36,11 @@ export const RAID = {
   gas: { every: { min: 9, max: 13 }, behind: 0.45, lift: 0.22, radius: 0.8, drift: 0.1, life: 14 },
   /** The oath scroll (Bulky scroll carry): its items.json id and HUD icon. */
   scroll: { itemId: 'oath_scroll', icon: 'icon_oath_scroll' },
+  /**
+   * P6-047: every raid man (`HumanSpawn.reachGiveUp`): alert in front of a rat he sees but cannot reach (up on a counter) for
+   * this many seconds, he gives it up and goes back to his beat. Without it he stood under M41's counter A for 100 s and more.
+   */
+  reachGiveUp: 6,
 } as const;
 
 export interface RaidAnchor {
@@ -194,6 +199,9 @@ const DEN: RaidSpec = {
   scroll: { pos: [3.62, 0.075, 1.22], yaw: 0.25 },
 };
 
+/** P6-047: kitchen man 1's facing at both his stops (0 faces +z; a little north of due east). */
+export const KIT_1_YAW = 1.6;
+
 // ---- The ramen kitchen (x -2.5 to 2.5, z -2 to 2; the counters on the north wall, the island in the middle, the noren
 // doorway in the west wall, the back door in the south wall). Three exterminators. The sirens come in through the
 // window over counter A and through the noren doorway.
@@ -202,9 +210,12 @@ const KITCHEN: RaidSpec = {
   // P6-012 (M41): Mori is with the police in the arcade (M41_200), not here. The three exterminators search the middle and
   // east of the kitchen (the range and counter B, the rack and the sacks, the back door the pups went out of); the floor
   // west of the island is in their torches as they turn, counter A (the stove run's first leg) is behind them.
+  // P6-047: man 1 stands facing east (KIT_1_YAW): his look round sweeps about 85 degrees each way, so facing north it reached
+  // due west and his torch lay on counter A by Obaa Miso (a rat waiting for her lines filled his meter). Facing east it runs
+  // from the back door round to the range and counter B, and stops some 15 degrees short of counter A's east end.
   anchors: {
-    raid_kit_1a: { pos: [1.0, 0, -0.3], yaw: Math.PI },
-    raid_kit_1b: { pos: [1.0, 0, -0.95], yaw: Math.PI },
+    raid_kit_1a: { pos: [1.0, 0, -0.3], yaw: KIT_1_YAW },
+    raid_kit_1b: { pos: [1.0, 0, -0.95], yaw: KIT_1_YAW },
     raid_kit_2a: { pos: [1.85, 0, 0.1], yaw: HALF_PI },
     raid_kit_2b: { pos: [1.85, 0, 0.95], yaw: HALF_PI },
     raid_kit_3a: { pos: [1.15, 0, 1.05], yaw: 0 },
@@ -220,8 +231,8 @@ const KITCHEN: RaidSpec = {
       at: 'raid_kit_1a',
       flashlight: true,
       route: [
-        { anchor: 'raid_kit_1a', wait: 4, look: true, yaw: Math.PI },
-        { anchor: 'raid_kit_1b', wait: 4, look: true, yaw: Math.PI },
+        { anchor: 'raid_kit_1a', wait: 4, look: true, yaw: KIT_1_YAW },
+        { anchor: 'raid_kit_1b', wait: 4, look: true, yaw: KIT_1_YAW },
       ],
     },
     {
@@ -364,7 +375,10 @@ const ARCADE: RaidSpec = {
   ambience: { id: 'sfx_amb_raid_rain_arcade', at: [20, 4, 0], radius: 26, gain: 0.55 },
 };
 
-export const RAID_SPECS: Readonly<Record<RaidRegion, RaidSpec>> = { den: DEN, ramen_kitchen: KITCHEN, shotengai: ARCADE };
+/** P6-047: every raid man gives up a rat out of his reach (`RAID.reachGiveUp`) unless his own spawn says otherwise. */
+const withRaidMen = (spec: RaidSpec): RaidSpec => ({ ...spec, humans: spec.humans.map((h) => ({ reachGiveUp: RAID.reachGiveUp, ...h })) });
+
+export const RAID_SPECS: Readonly<Record<RaidRegion, RaidSpec>> = { den: withRaidMen(DEN), ramen_kitchen: withRaidMen(KITCHEN), shotengai: withRaidMen(ARCADE) };
 
 /** The raid's spec for a region (null: the region is never raided). */
 export function raidSpec(region: string | null | undefined): RaidSpec | null {

@@ -23,6 +23,7 @@ class Rig {
   heard = false;
   arrived = false;
   unseenFor = 0;
+  outOfReach = false;
   spots: Vec3Tuple[] = [[2, 0, 2], [-2, 0, 3], [4, 0, -3]];
   time = 0;
   readonly log: Transition[] = [];
@@ -31,7 +32,7 @@ class Rig {
   constructor(readonly brain: Brain, private readonly speed = 1.1) {}
 
   step(dt = 0.1): void {
-    const sense: BrainSense = { meter: this.meter, lastKnown: this.lastKnown, heard: this.heard, pos: this.pos, arrived: this.arrived, unseenFor: this.unseenFor, searchSpots: () => this.spots.map((p) => [...p] as Vec3Tuple) };
+    const sense: BrainSense = { meter: this.meter, lastKnown: this.lastKnown, heard: this.heard, pos: this.pos, arrived: this.arrived, unseenFor: this.unseenFor, searchSpots: () => this.spots.map((p) => [...p] as Vec3Tuple), outOfReach: this.outOfReach };
     const t = this.brain.tick(dt, sense);
     if (t) this.log.push(t);
     const c = this.brain.command;
@@ -287,6 +288,37 @@ describe('Brain alert, search and return', () => {
     r.unseenFor = BRAIN.loseMax;
     r.step();
     expect(r.brain.state).toBe('search');
+  });
+
+  it('P6-047: with reachGiveUp, a rat seen out of his reach for that long is given up (return, out_of_reach); without it he stays alert', () => {
+    const run = (giveUp?: number): Rig => {
+      const r = new Rig(new Brain(cfg(giveUp !== undefined ? { reachGiveUp: giveUp } : {})));
+      r.lastKnown = [3, 0, 3];
+      r.meter = 1;
+      r.step();
+      r.until(() => r.arrived, 10);
+      r.outOfReach = true;
+      return r;
+    };
+    const off = run();
+    off.run(60);
+    expect(off.brain.state).toBe('alert');
+    const r = run(6);
+    // A blocked moment that ends (the rat stepped where he could reach it) starts the count again.
+    r.run(4);
+    r.outOfReach = false;
+    r.step();
+    r.outOfReach = true;
+    r.run(5.5);
+    expect(r.brain.state).toBe('alert');
+    r.run(0.6);
+    expect(r.brain.state).toBe('return');
+    expect(r.log.at(-1)).toMatchObject({ from: 'alert', to: 'return', reason: 'out_of_reach' });
+    // Back on his route, calm.
+    r.outOfReach = false;
+    r.meter = 0;
+    r.until(() => r.brain.state === 'patrol', 20);
+    expect(r.brain.state).toBe('patrol');
   });
 
   it('a search with no spots to offer checks the last known position and ends', () => {

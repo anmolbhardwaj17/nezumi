@@ -1,5 +1,5 @@
 import type { GuardInfo } from '../../actors/ai/guard';
-import { climb, face, goto, jump, retry, sneak, wait, waitUntil } from '../../debug/autopilot/steps';
+import { climb, face, goto, jump, retry, sneak, wait, waitUntil, when } from '../../debug/autopilot/steps';
 import type { Step, World } from '../../debug/autopilot/types';
 import { TRENCH } from '../../world/regions/den/layout';
 import { COUNTER_A, COUNTER_H, CORD } from '../../world/regions/ramen_kitchen/layout';
@@ -62,6 +62,37 @@ export const facingSouth =
 
 const walk = (to: P, ids: readonly string[], tol = 0.08, timeout = 40): Step => goto(to, { tol, timeout, holdWhile: exposed(ids) });
 
+/** P6-047: the longest the bot stands still in one go only because a calm man's cone holds it (mission clock s; M02's `HOLD_CAP`). */
+export const LOOK_HOLD_CAP = 14;
+
+/**
+ * P6-047: `exposed`, with a cap on caution. A man not calm within 6 m always holds the bot (a raid man gives a rat out of his
+ * reach up after `RAID.reachGiveUp` s and walks back to his beat, so that hold ends); a calm man whose cone only holds the rat
+ * holds it at most `LOOK_HOLD_CAP` s in one go, then it walks on (it never waits for ever on a cone's geometry).
+ */
+export const exposedCapped = (ids: readonly string[]): ((w: World) => boolean) => {
+  let since: number | null = null;
+  let last = -Infinity;
+  return (w) => {
+    const p = w.pos();
+    if (!p) return true;
+    if (menOf(w, ids).some((g) => !calm(g) && flat(g.pos, p) < 6)) {
+      since = null;
+      return true;
+    }
+    if (!exposed(ids)(w)) {
+      since = null;
+      return false;
+    }
+    const now = w.mission().elapsed;
+    if (now - last > 1.5) since = null;
+    last = now;
+    since ??= now;
+    return now - since < LOOK_HOLD_CAP;
+  };
+};
+const walkCapped = (to: P, ids: readonly string[], tol = 0.08, timeout = 40): Step => goto(to, { tol, timeout, holdWhile: exposedCapped(ids) });
+
 // ---- The den --------------------------------------------------------------------------------------------------------------
 export const DEN_MEN = ['raid_ext_a', 'raid_ext_b'] as const;
 /** Off the mat's north west corner, and the drain bed's east part south of the wet pipe (by the Kujo trap: Haru sees it). */
@@ -120,6 +151,7 @@ const COUNTER_OFF: P = [CORD.x - 0.05, COUNTER_A.z1 + 0.25];
 const WALL_NORTH: P = [COUNTER_A.x0 + 0.2, COUNTER_A.z1 + 0.28];
 const WALL_SOUTH: P = [COUNTER_A.x0 + 0.18, 0.18];
 export const NOREN_DOOR: P = [COUNTER_A.x0 + 0.06, 0.55];
+const inKitchen = (w: World): boolean => w.region() === 'ramen_kitchen';
 export const onCounter = (w: World): boolean => grounded(w) && Math.abs(y(w) - COUNTER_H) < 0.04;
 const onFloor = (w: World): boolean => grounded(w) && y(w) < 0.05;
 
@@ -133,12 +165,17 @@ export const cordUp = (): Step[] => [
 /** Route 1's way back down (walking: Kobu freezes at a sneak): off counter A's front at the sink, along the west wall to the noren. */
 export const counterToNoren = (onTop: Step[] = []): Step[] => [
   ...onTop,
-  walk(COUNTER_BACK, KITCHEN_MEN, 0.05),
-  walk(COUNTER_OFF, KITCHEN_MEN, 0.1, 10),
+  // P6-047: the bot's recovery: no kitchen man on to the rat (a man who saw it on the counter gives it up and walks back to his
+  // beat), then the walk with the caution cap (`exposedCapped`).
+  waitUntil('the counter leg down, no kitchen man on to the rat', (w) => !menOf(w, KITCHEN_MEN).some((g) => !calm(g)), { timeout: 60 }),
+  walkCapped(COUNTER_BACK, KITCHEN_MEN, 0.05),
+  walkCapped(COUNTER_OFF, KITCHEN_MEN, 0.1, 10),
   waitUntil('down on the tile', onFloor, { timeout: 4 }),
-  walk(WALL_NORTH, KITCHEN_MEN, 0.08),
-  walk(WALL_SOUTH, KITCHEN_MEN, 0.08),
-  goto(NOREN_DOOR, { tol: 0.06, timeout: 15 }),
+  walkCapped(WALL_NORTH, KITCHEN_MEN, 0.08),
+  // P6-047: the noren's link may take the pair through while the bot stands by the doorway (holding for a man's look, Kobu
+  // catching up): a goto after the switch would walk at kitchen coordinates in the arcade, so each runs only in the kitchen.
+  when(inKitchen, [walkCapped(WALL_SOUTH, KITCHEN_MEN, 0.08)]),
+  when(inKitchen, [goto(NOREN_DOOR, { tol: 0.06, timeout: 15 })]),
 ];
 
 // ---- The arcade: route E -----------------------------------------------------------------------------------------------------

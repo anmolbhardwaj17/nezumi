@@ -83,6 +83,12 @@ export interface HumanSpawn {
    * desk sitter `officer_sleepy`), `chapter` the chapter bank to use first (2: the CH2 officer lines) instead of the mission's.
    */
   bark?: { as?: string; chapter?: number };
+  /**
+   * P6-047: seconds an alert man stands in front of a rat he sees but cannot reach (up on a counter, past a wall) before he
+   * gives it up and goes back to his route (`BrainConfig.reachGiveUp`). Missing: he stands there while he sees it (the raid
+   * men set it, `src/systems/raid.ts`).
+   */
+  reachGiveUp?: number;
 }
 
 /** P4-013: see `HumanSpawn.tail`. */
@@ -258,6 +264,8 @@ export interface ResolvedSpawn {
   tail?: TailSpec;
   /** P5-019: his bark archetype and chapter (see `HumanSpawn.bark`). */
   bark?: { as?: string; chapter?: number };
+  /** P6-047: see `HumanSpawn.reachGiveUp`. */
+  reachGiveUp?: number;
 }
 
 export type AnchorLookup = (name: string) => { pos: Vec3Tuple; yaw: number } | null;
@@ -353,6 +361,7 @@ export function resolveSpawn(spec: HumanSpawn, anchor: AnchorLookup): { spawn: R
       ...(spec.carry ? { carry: spec.carry } : {}),
       ...(spec.tail ? { tail: spec.tail } : {}),
       ...(spec.bark ? { bark: { ...spec.bark } } : {}),
+      ...(spec.reachGiveUp !== undefined ? { reachGiveUp: spec.reachGiveUp } : {}),
     },
     missing,
   };

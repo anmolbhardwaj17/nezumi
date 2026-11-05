@@ -15,8 +15,11 @@ import type { GuardEnv } from '../../actors/ai/guard';
 import { resolveSpawn, type ActorSpawn, type HumanSpawn } from '../../actors/ai/spawn';
 import { MISSION_DEFS } from '../../missions/defs';
 import { DEN_ANCHORS } from '../regions/den/layout';
+import { CORD, COUNTER_A } from '../regions/ramen_kitchen/layout';
+import { MISO_AT } from '../../missions/m41/data';
+import { ARCHETYPES } from '../../actors/ai/tuning';
 import { gasSight, newGasCloud, HAZARDS } from '../../systems/hazards';
-import { RAID, RAID_REGIONS, RAID_SPECS, inRaidTrap, raidLinkShut, raidSpawns, sirenPose, sprayGap } from '../../systems/raid';
+import { KIT_1_YAW, RAID, RAID_REGIONS, RAID_SPECS, inRaidTrap, raidLinkShut, raidSpawns, sirenPose, sprayGap } from '../../systems/raid';
 import { missionBed } from '../../audio/music';
 import { RaidRun, type RaidHost } from './raidRun';
 import { oathScrollProp } from './oathScroll';
@@ -94,6 +97,31 @@ describe('P6-011 raid state', () => {
       for (const name of Object.keys(RAID_SPECS[r].anchors)) expect(o.host.anchors[name]).toBeDefined();
       o.raid.dispose();
       expect(o.events.filter((e) => e.type === 'raid:state').at(-1)?.data).toMatchObject({ on: false });
+    }
+  });
+
+  it('P6-047: every raid man gives up a rat out of his reach; kitchen man 1 never looks round at counter A by Obaa Miso', () => {
+    for (const r of RAID_REGIONS) for (const h of RAID_SPECS[r].humans) expect(h.reachGiveUp, `${r} ${h.id}`).toBe(RAID.reachGiveUp);
+    // His look round turns the gaze about 85 degrees each way off his stop's facing (measured 84 in m41_counter_wait); with the
+    // exterminator's central half angle (42) and a margin, counter A from the cord's top to Obaa Miso stays outside it.
+    const SWEEP = 86;
+    const half = ARCHETYPES.exterminator.visionHalfAngleDeg;
+    const k = RAID_SPECS.ramen_kitchen;
+    const man1 = k.humans.find((h) => h.id === 'raid_kit_1')!;
+    const counterA: Array<[number, number]> = [
+      [CORD.x, COUNTER_A.z1 - 0.1],
+      [CORD.x, COUNTER_A.z1 - 0.25],
+      [MISO_AT[0], MISO_AT[2]],
+      [COUNTER_A.x0 + 0.3, COUNTER_A.z1 - 0.1],
+    ];
+    for (const r of man1.route ?? []) {
+      if (typeof r === 'string') throw new Error('man 1 stops have facings');
+      const a = k.anchors[r.anchor]!;
+      expect(r.yaw).toBe(KIT_1_YAW);
+      for (const [x, z] of counterA) {
+        const off = Math.abs(Math.atan2(Math.sin(Math.atan2(x - a.pos[0], z - a.pos[2]) - KIT_1_YAW), Math.cos(Math.atan2(x - a.pos[0], z - a.pos[2]) - KIT_1_YAW))) * (180 / Math.PI);
+        expect(off, `${r.anchor} to (${x}, ${z})`).toBeGreaterThan(SWEEP + half + 10);
+      }
     }
   });
 

@@ -10,7 +10,7 @@ import type { EscortInfo, EscortSpec } from '../../actors/ai/escort';
 import { escortBarkId } from '../../narrative/barks';
 import type { MissionScriptHost } from '../runtime/def';
 import { scriptHostDefaults } from '../runtime/testHost';
-import { BARK_PREFIX, CAUGHT_UP, EV, KITCHEN_ID, KOBU_BARKS, KOBU_ID, M41, RAIN, SCROLL_ID } from './data';
+import { BARK_PREFIX, CAUGHT_UP, EV, KITCHEN_ID, KOBU_BARKS, KOBU_GAS, KOBU_ID, M41, RAIN, SCROLL_ID } from './data';
 import { caughtForRun, CLEAN_LINES, createM41Script, KOBU_BARK_ID, M41_LINE_OBJECTIVES } from './script';
 
 const now = (done: string[], carrying: string | null, escort: { stuck: boolean; gap: number } | null) => ({ done, active: [], carrying, escort: escort as never, pups: null });
@@ -184,6 +184,11 @@ describe('P6-012 M41 Sirens', () => {
       expect(r.said('gas')).toHaveLength(1);
       expect(r.events).toContain(EV.kobuGas);
       r.bus.emit('raid:gas', { by: 'ext_1', id: 'c3', pos: [4, 0, 0.5] });
+      await r.step(0.5);
+      expect(r.said('gas')).toHaveLength(1);
+      // P6-047: once per region: a man spraying at the rat every ~30 s gets no second "That smell!" in this region.
+      r.st.elapsed += KOBU_GAS.gap + 5;
+      r.bus.emit('raid:gas', { by: 'ext_1', id: 'c4', pos: [4, 0, 0.5] });
       await r.step(0.5);
       expect(r.said('gas')).toHaveLength(1);
       r.script.dispose();

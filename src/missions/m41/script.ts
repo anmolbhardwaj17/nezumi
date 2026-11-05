@@ -429,9 +429,12 @@ export function createM41Script(host: MissionScriptHost): MissionScript {
       }
     } else closeSince = null;
     if (gasAt !== null) {
-      if (now - gasAt > KOBU_GAS.wait) gasAt = null;
+      // P6-047: once per region (a sprayer at the rat every ~30 s had Kobu say it over and over), and at most once a gap.
+      const key = `kobu_gas_${host.region()}`;
+      if (now - gasAt > KOBU_GAS.wait || once.has(key)) gasAt = null;
       else if (quiet() && cooled('kobu_gas', KOBU_GAS.gap)) {
         gasAt = null;
+        once.add(key);
         kobuBark(EV.kobuGas);
         return;
       }

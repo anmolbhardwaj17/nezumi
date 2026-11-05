@@ -320,6 +320,8 @@ export const SEAT = { reach: 0.3, settle: 6, turnRate: 1.5, eye: 0.74, hands: 4 
  * (the alert comes when the meter tops out, a moment after his best look at the pup).
  */
 export const ESCORT_SEEN = { rate: 0.15, memory: 1.5 } as const;
+/** P6-047: seconds after giving up a rat out of his reach (`HumanSpawn.reachGiveUp`) in which his eyes add nothing to the meter. */
+export const REACH_SHRUG = 8;
 
 const escortSight = (p: Perception): NonNullable<GuardInfo['escort']> => {
   const sees = sighted(p) && p.rate >= NOTICE_FLOOR;
@@ -385,6 +387,10 @@ export class Guard {
   readonly cone: ConeView;
   private caught = false;
   private caughtHow: 'stomp' | 'grab' | null = null;
+  /** P6-047: last step he stood alert as close as he could get to a rat he saw out of his reach (`BrainSense.outOfReach`). */
+  private reachBlocked = false;
+  /** P6-047: seconds left in which his eyes give the meter nothing, after he gave up a rat out of reach (`REACH_SHRUG`). */
+  private shrugT = 0;
   private caughtT = 0;
   private lastSpots: Vec3Tuple[] = [];
   /** He has been alert since he was last calm (patrol, idle or return): a search that ends in alert again is then a re-spot, not a detection. */
@@ -531,7 +537,7 @@ export class Guard {
     const first = spec.route[0]?.pos;
     this.arrived = !first || hypot2(first, this.pos) < 0.35;
     this.meter = new DetectionMeter(variant.archetype, this.tuning);
-    this.brain = new Brain({ route: spec.route, mode: spec.mode, home: { pos: this.pos, yaw: spec.yaw }, ...(pace ? { pace } : {}) });
+    this.brain = new Brain({ route: spec.route, mode: spec.mode, home: { pos: this.pos, yaw: spec.yaw }, ...(pace ? { pace } : {}), ...(spec.reachGiveUp !== undefined ? { reachGiveUp: spec.reachGiveUp } : {}) });
     this.cone = parts.cone;
     // P3-034: a man on a catwalk: his wedge is drawn on the catwalk only (not as a sheet out in the air past its edges).
     this.cone.ground = spec.walkway && nav instanceof LaneNav ? (x, z) => nav.across(x, z) <= LANE_HALF_WIDTH : null;
@@ -1303,6 +1309,11 @@ export class Guard {
         this.focusEscort = ev.id;
       }
     }
+    // P6-047: he just gave up a rat he could not reach: for a few seconds he walks off and pays it no mind (noises still count).
+    if (this.shrugT > 0) {
+      this.shrugT = Math.max(0, this.shrugT - dt);
+      sight = null;
+    }
     const wasState = this.meter.state;
     this.meter.update(dt, sight);
     if (sight) this.noteAlert(wasState, 'sight');
@@ -1333,6 +1344,7 @@ export class Guard {
       arrived: this.arrived,
       unseenFor: this.meter.unseenFor,
       searchSpots: () => this.pickSearchSpots(env),
+      outOfReach: this.reachBlocked,
     });
     if (t) this.onTransition(t, tv);
     this.choreEvents(t);
@@ -1377,6 +1389,8 @@ export class Guard {
     // ---- Move.
     this.prev = [...this.pos];
     const engaged = !onBike && this.brain.state === 'alert' && visible && !!tv && hypot2(this.pos, tv.pos) <= COMBAT.standOff && tv.pos[1] - this.pos[1] <= COMBAT.maxRise;
+    // P6-047: standing as close as he gets (arrived), he sees the rat (not hidden, registered within 0.5 s) and cannot go for it.
+    this.reachBlocked = !onBike && this.brain.state === 'alert' && !!tv && !tv.hidden && this.meter.unseenFor < 0.5 && this.arrived && !engaged && !this.attack.busy;
     const motion = onBike
       ? this.bikeMotion()
       : this.attack.busy
@@ -1850,6 +1864,12 @@ export class Guard {
 
   private onTransition(t: { from: string; to: string; reason: string }, pv: PlayerView | null): void {
     if (t.reason === 'seen') this.stirredBy = 'seen';
+    // P6-047: he gave up a rat he could not reach: calm, and blind to it for a few seconds while he walks back to work.
+    if (t.reason === 'out_of_reach') {
+      this.meter.calm(0);
+      this.shrugT = REACH_SHRUG;
+      this.reachBlocked = false;
+    }
     this.bus.emit('ai:state', { id: this.spec.id, from: t.from, to: t.to, reason: t.reason, ...this.barkTag });
     if (t.to !== 'alert' && t.to !== 'search') this.chased = false;
     if (t.to === 'alert') {

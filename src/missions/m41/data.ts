@@ -89,7 +89,7 @@ export const KOBU_BARKS = { [EV.kobuRain]: 'rain', [EV.kobuGas]: 'gas', [EV.kobu
  * is up or waiting, no man is on to them and Kobu walks with Haru (following or waiting, within `near` m of trail).
  */
 export const RAIN = { first: 20, gap: 45, near: 1.5 } as const;
-/** P6-043: a sprayer's new cloud within this distance (m) of Kobu: his "That smell!" (said within `wait` s, once a `gap`). */
+/** P6-043: a sprayer's new cloud within this distance (m) of Kobu: his "That smell!" (said within `wait` s, once a `gap`; P6-047: once per region). */
 export const KOBU_GAS = { near: 2, wait: 6, gap: 30 } as const;
 /** P6-043: after he fell behind (`kobu_falls_behind`), back within this trail gap (m) for `hold` s: "I caught up!". */
 export const CAUGHT_UP = { gap: 0.8, hold: 1.2 } as const;
