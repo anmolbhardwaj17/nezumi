@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-05T01:17:54.325Z",
+  "updated": "2026-11-05T01:43:30.956Z",
   "phases": [
     {
       "id": "P0",
@@ -16076,11 +16076,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-05T00:40:20.305Z",
-      "started": "2026-11-05T00:40:20.348Z"
+      "started": "2026-11-05T00:40:20.348Z",
+      "done": "2026-11-05T01:43:30.940Z",
+      "summary": "Cause: P5-115 livelock, Gonzo stops a few cm off a charge spot where chargeOk is false and idles with throws used up. Fix: spot duds after 0.8 s with no charge, skip near duds, slam after 3 duds. Verifier on 90fe0b2a: 4 new tests fail on old code and pass now, flakecheck M40 3/3 (147, 203, 150 s), m40_skilled 3/3 under 300 s, novice and fairness ok, no shared path.",
+      "commit": "2168b4d4"
     },
     {
       "id": "P7-148",
