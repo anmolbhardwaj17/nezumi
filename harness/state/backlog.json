@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-05T22:17:37.993Z",
+  "updated": "2026-11-05T22:55:01.335Z",
   "phases": [
     {
       "id": "P0",
@@ -14078,12 +14078,13 @@
       "agent": "builder",
       "priority": 3,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "Anmol approved the glint 2026-10-31 (decisions.md). Spec: glint only within 3 m and with clear line of sight, fades in and out at the range edge, off once collected; reuse the P5-055 VFX kit sparkle. Accept: scenario cheese_glint shows it near a cheese, off behind a wall, off past 3 m, off after pickup (events quoted); close-up shots in 2 or 3 regions incl. storm_drains read: visible in the dark, not glaring."
       ],
-      "created": "2026-10-30T10:42:37.094Z"
+      "created": "2026-10-30T10:42:37.094Z",
+      "started": "2026-11-05T22:54:32.022Z"
     },
     {
       "id": "P7-116",
@@ -16455,12 +16456,13 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "todo",
       "attempts": 1,
       "notes": [
         "From P6-015: add the autopilot gasCycle snapshot in runner.ts for M43's solution. Route B's trade-off is time vs noise until staff are placed; place staff so it can be detected. Prisoners read small from floor height.",
         "From P6-016: retire the KUJOLAB debug mission when M43 lands.",
-        "M43 beat shots: include close-ups at rat height of the frosted glass, brushed steel, cage tag, floor drain and fur tufts so the art reviewer can confirm their fit (they were not visible in the P6-016 shots)."
+        "M43 beat shots: include close-ups at rat height of the frosted glass, brushed steel, cage tag, floor drain and fur tufts so the art reviewer can confirm their fit (they were not visible in the P6-016 shots).",
+        "attempt 1 failed: Verifier FAIL on 37dd4c64: m43_framing flaky, 2 of 3 at --load 2: m43_talk_1 subtitle box covers the rat by 6 px while the talk camera pushes in at the start of Tetsu's talk (shot harness/reports/flakecheck/shots/r2/m43_talk_1.png). The relaxed framing rule proves only no body in the lens, not that the threat or every actor stays visible: tighten it, or reword it honestly. Everything else passed. Also fix while there: hazmat lines M43_120/130/140 and gas lamp lines M43_180/190/200 never play on the bot's route; Ginko's camera lines M43_090-110 play late, over the gas chamber; the crate hint does not name {jump}."
       ],
       "created": "2026-11-05T02:38:08.125Z",
       "order": 150,
@@ -17379,7 +17381,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "From the P6-016 verifier: round specular spots on the wet cage floor from high cameras (High only); warm streak on a roof beam in kujo_look_trunk; slight green tint on the fume-hood shelf in kujo_look_storm_lab."
+        "From the P6-016 verifier: round specular spots on the wet cage floor from high cameras (High only); warm streak on a roof beam in kujo_look_trunk; slight green tint on the fume-hood shelf in kujo_look_storm_lab.",
+        "From the P6-017 verifier: Karasu pops out about 2.4 m behind the rat when the duct step ends; M43 runs about 5 to 7 minutes for a novice against 8 to 10 planned; bake margin thin (Medium 0.188 ms under load), re-measure when quiet."
       ],
       "created": "2026-11-05T13:11:47.438Z"
     },
@@ -17516,6 +17519,21 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-05T19:45:51.161Z"
+    },
+    {
+      "id": "P7-159",
+      "phase": "P7",
+      "title": "Den cheese sink and keepsake pointers",
+      "desc": "From P6-005: the den cheese sink for nest decor (audit item 9c) was left for P7. Nothing points the player to the keepsake shelf yet: add a keepsake card on results or a den hint (the corner hint is pinned by den_wardrobe_hint). Tetsu's den Talk does not speak the rank step lines (results card only). Phone width of the keepsake label not shot. Slots are 3.7 cm apart, so the label changes often when walking the shelf.",
+      "accept": [],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-05T22:54:31.975Z"
     }
   ]
 }
