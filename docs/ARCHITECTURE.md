@@ -421,6 +421,19 @@ Humans seen from rat height (STYLE_BIBLE Chapter 1 look sheet): detail below the
 | `src/world/prefabs/library/vehicles.ts` | `bicycle` (white, front basket, headlight lens in the glow material, kickstand, colliders for wheels, tubes, saddle, bars and basket) and the pieces (`BICYCLE_PIECES`) the rig uses. |
 | `src/world/regions/human_lab.ts` | Staging floor (not a game region). `debug.region('humanLineup', {view: 'rat'|'high'|'feet_row', pose, beam})` (all six, camera 0.1 m high 2.5 m away), `humanPose {variant, pose, view, t, phase, amount, speed, rat}` (any state; stomp `t` is seconds into the wind-up, walk `phase` pins the cycle), `humanBike {view, parked}`, `humanRun {seconds}` (runs the sim and returns the foot plant log), `humanInfo` (budget measured from the scene graph, bounds, sockets, plant counts, bus counts), `humanBeam`, `humanLights`. Views `sheet` (full body three quarter like the portraits), `bust`, `face`, `cutscene_up` scale with the variant height. Scenario `human_lab` (`harness/verify/scripts/human_lab.js`) asserts all of it and takes `human_*.png`, including `human_char_<variant>`, `human_bust_<variant>` and `human_face_<variant>`; `node harness/bin/humansheet.mjs [char|bust|face]` puts each next to its `portrait_human_*` (writes `human_vs_portrait.png` and one file per variant). |
 
+## Haru's idles and reaction barks (P6-003)
+
+The slice of P2-077 and P2-074 the feel audit (item 7) asked for. Looks only: no speed, jump, collider or camera change, no `noise:emit`.
+
+| Module | What it does |
+|---|---|
+| `src/actors/rat/idleBehaviour.ts` | Pure. `IdleDirector` (groom after `IDLE.groomAfter` 8 to 15 s still, shake when wet, tense near a threat; `free` false cancels at once; a seeded stream, no `Math.random`), `WetCoat` (`COAT`: a swim soaks it, a wet floor soaks it in about a second, dries in about 2 min), `threatNear` (ambient and sitting people do not count, an alerted one from 8 m). |
+| `src/actors/player/idleLife.ts` | `IdleLife`: feeds the director from the player, plays `groom`, `shake_off`, `tense_idle`, emits `sfx:play` and `player:idle` (`spray` makes `shakeSpray` in `fx/fxKit.ts`), and owns Haru's face: the line he says, then the act, then tense, then neutral. `PlayerSystem.stepIdleLife` runs at the top of `preStep`, so input cancels on the step it arrives. Debug `region('ratIdle', {wet, nearMiss})`. |
+| `src/actors/rat/face/emotion.ts` | `faceForEmotion`: a dialogue line's `emotion` word to a face preset. `emotion.test.ts` fails on a word in `src/data/dialogue` the table does not name. The player reads the line with `loadedDialogue` on `dialogue:line`. |
+| `src/narrative/haruBarks.ts` | `HaruBarks`: near miss, long fall, cold water, won fight, perfect dodge, at most one every 20 s, the same one not again for 90 s, only in a mission, never in a cutscene. It emits `escort:bark` with prefix `HARU`, so `BarkSystem.escortBark` plays `HARU_bark_haru_<reaction>` from `src/data/dialogue/HARU.json` and rotates the takes. |
+
+Scenarios: `rat_seq_groom`, `rat_seq_shake_off`, `rat_seq_tense_idle` (frame sheets), `rat_idle_life`, `haru_bark_face`.
+
 ## Human idle layers (P2B-031)
 
 Calm humans do small things with their LEFT arm (the Chapter 1 slice of P7-084): the night cook wipes a counter with the towel from his hip and scratches the back of his head, the shopkeeper sweeps with a broom, the officer touches his cap (standing, or riding calm on his bicycle). Arms only: the pelvis, spine, chest and head keys are never touched, so a guard's gaze, cone and every perception input are bit for bit the same with idles on or off.

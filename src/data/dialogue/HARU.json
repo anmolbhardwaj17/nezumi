@@ -1,0 +1,142 @@
+{
+  "mission": "HARU",
+  "cast": {},
+  "dialogues": {},
+  "barks": [
+    {
+      "id": "HARU_bark_haru_near_miss",
+      "speaker": "haru",
+      "text": "That was close.",
+      "emotion": "nervous",
+      "trigger": "event:near_miss",
+      "voice": "vo_bark_haru_near_miss",
+      "note": "a held breath let go, shaky"
+    },
+    {
+      "id": "HARU_bark_haru_near_miss_2",
+      "speaker": "haru",
+      "text": "Breathe, Haru. Breathe.",
+      "emotion": "nervous",
+      "trigger": "event:near_miss",
+      "voice": "vo_bark_haru_near_miss_2",
+      "note": "talking himself down, very quiet"
+    },
+    {
+      "id": "HARU_bark_haru_near_miss_3",
+      "speaker": "haru",
+      "text": "Still a shadow. Still a tail.",
+      "emotion": "cheeky",
+      "trigger": "event:near_miss",
+      "voice": "vo_bark_haru_near_miss_3",
+      "note": "relieved, a small grin in it"
+    },
+    {
+      "id": "HARU_bark_haru_long_fall",
+      "speaker": "haru",
+      "text": "Ow. Who moved the floor?",
+      "emotion": "pained",
+      "trigger": "event:long_fall",
+      "voice": "vo_bark_haru_long_fall",
+      "note": "winded, trying to joke"
+    },
+    {
+      "id": "HARU_bark_haru_long_fall_2",
+      "speaker": "haru",
+      "text": "Still got four paws. I counted.",
+      "emotion": "cheeky",
+      "trigger": "event:long_fall",
+      "voice": "vo_bark_haru_long_fall_2",
+      "note": "sore but pleased"
+    },
+    {
+      "id": "HARU_bark_haru_long_fall_3",
+      "speaker": "haru",
+      "text": "I meant to do that.",
+      "emotion": "cheeky",
+      "trigger": "event:long_fall",
+      "voice": "vo_bark_haru_long_fall_3",
+      "note": "nobody believes him"
+    },
+    {
+      "id": "HARU_bark_haru_cold_water",
+      "speaker": "haru",
+      "text": "Cold! Cold, cold, cold!",
+      "emotion": "alarmed",
+      "trigger": "event:cold_water",
+      "voice": "vo_bark_haru_cold_water",
+      "note": "a gasp, teeth chattering"
+    },
+    {
+      "id": "HARU_bark_haru_cold_water_2",
+      "speaker": "haru",
+      "text": "My fur. My poor fur.",
+      "emotion": "pained",
+      "trigger": "event:cold_water",
+      "voice": "vo_bark_haru_cold_water_2",
+      "note": "soaked and sorry for himself"
+    },
+    {
+      "id": "HARU_bark_haru_cold_water_3",
+      "speaker": "haru",
+      "text": "Nobody said bath night.",
+      "emotion": "cheeky",
+      "trigger": "event:cold_water",
+      "voice": "vo_bark_haru_cold_water_3",
+      "note": "spluttering"
+    },
+    {
+      "id": "HARU_bark_haru_fight_won",
+      "speaker": "haru",
+      "text": "Stay down.",
+      "emotion": "cocky",
+      "trigger": "event:fight_won",
+      "voice": "vo_bark_haru_fight_won",
+      "note": "out of breath, trying to sound tough"
+    },
+    {
+      "id": "HARU_bark_haru_fight_won_2",
+      "speaker": "haru",
+      "text": "Not bad for a courier.",
+      "emotion": "cocky",
+      "trigger": "event:fight_won",
+      "voice": "vo_bark_haru_fight_won_2",
+      "note": "proud, panting"
+    },
+    {
+      "id": "HARU_bark_haru_fight_won_3",
+      "speaker": "haru",
+      "text": "Anybody else? No? Good.",
+      "emotion": "cocky",
+      "trigger": "event:fight_won",
+      "voice": "vo_bark_haru_fight_won_3",
+      "note": "relieved under the swagger"
+    },
+    {
+      "id": "HARU_bark_haru_perfect_dodge",
+      "speaker": "haru",
+      "text": "Too slow!",
+      "emotion": "cocky",
+      "trigger": "event:perfect_dodge",
+      "voice": "vo_bark_haru_perfect_dodge",
+      "note": "quick, on the move"
+    },
+    {
+      "id": "HARU_bark_haru_perfect_dodge_2",
+      "speaker": "haru",
+      "text": "Missed me.",
+      "emotion": "cheeky",
+      "trigger": "event:perfect_dodge",
+      "voice": "vo_bark_haru_perfect_dodge_2",
+      "note": "quick and pleased"
+    },
+    {
+      "id": "HARU_bark_haru_perfect_dodge_3",
+      "speaker": "haru",
+      "text": "Nice try.",
+      "emotion": "cocky",
+      "trigger": "event:perfect_dodge",
+      "voice": "vo_bark_haru_perfect_dodge_3",
+      "note": "quick, teasing"
+    }
+  ]
+}

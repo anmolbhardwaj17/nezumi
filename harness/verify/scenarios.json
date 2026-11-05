@@ -1942,6 +1942,169 @@
    "_note": "P2-057 idle sniff clip (additive): back arched, head up, paws planted: 6 stills side and three_quarter (rat_seq_sniff_<view>_<n>); fails a limb 3 mm into the torso or a paw 2 mm under the floor"
   },
   {
+   "name": "rat_seq_groom",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "rat_lab",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'rat_lab'",
+     "timeout": 10000
+    },
+    {
+     "settle": 0.8
+    },
+    {
+     "eval": "window.__clipSeq = {\"name\":\"groom\"}"
+    },
+    {
+     "script": "harness/verify/scripts/rat_clip_seq.js",
+     "timeout": 90000
+    }
+   ],
+   "_note": "P6-003 groom idle: sits back and washes his face: 6 stills side and three_quarter (rat_seq_groom_<view>_<n>); fails a limb 3 mm into the torso or a paw 2 mm under the floor."
+  },
+  {
+   "name": "rat_seq_shake_off",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "rat_lab",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'rat_lab'",
+     "timeout": 10000
+    },
+    {
+     "settle": 0.8
+    },
+    {
+     "eval": "window.__clipSeq = {\"name\":\"shake_off\"}"
+    },
+    {
+     "script": "harness/verify/scripts/rat_clip_seq.js",
+     "timeout": 90000
+    }
+   ],
+   "_note": "P6-003 shake off water idle: dog shake on planted paws: 6 stills side and three_quarter (rat_seq_shake_off_<view>_<n>); fails a limb 3 mm into the torso or a paw 2 mm under the floor."
+  },
+  {
+   "name": "rat_seq_tense_idle",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "rat_lab",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'rat_lab'",
+     "timeout": 10000
+    },
+    {
+     "settle": 0.8
+    },
+    {
+     "eval": "window.__clipSeq = {\"name\":\"tense_idle\"}"
+    },
+    {
+     "script": "harness/verify/scripts/rat_clip_seq.js",
+     "timeout": 90000
+    }
+   ],
+   "_note": "P6-003 tense idle: crouched low and ready: 6 stills side and three_quarter (rat_seq_tense_idle_<view>_<n>); fails a limb 3 mm into the torso or a paw 2 mm under the floor."
+  },
+  {
+   "name": "rat_idle_life",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "stealth_lab",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'stealth_lab'",
+     "timeout": 10000
+    },
+    {
+     "settle": 1.5
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "script": "harness/verify/scripts/rat_idle_life.js",
+     "timeout": 120000
+    }
+   ],
+   "_note": "P6-003 Haru idles in the running game: groom after standing still, input cancels on that step, a wet coat shakes off, a threat near makes him tense and he watches it, sneak blocks idles, no idle makes a noise. Shots idle_groom, idle_shake, idle_tense."
+  },
+  {
+   "name": "haru_bark_face",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "startMission",
+     "args": [
+      "M02"
+     ],
+     "timeout": 60000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 20000
+    },
+    {
+     "script": "harness/verify/scripts/haru_bark_face.js",
+     "timeout": 90000
+    }
+   ],
+   "_note": "P6-003 a reaction bark in a mission: a near miss plays HARU_bark_haru_near_miss through the bark path, Haru's face takes the line's emotion and goes back to neutral; a second event inside 20 s stays silent. Shot haru_bark_face."
+  },
+  {
    "name": "rat_seq_reach",
    "steps": [
     {

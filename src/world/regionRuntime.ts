@@ -6236,6 +6236,12 @@ export class RegionRuntime {
       peekDebug.threatOff = a['on'] === true;
       return { on: peekDebug.threatOff };
     }
+    // P6-003 debug: the idle's state; {wet: 0..1} sets the coat (as if he had swum or stood in the rain).
+    // {nearMiss: true} sends the event a guard giving up sends (Haru's reaction bark, scenario haru_bark_face).
+    if (cmd === 'ratIdle' && this.player) {
+      if (a['nearMiss'] === true) this.game.bus.emit('ai:state', { id: 'debug', from: 'investigate', to: 'return', reason: 'searched' });
+      return this.player.idleDebug(typeof a['wet'] === 'number' ? a['wet'] : undefined);
+    }
     if (cmd === 'ratDrawn' && this.player && this.world) {
       // Read only (P2-114 attempt 2): the drawn rat's screen box (posed fur and eye vertices, the tail excluded) for the
       // live camera, in CSS pixels, plus `frac`, its height as a share of the frame height.

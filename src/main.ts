@@ -14,6 +14,7 @@ import { EYE_RANGE } from './ui/hud/eyes';
 import { CONNECTORS } from './world/connectors/defs';
 import { DialogueSystem } from './narrative/dialogueSystem';
 import { BarkSystem, barkChapterOf } from './narrative/barks';
+import { HaruBarks } from './narrative/haruBarks';
 import { DialogueQueue } from './narrative/queue';
 import { getMissionDef, missionDesign } from './missions/defs';
 import { makeCheeseVisual } from './missions/cheeseVisual';
@@ -263,6 +264,8 @@ async function boot(): Promise<void> {
   // fallback), played only when no other dialogue is up. `missions` is declared below; barks only fire once it runs.
   const barks = new BarkSystem(game.bus, new DialogueQueue(dialogue), { chapter: () => barkChapterOf(missions.facts().id), now: () => game.loop.simTime });
   game.addSystem(() => barks.step());
+  // P6-003: Haru's own reaction lines (a near miss, a long fall, cold water, a won fight, a perfect dodge), through the barks above.
+  new HaruBarks(game.bus, { now: () => game.loop.simTime, active: () => missions.facts().id !== null });
   const onResize = (): void => {
     render.setSize(window.innerWidth, window.innerHeight);
     world.resize(window.innerWidth, window.innerHeight);

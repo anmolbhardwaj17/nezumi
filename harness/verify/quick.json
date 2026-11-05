@@ -49,6 +49,10 @@
 
     { "path": "src/actors/rat/clips/", "scenarios": ["rat_seq_flip", "rat_seq_land_squash", "rat_seq_sniff", "rat_seq_reach", "rat_seq_land_roll", "rat_seq_crouch_land", "rat_seq_hard_land", "rat_seq_pull_up", "rat_seq_ledge_hang", "rat_seq_wall_kick", "rat_seq_swing", "rat_seq_rear_up", "rat_seq_crawl", "rat_clip_look", "rat_seq_wheel_turn"] },
     { "path": "src/actors/rat/face/", "scenarios": ["rat_face", "rat_idle_views"] },
+    { "path": "src/actors/rat/idleBehaviour.ts", "scenarios": ["rat_idle_life"] },
+    { "path": "src/actors/player/idleLife.ts", "scenarios": ["rat_idle_life", "rat_seq_groom", "rat_seq_shake_off", "rat_seq_tense_idle"] },
+    { "path": "src/narrative/haruBarks.ts", "scenarios": ["haru_bark_face"] },
+    { "path": "src/data/dialogue/HARU.json", "scenarios": ["haru_bark_face"] },
     { "path": "src/actors/rat/tail", "scenarios": ["rat_tail_seq", "rat_tail_verlet", "rat_tail_whip", "rat_seq_corner_pipe"] },
     { "path": "src/actors/rat/spine/", "scenarios": ["kitchen_cord_climb", "move_seq_towel_climb", "move_seq_towel_top", "rat_seq_corner_floor_wall", "rat_seq_corner_wall_top", "rat_seq_corner_top_wall", "rat_seq_corner_outside", "rat_seq_corner_pipe", "ledge_pull_up"] },
     { "path": "src/actors/rat/poleWrap", "scenarios": ["rat_seq_climb", "move_seq_pole_climb", "move_seq_pole_circle", "move_seq_broom_climb"] },

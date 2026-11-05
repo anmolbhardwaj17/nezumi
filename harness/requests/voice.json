@@ -19487,6 +19487,126 @@
       "direction": "straining, breathless",
       "mission": "M07",
       "updated": "2026-11-05T13:08:51.512Z"
+    },
+    {
+      "id": "vo_bark_haru_near_miss",
+      "speaker": "haru",
+      "text": "That was close.",
+      "direction": "a held breath let go, shaky",
+      "mission": "HARU",
+      "updated": "2026-11-05T17:28:25.537Z"
+    },
+    {
+      "id": "vo_bark_haru_near_miss_2",
+      "speaker": "haru",
+      "text": "Breathe, Haru. Breathe.",
+      "direction": "talking himself down, very quiet",
+      "mission": "HARU",
+      "updated": "2026-11-05T17:28:25.589Z"
+    },
+    {
+      "id": "vo_bark_haru_near_miss_3",
+      "speaker": "haru",
+      "text": "Still a shadow. Still a tail.",
+      "direction": "relieved, a small grin in it",
+      "mission": "HARU",
+      "updated": "2026-11-05T17:28:25.636Z"
+    },
+    {
+      "id": "vo_bark_haru_long_fall",
+      "speaker": "haru",
+      "text": "Ow. Who moved the floor?",
+      "direction": "winded, trying to joke",
+      "mission": "HARU",
+      "updated": "2026-11-05T17:28:25.682Z"
+    },
+    {
+      "id": "vo_bark_haru_long_fall_2",
+      "speaker": "haru",
+      "text": "Still got four paws. I counted.",
+      "direction": "sore but pleased",
+      "mission": "HARU",
+      "updated": "2026-11-05T17:28:25.725Z"
+    },
+    {
+      "id": "vo_bark_haru_long_fall_3",
+      "speaker": "haru",
+      "text": "I meant to do that.",
+      "direction": "nobody believes him",
+      "mission": "HARU",
+      "updated": "2026-11-05T17:28:25.766Z"
+    },
+    {
+      "id": "vo_bark_haru_cold_water",
+      "speaker": "haru",
+      "text": "Cold! Cold, cold, cold!",
+      "direction": "a gasp, teeth chattering",
+      "mission": "HARU",
+      "updated": "2026-11-05T17:28:25.809Z"
+    },
+    {
+      "id": "vo_bark_haru_cold_water_2",
+      "speaker": "haru",
+      "text": "My fur. My poor fur.",
+      "direction": "soaked and sorry for himself",
+      "mission": "HARU",
+      "updated": "2026-11-05T17:28:25.845Z"
+    },
+    {
+      "id": "vo_bark_haru_cold_water_3",
+      "speaker": "haru",
+      "text": "Nobody said bath night.",
+      "direction": "spluttering",
+      "mission": "HARU",
+      "updated": "2026-11-05T17:28:25.885Z"
+    },
+    {
+      "id": "vo_bark_haru_fight_won",
+      "speaker": "haru",
+      "text": "Stay down.",
+      "direction": "out of breath, trying to sound tough",
+      "mission": "HARU",
+      "updated": "2026-11-05T17:28:25.927Z"
+    },
+    {
+      "id": "vo_bark_haru_fight_won_2",
+      "speaker": "haru",
+      "text": "Not bad for a courier.",
+      "direction": "proud, panting",
+      "mission": "HARU",
+      "updated": "2026-11-05T17:28:25.965Z"
+    },
+    {
+      "id": "vo_bark_haru_fight_won_3",
+      "speaker": "haru",
+      "text": "Anybody else? No? Good.",
+      "direction": "relieved under the swagger",
+      "mission": "HARU",
+      "updated": "2026-11-05T17:28:26.000Z"
+    },
+    {
+      "id": "vo_bark_haru_perfect_dodge",
+      "speaker": "haru",
+      "text": "Too slow!",
+      "direction": "quick, on the move",
+      "mission": "HARU",
+      "updated": "2026-11-05T17:28:26.039Z"
+    },
+    {
+      "id": "vo_bark_haru_perfect_dodge_2",
+      "speaker": "haru",
+      "text": "Missed me.",
+      "direction": "quick and pleased",
+      "mission": "HARU",
+      "updated": "2026-11-05T17:28:26.076Z"
+    },
+    {
+      "id": "vo_bark_haru_perfect_dodge_3",
+      "speaker": "haru",
+      "text": "Nice try.",
+      "direction": "quick, teasing",
+      "mission": "HARU",
+      "updated": "2026-11-05T17:28:26.111Z"
     }
   ]
 }

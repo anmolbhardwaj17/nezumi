@@ -2206,3 +2206,12 @@ While a hold on a wheel runs, the player draws the body at the clip's turn spot 
 - Decision: Chatter is its own channel and slider (default 0.7), under master only, not under Voice. Why: the audit asks for its own slider, and once real voices arrive a player must be able to keep one and drop the other.
 - Decision: settings stay at version 5. Why: a missing `audio.chatter` already loads the default, so no migration is needed.
 - Decision: chatter stops at the line end, a skip, a stop, an early end and the pause menu, and the subtitle pace is not changed by it. Why: the chatter sits inside the existing subtitle time and no mission timing may shift.
+
+## 2026-11-05 P6-003 Haru alive (builder)
+- Decision: groom, shake off water and the tense idle play on the player only, as clips over the gait, stepped by a pure director (`idleBehaviour.ts`). Rear and look, cosmetic fiddles, the look around, NPC rats and the never twice rule stay in P2-077. Why: the audit's slice 1; with one relaxed idle there is nothing to alternate with.
+- Decision: the look stick does not cancel an idle. Why: a player orbiting the camera to watch him wash is the point of it; every other input cancels on that step.
+- Decision: wet comes from a swim or the foley's wet floor (rain, puddle spot, wet tile, shallow water), sampled 5 times a second. Why: the foley already knows; no second rain test.
+- Decision: no idle while a line is up (a human's bark excepted). Why: he should not wash while Ginko talks to him, and a guard's bark must not drop the tense pose.
+- Decision: reaction barks use `escort:bark` with prefix HARU and their own file HARU.json. Why: the takes, the story line rule and the chatter come free, and no P6-001 file changes.
+- Decision: barks only in a mission. Why: labs and look shots stay free of subtitles.
+- Decision: the emotion face is Haru's only for now; NPC speakers, stealth faces and the dialogue camera stay in P2-074. Why: the title is Haru, and NPC rats have no shared speaker lookup yet.

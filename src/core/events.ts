@@ -88,6 +88,8 @@ export interface GameEvents {
   'player:rear': { up: boolean };
   /** The rat tucked into (hidden true) or left (false) a hide spot. */
   'player:hide': { hidden: boolean; spot: string; kind: string };
+  /** P6-003: an idle moved on: `start`, a tense pose's `end`, a shake's `spray` (the water flying off the coat). Never a noise. */
+  'player:idle': { act: 'groom' | 'shake' | 'tense'; phase: 'start' | 'end' | 'spray'; pos: Vec3Tuple; yaw?: number };
   /**
    * P3-022: a fight starts: the first wind-up of a rival in an encounter (`id` names the encounter, `foes` how many rats).
    * The music director plays the fight state; RegionRuntime keeps the HUD pips up (`setFight`). Emitters: the combat

@@ -28,7 +28,10 @@ import { makeTailCollide } from './tailCollide';
 import { makeRatGround } from './ratGround';
 import { ClimbSurfaceDriver } from '../rat/spine/climbProfile';
 import type { GroundFn, GroundHit } from '../rat/feet';
-import { LookChooser } from '../rat/lookTargets';
+import { LOOK_PICK, LookChooser } from '../rat/lookTargets';
+import { faceForEmotion } from '../rat/face';
+import { loadedDialogue } from '../../narrative/dialogueData';
+import { IdleLife } from './idleLife';
 import { GaitRecorder } from '../rat/gaitProbe';
 import { RUN_FROM, RUN_HOLD } from '../rat/gait';
 import { hangFeet, ledgeClimbable, ledgeTangent, senseClimbOut, senseLedge, senseLedgeAhead, senseLip, slideLedge, type LedgeHit, type LipHit } from './ledge';
@@ -105,6 +108,8 @@ const SQUEAK_COOLDOWN = 1.6;
 const CLIMB_REACH = 0.08;
 /** 60 Hz pose frames run at once on the first pose at a new place (P2-123): the verlet tail is at rest after about 0.2 s. */
 const SETTLE_FRAMES = 12;
+/** P6-003: pressing any of these cancels an idle on that step (the look stick does not). */
+const IDLE_INPUTS = ['jump', 'interact', 'squeak', 'gnaw', 'dodge', 'attack', 'gadget', 'rear', 'sneak', 'sprint', 'block'] as const;
 /**
  * Drawn occluders (P2-108): the camera checks the line to the rat's back top (this high over the feet, m at scale 1) and
  * to its eyes, leaving the last `DRAWN_CLEAR` m out (what the rat stands in or brushes past is not in the way), and keeps
@@ -307,6 +312,8 @@ export class PlayerSystem {
   /** The visible rat (variant, cosmetics sockets, tail). */
   readonly model: RatModel;
   readonly animator: RatAnimator;
+  /** P6-003: Haru's idles, wet coat and the face of what he says. */
+  private readonly idle: IdleLife;
   /** Horizontal velocity from the last fixed step (m/s), what the gait follows. */
   private velocity = 0;
   /**
@@ -675,6 +682,7 @@ export class PlayerSystem {
     this.model = model ?? new RatModel(variant);
     this.animator = new RatAnimator(this.model);
     this.animator.clipClock = 'step';
+    this.idle = new IdleLife({ clips: this.animator.clips, face: this.animator.face, bus: () => this.ctx?.bus ?? null, feet: () => [this.cur.x, this.cur.y, this.cur.z], facing: () => this.facing });
     this.model.tailCollide = makeTailCollide(physics);
     // P2-054: feet plant on (and the tail lies on) the real colliders, found by short rays down.
     this.ratGround = makeRatGround(physics);
@@ -688,6 +696,12 @@ export class PlayerSystem {
     this.object.rotation.order = 'YXZ';
     this.object.position.copy(this.cur);
     this.object.rotation.y = yaw;
+  }
+
+  /** P6-003 debug (`region('ratIdle', {wet})`): sets the wet coat, returns the idle's state. */
+  idleDebug(wet?: number): ReturnType<IdleLife['info']> {
+    if (wet !== undefined) this.idle.coat.level = wet;
+    return this.idle.info();
   }
 
   /** Swaps the world the verbs act on (region reload keeps the player object). */
@@ -833,6 +847,16 @@ export class PlayerSystem {
     }
     const offs = [
 
+      // P6-003: Haru's face follows the emotion of the line he says; he does not wash while a rat talks to him (a human's
+      // bark is not talk: it must not drop the tense pose).
+      ctx.bus.on('dialogue:line', (e) => {
+        const seconds = e.seconds ?? 2;
+        if (e.speaker === 'haru') {
+          const line = e.dialogue ? loadedDialogue(e.dialogue)?.lines[e.index] : undefined;
+          this.idle.say(faceForEmotion(line?.emotion), seconds);
+        } else if (!e.dialogue?.includes('_bark_')) this.idle.say('neutral', seconds);
+      }),
+      ctx.bus.on('dialogue:end', () => this.idle.hush()),
       ctx.bus.on('noise:emit', (e) => {
         // P4-011: the kitten's bell rings on every step it takes behind him: not worth a look each time (its mew is).
         if (e.source === 'player' || e.kind === 'bell') return;
@@ -875,6 +899,12 @@ export class PlayerSystem {
       look.target = null;
       return;
     }
+    // P6-003: tense, he watches the threat (a cat too, which `humans` leaves out).
+    const threat = this.idle.threat;
+    if (threat && this.idle.director.tense) {
+      look.target = (look.target ?? this.lookTarget).set(threat[0], threat[1] + LOOK_PICK.guardHeight, threat[2]);
+      return;
+    }
     const head = this.model.socketWorld('eyes', this.lookTmp);
     // P4-012: a pup held by the scruff: the head stays up (looking ahead and up) so the pup hangs clear of the floor.
     if (this.carried?.spec.carry?.itemId === 'pup') {
@@ -893,6 +923,47 @@ export class PlayerSystem {
       return;
     }
     look.target = (look.target ?? this.lookTarget).set(pick.pos.x, pick.pos.y, pick.pos.z);
+  }
+
+  /**
+   * P6-003: the idles (`idleLife.ts`), one fixed step at a time at the top of `preStep`, so input cancels on the step it
+   * arrives. Anything that owns the rat (a verb, a body clip, sneak, a carry, a fight, a cutscene) makes him not free.
+   * The look stick does not count as input: a player may orbit the camera to watch him wash.
+   */
+  private stepIdleLife(dt: number): void {
+    const I = this.input;
+    const mv = I.axis('move');
+    const quiet = Math.hypot(mv.x, mv.y) < 0.05 && !IDLE_INPUTS.some((a) => I.pressed(a));
+    const c = this.animator.clips;
+    const free =
+      quiet &&
+      this.mode === 'ground' &&
+      this.controller.grounded &&
+      this.velocity < 0.05 &&
+      !this.sneaking &&
+      !this.sprinting &&
+      this.carried === null &&
+      !this.rear.up &&
+      Math.max(this.flatten, this.tuck) < 0.02 &&
+      !this.knockedOut &&
+      this.forcedState === null &&
+      this.forcedCower === 0 &&
+      !this.shield.up &&
+      !this.foley.muted &&
+      (this.ctx?.fightThreat?.() ?? null) === null &&
+      (this.idle.owning || c.bodyWeight() < 0.05);
+    const f = this.cur;
+    this.idle.step(dt, {
+      free,
+      swimming: this.mode === 'swim',
+      wetFloor: () => {
+        const s = this.foley.surfaceAt(f.x, f.y, f.z, this.surface, this.onWet);
+        return s === 'water' || s.endsWith('_wet');
+      },
+      threats: () => this.ctx?.threats?.() ?? [],
+      at: [f.x, f.y, f.z],
+      scale: this.model.params.scale,
+    });
   }
 
   private unlisten: (() => void) | null = null;
@@ -934,6 +1005,7 @@ export class PlayerSystem {
   preStep(dt: number): void {
     // Clip time runs on sim steps (P2-058): a clip started on step k is at (n - k) steps on step n whatever was rendered.
     this.animator.stepClips(dt);
+    this.stepIdleLife(dt);
     this.rig.applyLook(this.input.axis('look'), settings.camera);
     this.sneakWanted = nextSneak(this.sneakWanted, this.input.down('sneak'), this.input.pressed('sneak'), settings.controls.toggleSneak);
     this.squeakCooldown = Math.max(0, this.squeakCooldown - dt);
@@ -5037,6 +5109,7 @@ export class PlayerSystem {
    * feet inside a squeeze gap start the crawl there. `pitch` sets the camera's orbit pitch; the camera is settled.
    */
   place(feet: [number, number, number], yaw: number, pitch?: number): void {
+    this.idle.reset();
     this.lip = this.lipCarry = this.perch = null;
     if (this.mode === 'hide') this.leaveHide();
     this.mode = 'ground';

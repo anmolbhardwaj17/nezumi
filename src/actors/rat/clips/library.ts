@@ -1416,6 +1416,141 @@ const rescueNuzzle: ClipDef = {
   keys: [key(0, NUZZLE(-1)), key(0.45, NUZZLE(1), 'inOut'), key(0.9, NUZZLE(-1), 'inOut')],
 };
 
+// ---- P6-003 Haru's idles (the slice of P2-077): groom, shake off water, tense ------------------------------------------
+
+/**
+ * Sitting back to wash: on the haunches with the trunk tipped up, the chin bowed to the paws. `rub` -1 is the paws at the
+ * bridge of the nose, 1 at the chin; `turn` (+ to his left) swings the head to the side to wash a cheek, with the far paw
+ * carrying on and the near paw dropping away (`drop`, 0 to 1).
+ */
+const GROOM = (rub: number, turn = 0, drop = 0): PoseDef => ({
+  bones: merge(
+    {
+      head: [1.3 + 0.12 * rub, 0.42 * turn, 0.24 * turn],
+      hips: [-0.55, 0, 0],
+      lumbar: [-0.7, 0, 0],
+      chest: [0.6, 0.05 * turn, 0],
+      thigh: [1.2, 0, 0.12],
+      shin: [-0.9, 0, 0],
+      upperArmL: [-0.2 + 0.12 * rub + 0.5 * drop * Math.max(0, turn), 0, 0.14],
+      upperArmR: [-0.2 + 0.12 * rub + 0.5 * drop * Math.max(0, -turn), 0, -0.14],
+      forearmL: [-0.75 - 0.12 * rub + 0.3 * drop * Math.max(0, turn), 0, 0],
+      forearmR: [-0.75 - 0.12 * rub + 0.3 * drop * Math.max(0, -turn), 0, 0],
+      paw: [0.9, 0, 0],
+    },
+    EARS_BACK(0.3),
+  ),
+  offset: [0, 0.005, -0.016],
+  tail: { lift: 0.45 },
+  whisker: 0.15,
+  plant: { hind: true, reachHind: 0.008 },
+});
+const groom: ClipDef = {
+  name: 'groom',
+  mode: 'override',
+  end: 'once',
+  fadeIn: 0.14,
+  fadeOut: 0.18,
+  grounded: true,
+  look: 0,
+  note: 'P6-003 idle: sits back and washes his face (3.4 s): three strokes down the muzzle, a cheek each side, then back onto all fours',
+  keys: [
+    key(0, { bones: merge(STAND, { head: [0.08, 0, 0] }), tail: { lift: 0 } }),
+    key(0.34, GROOM(-1), 'inOut'),
+    key(0.56, GROOM(1), 'inOut'),
+    key(0.78, GROOM(-1), 'inOut'),
+    key(1.0, GROOM(1), 'inOut'),
+    key(1.22, GROOM(-1), 'inOut'),
+    key(1.46, GROOM(0.6), 'inOut'),
+    key(1.74, GROOM(-1, 1, 1), 'inOut'),
+    key(1.96, GROOM(0.8, 1, 1), 'inOut'),
+    key(2.18, GROOM(-1, 1, 1), 'inOut'),
+    key(2.46, GROOM(-1, -1, 1), 'inOut'),
+    key(2.68, GROOM(0.8, -1, 1), 'inOut'),
+    key(3.0, GROOM(-1), 'inOut'),
+    key(3.4, { bones: merge(STAND, { head: [0.08, 0, 0] }), tail: { lift: 0.05 }, plant: { front: true, hind: true } }, 'inOut'),
+  ],
+  lab: { lift: 0.05 },
+};
+
+/**
+ * Wet dog shake: on all fours, paws planted, a twist that starts at the head and runs back down the body to the tail tip.
+ * `h`, `c` and `r` are the head's, the chest's and the rump's sideways swing (rad, each flips sign from key to key).
+ */
+const SHAKE = (h: number, c: number, r: number, tail: number): PoseDef => ({
+  bones: merge(STAND, {
+    hips: [0, 0.3 * r, 0.3 * r],
+    lumbar: [0.04, 0.2 * r, 0.45 * r],
+    chest: [0.04, 0.6 * c, 0.42 * c],
+    head: [0.2, h, h * 1.3],
+    earL: [-0.5, 0, 0.5 + 0.6 * h],
+    earR: [-0.5, 0, -0.5 + 0.6 * h],
+  }),
+  offset: [0.003 * r, 0.001, 0],
+  tail: { lift: 0.5, yaw: tail },
+  whisker: 0.1,
+  plant: { front: true, hind: true },
+});
+/** Half period of the shake (s): about 7 swings a second. */
+const SHAKE_T = 0.072;
+const SHAKE_ROW: ReadonlyArray<readonly [number, number, number, number]> = [
+  [0.14, 0.04, 0, 0.1],
+  [-0.24, -0.1, 0.02, -0.15],
+  [0.28, 0.17, 0.06, 0.25],
+  [-0.28, -0.22, -0.1, -0.5],
+  [0.26, 0.24, 0.13, 0.7],
+  [-0.22, -0.24, -0.16, -0.9],
+  [0.18, 0.22, 0.17, 1.0],
+  [-0.14, -0.2, -0.17, -1.0],
+  [0.1, 0.16, 0.15, 1.0],
+  [-0.06, -0.11, -0.12, -0.9],
+  [0.03, 0.06, 0.08, 0.7],
+  [0, -0.03, -0.04, -0.4],
+];
+const shakeOff: ClipDef = {
+  name: 'shake_off',
+  mode: 'override',
+  end: 'once',
+  fadeIn: 0.1,
+  fadeOut: 0.16,
+  grounded: true,
+  look: 0,
+  note: 'P6-003 idle when wet: a dog shake on planted paws, head first, then chest, rump and tail (1.25 s)',
+  keys: [
+    key(0, { bones: merge(STAND, { head: [0.08, 0, 0] }), tail: { lift: 0 }, plant: { front: true, hind: true } }),
+    key(0.2, SHAKE(0, 0, 0, 0), 'inOut'),
+    ...SHAKE_ROW.map(([h, c, r, t], i) => key(0.2 + (i + 1) * SHAKE_T, SHAKE(h, c, r, t), 'inOut')),
+    key(0.2 + SHAKE_ROW.length * SHAKE_T + 0.19, { bones: merge(STAND, { head: [0.08, 0, 0] }), tail: { lift: 0.1 }, plant: { front: true, hind: true } }, 'inOut'),
+  ],
+};
+
+/**
+ * Tense idle (held): dropped low on bent legs with the weight back, ready to go, head down and level, ears back, tail low.
+ * Only the breath moves. No head mask of its own beyond a share: the look at keeps the eyes and head on the threat.
+ */
+const TENSE = (breath: number, flick: number): PoseDef => ({
+  bones: merge(CROUCH.bones ?? {}, EARS_BACK(0.85), {
+    hips: [0.05, 0, 0],
+    lumbar: [0.1 + 0.015 * breath, 0, 0],
+    chest: [-0.08 - 0.02 * breath, 0, 0],
+    head: [0.1, 0, 0],
+  }),
+  offset: [0, -0.01 + 0.0007 * breath, -0.004],
+  tail: { lift: 0.32, yaw: 0.1 + 0.12 * flick },
+  whisker: 0.75,
+  plant: { front: true, hind: true },
+});
+const tenseIdle: ClipDef = {
+  name: 'tense_idle',
+  mode: 'override',
+  end: 'loop',
+  fadeIn: 0.14,
+  fadeOut: 0.14,
+  grounded: true,
+  note: 'P6-003 idle near a threat (loop 2.4 s): crouched low and ready, ears back, tail low with a nervous flick, quick shallow breath',
+  keys: [key(0, TENSE(0, 0)), key(0.4, TENSE(1, 0.4), 'inOut'), key(0.8, TENSE(0, 1), 'inOut'), key(1.2, TENSE(1, 0.2), 'inOut'), key(1.6, TENSE(0, -0.4), 'inOut'), key(2.0, TENSE(1, -0.2), 'inOut'), key(2.4, TENSE(0, 0), 'inOut')],
+};
+
 // ---- P5-025 Gonzo the boss: the rat rig's clips for his moves (rig space; his model is the rig at 1.55) -----------------
 
 /**
@@ -1711,6 +1846,9 @@ export const CLIPS = {
   trapped_jolt: trappedJolt,
   rescue_slip: rescueSlip,
   rescue_nuzzle: rescueNuzzle,
+  groom,
+  shake_off: shakeOff,
+  tense_idle: tenseIdle,
 } satisfies Record<string, ClipDef>;
 
 export type ClipName = keyof typeof CLIPS;

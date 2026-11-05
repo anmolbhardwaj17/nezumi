@@ -6761,6 +6761,32 @@
       ],
       "priority": 2,
       "created": "2026-11-05T13:05:17.833Z"
+    },
+    {
+      "id": "sfx_rat_groom_brush",
+      "desc": "a rat washing its face: quick soft paw rubs on fur, tiny, very close",
+      "prompt": null,
+      "duration_s": 3,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "rat_idle"
+      ],
+      "priority": 3,
+      "created": "2026-11-05T17:28:25.430Z"
+    },
+    {
+      "id": "sfx_rat_shake_off_water",
+      "desc": "a small wet rat shaking itself dry: a fast flutter of wet fur and a light spray of drops, tiny, close",
+      "prompt": null,
+      "duration_s": 1.2,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "rat_idle"
+      ],
+      "priority": 3,
+      "created": "2026-11-05T17:28:25.464Z"
     }
   ]
 }

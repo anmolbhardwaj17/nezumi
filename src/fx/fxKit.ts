@@ -303,6 +303,25 @@ export function landDust(feet: Vec3Tuple, height: number, surface: string, wet: 
   return out;
 }
 
+/** P6-003: a wet rat's shake: a flat fan of drops off the coat, out to both sides at back height, falling to the floor. */
+export function shakeSpray(feet: Vec3Tuple, facing: number, k: number, seed: number): FxSpawn[] {
+  const r = burstRng(seed);
+  const n = count(9, k);
+  const out: FxSpawn[] = [];
+  const sx = Math.cos(facing);
+  const sz = -Math.sin(facing);
+  const fx = Math.sin(facing);
+  const fz = Math.cos(facing);
+  for (let i = 0; i < n; i++) {
+    const side = i % 2 === 0 ? 1 : -1;
+    const along = lerp(-0.07, 0.05, r());
+    const speed = lerp(0.35, 0.7, r()) * side;
+    const pos: Vec3Tuple = [feet[0] + fx * along + sx * side * 0.025, feet[1] + 0.07, feet[2] + fz * along + sz * side * 0.025];
+    out.push({ kind: 'drop', pos, vel: [sx * speed + fx * lerp(-0.1, 0.1, r()), lerp(0.2, 0.55, r()), sz * speed + fz * lerp(-0.1, 0.1, r())], life: 0.5, size: [0.004, 0.003], alpha: 0.7, color: WATER, grav: FX.gravity, floor: feet[1], water: true });
+  }
+  return out;
+}
+
 /** Into the water: two rings on the surface and a crown of droplets by the fall; walking in, one small ring. */
 export function waterSplash(at: Vec3Tuple, fall: number, k: number, seed: number): FxSpawn[] {
   const f = clamp01(fall / 1.5);

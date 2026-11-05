@@ -3,7 +3,7 @@ import type { EventBus, GameEvents, Vec3Tuple } from '../core/events';
 import { skipInReflections } from '../render/puddle';
 import type { GnawKind } from '../systems/gnaw';
 import { gnawSetOf } from '../systems/gnawSets';
-import { clearOfFace, faceFade, faceGap, faceRadiusOf, FX, FX_KIND, FX_KIND_NAMES, FxPool, fxAlpha, fxSize, gnawChips, gnawFibres, gnawSnapBurst, gnawSparks, hitSpark, landDust, pickupSparkle, skidScuff, swimWake, waterSplash, type FxQuality, type FxSpawn } from './fxKit';
+import { clearOfFace, faceFade, faceGap, faceRadiusOf, FX, FX_KIND, FX_KIND_NAMES, FxPool, fxAlpha, fxSize, gnawChips, shakeSpray, gnawFibres, gnawSnapBurst, gnawSparks, hitSpark, landDust, pickupSparkle, skidScuff, swimWake, waterSplash, type FxQuality, type FxSpawn } from './fxKit';
 import { FxMesh } from './fxMesh';
 
 /**
@@ -92,6 +92,9 @@ export class GameplayFx {
       }),
       b.on('player:swim', (e) => {
         if (e.swimming) this.splashDue = true;
+      }),
+      b.on('player:idle', (e) => {
+        if (e.act === 'shake' && e.phase === 'spray') this.burst('shake', e.pos, (k, s) => shakeSpray(e.pos, e.yaw ?? 0, k, s));
       }),
       b.on('gnaw:progress', (e) => {
         if (!e.pos) return;
