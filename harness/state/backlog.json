@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-05T16:04:19.804Z",
+  "updated": "2026-11-05T17:17:21.078Z",
   "phases": [
     {
       "id": "P0",
@@ -13970,12 +13970,15 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-30T10:42:33.260Z",
       "order": 60,
-      "started": "2026-11-05T16:03:51.663Z"
+      "started": "2026-11-05T16:03:51.663Z",
+      "done": "2026-11-05T17:17:20.969Z",
+      "summary": "Procedural per-character rat chatter under subtitles (src/audio/chatter.ts), emotion nudges, human murmur, stops at subtitle end and on skip or pause, Chatter slider default 70%. Verifier PASS on aff14352: 4485 tests, Denki peak -12.1 dBFS, render 0.4 ms after warmup, real voice file silences chatter in a browser test, quick FRESH 0 console errors, M01 M07 M41 ok. Sound judged by measurement only; Anmol's ear pending.",
+      "commit": "aff14352"
     },
     {
       "id": "P6-002",
@@ -14007,11 +14010,12 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
       "created": "2026-10-30T10:42:34.428Z",
-      "order": 80
+      "order": 80,
+      "started": "2026-11-05T17:02:59.419Z"
     },
     {
       "id": "P6-004",
@@ -17378,6 +17382,23 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-05T14:39:18.624Z"
+    },
+    {
+      "id": "P7-154",
+      "phase": "P7",
+      "title": "Chatter fallback and pause: failed voice file, resume after pause",
+      "desc": "From P6-001: if a delivered voice file fails to load the line is silent, fall back to chatter; after a pause the subtitle resumes without chatter, resume it. Prove a real voice file silencing chatter in a browser once voice files exist.",
+      "accept": [],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [
+        "From the P6-001 verifier: chatter peaks at -12 dBFS at Master 70%, about as loud as the ducked music; may be faint on a quiet laptop, add to the playtest checklist. dialogue_pace takes 371 s of a targeted run: worth trimming."
+      ],
+      "created": "2026-11-05T17:02:48.006Z"
     }
   ]
 }
