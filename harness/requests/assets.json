@@ -12583,11 +12583,12 @@
         "note": "Lovely portrait, but the cloudy blind eye is on the wrong side: it is the eye nearest the viewer here, and Tetsu's other portraits and his 3D model have it on the far eye by the snout. Please run the new prompt, which spells out which eye is cloudy."
       },
       "review": {
-        "at": "2026-11-05T10:48:36.388Z",
-        "verdict": "redo",
-        "note": "Lovely portrait, but the cloudy blind eye is on the wrong side: it is the eye nearest the viewer here, and Tetsu's other portraits and his 3D model have it on the far eye by the snout. Please run the new prompt, which spells out which eye is cloudy.",
-        "ingestedAt": "2026-11-05T08:47:08.879Z",
-        "removed": false
+        "at": "2026-11-05T12:27:47.547Z",
+        "verdict": "ok",
+        "note": "Cloudy eye now on the far side by the snout, near eye clear brown, torn near ear, scar matches portrait_tetsu.",
+        "ingestedAt": "2026-11-05T12:24:29.824Z",
+        "fit": "pending",
+        "fitNote": "No code uses it yet. Check as M41 caught and M43 cage room variant, and the portrait box readability."
       },
       "promptAt": "2026-11-05T10:48:36.388Z"
     },
