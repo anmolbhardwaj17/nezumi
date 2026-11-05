@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-05T13:11:47.439Z",
+  "updated": "2026-11-05T14:39:18.624Z",
   "phases": [
     {
       "id": "P0",
@@ -16395,11 +16395,12 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
       "created": "2026-11-05T02:38:08.125Z",
-      "order": 140
+      "order": 140,
+      "started": "2026-11-05T14:19:01.785Z"
     },
     {
       "id": "P6-017",
@@ -16481,7 +16482,8 @@
       "attempts": 0,
       "notes": [
         "Use the reworked gnaw system from P6-051 (plain prompts, per-material chew, rescue beat) for cage locks and prisoners.",
-        "From P6-015: stage the region's prisoners away with cutsceneStage({kujo:{prisoners:false}}); M44 sets {tetsu:false}. Part 2 has about 12 MB texture budget left; tex_conveyor_belt_rubber takes about 11."
+        "From P6-015: stage the region's prisoners away with cutsceneStage({kujo:{prisoners:false}}); M44 sets {tetsu:false}. Part 2 has about 12 MB texture budget left; tex_conveyor_belt_rubber takes about 11.",
+        "From P6-051: cages use rescue + lineBinding. Non-escort prisoners must feed VerbContext.ratPos, which only knows the region's escort today."
       ],
       "created": "2026-11-05T02:38:08.125Z",
       "order": 170
@@ -16576,7 +16578,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "Use the reworked gnaw system from P6-051 (plain prompts, per-material chew, rescue beat) for cage locks and prisoners."
+        "Use the reworked gnaw system from P6-051 (plain prompts, per-material chew, rescue beat) for cage locks and prisoners.",
+        "From P6-051: cages use rescue + lineBinding. Non-escort prisoners must feed VerbContext.ratPos, which only knows the region's escort today."
       ],
       "created": "2026-11-05T02:38:08.125Z",
       "order": 200
@@ -17325,13 +17328,16 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "Anmol confirmed 2026-11-05: the rescue that felt fake is Kobu in M07. Treat it as the reference case: build and judge the rescue beat there first, with its own frame sheet and a playtest line naming it."
       ],
       "created": "2026-11-05T11:53:26.318Z",
-      "started": "2026-11-05T12:55:01.460Z"
+      "started": "2026-11-05T12:55:01.460Z",
+      "done": "2026-11-05T14:39:18.550Z",
+      "summary": "One shared chew system: plain prompts (Free Kobu, Bite the camera cable...), three chew sets by material (12 clips), bindings weakening in steps, chew ring that keeps progress, rescue release beat; M07 Kobu is the reference. Verifier PASS on d91f978b: 4459 tests, audit table covers every built gnaw, frames read fresh (looks like helping), M07 M11 M26 M30 M35 M41 ok, 14 targeted scenarios ok, no snap-back to 4.6 s, quick FRESH 0 console errors. Anmol's feel judgement pending.",
+      "commit": "d91f978b"
     },
     {
       "id": "P7-152",
@@ -17347,6 +17353,21 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-05T13:11:47.438Z"
+    },
+    {
+      "id": "P7-153",
+      "phase": "P7",
+      "title": "Gnaw polish: re-arm M07_095, narrow staleLines, release camera swing, goal ring timer",
+      "desc": "From the P6-051 verifier: 1) a 'Too loud' warning can drop Ginko's explanation M07_095 for the whole run: re-arm gnawLines when stopStale cuts it, most useful for novices; 2) narrow staleLines in src/missions/defs/M07.ts to the stage lines so it stops hiding real cuts of M07_095; 3) the release camera swings 120 to 180 degrees and Kobu is half hidden behind Haru for about 0.3 s: cap the swing or lift the camera; 4) goal ring off 7 s after the beat (player.ts:3865): end it with the beat; 5) low chew paws 6.5 cm behind the mouth; 6) Kobu's two stage lines can drop if the chew starts in his opening talk; 7) release sheets should capture to 3 s with bigger tiles.",
+      "accept": [],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-05T14:39:18.624Z"
     }
   ]
 }
