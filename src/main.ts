@@ -17,7 +17,7 @@ import { BarkSystem, barkChapterOf } from './narrative/barks';
 import { HaruBarks } from './narrative/haruBarks';
 import { DialogueQueue } from './narrative/queue';
 import { getMissionDef, missionDesign } from './missions/defs';
-import { makeCheeseVisual } from './missions/cheeseVisual';
+import { makeCheeseVisual, setCheeseGlint } from './missions/cheeseVisual';
 import { MissionRuntime } from './missions/runtime/mission';
 import { goalLabel, type MissionResults } from './missions/runtime/results';
 import { emptyMissionRecord, save, SAVE_KEY, type Grade } from './meta/save';
@@ -371,6 +371,7 @@ async function boot(): Promise<void> {
         world.resize(window.innerWidth, window.innerHeight);
       },
       playerFeet: () => regions.playerFeet(),
+      lineClear: (a, b) => regions.lineClear(a, b),
       anchor: (name) => regions.anchorPos(name),
       links: () => regions.linkSpots(),
       travel: (via, to, mode) => regions.travel(via, { ...(to ? { to } : {}), ...(mode ? { mode } : {}) }),
@@ -524,6 +525,7 @@ async function boot(): Promise<void> {
     defs: getMissionDef,
     design: missionDesign,
     cheeseVisual: makeCheeseVisual,
+    cheeseGlint: setCheeseGlint,
     // P4-074: the speaking rats a mission stands in its regions (`MissionDef.cast`), drawn as the den hub's clan.
     castBody: (who) => (who === 'karasu' ? new KarasuCast() : castMember(who)),
   });

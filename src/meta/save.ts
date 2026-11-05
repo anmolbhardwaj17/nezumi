@@ -1,4 +1,5 @@
 import type { CosmeticId, SocketName } from '../actors/rat';
+import { grantCheesePrizes } from './cheeseSet';
 import { isDishId, isGadgetId, isShopCosmetic, isThrowableId, missionParts, missionRewards, movedUnlocks, rankIndex } from './rewards';
 import { addParts } from './workshop';
 
@@ -73,7 +74,7 @@ export interface SaveData {
 }
 
 export const GRADES: readonly Grade[] = ['S', 'A', 'B', 'C'];
-const COSMETIC_IDS: readonly string[] = ['sunglasses', 'chain', 'silverChain', 'earring', 'toothpick', 'capsule', 'bandage', 'bandana', 'haori', 'spectacles', 'misoSpectacles', 'apron', 'ledBead', 'cigarette', 'scarfKnit', 'bandanaRed', 'hachimaki', 'fedora', 'eyePatch', 'leatherVest', 'haoriMini', 'foilTooth', 'aviatorsGold', 'silentBell', 'haoriGinko'];
+const COSMETIC_IDS: readonly string[] = ['sunglasses', 'chain', 'silverChain', 'earring', 'toothpick', 'capsule', 'bandage', 'bandana', 'haori', 'spectacles', 'misoSpectacles', 'apron', 'ledBead', 'cigarette', 'scarfKnit', 'bandanaRed', 'hachimaki', 'fedora', 'eyePatch', 'leatherVest', 'haoriMini', 'foilTooth', 'aviatorsGold', 'silentBell', 'haoriGinko', 'rindHat', 'rindHatRed', 'rindHatSmoked', 'rindHatBlue'];
 const SLOTS: readonly string[] = ['eyes', 'neck', 'mouth', 'head', 'body', 'tail', 'earL', 'earR'];
 
 export const emptyMissionRecord = (): MissionRecord => ({ completed: false, plays: 0, bestTimeSec: null, bestDetections: null, bestGrade: null, cheeseFound: [], optionalDone: [] });
@@ -302,6 +303,8 @@ export function normalizeSave(raw: unknown): SaveData {
   if (isObj(res) && typeof res['mission'] === 'string' && typeof res['checkpoint'] === 'number' && Number.isInteger(res['checkpoint']) && res['checkpoint'] >= 1) {
     d.resume = { mission: res['mission'], checkpoint: res['checkpoint'] };
   }
+  // P6-006: a chapter's hidden cheese prize, also for a save that held a full set before the prizes existed (no version bump).
+  grantCheesePrizes(d);
   return d;
 }
 

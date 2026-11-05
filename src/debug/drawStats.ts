@@ -60,7 +60,7 @@ export function captureDrawStats(scene: THREE.Scene, mainCamera: THREE.Camera, f
   const restore: Array<() => void> = [];
   scene.traverse((o) => {
     const d = o as Drawable;
-    if (!(d as THREE.Mesh).isMesh && !(d as THREE.Points).isPoints && !(d as THREE.Line).isLine) return;
+    if (!(d as THREE.Mesh).isMesh && !(d as THREE.Points).isPoints && !(d as THREE.Line).isLine && !(d as unknown as THREE.Sprite).isSprite) return;
     const ownRender = Object.prototype.hasOwnProperty.call(d, 'onBeforeRender');
     const ownShadow = Object.prototype.hasOwnProperty.call(d, 'onBeforeShadow');
     const prevRender = d.onBeforeRender;

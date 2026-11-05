@@ -337,7 +337,7 @@ describe('MissionRuntime (TEST mission)', () => {
     expect(host.loads).toEqual(['test_room@start', 'test_course@door_room']);
   });
 
-  it('collects hidden cheese on touch and pays 2 each on completion', async () => {
+  it('collects hidden cheese on touch and pays 10 each on completion', async () => {
     const { host, save, mr } = rig();
     const got: string[] = [];
     host.bus.on('cheese:collect', (e) => got.push(`${e.id} ${e.found}/${e.total}`));
@@ -352,7 +352,7 @@ describe('MissionRuntime (TEST mission)', () => {
     mr.command('complete', { id: 'talk' });
     mr.command('complete', { id: 'reach_course' });
     expect(mr.results?.cheese).toMatchObject({ found: 1, total: 3 });
-    expect(save.get().cheese).toBe(5 + 2);
+    expect(save.get().cheese).toBe(5 + 10);
     expect(save.get().missions['TEST']?.cheeseFound).toEqual(['cheese_1']);
   });
 

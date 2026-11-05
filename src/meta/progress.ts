@@ -3,6 +3,7 @@ import type { Grade, SaveData } from './save';
 import { emptyMissionRecord, GRADES } from './save';
 import { isDishId, isGadgetId, isShopCosmetic, isThrowableId, missionIngredients, missionParts, missionRewards, rankIndex, rankStepAt } from './rewards';
 import { addParts } from './workshop';
+import { grantCheesePrizes } from './cheeseSet';
 
 /** Every mission id in missions.json order (M01..M50), core and held back. The runtime TEST mission is not part of the story. */
 export const MISSION_ORDER: readonly string[] = (missionsJson.missions as Array<{ id: string }>).map((m) => m.id);
@@ -185,7 +186,7 @@ export const REPLAY_REWARD_FACTOR = 0.5;
 /**
  * Pure: the save after a completed run. New hidden cheese pays `pickupValue` each, once ever. P2-017: the mission's
  * missions.json unlocks and rank apply on its first completion (once ever, `applyMissionRewards`), completion ingredients
- * go to the pantry, and a dish buff the run started with is used up.
+ * go to the pantry, and a dish buff the run started with is used up. P6-006: the run may complete a chapter's cheese set.
  */
 export function applyRun(prev: SaveData, run: RunSummary): { save: SaveData; gained: number; newCheese: number; rewards: RunRewards } {
   const save: SaveData = JSON.parse(JSON.stringify(prev)) as SaveData;
@@ -205,6 +206,8 @@ export function applyRun(prev: SaveData, run: RunSummary): { save: SaveData; gai
   save.cheese += gained;
   save.lastMission = run.missionId;
   const rewards = applyMissionRewards(save, run.missionId);
+  // P6-006: a full chapter of hidden cheese pays its prize on this run, a replay too.
+  rewards.unlocked.push(...grantCheesePrizes(save));
   if (run.ingredients?.length) addIngredients(save, run.ingredients);
   if (run.buffUsed) save.buff = null;
   return { save, gained, newCheese: newIds.length, rewards };

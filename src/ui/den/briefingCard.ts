@@ -76,7 +76,7 @@ export function createBriefingCard(parent: HTMLElement, opts: BriefingCardOption
   const selectPage = (): MenuPage => {
     const items: MenuItem[] = [];
     for (const ch of opts.chapters()) {
-      items.push({ kind: 'heading', id: `chapter_${ch.n}`, label: `Chapter ${ch.n} · ${ch.title} · ${ch.done} of ${ch.total}` });
+      items.push({ kind: 'heading', id: `chapter_${ch.n}`, label: `Chapter ${ch.n} · ${ch.title} · ${ch.done} of ${ch.total} · Cheese ${ch.cheese.found} of ${ch.cheese.total}` });
       for (const m of ch.missions) {
         // P5-053: the record: best grade, best time, hidden cheese found, and a tick once the optional goal was done.
         const rec = selectRecord(m);

@@ -19,6 +19,8 @@ const NEW: Array<{ id: CosmeticId; slot: SocketName; deepest: number }> = [
   { id: 'bandanaRed', slot: 'head', deepest: 0.0002 },
   { id: 'hachimaki', slot: 'head', deepest: 0.0002 },
   { id: 'fedora', slot: 'head', deepest: 0.0002 },
+  // P6-006: the hidden cheese prize (the other three chapters only change its rind colour).
+  { id: 'rindHat', slot: 'head', deepest: 0.0002 },
 ];
 
 describe('Chapter 2 cosmetics (P3-019)', () => {

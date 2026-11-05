@@ -14853,6 +14853,114 @@
         "fit": "ok",
         "fitNote": "Kujo facility scene check: reads at rat scale, no visible tiling, sits with lighting"
       }
+    },
+    {
+      "id": "icon_rind_hat",
+      "kind": "icon",
+      "intent": "a wedge of yellow cheese worn as a small hat, brown natural rind on its curved back, a few round holes",
+      "prompt": null,
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 256,
+        "h": 256,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_rind_hat.webp"
+      },
+      "placeholder": {
+        "color": "#f0c24a",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "shop",
+        "wardrobe"
+      ],
+      "priority": 3,
+      "batch": "B6 icons: wardrobe and shop",
+      "created": "2026-11-05T23:02:07.525Z"
+    },
+    {
+      "id": "icon_wax_hat_red",
+      "kind": "icon",
+      "intent": "a wedge of yellow cheese worn as a small hat, glossy red wax rind on its curved back, a few round holes",
+      "prompt": null,
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 256,
+        "h": 256,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_wax_hat_red.webp"
+      },
+      "placeholder": {
+        "color": "#f0c24a",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "shop",
+        "wardrobe"
+      ],
+      "priority": 3,
+      "batch": "B6 icons: wardrobe and shop",
+      "created": "2026-11-05T23:02:07.641Z"
+    },
+    {
+      "id": "icon_rind_hat_smoked",
+      "kind": "icon",
+      "intent": "a wedge of yellow cheese worn as a small hat, dark smoked brown rind on its curved back, a few round holes",
+      "prompt": null,
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 256,
+        "h": 256,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_rind_hat_smoked.webp"
+      },
+      "placeholder": {
+        "color": "#f0c24a",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "shop",
+        "wardrobe"
+      ],
+      "priority": 3,
+      "batch": "B6 icons: wardrobe and shop",
+      "created": "2026-11-05T23:02:07.707Z"
+    },
+    {
+      "id": "icon_wax_hat_blue",
+      "kind": "icon",
+      "intent": "a wedge of yellow cheese worn as a small hat, teal blue wax rind on its curved back, a few round holes",
+      "prompt": null,
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 256,
+        "h": 256,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_wax_hat_blue.webp"
+      },
+      "placeholder": {
+        "color": "#f0c24a",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "shop",
+        "wardrobe"
+      ],
+      "priority": 3,
+      "batch": "B6 icons: wardrobe and shop",
+      "created": "2026-11-05T23:02:07.764Z"
     }
   ]
 }

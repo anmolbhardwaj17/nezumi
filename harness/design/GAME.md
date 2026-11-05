@@ -250,7 +250,7 @@ A 30 to 60 second stovetop minigame played on a bottle-cap stove in the den kitc
 
 ## Progression and economy
 
-- **Cheese** is currency. Earned from mission rewards, optional objectives, hidden cheese pickups (3 per mission), cooking grades.
+- **Cheese** is currency. Earned from mission rewards, optional objectives, hidden cheese pickups (3 per mission, 10 cheese each, once ever), cooking grades. Finding all hidden cheese in a chapter's core missions earns that chapter's hat (P6-006, Chapters 1 to 4). A wedge shows a faint glint within 3 m in a clear line.
 - **Shop** (Obaa Miso's stall in the den) sells cosmetics and some ingredients. **Denki's workshop** builds gadgets (unlocked by story) and gadget upgrades (bought with cheese + parts found in missions).
   As built (P3-018): a Workshop spot at Denki's bench in the den hub (once a gadget is owned or a part found) opens a page with the cheese, the parts held, Denki's line, the owned gadgets (icon and help) and, per gadget, its numbers, its upgrades and the gadget slot. The Thread-Line's Long line (hook range 3 m to 4 m) costs 30 cheese plus M18's spring, LED bead and wire coil (missions.json `reward.parts`).
 - **Cosmetics** are visible on the rat in gameplay and cutscenes: sunglasses, gold chain, cigarette (unlit, flavor only), fedora, bandana, haori jacket, eye patch, scarf, and more. Slots: eyes, neck, mouth, head, body. See `items.json`.

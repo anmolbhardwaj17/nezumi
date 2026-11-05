@@ -1032,6 +1032,15 @@ export class RegionRuntime {
   }
 
   /** Mission hook: adds an object (hidden cheese) to the current scene. Returns the remover. */
+  /** P6-006: nothing solid (world colliders) between two points, 3 cm short of `b`; false without a physics world. */
+  lineClear(a: Vec3Tuple, b: Vec3Tuple): boolean {
+    if (!this.physics) return false;
+    const d: Vec3Tuple = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+    const L = Math.hypot(d[0], d[1], d[2]);
+    if (L < 0.04) return true;
+    return this.physics.raycastWorld({ x: a[0], y: a[1], z: a[2] }, { x: d[0] / L, y: d[1] / L, z: d[2] / L }, L - 0.03) === null;
+  }
+
   addObject(o: THREE.Object3D): () => void {
     const scene = this.world?.scene;
     scene?.add(o);

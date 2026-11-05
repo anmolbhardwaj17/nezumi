@@ -1,5 +1,5 @@
 {
-  "_doc": "Dishes (cooking), ingredients, gadgets, gadget parts and cosmetics. Costs are in cheese. 'unlock' names the mission after which an item becomes available. Builders may tune numbers; record big changes in decisions.md.",
+  "_doc": "Dishes (cooking), ingredients, gadgets, gadget parts and cosmetics. Costs are in cheese. 'unlock' names the mission after which an item becomes available. 'cheese_chapter' marks a reward only cosmetic earned by finding all hidden cheese in that chapter's core missions (P6-006, src/meta/cheeseSet.ts). Builders may tune numbers; record big changes in decisions.md.",
   "ingredients": [
     {"id": "cheese_rind", "name": "Cheese rind"},
     {"id": "scallion_end", "name": "Scallion end"},
@@ -85,7 +85,11 @@
     {"id": "haori_mini", "name": "Mini Haori", "slot": "body", "cost": 120, "unlock": "M30"},
     {"id": "foil_tooth", "name": "Gonzo's Foil Tooth", "slot": "mouth", "cost": 0, "unlock": "M40", "reward_only": true},
     {"id": "aviators_gold", "name": "Gold Aviators", "slot": "eyes", "cost": 150, "unlock": "M41"},
-    {"id": "silent_bell", "name": "Silent Bell Collar", "slot": "neck", "cost": 0, "unlock": "M49", "reward_only": true}
+    {"id": "silent_bell", "name": "Silent Bell Collar", "slot": "neck", "cost": 0, "unlock": "M49", "reward_only": true},
+    {"id": "rind_hat", "name": "Cheese Rind Hat", "slot": "head", "cost": 0, "unlock": "M10", "reward_only": true, "cheese_chapter": 1},
+    {"id": "wax_hat_red", "name": "Red Wax Hat", "slot": "head", "cost": 0, "unlock": "M20", "reward_only": true, "cheese_chapter": 2},
+    {"id": "rind_hat_smoked", "name": "Smoked Rind Hat", "slot": "head", "cost": 0, "unlock": "M30", "reward_only": true, "cheese_chapter": 3},
+    {"id": "wax_hat_blue", "name": "Blue Wax Hat", "slot": "head", "cost": 0, "unlock": "M40", "reward_only": true, "cheese_chapter": 4}
   ],
   "shop_ingredients": [
     {"id": "sesame_seed", "cost": 5, "chapter": 1},

@@ -36,10 +36,11 @@ import { TalkShot, type TalkShotHost } from './talkShot';
 import { judgeSpeaker, settleSpeaker, SPEAKER_RANGE, type SpeakerCheck, type SpeakerHit } from '../../narrative/speakers';
 import { ALLY_HURT, CAPSULE_SEEN, countsAsCaught, FELL, KNOCKOUT, retryInfo, type Captor, type RetryInfo } from './retry';
 import { buildResults, goalLabel, optionalRowState, type MissionResults, type OptionalRowState } from './results';
+import { GLINT, newGlint, stepGlint, type GlintState } from './cheeseGlint';
 import { CHEESE_PICKUP_RADIUS, cheeseInReach, LINK_ENTER, LinkTrigger, withinAnchor, type LinkSpot } from './triggers';
 
 /** Currency paid for each hidden cheese found for the first time (paid when the mission is completed). */
-export const CHEESE_PICKUP_VALUE = 2;
+export const CHEESE_PICKUP_VALUE = 10;
 export const DEFAULT_REACH_RADIUS = 0.25;
 export const DEFAULT_TALK_RADIUS = 0.35;
 /** P4-057: the ground ring's radius at a spot with no radius of its own (a deliver spot, a script's marker). */
@@ -58,6 +59,8 @@ export interface MissionHost {
    */
   loadRegion(id: string, variant: Record<string, string>, spawn?: string, opts?: { quiet?: boolean; face?: string }): Promise<void>;
   playerFeet(): Vec3Tuple | null;
+  /** P6-006: nothing solid between two points (a read of the world colliders). Optional: without it no glint shows. */
+  lineClear?(a: Vec3Tuple, b: Vec3Tuple): boolean;
   /** Position of an anchor in the current region. */
   anchor(name: string): Vec3Tuple | null;
   /** Walk-onto links of the current region with their positions. */
@@ -231,6 +234,8 @@ export interface MissionDeps {
   design?: (id: string) => { title?: string; variant?: Record<string, string>; reward?: number; playAs?: string } | undefined;
   /** Builds the little cheese wedge shown in the world. Optional so tests need no three. */
   cheeseVisual?: () => Object3D;
+  /** P6-006: shows a wedge's glint at `amount` (0 hides it), `t` a running clock for its twinkle. Optional so tests need no three. */
+  cheeseGlint?: (visual: Object3D, amount: number, t: number) => void;
   /** P4-074: builds a body for a `MissionDef.cast` rat (the den hub's `ClanMember`). Optional so tests need no three. */
   castBody?: (who: string) => CastBody | null;
 }
@@ -308,7 +313,10 @@ interface Run {
   cutWait: Set<string>;
   /** Removers for things placed in the current region (interactables, cheese). */
   regionBound: Array<() => void>;
-  cheeseSpots: Array<{ id: string; pos: Vec3Tuple; visual: Object3D | null; remove: () => void }>;
+  cheeseSpots: Array<{ id: string; pos: Vec3Tuple; visual: Object3D | null; remove: () => void; glint: GlintState }>;
+  /** P6-006: run clock of the glints, and when their lines are cast next (a render only effect, never in a checkpoint). */
+  glintClock: number;
+  glintNext: number;
   links: LinkTrigger;
   loading: boolean;
   /** Reason of the `fail` the graph reported (read when the results are built). */
@@ -780,6 +788,8 @@ export class MissionRuntime {
         return this.facts();
       case 'triggers':
         return this.liveTriggers();
+      case 'glints': // P6-006: each wedge still lying: its glint rule state and whether its sprite is drawn.
+        return (run?.cheeseSpots ?? []).filter((c) => !run?.cheeseFound.has(c.id)).map((c) => ({ id: c.id, pos: c.pos, ...c.glint, drawn: c.visual?.getObjectByName('cheese_glint')?.visible === true }));
       case 'complete': // force an active objective done
         return run ? run.graph.forceComplete(String(args['id'] ?? run.graph.current()?.id ?? '')) : false;
       case 'fail':
@@ -866,6 +876,8 @@ export class MissionRuntime {
       cutWait: new Set(),
       regionBound: [],
       cheeseSpots: [],
+      glintClock: 0,
+      glintNext: 0,
       links: new LinkTrigger([]),
       loading: false,
       script: null,
@@ -951,7 +963,7 @@ export class MissionRuntime {
         };
         run.regionBound.push(remove);
       }
-      run.cheeseSpots.push({ id: c.id, pos, visual, remove });
+      run.cheeseSpots.push({ id: c.id, pos, visual, remove, glint: newGlint() });
     }
     // P6-011: a raided region (`MissionDef.raid`): the raid is laid over it for this load, and a link it shuts (the den's
     // drain exit under the Kujo trap) is not walked.
@@ -1618,6 +1630,7 @@ export class MissionRuntime {
     }
     for (const id of cheeseInReach(run.cheeseSpots, run.cheeseFound, feet)) this.collectCheese(run, id);
     for (const c of run.cheeseSpots) if (c.visual && !run.cheeseFound.has(c.id)) c.visual.rotation.y += dt * 1.6;
+    this.stepGlints(run, feet, dt);
     const gate = run.def.travelGate;
     const link = run.links.update(feet, gate ? (l) => gate(l, { done: run.graph.done(), active: run.graph.active().map((n) => n.id), carrying: this.deps.host.carrying?.() ?? null, escort: this.deps.host.escortInfo?.() ?? null, pups: this.deps.host.pupCounts?.() ?? null }) : undefined);
     if (link) {
@@ -1629,6 +1642,21 @@ export class MissionRuntime {
         .finally(() => {
           this.travelling = false;
         });
+    }
+  }
+
+  /** P6-006: the hidden cheese glints: render only, read by nothing else (`debug.mission('glints')` is the probe). */
+  private stepGlints(run: Run, feet: Vec3Tuple, dt: number): void {
+    const { cheeseGlint: show, host } = this.deps;
+    const lineClear = host.lineClear;
+    if (!show || !lineClear) return;
+    run.glintClock += dt;
+    const check = run.glintClock >= run.glintNext;
+    if (check) run.glintNext = run.glintClock + GLINT.checkEvery;
+    for (const c of run.cheeseSpots) {
+      if (!c.visual || run.cheeseFound.has(c.id)) continue;
+      stepGlint(c.glint, feet, c.pos, dt, check, lineClear);
+      show(c.visual, c.glint.amount, run.glintClock);
     }
   }
 

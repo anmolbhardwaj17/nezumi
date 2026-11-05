@@ -1,5 +1,6 @@
 import missionsJson from '../../harness/data/missions.json';
 import { CHAPTERS, chapterProgress } from '../data/chapters';
+import { chapterCheeseTally } from '../meta/cheeseSet';
 import { nextMission, STORY_ORDER } from '../meta/progress';
 import { rankTitle } from '../meta/rewards';
 import { DEN_HUB } from '../world/regions/den/layout';
@@ -395,6 +396,8 @@ export interface SelectChapter {
   /** Core missions completed and the chapter's core count (Chapter 1: 7). */
   done: number;
   total: number;
+  /** P6-006: hidden cheese found over the chapter's core missions, of all there are (the chapter's prize, cheeseSet.ts). */
+  cheese: { found: number; total: number };
   missions: FinishedMission[];
 }
 
@@ -405,7 +408,7 @@ export function missionSelectChapters(save: Pick<SaveData, 'missions'>, isBuilt:
   for (const c of CHAPTERS) {
     const missions = finished.filter((m) => c.core.includes(m.id));
     if (missions.length === 0) continue;
-    out.push({ n: c.n, title: c.en, ...chapterProgress(c.n, save), missions });
+    out.push({ n: c.n, title: c.en, ...chapterProgress(c.n, save), cheese: chapterCheeseTally(c.n, save), missions });
   }
   return out;
 }

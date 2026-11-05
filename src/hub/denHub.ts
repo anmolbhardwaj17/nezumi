@@ -15,6 +15,7 @@ import { DEN_ANCHORS, KEEPSAKE_SHELF, keepsakeSlot, STOVE, WARDROBE } from '../w
 import { KEEPSAKE_REACH, keepsakeAt, keepsakeRecord, shelfKeepsakes, type ShelfKeepsake } from '../meta/keepsakes';
 import { createKeepsakeTag, type KeepsakeTag } from '../ui/den/keepsakeTag';
 import { buildKeepsakeShelf, type KeepsakeShelf } from './keepsakeShelf';
+import { shopPrizes } from '../meta/cheeseSet';
 import { buy, shopCosmetics, shopIngredients, equip, wardrobeSlots, type WardrobeSlot } from '../meta/shop';
 import { createShopPage, type ShopPage } from '../ui/den/shopPage';
 import { createWardrobePage, type WardrobePage } from '../ui/den/wardrobePage';
@@ -244,6 +245,7 @@ export class DenHub {
       cheese: () => host.save.get().cheese,
       cosmetics: () => shopCosmetics(host.save.get()),
       ingredients: () => shopIngredients(host.save.get(), this.chapter()),
+      prizes: () => shopPrizes(host.save.get(), this.chapter()),
       line: () => (this.shopLine ? (this.lineTexts.get(this.shopLine) ?? null) : null),
       onBuy: (id) => void this.purchase(id),
       onLeave: () => this.closeShop(),

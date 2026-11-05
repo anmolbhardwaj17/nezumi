@@ -5,6 +5,7 @@ import type { Sdf } from './sdf';
 import { resolveRatParams, type RatParams, type RatVariantId } from './params';
 import { ratBodyField, TORSO_SOCKETS } from './ratShape';
 import { buildRatSkeleton } from './skeleton';
+import { makeRindHat, RIND_COLORS } from './cosmeticsCheese';
 import { makeBandanaTied, makeCigarette, makeFedora, makeHachimaki, makeKnitScarf } from './cosmeticsCh2';
 import { makeEyePatch, makeHaoriMini, makeLeatherVest } from './cosmeticsCh3';
 import { makeFoilTooth } from './cosmeticsCh4';
@@ -606,6 +607,11 @@ export const COSMETIC_MAKERS = {
   silentBell: makeSilentBell,
   /** P6-010: Tetsu's haori cut for Ginko (she wears it in the den after the ending; never on Haru's wardrobe). */
   haoriGinko: () => makeHaori('ginko'),
+  /** P6-006: the hidden cheese prizes, one wedge in four rinds (cosmeticsCheese.ts, cut for Haru). */
+  rindHat: () => makeRindHat(RIND_COLORS.rind),
+  rindHatRed: () => makeRindHat(RIND_COLORS.red),
+  rindHatSmoked: () => makeRindHat(RIND_COLORS.smoked),
+  rindHatBlue: () => makeRindHat(RIND_COLORS.blue),
 } as const;
 export type CosmeticId = keyof typeof COSMETIC_MAKERS;
 

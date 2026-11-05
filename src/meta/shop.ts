@@ -63,6 +63,11 @@ export const WEARABLE: Readonly<Record<string, CosmeticId>> = {
   // P6-010: Chapter 5 (the aviators sold after M41; the silent bell M49's reward, never sold).
   aviators_gold: 'aviatorsGold',
   silent_bell: 'silentBell',
+  // P6-006: the hidden cheese prizes (cheeseSet.ts), one a chapter, never sold.
+  rind_hat: 'rindHat',
+  wax_hat_red: 'rindHatRed',
+  rind_hat_smoked: 'rindHatSmoked',
+  wax_hat_blue: 'rindHatBlue',
 };
 
 /** Item ids are snake_case; names in items.json may carry a note in brackets ("Soy sauce drop (in a fish-shaped ...)"). */
