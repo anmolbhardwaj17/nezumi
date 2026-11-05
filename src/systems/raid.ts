@@ -109,11 +109,12 @@ export interface RaidSpec {
 const HALF_PI = Math.PI / 2;
 
 // ---- The den (x -3 to 4.8, z -2 to 2; the drain basin x 0.45 to 2.65 is 0.1 m down; the east room past it).
-// No human navmesh here: each man walks a lane (`HumanSpawn.walkway`) through his half. A: the east room between the pups'
-// nests and Tetsu's mat, in from the hatch. B: the middle room, ending at the arch over Miso's drawer chest, where he turns his
-// chest torch west across Haru's room (the nest).
-const DEN_A = { hatch: [4.25, 0, -0.3] as Vec3Tuple, mid: [3.05, 0, -0.3] as Vec3Tuple, mat: [3.05, 0, 0.55] as Vec3Tuple };
-const DEN_B = { pantry: [0.22, 0, -0.85] as Vec3Tuple, mid: [0.18, 0, 0.42] as Vec3Tuple, arch: [-0.33, 0, 1.15] as Vec3Tuple };
+// No human navmesh here: each man walks a lane (`HumanSpawn.walkway`) through his half. A: the north side of the east room,
+// between the hatch and Denki's bench. B: the middle room's west side, from the stove to the arch over Miso's drawer chest,
+// where he turns his chest torch west across Haru's room (the nest). P6-012 (M41): both lanes keep 2 m or more off Tetsu's mat
+// (lit under the grate) and the drain bed's middle, where Kobu hides.
+const DEN_A = { hatch: [4.25, 0, -1.05] as Vec3Tuple, bench: [3.15, 0, -1.25] as Vec3Tuple };
+const DEN_B = { pantry: [-0.3, 0, -1.0] as Vec3Tuple, mid: [-0.35, 0, 0.35] as Vec3Tuple, arch: [-0.33, 0, 1.15] as Vec3Tuple };
 /** The den's culvert (the trench's south end, `den/index.ts` CULVERT_X) and the drain basin floor. */
 export const DEN_CULVERT = { x: 1.55, floor: -0.1, wall: 2 } as const;
 
@@ -123,9 +124,8 @@ const DEN_GRATE_Y = ceilingAt(GRATE.z) - 0.012;
 const DEN: RaidSpec = {
   region: 'den',
   anchors: {
-    raid_den_a_hatch: { pos: DEN_A.hatch, yaw: -HALF_PI },
-    raid_den_a_mid: { pos: DEN_A.mid, yaw: -HALF_PI },
-    raid_den_a_mat: { pos: DEN_A.mat, yaw: HALF_PI },
+    raid_den_a_hatch: { pos: DEN_A.hatch, yaw: HALF_PI },
+    raid_den_a_bench: { pos: DEN_A.bench, yaw: Math.PI },
     raid_den_b_pantry: { pos: DEN_B.pantry, yaw: Math.PI },
     raid_den_b_mid: { pos: DEN_B.mid, yaw: 0 },
     raid_den_b_arch: { pos: DEN_B.arch, yaw: -HALF_PI },
@@ -141,11 +141,13 @@ const DEN: RaidSpec = {
       at: 'raid_den_a_hatch',
       flashlight: true,
       mode: 'pingpong',
-      walkway: [DEN_A.hatch, DEN_A.mid, DEN_A.mat],
+      walkway: [DEN_A.hatch, DEN_A.bench],
+      // P6-012 (M41): he searches the north half of the east room (the hatch, the pups' nests, Denki's bench) with his back to
+      // Tetsu's mat, where the mission starts: the mat and the walk west to the drain bed are out of his torch at his stops (no
+      // look around there: his torch stays on what he searches).
       route: [
-        { anchor: 'raid_den_a_hatch', wait: 2, look: true },
-        { anchor: 'raid_den_a_mid', wait: 3, look: true, yaw: 0 },
-        { anchor: 'raid_den_a_mat', wait: 4, look: true, yaw: HALF_PI },
+        { anchor: 'raid_den_a_hatch', wait: 4, yaw: HALF_PI },
+        { anchor: 'raid_den_a_bench', wait: 5, yaw: Math.PI },
       ],
     },
     {
@@ -158,7 +160,7 @@ const DEN: RaidSpec = {
       route: [
         { anchor: 'raid_den_b_pantry', wait: 2, look: true, yaw: Math.PI },
         { anchor: 'raid_den_b_mid', wait: 2, look: true },
-        { anchor: 'raid_den_b_arch', wait: 6, look: true, yaw: -HALF_PI },
+        { anchor: 'raid_den_b_arch', wait: 10, yaw: -HALF_PI },
       ],
     },
   ],
@@ -193,18 +195,23 @@ const DEN: RaidSpec = {
 };
 
 // ---- The ramen kitchen (x -2.5 to 2.5, z -2 to 2; the counters on the north wall, the island in the middle, the noren
-// doorway in the west wall, the back door in the south wall). Three exterminators and Mori. The sirens come in through the
+// doorway in the west wall, the back door in the south wall). Three exterminators. The sirens come in through the
 // window over counter A and through the noren doorway.
 const KITCHEN: RaidSpec = {
   region: 'ramen_kitchen',
+  // P6-012 (M41): Mori is with the police in the arcade (M41_200), not here. The three exterminators search the middle and
+  // east of the kitchen (the range and counter B, the rack and the sacks, the back door the pups went out of); the floor
+  // west of the island is in their torches as they turn, counter A (the stove run's first leg) is behind them.
   anchors: {
-    raid_kit_1a: { pos: [-1.55, 0, -0.95], yaw: Math.PI },
-    raid_kit_1b: { pos: [1.65, 0, -0.95], yaw: Math.PI },
-    raid_kit_2a: { pos: [1.45, 0, -0.3], yaw: HALF_PI },
-    raid_kit_2b: { pos: [1.45, 0, 0.95], yaw: HALF_PI },
-    raid_kit_3a: { pos: [-0.2, 0, 1.2], yaw: 0 },
-    raid_kit_3b: { pos: [1.1, 0, 1.2], yaw: 0 },
-    raid_kit_mori: { pos: [-1.85, 0, 0.55], yaw: HALF_PI },
+    raid_kit_1a: { pos: [1.0, 0, -0.3], yaw: Math.PI },
+    raid_kit_1b: { pos: [1.0, 0, -0.95], yaw: Math.PI },
+    raid_kit_2a: { pos: [1.85, 0, 0.1], yaw: HALF_PI },
+    raid_kit_2b: { pos: [1.85, 0, 0.95], yaw: HALF_PI },
+    raid_kit_3a: { pos: [1.15, 0, 1.05], yaw: 0 },
+    raid_kit_3b: { pos: [1.15, 0, 1.55], yaw: 0 },
+    // M41's counter step (the cord's top on counter A) and the floor by the west wall where the counter leg comes down.
+    raid_kit_counter: { pos: [-1.1, 0.9, -1.6], yaw: -HALF_PI },
+    raid_kit_wall: { pos: [-2.3, 0, -1.05], yaw: 0 },
   },
   humans: [
     {
@@ -213,8 +220,8 @@ const KITCHEN: RaidSpec = {
       at: 'raid_kit_1a',
       flashlight: true,
       route: [
-        { anchor: 'raid_kit_1a', wait: 3, look: true, yaw: Math.PI },
-        { anchor: 'raid_kit_1b', wait: 3, look: true, yaw: Math.PI },
+        { anchor: 'raid_kit_1a', wait: 4, look: true, yaw: Math.PI },
+        { anchor: 'raid_kit_1b', wait: 4, look: true, yaw: Math.PI },
       ],
     },
     {
@@ -229,13 +236,12 @@ const KITCHEN: RaidSpec = {
     {
       id: 'raid_kit_3',
       archetype: 'exterminator',
-      at: 'raid_kit_3a',
+      at: 'raid_kit_3b',
       route: [
-        { anchor: 'raid_kit_3a', wait: 3, look: true, yaw: 0 },
-        { anchor: 'raid_kit_3b', wait: 3, look: true, yaw: 0 },
+        { anchor: 'raid_kit_3a', wait: 4, look: true, yaw: 0 },
+        { anchor: 'raid_kit_3b', wait: 4, look: true, yaw: 0 },
       ],
     },
-    { id: 'raid_mori', archetype: 'mori', at: 'raid_kit_mori', flashlight: true, route: [{ anchor: 'raid_kit_mori', wait: 6, look: true, yaw: HALF_PI }] },
   ],
   sprayers: ['raid_kit_1', 'raid_kit_2', 'raid_kit_3'],
   sirens: [
@@ -284,17 +290,32 @@ const KITCHEN: RaidSpec = {
  */
 export const SEARCH_TORCH = { pitch: 0.55 } as const;
 
-// ---- The arcade (x 0 to 40 along it, z -4 to 4 across it): three foot officers with torches, the Kujo van parked at the
-// east end (south side, its rear doors open toward the arcade), the patrol cars' beacons in the street past the east exit.
+// ---- The arcade (x 0 to 40 along it, z -4 to 4 across it): three foot officers with torches and Mori, the Kujo van parked at
+// the east end (south side, its rear doors open toward the arcade), the patrol cars' beacons in the street past the east exit.
+// P6-012 (M41): officers 2 and 1 sweep across the arcade (x 12 and x 31.2: the north row, then the south row, a stop facing
+// each), officer 3 and Mori stand on the van's far (south) side watching the south row. The north row's shop fronts are the
+// way east: officer 2 is passed while he faces south, the walkway (route E) passes over officer 1's beat, and its east end
+// is over the floor the van hides from Mori.
 const ARCADE: RaidSpec = {
   region: 'shotengai',
   anchors: {
-    raid_arc_1a: { pos: [30.5, 0, -1.6], yaw: -HALF_PI },
-    raid_arc_1b: { pos: [21.5, 0, -1.6], yaw: -HALF_PI },
-    raid_arc_2a: { pos: [13.5, 0, 1.3], yaw: -HALF_PI },
-    raid_arc_2b: { pos: [4.5, 0, 1.3], yaw: -HALF_PI },
-    raid_arc_3: { pos: [34.6, 0, -0.5], yaw: -HALF_PI },
+    raid_arc_1a: { pos: [31.2, 0, -2.3], yaw: Math.PI },
+    raid_arc_1b: { pos: [31.2, 0, 1.9], yaw: 0 },
+    raid_arc_2a: { pos: [12.0, 0, -2.4], yaw: Math.PI },
+    raid_arc_2b: { pos: [12.0, 0, 2.1], yaw: 0 },
+    raid_arc_3: { pos: [36.25, 0, 3.2], yaw: -HALF_PI },
     raid_arc_van_doors: { pos: [34.9, 0, 1.75], yaw: HALF_PI },
+    raid_arc_mori: { pos: [37.1, 0, 3.15], yaw: -HALF_PI },
+    // M41: the floor under the walkway's east end where the drop off it lands (north of the van, behind Mori).
+    raid_arc_drop: { pos: [38.05, 0, -1.95], yaw: Math.PI / 4 },
+    // M41's caught scene (src/data/cutscenes/M41_caught.json): Haru at the exit turned back to Tetsu, and the two Kujo staff
+    // at the cage on the floor (1: behind it, north west and north east of it) and at the van's rear sill (2: either side of
+    // the open doors).
+    raid_cut_haru: { pos: [38.95, 0, -0.15], yaw: -2.36 },
+    raid_cut_staff_a1: { pos: [36.12, 0, -0.86], yaw: 0.73 },
+    raid_cut_staff_b1: { pos: [37.15, 0, -0.78], yaw: -0.94 },
+    raid_cut_staff_a2: { pos: [35.42, 0, 1.12], yaw: 0.83 },
+    raid_cut_staff_b2: { pos: [35.42, 0, 2.38], yaw: 2.31 },
   },
   humans: [
     {
@@ -303,8 +324,8 @@ const ARCADE: RaidSpec = {
       at: 'raid_arc_1a',
       flashlight: SEARCH_TORCH,
       route: [
-        { anchor: 'raid_arc_1a', wait: 3, look: true },
-        { anchor: 'raid_arc_1b', wait: 3, look: true },
+        { anchor: 'raid_arc_1a', wait: 4, look: true, yaw: Math.PI },
+        { anchor: 'raid_arc_1b', wait: 4, look: true, yaw: 0 },
       ],
     },
     {
@@ -313,11 +334,12 @@ const ARCADE: RaidSpec = {
       at: 'raid_arc_2a',
       flashlight: SEARCH_TORCH,
       route: [
-        { anchor: 'raid_arc_2a', wait: 3, look: true },
-        { anchor: 'raid_arc_2b', wait: 3, look: true },
+        { anchor: 'raid_arc_2a', wait: 4, look: true, yaw: Math.PI },
+        { anchor: 'raid_arc_2b', wait: 4, look: true, yaw: 0 },
       ],
     },
     { id: 'raid_off_3', archetype: 'officer', at: 'raid_arc_3', flashlight: SEARCH_TORCH, route: [{ anchor: 'raid_arc_3', wait: 6, look: true, yaw: -HALF_PI }] },
+    { id: 'raid_mori', archetype: 'mori', at: 'raid_arc_mori', flashlight: true, route: [{ anchor: 'raid_arc_mori', wait: 6, look: true, yaw: -HALF_PI }] },
   ],
   sprayers: [],
   van: { rear: [35.75, 0, 1.75], yaw: HALF_PI, length: 4.4, width: 1.72, height: 1.95 },

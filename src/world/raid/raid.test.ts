@@ -61,19 +61,19 @@ function raidOver(region: string, opts: { statics?: ColliderDesc[] } = {}) {
 }
 
 describe('P6-011 raid state', () => {
-  it('the raid flag spawns the listed humans per region (two torch exterminators in the den, three plus Mori in the kitchen, three torch officers in the arcade)', () => {
+  it('the raid flag spawns the listed humans per region (two torch exterminators in the den, three in the kitchen, three torch officers and Mori in the arcade (P6-012: Mori is with the police))', () => {
     const den = humans('den');
     expect(den.map((h) => h.archetype)).toEqual(['exterminator', 'exterminator']);
     expect(den.every(lit)).toBe(true);
     const kit = humans('ramen_kitchen');
     expect(kit.filter((h) => h.archetype === 'exterminator').length).toBe(3);
-    expect(kit.filter((h) => h.archetype === 'mori').length).toBe(1);
+    expect(kit.filter((h) => h.archetype === 'mori').length).toBe(0);
     const arc = humans('shotengai');
-    expect(arc.map((h) => h.archetype)).toEqual(['officer', 'officer', 'officer']);
+    expect(arc.map((h) => h.archetype)).toEqual(['officer', 'officer', 'officer', 'mori']);
     expect(arc.every(lit)).toBe(true);
-    // No other region is raided, and no existing mission sets the flag.
+    // No other region is raided, and only M41 sets the flag.
     expect(raidSpawns('back_alley')).toEqual([]);
-    for (const def of Object.values(MISSION_DEFS)) expect(def.raid ?? [], def.id).toEqual([]);
+    for (const def of Object.values(MISSION_DEFS)) expect(def.raid ?? [], def.id).toEqual(def.id === 'M41' ? ['den', 'ramen_kitchen', 'shotengai'] : []);
     // Every route and lane anchor resolves against the raid's own anchors; the den men walk lanes (the den has no navmesh).
     for (const r of RAID_REGIONS) {
       const spec = RAID_SPECS[r];

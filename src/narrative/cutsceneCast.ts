@@ -1,3 +1,4 @@
+import { buildKujoCageMesh } from '../world/raid/kujoCage';
 import * as THREE from 'three';
 import type { Vec3Tuple } from '../core/events';
 import type { GuardAct } from '../actors/ai/guard';
@@ -367,6 +368,11 @@ export function makeCastProp(kind: string, capsules: () => CapsuleKit): CastProp
       g.add(mesh);
       return { object: g, dispose: () => g.removeFromParent() };
     }
+    case 'kujo_cage': {
+      // P6-012 (M41_caught): the Kujo field cage Tetsu is caught in (src/world/raid/kujoCage.ts), door end along the facing.
+      g.add(buildKujoCageMesh());
+      break;
+    }
     default:
       return null;
   }
@@ -379,7 +385,7 @@ export function makeCastProp(kind: string, capsules: () => CapsuleKit): CastProp
   };
 }
 
-export const CAST_PROPS = ['thimble', 'sake_cap', 'sake_stream', 'tin_lid', 'chain_coil', 'candle_stub', 'map', 'capsule_chewed'] as const;
+export const CAST_PROPS = ['thimble', 'sake_cap', 'sake_stream', 'tin_lid', 'chain_coil', 'candle_stub', 'map', 'capsule_chewed', 'kujo_cage'] as const;
 
 /** The cast of the cutscene that is playing. `world` is the region the shots are in (null: nothing can be placed). */
 export class CutsceneCast {

@@ -13,8 +13,8 @@
 //   skip    (m40_finale_skip) the cutscene is skipped by holding Enter like a player (after its first shot); the end beat is
 //            skipped by Enter; the results: the save read back pays 80 cheese, M40 done, Gonzo's foil tooth owned and listed
 //            as unlocked, the rank still made_rat; Back to den (keyboard): Chapter 4 complete (水没区) then the Chapter 5 card
-//            (溝の誓い, M41 is not built), each skipped by Enter within 200 ms, both marked seen; phases results > card >
-//            card > loading, the den playable. Shots m40_finale_skip_s1, _results, _card_ch4, _card_ch5.
+//            (溝の誓い; Next to M41 is offered since P6-012), each skipped by Enter within 200 ms, both marked seen; phases results > card >
+//            card > loading, the den playable. Shots m40_finale_skip_s1, _results, _card_ch4 (P6-012: the Chapter 5 card waits for M41's start).
 const D = window.__nezumi.debug;
 const S = window.__sim;
 const MODE = String(window.__m40Finale || 'framing') === 'skip' ? 'skip' : 'framing';
@@ -258,7 +258,9 @@ async function skip() {
   const r = ui().results;
   const next = (r.items || []).find((it) => it.id === 'next');
   note(`results rows ${JSON.stringify((r.items || []).map((it) => `${it.id}${it.disabled ? ' (off)' : ''}`))}`);
-  if (next && !next.disabled) return fail('the results offer Next after M40, but M41 is not built');
+  // P6-012: M41 is built, so the results offer Next to it, and the Back to den path shows only Chapter 4 complete: the
+  // Chapter 5 start card waits for M41's first start (it showed on the den path only while M41 was not built).
+  if (!next || next.disabled) return fail('the results do not offer Next to M41 after M40 (M41 is built since P6-012)');
   const at = (id) => r.items.findIndex((it) => it.id === id);
   if (at('den') < 0) return fail(`no Back to den row: ${JSON.stringify(r.items)}`);
   for (let i = 0; i < 6 && ui().results.focus !== 'den'; i++) await S.key(at('den') > at(ui().results.focus) ? 'ArrowDown' : 'ArrowUp');
@@ -266,7 +268,7 @@ async function skip() {
   const cc = () => ui().chapterCard || {};
   const hist0 = (cc().history || []).length;
   await S.key('Enter');
-  const wantCards = [{ chapter: 4, kind: 'complete', ja: '水没区', shot: 'm40_finale_skip_card_ch4' }, { chapter: 5, kind: 'start', ja: '溝の誓い', shot: 'm40_finale_skip_card_ch5' }];
+  const wantCards = [{ chapter: 4, kind: 'complete', ja: '水没区', shot: 'm40_finale_skip_card_ch4' }];
   for (let i = 1; i <= wantCards.length; i++) {
     const w = wantCards[i - 1];
     await reach(`chapter card ${i}`, () => cc().visible && (cc().history || []).length - hist0 === i - 1 && cc().phase === 'hold', 30000);
@@ -294,7 +296,8 @@ async function skip() {
   sampling = false;
   const seen = save().cardsSeen ?? [];
   note(`phases ${phases.join(' > ')}; cards seen ${JSON.stringify(seen)}`);
-  if (!seen.includes('ch4_complete') || !seen.includes('ch5_start')) return fail(`the cards are not marked seen: ${JSON.stringify(seen)}`);
+  if (!seen.includes('ch4_complete')) return fail(`the Chapter 4 card is not marked seen: ${JSON.stringify(seen)}`);
+  if (seen.includes('ch5_start')) return fail(`the Chapter 5 start card was marked seen on the den path (it waits for M41's start): ${JSON.stringify(seen)}`);
   let i = 0;
   for (const p of phases) if (p === ['results', 'card', 'loading'][i]) i++;
   if (i < 3) return fail(`phases ${phases.join(' > ')} do not run results > card > loading`);

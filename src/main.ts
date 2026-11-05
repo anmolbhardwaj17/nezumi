@@ -365,7 +365,7 @@ async function boot(): Promise<void> {
       playerFeet: () => regions.playerFeet(),
       anchor: (name) => regions.anchorPos(name),
       links: () => regions.linkSpots(),
-      travel: (via, to) => regions.travel(via, to ? { to } : {}),
+      travel: (via, to, mode) => regions.travel(via, { ...(to ? { to } : {}), ...(mode ? { mode } : {}) }),
       placePlayer: (anchor) => regions.respawn(anchor),
       addInteractable: (i) => regions.addInteractable(i),
       muteInteractable: (id) => regions.muteInteractable(id),

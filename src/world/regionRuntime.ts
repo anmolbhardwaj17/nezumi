@@ -1043,6 +1043,18 @@ export class RegionRuntime {
   cutsceneStage(args: Record<string, unknown> | null, o?: { instant?: boolean }): void {
     // P5-033 (M40): a mission script's boss fight through `MissionScriptHost.stageRegion`: `{boss: {fight: 1|2|3, placeHaru,
     // seed}}` starts Gonzo's brain at that phase (`BossHost.startFight`), `{boss: {stop: true}}` ends it. Never the region's.
+    // P6-012 (M41): a mission script's oath scroll through `MissionScriptHost.stageRegion`: `{raid: {scroll: true | [x, y, z],
+    // yaw, carry}}` lays the raid's scroll (its spot, or there) and with `carry` puts it straight in the rat's mouth (a load
+    // mid carry: the kitchen and the arcade, a checkpoint). Never the region's own staging.
+    const raid = args?.['raid'];
+    if (raid && typeof raid === 'object') {
+      const r = raid as { scroll?: unknown; yaw?: unknown; carry?: unknown };
+      if (this.raid && (r.scroll === true || Array.isArray(r.scroll))) {
+        const id = this.raid.placeScroll(Array.isArray(r.scroll) ? (r.scroll as Vec3Tuple) : undefined, typeof r.yaw === 'number' ? r.yaw : undefined);
+        if (id && r.carry === true) this.takeProp(id);
+      }
+      return;
+    }
     const boss = args?.['boss'];
     if (boss && typeof boss === 'object') {
       const b = boss as { fight?: unknown; placeHaru?: unknown; seed?: unknown; stop?: unknown };

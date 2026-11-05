@@ -62,8 +62,11 @@ export interface MissionHost {
   anchor(name: string): Vec3Tuple | null;
   /** Walk-onto links of the current region with their positions. */
   links(): LinkSpot[];
-  /** Walks the rat through the link at `via` (to `to` when that anchor leads to more than one region, P3-035). */
-  travel(via: string, to?: string): Promise<unknown>;
+  /**
+   * Walks the rat through the link at `via` (to `to` when that anchor leads to more than one region, P3-035). P6-012: `mode`
+   * picks a connector's trip (`MissionDef.connectorTrip`); omitted, the save decides (a first trip is the full one).
+   */
+  travel(via: string, to?: string, mode?: 'full' | 'short'): Promise<unknown>;
   addInteractable(i: Interactable): () => void;
   /** P2-172: hides a region interactable for this mission (`MissionDef.muteInteractables`); returns the remover. Optional so tests need none. */
   muteInteractable?(id: string): () => void;
@@ -1616,7 +1619,7 @@ export class MissionRuntime {
       this.travelling = true;
       this.emit('travel', { via: link.via, to: link.to });
       void this.deps.host
-        .travel(link.via, link.to)
+        .travel(link.via, link.to, run.def.connectorTrip)
         .catch(() => null)
         .finally(() => {
           this.travelling = false;

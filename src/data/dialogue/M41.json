@@ -524,9 +524,12 @@
     }
   },
   "cast": {
-    "tetsu": "in person: on his mat in the den at the start, and at the east exit for the cutscene M41_cut1 and M41_cut2",
-    "miso": "in person in the ramen kitchen only (beat 2), at the back door with the pups; barks none",
-    "kobu": "the escort pup, in person all mission (found in the den)"
+    "tetsu": "in person: on his mat in the den at the start (MissionDef.cast during m41_scroll to m41_pipe), and at the east exit for the cutscene M41_caught (its cast)",
+    "miso": "in person in the ramen kitchen only (beat 2): on counter A by the window where she hid, at the top of the cord (MissionDef.cast during m41_counter and m41_noren); she sent the pups out the back; barks none",
+    "kobu": "the escort pup, in person all mission once found in the den's drain bed (an escort spawned on every load), the cutscene's own cast Kobu at the exit",
+    "exterminator": "the raid's Kujo exterminators in the den and the kitchen (P6-011 raid state, src/systems/raid.ts); barks only, said only while one stands within 10 m",
+    "officer_foot": "the raid's foot officers in the arcade (archetype officer); barks only, said only while one stands within 10 m",
+    "mori": "Mori at the Kujo van's open rear in the arcade (the raid's raid_mori); barks only, said only while he stands within 10 m"
   },
   "barks": [
     {
@@ -748,5 +751,5 @@
       "note": "squeaky"
     }
   ],
-  "_events": "P6-007 rewrite. Real events: none of the GAME.md list apply to M41. Invented: found_kobu, gas_vent, scroll_stuck, drain_trapped (the Kujo trap on the drain exit is met), scroll_dropped (drop lays the bulky scroll down), mori_near, east_exit_close, cutscene_tetsu_stays, cutscene_caught (M41_330 plays after the cage shot), detected, retry, optional_goal, optional_done, mori_patrol, exterminators_enter, exterminators_search, arcade_crowd, kobu_falls_behind. Ginko is the handler on the job and Denki the radio; Tetsu and Miso speak in person. The old M41_150 to M41_340 ids were renumbered."
+  "_events": "P6-012: every event trigger is a real event the M41 script emits (src/missions/m41/script.ts, raw mission:event); no trigger was renamed, the P6-007 names were kept and the script raises each: found_kobu (Haru within 0.45 m of Kobu in the drain bed; it also frees him), gas_vent (a sprayer's new cloud within 2.5 m, once per region), scroll_stuck (player:blocked bulky with the scroll), drain_trapped (within 0.75 m of the Kujo trap over the drain exit), scroll_dropped (item:drop of the scroll), mori_near (within 5.5 m of Mori after the walkway), east_exit_close (within 5 m of the exit), cutscene_tetsu_stays (M41_caught starts: its shots play M41_270 to M41_320), cutscene_caught (its cage shot: shot 5 plays M41_330), detected (a guard's detection), retry (a restart), optional_goal (with found_kobu), optional_done (clean at the exit: M41_440 and M41_450 join the cutscene's last shot), mori_patrol (within 11 m of Mori), exterminators_enter (the kitchen), exterminators_search (the den, once Kobu's step starts), arcade_crowd (the arcade, 8 s into the walkway step), kobu_falls_behind (escort:squeak behind). Ginko is the handler on the job and Denki the radio; Tetsu and Miso speak in person. The old M41_150 to M41_340 ids were renumbered (P6-007)."
 }

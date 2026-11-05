@@ -158,6 +158,12 @@ export interface MissionDef {
    * exit, the arcade's Kujo van, the siren sweeps, the HUD chip, the raid music). Off in every mission that does not list it.
    */
   raid?: readonly string[];
+  /**
+   * P6-012: the trip a connector link takes in this mission (`short`: the repeat trip that starts near the far end), whatever
+   * the save has crossed. M41 carries the oath scroll up the den to kitchen pipe: the first trip's slab is a squeeze and its
+   * footing a full jump, which the bulky scroll forbids; by Chapter 5 Haru knows the short way up.
+   */
+  connectorTrip?: 'full' | 'short';
   /** Mission specific reactions; kept small, most missions need none. */
   onEvent?(e: { type: string; data?: unknown }, api: MissionApi): void;
   /**

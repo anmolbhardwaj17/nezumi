@@ -77,6 +77,7 @@ import { KOBAN_ANCHORS } from '../../world/regions/koban/layout';
 import { M35_MISSION } from '../defs/M35';
 import { M38_MISSION } from '../defs/M38';
 import { M40_MISSION } from '../defs/M40';
+import { M41_MISSION } from '../defs/M41';
 import { gapCheese, northCheese, westCheese } from './m40Routes';
 import { ledgeCheese, tankCheese, topsCheese } from './m38Routes';
 
@@ -393,6 +394,14 @@ const ROUTES: Record<string, Record<string, CheeseRoute>> = {
     // On the storm drains' east ledge at its north end, a few steps north of the outflow pipe's mouth (sento_outflow).
     cheese_ledge: { region: 'storm_drains', start: 'sento_outflow', steps: () => [...ledgeCheese().slice(0, -1), onto(at(M38_MISSION, 'cheese_ledge'), 8)] },
   },
+  M41: {
+    // Behind Tetsu's mat by the south wall: from the start on the mat, off its south west corner.
+    cheese_mat: { region: 'den', start: 'tetsu_mat', steps: () => [goto([3.12, 1.62], { tol: 0.08, timeout: 10 }), onto(at(M41_MISSION, 'cheese_mat'), 10)] },
+    // On counter A east of the cord's top (the kitchen route's counter leg, cp_kitchen's next step): east along the counter.
+    cheese_counter: { region: 'ramen_kitchen', start: 'counter_edge', steps: () => [goto([-0.85, -1.62], { tol: 0.08, timeout: 10 }), onto(at(M41_MISSION, 'cheese_counter'), 10)] },
+    // At the walkway's west end: from route E's landing (the top of the ladder) out onto the walkway and west along it.
+    cheese_walkway: { region: 'shotengai', start: 'e_landing', steps: () => [goto([29.25, -2.6], { tol: 0.08, timeout: 10 }), goto([25.0, -2.6], { tol: 0.12, timeout: 20 }), onto(at(M41_MISSION, 'cheese_walkway'), 10)] },
+  },
   M40: {
     // P5-033: Gonzo's arena (route A round the walkway; the low ring behind the south junk pile).
     cheese_gap: { region: 'storm_drains', start: 'arena_low', steps: () => [...gapCheese(), onto(at(M40_MISSION, 'cheese_gap'), 10)] },
@@ -520,7 +529,7 @@ const ROUTES: Record<string, Record<string, CheeseRoute>> = {
 /** P3-035: on the corridor's carton stack (pachinko route A's step down off the rack under the cable line's end). */
 const onStack = (w: World): boolean => grounded(w) && Math.abs(y(w) - 0.9) < 0.04;
 
-const MISSIONS = [M01_MISSION, M02_MISSION, M04_MISSION, M05_MISSION, M07_MISSION, M09_MISSION, M10_MISSION, M11_MISSION, M16_MISSION, M17_MISSION, M18_MISSION, M20_MISSION, M22_MISSION, M23_MISSION, M24_MISSION, M26_MISSION, M27_MISSION, M28_MISSION, M30_MISSION, M31_MISSION, M33_MISSION, M35_MISSION, M38_MISSION, M40_MISSION];
+const MISSIONS = [M01_MISSION, M02_MISSION, M04_MISSION, M05_MISSION, M07_MISSION, M09_MISSION, M10_MISSION, M11_MISSION, M16_MISSION, M17_MISSION, M18_MISSION, M20_MISSION, M22_MISSION, M23_MISSION, M24_MISSION, M26_MISSION, M27_MISSION, M28_MISSION, M30_MISSION, M31_MISSION, M33_MISSION, M35_MISSION, M38_MISSION, M40_MISSION, M41_MISSION];
 /** P3-031: a mission's own variant of a region, when it is not the one built under the region's id (M16's dusk alley). */
 const BUILD_OF: Record<string, Record<string, string>> = { M27: { back_alley: 'back_alley_dusk', rooftops: 'rooftops_all' }, M30: { rooftops: 'rooftops_all' }, M16: { back_alley: 'back_alley_dusk' }, M24: { ramen_kitchen: 'ramen_kitchen_past', back_alley: 'back_alley_past' }, M28: { den: 'den_past_m28' } };
 

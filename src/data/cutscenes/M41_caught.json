@@ -1,0 +1,607 @@
+{
+  "id": "M41_caught",
+  "mission": "M41",
+  "note": "P6-012. M41's last objective (m41_caught, straight after the east exit with no step between). The arcade's east end at night in heavy rain under the raid (the raid's van, sirens and men; the M41 script holds the men still, turned to the van, while it plays). Tetsu stops Haru at the exit and stays to buy time (M41_270 to M41_320, the script raises cutscene_tetsu_stays at the start), walks into the torches, a Kujo cage (cast prop kujo_cage) drops over him and two Kujo staff (cast humans, kujo_staff) lift it into the van's open rear (the script raises cutscene_caught at the cage shot); Ginko's M41_330 after the cage shot; Haru and Kobu at the exit in the rain for the end lines (M41_340 to M41_370). Kobu clean all run: the script adds M41_440 and M41_450 to the last shot (a per run edit). The card placeholders keyart_m41_tetsu_caught and portrait_tetsu_caged are art requests; the scene is in engine.",
+  "region": "shotengai",
+  "variant": {
+    "time": "night",
+    "weather": "heavy_rain",
+    "era": "present"
+  },
+  "letterbox": true,
+  "fadeIn": 0.4,
+  "fadeOut": 0.8,
+  "shots": [
+    {
+      "id": "M41_caught_s1",
+      "place": {
+        "region": "shotengai",
+        "anchor": "east_exit"
+      },
+      "framing": "Low at the arcade's east mouth, the street's rain behind the camera. Haru with the scroll and Kobu at the exit; Tetsu has come up behind them and stands facing Haru, the torches of the arcade beyond.",
+      "duration": 3,
+      "rain": 0.8,
+      "exposure": 1.25,
+      "actors": [
+        {
+          "who": "player",
+          "do": "place",
+          "anchor": "raid_cut_haru"
+        },
+        {
+          "who": "tetsu",
+          "do": "place",
+          "at": [
+            38.48,
+            0,
+            -0.62
+          ],
+          "yaw": 0.79
+        },
+        {
+          "who": "kobu",
+          "do": "place",
+          "at": [
+            39.32,
+            0,
+            0.18
+          ],
+          "yaw": -2.2
+        },
+        {
+          "who": "player",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              38.48,
+              0,
+              -0.62
+            ],
+            "height": 0.08
+          }
+        },
+        {
+          "who": "tetsu",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              38.95,
+              0,
+              -0.15
+            ],
+            "height": 0.08
+          }
+        }
+      ],
+      "lines": [
+        "M41_270",
+        "M41_280"
+      ],
+      "camera": {
+        "from": {
+          "at": [
+            39.38,
+            0.2,
+            -1.02
+          ],
+          "look": {
+            "at": [
+              38.72,
+              0.07,
+              -0.38
+            ]
+          },
+          "fov": 46
+        },
+        "to": {
+          "at": [
+            39.33,
+            0.19,
+            -0.98
+          ],
+          "look": {
+            "at": [
+              38.72,
+              0.07,
+              -0.38
+            ]
+          },
+          "fov": 43
+        },
+        "ease": "inOut"
+      },
+      "key": {
+        "at": [
+          38.72,
+          0.1,
+          -0.4
+        ],
+        "scale": 1.2
+      }
+    },
+    {
+      "id": "M41_caught_s2",
+      "place": {
+        "region": "shotengai",
+        "anchor": "east_exit"
+      },
+      "framing": "The other side of the pair, the street's rain behind them: Haru refuses; Tetsu tells her the clan is the ones who run.",
+      "duration": 3,
+      "rain": 0.8,
+      "exposure": 1.25,
+      "actors": [],
+      "lines": [
+        "M41_290",
+        "M41_300",
+        "M41_310"
+      ],
+      "camera": {
+        "from": {
+          "at": [
+            38.05,
+            0.2,
+            0.27
+          ],
+          "look": {
+            "at": [
+              38.72,
+              0.07,
+              -0.38
+            ]
+          },
+          "fov": 46
+        },
+        "to": {
+          "at": [
+            38.09,
+            0.19,
+            0.23
+          ],
+          "look": {
+            "at": [
+              38.72,
+              0.07,
+              -0.38
+            ]
+          },
+          "fov": 43
+        },
+        "ease": "inOut"
+      },
+      "key": {
+        "at": [
+          38.9,
+          0.1,
+          -0.2
+        ],
+        "scale": 1.2
+      }
+    },
+    {
+      "id": "M41_caught_s3",
+      "place": {
+        "region": "shotengai",
+        "anchor": "east_exit"
+      },
+      "framing": "From the north side of the arcade's mouth, the van behind: Tetsu walks out into the torch light, slow and in plain sight, away from Haru at the exit. She calls his name.",
+      "duration": 3.5,
+      "rain": 0.6,
+      "exposure": 1.25,
+      "actors": [
+        {
+          "who": "tetsu",
+          "do": "place",
+          "at": [
+            37.55,
+            0,
+            -0.35
+          ],
+          "yaw": -1.57
+        },
+        {
+          "who": "player",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              37.55,
+              0,
+              -0.35
+            ],
+            "height": 0.1
+          }
+        }
+      ],
+      "lines": [
+        "M41_320"
+      ],
+      "camera": {
+        "from": {
+          "at": [
+            38.3,
+            0.42,
+            -1.5
+          ],
+          "look": {
+            "at": [
+              38.25,
+              0.1,
+              -0.25
+            ]
+          },
+          "fov": 52
+        },
+        "to": {
+          "at": [
+            38.22,
+            0.42,
+            -1.46
+          ],
+          "look": {
+            "at": [
+              38.2,
+              0.1,
+              -0.26
+            ]
+          },
+          "fov": 50
+        },
+        "ease": "inOut"
+      },
+      "key": {
+        "at": [
+          38.25,
+          0.12,
+          -0.25
+        ],
+        "scale": 1.3
+      }
+    },
+    {
+      "id": "M41_caught_s4",
+      "place": {
+        "region": "shotengai",
+        "anchor": "east_exit"
+      },
+      "framing": "Low on the wet tiles from the van's side: a Kujo cage drops over Tetsu. Two Kujo staff in hazmat suits crouch over it behind him, gloves reaching down.",
+      "duration": 3.5,
+      "exposure": 1.3,
+      "actors": [
+        {
+          "who": "tetsu",
+          "do": "place",
+          "at": [
+            36.5,
+            0,
+            -0.35
+          ],
+          "yaw": -1.57
+        },
+        {
+          "who": "cage",
+          "do": "prop",
+          "prop": "kujo_cage",
+          "at": [
+            36.6,
+            0,
+            -0.35
+          ],
+          "yaw": -1.57
+        },
+        {
+          "who": "staff_a1",
+          "do": "human",
+          "archetype": "kujo_staff",
+          "anchor": "raid_cut_staff_a1"
+        },
+        {
+          "who": "staff_b1",
+          "do": "human",
+          "archetype": "kujo_staff",
+          "anchor": "raid_cut_staff_b1"
+        },
+        {
+          "who": "staff_a1",
+          "do": "act",
+          "act": {
+            "state": "reach",
+            "amount": 0.8,
+            "target": {
+              "z": 0.6,
+              "y": 0.25
+            },
+            "yaw": 0
+          }
+        },
+        {
+          "who": "staff_b1",
+          "do": "act",
+          "act": {
+            "state": "reach",
+            "amount": 0.8,
+            "target": {
+              "z": 0.6,
+              "y": 0.25
+            },
+            "yaw": 0
+          }
+        },
+        {
+          "who": "player",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              36.6,
+              0,
+              -0.35
+            ],
+            "height": 0.1
+          }
+        }
+      ],
+      "lines": [],
+      "camera": {
+        "from": {
+          "at": [
+            37.28,
+            0.3,
+            0.5
+          ],
+          "look": {
+            "at": [
+              36.6,
+              0.13,
+              -0.4
+            ]
+          },
+          "fov": 50
+        },
+        "to": {
+          "at": [
+            37.24,
+            0.29,
+            0.46
+          ],
+          "look": {
+            "at": [
+              36.6,
+              0.12,
+              -0.4
+            ]
+          },
+          "fov": 48
+        },
+        "ease": "inOut"
+      },
+      "key": {
+        "at": [
+          36.6,
+          0.12,
+          -0.35
+        ],
+        "scale": 1.3
+      }
+    },
+    {
+      "id": "M41_caught_s5",
+      "place": {
+        "region": "shotengai",
+        "anchor": "east_exit"
+      },
+      "framing": "Behind the van at its open rear doors, from the arcade: the two staff push the cage onto the van's floor, Tetsu inside behind the wire.",
+      "duration": 3.5,
+      "exposure": 1.25,
+      "actors": [
+        {
+          "who": "staff_a1",
+          "do": "remove"
+        },
+        {
+          "who": "staff_b1",
+          "do": "remove"
+        },
+        {
+          "who": "tetsu",
+          "do": "place",
+          "at": [
+            35.68,
+            0.51,
+            1.75
+          ],
+          "yaw": 1.57
+        },
+        {
+          "who": "cage",
+          "do": "prop",
+          "prop": "kujo_cage",
+          "at": [
+            35.58,
+            0.505,
+            1.75
+          ],
+          "yaw": 1.57
+        },
+        {
+          "who": "staff_a2",
+          "do": "human",
+          "archetype": "kujo_staff",
+          "anchor": "raid_cut_staff_a2"
+        },
+        {
+          "who": "staff_b2",
+          "do": "human",
+          "archetype": "kujo_staff",
+          "anchor": "raid_cut_staff_b2"
+        },
+        {
+          "who": "staff_a2",
+          "do": "act",
+          "act": {
+            "state": "reach",
+            "amount": 0.85,
+            "target": {
+              "z": 0.62,
+              "y": 0.6
+            },
+            "yaw": 0
+          }
+        },
+        {
+          "who": "staff_b2",
+          "do": "act",
+          "act": {
+            "state": "reach",
+            "amount": 0.85,
+            "target": {
+              "z": 0.62,
+              "y": 0.6
+            },
+            "yaw": 0
+          }
+        }
+      ],
+      "lines": [
+        "M41_330"
+      ],
+      "camera": {
+        "from": {
+          "at": [
+            33.65,
+            0.9,
+            1.68
+          ],
+          "look": {
+            "at": [
+              35.6,
+              0.58,
+              1.75
+            ]
+          },
+          "fov": 48
+        },
+        "to": {
+          "at": [
+            33.75,
+            0.88,
+            1.7
+          ],
+          "look": {
+            "at": [
+              35.6,
+              0.58,
+              1.75
+            ]
+          },
+          "fov": 46
+        },
+        "ease": "inOut"
+      },
+      "key": {
+        "at": [
+          35.58,
+          0.6,
+          1.75
+        ],
+        "scale": 1.3
+      }
+    },
+    {
+      "id": "M41_caught_s6",
+      "place": {
+        "region": "shotengai",
+        "anchor": "east_exit"
+      },
+      "framing": "At the arcade's mouth, low, the street's rain at its edge: Haru with the scroll and Kobu beside her, looking back at the van's lights. They turn to go.",
+      "duration": 3,
+      "rain": 0.9,
+      "exposure": 1.25,
+      "actors": [
+        {
+          "who": "staff_a2",
+          "do": "remove"
+        },
+        {
+          "who": "staff_b2",
+          "do": "remove"
+        },
+        {
+          "who": "tetsu",
+          "do": "remove"
+        },
+        {
+          "who": "cage",
+          "do": "prop",
+          "hide": true
+        },
+        {
+          "who": "kobu",
+          "do": "place",
+          "at": [
+            39.2,
+            0,
+            0.18
+          ],
+          "yaw": -1.9
+        },
+        {
+          "who": "player",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              36.1,
+              0,
+              1.0
+            ],
+            "height": 0.3
+          }
+        }
+      ],
+      "lines": [
+        "M41_340",
+        "M41_350",
+        "M41_360",
+        "M41_370"
+      ],
+      "camera": {
+        "from": {
+          "at": [
+            39.86,
+            0.22,
+            -0.78
+          ],
+          "look": {
+            "at": [
+              39.05,
+              0.09,
+              0.02
+            ]
+          },
+          "fov": 48
+        },
+        "to": {
+          "at": [
+            39.82,
+            0.21,
+            -0.74
+          ],
+          "look": {
+            "at": [
+              39.05,
+              0.09,
+              0.02
+            ]
+          },
+          "fov": 45
+        },
+        "ease": "inOut"
+      },
+      "key": {
+        "at": [
+          39.05,
+          0.1,
+          0.0
+        ],
+        "scale": 1.2
+      }
+    }
+  ]
+}

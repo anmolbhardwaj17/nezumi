@@ -2,8 +2,8 @@
 // den anchor); the card and the shop pages are input.
 // - With M40 done (the Chapter 4 scenes heard) the first hub visit plays the Chapter 5 intro once (den:event ch5_intro,
 //   Ginko's CH5_010 "Sirens at the noren"); the den is not raided yet and Tetsu is on his mat; her card names M41 Sirens
-//   with her CH5.json card text and her M41 line; while M41 is not built Start is "Coming soon" and a press starts nothing
-//   (shot den_hub_ch5_m41). The Chapter 5 start card: Chapter 5, 溝の誓い, Oath of the Gutter (shot den_hub_ch5_card).
+//   with her CH5.json card text and her M41 line; Start is live (M41 is built since P6-012; an unbuilt job's Start would be
+//   "Coming soon" and a press would start nothing) (shot den_hub_ch5_m41). The Chapter 5 start card: Chapter 5, 溝の誓い, Oath of the Gutter (shot den_hub_ch5_card).
 // - With M41 (and the held back M42) done: the den is raided (den().look.raided, the dressing up, Tetsu not in the clan),
 //   Ginko's CH5_100 "Gas on the walls" plays; at Tetsu's empty mat there is no Talk to Tetsu (shot den_hub_ch5_raided), the
 //   knocked over bowls by Obaa Miso's stove (shot den_hub_ch5_bowls); the next job is M43 Kujo Facility (shot

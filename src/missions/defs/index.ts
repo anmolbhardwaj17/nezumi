@@ -31,6 +31,7 @@ import { M33_MISSION } from './M33';
 import { M35_MISSION } from './M35';
 import { M38_MISSION } from './M38';
 import { M40_MISSION } from './M40';
+import { M41_MISSION } from './M41';
 import { SHIELDLAB_MISSION } from './SHIELDLAB';
 import { SHIROLAB_MISSION } from './SHIROLAB';
 import { CATLURELAB_MISSION } from './CATLURELAB';
@@ -78,6 +79,7 @@ export const MISSION_DEFS: Record<string, MissionDef> = {
   [M35_MISSION.id]: M35_MISSION,
   [M38_MISSION.id]: M38_MISSION,
   [M40_MISSION.id]: M40_MISSION,
+  [M41_MISSION.id]: M41_MISSION,
 };
 
 export const getMissionDef = (id: string): MissionDef | undefined => MISSION_DEFS[id];
