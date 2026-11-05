@@ -11796,7 +11796,15 @@
       ],
       "priority": 1,
       "batch": "B-ch5-facility",
-      "created": "2026-11-04T13:07:25.100Z"
+      "created": "2026-11-04T13:07:25.100Z",
+      "review": {
+        "at": "2026-11-05T10:06:35.034Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-11-05T08:31:18.071Z",
+        "fit": "ok",
+        "fitNote": ""
+      }
     },
     {
       "id": "tex_wire_cage_mesh",
@@ -11824,7 +11832,15 @@
       ],
       "priority": 1,
       "batch": "B-ch5-facility",
-      "created": "2026-11-04T13:07:25.140Z"
+      "created": "2026-11-04T13:07:25.140Z",
+      "review": {
+        "at": "2026-11-05T10:06:35.508Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-11-05T08:33:50.015Z",
+        "fit": "pending",
+        "fitNote": "Feature not built yet (Kujo facility or rooftop finale); scene check on art bench when it lands"
+      }
     },
     {
       "id": "tex_conveyor_belt_rubber",
@@ -11852,7 +11868,15 @@
       ],
       "priority": 2,
       "batch": "B-ch5-facility",
-      "created": "2026-11-04T13:07:25.180Z"
+      "created": "2026-11-04T13:07:25.180Z",
+      "review": {
+        "at": "2026-11-05T10:06:35.541Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-11-05T08:37:11.253Z",
+        "fit": "pending",
+        "fitNote": "Feature not built yet (Kujo facility or rooftop finale); scene check on art bench when it lands"
+      }
     },
     {
       "id": "tex_hazard_stripe_floor",
@@ -11879,7 +11903,15 @@
       ],
       "priority": 1,
       "batch": "B-ch5-facility",
-      "created": "2026-11-04T13:07:25.217Z"
+      "created": "2026-11-04T13:07:25.217Z",
+      "review": {
+        "at": "2026-11-05T10:06:35.575Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-11-05T08:31:12.496Z",
+        "fit": "pending",
+        "fitNote": "Feature not built yet (Kujo facility or rooftop finale); scene check on art bench when it lands"
+      }
     },
     {
       "id": "tex_glass_frosted_panel",
@@ -11906,7 +11938,15 @@
       ],
       "priority": 2,
       "batch": "B-ch5-facility",
-      "created": "2026-11-04T13:07:25.253Z"
+      "created": "2026-11-04T13:07:25.253Z",
+      "review": {
+        "at": "2026-11-05T10:06:35.609Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-11-05T08:37:24.716Z",
+        "fit": "pending",
+        "fitNote": "Feature not built yet (Kujo facility or rooftop finale); scene check on art bench when it lands"
+      }
     },
     {
       "id": "tex_lab_bench_laminate",
@@ -11933,7 +11973,15 @@
       ],
       "priority": 2,
       "batch": "B-ch5-facility",
-      "created": "2026-11-04T13:07:25.292Z"
+      "created": "2026-11-04T13:07:25.292Z",
+      "review": {
+        "at": "2026-11-05T10:06:35.646Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-11-05T08:37:47.388Z",
+        "fit": "pending",
+        "fitNote": "Feature not built yet (Kujo facility or rooftop finale); scene check on art bench when it lands"
+      }
     },
     {
       "id": "tex_vent_duct_galvanized",
@@ -11960,7 +12008,15 @@
       ],
       "priority": 1,
       "batch": "B-ch5-facility",
-      "created": "2026-11-04T13:07:25.340Z"
+      "created": "2026-11-04T13:07:25.340Z",
+      "review": {
+        "at": "2026-11-05T10:06:35.680Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-11-05T08:31:25.653Z",
+        "fit": "pending",
+        "fitNote": "Feature not built yet (Kujo facility or rooftop finale); scene check on art bench when it lands"
+      }
     },
     {
       "id": "tex_wall_panel_cold_blue",
@@ -11988,7 +12044,15 @@
       ],
       "priority": 2,
       "batch": "B-ch5-facility",
-      "created": "2026-11-04T13:07:25.376Z"
+      "created": "2026-11-04T13:07:25.376Z",
+      "review": {
+        "at": "2026-11-05T10:06:35.474Z",
+        "verdict": "ok",
+        "note": "Seam metric high but no visible seam in bench",
+        "ingestedAt": "2026-11-05T08:38:00.621Z",
+        "fit": "ok",
+        "fitNote": ""
+      }
     },
     {
       "id": "tex_concrete_facility_floor",
@@ -12015,7 +12079,15 @@
       ],
       "priority": 2,
       "batch": "B-ch5-facility",
-      "created": "2026-11-04T13:07:25.413Z"
+      "created": "2026-11-04T13:07:25.413Z",
+      "review": {
+        "at": "2026-11-05T10:06:35.713Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-11-05T08:35:21.673Z",
+        "fit": "pending",
+        "fitNote": "Feature not built yet (Kujo facility or rooftop finale); scene check on art bench when it lands"
+      }
     },
     {
       "id": "decal_cage_tag_blank",
@@ -12043,7 +12115,15 @@
       ],
       "priority": 2,
       "batch": "B-ch5-facility",
-      "created": "2026-11-04T13:07:25.449Z"
+      "created": "2026-11-04T13:07:25.449Z",
+      "review": {
+        "at": "2026-11-05T10:06:35.783Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-11-05T08:34:03.315Z",
+        "fit": "pending",
+        "fitNote": "Feature not built yet (Kujo facility or rooftop finale); scene check on art bench when it lands"
+      }
     },
     {
       "id": "decal_gas_residue_floor",
@@ -12070,7 +12150,15 @@
       ],
       "priority": 2,
       "batch": "B-ch5-facility",
-      "created": "2026-11-04T13:07:25.485Z"
+      "created": "2026-11-04T13:07:25.485Z",
+      "review": {
+        "at": "2026-11-05T10:06:35.068Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-11-05T08:34:14.330Z",
+        "fit": "ok",
+        "fitNote": ""
+      }
     },
     {
       "id": "decal_floor_drain_steel",
@@ -12098,7 +12186,15 @@
       ],
       "priority": 3,
       "batch": "B-ch5-facility",
-      "created": "2026-11-04T13:07:25.519Z"
+      "created": "2026-11-04T13:07:25.519Z",
+      "review": {
+        "at": "2026-11-05T10:06:35.819Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-11-05T08:38:23.502Z",
+        "fit": "pending",
+        "fitNote": "Feature not built yet (Kujo facility or rooftop finale); scene check on art bench when it lands"
+      }
     },
     {
       "id": "decal_hazard_arrow_floor",
@@ -12126,7 +12222,15 @@
       ],
       "priority": 3,
       "batch": "B-ch5-facility",
-      "created": "2026-11-04T13:07:25.554Z"
+      "created": "2026-11-04T13:07:25.554Z",
+      "review": {
+        "at": "2026-11-05T10:06:35.854Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-11-05T08:38:48.708Z",
+        "fit": "pending",
+        "fitNote": "Feature not built yet (Kujo facility or rooftop finale); scene check on art bench when it lands"
+      }
     },
     {
       "id": "decal_rat_fur_tufts",
@@ -12154,7 +12258,15 @@
       ],
       "priority": 3,
       "batch": "B-ch5-facility",
-      "created": "2026-11-04T13:07:25.588Z"
+      "created": "2026-11-04T13:07:25.588Z",
+      "review": {
+        "at": "2026-11-05T10:06:35.889Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-11-05T08:39:08.667Z",
+        "fit": "pending",
+        "fitNote": "Feature not built yet (Kujo facility or rooftop finale); scene check on art bench when it lands"
+      }
     },
     {
       "id": "decal_sprinkler_wet_pool",
@@ -12181,7 +12293,15 @@
       ],
       "priority": 2,
       "batch": "B-ch5-facility",
-      "created": "2026-11-04T13:07:25.623Z"
+      "created": "2026-11-04T13:07:25.623Z",
+      "review": {
+        "at": "2026-11-05T10:06:35.925Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-11-05T08:34:27.126Z",
+        "fit": "pending",
+        "fitNote": "Feature not built yet (Kujo facility or rooftop finale); scene check on art bench when it lands"
+      }
     },
     {
       "id": "icon_master_switch",
@@ -12209,7 +12329,15 @@
       ],
       "priority": 1,
       "batch": "B-ch5-facility",
-      "created": "2026-11-04T13:07:25.657Z"
+      "created": "2026-11-04T13:07:25.657Z",
+      "review": {
+        "at": "2026-11-05T10:06:35.960Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-11-05T08:30:53.203Z",
+        "fit": "pending",
+        "fitNote": "Feature not built yet (Kujo facility or rooftop finale); scene check on art bench when it lands"
+      }
     },
     {
       "id": "icon_cable_bundle",
@@ -12236,7 +12364,15 @@
       ],
       "priority": 2,
       "batch": "B-ch5-facility",
-      "created": "2026-11-04T13:07:25.693Z"
+      "created": "2026-11-04T13:07:25.693Z",
+      "review": {
+        "at": "2026-11-05T10:06:35.995Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-11-05T08:34:36.478Z",
+        "fit": "pending",
+        "fitNote": "Feature not built yet (Kujo facility or rooftop finale); scene check on art bench when it lands"
+      }
     },
     {
       "id": "icon_gas_cycle_timer",
@@ -12263,7 +12399,15 @@
       ],
       "priority": 1,
       "batch": "B-ch5-facility",
-      "created": "2026-11-04T13:07:25.728Z"
+      "created": "2026-11-04T13:07:25.728Z",
+      "review": {
+        "at": "2026-11-05T10:06:35.101Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-11-05T08:30:45.583Z",
+        "fit": "ok",
+        "fitNote": ""
+      }
     },
     {
       "id": "icon_escort_count",
@@ -12290,7 +12434,15 @@
       ],
       "priority": 2,
       "batch": "B-ch5-facility",
-      "created": "2026-11-04T13:07:25.763Z"
+      "created": "2026-11-04T13:07:25.763Z",
+      "review": {
+        "at": "2026-11-05T10:06:36.030Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-11-05T08:35:04.343Z",
+        "fit": "pending",
+        "fitNote": "Feature not built yet (Kujo facility or rooftop finale); scene check on art bench when it lands"
+      }
     },
     {
       "id": "icon_cage_lock_string",
@@ -12319,7 +12471,15 @@
       ],
       "priority": 2,
       "batch": "B-ch5-facility",
-      "created": "2026-11-04T13:07:25.799Z"
+      "created": "2026-11-04T13:07:25.799Z",
+      "review": {
+        "at": "2026-11-05T10:06:36.063Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-11-05T08:34:48.148Z",
+        "fit": "pending",
+        "fitNote": "Feature not built yet (Kujo facility or rooftop finale); scene check on art bench when it lands"
+      }
     },
     {
       "id": "icon_oath_scroll",
@@ -12346,7 +12506,15 @@
       ],
       "priority": 1,
       "batch": "B-ch5-raid",
-      "created": "2026-11-04T13:07:25.833Z"
+      "created": "2026-11-04T13:07:25.833Z",
+      "review": {
+        "at": "2026-11-05T10:06:35.339Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-11-05T08:42:42.054Z",
+        "fit": "ok",
+        "fitNote": ""
+      }
     },
     {
       "id": "portrait_human_kujo_staff",
@@ -12374,7 +12542,15 @@
       ],
       "priority": 1,
       "batch": "B-ch5-facility",
-      "created": "2026-11-04T13:07:25.868Z"
+      "created": "2026-11-04T13:07:25.868Z",
+      "review": {
+        "at": "2026-11-05T10:06:36.098Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-11-05T08:30:58.218Z",
+        "fit": "pending",
+        "fitNote": "Feature not built yet (Kujo facility or rooftop finale); scene check on art bench when it lands"
+      }
     },
     {
       "id": "portrait_tetsu_caged",
@@ -12407,11 +12583,12 @@
         "note": "Anmol uploaded the wrong image by mistake. Same prompt, please upload the right one."
       },
       "review": {
-        "at": "2026-11-05T08:46:56.644Z",
-        "verdict": "redo",
-        "note": "Anmol uploaded the wrong image by mistake. Same prompt, please upload the right one.",
-        "ingestedAt": "2026-11-05T08:45:17.779Z",
-        "removed": true
+        "at": "2026-11-05T10:06:35.441Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-11-05T08:47:08.879Z",
+        "fit": "ok",
+        "fitNote": ""
       }
     },
     {
@@ -12469,7 +12646,15 @@
       ],
       "priority": 1,
       "batch": "B-ch5-raid",
-      "created": "2026-11-04T13:07:25.981Z"
+      "created": "2026-11-04T13:07:25.981Z",
+      "review": {
+        "at": "2026-11-05T10:06:35.135Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-11-05T08:42:03.589Z",
+        "fit": "ok",
+        "fitNote": ""
+      }
     },
     {
       "id": "decal_gas_haze_floor",
@@ -12497,7 +12682,15 @@
       ],
       "priority": 1,
       "batch": "B-ch5-raid",
-      "created": "2026-11-04T13:07:26.019Z"
+      "created": "2026-11-04T13:07:26.019Z",
+      "review": {
+        "at": "2026-11-05T10:06:35.169Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-11-05T08:42:13.458Z",
+        "fit": "ok",
+        "fitNote": ""
+      }
     },
     {
       "id": "decal_spilled_stock_pot",
@@ -12524,7 +12717,15 @@
       ],
       "priority": 2,
       "batch": "B-ch5-raid",
-      "created": "2026-11-04T13:07:26.057Z"
+      "created": "2026-11-04T13:07:26.057Z",
+      "review": {
+        "at": "2026-11-05T10:06:35.204Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-11-05T08:45:43.284Z",
+        "fit": "ok",
+        "fitNote": ""
+      }
     },
     {
       "id": "decal_trampled_flyers",
@@ -12551,7 +12752,15 @@
       ],
       "priority": 3,
       "batch": "B-ch5-raid",
-      "created": "2026-11-04T13:07:26.091Z"
+      "created": "2026-11-04T13:07:26.091Z",
+      "review": {
+        "at": "2026-11-05T10:06:35.237Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-11-05T08:47:33.373Z",
+        "fit": "ok",
+        "fitNote": ""
+      }
     },
     {
       "id": "icon_raid_alert",
@@ -12578,7 +12787,15 @@
       ],
       "priority": 1,
       "batch": "B-ch5-raid",
-      "created": "2026-11-04T13:07:26.126Z"
+      "created": "2026-11-04T13:07:26.126Z",
+      "review": {
+        "at": "2026-11-05T10:06:35.270Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-11-05T08:42:52.681Z",
+        "fit": "ok",
+        "fitNote": ""
+      }
     },
     {
       "id": "icon_exit_marker_east",
@@ -12605,7 +12822,15 @@
       ],
       "priority": 2,
       "batch": "B-ch5-raid",
-      "created": "2026-11-04T13:07:26.162Z"
+      "created": "2026-11-04T13:07:26.162Z",
+      "review": {
+        "at": "2026-11-05T10:06:35.304Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-11-05T08:47:27.317Z",
+        "fit": "ok",
+        "fitNote": ""
+      }
     },
     {
       "id": "keyart_m41_raid",
@@ -12631,7 +12856,15 @@
       ],
       "priority": 1,
       "batch": "B-ch5-raid",
-      "created": "2026-11-04T13:07:26.197Z"
+      "created": "2026-11-04T13:07:26.197Z",
+      "review": {
+        "at": "2026-11-05T10:06:35.374Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-11-05T08:43:29.736Z",
+        "fit": "ok",
+        "fitNote": ""
+      }
     },
     {
       "id": "keyart_m41_tetsu_caught",
@@ -12657,7 +12890,15 @@
       ],
       "priority": 1,
       "batch": "B-ch5-raid",
-      "created": "2026-11-04T13:07:26.231Z"
+      "created": "2026-11-04T13:07:26.231Z",
+      "review": {
+        "at": "2026-11-05T10:06:35.407Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-11-05T08:44:49.081Z",
+        "fit": "ok",
+        "fitNote": ""
+      }
     },
     {
       "id": "tex_van_paint_white",
@@ -13291,7 +13532,15 @@
       ],
       "priority": 2,
       "batch": "B-ch5-rooftop-finale",
-      "created": "2026-11-04T13:07:27.046Z"
+      "created": "2026-11-04T13:07:27.046Z",
+      "review": {
+        "at": "2026-11-05T10:06:36.133Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-11-05T09:38:03.828Z",
+        "fit": "pending",
+        "fitNote": "Feature not built yet (Kujo facility or rooftop finale); scene check on art bench when it lands"
+      }
     },
     {
       "id": "tex_neon_panel_red_tube",
@@ -13318,7 +13567,15 @@
       ],
       "priority": 2,
       "batch": "B-ch5-rooftop-finale",
-      "created": "2026-11-04T13:07:27.081Z"
+      "created": "2026-11-04T13:07:27.081Z",
+      "review": {
+        "at": "2026-11-05T10:06:36.168Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-11-05T09:36:40.883Z",
+        "fit": "pending",
+        "fitNote": "Feature not built yet (Kujo facility or rooftop finale); scene check on art bench when it lands"
+      }
     },
     {
       "id": "tex_stone_genkan",
@@ -13346,7 +13603,15 @@
       "priority": 3,
       "batch": "B-ch5-rooftop-finale",
       "created": "2026-11-04T13:07:27.118Z",
-      "note": "side job, P7"
+      "note": "side job, P7",
+      "review": {
+        "at": "2026-11-05T10:06:36.203Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-11-05T09:54:17.875Z",
+        "fit": "pending",
+        "fitNote": "Feature not built yet (Kujo facility or rooftop finale); scene check on art bench when it lands"
+      }
     },
     {
       "id": "tex_koi_pond_water",
@@ -13374,7 +13639,15 @@
       "priority": 3,
       "batch": "B-ch5-rooftop-finale",
       "created": "2026-11-04T13:07:27.157Z",
-      "note": "side job, P7"
+      "note": "side job, P7",
+      "review": {
+        "at": "2026-11-05T10:06:36.238Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-11-05T09:55:15.615Z",
+        "fit": "pending",
+        "fitNote": "Feature not built yet (Kujo facility or rooftop finale); scene check on art bench when it lands"
+      }
     },
     {
       "id": "tex_shoji_paper",
@@ -13402,7 +13675,15 @@
       "priority": 3,
       "batch": "B-ch5-rooftop-finale",
       "created": "2026-11-04T13:07:27.194Z",
-      "note": "side job, P7"
+      "note": "side job, P7",
+      "review": {
+        "at": "2026-11-05T10:06:34.999Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-11-05T09:54:44.461Z",
+        "fit": "ok",
+        "fitNote": ""
+      }
     },
     {
       "id": "tex_asphalt_washed_day",
@@ -13430,7 +13711,15 @@
       ],
       "priority": 2,
       "batch": "B-ch5-rooftop-finale",
-      "created": "2026-11-04T13:07:27.230Z"
+      "created": "2026-11-04T13:07:27.230Z",
+      "review": {
+        "at": "2026-11-05T10:06:34.963Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-11-05T09:36:33.263Z",
+        "fit": "ok",
+        "fitNote": ""
+      }
     },
     {
       "id": "decal_roof_puddle_storm",
@@ -13458,7 +13747,15 @@
       ],
       "priority": 2,
       "batch": "B-ch5-rooftop-finale",
-      "created": "2026-11-04T13:07:27.265Z"
+      "created": "2026-11-04T13:07:27.265Z",
+      "review": {
+        "at": "2026-11-05T10:06:36.273Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-11-05T08:50:30.382Z",
+        "fit": "pending",
+        "fitNote": "Feature not built yet (Kujo facility or rooftop finale); scene check on art bench when it lands"
+      }
     },
     {
       "id": "decal_bolt_ring_rust",
@@ -13485,7 +13782,15 @@
       ],
       "priority": 2,
       "batch": "B-ch5-rooftop-finale",
-      "created": "2026-11-04T13:07:27.301Z"
+      "created": "2026-11-04T13:07:27.301Z",
+      "review": {
+        "at": "2026-11-05T10:06:36.308Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-11-05T08:49:44.508Z",
+        "fit": "pending",
+        "fitNote": "Feature not built yet (Kujo facility or rooftop finale); scene check on art bench when it lands"
+      }
     },
     {
       "id": "decal_shiro_paw_prints_wet",
@@ -13513,7 +13818,15 @@
       ],
       "priority": 2,
       "batch": "B-ch5-rooftop-finale",
-      "created": "2026-11-04T13:07:27.336Z"
+      "created": "2026-11-04T13:07:27.336Z",
+      "review": {
+        "at": "2026-11-05T10:06:36.342Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-11-05T08:50:41.799Z",
+        "fit": "pending",
+        "fitNote": "Feature not built yet (Kujo facility or rooftop finale); scene check on art bench when it lands"
+      }
     },
     {
       "id": "decal_white_fur_tufts",
@@ -13540,7 +13853,15 @@
       ],
       "priority": 2,
       "batch": "B-ch5-rooftop-finale",
-      "created": "2026-11-04T13:07:27.372Z"
+      "created": "2026-11-04T13:07:27.372Z",
+      "review": {
+        "at": "2026-11-05T10:06:36.381Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-11-05T08:50:52.530Z",
+        "fit": "pending",
+        "fitNote": "Feature not built yet (Kujo facility or rooftop finale); scene check on art bench when it lands"
+      }
     },
     {
       "id": "decal_shide_paper_zigzag",
@@ -13568,7 +13889,15 @@
       "priority": 3,
       "batch": "B-ch5-rooftop-finale",
       "created": "2026-11-04T13:07:27.406Z",
-      "note": "side job, P7"
+      "note": "side job, P7",
+      "review": {
+        "at": "2026-11-05T10:06:36.416Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-11-05T09:49:57.514Z",
+        "fit": "pending",
+        "fitNote": "Feature not built yet (Kujo facility or rooftop finale); scene check on art bench when it lands"
+      }
     },
     {
       "id": "decal_koi_ripples",
@@ -13596,7 +13925,15 @@
       "priority": 3,
       "batch": "B-ch5-rooftop-finale",
       "created": "2026-11-04T13:07:27.442Z",
-      "note": "side job, P7"
+      "note": "side job, P7",
+      "review": {
+        "at": "2026-11-05T10:06:36.452Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-11-05T09:49:11.601Z",
+        "fit": "pending",
+        "fitNote": "Feature not built yet (Kujo facility or rooftop finale); scene check on art bench when it lands"
+      }
     },
     {
       "id": "decal_broken_umbrella",
@@ -13623,7 +13960,15 @@
       ],
       "priority": 2,
       "batch": "B-ch5-rooftop-finale",
-      "created": "2026-11-04T13:07:27.476Z"
+      "created": "2026-11-04T13:07:27.476Z",
+      "review": {
+        "at": "2026-11-05T10:06:36.485Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-11-05T08:50:19.937Z",
+        "fit": "pending",
+        "fitNote": "Feature not built yet (Kujo facility or rooftop finale); scene check on art bench when it lands"
+      }
     },
     {
       "id": "decal_wet_leaves_morning",
@@ -13651,7 +13996,15 @@
       ],
       "priority": 3,
       "batch": "B-ch5-rooftop-finale",
-      "created": "2026-11-04T13:07:27.510Z"
+      "created": "2026-11-04T13:07:27.510Z",
+      "review": {
+        "at": "2026-11-05T10:06:36.519Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-11-05T09:50:06.103Z",
+        "fit": "pending",
+        "fitNote": "Feature not built yet (Kujo facility or rooftop finale); scene check on art bench when it lands"
+      }
     },
     {
       "id": "decal_puddle_sky_morning",
@@ -13679,7 +14032,15 @@
       ],
       "priority": 3,
       "batch": "B-ch5-rooftop-finale",
-      "created": "2026-11-04T13:07:27.546Z"
+      "created": "2026-11-04T13:07:27.546Z",
+      "review": {
+        "at": "2026-11-05T10:06:36.553Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-11-05T09:49:45.234Z",
+        "fit": "pending",
+        "fitNote": "Feature not built yet (Kujo facility or rooftop finale); scene check on art bench when it lands"
+      }
     },
     {
       "id": "decal_cleanup_brush_marks",
@@ -13706,7 +14067,15 @@
       ],
       "priority": 3,
       "batch": "B-ch5-rooftop-finale",
-      "created": "2026-11-04T13:07:27.580Z"
+      "created": "2026-11-04T13:07:27.580Z",
+      "review": {
+        "at": "2026-11-05T10:06:36.587Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-11-05T09:38:15.505Z",
+        "fit": "pending",
+        "fitNote": "Feature not built yet (Kujo facility or rooftop finale); scene check on art bench when it lands"
+      }
     },
     {
       "id": "icon_tail_hold_stamina",
@@ -13733,7 +14102,15 @@
       ],
       "priority": 2,
       "batch": "B-ch5-rooftop-finale",
-      "created": "2026-11-04T13:07:27.614Z"
+      "created": "2026-11-04T13:07:27.614Z",
+      "review": {
+        "at": "2026-11-05T10:06:36.622Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-11-05T09:32:40.371Z",
+        "fit": "pending",
+        "fitNote": "Feature not built yet (Kujo facility or rooftop finale); scene check on art bench when it lands"
+      }
     },
     {
       "id": "icon_neon_bolt",
@@ -13760,7 +14137,15 @@
       ],
       "priority": 2,
       "batch": "B-ch5-rooftop-finale",
-      "created": "2026-11-04T13:07:27.650Z"
+      "created": "2026-11-04T13:07:27.650Z",
+      "review": {
+        "at": "2026-11-05T10:06:36.656Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-11-05T09:31:26.936Z",
+        "fit": "pending",
+        "fitNote": "Feature not built yet (Kujo facility or rooftop finale); scene check on art bench when it lands"
+      }
     },
     {
       "id": "icon_haori_ginko",
@@ -13787,7 +14172,15 @@
       ],
       "priority": 2,
       "batch": "B-ch5-rooftop-finale",
-      "created": "2026-11-04T13:07:27.684Z"
+      "created": "2026-11-04T13:07:27.684Z",
+      "review": {
+        "at": "2026-11-05T10:06:36.688Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-11-05T08:51:03.885Z",
+        "fit": "pending",
+        "fitNote": "Feature not built yet (Kujo facility or rooftop finale); scene check on art bench when it lands"
+      }
     },
     {
       "id": "portrait_shiro_wet",
@@ -13813,7 +14206,15 @@
       ],
       "priority": 2,
       "batch": "B-ch5-rooftop-finale",
-      "created": "2026-11-04T13:07:27.721Z"
+      "created": "2026-11-04T13:07:27.721Z",
+      "review": {
+        "at": "2026-11-05T10:06:36.725Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-11-05T09:36:06.217Z",
+        "fit": "pending",
+        "fitNote": "Feature not built yet (Kujo facility or rooftop finale); scene check on art bench when it lands"
+      }
     },
     {
       "id": "portrait_tetsu_rooftop",
@@ -13839,7 +14240,15 @@
       ],
       "priority": 2,
       "batch": "B-ch5-rooftop-finale",
-      "created": "2026-11-04T13:07:27.757Z"
+      "created": "2026-11-04T13:07:27.757Z",
+      "review": {
+        "at": "2026-11-05T10:06:36.760Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-11-05T09:36:25.298Z",
+        "fit": "pending",
+        "fitNote": "Feature not built yet (Kujo facility or rooftop finale); scene check on art bench when it lands"
+      }
     },
     {
       "id": "portrait_ginko_oyabun",
@@ -13865,7 +14274,15 @@
       ],
       "priority": 2,
       "batch": "B-ch5-rooftop-finale",
-      "created": "2026-11-04T13:07:27.791Z"
+      "created": "2026-11-04T13:07:27.791Z",
+      "review": {
+        "at": "2026-11-05T10:06:36.792Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-11-05T09:33:37.665Z",
+        "fit": "pending",
+        "fitNote": "Feature not built yet (Kujo facility or rooftop finale); scene check on art bench when it lands"
+      }
     },
     {
       "id": "portrait_haru_wakagashira",
@@ -13891,7 +14308,15 @@
       ],
       "priority": 2,
       "batch": "B-ch5-rooftop-finale",
-      "created": "2026-11-04T13:07:27.832Z"
+      "created": "2026-11-04T13:07:27.832Z",
+      "review": {
+        "at": "2026-11-05T10:06:36.827Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-11-05T09:33:50.903Z",
+        "fit": "pending",
+        "fitNote": "Feature not built yet (Kujo facility or rooftop finale); scene check on art bench when it lands"
+      }
     },
     {
       "id": "portrait_tetsu_elder_peace",
@@ -13917,7 +14342,15 @@
       ],
       "priority": 2,
       "batch": "B-ch5-rooftop-finale",
-      "created": "2026-11-04T13:07:27.871Z"
+      "created": "2026-11-04T13:07:27.871Z",
+      "review": {
+        "at": "2026-11-05T10:06:36.861Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-11-05T09:36:14.682Z",
+        "fit": "pending",
+        "fitNote": "Feature not built yet (Kujo facility or rooftop finale); scene check on art bench when it lands"
+      }
     },
     {
       "id": "portrait_human_kurosawa",
@@ -13945,7 +14378,15 @@
       "priority": 3,
       "batch": "B-ch5-rooftop-finale",
       "created": "2026-11-04T13:07:27.909Z",
-      "note": "side job, P7"
+      "note": "side job, P7",
+      "review": {
+        "at": "2026-11-05T10:06:36.895Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-11-05T09:50:15.411Z",
+        "fit": "pending",
+        "fitNote": "Feature not built yet (Kujo facility or rooftop finale); scene check on art bench when it lands"
+      }
     },
     {
       "id": "portrait_human_yakuza_guard",
@@ -13974,7 +14415,15 @@
       "priority": 3,
       "batch": "B-ch5-rooftop-finale",
       "created": "2026-11-04T13:07:27.946Z",
-      "note": "side job, P7"
+      "note": "side job, P7",
+      "review": {
+        "at": "2026-11-05T10:06:36.929Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-11-05T09:50:23.158Z",
+        "fit": "pending",
+        "fitNote": "Feature not built yet (Kujo facility or rooftop finale); scene check on art bench when it lands"
+      }
     },
     {
       "id": "keyart_m49_save_shiro",
@@ -14000,7 +14449,15 @@
       ],
       "priority": 2,
       "batch": "B-ch5-rooftop-finale",
-      "created": "2026-11-04T13:07:27.988Z"
+      "created": "2026-11-04T13:07:27.988Z",
+      "review": {
+        "at": "2026-11-05T10:06:36.963Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-11-05T09:32:21.259Z",
+        "fit": "pending",
+        "fitNote": "Feature not built yet (Kujo facility or rooftop finale); scene check on art bench when it lands"
+      }
     },
     {
       "id": "keyart_m49_shiro_leaves",
@@ -14026,7 +14483,15 @@
       ],
       "priority": 2,
       "batch": "B-ch5-rooftop-finale",
-      "created": "2026-11-04T13:07:28.028Z"
+      "created": "2026-11-04T13:07:28.028Z",
+      "review": {
+        "at": "2026-11-05T10:06:36.996Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-11-05T09:34:04.038Z",
+        "fit": "pending",
+        "fitNote": "Feature not built yet (Kujo facility or rooftop finale); scene check on art bench when it lands"
+      }
     },
     {
       "id": "keyart_m50_morning_courier",
@@ -14052,7 +14517,15 @@
       ],
       "priority": 2,
       "batch": "B-ch5-rooftop-finale",
-      "created": "2026-11-04T13:07:28.065Z"
+      "created": "2026-11-04T13:07:28.065Z",
+      "review": {
+        "at": "2026-11-05T10:06:37.030Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-11-05T09:33:05.040Z",
+        "fit": "pending",
+        "fitNote": "Feature not built yet (Kujo facility or rooftop finale); scene check on art bench when it lands"
+      }
     },
     {
       "id": "keyart_m50_oath_ginko",
@@ -14078,7 +14551,15 @@
       ],
       "priority": 2,
       "batch": "B-ch5-rooftop-finale",
-      "created": "2026-11-04T13:07:28.105Z"
+      "created": "2026-11-04T13:07:28.105Z",
+      "review": {
+        "at": "2026-11-05T10:06:37.064Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-11-05T09:33:30.417Z",
+        "fit": "pending",
+        "fitNote": "Feature not built yet (Kujo facility or rooftop finale); scene check on art bench when it lands"
+      }
     },
     {
       "id": "keyart_credits_epilogue",
@@ -14104,7 +14585,15 @@
       ],
       "priority": 2,
       "batch": "B-ch5-rooftop-finale",
-      "created": "2026-11-04T13:07:28.142Z"
+      "created": "2026-11-04T13:07:28.142Z",
+      "review": {
+        "at": "2026-11-05T10:06:37.100Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-11-05T09:34:12.699Z",
+        "fit": "pending",
+        "fitNote": "Feature not built yet (Kujo facility or rooftop finale); scene check on art bench when it lands"
+      }
     },
     {
       "id": "backdrop_city_morning_washed",
@@ -14132,7 +14621,15 @@
       ],
       "priority": 2,
       "batch": "B-ch5-rooftop-finale",
-      "created": "2026-11-04T13:07:28.178Z"
+      "created": "2026-11-04T13:07:28.178Z",
+      "review": {
+        "at": "2026-11-05T10:06:37.135Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-11-05T08:49:28.176Z",
+        "fit": "pending",
+        "fitNote": "Feature not built yet (Kujo facility or rooftop finale); scene check on art bench when it lands"
+      }
     },
     {
       "id": "tex_cage_frame_steel_grey",
@@ -14162,7 +14659,15 @@
       ],
       "priority": 1,
       "batch": "B-ch5-facility",
-      "created": "2026-11-05T02:53:39.375Z"
+      "created": "2026-11-05T02:53:39.375Z",
+      "review": {
+        "at": "2026-11-05T10:06:35.746Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-11-05T08:31:06.924Z",
+        "fit": "pending",
+        "fitNote": "Feature not built yet (Kujo facility or rooftop finale); scene check on art bench when it lands"
+      }
     }
   ]
 }
