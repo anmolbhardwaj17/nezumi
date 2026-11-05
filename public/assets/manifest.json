@@ -3638,6 +3638,343 @@
       "kind": "icon",
       "quality": 85,
       "ingestedAt": "2026-11-05T08:30:53.203Z"
+    },
+    "portrait_human_kujo_staff": {
+      "path": "assets/portraits/portrait_human_kujo_staff.webp",
+      "w": 512,
+      "h": 768,
+      "normal": null,
+      "kind": "portrait",
+      "quality": 85,
+      "ingestedAt": "2026-11-05T08:30:58.218Z"
+    },
+    "tex_cage_frame_steel_grey": {
+      "path": "assets/textures/tex_cage_frame_steel_grey.webp",
+      "w": 1024,
+      "h": 1024,
+      "normal": "assets/textures/tex_cage_frame_steel_grey_n.webp",
+      "kind": "texture",
+      "quality": 85,
+      "ingestedAt": "2026-11-05T08:31:06.924Z",
+      "normalAlpha": "roughness",
+      "roughness": {
+        "mean": 0.55,
+        "std": 0.026,
+        "range": [
+          0.4,
+          0.65
+        ]
+      }
+    },
+    "tex_hazard_stripe_floor": {
+      "path": "assets/textures/tex_hazard_stripe_floor.webp",
+      "w": 1024,
+      "h": 1024,
+      "normal": "assets/textures/tex_hazard_stripe_floor_n.webp",
+      "kind": "texture",
+      "quality": 85,
+      "ingestedAt": "2026-11-05T08:31:12.496Z",
+      "normalAlpha": "roughness",
+      "roughness": {
+        "mean": 0.6,
+        "std": 0.081,
+        "range": [
+          0.44999999999999996,
+          0.7
+        ]
+      }
+    },
+    "tex_tile_clinical_white": {
+      "path": "assets/textures/tex_tile_clinical_white.webp",
+      "w": 1024,
+      "h": 1024,
+      "normal": "assets/textures/tex_tile_clinical_white_n.webp",
+      "kind": "texture",
+      "quality": 85,
+      "ingestedAt": "2026-11-05T08:31:18.071Z",
+      "normalAlpha": "roughness",
+      "roughness": {
+        "mean": 0.349,
+        "std": 0.033,
+        "range": [
+          0.19999999999999998,
+          0.44999999999999996
+        ]
+      }
+    },
+    "tex_vent_duct_galvanized": {
+      "path": "assets/textures/tex_vent_duct_galvanized.webp",
+      "w": 1024,
+      "h": 1024,
+      "normal": "assets/textures/tex_vent_duct_galvanized_n.webp",
+      "kind": "texture",
+      "quality": 85,
+      "ingestedAt": "2026-11-05T08:31:25.653Z",
+      "normalAlpha": "roughness",
+      "roughness": {
+        "mean": 0.451,
+        "std": 0.044,
+        "range": [
+          0.30000000000000004,
+          0.55
+        ]
+      }
+    },
+    "tex_wire_cage_mesh": {
+      "path": "assets/textures/tex_wire_cage_mesh.webp",
+      "w": 1024,
+      "h": 1024,
+      "normal": "assets/textures/tex_wire_cage_mesh_n.webp",
+      "kind": "texture",
+      "quality": 85,
+      "ingestedAt": "2026-11-05T08:33:50.015Z",
+      "normalAlpha": "roughness",
+      "roughness": {
+        "mean": 0.499,
+        "std": 0.051,
+        "range": [
+          0.35,
+          0.6
+        ]
+      }
+    },
+    "decal_cage_tag_blank": {
+      "path": "assets/decals/decal_cage_tag_blank.webp",
+      "w": 512,
+      "h": 512,
+      "normal": null,
+      "kind": "decal",
+      "quality": 85,
+      "ingestedAt": "2026-11-05T08:34:03.315Z"
+    },
+    "decal_gas_residue_floor": {
+      "path": "assets/decals/decal_gas_residue_floor.webp",
+      "w": 512,
+      "h": 512,
+      "normal": null,
+      "kind": "decal",
+      "quality": 85,
+      "ingestedAt": "2026-11-05T08:34:14.330Z"
+    },
+    "decal_sprinkler_wet_pool": {
+      "path": "assets/decals/decal_sprinkler_wet_pool.webp",
+      "w": 512,
+      "h": 512,
+      "normal": null,
+      "kind": "decal",
+      "quality": 85,
+      "ingestedAt": "2026-11-05T08:34:27.126Z"
+    },
+    "icon_cable_bundle": {
+      "path": "assets/icons/icon_cable_bundle.webp",
+      "w": 256,
+      "h": 256,
+      "normal": null,
+      "kind": "icon",
+      "quality": 85,
+      "ingestedAt": "2026-11-05T08:34:36.478Z"
+    },
+    "icon_cage_lock_string": {
+      "path": "assets/icons/icon_cage_lock_string.webp",
+      "w": 256,
+      "h": 256,
+      "normal": null,
+      "kind": "icon",
+      "quality": 85,
+      "ingestedAt": "2026-11-05T08:34:48.148Z"
+    },
+    "icon_escort_count": {
+      "path": "assets/icons/icon_escort_count.webp",
+      "w": 256,
+      "h": 256,
+      "normal": null,
+      "kind": "icon",
+      "quality": 85,
+      "ingestedAt": "2026-11-05T08:35:04.343Z"
+    },
+    "tex_concrete_facility_floor": {
+      "path": "assets/textures/tex_concrete_facility_floor.webp",
+      "w": 1024,
+      "h": 1024,
+      "normal": "assets/textures/tex_concrete_facility_floor_n.webp",
+      "kind": "texture",
+      "quality": 85,
+      "ingestedAt": "2026-11-05T08:35:21.673Z",
+      "normalAlpha": "roughness",
+      "roughness": {
+        "mean": 0.7,
+        "std": 0.033,
+        "range": [
+          0.5499999999999999,
+          0.7999999999999999
+        ]
+      }
+    },
+    "tex_conveyor_belt_rubber": {
+      "path": "assets/textures/tex_conveyor_belt_rubber.webp",
+      "w": 1024,
+      "h": 1024,
+      "normal": "assets/textures/tex_conveyor_belt_rubber_n.webp",
+      "kind": "texture",
+      "quality": 85,
+      "ingestedAt": "2026-11-05T08:37:11.253Z",
+      "normalAlpha": "roughness",
+      "roughness": {
+        "mean": 0.849,
+        "std": 0.04,
+        "range": [
+          0.7,
+          0.95
+        ]
+      }
+    },
+    "tex_glass_frosted_panel": {
+      "path": "assets/textures/tex_glass_frosted_panel.webp",
+      "w": 1024,
+      "h": 1024,
+      "normal": "assets/textures/tex_glass_frosted_panel_n.webp",
+      "kind": "texture",
+      "quality": 85,
+      "ingestedAt": "2026-11-05T08:37:24.716Z",
+      "normalAlpha": "roughness",
+      "roughness": {
+        "mean": 0.301,
+        "std": 0.032,
+        "range": [
+          0.15,
+          0.4
+        ]
+      }
+    },
+    "tex_lab_bench_laminate": {
+      "path": "assets/textures/tex_lab_bench_laminate.webp",
+      "w": 1024,
+      "h": 1024,
+      "normal": "assets/textures/tex_lab_bench_laminate_n.webp",
+      "kind": "texture",
+      "quality": 85,
+      "ingestedAt": "2026-11-05T08:37:47.388Z",
+      "normalAlpha": "roughness",
+      "roughness": {
+        "mean": 0.5,
+        "std": 0.043,
+        "range": [
+          0.35,
+          0.6
+        ]
+      }
+    },
+    "tex_wall_panel_cold_blue": {
+      "path": "assets/textures/tex_wall_panel_cold_blue.webp",
+      "w": 1024,
+      "h": 1024,
+      "normal": "assets/textures/tex_wall_panel_cold_blue_n.webp",
+      "kind": "texture",
+      "quality": 85,
+      "ingestedAt": "2026-11-05T08:38:00.621Z",
+      "normalAlpha": "roughness",
+      "roughness": {
+        "mean": 0.6,
+        "std": 0.043,
+        "range": [
+          0.44999999999999996,
+          0.7
+        ]
+      }
+    },
+    "decal_floor_drain_steel": {
+      "path": "assets/decals/decal_floor_drain_steel.webp",
+      "w": 512,
+      "h": 512,
+      "normal": null,
+      "kind": "decal",
+      "quality": 85,
+      "ingestedAt": "2026-11-05T08:38:23.502Z"
+    },
+    "decal_hazard_arrow_floor": {
+      "path": "assets/decals/decal_hazard_arrow_floor.webp",
+      "w": 512,
+      "h": 512,
+      "normal": null,
+      "kind": "decal",
+      "quality": 85,
+      "ingestedAt": "2026-11-05T08:38:48.708Z"
+    },
+    "decal_rat_fur_tufts": {
+      "path": "assets/decals/decal_rat_fur_tufts.webp",
+      "w": 512,
+      "h": 512,
+      "normal": null,
+      "kind": "decal",
+      "quality": 85,
+      "ingestedAt": "2026-11-05T08:39:08.667Z"
+    },
+    "decal_boot_prints_wet_heavy": {
+      "path": "assets/decals/decal_boot_prints_wet_heavy.webp",
+      "w": 512,
+      "h": 512,
+      "normal": null,
+      "kind": "decal",
+      "quality": 85,
+      "ingestedAt": "2026-11-05T08:42:03.589Z"
+    },
+    "decal_gas_haze_floor": {
+      "path": "assets/decals/decal_gas_haze_floor.webp",
+      "w": 512,
+      "h": 512,
+      "normal": null,
+      "kind": "decal",
+      "quality": 85,
+      "ingestedAt": "2026-11-05T08:42:13.458Z"
+    },
+    "icon_oath_scroll": {
+      "path": "assets/icons/icon_oath_scroll.webp",
+      "w": 256,
+      "h": 256,
+      "normal": null,
+      "kind": "icon",
+      "quality": 85,
+      "ingestedAt": "2026-11-05T08:42:42.054Z"
+    },
+    "icon_raid_alert": {
+      "path": "assets/icons/icon_raid_alert.webp",
+      "w": 256,
+      "h": 256,
+      "normal": null,
+      "kind": "icon",
+      "quality": 85,
+      "ingestedAt": "2026-11-05T08:42:52.681Z"
+    },
+    "keyart_m41_raid": {
+      "path": "assets/keyart/keyart_m41_raid.webp",
+      "w": 2560,
+      "h": 1707,
+      "normal": null,
+      "kind": "keyart",
+      "quality": 94,
+      "bytes": 840594,
+      "upscale": "lanczos3",
+      "ingestedAt": "2026-11-05T08:43:29.736Z"
+    },
+    "keyart_m41_tetsu_caught": {
+      "path": "assets/keyart/keyart_m41_tetsu_caught.webp",
+      "w": 2560,
+      "h": 1707,
+      "normal": null,
+      "kind": "keyart",
+      "quality": 94,
+      "bytes": 1012080,
+      "upscale": "lanczos3",
+      "ingestedAt": "2026-11-05T08:44:49.081Z"
+    },
+    "decal_spilled_stock_pot": {
+      "path": "assets/decals/decal_spilled_stock_pot.webp",
+      "w": 512,
+      "h": 512,
+      "normal": null,
+      "kind": "decal",
+      "quality": 85,
+      "ingestedAt": "2026-11-05T08:45:43.284Z"
     }
   },
   "audio": {},

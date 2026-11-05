@@ -12401,7 +12401,18 @@
       ],
       "priority": 1,
       "batch": "B-ch5-raid",
-      "created": "2026-11-04T13:07:25.903Z"
+      "created": "2026-11-04T13:07:25.903Z",
+      "redo": {
+        "at": "2026-11-05T08:46:56.644Z",
+        "note": "Anmol uploaded the wrong image by mistake. Same prompt, please upload the right one."
+      },
+      "review": {
+        "at": "2026-11-05T08:46:56.644Z",
+        "verdict": "redo",
+        "note": "Anmol uploaded the wrong image by mistake. Same prompt, please upload the right one.",
+        "ingestedAt": "2026-11-05T08:45:17.779Z",
+        "removed": true
+      }
     },
     {
       "id": "portrait_human_dock_worker",
