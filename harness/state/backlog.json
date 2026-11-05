@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-05T08:09:14.518Z",
+  "updated": "2026-11-05T08:30:52.296Z",
   "phases": [
     {
       "id": "P0",
@@ -17121,7 +17121,9 @@
       "kind": "feature",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "The m41.test.ts trigger check exempts M41_bark_kobu_* triggers (orchestrator fix after P6-042). When you wire rain, gas and caught_up, make the test assert those three are raised by the script, and the six escort states by the escort."
+      ],
       "created": "2026-11-05T07:47:58.732Z"
     },
     {

@@ -27,7 +27,15 @@ describe('P6-012 M41 Sirens', () => {
 
   it('every event trigger of M41.json is one the script raises, and every dialogue has its objectives', () => {
     const raised = new Set<string>(Object.values(EV));
-    const events = Object.keys(triggersOf(m41Dialogue)).filter((t) => t.startsWith('event:')).map((t) => t.slice(6));
+    // Kobu's escort barks (M41_bark_kobu_*) are raised by the escort, not the script; P6-043 wires rain, gas and caught_up.
+    const escortBark = new Set(
+      ((m41Dialogue as { barks?: { id: string; trigger?: string }[] }).barks ?? [])
+        .filter((b) => b.id.startsWith('M41_bark_kobu_'))
+        .map((b) => b.trigger),
+    );
+    const events = Object.keys(triggersOf(m41Dialogue))
+      .filter((t) => t.startsWith('event:') && !escortBark.has(t))
+      .map((t) => t.slice(6));
     expect(events.length).toBeGreaterThan(10);
     for (const e of events) expect(raised.has(e), e).toBe(true);
     for (const id of Object.keys((m41Dialogue as { dialogues: Record<string, unknown> }).dialogues)) expect(M41_LINE_OBJECTIVES[id], id).toBeDefined();
