@@ -43,7 +43,7 @@ export const M17_MISSION: MissionDef = {
   // P4-050: the Dobu-kai rats it adds at run time (the two tails, the lane's ambusher): meshed and compiled with the loads.
   runtimeActors: { shotengai: { rivals: [{ kind: 'grunt' }] }, gadoshita: { rivals: [{ kind: 'grunt' }] } },
   objectives: [
-    { id: M17.notice, type: 'scripted', text: 'Set off down the arcade: someone is behind you', hint: 'Turn the camera and look back', marker: 'vending_row', region: 'shotengai' },
+    { id: M17.notice, type: 'scripted', text: 'Set off down the arcade', hint: 'Turn the camera and look back: two rats are on you', tip: 'Listen for claws on tile behind you. Then look, and then decide.', marker: 'vending_row', region: 'shotengai' },
     {
       id: M17.lose,
       type: 'scripted',
@@ -51,18 +51,20 @@ export const M17_MISSION: MissionDef = {
       // rail, the pawn shop gap), never the start corner behind Haru.
       text: 'Lose the two rats: squeeze under a vending machine, or climb where they cannot follow',
       hint: 'Use a vending slot, the drainpipe or the bike rail: they are too big and cannot climb',
+      tip: 'Pick the nearest gap and go. They are bigger than you, and that is your whole advantage.',
       marker: 'm17_slot',
       region: 'shotengai',
       after: [M17.notice],
     },
-    { id: M17.exit, type: 'reach', text: 'Go out the east exit to the tracks', anchor: 'west_arch', radius: 0.6, region: 'gadoshita', after: [M17.lose] },
-    { id: M17.lane, type: 'scripted', text: 'Go along the lane under the tracks to the izakaya', hint: 'Go around the grills: they are hot', marker: 'm17_ambush', region: 'gadoshita', after: [M17.exit] },
-    { id: M17.fight, type: 'scripted', text: 'Beat the Dobu-kai rat', hint: 'Press {dodge} when he flashes red, then {attack} to bite and lunge', marker: 'm17_ambush', region: 'gadoshita', after: [M17.lane] },
+    { id: M17.exit, type: 'reach', text: 'Go out the east exit to the tracks', tip: 'Follow the arcade to its end. The tracks are the noise overhead.', anchor: 'west_arch', radius: 0.6, region: 'gadoshita', after: [M17.lose] },
+    { id: M17.lane, type: 'scripted', text: 'Go along the lane to the izakaya', hint: 'Go around the grills: they are hot', tip: 'The grills burn. Keep to the clear side of the lane and watch your tail.', marker: 'm17_ambush', region: 'gadoshita', after: [M17.exit] },
+    { id: M17.fight, type: 'scripted', text: 'Beat the Dobu-kai rat', hint: 'Press {dodge} when he flashes red, then {attack} to bite and lunge', tip: 'He flashes red before he lunges. Roll away, then bite. Do not trade blows.', marker: 'm17_ambush', region: 'gadoshita', after: [M17.lane] },
     {
       id: M17.deliver,
       type: 'reach',
       text: 'Deliver to the izakaya counter',
       hint: 'Climb the beer crates and walk the lantern wire',
+      tip: 'Steady on the wire. A slow rat arrives, a fast rat becomes a story.',
       anchor: 'izakaya_counter',
       radius: 0.35,
       region: 'gadoshita',

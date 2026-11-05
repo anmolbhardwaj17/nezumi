@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-05T18:59:23.819Z",
+  "updated": "2026-11-05T19:11:31.961Z",
   "phases": [
     {
       "id": "P0",
@@ -17433,13 +17433,16 @@
       "agent": "content-writer",
       "priority": 2,
       "kind": "content",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "From the P6-002 verifier: move the cut clause into the hint on M23 escape ('Climb a pole or rope: he cannot follow') and M26 lockers (locker 12, bottom row, sixth from the west). Hardest steps first: chases, fights, M22 gusts and crows, M23 white cat, M27 tail, M40, M41. Add a lint that every tip fits TIP_MAX if stepLint does not. Also from the verifier: on a catch the hint can repeat what Ginko's restart line says, which is fine."
       ],
       "created": "2026-11-05T18:42:54.025Z",
-      "started": "2026-11-05T18:59:23.819Z"
+      "started": "2026-11-05T18:59:23.819Z",
+      "done": "2026-11-05T19:11:31.866Z",
+      "summary": "Goal lines over 36 characters 68 of 129 to 0; method moved into hints (M23 escape, M26 lockers fixed); 133 Ginko tips with voice ids across 23 missions; M24 and M28 have no tips (Ginko not in the era). Self-check: missions and asset vitest 847 pass, 0 em dashes, step_hints script updated for the new M27 text.",
+      "commit": "03c7ba0f"
     },
     {
       "id": "P7-156",
@@ -17455,6 +17458,21 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-05T18:42:54.072Z"
+    },
+    {
+      "id": "P7-157",
+      "phase": "P7",
+      "title": "Tips: speaker field for M24 and M28, spot check tips against scripts",
+      "desc": "From P6-052: the tip director hard-codes speaker ginko. M24 and M28 are past era, Tetsu narrates: add a per-step or per-mission tip speaker, then have the content writer add their tips. Tips were written from defs and hints, so spot check specifics against scripts (M27 canyon, M40 valve timing). M38 tips are written as Ginko beside Haru: check they do not play as a handler line.",
+      "accept": [],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-05T19:11:31.961Z"
     }
   ]
 }

@@ -40,11 +40,11 @@ export const M26_MISSION: MissionDef = {
   variant: { time: 'night', weather: 'clear', era: 'present' },
   playAs: 'haru',
   objectives: [
-    { id: M26.lockers, type: 'reach', text: 'Find locker 12 in the changing room: bottom row, sixth from the west', hint: 'Sneak, or go over the locker tops: the dozing bather wakes to noise', anchor: 'lockers', radius: LOCKERS_RADIUS, region: SENTO_ID },
-    { id: M26.slit, type: 'scripted', text: 'Squeeze into locker 12 through the slit at the foot of its door', hint: 'Push into the slit', marker: 'lockers', region: SENTO_ID, after: [M26.lockers] },
-    { id: M26.page, type: 'scripted', text: 'Ease the page out of Mori’s notebook, slowly, then take it', hint: 'Tap {gnaw}. A full tear meter rips the page', marker: 'lockers', region: SENTO_ID, after: [M26.slit] },
-    { id: M26.out, type: 'scripted', text: 'Get out of the locker before Mori opens it', hint: 'Crawl back out through the slit', marker: 'lockers', region: SENTO_ID, after: [M26.page] },
-    { id: M26.drain, type: 'reach', text: 'Escape down the drain channel in the bath hall', hint: 'Go through the steam. Wet tiles slide: no sharp turns', anchor: 'drain_channel', radius: DRAIN_RADIUS, region: SENTO_ID, after: [M26.out] },
+    { id: M26.lockers, type: 'reach', text: 'Find locker 12 in the changing room', hint: 'Go to locker 12: bottom row, sixth from the west. Sneak: the dozing bather wakes to noise', tip: 'Count lockers from the west wall, and keep off the wet tiles. Wet means noisy.', anchor: 'lockers', radius: LOCKERS_RADIUS, region: SENTO_ID },
+    { id: M26.slit, type: 'scripted', text: 'Squeeze into locker 12', hint: 'Push into the slit at the foot of its door', tip: 'It is a tight fit. Go straight in, no wriggling, and stay low.', marker: 'lockers', region: SENTO_ID, after: [M26.lockers] },
+    { id: M26.page, type: 'scripted', text: 'Ease the page out of the notebook', hint: 'Tap {gnaw} slowly. A full tear meter rips the page', tip: 'Tap, wait, tap. Rush the tear and the whole page goes with a noise.', marker: 'lockers', region: SENTO_ID, after: [M26.slit] },
+    { id: M26.out, type: 'scripted', text: 'Get out before Mori opens it', hint: 'Crawl back out through the slit', tip: 'He is coming for the locker. Do not admire the notebook, back out now.', marker: 'lockers', region: SENTO_ID, after: [M26.page] },
+    { id: M26.drain, type: 'reach', text: 'Escape down the bath hall drain', hint: 'Go through the steam. Wet tiles slide: no sharp turns', tip: 'The steam hides you, but the tiles do not forgive. Straight lines, Haru.', anchor: 'drain_channel', radius: DRAIN_RADIUS, region: SENTO_ID, after: [M26.out] },
     { id: M26.end, type: 'talk', text: 'Listen to Ginko', dialogue: FINALE_ID, auto: true, region: SENTO_ID, after: [M26.drain] },
   ],
   checkpoints: [

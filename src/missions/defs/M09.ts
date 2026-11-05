@@ -39,12 +39,12 @@ export const M09_MISSION: MissionDef = {
   start: { region: 'shotengai', anchor: 'm09_start' },
   variant: { time: 'night', weather: 'heavy_rain', era: 'present' },
   objectives: [
-    { id: M09.watch, type: 'scripted', text: 'Sneak behind the parked bikes and watch the man at the tobacco machine', hint: 'Hold {sneak} to sneak  ·  Stop at the marker', marker: 'm09_cover', region: 'shotengai' },
+    { id: M09.watch, type: 'scripted', text: 'Sneak behind the parked bikes and watch the man at the tobacco machine', hint: 'Hold {sneak} to sneak  ·  Stop at the marker', tip: 'Stay behind the bikes and keep still. He will not look at what he does not expect.', marker: 'm09_cover', region: 'shotengai' },
     { id: M09.wrapper, type: 'cutscene', text: 'Watch him', cutscene: WRAPPER_CUT, region: 'shotengai', after: [M09.watch] },
-    { id: M09.lure, type: 'scripted', text: 'Pull Mori away from the machine: squeak, or knock a can off the crate', hint: 'Press {squeak} to squeak', marker: 'm09_crate', region: 'shotengai', after: [M09.wrapper] },
-    { id: M09.capsule, type: 'collect', text: 'Take the capsule from the coin return while he checks the bikes', hint: 'Press {interact} at the coin return', item: CAPSULE.itemId, marker: 'drop_tobacco_machine', region: 'shotengai', after: [M09.lure] },
-    { id: M09.hide, type: 'scripted', text: 'Hide until Mori gives up: the umbrella stand or the shutter gap', hint: 'Press {interact} at a hiding place', region: 'shotengai', after: [M09.capsule] },
-    { id: M09.escape, type: 'scripted', text: 'Carry the capsule back to the ramen noren', marker: 'ramen_noren', region: 'shotengai', after: [M09.hide] },
+    { id: M09.lure, type: 'scripted', text: 'Pull Mori away from the machine: squeak, or knock a can off the crate', hint: 'Press {squeak} to squeak', tip: 'Squeak once, then hide. A man with a mystery goes looking for it.', marker: 'm09_crate', region: 'shotengai', after: [M09.wrapper] },
+    { id: M09.capsule, type: 'collect', text: 'Take the capsule from the coin return while he checks the bikes', hint: 'Press {interact} at the coin return', tip: 'He checks the bikes first. Take the capsule while his back is to the machine.', item: CAPSULE.itemId, marker: 'drop_tobacco_machine', region: 'shotengai', after: [M09.lure] },
+    { id: M09.hide, type: 'scripted', text: 'Hide until Mori gives up: the umbrella stand or the shutter gap', hint: 'Press {interact} at a hiding place', tip: 'Umbrella stand or shutter gap. Pick one before he turns around.', region: 'shotengai', after: [M09.capsule] },
+    { id: M09.escape, type: 'scripted', text: 'Carry the capsule back to the ramen noren', tip: 'Walk the capsule back to the noren. A running rat is a noticed rat.', marker: 'ramen_noren', region: 'shotengai', after: [M09.hide] },
     { id: M09.end, type: 'talk', text: 'Listen to Ginko', dialogue: FINALE_ID, auto: true, region: 'shotengai', after: [M09.escape] },
   ],
   checkpoints: [

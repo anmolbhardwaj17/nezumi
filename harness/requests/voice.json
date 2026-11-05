@@ -19631,6 +19631,1070 @@
       "direction": "dry, patient, a struggle tip over the handler link",
       "mission": "M16",
       "updated": "2026-11-05T18:19:15.662Z"
+    },
+    {
+      "id": "vo_M16_tip_m16_den",
+      "speaker": "ginko",
+      "text": "Do not sprint. The pups trail behind, and a long line is an easy line to lose.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M16",
+      "updated": "2026-11-05T19:06:03.261Z"
+    },
+    {
+      "id": "vo_M16_tip_m16_home",
+      "speaker": "ginko",
+      "text": "Count them as they pass the slot. Four in, then I can stop worrying.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M16",
+      "updated": "2026-11-05T19:06:03.321Z"
+    },
+    {
+      "id": "vo_M17_tip_m17_notice",
+      "speaker": "ginko",
+      "text": "Listen for claws on tile behind you. Then look, and then decide.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M17",
+      "updated": "2026-11-05T19:06:03.394Z"
+    },
+    {
+      "id": "vo_M17_tip_m17_lose",
+      "speaker": "ginko",
+      "text": "Pick the nearest gap and go. They are bigger than you, and that is your whole advantage.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M17",
+      "updated": "2026-11-05T19:06:03.459Z"
+    },
+    {
+      "id": "vo_M17_tip_m17_exit",
+      "speaker": "ginko",
+      "text": "Follow the arcade to its end. The tracks are the noise overhead.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M17",
+      "updated": "2026-11-05T19:06:03.526Z"
+    },
+    {
+      "id": "vo_M17_tip_m17_lane",
+      "speaker": "ginko",
+      "text": "The grills burn. Keep to the clear side of the lane and watch your tail.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M17",
+      "updated": "2026-11-05T19:06:03.589Z"
+    },
+    {
+      "id": "vo_M17_tip_m17_fight",
+      "speaker": "ginko",
+      "text": "He flashes red before he lunges. Roll away, then bite. Do not trade blows.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M17",
+      "updated": "2026-11-05T19:06:03.646Z"
+    },
+    {
+      "id": "vo_M17_tip_m17_deliver",
+      "speaker": "ginko",
+      "text": "Steady on the wire. A slow rat arrives, a fast rat becomes a story.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M17",
+      "updated": "2026-11-05T19:06:03.704Z"
+    },
+    {
+      "id": "vo_M18_tip_m18_hook",
+      "speaker": "ginko",
+      "text": "Swing first, think later. The far unit is bigger than it looks.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M18",
+      "updated": "2026-11-05T19:06:03.768Z"
+    },
+    {
+      "id": "vo_M18_tip_m18_zip",
+      "speaker": "ginko",
+      "text": "Stand right under the high end. Too far out and the line will not take you.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M18",
+      "updated": "2026-11-05T19:06:03.824Z"
+    },
+    {
+      "id": "vo_M18_tip_m18_roof",
+      "speaker": "ginko",
+      "text": "Climb slowly and keep your eyes up. The walkway is wider than the rail.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M18",
+      "updated": "2026-11-05T19:06:03.889Z"
+    },
+    {
+      "id": "vo_M18_tip_m18_parts",
+      "speaker": "ginko",
+      "text": "The worker’s lamp sweeps slowly. Swing out when it turns away, grab, swing back.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M18",
+      "updated": "2026-11-05T19:06:03.943Z"
+    },
+    {
+      "id": "vo_M18_tip_m18_back",
+      "speaker": "ginko",
+      "text": "East along the walkway. When his beam turns away, you walk.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M18",
+      "updated": "2026-11-05T19:06:04.016Z"
+    },
+    {
+      "id": "vo_M20_tip_m20_staff",
+      "speaker": "ginko",
+      "text": "Back of the hall, past the machines. Use the duct if the door is watched.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M20",
+      "updated": "2026-11-05T19:06:04.091Z"
+    },
+    {
+      "id": "vo_M20_tip_m20_ambush",
+      "speaker": "ginko",
+      "text": "Back to a wall, dodge when one rears, bite on the recovery. Or just run.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M20",
+      "updated": "2026-11-05T19:06:04.159Z"
+    },
+    {
+      "id": "vo_M20_tip_m20_chase",
+      "speaker": "ginko",
+      "text": "Do not sprint blind. Stay close enough to see his tail, and no closer.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M20",
+      "updated": "2026-11-05T19:06:04.231Z"
+    },
+    {
+      "id": "vo_M20_tip_m20_alley",
+      "speaker": "ginko",
+      "text": "He cuts corners. Cut them too, and watch for the drain at the end.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M20",
+      "updated": "2026-11-05T19:06:04.301Z"
+    },
+    {
+      "id": "vo_M20_tip_m20_drain",
+      "speaker": "ginko",
+      "text": "The drain mouth is at the end of the alley. Do not think about it, just go.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M20",
+      "updated": "2026-11-05T19:06:04.369Z"
+    },
+    {
+      "id": "vo_M20_tip_m20_grate",
+      "speaker": "ginko",
+      "text": "It is a drop. Land, shake it off, keep moving.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M20",
+      "updated": "2026-11-05T19:06:04.434Z"
+    },
+    {
+      "id": "vo_M22_tip_m22_shade",
+      "speaker": "ginko",
+      "text": "Crows commit once they dive. Dodge late, then run for cover while he turns around.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M22",
+      "updated": "2026-11-05T19:06:04.492Z"
+    },
+    {
+      "id": "vo_M22_tip_m22_ring",
+      "speaker": "ginko",
+      "text": "The crates are your stairs. Take the line slowly and the pipe more slowly.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M22",
+      "updated": "2026-11-05T19:06:04.548Z"
+    },
+    {
+      "id": "vo_M22_tip_m22_cap",
+      "speaker": "ginko",
+      "text": "Karasu will not wait. Grab it from the tank and run for the nest between dives.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M22",
+      "updated": "2026-11-05T19:06:04.608Z"
+    },
+    {
+      "id": "vo_M22_tip_m22_bridge",
+      "speaker": "ginko",
+      "text": "Gusts come in waves. Stand still on the coping and cross in the lull.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M22",
+      "updated": "2026-11-05T19:06:04.664Z"
+    },
+    {
+      "id": "vo_M22_tip_m22_ball",
+      "speaker": "ginko",
+      "text": "Box, coping, wire. Three small steps beat one big jump. Wait for the lull.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M22",
+      "updated": "2026-11-05T19:06:04.747Z"
+    },
+    {
+      "id": "vo_M23_tip_m23_gate",
+      "speaker": "ginko",
+      "text": "Stone is quiet, gravel is not. Stay on the path and let the priest sweep.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M23",
+      "updated": "2026-11-05T19:06:04.819Z"
+    },
+    {
+      "id": "vo_M23_tip_m23_tunnel",
+      "speaker": "ginko",
+      "text": "Sneak on the slabs. Gravel is loud and the priest has good ears.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M23",
+      "updated": "2026-11-05T19:06:04.887Z"
+    },
+    {
+      "id": "vo_M23_tip_m23_capsule",
+      "speaker": "ginko",
+      "text": "Rail first, then drop. Land soft, grab quick, and skip the ceremony.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M23",
+      "updated": "2026-11-05T19:06:04.956Z"
+    },
+    {
+      "id": "vo_M23_tip_m23_home",
+      "speaker": "ginko",
+      "text": "Same way back, only faster. The cat was not in the tunnel before. Yet.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M23",
+      "updated": "2026-11-05T19:06:05.026Z"
+    },
+    {
+      "id": "vo_M23_tip_m23_escape",
+      "speaker": "ginko",
+      "text": "He is faster on the flat. Pepper his face, then pick a pole and climb.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M23",
+      "updated": "2026-11-05T19:06:05.096Z"
+    },
+    {
+      "id": "vo_M23_tip_m23_eaves",
+      "speaker": "ginko",
+      "text": "Lantern string is quick, the rain chain is safe. Take what suits your nerves.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M23",
+      "updated": "2026-11-05T19:06:05.170Z"
+    },
+    {
+      "id": "vo_M23_tip_m23_cable",
+      "speaker": "ginko",
+      "text": "Along the eave, then the cable. Walk it like a rat who has had a long night.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M23",
+      "updated": "2026-11-05T19:06:05.230Z"
+    },
+    {
+      "id": "vo_M26_tip_m26_lockers",
+      "speaker": "ginko",
+      "text": "Count lockers from the west wall, and keep off the wet tiles. Wet means noisy.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M26",
+      "updated": "2026-11-05T19:06:05.288Z"
+    },
+    {
+      "id": "vo_M26_tip_m26_slit",
+      "speaker": "ginko",
+      "text": "It is a tight fit. Go straight in, no wriggling, and stay low.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M26",
+      "updated": "2026-11-05T19:06:05.343Z"
+    },
+    {
+      "id": "vo_M26_tip_m26_page",
+      "speaker": "ginko",
+      "text": "Tap, wait, tap. Rush the tear and the whole page goes with a noise.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M26",
+      "updated": "2026-11-05T19:06:05.411Z"
+    },
+    {
+      "id": "vo_M26_tip_m26_out",
+      "speaker": "ginko",
+      "text": "He is coming for the locker. Do not admire the notebook, back out now.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M26",
+      "updated": "2026-11-05T19:06:05.472Z"
+    },
+    {
+      "id": "vo_M26_tip_m26_drain",
+      "speaker": "ginko",
+      "text": "The steam hides you, but the tiles do not forgive. Straight lines, Haru.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M26",
+      "updated": "2026-11-05T19:06:05.533Z"
+    },
+    {
+      "id": "vo_M27_tip_m27_alley",
+      "speaker": "ginko",
+      "text": "Stay one lamp post behind him. Close enough to follow, far enough to deny it.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M27",
+      "updated": "2026-11-05T19:06:05.593Z"
+    },
+    {
+      "id": "vo_M27_tip_m27_ladder",
+      "speaker": "ginko",
+      "text": "Do not lose him while you climb. Be quick, then find his coat again from above.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M27",
+      "updated": "2026-11-05T19:06:05.658Z"
+    },
+    {
+      "id": "vo_M27_tip_m27_roofs",
+      "speaker": "ginko",
+      "text": "The rooftops are a straight line, so use them. He walks, you leap.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M27",
+      "updated": "2026-11-05T19:06:05.716Z"
+    },
+    {
+      "id": "vo_M27_tip_m27_canyon",
+      "speaker": "ginko",
+      "text": "Look at the gap before you jump. Mori will not wait for your nerves.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M27",
+      "updated": "2026-11-05T19:06:05.780Z"
+    },
+    {
+      "id": "vo_M27_tip_m27_tail",
+      "speaker": "ginko",
+      "text": "Match his pace. When his shoulders turn, you freeze. The pipes are good cover.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M27",
+      "updated": "2026-11-05T19:06:05.857Z"
+    },
+    {
+      "id": "vo_M27_tip_m27_window",
+      "speaker": "ginko",
+      "text": "Two jumps. The first gets you up, the second gets you across. Do not skip the second.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M27",
+      "updated": "2026-11-05T19:06:05.915Z"
+    },
+    {
+      "id": "vo_M27_tip_m27_leave",
+      "speaker": "ginko",
+      "text": "Do not stare at the room, Haru. Back across the gap, now.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M27",
+      "updated": "2026-11-05T19:06:05.995Z"
+    },
+    {
+      "id": "vo_M27_tip_m27_vent",
+      "speaker": "ginko",
+      "text": "Denki is at the vent behind the unit. Drop down quietly and say nothing.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M27",
+      "updated": "2026-11-05T19:06:06.058Z"
+    },
+    {
+      "id": "vo_M30_tip_m30_cross",
+      "speaker": "ginko",
+      "text": "Bridge first. Walk slow on the wire, and do not jump in a gust.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M30",
+      "updated": "2026-11-05T19:06:06.128Z"
+    },
+    {
+      "id": "vo_M30_tip_m30_tanks",
+      "speaker": "ginko",
+      "text": "He wiggles before he leaps. Dodge sideways on the wiggle, not after.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M30",
+      "updated": "2026-11-05T19:06:06.195Z"
+    },
+    {
+      "id": "vo_M30_tip_m30_maze",
+      "speaker": "ginko",
+      "text": "Sheets block his eyes. Slip under one, change direction, repeat until he gives up.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M30",
+      "updated": "2026-11-05T19:06:06.261Z"
+    },
+    {
+      "id": "vo_M30_tip_m30_sign",
+      "speaker": "ginko",
+      "text": "Catwalk leg first, sign wire second. Do not look down, he is not worth the dizziness.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M30",
+      "updated": "2026-11-05T19:06:06.332Z"
+    },
+    {
+      "id": "vo_M30_tip_m30_lure",
+      "speaker": "ginko",
+      "text": "Patience. Let him walk under the sign, then hold the bite until the stay gives.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M30",
+      "updated": "2026-11-05T19:06:06.398Z"
+    },
+    {
+      "id": "vo_M31_tip_m31_gate",
+      "speaker": "ginko",
+      "text": "The gap is small and so are you. Go in low, and do not fight the junk.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M31",
+      "updated": "2026-11-05T19:06:06.454Z"
+    },
+    {
+      "id": "vo_M31_tip_m31_canal",
+      "speaker": "ginko",
+      "text": "Rafts drift on their own. Hop on, stay still, and let the canal do the work.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M31",
+      "updated": "2026-11-05T19:06:06.509Z"
+    },
+    {
+      "id": "vo_M31_tip_m31_camp",
+      "speaker": "ginko",
+      "text": "The lamp flame dips and the dark gets thicker. Cross in the dip, not before.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M31",
+      "updated": "2026-11-05T19:06:06.575Z"
+    },
+    {
+      "id": "vo_M31_tip_m31_message",
+      "speaker": "ginko",
+      "text": "Press interact at the red tin, then leave. Reading it is for later.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M31",
+      "updated": "2026-11-05T19:06:06.645Z"
+    },
+    {
+      "id": "vo_M31_tip_m31_eel",
+      "speaker": "ginko",
+      "text": "Grab it and go. Sentries notice a rat who lingers at a crate.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M31",
+      "updated": "2026-11-05T19:06:06.702Z"
+    },
+    {
+      "id": "vo_M31_tip_m31_home",
+      "speaker": "ginko",
+      "text": "Let the current do the work. The grate is south, so keep swimming.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M31",
+      "updated": "2026-11-05T19:06:06.760Z"
+    },
+    {
+      "id": "vo_M33_tip_m33_tunnel",
+      "speaker": "ginko",
+      "text": "You have been under this junk wall before. Same gap, different mood.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M33",
+      "updated": "2026-11-05T19:06:06.830Z"
+    },
+    {
+      "id": "vo_M33_tip_m33_canal",
+      "speaker": "ginko",
+      "text": "The ferry is the crate lid. Stand still on it, touch nothing, say nothing.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M33",
+      "updated": "2026-11-05T19:06:06.884Z"
+    },
+    {
+      "id": "vo_M33_tip_m33_culvert",
+      "speaker": "ginko",
+      "text": "Up the ramp, west of the chute. Rats in a hurry slide back down, so go steady.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M33",
+      "updated": "2026-11-05T19:06:06.941Z"
+    },
+    {
+      "id": "vo_M33_tip_m33_gate",
+      "speaker": "ginko",
+      "text": "Low and slow. The junk gate is a gap, not a door, so do not push hard.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M33",
+      "updated": "2026-11-05T19:06:07.004Z"
+    },
+    {
+      "id": "vo_M33_tip_m33_yard",
+      "speaker": "ginko",
+      "text": "Each pair walks, then turns. Move on the turn, and stay behind the crates.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M33",
+      "updated": "2026-11-05T19:06:07.064Z"
+    },
+    {
+      "id": "vo_M33_tip_m33_room",
+      "speaker": "ginko",
+      "text": "Follow the pipe. It bends once, then ends in Gonzo’s own room. Rude of him.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M33",
+      "updated": "2026-11-05T19:06:07.125Z"
+    },
+    {
+      "id": "vo_M33_tip_m33_ledger",
+      "speaker": "ginko",
+      "text": "It is on the floor by the desk. Press interact, and do not stop to read.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M33",
+      "updated": "2026-11-05T19:06:07.184Z"
+    },
+    {
+      "id": "vo_M33_tip_m33_home",
+      "speaker": "ginko",
+      "text": "It is too big for the tight way. Go wide and fast, then ride the slide.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M33",
+      "updated": "2026-11-05T19:06:07.251Z"
+    },
+    {
+      "id": "vo_M35_tip_m35_entry",
+      "speaker": "ginko",
+      "text": "Vent A is quick but watched. Vent B is long and quiet. I know which I would take.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M35",
+      "updated": "2026-11-05T19:06:07.328Z"
+    },
+    {
+      "id": "vo_M35_tip_m35_cameras",
+      "speaker": "ginko",
+      "text": "Learn one sweep and go behind it. Or bite the cable and ignore them all.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M35",
+      "updated": "2026-11-05T19:06:07.387Z"
+    },
+    {
+      "id": "vo_M35_tip_m35_drawer",
+      "speaker": "ginko",
+      "text": "Mori leaves for coffee, always. Wait by the door and be patient.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M35",
+      "updated": "2026-11-05T19:06:07.446Z"
+    },
+    {
+      "id": "vo_M35_tip_m35_keypad",
+      "speaker": "ginko",
+      "text": "Take the plates one at a time. A wrong plate is worse than a slow one.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M35",
+      "updated": "2026-11-05T19:06:07.498Z"
+    },
+    {
+      "id": "vo_M35_tip_m35_pull",
+      "speaker": "ginko",
+      "text": "Face the locker and press once per tube. Twelve tubes, no hurry, no noise.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M35",
+      "updated": "2026-11-05T19:06:07.552Z"
+    },
+    {
+      "id": "vo_M35_tip_m35_exit",
+      "speaker": "ginko",
+      "text": "Out the way you came in, then up the nook. Vent B is quiet, so use it.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M35",
+      "updated": "2026-11-05T19:06:07.614Z"
+    },
+    {
+      "id": "vo_M38_tip_m38_changing",
+      "speaker": "ginko",
+      "text": "I will stay put when you ask. Go when the attendant turns, not before.",
+      "direction": "dry, close, quietly guiding from right beside him",
+      "mission": "M38",
+      "updated": "2026-11-05T19:06:07.673Z"
+    },
+    {
+      "id": "vo_M38_tip_m38_hall",
+      "speaker": "ginko",
+      "text": "Let the attendant walk to the bath, then go. Or I rattle something far away.",
+      "direction": "dry, close, quietly guiding from right beside him",
+      "mission": "M38",
+      "updated": "2026-11-05T19:06:07.740Z"
+    },
+    {
+      "id": "vo_M38_tip_m38_boiler",
+      "speaker": "ginko",
+      "text": "Go to the envoy. I am right behind you, trying not to look nervous.",
+      "direction": "dry, close, quietly guiding from right beside him",
+      "mission": "M38",
+      "updated": "2026-11-05T19:06:07.801Z"
+    },
+    {
+      "id": "vo_M38_tip_m38_cat",
+      "speaker": "ginko",
+      "text": "Aim near the cat and stand still. A fed cat is a calm cat.",
+      "direction": "dry, close, quietly guiding from right beside him",
+      "mission": "M38",
+      "updated": "2026-11-05T19:06:07.860Z"
+    },
+    {
+      "id": "vo_M38_tip_m38_fight",
+      "speaker": "ginko",
+      "text": "Block the red flash, then bite. Do not chase them, they come to you.",
+      "direction": "dry, close, quietly guiding from right beside him",
+      "mission": "M38",
+      "updated": "2026-11-05T19:06:07.916Z"
+    },
+    {
+      "id": "vo_M38_tip_m38_escape",
+      "speaker": "ginko",
+      "text": "Steam is cover. Go left, down the slide, and I will follow.",
+      "direction": "dry, close, quietly guiding from right beside him",
+      "mission": "M38",
+      "updated": "2026-11-05T19:06:07.976Z"
+    },
+    {
+      "id": "vo_M38_tip_m38_outflow",
+      "speaker": "ginko",
+      "text": "Walk into the pipe at the end of the sump. I will be right behind you.",
+      "direction": "dry, close, quietly guiding from right beside him",
+      "mission": "M38",
+      "updated": "2026-11-05T19:06:08.034Z"
+    },
+    {
+      "id": "vo_M38_tip_m38_home",
+      "speaker": "ginko",
+      "text": "South along the ledge, under the junk wall. Check that I am still behind you.",
+      "direction": "dry, close, quietly guiding from right beside him",
+      "mission": "M38",
+      "updated": "2026-11-05T19:06:08.086Z"
+    },
+    {
+      "id": "vo_M40_tip_m40_enter",
+      "speaker": "ginko",
+      "text": "Take the north east ramp slowly. He will see you, so let him.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M40",
+      "updated": "2026-11-05T19:06:08.137Z"
+    },
+    {
+      "id": "vo_M40_tip_m40_phase1",
+      "speaker": "ginko",
+      "text": "He charges down a red line. Step out of it and let the wall do the hitting.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M40",
+      "updated": "2026-11-05T19:06:08.199Z"
+    },
+    {
+      "id": "vo_M40_tip_m40_phase2",
+      "speaker": "ginko",
+      "text": "The valve takes time. Hold it while the grunts are far, then roll, then hold again.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M40",
+      "updated": "2026-11-05T19:06:08.273Z"
+    },
+    {
+      "id": "vo_M40_tip_m40_phase3",
+      "speaker": "ginko",
+      "text": "Block when his bite flashes red. He leaves a gap after, so take the valve then.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M40",
+      "updated": "2026-11-05T19:06:08.330Z"
+    },
+    {
+      "id": "vo_M41_tip_m41_scroll",
+      "speaker": "ginko",
+      "text": "The scroll is heavy. Take it, then plan every jump as a small one.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M41",
+      "updated": "2026-11-05T19:06:08.386Z"
+    },
+    {
+      "id": "vo_M41_tip_m41_kobu",
+      "speaker": "ginko",
+      "text": "Do not call him. Wait out the torches, slip down, and he will find you.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M41",
+      "updated": "2026-11-05T19:06:08.447Z"
+    },
+    {
+      "id": "vo_M41_tip_m41_pipe",
+      "speaker": "ginko",
+      "text": "Keep Kobu close and the scroll closer. One slow step at a time up the pipe.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M41",
+      "updated": "2026-11-05T19:06:08.504Z"
+    },
+    {
+      "id": "vo_M41_tip_m41_counter",
+      "speaker": "ginko",
+      "text": "Obaa Miso is on the counter, waiting. Do not keep an old woman waiting.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M41",
+      "updated": "2026-11-05T19:06:08.642Z"
+    },
+    {
+      "id": "vo_M41_tip_m41_noren",
+      "speaker": "ginko",
+      "text": "Hug the west wall, behind the men. The noren is a curtain, not a door.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M41",
+      "updated": "2026-11-05T19:06:08.703Z"
+    },
+    {
+      "id": "vo_M41_tip_m41_walkway",
+      "speaker": "ginko",
+      "text": "North row, and wait for each torch to turn. They are slow, so be slower.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M41",
+      "updated": "2026-11-05T19:06:08.763Z"
+    },
+    {
+      "id": "vo_M41_tip_m41_exit",
+      "speaker": "ginko",
+      "text": "Do not leap blind. Wait until the torches look away, then hop and run.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M41",
+      "updated": "2026-11-05T19:06:08.818Z"
+    },
+    {
+      "id": "vo_M01_tip_m01_move",
+      "speaker": "ginko",
+      "text": "Look around first, Haru. It is free and it saves you later.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M01",
+      "updated": "2026-11-05T19:06:08.867Z"
+    },
+    {
+      "id": "vo_M01_tip_m01_climb",
+      "speaker": "ginko",
+      "text": "Chopsticks are a ladder. Walk into them. Or jump twice, if you want to show off.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M01",
+      "updated": "2026-11-05T19:06:08.934Z"
+    },
+    {
+      "id": "vo_M01_tip_m01_squeeze",
+      "speaker": "ginko",
+      "text": "The drawer is a gap in the box. Walk straight at the slot and keep moving.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M01",
+      "updated": "2026-11-05T19:06:08.986Z"
+    },
+    {
+      "id": "vo_M01_tip_m01_pipe",
+      "speaker": "ginko",
+      "text": "Steady feet on the wet pipe. If the drip is close, sprint, but not before.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M01",
+      "updated": "2026-11-05T19:06:09.041Z"
+    },
+    {
+      "id": "vo_M01_tip_m01_pups",
+      "speaker": "ginko",
+      "text": "Pups are light sleepers. Cloth is quiet, tile is loud. Pick cloth.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M01",
+      "updated": "2026-11-05T19:06:09.099Z"
+    },
+    {
+      "id": "vo_M02_tip_m02_pipe",
+      "speaker": "ginko",
+      "text": "The pipe is steady. Climb it, and try not to look at the cook.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M02",
+      "updated": "2026-11-05T19:06:09.172Z"
+    },
+    {
+      "id": "vo_M02_tip_m02_shadow",
+      "speaker": "ginko",
+      "text": "Wait until his back is turned, then run to the sink counter.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M02",
+      "updated": "2026-11-05T19:06:09.228Z"
+    },
+    {
+      "id": "vo_M02_tip_m02_scraps",
+      "speaker": "ginko",
+      "text": "One scrap at a time to the drain. Two is greedy, and greedy gets caught.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M02",
+      "updated": "2026-11-05T19:06:09.286Z"
+    },
+    {
+      "id": "vo_M02_tip_m02_lid",
+      "speaker": "ginko",
+      "text": "Stay low behind the lid until he looks elsewhere.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M02",
+      "updated": "2026-11-05T19:06:09.354Z"
+    },
+    {
+      "id": "vo_M02_tip_m02_hide",
+      "speaker": "ginko",
+      "text": "Stay hidden until he gives up. Move now and you start over.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M02",
+      "updated": "2026-11-05T19:06:09.407Z"
+    },
+    {
+      "id": "vo_M02_tip_m02_last",
+      "speaker": "ginko",
+      "text": "Last scrap. Same drain, same care. Do not celebrate yet.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M02",
+      "updated": "2026-11-05T19:06:09.462Z"
+    },
+    {
+      "id": "vo_M02_tip_m02_drop",
+      "speaker": "ginko",
+      "text": "Down the drain. The pantry is below, and Miso is probably waiting.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M02",
+      "updated": "2026-11-05T19:06:09.516Z"
+    },
+    {
+      "id": "vo_M04_tip_m04_pipe",
+      "speaker": "ginko",
+      "text": "Pups sleep light. Hold sneak and walk past them.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M04",
+      "updated": "2026-11-05T19:06:09.570Z"
+    },
+    {
+      "id": "vo_M04_tip_m04_capsule",
+      "speaker": "ginko",
+      "text": "The capsule is by the drain. Walk up and take it, quickly.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M04",
+      "updated": "2026-11-05T19:06:09.624Z"
+    },
+    {
+      "id": "vo_M04_tip_m04_noren",
+      "speaker": "ginko",
+      "text": "Duck under the noren. A cook is looking at his pot, not at the floor.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M04",
+      "updated": "2026-11-05T19:06:09.675Z"
+    },
+    {
+      "id": "vo_M04_tip_m04_row",
+      "speaker": "ginko",
+      "text": "Tile is loud. Cardboard is your friend. Keep behind the vending row.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M04",
+      "updated": "2026-11-05T19:06:09.728Z"
+    },
+    {
+      "id": "vo_M04_tip_m04_drop",
+      "speaker": "ginko",
+      "text": "The coin return is the little slot. Drop it in and leave.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M04",
+      "updated": "2026-11-05T19:06:09.779Z"
+    },
+    {
+      "id": "vo_M04_tip_m04_back",
+      "speaker": "ginko",
+      "text": "Any route home works. Pick the one with the fewest humans.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M04",
+      "updated": "2026-11-05T19:06:09.847Z"
+    },
+    {
+      "id": "vo_M05_tip_m05_alley",
+      "speaker": "ginko",
+      "text": "The hose sweeps the arcade floor. Stay above it and keep moving.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M05",
+      "updated": "2026-11-05T19:06:09.907Z"
+    },
+    {
+      "id": "vo_M05_tip_m05_line",
+      "speaker": "ginko",
+      "text": "AC units are steps. Climb them one after another, then walk the line.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M05",
+      "updated": "2026-11-05T19:06:09.959Z"
+    },
+    {
+      "id": "vo_M05_tip_m05_cat",
+      "speaker": "ginko",
+      "text": "He is asleep. Keep him that way and sneak past the crates.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M05",
+      "updated": "2026-11-05T19:06:10.017Z"
+    },
+    {
+      "id": "vo_M07_tip_m07_pipe",
+      "speaker": "ginko",
+      "text": "Same pipe, same kitchen. Watch the cook this time.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M07",
+      "updated": "2026-11-05T19:06:10.072Z"
+    },
+    {
+      "id": "vo_M07_tip_m07_find",
+      "speaker": "ginko",
+      "text": "Stand still and listen. The squeaks get louder the closer you are.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M07",
+      "updated": "2026-11-05T19:06:10.123Z"
+    },
+    {
+      "id": "vo_M07_tip_m07_free",
+      "speaker": "ginko",
+      "text": "Chew only while the cook has his back turned. Stop when he turns.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M07",
+      "updated": "2026-11-05T19:06:10.180Z"
+    },
+    {
+      "id": "vo_M07_tip_m07_cage",
+      "speaker": "ginko",
+      "text": "Do not stand in the open door. Chew the string from the back.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M07",
+      "updated": "2026-11-05T19:06:10.244Z"
+    },
+    {
+      "id": "vo_M07_tip_m07_drain",
+      "speaker": "ginko",
+      "text": "Kobu follows close but he panics easily. Do not rush the little one.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M07",
+      "updated": "2026-11-05T19:06:10.296Z"
+    },
+    {
+      "id": "vo_M07_tip_m07_home",
+      "speaker": "ginko",
+      "text": "Through the drawer slot with Kobu behind you. Then I get some quiet.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M07",
+      "updated": "2026-11-05T19:06:10.352Z"
+    },
+    {
+      "id": "vo_M09_tip_m09_watch",
+      "speaker": "ginko",
+      "text": "Stay behind the bikes and keep still. He will not look at what he does not expect.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M09",
+      "updated": "2026-11-05T19:06:10.402Z"
+    },
+    {
+      "id": "vo_M09_tip_m09_lure",
+      "speaker": "ginko",
+      "text": "Squeak once, then hide. A man with a mystery goes looking for it.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M09",
+      "updated": "2026-11-05T19:06:10.453Z"
+    },
+    {
+      "id": "vo_M09_tip_m09_capsule",
+      "speaker": "ginko",
+      "text": "He checks the bikes first. Take the capsule while his back is to the machine.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M09",
+      "updated": "2026-11-05T19:06:10.509Z"
+    },
+    {
+      "id": "vo_M09_tip_m09_hide",
+      "speaker": "ginko",
+      "text": "Umbrella stand or shutter gap. Pick one before he turns around.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M09",
+      "updated": "2026-11-05T19:06:10.568Z"
+    },
+    {
+      "id": "vo_M09_tip_m09_escape",
+      "speaker": "ginko",
+      "text": "Walk the capsule back to the noren. A running rat is a noticed rat.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M09",
+      "updated": "2026-11-05T19:06:10.625Z"
+    },
+    {
+      "id": "vo_M10_tip_m10_pipe",
+      "speaker": "ginko",
+      "text": "Pipe up, kitchen again. Tonight is the big one, so no mistakes.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M10",
+      "updated": "2026-11-05T19:06:10.680Z"
+    },
+    {
+      "id": "vo_M10_tip_m10_candle",
+      "speaker": "ginko",
+      "text": "The candle stub is by the back door. It is small, so it is easy to miss.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M10",
+      "updated": "2026-11-05T19:06:10.738Z"
+    },
+    {
+      "id": "vo_M10_tip_m10_salt",
+      "speaker": "ginko",
+      "text": "Cord first, then jump. The shelf is higher than it looks.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M10",
+      "updated": "2026-11-05T19:06:10.796Z"
+    },
+    {
+      "id": "vo_M10_tip_m10_sake",
+      "speaker": "ginko",
+      "text": "Watch his eyes, not the cup. Hide at once if he turns.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M10",
+      "updated": "2026-11-05T19:06:10.849Z"
+    },
+    {
+      "id": "vo_M10_tip_m10_home",
+      "speaker": "ginko",
+      "text": "Offerings go down the drain. Go carefully. Obaa Miso will check each one.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M10",
+      "updated": "2026-11-05T19:06:10.907Z"
+    },
+    {
+      "id": "vo_M10_tip_m10_cook",
+      "speaker": "ginko",
+      "text": "Obaa Miso will scold you. Listen anyway. She is right about the salt.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M10",
+      "updated": "2026-11-05T19:06:10.967Z"
+    },
+    {
+      "id": "vo_M10_tip_m10_mat",
+      "speaker": "ginko",
+      "text": "Tetsu-san is waiting. Walk to his mat, and do not run.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M10",
+      "updated": "2026-11-05T19:06:11.018Z"
+    },
+    {
+      "id": "vo_M11_tip_m11_doors",
+      "speaker": "ginko",
+      "text": "Doors open for customers, not rats. Slip in right behind one.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M11",
+      "updated": "2026-11-05T19:06:11.071Z"
+    },
+    {
+      "id": "vo_M11_tip_m11_rows",
+      "speaker": "ginko",
+      "text": "Do not look down. Jump again just as you touch the wall.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M11",
+      "updated": "2026-11-05T19:06:11.131Z"
+    },
+    {
+      "id": "vo_M11_tip_m11_duct",
+      "speaker": "ginko",
+      "text": "Pipe up to the duct. It is a tight crawl, but quiet.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M11",
+      "updated": "2026-11-05T19:06:11.186Z"
+    },
+    {
+      "id": "vo_M11_tip_m11_crawl",
+      "speaker": "ginko",
+      "text": "The duct drops you in the staff room. Look before you leap, and aim for the cabinet.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M11",
+      "updated": "2026-11-05T19:06:11.250Z"
+    },
+    {
+      "id": "vo_M11_tip_m11_box",
+      "speaker": "ginko",
+      "text": "Wait for his head to go down. Sneak to the box, drop the capsule, leave.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M11",
+      "updated": "2026-11-05T19:06:11.304Z"
+    },
+    {
+      "id": "vo_M11_tip_m11_exit",
+      "speaker": "ginko",
+      "text": "The camera sweeps. Time it, or ask your teeth to bite its cable.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M11",
+      "updated": "2026-11-05T19:06:11.357Z"
     }
   ]
 }

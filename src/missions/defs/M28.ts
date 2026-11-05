@@ -48,11 +48,11 @@ export const M28_MISSION: MissionDef = {
   variant: { time: 'night', weather: 'storm', era: 'past' },
   playAs: 'young_tetsu',
   objectives: [
-    { id: M28.pup1, type: 'deliver', text: 'Carry a pup up to the shrine before the water rises', hint: 'Pick it up by the scruff. The boards lead up out of the water', at: SHRINE_DELIVER, marker: 'shrine', region: 'den' },
+    { id: M28.pup1, type: 'deliver', text: 'Carry a pup up to the shrine', hint: 'Pick it up by the scruff. Follow the boards up before the water rises', at: SHRINE_DELIVER, marker: 'shrine', region: 'den' },
     { id: M28.pup2, type: 'deliver', text: 'Carry the next pup up to the shrine', hint: 'Go over the drawer chest on the boards', at: SHRINE_DELIVER, marker: 'shrine', region: 'den', after: [M28.pup1] },
     { id: M28.pup3, type: 'deliver', text: 'Carry the third pup up to the shrine', hint: 'Climb the pantry board and walk the jar shelves: high and dry', at: SHRINE_DELIVER, marker: 'shrine', region: 'den', after: [M28.pup2] },
-    { id: M28.drain, type: 'scripted', text: 'Swim to the drain: the kitten is crying in the alley', hint: 'Find the drain mouth at the end of the basin', marker: 'm28_drain', region: 'den', after: [M28.pup3] },
-    { id: M28.last, type: 'deliver', text: 'Save the last pup: it is in the water', hint: 'Swim to it, then up the boards to the shrine', at: SHRINE_DELIVER, marker: 'shrine', region: 'den', after: [M28.drain] },
+    { id: M28.drain, type: 'scripted', text: 'Swim to the drain', hint: 'Find the drain mouth at the end of the basin. The kitten is crying in the alley', marker: 'm28_drain', region: 'den', after: [M28.pup3] },
+    { id: M28.last, type: 'deliver', text: 'Save the last pup in the water', hint: 'Swim to it, then up the boards to the shrine', at: SHRINE_DELIVER, marker: 'shrine', region: 'den', after: [M28.drain] },
     // P4-033: the flood scene (it loads the past alley inside the mission and comes back to the den; a skip still completes it).
     { id: M28.end, type: 'cutscene', text: 'Watch the flood night', cutscene: FLOOD_CUTSCENE, region: 'den', after: [M28.last] },
     // Beat 1 (moved in from M06): the flood clock. Listed after the pups so the tracker shows a pup with the clock beside it.

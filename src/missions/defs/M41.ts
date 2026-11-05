@@ -49,13 +49,13 @@ export const M41_MISSION: MissionDef = {
   // Chapter 5 knows the kitchen pipe: its short way up (the long one has a squeeze and a full jump, the scroll allows neither).
   connectorTrip: 'short',
   objectives: [
-    { id: M41.scroll, type: 'collect', text: "Take Tetsu's oath scroll from his mat", hint: 'Press {interact} to take it. With it you only hop: tap {jump}', item: SCROLL_ITEM, marker: 'tetsu_mat', region: DEN_ID },
-    { id: M41.kobu, type: 'scripted', text: 'Find Kobu: he hid in the dry drain bed', hint: 'Wait for the torches to pass, then go down into the drain bed', marker: 'a_bridge_east', region: DEN_ID, after: [M41.scroll] },
-    { id: M41.pipe, type: 'reach', text: 'Take the scroll and Kobu up the kitchen pipe', hint: 'Walk, do not sneak: Kobu freezes when you sneak', anchor: 'floor_drain', radius: 0.35, region: KITCHEN_ID, after: [M41.kobu] },
-    { id: M41.counter, type: 'reach', text: 'Climb the power cord to Obaa Miso on the counter', hint: 'Climb the cord by the sink while the men search the far side', anchor: 'counter_edge', radius: 0.3, region: KITCHEN_ID, after: [M41.pipe] },
-    { id: M41.noren, type: 'reach', text: 'Drop back down by the sink and slip out under the noren', hint: 'Keep to the west wall, behind the men', anchor: 'ramen_noren', radius: 0.5, region: ARCADE_ID, after: [M41.counter] },
-    { id: M41.walkway, type: 'reach', text: 'Climb the walkway ladder and cross above the police', hint: 'Keep to the north row. Pass each torch while it faces the far side', anchor: 'roof_walkway', radius: 0.5, region: ARCADE_ID, after: [M41.noren] },
-    { id: M41.exit, type: 'reach', text: 'Drop off the walkway and reach the east exit', hint: 'Hop the walkway edge with a tap of {jump}. Drop while the torches face away', anchor: 'east_exit', radius: 0.6, region: ARCADE_ID, after: [M41.walkway] },
+    { id: M41.scroll, type: 'collect', text: 'Take Tetsu’s oath scroll', hint: 'Press {interact} to take it. With it you only hop: tap {jump}', tip: 'The scroll is heavy. Take it, then plan every jump as a small one.', item: SCROLL_ITEM, marker: 'tetsu_mat', region: DEN_ID },
+    { id: M41.kobu, type: 'scripted', text: 'Find Kobu in the dry drain bed', hint: 'Wait for the torches to pass, then go down into the drain bed', tip: 'Do not call him. Wait out the torches, slip down, and he will find you.', marker: 'a_bridge_east', region: DEN_ID, after: [M41.scroll] },
+    { id: M41.pipe, type: 'reach', text: 'Take them up the kitchen pipe', hint: 'Walk, do not sneak: Kobu freezes when you sneak', tip: 'Keep Kobu close and the scroll closer. One slow step at a time up the pipe.', anchor: 'floor_drain', radius: 0.35, region: KITCHEN_ID, after: [M41.kobu] },
+    { id: M41.counter, type: 'reach', text: 'Climb the cord to Obaa Miso', hint: 'Climb the cord by the sink while the men search the far side', tip: 'Obaa Miso is on the counter, waiting. Do not keep an old woman waiting.', anchor: 'counter_edge', radius: 0.3, region: KITCHEN_ID, after: [M41.pipe] },
+    { id: M41.noren, type: 'reach', text: 'Slip out under the noren', hint: 'Drop down by the sink, then keep to the west wall behind the men', tip: 'Hug the west wall, behind the men. The noren is a curtain, not a door.', anchor: 'ramen_noren', radius: 0.5, region: ARCADE_ID, after: [M41.counter] },
+    { id: M41.walkway, type: 'reach', text: 'Climb the walkway ladder', hint: 'Cross above the police on the north row. Pass each torch while it faces the far side', tip: 'North row, and wait for each torch to turn. They are slow, so be slower.', anchor: 'roof_walkway', radius: 0.5, region: ARCADE_ID, after: [M41.noren] },
+    { id: M41.exit, type: 'reach', text: 'Drop to the east exit', hint: 'Hop the walkway edge with a tap of {jump}. Drop while the torches face away', tip: 'Do not leap blind. Wait until the torches look away, then hop and run.', anchor: 'east_exit', radius: 0.6, region: ARCADE_ID, after: [M41.walkway] },
     { id: M41.caught, type: 'cutscene', text: 'Watch Tetsu buy you time', cutscene: CUTSCENE, region: ARCADE_ID, after: [M41.exit] },
   ],
   checkpoints: [

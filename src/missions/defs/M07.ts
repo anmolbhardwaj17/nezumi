@@ -36,12 +36,12 @@ export const M07_MISSION: MissionDef = {
   start: { region: 'den', anchor: 'a_pipe_foot' },
   variant: { time: 'night', weather: 'rain', era: 'present' },
   objectives: [
-    { id: M07.pipe, type: 'reach', text: 'Climb the pipe up to the ramen kitchen', anchor: 'floor_drain', radius: 0.35, region: 'ramen_kitchen' },
-    { id: M07.find, type: 'scripted', text: "Find Kobu: follow his squeaks", hint: 'Listen: the squeaks come from where he is', marker: 'kobu_trap', region: 'ramen_kitchen', after: [M07.pipe] },
-    { id: M07.free, type: 'scripted', text: "Free Kobu: chew the trap's paper while the cook's back is turned", hint: 'Hold {gnaw} at the edge of the trap', marker: 'kobu_trap', region: 'ramen_kitchen', after: [M07.find] },
-    { id: M07.cage, type: 'scripted', text: "Chew through the cage trap's string at its back end", hint: 'Stay out of the open door. Hold {gnaw} at the string', marker: 'm07_string', region: 'ramen_kitchen', after: [M07.free] },
-    { id: M07.drain, type: 'reach', text: 'Take Kobu down the drain', hint: 'Walk, do not sneak: he freezes when you sneak', anchor: 'a_pipe_out', radius: 0.5, region: 'den', after: [M07.cage] },
-    { id: M07.home, type: 'scripted', text: 'Bring Kobu home to the nest', hint: 'Go through the drawer slot', marker: 'spawn_nest', region: 'den', after: [M07.drain] },
+    { id: M07.pipe, type: 'reach', text: 'Climb the pipe up to the ramen kitchen', tip: 'Same pipe, same kitchen. Watch the cook this time.', anchor: 'floor_drain', radius: 0.35, region: 'ramen_kitchen' },
+    { id: M07.find, type: 'scripted', text: "Find Kobu: follow his squeaks", hint: 'Listen: the squeaks come from where he is', tip: 'Stand still and listen. The squeaks get louder the closer you are.', marker: 'kobu_trap', region: 'ramen_kitchen', after: [M07.pipe] },
+    { id: M07.free, type: 'scripted', text: "Free Kobu: chew the trap's paper while the cook's back is turned", hint: 'Hold {gnaw} at the edge of the trap', tip: 'Chew only while the cook has his back turned. Stop when he turns.', marker: 'kobu_trap', region: 'ramen_kitchen', after: [M07.find] },
+    { id: M07.cage, type: 'scripted', text: "Chew through the cage trap's string at its back end", hint: 'Stay out of the open door. Hold {gnaw} at the string', tip: 'Do not stand in the open door. Chew the string from the back.', marker: 'm07_string', region: 'ramen_kitchen', after: [M07.free] },
+    { id: M07.drain, type: 'reach', text: 'Take Kobu down the drain', hint: 'Walk, do not sneak: he freezes when you sneak', tip: 'Kobu follows close but he panics easily. Do not rush the little one.', anchor: 'a_pipe_out', radius: 0.5, region: 'den', after: [M07.cage] },
+    { id: M07.home, type: 'scripted', text: 'Bring Kobu home to the nest', hint: 'Go through the drawer slot', tip: 'Through the drawer slot with Kobu behind you. Then I get some quiet.', marker: 'spawn_nest', region: 'den', after: [M07.drain] },
     // P4-074: the homecoming scene at the nest (Miso and Ginko wait there, `cast`; Miso hugs Kobu).
     { id: M07.end, type: 'cutscene', text: 'Watch Obaa Miso welcome Kobu home', cutscene: HOME_CUTSCENE, region: 'den', after: [M07.home] },
   ],

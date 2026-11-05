@@ -51,10 +51,10 @@ export const M40_MISSION: MissionDef = {
   // P4-050: phase 2's grunts are spawned by the brain at run time: meshed with the storm drains' load.
   runtimeActors: { [DRAINS_ID]: { rivals: [{ kind: 'grunt' }] } },
   objectives: [
-    { id: M40.enter, type: 'reach', text: 'Go down a ramp to the low ring and face Gonzo', hint: 'Walk round the walkway to the north east ramp, then down it', anchor: 'arena_face', radius: 0.6, region: DRAINS_ID },
-    { id: M40.phase1, type: 'scripted', text: 'Fight Gonzo: bait his charge into a wall, then bite him', hint: 'Press {dodge} to roll off his red line. Bite with {attack} while he is stunned', region: DRAINS_ID, after: [M40.enter] },
-    { id: M40.phase2, type: 'scripted', text: 'Turn valve A to flood the low ring before the grunts come down', hint: 'Hold {interact} at valve A. Roll out of the junk’s shadow with {dodge}', marker: 'valve_a', region: DRAINS_ID, after: [M40.phase1] },
-    { id: M40.phase3, type: 'scripted', text: "Turn valve B, then block his bite in the current's lane", hint: 'Hold {block} as his bite flashes red. Hold {interact} at valve B while he reels', marker: 'valve_b', region: DRAINS_ID, after: [M40.phase2] },
+    { id: M40.enter, type: 'reach', text: 'Go down a ramp to face Gonzo', hint: 'Walk round the walkway to the north east ramp, then down it', tip: 'Take the north east ramp slowly. He will see you, so let him.', anchor: 'arena_face', radius: 0.6, region: DRAINS_ID },
+    { id: M40.phase1, type: 'scripted', text: 'Fight Gonzo', hint: 'Press {dodge} to roll off his red line into a wall. Bite with {attack} when he is stunned', tip: 'He charges down a red line. Step out of it and let the wall do the hitting.', region: DRAINS_ID, after: [M40.enter] },
+    { id: M40.phase2, type: 'scripted', text: 'Turn valve A, flood the low ring', hint: 'Hold {interact} at valve A. Roll out of the junk’s shadow with {dodge}', tip: 'The valve takes time. Hold it while the grunts are far, then roll, then hold again.', marker: 'valve_a', region: DRAINS_ID, after: [M40.phase1] },
+    { id: M40.phase3, type: 'scripted', text: 'Turn valve B and block his bite', hint: 'Hold {block} as his bite flashes red. Hold {interact} at valve B while he reels', tip: 'Block when his bite flashes red. He leaves a gap after, so take the valve then.', marker: 'valve_b', region: DRAINS_ID, after: [M40.phase2] },
     { id: M40.end, type: 'cutscene', text: 'Watch Gonzo fall', cutscene: FINALE_CUTSCENE, region: DRAINS_ID, after: [M40.phase3] },
   ],
   checkpoints: [

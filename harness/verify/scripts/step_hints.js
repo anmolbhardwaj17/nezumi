@@ -136,7 +136,7 @@ try {
   await S.waitSim(1);
   const m27 = D.mission('state').objective;
   note(`M27: "${m27.text}" reads "${tracker().text}"`);
-  if (tracker().text !== 'Follow Mori down the alley to the street') return fail(`M27 card: "${tracker().text}"`);
+  if (tracker().text !== 'Follow Mori down the alley') return fail(`M27 card: "${tracker().text}"`);
   await clearShot('step_hints_m27_goal');
   await start('M07', 1, 'ramen_kitchen');
   await S.waitSim(12);

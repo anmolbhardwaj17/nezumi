@@ -2227,3 +2227,15 @@ While a hold on a wheel runs, the player draws the body at the clip's turn spot 
 - Decision: Off hides step hints, tips, place hints and one time hints; the "Do either first" line stays, like the step number. Why: Off means a clean card, and that line says how two steps relate, not how to do them.
 - Decision: settings stay at version 5. Why: a missing `access.hints` loads Smart.
 
+## 2026-11-06 P6-004 Results that celebrate (builder)
+- Decision: the wardrobe has no renderer of its own (it turns the real Haru in the den), so the results card gets a small canvas with its own WebGL context and a fresh `RatModel`. Why: the scene behind the card is pinned and Haru may be anywhere or out of frame. It lives only while the card shows.
+- Decision: cards stand beside the panel, not in front of it, and replace the New rank and Unlocked rows. Why: nothing modal can sit between the player and Next; `results.unlocked` stays for scripts.
+- Decision: confirm or cancel during the reveal skips and is used up, the next press acts; a click on a row acts at once. Why: a masher should not leap past the unlock, a deliberate click should never wait.
+- Decision: under `?debug` the screen comes up final and silent unless a script asks for the reveal. Why: 55 scripts read this screen and none may be delayed; the rule from the brief. `results_celebrate` runs the real path.
+- Decision: no For S line on a mission with no optional goal. Why: `gradeRun` cannot give S there, so the line would promise nothing. Seen with the goal missed says both, unless the goal is the never detected kind.
+- Decision: all cosmetics of a run share one card and one Haru. Why: M04 gives two in two slots.
+- Decision: head and neck items sway around a three quarter view, only body items turn all the way. Why: a full turn puts the body between the camera and the head.
+- Decision: Tetsu's rank lines live in items.json `ranks[].line`, text only for now. Why: the card is short; a voice line can come with the voice pass.
+
+
+- 2026-11-06 P6-052: Goal lines of every Chapter 2+ step now fit 36 characters (as shown in Smart: the text before the first ': ' or '. ' when the step has a hint). Where a dialogue instruction line names an action (`lines.test.ts` checks the full step text, not the hint), the action stays in the text after the ': ' (M17 lose, M22 shade, bridge and ball). Method details moved into hints. Tips added to every playable step of M01 to M41 except the flashbacks M24 and M28 (Ginko is not in that era: they need a `speaker` field on the tip, Tetsu as narrator, before tips can be written). Tips said by Ginko off screen.

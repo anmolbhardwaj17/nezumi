@@ -49,13 +49,13 @@ export const M24_MISSION: MissionDef = {
   // P4-050: the kitten in its basket is spawned as the alley is entered: meshed and compiled with the alley's load.
   runtimeActors: { back_alley: { cats: ['kit_shiro'] } },
   objectives: [
-    { id: M24.climb, type: 'reach', text: 'Climb the cord up onto the counter. Keep out of the old cook’s sight', hint: 'Wait for his back. Push into the cord to climb', anchor: 'counter_edge', radius: 0.3, region: 'ramen_kitchen' },
-    { id: M24.fishcake, type: 'collect', text: 'Steal the fish cake from the old cook’s board on the far counter', hint: 'Go along the counter, the shelf and the stove’s back shelf. Sneak on the steel', item: FISH_CAKE.itemId, region: 'ramen_kitchen', after: [M24.climb] },
-    { id: M24.door, type: 'reach', text: 'Carry it out through the gap under the back door', hint: 'Drop down by the fridge, then go along the east wall', anchor: 'kitchen_back_door', radius: 0.6, region: 'back_alley', after: [M24.fishcake] },
-    { id: M24.feed, type: 'deliver', text: 'Give the fish cake to the kitten in the basket', at: BASKET_FEED, item: FISH_CAKE.prop, marker: 'kitten_basket', region: 'back_alley', after: [M24.door] },
-    { id: M24.follow, type: 'scripted', text: 'Lead the kitten up the alley to the stairs. Walk: it cannot keep up with a run', hint: 'Listen for its bell: it rings on every step', marker: 'm24_stairs', region: 'back_alley', after: [M24.feed] },
-    { id: M24.hide, type: 'scripted', text: 'Hide with the kitten under the stairs until the cook goes back in', hint: 'Stand close first: it hides with you from within a metre', marker: 'm24_stairs', region: 'back_alley', after: [M24.follow] },
-    { id: M24.sleep, type: 'scripted', text: 'Take the kitten home to the back door and stay with it', hint: 'Hop up onto the stoop and stand still', marker: 'kitchen_back_door', region: 'back_alley', after: [M24.hide] },
+    { id: M24.climb, type: 'reach', text: 'Climb the cord onto the counter', hint: 'Wait for the old cook’s back. Push into the cord to climb', anchor: 'counter_edge', radius: 0.3, region: 'ramen_kitchen' },
+    { id: M24.fishcake, type: 'collect', text: 'Steal the fish cake', hint: 'Cross the counter, shelf and stove’s back shelf to the far board. Sneak on the steel', item: FISH_CAKE.itemId, region: 'ramen_kitchen', after: [M24.climb] },
+    { id: M24.door, type: 'reach', text: 'Carry it out under the back door', hint: 'Drop down by the fridge, then go along the east wall', anchor: 'kitchen_back_door', radius: 0.6, region: 'back_alley', after: [M24.fishcake] },
+    { id: M24.feed, type: 'deliver', text: 'Give the fish cake to the kitten', at: BASKET_FEED, item: FISH_CAKE.prop, marker: 'kitten_basket', region: 'back_alley', after: [M24.door] },
+    { id: M24.follow, type: 'scripted', text: 'Lead the kitten to the stairs', hint: 'Walk: it cannot keep up with a run. Listen for its bell on every step', marker: 'm24_stairs', region: 'back_alley', after: [M24.feed] },
+    { id: M24.hide, type: 'scripted', text: 'Hide under the stairs together', hint: 'Stand close first: it hides with you from within a metre. Wait till the cook goes in', marker: 'm24_stairs', region: 'back_alley', after: [M24.follow] },
+    { id: M24.sleep, type: 'scripted', text: 'Take the kitten to the back door', hint: 'Hop up onto the stoop and stand still with it', marker: 'kitchen_back_door', region: 'back_alley', after: [M24.hide] },
     { id: M24.end, type: 'talk', text: 'Listen to Tetsu', dialogue: FINALE_ID, auto: true, region: 'back_alley', after: [M24.sleep] },
     // Moved in from M25: the den scene in the present (the cutscene loads the den; a skip still completes it).
     { id: M24.broth, type: 'cutscene', text: 'Watch Miso brew the Inari broth', cutscene: BROTH_CUTSCENE, region: 'back_alley', after: [M24.end] },

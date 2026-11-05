@@ -50,13 +50,13 @@ export const M23_MISSION: MissionDef = {
   // P4-050: the white cat appears on the fox statue mid run: meshed and compiled with the shrine's load.
   runtimeActors: { [SHRINE_ID]: { cats: ['shiro'] } },
   objectives: [
-    { id: M23.gate, type: 'reach', text: 'Climb the stone steps and follow the stone path to the torii tunnel', hint: 'Stay on the stone and keep quiet: the priest is sweeping', anchor: MOUTH, radius: MOUTH_RADIUS, region: SHRINE_ID },
-    { id: M23.tunnel, type: 'scripted', text: 'Go through the torii tunnel: slabs, torii bases, the lantern, the crossbeams', hint: 'Keep off the gravel. Hold {sneak} on the slabs', marker: 'torii_tunnel_end', region: SHRINE_ID, after: [M23.gate] },
-    { id: M23.capsule, type: 'scripted', text: 'Take the capsule from the offering table', hint: 'Walk the ema rack’s rail, then drop onto the table', marker: 'offering_table', region: SHRINE_ID, after: [M23.tunnel] },
-    { id: M23.home, type: 'scripted', text: 'Take it home the way you came: back through the tunnel', hint: 'Drop off the table onto the stone path, then go west along the slabs', marker: CHASE, region: SHRINE_ID, after: [M23.capsule] },
-    { id: M23.escape, type: 'scripted', text: 'Escape the white cat: up a pole or onto a rope where he cannot follow', hint: '{throw} a pepper pellet at his face. He waits where you are going', marker: 'roof_eaves', region: SHRINE_ID, after: [M23.home] },
-    { id: M23.eaves, type: 'reach', text: 'Climb up onto the hall’s eave', hint: 'Walk the lantern string and climb the straw rope, or climb the rain chain', anchor: 'roof_eaves', radius: 0.65, region: SHRINE_ID, after: [M23.escape] },
-    { id: M23.cable, type: 'reach', text: 'Climb the old cable to the rooftops', hint: 'Go north along the eave, then walk the cable', anchor: ANTENNA, radius: 0.6, region: ROOFTOPS_ID, after: [M23.eaves] },
+    { id: M23.gate, type: 'reach', text: 'Follow the stone path to the torii', hint: 'Climb the steps, stay on the stone and keep quiet: the priest is sweeping', tip: 'Stone is quiet, gravel is not. Stay on the path and let the priest sweep.', anchor: MOUTH, radius: MOUTH_RADIUS, region: SHRINE_ID },
+    { id: M23.tunnel, type: 'scripted', text: 'Go through the torii tunnel', hint: 'Hold {sneak} on the slabs. Hop torii bases, lantern and crossbeams. Keep off the gravel', tip: 'Sneak on the slabs. Gravel is loud and the priest has good ears.', marker: 'torii_tunnel_end', region: SHRINE_ID, after: [M23.gate] },
+    { id: M23.capsule, type: 'scripted', text: 'Take the capsule from the table', hint: 'Walk the ema rack’s rail, then drop onto the table', tip: 'Rail first, then drop. Land soft, grab quick, and skip the ceremony.', marker: 'offering_table', region: SHRINE_ID, after: [M23.tunnel] },
+    { id: M23.home, type: 'scripted', text: 'Take it home through the tunnel', hint: 'Drop off the table onto the stone path, then go west along the slabs', tip: 'Same way back, only faster. The cat was not in the tunnel before. Yet.', marker: CHASE, region: SHRINE_ID, after: [M23.capsule] },
+    { id: M23.escape, type: 'scripted', text: 'Escape the white cat', hint: 'Climb a pole or rope: he cannot follow. {throw} a pepper pellet at his face', tip: 'He is faster on the flat. Pepper his face, then pick a pole and climb.', marker: 'roof_eaves', region: SHRINE_ID, after: [M23.home] },
+    { id: M23.eaves, type: 'reach', text: 'Climb up onto the hall’s eave', hint: 'Walk the lantern string and climb the straw rope, or climb the rain chain', tip: 'Lantern string is quick, the rain chain is safe. Take what suits your nerves.', anchor: 'roof_eaves', radius: 0.65, region: SHRINE_ID, after: [M23.escape] },
+    { id: M23.cable, type: 'reach', text: 'Climb the cable to the rooftops', hint: 'Go north along the eave, then walk the cable', tip: 'Along the eave, then the cable. Walk it like a rat who has had a long night.', anchor: ANTENNA, radius: 0.6, region: ROOFTOPS_ID, after: [M23.eaves] },
     { id: M23.end, type: 'talk', text: 'Listen to Ginko and Denki', dialogue: FINALE_ID, auto: true, region: ROOFTOPS_ID, after: [M23.cable] },
   ],
   checkpoints: [

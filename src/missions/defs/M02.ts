@@ -36,13 +36,13 @@ export const M02_MISSION: MissionDef = {
   variant: { time: 'night', weather: 'rain', era: 'present' },
   objectives: [
     // P2-076 attempt 2: done on arrival at the kitchen's floor drain (the connector's far end), not at the den's pipe mouth.
-    { id: M02.pipe, type: 'reach', text: 'Climb the pipe up to the ramen kitchen', anchor: 'floor_drain', radius: 0.35, region: 'ramen_kitchen' },
-    { id: M02.shadow, type: 'reach', text: 'Sneak past the night cook to the sink counter', anchor: 'shade_a', radius: 0.3, region: 'ramen_kitchen', after: [M02.pipe] },
-    { id: M02.scraps, type: 'deliver', text: 'Carry the scraps to the floor drain, one at a time', at: DRAIN_DROP, count: 2, marker: 'floor_drain', region: 'ramen_kitchen', after: [M02.shadow] },
-    { id: M02.lid, type: 'scripted', text: 'Stay out of the cook\'s sight', region: 'ramen_kitchen', after: [M02.scraps] },
-    { id: M02.hide, type: 'scripted', text: 'Stay hidden until the cook gives up', marker: 'under_fridge', region: 'ramen_kitchen', after: [M02.lid] },
-    { id: M02.last, type: 'deliver', text: 'Carry the last scrap to the floor drain', at: DRAIN_DROP, marker: 'floor_drain', region: 'ramen_kitchen', after: [M02.hide] },
-    { id: M02.drop, type: 'reach', text: 'Drop down the drain to the den pantry', anchor: 'pantry', radius: 0.3, region: 'den', after: [M02.last] },
+    { id: M02.pipe, type: 'reach', text: 'Climb the pipe up to the ramen kitchen', tip: 'The pipe is steady. Climb it, and try not to look at the cook.', anchor: 'floor_drain', radius: 0.35, region: 'ramen_kitchen' },
+    { id: M02.shadow, type: 'reach', text: 'Sneak past the night cook to the sink counter', tip: 'Wait until his back is turned, then run to the sink counter.', anchor: 'shade_a', radius: 0.3, region: 'ramen_kitchen', after: [M02.pipe] },
+    { id: M02.scraps, type: 'deliver', text: 'Carry the scraps to the floor drain, one at a time', tip: 'One scrap at a time to the drain. Two is greedy, and greedy gets caught.', at: DRAIN_DROP, count: 2, marker: 'floor_drain', region: 'ramen_kitchen', after: [M02.shadow] },
+    { id: M02.lid, type: 'scripted', text: 'Stay out of the cook\'s sight', tip: 'Stay low behind the lid until he looks elsewhere.', region: 'ramen_kitchen', after: [M02.scraps] },
+    { id: M02.hide, type: 'scripted', text: 'Stay hidden until the cook gives up', tip: 'Stay hidden until he gives up. Move now and you start over.', marker: 'under_fridge', region: 'ramen_kitchen', after: [M02.lid] },
+    { id: M02.last, type: 'deliver', text: 'Carry the last scrap to the floor drain', tip: 'Last scrap. Same drain, same care. Do not celebrate yet.', at: DRAIN_DROP, marker: 'floor_drain', region: 'ramen_kitchen', after: [M02.hide] },
+    { id: M02.drop, type: 'reach', text: 'Drop down the drain to the den pantry', tip: 'Down the drain. The pantry is below, and Miso is probably waiting.', anchor: 'pantry', radius: 0.3, region: 'den', after: [M02.last] },
     { id: M02.end, type: 'talk', text: 'Listen to Miso', dialogue: 'M02_end', auto: true, region: 'den', after: [M02.drop] },
   ],
   checkpoints: [

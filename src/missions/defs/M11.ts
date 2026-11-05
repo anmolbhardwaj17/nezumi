@@ -43,19 +43,20 @@ export const M11_MISSION: MissionDef = {
   start: { region: 'shotengai', anchor: 'pachinko_front' },
   variant: { time: 'night', weather: 'clear', era: 'present' },
   objectives: [
-    { id: M11.doors, type: 'reach', text: 'Slip in under the automatic doors behind a customer', hint: 'Wait by them: they open for people, not for rats', anchor: 'entrance', radius: 0.5, region: 'pachinko' },
+    { id: M11.doors, type: 'reach', text: 'Slip in under the automatic doors behind a customer', hint: 'Wait by them: they open for people, not for rats', tip: 'Doors open for customers, not rats. Slip in right behind one.', anchor: 'entrance', radius: 0.5, region: 'pachinko' },
     {
       id: M11.rows,
       type: 'reach',
       // P4-061: the step ends on island B's steel top (b_top), past the chimney: the text says where and the move.
       text: 'Climb to the top of island B: into its service gap, then wall kick up the chimney',
       hint: 'Jump, then press {jump} again near the wall. Keep pressing {jump} to zigzag up',
+      tip: 'Do not look down. Jump again just as you touch the wall.',
       anchor: 'b_top',
       radius: 0.5,
       region: 'pachinko',
       after: [M11.doors],
     },
-    { id: M11.duct, type: 'reach', text: 'Climb the pipe at the row end into the ceiling duct', anchor: 'ceiling_duct', radius: 0.35, region: 'pachinko', after: [M11.rows] },
+    { id: M11.duct, type: 'reach', text: 'Climb the pipe at the row end into the ceiling duct', tip: 'Pipe up to the duct. It is a tight crawl, but quiet.', anchor: 'ceiling_duct', radius: 0.35, region: 'pachinko', after: [M11.rows] },
     {
       // P5-075 (Anmol: "it shows you have to go down, but there is nothing like that"): inside the duct the box step's marker
       // sat under the duct's floor. This step points along the duct to its lit open end, where the drop is.
@@ -63,6 +64,7 @@ export const M11_MISSION: MissionDef = {
       type: 'reach',
       text: 'Crawl to the end of the duct. Drop into the staff room',
       hint: 'Walk off the lit end onto the steel cabinet below',
+      tip: 'The duct drops you in the staff room. Look before you leap, and aim for the cabinet.',
       anchor: 'duct_end',
       radius: 0.3,
       region: 'pachinko',
@@ -75,11 +77,12 @@ export const M11_MISSION: MissionDef = {
       // P5-074: the rule in one line (the watch meter by the tracker shows his eyes and why they came up). P5-075: the sneak
       // key as a glyph, like the drop's.
       hint: 'Wait till his head is down. Hold {sneak} to the box, then press {interact}',
+      tip: 'Wait for his head to go down. Sneak to the box, drop the capsule, leave.',
       marker: 'staff_desk',
       region: 'pachinko',
       after: [M11.crawl],
     },
-    { id: M11.exit, type: 'reach', text: 'Leave by the back exit, past the corridor camera', hint: 'Time its sweep, or bite through its cable', anchor: 'back_exit', radius: 0.45, region: 'pachinko', after: [M11.box] },
+    { id: M11.exit, type: 'reach', text: 'Leave by the back exit, past the corridor camera', hint: 'Time its sweep, or bite through its cable', tip: 'The camera sweeps. Time it, or ask your teeth to bite its cable.', anchor: 'back_exit', radius: 0.45, region: 'pachinko', after: [M11.box] },
     { id: M11.end, type: 'talk', text: 'Listen to Ginko', dialogue: FINALE_ID, auto: true, region: 'pachinko', after: [M11.exit] },
   ],
   checkpoints: [

@@ -51,11 +51,11 @@ export const M30_MISSION: MissionDef = {
   runtimeActors: { [ROOFTOPS_ID]: { cats: ['shiro'] } },
   objectives: [
     { id: M30.karasu, type: 'talk', text: 'Listen to Karasu', dialogue: KARASU_TALK, auto: true, region: ROOFTOPS_ID },
-    { id: M30.cross, type: 'reach', text: 'Sneak over the cable bridge, then over the board to roof D', hint: 'Walk slow on the wire. Wait out the gusts', anchor: 'm30_d_entry', radius: 0.7, region: ROOFTOPS_ID, after: [M30.karasu] },
-    { id: M30.tanks, type: 'scripted', text: 'Get past the water tanks into the laundry maze', hint: 'Press {dodge} when he wiggles: he leaps next', marker: MAZE_GATE, region: ROOFTOPS_ID, after: [M30.cross] },
-    { id: M30.maze, type: 'scripted', text: 'Break his line of sight in the laundry maze until he loses you', hint: 'Slip under the sheets. Keep moving away from him', region: ROOFTOPS_ID, after: [M30.tanks] },
-    { id: M30.sign, type: 'reach', text: "Climb the catwalk's leg and the sign's wire onto the neon sign", hint: 'Climb the leg at the catwalk’s west end', anchor: SIGN_TOP, radius: 0.35, region: ROOFTOPS_ID, after: [M30.maze] },
-    { id: M30.lure, type: 'scripted', text: 'Wait on the sign until he is under it, then bite through its stay', hint: 'Hold {gnaw} at the clamp once he is in the bay', region: ROOFTOPS_ID, after: [M30.sign] },
+    { id: M30.cross, type: 'reach', text: 'Sneak over the bridge to roof D', hint: 'Walk slow on the wire. Wait out the gusts', tip: 'Bridge first. Walk slow on the wire, and do not jump in a gust.', anchor: 'm30_d_entry', radius: 0.7, region: ROOFTOPS_ID, after: [M30.karasu] },
+    { id: M30.tanks, type: 'scripted', text: 'Get past the water tanks', hint: 'Press {dodge} when he wiggles: he leaps next', tip: 'He wiggles before he leaps. Dodge sideways on the wiggle, not after.', marker: MAZE_GATE, region: ROOFTOPS_ID, after: [M30.cross] },
+    { id: M30.maze, type: 'scripted', text: 'Break his line of sight', hint: 'Slip under the sheets in the laundry maze. Keep moving away until he loses you', tip: 'Sheets block his eyes. Slip under one, change direction, repeat until he gives up.', region: ROOFTOPS_ID, after: [M30.tanks] },
+    { id: M30.sign, type: 'reach', text: 'Climb onto the neon sign', hint: 'Climb the leg at the catwalk’s west end, then the sign’s wire', tip: 'Catwalk leg first, sign wire second. Do not look down, he is not worth the dizziness.', anchor: SIGN_TOP, radius: 0.35, region: ROOFTOPS_ID, after: [M30.maze] },
+    { id: M30.lure, type: 'scripted', text: 'Wait on the sign, then bite', hint: 'Bite through the sign’s stay: hold {gnaw} at the clamp once he is in the bay', tip: 'Patience. Let him walk under the sign, then hold the bite until the stay gives.', region: ROOFTOPS_ID, after: [M30.sign] },
     // P4-035: the Chapter 3 finale cutscene (the trap, the pin, the message, Haru alone); its chapter cards come after the results.
     { id: M30.end, type: 'cutscene', text: 'Watch the white cat fall', cutscene: FINALE_CUTSCENE, region: ROOFTOPS_ID, after: [M30.lure] },
   ],

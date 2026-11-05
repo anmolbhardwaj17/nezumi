@@ -19,12 +19,12 @@ export const M01_MISSION: MissionDef = {
   start: { region: 'den', anchor: 'spawn_nest' },
   variant: { time: 'night', weather: 'rain', era: 'present' },
   objectives: [
-    { id: M01.move, type: 'reach', text: 'Look around, then walk to the chopstick ladder', hint: '{look} Look around  ·  {move} Walk', anchor: 'a_ladder', radius: 0.35, region: 'den' },
-    { id: M01.climb, type: 'reach', text: 'Climb to the shrine: up the chopsticks, or jump, jump again in the air and grab the edge', hint: 'Walk into them, or {jump} twice', anchor: 'shrine', radius: 0.3, region: 'den', after: [M01.move] },
+    { id: M01.move, type: 'reach', text: 'Look around, then walk to the chopstick ladder', hint: '{look} Look around  ·  {move} Walk', tip: 'Look around first, Haru. It is free and it saves you later.', anchor: 'a_ladder', radius: 0.35, region: 'den' },
+    { id: M01.climb, type: 'reach', text: 'Climb to the shrine: up the chopsticks, or jump, jump again in the air and grab the edge', hint: 'Walk into them, or {jump} twice', tip: 'Chopsticks are a ladder. Walk into them. Or jump twice, if you want to show off.', anchor: 'shrine', radius: 0.3, region: 'den', after: [M01.move] },
     // P4-059: done by the crawl itself (the script hears the squeeze out of the slot's east mouth), not by a place.
-    { id: M01.squeeze, type: 'scripted', text: 'Drop off the dais (keep moving to roll), then squeeze through the matchbox drawer', hint: '{move} Push into the slot', marker: 'a_chest_east', region: 'den', after: [M01.climb] },
-    { id: M01.pipe, type: 'reach', text: 'Walk onto the wet pipe and balance across, sprint if you dare, before the drip floods it', hint: 'Push the stick along the pipe  ·  {sprint} Sprint', anchor: 'a_bridge_east', radius: 0.35, region: 'den', after: [M01.squeeze] },
-    { id: M01.pups, type: 'reach', text: 'Rear up to spot the pups, then sneak past them to Ginko at the hatch (cloth is quiet)', hint: '{rear} Rear up  ·  Hold {sneak} to sneak', anchor: 'hatch', radius: 0.35, region: 'den', after: [M01.pipe] },
+    { id: M01.squeeze, type: 'scripted', text: 'Drop off the dais (keep moving to roll), then squeeze through the matchbox drawer', hint: '{move} Push into the slot', tip: 'The drawer is a gap in the box. Walk straight at the slot and keep moving.', marker: 'a_chest_east', region: 'den', after: [M01.climb] },
+    { id: M01.pipe, type: 'reach', text: 'Walk onto the wet pipe and balance across, sprint if you dare, before the drip floods it', hint: 'Push the stick along the pipe  ·  {sprint} Sprint', tip: 'Steady feet on the wet pipe. If the drip is close, sprint, but not before.', anchor: 'a_bridge_east', radius: 0.35, region: 'den', after: [M01.squeeze] },
+    { id: M01.pups, type: 'reach', text: 'Rear up to spot the pups, then sneak past them to Ginko at the hatch (cloth is quiet)', hint: '{rear} Rear up  ·  Hold {sneak} to sneak', tip: 'Pups are light sleepers. Cloth is quiet, tile is loud. Pick cloth.', anchor: 'hatch', radius: 0.35, region: 'den', after: [M01.pipe] },
     { id: M01.end, type: 'talk', text: 'Listen to Ginko', dialogue: FINALE_ID, auto: true, region: 'den', after: [M01.pups] },
   ],
   checkpoints: [

@@ -37,12 +37,12 @@ export const M04_MISSION: MissionDef = {
   start: { region: 'den', anchor: 'hatch' },
   variant: { time: 'night', weather: 'rain', era: 'present' },
   objectives: [
-    { id: M04.pipe, type: 'reach', text: 'Sneak past the pups to the kitchen pipe and climb up to the ramen kitchen', hint: 'Hold {sneak} to sneak', anchor: 'floor_drain', radius: 0.35, region: 'ramen_kitchen' },
-    { id: M04.capsule, type: 'collect', text: 'Pick up the capsule by the drain', hint: 'Press {interact} to pick it up', item: CAPSULE.itemId, region: 'ramen_kitchen', after: [M04.pipe] },
-    { id: M04.noren, type: 'reach', text: 'Carry it out under the noren into the arcade', anchor: 'ramen_noren', radius: 0.5, region: 'shotengai', after: [M04.capsule] },
-    { id: M04.row, type: 'reach', text: 'Get past the vending row to the tobacconist, unseen', anchor: 'drop_tobacco_machine', radius: 0.9, region: 'shotengai', after: [M04.noren] },
-    { id: M04.drop, type: 'deliver', text: "Drop the capsule in the tobacco machine's coin return", at: DROP_ID, item: CAPSULE.id, marker: 'drop_tobacco_machine', region: 'shotengai', after: [M04.row] },
-    { id: M04.back, type: 'reach', text: 'Go back to the ramen noren, any route', anchor: 'ramen_noren', radius: 0.45, region: 'shotengai', after: [M04.drop] },
+    { id: M04.pipe, type: 'reach', text: 'Sneak past the pups to the kitchen pipe and climb up to the ramen kitchen', hint: 'Hold {sneak} to sneak', tip: 'Pups sleep light. Hold sneak and walk past them.', anchor: 'floor_drain', radius: 0.35, region: 'ramen_kitchen' },
+    { id: M04.capsule, type: 'collect', text: 'Pick up the capsule by the drain', hint: 'Press {interact} to pick it up', tip: 'The capsule is by the drain. Walk up and take it, quickly.', item: CAPSULE.itemId, region: 'ramen_kitchen', after: [M04.pipe] },
+    { id: M04.noren, type: 'reach', text: 'Carry it out under the noren into the arcade', tip: 'Duck under the noren. A cook is looking at his pot, not at the floor.', anchor: 'ramen_noren', radius: 0.5, region: 'shotengai', after: [M04.capsule] },
+    { id: M04.row, type: 'reach', text: 'Get past the vending row to the tobacconist, unseen', tip: 'Tile is loud. Cardboard is your friend. Keep behind the vending row.', anchor: 'drop_tobacco_machine', radius: 0.9, region: 'shotengai', after: [M04.noren] },
+    { id: M04.drop, type: 'deliver', text: "Drop the capsule in the tobacco machine's coin return", tip: 'The coin return is the little slot. Drop it in and leave.', at: DROP_ID, item: CAPSULE.id, marker: 'drop_tobacco_machine', region: 'shotengai', after: [M04.row] },
+    { id: M04.back, type: 'reach', text: 'Go back to the ramen noren, any route', tip: 'Any route home works. Pick the one with the fewest humans.', anchor: 'ramen_noren', radius: 0.45, region: 'shotengai', after: [M04.drop] },
     { id: M04.end, type: 'talk', text: 'Listen to Ginko', dialogue: 'M04_end', auto: true, region: 'shotengai', after: [M04.back] },
   ],
   checkpoints: [
