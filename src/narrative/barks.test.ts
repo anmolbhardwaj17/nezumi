@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { EventBus, type GameEvents } from '../core/events';
 import type { DialogueDef } from './dialogue';
-import { BARK_STATES, BarkSystem, CROW_BARK_GAP, ESCORT_FALLBACK_BARKS, FALLBACK_BARKS, barkChapterOf, barkId, barkIdsFor, barkStateFor, crowBarkState, escortBarkId } from './barks';
+import { BARK_STATES, BarkSystem, CROW_BARK_GAP, ESCORT_FALLBACK_BARKS, FALLBACK_BARKS, barkChapterOf, barkId, barkIdsFor, barkStateFor, crowBarkState, escortBarkId, escortBarkTakeIds, rotateTake } from './barks';
+import m41 from '../data/dialogue/M41.json';
+import { ESCORT_BARKS } from '../actors/ai/follower';
 import ch3 from '../data/dialogue/CH3.json';
 import ch2 from '../data/dialogue/CH2.json';
 import m07 from '../data/dialogue/M07.json';
@@ -129,6 +131,74 @@ describe('escort barks (P2-029)', () => {
     await tick();
     expect(r.barks.fallbacks).toEqual(['M99_bark_kobu_follow']);
     expect(r.registered.get('M99_bark_kobu_follow')?.lines[0]?.text).toBe(ESCORT_FALLBACK_BARKS['follow']);
+  });
+
+  it('P6-043: the numbered takes rotate in file order, one step per bark said', async () => {
+    expect(escortBarkTakeIds('M41_bark_kobu_rain')).toEqual(['M41_bark_kobu_rain', 'M41_bark_kobu_rain_2', 'M41_bark_kobu_rain_3', 'M41_bark_kobu_rain_4']);
+    expect(rotateTake(['a', 'b', 'c'], 0)).toBe('a');
+    expect(rotateTake(['a', 'b', 'c'], 4)).toBe('b');
+    expect(rotateTake([], 2)).toBeNull();
+    const r = rig(defsFromFile(m41));
+    const say = async (state: string): Promise<void> => {
+      r.bus.emit('escort:bark', { id: 'kobu', who: 'kobu', state, prefix: 'M41' });
+      await tick();
+      r.barks.step();
+      await tick();
+    };
+    for (let i = 0; i < 4; i++) await say('rain');
+    await say('happy');
+    expect(r.played).toEqual(['M41_bark_kobu_rain', 'M41_bark_kobu_rain_2', 'M41_bark_kobu_rain_3', 'M41_bark_kobu_rain', 'M41_bark_kobu_happy']);
+    expect(r.barks.fallbacks).toEqual([]);
+  });
+
+  it('P6-043: a bark dropped under a story line says the same take next time', async () => {
+    const r = rig([...defsFromFile(m41), { id: 'M41_story', lines: [{ speaker: 'ginko', text: 'x' }] }]);
+    r.queue.say('M41_story');
+    r.bus.emit('escort:bark', { id: 'kobu', who: 'kobu', state: 'freeze', prefix: 'M41' });
+    await tick();
+    r.barks.step();
+    await tick();
+    expect(r.played).toEqual(['M41_story']);
+    r.bus.emit('escort:bark', { id: 'kobu', who: 'kobu', state: 'freeze', prefix: 'M41' });
+    await tick();
+    r.barks.step();
+    await tick();
+    expect(r.played).toEqual(['M41_story', 'M41_bark_kobu_freeze']);
+  });
+
+  it('P6-043: escort barks reach the queue in the order raised (caught up raised on the happy bark replaces it)', async () => {
+    const r = rig(defsFromFile(m41));
+    r.bus.on('escort:bark', (e) => {
+      if (e.state === 'happy') r.bus.emit('escort:bark', { id: 'kobu', who: 'kobu', state: 'caught_up', prefix: 'M41' });
+    });
+    r.bus.emit('escort:bark', { id: 'kobu', who: 'kobu', state: 'happy', prefix: 'M41' });
+    await tick();
+    r.barks.step();
+    await tick();
+    expect(r.played).toEqual(['M41_bark_kobu_caught_up']);
+  });
+
+  it("P6-043: M07's single takes still play each time (no numbered takes)", async () => {
+    const r = rig(defsFromFile(m07));
+    for (let i = 0; i < 3; i++) {
+      r.bus.emit('escort:bark', { id: 'kobu', who: 'kobu', state: 'freeze', prefix: 'M07' });
+      await tick();
+      r.barks.step();
+      await tick();
+    }
+    expect(r.played).toEqual(['M07_bark_kobu_freeze', 'M07_bark_kobu_freeze', 'M07_bark_kobu_freeze']);
+  });
+
+  it('P6-043: the M41 file has a Kobu bark for every escort state, and its takes are numbered from 2 with no gap', () => {
+    const ids = new Set(defsFromFile(m41).map((d) => d.id));
+    for (const s of ESCORT_BARKS) expect(ids.has(escortBarkId('M41', 'kobu', s)), s).toBe(true);
+    for (const id of ids) {
+      const m = /^(M41_bark_kobu_[a-z_]+?)_(\d+)$/.exec(id);
+      if (!m) continue;
+      const n = Number(m[2]);
+      expect(ids.has(n === 2 ? (m[1] as string) : `${m[1]}_${n - 1}`), id).toBe(true);
+      expect(n).toBeLessThanOrEqual(escortBarkTakeIds('x').length);
+    }
   });
 
   it('the M07 file has a Kobu bark for every escort state the follower says', () => {

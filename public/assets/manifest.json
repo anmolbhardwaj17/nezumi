@@ -3975,6 +3975,98 @@
       "kind": "decal",
       "quality": 85,
       "ingestedAt": "2026-11-05T08:45:43.284Z"
+    },
+    "portrait_tetsu_caged": {
+      "path": "assets/portraits/portrait_tetsu_caged.webp",
+      "w": 512,
+      "h": 768,
+      "normal": null,
+      "kind": "portrait",
+      "quality": 85,
+      "ingestedAt": "2026-11-05T08:47:08.879Z"
+    },
+    "icon_exit_marker_east": {
+      "path": "assets/icons/icon_exit_marker_east.webp",
+      "w": 256,
+      "h": 256,
+      "normal": null,
+      "kind": "icon",
+      "quality": 85,
+      "ingestedAt": "2026-11-05T08:47:27.317Z"
+    },
+    "decal_trampled_flyers": {
+      "path": "assets/decals/decal_trampled_flyers.webp",
+      "w": 512,
+      "h": 512,
+      "normal": null,
+      "kind": "decal",
+      "quality": 85,
+      "ingestedAt": "2026-11-05T08:47:33.373Z"
+    },
+    "backdrop_city_morning_washed": {
+      "path": "assets/backdrops/backdrop_city_morning_washed.webp",
+      "w": 2560,
+      "h": 1707,
+      "normal": null,
+      "kind": "backdrop",
+      "quality": 94,
+      "bytes": 677754,
+      "upscale": "lanczos3",
+      "ingestedAt": "2026-11-05T08:49:28.176Z"
+    },
+    "decal_bolt_ring_rust": {
+      "path": "assets/decals/decal_bolt_ring_rust.webp",
+      "w": 512,
+      "h": 512,
+      "normal": null,
+      "kind": "decal",
+      "quality": 85,
+      "ingestedAt": "2026-11-05T08:49:44.508Z"
+    },
+    "decal_broken_umbrella": {
+      "path": "assets/decals/decal_broken_umbrella.webp",
+      "w": 512,
+      "h": 512,
+      "normal": null,
+      "kind": "decal",
+      "quality": 85,
+      "ingestedAt": "2026-11-05T08:50:19.937Z"
+    },
+    "decal_roof_puddle_storm": {
+      "path": "assets/decals/decal_roof_puddle_storm.webp",
+      "w": 512,
+      "h": 512,
+      "normal": null,
+      "kind": "decal",
+      "quality": 85,
+      "ingestedAt": "2026-11-05T08:50:30.382Z"
+    },
+    "decal_shiro_paw_prints_wet": {
+      "path": "assets/decals/decal_shiro_paw_prints_wet.webp",
+      "w": 512,
+      "h": 512,
+      "normal": null,
+      "kind": "decal",
+      "quality": 85,
+      "ingestedAt": "2026-11-05T08:50:41.799Z"
+    },
+    "decal_white_fur_tufts": {
+      "path": "assets/decals/decal_white_fur_tufts.webp",
+      "w": 512,
+      "h": 512,
+      "normal": null,
+      "kind": "decal",
+      "quality": 85,
+      "ingestedAt": "2026-11-05T08:50:52.530Z"
+    },
+    "icon_haori_ginko": {
+      "path": "assets/icons/icon_haori_ginko.webp",
+      "w": 256,
+      "h": 256,
+      "normal": null,
+      "kind": "icon",
+      "quality": 85,
+      "ingestedAt": "2026-11-05T08:51:03.885Z"
     }
   },
   "audio": {},

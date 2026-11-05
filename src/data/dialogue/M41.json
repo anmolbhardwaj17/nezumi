@@ -742,11 +742,11 @@
       "note": "bored; Japanese only; mori"
     },
     {
-      "id": "M41_b20",
+      "id": "M41_bark_kobu_left_behind_4",
       "speaker": "kobu",
       "text": "Haru, wait for me!",
       "emotion": "scared",
-      "trigger": "event:kobu_falls_behind",
+      "trigger": "event:kobu_left_behind",
       "voice": "vo_M41_b20",
       "note": "squeaky"
     },
@@ -949,5 +949,5 @@
       "note": "squeaky, puffing, sheepish"
     }
   ],
-  "_events": "P6-012: every event trigger is a real event the M41 script emits (src/missions/m41/script.ts, raw mission:event); no trigger was renamed, the P6-007 names were kept and the script raises each: found_kobu (Haru within 0.45 m of Kobu in the drain bed; it also frees him), gas_vent (a sprayer's new cloud within 2.5 m, once per region), scroll_stuck (player:blocked bulky with the scroll), drain_trapped (within 0.75 m of the Kujo trap over the drain exit), scroll_dropped (item:drop of the scroll), mori_near (within 5.5 m of Mori after the walkway), east_exit_close (within 5 m of the exit), cutscene_tetsu_stays (M41_caught starts: its shots play M41_270 to M41_320), cutscene_caught (its cage shot: shot 5 plays M41_330), detected (a guard's detection), retry (a restart), optional_goal (with found_kobu), optional_done (clean at the exit: M41_440 and M41_450 join the cutscene's last shot), mori_patrol (within 11 m of Mori), exterminators_enter (the kitchen), exterminators_search (the den, once Kobu's step starts), arcade_crowd (the arcade, 8 s into the walkway step), kobu_falls_behind (escort:squeak behind). Ginko is the handler on the job and Denki the radio; Tetsu and Miso speak in person. The old M41_150 to M41_340 ids were renumbered (P6-007)."
+  "_events": "P6-012: every event trigger is a real event the M41 script emits (src/missions/m41/script.ts, raw mission:event); no trigger was renamed, the P6-007 names were kept and the script raises each: found_kobu (Haru within 0.45 m of Kobu in the drain bed; it also frees him), gas_vent (a sprayer's new cloud within 2.5 m, once per region), scroll_stuck (player:blocked bulky with the scroll), drain_trapped (within 0.75 m of the Kujo trap over the drain exit), scroll_dropped (item:drop of the scroll), mori_near (within 5.5 m of Mori after the walkway), east_exit_close (within 5 m of the exit), cutscene_tetsu_stays (M41_caught starts: its shots play M41_270 to M41_320), cutscene_caught (its cage shot: shot 5 plays M41_330), detected (a guard's detection), retry (a restart), optional_goal (with found_kobu), optional_done (clean at the exit: M41_440 and M41_450 join the cutscene's last shot), mori_patrol (within 11 m of Mori), exterminators_enter (the kitchen), exterminators_search (the den, once Kobu's step starts), arcade_crowd (the arcade, 8 s into the walkway step), kobu_falls_behind (escort:squeak behind). Ginko is the handler on the job and Denki the radio; Tetsu and Miso speak in person. The old M41_150 to M41_340 ids were renumbered (P6-007). P6-043: Kobu's own barks M41_bark_kobu_<state> (follow, freeze, left_behind, spotted, stuck, happy) are said by the escort (barkPrefix M41), their numbered takes rotating; the script raises kobu_rain (now and then on a quiet stretch), kobu_gas (a sprayer's cloud within 2 m of Kobu) and kobu_caught_up (back with Haru after kobu_falls_behind) as escort barks. The old M41_b20 (kobu_falls_behind) is now left_behind take 4, so his falling behind is said once."
 }

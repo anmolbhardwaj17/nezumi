@@ -450,7 +450,9 @@ export class Trail<P = unknown> {
 }
 
 export type EscortState = 'follow' | 'wait' | 'freeze' | 'hide' | 'stuck' | 'blocked';
-export type EscortBark = 'follow' | 'freeze' | 'left_behind' | 'spotted' | 'stuck' | 'happy';
+/** The barks an escort says itself (`escort:bark`): a mission file names them `<prefix>_bark_<who>_<state>`. */
+export const ESCORT_BARKS = ['follow', 'freeze', 'left_behind', 'spotted', 'stuck', 'happy'] as const;
+export type EscortBark = (typeof ESCORT_BARKS)[number];
 
 export type FollowerEvent =
   | { kind: 'state'; from: EscortState; to: EscortState }

@@ -7,7 +7,7 @@
 //   1. the bake is applied with the same hash with the raid on (no light added to the bake);
 //   2. rat height stills with a siren beam's patch on or near the rat: raid_<region>_siren, and the same frame with the cards
 //      hidden: raid_<region>_nosiren (the sweep reads on the walls and floor and washes nothing out: lightcheck on both);
-//      extra views: raid_den_trap, raid_arcade_van, raid_kitchen_room;
+//      extra views: raid_den_trap (the rat in the drain bed, the follow camera), raid_arcade_van, raid_kitchen_room;
 //   3. drawStats of the siren view (every pass), quoted;
 //   4. the gem: the rat's light sample and the HUD gem with a beam's patch on the rat equal those at the same instant with no
 //      sweep (cards hidden); the reading with every patch far away is logged too (the den's candles move it by their flutter).
@@ -33,8 +33,10 @@ const REGIONS = [
     ratYaw: P / 2,
     cam: { pos: [2.75, 0.16, -0.25], target: [3.6, 0.35, -1.6] },
     extra: [
-      ['raid_den_trap', { pos: [1.55, 0.17, 0.3], target: [1.55, 0.12, 1.7] }],
       ['raid_den_room', { pos: [2.8, 0.18, 0.9], target: [4.3, 0.6, -0.6] }],
+      // P6-044: the trap as the player meets it: the rat in the drain bed (where Kobu hides) facing the culvert, the game's
+      // own follow camera behind her (last: it moves the rat; a fixed lens 0.17 m up a metre from the dark culvert wall filled the frame with brick).
+      ['raid_den_trap', { follow: { feet: [1.55, -0.1, 0.5], yaw: 0, pitch: 0.2 } }],
     ],
   },
   {
@@ -63,8 +65,14 @@ const gemNow = () => {
 };
 const sumStats = (st) => Object.values(st?.passes ?? {}).reduce((a, p) => ({ calls: a.calls + p.calls, triangles: a.triangles + p.triangles }), { calls: 0, triangles: 0 });
 const still = async (name, cam) => {
-  D.setCamera(cam);
-  await S.frames(3);
+  if (cam.follow) {
+    // The rat placed and the game's follow camera settled behind her (`cameraPlace` hands the camera back to the rig).
+    D.region('cameraPlace', cam.follow);
+    await S.frames(30);
+  } else {
+    D.setCamera(cam);
+    await S.frames(3);
+  }
   await S.shot(name);
   shots.push(name);
 };

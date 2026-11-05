@@ -82,6 +82,15 @@ export const ESCORT_FALLBACK_BARKS: Record<string, string> = {
 
 export const escortBarkId = (prefix: string, who: string, state: string): string => `${prefix}_bark_${who}_${state}`;
 
+/** P6-043: most takes of one escort bark: the id, then the writer's numbered takes `<id>_2`, `<id>_3` (M41.json). */
+export const ESCORT_BARK_TAKES = 4;
+
+/** P6-043: the ids to look for, in order, for the takes of escort bark `base` (stop at the first one missing). */
+export const escortBarkTakeIds = (base: string): string[] => [base, ...Array.from({ length: ESCORT_BARK_TAKES - 1 }, (_, i) => `${base}_${i + 2}`)];
+
+/** P6-043: the take to say the `n`th time (0 based) a bark with these takes is said: they rotate in file order. */
+export const rotateTake = (takes: readonly string[], n: number): string | null => (takes.length ? (takes[((n % takes.length) + takes.length) % takes.length] as string) : null);
+
 /**
  * P3-014: the Dobu-kai rivals' barks (`rival:bark`) are rat speech in the content writer's Chapter 2 file: the active
  * chapter's `CH<n>_bark_<archetype>_<state>` (n of 3 or more, a later file may cover them), then the CH2 line, then these.
@@ -152,6 +161,10 @@ export class BarkSystem {
   /** Ids requested, oldest first (debug and tests), and which of them used the fallback. */
   readonly requested: string[] = [];
   readonly fallbacks: string[] = [];
+  /** P6-043: each escort bark's takes found in the files, and how many times it was said (the next take). */
+  private readonly escortTakes = new Map<string, string[]>();
+  private readonly escortTurn = new Map<string, number>();
+  private escortChain: Promise<unknown> = Promise.resolve();
 
   constructor(bus: EventBus<GameEvents>, private readonly queue: DialogueQueue, deps: BarkDeps = {}) {
     this.load = deps.load ?? loadDialogue;
@@ -188,21 +201,46 @@ export class BarkSystem {
     };
   }
 
-  /** P2-029: an escort's bark (Kobu): the file's line, else the fallback. Dropped while a story line plays. */
-  async escortBark(prefix: string, who: string, state: string): Promise<boolean> {
-    const id = escortBarkId(prefix, who, state);
-    this.requested.push(id);
-    let def: DialogueDef | null = null;
-    try {
-      def = await this.load(id);
-    } catch {
-      def = null;
+  /**
+   * P2-029: an escort's bark (Kobu): the file's line, else the fallback. Dropped while a story line plays. P6-043: the file's
+   * numbered takes (`_2`, `_3`) rotate, one step each time a take is queued (a dropped bark says the same take next time).
+   * Escort barks reach the queue in the order they were raised (a chain), so a bark raised in answer to another (M41's
+   * caught up after Kobu's happy) always replaces it before either plays.
+   */
+  escortBark(prefix: string, who: string, state: string): Promise<boolean> {
+    const run = this.escortChain.then(() => this.escortBarkNow(prefix, who, state));
+    this.escortChain = run.catch(() => false);
+    return run;
+  }
+
+  private async escortBarkNow(prefix: string, who: string, state: string): Promise<boolean> {
+    const base = escortBarkId(prefix, who, state);
+    this.requested.push(base);
+    let takes = this.escortTakes.get(base);
+    if (!takes) {
+      takes = [];
+      for (const id of escortBarkTakeIds(base)) {
+        let def: DialogueDef | null = null;
+        try {
+          def = await this.load(id);
+        } catch {
+          def = null;
+        }
+        if (!def) break;
+        takes.push(id);
+      }
+      if (takes.length) this.escortTakes.set(base, takes);
     }
-    if (!def) {
-      this.register({ id, lines: [{ speaker: who, text: ESCORT_FALLBACK_BARKS[state] ?? 'Squeak!' }] });
-      this.fallbacks.push(id);
+    if (!takes.length) {
+      this.register({ id: base, lines: [{ speaker: who, text: ESCORT_FALLBACK_BARKS[state] ?? 'Squeak!' }] });
+      this.fallbacks.push(base);
+      return this.queue.bark(base);
     }
-    return this.queue.bark(id);
+    const n = this.escortTurn.get(base) ?? 0;
+    const id = rotateTake(takes, n) ?? base;
+    const ok = this.queue.bark(id);
+    if (ok) this.escortTurn.set(base, n + 1);
+    return ok;
   }
 
   /** P3-014: a rival rat's bark (`rival:bark`): the chapter file's line, else the CH2 line, else the fallback. */

@@ -10,7 +10,9 @@ import { oathScrollProp } from '../../world/raid/oathScroll';
 import type { MissionScript, MissionScriptHost } from '../runtime/def';
 import {
   ARCADE_ID,
+  BARK_PREFIX,
   BEAT_OF,
+  CAUGHT_UP,
   CONNECTOR_ID,
   COOLDOWN,
   CUTSCENE,
@@ -21,13 +23,16 @@ import {
   GAS_NEAR,
   KITCHEN_ID,
   KOBU_AT,
+  KOBU_BARKS,
   KOBU_BEHIND,
+  KOBU_GAS,
   KOBU_ID,
   KOBU_YAW,
   M41,
   MORI_ID,
   MORI_NEAR,
   NEVER_SPOTTED,
+  RAIN,
   RAN_KEY,
   SCROLL_AT,
   SCROLL_ID,
@@ -36,6 +41,9 @@ import {
   TRAP,
   TRAP_SEEN,
 } from './data';
+
+/** P6-043: the ids of Kobu's escort barks (`M41_bark_kobu_<state>[_2|_3]`). */
+export const KOBU_BARK_ID = 'M41_bark_kobu_';
 
 const PLAY = [M41.scroll, M41.kobu, M41.pipe, M41.counter, M41.noren, M41.walkway, M41.exit] as const;
 const CARRYING = [M41.kobu, M41.pipe, M41.counter, M41.noren, M41.walkway, M41.exit] as const;
@@ -124,13 +132,19 @@ export function createM41Script(host: MissionScriptHost): MissionScript {
   let cleanSent = false;
   let cutHeld = false;
   let stillFrom: { at: Vec3Tuple | null; t: number } = { at: null, t: host.elapsed() };
+  /** P6-043: Kobu fell behind (squeaked) and has not caught up yet; when he was first back close; a cloud by him (time). */
+  let behindPending = false;
+  let closeSince: number | null = null;
+  let gasAt: number | null = null;
+  let rainNext: number | null = null;
 
   const done = (id: string): boolean => host.done().includes(id);
   const beatNow = (): number => BEAT_OF[cur ?? ''] ?? 0;
   const spotted = (): boolean => host.kept?.(SPOTTED_KEY) === true;
   const fire = (trigger: string, beat = beatNow()): void => {
     for (const id of triggers[trigger] ?? []) {
-      if (!known.has(id)) continue;
+      // Kobu's own barks are escort barks (one take, rotating, in the bark system): never every take from here.
+      if (!known.has(id) || id.startsWith(KOBU_BARK_ID)) continue;
       if (id.includes('_b')) queue.bark(id);
       else queue.say(id, beat);
     }
@@ -176,6 +190,21 @@ export function createM41Script(host: MissionScriptHost): MissionScript {
     kobuOff?.();
     kobuOff = null;
     ready = null;
+    // A load puts Kobu straight back behind Haru: nothing to catch up on, no cloud by him.
+    behindPending = false;
+    closeSince = null;
+    gasAt = null;
+  };
+
+  /** No line up or waiting (the script's, a bark, the director's): a Kobu line of his own may start. */
+  const quiet = (): boolean => !queue.busy && !host.dialogue.active;
+  /**
+   * P6-043: one of Kobu's own lines the script raises (rain, gas, caught up): a raw mission event for the log, and an escort
+   * bark (`M41_bark_kobu_<state>`, its takes rotating in the bark system), never all of a trigger's takes at once.
+   */
+  const kobuBark = (type: keyof typeof KOBU_BARKS): void => {
+    host.emit(type);
+    host.bus.emit('escort:bark', { id: KOBU_ID, who: KOBU_ID, state: KOBU_BARKS[type], prefix: BARK_PREFIX });
   };
 
   /** Kobu: hiding in the drain bed (stuck until found) or behind Haru. */
@@ -184,8 +213,8 @@ export function createM41Script(host: MissionScriptHost): MissionScript {
     kobuOff?.();
     const feet = host.feet() ?? KOBU_AT;
     kobuOff = done(M41.kobu)
-      ? host.spawnEscort({ id: KOBU_ID, at: feet, yaw: 0, behind: KOBU_BEHIND, behindTurn: 1.0, freeOn: EV.foundKobu })
-      : host.spawnEscort({ id: KOBU_ID, at: KOBU_AT, yaw: KOBU_YAW, stuck: true, freeOn: EV.foundKobu });
+      ? host.spawnEscort({ id: KOBU_ID, at: feet, yaw: 0, behind: KOBU_BEHIND, behindTurn: 1.0, freeOn: EV.foundKobu, barkPrefix: BARK_PREFIX })
+      : host.spawnEscort({ id: KOBU_ID, at: KOBU_AT, yaw: KOBU_YAW, stuck: true, freeOn: EV.foundKobu, barkPrefix: BARK_PREFIX });
   };
 
   /** The scroll in the mouth after a load (the raid's own scroll in a raided region, a plain carry prop in the connector). */
@@ -315,6 +344,9 @@ export function createM41Script(host: MissionScriptHost): MissionScript {
       if (cooled('stuck', 20)) event(EV.scrollStuck, { verb: e.verb });
     }),
     host.bus.on('raid:gas', (e) => {
+      // P6-043: a new cloud by Kobu: his "That smell!" once the line on screen is done (Ginko's gas line may come first).
+      const k = kobuOff ? (host.escort?.() ?? null) : null;
+      if (k && ESCORTING.includes(cur as (typeof ESCORTING)[number]) && flat(e.pos, k.pos) <= KOBU_GAS.near) gasAt = host.elapsed();
       const feet = host.feet();
       if (!feet || flat(e.pos, feet) > GAS_NEAR || once.has(`gas_${host.region()}`)) return;
       once.add(`gas_${host.region()}`);
@@ -322,9 +354,19 @@ export function createM41Script(host: MissionScriptHost): MissionScript {
     }),
     host.bus.on('escort:squeak', (e) => {
       if (e.reason !== 'behind' || !ESCORTING.includes(cur as (typeof ESCORTING)[number])) return;
+      behindPending = true;
+      closeSince = null;
       if (!cooled('behind', COOLDOWN.behind)) return;
       host.emit(EV.kobuBehind);
       fire(`event:${EV.kobuBehind}`);
+    }),
+    host.bus.on('escort:bark', (e) => {
+      // P6-043: Kobu back with Haru after falling behind: the escort's happy bark there is his "I caught up!" (raised now, it
+      // replaces the happy take before either plays: escort barks reach the queue in order).
+      if (e.id !== KOBU_ID || e.prefix !== BARK_PREFIX || e.state !== 'happy' || !behindPending) return;
+      behindPending = false;
+      closeSince = null;
+      kobuBark(EV.kobuCaughtUp);
     }),
     // The caught scene's two triggers: raised for the log, their lines (M41_cut1, M41_cut2) are played by its shots.
     host.bus.on('cutscene:start', (e) => {
@@ -366,6 +408,43 @@ export function createM41Script(host: MissionScriptHost): MissionScript {
     host.complete(M41.kobu);
   };
 
+  /**
+   * P6-043: Kobu's own lines while he walks with Haru: caught up (when his happy bark was held back by its cool down), a gas
+   * cloud by him, and the rain now and then on a quiet stretch (no man on to them, nothing said).
+   */
+  const stepKobu = (): void => {
+    const k = kobuOff && ESCORTING.includes(cur as (typeof ESCORTING)[number]) ? (host.escort?.() ?? null) : null;
+    const now = host.elapsed();
+    if (!k) {
+      closeSince = null;
+      return;
+    }
+    if (behindPending && !k.stuck && k.gap <= CAUGHT_UP.gap) {
+      closeSince ??= now;
+      if (now - closeSince >= CAUGHT_UP.hold) {
+        behindPending = false;
+        closeSince = null;
+        kobuBark(EV.kobuCaughtUp);
+        return;
+      }
+    } else closeSince = null;
+    if (gasAt !== null) {
+      if (now - gasAt > KOBU_GAS.wait) gasAt = null;
+      else if (quiet() && cooled('kobu_gas', KOBU_GAS.gap)) {
+        gasAt = null;
+        kobuBark(EV.kobuGas);
+        return;
+      }
+    }
+    const walking = (k.state === 'follow' || k.state === 'wait') && !k.stuck && !k.hidden && k.gap <= RAIN.near;
+    if (!walking) return;
+    rainNext ??= now + RAIN.first;
+    if (now < rainNext || !quiet()) return;
+    if (host.guards().some((g) => g.state !== 'patrol' && g.state !== 'idle' && g.state !== 'return')) return;
+    rainNext = now + RAIN.gap;
+    kobuBark(EV.kobuRain);
+  };
+
   /** The places that raise a line once: the trap over the drain, Mori close, the exit close; the barks of the men. */
   const stepPlaces = (feet: Vec3Tuple): void => {
     const region = host.region();
@@ -402,6 +481,7 @@ export function createM41Script(host: MissionScriptHost): MissionScript {
         stepFind(feet);
         stepPlaces(feet);
       }
+      stepKobu();
       queue.step();
       // Denki's and Ginko's nudge for a player who stands still a long while in the raid (30 s without moving on this step).
       if (feet && (!stillFrom.at || flat(feet, stillFrom.at) > 0.25 || Math.abs(feet[1] - stillFrom.at[1]) > 0.25)) stillFrom = { at: feet, t: host.elapsed() };

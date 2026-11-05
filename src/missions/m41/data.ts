@@ -74,7 +74,25 @@ export const EV = {
   arcadeCrowd: 'arcade_crowd',
   kobuBehind: 'kobu_falls_behind',
   kobuSpotted: 'kobu_spotted',
+  /** P6-043: Kobu's own lines the script raises (said as escort barks, `KOBU_BARKS`): the rain, a gas cloud by him, caught up. */
+  kobuRain: 'kobu_rain',
+  kobuGas: 'kobu_gas',
+  kobuCaughtUp: 'kobu_caught_up',
 } as const;
+
+/** P6-043: Kobu's barks are `M41_bark_kobu_<state>` (the escort's `barkPrefix`). */
+export const BARK_PREFIX = 'M41';
+/** P6-043: the escort bark state of each Kobu line the script raises (the rest, follow to happy, Kobu says himself). */
+export const KOBU_BARKS = { [EV.kobuRain]: 'rain', [EV.kobuGas]: 'gas', [EV.kobuCaughtUp]: 'caught_up' } as const;
+/**
+ * P6-043: Kobu's rain line: first this long (s, mission clock) after he follows, then at most once a `gap`, only while no line
+ * is up or waiting, no man is on to them and Kobu walks with Haru (following or waiting, within `near` m of trail).
+ */
+export const RAIN = { first: 20, gap: 45, near: 1.5 } as const;
+/** P6-043: a sprayer's new cloud within this distance (m) of Kobu: his "That smell!" (said within `wait` s, once a `gap`). */
+export const KOBU_GAS = { near: 2, wait: 6, gap: 30 } as const;
+/** P6-043: after he fell behind (`kobu_falls_behind`), back within this trail gap (m) for `hold` s: "I caught up!". */
+export const CAUGHT_UP = { gap: 0.8, hold: 1.2 } as const;
 
 /** Tetsu on his mat for the den brief (in person), east of Haru's start, facing her. The scroll lies on the mat between them. */
 export const TETSU_AT: Vec3Tuple = [TETSU.cx + 0.12, TETSU.top, TETSU.cz - 0.2];
