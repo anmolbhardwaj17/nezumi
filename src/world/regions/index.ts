@@ -31,6 +31,8 @@ export const REGION_LOADERS: Record<string, () => Promise<RegionModule>> = {
   // P5-017: the Kurohama Police Station interior, part 1 (Chapter 4: M35): the office, the lobby, the halls and their cameras,
   // the interrogation room, the camera room and its feed cable, vents A and B. Part 2 (P5-018) builds the evidence wing.
   koban: () => import('./koban').then((m) => m.koban),
+  // P6-015: the Kujo facility, part 1 (Chapter 5: M43, M44): the vent route, the lab, the gas chambers, the cage room.
+  kujo_facility: () => import('./kujo_facility').then((m) => m.kujoFacility),
   human_lab: () => import('./human_lab').then((m) => m.humanLab),
   art_bench: () => import('./art_bench').then((m) => m.artBench),
   stealth_lab: () => import('./stealth_lab').then((m) => m.stealthLab),

@@ -6,6 +6,7 @@ import { SurfaceKit, tileForMaterial, tiledBox } from '../prefabs/geom';
 import { DecalBatch, type DecalPlacement } from '../prefabs/decals';
 import type { Vec3Tuple } from '../../core/events';
 import type { GasChamberSpec } from '../../systems/gasCycle';
+import { buildGasChambers, gasChamberSpecs, GAS_APRON, GAS_FRAME } from '../prefabs/gasChamber';
 
 /**
  * gas_cycle_lab (P6-014, a debug region, not in the story): two Kujo fumigation chambers where the gas cycle is built and
@@ -32,9 +33,9 @@ export const GAS_LAB = {
     { id: 'chamber_a', min: [-2, 0, -0.95] as Vec3Tuple, max: [2, 0.9, -0.05] as Vec3Tuple },
     { id: 'chamber_b', min: [-1.2, 0, 1.0] as Vec3Tuple, max: [1.2, 0.9, 1.9] as Vec3Tuple },
   ],
-  frame: { post: 0.045, kick: 0.08, glass: 0.012, roof: 0.03, lintel: 0.1 },
+  frame: GAS_FRAME,
   /** Hazard stripe aprons in front of each mouth (m along the chamber's axis). */
-  apron: 0.45,
+  apron: GAS_APRON,
   /** The ceiling tube lamps (stealth lights) and the render only fills. */
   lamps: [
     { id: 'tube_a', pos: [-1.4, 2.25, -0.6] as Vec3Tuple, intensity: 5.5, distance: 4.4, color: 0xdfeaf2 },
@@ -52,22 +53,7 @@ export const GAS_LAB = {
 
 /** The chambers as gas cycle specs (seeded offsets; nozzles over the middle of each half). */
 export function gasLabChambers(): GasChamberSpec[] {
-  return GAS_LAB.chambers.map((c) => {
-    const len = c.max[0] - c.min[0];
-    const z = (c.min[2] + c.max[2]) / 2;
-    return {
-      id: c.id,
-      min: [...c.min] as Vec3Tuple,
-      max: [...c.max] as Vec3Tuple,
-      lamp: [c.min[0] - GAS_LAB.frame.post / 2 - 0.004, c.max[1] - GAS_LAB.frame.lintel / 2, z] as Vec3Tuple,
-      lampFace: [-1, 0, 0] as Vec3Tuple,
-      vents: [
-        [c.min[0] + len * 0.25, c.max[1], z],
-        [c.min[0] + len * 0.75, c.max[1], z],
-      ] as Vec3Tuple[],
-      residue: Math.max(2, Math.round(len / 1.3)),
-    };
-  });
+  return gasChamberSpecs(GAS_LAB.chambers);
 }
 
 async function build(_ctx: BuildContext): Promise<BuiltRegion> {
@@ -110,101 +96,11 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
   box([L.x0, 0, L.z0], [L.x0 + 0.012, 0.12, L.z1], skirt, 'skirt_w', 'concrete', { cast: false, collider: false });
   box([L.x1 - 0.012, 0, L.z0], [L.x1, 0.12, L.z1], skirt, 'skirt_e', 'concrete', { cast: false, collider: false });
 
-  // ---- The chambers: a steel frame, frosted wire glass sides, a steel roof with nozzles, stripes at the mouths.
-  const steel = kit.surface({ texture: 'tex_steel_brushed', wet: false, tint: 0xb8c0c6 });
+  // ---- The chambers: a steel frame, frosted wire glass sides, a steel roof with nozzles, stripes at the mouths (P6-015: the
+  // shared prefab `buildGasChambers`).
+  geos.push(...buildGasChambers(root, kit, colliders, L.chambers));
   const darkSteel = kit.surface({ color: 0x3a4046, roughness: 0.5, metalness: 0.7 });
-  const grating = kit.surface({ texture: 'tex_floor_grating_metal', wet: false, tint: 0x9aa0a4 });
-  const stripes = kit.surface({ texture: 'tex_hazard_stripe_floor', wet: false });
-  const glass = kit.track(new THREE.MeshStandardMaterial({ color: 0xc4d4da, roughness: 0.3, metalness: 0, transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide }));
-  glass.userData['noOccluderDither'] = true;
-  const wire = kit.surface({ color: 0x5c6468, roughness: 0.5, metalness: 0.6 });
   const nozzleMat = kit.surface({ color: 0x8c9296, roughness: 0.35, metalness: 0.8 });
-  const F = L.frame;
-  const nozzleG = new THREE.CylinderGeometry(0.018, 0.026, 0.05, 12);
-  const nozzleCapG = new THREE.CylinderGeometry(0.03, 0.03, 0.008, 12);
-  const boltG = new THREE.CylinderGeometry(0.006, 0.006, 0.006, 6);
-  const wireG = new THREE.BoxGeometry(1, 0.0018, 0.0018);
-  geos.push(nozzleG, nozzleCapG, boltG, wireG);
-  for (const c of L.chambers) {
-    const [x0, y0, z0] = c.min;
-    const [x1, y1, z1] = c.max;
-    // The grating floor plate inside (visual only, 3 mm up: the room floor is the collider).
-    const plate = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0), grating);
-    geos.push(plate.geometry);
-    plate.rotation.x = -Math.PI / 2;
-    plate.position.set((x0 + x1) / 2, y0 + 0.003, (z0 + z1) / 2);
-    plate.receiveShadow = true;
-    root.add(plate);
-    // Hazard stripe aprons in front of each mouth.
-    for (const [a, b] of [[x0 - L.apron, x0], [x1, x1 + L.apron]] as Array<[number, number]>) {
-      const ap = new THREE.Mesh(new THREE.PlaneGeometry(b - a, z1 - z0 + 2 * F.post), stripes);
-      geos.push(ap.geometry);
-      ap.rotation.x = -Math.PI / 2;
-      ap.position.set((a + b) / 2, y0 + 0.002, (z0 + z1) / 2);
-      ap.receiveShadow = true;
-      root.add(ap);
-    }
-    // Side walls (one collider each), each a steel kick plate, glass panes between posts, a top rail.
-    for (const [za, zb] of [[z0 - F.glass - F.post, z0], [z1, z1 + F.glass + F.post]] as Array<[number, number]>) {
-      colliders.push(boxFromBounds([x0, y0, za], [x1, y1, zb], { tag: `${c.id}_side`, surface: 'metal' }));
-      const zm = (za + zb) / 2;
-      box([x0, y0, zm - F.glass], [x1, y0 + F.kick, zm + F.glass], darkSteel, `${c.id}_kick`, 'metal', { collider: false });
-      box([x0, y1 - 0.03, za], [x1, y1, zb], steel, `${c.id}_rail`, 'metal', { collider: false });
-      const pane = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, y1 - 0.03 - (y0 + F.kick)), glass);
-      geos.push(pane.geometry);
-      pane.position.set((x0 + x1) / 2, (y0 + F.kick + y1 - 0.03) / 2, zm);
-      pane.renderOrder = 1;
-      root.add(pane);
-      // The wire in the glass: a coarse grid of thin dark wires (wired safety glass).
-      const nX = Math.round((x1 - x0) / 0.1);
-      for (let k = 1; k < 7; k++) {
-        const w = new THREE.Mesh(wireG, wire);
-        w.scale.x = x1 - x0;
-        w.position.set((x0 + x1) / 2, y0 + F.kick + (k * (y1 - 0.03 - y0 - F.kick)) / 7, zm);
-        root.add(w);
-      }
-      for (let k = 1; k < nX; k += 3) {
-        const w = new THREE.Mesh(wireG, wire);
-        w.scale.x = y1 - 0.03 - y0 - F.kick;
-        w.rotation.z = Math.PI / 2;
-        w.position.set(x0 + k * 0.1, (y0 + F.kick + y1 - 0.03) / 2, zm);
-        root.add(w);
-      }
-      // Posts every metre or so, with a bolt at each foot.
-      const n = Math.max(1, Math.round((x1 - x0) / 1.0));
-      for (let k = 0; k <= n; k++) {
-        const x = x0 + ((x1 - x0) * k) / n;
-        const px0 = Math.max(x0 - F.post / 2, x - F.post / 2);
-        box([k === 0 ? x0 - F.post : k === n ? x1 : px0, y0, za], [k === 0 ? x0 : k === n ? x1 + F.post : px0 + F.post, y1, zb], darkSteel, `${c.id}_post`, 'metal', { collider: false });
-        for (const dz of [-0.035, 0.035]) {
-          const b = new THREE.Mesh(boltG, nozzleMat);
-          b.position.set(x, y0 + 0.003, zm + dz * (zm < (z0 + z1) / 2 ? -1 : 1));
-          root.add(b);
-        }
-      }
-    }
-    // The roof (a steel sheet) and the lintels over each mouth (the west one carries the red lamp).
-    box([x0 - F.post, y1, z0 - F.glass - F.post], [x1 + F.post, y1 + F.roof, z1 + F.glass + F.post], steel, `${c.id}_roof`, 'metal');
-    box([x0 - F.post, y1 - F.lintel, z0], [x0, y1, z1], darkSteel, `${c.id}_lintel_w`, 'metal');
-    box([x1, y1 - F.lintel, z0], [x1 + F.post, y1, z1], darkSteel, `${c.id}_lintel_e`, 'metal');
-    // Gas nozzles under the roof (pointing down), over the middle of each half.
-    const len = x1 - x0;
-    for (const f of [0.25, 0.75]) {
-      const n = new THREE.Mesh(nozzleG, nozzleMat);
-      n.position.set(x0 + len * f, y1 - 0.025, (z0 + z1) / 2);
-      const cap = new THREE.Mesh(nozzleCapG, darkSteel);
-      cap.position.set(x0 + len * f, y1 - 0.004, (z0 + z1) / 2);
-      root.add(n, cap);
-    }
-    // A supply pipe along the roof top to the nozzles.
-    const pipeG = new THREE.CylinderGeometry(0.016, 0.016, len * 0.6, 10);
-    geos.push(pipeG);
-    const pipe = new THREE.Mesh(pipeG, nozzleMat);
-    pipe.rotation.z = Math.PI / 2;
-    pipe.position.set((x0 + x1) / 2, y1 + F.roof + 0.016, (z0 + z1) / 2);
-    pipe.castShadow = true;
-    root.add(pipe);
-  }
 
   // ---- Lights: two cool tube lamps (stealth lights), render only fills.
   const tubeG = new THREE.CylinderGeometry(0.018, 0.018, 1.1, 10);
