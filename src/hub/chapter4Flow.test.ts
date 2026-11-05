@@ -181,8 +181,10 @@ describe('Chapter 4 den scenes and lines', () => {
     expect(ev(...BEFORE, 'M31', 'M33')).toEqual([]);
     expect(ev(...BEFORE, 'M31', 'M33', 'M35')).toEqual(['den_ch4_denki']);
     expect(ev(...BEFORE, 'M31', 'M33', 'M35', 'M38')).toEqual(['den_ch4_ginko_2']);
-    expect(ev(...BEFORE, ...CH4)).toEqual(['ch4_outro']);
-    expect(ev(...BEFORE, ...CH4, 'M41')).toEqual([]);
+    // P6-010: the Chapter 5 intro follows the outro on the same visit (as the Chapter 4 intro follows the Chapter 3 outro).
+    expect(ev(...BEFORE, ...CH4)).toEqual(['ch4_outro', 'ch5_intro']);
+    // After M41 only Chapter 5's own scenes play.
+    expect(ev(...BEFORE, ...CH4, 'M41').filter((e) => !e.includes('ch5'))).toEqual([]);
     // Held back jobs never bring a scene; a played scene is seen for good.
     expect(ev(...BEFORE, ...HELD)).toEqual(['ch4_intro']);
     expect(denStoryEvents({ ...done(...BEFORE), eventsSeen: [...SEEN, 'ch4_intro'] })).toEqual([]);

@@ -107,6 +107,8 @@ export interface DenStoryEvent {
  * - Chapter 4 (P5-009, CH4.json): the intro after M30 (after the Chapter 3 outro), Ginko on the drains and Kobu's question
  *   after M31, Denki's shield and magnet boast after M35, Ginko on Gonzo and the cat after M38, the outro after M40.
  *   Kobu and Denki stand in the den for their scenes (`denGuests`).
+ * - Chapter 5 (P6-010, CH5.json): the intro after M40 (after the Chapter 4 outro), then one or two scenes after M41, M43,
+ *   M44 and M46 (rows below). Tetsu speaks in none: he is gone from the raided den until the ending.
  */
 export const DEN_STORY_EVENTS: readonly DenStoryEvent[] = [
   { event: 'den_miso_runner', after: 'M04', dialogue: 'CH1_den_miso_runner', who: 'miso' },
@@ -133,6 +135,19 @@ export const DEN_STORY_EVENTS: readonly DenStoryEvent[] = [
   { event: 'den_ch4_denki', after: 'M35', until: 'M38', dialogue: 'CH4_den_denki', who: 'denki' },
   { event: 'den_ch4_ginko_2', after: 'M38', until: 'M40', dialogue: 'CH4_den_ginko_2', who: 'ginko' },
   { event: 'ch4_outro', after: 'M40', until: 'M41', dialogue: 'CH4_outro', who: 'haru', cast: ['haru', 'tetsu', 'ginko'] },
+  // P6-010 Chapter 5 (CH5.json `_events`; event names are its `event:<name>` triggers). The intro follows the Chapter 4
+  // outro on the first visit after M40. From M41 on the den is raided and Tetsu is gone (no Tetsu scenes): Ginko on the
+  // damage after M41; Haru at the empty mat and Ginko's "I want Tetsu back" after M43; the facility news and Kobu's question
+  // after M44; Denki's typhoon news and his broken wind meter after M46. CH5_outro (Tetsu's CH5_080) is M50's den scene
+  // (the CH5_end cutscene), never a hub event.
+  { event: 'ch5_intro', after: 'M40', until: 'M41', dialogue: 'CH5_intro', who: 'ginko', cast: ['ginko', 'haru'] },
+  { event: 'den_ginko_ch5_1', after: 'M41', until: 'M43', dialogue: 'CH5_den_ginko_1', who: 'ginko' },
+  { event: 'den_haru_ch5', after: 'M43', until: 'M44', dialogue: 'CH5_den_haru', who: 'haru' },
+  { event: 'den_ginko_ch5_2', after: 'M43', until: 'M44', dialogue: 'CH5_den_ginko_2', who: 'ginko' },
+  { event: 'ch5_between_facility', after: 'M44', until: 'M46', dialogue: 'CH5_between1', who: 'ginko', cast: ['ginko', 'haru'] },
+  { event: 'den_kobu_ch5', after: 'M44', until: 'M46', dialogue: 'CH5_den_kobu', who: 'kobu' },
+  { event: 'ch5_between_typhoon', after: 'M46', until: 'M49', dialogue: 'CH5_between2', who: 'denki', cast: ['denki', 'ginko'] },
+  { event: 'den_denki_ch5', after: 'M46', until: 'M49', dialogue: 'CH5_den_denki', who: 'denki' },
 ];
 
 /** The den story events due on this save, in order: their mission is completed, they have not played and are not stale. */
@@ -217,7 +232,55 @@ export const DEN_CHAPTER_LINES: readonly DenChapterLine[] = [
   { who: 'tetsu', kind: 'talk', chapter: 4, after: 'M38', dialogue: 'CH4_den_tetsu_2' },
   { who: 'miso', kind: 'shop', chapter: 4, after: 'M31', dialogue: 'CH4_den_miso_1' },
   { who: 'miso', kind: 'shop', chapter: 4, after: 'M35', dialogue: 'CH4_den_miso_2' },
+  // P6-010 (CH5.json): Tetsu is gone from M41 on, so Chapter 5 has no Tetsu rows. Obaa Miso's broken bowls line over the shop
+  // and on Talk after M41, her cake line on Talk once Tetsu is on the boat (M44).
+  { who: 'miso', kind: 'shop', chapter: 5, after: 'M41', dialogue: 'CH5_den_miso_1' },
+  { who: 'miso', kind: 'talk', chapter: 5, after: 'M41', dialogue: 'CH5_den_miso_1' },
+  { who: 'miso', kind: 'talk', chapter: 5, after: 'M44', dialogue: 'CH5_den_miso_2' },
 ];
+
+/** P6-010: the job whose completion leaves the den raided (GAME.md "Den after the raid"). */
+export const RAID_MISSION = 'M41';
+/** P6-010: the last job; its ending brings Tetsu home and hands his haori to Ginko. */
+export const ENDING_MISSION = 'M50';
+/**
+ * P6-010: the save key (`eventsSeen`) the M50 ending sets once Tetsu hands his haori to Ginko (the ending task, P6-040,
+ * marks it in the den ceremony). A save with M50 completed counts as past the ending too, so a skipped ceremony or an
+ * older save never leaves Tetsu missing.
+ */
+export const ENDING_FLAG = 'ch5_ending';
+
+/** P6-010: the ending has played on this save (the flag, or M50 completed). */
+export function endingDone(save: Pick<SaveData, 'missions' | 'eventsSeen'>): boolean {
+  return save.eventsSeen.includes(ENDING_FLAG) || save.missions[ENDING_MISSION]?.completed === true;
+}
+
+/** P6-010: how the den hub looks on a save (GAME.md "Den after the raid", "Ending and credits"). */
+export interface DenLook {
+  /** The raid's damage: gas residue on the floor and walls, overturned bowls (from M41 done until the ending). */
+  raided: boolean;
+  /** Tetsu on his mat: before M41, and again after the ending (absent in between, his mat empty). */
+  tetsuHome: boolean;
+  /** Ginko wears Tetsu's haori (from the ending on). */
+  ginkoHaori: boolean;
+}
+
+/**
+ * P6-010: the den hub's look by progress. From M41 done the den shows the raid (and Tetsu is gone) until the M50 ending;
+ * after the ending the den is clean again (the storm washed the city, CH5.json M50 card), Tetsu is home and Ginko wears his
+ * haori.
+ */
+export function denLook(save: Pick<SaveData, 'missions' | 'eventsSeen'>): DenLook {
+  const raid = save.missions[RAID_MISSION]?.completed === true;
+  const ending = endingDone(save);
+  return { raided: raid && !ending, tetsuHome: !raid || ending, ginkoHaori: ending };
+}
+
+/** P6-010: the clan members standing in the den hub on this save, in hub order (Tetsu only while he is home). */
+export function denClanIds(save: Pick<SaveData, 'missions' | 'eventsSeen'>): Array<'ginko' | 'miso' | 'tetsu'> {
+  const look = denLook(save);
+  return look.tetsuHome ? ['ginko', 'miso', 'tetsu'] : ['ginko', 'miso'];
+}
 
 /** The chapter lines of one speaker and kind that apply now (the den's chapter, `after` done, `until` not), latest first. */
 export function chapterLines(save: Pick<SaveData, 'missions'>, who: DenChapterLine['who'], kind: DenChapterLine['kind']): string[] {

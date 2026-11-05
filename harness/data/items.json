@@ -101,7 +101,7 @@
     {"id": "tare_drop", "cost": 6, "chapter": 4, "after": "M31"},
     {"id": "charcoal_bit", "cost": 8, "chapter": 4, "after": "M31"},
     {"id": "fish_bone", "cost": 6, "chapter": 4, "after": "M31"},
-    {"id": "miso_dab", "cost": 8, "chapter": 5}
+    {"id": "miso_dab", "cost": 8, "chapter": 5, "after": "M41"}
   ],
   "ranks": [
     {"id": "pup", "name": "Pup", "from": "M01"},

@@ -203,7 +203,7 @@ export function finish(pieces: THREE.BufferGeometry[], at: V3, drape: Sdf | null
 }
 
 /** Winds a whole piece the other way when most of its triangles face into the fur (a sheet's rows may run either way). */
-function orientAway(g: THREE.BufferGeometry, f: Sdf): void {
+export function orientAway(g: THREE.BufferGeometry, f: Sdf): void {
   const pa = g.getAttribute('position');
   const ix = g.index!;
   const P = (i: number): V3 => [pa.getX(i), pa.getY(i), pa.getZ(i)];

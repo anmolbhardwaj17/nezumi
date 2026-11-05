@@ -14,7 +14,7 @@
 //   den_hub_ch4_magnet).
 // - With M38 done Ginko's Gonzo line; her M40 card tells of the muster at the bridge (shot den_hub_ch4_m40); Mission select
 //   shows Chapter 4 "4 of 5" with no held back job.
-// - With M40 done the outro plays and the next job is M41 (Chapter 5).
+// - With M40 done the outro plays (then the Chapter 5 intro, P6-010) and the next job is M41 (Chapter 5).
 // Page-side: the body of an async function.
 const D = window.__nezumi.debug;
 const S = window.__sim;
@@ -294,7 +294,9 @@ try {
   await enterHub('the den hub after M40');
   await S.until('the Chapter 4 outro', () => lineSince(t5, 'CH4_030'), 8);
   await S.until('the outro to end', () => endSince(t5, 'CH4_outro'), 20);
-  if (JSON.stringify(denEvents(t5)) !== '["ch4_outro"]') return fail(`den:event after M40 ${JSON.stringify(denEvents(t5))}`);
+  // P6-010: the Chapter 5 intro follows the outro on the same visit (den_hub_ch5 checks it).
+  const ev5 = denEvents(t5);
+  if (ev5[0] !== 'ch4_outro' || ev5.some((e) => e !== 'ch4_outro' && e !== 'ch5_intro')) return fail(`den:event after M40 ${JSON.stringify(ev5)}`);
   const b41 = den().next;
   note(`den next after M40: ${b41.id} chapter ${b41.chapter}`);
   if (b41.id !== 'M41' || b41.chapter !== 5) return fail(`after M40 the next job is ${b41.id}, expected M41`);

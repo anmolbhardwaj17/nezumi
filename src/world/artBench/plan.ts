@@ -70,9 +70,9 @@ export const WARDROBE_ICONS: Record<string, WardrobeEntry> = {
   icon_eye_patch: { cosmetic: { slot: 'eyes', id: 'eyePatch' }, frame: 'head' },
   icon_leather_vest: { cosmetic: { slot: 'body', id: 'leatherVest' }, frame: 'body' },
   icon_haori_mini: { cosmetic: { slot: 'body', id: 'haoriMini' }, frame: 'body' },
-  icon_aviators_gold: { cosmetic: null, frame: 'head' },
+  icon_aviators_gold: { cosmetic: { slot: 'eyes', id: 'aviatorsGold' }, frame: 'head' },
   icon_foil_tooth: { cosmetic: { slot: 'mouth', id: 'foilTooth' }, frame: 'head' },
-  icon_silent_bell: { cosmetic: null, frame: 'body' },
+  icon_silent_bell: { cosmetic: { slot: 'neck', id: 'silentBell' }, frame: 'body' },
 };
 
 export const GADGET_ICONS: readonly string[] = ['icon_thread_line', 'icon_pepper_pellet', 'icon_firecracker', 'icon_bottlecap_shield', 'icon_magnet_charm'];

@@ -1546,6 +1546,7 @@
    ],
    "_note": "P5-032: Gonzo's foil tooth on Haru standing still (front, face, low on the teeth, three quarter, head both sides, side; rat_ch4_foilTooth_<view>), through the bite clip with the jaw open and on the snap (rat_ch4_bite_open_<view>, rat_ch4_bite_snap_<view>), and running (rat_ch4_run, rat_ch4_run_head)."
   },
+  {"name": "rat_sockets_ch5", "steps": [{"wait": 500}, {"call": "loadRegion", "args": ["rat_lab", {"time": "night", "weather": "clear"}], "timeout": 30000}, {"waitFor": "window.__nezumi.debug.state().region === 'rat_lab'", "timeout": 10000}, {"settle": 0.8}, {"script": "harness/verify/scripts/rat_sockets_ch5.js", "timeout": 180000}], "_note": "P6-010: the gold aviators and the silent bell collar on Haru standing still (rat_sockets_aviators_gold_<view>, rat_sockets_silent_bell_<view>: front, three quarter, side, face and head views) and walking, the bell from behind (rat_sockets_silent_bell_rear); Ginko in Tetsu's haori cut for her with her earring (ginko_haori_<view>, ginko_haori_walk)."},
   {
    "name": "rat_states",
    "steps": [
@@ -9781,6 +9782,7 @@
    ],
    "_note": "P5-009: a debug save with M30 done (Chapter 3 scenes heard) plays the Chapter 4 intro once (ch4_intro, Ginko's CH4_010; shot den_hub_ch4_ginko); her card names M31 Into the Drowned Quarter with her CH4.json card text and her M31 line, Start Coming soon and a press starts nothing (shot den_hub_ch4_m31); the Chapter 4 start card (shot den_hub_ch4_card); with M31 done Ginko's drains line and Kobu in person (shot den_hub_ch4_kobu), the M33 card, Obaa Miso's eel line and the pantry sells tare drop, charcoal bit, fish bone, soy drop (shot den_hub_ch4_shop), Tetsu's Chapter 4 Talk line; with M33 done the workshop lists the shield, not the magnet (shot den_hub_ch4_shield); with M35 done Denki in person (shot den_hub_ch4_denki) and the magnet row (shot den_hub_ch4_magnet); with M38 done Ginko's Gonzo line and the M40 card with the muster at the bridge (shot den_hub_ch4_m40), Mission select Chapter 4 '4 of 5' with no held back job; with M40 done the outro and the next job M41."
   },
+  {"name": "den_hub_ch5", "lockstep": true, "steps": [{"wait": 500}, {"script": "harness/verify/scripts/den_hub_ch5.js", "timeout": 300000}], "_note": "P6-010: a debug save with M40 done plays the Chapter 5 intro once (ch5_intro, Ginko's CH5_010), the den not raided and Tetsu home; Ginko's card names M41 Sirens with her CH5.json card text and her M41 line, Start Coming soon and a press starts nothing (shot den_hub_ch5_m41); the Chapter 5 start card (shot den_hub_ch5_card); with M41 done the raided den (gas residue, knocked over bowls, Tetsu gone and no Talk to Tetsu at his empty mat; shots den_hub_ch5_raided, den_hub_ch5_bowls), Ginko's CH5_100, the M43 card (shot den_hub_ch5_m43), Obaa Miso's bowls line with the gold aviators and the miso dab for sale (shot den_hub_ch5_shop); with the ending flag the den clean, Tetsu home and Ginko in his haori (shot den_hub_ch5_ginko_haori)."},
   {
    "name": "cook_ch4",
    "lockstep": true,
@@ -9928,6 +9930,7 @@
    ],
    "_note": "P5-032, keyboard: a debug save that owns Gonzo's foil tooth and the toothpick; the wardrobe mouth row offers both, nothing Not ready yet (shot wardrobe_ch4_page); the arrow keys put the foil tooth on (save and rat; shot wardrobe_ch4_tooth); a TEST run starts with it on the rat (shot wardrobe_ch4_gameplay)."
   },
+  {"name": "den_wardrobe_ch5", "lockstep": true, "steps": [{"wait": 500}, {"script": "harness/verify/scripts/den_wardrobe_ch5.js", "timeout": 180000}], "_note": "P6-010, keyboard: a debug save with M41 done; Obaa Miso's shop lists and sells the gold aviators, never the silent bell (shot wardrobe_ch5_shop); with the silent bell owned (M49's reward) the wardrobe eyes row offers the sunglasses and the aviators, the neck row the gold chain and the bell, nothing Not ready yet (shot wardrobe_ch5_page); the arrow keys put both on (save and rat; shot wardrobe_ch5_worn); a TEST run starts with both on the rat (shot wardrobe_ch5_gameplay)."},
   {
    "name": "den_wardrobe_hint",
    "lockstep": true,

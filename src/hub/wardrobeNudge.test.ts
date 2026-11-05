@@ -1,15 +1,28 @@
 import { describe, expect, it } from 'vitest';
+import { WEARABLE } from '../meta/shop';
 import { CHEST, PIER, WARDROBE } from '../world/regions/den/layout';
 import { CHEST_SLOT_EAST, markWardrobeSeen, NUDGE_TEXT, nudgeWanted, untriedWearables, wardrobeGuide, wardrobeSeenKey, WARDROBE_FRONT } from './wardrobeNudge';
 
 const save = (owned: string[], eventsSeen: string[] = []) => ({ cosmetics: { owned, equipped: {} }, eventsSeen: [...eventsSeen] });
+/** P6-010: every items.json cosmetic has a model now; runs `fn` with one item's model taken away (its WEARABLE row). */
+const withoutModel = (id: string, fn: () => void): void => {
+  const rows = WEARABLE as Record<string, string>;
+  const kept = rows[id]!;
+  delete rows[id];
+  try {
+    fn();
+  } finally {
+    rows[id] = kept;
+  }
+};
 
 describe('wardrobe nudge (P2-153)', () => {
   it('lists owned wearables not seen in the wardrobe, never items without a model', () => {
     expect(untriedWearables(save([]))).toEqual([]);
     expect(untriedWearables(save(['sunglasses']))).toEqual(['sunglasses']);
-    // The gold aviators (Chapter 5) have no model yet ("Not ready yet"): no reason to visit the wardrobe for them.
-    expect(untriedWearables(save(['aviators_gold']))).toEqual([]);
+    // An item with no model ("Not ready yet", staged by taking its WEARABLE row away) is no reason to visit the wardrobe.
+    expect(untriedWearables(save(['aviators_gold']))).toEqual(['aviators_gold']);
+    withoutModel('aviators_gold', () => expect(untriedWearables(save(['aviators_gold']))).toEqual([]));
     expect(untriedWearables(save(['sunglasses', 'toothpick'], [wardrobeSeenKey('sunglasses')]))).toEqual(['toothpick']);
     // An old save may list the rat id `chain` for the gold chain.
     expect(untriedWearables(save(['chain']))).toEqual(['gold_chain']);
@@ -17,10 +30,13 @@ describe('wardrobe nudge (P2-153)', () => {
 
   it('marks everything owned as seen once the wardrobe opens', () => {
     const s = save(['sunglasses', 'toothpick', 'aviators_gold'], ['den_miso_runner']);
-    expect(markWardrobeSeen(s)).toEqual(['wardrobe:sunglasses', 'wardrobe:toothpick']);
-    expect(untriedWearables(s)).toEqual([]);
-    expect(markWardrobeSeen(s)).toEqual([]);
-    expect(s.eventsSeen).toEqual(['den_miso_runner', 'wardrobe:sunglasses', 'wardrobe:toothpick']);
+    withoutModel('aviators_gold', () => {
+      expect(markWardrobeSeen(s)).toEqual(['wardrobe:sunglasses', 'wardrobe:toothpick']);
+      expect(untriedWearables(s)).toEqual([]);
+    });
+    // With its model back, the aviators are the one item left to try.
+    expect(markWardrobeSeen(s)).toEqual(['wardrobe:aviators_gold']);
+    expect(s.eventsSeen).toEqual(['den_miso_runner', 'wardrobe:sunglasses', 'wardrobe:toothpick', 'wardrobe:aviators_gold']);
   });
 
   it("comes after Ginko's waiting job, unless the item was just bought", () => {

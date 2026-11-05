@@ -73,7 +73,7 @@ export interface SaveData {
 }
 
 export const GRADES: readonly Grade[] = ['S', 'A', 'B', 'C'];
-const COSMETIC_IDS: readonly string[] = ['sunglasses', 'chain', 'silverChain', 'earring', 'toothpick', 'capsule', 'bandage', 'bandana', 'haori', 'spectacles', 'misoSpectacles', 'apron', 'ledBead', 'cigarette', 'scarfKnit', 'bandanaRed', 'hachimaki', 'fedora', 'eyePatch', 'leatherVest', 'haoriMini', 'foilTooth'];
+const COSMETIC_IDS: readonly string[] = ['sunglasses', 'chain', 'silverChain', 'earring', 'toothpick', 'capsule', 'bandage', 'bandana', 'haori', 'spectacles', 'misoSpectacles', 'apron', 'ledBead', 'cigarette', 'scarfKnit', 'bandanaRed', 'hachimaki', 'fedora', 'eyePatch', 'leatherVest', 'haoriMini', 'foilTooth', 'aviatorsGold', 'silentBell', 'haoriGinko'];
 const SLOTS: readonly string[] = ['eyes', 'neck', 'mouth', 'head', 'body', 'tail', 'earL', 'earR'];
 
 export const emptyMissionRecord = (): MissionRecord => ({ completed: false, plays: 0, bestTimeSec: null, bestDetections: null, bestGrade: null, cheeseFound: [], optionalDone: [] });

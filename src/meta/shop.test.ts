@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { applyRun, applyMissionRewards } from './progress';
 import { defaultSave, emptyMissionRecord, type SaveData } from './save';
-import { buy, buyRefusal, equip, ownsCosmetic, shopCosmetics, shopIngredients, wardrobeSlots, WARDROBE_SLOTS, type WardrobeSlot } from './shop';
+import { buy, buyRefusal, equip, ownsCosmetic, shopCosmetics, shopIngredients, wardrobeSlots, WARDROBE_SLOTS, WEARABLE, type WardrobeSlot } from './shop';
 
 /** A save that finished M01 to `last` (Core 30: M04 unlocks the sunglasses and the toothpick, moved from M06). */
 const savedThrough = (last: number, cheese: number): SaveData => {
@@ -148,9 +148,18 @@ describe('wardrobe (P2-027)', () => {
     const s = buy(savedThrough(6, 45), 'sunglasses')!.save;
     expect(equip(s, 'mouth', 'toothpick')).toBeNull();
     expect(equip(s, 'mouth', 'sunglasses')).toBeNull();
-    // P4-016: the Chapter 3 cosmetics have models now; the gold aviators (Chapter 5) do not yet.
+    // P6-010: every items.json cosmetic has a model now (the gold aviators and the silent bell last). An item whose model
+    // is missing (staged by taking its WEARABLE row away) is listed as not ready and cannot be worn.
     const avi = { ...s, cosmetics: { owned: ['aviators_gold'], equipped: {} } };
-    expect(equip(avi, 'eyes', 'aviators_gold')).toBeNull();
-    expect(wardrobeSlots(avi).find((x) => x.slot === 'eyes')).toMatchObject({ notReady: ['aviators_gold'] });
+    expect(equip(avi, 'eyes', 'aviators_gold')?.cosmetics.equipped.eyes).toBe('aviatorsGold');
+    const rows = WEARABLE as Record<string, string>;
+    const kept = rows['aviators_gold']!;
+    delete rows['aviators_gold'];
+    try {
+      expect(equip(avi, 'eyes', 'aviators_gold')).toBeNull();
+      expect(wardrobeSlots(avi).find((x) => x.slot === 'eyes')).toMatchObject({ notReady: ['aviators_gold'] });
+    } finally {
+      rows['aviators_gold'] = kept;
+    }
   });
 });

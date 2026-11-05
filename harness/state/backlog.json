@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-05T04:20:05.505Z",
+  "updated": "2026-11-05T04:20:22.140Z",
   "phases": [
     {
       "id": "P0",
@@ -16219,11 +16219,12 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
       "created": "2026-11-05T02:38:08.125Z",
-      "order": 40
+      "order": 40,
+      "started": "2026-11-05T04:20:22.139Z"
     },
     {
       "id": "P6-011",
@@ -16282,7 +16283,9 @@
       "kind": "feature",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From P6-011: M41 def needs raid: ['den','ramen_kitchen','shotengai'] and carriedLights: ['shotengai'] so the pooled torches show before warm-up; placeScroll from the mission script. The raided den still shows sleeping pups: hide them in the raid (clan gone except Kobu and Tetsu). Scroll carry tap jumps need teaching in M41. GAME.md Bulky row: tap jumps apply to the scroll only (decisions.md 2026-11-05)."
+      ],
       "created": "2026-11-05T02:38:08.125Z",
       "order": 100
     },
@@ -17052,6 +17055,21 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-05T02:38:08.126Z"
+    },
+    {
+      "id": "P7-149",
+      "phase": "P7",
+      "title": "Raid polish: arcade siren floor tint, carried scroll position, trap cage wear",
+      "desc": "From the P6-011 verifier and builder: raid_arcade_siren floor red tint is strong (lower arcade siren gain a little if heavy in play); the carried oath scroll sits close to the snout; the Kujo trap cage reads clean and new (add wear).",
+      "accept": [],
+      "deps": [],
+      "agent": "builder",
+      "priority": 4,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-05T04:20:14.261Z"
     }
   ]
 }

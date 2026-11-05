@@ -8,7 +8,8 @@ import { buildRatSkeleton } from './skeleton';
 import { makeBandanaTied, makeCigarette, makeFedora, makeHachimaki, makeKnitScarf } from './cosmeticsCh2';
 import { makeEyePatch, makeHaoriMini, makeLeatherVest } from './cosmeticsCh3';
 import { makeFoilTooth } from './cosmeticsCh4';
-import { makeSunglasses } from './sunglasses';
+import { makeSilentBell } from './cosmeticsCh5';
+import { makeAviators, makeSunglasses } from './sunglasses';
 
 /** Sunglasses for the `eyes` socket live in sunglasses.ts (P2-154, round gold wire frame after the key art). */
 export { makeSunglasses };
@@ -187,6 +188,21 @@ function torso(): Sdf {
   return torsoField;
 }
 
+/** P6-010: another rat's body field (unlifted sketch coordinates, as `torso()`), for cloth cut on that rat. */
+const variantFields = new Map<RatVariantId, Sdf>();
+function fieldOf(look: RatVariantId): Sdf {
+  let f = variantFields.get(look);
+  if (!f) {
+    const p = resolveRatParams(look);
+    const skel = buildRatSkeleton(p);
+    const { body } = ratBodyField(p, skel);
+    const L = skel.lift;
+    f = (x, y, z) => body(x, y + L, z);
+    variantFields.set(look, f);
+  }
+  return f;
+}
+
 /** Distance from the axis point (0, y0, z) out along (sin a, cos a) to the torso surface. */
 function torsoRadius(f: Sdf, y0: number, z: number, a: number): number {
   const sx = Math.sin(a);
@@ -206,10 +222,14 @@ function torsoRadius(f: Sdf, y0: number, z: number, a: number): number {
  * fur along the whole back (it is built from the body field, so it follows the arch and leaves no gaps at neck and rump),
  * cream silk with a dark leaf print, a black collar band at the neck end and a brown hem (see portrait_tetsu).
  */
-export function makeHaori(): Cosmetic {
+export function makeHaori(fitFor?: RatVariantId): Cosmetic {
   const g = new THREE.Group();
-  g.name = 'cosmetic:haori';
-  const f = torso();
+  g.name = fitFor ? `cosmetic:haori_${fitFor}` : 'cosmetic:haori';
+  // P6-010: `fitFor` cuts the same haori on another rat's own body field (Ginko's after the ending: slimmer, with a longer
+  // snout); the body socket's build scale is divided back out (as Obaa Miso's apron does), so it lies on her fur, not on a
+  // shrunken copy of Haru's. That cut is one mesh (the ties in the vertex colours) and skinned, so it bends with her.
+  const f = fitFor ? fieldOf(fitFor) : torso();
+  const k = fitFor ? 1 / resolveRatParams(fitFor).build : 1;
   // Socket is on the torso axis (TORSO_SOCKETS.body); the field is in sketch coordinates.
   const SY = TORSO_SOCKETS.body[1];
   const SZ = TORSO_SOCKETS.body[2];
@@ -235,7 +255,7 @@ export function makeHaori(): Cosmetic {
       // A loose coat: it lifts off the fur a little more toward the hem and the ends.
       const lift = 0.0012 + 0.0016 * Math.pow(Math.abs(a) / arc, 2) + 0.0005 * Math.pow(Math.abs((z - (z0 + z1) / 2) / ((z1 - z0) / 2)), 3);
       const rr = r + lift;
-      pos.push(Math.sin(a) * rr, AX + Math.cos(a) * rr - SY, z - SZ);
+      pos.push(Math.sin(a) * rr * k, (AX + Math.cos(a) * rr - SY) * k, z - SZ);
       // Colour: bands at the ends, leaf print in between (diamonds on a staggered lattice, soft edged).
       const s = a * (AX + r * 0.6);
       const cell = 0.0125;
@@ -258,6 +278,25 @@ export function makeHaori(): Cosmetic {
       idx.push(a, a + row, a + 1, a + 1, a + row, a + row + 1);
     }
   }
+  if (fitFor) {
+    // The rope ties, merged into the sheet with their colour (one mesh to skin).
+    const tieC = new THREE.Color(0xa8324a);
+    for (const sd of [1, -1]) {
+      const a = sd * 1.55;
+      const zt = 0.034;
+      const r = torsoRadius(f, AX, zt, a) + 0.0045;
+      const base = pos.length / 3;
+      const tg = new THREE.CylinderGeometry(0.0012, 0.0012, 0.0125, 6).toNonIndexed();
+      tg.translate(Math.sin(a) * r, AX + Math.cos(a) * r - SY - 0.005, zt - SZ);
+      const tp = tg.getAttribute('position');
+      for (let i = 0; i < tp.count; i++) {
+        pos.push(tp.getX(i) * k, tp.getY(i) * k, tp.getZ(i));
+        col.push(tieC.r, tieC.g, tieC.b);
+        idx.push(base + i);
+      }
+      tg.dispose();
+    }
+  }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
@@ -265,6 +304,7 @@ export function makeHaori(): Cosmetic {
   geo.computeVertexNormals();
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, side: THREE.DoubleSide });
   g.add(new THREE.Mesh(geo, mat));
+  if (fitFor) return { ...make(g, [mat, geo]), skin: true };
   // Rope ties hang from the front edge on each flank.
   const tieMat = new THREE.MeshStandardMaterial({ color: 0xa8324a, roughness: 0.6 });
   const tieGeo = new THREE.CylinderGeometry(0.0012, 0.0012, 0.0125, 6);
@@ -561,6 +601,11 @@ export const COSMETIC_MAKERS = {
   haoriMini: makeHaoriMini,
   /** P5-032, Chapter 4: Gonzo's foil tooth, M40's reward (cosmeticsCh4.ts, cut for Haru). */
   foilTooth: makeFoilTooth,
+  /** P6-010, Chapter 5: the gold aviators (sunglasses.ts, M41) and the silent bell collar (cosmeticsCh5.ts, M49's reward). */
+  aviatorsGold: makeAviators,
+  silentBell: makeSilentBell,
+  /** P6-010: Tetsu's haori cut for Ginko (she wears it in the den after the ending; never on Haru's wardrobe). */
+  haoriGinko: () => makeHaori('ginko'),
 } as const;
 export type CosmeticId = keyof typeof COSMETIC_MAKERS;
 

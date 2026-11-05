@@ -36,6 +36,14 @@ export const CLAN: readonly ClanSpec[] = [
 ];
 
 /**
+ * P6-010: the clan specs for a den hub visit: only the members standing in the den (`denClanIds`: Tetsu is gone from M41
+ * done until the ending), Ginko in Tetsu's haori (cut for her) once the ending handed it over (`denLook.ginkoHaori`).
+ */
+export function clanFor(ids: readonly ClanId[], look: { ginkoHaori: boolean }): ClanSpec[] {
+  return CLAN.filter((c) => ids.includes(c.id)).map((c) => (c.id === 'ginko' && look.ginkoHaori ? { ...c, cosmetics: [...c.cosmetics, ['body', COSMETIC_MAKERS.haoriGinko] as [SocketName, () => Cosmetic]] } : c));
+}
+
+/**
  * P4-074: a body for a mission's cast rat (`MissionDef.cast`): the den clan's look for Ginko, Miso and Tetsu, any other rat
  * variant (Kobu, Denki) with its own outfit. Null for a name that is no rat variant.
  */

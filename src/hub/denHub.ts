@@ -18,9 +18,10 @@ import { createWardrobePage, type WardrobePage } from '../ui/den/wardrobePage';
 import { createWorkshopPage, type WorkshopPage } from '../ui/den/workshopPage';
 import { buildUpgrade, equipGadget, heldParts, ownedGadgets, workshopGadgets, workshopOpen } from '../meta/workshop';
 import type { MenuInput } from '../ui/menu/shell';
-import { castMember, CLAN, ClanMember, TALK_CLUTTER, type ClanId } from './clan';
+import { castMember, clanFor, ClanMember, TALK_CLUTTER, type ClanId } from './clan';
+import { buildDenAftermath } from './denAftermath';
 import { markWardrobeSeen, nudgeWanted, untriedWearables, wardrobeGuide, type WardrobeGuide } from './wardrobeNudge';
-import { WORKSHOP_SHOT, briefingFor, chapterBriefing, denGuests, GUEST_SPOTS, type DenGuest, DEN_CHAPTER_LINES, DEN_EVENT_DELAY, denStoryEvents, denTalkLines, finishedMissions, firstGinkoLine, missionSelectChapters, MISO_COOK_LINE, MISO_SHOP_LINES, misoShopLines, rankOf, chooseTwoShot, type DenSpeaker, faceAwayFrom, menuShots, SHOP_SHOT, WARDROBE_SHOT, type Briefing, type ChapterBriefing, type MenuShotSpec, type ShotPose } from './denHubLogic';
+import { WORKSHOP_SHOT, briefingFor, chapterBriefing, denClanIds, denGuests, denLook, type DenLook, GUEST_SPOTS, type DenGuest, DEN_CHAPTER_LINES, DEN_EVENT_DELAY, denStoryEvents, denTalkLines, finishedMissions, firstGinkoLine, missionSelectChapters, MISO_COOK_LINE, MISO_SHOP_LINES, misoShopLines, rankOf, chooseTwoShot, type DenSpeaker, faceAwayFrom, menuShots, SHOP_SHOT, WARDROBE_SHOT, type Briefing, type ChapterBriefing, type MenuShotSpec, type ShotPose } from './denHubLogic';
 
 /** Where Haru arrives in the den hub (den/layout.ts `DEN_HUB.spawn`). */
 export const HUB_SPAWN = 'hub_spawn';
@@ -152,6 +153,9 @@ export class DenHub {
   /** P5-009: Kobu and Denki when a scene due on this visit gives them lines (`denGuests`, `GUEST_SPOTS`). */
   private guests: Array<{ id: DenGuest; member: ClanMember }> = [];
   private removers: Array<() => void> = [];
+  /** P6-010: how the den looks on this visit (raided, Tetsu home, Ginko's haori) and the raid dressing's debug view. */
+  private look: DenLook = { raided: false, tetsuHome: true, ginkoHaori: false };
+  private aftermath: (() => Record<string, unknown>) | null = null;
   private readonly ginkoLines = new Map<string, string | null>();
   /** P4-017: Ginko's card text per job from its chapter file's `briefings` (CH3.json), loaded with her line. */
   private readonly briefCards = new Map<string, ChapterBriefing | null>();
@@ -426,6 +430,9 @@ export class DenHub {
       spawn: HUB_SPAWN,
       clan: this.clan.map((c) => ({ id: c.spec.id, name: c.spec.name, pos: c.spec.pos, yaw: c.spec.yaw, talk: c.talkPoint(), radius: c.spec.talkRadius })),
       guests: this.guests.map((g) => ({ id: g.id, pos: g.member.spec.pos, yaw: g.member.spec.yaw })),
+      // P6-010: the den's look by progress and the raid dressing (null when the den is not raided).
+      look: { ...this.look, ginkoBody: this.clan.find((c) => c.spec.id === 'ginko')?.model.cosmeticIn('body')?.object.name ?? null },
+      aftermath: this.aftermath ? this.aftermath() : null,
       next: b,
       finished: finishedMissions(s, (id) => this.host.mission(id).built).map((m) => m.id),
       select: missionSelectChapters(s, (id) => this.host.mission(id).built).map((c) => ({ n: c.n, done: c.done, total: c.total, missions: c.missions.map((m) => m.id) })),
@@ -484,7 +491,17 @@ export class DenHub {
     this.boughtThisVisit = false;
     this.pendingEvents = denStoryEvents(this.host.save.get()).map((e) => e.event);
     this.enteredAt = this.host.now();
-    this.clan = CLAN.map((spec) => new ClanMember(spec));
+    // P6-010: the den after the raid (GAME.md "Den after the raid"): from M41 done until the ending Tetsu is gone (his mat
+    // empty) and the raid's damage lies over the den (gas residue, knocked over bowls); Ginko wears his haori after the ending.
+    const save = this.host.save.get();
+    this.look = denLook(save);
+    this.clan = clanFor(denClanIds(save), this.look).map((spec) => new ClanMember(spec));
+    this.aftermath = null;
+    if (this.look.raided) {
+      const dressing = buildDenAftermath();
+      this.removers.push(this.host.addObject(dressing.object), skipInReflections(dressing.object), () => dressing.dispose());
+      this.aftermath = dressing.describe;
+    }
     for (const c of this.clan) {
       this.removers.push(this.host.addObject(c.object));
       // Not in the planar puddle reflections: three rats drawn again per puddle broke the High budget (1.40 M triangles).
