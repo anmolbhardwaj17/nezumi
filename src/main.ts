@@ -646,10 +646,13 @@ async function boot(): Promise<void> {
       void loadDialogue(id).then((def) => {
         const l = def?.lines[0];
         game.bus.emit('dialogue:line', { speaker: l?.speaker ?? 'miso', text, index: 0, total: 1, dialogue: id, line: l?.id ?? null, seconds: 3 });
-        if (l?.voice) audio.voice(l.voice);
+        audio.speak({ voice: l?.voice, speaker: l?.speaker ?? 'miso', text, emotion: l?.emotion, seconds: 3, key: l?.id });
       });
     },
-    lineEnded: (id) => game.bus.emit('dialogue:end', { id }),
+    lineEnded: (id) => {
+      audio.hushChatter();
+      game.bus.emit('dialogue:end', { id });
+    },
   });
 
   // P4-007: no throws in the den hub; outside a job the throwables are full again at every load (a job refills them itself).
@@ -1183,6 +1186,7 @@ async function boot(): Promise<void> {
   function openPause(): void {
     if (pause.visible) return;
     game.setPaused(true);
+    audio.hushChatter(); // P6-001: the line's subtitle waits, the talk does not run on under the menu
     pause.show();
     try {
       document.exitPointerLock();

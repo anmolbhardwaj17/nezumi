@@ -11,6 +11,7 @@ import { FOLEY_FILE_CUTOFF, foleyBases, foleyPlayGain, isFoleyId, VARIANTS } fro
 import { foleyBuffer } from './placeholders';
 import { SURFACES } from '../systems/noise';
 import { OPEN, OcclusionTracker, type OcclusionRay, type OcclusionValue } from './occlusion';
+import { CHATTER_RATE, chatterLength, planChatter, renderChatter, warmChatter, type ChatterLine } from './chatter';
 import { ReverbBus, SEND, sendFor } from './reverb';
 import { LIMITER, MUSIC_LAYERS, MusicDirector, SCENE_FADE_IN, limiterTrim, trackData, type MusicLayer, type MusicUpdate } from './music';
 import { MusicPlayer, buildLimiter } from './musicPlayer';
@@ -32,7 +33,7 @@ import {
   type ProbeState,
 } from './probe';
 
-export type AudioChannel = 'master' | 'music' | 'sfx' | 'voice' | 'ambience';
+export type AudioChannel = 'master' | 'music' | 'sfx' | 'voice' | 'chatter' | 'ambience';
 
 /** Minimal slice of a Howl we use, so tests can fake it. */
 export interface SoundLike {
@@ -48,7 +49,7 @@ export interface SoundLike {
 }
 
 export interface AudioDeps {
-  /** URL of a delivered file, or null when there is none yet (then sfx blip and voice stays silent). */
+  /** URL of a delivered file, or null when there is none yet (then sfx blip and a voice line chatters). */
   urlFor: (id: string) => string | null;
   /** Creates a sound for a URL. Default: Howler, loaded on first use. */
   createSound?: (url: string, opts: { loop: boolean; volume: number }) => Promise<SoundLike | null>;
@@ -117,20 +118,29 @@ function decodeFile(ctx: AudioContext, url: string): Promise<AudioBuffer | null>
 
 const SILENT_VOICE: VoiceHandle = { real: false, duration: Promise.resolve(null), stop: () => undefined };
 
+/** A spoken line for `AudioBus.speak` (P6-001). */
+export interface SpokenLine extends ChatterLine {
+  /** The line's voice id, which may have no file yet. */
+  voice?: string | undefined;
+}
+
 /**
- * Game audio. Channels: master, music, sfx, voice, ambience (0..1 volumes). Ids refer to delivered files in the asset
+ * Game audio. Channels: master, music, sfx, voice, chatter, ambience (0..1 volumes). Ids refer to delivered files in the asset
  * manifest. A missing sfx file plays its placeholder (P5-052: a gameplay class take, `sfxSynth.ts`; foley, ambience takes
  * and stingers have their own; the soft blip only for an id nothing covers), a missing voice file plays nothing, music and ambience
  * with no file are silent. Nothing here ever requests a file that is not in the manifest, so no network error and no
  * console output.
  */
 export class AudioBus {
-  private readonly volumes: Record<AudioChannel, number> = { master: 0.8, music: 0.6, sfx: 0.9, voice: 1, ambience: 0.7 };
+  private readonly volumes: Record<AudioChannel, number> = { master: 0.8, music: 0.6, sfx: 0.9, voice: 1, chatter: 0.7, ambience: 0.7 };
   private ctx: AudioContext | null = null;
   private readonly listener: ListenerPose = { pos: [0, 0, 0], forward: [0, 0, -1], up: [0, 1, 0] };
   private readonly cache = new Map<string, Promise<SoundLike | null>>();
   private readonly loops = new Map<string, LoopEntry>();
   private currentVoice: VoiceHandle | null = null;
+  /** P6-001: the chatter sounding now, and what it has played (`speak`). */
+  private chatterNow: { src: AudioBufferSourceNode; gain: GainNode; end: number; speaker: string; syllables: number; seconds: number } | null = null;
+  private readonly chatterStats = { lines: 0, cut: 0, skipped: 0, msMax: 0 };
   /**
    * P2B-016: the music director (scene tracks, stealth layers, ducks, stingers) and its Web Audio player. main.ts feeds
    * the director once a frame (`frame(music)`); `music(id, {layer})` puts a track on a layer by hand.
@@ -913,6 +923,75 @@ export class AudioBus {
   }
 
   /**
+   * P6-001: says a line. A delivered voice file plays and the chatter stands aside; with no file (or no voice id) the
+   * speaker's procedural chatter plays under the subtitle. The handle is the file's (`real: false`: chatter or nothing).
+   */
+  speak(line: SpokenLine): VoiceHandle {
+    this.hushChatter();
+    if (line.voice) {
+      const v = this.voice(line.voice);
+      if (v.real) return v;
+    } else {
+      this.currentVoice?.stop();
+      this.currentVoice = null;
+    }
+    this.startChatter(line);
+    return SILENT_VOICE;
+  }
+
+  /** P6-001: stops the chatter with a short fade (the line ended early, was skipped, or the game paused). */
+  hushChatter(): void {
+    const c = this.chatterNow;
+    if (!c) return;
+    this.chatterNow = null;
+    const ctx = this.getContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    if (now >= c.end) return;
+    try {
+      c.gain.gain.setTargetAtTime(0, now, 0.012);
+      c.src.stop(now + 0.06);
+    } catch {
+      // already ended
+    }
+    this.chatterStats.cut++;
+    this.log.push({ t: this.now(), type: 'chatter:stop', speaker: c.speaker, left: r4(c.end - now) });
+  }
+
+  private startChatter(line: SpokenLine): void {
+    const level = this.volumes.chatter * this.volumes.master;
+    const plan = planChatter(line);
+    const count = plan.syllables.length;
+    if (count === 0) return;
+    const entry = { t: this.now(), type: 'chatter:start' as const, speaker: line.speaker, line: line.key ?? null, emotion: line.emotion ?? null, syllables: count, seconds: r4(plan.end), limit: r4(line.seconds), pitch: Math.round(plan.pitch), timbre: plan.voice.timbre, gain: r4(level * plan.nudge.gain) };
+    if (level < 0.0005) {
+      this.chatterStats.skipped++;
+      this.log.push({ ...entry, skipped: true });
+      return;
+    }
+    const ctx = this.getContext();
+    if (!ctx || typeof ctx.createBufferSource !== 'function' || typeof ctx.createBuffer !== 'function') return;
+    const t0 = performance.now();
+    const samples = new Float32Array(chatterLength(plan));
+    renderChatter(plan, samples);
+    const buf = ctx.createBuffer(1, samples.length, CHATTER_RATE);
+    buf.copyToChannel(samples, 0);
+    this.chatterStats.msMax = Math.max(this.chatterStats.msMax, performance.now() - t0);
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    const g = ctx.createGain();
+    g.gain.value = level;
+    src.connect(g);
+    g.connect(this.output(ctx));
+    const send = this.sharedSend(ctx, SEND.voice);
+    if (send) g.connect(send);
+    src.start();
+    this.chatterNow = { src, gain: g, end: ctx.currentTime + plan.end, speaker: line.speaker, syllables: count, seconds: plan.end };
+    this.chatterStats.lines++;
+    this.log.push(entry);
+  }
+
+  /**
    * P2B-016: puts music track `id` on a layer (`bed`, `tension`, `chase` or `fight`, or 0, 1, 2, 3) at `gain` (0..1, the layer's own
    * gain under the music volume), reached in `fade` seconds. The same track on its layer only retargets its gain; another
    * cross-fades. The director's scene logic uses the same layers; a track set here holds until the scene changes. A
@@ -1101,7 +1180,16 @@ export class AudioBus {
       volumes: { ...this.volumes },
       // P5-052: what the placeholders played (class takes and beds, voices the cap dropped, blips).
       kit: { synth: this.stats.synth, capped: this.stats.synthCapped, blips: this.stats.blips, voices: this.synthVoices.size },
+      chatter: this.chatterProbe(),
     };
+  }
+
+  /** P6-001: the chatter part of the probe. */
+  private chatterProbe(): ProbeState['chatter'] {
+    const c = this.chatterNow;
+    const left = c ? c.end - (this.getContext()?.currentTime ?? c.end) : 0;
+    const playing = c && left > 0 ? { speaker: c.speaker, syllables: c.syllables, seconds: r4(c.seconds), left: r4(left) } : null;
+    return { ...this.chatterStats, msMax: r4(this.chatterStats.msMax), playing, missing: this.stats.voiceMissing, files: this.stats.files };
   }
 
   /**
@@ -1166,8 +1254,12 @@ export class AudioBus {
     if (this.deps.context || typeof window === 'undefined' || typeof window.addEventListener !== 'function') return;
     const make = (): void => {
       const idle = (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
-      if (typeof idle === 'function') idle(() => void this.getContext(), { timeout: 1000 });
-      else setTimeout(() => void this.getContext(), 0);
+      const warm = (): void => {
+        this.getContext();
+        warmChatter();
+      };
+      if (typeof idle === 'function') idle(warm, { timeout: 1000 });
+      else setTimeout(warm, 0);
     };
     const ua = (navigator as Navigator & { userActivation?: { hasBeenActive: boolean } }).userActivation;
     if (ua?.hasBeenActive) return make();

@@ -239,7 +239,7 @@ describe('M17 director (P3-033)', () => {
     // The game loads the mission's file before the fight; here the async import must finish before the first step.
     await loadDialogue('M17_lunge');
     const bus = new EventBus<GameEvents>();
-    const audio = { voice: () => ({ real: false, duration: Promise.resolve(null), stop() {} }) } as unknown as AudioBus;
+    const audio = { speak: () => ({ real: false, duration: Promise.resolve(null), stop() {} }), hushChatter() {} } as unknown as AudioBus;
     const sys = new DialogueSystem(bus, audio, { show() {}, hide() {}, fadeOut() {} });
     const s = setup({ current: M17.fight, region: 'gadoshita', done: [M17.notice, M17.lose, M17.exit, M17.lane], bus, dialogue: sys });
     const lines: Array<{ id: string | null; at: number; seconds: number }> = [];

@@ -12,6 +12,8 @@ export interface DialogueLine {
   duration?: number;
   /** Optional one-line direction (not shown). */
   note?: string;
+  /** How the line is said (`dry`, `whisper`). P6-001: nudges the pitch and pace of the chatter. */
+  emotion?: string;
   /**
    * P4-074: the speaker is off screen by design (`handler`: Ginko guiding on the job; `radio`: Denki's radio; `narrator`:
    * old Tetsu telling a flashback). A line without it is spoken in the world: its speaker must stand near (src/narrative/speakers.ts).

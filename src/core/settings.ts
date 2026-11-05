@@ -28,6 +28,8 @@ export interface AudioSettings {
   music: number;
   sfx: number;
   voice: number;
+  /** P6-001: the procedural chatter of lines with no voice file (under master, apart from Voice). Older files load with 0.7. */
+  chatter: number;
   /** Region ambience loops (P2B-012). Files older than version 4 have none: they load with the default 0.7. */
   ambience: number;
 }
@@ -91,7 +93,7 @@ export const QUALITY_NAMES: readonly QualityName[] = ['low', 'medium', 'high'];
 export const defaultSettings = (): Settings => ({
   version: 5,
   camera: { sensitivity: 1, invertX: false, invertY: false, follow: 'strong' },
-  audio: { master: 0.8, music: 0.6, sfx: 0.9, voice: 1, ambience: 0.7 },
+  audio: { master: 0.8, music: 0.6, sfx: 0.9, voice: 1, chatter: 0.7, ambience: 0.7 },
   graphics: { quality: 'medium' },
   access: { subtitles: true, subtitleSize: 'medium', lightning: true, cameraShake: true, objectiveMarker: true, colorblind: false, cameraRaindrops: true },
   controls: { toggleSneak: false, rumble: true, rumbleStrength: 0.8, movementFeel: DEFAULT_MOVE_PRESET, movementFeelPicked: false },
@@ -118,7 +120,7 @@ export function normalizeSettings(raw: unknown): Settings {
   const vol = (v: unknown, fallback: number): number => (typeof v === 'number' && Number.isFinite(v) ? clamp(v, 0, 1) : fallback);
   const audio = rec((raw as { audio?: unknown }).audio);
   if (audio) {
-    for (const k of ['master', 'music', 'sfx', 'voice', 'ambience'] as const) d.audio[k] = vol(audio[k], d.audio[k]);
+    for (const k of ['master', 'music', 'sfx', 'voice', 'chatter', 'ambience'] as const) d.audio[k] = vol(audio[k], d.audio[k]);
   }
   const gfx = rec((raw as { graphics?: unknown }).graphics);
   if (gfx && (QUALITY_NAMES as readonly unknown[]).includes(gfx['quality'])) d.graphics.quality = gfx['quality'] as QualityName;

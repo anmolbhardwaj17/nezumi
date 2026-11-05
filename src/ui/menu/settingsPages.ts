@@ -49,7 +49,7 @@ export function settingsRoot(svc: SettingsServices, stack: () => MenuStack, kick
     title: 'Audio',
     kicker: 'Settings',
     items: [
-      ...(['master', 'music', 'sfx', 'voice', 'ambience'] as const).map(
+      ...(['master', 'music', 'sfx', 'voice', 'chatter', 'ambience'] as const).map(
         (k): MenuItem => ({
           kind: 'slider',
           id: `vol_${k}`,

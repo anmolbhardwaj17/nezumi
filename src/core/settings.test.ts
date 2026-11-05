@@ -74,7 +74,7 @@ describe('full settings', () => {
       access: { subtitleSize: 'huge', subtitles: false, lightning: 3, objectiveMarker: false, colorblind: 'yes' },
       controls: { toggleSneak: true },
     });
-    expect(s.audio).toEqual({ master: 1, music: 0, sfx: 0.9, voice: 0.25, ambience: 0.7 });
+    expect(s.audio).toEqual({ master: 1, music: 0, sfx: 0.9, voice: 0.25, chatter: 0.7, ambience: 0.7 });
     expect(s.graphics.quality).toBe('medium');
     expect(s.access).toEqual({ subtitles: false, subtitleSize: 'medium', lightning: true, cameraShake: true, objectiveMarker: false, colorblind: false, cameraRaindrops: true });
     expect(s.controls.toggleSneak).toBe(true);
@@ -90,9 +90,12 @@ describe('full settings', () => {
   it('P2B-012: Ambience volume, default 0.7; a version 2 or 3 file (no field) loads with the default, a bad one clamps', () => {
     expect(defaultSettings().audio.ambience).toBe(0.7);
     const v2 = normalizeSettings({ version: 2, audio: { master: 0.5, music: 0.4, sfx: 0.3, voice: 0.2 } });
-    expect(v2.audio).toEqual({ master: 0.5, music: 0.4, sfx: 0.3, voice: 0.2, ambience: 0.7 });
+    expect(v2.audio).toEqual({ master: 0.5, music: 0.4, sfx: 0.3, voice: 0.2, chatter: 0.7, ambience: 0.7 });
     expect(v2.version).toBe(5);
     expect(normalizeSettings({ version: 3, audio: { master: 0.5 } }).audio.ambience).toBe(0.7);
+    // P6-001: a file saved before the Chatter slider gets its default; a saved value stays.
+    expect(normalizeSettings({ version: 5, audio: { voice: 0.5 } }).audio.chatter).toBe(0.7);
+    expect(normalizeSettings({ version: 5, audio: { chatter: 0.2 } }).audio.chatter).toBe(0.2);
     expect(normalizeSettings({ version: 4, audio: { ambience: 0.25 } }).audio.ambience).toBe(0.25);
     expect(normalizeSettings({ version: 4, audio: { ambience: 3 } }).audio.ambience).toBe(1);
     expect(normalizeSettings({ version: 4, audio: { ambience: 'loud' } }).audio.ambience).toBe(0.7);

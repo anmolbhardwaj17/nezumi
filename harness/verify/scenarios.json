@@ -4041,6 +4041,38 @@
    "_note": "P2B-017: a chapter 1 mission (M02) with only music playing: the master meter above -50 dBFS at music 0.6, under -80 dBFS at music 0. The music CPU a frame (stem renders included) under 0.5 ms, printed with the frame probe. P2B-114: every stem render slice under 4 ms (long notes are split into pieces; a longer slice passes only when it did fewer pieces than the median: it waited); round the mission start and the region swap no frame's audio part over 40 ms and no frame's own work (less the render call) over 100 ms, whole frames over 100 ms printed. P3-043: a slice or piece over 4 ms passes only when the same piece of work, rendered again (audio('retimePiece')), takes under 2 ms; a frame with 100 ms or more of own work fails only when its audio part is a quarter of it or more."
   },
   {
+   "name": "audio_chatter",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "key": "Shift"
+    },
+    {
+     "call": "startMission",
+     "args": [
+      "LAB"
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().mission === 'LAB' && window.__nezumi.debug.state().region === 'stealth_lab'",
+     "timeout": 15000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 8000
+    },
+    {
+     "script": "harness/verify/scripts/audio_chatter.js",
+     "timeout": 120000
+    }
+   ],
+   "_note": "P6-001: the procedural chatter under subtitles. A real dialogue chatters per speaker inside its subtitle and the meter hears it; a stopped line and the pause menu cut it; the Chatter slider at 0 silences it; the render cost is in the probe."
+  },
+  {
    "name": "audio_music_ch2",
    "lockstep": true,
    "steps": [

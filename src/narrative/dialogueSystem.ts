@@ -27,7 +27,8 @@ export const LINE_END_FADE_SEC = 0.15;
 
 /**
  * Glue between the pure DialogueRunner, the AudioBus (voice by id) and the subtitle box. `play(id)` resolves when the
- * dialogue ends. A line with no voice file shows its subtitle for the estimated time; nothing is logged or requested.
+ * dialogue ends. A line with no voice file shows its subtitle for the estimated time, with the speaker's chatter under it
+ * (P6-001); nothing is logged or requested.
  */
 export class DialogueSystem {
   private readonly runner: DialogueRunner;
@@ -67,6 +68,7 @@ export class DialogueSystem {
    */
   endLine(fadeSec = LINE_END_FADE_SEC): boolean {
     if (!this.runner.endCurrentSoon(fadeSec)) return false;
+    this.audio.hushChatter();
     if (this.subtitles) this.sink.fadeOut?.(fadeSec * 1000);
     return true;
   }
@@ -131,6 +133,7 @@ export class DialogueSystem {
     this.pending?.resolve(true);
     this.pending = null;
     this.runner.stop();
+    this.audio.hushChatter();
     this.lineToken++;
     this.sink.hide();
     this.bus.emit('subtitle:visible', { visible: false });
@@ -146,12 +149,12 @@ export class DialogueSystem {
     this.bus.emit('subtitle:visible', { visible: this.subtitles });
     const answers = this.runner.answering;
     this.bus.emit('dialogue:line', { speaker: line.speaker, text: line.text, index, total, dialogue: this.runner.id, line: line.id ?? null, seconds: lineSeconds(line), ...(answers ? { answers } : {}), ...(line.offscreen ? { offscreen: line.offscreen } : {}), ...(line.away ? { away: line.away } : {}) });
-    if (!line.voice) return;
-    const v = this.audio.voice(line.voice);
+    const v = this.audio.speak({ voice: line.voice, speaker: line.speaker, text: line.text, emotion: line.emotion, seconds: lineSeconds(line), key: line.id });
     if (v.real) void v.duration.then((d) => (d !== null && token === this.lineToken ? this.runner.setVoiceDuration(d) : undefined));
   }
 
   private onEnd(id: string): void {
+    this.audio.hushChatter();
     this.lineToken++;
     this.sink.hide();
     this.bus.emit('subtitle:visible', { visible: false });

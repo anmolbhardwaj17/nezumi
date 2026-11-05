@@ -51,7 +51,7 @@ const MISSIONS: Mission[] = [
 /** One run: the mission walks to `prev` (entered fresh when it is the first beat), then to `next` at `switchAt` (mission clock). */
 async function run(m: Mission, prev: string, next: string, switchAt: number, motion: Motion, after = 8) {
   const bus = new EventBus<GameEvents>();
-  const audio = { voice: () => ({ real: false, duration: Promise.resolve(null), stop() {} }) } as unknown as AudioBus;
+  const audio = { speak: () => ({ real: false, duration: Promise.resolve(null), stop() {} }), hushChatter() {} } as unknown as AudioBus;
   const sys = new DialogueSystem(bus, audio, { show() {}, hide() {}, fadeOut() {} });
   const pace = new BeatPace(m.instructions);
   const i = m.order.indexOf(prev);

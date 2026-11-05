@@ -238,13 +238,20 @@ export interface ProbeState {
   music: ProbeMusic;
   meter: MeterReading;
   muted: boolean;
-  volumes: Record<'master' | 'music' | 'sfx' | 'voice' | 'ambience', number>;
+  volumes: Record<'master' | 'music' | 'sfx' | 'voice' | 'chatter' | 'ambience', number>;
+  /**
+   * P6-001: the procedural chatter. `lines` played, `cut` stopped early, `skipped` at volume 0, `msMax` the worst render of
+   * a line, `playing` the one sounding now, `missing` voice ids with no file, `files` voice and sfx files played.
+   */
+  chatter: { lines: number; cut: number; skipped: number; msMax: number; playing: { speaker: string; syllables: number; seconds: number; left: number } | null; missing: number; files: number };
 }
 
 export type AudioLogEvent =
   | { t: number; type: 'sfx:play'; id: string; pos: Vec3Tuple | null; gain: number; surface?: string; rate?: number; synth?: string; skipped?: true; occlusion?: number; cutoff?: number; send?: number }
   | { t: number; type: 'loop:start' | 'loop:stop' | 'ambience:start' | 'ambience:stop'; id: string; pos?: Vec3Tuple | null; gain?: number }
   | { t: number; type: 'music:change'; track: string | null; from: string | null }
+  | { t: number; type: 'chatter:start'; speaker: string; line: string | null; emotion: string | null; syllables: number; seconds: number; limit: number; pitch: number; timbre: string; gain: number; skipped?: true }
+  | { t: number; type: 'chatter:stop'; speaker: string; left: number }
   | { t: number; type: 'context'; state: ProbeContextState }
   /** P2B-026: a one-shot's swell at its peak (the train's rumble at its loudest; `peak` is the exact time, `t` the step). */
   | { t: number; type: 'ambience:peak'; env: string; id: string; peak: number };

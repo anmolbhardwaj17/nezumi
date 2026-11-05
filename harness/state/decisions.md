@@ -2201,3 +2201,8 @@ While a hold on a wheel runs, the player draws the body at the clip's turn spot 
 - Decision: gas lamp lights carry `userData.noBakeHash`. Why: `HazardView` adds them to the root after the build's hash, so a region with chambers could never bake; no other region sets it, so their files stay valid.
 - Decision: debug mission KUJOLAB proves the music. Why: a debug region plays none and M43 is not built; retire it when M43 lands.
 
+## 2026-11-05 P6-001 Procedural chatter under subtitles
+- Decision: lines with no voice file play per-character chatter (`src/audio/chatter.ts`), rendered to one mono buffer per line at line start. `AudioBus.speak` is the one way to say a line: a delivered file wins and the chatter plays nothing. Why: the 2,211 voice lines have no files and may never all get them; one buffer is one node to stop, and a full 9 s line costs 1 to 2 ms once warm (`warmChatter` runs after the first gesture).
+- Decision: Chatter is its own channel and slider (default 0.7), under master only, not under Voice. Why: the audit asks for its own slider, and once real voices arrive a player must be able to keep one and drop the other.
+- Decision: settings stay at version 5. Why: a missing `audio.chatter` already loads the default, so no migration is needed.
+- Decision: chatter stops at the line end, a skip, a stop, an early end and the pause menu, and the subtitle pace is not changed by it. Why: the chatter sits inside the existing subtitle time and no mission timing may shift.
