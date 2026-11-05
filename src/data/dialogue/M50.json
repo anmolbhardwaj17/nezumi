@@ -2,25 +2,24 @@
   "mission": "M50",
   "triggers": {
     "M50_open": "start",
-    "M50_arcade": "beat:0",
+    "M50_arcade": "event:morning_arcade",
     "M50_splash": "event:puddle_splash",
-    "M50_cameo_kobu": "event:kobu_cameo",
-    "M50_roof": "beat:1",
-    "M50_karasu": "event:karasu_cameo",
-    "M50_denki": "event:denki_cameo",
-    "M50_cheese": "event:hidden_cheese",
-    "M50_cheese3": "event:all_cheese",
-    "M50_down": "beat:2",
-    "M50_feast": "event:feast_den",
+    "M50_kobu": "event:cameo_kobu",
+    "M50_roofs": "event:rooftops_reached",
+    "M50_karasu": "event:cameo_karasu",
+    "M50_denki": "event:cameo_denki",
+    "M50_cheese": "event:cheese_found",
+    "M50_cheeseall": "event:cheese_all",
+    "M50_end": "event:rooftops_done",
+    "M50_den1": "event:cutscene_den",
+    "M50_ledger": "event:cutscene_ledger",
     "M50_haori": "event:cutscene_haori",
-    "M50_rank": "event:haru_named",
-    "M50_toast": "event:final_toast",
-    "M50_credits": "event:credits",
-    "M50_end": "end",
-    "M50_retry": "event:retry",
+    "M50_waka": "event:cutscene_wakagashira",
+    "M50_toast": "event:cutscene_toast",
     "M50_idle": "idle:30",
     "M50_opt": "event:optional_goal",
-    "M50_optdone": "event:optional_done"
+    "M50_optdone": "event:optional_done",
+    "M50_caught": "event:detected"
   },
   "dialogues": {
     "M50_open": {
@@ -28,142 +27,143 @@
         {
           "id": "M50_010",
           "speaker": "ginko",
-          "text": "Morning. The typhoon is gone. The city is washed clean.",
-          "emotion": "warm",
+          "text": "No capsule today. A thank you note for Karasu, and the long way home.",
+          "emotion": "happy",
           "trigger": "start",
           "voice": "vo_M50_010",
-          "note": "calm, rare smile"
+          "note": "dry, a hint of a smile",
+          "offscreen": "handler"
         },
         {
           "id": "M50_020",
-          "speaker": "ginko",
-          "text": "One last run, no capsule. A thank you note to Karasu. Then home.",
-          "emotion": "dry",
-          "trigger": "start",
-          "voice": "vo_M50_020",
-          "note": "teacherly"
-        },
-        {
-          "id": "M50_030",
           "speaker": "haru",
-          "text": "A relaxed run? Who am I?",
+          "text": "A slow run? Who am I?",
           "emotion": "happy",
           "trigger": "start",
-          "voice": "vo_M50_030",
-          "note": "quick laugh"
+          "voice": "vo_M50_020",
+          "note": "light, laughing"
         }
       ]
     },
     "M50_arcade": {
       "lines": [
         {
-          "id": "M50_040",
+          "id": "M50_030",
           "speaker": "haru",
-          "text": "Puddles shining. Shutters going up. Smells like soap and noodles.",
+          "text": "Puddles like mirrors. Shutters going up. It smells like soap and noodles.",
           "emotion": "happy",
-          "trigger": "beat:0",
-          "voice": "vo_M50_040",
-          "note": "quiet, wondering"
-        },
-        {
-          "id": "M50_050",
-          "speaker": "denki",
-          "text": "The cleanup crews work at twelve kilos per minute! A miracle of sweeping!",
-          "emotion": "excited",
-          "trigger": "beat:0",
-          "voice": "vo_M50_050",
-          "note": "very fast"
+          "trigger": "event:morning_arcade",
+          "voice": "vo_M50_030",
+          "note": "easy, content"
         }
       ]
     },
     "M50_splash": {
       "lines": [
         {
-          "id": "M50_060",
+          "id": "M50_040",
           "speaker": "haru",
           "text": "Splash! I am still a rat, after all.",
           "emotion": "happy",
           "trigger": "event:puddle_splash",
-          "voice": "vo_M50_060",
-          "note": "quick laugh"
+          "voice": "vo_M50_040",
+          "note": "a laugh"
         }
       ]
     },
-    "M50_cameo_kobu": {
+    "M50_kobu": {
+      "lines": [
+        {
+          "id": "M50_050",
+          "speaker": "kobu",
+          "text": "Haru! Look! I run fast now! I only fell twice!",
+          "emotion": "excited",
+          "trigger": "event:cameo_kobu",
+          "voice": "vo_M50_050",
+          "note": "squeaky, proud"
+        },
+        {
+          "id": "M50_060",
+          "speaker": "haru",
+          "text": "Twice is a record. Keep going.",
+          "emotion": "happy",
+          "trigger": "event:cameo_kobu",
+          "voice": "vo_M50_060",
+          "note": "warm"
+        }
+      ]
+    },
+    "M50_roofs": {
       "lines": [
         {
           "id": "M50_070",
-          "speaker": "kobu",
-          "text": "Haru! Look! I can run fast now! I fell only twice!",
-          "emotion": "excited",
-          "trigger": "event:kobu_cameo",
-          "voice": "vo_M50_070",
-          "note": "squeaky"
-        },
-        {
-          "id": "M50_080",
           "speaker": "haru",
-          "text": "Twice is great. Keep practicing.",
-          "emotion": "warm",
-          "trigger": "event:kobu_cameo",
-          "voice": "vo_M50_080",
-          "note": "quick"
-        }
-      ]
-    },
-    "M50_roof": {
-      "lines": [
-        {
-          "id": "M50_090",
-          "speaker": "haru",
-          "text": "Up to the rooftops. Quiet up here. The air is clean.",
+          "text": "Quiet up here. The air tastes clean.",
           "emotion": "happy",
-          "trigger": "beat:1",
-          "voice": "vo_M50_090",
-          "note": "breathing out"
+          "trigger": "event:rooftops_reached",
+          "voice": "vo_M50_070",
+          "note": "soft"
         }
       ]
     },
     "M50_karasu": {
       "lines": [
         {
-          "id": "M50_100",
+          "id": "M50_080",
           "speaker": "karasu",
-          "text": "Kaa. Little runner. You survived the weather.",
-          "emotion": "dry",
-          "trigger": "event:karasu_cameo",
-          "voice": "vo_M50_100",
-          "note": "sly, croaky"
+          "text": "Kaa. The little runner. You survived the weather.",
+          "emotion": "sly",
+          "trigger": "event:cameo_karasu",
+          "voice": "vo_M50_080",
+          "note": "slow, theatrical, croaky"
         },
         {
-          "id": "M50_110",
+          "id": "M50_090",
           "speaker": "haru",
           "text": "A note for you. And a bottle cap. A shiny one.",
-          "emotion": "warm",
-          "trigger": "event:karasu_cameo",
-          "voice": "vo_M50_110",
-          "note": "quick"
+          "emotion": "happy",
+          "trigger": "event:cameo_karasu",
+          "voice": "vo_M50_090",
+          "note": "easy"
         },
         {
-          "id": "M50_120",
+          "id": "M50_100",
           "speaker": "karasu",
-          "text": "Ahh. A fine fee. Fly well, Haru. Wakagashira.",
-          "emotion": "warm",
-          "trigger": "event:karasu_cameo",
-          "voice": "vo_M50_120",
-          "note": "theatrical, croaky laugh"
+          "text": "Ahh. A fine fee. Fly well, Haru.",
+          "emotion": "sly",
+          "trigger": "event:cameo_karasu",
+          "voice": "vo_M50_100",
+          "note": "slow, pleased"
         }
       ]
     },
     "M50_denki": {
       "lines": [
         {
-          "id": "M50_130",
+          "id": "M50_110",
           "speaker": "denki",
           "text": "Haru! New gadget! It makes the wind visible! It does not work yet!",
           "emotion": "excited",
-          "trigger": "event:denki_cameo",
-          "voice": "vo_M50_130",
+          "trigger": "event:cameo_denki",
+          "voice": "vo_M50_110",
+          "note": "very fast"
+        },
+        {
+          "id": "M50_120",
+          "speaker": "haru",
+          "text": "Try it indoors, Denki.",
+          "emotion": "happy",
+          "trigger": "event:cameo_denki",
+          "voice": "vo_M50_120",
+          "note": "dry, fond"
+        },
+        {
+          "id": "M50_125",
+          "speaker": "denki",
+          "text": "Tomorrow it works! Probably!",
+          "emotion": "excited",
+          "trigger": "event:cameo_denki",
+          "voice": "vo_M50_125",
           "note": "very fast"
         }
       ]
@@ -171,280 +171,299 @@
     "M50_cheese": {
       "lines": [
         {
+          "id": "M50_130",
+          "speaker": "haru",
+          "text": "Cheese! One more for the collection.",
+          "emotion": "happy",
+          "trigger": "event:cheese_found",
+          "voice": "vo_M50_130",
+          "note": "pleased"
+        }
+      ]
+    },
+    "M50_cheeseall": {
+      "lines": [
+        {
           "id": "M50_140",
           "speaker": "haru",
-          "text": "Cheese! Hidden cheese! One for me.",
-          "emotion": "happy",
-          "trigger": "event:hidden_cheese",
-          "voice": "vo_M50_140",
-          "note": "quick laugh"
-        }
-      ]
-    },
-    "M50_cheese3": {
-      "lines": [
-        {
-          "id": "M50_150",
-          "speaker": "haru",
           "text": "That is all three. This city has been good to me.",
-          "emotion": "warm",
-          "trigger": "event:all_cheese",
-          "voice": "vo_M50_150",
-          "note": "quiet"
-        }
-      ]
-    },
-    "M50_down": {
-      "lines": [
-        {
-          "id": "M50_160",
-          "speaker": "haru",
-          "text": "Home. Hotaru Ramen smells like a miracle.",
           "emotion": "happy",
-          "trigger": "beat:2",
-          "voice": "vo_M50_160",
-          "note": "quiet"
-        }
-      ]
-    },
-    "M50_feast": {
-      "lines": [
-        {
-          "id": "M50_170",
-          "speaker": "miso",
-          "text": "Sit! Eat! The Oath Feast! Nobody leaves hungry!",
-          "emotion": "warm",
-          "trigger": "event:feast_den",
-          "voice": "vo_M50_170",
-          "note": "raspy, loud"
-        },
-        {
-          "id": "M50_180",
-          "speaker": "kobu",
-          "text": "Itadakimasu! Itadakimasu! Itadakimasu!",
-          "emotion": "excited",
-          "trigger": "event:feast_den",
-          "voice": "vo_M50_180",
-          "note": "squeaky"
-        },
-        {
-          "id": "M50_190",
-          "speaker": "ginko",
-          "text": "The ledger reached old Kurosawa. His house is quiet. Mori is stuck.",
-          "emotion": "dry",
-          "trigger": "event:feast_den",
-          "voice": "vo_M50_190",
-          "note": "low, a little pleased"
-        },
-        {
-          "id": "M50_200",
-          "speaker": "denki",
-          "text": "Chemistry says this is the best soup in the world!",
-          "emotion": "excited",
-          "trigger": "event:feast_den",
-          "voice": "vo_M50_200",
-          "note": "very fast"
-        }
-      ]
-    },
-    "M50_haori": {
-      "lines": [
-        {
-          "id": "M50_210",
-          "speaker": "tetsu",
-          "text": "Ginko. Come here. This haori was my father's. Wear it.",
-          "emotion": "warm",
-          "trigger": "event:cutscene_haori",
-          "voice": "vo_M50_210",
-          "note": "slow, gravelly"
-        },
-        {
-          "id": "M50_220",
-          "speaker": "ginko",
-          "text": "Oyabun... you are not leaving.",
-          "emotion": "somber",
-          "trigger": "event:cutscene_haori",
-          "voice": "vo_M50_220",
-          "note": "quiet, unsteady"
-        },
-        {
-          "id": "M50_230",
-          "speaker": "tetsu",
-          "text": "I am staying. Only the title leaves me. The clan is yours.",
-          "emotion": "warm",
-          "trigger": "event:cutscene_haori",
-          "voice": "vo_M50_230",
-          "note": "slow"
-        },
-        {
-          "id": "M50_240",
-          "speaker": "ginko",
-          "text": "Then I will carry it as you did. Slowly and with stubbornness.",
-          "emotion": "warm",
-          "trigger": "event:cutscene_haori",
-          "voice": "vo_M50_240",
-          "note": "calm, small smile"
-        }
-      ]
-    },
-    "M50_rank": {
-      "lines": [
-        {
-          "id": "M50_250",
-          "speaker": "tetsu",
-          "text": "Haru. Come here, boy.",
-          "emotion": "warm",
-          "trigger": "event:haru_named",
-          "voice": "vo_M50_250",
-          "note": "slow, gravelly"
-        },
-        {
-          "id": "M50_260",
-          "speaker": "tetsu",
-          "text": "From tonight you are wakagashira. Second only to Ginko.",
-          "emotion": "warm",
-          "trigger": "event:haru_named",
-          "voice": "vo_M50_260",
-          "note": "slow"
-        },
-        {
-          "id": "M50_270",
-          "speaker": "haru",
-          "text": "Me? Wakagashira? ...I think I need to sit.",
-          "emotion": "nervous",
-          "trigger": "event:haru_named",
-          "voice": "vo_M50_270",
-          "note": "small laugh, cracked"
-        },
-        {
-          "id": "M50_280",
-          "speaker": "miso",
-          "text": "You are sitting. Eat.",
-          "emotion": "warm",
-          "trigger": "event:haru_named",
-          "voice": "vo_M50_280",
-          "note": "raspy, fond"
-        },
-        {
-          "id": "M50_290",
-          "speaker": "ginko",
-          "text": "Do not look so scared. Wakagashira walks first when the road is dark.",
-          "emotion": "dry",
-          "trigger": "event:haru_named",
-          "voice": "vo_M50_290",
-          "note": "calm, warm"
-        }
-      ]
-    },
-    "M50_toast": {
-      "lines": [
-        {
-          "id": "M50_300",
-          "speaker": "tetsu",
-          "text": "To the gutter. And to the ones who run.",
-          "emotion": "warm",
-          "trigger": "event:final_toast",
-          "voice": "vo_M50_300",
-          "note": "slow, raising a thimble"
-        },
-        {
-          "id": "M50_310",
-          "speaker": "haru",
-          "text": "To the gutter!",
-          "emotion": "happy",
-          "trigger": "event:final_toast",
-          "voice": "vo_M50_310",
-          "note": "shouting, proud"
-        },
-        {
-          "id": "M50_320",
-          "speaker": "kobu",
-          "text": "To soup!",
-          "emotion": "excited",
-          "trigger": "event:final_toast",
-          "voice": "vo_M50_320",
-          "note": "squeaky"
-        }
-      ]
-    },
-    "M50_credits": {
-      "lines": [
-        {
-          "id": "M50_330",
-          "speaker": "ginko",
-          "text": "Kurohama wakes. Tomorrow brings another message. We will carry it.",
-          "emotion": "warm",
-          "trigger": "event:credits",
-          "voice": "vo_M50_330",
-          "note": "low, calm"
+          "trigger": "event:cheese_all",
+          "voice": "vo_M50_140",
+          "note": "quiet, content"
         }
       ]
     },
     "M50_end": {
       "lines": [
         {
-          "id": "M50_340",
+          "id": "M50_150",
           "speaker": "haru",
-          "text": "From the gutter. To the sky.",
-          "emotion": "warm",
-          "trigger": "end",
-          "voice": "vo_M50_340",
-          "note": "quiet, content"
+          "text": "Home. I can smell the soup from here.",
+          "emotion": "happy",
+          "trigger": "event:rooftops_done",
+          "voice": "vo_M50_150",
+          "note": "soft"
         }
       ]
     },
-    "M50_retry": {
+    "M50_den1": {
       "lines": [
         {
-          "id": "M50_350",
+          "id": "M50_160",
+          "speaker": "miso",
+          "text": "Sit! Eat! The Oath Feast! Nobody leaves hungry!",
+          "emotion": "happy",
+          "trigger": "event:cutscene_den",
+          "voice": "vo_M50_160",
+          "note": "loud, raspy, tender under it"
+        },
+        {
+          "id": "M50_170",
+          "speaker": "kobu",
+          "text": "Itadakimasu! Itadakimasu! Itadakimasu!",
+          "emotion": "excited",
+          "trigger": "event:cutscene_den",
+          "voice": "vo_M50_170",
+          "note": "squeaky, bouncing"
+        },
+        {
+          "id": "M50_180",
+          "speaker": "miso",
+          "text": "You are soaked and skinny. Eat first, hero later.",
+          "emotion": "happy",
+          "trigger": "event:cutscene_den",
+          "voice": "vo_M50_180",
+          "note": "scolding, loving"
+        },
+        {
+          "id": "M50_190",
+          "speaker": "denki",
+          "text": "Chemistry says this is the best soup in the world!",
+          "emotion": "excited",
+          "trigger": "event:cutscene_den",
+          "voice": "vo_M50_190",
+          "note": "very fast"
+        }
+      ]
+    },
+    "M50_ledger": {
+      "lines": [
+        {
+          "id": "M50_200",
           "speaker": "ginko",
-          "text": "Take your time. No capsule. No hurry.",
+          "text": "Gonzo's ledger reached old Kurosawa. He knows who sold him out.",
           "emotion": "dry",
-          "trigger": "event:retry",
-          "voice": "vo_M50_350",
-          "note": "calm"
+          "trigger": "event:cutscene_ledger",
+          "voice": "vo_M50_200",
+          "note": "calm, precise"
+        },
+        {
+          "id": "M50_210",
+          "speaker": "ginko",
+          "text": "His house is quiet now. Mori has nothing left to follow.",
+          "emotion": "happy",
+          "trigger": "event:cutscene_ledger",
+          "voice": "vo_M50_210",
+          "note": "deadpan, a rare smile audible"
+        }
+      ]
+    },
+    "M50_haori": {
+      "lines": [
+        {
+          "id": "M50_220",
+          "speaker": "tetsu",
+          "text": "Ginko. Come here. This haori carried the clan for thirty years.",
+          "emotion": "somber",
+          "trigger": "event:cutscene_haori",
+          "voice": "vo_M50_220",
+          "note": "slow, warm"
+        },
+        {
+          "id": "M50_230",
+          "speaker": "ginko",
+          "text": "Oyabun... you are not leaving.",
+          "emotion": "sad",
+          "trigger": "event:cutscene_haori",
+          "voice": "vo_M50_230",
+          "note": "soft, thrown for once"
+        },
+        {
+          "id": "M50_240",
+          "speaker": "tetsu",
+          "text": "I am staying. Only the title leaves me. The clan is yours.",
+          "emotion": "somber",
+          "trigger": "event:cutscene_haori",
+          "voice": "vo_M50_240",
+          "note": "slow, gentle"
+        },
+        {
+          "id": "M50_250",
+          "speaker": "ginko",
+          "text": "Then I will carry it as you did. Slowly, and with stubbornness.",
+          "emotion": "happy",
+          "trigger": "event:cutscene_haori",
+          "voice": "vo_M50_250",
+          "note": "low, moved"
+        }
+      ]
+    },
+    "M50_waka": {
+      "lines": [
+        {
+          "id": "M50_260",
+          "speaker": "tetsu",
+          "text": "Haru. Come here, boy.",
+          "emotion": "happy",
+          "trigger": "event:cutscene_wakagashira",
+          "voice": "vo_M50_260",
+          "note": "slow, warm"
+        },
+        {
+          "id": "M50_270",
+          "speaker": "tetsu",
+          "text": "From tonight you are wakagashira. Second only to Ginko.",
+          "emotion": "happy",
+          "trigger": "event:cutscene_wakagashira",
+          "voice": "vo_M50_270",
+          "note": "slow, proud"
+        },
+        {
+          "id": "M50_280",
+          "speaker": "haru",
+          "text": "Me? Wakagashira? ...I think I need to sit.",
+          "emotion": "nervous",
+          "trigger": "event:cutscene_wakagashira",
+          "voice": "vo_M50_280",
+          "note": "stunned, a nervous laugh"
+        },
+        {
+          "id": "M50_290",
+          "speaker": "miso",
+          "text": "You are sitting. Eat.",
+          "emotion": "happy",
+          "trigger": "event:cutscene_wakagashira",
+          "voice": "vo_M50_290",
+          "note": "raspy, instant"
+        },
+        {
+          "id": "M50_300",
+          "speaker": "ginko",
+          "text": "Do not look so scared. Wakagashira walks first when the road is dark.",
+          "emotion": "happy",
+          "trigger": "event:cutscene_wakagashira",
+          "voice": "vo_M50_300",
+          "note": "dry, warm"
+        }
+      ]
+    },
+    "M50_toast": {
+      "lines": [
+        {
+          "id": "M50_310",
+          "speaker": "tetsu",
+          "text": "To the gutter. And to the ones who run.",
+          "emotion": "happy",
+          "trigger": "event:cutscene_toast",
+          "voice": "vo_M50_310",
+          "note": "slow, raising a cup"
+        },
+        {
+          "id": "M50_320",
+          "speaker": "haru",
+          "text": "To the gutter!",
+          "emotion": "happy",
+          "trigger": "event:cutscene_toast",
+          "voice": "vo_M50_320",
+          "note": "loud, joyful"
+        },
+        {
+          "id": "M50_330",
+          "speaker": "kobu",
+          "text": "To soup!",
+          "emotion": "excited",
+          "trigger": "event:cutscene_toast",
+          "voice": "vo_M50_330",
+          "note": "squeaky"
+        },
+        {
+          "id": "M50_340",
+          "speaker": "ginko",
+          "text": "Kurohama wakes. Tomorrow brings another message. We will carry it.",
+          "emotion": "happy",
+          "trigger": "event:cutscene_toast",
+          "voice": "vo_M50_340",
+          "note": "dry, quiet pride"
         }
       ]
     },
     "M50_idle": {
       "lines": [
         {
-          "id": "M50_360",
-          "speaker": "denki",
-          "text": "Take in the view! It is free! I checked!",
-          "emotion": "excited",
+          "id": "M50_350",
+          "speaker": "ginko",
+          "text": "No hurry. Take your time.",
+          "emotion": "happy",
           "trigger": "idle:30",
-          "voice": "vo_M50_360",
-          "note": "very fast"
+          "voice": "vo_M50_350",
+          "note": "dry, soft",
+          "offscreen": "handler"
         }
       ]
     },
     "M50_opt": {
       "lines": [
         {
-          "id": "M50_370",
+          "id": "M50_360",
           "speaker": "ginko",
           "text": "Three hidden cheeses are out there. One last time.",
-          "emotion": "dry",
+          "emotion": "happy",
           "trigger": "event:optional_goal",
-          "voice": "vo_M50_370",
-          "note": "flat"
+          "voice": "vo_M50_360",
+          "note": "dry, playful",
+          "offscreen": "handler"
         }
       ]
     },
     "M50_optdone": {
       "lines": [
         {
-          "id": "M50_380",
+          "id": "M50_370",
           "speaker": "ginko",
           "text": "All three. Of course you did. Otsukare, wakagashira.",
-          "emotion": "warm",
+          "emotion": "happy",
           "trigger": "event:optional_done",
+          "voice": "vo_M50_370",
+          "note": "dry, a rare smile",
+          "offscreen": "handler"
+        }
+      ]
+    },
+    "M50_caught": {
+      "lines": [
+        {
+          "id": "M50_380",
+          "speaker": "ginko",
+          "text": "Seen. Walk away slowly. It is a lovely day.",
+          "emotion": "dry",
+          "trigger": "event:detected",
           "voice": "vo_M50_380",
-          "note": "small smile"
+          "note": "deadpan",
+          "offscreen": "handler"
         }
       ]
     }
+  },
+  "cast": {
+    "kobu": "in person: arcade cameo, then at the feast",
+    "karasu": "in person: rooftop cameo",
+    "denki": "in person: rooftop cameo, then at the feast",
+    "miso": "in person: the feast",
+    "ginko": "handler voice on the run; in person in the den",
+    "tetsu": "in person in the den scene only; with CH5_080 he opens the cutscene",
+    "sweeper": "barks only",
+    "shopkeeper": "barks only"
   },
   "barks": [
     {
@@ -610,5 +629,6 @@
       "voice": "vo_bark_kobu_run",
       "note": "squeaky"
     }
-  ]
+  ],
+  "_events": "P6-008 rewrite. The den scene is the CH5_end cutscene (src/data/cutscenes/CH5_end.json); its shots play these ids on cutscene events. Invented: morning_arcade (first sight of the washed arcade), puddle_splash, cameo_kobu, cameo_karasu, cameo_denki, rooftops_reached, rooftops_done (the story cut with a fade into the den), cheese_found, cheese_all, cutscene_den, cutscene_ledger, cutscene_haori, cutscene_wakagashira, cutscene_toast, detected, optional_goal, optional_done. CH5_080 (Tetsu, in CH5.json) opens the den cutscene; CH5_090 (Ginko) is not used there. Moved in from M45 and M47: the Oath Feast and the ledger line only."
 }

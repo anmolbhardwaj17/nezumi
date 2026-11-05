@@ -1518,81 +1518,81 @@
       "id": "vo_bark_sweeper_suspicious",
       "speaker": "sweeper",
       "text": "Nani?",
-      "direction": "short, wary, questioning; Japanese only; sweeper",
-      "mission": "CH1",
-      "updated": "2026-10-07T12:46:41.727Z"
+      "direction": "sweeper; Japanese only; suspicious",
+      "mission": "M50",
+      "updated": "2026-11-05T02:49:32.983Z"
     },
     {
       "id": "vo_bark_sweeper_investigating",
       "speaker": "sweeper",
       "text": "Nanika iru zo.",
-      "direction": "low, careful, calling out; Japanese only; sweeper",
-      "mission": "CH1",
-      "updated": "2026-10-07T12:46:41.758Z"
+      "direction": "sweeper; Japanese only; investigating",
+      "mission": "M50",
+      "updated": "2026-11-05T02:49:33.016Z"
     },
     {
       "id": "vo_bark_sweeper_alert",
       "speaker": "sweeper",
       "text": "Nezumi da zo!",
-      "direction": "sharp shout, alarmed; Japanese only; sweeper",
-      "mission": "CH1",
-      "updated": "2026-10-07T12:46:41.791Z"
+      "direction": "sweeper; Japanese only; alert",
+      "mission": "M50",
+      "updated": "2026-11-05T02:49:33.049Z"
     },
     {
       "id": "vo_bark_sweeper_lost",
       "speaker": "sweeper",
       "text": "Kieta na.",
-      "direction": "puzzled, trailing off; Japanese only; sweeper",
-      "mission": "CH1",
-      "updated": "2026-10-07T12:46:41.823Z"
+      "direction": "sweeper; Japanese only; lost",
+      "mission": "M50",
+      "updated": "2026-11-05T02:49:33.083Z"
     },
     {
       "id": "vo_bark_sweeper_back_to_work",
       "speaker": "sweeper",
       "text": "Sa, souji da.",
-      "direction": "relaxed, bored sigh; Japanese only; sweeper",
-      "mission": "CH1",
-      "updated": "2026-10-07T12:46:41.856Z"
+      "direction": "sweeper; Japanese only; back_to_work",
+      "mission": "M50",
+      "updated": "2026-11-05T02:49:33.119Z"
     },
     {
       "id": "vo_bark_shopkeeper_suspicious",
       "speaker": "shopkeeper",
       "text": "Nan da yo?",
-      "direction": "short, wary, questioning; Japanese only; shopkeeper",
-      "mission": "CH1",
-      "updated": "2026-10-07T12:46:41.890Z"
+      "direction": "shopkeeper; Japanese only; suspicious",
+      "mission": "M50",
+      "updated": "2026-11-05T02:49:33.155Z"
     },
     {
       "id": "vo_bark_shopkeeper_investigating",
       "speaker": "shopkeeper",
       "text": "Dare ka iru no?",
-      "direction": "low, careful, calling out; Japanese only; shopkeeper",
-      "mission": "CH1",
-      "updated": "2026-10-07T12:46:41.923Z"
+      "direction": "shopkeeper; Japanese only; investigating",
+      "mission": "M50",
+      "updated": "2026-11-05T02:49:33.188Z"
     },
     {
       "id": "vo_bark_shopkeeper_alert",
       "speaker": "shopkeeper",
       "text": "Dorobou!",
-      "direction": "sharp shout, alarmed; Japanese only; shopkeeper",
-      "mission": "CH1",
-      "updated": "2026-10-07T12:46:41.956Z"
+      "direction": "shopkeeper; Japanese only; alert",
+      "mission": "M50",
+      "updated": "2026-11-05T02:49:33.221Z"
     },
     {
       "id": "vo_bark_shopkeeper_lost",
       "speaker": "shopkeeper",
       "text": "Ki no sei ka.",
-      "direction": "puzzled, trailing off; Japanese only; shopkeeper",
-      "mission": "CH1",
-      "updated": "2026-10-07T12:46:41.989Z"
+      "direction": "shopkeeper; Japanese only; lost",
+      "mission": "M50",
+      "updated": "2026-11-05T02:49:33.255Z"
     },
     {
       "id": "vo_bark_shopkeeper_back_to_work",
       "speaker": "shopkeeper",
       "text": "Sate, eigyou da.",
-      "direction": "relaxed, bored sigh; Japanese only; shopkeeper",
-      "mission": "CH1",
-      "updated": "2026-10-07T12:46:42.021Z"
+      "direction": "shopkeeper; Japanese only; back_to_work",
+      "mission": "M50",
+      "updated": "2026-11-05T02:49:33.288Z"
     },
     {
       "id": "vo_bark_jogger_suspicious",
@@ -9114,41 +9114,41 @@
       "id": "vo_bark_shiro_suspicious",
       "speaker": "shiro",
       "text": "I smell the gutter.",
-      "direction": "soft, cold, whispered, suspicious",
-      "mission": "CH3",
-      "updated": "2026-10-08T19:09:21.373Z"
+      "direction": "shiro; suspicious",
+      "mission": "M49",
+      "updated": "2026-11-05T02:49:31.328Z"
     },
     {
       "id": "vo_bark_shiro_investigating",
       "speaker": "shiro",
       "text": "Come out. I am patient.",
-      "direction": "soft, cold, whispered, investigating",
-      "mission": "CH3",
-      "updated": "2026-10-08T19:09:21.413Z"
+      "direction": "shiro; investigating",
+      "mission": "M49",
+      "updated": "2026-11-05T02:49:31.363Z"
     },
     {
       "id": "vo_bark_shiro_alert",
       "speaker": "shiro",
       "text": "There you are.",
-      "direction": "soft, cold, whispered, alert",
-      "mission": "CH3",
-      "updated": "2026-10-08T19:09:21.451Z"
+      "direction": "shiro; alert",
+      "mission": "M49",
+      "updated": "2026-11-05T02:49:31.398Z"
     },
     {
       "id": "vo_bark_shiro_lost",
       "speaker": "shiro",
       "text": "Gone. For now.",
-      "direction": "soft, cold, whispered, lost",
-      "mission": "CH3",
-      "updated": "2026-10-08T19:09:21.493Z"
+      "direction": "shiro; lost",
+      "mission": "M49",
+      "updated": "2026-11-05T02:49:31.434Z"
     },
     {
       "id": "vo_bark_shiro_back_to_work",
       "speaker": "shiro",
       "text": "I will wait.",
-      "direction": "soft, cold, whispered, back_to_work",
-      "mission": "CH3",
-      "updated": "2026-10-08T19:09:21.535Z"
+      "direction": "shiro; back_to_work",
+      "mission": "M49",
+      "updated": "2026-11-05T02:49:31.466Z"
     },
     {
       "id": "vo_M31_010",
@@ -13144,75 +13144,75 @@
       "id": "vo_bark_kujo_staff_suspicious",
       "speaker": "kujo_staff",
       "text": "Nan da?",
-      "direction": "suspicious, muffled by a filter mask; Japanese only; kujo staff",
-      "mission": "M43",
-      "updated": "2026-11-05T02:43:53.454Z"
+      "direction": "kujo_staff; Japanese only; suspicious",
+      "mission": "M46",
+      "updated": "2026-11-05T02:49:29.126Z"
     },
     {
       "id": "vo_bark_kujo_staff_investigating",
       "speaker": "kujo_staff",
       "text": "Nanika iru.",
-      "direction": "wary, muffled; Japanese only; kujo staff",
-      "mission": "M43",
-      "updated": "2026-11-05T02:43:53.489Z"
+      "direction": "kujo_staff; Japanese only; investigating",
+      "mission": "M46",
+      "updated": "2026-11-05T02:49:29.159Z"
     },
     {
       "id": "vo_bark_kujo_staff_alert",
       "speaker": "kujo_staff",
       "text": "Iru zo! Nezumi da!",
-      "direction": "shouting, muffled; Japanese only; kujo staff",
-      "mission": "M43",
-      "updated": "2026-11-05T02:43:53.523Z"
+      "direction": "kujo_staff; Japanese only; alert",
+      "mission": "M46",
+      "updated": "2026-11-05T02:49:29.194Z"
     },
     {
       "id": "vo_bark_kujo_staff_lost",
       "speaker": "kujo_staff",
       "text": "Doko da?",
-      "direction": "puzzled, muffled; Japanese only; kujo staff",
-      "mission": "M43",
-      "updated": "2026-11-05T02:43:53.557Z"
+      "direction": "kujo_staff; Japanese only; lost",
+      "mission": "M46",
+      "updated": "2026-11-05T02:49:29.227Z"
     },
     {
       "id": "vo_bark_kujo_staff_back_to_work",
       "speaker": "kujo_staff",
       "text": "Mondai nai. Tsuzukeru.",
-      "direction": "bored, muffled; Japanese only; kujo staff",
-      "mission": "M43",
-      "updated": "2026-11-05T02:43:53.590Z"
+      "direction": "kujo_staff; Japanese only; back_to_work",
+      "mission": "M46",
+      "updated": "2026-11-05T02:49:29.260Z"
     },
     {
       "id": "vo_bark_dock_worker_suspicious",
       "speaker": "dock_worker",
-      "text": "Ima no oto wa?",
-      "direction": "suspicious, loud over the rain; Japanese only; dock worker",
-      "mission": "CH5",
-      "updated": "2026-11-05T02:43:55.761Z",
+      "text": "Nan da?",
+      "direction": "dock_worker; Japanese only; suspicious",
+      "mission": "M46",
+      "updated": "2026-11-05T02:49:29.295Z",
       "redo": {
-        "at": "2026-11-05T02:43:55.762Z",
+        "at": "2026-11-05T02:49:29.295Z",
         "note": "line text changed"
       }
     },
     {
       "id": "vo_bark_dock_worker_investigating",
       "speaker": "dock_worker",
-      "text": "Dare ka iru no ka?",
-      "direction": "wary, loud over the rain; Japanese only; dock worker",
-      "mission": "CH5",
-      "updated": "2026-11-05T02:43:55.795Z",
+      "text": "Ki no sei ka.",
+      "direction": "dock_worker; Japanese only; investigating",
+      "mission": "M46",
+      "updated": "2026-11-05T02:49:29.330Z",
       "redo": {
-        "at": "2026-11-05T02:43:55.795Z",
+        "at": "2026-11-05T02:49:29.330Z",
         "note": "line text changed"
       }
     },
     {
       "id": "vo_bark_dock_worker_alert",
       "speaker": "dock_worker",
-      "text": "Nezumi da! Tsukamaero!",
-      "direction": "shouting, loud over the rain; Japanese only; dock worker",
-      "mission": "CH5",
-      "updated": "2026-11-05T02:43:55.827Z",
+      "text": "Oi! Nezumi da!",
+      "direction": "dock_worker; Japanese only; alert",
+      "mission": "M46",
+      "updated": "2026-11-05T02:49:29.363Z",
       "redo": {
-        "at": "2026-11-05T02:43:55.828Z",
+        "at": "2026-11-05T02:49:29.363Z",
         "note": "line text changed"
       }
     },
@@ -13220,19 +13220,19 @@
       "id": "vo_bark_dock_worker_lost",
       "speaker": "dock_worker",
       "text": "Doko e itta?",
-      "direction": "puzzled, loud over the rain; Japanese only; dock worker",
-      "mission": "CH5",
-      "updated": "2026-11-05T02:43:55.860Z"
+      "direction": "dock_worker; Japanese only; lost",
+      "mission": "M46",
+      "updated": "2026-11-05T02:49:29.397Z"
     },
     {
       "id": "vo_bark_dock_worker_back_to_work",
       "speaker": "dock_worker",
-      "text": "Shigoto ni modoru zo.",
-      "direction": "bored, loud over the rain; Japanese only; dock worker",
-      "mission": "CH5",
-      "updated": "2026-11-05T02:43:55.894Z",
+      "text": "Shigoto, shigoto.",
+      "direction": "dock_worker; Japanese only; back_to_work",
+      "mission": "M46",
+      "updated": "2026-11-05T02:49:29.432Z",
       "redo": {
-        "at": "2026-11-05T02:43:55.895Z",
+        "at": "2026-11-05T02:49:29.432Z",
         "note": "line text changed"
       }
     },
@@ -14607,354 +14607,530 @@
     {
       "id": "vo_M46_010",
       "speaker": "ginko",
-      "text": "The blue boat sails at midnight. Tetsu is in its hold.",
-      "direction": "low, urgent",
+      "text": "The typhoon hit. The Kujo boat loads anyway. Tetsu is on it.",
+      "direction": "low",
       "mission": "M46",
-      "updated": "2026-10-13T23:27:52.242Z"
+      "updated": "2026-11-05T02:49:27.634Z",
+      "redo": {
+        "at": "2026-11-05T02:49:27.635Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M46_020",
       "speaker": "denki",
-      "text": "Typhoon at forty knots! Gusts, flying crates! Stay low! Stay behind containers!",
+      "text": "Gusts! Big ones! Anything not tied down is now a missile!",
       "direction": "very fast",
       "mission": "M46",
-      "updated": "2026-10-13T23:27:52.277Z"
+      "updated": "2026-11-05T02:49:27.669Z",
+      "redo": {
+        "at": "2026-11-05T02:49:27.669Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M46_030",
       "speaker": "ginko",
-      "text": "Shelter between gusts. Move when the wind drops.",
-      "direction": "flat",
+      "text": "Cargo cases are your walls. Move between the gusts.",
+      "direction": "calm",
       "mission": "M46",
-      "updated": "2026-10-13T23:27:52.316Z"
+      "updated": "2026-11-05T02:49:27.703Z",
+      "redo": {
+        "at": "2026-11-05T02:49:27.703Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M46_040",
       "speaker": "haru",
-      "text": "Understood. Try not to get blown into the sea.",
-      "direction": "quick, nervous laugh",
+      "text": "Hide, run, hide, run. Got it.",
+      "direction": "quiet",
       "mission": "M46",
-      "updated": "2026-10-13T23:27:52.354Z"
+      "updated": "2026-11-05T02:49:27.736Z",
+      "redo": {
+        "at": "2026-11-05T02:49:27.736Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M46_050",
       "speaker": "denki",
-      "text": "Gust incoming! Three seconds! Two! Get behind something!",
+      "text": "Gust coming! Get behind something heavy!",
       "direction": "very fast",
       "mission": "M46",
-      "updated": "2026-10-13T23:27:52.390Z"
+      "updated": "2026-11-05T02:49:27.769Z",
+      "redo": {
+        "at": "2026-11-05T02:49:27.769Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M46_060",
       "speaker": "haru",
-      "text": "Behind the crate. Behind the crate.",
-      "direction": "whisper, fast",
+      "text": "Phew. A cargo case is a very good friend.",
+      "direction": "whispered",
       "mission": "M46",
-      "updated": "2026-10-13T23:27:52.425Z"
+      "updated": "2026-11-05T02:49:27.801Z",
+      "redo": {
+        "at": "2026-11-05T02:49:27.802Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M46_070",
-      "speaker": "haru",
-      "text": "Okay. Okay. Breathe. Next container.",
-      "direction": "small breath",
+      "speaker": "ginko",
+      "text": "Loose crate, flying! Duck!",
+      "direction": "sharp",
       "mission": "M46",
-      "updated": "2026-10-13T23:27:52.462Z"
+      "updated": "2026-11-05T02:49:27.835Z",
+      "redo": {
+        "at": "2026-11-05T02:49:27.835Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M46_080",
-      "speaker": "ginko",
-      "text": "Flying debris. Watch the sky, not the ground.",
-      "direction": "sharp",
+      "speaker": "haru",
+      "text": "Ow. That one had a corner.",
+      "direction": "pained, quick",
       "mission": "M46",
-      "updated": "2026-10-13T23:27:52.500Z"
+      "updated": "2026-11-05T02:49:27.869Z",
+      "redo": {
+        "at": "2026-11-05T02:49:27.869Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M46_090",
       "speaker": "haru",
-      "text": "That was a bucket! A whole bucket!",
-      "direction": "shouting whisper",
+      "text": "Whoa! The wind just took my whole tail!",
+      "direction": "startled",
       "mission": "M46",
-      "updated": "2026-10-13T23:27:52.535Z"
+      "updated": "2026-11-05T02:49:27.902Z",
+      "redo": {
+        "at": "2026-11-05T02:49:27.903Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M46_100",
-      "speaker": "haru",
-      "text": "Ow! Okay, I deserved that.",
-      "direction": "strained",
+      "speaker": "ginko",
+      "text": "The mooring rope runs up to the deck. Climb between gusts.",
+      "direction": "calm",
       "mission": "M46",
-      "updated": "2026-10-13T23:27:52.571Z"
+      "updated": "2026-11-05T02:49:27.936Z",
+      "redo": {
+        "at": "2026-11-05T02:49:27.936Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M46_110",
-      "speaker": "ginko",
-      "text": "The wind took you. Back to the last shelter.",
-      "direction": "calm",
+      "speaker": "haru",
+      "text": "Wet rope. Wet paws. Wet everything.",
+      "direction": "whispered, effort",
       "mission": "M46",
-      "updated": "2026-10-13T23:27:52.607Z"
+      "updated": "2026-11-05T02:49:27.970Z",
+      "redo": {
+        "at": "2026-11-05T02:49:27.971Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M46_120",
       "speaker": "ginko",
-      "text": "The mooring rope. It runs from the dock up to the deck.",
-      "direction": "low",
+      "text": "On deck. The cages are at the back.",
+      "direction": "calm",
       "mission": "M46",
-      "updated": "2026-10-13T23:27:52.643Z"
+      "updated": "2026-11-05T02:49:28.004Z",
+      "redo": {
+        "at": "2026-11-05T02:49:28.004Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M46_130",
       "speaker": "haru",
-      "text": "A rope in a storm. Great. Love ropes.",
-      "direction": "dry",
+      "text": "The back. Is that left?",
+      "direction": "quiet",
       "mission": "M46",
-      "updated": "2026-10-13T23:27:52.684Z"
+      "updated": "2026-11-05T02:49:28.036Z",
+      "redo": {
+        "at": "2026-11-05T02:49:28.037Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M46_140",
-      "speaker": "haru",
-      "text": "Paw over paw. Do not look down.",
-      "direction": "strained",
+      "speaker": "denki",
+      "text": "Aft! Back is aft! You are welcome!",
+      "direction": "very fast",
       "mission": "M46",
-      "updated": "2026-10-13T23:27:52.721Z"
+      "updated": "2026-11-05T02:49:28.072Z",
+      "redo": {
+        "at": "2026-11-05T02:49:28.072Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M46_150",
-      "speaker": "denki",
-      "text": "The rope sways at point four hertz! Time your steps to the swing!",
-      "direction": "very fast",
+      "speaker": "ginko",
+      "text": "Lock strings. Rope and wax. Gnaw them.",
+      "direction": "calm",
       "mission": "M46",
-      "updated": "2026-10-13T23:27:52.755Z"
+      "updated": "2026-11-05T02:49:28.105Z",
+      "redo": {
+        "at": "2026-11-05T02:49:28.105Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M46_160",
       "speaker": "haru",
-      "text": "I am aboard. Everything is moving. Everything.",
-      "direction": "whisper",
+      "text": "Chew, chew... tastes like old rope and bad decisions.",
+      "direction": "whispered",
       "mission": "M46",
-      "updated": "2026-10-13T23:27:52.789Z"
+      "updated": "2026-11-05T02:49:28.139Z",
+      "redo": {
+        "at": "2026-11-05T02:49:28.139Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M46_170",
-      "speaker": "ginko",
-      "text": "Cages are below the cargo hatch. Find Tetsu.",
-      "direction": "low",
+      "speaker": "tetsu",
+      "text": "Haru. I told you to stay home.",
+      "direction": "slow, warm underneath",
       "mission": "M46",
-      "updated": "2026-10-13T23:27:52.827Z"
+      "updated": "2026-11-05T02:49:28.173Z",
+      "redo": {
+        "at": "2026-11-05T02:49:28.173Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M46_180",
       "speaker": "haru",
-      "text": "So many cages. Eel, rat, rat, rat... Tetsu?",
-      "direction": "whisper",
+      "text": "You say that to everybody.",
+      "direction": "quick, a nervous laugh",
       "mission": "M46",
-      "updated": "2026-10-13T23:27:52.866Z"
+      "updated": "2026-11-05T02:49:28.207Z",
+      "redo": {
+        "at": "2026-11-05T02:49:28.207Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M46_190",
-      "speaker": "tetsu",
-      "text": "Haru... you should not be here, boy.",
-      "direction": "slow, gravelly, surprised",
+      "speaker": "ginko",
+      "text": "The gangway is lifting. Seventy-five seconds. Rope b, or the stern rail.",
+      "direction": "clipped, urgent",
       "mission": "M46",
-      "updated": "2026-10-13T23:27:52.900Z"
+      "updated": "2026-11-05T02:49:28.240Z",
+      "redo": {
+        "at": "2026-11-05T02:49:28.240Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M46_200",
-      "speaker": "haru",
-      "text": "I am always where I should not be. Hold still.",
-      "direction": "quick, small laugh",
+      "speaker": "denki",
+      "text": "Countdown on! Tick tick tick tick!",
+      "direction": "very fast",
       "mission": "M46",
-      "updated": "2026-10-13T23:27:52.935Z"
+      "updated": "2026-11-05T02:49:28.276Z",
+      "redo": {
+        "at": "2026-11-05T02:49:28.276Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M46_210",
-      "speaker": "ginko",
-      "text": "Kujo ties the locks with tarred string. Gnaw it through.",
-      "direction": "flat",
+      "speaker": "tetsu",
+      "text": "Go. I follow.",
+      "direction": "slow, firm",
       "mission": "M46",
-      "updated": "2026-10-13T23:27:52.970Z"
+      "updated": "2026-11-05T02:49:28.311Z",
+      "redo": {
+        "at": "2026-11-05T02:49:28.312Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M46_220",
-      "speaker": "haru",
-      "text": "Tastes like old boots. Which I know too well.",
-      "direction": "dry",
+      "speaker": "dobu_grunt",
+      "text": "Thanks, runner. Go, go!",
+      "direction": "rough, relieved, rat speech",
       "mission": "M46",
-      "updated": "2026-10-13T23:27:53.006Z"
+      "updated": "2026-11-05T02:49:28.345Z",
+      "redo": {
+        "at": "2026-11-05T02:49:28.345Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M46_230",
-      "speaker": "tetsu",
-      "text": "Good. Slowly now. The rest first.",
-      "direction": "slow",
+      "speaker": "haru",
+      "text": "That is every cage. Everybody out!",
+      "direction": "urgent whisper",
       "mission": "M46",
-      "updated": "2026-10-13T23:27:53.045Z"
+      "updated": "2026-11-05T02:49:28.378Z",
+      "redo": {
+        "at": "2026-11-05T02:49:28.378Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M46_240",
-      "speaker": "haru",
-      "text": "The rest first. Right.",
-      "direction": "quiet",
+      "speaker": "ginko",
+      "text": "Thirty seconds. The ramp is almost up.",
+      "direction": "clipped",
       "mission": "M46",
-      "updated": "2026-10-13T23:27:53.081Z"
+      "updated": "2026-11-05T02:49:28.411Z",
+      "redo": {
+        "at": "2026-11-05T02:49:28.412Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M46_250",
-      "speaker": "dobu_grunt",
-      "text": "You? A clan rat? Freeing us again?",
-      "direction": "rough, grudging",
+      "speaker": "denki",
+      "text": "Ten! Nine! Eight! I will stop counting. Jump!",
+      "direction": "very fast",
       "mission": "M46",
-      "updated": "2026-10-13T23:27:53.117Z"
+      "updated": "2026-11-05T02:49:28.445Z",
+      "redo": {
+        "at": "2026-11-05T02:49:28.445Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M46_260",
-      "speaker": "haru",
-      "text": "Tonight we are all rats. Go. Quietly.",
-      "direction": "quick, firm",
+      "speaker": "ginko",
+      "text": "She is moving! Jump now!",
+      "direction": "urgent",
       "mission": "M46",
-      "updated": "2026-10-13T23:27:53.153Z"
+      "updated": "2026-11-05T02:49:28.478Z",
+      "redo": {
+        "at": "2026-11-05T02:49:28.478Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M46_270",
       "speaker": "ginko",
-      "text": "That is every cage. The crew is casting off. Get out of there.",
-      "direction": "sharp",
+      "text": "Too late. Back to the cage. We go again, faster.",
+      "direction": "calm, no blame",
       "mission": "M46",
-      "updated": "2026-10-13T23:27:53.194Z"
+      "updated": "2026-11-05T02:49:28.512Z",
+      "redo": {
+        "at": "2026-11-05T02:49:28.512Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M46_280",
-      "speaker": "denki",
-      "text": "The boat is moving! Engine on! Jump to the dock! Jump!",
-      "direction": "very fast, shouting",
+      "speaker": "haru",
+      "text": "Dock! I love you, dock!",
+      "direction": "gasping laugh",
       "mission": "M46",
-      "updated": "2026-10-13T23:27:53.231Z"
+      "updated": "2026-11-05T02:49:28.546Z",
+      "redo": {
+        "at": "2026-11-05T02:49:28.546Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M46_290",
-      "speaker": "haru",
-      "text": "Tetsu, can you run?",
-      "direction": "shouting whisper",
+      "speaker": "tetsu",
+      "text": "Old bones. Still jumping.",
+      "direction": "slow, breathless, a small smile",
       "mission": "M46",
-      "updated": "2026-10-13T23:27:53.266Z"
+      "updated": "2026-11-05T02:49:28.579Z",
+      "redo": {
+        "at": "2026-11-05T02:49:28.579Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M46_300",
-      "speaker": "tetsu",
-      "text": "Run? I have run for sixty years. Go.",
-      "direction": "slow, small smile",
+      "speaker": "ginko",
+      "text": "Everyone is off. The boat is out. Good work.",
+      "direction": "soft",
       "mission": "M46",
-      "updated": "2026-10-13T23:27:53.300Z"
+      "updated": "2026-11-05T02:49:28.613Z",
+      "redo": {
+        "at": "2026-11-05T02:49:28.613Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M46_310",
-      "speaker": "haru",
-      "text": "Three. Two. One... jump!",
-      "direction": "strained",
+      "speaker": "tetsu",
+      "text": "Haru. Listen. Shiro will not stop.",
+      "direction": "slow, low",
       "mission": "M46",
-      "updated": "2026-10-13T23:27:53.334Z"
+      "updated": "2026-11-05T02:49:28.647Z",
+      "redo": {
+        "at": "2026-11-05T02:49:28.647Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M46_320",
-      "speaker": "tetsu",
-      "text": "Haru. I thank you. This far, and no further.",
-      "direction": "slow, gravelly",
+      "speaker": "haru",
+      "text": "Then we stop him together.",
+      "direction": "quiet, stubborn",
       "mission": "M46",
-      "updated": "2026-10-13T23:27:53.372Z"
+      "updated": "2026-11-05T02:49:28.681Z",
+      "redo": {
+        "at": "2026-11-05T02:49:28.681Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M46_330",
-      "speaker": "haru",
-      "text": "What? No. We go home. All of us.",
-      "direction": "rising",
+      "speaker": "tetsu",
+      "text": "No. Shiro waits on the Kurosawa roof. Thirty years he has waited.",
+      "direction": "slow, heavy",
       "mission": "M46",
-      "updated": "2026-10-13T23:27:53.408Z"
+      "updated": "2026-11-05T02:49:28.715Z",
+      "redo": {
+        "at": "2026-11-05T02:49:28.715Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M46_340",
       "speaker": "tetsu",
-      "text": "Shiro waits for me. The flood is mine to answer.",
-      "direction": "slow, pauses",
+      "text": "This is mine to finish. Alone.",
+      "direction": "slow, final",
       "mission": "M46",
-      "updated": "2026-10-13T23:27:53.440Z"
+      "updated": "2026-11-05T02:49:28.748Z",
+      "redo": {
+        "at": "2026-11-05T02:49:28.748Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M46_350",
-      "speaker": "tetsu",
-      "text": "I must face him alone. Tell Ginko... she knows.",
-      "direction": "slow, soft",
+      "speaker": "haru",
+      "text": "You are the oyabun. You cannot just...",
+      "direction": "breaking",
       "mission": "M46",
-      "updated": "2026-10-13T23:27:53.474Z"
+      "updated": "2026-11-05T02:49:28.783Z",
+      "redo": {
+        "at": "2026-11-05T02:49:28.784Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M46_360",
-      "speaker": "haru",
-      "text": "Tetsu! Wait!",
-      "direction": "shouting, cracking",
+      "speaker": "tetsu",
+      "text": "Tell Ginko the clan is in good paws. Daijoubu, Haru.",
+      "direction": "slow, warm",
       "mission": "M46",
-      "updated": "2026-10-13T23:27:53.510Z"
+      "updated": "2026-11-05T02:49:28.820Z",
+      "redo": {
+        "at": "2026-11-05T02:49:28.820Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M46_370",
-      "speaker": "ginko",
-      "text": "The boat is gone. So is Tetsu. Back to the den.",
-      "direction": "low, quiet",
+      "speaker": "haru",
+      "text": "Tetsu! Wait!",
+      "direction": "calling after him",
       "mission": "M46",
-      "updated": "2026-10-13T23:27:53.548Z"
+      "updated": "2026-11-05T02:49:28.854Z",
+      "redo": {
+        "at": "2026-11-05T02:49:28.854Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M46_380",
       "speaker": "haru",
-      "text": "He is going to the roof. I know he is.",
-      "direction": "quiet, resolute",
+      "text": "Stubborn old rat.",
+      "direction": "quiet, to himself",
       "mission": "M46",
-      "updated": "2026-10-13T23:27:53.582Z"
+      "updated": "2026-11-05T02:49:28.889Z",
+      "redo": {
+        "at": "2026-11-05T02:49:28.889Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M46_390",
       "speaker": "ginko",
-      "text": "Then we do not let him go alone. Otsukare, Haru.",
-      "direction": "calm, a little warm",
+      "text": "He always was. Come. We follow.",
+      "direction": "soft, a rare warmth",
       "mission": "M46",
-      "updated": "2026-10-13T23:27:53.618Z"
+      "updated": "2026-11-05T02:49:28.922Z",
+      "redo": {
+        "at": "2026-11-05T02:49:28.922Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M46_400",
       "speaker": "ginko",
-      "text": "Crew has seen you. Break line of sight. Go.",
-      "direction": "sharp",
+      "text": "They saw you. Break the line of sight.",
+      "direction": "clipped",
       "mission": "M46",
-      "updated": "2026-10-13T23:27:53.657Z"
+      "updated": "2026-11-05T02:49:28.955Z",
+      "redo": {
+        "at": "2026-11-05T02:49:28.955Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M46_410",
       "speaker": "ginko",
-      "text": "Again. The wind waits for no one, but it does pause.",
+      "text": "Again. Between the gusts.",
       "direction": "calm",
       "mission": "M46",
-      "updated": "2026-10-13T23:27:53.697Z"
+      "updated": "2026-11-05T02:49:28.990Z",
+      "redo": {
+        "at": "2026-11-05T02:49:28.990Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M46_420",
       "speaker": "denki",
-      "text": "Fun fact! Typhoons spin counterclockwise here! Not that it helps you!",
+      "text": "Hello? Stuck? The wind says go now!",
       "direction": "very fast",
       "mission": "M46",
-      "updated": "2026-10-13T23:27:53.734Z"
+      "updated": "2026-11-05T02:49:29.023Z",
+      "redo": {
+        "at": "2026-11-05T02:49:29.023Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M46_430",
       "speaker": "ginko",
-      "text": "Do not get blown off a single ledge. Hold on.",
-      "direction": "flat",
+      "text": "Ledges and wind. Keep all four paws down.",
+      "direction": "deadpan",
       "mission": "M46",
-      "updated": "2026-10-13T23:27:53.770Z"
+      "updated": "2026-11-05T02:49:29.058Z",
+      "redo": {
+        "at": "2026-11-05T02:49:29.059Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M46_440",
       "speaker": "ginko",
-      "text": "Not once. I would call that sticky paws. Otsukare.",
-      "direction": "small smile",
+      "text": "Never blown off once. Even the wind respects you.",
+      "direction": "a hint of a smile",
       "mission": "M46",
-      "updated": "2026-10-13T23:27:53.808Z"
+      "updated": "2026-11-05T02:49:29.091Z",
+      "redo": {
+        "at": "2026-11-05T02:49:29.092Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_bark_kujo_staff_typhoon",
@@ -14962,7 +15138,7 @@
       "text": "Taifuu da! Isoge!",
       "direction": "hurried; Japanese only",
       "mission": "M46",
-      "updated": "2026-10-13T23:27:53.847Z"
+      "updated": "2026-11-05T02:49:29.466Z"
     },
     {
       "id": "vo_bark_kujo_staff_shuppatsu",
@@ -14970,7 +15146,7 @@
       "text": "Shuppatsu da!",
       "direction": "shouting; Japanese only",
       "mission": "M46",
-      "updated": "2026-10-13T23:27:53.887Z"
+      "updated": "2026-11-05T02:49:29.501Z"
     },
     {
       "id": "vo_bark_dock_worker_kaze",
@@ -14978,7 +15154,7 @@
       "text": "Kaze ga tsuyoi na.",
       "direction": "tired; Japanese only",
       "mission": "M46",
-      "updated": "2026-10-13T23:27:53.926Z"
+      "updated": "2026-11-05T02:49:29.533Z"
     },
     {
       "id": "vo_bark_kujo_staff_ropu",
@@ -14986,7 +15162,7 @@
       "text": "Ropu o hazuse!",
       "direction": "shouting; Japanese only",
       "mission": "M46",
-      "updated": "2026-10-13T23:27:53.963Z"
+      "updated": "2026-11-05T02:49:29.567Z"
     },
     {
       "id": "vo_M47_010",
@@ -15647,402 +15823,602 @@
     {
       "id": "vo_M49_010",
       "speaker": "ginko",
-      "text": "Tetsu climbed the Kurosawa roof alone. Go after him.",
+      "text": "The roof door is open. He took the service stairs.",
       "direction": "low",
       "mission": "M49",
-      "updated": "2026-10-13T23:27:57.045Z"
+      "updated": "2026-11-05T02:49:29.634Z",
+      "redo": {
+        "at": "2026-11-05T02:49:29.634Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M49_020",
-      "speaker": "haru",
-      "text": "He thinks he can finish this by himself.",
-      "direction": "quiet",
+      "speaker": "tetsu",
+      "text": "Thirty years. One more stair.",
+      "direction": "slow, to himself, breathing hard",
       "mission": "M49",
-      "updated": "2026-10-13T23:27:57.081Z"
+      "updated": "2026-11-05T02:49:29.667Z",
+      "redo": {
+        "at": "2026-11-05T02:49:29.667Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M49_030",
-      "speaker": "ginko",
-      "text": "Then show him he is wrong.",
-      "direction": "calm, firm",
+      "speaker": "haru",
+      "text": "He never waits. Not once.",
+      "direction": "whispered",
       "mission": "M49",
-      "updated": "2026-10-13T23:27:57.117Z"
+      "updated": "2026-11-05T02:49:29.699Z",
+      "redo": {
+        "at": "2026-11-05T02:49:29.700Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M49_040",
-      "speaker": "shiro",
-      "text": "Tetsu. Older. Slower. Still smell of the boot.",
-      "direction": "soft, cold, whisper",
+      "speaker": "ginko",
+      "text": "Then keep up. Stay in the shadows.",
+      "direction": "calm",
       "mission": "M49",
-      "updated": "2026-10-13T23:27:57.155Z"
+      "updated": "2026-11-05T02:49:29.733Z",
+      "redo": {
+        "at": "2026-11-05T02:49:29.733Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M49_050",
-      "speaker": "tetsu",
-      "text": "Shiro. You grew. I always hoped you would.",
-      "direction": "slow, gravelly",
+      "speaker": "shiro",
+      "text": "Tetsu. You are slower than I remembered.",
+      "direction": "soft, almost a whisper",
       "mission": "M49",
-      "updated": "2026-10-13T23:27:57.193Z"
+      "updated": "2026-11-05T02:49:29.767Z",
+      "redo": {
+        "at": "2026-11-05T02:49:29.767Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M49_060",
-      "speaker": "shiro",
-      "text": "I grew in a cage. Waiting for you to come back.",
-      "direction": "soft, steady",
+      "speaker": "tetsu",
+      "text": "And you grew. I always hoped you would.",
+      "direction": "slow, warm underneath",
       "mission": "M49",
-      "updated": "2026-10-13T23:27:57.230Z"
+      "updated": "2026-11-05T02:49:29.800Z",
+      "redo": {
+        "at": "2026-11-05T02:49:29.801Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M49_070",
-      "speaker": "haru",
-      "text": "Hey! Cat! Over here!",
-      "direction": "cocky, cracking",
+      "speaker": "shiro",
+      "text": "I grew up waiting for you to come back.",
+      "direction": "soft, flat, no anger",
       "mission": "M49",
-      "updated": "2026-10-13T23:27:57.265Z"
+      "updated": "2026-11-05T02:49:29.833Z",
+      "redo": {
+        "at": "2026-11-05T02:49:29.833Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M49_080",
       "speaker": "shiro",
-      "text": "The little rat. Even he came. Good. I am hungry.",
-      "direction": "soft, almost fond",
+      "text": "The little one followed. Good.",
+      "direction": "soft, unhurried",
       "mission": "M49",
-      "updated": "2026-10-13T23:27:57.304Z"
+      "updated": "2026-11-05T02:49:29.867Z",
+      "redo": {
+        "at": "2026-11-05T02:49:29.867Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M49_090",
-      "speaker": "denki",
-      "text": "Water tank! Antenna! Use them! Make him miss!",
-      "direction": "very fast",
+      "speaker": "haru",
+      "text": "Hey, cat! Over here!",
+      "direction": "loud, voice cracking",
       "mission": "M49",
-      "updated": "2026-10-13T23:27:57.341Z"
+      "updated": "2026-11-05T02:49:29.900Z",
+      "redo": {
+        "at": "2026-11-05T02:49:29.900Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M49_100",
-      "speaker": "haru",
-      "text": "Draw him away from Tetsu. Right. Easy. Totally easy.",
-      "direction": "dry, fast",
+      "speaker": "ginko",
+      "text": "Draw him off Tetsu. A squeak, a noise, anything loud.",
+      "direction": "low, clipped",
       "mission": "M49",
-      "updated": "2026-10-13T23:27:57.376Z"
+      "updated": "2026-11-05T02:49:29.933Z",
+      "redo": {
+        "at": "2026-11-05T02:49:29.934Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M49_110",
       "speaker": "denki",
-      "text": "His tail goes flat! Hips low! That is a pounce!",
+      "text": "Water tank legs! Antenna mast! Make him pounce into them!",
       "direction": "very fast",
       "mission": "M49",
-      "updated": "2026-10-13T23:27:57.413Z"
+      "updated": "2026-11-05T02:49:29.967Z",
+      "redo": {
+        "at": "2026-11-05T02:49:29.967Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M49_120",
-      "speaker": "haru",
-      "text": "Missed me! Ha! Okay, don't do that again.",
-      "direction": "breathless laugh",
+      "speaker": "denki",
+      "text": "Tail flat, hips low: that is a pounce! Dodge!",
+      "direction": "very fast",
       "mission": "M49",
-      "updated": "2026-10-13T23:27:57.451Z"
+      "updated": "2026-11-05T02:49:30.000Z",
+      "redo": {
+        "at": "2026-11-05T02:49:30.000Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M49_130",
-      "speaker": "shiro",
-      "text": "Quick. Tetsu was quick too.",
-      "direction": "soft",
+      "speaker": "haru",
+      "text": "Missed me! Ha! ...Please do not do that again.",
+      "direction": "breathless laugh",
       "mission": "M49",
-      "updated": "2026-10-13T23:27:57.490Z"
+      "updated": "2026-11-05T02:49:30.032Z",
+      "redo": {
+        "at": "2026-11-05T02:49:30.033Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M49_140",
       "speaker": "haru",
-      "text": "Tank's open! Take a bath, cat!",
-      "direction": "shouting, small laugh",
+      "text": "Clang! The tank rang like a gong!",
+      "direction": "breathless",
       "mission": "M49",
-      "updated": "2026-10-13T23:27:57.529Z"
+      "updated": "2026-11-05T02:49:30.065Z",
+      "redo": {
+        "at": "2026-11-05T02:49:30.066Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M49_150",
       "speaker": "shiro",
-      "text": "Cold. It was colder that night.",
-      "direction": "soft, bleak",
+      "text": "...Cold.",
+      "direction": "soft, one word",
       "mission": "M49",
-      "updated": "2026-10-13T23:27:57.565Z"
+      "updated": "2026-11-05T02:49:30.099Z",
+      "redo": {
+        "at": "2026-11-05T02:49:30.099Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M49_160",
       "speaker": "denki",
-      "text": "Antenna strike! Copper plus cat equals zap! Do it again!",
+      "text": "Two! Copper plus cat equals zap! One more!",
       "direction": "very fast",
       "mission": "M49",
-      "updated": "2026-10-13T23:27:57.601Z"
+      "updated": "2026-11-05T02:49:30.133Z",
+      "redo": {
+        "at": "2026-11-05T02:49:30.133Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M49_170",
-      "speaker": "ginko",
-      "text": "The wind is rising. The huge neon letter on the roof is loose.",
-      "direction": "low",
+      "speaker": "shiro",
+      "text": "Enough.",
+      "direction": "soft, final",
       "mission": "M49",
-      "updated": "2026-10-13T23:27:57.641Z"
+      "updated": "2026-11-05T02:49:30.168Z",
+      "redo": {
+        "at": "2026-11-05T02:49:30.169Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M49_180",
-      "speaker": "denki",
-      "text": "The kanji for black! Four bolts! Gnaw them! It falls between them!",
-      "direction": "very fast",
+      "speaker": "ginko",
+      "text": "The wind is rising. The big black kanji on the sign is loose.",
+      "direction": "low",
       "mission": "M49",
-      "updated": "2026-10-13T23:27:57.678Z"
+      "updated": "2026-11-05T02:49:30.202Z",
+      "redo": {
+        "at": "2026-11-05T02:49:30.202Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M49_190",
-      "speaker": "haru",
-      "text": "Hold on, hold on, hold on!",
-      "direction": "shouting",
+      "speaker": "denki",
+      "text": "Three bolts at its foot! Gnaw them and it falls between them!",
+      "direction": "very fast",
       "mission": "M49",
-      "updated": "2026-10-13T23:27:57.715Z"
+      "updated": "2026-11-05T02:49:30.236Z",
+      "redo": {
+        "at": "2026-11-05T02:49:30.236Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M49_200",
-      "speaker": "haru",
-      "text": "One bolt down. Three to go.",
-      "direction": "strained",
+      "speaker": "ginko",
+      "text": "Gust! Flat and hold!",
+      "direction": "sharp",
       "mission": "M49",
-      "updated": "2026-10-13T23:27:57.754Z"
+      "updated": "2026-11-05T02:49:30.269Z",
+      "redo": {
+        "at": "2026-11-05T02:49:30.270Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M49_210",
-      "speaker": "haru",
-      "text": "Two. The sign groans like Obaa Miso.",
-      "direction": "strained, dry",
+      "speaker": "shiro",
+      "text": "Behind you.",
+      "direction": "soft, a breath",
       "mission": "M49",
-      "updated": "2026-10-13T23:27:57.793Z"
+      "updated": "2026-11-05T02:49:30.304Z",
+      "redo": {
+        "at": "2026-11-05T02:49:30.304Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M49_220",
       "speaker": "haru",
-      "text": "Three. Don't look at the cat, don't look at the cat.",
-      "direction": "strained",
+      "text": "One bolt. Two to go.",
+      "direction": "whispered, effort",
       "mission": "M49",
-      "updated": "2026-10-13T23:27:57.834Z"
+      "updated": "2026-11-05T02:49:30.338Z",
+      "redo": {
+        "at": "2026-11-05T02:49:30.338Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M49_230",
-      "speaker": "shiro",
-      "text": "Hold still. This will be quick.",
-      "direction": "whisper, cold",
+      "speaker": "haru",
+      "text": "Two. The sign groans like Obaa Miso.",
+      "direction": "whispered, a nervous laugh",
       "mission": "M49",
-      "updated": "2026-10-13T23:27:57.874Z"
+      "updated": "2026-11-05T02:49:30.372Z",
+      "redo": {
+        "at": "2026-11-05T02:49:30.372Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M49_240",
-      "speaker": "ginko",
-      "text": "Pinned! Kick, bite, roll! Get out of there!",
-      "direction": "sharp",
+      "speaker": "haru",
+      "text": "Three! Everyone get clear!",
+      "direction": "shouting",
       "mission": "M49",
-      "updated": "2026-10-13T23:27:57.910Z"
+      "updated": "2026-11-05T02:49:30.407Z",
+      "redo": {
+        "at": "2026-11-05T02:49:30.407Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M49_250",
-      "speaker": "haru",
-      "text": "Timber! Kanji for black, falling on its face!",
-      "direction": "breathless",
+      "speaker": "ginko",
+      "text": "It is going! The lane is drawn on the roof. Stay out!",
+      "direction": "urgent",
       "mission": "M49",
-      "updated": "2026-10-13T23:27:57.947Z"
+      "updated": "2026-11-05T02:49:30.443Z",
+      "redo": {
+        "at": "2026-11-05T02:49:30.443Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M49_260",
-      "speaker": "shiro",
-      "text": "You cut a wall between us. Clever.",
-      "direction": "soft, grudging",
+      "speaker": "haru",
+      "text": "Timber! The kanji for black, on its face!",
+      "direction": "triumphant, breathless",
       "mission": "M49",
-      "updated": "2026-10-13T23:27:57.983Z"
+      "updated": "2026-11-05T02:49:30.477Z",
+      "redo": {
+        "at": "2026-11-05T02:49:30.477Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M49_270",
-      "speaker": "tetsu",
-      "text": "Enough, Shiro. It is me you want. Not the boy.",
-      "direction": "slow, firm",
+      "speaker": "shiro",
+      "text": "You cut a wall between us. Clever.",
+      "direction": "soft, a flicker of respect",
       "mission": "M49",
-      "updated": "2026-10-13T23:27:58.023Z"
+      "updated": "2026-11-05T02:49:30.510Z",
+      "redo": {
+        "at": "2026-11-05T02:49:30.510Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M49_280",
-      "speaker": "shiro",
-      "text": "...!",
-      "direction": "soft gasp",
+      "speaker": "tetsu",
+      "text": "Shiro!",
+      "direction": "loud, cracked, the old rat's cry",
       "mission": "M49",
-      "updated": "2026-10-13T23:27:58.062Z"
+      "updated": "2026-11-05T02:49:30.544Z",
+      "redo": {
+        "at": "2026-11-05T02:49:30.544Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M49_290",
       "speaker": "haru",
-      "text": "Shiro!",
-      "direction": "cracking",
+      "text": "He is slipping! Thread-line, now!",
+      "direction": "shouting",
       "mission": "M49",
-      "updated": "2026-10-13T23:27:58.099Z"
+      "updated": "2026-11-05T02:49:30.576Z",
+      "redo": {
+        "at": "2026-11-05T02:49:30.576Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M49_300",
-      "speaker": "tetsu",
-      "text": "Haru. The thread. The cat. Now.",
-      "direction": "slow, urgent",
+      "speaker": "ginko",
+      "text": "Throw it at his tail! You have three seconds!",
+      "direction": "urgent",
       "mission": "M49",
-      "updated": "2026-10-13T23:27:58.135Z"
+      "updated": "2026-11-05T02:49:30.611Z",
+      "redo": {
+        "at": "2026-11-05T02:49:30.611Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M49_310",
-      "speaker": "haru",
-      "text": "Thread-line. Catch the tail. Hold on, hold on.",
-      "direction": "strained",
+      "speaker": "ginko",
+      "text": "He is holding on. Again, and quick.",
+      "direction": "clipped",
       "mission": "M49",
-      "updated": "2026-10-13T23:27:58.170Z"
+      "updated": "2026-11-05T02:49:30.644Z",
+      "redo": {
+        "at": "2026-11-05T02:49:30.644Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M49_320",
       "speaker": "haru",
-      "text": "Got him! Got his tail! Oh no, he's heavy!",
-      "direction": "strained, shouting",
+      "text": "Got his tail! Oh no, he is heavy!",
+      "direction": "straining",
       "mission": "M49",
-      "updated": "2026-10-13T23:27:58.207Z"
+      "updated": "2026-11-05T02:49:30.678Z",
+      "redo": {
+        "at": "2026-11-05T02:49:30.678Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M49_330",
       "speaker": "shiro",
-      "text": "Why? Let go. I will fall. You hate me.",
-      "direction": "soft, bleak",
+      "text": "Why? The flood was cold. Let go.",
+      "direction": "soft, cracked, the first crack in his calm",
       "mission": "M49",
-      "updated": "2026-10-13T23:27:58.244Z"
+      "updated": "2026-11-05T02:49:30.711Z",
+      "redo": {
+        "at": "2026-11-05T02:49:30.711Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M49_340",
       "speaker": "haru",
-      "text": "My paws... slipping... not yet...",
-      "direction": "strained",
+      "text": "Because he has been sorry for thirty years.",
+      "direction": "straining, certain",
       "mission": "M49",
-      "updated": "2026-10-13T23:27:58.279Z"
+      "updated": "2026-11-05T02:49:30.744Z",
+      "redo": {
+        "at": "2026-11-05T02:49:30.745Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M49_350",
-      "speaker": "tetsu",
-      "text": "Hold, Haru. Hold. I am here.",
-      "direction": "slow, firm",
+      "speaker": "ginko",
+      "text": "Your paws are slipping. Keep the needle in the band.",
+      "direction": "urgent, steady",
       "mission": "M49",
-      "updated": "2026-10-13T23:27:58.315Z"
+      "updated": "2026-11-05T02:49:30.778Z",
+      "redo": {
+        "at": "2026-11-05T02:49:30.779Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M49_360",
       "speaker": "haru",
-      "text": "Because someone raised you in a boot. And he missed you.",
-      "direction": "strained, honest",
+      "text": "Not yet... not yet...",
+      "direction": "through gritted teeth",
       "mission": "M49",
-      "updated": "2026-10-13T23:27:58.353Z"
+      "updated": "2026-11-05T02:49:30.811Z",
+      "redo": {
+        "at": "2026-11-05T02:49:30.812Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M49_370",
-      "speaker": "haru",
-      "text": "Climb! Climb, cat! One last heave!",
-      "direction": "strained",
+      "speaker": "tetsu",
+      "text": "I have the line, Haru. Pull with me.",
+      "direction": "slow, strong",
       "mission": "M49",
-      "updated": "2026-10-13T23:27:58.392Z"
+      "updated": "2026-11-05T02:49:30.845Z",
+      "redo": {
+        "at": "2026-11-05T02:49:30.846Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M49_380",
-      "speaker": "shiro",
-      "text": "...",
-      "direction": "long silence, breathing",
+      "speaker": "ginko",
+      "text": "He is up. He is up. Breathe.",
+      "direction": "a held breath let go",
       "mission": "M49",
-      "updated": "2026-10-13T23:27:58.428Z"
+      "updated": "2026-11-05T02:49:30.878Z",
+      "redo": {
+        "at": "2026-11-05T02:49:30.879Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M49_390",
-      "speaker": "tetsu",
-      "text": "I chose wrong once. Not again.",
-      "direction": "slow, soft",
+      "speaker": "haru",
+      "text": "Sorry... sorry... I lost him.",
+      "direction": "small, wrecked",
       "mission": "M49",
-      "updated": "2026-10-13T23:27:58.462Z"
+      "updated": "2026-11-05T02:49:30.913Z",
+      "redo": {
+        "at": "2026-11-05T02:49:30.914Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M49_400",
-      "speaker": "shiro",
-      "text": "...The flood was cold, Tetsu.",
-      "direction": "soft, almost cracking",
+      "speaker": "ginko",
+      "text": "He drops to the frame below. Go again.",
+      "direction": "calm, steadying",
       "mission": "M49",
-      "updated": "2026-10-13T23:27:58.500Z"
+      "updated": "2026-11-05T02:49:30.947Z",
+      "redo": {
+        "at": "2026-11-05T02:49:30.948Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M49_410",
       "speaker": "tetsu",
-      "text": "I know. I have felt it every night.",
-      "direction": "slow",
+      "text": "I chose wrong once. Not again.",
+      "direction": "slow, quiet, every word weighed",
       "mission": "M49",
-      "updated": "2026-10-13T23:27:58.539Z"
+      "updated": "2026-11-05T02:49:30.983Z",
+      "redo": {
+        "at": "2026-11-05T02:49:30.983Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M49_420",
-      "speaker": "shiro",
-      "text": "I remember the boot too. It was warm.",
-      "direction": "whisper",
+      "speaker": "haru",
+      "text": "He left the bell. The silent one.",
+      "direction": "quiet, wondering",
       "mission": "M49",
-      "updated": "2026-10-13T23:27:58.574Z"
+      "updated": "2026-11-05T02:49:31.019Z",
+      "redo": {
+        "at": "2026-11-05T02:49:31.019Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M49_430",
-      "speaker": "haru",
-      "text": "Shiro...",
-      "direction": "quiet",
+      "speaker": "tetsu",
+      "text": "Keep it, Haru. Perhaps one day it rings again.",
+      "direction": "slow, warm",
       "mission": "M49",
-      "updated": "2026-10-13T23:27:58.611Z"
+      "updated": "2026-11-05T02:49:31.055Z",
+      "redo": {
+        "at": "2026-11-05T02:49:31.055Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M49_440",
       "speaker": "haru",
-      "text": "He left the bell. The silent one.",
-      "direction": "quiet, wonder",
+      "text": "Ginko is going to yell at both of us.",
+      "direction": "a tired laugh",
       "mission": "M49",
-      "updated": "2026-10-13T23:27:58.648Z"
+      "updated": "2026-11-05T02:49:31.089Z",
+      "redo": {
+        "at": "2026-11-05T02:49:31.089Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M49_450",
       "speaker": "tetsu",
-      "text": "He will not come back for it. And I will keep it.",
-      "direction": "slow, gravelly, tired",
+      "text": "Good. It means we are alive.",
+      "direction": "slow, a smile in it",
       "mission": "M49",
-      "updated": "2026-10-13T23:27:58.684Z"
+      "updated": "2026-11-05T02:49:31.123Z",
+      "redo": {
+        "at": "2026-11-05T02:49:31.123Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M49_460",
-      "speaker": "tetsu",
-      "text": "Home, Haru. The clan is waiting. And so is the rain.",
-      "direction": "slow, tired",
+      "speaker": "ginko",
+      "text": "Kick, bite, roll! Do not stay pinned!",
+      "direction": "urgent",
       "mission": "M49",
-      "updated": "2026-10-13T23:27:58.722Z"
+      "updated": "2026-11-05T02:49:31.158Z",
+      "redo": {
+        "at": "2026-11-05T02:49:31.158Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M49_470",
-      "speaker": "haru",
-      "text": "Ginko is going to yell at both of us.",
-      "direction": "small laugh",
+      "speaker": "ginko",
+      "text": "Back on your feet. He starts over, and so do you.",
+      "direction": "calm",
       "mission": "M49",
-      "updated": "2026-10-13T23:27:58.758Z"
+      "updated": "2026-11-05T02:49:31.192Z",
+      "redo": {
+        "at": "2026-11-05T02:49:31.192Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M49_480",
-      "speaker": "tetsu",
-      "text": "Good. It means we are alive.",
-      "direction": "slow, small smile",
+      "speaker": "ginko",
+      "text": "Again. Breathe. He can be read.",
+      "direction": "calm",
       "mission": "M49",
-      "updated": "2026-10-13T23:27:58.794Z"
+      "updated": "2026-11-05T02:49:31.226Z",
+      "redo": {
+        "at": "2026-11-05T02:49:31.226Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M49_490",
-      "speaker": "ginko",
-      "text": "Do not let him hold you down. Keep moving.",
-      "direction": "sharp",
+      "speaker": "denki",
+      "text": "Tank, antenna, sign! Three tools! Pick one!",
+      "direction": "very fast",
       "mission": "M49",
-      "updated": "2026-10-13T23:27:58.830Z"
+      "updated": "2026-11-05T02:49:31.260Z",
+      "redo": {
+        "at": "2026-11-05T02:49:31.260Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M49_500",
       "speaker": "ginko",
-      "text": "The roof edge took you. Back to your feet.",
-      "direction": "calm",
+      "text": "Never pinned. Tetsu raised you well. Otsukare.",
+      "direction": "dry, a hint of a smile",
       "mission": "M49",
-      "updated": "2026-10-13T23:27:58.868Z"
+      "updated": "2026-11-05T02:49:31.293Z",
+      "redo": {
+        "at": "2026-11-05T02:49:31.294Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M49_510",
@@ -16090,7 +16466,7 @@
       "text": "Here I come.",
       "direction": "soft, cold",
       "mission": "M49",
-      "updated": "2026-10-13T23:27:59.087Z"
+      "updated": "2026-11-05T02:49:31.500Z"
     },
     {
       "id": "vo_bark_shiro_patient",
@@ -16098,7 +16474,7 @@
       "text": "I can wait all night.",
       "direction": "soft, cold",
       "mission": "M49",
-      "updated": "2026-10-13T23:27:59.121Z"
+      "updated": "2026-11-05T02:49:31.535Z"
     },
     {
       "id": "vo_bark_shiro_miss",
@@ -16106,7 +16482,7 @@
       "text": "Missed. Again.",
       "direction": "soft, cold",
       "mission": "M49",
-      "updated": "2026-10-13T23:27:59.155Z"
+      "updated": "2026-11-05T02:49:31.572Z"
     },
     {
       "id": "vo_bark_shiro_storm",
@@ -16114,311 +16490,463 @@
       "text": "The storm remembers too.",
       "direction": "soft, cold",
       "mission": "M49",
-      "updated": "2026-10-13T23:27:59.188Z"
+      "updated": "2026-11-05T02:49:31.605Z"
     },
     {
       "id": "vo_M50_010",
       "speaker": "ginko",
-      "text": "Morning. The typhoon is gone. The city is washed clean.",
-      "direction": "calm, rare smile",
+      "text": "No capsule today. A thank you note for Karasu, and the long way home.",
+      "direction": "dry, a hint of a smile",
       "mission": "M50",
-      "updated": "2026-10-13T23:27:59.223Z"
+      "updated": "2026-11-05T02:49:31.640Z",
+      "redo": {
+        "at": "2026-11-05T02:49:31.640Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M50_020",
-      "speaker": "ginko",
-      "text": "One last run, no capsule. A thank you note to Karasu. Then home.",
-      "direction": "teacherly",
+      "speaker": "haru",
+      "text": "A slow run? Who am I?",
+      "direction": "light, laughing",
       "mission": "M50",
-      "updated": "2026-10-13T23:27:59.261Z"
+      "updated": "2026-11-05T02:49:31.674Z",
+      "redo": {
+        "at": "2026-11-05T02:49:31.674Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M50_030",
       "speaker": "haru",
-      "text": "A relaxed run? Who am I?",
-      "direction": "quick laugh",
+      "text": "Puddles like mirrors. Shutters going up. It smells like soap and noodles.",
+      "direction": "easy, content",
       "mission": "M50",
-      "updated": "2026-10-13T23:27:59.297Z"
+      "updated": "2026-11-05T02:49:31.707Z",
+      "redo": {
+        "at": "2026-11-05T02:49:31.708Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M50_040",
       "speaker": "haru",
-      "text": "Puddles shining. Shutters going up. Smells like soap and noodles.",
-      "direction": "quiet, wondering",
+      "text": "Splash! I am still a rat, after all.",
+      "direction": "a laugh",
       "mission": "M50",
-      "updated": "2026-10-13T23:27:59.333Z"
+      "updated": "2026-11-05T02:49:31.741Z",
+      "redo": {
+        "at": "2026-11-05T02:49:31.741Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M50_050",
-      "speaker": "denki",
-      "text": "The cleanup crews work at twelve kilos per minute! A miracle of sweeping!",
-      "direction": "very fast",
+      "speaker": "kobu",
+      "text": "Haru! Look! I run fast now! I only fell twice!",
+      "direction": "squeaky, proud",
       "mission": "M50",
-      "updated": "2026-10-13T23:27:59.368Z"
+      "updated": "2026-11-05T02:49:31.774Z",
+      "redo": {
+        "at": "2026-11-05T02:49:31.774Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M50_060",
       "speaker": "haru",
-      "text": "Splash! I am still a rat, after all.",
-      "direction": "quick laugh",
+      "text": "Twice is a record. Keep going.",
+      "direction": "warm",
       "mission": "M50",
-      "updated": "2026-10-13T23:27:59.405Z"
+      "updated": "2026-11-05T02:49:31.807Z",
+      "redo": {
+        "at": "2026-11-05T02:49:31.808Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M50_070",
-      "speaker": "kobu",
-      "text": "Haru! Look! I can run fast now! I fell only twice!",
-      "direction": "squeaky",
+      "speaker": "haru",
+      "text": "Quiet up here. The air tastes clean.",
+      "direction": "soft",
       "mission": "M50",
-      "updated": "2026-10-13T23:27:59.447Z"
+      "updated": "2026-11-05T02:49:31.841Z",
+      "redo": {
+        "at": "2026-11-05T02:49:31.842Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M50_080",
-      "speaker": "haru",
-      "text": "Twice is great. Keep practicing.",
-      "direction": "quick",
+      "speaker": "karasu",
+      "text": "Kaa. The little runner. You survived the weather.",
+      "direction": "slow, theatrical, croaky",
       "mission": "M50",
-      "updated": "2026-10-13T23:27:59.485Z"
+      "updated": "2026-11-05T02:49:31.874Z",
+      "redo": {
+        "at": "2026-11-05T02:49:31.874Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M50_090",
       "speaker": "haru",
-      "text": "Up to the rooftops. Quiet up here. The air is clean.",
-      "direction": "breathing out",
+      "text": "A note for you. And a bottle cap. A shiny one.",
+      "direction": "easy",
       "mission": "M50",
-      "updated": "2026-10-13T23:27:59.521Z"
+      "updated": "2026-11-05T02:49:31.907Z",
+      "redo": {
+        "at": "2026-11-05T02:49:31.907Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M50_100",
       "speaker": "karasu",
-      "text": "Kaa. Little runner. You survived the weather.",
-      "direction": "sly, croaky",
+      "text": "Ahh. A fine fee. Fly well, Haru.",
+      "direction": "slow, pleased",
       "mission": "M50",
-      "updated": "2026-10-13T23:27:59.560Z"
+      "updated": "2026-11-05T02:49:31.940Z",
+      "redo": {
+        "at": "2026-11-05T02:49:31.941Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M50_110",
-      "speaker": "haru",
-      "text": "A note for you. And a bottle cap. A shiny one.",
-      "direction": "quick",
-      "mission": "M50",
-      "updated": "2026-10-13T23:27:59.598Z"
-    },
-    {
-      "id": "vo_M50_120",
-      "speaker": "karasu",
-      "text": "Ahh. A fine fee. Fly well, Haru. Wakagashira.",
-      "direction": "theatrical, croaky laugh",
-      "mission": "M50",
-      "updated": "2026-10-13T23:27:59.633Z"
-    },
-    {
-      "id": "vo_M50_130",
       "speaker": "denki",
       "text": "Haru! New gadget! It makes the wind visible! It does not work yet!",
       "direction": "very fast",
       "mission": "M50",
-      "updated": "2026-10-13T23:27:59.669Z"
+      "updated": "2026-11-05T02:49:31.974Z",
+      "redo": {
+        "at": "2026-11-05T02:49:31.974Z",
+        "note": "line text changed"
+      }
+    },
+    {
+      "id": "vo_M50_120",
+      "speaker": "haru",
+      "text": "Try it indoors, Denki.",
+      "direction": "dry, fond",
+      "mission": "M50",
+      "updated": "2026-11-05T02:49:32.007Z",
+      "redo": {
+        "at": "2026-11-05T02:49:32.007Z",
+        "note": "line text changed"
+      }
+    },
+    {
+      "id": "vo_M50_130",
+      "speaker": "haru",
+      "text": "Cheese! One more for the collection.",
+      "direction": "pleased",
+      "mission": "M50",
+      "updated": "2026-11-05T02:49:32.076Z",
+      "redo": {
+        "at": "2026-11-05T02:49:32.077Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M50_140",
       "speaker": "haru",
-      "text": "Cheese! Hidden cheese! One for me.",
-      "direction": "quick laugh",
+      "text": "That is all three. This city has been good to me.",
+      "direction": "quiet, content",
       "mission": "M50",
-      "updated": "2026-10-13T23:27:59.705Z"
+      "updated": "2026-11-05T02:49:32.111Z",
+      "redo": {
+        "at": "2026-11-05T02:49:32.111Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M50_150",
       "speaker": "haru",
-      "text": "That is all three. This city has been good to me.",
-      "direction": "quiet",
+      "text": "Home. I can smell the soup from here.",
+      "direction": "soft",
       "mission": "M50",
-      "updated": "2026-10-13T23:27:59.743Z"
+      "updated": "2026-11-05T02:49:32.144Z",
+      "redo": {
+        "at": "2026-11-05T02:49:32.145Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M50_160",
-      "speaker": "haru",
-      "text": "Home. Hotaru Ramen smells like a miracle.",
-      "direction": "quiet",
+      "speaker": "miso",
+      "text": "Sit! Eat! The Oath Feast! Nobody leaves hungry!",
+      "direction": "loud, raspy, tender under it",
       "mission": "M50",
-      "updated": "2026-10-13T23:27:59.783Z"
+      "updated": "2026-11-05T02:49:32.178Z",
+      "redo": {
+        "at": "2026-11-05T02:49:32.179Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M50_170",
-      "speaker": "miso",
-      "text": "Sit! Eat! The Oath Feast! Nobody leaves hungry!",
-      "direction": "raspy, loud",
+      "speaker": "kobu",
+      "text": "Itadakimasu! Itadakimasu! Itadakimasu!",
+      "direction": "squeaky, bouncing",
       "mission": "M50",
-      "updated": "2026-10-13T23:27:59.820Z"
+      "updated": "2026-11-05T02:49:32.215Z",
+      "redo": {
+        "at": "2026-11-05T02:49:32.215Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M50_180",
-      "speaker": "kobu",
-      "text": "Itadakimasu! Itadakimasu! Itadakimasu!",
-      "direction": "squeaky",
+      "speaker": "miso",
+      "text": "You are soaked and skinny. Eat first, hero later.",
+      "direction": "scolding, loving",
       "mission": "M50",
-      "updated": "2026-10-13T23:27:59.855Z"
+      "updated": "2026-11-05T02:49:32.251Z",
+      "redo": {
+        "at": "2026-11-05T02:49:32.251Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M50_190",
-      "speaker": "ginko",
-      "text": "The ledger reached old Kurosawa. His house is quiet. Mori is stuck.",
-      "direction": "low, a little pleased",
-      "mission": "M50",
-      "updated": "2026-10-13T23:27:59.892Z"
-    },
-    {
-      "id": "vo_M50_200",
       "speaker": "denki",
       "text": "Chemistry says this is the best soup in the world!",
       "direction": "very fast",
       "mission": "M50",
-      "updated": "2026-10-13T23:27:59.933Z"
+      "updated": "2026-11-05T02:49:32.284Z",
+      "redo": {
+        "at": "2026-11-05T02:49:32.284Z",
+        "note": "line text changed"
+      }
+    },
+    {
+      "id": "vo_M50_200",
+      "speaker": "ginko",
+      "text": "Gonzo's ledger reached old Kurosawa. He knows who sold him out.",
+      "direction": "calm, precise",
+      "mission": "M50",
+      "updated": "2026-11-05T02:49:32.317Z",
+      "redo": {
+        "at": "2026-11-05T02:49:32.318Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M50_210",
-      "speaker": "tetsu",
-      "text": "Ginko. Come here. This haori was my father's. Wear it.",
-      "direction": "slow, gravelly",
+      "speaker": "ginko",
+      "text": "His house is quiet now. Mori has nothing left to follow.",
+      "direction": "deadpan, a rare smile audible",
       "mission": "M50",
-      "updated": "2026-10-13T23:27:59.968Z"
+      "updated": "2026-11-05T02:49:32.350Z",
+      "redo": {
+        "at": "2026-11-05T02:49:32.350Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M50_220",
-      "speaker": "ginko",
-      "text": "Oyabun... you are not leaving.",
-      "direction": "quiet, unsteady",
+      "speaker": "tetsu",
+      "text": "Ginko. Come here. This haori carried the clan for thirty years.",
+      "direction": "slow, warm",
       "mission": "M50",
-      "updated": "2026-10-13T23:28:00.002Z"
+      "updated": "2026-11-05T02:49:32.391Z",
+      "redo": {
+        "at": "2026-11-05T02:49:32.391Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M50_230",
-      "speaker": "tetsu",
-      "text": "I am staying. Only the title leaves me. The clan is yours.",
-      "direction": "slow",
+      "speaker": "ginko",
+      "text": "Oyabun... you are not leaving.",
+      "direction": "soft, thrown for once",
       "mission": "M50",
-      "updated": "2026-10-13T23:28:00.046Z"
+      "updated": "2026-11-05T02:49:32.427Z",
+      "redo": {
+        "at": "2026-11-05T02:49:32.428Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M50_240",
-      "speaker": "ginko",
-      "text": "Then I will carry it as you did. Slowly and with stubbornness.",
-      "direction": "calm, small smile",
+      "speaker": "tetsu",
+      "text": "I am staying. Only the title leaves me. The clan is yours.",
+      "direction": "slow, gentle",
       "mission": "M50",
-      "updated": "2026-10-13T23:28:00.086Z"
+      "updated": "2026-11-05T02:49:32.466Z",
+      "redo": {
+        "at": "2026-11-05T02:49:32.467Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M50_250",
-      "speaker": "tetsu",
-      "text": "Haru. Come here, boy.",
-      "direction": "slow, gravelly",
+      "speaker": "ginko",
+      "text": "Then I will carry it as you did. Slowly, and with stubbornness.",
+      "direction": "low, moved",
       "mission": "M50",
-      "updated": "2026-10-13T23:28:00.125Z"
+      "updated": "2026-11-05T02:49:32.502Z",
+      "redo": {
+        "at": "2026-11-05T02:49:32.502Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M50_260",
       "speaker": "tetsu",
-      "text": "From tonight you are wakagashira. Second only to Ginko.",
-      "direction": "slow",
+      "text": "Haru. Come here, boy.",
+      "direction": "slow, warm",
       "mission": "M50",
-      "updated": "2026-10-13T23:28:00.159Z"
+      "updated": "2026-11-05T02:49:32.536Z",
+      "redo": {
+        "at": "2026-11-05T02:49:32.537Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M50_270",
-      "speaker": "haru",
-      "text": "Me? Wakagashira? ...I think I need to sit.",
-      "direction": "small laugh, cracked",
+      "speaker": "tetsu",
+      "text": "From tonight you are wakagashira. Second only to Ginko.",
+      "direction": "slow, proud",
       "mission": "M50",
-      "updated": "2026-10-13T23:28:00.195Z"
+      "updated": "2026-11-05T02:49:32.573Z",
+      "redo": {
+        "at": "2026-11-05T02:49:32.574Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M50_280",
-      "speaker": "miso",
-      "text": "You are sitting. Eat.",
-      "direction": "raspy, fond",
+      "speaker": "haru",
+      "text": "Me? Wakagashira? ...I think I need to sit.",
+      "direction": "stunned, a nervous laugh",
       "mission": "M50",
-      "updated": "2026-10-13T23:28:00.230Z"
+      "updated": "2026-11-05T02:49:32.608Z",
+      "redo": {
+        "at": "2026-11-05T02:49:32.608Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M50_290",
-      "speaker": "ginko",
-      "text": "Do not look so scared. Wakagashira walks first when the road is dark.",
-      "direction": "calm, warm",
+      "speaker": "miso",
+      "text": "You are sitting. Eat.",
+      "direction": "raspy, instant",
       "mission": "M50",
-      "updated": "2026-10-13T23:28:00.268Z"
+      "updated": "2026-11-05T02:49:32.642Z",
+      "redo": {
+        "at": "2026-11-05T02:49:32.642Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M50_300",
-      "speaker": "tetsu",
-      "text": "To the gutter. And to the ones who run.",
-      "direction": "slow, raising a thimble",
+      "speaker": "ginko",
+      "text": "Do not look so scared. Wakagashira walks first when the road is dark.",
+      "direction": "dry, warm",
       "mission": "M50",
-      "updated": "2026-10-13T23:28:00.304Z"
+      "updated": "2026-11-05T02:49:32.677Z",
+      "redo": {
+        "at": "2026-11-05T02:49:32.677Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M50_310",
-      "speaker": "haru",
-      "text": "To the gutter!",
-      "direction": "shouting, proud",
+      "speaker": "tetsu",
+      "text": "To the gutter. And to the ones who run.",
+      "direction": "slow, raising a cup",
       "mission": "M50",
-      "updated": "2026-10-13T23:28:00.343Z"
+      "updated": "2026-11-05T02:49:32.710Z",
+      "redo": {
+        "at": "2026-11-05T02:49:32.710Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M50_320",
+      "speaker": "haru",
+      "text": "To the gutter!",
+      "direction": "loud, joyful",
+      "mission": "M50",
+      "updated": "2026-11-05T02:49:32.747Z",
+      "redo": {
+        "at": "2026-11-05T02:49:32.747Z",
+        "note": "line text changed"
+      }
+    },
+    {
+      "id": "vo_M50_330",
       "speaker": "kobu",
       "text": "To soup!",
       "direction": "squeaky",
       "mission": "M50",
-      "updated": "2026-10-13T23:28:00.378Z"
-    },
-    {
-      "id": "vo_M50_330",
-      "speaker": "ginko",
-      "text": "Kurohama wakes. Tomorrow brings another message. We will carry it.",
-      "direction": "low, calm",
-      "mission": "M50",
-      "updated": "2026-10-13T23:28:00.414Z"
+      "updated": "2026-11-05T02:49:32.781Z",
+      "redo": {
+        "at": "2026-11-05T02:49:32.781Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M50_340",
-      "speaker": "haru",
-      "text": "From the gutter. To the sky.",
-      "direction": "quiet, content",
+      "speaker": "ginko",
+      "text": "Kurohama wakes. Tomorrow brings another message. We will carry it.",
+      "direction": "dry, quiet pride",
       "mission": "M50",
-      "updated": "2026-10-13T23:28:00.453Z"
+      "updated": "2026-11-05T02:49:32.815Z",
+      "redo": {
+        "at": "2026-11-05T02:49:32.815Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M50_350",
       "speaker": "ginko",
-      "text": "Take your time. No capsule. No hurry.",
-      "direction": "calm",
+      "text": "No hurry. Take your time.",
+      "direction": "dry, soft",
       "mission": "M50",
-      "updated": "2026-10-13T23:28:00.490Z"
+      "updated": "2026-11-05T02:49:32.847Z",
+      "redo": {
+        "at": "2026-11-05T02:49:32.848Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M50_360",
-      "speaker": "denki",
-      "text": "Take in the view! It is free! I checked!",
-      "direction": "very fast",
+      "speaker": "ginko",
+      "text": "Three hidden cheeses are out there. One last time.",
+      "direction": "dry, playful",
       "mission": "M50",
-      "updated": "2026-10-13T23:28:00.526Z"
+      "updated": "2026-11-05T02:49:32.882Z",
+      "redo": {
+        "at": "2026-11-05T02:49:32.882Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M50_370",
       "speaker": "ginko",
-      "text": "Three hidden cheeses are out there. One last time.",
-      "direction": "flat",
+      "text": "All three. Of course you did. Otsukare, wakagashira.",
+      "direction": "dry, a rare smile",
       "mission": "M50",
-      "updated": "2026-10-13T23:28:00.560Z"
+      "updated": "2026-11-05T02:49:32.916Z",
+      "redo": {
+        "at": "2026-11-05T02:49:32.916Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M50_380",
       "speaker": "ginko",
-      "text": "All three. Of course you did. Otsukare, wakagashira.",
-      "direction": "small smile",
+      "text": "Seen. Walk away slowly. It is a lovely day.",
+      "direction": "deadpan",
       "mission": "M50",
-      "updated": "2026-10-13T23:28:00.595Z"
+      "updated": "2026-11-05T02:49:32.949Z",
+      "redo": {
+        "at": "2026-11-05T02:49:32.950Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_bark_sweeper_ii",
@@ -16426,7 +16954,7 @@
       "text": "Ii tenki da.",
       "direction": "relaxed; Japanese only",
       "mission": "M50",
-      "updated": "2026-10-13T23:28:00.632Z"
+      "updated": "2026-11-05T02:49:33.322Z"
     },
     {
       "id": "vo_bark_sweeper_kirei",
@@ -16434,7 +16962,7 @@
       "text": "Ame no ato wa kirei da na.",
       "direction": "relaxed; Japanese only",
       "mission": "M50",
-      "updated": "2026-10-13T23:28:00.671Z"
+      "updated": "2026-11-05T02:49:33.355Z"
     },
     {
       "id": "vo_bark_shopkeeper_ohayou",
@@ -16442,7 +16970,7 @@
       "text": "Ohayou!",
       "direction": "cheerful; Japanese only",
       "mission": "M50",
-      "updated": "2026-10-13T23:28:00.708Z"
+      "updated": "2026-11-05T02:49:33.389Z"
     },
     {
       "id": "vo_bark_shopkeeper_hareta",
@@ -16450,7 +16978,7 @@
       "text": "Yatto hareta na.",
       "direction": "cheerful; Japanese only",
       "mission": "M50",
-      "updated": "2026-10-13T23:28:00.746Z"
+      "updated": "2026-11-05T02:49:33.422Z"
     },
     {
       "id": "vo_bark_kobu_run",
@@ -16458,7 +16986,7 @@
       "text": "Whee! I am a fast rat!",
       "direction": "squeaky",
       "mission": "M50",
-      "updated": "2026-10-13T23:28:00.784Z"
+      "updated": "2026-11-05T02:49:33.456Z"
     },
     {
       "id": "vo_CH5_010",
@@ -18723,6 +19251,22 @@
       "direction": "warm, rare smile",
       "mission": "M44",
       "updated": "2026-11-05T02:43:54.989Z"
+    },
+    {
+      "id": "vo_bark_kujo_staff_isoge",
+      "speaker": "kujo_staff",
+      "text": "Isoge! Fune ga deru zo!",
+      "direction": "shouting, urgent, muffled; Japanese only",
+      "mission": "M46",
+      "updated": "2026-11-05T02:49:29.601Z"
+    },
+    {
+      "id": "vo_M50_125",
+      "speaker": "denki",
+      "text": "Tomorrow it works! Probably!",
+      "direction": "very fast",
+      "mission": "M50",
+      "updated": "2026-11-05T02:49:32.043Z"
     }
   ]
 }

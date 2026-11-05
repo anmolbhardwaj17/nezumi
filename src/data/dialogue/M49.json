@@ -1,339 +1,352 @@
 {
   "mission": "M49",
   "triggers": {
-    "M49_cutclimb": "start",
-    "M49_meet": "event:cutscene_roof_meet",
-    "M49_phase1": "beat:0",
+    "M49_climb": "event:cutscene_climb",
+    "M49_open": "start",
+    "M49_p1": "beat:1",
     "M49_tell": "event:pounce_tell",
-    "M49_dodge": "event:pounce_dodged",
-    "M49_tank": "event:water_tank_burst",
-    "M49_antenna": "event:antenna_bent",
-    "M49_phase2": "beat:1",
-    "M49_gust": "event:typhoon_gust",
-    "M49_bolt": "event:bolt_gnawed",
-    "M49_bolt2": "event:bolt_2",
-    "M49_bolt3": "event:bolt_3",
-    "M49_pinned": "event:haru_pinned",
-    "M49_letter": "event:letter_falls",
-    "M49_tetsurun": "event:tetsu_steps_in",
-    "M49_slip": "event:shiro_slips",
-    "M49_phase3": "beat:2",
-    "M49_catch": "event:tail_caught",
-    "M49_hold": "event:stamina_low",
-    "M49_reason": "event:shiro_asks_why",
-    "M49_pulled": "event:shiro_pulled_up",
-    "M49_cutend": "event:cutscene_tetsu_choice",
-    "M49_leave": "event:shiro_leaves",
-    "M49_end": "end",
-    "M49_pinfail": "event:pinned_too_long",
-    "M49_fall": "event:blown_off",
-    "M49_caught": "event:detected",
+    "M49_miss": "event:shiro_missed",
+    "M49_s1": "event:slam_1",
+    "M49_s2": "event:slam_2",
+    "M49_s3": "event:slam_3",
+    "M49_p2": "event:phase_2",
+    "M49_gust": "event:gust_warning",
+    "M49_ambush": "event:shiro_ambush",
+    "M49_b1": "event:bolt_1",
+    "M49_b2": "event:bolt_2",
+    "M49_b3": "event:bolt_3",
+    "M49_creak": "event:letter_creak",
+    "M49_fall": "event:letter_fallen",
+    "M49_slip": "event:shiro_slip",
+    "M49_slipmiss": "event:slip_missed",
+    "M49_caught": "event:line_caught",
+    "M49_low": "event:hold_low",
+    "M49_tline": "event:tetsu_takes_line",
+    "M49_up": "event:shiro_up",
+    "M49_letgo": "event:let_go",
+    "M49_end": "event:cutscene_shiro_leaves",
+    "M49_bell": "event:cutscene_bell",
+    "M49_pinned": "event:pinned",
+    "M49_ko": "event:knocked_out",
     "M49_retry": "event:retry",
     "M49_idle": "idle:30",
-    "M49_opt": "event:optional_goal",
     "M49_optdone": "event:optional_done"
   },
   "dialogues": {
-    "M49_cutclimb": {
+    "M49_climb": {
       "lines": [
         {
           "id": "M49_010",
           "speaker": "ginko",
-          "text": "Tetsu climbed the Kurosawa roof alone. Go after him.",
+          "text": "The roof door is open. He took the service stairs.",
           "emotion": "tense",
-          "trigger": "start",
+          "trigger": "event:cutscene_climb",
           "voice": "vo_M49_010",
-          "note": "low"
+          "note": "low",
+          "offscreen": "handler"
         },
         {
           "id": "M49_020",
-          "speaker": "haru",
-          "text": "He thinks he can finish this by himself.",
+          "speaker": "tetsu",
+          "text": "Thirty years. One more stair.",
           "emotion": "somber",
-          "trigger": "start",
+          "trigger": "event:cutscene_climb",
           "voice": "vo_M49_020",
-          "note": "quiet"
+          "note": "slow, to himself, breathing hard"
         },
         {
           "id": "M49_030",
-          "speaker": "ginko",
-          "text": "Then show him he is wrong.",
-          "emotion": "dry",
-          "trigger": "start",
+          "speaker": "haru",
+          "text": "He never waits. Not once.",
+          "emotion": "nervous",
+          "trigger": "event:cutscene_climb",
           "voice": "vo_M49_030",
-          "note": "calm, firm"
+          "note": "whispered"
+        },
+        {
+          "id": "M49_040",
+          "speaker": "ginko",
+          "text": "Then keep up. Stay in the shadows.",
+          "emotion": "dry",
+          "trigger": "event:cutscene_climb",
+          "voice": "vo_M49_040",
+          "note": "calm",
+          "offscreen": "handler"
         }
       ]
     },
-    "M49_meet": {
+    "M49_open": {
       "lines": [
         {
-          "id": "M49_040",
-          "speaker": "shiro",
-          "text": "Tetsu. Older. Slower. Still smell of the boot.",
-          "emotion": "wary",
-          "trigger": "event:cutscene_roof_meet",
-          "voice": "vo_M49_040",
-          "note": "soft, cold, whisper"
-        },
-        {
           "id": "M49_050",
-          "speaker": "tetsu",
-          "text": "Shiro. You grew. I always hoped you would.",
-          "emotion": "somber",
-          "trigger": "event:cutscene_roof_meet",
+          "speaker": "shiro",
+          "text": "Tetsu. You are slower than I remembered.",
+          "emotion": "cold",
+          "trigger": "start",
           "voice": "vo_M49_050",
-          "note": "slow, gravelly"
+          "note": "soft, almost a whisper"
         },
         {
           "id": "M49_060",
-          "speaker": "shiro",
-          "text": "I grew in a cage. Waiting for you to come back.",
-          "emotion": "suspicious",
-          "trigger": "event:cutscene_roof_meet",
+          "speaker": "tetsu",
+          "text": "And you grew. I always hoped you would.",
+          "emotion": "somber",
+          "trigger": "start",
           "voice": "vo_M49_060",
-          "note": "soft, steady"
+          "note": "slow, warm underneath"
         },
         {
           "id": "M49_070",
-          "speaker": "haru",
-          "text": "Hey! Cat! Over here!",
-          "emotion": "shouting",
-          "trigger": "event:cutscene_roof_meet",
+          "speaker": "shiro",
+          "text": "I grew up waiting for you to come back.",
+          "emotion": "cold",
+          "trigger": "start",
           "voice": "vo_M49_070",
-          "note": "cocky, cracking"
+          "note": "soft, flat, no anger"
         },
         {
           "id": "M49_080",
           "speaker": "shiro",
-          "text": "The little rat. Even he came. Good. I am hungry.",
-          "emotion": "suspicious",
-          "trigger": "event:cutscene_roof_meet",
+          "text": "The little one followed. Good.",
+          "emotion": "cold",
+          "trigger": "start",
           "voice": "vo_M49_080",
-          "note": "soft, almost fond"
+          "note": "soft, unhurried"
+        },
+        {
+          "id": "M49_090",
+          "speaker": "haru",
+          "text": "Hey, cat! Over here!",
+          "emotion": "nervous",
+          "trigger": "start",
+          "voice": "vo_M49_090",
+          "note": "loud, voice cracking"
         }
       ]
     },
-    "M49_phase1": {
+    "M49_p1": {
       "lines": [
         {
-          "id": "M49_090",
-          "speaker": "denki",
-          "text": "Water tank! Antenna! Use them! Make him miss!",
-          "emotion": "excited",
-          "trigger": "beat:0",
-          "voice": "vo_M49_090",
-          "note": "very fast"
+          "id": "M49_100",
+          "speaker": "ginko",
+          "text": "Draw him off Tetsu. A squeak, a noise, anything loud.",
+          "emotion": "tense",
+          "trigger": "beat:1",
+          "voice": "vo_M49_100",
+          "note": "low, clipped",
+          "offscreen": "handler"
         },
         {
-          "id": "M49_100",
-          "speaker": "haru",
-          "text": "Draw him away from Tetsu. Right. Easy. Totally easy.",
-          "emotion": "nervous",
-          "trigger": "beat:0",
-          "voice": "vo_M49_100",
-          "note": "dry, fast"
+          "id": "M49_110",
+          "speaker": "denki",
+          "text": "Water tank legs! Antenna mast! Make him pounce into them!",
+          "emotion": "excited",
+          "trigger": "beat:1",
+          "voice": "vo_M49_110",
+          "note": "very fast",
+          "offscreen": "radio"
         }
       ]
     },
     "M49_tell": {
       "lines": [
         {
-          "id": "M49_110",
+          "id": "M49_120",
           "speaker": "denki",
-          "text": "His tail goes flat! Hips low! That is a pounce!",
+          "text": "Tail flat, hips low: that is a pounce! Dodge!",
           "emotion": "excited",
           "trigger": "event:pounce_tell",
-          "voice": "vo_M49_110",
-          "note": "very fast"
+          "voice": "vo_M49_120",
+          "note": "very fast",
+          "offscreen": "radio"
         }
       ]
     },
-    "M49_dodge": {
+    "M49_miss": {
       "lines": [
         {
-          "id": "M49_120",
-          "speaker": "haru",
-          "text": "Missed me! Ha! Okay, don't do that again.",
-          "emotion": "happy",
-          "trigger": "event:pounce_dodged",
-          "voice": "vo_M49_120",
-          "note": "breathless laugh"
-        },
-        {
           "id": "M49_130",
-          "speaker": "shiro",
-          "text": "Quick. Tetsu was quick too.",
-          "emotion": "wary",
-          "trigger": "event:pounce_dodged",
+          "speaker": "haru",
+          "text": "Missed me! Ha! ...Please do not do that again.",
+          "emotion": "nervous",
+          "trigger": "event:shiro_missed",
           "voice": "vo_M49_130",
-          "note": "soft"
+          "note": "breathless laugh"
         }
       ]
     },
-    "M49_tank": {
+    "M49_s1": {
       "lines": [
         {
           "id": "M49_140",
           "speaker": "haru",
-          "text": "Tank's open! Take a bath, cat!",
+          "text": "Clang! The tank rang like a gong!",
           "emotion": "happy",
-          "trigger": "event:water_tank_burst",
+          "trigger": "event:slam_1",
           "voice": "vo_M49_140",
-          "note": "shouting, small laugh"
+          "note": "breathless"
         },
         {
           "id": "M49_150",
           "speaker": "shiro",
-          "text": "Cold. It was colder that night.",
-          "emotion": "somber",
-          "trigger": "event:water_tank_burst",
+          "text": "...Cold.",
+          "emotion": "cold",
+          "trigger": "event:slam_1",
           "voice": "vo_M49_150",
-          "note": "soft, bleak"
+          "note": "soft, one word"
         }
       ]
     },
-    "M49_antenna": {
+    "M49_s2": {
       "lines": [
         {
           "id": "M49_160",
           "speaker": "denki",
-          "text": "Antenna strike! Copper plus cat equals zap! Do it again!",
+          "text": "Two! Copper plus cat equals zap! One more!",
           "emotion": "excited",
-          "trigger": "event:antenna_bent",
+          "trigger": "event:slam_2",
           "voice": "vo_M49_160",
-          "note": "very fast"
+          "note": "very fast",
+          "offscreen": "radio"
         }
       ]
     },
-    "M49_phase2": {
+    "M49_s3": {
       "lines": [
         {
           "id": "M49_170",
-          "speaker": "ginko",
-          "text": "The wind is rising. The huge neon letter on the roof is loose.",
-          "emotion": "tense",
-          "trigger": "beat:1",
+          "speaker": "shiro",
+          "text": "Enough.",
+          "emotion": "cold",
+          "trigger": "event:slam_3",
           "voice": "vo_M49_170",
-          "note": "low"
-        },
+          "note": "soft, final"
+        }
+      ]
+    },
+    "M49_p2": {
+      "lines": [
         {
           "id": "M49_180",
-          "speaker": "denki",
-          "text": "The kanji for black! Four bolts! Gnaw them! It falls between them!",
-          "emotion": "excited",
-          "trigger": "beat:1",
+          "speaker": "ginko",
+          "text": "The wind is rising. The big black kanji on the sign is loose.",
+          "emotion": "tense",
+          "trigger": "event:phase_2",
           "voice": "vo_M49_180",
-          "note": "very fast"
+          "note": "low",
+          "offscreen": "handler"
+        },
+        {
+          "id": "M49_190",
+          "speaker": "denki",
+          "text": "Three bolts at its foot! Gnaw them and it falls between them!",
+          "emotion": "excited",
+          "trigger": "event:phase_2",
+          "voice": "vo_M49_190",
+          "note": "very fast",
+          "offscreen": "radio"
         }
       ]
     },
     "M49_gust": {
       "lines": [
         {
-          "id": "M49_190",
-          "speaker": "haru",
-          "text": "Hold on, hold on, hold on!",
-          "emotion": "scared",
-          "trigger": "event:typhoon_gust",
-          "voice": "vo_M49_190",
-          "note": "shouting"
-        }
-      ]
-    },
-    "M49_bolt": {
-      "lines": [
-        {
           "id": "M49_200",
-          "speaker": "haru",
-          "text": "One bolt down. Three to go.",
+          "speaker": "ginko",
+          "text": "Gust! Flat and hold!",
           "emotion": "tense",
-          "trigger": "event:bolt_gnawed",
+          "trigger": "event:gust_warning",
           "voice": "vo_M49_200",
-          "note": "strained"
+          "note": "sharp",
+          "offscreen": "handler"
         }
       ]
     },
-    "M49_bolt2": {
+    "M49_ambush": {
       "lines": [
         {
           "id": "M49_210",
-          "speaker": "haru",
-          "text": "Two. The sign groans like Obaa Miso.",
-          "emotion": "tense",
-          "trigger": "event:bolt_2",
+          "speaker": "shiro",
+          "text": "Behind you.",
+          "emotion": "cold",
+          "trigger": "event:shiro_ambush",
           "voice": "vo_M49_210",
-          "note": "strained, dry"
+          "note": "soft, a breath"
         }
       ]
     },
-    "M49_bolt3": {
+    "M49_b1": {
       "lines": [
         {
           "id": "M49_220",
           "speaker": "haru",
-          "text": "Three. Don't look at the cat, don't look at the cat.",
-          "emotion": "scared",
-          "trigger": "event:bolt_3",
+          "text": "One bolt. Two to go.",
+          "emotion": "nervous",
+          "trigger": "event:bolt_1",
           "voice": "vo_M49_220",
-          "note": "strained"
+          "note": "whispered, effort"
         }
       ]
     },
-    "M49_pinned": {
+    "M49_b2": {
       "lines": [
         {
           "id": "M49_230",
-          "speaker": "shiro",
-          "text": "Hold still. This will be quick.",
-          "emotion": "suspicious",
-          "trigger": "event:haru_pinned",
+          "speaker": "haru",
+          "text": "Two. The sign groans like Obaa Miso.",
+          "emotion": "nervous",
+          "trigger": "event:bolt_2",
           "voice": "vo_M49_230",
-          "note": "whisper, cold"
-        },
-        {
-          "id": "M49_240",
-          "speaker": "ginko",
-          "text": "Pinned! Kick, bite, roll! Get out of there!",
-          "emotion": "tense",
-          "trigger": "event:haru_pinned",
-          "voice": "vo_M49_240",
-          "note": "sharp"
+          "note": "whispered, a nervous laugh"
         }
       ]
     },
-    "M49_letter": {
+    "M49_b3": {
+      "lines": [
+        {
+          "id": "M49_240",
+          "speaker": "haru",
+          "text": "Three! Everyone get clear!",
+          "emotion": "scared",
+          "trigger": "event:bolt_3",
+          "voice": "vo_M49_240",
+          "note": "shouting"
+        }
+      ]
+    },
+    "M49_creak": {
       "lines": [
         {
           "id": "M49_250",
-          "speaker": "haru",
-          "text": "Timber! Kanji for black, falling on its face!",
-          "emotion": "shouting",
-          "trigger": "event:letter_falls",
+          "speaker": "ginko",
+          "text": "It is going! The lane is drawn on the roof. Stay out!",
+          "emotion": "tense",
+          "trigger": "event:letter_creak",
           "voice": "vo_M49_250",
-          "note": "breathless"
-        },
-        {
-          "id": "M49_260",
-          "speaker": "shiro",
-          "text": "You cut a wall between us. Clever.",
-          "emotion": "wary",
-          "trigger": "event:letter_falls",
-          "voice": "vo_M49_260",
-          "note": "soft, grudging"
+          "note": "urgent",
+          "offscreen": "handler"
         }
       ]
     },
-    "M49_tetsurun": {
+    "M49_fall": {
       "lines": [
         {
+          "id": "M49_260",
+          "speaker": "haru",
+          "text": "Timber! The kanji for black, on its face!",
+          "emotion": "excited",
+          "trigger": "event:letter_fallen",
+          "voice": "vo_M49_260",
+          "note": "triumphant, breathless"
+        },
+        {
           "id": "M49_270",
-          "speaker": "tetsu",
-          "text": "Enough, Shiro. It is me you want. Not the boy.",
-          "emotion": "somber",
-          "trigger": "event:tetsu_steps_in",
+          "speaker": "shiro",
+          "text": "You cut a wall between us. Clever.",
+          "emotion": "cold",
+          "trigger": "event:letter_fallen",
           "voice": "vo_M49_270",
-          "note": "slow, firm"
+          "note": "soft, a flicker of respect"
         }
       ]
     },
@@ -341,318 +354,282 @@
       "lines": [
         {
           "id": "M49_280",
-          "speaker": "shiro",
-          "text": "...!",
+          "speaker": "tetsu",
+          "text": "Shiro!",
           "emotion": "scared",
-          "trigger": "event:shiro_slips",
+          "trigger": "event:shiro_slip",
           "voice": "vo_M49_280",
-          "note": "soft gasp"
+          "note": "loud, cracked, the old rat's cry"
         },
         {
           "id": "M49_290",
           "speaker": "haru",
-          "text": "Shiro!",
-          "emotion": "shouting",
-          "trigger": "event:shiro_slips",
+          "text": "He is slipping! Thread-line, now!",
+          "emotion": "scared",
+          "trigger": "event:shiro_slip",
           "voice": "vo_M49_290",
-          "note": "cracking"
-        }
-      ]
-    },
-    "M49_phase3": {
-      "lines": [
+          "note": "shouting"
+        },
         {
           "id": "M49_300",
-          "speaker": "tetsu",
-          "text": "Haru. The thread. The cat. Now.",
-          "emotion": "somber",
-          "trigger": "beat:2",
+          "speaker": "ginko",
+          "text": "Throw it at his tail! You have three seconds!",
+          "emotion": "tense",
+          "trigger": "event:shiro_slip",
           "voice": "vo_M49_300",
-          "note": "slow, urgent"
-        },
+          "note": "urgent",
+          "offscreen": "handler"
+        }
+      ]
+    },
+    "M49_slipmiss": {
+      "lines": [
         {
           "id": "M49_310",
-          "speaker": "haru",
-          "text": "Thread-line. Catch the tail. Hold on, hold on.",
+          "speaker": "ginko",
+          "text": "He is holding on. Again, and quick.",
           "emotion": "tense",
-          "trigger": "beat:2",
+          "trigger": "event:slip_missed",
           "voice": "vo_M49_310",
-          "note": "strained"
-        }
-      ]
-    },
-    "M49_catch": {
-      "lines": [
-        {
-          "id": "M49_320",
-          "speaker": "haru",
-          "text": "Got him! Got his tail! Oh no, he's heavy!",
-          "emotion": "scared",
-          "trigger": "event:tail_caught",
-          "voice": "vo_M49_320",
-          "note": "strained, shouting"
-        },
-        {
-          "id": "M49_330",
-          "speaker": "shiro",
-          "text": "Why? Let go. I will fall. You hate me.",
-          "emotion": "somber",
-          "trigger": "event:tail_caught",
-          "voice": "vo_M49_330",
-          "note": "soft, bleak"
-        }
-      ]
-    },
-    "M49_hold": {
-      "lines": [
-        {
-          "id": "M49_340",
-          "speaker": "haru",
-          "text": "My paws... slipping... not yet...",
-          "emotion": "scared",
-          "trigger": "event:stamina_low",
-          "voice": "vo_M49_340",
-          "note": "strained"
-        },
-        {
-          "id": "M49_350",
-          "speaker": "tetsu",
-          "text": "Hold, Haru. Hold. I am here.",
-          "emotion": "somber",
-          "trigger": "event:stamina_low",
-          "voice": "vo_M49_350",
-          "note": "slow, firm"
-        }
-      ]
-    },
-    "M49_reason": {
-      "lines": [
-        {
-          "id": "M49_360",
-          "speaker": "haru",
-          "text": "Because someone raised you in a boot. And he missed you.",
-          "emotion": "somber",
-          "trigger": "event:shiro_asks_why",
-          "voice": "vo_M49_360",
-          "note": "strained, honest"
-        }
-      ]
-    },
-    "M49_pulled": {
-      "lines": [
-        {
-          "id": "M49_370",
-          "speaker": "haru",
-          "text": "Climb! Climb, cat! One last heave!",
-          "emotion": "tense",
-          "trigger": "event:shiro_pulled_up",
-          "voice": "vo_M49_370",
-          "note": "strained"
-        },
-        {
-          "id": "M49_380",
-          "speaker": "shiro",
-          "text": "...",
-          "emotion": "somber",
-          "trigger": "event:shiro_pulled_up",
-          "voice": "vo_M49_380",
-          "note": "long silence, breathing"
-        }
-      ]
-    },
-    "M49_cutend": {
-      "lines": [
-        {
-          "id": "M49_390",
-          "speaker": "tetsu",
-          "text": "I chose wrong once. Not again.",
-          "emotion": "somber",
-          "trigger": "event:cutscene_tetsu_choice",
-          "voice": "vo_M49_390",
-          "note": "slow, soft"
-        },
-        {
-          "id": "M49_400",
-          "speaker": "shiro",
-          "text": "...The flood was cold, Tetsu.",
-          "emotion": "somber",
-          "trigger": "event:cutscene_tetsu_choice",
-          "voice": "vo_M49_400",
-          "note": "soft, almost cracking"
-        },
-        {
-          "id": "M49_410",
-          "speaker": "tetsu",
-          "text": "I know. I have felt it every night.",
-          "emotion": "somber",
-          "trigger": "event:cutscene_tetsu_choice",
-          "voice": "vo_M49_410",
-          "note": "slow"
-        },
-        {
-          "id": "M49_420",
-          "speaker": "shiro",
-          "text": "I remember the boot too. It was warm.",
-          "emotion": "somber",
-          "trigger": "event:cutscene_tetsu_choice",
-          "voice": "vo_M49_420",
-          "note": "whisper"
-        },
-        {
-          "id": "M49_430",
-          "speaker": "haru",
-          "text": "Shiro...",
-          "emotion": "somber",
-          "trigger": "event:cutscene_tetsu_choice",
-          "voice": "vo_M49_430",
-          "note": "quiet"
-        }
-      ]
-    },
-    "M49_leave": {
-      "lines": [
-        {
-          "id": "M49_440",
-          "speaker": "haru",
-          "text": "He left the bell. The silent one.",
-          "emotion": "somber",
-          "trigger": "event:shiro_leaves",
-          "voice": "vo_M49_440",
-          "note": "quiet, wonder"
-        },
-        {
-          "id": "M49_450",
-          "speaker": "tetsu",
-          "text": "He will not come back for it. And I will keep it.",
-          "emotion": "warm",
-          "trigger": "event:shiro_leaves",
-          "voice": "vo_M49_450",
-          "note": "slow, gravelly, tired"
-        }
-      ]
-    },
-    "M49_end": {
-      "lines": [
-        {
-          "id": "M49_460",
-          "speaker": "tetsu",
-          "text": "Home, Haru. The clan is waiting. And so is the rain.",
-          "emotion": "warm",
-          "trigger": "end",
-          "voice": "vo_M49_460",
-          "note": "slow, tired"
-        },
-        {
-          "id": "M49_470",
-          "speaker": "haru",
-          "text": "Ginko is going to yell at both of us.",
-          "emotion": "happy",
-          "trigger": "end",
-          "voice": "vo_M49_470",
-          "note": "small laugh"
-        },
-        {
-          "id": "M49_480",
-          "speaker": "tetsu",
-          "text": "Good. It means we are alive.",
-          "emotion": "warm",
-          "trigger": "end",
-          "voice": "vo_M49_480",
-          "note": "slow, small smile"
-        }
-      ]
-    },
-    "M49_pinfail": {
-      "lines": [
-        {
-          "id": "M49_490",
-          "speaker": "ginko",
-          "text": "Do not let him hold you down. Keep moving.",
-          "emotion": "tense",
-          "trigger": "event:pinned_too_long",
-          "voice": "vo_M49_490",
-          "note": "sharp"
-        }
-      ]
-    },
-    "M49_fall": {
-      "lines": [
-        {
-          "id": "M49_500",
-          "speaker": "ginko",
-          "text": "The roof edge took you. Back to your feet.",
-          "emotion": "dry",
-          "trigger": "event:blown_off",
-          "voice": "vo_M49_500",
-          "note": "calm"
+          "note": "clipped",
+          "offscreen": "handler"
         }
       ]
     },
     "M49_caught": {
       "lines": [
         {
-          "id": "M49_510",
-          "speaker": "ginko",
-          "text": "Shiro is on you. Break away.",
+          "id": "M49_320",
+          "speaker": "haru",
+          "text": "Got his tail! Oh no, he is heavy!",
+          "emotion": "scared",
+          "trigger": "event:line_caught",
+          "voice": "vo_M49_320",
+          "note": "straining"
+        },
+        {
+          "id": "M49_330",
+          "speaker": "shiro",
+          "text": "Why? The flood was cold. Let go.",
+          "emotion": "cold",
+          "trigger": "event:line_caught",
+          "voice": "vo_M49_330",
+          "note": "soft, cracked, the first crack in his calm"
+        },
+        {
+          "id": "M49_340",
+          "speaker": "haru",
+          "text": "Because he has been sorry for thirty years.",
           "emotion": "tense",
-          "trigger": "event:detected",
-          "voice": "vo_M49_510",
-          "note": "sharp"
+          "trigger": "event:line_caught",
+          "voice": "vo_M49_340",
+          "note": "straining, certain"
+        }
+      ]
+    },
+    "M49_low": {
+      "lines": [
+        {
+          "id": "M49_350",
+          "speaker": "ginko",
+          "text": "Your paws are slipping. Keep the needle in the band.",
+          "emotion": "tense",
+          "trigger": "event:hold_low",
+          "voice": "vo_M49_350",
+          "note": "urgent, steady",
+          "offscreen": "handler"
+        },
+        {
+          "id": "M49_360",
+          "speaker": "haru",
+          "text": "Not yet... not yet...",
+          "emotion": "scared",
+          "trigger": "event:hold_low",
+          "voice": "vo_M49_360",
+          "note": "through gritted teeth"
+        }
+      ]
+    },
+    "M49_tline": {
+      "lines": [
+        {
+          "id": "M49_370",
+          "speaker": "tetsu",
+          "text": "I have the line, Haru. Pull with me.",
+          "emotion": "somber",
+          "trigger": "event:tetsu_takes_line",
+          "voice": "vo_M49_370",
+          "note": "slow, strong"
+        }
+      ]
+    },
+    "M49_up": {
+      "lines": [
+        {
+          "id": "M49_380",
+          "speaker": "ginko",
+          "text": "He is up. He is up. Breathe.",
+          "emotion": "dry",
+          "trigger": "event:shiro_up",
+          "voice": "vo_M49_380",
+          "note": "a held breath let go",
+          "offscreen": "handler"
+        }
+      ]
+    },
+    "M49_letgo": {
+      "lines": [
+        {
+          "id": "M49_390",
+          "speaker": "haru",
+          "text": "Sorry... sorry... I lost him.",
+          "emotion": "sad",
+          "trigger": "event:let_go",
+          "voice": "vo_M49_390",
+          "note": "small, wrecked"
+        },
+        {
+          "id": "M49_400",
+          "speaker": "ginko",
+          "text": "He drops to the frame below. Go again.",
+          "emotion": "dry",
+          "trigger": "event:let_go",
+          "voice": "vo_M49_400",
+          "note": "calm, steadying",
+          "offscreen": "handler"
+        }
+      ]
+    },
+    "M49_end": {
+      "lines": [
+        {
+          "id": "M49_410",
+          "speaker": "tetsu",
+          "text": "I chose wrong once. Not again.",
+          "emotion": "somber",
+          "trigger": "event:cutscene_shiro_leaves",
+          "voice": "vo_M49_410",
+          "note": "slow, quiet, every word weighed"
+        }
+      ]
+    },
+    "M49_bell": {
+      "lines": [
+        {
+          "id": "M49_420",
+          "speaker": "haru",
+          "text": "He left the bell. The silent one.",
+          "emotion": "sad",
+          "trigger": "event:cutscene_bell",
+          "voice": "vo_M49_420",
+          "note": "quiet, wondering"
+        },
+        {
+          "id": "M49_430",
+          "speaker": "tetsu",
+          "text": "Keep it, Haru. Perhaps one day it rings again.",
+          "emotion": "somber",
+          "trigger": "event:cutscene_bell",
+          "voice": "vo_M49_430",
+          "note": "slow, warm"
+        },
+        {
+          "id": "M49_440",
+          "speaker": "haru",
+          "text": "Ginko is going to yell at both of us.",
+          "emotion": "happy",
+          "trigger": "event:cutscene_bell",
+          "voice": "vo_M49_440",
+          "note": "a tired laugh"
+        },
+        {
+          "id": "M49_450",
+          "speaker": "tetsu",
+          "text": "Good. It means we are alive.",
+          "emotion": "happy",
+          "trigger": "event:cutscene_bell",
+          "voice": "vo_M49_450",
+          "note": "slow, a smile in it"
+        }
+      ]
+    },
+    "M49_pinned": {
+      "lines": [
+        {
+          "id": "M49_460",
+          "speaker": "ginko",
+          "text": "Kick, bite, roll! Do not stay pinned!",
+          "emotion": "tense",
+          "trigger": "event:pinned",
+          "voice": "vo_M49_460",
+          "note": "urgent",
+          "offscreen": "handler"
+        }
+      ]
+    },
+    "M49_ko": {
+      "lines": [
+        {
+          "id": "M49_470",
+          "speaker": "ginko",
+          "text": "Back on your feet. He starts over, and so do you.",
+          "emotion": "dry",
+          "trigger": "event:knocked_out",
+          "voice": "vo_M49_470",
+          "note": "calm",
+          "offscreen": "handler"
         }
       ]
     },
     "M49_retry": {
       "lines": [
         {
-          "id": "M49_520",
+          "id": "M49_480",
           "speaker": "ginko",
           "text": "Again. Breathe. He can be read.",
           "emotion": "dry",
           "trigger": "event:retry",
-          "voice": "vo_M49_520",
-          "note": "calm"
+          "voice": "vo_M49_480",
+          "note": "calm",
+          "offscreen": "handler"
         }
       ]
     },
     "M49_idle": {
       "lines": [
         {
-          "id": "M49_530",
+          "id": "M49_490",
           "speaker": "denki",
-          "text": "Tank, antenna, sign! Three tools! Use them!",
+          "text": "Tank, antenna, sign! Three tools! Pick one!",
           "emotion": "excited",
           "trigger": "idle:30",
-          "voice": "vo_M49_530",
-          "note": "very fast"
-        }
-      ]
-    },
-    "M49_opt": {
-      "lines": [
-        {
-          "id": "M49_540",
-          "speaker": "ginko",
-          "text": "Do not let him pin you once. Not once.",
-          "emotion": "dry",
-          "trigger": "event:optional_goal",
-          "voice": "vo_M49_540",
-          "note": "flat"
+          "voice": "vo_M49_490",
+          "note": "very fast",
+          "offscreen": "radio"
         }
       ]
     },
     "M49_optdone": {
       "lines": [
         {
-          "id": "M49_550",
+          "id": "M49_500",
           "speaker": "ginko",
           "text": "Never pinned. Tetsu raised you well. Otsukare.",
-          "emotion": "warm",
+          "emotion": "happy",
           "trigger": "event:optional_done",
-          "voice": "vo_M49_550",
-          "note": "small smile"
+          "voice": "vo_M49_500",
+          "note": "dry, a hint of a smile",
+          "offscreen": "handler"
         }
       ]
     }
+  },
+  "cast": {
+    "shiro": "in person on the Kurosawa rooftop; the boss; few, quiet lines",
+    "tetsu": "in person on the roof; his cry M49_280 and the line M49_370 play in the fight",
+    "ginko": "handler voice (offscreen) in the fight and the climb",
+    "denki": "radio",
+    "haru": "player"
   },
   "barks": [
     {
@@ -736,5 +713,6 @@
       "voice": "vo_bark_shiro_storm",
       "note": "soft, cold"
     }
-  ]
+  ],
+  "_events": "P6-008 rewrite. Opening cutscene (moved in from M48): event cutscene_climb plays M49_010 to 040 as Tetsu climbs to the Kurosawa roof and Haru follows; the fight starts on `start` with M49_050 to 090. Invented: pounce_tell (first tell), shiro_missed (a dodged pounce), slam_1, slam_2, slam_3 (slams into the tank or antenna), phase_2, gust_warning, shiro_ambush, bolt_1, bolt_2, bolt_3, letter_creak, letter_fallen, shiro_slip, slip_missed (the 3 s thread-line window ran out), line_caught, hold_low (stamina low), tetsu_takes_line (8 s into the hold), shiro_up (12 s), let_go (stamina 0), cutscene_shiro_leaves (finale cutscene: M49_410 exact STORY.md line, then Shiro looks at Tetsu for a long time with no line and walks into the rain, leaving his silent bell), cutscene_bell (after he is gone), pinned, knocked_out, retry, optional_goal, optional_done. Real: start, idle:30, ai:* barks."
 }

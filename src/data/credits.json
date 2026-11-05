@@ -1,0 +1,134 @@
+{
+  "version": 1,
+  "note": "Ending credits for P6. Sections play in order. `kind: roll` shows heading then entries; `kind: cast` lists characters with their role; `kind: assets` is filled at run time from delivered audio assets (section names only here). No AI tool line (decisions.md 2026-11-05).",
+  "sections": [
+    {
+      "id": "title",
+      "kind": "roll",
+      "heading": "NEZUMI",
+      "ja": "鼠",
+      "entries": [
+        {
+          "role": "Created and directed by",
+          "name": "Anmol"
+        }
+      ]
+    },
+    {
+      "id": "cast",
+      "kind": "cast",
+      "heading": "Cast",
+      "entries": [
+        {
+          "character": "haru",
+          "name": "Haru",
+          "ja": "ハル",
+          "role": "A young runner"
+        },
+        {
+          "character": "tetsu",
+          "name": "Tetsu",
+          "ja": "鉄",
+          "role": "The oyabun"
+        },
+        {
+          "character": "ginko",
+          "name": "Ginko",
+          "ja": "銀子",
+          "role": "The wakagashira"
+        },
+        {
+          "character": "miso",
+          "name": "Obaa Miso",
+          "ja": "味噌婆",
+          "role": "Grandmother and cook"
+        },
+        {
+          "character": "denki",
+          "name": "Denki",
+          "ja": "電気",
+          "role": "Tinkerer"
+        },
+        {
+          "character": "kobu",
+          "name": "Kobu",
+          "ja": "こぶ",
+          "role": "The pup"
+        },
+        {
+          "character": "karasu",
+          "name": "Karasu",
+          "ja": "烏",
+          "role": "Broker of the roofs"
+        },
+        {
+          "character": "gonzo",
+          "name": "Gonzo",
+          "ja": "権三",
+          "role": "Boss of the Dobu-kai"
+        },
+        {
+          "character": "shiro",
+          "name": "Shiro",
+          "ja": "白",
+          "role": "The white cat"
+        },
+        {
+          "character": "young_tetsu",
+          "name": "Young Tetsu",
+          "role": "Before the flood"
+        },
+        {
+          "character": "mori",
+          "name": "Inspector Mori",
+          "ja": "森警部",
+          "role": "Kurohama Police"
+        }
+      ]
+    },
+    {
+      "id": "music",
+      "kind": "assets",
+      "heading": "Music",
+      "source": "music"
+    },
+    {
+      "id": "sound",
+      "kind": "assets",
+      "heading": "Sound and voices",
+      "source": "sfx_voice"
+    },
+    {
+      "id": "libraries",
+      "kind": "roll",
+      "heading": "Open source",
+      "entries": [
+        {
+          "role": "Three.js",
+          "name": "3D rendering",
+          "license": "MIT"
+        },
+        {
+          "role": "Rapier",
+          "name": "Physics",
+          "license": "Apache-2.0"
+        },
+        {
+          "role": "Vite",
+          "name": "Build tool",
+          "license": "MIT"
+        }
+      ]
+    },
+    {
+      "id": "thanks",
+      "kind": "roll",
+      "heading": "Thank you",
+      "entries": [
+        {
+          "text": "Thank you for running with the clan. From the gutter, to the sky."
+        }
+      ]
+    }
+  ]
+}

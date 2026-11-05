@@ -1,0 +1,742 @@
+{
+  "id": "CH5_end",
+  "mission": "M50",
+  "note": "In engine cutscene, M50's last objective: the den at morning after the typhoon. Letterbox on, subtitles on. Tetsu is home (he is absent from the den from M41 until now). Miso's Oath Feast (unlocks oath_feast), Ginko says the ledger reached old Kurosawa, Tetsu hands his haori to Ginko (she wears it in the den from then on), Haru is named wakagashira. Lines are in src/data/dialogue/M50.json (M50_160 to M50_340) and CH5_080 from CH5.json. The den placements are the CH1_end ones. Events to raise: cutscene_den (s2), cutscene_ledger (s3), cutscene_haori (s4), cutscene_wakagashira (s5), cutscene_toast (s6). After the results: the Chapter 5 complete card, then the credits (src/data/credits.json), then the closing card. Music: mus_ch5_finale_sting is requested but has no track data yet, so the `music` key is left out until the ending task adds it (the music test requires track data).",
+  "region": "den",
+  "variant": {
+    "time": "day",
+    "weather": "clear"
+  },
+  "letterbox": true,
+  "freeRegions": false,
+  "cardsAfterResults": true,
+  "fadeIn": 0.6,
+  "fadeOut": 1.0,
+  "shots": [
+    {
+      "id": "CH5_end_s1",
+      "place": {
+        "region": "den",
+        "anchor": "tetsu_mat"
+      },
+      "framing": "Wide, low from the den floor. Morning light through the drain grate lies across the mat. The clan sits in a half circle around Tetsu, who is home, thinner and older, haori glinting. Steam rises from Miso's pots. Haru walks in from the hatch side, mud-dry and small.",
+      "duration": 7,
+      "actors": [
+        {
+          "who": "tetsu",
+          "do": "place",
+          "at": [
+            3.63,
+            0.075,
+            1.2
+          ],
+          "yaw": 3.1416
+        },
+        {
+          "who": "ginko",
+          "do": "place",
+          "at": [
+            4.18,
+            0.075,
+            1.0
+          ],
+          "yaw": -1.9
+        },
+        {
+          "who": "miso",
+          "do": "place",
+          "at": [
+            3.05,
+            0,
+            0.7
+          ],
+          "yaw": 1.093
+        },
+        {
+          "who": "denki",
+          "do": "place",
+          "at": [
+            3.88,
+            0,
+            0.42
+          ],
+          "yaw": 0.3
+        },
+        {
+          "who": "kobu",
+          "do": "place",
+          "at": [
+            3.36,
+            0,
+            0.5
+          ],
+          "yaw": 0.6
+        },
+        {
+          "who": "haru",
+          "do": "place",
+          "anchor": "a_pups"
+        },
+        {
+          "who": "haru",
+          "do": "walk",
+          "anchor": "hub_at_tetsu",
+          "t": 0.6
+        },
+        {
+          "who": "tetsu",
+          "do": "face",
+          "face": "sad"
+        },
+        {
+          "who": "tetsu",
+          "action": "sits on the mat, hands folded, looking at the grate light"
+        },
+        {
+          "who": "miso",
+          "action": "ladles soup, humming"
+        }
+      ],
+      "lines": [
+        "CH5_080"
+      ],
+      "camera": {
+        "from": {
+          "at": [
+            3.98,
+            0.15,
+            0.28
+          ],
+          "look": {
+            "at": [
+              3.55,
+              0.1,
+              1.1
+            ]
+          },
+          "fov": 56
+        },
+        "to": {
+          "at": [
+            3.92,
+            0.14,
+            0.36
+          ],
+          "look": {
+            "at": [
+              3.55,
+              0.1,
+              1.1
+            ]
+          },
+          "fov": 54
+        },
+        "ease": "inOut"
+      }
+    },
+    {
+      "id": "CH5_end_s2",
+      "place": {
+        "region": "den",
+        "anchor": "tetsu_mat"
+      },
+      "framing": "Low across the feast: rice balls, soup in thimble bowls, a pile of pickled radish. Miso presses food on Haru. Kobu bounces. Denki leans into a bowl with his LED bead glowing in the steam. The clan is loud and warm.",
+      "duration": 9,
+      "actors": [
+        {
+          "who": "tetsu",
+          "do": "place",
+          "at": [
+            3.63,
+            0.075,
+            1.2
+          ],
+          "yaw": 3.1416
+        },
+        {
+          "who": "ginko",
+          "do": "place",
+          "at": [
+            4.18,
+            0.075,
+            1.0
+          ],
+          "yaw": -1.9
+        },
+        {
+          "who": "miso",
+          "do": "place",
+          "at": [
+            3.05,
+            0,
+            0.7
+          ],
+          "yaw": 1.093
+        },
+        {
+          "who": "denki",
+          "do": "place",
+          "at": [
+            3.88,
+            0,
+            0.42
+          ],
+          "yaw": 0.3
+        },
+        {
+          "who": "kobu",
+          "do": "place",
+          "at": [
+            3.36,
+            0,
+            0.5
+          ],
+          "yaw": 0.6
+        },
+        {
+          "who": "haru",
+          "do": "place",
+          "anchor": "hub_at_tetsu"
+        },
+        {
+          "who": "miso",
+          "do": "face",
+          "face": "smug"
+        },
+        {
+          "who": "kobu",
+          "action": "bounces on his heels, bandaged tail wagging"
+        },
+        {
+          "who": "denki",
+          "action": "sniffs the soup, whiskers singed and happy"
+        }
+      ],
+      "lines": [
+        "M50_160",
+        "M50_170",
+        "M50_180",
+        "M50_190"
+      ],
+      "camera": {
+        "from": {
+          "at": [
+            2.7,
+            0.2,
+            0.1
+          ],
+          "look": {
+            "at": [
+              3.35,
+              0.12,
+              0.7
+            ]
+          },
+          "fov": 58
+        },
+        "to": {
+          "at": [
+            2.9,
+            0.18,
+            0.2
+          ],
+          "look": {
+            "at": [
+              3.35,
+              0.12,
+              0.7
+            ]
+          },
+          "fov": 56
+        },
+        "ease": "inOut"
+      }
+    },
+    {
+      "id": "CH5_end_s3",
+      "place": {
+        "region": "den",
+        "anchor": "tetsu_mat"
+      },
+      "framing": "Medium on Ginko beside the mat, the grate light on her silver fur. She speaks plainly. Haru listens, ears up. Tetsu nods once.",
+      "duration": 8,
+      "actors": [
+        {
+          "who": "tetsu",
+          "do": "place",
+          "at": [
+            3.63,
+            0.075,
+            1.2
+          ],
+          "yaw": 3.1416
+        },
+        {
+          "who": "ginko",
+          "do": "place",
+          "at": [
+            4.18,
+            0.075,
+            1.0
+          ],
+          "yaw": -1.9
+        },
+        {
+          "who": "miso",
+          "do": "place",
+          "at": [
+            3.05,
+            0,
+            0.7
+          ],
+          "yaw": 1.093
+        },
+        {
+          "who": "denki",
+          "do": "place",
+          "at": [
+            3.88,
+            0,
+            0.42
+          ],
+          "yaw": 0.3
+        },
+        {
+          "who": "kobu",
+          "do": "place",
+          "at": [
+            3.36,
+            0,
+            0.5
+          ],
+          "yaw": 0.6
+        },
+        {
+          "who": "haru",
+          "do": "place",
+          "anchor": "hub_at_tetsu"
+        },
+        {
+          "who": "ginko",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              3.7,
+              0.1,
+              0.9
+            ]
+          }
+        },
+        {
+          "who": "ginko",
+          "action": "stands straight, red string bracelet on her wrist, a rare smile at the end"
+        }
+      ],
+      "lines": [
+        "M50_200",
+        "M50_210"
+      ],
+      "camera": {
+        "from": {
+          "at": [
+            4.5,
+            0.16,
+            0.35
+          ],
+          "look": {
+            "at": [
+              4.18,
+              0.12,
+              1.0
+            ]
+          },
+          "fov": 50
+        },
+        "to": {
+          "at": [
+            4.45,
+            0.15,
+            0.45
+          ],
+          "look": {
+            "at": [
+              4.18,
+              0.12,
+              1.0
+            ]
+          },
+          "fov": 48
+        },
+        "ease": "inOut"
+      }
+    },
+    {
+      "id": "CH5_end_s4",
+      "place": {
+        "region": "den",
+        "anchor": "tetsu_mat"
+      },
+      "framing": "Two shot, Tetsu and Ginko face to face on the mat. Tetsu lifts the silk tea bag haori off his shoulders with shaking paws and holds it out. Ginko bows low, then takes it and puts it on. The light catches the silk.",
+      "duration": 12,
+      "actors": [
+        {
+          "who": "tetsu",
+          "do": "place",
+          "at": [
+            3.63,
+            0.075,
+            1.2
+          ],
+          "yaw": 3.1416
+        },
+        {
+          "who": "ginko",
+          "do": "place",
+          "at": [
+            4.18,
+            0.075,
+            1.0
+          ],
+          "yaw": -1.9
+        },
+        {
+          "who": "miso",
+          "do": "place",
+          "at": [
+            3.05,
+            0,
+            0.7
+          ],
+          "yaw": 1.093
+        },
+        {
+          "who": "denki",
+          "do": "place",
+          "at": [
+            3.88,
+            0,
+            0.42
+          ],
+          "yaw": 0.3
+        },
+        {
+          "who": "kobu",
+          "do": "place",
+          "at": [
+            3.36,
+            0,
+            0.5
+          ],
+          "yaw": 0.6
+        },
+        {
+          "who": "haru",
+          "do": "place",
+          "anchor": "hub_at_tetsu"
+        },
+        {
+          "who": "tetsu",
+          "do": "face",
+          "face": "determined"
+        },
+        {
+          "who": "ginko",
+          "do": "face",
+          "face": "surprised"
+        },
+        {
+          "who": "tetsu",
+          "action": "holds out the haori; Ginko bows and wears it from here on"
+        }
+      ],
+      "lines": [
+        "M50_220",
+        "M50_230",
+        "M50_240",
+        "M50_250"
+      ],
+      "camera": {
+        "from": {
+          "at": [
+            3.2,
+            0.17,
+            0.45
+          ],
+          "look": {
+            "at": [
+              3.9,
+              0.1,
+              1.1
+            ]
+          },
+          "fov": 52
+        },
+        "to": {
+          "at": [
+            3.35,
+            0.16,
+            0.55
+          ],
+          "look": {
+            "at": [
+              3.9,
+              0.1,
+              1.1
+            ]
+          },
+          "fov": 50
+        },
+        "ease": "inOut"
+      }
+    },
+    {
+      "id": "CH5_end_s5",
+      "place": {
+        "region": "den",
+        "anchor": "tetsu_mat"
+      },
+      "framing": "Close on Haru before the mat, ears flat, eyes wide. Tetsu beckons him up. Haru sits at last. Miso slides a bowl into his paws. Ginko, in the haori, rests a paw on his shoulder.",
+      "duration": 11,
+      "actors": [
+        {
+          "who": "tetsu",
+          "do": "place",
+          "at": [
+            3.63,
+            0.075,
+            1.2
+          ],
+          "yaw": 3.1416
+        },
+        {
+          "who": "ginko",
+          "do": "place",
+          "at": [
+            4.18,
+            0.075,
+            1.0
+          ],
+          "yaw": -1.9
+        },
+        {
+          "who": "miso",
+          "do": "place",
+          "at": [
+            3.05,
+            0,
+            0.7
+          ],
+          "yaw": 1.093
+        },
+        {
+          "who": "denki",
+          "do": "place",
+          "at": [
+            3.88,
+            0,
+            0.42
+          ],
+          "yaw": 0.3
+        },
+        {
+          "who": "kobu",
+          "do": "place",
+          "at": [
+            3.36,
+            0,
+            0.5
+          ],
+          "yaw": 0.6
+        },
+        {
+          "who": "haru",
+          "do": "place",
+          "anchor": "hub_at_tetsu"
+        },
+        {
+          "who": "haru",
+          "do": "face",
+          "face": "surprised"
+        },
+        {
+          "who": "tetsu",
+          "action": "beckons Haru with two fingers"
+        },
+        {
+          "who": "miso",
+          "action": "slides a bowl into Haru's paws"
+        }
+      ],
+      "lines": [
+        "M50_260",
+        "M50_270",
+        "M50_280",
+        "M50_290",
+        "M50_300"
+      ],
+      "camera": {
+        "from": {
+          "at": [
+            3.5,
+            0.14,
+            0.2
+          ],
+          "look": {
+            "at": [
+              3.63,
+              0.1,
+              0.95
+            ]
+          },
+          "fov": 54
+        },
+        "to": {
+          "at": [
+            3.55,
+            0.13,
+            0.28
+          ],
+          "look": {
+            "at": [
+              3.63,
+              0.1,
+              0.95
+            ]
+          },
+          "fov": 50
+        },
+        "ease": "inOut"
+      }
+    },
+    {
+      "id": "CH5_end_s6",
+      "place": {
+        "region": "den",
+        "anchor": "tetsu_mat"
+      },
+      "framing": "Held wide from the hatch, the whole clan raising thimble cups in the morning light. The camera draws back slowly. Tetsu at the centre, Ginko in the haori at his right, Haru at his left, Miso and Kobu and Denki crowded around. The shot holds after the last line, then fades.",
+      "duration": 12,
+      "actors": [
+        {
+          "who": "tetsu",
+          "do": "place",
+          "at": [
+            3.63,
+            0.075,
+            1.2
+          ],
+          "yaw": 3.1416
+        },
+        {
+          "who": "ginko",
+          "do": "place",
+          "at": [
+            4.18,
+            0.075,
+            1.0
+          ],
+          "yaw": -1.9
+        },
+        {
+          "who": "miso",
+          "do": "place",
+          "at": [
+            3.05,
+            0,
+            0.7
+          ],
+          "yaw": 1.093
+        },
+        {
+          "who": "denki",
+          "do": "place",
+          "at": [
+            3.88,
+            0,
+            0.42
+          ],
+          "yaw": 0.3
+        },
+        {
+          "who": "kobu",
+          "do": "place",
+          "at": [
+            3.36,
+            0,
+            0.5
+          ],
+          "yaw": 0.6
+        },
+        {
+          "who": "haru",
+          "do": "place",
+          "anchor": "hub_at_tetsu"
+        },
+        {
+          "who": "haru",
+          "do": "face",
+          "face": "smug"
+        },
+        {
+          "who": "tetsu",
+          "action": "raises his cup"
+        }
+      ],
+      "lines": [
+        "M50_310",
+        "M50_320",
+        "M50_330",
+        "M50_340"
+      ],
+      "camera": {
+        "from": {
+          "at": [
+            4.4,
+            0.3,
+            -0.2
+          ],
+          "look": {
+            "at": [
+              3.6,
+              0.1,
+              0.9
+            ]
+          },
+          "fov": 54
+        },
+        "to": {
+          "at": [
+            4.9,
+            0.4,
+            -0.7
+          ],
+          "look": {
+            "at": [
+              3.6,
+              0.1,
+              0.9
+            ]
+          },
+          "fov": 58
+        },
+        "ease": "inOut"
+      }
+    }
+  ],
+  "cards": [
+    {
+      "id": "CH5_card_complete",
+      "after": "CH5_end_s6",
+      "duration": 5,
+      "title": {
+        "ja": "溝の誓い",
+        "en": "Oath of the Gutter"
+      },
+      "heading": "Chapter 5 complete",
+      "text": "Chapter 5 complete: 溝の誓い Oath of the Gutter",
+      "chapter": 5,
+      "kind": "complete"
+    }
+  ],
+  "key_line": "From tonight you are wakagashira. Second only to Ginko."
+}
