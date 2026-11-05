@@ -1998,3 +1998,6 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-05 14:01 [P6-043] start (attempt 1): Wire M41 Kobu barks: escort prefix M41, rain, gas and caught_up triggers, variant rotation
 - 2026-11-05 14:01 [P6-044] start (attempt 1): raid_shots: raid_den_trap shot fails lightcheck (mean 0.057)
 - 2026-11-05 14:17 mentor message mmw3axobs handled: Done. portrait_tetsu_caged is back on the dashboard as a redo card in B-ch5-raid with the same prompt. The wrong file is out of the game. If you meant keyart_m41_tetsu_caught instead, tell me.
+- 2026-11-05 14:40 [P6-014] done: GasCycle hazard (safe 4 s, warning 1.5, fill 1, gas 4, clear 1.5; seeded offsets), cloud fx, red lamp (render only), hiss and vent sounds, HUD ring within 3 m, gas:phase, region('gasCycle') seek and probe, follower gas:contact. Verifier PASS on snapshot c4662a86: 4419 tests, gas_cycle_lab sprint 0 pips vs walk at 3 s loses 1 pip, 8 phase shots read, gem 0.1951 both, M16 M17 M26 M38 M41 ok, 0 console errors. Safe cut 6 to 4 s judged sound.
+- 2026-11-05 14:40 [P6-045] added: Flake: budgetwait.test.mjs 'within the budget: no probe' fails under load
+- 2026-11-05 14:40 [P6-046] added: Flake: connector_kitchen_pipe 299.9 ms hand-over frame under parallel load

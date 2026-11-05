@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-05T08:31:24.462Z",
+  "updated": "2026-11-05T09:10:30.087Z",
   "phases": [
     {
       "id": "P0",
@@ -16336,12 +16336,15 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-05T02:38:08.125Z",
       "order": 120,
-      "started": "2026-11-05T07:46:47.027Z"
+      "started": "2026-11-05T07:46:47.027Z",
+      "done": "2026-11-05T09:10:29.833Z",
+      "summary": "GasCycle hazard (safe 4 s, warning 1.5, fill 1, gas 4, clear 1.5; seeded offsets), cloud fx, red lamp (render only), hiss and vent sounds, HUD ring within 3 m, gas:phase, region('gasCycle') seek and probe, follower gas:contact. Verifier PASS on snapshot c4662a86: 4419 tests, gas_cycle_lab sprint 0 pips vs walk at 3 s loses 1 pip, 8 phase shots read, gem 0.1951 both, M16 M17 M26 M38 M41 ok, 0 console errors. Safe cut 6 to 4 s judged sound.",
+      "commit": "a316d7f5"
     },
     {
       "id": "P6-015",
@@ -17088,7 +17091,8 @@
         "From P6-013: the exterminator shows a white sleeve band below the black glove cuff; pass sleeveEnd 0.95 in its kujoSuit call (changes M16's look, check M16 shots).",
         "Also from P6-013: the dock worker shows a flat dark headband strip under the hood at close range.",
         "From P6-012: Tetsu reads washed out by torch light in the M41 cage cutscene shot s4.",
-        "From the P6-012 verifier: M41_caught s5 van shot: right Kujo staff and van interior blown white by torch light, Tetsu tiny and faint; s4 torch washes out Tetsu; s1, s2, s6 are long static shots (consider a slow camera move); the den trap area in m41_beat2_kobu is a bit murky."
+        "From the P6-012 verifier: M41_caught s5 van shot: right Kujo staff and van interior blown white by torch light, Tetsu tiny and faint; s4 torch washes out Tetsu; s1, s2, s6 are long static shots (consider a slow camera move); the den trap area in m41_beat2_kobu is a bit murky.",
+        "From the P6-014 verifier: gas chamber cloud from the mouth reads as a few round green discs at the front, far half looks clear; spread the blobs along the tunnel to match the hurt volume."
       ],
       "created": "2026-11-05T04:20:14.261Z"
     },
@@ -17144,6 +17148,36 @@
       "notes": [],
       "created": "2026-11-05T08:09:14.471Z",
       "started": "2026-11-05T08:31:24.368Z"
+    },
+    {
+      "id": "P6-045",
+      "phase": "P6",
+      "title": "Flake: budgetwait.test.mjs 'within the budget: no probe' fails under load",
+      "desc": "harness/bin/budgetwait.test.mjs line 43 expect(page.probes).toBe(0) failed once under load (~50) during verify --quick, passed alone. It aborts verify --quick. Use fake timers or a wider margin. Accept: the test passes 20 runs in a row under load (a loop while a verify --quick runs), quoted.",
+      "accept": [],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-05T09:10:29.940Z"
+    },
+    {
+      "id": "P6-046",
+      "phase": "P6",
+      "title": "Flake: connector_kitchen_pipe 299.9 ms hand-over frame under parallel load",
+      "desc": "During verify --quick (4 pages in parallel, load ~50) connector_kitchen_pipe failed the 100 ms frame limit at the hand over (299.9 ms); passed on a solo rerun. Find whether the spike is real work in the hand over (compile, upload) or load noise; fix the cause or make the check judge frames against measured load like other perf checks. Accept: flakecheck connector_kitchen_pipe --runs 5 --load 4 passes 5/5 (table quoted).",
+      "accept": [],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-05T09:10:30.010Z"
     }
   ]
 }
