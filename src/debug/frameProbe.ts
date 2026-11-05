@@ -35,8 +35,9 @@ export function attachFrameProbe(context: WebGLRenderingContext | WebGL2Renderin
   gl = context;
 }
 
+/** Max 1000 ms (P6-046: the connector hand over's negative control scales its block by the machine load). */
 export function setSlowFrame(ms: number): number {
-  slowMs = Number.isFinite(ms) && ms > 0 ? Math.min(200, ms) : 0;
+  slowMs = Number.isFinite(ms) && ms > 0 ? Math.min(1000, ms) : 0;
   return slowMs;
 }
 

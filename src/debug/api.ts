@@ -236,7 +236,7 @@ export interface NezumiApi {
      * calls, triangles and texture memory.
      */
     perf(ms: number): Promise<PerfResult>;
-    /** Negative control (P2-118): a busy loop of `ms` inside every frame's update (0 turns it off, max 200). URL `slowframe=25`. */
+    /** Negative control (P2-118): a busy loop of `ms` inside every frame's update (0 turns it off, max 1000). URL `slowframe=25`. */
     slowFrame(ms: number): number;
     events(): Array<{ t: number; w?: number; type: string; data?: unknown }>;
     hud(visible: boolean): void;
