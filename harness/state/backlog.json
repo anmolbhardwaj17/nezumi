@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-05T05:18:44.587Z",
+  "updated": "2026-11-05T05:58:49.365Z",
   "phases": [
     {
       "id": "P0",
@@ -16284,13 +16284,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "From P6-011: M41 def needs raid: ['den','ramen_kitchen','shotengai'] and carriedLights: ['shotengai'] so the pooled torches show before warm-up; placeScroll from the mission script. The raided den still shows sleeping pups: hide them in the raid (clan gone except Kobu and Tetsu). Scroll carry tap jumps need teaching in M41. GAME.md Bulky row: tap jumps apply to the scroll only (decisions.md 2026-11-05)."
       ],
       "created": "2026-11-05T02:38:08.125Z",
-      "order": 100
+      "order": 100,
+      "started": "2026-11-05T05:46:46.533Z"
     },
     {
       "id": "P6-013",
@@ -16307,12 +16308,15 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-05T02:38:08.125Z",
       "order": 110,
-      "started": "2026-11-05T05:08:29.161Z"
+      "started": "2026-11-05T05:08:29.161Z",
+      "done": "2026-11-05T05:58:49.306Z",
+      "summary": "kujo_staff (hazmat suit, hood, mask; 8 m sight, light floor 0.12, hearing x0.4, look up only 1.5 m+, breath every 3 s heard 5 m) and dock_worker (yellow raincoat, guard senses); CH5 barks, portraits, ai:breath event. Verifier PASS on snapshot 740a22fc: 4394 tests, hazmat_lab events quoted (sneak 0.60 m unheard, seen at 6.83 m, breath gaps 3 s), 18.3k tris each, quick FRESH ok 0 console errors, M16 M11 M07 M09 M02 ok, exterminator look unchanged.",
+      "commit": "740a22fc"
     },
     {
       "id": "P6-014",
@@ -17074,7 +17078,9 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "Also from P6-010: the wall residue behind Tetsu's mat is faint; Ginko is small in her card two-shot from the hub spawn."
+        "Also from P6-010: the wall residue behind Tetsu's mat is faint; Ginko is small in her card two-shot from the hub spawn.",
+        "From P6-013: the exterminator shows a white sleeve band below the black glove cuff; pass sleeveEnd 0.95 in its kujoSuit call (changes M16's look, check M16 shots).",
+        "Also from P6-013: the dock worker shows a flat dark headband strip under the hood at close range."
       ],
       "created": "2026-11-05T04:20:14.261Z"
     }
