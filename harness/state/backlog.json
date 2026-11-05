@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-05T02:39:51.194Z",
+  "updated": "2026-11-05T02:45:04.303Z",
   "phases": [
     {
       "id": "P0",
@@ -16139,12 +16139,15 @@
       "agent": "content-writer",
       "priority": 2,
       "kind": "content",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-05T02:38:08.125Z",
       "order": 10,
-      "started": "2026-11-05T02:39:51.155Z"
+      "started": "2026-11-05T02:39:51.155Z",
+      "done": "2026-11-05T02:45:04.247Z",
+      "summary": "M41 65, M43 43, M44 49, CH5 26 lines and barks for the core plan; 5 CH5 tips; 173 voice ids registered (255 redo, changed draft lines). Self-check: files parse, dialogue vitest 114 tests pass, 0 hits for hitch/maze/koi/M42/M45/M47/M48, 0 em dashes. Invented triggers listed in the writer report: M41 found_kobu, gas_vent, scroll_stuck, drain_trapped, scroll_dropped, mori_near, east_exit_close, cutscene_tetsu_stays, cutscene_caught; M43 vent_entered, hazmat_first, hazmat_breath, gas_chamber, found_tetsu, gas_cycle_start; M44 wire_chewed, cage_room_cleared, prisoners_freed, sprinklers_on, escort_low, harbor_first_sight. Tetsu talks through the bars in M43; his cage is empty at cages:open in M44.",
+      "commit": "2d06c825"
     },
     {
       "id": "P6-008",
@@ -16162,11 +16165,12 @@
       "agent": "content-writer",
       "priority": 2,
       "kind": "content",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
       "created": "2026-11-05T02:38:08.125Z",
-      "order": 20
+      "order": 20,
+      "started": "2026-11-05T02:45:04.303Z"
     },
     {
       "id": "P6-009",
