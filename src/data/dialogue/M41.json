@@ -749,6 +749,204 @@
       "trigger": "event:kobu_falls_behind",
       "voice": "vo_M41_b20",
       "note": "squeaky"
+    },
+    {
+      "id": "M41_bark_kobu_follow",
+      "speaker": "kobu",
+      "text": "Right behind you, Haru!",
+      "emotion": "happy",
+      "trigger": "event:kobu_follow",
+      "voice": "vo_M41_bark_kobu_follow",
+      "note": "squeaky, hurrying, brave"
+    },
+    {
+      "id": "M41_bark_kobu_follow_2",
+      "speaker": "kobu",
+      "text": "I am staying close. Super close.",
+      "emotion": "nervous",
+      "trigger": "event:kobu_follow",
+      "voice": "vo_M41_bark_kobu_follow_2",
+      "note": "squeaky, whisper, brave"
+    },
+    {
+      "id": "M41_bark_kobu_follow_3",
+      "speaker": "kobu",
+      "text": "Where you step, I step!",
+      "emotion": "determined",
+      "trigger": "event:kobu_follow",
+      "voice": "vo_M41_bark_kobu_follow_3",
+      "note": "squeaky, small but firm"
+    },
+    {
+      "id": "M41_bark_kobu_freeze",
+      "speaker": "kobu",
+      "text": "Eep! Frozen. Totally frozen.",
+      "emotion": "scared",
+      "trigger": "event:kobu_freeze",
+      "voice": "vo_M41_bark_kobu_freeze",
+      "note": "squeaky, whispering, trembling"
+    },
+    {
+      "id": "M41_bark_kobu_freeze_2",
+      "speaker": "kobu",
+      "text": "Not breathing. Not even a little.",
+      "emotion": "scared",
+      "trigger": "event:kobu_freeze",
+      "voice": "vo_M41_bark_kobu_freeze_2",
+      "note": "tiny whisper, held breath"
+    },
+    {
+      "id": "M41_bark_kobu_freeze_3",
+      "speaker": "kobu",
+      "text": "Torch! Don't move, don't move...",
+      "emotion": "scared",
+      "trigger": "event:kobu_freeze",
+      "voice": "vo_M41_bark_kobu_freeze_3",
+      "note": "whisper, trembling"
+    },
+    {
+      "id": "M41_bark_kobu_left_behind",
+      "speaker": "kobu",
+      "text": "Haru? It is dark. Where are you?",
+      "emotion": "scared",
+      "trigger": "event:kobu_left_behind",
+      "voice": "vo_M41_bark_kobu_left_behind",
+      "note": "squeaky, tearful, small"
+    },
+    {
+      "id": "M41_bark_kobu_left_behind_2",
+      "speaker": "kobu",
+      "text": "Don't leave me in the rain!",
+      "emotion": "scared",
+      "trigger": "event:kobu_left_behind",
+      "voice": "vo_M41_bark_kobu_left_behind_2",
+      "note": "squeaky, wobbly, loud whisper"
+    },
+    {
+      "id": "M41_bark_kobu_left_behind_3",
+      "speaker": "kobu",
+      "text": "Haru... I am being brave. Come back.",
+      "emotion": "scared",
+      "trigger": "event:kobu_left_behind",
+      "voice": "vo_M41_bark_kobu_left_behind_3",
+      "note": "tiny, tearful, trying hard"
+    },
+    {
+      "id": "M41_bark_kobu_spotted",
+      "speaker": "kobu",
+      "text": "They saw me! Haru, run!",
+      "emotion": "panicked",
+      "trigger": "event:kobu_spotted",
+      "voice": "vo_M41_bark_kobu_spotted",
+      "note": "squeaky, shrill"
+    },
+    {
+      "id": "M41_bark_kobu_spotted_2",
+      "speaker": "kobu",
+      "text": "Eeek! Light! In my eyes!",
+      "emotion": "panicked",
+      "trigger": "event:kobu_spotted",
+      "voice": "vo_M41_bark_kobu_spotted_2",
+      "note": "shrill, breathless"
+    },
+    {
+      "id": "M41_bark_kobu_stuck",
+      "speaker": "kobu",
+      "text": "My foot is stuck! Squeak... Haru?",
+      "emotion": "scared",
+      "trigger": "event:kobu_stuck",
+      "voice": "vo_M41_bark_kobu_stuck",
+      "note": "tiny squeaks, tearful"
+    },
+    {
+      "id": "M41_bark_kobu_stuck_2",
+      "speaker": "kobu",
+      "text": "Pull me out, please? Quietly?",
+      "emotion": "scared",
+      "trigger": "event:kobu_stuck",
+      "voice": "vo_M41_bark_kobu_stuck_2",
+      "note": "small, tearful, whispering"
+    },
+    {
+      "id": "M41_bark_kobu_happy",
+      "speaker": "kobu",
+      "text": "We did it! I think! Maybe!",
+      "emotion": "happy",
+      "trigger": "event:kobu_happy",
+      "voice": "vo_M41_bark_kobu_happy",
+      "note": "squeaky, relieved, a little giggly"
+    },
+    {
+      "id": "M41_bark_kobu_happy_2",
+      "speaker": "kobu",
+      "text": "Haru, you are the best. Shh. Sorry.",
+      "emotion": "happy",
+      "trigger": "event:kobu_happy",
+      "voice": "vo_M41_bark_kobu_happy_2",
+      "note": "whispered cheer, squeaky"
+    },
+    {
+      "id": "M41_bark_kobu_rain",
+      "speaker": "kobu",
+      "text": "The rain is so loud. Good loud, right?",
+      "emotion": "nervous",
+      "trigger": "event:kobu_rain",
+      "voice": "vo_M41_bark_kobu_rain",
+      "note": "squeaky, whisper, hopeful"
+    },
+    {
+      "id": "M41_bark_kobu_rain_2",
+      "speaker": "kobu",
+      "text": "I am soaked. My ears are soaked.",
+      "emotion": "nervous",
+      "trigger": "event:kobu_rain",
+      "voice": "vo_M41_bark_kobu_rain_2",
+      "note": "squeaky, grumbling, small"
+    },
+    {
+      "id": "M41_bark_kobu_rain_3",
+      "speaker": "kobu",
+      "text": "Rain hides our steps. Ginko said so!",
+      "emotion": "determined",
+      "trigger": "event:kobu_rain",
+      "voice": "vo_M41_bark_kobu_rain_3",
+      "note": "squeaky, whisper, proud"
+    },
+    {
+      "id": "M41_bark_kobu_gas",
+      "speaker": "kobu",
+      "text": "That smell! My nose hurts!",
+      "emotion": "scared",
+      "trigger": "event:kobu_gas",
+      "voice": "vo_M41_bark_kobu_gas",
+      "note": "squeaky, nasal, whisper"
+    },
+    {
+      "id": "M41_bark_kobu_gas_2",
+      "speaker": "kobu",
+      "text": "Gas! Go around, Haru, go around!",
+      "emotion": "scared",
+      "trigger": "event:kobu_gas",
+      "voice": "vo_M41_bark_kobu_gas_2",
+      "note": "squeaky, urgent whisper"
+    },
+    {
+      "id": "M41_bark_kobu_caught_up",
+      "speaker": "kobu",
+      "text": "I caught up! I was so quick!",
+      "emotion": "happy",
+      "trigger": "event:kobu_caught_up",
+      "voice": "vo_M41_bark_kobu_caught_up",
+      "note": "squeaky, puffing, proud"
+    },
+    {
+      "id": "M41_bark_kobu_caught_up_2",
+      "speaker": "kobu",
+      "text": "Sorry! My legs are small. I am here!",
+      "emotion": "nervous",
+      "trigger": "event:kobu_caught_up",
+      "voice": "vo_M41_bark_kobu_caught_up_2",
+      "note": "squeaky, puffing, sheepish"
     }
   ],
   "_events": "P6-012: every event trigger is a real event the M41 script emits (src/missions/m41/script.ts, raw mission:event); no trigger was renamed, the P6-007 names were kept and the script raises each: found_kobu (Haru within 0.45 m of Kobu in the drain bed; it also frees him), gas_vent (a sprayer's new cloud within 2.5 m, once per region), scroll_stuck (player:blocked bulky with the scroll), drain_trapped (within 0.75 m of the Kujo trap over the drain exit), scroll_dropped (item:drop of the scroll), mori_near (within 5.5 m of Mori after the walkway), east_exit_close (within 5 m of the exit), cutscene_tetsu_stays (M41_caught starts: its shots play M41_270 to M41_320), cutscene_caught (its cage shot: shot 5 plays M41_330), detected (a guard's detection), retry (a restart), optional_goal (with found_kobu), optional_done (clean at the exit: M41_440 and M41_450 join the cutscene's last shot), mori_patrol (within 11 m of Mori), exterminators_enter (the kitchen), exterminators_search (the den, once Kobu's step starts), arcade_crowd (the arcade, 8 s into the walkway step), kobu_falls_behind (escort:squeak behind). Ginko is the handler on the job and Denki the radio; Tetsu and Miso speak in person. The old M41_150 to M41_340 ids were renumbered (P6-007)."

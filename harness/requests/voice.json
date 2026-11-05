@@ -19267,6 +19267,182 @@
       "direction": "very fast",
       "mission": "M50",
       "updated": "2026-11-05T02:49:32.043Z"
+    },
+    {
+      "id": "vo_M41_bark_kobu_follow",
+      "speaker": "kobu",
+      "text": "Right behind you, Haru!",
+      "direction": "squeaky, hurrying, brave",
+      "mission": "M41",
+      "updated": "2026-11-05T07:47:24.718Z"
+    },
+    {
+      "id": "vo_M41_bark_kobu_follow_2",
+      "speaker": "kobu",
+      "text": "I am staying close. Super close.",
+      "direction": "squeaky, whisper, brave",
+      "mission": "M41",
+      "updated": "2026-11-05T07:47:24.755Z"
+    },
+    {
+      "id": "vo_M41_bark_kobu_follow_3",
+      "speaker": "kobu",
+      "text": "Where you step, I step!",
+      "direction": "squeaky, small but firm",
+      "mission": "M41",
+      "updated": "2026-11-05T07:47:24.794Z"
+    },
+    {
+      "id": "vo_M41_bark_kobu_freeze",
+      "speaker": "kobu",
+      "text": "Eep! Frozen. Totally frozen.",
+      "direction": "squeaky, whispering, trembling",
+      "mission": "M41",
+      "updated": "2026-11-05T07:47:24.831Z"
+    },
+    {
+      "id": "vo_M41_bark_kobu_freeze_2",
+      "speaker": "kobu",
+      "text": "Not breathing. Not even a little.",
+      "direction": "tiny whisper, held breath",
+      "mission": "M41",
+      "updated": "2026-11-05T07:47:24.869Z"
+    },
+    {
+      "id": "vo_M41_bark_kobu_freeze_3",
+      "speaker": "kobu",
+      "text": "Torch! Don't move, don't move...",
+      "direction": "whisper, trembling",
+      "mission": "M41",
+      "updated": "2026-11-05T07:47:24.908Z"
+    },
+    {
+      "id": "vo_M41_bark_kobu_left_behind",
+      "speaker": "kobu",
+      "text": "Haru? It is dark. Where are you?",
+      "direction": "squeaky, tearful, small",
+      "mission": "M41",
+      "updated": "2026-11-05T07:47:24.946Z"
+    },
+    {
+      "id": "vo_M41_bark_kobu_left_behind_2",
+      "speaker": "kobu",
+      "text": "Don't leave me in the rain!",
+      "direction": "squeaky, wobbly, loud whisper",
+      "mission": "M41",
+      "updated": "2026-11-05T07:47:24.986Z"
+    },
+    {
+      "id": "vo_M41_bark_kobu_left_behind_3",
+      "speaker": "kobu",
+      "text": "Haru... I am being brave. Come back.",
+      "direction": "tiny, tearful, trying hard",
+      "mission": "M41",
+      "updated": "2026-11-05T07:47:25.024Z"
+    },
+    {
+      "id": "vo_M41_bark_kobu_spotted",
+      "speaker": "kobu",
+      "text": "They saw me! Haru, run!",
+      "direction": "squeaky, shrill",
+      "mission": "M41",
+      "updated": "2026-11-05T07:47:25.061Z"
+    },
+    {
+      "id": "vo_M41_bark_kobu_spotted_2",
+      "speaker": "kobu",
+      "text": "Eeek! Light! In my eyes!",
+      "direction": "shrill, breathless",
+      "mission": "M41",
+      "updated": "2026-11-05T07:47:25.098Z"
+    },
+    {
+      "id": "vo_M41_bark_kobu_stuck",
+      "speaker": "kobu",
+      "text": "My foot is stuck! Squeak... Haru?",
+      "direction": "tiny squeaks, tearful",
+      "mission": "M41",
+      "updated": "2026-11-05T07:47:25.138Z"
+    },
+    {
+      "id": "vo_M41_bark_kobu_stuck_2",
+      "speaker": "kobu",
+      "text": "Pull me out, please? Quietly?",
+      "direction": "small, tearful, whispering",
+      "mission": "M41",
+      "updated": "2026-11-05T07:47:25.175Z"
+    },
+    {
+      "id": "vo_M41_bark_kobu_happy",
+      "speaker": "kobu",
+      "text": "We did it! I think! Maybe!",
+      "direction": "squeaky, relieved, a little giggly",
+      "mission": "M41",
+      "updated": "2026-11-05T07:47:25.211Z"
+    },
+    {
+      "id": "vo_M41_bark_kobu_happy_2",
+      "speaker": "kobu",
+      "text": "Haru, you are the best. Shh. Sorry.",
+      "direction": "whispered cheer, squeaky",
+      "mission": "M41",
+      "updated": "2026-11-05T07:47:25.249Z"
+    },
+    {
+      "id": "vo_M41_bark_kobu_rain",
+      "speaker": "kobu",
+      "text": "The rain is so loud. Good loud, right?",
+      "direction": "squeaky, whisper, hopeful",
+      "mission": "M41",
+      "updated": "2026-11-05T07:47:25.285Z"
+    },
+    {
+      "id": "vo_M41_bark_kobu_rain_2",
+      "speaker": "kobu",
+      "text": "I am soaked. My ears are soaked.",
+      "direction": "squeaky, grumbling, small",
+      "mission": "M41",
+      "updated": "2026-11-05T07:47:25.322Z"
+    },
+    {
+      "id": "vo_M41_bark_kobu_rain_3",
+      "speaker": "kobu",
+      "text": "Rain hides our steps. Ginko said so!",
+      "direction": "squeaky, whisper, proud",
+      "mission": "M41",
+      "updated": "2026-11-05T07:47:25.360Z"
+    },
+    {
+      "id": "vo_M41_bark_kobu_gas",
+      "speaker": "kobu",
+      "text": "That smell! My nose hurts!",
+      "direction": "squeaky, nasal, whisper",
+      "mission": "M41",
+      "updated": "2026-11-05T07:47:25.397Z"
+    },
+    {
+      "id": "vo_M41_bark_kobu_gas_2",
+      "speaker": "kobu",
+      "text": "Gas! Go around, Haru, go around!",
+      "direction": "squeaky, urgent whisper",
+      "mission": "M41",
+      "updated": "2026-11-05T07:47:25.434Z"
+    },
+    {
+      "id": "vo_M41_bark_kobu_caught_up",
+      "speaker": "kobu",
+      "text": "I caught up! I was so quick!",
+      "direction": "squeaky, puffing, proud",
+      "mission": "M41",
+      "updated": "2026-11-05T07:47:25.474Z"
+    },
+    {
+      "id": "vo_M41_bark_kobu_caught_up_2",
+      "speaker": "kobu",
+      "text": "Sorry! My legs are small. I am here!",
+      "direction": "squeaky, puffing, sheepish",
+      "mission": "M41",
+      "updated": "2026-11-05T07:47:25.512Z"
     }
   ]
 }

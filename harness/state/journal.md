@@ -1987,3 +1987,8 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-05 10:48 [P6-010] done: CH5 flow: Ginko cards M41-M50, Next order, held back hidden, progress six, coming-soon cards; den after the raid (bowls, residue, empty mat, Tetsu absent until ending flag); Miso miso_dab after M41, oath_feast locked to M50; aviators_gold, silent_bell, Ginko haori makers. Verifier PASS on snapshot 6c783345: 4381 tests, chapter5Flow+cosmeticsCh5 31/31, den/wardrobe scenarios 7/7 ok, shots read, quick FRESH ok 0 console errors, M40 and M38 ok.
 - 2026-11-05 11:16 [P6-012] start (attempt 1): M41 Sirens
 - 2026-11-05 11:28 [P6-013] done: kujo_staff (hazmat suit, hood, mask; 8 m sight, light floor 0.12, hearing x0.4, look up only 1.5 m+, breath every 3 s heard 5 m) and dock_worker (yellow raincoat, guard senses); CH5 barks, portraits, ai:breath event. Verifier PASS on snapshot 740a22fc: 4394 tests, hazmat_lab events quoted (sneak 0.60 m unheard, seen at 6.83 m, breath gaps 3 s), 18.3k tris each, quick FRESH ok 0 console errors, M16 M11 M07 M09 M02 ok, exterminator look unchanged.
+- 2026-11-05 13:16 [P6-042] added: M41 Kobu barks: own M41 bark prefix
+- 2026-11-05 13:16 [P6-014] start (attempt 1): Gas cycle chambers
+- 2026-11-05 13:16 [P6-042] start (attempt 1): M41 Kobu barks: own M41 bark prefix
+- 2026-11-05 13:17 [P6-042] done: 22 M41 Kobu escort barks (prefix M41: follow, freeze, left_behind, spotted, stuck, happy plus rain, gas, caught_up) with voice ids; self-check: file parses, 0 em dashes, narrative and asset tests 130/130 after assets:sync.
+- 2026-11-05 13:17 [P6-043] added: Wire M41 Kobu barks: escort prefix M41, rain, gas and caught_up triggers, variant rotation

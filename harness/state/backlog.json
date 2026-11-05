@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-05T05:58:49.365Z",
+  "updated": "2026-11-05T07:47:58.733Z",
   "phases": [
     {
       "id": "P0",
@@ -16333,11 +16333,12 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
       "created": "2026-11-05T02:38:08.125Z",
-      "order": 120
+      "order": 120,
+      "started": "2026-11-05T07:46:47.027Z"
     },
     {
       "id": "P6-015",
@@ -17080,9 +17081,44 @@
       "notes": [
         "Also from P6-010: the wall residue behind Tetsu's mat is faint; Ginko is small in her card two-shot from the hub spawn.",
         "From P6-013: the exterminator shows a white sleeve band below the black glove cuff; pass sleeveEnd 0.95 in its kujoSuit call (changes M16's look, check M16 shots).",
-        "Also from P6-013: the dock worker shows a flat dark headband strip under the hood at close range."
+        "Also from P6-013: the dock worker shows a flat dark headband strip under the hood at close range.",
+        "From P6-012: Tetsu reads washed out by torch light in the M41 cage cutscene shot s4."
       ],
       "created": "2026-11-05T04:20:14.261Z"
+    },
+    {
+      "id": "P6-042",
+      "phase": "P6",
+      "title": "M41 Kobu barks: own M41 bark prefix",
+      "desc": "From P6-012: Kobu's barks in M41 use the default M07_bark_kobu ids. Write M41-specific Kobu escort barks (scared, raid, rain) under an M41 bark prefix in src/data/dialogue/M41.json, register voice ids, and note the prefix for the builder to wire.",
+      "accept": [],
+      "deps": [],
+      "agent": "content-writer",
+      "priority": 3,
+      "kind": "content",
+      "status": "done",
+      "attempts": 1,
+      "notes": [],
+      "created": "2026-11-05T07:46:12.337Z",
+      "started": "2026-11-05T07:46:47.067Z",
+      "done": "2026-11-05T07:47:58.663Z",
+      "summary": "22 M41 Kobu escort barks (prefix M41: follow, freeze, left_behind, spotted, stuck, happy plus rain, gas, caught_up) with voice ids; self-check: file parses, 0 em dashes, narrative and asset tests 130/130 after assets:sync.",
+      "commit": "4da97414"
+    },
+    {
+      "id": "P6-043",
+      "phase": "P6",
+      "title": "Wire M41 Kobu barks: escort prefix M41, rain, gas and caught_up triggers, variant rotation",
+      "desc": "From P6-042: set the M41 escort prefix to 'M41' so escortBarkId gives M41_bark_kobu_<state>; raise event:kobu_rain (ambient), event:kobu_gas (a gas cloud near Kobu, may reuse gas_vent) and event:kobu_caught_up (after kobu_falls_behind) from the M41 script; rotate the _2/_3 variants in the bark resolver for all escorts. Accept: vitest for variant rotation and the M41 prefix; verify --mission M41 shows dialogue:line M41_bark_kobu_* events; typecheck, test, quick green.",
+      "accept": [],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-05T07:47:58.732Z"
     }
   ]
 }
