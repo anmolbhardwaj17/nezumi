@@ -80,6 +80,8 @@ export interface TalkNode extends NodeBase {
   auto?: boolean;
   /** Interact prompt, default "Talk". */
   prompt?: string;
+  /** P6-017: a talk Haru opens: the speaker the two-shot frames from his first line (M43's "Tetsu! Are you hurt?"). */
+  frame?: string;
 }
 
 /** A scripted moment. Plays `dialogue` (if any) or waits `seconds` (default 1), then completes. */

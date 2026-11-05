@@ -2677,6 +2677,22 @@ Chapter 5's first core mission (night, heavy rain, present; the den, the den to 
 | `src/missions/solutions/M41.solution.ts`, `m41Routes.ts` | Input only. Den: off the mat while exterminator A stands at Denki's bench, Kobu in the drain bed, a tap hop up its west bank and the pipe while B stands at the arch; the connector's short way up (`connectorUp`). Kitchen route 1's cord leg up to Obaa Miso and back down at the sink, the west wall, the noren. Arcade route E: the north row past officer 2 while he faces the south row, the walkway ladder while officer 1 does, the walkway, a run up tap hop over its 9 cm kick plate and the 4.9 m drop, the exit. About 190 s of mission clock. |
 | Scenarios | `m41_from_kitchen`, `m41_from_arcade`, `m41_from_walkway` (`m41_from.js`: the bot from a checkpoint, the scroll and Kobu back on the load), `m41_kobu_seen`, `m41_scroll` (`m41_lab.js`), `m41_cut_framing` (`m41_cut.js`: every 0.25 s of the caught scene, negative control `m41cutneg=1`). Tests: the audits (`AUDITED`, `PLAYABLE`, `PATH_AUDITED`), `cheeseReach.test.ts`, `raid.test.ts`. |
 
+### M43 "Kujo Facility" (P6-017)
+
+The first mission in the facility: Karasu's brief on the duct, either route to Tetsu, his talk at the wire.
+
+| Piece | What it does |
+|---|---|
+| `src/missions/defs/M43.ts` | The def: seven steps, two checkpoints, the staff, the cast (Karasu on the duct, Tetsu in the cage), `portraits`, `staleLines`. Its header maps the beats. |
+| `src/missions/m43/data.ts`, `script.ts` | Ids, zones and staff lanes; the director. The steps end on x lines on any level, so routes A and B both pass them. A restart at a checkpoint reached on the duct goes back on the duct. The script raises every `event:` trigger of M43.json; `gas:phase` is the real bus event. A camera's alert is a detection and the alarm (`alarm`, the room's men tipped). |
+| `src/missions/m43/props.ts` | The sample crate against Tetsu's table (a mission prop, no bake) and the cage's collider in the `item` group (solid to the rat, nothing to camera rays). |
+| `src/actors/crow/karasuCast.ts` | Karasu as a `CastBody` (`cast_karasu`): the region crow system's model and idle without a roof. |
+| `src/missions/runtime/talkShot.ts` | `midFloor` (a pair on two floors), `TalkNode.frame` (a talk Haru opens is framed on the speaker from his first line). |
+| `src/ui/dialogue/portraits.ts` | `setPortraitVariants`: `MissionDef.portraits` for the running mission. |
+| `src/debug/autopilot` | `World.gasCycle`, the read only `gasCycle` command, the `climbDown` step. |
+| `src/actors/player/cameraRig.ts` | `CAMERA.poleSwing`: going down a pole with no room behind the rat the yaw eases to a side with room. |
+| `src/missions/solutions/M43.solution.ts`, `m43Routes.ts` | Route B, input only; headless legs in `m43Routes.test.ts`. |
+
 ### The Kujo facility, part 1: the vent route, the lab, the gas chambers and the cage room (P6-015)
 
 regions.json `kujo_facility` (Chapter 5: M43 night clear, M44 night storm). Own frame, meters: x west to east, z south to north, y up, the floors at 0, the roof's underside at 4.2 m. A 25 x 20 m building; part 1 builds the south half: the lab (x 0 to 9), the decon corridor (x 9.15 to 15, z 3 to 6) filled by two gas cycle chambers side by side (the only floor way on, a console between them over the reach), the cage room (x 15.15 to 25). The plant room and the security office either side of the corridor and the north hall (z 11.15 to 20) are sealed floors where part 2's stub anchors stand (`STUB_ANCHOR_IDS`: security_office, sprinkler_valve, conveyor, loading_dock; the harbor link is part 2's). The galvanised trunk runs at 2.9 to 3.3 m from the roof stack's open inspection door (`vent_route`, M43's start) east over the lab and the corridor into the fan box in the cage room's west wall; its branch ends at an open grille over the bench's reagent shelf. Placeholder look until P6-016: eight cold tube lamps on chains (practicals the gem reads) and render only fills, no bake.
@@ -2705,7 +2721,7 @@ M43 plays the facility on a clear night, M44 in the storm. One night bake and pr
 | `src/world/region.ts`, `src/render/renderSystem.ts`, `src/world/regionRuntime.ts` | `BuiltRegion.reflectFloor`: the High SSR's and the cards' floor share, held in any weather with `wetFloor` off. Only a wettable surface under the SSR's roughness limit mirrors, so one room can be wet while the rest stay dry and steps stay dry by the weather. `RegionRuntime.gasNear` (a working chamber within 6 m of the rat). |
 | `src/render/bakeData.ts`, `probeData.ts`, `src/world/hazards/gasChamberView.ts` | `userData.noBakeHash`: a runtime view's render only light (the gas lamps join the root after the build's hash) stays out of both hashes. |
 | `src/audio/music.ts`, `placeholderMusic.ts`, `src/main.ts` | `REGION_BEDS.kujo_facility`, `REGION_TENSION` (a region's own track on the tension layer), `GAS_TENSION`, `MusicUpdate.gas`; the two placeholder stems on the 75 bpm grid. |
-| `src/missions/defs/KUJOLAB.ts` | A debug mission in the facility: a debug region plays no music, so this proves the bed and the gas layer until M43 exists. |
+| `src/missions/defs/M43.ts` | M43 proves the region's music (a debug region plays none): scenario kujo_look_music, the staff taken out. The debug mission KUJOLAB did this until P6-017. |
 | `src/data/ambience.json`, `src/data/grades.json` | `kujo_facility` entries. |
 | `src/data/bake/kujo_facility.night.bin`, `src/data/probes/kujo_facility.night.bin` | The night bake and probes. |
 | Scripts | `kujo_look.js` (`window.__kujoLook` picks clear, storm, high or music: the gem stations, the red lamps render only, the look in force, the sound, the flash on held frames, the schedule, the no flashing setting, 13 rat height shots); `audio_regions.js` (both variants). |

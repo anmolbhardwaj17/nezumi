@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { isFullBodyPortrait, portraitIdFor, portraitUrlFor } from './portraits';
+import { isFullBodyPortrait, portraitIdFor, portraitUrlFor, setPortraitVariants } from './portraits';
 
 const ROOT = path.resolve(__dirname, '../../..');
 const DIALOGUE_DIR = path.join(ROOT, 'src/data/dialogue');
@@ -55,6 +55,11 @@ describe('speaker portraits (P2-116)', () => {
 
   it('gives the humans their painted portraits', () => {
     expect(portraitUrlFor('night_cook', imageUrl)).toBe('assets/portraits/portrait_human_night_cook.webp');
+    setPortraitVariants({ tetsu: 'portrait_tetsu_caged', nobody: 'portrait_not_there' });
+    expect(portraitIdFor('tetsu')).toBe('portrait_tetsu_caged');
+    expect(portraitIdFor('nobody')).toBe(null);
+    setPortraitVariants(null);
+    expect(portraitIdFor('tetsu')).toBe('portrait_tetsu');
     expect(portraitIdFor('officer')).toBe('portrait_human_officer');
     expect(portraitIdFor('officer_bike')).toBe('portrait_human_officer');
     expect(portraitIdFor('drunk')).toBe('portrait_human_drunk_salaryman');

@@ -275,6 +275,8 @@ export const CAMERA = {
    * default pitch drive the camera into the ceiling and the rat is faded out with a floor tile filling the screen.
    */
   tightHide: { ceiling: 0.25, arm: 0.36, minArm: 0.3, goodArm: 0.34, tau: 0.08 },
+  /** P6-017: going down a pole with under `minArm` m free behind the rat (or `ahead` m below him), the yaw eases (`rate` rad/s) to the nearest side with `goodArm` m. */
+  poleSwing: { minArm: 0.3, goodArm: 0.6, rate: 4.5, ahead: 0.45 },
   /**
    * Rear up (P2-056, GAME.md "Rat anatomy"): the pivot rises to the reared rat's eyes (about 0.17 m), the orbit lifts and the
    * arm closes in a little, and the view tips down, so the camera sees the floor behind a 0.12 m obstacle the rat faces.
@@ -354,6 +356,8 @@ export interface CameraFrameInput {
    * (a rising arm would hit the lintel), so the camera backs straight out of the slot.
    */
   squeeze?: number;
+  /** P6-017: climbing down a pole (`CAMERA.poleSwing`). */
+  poleDown?: boolean;
   /** 0 to 1: the rat is tucked into a hide spot. The arm closes in on the spot (a short framing, not a cutscene shot). */
   hide?: number;
   /** Horizontal position of the nearest human while hiding: the arm swings to the side away from him so the camera never sits against his leg. */
@@ -651,6 +655,8 @@ export class CameraRig {
   /** Jump headroom (CAMERA.apexBack) in use: the slide back (m) and the extra lens (deg). */
   private apexS = 0;
   private apexFovS = 0;
+  /** P6-017: the yaw the pole swing is easing to (`CAMERA.poleSwing`), null when none. */
+  private poleYaw: number | null = null;
   /** Wall hugging framing: the yaw the camera is turning to (null when none, see `wallSwing`). */
   private swingTo: number | null = null;
   /** P2-180: the swing in progress is the back to a wall swing of a still rat (dropped on move input). */
@@ -1922,6 +1928,43 @@ export class CameraRig {
         this.yaw = bestYaw;
       }
     }
+    // P6-017 (CAMERA.poleSwing): going down a pole with no room behind the rat (M43's hose, a rack's end 3 cm at his back): the arm collapsed
+    // onto him and the hose filled the frame. The yaw eases round to the nearest side with room; the stick stays latched at the grab.
+    if (input.poleDown && !this.shot && !peeking) {
+      const pc = CAMERA.poleSwing;
+      // Also judged `ahead` m lower: a slide down a pole passes a blocked stretch faster than the swing turns.
+      const arm = (y: number): number => {
+        // The small sphere: on a pole by a wall the pivot is closer to it than the arm's own probe, which would read 0 every way.
+        const here = this.clearLength(y, 0, pc.goodArm, CAMERA.tight.radius);
+        const py = this.pivot.y;
+        this.pivot.y = py - pc.ahead;
+        const low = this.clearLength(y, 0, pc.goodArm, CAMERA.tight.radius);
+        this.pivot.y = py;
+        return Math.min(here, low);
+      };
+      if (this.poleYaw === null && arm(this.yaw) < pc.minArm) {
+        let bestLen = -1;
+        let bestYaw = this.yaw;
+        for (let k = 1; k <= 8 && bestLen < pc.goodArm; k++) {
+          for (const sgn of [1, -1]) {
+            const y = wrapAngle(this.yaw + (sgn * k * Math.PI) / 8);
+            const len = arm(y);
+            if (len > bestLen + 1e-4) {
+              bestLen = len;
+              bestYaw = y;
+            }
+            if (bestLen >= pc.goodArm) break;
+          }
+        }
+        // Nothing better (the pole's foot under the pivot, a floor in the way): leave the yaw to the player.
+        if (bestLen >= pc.minArm) this.poleYaw = bestYaw;
+      }
+      if (this.poleYaw !== null) {
+        const d = wrapAngle(this.poleYaw - this.yaw);
+        this.yaw = wrapAngle(this.yaw + Math.sign(d) * Math.min(Math.abs(d), pc.rate * step));
+        if (Math.abs(d) < 0.02) this.poleYaw = null;
+      }
+    } else this.poleYaw = null;
     // Squeeze swing (CAMERA.squeezeSwing): in a squeeze gap the yaw turns to where the arm has room along the gap.
     if (!this.shot && !guided && !tube && (input.squeeze ?? 0) > CAMERA.squeezeSwing.from) this.squeezeSwing(step, input.facing);
     else this.squeezeTo = null;

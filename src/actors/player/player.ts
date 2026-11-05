@@ -2577,7 +2577,9 @@ export class PlayerSystem {
         break;
       }
       case 'climb_bottom':
+        // P6-017: he is still facing the pole: a stick away turns him through it, and that first step took it again.
         this.climbing = null;
+        this.climbLock = 0.6;
         break;
       case 'climb_jump': {
         // P2-062: out along the rat's back (the wall's normal, or straight out from a pole's axis), turned away from it and
@@ -4734,6 +4736,13 @@ export class PlayerSystem {
   }
 
   /** What the follow camera frames this frame (the squeeze and hide framing, a guard to keep the hide view away from). */
+  /** P6-017: climbing down a pole (the stick back in the climb's latched frame, or the sneak slide): `CAMERA.poleSwing`. */
+  private poleGoingDown(): boolean {
+    const cl = this.climbing;
+    if (this.mode !== 'climb' || !cl?.pole) return false;
+    return this.input.down('sneak') || climbStickAxes(this.input.axis('move'), cl.stick).up < -0.15;
+  }
+
   private cameraInput(feetIn: THREE.Vector3, dt = 0): CameraFrameInput {
     // P2-151: hanging from a ledge the camera frames the body down the face, not the feet at the top.
     const hw = this.hangCam * this.model.params.scale;
@@ -4834,7 +4843,7 @@ export class PlayerSystem {
         if (floats(bedDepth(ws, down ? ws + 0.01 - down.toi : null))) water = ws;
       }
     }
-    return { feet: camFeet, sneak: this.sneaking, sprint: this.sprinting, squeeze: this.flatten, hide: this.tuck, rear: this.rear.up ? 1 : 0, ...(this.mode === 'swim' ? { swim: true } : {}), ...(water !== null ? { water } : {}), ...(sw ? { line: true } : {}), ...(follower ? { follower } : {}), ...(foe ? { foe } : {}), ...(boss ? { boss } : {}), motion, follow: settings.camera.follow, facing: this.facing, tail, guide, ...(guideFrame ? { guideFrame } : {}), ...(tube || this.noseBack <= 0 ? {} : { bodyBack: this.noseBack }), ...(tube ? { tube } : {}), ...(avoid ? { avoid } : {}), ...(frame ? { frame, people } : {}), ...(rest ? { hideRest: rest } : {}) };
+    return { feet: camFeet, sneak: this.sneaking, sprint: this.sprinting, squeeze: this.flatten, hide: this.tuck, rear: this.rear.up ? 1 : 0, poleDown: this.poleGoingDown(), ...(this.mode === 'swim' ? { swim: true } : {}), ...(water !== null ? { water } : {}), ...(sw ? { line: true } : {}), ...(follower ? { follower } : {}), ...(foe ? { foe } : {}), ...(boss ? { boss } : {}), motion, follow: settings.camera.follow, facing: this.facing, tail, guide, ...(guideFrame ? { guideFrame } : {}), ...(tube || this.noseBack <= 0 ? {} : { bodyBack: this.noseBack }), ...(tube ? { tube } : {}), ...(avoid ? { avoid } : {}), ...(frame ? { frame, people } : {}), ...(rest ? { hideRest: rest } : {}) };
   }
 
   /** P4-055: the threat the hide peek frames (`ctx.threats`, within `PEEK.range`; an alerted one at half its distance), or null. */

@@ -6,8 +6,8 @@
 //   "Coming soon" and a press would start nothing) (shot den_hub_ch5_m41). The Chapter 5 start card: Chapter 5, 溝の誓い, Oath of the Gutter (shot den_hub_ch5_card).
 // - With M41 (and the held back M42) done: the den is raided (den().look.raided, the dressing up, Tetsu not in the clan),
 //   Ginko's CH5_100 "Gas on the walls" plays; at Tetsu's empty mat there is no Talk to Tetsu (shot den_hub_ch5_raided), the
-//   knocked over bowls by Obaa Miso's stove (shot den_hub_ch5_bowls); the next job is M43 Kujo Facility (shot
-//   den_hub_ch5_m43); Obaa Miso's shop opens with her broken bowls line, lists the gold aviators and the pantry sells the
+//   knocked over bowls by Obaa Miso's stove (shot den_hub_ch5_bowls); the next job is M43 Kujo Facility, built with a live
+//   Start (P6-017) (shot den_hub_ch5_m43); Obaa Miso's shop opens with her broken bowls line, lists the gold aviators and the pantry sells the
 //   miso dab (shot den_hub_ch5_shop).
 // - With the ending flag (ch5_ending) the den is clean again, Tetsu is back on his mat and Ginko wears his haori (shot
 //   den_hub_ch5_ginko_haori, her card's two-shot; den_hub_ch5_ginko_haori_close). Still close looks at the dressing:
@@ -190,6 +190,7 @@ try {
   // The next job: M43.
   const b43 = den().next;
   if (b43.id !== 'M43') return fail(`after M41 the next job is ${b43.id}, expected M43 (held back M42 never shows)`);
+  if (!b43.built) return fail('M43 is not built in the story flow (P6-017: its card starts it)');
   const c43 = await openCard();
   const e43 = checkCard(c43, b43, 'Kujo Facility', 'Karasu counted the white vans', 'Cold light, cameras, staff who see well.');
   if (e43) return fail(e43);

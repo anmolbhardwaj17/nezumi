@@ -78,6 +78,10 @@ import { M35_MISSION } from '../defs/M35';
 import { M38_MISSION } from '../defs/M38';
 import { M40_MISSION } from '../defs/M40';
 import { M41_MISSION } from '../defs/M41';
+import { M43_MISSION } from '../defs/M43';
+import { kujoFacility } from '../../world/regions/kujo_facility/index';
+import { KUJO_ANCHORS } from '../../world/regions/kujo_facility/layout';
+import { branchToShelfEnd } from './m43Routes';
 import { gapCheese, northCheese, westCheese } from './m40Routes';
 import { ledgeCheese, tankCheese, topsCheese } from './m38Routes';
 
@@ -122,6 +126,8 @@ beforeAll(async () => {
   regions['back_alley_past'] = { built: await backAlley.build(q, { time: 'day', weather: 'rain', era: 'past' }), anchors: { ...BACK_ALLEY_ANCHORS, ...BACK_ALLEY_PAST_ANCHORS } };
   // P4-028: M23's shrine at night in the fog.
   regions['inari_shrine'] = { built: await inariShrine.build(q, { time: 'night', weather: 'fog', era: 'present' }), anchors: SHRINE_ANCHORS };
+  // P6-017: M43's Kujo facility at night.
+  regions['kujo_facility'] = { built: await kujoFacility.build(q, { time: 'night', weather: 'clear', era: 'present' }), anchors: KUJO_ANCHORS };
   // P4-030: M26's sento at night.
   regions['sento'] = { built: await sento.build(q, { time: 'night', weather: 'clear', era: 'present' }), anchors: SENTO_ANCHORS };
   // P4-032: M28's den on the flood night (thirty years ago) with the flood boards its script lays at the start.
@@ -394,6 +400,14 @@ const ROUTES: Record<string, Record<string, CheeseRoute>> = {
     // On the storm drains' east ledge at its north end, a few steps north of the outflow pipe's mouth (sento_outflow).
     cheese_ledge: { region: 'storm_drains', start: 'sento_outflow', steps: () => [...ledgeCheese().slice(0, -1), onto(at(M38_MISSION, 'cheese_ledge'), 8)] },
   },
+  M43: {
+    // At the reagent shelf's west end: off the branch onto the shelf (route B's drop), west along its top, away from the bench.
+    cheese_shelf: { region: 'kujo_facility', start: 'a_branch', steps: () => [...branchToShelfEnd(), onto(at(M43_MISSION, 'cheese_shelf'), 10)] },
+    // On the fan box's south corner over the cage room's door (route A: through the wall on the duct, south instead of north).
+    cheese_fan: { region: 'kujo_facility', start: 'a_fan_box', steps: () => [goto([16.15, 4.4], { tol: 0.08, timeout: 8 }), onto(at(M43_MISSION, 'cheese_fan'), 8)] },
+    // Behind the feed sacks in the cage room's north west corner, under the monitor bank: along the west wall from the door.
+    cheese_sacks: { region: 'kujo_facility', start: 'cage_room', steps: () => [goto([15.5, 6.2], { tol: 0.1, timeout: 8 }), goto([15.45, 8.9], { tol: 0.1, timeout: 8 }), onto(at(M43_MISSION, 'cheese_sacks'), 8)] },
+  },
   M41: {
     // Behind Tetsu's mat by the south wall: from the start on the mat, off its south west corner.
     cheese_mat: { region: 'den', start: 'tetsu_mat', steps: () => [goto([3.12, 1.62], { tol: 0.08, timeout: 10 }), onto(at(M41_MISSION, 'cheese_mat'), 10)] },
@@ -529,7 +543,7 @@ const ROUTES: Record<string, Record<string, CheeseRoute>> = {
 /** P3-035: on the corridor's carton stack (pachinko route A's step down off the rack under the cable line's end). */
 const onStack = (w: World): boolean => grounded(w) && Math.abs(y(w) - 0.9) < 0.04;
 
-const MISSIONS = [M01_MISSION, M02_MISSION, M04_MISSION, M05_MISSION, M07_MISSION, M09_MISSION, M10_MISSION, M11_MISSION, M16_MISSION, M17_MISSION, M18_MISSION, M20_MISSION, M22_MISSION, M23_MISSION, M24_MISSION, M26_MISSION, M27_MISSION, M28_MISSION, M30_MISSION, M31_MISSION, M33_MISSION, M35_MISSION, M38_MISSION, M40_MISSION, M41_MISSION];
+const MISSIONS = [M01_MISSION, M02_MISSION, M04_MISSION, M05_MISSION, M07_MISSION, M09_MISSION, M10_MISSION, M11_MISSION, M16_MISSION, M17_MISSION, M18_MISSION, M20_MISSION, M22_MISSION, M23_MISSION, M24_MISSION, M26_MISSION, M27_MISSION, M28_MISSION, M30_MISSION, M31_MISSION, M33_MISSION, M35_MISSION, M38_MISSION, M40_MISSION, M41_MISSION, M43_MISSION];
 /** P3-031: a mission's own variant of a region, when it is not the one built under the region's id (M16's dusk alley). */
 const BUILD_OF: Record<string, Record<string, string>> = { M27: { back_alley: 'back_alley_dusk', rooftops: 'rooftops_all' }, M30: { rooftops: 'rooftops_all' }, M16: { back_alley: 'back_alley_dusk' }, M24: { ramen_kitchen: 'ramen_kitchen_past', back_alley: 'back_alley_past' }, M28: { den: 'den_past_m28' } };
 

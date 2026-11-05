@@ -1,6 +1,6 @@
 // P6-016 Kujo facility look and sound pass, part 1 (M43 night clear, M44 night storm). Page side (an async function body),
 // lockstep. `window.__kujoLook` picks the part: 'clear' (Medium), 'storm' (Medium), 'high' (High: the wet floor's SSR), 'music'
-// (the debug mission KUJOLAB: a debug region plays no music).
+// (M43: a debug region plays no music).
 // clear and storm:
 // 1. The light gem at the stealth stations (`region('lightAt')` over held phases), logged `gem <kind> <station> <value>`:
 //    FAILS when a hidden station peaks at 0.15 or more, a lit one dips to 0.35 or less, or a dim one leaves 0.15 to 0.35.

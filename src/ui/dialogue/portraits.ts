@@ -17,12 +17,20 @@ export const PORTRAIT_ALIASES: Readonly<Record<string, ImageId>> = {
   white_cat: 'portrait_shiro',
 };
 
+/** P6-017: the running mission's portrait variants (`MissionDef.portraits`), null with none. */
+let portraitVariants: Readonly<Record<string, string>> | null = null;
+export const setPortraitVariants = (map: Readonly<Record<string, string>> | null): void => {
+  portraitVariants = map;
+};
+
 /**
  * The portrait image id a dialogue speaker shows in the subtitle box, or null when there is none registered. Rats and the
  * cast use `portrait_<speaker>`, humans `portrait_human_<speaker>` (the night cook is `portrait_human_night_cook`). The id
  * may still have no delivered file: the subtitle box then shows no portrait box at all (never a letter).
  */
 export function portraitIdFor(speaker: string): ImageId | null {
+  const variant = portraitVariants?.[speaker];
+  if (variant && IMAGE_IDS.has(variant)) return variant as ImageId;
   const alias = PORTRAIT_ALIASES[speaker];
   if (alias) return alias;
   for (const id of [`portrait_${speaker}`, `portrait_human_${speaker}`]) if (IMAGE_IDS.has(id)) return id as ImageId;

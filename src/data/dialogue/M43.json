@@ -26,6 +26,7 @@
         {
           "id": "M43_010",
           "speaker": "karasu",
+          "away": "unseen",
           "text": "I followed the white vans. Three nights. All to one place.",
           "emotion": "sly",
           "trigger": "start",
@@ -44,6 +45,7 @@
         {
           "id": "M43_030",
           "speaker": "karasu",
+          "away": "unseen",
           "text": "A grey house by the harbor. Cold light. Cages in the back. Your old rat is inside.",
           "emotion": "sly",
           "trigger": "start",
@@ -62,6 +64,7 @@
         {
           "id": "M43_050",
           "speaker": "karasu",
+          "away": "unseen",
           "text": "Something shiny. Later. Take the vent.",
           "emotion": "sly",
           "trigger": "start",
@@ -421,8 +424,8 @@
     }
   },
   "cast": {
-    "karasu": "in person on the pipe at the vent mouth for the opening briefing only (a perched NPC, he never barks)",
-    "tetsu": "in person in his cage in the cage room, behind bars; he does not move",
+    "karasu": "in person on the duct at the vent mouth for the opening briefing only (MissionDef.cast, he never barks); a rat who walks on hears him down the duct",
+    "tetsu": "in person in his cage on the table in the cage room (MissionDef.cast from the chambers on), behind bars; he does not move",
     "kujo_staff": "hazmat staff in the facility; barks only, muffled by the filter masks"
   },
   "barks": [

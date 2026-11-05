@@ -498,6 +498,8 @@ export const TWO_SHOT = {
 
 export interface TwoShotOpts {
   aspect: number;
+  /** P6-017: the pair stands on different floors (Tetsu's cage on its table): aim halfway between them, not at the higher floor. */
+  midFloor?: boolean;
   /** Where the pair's middle sits across the screen (0.5 centre). */
   screenX?: number;
   /** Camera distance to the side of the pair (m). */
@@ -526,7 +528,7 @@ export function twoShotPoses(haru: readonly number[], npc: readonly number[], o:
   uz /= len;
   const mx = (hx + nx) / 2;
   const mz = (hz + nz) / 2;
-  const floor = Math.max(hy, ny);
+  const floor = o.midFloor ? (hy + ny) / 2 : Math.max(hy, ny);
   const tanHalf = Math.tan(((TWO_SHOT.fov / 2) * Math.PI) / 180);
   const sideM = o.side ?? TWO_SHOT.side;
   // How far back along the line toward Haru the camera stands (0: level with the pair's middle).

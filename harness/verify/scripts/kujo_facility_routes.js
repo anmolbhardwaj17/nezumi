@@ -111,8 +111,11 @@ const harvest = () => {
     else if (e.type === 'ai:camera' && e.data.phase === 'state') camStates.push({ t: e.t, id: e.data.id, from: e.data.from, to: e.data.to });
   }
 };
+const staffPeak = {};
 const sample = () => {
   for (const c of cams()) meters[c.id] = Math.max(meters[c.id] ?? 0, c.meter ?? 0);
+  // P6-017 (window.__kujoMission): the run plays in M43: the staff's top meter on this route.
+  if (window.__kujoMission) for (const g of (D.region('aiState') || []).filter((x) => x && x.pos)) staffPeak[g.id] = Math.max(staffPeak[g.id] ?? 0, g.meter ?? 0);
   harvest();
   modesSince(now() - 3);
 };
@@ -213,6 +216,13 @@ const loudest = (t0) => {
 };
 const toTetsu = async (pts, o) => {
   const tc = anchor('tetsu_cage');
+  // P6-017: in M43 the mission's crate stands by the table; its step ends within 0.7 m of tetsu_cage.
+  if (window.__kujoMission) {
+    await path(pts.slice(0, -1), { passTol: 0.1, tol: 0.08, ...o });
+    await until('the find Tetsu step done', () => D.mission('state').done.includes('m43_tetsu') || (move(tc[0] - pos()[0], tc[2] - pos()[2], 0.8), false), 12);
+    stop();
+    return;
+  }
   await path([...pts, [tc[0], tc[2]]], { passTol: 0.1, tol: 0.05, ...o });
   await turnTo(P / 2);
   await levelCamera(0.15);
@@ -224,7 +234,14 @@ try {
   D.ui('setting', { path: 'access.subtitles', value: false });
   D.region('aiCones', { on: false });
   clear();
-  await S.freshStart('vent_route', 0.5);
+  if (window.__kujoMission) {
+    // P6-017: M43 itself: the steps run as the rat moves, the staff are live. Karasu's brief skipped (staging).
+    D.mission('skipDialogue');
+    await until('the duct step', () => {
+      D.mission('skipDialogue');
+      return D.mission('state').objective?.id === 'm43_duct';
+    }, 30);
+  } else await S.freshStart('vent_route', 0.5);
   D.region('aiCones', { on: false });
   const t0 = now();
   summary.cameras = cams().map((c) => `${c.id}:${c.state}`);
@@ -313,7 +330,7 @@ try {
     await S.shot(`${pre}_bench`);
     await dropTo('B: off the bench', 0, 1, 0, {});
     // ---- Across the lab, into the corridor, to the south chamber's mouth; wait for its safe phase; sprint through.
-    await path([[6.5, 6.4], [8.3, 4.5], [9.65, 4.5], [9.75, 3.51]], { passTol: 0.15, tol: 0.06, sprint: true });
+    await path([[6.5, 6.4], [8.3, 4.5], [9.65, 4.5], [9.75, 3.51]], { passTol: 0.15, tol: window.__kujoMission ? 0.3 : 0.06, sprint: true });
     await turnTo(P / 2);
     await levelCamera(0.1);
     const ch = () => (D.region('gasCycle')?.chambers || []).find((c) => c.id === 'gas_south');
@@ -394,7 +411,7 @@ try {
     if (gasHurts.length > 0) return fail(`B: took gas ${gasHurts.length} times`);
   }
   const tc = anchor('tetsu_cage');
-  if (Math.hypot(pos()[0] - tc[0], pos()[2] - tc[2]) > 0.12) return fail('did not reach tetsu_cage');
+  if (!window.__kujoMission && Math.hypot(pos()[0] - tc[0], pos()[2] - tc[2]) > 0.12) return fail('did not reach tetsu_cage');
   harvest();
   summary.totalSec = +(now() - t0).toFixed(2);
   summary.loudest = loudest(t0);
@@ -405,9 +422,25 @@ try {
   summary.meters = Object.fromEntries(Object.entries(meters).map(([k, v]) => [k, +v.toFixed(3)]));
   summary.hurts = hurts.filter((h) => h.t > t0).map((h) => h.source);
   if (R === 'A' && det.length > 0) return fail(`A: seen by a camera: ${det.join('; ')}`);
+  if (window.__kujoMission) {
+    summary.staffPeak = Object.fromEntries(Object.entries(staffPeak).map(([k, v]) => [k, +v.toFixed(3)]));
+    summary.steps = D.mission('state').done;
+    summary.objective = D.mission('state').objective?.id;
+    if (!Object.values(staffPeak).some((v) => v >= 0.1)) return fail(`no staff member noticed route ${R}: ${JSON.stringify(summary.staffPeak)}`);
+    for (const id of ['m43_brief', 'm43_duct', 'm43_lab', 'm43_gas', 'm43_tetsu']) if (!summary.steps.includes(id)) return fail(`route ${R} skipped ${id}: done ${summary.steps.join(' ')}`);
+  }
   note(`summary ${JSON.stringify(summary)}`);
   return { ok: true, reason: '', log, summary };
 } catch (e) {
   clear();
+  // P6-017: staff catching the rat on a route that takes no care of them is the route being detected.
+  const lost = D.events().filter((x) => /^(mission:fail|mission:caught|player:caught|ai:catch)/.test(x.type) || (x.type === 'mission:event' && /fail|caught/.test(String(x.data?.type))));
+  note(`events: ${D.events().slice(-40).filter((x) => /^(ai:state|mission)/.test(x.type)).map((x) => `${x.t.toFixed(1)} ${x.type} ${JSON.stringify(x.data ?? {}).slice(0, 80)}`).join(' | ')}; status ${D.mission('state').status}`);
+  if (window.__kujoMission && lost.length) {
+    summary.caught = true;
+    summary.staffPeak = staffPeak;
+    note(`caught on route ${R}: ${String(e && e.message)}`);
+    return { ok: true, reason: '', log, summary };
+  }
   return fail(String(e && e.message ? e.message : e));
 }

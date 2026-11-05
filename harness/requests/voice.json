@@ -20695,6 +20695,46 @@
       "direction": "dry, patient, a struggle tip over the handler link",
       "mission": "M11",
       "updated": "2026-11-05T19:06:11.357Z"
+    },
+    {
+      "id": "vo_M43_tip_m43_duct",
+      "speaker": "ginko",
+      "text": "Stay on top of the duct and do not rush. The lab is three metres down.",
+      "direction": "step tip after two catches, dry, off screen",
+      "mission": "M43",
+      "updated": "2026-11-05T20:40:08.494Z"
+    },
+    {
+      "id": "vo_M43_tip_m43_lab",
+      "speaker": "ginko",
+      "text": "Down through the lab is quick but watched. The duct is slow and safe. Pick one.",
+      "direction": "step tip after two catches, dry, off screen",
+      "mission": "M43",
+      "updated": "2026-11-05T20:40:08.533Z"
+    },
+    {
+      "id": "vo_M43_tip_m43_gas",
+      "speaker": "ginko",
+      "text": "The lamp is a clock. Wait for dark, count four, and be out before the red.",
+      "direction": "step tip after two catches, dry, off screen",
+      "mission": "M43",
+      "updated": "2026-11-05T20:40:08.571Z"
+    },
+    {
+      "id": "vo_M43_tip_m43_tetsu",
+      "speaker": "ginko",
+      "text": "They hear nothing and see everything. Stay behind their backs, not their ears.",
+      "direction": "step tip after two catches, dry, off screen",
+      "mission": "M43",
+      "updated": "2026-11-05T20:40:08.608Z"
+    },
+    {
+      "id": "vo_M43_tip_m43_bars",
+      "speaker": "ginko",
+      "text": "The crate is your step. Up onto it, up onto the table, then close to the bars.",
+      "direction": "step tip after two catches, dry, off screen",
+      "mission": "M43",
+      "updated": "2026-11-05T20:40:08.646Z"
     }
   ]
 }

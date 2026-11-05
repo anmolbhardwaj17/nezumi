@@ -49,6 +49,9 @@ export const TALK_SHOT = {
   minBalance: 0.6,
   /** With drawn bodies the hub's candidates are tried again this many times further out (side distance factors). */
   wider: [1.6, 2.2] as const,
+  /** P6-017: a pair on floors further apart than this (m) is framed from halfway up, from further out (`gapWider`) so both fit the band. */
+  floorGap: 0.25,
+  gapWider: [2.8, 3.4] as const,
   /**
    * Other speaking rats within this (m) of the pair's middle (Kobu, pups, a second clan rat) are kept out from under the
    * subtitles and from in front of the pair (`othersClear`): M16's Kobu stood between the lens and the pair, under the box.
@@ -144,6 +147,8 @@ export interface TalkLine {
   /** Off screen by design (handler, radio...): never framed. */
   offscreen?: unknown;
   line?: string | null;
+  /** P6-017: the talk's own `frame`: who the two-shot frames while Haru opens it. */
+  frame?: string | null;
 }
 
 /** Pure: whether a line asks for a new two-shot (a speaker other than the player, said in person in a talk objective). */
@@ -158,10 +163,13 @@ export function talkShotEnds(o: { talk: boolean; from: Vec3Tuple; feet: Vec3Tupl
 }
 
 /** The two-shot options for a pair (the side distance grows with the pair's distance). */
-export function talkShotOpts(haru: Vec3Tuple, npc: Vec3Tuple, aspect: number): { aspect: number; side: number } {
+export function talkShotOpts(haru: Vec3Tuple, npc: Vec3Tuple, aspect: number): { aspect: number; side: number; midFloor?: boolean } {
   const d = Math.hypot(npc[0] - haru[0], npc[2] - haru[2]);
-  return { aspect, side: TALK_SHOT.side * Math.max(1, d / TALK_SHOT.pair) };
+  return { aspect, side: TALK_SHOT.side * Math.max(1, d / TALK_SHOT.pair), ...(floorGap(haru, npc) ? { midFloor: true } : {}) };
 }
+
+/** P6-017: the pair stands on floors more than `TALK_SHOT.floorGap` m apart (Tetsu's cage on its table over Haru on the floor). */
+const floorGap = (haru: Vec3Tuple, npc: Vec3Tuple): boolean => Math.abs(haru[1] - npc[1]) > TALK_SHOT.floorGap;
 
 /** The drawn bodies of the pair as world points (attempt 2), or null to measure the old fixed box along the pair. */
 export interface PairBodies {
@@ -328,7 +336,7 @@ export function chooseTalkShot(haru: Vec3Tuple, npc: Vec3Tuple, aspect: number, 
   const opts = talkShotOpts(haru, npc, aspect);
   talkShotDebug.why = {};
   // Attempt 2: a drawn body with its tail is longer than the old box, so wider candidates follow the hub's.
-  const params = [opts.side, ...(bodies ? TALK_SHOT.wider.map((k) => opts.side * k) : [])].flatMap((side) => twoShotParams({ ...opts, side }));
+  const params = [opts.side, ...(bodies ? TALK_SHOT.wider.map((k) => opts.side * k) : []), ...(bodies && opts.midFloor ? TALK_SHOT.gapWider.map((k) => opts.side * k) : [])].flatMap((side) => twoShotParams({ ...opts, side }));
   const ok: Array<{ pose: ShotPose; index: number; balance: number; score: number }> = [];
   for (let i = 0; i < params.length; i++) {
     const pose = twoShotPose(haru, npc, params[i]!);
@@ -422,6 +430,10 @@ export class TalkShot {
     // Attempt 3: the followers stop now, before a cut on this line measures them.
     this.talking = true;
     this.setHold(true);
+    if (!wantsTwoShot(l) && !this.cut && l.frame) {
+      // P6-017: a talk Haru opens (`TalkNode.frame`): his first line is framed with who he speaks to.
+      return this.onLine({ ...l, speaker: l.frame, players: [], frame: null });
+    }
     if (!wantsTwoShot(l)) {
       // Haru's own line (or an off screen voice): the shot of the last speaker stays.
       if (this.cut) this.log.push({ line: l.line ?? null, speaker: l.speaker, framed: this.cut.speaker, inBand: this.inBand(this.cut.pose, this.cut.at, this.cut.speaker) });

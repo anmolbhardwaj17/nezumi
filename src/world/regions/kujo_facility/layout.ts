@@ -287,6 +287,21 @@ export const KUJO_ANCHORS: Record<string, Anchor> = {
   b_r2b: A(20.95, RACK_TOP, R2_Z, HALF_PI, 0.2),
   b_hose: A(23.95, RACK_TOP, R2_Z, HALF_PI, 0.2),
   b_hose_foot: A(24.03, 0, 3.15, 0, 0.15),
+  /** On the table top north of Tetsu's cage, at its bars (M43: Haru's spot for Tetsu's talk), facing the cage. */
+  tetsu_bars: A(24.26, TETSU_TABLE.top, 4.82, Math.PI, 0.15),
+  /** The trunk's top at the branch (M43: both routes pass it; a restart on the duct). */
+  a_branch: A(BRANCH_X, TRUNK.top, TRUNK_Z, HALF_PI, 0.2),
+  // M43's staff lanes (P6-017). The lab pair: north along the cabinets (z 9.6: too far north to see the chamber mouths through the
+  // corridor opening), the other by the hood on the west side (north south, it never faces the corridor). The cage room pair:
+  // the main aisle's middle and the north aisle.
+  staff_lab_w: A(3.2, 0, 9.6, -HALF_PI),
+  staff_lab_e: A(7.4, 0, 9.6, HALF_PI),
+  staff_hood_s: A(2.5, 0, 1.7, Math.PI),
+  staff_hood_n: A(2.5, 0, 7.0, 0),
+  staff_aisle_w: A(18.2, 0, 4.5, -HALF_PI),
+  staff_aisle_e: A(22.8, 0, 4.5, HALF_PI),
+  staff_north_w: A(16.6, 0, 8.6, -HALF_PI),
+  staff_north_e: A(23.2, 0, 8.6, HALF_PI),
 };
 
 // ---- Traversal routes (GAME.md "Traversal routes in every region") --------------------------------------------------------

@@ -809,7 +809,8 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   pb.tube('rubber', 0x2c6a3a, [[HOSE.x, HOSE.top, HOSE.z], [HOSE.x + 0.02, HOSE.top + 0.05, HOSE.z], [HOSE.x + 0.12, HOSE.top + 0.04, HOSE.z + 0.08], [CAGES.x1 - 0.12, reelY + 0.13, reelZ - 0.05], [CAGES.x1 - 0.1, reelY + 0.1, reelZ]], HOSE.r, undefined, 8, 24);
   for (let k = 0; k < 3; k++) pb.torus('rubber', 0x2c6a3a, 0.16 - k * 0.012, HOSE.r, { at: [HOSE.x + 0.36, HOSE.r + k * HOSE.r * 1.9, HOSE.z + 0.02], rot: [Math.PI / 2, 0, 0] }, 8, 28);
   pcyl('f', 'metal', 0x9a8a50, [HOSE.x, 0.0, HOSE.z], [HOSE.x, 0.03, HOSE.z], HOSE.r + 0.004, 10);
-  cylCol([HOSE.x, 0, HOSE.z], [HOSE.x, HOSE.top, HOSE.z], HOSE.r, 'wash_hose', 'cloth');
+  // P6-017: thinner than the drawn hose: the rat (6 cm wide) comes off its foot beside the rack's end, in a 5.9 cm gap to the hose.
+  cylCol([HOSE.x, 0, HOSE.z], [HOSE.x, HOSE.top, HOSE.z], 0.006, 'wash_hose', 'cloth');
   // Tetsu's table (steel, legs and a lower shelf) and his cage on it (the Kujo field cage), a lock and a red tag.
   box([TETSU_TABLE.x0, TETSU_TABLE.top - 0.03, TETSU_TABLE.z0], [TETSU_TABLE.x1, TETSU_TABLE.top, TETSU_TABLE.z1], kit.surface({ color: 0xb4bcc0, roughness: 0.35, metalness: 0.55 }), 'tetsu_table', 'metal');
   for (const [x, z] of [[TETSU_TABLE.x0 + 0.03, TETSU_TABLE.z0 + 0.03], [TETSU_TABLE.x1 - 0.03, TETSU_TABLE.z0 + 0.03], [TETSU_TABLE.x0 + 0.03, TETSU_TABLE.z1 - 0.03], [TETSU_TABLE.x1 - 0.03, TETSU_TABLE.z1 - 0.03]] as const) {
@@ -1095,7 +1096,10 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   }
 
   // ---- Cameras (actors), anchors (the cameras' lens points too), camera poses, the coverage snapshot.
-  const actors: ActorSpawn[] = KUJO_CAMERAS.map((c) => ({ kind: 'camera', id: c.id, at: c.id, cable: { side: c.side, run: c.run }, phase: c.phase, sweepDeg: c.sweepDeg, shadows: false }));
+  // P6-017: `lightFloor`: the room's cold light reads dim on the gem (0.3) but a camera here sees a rat on the white floor: at the
+  // default floor a walking rat filled 0.2/s and no camera ever went alert; at 0.45 a sweep passing over a rat leaves it suspicious
+  // and a rat that stays is tracked to the alert (the koban's dim corridor camera, P5-017, needs the same).
+  const actors: ActorSpawn[] = KUJO_CAMERAS.map((c) => ({ kind: 'camera', id: c.id, at: c.id, cable: { side: c.side, run: c.run }, phase: c.phase, sweepDeg: c.sweepDeg, shadows: false, overrides: { lightFloor: 0.45 } }));
   const anchors: BuiltRegion['anchors'] = {};
   for (const [name, a] of Object.entries(KUJO_ANCHORS)) anchors[name] = { pos: new THREE.Vector3(...a.pos), yaw: a.yaw, ...(a.pitch !== undefined ? { pitch: a.pitch } : {}) };
   for (const c of KUJO_CAMERAS) anchors[c.id] = { pos: new THREE.Vector3(...c.lens), yaw: c.yaw };

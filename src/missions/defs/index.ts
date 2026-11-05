@@ -32,11 +32,11 @@ import { M35_MISSION } from './M35';
 import { M38_MISSION } from './M38';
 import { M40_MISSION } from './M40';
 import { M41_MISSION } from './M41';
+import { M43_MISSION } from './M43';
 import { SHIELDLAB_MISSION } from './SHIELDLAB';
 import { SHIROLAB_MISSION } from './SHIROLAB';
 import { CATLURELAB_MISSION } from './CATLURELAB';
 import { ALLYLAB_MISSION } from './ALLYLAB';
-import { KUJOLAB_MISSION } from './KUJOLAB';
 import { TEST_MISSION } from './TEST';
 
 /**
@@ -55,7 +55,6 @@ export const MISSION_DEFS: Record<string, MissionDef> = {
   [SHIROLAB_MISSION.id]: SHIROLAB_MISSION,
   [CATLURELAB_MISSION.id]: CATLURELAB_MISSION,
   [ALLYLAB_MISSION.id]: ALLYLAB_MISSION,
-  [KUJOLAB_MISSION.id]: KUJOLAB_MISSION,
   [HEISTLAB_MISSION.id]: HEISTLAB_MISSION,
   [M01_MISSION.id]: M01_MISSION,
   [M02_MISSION.id]: M02_MISSION,
@@ -82,6 +81,7 @@ export const MISSION_DEFS: Record<string, MissionDef> = {
   [M38_MISSION.id]: M38_MISSION,
   [M40_MISSION.id]: M40_MISSION,
   [M41_MISSION.id]: M41_MISSION,
+  [M43_MISSION.id]: M43_MISSION,
 };
 
 export const getMissionDef = (id: string): MissionDef | undefined => MISSION_DEFS[id];

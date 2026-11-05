@@ -169,6 +169,11 @@ export interface MissionDef {
    * footing a full jump, which the bulky scroll forbids; by Chapter 5 Haru knows the short way up.
    */
   connectorTrip?: 'full' | 'short';
+  /**
+   * P6-017: a speaker's portrait for this mission when it is not their usual one (M43: Tetsu in the cage shows
+   * `portrait_tetsu_caged`). Speaker id to image id.
+   */
+  portraits?: Readonly<Record<string, string>>;
   /** Mission specific reactions; kept small, most missions need none. */
   onEvent?(e: { type: string; data?: unknown }, api: MissionApi): void;
   /**

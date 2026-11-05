@@ -24,7 +24,8 @@ import { emptyMissionRecord, save, SAVE_KEY, type Grade } from './meta/save';
 import { WARDROBE_SLOTS, WEARABLE, type WardrobeSlot } from './meta/shop';
 import { buffEffects, newTips } from './meta/kitchen';
 import { dishById } from './systems/cooking';
-import { portraitUrlFor } from './ui/dialogue/portraits';
+import { portraitUrlFor, setPortraitVariants } from './ui/dialogue/portraits';
+import { KarasuCast } from './actors/crow/karasuCast';
 import { PortraitCache } from './ui/dialogue/portraitCache';
 import { missionArchetypes, preloadMissionPortraits, type PortraitPreload } from './ui/dialogue/portraitPreload';
 import { createSubtitleBox } from './ui/dialogue/subtitles';
@@ -353,6 +354,7 @@ async function boot(): Promise<void> {
         const mission = f.id;
         const def = mission ? getMissionDef(mission) : undefined;
         const imageUrl = (pid: string): string | null => assets.getImageUrl(pid);
+        setPortraitVariants(def?.portraits ?? null);
         const portraits = mission && def ? preloadMissionPortraits({ mission, archetypes: missionArchetypes(def), cache: portraitCache, imageUrl }) : null;
         await loading.run({ kind: 'mission', region: id, title: f.title ?? REGION_DEFS[id]?.name ?? id, chapter: chapterOf(f.id), ...(o?.quiet ? { quiet: true } : {}) }, async (progress) => {
           await regions.load(id, variant, { ...(spawn ? { spawn } : {}), ...(o?.face ? { face: o.face } : {}), onProgress: progress });
@@ -523,7 +525,7 @@ async function boot(): Promise<void> {
     design: missionDesign,
     cheeseVisual: makeCheeseVisual,
     // P4-074: the speaking rats a mission stands in its regions (`MissionDef.cast`), drawn as the den hub's clan.
-    castBody: (who) => castMember(who),
+    castBody: (who) => (who === 'karasu' ? new KarasuCast() : castMember(who)),
   });
 
   // P2-164: a connector trip builds and compiles what the running mission adds on arrival together with the next region.

@@ -90,6 +90,12 @@ export const wallKick = (toward: Target, o: { from?: Target; press: number; top:
 
 export const climb = (toward: Target, o: { timeout?: number } = {}): Step => ({ kind: 'climb', toward, ...o });
 
+/**
+ * P6-017: takes the pole at `toward` from the top (the stick into it; sneak first where a wrong step is a fall) and climbs down
+ * it with the stick held back, until the rat stands at its foot. Input only.
+ */
+export const climbDown = (toward: Target, o: { timeout?: number } = {}): Step => ({ kind: 'climbDown', toward, ...o });
+
 /** Turn the camera (with the look input) until it faces a target, an anchor or [x, z] seen from the rat, or a world yaw. Climbing and squeezing are camera relative. */
 export const face = (toward: Target | { yaw: number }, o: { timeout?: number } = {}): Step => ({ kind: 'face', toward, ...o });
 

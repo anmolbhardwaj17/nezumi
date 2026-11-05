@@ -11,7 +11,7 @@ import { FramePace } from './pace';
 import { budgetRule, budgetVerdict, type BudgetRule, type ProgressMark } from './budget';
 import { dist2d, FINE_RADIUS, FINE_TOL, gotoTick, moveAxis, stopDistance, StuckWatch } from './nav';
 import { feetOffset } from '../../actors/player/swing';
-import type { AutopilotDebug, AutopilotOptions, AutopilotResult, CrowSnapshot, GadgetSnapshot, GustSnapshot, KittenSnapshot, PupSnapshot, RivalSnapshot, ShiroSnapshot, Solution, TailSnapshot, CrowdSnapshot, RaftSnapshot, CampSnapshot, StaffSnapshot, AllySnapshot, MarketCatSnapshot, Step, SwingSnapshot, Target, World } from './types';
+import type { AutopilotDebug, AutopilotOptions, AutopilotResult, CrowSnapshot, GadgetSnapshot, GustSnapshot, KittenSnapshot, PupSnapshot, RivalSnapshot, ShiroSnapshot, Solution, TailSnapshot, CrowdSnapshot, RaftSnapshot, CampSnapshot, StaffSnapshot, AllySnapshot, MarketCatSnapshot, GasChamberSnapshot, Step, SwingSnapshot, Target, World } from './types';
 
 /** Thrown to end the run early with a reason. */
 class PilotFail extends Error {}
@@ -118,6 +118,7 @@ export class Pilot {
       rafts: () => ((d.region('rafts') as { rafts?: RaftSnapshot[] } | null)?.rafts ?? null),
       camp: () => (d.region('camp') as CampSnapshot | null) ?? null,
       staff: () => (d.region('kobanStaff') as StaffSnapshot | null) ?? null,
+      gasCycle: () => ((d.region('gasCycle') as { chambers?: GasChamberSnapshot[] } | null)?.chambers ?? null),
       ally: () => (d.region('ally') as AllySnapshot | null) ?? null,
       marketCats: () => ((d.region('marketCat') as { cats?: MarketCatSnapshot[] } | null)?.cats ?? []),
       pos: () => d.state().player?.pos ?? null,
@@ -425,6 +426,31 @@ export class Pilot {
             return climbed && p?.mode === 'ground' && this.simNow() - start > 0.3;
           },
           step.timeout ?? 15,
+        );
+        this.d.input('move', [0, 0]);
+        return;
+      }
+      case 'climbDown': {
+        const target = await this.resolve(step.toward);
+        let on = false;
+        // The stick that took the pole is "up" for this climb (latched at the grab, P2-171): down is its opposite.
+        let grab: [number, number] = [0, 1];
+        // One world direction, fixed at the start: a stick that flips as the rat passes the pole's middle would latch the wrong way.
+        const p0 = this.d.state().player?.pos;
+        const dir: [number, number] = [target[0] - (p0?.[0] ?? target[0]), target[1] - (p0?.[2] ?? target[1])];
+        await this.waitFor(
+          'to climb down and stand at the foot',
+          () => {
+            const p = this.d.state().player;
+            if (p?.mode === 'climb') on = true;
+            if (on) this.d.input('move', [-grab[0], -grab[1]]);
+            else {
+              grab = moveAxis(dir[0], dir[1], this.yaw());
+              this.d.input('move', grab);
+            }
+            return on && p?.mode === 'ground' && p.grounded === true;
+          },
+          step.timeout ?? 20,
         );
         this.d.input('move', [0, 0]);
         return;

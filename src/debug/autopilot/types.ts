@@ -20,7 +20,7 @@ export interface AutopilotDebug {
    * Read only: `anchorPos {name}`, `cameraYaw`, `aiState {id?}` (every guard: position, gaze yaw, state, meter, cone) and
    * `moveMetrics {start | stop}` (the movement probe: records the player every fixed step and summarises it).
    */
-  region(cmd: 'anchorPos' | 'cameraYaw' | 'aiState' | 'moveMetrics' | 'escort' | 'rivals' | 'cctv' | 'pupLine' | 'gadget' | 'swing' | 'crows' | 'slide' | 'gusts' | 'kitten' | 'shiro' | 'tail' | 'crowd' | 'rafts' | 'camp' | 'kobanStaff' | 'ally' | 'marketCat' | 'boss', args?: unknown): unknown;
+  region(cmd: 'anchorPos' | 'cameraYaw' | 'aiState' | 'moveMetrics' | 'escort' | 'rivals' | 'cctv' | 'pupLine' | 'gadget' | 'swing' | 'crows' | 'slide' | 'gusts' | 'kitten' | 'shiro' | 'tail' | 'crowd' | 'rafts' | 'camp' | 'kobanStaff' | 'ally' | 'marketCat' | 'boss' | 'gasCycle', args?: unknown): unknown;
   /** Read only: `state`. */
   mission(cmd: 'state'): MissionFacts;
   timeScale(n: number): void;
@@ -115,6 +115,11 @@ export interface World {
   ally?(): AllySnapshot | null;
   /** P5-024: read only snapshot of the region's hired market cats (`region('marketCat')`: state, place). */
   marketCats?(): MarketCatSnapshot[];
+  /**
+   * P6-017: read only snapshot of the region's gas chambers (`region('gasCycle')`: each one's phase and seconds left), or null.
+   * A player reads the same from the lamp, the hiss and the HUD's gas ring.
+   */
+  gasCycle?(): GasChamberSnapshot[] | null;
 }
 
 /** P5-024: what `World.ally` reads (`region('ally')`, `AllySystem.info`): only what the bot needs. */
@@ -125,6 +130,14 @@ export interface AllySnapshot {
   pips: number;
   pos: [number, number, number];
   gap: number;
+}
+
+/** P6-017: what `World.gasCycle` reads (`region('gasCycle')` chambers): only what the bot needs. */
+export interface GasChamberSnapshot {
+  id: string;
+  phase: 'safe' | 'warning' | 'fill' | 'gas' | 'clear';
+  /** Seconds left in the phase. */
+  left: number;
 }
 
 /** P5-024: what `World.marketCats` reads (`region('marketCat')`, `MarketCatInfo`): only what the bot needs. */
@@ -251,6 +264,7 @@ export type Step =
   | { kind: 'sneak'; on: boolean }
   | { kind: 'jump'; toward?: Target; sprint?: boolean; runUp?: number; takeoff?: Target; hold?: number; double?: number; doubleHold?: number; steerAir?: boolean; pullUp?: boolean; paced?: boolean }
   | { kind: 'climb'; toward: Target; timeout?: number }
+  | { kind: 'climbDown'; toward: Target; timeout?: number }
   | { kind: 'face'; toward: Target | { yaw: number }; timeout?: number }
   | { kind: 'tilt'; seconds: number }
   /**
