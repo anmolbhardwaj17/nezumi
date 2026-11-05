@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-05T00:40:20.348Z",
+  "updated": "2026-11-05T01:17:54.325Z",
   "phases": [
     {
       "id": "P0",
@@ -16081,6 +16081,24 @@
       "notes": [],
       "created": "2026-11-05T00:40:20.305Z",
       "started": "2026-11-05T00:40:20.348Z"
+    },
+    {
+      "id": "P7-148",
+      "phase": "P7",
+      "title": "verify mission mode keeps trace and lastEvents when the autopilot fails",
+      "desc": "P5-117 follow-up: in verify.mjs mission mode the throw at 'if (!ap.ok)' comes before the 2 s trace and lastEvents capture, so a stalled mission report has no trace. Keep them on failure. verify.mjs is a shared path, so do it in P7.",
+      "accept": [
+        "a forced autopilot timeout report includes trace and lastEvents",
+        "npm test && verify --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 4,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-05T01:17:54.324Z"
     }
   ]
 }

@@ -1964,3 +1964,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-05 05:26 [P5-116] done: m04_capsule_seen judges control return minus region load against 2 s, load ceiling 3000 ms. Verifier: retryfade=1600 and reloadstall=3000 fail, reloadstall=1200 passes, flakecheck 3/3, quick fresh, no shared path changed.
 - 2026-11-05 06:10 [P5-117] added: M40 mission autopilot stalls in the boss fight after the P5-115 brain change
 - 2026-11-05 06:10 [P5-117] start (attempt 1): M40 mission autopilot stalls in the boss fight after the P5-115 brain change
+- 2026-11-05 06:47 [P7-148] added: verify mission mode keeps trace and lastEvents when the autopilot fails
