@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-05T17:17:21.078Z",
+  "updated": "2026-11-05T18:19:32.607Z",
   "phases": [
     {
       "id": "P0",
@@ -13992,11 +13992,12 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
       "created": "2026-10-30T10:42:33.875Z",
-      "order": 70
+      "order": 70,
+      "started": "2026-11-05T18:01:59.533Z"
     },
     {
       "id": "P6-003",
@@ -14010,12 +14011,15 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-30T10:42:34.428Z",
       "order": 80,
-      "started": "2026-11-05T17:02:59.419Z"
+      "started": "2026-11-05T17:02:59.419Z",
+      "done": "2026-11-05T18:19:32.540Z",
+      "summary": "Haru idles: groom, shake off water with wet coat, tense idle near threats; emotion drives his face; 5 reaction barks at most one per 20 s; 2 sfx, 15 voice ids. Verifier PASS on 2e12df29: 4508 tests, frame sheets read, cosmetics groom shots no clipping, cancel within 2 frames, rat_idle_life and haru_bark_face 2/2, move_feel ok, M01 M07 M41 ok, quick FRESH 0 console errors. P2-077 and P2-074 keep the rest.",
+      "commit": "2e12df29"
     },
     {
       "id": "P6-004",
@@ -17399,6 +17403,21 @@
         "From the P6-001 verifier: chatter peaks at -12 dBFS at Master 70%, about as loud as the ducked music; may be faint on a quiet laptop, add to the playtest checklist. dialogue_pace takes 371 s of a targeted run: worth trimming."
       ],
       "created": "2026-11-05T17:02:48.006Z"
+    },
+    {
+      "id": "P7-155",
+      "phase": "P7",
+      "title": "Haru alive polish: shake torso twist, tense breathing, bark gap",
+      "desc": "From the P6-003 verifier: 1) more torso twist on the shake, it relies on ears, tail and drops; 2) the groom's near paw can graze the sunglasses frame in a close-up; 3) add faint breathing or an ear twitch to the frozen tense pose; 4) a bark dropped under a story line still uses up the 20 s gap.",
+      "accept": [],
+      "deps": [],
+      "agent": "builder",
+      "priority": 4,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-05T18:19:32.606Z"
     }
   ]
 }
