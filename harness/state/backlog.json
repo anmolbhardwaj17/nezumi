@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-05T02:45:04.303Z",
+  "updated": "2026-11-05T02:52:06.417Z",
   "phases": [
     {
       "id": "P0",
@@ -16165,12 +16165,15 @@
       "agent": "content-writer",
       "priority": 2,
       "kind": "content",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-05T02:38:08.125Z",
       "order": 20,
-      "started": "2026-11-05T02:45:04.303Z"
+      "started": "2026-11-05T02:45:04.303Z",
+      "done": "2026-11-05T02:52:06.319Z",
+      "summary": "M46 44+16, M49 50+9, M50 39+15 lines and barks; CH5_end den ceremony (6 shots); credits.json (Anmol, cast, music and sound sections, Three.js MIT, Rapier Apache-2.0, Vite MIT, thanks; no AI line). 172 voice ids. Self-check: files parse, vitest narrative/audio/missions audit 297/297, 0 em dashes, finale line M49_410 exact. Invented triggers listed in each file's _events.",
+      "commit": "9429d598"
     },
     {
       "id": "P6-009",
@@ -16186,11 +16189,12 @@
       "agent": "art-director",
       "priority": 2,
       "kind": "art",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
       "created": "2026-11-05T02:38:08.125Z",
-      "order": 30
+      "order": 30,
+      "started": "2026-11-05T02:52:06.417Z"
     },
     {
       "id": "P6-010",
@@ -17015,7 +17019,9 @@
       "kind": "feature",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From P6-008: add the music key to CH5_end.json once mus_ch5_finale_sting has track data (removed so the cutscene music test passes); add a credits.json schema test; credits assets sections use source music and sfx_voice for the run-time fill."
+      ],
       "created": "2026-11-05T02:38:08.126Z",
       "order": 380
     },
