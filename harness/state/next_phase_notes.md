@@ -86,3 +86,5 @@ Status 2026-10-21: P4 is planned (plan file harness/state/plan_P4.json, 35 new t
 - M26 stores a four digit evidence room code in the save (seeded per save); M35's keypad reads it from there.
 
 Status 2026-10-29: P5 is planned (plan file harness/state/plan_P5.json, tasks P5-001 to P5-035). GAME.md "Chapter 4 systems" is the contract. Do not add these again. See decisions.md "2026-10-29 Chapter 4 plan (P5)".
+
+Status 2026-11-05: P6 is planned (plan file harness/state/plan_P6.json, 35 new tasks, with P6-001 to P6-006 folded in). GAME.md "Chapter 5 systems" is the contract. Do not add these again. See decisions.md "2026-11-05 Chapter 5 plan (P6)".

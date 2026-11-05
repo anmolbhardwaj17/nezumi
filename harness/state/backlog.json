@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-05T02:24:54.435Z",
+  "updated": "2026-11-05T02:38:20.414Z",
   "phases": [
     {
       "id": "P0",
@@ -218,7 +218,7 @@
         "playtest checklist written"
       ],
       "playtest": [],
-      "planned": false
+      "planned": true
     },
     {
       "id": "P7",
@@ -13973,7 +13973,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [],
-      "created": "2026-10-30T10:42:33.260Z"
+      "created": "2026-10-30T10:42:33.260Z",
+      "order": 60
     },
     {
       "id": "P6-002",
@@ -13990,7 +13991,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [],
-      "created": "2026-10-30T10:42:33.875Z"
+      "created": "2026-10-30T10:42:33.875Z",
+      "order": 70
     },
     {
       "id": "P6-003",
@@ -14007,7 +14009,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [],
-      "created": "2026-10-30T10:42:34.428Z"
+      "created": "2026-10-30T10:42:34.428Z",
+      "order": 80
     },
     {
       "id": "P6-004",
@@ -14024,7 +14027,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [],
-      "created": "2026-10-30T10:42:36.562Z"
+      "created": "2026-10-30T10:42:36.562Z",
+      "order": 90
     },
     {
       "id": "P6-005",
@@ -16118,6 +16122,918 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-05T01:17:54.324Z"
+    },
+    {
+      "id": "P6-007",
+      "phase": "P6",
+      "title": "Chapter 5 core dialogue part 1: M41, M43, M44, the CH5 den lines and barks",
+      "desc": "Rewrite the 2026-10-13 drafts in src/data/dialogue/M41.json, M43.json, M44.json and CH5.json for the core plan (docs/CORE_30.md Chapter 5, missions.json moved_in, GAME.md 'Chapter 5 systems', decisions.md 2026-10-13 'Chapter 5 story calls'). M41: the raid (den searched by torch and gas, the bulky oath scroll, Kobu close, Miso pushes the pups out the back, Tetsu stays: 'The clan is not a place, Haru. It is the ones who run.', the Kujo cage cutscene at the east exit). M43: Karasu's vent briefing now carries what M42 held (where the Kujo vans went, the harbor facility), hazmat staff barks (muffled), the gas cycle warning lines, Tetsu through the bars asking for the master switch. M44: the wires, the sprinkler valve, the escort squeak lines, the prisoners (clan and Dobu-kai) and the reveal that Tetsu went on the 'blue boat', 'Tonight we are all rats', first sight of the harbor warehouse. Drop every line that needs hitching, the container maze, the van tail or M42/M45/M47/M48 events. CH5 den lines for the raided den (Tetsu absent), Ginko's briefing card text for M41, M43, M44, M46, M49, M50, kujo_staff and dock_worker barks (CH5_bark_<archetype>_<state>), 3 to 5 Chapter 5 loading tips. Name triggers after the events in GAME.md 'Chapter 5 systems' where one exists (gas:phase, cages:open, escort:grabbed, player:blown_off), else mark them invented. Register new or changed voice lines with assets.mjs.",
+      "accept": [
+        "The four files parse (node -e JSON.parse) and pass the dialogue schema test in npm test",
+        "No line refers to hitching, the container maze, the shoe maze, koi or a held back mission's events (grep for hitch, maze, koi, M42, M45, M47, M48 quoted, zero hits in lines)",
+        "M43 carries Karasu's where-the-vans-went briefing; M44 carries the blue boat reveal and 'Tonight we are all rats'; M41 carries Tetsu's stay line (ids quoted)",
+        "Every line is plain English with no em dashes (grep quoted); every speaker is a cast id in STORY.md; each line has a voice id registered (assets.mjs list count quoted)",
+        "A list of invented triggers per file is written in the task summary for the mission builders"
+      ],
+      "deps": [],
+      "agent": "content-writer",
+      "priority": 2,
+      "kind": "content",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-05T02:38:08.125Z",
+      "order": 10
+    },
+    {
+      "id": "P6-008",
+      "phase": "P6",
+      "title": "Chapter 5 core dialogue part 2: M46, M49, M50, the finale and credits text",
+      "desc": "Rewrite the 2026-10-14 drafts in src/data/dialogue/M46.json, M49.json, M50.json for the core plan (missions.json moved_in, docs/CORE_30.md, GAME.md 'Chapter 5 systems' Boss: Shiro, Epilogue morning, Ending and credits; STORY.md 'End Ch5'). M46: typhoon docks, the mooring rope, the lock strings, the boat timer, and the moved in ending: Tetsu says he must face Shiro alone and slips into the storm. M49: the moved in opening cutscene (Tetsu climbs to the Kurosawa roof, Haru follows), phase lines and Shiro's few quiet lines (draw him off, the tank and antenna slams, the bolts, the letter, the slip, the tail hold with Tetsu taking the line), the exact STORY.md finale lines ('I chose wrong once. Not again.', Shiro walks into the rain and leaves his silent bell). M50: the morning run with Kobu, Karasu and Denki cameos, then the den: the Oath Feast shared (Miso), Ginko says the ledger reached old Kurosawa, Tetsu hands his haori to Ginko, Haru named wakagashira. Write src/data/cutscenes/CH5_end.json as the den ceremony script (shots, speakers, lines) and src/data/credits.json (sections: created and directed by Anmol; the cast list as characters; music and sound credits read from delivered assets at run time, so only section names here; open source libraries Three.js, Rapier, Vite with their licenses; a short thank you line). Register voice lines with assets.mjs.",
+      "accept": [
+        "The five files parse and pass the dialogue and cutscene schema tests in npm test (credits.json gets a schema test if none exists, added by the ending task)",
+        "M49 has the opening climb lines and the exact STORY.md finale line 'I chose wrong once. Not again.'; M46 ends with Tetsu leaving to face Shiro alone; M50 has the feast, the ledger line, the haori and the wakagashira lines (ids quoted)",
+        "No line refers to M45, M47 or M48 events or places beyond the moved in beats (grep quoted)",
+        "Plain English, no em dashes (grep quoted); every speaker is a cast id; voice ids registered",
+        "A list of invented triggers per file is in the task summary"
+      ],
+      "deps": [],
+      "agent": "content-writer",
+      "priority": 2,
+      "kind": "content",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-05T02:38:08.125Z",
+      "order": 20
+    },
+    {
+      "id": "P6-009",
+      "phase": "P6",
+      "title": "Chapter 5 core art and sound gap pass",
+      "desc": "harness/requests batches B-ch5-raid, B-ch5-facility, B-ch5-typhoon, B-ch5-rooftop-finale and the four B-ch5-audio batches; decisions.md 2026-11-04 'Chapter 5 art calls'; GAME.md 'Chapter 5 systems'; docs/CORE_30.md. Check every Chapter 5 request against the core plan: mark side only requests (hitching icons, van tail marker, koi, genkan stone, shoji, shoe maze, day harbor backdrop, mus_tail_the_vans, mus_tetsu_walk, the koi and hitch sounds) priority 3 with a note 'side job, P7'; add what the core plan needs and lacks (for example a Shiro boss bar name plate if the UI needs art, the Kujo cage prop texture, a gust warning sound, a Thread-Line strain loop if missing, the credits backdrop, Ginko wearing the haori portrait if missing). Order the core ones so Anmol makes the ones the next builder tasks use first. Only harness/requests changes.",
+      "accept": [
+        "node -e JSON.parse on each harness/requests/*.json passes",
+        "node harness/bin/assets.mjs list shows every B-ch5 request with a final prompt and a priority; side only ones are priority 3 with the note (count quoted)",
+        "The task summary lists every id added, so the den flow task can wire them (assets:sync, sfx placeholder recipes, assetwiring rows)"
+      ],
+      "deps": [],
+      "agent": "art-director",
+      "priority": 2,
+      "kind": "art",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-05T02:38:08.125Z",
+      "order": 30
+    },
+    {
+      "id": "P6-010",
+      "phase": "P6",
+      "title": "Chapter 5 den, shop, dishes, cosmetics and story flow",
+      "desc": "Lane 2 style work (UI, data, mission flow) plus three cosmetic makers. Flow: the Ginko briefing cards for M41, M43, M44, M46, M49, M50 from CH5.json; CH5 den lines by progress; STORY_ORDER and the Next button through Chapter 5 (held back M42, M45, M47, M48 never show); chapter progress counts the six core missions; a card for an unbuilt mission says so and never starts it. Den after the raid (GAME.md 'Den after the raid'): from M41 done the den hub shows gas residue decals, overturned bowls and Tetsu's mat empty, and Tetsu is not in the hub until the ending. Miso's Chapter 5 shop list with miso_dab (and any items.json Chapter 5 ingredients) after M41; oath_feast stays locked until M50. Cosmetics (next_phase_notes 'Cosmetic makers'): aviators_gold (eyes, M41: the sunglasses wrap shades with gold rims and flat lenses), silent_bell (neck, M49, reward only: a red collar with a brass bell stuffed with paper), and Ginko's haori (Tetsu's makeHaori fitted to Ginko's proportions, a flag the ending sets). Each maker: COSMETIC_MAKERS, save.ts COSMETIC_IDS, the WEARABLE row. Also wire any new asset ids the art gap pass added (assets:sync, sfx placeholder recipes, assetwiring rows) so npm test stays green.",
+      "accept": [
+        "vitest: Next button order M40 to M41 to M43 to M44 to M46 to M49 to M50, chapter progress counts six, held back missions hidden, the miso_dab shop row appears after M41, oath_feast locked until M50, the den raid dressing flag on from M41 done, Tetsu absent from the hub from M41 done until the ending flag",
+        "Scenario den_hub_ch5: a debug save with M40 done shows the M41 card; with M41 done the raided den (shot) and the M43 card; Read the shots",
+        "Shots rat_sockets_aviators_gold, rat_sockets_silent_bell and ginko_haori from front and three quarter, plus a den_shop_wardrobe style shot with both new items listed (Read them): no clipping into the head, ears or fur, the bell reads at rat height",
+        "npm test green after the art gap pass ids are wired (assets:sync output quoted)",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+      ],
+      "deps": [
+        "P6-007",
+        "P6-008",
+        "P6-009"
+      ],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-05T02:38:08.125Z",
+      "order": 40
+    },
+    {
+      "id": "P6-011",
+      "phase": "P6",
+      "title": "Raid state: the den, the kitchen and the arcade under the raid",
+      "desc": "GAME.md 'Chapter 5 systems' rows Raid state and Bulky scroll carry; the M16 exterminators and gas (src/missions/m16, the hazards system, humanWork/pestWork), the search AI, carried lights (addCarrierLights), knowledge/ai-and-stealth.md and look-and-life.md. Add a `raid` region flag (MissionDef or variant) for den, ramen_kitchen and shotengai at night in heavy rain: the spawns and authored search routes (two exterminators with torches and gas sprayers in the den, three plus Mori in the kitchen, three foot officers in the arcade), the drifting gas clouds, the Kujo trap that shuts the den drain exit, a parked Kujo van with its rear doors open at the arcade's east end, the siren sweeps (red and blue, 0.5 Hz, render only: no gem light, no bake bounce, the P5-108 rule, so no rebake), the raid HUD chip, mus_ch5_sirens and sfx_amb_raid_rain_arcade. The oath scroll is a bulky carry item (icon_oath_scroll). Stage with region('raid', {...}).",
+      "accept": [
+        "vitest: the raid flag spawns the listed humans per region, the drain trap blocks the den exit collider, the scroll is bulky (no squeeze, tap jumps, speed x0.8), a lying scroll seen by a guard sends him to look",
+        "Scenario raid_lab: a torch sweep in the den finds a walking rat in its cone and misses a sneaking rat under the nest rim; gas from a sprayer hurts and hides the rat (events quoted)",
+        "Shots of the den, the kitchen and the arcade under the raid from rat height (Read them): the siren sweep reads on walls and puddles without washing them out, lightcheck no FAIL, the gem reading in a siren sweep equals the gem reading out of it (quoted)",
+        "Perf: drawStats for each raided region on Medium within budget (quoted); the bake checks of the three regions are unchanged (bakecheck quoted, no light added to the bake)",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-05T02:38:08.125Z",
+      "order": 50
+    },
+    {
+      "id": "P6-012",
+      "phase": "P6",
+      "title": "M41 Sirens",
+      "desc": "missions.json M41 (night, heavy rain; den, ramen_kitchen, shotengai; start den.tetsu_mat, end shotengai.east_exit). Build src/missions/defs/M41.ts, its script and solution on the raid state. Beats: the den searched by torch and gas; carry Tetsu's oath scroll (bulky) and keep Kobu close (the escort follower); the kitchen full of exterminators, police in the arcade; reach the east exit, then the cutscene: Tetsu buys time and is caught in a Kujo cage (Kujo staff lift the cage into the van; portrait_tetsu_caged, keyart_m41_tetsu_caught as the card placeholder). Optional: Kobu is never spotted. Reward 60 cheese, aviators_gold. Tetsu is in person in the den and at the van; Ginko is a handler voice. Uses a kitchen route (P2 kitchen routes) and a shotengai route (A lantern line or E roof walkway) so the scroll never needs a squeeze.",
+      "accept": [
+        "src/missions/defs/M41.ts matches missions.json M41 beat by beat, moved_in beats included: its header comment maps every beat to objective ids; start, end, time, weather, era, play_as and regions as listed (quote the map)",
+        "Three hidden cheese, each with a headless route in solutions/cheeseReach.test.ts; 1 to 3 fair checkpoints (none behind a long walk back, no step that the floor can skip: step lint P4-057 passes); the optional objective is evaluated on the results screen; rewards and unlocks are applied (quote the save after the bot run)",
+        "Dialogue from src/data/dialogue/M41.json plays at its beats (dialogue:line events with M41_ ids in the bot run); every invented event trigger in that file is renamed to a real event the script emits (list the renames)",
+        "Absent-speaker check: every speaker of every line this mission plays is listed in MissionDef.cast (anchor or point, face, during objectives) or the line carries a marked offscreen/away reason (handler, radio); verify --mission prints no absent-speaker violation (quote the line count checked)",
+        "The mission is in AUDITED (triggerAudit.test.ts) with MissionDef.spots, and node harness/bin/triggers.mjs M41 passes",
+        "src/missions/solutions/M41.solution.ts drives input only (guard.test.ts passes) and uses a named kitchen route and a named shotengai route (route names quoted); node harness/bin/verify.mjs --mission M41 passes 3 runs in a row, each under 10 minutes of mission clock. The builder replays only M41; the verifier replays the earlier missions that use the shared systems this task touched (at most about 6)",
+        "Beat shots m41_beat*_*, start, checkpoint and results shots pass lightcheck with no FAIL and no WARN (mean 0.10 or more) and the VERIFY.md rubric: rat, floor and next objective visible, HUD readable, subtitle box never over the rat; the verifier Reads every PNG (downscaled to about 1600 px)",
+        "Player-view judgement by the verifier (VERIFY.md player-view rules): every step is clear (marker, step number, hint), no route skips a step, new controls are taught before they are needed, the camera never hides the rat or the threat; list any problem as a failure",
+        "Scenario m41_kobu_seen: an exterminator who sees Kobu goes alert and the optional fails (events quoted); m41_scroll: dropping the scroll and picking it up again works (events quoted)",
+        "The Tetsu caught cutscene plays at the east exit with no step between the last objective and the cutscene; shots m41_cut_* (Read them): Tetsu, the cage, the van and Haru read in the rain",
+        "Framing covers every actor in the scene (Haru, Kobu, Tetsu where present, every raid human that enters the frame, and the cage and van in the cutscene), the whole duration (frames sampled every 0.25 s from first to last, not only key frames) and actors that move (one that enters the lens from off screen or walks across it is sampled too); a negative control flag staged on purpose makes the check fail (quote both); the verifier Reads the sampled sheet",
+        "Flakecheck: the builder ran M41 and m41_kobu_seen 3 times in a row with node harness/bin/flakecheck.mjs --runs 3 --load 2 and reports 3 of 3 passes, quoting the table, before handing over",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors",
+        "After the verifier passes: node harness/bin/task.mjs mission M41 playable"
+      ],
+      "deps": [
+        "P6-007",
+        "P6-010",
+        "P6-011"
+      ],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-05T02:38:08.125Z",
+      "order": 100
+    },
+    {
+      "id": "P6-013",
+      "phase": "P6",
+      "title": "Hazmat staff and dock workers: Kujo looks and senses",
+      "desc": "GAME.md 'Chapter 5 systems' row Hazmat staff; decisions.md 2026-11-04 art call 2 (reuse model_human_exterminator with tints and props); knowledge/humans.md (25k triangle budget, ALL_HUMAN_IDS, CH ids) and ai-and-stealth.md. Add the human ids kujo_staff (white hazmat suit tint, hood, filter mask) and dock_worker (yellow raincoat tint) with their senses: kujo_staff sight x1.3 (8 m), light floor 0.12, hearing x0.4, look up only for noise 1.5 m or more above the feet, the filter breath sound every 3 s heard 5 m; dock_worker normal guard senses. Their barks use CH5_bark_<archetype>_<state> (barkId tries the current chapter first). Portrait ids portrait_human_kujo_staff and portrait_human_dock_worker.",
+      "accept": [
+        "vitest: senses table (a sprint at 1.0 m is heard, a sneak at 0.5 m is not; a lit walking rat at 7.5 m in the cone is seen; noise 1.2 m above the feet does not make him look up, 1.6 m does), barkId resolves CH5 barks",
+        "Shots in human_lab of both humans front, side and three quarter, plus rat height shots (Read them): the hood and mask read, no clipping, under 25k triangles each (quoted)",
+        "Scenario hazmat_lab: a sneaking rat passes behind a kujo_staff at 0.6 m unheard while a walking rat in his cone at 7 m is seen (events quoted); the breath sound plays every 3 s (game events quoted)",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-05T02:38:08.125Z",
+      "order": 110
+    },
+    {
+      "id": "P6-014",
+      "phase": "P6",
+      "title": "Gas cycle chambers",
+      "desc": "GAME.md 'Chapter 5 systems' row Gas cycle; the hazards system (HazardSystem, gas damage, breath hold, the smoke sight rule, the steam schedule on HazardSystem.clock as the model). Add a GasCycle hazard: a box with a seeded offset that runs safe 6 s, warning 1.5 s, fill 1 s, gas 4 s, clear 1.5 s on the region clock; its cloud fx (decal_gas_residue_floor, a volume that grows and clears), the red lamp, sfx_gas_chamber_hiss_cycle and vent open sounds, the HUD ring (icon_gas_cycle_timer) while the rat is within 3 m. gas:phase events, region('gasCycle', {seek}) and a probe. Followers (pups, prisoners) get gas:contact as with the M16 gas.",
+      "accept": [
+        "vitest: the phase table and offsets, damage only in the gas phase and the edges of fill and clear, sight blocked inside the cloud, seek moves every chamber",
+        "Scenario gas_cycle_lab: a sprint crossing of a 4 m chamber started at the safe phase start takes no damage, a walk started 3 s into the safe phase takes damage; the HUD ring shows (events and HP quoted; shots Read)",
+        "Shots of a chamber in each phase from rat height (Read them): the warning lamp and the cloud read, lightcheck no FAIL",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-05T02:38:08.125Z",
+      "order": 120
+    },
+    {
+      "id": "P6-015",
+      "phase": "P6",
+      "title": "Region kujo_facility part 1: the vent route, the lab, the gas chamber and the cage room (M43)",
+      "desc": "regions.json kujo_facility (25 x 5 x 20 m, night, clear and storm, reverb vault); GAME.md 'Traversal routes in every region' and 'Movement feel'; STYLE_BIBLE (cold clinical blue white, the least noir place on purpose, decisions.md art call 6); B-ch5-facility textures and decals; knowledge/regions-and-prefabs.md. Build the new region module with the vent route (galvanised ducts from the roof to a grille over the lab), the lab bench, the gas chamber (two gas cycle boxes on the crossing), the cage room with rows of wire cages on steel racks (prisoner rats in them, Tetsu's cage at tetsu_cage), and CCTV cameras (the camera archetype). Anchors built: vent_route, lab_bench, gas_chamber, cage_room, tetsu_cage; security_office, sprinkler_valve, conveyor and loading_dock are STUB_ANCHOR_IDS for part 2. Routes (at least 2 off the floor): A ducts and cable trays (hidden, slow: a squeeze, a balance line along a cable tray, a drop onto the cage racks), B the cage rack run (fast, loud: wire mesh tops, a jump across the aisle, a climb down a hose); a third optional route through the gas chamber's ceiling pipes.",
+      "accept": [
+        "kujo_facility tests: every built anchor stands on a floor or water surface the rat can reach (or is a stub listed in STUB_ANCHOR_IDS with a reason); regions.anchors.test.ts passes for the region; the reach rule holds (no needed ledge over 0.86 m without a climb, prop step, line or launcher; no needed gap over 2.1 m) (quote the layout check)",
+        "Routes listed in the region notes (regions.json notes or the region's README) with anchor names and moves; route scenarios kujo_facility_route_a and kujo_facility_route_b (input only) run end to end; times, noise peaks and detection counts quoted; each route uses 2 or more different traversal moves and is a real choice (quiet or hidden but slower vs fast but loud, numbers quoted)",
+        "Shots from rat height at each built anchor and on each route (Read them): lightcheck no FAIL, nothing pure black, the next way on reads",
+        "Camera: tight spots (ducts, ledges, under props) keep the camera above 0.12 m and the rat visible in 6 poses near walls (quoted)",
+        "Perf: drawStats for the region on Medium within the TECH.md budget (quoted) and region_leak_kujo_facility passes (no leaked programs or textures after leaving)",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+      ],
+      "deps": [
+        "P6-013",
+        "P6-014"
+      ],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-05T02:38:08.125Z",
+      "order": 130
+    },
+    {
+      "id": "P6-016",
+      "phase": "P6",
+      "title": "Kujo facility look and sound pass: night clear and storm",
+      "desc": "STYLE_BIBLE.md grade table (the cold steel canyon grade for kujo_facility), look-and-life.md (bake, AO, reflections, volumes, audio layers), the rebake rule in knowledge.md. Set the facility's light rig for the whole region (fluorescent tubes, a cold key, the cage room's monitors, the red lamps of the gas chamber), the bake for night clear and night storm (storm: rain on the roof, thunder through the loading dock door, lightning in the skylights via the P5-030 method on the existing lights), the grade, wet floor reflections only where the sprinklers will run, ambience (sfx_amb_facility_vent_hum, sfx_amb_cage_room_rats, machinery), reverb vault, music mus_stealth_kujo_facility with the gas tension layer. Part 2 rooms built later rebake under this rig.",
+      "accept": [
+        "Before and after shots from the same 6 rat height poses for clear and storm (Read them): lightcheck no FAIL and no WARN, cold and clinical but not flat, nothing pure black, the gem readable in lit and shadow spots (gem values quoted)",
+        "bakecheck for the region on Medium and High within the 0.2 ms cap (quoted); drawStats within budget",
+        "audio_regions (or the region's audio scenario) shows the layers and the vault reverb (quoted)",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+      ],
+      "deps": [
+        "P6-015"
+      ],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-05T02:38:08.125Z",
+      "order": 140
+    },
+    {
+      "id": "P6-017",
+      "phase": "P6",
+      "title": "M43 Kujo Facility",
+      "desc": "missions.json M43 incl. moved_in (night, clear; kujo_facility; start vent_route, end tetsu_cage). Build src/missions/defs/M43.ts, its script and solution. Beats: Karasu's briefing in the vent (where the Kujo vans went: the moved in beat), enter by the vent route; hazmat staff hear poorly but see well, cameras everywhere; time the gas chamber crossing; find Tetsu in the cage room, who asks for the master switch in the security office. Optional: never detected. Reward 60 cheese. Karasu is in person at the vent mouth, Tetsu in person in his cage; Ginko is a handler voice.",
+      "accept": [
+        "src/missions/defs/M43.ts matches missions.json M43 beat by beat, moved_in beats included: its header comment maps every beat to objective ids; start, end, time, weather, era, play_as and regions as listed (quote the map)",
+        "Three hidden cheese, each with a headless route in solutions/cheeseReach.test.ts; 1 to 3 fair checkpoints (none behind a long walk back, no step that the floor can skip: step lint P4-057 passes); the optional objective is evaluated on the results screen; rewards and unlocks are applied (quote the save after the bot run)",
+        "Dialogue from src/data/dialogue/M43.json plays at its beats (dialogue:line events with M43_ ids in the bot run); every invented event trigger in that file is renamed to a real event the script emits (list the renames)",
+        "Absent-speaker check: every speaker of every line this mission plays is listed in MissionDef.cast (anchor or point, face, during objectives) or the line carries a marked offscreen/away reason (handler, radio); verify --mission prints no absent-speaker violation (quote the line count checked)",
+        "The mission is in AUDITED (triggerAudit.test.ts) with MissionDef.spots, and node harness/bin/triggers.mjs M43 passes",
+        "src/missions/solutions/M43.solution.ts drives input only (guard.test.ts passes) and uses route A or B from the kujo_facility region (route name quoted); node harness/bin/verify.mjs --mission M43 passes 3 runs in a row, each under 10 minutes of mission clock. The builder replays only M43; the verifier replays the earlier missions that use the shared systems this task touched (at most about 6)",
+        "Beat shots m43_beat*_*, start, checkpoint and results shots pass lightcheck with no FAIL and no WARN (mean 0.10 or more) and the VERIFY.md rubric: rat, floor and next objective visible, HUD readable, subtitle box never over the rat; the verifier Reads every PNG (downscaled to about 1600 px)",
+        "Player-view judgement by the verifier (VERIFY.md player-view rules): every step is clear (marker, step number, hint), no route skips a step, new controls are taught before they are needed, the camera never hides the rat or the threat; list any problem as a failure",
+        "Scenario m43_gas: crossing the chamber in its gas phase costs health and the hint names the cycle (events quoted); m43_camera: a camera that sees Haru raises the alarm (events quoted)",
+        "Framing covers every actor in the scene (Haru, Karasu at the vent, every kujo_staff that enters the frame, Tetsu in the cage), the whole duration (frames sampled every 0.25 s from first to last, not only key frames) and actors that move (one that enters the lens from off screen or walks across it is sampled too); a negative control flag staged on purpose makes the check fail (quote both); the verifier Reads the sampled sheet",
+        "Flakecheck: the builder ran M43 and m43_gas 3 times in a row with node harness/bin/flakecheck.mjs --runs 3 --load 2 and reports 3 of 3 passes, quoting the table, before handing over",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors",
+        "After the verifier passes: node harness/bin/task.mjs mission M43 playable"
+      ],
+      "deps": [
+        "P6-007",
+        "P6-010",
+        "P6-013",
+        "P6-014",
+        "P6-015",
+        "P6-016"
+      ],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-05T02:38:08.125Z",
+      "order": 150
+    },
+    {
+      "id": "P6-018",
+      "phase": "P6",
+      "title": "Sprinklers, the master switch and the conveyor",
+      "desc": "GAME.md 'Chapter 5 systems' rows Sprinklers and the master switch, Conveyor; the slow gnaw (P4), InteractHold and the valves (P5-027, P5-103: held time adds up), cctv.ts, the raft carry hook (P5-005). Add: a cable bundle gnaw target of 3 wires (2 s each, resumable) whose last wire raises cages:open; a sprinkler valve wheel (3 s total hold) that turns on indoor sprinkler rain in listed rooms (fx and sfx_sprinkler_burst, sfx_sprinkler_rain_loop, decal_sprinkler_wet_pool), blinds every camera in those rooms (cone off, fogged lens, an event), sends staff out by a front door route except two posted at the loading dock, and masks noise x0.5; a conveyor belt surface at 0.4 m/s that carries rats and items (the carry hook) and masks steps x0.5 within 1.5 m. Debug ops region('facility', {op: wires|valve|conveyor}) and a heist_lab style test room.",
+      "accept": [
+        "vitest: wire gnaw progress and resume, cages:open after the third wire only, valve held time adds up over let goes, cameras blind only in sprinkler rooms, the staff leave routes, conveyor carry speed and masking",
+        "Scenario facility_systems_lab: gnaw the wires, turn the valve with two let goes, ride the conveyor end to end (events and times quoted); shots of the sprinklers on and a blind camera (Read them)",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-05T02:38:08.125Z",
+      "order": 160
+    },
+    {
+      "id": "P6-019",
+      "phase": "P6",
+      "title": "Mass escort: eight prisoners follow the squeak",
+      "desc": "GAME.md 'Chapter 5 systems' row Mass escort; pupLine.ts and pupEscort.ts (the group escort), follower.ts (trail rules, P5-090 blocked states), the shared rat rig and RatParams (next_phase_notes rule 4: no separate meshes), the olive Dobu-kai tint (decisions.md art call 5), knowledge/ai-and-stealth.md. Generalise the pup line to a prisoner line of up to 8 rats with a low detail level (at most 15k triangles and 2 draw calls each), their own proportions (four clan, four Dobu-kai), the squeak call within 6 m, sit on a 1.5 s sneak, squeeze, hops of 0.25 m, the conveyor ride, never poles, lines or cords (the follower rule: they stop and wait at a move they cannot make; a mission must not need one). A staff grab loses one (escort:grabbed); gas gives gas:contact. HUD count with icon_escort_count. Stage with region('prisoners', {op: spawn|free|count|remove}).",
+      "accept": [
+        "vitest: line order and spacing, squeak call radius, sit on sneak, loss on grab, the count, the blocked state at a pole or line",
+        "Scenario prisoner_line_lab: Haru leads 8 prisoners through a squeeze, a 0.25 m hop and a conveyor ride; all 8 arrive (events quoted); a grab by a staff member drops the count to 7 (quoted)",
+        "Perf: drawStats with 8 prisoners and Haru on Medium: at most 16 draw calls and 120k triangles added by the line (quoted)",
+        "Frame shots of the line at rat height and from the follow camera (Read them): clan and olive Dobu-kai rats read apart, no limb through a body, no rat floating",
+        "Flakecheck: the builder ran prisoner_line_lab 3 times in a row with node harness/bin/flakecheck.mjs --runs 3 --load 2 and reports 3 of 3 passes, quoting the table, before handing over",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-05T02:38:08.125Z",
+      "order": 170
+    },
+    {
+      "id": "P6-020",
+      "phase": "P6",
+      "title": "Region kujo_facility part 2: the security office, the sprinkler valve, the conveyor hall and the loading dock (M44)",
+      "desc": "regions.json kujo_facility; part 1 and the facility look pass for the light rig; the sprinklers task and the mass escort task. Build the security office (monitors that show the cage room, the cable bundle under the desk, the master switch box), the sprinkler valve in a service corridor, the conveyor hall (the belt from the cage room to the loading dock through a strip curtain), and the loading dock (a roll door open to the storm, pallets, the dock lip, the link to the harbor). Anchors built: security_office, sprinkler_valve, conveyor, loading_dock (the stubs gone). Rebake night clear and storm under the part 1 rig (the rebake rule). Routes (at least 2 off the floor): A over the office: a cable tray and a pole down the monitor stand (hidden, slow); B the conveyor rails (fast, loud steel); and an escort route the prisoners can follow from the cage room to the loading dock (no poles, lines or cords: floor, squeezes, low hops and the belt).",
+      "accept": [
+        "kujo_facility tests: every built anchor stands on a floor or water surface the rat can reach (or is a stub listed in STUB_ANCHOR_IDS with a reason); regions.anchors.test.ts passes for the region; the reach rule holds (no needed ledge over 0.86 m without a climb, prop step, line or launcher; no needed gap over 2.1 m) (quote the layout check)",
+        "Routes listed in the region notes (regions.json notes or the region's README) with anchor names and moves; route scenarios kujo_facility_route_c, kujo_facility_route_d and kujo_facility_escort_route (the prisoner line follows the escort route end to end) (input only) run end to end; times, noise peaks and detection counts quoted; each route uses 2 or more different traversal moves and is a real choice (quiet or hidden but slower vs fast but loud, numbers quoted)",
+        "Shots from rat height at each built anchor and on each route (Read them): lightcheck no FAIL, nothing pure black, the next way on reads",
+        "Camera: tight spots (ducts, ledges, under props) keep the camera above 0.12 m and the rat visible in 6 poses near walls (quoted)",
+        "Perf: drawStats for the region on Medium within the TECH.md budget (quoted) and region_leak_kujo_facility passes (no leaked programs or textures after leaving)",
+        "bakecheck for the region on Medium and High within the 0.2 ms cap after the rebake (quoted)",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+      ],
+      "deps": [
+        "P6-015",
+        "P6-016",
+        "P6-018",
+        "P6-019"
+      ],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-05T02:38:08.125Z",
+      "order": 180
+    },
+    {
+      "id": "P6-021",
+      "phase": "P6",
+      "title": "Region harbor part 1: the warehouse, Tetsu's empty cage and the way in from the facility",
+      "desc": "regions.json harbor (60 x 15 x 40 m, night and day, clear, rain, storm, reverb alley); GAME.md 'Traversal routes in every region'; the connector kit (P2-076) for the facility loading dock to the harbor link; B-ch5-typhoon textures (tex_loading_dock_concrete, tex_wooden_pallet, tex_tarp_black_wet). Build the new region module's warehouse: the warehouse floor (pallet stacks, a forklift parked and off, floodlights, puddles, a trolley with Tetsu's empty Kujo cage), the warehouse door to the docks, and the arrival from kujo_facility's loading dock (facility_gate on the harbor side) through the connector kit (10 to 20 s, one clear way, no guards, background load, short or skippable on repeat). Anchors built: warehouse_floor, warehouse_door, facility_gate; the dock anchors are stubs for part 2; container_maze and fish_market_road are permanent stubs (side jobs). Routes (2 off the floor): A pallet stacks and a strapping band balance line (quiet), B the overhead floodlight rail (fast, loud steel).",
+      "accept": [
+        "harbor tests: every built anchor stands on a floor or water surface the rat can reach (or is a stub listed in STUB_ANCHOR_IDS with a reason); regions.anchors.test.ts passes for the region; the reach rule holds (no needed ledge over 0.86 m without a climb, prop step, line or launcher; no needed gap over 2.1 m) (quote the layout check)",
+        "Routes listed in the region notes (regions.json notes or the region's README) with anchor names and moves; route scenarios harbor_route_a and harbor_route_b (input only) run end to end; times, noise peaks and detection counts quoted; each route uses 2 or more different traversal moves and is a real choice (quiet or hidden but slower vs fast but loud, numbers quoted)",
+        "Shots from rat height at each built anchor and on each route (Read them): lightcheck no FAIL, nothing pure black, the next way on reads",
+        "Camera: tight spots (ducts, ledges, under props) keep the camera above 0.12 m and the rat visible in 6 poses near walls (quoted)",
+        "Perf: drawStats for the region on Medium within the TECH.md budget (quoted) and region_leak_harbor passes (no leaked programs or textures after leaving)",
+        "Connector scenario facility_harbor_connector: the trip takes 10 to 20 s, the next region loads in the background (no load screen over 250 ms), a repeat trip is short or skippable (times quoted)",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+      ],
+      "deps": [
+        "P6-020"
+      ],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-05T02:38:08.125Z",
+      "order": 190
+    },
+    {
+      "id": "P6-022",
+      "phase": "P6",
+      "title": "M44 Cages",
+      "desc": "missions.json M44 incl. moved_in (night, storm; kujo_facility then harbor; start kujo_facility.security_office, end harbor.warehouse_floor). Build src/missions/defs/M44.ts, its script and solution. Beats: gnaw the security office wires to unlock the cages; open the sprinkler valve to blind the cameras and drive the staff out; lead the escape: 8 rats follow the squeak through the conveyor and the loading dock (the first harbor visit: the moved in beat); Tetsu's cage is empty: they moved him to the Kujo boat (the trolley in the warehouse; the monitors in the office show it rolling out at the start; the prisoners say 'the blue boat'). Optional: every prisoner escapes. Fail only when fewer than 4 prisoners are left. Reward 60 cheese. The prisoners are in person; Ginko is a handler voice.",
+      "accept": [
+        "src/missions/defs/M44.ts matches missions.json M44 beat by beat, moved_in beats included: its header comment maps every beat to objective ids; start, end, time, weather, era, play_as and regions as listed (quote the map)",
+        "Three hidden cheese, each with a headless route in solutions/cheeseReach.test.ts; 1 to 3 fair checkpoints (none behind a long walk back, no step that the floor can skip: step lint P4-057 passes); the optional objective is evaluated on the results screen; rewards and unlocks are applied (quote the save after the bot run)",
+        "Dialogue from src/data/dialogue/M44.json plays at its beats (dialogue:line events with M44_ ids in the bot run); every invented event trigger in that file is renamed to a real event the script emits (list the renames)",
+        "Absent-speaker check: every speaker of every line this mission plays is listed in MissionDef.cast (anchor or point, face, during objectives) or the line carries a marked offscreen/away reason (handler, radio); verify --mission prints no absent-speaker violation (quote the line count checked)",
+        "The mission is in AUDITED (triggerAudit.test.ts) with MissionDef.spots, and node harness/bin/triggers.mjs M44 passes",
+        "src/missions/solutions/M44.solution.ts drives input only (guard.test.ts passes) and uses the kujo_facility escort route and route C or D (names quoted); node harness/bin/verify.mjs --mission M44 passes 3 runs in a row, each under 10 minutes of mission clock. The builder replays only M44; the verifier replays the earlier missions that use the shared systems this task touched (at most about 6)",
+        "Beat shots m44_beat*_*, start, checkpoint and results shots pass lightcheck with no FAIL and no WARN (mean 0.10 or more) and the VERIFY.md rubric: rat, floor and next objective visible, HUD readable, subtitle box never over the rat; the verifier Reads every PNG (downscaled to about 1600 px)",
+        "Player-view judgement by the verifier (VERIFY.md player-view rules): every step is clear (marker, step number, hint), no route skips a step, new controls are taught before they are needed, the camera never hides the rat or the threat; list any problem as a failure",
+        "Scenario m44_grab: a staff grab drops the count and a 5th loss fails the mission with the reason named (events quoted); the optional is true with 8 out and false with 7 (two runs quoted)",
+        "Framing covers every actor in the scene (Haru, the whole prisoner line (every one of the 8 sampled), the staff at the loading dock, the empty cage), the whole duration (frames sampled every 0.25 s from first to last, not only key frames) and actors that move (one that enters the lens from off screen or walks across it is sampled too); a negative control flag staged on purpose makes the check fail (quote both); the verifier Reads the sampled sheet",
+        "Flakecheck: the builder ran M44 and m44_grab 3 times in a row with node harness/bin/flakecheck.mjs --runs 3 --load 2 and reports 3 of 3 passes, quoting the table, before handing over",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors",
+        "After the verifier passes: node harness/bin/task.mjs mission M44 playable"
+      ],
+      "deps": [
+        "P6-007",
+        "P6-010",
+        "P6-017",
+        "P6-018",
+        "P6-019",
+        "P6-020",
+        "P6-021"
+      ],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-05T02:38:08.125Z",
+      "order": 200
+    },
+    {
+      "id": "P6-023",
+      "phase": "P6",
+      "title": "Typhoon weather: ground gusts, shelter and flying debris",
+      "desc": "GAME.md 'Chapter 5 systems' rows Typhoon gusts and Flying debris; src/systems/gusts.ts (P4-005: zones on the noise windows' region clock, masking, gustPush never over an edge, the line tip meter), the fx kit (P5-055, pooled instanced emitter), knowledge/traversal-gadgets-and-zones.md. Add a typhoon mode for gust zones: ground push 1.2 m/s for 1.5 s after a 1.2 s warning (rain bends, a rising howl, the HUD edge arrow with icon_wind_gust), x0.3 while sneaking, shelter boxes downwind of solid props with no push, push over a ledge or the dock edge allowed when not sneaking (player:blown_off), the old line gust rules kept. Flying debris during a gust: pooled kinds (bucket, crate lid, tarp, can), 6 m/s along the wind, 0.1 to 0.5 m high, a streak line and sfx_debris_fly_whoosh 0.8 s before, a hit costs 1 pip with a 0.5 m knockback and 0.6 s stun, shelter blocks, at most 6 in the air, seeded by the region clock. Typhoon rain: the rain angle follows the wind. A gust_lab or move_course lane to test it; region('gusts', {seek}) covers the new mode.",
+      "accept": [
+        "vitest: push speeds (walk, sneak, shelter), blown off rules at a ledge and a line, debris telegraph lead 0.8 s, hit cost and knockback, the pool cap, determinism (same seed and clock give the same debris)",
+        "Scenario typhoon_lab: a walking rat in the open is pushed 1.6 to 2.0 m by one gust, a sneaking rat 0.4 to 0.7 m, a rat in a shelter box 0 (quoted); a walking rat on a ledge is blown off and a sneaking one is not (events quoted); a debris piece that hits costs a pip, one blocked by a crate does not",
+        "Frame sequence typhoon_gust_seq (6 frames from the warning to the end of the gust, Read them): the warning reads (rain bend, the arrow), the debris streak line shows before the piece arrives",
+        "Perf: debris adds at most 4 draw calls (drawStats quoted)",
+        "Flakecheck: the builder ran typhoon_lab 3 times in a row with node harness/bin/flakecheck.mjs --runs 3 --load 2 and reports 3 of 3 passes, quoting the table, before handing over",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-05T02:38:08.125Z",
+      "order": 210
+    },
+    {
+      "id": "P6-024",
+      "phase": "P6",
+      "title": "Region harbor part 2: the docks in the typhoon, the containers, the Kujo boat and the mooring ropes (M46)",
+      "desc": "regions.json harbor; harbor part 1; the typhoon weather task; GAME.md 'Chapter 5 systems' rows Mooring rope and Boat departure; B-ch5-typhoon textures and decals (tex_rope_mooring, tex_boat_deck_steel_wet, tex_boat_hull_paint, decal_wave_foam_dock_edge, decal_oil_slick_dock, decal_fishing_net_tangle). Build the docks out of the warehouse door: container rows (shelter boxes in the lee of each), the crane base, coiled ropes, nets and buoys, the Kujo boat moored at the dock (a deck with cage stacks lashed with lock strings, a cabin, a stern rail 1.2 m from the dock lip, a gangway), mooring_rope_a and mooring_rope_b as slanted balance lines from bollards to the rail (25 to 35 degrees), the dock edge over the sea (a knock out if he falls in), the gust zones and debris lines. Anchors built: crane_base, kujo_boat, mooring_rope_a, mooring_rope_b, dock_edge. The boat can play a departure (it pulls 3 m off in 6 s, the ropes slip). Routes (2 off the floor): A container tops (fast, exposed to gusts, loud steel), B crane base and a cable to rope a (hidden in the lee, slower); both reach the boat.",
+      "accept": [
+        "harbor tests: every built anchor stands on a floor or water surface the rat can reach (or is a stub listed in STUB_ANCHOR_IDS with a reason); regions.anchors.test.ts passes for the region; the reach rule holds (no needed ledge over 0.86 m without a climb, prop step, line or launcher; no needed gap over 2.1 m) (quote the layout check)",
+        "Routes listed in the region notes (regions.json notes or the region's README) with anchor names and moves; route scenarios harbor_route_c and harbor_route_d (both onto the boat deck) (input only) run end to end; times, noise peaks and detection counts quoted; each route uses 2 or more different traversal moves and is a real choice (quiet or hidden but slower vs fast but loud, numbers quoted)",
+        "Shots from rat height at each built anchor and on each route (Read them): lightcheck no FAIL, nothing pure black, the next way on reads",
+        "Camera: tight spots (ducts, ledges, under props) keep the camera above 0.12 m and the rat visible in 6 poses near walls (quoted)",
+        "Perf: drawStats for the region on Medium within the TECH.md budget (quoted) and region_leak_harbor passes (no leaked programs or textures after leaving)",
+        "Scenario harbor_rope: climbing mooring rope a at 0.55 m/s; a gust while walking on it throws the rat off, while sneaking it does not (events quoted); a jump from the stern rail to the dock lands on the long jump (distance quoted)",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+      ],
+      "deps": [
+        "P6-021",
+        "P6-023"
+      ],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-05T02:38:08.126Z",
+      "order": 220
+    },
+    {
+      "id": "P6-025",
+      "phase": "P6",
+      "title": "Harbor look and sound pass: typhoon night",
+      "desc": "STYLE_BIBLE.md grade table (storm exteriors: the washed out storm grade), look-and-life.md, the rebake rule. Night storm for the whole harbor: floodlights on poles and the boat's work lamps as the key, sodium spill, lightning on the existing lights (P5-030 method), heavy slanted rain, wave spray over the dock edge, wet reflections on concrete and the boat deck, the warehouse interior under its own lamps; backdrop_harbor_night_storm; ambience sfx_amb_typhoon_wind_harbor, sfx_amb_typhoon_rain_harbor, wave slams, chain clanks on gusts, a far ship horn; music mus_ch5_typhoon_chase. Bake night storm (and night clear for part 1 if the warehouse is used clear).",
+      "accept": [
+        "Before and after shots from the same 8 rat height poses (warehouse, container lee, crane base, rope a, boat deck, dock edge) (Read them): lightcheck no FAIL and no WARN, the next way on reads in the storm, lightning steps no more than 0.15 display luma (quoted)",
+        "bakecheck Medium and High within the 0.2 ms cap; drawStats within budget with rain, debris and the boat (quoted)",
+        "Audio: the gust howl rises before each gust (game events quoted); the layers and reverb show in the region audio scenario",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+      ],
+      "deps": [
+        "P6-024"
+      ],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-05T02:38:08.126Z",
+      "order": 230
+    },
+    {
+      "id": "P6-026",
+      "phase": "P6",
+      "title": "M46 Typhoon Warning",
+      "desc": "missions.json M46 incl. moved_in (night, storm; harbor; start warehouse_floor, end dock_edge). Build src/missions/defs/M46.ts, its script and solution. Beats: cross the docks in typhoon gusts, shelter behind containers, loose objects fly; climb a mooring rope onto the boat; gnaw the lock string on Tetsu's cage and the others (3 cages, sfx_lock_string_gnaw_snap); the 75 s departure timer starts with Tetsu's cage, the gangway lifts, the freed rats and Tetsu jump to the dock; jump to the dock before the boat leaves (rope b or the stern rail jump); the moved in ending: on the dock Tetsu says he must face Shiro alone and slips into the storm (a short in mission cutscene, keyart_m46_typhoon_boat as the card placeholder). Optional: never blown off a ledge. Reward 60 cheese. Tetsu is in person on the boat and the dock; Ginko is a handler voice.",
+      "accept": [
+        "src/missions/defs/M46.ts matches missions.json M46 beat by beat, moved_in beats included: its header comment maps every beat to objective ids; start, end, time, weather, era, play_as and regions as listed (quote the map)",
+        "Three hidden cheese, each with a headless route in solutions/cheeseReach.test.ts; 1 to 3 fair checkpoints (none behind a long walk back, no step that the floor can skip: step lint P4-057 passes); the optional objective is evaluated on the results screen; rewards and unlocks are applied (quote the save after the bot run)",
+        "Dialogue from src/data/dialogue/M46.json plays at its beats (dialogue:line events with M46_ ids in the bot run); every invented event trigger in that file is renamed to a real event the script emits (list the renames)",
+        "Absent-speaker check: every speaker of every line this mission plays is listed in MissionDef.cast (anchor or point, face, during objectives) or the line carries a marked offscreen/away reason (handler, radio); verify --mission prints no absent-speaker violation (quote the line count checked)",
+        "The mission is in AUDITED (triggerAudit.test.ts) with MissionDef.spots, and node harness/bin/triggers.mjs M46 passes",
+        "src/missions/solutions/M46.solution.ts drives input only (guard.test.ts passes) and uses route C or D from harbor part 2 and mooring rope a (names quoted); node harness/bin/verify.mjs --mission M46 passes 3 runs in a row, each under 10 minutes of mission clock. The builder replays only M46; the verifier replays the earlier missions that use the shared systems this task touched (at most about 6)",
+        "Beat shots m46_beat*_*, start, checkpoint and results shots pass lightcheck with no FAIL and no WARN (mean 0.10 or more) and the VERIFY.md rubric: rat, floor and next objective visible, HUD readable, subtitle box never over the rat; the verifier Reads every PNG (downscaled to about 1600 px)",
+        "Player-view judgement by the verifier (VERIFY.md player-view rules): every step is clear (marker, step number, hint), no route skips a step, new controls are taught before they are needed, the camera never hides the rat or the threat; list any problem as a failure",
+        "Scenario m46_timer: waiting out the 75 s timer on the boat knocks out to the cage checkpoint with the reason named (events quoted); m46_blown: a walk along a container top in a gust throws Haru off and the optional fails (events quoted)",
+        "The Tetsu leaves cutscene plays on the dock with no step between the last objective and the cutscene; shots m46_cut_* (Read them): Tetsu and Haru read in the storm, the boat leaving behind them",
+        "Framing covers every actor in the scene (Haru, every staff and dock worker that enters the frame, debris pieces in flight, Tetsu and the freed rats on the boat and the dock, the boat as it leaves), the whole duration (frames sampled every 0.25 s from first to last, not only key frames) and actors that move (one that enters the lens from off screen or walks across it is sampled too); a negative control flag staged on purpose makes the check fail (quote both); the verifier Reads the sampled sheet",
+        "Flakecheck: the builder ran M46 and m46_blown 3 times in a row with node harness/bin/flakecheck.mjs --runs 3 --load 2 and reports 3 of 3 passes, quoting the table, before handing over",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors",
+        "After the verifier passes: node harness/bin/task.mjs mission M46 playable"
+      ],
+      "deps": [
+        "P6-008",
+        "P6-010",
+        "P6-022",
+        "P6-023",
+        "P6-024",
+        "P6-025"
+      ],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-05T02:38:08.126Z",
+      "order": 240
+    },
+    {
+      "id": "P6-027",
+      "phase": "P6",
+      "title": "Region kurosawa_hq: the typhoon rooftop arena",
+      "desc": "regions.json kurosawa_hq (night, storm, reverb kitchen); GAME.md 'Chapter 5 systems' rows Kurosawa rooftop and Boss: Shiro (the arena needs); decisions.md art call 1 (the 黒沢 sign as code built tube geometry on tex_neon_panel_red_tube); src/world/regions/rooftops/neonSign.ts (the M30 sign) and storm_drains arena code (bossArena.ts) as models; B-ch5-rooftop-finale textures and decals. Build only the roof: the roof door (a stair housing with a door Tetsu and Haru come out of), the water tank on legs with a ladder, the antenna mast with guy wires (balance lines), the giant sign 黒沢 on a steel frame with the sign catwalk at 0.9 m (reach it by the tank ladder or a guy wire), three bolt plates at the foot of the 黒 letter (decal_bolt_ring_rust), the roof edge with a low parapet and a wet slick strip where Shiro will slip, the sign frame below the edge (where he drops on a let go), puddles, gust zones in typhoon mode, arena bounds and an arena helper (open lines between the tank, the antenna and Tetsu's corner). Anchors built: roof_door, roof_sign, roof_tank, roof_edge, roof_antenna; genkan, office_tatami, kamidana, koi_pond and stairwell are permanent stubs (side jobs). Routes (2 off the floor): A tank ladder to the sign catwalk (quiet), B a guy wire balance line to the antenna and a drop to the catwalk (fast, loud steel, gusts throw a walker off).",
+      "accept": [
+        "kurosawa_hq tests: every built anchor stands on a floor or water surface the rat can reach (or is a stub listed in STUB_ANCHOR_IDS with a reason); regions.anchors.test.ts passes for the region; the reach rule holds (no needed ledge over 0.86 m without a climb, prop step, line or launcher; no needed gap over 2.1 m) (quote the layout check)",
+        "Routes listed in the region notes (regions.json notes or the region's README) with anchor names and moves; route scenarios kurosawa_route_a and kurosawa_route_b (input only) run end to end; times, noise peaks and detection counts quoted; each route uses 2 or more different traversal moves and is a real choice (quiet or hidden but slower vs fast but loud, numbers quoted)",
+        "Shots from rat height at each built anchor and on each route (Read them): lightcheck no FAIL, nothing pure black, the next way on reads",
+        "Camera: tight spots (ducts, ledges, under props) keep the camera above 0.12 m and the rat visible in 6 poses near walls (quoted)",
+        "Perf: drawStats for the region on Medium within the TECH.md budget (quoted) and region_leak_kurosawa_hq passes (no leaked programs or textures after leaving)",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+      ],
+      "deps": [
+        "P6-023"
+      ],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-05T02:38:08.126Z",
+      "order": 250
+    },
+    {
+      "id": "P6-028",
+      "phase": "P6",
+      "title": "Shiro the boss: wet fur, boss clips and the boss bar",
+      "desc": "GAME.md 'Chapter 5 systems' row Boss: Shiro and 'AI archetypes'; src/actors/cat (shiro.ts, shiroBrain.ts, catModel, catPoses, the M30 pounce), src/actors/boss (bossHost.ts, gonzoActor.ts as the model for a boss actor, the BossHud), decisions.md art call 4 (wet fur variant only on the typhoon rooftop). Make a ShiroBossActor owned by BossHost (ActorSpawn kind shiro_boss): the wet fur material variant (darker, clumped, sheen), clips and poses: stalk, pounce tell (0.8 s crouch and butt wiggle) and leap, swipe tell (0.8 s paw raise) and swipe, ambush crouch behind cover, the slam into steel (a clang reel) and the 2.5 s stun, the pin on Haru (and the struggle), shake off, slip on the wet edge, hang by the claws, hang by the tail on the line, be pulled up, sit, and walk away into the rain (leaves the bell). The landing ring decal for a pounce. The boss bar: 3 segments, Shiro and 白, his will (not health). Damage API: a pin costs Haru 1 pip. No brain yet (the brain task adds the phases). Debug region('shiroBoss', {op: spawn|pose|slam|pin}).",
+      "accept": [
+        "vitest: the bar segments, the pin cost and hold time (1.5 s, 0.8 s with a struggle press), the slam stun 2.5 s, ActorSpawn kind shiro_boss through BossHost",
+        "Frame sequences shiro_seq_pounce, _swipe, _slam, _pin, _slip_hang, _walk_away, side and three quarter (Read them): each tell reads from the boss camera distance 0.8 s before the strike, no paw through the roof, the wet fur reads as wet white (not grey), the bell reads",
+        "Shots of the boss bar at 3, 2 and 1 segments (Read them): in the HUD style, not over the rat, 白 passes the glyph test",
+        "Perf: Shiro adds at most 6 draw calls and 60k triangles (drawStats quoted)",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-05T02:38:08.126Z",
+      "order": 260
+    },
+    {
+      "id": "P6-029",
+      "phase": "P6",
+      "title": "Rooftop arena hazards: the neon letter bolts, the water tank and the antenna",
+      "desc": "GAME.md 'Chapter 5 systems' row Boss: Shiro; the rooftop arena and the Shiro boss actor; the slow gnaw; InteractHold (held time adds up); the storm drains valves and flood (P5-027) as the model. Add: three gnawable bolts at the foot of the 黒 letter (3 s each, resumable, bolt events, sfx_neon_letter_bolt_creak); after the third, a 2 s creak with the fall lane drawn on the roof, then the letter falls along its fixed lane (a staged fall with a collider that lands between Shiro's side and Tetsu's corner, sfx_neon_letter_fall_crash, a roof shake), knocking out a rat under it; the water tank legs and the antenna mast as slam targets (a pounce whose path ends in one: a clang, sfx_water_tank_boom, a slam event; the antenna bends a little on each slam, antenna_bent); the wet slick strip at the edge (Shiro slides on it after the fall). Reset for a phase restart (bolts kept or reset as the brain task decides; record it). Debug region('kurosawa', {op: bolts|fall|slam|reset}).",
+      "accept": [
+        "vitest: bolt progress and resume, the fall after the third bolt only, the fall lane and the knock out inside it, slam detection on a pounce path into a tank leg or the mast, reset",
+        "Scenario kurosawa_hazards_lab: gnaw three bolts with a let go, watch the letter fall (frame sequence of 6 frames, Read it: the creak tell and the lane read before the fall), stage a pounce into a tank leg (slam event quoted)",
+        "Perf: the falling letter and the bolts add at most 4 draw calls (quoted)",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+      ],
+      "deps": [
+        "P6-027",
+        "P6-028"
+      ],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-05T02:38:08.126Z",
+      "order": 270
+    },
+    {
+      "id": "P6-030",
+      "phase": "P6",
+      "title": "Tail hold rescue: the Thread-Line on Shiro's tail",
+      "desc": "GAME.md 'Chapter 5 systems' row Boss: Shiro, phase 3; the Thread-Line (knowledge/traversal-gadgets-and-zones.md: hooks, settleThread, ThreadLineView), the cooking stir step (the needle in a band control), the stamina system, typhoon gusts. Add the tail hold: a 3 s window after the slip where `gadget` (with the Thread-Line forced into the gadget slot) fires the line onto Shiro's tail (a missed window replays the slip, no fail); then hold `gadget` and keep the needle in its band with the stick while gusts pull it (the band 30 percent wide, gust pulls on the region clock), stamina drains 1/8 per s outside the band and refills slowly inside; at 8 s Tetsu takes the line too (the band widens to 50 percent), at 12 s Shiro is pulled up (shiro_pulled_up); at 0 stamina Haru lets go (Shiro drops onto the sign frame, the phase restarts, the toast 'Let go'). The tail hold HUD (icon_tail_hold_stamina, the band and needle, the controls in real glyphs), sfx_thread_line_taut_hold, the line drawn taut from Haru to the tail tip. Every input works on keyboard, mouse and gamepad (one action per button, no long precise hold as the only way: the hold may be toggled in the accessibility settings).",
+      "accept": [
+        "vitest: the window, the band and needle under gust pulls, stamina drain and refill, Tetsu's help at 8 s, the pull up at 12 s, the let go and the restart, the hold toggle setting",
+        "Scenario tail_hold_lab: a held band run pulls Shiro up in 12 s (events quoted); a run that leaves the band lets go and restarts (events quoted); shots of the HUD and the taut line (Read them): the glyphs are the real bindings",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+      ],
+      "deps": [
+        "P6-027",
+        "P6-028"
+      ],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-05T02:38:08.126Z",
+      "order": 280
+    },
+    {
+      "id": "P6-031",
+      "phase": "P6",
+      "title": "Shiro brain: three phases, telegraphs, no idle and lockstep safe clocks",
+      "desc": "GAME.md 'Chapter 5 systems' row Boss: Shiro (numbers); the Shiro boss actor, the rooftop arena, the arena hazards and the tail hold; gonzoBrain.ts and the P5 lessons in decisions.md (P5-100 to P5-107, P5-115, P5-117) and knowledge/combat-and-takedown.md. Build ShiroBrain: phase 1 (stalks Tetsu in his corner; a squeak, a noise of 2 m or more or a tail bite draws him to Haru for 12 s; pounces and swipes with 0.8 s tells; a pounce that ends in a tank leg or the mast is a slam and a 2.5 s stun; 3 slams end the phase), phase 2 (gusts every 7 to 9 s, ambushes from cover, a pounce with a gust flies 1.5x, he goes for a rat gnawing a bolt, the letter falls after three bolts), phase 3 (the slip and the tail hold). Rules: every strike telegraphed at least 0.8 s, never two strikes inside 1.2 s; NO IDLE: with Haru still anywhere on the roof he strikes or shows a tell within 6 s in phases 1 and 2, and no brain state lasts over 8 s without a tell (a dud spot or blocked line counts toward giving up on it, the P5-117 rule); CLOCKS: every brain timer counts whole sim steps from the fight's own start (runClock, P5-104/P5-106), BossHost reset clears clocks, the RNG and spot memory, and a fight seed re-seeds his picks. Events: shiro_enters, shiro_tell, shiro_pounce, shiro_slam, shiro_stunned, shiro_ambush, shiro_slips, shiro_pulled_up, boss:phase, boss:end. A knock out returns to the phase start with Shiro reset.",
+      "accept": [
+        "vitest: phase transitions fire boss:phase, tells at least 0.8 s, never two strikes inside 1.2 s, draw rules (squeak, noise, bite), slam counting, retry resets to the phase start, the same seed gives the same strikes",
+        "No idle test (vitest or a headless scenario shiro_no_idle): Haru staged still at 8 spots (open roof, under the tank, on the catwalk, by the antenna, in Tetsu's corner, by the roof door, at the edge, behind the sign frame) in phases 1 and 2: Shiro tells or strikes within 6 s at every spot and no brain state lasts over 8 s without a tell (the brain log quoted); a negative control (the dud rule turned off) fails it",
+        "Replay test shiro_replay: one seed played twice in one page (the second run 0.37 s of sim later, one run cold) matches frame for frame for 30 s in each phase (quoted)",
+        "Scenario shiro_fight_p1, _p2, _p3 with a scripted input-only driver (or the bot if it landed): phase 1 under 90 s, phase 2 under 120 s, phase 3 ends with shiro_pulled_up; tell times measured and quoted",
+        "Flakecheck: the builder ran shiro_fight_p1, shiro_fight_p2 and shiro_replay 3 times in a row with node harness/bin/flakecheck.mjs --runs 3 --load 2 and reports 3 of 3 passes, quoting the table, before handing over",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+      ],
+      "deps": [
+        "P6-028",
+        "P6-029",
+        "P6-030"
+      ],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-05T02:38:08.126Z",
+      "order": 290
+    },
+    {
+      "id": "P6-032",
+      "phase": "P6",
+      "title": "Kurosawa rooftop look and sound pass: typhoon night under red neon",
+      "desc": "STYLE_BIBLE.md (storm exteriors; red neon as the key: the 黒沢 sign), look-and-life.md, the rebake rule, P5-108 (boss arena lighting: render only fills, lightning step limit). The sign's red glow as the main light on the roof (in puddles and on wet fur), cold fills render only so the arena reads, lightning on the existing lights, slanted typhoon rain, spray off the parapet, the city far below (backdrop), sfx_amb_typhoon_rooftop_wind and sfx_amb_neon_sign_buzz_storm, music mus_boss_shiro with phase layers (p1, p2 layer, p3 rescue). Bake night storm.",
+      "accept": [
+        "Shots from 8 poses (roof door, tank, catwalk, antenna, Tetsu's corner, the edge, the slip strip, the letter lane) at rat height and the boss camera distance (Read them): lightcheck no FAIL and no WARN (mean 0.10 or more), Shiro's wet white fur reads against the storm, red neon in the puddles, nothing pure black",
+        "Lightning steps no more than 0.15 display luma at three spots (quoted); bakecheck Medium and High within the 0.2 ms cap; drawStats within budget with Shiro, Tetsu, rain and debris (quoted)",
+        "The music layers change with boss:phase (game events quoted)",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+      ],
+      "deps": [
+        "P6-027",
+        "P6-029"
+      ],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-05T02:38:08.126Z",
+      "order": 300
+    },
+    {
+      "id": "P6-033",
+      "phase": "P6",
+      "title": "Boss camera: Shiro, Haru, Tetsu and the letter share the frame",
+      "desc": "The P5 boss camera (P5-029, P5-098, P5-099, BOSS_CAM: subtitle and tracker rules, off screen pointer, no snap) and knowledge/combat-and-takedown.md; the Shiro brain. Frame the fight: Haru and Shiro always, Tetsu when he is within 6 m of the action, the letter's fall lane while it creaks and falls, the line and the tail in the hold; a pounce ring and a gust arrow stay on screen; the off screen pointer for Shiro when he ambushes from cover out of frame; never inside the tank or the sign frame (dither or move); keep actors off the subtitle box and the step tracker. If a second attempt fails, the third cuts scope to the simplest reliable framing (hold Tetsu still in his corner) instead of adding scoring.",
+      "accept": [
+        "Scenario shiro_cam (lockstep, the bot or the scripted driver through all three phases): per actor at least 98% of samples in frame for Haru and Shiro, 95% for Tetsu while within 6 m, the letter lane in frame for the whole creak and fall, the tail and line in frame for the whole hold (quoted per actor); never two consecutive misses for Haru",
+        "Framing covers every actor in the scene (Haru, Shiro, Tetsu, the falling letter and the line, through every phase including Shiro's ambushes from cover), the whole duration (frames sampled every 0.25 s from first to last, not only key frames) and actors that move (one that enters the lens from off screen or walks across it is sampled too); a negative control flag staged on purpose makes the check fail (quote both); the verifier Reads the sampled sheet",
+        "The sampled sheet and 6 stills per phase Read by the verifier: no clip into the tank, sign or parapet, the subtitle box and tracker never over Haru or Shiro",
+        "Flakecheck: the builder ran shiro_cam 5 times in a row with node harness/bin/flakecheck.mjs --runs 5 --load 2 and reports 5 of 5 passes, quoting the table, before handing over",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+      ],
+      "deps": [
+        "P6-031",
+        "P6-032"
+      ],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-05T02:38:08.126Z",
+      "order": 310
+    },
+    {
+      "id": "P6-034",
+      "phase": "P6",
+      "title": "Shiro boss bot: profiles and deterministic runs",
+      "desc": "src/debug/autopilot gonzoBot.ts and fightBot.ts as the model, VERIFY.md 'Autopilot rules (anti-cheat for our own bot)', knowledge/autopilot-and-solutions.md (P5-031 profiles, P5-104 runClock, P5-106 whole steps, P5-107 bot starts on the call's frame). Add debug.shiroBot: input only, profiles exact (default, no reaction time), skilled, average, novice (0.2, 0.35, 0.6 s reaction from a cue's start, seeded timing error 0.02, 0.05, 0.09 s, fumbles 0, 12, 25 percent) and helpless (for retry tests). Policy: draw Shiro off Tetsu with a squeak, bait pounces into a tank leg or the mast (stand in front, dodge away on the tell), gnaw bolts between gusts and leave on a tell, stay out of the letter lane, catch the tail in the window and hold the band. Its clock is runClock over its own steps; it starts on the call's frame (the preloaded chunk). Fight seed and bot seed are separate options.",
+      "accept": [
+        "guard.test.ts passes (input only); grep shows no brain internals read beyond the debug snapshot (quoted)",
+        "Replay: the exact profile plays one seed twice in one page (one run cold) and matches frame for frame through phase 1 (quoted)",
+        "shiro_fight_p1, _p2, _p3 driven by the exact bot pass (times quoted)",
+        "Flakecheck: the builder ran shiro_fight_p1 with the exact bot and shiro_replay_bot 3 times in a row with node harness/bin/flakecheck.mjs --runs 3 --load 2 and reports 3 of 3 passes, quoting the table, before handing over",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+      ],
+      "deps": [
+        "P6-031"
+      ],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-05T02:38:08.126Z",
+      "order": 320
+    },
+    {
+      "id": "P6-035",
+      "phase": "P6",
+      "title": "Shiro fight fairness and the no idle proof (time boxed)",
+      "desc": "Time box (Anmol 2026-11-04): one fix round and one test round; anything left becomes a follow-up task with the numbers. The fairness harness from P5-031 (gonzo_fairness_*) as the model. Scenarios shiro_fairness_skilled, _average, _novice, _exact (5 fight seeds each; the novice plays each phase from its checkpoint and stops at a 2nd knock out there) print win rate, time, pips lost and deaths per phase. Scenario shiro_still: Haru stands still at the phase start in each phase for 60 s: phases 1 and 2 never idle (a tell within 6 s, then at least one every 8 s; Haru is pinned and knocked out, and the phase restarts), proving no livelock. Tune only brain numbers (record each change in decisions.md and keep GAME.md in step).",
+      "accept": [
+        "Fairness output quoted: skilled wins 5 of 5 under 5 minutes of mission clock, average wins at least 3 of 5 within 3 deaths, novice reaches each next phase checkpoint in at least 4 of 5 seeds within 1 death per phase, exact wins 5 of 5",
+        "shiro_still quoted: a tell within 6 s and a strike at least every 8 s in phases 1 and 2, the knock out restarts the phase, no state over 8 s without a tell",
+        "Flakecheck: the builder ran shiro_fairness_skilled and shiro_still 3 times in a row with node harness/bin/flakecheck.mjs --runs 3 --load 2 and reports 3 of 3 passes, quoting the table, before handing over",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+      ],
+      "deps": [
+        "P6-034"
+      ],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-05T02:38:08.126Z",
+      "order": 330
+    },
+    {
+      "id": "P6-036",
+      "phase": "P6",
+      "title": "M49 White Cat, Red Neon",
+      "desc": "missions.json M49 incl. moved_in (night, storm; kurosawa_hq roof; start roof_door, end roof_edge). Build src/missions/defs/M49.ts, its script and solution on the Shiro fight: the opening cutscene (the moved in beat; the cutscene itself is the cutscene task, here the mission raises it first), phase 1 draw Shiro away from Tetsu and use the tank and the antenna, phase 2 gusts and the three bolts until the 黒 letter falls between Shiro and Tetsu, phase 3 the slip and the tail hold with the Thread-Line forced into the gadget slot; then the rescue cutscene is the last objective (raised, no step between). Start the fight through the region staging hook (stageRegion({boss: ...}), the M40 pattern). Optional: never pinned. Reward 100 cheese and silent_bell. Tetsu and Shiro are in person; no handler voice on the roof.",
+      "accept": [
+        "src/missions/defs/M49.ts matches missions.json M49 beat by beat, moved_in beats included: its header comment maps every beat to objective ids; start, end, time, weather, era, play_as and regions as listed (quote the map)",
+        "Three hidden cheese, each with a headless route in solutions/cheeseReach.test.ts; 1 to 3 fair checkpoints (none behind a long walk back, no step that the floor can skip: step lint P4-057 passes); the optional objective is evaluated on the results screen; rewards and unlocks are applied (quote the save after the bot run)",
+        "Dialogue from src/data/dialogue/M49.json plays at its beats (dialogue:line events with M49_ ids in the bot run); every invented event trigger in that file is renamed to a real event the script emits (list the renames)",
+        "Absent-speaker check: every speaker of every line this mission plays is listed in MissionDef.cast (anchor or point, face, during objectives) or the line carries a marked offscreen/away reason (handler, radio); verify --mission prints no absent-speaker violation (quote the line count checked)",
+        "The mission is in AUDITED (triggerAudit.test.ts) with MissionDef.spots, and node harness/bin/triggers.mjs M49 passes",
+        "src/missions/solutions/M49.solution.ts drives input only (guard.test.ts passes) and uses route A or B from kurosawa_hq for the catwalk (name quoted); node harness/bin/verify.mjs --mission M49 passes 3 runs in a row, each under 10 minutes of mission clock. The builder replays only M49; the verifier replays the earlier missions that use the shared systems this task touched (at most about 6)",
+        "Beat shots m49_beat*_*, start, checkpoint and results shots pass lightcheck with no FAIL and no WARN (mean 0.10 or more) and the VERIFY.md rubric: rat, floor and next objective visible, HUD readable, subtitle box never over the rat; the verifier Reads every PNG (downscaled to about 1600 px)",
+        "Player-view judgement by the verifier (VERIFY.md player-view rules): every step is clear (marker, step number, hint), no route skips a step, new controls are taught before they are needed, the camera never hides the rat or the threat; list any problem as a failure",
+        "Scenario m49_skilled and m49_novice (boss bot profiles) finish the mission: skilled in under 5 minutes of mission clock, the novice reaches phase 3 or the retry card (quoted); a knock out returns to the phase start with Shiro reset (events quoted)",
+        "The optional fails on a pin and holds on a run with none (two runs quoted)",
+        "The mission raises the opening cutscene before phase 1 and the rescue cutscene as its last objective without a step in between",
+        "Framing covers every actor in the scene (Haru, Shiro, Tetsu, the falling letter and the line in each phase), the whole duration (frames sampled every 0.25 s from first to last, not only key frames) and actors that move (one that enters the lens from off screen or walks across it is sampled too); a negative control flag staged on purpose makes the check fail (quote both); the verifier Reads the sampled sheet",
+        "Flakecheck: the builder ran M49 with the skilled profile and m49_novice 5 times in a row with node harness/bin/flakecheck.mjs --runs 5 --load 2 and reports 5 of 5 passes, quoting the table, before handing over",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors",
+        "After the verifier passes: node harness/bin/task.mjs mission M49 playable"
+      ],
+      "deps": [
+        "P6-008",
+        "P6-010",
+        "P6-026",
+        "P6-031",
+        "P6-032",
+        "P6-033",
+        "P6-034",
+        "P6-035"
+      ],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-05T02:38:08.126Z",
+      "order": 340
+    },
+    {
+      "id": "P6-037",
+      "phase": "P6",
+      "title": "M49 cutscenes: Tetsu's climb and the rescue",
+      "desc": "The CH4_end and CH3_end cutscene code (src/data/cutscenes, P4-035, P5-034: a camera at is a point or {anchor, dist: 0, height: 0}; a bot's cutscene step gets start), M49.json. Opening: Tetsu climbs the stair housing to the roof in the storm, Haru follows him out of the roof door, Shiro waits under the sign (a held shot of the 黒沢 neon). Rescue (STORY.md 'End Ch5'): Haru and Tetsu pull Shiro up, Tetsu: 'I chose wrong once. Not again.', Shiro looks at Tetsu for a long time and walks into the rain, the silent bell left on the roof, Haru picks it up (the silent_bell reward). keyart_m49_save_shiro and keyart_m49_shiro_leaves as card placeholders, mus_shiro_walks_away. Enter skips after a short minimum; skipping still awards the reward.",
+      "accept": [
+        "node harness/bin/verify.mjs --mission M49 passes 3 runs in a row including both cutscenes (the bot waits or skips through input)",
+        "A shot at every cutscene shot (m49_cut_*.png) passes lightcheck (no FAIL) and the rubric: Shiro's wet white fur and the bell read, Tetsu's face reads, subtitles never over a face; the verifier Reads every PNG",
+        "Framing covers every actor in the scene (Haru, Tetsu and Shiro through every shot, including Shiro walking away out of the frame and Tetsu climbing), the whole duration (frames sampled every 0.25 s from first to last, not only key frames) and actors that move (one that enters the lens from off screen or walks across it is sampled too); a negative control flag staged on purpose makes the check fail (quote both); the verifier Reads the sampled sheet",
+        "The subtitle shows the exact STORY.md line; skipping still awards 100 cheese and silent_bell (save quoted)",
+        "Flakecheck: the builder ran M49 and the m49 cutscene scenario 5 times in a row with node harness/bin/flakecheck.mjs --runs 5 --load 2 and reports 5 of 5 passes, quoting the table, before handing over",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+      ],
+      "deps": [
+        "P6-036"
+      ],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-05T02:38:08.126Z",
+      "order": 350
+    },
+    {
+      "id": "P6-038",
+      "phase": "P6",
+      "title": "Morning after the typhoon: shotengai and rooftops by day",
+      "desc": "GAME.md 'Chapter 5 systems' row Epilogue morning; regions.json shotengai (times include day) and rooftops (day exists from M22); STYLE_BIBLE day grades; B-ch5-rooftop-finale textures and decals (tex_asphalt_washed_day, decal_puddle_sky_morning, decal_wet_leaves_morning, decal_broken_umbrella, decal_cleanup_brush_marks), backdrop_city_morning_washed, sfx_amb_morning_after_storm, sfx_squeegee_wipe, sfx_puddle_splash_run, mus_epilogue_courier. Add a day clear 'morning after' variant for shotengai (its first day variant: sun, sky, the shutters half up) and the rooftops (washed dressing on the M22 day look): puddles that mirror the sky, storm debris, cleanup crews (sweeper and shopkeeper humans on work routes who do not chase; a plain catch only if Haru runs into their feet), and three cameo spots (Kobu in the arcade, Karasu and Denki on the roofs) the M50 script can stage. Bake day for shotengai (both halves) and rebake the rooftops day if lights or props changed.",
+      "accept": [
+        "Shots from 8 rat height poses across both regions (Read them): lightcheck no FAIL and no WARN, a washed bright morning that is not blown out, puddles mirror the sky, the night variants unchanged (hash or shots compare quoted)",
+        "bakecheck for shotengai day and rooftops day on Medium and High within the 0.2 ms cap; drawStats within budget (quoted)",
+        "Scenario morning_crews: a sweeper and a shopkeeper work their routes and do not chase a rat seen at 3 m (events quoted)",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-05T02:38:08.126Z",
+      "order": 360
+    },
+    {
+      "id": "P6-039",
+      "phase": "P6",
+      "title": "M50 Oath of the Gutter",
+      "desc": "missions.json M50 incl. moved_in (day, clear; shotengai, rooftops, den; start shotengai.ramen_noren, end den.tetsu_mat). Build src/missions/defs/M50.ts, its script and solution: daylight, cleanup crews, puddles shining; a relaxed courier run (a thank you note to Karasu) across the arcade and the rooftops with the Kobu, Karasu and Denki cameos; then a story cut (fade) from the rooftops to the den (not a new connector); in the den the ending (the den ceremony cutscene is the ending task; here the mission raises it as its last objective). Optional: find all three hidden cheeses one last time. Reward 100 cheese, rank wakagashira, oath_feast unlocked (the moved in unlock). Cameos are in person at their spots; Ginko is in person in the den.",
+      "accept": [
+        "src/missions/defs/M50.ts matches missions.json M50 beat by beat, moved_in beats included: its header comment maps every beat to objective ids; start, end, time, weather, era, play_as and regions as listed (quote the map)",
+        "Three hidden cheese, each with a headless route in solutions/cheeseReach.test.ts; 1 to 3 fair checkpoints (none behind a long walk back, no step that the floor can skip: step lint P4-057 passes); the optional objective is evaluated on the results screen; rewards and unlocks are applied (quote the save after the bot run)",
+        "Dialogue from src/data/dialogue/M50.json plays at its beats (dialogue:line events with M50_ ids in the bot run); every invented event trigger in that file is renamed to a real event the script emits (list the renames)",
+        "Absent-speaker check: every speaker of every line this mission plays is listed in MissionDef.cast (anchor or point, face, during objectives) or the line carries a marked offscreen/away reason (handler, radio); verify --mission prints no absent-speaker violation (quote the line count checked)",
+        "The mission is in AUDITED (triggerAudit.test.ts) with MissionDef.spots, and node harness/bin/triggers.mjs M50 passes",
+        "src/missions/solutions/M50.solution.ts drives input only (guard.test.ts passes) and uses a named shotengai route and a named rooftops route (names quoted); node harness/bin/verify.mjs --mission M50 passes 3 runs in a row, each under 8 minutes of mission clock. The builder replays only M50; the verifier replays the earlier missions that use the shared systems this task touched (at most about 6)",
+        "Beat shots m50_beat*_*, start, checkpoint and results shots pass lightcheck with no FAIL and no WARN (mean 0.10 or more) and the VERIFY.md rubric: rat, floor and next objective visible, HUD readable, subtitle box never over the rat; the verifier Reads every PNG (downscaled to about 1600 px)",
+        "Player-view judgement by the verifier (VERIFY.md player-view rules): every step is clear (marker, step number, hint), no route skips a step, new controls are taught before they are needed, the camera never hides the rat or the threat; list any problem as a failure",
+        "The optional counts the three hidden cheese (a run with 3 and one with 2 quoted); the rank wakagashira and oath_feast are in the save after the run (quoted)",
+        "The story cut from the rooftops to the den has no frame of the old place after the fade and no load screen over 250 ms without a tip (quoted)",
+        "Framing covers every actor in the scene (Haru, the cameo characters while they speak, the cleanup crews that enter the frame), the whole duration (frames sampled every 0.25 s from first to last, not only key frames) and actors that move (one that enters the lens from off screen or walks across it is sampled too); a negative control flag staged on purpose makes the check fail (quote both); the verifier Reads the sampled sheet",
+        "Flakecheck: the builder ran M50 3 times in a row with node harness/bin/flakecheck.mjs --runs 3 --load 2 and reports 3 of 3 passes, quoting the table, before handing over",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors",
+        "After the verifier passes: node harness/bin/task.mjs mission M50 playable"
+      ],
+      "deps": [
+        "P6-008",
+        "P6-010",
+        "P6-037",
+        "P6-038",
+        "P6-006"
+      ],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-05T02:38:08.126Z",
+      "order": 370
+    },
+    {
+      "id": "P6-040",
+      "phase": "P6",
+      "title": "Ending: the den ceremony, the credits and the post game",
+      "desc": "From src/data/cutscenes/CH5_end.json, src/data/credits.json and M50.json, modelled on CH4_end (P5-034) and the cardsAfterResults flow (P4-071, P4-093, P4-094). The den ceremony: the clan shares Miso's Oath Feast (sfx_den_feast_murmur_warm, sfx_bowl_clink_toast, mus_oath_feast_warm), Ginko says the ledger reached old Kurosawa, Tetsu hands his haori to Ginko (sfx_haori_cloth_pass, Ginko wears it from then on: the haori flag from the den flow task), Haru is named wakagashira (mus_ginko_oyabun_ceremony). Then the results screen (the rank card shows wakagashira), the Chapter 5 complete card (溝の誓い Oath of the Gutter), the credits roll (credits.json; delivered asset credits read from the manifest; keyart_credits_epilogue and backdrop_city_morning_washed as backdrops; skippable with Enter after the first full view, and always skippable on a replay), a closing card, then the den hub in the post game state: Tetsu back in the hub as an elder (portrait_tetsu_elder_peace), every core mission replayable from mission select, Continue goes to the den, the title shows Credits under Extras. Add a credits.json schema test. Transitions case in the transitions scenario.",
+      "accept": [
+        "node harness/bin/verify.mjs --mission M50 passes 3 runs in a row including the ceremony and the credits (the bot waits or skips through input)",
+        "Scenario ending_credits (a debug save at M49 done): M50 end beat, the ceremony, results, the Chapter 5 complete card, the credits, the closing card, the den hub in the post game state, in that order (quoted); Enter skips at each stage; skipping still awards 100 cheese, wakagashira and oath_feast (save quoted); the title Extras lists Credits and plays them",
+        "A shot at every ceremony shot (m50_cut_*.png), the credits at the start, middle and end, and the post game den (Read them): lightcheck no FAIL, Ginko wears the haori, subtitles never over a face, the card Japanese passes the glyph test, credits text readable at 1x",
+        "Framing covers every actor in the scene (Haru, Ginko, Tetsu, Miso, Kobu and every clan member on stage through every ceremony shot), the whole duration (frames sampled every 0.25 s from first to last, not only key frames) and actors that move (one that enters the lens from off screen or walks across it is sampled too); a negative control flag staged on purpose makes the check fail (quote both); the verifier Reads the sampled sheet",
+        "Flakecheck: the builder ran ending_credits and the transitions scenario for M50 5 times in a row with node harness/bin/flakecheck.mjs --runs 5 --load 2 and reports 5 of 5 passes, quoting the table, before handing over",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors",
+        "After the verifier passes: node harness/bin/task.mjs mission M50 playable"
+      ],
+      "deps": [
+        "P6-039",
+        "P6-004"
+      ],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-05T02:38:08.126Z",
+      "order": 380
+    },
+    {
+      "id": "P6-041",
+      "phase": "P6",
+      "title": "Chapter 5 critical path audit and the chain to the credits (M40 to M50)",
+      "desc": "Lane 2 style (tooling and mission flow). Models: P5-035 (pathAudit.ts, PATH_AUDITED, step lint) and P4-058. Add M41, M43, M44, M46, M49 and M50 to PATH_AUDITED and run the audit: every objective reachable, no step the floor can skip, checkpoints in route order with a restart at most 4 m over the save, start and end match missions.json; run the chain M40 to M41 to M43 to M44 to M46 to M49 to M50 to the credits from a debug save: unlocks, rewards (aviators_gold, silent_bell, oath_feast, wakagashira), Ginko cards and the Chapter 5 complete card once each and none on replay. Fix findings or file a follow-up task when a fix is large.",
+      "accept": [
+        "triggerAudit.test.ts runs the path audit for the six missions (test names quoted) with 0 skippable, 0 unfair, 0 unreachable, 0 wrong ends; negative controls still fail",
+        "mission_chain from M40 done through the credits passes (the unlock and card order quoted)",
+        "A fresh New Game save can reach the M41 card in story order with no held back mission in the way (the STORY_ORDER test quoted)",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+      ],
+      "deps": [
+        "P6-040"
+      ],
+      "agent": "builder",
+      "priority": 4,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-05T02:38:08.126Z"
     }
   ]
 }

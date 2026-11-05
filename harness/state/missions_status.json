@@ -95,5 +95,35 @@
   "M40": {
     "status": "playable",
     "updated": "2026-11-04T17:29:17.261Z"
+  },
+  "M41": {
+    "status": "planned",
+    "updated": "2026-11-05T02:38:31.199Z",
+    "note": "P6 plan 2026-11-05"
+  },
+  "M43": {
+    "status": "planned",
+    "updated": "2026-11-05T02:38:31.232Z",
+    "note": "P6 plan 2026-11-05"
+  },
+  "M44": {
+    "status": "planned",
+    "updated": "2026-11-05T02:38:31.262Z",
+    "note": "P6 plan 2026-11-05"
+  },
+  "M46": {
+    "status": "planned",
+    "updated": "2026-11-05T02:38:31.293Z",
+    "note": "P6 plan 2026-11-05"
+  },
+  "M49": {
+    "status": "planned",
+    "updated": "2026-11-05T02:38:31.324Z",
+    "note": "P6 plan 2026-11-05"
+  },
+  "M50": {
+    "status": "planned",
+    "updated": "2026-11-05T02:38:31.356Z",
+    "note": "P6 plan 2026-11-05"
   }
 }
