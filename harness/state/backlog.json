@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-05T11:53:33.265Z",
+  "updated": "2026-11-05T12:34:02.247Z",
   "phases": [
     {
       "id": "P0",
@@ -17321,7 +17321,9 @@
       "kind": "mentor",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "Anmol confirmed 2026-11-05: the rescue that felt fake is Kobu in M07. Treat it as the reference case: build and judge the rescue beat there first, with its own frame sheet and a playtest line naming it."
+      ],
       "created": "2026-11-05T11:53:26.318Z"
     }
   ]
