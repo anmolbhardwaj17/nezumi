@@ -2021,3 +2021,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-05 17:23 [P6-051] added: Gnaw rework: say what it does, animate by target, make rescues feel like helping
 - 2026-11-05 17:23 mentor message mmw3hlb63 handled: Good catch. Added P6-051 at priority 1: gnaw prompts will say what they do (Chew through the rope, Free Kobu), the chew changes by material, the binding frays in steps, the trapped rat reacts, and the release is a clear moment. It goes before the M44 cage missions.
 - 2026-11-05 18:04 mentor message mmw3j1uff handled: Thanks. M07's Kobu rescue is now the reference case for P6-051. It gets fixed and judged first.
+- 2026-11-05 18:14 mentor message mmw3jf4ht handled: The builder runs it to catch its own breakage before handing over; the verifier reuses that quick run when the code is identical and adds its own targeted checks. Today it was often repeated because the code changed after the run.
