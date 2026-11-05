@@ -136,6 +136,12 @@ export const GONZO_BRAIN = {
   throwsInRow: 3,
   chargeStand: [2.2, 1.7, 2.8] as const,
   /**
+   * P5-117: s he stands at a charge spot with no line from where he stopped before he calls it a dud and tries the next; after
+   * `spotDuds` duds (Haru still where he was) he closes in to slam instead. Without it he stood at a dud spot for ever.
+   */
+  spotWait: 0.8,
+  spotDuds: 3,
+  /**
    * Phase 2: the grunts he roars in (P3-014 rules; one token with him). P5-100: 2 (was 3), at the NE and NW ramp tops, away
    * from valve A; each stands there `gruntHold` s (the stare down, `RivalSpec.hold`) before it comes down. Valve A's flood
    * sends them off (they do not fight in the water): the window to turn it before they come.

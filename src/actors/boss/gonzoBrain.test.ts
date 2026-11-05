@@ -301,6 +301,30 @@ describe('GonzoBrain (P5-028)', () => {
     });
   }
 
+  // P5-117: a charge spot whose line grazes a far wall: from the spot it fits, from where he stops (a few cm off) it runs past the
+  // charge's reach. Out of throws he stood there for ever (M40's 345 s stall, the bot waiting at its bait spot). Haru stands
+  // still here; a sweep of 711 places found 82 such stand offs before the fix (10 to 35 s with no move), none after (4.5 s at most).
+  for (const c of [
+    { half: 4.5, haru: [0.85, 0, -2.45] as Vec3Tuple },
+    { half: 4.5, haru: [-0.25, 0, 2.5] as Vec3Tuple },
+    { half: 4.5, haru: [-1.9, 0, -2.45] as Vec3Tuple },
+    { half: 3, haru: [1.25, 0, -0.95] as Vec3Tuple },
+  ]) {
+    it(`P5-117 phase 2, Haru still at ${c.haru[0]},${c.haru[2]} (a ${c.half * 2} m room): never 7 s without a move`, () => {
+      const lab = makeLab({ haru: c.haru, half: c.half });
+      lab.brain.start(2);
+      let last = 0;
+      let worst = 0;
+      lab.run(45, () => {
+        const a = lab.g.currentAct;
+        if (a !== 'idle' && a !== 'walk') last = lab.clock();
+        worst = Math.max(worst, lab.clock() - last);
+      });
+      expect(worst, JSON.stringify(lab.brain.info().log.slice(-6))).toBeLessThan(7);
+      lab.g.dispose();
+    });
+  }
+
   it('bar 2 gone: phase 3 (boss:phase 3, arena:phase 3); his bite is the parry cue; a perfect block staggers him 2.0 s; only the slam ends it', () => {
     let guard: 'none' | 'perfect' = 'none';
     const lab = makeLab({ haru: [0, 0, -0.95], guard: () => guard });

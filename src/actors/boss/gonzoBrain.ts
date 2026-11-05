@@ -103,6 +103,12 @@ export class GonzoBrain {
   private lowThrows = 0;
   /** P5-115: the spot with a charge line at Haru he walks to once he is out of throws, and when it was picked. */
   private chargeSpot: { at: Vec3Tuple | null; foe: Vec3Tuple; t: number } | null = null;
+  /**
+   * P5-117: spots he reached but could not charge from (the line from where he stopped grazed past the wall's reach), for Haru
+   * at `foe`; skipped by `findChargeSpot` until Haru moves or he makes a move. `spotWait`: how long he has stood at the spot.
+   */
+  private dudSpots: { foe: Vec3Tuple; at: Vec3Tuple[] } | null = null;
+  private spotWait = 0;
   private readonly starts = new Map<number, PhaseStart>();
   private nextPhase: 2 | 3 = 2;
   private outcome: 'won' | null = null;
@@ -248,6 +254,8 @@ export class GonzoBrain {
   private clearMoves(): void {
     this.lowThrows = 0;
     this.chargeSpot = null;
+    this.dudSpots = null;
+    this.spotWait = 0;
     this.route = [];
     this.goal = null;
     this.stuckFrom = null;
@@ -497,7 +505,9 @@ export class GonzoBrain {
     if (move !== 'throw' && move !== 'roar') {
       this.lowThrows = 0;
       this.chargeSpot = null;
+      this.dudSpots = null;
     }
+    this.spotWait = 0;
     this.route = [];
     this.goal = null;
     const c = g.info().charge;
@@ -559,6 +569,9 @@ export class GonzoBrain {
       if (this.stuckFrom.t >= GONZO_BRAIN.stuck) {
         this.note('stuck', { at: me.map(r3), unstick: this.unstickT > 0 });
         this.stuckFrom = null;
+        // P5-117: stuck on the way to a charge spot (a junk pile in the way): that spot is a dud too.
+        const cs = this.chargeSpot;
+        if (cs?.at && this.goal && flat(this.goal, cs.at) < 0.3) this.dudSpot(cs.at, cs.foe);
         if (this.unstickT <= 0) {
           // Back out of it (a junk pile, a ramp's side): the open way nearest to the room's middle (or straight back), 0.6 m.
           const inward = this.env.arena.nearestLow(me, 1.5);
@@ -653,6 +666,16 @@ export class GonzoBrain {
         // has one (a wall in reach behind Haru) rather than straight in, so a Haru who keeps his distance still gets a charge.
         const spot = this.findChargeSpot(f);
         if (spot) {
+          // P5-117: at the spot and still no line from where he stopped (a line that grazes a far wall: a few cm off the spot
+          // it runs past the charge's reach): after `spotWait` s the spot is a dud and he tries the next one, then closes in.
+          // He stood there for ever (out of throws, Haru still at the bait spot: M40's 345 s stall).
+          if (flat(me, spot) < 0.25) {
+            this.spotWait += dt;
+            if (this.spotWait >= B.spotWait) {
+              this.dudSpot(spot, f.pos);
+              return;
+            }
+          } else this.spotWait = 0;
           if (this.goTo(spot, dt, 0.08) && g.currentAct === 'walk') g.idle();
           return;
         }
@@ -680,6 +703,13 @@ export class GonzoBrain {
     const me = g.feet;
     const c = this.chargeSpot;
     if (c && this.clock - c.t < 0.5 && flat(c.foe, f.pos) < 0.3) return c.at;
+    // P5-117: the duds are for Haru where he stood; past `spotDuds` of them he closes in instead.
+    if (this.dudSpots && flat(this.dudSpots.foe, f.pos) >= 0.3) this.dudSpots = null;
+    const duds = this.dudSpots?.at ?? [];
+    if (duds.length >= GONZO_BRAIN.spotDuds) {
+      this.chargeSpot = { at: null, foe: [...f.pos], t: this.clock };
+      return null;
+    }
     const A = this.env.arena;
     const max = GONZO.charge.maxDist - 0.3;
     let best: Vec3Tuple | null = null;
@@ -693,6 +723,7 @@ export class GonzoBrain {
         const dMe = flat(me, at);
         if (dMe >= bestD) continue;
         if (A.where(at) !== 'low') continue;
+        if (duds.some((p) => flat(p, at) < 0.35)) continue;
         const line = g.chargeLengthFrom(at, yaw);
         if (line > s - GONZO.nose + 0.1 && line < max) {
           best = at;
@@ -704,6 +735,15 @@ export class GonzoBrain {
     this.chargeSpot = { at: best, foe: [...f.pos], t: this.clock };
     if (best && (!c?.at || flat(c.at, best) > 0.3)) this.note('charge_spot', { at: best.map(r3), throws: this.lowThrows });
     return best;
+  }
+
+  /** P5-117: the spot he stands at gives no charge line: skip it (and spots within 0.35 m) while Haru stays put. */
+  private dudSpot(spot: Vec3Tuple, foe: Vec3Tuple): void {
+    if (!this.dudSpots || flat(this.dudSpots.foe, foe) >= 0.3) this.dudSpots = { foe: [...foe], at: [] };
+    this.dudSpots.at.push([...spot]);
+    this.note('spot_dud', { at: spot.map(r3), duds: this.dudSpots.at.length, me: this.gonzo.feet.map(r3) });
+    this.chargeSpot = null;
+    this.spotWait = 0;
   }
 
   /** Phase 3: the walkway while the flood is up; the low ring once it is a wade again. */
