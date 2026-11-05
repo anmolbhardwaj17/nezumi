@@ -138,12 +138,12 @@
       "batch": "B1 textures: den and kitchen",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-06T21:54:40.782Z",
+        "at": "2026-11-05T16:04:19.659Z",
         "verdict": "ok",
-        "note": "Redo fixed: no painted highlight bands, just fine even brushing.",
+        "note": "",
         "ingestedAt": "2026-10-06T21:44:29.601Z",
-        "fit": "ok",
-        "fitNote": "Art bench floor, wall and steel pipe prop, night and day: uniform brushing at tile 1 m, lamp highlights come from the lighting, not the texture."
+        "fit": "pending",
+        "fitNote": "Used in kujo_facility but not visible in the shots read at the P6-016 fit check. Needs a close-up shot at rat height."
       },
       "redo": {
         "at": "2026-10-06T21:41:05.536Z",
@@ -9839,12 +9839,12 @@
       "batch": "B3-ch2-textures",
       "created": "2026-10-14T17:17:35.458Z",
       "review": {
-        "at": "2026-10-14T18:30:51.135Z",
+        "at": "2026-11-05T16:04:07.945Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-14T18:08:58.300Z",
-        "fit": "pending",
-        "fitNote": "scene check on art bench; materials entries being added in P2B-099"
+        "fit": "ok",
+        "fitNote": "Kujo facility scene check: reads at rat scale, no visible tiling, sits with lighting"
       }
     },
     {
@@ -11798,12 +11798,12 @@
       "batch": "B-ch5-facility",
       "created": "2026-11-04T13:07:25.100Z",
       "review": {
-        "at": "2026-11-05T10:49:10.965Z",
+        "at": "2026-11-05T16:04:07.611Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-11-05T08:31:18.071Z",
-        "fit": "pending",
-        "fitNote": "Region not built yet (harbor, kujo_facility or kurosawa_hq). Scene check done on art_bench (art_<id>_*). Recheck tile size and placement when the region lands."
+        "fit": "ok",
+        "fitNote": "Kujo facility scene check: reads at rat scale, no visible tiling, sits with lighting"
       }
     },
     {
@@ -11834,12 +11834,12 @@
       "batch": "B-ch5-facility",
       "created": "2026-11-04T13:07:25.140Z",
       "review": {
-        "at": "2026-11-05T10:49:11.008Z",
+        "at": "2026-11-05T16:04:08.115Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-11-05T08:33:50.015Z",
         "fit": "ok",
-        "fitNote": "Kujo cage in the M41 capture cutscene reads as wire mesh (shot m41_cut_s4_cage)."
+        "fitNote": "Kujo facility scene check: reads at rat scale, no visible tiling, sits with lighting"
       }
     },
     {
@@ -11905,12 +11905,12 @@
       "batch": "B-ch5-facility",
       "created": "2026-11-04T13:07:25.217Z",
       "review": {
-        "at": "2026-11-05T10:49:11.094Z",
+        "at": "2026-11-05T16:04:07.874Z",
         "verdict": "ok",
-        "note": "Ingest seamless blend leaves faint ghost stripes between the bands; not visible at game size.",
+        "note": "",
         "ingestedAt": "2026-11-05T08:31:12.496Z",
         "fit": "ok",
-        "fitNote": "gas_cycle_lab chamber floors read well at rat height (shots gas_cycle_hud, gas_cycle_safe); bench ok."
+        "fitNote": "Kujo facility scene check: reads at rat scale, no visible tiling, sits with lighting"
       }
     },
     {
@@ -11940,12 +11940,12 @@
       "batch": "B-ch5-facility",
       "created": "2026-11-04T13:07:25.253Z",
       "review": {
-        "at": "2026-11-05T10:49:11.142Z",
+        "at": "2026-11-05T16:04:19.624Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-11-05T08:37:24.716Z",
         "fit": "pending",
-        "fitNote": "Region not built yet (harbor, kujo_facility or kurosawa_hq). Scene check done on art_bench (art_<id>_*). Recheck tile size and placement when the region lands."
+        "fitNote": "Used in kujo_facility but not visible in the shots read at the P6-016 fit check. Needs a close-up shot at rat height."
       }
     },
     {
@@ -11975,12 +11975,12 @@
       "batch": "B-ch5-facility",
       "created": "2026-11-04T13:07:25.292Z",
       "review": {
-        "at": "2026-11-05T10:49:11.187Z",
+        "at": "2026-11-05T16:04:07.719Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-11-05T08:37:47.388Z",
-        "fit": "pending",
-        "fitNote": "Region not built yet (harbor, kujo_facility or kurosawa_hq). Scene check done on art_bench (art_<id>_*). Recheck tile size and placement when the region lands."
+        "fit": "ok",
+        "fitNote": "Kujo facility scene check: reads at rat scale, no visible tiling, sits with lighting"
       }
     },
     {
@@ -12010,12 +12010,12 @@
       "batch": "B-ch5-facility",
       "created": "2026-11-04T13:07:25.340Z",
       "review": {
-        "at": "2026-11-05T10:49:11.235Z",
+        "at": "2026-11-05T16:04:07.755Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-11-05T08:31:25.653Z",
-        "fit": "pending",
-        "fitNote": "Region not built yet (harbor, kujo_facility or kurosawa_hq). Scene check done on art_bench (art_<id>_*). Recheck tile size and placement when the region lands."
+        "fit": "ok",
+        "fitNote": "Kujo facility scene check: reads at rat scale, no visible tiling, sits with lighting"
       }
     },
     {
@@ -12046,12 +12046,12 @@
       "batch": "B-ch5-facility",
       "created": "2026-11-04T13:07:25.376Z",
       "review": {
-        "at": "2026-11-05T10:49:11.278Z",
+        "at": "2026-11-05T16:04:07.650Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-11-05T08:38:00.621Z",
-        "fit": "pending",
-        "fitNote": "Region not built yet (harbor, kujo_facility or kurosawa_hq). Scene check done on art_bench (art_<id>_*). Recheck tile size and placement when the region lands."
+        "fit": "ok",
+        "fitNote": "Kujo facility scene check: reads at rat scale, no visible tiling, sits with lighting"
       }
     },
     {
@@ -12081,12 +12081,12 @@
       "batch": "B-ch5-facility",
       "created": "2026-11-04T13:07:25.413Z",
       "review": {
-        "at": "2026-11-05T10:49:11.321Z",
+        "at": "2026-11-05T16:04:07.685Z",
         "verdict": "ok",
-        "note": "Mild repeat of tyre smudges seen from high up; fine at rat height.",
+        "note": "",
         "ingestedAt": "2026-11-05T08:35:21.673Z",
         "fit": "ok",
-        "fitNote": "gas_cycle_lab floor (shots gas_cycle_safe, gas_cycle_side_gas); bench ok."
+        "fitNote": "Kujo facility scene check: reads at rat scale, no visible tiling, sits with lighting"
       }
     },
     {
@@ -12117,12 +12117,12 @@
       "batch": "B-ch5-facility",
       "created": "2026-11-04T13:07:25.449Z",
       "review": {
-        "at": "2026-11-05T10:49:11.366Z",
+        "at": "2026-11-05T16:04:19.696Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-11-05T08:34:03.315Z",
         "fit": "pending",
-        "fitNote": "Region not built yet (harbor, kujo_facility or kurosawa_hq). Scene check done on art_bench (art_<id>_*). Recheck tile size and placement when the region lands."
+        "fitNote": "Used in kujo_facility but not visible in the shots read at the P6-016 fit check. Needs a close-up shot at rat height."
       }
     },
     {
@@ -12188,12 +12188,12 @@
       "batch": "B-ch5-facility",
       "created": "2026-11-04T13:07:25.519Z",
       "review": {
-        "at": "2026-11-05T10:49:11.465Z",
+        "at": "2026-11-05T16:04:19.731Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-11-05T08:38:23.502Z",
         "fit": "pending",
-        "fitNote": "Region not built yet (harbor, kujo_facility or kurosawa_hq). Scene check done on art_bench (art_<id>_*). Recheck tile size and placement when the region lands."
+        "fitNote": "Used in kujo_facility but not visible in the shots read at the P6-016 fit check. Needs a close-up shot at rat height."
       }
     },
     {
@@ -12224,12 +12224,12 @@
       "batch": "B-ch5-facility",
       "created": "2026-11-04T13:07:25.554Z",
       "review": {
-        "at": "2026-11-05T10:49:11.549Z",
+        "at": "2026-11-05T16:04:08.047Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-11-05T08:38:48.708Z",
-        "fit": "pending",
-        "fitNote": "Region not built yet (harbor, kujo_facility or kurosawa_hq). Scene check done on art_bench (art_<id>_*). Recheck tile size and placement when the region lands."
+        "fit": "ok",
+        "fitNote": "Kujo facility scene check: reads at rat scale, no visible tiling, sits with lighting"
       }
     },
     {
@@ -12260,12 +12260,12 @@
       "batch": "B-ch5-facility",
       "created": "2026-11-04T13:07:25.588Z",
       "review": {
-        "at": "2026-11-05T10:49:11.611Z",
+        "at": "2026-11-05T16:04:19.767Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-11-05T08:39:08.667Z",
         "fit": "pending",
-        "fitNote": "Region not built yet (harbor, kujo_facility or kurosawa_hq). Scene check done on art_bench (art_<id>_*). Recheck tile size and placement when the region lands."
+        "fitNote": "Used in kujo_facility but not visible in the shots read at the P6-016 fit check. Needs a close-up shot at rat height."
       }
     },
     {
@@ -14846,12 +14846,12 @@
       "batch": "B-ch5-facility",
       "created": "2026-11-05T02:53:39.375Z",
       "review": {
-        "at": "2026-11-05T10:49:14.826Z",
+        "at": "2026-11-05T16:04:07.792Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-11-05T08:31:06.924Z",
         "fit": "ok",
-        "fitNote": "Kujo cage frame in the M41 capture cutscene (shot m41_cut_s4_cage)."
+        "fitNote": "Kujo facility scene check: reads at rat scale, no visible tiling, sits with lighting"
       }
     }
   ]

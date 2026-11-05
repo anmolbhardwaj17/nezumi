@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-05T16:03:13.563Z",
+  "updated": "2026-11-05T16:04:19.804Z",
   "phases": [
     {
       "id": "P0",
@@ -13970,11 +13970,12 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
       "created": "2026-10-30T10:42:33.260Z",
-      "order": 60
+      "order": 60,
+      "started": "2026-11-05T16:03:51.663Z"
     },
     {
       "id": "P6-002",
@@ -16440,7 +16441,8 @@
       "attempts": 0,
       "notes": [
         "From P6-015: add the autopilot gasCycle snapshot in runner.ts for M43's solution. Route B's trade-off is time vs noise until staff are placed; place staff so it can be detected. Prisoners read small from floor height.",
-        "From P6-016: retire the KUJOLAB debug mission when M43 lands."
+        "From P6-016: retire the KUJOLAB debug mission when M43 lands.",
+        "M43 beat shots: include close-ups at rat height of the frosted glass, brushed steel, cage tag, floor drain and fur tufts so the art reviewer can confirm their fit (they were not visible in the P6-016 shots)."
       ],
       "created": "2026-11-05T02:38:08.125Z",
       "order": 150
