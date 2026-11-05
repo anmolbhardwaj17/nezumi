@@ -70,7 +70,9 @@ import { lightMotionSync } from './render/lightMotion';
 import { createGradeHook } from './render/gradePass';
 import { END_CARD_LIFT } from './render/grade';
 import { buildTestScene, type TestScene } from './world/testScene';
-import { chapterCardKey, chapterCompletedBy, chapterInfo, chapterOf, denNextChapterCard, startCardDue as chapterStartCardDue } from './data/chapters';
+import { chapterCardKey, chapterCompletedBy, chapterInfo, chapterOf, denNextChapterCard, missionChapterNumber, startCardDue as chapterStartCardDue } from './data/chapters';
+import { BUTTON_ACTIONS } from './core/input/actions';
+import { StepHintDirector } from './missions/runtime/stepHintDirector';
 import { REGION_DEFS } from './data/regions';
 import { createChapterCards } from './ui/chapterCard';
 import { FLASHBACK_CARD } from './ui/flashbackCard';
@@ -687,6 +689,30 @@ async function boot(): Promise<void> {
     if (reason === 'wall_kick') onceHints.clear(KICK_HINT.id);
   });
   game.bus.on('region:loaded', () => onceHints.clear());
+  // P6-002: the objective card's method hint and Ginko's struggle tips, by the Hints setting.
+  const stepHintKey = (id: string): string => `step:${id}`;
+  const stepHints = new StepHintDirector({
+    bus: game.bus,
+    facts: () => missions.facts(),
+    mode: () => settings.access.hints,
+    chapter: missionChapterNumber,
+    now: () => game.loop.simTime,
+    seen: {
+      has: (id) => save.get().eventsSeen.includes(stepHintKey(id)),
+      add: (id) => {
+        if (!save.get().eventsSeen.includes(stepHintKey(id))) save.update((d) => void d.eventsSeen.push(stepHintKey(id)));
+      },
+    },
+    down: (a) => BUTTON_ACTIONS.some((b) => b === a && input.down(b)),
+    distance: (t) => {
+      const p = regions.playerSnapshot()?.pos;
+      return p ? Math.hypot(p[0] - t[0], p[1] - t[1], p[2] - t[2]) : null;
+    },
+    region: () => regions.regionId ?? null,
+    lineUp: () => dialogue.active,
+    say: (def) => barks.sayOnce(def),
+  });
+  game.addSystem((dt) => stepHints.step(dt));
   const hud = createHud(hudRoot, {
     bus: game.bus,
     settings,
@@ -744,7 +770,9 @@ async function boot(): Promise<void> {
     // P2-113: in a mission the caught flow names a knock out after its fade; free roam keeps the old message.
     knockoutToast: () => missions.facts().id === null,
     // P2-171: a region's context hint for the place the rat stands in (a connector's climb, the exit light).
-    contextHint: () => onceHints.text(game.loop.simTime) ?? regions.contextHint()?.text ?? null,
+    contextHint: () => (settings.access.hints === 'off' ? null : (onceHints.text(game.loop.simTime) ?? regions.contextHint()?.text ?? null)),
+    // `noStepHints=1` is step_hints's negative control: the card keeps every hint up.
+    ...(new URLSearchParams(location.search).get('noStepHints') === '1' ? {} : { stepHint: stepHints }),
     // P4-100: the lunge cost arc runs on the sim clock; `noCostArc=1` is fight_feedback's negative control.
     simTime: () => game.loop.simTime,
     costArc: new URLSearchParams(location.search).get('noCostArc') !== '1',
@@ -1704,6 +1732,8 @@ async function boot(): Promise<void> {
               });
               return true;
             }
+            case 'stepHints':
+              return stepHints.probe();
             case 'setting': {
               // Debug: set one stored setting by path ('access.objectiveMarker'). The menu is the real way; this is for scripts.
               const [group, name] = String(args['path']).split('.');

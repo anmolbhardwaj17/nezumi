@@ -420,8 +420,10 @@ html[data-sub-size='large'] { --sub-size: 27px; }
 /* Tutorial hint under the objective (P2-075): text with the device's button glyphs. P3-034: inline flow, not flex: a
    glyph and the words beside it wrap like text (in a flex row every text run was one item, so a long run left its glyph
    alone on a line, or a full stop after a glyph went to the next line). */
-.hud-hint { display: block; margin-top: 6px; padding-top: 6px; border-top: 1px solid rgba(46, 230, 214, 0.28); font-size: 18px; font-weight: 600; letter-spacing: 0.04em; line-height: 1.35; color: var(--bone); }
+.hud-hint { display: block; max-height: 140px; transition: opacity 0.36s ease, max-height 0.36s ease, margin-top 0.36s ease, padding-top 0.36s ease; margin-top: 6px; padding-top: 6px; border-top: 1px solid rgba(46, 230, 214, 0.28); font-size: 18px; font-weight: 600; letter-spacing: 0.04em; line-height: 1.35; color: var(--bone); }
 .hud-hint[hidden] { display: none; }
+/* P6-002: a hint the rule takes down fades and folds. Its time is HINT_FADE_MS. */
+.hud-hint.fading { max-height: 0; margin-top: 0; padding-top: 0; opacity: 0; border-top-color: transparent; overflow: hidden; }
 .hud-hint .glyph { margin: 1px 3px; }
 .hud-tracker.flash { animation: hud-flash 900ms ease-out; }
 /* P4-057: the step number on a badge over the objective icon (the icon's 40 px box), a tick in it once the step is done. */

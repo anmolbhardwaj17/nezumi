@@ -279,6 +279,15 @@ export class BarkSystem {
   }
 
   /**
+   * P6-002: a line made at run time (a step's struggle tip) on the barks' terms: it waits out no story line, it is refused while
+   * one is up, so the caller tries again. Returns whether it was accepted.
+   */
+  sayOnce(def: DialogueDef): boolean {
+    this.register(def);
+    return this.queue.bark(def.id);
+  }
+
+  /**
    * Asks for a bark: the chapter file's line, else the Chapter 1 line, else the fallback (registered under the chapter's
    * id). Resolves once it was queued or dropped (a story line was up).
    */

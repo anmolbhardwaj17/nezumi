@@ -53,6 +53,8 @@ try {
   await until('the marker on screen', () => hud().marker && !hud().markerEdge, 3);
   // The card shows the tunnel step (not the brief's done tick), and its words match the space: the gap under the junk.
   await until('the tunnel step on the card', () => hud().tracker && !hud().tracker.done && /junk wall/.test(hud().tracker.text || ''), 8);
+  // P6-002: from Chapter 2 on a step's first hint waits out the line on screen, at most 4 s.
+  await until('the tunnel step hint on the card', () => /gap under the junk/.test(hud().tracker?.hint || ''), 6);
   summary.tracker = hud().tracker;
   if (!/gap under the junk/.test(hud().tracker.hint || '')) return fail(`the tunnel step's hint does not name the gap under the junk: ${JSON.stringify(hud().tracker)}`);
   summary.ring = D.ui('state').hud.goalRingWorld;

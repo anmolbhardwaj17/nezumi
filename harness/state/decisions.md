@@ -2215,3 +2215,15 @@ While a hold on a wheel runs, the player draws the body at the clip's turn spot 
 - Decision: reaction barks use `escort:bark` with prefix HARU and their own file HARU.json. Why: the takes, the story line rule and the chatter come free, and no P6-001 file changes.
 - Decision: barks only in a mission. Why: labs and look shots stay free of subtitles.
 - Decision: the emotion face is Haru's only for now; NPC speakers, stealth faces and the dialogue camera stay in P2-074. Why: the title is Haru, and NPC rats have no shared speaker lookup yet.
+
+## 2026-11-05 P6-002 Less text on screen (builder)
+- Decision: the goal line is a rule, not new data: the text before the first ": " or ". ", only on a step with a hint, Chapter 2 on. Why: 40+ steps already split that way, nothing is lost for good, and the rest is a content pass.
+- Decision: Chapter 1 and non story missions keep the old card in Smart. Why: Chapter 1 teaches, and labs have no chapter.
+- Decision: a first show is once per save (`eventsSeen` `step:<objective>`); a return counts 20 s of no progress from the moment the hint went. Why: a replay should not reteach, and a hint that leaves and comes straight back reads as a flicker.
+- Decision: progress is the step's count going up, a new region, or getting 0.75 m closer to the marker than ever on this step. Why: a long walk to the goal must not bring the hint back.
+- Decision: a hint with a `{control}` holds 16 s, others 9 s; it fades early once every control it names was used or the count rose. A first show waits up to 4 s for the line on screen. Why: a control hint must be seen until tried, and Ginko usually says the method at the step's start.
+- Decision: every fail counts as a catch for the hint's return and the tip (caught, knock out, fall, timer). Why: the player is stuck at the step either way.
+- Decision: a tip goes through the barks' queue (`BarkSystem.sayOnce`) as Ginko's off screen handler line, again at 4 and 6 catches. Why: it never cuts a story line, and a refused tip just tries again.
+- Decision: Off hides step hints, tips, place hints and one time hints; the "Do either first" line stays, like the step number. Why: Off means a clean card, and that line says how two steps relate, not how to do them.
+- Decision: settings stay at version 5. Why: a missing `access.hints` loads Smart.
+

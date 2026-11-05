@@ -32,6 +32,24 @@ function bindingsPage(source: string | null = null) {
   return { stack, bindings: () => map };
 }
 
+describe('Hints row (P6-002)', () => {
+  it('offers Full, Smart and Off, starts on Smart and stores the pick', () => {
+    const settings = new SettingsStore(null);
+    let stack!: MenuStack;
+    stack = new MenuStack(settingsRoot({ settings, input: { getBindings: defaultBindings, setBindings: () => undefined }, capture: () => undefined, bindingNotice: () => '' }, () => stack));
+    expect(stack.focusId('access')).toBe(true);
+    stack.confirm();
+    expect(stack.page.id).toBe('settings_access');
+    const row = stack.page.items.find((i) => i.id === 'hints');
+    if (row?.kind !== 'choice') throw new Error('no Hints choice row');
+    expect(row.label).toBe('Hints');
+    expect(row.options.map((o) => o.label)).toEqual(['Full', 'Smart', 'Off']);
+    expect(row.get()).toBe('smart');
+    row.set('off');
+    expect(settings.access.hints).toBe('off');
+  });
+});
+
 describe('Key bindings page (P5-071)', () => {
   it('has one row per rebindable action, in order, then Reset and Back', () => {
     const { stack } = bindingsPage();

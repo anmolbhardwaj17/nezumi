@@ -12,6 +12,11 @@ interface NodeBase {
   text: string;
   /** Tutorial hint under the objective, with `{action}` tokens drawn as the device's button glyphs ("Hold {sneak} to sneak", P2-075). */
   hint?: string;
+  /**
+   * P6-002: what Ginko says after two catches at this step (`stepHints.ts`): one spoken line, no `{action}` tokens, at most
+   * `TIP_MAX` characters. Help, never easier tuning. Its line id is `<mission>_tip_<objective id>` (voice `vo_<id>`).
+   */
+  tip?: string;
   /** Ids that must be done before this node starts. Empty or missing: starts with the mission. */
   after?: string[];
   /** Optional nodes never block completion. */

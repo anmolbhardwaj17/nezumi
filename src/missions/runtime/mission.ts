@@ -258,7 +258,7 @@ export interface MissionFacts {
   /** Mission title (HUD tracker, pause menu). */
   title: string | null;
   status: MissionStatus;
-  objective: { id: string; text: string; hint?: string; type: string; region: string | null; progress?: { have: number; need: number }; timerLeft?: number } | null;
+  objective: { id: string; text: string; hint?: string; tip?: string; type: string; region: string | null; progress?: { have: number; need: number }; timerLeft?: number } | null;
   /**
    * P5-015: the either-order group shown as one step pair (`ObjectiveGraph.currentGroup`) while two or more members are
    * open: its members (list order) with their text and whether each is done, and the tracker's hint. Null otherwise.
@@ -627,6 +627,7 @@ export class MissionRuntime {
             id: cur.id,
             text: cur.text,
             ...(run?.hintOverride?.id === cur.id ? { hint: run.hintOverride.text } : cur.hint ? { hint: cur.hint } : {}),
+            ...(cur.tip ? { tip: cur.tip } : {}),
             type: cur.type,
             region: cur.region ?? null,
             ...(cur.type === 'collect' || (cur.type === 'deliver' && (cur.count ?? 1) > 1) ? { progress: run?.graph.progress(cur.id) ?? { have: 0, need: 1 } } : {}),

@@ -1,6 +1,6 @@
 import { actionLabel, actionName, applyRebind, defaultBindings, primarySource, REBINDABLE_ACTIONS, saveBindings, takeBindingNotice, type InputManager, type RebindableAction } from '../../core/input';
 import type { FullscreenController } from '../fullscreen';
-import { CAMERA_FOLLOW_MODES, prefersReducedMotion, QUALITY_NAMES, SENSITIVITY_RANGE, SUBTITLE_SIZES, type CameraFollowMode, type SettingsStore } from '../../core/settings';
+import { CAMERA_FOLLOW_MODES, HINTS_MODES, prefersReducedMotion, QUALITY_NAMES, SENSITIVITY_RANGE, SUBTITLE_SIZES, type CameraFollowMode, type SettingsStore } from '../../core/settings';
 import type { MenuItem, MenuPage, MenuStack, PageFactory } from './model';
 import { MOVE_PRESET_NAMES, type MovePresetName } from '../../actors/player/movePresets';
 
@@ -223,6 +223,16 @@ export function settingsRoot(svc: SettingsServices, stack: () => MenuStack, kick
         set: (v) => void s.setAccess({ subtitleSize: v as (typeof SUBTITLE_SIZES)[number] }),
       },
       { kind: 'toggle', id: 'marker', label: 'Objective marker', get: () => s.access.objectiveMarker, set: (v) => void s.setAccess({ objectiveMarker: v }) },
+      // P6-002: the goal stays either way; this only sets how much of the method the card shows.
+      {
+        kind: 'choice',
+        id: 'hints',
+        label: 'Hints',
+        help: 'Full: every step keeps its hint. Smart: the hint shows at the start, and again if you get stuck. Off: no hints or tips.',
+        options: HINTS_MODES.map((v) => ({ value: v, label: cap(v) })),
+        get: () => s.access.hints,
+        set: (v) => void s.setAccess({ hints: v as (typeof HINTS_MODES)[number] }),
+      },
       // P2B-026: off also holds flickering lights (neon, a TV, a failing tube) steady and turns passing headlights into a fade.
       { kind: 'toggle', id: 'lightning', label: 'Lightning flashes', help: 'Off: no lightning flashes, flickering lights hold steady and passing lights only fade.', get: () => s.access.lightning, set: (v) => void s.setAccess({ lightning: v }) },
       { kind: 'toggle', id: 'colorblind', label: 'Colorblind detection icons', get: () => s.access.colorblind, set: (v) => void s.setAccess({ colorblind: v }) },

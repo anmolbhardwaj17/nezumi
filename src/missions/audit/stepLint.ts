@@ -1,5 +1,6 @@
 import type { MissionDef } from '../runtime/def';
 import type { ObjectiveNode } from '../runtime/graph';
+import { TIP_MAX } from '../runtime/stepHints';
 
 /**
  * P4-057 step lint (Anmol 2026-10-27: "steps 1, 2, 3 get confusing: where does a step start and end, what position am I in"):
@@ -39,7 +40,7 @@ export const HINT_MAX = 90;
 export interface StepIssue {
   mission: string;
   objective: string;
-  field: 'text' | 'hint' | 'marker';
+  field: 'text' | 'hint' | 'tip' | 'marker';
   problem: string;
 }
 
@@ -95,6 +96,11 @@ export function textIssues(def: MissionDef): StepIssue[] {
       const h = firstWord(n.hint);
       if (h !== '{' && !STEP_VERBS.has(h)) bad(n, 'hint', `"${n.hint}" does not start with a verb or a button`);
       if (n.hint.length > HINT_MAX) bad(n, 'hint', `"${n.hint}" is ${n.hint.length} characters (max ${HINT_MAX})`);
+    }
+    // P6-002: a tip is one spoken line: subtitles draw no button glyphs.
+    if (n.tip !== undefined) {
+      if (n.tip.length > TIP_MAX) bad(n, 'tip', `"${n.tip}" is ${n.tip.length} characters (max ${TIP_MAX})`);
+      if (/[{}—–]/.test(n.tip)) bad(n, 'tip', `"${n.tip}" has a token or a dash`);
     }
   }
   return out;

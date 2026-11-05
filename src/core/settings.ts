@@ -34,6 +34,9 @@ export interface AudioSettings {
   ambience: number;
 }
 
+/** P6-002: Full keeps every step's text and hint up, Smart shows the goal and brings the method when it helps, Off shows no hints. */
+export type HintsMode = 'full' | 'smart' | 'off';
+
 export interface AccessSettings {
   subtitles: boolean;
   subtitleSize: SubtitleSize;
@@ -43,6 +46,8 @@ export interface AccessSettings {
   cameraShake: boolean;
   /** The world-space objective marker. */
   objectiveMarker: boolean;
+  /** P6-002: how much the objective card teaches (`src/missions/runtime/stepHints.ts`). Older files load with 'smart'. */
+  hints: HintsMode;
   /** Detection eyes in the blue to orange set with a shape per state (open, half, bar, burst) instead of yellow, orange and red. */
   colorblind: boolean;
   /**
@@ -88,6 +93,7 @@ export const SENSITIVITY_RANGE = { min: 0.2, max: 3 } as const;
 export const SETTINGS_KEY = 'nezumi.settings';
 
 export const SUBTITLE_SIZES: readonly SubtitleSize[] = ['small', 'medium', 'large'];
+export const HINTS_MODES: readonly HintsMode[] = ['full', 'smart', 'off'];
 export const QUALITY_NAMES: readonly QualityName[] = ['low', 'medium', 'high'];
 
 export const defaultSettings = (): Settings => ({
@@ -95,7 +101,7 @@ export const defaultSettings = (): Settings => ({
   camera: { sensitivity: 1, invertX: false, invertY: false, follow: 'strong' },
   audio: { master: 0.8, music: 0.6, sfx: 0.9, voice: 1, chatter: 0.7, ambience: 0.7 },
   graphics: { quality: 'medium' },
-  access: { subtitles: true, subtitleSize: 'medium', lightning: true, cameraShake: true, objectiveMarker: true, colorblind: false, cameraRaindrops: true },
+  access: { subtitles: true, subtitleSize: 'medium', lightning: true, cameraShake: true, objectiveMarker: true, hints: 'smart', colorblind: false, cameraRaindrops: true },
   controls: { toggleSneak: false, rumble: true, rumbleStrength: 0.8, movementFeel: DEFAULT_MOVE_PRESET, movementFeelPicked: false },
   display: { fullscreen: false },
 });
@@ -131,6 +137,7 @@ export function normalizeSettings(raw: unknown): Settings {
     if (typeof acc['lightning'] === 'boolean') d.access.lightning = acc['lightning'];
     if (typeof acc['cameraShake'] === 'boolean') d.access.cameraShake = acc['cameraShake'];
     if (typeof acc['objectiveMarker'] === 'boolean') d.access.objectiveMarker = acc['objectiveMarker'];
+    if ((HINTS_MODES as readonly unknown[]).includes(acc['hints'])) d.access.hints = acc['hints'] as HintsMode;
     if (typeof acc['colorblind'] === 'boolean') d.access.colorblind = acc['colorblind'];
     if (typeof acc['cameraRaindrops'] === 'boolean') d.access.cameraRaindrops = acc['cameraRaindrops'];
   }

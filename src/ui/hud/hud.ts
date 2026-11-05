@@ -99,6 +99,8 @@ export interface HudSource {
    * null. It replaces the objective's hint while it applies, and shows on its own (no objective text) outside a mission.
    */
   contextHint?(): string | null;
+  /** P6-002: the step's hint rule (`StepHintDirector`). Without it the card shows every step's text and hint. */
+  stepHint?: { hintUp(missionId: string | null): boolean; goal(missionId: string | null, text: string, hasHint: boolean): string };
   /** P4-067: the fight layer's state (the strip, the rivals' pips, the soft lock), or null outside a fight. */
   fight?(): FightHud | null;
   /** P4-067: draws the fight's target ring under the locked rat (a depth tested ring in the world), null hides it. */
@@ -236,6 +238,8 @@ const CHEESE_SHOW_MS = 3200;
 const EYE_BOX: readonly [number, number] = [74, 70];
 /** How long a short HUD message stays up (ms). */
 const TOAST_MS = 2600;
+/** P6-002: the hint line's fade, as in `.hud-hint.fading` (ms). */
+const HINT_FADE_MS = 360;
 /** P4-057: how long a finished step stays in the tracker with its tick before the next step shows (ms). */
 const STEP_DONE_MS = 1300;
 /** P5-015: how many extra markers the HUD can draw beside the main one. */
@@ -569,6 +573,8 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
   };
   let facts: MissionFacts | null = null;
   let wantedHint = '';
+  /** P6-002: the end of the hint's fade (wall ms), 0 when it is not fading. */
+  let hintFadeEnd = 0;
   let lastObjectiveText = '';
   /** P4-057: the step the tracker shows (for its done tick) and a finished step held with its tick until `until` (wall ms). */
   let stepShown: { id: string; text: string; step: number; total: number; title: string } | null = null;
@@ -757,6 +763,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     let hint = '';
     let alt = '';
     let step = 0;
+    let hintRuled = false;
     const held = stepDone && performance.now() < stepDone.until && !d && (f.status === 'running' || f.status === 'starting') ? stepDone : null;
     if (!held) stepDone = null;
     if (d) {
@@ -773,9 +780,12 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     } else if (f.objective && (f.status === 'running' || f.status === 'starting')) {
       step = Math.min(f.counts.total, f.counts.done + 1);
       kicker = `${f.title ?? f.id ?? ''}  ·  Step ${step} of ${f.counts.total}`;
-      stepShown = { id: f.objective.id, text: f.objective.text, step, total: f.counts.total, title: f.title ?? f.id ?? '' };
-      text = f.objective.text;
-      hint = f.objective.hint ?? '';
+      const hasHint = !!f.objective.hint;
+      text = src.stepHint?.goal(f.id, f.objective.text, hasHint) ?? f.objective.text;
+      stepShown = { id: f.objective.id, text, step, total: f.counts.total, title: f.title ?? f.id ?? '' };
+      // P6-002: the method comes and goes by the rule; the step number, the goal and the marker never do.
+      hintRuled = hasHint && src.stepHint?.hintUp(f.id) === false;
+      hint = hintRuled ? '' : (f.objective.hint ?? '');
       // P5-015: an either-order pair shows both open steps, one line each, with the "Do either first" hint.
       const open = f.anyOf ? f.anyOf.members.filter((m) => !m.done) : [];
       if (f.anyOf && open.length >= 2) {
@@ -784,6 +794,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
         text = open[0]?.text ?? text;
         alt = open.slice(1).map((m) => m.text).join('  /  ');
         hint = f.anyOf.hint;
+        hintRuled = false;
       }
       if (f.objective.progress) sub = `${f.objective.progress.have} / ${f.objective.progress.need}`;
       // P4-032: a running clock (M28's flood) shows beside the progress of the objective it runs under.
@@ -800,12 +811,28 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     trackerKick.hidden = hintOnly;
     trackerText.hidden = hintOnly;
     wantedHint = text === '' && !hintOnly ? '' : hint;
+    // P6-002: a hint the rule took down fades and folds away; every other change is at once.
+    if (hintRuled && wantedHint === '' && hintText !== '' && !trackerHint.hidden) {
+      if (hintFadeEnd === 0) {
+        hintFadeEnd = performance.now() + HINT_FADE_MS;
+        trackerHint.classList.add('fading');
+      }
+      if (performance.now() < hintFadeEnd) return renderTrackerText(text, kicker, alt, sub);
+    }
+    if (hintFadeEnd !== 0) {
+      hintFadeEnd = 0;
+      trackerHint.classList.remove('fading');
+    }
     drawHint(wantedHint);
     if (text === '') {
       trackerSub.hidden = true;
       trackerAlt.hidden = true;
       return;
     }
+    renderTrackerText(text, kicker, alt, sub);
+  }
+
+  function renderTrackerText(text: string, kicker: string, alt: string, sub: string): void {
     trackerKick.textContent = kicker;
     trackerText.textContent = text;
     trackerAlt.textContent = alt;

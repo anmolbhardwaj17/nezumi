@@ -267,6 +267,7 @@ Every mission has: 1 to 4 checkpoints (P4-058 audit: one before each hard part, 
 ## HUD
 
 - Objective tracker (top-left): current objective text + small step counter. World-space objective marker (subtle, can be toggled off in settings).
+- Hints setting (P6-002): Full, Smart (default), Off. In Smart, from Chapter 2 on, the card shows the goal alone. The method hint shows when a step first starts, comes back after 20 s with no progress or after a catch at the step, and fades once its action is done. After 2 catches at a step Ginko says its tip. This is help, not easier tuning. Chapter 1 teaches, so it keeps its fuller text and hints.
 - Detection eyes (around screen center) for nearby AIs; noise ring at the player's feet; light gem (bottom-left).
 - Stamina arc near the player when not full.
 - Carried item icon; capsule icon when carrying a message.

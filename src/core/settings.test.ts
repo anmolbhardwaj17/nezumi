@@ -7,6 +7,15 @@ const mem = (): Pick<Storage, 'getItem' | 'setItem'> & { data: Map<string, strin
   return { data, getItem: (k) => data.get(k) ?? null, setItem: (k, v) => void data.set(k, v) };
 };
 
+describe('P6-002 Hints setting', () => {
+  it('defaults to Smart, keeps a valid pick and drops a bad one; older files need no migration', () => {
+    expect(defaultSettings().access.hints).toBe('smart');
+    expect(normalizeSettings({ access: { subtitles: false } }).access.hints).toBe('smart');
+    for (const v of ['full', 'smart', 'off'] as const) expect(normalizeSettings({ access: { hints: v } }).access.hints).toBe(v);
+    expect(normalizeSettings({ access: { hints: 'loud' } }).access.hints).toBe('smart');
+  });
+});
+
 describe('camera settings', () => {
   it('sensitivity scales look and invert flips it', () => {
     const base = lookDelta({ x: 0.1, y: 0.1 }, { sensitivity: 1, invertX: false, invertY: false });
@@ -76,7 +85,7 @@ describe('full settings', () => {
     });
     expect(s.audio).toEqual({ master: 1, music: 0, sfx: 0.9, voice: 0.25, chatter: 0.7, ambience: 0.7 });
     expect(s.graphics.quality).toBe('medium');
-    expect(s.access).toEqual({ subtitles: false, subtitleSize: 'medium', lightning: true, cameraShake: true, objectiveMarker: false, colorblind: false, cameraRaindrops: true });
+    expect(s.access).toEqual({ subtitles: false, subtitleSize: 'medium', lightning: true, cameraShake: true, objectiveMarker: false, hints: 'smart', colorblind: false, cameraRaindrops: true });
     expect(s.controls.toggleSneak).toBe(true);
   });
 

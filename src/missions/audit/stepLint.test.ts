@@ -26,6 +26,8 @@ describe('P4-057 step lint: every step says what to do', () => {
     expect(textIssues(vague).map((i) => i.problem).join(' ')).toContain('as usual');
     const noVerb = def({ objectives: [{ id: 'x1', type: 'reach', text: 'Up to the shrine', hint: 'The ladder: climb its rail', anchor: 'shrine', region: 'a' }] });
     expect(textIssues(noVerb).map((i) => i.field)).toEqual(['text', 'hint']);
+    const badTip = def({ objectives: [{ id: 'x1', type: 'reach', text: 'Go to the shrine', tip: 'Press {jump} twice', anchor: 'shrine', region: 'a' }] });
+    expect(textIssues(badTip).map((i) => i.field)).toEqual(['tip']);
     // A wait with no place and no marker must say it waits.
     const placeless = def({ objectives: [{ id: 'x1', type: 'scripted', text: 'Go to Mori', region: 'a' }], spots: [{ objective: 'x1', region: 'a', radius: null, note: 'state' }] });
     expect(stepPlace(placeless, placeless.objectives[0] as never)).toBe('state');

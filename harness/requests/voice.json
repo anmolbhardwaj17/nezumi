@@ -19607,6 +19607,30 @@
       "direction": "quick, teasing",
       "mission": "HARU",
       "updated": "2026-11-05T17:28:26.111Z"
+    },
+    {
+      "id": "vo_M16_tip_m16_alley",
+      "speaker": "ginko",
+      "text": "Do not fight the gas, Haru. Wait for it to thin, then cross on one breath.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M16",
+      "updated": "2026-11-05T18:18:55.933Z"
+    },
+    {
+      "id": "vo_M16_tip_m16_gather",
+      "speaker": "ginko",
+      "text": "Squeak at each nest. A pup you leave behind sits down, so go back for it.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M16",
+      "updated": "2026-11-05T18:19:15.621Z"
+    },
+    {
+      "id": "vo_M16_tip_m16_drain",
+      "speaker": "ginko",
+      "text": "Watch the sprayer, not the drain. Move the line when his light swings away.",
+      "direction": "dry, patient, a struggle tip over the handler link",
+      "mission": "M16",
+      "updated": "2026-11-05T18:19:15.662Z"
     }
   ]
 }
