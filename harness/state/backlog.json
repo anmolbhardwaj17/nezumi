@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-05T23:32:40.053Z",
+  "updated": "2026-11-05T23:44:45.308Z",
   "phases": [
     {
       "id": "P0",
@@ -14081,13 +14081,16 @@
       "agent": "builder",
       "priority": 3,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "Anmol approved the glint 2026-10-31 (decisions.md). Spec: glint only within 3 m and with clear line of sight, fades in and out at the range edge, off once collected; reuse the P5-055 VFX kit sparkle. Accept: scenario cheese_glint shows it near a cheese, off behind a wall, off past 3 m, off after pickup (events quoted); close-up shots in 2 or 3 regions incl. storm_drains read: visible in the dark, not glaring."
       ],
       "created": "2026-10-30T10:42:37.094Z",
-      "started": "2026-11-05T22:54:32.022Z"
+      "started": "2026-11-05T22:54:32.022Z",
+      "done": "2026-11-05T23:44:45.251Z",
+      "summary": "Short-range render-only cheese glint (3 m, clear line), cheese pay 10, chapter set prize hats for Chapters 1 to 4, shop row and mission select tally, no save bump. Verifier PASS on d569c03b: 4623 tests, cheese_glint shots read, prize page fits phone and 720 px, M02 pay 2x10 by real input, old save grant tested, no shader hitch, quick FRESH 0 console errors. Economy judged fine.",
+      "commit": "36d8b6c5"
     },
     {
       "id": "P7-116",
@@ -17537,6 +17540,21 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-05T22:54:31.975Z"
+    },
+    {
+      "id": "P7-160",
+      "phase": "P7",
+      "title": "Cheese polish: bigger glint, distinct hats, glint behind props, Chapter 5 prize",
+      "desc": "From the P6-006 verifier: the glint is about 8 px in a dark busy scene, try 1.5x; in M02 sacks and bin block the line until 0.3 m, so the floor-level ray hardly helps, raise the ray or the sprite; the four hats look the same at play distance and are tiny, give each a visible difference; Chapter 5's select heading shows a tally with no prize, add a hat or hide it; assert the select heading in den_cheese_prizes; icons are placeholders.",
+      "accept": [],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-05T23:44:45.308Z"
     }
   ]
 }
