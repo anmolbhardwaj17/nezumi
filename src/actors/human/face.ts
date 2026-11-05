@@ -166,6 +166,24 @@ export const FACES: Record<HumanVariantId, FaceSpec> = {
     bags: 0.9,
     beard: { stubble: 0.55, goatee: 0.0, mustache: 0.2, hair: 0x6c6a66 },
   },
+  // P6-013 the Kujo hazmat staff: the face is behind the mask's visor; a calm, level face with neat brows (barely seen).
+  kujo_staff: {
+    brow: { color: 0x1a1512, thick: 0.004, tilt: -0.1, arch: 0.08, gap: 0.011 },
+    eye: { color: 0x1c130e, size: 0.92, droop: 0.15, space: 0.034, tilt: 0.0 },
+    mouth: { halfW: 0.018, corner: -0.2, thick: 0.0015, lip: 0.25, lipColor: 0x925848 },
+    age: 0.25,
+    bags: 0.25,
+    beard: { stubble: 0.3, goatee: 0.0, mustache: 0.0, hair: 0x1a1512 },
+  },
+  // P6-013 the dock worker (portrait_human_dock_worker): a weathered outdoor face, heavy brows, squinting against the rain, stubble.
+  dock_worker: {
+    brow: { color: 0x221a14, thick: 0.0052, tilt: -0.15, arch: 0.08, gap: 0.01 },
+    eye: { color: 0x22160f, size: 0.86, droop: 0.32, space: 0.035, tilt: -0.03 },
+    mouth: { halfW: 0.02, corner: -0.25, thick: 0.0016, lip: 0.22, lipColor: 0x8c5444 },
+    age: 0.55,
+    bags: 0.45,
+    beard: { stubble: 0.85, goatee: 0.0, mustache: 0.25, hair: 0x2a221c },
+  },
 };
 
 /** Colour of the stains and dirt on each variant's cloth (see `detail` above 1 in parts.ts). */
@@ -187,6 +205,8 @@ export const STAIN: Record<HumanVariantId, number> = {
   attendant: 0x5a5a48,
   bather: 0x9a8a70,
   mori_bath: 0x9a8a70,
+  kujo_staff: 0x8a8a78,
+  dock_worker: 0x5a4a20,
 };
 
 const col = (hex: number): THREE.Color => new THREE.Color(hex);

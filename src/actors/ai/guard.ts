@@ -36,7 +36,8 @@ import { facesPoint, perceive, sighted, type Perception } from './perception';
 import { chooseSearchSpots, type SearchCandidate } from './search';
 import { StompShadow } from './stompShadow';
 import type { ActorSpawn, ResolvedSpawn } from './spawn';
-import { ARCHETYPE_PACE, ARCHETYPES, NOTICE_FLOOR, SEARCH_REVEAL_RADIUS, SEARCH_SPOT_RADIUS, type ArchetypeTuning, type Movement } from './tuning';
+import { ARCHETYPE_PACE, ARCHETYPES, LOOK_UP, NOTICE_FLOOR, SEARCH_REVEAL_RADIUS, SEARCH_SPOT_RADIUS, type ArchetypeTuning, type Movement } from './tuning';
+import type { SfxId } from '../../assets/ids.generated';
 import { SLEEPER, SleeperBrain, sleeperSenses, type SleeperEvent, type SleeperPhase } from './sleeper';
 import { maskingAt, noiseDistance } from './hearing';
 import { TailWalk, nextAware } from './tailWalk';
@@ -257,6 +258,9 @@ export interface GuardInfo {
 }
 
 const BODY_RADIUS = 0.22;
+
+/** P6-013: the breath sound's gain at `dist` m from the rat: full within 2 m, down to 0.3 at the edge of `heard`. */
+export const breathGain = (dist: number, heard: number): number => (dist <= 2 ? 1 : 1 - 0.7 * Math.min(1, (dist - 2) / Math.max(0.01, heard - 2)));
 /** P4-007: the whole sneeze clip (both sneezes and the recovery, s), after which it stops playing. */
 const SNEEZE_SPAN = THROW.sneeze.again + THROW.sneeze.windup + THROW.sneeze.snap + THROW.sneeze.recover + 0.05;
 
@@ -374,8 +378,8 @@ export class Guard {
   private mode: Locomotion = 'idle';
   private turn = 0;
   readonly attack = new Attack();
-  /** P2-065: guards look up at a noise from 1 m or more above their feet. */
-  readonly lookUp = new LookUp();
+  /** P2-065: guards look up at a noise from 1 m or more above their feet (P6-013: the tuning's `lookUpRise` when it has one). */
+  readonly lookUp: LookUp;
   private readonly shadow: StompShadow;
   /** The pale wedge on the floor where he is looking (added to the scene by the guard system). */
   readonly cone: ConeView;
@@ -410,6 +414,9 @@ export class Guard {
   readonly sleeper: SleeperBrain | null = null;
   private readonly sleepSenses: ArchetypeTuning | null = null;
   private snoreT = 0;
+  /** P6-013: his gear's breath sound (`HumanVariant.breath`) and its clock (s since the last one). */
+  private readonly breath: { sfx: SfxId; every: number; heard: number } | null;
+  private breathT = 0;
   /** P4-015: the snore masking at a noise source (the system's sleepers), and the shout's call (the system sends the attendant). */
   snoreAt: ((at: Vec3Tuple) => number) | null = null;
   onShout: ((g: Guard, at: Vec3Tuple) => string | null) | null = null;
@@ -437,6 +444,10 @@ export class Guard {
     const variant = HUMAN_VARIANTS[spec.archetype];
     const { walkSpeed, ...senses } = spec.overrides;
     this.tuning = { ...ARCHETYPES[variant.archetype], ...senses };
+    this.lookUp = new LookUp(this.tuning.lookUpRise ?? LOOK_UP.minRise);
+    // P6-013: a gear sound on his age clock (the hazmat filter breath), its phase seeded by his id.
+    this.breath = variant.breath ?? null;
+    if (this.breath) this.breathT = ((hashSeed(`breath:${spec.id}`) % 1000) / 1000) * this.breath.every;
     const pace = ARCHETYPE_PACE[variant.archetype];
     this.walkSpeed = walkSpeed ?? pace?.walkSpeed ?? FOLLOW.walkSpeed;
     const parts = look && look.key === guardLookKey(spec) ? look : buildGuardLook(spec, bus);
@@ -539,8 +550,10 @@ export class Guard {
     if (this.ambient) this.cone.setSuppressed(true);
     if (spec.seat) this.sit(spec.seat);
     this.barkArch = spec.bark?.as ?? variant.bark ?? spec.archetype;
-    // P5-019: a spawn may speak from another chapter's bank (the koban's officers: CH2), whatever the mission.
-    this.barkTag = { archetype: this.barkArch, ...(spec.bark?.chapter !== undefined ? { barkChapter: spec.bark.chapter } : {}) };
+    // P5-019: a spawn may speak from another chapter's bank (the koban's officers: CH2), whatever the mission. P6-013: else the
+    // variant's own bank (the Chapter 5 humans speak CH5 lines in the labs too).
+    const barkChapter = spec.bark?.chapter ?? variant.barkChapter;
+    this.barkTag = { archetype: this.barkArch, ...(barkChapter !== undefined ? { barkChapter } : {}) };
     // P4-015: a sleeper sits on his seat asleep: no cone until he wakes; his senses sitting up are the short seated ones.
     if (spec.sleep) {
       this.sleeper = new SleeperBrain();
@@ -1159,6 +1172,24 @@ export class Guard {
     this.hearGain(gain, e.pos);
   }
 
+  /**
+   * P6-013: the hazmat filter breath every `every` s on his age clock, from his mask: bus `ai:breath` each time (the distance to the
+   * rat and whether he is within `heard` m), and the sound only when the rat is that close (louder the closer, 0.3 at the edge).
+   * Not while off stage.
+   */
+  private stepBreath(dt: number, env: GuardEnv, b: { sfx: SfxId; every: number; heard: number }): void {
+    if (this.bike?.ride.away) return;
+    this.breathT += dt;
+    if (this.breathT < b.every) return;
+    this.breathT -= b.every;
+    const mouth: Vec3Tuple = [this.pos[0] + Math.sin(this.yaw) * 0.12, this.pos[1] + this.tuning.eyeHeight - 0.08, this.pos[2] + Math.cos(this.yaw) * 0.12];
+    const rat = env.player()?.pos ?? null;
+    const dist = rat ? Math.hypot(rat[0] - mouth[0], rat[1] - mouth[1], rat[2] - mouth[2]) : Infinity;
+    const heard = dist <= b.heard;
+    this.bus.emit('ai:breath', { id: this.spec.id, pos: r3(mouth), dist: Number.isFinite(dist) ? Number(dist.toFixed(2)) : -1, heard, age: Number(this.age.toFixed(2)) });
+    if (heard) this.bus.emit('sfx:play', { id: b.sfx, pos: mouth, gain: Number(breathGain(dist, b.heard).toFixed(3)) });
+  }
+
   /** Masking zones of the region, set by the system each step (hearing happens when the noise event fires). */
   maskingZones: readonly MaskingZone[] = [];
 
@@ -1174,6 +1205,7 @@ export class Guard {
   private stepOnce(dt: number, envIn: GuardEnv): void {
     this.age += dt;
     this.maskingZones = envIn.masking();
+    if (this.breath) this.stepBreath(dt, envIn, this.breath);
     let env = envIn;
     // P4-007: a sneeze plays on; while blind from pepper his eyes give nothing (the rat, the escorts, the curious sights).
     if (this.sneezeT >= 0) this.sneezeT = this.sneezeT + dt > SNEEZE_SPAN ? -1 : this.sneezeT + dt;

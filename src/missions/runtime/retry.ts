@@ -181,6 +181,8 @@ export const HUMAN_NAMES: Readonly<Record<string, string>> = {
   dogcatcher: 'The dogcatcher',
   attendant: 'The attendant',
   bather: 'A bather',
+  kujo_staff: 'The hazmat worker',
+  dock_worker: 'The dock worker',
 };
 
 export const humanName = (archetype: string | null | undefined): string => (archetype ? (HUMAN_NAMES[archetype] ?? 'Someone') : 'Someone');

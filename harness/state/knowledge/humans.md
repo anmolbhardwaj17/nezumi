@@ -8,3 +8,4 @@
 - Judge a wand or prop angle from a camera square to the human's side (a low camera makes a down pointing wand look raised).
 - Send a region human somewhere mid run with `routeGuard` (calm: walks at once, senses on), never a new spawn.
 - A seated long coat's back panels follow the thighs, tucked 0.4 rad further forward (seatedCoat). A chair a human sits on needs no collider, or the navmesh path stops 0.46 m short of the seat (P5-019).
+- Chapter 5 humans (P6-013): `CH5_HUMAN_IDS` (`kujo_staff`, `dock_worker`) on the Kujo suit helpers (`kujoSuit`, `kujoFront`, `kujoHood` in outfits.ts; the exterminator uses them with the same numbers). A glove cuff tapering to the wrist shows the sleeve through it unless the sleeve ends inside the cuff (`sleeveEnd` 0.95; the exterminator still has the white gap). Gloss tape or bands catch human_lab's rim lights as hot spots: reflective tape is matte.

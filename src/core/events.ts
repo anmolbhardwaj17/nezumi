@@ -267,6 +267,11 @@ export interface GameEvents {
    */
   'ai:glance': { id: string; up: boolean; pos: Vec3Tuple; window: number; why?: 'glance' | 'heard' | null };
   /**
+   * P6-013: a hazmat staff's filter breath (every 3 s on his age clock): from his mask at `pos`, `dist` m from the rat (-1: no
+   * rat), `heard` when the rat is within the breath's range (the sound plays then), `age` his clock.
+   */
+  'ai:breath': { id: string; pos: Vec3Tuple; dist: number; heard: boolean; age: number };
+  /**
    * P3-012: a human's work (`humanWork.ts`): the exterminator lays a bait box (`place`, `at` its spot on the floor and his
    * `yaw`) and sprays a puff over it (`puff`, the gas cloud's id or null), or sprays at a rat he sees (`kind` spray); the
    * maintenance worker looks up at a lamp (`kind` lamp, `at` the lamp). `start` and `end` frame each job.

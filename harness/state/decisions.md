@@ -2138,3 +2138,10 @@ While a hold on a wheel runs, the player draws the body at the clip's turn spot 
 - Decision: Ginko's haori is `makeHaori('ginko')`: Tetsu's haori cut on her own body field (build divided back out) and skinned, not Tetsu's haori scaled by the body socket. Why: scaled down, Tetsu's cut sinks up to 0.8 mm into her slimmer body (cosmeticsCh5.test.ts measures it).
 - Decision: the gold aviators are the sunglasses' builders with a style (`AVIATORS`: flat teardrop lenses, gradient tint, brow bar); the round sunglasses are unchanged. Why: next_phase_notes asked to reuse the wrap shades, and one builder keeps both pairs under the same clearance test.
 - Decision: the miso dab is sold after M41 (`after: "M41"`), not from the start of the Chapter 5 den. Why: the task asks for the Chapter 5 list after M41; Obaa Miso's shop line about her broken bowls plays from then too.
+
+## 2026-11-05 P6-013 hazmat staff and dock workers (builder)
+- Decision: the Kujo hazmat staff and the dock worker are procedural outfits on the exterminator's suit code (`kujoSuit`, `kujoHood`), not a GLB. Why: art call 2 (2026-11-04) reuses model_human_exterminator, and the exterminator itself is the procedural kit; one shared helper keeps the three alike.
+- Decision: per archetype look up height (`ArchetypeTuning.lookUpRise`) and a per variant gear sound (`HumanVariant.breath`) live on the tuning row and the variant. Why: other masked humans can reuse them, and the guard needs no kujo special case.
+- Decision: the breath sound plays only when the rat is within 5 m (gain 1 within 2 m down to 0.3 at 5 m); `ai:breath` fires every 3 s regardless. Why: GAME.md says heard 5 m; the audio falloff alone carries much farther in a rat sized world.
+- Decision: the Chapter 5 humans speak from the CH5 bank in every mission and lab (`HumanVariant.barkChapter` 5) unless a spawn names another bank. Why: they exist only in Chapter 5, and a lab has no mission chapter (it fell back to CH1 ids that do not exist).
+

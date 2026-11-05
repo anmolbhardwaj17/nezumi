@@ -3,7 +3,7 @@ import { BODY, type HumanVariant, type HumanVariantId } from './params';
 import { type FinishOpts, type FinishedHuman, HumanParts, bend, type LoftLevel, type PartGroup, type V3, type Shade, ballGeo, boxGeo, cylBetween, cylGeo, domeRing, loft, pchip, ringLoft, roundRectRing, tubeGeo } from './parts';
 import { WAND, addHeldItem, bodyLamp } from './items';
 import { armChain, bone, flapChain, legChain, longFlapChain, type Bind } from './skeleton';
-import { type BodyOut, armAt, armBend, body, legAt, lerp, levelsDown, shoulderLevel, skullLevel, smooth } from './body';
+import { type BodyOpts, type BodyOut, armAt, armBend, body, legAt, lerp, levelsDown, shoulderLevel, skullLevel, smooth } from './body';
 import { torsoChain, neckChain } from './skeleton';
 
 /**
@@ -1116,20 +1116,28 @@ function ribbon(points: V3[], inner: (p: THREE.Vector3) => THREE.Vector3, w: num
 }
 
 /**
- * P3-012 (portrait_human_exterminator, STORY Chapter 2): a Kujo Pest Control exterminator. A pale coverall with a faint print
- * (`tex_exterminator_suit_print` is the art request; the vertex colour print stands in for it), the hood up under a cap,
- * round goggles and a respirator with two filters, black rubber gloves, black rubber boots in white disposable covers, a
- * backpack sprayer (tank, cap, straps, pump lever) with the wand in his right hand, a torch clipped on the left strap.
+ * P6-013: the Kujo suit (the exterminator's body, decisions 2026-11-04 art call 2, shared by the exterminator, the hazmat staff and
+ * the dock worker): a bulky coverall bloused over rubber boot shafts (`covers`: white disposable covers over the feet, else plain
+ * rubber boots), gloved hands with a flared cuff over the sleeve.
  */
-function exterminator(P: HumanParts, v: HumanVariant): void {
-  const suit = 0xcfcbb0;
-  const suitDark = 0xb2ae92;
-  const rubber = 0x151618;
-  const webbing = 0x1d1e21;
-  const skin = 0xc49270;
-  const print = dirt(1.15, 0.12, { color: 0xc4b76a, amount: 0.08, scale: 46, seed: 9 });
+interface KujoSuit {
+  suit: number;
+  /** Where the coverall blouses over the boot tops. */
+  cuff: number;
+  shade: Shade;
+  skin: number;
+  glove: number;
+  boot: number;
+  bootRim: number;
+  covers: boolean;
+  head?: BodyOpts['head'];
+  /** Where the sleeve ends (default 0.88, the wrist): 0.95 ends it inside the glove's cuff, so it never shows below the cuff. */
+  sleeveEnd?: number;
+}
+
+function kujoSuit(P: HumanParts, k: KujoSuit): BodyOut {
   const B = body(P, {
-    trouser: suit,
+    trouser: k.suit,
     hemY: 0.36,
     legRows: [
       [0.99, 0.1, 0.104],
@@ -1141,41 +1149,83 @@ function exterminator(P: HumanParts, v: HumanVariant): void {
       [0.4, 0.106, 0.11],
       [0.36, 0.104, 0.108],
     ],
-    shirt: suit,
-    sleeve: suit,
-    sleeveEnd: 0.88,
+    shirt: k.suit,
+    sleeve: k.suit,
+    sleeveEnd: k.sleeveEnd ?? 0.88,
     sleeveLoose: 1.18,
-    skin,
-    glove: rubber,
+    skin: k.skin,
+    glove: k.glove,
     ankle: false,
     build: { sh: 1.2, chest: 1.22, belly: 0.9, waist: 1.24, hip: 1.18, neck: 1.25, arm: 1.45 },
-    head: { jaw: 1.12, chin: 0.0, brow: 1.1, nose: 1.0, cheek: 1.08, lips: 0.95, neck: 1.2 },
+    head: k.head ?? { jaw: 1.12, chin: 0.0, brow: 1.1, nose: 1.0, cheek: 1.08, lips: 0.95, neck: 1.2 },
     curl: { L: 0.55, R: 0.92 },
-    shirtShade: print,
+    shirtShade: k.shade,
     shirtDetail: 1.35,
-    trouserShade: print,
+    trouserShade: k.shade,
     trouserDetail: 1.35,
   });
-  const Tt = B.torso;
   for (const side of ['L', 'R'] as const) {
     const s = side === 'L' ? 1 : -1;
     const cx = s * BODY.hipHalf;
-    // White disposable boot covers over the feet (crinkled, gathered round the ankle), black rubber boot shafts above them.
-    const sp: ShoeSpec = { len: 0.295, halfW: 0.054, sole: 0.026, collar: 0.084, upper: 0xdedfda, soleColor: 0xc8c9c4, group: 'matte', scuff: 0.18 };
+    // White disposable boot covers over the feet (crinkled, gathered round the ankle), or the rubber boot's own foot; the boot
+    // shaft above.
+    const sp: ShoeSpec = k.covers
+      ? { len: 0.295, halfW: 0.054, sole: 0.026, collar: 0.084, upper: 0xdedfda, soleColor: 0xc8c9c4, group: 'matte', scuff: 0.18 }
+      : { len: 0.295, halfW: 0.054, sole: 0.03, collar: 0.084, upper: k.boot, soleColor: 0x0c0c0d, group: 'gloss', scuff: 0.25 };
     shoe(P, side, sp);
-    P.add('gloss', rubber, loft([{ y: 0.41, rx: 0.079, rz: 0.083, cx }, { y: 0.3, rx: 0.069, rz: 0.074, cx }, { y: 0.2, rx: 0.06, rz: 0.066, cx }, { y: 0.12, rx: 0.053, rz: 0.062, cx }, { y: 0.09, rx: 0.05, rz: 0.06, cx }], { n: 18, step: 0.04, capTop: true }), legChain(side), undefined, { detail: 0 });
-    P.add('gloss', 0x0e0f10, loft([{ y: 0.416, rx: 0.079, rz: 0.083, cx }, { y: 0.412, rx: 0.084, rz: 0.088, cx }, { y: 0.396, rx: 0.084, rz: 0.088, cx }, { y: 0.39, rx: 0.08, rz: 0.084, cx }], { n: 22, step: 0 }), legChain(side), undefined, { detail: 0 });
+    P.add('gloss', k.boot, loft([{ y: 0.41, rx: 0.079, rz: 0.083, cx }, { y: 0.3, rx: 0.069, rz: 0.074, cx }, { y: 0.2, rx: 0.06, rz: 0.066, cx }, { y: 0.12, rx: 0.053, rz: 0.062, cx }, { y: 0.09, rx: 0.05, rz: 0.06, cx }], { n: 18, step: 0.04, capTop: true }), legChain(side), undefined, { detail: 0 });
+    P.add('gloss', k.bootRim, loft([{ y: 0.416, rx: 0.079, rz: 0.083, cx }, { y: 0.412, rx: 0.084, rz: 0.088, cx }, { y: 0.396, rx: 0.084, rz: 0.088, cx }, { y: 0.39, rx: 0.08, rz: 0.084, cx }], { n: 22, step: 0 }), legChain(side), undefined, { detail: 0 });
     // The cover's elastic top bunched round the shaft.
-    P.add('matte', 0xe6e7e2, loft([{ y: 0.15, rx: 0.056, rz: 0.065, cx }, { y: 0.135, rx: 0.064, rz: 0.074, cx }, { y: 0.115, rx: 0.066, rz: 0.08, cx, cz: 0.012 }, { y: 0.1, rx: 0.062, rz: 0.084, cx, cz: 0.022 }], { n: 22, step: 0, radial: (a) => 1 + 0.07 * Math.sin(a * 11) }), legChain(side), undefined, { detail: 1.6 });
+    if (k.covers) P.add('matte', 0xe6e7e2, loft([{ y: 0.15, rx: 0.056, rz: 0.065, cx }, { y: 0.135, rx: 0.064, rz: 0.074, cx }, { y: 0.115, rx: 0.066, rz: 0.08, cx, cz: 0.012 }, { y: 0.1, rx: 0.062, rz: 0.084, cx, cz: 0.022 }], { n: 22, step: 0, radial: (a) => 1 + 0.07 * Math.sin(a * 11) }), legChain(side), undefined, { detail: 1.6 });
     // The coverall bloused over the boot tops.
-    legCuff(P, side, 0.38, 0.104, 0.108, suitDark, 0.055, 0.016);
-    gloveCuff(P, B, side, rubber, 1.18);
+    legCuff(P, side, 0.38, 0.104, 0.108, k.cuff, 0.055, 0.016);
+    gloveCuff(P, B, side, k.glove, 1.18);
   }
-  // Coverall: a stand collar, the zip, a chest emblem (a red disc in a dark ring, no lettering), a webbing belt with a buckle.
+  return B;
+}
+
+/** P6-013: the coverall's stand collar and the zip down the front (the exterminator, the hazmat staff). */
+function kujoFront(P: HumanParts, B: BodyOut, suit: number, zip: number): void {
+  const Tt = B.torso;
   P.add('matte', suit, loft([{ y: 1.43, rx: 0.1, rz: 0.09, cz: -0.012 }, { y: 1.47, rx: 0.106, rz: 0.098, cz: -0.016 }, { y: 1.5, rx: 0.098, rz: 0.094, cz: -0.014 }], { arc: [0.3, Math.PI * 2 - 0.6], n: 24, step: 0.01 }), bone('chest'), undefined, { detail: 1.3 });
-  P.add('matte', 0x5c5a4c, loft(levelsDown(1.42, 1.05, 0.04, (y) => { const [rx, rz] = Tt(y); return { y, rx: rx + 0.003, rz: rz + 0.003 }; }), { n: 2, arc: [-0.025, 0.05], step: 0 }), torsoChain, undefined, { detail: 0 });
+  P.add('matte', zip, loft(levelsDown(1.42, 1.05, 0.04, (y) => { const [rx, rz] = Tt(y); return { y, rx: rx + 0.003, rz: rz + 0.003 }; }), { n: 2, arc: [-0.025, 0.05], step: 0 }), torsoChain, undefined, { detail: 0 });
+}
+
+/** P6-013: the Kujo emblem on the left chest (a red disc in a dark ring, no lettering). */
+function kujoEmblem(P: HumanParts, B: BodyOut): void {
   P.add('gloss', 0x2a2a2c, ballGeo([0.024, 0.024, 0.004], [-0.1, 1.31, onTorso(B, -0.1, 1.31, 0.004)], 14, [-0.1, -0.35, 0]), bone('chest'), undefined, { detail: 0 });
   P.add('gloss', 0xa8302a, ballGeo([0.017, 0.017, 0.004], [-0.1, 1.31, onTorso(B, -0.1, 1.31, 0.0065)], 14, [-0.1, -0.35, 0]), bone('chest'), undefined, { detail: 0 });
+}
+
+/**
+ * P6-013: a hood up round the face: closed over the crown, open from the brow down at the front (`open` rad wide), a collar
+ * round the neck below; `hg` m off the skull (the exterminator's 0.012 sits close, a hazmat hood is roomier).
+ */
+function kujoHood(P: HumanParts, color: number, hg: number, open = 2.0, detail = 1.2): void {
+  const hd = bone('head');
+  const dg = hg - 0.012;
+  P.add('matte', color, loft([skullLevel(1.64, hg), skullLevel(1.668, hg)], { n: 22, step: 0, domeTop: 0.012, domeN: 3 }), hd, undefined, { detail });
+  P.add('matte', color, loft([skullLevel(1.645, hg), skullLevel(1.61, hg + 0.002), skullLevel(1.575, hg + 0.004), skullLevel(1.54, hg + 0.006), skullLevel(1.51, hg + 0.01), { y: 1.49, rx: 0.07 + dg, rz: 0.078 + dg, cz: -0.004 }], { arc: [open / 2, Math.PI * 2 - open], n: 20, step: 0.015 }), hd, undefined, { detail });
+  P.add('matte', color, loft([{ y: 1.5, rx: 0.074 + dg, rz: 0.08 + dg, cz: -0.01 }, { y: 1.47, rx: 0.088 + dg, rz: 0.088 + dg, cz: -0.012 }, { y: 1.44, rx: 0.106 + dg, rz: 0.098 + dg, cz: -0.012 }], { arc: [0.7, Math.PI * 2 - 1.4], n: 20, step: 0.015 }), neckChain, undefined, { detail });
+}
+
+/**
+ * P3-012 (portrait_human_exterminator, STORY Chapter 2): a Kujo Pest Control exterminator. A pale coverall with a faint print
+ * (`tex_exterminator_suit_print` is the art request; the vertex colour print stands in for it), the hood up under a cap,
+ * round goggles and a respirator with two filters, black rubber gloves, black rubber boots in white disposable covers, a
+ * backpack sprayer (tank, cap, straps, pump lever) with the wand in his right hand, a torch clipped on the left strap.
+ */
+function exterminator(P: HumanParts, v: HumanVariant): void {
+  const suit = 0xcfcbb0;
+  const suitDark = 0xb2ae92;
+  const rubber = 0x151618;
+  const webbing = 0x1d1e21;
+  const print = dirt(1.15, 0.12, { color: 0xc4b76a, amount: 0.08, scale: 46, seed: 9 });
+  const B = kujoSuit(P, { suit, cuff: suitDark, shade: print, skin: 0xc49270, glove: rubber, boot: rubber, bootRim: 0x0e0f10, covers: true });
+  const Tt = B.torso;
+  // Coverall: a stand collar, the zip, a chest emblem (a red disc in a dark ring, no lettering), a webbing belt with a buckle.
+  kujoFront(P, B, suit, 0x5c5a4c);
+  kujoEmblem(P, B);
   P.add('matte', webbing, loft(levelsDown(1.045, 1.0, 0.0225, (y) => { const [rx, rz] = Tt(y); return { y, rx: rx + 0.01, rz: rz + 0.012 }; }), { n: 28, step: 0 }), bone('pelvis'), undefined, { detail: 0.3 });
   P.add('gloss', 0x3a3c40, boxGeo([0.05, 0.04, 0.012], [0, 1.022, Tt(1.022)[1] + 0.018], Z0, 0.004), bone('pelvis'), undefined, { detail: 0 });
   // The backpack sprayer: a yellow tank on his back (cap, a dark base ring), two shoulder straps over the top and down the front.
@@ -1208,9 +1258,7 @@ function exterminator(P: HumanParts, v: HumanVariant): void {
   // The hood up round the face (closed over the crown, open from the brow down), the cap over it, the goggles and the mask.
   const hd = bone('head');
   const hg = 0.012;
-  P.add('matte', suit, loft([skullLevel(1.64, hg), skullLevel(1.668, hg)], { n: 22, step: 0, domeTop: 0.012, domeN: 3 }), hd, undefined, { detail: 1.2 });
-  P.add('matte', suit, loft([skullLevel(1.645, hg), skullLevel(1.61, hg + 0.002), skullLevel(1.575, hg + 0.004), skullLevel(1.54, hg + 0.006), skullLevel(1.51, hg + 0.01), { y: 1.49, rx: 0.07, rz: 0.078, cz: -0.004 }], { arc: [1.0, Math.PI * 2 - 2.0], n: 20, step: 0.015 }), hd, undefined, { detail: 1.2 });
-  P.add('matte', suit, loft([{ y: 1.5, rx: 0.074, rz: 0.08, cz: -0.01 }, { y: 1.47, rx: 0.088, rz: 0.088, cz: -0.012 }, { y: 1.44, rx: 0.106, rz: 0.098, cz: -0.012 }], { arc: [0.7, Math.PI * 2 - 1.4], n: 20, step: 0.015 }), neckChain, undefined, { detail: 1.2 });
+  kujoHood(P, suit, hg);
   // Cap: a crown over the hood, a band and a stiff brim.
   P.add('matte', 0xbfb889, loft([{ y: 1.625, rx: 0.1, rz: 0.112 }, { y: 1.65, rx: 0.1, rz: 0.112 }, { y: 1.672, rx: 0.094, rz: 0.105 }, { y: 1.688, rx: 0.074, rz: 0.084 }], { n: 22, step: 0.015, capBottom: true, domeTop: 0.012, domeN: 3 }), hd, undefined, { detail: 1.2 });
   P.add('matte', 0xb3ab7c, ballGeo([0.064, 0.0045, 0.05], [0, 1.628, 0.132], 14, [0.18, 0, 0]), hd, undefined, { detail: 1 });
@@ -1231,6 +1279,99 @@ function exterminator(P: HumanParts, v: HumanVariant): void {
   }
   if (v.holdR?.item) addHeldItem(P, v.holdR.item, 'R', v.holdR.pose);
   void WAND;
+}
+
+/**
+ * P6-013 (portrait_human_kujo_staff, Chapter 5): Kujo facility and boat staff. The exterminator's body (decisions 2026-11-04 art
+ * call 2) in a white hazmat suit: a roomy hood closed round a full face filter mask (a dark rubber shell, a tinted visor, the
+ * respirator snout with a valve and two pink filter cartridges), green rubber gloves and black rubber boots taped to the suit with
+ * grey tape, a storm flap over the zip, the Kujo emblem and a yellow dosimeter badge on the chest. Bare hands.
+ */
+function kujoStaff(P: HumanParts, v: HumanVariant): void {
+  // White cloth stays at 0xd0 or under (human_lab's fill blooms brighter whites).
+  const suit = 0xc8cbc6;
+  const suitDark = 0xaeb2ac;
+  const tape = 0x868a8e;
+  const rubber = 0x141517;
+  const shade = dirt(1.1, 0.12, { color: 0xb4b8ac, amount: 0.14, scale: 30, seed: 4 });
+  const B = kujoSuit(P, { suit, cuff: tape, shade, skin: 0xc49270, glove: 0x2e5a3c, boot: rubber, bootRim: 0x0e0f10, covers: false, sleeveEnd: 0.95 });
+  const Tt = B.torso;
+  // Grey tape round each glove cuff, sealing it to the sleeve.
+  for (const side of ['L', 'R'] as const) wristBand(P, B, side, 0.992, 1.036, tape, 0.011, 1.18, 'gloss', 0.5);
+  // The stand collar, the zip and a storm flap over it, the emblem, the dosimeter badge on its clip.
+  kujoFront(P, B, suit, suitDark);
+  P.add('matte', suitDark, loft(levelsDown(1.43, 1.0, 0.04, (y) => { const [rx, rz] = Tt(y); return { y, rx: rx + 0.006, rz: rz + 0.006 }; }), { n: 3, arc: [-0.07, 0.1], step: 0 }), torsoChain, undefined, { detail: 0.6 });
+  kujoEmblem(P, B);
+  P.add('gloss', 0xc29a22, boxGeo([0.028, 0.038, 0.008], [0.1, 1.3, onTorso(B, 0.1, 1.3, 0.006)], [-0.1, 0.35, 0], 0.003), bone('chest'), undefined, { detail: 0 });
+  P.add('gloss', 0x1b1c1f, boxGeo([0.016, 0.01, 0.006], [0.1, 1.323, onTorso(B, 0.1, 1.323, 0.008)], [-0.1, 0.35, 0], 0.002), bone('chest'), undefined, { detail: 0 });
+  // Grey tape round the waist of the suit (a crease line where it is gathered), no belt.
+  P.add('gloss', tape, loft(levelsDown(1.04, 1.015, 0.0125, (y) => { const [rx, rz] = Tt(y); return { y, rx: rx + 0.006, rz: rz + 0.007 }; }), { n: 28, step: 0 }), bone('pelvis'), undefined, { detail: 0.4 });
+  // The hood, roomier than the exterminator's, its face opening round the mask.
+  kujoHood(P, suit, 0.02, 2.1);
+  // The full face mask: a rubber shell over the face (its edge under the hood), the visor over the eyes, the snout and filters.
+  const hd = bone('head');
+  P.add('gloss', 0x26282b, loft([skullLevel(1.64, 0.015), skullLevel(1.612, 0.017), skullLevel(1.575, 0.017), skullLevel(1.545, 0.016), skullLevel(1.515, 0.014), skullLevel(1.498, 0.012)], { arc: [-1.15, 2.3], n: 20, step: 0 }), hd, undefined, { detail: 0 });
+  P.add('gloss', 0x1e2c34, loft([skullLevel(1.628, 0.023), skullLevel(1.61, 0.025), skullLevel(1.585, 0.025), skullLevel(1.562, 0.023)], { arc: [-0.8, 1.6], n: 16, step: 0 }), hd, undefined, { detail: 0 });
+  P.add('gloss', 0x2a2c30, ballGeo([0.047, 0.043, 0.04], [0, 1.528, 0.094], 14), hd, undefined, { detail: 0 });
+  P.add('gloss', 0x1b1c1f, cylBetween([0, 1.514, 0.128], [0, 1.509, 0.142], 0.016, 0.0135, 12), hd, undefined, { detail: 0 });
+  for (const s2 of [1, -1]) {
+    P.add('gloss', 0x9a3e68, cylBetween([s2 * 0.038, 1.522, 0.108], [s2 * 0.07, 1.515, 0.128], 0.026, 0.026, 14), hd, undefined, { detail: 0 });
+    P.add('gloss', 0x3a3c40, cylBetween([s2 * 0.07, 1.515, 0.128], [s2 * 0.073, 1.5145, 0.1302], 0.022, 0.022, 14), hd, undefined, { detail: 0 });
+  }
+  void v;
+}
+
+/**
+ * P6-013 (portrait_human_dock_worker, Chapter 5): a dock worker on the Kujo boat's pier. The same body (decisions 2026-11-04 art
+ * call 2) in a yellow oilskin raincoat and rain trousers: the hood up over a dark knit cap, the coat's skirt over the hips with
+ * snaps down the front, silver reflective bands round the chest, the forearms and the shins, orange rubber gloves, black rubber
+ * boots. A weathered face. Bare hands.
+ */
+function dockWorker(P: HumanParts, v: HumanVariant): void {
+  const yellow = 0xc49c24;
+  const yellowDark = 0xa38118;
+  // Retroreflective tape is not shiny: matte (a gloss band caught the rim lights as a hot spot).
+  const silver = 0xaeb2b4;
+  const shade = dirt(1.0, 0.2, { color: 0x6a5a22, amount: 0.22, scale: 11, seed: 17 });
+  const B = kujoSuit(P, {
+    suit: yellow,
+    cuff: yellowDark,
+    shade,
+    skin: 0xae7654,
+    glove: 0xbc5626,
+    boot: 0x1a1b1d,
+    bootRim: 0x0e0f10,
+    covers: false,
+    sleeveEnd: 0.95,
+    head: { jaw: 1.15, chin: 0.004, brow: 1.15, nose: 1.1, cheek: 1.1, lips: 0.9, hollow: 0.4, neck: 1.2 },
+  });
+  const Tt = B.torso;
+  // The coat's skirt over the hips, clear of the thighs in a stride; its stand collar and the snap placket.
+  const skirt = (y: number, g: number, x: number, z: number): LoftLevel => {
+    const [rx, rz] = Tt(Math.min(1.06, Math.max(0.95, y)));
+    return { y, rx: Math.max(rx + g, x), rz: Math.max(rz + g, z) };
+  };
+  P.add('matte', yellow, loft([skirt(1.07, 0.008, 0, 0), skirt(1.0, 0.016, 0.22, 0.15), skirt(0.93, 0.02, 0.245, 0.166), skirt(0.86, 0.024, 0.252, 0.176), skirt(0.82, 0.024, 0.254, 0.18)], { n: 30, step: 0.02, capBottom: true }), bone('pelvis'), undefined, { crease: true, shade, detail: 1.2 });
+  kujoFront(P, B, yellow, yellowDark);
+  P.add('matte', yellowDark, loft(levelsDown(1.43, 1.07, 0.04, (y) => { const [rx, rz] = Tt(y); return { y, rx: rx + 0.006, rz: rz + 0.006 }; }), { n: 2, arc: [-0.035, 0.07], step: 0 }), torsoChain, undefined, { detail: 0.6 });
+  for (const y of [1.36, 1.27, 1.17]) button(P, 0x2a2a2c, [0, y, onTorso(B, 0, y, 0.009)], y > 1.2 ? bone('chest') : bone('spine'), 0.0062);
+  for (const y of [0.99, 0.9]) button(P, 0x2a2a2c, [0, y, (y > 0.95 ? 0.162 : 0.17) + 0.006], bone('pelvis'), 0.0062);
+  // Reflective bands: round the chest, the forearms (above the glove cuffs) and the shins.
+  P.add('matte', silver, loft(levelsDown(1.235, 1.2, 0.0175, (y) => { const [rx, rz] = Tt(y); return { y, rx: rx + 0.005, rz: rz + 0.005 }; }), { n: 30, step: 0 }), torsoChain, undefined, { detail: 0.3 });
+  for (const side of ['L', 'R'] as const) {
+    wristBand(P, B, side, 1.055, 1.085, silver, 0.005, 1.18, 'matte', 0.3);
+    const cx = (side === 'L' ? 1 : -1) * BODY.hipHalf;
+    P.add('matte', silver, loft([{ y: 0.535, rx: 0.1105, rz: 0.1145, cx }, { y: 0.532, rx: 0.1135, rz: 0.1175, cx }, { y: 0.508, rx: 0.1125, rz: 0.1165, cx }, { y: 0.505, rx: 0.1095, rz: 0.1135, cx }], { n: 22, step: 0 }), legChain(side), undefined, { detail: 0.3 });
+  }
+  // The hood up over a dark knit cap (its rib shows at the brow), the drawcord's two toggles under the chin.
+  band(P, 0x1f2731, 1.628, 0.034, 0.009);
+  kujoHood(P, yellow, 0.016, 2.2);
+  const hd = bone('head');
+  for (const s2 of [1, -1]) {
+    P.add('matte', 0x2a2a2c, cylBetween([s2 * 0.048, 1.505, 0.062], [s2 * 0.05, 1.455, 0.088], 0.0022, 0.0022, 5), hd, undefined, { detail: 0 });
+    P.add('gloss', 0x1b1c1f, cylBetween([s2 * 0.05, 1.458, 0.087], [s2 * 0.051, 1.44, 0.094], 0.006, 0.006, 8), hd, undefined, { detail: 0 });
+  }
+  void v;
 }
 
 /**
@@ -1838,6 +1979,8 @@ const OUTFITS: Record<HumanVariantId, (P: HumanParts, v: HumanVariant) => void> 
   attendant,
   bather,
   mori_bath: moriBath,
+  kujo_staff: kujoStaff,
+  dock_worker: dockWorker,
 };
 
 /** Posture and head size per variant: the cook stocky, Mori hunched over his notebook, the shopkeeper stooped. */
@@ -1859,6 +2002,8 @@ const FINISH: Record<HumanVariantId, FinishOpts> = {
   attendant: { headScale: 1.14, stoop: 0.0 },
   bather: { headScale: 1.22, stoop: 0.01 },
   mori_bath: { headScale: 1.18, stoop: 0.03, headPitch: 0.12 },
+  kujo_staff: { headScale: 1.16, stoop: 0.012 },
+  dock_worker: { headScale: 1.18, stoop: 0.02, headPitch: 0.03 },
 };
 
 const cache = new Map<string, FinishedHuman>();

@@ -15,13 +15,16 @@ export class LookUp {
   /** Head pitch now (rad, + up), eased toward the wanted one. */
   pitch = 0;
 
+  /** P6-013: `minRise` is how far above his feet (m) a noise must be (the hazmat staff: 1.5 m; everyone else `LOOK_UP.minRise`). */
+  constructor(readonly minRise: number = LOOK_UP.minRise) {}
+
   get active(): boolean {
     return this.at !== null;
   }
 
-  /** A noise was heard at `noise`: from 1.0 m or more above his feet, he looks up at it. Returns whether it counted. */
+  /** A noise was heard at `noise`: from `minRise` (1.0 m) or more above his feet, he looks up at it. Returns whether it counted. */
   hear(noise: Vec3Tuple, feetY: number): boolean {
-    if (noise[1] - feetY < LOOK_UP.minRise) return false;
+    if (noise[1] - feetY < this.minRise) return false;
     this.at = [noise[0], noise[1], noise[2]];
     this.left = LOOK_UP.hold;
     return true;
@@ -34,7 +37,7 @@ export class LookUp {
   step(dt: number, feet: Vec3Tuple, eyeHeight: number, focus: Vec3Tuple | null): void {
     const at = this.at;
     if (at) {
-      const kept = !!focus && focus[1] - feet[1] >= LOOK_UP.minRise && Math.hypot(focus[0] - at[0], focus[2] - at[2]) <= LOOK_UP.samePoint;
+      const kept = !!focus && focus[1] - feet[1] >= this.minRise && Math.hypot(focus[0] - at[0], focus[2] - at[2]) <= LOOK_UP.samePoint;
       if (kept && focus) {
         this.at = [focus[0], focus[1], focus[2]];
         this.left = Math.max(this.left - dt, 0);

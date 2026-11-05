@@ -45,6 +45,8 @@ export const REGION_LOADERS: Record<string, () => Promise<RegionModule>> = {
   stealth_lab_pest: () => import('./stealth_lab').then((m) => m.stealthLabPest),
   stealth_lab_shrine: () => import('./stealth_lab').then((m) => m.stealthLabShrine),
   stealth_lab_sleeper: () => import('./stealth_lab').then((m) => m.stealthLabSleeper),
+  // P6-013: a Kujo hazmat staff in the north east corner, a lit far corner (scenario hazmat_lab); debug only.
+  stealth_lab_hazmat: () => import('./stealth_lab').then((m) => m.stealthLabHazmat),
   // P3-014: the Dobu-kai fight lab (open floor, crates, a pocket behind a squeeze slot); debug only.
   combat_lab: () => import('./combat_lab').then((m) => m.combatLab),
   // P4-008: Shiro's move yard (boxes, gaps, a 6 cm ledge, a wire, a squeeze, hides); debug only.

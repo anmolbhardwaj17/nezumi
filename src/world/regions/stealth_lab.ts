@@ -172,6 +172,21 @@ export const LAB = {
   seenSpot: { x: -1.15, z: 1.45 },
   mopN: { x: 1.7, z: 1.25 },
   mopS: { x: 1.7, z: -1.1 },
+  /**
+   * stealth_lab_hazmat (P6-013, scenario hazmat_lab): a Kujo hazmat staff at `hazmatPost` in the north east corner facing the east
+   * wall (no crate A, no cloth tent: the diagonal to the south west corner is clear). The behind lane runs north along x 1.75,
+   * 0.6 m behind his back at its closest; a cool facility lamp lights the south west corner (`hazmatFar`), 7 m from his post on
+   * the diagonal (the far sight check turns him to face it). Gas canisters by the west wall, a clipboard and a box of folded suits
+   * by the north wall (the small detail rule).
+   */
+  hazmatPost: { x: 2.35, z: 2.35, yaw: Math.PI / 2, faceFar: (-3 * Math.PI) / 4 },
+  hazmatLane: { x: 1.75, z0: 0.6, z1: 2.85 },
+  hazmatFar: { x: -2.6, z: -2.6 },
+  hazmatLamps: [{ id: 'lamp_h', pos: [-2.2, -2.2] as [number, number], height: 1.0, intensity: 5, distance: 3.3, color: 0xdfe6f2 }],
+  canisters: [
+    { x: -2.78, z: 0.75 },
+    { x: -2.76, z: 1.02 },
+  ],
 } as const;
 
 interface Visual {
@@ -183,9 +198,9 @@ interface Visual {
   nav: 'floor' | 'obstacle';
 }
 
-async function build(_ctx: BuildContext, opts: { cat?: boolean; flashlight?: boolean; noise?: boolean; cctv?: boolean; balls?: boolean; staff?: boolean; hazard?: boolean; pest?: boolean; shrine?: boolean; sleeper?: boolean } = {}): Promise<BuiltRegion> {
+async function build(_ctx: BuildContext, opts: { cat?: boolean; flashlight?: boolean; noise?: boolean; cctv?: boolean; balls?: boolean; staff?: boolean; hazard?: boolean; pest?: boolean; shrine?: boolean; sleeper?: boolean; hazmat?: boolean } = {}): Promise<BuiltRegion> {
   const root = new THREE.Group();
-  const id = opts.shrine ? 'stealth_lab_shrine' : opts.sleeper ? 'stealth_lab_sleeper' : opts.pest ? 'stealth_lab_pest' : opts.cat ? 'stealth_lab_cat' : opts.flashlight ? 'stealth_lab_flashlight' : opts.noise ? 'stealth_lab_noise' : opts.cctv ? 'stealth_lab_cctv' : opts.staff ? 'stealth_lab_staff' : opts.balls ? 'stealth_lab_balls' : opts.hazard ? 'stealth_lab_hazard' : 'stealth_lab';
+  const id = opts.hazmat ? 'stealth_lab_hazmat' : opts.shrine ? 'stealth_lab_shrine' : opts.sleeper ? 'stealth_lab_sleeper' : opts.pest ? 'stealth_lab_pest' : opts.cat ? 'stealth_lab_cat' : opts.flashlight ? 'stealth_lab_flashlight' : opts.noise ? 'stealth_lab_noise' : opts.cctv ? 'stealth_lab_cctv' : opts.staff ? 'stealth_lab_staff' : opts.balls ? 'stealth_lab_balls' : opts.hazard ? 'stealth_lab_hazard' : 'stealth_lab';
   root.name = id;
   const kit = new SurfaceKit();
   const colliders: ColliderDesc[] = [];
@@ -219,7 +234,8 @@ async function build(_ctx: BuildContext, opts: { cat?: boolean; flashlight?: boo
     addBox([lx, 0, lz], [lx + T.leg, T.top - T.thick, lz + T.leg], woodMat, 'table_leg');
   }
   const A = LAB.crateA;
-  addBox([A.min[0], 0, A.min[1]], [A.max[0], A.h, A.max[1]], cardboard, 'crate_a', 'obstacle', 'cardboard');
+  // P6-013: the hazmat lab leaves crate A out (it stood on the staff's diagonal sight line to the far corner).
+  if (!opts.hazmat) addBox([A.min[0], 0, A.min[1]], [A.max[0], A.h, A.max[1]], cardboard, 'crate_a', 'obstacle', 'cardboard');
   // A steel drip tray in front of crate A (1.5 cm high, walked over by the rat and the cook): a knock on metal is louder (x 1.4).
   const trayMat = kit.surface({ texture: 'tex_steel_brushed', wet: false, metalness: 0.2, roughness: 0.65 });
   const TR = LAB.tray;
@@ -318,7 +334,7 @@ async function build(_ctx: BuildContext, opts: { cat?: boolean; flashlight?: boo
 
   // ---- Lamps: a stand lamp with a hood, one point light each (a real light source for the light gem and the AI).
   const ironMat = kit.surface({ color: 0x20252c, roughness: 0.5, metalness: 0.6 });
-  for (const L of opts.staff ? [...LAB.lamps, ...LAB.staffLamps] : LAB.lamps) {
+  for (const L of opts.staff ? [...LAB.lamps, ...LAB.staffLamps] : opts.hazmat ? [...LAB.lamps, ...LAB.hazmatLamps] : LAB.lamps) {
     const bulbMat = kit.track(new THREE.MeshStandardMaterial({ color: 0x3a2410, emissive: L.color, emissiveIntensity: 3 }));
     const base = new THREE.CylinderGeometry(0.07, 0.08, 0.02, 14);
     const pole = new THREE.CylinderGeometry(0.008, 0.008, L.height, 8);
@@ -363,9 +379,10 @@ async function build(_ctx: BuildContext, opts: { cat?: boolean; flashlight?: boo
   const cloth = new THREE.Mesh(clothGeo, clothMat);
   cloth.castShadow = true;
   cloth.receiveShadow = true;
-  root.add(cloth);
+  // P6-013: no tent in the hazmat lab (the staff's post is beside its spot).
+  if (!opts.hazmat) root.add(cloth);
   const hideSpots: HideSpot[] = [
-    { id: 'cloth_tent', kind: 'cloth', pos: [cx, 0, cz], radius: 0.22 },
+    ...(opts.hazmat ? [] : [{ id: 'cloth_tent', kind: 'cloth' as const, pos: [cx, 0, cz] as [number, number, number], radius: 0.22 }]),
     { id: 'under_table', kind: 'under', pos: [0, 0, 0], radius: 0.5 },
   ];
 
@@ -456,6 +473,14 @@ async function build(_ctx: BuildContext, opts: { cat?: boolean; flashlight?: boo
     anchors['seen_spot'] = { pos: new THREE.Vector3(LAB.seenSpot.x, 0, LAB.seenSpot.z), yaw: 0 };
     anchors['mop_n'] = { pos: new THREE.Vector3(LAB.mopN.x, 0, LAB.mopN.z), yaw: 0 };
     anchors['mop_s'] = { pos: new THREE.Vector3(LAB.mopS.x, 0, LAB.mopS.z), yaw: Math.PI };
+  }
+  if (opts.hazmat) {
+    const H2 = LAB.hazmatPost;
+    anchors['hazmat_post'] = { pos: new THREE.Vector3(H2.x, 0, H2.z), yaw: H2.yaw };
+    anchors['hazmat_lane_s'] = { pos: new THREE.Vector3(LAB.hazmatLane.x, 0, LAB.hazmatLane.z0), yaw: 0 };
+    anchors['hazmat_lane_n'] = { pos: new THREE.Vector3(LAB.hazmatLane.x, 0, LAB.hazmatLane.z1), yaw: Math.PI };
+    anchors['hazmat_far'] = { pos: new THREE.Vector3(LAB.hazmatFar.x, 0, LAB.hazmatFar.z), yaw: Math.PI / 4 };
+    buildHazmatProps(root, kit, colliders, geos);
   }
   let pestBox: THREE.Mesh | null = null;
   if (opts.pest) {
@@ -567,7 +592,10 @@ async function build(_ctx: BuildContext, opts: { cat?: boolean; flashlight?: boo
   }
   // P2-020: the officer's flashlight borrows this carrier light (built here so the load's warm up compiles it).
   if (opts.flashlight || opts.pest) addCarrierLights(root, 1, { shown: true });
-  const actors: ActorSpawn[] = opts.cat ? [] : opts.shrine ? [
+  const actors: ActorSpawn[] = opts.cat ? [] : opts.hazmat ? [
+    // P6-013: a Kujo hazmat staff at his post facing the east wall (the scenario turns him to face the far corner later).
+    { id: 'kujo', archetype: 'kujo_staff', at: 'hazmat_post', route: [{ anchor: 'hazmat_post', wait: 9999, look: false, yaw: LAB.hazmatPost.yaw }] },
+  ] : opts.shrine ? [
     // P4-014: the shrine priest sweeping at his post facing east (both hands on the bamboo broom).
     { id: 'priest', archetype: 'priest', at: 'priest_post', route: [{ anchor: 'priest_post', wait: 9999, look: false, yaw: LAB.priestPost.yaw, work: 'sweep' }] },
   ] : opts.sleeper ? [
@@ -773,6 +801,76 @@ export const stealthLabHazard: RegionModule = {
   id: 'stealth_lab_hazard',
   build: (ctx) => build(ctx, { hazard: true }),
 };
+
+/** P6-013: the stealth lab with a Kujo hazmat staff in the north east corner and a lit far corner (scenario hazmat_lab). */
+export const stealthLabHazmat: RegionModule = {
+  id: 'stealth_lab_hazmat',
+  build: (ctx) => build(ctx, { hazmat: true }),
+};
+
+/**
+ * P6-013: the hazmat lab's props (the Kujo facility's look, the small detail rule): two gas canisters by the west wall (green, a
+ * yellow hazard band, a valve), a clipboard on the floor and a box of folded white suits by the north wall.
+ */
+function buildHazmatProps(root: THREE.Group, kit: SurfaceKit, colliders: ColliderDesc[], geos: THREE.BufferGeometry[]): void {
+  const body = kit.surface({ color: 0x3e6a4e, roughness: 0.5, metalness: 0.3 });
+  const band = kit.surface({ color: 0xc8a020, roughness: 0.6 });
+  const steel = kit.surface({ color: 0x9aa0a8, roughness: 0.35, metalness: 0.7 });
+  const cyl = new THREE.CylinderGeometry(0.085, 0.085, 0.86, 18);
+  const top = new THREE.SphereGeometry(0.085, 18, 8, 0, Math.PI * 2, 0, Math.PI / 2);
+  const ring = new THREE.CylinderGeometry(0.087, 0.087, 0.06, 18);
+  const valve = new THREE.CylinderGeometry(0.022, 0.026, 0.08, 10);
+  geos.push(cyl, top, ring, valve);
+  for (const c of LAB.canisters) {
+    const g = new THREE.Group();
+    g.position.set(c.x, 0, c.z);
+    const m = new THREE.Mesh(cyl, body);
+    m.position.y = 0.43;
+    const t = new THREE.Mesh(top, body);
+    t.position.y = 0.86;
+    const b = new THREE.Mesh(ring, band);
+    b.position.y = 0.7;
+    const v = new THREE.Mesh(valve, steel);
+    v.position.y = 0.97;
+    for (const o of [m, t, b, v]) {
+      o.castShadow = true;
+      o.receiveShadow = true;
+      g.add(o);
+    }
+    root.add(g);
+    colliders.push({ shape: 'cylinder', pos: [c.x, 0.47, c.z], halfHeight: 0.47, radius: 0.085, tag: 'canister', surface: 'metal' });
+  }
+  // A clipboard face up on the floor (a sheet on a brown board, the steel clip), near the north wall.
+  const board = new THREE.Mesh(new THREE.BoxGeometry(0.23, 0.006, 0.31), kit.surface({ color: 0x6a4a2c, roughness: 0.8 }));
+  const sheet = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.002, 0.26), kit.surface({ color: 0xd0cfc6, roughness: 0.95 }));
+  const clip = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.012, 0.03), steel);
+  geos.push(board.geometry, sheet.geometry, clip.geometry);
+  const cb = new THREE.Group();
+  cb.position.set(-1.7, 0, 2.55);
+  cb.rotation.y = 0.5;
+  board.position.y = 0.003;
+  sheet.position.set(0, 0.007, -0.01);
+  clip.position.set(0, 0.012, 0.14);
+  cb.add(board, sheet, clip);
+  root.add(cb);
+  // A box of folded white suits against the north wall (open, the top suit's fold showing).
+  const box = kit.surface({ texture: 'tex_cardboard', wet: false });
+  const bx = { min: [-1.15, 2.6] as [number, number], max: [-0.65, 2.95] as [number, number], h: 0.28 };
+  const bg = tiledBox(bx.max[0] - bx.min[0], bx.h, bx.max[1] - bx.min[1], tileForMaterial(box));
+  geos.push(bg);
+  const bm = new THREE.Mesh(bg, box);
+  bm.position.set((bx.min[0] + bx.max[0]) / 2, bx.h / 2, (bx.min[1] + bx.max[1]) / 2);
+  bm.castShadow = true;
+  bm.receiveShadow = true;
+  root.add(bm);
+  colliders.push(boxFromBounds([bx.min[0], 0, bx.min[1]], [bx.max[0], bx.h, bx.max[1]], { tag: 'suit_box', surface: 'cardboard' }));
+  const suit = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.03, 0.26), kit.surface({ color: 0xc8cbc6, roughness: 0.9 }));
+  geos.push(suit.geometry);
+  suit.position.set((bx.min[0] + bx.max[0]) / 2, bx.h + 0.012, (bx.min[1] + bx.max[1]) / 2);
+  suit.rotation.y = 0.08;
+  suit.castShadow = true;
+  root.add(suit);
+}
 
 /**
  * P3-007: the hazard lab's props: a clay konro (charcoal grill) with a steel grate, glowing coals (emissive only, no light) and

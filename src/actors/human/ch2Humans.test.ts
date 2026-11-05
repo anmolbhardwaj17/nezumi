@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { ALL_HUMAN_IDS, CH2_HUMAN_IDS, CH3_HUMAN_IDS, HUMAN_SOCKET_NAMES, HUMAN_VARIANT_IDS, HumanAnimator, HumanModel, humanVariant, isHumanVariantId, neutralPose, solveCount, solveSit } from './index';
+import { ALL_HUMAN_IDS, CH2_HUMAN_IDS, CH3_HUMAN_IDS, CH5_HUMAN_IDS, HUMAN_SOCKET_NAMES, HUMAN_VARIANT_IDS, HumanAnimator, HumanModel, humanVariant, isHumanVariantId, neutralPose, solveCount, solveSit } from './index';
 import { BONE_NAMES } from './skeleton';
 import { FACES, STAIN, faceUniforms } from './face';
 import { IDLE_ACTS } from './idleLayer';
@@ -20,8 +20,8 @@ describe('Chapter 2 humans (P3-011)', () => {
   it('are staff, bagman and customer, apart from the Chapter 1 six, and every id is a variant', () => {
     // P3-012 added the exterminator and the maintenance worker (M16, M18).
     expect([...CH2_HUMAN_IDS]).toEqual(['staff', 'bagman', 'customer', 'exterminator', 'maintenance_worker']);
-    // P4-014 and P4-015 put the Chapter 3 humans after them.
-    expect(ALL_HUMAN_IDS).toEqual([...HUMAN_VARIANT_IDS, ...CH2_HUMAN_IDS, ...CH3_HUMAN_IDS]);
+    // P4-014 and P4-015 put the Chapter 3 humans after them, P6-013 the Chapter 5 humans.
+    expect(ALL_HUMAN_IDS).toEqual([...HUMAN_VARIANT_IDS, ...CH2_HUMAN_IDS, ...CH3_HUMAN_IDS, ...CH5_HUMAN_IDS]);
     for (const id of ALL_HUMAN_IDS) expect(isHumanVariantId(id)).toBe(true);
     // The bark archetypes of CH2.json are the variant ids.
     for (const id of CH2_HUMAN_IDS) {

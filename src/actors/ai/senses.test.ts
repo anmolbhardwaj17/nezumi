@@ -177,6 +177,8 @@ describe('vision', () => {
       'pedestrian',
       // P5-006: the Dobu-kai camp's grunts and sentries (rat eyes).
       'dobu_grunt', 'dobu_sentry',
+      // P6-013: the Chapter 5 humans.
+      'kujo_staff', 'dock_worker',
     ]);
     for (const id of ARCHETYPE_IDS) {
       const a = ARCHETYPES[id];

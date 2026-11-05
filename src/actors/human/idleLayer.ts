@@ -60,6 +60,9 @@ export const IDLE_ACTS: Record<HumanVariantId, readonly IdleAct[]> = {
   attendant: [],
   bather: [],
   mori_bath: [],
+  // P6-013: the hazmat staff and the dock worker stand still (a scratch at the nape would go through the hood).
+  kujo_staff: [],
+  dock_worker: [],
 };
 
 /** AI states in which no idle plays (and a running one fades out). */

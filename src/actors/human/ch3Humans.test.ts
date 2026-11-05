@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { ALL_HUMAN_IDS, CH2_HUMAN_IDS, CH3_HUMAN_IDS, HUMAN_VARIANT_IDS, HumanModel, humanVariant, isHumanVariantId } from './index';
+import { ALL_HUMAN_IDS, CH2_HUMAN_IDS, CH3_HUMAN_IDS, CH5_HUMAN_IDS, HUMAN_VARIANT_IDS, HumanModel, humanVariant, isHumanVariantId } from './index';
 import { BONE_NAMES } from './skeleton';
 import { FACES, STAIN } from './face';
 import { IDLE_ACTS } from './idleLayer';
@@ -21,7 +21,7 @@ const model = (id: (typeof CH3_HUMAN_IDS)[number]): HumanModel => {
 describe('Chapter 3 humans (P4-014, P4-015)', () => {
   it('are their own list after Chapter 1 and 2, each a variant with an archetype row, a face and idle acts', () => {
     expect([...CH3_HUMAN_IDS]).toEqual(['priest', 'old_cook', 'dogcatcher', 'attendant', 'bather', 'mori_bath']);
-    expect(ALL_HUMAN_IDS).toEqual([...HUMAN_VARIANT_IDS, ...CH2_HUMAN_IDS, ...CH3_HUMAN_IDS]);
+    expect(ALL_HUMAN_IDS).toEqual([...HUMAN_VARIANT_IDS, ...CH2_HUMAN_IDS, ...CH3_HUMAN_IDS, ...CH5_HUMAN_IDS]);
     for (const id of CH3_HUMAN_IDS) {
       expect(isHumanVariantId(id)).toBe(true);
       expect(ARCHETYPES[humanVariant(id).archetype], id).toBeDefined();

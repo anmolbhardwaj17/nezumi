@@ -9,7 +9,8 @@ import type { HumanPose } from './gait';
 export type HumanVariantId =
   | 'night_cook' | 'officer' | 'mori' | 'sweeper' | 'shopkeeper' | 'jogger'
   | 'staff' | 'bagman' | 'customer' | 'exterminator' | 'maintenance_worker'
-  | 'priest' | 'old_cook' | 'dogcatcher' | 'attendant' | 'bather' | 'mori_bath';
+  | 'priest' | 'old_cook' | 'dogcatcher' | 'attendant' | 'bather' | 'mori_bath'
+  | 'kujo_staff' | 'dock_worker';
 
 /** The six humans of the Chapter 1 look sheet (STYLE_BIBLE), the set the Chapter 1 tests and the lineup cover. */
 export const HUMAN_VARIANT_IDS: readonly HumanVariantId[] = ['night_cook', 'officer', 'mori', 'sweeper', 'shopkeeper', 'jogger'];
@@ -26,8 +27,14 @@ export const CH2_HUMAN_IDS: readonly HumanVariantId[] = ['staff', 'bagman', 'cus
  * (`HumanVariant.bark`).
  */
 export const CH3_HUMAN_IDS: readonly HumanVariantId[] = ['priest', 'old_cook', 'dogcatcher', 'attendant', 'bather', 'mori_bath'];
+/**
+ * P6-013: Chapter 5 humans (decisions 2026-11-04 art call 2: the exterminator body with tints and props, no new model). The Kujo
+ * facility and boat staff in a white hazmat suit, hood and filter mask (`kujo_staff`), and a dock worker in a yellow raincoat
+ * (`dock_worker`). The ids are the bark archetypes of `CH5.json`; both bark from the CH5 bank (`HumanVariant.barkChapter`).
+ */
+export const CH5_HUMAN_IDS: readonly HumanVariantId[] = ['kujo_staff', 'dock_worker'];
 /** Every human variant. */
-export const ALL_HUMAN_IDS: readonly HumanVariantId[] = [...HUMAN_VARIANT_IDS, ...CH2_HUMAN_IDS, ...CH3_HUMAN_IDS];
+export const ALL_HUMAN_IDS: readonly HumanVariantId[] = [...HUMAN_VARIANT_IDS, ...CH2_HUMAN_IDS, ...CH3_HUMAN_IDS, ...CH5_HUMAN_IDS];
 
 export const isHumanVariantId = (s: string): s is HumanVariantId => (ALL_HUMAN_IDS as readonly string[]).includes(s);
 
@@ -117,6 +124,16 @@ export interface HumanVariant {
   lamp?: { bone: 'chest' | 'head'; lens: readonly [number, number, number]; dir: readonly [number, number, number] };
   /** P4-015: the bark archetype when it is not the id (Mori at the bath barks as `mori`). */
   bark?: string;
+  /**
+   * P6-013: the bark bank chapter this human speaks from when the spawn names none (`HumanSpawn.bark.chapter` wins): the
+   * Chapter 5 humans speak their CH5 lines in any mission and in the labs.
+   */
+  barkChapter?: number;
+  /**
+   * P6-013: a sound his gear makes on a clock (the hazmat filter breath): `sfx` every `every` s on his age clock, heard by the rat
+   * within `heard` m (bus `ai:breath` each time, the sound only when heard). It tells the player where he is.
+   */
+  breath?: { sfx: SfxId; every: number; heard: number };
   /**
    * P4-014: a long handled tool held in both hands while he works (`sweep` state): the right hand grips it at the hold, the left
    * hand takes the shaft this far (m) further up it (the priest's bamboo broom, the attendant's deck brush).
@@ -439,6 +456,46 @@ export const HUMAN_VARIANTS: Record<HumanVariantId, HumanVariant> = {
     fx: null,
     bark: 'mori',
     noChores: true,
+  },
+  // P6-013 (portrait_human_kujo_staff, the Kujo facility and boat, Chapter 5): the exterminator's body in a white hazmat suit with
+  // the hood up, a full face filter mask, taped green gloves and boots. Bare hands. Calm and methodical; the mask muffles his ears
+  // and breathes every 3 s (`breath`). Senses: `ARCHETYPES.kujo_staff`.
+  kujo_staff: {
+    id: 'kujo_staff',
+    label: 'Kujo hazmat staff',
+    height: 1.7,
+    archetype: 'kujo_staff',
+    stepSfx: 'sfx_hazmat_step_rubber',
+    stepRadius: 3.2,
+    holdL: { pose: arm(0.02, 0.12, 0.3) },
+    holdR: { pose: arm(0.02, 0.12, 0.3) },
+    swing: { L: 0.7, R: 0.7 },
+    // Upright and still, the hands loose at the sides, the masked head a little down.
+    idle: { post: { pelvisPitch: 0.01, spinePitch: 0.02, chestPitch: 0.01, headPitch: 0.05 }, legL: [0.05, BODY.ankleY, 0], legR: [-0.04, BODY.ankleY, 0] },
+    toeOut: 0.12,
+    heavy: 1.06,
+    fx: null,
+    barkChapter: 5,
+    breath: { sfx: 'sfx_hazmat_breath_filter', every: 3, heard: 5 },
+  },
+  // P6-013 (portrait_human_dock_worker, the Kujo boat's dock, Chapter 5): the same body in a yellow raincoat and rain trousers, the
+  // hood up over a dark knit cap, orange rubber gloves, black rubber boots. Normal guard senses (`ARCHETYPES.dock_worker`).
+  dock_worker: {
+    id: 'dock_worker',
+    label: 'dock worker',
+    height: 1.7,
+    archetype: 'dock_worker',
+    stepSfx: 'sfx_boot_step_rubber',
+    stepRadius: 3.4,
+    holdL: { pose: arm(0.02, 0.14, 0.3) },
+    holdR: { pose: arm(0.02, 0.14, 0.3) },
+    swing: { L: 0.9, R: 0.9 },
+    // Weight on one hip, shoulders rounded against the rain.
+    idle: { post: { hipsX: 0.014, pelvisRoll: -0.02, spinePitch: 0.04, chestPitch: 0.03, headPitch: 0.04, spineRoll: 0.015 } },
+    toeOut: 0.15,
+    heavy: 1.08,
+    fx: null,
+    barkChapter: 5,
   },
 };
 

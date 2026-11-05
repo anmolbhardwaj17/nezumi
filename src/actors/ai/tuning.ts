@@ -8,7 +8,8 @@ export type ArchetypeId =
   | 'staff' | 'bagman' | 'customer' | 'exterminator' | 'maintenance_worker'
   | 'priest' | 'old_cook' | 'dogcatcher' | 'attendant' | 'bather' | 'mori_bath'
   | 'pedestrian'
-  | 'dobu_grunt' | 'dobu_sentry';
+  | 'dobu_grunt' | 'dobu_sentry'
+  | 'kujo_staff' | 'dock_worker';
 
 export interface ArchetypeTuning {
   /** Eye height above the feet (m); the occlusion ray starts here. */
@@ -33,6 +34,11 @@ export interface ArchetypeTuning {
    * still runs over `visionRange` (a pedestrian sees normally but only takes in what is right by him). None: no such limit.
    */
   noticeRange?: number;
+  /**
+   * P6-013: how far above his feet (m) a heard noise must be to make him look up (`LookUp`); none: `LOOK_UP.minRise` (1.0 m).
+   * The hazmat staff's hood and mask: 1.5 m.
+   */
+  lookUpRise?: number;
 }
 
 export const ARCHETYPES: Record<ArchetypeId, ArchetypeTuning> = {
@@ -103,6 +109,13 @@ export const ARCHETYPES: Record<ArchetypeId, ArchetypeTuning> = {
   // floor 0.04: a rat sneaking in the shade 4 m off is under the notice floor); its lighter lamp's cone sees 12 m (the lamp is a
   // `Beam` with range 12, `CAMP.lamp`), where its own light makes a moving rat stand out.
   dobu_sentry: { eyeHeight: 0.09, visionHalfAngleDeg: 45, visionRange: 6, peripheralHalfAngleDeg: 100, peripheralRange: 1.5, fillRate: 2.2, lightFloor: 0.04, hearing: 1.0, decayPerSec: 0.25, decayDelay: 1.0 },
+  // P6-013 Kujo hazmat staff (GAME.md "Chapter 5 systems", Hazmat staff): trained eyes behind a clear visor that see far down the
+  // facility's lit aisles (8 m, x1.3 of a 6 m guard) with a normal side view, and the facility's white light makes a rat stand
+  // out even in its corners (light floor 0.12). The hood and the mask muffle his ears (x0.4: a sprint heard at about 1.2 m, a
+  // sneak never) and keep him looking ahead: only a noise 1.5 m or more above his feet makes him look up. Slow to forget.
+  kujo_staff: { eyeHeight: 1.6, visionHalfAngleDeg: 48, visionRange: 8, peripheralHalfAngleDeg: 95, peripheralRange: 3, fillRate: 2.0, lightFloor: 0.12, hearing: 0.4, decayPerSec: 0.15, decayDelay: 1.2, lookUpRise: 1.5 },
+  // P6-013 a dock worker on the Kujo boat's pier: normal guard senses (the night cook's reference row).
+  dock_worker: { eyeHeight: 1.55, visionHalfAngleDeg: 55, visionRange: 8, peripheralHalfAngleDeg: 100, peripheralRange: 3, fillRate: 1.6, lightFloor: 0.05, hearing: 1, decayPerSec: 0.18, decayDelay: 0.8 },
 };
 
 export const ARCHETYPE_IDS = Object.keys(ARCHETYPES) as ArchetypeId[];
@@ -130,6 +143,8 @@ export const ARCHETYPE_PACE: Partial<Record<ArchetypeId, ArchetypePace>> = {
   dogcatcher: { walkSpeed: 1.0, lookAround: 3.5, searchDwell: 2.5, searchMax: 14 },
   bather: { walkSpeed: 0.7, lookAround: 2 },
   mori_bath: { walkSpeed: 0.75, lookAround: 4, searchDwell: 3, searchMax: 16 },
+  // P6-013: the hazmat staff walk carefully in their suits and search thoroughly.
+  kujo_staff: { walkSpeed: 0.9, lookAround: 3.5, searchDwell: 3, searchMax: 16 },
 };
 
 /** Vertical gaze band (degrees below and above horizontal at eye height): a rat outside it is not seen by either cone. */

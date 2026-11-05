@@ -16203,6 +16203,42 @@
    "_note": "P4-015 input only (region aiState, sleepers read only, anchorPos, cameraYaw): stealth_lab_sleeper, a bather asleep on the changing room bench, the attendant scrubbing the east lane. Snore probe numbers (x0.6 within 1 m, x1 past it). A: sneak to the walk lane; a walk passing at 0.6 m stirs him (ai:sleeper stir) and does not wake him (max wake quoted, under 1). B: a sprint passing 1.8 m off wakes him (ai:sleeper wake by step, the step distance quoted). C: he sits up and looks round 6 s; the rat walks into the lamp pool in front of him: he shouts (ai:sleeper shout, ai:state bather alert, a 4 m shout noise) and calls the attendant, who walks to the spot. D: he dozes off after the look (ai:sleeper doze). Shots sleeper_lab_doze, sleeper_lab_awake, sleeper_lab_attendant."
   },
   {
+   "name": "hazmat_lab",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "stealth_lab_hazmat",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'stealth_lab_hazmat'",
+     "timeout": 10000
+    },
+    {
+     "settle": 1.5
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "script": "harness/verify/scripts/hazmat_lab.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P6-013 input only (region aiState, anchorPos, cameraYaw, audio log read only; staging between A and B: aiRemove and aiSpawn of the staff at the same post facing the far corner): stealth_lab_hazmat, a Kujo hazmat staff in the north east corner facing the east wall. A: the rat walks round behind him and sneaks north along the lane 0.6 m behind his back: no ai:state, his meter stays under 0.1 (closest distance and the 0.35 m sneak steps quoted). His filter breath: ai:breath every 3.00 s on his clock (age gaps quoted), heard within 5 m, and an sfx_hazmat_breath_filter play in the audio log for each heard one. B: he is spawned again facing the lit south west corner, 7 m off on the diagonal; the rat walks to and fro there until he turns suspicious (ai:state quoted with the rat's distance, at least 6.5 m, and his best sight rate). Shots hazmat_lab_behind, hazmat_lab_far, hazmat_lab_overview."
+  },
+  {
    "name": "human_lab_ch3",
    "steps": [
     {
@@ -16232,6 +16268,37 @@
     }
    ],
    "_note": "P4-014 and P4-015 the Chapter 3 humans on the human lab floor: budget printed per human (max 3 draw calls and 25000 triangles), shoes, held items; each one from rat height (rat_34) and full height (sheet), front, side and bust: the shrine priest (white hakui, light blue hakama, eboshi, bamboo broom) sweeping with both hands, the old cook (headband, apron, ladle), the dogcatcher (cap, gloves, catch pole) with and without the basket, the sento attendant (apron, rubber boots, deck brush) scrubbing, a walking bather (towel wrap, pail, slippers) from rat height, a dozing bather on the bench and woken looking round, Mori at the bath in a towel. Lineups at rat height and high."
+  },
+  {
+   "name": "human_lab_ch5",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "human_lab",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'human_lab'",
+     "timeout": 10000
+    },
+    {
+     "settle": 1.2
+    },
+    {
+     "script": "harness/verify/scripts/human_lab_ch5.js",
+     "timeout": 300000
+    }
+   ],
+   "_note": "P6-013 the Chapter 5 humans on the human lab floor (decisions 2026-11-04 art call 2: the exterminator body with tints and props): budget printed per human (max 3 draw calls and 25000 triangles) beside the exterminator; the Kujo hazmat staff (white hazmat suit, roomy hood, full face filter mask with pink filters, green gloves and black boots taped to the suit) and the dock worker (yellow oilskin raincoat and trousers, hood up over a knit cap, matte reflective bands, orange gloves, black boots) from rat height (rat_34, rat_front, rat_side), full height three quarter (sheet), front, side, bust and face; both walking from rat height and high. Lineups at rat height and high."
   },
   {
    "name": "human_seated",
