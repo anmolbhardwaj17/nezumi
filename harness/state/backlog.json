@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-05T09:39:19.444Z",
+  "updated": "2026-11-05T10:05:04.054Z",
   "phases": [
     {
       "id": "P0",
@@ -17166,11 +17166,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-05T09:10:29.940Z",
-      "started": "2026-11-05T09:17:20.968Z"
+      "started": "2026-11-05T09:17:20.968Z",
+      "done": "2026-11-05T10:05:03.942Z",
+      "summary": "budgetwait.test uses fake timers and a stricter 90 ms in-budget case; self-check: 20/20 runs under load 25 to 111 (log quoted), negative check fails when the probe moves earlier; 4429 tests, quick OK 0 console errors.",
+      "commit": "81b96a61"
     },
     {
       "id": "P6-046",
@@ -17182,11 +17185,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-05T09:10:30.010Z",
-      "started": "2026-11-05T09:17:21.012Z"
+      "started": "2026-11-05T09:17:21.012Z",
+      "done": "2026-11-05T10:05:03.998Z",
+      "summary": "Spike is mostly outside-page time plus a real ~35 ms first kitchen frame; check now judges slow frames by page CPU+GPU scaled by load per core (judgeHandover), first draws still fail; negative control connblock=150 fails. Self-check: flakecheck --load 4 5/5 twice (one 4/5 run was a 1.2 s swap stall with 13 GB swap in use), quick OK.",
+      "commit": "81b96a61"
     },
     {
       "id": "P6-047",
@@ -17204,6 +17210,21 @@
         "Reproduced again by the P6-043 verifier (1 of 3 M41 runs): same stall at step 43, CH5_bark_exterminator_alert at 104.1. Also: during the stall Kobu's gas bark repeated every ~32 s; consider a once-per-region cap."
       ],
       "created": "2026-11-05T09:17:09.929Z"
+    },
+    {
+      "id": "P7-150",
+      "phase": "P7",
+      "title": "Perf: first ramen_kitchen frame after the connector hand-over costs ~35 ms",
+      "desc": "From P6-046: with no load, the first kitchen frame after the pipe hand-over is 33 to 50 ms (first rat pose ~12 ms, render ~25 ms over many GL calls, GPU ~20 ms). Take a JS CPU profile of that frame (NEZUMI_QUERY=conngl=1 times GL calls) and prewarm or spread the work. Accept: first frame under 20 ms unloaded (quoted, 5 runs); connector scenarios ok.",
+      "accept": [],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-05T10:05:04.054Z"
     }
   ]
 }

@@ -59,3 +59,4 @@ Adding a gotcha: one short line, appended to the area file (merge into an existi
 - verify.mjs --only --no-build in a verify worktree uses whatever dist is there; after snapshot.mjs build first or stale dist gives false fails (P5-032).
 - Adding many asset requests (assets.mjs add) breaks npm test until assets:sync, sfx placeholder recipes and assetwiring entries are added; after an art-director run-ahead, add a small builder task right away (P5-111, 2026-11-04).
 - snapshot.mjs does not rebuild dist/: a verifier in .worktrees/verify must run npm run build (or let verify.mjs build) before any --no-build run, or it tests a stale game (P6-043, 2026-11-05).
+- Swap stalls: with ~13 GB of 14 GB swap in use (builder + verifier + browsers), single frames hit 1.2 s and any frame-time check can fail. Close stale browsers and avoid two heavy verify runs at once when a perf check matters (P6-046, 2026-11-05).
