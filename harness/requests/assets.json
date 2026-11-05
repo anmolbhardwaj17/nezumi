@@ -11798,12 +11798,12 @@
       "batch": "B-ch5-facility",
       "created": "2026-11-04T13:07:25.100Z",
       "review": {
-        "at": "2026-11-05T10:06:35.034Z",
+        "at": "2026-11-05T10:49:10.965Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-11-05T08:31:18.071Z",
-        "fit": "ok",
-        "fitNote": ""
+        "fit": "pending",
+        "fitNote": "Region not built yet (harbor, kujo_facility or kurosawa_hq). Scene check done on art_bench (art_<id>_*). Recheck tile size and placement when the region lands."
       }
     },
     {
@@ -11834,12 +11834,12 @@
       "batch": "B-ch5-facility",
       "created": "2026-11-04T13:07:25.140Z",
       "review": {
-        "at": "2026-11-05T10:06:35.508Z",
+        "at": "2026-11-05T10:49:11.008Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-11-05T08:33:50.015Z",
-        "fit": "pending",
-        "fitNote": "Feature not built yet (Kujo facility or rooftop finale); scene check on art bench when it lands"
+        "fit": "ok",
+        "fitNote": "Kujo cage in the M41 capture cutscene reads as wire mesh (shot m41_cut_s4_cage)."
       }
     },
     {
@@ -11870,12 +11870,12 @@
       "batch": "B-ch5-facility",
       "created": "2026-11-04T13:07:25.180Z",
       "review": {
-        "at": "2026-11-05T10:06:35.541Z",
+        "at": "2026-11-05T10:49:11.052Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-11-05T08:37:11.253Z",
         "fit": "pending",
-        "fitNote": "Feature not built yet (Kujo facility or rooftop finale); scene check on art bench when it lands"
+        "fitNote": "Region not built yet (harbor, kujo_facility or kurosawa_hq). Scene check done on art_bench (art_<id>_*). Recheck tile size and placement when the region lands."
       }
     },
     {
@@ -11905,12 +11905,12 @@
       "batch": "B-ch5-facility",
       "created": "2026-11-04T13:07:25.217Z",
       "review": {
-        "at": "2026-11-05T10:06:35.575Z",
+        "at": "2026-11-05T10:49:11.094Z",
         "verdict": "ok",
-        "note": "",
+        "note": "Ingest seamless blend leaves faint ghost stripes between the bands; not visible at game size.",
         "ingestedAt": "2026-11-05T08:31:12.496Z",
-        "fit": "pending",
-        "fitNote": "Feature not built yet (Kujo facility or rooftop finale); scene check on art bench when it lands"
+        "fit": "ok",
+        "fitNote": "gas_cycle_lab chamber floors read well at rat height (shots gas_cycle_hud, gas_cycle_safe); bench ok."
       }
     },
     {
@@ -11940,12 +11940,12 @@
       "batch": "B-ch5-facility",
       "created": "2026-11-04T13:07:25.253Z",
       "review": {
-        "at": "2026-11-05T10:06:35.609Z",
+        "at": "2026-11-05T10:49:11.142Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-11-05T08:37:24.716Z",
         "fit": "pending",
-        "fitNote": "Feature not built yet (Kujo facility or rooftop finale); scene check on art bench when it lands"
+        "fitNote": "Region not built yet (harbor, kujo_facility or kurosawa_hq). Scene check done on art_bench (art_<id>_*). Recheck tile size and placement when the region lands."
       }
     },
     {
@@ -11975,12 +11975,12 @@
       "batch": "B-ch5-facility",
       "created": "2026-11-04T13:07:25.292Z",
       "review": {
-        "at": "2026-11-05T10:06:35.646Z",
+        "at": "2026-11-05T10:49:11.187Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-11-05T08:37:47.388Z",
         "fit": "pending",
-        "fitNote": "Feature not built yet (Kujo facility or rooftop finale); scene check on art bench when it lands"
+        "fitNote": "Region not built yet (harbor, kujo_facility or kurosawa_hq). Scene check done on art_bench (art_<id>_*). Recheck tile size and placement when the region lands."
       }
     },
     {
@@ -12010,12 +12010,12 @@
       "batch": "B-ch5-facility",
       "created": "2026-11-04T13:07:25.340Z",
       "review": {
-        "at": "2026-11-05T10:06:35.680Z",
+        "at": "2026-11-05T10:49:11.235Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-11-05T08:31:25.653Z",
         "fit": "pending",
-        "fitNote": "Feature not built yet (Kujo facility or rooftop finale); scene check on art bench when it lands"
+        "fitNote": "Region not built yet (harbor, kujo_facility or kurosawa_hq). Scene check done on art_bench (art_<id>_*). Recheck tile size and placement when the region lands."
       }
     },
     {
@@ -12046,12 +12046,12 @@
       "batch": "B-ch5-facility",
       "created": "2026-11-04T13:07:25.376Z",
       "review": {
-        "at": "2026-11-05T10:06:35.474Z",
+        "at": "2026-11-05T10:49:11.278Z",
         "verdict": "ok",
-        "note": "Seam metric high but no visible seam in bench",
+        "note": "",
         "ingestedAt": "2026-11-05T08:38:00.621Z",
-        "fit": "ok",
-        "fitNote": ""
+        "fit": "pending",
+        "fitNote": "Region not built yet (harbor, kujo_facility or kurosawa_hq). Scene check done on art_bench (art_<id>_*). Recheck tile size and placement when the region lands."
       }
     },
     {
@@ -12081,12 +12081,12 @@
       "batch": "B-ch5-facility",
       "created": "2026-11-04T13:07:25.413Z",
       "review": {
-        "at": "2026-11-05T10:06:35.713Z",
+        "at": "2026-11-05T10:49:11.321Z",
         "verdict": "ok",
-        "note": "",
+        "note": "Mild repeat of tyre smudges seen from high up; fine at rat height.",
         "ingestedAt": "2026-11-05T08:35:21.673Z",
-        "fit": "pending",
-        "fitNote": "Feature not built yet (Kujo facility or rooftop finale); scene check on art bench when it lands"
+        "fit": "ok",
+        "fitNote": "gas_cycle_lab floor (shots gas_cycle_safe, gas_cycle_side_gas); bench ok."
       }
     },
     {
@@ -12117,12 +12117,12 @@
       "batch": "B-ch5-facility",
       "created": "2026-11-04T13:07:25.449Z",
       "review": {
-        "at": "2026-11-05T10:06:35.783Z",
+        "at": "2026-11-05T10:49:11.366Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-11-05T08:34:03.315Z",
         "fit": "pending",
-        "fitNote": "Feature not built yet (Kujo facility or rooftop finale); scene check on art bench when it lands"
+        "fitNote": "Region not built yet (harbor, kujo_facility or kurosawa_hq). Scene check done on art_bench (art_<id>_*). Recheck tile size and placement when the region lands."
       }
     },
     {
@@ -12152,12 +12152,12 @@
       "batch": "B-ch5-facility",
       "created": "2026-11-04T13:07:25.485Z",
       "review": {
-        "at": "2026-11-05T10:06:35.068Z",
+        "at": "2026-11-05T10:49:11.410Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-11-05T08:34:14.330Z",
-        "fit": "ok",
-        "fitNote": ""
+        "fit": "mismatch",
+        "fitNote": "Works on the gas_cycle_lab floor, but in the raided den (shot den_hub_ch5_raided) the wall stain is a hard, saturated mustard patch that reads as a sticker. Builder task added: paler, lower opacity residue on walls."
       }
     },
     {
@@ -12188,12 +12188,12 @@
       "batch": "B-ch5-facility",
       "created": "2026-11-04T13:07:25.519Z",
       "review": {
-        "at": "2026-11-05T10:06:35.819Z",
+        "at": "2026-11-05T10:49:11.465Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-11-05T08:38:23.502Z",
         "fit": "pending",
-        "fitNote": "Feature not built yet (Kujo facility or rooftop finale); scene check on art bench when it lands"
+        "fitNote": "Region not built yet (harbor, kujo_facility or kurosawa_hq). Scene check done on art_bench (art_<id>_*). Recheck tile size and placement when the region lands."
       }
     },
     {
@@ -12224,12 +12224,12 @@
       "batch": "B-ch5-facility",
       "created": "2026-11-04T13:07:25.554Z",
       "review": {
-        "at": "2026-11-05T10:06:35.854Z",
+        "at": "2026-11-05T10:49:11.549Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-11-05T08:38:48.708Z",
         "fit": "pending",
-        "fitNote": "Feature not built yet (Kujo facility or rooftop finale); scene check on art bench when it lands"
+        "fitNote": "Region not built yet (harbor, kujo_facility or kurosawa_hq). Scene check done on art_bench (art_<id>_*). Recheck tile size and placement when the region lands."
       }
     },
     {
@@ -12260,12 +12260,12 @@
       "batch": "B-ch5-facility",
       "created": "2026-11-04T13:07:25.588Z",
       "review": {
-        "at": "2026-11-05T10:06:35.889Z",
+        "at": "2026-11-05T10:49:11.611Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-11-05T08:39:08.667Z",
         "fit": "pending",
-        "fitNote": "Feature not built yet (Kujo facility or rooftop finale); scene check on art bench when it lands"
+        "fitNote": "Region not built yet (harbor, kujo_facility or kurosawa_hq). Scene check done on art_bench (art_<id>_*). Recheck tile size and placement when the region lands."
       }
     },
     {
@@ -12295,12 +12295,12 @@
       "batch": "B-ch5-facility",
       "created": "2026-11-04T13:07:25.623Z",
       "review": {
-        "at": "2026-11-05T10:06:35.925Z",
+        "at": "2026-11-05T10:49:11.656Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-11-05T08:34:27.126Z",
         "fit": "pending",
-        "fitNote": "Feature not built yet (Kujo facility or rooftop finale); scene check on art bench when it lands"
+        "fitNote": "Region not built yet (harbor, kujo_facility or kurosawa_hq). Scene check done on art_bench (art_<id>_*). Recheck tile size and placement when the region lands."
       }
     },
     {
@@ -12331,12 +12331,12 @@
       "batch": "B-ch5-facility",
       "created": "2026-11-04T13:07:25.657Z",
       "review": {
-        "at": "2026-11-05T10:06:35.960Z",
+        "at": "2026-11-05T10:49:11.703Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-11-05T08:30:53.203Z",
         "fit": "pending",
-        "fitNote": "Feature not built yet (Kujo facility or rooftop finale); scene check on art bench when it lands"
+        "fitNote": "HUD or prompt not built yet. HUD read checked on art_bench (art_icon_master_switch_hud_night)."
       }
     },
     {
@@ -12366,12 +12366,12 @@
       "batch": "B-ch5-facility",
       "created": "2026-11-04T13:07:25.693Z",
       "review": {
-        "at": "2026-11-05T10:06:35.995Z",
+        "at": "2026-11-05T10:49:11.748Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-11-05T08:34:36.478Z",
         "fit": "pending",
-        "fitNote": "Feature not built yet (Kujo facility or rooftop finale); scene check on art bench when it lands"
+        "fitNote": "HUD or prompt not built yet. HUD read checked on art_bench (art_icon_cable_bundle_hud_night)."
       }
     },
     {
@@ -12401,12 +12401,12 @@
       "batch": "B-ch5-facility",
       "created": "2026-11-04T13:07:25.728Z",
       "review": {
-        "at": "2026-11-05T10:06:35.101Z",
+        "at": "2026-11-05T10:49:11.791Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-11-05T08:30:45.583Z",
         "fit": "ok",
-        "fitNote": ""
+        "fitNote": "Gas ring HUD in gas_cycle_lab reads at real size (shot gas_cycle_hud)."
       }
     },
     {
@@ -12436,12 +12436,12 @@
       "batch": "B-ch5-facility",
       "created": "2026-11-04T13:07:25.763Z",
       "review": {
-        "at": "2026-11-05T10:06:36.030Z",
+        "at": "2026-11-05T10:49:11.832Z",
         "verdict": "ok",
-        "note": "",
+        "note": "Red-eyed lab rats; reads as a row of three heads at 64 px.",
         "ingestedAt": "2026-11-05T08:35:04.343Z",
         "fit": "pending",
-        "fitNote": "Feature not built yet (Kujo facility or rooftop finale); scene check on art bench when it lands"
+        "fitNote": "HUD or prompt not built yet. HUD read checked on art_bench (art_icon_escort_count_hud_night)."
       }
     },
     {
@@ -12473,12 +12473,12 @@
       "batch": "B-ch5-facility",
       "created": "2026-11-04T13:07:25.799Z",
       "review": {
-        "at": "2026-11-05T10:06:36.063Z",
+        "at": "2026-11-05T10:49:11.874Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-11-05T08:34:48.148Z",
         "fit": "pending",
-        "fitNote": "Feature not built yet (Kujo facility or rooftop finale); scene check on art bench when it lands"
+        "fitNote": "HUD or prompt not built yet. HUD read checked on art_bench (art_icon_cage_lock_string_hud_night)."
       }
     },
     {
@@ -12508,12 +12508,12 @@
       "batch": "B-ch5-raid",
       "created": "2026-11-04T13:07:25.833Z",
       "review": {
-        "at": "2026-11-05T10:06:35.339Z",
+        "at": "2026-11-05T10:49:11.919Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-11-05T08:42:42.054Z",
-        "fit": "ok",
-        "fitNote": ""
+        "fit": "mismatch",
+        "fitNote": "Icon (and keyart_m41_raid) show aged cream paper with brass end caps and a red cord; the 3D scroll (src/world/raid/oathScroll.ts) has an indigo brocade cover with gold bands. The art is the better read; builder task added to recolour the 3D scroll. HUD carry chip reads well (shot m41_beat1_scroll)."
       }
     },
     {
@@ -12544,19 +12544,19 @@
       "batch": "B-ch5-facility",
       "created": "2026-11-04T13:07:25.868Z",
       "review": {
-        "at": "2026-11-05T10:06:36.098Z",
+        "at": "2026-11-05T10:49:11.960Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-11-05T08:30:58.218Z",
-        "fit": "pending",
-        "fitNote": "Feature not built yet (Kujo facility or rooftop finale); scene check on art bench when it lands"
+        "fit": "mismatch",
+        "fitNote": "3D kujo_staff (shots fit_kujo_staff_sheet, m41_cut_s4_cage) has green gloves and a dark mask with pink filters; the portrait has grey gloves, a clear face shield and one large filter. Builder task added to match the 3D to the portrait."
       }
     },
     {
       "id": "portrait_tetsu_caged",
       "kind": "portrait",
       "intent": "Tetsu behind cage bars (M41 capture, M43 cage room)",
-      "prompt": "Character portrait, head and shoulders bust facing slightly right, anthropomorphic animal from a Japanese neon-noir yakuza story, bold ink linework, ukiyo-e influence mixed with modern neon noir illustration, rim light in neon cyan and magenta, deep shadows, Tetsu, an old grey rat clan boss with a torn right ear, a scar across his snout, a cloudy left eye, wearing a haori made from a silk tea bag, gripping two thin steel cage bars in front of the chest, bars drawn in the foreground, tired but dignified, chin lifted, a dim cold blue light on one side and a warm sodium glow on the other, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, portrait 1024x1536.",
+      "prompt": "Character portrait, head and shoulders bust facing slightly right, anthropomorphic animal from a Japanese neon-noir yakuza story, bold ink linework, ukiyo-e influence mixed with modern neon noir illustration, rim light in neon cyan and magenta, deep shadows, Tetsu, an old grey rat clan boss, head turned three quarters to the right of the picture, his torn ragged ear is the ear nearest the viewer (his right ear), a scar across his snout, his LEFT eye is cloudy milky white and blind: that is the far eye, the one next to his snout on the right side of the picture, his near eye is clear, dark brown and half closed, wearing a haori made from a silk tea bag, gripping two thin steel cage bars in front of the chest, bars drawn in the foreground, tired but dignified, chin lifted, a dim cold blue light on one side and a warm sodium glow on the other, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, portrait 1024x1536.",
       "generate": "portrait 1024x1536",
       "target": {
         "w": 512,
@@ -12579,17 +12579,17 @@
       "batch": "B-ch5-raid",
       "created": "2026-11-04T13:07:25.903Z",
       "redo": {
-        "at": "2026-11-05T08:46:56.644Z",
-        "note": "Anmol uploaded the wrong image by mistake. Same prompt, please upload the right one."
+        "at": "2026-11-05T10:48:36.387Z",
+        "note": "Lovely portrait, but the cloudy blind eye is on the wrong side: it is the eye nearest the viewer here, and Tetsu's other portraits and his 3D model have it on the far eye by the snout. Please run the new prompt, which spells out which eye is cloudy."
       },
       "review": {
-        "at": "2026-11-05T10:06:35.441Z",
-        "verdict": "ok",
-        "note": "",
+        "at": "2026-11-05T10:48:36.388Z",
+        "verdict": "redo",
+        "note": "Lovely portrait, but the cloudy blind eye is on the wrong side: it is the eye nearest the viewer here, and Tetsu's other portraits and his 3D model have it on the far eye by the snout. Please run the new prompt, which spells out which eye is cloudy.",
         "ingestedAt": "2026-11-05T08:47:08.879Z",
-        "fit": "ok",
-        "fitNote": ""
-      }
+        "removed": false
+      },
+      "promptAt": "2026-11-05T10:48:36.388Z"
     },
     {
       "id": "portrait_human_dock_worker",
@@ -12617,7 +12617,15 @@
       ],
       "priority": 2,
       "batch": "B-ch5-typhoon",
-      "created": "2026-11-04T13:07:25.943Z"
+      "created": "2026-11-04T13:07:25.943Z",
+      "review": {
+        "at": "2026-11-05T10:49:11.999Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-11-05T10:25:23.458Z",
+        "fit": "mismatch",
+        "fitNote": "3D dock_worker (shot fit_dock_worker_sheet) has yellow rain trousers, orange gloves and a knit cap; the portrait has navy rubber bib waders, grey gloves, a hard hat under the hood and a rope coil. Builder task added to match the 3D to the portrait."
+      }
     },
     {
       "id": "decal_boot_prints_wet_heavy",
@@ -12648,12 +12656,12 @@
       "batch": "B-ch5-raid",
       "created": "2026-11-04T13:07:25.981Z",
       "review": {
-        "at": "2026-11-05T10:06:35.135Z",
+        "at": "2026-11-05T10:49:12.042Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-11-05T08:42:03.589Z",
-        "fit": "ok",
-        "fitNote": ""
+        "fit": "pending",
+        "fitNote": "No code places it yet (only materials.json). Should dress the raided den, ramen_kitchen and shotengai (src/world/raid). Builder task added. Scene check done on art_bench (art_<id>_*)."
       }
     },
     {
@@ -12684,12 +12692,12 @@
       "batch": "B-ch5-raid",
       "created": "2026-11-04T13:07:26.019Z",
       "review": {
-        "at": "2026-11-05T10:06:35.169Z",
+        "at": "2026-11-05T10:49:12.091Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-11-05T08:42:13.458Z",
-        "fit": "ok",
-        "fitNote": ""
+        "fit": "pending",
+        "fitNote": "No code places it yet. Should lie low in the raided den and ramen_kitchen; on the bench it reads bright at full opacity, use about 0.5. Builder task added. Scene check done on art_bench (art_<id>_*)."
       }
     },
     {
@@ -12719,12 +12727,12 @@
       "batch": "B-ch5-raid",
       "created": "2026-11-04T13:07:26.057Z",
       "review": {
-        "at": "2026-11-05T10:06:35.204Z",
+        "at": "2026-11-05T10:49:12.135Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-11-05T08:45:43.284Z",
-        "fit": "ok",
-        "fitNote": ""
+        "fit": "pending",
+        "fitNote": "No code places it yet. Should lie by the toppled pot in the raided ramen_kitchen. Builder task added. Scene check done on art_bench (art_<id>_*)."
       }
     },
     {
@@ -12754,12 +12762,12 @@
       "batch": "B-ch5-raid",
       "created": "2026-11-04T13:07:26.091Z",
       "review": {
-        "at": "2026-11-05T10:06:35.237Z",
+        "at": "2026-11-05T10:49:12.178Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-11-05T08:47:33.373Z",
-        "fit": "ok",
-        "fitNote": ""
+        "fit": "pending",
+        "fitNote": "No code places it yet. Should lie in the raided shotengai. Builder task added. Scene check done on art_bench (art_<id>_*)."
       }
     },
     {
@@ -12789,12 +12797,12 @@
       "batch": "B-ch5-raid",
       "created": "2026-11-04T13:07:26.126Z",
       "review": {
-        "at": "2026-11-05T10:06:35.270Z",
+        "at": "2026-11-05T10:49:12.221Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-11-05T08:42:52.681Z",
         "fit": "ok",
-        "fitNote": ""
+        "fitNote": "RAID HUD chip reads at real size in M41 (shots m41_beat1_scroll, m41_beat3_kitchen, raid_kitchen_siren)."
       }
     },
     {
@@ -12824,12 +12832,12 @@
       "batch": "B-ch5-raid",
       "created": "2026-11-04T13:07:26.162Z",
       "review": {
-        "at": "2026-11-05T10:06:35.304Z",
+        "at": "2026-11-05T10:49:12.266Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-11-05T08:47:27.317Z",
-        "fit": "ok",
-        "fitNote": ""
+        "fit": "pending",
+        "fitNote": "Not used yet: should be the M41 east exit objective marker (today the lantern marker shows). Builder task added. HUD read checked on art_bench (art_icon_exit_marker_east_hud_night)."
       }
     },
     {
@@ -12858,12 +12866,12 @@
       "batch": "B-ch5-raid",
       "created": "2026-11-04T13:07:26.197Z",
       "review": {
-        "at": "2026-11-05T10:06:35.374Z",
+        "at": "2026-11-05T10:49:12.308Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-11-05T08:43:29.736Z",
-        "fit": "ok",
-        "fitNote": ""
+        "fit": "pending",
+        "fitNote": "Not shown anywhere yet (den briefing cards show no key art). Should be the M41 mission or briefing card. Crop checked on art_bench card view: rat and scroll stay clear of the title. Builder task added."
       }
     },
     {
@@ -12892,12 +12900,12 @@
       "batch": "B-ch5-raid",
       "created": "2026-11-04T13:07:26.231Z",
       "review": {
-        "at": "2026-11-05T10:06:35.407Z",
+        "at": "2026-11-05T10:49:12.351Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-11-05T08:44:49.081Z",
-        "fit": "ok",
-        "fitNote": ""
+        "fit": "pending",
+        "fitNote": "Only named in the M41_caught cutscene note; no shot uses it. Should be a still in M41_caught (shot place.image) or the M41 end card. Crop checked on art_bench card view. Builder task added."
       }
     },
     {
@@ -12926,7 +12934,15 @@
       ],
       "priority": 1,
       "batch": "B-ch5-typhoon",
-      "created": "2026-11-04T13:07:26.269Z"
+      "created": "2026-11-04T13:07:26.269Z",
+      "review": {
+        "at": "2026-11-05T10:49:12.392Z",
+        "verdict": "ok",
+        "note": "Bright by design (white van).",
+        "ingestedAt": "2026-11-05T10:22:15.673Z",
+        "fit": "pending",
+        "fitNote": "Region not built yet (harbor, kujo_facility or kurosawa_hq). Scene check done on art_bench (art_<id>_*). Recheck tile size and placement when the region lands."
+      }
     },
     {
       "id": "tex_wicker_basket",
@@ -12954,7 +12970,15 @@
       "priority": 3,
       "batch": "B-ch5-typhoon",
       "created": "2026-11-04T13:07:26.303Z",
-      "note": "side job, P7"
+      "note": "side job, P7",
+      "review": {
+        "at": "2026-11-05T10:49:12.452Z",
+        "verdict": "ok",
+        "note": "Ingest blend softens the weave a little; reads fine at 0.3 m.",
+        "ingestedAt": "2026-11-05T10:29:28.922Z",
+        "fit": "pending",
+        "fitNote": "Region not built yet (harbor, kujo_facility or kurosawa_hq). Scene check done on art_bench (art_<id>_*). Recheck tile size and placement when the region lands."
+      }
     },
     {
       "id": "tex_rope_mooring",
@@ -12981,7 +13005,15 @@
       ],
       "priority": 2,
       "batch": "B-ch5-typhoon",
-      "created": "2026-11-04T13:07:26.339Z"
+      "created": "2026-11-04T13:07:26.339Z",
+      "review": {
+        "at": "2026-11-05T10:49:12.498Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-11-05T10:25:52.925Z",
+        "fit": "pending",
+        "fitNote": "Region not built yet (harbor, kujo_facility or kurosawa_hq). Scene check done on art_bench (art_<id>_*). Recheck tile size and placement when the region lands."
+      }
     },
     {
       "id": "tex_tarp_black_wet",
@@ -13008,7 +13040,15 @@
       ],
       "priority": 3,
       "batch": "B-ch5-typhoon",
-      "created": "2026-11-04T13:07:26.374Z"
+      "created": "2026-11-04T13:07:26.374Z",
+      "review": {
+        "at": "2026-11-05T10:49:12.541Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-11-05T10:28:24.875Z",
+        "fit": "pending",
+        "fitNote": "Region not built yet (harbor, kujo_facility or kurosawa_hq). Scene check done on art_bench (art_<id>_*). Recheck tile size and placement when the region lands."
+      }
     },
     {
       "id": "tex_boat_deck_steel_wet",
@@ -13035,7 +13075,15 @@
       ],
       "priority": 2,
       "batch": "B-ch5-typhoon",
-      "created": "2026-11-04T13:07:26.409Z"
+      "created": "2026-11-04T13:07:26.409Z",
+      "review": {
+        "at": "2026-11-05T10:49:12.582Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-11-05T10:25:35.893Z",
+        "fit": "pending",
+        "fitNote": "Region not built yet (harbor, kujo_facility or kurosawa_hq). Scene check done on art_bench (art_<id>_*). Recheck tile size and placement when the region lands."
+      }
     },
     {
       "id": "tex_boat_hull_paint",
@@ -13062,7 +13110,15 @@
       ],
       "priority": 3,
       "batch": "B-ch5-typhoon",
-      "created": "2026-11-04T13:07:26.446Z"
+      "created": "2026-11-04T13:07:26.446Z",
+      "review": {
+        "at": "2026-11-05T10:49:12.623Z",
+        "verdict": "ok",
+        "note": "Rust spots repeat in rows; reads as riveted hull plates.",
+        "ingestedAt": "2026-11-05T10:28:17.088Z",
+        "fit": "pending",
+        "fitNote": "Region not built yet (harbor, kujo_facility or kurosawa_hq). Scene check done on art_bench (art_<id>_*). Recheck tile size and placement when the region lands."
+      }
     },
     {
       "id": "tex_loading_dock_concrete",
@@ -13090,7 +13146,15 @@
       ],
       "priority": 2,
       "batch": "B-ch5-typhoon",
-      "created": "2026-11-04T13:07:26.480Z"
+      "created": "2026-11-04T13:07:26.480Z",
+      "review": {
+        "at": "2026-11-05T10:49:12.665Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-11-05T10:25:45.343Z",
+        "fit": "pending",
+        "fitNote": "Region not built yet (harbor, kujo_facility or kurosawa_hq). Scene check done on art_bench (art_<id>_*). Recheck tile size and placement when the region lands."
+      }
     },
     {
       "id": "tex_wooden_pallet",
@@ -13118,7 +13182,15 @@
       ],
       "priority": 3,
       "batch": "B-ch5-typhoon",
-      "created": "2026-11-04T13:07:26.514Z"
+      "created": "2026-11-04T13:07:26.514Z",
+      "review": {
+        "at": "2026-11-05T10:49:12.708Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-11-05T10:29:38.657Z",
+        "fit": "pending",
+        "fitNote": "Region not built yet (harbor, kujo_facility or kurosawa_hq). Scene check done on art_bench (art_<id>_*). Recheck tile size and placement when the region lands."
+      }
     },
     {
       "id": "decal_storm_debris_scatter",
@@ -13146,7 +13218,15 @@
       ],
       "priority": 2,
       "batch": "B-ch5-typhoon",
-      "created": "2026-11-04T13:07:26.547Z"
+      "created": "2026-11-04T13:07:26.547Z",
+      "review": {
+        "at": "2026-11-05T10:49:12.752Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-11-05T10:22:36.127Z",
+        "fit": "pending",
+        "fitNote": "Region not built yet (harbor, kujo_facility or kurosawa_hq). Scene check done on art_bench (art_<id>_*). Recheck tile size and placement when the region lands."
+      }
     },
     {
       "id": "decal_wave_foam_dock_edge",
@@ -13173,7 +13253,15 @@
       ],
       "priority": 2,
       "batch": "B-ch5-typhoon",
-      "created": "2026-11-04T13:07:26.582Z"
+      "created": "2026-11-04T13:07:26.582Z",
+      "review": {
+        "at": "2026-11-05T10:49:12.797Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-11-05T10:22:44.407Z",
+        "fit": "pending",
+        "fitNote": "Region not built yet (harbor, kujo_facility or kurosawa_hq). Scene check done on art_bench (art_<id>_*). Recheck tile size and placement when the region lands."
+      }
     },
     {
       "id": "decal_oil_slick_dock",
@@ -13201,7 +13289,15 @@
       ],
       "priority": 3,
       "batch": "B-ch5-typhoon",
-      "created": "2026-11-04T13:07:26.622Z"
+      "created": "2026-11-04T13:07:26.622Z",
+      "review": {
+        "at": "2026-11-05T10:49:12.843Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-11-05T10:27:53.815Z",
+        "fit": "pending",
+        "fitNote": "Region not built yet (harbor, kujo_facility or kurosawa_hq). Scene check done on art_bench (art_<id>_*). Recheck tile size and placement when the region lands."
+      }
     },
     {
       "id": "decal_fishing_net_tangle",
@@ -13229,7 +13325,15 @@
       ],
       "priority": 3,
       "batch": "B-ch5-typhoon",
-      "created": "2026-11-04T13:07:26.660Z"
+      "created": "2026-11-04T13:07:26.660Z",
+      "review": {
+        "at": "2026-11-05T10:49:12.889Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-11-05T10:27:46.420Z",
+        "fit": "pending",
+        "fitNote": "Region not built yet (harbor, kujo_facility or kurosawa_hq). Scene check done on art_bench (art_<id>_*). Recheck tile size and placement when the region lands."
+      }
     },
     {
       "id": "decal_container_scrape_paint",
@@ -13257,7 +13361,15 @@
       "priority": 3,
       "batch": "B-ch5-typhoon",
       "created": "2026-11-04T13:07:26.697Z",
-      "note": "side job, P7"
+      "note": "side job, P7",
+      "review": {
+        "at": "2026-11-05T10:49:12.934Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-11-05T10:27:37.409Z",
+        "fit": "pending",
+        "fitNote": "Region not built yet (harbor, kujo_facility or kurosawa_hq). Scene check done on art_bench (art_<id>_*). Recheck tile size and placement when the region lands."
+      }
     },
     {
       "id": "icon_wind_gust",
@@ -13286,7 +13398,15 @@
       ],
       "priority": 2,
       "batch": "B-ch5-typhoon",
-      "created": "2026-11-04T13:07:26.731Z"
+      "created": "2026-11-04T13:07:26.731Z",
+      "review": {
+        "at": "2026-11-05T10:49:12.978Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-11-05T10:24:46.262Z",
+        "fit": "pending",
+        "fitNote": "HUD or prompt not built yet. HUD read checked on art_bench (art_icon_wind_gust_hud_night)."
+      }
     },
     {
       "id": "icon_mooring_rope",
@@ -13313,7 +13433,15 @@
       ],
       "priority": 2,
       "batch": "B-ch5-typhoon",
-      "created": "2026-11-04T13:07:26.767Z"
+      "created": "2026-11-04T13:07:26.767Z",
+      "review": {
+        "at": "2026-11-05T10:49:13.022Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-11-05T10:23:03.051Z",
+        "fit": "pending",
+        "fitNote": "HUD or prompt not built yet. HUD read checked on art_bench (art_icon_mooring_rope_hud_night)."
+      }
     },
     {
       "id": "icon_boat_departure",
@@ -13340,7 +13468,15 @@
       ],
       "priority": 2,
       "batch": "B-ch5-typhoon",
-      "created": "2026-11-04T13:07:26.801Z"
+      "created": "2026-11-04T13:07:26.801Z",
+      "review": {
+        "at": "2026-11-05T10:49:13.067Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-11-05T10:22:53.210Z",
+        "fit": "pending",
+        "fitNote": "HUD or prompt not built yet. HUD read checked on art_bench (art_icon_boat_departure_hud_night)."
+      }
     },
     {
       "id": "icon_hitch_ride",
@@ -13368,7 +13504,15 @@
       "priority": 3,
       "batch": "B-ch5-typhoon",
       "created": "2026-11-04T13:07:26.837Z",
-      "note": "side job, P7"
+      "note": "side job, P7",
+      "review": {
+        "at": "2026-11-05T10:49:13.111Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-11-05T10:28:01.101Z",
+        "fit": "pending",
+        "fitNote": "HUD or prompt not built yet. HUD read checked on art_bench (art_icon_hitch_ride_hud_night)."
+      }
     },
     {
       "id": "icon_van_tail_marker",
@@ -13396,7 +13540,15 @@
       "priority": 3,
       "batch": "B-ch5-typhoon",
       "created": "2026-11-04T13:07:26.871Z",
-      "note": "side job, P7"
+      "note": "side job, P7",
+      "review": {
+        "at": "2026-11-05T10:49:13.153Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-11-05T10:28:08.623Z",
+        "fit": "pending",
+        "fitNote": "HUD or prompt not built yet. HUD read checked on art_bench (art_icon_van_tail_marker_hud_night)."
+      }
     },
     {
       "id": "backdrop_harbor_night_storm",
@@ -13424,7 +13576,15 @@
       ],
       "priority": 2,
       "batch": "B-ch5-typhoon",
-      "created": "2026-11-04T13:07:26.905Z"
+      "created": "2026-11-04T13:07:26.905Z",
+      "review": {
+        "at": "2026-11-05T10:49:13.216Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-11-05T10:22:28.764Z",
+        "fit": "pending",
+        "fitNote": "Region not built yet. Sky checked on art_bench sky views."
+      }
     },
     {
       "id": "backdrop_harbor_day_rain",
@@ -13452,7 +13612,15 @@
       "priority": 3,
       "batch": "B-ch5-typhoon",
       "created": "2026-11-04T13:07:26.941Z",
-      "note": "side job, P7"
+      "note": "side job, P7",
+      "review": {
+        "at": "2026-11-05T10:49:13.274Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-11-05T10:26:01.756Z",
+        "fit": "pending",
+        "fitNote": "Region not built yet. Sky checked on art_bench sky views."
+      }
     },
     {
       "id": "keyart_m44_jailbreak",
@@ -13478,7 +13646,15 @@
       ],
       "priority": 2,
       "batch": "B-ch5-typhoon",
-      "created": "2026-11-04T13:07:26.976Z"
+      "created": "2026-11-04T13:07:26.976Z",
+      "review": {
+        "at": "2026-11-05T10:49:13.333Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-11-05T10:25:05.157Z",
+        "fit": "pending",
+        "fitNote": "Card not wired yet. Crop checked on art_bench card and title views; add a KEYART_FRAMES entry when wired."
+      }
     },
     {
       "id": "keyart_m46_typhoon_boat",
@@ -13504,7 +13680,15 @@
       ],
       "priority": 2,
       "batch": "B-ch5-typhoon",
-      "created": "2026-11-04T13:07:27.010Z"
+      "created": "2026-11-04T13:07:27.010Z",
+      "review": {
+        "at": "2026-11-05T10:49:13.383Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-11-05T10:25:17.011Z",
+        "fit": "pending",
+        "fitNote": "Card not wired yet. Crop checked on art_bench card and title views; add a KEYART_FRAMES entry when wired."
+      }
     },
     {
       "id": "tex_roof_concrete_storm",
@@ -13534,12 +13718,12 @@
       "batch": "B-ch5-rooftop-finale",
       "created": "2026-11-04T13:07:27.046Z",
       "review": {
-        "at": "2026-11-05T10:06:36.133Z",
+        "at": "2026-11-05T10:49:13.425Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-11-05T09:38:03.828Z",
         "fit": "pending",
-        "fitNote": "Feature not built yet (Kujo facility or rooftop finale); scene check on art bench when it lands"
+        "fitNote": "Region not built yet (harbor, kujo_facility or kurosawa_hq). Scene check done on art_bench (art_<id>_*). Recheck tile size and placement when the region lands."
       }
     },
     {
@@ -13569,12 +13753,12 @@
       "batch": "B-ch5-rooftop-finale",
       "created": "2026-11-04T13:07:27.081Z",
       "review": {
-        "at": "2026-11-05T10:06:36.168Z",
+        "at": "2026-11-05T10:49:13.466Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-11-05T09:36:40.883Z",
         "fit": "pending",
-        "fitNote": "Feature not built yet (Kujo facility or rooftop finale); scene check on art bench when it lands"
+        "fitNote": "Region not built yet (harbor, kujo_facility or kurosawa_hq). Scene check done on art_bench (art_<id>_*). Recheck tile size and placement when the region lands."
       }
     },
     {
@@ -13605,12 +13789,12 @@
       "created": "2026-11-04T13:07:27.118Z",
       "note": "side job, P7",
       "review": {
-        "at": "2026-11-05T10:06:36.203Z",
+        "at": "2026-11-05T10:49:13.514Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-11-05T09:54:17.875Z",
         "fit": "pending",
-        "fitNote": "Feature not built yet (Kujo facility or rooftop finale); scene check on art bench when it lands"
+        "fitNote": "Region not built yet (harbor, kujo_facility or kurosawa_hq). Scene check done on art_bench (art_<id>_*). Recheck tile size and placement when the region lands."
       }
     },
     {
@@ -13641,12 +13825,12 @@
       "created": "2026-11-04T13:07:27.157Z",
       "note": "side job, P7",
       "review": {
-        "at": "2026-11-05T10:06:36.238Z",
+        "at": "2026-11-05T10:49:13.558Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-11-05T09:55:15.615Z",
         "fit": "pending",
-        "fitNote": "Feature not built yet (Kujo facility or rooftop finale); scene check on art bench when it lands"
+        "fitNote": "Region not built yet (harbor, kujo_facility or kurosawa_hq). Scene check done on art_bench (art_<id>_*). Recheck tile size and placement when the region lands."
       }
     },
     {
@@ -13677,12 +13861,12 @@
       "created": "2026-11-04T13:07:27.194Z",
       "note": "side job, P7",
       "review": {
-        "at": "2026-11-05T10:06:34.999Z",
+        "at": "2026-11-05T10:49:13.600Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-11-05T09:54:44.461Z",
-        "fit": "ok",
-        "fitNote": ""
+        "fit": "pending",
+        "fitNote": "Region not built yet (harbor, kujo_facility or kurosawa_hq). Scene check done on art_bench (art_<id>_*). Recheck tile size and placement when the region lands."
       }
     },
     {
@@ -13713,12 +13897,12 @@
       "batch": "B-ch5-rooftop-finale",
       "created": "2026-11-04T13:07:27.230Z",
       "review": {
-        "at": "2026-11-05T10:06:34.963Z",
+        "at": "2026-11-05T10:49:13.641Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-11-05T09:36:33.263Z",
-        "fit": "ok",
-        "fitNote": ""
+        "fit": "pending",
+        "fitNote": "Region not built yet (harbor, kujo_facility or kurosawa_hq). Scene check done on art_bench (art_<id>_*). Recheck tile size and placement when the region lands."
       }
     },
     {
@@ -13749,12 +13933,12 @@
       "batch": "B-ch5-rooftop-finale",
       "created": "2026-11-04T13:07:27.265Z",
       "review": {
-        "at": "2026-11-05T10:06:36.273Z",
+        "at": "2026-11-05T10:49:13.688Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-11-05T08:50:30.382Z",
         "fit": "pending",
-        "fitNote": "Feature not built yet (Kujo facility or rooftop finale); scene check on art bench when it lands"
+        "fitNote": "Region not built yet (harbor, kujo_facility or kurosawa_hq). Scene check done on art_bench (art_<id>_*). Recheck tile size and placement when the region lands."
       }
     },
     {
@@ -13784,12 +13968,12 @@
       "batch": "B-ch5-rooftop-finale",
       "created": "2026-11-04T13:07:27.301Z",
       "review": {
-        "at": "2026-11-05T10:06:36.308Z",
+        "at": "2026-11-05T10:49:13.741Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-11-05T08:49:44.508Z",
         "fit": "pending",
-        "fitNote": "Feature not built yet (Kujo facility or rooftop finale); scene check on art bench when it lands"
+        "fitNote": "Region not built yet (harbor, kujo_facility or kurosawa_hq). Scene check done on art_bench (art_<id>_*). Recheck tile size and placement when the region lands."
       }
     },
     {
@@ -13820,12 +14004,12 @@
       "batch": "B-ch5-rooftop-finale",
       "created": "2026-11-04T13:07:27.336Z",
       "review": {
-        "at": "2026-11-05T10:06:36.342Z",
+        "at": "2026-11-05T10:49:13.783Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-11-05T08:50:41.799Z",
         "fit": "pending",
-        "fitNote": "Feature not built yet (Kujo facility or rooftop finale); scene check on art bench when it lands"
+        "fitNote": "Region not built yet (harbor, kujo_facility or kurosawa_hq). Scene check done on art_bench (art_<id>_*). Recheck tile size and placement when the region lands."
       }
     },
     {
@@ -13855,12 +14039,12 @@
       "batch": "B-ch5-rooftop-finale",
       "created": "2026-11-04T13:07:27.372Z",
       "review": {
-        "at": "2026-11-05T10:06:36.381Z",
+        "at": "2026-11-05T10:49:13.828Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-11-05T08:50:52.530Z",
         "fit": "pending",
-        "fitNote": "Feature not built yet (Kujo facility or rooftop finale); scene check on art bench when it lands"
+        "fitNote": "Region not built yet (harbor, kujo_facility or kurosawa_hq). Scene check done on art_bench (art_<id>_*). Recheck tile size and placement when the region lands."
       }
     },
     {
@@ -13891,12 +14075,12 @@
       "created": "2026-11-04T13:07:27.406Z",
       "note": "side job, P7",
       "review": {
-        "at": "2026-11-05T10:06:36.416Z",
+        "at": "2026-11-05T10:49:13.870Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-11-05T09:49:57.514Z",
         "fit": "pending",
-        "fitNote": "Feature not built yet (Kujo facility or rooftop finale); scene check on art bench when it lands"
+        "fitNote": "Region not built yet (harbor, kujo_facility or kurosawa_hq). Scene check done on art_bench (art_<id>_*). Recheck tile size and placement when the region lands."
       }
     },
     {
@@ -13927,12 +14111,12 @@
       "created": "2026-11-04T13:07:27.442Z",
       "note": "side job, P7",
       "review": {
-        "at": "2026-11-05T10:06:36.452Z",
+        "at": "2026-11-05T10:49:13.913Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-11-05T09:49:11.601Z",
         "fit": "pending",
-        "fitNote": "Feature not built yet (Kujo facility or rooftop finale); scene check on art bench when it lands"
+        "fitNote": "Region not built yet (harbor, kujo_facility or kurosawa_hq). Scene check done on art_bench (art_<id>_*). Recheck tile size and placement when the region lands."
       }
     },
     {
@@ -13962,12 +14146,12 @@
       "batch": "B-ch5-rooftop-finale",
       "created": "2026-11-04T13:07:27.476Z",
       "review": {
-        "at": "2026-11-05T10:06:36.485Z",
+        "at": "2026-11-05T10:49:13.955Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-11-05T08:50:19.937Z",
         "fit": "pending",
-        "fitNote": "Feature not built yet (Kujo facility or rooftop finale); scene check on art bench when it lands"
+        "fitNote": "Region not built yet (harbor, kujo_facility or kurosawa_hq). Scene check done on art_bench (art_<id>_*). Recheck tile size and placement when the region lands."
       }
     },
     {
@@ -13998,12 +14182,12 @@
       "batch": "B-ch5-rooftop-finale",
       "created": "2026-11-04T13:07:27.510Z",
       "review": {
-        "at": "2026-11-05T10:06:36.519Z",
+        "at": "2026-11-05T10:49:14.005Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-11-05T09:50:06.103Z",
         "fit": "pending",
-        "fitNote": "Feature not built yet (Kujo facility or rooftop finale); scene check on art bench when it lands"
+        "fitNote": "Region not built yet (harbor, kujo_facility or kurosawa_hq). Scene check done on art_bench (art_<id>_*). Recheck tile size and placement when the region lands."
       }
     },
     {
@@ -14034,12 +14218,12 @@
       "batch": "B-ch5-rooftop-finale",
       "created": "2026-11-04T13:07:27.546Z",
       "review": {
-        "at": "2026-11-05T10:06:36.553Z",
+        "at": "2026-11-05T10:49:14.047Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-11-05T09:49:45.234Z",
         "fit": "pending",
-        "fitNote": "Feature not built yet (Kujo facility or rooftop finale); scene check on art bench when it lands"
+        "fitNote": "Region not built yet (harbor, kujo_facility or kurosawa_hq). Scene check done on art_bench (art_<id>_*). Recheck tile size and placement when the region lands."
       }
     },
     {
@@ -14069,12 +14253,12 @@
       "batch": "B-ch5-rooftop-finale",
       "created": "2026-11-04T13:07:27.580Z",
       "review": {
-        "at": "2026-11-05T10:06:36.587Z",
+        "at": "2026-11-05T10:49:14.088Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-11-05T09:38:15.505Z",
         "fit": "pending",
-        "fitNote": "Feature not built yet (Kujo facility or rooftop finale); scene check on art bench when it lands"
+        "fitNote": "Region not built yet (harbor, kujo_facility or kurosawa_hq). Scene check done on art_bench (art_<id>_*). Recheck tile size and placement when the region lands."
       }
     },
     {
@@ -14104,12 +14288,12 @@
       "batch": "B-ch5-rooftop-finale",
       "created": "2026-11-04T13:07:27.614Z",
       "review": {
-        "at": "2026-11-05T10:06:36.622Z",
+        "at": "2026-11-05T10:49:14.131Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-11-05T09:32:40.371Z",
         "fit": "pending",
-        "fitNote": "Feature not built yet (Kujo facility or rooftop finale); scene check on art bench when it lands"
+        "fitNote": "HUD or prompt not built yet. HUD read checked on art_bench (art_icon_tail_hold_stamina_hud_night)."
       }
     },
     {
@@ -14139,12 +14323,12 @@
       "batch": "B-ch5-rooftop-finale",
       "created": "2026-11-04T13:07:27.650Z",
       "review": {
-        "at": "2026-11-05T10:06:36.656Z",
+        "at": "2026-11-05T10:49:14.174Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-11-05T09:31:26.936Z",
         "fit": "pending",
-        "fitNote": "Feature not built yet (Kujo facility or rooftop finale); scene check on art bench when it lands"
+        "fitNote": "HUD or prompt not built yet. HUD read checked on art_bench (art_icon_neon_bolt_hud_night)."
       }
     },
     {
@@ -14174,12 +14358,12 @@
       "batch": "B-ch5-rooftop-finale",
       "created": "2026-11-04T13:07:27.684Z",
       "review": {
-        "at": "2026-11-05T10:06:36.688Z",
+        "at": "2026-11-05T10:49:14.219Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-11-05T08:51:03.885Z",
         "fit": "pending",
-        "fitNote": "Feature not built yet (Kujo facility or rooftop finale); scene check on art bench when it lands"
+        "fitNote": "M50 hand-over not built. Close to the 3D haori Ginko wears in the den (shot den_hub_ch5_ginko_haori_close): cream with red trim. Scene check done on art_bench (art_<id>_*)."
       }
     },
     {
@@ -14208,12 +14392,12 @@
       "batch": "B-ch5-rooftop-finale",
       "created": "2026-11-04T13:07:27.721Z",
       "review": {
-        "at": "2026-11-05T10:06:36.725Z",
+        "at": "2026-11-05T10:49:14.261Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-11-05T09:36:06.217Z",
         "fit": "pending",
-        "fitNote": "Feature not built yet (Kujo facility or rooftop finale); scene check on art bench when it lands"
+        "fitNote": "M49 not built; the dialogue needs a variant portrait hook (portraitIdFor only knows portrait_<speaker>). Scene check done on art_bench (art_<id>_*)."
       }
     },
     {
@@ -14242,12 +14426,12 @@
       "batch": "B-ch5-rooftop-finale",
       "created": "2026-11-04T13:07:27.757Z",
       "review": {
-        "at": "2026-11-05T10:06:36.760Z",
+        "at": "2026-11-05T10:49:14.301Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-11-05T09:36:25.298Z",
         "fit": "pending",
-        "fitNote": "Feature not built yet (Kujo facility or rooftop finale); scene check on art bench when it lands"
+        "fitNote": "M49 not built; needs a variant portrait hook in the dialogue. Marks match the 3D tetsu (torn right ear, cloudy left eye). Scene check done on art_bench (art_<id>_*)."
       }
     },
     {
@@ -14276,12 +14460,12 @@
       "batch": "B-ch5-rooftop-finale",
       "created": "2026-11-04T13:07:27.791Z",
       "review": {
-        "at": "2026-11-05T10:06:36.792Z",
+        "at": "2026-11-05T10:49:14.351Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-11-05T09:33:37.665Z",
         "fit": "pending",
-        "fitNote": "Feature not built yet (Kujo facility or rooftop finale); scene check on art bench when it lands"
+        "fitNote": "M50 not built; needs a variant portrait hook. Haori matches the den ginko_haori look. Scene check done on art_bench (art_<id>_*)."
       }
     },
     {
@@ -14310,12 +14494,12 @@
       "batch": "B-ch5-rooftop-finale",
       "created": "2026-11-04T13:07:27.832Z",
       "review": {
-        "at": "2026-11-05T10:06:36.827Z",
+        "at": "2026-11-05T10:49:14.395Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-11-05T09:33:50.903Z",
         "fit": "pending",
-        "fitNote": "Feature not built yet (Kujo facility or rooftop finale); scene check on art bench when it lands"
+        "fitNote": "M50 not built; needs a variant portrait hook. Scene check done on art_bench (art_<id>_*)."
       }
     },
     {
@@ -14344,12 +14528,12 @@
       "batch": "B-ch5-rooftop-finale",
       "created": "2026-11-04T13:07:27.871Z",
       "review": {
-        "at": "2026-11-05T10:06:36.861Z",
+        "at": "2026-11-05T10:49:14.435Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-11-05T09:36:14.682Z",
         "fit": "pending",
-        "fitNote": "Feature not built yet (Kujo facility or rooftop finale); scene check on art bench when it lands"
+        "fitNote": "M50 not built; needs a variant portrait hook. Scene check done on art_bench (art_<id>_*)."
       }
     },
     {
@@ -14380,12 +14564,12 @@
       "created": "2026-11-04T13:07:27.909Z",
       "note": "side job, P7",
       "review": {
-        "at": "2026-11-05T10:06:36.895Z",
+        "at": "2026-11-05T10:49:14.477Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-11-05T09:50:15.411Z",
         "fit": "pending",
-        "fitNote": "Feature not built yet (Kujo facility or rooftop finale); scene check on art bench when it lands"
+        "fitNote": "kurosawa_hq and M45 not built. Check the subtitle head crop and the 3D variant when they land. Scene check done on art_bench (art_<id>_*)."
       }
     },
     {
@@ -14417,12 +14601,12 @@
       "created": "2026-11-04T13:07:27.946Z",
       "note": "side job, P7",
       "review": {
-        "at": "2026-11-05T10:06:36.929Z",
+        "at": "2026-11-05T10:49:14.518Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-11-05T09:50:23.158Z",
         "fit": "pending",
-        "fitNote": "Feature not built yet (Kujo facility or rooftop finale); scene check on art bench when it lands"
+        "fitNote": "kurosawa_hq, M45 and M48 not built. Check against the 3D guard when it lands. Scene check done on art_bench (art_<id>_*)."
       }
     },
     {
@@ -14451,12 +14635,12 @@
       "batch": "B-ch5-rooftop-finale",
       "created": "2026-11-04T13:07:27.988Z",
       "review": {
-        "at": "2026-11-05T10:06:36.963Z",
+        "at": "2026-11-05T10:49:14.561Z",
         "verdict": "ok",
-        "note": "",
+        "note": "Shiro's tail reads long here, not bobbed; fine for a cinematic.",
         "ingestedAt": "2026-11-05T09:32:21.259Z",
         "fit": "pending",
-        "fitNote": "Feature not built yet (Kujo facility or rooftop finale); scene check on art bench when it lands"
+        "fitNote": "Card not wired yet. Crop checked on art_bench card and title views; add a KEYART_FRAMES entry when wired."
       }
     },
     {
@@ -14485,12 +14669,12 @@
       "batch": "B-ch5-rooftop-finale",
       "created": "2026-11-04T13:07:28.028Z",
       "review": {
-        "at": "2026-11-05T10:06:36.996Z",
+        "at": "2026-11-05T10:49:14.604Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-11-05T09:34:04.038Z",
         "fit": "pending",
-        "fitNote": "Feature not built yet (Kujo facility or rooftop finale); scene check on art bench when it lands"
+        "fitNote": "Card not wired yet. Crop checked on art_bench card and title views; add a KEYART_FRAMES entry when wired."
       }
     },
     {
@@ -14519,12 +14703,12 @@
       "batch": "B-ch5-rooftop-finale",
       "created": "2026-11-04T13:07:28.065Z",
       "review": {
-        "at": "2026-11-05T10:06:37.030Z",
+        "at": "2026-11-05T10:49:14.655Z",
         "verdict": "ok",
-        "note": "",
+        "note": "Faint painted pseudo-letters on the arcade sign beam; illegible at card size.",
         "ingestedAt": "2026-11-05T09:33:05.040Z",
         "fit": "pending",
-        "fitNote": "Feature not built yet (Kujo facility or rooftop finale); scene check on art bench when it lands"
+        "fitNote": "Card not wired yet. Crop checked on art_bench card and title views; add a KEYART_FRAMES entry when wired."
       }
     },
     {
@@ -14553,12 +14737,12 @@
       "batch": "B-ch5-rooftop-finale",
       "created": "2026-11-04T13:07:28.105Z",
       "review": {
-        "at": "2026-11-05T10:06:37.064Z",
+        "at": "2026-11-05T10:49:14.699Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-11-05T09:33:30.417Z",
         "fit": "pending",
-        "fitNote": "Feature not built yet (Kujo facility or rooftop finale); scene check on art bench when it lands"
+        "fitNote": "Card not wired yet. Crop checked on art_bench card and title views; add a KEYART_FRAMES entry when wired."
       }
     },
     {
@@ -14587,12 +14771,12 @@
       "batch": "B-ch5-rooftop-finale",
       "created": "2026-11-04T13:07:28.142Z",
       "review": {
-        "at": "2026-11-05T10:06:37.100Z",
+        "at": "2026-11-05T10:49:14.741Z",
         "verdict": "ok",
-        "note": "",
+        "note": "Adds a white cat to the row of rats; a nice touch, keep.",
         "ingestedAt": "2026-11-05T09:34:12.699Z",
         "fit": "pending",
-        "fitNote": "Feature not built yet (Kujo facility or rooftop finale); scene check on art bench when it lands"
+        "fitNote": "Card not wired yet. Crop checked on art_bench card and title views; add a KEYART_FRAMES entry when wired."
       }
     },
     {
@@ -14623,12 +14807,12 @@
       "batch": "B-ch5-rooftop-finale",
       "created": "2026-11-04T13:07:28.178Z",
       "review": {
-        "at": "2026-11-05T10:06:37.135Z",
+        "at": "2026-11-05T10:49:14.783Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-11-05T08:49:28.176Z",
         "fit": "pending",
-        "fitNote": "Feature not built yet (Kujo facility or rooftop finale); scene check on art bench when it lands"
+        "fitNote": "Region not built yet. Sky checked on art_bench sky views."
       }
     },
     {
@@ -14661,12 +14845,12 @@
       "batch": "B-ch5-facility",
       "created": "2026-11-05T02:53:39.375Z",
       "review": {
-        "at": "2026-11-05T10:06:35.746Z",
+        "at": "2026-11-05T10:49:14.826Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-11-05T08:31:06.924Z",
-        "fit": "pending",
-        "fitNote": "Feature not built yet (Kujo facility or rooftop finale); scene check on art bench when it lands"
+        "fit": "ok",
+        "fitNote": "Kujo cage frame in the M41 capture cutscene (shot m41_cut_s4_cage)."
       }
     }
   ]

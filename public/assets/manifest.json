@@ -4356,6 +4356,293 @@
           0.2
         ]
       }
+    },
+    "tex_van_paint_white": {
+      "path": "assets/textures/tex_van_paint_white.webp",
+      "w": 1024,
+      "h": 1024,
+      "normal": "assets/textures/tex_van_paint_white_n.webp",
+      "kind": "texture",
+      "quality": 85,
+      "ingestedAt": "2026-11-05T10:22:15.673Z",
+      "normalAlpha": "roughness",
+      "roughness": {
+        "mean": 0.45,
+        "std": 0.036,
+        "range": [
+          0.30000000000000004,
+          0.55
+        ]
+      }
+    },
+    "backdrop_harbor_night_storm": {
+      "path": "assets/backdrops/backdrop_harbor_night_storm.webp",
+      "w": 2560,
+      "h": 1707,
+      "normal": null,
+      "kind": "backdrop",
+      "quality": 94,
+      "bytes": 728758,
+      "upscale": "lanczos3",
+      "ingestedAt": "2026-11-05T10:22:28.764Z"
+    },
+    "decal_storm_debris_scatter": {
+      "path": "assets/decals/decal_storm_debris_scatter.webp",
+      "w": 512,
+      "h": 512,
+      "normal": null,
+      "kind": "decal",
+      "quality": 85,
+      "ingestedAt": "2026-11-05T10:22:36.127Z"
+    },
+    "decal_wave_foam_dock_edge": {
+      "path": "assets/decals/decal_wave_foam_dock_edge.webp",
+      "w": 512,
+      "h": 512,
+      "normal": null,
+      "kind": "decal",
+      "quality": 85,
+      "ingestedAt": "2026-11-05T10:22:44.407Z"
+    },
+    "icon_boat_departure": {
+      "path": "assets/icons/icon_boat_departure.webp",
+      "w": 256,
+      "h": 256,
+      "normal": null,
+      "kind": "icon",
+      "quality": 85,
+      "ingestedAt": "2026-11-05T10:22:53.210Z"
+    },
+    "icon_mooring_rope": {
+      "path": "assets/icons/icon_mooring_rope.webp",
+      "w": 256,
+      "h": 256,
+      "normal": null,
+      "kind": "icon",
+      "quality": 85,
+      "ingestedAt": "2026-11-05T10:23:03.051Z"
+    },
+    "icon_wind_gust": {
+      "path": "assets/icons/icon_wind_gust.webp",
+      "w": 256,
+      "h": 256,
+      "normal": null,
+      "kind": "icon",
+      "quality": 85,
+      "ingestedAt": "2026-11-05T10:24:46.262Z"
+    },
+    "keyart_m44_jailbreak": {
+      "path": "assets/keyart/keyart_m44_jailbreak.webp",
+      "w": 2560,
+      "h": 1707,
+      "normal": null,
+      "kind": "keyart",
+      "quality": 94,
+      "bytes": 1106162,
+      "upscale": "lanczos3",
+      "ingestedAt": "2026-11-05T10:25:05.157Z"
+    },
+    "keyart_m46_typhoon_boat": {
+      "path": "assets/keyart/keyart_m46_typhoon_boat.webp",
+      "w": 2560,
+      "h": 1707,
+      "normal": null,
+      "kind": "keyart",
+      "quality": 94,
+      "bytes": 1122832,
+      "upscale": "lanczos3",
+      "ingestedAt": "2026-11-05T10:25:17.011Z"
+    },
+    "portrait_human_dock_worker": {
+      "path": "assets/portraits/portrait_human_dock_worker.webp",
+      "w": 512,
+      "h": 768,
+      "normal": null,
+      "kind": "portrait",
+      "quality": 85,
+      "ingestedAt": "2026-11-05T10:25:23.458Z"
+    },
+    "tex_boat_deck_steel_wet": {
+      "path": "assets/textures/tex_boat_deck_steel_wet.webp",
+      "w": 1024,
+      "h": 1024,
+      "normal": "assets/textures/tex_boat_deck_steel_wet_n.webp",
+      "kind": "texture",
+      "quality": 85,
+      "ingestedAt": "2026-11-05T10:25:35.893Z",
+      "normalAlpha": "roughness",
+      "roughness": {
+        "mean": 0.4,
+        "std": 0.038,
+        "range": [
+          0.25,
+          0.5
+        ]
+      }
+    },
+    "tex_loading_dock_concrete": {
+      "path": "assets/textures/tex_loading_dock_concrete.webp",
+      "w": 1024,
+      "h": 1024,
+      "normal": "assets/textures/tex_loading_dock_concrete_n.webp",
+      "kind": "texture",
+      "quality": 85,
+      "ingestedAt": "2026-11-05T10:25:45.343Z",
+      "normalAlpha": "roughness",
+      "roughness": {
+        "mean": 0.75,
+        "std": 0.037,
+        "range": [
+          0.6,
+          0.85
+        ]
+      }
+    },
+    "tex_rope_mooring": {
+      "path": "assets/textures/tex_rope_mooring.webp",
+      "w": 1024,
+      "h": 1024,
+      "normal": "assets/textures/tex_rope_mooring_n.webp",
+      "kind": "texture",
+      "quality": 85,
+      "ingestedAt": "2026-11-05T10:25:52.925Z",
+      "normalAlpha": "roughness",
+      "roughness": {
+        "mean": 0.95,
+        "std": 0.034,
+        "range": [
+          0.7999999999999999,
+          1
+        ]
+      }
+    },
+    "backdrop_harbor_day_rain": {
+      "path": "assets/backdrops/backdrop_harbor_day_rain.webp",
+      "w": 2560,
+      "h": 1707,
+      "normal": null,
+      "kind": "backdrop",
+      "quality": 94,
+      "bytes": 750390,
+      "upscale": "lanczos3",
+      "ingestedAt": "2026-11-05T10:26:01.756Z"
+    },
+    "decal_container_scrape_paint": {
+      "path": "assets/decals/decal_container_scrape_paint.webp",
+      "w": 512,
+      "h": 512,
+      "normal": null,
+      "kind": "decal",
+      "quality": 85,
+      "ingestedAt": "2026-11-05T10:27:37.409Z"
+    },
+    "decal_fishing_net_tangle": {
+      "path": "assets/decals/decal_fishing_net_tangle.webp",
+      "w": 512,
+      "h": 512,
+      "normal": null,
+      "kind": "decal",
+      "quality": 85,
+      "ingestedAt": "2026-11-05T10:27:46.420Z"
+    },
+    "decal_oil_slick_dock": {
+      "path": "assets/decals/decal_oil_slick_dock.webp",
+      "w": 512,
+      "h": 512,
+      "normal": null,
+      "kind": "decal",
+      "quality": 85,
+      "ingestedAt": "2026-11-05T10:27:53.815Z"
+    },
+    "icon_hitch_ride": {
+      "path": "assets/icons/icon_hitch_ride.webp",
+      "w": 256,
+      "h": 256,
+      "normal": null,
+      "kind": "icon",
+      "quality": 85,
+      "ingestedAt": "2026-11-05T10:28:01.101Z"
+    },
+    "icon_van_tail_marker": {
+      "path": "assets/icons/icon_van_tail_marker.webp",
+      "w": 256,
+      "h": 256,
+      "normal": null,
+      "kind": "icon",
+      "quality": 85,
+      "ingestedAt": "2026-11-05T10:28:08.623Z"
+    },
+    "tex_boat_hull_paint": {
+      "path": "assets/textures/tex_boat_hull_paint.webp",
+      "w": 1024,
+      "h": 1024,
+      "normal": "assets/textures/tex_boat_hull_paint_n.webp",
+      "kind": "texture",
+      "quality": 85,
+      "ingestedAt": "2026-11-05T10:28:17.088Z",
+      "normalAlpha": "roughness",
+      "roughness": {
+        "mean": 0.55,
+        "std": 0.037,
+        "range": [
+          0.4,
+          0.65
+        ]
+      }
+    },
+    "tex_tarp_black_wet": {
+      "path": "assets/textures/tex_tarp_black_wet.webp",
+      "w": 1024,
+      "h": 1024,
+      "normal": "assets/textures/tex_tarp_black_wet_n.webp",
+      "kind": "texture",
+      "quality": 85,
+      "ingestedAt": "2026-11-05T10:28:24.875Z",
+      "normalAlpha": "roughness",
+      "roughness": {
+        "mean": 0.35,
+        "std": 0.038,
+        "range": [
+          0.19999999999999998,
+          0.44999999999999996
+        ]
+      }
+    },
+    "tex_wicker_basket": {
+      "path": "assets/textures/tex_wicker_basket.webp",
+      "w": 1024,
+      "h": 1024,
+      "normal": "assets/textures/tex_wicker_basket_n.webp",
+      "kind": "texture",
+      "quality": 85,
+      "ingestedAt": "2026-11-05T10:29:28.922Z",
+      "normalAlpha": "roughness",
+      "roughness": {
+        "mean": 0.9,
+        "std": 0.051,
+        "range": [
+          0.75,
+          1
+        ]
+      }
+    },
+    "tex_wooden_pallet": {
+      "path": "assets/textures/tex_wooden_pallet.webp",
+      "w": 1024,
+      "h": 1024,
+      "normal": "assets/textures/tex_wooden_pallet_n.webp",
+      "kind": "texture",
+      "quality": 85,
+      "ingestedAt": "2026-11-05T10:29:38.657Z",
+      "normalAlpha": "roughness",
+      "roughness": {
+        "mean": 0.85,
+        "std": 0.056,
+        "range": [
+          0.7,
+          0.95
+        ]
+      }
     }
   },
   "audio": {},

@@ -2011,3 +2011,6 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-05 15:35 [P7-150] added: Perf: first ramen_kitchen frame after the connector hand-over costs ~35 ms
 - 2026-11-05 15:35 [P6-047] start (attempt 1): Flake: M41 bot stalls on counter A when raid_kit_1 goes alert
 - 2026-11-05 16:00 mentor message mmw3emx4j handled: On it. The reviewer now checks the 23 new images and re-checks this morning's 64 one by one, with in-game shots for the M41 raid art, the gas lab and the mission cards. Bad ones come back to the dashboard as redo cards.
+- 2026-11-05 16:19 [P6-048] added: Wire the delivered M41 raid art into the game
+- 2026-11-05 16:19 [P6-049] added: Match the oath scroll and the den gas residue to delivered art
+- 2026-11-05 16:19 [P6-050] added: Match the Chapter 5 humans to their delivered portraits

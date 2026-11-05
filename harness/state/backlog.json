@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-05T10:05:16.804Z",
+  "updated": "2026-11-05T10:49:36.909Z",
   "phases": [
     {
       "id": "P0",
@@ -17226,6 +17226,64 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-05T10:05:04.054Z"
+    },
+    {
+      "id": "P6-048",
+      "phase": "P6",
+      "title": "Wire the delivered M41 raid art into the game",
+      "desc": "Anmol delivered the M41 art and it is approved, but no code uses most of it (grep finds the ids only in materials.json and ids.generated.ts). (1) Decals in the raid dressing (src/world/raid, den, ramen_kitchen, shotengai while raided): decal_boot_prints_wet_heavy as trails where the men walked (den, kitchen, arcade), decal_gas_haze_floor low on the floor in the den and kitchen at about 0.5 opacity (full opacity reads as a bright patch on the art bench), decal_spilled_stock_pot by the toppled stock pot in the kitchen, decal_trampled_flyers in the arcade. Sizes are in src/data/materials.json. (2) icon_exit_marker_east as the M41 east exit objective marker (today the lantern marker shows). (3) keyart_m41_raid on the M41 card (briefing or mission start card) and keyart_m41_tetsu_caught as a still in the M41_caught cutscene (a shot with place.image, like CH1_intro) or as the M41 end card; add KEYART_FRAMES entries in src/ui/keyartFit.ts. Then re-shoot raid_shots and the M41 beats.",
+      "accept": [
+        "raid_shots and M41 beat shots show boot prints, gas haze, the stock pot spill and the flyers in the raided den, kitchen and arcade, sitting on the floor at real size with soft edges",
+        "The M41 east exit marker uses icon_exit_marker_east and reads at HUD size",
+        "keyart_m41_raid and keyart_m41_tetsu_caught each appear in a real M41 card or cutscene shot with the rat and Tetsu in the safe crop",
+        "verify --quick and --mission M41 pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "art",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-05T10:49:36.800Z"
+    },
+    {
+      "id": "P6-049",
+      "phase": "P6",
+      "title": "Match the oath scroll and the den gas residue to delivered art",
+      "desc": "(1) The oath scroll: icon_oath_scroll and keyart_m41_raid both show aged cream paper rolled up with brass end caps and a red cord tied round the middle. The 3D prop (src/world/raid/oathScroll.ts) has an indigo brocade cover with gold bands and dark lacquered knobs. Recolour the 3D scroll to match the art: cream paper roll (about #e6dcc4, a little darker at the ends), brass end caps instead of the dark knobs, keep the red cord. (2) The den after the raid (src/hub/denAftermath.ts, src/world/prefabs/residue.ts): with decal_gas_residue_floor delivered, the wall stain by Tetsu's mat reads as a hard saturated mustard sticker (shot den_hub_ch5_raided). Make wall residue paler and softer: a desaturated pale tint, lower opacity (about 0.3 to 0.35), or keep the procedural drip spray on walls and use the art only on the floor.",
+      "accept": [
+        "Close shots of the scroll on Tetsu's mat and in Haru's mouth show a cream paper scroll with brass caps and the red cord, matching the HUD carry icon",
+        "den_hub_ch5_raided shows the wall residue as a pale soft stain, not a solid yellow patch, and the floor residue still reads",
+        "verify --quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "art",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-05T10:49:36.857Z"
+    },
+    {
+      "id": "P6-050",
+      "phase": "P6",
+      "title": "Match the Chapter 5 humans to their delivered portraits",
+      "desc": "portrait_human_dock_worker and portrait_human_kujo_staff are delivered and approved. The 3D variants (src/actors/human/outfits.ts, params.ts, face.ts) differ. Dock worker portrait: yellow rain slicker with the hood up over a white hard hat, navy rubber bib waders (not yellow rain trousers), grey work gloves (not orange), black boots, a coil of rope over the left shoulder, heavyset. Kujo staff portrait: white hazmat suit with a yellow zip line and yellow ankle and wrist tape, a clear face shield inside the hood over a dark half mask with one large round filter, thick grey rubber gloves (not green), a small blue ID clip on the chest, black boots. Change the 3D to match (colours and the hard hat, waders, gloves and face shield; the rope coil is optional if it costs too much). Compare in human_lab with region('humanPose', {variant, view: 'sheet'}) beside the portrait.",
+      "accept": [
+        "human_lab sheet shots of dock_worker and kujo_staff side by side with their portraits show the same clothes, colours and headgear",
+        "Both still read at rat height (rat view lineup) and walk without clipping",
+        "verify --quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "art",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-05T10:49:36.909Z"
     }
   ]
 }
