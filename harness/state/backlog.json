@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-05T14:39:18.624Z",
+  "updated": "2026-11-05T16:03:13.563Z",
   "phases": [
     {
       "id": "P0",
@@ -16395,12 +16395,15 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-05T02:38:08.125Z",
       "order": 140,
-      "started": "2026-11-05T14:19:01.785Z"
+      "started": "2026-11-05T14:19:01.785Z",
+      "done": "2026-11-05T16:03:13.499Z",
+      "summary": "Facility light rig, night clear and storm bakes, cold steel grade, High mirror floor, ambience, vault reverb, mus_stealth_kujo_facility with gas tension layer. Verifier PASS on 7ab93af1: before/after sheets read, gem lit 0.378-0.473 shadow 0.143-0.145, lamps and lightning do not move the gem, bakecheck Medium 0.153 ms High 0.175 ms OK, 147 calls 233.5 MB, audio 5 and 7 loops, quick FRESH 4465 tests 0 console errors, M16 M38 M41 ok.",
+      "commit": "7ab93af1"
     },
     {
       "id": "P6-017",
@@ -16436,7 +16439,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "From P6-015: add the autopilot gasCycle snapshot in runner.ts for M43's solution. Route B's trade-off is time vs noise until staff are placed; place staff so it can be detected. Prisoners read small from floor height."
+        "From P6-015: add the autopilot gasCycle snapshot in runner.ts for M43's solution. Route B's trade-off is time vs noise until staff are placed; place staff so it can be detected. Prisoners read small from floor height.",
+        "From P6-016: retire the KUJOLAB debug mission when M43 lands."
       ],
       "created": "2026-11-05T02:38:08.125Z",
       "order": 150
@@ -16513,7 +16517,9 @@
       "kind": "feature",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From P6-016: part 2 must rebake under the rig and reuse cageFloor in the conveyor hall and security office; re-measure bake cost after part 2, the margin is thin (Medium about 0.18 ms of 0.2); textures at 233.5 MB of 256."
+      ],
       "created": "2026-11-05T02:38:08.125Z",
       "order": 180
     },
@@ -17351,7 +17357,9 @@
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From the P6-016 verifier: round specular spots on the wet cage floor from high cameras (High only); warm streak on a roof beam in kujo_look_trunk; slight green tint on the fume-hood shelf in kujo_look_storm_lab."
+      ],
       "created": "2026-11-05T13:11:47.438Z"
     },
     {
