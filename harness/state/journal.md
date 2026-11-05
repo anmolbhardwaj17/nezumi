@@ -2014,3 +2014,6 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-05 16:19 [P6-048] added: Wire the delivered M41 raid art into the game
 - 2026-11-05 16:19 [P6-049] added: Match the oath scroll and the den gas residue to delivered art
 - 2026-11-05 16:19 [P6-050] added: Match the Chapter 5 humans to their delivered portraits
+- 2026-11-05 16:24 [P7-151] added: Out-of-reach give-up for every guard
+- 2026-11-05 16:24 [P6-015] start (attempt 1): Region kujo_facility part 1: the vent route, the lab, the gas chamber and the cage room (M43)
+- 2026-11-05 16:44 [P6-047] done: Real sight line: raid_kit_1 now faces east (rat in cone 79/280 to 4/280 samples, meter 0.27 to 0.005); opt-in raid-only out-of-reach give-up (6 s, then 8 s no sight gain); bot recovery; Kobu gas line once per region. Verifier PASS on 9121916d: 4431 tests, quick OK 0 console errors, flakecheck M41 and 5 M41/raid scenarios 3/3 (builder 5/5), shots read, M16 M09 M38 ok.
