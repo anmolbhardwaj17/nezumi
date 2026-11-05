@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-05T04:20:22.140Z",
+  "updated": "2026-11-05T05:18:44.587Z",
   "phases": [
     {
       "id": "P0",
@@ -16219,12 +16219,15 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-05T02:38:08.125Z",
       "order": 40,
-      "started": "2026-11-05T04:20:22.139Z"
+      "started": "2026-11-05T04:20:22.139Z",
+      "done": "2026-11-05T05:18:44.570Z",
+      "summary": "CH5 flow: Ginko cards M41-M50, Next order, held back hidden, progress six, coming-soon cards; den after the raid (bowls, residue, empty mat, Tetsu absent until ending flag); Miso miso_dab after M41, oath_feast locked to M50; aviators_gold, silent_bell, Ginko haori makers. Verifier PASS on snapshot 6c783345: 4381 tests, chapter5Flow+cosmeticsCh5 31/31, den/wardrobe scenarios 7/7 ok, shots read, quick FRESH ok 0 console errors, M40 and M38 ok.",
+      "commit": "6c783345"
     },
     {
       "id": "P6-011",
@@ -16304,11 +16307,12 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
       "created": "2026-11-05T02:38:08.125Z",
-      "order": 110
+      "order": 110,
+      "started": "2026-11-05T05:08:29.161Z"
     },
     {
       "id": "P6-014",
@@ -17029,7 +17033,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "From P6-008: add the music key to CH5_end.json once mus_ch5_finale_sting has track data (removed so the cutscene music test passes); add a credits.json schema test; credits assets sections use source music and sfx_voice for the run-time fill."
+        "From P6-008: add the music key to CH5_end.json once mus_ch5_finale_sting has track data (removed so the cutscene music test passes); add a credits.json schema test; credits assets sections use source music and sfx_voice for the run-time fill.",
+        "From P6-010: the ceremony must add 'ch5_ending' to eventsSeen and dress the cast Ginko with COSMETIC_MAKERS.haoriGinko after the handover; castMember('ginko') does not put the haori on by itself. The den raid dressing goes away after the ending."
       ],
       "created": "2026-11-05T02:38:08.126Z",
       "order": 380
@@ -17068,7 +17073,9 @@
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "Also from P6-010: the wall residue behind Tetsu's mat is faint; Ginko is small in her card two-shot from the hub spawn."
+      ],
       "created": "2026-11-05T04:20:14.261Z"
     }
   ]
