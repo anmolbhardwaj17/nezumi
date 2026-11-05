@@ -258,3 +258,4 @@
 {"id":"mmw2d06f5","ts":"2026-11-04T16:57:06.583Z","reply":"6 Ch4 tasks left (2 running), then the Ch4 gate. Chapter 5 planning likely starts around 08:00 to 10:00.","tasks":[]}
 {"id":"mmw2dzu26","ts":"2026-11-04T17:24:50.289Z","reply":"True: about 15 tasks a day lately vs 25 before. Causes: the boss fight's long sim tests, flake hunting, outside machine load. Gonzo work is nearly done.","tasks":[]}
 {"id":"mmw2p0g8f","ts":"2026-11-04T22:33:15.511Z","reply":"No need to do anything. Do not clear now, it would stop the builder that is fixing the Chapter 4 gate. The session compacts itself and keeps going overnight; the fresh session can wait until you are back.","tasks":[]}
+{"id":"mmw2zvrfg","ts":"2026-11-05T03:37:30.034Z","reply":"Yes. Best after the raid builder (P6-011) reports, so its work is not cut off. If you clear now, the work stays in the tree and the new session resumes it with RESUME P6-011.","tasks":[]}

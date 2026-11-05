@@ -36,3 +36,4 @@ AO, bake, reflections, grade, shafts, atmosphere, region look passes, all audio.
 - Fight and rival chase music: bus `fight:start/end` and `chase:start/end` (not AI states) drive moods; they hold 4 s after the last end. Stage `region('fight', {on, kind, id, outcome})`, read `audio('state').music.combat`. The fight layer exists after a mission's first fight; Chapter 2+ prefetch combat stems, Chapter 1 renders on first use (~0.5 s).
 - `ui('cutscene')` starts after its lines load (async): wait for the rat to stand still before asserting "no X in a cutscene".
 - Era (P4-076): `RegionRuntime.load` with input is the present unless `era: 'past'` (`loadVariant`); only a trip or link keeps the past; time and weather carry over.
+- Raid sirens (P6-011): render only cards (`region('raid', {patchAt})`); gem A/B at one instant, cards hidden (den candles move the gem).
