@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-04T23:56:56.338Z",
+  "updated": "2026-11-05T00:40:20.348Z",
   "phases": [
     {
       "id": "P0",
@@ -16059,6 +16059,28 @@
       "done": "2026-11-04T23:56:56.323Z",
       "summary": "m04_capsule_seen judges control return minus region load against 2 s, load ceiling 3000 ms. Verifier: retryfade=1600 and reloadstall=3000 fail, reloadstall=1200 passes, flakecheck 3/3, quick fresh, no shared path changed.",
       "commit": "7948cd51"
+    },
+    {
+      "id": "P5-117",
+      "phase": "P5",
+      "title": "M40 mission autopilot stalls in the boss fight after the P5-115 brain change",
+      "desc": "GATE P5 retry (commit b973cf73 era): --mission M40 failed: 'autopilot timed out after 375007 ms (budget 360000; stalled: no progress for 345 s, last mark 18 step 16 bossFight (line M40_stunned))'. Last dialogue M40_350 at 143 s of clock, then nothing. Report harness/reports/gate/P5-retry/missions.json, shots harness/reports/gate/P5-retry/shots_missions/M40_error.png and M40_0*.png. The verifier and builder each got --mission M40 ok once (146 s, 177 s), so this is a new flake (fails then passes): find the deterministic cause, likely the new phase 2 charge-spot walk (findChargeSpot, throwsInRow) interacting with the mission autopilot's fight bot, or phase 3. Prefer a fix in src/actors/boss/ (not shared); if the fix must touch src/debug/autopilot, say so plainly (that forces a full gate run). Time-box: one fix plus one test round.",
+      "accept": [
+        "cause named with evidence (log or trace of the stalled run, reproduced or explained)",
+        "flakecheck --mission M40 --runs 3 --load 2: 3/3 (quote clocks)",
+        "flakecheck m40_skilled --runs 3 --load 2: 3/3 under 300 s",
+        "vitest gonzoBrain passes; npm run typecheck && npm test && verify --quick pass",
+        "list every changed file and whether it is on shared_paths.json"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "doing",
+      "attempts": 1,
+      "notes": [],
+      "created": "2026-11-05T00:40:20.305Z",
+      "started": "2026-11-05T00:40:20.348Z"
     }
   ]
 }
