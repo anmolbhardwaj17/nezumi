@@ -7,3 +7,4 @@
 - Name a moved texture count with `region('gpuTextures')`; see verify notes.
 - After an art batch (P5-111): textures and decals get materials.json rows noted "(Chapter N, size from the art request; tune when the region is built)"; a costume portrait of a main rat maps to its base RAT_VARIANTS id in PORTRAIT_VARIANT, humans and cats null; new sfx keywords go in the Chapter block at the top of `sfxSynth.ts` RULES, then diff `placeholderRoute` over every id before and after so no old id changes class.
 - An undelivered decal's placeholder is an OPAQUE noise square (no alpha): never place one in a scene as is. Draw a procedural alpha stain until `assets.hasFile(id)`, then switch to the art (P6-010 `denAftermath.ts`).
+- Portrait prompts for one-sided marks (Tetsu's cloudy eye, torn ear) must name the side by its place in the picture (near or far eye), not only left/right; ChatGPT flipped it on portrait_tetsu_caged (2026-11-05).
