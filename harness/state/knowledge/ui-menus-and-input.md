@@ -31,4 +31,4 @@
 - Bindings are version 4 (Ginko wait on 1 and D-pad left, distract on 2 and D-pad down). The Key bindings page has 15 rows at 720p (28 px rows, 2 px gap); ui_menus.js moveTo tries 20 downs (P5-023).
 - ui('state').hud.boss {segments, trail, box, away, ja}; the bar shows only while the boss fight is on (P5-025).
 - Input: `input.pressed(a)` is true only on the frame of the press (the player keeps `interactFresh` for frames with several steps); a held button is `input.down(a)` (the valve hold, P5-027).
-
+- The `gnaw` action's menu name is "Chew" (`ACTION_NAMES`); the id, the bindings and `{gnaw}` tokens stay. Prompts never say Gnaw (`gnawPrompt`), so a script matches a prompt by its own words or by `player().focus === 'gnaw:<id>'` (P6-051).

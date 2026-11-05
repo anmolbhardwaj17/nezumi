@@ -38,3 +38,4 @@ AO, bake, reflections, grade, shafts, atmosphere, region look passes, all audio.
 - Era (P4-076): `RegionRuntime.load` with input is the present unless `era: 'past'` (`loadVariant`); only a trip or link keeps the past; time and weather carry over.
 - Raid sirens (P6-011): render only cards (`region('raid', {patchAt})`); gem A/B at one instant, cards hidden (den candles move the gem).
 - Gas chamber (P6-014): a beacon light 0.25 m off its lintel burned it red (now 0.4 m out, 0.35 m down, in world space); red emissive over ~1.5 blooms peach. From a tunnel mouth the haze blobs read as one ball: judge it from the side.
+- A new foley base goes in `foleyBases`, `FOLEY_RE`, `audio_foley.js`'s regex and `placeholders.ts` (`foleyParts`, the kind's synth), with takes a, b, c registered (P6-051: `sfx_rat_gnaw_tug`, `_grind`, `_rip`).
