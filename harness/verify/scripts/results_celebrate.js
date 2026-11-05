@@ -117,7 +117,7 @@ try {
   await S.until('the reveal to end (C)', () => R().done && R().preview.current, 30, { paused: true, wallMs: 30000 });
   const c1 = R();
   note(`M10 cards ${JSON.stringify(c1.cards)}, panel ${JSON.stringify(c1.panel)}, For S "${c1.forS}"`);
-  if (!c1.cards.some((c) => c.kind === 'rank' && c.title === 'Courier')) return fail(`no rank card: ${JSON.stringify(c1.cards)}`);
+  if (!c1.cards.some((c) => c.kind === 'rank' && c.title === 'Courier I')) return fail(`no rank card: ${JSON.stringify(c1.cards)}`);
   if (!c1.cards.some((c) => c.kind === 'cosmetic') || !c1.cards.some((c) => c.kind === 'dish')) return fail(`missing cards: ${JSON.stringify(c1.cards)}`);
   const over = c1.cards.find((c) => c.box[3] > window.innerHeight || c.box[0] < c1.panel[2]);
   if (over) return fail(`a card leaves the screen or sits on the panel: ${JSON.stringify(over)} panel ${c1.panel}`);

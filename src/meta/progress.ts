@@ -1,7 +1,7 @@
 import missionsJson from '../../harness/data/missions.json';
 import type { Grade, SaveData } from './save';
 import { emptyMissionRecord, GRADES } from './save';
-import { isDishId, isGadgetId, isShopCosmetic, isThrowableId, missionIngredients, missionParts, missionRewards, rankIndex } from './rewards';
+import { isDishId, isGadgetId, isShopCosmetic, isThrowableId, missionIngredients, missionParts, missionRewards, rankIndex, rankStepAt } from './rewards';
 import { addParts } from './workshop';
 
 /** Every mission id in missions.json order (M01..M50), core and held back. The runtime TEST mission is not part of the story. */
@@ -113,7 +113,7 @@ export interface RunRewards {
    * only the first time and only the ones no earlier mission gave (a held back side job repeating a moved unlock adds none).
    */
   unlocked: string[];
-  /** The new rank when this completion raised it, else null. */
+  /** The new rank or rank step (P6-005, `courier_2`) when this completion raised it, else null. */
   rankUp: string | null;
 }
 
@@ -162,6 +162,10 @@ export function applyMissionRewards(save: SaveData, missionId: string): RunRewar
   if (r.rank && rankIndex(r.rank) > rankIndex(save.rank)) {
     save.rank = r.rank;
     out.rankUp = r.rank;
+  } else {
+    // P6-005: a step inside the rank (Courier II): the rank id stays, the title comes from the missions done (`rankTitle`).
+    const step = rankStepAt(save.rank, missionId);
+    if (step) out.rankUp = step.id;
   }
   return out;
 }

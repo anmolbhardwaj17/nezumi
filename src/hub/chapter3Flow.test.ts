@@ -256,12 +256,12 @@ describe('Made Rat after M30', () => {
   it('M30 raises the rank to Made Rat; the den corner and Tetsu follow', () => {
     let s = done(...BEFORE, ...CH3.slice(0, 6));
     s.rank = 'courier';
-    expect(rankOf(s).title).toBe('Courier');
+    expect(rankOf(s).title).toBe('Courier III');
     const r = applyRun(s, run('M30'));
     expect(r.rewards.rankUp).toBe('made_rat');
     s = r.save;
     expect(s.rank).toBe('made_rat');
-    expect(rankOf(s)).toEqual({ id: 'made_rat', title: 'Made Rat' });
+    expect(rankOf(s)).toEqual({ id: 'made_rat', title: 'Made Rat I' });
     // P4-037: Tetsu's M30 line first (until M31), then his Made Rat line ahead of the Courier one.
     const tetsu = denTalkLines(s, 'tetsu');
     expect(tetsu.slice(0, 3)).toEqual(['CH3_den_tetsu_M30', 'CH3_den_tetsu_made_rat', 'CH1_den_tetsu_courier']);

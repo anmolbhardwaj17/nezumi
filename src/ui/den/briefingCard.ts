@@ -24,6 +24,8 @@ export interface BriefingCard {
   readonly shell: MenuShell;
   readonly visible: boolean;
   show(): void;
+  /** P6-005: opens straight on Mission select (the keepsake shelf): Back closes it, Ginko's page never shows. */
+  showSelect(): void;
   hide(): void;
   /** Escape, B or Back: one page back, or closes the card from its first page. */
   back(): void;
@@ -32,6 +34,8 @@ export interface BriefingCard {
 
 export function createBriefingCard(parent: HTMLElement, opts: BriefingCardOptions): BriefingCard {
   let shell: MenuShell;
+  /** P6-005: opened at the shelf: the select page is the whole card. */
+  let selectOnly = false;
 
   const header = (b: Briefing) => (): HTMLElement => {
     const wrap = el('div', 'brief-head');
@@ -89,7 +93,7 @@ export function createBriefingCard(parent: HTMLElement, opts: BriefingCardOption
       }
     }
     if (items.length === 0) items.push({ kind: 'note', id: 'none', label: 'Finish a job and it shows up here to play again.' });
-    items.push({ kind: 'button', id: 'select_back', label: 'Back', run: () => void shell.stack.cancel() });
+    items.push({ kind: 'button', id: 'select_back', label: 'Back', run: () => (selectOnly ? opts.onClose() : void shell.stack.cancel()) });
     return { id: 'mission_select', title: 'Mission select', kicker: 'Play again', items, footnote: 'Replays pay half the reward. Hidden cheese pays once.' };
   };
 
@@ -126,18 +130,25 @@ export function createBriefingCard(parent: HTMLElement, opts: BriefingCardOption
       return shell.visible;
     },
     show() {
+      selectOnly = false;
       shell.show();
+    },
+    showSelect() {
+      selectOnly = true;
+      shell.show();
+      shell.stack.push(selectPage);
     },
     hide() {
       shell.hide();
     },
     back() {
-      if (shell.stack.cancel() === 'root') opts.onClose();
+      if (selectOnly || shell.stack.cancel() === 'root') opts.onClose();
     },
     describe() {
       const page = shell.stack.page;
       return {
         visible: shell.visible,
+        selectOnly,
         page: page.id,
         title: page.title,
         focus: shell.stack.focused?.id ?? null,

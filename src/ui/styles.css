@@ -314,6 +314,19 @@ html[data-sub-size='large'] { --sub-size: 27px; }
 .den-hud-purse img { display: block; }
 .den-hud-hint { margin: 4px 0 0; padding-top: 5px; border-top: 1px solid rgba(46, 230, 214, 0.28); font-size: 16px; font-weight: 600; letter-spacing: 0.03em; line-height: 1.3; color: var(--bone); }
 .den-hud-hint[hidden] { display: none; }
+/* The keepsake shelf's label (P6-005): the name, the mission and the best grade, bottom middle while Haru stands at one. */
+.den-keepsake {
+  position: absolute; left: 50%; translate: -50% 0; bottom: max(28px, env(safe-area-inset-bottom)); box-sizing: border-box;
+  min-width: 300px; max-width: min(460px, calc(100vw - 32px)); padding: 9px 12px 10px 16px; display: flex; align-items: center; justify-content: space-between; gap: 18px;
+  background: var(--panel); border: 1px solid var(--edge); box-shadow: var(--glow); font-family: var(--font-ui); color: var(--bone);
+}
+.den-keepsake[hidden] { display: none; }
+.den-keepsake-text { min-width: 0; }
+.den-keepsake-name { margin: 0; font-size: 21px; font-weight: 700; letter-spacing: 0.02em; line-height: 1.2; color: var(--bone); }
+.den-keepsake-mission { margin: 2px 0 0; font-size: 16px; line-height: 1.25; color: var(--muted); }
+.den-keepsake-grade { flex: none; display: flex; flex-direction: column; align-items: center; padding-left: 14px; border-left: 1px solid rgba(46, 230, 214, 0.28); }
+.den-keepsake-best { font-size: 12px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
+.den-keepsake-letter { font-size: 30px; font-weight: 700; line-height: 1; color: var(--sodium); }
 
 /* Results */
 .results-head .menu-title { margin-bottom: 12px; }
@@ -458,6 +471,9 @@ html[data-sub-size='large'] { --sub-size: 27px; }
   .den-hud { left: 12px; top: 12px; min-width: 160px; padding: 7px 11px 8px; }
   .den-hud-row { font-size: 16px; }
   .den-hud-hint { font-size: 14px; }
+  .den-keepsake { min-width: 240px; bottom: 16px; padding: 7px 10px 8px 12px; }
+  .den-keepsake-name { font-size: 18px; }
+  .den-keepsake-mission { font-size: 14px; }
 }
 @media (max-height: 520px) {
   .menu-panel { padding: 14px 20px 12px; gap: 6px; }

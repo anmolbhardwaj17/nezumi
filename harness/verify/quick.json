@@ -529,6 +529,10 @@
     { "path": "src/meta/", "scenarios": ["core_next", "results_next", "results_next_m01", "den_hub_flow", "den_shop_wardrobe", "den_cook", "den_cook_ch2", "den_wardrobe_ch2", "den_denki_workshop", "den_hub_ch3"] },
     { "path": "src/hub/wardrobeNudge.ts", "scenarios": ["den_wardrobe_hint", "den_shop_wardrobe"] },
     { "path": "src/hub/denAftermath.ts", "scenarios": ["den_hub_ch5"] },
+    { "path": "src/hub/keepsakeShelf.ts", "scenarios": ["den_keepsake_shelf"] },
+    { "path": "src/hub/keepsakeShapes.ts", "scenarios": ["den_keepsake_shelf"] },
+    { "path": "src/meta/keepsakes.ts", "scenarios": ["den_keepsake_shelf"] },
+    { "path": "src/ui/den/keepsakeTag.ts", "scenarios": ["den_keepsake_shelf"] },
     { "path": "src/hub/clan.ts", "scenarios": ["den_hub_flow", "den_hub_shots", "den_hub_ch4", "den_hub_ch5"] },
     { "path": "src/hub/", "scenarios": ["core_next", "den_hub_flow", "den_hub_shots", "den_shop_wardrobe", "den_wardrobe_hint", "results_next", "den_hub_ch3", "den_hub_ch4", "den_hub_ch5", "den_denki_workshop"] },
 

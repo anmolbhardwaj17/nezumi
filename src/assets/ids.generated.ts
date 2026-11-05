@@ -3323,6 +3323,10 @@ export const Voice_IDS = [
   'vo_bark_yakuza_guard_suspicious',
   'vo_bark_yakuza_guard_taifuu',
   'vo_bark_yakuza_guard_ue',
+  'vo_rank_courier_2',
+  'vo_rank_courier_3',
+  'vo_rank_made_rat_2',
+  'vo_rank_made_rat_3',
 ] as const;
 export type VoiceId = (typeof Voice_IDS)[number];
 

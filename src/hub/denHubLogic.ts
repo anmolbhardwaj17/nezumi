@@ -1,6 +1,7 @@
 import missionsJson from '../../harness/data/missions.json';
 import { CHAPTERS, chapterProgress } from '../data/chapters';
 import { nextMission, STORY_ORDER } from '../meta/progress';
+import { rankTitle } from '../meta/rewards';
 import { DEN_HUB } from '../world/regions/den/layout';
 import type { Grade, SaveData } from '../meta/save';
 
@@ -47,7 +48,8 @@ export function rankOf(save: Pick<SaveData, 'missions'> & { rank?: string }): { 
     best = Math.max(best, rankIndex(r));
   }
   const rank = RANKS[best] ?? RANKS[0];
-  return { id: rank.id, title: rank.title };
+  // P6-005: the title carries the step inside the rank (Courier II), from the missions done.
+  return { id: rank.id, title: rankTitle(rank.id, (id) => save.missions[id]?.completed === true) };
 }
 
 /**

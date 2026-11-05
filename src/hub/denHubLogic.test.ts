@@ -37,7 +37,7 @@ describe('den hub rules', () => {
     expect(rankOf(saveWith([])).title).toBe('Pup');
     expect(rankOf(saveWith(['M01', 'M02', 'M03'])).id).toBe('pup');
     expect(rankOf(saveWith(['M01', 'M02', 'M03', 'M04'])).title).toBe('Runner');
-    expect(rankOf(saveWith(['M04', 'M10'])).title).toBe('Courier');
+    expect(rankOf(saveWith(['M04', 'M10'])).title).toBe('Courier I');
     // An incomplete record never counts.
     const s = saveWith([]);
     s.missions['M04'] = { ...emptyMissionRecord(), plays: 2 };

@@ -103,11 +103,50 @@
     {"id": "fish_bone", "cost": 6, "chapter": 4, "after": "M31"},
     {"id": "miso_dab", "cost": 8, "chapter": 5, "after": "M41"}
   ],
+  "keepsakes_doc": "P6-005: one small 3D keepsake per core mission, in story order, on Haru's shelf by his nest (src/meta/keepsakes.ts, shapes in src/hub/keepsakeShapes.ts).",
+  "keepsakes": [
+    {"mission": "M01", "id": "tin_scrap", "name": "Scrap of roof tin"},
+    {"mission": "M02", "id": "fish_cake", "name": "Slice of fish cake"},
+    {"mission": "M04", "id": "first_slip", "name": "The first message slip"},
+    {"mission": "M05", "id": "grate_piece", "name": "Piece of gutter grate"},
+    {"mission": "M07", "id": "glue_corner", "name": "Corner of the glue trap"},
+    {"mission": "M09", "id": "coat_button", "name": "Long coat button"},
+    {"mission": "M10", "id": "sakazuki_thimble", "name": "The sakazuki thimble"},
+    {"mission": "M11", "id": "pachinko_ball", "name": "Steel pachinko ball"},
+    {"mission": "M16", "id": "bait_tray", "name": "Empty bait tray"},
+    {"mission": "M17", "id": "dobu_tooth", "name": "A Dobu-kai tooth"},
+    {"mission": "M18", "id": "thread_spool", "name": "Denki's first spool"},
+    {"mission": "M20", "id": "dragon_token", "name": "Golden Dragon token"},
+    {"mission": "M22", "id": "crow_shiny", "name": "A crow's shiny"},
+    {"mission": "M23", "id": "empty_capsule", "name": "The empty capsule"},
+    {"mission": "M24", "id": "fish_bone", "name": "The kitten's fish bone"},
+    {"mission": "M26", "id": "page_corner", "name": "Corner of Mori's page"},
+    {"mission": "M27", "id": "white_fur", "name": "Tuft of white fur"},
+    {"mission": "M28", "id": "bell_string", "name": "The kitten's bell string"},
+    {"mission": "M30", "id": "neon_chip", "name": "Piece of red neon"},
+    {"mission": "M31", "id": "lighter_wheel", "name": "Sentry's lighter wheel"},
+    {"mission": "M33", "id": "ledger_clip", "name": "Clip from Gonzo's ledger"},
+    {"mission": "M35", "id": "evidence_tag", "name": "An evidence tag"},
+    {"mission": "M38", "id": "bath_tile", "name": "Chipped bath tile"},
+    {"mission": "M40", "id": "gonzo_foil", "name": "Gonzo's foil"},
+    {"mission": "M41", "id": "siren_shard", "name": "Shard of siren glass"},
+    {"mission": "M43", "id": "cage_tag", "name": "Tetsu's cage tag"},
+    {"mission": "M44", "id": "cage_latch", "name": "A bent cage latch"},
+    {"mission": "M46", "id": "rope_knot", "name": "Knot of boat rope"},
+    {"mission": "M49", "id": "red_collar", "name": "Shred of red collar"},
+    {"mission": "M50", "id": "haori_corner", "name": "Corner of Tetsu's haori"}
+  ],
   "ranks": [
     {"id": "pup", "name": "Pup", "from": "M01"},
     {"id": "runner", "name": "Runner", "from": "M04", "line": "Runner. Good. Now the gutter knows your feet."},
-    {"id": "courier", "name": "Courier", "from": "M10", "line": "Courier. What you carry now, you carry for all of us."},
-    {"id": "made_rat", "name": "Made Rat", "from": "M30", "line": "Made Rat. Nobody gave you this. You chewed it out yourself."},
+    {"id": "courier", "name": "Courier", "first": "Courier I", "from": "M10", "line": "Courier. What you carry now, you carry for all of us.", "steps": [
+      {"id": "courier_2", "name": "Courier II", "from": "M17", "line": "Courier, second step. Brown rats on your tail, and the paper still got there.", "voice": "vo_rank_courier_2"},
+      {"id": "courier_3", "name": "Courier III", "from": "M26", "line": "Courier, third step. An inspector's own locker. At your age I would not have dared.", "voice": "vo_rank_courier_3"}
+    ]},
+    {"id": "made_rat", "name": "Made Rat", "first": "Made Rat I", "from": "M30", "line": "Made Rat. Nobody gave you this. You chewed it out yourself.", "steps": [
+      {"id": "made_rat_2", "name": "Made Rat II", "from": "M35", "line": "Made Rat, second step. Twelve capsules out of a police station. The clan sleeps easier tonight.", "voice": "vo_rank_made_rat_2"},
+      {"id": "made_rat_3", "name": "Made Rat III", "from": "M43", "line": "Made Rat, third step. You came into the cold for an old rat. Do not stop now.", "voice": "vo_rank_made_rat_3"}
+    ]},
     {"id": "wakagashira", "name": "Wakagashira", "from": "M50", "line": "Wakagashira. They will walk behind you now. Do not walk too fast."}
   ]
 }

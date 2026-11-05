@@ -254,7 +254,8 @@ A 30 to 60 second stovetop minigame played on a bottle-cap stove in the den kitc
 - **Shop** (Obaa Miso's stall in the den) sells cosmetics and some ingredients. **Denki's workshop** builds gadgets (unlocked by story) and gadget upgrades (bought with cheese + parts found in missions).
   As built (P3-018): a Workshop spot at Denki's bench in the den hub (once a gadget is owned or a part found) opens a page with the cheese, the parts held, Denki's line, the owned gadgets (icon and help) and, per gadget, its numbers, its upgrades and the gadget slot. The Thread-Line's Long line (hook range 3 m to 4 m) costs 30 cheese plus M18's spring, LED bead and wire coil (missions.json `reward.parts`).
 - **Cosmetics** are visible on the rat in gameplay and cutscenes: sunglasses, gold chain, cigarette (unlit, flavor only), fedora, bandana, haori jacket, eye patch, scarf, and more. Slots: eyes, neck, mouth, head, body. See `items.json`.
-- **Rank**: story rank title shown in the den (Pup -> Runner -> Courier -> Made Rat -> Wakagashira).
+- **Rank**: story rank title shown in the den (Pup -> Runner -> Courier -> Made Rat -> Wakagashira). P6-005: Courier and Made Rat have three steps each (Courier I at M10, II at M17, III at M26; Made Rat I at M30, II at M35, III at M43), each with a line from Tetsu on the results rank card.
+- **Keepsakes (P6-005)**: each finished core mission puts one small 3D keepsake on the shelf by Haru's nest. Walking up shows its name, the mission and the best grade. The shelf is also a mission select point. It stands through the raid.
 
 ## Missions
 

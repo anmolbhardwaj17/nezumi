@@ -2054,3 +2054,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-06 01:15 [P7-158] added: Results polish: start reveal after card fade, portrait layout
 - 2026-11-06 01:44 [P6-053] done: Cause: P6-003 Haru near_miss bark, cut by the cook's back_to_work bark, restarted the wait for M02_200 and sat on the 3 s edge; not P6-052. back_to_work no longer cuts another speaker's bark; the 3 s limit is unchanged. Self-check: flakecheck beat_overlap 3/3 at 2.25-2.28 s, --mission M02 ok, quick OK 0 console errors, tests green.
 - 2026-11-06 01:44 [P6-017] start (attempt 1): M43 Kujo Facility
+- 2026-11-06 03:47 [P6-005] start (attempt 1): Feel: den keepsake shelf, rank steps between M10 and M30, cheese sink for decor later

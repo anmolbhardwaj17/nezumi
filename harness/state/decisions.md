@@ -2258,3 +2258,11 @@ While a hold on a wheel runs, the player draws the body at the clip's turn spot 
 - Decision: a steel lip (a mission prop) along the table's north and east edges. Why: the strip by the cage is 20 cm wide and a hop's run carried the rat off it 1 run in 6.
 - Decision: KUJOLAB is retired; kujo_look_music runs on M43 with its staff taken out.
 
+## 2026-11-06 P6-005 keepsakes survive the raid, the shelf is a hub overlay
+Haru's keepsake shelf stands untouched in the raided den (M41 until the ending): it is his corner, and the raid's dressing keeps to the sprayers' lanes and Miso's bowls. The shelf is dynamic like `denAftermath`: built at the hub's load, never in the den's build, so no rebake, no light, and missions and the past never show it. Slot = story index, so a keepsake never moves.
+Why: the den has a bake and the brief forbids new lights; a save driven prop in the build would change the bake hash per progress.
+
+## 2026-11-06 P6-005 rank steps are derived, not saved
+`save.rank` stays the rank id; the title (Courier II) comes from the missions done (`rankTitle`). A step's first completion reports `rankUp: 'courier_2'` for the results card. Made Rat III is M43, not Chapter 5's exact middle (M44): Tetsu is in his cage at M43 and speaks to Haru, by M44 he is gone to the boat. Old saves need no migration: they show the right title and just skip the card.
+Why: no save version bump, and Tetsu must be present to say his line.
+

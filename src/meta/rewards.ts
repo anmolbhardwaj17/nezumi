@@ -76,12 +76,48 @@ export function unlockName(id: string): string {
   return id;
 }
 
-/** P2-021: the display name of a rank (items.json `ranks`), or the id when it is unknown. */
-export function rankName(id: string): string {
-  return (itemsJson.ranks as Array<{ id: string; name: string }>).find((r) => r.id === id)?.name ?? id;
+/** P6-005: a step inside a rank (Courier II): the core mission that gives it, and Tetsu's line for the results card. */
+export interface RankStep {
+  id: string;
+  name: string;
+  from: string;
+  line: string;
+  voice: string;
+}
+interface RawRank {
+  id: string;
+  name: string;
+  /** The title of the rank's first step, when it has steps (Courier I). */
+  first?: string;
+  line?: string;
+  steps?: RankStep[];
+}
+const RANKS = itemsJson.ranks as RawRank[];
+
+/** P6-005: the steps of a rank after its first, lowest first (none for Pup, Runner and Wakagashira). */
+export const rankSteps = (rankId: string): readonly RankStep[] => RANKS.find((r) => r.id === rankId)?.steps ?? [];
+
+/** P6-005: the step a mission's first completion gives while Haru holds `rankId`, or null. */
+export const rankStepAt = (rankId: string, missionId: string): RankStep | null => rankSteps(rankId).find((s) => s.from === missionId) ?? null;
+
+/** P6-005: the rank's title by the missions done: its highest step reached, else its first (Courier I). */
+export function rankTitle(rankId: string, done: (missionId: string) => boolean): string {
+  const r = RANKS.find((x) => x.id === rankId);
+  if (!r) return rankId;
+  const reached = (r.steps ?? []).filter((s) => done(s.from));
+  return reached[reached.length - 1]?.name ?? r.first ?? r.name;
 }
 
-/** P6-004: what Tetsu says when Haru reaches a rank (items.json `ranks`), for the results card. */
+/** P2-021: the display name of a rank or a rank step (items.json `ranks`), or the id when it is unknown. */
+export function rankName(id: string): string {
+  const r = RANKS.find((x) => x.id === id);
+  if (r) return r.first ?? r.name;
+  return RANKS.flatMap((x) => x.steps ?? []).find((s) => s.id === id)?.name ?? id;
+}
+
+/** P6-004: what Tetsu says when Haru reaches a rank or a rank step (P6-005), for the results card. */
 export function rankLine(id: string): string | null {
-  return (itemsJson.ranks as Array<{ id: string; line?: string }>).find((r) => r.id === id)?.line ?? null;
+  const r = RANKS.find((x) => x.id === id);
+  if (r) return r.line ?? null;
+  return RANKS.flatMap((x) => x.steps ?? []).find((s) => s.id === id)?.line ?? null;
 }

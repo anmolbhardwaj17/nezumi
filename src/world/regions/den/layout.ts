@@ -119,6 +119,31 @@ export const NESTS = {
     { x: 2.7 + EAST, z: 0.7 },
   ],
 } as const;
+/**
+ * P6-005: Haru's keepsake shelf, on the west wall beside his nest: a low stand of two tiers (old wooden rulers on bottle caps
+ * and matchboxes), one slot per core mission. The hub lays it (`src/hub/keepsakeShelf.ts`): dynamic, never in the den's build
+ * or bake, so missions and the past never show it. Slots run from the nest end north, zigzag front and back, so the place
+ * along the shelf picks exactly one keepsake.
+ */
+export const KEEPSAKE_SHELF = {
+  /** The nest end and the far end (z). */
+  zNest: 1.42,
+  zFar: 0.3,
+  slots: 30,
+  front: { x0: DEN.x0 + 0.105, x1: DEN.x0 + 0.205, top: 0.055 },
+  back: { x0: DEN.x0 + 0.005, x1: DEN.x0 + 0.105, top: 0.125 },
+  /** The plank's thickness. */
+  plank: 0.012,
+} as const;
+
+/** P6-005: where a slot's keepsake stands: on its tier's board, its centre (x, z), and the tier. */
+export function keepsakeSlot(slot: number): { x: number; y: number; z: number; tier: 'front' | 'back' } {
+  const S = KEEPSAKE_SHELF;
+  const tier = slot % 2 === 0 ? 'front' : 'back';
+  const t = S[tier];
+  return { x: (t.x0 + t.x1) / 2, y: t.top, z: S.zNest + ((slot + 0.5) / S.slots) * (S.zFar - S.zNest), tier };
+}
+
 /** The sleepers of M01: belly height on the nest, nest angle and fur (three pups, three furs). */
 export const DEN_PUPS = [
   { id: 'pup1', yaw: 0.8, fur: 0xa8967f, belly: 0xc9b8a2 },
@@ -312,6 +337,8 @@ function hubAnchors(): Record<string, Anchor> {
     // Talk spots: a step in front of Miso and of Tetsu's mat, facing them (shots and the hub scenarios).
     hub_at_miso: A(h.miso.x + 0.4 * Math.sin(h.miso.yaw), 0, h.miso.z + 0.4 * Math.cos(h.miso.yaw), h.miso.yaw + Math.PI),
     hub_at_tetsu: A(h.tetsu.x, 0, h.tetsu.z - 0.42, 0),
+    // P6-005: a step off the keepsake shelf's middle, facing it (the shelf's scenario and shots).
+    hub_at_shelf: A(KEEPSAKE_SHELF.front.x1 + 0.42, 0, (KEEPSAKE_SHELF.zNest + KEEPSAKE_SHELF.zFar) / 2, -HALF_PI),
     // P5-009: 0.9 m from a den scene's guest, a little to one side of where it faces, facing it: the follow camera behind
     // Haru sees the guest past him (den_hub_ch4 shots).
     hub_at_kobu: facing(h.kobu, 0.4),

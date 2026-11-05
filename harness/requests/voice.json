@@ -20735,6 +20735,38 @@
       "direction": "step tip after two catches, dry, off screen",
       "mission": "M43",
       "updated": "2026-11-05T20:40:08.646Z"
+    },
+    {
+      "id": "vo_rank_courier_2",
+      "speaker": "tetsu",
+      "text": "Courier, second step. Brown rats on your tail, and the paper still got there.",
+      "direction": "proud, dry",
+      "mission": "M17",
+      "updated": "2026-11-05T22:23:00.458Z"
+    },
+    {
+      "id": "vo_rank_courier_3",
+      "speaker": "tetsu",
+      "text": "Courier, third step. An inspector's own locker. At your age I would not have dared.",
+      "direction": "amused, slow",
+      "mission": "M26",
+      "updated": "2026-11-05T22:23:00.494Z"
+    },
+    {
+      "id": "vo_rank_made_rat_2",
+      "speaker": "tetsu",
+      "text": "Made Rat, second step. Twelve capsules out of a police station. The clan sleeps easier tonight.",
+      "direction": "tired, warm",
+      "mission": "M35",
+      "updated": "2026-11-05T22:23:00.529Z"
+    },
+    {
+      "id": "vo_rank_made_rat_3",
+      "speaker": "tetsu",
+      "text": "Made Rat, third step. You came into the cold for an old rat. Do not stop now.",
+      "direction": "weak, through cage bars, warm",
+      "mission": "M43",
+      "updated": "2026-11-05T22:23:00.564Z"
     }
   ]
 }

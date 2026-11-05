@@ -11,7 +11,10 @@ import { createStovePicker, type StovePicker } from '../ui/den/stovePicker';
 import { applyCook, buffText, newTips, stoveDishes } from '../meta/kitchen';
 import type { Grade } from '../meta/save';
 import { dishById, ingredientName } from '../systems/cooking/recipe';
-import { DEN_ANCHORS, STOVE, WARDROBE } from '../world/regions/den/layout';
+import { DEN_ANCHORS, KEEPSAKE_SHELF, keepsakeSlot, STOVE, WARDROBE } from '../world/regions/den/layout';
+import { KEEPSAKE_REACH, keepsakeAt, keepsakeRecord, shelfKeepsakes, type ShelfKeepsake } from '../meta/keepsakes';
+import { createKeepsakeTag, type KeepsakeTag } from '../ui/den/keepsakeTag';
+import { buildKeepsakeShelf, type KeepsakeShelf } from './keepsakeShelf';
 import { buy, shopCosmetics, shopIngredients, equip, wardrobeSlots, type WardrobeSlot } from '../meta/shop';
 import { createShopPage, type ShopPage } from '../ui/den/shopPage';
 import { createWardrobePage, type WardrobePage } from '../ui/den/wardrobePage';
@@ -104,6 +107,13 @@ const WARDROBE_RADIUS = 0.3;
 /** P3-018: Denki's workshop: in front of his bench in the east room (den anchor `denki_bench`, facing the bench). */
 export const WORKSHOP_SPOT: Vec3Tuple = anchorSpot('denki_bench');
 const WORKSHOP_RADIUS = 0.3;
+/**
+ * P6-005: the shelf's Mission select prompt sits this far off the shelf's front, slid along it with Haru (`stepShelf`), and
+ * this high (under `INTERACT.heightReach`), so its pill stands on the wall over the top tier, never on the keepsakes.
+ */
+const SHELF_SPOT_OFF = 0.06;
+const SHELF_SPOT_Y = 0.19;
+const SHELF_RADIUS = 0.3;
 /** P3-018: Denki's line over the workshop (CH2.json; shown until every upgrade of the gadgets Haru owns is built). */
 const DENKI_WORKSHOP_LINE = 'CH2_den_denki';
 
@@ -156,6 +166,12 @@ export class DenHub {
   /** P6-010: how the den looks on this visit (raided, Tetsu home, Ginko's haori) and the raid dressing's debug view. */
   private look: DenLook = { raided: false, tetsuHome: true, ginkoHaori: false };
   private aftermath: (() => Record<string, unknown>) | null = null;
+  /** P6-005: the keepsake shelf by Haru's nest, what is on it this visit, the one Haru stands at, and the prompt's spot. */
+  private shelf: KeepsakeShelf | null = null;
+  private shelfShown: ShelfKeepsake[] = [];
+  private shelfAt: ShelfKeepsake | null = null;
+  private readonly shelfSpot: Vec3Tuple = [KEEPSAKE_SHELF.front.x1 + SHELF_SPOT_OFF, SHELF_SPOT_Y, KEEPSAKE_SHELF.zNest];
+  readonly keepsakeTag: KeepsakeTag;
   private readonly ginkoLines = new Map<string, string | null>();
   /** P4-017: Ginko's card text per job from its chapter file's `briefings` (CH3.json), loaded with her line. */
   private readonly briefCards = new Map<string, ChapterBriefing | null>();
@@ -206,6 +222,7 @@ export class DenHub {
       onClose: () => this.closeCard(),
     });
     this.hud = createDenHud(host.hudRoot, host.imageUrl);
+    this.keepsakeTag = createKeepsakeTag(host.hudRoot);
     this.picker = createStovePicker(host.uiRoot, {
       input: host.input,
       portraitUrl: () => host.portraitUrl('miso'),
@@ -319,6 +336,9 @@ export class DenHub {
     for (const r of this.removers.splice(0)) r();
     for (const c of this.clan.splice(0)) c.dispose();
     for (const g of this.guests.splice(0)) g.member.dispose();
+    this.shelf = null;
+    this.shelfAt = null;
+    this.keepsakeTag.update(null);
     this.hud.setVisible(false);
     this.active = false;
   }
@@ -330,12 +350,27 @@ export class DenHub {
     const feet = this.host.playerFeet();
     for (const c of this.clan) c.step(dt, feet);
     for (const g of this.guests) g.member.step(dt, feet);
+    this.stepShelf(feet);
     const cam = this.talkCam;
     if (cam?.kind === 'line') {
       if (this.host.dialogue.active) cam.started = true;
       const moved = feet ? Math.hypot(feet[0] - cam.from[0], feet[2] - cam.from[2]) : 0;
       if ((cam.started && !this.host.dialogue.active) || moved > TALK_CAM_LEAVE || this.host.now() - cam.t > TALK_CAM_MAX_SEC) this.releaseCamera();
     }
+  }
+
+  /**
+   * P6-005: the Mission select prompt's spot follows Haru along the shelf, and the keepsake he stands at gets the ring and
+   * the label (its name, its mission, the best grade). A menu or a spoken line takes the label away, never the shelf's state.
+   */
+  private stepShelf(feet: Vec3Tuple | null): void {
+    if (!this.shelf || !feet) return;
+    const S = KEEPSAKE_SHELF;
+    this.shelfSpot[2] = Math.min(S.zNest, Math.max(S.zFar, feet[2]));
+    const near = feet[1] < 0.2 && feet[0] - S.front.x1 < KEEPSAKE_REACH.front && !this.cardVisible && !this.host.dialogue.active;
+    const k = near ? keepsakeAt(this.shelfShown, feet[2], (slot) => keepsakeSlot(slot).z, this.shelfAt?.slot ?? null) : null;
+    if (k?.slot !== this.shelfAt?.slot) this.shelf.focus(k ? k.slot : null);
+    this.shelfAt = k;
   }
 
   /**
@@ -365,12 +400,19 @@ export class DenHub {
   frame(hudOn: boolean): void {
     const on = this.active && hudOn;
     this.hud.setVisible(on);
+    this.frameShelf(on);
     if (!on) return;
     const s = this.host.save.get();
     const b = this.briefing();
     const nudge = this.wardrobeNudge();
     const hint = nudge ? nudge.text : b.id ? (b.built ? 'Talk to Ginko for your next job' : 'Next job coming soon') : null;
     this.hud.update({ rank: rankOf(s).title, cheese: s.cheese, hint });
+  }
+
+  /** Per frame: the shelf's label, while the HUD shows. */
+  private frameShelf(on: boolean): void {
+    const k = on ? this.shelfAt : null;
+    this.keepsakeTag.update(k ? { name: k.name, mission: keepsakeRecord(k).title, grade: keepsakeRecord(k).grade } : null);
   }
 
   /**
@@ -418,6 +460,13 @@ export class DenHub {
     this.card.show();
   }
 
+  /** P6-005: Mission select from the keepsake shelf (no talk camera: Ginko is not there). */
+  openSelect(): void {
+    if (!this.active || this.card.visible) return;
+    this.host.setCardOpen(true);
+    this.card.showSelect();
+  }
+
   briefing(): Briefing {
     return briefingFor(this.host.save.get(), (id) => ({ ...this.host.mission(id), ginkoLine: this.ginkoLines.get(id) ?? null, card: this.briefCards.get(id) ?? null }));
   }
@@ -433,6 +482,8 @@ export class DenHub {
       // P6-010: the den's look by progress and the raid dressing (null when the den is not raided).
       look: { ...this.look, ginkoBody: this.clan.find((c) => c.spec.id === 'ginko')?.model.cosmeticIn('body')?.object.name ?? null },
       aftermath: this.aftermath ? this.aftermath() : null,
+      // P6-005: the shelf: what stands on it, the one Haru is at, the label on screen.
+      shelf: { spot: this.shelfSpot, radius: SHELF_RADIUS, keepsakes: this.shelfShown.map((k) => ({ id: k.id, mission: k.mission, name: k.name, grade: k.grade, slot: k.slot, pos: keepsakeSlot(k.slot) })), at: this.shelfAt?.id ?? null, tag: this.keepsakeTag.describe(), mesh: this.shelf?.describe() ?? null },
       next: b,
       finished: finishedMissions(s, (id) => this.host.mission(id).built).map((m) => m.id),
       select: missionSelectChapters(s, (id) => this.host.mission(id).built).map((c) => ({ n: c.n, done: c.done, total: c.total, missions: c.missions.map((m) => m.id) })),
@@ -502,6 +553,24 @@ export class DenHub {
       this.removers.push(this.host.addObject(dressing.object), skipInReflections(dressing.object), () => dressing.dispose());
       this.aftermath = dressing.describe;
     }
+    // P6-005: Haru's keepsake shelf by his nest, also the mission select point. It stands untouched through the raid (decisions.md).
+    this.shelfShown = shelfKeepsakes(save);
+    const shelf = buildKeepsakeShelf(this.shelfShown);
+    this.shelf = shelf;
+    this.removers.push(this.host.addObject(shelf.object), skipInReflections(shelf.object), () => shelf.dispose(), this.host.addColliders(shelf.colliders, 'hub_shelf'));
+    this.removers.push(
+      this.host.addInteractable({
+        id: 'hub_shelf',
+        kind: 'generic',
+        pos: this.shelfSpot,
+        radius: SHELF_RADIUS,
+        prompt: 'Mission select',
+        anyFacing: true,
+        weak: true,
+        enabled: () => this.active && !this.cardVisible && this.cooking === null && !this.host.dialogue.active && this.shelfShown.length > 0,
+        use: () => this.openSelect(),
+      }),
+    );
     for (const c of this.clan) {
       this.removers.push(this.host.addObject(c.object));
       // Not in the planar puddle reflections: three rats drawn again per puddle broke the High budget (1.40 M triangles).
