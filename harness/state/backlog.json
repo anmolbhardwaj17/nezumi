@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-05T11:14:55.359Z",
+  "updated": "2026-11-05T11:53:33.265Z",
   "phases": [
     {
       "id": "P0",
@@ -16474,7 +16474,9 @@
       "kind": "feature",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "Use the reworked gnaw system from P6-051 (plain prompts, per-material chew, rescue beat) for cage locks and prisoners."
+      ],
       "created": "2026-11-05T02:38:08.125Z",
       "order": 170
     },
@@ -16567,7 +16569,9 @@
       "kind": "feature",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "Use the reworked gnaw system from P6-051 (plain prompts, per-material chew, rescue beat) for cage locks and prisoners."
+      ],
       "created": "2026-11-05T02:38:08.125Z",
       "order": 200
     },
@@ -17304,6 +17308,21 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-05T10:54:18.405Z"
+    },
+    {
+      "id": "P6-051",
+      "phase": "P6",
+      "title": "Gnaw rework: say what it does, animate by target, make rescues feel like helping",
+      "desc": "Anmol 2026-11-05: 'when u ask me to go gnaw in old mission to save one rat, that style feels fake at that situation... i dont even know what gnaw even means and how it should be either same or different for different things... animation wise it didnt feel like i was helping'. Audit every gnaw interaction (grep gnaw in src/missions/defs M07, M11, M26, M30, M35 and the systems; dialogue M07, M11, M26, M29, M30, M35, M39, M44, M49, CH3, CH5) and list them in a table: target, mission, what it frees or opens, current prompt, animation. Then: 1) Prompts say the result in plain words, not 'Gnaw': for example 'Chew through the rope', 'Bite the wire', 'Free Kobu', with the key; a first-time hint or Ginko line explains it once. 2) The action matches the target: a gnaw set per material (rope or string: tugging bites with head shakes and fibres flying; wire or plastic: side-on molar grinding with sparks or chips and shorter bites; wood or cardboard: chips and splinters), the rat's body lines up to the target (front paws holding it, head angled), not a generic loop at a distance. 3) Rescues read as helping: the trapped rat reacts during the chew (struggles, looks at Haru, a squeak or line), the binding visibly weakens in steps (fraying, a gap opening), and the release is a clear beat (the binding snaps, the rat slips out, a short thanks or nuzzle, camera holds a moment). 4) Hold-to-chew with a progress ring that shows the binding's state; letting go keeps progress. Keep it one shared system so later Chapter 5 cages (M43, M44 prisoners, the cage lock string) use it. Accept: the audit table in the summary and in docs; vitest for the per-material table and prompt text; scenario gnaw_lab with rope, wire and cardboard targets and a trapped rat: frame sheets every 0.1 s of each chew and the release (Read them; the verifier judges 'it looks like helping'); --mission for each mission that uses a rescue gnaw (M07 at least) passes; typecheck, test, quick green. Playtest note for Anmol at the end.",
+      "accept": [],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "mentor",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-05T11:53:26.318Z"
     }
   ]
 }

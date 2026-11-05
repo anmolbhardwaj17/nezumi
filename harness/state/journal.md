@@ -2017,3 +2017,6 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-05 16:24 [P7-151] added: Out-of-reach give-up for every guard
 - 2026-11-05 16:24 [P6-015] start (attempt 1): Region kujo_facility part 1: the vent route, the lab, the gas chamber and the cage room (M43)
 - 2026-11-05 16:44 [P6-047] done: Real sight line: raid_kit_1 now faces east (rat in cone 79/280 to 4/280 samples, meter 0.27 to 0.005); opt-in raid-only out-of-reach give-up (6 s, then 8 s no sight gain); bot recovery; Kobu gas line once per region. Verifier PASS on 9121916d: 4431 tests, quick OK 0 console errors, flakecheck M41 and 5 M41/raid scenarios 3/3 (builder 5/5), shots read, M16 M09 M38 ok.
+- 2026-11-05 17:21 mentor message mmw3hjg2o handled: No mission yet: the builder is making the Kujo facility region, part 1 (P6-015), the place M43 happens. The screenshots are its route and camera checks. M43 itself is P6-017.
+- 2026-11-05 17:23 [P6-051] added: Gnaw rework: say what it does, animate by target, make rescues feel like helping
+- 2026-11-05 17:23 mentor message mmw3hlb63 handled: Good catch. Added P6-051 at priority 1: gnaw prompts will say what they do (Chew through the rope, Free Kobu), the chew changes by material, the binding frays in steps, the trapped rat reacts, and the release is a clear moment. It goes before the M44 cage missions.
