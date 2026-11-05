@@ -324,6 +324,31 @@
       "id": "tip_ch4_10",
       "chapter": 4,
       "text": "The magnet charm pulls small metal things to you, but it clinks. Not while swimming."
+    },
+    {
+      "id": "tip_ch5_01",
+      "chapter": 5,
+      "text": "Hazmat hoods hear almost nothing, but their eyes are sharp. Their filter breath tells you where they stand."
+    },
+    {
+      "id": "tip_ch5_02",
+      "chapter": 5,
+      "text": "The gas chamber runs on a clock: red lamp, hiss, fog. Sprint across in the clear."
+    },
+    {
+      "id": "tip_ch5_03",
+      "chapter": 5,
+      "text": "A squeak calls your followers. Sneak, and they sit still."
+    },
+    {
+      "id": "tip_ch5_04",
+      "chapter": 5,
+      "text": "In a gust, hide behind a crate. Sneak on a ledge and the wind cannot throw you."
+    },
+    {
+      "id": "tip_ch5_05",
+      "chapter": 5,
+      "text": "A bulky scroll cannot squeeze. Lay it down, then pick it up when the way is clear."
     }
   ]
 }

@@ -1972,3 +1972,5 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-05 08:08 [P6-040] deps now: P6-039, P6-004
 - 2026-11-05 08:08 order set: P6-007, P6-008, P6-009, P6-010, P6-011, P6-001, P6-002, P6-003, P6-004, P6-012, P6-013, P6-014, P6-015, P6-016, P6-017, P6-018, P6-019, P6-020, P6-021, P6-022, P6-023, P6-024, P6-025, P6-026, P6-027, P6-028, P6-029, P6-030, P6-031, P6-032, P6-033, P6-034, P6-035, P6-036, P6-037, P6-038, P6-039, P6-040
 - 2026-11-05 08:08 phase P6 planned
+- 2026-11-05 08:09 [P6-007] start (attempt 1): Chapter 5 core dialogue part 1: M41, M43, M44, the CH5 den lines and barks
+- 2026-11-05 08:09 [P6-011] start (attempt 1): Raid state: the den, the kitchen and the arcade under the raid

@@ -10,7 +10,6 @@
     "CH5_den_miso_1": "event:den_miso_ch5_1",
     "CH5_den_miso_2": "event:den_miso_ch5_2",
     "CH5_den_denki": "event:den_denki_ch5",
-    "CH5_den_tetsu": "event:den_tetsu_ch5",
     "CH5_den_kobu": "event:den_kobu_ch5",
     "CH5_den_haru": "event:den_haru_ch5"
   },
@@ -20,7 +19,7 @@
         {
           "id": "CH5_010",
           "speaker": "ginko",
-          "text": "Mori and Kujo have the arcade. They have Tetsu. We have each other.",
+          "text": "Sirens at the noren. Kujo trucks at the door. It has begun.",
           "emotion": "tense",
           "trigger": "event:ch5_intro",
           "voice": "vo_CH5_010",
@@ -28,33 +27,42 @@
         },
         {
           "id": "CH5_020",
-          "speaker": "miso",
-          "text": "Out the back. Pups first. Quickly, quickly!",
-          "emotion": "dry",
+          "speaker": "haru",
+          "text": "Who is coming?",
+          "emotion": "tense",
           "trigger": "event:ch5_intro",
           "voice": "vo_CH5_020",
-          "note": "raspy, loud"
+          "note": "quiet"
+        },
+        {
+          "id": "CH5_030",
+          "speaker": "ginko",
+          "text": "Everyone with a badge, and everyone with a tank of gas.",
+          "emotion": "dry",
+          "trigger": "event:ch5_intro",
+          "voice": "vo_CH5_030",
+          "note": "deadpan"
         }
       ]
     },
     "CH5_between1": {
       "lines": [
         {
-          "id": "CH5_030",
+          "id": "CH5_040",
           "speaker": "ginko",
-          "text": "The facility is open and the cages are empty. Now the harbor.",
+          "text": "The cages are open. Eight rats are free. Now the harbor.",
           "emotion": "dry",
           "trigger": "event:ch5_between_facility",
-          "voice": "vo_CH5_030",
+          "voice": "vo_CH5_040",
           "note": "calm"
         },
         {
-          "id": "CH5_040",
+          "id": "CH5_050",
           "speaker": "haru",
           "text": "The blue boat. Tetsu is on it.",
           "emotion": "tense",
           "trigger": "event:ch5_between_facility",
-          "voice": "vo_CH5_040",
+          "voice": "vo_CH5_050",
           "note": "quiet"
         }
       ]
@@ -62,122 +70,111 @@
     "CH5_between2": {
       "lines": [
         {
-          "id": "CH5_050",
+          "id": "CH5_060",
           "speaker": "denki",
-          "text": "Typhoon landfall in two hours! Isn't weather exciting!",
+          "text": "Typhoon landfall in two hours! Is weather not exciting?",
           "emotion": "excited",
           "trigger": "event:ch5_between_typhoon",
-          "voice": "vo_CH5_050",
-          "note": "very fast"
+          "voice": "vo_CH5_060",
+          "note": "very fast",
+          "offscreen": "radio"
         },
         {
-          "id": "CH5_060",
+          "id": "CH5_070",
           "speaker": "ginko",
-          "text": "Everything is decided on the Kurosawa roof.",
-          "emotion": "somber",
+          "text": "Tetsu has gone to the Kurosawa roof alone. Everything is decided there.",
+          "emotion": "tense",
           "trigger": "event:ch5_between_typhoon",
-          "voice": "vo_CH5_060",
-          "note": "low"
+          "voice": "vo_CH5_070",
+          "note": "low",
+          "offscreen": "handler"
         }
       ]
     },
     "CH5_outro": {
       "lines": [
         {
-          "id": "CH5_070",
+          "id": "CH5_080",
           "speaker": "tetsu",
           "text": "The water is calm now. Let it stay that way.",
-          "emotion": "warm",
-          "trigger": "event:ch5_outro",
-          "voice": "vo_CH5_070",
-          "note": "slow, gravelly"
-        },
-        {
-          "id": "CH5_080",
-          "speaker": "ginko",
-          "text": "Morning, Kurohama. Time to run.",
-          "emotion": "warm",
+          "emotion": "somber",
           "trigger": "event:ch5_outro",
           "voice": "vo_CH5_080",
-          "note": "calm"
+          "note": "slow, warm"
+        },
+        {
+          "id": "CH5_090",
+          "speaker": "ginko",
+          "text": "Morning, Kurohama. Time to run.",
+          "emotion": "happy",
+          "trigger": "event:ch5_outro",
+          "voice": "vo_CH5_090",
+          "note": "dry, a hint of a smile"
         }
       ]
     },
     "CH5_den_ginko_1": {
       "lines": [
         {
-          "id": "CH5_090",
+          "id": "CH5_100",
           "speaker": "ginko",
-          "text": "Kujo vans, Mori's men, the typhoon. Everything is stacked against us.",
-          "emotion": "dry",
+          "text": "Gas on the walls. The drain trap is gone. Tetsu's mat is empty.",
+          "emotion": "somber",
           "trigger": "event:den_ginko_ch5_1",
-          "voice": "vo_CH5_090",
-          "note": "flat"
+          "voice": "vo_CH5_100",
+          "note": "low, even"
         }
       ]
     },
     "CH5_den_ginko_2": {
       "lines": [
         {
-          "id": "CH5_100",
+          "id": "CH5_110",
           "speaker": "ginko",
           "text": "I do not want to be oyabun. I want Tetsu back.",
           "emotion": "somber",
           "trigger": "event:den_ginko_ch5_2",
-          "voice": "vo_CH5_100",
-          "note": "quiet, rare honesty"
+          "voice": "vo_CH5_110",
+          "note": "quiet, tight"
         }
       ]
     },
     "CH5_den_miso_1": {
       "lines": [
         {
-          "id": "CH5_110",
+          "id": "CH5_120",
           "speaker": "miso",
-          "text": "Eat. Even in the end of the world, you eat.",
-          "emotion": "warm",
+          "text": "Half my bowls are broken. The soup is not. Eat.",
+          "emotion": "tense",
           "trigger": "event:den_miso_ch5_1",
-          "voice": "vo_CH5_110",
-          "note": "raspy, scolding"
+          "voice": "vo_CH5_120",
+          "note": "raspy, loud, tender"
         }
       ]
     },
     "CH5_den_miso_2": {
       "lines": [
         {
-          "id": "CH5_120",
+          "id": "CH5_130",
           "speaker": "miso",
           "text": "If Tetsu does not come back, I will bake him a cake and throw it at him.",
-          "emotion": "dry",
+          "emotion": "angry",
           "trigger": "event:den_miso_ch5_2",
-          "voice": "vo_CH5_120",
-          "note": "raspy, loud"
+          "voice": "vo_CH5_130",
+          "note": "raspy, loud, wet eyes"
         }
       ]
     },
     "CH5_den_denki": {
       "lines": [
         {
-          "id": "CH5_130",
+          "id": "CH5_140",
           "speaker": "denki",
           "text": "I built a wind meter! It broke! The wind was too strong! Great data!",
           "emotion": "excited",
           "trigger": "event:den_denki_ch5",
-          "voice": "vo_CH5_130",
-          "note": "very fast"
-        }
-      ]
-    },
-    "CH5_den_tetsu": {
-      "lines": [
-        {
-          "id": "CH5_140",
-          "speaker": "tetsu",
-          "text": "The sakazuki was never about rank, Haru. It was about who sits beside you.",
-          "emotion": "warm",
-          "trigger": "event:den_tetsu_ch5",
           "voice": "vo_CH5_140",
-          "note": "slow, gravelly"
+          "note": "very fast"
         }
       ]
     },
@@ -186,7 +183,7 @@
         {
           "id": "CH5_150",
           "speaker": "kobu",
-          "text": "Is it scary on the boat, Haru? Is Tetsu okay? Please bring him back.",
+          "text": "Is it scary on the boat, Haru? Please bring him back.",
           "emotion": "scared",
           "trigger": "event:den_kobu_ch5",
           "voice": "vo_CH5_150",
@@ -199,14 +196,167 @@
         {
           "id": "CH5_160",
           "speaker": "haru",
-          "text": "I came here to earn a cup. Now I am afraid to lose the people.",
+          "text": "I came for a cup. Now I only want the old man back.",
           "emotion": "somber",
           "trigger": "event:den_haru_ch5",
           "voice": "vo_CH5_160",
-          "note": "quiet"
+          "note": "quiet, alone at the mat"
         }
       ]
     }
   },
-  "barks": []
+  "cast": {
+    "ginko": "in person in the den and for the chapter scenes; briefings are her card text",
+    "miso": "in person in the den",
+    "denki": "in person in the den; radio for CH5_060",
+    "kobu": "in person in the den (a visit that gives him a line)",
+    "tetsu": "CH5_080 only, in person in the M50 den scene (he is absent from the raided den until then)",
+    "kujo_staff": "hazmat staff; barks only, muffled",
+    "dock_worker": "yellow raincoat dock staff; barks only"
+  },
+  "barks": [
+    {
+      "id": "CH5_bark_kujo_staff_suspicious",
+      "speaker": "kujo_staff",
+      "text": "Nan da?",
+      "romaji": "Nan da?",
+      "meaning": "What?",
+      "emotion": "suspicious",
+      "trigger": "ai:suspicious",
+      "voice": "vo_bark_kujo_staff_suspicious",
+      "note": "suspicious, muffled by a filter mask; Japanese only; kujo staff"
+    },
+    {
+      "id": "CH5_bark_kujo_staff_investigating",
+      "speaker": "kujo_staff",
+      "text": "Nanika iru.",
+      "romaji": "Nanika iru.",
+      "meaning": "Something is there.",
+      "emotion": "wary",
+      "trigger": "ai:investigating",
+      "voice": "vo_bark_kujo_staff_investigating",
+      "note": "wary, muffled by a filter mask; Japanese only; kujo staff"
+    },
+    {
+      "id": "CH5_bark_kujo_staff_alert",
+      "speaker": "kujo_staff",
+      "text": "Iru zo! Nezumi da!",
+      "romaji": "Iru zo! Nezumi da!",
+      "meaning": "It is here! A rat!",
+      "emotion": "shouting",
+      "trigger": "ai:alert",
+      "voice": "vo_bark_kujo_staff_alert",
+      "note": "shouting, muffled by a filter mask; Japanese only; kujo staff"
+    },
+    {
+      "id": "CH5_bark_kujo_staff_lost",
+      "speaker": "kujo_staff",
+      "text": "Doko da?",
+      "romaji": "Doko da?",
+      "meaning": "Where is it?",
+      "emotion": "puzzled",
+      "trigger": "ai:lost",
+      "voice": "vo_bark_kujo_staff_lost",
+      "note": "puzzled, muffled by a filter mask; Japanese only; kujo staff"
+    },
+    {
+      "id": "CH5_bark_kujo_staff_back_to_work",
+      "speaker": "kujo_staff",
+      "text": "Mondai nai. Tsuzukeru.",
+      "romaji": "Mondai nai. Tsuzukeru.",
+      "meaning": "No problem. Carry on.",
+      "emotion": "bored",
+      "trigger": "ai:back_to_work",
+      "voice": "vo_bark_kujo_staff_back_to_work",
+      "note": "bored, muffled by a filter mask; Japanese only; kujo staff"
+    },
+    {
+      "id": "CH5_bark_dock_worker_suspicious",
+      "speaker": "dock_worker",
+      "text": "Ima no oto wa?",
+      "romaji": "Ima no oto wa?",
+      "meaning": "What was that sound?",
+      "emotion": "suspicious",
+      "trigger": "ai:suspicious",
+      "voice": "vo_bark_dock_worker_suspicious",
+      "note": "suspicious, loud over the rain; Japanese only; dock worker"
+    },
+    {
+      "id": "CH5_bark_dock_worker_investigating",
+      "speaker": "dock_worker",
+      "text": "Dare ka iru no ka?",
+      "romaji": "Dare ka iru no ka?",
+      "meaning": "Is someone there?",
+      "emotion": "wary",
+      "trigger": "ai:investigating",
+      "voice": "vo_bark_dock_worker_investigating",
+      "note": "wary, loud over the rain; Japanese only; dock worker"
+    },
+    {
+      "id": "CH5_bark_dock_worker_alert",
+      "speaker": "dock_worker",
+      "text": "Nezumi da! Tsukamaero!",
+      "romaji": "Nezumi da! Tsukamaero!",
+      "meaning": "A rat! Catch it!",
+      "emotion": "shouting",
+      "trigger": "ai:alert",
+      "voice": "vo_bark_dock_worker_alert",
+      "note": "shouting, loud over the rain; Japanese only; dock worker"
+    },
+    {
+      "id": "CH5_bark_dock_worker_lost",
+      "speaker": "dock_worker",
+      "text": "Doko e itta?",
+      "romaji": "Doko e itta?",
+      "meaning": "Where did it go?",
+      "emotion": "puzzled",
+      "trigger": "ai:lost",
+      "voice": "vo_bark_dock_worker_lost",
+      "note": "puzzled, loud over the rain; Japanese only; dock worker"
+    },
+    {
+      "id": "CH5_bark_dock_worker_back_to_work",
+      "speaker": "dock_worker",
+      "text": "Shigoto ni modoru zo.",
+      "romaji": "Shigoto ni modoru zo.",
+      "meaning": "Back to work.",
+      "emotion": "bored",
+      "trigger": "ai:back_to_work",
+      "voice": "vo_bark_dock_worker_back_to_work",
+      "note": "bored, loud over the rain; Japanese only; dock worker"
+    }
+  ],
+  "briefings": {
+    "M41": {
+      "speaker": "ginko",
+      "title": "Sirens",
+      "text": "Mori and Kujo are searching the den with torches and gas. Carry Tetsu's oath scroll and keep Kobu close. The drain is shut. Take the kitchen pipe to the east exit."
+    },
+    "M43": {
+      "speaker": "ginko",
+      "title": "Kujo Facility",
+      "text": "Karasu counted the white vans for three nights. They all went to a grey facility by the harbor. Take the vent. Hazmat staff see well and hear poorly. Learn the gas clock."
+    },
+    "M44": {
+      "speaker": "ginko",
+      "title": "Cages",
+      "text": "Gnaw the three wires in the security office. The third one opens every cage. Then turn the sprinkler valve and lead everyone out. Clan and Dobu-kai alike."
+    },
+    "M46": {
+      "speaker": "ginko",
+      "title": "Typhoon Warning",
+      "text": "The typhoon is here. The blue boat loads at the pier. Stay behind crates when the gusts come. Climb the mooring rope, gnaw the cage locks and be off before it sails."
+    },
+    "M49": {
+      "speaker": "ginko",
+      "title": "White Cat, Red Neon",
+      "text": "Tetsu is on the Kurosawa roof and Shiro is with him. Draw the cat away from Tetsu. Watch for the crouch before every pounce. The neon sign may help us."
+    },
+    "M50": {
+      "speaker": "ginko",
+      "title": "Oath of the Gutter",
+      "text": "The storm is over. The city is washed clean. Carry the first message of a new era across the arcade and the rooftops. Take your time. Nobody is hunting you today."
+    }
+  },
+  "_events": "P6-007 rewrite. Den scenes (all in person at den anchors, Tetsu absent): ch5_intro, ch5_between_facility, ch5_between_typhoon, ch5_outro, den_ginko_ch5_1/2, den_miso_ch5_1/2, den_denki_ch5, den_kobu_ch5, den_haru_ch5 (Haru alone at the empty mat). The den_tetsu_ch5 scene is removed. Barks: ai:* states for kujo_staff and dock_worker (CH5_bark_<archetype>_<state>). briefings holds Ginko's card text for M41, M43, M44, M46, M49, M50."
 }

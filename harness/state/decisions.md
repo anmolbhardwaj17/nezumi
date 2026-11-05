@@ -2109,3 +2109,8 @@ While a hold on a wheel runs, the player draws the body at the clip's turn spot 
 - Decision: prisoner rats in M44 use a low detail level of the shared rig (at most 15k triangles and 2 draw calls each). Why: eight full rats (60k each) would break the 600k Medium budget.
 - Decision: the credits name Anmol as creator and director, list the characters, read music and sound credits from delivered assets, and list the open source libraries with their licenses. No AI tool line. Why: a safe default; credits.json is data and Anmol can change it with one edit.
 - Decision: the existing feel tasks P6-001 to P6-006 stay in P6. M50 depends on P6-006 (hidden cheese changes the M50 optional) and the ending depends on P6-004 (the results screen the ending shows).
+
+## 2026-11-05 P6-007 Chapter 5 core dialogue part 1 (content-writer)
+- Decision: Tetsu's cage is empty at cages:open in M44 (M44_070), and the Dobu-kai prisoners tell Haru he was wheeled out "to the blue boat" while he chewed (M44_120). Why: M43 now has Tetsu talk through the bars, so the old "taken at dusk" reveal no longer fits.
+- Decision: M43 Tetsu asks for the master switch (M43_260, M43_270); Karasu's vent briefing (M43_010 to 050) carries where the vans went. M41 Tetsu stays at M41_300; Miso pushes the pups out in the kitchen only (M41_180). The den after the raid has no Tetsu lines (den_tetsu_ch5 removed; den_haru_ch5 is Haru at the empty mat).
+- Decision: Chapter 5 loading tips (tip_ch5_01 to 05) were added to src/data/tips.json, and Ginko's briefing cards live in CH5.json `briefings`. Why: that is where CH4 keeps them.

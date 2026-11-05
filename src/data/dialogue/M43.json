@@ -5,7 +5,9 @@
     "M43_vent": "event:vent_entered",
     "M43_camera": "event:camera_first",
     "M43_hazmat": "event:hazmat_first",
+    "M43_breath": "event:hazmat_breath",
     "M43_gas": "event:gas_chamber",
+    "M43_gas_warn": "event:gas:phase",
     "M43_gas_mid": "event:gas_clear",
     "M43_gas_late": "event:gas_risk",
     "M43_cage_room": "beat:3",
@@ -24,7 +26,7 @@
         {
           "id": "M43_010",
           "speaker": "karasu",
-          "text": "Kujo vans came to this place. I counted. Cheaply.",
+          "text": "I followed the white vans. Three nights. All to one place.",
           "emotion": "sly",
           "trigger": "start",
           "voice": "vo_M43_010",
@@ -33,8 +35,8 @@
         {
           "id": "M43_020",
           "speaker": "haru",
-          "text": "What do you want, Karasu?",
-          "emotion": "dry",
+          "text": "Where, Karasu?",
+          "emotion": "tense",
           "trigger": "start",
           "voice": "vo_M43_020",
           "note": "tired, wary"
@@ -42,41 +44,61 @@
         {
           "id": "M43_030",
           "speaker": "karasu",
-          "text": "Only the shiny thing you do not have yet. Take the vent.",
+          "text": "A grey house by the harbor. Cold light. Cages in the back. Your old rat is inside.",
           "emotion": "sly",
           "trigger": "start",
           "voice": "vo_M43_030",
-          "note": "croaky laugh"
+          "note": "low, croaky"
         },
         {
           "id": "M43_040",
+          "speaker": "haru",
+          "text": "What do you want for it?",
+          "emotion": "dry",
+          "trigger": "start",
+          "voice": "vo_M43_040",
+          "note": "dry"
+        },
+        {
+          "id": "M43_050",
+          "speaker": "karasu",
+          "text": "Something shiny. Later. Take the vent.",
+          "emotion": "sly",
+          "trigger": "start",
+          "voice": "vo_M43_050",
+          "note": "croaky laugh at the end"
+        },
+        {
+          "id": "M43_060",
           "speaker": "ginko",
           "text": "Cold light, cameras, staff who see well. Hear poorly. Remember that.",
           "emotion": "dry",
           "trigger": "start",
-          "voice": "vo_M43_040",
-          "note": "teacherly"
+          "voice": "vo_M43_060",
+          "note": "teacherly",
+          "offscreen": "handler"
         }
       ]
     },
     "M43_vent": {
       "lines": [
         {
-          "id": "M43_050",
+          "id": "M43_070",
           "speaker": "denki",
           "text": "Vents! Dust! Metal! I love it! Mind the screws!",
           "emotion": "excited",
           "trigger": "event:vent_entered",
-          "voice": "vo_M43_050",
-          "note": "very fast"
+          "voice": "vo_M43_070",
+          "note": "very fast",
+          "offscreen": "radio"
         },
         {
-          "id": "M43_060",
+          "id": "M43_080",
           "speaker": "haru",
           "text": "It is so bright in here.",
           "emotion": "nervous",
           "trigger": "event:vent_entered",
-          "voice": "vo_M43_060",
+          "voice": "vo_M43_080",
           "note": "whisper"
         }
       ]
@@ -84,131 +106,169 @@
     "M43_camera": {
       "lines": [
         {
-          "id": "M43_070",
+          "id": "M43_090",
           "speaker": "ginko",
           "text": "Cameras sweep slowly. Stay below the arc.",
           "emotion": "tense",
           "trigger": "event:camera_first",
-          "voice": "vo_M43_070",
-          "note": "low"
+          "voice": "vo_M43_090",
+          "note": "low",
+          "offscreen": "handler"
         },
         {
-          "id": "M43_080",
+          "id": "M43_100",
           "speaker": "denki",
           "text": "Red light means it is looking! Green means it is blinking!",
           "emotion": "excited",
           "trigger": "event:camera_first",
-          "voice": "vo_M43_080",
-          "note": "very fast, wrong"
+          "voice": "vo_M43_100",
+          "note": "very fast, wrong",
+          "offscreen": "radio"
         },
         {
-          "id": "M43_090",
+          "id": "M43_110",
           "speaker": "ginko",
           "text": "Ignore Denki on that one.",
           "emotion": "dry",
           "trigger": "event:camera_first",
-          "voice": "vo_M43_090",
-          "note": "deadpan"
+          "voice": "vo_M43_110",
+          "note": "deadpan",
+          "offscreen": "handler"
         }
       ]
     },
     "M43_hazmat": {
       "lines": [
         {
-          "id": "M43_100",
+          "id": "M43_120",
           "speaker": "ginko",
           "text": "Hazmat suits. Thick hoods. They hear almost nothing.",
           "emotion": "dry",
           "trigger": "event:hazmat_first",
-          "voice": "vo_M43_100",
-          "note": "calm"
+          "voice": "vo_M43_120",
+          "note": "calm",
+          "offscreen": "handler"
         },
         {
-          "id": "M43_110",
+          "id": "M43_130",
           "speaker": "haru",
           "text": "But they see everything.",
           "emotion": "nervous",
           "trigger": "event:hazmat_first",
-          "voice": "vo_M43_110",
+          "voice": "vo_M43_130",
           "note": "whisper"
         },
         {
-          "id": "M43_120",
+          "id": "M43_140",
           "speaker": "ginko",
           "text": "Then be behind something.",
           "emotion": "dry",
           "trigger": "event:hazmat_first",
-          "voice": "vo_M43_120",
-          "note": "flat"
+          "voice": "vo_M43_140",
+          "note": "flat",
+          "offscreen": "handler"
+        }
+      ]
+    },
+    "M43_breath": {
+      "lines": [
+        {
+          "id": "M43_150",
+          "speaker": "ginko",
+          "text": "Hear that filter breath? That is where he is.",
+          "emotion": "dry",
+          "trigger": "event:hazmat_breath",
+          "voice": "vo_M43_150",
+          "note": "low, calm",
+          "offscreen": "handler"
         }
       ]
     },
     "M43_gas": {
       "lines": [
         {
-          "id": "M43_130",
-          "speaker": "denki",
-          "text": "The chamber cycles! Gas on, gas off, gas on! Count the beats!",
-          "emotion": "excited",
-          "trigger": "event:gas_chamber",
-          "voice": "vo_M43_130",
-          "note": "very fast"
-        },
-        {
-          "id": "M43_140",
+          "id": "M43_160",
           "speaker": "ginko",
-          "text": "Ten seconds of clear air. Do not be slow.",
+          "text": "Gas chamber. It runs on a clock: red lamp, hiss, then fog.",
           "emotion": "tense",
           "trigger": "event:gas_chamber",
-          "voice": "vo_M43_140",
-          "note": "sharp"
+          "voice": "vo_M43_160",
+          "note": "low, even",
+          "offscreen": "handler"
+        },
+        {
+          "id": "M43_170",
+          "speaker": "denki",
+          "text": "Lamp, hiss, gas! Count it! Count!",
+          "emotion": "excited",
+          "trigger": "event:gas_chamber",
+          "voice": "vo_M43_170",
+          "note": "very fast",
+          "offscreen": "radio"
+        }
+      ]
+    },
+    "M43_gas_warn": {
+      "lines": [
+        {
+          "id": "M43_180",
+          "speaker": "ginko",
+          "text": "The lamp is red. Fog is coming. Cross now or back off.",
+          "emotion": "tense",
+          "trigger": "event:gas:phase",
+          "voice": "vo_M43_180",
+          "note": "sharp, low",
+          "offscreen": "handler"
         }
       ]
     },
     "M43_gas_mid": {
       "lines": [
         {
-          "id": "M43_150",
+          "id": "M43_190",
           "speaker": "ginko",
-          "text": "Now. Go.",
+          "text": "Clear. Sprint. Do not stroll.",
           "emotion": "tense",
           "trigger": "event:gas_clear",
-          "voice": "vo_M43_150",
-          "note": "sharp"
+          "voice": "vo_M43_190",
+          "note": "quick",
+          "offscreen": "handler"
         }
       ]
     },
     "M43_gas_late": {
       "lines": [
         {
-          "id": "M43_160",
+          "id": "M43_200",
           "speaker": "ginko",
-          "text": "Too slow. Back. Wait for the next cycle.",
+          "text": "Too late to cross. Back to the wall and hold your breath!",
           "emotion": "tense",
           "trigger": "event:gas_risk",
-          "voice": "vo_M43_160",
-          "note": "sharp"
+          "voice": "vo_M43_200",
+          "note": "sharp",
+          "offscreen": "handler"
         }
       ]
     },
     "M43_cage_room": {
       "lines": [
         {
-          "id": "M43_170",
-          "speaker": "haru",
-          "text": "Cages. So many cages.",
-          "emotion": "somber",
+          "id": "M43_210",
+          "speaker": "ginko",
+          "text": "Cage room ahead. Rows of them. Look for Tetsu.",
+          "emotion": "tense",
           "trigger": "beat:3",
-          "voice": "vo_M43_170",
-          "note": "quiet"
+          "voice": "vo_M43_210",
+          "note": "low",
+          "offscreen": "handler"
         },
         {
-          "id": "M43_180",
-          "speaker": "ginko",
-          "text": "Look for the oldest rat.",
+          "id": "M43_220",
+          "speaker": "haru",
+          "text": "So many rats. All of them scared.",
           "emotion": "somber",
           "trigger": "beat:3",
-          "voice": "vo_M43_180",
+          "voice": "vo_M43_220",
           "note": "quiet"
         }
       ]
@@ -216,170 +276,154 @@
     "M43_tetsu_found": {
       "lines": [
         {
-          "id": "M43_190",
+          "id": "M43_230",
           "speaker": "haru",
-          "text": "Tetsu!",
-          "emotion": "shouting",
+          "text": "Tetsu! Are you hurt?",
+          "emotion": "scared",
           "trigger": "event:found_tetsu",
-          "voice": "vo_M43_190",
-          "note": "whisper-shout, relief"
+          "voice": "vo_M43_230",
+          "note": "whisper, breaking"
         },
         {
-          "id": "M43_200",
+          "id": "M43_240",
           "speaker": "tetsu",
-          "text": "Haru. You are early. I was still deciding on dinner.",
-          "emotion": "warm",
-          "trigger": "event:found_tetsu",
-          "voice": "vo_M43_200",
-          "note": "weary, dry humor"
-        },
-        {
-          "id": "M43_210",
-          "speaker": "haru",
-          "text": "Open the cage. I will chew it.",
-          "emotion": "nervous",
-          "trigger": "event:found_tetsu",
-          "voice": "vo_M43_210",
-          "note": "fast, urgent"
-        },
-        {
-          "id": "M43_220",
-          "speaker": "tetsu",
-          "text": "Kujo locks. Not chewing steel. The master switch is in the security office.",
+          "text": "Only old, Haru. Only... old. I hoped it would be you.",
           "emotion": "somber",
           "trigger": "event:found_tetsu",
-          "voice": "vo_M43_220",
-          "note": "slow, patient"
+          "voice": "vo_M43_240",
+          "note": "slow, low, warm, through the bars"
+        },
+        {
+          "id": "M43_250",
+          "speaker": "haru",
+          "text": "I'll get you out.",
+          "emotion": "tense",
+          "trigger": "event:found_tetsu",
+          "voice": "vo_M43_250",
+          "note": "quiet, firm"
         }
       ]
     },
     "M43_tetsu_info": {
       "lines": [
         {
-          "id": "M43_230",
+          "id": "M43_260",
           "speaker": "tetsu",
-          "text": "Glass room, top floor. One switch opens every cage.",
+          "text": "These bars answer to one switch. The security office. Three wires.",
           "emotion": "somber",
           "trigger": "event:tetsu_warns",
-          "voice": "vo_M43_230",
-          "note": "slow, low"
+          "voice": "vo_M43_260",
+          "note": "slow, pauses"
         },
         {
-          "id": "M43_240",
+          "id": "M43_270",
           "speaker": "tetsu",
-          "text": "Be careful, Haru. They set cages for the Dobu-kai as well.",
+          "text": "The third wire is the master. Go quietly, Haru.",
           "emotion": "somber",
           "trigger": "event:tetsu_warns",
-          "voice": "vo_M43_240",
-          "note": "low"
-        },
-        {
-          "id": "M43_250",
-          "speaker": "haru",
-          "text": "I will be back.",
-          "emotion": "warm",
-          "trigger": "event:tetsu_warns",
-          "voice": "vo_M43_250",
-          "note": "quiet, firm"
+          "voice": "vo_M43_270",
+          "note": "slow, gentle"
         }
       ]
     },
     "M43_end": {
       "lines": [
         {
-          "id": "M43_260",
+          "id": "M43_280",
           "speaker": "ginko",
-          "text": "Security office. Top floor. Gas runs through there too.",
-          "emotion": "tense",
+          "text": "Security office, across the hall. Quiet feet.",
+          "emotion": "dry",
           "trigger": "end",
-          "voice": "vo_M43_260",
-          "note": "calm"
-        },
-        {
-          "id": "M43_270",
-          "speaker": "denki",
-          "text": "I will find the wiring diagram! I will find all of the diagrams!",
-          "emotion": "excited",
-          "trigger": "end",
-          "voice": "vo_M43_270",
-          "note": "very fast"
+          "voice": "vo_M43_280",
+          "note": "low",
+          "offscreen": "handler"
         }
       ]
     },
     "M43_caught": {
       "lines": [
         {
-          "id": "M43_280",
+          "id": "M43_290",
           "speaker": "ginko",
-          "text": "Camera saw you. Get out of its line.",
+          "text": "Seen! Break line of sight!",
           "emotion": "tense",
           "trigger": "event:detected",
-          "voice": "vo_M43_280",
-          "note": "sharp"
+          "voice": "vo_M43_290",
+          "note": "sharp",
+          "offscreen": "handler"
         },
         {
-          "id": "M43_290",
-          "speaker": "denki",
-          "text": "Alarm! A tiny alarm! Not the big one yet!",
-          "emotion": "excited",
+          "id": "M43_300",
+          "speaker": "haru",
+          "text": "Cold, cold, cold!",
+          "emotion": "scared",
           "trigger": "event:detected",
-          "voice": "vo_M43_290",
-          "note": "very fast"
+          "voice": "vo_M43_300",
+          "note": "panicked whisper"
         }
       ]
     },
     "M43_retry": {
       "lines": [
         {
-          "id": "M43_300",
+          "id": "M43_310",
           "speaker": "ginko",
-          "text": "Again. Stay in the vent shadows.",
+          "text": "Again. Watch the lamp and the filter breath.",
           "emotion": "dry",
           "trigger": "event:retry",
-          "voice": "vo_M43_300",
-          "note": "calm"
+          "voice": "vo_M43_310",
+          "note": "calm",
+          "offscreen": "handler"
         }
       ]
     },
     "M43_idle": {
       "lines": [
         {
-          "id": "M43_310",
-          "speaker": "denki",
-          "text": "Pipe pressure is rising! Probably fine! Do not stand near it!",
-          "emotion": "excited",
+          "id": "M43_320",
+          "speaker": "ginko",
+          "text": "The lamp is a clock. Learn it.",
+          "emotion": "dry",
           "trigger": "idle:30",
-          "voice": "vo_M43_310",
-          "note": "very fast"
+          "voice": "vo_M43_320",
+          "note": "deadpan",
+          "offscreen": "handler"
         }
       ]
     },
     "M43_optional": {
       "lines": [
         {
-          "id": "M43_320",
+          "id": "M43_330",
           "speaker": "ginko",
-          "text": "No cameras, no hazmats, no alarms. A clean sneak.",
+          "text": "Never seen. Not once. Can you do it?",
           "emotion": "dry",
           "trigger": "event:optional_goal",
-          "voice": "vo_M43_320",
-          "note": "calm"
+          "voice": "vo_M43_330",
+          "note": "deadpan",
+          "offscreen": "handler"
         }
       ]
     },
     "M43_optional_done": {
       "lines": [
         {
-          "id": "M43_330",
+          "id": "M43_340",
           "speaker": "ginko",
-          "text": "Never detected. That is rare. Otsukare.",
-          "emotion": "warm",
+          "text": "Not one camera, not one hood. Clean.",
+          "emotion": "happy",
           "trigger": "event:optional_done",
-          "voice": "vo_M43_330",
-          "note": "small smile"
+          "voice": "vo_M43_340",
+          "note": "warm, rare smile",
+          "offscreen": "handler"
         }
       ]
     }
+  },
+  "cast": {
+    "karasu": "in person on the pipe at the vent mouth for the opening briefing only (a perched NPC, he never barks)",
+    "tetsu": "in person in his cage in the cage room, behind bars; he does not move",
+    "kujo_staff": "hazmat staff in the facility; barks only, muffled by the filter masks"
   },
   "barks": [
     {
@@ -391,7 +435,7 @@
       "emotion": "suspicious",
       "trigger": "ai:suspicious",
       "voice": "vo_bark_kujo_staff_suspicious",
-      "note": "suspicious; Japanese only; kujo staff"
+      "note": "suspicious, muffled by a filter mask; Japanese only; kujo staff"
     },
     {
       "id": "M43_b02",
@@ -402,7 +446,7 @@
       "emotion": "wary",
       "trigger": "ai:investigating",
       "voice": "vo_bark_kujo_staff_investigating",
-      "note": "wary; Japanese only; kujo staff"
+      "note": "wary, muffled; Japanese only; kujo staff"
     },
     {
       "id": "M43_b03",
@@ -413,7 +457,7 @@
       "emotion": "shouting",
       "trigger": "ai:alert",
       "voice": "vo_bark_kujo_staff_alert",
-      "note": "shouting; Japanese only; kujo staff"
+      "note": "shouting, muffled; Japanese only; kujo staff"
     },
     {
       "id": "M43_b04",
@@ -424,7 +468,7 @@
       "emotion": "puzzled",
       "trigger": "ai:lost",
       "voice": "vo_bark_kujo_staff_lost",
-      "note": "puzzled; Japanese only; kujo staff"
+      "note": "puzzled, muffled; Japanese only; kujo staff"
     },
     {
       "id": "M43_b05",
@@ -435,7 +479,7 @@
       "emotion": "bored",
       "trigger": "ai:back_to_work",
       "voice": "vo_bark_kujo_staff_back_to_work",
-      "note": "bored; Japanese only; kujo staff"
+      "note": "bored, muffled; Japanese only; kujo staff"
     },
     {
       "id": "M43_b06",
@@ -446,7 +490,7 @@
       "emotion": "bored",
       "trigger": "event:gas_cycle_start",
       "voice": "vo_bark_kujo_staff_gasu",
-      "note": "flat, mechanical; Japanese only"
+      "note": "flat, mechanical, muffled; Japanese only"
     },
     {
       "id": "M43_b07",
@@ -457,27 +501,28 @@
       "emotion": "bored",
       "trigger": "event:camera_check",
       "voice": "vo_bark_kujo_staff_kamera",
-      "note": "flat, businesslike; Japanese only"
+      "note": "flat, muffled; Japanese only"
     },
     {
       "id": "M43_b08",
       "speaker": "kujo_staff",
       "text": "Yoshi, ikou.",
       "romaji": "Yoshi, ikou.",
-      "meaning": "Alright, let us go.",
+      "meaning": "Alright, let's go.",
       "emotion": "bored",
       "trigger": "event:patrol_start",
       "voice": "vo_bark_kujo_staff_ikou",
-      "note": "flat, businesslike; Japanese only"
+      "note": "flat, muffled; Japanese only"
     },
     {
       "id": "M43_b09",
       "speaker": "tetsu",
       "text": "Easy, Haru. Slowly.",
-      "emotion": "warm",
+      "emotion": "somber",
       "trigger": "event:tetsu_encourages",
       "voice": "vo_M43_b09",
-      "note": "low, slow, gravelly"
+      "note": "slow, gravelly, through the bars"
     }
-  ]
+  ],
+  "_events": "P6-007 rewrite. Real events: gas:phase (M43_gas_warn, one shot on the first warning). Invented: vent_entered, camera_first, hazmat_first, hazmat_breath (the first filter breath heard within 5 m), gas_chamber (first sight of the chamber), gas_clear (the clear phase, first time), gas_risk (the rat is in the chamber as the warning starts), found_tetsu, tetsu_warns, tetsu_encourages, gas_cycle_start, camera_check, patrol_start, detected, retry, optional_goal, optional_done. Karasu's vent briefing carries where the vans went and the harbor facility. Tetsu asks for the master switch in M43_260 and M43_270."
 }
