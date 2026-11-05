@@ -81,7 +81,7 @@ window.__nezumi = {
     colliders(visible?: boolean): boolean,   // Rapier collider debug lines (off by default); no argument reads the state; state().colliders mirrors it
     respawn(anchor?: string): boolean,        // debug only: put the player on a region anchor (default 'start'); autopilot must never use it. state().player has pos, grounded, yaw
     input(action: string, value: boolean | number | null | [number, number] | {x:number;y:number}): void,  // injects through the real action layer; buttons true/false, axes (move, look) [x,y]; held until released
-    ui(cmd: string, args?: object): unknown,  // UI state: open menu page and rows, HUD facts, stored and applied settings, bindings; demoObjective, light, setting
+    ui(cmd: string, args?: object): unknown,  // UI state: open menu page and rows, HUD facts, stored and applied settings, bindings; demoObjective, light, setting; results (P6-004: {play, reduced, holdAt, skip}, returns the reveal's log, rows, cards and preview stats)
     screenshotPoses(): string[],          // named camera poses for the current region (for visual review)
     audio(cmd: 'state' | 'log' | 'meter'): unknown,  // P2B-011 audio probe, read only (the autopilot may use it); fields below
   }

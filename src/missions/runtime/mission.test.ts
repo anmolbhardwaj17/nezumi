@@ -279,7 +279,7 @@ describe('MissionRuntime (TEST mission)', () => {
     const res = mr.results!;
     expect(res.outcome).toBe('complete');
     expect(res.grade).toBe('S'); // no detections and under 2 minutes
-    expect(res.optional).toEqual({ id: 'quick', text: 'Finish in under 2 minutes', done: true });
+    expect(res.optional).toEqual({ id: 'quick', text: 'Finish in under 2 minutes', done: true, kind: 'under_time' });
     expect(res.objectives).toEqual({ done: 3, total: 3 });
     expect(res.cheeseGained).toBe(5);
     const s = save.get();

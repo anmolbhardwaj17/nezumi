@@ -89,7 +89,7 @@ export interface MissionResults {
   timesCaught: number;
   grade: Grade;
   cheese: { found: number; total: number; foundIds: string[]; pickupValue: number };
-  optional: { id: string; text: string; done: boolean } | null;
+  optional: { id: string; text: string; done: boolean; kind?: OptionalObjective['kind'] } | null;
   objectives: { done: number; total: number };
   /** Cheese paid for this run (reward plus new hidden cheese); filled in when the save is updated. */
   cheeseGained: number;
@@ -102,6 +102,9 @@ export interface MissionResults {
    */
   unlocked?: string[];
   rankUp?: string | null;
+  /** P6-004: the same unlocks by items.json id (the results cards), and Tetsu's line for the new rank. */
+  unlockedIds?: string[];
+  rankLine?: string | null;
 }
 
 export const formatTime = (sec: number): string => {
@@ -141,7 +144,7 @@ export function buildResults(i: ResultsInput): MissionResults {
     timesCaught: i.timesCaught ?? 0,
     grade: gradeRun(i.stats.detections, optDone),
     cheese: { found: i.cheeseFound.length, total: i.cheeseTotal, foundIds: [...i.cheeseFound], pickupValue: i.pickupValue },
-    optional: i.optional ? { id: i.optional.id, text: goalLabel(i.optional.text), done: optDone } : null,
+    optional: i.optional ? { id: i.optional.id, text: goalLabel(i.optional.text), done: optDone, kind: i.optional.kind } : null,
     objectives: i.objectives,
     cheeseGained: 0,
     newBest: false,

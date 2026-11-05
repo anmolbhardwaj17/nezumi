@@ -39,6 +39,8 @@ export interface MenuShellOptions {
   fullscreenHint?: boolean;
   /** P2-165: a block drawn above the panel in one column (the title's logo and tagline). */
   brand?: HTMLElement;
+  /** P6-004: runs first on a confirm or cancel press; true uses the press up (the results reveal skips on it). */
+  interceptPress?(): boolean;
 }
 
 export interface MenuShell {
@@ -343,13 +345,19 @@ export function createMenuShell(parent: HTMLElement, opts: MenuShellOptions): Me
     opts.input.onPress('ui_down', guard(() => stack.down())),
     opts.input.onPress('ui_left', guard(() => stack.left())),
     opts.input.onPress('ui_right', guard(() => stack.right())),
-    opts.input.onPress('ui_confirm', guard(() => stack.confirm())),
+    opts.input.onPress(
+      'ui_confirm',
+      guard(() => {
+        if (!opts.interceptPress?.()) stack.confirm();
+      }),
+    ),
     ...(opts.handleCancel === false
       ? []
       : [
           opts.input.onPress(
             'ui_cancel',
             guard(() => {
+              if (opts.interceptPress?.()) return;
               if (stack.cancel() === 'root') opts.onRootCancel?.();
             }),
           ),

@@ -80,3 +80,8 @@ export function unlockName(id: string): string {
 export function rankName(id: string): string {
   return (itemsJson.ranks as Array<{ id: string; name: string }>).find((r) => r.id === id)?.name ?? id;
 }
+
+/** P6-004: what Tetsu says when Haru reaches a rank (items.json `ranks`), for the results card. */
+export function rankLine(id: string): string | null {
+  return (itemsJson.ranks as Array<{ id: string; line?: string }>).find((r) => r.id === id)?.line ?? null;
+}

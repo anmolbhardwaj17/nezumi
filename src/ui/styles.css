@@ -337,6 +337,69 @@ html[data-sub-size='large'] { --sub-size: 27px; }
 .results-row.miss dd { color: var(--muted); }
 .results-row.earn dd { color: var(--sodium); }
 .results-best { font-style: normal; font-size: 12px; letter-spacing: 0.14em; padding: 1px 6px; border: 1px solid var(--sodium); color: var(--sodium); }
+/* P6-004: the reveal. A waiting piece keeps its place, so the card never reflows and the rows below it stay put. */
+.results-fors { margin: 6px 0 0; font-size: 16px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--sodium); }
+.seq-wait { opacity: 0; }
+.results-row.seq-in { animation: results-row-in 160ms ease-out both; }
+.results-fors.seq-in { animation: results-row-in 220ms ease-out both; }
+@keyframes results-row-in { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: none; } }
+.results-grade.seq-stamp { animation: results-stamp 240ms cubic-bezier(0.2, 0.8, 0.3, 1.1) both; }
+@keyframes results-stamp { 0% { opacity: 0; transform: rotate(-11deg) scale(2.3); } 62% { opacity: 1; transform: rotate(-3deg) scale(0.93); } 100% { opacity: 1; transform: rotate(-3deg) scale(1); } }
+.menu-panel.seq-shake { animation: results-shake 280ms linear 130ms both; }
+@keyframes results-shake { 0%, 100% { transform: none; } 20% { transform: translate(3px, 2px); } 45% { transform: translate(-3px, -1px); } 70% { transform: translate(2px, -1px); } }
+/* The cards stand beside the panel; a run with none keeps the panel centred. */
+.variant-results.has-cards { gap: 16px; }
+.results-cards { display: none; flex: none; width: 264px; max-height: calc(100vh - 32px); overflow: hidden; flex-direction: column; gap: 10px; z-index: 1; }
+.variant-results.has-cards .results-cards { display: flex; }
+.results-card { box-sizing: border-box; display: flex; gap: 10px; align-items: center; padding: 10px 12px; background: var(--panel); border: 1px solid var(--edge); box-shadow: 0 0 18px rgba(46, 230, 214, 0.14); }
+.results-card.cosmetic { flex-direction: column; align-items: stretch; padding: 0 0 10px; border-color: var(--sodium); box-shadow: 0 0 22px rgba(255, 170, 70, 0.22); }
+.results-card.cosmetic .results-card-text { padding: 0 12px; }
+.results-card.seq-card { animation: results-card-in 280ms cubic-bezier(0.2, 0.8, 0.3, 1) both; }
+@keyframes results-card-in { from { opacity: 0; transform: translateX(26px); } to { opacity: 1; transform: none; } }
+.results-card-stage { height: 176px; display: flex; align-items: center; justify-content: center; background: radial-gradient(ellipse 70% 80% at 50% 55%, rgba(46, 230, 214, 0.12), rgba(0, 0, 0, 0.5)); }
+.results-haru { display: block; width: 100%; height: 100%; }
+.results-card-icon, .results-card-face { flex: none; }
+.results-card-portrait { display: block; width: 60px; height: 60px; object-fit: cover; }
+.results-card-text { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.results-card-kicker { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--neon-cyan); }
+.results-card-title { margin: 0; font-size: 20px; line-height: 1.1; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--bone); }
+.results-card-sub { margin: 0; font-size: 14px; line-height: 1.2; color: var(--muted); }
+.results-card-line { font-size: 15px; line-height: 1.25; color: var(--bone); }
+.results-card.rank { border-color: var(--lantern-red); }
+.results-card.rank .results-card-kicker { color: var(--lantern-red); }
+
+@media (max-width: 960px) {
+  .variant-results.has-cards { gap: 10px; padding-left: 10px; padding-right: 10px; }
+  .variant-results.has-cards .menu-panel { width: min(600px, calc(100vw - 226px)); }
+  .results-cards { width: 196px; gap: 6px; }
+  .results-card-stage { height: 112px; }
+  .results-card { padding: 6px 8px; gap: 6px; }
+  .results-card-portrait { width: 40px; height: 40px; }
+  .results-card-title { font-size: 16px; }
+  .results-card-sub, .results-card-line { font-size: 13px; }
+}
+@media (max-height: 480px) {
+  /* A phone on its side: the rows give up height so Next stays on the card. */
+  .variant-results .menu-panel { padding: 10px 16px 8px; gap: 4px; }
+  .variant-results .menu-keys { display: none; }
+  .variant-results .menu-kicker { margin-bottom: 0; }
+  .variant-results .menu-title { font-size: 22px; margin-bottom: 4px; }
+  .variant-results .results-body { flex-direction: row; align-items: center; gap: 12px; margin-bottom: 0; }
+  .variant-results .results-grade { width: 64px; height: 64px; font-size: 50px; align-self: center; }
+  .variant-results .results-list { gap: 1px; }
+  .variant-results .results-row { font-size: 13px; padding-bottom: 1px; }
+  .variant-results .results-row img { width: 16px; height: 16px; }
+  .variant-results .results-fors { font-size: 13px; margin-top: 2px; }
+  .variant-results .menu-row { min-height: 28px; font-size: 15px; padding: 1px 10px; }
+  .results-cards { gap: 4px; }
+  .results-card-face, .results-card.rank .results-card-sub { display: none; }
+  .results-card-stage { height: 76px; }
+  .results-card.cosmetic { padding-bottom: 6px; }
+  .results-card-kicker { font-size: 11px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .results-row.seq-in, .results-fors.seq-in, .results-grade.seq-stamp, .menu-panel.seq-shake, .results-card.seq-card { animation: none; }
+}
 
 @keyframes title-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes title-out { from { opacity: 1; } to { opacity: 0; } }

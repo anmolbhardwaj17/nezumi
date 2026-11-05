@@ -6787,6 +6787,32 @@
       ],
       "priority": 3,
       "created": "2026-11-05T17:28:25.464Z"
+    },
+    {
+      "id": "sfx_ui_results_tick",
+      "desc": "a tiny dry paper tick, one results row landing, quiet UI, close",
+      "prompt": null,
+      "duration_s": 1.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "P6-004"
+      ],
+      "priority": 2,
+      "created": "2026-11-05T18:48:43.327Z"
+    },
+    {
+      "id": "sfx_ui_results_stamp",
+      "desc": "a rubber ink stamp thumped down on paper with a short low taiko sting behind it, a grade landing, close, dry",
+      "prompt": null,
+      "duration_s": 1.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "P6-004"
+      ],
+      "priority": 2,
+      "created": "2026-11-05T18:48:43.366Z"
     }
   ]
 }

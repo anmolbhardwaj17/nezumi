@@ -94,6 +94,9 @@ const RULES: Array<[RegExp, SfxClass]> = [
   // engine pulls away; the valve wheel's metal squeal is a creak, not a rat; the Thread-Line's low stamina warning buzzes.
   [/trap_clamp/, 'crack'],
   [/timer_tick/, 'click'],
+  // P6-004: the results screen: a click per row, the grade stamp lands like a stamp on paper.
+  [/results_tick/, 'click'],
+  [/results_stamp/, 'thud'],
   [/lift_clank/, 'rattle'],
   [/pulls_away/, 'growl'],
   [/wheel_turn_squeal/, 'creak'],

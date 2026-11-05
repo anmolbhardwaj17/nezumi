@@ -105,9 +105,9 @@
   ],
   "ranks": [
     {"id": "pup", "name": "Pup", "from": "M01"},
-    {"id": "runner", "name": "Runner", "from": "M04"},
-    {"id": "courier", "name": "Courier", "from": "M10"},
-    {"id": "made_rat", "name": "Made Rat", "from": "M30"},
-    {"id": "wakagashira", "name": "Wakagashira", "from": "M50"}
+    {"id": "runner", "name": "Runner", "from": "M04", "line": "Runner. Good. Now the gutter knows your feet."},
+    {"id": "courier", "name": "Courier", "from": "M10", "line": "Courier. What you carry now, you carry for all of us."},
+    {"id": "made_rat", "name": "Made Rat", "from": "M30", "line": "Made Rat. Nobody gave you this. You chewed it out yourself."},
+    {"id": "wakagashira", "name": "Wakagashira", "from": "M50", "line": "Wakagashira. They will walk behind you now. Do not walk too fast."}
   ]
 }

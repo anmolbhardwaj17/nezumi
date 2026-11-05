@@ -21,7 +21,7 @@ import type { ColliderDesc } from '../../physics/colliders';
 import { isHumanSpawn, type ActorSpawn } from '../../actors/ai/spawn';
 import type { RegionArrival, RuntimeActorLooks } from '../../world/arrival';
 import { addIngredients, applyRun } from '../../meta/progress';
-import { rankName, unlockName } from '../../meta/rewards';
+import { rankLine, rankName, unlockName } from '../../meta/rewards';
 import { gameRandom, seedGameRandom } from '../../core/random';
 import type { SaveStore } from '../../meta/save';
 import { CheckpointTracker, restartLine, type CheckpointDef, type CheckpointState } from './checkpoints';
@@ -1352,6 +1352,8 @@ export class MissionRuntime {
     results.cheeseGained = applied.gained;
     results.unlocked = applied.rewards.unlocked.map(unlockName);
     results.rankUp = applied.rewards.rankUp ? rankName(applied.rewards.rankUp) : null;
+    results.unlockedIds = [...applied.rewards.unlocked];
+    results.rankLine = applied.rewards.rankUp ? rankLine(applied.rewards.rankUp) : null;
     results.newBest = before?.bestTimeSec == null || results.timeSec < before.bestTimeSec;
     run.committed = results;
     this.emit('saved', { id: run.def.id, why, cheese: this.deps.save.get().cheese });

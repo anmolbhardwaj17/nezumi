@@ -35,7 +35,8 @@ import { createHud } from './ui/hud/hud';
 import { OnceHints, onceHintKey } from './ui/hud/onceHint';
 import { KICK_HINT } from './actors/player/kickHint';
 import { ratOverlaps } from './ui/hud/layout';
-import { createPauseMenu, createResultsScreen } from './ui/menu/gameMenus';
+import { createPauseMenu } from './ui/menu/gameMenus';
+import { createResultsScreen } from './ui/menu/resultsScreen';
 import type { MenuShell } from './ui/menu/shell';
 import { bindSettings } from './ui/settingsApply';
 import { nextStoryAfter, STORY_ORDER } from './meta/progress';
@@ -1160,6 +1161,11 @@ async function boot(): Promise<void> {
   const resultsScreen = createResultsScreen(uiRoot, {
     input,
     imageUrl,
+    portraitUrl: (speaker) => portraitUrlFor(speaker, imageUrl),
+    sfx: (id, gain) => audio.sfx(id, gain === undefined ? {} : { gain }),
+    reducedMotion: prefersReducedMotion,
+    // P6-004: a verify run gets the final screen at once; a scenario turns the reveal on with ui('results', {play: true}).
+    instant: () => new URLSearchParams(location.search).has('debug'),
     onRetry: () => {
       const r = resultsScreen.current;
       const id = r?.missionId ?? 'TEST';
@@ -1463,6 +1469,7 @@ async function boot(): Promise<void> {
     chapterCards.tick();
     pause.tick();
     resultsScreen.shell.tick();
+    resultsScreen.tick(dtMs);
     hub.tickMenus();
     cooking.tick();
     const tD = performance.now();
@@ -1789,6 +1796,11 @@ async function boot(): Promise<void> {
               // P2-016 (shots): stops the cooking clock ({on: true}) for a still, then {on: false}.
               cooking.setHold(args['on'] === true);
               return true;
+            case 'results': {
+              // P6-004: the reveal's state; {play} runs the reveal under debug, {reduced} stands in for the preference,
+              // {holdAt: 'row' | 'stamp' | 'forS' | 'card'} stops it after that stage's first event (null lets it go).
+              return resultsScreen.debug(args as Parameters<typeof resultsScreen.debug>[0]);
+            }
             case 'den': {
               // P2-026: the den hub state ({} reads it). {enter: true} enters the hub (shots), {card: true} opens Ginko's card.
               const read = (): Record<string, unknown> => ({ ...hub.describe(), variant: hub.isActive ? regions.currentVariant() : null });

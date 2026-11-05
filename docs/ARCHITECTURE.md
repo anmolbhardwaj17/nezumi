@@ -1774,6 +1774,19 @@ A mission fail never opens the results screen (GAME.md "Being caught"). Every fa
 | `src/debug/` | Event log entries carry `w` (performance.now() when fired). Autopilot: a fail restart ends the bot run as a failure; `resumeAt` (a step label) goes on with a running mission from a checkpoint. `region('killVolume', {min, max})` stages a kill volume (flow checks only). |
 | Scenarios | `m02_caught_flow` (timed at timeScale 1 from cp_hid: catch to the first moving frame at the checkpoint, fade on the overlay's own clock (P2-139, never rAF opacity samples), no results page on any frame, toast shot `caught_flow_toast`, the bot finishes from the checkpoint, results `M02_end_caught`), `caught_flow_reasons` (capsule seen and knock out toasts), `m02_caught` (fade still `caught_flow_fade`, checkpoint and scraps kept), `stealth_lab_alert`, `ui_hud_mission` (debug fail toast, pause keeps Restart checkpoint and Quit). |
 
+### The results reveal (P6-004)
+
+The results card plays as a short reveal; everything else on it (rows of buttons, focus, Next) is there from the first frame.
+
+| Piece | Where | What it does |
+|---|---|---|
+| Rows, For S line, timeline | `src/ui/menu/resultsSequence.ts` (pure, tested) | Row order, `forSLine`, `resultsTimeline` (rows 0.12 s apart, cheese count, stamp, For S, cards) |
+| Unlock cards | `src/meta/unlockCards.ts` (pure, tested) | A run's unlock ids to cards: one cosmetic card and one Haru for all cosmetics, one card per gadget and dish |
+| Screen | `src/ui/menu/resultsScreen.ts` | Draws it, runs the clock in `tick(dtMs)`, skips on confirm or cancel (`interceptPress` on the shell), a click on a row acts at once |
+| Turning Haru | `src/ui/menu/haruPreview.ts` | A small canvas with its own WebGL context and `RatModel`, built when the card shows, disposed on `hide`; still under reduced motion |
+
+Rank lines are `ranks[].line` in items.json (`rankLine`). `MissionResults` carries `unlockedIds` and `rankLine` from `MissionRuntime.commitWin`. Under `?debug` the screen is final and silent unless `ui('results', {play: true})`; reduced motion is final too, with one stamp sound. Sounds: `sfx_ui_results_tick`, `sfx_ui_results_stamp`, `sfx_grade_stinger` on S and A, `sfx_ui_optional_done` per card.
+
 ### Who caught you: the catch cam and the named toast (P5-054)
 
 A catch names its captor and shows it. The mission runtime keeps the `by` (and `how`) of the last `caught` or `capsule_seen` mission event (or, for a def that fails `capsule_seen` straight from a detection, the last `detected` `by`); `retryRun` asks the host who that is and the toast says it ("The cook saw you", "Too loud on tile. The cook heard you", "The cat pounced", "Shiro pounced", "The camera saw you", "Mori found you", "The cook saw you with the capsule"). The caught flow's hold becomes the catch cam: the camera cuts to frame the captor's key point and the rat, a red tint, 550 ms (in place of the 350 ms hold, inside the 2 s budget), handed back to the follow rig under the black before the reload. Reduced motion: no cut, no tint, the named toast.
