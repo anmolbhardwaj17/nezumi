@@ -55,6 +55,11 @@ export interface GasChamberSpec {
   /** The box (world m) the gas fills: the rat's middle inside it while the gas is thick hurts. */
   min: Vec3Tuple;
   max: Vec3Tuple;
+  /**
+   * P6-022: the z band (world m) the HUD ring reads in: a chamber behind a wall is no one's clock (the Kujo office and service corridor
+   * stand within 3 m of the chambers, through their walls). Default: no band, the 3 m rule alone.
+   */
+  hudZ?: readonly [number, number];
   /** Seconds added to the region clock. Default: seeded from `seed` (or the id) by `gasCycleOffset`. */
   offset?: number;
   /** Seed of the offset (default the id). */
@@ -248,6 +253,7 @@ export function gasRingHud(chambers: readonly GasChamberSpec[], feet: Vec3Tuple 
   for (const c of chambers) {
     const d = chamberDistance(c, feet);
     if (d > GAS_CYCLE.hudRange || feet[1] < c.min[1] - GAS_CYCLE.hudUp || feet[1] > c.max[1] + GAS_CYCLE.hudUp) continue;
+    if (c.hudZ && (feet[2] < c.hudZ[0] || feet[2] > c.hudZ[1])) continue;
     if (best && d >= best.dist) continue;
     const s = gasCycleAt(c, t);
     const toFill = mod(GAS_PHASE_START.fill - s.cycleT, GAS_PERIOD);

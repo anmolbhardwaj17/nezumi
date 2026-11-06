@@ -246,4 +246,16 @@ describe('Mass escort: the prisoner line (P6-019)', () => {
       m.dispose();
     }
   });
+
+  it('P6-022: a rat freed by a rescue has a new home where its release beat left it; a squeak calls it from there', () => {
+    const line = new PupLine(SPOTS.map((s) => ({ ...s, caged: s.id === 'p8' })), PRISONER_LINE);
+    const at: Vec3Tuple = [3, 0, 3];
+    expect(line.free(['p8'])).toEqual(['p8']);
+    line.rehome('p8', at, 1);
+    const p8 = () => line.all.find((p) => p.id === 'p8');
+    expect(p8()?.pos).toEqual(at);
+    line.step(DT, frame([3.5, 0, 3.5], 0, 0));
+    expect(p8()?.pos).toEqual(at);
+    expect(line.squeak(at, [3.5, 0, 3.5])).toContain('p8');
+  });
 });

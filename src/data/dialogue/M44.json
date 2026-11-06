@@ -2,14 +2,14 @@
   "mission": "M44",
   "triggers": {
     "M44_open": "start",
-    "M44_wire": "event:wire_chewed",
+    "M44_wire": "event:wire:cut",
     "M44_cages": "event:cages:open",
     "M44_prisoners": "event:prisoners_freed",
     "M44_blue_boat": "event:cage_room_cleared",
     "M44_sprinkler": "beat:2",
     "M44_sprinkler_on": "event:sprinklers_on",
     "M44_escort": "beat:3",
-    "M44_conveyor": "event:conveyor",
+    "M44_conveyor": "event:prisoners:ride",
     "M44_dock": "event:loading_dock",
     "M44_grabbed": "event:escort:grabbed",
     "M44_low": "event:escort_low",
@@ -63,7 +63,7 @@
           "speaker": "denki",
           "text": "Sparks! Beautiful sparks! You have my respect!",
           "emotion": "excited",
-          "trigger": "event:wire_chewed",
+          "trigger": "event:wire:cut",
           "voice": "vo_M44_040",
           "note": "very fast",
           "offscreen": "radio"
@@ -73,7 +73,7 @@
           "speaker": "haru",
           "text": "Ow, ow. Tastes like metal.",
           "emotion": "nervous",
-          "trigger": "event:wire_chewed",
+          "trigger": "event:wire:cut",
           "voice": "vo_M44_050",
           "note": "whispered"
         }
@@ -241,7 +241,7 @@
           "speaker": "haru",
           "text": "Belt! Hop on, one at a time!",
           "emotion": "tense",
-          "trigger": "event:conveyor",
+          "trigger": "event:prisoners:ride",
           "voice": "vo_M44_200",
           "note": "urgent whisper"
         },
@@ -250,7 +250,7 @@
           "speaker": "dobu_grunt",
           "text": "It is moving! I hate moving!",
           "emotion": "scared",
-          "trigger": "event:conveyor",
+          "trigger": "event:prisoners:ride",
           "voice": "vo_M44_210",
           "note": "rough, comic"
         },
@@ -259,7 +259,7 @@
           "speaker": "ginko",
           "text": "Its hum hides your steps. Use it.",
           "emotion": "dry",
-          "trigger": "event:conveyor",
+          "trigger": "event:prisoners:ride",
           "voice": "vo_M44_220",
           "note": "low",
           "offscreen": "handler"
@@ -539,7 +539,7 @@
       "romaji": "Abunai!",
       "meaning": "Danger!",
       "emotion": "shouting",
-      "trigger": "event:wires_sparking",
+      "trigger": "event:fuse_cut",
       "voice": "vo_bark_kujo_staff_abunai",
       "note": "sharp, alarmed, muffled; Japanese only"
     },
@@ -568,7 +568,7 @@
       "speaker": "dobu_grunt",
       "text": "We are free!",
       "emotion": "happy",
-      "trigger": "event:prisoners_freed",
+      "trigger": "event:prisoners:called",
       "voice": "vo_M44_b10",
       "note": "rough, relieved, rat speech"
     },
@@ -582,5 +582,5 @@
       "note": "rough, panicked, rat speech"
     }
   ],
-  "_events": "P6-007 rewrite. Real events: cages:open (M44_cages), escort:grabbed (M44_grabbed, and the staff bark M44_b08). Invented: wire_chewed (each gnawed wire; ids M44_040 and 050 play on the first), wires_sparking, cage_room_cleared (all freed prisoners are out of their cages: M44_120 to 140 give the blue boat reveal), prisoners_freed (the first prisoner is let out; M44_110 is Tonight we are all rats), sprinklers_on, conveyor (first prisoner rides the belt), loading_dock, escort_low (fewer than 6 of 8 left, a warning before the fail at under 4), escort_run, rat_stuck, harbor_first_sight (Haru first sees the harbor warehouse floor), detected, retry, optional_goal, optional_done. Tetsu's cage is empty at cages:open. The old cutscene_empty_cage trigger is gone: the empty cage is told in M44_070 and the reveal in M44_120."
+  "_events": "P6-022, the renames in the list are the mission's. Real bus events: wire:cut (M44_wire, was wire_chewed), cages:open (M44_cages), prisoners:ride (M44_conveyor, was conveyor: the first rat to board), prisoners:called (M44_b10, was prisoners_freed: the squeak that calls them), escort:grabbed (M44_grabbed, M44_b08). Real mission events: sprinklers_on (FacilitySet), detected (the guards). Raised by the script, src/missions/m44/script.ts: fuse_cut (M44_b07, was wires_sparking: the hall's cable), prisoners_freed (the trap's rescue, the talk's start: its lines are the talk's, composed in M44_freed), cage_room_cleared (raised at M44_120, the blue boat, same talk), loading_dock (the hall step starts), escort_low (5 or fewer of 8 left, a warning before the fail at under 4), escort_run, rat_stuck (a rat 7 m or more behind), harbor_first_sight (the harbor loads), retry, optional_goal, optional_done. Tetsu's cage is empty at cages:open: the office's screens show his trolley rolling out. M44_end plays in the cutscene M44_empty."
 }

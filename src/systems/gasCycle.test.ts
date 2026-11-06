@@ -22,6 +22,16 @@ import { HAZARDS } from './hazards';
 
 const A: GasChamberSpec = { id: 'chamber_a', min: [-2, 0, -0.5], max: [2, 0.9, 0.5], offset: 0 };
 
+describe('the gas ring behind a wall (P6-022)', () => {
+  it('a chamber with a z band reads only inside it: the 3 m rule alone reaches through the Kujo office wall', () => {
+    const banded: GasChamberSpec = { ...A, hudZ: [-1, 1] };
+    expect(gasRingHud([A], [0, 0, 1.5], 0)).not.toBeNull();
+    expect(gasRingHud([banded], [0, 0, 1.5], 0)).toBeNull();
+    expect(gasRingHud([banded], [0, 0, 0.9], 0)).not.toBeNull();
+    expect(gasRingHud([banded], [2.5, 0, -0.2], 0)).not.toBeNull();
+  });
+});
+
 describe('gas cycle phase table (P6-014)', () => {
   it('runs safe 4 s, warning 1.5 s, fill 1 s, gas 4 s, clear 1.5 s: 12 s in all', () => {
     expect(GAS_PHASES).toEqual(['safe', 'warning', 'fill', 'gas', 'clear']);

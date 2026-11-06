@@ -2745,6 +2745,26 @@ regions.json `kujo_facility` (Chapter 5: M43 night clear, M44 night storm). Own 
 Scenarios: `kujo_facility_views`, `kujo_facility_route_a`, `kujo_facility_route_b`, `region_leak_kujo_facility`, `kujo_facility_medium_dpr2` (perf, `--only`).
 
 
+### M44 "Cages" (P6-022)
+
+missions.json M44. Night, storm, Haru; the Kujo facility, then the harbor. Twelve steps, the header of `src/missions/defs/M44.ts` maps them to the beats. Routes C "over the office" (Haru alone) and E "the escort route" (the line).
+
+| Where | What |
+|---|---|
+| `src/missions/m44/data.ts` | Objective ids, beats, events, `STAFF` (five; none in the lab), the trap and the hall box's numbers, `SCENE_RATS`, `lineTogether`. |
+| `src/missions/m44/script.ts` | The director. It spawns `STAFF` in the facility (not `MissionDef.actors`: a start at cp_harbor must not). The line spawns at `sprinklers_on` with Haru at the wheel (seven `nest` rats at the region's `prisoner_N` anchors: no guard sees a nest rat; the eighth `caged` in the trap). The hall's cable sends the two posted men to the box for good (`routeGuard`, `FUSE_MEN`). The line is respawned behind Haru at each end of the connector, `ARRIVE_ON` m on, behind the camera (`spawnBehind`), and in the scene's spots (`spawnScene`). `lost` is kept from the harbor on; a restart in the facility brings all eight back. The fifth grab: `prisoners_lost`. |
+| `src/missions/m44/props.ts` | Mission props, not region geometry (no rebake): `buildTrap` (a field trap, its door hung from the top rail, string by `lineBinding`), `buildFuseBox`, `buildGully` (the way on at the dock's lip: a glowing hole and a wash quad, no light). |
+| `src/missions/solutions/M44.solution.ts`, `m44Routes.ts` | Input only. `routeC()`, `lineOntoBelt()`, `throughCulvert()` (the culvert's centre line). |
+| `src/data/cutscenes/M44_empty.json` | Two shots, every actor in both. The rats are the real line, respawned in fixed spots. |
+| `src/actors/pup/pupLine.ts`, `prisoner/prisonerEscort.ts`, `ai/escort.ts` | `PupLine.rehome`: a rat freed by a rescue gnaw keeps the spot its release beat ended on. `PrisonerEscortSystem` frees it on `gnaw:rescue` and tags Dobu-kai bodies `userData.speaker = 'dobu_grunt'`. `EscortSystem.rescuing`, `standing`. |
+| `src/world/facility/facilitySet.ts` | Stage `staffOut`: a restart past the wheel takes the leaving men out at once. |
+| `src/world/regions/kujo_facility/part2.ts`, `index.ts` | `rollOut` (`cutsceneStage({kujo: {rollOut}})`): the office's feed shows Tetsu's trolley for `TROLLEY_FEED.seconds`. `hudZ` on the chambers. |
+| `src/systems/gasCycle.ts` | `GasChamberSpec.hudZ`: the ring reads only in that z band (the office and service corridor stand within 3 m of a chamber, through walls). |
+| `src/missions/runtime/retry.ts` | `PRISONERS_LOST`, toast "Too few prisoners left". |
+| Scripts | `m44_grab.js`, `m44_framing.js`, `m44_from.js`. |
+
+Scenarios: `m44_grab`, `m44_framing`, `m44_from_line`, `m44_from_rain`.
+
 ### The Kujo facility, part 2: the office, the service corridor, the conveyor hall and the dock (P6-020)
 
 The rest of the building, on part 1's rig. The south half's sealed stub rooms are open now: the security office and the service corridor have doors off the decon corridor's east end, past the chambers' mouths, and the north hall (z 11.15 to 20) is the conveyor hall with the loading dock north of its yellow line. R4 was cut to x 18.2 to 23.4: the belt's head stands west of it, the staff's door to the hall east of it. No stub anchor is left. `harness/data/regions.json` carries routes C, D and E.

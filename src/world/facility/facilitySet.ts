@@ -233,11 +233,11 @@ export class FacilitySet {
   }
 
   /**
-   * Staging (a mission's `stageRegion`, a restart past the switch or the valve): `{ facility: { wires: 'cut', sprinklers: true } }`.
+   * Staging (a mission's `stageRegion`, a restart past the switch or the valve): `{ facility: { wires: 'cut', sprinklers: true, staffOut: true } }`.
    * Silent for the sound of the burst; the rest of the sprinklers' rules run.
    */
   stage(args: Record<string, unknown> | null): void {
-    const a = args?.['facility'] as { wires?: string; sprinklers?: boolean } | undefined;
+    const a = args?.['facility'] as { wires?: string; sprinklers?: boolean; staffOut?: boolean } | undefined;
     if (!a) return;
     this.staging = true;
     if (a.wires === 'cut') for (const w of this.cables.wires) this.cutWire(w.key);
@@ -245,6 +245,14 @@ export class FacilitySet {
     if (a.sprinklers && this.turn.finish()) {
       this.wheel.turn(1);
       this.sprinklersOn(true);
+    }
+    // P6-022: a restart past the wheel: the men who left are gone, not walking out past the rat again.
+    if (a.staffOut) {
+      for (const id of this.leaving) {
+        this.api?.guards?.remove(id);
+        this.out.push(id);
+      }
+      this.leaving.clear();
     }
   }
 

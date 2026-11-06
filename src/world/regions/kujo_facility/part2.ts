@@ -81,6 +81,8 @@ export interface Part2 {
   conveyor: ConveyorView;
   /** Per frame: the belt, the rain, the door's panel, the office's screens; the camera says which rooms draw. */
   update(simTime: number, dt: number, camera: THREE.Vector3 | null): void;
+  /** P6-022: the office's feed shows Tetsu's trolley rolling out of the cage room for `TROLLEY_FEED.seconds` of sim time (M44's start). */
+  rollOut(on: boolean): void;
   /** The storm's lightning level on the yard's sky (render only). */
   flash(level: number): void;
   onPhysics(api: RegionPhysicsApi): void;
@@ -157,6 +159,39 @@ function drawFeed(px: Uint8Array, cx: number, cy: number, w: number, h: number, 
       px[i + 3] = 255;
     }
   }
+}
+
+/** P6-022: M44's opening feed: a white suit wheeling a cart with a small cage across the aisle's cell, right to left, gone by `seconds`. */
+export const TROLLEY_FEED = { seconds: 34, fps: 10, cells: [0, 3] as const } as const;
+
+/** The cart at `k` (0..1) over a clean feed cell: the suit behind it, the cage on it. Same cold tint as `drawFeed`, no text. */
+function drawTrolley(px: Uint8Array, cx: number, cy: number, w: number, h: number, k: number): void {
+  const put = (x: number, y: number, v: number): void => {
+    if (x < 0 || y < 0 || x >= w || y >= h) return;
+    const i = ((cy + (h - 1 - y)) * ATLAS.w + (cx + x)) * 4;
+    px[i] = v * 0.74;
+    px[i + 1] = v;
+    px[i + 2] = v * 0.94;
+  };
+  const rect = (x0: number, y0: number, rw: number, rh: number, v: number): void => {
+    for (let y = y0; y < y0 + rh; y++) for (let x = x0; x < x0 + rw; x++) put(x, y, v);
+  };
+  const scale = 0.9;
+  const x = Math.round(w * (0.58 - k * 1.1));
+  const floor = Math.round(h * 0.78);
+  const cw = Math.round(30 * scale);
+  // The cart's bed and wheels, the cage's wire on it (bright, the only moving thing in the picture), the man pushing.
+  rect(x, floor - 5, cw, 3, 196);
+  rect(x + 2, floor - 2, 3, 3, 40);
+  rect(x + cw - 5, floor - 2, 3, 3, 40);
+  for (let gx = 0; gx <= 22; gx += 4) rect(x + 2 + gx, floor - 19, 1, 14, 214);
+  rect(x + 2, floor - 19, 23, 1, 214);
+  rect(x + 2, floor - 12, 23, 1, 150);
+  rect(x + cw + 3, floor - 34, 9, 18, 236);
+  rect(x + cw + 4, floor - 41, 7, 7, 244);
+  rect(x + cw + 4, floor - 16, 3, 16, 214);
+  rect(x + cw + 8, floor - 16, 3, 16, 214);
+  rect(x + cw - 2, floor - 27, 6, 2, 214);
 }
 
 /** P6-020: the storm sky over the yard: a dark cloud deck, paler toward the town's lights on the horizon (rendered once, 128 by 64). */
@@ -527,6 +562,9 @@ export function buildPart2(K: KujoKit): Part2 {
   // ---- The office's feed goes to snow when its cameras fog (the koban's static, `camera:blind`).
   let blind = false;
   let frame = -1;
+  /** P6-022: M44's opening feed: the clean cells, the time it started (sim s), its frame. */
+  const clean = feedPx.slice();
+  let roll: { from: number | null; frame: number } | null = null;
   let northCull: readonly THREE.Mesh[] = [];
   let officeCull: readonly THREE.Mesh[] = [];
   let northOn = true;
@@ -565,7 +603,29 @@ export function buildPart2(K: KujoKit): Part2 {
             writeStatic(feedPx, ATLAS.w, ATLAS.h, f);
             feedTex.needsUpdate = true;
           }
+        } else if (roll && !blind && officeOn) {
+          roll.from ??= simTime;
+          const k = (simTime - roll.from) / TROLLEY_FEED.seconds;
+          const f = Math.floor((simTime - roll.from) * TROLLEY_FEED.fps);
+          if (f !== roll.frame) {
+            roll.frame = f;
+            feedPx.set(clean);
+            if (k >= 1) roll = null;
+            else {
+              const cw = ATLAS.w / ATLAS.cols;
+              const ch = ATLAS.h / ATLAS.rows;
+              for (const c of TROLLEY_FEED.cells) drawTrolley(feedPx, (c % ATLAS.cols) * cw, Math.floor(c / ATLAS.cols) * ch, cw, ch, k);
+            }
+            feedTex.needsUpdate = true;
+          }
         }
+      }
+    },
+    rollOut(on) {
+      roll = on ? { from: null, frame: -1 } : null;
+      if (!on) {
+        feedPx.set(clean);
+        feedTex.needsUpdate = true;
       }
     },
     flash(level) {

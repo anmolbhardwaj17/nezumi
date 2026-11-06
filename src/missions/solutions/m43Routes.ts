@@ -57,7 +57,7 @@ export const cameraOff = (id: string, x: number, z: number, deg: number) => (w: 
  * A running hop onto a top `h` high: from `start`, along the line through `takeoff`, pressing there; tried again from `start`
  * (a press the frame timing missed, a hop short of the edge).
  */
-const hop = (what: string, start: P, takeoff: P, toward: P, h: number): Step[] => [
+export const hop = (what: string, start: [number, number], takeoff: [number, number], toward: [number, number], h: number): Step[] => [
   retry([goto(start, { tol: 0.12, timeout: 6 }), jump({ takeoff, toward, hold: 0.3 }), waitUntil('standing', (w) => w.state().player?.mode === 'ground', { timeout: 3 })], (w) => Math.abs(y(w) - h) < 0.05 && w.state().player?.mode === 'ground', { tries: 4 }),
   waitUntil(`on ${what}`, (w) => Math.abs(y(w) - h) < 0.05 && w.state().player?.mode === 'ground', { timeout: 2 }),
 ];

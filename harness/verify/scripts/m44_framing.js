@@ -1,0 +1,178 @@
+// P6-022 M44 "Cages" framing (page side: the body of an async function). The real bot (M44.solution.ts, input only) plays the whole run;
+// this script only reads. Every 0.25 s of sim time from the first frame of the run to the results:
+//   - Haru in the lens on every sample and clear of the subtitle box; the lens 0.25 m or more from him. One bad sample alone (a door frame,
+//     the top of the monitor stand's post under its shelf, the culvert's first frame) is listed in `summary.hugs`; two in a row fail;
+//   - every one of the eight prisoners, sampled by position whether or not it was in the frame before (one that walks or hops into the
+//     lens counts from that sample on): a rat inside the lens stands RAT_LENS m or more from it (no body against the camera);
+//   - every kujo_staff, the two men at the dock and the men who walk out through the frame too, at four heights: a man inside the lens
+//     stands 0.45 m or more from it in play;
+//   - a lost or hidden rat is counted out, never skipped by id;
+//   - in the empty cage's scene (M44_empty, the cutscene's own clock), every sample from 0.6 s in to 1 s before the end: Haru, every
+//     prisoner left and the empty cage inside the frame between the letterbox bars, none under the subtitle box, the lens 0.4 m or more
+//     from each.
+// FAILS on any bad sample, under 200 samples, no cutscene samples, or a run that does not complete.
+// Negative control NEZUMI_QUERY=m44framingneg=1 moves the line away from Haru as the scene starts (staging: a respawn 6 m off): the check
+// must FAIL on the rats. A still each second of the scene, one at each step's start (sheet_m44_framing).
+const D = window.__nezumi.debug;
+const S = window.__sim;
+const NEG = /[?&]m44framingneg=1/.test(location.search);
+const log = [];
+const summary = { neg: NEG };
+const M = () => D.mission('state');
+const note = (s) => log.push(`${S.clock().t.toFixed(2)}s ${s}`);
+const MAN_H = [0.15, 0.5, 1.0, 1.5];
+/** A rat in the line walks under the follow camera: never nearer than this. In a pipe the lens rides at a rat's height. */
+const RAT_LENS = 0.1;
+const HUG = 0.25;
+/** Tetsu's empty cage on the trolley (harbor layout `TROLLEY`: x 13.7, z 9.5, top 0.44): the cage's middle and its two ends. */
+const CAGE = [
+  [13.7, 0.6, 9.5],
+  [13.45, 0.55, 9.5],
+  [13.95, 0.55, 9.5],
+];
+const inLens = (q, H) => q && q.on && q.y > H * 0.04 && q.y < H * 0.98;
+const inBars = (q, H) => q && q.on && q.y > H * 0.1 && q.y < H * 0.9;
+const subRect = () => {
+  const sub = document.querySelector('.subtitle-box');
+  return sub && !sub.hidden && sub.getBoundingClientRect().height > 2 ? sub.getBoundingClientRect() : null;
+};
+const inRect = (q, x, y) => !!q && x > q.left + 2 && x < q.right - 2 && y > q.top + 2 && y < q.bottom - 2;
+D.ui('setting', { path: 'access.subtitles', value: true });
+let done = false;
+let res = null;
+D.autopilot('M44', { timeScale: 4, timeoutMs: 560000 }).then((r) => {
+  done = true;
+  res = r;
+});
+const problems = [];
+const men = { seen: 0, ids: new Set(), nearest: Infinity };
+const rats = { seen: {}, nearest: Infinity, nearestId: null };
+const per = {};
+const scene = { samples: 0, rats: 0, cage: 0, stills: 0 };
+let samples = 0;
+let nextAt = 0;
+let negDone = false;
+let lastObj = null;
+let stillAt = -1;
+const hugs = [];
+const stills = { steps: [], scene: [] };
+let hugRun = 0;
+const t0 = S.clock().t;
+for (let i = 0; i < 400000 && !done; i++) {
+  await S.frames(1);
+  const st = D.state();
+  const m = M();
+  if (m.status !== 'running' || !st.player) continue;
+  const ui = D.ui('state');
+  const cut = ui.cutscene;
+  const playing = !!(cut && cut.playing);
+  const t = S.clock().t - t0;
+  if (t < nextAt) continue;
+  nextAt = Math.floor(t / 0.25 + 1e-6) * 0.25 + 0.25;
+  const obj = m.objective?.id ?? 'none';
+  const ps = (per[obj] = per[obj] || { samples: 0, men: 0, rats: 0 });
+  if (NEG && playing && !negDone) {
+    negDone = true;
+    note('NEG: the line respawned 6 m off, away from the scene');
+    D.region('prisoners', { op: 'spawn', rats: Array.from({ length: 8 }, (_, k) => ({ id: `prisoner_${k + 1}`, at: [20 + k * 0.3, 0, 13.5], yaw: 0 })) });
+  }
+  samples++;
+  ps.samples++;
+  const p = st.player.pos;
+  const line = (D.region('prisoners')?.pups ?? []).filter((q) => q.state !== 'lost');
+  const guards = (D.region('aiState') || []).filter((g) => g && g.pos);
+  const pts = [[p[0], p[1] + 0.06, p[2]], ...line.map((q) => [q.pos[0], q.pos[1] + 0.05, q.pos[2]]), ...CAGE, ...guards.flatMap((g) => MAN_H.map((h) => [g.pos[0], g.pos[1] + h, g.pos[2]]))];
+  const sc = D.region('screenOf', { points: pts });
+  if (!sc || !sc.pts) continue;
+  const H = sc.h;
+  const haru = sc.pts[0];
+  const q = subRect();
+  const tag = `${t.toFixed(2)} ${obj}`;
+  const missed = !inLens(haru, H) && !(playing && (cut.shotT ?? 1) < 0.1);
+  // A lens against the rat: a cut through a door frame or under the stand's shelf lasts one sample and is listed; two in a row fail.
+  if (missed || (haru.front && haru.dist < HUG)) {
+    hugs.push(`${tag} ${haru.dist} m ${st.player.mode} at ${p.map((n) => n.toFixed(2))}${missed ? ' out of the lens' : ''}`);
+    if (hugRun >= 1) problems.push(`${tag}: the lens stays ${haru.dist} m from Haru (or he stays out of it) at ${p.map((n) => n.toFixed(2))} ${st.player.mode}`);
+    hugRun++;
+  } else hugRun = 0;
+  if (q && haru.on && inRect(q, haru.x, haru.y)) problems.push(`${tag}: the subtitle box is over Haru`);
+  line.forEach((r, k) => {
+    const s = sc.pts[1 + k];
+    if (!inLens(s, H)) return;
+    rats.seen[r.id] = (rats.seen[r.id] || 0) + 1;
+    ps.rats++;
+    if (s.dist < rats.nearest) {
+      rats.nearest = s.dist;
+      rats.nearestId = `${r.id} at ${tag}`;
+    }
+    if (s.dist < RAT_LENS) problems.push(`${tag}: ${r.id} is ${s.dist} m from the lens (${r.verb}, ${r.state}) at ${r.pos.map((n) => n.toFixed(2))}`);
+  });
+  guards.forEach((g, gi) => {
+    const base = 1 + line.length + CAGE.length + gi * MAN_H.length;
+    const seen = MAN_H.map((_, k) => sc.pts[base + k]).filter((x) => inLens(x, H));
+    if (!seen.length) return;
+    const dist = Math.min(...seen.map((s) => s.dist));
+    men.seen++;
+    ps.men++;
+    men.ids.add(g.id);
+    men.nearest = Math.min(men.nearest, dist);
+    if (dist < 0.45) problems.push(`${tag}: ${g.id} is ${dist} m from the lens`);
+  });
+  if (playing) {
+    const tc = cut.t ?? 0;
+    const tl = cut.timeline || [];
+    const end = tl.length ? tl[tl.length - 1].end : null;
+    if (tc >= 0.6 && (end === null || tc <= end - 1)) {
+      scene.samples++;
+      if (!inBars(haru, H)) problems.push(`${tag} ${cut.shot}: Haru is outside the bars`);
+      if (haru.dist < 0.4) problems.push(`${tag} ${cut.shot}: the lens is ${haru.dist} m from Haru`);
+      line.forEach((r, k) => {
+        const s = sc.pts[1 + k];
+        if (!inBars(s, H)) problems.push(`${tag} ${cut.shot}: ${r.id} is outside the bars`);
+        else {
+          scene.rats++;
+          if (s.dist < 0.4) problems.push(`${tag} ${cut.shot}: ${r.id} is ${s.dist} m from the lens`);
+          if (q && inRect(q, s.x, s.y)) problems.push(`${tag} ${cut.shot}: the subtitle box is over ${r.id}`);
+        }
+      });
+      const cage = sc.pts.slice(1 + line.length, 1 + line.length + CAGE.length);
+      if (!cage.every((c) => inBars(c, H))) problems.push(`${tag} ${cut.shot}: the empty cage is outside the bars`);
+      else scene.cage++;
+      if (scene.stills < 30 && tc - stillAt >= 1) {
+        stillAt = tc;
+        scene.stills++;
+        const name = `m44_framing_scene_${String(scene.stills).padStart(2, '0')}`;
+        await S.shot(name);
+        stills.scene.push(name);
+      }
+    }
+  } else if (obj !== lastObj && obj !== 'm44_empty') {
+    lastObj = obj;
+    await S.shot(`m44_framing_${obj}`);
+    stills.steps.push(`m44_framing_${obj}`);
+  }
+}
+summary.samples = samples;
+summary.perStep = per;
+summary.men = { seen: men.seen, ids: [...men.ids], nearest: Number.isFinite(men.nearest) ? +men.nearest.toFixed(2) : null };
+summary.rats = { seen: rats.seen, every: Object.keys(rats.seen).length, nearest: Number.isFinite(rats.nearest) ? +rats.nearest.toFixed(2) : null, at: rats.nearestId };
+summary.scene = scene;
+summary.hugs = hugs;
+const rows = (label, list) => Array.from({ length: Math.ceil(list.length / 6) }, (_, k) => ({ label: k ? '' : label, shots: list.slice(k * 6, k * 6 + 6) }));
+summary.sheets = [{ name: 'sheet_m44_framing', title: 'M44 framing: a still at each step and each second of the scene', subtitle: `${samples} samples every 0.25 s, ${problems.length} bad`, rows: [...rows('steps', stills.steps), ...rows('the scene', stills.scene.filter((_, k) => k % 2 === 0))] }];
+summary.problems = problems.length;
+const sv = D.mission('save');
+summary.save = { cheese: sv?.cheese, M44: sv?.missions?.M44 ?? null };
+const r0 = D.ui('state').results ?? null;
+summary.results = r0 ? { grade: r0.grade, optional: r0.optional, cheese: r0.cheese } : null;
+summary.bot = res ? { ok: res.ok, reason: res.reason, detections: res.detections } : null;
+note(`framing: ${samples} samples every 0.25 s; per step ${JSON.stringify(per)}`);
+note(`rats in the lens by id ${JSON.stringify(rats.seen)}, nearest ${summary.rats.nearest} m (${rats.nearestId}); staff in the lens ${men.seen} samples (${[...men.ids].join(', ')}, nearest ${summary.men.nearest} m); the scene ${JSON.stringify(scene)}; ${problems.length} bad`);
+for (const p of problems.slice(0, 14)) note(p);
+if (problems.length) return { ok: false, reason: `framing${NEG ? ' (negative control)' : ''}: ${problems.length} bad samples: ${problems.slice(0, 4).join('; ')}`, log, summary };
+if (NEG) return { ok: false, reason: 'negative control: the line moved off the scene was not caught', log, summary };
+if (samples < 200) return { ok: false, reason: `framing: only ${samples} samples`, log, summary };
+if (scene.samples < 12) return { ok: false, reason: `framing: only ${scene.samples} samples of the scene`, log, summary };
+if (summary.rats.every < 8) return { ok: false, reason: `framing: only ${summary.rats.every} of 8 rats in the lens`, log, summary };
+if (!res || !res.ok) return { ok: false, reason: `the bot did not finish: ${res && res.reason}`, log, summary };
+return { ok: true, log, summary };

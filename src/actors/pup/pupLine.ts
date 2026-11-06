@@ -320,6 +320,19 @@ export class PupLine<P = unknown> {
     return out;
   }
 
+  /**
+   * P6-022: a rat in its nest has a new home: where a rescue's release beat left it (`rescueBeat.ts`), so it does not snap back into
+   * the cage it came out of. A squeak calls it from there.
+   */
+  rehome(id: string, pos: Vec3Tuple, yaw: number): void {
+    const p = this.pup(id);
+    if (!p || p.state !== 'nest') return;
+    p.spot = { ...p.spot, nest: [...pos], yaw };
+    this.place(p, pos, yaw, 0);
+    p.out = this.idleOut(pos, yaw);
+    p.follower.start(pos, yaw, null);
+  }
+
   /** The gas contact (P3-007 wires real clouds to it): the pup runs back to its nest. Returns whether it started to run. */
   gas(id: string): boolean {
     const p = this.pup(id);

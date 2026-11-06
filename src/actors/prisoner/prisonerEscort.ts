@@ -22,6 +22,9 @@ const PRISONER_KIND: EscortLineKind = {
 };
 
 export class PrisonerEscortSystem extends PupEscortSystem {
+  /** Rats whose release beat is playing (`gnaw:rescue`). */
+  private readonly released = new Set<string>();
+
   constructor(
     spec: PupSquadSpec,
     private readonly world: EscortEnv,
@@ -30,6 +33,32 @@ export class PrisonerEscortSystem extends PupEscortSystem {
   ) {
     super(spec, world, PRISONER_KIND);
     this.line.beltAt = beltAt;
+    // P6-022: the Dobu-kai rats speak M44's `dobu_grunt` lines (`speakers.ts` reads the tag).
+    spec.pups.slice(0, PRISONERS.max).forEach((p, i) => {
+      const look = PRISONER_LOOKS[(p.look ?? i) % PRISONER_LOOKS.length];
+      const body = this.bodies.get(p.id);
+      if (body && look?.id?.startsWith('prisoner_dobu')) body.object.userData['speaker'] = 'dobu_grunt';
+    });
+    // P6-022: a cage's rescue gnaw (`Gnawable.rescue`): the release opens the rat's cage; its beat ends at Haru's side, its new home.
+    this.offs.push(
+      world.bus.on('gnaw:rescue', (e) => {
+        if (e.phase !== 'release' || !this.bodies.has(e.who)) return;
+        this.line.free([e.who]);
+        this.released.add(e.who);
+      }),
+    );
+  }
+
+  override step(dt: number): void {
+    super.step(dt);
+    for (const id of this.released) {
+      const body = this.bodies.get(id);
+      if (body?.rescuing) continue;
+      this.released.delete(id);
+      if (!body) continue;
+      const at = body.standing;
+      this.line.rehome(id, at.pos, at.yaw);
+    }
   }
 
   protected override onRide(e: Extract<PupEvent, { kind: 'ride' }>): void {

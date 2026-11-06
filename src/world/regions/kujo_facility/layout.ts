@@ -431,6 +431,20 @@ export const KUJO_ANCHORS: Record<string, Anchor> = {
   staff_aisle_e: A(22.8, 0, 4.5, HALF_PI),
   staff_north_w: A(16.6, 0, 8.6, -HALF_PI),
   staff_north_e: A(23.2, 0, 8.6, HALF_PI),
+  // M44's staff (P6-022). The round man: the cage room's door, the corridor's landing, the service corridor, its west end. The north
+  // aisle's man keeps east of the prisoners' places. The hall pair walk north of the belt's end (the two nearest the dock's posts).
+  staff_round_e: A(15.75, 0, 4.5, HALF_PI),
+  staff_round_land: A(14.6, 0, 4.5, 0),
+  staff_round_door: A(14.6, 0, 1.5, Math.PI),
+  staff_round_w: A(10.4, 0, 1.45, -HALF_PI),
+  staff_north_m: A(20.8, 0, 8.6, -HALF_PI),
+  staff_hall_a: A(19.2, 0, 15.2, HALF_PI),
+  staff_hall_b: A(23.0, 0, 15.2, -HALF_PI),
+  staff_hall_c: A(19.2, 0, 17.6, HALF_PI),
+  staff_hall_d: A(23.0, 0, 17.6, -HALF_PI),
+  /** M44's marks: before the last cage's string; before the hall box's cable (the mission's props, `m44/props.ts`). */
+  m44_trap_spot: A(20.65, 0, 9.05, Math.PI, 0.12),
+  m44_fuse_spot: A(11.99, 0, 11.35, Math.PI, 0.12),
 };
 
 // ---- Traversal routes (GAME.md "Traversal routes in every region") --------------------------------------------------------

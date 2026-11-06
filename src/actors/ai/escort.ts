@@ -241,6 +241,9 @@ export class EscortSystem {
           if (this.follower.barkNow('spotted')) this.say('spotted');
         }
       }),
+    );
+    // P6-022: a rat of a line is held by a cage as Kobu is by glue: the rescue beat runs on an external body too.
+    this.offs.push(
       env.bus.on('gnaw:rescue', (e) => {
         if (e.who === this.id) this.onRescue(e);
       }),
@@ -291,6 +294,16 @@ export class EscortSystem {
       this.anim.clips.play('rescue_nuzzle');
       this.env.bus.emit('sfx:play', { id: 'sfx_rescue_nuzzle', pos: [at.pos[0], at.pos[1] + 0.05, at.pos[2]] });
     }
+  }
+
+  /** P6-022: his release beat is playing (the owner of a line rat takes him back when it ends). */
+  get rescuing(): boolean {
+    return this.rescue !== null;
+  }
+
+  /** P6-022: where the drawn body stands, its heading. */
+  get standing(): { pos: Vec3Tuple; yaw: number } {
+    return { pos: [...this.cur], yaw: this.curYaw };
   }
 
   get state(): EscortState {

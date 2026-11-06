@@ -93,7 +93,7 @@ const PUP_KIND: EscortLineKind = {
 export class PupEscortSystem {
   readonly line: PupLine<EscortPayload>;
   protected readonly bodies = new Map<string, EscortSystem>();
-  private readonly offs: Array<() => void> = [];
+  protected readonly offs: Array<() => void> = [];
   private readonly log: PupEvent[] = [];
 
   constructor(

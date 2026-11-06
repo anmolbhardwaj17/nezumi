@@ -1291,7 +1291,8 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     balanceLines: KUJO_BALANCE,
     squeezeGaps: KUJO_SQUEEZE,
     hideSpots: KUJO_HIDE_SPOTS,
-    gasChambers: gasChamberSpecs(CHAMBERS),
+    // P6-022: the ring reads in the corridor's band only: the office and the service corridor lie within 3 m of a chamber, behind walls.
+    gasChambers: gasChamberSpecs(CHAMBERS).map((c) => ({ ...c, hudZ: [GAS.z0, GAS.z1] as const })),
     actors,
     practicals,
     shadow: { center: new THREE.Vector3(12.5, 0, 5.5), halfSize: 13, follow: true },
@@ -1345,8 +1346,11 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     },
     cutsceneStage: (args) => {
       const k = args?.['kujo'] as Record<string, unknown> | undefined;
-      if (args === null) prisoners.stage({ prisoners: true, tetsu: true });
-      else if (k) prisoners.stage({ ...(typeof k['prisoners'] === 'boolean' ? { prisoners: k['prisoners'] } : {}), ...(typeof k['tetsu'] === 'boolean' ? { tetsu: k['tetsu'] } : {}) });
+      if (args === null) {
+        prisoners.stage({ prisoners: true, tetsu: true });
+        part2.rollOut(false);
+      } else if (k) prisoners.stage({ ...(typeof k['prisoners'] === 'boolean' ? { prisoners: k['prisoners'] } : {}), ...(typeof k['tetsu'] === 'boolean' ? { tetsu: k['tetsu'] } : {}) });
+      if (k && typeof k['rollOut'] === 'boolean') part2.rollOut(k['rollOut']);
       part2.set.stage(args);
     },
     debugCommand: (cmd, args) => {
