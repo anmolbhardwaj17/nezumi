@@ -90,6 +90,7 @@
     { "jp": "ネズミ", "romaji": "nezumi", "meaning": "mouse, rat", "use": "pest warning" },
     { "jp": "猫", "romaji": "neko", "meaning": "cat", "use": "charm, poster" },
     { "jp": "黒浜", "romaji": "Kurohama", "meaning": "Kurohama, the port city", "use": "city name on signs" },
+    { "jp": "黒沢", "romaji": "Kurosawa", "meaning": "Kurosawa, the clan's name", "use": "the giant neon sign on the HQ roof (code built tube letters, signGlyphs.ts)" },
     { "jp": "厨房", "romaji": "chubo", "meaning": "kitchen", "use": "kitchen door plate" },
     { "jp": "屋上", "romaji": "okujo", "meaning": "rooftop", "use": "stairwell sign" },
     { "jp": "本部", "romaji": "honbu", "meaning": "headquarters", "use": "clan office plate" },

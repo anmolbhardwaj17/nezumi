@@ -3301,3 +3301,19 @@ The harbor's night storm (M44's end, M46): STYLE "Kurohama Harbor (night storm; 
 
 Scenarios `harbor_look` (poses, flash steps, the schedule, the gust's sound), `audio_regions` (four harbor rows, layers and reverb), `harbor_dock_medium_dpr2` (perf).
 
+
+### The Kurosawa roof: the typhoon arena (P6-027)
+
+Only the roof of kurosawa_hq exists: M49's arena. The building under it is a stub (M45 and M48 are side jobs). The look and sound pass is P6-032; the hazards on it (bolts, the fall, the slams) are P6-029; Shiro's brain reads `arena.ts` (P6-031).
+
+| Module | What it does |
+|---|---|
+| `src/world/regions/kurosawa_hq/layout.ts` | `ROOF`, `PARAPET`, `GAP`, `SLICK`, `STAIR`, `SKYLIGHT`, `PLANT`, `VENTS`, `SIGN`, `FRAME`, `CATWALK`, `BOLTS`, `FALL_LANE`, `TANK`, `GALLERY`, `LADDER`, `TANK_LEGS`, `FEED`, `MAST`, `COLLAR`, `GUY_BLOCK`, `GUY`, `GANTRY`, `STRUT`, `FALL_KILL`, the poles, `kurosawaLines()`, `WIND` (east), `ROOF_SHELTERS`, `ROOF_GUSTS`, the anchors, `STUB_ANCHOR_IDS`, `ROOF_GUARD`, `ROUTES`. |
+| `src/world/regions/kurosawa_hq/index.ts` | The build. `KUROSAWA_LOOK`, `KUROSAWA_BAKE_BUDGET`. Each letter is a group at its panel's foot (`sign_kuro`, `sign_sawa`), out of the bake targets, with its collider tagged the same, so P6-029 can tip 黒. The storm reuses `StormSky` (harbor) and `DrainStorm` (drains). Debug `region('kurosawaInfo')`, `region('kurosawaSmall')`, `region('storm', {pin})`. |
+| `src/world/regions/kurosawa_hq/arena.ts` | The fight's view, pure: `ARENA_BOUNDS`, `ARENA_BLOCKERS`, `SLAM_POSTS`, `ARENA_SPOTS`, `OPEN_LINES`, `roofFloor`, `clampToRoof`, `firstBlock`, `openLine`, `postOn`, `atGap`, `BOLT_STANDS`. |
+| `src/world/regions/kurosawa_hq/signGlyphs.ts` | 黒 and 沢 as strokes on a unit square (`GLYPHS`, art call 1), `roundedStroke`, `buildGlyphTubes`, `standoffs`. |
+| `src/world/regions/kurosawa_hq/city.ts` | `buildCity`: the blocks and the street under the storm, a placeholder for P6-032's backdrop. |
+
+Routes A and B are in `ROUTES` and the regions.json note. The wind blows toward the gap. A rat with no sneak goes out through it onto the frame (`player:blown_off`), and `frame_strut` brings him back. Under the frame is `FALL_KILL`.
+
+Scenarios `kurosawa_views` (views, tight poses, the camera through a live gust, open lines, draw stats), `kurosawa_route_a`, `kurosawa_route_b`, `kurosawa_edge` (the gap, the strut, the wire in a gust, the fall), `region_leak_kurosawa_hq`, `kurosawa_medium_dpr2`.

@@ -392,7 +392,8 @@
    { "id": "storm_drains_storm", "region": "storm_drains", "variant": { "time": "night", "weather": "storm" }, "feet": [-6.35, 0.6, -19.5], "yaw": -1.5708, "pitch": 0.2 },
    { "id": "kujo_facility", "region": "kujo_facility", "variant": { "time": "night", "weather": "clear" }, "feet": [15.6, 0, 4.5], "yaw": 1.5708, "pitch": 0.12 },
       { "id": "harbor", "region": "harbor", "variant": { "time": "night", "weather": "storm" }, "feet": [12.4, 0, 9.5], "yaw": 0.9, "pitch": 0.12 },
-      { "id": "harbor_dock", "region": "harbor", "variant": { "time": "night", "weather": "storm" }, "feet": [30.0, 0, 26.0], "yaw": 1.2, "pitch": 0.12 }
+      { "id": "harbor_dock", "region": "harbor", "variant": { "time": "night", "weather": "storm" }, "feet": [30.0, 0, 26.0], "yaw": 1.2, "pitch": 0.12 },
+      { "id": "kurosawa_hq", "region": "kurosawa_hq", "variant": { "time": "night", "weather": "storm" }, "feet": [4.7, 0, 7.05], "yaw": 1.57, "pitch": 0.14 }
     ]
  }
 }

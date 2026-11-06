@@ -35,6 +35,8 @@ export const REGION_LOADERS: Record<string, () => Promise<RegionModule>> = {
   kujo_facility: () => import('./kujo_facility').then((m) => m.kujoFacility),
   // P6-021: Kurohama Harbor, part 1 (Chapter 5: M44, M46): the warehouse, the yard at the facility gate; the docks are part 2.
   harbor: () => import('./harbor').then((m) => m.harbor),
+  // P6-027: the Kurosawa-gumi roof, M49's typhoon arena; the building under it is a stub (side jobs).
+  kurosawa_hq: () => import('./kurosawa_hq').then((m) => m.kurosawaHq),
   human_lab: () => import('./human_lab').then((m) => m.humanLab),
   art_bench: () => import('./art_bench').then((m) => m.artBench),
   stealth_lab: () => import('./stealth_lab').then((m) => m.stealthLab),

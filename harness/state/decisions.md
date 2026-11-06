@@ -2400,3 +2400,13 @@ The crate to table hop fix stays: it removed fatal falls off the crate (3 in 96 
 - Decision: the file's lines M46_120 to M46_140 ("the cages are at the back", "Aft!") stay as written, though the cages are forward of the stern. Why: the voice requests are already out and Denki being wrong reads as a joke; listed as a follow-up for the writer.
 - Trigger renames in M46.json: gust_warning to gust:phase, blown_off to player:blown_off, cage_opened to tetsu_freed, boat_leaving to boat:state, string_gnawing to gnaw:rescue, typhoon_gust to gust:bark. The rest the script raises under their file names.
 
+## 2026-11-07 P6-027 Region kurosawa_hq: the typhoon roof (builder)
+- Decision: the sign stands along the east side facing west over the roof, not on the north edge. Why: GAME wants the letter to fall between Shiro and Tetsu and Shiro then to slide off the wet edge. With the fall lane running west from the sign, Shiro's pocket lies south of it (behind the tank, at the gap in the east parapet) and Tetsu's corner north of it; on the north edge the lane would reach neither.
+- Decision: the wet edge is a gap in the parapet, not a low run of it: a 1.5 cm lip, 2.8 m long, with the `wet` strip before it. Why: a cat must slide off and a 0.24 m parapet stops him. It also gives the wind something to carry a rat through.
+- Decision: the sign's frame under the edge is a real floor with a strut back up (`frame_strut`), and a fall past it is a knock out. Why: a rat blown through the gap lands where Shiro will, and should not need a checkpoint for it. M49's restart stays for a real fall.
+- Decision: no debris on the roof (`debris: false`). Why: there is no upwind stock on a roof and a third thing to read in Shiro's fight is P6-031's call.
+- Decision: the wind blows east, so it presses a rat on the catwalk against the sign. Why: the gap has to be downwind, and the guy wire and feed pipe have to be across it. So gnawing a bolt is safe from the wind; Shiro is the threat there.
+- Decision: the letters' tubes are a hot core inside an additive red halo (two meshes a letter). Why: one emissive tube tones to one flat peach colour, and from the catwalk a stroke is a 2 m stick on screen.
+- Decision: a sneak on the gallery and the catwalk stays a 2.1 m noise; route A's bar is 2.5 m, half of B's 4.2 m. Why: the catwalk has to be steel (the fight's clang) and route A ends on it. A is the hidden route by detections, 0 against 4.
+- Decision: a plain box city (`city.ts`) under the edge. Why: it stands in for the backdrop of P6-032, so the edge reads as high, at 2 draws and under 0.1 MB.
+
