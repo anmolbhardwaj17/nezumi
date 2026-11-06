@@ -18,6 +18,8 @@ export interface CctvModel {
   readonly led: THREE.Mesh;
   setLed(level: number): void;
   setCut(cut: boolean): void;
+  /** P6-018: the sprinklers' fog on the lens glass. */
+  setFogged(on: boolean): void;
   /** Debug: triangles and draw calls. */
   stats(): { triangles: number; meshes: number };
   dispose(): void;
@@ -97,6 +99,11 @@ export function buildCctvModel(lens: Vec3Tuple, baseYaw: number, cable: CableLay
   bezel.rotation.x = Math.PI / 2;
   const lensGlass = mesh(g(new THREE.CircleGeometry(0.018, 18)), glass, head, [0, -H / 2 - 0.002, front + 0.0135], false);
   lensGlass.name = 'cctv_lens';
+  // P6-018: the sprinklers' fog: a pale wet film over the glass and the bezel's mouth, off until the rain comes.
+  const fogMat = m(new THREE.MeshStandardMaterial({ color: 0xc4d2da, roughness: 0.62, metalness: 0, transparent: true, opacity: 0.86, depthWrite: false }));
+  const fog = mesh(g(new THREE.CircleGeometry(0.0225, 18)), fogMat, head, [0, -H / 2 - 0.002, front + 0.0148], false);
+  fog.name = 'cctv_lens_fog';
+  fog.visible = false;
   // The LED: a small bead up and to the left of the lens.
   // Clear of the lens bezel (radius 0.027 round the lens) and inside the housing's front face.
   const ledRing = mesh(g(new THREE.CylinderGeometry(0.0082, 0.0082, 0.004, 12)), black, head, [0.0265, -0.0125, front + 0.002], false);
@@ -163,6 +170,9 @@ export function buildCctvModel(lens: Vec3Tuple, baseYaw: number, cable: CableLay
     setCut(cut: boolean) {
       middle.visible = !cut;
       for (const e of ends) e.visible = cut;
+    },
+    setFogged(on: boolean) {
+      fog.visible = on;
     },
     stats() {
       let triangles = 0;

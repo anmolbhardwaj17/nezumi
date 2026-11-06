@@ -46,6 +46,7 @@ import type { CatSpawn } from '../actors/cat/cat';
 import type { CatWalkerSpawn } from '../actors/cat/catWalker';
 import type { CatNavSpec } from './nav/catNav';
 import type { RegionMaskingZone } from '../systems/noiseWindows';
+import type { BeltSpec } from '../systems/facility';
 import type { KillVolume } from '../actors/player/verbs';
 import type { FlowZone } from '../systems/water';
 import type { FlowSpec } from '../systems/currents';
@@ -186,6 +187,12 @@ export interface RegionGuardsApi {
   sit(id: string, seat: GuardSeat | null): boolean;
   /** Search these spots now, as if he had lost the rat there (the koban's keypad alarm). Not while he chases. */
   tipOff(id: string, spots: readonly Vec3Tuple[], maxSeconds?: number): boolean;
+  /** P6-018: takes a man off the stage (out by the front door). */
+  remove(id: string): boolean;
+  /** P6-018: the region's cameras (ids, lens points and whether each is off). */
+  cameras(): ReadonlyArray<{ id: string; pos: Vec3Tuple; off: boolean }>;
+  /** P6-018: fogs a camera's lens: blind for good (its cone off, the fog on the glass). */
+  fogCamera(id: string): boolean;
 }
 
 /** A named spot with a facing (yaw 0 faces +z). The camera fields only matter where the player is placed. */
@@ -470,6 +477,8 @@ export interface BuiltRegion {
   gusts?: GustZone[];
   gnawables?: Gnawable[];
   interactables?: Interactable[];
+  /** P6-018: conveyor belts: the runtime carries a rat and loose props on them (`BeltField`); the region draws them (`buildConveyor`). */
+  belts?: BeltSpec[];
   props?: PropSpec[];
   checkpoints?: CheckpointZone[];
   /** Boxes that knock the rat out (P2-058): a drop into the void, a deep drain. Restart at the last checkpoint. */
@@ -586,6 +595,8 @@ export interface BuiltRegion {
    * from it toward the camera. Called after `cameraRig` each frame; return null to leave the lights where they are.
    */
   lightFocus?(): { feet: THREE.Vector3; toCamera: THREE.Vector3 } | null;
+  /** P6-018: the region is going, its bus still works (it is released right after): the last word, a loop it started stops here. */
+  onLeave?(): void;
   /** Region specific debug commands (`debug.region(cmd, args)`). Returns a JSON-able result. */
   debugCommand?(cmd: string, args: unknown): unknown;
   /**

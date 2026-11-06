@@ -11849,8 +11849,8 @@
       "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, black ribbed rubber conveyor belt with fine parallel grooves, light grey dust and tiny scuffs spread evenly, no reflections, no highlight bands, matte, even detail spread across the whole surface, no single standout feature (no one big stain, crack, rope or patch), uniform brightness edge to edge, seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective, no text, no letters, no watermark, square 1024x1024.",
       "generate": "square 1024x1024",
       "target": {
-        "w": 1024,
-        "h": 1024,
+        "w": 512,
+        "h": 512,
         "tileable": true,
         "normalMap": true,
         "alpha": false,

@@ -16,6 +16,14 @@ export interface MaskingZone {
   id?: string;
   /** P3-008: masks only inside the windows of this schedule (`systems/noiseWindows.ts`); none: all the time. */
   schedule?: MaskSchedule;
+  /** P6-018: a room instead of a ball: masks inside this box (`radius` is not read). */
+  box?: { min: Vec3Tuple; max: Vec3Tuple };
+  /** P6-018: a line instead of a ball: masks within `radius` of the segment from `center` to here (a conveyor's hum). */
+  to?: Vec3Tuple;
+  /** P6-018: where it is read: at the listener (default), at the noise, or at both. A noise both ways counts once. */
+  at?: 'listener' | 'source' | 'both';
+  /** P6-018: masks only noises of these kinds (the conveyor's hum: steps). */
+  kinds?: readonly NoiseKind[];
 }
 
 /**
@@ -65,10 +73,40 @@ export const stimulusFromNoise = (e: GameEvents['noise:emit']): Stimulus => ({
  */
 export function maskingAt(zones: readonly MaskingZone[], pos: Vec3Tuple, t?: number): number {
   let m = 1;
+  for (const z of zones) if (zoneActive(z, t) && zoneHolds(z, pos)) m = Math.min(m, z.factor);
+  return m;
+}
+
+/** P6-018: `pos` is inside a zone's shape (a ball, a box, or a ball swept along a line). */
+export function zoneHolds(z: MaskingZone, pos: Vec3Tuple): boolean {
+  if (z.box) {
+    const { min, max } = z.box;
+    return pos[0] >= min[0] && pos[0] <= max[0] && pos[1] >= min[1] && pos[1] <= max[1] && pos[2] >= min[2] && pos[2] <= max[2];
+  }
+  let [cx, cy, cz] = z.center;
+  if (z.to) {
+    const dx = z.to[0] - cx;
+    const dy = z.to[1] - cy;
+    const dz = z.to[2] - cz;
+    const L2 = dx * dx + dy * dy + dz * dz;
+    const u = L2 > 1e-12 ? Math.max(0, Math.min(1, ((pos[0] - cx) * dx + (pos[1] - cy) * dy + (pos[2] - cz) * dz) / L2)) : 0;
+    cx += dx * u;
+    cy += dy * u;
+    cz += dz * u;
+  }
+  return Math.hypot(pos[0] - cx, pos[1] - cy, pos[2] - cz) <= z.radius;
+}
+
+/**
+ * P6-018: the masking of one noise for one listener: the strongest zone that reads it, at the listener or at the noise as each
+ * zone says. The noise's own kind can rule a zone out. Every zone from before reads the listener only, as `maskingAt` does.
+ */
+export function noiseMasking(zones: readonly MaskingZone[], noise: { kind: NoiseKind; pos: Vec3Tuple }, listener: Vec3Tuple): number {
+  let m = 1;
   for (const z of zones) {
-    if (!zoneActive(z, t)) continue;
-    const d = Math.hypot(pos[0] - z.center[0], pos[1] - z.center[1], pos[2] - z.center[2]);
-    if (d <= z.radius) m = Math.min(m, z.factor);
+    if (!zoneActive(z, undefined) || (z.kinds && !z.kinds.includes(noise.kind))) continue;
+    const at = z.at ?? 'listener';
+    if ((at !== 'source' && zoneHolds(z, listener)) || (at !== 'listener' && zoneHolds(z, noise.pos))) m = Math.min(m, z.factor);
   }
   return m;
 }
@@ -92,7 +130,7 @@ export function hear(
   zones: readonly MaskingZone[] = [],
 ): Heard {
   const d = noiseDistance(stimulus.pos, listener.pos, listener.height);
-  const effectiveRadius = stimulus.radius * (listener.hearing ?? ARCHETYPES[listener.archetype].hearing) * maskingAt(zones, listener.pos);
+  const effectiveRadius = stimulus.radius * (listener.hearing ?? ARCHETYPES[listener.archetype].hearing) * noiseMasking(zones, stimulus, listener.pos);
   const heard = effectiveRadius > 0 && d < effectiveRadius;
   return { heard, distance: d, effectiveRadius, proximity: heard ? 1 - d / effectiveRadius : 0, lure: stimulus.lure };
 }

@@ -152,8 +152,11 @@ export class SecurityCamera {
     if (mission) this.bus.emit('mission:event', { type: mission, data: { by: this.spec.id, ...(extra.pos ? { pos: extra.pos } : {}) } });
   }
 
-  /** Cuts it off for good (the cable was gnawed through, its shared feed cable was, or a mission switches it off). */
-  turnOff(reason: 'gnawed' | 'feed' | 'mission' = 'mission'): void {
+  /**
+   * Cuts it off for good (the cable was gnawed through, its shared feed cable was, or a mission switches it off). P6-018: `fogged`:
+   * the sprinklers fogged its lens: the same dark camera with no cone, and the fog on the glass.
+   */
+  turnOff(reason: 'gnawed' | 'feed' | 'mission' | 'fogged' = 'mission'): void {
     if (this.stateNow === 'off') return;
     const from = this.stateNow;
     this.stateNow = 'off';
@@ -161,13 +164,14 @@ export class SecurityCamera {
     this.perception = null;
     this.gnawProgress = reason === 'gnawed' ? 1 : this.gnawProgress;
     this.model.setCut(reason === 'gnawed');
+    if (reason === 'fogged') this.model.setFogged(true);
     this.model.setLed(0);
     this.ledNow = 0;
     this.cone.setSuppressed(true);
     this.bus.emit('ai:camera', { id: this.spec.id, phase: 'state', from, to: 'off', reason });
     this.event('off', 'camera_off', { reason });
     // A feed cut sparks where the feed was bitten (the region's own sound), not at each camera.
-    if (reason !== 'feed') this.bus.emit('sfx:play', { id: 'sfx_cable_gnaw_spark', pos: [this.layout.bite[0], this.layout.bite[1] + 0.03, this.layout.bite[2]] });
+    if (reason !== 'feed' && reason !== 'fogged') this.bus.emit('sfx:play', { id: 'sfx_cable_gnaw_spark', pos: [this.layout.bite[0], this.layout.bite[1] + 0.03, this.layout.bite[2]] });
   }
 
   /** Staging (stills, scripts): puts the sweep clock at `t` and the pan right on it. */

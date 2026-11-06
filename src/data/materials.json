@@ -1660,6 +1660,7 @@
       "size": 1.0,
       "surface": "ground",
       "roughness": 0.1,
+      "wet": true,
       "note": "water pooling under the facility sprinklers (Chapter 5, size from the art request; tune when the region is built)"
     },
     "decal_boot_prints_wet_heavy": {

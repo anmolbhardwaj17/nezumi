@@ -413,6 +413,16 @@ export interface GameEvents {
   'valve:turn': { id: string; pos: Vec3Tuple };
   'valve:cancel': { id: string; k: number };
   'valve:open': { id: string; pos: Vec3Tuple };
+  /** P6-018: a wire of the cable bundle was bitten through; `left` still whole. */
+  'wire:cut': { id: string; left: number; pos: Vec3Tuple };
+  /** P6-018: the bundle's last wire cut the master switch: every cage unlocks. */
+  'cages:open': { by: string; pos: Vec3Tuple };
+  /** P6-018: the sprinklers came on: the rooms, the cameras blinded, the staff who leave and the staff posted at the dock. */
+  'sprinklers:on': { rooms: string[]; cameras: string[]; leaving: string[]; posted: string[]; pos: Vec3Tuple };
+  /** P6-018: a staff member's order from the sprinklers: `leave`, `post`, or `out` (gone by the front door). */
+  'facility:staff': { id: string; phase: 'leave' | 'post' | 'out'; at: Vec3Tuple };
+  /** P6-018: the rat stepped onto a conveyor belt or came off it. */
+  'belt:ride': { id: string; phase: 'board' | 'off'; pos: Vec3Tuple };
   /**
    * P5-027: the arena's water: `arena:flood` a rise starts (`level` m over the low ring's floor it goes to, `over` s, `why`
    * valve_a, valve_b, phase3 or debug); `arena:current` the flood current on or off; `arena:sink` a platform starts down

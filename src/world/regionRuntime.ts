@@ -96,6 +96,7 @@ import { FlowView } from './flowView';
 import { RaftField } from './raftField';
 import { currentHum, stepFlowEnter, waterZonesOf, CURRENT } from '../systems/currents';
 import { RAFT } from '../systems/rafts';
+import { BeltField, beltZone } from '../systems/facility';
 import { isQualityLevel, renderScaleFor, scaleRender, type QualityLevel } from '../render/quality';
 import { reflectStats, reflectionEdge, scaleReflections, scissorReflections } from '../render/puddle';
 import { assets } from '../assets/registry';
@@ -338,6 +339,8 @@ export class RegionRuntime {
   /** P5-005: the region's current cues (foam, bubbles, ripples, splashes; under the region root) and its rafts. */
   private flowView: FlowView | null = null;
   private rafts: RaftField | null = null;
+  /** P6-018: the region's conveyor belts. */
+  private belts: BeltField | null = null;
   /** P5-005: the current the swimming rat was in last step (`flow:enter` fires on a change into one). */
   private flowIn: string | null = null;
   /** AI humans of the current region (spawned from `BuiltRegion.actors` and by the mission). */
@@ -1275,7 +1278,10 @@ export class RegionRuntime {
     const background = this.prewarmed.has(built);
     const old = this.manager.commit(built, variant, true);
     // P2B-103: the old region stops listening (and talking) on the bus now, in the swap; only its GPU frees wait.
-    if (old) this.releaseRegionBus(old);
+    if (old) {
+      old.onLeave?.();
+      this.releaseRegionBus(old);
+    }
     if (old && background) this.leftBehind.push(old);
     const oldNow = old && !background ? old : null;
     lap('commit');
@@ -1470,6 +1476,9 @@ export class RegionRuntime {
     this.flowView = (built.flows?.length ?? 0) > 0 ? new FlowView(built.root, built.flows ?? [], built.flowCues ?? {}) : null;
     this.rafts?.dispose();
     this.rafts = (built.rafts?.length ?? 0) > 0 ? new RaftField(built.rafts ?? [], physics, built.root) : null;
+    this.belts = (built.belts?.length ?? 0) > 0 ? new BeltField(built.belts ?? []) : null;
+    const belts = this.belts;
+    props.belt = belts ? (x, y, z, half) => belts.velocityAt(x, y, z, half) : null;
     // P4-032: props that float (M28's pups) ride the live water: its surface over them and its flow there.
     props.water = (x, z, bottom) => {
       const s = this.water.surfaceAt(x, z);
@@ -1614,7 +1623,7 @@ export class RegionRuntime {
     };
     for (const spec of built.props ?? []) props.add(spec);
     // P3-008: the masking zones, scheduled ones on the region clock from 0 at the load (the rumble and the light band read them).
-    const windows = new NoiseWindows([...(built.masking ?? []), ...(built.gusts ?? []).map(gustMaskingZone)]);
+    const windows = new NoiseWindows([...(built.masking ?? []), ...(built.gusts ?? []).map(gustMaskingZone), ...(built.belts ?? []).map(beltZone)]);
     this.noiseWindows = windows;
     // P4-005: the cloth near a gust zone snaps and leans with it (the wind reads the gust near the rat on the region clock).
     windGustSync.at = gusts ? () => gustLevelAt(gusts.zones, this.player ? this.player.snapshot().pos : null, windows.clock) : null;
@@ -1638,6 +1647,13 @@ export class RegionRuntime {
         route: (id, route, mode) => live() && (this.guards?.route(id, route, mode) ?? false),
         sit: (id, seat) => live() && (this.guards?.sit(id, seat) ?? false),
         tipOff: (id, spots, max) => live() && (this.guards?.tipOff(id, spots, max) ?? false),
+        remove: (id) => live() && (this.guards?.remove(id) ?? false),
+        cameras: () => (live() ? (this.guards?.cameras ?? []).map((c) => ({ id: c.id, pos: c.pos, off: c.off })) : []),
+        fogCamera: (id) => {
+          const c = live() ? this.guards?.camera(id) : undefined;
+          c?.turnOff('fogged');
+          return !!c;
+        },
       },
       // P5-027: a sinking platform's collider; the arena's flood current in and out of the live water.
       moveStatic: (tag, pos, rot) => live() && physics.moveStatic(tag, pos, rot),
@@ -1718,7 +1734,7 @@ export class RegionRuntime {
       // Debug (P7-098): the first steps after a load are timed part by part (`region('loadProfile').after`).
       const lap = this.afterLoad && this.afterLoad.steps.length < AFTER_LOAD_PROFILE ? lapper() : null;
       // P3-008: noise windows first, so this step's noises are heard through the zones that mask now.
-      if (this.noiseWindows?.scheduled) this.applyNoiseWindowChanges(this.noiseWindows.step(dt));
+      if (this.noiseWindows?.ticks) this.applyNoiseWindowChanges(this.noiseWindows.step(dt));
       if (this.gusts) this.applyGustChanges();
       // P4-012: the rising water steps before the rat, who floats on its surface this step.
       if (this.waterLevel?.rising) {
@@ -1772,6 +1788,7 @@ export class RegionRuntime {
       }
       // P5-005: the rafts drift, bob and sink in the same slot; the one the rat stands on carries him (turn included).
       this.stepRafts(dt);
+      this.stepBelts(dt);
       this.stepFlowEnter();
       this.stepTail(dt);
       this.stepWater();
@@ -3420,6 +3437,7 @@ export class RegionRuntime {
     this.flowView = null;
     this.rafts?.dispose();
     this.rafts = null;
+    this.belts = null;
     this.flowIn = null;
     windGustSync.at = null;
     noiseWindowSync.envelope = null;
@@ -4276,6 +4294,20 @@ export class RegionRuntime {
       p.body.setAngvel({ x: f.dir[1] * 4, y: 0, z: -f.dir[0] * 4 }, true);
     }
     return falls.map((f) => f.id);
+  }
+
+  /** P6-018: the conveyor belts after the rat's step: the one he stands on carries him (the rafts' carry hook). */
+  private stepBelts(dt: number): void {
+    const bf = this.belts;
+    const p = this.player;
+    if (!bf || !p) return;
+    const snap = p.snapshot();
+    const feet = snap.knockedOut ? null : p.controller.feetPosition();
+    const out = bf.step(dt, feet, snap.mode === 'ground');
+    const bus = this.game.bus;
+    if (out.boarded && feet) bus.emit('belt:ride', { id: out.boarded.id, phase: 'board', pos: [...feet] });
+    if (out.left && feet) bus.emit('belt:ride', { id: out.left.id, phase: 'off', pos: [...feet] });
+    if (out.carried) p.platformCarry(out.carried.to, [out.carried.to[0], out.carried.to[2]], 0, out.carried.move);
   }
 
   /**
@@ -5237,6 +5269,20 @@ export class RegionRuntime {
         view: this.gustView ? { ...this.gustView.drawn, visible: this.gustView.mesh.visible } : null,
         windBoost: this.built?.wind ? Number(this.built.wind.boostNow().toFixed(3)) : null,
       };
+    }
+    if (cmd === 'propPlace') {
+      // P6-018 staging: puts a loose prop at `{id, pos}` at rest (a can dropped on a belt's start); read back its pos and speed.
+      const pr = this.props?.get(String(a['id']));
+      if (!pr) return null;
+      const to = a['pos'] as Vec3Tuple | undefined;
+      if (to) {
+        pr.body.setTranslation({ x: to[0], y: to[1], z: to[2] }, true);
+        pr.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
+        pr.body.setAngvel({ x: 0, y: 0, z: 0 }, true);
+      }
+      const t = pr.body.translation();
+      const w = pr.body.linvel();
+      return { pos: [t.x, t.y, t.z], vel: [w.x, w.y, w.z] };
     }
     if (cmd === 'masking') {
       // P3-008: every masking zone with its factor now and its next window, on the region clock. `{clock: s}` sets the

@@ -3812,8 +3812,8 @@
     },
     "tex_conveyor_belt_rubber": {
       "path": "assets/textures/tex_conveyor_belt_rubber.webp",
-      "w": 1024,
-      "h": 1024,
+      "w": 512,
+      "h": 512,
       "normal": "assets/textures/tex_conveyor_belt_rubber_n.webp",
       "kind": "texture",
       "quality": 85,

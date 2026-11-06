@@ -59,6 +59,7 @@ export const REGION_LOADERS: Record<string, () => Promise<RegionModule>> = {
   flow_lab: () => import('./flow_lab').then((m) => m.flowLab),
   camp_lab: () => import('./camp_lab').then((m) => m.campLab),
   gas_cycle_lab: () => import('./gas_cycle_lab').then((m) => m.gasCycleLab),
+  facility_lab: () => import('./facility_lab').then((m) => m.facilityLab),
   // P5-015: the heist toolkit (two vents, a desk drawer, the floor keypad and its door, a guard room); debug only.
   heist_lab: () => import('./heist_lab').then((m) => m.heistLab),
   // P5-016: the magnet charm (keys across a trench, coins to a marked tray, capsule tubes behind a locker's grille); debug only.

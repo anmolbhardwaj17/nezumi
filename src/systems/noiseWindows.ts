@@ -162,6 +162,8 @@ export interface RegionMaskingZone extends MaskingZone {
   /** Sounds at the phase changes (positioned at `center`): the train going over at the window's start. */
   sfx?: { warning?: SfxId; window?: SfxId };
   shake?: ShakeSpec;
+  /** P6-018: masks only while this says so (the sprinkler rain, off until the valve is open). */
+  live?: () => boolean;
 }
 
 /** P3-008 presets (GAME.md numbers). The gadoshita train: 45 s +- 5, 2 s warning, 6 s at 0.2. */
@@ -258,6 +260,11 @@ export class NoiseWindows {
     return this.zones.some((z) => z.schedule);
   }
 
+  /** P6-018: something here changes with the steps: a schedule, or a zone that goes live (`RegionMaskingZone.live`). */
+  get ticks(): boolean {
+    return this.zones.some((z) => z.schedule || z.live);
+  }
+
   /** Advances the clock; returns the phase changes of this step (in zone order). */
   step(dt: number): NoisePhaseChange[] {
     return this.setClock(this.clock + dt);
@@ -282,7 +289,10 @@ export class NoiseWindows {
 
   private resolve(): MaskingZone[] {
     const out: MaskingZone[] = [];
-    for (const z of this.zones) if (zoneActive(z, this.clock)) out.push({ center: z.center, radius: z.radius, factor: z.factor, ...(z.id ? { id: z.id } : {}) });
+    for (const z of this.zones) {
+      if (!zoneActive(z, this.clock) || z.live?.() === false) continue;
+      out.push({ center: z.center, radius: z.radius, factor: z.factor, ...(z.id ? { id: z.id } : {}), ...(z.box ? { box: z.box } : {}), ...(z.to ? { to: z.to } : {}), ...(z.at ? { at: z.at } : {}), ...(z.kinds ? { kinds: z.kinds } : {}) });
+    }
     return out;
   }
 

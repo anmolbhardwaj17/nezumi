@@ -1320,6 +1320,21 @@ GAME.md "Chapter 2 systems" (Gas clouds, Heat zones, Smoke cover). Tested on the
 | `src/world/regions/stealth_lab.ts` | Variant `stealth_lab_hazard`: a clay konro in lamp A's pool (coals emissive, a steel grate, skewers, ash; merged by material) with heat zone `grill_heat` and smoke column `grill_smoke`, the cook still at `hazard_post` facing west across the smoke, a standing gas cloud `lab_gas` over a dented spray can; anchors `hazard_post`, `smoke_run_n`/`_s`, `gas_out`, `gas_in`, `heat_out`, `grill`. |
 | Tests and scenarios | `hazards.test.ts`, `hazardSystem.test.ts`. Scenario `hazard_lab` (script `hazard_lab.js`). GPU A/B: `harness/bin/hazardcheck.mjs` (stealth_lab before, the hazard lab on and off from outside and from inside the gas; `harness/look_proof/hazardcheck_<preset>.json`). |
 
+### Sprinklers, the master switch and the conveyor (P6-018)
+
+GAME.md "Chapter 5 systems" (Sprinklers and the master switch, Conveyor). Reusable: `facility_lab` is the test room and part 2 of the region (P6-020) places the same prefabs and set. A cable bundle of 3 wires (slow gnaw, chew set `hard`, 2 s each, resumable) raises `cages:open` at the third. A wheel with a 3 s held turn that adds up over let goes turns on the rain: render only rain and wet pools in the listed rooms, every camera there fogged, staff out by a door route but two posted at the dock, noise x0.5 in those rooms. A belt surface at 0.4 m/s carries the rat and loose props and masks steps x0.5 within 1.5 m of its line.
+
+| File | What |
+|---|---|
+| `src/systems/facility.ts` | Pure (`facility.test.ts`): `FACILITY` (the numbers), `CableBundle`, `ValveTurn`, `FacilityRoom`, `inRoom`, `roomOf`, `camerasInRooms`, `rainZones`, `EvacPlan`, `staffOrders`, `BeltSpec`, `onBelt`, `beltVelocity`, `beltZone`, `BeltField` (who rides, the carry, a loose thing's belt velocity). |
+| `src/world/facility/facilitySet.ts` | `FacilitySet`, the way `HeistSet` works: a region gives wall spots, rooms, the door route and posts and plugs in `gnawables`, `interactables`, `masking`, `onPhysics`, `onLeave`, `stepActors` (`step`), `update`, `cutsceneStage` (`stage`: `{facility: {wires: 'cut', sprinklers: true}}`) and `debugCommand` (`debug`: `region('facility', {op: wires, valve, conveyor, room})`). Events `wire:cut`, `cages:open`, `valve:turn`, `valve:cancel`, `valve:open`, `sprinklers:on`, `camera:blind` (feed `sprinklers`), `facility:staff`; mission events `cages_open`, `sprinklers_on`. |
+| `src/world/prefabs/facilityKit.ts` | `buildCableBundle` (three sheathed `lineBinding` wires between junction boxes, the master switch box and lamp), `buildValveWheel`, `buildConveyor` (bed, rubber whose UVs scroll, rollers, rails, colliders, the strip curtain that parts for the rat). |
+| `src/world/sprinklerRain.ts` | `SprinklerRain`: instanced streaks from each head, rings on the floor, wet pools (`decal_sprinkler_wet_pool` as a wet film). No light, no bake tag. Empty draws from the load (`instanceCount` 0, opacity 0) so nothing compiles at the burst. `headsFor`, `poolsFor`. |
+| `src/world/regions/facility_lab.ts` | Debug region: office, hall, dock and lobby, the bundle, the valve, the belt, three cameras and four blind, deaf hazmat staff. Scenarios `facility_systems_lab`, `region_leak_facility_lab`. |
+| `src/world/regionRuntime.ts` (P6-018 part) | `BuiltRegion.belts`: `stepBelts` after the rafts (`platformCarry`, `belt:ride`), `PropWorld.belt`, the belts' masking zones; `RegionGuardsApi.remove`, `cameras`, `fogCamera`; `BuiltRegion.onLeave`, called before the bus is released; debug `region('propPlace', {id, pos})`. |
+| `src/actors/ai/hearing.ts`, `src/systems/noiseWindows.ts` (P6-018 part) | `MaskingZone.box`, `to` (a line), `at` (`listener`, `source`, `both`), `kinds`; `noiseMasking` is what `hear` uses; `RegionMaskingZone.live`; `NoiseWindows.ticks`. |
+| `src/actors/ai/cctvCamera.ts`, `cctvModel.ts` (P6-018 part) | `turnOff('fogged')`, `setFogged`: the same dark camera with a fogged lens. |
+
 ### Gas cycle chambers (P6-014)
 
 GAME.md "Chapter 5 systems" (Gas cycle). A chamber is a box whose gas runs safe 4 s, warning 1.5 s, fill 1 s, gas 4 s, clear 1.5 s on the hazard clock (`HazardSystem.clock`, the steam's), out of step with other chambers by a seeded offset. Tested in `gas_cycle_lab`; Chapter 5 regions add chambers with `BuiltRegion.gasChambers`.

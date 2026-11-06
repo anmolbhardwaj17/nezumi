@@ -108,6 +108,8 @@ export class PropWorld {
   private readonly props = new Map<string, Prop>();
   /** P4-032: the water that `floats` props ride (the region runtime's flow zones); null: none float. */
   water: PropWater | null = null;
+  /** P6-018: the conveyor belts: the belt's velocity under a loose thing (middle, half height), or null. */
+  belt: ((x: number, y: number, z: number, half: number) => [number, number] | null) | null = null;
 
   constructor(
     private readonly physics: PhysicsWorld,
@@ -156,6 +158,7 @@ export class PropWorld {
         p.body.setAngvel({ x: 0, y: 0, z: 0 }, true);
       }
       if (p.spec.floats) this.float(p, dt);
+      if (this.belt) this.ride(p, dt);
       const t = p.body.translation();
       const r = p.body.rotation();
       p.spec.mesh.position.set(t.x, t.y, t.z);
@@ -170,6 +173,15 @@ export class PropWorld {
         p.cooldown = PROPS.impactCooldown;
       }
     }
+  }
+
+  /** P6-018: a loose thing on a belt moves with it, whatever it slid at: moved, not pushed, so the belt's friction costs it nothing. */
+  private ride(p: Prop, dt: number): void {
+    const t = p.body.translation();
+    const v = this.belt?.(t.x, t.y, t.z, p.halfHeight) ?? null;
+    if (!v) return;
+    p.body.setTranslation({ x: t.x + v[0] * dt, y: t.y, z: t.z + v[1] * dt }, true);
+    p.body.setLinvel({ x: 0, y: Math.min(p.body.linvel().y, 0), z: 0 }, true);
   }
 
   /** P4-032: holds a `floats` prop on the water's surface (or lets it go back to plain physics when there is none over it). */
