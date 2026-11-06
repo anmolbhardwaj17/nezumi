@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-06T15:11:05.520Z",
+  "updated": "2026-11-06T15:11:09.150Z",
   "phases": [
     {
       "id": "P0",
@@ -16698,7 +16698,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "From the P6-021 verifier: harbor texture memory is 226.9 of 256 MB, part 2 needs a trim or another mix. Replace indoor:true (rain falls through the roof, rain is columns for now). Add floor staff and prove the open floor run (about 14 s, loud) is a worse choice than routes A and B. Route B's floor stretch crosses that lane."
+        "From the P6-021 verifier: harbor texture memory is 226.9 of 256 MB, part 2 needs a trim or another mix. Replace indoor:true (rain falls through the roof, rain is columns for now). Add floor staff and prove the open floor run (about 14 s, loud) is a worse choice than routes A and B. Route B's floor stretch crosses that lane.",
+        "From P6-023: the harbor docks need real typhoon zones and shelters; the dock's sea knock out is not built, player:blown_off fires and the region must do the rest."
       ],
       "created": "2026-11-05T02:38:08.126Z",
       "order": 220
