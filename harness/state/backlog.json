@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-06T08:34:53.728Z",
+  "updated": "2026-11-06T11:22:33.453Z",
   "phases": [
     {
       "id": "P0",
@@ -16555,7 +16555,7 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "From P6-016: part 2 must rebake under the rig and reuse cageFloor in the conveyor hall and security office; re-measure bake cost after part 2, the margin is thin (Medium about 0.18 ms of 0.2); textures at 233.5 MB of 256.",
@@ -16564,7 +16564,10 @@
       ],
       "created": "2026-11-05T02:38:08.125Z",
       "order": 180,
-      "started": "2026-11-06T08:23:23.470Z"
+      "started": "2026-11-06T08:23:23.470Z",
+      "done": "2026-11-06T11:22:33.351Z",
+      "summary": "kujo_facility part 2: security office, valve corridor, conveyor hall, loading dock, real cage doors, rebaked; routes C (68 s, quiet), D (11 s, loud), escort E (8 of 8). Verifier PASS on 3c135605: 4668 tests, reach rule, 3 routes 3/3, 8 wall poses, 193 calls 469k tris 237.6 MB, leak ok, M43 x2 ok, quick FRESH 0 console errors. Bakecheck graded NOISY on every run: medians Medium 0.125-0.138, High 0.15-0.169 under the 0.2 cap; re-measure High on an idle machine at the gate.",
+      "commit": "00c215a3"
     },
     {
       "id": "P6-021",
@@ -16630,7 +16633,9 @@
       "attempts": 0,
       "notes": [
         "Use the reworked gnaw system from P6-051 (plain prompts, per-material chew, rescue beat) for cage locks and prisoners.",
-        "From P6-051: cages use rescue + lineBinding. Non-escort prisoners must feed VerbContext.ratPos, which only knows the region's escort today."
+        "From P6-051: cages use rescue + lineBinding. Non-escort prisoners must feed VerbContext.ratPos, which only knows the region's escort today.",
+        "From P6-020: place no staff in the lab (no floor way out). A jump from a stand at the belt's end becomes a climb the line cannot follow, so the bot needs a running hop. The hall door closes to the rat; posts face the roll door. Escort route: 30.8 s, 8 of 8, tail stops 2 m past the belt; 5 camera detections with no sprinklers, so the sprinklers must run first.",
+        "From the P6-020 verifier: the GAS CHAMBER countdown HUD stays on in the security office, corridor and under the desk: gate it by distance (the 3 m rule) before M44. Run the sprinklers before the escort passes cam_hall."
       ],
       "created": "2026-11-05T02:38:08.125Z",
       "order": 200
@@ -17405,7 +17410,8 @@
       "notes": [
         "From the P6-016 verifier: round specular spots on the wet cage floor from high cameras (High only); warm streak on a roof beam in kujo_look_trunk; slight green tint on the fume-hood shelf in kujo_look_storm_lab.",
         "From the P6-017 verifier: Karasu pops out about 2.4 m behind the rat when the duct step ends; M43 runs about 5 to 7 minutes for a novice against 8 to 10 planned; bake margin thin (Medium 0.188 ms under load), re-measure when quiet.",
-        "From the P6-018 verifier: cut wires look almost whole, only the green light shows it; a fogged lens reads only in close-up; dense rain streaks make the rat small in low shots."
+        "From the P6-018 verifier: cut wires look almost whole, only the green light shows it; a fogged lens reads only in close-up; dense rain streaks make the rat small in low shots.",
+        "From the P6-020 verifier: re-measure High bakecheck on an idle machine at the phase gate; diagonal bake streaks on long tile walls; kujo_p2_dock_lip is dim (mean 0.083)."
       ],
       "created": "2026-11-05T13:11:47.438Z"
     },
