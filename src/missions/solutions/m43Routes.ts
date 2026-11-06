@@ -73,10 +73,10 @@ export const sweepClear = (id: string, x: number, z: number, deg: number, from: 
 
 /**
  * A running hop onto a top `h` high: from `start`, along the line through `takeoff`, pressing there; tried again from `start`
- * (a press the frame timing missed, a hop short of the edge).
+ * (a press the frame timing missed, a hop short of the edge). `arrive`: how the walk to `start` ends on each try.
  */
-export const hop = (what: string, start: [number, number], takeoff: [number, number], toward: [number, number], h: number): Step[] => [
-  retry([goto(start, { tol: 0.12, timeout: 6 }), jump({ takeoff, toward, hold: 0.3 }), waitUntil('standing', (w) => w.state().player?.mode === 'ground', { timeout: 3 })], (w) => Math.abs(y(w) - h) < 0.05 && w.state().player?.mode === 'ground', { tries: 4 }),
+export const hop = (what: string, start: [number, number], takeoff: [number, number], toward: [number, number], h: number, arrive: { mode?: 'sneak'; tol: number } = { tol: 0.12 }): Step[] => [
+  retry([goto(start, { ...arrive, timeout: 6 }), jump({ takeoff, toward, hold: 0.3 }), waitUntil('standing', (w) => w.state().player?.mode === 'ground', { timeout: 3 })], (w) => Math.abs(y(w) - h) < 0.05 && w.state().player?.mode === 'ground', { tries: 4 }),
   waitUntil(`on ${what}`, (w) => Math.abs(y(w) - h) < 0.05 && w.state().player?.mode === 'ground', { timeout: 2 }),
 ];
 
@@ -157,10 +157,16 @@ export const hoseToAisle = (beforeCrate: Step[] = []): Step[] => [
   goto([23.75, 4.28], { tol: 0.06, timeout: 6 }),
 ];
 
-/** From the sample crate's south side (by tetsu_cage), a hop onto it, a hop onto the table's top, round to the bars. */
+/**
+ * From the sample crate's south side (by tetsu_cage), a hop onto it, a hop onto the table's top, round to the bars. P6-057: the hop onto
+ * the crate carries him 5 to 20 cm past the table hop's line. With the default tolerance he stood "at" its start and pressed off the
+ * line. He sneaks onto the line on every try: a try on the crate's top stands in the east camera's bearing, and a miss costs 2 s the
+ * gap in the sweep does not have (no wait helps him up there, so the first press has to land). The start is close to where he lands:
+ * from further west the walk back slides him off the crate.
+ */
 export const upToBars = (): Step[] => [
   ...hop('the sample crate', [23.75, 4.28], [23.75, 4.42], [23.75, 4.76], STEP_CRATE.top),
-  ...hop('the table', [23.7, 4.8], [23.83, 4.8], [24.1, 4.8], TETSU_TABLE.top),
+  ...hop('the table', [23.78, 4.8], [23.83, 4.8], [24.1, 4.8], TETSU_TABLE.top, { ...S, tol: 0.03 }),
   goto([24.26, 4.81], { ...S, tol: 0.05, timeout: 6 }),
 ];
 

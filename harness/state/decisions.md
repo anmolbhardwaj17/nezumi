@@ -2383,3 +2383,6 @@ Why: no save version bump, and Tetsu must be present to say his line.
 - Decision: the warehouse's look comes from lamp colours, render fills and bake fills; the floods keep their candela, reach and place. Why: the gem reads them, and STYLE "Render only" holds for a look pass. The walls' sheet and the containers' paints also lost some blue.
 - Decision: flash gains 0.85 on the floods, 1.0 on the outdoor fills, 0.4 on the shed's fills, so no pose steps 0.15. Why: P6-024's gain 5 never ran (`update` passed calm true) and would have blown the docks.
 
+
+## 2026-11-07 P6-057 M43 bot: stop chasing the camera investigating state
+The crate to table hop fix stays: it removed fatal falls off the crate (3 in 96 headless runs to 0). The acceptance "no camera reaches investigating" was NOT met: 1 of 10 runs still reaches it through a slow walk at step 55. Skipped, not done, because detections stayed 0 in all 25 flakecheck runs and it is bot route polish, not a game bug. The rest goes to a P7 task. Why: time box of one fix and one test round; M46 and the boss matter more. Watch at the P6 gate: if M43's never_detected ever fails, reopen it.
