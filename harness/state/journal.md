@@ -2066,3 +2066,6 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-06 12:33 [P6-018] start (attempt 1): Sprinklers, the master switch and the conveyor
 - 2026-11-06 13:06 [P6-017] done: M43 Kujo Facility: Karasu briefing, vent, lab, gas crossing, cage room, Tetsu's talk; route B bot; 7 steps, 2 checkpoints, 3 cheese, 60 reward. Verifier PASS on 9549a5d3 (attempt 2): flakecheck M43 5/5 and m43_framing 5/5, two-shot clear from first frame, honest framing rule, teach lines played, 8 m43 scenarios ok, 4629 tests, M41 ok, quick FRESH 0 console errors. About 1 run in 5 detected at the table jump: a timing hazard, not a trap.
 - 2026-11-06 13:06 [P7-161] added: M43 polish: table jump timing, off-screen threat cue, art close-ups
+- 2026-11-06 13:15 [P7-162] added: storm_drains flood rush loop stop runs after the bus is released
+- 2026-11-06 13:15 [P6-019] start (attempt 1): Mass escort: eight prisoners follow the squeak
+- 2026-11-06 13:26 [P6-018] done: Cable bundle chew (3 wires, resumable, cages:open on the third), sprinkler valve with room rain, fogged cameras, staff leaving and noise x0.5, conveyor at 0.4 m/s with step masking; tex_conveyor_belt_rubber cut to 512 px. Verifier PASS on 4399e72c: 4645 tests, facility_systems_lab log quoted, 13 shots read, gem 0.3585 both ways, M43 M11 M17 ok, quick FRESH 0 console errors.
