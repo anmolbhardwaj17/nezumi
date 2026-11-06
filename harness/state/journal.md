@@ -2100,3 +2100,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-07 00:36 [P6-055] done: Cause: the bot hopped the crate top inside cam_cages_e's sweep. The bot now waits for the sweep, route code only. Verifier PASS on 1942e091: M43 5/5 detections 0 under load, builder 10/10. Residual: 1 run in 5 reached investigating without a detection, follow-up added.
 - 2026-11-07 00:36 [P6-056] done: Test workers shrink with load, 12 to at least 4, timeouts 900 s, verify step 1200 s and says when stopped, per file timeouts removed. Original stall not reproduced, cause inferred as a machine stall. Verifier PASS on 1942e091: watchdog tests pass, npm test 4737 in 122 s at load 9, negative runs still fail verify.
 - 2026-11-07 00:36 [P6-057] added: M43 bot: the crate hop retry also waits for the camera sweep
+- 2026-11-07 01:11 [P6-057] start (attempt 1): M43 bot: the crate hop retry also waits for the camera sweep
