@@ -397,6 +397,10 @@ export interface MissionScriptHost {
   spawnPups?(spec: PupSquadSpec): () => void;
   /** P6-019: the mass escort: up to eight prisoners in the region (`RegionRuntime.spawnPrisoners`). */
   spawnPrisoners?(spec: PupSquadSpec): () => void;
+  /** P6-026: a freed prisoner takes an authored run (`PupLine.run`, M46: the stern gate, the leap, the quay). False when it cannot. */
+  runPrisoner?(id: string, path: ReadonlyArray<{ pos: Vec3Tuple; verb?: 'walk' | 'jump'; mode?: string }>, speed: number, endYaw: number): boolean;
+  /** P6-026: the rat is sneaking now (M46's teach step: a sneak holds in a gust). */
+  sneaking?(): boolean;
   /** P3-016: the group escort's counts (with you, waiting, lost, home, fleeing), or null. */
   pups?(): PupCounts | null;
   /** P6-019: the mass escort's counts (`line` is "with you", `total - lost` the rats left). */

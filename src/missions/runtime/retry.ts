@@ -5,10 +5,12 @@
  * grade). The timeline itself is `src/ui/retryFlow.ts`.
  */
 
-export type FailKind = 'caught' | 'capsule_seen' | 'timer' | 'knockout' | 'pups_lost' | 'thief_lost' | 'tail_lost' | 'tail_seen' | 'water_took' | 'sign_early' | 'swept' | 'fell_off' | 'ally_hurt' | 'prisoners_lost' | 'other';
+export type FailKind = 'boat_left' | 'caught' | 'capsule_seen' | 'timer' | 'knockout' | 'pups_lost' | 'thief_lost' | 'tail_lost' | 'tail_seen' | 'water_took' | 'sign_early' | 'swept' | 'fell_off' | 'ally_hurt' | 'prisoners_lost' | 'other';
 
 /** P6-022: M44 fails on the fifth grab: fewer than four prisoners are left (GAME.md "Chapter 5 systems", Mass escort). */
 export const PRISONERS_LOST = 'prisoners_lost';
+/** P6-026: M46: the Kujo boat left with Haru aboard or the job undone: back at the cage ("The boat left"). Not a catch. */
+export const BOAT_LEFT = 'boat_left';
 /** The fail reason a debug mission or M04 uses when the rat is seen while it carries the capsule. */
 export const CAPSULE_SEEN = 'capsule_seen';
 /** P3-031: M16 fails when every pup of the group escort was taken by the exterminators (GAME.md "Chapter 2 systems"). */
@@ -82,6 +84,7 @@ export function failKind(reason: string): FailKind {
   if (reason === FELL_OFF) return 'fell_off';
   if (reason === ALLY_HURT) return 'ally_hurt';
   if (reason === PRISONERS_LOST) return 'prisoners_lost';
+  if (reason === BOAT_LEFT) return 'boat_left';
   if (reason.startsWith('timer') || reason === 'time_out' || reason === 'out_of_time') return 'timer';
   return 'other';
 }
@@ -116,6 +119,8 @@ export function failToast(reason: string): string {
       return 'Ginko is hurt';
     case 'prisoners_lost':
       return 'Too few prisoners left';
+    case 'boat_left':
+      return 'The boat left';
     default:
       return 'Mission failed';
   }

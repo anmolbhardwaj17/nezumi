@@ -55,13 +55,15 @@ export function prebuildRatLooks(looks: ReadonlyArray<Partial<RatParams>>): numb
 }
 
 export interface PupSquadSpec {
-  /** One entry per pup (at most four): id, nest (feet) and heading. */
-  pups: ReadonlyArray<PupSpot & { look?: number }>;
+  /** One entry per pup (at most four): id, nest (feet) and heading. P6-026: `rat`: its own look in place of the list's (M46's Tetsu). */
+  pups: ReadonlyArray<PupSpot & { look?: number; rat?: Partial<RatParams> }>;
   /**
    * P3-031: the pups start in the line behind Haru, already with him (no squeak needed): a mission carrying the line over a
    * region link spawns them behind him with their "nest" where they stand (M16 in the den).
    */
   follow?: boolean;
+  /** P6-026: no HUD count for this line. */
+  noChip?: boolean;
 }
 
 export interface PupInfo {
@@ -119,7 +121,7 @@ export class PupEscortSystem {
     const spots = spec.pups.slice(0, kind.max);
     this.line = new PupLine<EscortPayload>(spots, kind.line);
     spots.forEach((p, i) => {
-      const look = kind.looks[(p.look ?? i) % kind.looks.length] as Partial<RatParams>;
+      const look = p.rat ?? (kind.looks[(p.look ?? i) % kind.looks.length] as Partial<RatParams>);
       const body = new EscortSystem({ id: p.id, at: p.nest, yaw: p.yaw, look, external: true, squeakSfx: kind.squeak, taken: true, ...(kind.noSitLook ? { noSitLook: true } : {}) }, env);
       this.bodies.set(p.id, body);
       // The see-through dither on its materials now (they compile once), and its camera occluder boxes fitted here.

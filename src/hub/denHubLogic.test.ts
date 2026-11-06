@@ -167,9 +167,12 @@ describe('den hub rules', () => {
     // The one after M43 is M44 (built since P6-022).
     const m44 = briefingFor(saveWith([...ch4, 'M40', 'M41', 'M42', 'M43']), info);
     expect(m44).toMatchObject({ id: 'M44', built: true, firstObjective: getMissionDef('M44')?.objectives[0]?.text });
-    // The one after M44 is not built yet: no objective, Start says coming soon.
-    const n = briefingFor(saveWith([...ch4, 'M40', 'M41', 'M42', 'M43', 'M44']), info);
-    expect(n.id).not.toBe('M44');
+    // The one after M44 is M46 (built since P6-026; M45 is not core).
+    const m46 = briefingFor(saveWith([...ch4, 'M40', 'M41', 'M42', 'M43', 'M44']), info);
+    expect(m46).toMatchObject({ id: 'M46', built: true, firstObjective: getMissionDef('M46')?.objectives[0]?.text });
+    // The one after M46 is not built yet: no objective, Start says coming soon.
+    const n = briefingFor(saveWith([...ch4, 'M40', 'M41', 'M42', 'M43', 'M44', 'M46']), info);
+    expect(n.id).not.toBe('M46');
     expect(n).toMatchObject({ built: false, firstObjective: null });
     expect(c.summary.length).toBeGreaterThan(20);
   });

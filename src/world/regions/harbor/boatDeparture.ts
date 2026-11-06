@@ -14,6 +14,10 @@ export const BOAT_RUN = {
   /** The gangway's turn when up (rad over its resting slope). */
   liftAngle: 1.05,
   slip: 1.4,
+  /** P6-026: `hold`: M46 keeps the gangway hauled this far up (0 down, 1 up), its foot off the quay: no way aboard but a rope. */
+  hold: 0.26,
+  /** P6-026: `sail`: after the pull she keeps going, this many m/s (the Tetsu leaves scene). */
+  sail: 1.4,
 } as const;
 
 const ease = (u: number): number => {
@@ -41,6 +45,10 @@ export interface BoatEvent {
 export class BoatRun {
   gangwayT = -1;
   departT = -1;
+  /** P6-026: the gangway's held lift (0: down, on the quay). */
+  held = 0;
+  /** P6-026: she sails on past the pull. */
+  sailing = false;
   private gone = false;
 
   get departing(): boolean {
@@ -49,11 +57,12 @@ export class BoatRun {
 
   /** The pull now (m). */
   get pull(): number {
-    return this.departT >= 0 ? boatPullAt(this.departT) : 0;
+    if (this.departT < 0) return 0;
+    return boatPullAt(this.departT) + (this.sailing ? BOAT_RUN.sail * Math.max(0, this.departT - BOAT_RUN.over * 0.5) : 0);
   }
 
   get lift(): number {
-    return this.gangwayT >= 0 ? gangwayLiftAt(this.gangwayT) : 0;
+    return this.held + (1 - this.held) * (this.gangwayT >= 0 ? gangwayLiftAt(this.gangwayT) : 0);
   }
 
   get slip(): number {
@@ -65,6 +74,18 @@ export class BoatRun {
     if (this.gangwayT >= 0) return [];
     this.gangwayT = 0;
     return [{ phase: 'gangway_up' }];
+  }
+
+  /** P6-026: the gangway is hauled off the quay and held there; a later `raiseGangway` takes it on up. */
+  holdGangway(): void {
+    if (this.gangwayT < 0) this.held = BOAT_RUN.hold;
+  }
+
+  /** P6-026: she keeps going once she is off (`depart` too, when she has not left). */
+  sail(): BoatEvent[] {
+    const out = this.depart();
+    this.sailing = true;
+    return out;
   }
 
   /** The boat leaves (a gangway still down comes up with it). */
@@ -87,6 +108,8 @@ export class BoatRun {
   reset(): void {
     this.gangwayT = -1;
     this.departT = -1;
+    this.held = 0;
+    this.sailing = false;
     this.gone = false;
   }
 }

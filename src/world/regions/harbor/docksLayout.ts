@@ -218,11 +218,18 @@ export const DOCK_ANCHORS: Record<string, Anchor> = {
   /** On the stern deck before the jump gate, facing the dock. */
   stern_gate: A((BOAT.gate[0] + BOAT.gate[1]) / 2, BOAT.deck, BOAT.stern + 0.3, Math.PI, 0.15),
   /** Tetsu's cage on the deck (M46), the gangway's foot and head. */
-  tetsu_cage: A(BOAT.x, BOAT.deck, 32.9, 0, 0.14),
+  tetsu_cage: A(44.35, BOAT.deck, 32.84, 0, 0.14),
   gangway_foot: A((BOAT.gangway[0] + BOAT.gangway[1]) / 2, 0, 25.2, 0, 0.14),
   // The floor staff's lanes on the dock (M46's patrols, the route scenarios' listeners).
   lane_dock_w: A(43.0, 0, 24.8, HALF_PI),
   lane_dock_e: A(52.0, 0, 24.8, -HALF_PI),
+  /** M46: the quay man's short lane, east of the gangway: rope b is his, rope a past his sight. */
+  lane_dock_m: A(47.5, 0, 24.8, HALF_PI),
+  /** M46: the cages that open, for their markers: Haru's stand at each string. */
+  m46_west_cage: A(43.8, BOAT.deck, 32.75, -HALF_PI, 0.14),
+  m46_east_cage: A(45.72, BOAT.deck, 30.67, 0, 0.14),
+  /** M46: the Kujo man posted under the hauled gangway, his eyes east along the quay. */
+  gangway_post: A(44.6, 0, 25.6, HALF_PI),
 };
 
 /** Staff for the floor (`region('aiSpawn')`, M46's patrols): the warehouse lane's worker and the Kujo man who walks the dock. */

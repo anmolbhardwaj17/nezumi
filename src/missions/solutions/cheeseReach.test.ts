@@ -80,6 +80,7 @@ import { M40_MISSION } from '../defs/M40';
 import { M41_MISSION } from '../defs/M41';
 import { M43_MISSION } from '../defs/M43';
 import { M44_MISSION } from '../defs/M44';
+import { M46_MISSION } from '../defs/M46';
 import { harbor } from '../../world/regions/harbor';
 import { HARBOR_ANCHORS } from '../../world/regions/harbor/layout';
 import { upStairTwo, upStepCrates } from './m44Routes';
@@ -414,6 +415,14 @@ const ROUTES: Record<string, Record<string, CheeseRoute>> = {
     // On the harbor stair's second stack (route A's first two hops), a look back from high up.
     cheese_stair: { region: 'harbor', start: 'a_foot', steps: () => [...upStairTwo(), onto(at(M44_MISSION, 'cheese_stair'), 6)] },
   },
+  M46: {
+    // On the crane house's roof by its south rim, a walk off route D's way east (d_roof).
+    cheese_roof: { region: 'harbor', start: 'd_roof', steps: () => [goto([34.6, 23.5], { mode: 'sneak', tol: 0.1, timeout: 10 }), onto(at(M46_MISSION, 'cheese_roof'), 8)] },
+    // At row 2's far east end, past where route C drops off the tops (c_gap_e).
+    cheese_tops: { region: 'harbor', start: 'c_gap_e', steps: () => [goto([51.3, 20.8], { tol: 0.1, timeout: 12 }), onto(at(M46_MISSION, 'cheese_tops'), 8)] },
+    // Behind the east stack by the cabin: from Tetsu's cage round the north of the stack.
+    cheese_deck: { region: 'harbor', start: 'tetsu_cage', steps: () => [goto([44.7, 32.9], { tol: 0.08, timeout: 5 }), goto([44.72, 33.5], { tol: 0.08, timeout: 5 }), onto(at(M46_MISSION, 'cheese_deck'), 8)] },
+  },
   M43: {
     // At the reagent shelf's west end: off the branch onto the shelf (route B's drop), west along its top, away from the bench.
     cheese_shelf: { region: 'kujo_facility', start: 'a_branch', steps: () => [...branchToShelfEnd(), onto(at(M43_MISSION, 'cheese_shelf'), 10)] },
@@ -557,7 +566,7 @@ const ROUTES: Record<string, Record<string, CheeseRoute>> = {
 /** P3-035: on the corridor's carton stack (pachinko route A's step down off the rack under the cable line's end). */
 const onStack = (w: World): boolean => grounded(w) && Math.abs(y(w) - 0.9) < 0.04;
 
-const MISSIONS = [M01_MISSION, M02_MISSION, M04_MISSION, M05_MISSION, M07_MISSION, M09_MISSION, M10_MISSION, M11_MISSION, M16_MISSION, M17_MISSION, M18_MISSION, M20_MISSION, M22_MISSION, M23_MISSION, M24_MISSION, M26_MISSION, M27_MISSION, M28_MISSION, M30_MISSION, M31_MISSION, M33_MISSION, M35_MISSION, M38_MISSION, M40_MISSION, M41_MISSION, M43_MISSION, M44_MISSION];
+const MISSIONS = [M01_MISSION, M02_MISSION, M04_MISSION, M05_MISSION, M07_MISSION, M09_MISSION, M10_MISSION, M11_MISSION, M16_MISSION, M17_MISSION, M18_MISSION, M20_MISSION, M22_MISSION, M23_MISSION, M24_MISSION, M26_MISSION, M27_MISSION, M28_MISSION, M30_MISSION, M31_MISSION, M33_MISSION, M35_MISSION, M38_MISSION, M40_MISSION, M41_MISSION, M43_MISSION, M44_MISSION, M46_MISSION];
 /** P3-031: a mission's own variant of a region, when it is not the one built under the region's id (M16's dusk alley). */
 const BUILD_OF: Record<string, Record<string, string>> = { M27: { back_alley: 'back_alley_dusk', rooftops: 'rooftops_all' }, M30: { rooftops: 'rooftops_all' }, M16: { back_alley: 'back_alley_dusk' }, M24: { ramen_kitchen: 'ramen_kitchen_past', back_alley: 'back_alley_past' }, M28: { den: 'den_past_m28' } };
 

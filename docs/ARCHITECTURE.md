@@ -2762,6 +2762,18 @@ regions.json `kujo_facility` (Chapter 5: M43 night clear, M44 night storm). Own 
 Scenarios: `kujo_facility_views`, `kujo_facility_route_a`, `kujo_facility_route_b`, `region_leak_kujo_facility`, `kujo_facility_medium_dpr2` (perf, `--only`).
 
 
+### M46 "Typhoon Warning" (P6-026)
+
+| Part | What it does |
+|---|---|
+| `src/missions/defs/M46.ts`, `src/missions/m46/data.ts` | The graph and its numbers: door, shelter, brace, rope, deck, tetsu, others, dock, cut, and the 75 s `clock` timer under them (optional in the graph, so the path audit keeps one line; it ends with `onExpire: complete`). |
+| `src/missions/m46/script.ts` | The director. Holds the gangway (`boat:order hold`), stands the three cages (`stageRegion({boat: {attach}})`), reads the wind on `gust:phase`, runs the clock's calls. At 0 it casts her off; 6 s later `boat_missed` fails with `boat_left`. At the cut it removes the line and the dock men and sends `boat:order sail`. |
+| `src/missions/m46/props.ts` | The cages that open (shut and open mesh of `kujo_cage`, a `lineBinding` string, a wax seal) and the searchlight beam the door can see. On the boat's group, so they sail with her. |
+| `PupLine.run`, `PrisonerEscortSystem.run`, `MissionScriptHost.runPrisoner` | An authored run of a freed line rat on the flee's mover: deck, stern gate, leap, quay. `PupSquadSpec.pups[].rat` gives a rat its own look, `noChip` hides the HUD count. |
+| `src/world/regions/harbor/boatDeparture.ts`, `docks.ts` | `hold` and `sail` on `BoatRun`, `attach` and `showTetsuCage` on `Docks`, `cutsceneStage` in the harbor's build. |
+| `src/data/cutscenes/M46_tetsu.json` | The Tetsu leaves scene. `tetsuForRun` adds Ginko's clean line to its first shot. |
+| `MissionScriptHost.sneaking`, the gust context in `regionRuntime.ts` | The teach step reads the sneak; the wind leaves a rat while a cutscene plays. |
+
 ### M44 "Cages" (P6-022)
 
 missions.json M44. Night, storm, Haru; the Kujo facility, then the harbor. Twelve steps, the header of `src/missions/defs/M44.ts` maps them to the beats. Routes C "over the office" (Haru alone) and E "the escort route" (the line).

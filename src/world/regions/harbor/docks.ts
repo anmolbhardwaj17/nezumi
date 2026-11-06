@@ -55,7 +55,11 @@ export interface Docks {
   /** Where the boat puts the feet of a rat on it this step, or null. */
   carry(feet: Vec3Tuple): Vec3Tuple | null;
   run: BoatRun;
-  order(op: 'gangway' | 'depart' | 'reset'): void;
+  order(op: 'hold' | 'gangway' | 'depart' | 'sail' | 'reset'): void;
+  /** P6-026: a mission's prop on the deck rides the boat from now on (world coordinates at the mooring). */
+  attach(o: THREE.Object3D): void;
+  /** P6-026: M46 draws Tetsu's cage itself (its door opens): the stacks' instance of it goes. */
+  showTetsuCage(on: boolean): void;
   /** Debug read. */
   info(): Record<string, unknown>;
   dispose(): void;
@@ -546,7 +550,7 @@ export function buildDocks(k: DocksKit): Docks {
       pbb.sphere('metal', 0x8a8e88, 0.012, { at: [x1 + 0.01, h + 0.03, z] }, 6);
     }
   }
-  // Tetsu's: alone on a low crate, one lock string on its door.
+  // Tetsu's: alone on a low crate. M46 ties its lock string (the mission's prop, it frays and snaps).
   const TC = { x: 44.35, z: 33.4, y: Dy + 0.16 } as const;
   bb('wood', 0x8a7458, [TC.x - 0.16, Dy, TC.z - 0.36], [TC.x + 0.16, Dy + 0.16, TC.z + 0.36]);
   bcol([TC.x - 0.16, Dy, TC.z - 0.36], [TC.x + 0.16, TC.y + KUJO_CAGE.height, TC.z + 0.36], 'wood');
@@ -555,7 +559,7 @@ export function buildDocks(k: DocksKit): Docks {
   cages.count = ci;
   cages.instanceMatrix.needsUpdate = true;
   boat.add(cages);
-  bb('cloth', 0xd8d0b8, [TC.x - 0.1, TC.y + 0.09, TC.z - 0.306], [TC.x + 0.1, TC.y + 0.096, TC.z - 0.3]);
+  const cagesAll = ci;
   disposers.push(() => {
     cages.dispose();
     cageMesh.geometry.dispose();
@@ -643,8 +647,7 @@ export function buildDocks(k: DocksKit): Docks {
     for (const e of evs) {
       api?.bus.emit('boat:state', { phase: e.phase });
       if (e.phase === 'gangway_up') {
-        if (gangwayIn) api?.removeStatics('boat_gangway');
-        gangwayIn = false;
+        gangwayOut();
         emit('sfx_chain_clank_gust', [gangwayX, BOAT.deck, stern], 0.8);
       } else if (e.phase === 'depart') emit('sfx_ship_horn_departing', [BOAT.x, 4, 34], 1);
       else if (e.phase === 'ropes_slip') {
@@ -654,14 +657,19 @@ export function buildDocks(k: DocksKit): Docks {
       }
     }
   };
-  const order = (op: 'gangway' | 'depart' | 'reset'): void => {
-    if (op === 'gangway') report(run.raiseGangway());
+  const order = (op: 'hold' | 'gangway' | 'depart' | 'sail' | 'reset'): void => {
+    if (op === 'hold') {
+      run.holdGangway();
+      gangwayOut();
+    } else if (op === 'gangway') report(run.raiseGangway());
     else if (op === 'depart') report(run.depart());
+    else if (op === 'sail') report(run.sail());
     else {
       run.reset();
       for (const l of ropes) l.gone = false;
       lastPull = 0;
       moveBoat(0);
+      cages.count = cagesAll;
       if (!gangwayIn) {
         const g = gangwayCollider;
         if (g) api?.addStatics([g]);
@@ -670,6 +678,10 @@ export function buildDocks(k: DocksKit): Docks {
     }
   };
   const gangwayCollider = colliders.find((c) => c.tag === 'boat_gangway') ?? null;
+  const gangwayOut = (): void => {
+    if (gangwayIn) api?.removeStatics('boat_gangway');
+    gangwayIn = false;
+  };
   const moveBoat = (pull: number): void => {
     boat.position.z = pull;
     for (const c of boatCols) api?.moveStatic?.(c.tag as string, [c.pos[0], c.pos[1], c.pos[2] + pull], [0, 0, 0, 1]);
@@ -679,6 +691,12 @@ export function buildDocks(k: DocksKit): Docks {
   return {
     run,
     order,
+    attach: (o) => {
+      boat.add(o);
+    },
+    showTetsuCage: (on) => {
+      cages.count = on ? cagesAll : cagesAll - 1;
+    },
     onPhysics: (a) => {
       api = a;
     },

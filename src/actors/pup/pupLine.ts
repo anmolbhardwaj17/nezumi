@@ -117,6 +117,8 @@ interface Pup<P> {
   crumbs: Crumb[];
   /** Running home: how far back along the crumbs it is (m from the newest). */
   fleeS: number;
+  /** P6-026: an authored run's speed (m/s), in place of `PUPS.fleeSpeed`. */
+  runSpeed: number | null;
   /** P6-019: a shut cage holds it (`PupSpot.caged`). */
   caged: boolean;
   /** P6-019: the belt under it this step. */
@@ -152,7 +154,7 @@ export class PupLine<P = unknown> {
     this.pups = spots.map((spot) => {
       const follower = new EscortFollower<P>({ rules: config.rules, freezeOnSneak: false, hideWithLeader: false });
       follower.start(spot.nest, spot.yaw, null);
-      return { spot, state: 'nest', follower, inLine: false, pos: [...spot.nest], yaw: spot.yaw, speed: 0, out: this.idleOut(spot.nest, spot.yaw), crumbs: [], fleeS: 0, caged: spot.caged === true, belt: null };
+      return { spot, state: 'nest', follower, inLine: false, pos: [...spot.nest], yaw: spot.yaw, speed: 0, out: this.idleOut(spot.nest, spot.yaw), crumbs: [], fleeS: 0, runSpeed: null, caged: spot.caged === true, belt: null };
     });
   }
 
@@ -333,6 +335,24 @@ export class PupLine<P = unknown> {
     p.follower.start(pos, yaw, null);
   }
 
+  /**
+   * P6-026: an authored run: the rat, out of a shut cage, goes along `path` (the flee's way of moving, in reverse) and its last point is
+   * its new home (M46: a freed rat to the stern gate, the leap, the quay). A point's verb and mode draw it (`jump`, `air` over a leap).
+   */
+  run(id: string, path: ReadonlyArray<{ pos: Vec3Tuple; verb?: TrailVerb; mode?: string }>, speed: number, endYaw: number): boolean {
+    const p = this.pup(id);
+    const end = path[path.length - 1];
+    if (!p || !end || p.caged || p.state === 'lost' || p.state === 'flee') return false;
+    this.detach(p);
+    p.spot = { ...p.spot, nest: [...end.pos], yaw: endYaw };
+    p.crumbs = [...path].reverse().map((c) => ({ pos: [...c.pos] as Vec3Tuple, verb: c.verb ?? 'walk', mode: c.mode ?? 'ground' }));
+    p.crumbs.push({ pos: [...p.pos], verb: path[0]?.verb ?? 'walk', mode: path[0]?.mode ?? 'ground' });
+    p.fleeS = 0;
+    p.runSpeed = speed;
+    this.setState(p, 'flee');
+    return true;
+  }
+
   /** The gas contact (P3-007 wires real clouds to it): the pup runs back to its nest. Returns whether it started to run. */
   gas(id: string): boolean {
     const p = this.pup(id);
@@ -369,7 +389,8 @@ export class PupLine<P = unknown> {
 
   /** Running home: back along its crumbs at `fleeSpeed`; at the first crumb it is home. */
   private flee(p: Pup<P>, dt: number): void {
-    p.fleeS += PUPS.fleeSpeed * dt;
+    const speed = p.runSpeed ?? PUPS.fleeSpeed;
+    p.fleeS += speed * dt;
     let left = p.fleeS;
     let i = p.crumbs.length - 1;
     while (i > 0) {
@@ -383,7 +404,7 @@ export class PupLine<P = unknown> {
         const dz = b.pos[2] - a.pos[2];
         const yaw = Math.hypot(dx, dz) > 1e-4 ? Math.atan2(dx, dz) : p.yaw;
         this.place(p, pos, yaw, dt);
-        p.out = this.idleOut(pos, yaw, still<P>(pos, yaw, a.verb, a.mode, PUPS.fleeSpeed, a.verb === 'walk'));
+        p.out = this.idleOut(pos, yaw, still<P>(pos, yaw, a.verb, a.mode, speed, a.verb === 'walk'));
         p.out.rate = 1;
         return;
       }
@@ -391,6 +412,7 @@ export class PupLine<P = unknown> {
       i--;
     }
     // Home.
+    p.runSpeed = null;
     const nest = p.spot.nest;
     this.place(p, nest, p.yaw, dt);
     p.crumbs = [];

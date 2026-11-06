@@ -1643,7 +1643,8 @@ export class RegionRuntime {
       ...(built.tubeAt ? { tubeAt: (f: Vec3Tuple, behind?: { yaw: number; dist: number }) => built.tubeAt?.(f, behind) ?? null } : {}),
       water: (f: Vec3Tuple) => this.water.sample(f),
       waterSurface: (x: number, z: number) => this.water.surfaceAt(x, z)?.y ?? null,
-      ...(gusts ? { gust: (f: Vec3Tuple) => gusts.at(f, this.noiseWindows?.clock ?? 0) } : {}),
+      // P6-026: the wind leaves a rat a cutscene stands on her mark (M46's quay: a gust took him off the lip mid scene).
+      ...(gusts ? { gust: (f: Vec3Tuple) => (this.cutscenePlaying ? null : gusts.at(f, this.noiseWindows?.clock ?? 0)) } : {}),
       // P2B-015: the claw foley's floor: wet in rain where the region's floor gets wet, plus its puddles and grates.
       foley: { muted: () => this.cutscenePlaying, wet: () => (built.wetFloor ?? built.indoor !== true) && WEATHER_PRESETS[this.render.variant.weather].rain > 0, groundY: built.groundY, spots: built.foleySpots ?? [], ...(built.foleyDamp ? { damp: true } : {}) },
     };
@@ -2651,6 +2652,21 @@ export class RegionRuntime {
   }
 
   /** P6-019: the mass escort's counts for the HUD chip ("6 of 8 with you"), or null without one. */
+  /** P6-026: a freed prisoner's authored run (`MissionScriptHost.runPrisoner`). */
+  runPrisoner(id: string, path: ReadonlyArray<{ pos: Vec3Tuple; verb?: 'walk' | 'jump'; mode?: string }>, speed: number, endYaw: number): boolean {
+    return this.prisoners?.run(id, path, speed, endYaw) ?? false;
+  }
+
+  /** P6-026: the rat is sneaking now (`MissionScriptHost.sneaking`). */
+  playerSneaking(): boolean {
+    return this.leaderFrame()?.sneaking ?? false;
+  }
+
+  /** The HUD's count: none for a line that follows nobody (P6-026). */
+  prisonerChip(): PupCounts | null {
+    return this.prisoners?.chip ? this.prisonerCounts() : null;
+  }
+
   prisonerCounts(): PupCounts | null {
     return this.prisoners?.counts() ?? null;
   }

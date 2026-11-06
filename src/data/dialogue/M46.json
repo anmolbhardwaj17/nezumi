@@ -2,22 +2,22 @@
   "mission": "M46",
   "triggers": {
     "M46_open": "start",
-    "M46_gust": "event:gust_warning",
+    "M46_gust": "event:gust:phase",
     "M46_shelter": "event:shelter_reached",
     "M46_debris": "event:debris_near",
     "M46_hit": "event:debris_hit",
-    "M46_blown": "event:blown_off",
+    "M46_blown": "event:player:blown_off",
     "M46_rope": "beat:1",
     "M46_climb": "event:rope_climb",
     "M46_deck": "event:boat_deck",
     "M46_cage": "beat:2",
-    "M46_gnaw": "event:string_gnawing",
-    "M46_freed": "event:cage_opened",
+    "M46_gnaw": "event:gnaw:rescue",
+    "M46_freed": "event:tetsu_freed",
     "M46_others": "event:others_freed",
     "M46_allfree": "event:all_cages_open",
     "M46_t30": "event:boat_timer_30",
     "M46_t10": "event:boat_timer_10",
-    "M46_leave": "event:boat_leaving",
+    "M46_leave": "event:boat:state",
     "M46_missed": "event:boat_missed",
     "M46_jump": "event:jump_to_dock",
     "M46_cut": "event:cutscene_tetsu_goes",
@@ -78,7 +78,7 @@
           "speaker": "denki",
           "text": "Gust coming! Get behind something heavy!",
           "emotion": "excited",
-          "trigger": "event:gust_warning",
+          "trigger": "event:gust:phase",
           "voice": "vo_M46_050",
           "note": "very fast",
           "offscreen": "radio"
@@ -132,7 +132,7 @@
           "speaker": "haru",
           "text": "Whoa! The wind just took my whole tail!",
           "emotion": "scared",
-          "trigger": "event:blown_off",
+          "trigger": "event:player:blown_off",
           "voice": "vo_M46_090",
           "note": "startled"
         }
@@ -219,7 +219,7 @@
           "speaker": "haru",
           "text": "Chew, chew... tastes like old rope and bad decisions.",
           "emotion": "nervous",
-          "trigger": "event:string_gnawing",
+          "trigger": "event:gnaw:rescue",
           "voice": "vo_M46_160",
           "note": "whispered"
         }
@@ -232,7 +232,7 @@
           "speaker": "tetsu",
           "text": "Haru. I told you to stay home.",
           "emotion": "somber",
-          "trigger": "event:cage_opened",
+          "trigger": "event:tetsu_freed",
           "voice": "vo_M46_170",
           "note": "slow, warm underneath"
         },
@@ -241,7 +241,7 @@
           "speaker": "haru",
           "text": "You say that to everybody.",
           "emotion": "happy",
-          "trigger": "event:cage_opened",
+          "trigger": "event:tetsu_freed",
           "voice": "vo_M46_180",
           "note": "quick, a nervous laugh"
         },
@@ -250,7 +250,7 @@
           "speaker": "ginko",
           "text": "The gangway is lifting. Seventy-five seconds. Rope b, or the stern rail.",
           "emotion": "tense",
-          "trigger": "event:cage_opened",
+          "trigger": "event:tetsu_freed",
           "voice": "vo_M46_190",
           "note": "clipped, urgent",
           "offscreen": "handler"
@@ -260,7 +260,7 @@
           "speaker": "denki",
           "text": "Countdown on! Tick tick tick tick!",
           "emotion": "excited",
-          "trigger": "event:cage_opened",
+          "trigger": "event:tetsu_freed",
           "voice": "vo_M46_200",
           "note": "very fast",
           "offscreen": "radio"
@@ -270,7 +270,7 @@
           "speaker": "tetsu",
           "text": "Go. I follow.",
           "emotion": "somber",
-          "trigger": "event:cage_opened",
+          "trigger": "event:tetsu_freed",
           "voice": "vo_M46_210",
           "note": "slow, firm"
         }
@@ -337,7 +337,7 @@
           "speaker": "ginko",
           "text": "She is moving! Jump now!",
           "emotion": "shouting",
-          "trigger": "event:boat_leaving",
+          "trigger": "event:boat:state",
           "voice": "vo_M46_260",
           "note": "urgent",
           "offscreen": "handler"
@@ -548,10 +548,8 @@
     }
   },
   "cast": {
-    "tetsu": "in person on the boat deck (cage) and at the dock edge; the cutscene ending lets him slip into the storm",
-    "ginko": "handler voice on the job, radio in the ending (M46_300, 390)",
-    "denki": "radio",
-    "dobu_grunt": "gutter rats in the other cages on the boat; M46_220 only",
+    "tetsu": "in person on the boat deck (his own rat of the mission's line, M46 script) and at the dock edge (the cutscene's cast): he slips into the storm",
+    "dobu_grunt": "the two Dobu-kai rats of the mission's line on the boat; M46_220 only",
     "kujo_staff": "hazmat staff; barks only",
     "dock_worker": "yellow raincoat dock staff; barks only"
   },
@@ -673,7 +671,7 @@
       "romaji": "Taifuu da! Isoge!",
       "meaning": "Typhoon! Hurry!",
       "emotion": "shouting",
-      "trigger": "event:typhoon_gust",
+      "trigger": "event:gust:bark",
       "voice": "vo_bark_kujo_staff_typhoon",
       "note": "hurried; Japanese only"
     },
@@ -684,7 +682,7 @@
       "romaji": "Shuppatsu da!",
       "meaning": "We are leaving!",
       "emotion": "shouting",
-      "trigger": "event:boat_leaving",
+      "trigger": "event:boat:state",
       "voice": "vo_bark_kujo_staff_shuppatsu",
       "note": "shouting; Japanese only"
     },
@@ -695,7 +693,7 @@
       "romaji": "Kaze ga tsuyoi na.",
       "meaning": "The wind is strong.",
       "emotion": "tired",
-      "trigger": "event:gust_warning",
+      "trigger": "event:gust:bark",
       "voice": "vo_bark_dock_worker_kaze",
       "note": "tired; Japanese only"
     },
@@ -706,7 +704,7 @@
       "romaji": "Ropu o hazuse!",
       "meaning": "Release the ropes!",
       "emotion": "shouting",
-      "trigger": "event:boat_leaving",
+      "trigger": "event:boat:state",
       "voice": "vo_bark_kujo_staff_ropu",
       "note": "shouting; Japanese only"
     },
@@ -717,7 +715,7 @@
       "romaji": "Kaze ga tsuyoi!",
       "meaning": "The wind is strong!",
       "emotion": "shouting",
-      "trigger": "event:gust_warning",
+      "trigger": "event:gust:bark",
       "voice": "vo_bark_dock_worker_kaze",
       "note": "shouting over wind; Japanese only"
     },
@@ -733,5 +731,5 @@
       "note": "shouting, urgent, muffled; Japanese only"
     }
   ],
-  "_events": "P6-008 rewrite. Real events: gust_warning, shelter_reached, debris_near, debris_hit, blown_off, rope_climb, boat_deck, cage_opened and the like are from the 2026-10-14 draft's trigger list (no engine emitter confirmed). Invented in P6-008: boat_timer_30 and boat_timer_10 (the 75 s departure clock reaches 30 s and 10 s left), boat_missed (the boat left with Haru aboard; knock out back to the cage checkpoint), others_freed (first other cage opened), all_cages_open, string_gnawing, jump_to_dock (Haru lands on the dock), cutscene_tetsu_goes (the dock ending: Tetsu says he must face Shiro alone and slips into the storm), boat_leaving, detected, retry, optional_goal, optional_done. M46_170 plays at the moment the 75 s timer starts. Moved in from M47/M48: only Tetsu's goodbye (M46_310 to 390)."
+  "_events": "P6-026: every event: trigger is real. Bus events: gust:phase (the first warning on the docks), player:blown_off, gnaw:rescue (the first chew), boat:state (depart); gust:bark is the script's call of the staff's wind barks at a warning. The script raises the rest as mission events under these names: shelter_reached, debris_near, debris_hit, rope_climb, boat_deck, tetsu_freed, others_freed, all_cages_open, boat_timer_30, boat_timer_10, boat_missed, jump_to_dock, cutscene_tetsu_goes, detected, retry, optional_goal, optional_done. Renames from the P6-008 draft: gust_warning to gust:phase, blown_off to player:blown_off, cage_opened to tetsu_freed, boat_leaving to boat:state, string_gnawing to gnaw:rescue, typhoon_gust to gust:bark. M46_170 plays at the moment the 75 s timer starts. Moved in from M47/M48: only Tetsu's goodbye (M46_310 to 390)."
 }

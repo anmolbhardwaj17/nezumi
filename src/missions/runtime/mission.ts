@@ -132,6 +132,9 @@ export interface MissionHost {
   /** P6-019: the mass escort (`MissionScriptHost.spawnPrisoners`, `prisoners`). */
   spawnPrisoners?(spec: PupSquadSpec): () => void;
   prisonerCounts?(): PupCounts | null;
+  /** P6-026: `MissionScriptHost.runPrisoner`, `sneaking`. */
+  runPrisoner?(id: string, path: ReadonlyArray<{ pos: Vec3Tuple; verb?: 'walk' | 'jump'; mode?: string }>, speed: number, endYaw: number): boolean;
+  sneaking?(): boolean;
   /** P4-029: the kitten follower (`MissionScriptHost.spawnKitten`, `kitten`, `kittenAct`). */
   spawnKitten?(spec: KittenSpec): () => void;
   kittenInfo?(): KittenInfo | null;
@@ -1247,6 +1250,8 @@ export class MissionRuntime {
       pups: () => host.pupCounts?.() ?? null,
       spawnPrisoners: (spec) => host.spawnPrisoners?.(spec) ?? (() => undefined),
       prisoners: () => host.prisonerCounts?.() ?? null,
+      runPrisoner: (id, path, speed, endYaw) => host.runPrisoner?.(id, path, speed, endYaw) ?? false,
+      sneaking: () => host.sneaking?.() ?? false,
       spawnKitten: (spec) => host.spawnKitten?.(spec) ?? (() => undefined),
       kitten: () => host.kittenInfo?.() ?? null,
       kittenAct: (op) => host.kittenAct?.(op) ?? false,

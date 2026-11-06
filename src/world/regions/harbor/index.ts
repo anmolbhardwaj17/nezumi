@@ -26,6 +26,8 @@ import type { Placement } from '../../prefabs/placement';
 import { buildKujoCageMesh } from '../../raid/kujoCage';
 import { DrainStorm } from '../storm_drains/storm';
 import { buildDocks } from './docks';
+import { RAT_VARIANTS } from '../../../actors/rat';
+import { PRISONER_LOOKS } from '../../../actors/prisoner/prisonerLine';
 import { SeaSpray, StormSky, slamsIn } from './stormFx';
 import { BOAT, DOCK, DOCK_GUSTS, DOCK_HIDE_SPOTS, DOCK_STACKS, SEA_KILL } from './docksLayout';
 import {
@@ -109,6 +111,9 @@ const HARBOR_VOLUME = { shape: 'cone', length: 4.6, radius: [0.14, 1.5], strengt
 /** P6-025 glare (render only): the floods a rat height camera looks up into. */
 const HARBOR_GLARE = { kind: 'point', strength: 0.32, spread: [0.7, 0.05], side: 0.25, clear: 0.4, size: 0.1, near: 6 } as const satisfies Omit<GlareSource, 'id' | 'at' | 'color'>;
 /** Which floods draw a shaft and a glare, and mirror in the wet concrete (the outdoor ones). */
+/** P6-026: the rats of M46's boat: Tetsu and two Dobu-kai. */
+const BOAT_RATS = [RAT_VARIANTS.tetsu, PRISONER_LOOKS[4] ?? {}, PRISONER_LOOKS[5] ?? {}] as const;
+
 const STORM_FLOODS = ['apron', 'crane', 'dock_e', 'boat', 'yard'] as const;
 /** P6-025: the warm lamps of the shed against the blue storm through the door: the floods' colours inside (colour only: the gem reads the rest). */
 const SHED_LAMP = 0xffd9ae;
@@ -953,8 +958,18 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
         if (n % 3 === 0) a.bus.emit('sfx:play', { id: 'sfx_container_bang_gust', pos: GUST_RATTLE[(n + 2) % GUST_RATTLE.length] as Vec3Tuple, gain: 0.7 });
       });
     },
+    // P6-026: M46's rats on the boat are meshed under the loading screen.
+    ...(stormy ? { prebuildRats: BOAT_RATS } : {}),
     stepActors: (dt) => docks.step(dt),
     carryRat: (feet) => docks.carry(feet),
+    // P6-026: M46's staging: its props on the deck ride the boat; it draws Tetsu's cage itself.
+    cutsceneStage: (args) => {
+      const a = (args?.['boat'] ?? null) as { attach?: THREE.Object3D; tetsuCage?: boolean; order?: 'hold' | 'gangway' | 'depart' | 'sail' | 'reset' } | null;
+      if (!a) return;
+      if (a.attach) docks.attach(a.attach);
+      if (a.tetsuCage !== undefined) docks.showTetsuCage(a.tetsuCage);
+      if (a.order) docks.order(a.order);
+    },
     update: (t, _dt, _look, camera) => {
       const cam = camera ? camPos.copy(camera.position) : null;
       rain?.update(t, cam, !stormy || (lightMotionCalm.force ?? lightMotionCalm.on), atmosphereClock.hold ?? t);
@@ -976,7 +991,7 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     debugCommand: (cmd, args) => {
       if (cmd === 'harborSmall') return smalls.map((p) => [p.id, p.pos[0], p.pos[1], p.pos[2]]);
       if (cmd === 'boat') {
-        const op = (args as { op?: 'gangway' | 'depart' | 'reset' } | undefined)?.op;
+        const op = (args as { op?: 'hold' | 'gangway' | 'depart' | 'sail' | 'reset' } | undefined)?.op;
         if (op) docks.order(op);
         return { ...docks.info(), deck: BOAT.deck, stern: BOAT.stern, lip: DOCK.lip };
       }
