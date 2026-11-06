@@ -69,6 +69,8 @@ export const REGION_LOADERS: Record<string, () => Promise<RegionModule>> = {
   // P5-016: the magnet charm (keys across a trench, coins to a marked tray, capsule tubes behind a locker's grille); debug only.
   magnet_lab: () => import('./magnet_lab').then((m) => m.magnetLab),
   gnaw_lab: () => import('./gnaw_lab').then((m) => m.gnawLab),
+  // P6-023: an open yard in a typhoon: the ground gusts, the shelter and the flying debris; debug only.
+  typhoon_lab: () => import('./typhoon_lab').then((m) => m.typhoonLab),
   // P5-023: Ginko's commands (a crate she cannot follow onto, a basin rack, an attendant pacing a lit aisle, a can pile in a
   // dark nook to rattle); debug only.
   ally_lab: () => import('./ally_lab').then((m) => m.allyLab),

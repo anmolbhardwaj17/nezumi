@@ -2338,3 +2338,9 @@ Why: no save version bump, and Tetsu must be present to say his line.
 - Decision: the gas ring gets a z band per chamber (`hudZ`) rather than a smaller range. Why: the 3 m rule stays right at the mouths; only rooms behind a wall were wrong.
 - Decision: the dock lip's cue is a mission prop (a lit gully, a wash quad), no light. Why: only M44 walks this link; a new light would touch the region's bake hash and shaders.
 - Decision: five trigger renames in M44.json to real events: wire:cut, fuse_cut, prisoners:ride, prisoners:called; the rest the script raises under their file names.
+
+## 2026-11-06 P6-023 typhoon gusts and debris (builder)
+- Decision: typhoon is a mode of a gust zone (`GustZone.typhoon`, numbers in `TYPHOON`), not a second system: one schedule, masking and view. Debris is a pure plan per gust (`debrisPlan`) walked by a pool (`DebrisField`); a slot is taken at the telegraph. Why: seeded by the clock, and a told piece must always fly and none may fly untold.
+- Decision: the tell line shares the gust dust's draw, debris meshes draw nothing in the shadow pass. Why: "at most 4 draw calls" with 4 kinds leaves none for a fifth line mesh.
+- Decision: pieces are not aimed at Haru; a shelter or anything solid on the lane stops one (a ray at plan time for what no shelter lists). Why: fair, seeded and readable; regions need not list every wall.
+- Decision: test bed is a new debug region `typhoon_lab`, not a move_course lane. Why: wind, rain and a 13 m zone would touch the movement scenarios' course.

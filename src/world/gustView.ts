@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Vec3Tuple } from '../core/events';
 import { hashUnit01 } from '../systems/noiseWindows';
 import { gustStateAt, type GustZone } from '../systems/gusts';
+import { DEBRIS, type DebrisLive } from '../systems/debris';
 import { skipInReflections } from '../render/puddle';
 
 /**
@@ -15,6 +16,10 @@ import { skipInReflections } from '../render/puddle';
  * bar). Positions come from the region clock (the noise windows' clock), so a held sim holds the streaks and shots
  * repeat. The mesh starts visible with zero area, so the load's warm up compiles its program; afterwards it is hidden
  * whenever no zone is in its warning or push.
+ *
+ * P6-023: the same draw holds the debris tell: a flat line on the floor along each piece's path, from the first telegraph
+ * to the piece's stop, a brighter pulse running down it to where the piece will come from. The line wipes away behind
+ * the piece once it flies. Sharing the draw keeps the debris at one draw call per kind.
  */
 export const GUST_DUST = {
   /** Streaks per zone. */
@@ -35,8 +40,23 @@ export const GUST_DUST = {
   nearFull: 1.1,
 } as const;
 
+/** P6-023: the debris tell line on the floor. */
+export const DEBRIS_LINE = {
+  /** Half width (m), height over the floor (m), the fade in (s), peak alpha and the pulse's added alpha and length (m). */
+  halfWidth: 0.022,
+  lift: 0.012,
+  fadeIn: 0.12,
+  alpha: 0.48,
+  pulse: 0.5,
+  pulseLen: 1.6,
+  /** Colour (display): a hot pale yellow, off the dust's tan and the rain's blue. */
+  color: [1, 0.86, 0.5] as Vec3Tuple,
+} as const;
+
 /** Vertices per streak: head pair, dense pair (a third back), tail pair. */
 const VERTS = 6;
+/** Pairs along one tell line. */
+const LINE_PAIRS = 12;
 
 interface Streak {
   zone: number;
@@ -62,8 +82,11 @@ export class GustView {
   private readonly streaks: Streak[] = [];
   /** Per zone: unit direction, the lateral axis, and the travel span along the wind (m). */
   private readonly frames: Array<{ dir: [number, number]; lat: [number, number]; c: [number, number]; along: number; across: number; floor: number }>;
-  /** Debug: streaks drawn last frame (alpha over 0.01) and the strongest zone's phase. */
-  drawn = { streaks: 0, phase: 'quiet' as string, alpha: 0 };
+  /** First vertex of the debris tell lines, and how many lines there are. */
+  private readonly lineFrom: number;
+  private readonly lines: number;
+  /** Debug: streaks drawn last frame (alpha over 0.01), the strongest zone's phase and the debris lines drawn. */
+  drawn = { streaks: 0, phase: 'quiet' as string, alpha: 0, lines: 0 };
 
   constructor(
     root: THREE.Object3D,
@@ -89,13 +112,24 @@ export class GustView {
       }
     });
     const n = this.streaks.length;
-    this.pos = new Float32Array(n * VERTS * 3);
-    this.col = new Float32Array(n * VERTS * 4);
+    this.lineFrom = n * VERTS;
+    const lines = zones.some((z) => z.typhoon) ? DEBRIS.maxAir : 0;
+    this.lines = lines;
+    const verts = this.lineFrom + lines * LINE_PAIRS * 2;
+    this.pos = new Float32Array(verts * 3);
+    this.col = new Float32Array(verts * 4);
     const idx: number[] = [];
     for (let i = 0; i < n; i++) {
       const b = i * VERTS;
       // Pairs (0 1) head, (2 3) dense, (4 5) tail: two quads.
       idx.push(b, b + 1, b + 3, b, b + 3, b + 2, b + 2, b + 3, b + 5, b + 2, b + 5, b + 4);
+    }
+    for (let l = 0; l < lines; l++) {
+      const b = this.lineFrom + l * LINE_PAIRS * 2;
+      for (let k = 0; k < LINE_PAIRS - 1; k++) {
+        const q = b + k * 2;
+        idx.push(q, q + 1, q + 3, q, q + 3, q + 2);
+      }
     }
     this.geo = new THREE.BufferGeometry();
     this.geo.setAttribute('position', new THREE.BufferAttribute(this.pos, 3).setUsage(THREE.DynamicDrawUsage));
@@ -114,7 +148,7 @@ export class GustView {
   }
 
   /** Writes every streak for region clock `clock` seen from `cam` (world); hides the mesh when no zone blows. */
-  update(clock: number, cam: THREE.Vector3): void {
+  update(clock: number, cam: THREE.Vector3, debris: readonly DebrisLive[] = []): void {
     const states = this.zones.map((z) => gustStateAt(z, clock));
     // The envelope each zone's dust follows: lifting through the warning, full in the push, a short settle after it.
     const env = states.map((st) => {
@@ -191,10 +225,55 @@ export class GustView {
       });
       if (alpha > 0.01) drawn++;
     }
+    const lines = this.writeLines(clock, debris);
     (this.geo.getAttribute('position') as THREE.BufferAttribute).needsUpdate = true;
     (this.geo.getAttribute('color') as THREE.BufferAttribute).needsUpdate = true;
-    this.mesh.visible = drawn > 0;
-    this.drawn = { streaks: drawn, phase: bestPhase, alpha: Math.round(best * 1000) / 1000 };
+    this.mesh.visible = drawn + lines > 0;
+    this.drawn = { streaks: drawn, phase: bestPhase, alpha: Math.round(best * 1000) / 1000, lines };
+  }
+
+  /** P6-023: the tell lines of the pieces in the pool, flat on the floor; the unused ones collapse to nothing. */
+  private writeLines(clock: number, debris: readonly DebrisLive[]): number {
+    const L = DEBRIS_LINE;
+    const [cr, cg, cb] = L.color;
+    let shown = 0;
+    for (let l = 0; l < this.lines; l++) {
+      const d = debris[l];
+      const b = this.lineFrom + l * LINE_PAIRS * 2;
+      if (!d) {
+        this.pos.fill(0, b * 3, (b + LINE_PAIRS * 2) * 3);
+        this.col.fill(0, b * 4, (b + LINE_PAIRS * 2) * 4);
+        continue;
+      }
+      const p = d.piece;
+      const fade = Math.min(1, (clock - p.telegraph) / L.fadeIn);
+      // The pulse runs from the upwind end through the tell, so it arrives where the piece starts its run.
+      const pulseAt = (((clock - p.telegraph) / DEBRIS.lead) % 1) * p.stop;
+      const from = d.s;
+      for (let k = 0; k < LINE_PAIRS; k++) {
+        const s = from + ((p.stop - from) * k) / (LINE_PAIRS - 1);
+        const x = p.from[0] + p.dir[0] * s;
+        const z = p.from[2] + p.dir[1] * s;
+        const off = Math.abs(s - pulseAt);
+        const pulse = d.flying ? 0 : Math.max(0, 1 - off / L.pulseLen);
+        const end = k === 0 || k === LINE_PAIRS - 1 ? 0 : 1;
+        const a = fade * (L.alpha + L.pulse * pulse) * end;
+        for (let side = 0; side < 2; side++) {
+          const sg = side === 0 ? L.halfWidth : -L.halfWidth;
+          const o = (b + k * 2 + side) * 3;
+          this.pos[o] = x - p.dir[1] * sg;
+          this.pos[o + 1] = p.floor + L.lift;
+          this.pos[o + 2] = z + p.dir[0] * sg;
+          const c = (b + k * 2 + side) * 4;
+          this.col[c] = cr;
+          this.col[c + 1] = cg;
+          this.col[c + 2] = cb;
+          this.col[c + 3] = a;
+        }
+      }
+      shown++;
+    }
+    return shown;
   }
 
   dispose(): void {

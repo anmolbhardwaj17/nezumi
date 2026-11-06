@@ -91,8 +91,10 @@ import { lightMotionCalm, lightMotionSync } from '../render/lightMotion';
 import { NoiseWindows, clockFor, noiseWindowSync, shakeFalls, type NoisePhaseChange, type ShakeSpec } from '../systems/noiseWindows';
 import { maskingAt } from '../actors/ai/hearing';
 import { windEnv, windGustSync, windStrength, WIND_REGION_SCALE } from '../render/wind';
-import { Gusts, gustLevelAt, gustMaskingZone, gustSeek, gustStateAt, GUST } from '../systems/gusts';
+import { Gusts, gustLevelAt, gustMaskingZone, gustSeek, gustStateAt, GUST, TYPHOON, shelterAt, typhoonCue, typhoonRainAt, type TyphoonCue } from '../systems/gusts';
+import { DebrisField, DEBRIS, debrisCount, debrisHit, type DebrisEvent } from '../systems/debris';
 import { GustView } from './gustView';
+import { DebrisView } from './debrisView';
 import { FlowView } from './flowView';
 import { RaftField } from './raftField';
 import { currentHum, stepFlowEnter, waterZonesOf, CURRENT } from '../systems/currents';
@@ -339,6 +341,9 @@ export class RegionRuntime {
   private gusts: Gusts | null = null;
   private gustView: GustView | null = null;
   private readonly gustCam = new THREE.Vector3();
+  /** P6-023: a typhoon region's flying debris (on the same clock) and its draws. */
+  private debris: DebrisField | null = null;
+  private debrisView: DebrisView | null = null;
   /** P5-005: the region's current cues (foam, bubbles, ripples, splashes; under the region root) and its rafts. */
   private flowView: FlowView | null = null;
   private rafts: RaftField | null = null;
@@ -1303,7 +1308,13 @@ export class RegionRuntime {
         // P6-011: the raid's siren beacons turn on the visual clock.
         this.raid?.updateSirens(this.visualHold ?? t);
         // P4-005: the dust streaks on the region clock (a held sim holds them), facing this view's camera.
-        if (this.gustView && this.noiseWindows) this.gustView.update(this.noiseWindows.clock, camera.getWorldPosition(this.gustCam));
+        if (this.gustView && this.noiseWindows) this.gustView.update(this.noiseWindows.clock, camera.getWorldPosition(this.gustCam), this.debris?.live());
+        // P6-023: the debris in the air, and the typhoon rain's slant along the wind.
+        if (this.debrisView && this.debris && this.noiseWindows) this.debrisView.update(this.debris.live(), this.noiseWindows.clock);
+        if (this.gusts && this.noiseWindows) {
+          const rain = typhoonRainAt(this.gusts.zones, this.playerFeet(), this.noiseWindows.clock);
+          if (rain) this.render.setRainSlant(rain.dir, rain.slant);
+        }
         // P5-005: the current cues on the sim clock.
         this.flowView?.update(this.visualHold ?? t);
       },
@@ -1575,6 +1586,14 @@ export class RegionRuntime {
     const gusts = built.gusts && built.gusts.length > 0 ? new Gusts(built.gusts) : null;
     this.gusts = gusts;
     if (gusts) this.gustView = new GustView(built.root, gusts.zones);
+    // P6-023: flying debris in typhoon zones. The ray stops a piece at anything solid on its path that no shelter lists.
+    this.debrisView?.dispose();
+    this.debrisView = null;
+    this.debris = null;
+    if (gusts && gusts.zones.some((z) => debrisCount(z) > 0)) {
+      this.debris = new DebrisField(gusts.zones, (from, dir, dist) => physics.raycastWorld({ x: from[0], y: from[1], z: from[2] }, { x: dir[0], y: 0, z: dir[1] }, dist, true)?.toi ?? null);
+      this.debrisView = new DebrisView(built.root);
+    }
     const ctx: VerbContext = {
       bus: this.game.bus,
       climbables: built.climbables ?? [],
@@ -1786,6 +1805,8 @@ export class RegionRuntime {
       this.crows?.step(dt);
       // P4-013: pedestrians walk their lanes (a kick goes through the knock below); the tail meter reads where both are now.
       this.crowd?.step(dt);
+      // P6-023: the debris reads where the rat is now; a hit goes through the damage API and the knock below.
+      this.stepDebris();
       this.stepCrowKnock(dt);
       // P4-034: a moving platform (the tilting neon sign) carries the rat standing on it.
       if (built.carryRat && this.player && !this.player.snapshot().knockedOut) {
@@ -3499,6 +3520,10 @@ export class RegionRuntime {
     this.gusts = null;
     this.gustView?.dispose();
     this.gustView = null;
+    this.debris = null;
+    this.debrisView?.dispose();
+    this.debrisView = null;
+    this.render.setRainSlant(null, 0);
     this.flowView?.dispose();
     this.flowView = null;
     this.rafts?.dispose();
@@ -4331,6 +4356,54 @@ export class RegionRuntime {
       const r3 = (n: number): number => Math.round(n * 1000) / 1000;
       this.game.bus.emit('noise:window', { zone: c.zone, from: c.from, to: c.to, clock: r3(nw.clock), start: r3(c.window.start), end: r3(c.window.end), factor: z.factor, ...(falls ? { falls } : {}) });
     }
+  }
+
+  /**
+   * P6-023: the debris field on the region clock. Each piece's life goes out as `debris:event`; a hit costs a pip through the
+   * damage API (a dodge's invulnerable window still blocks it), knocks the rat back along the wind (the crow knock's mover)
+   * and stuns it; a blocked piece crashes where it stopped.
+   */
+  private stepDebris(): void {
+    const f = this.debris;
+    const nw = this.noiseWindows;
+    if (!f || !nw) return;
+    const p = this.player;
+    const snap = p?.snapshot();
+    const feet = this.playerFeet();
+    let rat: { feet: Vec3Tuple; safe: boolean } | null = null;
+    if (snap && feet && !snap.knockedOut) {
+      const safe = snap.mode === 'hide' || snap.mode === 'squeeze' || (this.gusts?.zones.some((z) => shelterAt(z, feet) !== null) ?? false);
+      rat = { feet, safe };
+    }
+    for (const e of f.step(nw.clock, rat)) this.debrisEvent(e, feet);
+  }
+
+  private debrisEvent(e: DebrisEvent, feet: Vec3Tuple | null): void {
+    const pc = e.piece;
+    const bus = this.game.bus;
+    const r3 = (n: number): number => Math.round(n * 1000) / 1000;
+    bus.emit('debris:event', { what: e.what, id: pc.id, kind: pc.kind, zone: pc.zone, clock: r3(e.clock), pos: [r3(e.pos[0]), r3(e.pos[1]), r3(e.pos[2])], dir: pc.dir, ...(pc.blockedBy ? { blockedBy: pc.blockedBy } : {}) });
+    if (e.what === 'telegraph') {
+      // The whoosh from the point of the path nearest the rat (the tell is for him).
+      const s = feet ? Math.max(0, Math.min(pc.stop, (feet[0] - pc.from[0]) * pc.dir[0] + (feet[2] - pc.from[2]) * pc.dir[1])) : pc.stop / 2;
+      bus.emit('sfx:play', { id: 'sfx_debris_fly_whoosh', pos: [pc.from[0] + pc.dir[0] * s, pc.from[1], pc.from[2] + pc.dir[1] * s], gain: 0.9 });
+    } else if (e.what === 'crash' && pc.kind !== 'tarp') {
+      bus.emit('sfx:play', { id: 'sfx_debris_crash_metal', pos: e.pos, gain: 0.8 });
+    } else if (e.what === 'hit') {
+      const h = debrisHit(pc);
+      const r = this.damagePlayer(h.pips, `debris:${pc.kind}`);
+      if (r && r.blocked !== 'invulnerable' && !r.knockout) {
+        this.crowKnock = { dir: h.dir, left: h.knock, rate: h.knock / h.time };
+        this.player?.stagger(h.stun);
+      }
+    }
+  }
+
+  /** P6-023: the HUD's edge arrow: the typhoon gust at the rat now, or null. */
+  gustHud(): TyphoonCue | null {
+    const g = this.gusts;
+    const nw = this.noiseWindows;
+    return g && nw ? typhoonCue(g.zones, this.playerFeet(), nw.clock) : null;
   }
 
   /** P4-005: the gust zones' phase changes on the region clock as `gust:phase` events (the whistle is the masking zone's cue). */
@@ -5342,6 +5415,8 @@ export class RegionRuntime {
       const g = this.gusts;
       if (!nw || !g) return { region: this.regionId, clock: nw ? nw.clock : null, zones: [] };
       if (typeof a['clock'] === 'number' && Number.isFinite(a['clock'])) this.applyNoiseWindowChanges(nw.setClock(a['clock']));
+      // P6-023 staging: `{debris: false}` stops new pieces (a push measured alone), `{debris: true}` starts them again.
+      if (this.debris && typeof a['debris'] === 'boolean') this.debris.enabled = a['debris'];
       const seek = a['seek'];
       if (seek === 'warning' || seek === 'gust' || seek === 'quiet') {
         const z = typeof a['zone'] === 'string' ? g.zone(a['zone']) : (g.zones[0] ?? null);
@@ -5357,9 +5432,11 @@ export class RegionRuntime {
         region: this.regionId,
         clock: r3(nw.clock),
         numbers: GUST,
+        typhoon: TYPHOON,
+        debrisNumbers: DEBRIS,
         zones: g.zones.map((z) => {
           const st = gustStateAt(z, nw.clock);
-          return { id: z.id, min: z.min, max: z.max, dir: z.dir, strength: z.strength ?? GUST.push, phase: st.phase, level: r3(st.level), warn: r3(st.warn), warning: r3(st.warning), start: r3(st.start), end: r3(st.end), index: st.index, nextWarning: r3(gustSeek(z, nw.clock, 'warning')) };
+          return { id: z.id, min: z.min, max: z.max, dir: z.dir, typhoon: z.typhoon !== undefined, shelters: z.typhoon?.shelters ?? [], strength: z.strength ?? (z.typhoon ? TYPHOON.push : GUST.push), phase: st.phase, level: r3(st.level), warn: r3(st.warn), warning: r3(st.warning), start: r3(st.start), end: r3(st.end), index: st.index, nextWarning: r3(gustSeek(z, nw.clock, 'warning')) };
         }),
         atRat: feet
           ? {
@@ -5367,6 +5444,9 @@ export class RegionRuntime {
               phase: at?.phase ?? null,
               level: at ? r3(at.level) : 0,
               push: at ? [r3(at.push[0]), r3(at.push[1])] : [0, 0],
+              shelter: at?.shelter ?? null,
+              typhoon: at?.typhoon ?? false,
+              stun: snap?.stun ?? 0,
               carry: snap?.gustCarry ?? [0, 0],
               masking: Number(maskingAt(nw.zonesNow(), feet).toFixed(3)),
               mode: snap?.mode ?? null,
@@ -5374,6 +5454,26 @@ export class RegionRuntime {
             }
           : null,
         view: this.gustView ? { ...this.gustView.drawn, visible: this.gustView.mesh.visible } : null,
+        // P6-023: the debris pool now, the next `{plan: n}` gusts of each zone (read only), and the rain's slant.
+        debris: this.debris
+          ? {
+              enabled: this.debris.enabled,
+              stats: this.debris.stats,
+              live: this.debris.live().map((l) => ({ id: l.piece.id, kind: l.piece.kind, flying: l.flying, s: r3(l.s), pos: l.pos.map(r3), stop: r3(l.piece.stop), blockedBy: l.piece.blockedBy })),
+              view: this.debrisView?.drawn ?? null,
+              plan:
+                typeof a['plan'] === 'number'
+                  ? this.debris.zones.flatMap((z) => {
+                      const k = gustStateAt(z, nw.clock).index;
+                      const debris = this.debris as DebrisField;
+                      return Array.from({ length: a['plan'] as number }, (_, n) =>
+                        debris.plan(z, k + n).map((q) => ({ id: q.id, kind: q.kind, gust: q.gust, telegraph: r3(q.telegraph), launch: r3(q.launch), from: q.from.map(r3), dir: q.dir, stop: r3(q.stop), blockedBy: q.blockedBy, reach: q.reach, floor: q.floor })),
+                      ).flat();
+                    })
+                  : null,
+            }
+          : null,
+        rain: g.zones.some((z) => z.typhoon) ? { ...typhoonRainAt(g.zones, feet, nw.clock), now: this.render.rainSlantNow() } : null,
         windBoost: this.built?.wind ? Number(this.built.wind.boostNow().toFixed(3)) : null,
       };
     }

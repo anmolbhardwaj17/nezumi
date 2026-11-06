@@ -18,6 +18,11 @@ import { clockFor, scheduleAt, type RegionMaskingZone } from './noiseWindows';
  * Pure: the schedule, the push at a point and the balance meter rule. The region runtime owns the clock (the noise windows'
  * region clock), the player reads the push through `VerbContext.gust`, and the views (`render/wind.ts` cloth snap,
  * `world/gustView.ts` dust streaks) read `gustLevelAt`.
+ *
+ * Typhoon mode (P6-023, GAME.md "Chapter 5 systems": Typhoon gusts): a zone with `typhoon` runs on `TYPHOON` instead: every 6
+ * to 10 s, a 1.2 s warning (the rain bends, a rising howl, the HUD edge arrow), 1.5 s of push at 1.2 m/s, x0.3 while
+ * sneaking; a shelter box downwind of a solid prop has no push; the push may carry a rat that does not sneak over a ledge or
+ * the dock edge (`player:blown_off`). On a balance line the old rules hold (`lineGust`). Flying debris is `systems/debris.ts`.
  */
 export const GUST = {
   /** Mean spacing between gust starts (s) and its seeded jitter: 6 to 9 s. */
@@ -52,6 +57,44 @@ export const GUST = {
   viewFade: 6,
 } as const;
 
+/** P6-023: the typhoon numbers that replace `GUST`'s on a zone with `typhoon`. */
+export const TYPHOON = {
+  /** Mean spacing between gust starts (s) and its seeded jitter: 6 to 10 s. */
+  period: 8,
+  jitter: 2,
+  warning: 1.2,
+  window: 1.5,
+  /** Push on the ground (m/s), the ease at its ends (s) and what a sneaking rat keeps of it. */
+  push: 1.2,
+  ramp: 0.06,
+  sneak: 0.3,
+  /** The HUD arrow also shows this far outside the zone's box (m). */
+  cuePad: 1,
+  /** Rain slant (m sideways per m of fall): the steady lean, at full bend, and how fast it stands up after a gust (s). */
+  rainBase: 0.55,
+  rainGust: 1.5,
+  rainFade: 0.6,
+} as const;
+
+/** P6-023: what flies in a typhoon gust (`systems/debris.ts`). */
+export type DebrisKind = 'bucket' | 'crate_lid' | 'tarp' | 'can';
+
+/** P6-023: a box with no push in a typhoon gust, downwind of a solid prop (make one with `shelterDownwind`). */
+export interface GustShelter {
+  id: string;
+  min: Vec3Tuple;
+  max: Vec3Tuple;
+  /** The solid thing that makes the shelter: debris stops at its upwind face (default the box's own). */
+  prop?: { min: Vec3Tuple; max: Vec3Tuple };
+}
+
+/** P6-023: a gust zone's typhoon mode. */
+export interface TyphoonSpec {
+  shelters?: readonly GustShelter[];
+  /** Flying debris (default on, `DEBRIS.perGust` pieces of every kind); false: none. */
+  debris?: false | { count?: number; kinds?: readonly DebrisKind[] };
+}
+
 export interface GustZone {
   id: string;
   /** World box (m) the gust blows in (feet inside it are pushed). */
@@ -68,6 +111,8 @@ export interface GustZone {
   sfx?: SfxId;
   /** The height the dust streaks run over (m; default the box's bottom): the deck or roof the rat stands on. */
   dust?: number;
+  /** P6-023: this zone is a typhoon gust zone (`TYPHOON`, shelters, debris). */
+  typhoon?: TyphoonSpec;
 }
 
 export type GustPhase = 'quiet' | 'warning' | 'gust';
@@ -95,6 +140,9 @@ export interface GustAt extends GustState {
   push: [number, number];
   dir: [number, number];
   strength: number;
+  /** P6-023: a typhoon zone, and the shelter box the point is in (its push is then 0). */
+  typhoon: boolean;
+  shelter: string | null;
 }
 
 const unit = (d: readonly [number, number]): [number, number] => {
@@ -108,7 +156,8 @@ const schedules = new WeakMap<GustZone, MaskSchedule>();
 export function gustSchedule(z: GustZone): MaskSchedule {
   let s = schedules.get(z);
   if (!s) {
-    s = { period: GUST.period, jitter: GUST.jitter, warning: GUST.warning, window: GUST.window, seed: z.seed ?? `gust:${z.id}`, ...(z.first !== undefined ? { first: z.first } : {}) };
+    const N = z.typhoon ? TYPHOON : GUST;
+    s = { period: N.period, jitter: N.jitter, warning: N.warning, window: N.window, seed: z.seed ?? `gust:${z.id}`, ...(z.first !== undefined ? { first: z.first } : {}) };
     schedules.set(z, s);
   }
   return s;
@@ -117,11 +166,15 @@ export function gustSchedule(z: GustZone): MaskSchedule {
 /** The masking zone id of a gust zone (its `noise:window` events and `region('masking')` row carry it). */
 export const gustMaskId = (z: GustZone | string): string => `gust_${typeof z === 'string' ? z : z.id}`;
 
+/** The warning's sound: the zone's own, or the rising howl on a typhoon zone. */
+const gustCue = (z: GustZone): SfxId | null => z.sfx ?? (z.typhoon ? 'sfx_gust_warning_howl_rise' : null);
+
 /** The gust's scheduled masking zone: a sphere round the box (its half diagonal plus `GUST.maskPad`), 0.5 in the push. */
 export function gustMaskingZone(z: GustZone): RegionMaskingZone {
   const c: Vec3Tuple = [(z.min[0] + z.max[0]) / 2, (z.min[1] + z.max[1]) / 2, (z.min[2] + z.max[2]) / 2];
   const r = Math.hypot(z.max[0] - z.min[0], z.max[1] - z.min[1], z.max[2] - z.min[2]) / 2 + GUST.maskPad;
-  return { id: gustMaskId(z), center: c, radius: r, factor: GUST.mask, schedule: gustSchedule(z), ...(z.sfx ? { sfx: { warning: z.sfx } } : {}) };
+  const sfx = gustCue(z);
+  return { id: gustMaskId(z), center: c, radius: r, factor: GUST.mask, schedule: gustSchedule(z), ...(sfx ? { sfx: { warning: sfx } } : {}) };
 }
 
 const smooth = (x: number): number => {
@@ -136,7 +189,8 @@ export function gustStateAt(z: GustZone, t: number): GustState {
   const w = st.current;
   const phase: GustPhase = st.phase === 'window' ? 'gust' : st.phase;
   let level = 0;
-  if (phase === 'gust') level = Math.min(smooth((t - w.start) / GUST.ramp), smooth((w.end - t) / GUST.ramp));
+  const ramp = z.typhoon ? TYPHOON.ramp : GUST.ramp;
+  if (phase === 'gust') level = Math.min(smooth((t - w.start) / ramp), smooth((w.end - t) / ramp));
   const warn = phase === 'warning' ? Math.min(1, (t - w.warning) / Math.max(1e-6, s.warning)) : 0;
   return { zone: z.id, phase, level, warn, elapsed: st.elapsed, warning: w.warning, start: w.start, end: w.end, index: w.index };
 }
@@ -144,16 +198,54 @@ export function gustStateAt(z: GustZone, t: number): GustState {
 /** Feet inside the zone's box. */
 export const inGustZone = (z: GustZone, p: Vec3Tuple): boolean => p[0] >= z.min[0] && p[0] <= z.max[0] && p[1] >= z.min[1] && p[1] <= z.max[1] && p[2] >= z.min[2] && p[2] <= z.max[2];
 
+/** P6-023: the shelter box of a zone a point is in, or null. */
+export function shelterAt(z: GustZone, p: Vec3Tuple): GustShelter | null {
+  for (const b of z.typhoon?.shelters ?? []) {
+    if (p[0] >= b.min[0] && p[0] <= b.max[0] && p[1] >= b.min[1] && p[1] <= b.max[1] && p[2] >= b.min[2] && p[2] <= b.max[2]) return b;
+  }
+  return null;
+}
+
+/**
+ * P6-023: the shelter box behind a solid prop: the prop's box swept `depth` m along the wind and with the prop's own part
+ * cut off on the upwind side. Exact for a wind along an axis; a slanted wind gets the sweep's bounding box.
+ */
+export function shelterDownwind(id: string, prop: { min: Vec3Tuple; max: Vec3Tuple }, dir: readonly [number, number], depth: number): GustShelter {
+  const d = unit(dir);
+  const span = (lo: number, hi: number, w: number): [number, number] => {
+    if (Math.abs(w) < 1e-6) return [lo, hi];
+    return w > 0 ? [hi, hi + w * depth] : [lo + w * depth, lo];
+  };
+  const [x0, x1] = span(prop.min[0], prop.max[0], d[0]);
+  const [z0, z1] = span(prop.min[2], prop.max[2], d[1]);
+  // A little under the floor: feet on it sit a hair below its height.
+  return { id, min: [x0, prop.min[1] - 0.05, z0], max: [x1, prop.max[1], z1], prop: { min: [...prop.min], max: [...prop.max] } };
+}
+
 /** The push at a point now: the first zone containing it (with its state), or null outside every zone. */
 export function gustAt(zones: readonly GustZone[], p: Vec3Tuple, t: number): GustAt | null {
   for (const z of zones) {
     if (!inGustZone(z, p)) continue;
     const st = gustStateAt(z, t);
     const dir = unit(z.dir);
-    const strength = z.strength ?? GUST.push;
-    return { ...st, dir, strength, push: [dir[0] * strength * st.level, dir[1] * strength * st.level] };
+    const strength = z.strength ?? (z.typhoon ? TYPHOON.push : GUST.push);
+    const shelter = shelterAt(z, p);
+    const k = shelter ? 0 : strength * st.level;
+    return { ...st, dir, strength, push: [dir[0] * k, dir[1] * k], typhoon: z.typhoon !== undefined, shelter: shelter?.id ?? null };
   }
   return null;
+}
+
+/**
+ * The push a rat on the ground takes (`floorAhead`: there is floor just along the push). An old gust: none while sneaking and
+ * never over an edge. A typhoon gust: x0.3 while sneaking, and only a sneaking rat is held at the rim; any other rat goes
+ * over (`over`, the player reports `player:blown_off` when it leaves the floor).
+ */
+export function groundPush(g: GustAt, o: { sneak: boolean; floorAhead: boolean }): { push: [number, number]; over: boolean } {
+  if (Math.hypot(g.push[0], g.push[1]) < 1e-6) return { push: [0, 0], over: false };
+  if (!g.typhoon) return o.sneak || !o.floorAhead ? { push: [0, 0], over: false } : { push: [g.push[0], g.push[1]], over: false };
+  if (o.sneak) return o.floorAhead ? { push: [g.push[0] * TYPHOON.sneak, g.push[1] * TYPHOON.sneak], over: false } : { push: [0, 0], over: false };
+  return { push: [g.push[0], g.push[1]], over: !o.floorAhead };
 }
 
 /** Distance (m) from a point to a box, horizontal and vertical. */
@@ -180,6 +272,61 @@ export function gustLevelAt(zones: readonly GustZone[], p: Vec3Tuple | null, t: 
     if (k > Math.max(best.snap, best.gust)) best = { snap: snap * near, gust: gust * near, zone: z.id, dir: unit(z.dir) };
   }
   return best;
+}
+
+/** P6-023: what the HUD shows at a rat in or near a typhoon zone in its warning or push; null otherwise. */
+export interface TyphoonCue {
+  zone: string;
+  phase: GustPhase;
+  /** The warning's progress or the push envelope, 0..1. */
+  k: number;
+  /** The direction the wind blows toward (world x z). */
+  dir: [number, number];
+  sheltered: boolean;
+}
+
+export function typhoonCue(zones: readonly GustZone[], p: Vec3Tuple | null, t: number): TyphoonCue | null {
+  if (!p) return null;
+  for (const z of zones) {
+    if (!z.typhoon || boxDistance(z, p) > TYPHOON.cuePad) continue;
+    const st = gustStateAt(z, t);
+    if (st.phase === 'quiet') continue;
+    return { zone: z.id, phase: st.phase, k: st.phase === 'gust' ? st.level : st.warn, dir: unit(z.dir), sheltered: shelterAt(z, p) !== null };
+  }
+  return null;
+}
+
+/**
+ * P6-023 typhoon rain: the slant of the rain (m sideways per m of fall, along the wind) in a region with typhoon zones: the
+ * steady lean everywhere, bending to `rainGust` through the warning of the zone nearest the point, full in the push, and
+ * standing up again over `rainFade` s after it. Null with no typhoon zone. Pure on the region clock.
+ */
+export function typhoonRainAt(zones: readonly GustZone[], p: Vec3Tuple | null, t: number): { dir: [number, number]; slant: number; bend: number } | null {
+  let best: GustZone | null = null;
+  let near = -1;
+  let bend = 0;
+  for (const z of zones) {
+    if (!z.typhoon) continue;
+    const n = p ? 1 - Math.min(1, boxDistance(z, p) / GUST.viewFade) : 1;
+    if (n > near) {
+      near = n;
+      best = z;
+      bend = typhoonBend(z, t) * n;
+    }
+  }
+  if (!best) return null;
+  const slant = TYPHOON.rainBase + (TYPHOON.rainGust - TYPHOON.rainBase) * bend;
+  return { dir: unit(best.dir), slant, bend };
+}
+
+/** The rain's bend for a zone at t: 0..1 (rises through the warning, full in the push, falls after it). */
+function typhoonBend(z: GustZone, t: number): number {
+  const st = gustStateAt(z, t);
+  if (st.phase === 'gust') return 1;
+  if (st.phase === 'warning') return smooth(st.warn / 0.7);
+  if (st.index <= 0) return 0;
+  const end = clockFor(gustSchedule(z)).windowOf(st.index - 1).end;
+  return 1 - smooth((t - end) / TYPHOON.rainFade);
 }
 
 /** The next moment a zone reaches `seek` after region clock t (`warning`: the warning's start, `gust`: the push's start). */

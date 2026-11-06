@@ -50,7 +50,7 @@ import { gatherStep, gatherTakeoff, newBodyWeight, recoverFor, resetBodyWeight, 
 import { findBalance, newBalance, stepBalance, type BalanceHit, type BalanceState, type BalanceStep } from './balance';
 import { stepCarry, type WaterSample } from '../../systems/water';
 import { strokeNoiseMul } from '../../systems/currents';
-import { GUST, type GustAt } from '../../systems/gusts';
+import { GUST, groundPush, type GustAt } from '../../systems/gusts';
 import { RAT_BODY } from '../../physics/ratController';
 import { KICK_HINT, kickHintEvent, kickHintStep, newKickHint } from './kickHint';
 import { BODY_REACH, chimneyVel, facesAcross, kickable, kickMotion, senseChimney, senseTopLand, senseWall, sameWall, stepTouch, topLandVel, WALL_SENSE, type TopLand, type WallHit, type WallTouch } from './wallKick';
@@ -292,6 +292,9 @@ function stepGustCarry(cur: readonly [number, number], target: readonly [number,
   return Math.abs(nx) + Math.abs(nz) < 1e-5 ? [0, 0] : [nx, nz];
 }
 
+/** P6-023: how long after the push last went over a rim the rat's fall still counts as blown off (s). */
+const GUST_OVER_HOLD = 0.3;
+
 /**
  * The player rat: the procedural rat model driven by the kinematic controller, the verb state machine (see
  * playerMode.ts) and a follow camera. Reads actions from the InputManager inside fixed steps only.
@@ -473,6 +476,9 @@ export class PlayerSystem {
   /** P4-005: the wind gust's push on the ground (m/s along x, z, eased) and the gust at the feet this step. */
   private gustCarry: [number, number] = [0, 0];
   private gustNow: GustAt | null = null;
+  /** P6-023: a typhoon push went over a rim this long ago at most (s left): the rat leaving the floor now was blown off. */
+  private gustOverT = 0;
+  private gustOverZone = '';
   /**
    * P4-012 swimming: the water under the feet this step (its surface, the floor under it and the depth between, sensed in
    * ground, air and swim), the edge a climb out pulls up onto, the drown pip clock and the paddle stroke phase (0..1).
@@ -2095,6 +2101,13 @@ export class PlayerSystem {
     this.waterCarry = stepCarry(this.waterCarry, water && water.zone.current !== true ? water.flow : null, dt);
     // P4-005: a wind gust pushes a rat on the ground along its direction (a sneaking rat braces; never over an edge).
     this.gustCarry = stepGustCarry(this.gustCarry, air ? null : this.gustPush(), dt);
+    if (this.gustOverT > 0) {
+      this.gustOverT = Math.max(0, this.gustOverT - dt);
+      if (air && this.jumpKind === 'none') {
+        this.gustOverT = 0;
+        this.ctx?.bus.emit('player:blown_off', { what: 'ledge', zone: this.gustOverZone, pos: this.pos3(), style: this.style });
+      }
+    }
     this.pushDir = [this.vel[0] + this.kick[0], this.vel[1] + this.kick[1]];
     this.controller.step(dt, this.vel[0] + this.kick[0] + this.waterCarry[0] + this.gustCarry[0], this.vel[1] + this.kick[1] + this.waterCarry[1] + this.gustCarry[1], g, MOVE.jump.terminal);
     if (this.jumpKind === 'ground') this.jumpHeld += dt;
@@ -2834,6 +2847,7 @@ export class PlayerSystem {
     const mul = this.tuning.speedMul * (this.carried ? CARRY_SPEED_MUL : 1);
     this.sprintTop = sprintActive ? MOVE.balance.sprint * mul : 0;
     this.balanceStep = stepBalance(b, { dir, mag, style: this.style, speedMul: mul, gust: this.gustNow ? this.gustNow.push : null }, dt);
+    if (this.balanceStep.gustThrown && this.gustNow?.typhoon) this.ctx?.bus.emit('player:blown_off', { what: 'line', zone: this.gustNow.zone, pos: this.pos3(), style: this.style, line: b.line.id });
     if (this.balanceStep.gustThrown) this.ctx?.bus.emit('player:gust', { what: 'thrown', zone: this.gustNow?.zone ?? '', line: b.line.id, pos: this.pos3(), side: this.balanceStep.off, speed: Math.abs(b.v), style: this.style });
     this.facing = b.facing;
     this.turnRate = this.balanceStep.turn;
@@ -2846,11 +2860,12 @@ export class PlayerSystem {
    * P4-005: the push a wind gust gives the rat on the ground now (m/s, x z), or null with no gust here. A sneaking rat
    * braces (no push), and the push alone never carries the feet over an edge: when the floor `GUST.edgeAhead` m along the
    * push is more than `GUST.edgeDrop` m under the feet, the push's part toward it is dropped (the claws hold at the rim).
+   * P6-023: a typhoon gust pushes a sneaking rat at x0.3 and carries any other rat over the rim (`groundPush`).
    */
   private gustPush(): [number, number] | null {
     const g = this.gustNow;
     if (!g || g.level <= 0) return null;
-    if (this.sneakWanted) return [0, 0];
+    if (this.sneakWanted && !g.typhoon) return [0, 0];
     const f = this.controller.feetPosition();
     const sp = Math.hypot(g.push[0], g.push[1]);
     if (sp < 1e-6) return [0, 0];
@@ -2858,7 +2873,12 @@ export class PlayerSystem {
     const uz = g.push[1] / sp;
     const ahead = GUST.edgeAhead + RAT_BODY.radius;
     const hit = this.physics.raycastWorld({ x: f[0] + ux * ahead, y: f[1] + 0.03, z: f[2] + uz * ahead }, { x: 0, y: -1, z: 0 }, 0.03 + GUST.edgeDrop, false);
-    return hit ? [g.push[0], g.push[1]] : [0, 0];
+    const r = groundPush(g, { sneak: this.sneakWanted, floorAhead: hit !== null });
+    if (r.over) {
+      this.gustOverT = GUST_OVER_HOLD;
+      this.gustOverZone = g.zone;
+    }
+    return r.push;
   }
 
   /** The radius of the balance line the rat is on (m), or null when it is on none (P2-061). */
@@ -5042,6 +5062,11 @@ export class PlayerSystem {
     return true;
   }
 
+  /** P6-023: a debris hit: the rat cannot move, jump or act for `time` s (the hurt's flinch plays over it). */
+  stagger(time: number): void {
+    if (!this.knockedOut) this.stunT = Math.max(this.stunT, time);
+  }
+
   /**
    * P4-004 wet tiles: a gallop stop or a turn of more than 90 degrees at 1.6 m/s or more on a wet floor (`wetSlip`): for
    * `WET.slipTime` s the rat cannot move, jump or act (a stun) while its run slides on at `WET.slipDecel` with the legs out
@@ -5165,6 +5190,7 @@ export class PlayerSystem {
     this.waterCarry = [0, 0];
     this.gustCarry = [0, 0];
     this.gustNow = null;
+    this.gustOverT = 0;
     this.wading = null;
     this.facing = yaw;
     this.rear = newRear();

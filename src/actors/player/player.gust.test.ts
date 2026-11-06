@@ -32,6 +32,7 @@ interface Rig {
   stick: (w: [number, number] | null) => void;
   clock: { t: number };
   thrown: Array<GameEvents['player:gust']>;
+  blown: Array<GameEvents['player:blown_off']>;
 }
 
 function rig(colliders: readonly ColliderDesc[], at: Vec3Tuple, yaw: number, zones: GustZone[], extra: Partial<VerbContext> = {}): Rig {
@@ -44,6 +45,8 @@ function rig(colliders: readonly ColliderDesc[], at: Vec3Tuple, yaw: number, zon
   const clock = { t: 0 };
   const thrown: Array<GameEvents['player:gust']> = [];
   bus.on('player:gust', (e) => thrown.push(e));
+  const blown: Array<GameEvents['player:blown_off']> = [];
+  bus.on('player:blown_off', (e) => blown.push(e));
   const ctx: VerbContext = { bus, climbables: [], slides: [], launchers: [], squeezeGaps: [], gnawables: [], interactables: [], props, gust: (f) => gusts.at(f, clock.t), ...extra };
   const player = new PlayerSystem(phys, input, at, yaw, 'haru', ctx);
   const tick = (n: number): void => {
@@ -66,7 +69,7 @@ function rig(colliders: readonly ColliderDesc[], at: Vec3Tuple, yaw: number, zon
     const rt = rightOf(r.yaw);
     input.inject('move', [w[0] * rt[0] + w[1] * rt[1], w[0] * f[0] + w[1] * f[1]]);
   };
-  return { player, input, tick, stick, clock, thrown };
+  return { player, input, tick, stick, clock, thrown, blown };
 }
 
 describe('wind gusts and ledge safety (P4-005)', () => {
@@ -108,6 +111,53 @@ describe('wind gusts and ledge safety (P4-005)', () => {
     const h = hold(false);
     expect(h.low).toBeGreaterThan(0.49);
     expect(Math.abs(h.end[2])).toBeLessThan(0.05);
+  });
+
+  describe('a typhoon gust (P6-023)', () => {
+    const typhoon: GustZone = { id: 'storm', min: [-3, 0, -3], max: [3, 2, 3], dir: [0, 1], typhoon: {} };
+
+    /** Stands on the ledge, walks along it or holds still through one gust. */
+    const gust = (sneak: boolean, walk: boolean): Rig => {
+      const r = rig(ledge, [0, 0.5, 0], Math.PI / 2, [typhoon]);
+      if (sneak) r.input.inject('sneak', true);
+      r.tick(40);
+      r.clock.t = gustSeek(typhoon, r.clock.t, 'gust') - 0.2;
+      const quiet = gustSeek(typhoon, r.clock.t, 'quiet');
+      while (r.clock.t < quiet + 1.2) {
+        r.stick(walk && r.clock.t < quiet ? [1, 0] : null);
+        r.tick(1);
+      }
+      return r;
+    };
+
+    it('blows a rat that does not sneak off a ledge (player:blown_off, down on the floor)', () => {
+      for (const walk of [false, true]) {
+        const r = gust(false, walk);
+        expect(r.blown.map((e) => [e.what, e.zone])).toEqual([['ledge', 'storm']]);
+        const p = r.player.snapshot().pos;
+        expect(p[1]).toBeLessThan(0.05);
+        expect(p[2]).toBeGreaterThan(0.05);
+      }
+    });
+
+    it('never blows a sneaking rat off, still or walking along the ledge', () => {
+      for (const walk of [false, true]) {
+        const r = gust(true, walk);
+        expect(r.blown).toEqual([]);
+        expect(r.player.snapshot().pos[1]).toBeGreaterThan(0.49);
+      }
+    });
+
+    it('a jump over the rim in a gust is the rat\'s own, not blown off', () => {
+      const r = rig(ledge, [0, 0.5, 0], Math.PI / 2, [typhoon]);
+      r.tick(40);
+      r.clock.t = gustSeek(typhoon, r.clock.t, 'gust') + 0.3;
+      r.input.inject('jump', true);
+      r.tick(2);
+      r.input.inject('jump', false);
+      r.tick(80);
+      expect(r.blown).toEqual([]);
+    });
   });
 
   describe('on the move_course gust station', () => {
@@ -181,6 +231,27 @@ describe('wind gusts and ledge safety (P4-005)', () => {
       expect(sneak.mode).toBe('balance');
       expect(sneak.y).toBeGreaterThan(0.49);
       expect(GUST.push).toBe(0.6);
+    });
+
+    it('P6-023: a typhoon over the wire keeps the line rules: a gallop goes (player:blown_off, line), a sneak holds', () => {
+      const s = at('s_gust_wire');
+      const old = built.gusts?.[0] as GustZone;
+      const z: GustZone = { ...old, id: 'wire_storm', typhoon: {} };
+      const run = (sneak: boolean): { blown: Rig['blown']; mode: string } => {
+        const r = rig(built.colliders, s.pos, s.yaw, [z], { balanceLines: built.balanceLines ?? [] });
+        r.player.place(s.pos, s.yaw);
+        r.tick(20);
+        r.input.inject(sneak ? 'sneak' : 'sprint', true);
+        r.stick([1, 0]);
+        r.clock.t = gustSeek(z, r.clock.t, 'gust') - 0.6;
+        r.tick(Math.round((0.6 + 1.3) * 60));
+        return { blown: r.blown, mode: r.player.snapshot().mode };
+      };
+      const gallop = run(false);
+      expect(gallop.blown.map((e) => [e.what, e.line])).toEqual([['line', 'gust_wire']]);
+      const sneak = run(true);
+      expect(sneak.blown).toEqual([]);
+      expect(sneak.mode).toBe('balance');
     });
   });
 });

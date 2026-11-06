@@ -118,7 +118,7 @@ export class GameplayFx {
         this.burst('hit', at, (k, s) => hitSpark(at, { finisher: e.finisher === true, blocked: e.blocked === true, lunge: e.kind === 'lunge', calm: this.deps.calm() }, k, s));
       }),
       b.on('player:hurt', (e) => {
-        if (!/^(bite|lunge|pounce|swipe|gonzo)/.test(e.source)) return;
+        if (!/^(bite|lunge|pounce|swipe|gonzo|debris)/.test(e.source)) return;
         const p = this.deps.player();
         if (!p) return;
         const from = e.pos;
@@ -127,6 +127,12 @@ export class GameplayFx {
         const l = Math.hypot(dx, dz) || 1;
         const at = this.sparkPoint([p.pos[0] + (dx / l) * 0.06, p.pos[1] + 0.045, p.pos[2] + (dz / l) * 0.06]);
         this.burst('hurt', at, (k, s) => hitSpark(at, { calm: this.deps.calm() }, k, s));
+      }),
+      // P6-023: a blocked piece of debris bursts into dust where it stopped.
+      b.on('debris:event', (e) => {
+        if (e.what !== 'crash') return;
+        const at: Vec3Tuple = [e.pos[0], e.pos[1] - 0.05, e.pos[2]];
+        this.burst('debris', at, (k, s) => landDust(at, 1.6, 'concrete', false, k, s));
       }),
       b.on('player:shield', (e) => {
         if (e.phase !== 'block' && e.phase !== 'perfect') return;

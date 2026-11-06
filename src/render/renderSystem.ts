@@ -491,6 +491,15 @@ export class RenderSystem {
 
   private readability = 1;
   private exposureScale = 1;
+  /** P6-023: the typhoon rain's slant along the wind (null: the weather's), kept across a rain rebuild. */
+  setRainSlant(dir: readonly [number, number] | null, slant: number): void {
+    this.rain?.setSlant(dir, slant);
+  }
+
+  rainSlantNow(): [number, number] | null {
+    return this.rain?.slantNow() ?? null;
+  }
+
   /** P2B-023: a cutscene shot's rain streaks where the look has none (`ShotDef.rain`), null: the look's rain. */
   private rainOverride: number | null = null;
   /** P2B-023: a cutscene shot's key light: a factor on the follow fill while it is aimed at the shot's subject. */

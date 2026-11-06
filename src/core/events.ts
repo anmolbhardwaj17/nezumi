@@ -353,6 +353,10 @@ export interface GameEvents {
   'player:slip': { pos: Vec3Tuple; balls: number; speed: number; wet?: 'stop' | 'turn' };
   /** P4-005: a wind gust threw the rat off a balance line (`side` +1 left of the line, -1 right: downwind). */
   'player:gust': { what: 'thrown'; zone: string; line: string; pos: Vec3Tuple; side: number; speed: number; style: string };
+  /** P6-023: a typhoon gust blew the rat off a ledge, the dock edge or a line. */
+  'player:blown_off': { what: 'ledge' | 'line'; zone: string; pos: Vec3Tuple; style: string; line?: string };
+  /** P6-023: a flying debris piece's life: `telegraph` (0.8 s before it flies), `launch`, `hit` (the rat), `crash` (blocked), `gone`. */
+  'debris:event': { what: 'telegraph' | 'launch' | 'hit' | 'crash' | 'gone'; id: string; kind: string; zone: string; clock: number; pos: Vec3Tuple; dir: [number, number]; blockedBy?: string };
   /** P4-005: a gust zone's phase changed (quiet, warning, gust) on the region clock. */
   'gust:phase': { zone: string; from: string; to: string; clock: number; warning: number; start: number; end: number };
   /** A guard caught the rat (stomp or grab). */

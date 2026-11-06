@@ -23,6 +23,8 @@ import type { GoalRingState } from './goalRing3d';
 import { createCombatHud } from './combatHud';
 import { createBossBar, type BossHud } from './bossBar';
 import { BOSS_POINTER, bossPointerAt } from './bossPointer';
+import { GUST_ARROW, gustArrowAt } from './gustArrow';
+import type { TyphoonCue } from '../../systems/gusts';
 import { ratBoxCorners } from './ratBox';
 import type { FightHud, FightRowId } from './fightState';
 import { hudChip, promptPill } from './parts';
@@ -107,6 +109,8 @@ export interface HudSource {
   targetRing?(s: GoalRingState | null): void;
   /** P5-025: the boss bar's state (Gonzo in his fight: name, segments, ticks), or null outside a boss fight. */
   boss?(): BossHud | null;
+  /** P6-023: the typhoon gust at the rat (the edge arrow with `icon_wind_gust`), or null. */
+  gust?(): TyphoonCue | null;
   /** P3-016: the group escort's pups (with you, waiting, lost, of the total), or null when there is none: the pup chip. */
   pups?(): { with: number; waiting: number; lost: number; total: number } | null;
   /** P6-019: the mass escort: the rats in the line of the total, or null when there is none: the escort count chip. */
@@ -435,6 +439,15 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
   bossPointer.append(bossPointerArrow, bossPointerName);
   let bossPointerShown: { x: number; y: number; angle: number; behind: boolean } | null = null;
 
+  // P6-023: the typhoon gust's warning: on the screen edge the wind comes from, `icon_wind_gust` and an arrow along the wind.
+  const gustArrow = el('div', 'hud-gust-arrow');
+  gustArrow.hidden = true;
+  const gustArrowHead = el('span', 'hud-gust-arrow-head');
+  const gustArrowIcon = iconImg(src.imageUrl('icon_wind_gust'), GUST_ARROW.icon, '');
+  gustArrow.append(gustArrowHead);
+  if (gustArrowIcon) gustArrow.append(gustArrowIcon);
+  let gustArrowShown: { x: number; y: number; angle: number; phase: string; sheltered: boolean } | null = null;
+
   // The noise ring is drawn in the world (src.noiseRing, a depth tested ring on the floor); this layer keeps the stamina gauge.
   const world = svgEl('svg', { class: 'hud-rings', width: '100%', height: '100%' });
   const staminaGroup = svgEl('g', { class: 'hud-stamina' });
@@ -500,7 +513,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
   const watchMeter = createWatchMeter();
   // P6-014: the gas cycle ring, in the same left slot (under the watch meter or the tail meter if they show).
   const gasRing = createGasRing(src.imageUrl('icon_gas_cycle_timer'));
-  root.append(world, eyesLayer, tracker, optRow, tailMeter.el, watchMeter.el, gasRing.el, status, marker, ...extraMarkers.map((x) => x.el), squeak, bossPointer, prompt, gem, hideChip, healthRow, toast, saveMark.el);
+  root.append(world, eyesLayer, tracker, optRow, tailMeter.el, watchMeter.el, gasRing.el, status, marker, ...extraMarkers.map((x) => x.el), squeak, bossPointer, gustArrow, prompt, gem, hideChip, healthRow, toast, saveMark.el);
   // P4-067: the fight layer (control strip, rival pips, pops).
   const combat = createCombatHud(root, src.glyphs);
   // P5-025: the boss bar (top middle, only in a boss fight).
@@ -1075,6 +1088,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     if (!marker.hidden && !markerFaded) add('marker', marker);
     if (!squeak.hidden) add('squeak', squeak);
     if (!bossPointer.hidden) add('bossPointer', bossPointer);
+    if (!gustArrow.hidden) add('gustArrow', gustArrow);
     if (staminaGroup.style.display !== 'none') add('stamina', staminaGroup);
     if (staminaIcon && !staminaIcon.hidden) add('staminaIcon', staminaIcon);
     if (!healthRow.hidden) add('health', healthRow);
@@ -1252,6 +1266,8 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
       squeak.hidden = true;
       bossPointer.hidden = true;
       bossPointerShown = null;
+      gustArrow.hidden = true;
+      gustArrowShown = null;
       prompt.hidden = true;
       tracker.hidden = tracker.hidden || demo === null;
       optRow.hidden = true;
@@ -1596,6 +1612,28 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
       } else bossPointerShown = null;
     }
 
+    // P6-023: the typhoon gust: the arrow on the edge the wind comes from, off the HUD panels and the rat.
+    {
+      const cue = src.gust?.() ?? null;
+      gustArrow.hidden = cue === null;
+      if (cue) {
+        // The camera's heading: its -z axis in the world.
+        const e = camera.matrixWorld.elements;
+        const m = gustArrowAt(cue.dir, [-(e[8] as number), -(e[10] as number)], w, h);
+        if (frame % 3 === 0 || panelRects === null) panelRects = hudPanelRects();
+        const slid = slideAlongBorder({ x: m.x, y: m.y }, [...panelRects, ...(ratRect ? [ratRect] : [])], w, h, GUST_ARROW.margin);
+        if (slid) {
+          m.x = slid.x;
+          m.y = slid.y;
+        }
+        place(gustArrow, m.x, m.y);
+        gustArrow.classList.toggle('warn', cue.phase === 'warning');
+        gustArrow.classList.toggle('sheltered', cue.sheltered);
+        gustArrowHead.style.transform = `rotate(${m.angle.toFixed(3)}rad)`;
+        gustArrowShown = { x: Math.round(m.x), y: Math.round(m.y), angle: Number(m.angle.toFixed(3)), phase: cue.phase, sheltered: cue.sheltered };
+      } else gustArrowShown = null;
+    }
+
     // The short message sits high in the middle; when the rat is up there it moves to the very top.
     if (!toast.hidden && ratRect) {
       toast.classList.remove('high');
@@ -1678,6 +1716,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
         squeak: squeak.hidden ? null : { at: squeak.style.transform, edge: squeakEdge },
         // P5-098: the boss's off screen pointer (CSS px, the arrow's angle, Gonzo behind the lens), or null.
         bossPointer: bossPointer.hidden ? null : bossPointerShown,
+        gustArrow: gustArrow.hidden ? null : gustArrowShown,
         markerAt: marker.hidden ? null : marker.style.transform,
         eyes: eyeState.map((e) => ({ ...e })),
         eyesColorblind: src.settings.access.colorblind,

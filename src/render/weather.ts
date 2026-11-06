@@ -15,6 +15,8 @@ const STREAK_VERT = /* glsl */ `
   uniform vec3 uCenter;          // camera position
   uniform vec3 uVolume;          // box size (x, height, z)
   uniform vec2 uWind;            // horizontal slant per meter of fall
+  uniform float uLean;           // how much of the slant the streak's own line shows
+  uniform vec2 uShift;           // keeps a hard slant's columns round the camera (P6-023)
   uniform float uLen;
   uniform float uWidth;
   varying vec2 vUv;
@@ -24,9 +26,9 @@ const STREAK_VERT = /* glsl */ `
     float y = mod(aSeed.y * uVolume.y - uTime * speed, uVolume.y);
     vec2 xz = (aSeed.xz) * uVolume.xz;
     xz = mod(xz - uCenter.xz + uVolume.xz * 0.5, uVolume.xz) - uVolume.xz * 0.5 + uCenter.xz;
-    xz += uWind * (uVolume.y - y);
+    xz += uWind * (uVolume.y - y) + uShift;
     vec3 base = vec3(xz.x, y, xz.y);
-    vec3 dir = normalize(vec3(uWind.x * 0.5, -1.0, uWind.y * 0.5));
+    vec3 dir = normalize(vec3(uWind.x * uLean, -1.0, uWind.y * uLean));
     vec3 toCam = normalize(cameraPosition - base);
     vec3 right = normalize(cross(dir, toCam));
     vec3 pos = base + dir * (position.y * uLen) + right * (position.x * uWidth);
@@ -130,6 +132,9 @@ export class RainFx {
   private readonly streakMat: THREE.ShaderMaterial;
   private readonly splashMat: THREE.ShaderMaterial;
   private amount = 0;
+  private baseWind = 0;
+  /** P6-023: the typhoon's slant (x, z), or null for the weather's. */
+  private slant: [number, number] | null = null;
   private readonly capStreaks: number;
   private readonly capSplashes: number;
 
@@ -153,6 +158,8 @@ export class RainFx {
         uCenter: { value: new THREE.Vector3() },
         uVolume: { value: new THREE.Vector3(7, 3.2, 7) },
         uWind: { value: new THREE.Vector2(0.05, 0.02) },
+        uLean: { value: 0.5 },
+        uShift: { value: new THREE.Vector2(0, 0) },
         uLen: { value: 0.32 },
         uWidth: { value: 0.0042 },
         uColor: { value: new THREE.Color(0xb9d6ea) },
@@ -209,10 +216,35 @@ export class RainFx {
 
   /** Wind 0..1 slants the streaks. Tint follows the scene so day rain is grey and night rain is cool. */
   setWind(wind: number, tint: THREE.ColorRepresentation, alpha: number): void {
-    (this.streakMat.uniforms.uWind?.value as THREE.Vector2).set(wind * 0.45, wind * 0.12);
+    this.baseWind = wind;
+    this.applySlant();
     (this.streakMat.uniforms.uColor?.value as THREE.Color).set(tint);
     (this.splashMat.uniforms.uColor?.value as THREE.Color).set(tint);
     if (this.streakMat.uniforms.uAlpha) this.streakMat.uniforms.uAlpha.value = alpha;
+  }
+
+  /**
+   * P6-023 typhoon rain: the rain slants along a world wind (`slant` m sideways per m of fall, the streaks lined up with their
+   * fall) in place of the weather's fixed lean; null: back to it.
+   */
+  setSlant(dir: readonly [number, number] | null, slant: number): void {
+    this.slant = dir ? [dir[0] * slant, dir[1] * slant] : null;
+    this.applySlant();
+  }
+
+  /** The slant now (x, z), the probe. */
+  slantNow(): [number, number] {
+    const v = this.streakMat.uniforms.uWind?.value as THREE.Vector2;
+    return [v.x, v.y];
+  }
+
+  private applySlant(): void {
+    const u = this.streakMat.uniforms;
+    const s = this.slant;
+    (u.uWind?.value as THREE.Vector2).set(s ? s[0] : this.baseWind * 0.45, s ? s[1] : this.baseWind * 0.12);
+    const h = (u.uVolume?.value as THREE.Vector3).y;
+    (u.uShift?.value as THREE.Vector2).set(s ? -s[0] * h * 0.5 : 0, s ? -s[1] * h * 0.5 : 0);
+    if (u.uLean) u.uLean.value = s ? 1 : 0.5;
   }
 
   setGroundY(y: number): void {

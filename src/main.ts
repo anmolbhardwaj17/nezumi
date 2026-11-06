@@ -763,6 +763,8 @@ async function boot(): Promise<void> {
     fight: () => regions.fightHud(),
     // P5-025: the boss bar (Gonzo's fight).
     boss: () => regions.bossHud(),
+    // P6-023: the typhoon gust's edge arrow.
+    gust: () => regions.gustHud(),
     targetRing: (s) => regions.setTargetRing(s),
     // P2-026: in the den hub (no mission) the marker points at Ginko until her briefing was opened.
     freeTarget: () => hub.markerTarget(),

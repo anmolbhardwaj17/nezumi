@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { GUST, gustAt, gustLevelAt, gustMaskingZone, gustMaskId, gustSchedule, gustSeek, gustStateAt, Gusts, lineGust, type GustZone } from './gusts';
+import type { Vec3Tuple } from '../core/events';
+import { GUST, TYPHOON, groundPush, gustAt, gustLevelAt, gustMaskingZone, gustMaskId, gustSchedule, gustSeek, gustStateAt, Gusts, lineGust, shelterDownwind, typhoonCue, typhoonRainAt, type GustAt, type GustZone } from './gusts';
 import { clockFor, NoiseWindows } from './noiseWindows';
 import { maskingAt } from '../actors/ai/hearing';
 import { newBalance, stepBalance, type BalanceState } from '../actors/player/balance';
@@ -168,5 +169,115 @@ describe('gust on a balance line', () => {
     const countered = ride('walk', { stick: [Math.cos(a), -Math.sin(a)] });
     expect(countered.thrown).toBeNull();
     expect(countered.st.s).toBeGreaterThan(1.5);
+  });
+});
+
+describe('typhoon mode (P6-023)', () => {
+  const crate = { min: [1, 0, 0.5] as Vec3Tuple, max: [1.5, 1, 1.5] as Vec3Tuple };
+  const shelter = shelterDownwind('crate', crate, [1, 0], 1);
+  const ty = (o: Partial<GustZone> = {}): GustZone => zone({ id: 'yard', dir: [1, 0], typhoon: { shelters: [shelter] }, ...o });
+  const at = (z: GustZone, p: Vec3Tuple, offset = 0.5): GustAt => {
+    const g = gustAt([z], p, gustSeek(z, 0, 'gust') + offset);
+    if (!g) throw new Error('not in the zone');
+    return g;
+  };
+
+  it('runs on its own clock: 6 to 10 s between gusts, a 1.2 s warning, 1.5 s of push; the old zones keep theirs', () => {
+    const k = clockFor(gustSchedule(ty()));
+    let lo = Infinity;
+    let hi = 0;
+    for (let i = 0; i < 80; i++) {
+      const w = k.windowOf(i);
+      expect(w.start - w.warning).toBeCloseTo(1.2, 9);
+      expect(w.end - w.start).toBeCloseTo(1.5, 9);
+      const gap = k.windowOf(i + 1).start - w.start;
+      lo = Math.min(lo, gap);
+      hi = Math.max(hi, gap);
+    }
+    expect(lo).toBeGreaterThanOrEqual(6 - 1e-9);
+    expect(hi).toBeLessThanOrEqual(10 + 1e-9);
+    const old = clockFor(gustSchedule(zone())).windowOf(0);
+    expect(old.start - old.warning).toBeCloseTo(GUST.warning, 9);
+    expect(old.end - old.start).toBeCloseTo(GUST.window, 9);
+  });
+
+  it('pushes 1.2 m/s, x0.3 while sneaking, none in a shelter box', () => {
+    const z = ty();
+    const open = at(z, [0.3, 0.5, 1]);
+    expect(open.push[0]).toBeCloseTo(1.2, 6);
+    expect(open.typhoon).toBe(true);
+    expect(groundPush(open, { sneak: false, floorAhead: true }).push[0]).toBeCloseTo(1.2, 6);
+    expect(groundPush(open, { sneak: true, floorAhead: true }).push[0]).toBeCloseTo(0.36, 6);
+    const lee = at(z, [2, 0.5, 1]);
+    expect(lee.shelter).toBe('crate');
+    expect(lee.push).toEqual([0, 0]);
+    expect(groundPush(lee, { sneak: false, floorAhead: true })).toEqual({ push: [0, 0], over: false });
+    // Beside the shelter, or upwind of the crate, the wind blows.
+    expect(at(z, [2, 0.5, 0.2]).shelter).toBeNull();
+    expect(at(z, [0.8, 0.5, 1]).shelter).toBeNull();
+  });
+
+  it('builds a shelter on the downwind side for any wind along an axis', () => {
+    expect(shelterDownwind('w', crate, [-1, 0], 1).max[0]).toBeCloseTo(1, 9);
+    expect(shelterDownwind('w', crate, [-1, 0], 1).min[0]).toBeCloseTo(0, 9);
+    const n = shelterDownwind('n', crate, [0, 1], 0.5);
+    expect(n.min[2]).toBeCloseTo(1.5, 9);
+    expect(n.max[2]).toBeCloseTo(2, 9);
+    expect(n.min[0]).toBeCloseTo(1, 9);
+    expect(n.max[0]).toBeCloseTo(1.5, 9);
+  });
+
+  it('blows a rat that does not sneak over a rim, a sneaking one never; the old gust never does', () => {
+    const open = at(ty(), [0.3, 0.5, 1]);
+    expect(groundPush(open, { sneak: false, floorAhead: false })).toEqual({ push: open.push, over: true });
+    expect(groundPush(open, { sneak: true, floorAhead: false })).toEqual({ push: [0, 0], over: false });
+    const z = zone({ dir: [1, 0] });
+    const old = at(z, [0.3, 0.5, 1]);
+    expect(old.typhoon).toBe(false);
+    expect(old.push[0]).toBeCloseTo(GUST.push, 6);
+    expect(groundPush(old, { sneak: false, floorAhead: false })).toEqual({ push: [0, 0], over: false });
+    expect(groundPush(old, { sneak: true, floorAhead: true })).toEqual({ push: [0, 0], over: false });
+  });
+
+  it('keeps the old line rules at the stronger push: a gallop goes in 0.3 s or less, a sneak or a still rat holds', () => {
+    const base = { stickLeft: 0, sprint: 2, walk: 0.8 };
+    const g = lineGust({ ...base, left: TYPHOON.push, speed: 2, style: 'sprint' });
+    expect(g.gallop).toBe(true);
+    expect(1 / g.tip).toBeLessThan(0.3);
+    expect(lineGust({ ...base, left: TYPHOON.push, speed: 0.3, style: 'sneak' }).tip).toBeLessThan(0);
+    expect(lineGust({ ...base, left: TYPHOON.push, speed: 0, style: 'walk' }).tip).toBeLessThan(0);
+    expect(lineGust({ ...base, left: TYPHOON.push, speed: 0.8, style: 'walk' }).tip).toBeGreaterThan(0);
+  });
+
+  it('warns with the rising howl unless the zone has its own sound', () => {
+    expect(gustMaskingZone(ty()).sfx).toEqual({ warning: 'sfx_gust_warning_howl_rise' });
+    expect(gustMaskingZone(zone()).sfx).toBeUndefined();
+  });
+
+  it('shows the cue at a rat near the zone in the warning and the push, dims it in a shelter', () => {
+    const z = ty();
+    const w = gustSeek(z, 0, 'warning');
+    expect(typhoonCue([z], [0.3, 0.5, 1], w - 0.5)).toBeNull();
+    const warn = typhoonCue([z], [0.3, 0.5, 1], w + 0.3);
+    expect(warn?.phase).toBe('warning');
+    expect(warn?.dir).toEqual([1, 0]);
+    expect(typhoonCue([z], [2, 0.5, 1], w + 1.5)?.sheltered).toBe(true);
+    expect(typhoonCue([z], [-5, 0.5, 1], w + 0.3)).toBeNull();
+    expect(typhoonCue([zone()], [0.3, 0.5, 1], gustSeek(zone(), 0, 'warning') + 0.3)).toBeNull();
+  });
+
+  it('bends the rain with the wind: the steady lean, the full bend in the push, back up after it', () => {
+    const z = ty();
+    const w = gustSeek(z, 0, 'warning');
+    const s = gustSeek(z, 0, 'gust');
+    const e = s + TYPHOON.window;
+    const rain = (t: number): number => typhoonRainAt([z], [0.3, 0.5, 1], t)?.slant ?? -1;
+    expect(rain(w - 1)).toBeCloseTo(TYPHOON.rainBase, 9);
+    expect(rain(w + 0.5)).toBeGreaterThan(TYPHOON.rainBase + 0.1);
+    expect(rain(s + 0.5)).toBeCloseTo(TYPHOON.rainGust, 9);
+    expect(rain(e + 0.2)).toBeGreaterThan(TYPHOON.rainBase);
+    expect(rain(e + TYPHOON.rainFade + 0.1)).toBeCloseTo(TYPHOON.rainBase, 9);
+    expect(typhoonRainAt([z], null, s)?.dir).toEqual([1, 0]);
+    expect(typhoonRainAt([zone()], null, 0)).toBeNull();
   });
 });
