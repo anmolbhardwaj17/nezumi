@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-06T20:17:21.156Z",
+  "updated": "2026-11-06T20:43:31.473Z",
   "phases": [
     {
       "id": "P0",
@@ -16728,7 +16728,7 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "From P6-024: sky reads saturated blue in the storm; warehouse is dimmer now it is not indoor; no splash or sound for the sea; harbor_rope_lip shot was moved before the fall because the camera under the lip sees the sea from below (still in game); rain box is y 0 to 3.2 m, thins above and stops 1 m over the sea; consider a dock view in harbor_medium_dpr2.",
@@ -16736,7 +16736,10 @@
       ],
       "created": "2026-11-05T02:38:08.126Z",
       "order": 230,
-      "started": "2026-11-06T18:37:37.232Z"
+      "started": "2026-11-06T18:37:37.232Z",
+      "done": "2026-11-06T20:43:31.374Z",
+      "summary": "Harbor storm look: slate sky, lit shed, sodium pools, wet reflections, boat lamps, lightning fixed for the harbor, spray, storm layers, howl before each gust, music bed wired; art and audio are placeholders. Verifier PASS on 34c2d6d8: 8 poses before and after read, 0 WARN, flash max 0.132, bake 0.097 Medium 0.146 High quiet, 163 calls 418k tris 240.5 MB, howl leads 1.18 s, 4744 tests, quick 0 console errors, M44 M22 M30 ok, other regions unchanged.",
+      "commit": "227843ee"
     },
     {
       "id": "P6-026",
@@ -17611,7 +17614,8 @@
         "Typhoon polish from P6-023: the HUD gust arrow is small and 270 px off the left edge, GAME.md says screen edge: make it larger or edge anchored, pulse in the warning. The tell line near the camera looks like a road stripe. Add a scenario assert for howl, whoosh and crash via D.audio('log'). m30_cut_s4_shiro lightcheck WARN washed out.",
         "From P6-054: other connectors spawn 0.4 m in (kobanAlley, sentoDrains), first frame crowding unmeasured; check them.",
         "From P6-054: fade the near lens rat hide instead of a hard pop (needs a warmed transparent program for dithered rats).",
-        "From P6-025: backdrop_harbor_night_storm has no hook yet, the procedural dome stands in; the art needs a band in front of the dome (about 7 MB past the 240 MB hold). Crane house rust stripes read as hard bars. Lens spray thin from far. Boat lamp shaft, glare and card stay at the moored spot when the boat leaves. Add harbor_look to the phase gate review."
+        "From P6-025: backdrop_harbor_night_storm has no hook yet, the procedural dome stands in; the art needs a band in front of the dome (about 7 MB past the 240 MB hold). Crane house rust stripes read as hard bars. Lens spray thin from far. Boat lamp shaft, glare and card stay at the moored spot when the boat leaves. Add harbor_look to the phase gate review.",
+        "From the P6-025 verifier: harbor_spray blobs are large soft discs, cartoon next to the rain; facility_harbor_connector shots dim (0.073 to 0.086); sd_look_tunnel 0.079; harbor_look.js header lists a bed check it does not do."
       ],
       "created": "2026-11-05T23:44:45.308Z"
     },
@@ -17758,6 +17762,27 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-06T20:17:21.156Z"
+    },
+    {
+      "id": "P6-058",
+      "phase": "P6",
+      "title": "M40 boss fight crashes: undefined source on the dodge event",
+      "desc": "Found by the P6-025 verifier. verify --mission M40 stalls at bossFight (line M40_phase1) after 375 s with 22006 page errors: Cannot read properties of undefined (reading 'source'). Scenario storm_drains_storm fails with the same error. Fails the same on P6-024. Likely src/actors/dobu/rivals.ts:104 does e.source.split on player:dodged, with Player.dodges(source) at player.ts:1735 and regionRuntime.damagePlayer. Find which recent change broke it (git log and a bisect by commit if it helps), fix the emitter so every event has a source, and guard the reader if a source can be honestly absent. Add a test.",
+      "accept": [
+        "verify --mission M40 ok, 0 console errors",
+        "Scenarios storm_drains_storm, m40_skilled, m40_novice ok",
+        "A unit test covers the event with its source",
+        "Commit that introduced it named",
+        "verify --quick passes with zero console errors"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-06T20:43:31.473Z"
     }
   ]
 }

@@ -2103,3 +2103,5 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-07 01:11 [P6-057] start (attempt 1): M43 bot: the crate hop retry also waits for the camera sweep
 - 2026-11-07 01:47 [P6-057] skipped: Partly met. Hop fix committed, quick OK, 4745 tests, M43 10/10 with 0 detections. Not met: run 9 reached investigating via a slow walk at step 55. Time box used, follow-up in P7, see decisions.md.
 - 2026-11-07 01:47 [P7-163] added: M43 bot: step 55 walk eats the camera sweep gap
+- 2026-11-07 02:13 [P6-025] done: Harbor storm look: slate sky, lit shed, sodium pools, wet reflections, boat lamps, lightning fixed for the harbor, spray, storm layers, howl before each gust, music bed wired; art and audio are placeholders. Verifier PASS on 34c2d6d8: 8 poses before and after read, 0 WARN, flash max 0.132, bake 0.097 Medium 0.146 High quiet, 163 calls 418k tris 240.5 MB, howl leads 1.18 s, 4744 tests, quick 0 console errors, M44 M22 M30 ok, other regions unchanged.
+- 2026-11-07 02:13 [P6-058] added: M40 boss fight crashes: undefined source on the dodge event
