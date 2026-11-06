@@ -271,4 +271,5 @@
 {"id":"mmw3mcqiq","ts":"2026-11-05T14:06:46.795Z","reply":"ElevenLabs for the whole game is about 8 to 17 dollars on the API, with retakes. Free open source options exist and can be tested on this Mac. Full answer in the terminal.","tasks":[]}
 {"id":"mmw3mda2z","ts":"2026-11-05T14:06:54.581Z","reply":"Yes: CosyVoice (Alibaba) is free and Apache 2.0. IndexTTS-2 (Bilibili) and GPT-SoVITS need a licence check. They run on this Mac. Listening test offered in the terminal.","tasks":[]}
 {"id":"mmw47buw6","ts":"2026-11-05T23:53:40.338Z","reply":"Paused. The M43 fix builder is stopped, its work stays in the folder. Say resume to continue.","tasks":[]}
-{"id":"mmw4uwt8b","ts":"2026-11-06T10:54:04.564Z","reply":"ngrok link is running with a password, details in the terminal. Claude mobile needs /remote-control typed by you in this session.","tasks":[]}
+{"id":"mmw4uwt8b","ts":"2026-11-06T10:54:04.564Z","reply":"Monitor link runs on a Cloudflare tunnel (ngrok was too old), no typed password, the link carries a private key. Claude mobile needs /remote-control typed by you in this session.","tasks":[]}
+{"id":"mmw4uxkd8","ts":"2026-11-06T10:54:24.128Z","reply":"Done, the Cloudflare link works with no typed password.","tasks":[]}
