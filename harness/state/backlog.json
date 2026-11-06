@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-06T14:28:08.083Z",
+  "updated": "2026-11-06T14:59:15.197Z",
   "phases": [
     {
       "id": "P0",
@@ -16633,18 +16633,22 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "Use the reworked gnaw system from P6-051 (plain prompts, per-material chew, rescue beat) for cage locks and prisoners.",
         "From P6-051: cages use rescue + lineBinding. Non-escort prisoners must feed VerbContext.ratPos, which only knows the region's escort today.",
         "From P6-020: place no staff in the lab (no floor way out). A jump from a stand at the belt's end becomes a climb the line cannot follow, so the bot needs a running hop. The hall door closes to the rat; posts face the roll door. Escort route: 30.8 s, 8 of 8, tail stops 2 m past the belt; 5 camera detections with no sprinklers, so the sprinklers must run first.",
         "From the P6-020 verifier: the GAS CHAMBER countdown HUD stays on in the security office, corridor and under the desk: gate it by distance (the 3 m rule) before M44. Run the sprinklers before the escort passes cam_hall.",
-        "From the P6-021 builder and verifier: spawn the prisoner line yourself at both ends: prisoner_1 to 8 anchors are on the yard only, none in the culvert. Add a cue at the facility dock lip that the link goes on (facility_harbor_lip mean 0.086: only a striped wall)."
+        "From the P6-021 builder and verifier: spawn the prisoner line yourself at both ends: prisoner_1 to 8 anchors are on the yard only, none in the culvert. Add a cue at the facility dock lip that the link goes on (facility_harbor_lip mean 0.086: only a striped wall).",
+        "Not shown by the verifier: an attempt to skip the box step, a gas ring shot on the landing. Flakecheck M44 reports 1 to 3 are in harness/reports/flakecheck."
       ],
       "created": "2026-11-05T02:38:08.125Z",
       "order": 200,
-      "started": "2026-11-06T12:45:32.395Z"
+      "started": "2026-11-06T12:45:32.395Z",
+      "done": "2026-11-06T14:59:04.240Z",
+      "summary": "M44: 12 steps, wires, valve, trap, cages, hall box lure, escort of 8 over belt, dock and culvert, empty cage scene. Verifier PASS on 55a3c470: 4697 tests, M44 ok 250 s 0 detections, 33 lines, 27 speakers ok, grab and 5th loss ok, optional 8 true 7 false, framing 1000 samples, negative control fails, M43 M41 M16 M07 ok, quick FRESH 0 console errors. Camera crowding on the monitor stand pole found, follow-up added.",
+      "commit": "ae291637"
     },
     {
       "id": "P6-023",
@@ -17587,7 +17591,8 @@
       "attempts": 0,
       "notes": [
         "The 4 hat icons are delivered and approved; confirm fit in a fresh den_cheese_prizes shot (shop_prize_page) at 32 px on dark too.",
-        "Harbor polish from P6-021: route_a_band_e is dark past the strapping band (0.067, not black); harbor_view_facility_gate is 58% dark, readable."
+        "Harbor polish from P6-021: route_a_band_e is dark past the strapping band (0.067, not black); harbor_view_facility_gate is 58% dark, readable.",
+        "M44 polish: Tetsu's empty cage is small and far in the end scene (m44_framing_scene_05, 13), enlarge or light it in M44_empty.json. The dock lip gully cue reads as a plain floor panel."
       ],
       "created": "2026-11-05T23:44:45.308Z"
     },
@@ -17620,6 +17625,28 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-06T07:45:24.804Z"
+    },
+    {
+      "id": "P6-054",
+      "phase": "P6",
+      "title": "Camera: no crowding under low shelves, tighten the M44 framing rule",
+      "desc": "The P6-022 verifier saw it in every run: climbing the monitor stand pole at (14.48, about 1.4, 10.55) in M44 step m44_fuse, the lens gets to 0.04 to 0.09 m from Haru, he fills the frame and his head clips off for about 0.1 to 0.3 s (0.036 m climb out of the lens). The culvert's first frame is 0.22 m. m44_framing passes only because a lone bad sample is exempt (summary.hugs). Fix the camera with a pushout near low shelves and at the connector start, not a looser test, then remove the exemption.",
+      "accept": [
+        "m44_framing: zero exempt samples, summary.hugs empty, Haru fully in the lens on every sample in the climb, 3 runs quoted",
+        "A close capture stepping the pole climb frame by frame shows Haru never clipped (Read the frames)",
+        "The negative control still fails",
+        "Camera tight pose scenarios and the missions with pole climbs named by grep still pass (at most 6)",
+        "Flakecheck m44_framing 5 runs --load 2, 5 of 5",
+        "typecheck, tests, verify --quick pass with zero console errors"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-06T14:59:15.098Z"
     }
   ]
 }
