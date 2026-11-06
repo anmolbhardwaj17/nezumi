@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-06T21:04:53.388Z",
+  "updated": "2026-11-06T21:19:30.238Z",
   "phases": [
     {
       "id": "P0",
@@ -17780,11 +17780,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-06T20:43:31.473Z",
-      "started": "2026-11-06T20:43:36.169Z"
+      "started": "2026-11-06T20:43:36.169Z",
+      "done": "2026-11-06T21:19:30.222Z",
+      "summary": "stepHintDirector read data.source on every mission:event and Gonzo's brain sends no data, so the fight threw; introduced by 8047d186 (P6-002). Reader guarded, unit tests fail before and pass after. Self-check on 3a282bba: M40 ok 144 s, storm_drains_storm, m40_skilled, m40_novice, and 13 boss scenarios run by the orchestrator ok, quick 0 console errors.",
+      "commit": "5c9f2267"
     }
   ]
 }
