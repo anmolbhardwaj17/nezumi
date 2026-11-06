@@ -2108,3 +2108,5 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-07 02:13 [P6-058] start (attempt 1): M40 boss fight crashes: undefined source on the dodge event
 - 2026-11-07 02:34 [P6-026] start (attempt 1): M46 Typhoon Warning
 - 2026-11-07 02:49 [P6-058] done: stepHintDirector read data.source on every mission:event and Gonzo's brain sends no data, so the fight threw; introduced by 8047d186 (P6-002). Reader guarded, unit tests fail before and pass after. Self-check on 3a282bba: M40 ok 144 s, storm_drains_storm, m40_skilled, m40_novice, and 13 boss scenarios run by the orchestrator ok, quick 0 console errors.
+- 2026-11-07 04:35 [P6-027] start (attempt 1): Region kurosawa_hq: the typhoon rooftop arena
+- 2026-11-07 04:35 [P7-164] added: M46 lines say the cages are at the back or aft
