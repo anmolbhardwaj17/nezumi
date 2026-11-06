@@ -21,6 +21,15 @@ export interface BalanceLine {
   slack?: number;
   /** Runtime sway of a slack line: written by the player every fixed step, read by the region to bend the drawn rope. */
   sway?: LineSway;
+  /** P6-024: the fastest a rat goes along it whatever the gait (m/s): a slanted mooring rope is climbed at the pole speed. */
+  maxSpeed?: number;
+  /**
+   * P6-024: the line hangs off something that moves (a moored boat): `slack` may go over `BALANCE_SWAY.max` and the line
+   * keeps swaying with nobody on it, at the rider's idle share.
+   */
+  moored?: boolean;
+  /** P6-024: the line is gone (a mooring rope slipped its bollard): nothing snaps to it, a rat on it drops off. */
+  gone?: boolean;
 }
 
 /** A slack line's sway: amplitude at its middle (m) and the swing's phase (rad). */
@@ -185,11 +194,11 @@ export function lineGround(l: BalanceLine, x: number, z: number, yRef: number, r
 
 /** Steps a slack line's sway: it eases to `rider` amplitude (null: nobody on it, it settles) and swings on. */
 export function stepSway(l: BalanceLine, dt: number, rider: { speed: number; walk: number } | null): void {
-  const slack = Math.min(BALANCE_SWAY.max, l.slack ?? 0);
+  const slack = l.moored ? (l.slack ?? 0) : Math.min(BALANCE_SWAY.max, l.slack ?? 0);
   if (slack <= 0) return;
   const sw = (l.sway ??= { amp: 0, phase: 0 });
   const k = rider ? Math.min(1, Math.abs(rider.speed) / Math.max(1e-6, rider.walk)) : 0;
-  const want = rider ? slack * (BALANCE_SWAY.idle + (1 - BALANCE_SWAY.idle) * k) : 0;
+  const want = rider ? slack * (BALANCE_SWAY.idle + (1 - BALANCE_SWAY.idle) * k) : l.moored && !l.gone ? slack * BALANCE_SWAY.idle : 0;
   sw.amp += (want - sw.amp) * (1 - Math.exp(-dt / BALANCE_SWAY.tau));
   if (sw.amp < 1e-6 && !rider) {
     sw.amp = 0;

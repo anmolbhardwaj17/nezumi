@@ -3,9 +3,12 @@ import type { BalanceLine } from '../../../systems/balance';
 import type { ClimbPole } from '../../../systems/climb';
 import type { HideSpot } from '../../../systems/hide';
 import type { Surface } from '../../../systems/noise';
+import { BOAT, BOLLARD, BOLLARD_A, BOLLARD_B, BOX, DOCK_ANCHORS, DOCK_POLES, DOCK_STACKS, dockLines, HARBOR_STAFF, ROPE_A_TOP, ROPE_B_TOP, ROW_2 } from './docksLayout';
+
+export { HARBOR_STAFF };
 
 /**
- * Kurohama Harbor (regions.json "harbor", P6-021 part 1). Real meters, x east, z north (the sea is north), the floor at y 0. The
+ * Kurohama Harbor (regions.json "harbor", P6-021 part 1; part 2, the docks, is `docksLayout.ts`). Real meters, x east, z north (the sea is north), the floor at y 0. The
  * region is 60 x 40 m; part 1 builds its south west corner:
  *
  *   YARD       x 1.2 to 6, z 4.2 to 14.8: the wet concrete strip outside the warehouse's west door, the chain link fence at x 1.2 with
@@ -13,8 +16,6 @@ import type { Surface } from '../../../systems/noise';
  *              kujo_facility, through conn_facility_harbor, fires at gate_mouth), stacked containers closing both ends.
  *   WH         x 6 to 30, z 2 to 18: the warehouse floor: pallet stacks, the forklift (parked, off), the floodlights, puddles, the
  *              trolley with Tetsu's empty Kujo cage (warehouse_floor), the door to the docks in the north wall (warehouse_door).
- *   APRON      x 18 to 32, z 18.15 to 24: a stub of the dock's concrete past the door, closed by containers: part 2 (the docks) takes
- *              this wall away, and its anchors stand here until then.
  *
  * Routes (both from warehouse_floor to warehouse_door, `ROUTES`): A up the pallet stacks and along two strapping bands (quiet,
  * slow), B up the forklift's mast and along the overhead floodlight rail (fast, loud steel). The floor stays open as well: the
@@ -26,7 +27,6 @@ export const HALF_PI = Math.PI / 2;
 /** The warehouse's inside. `H` is the steel roof deck's underside; `T` the walls' thickness (corrugated sheet on a concrete plinth). */
 export const WH = { x0: 6, x1: 30, z0: 2, z1: 18, H: 6.4, T: 0.15, plinth: 1.0 } as const;
 export const YARD = { x0: 1.2, x1: 6, z0: 4.2, z1: 14.8 } as const;
-export const APRON = { x0: 18, x1: 32, z0: 18.15, z1: 24 } as const;
 /** The west door (open, the yard to the floor) and the door to the docks (rolled up): x or z span, the height. */
 export const WEST_DOOR = { z0: 8.5, z1: 10.5, h: 2.6 } as const;
 export const DOCK_DOOR = { x0: 23.4, x1: 26.2, h: 3.2 } as const;
@@ -80,10 +80,7 @@ export const FORK = { z: RAIL.z, w: 1.0, x0: 10.1, x1: 12.15, hood: 1.05, guard:
 /** Tetsu's trolley: a flat steel cart, low enough that the cage on it reads from rat height and a hop reaches it, the door to the east. */
 export const TROLLEY = { x: 13.7, z: 9.5, top: 0.44, l: 1.3, w: 0.75 } as const;
 
-/** Rain columns (`DrainStorm`, render only) past the two doors. */
-export const DOOR_RAIN = { apron: { x: 24.8, z: 21.2, w: 12, d: 5, top: 7 }, yard: { x: 3.4, z: 9.5, w: 4.6, d: 10, top: 7 } } as const;
-
-/** Floodlights: the lamp's place and where it aims. Four in the warehouse, one outside each door (a simple rig: P6-025 is the look). */
+/** Floodlights: the lamp's place and where it aims. Four in the warehouse, one outside each door, three on the docks (a simple rig: P6-025 is the look). */
 export const FLOODS: ReadonlyArray<{ id: string; at: Vec3Tuple; aim: Vec3Tuple; rail?: boolean; color: number; cd: number; dist: number }> = [
   { id: 'rail_w', at: [14.6, 2.78, RAIL.z - 0.1], aim: [14.0, 0, 11.5], rail: true, color: 0xdfe6ea, cd: 26, dist: 11 },
   { id: 'rail_e', at: [20.8, 2.78, RAIL.z - 0.1], aim: [21.5, 0, 11.5], rail: true, color: 0xdfe6ea, cd: 26, dist: 11 },
@@ -91,6 +88,9 @@ export const FLOODS: ReadonlyArray<{ id: string; at: Vec3Tuple; aim: Vec3Tuple; 
   { id: 'south_e', at: [23.5, 4.6, WH.z0 + 0.2], aim: [23.5, 0, 8.0], color: 0xdfe6ea, cd: 30, dist: 11 },
   { id: 'yard', at: [5.9, 3.4, 12.0], aim: [2.8, 0, 9.4], color: 0xffb060, cd: 18, dist: 9 },
   { id: 'apron', at: [24.8, 3.9, 18.3], aim: [24.8, 0.7, 24.0], color: 0xffb060, cd: 40, dist: 10 },
+  { id: 'crane', at: [33.9, 6.2, 25.6], aim: [39.0, 0, 25.6], color: 0xdfe6ea, cd: 95, dist: 18 },
+  { id: 'dock_e', at: [50.0, 5.0, 18.0], aim: [46.5, 0, 24.6], color: 0xffb060, cd: 105, dist: 17 },
+  { id: 'boat', at: [44.0, 4.4, 33.8], aim: [44.0, 1.48, 29.6], color: 0xffe6c8, cd: 22, dist: 10 },
 ];
 
 /** Render only fills (they wash the walls and the air under the roof; the gem never reads them): x, y, z, candela, reach. */
@@ -100,10 +100,16 @@ export const FILLS: ReadonlyArray<readonly [number, number, number, number, numb
   [12.0, 3.6, 14.0, 9, 12],
   [24.0, 3.6, 14.0, 9, 12],
   [3.2, 2.4, 9.5, 4, 9],
-  [24.8, 2.2, 21.2, 9, 9],
+  [28.6, 2.2, 18.5, 16, 9],
+  [37.0, 3.0, 25.2, 15, 14],
+  [46.0, 3.2, 25.4, 22, 14],
+  [44.0, 4.2, 30.5, 8, 9],
 ];
 
 // ---- Traversal data --------------------------------------------------------------------------------------------------------
+
+/** The warehouse's bands, and each build's mooring ropes and cable (`dockLines`): a slipped rope must not outlive the region. */
+export const harborBalance = (): BalanceLine[] => [...HARBOR_BALANCE, ...dockLines()];
 
 export const HARBOR_BALANCE: BalanceLine[] = [
   { id: 'band_east', points: [[BAND_E.x0, BAND_E.top - BAND.R, BAND_E.z], [BAND_E.x1, BAND_E.top - BAND.R, BAND_E.z]], radius: BAND.R, surface: 'cloth' },
@@ -115,6 +121,7 @@ export const HARBOR_POLES: ClimbPole[] = [
   { id: 'fork_mast', kind: 'pipe', foot: [FORK.cyl.x, FORK.palletTop, FORK.z], top: [FORK.cyl.x, FORK.cyl.top, FORK.z], radius: FORK.cyl.r, arc: { mid: HALF_PI, half: (75 * Math.PI) / 180 }, exit: [RAIL.x0 + 0.16, RAIL.top, RAIL.z] },
   // The sprinkler riser past the rail's east end: taken from the rail's top on its west side, climbed down to the floor.
   { id: 'riser', kind: 'pipe', foot: [RISER.x, 0, RISER.z], top: [RISER.x, RISER.top, RISER.z], radius: RISER.r, arc: { mid: -HALF_PI, half: (75 * Math.PI) / 180 } },
+  ...DOCK_POLES,
 ];
 
 export const HARBOR_HIDE_SPOTS: HideSpot[] = [
@@ -129,13 +136,12 @@ type Anchor = { pos: Vec3Tuple; yaw: number; pitch?: number };
 const A = (x: number, y: number, z: number, yaw: number, pitch?: number): Anchor => ({ pos: [x, y, z], yaw, ...(pitch !== undefined ? { pitch } : {}) });
 
 /**
- * regions.json anchors part 1 does not build. They stand on floors a rat could reach, with a reason:
- * crane_base, kujo_boat, mooring_rope_a, mooring_rope_b, dock_edge: the docks, part 2 (P6-024): on the apron stub past the door.
+ * regions.json anchors not built. They stand on floors a rat could reach, with a reason:
  * container_maze, fish_market_road: permanent stubs. Only side jobs use them (M42 and the market road), no core mission goes there: on the
  * yard's south end.
  */
-export const STUB_ANCHOR_IDS = ['crane_base', 'kujo_boat', 'mooring_rope_a', 'mooring_rope_b', 'dock_edge', 'container_maze', 'fish_market_road'] as const;
-export const BUILT_ANCHOR_IDS = ['warehouse_floor', 'warehouse_door', 'facility_gate'] as const;
+export const STUB_ANCHOR_IDS = ['container_maze', 'fish_market_road'] as const;
+export const BUILT_ANCHOR_IDS = ['warehouse_floor', 'warehouse_door', 'facility_gate', 'crane_base', 'kujo_boat', 'mooring_rope_a', 'mooring_rope_b', 'dock_edge'] as const;
 
 const R3 = (n: number): number => +n.toFixed(3);
 
@@ -148,12 +154,8 @@ export const HARBOR_ANCHORS: Record<string, Anchor> = {
   facility_gate: A(2.4, 0, 9.5, HALF_PI, 0.12),
   /** Where the link to kujo_facility fires (`linkAt`): in the culvert's mouth, behind the gate. */
   gate_mouth: A(0.82, 0, 9.5, -HALF_PI, 0.12),
+  ...DOCK_ANCHORS,
   // Stubs (see `STUB_ANCHOR_IDS`).
-  crane_base: A(20.0, 0, 23.0, 0, 0.12),
-  kujo_boat: A(22.5, 0, 23.0, 0, 0.12),
-  mooring_rope_a: A(26.0, 0, 23.0, 0, 0.12),
-  mooring_rope_b: A(28.0, 0, 23.0, 0, 0.12),
-  dock_edge: A(30.0, 0, 23.0, 0, 0.12),
   container_maze: A(3.4, 0, 5.2, Math.PI, 0.12),
   fish_market_road: A(4.8, 0, 5.2, Math.PI, 0.12),
   // Helpers (not in regions.json).
@@ -180,14 +182,18 @@ export const HARBOR_ANCHORS: Record<string, Anchor> = {
   b_riser_foot: A(22.6, 0, 16.2, 0, 0.12),
   // The eight prisoners' places on the yard (`region('prisoners', {op: 'spawn'})`), the line arriving behind Haru in M44.
   ...Object.fromEntries(Array.from({ length: 8 }, (_, i) => [`prisoner_${i + 1}`, A(1.9 + (i % 4) * 0.45, 0, i < 4 ? 8.9 : 10.1, HALF_PI + ((i * 7) % 5) * 0.12 - 0.24)])),
-  // A floor lane for staff (the route scenarios' listener, M46's patrols).
+  // The floor lanes for staff (`HARBOR_STAFF`: the route scenarios' listeners, M46's patrols). The worker walks across the floor; the Kujo
+  // man walks the aisle between the door and the south stock. Together they watch the straight line to the door.
   lane_w: A(17.0, 0, 13.2, HALF_PI),
   lane_e: A(23.5, 0, 13.2, -HALF_PI),
+  lane_door: A(22.5, 0, 16.4, Math.PI),
+  lane_s: A(22.5, 0, 4.6, 0),
 };
 
 // ---- Traversal routes (GAME.md "Traversal routes in every region") --------------------------------------------------------
 
 export type RouteMove = 'walk' | 'sneak' | 'sprint' | 'jump' | 'drop' | 'pole' | 'balance';
+export type RouteId = 'A' | 'B' | 'C' | 'D';
 
 export interface RouteLeg {
   move: RouteMove;
@@ -198,7 +204,7 @@ export interface RouteLeg {
 }
 
 export interface Route {
-  id: 'A' | 'B';
+  id: RouteId;
   name: string;
   from: string;
   to: string;
@@ -218,7 +224,7 @@ const V = (x: number, y: number, z: number): Vec3Tuple => [x, y, z];
  * a pole up the lift cylinder to the rail (b_rail), a sprint east along the steel, a sprint jump over the 1 m gap, on to its end, a pole
  * down the sprinkler riser, the door.
  */
-export const ROUTES: Record<'A' | 'B', Route> = {
+export const ROUTES: Record<RouteId, Route> = {
   A: {
     id: 'A',
     name: 'pallets and strapping bands',
@@ -257,6 +263,47 @@ export const ROUTES: Record<'A' | 'B', Route> = {
       L('pole', anc('b_rail_end'), V(RISER.x - 0.049, 0, RISER.z), 'metal', 'down the sprinkler riser (a pole)'),
       L('walk', V(RISER.x - 0.049, 0, RISER.z), anc('b_riser_foot'), 'concrete', "off its foot south, away from the pipe"),
       L('sprint', anc('b_riser_foot'), anc('warehouse_door'), 'concrete', 'to the door: warehouse_door'),
+    ],
+  },
+  C: {
+    id: 'C',
+    name: 'the container tops',
+    from: 'warehouse_door',
+    to: 'kujo_boat',
+    via: ['dock_door', 'c_rod', 'c_top', 'c_gap_w', 'c_gap_e', 'c_tops_end', 'c_step_hi', 'c_step_lo', 'c_floor', 'mooring_rope_b', 'rail_b'],
+    legs: [
+      L('sprint', anc('warehouse_door'), anc('dock_door'), 'concrete', 'out of the door: dock_door'),
+      L('sprint', anc('dock_door'), anc('c_rod'), 'concrete', 'east along the shed to the lashing rod: c_rod'),
+      L('pole', anc('c_rod'), anc('c_top'), 'metal', "up the rod (a pole) onto row 1's top: c_top"),
+      L('sprint', anc('c_top'), anc('c_gap_w'), 'metal', 'a sprint east along the tops, loud steel, open to every gust'),
+      L('jump', anc('c_gap_w'), anc('c_gap_e'), 'metal', 'a sprint jump over the 1 m gap between the rows'),
+      L('sprint', anc('c_gap_e'), anc('c_tops_end'), 'metal', 'on along row 2 to its north edge: c_tops_end'),
+      L('drop', V(47.8, BOX.h, ROW_2.z1 + 0.04), anc('c_step_hi'), 'wood', 'off the edge onto the high stack'),
+      L('drop', V(47.8, DOCK_STACKS[0]?.top ?? 0, ROW_2.z1 + 1.04), anc('c_step_lo'), 'wood', 'onto the low stack'),
+      L('drop', V(47.8, DOCK_STACKS[1]?.top ?? 0, ROW_2.z1 + 2.04), anc('c_floor'), 'concrete', 'to the floor'),
+      L('sprint', anc('c_floor'), V(47.8, 0, BOLLARD_B.z - 0.5), 'concrete', 'across the open concrete to the bollard'),
+      L('jump', V(47.8, 0, BOLLARD_B.z - 0.5), anc('mooring_rope_b'), 'metal', "a hop onto the bollard's head: mooring_rope_b"),
+      L('balance', anc('mooring_rope_b'), V(ROPE_B_TOP.x, BOAT.rail, ROPE_B_TOP.z), 'cloth', 'up rope b (balance, 0.55 m/s), a gust here throws a walking rat off'),
+      L('drop', V(ROPE_B_TOP.x - 0.2, BOAT.rail, ROPE_B_TOP.z + 0.2), anc('kujo_boat'), 'metal', 'off the corner block onto the deck: kujo_boat'),
+    ],
+  },
+  D: {
+    id: 'D',
+    name: 'the crane base and its cable',
+    from: 'warehouse_door',
+    to: 'kujo_boat',
+    via: ['dock_door', 'd_lee', 'd_row', 'crane_base', 'd_roof', 'd_cable', 'mooring_rope_a', 'rail_a'],
+    legs: [
+      L('sneak', anc('warehouse_door'), anc('dock_door'), 'concrete', 'out of the door: dock_door'),
+      L('sneak', anc('dock_door'), anc('d_lee'), 'concrete', "along the shed's lee: d_lee"),
+      L('sneak', anc('d_lee'), anc('d_row'), 'concrete', "round row 1's west end, into its lee: d_row"),
+      L('sneak', anc('d_row'), V(30.75, 0, 24.1), 'concrete', 'to the crane base, by the coiled rope'),
+      L('jump', V(30.75, 0, 24.1), anc('crane_base'), 'concrete', 'a hop onto the concrete base: crane_base'),
+      L('pole', anc('crane_base'), anc('d_roof'), 'metal', "up the ladder (a pole) onto the crane house's roof: d_roof"),
+      L('sneak', anc('d_roof'), anc('d_cable'), 'metal', 'along the roof to where the cable leaves it'),
+      L('balance', anc('d_cable'), V(BOLLARD_A.x - 0.1, BOLLARD.top, BOLLARD_A.z - 0.06), 'metal', "down the cable (balance) in the ballast's lee, to rope a's bollard"),
+      L('balance', anc('mooring_rope_a'), V(ROPE_A_TOP.x, BOAT.rail, ROPE_A_TOP.z), 'cloth', 'up rope a (balance, 0.55 m/s), its last two metres out of the lee'),
+      L('drop', V(ROPE_A_TOP.x + 0.2, BOAT.rail, ROPE_A_TOP.z + 0.2), anc('kujo_boat'), 'metal', 'off the corner block onto the deck: kujo_boat'),
     ],
   },
 };

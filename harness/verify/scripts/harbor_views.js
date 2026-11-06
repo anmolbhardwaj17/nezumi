@@ -1,6 +1,7 @@
-// Harbor stills (P6-021, part 1). Page-side script (async function body). Rat height views with the real follow camera (`cameraPlace`) at
-// each built anchor and along both routes: facility_gate, the yard, the west door, warehouse_floor and the empty cage, the stair, the bands,
-// the bales, the forklift, the rail, the gap, the riser, warehouse_door. window.__harborViews: unset (night clear, harbor_view_*), 'storm'
+// Harbor stills (P6-021 part 1, P6-024 part 2). Page-side script (async function body). Rat height views with the real follow camera
+// (`cameraPlace`) at each built anchor and along the routes: facility_gate, the yard, the west door, warehouse_floor and the empty cage, the
+// stair, the bands, the bales, the forklift, the rail, the gap, the riser, warehouse_door; the dock, the crane base, the cable, both ropes, the
+// container tops, the deck, the cages, the stern gate, the lip. window.__harborViews: unset (night clear, harbor_view_*), 'storm'
 // (harbor_storm_*, the night storm) or 'day' (harbor_day_*, day rain): those two shoot a shorter set and skip the tight and draw checks.
 // Checks: every regions.json anchor exists, the camera is clear at every view, no view whites out, a small prop lies within 2 m of the rat
 // in the floor views, six poses pressed against walls and props keep the camera over 0.12 m above the feet and the rat drawn, the wide
@@ -46,6 +47,8 @@ const whiteCheck = (name, f) => {
 };
 const shoot = async (views) => {
   for (const v of views) {
+    // The stills want the rat where it was put: no gust carries it off between the place and the shot.
+    D.region('gusts', { seek: 'quiet', debris: false });
     const r = D.region('cameraPlace', { feet: v.feet, yaw: v.yaw, pitch: v.pitch });
     if (!r) bad.push(`${v.name}: cameraPlace failed`);
     await S.waitSim(0.7);
@@ -71,6 +74,11 @@ try {
     { name: 'gate_back', feet: [3.4, 0, 9.5], yaw: -P / 2, pitch: 0.1 },
     { name: 'warehouse_floor', feet: [12.4, 0, 9.5], yaw: P / 2, pitch: 0.14 },
     { name: 'warehouse_door', feet: [24.8, 0, 16.6], yaw: 0, pitch: 0.12 },
+    { name: 'dock_door', feet: [24.8, 0, 18.9], yaw: 0.6, pitch: 0.12 },
+    { name: 'crane_base', feet: [31.85, 0.42, 24.1], yaw: P / 2, pitch: 0.15 },
+    { name: 'bollard_a', feet: [40.2, 0.4, 25.95], yaw: 0.66, pitch: 0.2 },
+    { name: 'deck', feet: [44.1, 1.48, 29.4], yaw: 0, pitch: 0.14 },
+    { name: 'dock_edge', feet: [45.2, 0, 26.55], yaw: P, pitch: 0.12 },
   ];
   const all = [
     ...core,
@@ -90,6 +98,25 @@ try {
     { name: 'rail_end', feet: [22.41, 3.1, 16.6], yaw: P / 2, pitch: 0.4, noSmall: true },
     { name: 'riser_foot', feet: [22.6, 0, 16.2], yaw: P / 2, pitch: 0.12 },
     { name: 'apron', feet: [24.8, 0, 19.4], yaw: 0, pitch: 0.12 },
+    // P6-024: route D, the lee and the crane.
+    { name: 'dock_lee', feet: [26.3, 0, 21.8], yaw: 0.4, pitch: 0.12 },
+    { name: 'dock_row_north', feet: [30.5, 0, 22.5], yaw: P / 2, pitch: 0.12 },
+    { name: 'crane_roof', feet: [35.2, 1.9, 24.1], yaw: 1.2, pitch: 0.3 },
+    { name: 'cable', feet: [37.96, 1.15, 25.245], yaw: 1.2, pitch: 0.3, noSmall: true },
+    { name: 'rope_a', feet: [41.03, 1.15, 27.16], yaw: 0.66, pitch: 0.28, noSmall: true },
+    // Route C, the tops.
+    { name: 'rod', feet: [28.4, 0, 19.3], yaw: 0, pitch: 0.2 },
+    { name: 'tops', feet: [33.0, 2.6, 20.8], yaw: P / 2, pitch: 0.25 },
+    { name: 'tops_gap', feet: [38.95, 2.6, 20.8], yaw: P / 2, pitch: 0.3 },
+    { name: 'tops_end', feet: [47.8, 2.6, 21.9], yaw: 0, pitch: 0.4 },
+    { name: 'stack', feet: [47.8, 0.867, 23.5], yaw: 0, pitch: 0.2 },
+    { name: 'bollard_b', feet: [47.8, 0.4, 25.95], yaw: -0.66, pitch: 0.2 },
+    { name: 'rope_b', feet: [46.97, 1.15, 27.16], yaw: -0.66, pitch: 0.28, noSmall: true },
+    // The boat and the lip.
+    { name: 'cages', feet: [44.35, 1.48, 32.4], yaw: 0, pitch: 0.14 },
+    { name: 'stern_gate', feet: [45.2, 1.48, 28.6], yaw: P, pitch: 0.2 },
+    { name: 'gangway', feet: [43.3, 0, 25.0], yaw: 0, pitch: 0.18 },
+    { name: 'lip', feet: [38.0, 0, 26.7], yaw: 0.5, pitch: 0.12 },
   ];
   await shoot(MODE === 'clear' ? all : core);
   if (MODE === 'clear') {
@@ -116,6 +143,13 @@ try {
       { name: 'stair_side', feet: [17.5, 0, 5.82], yaw: 0 },
       { name: 'forklift_side', feet: [11.2, 0, 15.87], yaw: 0 },
       { name: 'fence', feet: [1.3, 0, 12.4], yaw: -P / 2 },
+      // P6-024: the docks' tight spots.
+      { name: 'row_wall', feet: [33.0, 0, 22.1], yaw: P / 2 },
+      { name: 'ballast_wall', feet: [38.5, 0, 23.96], yaw: P / 2 },
+      { name: 'crane_house', feet: [34.0, 0.42, 25.1], yaw: P / 2 },
+      { name: 'bulwark', feet: [41.92, 1.48, 31.0], yaw: 0 },
+      { name: 'cabin', feet: [43.0, 1.48, 33.92], yaw: P / 2 },
+      { name: 'cage_stack', feet: [44.6, 1.48, 31.2], yaw: 0 },
     ];
     summary.camHeights = {};
     summary.ratOpacity = {};
@@ -140,6 +174,11 @@ try {
       { name: 'yard', feet: [5.0, 0, 9.5], yaw: -P / 2 },
       { name: 'door', feet: [24.8, 0, 16.6], yaw: 0 },
       { name: 'rail', feet: [14.0, 3.1, 16.6], yaw: P / 2 },
+      { name: 'dock_east', feet: [24.8, 0, 19.4], yaw: 1.2 },
+      { name: 'dock_west', feet: [50.0, 0, 24.0], yaw: -1.4 },
+      { name: 'dock_boat', feet: [40.0, 0, 26.2], yaw: 0.6 },
+      { name: 'tops_look', feet: [33.0, 2.6, 20.8], yaw: 0.9 },
+      { name: 'deck_back', feet: [44.1, 1.48, 33.0], yaw: P },
     ]) {
       D.region('cameraPlace', { feet: v.feet, yaw: v.yaw, pitch: 0.12 });
       await S.waitSim(0.5);

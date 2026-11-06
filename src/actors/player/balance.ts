@@ -34,6 +34,7 @@ export function findBalance(
   let best: BalanceHit | null = null;
   const cosAlong = Math.cos(B.along);
   for (const line of lines) {
+    if (line.gone) continue;
     const p = projectLine(line, feet[0], feet[2]);
     if (!p.inside || Math.abs(p.side) > B.snapSide) continue;
     const dy = feet[1] - p.top;
@@ -128,7 +129,7 @@ export function stepBalance(st: BalanceState, inp: BalanceInput, dt: number): Ba
   let off = 0;
   if (inp.dir && Math.abs(c) >= cosAlong) {
     wantSign = Math.sign(c);
-    want = balanceSpeed(inp.style) * inp.speedMul * Math.min(1, inp.mag);
+    want = Math.min(line.maxSpeed ?? Infinity, balanceSpeed(inp.style) * inp.speedMul) * Math.min(1, inp.mag);
     st.across = 0;
   } else if (inp.dir && inp.mag > 0.5) {
     st.across += dt;
@@ -180,6 +181,8 @@ export function stepBalance(st: BalanceState, inp: BalanceInput, dt: number): Ba
     off = Math.sign(gustLeftLine);
     gustThrown = true;
   }
+  // P6-024: the rope slipped its bollard: the rat comes off with it.
+  if (line.gone && off === 0) off = 1;
   const leanWant = Math.max(-0.25, Math.min(0.25, stickLeft * B.leanStick)) + wob + gl.lean;
   st.lean += (leanWant - st.lean) * (1 - Math.exp(-dt / B.leanTau));
   st.gustLean += (gl.lean - st.gustLean) * (1 - Math.exp(-dt / B.leanTau));

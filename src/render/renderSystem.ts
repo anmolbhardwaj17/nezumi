@@ -34,6 +34,10 @@ export interface SceneLookSetup {
   groundY: number;
   /** Windowless interior: no rain, room light instead of sky light (see `indoorLook`). */
   indoor?: boolean;
+  /** P6-024: a roofed footprint in an open region (x0, z0, x1, z1): no rain and no lens drops under it; `off`: no splash rings there. */
+  rainRoof?: { box: readonly [number, number, number, number]; off?: readonly [number, number, number, number] };
+  /** P6-024: the region draws its own lightning (`DrainStorm` on its lamps and skylights): the rig's flash stays off. */
+  ownLightning?: boolean;
   /** Reflection environment for wet and metal surfaces; default: neon at night, overcast by day (`interior` for kitchens). */
   env?: EnvKind;
   /**
@@ -238,6 +242,8 @@ export class RenderSystem {
   private lensAmount = 0;
   private lensDrawn = 0;
   private readonly lensList: LensDrop[] = [];
+  /** P6-024: where the camera is, for the lens drops under a roof. */
+  private lensCamera: THREE.Vector3 | null = null;
 
   /** P2B-025: the lens drops for this frame: fade in and out with the weather (outdoors, heavy rain and storm). */
   private updateLens(dt: number, time: number): void {
@@ -247,7 +253,8 @@ export class RenderSystem {
       this.lensDrawn = 0;
       return;
     }
-    const want = atmospherePin.on && this.lensDropsAllowed && this.setup !== null && !this.look.flashback && lensWeatherOn(this.variant.weather, this.look.rain) ? 1 : 0;
+    const roofed = this.rain !== null && this.lensCamera !== null && this.rain.underRoof(this.lensCamera.x, this.lensCamera.z);
+    const want = atmospherePin.on && this.lensDropsAllowed && this.setup !== null && !this.look.flashback && !roofed && lensWeatherOn(this.variant.weather, this.look.rain) ? 1 : 0;
     // The look's own rain only: a cutscene's staged rain under the arcade roof (`setRainOverride`) puts none on the lens.
     // About 2 s to fade in or out; the drops' own cycles do the rest.
     this.lensAmount += (want - this.lensAmount) * (1 - Math.exp(-Math.max(0, dt) / 0.7));
@@ -305,6 +312,7 @@ export class RenderSystem {
       this.rig.clearance = this.clearance;
       this.rig.setShadowBounds(setup.shadow);
       this.rain = new RainFx(this.quality.rainStreaks, this.quality.rainSplashes, setup.groundY);
+      if (setup.rainRoof) this.rain.setRoof(setup.rainRoof.box, setup.rainRoof.off ?? null);
       scene.add(this.rain.group);
     } else {
       this.applyPostLook(null);
@@ -446,6 +454,7 @@ export class RenderSystem {
   private lookFor(variant: RegionVariant, setup: SceneLookSetup | null): ResolvedLook {
     let look = resolveLook(variant);
     if (setup?.indoor) look = indoorLook(look);
+    if (setup?.ownLightning) look = { ...look, lightning: false };
     look = scaleAmbient(look, setup?.ambientScale);
     const boost = setup?.exposureBoost;
     if (boost && boost !== 1 && variant.time !== 'day') look = { ...look, lighting: { ...look.lighting, exposure: look.lighting.exposure * boost } };
@@ -1194,6 +1203,7 @@ export class RenderSystem {
     this.updateLightning(dt);
     this.rig?.follow(camera);
     this.rain?.update(simTime, camera);
+    this.lensCamera = camera.position;
     const gateWeave = this.look.flashback && this.setup !== null;
     if (gateWeave) {
       const s = this.size;

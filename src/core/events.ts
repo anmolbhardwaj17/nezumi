@@ -355,6 +355,10 @@ export interface GameEvents {
   'player:gust': { what: 'thrown'; zone: string; line: string; pos: Vec3Tuple; side: number; speed: number; style: string };
   /** P6-023: a typhoon gust blew the rat off a ledge, the dock edge or a line. */
   'player:blown_off': { what: 'ledge' | 'line'; zone: string; pos: Vec3Tuple; style: string; line?: string };
+  /** P6-024: tells the harbor's Kujo boat what to do: the gangway comes up, the boat leaves, or all back as it was (a restart). */
+  'boat:order': { op: 'gangway' | 'depart' | 'reset' };
+  /** P6-024: the boat's run: the gangway came up, it left, its ropes slipped, it is 3 m off (`gone`). */
+  'boat:state': { phase: 'gangway_up' | 'depart' | 'ropes_slip' | 'gone' };
   /** P6-023: a flying debris piece's life: `telegraph` (0.8 s before it flies), `launch`, `hit` (the rat), `crash` (blocked), `gone`. */
   'debris:event': { what: 'telegraph' | 'launch' | 'hit' | 'crash' | 'gone'; id: string; kind: string; zone: string; clock: number; pos: Vec3Tuple; dir: [number, number]; blockedBy?: string };
   /** P4-005: a gust zone's phase changed (quiet, warning, gust) on the region clock. */

@@ -3251,6 +3251,24 @@ regions.json `harbor` (Chapter 5: M44 ends here, M46 starts here). Own frame, me
 
 Routes, both warehouse_floor to warehouse_door: A pallets and strapping bands (quiet, slow): the stair's hops, two balance lines, soft drops. B the floodlight rail (fast, loud steel): the forks' pallet, the lift cylinder (a pole), the rail, its 1 m gap, the riser (a pole). The floor stays open as well.
 
-Look: a simple rig on purpose. Six floodlights are practicals, `FILLS` are render only, no bake, no grade entry (P6-025 is the look pass; P6-023 and P6-024 add the typhoon). The region is `indoor`, so the render system's rain box stays off; rain falls in `DrainStorm` columns over the yard and past the dock door, the lightning lives in the skylights, and plain rain pins the flash to 0. Part 2 has to change this when the docks open (decisions.md, P6-021).
+Look: a simple rig on purpose. The floodlights are practicals, `FILLS` are render only, no bake, no grade entry (P6-025 is the look pass). Part 2 opened the region: the render system's rain falls outside and `rainRoof` keeps it out of the shed; `DrainStorm` keeps the lightning in the skylights and on the lamps, with no rain columns; plain rain pins the flash to 0.
 
 Scenarios: `harbor_views` (with six tight poses, drawStats and gpuTextures), `harbor_views_storm`, `harbor_views_day`, `harbor_route_a`, `harbor_route_b` (a dock worker on the lane), `facility_harbor_connector` (first trip, repeat, the eight, memory), `region_leak_harbor`, `harbor_medium_dpr2`. Headless: `harbor.test.ts`.
+
+### Kurohama Harbor, part 2: the docks in the typhoon, the Kujo boat and the mooring ropes (P6-024)
+
+regions.json `harbor` (M46). North of the warehouse: the dock to the lip at z 27, then the sea; the boat lies stern on, 1.2 m off the lip. Numbers, anchors, zones and routes in `docksLayout.ts`. The region is no longer `indoor`.
+
+| Module | What it does |
+|---|---|
+| `src/world/regions/harbor/docksLayout.ts` | `DOCK`, `WIND` (north, out to sea, so a gust pushes a rat toward the lip), `ROW_1`, `ROW_2`, `DOCK_BOXES`, `CRANE`, `BALLAST`, `BOLLARDS`, `BOAT`, `dockLines()` (fresh rope and cable objects each build: a slipped rope's `gone` must not outlive the region), `DOCK_POLES`, `DOCK_STACKS`, `DOCK_SHELTERS`, `DOCK_GUSTS` (two zones on one seed: debris only on `dock_lip`), `SEA_KILL`, `DOCK_ANCHORS`, `HARBOR_STAFF`. `layout.ts` adds routes C and D. |
+| `src/world/regions/harbor/docks.ts` | `buildDocks`: the containers, the quay's edge, the crane, ballast, bollards, coils, nets, buoys, the sea (one grid, moved and foamed in the shader), the boat (one group: hull, deck, parts in the deck's frame, the cages as one instanced draw, the gangway on a hinge), `RopeStrip` (a CPU tube that follows its line's sway; a slipped rope's top falls away). `order('gangway' / 'depart' / 'reset')`, `step` (fixed step), `carry` (the rat on a leaving boat). Each boat collider has its own tag for `moveStatic`. |
+| `src/world/regions/harbor/boatDeparture.ts` | Pure: `BOAT_RUN` (3 m in 6 s), `boatPullAt`, `gangwayLiftAt`, `ropeSlipAt`, `BoatRun`. Bus in `boat:order`, out `boat:state`. |
+| `src/systems/balance.ts` | `BalanceLine.maxSpeed` (a slanted rope is climbed at the pole speed), `moored` (the sway keeps going and may pass the cap), `gone` (a slipped rope: nothing snaps, a rider drops). |
+| `src/render/weather.ts`, `renderSystem.ts` | `RainFx.setRoof`, `BuiltRegion.rainRoof`: no rain, rings or lens drops under a shed's footprint in an open region; `off`: no rings over the sea. `BuiltRegion.ownLightning`: the rig's flash stays off where a region runs `DrainStorm` on its own lamps. |
+
+Routes, both warehouse_door to kujo_boat: C the container tops (fast, exposed to gusts, loud steel): the lashing rod (a pole), a sprint along row 1, the 1 m gap, row 2, soft drops, bollard b, rope b. D the crane base and its cable (hidden in the lee, slower): the lee of the shed and row 1, the base, the ladder (a pole), the cable, bollard a, rope a. Staff: `HARBOR_STAFF` (the floor's two men, the dock's Kujo man).
+
+M46 sends `boat:order` and reads `boat:state`. The sea is a kill volume: `player:knockout` with cause `volume`.
+
+Scenarios: `harbor_route_c`, `harbor_route_d`, `harbor_rope`, `harbor_floor_run`. Headless: `harbor.test.ts`.

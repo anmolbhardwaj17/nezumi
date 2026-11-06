@@ -17,22 +17,22 @@ import { castsShadow, type PropMatId } from '../../prefabs/propMats';
 import type { Placement } from '../../prefabs/placement';
 import { buildKujoCageMesh } from '../../raid/kujoCage';
 import { DrainStorm } from '../storm_drains/storm';
+import { buildDocks } from './docks';
+import { BOAT, DOCK, DOCK_GUSTS, DOCK_HIDE_SPOTS, DOCK_STACKS, SEA_KILL } from './docksLayout';
 import {
-  APRON,
   BALE_HI,
   BALE_LO,
   BAND,
   BAND_E,
   BAND_N,
   DOCK_DOOR,
-  DOOR_RAIN,
   FENCE,
   FILLS,
   FLOODS,
   FORK,
   HALF_PI,
   HARBOR_ANCHORS,
-  HARBOR_BALANCE,
+  harborBalance,
   HARBOR_HIDE_SPOTS,
   HARBOR_POLES,
   HEADWALL,
@@ -55,15 +55,16 @@ import {
 const ID = 'harbor';
 
 /**
- * Kurohama Harbor, part 1 (regions.json "harbor", P6-021): the warehouse, the yard at the facility gate and a stub of the docks past the
- * warehouse door. Numbers, anchors and routes in `layout.ts`. Night and day, clear, rain and storm.
+ * Kurohama Harbor (regions.json "harbor"): the warehouse and the yard at the facility gate (part 1, P6-021) and the docks in the typhoon
+ * (part 2, P6-024, `docks.ts`). Numbers, anchors and routes in `layout.ts` and `docksLayout.ts`. Night and day, clear, rain and storm.
  *
  * Systems: the pallet stacks and tarped loads (solid, walkable tops), two strapping bands (balance lines), the floodlight rail (a walkable
- * steel top with a gap), the forklift's lift cylinder and the sprinkler riser (poles), three hide spots, the human floor (navmesh).
+ * steel top with a gap), the forklift's lift cylinder and the sprinkler riser (poles), the human floor (navmesh); on the docks the
+ * container tops, the crane's ladder and cable, two mooring ropes, the typhoon's zones and shelters, the sea (a knock out), the boat.
  *
- * Look: a simple rig on purpose (P6-025 is the look pass, P6-023 and P6-024 the typhoon): six floodlights that are practicals the gem reads,
- * no bake, no grade entry. The region is `indoor` for now: the render system's rain box would fall through the warehouse roof, so rain
- * is drawn in columns over the yard and past the dock door (`DrainStorm`), and the storm's lightning lives in the skylights.
+ * Look: a simple rig on purpose (P6-025 is the look pass): floodlights that are practicals the gem reads, no bake, no grade entry. An open
+ * region: the render system's rain falls outside, `rainRoof` keeps it out of the warehouse, and `DrainStorm` puts the storm's lightning
+ * in the skylights and on the lamps (`ownLightning`).
  */
 export const HARBOR_LOOK = {
   ambient: 0.8,
@@ -293,10 +294,11 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     }
   };
 
-  // ---- Floors. The yard and the apron stub (outdoors), the warehouse, the strip behind the fence. They meet under the walls.
+  // ---- Floors. The yard and the dock (outdoors), the warehouse, the strip behind the fence. They meet under the walls.
   box([X0, -0.2, Z0], [X1, 0, Z1], dockFloor, 'floor_wh', 'concrete', { nav: true });
   box([0, -0.2, Z0], [X0, 0, Z1], yardFloor, 'floor_yard', 'concrete', { nav: true });
-  box([APRON.x0 - 2.5, -0.2, Z1], [APRON.x1 + 2.5, 0, APRON.z1 + 3], yardFloor, 'floor_apron', 'concrete', { nav: true });
+  box([-3, DOCK.faceY, Z1], [62, 0, DOCK.lip], yardFloor, 'floor_dock', 'concrete', { nav: true, cast: true });
+  box([30.15, -0.2, Z0 + 4], [62, 0, Z1], yardFloor, 'floor_east', 'concrete');
   // Painted floor lines: the forklift's lane and the bay marks (yellow, worn), and the door's hazard stripe.
   for (const [a, b] of [[[9.0, 12.0], [29.4, 12.1]], [[9.0, 8.0], [29.4, 8.1]], [[9.0, 8.0], [9.1, 12.1]]] as const) pbox('paint', 0x9a8428, [a[0], 0.001, a[1]], [b[0], 0.0024, b[1]]);
   for (let i = 0; i < 7; i++) pbox('paint', i % 2 ? C.black : 0xb89a24, [DOCK_DOOR.x0 + i * 0.4, 0.001, Z1 - 0.32], [DOCK_DOOR.x0 + (i + 1) * 0.4, 0.0026, Z1 - 0.08]);
@@ -312,7 +314,7 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   wall('z', Z0, Z1, X0 - T, X0, plinth, H, sheet, 'wall_w', [westHole]);
   wall('z', Z0, Z1, X1, X1 + T, -0.02, plinth, plinthMat, 'wall_e');
   wall('z', Z0, Z1, X1, X1 + T, plinth, H, sheet, 'wall_e');
-  box([X0 - T, H, Z0 - T], [X1 + T, H + 0.15, Z1 + T], roofMat, 'roof', 'metal');
+  box([X0 - T, H, Z0 - T], [X1 + T, H + 0.15, Z1 + T], roofMat, 'roof', 'metal', { cast: true });
   for (const x of [X0 + 0.1, 12, 18, 24, X1 - 0.1]) {
     for (const [z0, z1] of [[Z0, Z0 + 0.22], [Z1 - 0.22, Z1]] as const) {
       pbox('paint', C.frame, [x - 0.1, 0, z0], [x + 0.1, H, z1]);
@@ -445,13 +447,6 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   container('x', 0, YARD.z0 - 2.44, 2.6, 6, 1);
   container('x', 0, YARD.z1, 0, 6, 1);
   container('x', 0, YARD.z1, 2.6, 6, 2);
-  container('x', APRON.x0, APRON.z1, 0, 6.1, 1);
-  container('x', APRON.x0 + 6.1, APRON.z1, 0, 6.1, 0);
-  container('x', APRON.x0 + 12.2, APRON.z1, 0, 3.8, 2);
-  container('x', APRON.x0 + 2, APRON.z1, 2.6, 6.1, 2);
-  container('x', APRON.x0 + 8.1, APRON.z1, 2.6, 6.1, 1);
-  container('z', APRON.x0 - 2.44, Z1 + T, 0, 6.1, 2);
-  container('z', APRON.x1, Z1 + T, 0, 6.1, 0);
 
   await ctx.slice?.();
 
@@ -474,7 +469,7 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
       pbox('cloth', 0x1c2226, [s.x0 + 0.008, base, zm - 0.1], [s.x0 + 0.016, s.top - 0.04, zm - 0.08]);
     } else stackPallets(boards, s, 0, Math.round(s.top / PALLET.h), 40 + i * 13);
   };
-  [...STAIR, LOAD_W, LOAD_E, LOAD_N, BALE_HI, BALE_LO, ...STOCK].forEach(stacked);
+  [...STAIR, LOAD_W, LOAD_E, LOAD_N, BALE_HI, BALE_LO, ...STOCK, ...DOCK_STACKS].forEach(stacked);
   // The pallet on the forks (route B's first step).
   stackPallets(boards, { x0: FORK.mastX + 0.16, x1: FORK.tineX1, z0: FORK.z - 0.5, z1: FORK.z + 0.5 }, FORK.tineTop, 1, 77);
   col([FORK.mastX + 0.16, 0, FORK.z - 0.5], [FORK.tineX1, FORK.palletTop, FORK.z + 0.5], 'fork_pallet', 'wood');
@@ -520,6 +515,7 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
 
   const floodLights: THREE.SpotLight[] = [];
   for (const f of FLOODS) {
+    const onBoat = f.id === 'boat';
     const l = new THREE.SpotLight(f.color, f.cd, f.dist, f.id === 'yard' ? 0.95 : 0.85, 0.75, 1.25);
     l.name = `flood_${f.id}`;
     l.position.set(...f.at);
@@ -528,6 +524,7 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     root.add(l, l.target);
     practicals.push({ light: l, lightBase: f.cd, minOn: 1 });
     floodLights.push(l);
+    if (onBoat) continue; // The boat draws its own lamp (it moves with it).
     // The lamp: a dark housing tipped toward its aim, a bright lens, a yoke to what carries it.
     const d = new THREE.Vector3(f.aim[0] - f.at[0], f.aim[1] - f.at[1], f.aim[2] - f.at[2]).normalize();
     const rx = Math.atan2(Math.hypot(d.x, d.z), -d.y) - HALF_PI;
@@ -648,14 +645,15 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   };
   for (const [x, z, yaw] of [[17.0, 2.95, 0.3], [17.65, 3.0, 1.2], [17.3, 3.5, 2.4], [28.0, 12.4, 0.8]] as const) small('drum_steel', x, 0, z, yaw);
   for (const [x, z, yaw] of [[9.4, 16.0, 0.2], [27.0, 2.7, 1.3]] as const) small('crate_wood', x, 0, z, yaw);
-  for (const [x, z, yaw] of [[22.2, 2.6, 0.5], [22.9, 2.7, 1.8], [7.5, 12.8, 0.3]] as const) small('cardboard_box', x, 0, z, yaw);
-  small('styro_crate', 8.1, 0, 13.1, 0.7);
+  // P6-024: wood and beer crates where cardboard and foam stood: each of those textures cost 11 MB of the region's budget.
+  for (const [x, z, yaw] of [[22.2, 2.6, 0.5], [7.5, 12.8, 0.3]] as const) small('crate_wood', x, 0, z, yaw);
+  small('crate_beer', 8.1, 0, 13.1, 0.7);
   small('bucket', 14.9, 0, 13.6, 2.2);
   small('bucket', 3.9, 0, 12.9, 1.1);
   small('cable_coil', 16.8, 0, 16.9, 0.4);
   small('trash_bag', 5.4, 0, 6.2, 0.9);
   small('crate_beer', 2.2, 0, 13.8, 1.7);
-  small('cardboard_flat', 3.0, 0, 13.2, 0.3);
+  small('trash_bag', 3.0, 0, 13.2, 0.3);
   for (const [id, x, z, yaw] of [
     ['bottle_cap', 12.1, 10.3, 0.2], ['cigarette_butt', 11.1, 9.0, 1.4], ['pull_tab', 13.0, 8.4, 2.1], ['paper_scrap', 15.2, 8.9, 0.8], ['rubber_band', 14.6, 7.5, 1.9],
     ['paper_scrap', 13.4, 14.9, 0.5], ['cigarette_butt', 14.2, 15.5, 2.4], ['bottle_cap', 12.9, 15.3, 1.1], ['pull_tab', 20.1, 14.9, 0.7], ['paper_scrap', 21.9, 15.8, 1.6],
@@ -669,6 +667,20 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   small('rubber_band', 25.8, LOAD_E.top + 0.003, 6.7, 1.1);
   small('cigarette_butt', 26.2, LOAD_N.top + 0.003, 11.5, 2.0);
   small('bottle_cap', 16.5, 0.8, 6.3, 0.9);
+  // ---- The docks' small things: on the concrete along the routes, on the tops, on the deck.
+  for (const [id, x, y, z, yaw] of [
+    ['cigarette_butt', 24.2, 0, 19.4, 0.5], ['pull_tab', 26.0, 0, 21.2, 1.1], ['bottle_cap', 26.9, 0, 21.9, 2.0], ['paper_scrap', 29.4, 0, 22.5, 0.4], ['rubber_band', 30.9, 0, 22.4, 1.4],
+    ['cigarette_butt', 30.7, 0, 23.8, 0.2], ['bottle_cap', 27.9, 0, 19.0, 2.3], ['paper_scrap', 28.9, 0, 19.2, 1.7], ['pull_tab', 44.8, 0, 26.2, 0.3], ['cigarette_butt', 45.9, 0, 26.0, 1.2],
+    ['bottle_cap', 38.2, 0, 26.6, 0.8], ['paper_scrap', 39.1, 0, 25.4, 2.2], ['rubber_band', 42.6, 0, 25.3, 0.6], ['pull_tab', 43.9, 0, 24.5, 1.5], ['bottle_cap', 47.2, 0, 24.8, 2.6], ['cigarette_butt', 48.5, 0, 25.5, 0.9],
+    ['bottle_cap', 33.4, 0.42, 25.2, 0.4], ['cigarette_butt', 31.7, 0.42, 23.6, 1.8], ['pull_tab', 34.4, 1.9, 23.8, 0.7], ['rubber_band', 35.1, 1.9, 24.5, 2.1],
+    ['paper_scrap', 33.4, 2.6, 20.5, 1.0], ['bottle_cap', 38.5, 2.6, 21.1, 0.2], ['pull_tab', 28.9, 2.6, 20.9, 2.5], ['cigarette_butt', 41.2, 2.6, 20.6, 1.3], ['paper_scrap', 47.2, 2.6, 21.3, 0.6],
+    ['bottle_cap', 47.5, 0.867, 23.7, 1.9], ['pull_tab', 48.1, 1.733, 22.7, 0.3],
+    ['bottle_cap', 43.6, 1.48, 29.0, 1.2], ['cigarette_butt', 44.7, 1.48, 29.8, 2.4], ['pull_tab', 45.4, 1.48, 28.9, 0.7], ['paper_scrap', 44.2, 1.48, 31.9, 1.6], ['rubber_band', 44.6, 1.48, 32.7, 0.5], ['cigarette_butt', 43.0, 1.48, 33.7, 2.0],
+    ['bottle_cap', 44.8, 0, 19.0, 0.6], ['paper_scrap', 50.6, 0, 23.4, 1.3],
+  ] as const) small(id, x, y + (y > 0 ? 0.003 : 0), z, yaw);
+  for (const [x, z, yaw] of [[44.9, 23.2, 0.4], [29.6, 24.9, 1.6]] as const) small('crate_wood', x, 0, z, yaw);
+  for (const [x, z, yaw] of [[30.1, 19.0, 0.5], [51.2, 19.2, 1.3]] as const) small('drum_steel', x, 0, z, yaw);
+  small('bucket', 25.8, 0, 25.6, 0.7);
   const batch = new PropBatch(propKit, { origin: [-1, 0], cell: 20 });
   batch.placeAll(smalls);
   await batch.prebuild(ctx.slice);
@@ -701,9 +713,41 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     g('decal_cigarette_butts', 25.2, 19.0, 0.3, 0.8),
     g('decal_storm_debris_scatter', 2.8, 11.6, 0.7, 1.1, { opacity: 0.85 }),
     g('decal_storm_debris_scatter', 27.0, 21.6, 1.9, 1.3, { opacity: 0.85 }),
+    // The docks: oil and storm wrack on the concrete, a net's trail by the heap, waves washing over the lip.
+    g('decal_oil_slick_dock', 34.0, 26.2, 0.6, 1.6, { opacity: 0.8 }),
+    g('decal_oil_slick_dock', 44.0, 24.1, 2.1, 1.3, { opacity: 0.75 }),
+    g('decal_storm_debris_scatter', 39.0, 24.9, 0.8, 1.4, { opacity: 0.85 }),
+    g('decal_storm_debris_scatter', 49.5, 23.2, 2.4, 1.2, { opacity: 0.85 }),
+    g('decal_fishing_net_tangle', 28.6, 24.0, 0.5, 1.7),
+    g('decal_fishing_net_tangle', 30.0, 22.8, 1.9, 1.1, { opacity: 0.85 }),
+    ...[18, 23, 28, 33, 38, 43, 48, 52].map((x, i) => g('decal_wave_foam_dock_edge', x, 26.45, i % 2 ? 3.1 : 0.05, 1.6, { opacity: 0.42 })),
   ]);
   const decalsBuilt = decals.build();
   root.add(decalsBuilt.group);
+
+  // ---- The docks: the rows, the crane, the sea, the boat and its ropes (`docks.ts`).
+  const lines = harborBalance();
+  const docks = buildDocks({
+    ctx,
+    root,
+    kit,
+    propKit,
+    colliders,
+    navSources,
+    shadowsOn,
+    stormy: variant.weather === 'storm',
+    box,
+    col,
+    pbox,
+    pcyl,
+    pb,
+    pbHigh,
+    highY: HIGH_Y,
+    container,
+    concrete: plinthMat,
+    lines,
+    boatLight: floodLights.find((l) => l.name === 'flood_boat') ?? null,
+  });
 
   const puddleSet = createPuddleSet({ ...ctx.quality, planarPuddles: false }, PUDDLES, { y: 0.003, opacity: 0.6, reflectTint: 0xb0bccc, tint: 0x38444e });
   puddleSet.name = 'puddles';
@@ -729,19 +773,16 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     }
   }
 
-  // ---- Rain past the doors, in columns: the render system's rain box is off (`indoor`). The storm's lightning in the skylights.
+  // ---- The storm's lightning: the skylights and the lamps (the render system's rain falls outside; `rainRoof` keeps it off the floor).
   let physApi: RegionPhysicsApi | null = null;
   const stormy = variant.weather === 'storm';
   const rain = rainy
     ? new DrainStorm(root, {
-        columns: [
-          { id: 'harbor_apron_rain', ...DOOR_RAIN.apron, floor: 0, count: Math.min(380, Math.round(ctx.quality.rainStreaks * (stormy ? 0.26 : 0.16))) },
-          { id: 'harbor_yard_rain', ...DOOR_RAIN.yard, floor: 0, count: Math.min(380, Math.round(ctx.quality.rainStreaks * (stormy ? 0.26 : 0.16))) },
-        ],
-        lights: floodLights.filter((l) => l.name === 'flood_yard' || l.name === 'flood_apron').map((light) => ({ light, gain: HARBOR_LOOK.flash.door, practical: true })),
+        columns: [],
+        lights: floodLights.filter((l) => ['flood_yard', 'flood_apron', 'flood_crane', 'flood_dock_e'].includes(l.name)).map((light) => ({ light, gain: HARBOR_LOOK.flash.door, practical: true })),
         sky: { material: skyPane, base: day ? HARBOR_LOOK.sky.dayBase : HARBOR_LOOK.sky.nightBase, gain: HARBOR_LOOK.flash.sky },
         thunder: 'sfx_amb_thunder_far',
-        rumbleAt: () => [24.8, 3, 22],
+        rumbleAt: () => [34, 3, 26],
         emit: (id, pos, gain) => {
           if (stormy) physApi?.bus.emit('sfx:play', { id, pos: [...pos] as Vec3Tuple, gain });
         },
@@ -760,6 +801,8 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     door: pose([24.8, 0.6, 12.5], [24.8, 1.0, 20.0]),
     gate: pose([5.4, 0.6, 9.5], [0.6, 0.4, 9.5]),
     rail: pose([13.4, 3.4, 16.6], [22.0, 3.0, 16.6]),
+    docks: pose([24.0, 2.2, 19.0], [44.0, 1.0, 28.0]),
+    boat: pose([37.0, 1.1, 26.4], [45.0, 2.0, 31.0]),
   };
 
   return {
@@ -774,13 +817,18 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     linkAt: { facility_gate: 'gate_mouth' },
     linkRadius: { facility_gate: 0.4 },
     poles: HARBOR_POLES,
-    balanceLines: HARBOR_BALANCE,
-    hideSpots: HARBOR_HIDE_SPOTS,
+    balanceLines: lines,
+    hideSpots: [...HARBOR_HIDE_SPOTS, ...DOCK_HIDE_SPOTS],
+    // The typhoon blows only in the storm (M46, M44's end); M42's plain rain has none.
+    gusts: stormy ? DOCK_GUSTS : [],
+    killVolumes: [{ min: SEA_KILL.min, max: SEA_KILL.max }],
     practicals,
     foleySpots,
     shadow: { center: new THREE.Vector3(18, 0, 10), halfSize: 16, follow: true },
     groundY: 0,
-    indoor: true,
+    rainRoof: { box: [X0 - T, Z0 - T, X1 + T, Z1 + T], off: [-30, DOCK.lip, 110, 120] },
+    ownLightning: true,
+    wetFloor: rainy,
     env: 'interior',
     exposureBoost: HARBOR_LOOK.exposureBoost,
     ambientScale: HARBOR_LOOK.ambient,
@@ -788,15 +836,25 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     look: HARBOR_LOOK.look,
     rim: { color: 0xd0dce8, scale: 0.9 },
     reverb: 'alley',
-    ratNav: { min: [0.4, Z0], max: [X1, APRON.z1] },
+    ratNav: { min: [0.4, Z0], max: [DOCK.x1, DOCK.lip] },
     onPhysics: (a) => {
       physApi = a;
+      docks.onPhysics(a);
+      a.bus.on('boat:order', (e) => docks.order(e.op));
     },
+    stepActors: (dt) => docks.step(dt),
+    carryRat: (feet) => docks.carry(feet),
     update: (t, _dt, _look, camera) => {
       rain?.update(t, camera ? camPos.copy(camera.position) : null, true, t);
+      docks.update(t);
     },
-    debugCommand: (cmd) => {
+    debugCommand: (cmd, args) => {
       if (cmd === 'harborSmall') return smalls.map((p) => [p.id, p.pos[0], p.pos[1], p.pos[2]]);
+      if (cmd === 'boat') {
+        const op = (args as { op?: 'gangway' | 'depart' | 'reset' } | undefined)?.op;
+        if (op) docks.order(op);
+        return { ...docks.info(), deck: BOAT.deck, stern: BOAT.stern, lip: DOCK.lip };
+      }
       if (cmd === 'harborInfo') return { id: ID, routes: ROUTES, colliders: colliders.length, smalls: smalls.length, lights: FLOODS.length };
       return undefined;
     },
@@ -808,6 +866,7 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
       (cage.material as THREE.Material).dispose();
       fenceAlpha.dispose();
       rain?.dispose();
+      docks.dispose();
       propKit.dispose();
       decalsBuilt.dispose();
     },

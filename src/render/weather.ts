@@ -17,6 +17,7 @@ const STREAK_VERT = /* glsl */ `
   uniform vec2 uWind;            // horizontal slant per meter of fall
   uniform float uLean;           // how much of the slant the streak's own line shows
   uniform vec2 uShift;           // keeps a hard slant's columns round the camera (P6-023)
+  uniform vec4 uRoof;            // no rain under this box: x0, z0, x1, z1 (P6-024: a shed in an open region)
   uniform float uLen;
   uniform float uWidth;
   varying vec2 vUv;
@@ -28,6 +29,12 @@ const STREAK_VERT = /* glsl */ `
     xz = mod(xz - uCenter.xz + uVolume.xz * 0.5, uVolume.xz) - uVolume.xz * 0.5 + uCenter.xz;
     xz += uWind * (uVolume.y - y) + uShift;
     vec3 base = vec3(xz.x, y, xz.y);
+    if (xz.x > uRoof.x && xz.x < uRoof.z && xz.y > uRoof.y && xz.y < uRoof.w) {
+      vUv = uv;
+      vFade = 0.0;
+      gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+      return;
+    }
     vec3 dir = normalize(vec3(uWind.x * uLean, -1.0, uWind.y * uLean));
     vec3 toCam = normalize(cameraPosition - base);
     vec3 right = normalize(cross(dir, toCam));
@@ -58,6 +65,8 @@ const SPLASH_VERT = /* glsl */ `
   uniform float uTime;
   uniform vec3 uCenter;
   uniform vec2 uArea;
+  uniform vec4 uRoof;            // no rings under the shed (P6-024)
+  uniform vec4 uOff;             // nor off the floor's edge (P6-024: the sea past a dock's lip)
   uniform float uGroundY;
   varying vec2 vUv;
   varying float vLife;
@@ -71,6 +80,13 @@ const SPLASH_VERT = /* glsl */ `
     vec2 xz = (aSeed.xz + jitter) * uArea;
     xz = mod(xz - uCenter.xz + uArea * 0.5, uArea) - uArea * 0.5 + uCenter.xz;
     float r = mix(0.012, 0.075, life);
+    if ((xz.x > uRoof.x && xz.x < uRoof.z && xz.y > uRoof.y && xz.y < uRoof.w) || (xz.x > uOff.x && xz.x < uOff.z && xz.y > uOff.y && xz.y < uOff.w)) {
+      vUv = uv;
+      vLife = 1.0;
+      vFade = 0.0;
+      gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+      return;
+    }
     vec3 pos = vec3(xz.x + position.x * r * 2.0, uGroundY + 0.004, xz.y + position.y * r * 2.0);
     vUv = uv;
     vLife = life;
@@ -135,6 +151,8 @@ export class RainFx {
   private baseWind = 0;
   /** P6-023: the typhoon's slant (x, z), or null for the weather's. */
   private slant: [number, number] | null = null;
+  /** P6-024: the shed the rain stays out of, or null. */
+  private roof: [number, number, number, number] | null = null;
   private readonly capStreaks: number;
   private readonly capSplashes: number;
 
@@ -160,6 +178,7 @@ export class RainFx {
         uWind: { value: new THREE.Vector2(0.05, 0.02) },
         uLean: { value: 0.5 },
         uShift: { value: new THREE.Vector2(0, 0) },
+        uRoof: { value: new THREE.Vector4(0, 0, 0, 0) },
         uLen: { value: 0.32 },
         uWidth: { value: 0.0042 },
         uColor: { value: new THREE.Color(0xb9d6ea) },
@@ -183,6 +202,8 @@ export class RainFx {
         uTime: { value: 0 },
         uCenter: { value: new THREE.Vector3() },
         uArea: { value: new THREE.Vector2(5, 5) },
+        uRoof: { value: new THREE.Vector4(0, 0, 0, 0) },
+        uOff: { value: new THREE.Vector4(0, 0, 0, 0) },
         uGroundY: { value: groundY },
         uColor: { value: new THREE.Color(0xcfe4f2) },
         uAlpha: { value: 0.55 },
@@ -245,6 +266,26 @@ export class RainFx {
     const h = (u.uVolume?.value as THREE.Vector3).y;
     (u.uShift?.value as THREE.Vector2).set(s ? -s[0] * h * 0.5 : 0, s ? -s[1] * h * 0.5 : 0);
     if (u.uLean) u.uLean.value = s ? 1 : 0.5;
+  }
+
+  /**
+   * P6-024: no rain inside this footprint (world x0, z0, x1, z1): a roofed shed in an open region. The test is on each drop in the
+   * vertex shader; null: rain everywhere (a box of no size, which no drop is ever inside). `off`: no splash rings here (a sea
+   * under the floor's height, which draws its own).
+   */
+  setRoof(box: readonly [number, number, number, number] | null, off: readonly [number, number, number, number] | null = null): void {
+    const b = box ?? [0, 0, 0, 0];
+    const o = off ?? [0, 0, 0, 0];
+    (this.streakMat.uniforms.uRoof?.value as THREE.Vector4).set(b[0], b[1], b[2], b[3]);
+    (this.splashMat.uniforms.uRoof?.value as THREE.Vector4).set(b[0], b[1], b[2], b[3]);
+    (this.splashMat.uniforms.uOff?.value as THREE.Vector4).set(o[0], o[1], o[2], o[3]);
+    this.roof = box ? [b[0], b[1], b[2], b[3]] : null;
+  }
+
+  /** P6-024: the point is under the roof box (a camera there gets no drops on its lens). */
+  underRoof(x: number, z: number): boolean {
+    const r = this.roof;
+    return r !== null && x > r[0] && x < r[2] && z > r[1] && z < r[3];
   }
 
   setGroundY(y: number): void {

@@ -244,6 +244,8 @@ const setupOf = (built: BuiltRegion): NonNullable<Parameters<RenderSystem['setSc
   shadow: built.shadow,
   groundY: built.groundY,
   indoor: built.indoor === true,
+  ...(built.rainRoof ? { rainRoof: built.rainRoof } : {}),
+  ...(built.ownLightning ? { ownLightning: true } : {}),
   ...(built.env ? { env: built.env } : {}),
   ...(built.exposureBoost ? { exposureBoost: built.exposureBoost } : {}),
   ...(built.ambientScale !== undefined ? { ambientScale: built.ambientScale } : {}),

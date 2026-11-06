@@ -320,6 +320,10 @@ export interface BuiltRegion {
   hideSpots?: HideSpot[];
   /** Windowless interior: the render system drops rain and daylight and lights the room from its practicals (`indoorLook`). */
   indoor?: boolean;
+  /** P6-024: a roofed shed in an open region (x0, z0, x1, z1): no rain, no splash rings and no lens drops under it; `off`: no rings there. */
+  rainRoof?: { box: readonly [number, number, number, number]; off?: readonly [number, number, number, number] };
+  /** P6-024: the region draws its own lightning (on its lamps and skylights), so the render rig's flash stays off. */
+  ownLightning?: boolean;
   /** Reflection environment for steel and wet surfaces (default: neon at night, overcast by day). A kitchen asks for `interior`, the den for `lantern`. */
   env?: 'interior' | 'lantern' | 'city';
   /** Multiplier on the look's night exposure for this region (default 1, render only). */
