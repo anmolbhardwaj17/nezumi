@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-06T20:43:36.170Z",
+  "updated": "2026-11-06T21:04:53.388Z",
   "phases": [
     {
       "id": "P0",
@@ -16773,14 +16773,15 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "From P6-024: M46 must add gnawable lock strings (cage stacks are visual, tetsu_cage anchor), send boat:order, spawn HARBOR_STAFF. The boat stays still until it leaves, only ropes sway.",
         "From the P6-024 verifier: from warehouse_door the boat is hidden behind row 1 and the apron is a dark empty area: add a marker and a boat glow visible from the door. Teach sneak in a gust before the rope (only the howl and the arrow say it). Keep texture memory under about 240 MB: M46 props have almost no room."
       ],
       "created": "2026-11-05T02:38:08.126Z",
-      "order": 240
+      "order": 240,
+      "started": "2026-11-06T21:04:53.387Z"
     },
     {
       "id": "P6-027",
