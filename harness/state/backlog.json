@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-06T11:23:22.990Z",
+  "updated": "2026-11-06T12:45:32.396Z",
   "phases": [
     {
       "id": "P0",
@@ -16589,14 +16589,17 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "From P6-018: AI rats must be wired onto belts: only Haru and loose props ride now; BeltField.at and velocityAt are ready."
       ],
       "created": "2026-11-05T02:38:08.125Z",
       "order": 190,
-      "started": "2026-11-06T11:22:55.523Z"
+      "started": "2026-11-06T11:22:55.523Z",
+      "done": "2026-11-06T12:45:26.019Z",
+      "summary": "Harbor part 1: warehouse floor, Tetsu's empty cage, door, culvert link from the facility dock. Routes A 78 s quiet 1.12 m, 0 detections; B 29.7 s loud 4.19 m, 1 detection. Verifier PASS on 481ffa7a: 4681 tests, 6 tight poses at 0.15 m, 109 calls 174k tris 226.9 MB, leak ok, connector 12.18 s, repeat 2.18 s, 8 of 8, M43 ok, quick FRESH 0 console errors.",
+      "commit": "481ffa7a"
     },
     {
       "id": "P6-022",
@@ -16630,16 +16633,18 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "Use the reworked gnaw system from P6-051 (plain prompts, per-material chew, rescue beat) for cage locks and prisoners.",
         "From P6-051: cages use rescue + lineBinding. Non-escort prisoners must feed VerbContext.ratPos, which only knows the region's escort today.",
         "From P6-020: place no staff in the lab (no floor way out). A jump from a stand at the belt's end becomes a climb the line cannot follow, so the bot needs a running hop. The hall door closes to the rat; posts face the roll door. Escort route: 30.8 s, 8 of 8, tail stops 2 m past the belt; 5 camera detections with no sprinklers, so the sprinklers must run first.",
-        "From the P6-020 verifier: the GAS CHAMBER countdown HUD stays on in the security office, corridor and under the desk: gate it by distance (the 3 m rule) before M44. Run the sprinklers before the escort passes cam_hall."
+        "From the P6-020 verifier: the GAS CHAMBER countdown HUD stays on in the security office, corridor and under the desk: gate it by distance (the 3 m rule) before M44. Run the sprinklers before the escort passes cam_hall.",
+        "From the P6-021 builder and verifier: spawn the prisoner line yourself at both ends: prisoner_1 to 8 anchors are on the yard only, none in the culvert. Add a cue at the facility dock lip that the link goes on (facility_harbor_lip mean 0.086: only a striped wall)."
       ],
       "created": "2026-11-05T02:38:08.125Z",
-      "order": 200
+      "order": 200,
+      "started": "2026-11-06T12:45:32.395Z"
     },
     {
       "id": "P6-023",
