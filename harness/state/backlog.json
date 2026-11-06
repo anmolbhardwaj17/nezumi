@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-05T23:44:45.308Z",
+  "updated": "2026-11-06T07:36:06.486Z",
   "phases": [
     {
       "id": "P0",
@@ -16462,7 +16462,7 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 2,
       "notes": [
         "From P6-015: add the autopilot gasCycle snapshot in runner.ts for M43's solution. Route B's trade-off is time vs noise until staff are placed; place staff so it can be detected. Prisoners read small from floor height.",
@@ -16472,7 +16472,10 @@
       ],
       "created": "2026-11-05T02:38:08.125Z",
       "order": 150,
-      "started": "2026-11-05T23:31:49.783Z"
+      "started": "2026-11-05T23:31:49.783Z",
+      "done": "2026-11-06T07:36:06.373Z",
+      "summary": "M43 Kujo Facility: Karasu briefing, vent, lab, gas crossing, cage room, Tetsu's talk; route B bot; 7 steps, 2 checkpoints, 3 cheese, 60 reward. Verifier PASS on 9549a5d3 (attempt 2): flakecheck M43 5/5 and m43_framing 5/5, two-shot clear from first frame, honest framing rule, teach lines played, 8 m43 scenarios ok, 4629 tests, M41 ok, quick FRESH 0 console errors. About 1 run in 5 detected at the table jump: a timing hazard, not a trap.",
+      "commit": "9549a5d3"
     },
     {
       "id": "P6-018",
@@ -16488,11 +16491,12 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
       "created": "2026-11-05T02:38:08.125Z",
-      "order": 160
+      "order": 160,
+      "started": "2026-11-06T07:03:24.700Z"
     },
     {
       "id": "P6-019",
@@ -17555,6 +17559,21 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-05T23:44:45.308Z"
+    },
+    {
+      "id": "P7-161",
+      "phase": "P7",
+      "title": "M43 polish: table jump timing, off-screen threat cue, art close-ups",
+      "desc": "From the P6-017 verifier: 1) the table jump while kujo_north is mid-lane gets the rat searched about 1 run in 5: add a soft bot wait, or radio him off too, so never_detected is reliably reachable; a slower human is on the bright table longer; 2) in play about half of near-man samples are behind the camera, and the rack tops hide the aisle man: check how obvious the off-screen HUD eye is; 3) re-frame m43_beat5_close_frosted, _tag and _tufts, which do not show their art; steel reads flat; 4) the gas ring stays on the HUD just past the chamber; Tetsu sits partly behind the cage's lock box in the two-shot.",
+      "accept": [],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-06T07:36:06.485Z"
     }
   ]
 }
