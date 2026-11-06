@@ -274,3 +274,4 @@
 {"id":"mmw4uwt8b","ts":"2026-11-06T10:54:04.564Z","reply":"Monitor link runs on a Cloudflare tunnel (ngrok was too old), no typed password, the link carries a private key. Claude mobile needs /remote-control typed by you in this session.","tasks":[]}
 {"id":"mmw4uxkd8","ts":"2026-11-06T10:54:24.128Z","reply":"Done, the Cloudflare link works with no typed password.","tasks":[]}
 {"id":"mmw5642i2","ts":"2026-11-06T16:07:27.895Z","reply":"The old mission shots are the camera fix (P6-054). The camera is shared, so the builder is replaying older pole climb missions, now M18, to prove they still work. Nothing is broken.","tasks":[]}
+{"id":"mmw56cngj","ts":"2026-11-06T16:14:08.497Z","reply":"Cloudflare tunnel stopped, the public link is dead. The dashboard on localhost:4477 stays on. To end mobile access, turn Remote Control off in the terminal; this does not stop the work.","tasks":[]}
