@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-06T12:45:32.396Z",
+  "updated": "2026-11-06T12:45:51.126Z",
   "phases": [
     {
       "id": "P0",
@@ -16692,7 +16692,9 @@
       "kind": "feature",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From the P6-021 verifier: harbor texture memory is 226.9 of 256 MB, part 2 needs a trim or another mix. Replace indoor:true (rain falls through the roof, rain is columns for now). Add floor staff and prove the open floor run (about 14 s, loud) is a worse choice than routes A and B. Route B's floor stretch crosses that lane."
+      ],
       "created": "2026-11-05T02:38:08.126Z",
       "order": 220
     },
@@ -17583,7 +17585,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "The 4 hat icons are delivered and approved; confirm fit in a fresh den_cheese_prizes shot (shop_prize_page) at 32 px on dark too."
+        "The 4 hat icons are delivered and approved; confirm fit in a fresh den_cheese_prizes shot (shop_prize_page) at 32 px on dark too.",
+        "Harbor polish from P6-021: route_a_band_e is dark past the strapping band (0.067, not black); harbor_view_facility_gate is 58% dark, readable."
       ],
       "created": "2026-11-05T23:44:45.308Z"
     },
