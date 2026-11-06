@@ -7,8 +7,8 @@ import { REGION_LOADERS } from '../regions';
 import { REGION_DEFS } from '../../data/regions';
 
 describe('connector definitions (P2-076)', () => {
-  it('serves the den kitchen pipe both ways (P5-013: and the sento outflow to the storm drains; P5-018: the koban exit vent to the alley)', () => {
-    expect(CONNECTORS.map((c) => c.id)).toEqual(['conn_den_kitchen', 'conn_sento_drains', 'conn_koban_alley']);
+  it('serves the den kitchen pipe both ways (P5-013: and the sento outflow to the storm drains; P5-018: the koban exit vent to the alley; P6-021: the facility to the harbor)', () => {
+    expect(CONNECTORS.map((c) => c.id)).toEqual(['conn_den_kitchen', 'conn_sento_drains', 'conn_koban_alley', 'conn_facility_harbor']);
     expect(connectorFor('koban', 'exit_vent')?.to.via).toBe('koban_vent');
     expect(connectorFor('sento', 'drain_channel')?.to.region).toBe('storm_drains');
     expect(connectorFor('storm_drains', 'sento_outflow')?.to.via).toBe('drain_channel');

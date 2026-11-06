@@ -33,6 +33,8 @@ export const REGION_LOADERS: Record<string, () => Promise<RegionModule>> = {
   koban: () => import('./koban').then((m) => m.koban),
   // P6-015: the Kujo facility, part 1 (Chapter 5: M43, M44): the vent route, the lab, the gas chambers, the cage room.
   kujo_facility: () => import('./kujo_facility').then((m) => m.kujoFacility),
+  // P6-021: Kurohama Harbor, part 1 (Chapter 5: M44, M46): the warehouse, the yard at the facility gate; the docks are part 2.
+  harbor: () => import('./harbor').then((m) => m.harbor),
   human_lab: () => import('./human_lab').then((m) => m.humanLab),
   art_bench: () => import('./art_bench').then((m) => m.artBench),
   stealth_lab: () => import('./stealth_lab').then((m) => m.stealthLab),
@@ -78,6 +80,8 @@ export const REGION_LOADERS: Record<string, () => Promise<RegionModule>> = {
   conn_sento_drains: () => import('./connectors/sentoDrains').then((m) => m.connSentoDrains),
   // P5-018: the koban's exit vent to the back alley's wall vent.
   conn_koban_alley: () => import('./connectors/kobanAlley').then((m) => m.connKobanAlley),
+  // P6-021: the Kujo facility's dock lip along the yard's storm culvert to the harbor's gate.
+  conn_facility_harbor: () => import('./connectors/facilityHarbor').then((m) => m.connFacilityHarbor),
 };
 
 export const knownRegionIds = (): string[] => Object.keys(REGION_LOADERS);

@@ -81,6 +81,18 @@ export const CONNECTORS: readonly ConnectorDef[] = [
     exitRadius: 0.25,
     exitHeight: 0.2,
   },
+  {
+    // P6-021 (M44, M46): the facility's dock lip along the yard's storm culvert to the harbor's gate. Floor only: the prisoner line walks it.
+    id: 'conn_facility_harbor',
+    name: "the facility's dock lip to the harbor gate",
+    ends: [
+      { region: 'kujo_facility', via: 'loading_dock', spawn: 'from_facility', short: 'short_from_facility', exit: 'to_facility' },
+      { region: 'harbor', via: 'facility_gate', spawn: 'from_harbor', short: 'short_from_harbor', exit: 'to_harbor' },
+    ],
+    // The culvert's floor is 0.44 m wide: any walk down it crosses the circle.
+    exitRadius: 0.3,
+    exitHeight: 0.2,
+  },
 ];
 
 /** The exit zone of the end `end` (a trip toward it hands over inside it): the end's own radius or the connector's. */

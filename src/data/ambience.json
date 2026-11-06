@@ -74,6 +74,28 @@
         { "id": "sfx_amb_thunder_far", "min": 25, "max": 60, "box": [[-20, 40, -60], [40, 60, 60]], "gain": [0.4, 0.7], "radius": 200, "dur": 4.5, "when": { "weather": ["heavy_rain", "storm"] } }
       ]
     },
+    "harbor": {
+      "_note": "P6-021, part 1 only (P6-025 is the sound pass: waves, the ship's horn, chains). Rain on the shed's sheet roof, the storm through the dock door and the yard.",
+      "beds": [
+        { "id": "sfx_amb_rain_on_metal", "pos": [18.0, 5.0, 10.0], "radius": 3, "bed": true, "rain": true, "box": [[6.0, 0.0, 2.0], [30.0, 6.4, 18.0]], "gain": 0.5, "note": "rain on the warehouse's sheet roof" }
+      ],
+      "spots": [
+        { "id": "sfx_amb_harbor_storm", "pos": [24.8, 1.8, 20.5], "radius": 12, "rain": true, "gain": 0.7, "when": { "weather": ["storm"] }, "note": "the storm through the open dock door (one loop per id: the yard waits for P6-025)" }
+      ],
+      "oneShots": []
+    },
+    "conn_facility_harbor": {
+      "_note": "P6-021: the yard's storm culvert: wind in the pipe, drips at the first grate, an echoing drip along it.",
+      "beds": [
+        { "id": "sfx_amb_pipe_wind", "pos": [-1.0, 0.3, 6.5], "radius": 16, "bed": true, "gain": 0.45, "note": "wind in the culvert" }
+      ],
+      "spots": [
+        { "id": "sfx_amb_sewer_drips", "pos": [-1.2, 0.2, 5.0], "radius": 3, "note": "drips under the first grate" }
+      ],
+      "oneShots": [
+        { "id": "sfx_amb_drip_echo", "min": 3.5, "max": 8, "box": [[-3, 0.2, 0.5], [1.5, 0.4, 13]], "gain": [0.3, 0.6], "radius": 6, "dur": 0.7 }
+      ]
+    },
     "conn_sento_drains": {
       "_note": "P5-013: the sento's outflow pipe down to the storm drains: wind in the pipe, drips, the boiler's rumble faint behind the sento end, the drains' water far off ahead.",
       "beds": [

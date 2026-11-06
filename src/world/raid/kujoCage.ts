@@ -45,8 +45,8 @@ function bar(a: THREE.Vector3, b: THREE.Vector3, r: number, hex: number, seg = 6
   return painted(g, hex);
 }
 
-/** The cage mesh (its own geometry and material: dispose both). */
-export function buildKujoCageMesh(): THREE.Mesh {
+/** The cage mesh (its own geometry and material: dispose both). P6-021: `open` drops the door flat in front of the cage (Tetsu's empty cage). */
+export function buildKujoCageMesh(o: { open?: boolean } = {}): THREE.Mesh {
   const C = KUJO_CAGE;
   const hx = C.width / 2;
   const hz = C.length / 2;
@@ -73,10 +73,10 @@ export function buildKujoCageMesh(): THREE.Mesh {
   for (let i = 1; i < nx; i++) {
     const x = -hx + (i * C.width) / nx;
     parts.push(bar(v(x, 0, -hz), v(x, h, -hz), C.wire, COLORS.wire, 4));
-    // The drop door at the front: its own darker bars, shut.
-    parts.push(bar(v(x, 0.004, hz), v(x, h - 0.004, hz), C.wire * 1.2, COLORS.door, 4));
+    // The drop door at the front: its own darker bars, shut (or dropped flat on the cart).
+    parts.push(o.open ? bar(v(x, 0.004, hz), v(x, 0.004, hz + h - 0.004), C.wire * 1.2, COLORS.door, 4) : bar(v(x, 0.004, hz), v(x, h - 0.004, hz), C.wire * 1.2, COLORS.door, 4));
   }
-  for (const y of [h * 0.5]) parts.push(bar(v(-hx, y, hz), v(hx, y, hz), C.wire * 1.2, COLORS.door, 4));
+  for (const y of [h * 0.5]) parts.push(o.open ? bar(v(-hx, 0.004, hz + y), v(hx, 0.004, hz + y), C.wire * 1.2, COLORS.door, 4) : bar(v(-hx, y, hz), v(hx, y, hz), C.wire * 1.2, COLORS.door, 4));
   // The carry handle: two posts and a grip along the roof's middle, and the red tag hanging off it.
   const gripY = h + 0.045;
   for (const sz of [-1, 1]) parts.push(bar(v(0, h, sz * 0.07), v(0, gripY, sz * 0.07), 0.0028, COLORS.handle));

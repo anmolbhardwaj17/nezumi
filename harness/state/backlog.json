@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-06T11:22:33.453Z",
+  "updated": "2026-11-06T11:23:22.990Z",
   "phases": [
     {
       "id": "P0",
@@ -16589,13 +16589,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "From P6-018: AI rats must be wired onto belts: only Haru and loose props ride now; BeltField.at and velocityAt are ready."
       ],
       "created": "2026-11-05T02:38:08.125Z",
-      "order": 190
+      "order": 190,
+      "started": "2026-11-06T11:22:55.523Z"
     },
     {
       "id": "P6-022",
@@ -17576,7 +17577,9 @@
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "The 4 hat icons are delivered and approved; confirm fit in a fresh den_cheese_prizes shot (shop_prize_page) at 32 px on dark too."
+      ],
       "created": "2026-11-05T23:44:45.308Z"
     },
     {
