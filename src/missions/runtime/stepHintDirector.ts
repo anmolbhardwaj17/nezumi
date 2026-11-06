@@ -45,7 +45,8 @@ export class StepHintDirector {
   constructor(private readonly deps: StepHintDeps) {
     this.rule = new StepHintRule(deps.seen);
     this.off = deps.bus.on('mission:event', (e) => {
-      if ((e.data as { source?: string }).source !== 'mission') return;
+      // `data` is optional: Gonzo's brain sends its events with none (P6-058).
+      if ((e.data as { source?: string } | undefined)?.source !== 'mission') return;
       if (e.type === 'start') {
         this.rule.reset();
         this.state = { up: false, why: null, faded: null };

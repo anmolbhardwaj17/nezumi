@@ -223,8 +223,31 @@ describe('P6-002 step hint director', () => {
       }
     };
     const retry = (): void => bus.emit('mission:event', { type: 'retry', data: { source: 'mission' } });
-    return { dir, tick, retry, said, facts, reject: (v: boolean) => (accept = !v) };
+    return { dir, bus, tick, retry, said, facts, reject: (v: boolean) => (accept = !v) };
   };
+
+  // P6-058: Gonzo's brain sends its events with no `data` at all ('gonzo_enters', 'gonzo_charge', `retry_phase1`), and `data` is optional on
+  // the event. The listener read `.source` off it, which threw inside `emit`, out of `startFight` and out of every frame of the fight.
+  it('a mission event with no data neither throws nor counts as anything', () => {
+    const b = build();
+    const bus = b.bus;
+    expect(() => bus.emit('mission:event', { type: 'gonzo_enters' })).not.toThrow();
+    expect(() => bus.emit('mission:event', { type: 'retry' })).not.toThrow();
+    expect(() => bus.emit('mission:event', { type: 'start' })).not.toThrow();
+    // A brain's 'retry' with no source is not the mission's catch: two of them never reach the tip.
+    b.tick(3);
+    expect(b.said).toEqual([]);
+  });
+
+  it('every event Gonzo\'s brain sends with no data reaches the rule without a throw, with its mission source events still read', () => {
+    const b = build();
+    for (const type of ['gonzo_enters', 'gonzo_roar', 'gonzo_charge_tell', 'gonzo_beaten', 'retry_phase1']) expect(() => b.bus.emit('mission:event', { type })).not.toThrow();
+    b.tick(2);
+    b.retry();
+    b.retry();
+    b.tick(3);
+    expect(b.said).toEqual(['Squeak at each nest.']);
+  });
 
   it('says the tip after two catches, once, when a line can start', () => {
     const b = build();
