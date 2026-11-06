@@ -357,6 +357,10 @@ describe('music director: fight and rival chase states (P3-022)', () => {
     expect(missionBed(2, 'gadoshita')).toBe('mus_gadoshita');
     expect(missionBed(2, 'shotengai')).toBe('mus_stealth_ch2');
     expect(missionBed(1, null)).toBe('mus_stealth_ch1');
+    // P6-025: the typhoon's bed holds only in the storm: M42's plain rain at the harbor keeps the chapter's.
+    expect(missionBed(5, 'harbor', false, 'storm')).toBe('mus_ch5_typhoon_chase');
+    expect(missionBed(5, 'harbor', false, 'rain')).toBe(missionBed(5, 'shotengai'));
+    expect(missionBed(5, 'harbor', true, 'storm')).toBe('mus_ch5_sirens');
     // P5-008: the storm drains are the Dobu-kai camp's bed from Chapter 4 on; M20's end there (Chapter 2) keeps the Chapter 2 bed.
     expect(missionBed(4, 'storm_drains')).toBe('mus_stealth_ch4_camp');
     // P5-020: the police station is a heist bed from Chapter 4 (M35); M15's koban in Chapter 2 keeps the chapter's.

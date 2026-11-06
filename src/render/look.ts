@@ -231,6 +231,9 @@ export interface RegionLook {
   envScale?: number;
   /** Hemisphere ground colour (the bounce under every downward face). */
   hemiGround?: number;
+  /** P6-025: the sky dome's colours (the storm over a region with an open sky). */
+  skyTop?: number;
+  skyHorizon?: number;
   /** Fog colour and a factor on its density. */
   fogColor?: number;
   fogScale?: number;
@@ -295,6 +298,8 @@ export function applyRegionLook(look: ResolvedLook, r: RegionLook | undefined): 
   const l = { ...look.lighting };
   if (r.envScale !== undefined) l.envIntensity *= r.envScale;
   if (r.hemiGround !== undefined) l.hemiGround = r.hemiGround;
+  if (r.skyTop !== undefined) l.skyTop = r.skyTop;
+  if (r.skyHorizon !== undefined) l.skyHorizon = r.skyHorizon;
   if (r.fogColor !== undefined) l.fogColor = r.fogColor;
   if (r.fogScale !== undefined) l.fogDensity *= r.fogScale;
   if (r.bloomScale !== undefined) l.bloomIntensity *= r.bloomScale;

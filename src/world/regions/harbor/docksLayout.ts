@@ -172,7 +172,8 @@ const SEED = 'harbor_typhoon';
  * the wall would stop at the first row). Both blow north. The boxes reach over the rope's top at the rail.
  */
 export const DOCK_GUSTS: GustZone[] = [
-  { id: 'dock_lip', min: [22, -0.1, 23.9], max: [DOCK.x1, 6, BOAT.stern + 0.3], dir: WIND, dust: 0, seed: SEED, typhoon: { shelters: DOCK_SHELTERS, debris: { count: 4 } } },
+  // One gust, one howl: the rows' zone plays it (P6-025).
+  { id: 'dock_lip', min: [22, -0.1, 23.9], max: [DOCK.x1, 6, BOAT.stern + 0.3], dir: WIND, dust: 0, seed: SEED, sfx: null, typhoon: { shelters: DOCK_SHELTERS, debris: { count: 4 } } },
   { id: 'dock_rows', min: [DOCK.x0, -0.1, DOCK.z0], max: [DOCK.x1, 6, 23.9], dir: WIND, dust: 0, seed: SEED, typhoon: { shelters: DOCK_SHELTERS, debris: false } },
 ];
 

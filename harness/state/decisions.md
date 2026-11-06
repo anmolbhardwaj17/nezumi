@@ -2374,3 +2374,12 @@ Why: no save version bump, and Tetsu must be present to say his line.
 
 ## 2026-11-06 P6-056 unit tests under load (builder)
 - Decision: wall timeouts 900 s (test and hook), verify's test step 1200 s, per file `vi.setConfig` timeouts removed, workers shrink with the load at the start (12 to 4). Why: in the failed run five route tests that take 4 to 12 s all ended together at about 420 s, past timers of 300 and 400 s, so the machine stalled; none was slow. The CPU watchdog still kills a synchronous hang, a wall timer still fails an async one.
+
+## 2026-11-07 P6-025 harbor look and sound (builder)
+- Decision: a procedural sky dome (`StormSky`) in the region, not a flat backdrop placeholder. Why: `backdrop_harbor_night_storm` is not delivered and its placeholder is one flat colour; the dome reads the storm now, costs 0.3 MB and one draw, and the art can stand on a band in front of it later.
+- Decision: the rain box follows the camera's height only where a region sets `rainRoof.seaY`. Why: the deck and the tops sat over a box of y 0 to 3.2 m and the rain stopped 1 m over the sea; camera height keeps the density the same at any height, with no change to any other region.
+- Decision: the spray and the slam's sound read one pure schedule (`slamAt`), with no ambience one-shot for the slam. Why: a one-shot's position is drawn apart from the burst, so what you hear would not be where you look.
+- Decision: the typhoon's bed is by region and weather (`REGION_WEATHER_BEDS`). Why: `REGION_BEDS` would give M42's plain rain the chase theme, and M46 has no mission file yet to ask for it.
+- Decision: the warehouse's look comes from lamp colours, render fills and bake fills; the floods keep their candela, reach and place. Why: the gem reads them, and STYLE "Render only" holds for a look pass. The walls' sheet and the containers' paints also lost some blue.
+- Decision: flash gains 0.85 on the floods, 1.0 on the outdoor fills, 0.4 on the shed's fills, so no pose steps 0.15. Why: P6-024's gain 5 never ran (`update` passed calm true) and would have blown the docks.
+

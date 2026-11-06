@@ -108,7 +108,7 @@ export interface GustZone {
   seed?: number | string;
   first?: number;
   /** The whistle at the warning's start (positioned at the box centre). */
-  sfx?: SfxId;
+  sfx?: SfxId | null;
   /** The height the dust streaks run over (m; default the box's bottom): the deck or roof the rat stands on. */
   dust?: number;
   /** P6-023: this zone is a typhoon gust zone (`TYPHOON`, shelters, debris). */
@@ -167,7 +167,7 @@ export function gustSchedule(z: GustZone): MaskSchedule {
 export const gustMaskId = (z: GustZone | string): string => `gust_${typeof z === 'string' ? z : z.id}`;
 
 /** The warning's sound: the zone's own, or the rising howl on a typhoon zone. */
-const gustCue = (z: GustZone): SfxId | null => z.sfx ?? (z.typhoon ? 'sfx_gust_warning_howl_rise' : null);
+const gustCue = (z: GustZone): SfxId | null => (z.sfx !== undefined ? z.sfx : z.typhoon ? 'sfx_gust_warning_howl_rise' : null);
 
 /** The gust's scheduled masking zone: a sphere round the box (its half diagonal plus `GUST.maskPad`), 0.5 in the push. */
 export function gustMaskingZone(z: GustZone): RegionMaskingZone {

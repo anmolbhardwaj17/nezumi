@@ -132,6 +132,31 @@
     "amount": 0.05
    }
   },
+  "_harbor": "P6-025: Kurohama Harbor in the typhoon: the washed out storm, cold slate shadows, the sodium floods the warm thing; a clear or plain rain night keeps a little more colour.",
+  "harbor/night/storm": {
+   "saturation": 0.6,
+   "contrast": 1.06,
+   "shadowTint": {
+    "color": "#46545c",
+    "amount": 0.04
+   },
+   "highlightTint": {
+    "color": "#ff9e3d",
+    "amount": 0.06
+   }
+  },
+  "harbor/night/*": {
+   "saturation": 0.72,
+   "contrast": 1.05,
+   "shadowTint": {
+    "color": "#3a5670",
+    "amount": 0.09
+   },
+   "highlightTint": {
+    "color": "#ff9e3d",
+    "amount": 0.05
+   }
+  },
   "back_alley/night/*": {
    "saturation": 0.68,
    "contrast": 1.04,

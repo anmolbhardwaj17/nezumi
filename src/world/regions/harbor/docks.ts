@@ -249,6 +249,9 @@ export function buildDocks(k: DocksKit): Docks {
   col([hs.x0, CRANE.top, hs.z0], [hs.x1, hs.top, hs.z1], 'crane_house', 'metal');
   pbox('paint', C.yellow, [hs.x0, CRANE.top, hs.z0], [hs.x1, hs.top - 0.03, hs.z1]);
   pbox('paint', 0x2c3236, [hs.x0 - 0.03, hs.top - 0.03, hs.z0 - 0.03], [hs.x1 + 0.03, hs.top, hs.z1 + 0.03]);
+  // P6-025: rust runs down the house's wet paint from the roof's seam (a rat's whole view from the base).
+  for (const [z, l, w] of [[23.55, 0.9, 0.05], [23.9, 0.5, 0.03], [24.45, 1.1, 0.06], [24.7, 0.6, 0.04]] as const) pbox('paint', 0x6a4a28, [hs.x0 - 0.002, hs.top - 0.03 - l, z], [hs.x0, hs.top - 0.03, z + w]);
+  for (const [x, l, w] of [[32.9, 0.8, 0.06], [33.6, 1.0, 0.05], [35.0, 0.7, 0.05]] as const) pbox('paint', 0x6a4a28, [x, hs.top - 0.03 - l, hs.z0 - 0.002], [x + w, hs.top - 0.03, hs.z0]);
   pbox('paint', 0x8a6c14, [hs.x0 - 0.004, CRANE.top + 0.1, hs.z0 + 0.2], [hs.x0, hs.top - 0.2, hs.z0 + 0.72]);
   for (let i = 0; i < 6; i++) pbox('paint', C.darkSteel, [hs.x1, CRANE.top + 0.5 + i * 0.12, hs.z0 + 0.3], [hs.x1 + 0.004, CRANE.top + 0.56 + i * 0.12, hs.z1 - 0.3]);
   for (let i = 0; i < 10; i++) pbox('paint', i % 2 ? C.black : 0xd0b030, [hs.x0 + i * 0.37, CRANE.top + 0.02, hs.z1], [hs.x0 + (i + 1) * 0.37, CRANE.top + 0.14, hs.z1 + 0.004]);
@@ -355,9 +358,9 @@ export function buildDocks(k: DocksKit): Docks {
   hullMat.metalness = 0.2;
   hullMat.roughness = 0.5;
   hullMat.side = THREE.DoubleSide;
-  const deckMat = kit.surface({ texture: 'tex_boat_deck_steel_wet', wet: false, tint: 0xd8dcdc });
+  // P6-025: the deck takes the weather like the concrete: its work lamp lies in it (the High SSR, Medium's card).
+  const deckMat = kit.surface({ texture: 'tex_boat_deck_steel_wet', wet: { dryRoughness: 0.46, wetRoughness: 0.34, darken: 0.9, envBoost: 0.7, cover: 0.55 }, tint: 0xd8dcdc });
   deckMat.metalness = 0.2;
-  deckMat.roughness = 0.45;
   const halfBeamAt = (z: number): number => {
     if (z <= BOAT.fore) return BOAT.beam / 2;
     const u = (z - BOAT.fore) / (BOAT.bow - BOAT.fore);
@@ -564,6 +567,8 @@ export function buildDocks(k: DocksKit): Docks {
     const l = k.boatLight;
     boat.add(l, l.target);
     bb('paint', C.darkSteel, [l.position.x - 0.17, l.position.y - 0.1, l.position.z - 0.08], [l.position.x + 0.17, l.position.y + 0.16, l.position.z + 0.06]);
+    // P6-025: its lens, toward the stern and the dock (the mast's work lamp is the boat's key).
+    bb('glow', 0xffe6c8, [l.position.x - 0.14, l.position.y - 0.08, l.position.z - 0.088], [l.position.x + 0.14, l.position.y + 0.14, l.position.z - 0.08]);
   }
 
   // The gangway: its own group on a hinge at the stern; two stringers, cleats, a rope rail.

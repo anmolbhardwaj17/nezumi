@@ -3273,3 +3273,19 @@ Routes, both warehouse_door to kujo_boat: C the container tops (fast, exposed to
 M46 sends `boat:order` and reads `boat:state`. The sea is a kill volume: `player:knockout` with cause `volume`.
 
 Scenarios: `harbor_route_c`, `harbor_route_d`, `harbor_rope`, `harbor_floor_run`. Headless: `harbor.test.ts`.
+
+### Kurohama Harbor look and sound pass: the typhoon night (P6-025)
+
+The harbor's night storm (M44's end, M46): STYLE "Kurohama Harbor (night storm; look and sound P6-025)". Render and sound only: the gem at the 8 poses reads as P6-024 set it. Vertex bake and probes `harbor.night.bin`, `harbor.day.bin` (`bakelight.mjs harbor --time night,day`; budgets `HARBOR_BAKE_BUDGET`, a coarse shell at 2.4 m).
+
+| Module | What it does |
+|---|---|
+| `src/world/regions/harbor/stormFx.ts` | `slamAt`, `slamsIn` (the wave slams' pure schedule: the spray and `sfx_wave_slam_dock` read it), `SeaSpray` (one instanced draw, three bursts), `skyAt`, `StormSky` (a procedural dome of torn cloud, 640 x 128, the flash lifts it). |
+| `src/world/regions/harbor/index.ts` | `HARBOR_LOOK` (storm, rain and clear layers, flash gains), the shed's warm lamps (colour only), `BAKE_FILLS`, the floods' shafts, glare and reflection cards, `DRIPS`, the `gust:phase` listener (chains, a container's door at the start of a push), `region('storm', {pin, slam})`. |
+| `src/render/weather.ts` | `rainRoof.seaY` (`RainFx.setRoof`): `off` is water: the rain falls on to it and the box keeps round the camera's height. Regions without it are unchanged. |
+| `src/render/look.ts` | `RegionLook.skyTop`, `skyHorizon`: a region's sky dome colours. |
+| `src/audio/music.ts` | `REGION_WEATHER_BEDS`: a region's bed in one weather; `MusicInput.weather`. Placeholder stem `mus_ch5_typhoon_chase`. |
+| `src/data/ambience.json` `harbor`, `src/systems/gusts.ts` | The box beds, the swell on `window:gust_dock_rows`, the spots and one-shots; `GustZone.sfx: null` silences one zone's howl (`dock_lip`: one gust, one howl). |
+
+Scenarios `harbor_look` (poses, flash steps, the schedule, the gust's sound), `audio_regions` (four harbor rows, layers and reverb), `harbor_dock_medium_dpr2` (perf).
+

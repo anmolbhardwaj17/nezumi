@@ -6813,6 +6813,19 @@
       ],
       "priority": 2,
       "created": "2026-11-05T18:48:43.366Z"
+    },
+    {
+      "id": "sfx_amb_harbor_waves",
+      "desc": "sea swell slapping and sucking against a concrete quay at night, slow heavy water, close, seamless loop",
+      "prompt": null,
+      "duration_s": 1.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "harbor"
+      ],
+      "priority": 2,
+      "created": "2026-11-06T18:49:05.713Z"
     }
   ]
 }

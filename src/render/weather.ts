@@ -18,6 +18,8 @@ const STREAK_VERT = /* glsl */ `
   uniform float uLean;           // how much of the slant the streak's own line shows
   uniform vec2 uShift;           // keeps a hard slant's columns round the camera (P6-023)
   uniform vec4 uRoof;            // no rain under this box: x0, z0, x1, z1 (P6-024: a shed in an open region)
+  uniform vec4 uSea;             // P6-025: over this box the rain falls on to uSeaFloor.x instead of y 0
+  uniform vec2 uSeaFloor;        // x: the sea's level, y: 1 keeps the fall's box round the camera's height
   uniform float uLen;
   uniform float uWidth;
   varying vec2 vUv;
@@ -28,7 +30,9 @@ const STREAK_VERT = /* glsl */ `
     vec2 xz = (aSeed.xz) * uVolume.xz;
     xz = mod(xz - uCenter.xz + uVolume.xz * 0.5, uVolume.xz) - uVolume.xz * 0.5 + uCenter.xz;
     xz += uWind * (uVolume.y - y) + uShift;
-    vec3 base = vec3(xz.x, y, xz.y);
+    float wy = uSeaFloor.y > 0.5 ? mod(y - uCenter.y + uVolume.y * 0.45, uVolume.y) - uVolume.y * 0.45 + uCenter.y : y;
+    vec3 base = vec3(xz.x, wy, xz.y);
+    float floorY = (xz.x > uSea.x && xz.x < uSea.z && xz.y > uSea.y && xz.y < uSea.w) ? uSeaFloor.x : 0.0;
     if (xz.x > uRoof.x && xz.x < uRoof.z && xz.y > uRoof.y && xz.y < uRoof.w) {
       vUv = uv;
       vFade = 0.0;
@@ -41,7 +45,7 @@ const STREAK_VERT = /* glsl */ `
     vec3 pos = base + dir * (position.y * uLen) + right * (position.x * uWidth);
     vUv = uv;
     float d = distance(base, uCenter);
-    vFade = smoothstep(uVolume.x * 0.5, uVolume.x * 0.15, d) * smoothstep(0.0, 0.15, y) * smoothstep(0.25, 0.9, d);
+    vFade = smoothstep(uVolume.x * 0.5, uVolume.x * 0.15, d) * smoothstep(floorY, floorY + 0.15, wy) * smoothstep(0.25, 0.9, d);
     gl_Position = projectionMatrix * viewMatrix * vec4(pos, 1.0);
   }
 `;
@@ -179,6 +183,8 @@ export class RainFx {
         uLean: { value: 0.5 },
         uShift: { value: new THREE.Vector2(0, 0) },
         uRoof: { value: new THREE.Vector4(0, 0, 0, 0) },
+        uSea: { value: new THREE.Vector4(0, 0, 0, 0) },
+        uSeaFloor: { value: new THREE.Vector2(0, 0) },
         uLen: { value: 0.32 },
         uWidth: { value: 0.0042 },
         uColor: { value: new THREE.Color(0xb9d6ea) },
@@ -273,12 +279,15 @@ export class RainFx {
    * vertex shader; null: rain everywhere (a box of no size, which no drop is ever inside). `off`: no splash rings here (a sea
    * under the floor's height, which draws its own).
    */
-  setRoof(box: readonly [number, number, number, number] | null, off: readonly [number, number, number, number] | null = null): void {
+  setRoof(box: readonly [number, number, number, number] | null, off: readonly [number, number, number, number] | null = null, seaY: number | null = null): void {
     const b = box ?? [0, 0, 0, 0];
     const o = off ?? [0, 0, 0, 0];
     (this.streakMat.uniforms.uRoof?.value as THREE.Vector4).set(b[0], b[1], b[2], b[3]);
     (this.splashMat.uniforms.uRoof?.value as THREE.Vector4).set(b[0], b[1], b[2], b[3]);
     (this.splashMat.uniforms.uOff?.value as THREE.Vector4).set(o[0], o[1], o[2], o[3]);
+    // P6-025: with a sea, `off` is the water: the fall goes on down to it, and the box keeps round the camera's height (the deck, the tops).
+    (this.streakMat.uniforms.uSea?.value as THREE.Vector4).set(o[0], o[1], o[2], o[3]);
+    (this.streakMat.uniforms.uSeaFloor?.value as THREE.Vector2).set(seaY ?? 0, seaY === null ? 0 : 1);
     this.roof = box ? [b[0], b[1], b[2], b[3]] : null;
   }
 

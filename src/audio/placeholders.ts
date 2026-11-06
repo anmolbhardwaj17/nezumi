@@ -24,13 +24,13 @@ export interface PlaceholderLoop {
 /** Keyword rules, first match wins (drips before rain: "roof_drip" is a drip; simmer before hum). */
 const RULES: Array<[RegExp, PlaceholderClass]> = [
   // P2B-018: a train's low swell, dawn birds, a candle's soft crackle.
-  [/rumble/, 'rumble'],
+  [/rumble|engine/, 'rumble'],
   [/bird|chirp/, 'birds'],
   // P5-020: typing is sparse clicks too (the koban's keyboard), until its file comes.
   [/candle|crackle|flame|ember|typing|keyboard/, 'crackle'],
   [/drip/, 'drips'],
   [/simmer|boil|bubbl|gurgl|drain|fryer|sizzl/, 'simmer'],
-  [/(^|_)rain|drizzle|storm|rush|spray|hose|trickle|gutter|splash|stream/, 'rain'],
+  [/(^|_)rain|drizzle|storm|rush|spray|hose|trickle|gutter|splash|stream|waves/, 'rain'],
   [/hum|buzz|fridge|freezer|_ac_|aircon|vending|neon|compressor|fluoresc|grate|transformer|fan/, 'hum'],
   [/crowd|tv|pachinko|chatter|radio|traffic|street|voices|market|station/, 'crowd'],
   [/wind|draught|draft|breeze|room|tone/, 'wind'],

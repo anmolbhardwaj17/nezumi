@@ -479,6 +479,7 @@ export const Sfx_IDS = [
   'sfx_amb_grill_sizzle',
   'sfx_amb_gutter_rain',
   'sfx_amb_harbor_storm',
+  'sfx_amb_harbor_waves',
   'sfx_amb_izakaya_glass_clink',
   'sfx_amb_kitchen_above_hum',
   'sfx_amb_kitchen_clatter_above',

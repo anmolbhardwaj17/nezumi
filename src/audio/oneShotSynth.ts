@@ -33,7 +33,8 @@ export const ONE_SHOT_SECONDS: Record<OneShotClass, number> = {
 /** Keyword rules, first match wins (clatter before clink; a drip anywhere is a drip). */
 const RULES: Array<[RegExp, OneShotClass]> = [
   [/train/, 'train'],
-  [/thunder/, 'thunder'],
+  // P6-025: the far horn and the rope's groan: low rolls until their files come.
+  [/thunder|horn_far|rope_strain/, 'thunder'],
   [/bell/, 'bell'],
   [/mew|meow/, 'mew'],
   [/clatter/, 'clatter'],

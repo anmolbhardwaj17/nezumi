@@ -75,14 +75,23 @@
       ]
     },
     "harbor": {
-      "_note": "P6-021, part 1 only (P6-025 is the sound pass: waves, the ship's horn, chains). Rain on the shed's sheet roof, the storm through the dock door and the yard.",
+      "_note": "P6-021 and P6-025. The typhoon over the docks in two box beds (full on the docks, fading through the door into the shed), the wind's gust swell on the zones' clock, the rain on the shed's sheet roof, the storm through the door, the swell on the quay, the boat's engine and the rain on its deck, the rope's groan, the far horn. The wave slams, the chains and the container's door come from the region (`harbor/index.ts`: the slam's schedule, the gust's start).",
       "beds": [
-        { "id": "sfx_amb_rain_on_metal", "pos": [18.0, 5.0, 10.0], "radius": 3, "bed": true, "rain": true, "box": [[6.0, 0.0, 2.0], [30.0, 6.4, 18.0]], "gain": 0.5, "note": "rain on the warehouse's sheet roof" }
+        { "id": "sfx_amb_rain_on_metal", "pos": [18.0, 5.0, 10.0], "radius": 3, "bed": true, "rain": true, "box": [[6.0, 0.0, 2.0], [30.0, 6.4, 18.0]], "gain": 0.5, "note": "rain on the warehouse's sheet roof" },
+        { "id": "sfx_amb_typhoon_wind_harbor", "pos": [34.0, 3.0, 24.0], "radius": 12, "bed": true, "box": [[14.0, 0.0, 18.0], [56.0, 9.0, 36.0]], "gain": 0.62, "when": { "weather": ["storm"] }, "note": "the typhoon's roar over the docks, thin in the shed" },
+        { "id": "sfx_amb_typhoon_rain_harbor", "pos": [34.0, 3.0, 24.0], "radius": 12, "bed": true, "rain": true, "box": [[14.0, 0.0, 18.0], [56.0, 9.0, 36.0]], "gain": 0.5, "when": { "weather": ["storm"] }, "note": "the rain on the concrete and the water, swelling with the gusts" },
+        { "id": "sfx_amb_rooftop_gust", "pos": [34.0, 3.0, 22.0], "radius": 40, "bed": true, "gain": 0.65, "env": "window:gust_dock_rows", "low": false, "when": { "weather": ["storm"] }, "note": "each gust's swell (the masking zone's envelope): builds through the warning, full in the push" }
       ],
       "spots": [
-        { "id": "sfx_amb_harbor_storm", "pos": [24.8, 1.8, 20.5], "radius": 12, "rain": true, "gain": 0.7, "when": { "weather": ["storm"] }, "note": "the storm through the open dock door (one loop per id: the yard waits for P6-025)" }
+        { "id": "sfx_amb_harbor_storm", "pos": [24.8, 1.8, 20.5], "radius": 12, "rain": true, "gain": 0.7, "note": "the weather through the open dock door, and on the yard in plain rain" },
+        { "id": "sfx_amb_harbor_waves", "pos": [36.0, -0.4, 27.2], "radius": 16, "gain": 0.6, "note": "the swell on the quay, mid dock" },
+        { "id": "sfx_boat_engine_idle_storm", "pos": [44.0, 1.0, 33.0], "radius": 11, "gain": 0.5, "when": { "weather": ["storm"] }, "low": false, "note": "the Kujo boat's engine, kept turning" },
+        { "id": "sfx_boat_deck_rain_wet", "pos": [44.0, 1.8, 30.6], "radius": 6, "rain": true, "gain": 0.5, "when": { "weather": ["storm"] }, "low": false, "note": "the rain on the boat's steel deck" }
       ],
-      "oneShots": []
+      "oneShots": [
+        { "id": "sfx_ship_horn_far_storm", "min": 40, "max": 85, "box": [[60.0, 4.0, 90.0], [100.0, 8.0, 100.0]], "gain": [0.5, 0.75], "radius": 200, "dur": 6, "first": [0.2, 0.6], "when": { "weather": ["storm"] }, "note": "a far ship out in it" },
+        { "id": "sfx_mooring_rope_strain", "min": 11, "max": 24, "box": [[41.0, 1.0, 27.0], [47.0, 1.4, 28.0]], "gain": [0.35, 0.6], "radius": 9, "dur": 3, "when": { "weather": ["storm"] }, "note": "the ropes taking the boat's weight" }
+      ]
     },
     "conn_facility_harbor": {
       "_note": "P6-021: the yard's storm culvert: wind in the pipe, drips at the first grate, an echoing drip along it.",

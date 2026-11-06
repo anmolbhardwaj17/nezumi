@@ -85,7 +85,8 @@ export type StemId =
   | 'mus_boss_gonzo_p1'
   | 'mus_boss_gonzo_p2'
   | 'mus_boss_gonzo_p3'
-  | 'mus_ch5_sirens';
+  | 'mus_ch5_sirens'
+  | 'mus_ch5_typhoon_chase';
 export const STEM_IDS: readonly StemId[] = [
   'mus_title',
   'mus_den_theme',
@@ -114,6 +115,7 @@ export const STEM_IDS: readonly StemId[] = [
   'mus_boss_gonzo_p2',
   'mus_boss_gonzo_p3',
   'mus_ch5_sirens',
+  'mus_ch5_typhoon_chase',
 ];
 /** P3-022: the Chapter 2 stems (region beds, the Chapter 2 stealth bed, the rival chase and fight loops). */
 export const CH2_STEM_IDS: readonly StemId[] = ['mus_stealth_ch2', 'mus_pachinko_floor', 'mus_gadoshita', 'mus_ambush_chase', 'mus_rat_fight'];
@@ -193,6 +195,8 @@ export const STEM_SPECS: Record<StemId, StemSpec> = {
   mus_boss_gonzo_p3: { id: 'mus_boss_gonzo_p3', bpm: 150, beats: 4, bars: 8, peak: dbToGain(-13) },
   // P6-011: the raid's bed (M41), on the 75 bpm grid (a 150 bpm pulse inside it) so tension, chase and fight stack.
   mus_ch5_sirens: { id: 'mus_ch5_sirens', bpm: 75, beats: 4, bars: 8, peak: dbToGain(-15) },
+  // P6-025: the typhoon on the docks (M44's end, M46), on the 75 bpm grid so tension, chase and fight stack.
+  mus_ch5_typhoon_chase: { id: 'mus_ch5_typhoon_chase', bpm: 75, beats: 4, bars: 8, peak: dbToGain(-15) },
 };
 
 export const isStemId = (id: string): id is StemId => (STEM_IDS as readonly string[]).includes(id);
@@ -546,6 +550,20 @@ export function stemNotes(id: StemId, seed: number): Note[] {
       for (let b = 0; b < s.bars; b += 2) {
         add('pad', b * bar, bar, hz(N.D4), 0.26);
         add('pad', b * bar + bar, bar, hz(N.D4 + 1 + (b % 4 === 2 ? 5 : 0)), 0.28);
+      }
+      break;
+    }
+    case 'mus_ch5_typhoon_chase': {
+      // The typhoon: a big slow taiko ensemble, a low roaring brass pad moving D, B flat, C, A a bar each, plucked strings driving in
+      // eighths, a stormy wash of brush on the off beats.
+      const roots = [N.D2, N.Bb1, N.D2 - 2, N.A1];
+      for (let b = 0; b < s.bars; b++) {
+        const root = roots[b % roots.length] as number;
+        for (const [k, a] of [[0, 0.9], [1.5, 0.6], [2, 0.75], [3, 0.5], [3.5, 0.62]] as const) add('taiko', b * bar + k * beat + human(0.004), 0, hz(k === 0 ? root + 12 : N.A1 + 12), a);
+        for (let e = 0; e < 8; e++) add('pluck', b * bar + e * beat * 0.5 + human(0.003), 0, hz(root + 24 + (e % 4 === 3 ? 7 : 0)), e % 2 === 0 ? 0.3 : 0.18, 0.3);
+        add('pad', b * bar, bar, hz(root + 12), 0.34);
+        add('pad', b * bar, bar, hz(root + 19), 0.2);
+        for (let k = 0; k < 4; k++) add('brush', b * bar + (k + 0.5) * beat + human(0.004), 0.06, 0, 0.2);
       }
       break;
     }

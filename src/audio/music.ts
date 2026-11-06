@@ -70,6 +70,7 @@ export const MUSIC_IDS = [
   'mus_boss_gonzo_p2',
   'mus_boss_gonzo_p3',
   'mus_ch5_sirens',
+  'mus_ch5_typhoon_chase',
 ] as const;
 
 /** P5-030: Gonzo's boss loops, one per phase (his brain raises `music:boss` with the phase's loop; `gonzoBossTrack`). */
@@ -273,10 +274,17 @@ export const REGION_CHAPTER_BEDS: Readonly<Record<string, { from: number; id: st
   sento: { from: 4, id: 'mus_truce_tense' },
 };
 
+/** P6-025: a region's bed in one weather: the typhoon over the harbor (M44's end, M46); M42's plain rain keeps the chapter's. */
+export const REGION_WEATHER_BEDS: Readonly<Record<string, { weather: string; id: string }>> = {
+  harbor: { weather: 'storm', id: 'mus_ch5_typhoon_chase' },
+};
+
 /** P3-022: the mission bed: the region's own (REGION_BEDS, REGION_CHAPTER_BEDS) or the chapter's stealth bed. */
-export function missionBed(chapter: number | undefined, region?: string | null, raid = false): string {
+export function missionBed(chapter: number | undefined, region?: string | null, raid = false, weather?: string | null): string {
   // P6-011: a raided region plays the raid's sirens bed (tension, chase and fight still stack on it).
   if (raid) return RAID_BED;
+  const wet = region ? REGION_WEATHER_BEDS[region] : undefined;
+  if (wet && wet.weather === weather) return wet.id;
   const late = region ? REGION_CHAPTER_BEDS[region] : undefined;
   if (late && (chapter ?? 0) >= late.from) return late.id;
   return (region ? REGION_BEDS[region] : undefined) ?? chapterBed(chapter);
@@ -305,6 +313,8 @@ export interface MusicUpdate {
   mission?: string | null;
   /** P6-011: the current region is raided: the raid's bed (`mus_ch5_sirens`) replaces the mission bed. */
   raid?: boolean;
+  /** P6-025: the region's weather (`REGION_WEATHER_BEDS`). */
+  weather?: string | null;
   /** P6-016: a gas chamber near the rat is warning, filling or full (`RegionRuntime.gasNear`): the region's tension layer rises. */
   gas?: boolean;
 }
@@ -615,7 +625,7 @@ export class MusicDirector {
         }
         const mood = this.combatState() ?? nextMood(this.mood, worstRawMood(input.ai ?? []));
         const t = MOOD_TARGETS[mood];
-        const bed = missionBed(input.chapter, input.region, input.raid === true);
+        const bed = missionBed(input.chapter, input.region, input.raid === true, input.weather);
         const fresh = this.track !== bed;
         this.mood = mood;
         this.setLayer('bed', bed, t.bed.gain, fresh ? Math.max(SCENE_FADE_IN, t.bed.sec) : t.bed.sec);

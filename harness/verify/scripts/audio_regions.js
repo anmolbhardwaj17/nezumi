@@ -64,6 +64,8 @@ const SENTO = ['sfx_amb_sento_room_tone', 'sfx_amb_bath_echo_chatter', 'sfx_amb_
 const DRAINS_CLEAR = ['sfx_amb_drains_water', 'sfx_amb_sewer_drips', 'sfx_water_trickle_loop', 'sfx_amb_water_lap_gurgle', 'sfx_amb_rat_chatter_far', 'sfx_water_rush', 'sfx_amb_water_lap_gurgle', 'sfx_amb_sewer_drips', 'sfx_amb_rat_chatter_far', 'sfx_water_trickle_loop', 'sfx_current_rush_loop', 'sfx_current_rush_loop', 'sfx_current_rush_loop',
   // P5-013: the fortress's current channel and its lip hum too.
   'sfx_current_rush_loop', 'sfx_current_rush_loop'];
+// P6-025: the harbor in the typhoon: every source that passes the weather (`ambience.active`; which ones reach the rat is the layers' gain, printed per row).
+const HARBOR_STORM = ['sfx_amb_rain_on_metal', 'sfx_amb_typhoon_wind_harbor', 'sfx_amb_typhoon_rain_harbor', 'sfx_amb_harbor_storm', 'sfx_amb_harbor_waves', 'sfx_boat_engine_idle_storm', 'sfx_boat_deck_rain_wet'];
 // P5-020: the koban (police station) at night in the rain (M35), from the office floor: the tubes' hum (the station's box bed),
 // the typing and the base radio at the desk island, the counter's handheld radios, the ceiling fan and the failing tube over the
 // file aisle, the rain on the two windows and the front door, the street beyond the door, the evidence room's tube, the rain on
@@ -95,9 +97,14 @@ const VARIANTS = [
   { name: 'storm drains night clear', region: 'storm_drains', time: 'night', weather: 'clear', at: 'current_channel', want: DRAINS_CLEAR },
   { name: 'koban night rain', region: 'koban', time: 'night', weather: 'rain', at: 'office_floor', want: KOBAN_RAIN },
   { name: 'kujo_facility night clear', region: 'kujo_facility', time: 'night', weather: 'clear', at: 'cage_room', want: KUJO },
+  // P6-025: the harbor: the typhoon on the docks, thin in the shed, the boat's engine and deck at the stern; M42's plain rain by day.
+  { name: 'harbor night storm docks', region: 'harbor', time: 'night', weather: 'storm', at: 'crane_base', want: HARBOR_STORM },
+  { name: 'harbor night storm shed', region: 'harbor', time: 'night', weather: 'storm', at: 'warehouse_floor', want: HARBOR_STORM, thin: 'sfx_amb_typhoon_rain_harbor' },
+  { name: 'harbor night storm deck', region: 'harbor', time: 'night', weather: 'storm', at: 'kujo_boat', want: HARBOR_STORM },
+  { name: 'harbor day rain', region: 'harbor', time: 'day', weather: 'rain', at: 'warehouse_door', want: ['sfx_amb_rain_on_metal', 'sfx_amb_harbor_storm', 'sfx_amb_harbor_waves'] },
   { name: 'kujo_facility night storm', region: 'kujo_facility', time: 'night', weather: 'storm', at: 'cage_room', want: [...KUJO, 'sfx_amb_rain_on_metal', 'sfx_amb_rain_on_window', 'sfx_amb_rain_on_window', 'sfx_amb_harbor_storm'] },
 ];
-const RAIN = { clear: 0, rain: 0.6, heavy_rain: 1, fog: 0 };
+const RAIN = { clear: 0, rain: 0.6, heavy_rain: 1, storm: 1, fog: 0 };
 const sorted = (xs) => [...xs].sort();
 const IGNORE = new Set(['sfx_amb_train_rumble', 'sfx_train_shake_rattle', 'sfx_amb_rooftop_gust']);
 
@@ -162,6 +169,11 @@ try {
       const spec = l.bed ? null : l;
       const dg = spec ? distGain(l.distance, radiusOf(l, v.region)) : bedGain(l.distance, radiusOf(l, v.region));
       const g = dg * l.level * vol();
+      // P6-025: the typhoon's box bed from inside the shed: outside its box and through the wall, thin on purpose (under the distance gain).
+      if (v.thin === l.id) {
+        if (!(l.gain < g)) return fail(`${v.name}: ${l.id} gain ${l.gain} is not thin in the shed (over ${r3(g)})`);
+        continue;
+      }
       if (Math.abs(l.gain - g) > 0.003 + 0.03 * g) return fail(`${v.name}: ${l.id} gain ${l.gain}, want ${r3(g)} (distance gain ${r3(dg)}, level ${l.level}, volume ${vol()})`);
     }
     // The meter with only ambience: 1.5 s of wall time so the 1 s window holds only this region, sampled for silence.
@@ -171,6 +183,7 @@ try {
     const m2 = D.audio('meter');
     const rms = Math.min(m.rmsDb, m2.rmsDb);
     const rmsHi = Math.max(m.rmsDb, m2.rmsDb);
+    if (v.region === 'harbor') note(`${v.name}: reverb ${st().reverb && st().reverb.space}, layers ${loops.map((l) => `${l.id} ${r2(l.gain)}`).join(', ')}`);
     table.push({ name: v.name, loops: loops.length, rain: a.rain.level, rms: r2(rms), rmsHi: r2(rmsHi), peak: r2(Math.max(m.peakDb, m2.peakDb)), shots: (a.oneShots || []).reduce((n, o) => n + o.plays, 0) });
     note(`${v.name}: ${loops.length} loops, rms ${r2(rms)} .. ${r2(rmsHi)} dBFS, peak ${r2(Math.max(m.peakDb, m2.peakDb))}`);
     if (!(rms >= -45 && rmsHi <= -18)) return fail(`${v.name}: the ambience meter read ${r2(rms)} to ${r2(rmsHi)} dBFS (want -45 to -18)`);
@@ -309,6 +322,6 @@ try {
 function radiusOf(l, region) {
   const RADII = { sfx_amb_rain_on_window: 6, sfx_amb_rain_glass_roof: 30, sfx_roof_drip_puddle: 3, sfx_amb_alley_rain: 25, sfx_amb_gutter_rain: 5, sfx_amb_rain_on_metal: 4 };
   // P3-027: rain loops whose radius differs in a region (src/data/ambience.json).
-  const BY_REGION = { kujo_facility: { sfx_amb_rain_on_metal: 3, sfx_amb_rain_on_window: 10, sfx_amb_harbor_storm: 12 }, gadoshita: { sfx_amb_rain_on_deck: 30, sfx_amb_rain_on_metal: 9 }, rooftops: { sfx_amb_rooftop_rain: 40, sfx_amb_rain_on_tin: 6, sfx_amb_rain_on_metal: 8 }, inari_shrine: { sfx_amb_rain_on_leaves: 30 }, koban: { sfx_amb_rain_on_tin: 4 } };
+  const BY_REGION = { harbor: { sfx_amb_rain_on_metal: 3, sfx_amb_harbor_storm: 12, sfx_amb_typhoon_rain_harbor: 12, sfx_boat_deck_rain_wet: 6 }, kujo_facility: { sfx_amb_rain_on_metal: 3, sfx_amb_rain_on_window: 10, sfx_amb_harbor_storm: 12 }, gadoshita: { sfx_amb_rain_on_deck: 30, sfx_amb_rain_on_metal: 9 }, rooftops: { sfx_amb_rooftop_rain: 40, sfx_amb_rain_on_tin: 6, sfx_amb_rain_on_metal: 8 }, inari_shrine: { sfx_amb_rain_on_leaves: 30 }, koban: { sfx_amb_rain_on_tin: 4 } };
   return BY_REGION[region]?.[l.id] ?? RADII[l.id] ?? 1;
 }

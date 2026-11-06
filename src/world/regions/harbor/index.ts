@@ -6,7 +6,15 @@ import { boxFromBounds, type ColliderDesc } from '../../../physics/colliders';
 import type { Surface } from '../../../systems/noise';
 import type { Practical } from '../../../render/materials';
 import type { RegionLook } from '../../../render/look';
+import type { BakeLookTweak } from '../../../render/bake';
+import { addBakeFill, type BakeFill } from '../../../render/bakeData';
 import { createPuddleSet, type PuddleSpot } from '../../../render/puddle';
+import { lightMotionCalm } from '../../../render/lightMotion';
+import { atmosphereClock } from '../../../render/atmosphere';
+import type { LightVolume } from '../../../render/volumes';
+import type { GlareSource } from '../../../render/glare';
+import type { ReflectionCardSpec } from '../../../render/reflectionCards';
+import type { DripEmitter } from '../../../render/drips';
 import { DecalBatch, type DecalPlacement } from '../../prefabs/decals';
 import { PropBatch } from '../../prefabs/batch';
 import { PropKit } from '../../prefabs/propKit';
@@ -18,6 +26,7 @@ import type { Placement } from '../../prefabs/placement';
 import { buildKujoCageMesh } from '../../raid/kujoCage';
 import { DrainStorm } from '../storm_drains/storm';
 import { buildDocks } from './docks';
+import { SeaSpray, StormSky, slamsIn } from './stormFx';
 import { BOAT, DOCK, DOCK_GUSTS, DOCK_HIDE_SPOTS, DOCK_STACKS, SEA_KILL } from './docksLayout';
 import {
   BALE_HI,
@@ -62,9 +71,11 @@ const ID = 'harbor';
  * steel top with a gap), the forklift's lift cylinder and the sprinkler riser (poles), the human floor (navmesh); on the docks the
  * container tops, the crane's ladder and cable, two mooring ropes, the typhoon's zones and shelters, the sea (a knock out), the boat.
  *
- * Look: a simple rig on purpose (P6-025 is the look pass): floodlights that are practicals the gem reads, no bake, no grade entry. An open
- * region: the render system's rain falls outside, `rainRoof` keeps it out of the warehouse, and `DrainStorm` puts the storm's lightning
- * in the skylights and on the lamps (`ownLightning`).
+ * Look (P6-025): the typhoon night. Floodlights on poles and the boat's work lamp are the key, sodium on the docks and warm lamps in the shed;
+ * the vertex bake and probes (`bakelight.mjs harbor --time night,day`), the washed out storm grade, a low torn sky (`stormFx.ts`), wet
+ * concrete and deck with the lamps' reflection cards, shafts in the rain. An open region: the render system's rain falls outside, `rainRoof`
+ * keeps it out of the warehouse and lets it fall on to the sea, and `DrainStorm` puts the storm's lightning in the skylights, the sky and the
+ * lamps (`ownLightning`). Sound: `ambience.json`, the slam's schedule here, the gust's chains.
  */
 export const HARBOR_LOOK = {
   ambient: 0.8,
@@ -77,11 +88,54 @@ export const HARBOR_LOOK = {
     vignette: 0.4,
     fillReach: 2.4,
     wetness: 0.35,
+    // The typhoon: a low slate sky over the rig's blue, the fog thinned so the dock's far lamps read the way on.
+    weathers: { storm: { skyTop: 0x0a0d10, skyHorizon: 0x1c2327, fogColor: 0x171d21, fogScale: 0.5, wetness: 0.95, envScale: 1.1 }, rain: { wetness: 0.8, skyTop: 0x0c1116, skyHorizon: 0x262e34 }, clear: { skyTop: 0x0c1218, skyHorizon: 0x2c363e } },
   } satisfies RegionLook,
   /** Skylight panes: the night sky through wired glass, a dull white by day; the storm's flash lifts them. */
   sky: { color: 0x0c1420, night: 0x34506e, day: 0xc8d4dc, nightBase: 0.55, dayBase: 1.4 },
-  flash: { sky: 7, door: 5 },
+  /** The flash's gains (P5-030 method, render only): the shed's panes, the floods, the render fills, the sky dome (each held under 0.15 display luma). */
+  flash: { sky: 7, door: 0.85, fill: 1.0, shedFill: 0.4, dome: 2.2 },
+  /** The shed's render fills over their old strength (they carry the shed's warm walls where the bake has no target: the parts). */
+  shedFill: 1.7,
+  /** The bake's look at night (the day bake is AO only). */
+  bake: { night: { bounceGain: 14, bouncePow: 1.3, aoPow: 1.6 } } as Partial<Record<string, BakeLookTweak>>,
 } as const;
+
+/** P6-025: the bake's triangle budget per part (the 60 x 40 m shell stays coarse; `tessOf` in the build). */
+export const HARBOR_BAKE_BUDGET = { floor: 1300, walls: 1100, ceiling: 120, props: 900 } as const;
+
+/** P6-025: the lamps' shafts in the rain (render only, Medium and High). */
+const HARBOR_VOLUME = { shape: 'cone', length: 4.6, radius: [0.14, 1.5], strength: 0.12, fade: [0.03, 0.25], noise: { scale: 1.1, scroll: [0.0, -0.3, 0.5], amount: 0.55 }, motes: 0 } satisfies Omit<LightVolume, 'id' | 'from' | 'dir' | 'color'>;
+/** P6-025 glare (render only): the floods a rat height camera looks up into. */
+const HARBOR_GLARE = { kind: 'point', strength: 0.32, spread: [0.7, 0.05], side: 0.25, clear: 0.4, size: 0.1, near: 6 } as const satisfies Omit<GlareSource, 'id' | 'at' | 'color'>;
+/** Which floods draw a shaft and a glare, and mirror in the wet concrete (the outdoor ones). */
+const STORM_FLOODS = ['apron', 'crane', 'dock_e', 'boat', 'yard'] as const;
+/** P6-025: the warm lamps of the shed against the blue storm through the door: the floods' colours inside (colour only: the gem reads the rest). */
+const SHED_LAMP = 0xffd9ae;
+/** Render only fills in the shed, warmer than the night outside. */
+const SHED_FILL = 0xe8c49c;
+
+/** Where a gust's chains and doors sound from: the rows, the west stack, the east wall. */
+const GUST_RATTLE: ReadonlyArray<Vec3Tuple> = [[33.0, 2.0, 22.1], [17.0, 2.4, 22.0], [53.4, 2.2, 23.0], [46.0, 1.4, 19.5]];
+
+const DRIPS: DripEmitter[] = [
+  { id: 'harbor_door_lintel', pos: [(DOCK_DOOR.x0 + DOCK_DOOR.x1) / 2, DOCK_DOOR.h, WH.z1 + 0.3], height: DOCK_DOOR.h, rate: 9, weather: 'wet', heavy: 1.6, lanes: 3, spread: 1.5 },
+  { id: 'harbor_leak_a', pos: [16.4, WH.H - 0.02, 11.2], height: WH.H - 0.02, rate: 1.6, weather: 'wet', heavy: 1.8, lanes: 2, spread: 0.3 },
+  { id: 'harbor_leak_b', pos: [24.4, WH.H - 0.02, 15.4], height: WH.H - 0.02, rate: 1.4, weather: 'wet', heavy: 1.8, lanes: 2, spread: 0.4 },
+];
+
+/** P6-025 bake fills (bake only: no gem, no probes, no GPU cost): the lamps' bounce on the shed's sheet, the eaves and the container walls. */
+const BAKE_FILLS: ReadonlyArray<readonly [V3, BakeFill]> = [
+  [[12, 4.2, 4.0], { color: SHED_LAMP, intensity: 3.2, distance: 8, decay: 1.4 }],
+  [[24, 4.2, 4.0], { color: SHED_LAMP, intensity: 3.2, distance: 8, decay: 1.4 }],
+  [[12, 4.2, 15.0], { color: SHED_LAMP, intensity: 3.2, distance: 8, decay: 1.4 }],
+  [[24, 4.2, 15.0], { color: SHED_LAMP, intensity: 3.2, distance: 8, decay: 1.4 }],
+  [[18, 1.2, 10.0], { color: SHED_LAMP, intensity: 2.4, distance: 9, decay: 1.4 }],
+  // The apron under the door's sodium, the lee of the rows, the crane's flood on row 1's north face, the east flood on the ballast.
+  [[26.5, 2.2, 21.2], { color: 0xffb060, intensity: 4.2, distance: 8, decay: 1.4 }],
+  [[33.0, 1.6, 22.6], { color: 0xc8d8e4, intensity: 3.0, distance: 7, decay: 1.4 }],
+  [[44.5, 1.6, 23.2], { color: 0xffb060, intensity: 3.6, distance: 8, decay: 1.4 }],
+];
 
 /** Colours (vertex tints). */
 const C = { yellow: 0xc89a1c, black: 0x24282a, steel: 0x6c747a, darkSteel: 0x3e454a, red: 0x8a2a20, strap: 0xc4bca0, frame: 0x59626a, trolley: 0x7c848a } as const;
@@ -213,20 +267,21 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   const { x0: X0, x1: X1, z0: Z0, z1: Z1, H, T, plinth } = WH;
 
   // ---- Materials (the art of B-ch5-typhoon where a surface is its subject).
-  const dockFloor = kit.surface({ texture: 'tex_loading_dock_concrete', wet: { dryRoughness: 0.55, wetRoughness: 0.4, darken: 0.92, envBoost: 0.5, cover: 0.5 }, tint: 0xd8dcd8 });
+  // P6-025: the shed's floor stays nearly dry in the storm: only the leaks' puddles shine (a wet floor drew the rail floods as long pale bars).
+  const dockFloor = kit.surface({ texture: 'tex_loading_dock_concrete', wet: { dryRoughness: 0.6, wetRoughness: 0.52, darken: 0.97, envBoost: 0.3, cover: 0.3 }, tint: 0xd8dcd8 });
   // The importer's seamless blend doubles the concrete's stains: a 2.4 m repeat shows it as a grid of oil marks, 1.1 m keeps them grit.
   dockFloor.userData['tileMeters'] = 1.1;
   const yardFloor = kit.surface({ texture: 'tex_loading_dock_concrete', wet: { dryRoughness: rainy ? 0.32 : 0.6, wetRoughness: 0.24, darken: 0.85, envBoost: 0.9, cover: 0.7 }, tint: 0xc0c6c8 });
   yardFloor.userData['tileMeters'] = 1.1;
   const palletMat = kit.surface({ texture: 'tex_wooden_pallet', wet: false, tint: 0xe8dcc8 });
   const tarpMat = kit.surface({ texture: 'tex_tarp_black_wet', wet: false, tint: 0xc8d0d8 });
-  const sheet = kit.surface({ texture: 'tex_corrugated_metal', wet: false, tint: 0xb4bec6 });
+  const sheet = kit.surface({ texture: 'tex_corrugated_metal', wet: false, tint: 0xd0c8ba });
   // Less metal than the table: the interior env leaves bare steel near black where no lamp reaches.
   sheet.metalness = 0.15;
   sheet.roughness = 0.7;
   const plinthMat = kit.surface({ texture: 'tex_concrete_wet', wet: false, tint: 0x9aa09e });
   const roofMat = kit.surface({ color: 0x3e464c, roughness: 0.8 });
-  const containerMats = [0xb04a3a, 0x3a789e, 0x5a9a80].map((tint) => {
+  const containerMats = [0xa8523e, 0x4e7288, 0x5e8c7a].map((tint) => {
     const m = kit.surface({ texture: 'tex_container_steel', wet: false, tint });
     m.metalness = 0.15;
     m.roughness = 0.6;
@@ -514,16 +569,30 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   pb.torus('metal', C.steel, 0.05, 0.007, { at: [RISER.x + 0.1, 0.74, RISER.z], rot: [0, HALF_PI, 0] }, 5, 12);
 
   const floodLights: THREE.SpotLight[] = [];
+  const volumes: LightVolume[] = [];
+  const glare: GlareSource[] = [];
+  const reflectionCards: ReflectionCardSpec[] = [];
   for (const f of FLOODS) {
     const onBoat = f.id === 'boat';
-    const l = new THREE.SpotLight(f.color, f.cd, f.dist, f.id === 'yard' ? 0.95 : 0.85, 0.75, 1.25);
+    const indoors = f.at[0] > X0 && f.at[0] < X1 && f.at[2] > Z0 && f.at[2] < Z1;
+    const color = indoors && !day ? SHED_LAMP : f.color;
+    const l = new THREE.SpotLight(color, f.cd, f.dist, f.id === 'yard' ? 0.95 : 0.85, 0.75, 1.25);
     l.name = `flood_${f.id}`;
     l.position.set(...f.at);
     l.target.position.set(...f.aim);
     l.castShadow = false;
     root.add(l, l.target);
-    practicals.push({ light: l, lightBase: f.cd, minOn: 1 });
+    const practical: Practical = { light: l, lightBase: f.cd, minOn: 1 };
+    practicals.push(practical);
     floodLights.push(l);
+    if (!day && (STORM_FLOODS as readonly string[]).includes(f.id)) {
+      const axis = new THREE.Vector3(f.aim[0] - f.at[0], f.aim[1] - f.at[1], f.aim[2] - f.at[2]).normalize();
+      const dir: Vec3Tuple = [axis.x, axis.y, axis.z];
+      // Rain in the beam: a storm's shaft. The boat's rides on the boat (it never leaves while it is seen from here: the shaft fades with it).
+      if (rainy) volumes.push({ ...HARBOR_VOLUME, id: `harbor_vol_${f.id}`, from: [...f.at], dir, color: f.color, light: l, lightBase: f.cd });
+      glare.push({ ...HARBOR_GLARE, id: `harbor_glare_${f.id}`, at: [...f.at], axis: dir, color: f.color, light: l, lightBase: f.cd });
+      if (rainy) reflectionCards.push({ center: [...f.at], half: [0.16, 0.12, 0.1], color: f.color, intensity: 3.2, practical });
+    }
     if (onBoat) continue; // The boat draws its own lamp (it moves with it).
     // The lamp: a dark housing tipped toward its aim, a bright lens, a yoke to what carries it.
     const d = new THREE.Vector3(f.aim[0] - f.at[0], f.aim[1] - f.at[1], f.aim[2] - f.at[2]).normalize();
@@ -548,13 +617,18 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     root.add(f);
   }
   // By day the sky does this job: the open yard and apron get the most of it.
+  const stormFills: THREE.PointLight[] = [];
   for (const [x, y, z, cd, dist] of FILLS) {
     const outdoors = x < X0 || z > Z1;
-    const f = new THREE.PointLight(day ? 0xe0e8ee : 0xb4c4d2, cd * (day ? (outdoors ? 2.6 : 1.8) : 1), day ? dist * 1.4 : dist, 1.1);
+    const color = day ? 0xe0e8ee : outdoors ? (z > 26 ? 0xffe0bc : x > 40 || x < 30 ? 0xffd0a4 : 0xc4d2dc) : SHED_FILL;
+    const f = new THREE.PointLight(color, cd * (day ? (outdoors ? 2.6 : 1.8) : outdoors ? 1 : HARBOR_LOOK.shedFill), day ? dist * 1.4 : dist, 1.1);
     f.position.set(x, y, z);
     f.userData['noLight'] = true;
     root.add(f);
+    stormFills.push(f);
   }
+  // P6-025: bake only spills; the region's darkest corners read from them (no GPU cost).
+  for (const [pos, fill] of BAKE_FILLS) addBakeFill(root, pos, fill, 'harbor_bake_fill');
 
   await ctx.slice?.();
 
@@ -760,6 +834,22 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   // ---- Merge the statics, the parts per prop material.
   const merged = mergeStaticMeshes(root, statics, 'harbor_static');
   geosOwn.push(...merged.geos);
+  // P6-025 bake density (m between base bake vertices) and each surface's share of the bake's triangles.
+  const tessOf = new Map<THREE.Material, number>([[dockFloor, 2.4], [yardFloor, 2.4], [sheet, 2.4], [plinthMat, 2.4], [roofMat, 8], [tarpMat, 1.6], [palletMat, 1.6], ...containerMats.map((m): [THREE.Material, number] => [m, 2.4])]);
+  const groupOf = new Map<THREE.Material, keyof typeof HARBOR_BAKE_BUDGET>([[dockFloor, 'floor'], [yardFloor, 'floor'], [sheet, 'walls'], [plinthMat, 'walls'], [roofMat, 'ceiling'], ...containerMats.map((m): [THREE.Material, 'walls'] => [m, 'walls'])]);
+  let nStatic = 0;
+  for (const m of [...merged.meshes, ...statics.filter((x) => x.parent === root)]) {
+    if (m.userData['bake'] !== 'target') continue;
+    const mat = m.material as THREE.Material;
+    const t = tessOf.get(mat);
+    if (t) m.userData['bakeTess'] = t;
+    const group = groupOf.get(mat) ?? 'props';
+    m.userData['bakeBudget'] = { group, max: HARBOR_BAKE_BUDGET[group] };
+    // Named for the bake's per mesh A/B (`region('bake', {op: 'swap', match})`).
+    m.name = `harbor_static_${group}_${nStatic++}`;
+    // Only the outdoor floods mirror (their cards are listed): at a storm's wetness the shed's lenses lay long pale bars on its floor.
+    if (mat === lensMat || mat === skyPane) m.userData['reflectCard'] = false;
+  }
   const partGeos: THREE.BufferGeometry[] = [];
   for (const [b, y, tag] of [[pb, 0, 'f'], [pbHigh, HIGH_Y, 'h']] as const) {
     for (const [mat, geo] of b.build()) {
@@ -779,7 +869,10 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   const rain = rainy
     ? new DrainStorm(root, {
         columns: [],
-        lights: floodLights.filter((l) => ['flood_yard', 'flood_apron', 'flood_crane', 'flood_dock_e'].includes(l.name)).map((light) => ({ light, gain: HARBOR_LOOK.flash.door, practical: true })),
+        lights: [
+          ...floodLights.filter((l) => ['flood_yard', 'flood_apron', 'flood_crane', 'flood_dock_e', 'flood_boat'].includes(l.name)).map((light) => ({ light, gain: HARBOR_LOOK.flash.door, practical: true })),
+          ...stormFills.map((light) => ({ light, gain: light.position.x < X0 || light.position.z > Z1 ? HARBOR_LOOK.flash.fill : HARBOR_LOOK.flash.shedFill })),
+        ],
         sky: { material: skyPane, base: day ? HARBOR_LOOK.sky.dayBase : HARBOR_LOOK.sky.nightBase, gain: HARBOR_LOOK.flash.sky },
         thunder: 'sfx_amb_thunder_far',
         rumbleAt: () => [34, 3, 26],
@@ -791,6 +884,11 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   // Plain rain has no lightning.
   if (rain && !stormy) rain.pin(0);
   const camPos = new THREE.Vector3();
+  // P6-025: the night storm's sky and the sea's slams.
+  const night = variant.time !== 'day';
+  const stormSky = stormy && night ? new StormSky(root, HARBOR_LOOK.flash.dome) : null;
+  const spray = stormy ? new SeaSpray(root) : null;
+  let lastSlam: number | null = null;
 
   const anchors: BuiltRegion['anchors'] = {};
   for (const [name, a] of Object.entries(HARBOR_ANCHORS)) anchors[name] = { pos: new THREE.Vector3(...a.pos), yaw: a.yaw, ...(a.pitch !== undefined ? { pitch: a.pitch } : {}) };
@@ -826,9 +924,15 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     foleySpots,
     shadow: { center: new THREE.Vector3(18, 0, 10), halfSize: 16, follow: true },
     groundY: 0,
-    rainRoof: { box: [X0 - T, Z0 - T, X1 + T, Z1 + T], off: [-30, DOCK.lip, 110, 120] },
+    rainRoof: { box: [X0 - T, Z0 - T, X1 + T, Z1 + T], off: [-30, DOCK.lip, 110, 120], seaY: DOCK.seaY },
     ownLightning: true,
     wetFloor: rainy,
+    ...(HARBOR_LOOK.bake[variant.time] ? { bakeLook: HARBOR_LOOK.bake[variant.time] } : {}),
+    reflectionCards,
+    volumes,
+    glare,
+    // The roll door's lintel running over, the shed's leaks over the puddles they made.
+    drips: DRIPS,
     env: 'interior',
     exposureBoost: HARBOR_LOOK.exposureBoost,
     ambientScale: HARBOR_LOOK.ambient,
@@ -841,11 +945,32 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
       physApi = a;
       docks.onPhysics(a);
       a.bus.on('boat:order', (e) => docks.order(e.op));
+      // P6-025: each gust shakes the loose steel: chains on the stacks, a container's door now and then (a gust is one gust: the rows' zone).
+      a.bus.on('gust:phase', (e) => {
+        if (e.zone !== 'dock_rows' || e.to !== 'gust') return;
+        const n = Math.round(e.start * 10);
+        a.bus.emit('sfx:play', { id: 'sfx_chain_clank_gust', pos: GUST_RATTLE[n % GUST_RATTLE.length] as Vec3Tuple, gain: 0.8 });
+        if (n % 3 === 0) a.bus.emit('sfx:play', { id: 'sfx_container_bang_gust', pos: GUST_RATTLE[(n + 2) % GUST_RATTLE.length] as Vec3Tuple, gain: 0.7 });
+      });
     },
     stepActors: (dt) => docks.step(dt),
     carryRat: (feet) => docks.carry(feet),
     update: (t, _dt, _look, camera) => {
-      rain?.update(t, camera ? camPos.copy(camera.position) : null, true, t);
+      const cam = camera ? camPos.copy(camera.position) : null;
+      rain?.update(t, cam, !stormy || (lightMotionCalm.force ?? lightMotionCalm.on), atmosphereClock.hold ?? t);
+      const flash = rain?.flashLevel ?? 0;
+      stormSky?.update(cam, flash);
+      if (spray) {
+        // Over a jump (a load, a seek) nothing breaks; a held clock holds the burst.
+        if (lastSlam !== null && t > lastSlam && t - lastSlam < 1) {
+          for (const s of slamsIn(lastSlam, t)) {
+            spray.slam(s, t - s.t);
+            physApi?.bus.emit('sfx:play', { id: 'sfx_wave_slam_dock', pos: [s.x, -0.4, DOCK.lip + 0.2], gain: 0.55 + 0.4 * s.strength });
+          }
+        }
+        lastSlam = t;
+        spray.update(t, flash);
+      }
       docks.update(t);
     },
     debugCommand: (cmd, args) => {
@@ -856,6 +981,15 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
         return { ...docks.info(), deck: BOAT.deck, stern: BOAT.stern, lip: DOCK.lip };
       }
       if (cmd === 'harborInfo') return { id: ID, routes: ROUTES, colliders: colliders.length, smalls: smalls.length, lights: FLOODS.length };
+      // P6-025: the storm (`{pin: 0..1 | null}` holds the lightning at a level; the read: level, flashes, thunder, lights), the spray's bursts.
+      if (cmd === 'storm') {
+        if (!rain || !stormy) return { on: false };
+        const a = (args ?? {}) as Record<string, unknown>;
+        if ('pin' in a) rain.pin(typeof a['pin'] === 'number' ? a['pin'] : null);
+        // `{slam: x}` breaks a wave on the lip now at x (a still of a burst).
+        if (typeof a['slam'] === 'number') spray?.slam({ n: -1, t: lastSlam ?? 0, x: a['slam'], strength: 1 }, 0);
+        return { on: true, ...rain.info(), spray: spray?.info() ?? null };
+      }
       return undefined;
     },
     dispose: () => {
@@ -866,6 +1000,8 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
       (cage.material as THREE.Material).dispose();
       fenceAlpha.dispose();
       rain?.dispose();
+      stormSky?.dispose();
+      spray?.dispose();
       docks.dispose();
       propKit.dispose();
       decalsBuilt.dispose();

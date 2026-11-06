@@ -60,7 +60,8 @@ const worstWhile = async (what, fn) => {
 try {
   await S.until('a running AudioContext', () => st().context.created && st().context.state === 'running', 10, { paused: true, wallMs: 15000 });
   await S.until('the title playing its stem', () => mus().scene === 'title' && bed() && bed().playing, 10, { paused: true, wallMs: 15000 });
-  for (const k of ['sfx', 'ambience', 'voice']) set(k, 0);
+  // P6-025: the chatter too (P6-001 gave it its own volume): M02's first lines read about -64 dBFS at music 0.
+  for (const k of ['sfx', 'ambience', 'voice', 'chatter']) set(k, 0);
   set('music', 0.6);
   D.audio('musicCpu', { reset: true });
   if (typeof D.clock().frame !== 'number') note('debug.clock() has no frame counter: frames are sampled from the last 120 only');
@@ -145,7 +146,7 @@ try {
     }
     if (w.over.length > 0) note(`${what}: ${w.over.length} frames over 100 ms outside the music (${w.over.map((f) => `${r2(f.ms)} ms, render ${r2(f.render ?? 0)}, audio ${r2(f.audio ?? 0)}`).join('; ')})`);
   }
-  for (const k of ['sfx', 'ambience', 'voice']) set(k, k === 'sfx' ? 0.9 : k === 'ambience' ? 0.7 : 1);
+  for (const k of ['sfx', 'ambience', 'voice', 'chatter']) set(k, k === 'sfx' ? 0.9 : k === 'ambience' || k === 'chatter' ? 0.7 : 1);
   return { ok: true, log };
 } catch (e) {
   return fail(String(e && e.message ? e.message : e));
