@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-06T18:37:37.233Z",
+  "updated": "2026-11-06T19:06:35.456Z",
   "phases": [
     {
       "id": "P0",
@@ -17661,14 +17661,17 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 2,
       "notes": [
         "attempt 1 failed: m44_framing FLAKY, 2/3 in the verifier's flakecheck: at m44_belt prisoner_7 0.099 m and prisoner_6 0.042 m from the lens (jump, follow) at 17.20,0.46,9.56 to 9.71. CAMERA.lensRat r 0.18 max 0.2 does not cover two hopping rats at once or a limited room clamp. Everything else passed: exemption gone, stand pole 5 passes, negatives, M02 M23 M18 M44 M43, connector, 4729 tests.",
         "Attempt 2, keep it simple: fix on top of the commit, no new scoring. Prefer the simplest reliable fix at the belt, such as hiding or fading a line rat that comes within about 0.15 m of the lens (a common game rule) over more rig logic, if a rat in the lens is the only issue. Optional: blend the poleSwing cut over 3 to 4 frames (68 degree one frame cut). Then m44_framing --runs 5 --load 2, 5/5. Do it after P6-024: the builder is in the main checkout."
       ],
       "created": "2026-11-06T14:59:15.098Z",
-      "started": "2026-11-06T17:45:11.798Z"
+      "started": "2026-11-06T17:45:11.798Z",
+      "done": "2026-11-06T19:06:35.260Z",
+      "summary": "Pole swing judges the real arm with one clean cut when blocked, culvert spawn 0.95 m in, exemption gone, line rats hide under 0.16 m from the lens, lensRat removed. Attempt 1 passed pole checks and read the close capture; attempt 2 verifier PASS on 1942e091: m44_framing, prisoner_lens_hide, m44_stand_pole 5/5, 1044 samples, hugs empty, negatives fail, M44 M02 M23 ok, 4737 tests, quick FRESH 0 console errors. Pole capture not re-read in attempt 2.",
+      "commit": "1274936d"
     },
     {
       "id": "P6-055",
@@ -17684,11 +17687,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-06T17:38:43.005Z",
-      "started": "2026-11-06T17:45:11.840Z"
+      "started": "2026-11-06T17:45:11.840Z",
+      "done": "2026-11-06T19:06:35.325Z",
+      "summary": "Cause: the bot hopped the crate top inside cam_cages_e's sweep. The bot now waits for the sweep, route code only. Verifier PASS on 1942e091: M43 5/5 detections 0 under load, builder 10/10. Residual: 1 run in 5 reached investigating without a detection, follow-up added.",
+      "commit": "1274936d"
     },
     {
       "id": "P6-056",
@@ -17704,11 +17710,32 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-06T17:45:11.753Z",
-      "started": "2026-11-06T17:45:33.491Z"
+      "started": "2026-11-06T17:45:33.491Z",
+      "done": "2026-11-06T19:06:35.391Z",
+      "summary": "Test workers shrink with load, 12 to at least 4, timeouts 900 s, verify step 1200 s and says when stopped, per file timeouts removed. Original stall not reproduced, cause inferred as a machine stall. Verifier PASS on 1942e091: watchdog tests pass, npm test 4737 in 122 s at load 9, negative runs still fail verify.",
+      "commit": "1274936d"
+    },
+    {
+      "id": "P6-057",
+      "phase": "P6",
+      "title": "M43 bot: the crate hop retry also waits for the camera sweep",
+      "desc": "Follow-up to P6-055. 1 run in 5 (and 1 in 10 for the builder) still reaches cam_cages_e investigating at about 150 s, with 0 detections, likely a hop retry at the crate. Make the retry wait on CRATE_CLEAR too, in m43Routes.ts only.",
+      "accept": [
+        "flakecheck M43 --runs 10 --load 2: 10/10, no camera reaches investigating, aiLog quoted",
+        "verify --quick passes with zero console errors"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-06T19:06:35.456Z"
     }
   ]
 }
