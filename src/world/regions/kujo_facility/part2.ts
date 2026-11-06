@@ -465,8 +465,11 @@ export function buildPart2(K: KujoKit): Part2 {
   pbox('o', 'metal', 0x4a5258, [STAND_POLE.x - 0.16, 0, STAND_POLE.z - 0.16], [STAND_POLE.x + 0.16, 0.012, STAND_POLE.z + 0.16]);
   // P6-017's rule for a pole: thinner than it is drawn, the rat comes off its foot beside it.
   cylCol([STAND_POLE.x, 0, STAND_POLE.z], [STAND_POLE.x, STAND_POLE.top, STAND_POLE.z], 0.006, 'monitor_stand', 'metal');
-  pbox('o', 'metal', 0x6c767c, [STAND_POLE.x, 1.45, STAND_POLE.z - 0.015], [STAND.x0 + 0.02, 1.48, STAND_POLE.z + 0.015]);
-  pbox('o', 'metal', 0x6c767c, [STAND_POLE.x, STAND.top - 0.05, STAND_POLE.z - 0.015], [STAND.x0 + 0.02, STAND.top - 0.02, STAND_POLE.z + 0.015]);
+  // The post's braces to the shelf: a V on each side of the rat's line (P6-054: a bar straight to the shelf ran through him on the climb).
+  for (const s of [-1, 1]) {
+    pcyl('o', 'metal', 0x6c767c, [STAND_POLE.x, STAND.top - 0.03, STAND_POLE.z + s * 0.018], [STAND.x0 + 0.03, STAND.top - 0.03, STAND_POLE.z + s * 0.12], 0.008, 6);
+    pcyl('o', 'metal', 0x6c767c, [STAND_POLE.x, 1.44, STAND_POLE.z + s * 0.018], [STAND.x0 + 0.03, STAND.top - 0.03, STAND_POLE.z + s * 0.12], 0.008, 6);
+  }
   pbox('o', 'metal', 0x6c767c, [STAND.x1 - 0.03, 0, 10.36], [STAND.x1, STAND.top - 0.02, 10.4]);
   pbox('o', 'plastic', 0x20262a, [STAND.x0 + 0.02, 1.0, STAND.z0 + 0.02], [STAND.x1 - 0.02, 1.34, STAND.z0 + 0.1]);
   screen([(STAND.x0 + STAND.x1) / 2, 1.17, STAND.z0 + 0.016], [1, 0, 0], [0, 0, -1], 0.38, 0.28);

@@ -38,6 +38,9 @@ export interface CameraProbe {
 
 /** P5-060 negative control (raft_edge_cam with NEZUMI_QUERY=raftcamneg=1): the low rim lift (`CAMERA.rim`) off. */
 export const rimDebug = { off: false };
+/** P6-054 negative control (m44_stand_pole with NEZUMI_QUERY=poleneg=1): the pole swing never cuts (`CAMERA.poleSwing`), it orbits into the shelf. */
+export const poleCamDebug = { noCut: false };
+const LENS_X = new THREE.Vector3(1, 0, 0);
 
 export const CAMERA = {
   /** Height of the orbit pivot above the feet (about the rat's shoulders). */
@@ -275,8 +278,22 @@ export const CAMERA = {
    * default pitch drive the camera into the ceiling and the rat is faded out with a floor tile filling the screen.
    */
   tightHide: { ceiling: 0.25, arm: 0.36, minArm: 0.3, goodArm: 0.34, tau: 0.08 },
-  /** P6-017: going down a pole with under `minArm` m free behind the rat (or `ahead` m below him), the yaw eases (`rate` rad/s) to the nearest side with `goodArm` m. */
-  poleSwing: { minArm: 0.3, goodArm: 0.6, rate: 4.5, ahead: 0.45 },
+  /**
+   * P6-054: a rat of a line (M44's prisoners) nearer the lens than `r` m, hopping up under it behind Haru: the camera rises over him at
+   * once (the height that keeps `r` m, at most `max` m, free space only) and sinks back with `tau` s. The view tips down by the same
+   * angle, so Haru stays where he was in the frame (rising alone put him out of the lens 5 runs in 10). `over` m is the height of the
+   * rat's body over its feet. Why: a hop onto the belt came 0.035 m from the lens in 1 run of 10.
+   */
+  lensRat: { r: 0.18, max: 0.2, tau: 0.08, over: 0.05 },
+  /**
+   * P6-017: going down a pole with under `minArm` m free behind the rat (or `ahead` m below him), the yaw eases (`rate` rad/s) to the
+   * nearest side with `goodArm` m. P6-054: the arm is also judged as it really rises (a level arm passed under M44's stand shelf,
+   * the raised one hit it), `depths` m below him too. Where the orbit there would run the arm into something (M44: the camera behind
+   * the rat through a hole in a wall, the shelf over the pole) the camera cuts there at once, once a climb: swinging, the arm fell to
+   * 0.04 m with Haru's head out of the lens. `orbitStep` rad is the sampling of that orbit, at the rat's fall speed (at least `fall` m/s). The pivot
+   * stops `floorGap` m over what is under it.
+   */
+  poleSwing: { minArm: 0.3, goodArm: 0.6, rate: 4.5, ahead: 0.45, depths: [0, 0.15, 0.3, 0.45], orbitStep: 0.15, fall: 0.5, floorGap: 0.08 },
   /**
    * Rear up (P2-056, GAME.md "Rat anatomy"): the pivot rises to the reared rat's eyes (about 0.17 m), the orbit lifts and the
    * arm closes in a little, and the view tips down, so the camera sees the floor behind a 0.12 m obstacle the rat faces.
@@ -381,6 +398,8 @@ export interface CameraFrameInput {
   line?: boolean;
   /** P4-029: a follower to keep in view (the kitten on young Tetsu's trail; `CAMERA.follower`). */
   follower?: { x: number; y: number; z: number };
+  /** P6-054: feet of the rats in a line that walk and hop under the camera (`CAMERA.lensRat`). */
+  lensRats?: ReadonlyArray<readonly [number, number, number]>;
   /** P4-067: the rival Haru fights, to frame beside him (`CAMERA.foe`). */
   foe?: { x: number; y: number; z: number };
   /** P5-029: a boss fight runs: Gonzo, the grunts near Haru, the valve Haru turns share the frame (`bossCam.ts`). */
@@ -657,6 +676,12 @@ export class CameraRig {
   private apexFovS = 0;
   /** P6-017: the yaw the pole swing is easing to (`CAMERA.poleSwing`), null when none. */
   private poleYaw: number | null = null;
+  /** P6-054: cuts the pole swing took (`cameraInfo.poleCuts`); one a climb down at most (a second one in a row reads as a stutter). */
+  poleCuts = 0;
+  private poleCut = false;
+  /** P6-054: the height the camera is raised over a line rat under the lens (`CAMERA.lensRat`). */
+  private lensUp = 0;
+  private readonly lensTip = new THREE.Quaternion();
   /** Wall hugging framing: the yaw the camera is turning to (null when none, see `wallSwing`). */
   private swingTo: number | null = null;
   /** P2-180: the swing in progress is the back to a wall swing of a still rat (dropped on move input). */
@@ -1932,13 +1957,22 @@ export class CameraRig {
     // onto him and the hose filled the frame. The yaw eases round to the nearest side with room; the stick stays latched at the grab.
     if (input.poleDown && !this.shot && !peeking) {
       const pc = CAMERA.poleSwing;
+      const elevNow = Math.min(CAMERA.maxElevation, Math.max(0, this.sPitch + this.lift));
+      // P6-054: never judged below where the pivot will stop: under the floor every arm reads 0 (a swing, now a cut, at the pole's foot).
+      const below = this.probe.castSphere(this.pivot, { x: 0, y: -1, z: 0 }, pc.ahead + pc.floorGap, 0.01);
+      const maxDrop = below === null ? pc.ahead : Math.max(0, below - pc.floorGap);
       // Also judged `ahead` m lower: a slide down a pole passes a blocked stretch faster than the swing turns.
       const arm = (y: number): number => {
         // The small sphere: on a pole by a wall the pivot is closer to it than the arm's own probe, which would read 0 every way.
         const here = this.clearLength(y, 0, pc.goodArm, CAMERA.tight.radius);
         const py = this.pivot.y;
-        this.pivot.y = py - pc.ahead;
-        const low = this.clearLength(y, 0, pc.goodArm, CAMERA.tight.radius);
+        this.pivot.y = py - Math.min(pc.ahead, maxDrop);
+        let low = this.clearLength(y, 0, pc.goodArm, CAMERA.tight.radius);
+        // P6-054: the arm as it rises now, here and on the way down.
+        for (const d of pc.depths) {
+          this.pivot.y = py - Math.min(d, maxDrop);
+          low = Math.min(low, this.clearLength(y, elevNow, pc.goodArm, CAMERA.tight.radius));
+        }
         this.pivot.y = py;
         return Math.min(here, low);
       };
@@ -1961,10 +1995,23 @@ export class CameraRig {
       }
       if (this.poleYaw !== null) {
         const d = wrapAngle(this.poleYaw - this.yaw);
-        this.yaw = wrapAngle(this.yaw + Math.sign(d) * Math.min(Math.abs(d), pc.rate * step));
-        if (Math.abs(d) < 0.02) this.poleYaw = null;
+        if (!this.poleCut && !poleCamDebug.noCut && this.poleOrbitBlocked(d, elevNow, Math.max(pc.fall, -(input.motion?.vy ?? 0)), maxDrop)) {
+          // P6-054: a clean cut, as a hide peek's (the first step's blend is off, the arm takes its room at once).
+          this.yaw = this.sYaw = this.poleYaw;
+          this.poleYaw = null;
+          this.poleCut = true;
+          this.fresh = true;
+          this.sinceCut = 0;
+          this.poleCuts++;
+        } else {
+          this.yaw = wrapAngle(this.yaw + Math.sign(d) * Math.min(Math.abs(d), pc.rate * step));
+          if (Math.abs(d) < 0.02) this.poleYaw = null;
+        }
       }
-    } else this.poleYaw = null;
+    } else {
+      this.poleYaw = null;
+      this.poleCut = false;
+    }
     // Squeeze swing (CAMERA.squeezeSwing): in a squeeze gap the yaw turns to where the arm has room along the gap.
     if (!this.shot && !guided && !tube && (input.squeeze ?? 0) > CAMERA.squeezeSwing.from) this.squeezeSwing(step, input.facing);
     else this.squeezeTo = null;
@@ -2705,6 +2752,7 @@ export class CameraRig {
     s.near = radius === CAMERA.tight.radius ? CAMERA.tight.near : CAMERA.near;
     s.through = through;
     s.tunnel = sq;
+    this.lensRatRise(step, s.position, s.quaternion, input.lensRats);
     // P5-098: the boss framing's no snap record (a settle starts it again).
     if (this.bossS > 0.02 && !this.fresh && !this.peekCut) this.recordBossSnap(s.position, s.quaternion, s.fov, input.feet);
     else this.bossSnapPrev = null;
@@ -3278,6 +3326,45 @@ export class CameraRig {
   }
 
   /** True when the camera sphere would be free at `len` m along the arm (yaw, elevation). */
+  /** P6-054 (`CAMERA.lensRat`): raises `pos` over any line rat under the lens. */
+  private lensRatRise(step: number, pos: THREE.Vector3, q: THREE.Quaternion, rats: CameraFrameInput['lensRats']): void {
+    const L = CAMERA.lensRat;
+    let need = 0;
+    for (const a of rats ?? []) {
+      const h = Math.hypot(a[0] - pos.x, a[2] - pos.z);
+      if (h < L.r) need = Math.max(need, a[1] + L.over + Math.sqrt(L.r * L.r - h * h) - pos.y);
+    }
+    this.lensUp = Math.max(Math.min(need, L.max), approach(this.lensUp, 0, step, L.tau));
+    if (this.lensUp < 1e-4) {
+      this.lensUp = 0;
+      return;
+    }
+    const room = this.probe.castSphere(pos, { x: 0, y: 1, z: 0 }, this.lensUp, CAMERA.tight.radius);
+    const up = room === null ? this.lensUp : Math.max(0, room);
+    pos.y += up;
+    q.multiply(this.lensTip.setFromAxisAngle(LENS_X, -Math.atan2(up, Math.hypot(pos.x - this.pivot.x, pos.z - this.pivot.z))));
+  }
+
+  /**
+   * P6-054: the pole swing's orbit (`d` rad from the yaw now, at `CAMERA.poleSwing.rate`) with the pivot falling `fall` m/s: true
+   * when somewhere on it the arm would come in under `minArm` or the camera's spot is not free. The pivot falls at most `maxDrop` m.
+   */
+  private poleOrbitBlocked(d: number, elevation: number, fall: number, maxDrop: number): boolean {
+    const pc = CAMERA.poleSwing;
+    const n = Math.max(1, Math.ceil(Math.abs(d) / pc.orbitStep));
+    const py = this.pivot.y;
+    const len = Math.min(this.length, pc.goodArm);
+    let blocked = false;
+    for (let i = 1; i <= n && !blocked; i++) {
+      const a = (d * i) / n;
+      this.pivot.y = py - Math.min(maxDrop, (fall * Math.abs(a)) / pc.rate);
+      const y = this.yaw + a;
+      blocked = this.clearLength(y, elevation, len, CAMERA.tight.radius) < Math.min(len, pc.minArm) || !this.freeAt(y, elevation, len, CAMERA.tight.radius);
+    }
+    this.pivot.y = py;
+    return blocked;
+  }
+
   private freeAt(yaw: number, elevation: number, len: number, radius: number): boolean {
     armDirection(yaw, elevation, this.dir);
     const p = { x: this.pivot.x + this.dir.x * len, y: this.pivot.y + this.dir.y * len, z: this.pivot.z + this.dir.z * len };

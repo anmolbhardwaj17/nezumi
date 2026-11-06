@@ -29,17 +29,20 @@ const at = (s: number, back = false): Anchor => {
   return { pos: [p[0], 0, p[1]], yaw: back ? Math.atan2(Math.sin(yaw + Math.PI), Math.cos(yaw + Math.PI)) : yaw, pitch: 0.1 };
 };
 
+/** A first trip starts this far in from a plug: the plug's face is 0.28 m from the path's end, and the camera's arm needs 0.63 m of pipe behind Haru (P6-054: at 0.5 m the first frame's lens was 0.21 m from him). */
+const FIRST_IN = 0.95;
+
 /** The connector's anchors (the ends of `CONNECTORS` conn_facility_harbor). */
 export const FACILITY_HARBOR_ANCHORS = (): Record<string, Anchor> => {
   const L = culvertLength();
   return {
     /** A first trip from the facility starts here (facing down the culvert), a repeat trip nearer the far end. */
-    from_facility: at(0.5),
+    from_facility: at(FIRST_IN),
     short_from_facility: at(L - 2.6),
     /** A trip toward the harbor hands over here (the culvert's mouth). */
     to_harbor: at(L - 0.3),
     /** A first trip from the harbor starts here (facing up the culvert), a repeat trip nearer the facility end. */
-    from_harbor: at(L - 0.5, true),
+    from_harbor: at(L - FIRST_IN, true),
     short_from_harbor: at(2.6, true),
     /** A trip toward the facility hands over here (the gully under the apron). */
     to_facility: at(0.3, true),

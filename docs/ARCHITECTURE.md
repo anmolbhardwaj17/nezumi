@@ -2742,7 +2742,7 @@ The first mission in the facility: Karasu's brief on the duct, either route to T
 | `src/missions/runtime/talkShot.ts` | `midFloor` (a pair on two floors), `TalkNode.frame` (a talk Haru opens is framed on the speaker from his first line). |
 | `src/ui/dialogue/portraits.ts` | `setPortraitVariants`: `MissionDef.portraits` for the running mission. |
 | `src/debug/autopilot` | `World.gasCycle`, the read only `gasCycle` command, the `climbDown` step. |
-| `src/actors/player/cameraRig.ts` | `CAMERA.poleSwing`: going down a pole with no room behind the rat the yaw eases to a side with room. |
+| `src/actors/player/cameraRig.ts` | `CAMERA.poleSwing`: going down a pole with no room behind the rat the yaw eases to a side with room. P6-054: the room is judged on the arm as it really rises too, and an orbit that would run into something (M44's stand: the arm through a hole in a wall, a shelf over the pole) is one clean cut instead. Test `cameraPole.test.ts`, scenario `m44_stand_pole`. `CAMERA.lensRat`: a line rat (`PlayerContext.cameraRats`, M44's prisoners) under the lens raises the camera. |
 | `src/missions/solutions/M43.solution.ts`, `m43Routes.ts` | Route B, input only; headless legs in `m43Routes.test.ts`. |
 
 ### The Kujo facility, part 1: the vent route, the lab, the gas chambers and the cage room (P6-015)
@@ -2777,9 +2777,9 @@ missions.json M44. Night, storm, Haru; the Kujo facility, then the harbor. Twelv
 | `src/world/regions/kujo_facility/part2.ts`, `index.ts` | `rollOut` (`cutsceneStage({kujo: {rollOut}})`): the office's feed shows Tetsu's trolley for `TROLLEY_FEED.seconds`. `hudZ` on the chambers. |
 | `src/systems/gasCycle.ts` | `GasChamberSpec.hudZ`: the ring reads only in that z band (the office and service corridor stand within 3 m of a chamber, through walls). |
 | `src/missions/runtime/retry.ts` | `PRISONERS_LOST`, toast "Too few prisoners left". |
-| Scripts | `m44_grab.js`, `m44_framing.js`, `m44_from.js`. |
+| Scripts | `m44_grab.js`, `m44_framing.js`, `m44_from.js`, `m44_stand_pole.js` (P6-054). |
 
-Scenarios: `m44_grab`, `m44_framing`, `m44_from_line`, `m44_from_rain`.
+Scenarios: `m44_grab`, `m44_framing`, `m44_from_line`, `m44_from_rain`, `m44_stand_pole`.
 
 ### The Kujo facility, part 2: the office, the service corridor, the conveyor hall and the dock (P6-020)
 

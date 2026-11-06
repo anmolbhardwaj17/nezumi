@@ -1,7 +1,8 @@
 // P6-022 M44 "Cages" framing (page side: the body of an async function). The real bot (M44.solution.ts, input only) plays the whole run;
 // this script only reads. Every 0.25 s of sim time from the first frame of the run to the results:
-//   - Haru in the lens on every sample and clear of the subtitle box; the lens 0.25 m or more from him. One bad sample alone (a door frame,
-//     the top of the monitor stand's post under its shelf, the culvert's first frame) is listed in `summary.hugs`; two in a row fail;
+//   - Haru whole in the lens on every sample (his feet point, head, back and hips, `ratPoints`) and clear of the subtitle box; the lens
+//     0.25 m or more from each of those. P6-054: no exemption: any such sample fails and is listed in `summary.hugs` (empty on a pass).
+//     On a climb (the monitor stand's post under its shelf) every frame is a sample, not every 0.25 s;
 //   - every one of the eight prisoners, sampled by position whether or not it was in the frame before (one that walks or hops into the
 //     lens counts from that sample on): a rat inside the lens stands RAT_LENS m or more from it (no body against the camera);
 //   - every kujo_staff, the two men at the dock and the men who walk out through the frame too, at four heights: a man inside the lens
@@ -56,7 +57,7 @@ let lastObj = null;
 let stillAt = -1;
 const hugs = [];
 const stills = { steps: [], scene: [] };
-let hugRun = 0;
+let climbSamples = 0;
 const t0 = S.clock().t;
 for (let i = 0; i < 400000 && !done; i++) {
   await S.frames(1);
@@ -67,8 +68,10 @@ for (let i = 0; i < 400000 && !done; i++) {
   const cut = ui.cutscene;
   const playing = !!(cut && cut.playing);
   const t = S.clock().t - t0;
-  if (t < nextAt) continue;
-  nextAt = Math.floor(t / 0.25 + 1e-6) * 0.25 + 0.25;
+  const climb = st.player.mode === 'climb';
+  if (t < nextAt && !climb) continue;
+  if (climb) climbSamples++;
+  if (t >= nextAt) nextAt = Math.floor(t / 0.25 + 1e-6) * 0.25 + 0.25;
   const obj = m.objective?.id ?? 'none';
   const ps = (per[obj] = per[obj] || { samples: 0, men: 0, rats: 0 });
   if (NEG && playing && !negDone) {
@@ -81,20 +84,23 @@ for (let i = 0; i < 400000 && !done; i++) {
   const p = st.player.pos;
   const line = (D.region('prisoners')?.pups ?? []).filter((q) => q.state !== 'lost');
   const guards = (D.region('aiState') || []).filter((g) => g && g.pos);
-  const pts = [[p[0], p[1] + 0.06, p[2]], ...line.map((q) => [q.pos[0], q.pos[1] + 0.05, q.pos[2]]), ...CAGE, ...guards.flatMap((g) => MAN_H.map((h) => [g.pos[0], g.pos[1] + h, g.pos[2]]))];
+  const body = D.region('ratPoints');
+  const pts = [[p[0], p[1] + 0.06, p[2]], ...line.map((q) => [q.pos[0], q.pos[1] + 0.05, q.pos[2]]), ...CAGE, ...guards.flatMap((g) => MAN_H.map((h) => [g.pos[0], g.pos[1] + h, g.pos[2]])), body.head, body.back, body.hips];
   const sc = D.region('screenOf', { points: pts });
   if (!sc || !sc.pts) continue;
   const H = sc.h;
   const haru = sc.pts[0];
+  const whole = [haru, ...sc.pts.slice(-3)];
+  const near = Math.min(...whole.map((b) => b.dist));
   const q = subRect();
   const tag = `${t.toFixed(2)} ${obj}`;
-  const missed = !inLens(haru, H) && !(playing && (cut.shotT ?? 1) < 0.1);
-  // A lens against the rat: a cut through a door frame or under the stand's shelf lasts one sample and is listed; two in a row fail.
-  if (missed || (haru.front && haru.dist < HUG)) {
-    hugs.push(`${tag} ${haru.dist} m ${st.player.mode} at ${p.map((n) => n.toFixed(2))}${missed ? ' out of the lens' : ''}`);
-    if (hugRun >= 1) problems.push(`${tag}: the lens stays ${haru.dist} m from Haru (or he stays out of it) at ${p.map((n) => n.toFixed(2))} ${st.player.mode}`);
-    hugRun++;
-  } else hugRun = 0;
+  const missed = !whole.every((b) => inLens(b, H)) && !(playing && (cut.shotT ?? 1) < 0.1);
+  // A lens against the rat, or a part of him out of it (P6-054: every such sample fails, a lone one too).
+  if (missed || near < HUG) {
+    const row = `${tag} ${near} m ${st.player.mode} at ${p.map((n) => n.toFixed(2))}${missed ? ' out of the lens' : ''}`;
+    hugs.push(row);
+    problems.push(`${row}`);
+  }
   if (q && haru.on && inRect(q, haru.x, haru.y)) problems.push(`${tag}: the subtitle box is over Haru`);
   line.forEach((r, k) => {
     const s = sc.pts[1 + k];
@@ -158,6 +164,7 @@ summary.men = { seen: men.seen, ids: [...men.ids], nearest: Number.isFinite(men.
 summary.rats = { seen: rats.seen, every: Object.keys(rats.seen).length, nearest: Number.isFinite(rats.nearest) ? +rats.nearest.toFixed(2) : null, at: rats.nearestId };
 summary.scene = scene;
 summary.hugs = hugs;
+summary.climbSamples = climbSamples;
 const rows = (label, list) => Array.from({ length: Math.ceil(list.length / 6) }, (_, k) => ({ label: k ? '' : label, shots: list.slice(k * 6, k * 6 + 6) }));
 summary.sheets = [{ name: 'sheet_m44_framing', title: 'M44 framing: a still at each step and each second of the scene', subtitle: `${samples} samples every 0.25 s, ${problems.length} bad`, rows: [...rows('steps', stills.steps), ...rows('the scene', stills.scene.filter((_, k) => k % 2 === 0))] }];
 summary.problems = problems.length;
@@ -171,6 +178,8 @@ note(`rats in the lens by id ${JSON.stringify(rats.seen)}, nearest ${summary.rat
 for (const p of problems.slice(0, 14)) note(p);
 if (problems.length) return { ok: false, reason: `framing${NEG ? ' (negative control)' : ''}: ${problems.length} bad samples: ${problems.slice(0, 4).join('; ')}`, log, summary };
 if (NEG) return { ok: false, reason: 'negative control: the line moved off the scene was not caught', log, summary };
+if (hugs.length) return { ok: false, reason: `framing: ${hugs.length} hugs`, log, summary };
+if (climbSamples < 12) return { ok: false, reason: `framing: only ${climbSamples} samples on the post`, log, summary };
 if (samples < 200) return { ok: false, reason: `framing: only ${samples} samples`, log, summary };
 if (scene.samples < 12) return { ok: false, reason: `framing: only ${scene.samples} samples of the scene`, log, summary };
 if (summary.rats.every < 8) return { ok: false, reason: `framing: only ${summary.rats.every} of 8 rats in the lens`, log, summary };

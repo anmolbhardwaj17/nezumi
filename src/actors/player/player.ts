@@ -4840,6 +4840,7 @@ export class PlayerSystem {
     // P4-029: a follower to keep in view (the kitten), only within `CAMERA.follower.near` of the feet.
     const fl = this.ctx?.cameraFollower?.() ?? null;
     const follower = fl && Math.hypot(fl[0] - camFeet.x, fl[2] - camFeet.z) <= CAMERA.follower.near ? { x: fl[0], y: fl[1], z: fl[2] } : null;
+    const lensRats = this.ctx?.cameraRats?.() ?? null;
     // P4-067: in a fight the rival Haru fights shares the frame (the soft lock's rat, else the nearest rival fighting him).
     const foeAt = this.cameraFoe(camFeet);
     const foe = foeAt ? { x: foeAt[0], y: foeAt[1], z: foeAt[2] } : null;
@@ -4863,7 +4864,7 @@ export class PlayerSystem {
         if (floats(bedDepth(ws, down ? ws + 0.01 - down.toi : null))) water = ws;
       }
     }
-    return { feet: camFeet, sneak: this.sneaking, sprint: this.sprinting, squeeze: this.flatten, hide: this.tuck, rear: this.rear.up ? 1 : 0, poleDown: this.poleGoingDown(), ...(this.mode === 'swim' ? { swim: true } : {}), ...(water !== null ? { water } : {}), ...(sw ? { line: true } : {}), ...(follower ? { follower } : {}), ...(foe ? { foe } : {}), ...(boss ? { boss } : {}), motion, follow: settings.camera.follow, facing: this.facing, tail, guide, ...(guideFrame ? { guideFrame } : {}), ...(tube || this.noseBack <= 0 ? {} : { bodyBack: this.noseBack }), ...(tube ? { tube } : {}), ...(avoid ? { avoid } : {}), ...(frame ? { frame, people } : {}), ...(rest ? { hideRest: rest } : {}) };
+    return { feet: camFeet, sneak: this.sneaking, sprint: this.sprinting, squeeze: this.flatten, hide: this.tuck, rear: this.rear.up ? 1 : 0, poleDown: this.poleGoingDown(), ...(this.mode === 'swim' ? { swim: true } : {}), ...(water !== null ? { water } : {}), ...(sw ? { line: true } : {}), ...(follower ? { follower } : {}), ...(lensRats ? { lensRats } : {}), ...(foe ? { foe } : {}), ...(boss ? { boss } : {}), motion, follow: settings.camera.follow, facing: this.facing, tail, guide, ...(guideFrame ? { guideFrame } : {}), ...(tube || this.noseBack <= 0 ? {} : { bodyBack: this.noseBack }), ...(tube ? { tube } : {}), ...(avoid ? { avoid } : {}), ...(frame ? { frame, people } : {}), ...(rest ? { hideRest: rest } : {}) };
   }
 
   /** P4-055: the threat the hide peek frames (`ctx.threats`, within `PEEK.range`; an alerted one at half its distance), or null. */

@@ -3,7 +3,7 @@ import { climbDown, face, goto, gnaw, holdInteract, jump, retry, sneak, wait, wa
 import type { Step, World } from '../../debug/autopilot/types';
 import { CULVERT_PATH, culvertLength } from '../../world/regions/connectors/facilityHarborLayout';
 import { pathPointAt } from '../../world/prefabs/connectors/kit';
-import { BELT, DRUM, KUJO_ANCHORS, RACK_TOP, SLOT_X, STAND_POLE, STEP_HI, STEP_LO } from '../../world/regions/kujo_facility/layout';
+import { BELT, DRUM, KUJO_ANCHORS, RACK_TOP, SLOT_X, STAND_POLE, STEP_HI, STEP_LO, VALVE } from '../../world/regions/kujo_facility/layout';
 import { HARBOR_ANCHORS } from '../../world/regions/harbor/layout';
 import { CONNECTOR_ID, FACILITY_ID, FUSE_STAND, HARBOR_ID, ROUND_ID, TRAP_STAND } from '../m44/data';
 import { hop } from './m43Routes';
@@ -49,8 +49,9 @@ export const roundAtDoor = (w: World): boolean => {
 
 /** Over the landing, through the service door, to the wheel; the held turn. */
 export const toWheel = (): Step[] => [goto(DOOR_N, { ...SPRINT, tol: 0.15, timeout: 5 }), goto(DOOR_S, { ...SPRINT, tol: 0.15, timeout: 5 }), goto([12.4, 1.0], { ...SPRINT, tol: 0.15, timeout: 5 }), goto(WHEEL, { tol: 0.06, timeout: 5 })];
-// The prompt asks for the rat to face it: he can arrive on a turn (P6-022 flake, 1 in 3 under load).
-export const turnWheel = (): Step[] => [face({ yaw: Math.PI }), holdInteract({ focus: 'sprinkler_valve', timeout: 12 })];
+// The prompt asks for the rat to face it: he can arrive on a turn (P6-022 flake, 1 in 3 under load). `face` only turns the camera, and
+// the step's own creep went to the point he stood on (P6-054: 3 in 21 runs): it creeps at the wheel on the wall.
+export const turnWheel = (): Step[] => [face({ yaw: Math.PI }), holdInteract({ focus: 'sprinkler_valve', at: [VALVE.at[0], VALVE.at[2]], timeout: 12 })];
 
 /** The cage room's two walking out are past the hall door (they are gone from the rooms a rat walks next). */
 export const cageRoomClear = (w: World): boolean => ['kujo_round', 'kujo_aisle', 'kujo_north'].every((id) => {
