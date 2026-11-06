@@ -109,6 +109,8 @@ export interface HudSource {
   boss?(): BossHud | null;
   /** P3-016: the group escort's pups (with you, waiting, lost, of the total), or null when there is none: the pup chip. */
   pups?(): { with: number; waiting: number; lost: number; total: number } | null;
+  /** P6-019: the mass escort: the rats in the line of the total, or null when there is none: the escort count chip. */
+  prisoners?(): { line: number; lost: number; total: number } | null;
   /** P6-011: the current region is raided: the Raid chip (icon_raid_alert and the word). */
   raid?(): boolean;
   /**
@@ -374,6 +376,12 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     return { part, n };
   });
   let pupKey = '';
+  // P6-019: the mass escort's count: `icon_escort_count` and "6 of 8 with you". A rat sat in the line is still with you.
+  const escortIcon = src.imageUrl('icon_escort_count');
+  const escortChip = hudChip(escortIcon, ' ', { cls: 'hud-escort-count', alt: 'Prisoners' });
+  escortChip.hidden = true;
+  const escortText = escortChip.querySelector('.hud-chip-text') as HTMLElement;
+  let escortKey = '';
   // P4-007: the throwable in the pouch (or lent by the job): its icon, its name, the throws left and the throw button.
   // P4-041: the slot is in the status column only while it holds a chip (never during a locked play_as loadout).
   const throwChip = el('div', 'hud-throw');
@@ -382,7 +390,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
   // P6-011: the Raid chip, up while the current region is raided (the icon and the word, never colour alone).
   const raidChip = hudChip(src.imageUrl('icon_raid_alert'), 'Raid', { cls: 'hud-raid', alt: 'Raid' });
   raidChip.hidden = true;
-  status.append(raidChip, cheeseChip, carryChip, buffChip, gadgetChip, pupChip);
+  status.append(raidChip, cheeseChip, carryChip, buffChip, gadgetChip, pupChip, escortChip);
   // P5-023: the Ginko chip (her portrait, her name and pips, her state word, the two command buttons while they work). In
   // the status column only while she is with Haru (the slot leaves the DOM, never hidden by :empty).
   const allyChip = el('div', 'hud-chip hud-ally');
@@ -887,6 +895,14 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
         if (pupParts[3]) pupParts[3].part.hidden = home === 0;
         pupChip.setAttribute('aria-label', `Pups: ${pc.with} with you, ${pc.waiting} waiting, ${pc.lost} lost, ${home} in a nest`);
       }
+    }
+    const ec = src.prisoners?.() ?? null;
+    const ek = ec ? `${ec.line} of ${ec.total} with you` : '';
+    if (ek !== escortKey) {
+      escortKey = ek;
+      escortChip.hidden = !ec;
+      escortText.textContent = ek;
+      escortChip.setAttribute('aria-label', `Prisoners: ${ek}`);
     }
     const carrying = p?.carrying ?? null;
     carryChip.replaceChildren();
@@ -1718,6 +1734,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
               box: allyChip.isConnected ? (() => { const r = allyChip.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map((v) => Math.round(v)); })() : null,
             }
           : null,
+        prisoners: escortChip.hidden ? null : { text: escortKey, icon: escortChip.querySelector('img') !== null },
         pups: pupChip.hidden ? null : { with: Number(pupParts[0]?.n.textContent), waiting: Number(pupParts[1]?.n.textContent), lost: Number(pupParts[2]?.n.textContent), nest: pupParts[3]?.part.hidden ? 0 : Number(pupParts[3]?.n.textContent), text: pupChip.textContent },
         light: gem.dataset['light'] ?? null,
         lightStep: gem.dataset['step'] === undefined ? null : Number(gem.dataset['step']),

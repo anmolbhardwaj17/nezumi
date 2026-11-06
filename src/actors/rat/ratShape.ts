@@ -459,19 +459,20 @@ function earMesh(
   outline: (theta: number) => number,
   upHint: V3,
   form: { thickBase: number; thickTip: number; curl: number; baseCup: number } = { thickBase: halfThick, thickTip: halfThick, curl: 0, baseCup: 1 },
+  res: { around: number; face: number; rim: number } = { around: 64, face: 7, rim: 12 },
 ): { position: number[]; index: number[]; front: boolean[]; rho: number[]; theta: number[] } {
   const w = new THREE.Vector3(...n).normalize();
   const vUp = new THREE.Vector3(...upHint);
   vUp.addScaledVector(w, -vUp.dot(w)).normalize();
   const u = new THREE.Vector3().crossVectors(vUp, w).normalize();
-  const M = 64;
+  const M = res.around;
   // Profile from the front centre, out across the flat face, round the rim (a half circle of radius halfThick) and back
   // across the other face: a stadium shape, so the rim is a smooth round edge instead of a few coarse rings.
   const prof: Array<{ rho: number; h: number; front: boolean }> = [];
   const rimR = halfThick / r;
   const flat = 1 - rimR;
-  const faceRings = 7;
-  const rimRings = 12;
+  const faceRings = res.face;
+  const rimRings = res.rim;
   prof.push({ rho: 0, h: halfThick, front: true });
   for (let k = 1; k <= faceRings; k++) prof.push({ rho: flat * (k / faceRings) ** 0.85, h: halfThick, front: true });
   for (let k = 1; k < rimRings; k++) {
@@ -674,6 +675,12 @@ export function earFrame(side: 1 | -1, r: number, lift: number): { nrm: V3; cent
 }
 
 /** Socket rest positions (sketch coordinates, unlifted) on the torso axis, so a cosmetic scaled by build stays on the fur. */
+/**
+ * P6-019: the low detail rat (`RatParams.detail`, a prisoner of the mass escort): at most 15k triangles. `cell` is the body grid
+ * (m at scale 1, about 1.9 times the full rat's), `segments` the share of the small parts' segments, `ear` the ear's rings.
+ */
+export const LOW_DETAIL = { cell: 0.0036, segments: 0.5, ear: { around: 24, face: 3, rim: 6 } } as const;
+
 export const TORSO_SOCKETS = { body: [0, 0.038, -0.005] as V3, neck: [0, 0.0435, 0.053] as V3 };
 
 /** Snout (P2-052): where the head's wedge starts (model z) and its length at `snout` 1. Points past the start stretch. */
@@ -1049,10 +1056,13 @@ export function buildRatShape(p: RatParams, bones: ShapeBones): RatShape {
 
   const F = new Parts();
   const E = new Parts();
+  // P6-019: the low detail rat: a coarser body grid, and the small parts with half their segments (`seg`).
+  const low = p.detail === 'low';
+  const seg = (n: number): number => (low ? Math.max(4, Math.round(n * LOW_DETAIL.segments)) : n);
 
   // Body mesh (grid cell 1.5 mm; the field only needs sampling near the surface).
   // A fat build has more surface: a slightly larger cell keeps every rat inside the 60k triangle budget (Gonzo 1.3).
-  const cell = 0.0019 * Math.min(1.7, Math.max(1, 1 / p.scale)) * Math.max(1, Math.pow(bd, 0.3));
+  const cell = (low ? LOW_DETAIL.cell : 0.0019 * Math.min(1.7, Math.max(1, 1 / p.scale))) * Math.max(1, Math.pow(bd, 0.3));
   // Bounds grow with the build so a fat rat's back is not cut flat by the grid (Gonzo's haunch reaches 0.112 m).
   const top = Math.max(0.105, 0.0505 + L + 0.0415 * bd + 0.006);
   const wide = Math.max(0.07, 0.033 * bd + 0.02);
@@ -1078,7 +1088,7 @@ export function buildRatShape(p: RatParams, bones: ShapeBones): RatShape {
   const headSkin: Skin = () => [[bi('skull'), 1]];
   const noseC = skinC.clone().lerp(new THREE.Color(0x4a2a30), 0.35);
   {
-    const nose = ellipsoidMesh(at(0, 0.0446, tipZ + 0.0017), [0.0047, 0.0041, 0.0044], 16, 12);
+    const nose = ellipsoidMesh(at(0, 0.0446, tipZ + 0.0017), [0.0047, 0.0041, 0.0044], seg(16), seg(12));
     F.add(nose.position, nose.index, null, headSkin, () => noseC, undefined, 'nose');
   }
   const toothC = p.goldTooth ? new THREE.Color(0xd9a82a) : new THREE.Color(0xe9dfc2);
@@ -1086,7 +1096,7 @@ export function buildRatShape(p: RatParams, bones: ShapeBones): RatShape {
     // The incisors hang from the underside of the snout tip (found on the field, so they never float under it).
     const tz = tipZ - 0.0072 * p.snout;
     const under = snapToSurface(body, at(side * 0.0019, 0.036, tz));
-    const tooth = ellipsoidMesh([under[0], under[1] - 0.0012, under[2]], [0.0013, 0.0027, 0.0011], 12, 10);
+    const tooth = ellipsoidMesh([under[0], under[1] - 0.0012, under[2]], [0.0013, 0.0027, 0.0011], seg(12), seg(10));
     F.add(tooth.position, tooth.index, null, headSkin, () => (side === 1 && p.goldTooth ? toothC : p.goldTooth ? new THREE.Color(0xe6c14a) : toothC));
   }
   // Mouth: a dark line from under the nose, down the philtrum, then out along each side of the jaw.
@@ -1190,7 +1200,7 @@ export function buildRatShape(p: RatParams, bones: ShapeBones): RatShape {
     // P2-082: seat the ear into the head. Its base arc (the bottom of the rim) moves in and down until every point of it
     // is EAR_SEAT.depth inside the body field, so no gap shows from any angle.
     const seatDir = new THREE.Vector3(-side * EAR_SEAT.inward, -1, 0).normalize();
-    const earAt = (c: V3): ReturnType<typeof earMesh> => earMesh(c, nrm, r, 0.0013, 0.0055, outline, frame.up, { thickBase: 0.0035, thickTip: 0.0009, curl: 0.0032, baseCup: EAR_SEAT.baseCup });
+    const earAt = (c: V3): ReturnType<typeof earMesh> => earMesh(c, nrm, r, 0.0013, 0.0055, outline, frame.up, { thickBase: 0.0035, thickTip: 0.0009, curl: 0.0032, baseCup: EAR_SEAT.baseCup }, low ? LOW_DETAIL.ear : undefined);
     const trial = earAt(center0);
     const baseIdx: number[] = [];
     for (let k = 0; k < trial.rho.length; k++) {
@@ -1266,7 +1276,7 @@ export function buildRatShape(p: RatParams, bones: ShapeBones): RatShape {
       const dir: V3 = [side * Math.sin(ang), -0.22, Math.cos(ang)];
       const dl = Math.hypot(dir[0], dir[1], dir[2]);
       const c: V3 = [base[0] + (dir[0] / dl) * len * 0.5, Math.max(r * 0.75 + 0.0004, base[1] + (dir[1] / dl) * len * 0.5), base[2] + (dir[2] / dl) * len * 0.5];
-      const bead = orientedEllipsoidMesh(c, dir, len * 0.5 + r * 0.4, r, r * 0.82, 16, 10);
+      const bead = orientedEllipsoidMesh(c, dir, len * 0.5 + r * 0.4, r, r * 0.82, seg(16), seg(10));
       F.add(bead.position, bead.index, null, skin, () => col, undefined, tag);
     };
     // Front hand: the palm sits just ahead of the wrist, fingers fan out forward, the thumb nub on the inner side.
@@ -1276,14 +1286,14 @@ export function buildRatShape(p: RatParams, bones: ShapeBones): RatShape {
       const tag = `pawF${sd}`;
       const w = head(`paw${sd}`);
       const pc: V3 = [w[0], 0.0026, w[2] + 0.0042];
-      const palm = orientedEllipsoidMesh(pc, [0, 0, 1], 0.0046, 0.0039, 0.0021, 20, 12);
+      const palm = orientedEllipsoidMesh(pc, [0, 0, 1], 0.0046, 0.0039, 0.0021, seg(20), seg(12));
       F.add(palm.position, palm.index, null, skin, () => skinC, undefined, tag);
       for (let i = 0; i < FINGERS; i++) {
         const ang = -0.42 + (i * 0.92) / (FINGERS - 1);
         const len = i === 1 || i === 2 ? 0.0056 : 0.0047;
         digit([pc[0] + side * Math.sin(ang) * 0.0031, 0.0022, pc[2] + Math.cos(ang) * 0.0036], ang, len, 0.00108, skin, tag, fingerC);
       }
-      const thumb = orientedEllipsoidMesh([pc[0] - side * 0.0037, 0.0021, pc[2] - 0.0012], [-side * 0.5, -0.1, 1], 0.0019, 0.0014, 0.0013, 14, 8);
+      const thumb = orientedEllipsoidMesh([pc[0] - side * 0.0037, 0.0021, pc[2] - 0.0012], [-side * 0.5, -0.1, 1], 0.0019, 0.0014, 0.0013, seg(14), seg(8));
       F.add(thumb.position, thumb.index, null, skin, () => fingerC, undefined, tag);
     }
     // Hind foot: a long narrow sole from behind the heel to the ball, then five toes (the inner one short).
@@ -1298,10 +1308,10 @@ export function buildRatShape(p: RatParams, bones: ShapeBones): RatShape {
       const ball: V3 = [heel[0] + Math.sin(out) * (ballRaw[2] - heel[2]), ballRaw[1], heel[2] + Math.cos(out) * (ballRaw[2] - heel[2])];
       const z0 = heel[2] - 0.0045;
       const z1 = ball[2] + 0.0018;
-      const sole = orientedEllipsoidMesh([heel[0] + Math.sin(out) * ((z0 + z1) / 2 - heel[2]), 0.0025, heel[2] + Math.cos(out) * ((z0 + z1) / 2 - heel[2])], [Math.sin(out), 0, Math.cos(out)], (z1 - z0) / 2, 0.005, 0.0024, 20, 16);
+      const sole = orientedEllipsoidMesh([heel[0] + Math.sin(out) * ((z0 + z1) / 2 - heel[2]), 0.0025, heel[2] + Math.cos(out) * ((z0 + z1) / 2 - heel[2])], [Math.sin(out), 0, Math.cos(out)], (z1 - z0) / 2, 0.005, 0.0024, seg(20), seg(16));
       F.add(sole.position, sole.index, null, skin, () => skinC, undefined, tag);
       // The heel pad shows from behind.
-      const pad = orientedEllipsoidMesh([heel[0], 0.0027, z0 + 0.0029], [0, 0, 1], 0.0037, 0.0044, 0.0028, 16, 10);
+      const pad = orientedEllipsoidMesh([heel[0], 0.0027, z0 + 0.0029], [0, 0, 1], 0.0037, 0.0044, 0.0028, seg(16), seg(10));
       F.add(pad.position, pad.index, null, skin, () => padC, undefined, tag);
       for (let i = 0; i < TOES; i++) {
         const ang = -0.5 + i * 0.26 + FOOT_TOE_OUT;
@@ -1317,7 +1327,7 @@ export function buildRatShape(p: RatParams, bones: ShapeBones): RatShape {
   {
     const base = skel.tailBase;
     const len = skel.tailLength;
-    const tube = tailTubeMesh(base, len, tailRadius, skel.tail.length * 10, 16);
+    const tube = tailTubeMesh(base, len, tailRadius, low ? skel.tail.length * 4 : skel.tail.length * 10, seg(16));
     const pink = new THREE.Color(0xd99a98);
     const tubeInf = new Influences();
     const skin: Skin = (_x, _y, z) => {
@@ -1362,7 +1372,7 @@ export function buildRatShape(p: RatParams, bones: ShapeBones): RatShape {
   for (const side of [1, -1] as const) {
     const c: V3 = [side * eyeL[0], eyeL[1], eyeL[2]];
     const top = furColor(c[0], c[1] + EYE_R * 1.2, c[2], 0, 1, 0).clone().lerp(darkFur, 0.25);
-    const eye = ellipsoidMesh(c, [EYE_R * 0.95, EYE_R * 1.05, EYE_R], 30, 22);
+    const eye = ellipsoidMesh(c, [EYE_R * 0.95, EYE_R * 1.05, EYE_R], seg(30), seg(22));
     E.add(eye.position, eye.index, null, () => [[bi('skull'), 1]], () => top, undefined, side === 1 ? 'eyeL' : 'eyeR');
   }
 
@@ -1393,7 +1403,7 @@ export function buildRatShape(p: RatParams, bones: ShapeBones): RatShape {
   const browC = p.browColor ? new THREE.Color(p.browColor) : furC.clone().lerp(new THREE.Color(0x15110f), 0.28);
   for (const side of [1, -1] as const) {
     const m = (v: V3): V3 => [side * v[0], v[1], v[2]];
-    const tuft = browMesh(m(browL.c), m(browL.d), m(browL.n), browL.len, browL.w, browL.h, 1 / 0.018, 18, 14);
+    const tuft = browMesh(m(browL.c), m(browL.d), m(browL.n), browL.len, browL.w, browL.h, 1 / 0.018, seg(18), seg(14));
     const bc = m(browL.c);
     const bd = m(browL.d);
     F.add(tuft.position, tuft.index, null, headSkin, (x, y, z, nx, ny, nz) => {
@@ -1461,7 +1471,7 @@ export function ratShapeFor(p: RatParams, bones: ShapeBones): RatShape {
 
 /** The cache key of a look: every param the shape reads (the skeleton's too: build, ear size, tail length). */
 export function ratShapeKey(p: RatParams): string {
-  return JSON.stringify([p.fur, p.belly, p.skin, p.tail, p.eye, p.build, p.scale, p.earSize, p.earDamage, p.earDamageSide, p.scar, p.cloudyEye, p.goldTooth, p.tailLength, p.snout, p.neck, p.haunch, p.eyeSize, p.browSize, p.browColor, p.flour, p.seed]);
+  return JSON.stringify([p.fur, p.belly, p.skin, p.tail, p.eye, p.build, p.scale, p.earSize, p.earDamage, p.earDamageSide, p.scar, p.cloudyEye, p.goldTooth, p.tailLength, p.snout, p.neck, p.haunch, p.eyeSize, p.browSize, p.browColor, p.flour, p.seed, p.detail ?? 'full']);
 }
 
 /** P4-050: whether this look's shape is built on this page. */

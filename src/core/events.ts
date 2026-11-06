@@ -508,6 +508,12 @@ export interface GameEvents {
   'pups:state': { id: string; from: string; to: string };
   /** P3-016: a squeak called these pups (front of the line first). */
   'pups:called': { ids: string[]; pos: Vec3Tuple };
+  /** P6-019: a prisoner of the mass escort changed state (nest, follow, sit, flee, lost). */
+  'prisoners:state': { id: string; from: string; to: string };
+  /** P6-019: a squeak called these prisoners (front of the line first). */
+  'prisoners:called': { ids: string[]; pos: Vec3Tuple };
+  /** P6-019: a prisoner in the line came onto a belt or left it. */
+  'prisoners:ride': { id: string; belt: string; phase: 'board' | 'off'; pos: Vec3Tuple };
   /** A cat's state changed (P2-023, `actors/cat`): asleep, stirred, awake, crouch, pounce, land, caught, return, settle. */
   'cat:state': { id: string; from: string; to: string; reason: string; meter: number };
   /**

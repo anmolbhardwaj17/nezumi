@@ -491,7 +491,8 @@ export class RatModel {
    */
   private buildWhiskers(): THREE.LineSegments {
     const pad = this.landmarks.whiskerPad;
-    for (const side of [1, -1] as const) {
+    // P6-019: a low detail rat has none: no third draw call (the line stays, empty and hidden, for the code that writes it).
+    for (const side of this.params.detail === 'low' ? [] : ([1, -1] as const)) {
       for (let row = -1; row <= 1; row++) {
         for (let col = 0; col < 3; col++) {
           const k = (row + 1) * 3 + col;
@@ -539,6 +540,7 @@ export class RatModel {
     const l = new THREE.LineSegments(g, m);
     l.name = 'rat:whiskers';
     l.frustumCulled = false;
+    l.visible = this.params.detail !== 'low';
     this.whiskers = l;
     this.writeWhiskers(0);
     return l;
@@ -1212,7 +1214,7 @@ export class RatModel {
       triangles: (g.getIndex()?.count ?? 0) / 3,
       vertices: g.getAttribute('position').count,
       // Fur and eyes are two groups of one skinned mesh, the whiskers one line mesh.
-      drawCalls: g.groups.length + 1,
+      drawCalls: g.groups.length + (this.params.detail === 'low' ? 0 : 1),
       maxInfluences: maxInf,
       tail: {
         bones: this.skeletonDef.tail.length,

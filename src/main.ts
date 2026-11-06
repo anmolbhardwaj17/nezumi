@@ -457,6 +457,7 @@ async function boot(): Promise<void> {
       spawnEscort: (spec) => regions.spawnEscort(spec),
       escortInfo: () => regions.escortInfo(),
       spawnPups: (spec) => regions.spawnPups(spec),
+      spawnPrisoners: (spec) => regions.spawnPrisoners(spec),
       spawnKitten: (spec) => regions.spawnKitten(spec),
       kittenInfo: () => regions.kittenInfo(),
       kittenAct: (op) => regions.kittenAct(op),
@@ -466,6 +467,7 @@ async function boot(): Promise<void> {
       rivalCarry: (id, carry) => regions.rivalCarry(id, carry),
       holdRival: (id, sec) => regions.holdRival(id, sec),
       pupCounts: () => regions.pupCounts(),
+      prisonerCounts: () => regions.prisonerCounts(),
       setWater: (zone) => regions.water.set(zone),
       removeWater: (id) => void regions.water.remove(id),
       setNeeded: (ids) => regions.manager.setNeeded(ids),
@@ -734,6 +736,7 @@ async function boot(): Promise<void> {
     // P2-065: cats see in the dark, so while one has the rat in sight the gem says so instead of a plain Hidden.
     catSees: () => regions.catWatching(),
     pups: () => regions.pupCounts(),
+    prisoners: () => regions.prisonerCounts(),
     // P6-011: the raid chip.
     raid: () => regions.raidOn(),
     // P5-023: Ginko the ally's chip.

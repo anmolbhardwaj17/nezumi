@@ -50,6 +50,11 @@ export interface RatParams {
   whiskerSinge: number;
   /** Seed for per-face fur variation. */
   seed: number;
+  /**
+   * P6-019: the low detail body (a prisoner of the mass escort): a coarser mesh and no whiskers, at most 15k triangles and 2 draw
+   * calls. The rig, the sockets and the numbers are the same. Default: the full rat (up to 60k triangles, 3 draw calls).
+   */
+  detail?: 'low';
 }
 
 const BASE: RatParams = {

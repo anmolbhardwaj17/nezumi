@@ -20,7 +20,7 @@ export interface AutopilotDebug {
    * Read only: `anchorPos {name}`, `cameraYaw`, `aiState {id?}` (every guard: position, gaze yaw, state, meter, cone) and
    * `moveMetrics {start | stop}` (the movement probe: records the player every fixed step and summarises it).
    */
-  region(cmd: 'anchorPos' | 'cameraYaw' | 'aiState' | 'moveMetrics' | 'escort' | 'rivals' | 'cctv' | 'pupLine' | 'gadget' | 'swing' | 'crows' | 'slide' | 'gusts' | 'kitten' | 'shiro' | 'tail' | 'crowd' | 'rafts' | 'camp' | 'kobanStaff' | 'ally' | 'marketCat' | 'boss' | 'gasCycle', args?: unknown): unknown;
+  region(cmd: 'anchorPos' | 'cameraYaw' | 'aiState' | 'moveMetrics' | 'escort' | 'rivals' | 'cctv' | 'pupLine' | 'prisoners' | 'gadget' | 'swing' | 'crows' | 'slide' | 'gusts' | 'kitten' | 'shiro' | 'tail' | 'crowd' | 'rafts' | 'camp' | 'kobanStaff' | 'ally' | 'marketCat' | 'boss' | 'gasCycle', args?: unknown): unknown;
   /** Read only: `state`. */
   mission(cmd: 'state'): MissionFacts;
   timeScale(n: number): void;
@@ -57,6 +57,8 @@ export interface World {
    * player reads the same from the pups on screen and the HUD's pup chip.
    */
   pups(): PupSnapshot | null;
+  /** P6-019: the mass escort, the same shape (`region('prisoners')`). */
+  prisoners(): PupSnapshot | null;
   /**
    * P3-033: read only snapshot of the Dobu-kai rival rats of the region (each rat's mode, place, tail gap, fight phase), or
    * null with none. A player reads the same from the rats on screen and their HUD eyes.

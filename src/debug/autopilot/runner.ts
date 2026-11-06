@@ -104,6 +104,7 @@ export class Pilot {
         return Array.isArray(r) && r.length > 0 ? (r[0] as CameraInfo) : null;
       },
       pups: () => (d.region('pupLine') as PupSnapshot | null) ?? null,
+      prisoners: () => (d.region('prisoners') as PupSnapshot | null) ?? null,
       rivals: () => (d.region('rivals') as RivalSnapshot | null) ?? null,
       gadget: () => (d.region('gadget') as GadgetSnapshot | null) ?? null,
       crows: () => (d.region('crows') as CrowSnapshot | null) ?? null,

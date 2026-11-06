@@ -49,8 +49,9 @@ import type { CrowEvent } from '../actors/crow/crowBrain';
 import { CROW } from '../actors/crow/tuning';
 import { CrowdSystem, type CrowdSpec } from '../actors/crowd/crowd';
 import { TailTracker, type TailInfo } from '../actors/ai/tailTracker';
-import { EscortSystem, type EscortInfo, type EscortPayload, type EscortSpec } from '../actors/ai/escort';
+import { EscortSystem, type EscortInfo, type EscortPayload, type EscortSpec, type EscortView } from '../actors/ai/escort';
 import { PupEscortSystem, type PupSquadSpec } from '../actors/pup/pupEscort';
+import { PrisonerEscortSystem } from '../actors/prisoner/prisonerEscort';
 import { KittenSystem, type KittenAct, type KittenInfo, type KittenSpec } from '../actors/cat/kittenSystem';
 import { RaidRun } from './raid/raidRun';
 import { isRaidRegion, raidLinkShut } from '../systems/raid';
@@ -96,7 +97,7 @@ import { FlowView } from './flowView';
 import { RaftField } from './raftField';
 import { currentHum, stepFlowEnter, waterZonesOf, CURRENT } from '../systems/currents';
 import { RAFT } from '../systems/rafts';
-import { BeltField, beltZone } from '../systems/facility';
+import { BeltField, beltSpeed, beltVelocity, beltZone } from '../systems/facility';
 import { isQualityLevel, renderScaleFor, scaleRender, type QualityLevel } from '../render/quality';
 import { reflectStats, reflectionEdge, scaleReflections, scissorReflections } from '../render/puddle';
 import { assets } from '../assets/registry';
@@ -308,6 +309,8 @@ export class RegionRuntime {
   private heldEscort: EscortSystem | null = null;
   /** P3-016: the group escort (four pups in a line on the player's trail), or null. */
   private pups: PupEscortSystem | null = null;
+  /** P6-019: the mass escort (up to eight prisoners in a line on the player's trail), or null. */
+  private prisoners: PrisonerEscortSystem | null = null;
   /** P4-011: young Shiro following young Tetsu (`actors/cat/kittenSystem.ts`), or null. */
   private kitten: KittenSystem | null = null;
   /** P6-011: the raid laid over the current region (`world/raid/raidRun.ts`), or null. */
@@ -1529,7 +1532,8 @@ export class RegionRuntime {
         if (this.player) this.player.breathHold = hold;
       },
       cough: (radius) => this.player?.cough(radius),
-      actors: () => this.pups?.views() ?? [],
+      // P6-014, P6-019: what gas acts on besides Haru: the pups and the prisoners (`gas:contact`).
+      actors: () => this.lineViews(),
     });
     this.hazards = hazards;
     if (hazards.any || built.gasReady) this.hazardView = new HazardView(built.root, hazards, built.groundY ?? 0);
@@ -1596,7 +1600,8 @@ export class RegionRuntime {
       hideAvailable: () => this.rivalsOnHim() || this.cats?.hunting() === true || ((this.guards?.positions().length ?? 0) > 0 && (!this.storyLineUp || this.guards?.onTheHunt() === true)),
       canDrop: (id: string) => !this.heldCarry.has(id),
       humans: () => this.guards?.positions() ?? [],
-      ratPos: (who) => (this.escort?.id === who ? (this.escort.info().pos as Vec3Tuple) : null),
+      // P6-051, P6-019: a rat held by what is being chewed: the region's escort or a prisoner of the line.
+      ratPos: (who) => (this.escort?.id === who ? (this.escort.info().pos as Vec3Tuple) : (this.prisoners?.posOf(who) ?? null)),
       // P4-055: the hide peek view frames these (humans with senses, then Shiro on the hunt).
       threats: () => [
         ...(this.guards?.threats().map((t) => ({ pos: t.pos, yaw: t.yaw, kind: 'human' as const, alert: t.alert, ambient: t.ambient, sitting: t.sitting })) ?? []),
@@ -1760,6 +1765,7 @@ export class RegionRuntime {
       this.applyFollowerHold();
       this.escort?.step(dt);
       this.pups?.step(dt);
+      this.prisoners?.step(dt);
       // P4-011: the kitten follows Tetsu's trail after his step.
       this.kitten?.step(dt);
       // P5-023: Ginko (her commands, her trail, her trip) after Haru's step.
@@ -1932,7 +1938,7 @@ export class RegionRuntime {
         addLight: (src) => this.addLight(src),
         escort: () => this.escort?.view() ?? null,
         // P5-023: Ginko is seen as a rat (an ally target: a catch of her fails the mission).
-        escorts: () => (this.ally ? [...(this.pups?.views() ?? []), ...this.ally.views()] : (this.pups?.views() ?? [])),
+        escorts: () => (this.ally ? [...this.lineViews(), ...this.ally.views()] : this.lineViews()),
         // P4-011: the kitten is only looked at (a human walks over to it), never chased.
         // P6-011: and the raid's lying oath scroll.
         curios: () => (this.raid ? [...(this.kitten?.views() ?? []), ...this.raid.curios()] : (this.kitten?.views() ?? [])),
@@ -2295,6 +2301,52 @@ export class RegionRuntime {
   }
 
   /**
+   * P6-019 mission hook: the mass escort (up to eight prisoners in the region, called by a squeak, or `follow`: already in the line
+   * behind Haru), replacing any earlier one. It rides the region's belts. In the Kujo facility the caged prisoners (stage props of
+   * `CagedRats`) are staged away while it lives. Returns the remover (a no-op once the region changed).
+   */
+  spawnPrisoners(spec: PupSquadSpec): () => void {
+    const physics = this.physics;
+    const built = this.built;
+    const scene = built?.root.parent ?? null;
+    if (!physics || !built || !scene || !this.player) return () => undefined;
+    this.prisoners?.dispose();
+    const belts = this.belts;
+    const sys = new PrisonerEscortSystem(
+      spec,
+      {
+        bus: this.game.bus,
+        physics,
+        scene,
+        // They never climb: no surface work for a climbable.
+        climbables: () => [],
+        leader: () => this.leaderFrame(),
+        sampleLight: (pos) => this.sampleLight(pos),
+      },
+      belts
+        ? (pos) => {
+            const b = belts.at(pos);
+            return b ? { id: b.id, speed: beltSpeed(b), velocity: beltVelocity(b) } : null;
+          }
+        : null,
+    );
+    this.prisoners = sys;
+    if (built.id === 'kujo_facility') built.cutsceneStage?.({ kujo: { prisoners: false } });
+    return () => {
+      if (this.prisoners !== sys) return;
+      sys.dispose();
+      this.prisoners = null;
+      if (built.id === 'kujo_facility') built.cutsceneStage?.({ kujo: { prisoners: true } });
+    };
+  }
+
+  /** The rats of the group escorts as guards and hazards read them. */
+  private lineViews(): EscortView[] {
+    const pups = this.pups?.views() ?? [];
+    return this.prisoners ? [...pups, ...this.prisoners.views()] : pups;
+  }
+
+  /**
    * P3-014 mission hook: Dobu-kai rival rats in this region (`actors/dobu`: an id already here is replaced). Returns the
    * remover (a no-op once the region changed). Needs a player and a physics world.
    */
@@ -2561,6 +2613,7 @@ export class RegionRuntime {
 
   private applyFollowerHold(): void {
     if (this.pups && this.pups.line.holding !== this.followersHeld) this.pups.line.hold(this.followersHeld);
+    if (this.prisoners && this.prisoners.line.holding !== this.followersHeld) this.prisoners.line.hold(this.followersHeld);
     if (this.ally && this.ally.brain.held !== this.followersHeld) this.ally.brain.held = this.followersHeld;
     const e = this.followersHeld ? this.escort : null;
     if (e === this.heldEscort) return;
@@ -2572,6 +2625,16 @@ export class RegionRuntime {
   /** P3-016: the group escort's counts for the HUD chip (with you, waiting, lost), or null without one. */
   pupCounts(): PupCounts | null {
     return this.pups?.counts() ?? null;
+  }
+
+  /** P6-019: the mass escort's counts for the HUD chip ("6 of 8 with you"), or null without one. */
+  prisonerCounts(): PupCounts | null {
+    return this.prisoners?.counts() ?? null;
+  }
+
+  /** P6-019: read only snapshot of the mass escort, or null. */
+  prisonerInfo(): ReturnType<PrisonerEscortSystem['info']> | null {
+    return this.prisoners?.info() ?? null;
   }
 
   /** P3-016: read only snapshot of the group escort, or null. */
@@ -2769,6 +2832,7 @@ export class RegionRuntime {
     if (this.cats) for (const w of this.cats.walkers) out.push(w.occluder);
     if (this.crowd) for (const w of this.crowd.walkers) out.push(w.occluder);
     this.pups?.occluders(out);
+    this.prisoners?.occluders(out);
     this.kitten?.occluders(out);
     this.ally?.occluders(out);
     this.rivals?.occluders(out);
@@ -3386,6 +3450,8 @@ export class RegionRuntime {
     this.escort = null;
     this.pups?.dispose();
     this.pups = null;
+    this.prisoners?.dispose();
+    this.prisoners = null;
     this.kitten?.dispose();
     this.kitten = null;
     this.ally?.dispose();
@@ -3493,6 +3559,7 @@ export class RegionRuntime {
       lap?.('rat');
       this.escort?.sync(alpha, animDt);
       this.pups?.sync(alpha, animDt);
+      this.prisoners?.sync(alpha, animDt);
       this.kitten?.sync(alpha);
       this.ally?.sync(alpha, animDt);
       this.rivals?.sync(alpha, animDt);
@@ -5172,6 +5239,46 @@ export class RegionRuntime {
         return null;
       }
       return this.pupInfo();
+    }
+    // P6-019 mass escort (staging; the autopilot reads it with no op): `{op: 'spawn', rats: [{id, at, yaw, look, caged}], caged, follow}`
+    // (default: the anchors prisoner_1..8, else two rows of four in front of the rat), `free` ({ids}: all without), `count`, `remove`,
+    // `gas` and `grab` ({id}); no op is the snapshot.
+    if (cmd === 'prisoners') {
+      const op = typeof a['op'] === 'string' ? a['op'] : 'info';
+      if (op === 'spawn') {
+        const snap = this.player?.snapshot();
+        if (!snap) return null;
+        const list = Array.isArray(a['rats']) ? (a['rats'] as Array<Record<string, unknown>>) : null;
+        const caged = a['caged'] === true;
+        const fx = Math.sin(snap.yaw);
+        const fz = Math.cos(snap.yaw);
+        const named = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => this.anchorPose(`prisoner_${n}`)).filter((x): x is { pos: Vec3Tuple; yaw: number } => x !== null);
+        const pups = list
+          ? list.map((p, i) => {
+              const at = Array.isArray(p['at']) ? (p['at'] as number[]) : [snap.pos[0], snap.pos[1], snap.pos[2]];
+              return { id: typeof p['id'] === 'string' ? p['id'] : `prisoner_${i + 1}`, nest: [Number(at[0]), Number(at[1]), Number(at[2])] as Vec3Tuple, yaw: typeof p['yaw'] === 'number' ? p['yaw'] : snap.yaw + Math.PI, caged: p['caged'] === true || caged, ...(typeof p['look'] === 'number' ? { look: p['look'] } : {}) };
+            })
+          : named.length > 0
+            ? named.map((n, i) => ({ id: `prisoner_${i + 1}`, nest: n.pos, yaw: n.yaw, caged }))
+            : [0, 1, 2, 3, 4, 5, 6, 7].map((i) => {
+                const side = ((i % 4) - 1.5) * 0.3;
+                const d = 0.7 + Math.floor(i / 4) * 0.4;
+                return { id: `prisoner_${i + 1}`, nest: [snap.pos[0] + fx * d + fz * side, snap.pos[1], snap.pos[2] + fz * d - fx * side] as Vec3Tuple, yaw: snap.yaw + Math.PI, caged };
+              });
+        this.spawnPrisoners({ pups, ...(a['follow'] === true ? { follow: true } : {}) });
+        return this.prisonerInfo();
+      }
+      if (op === 'free') return this.prisoners?.free(Array.isArray(a['ids']) ? (a['ids'] as string[]) : undefined) ?? [];
+      if (op === 'count') return this.prisonerCounts();
+      if (op === 'gas' && typeof a['id'] === 'string') this.game.bus.emit('gas:contact', { actorId: a['id'], source: 'debug' });
+      else if (op === 'grab' && typeof a['id'] === 'string') this.game.bus.emit('escort:grabbed', { id: a['id'], by: 'debug', how: 'grab' });
+      else if (op === 'remove') {
+        this.prisoners?.dispose();
+        this.prisoners = null;
+        if (this.built?.id === 'kujo_facility') this.built.cutsceneStage?.({ kujo: { prisoners: true } });
+        return null;
+      }
+      return this.prisonerInfo();
     }
     // Staging for review shots only (never whitelisted for the autopilot, P2B-031): guard `id` starts the arm idle `act` now (it plays
     // only while he is calm and standing); no `act` returns what plays.

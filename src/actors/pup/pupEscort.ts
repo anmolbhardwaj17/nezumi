@@ -2,9 +2,9 @@ import type { Vec3Tuple } from '../../core/events';
 import type { ActorOccluder } from '../../render/actorOccluders';
 import { installOccluderDither } from '../../render/occluderDither';
 import { RAT_VARIANTS, RatModel, type RatParams } from '../rat';
-import { EscortSystem, type EscortEnv, type EscortView } from '../ai/escort';
+import { EscortSystem, type EscortEnv, type EscortSqueakSfx, type EscortView } from '../ai/escort';
 import type { EscortPayload } from '../ai/escort';
-import { PupLine, type PupCounts, type PupEvent, type PupSpot, type PupState } from './pupLine';
+import { PupLine, type LineConfig, type PupCounts, type PupEvent, type PupSpot, type PupState } from './pupLine';
 
 /**
  * Group escort in the world (P3-016): the pure line (`pupLine.ts`, the rules are in its header) and one drawn pup per
@@ -68,21 +68,44 @@ export interface PupInfo {
 
 const r3 = (v: readonly number[]): Vec3Tuple => [Number((v[0] ?? 0).toFixed(3)), Number((v[1] ?? 0).toFixed(3)), Number((v[2] ?? 0).toFixed(3))];
 
+/**
+ * P6-019: what differs from one group escort to another (the prisoners of `prisonerEscort.ts`): how many, their looks, the line's
+ * rules, their squeak and their bus events. Default: the pups.
+ */
+export interface EscortLineKind {
+  max: number;
+  looks: ReadonlyArray<Partial<RatParams>>;
+  line?: LineConfig;
+  squeak: EscortSqueakSfx;
+  noSitLook?: boolean;
+  emitState(bus: EscortEnv['bus'], e: { id: string; from: string; to: string }): void;
+  emitCalled(bus: EscortEnv['bus'], e: { ids: string[]; pos: Vec3Tuple }): void;
+}
+
+const PUP_KIND: EscortLineKind = {
+  max: 4,
+  looks: PUP_LOOKS,
+  squeak: 'sfx_pup_squeak',
+  emitState: (bus, e) => bus.emit('pups:state', e),
+  emitCalled: (bus, e) => bus.emit('pups:called', e),
+};
+
 export class PupEscortSystem {
   readonly line: PupLine<EscortPayload>;
-  private readonly bodies = new Map<string, EscortSystem>();
+  protected readonly bodies = new Map<string, EscortSystem>();
   private readonly offs: Array<() => void> = [];
   private readonly log: PupEvent[] = [];
 
   constructor(
     spec: PupSquadSpec,
     private readonly env: EscortEnv,
+    private readonly kind: EscortLineKind = PUP_KIND,
   ) {
-    const spots = spec.pups.slice(0, 4);
-    this.line = new PupLine<EscortPayload>(spots);
+    const spots = spec.pups.slice(0, kind.max);
+    this.line = new PupLine<EscortPayload>(spots, kind.line);
     spots.forEach((p, i) => {
-      const look = PUP_LOOKS[(p.look ?? i) % PUP_LOOKS.length] as Partial<RatParams>;
-      const body = new EscortSystem({ id: p.id, at: p.nest, yaw: p.yaw, look, external: true, squeakSfx: 'sfx_pup_squeak', taken: true }, env);
+      const look = kind.looks[(p.look ?? i) % kind.looks.length] as Partial<RatParams>;
+      const body = new EscortSystem({ id: p.id, at: p.nest, yaw: p.yaw, look, external: true, squeakSfx: kind.squeak, taken: true, ...(kind.noSitLook ? { noSitLook: true } : {}) }, env);
       this.bodies.set(p.id, body);
       // The see-through dither on its materials now (they compile once), and its camera occluder boxes fitted here.
       installOccluderDither(body.object);
@@ -97,7 +120,7 @@ export class PupEscortSystem {
       env.bus.on('noise:emit', (n) => {
         if (n.kind !== 'squeak' || n.source !== 'player') return;
         const ids = this.line.squeak(n.pos, env.leader()?.pos ?? n.pos);
-        if (ids.length > 0) env.bus.emit('pups:called', { ids, pos: [...n.pos] });
+        if (ids.length > 0) kind.emitCalled(env.bus, { ids, pos: [...n.pos] });
       }),
       env.bus.on('gas:contact', (e) => void this.line.gas(e.actorId)),
       env.bus.on('escort:grabbed', (e) => void this.line.grab(e.id)),
@@ -110,19 +133,24 @@ export class PupEscortSystem {
     for (const p of this.line.all) {
       const body = this.bodies.get(p.id);
       if (!body) continue;
+      body.setRide(p.belt?.velocity ?? null, dt);
       body.apply(p.out, dt);
       body.setSitting(p.state === 'sit' || p.state === 'nest');
       body.setVisible(p.state !== 'lost');
     }
     for (const e of events) {
-      if (e.kind === 'state') this.env.bus.emit('pups:state', { id: e.id, from: e.from, to: e.to });
+      if (e.kind === 'state') this.kind.emitState(this.env.bus, { id: e.id, from: e.from, to: e.to });
       else if (e.kind === 'squeak') this.bodies.get(e.id)?.squeak('behind');
-      if (e.kind !== 'called') {
+      else if (e.kind === 'ride') this.onRide(e);
+      if (e.kind !== 'called' && e.kind !== 'ride') {
         this.log.push(e);
         if (this.log.length > 64) this.log.shift();
       }
     }
   }
+
+  /** P6-019: a rat of the line came onto a belt or left one (the owner's event). */
+  protected onRide(_e: Extract<PupEvent, { kind: 'ride' }>): void {}
 
   /** Per render frame. */
   sync(alpha: number, animDt: number): void {

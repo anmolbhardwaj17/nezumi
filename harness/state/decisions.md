@@ -2290,3 +2290,10 @@ Why: no save version bump, and Tetsu must be present to say his line.
 - Decision: the belt's collider surface is `cloth`. Why: there is no rubber surface, and cloth is the nearest quiet step.
 - Decision: `tex_conveyor_belt_rubber` is now 512 px, file, manifest and request target. Why: 1024 cost about 11 MB of the facility's 22.5 MB left; a matte ribbed belt holds up at 512 at rat height. It costs about 2.8 MB.
 - Decision: `decal_sprinkler_wet_pool` is `wet: true`, a film at 0.62 of a wet decal's darkening. Why: at full cover the pools read as black stains.
+
+## 2026-11-06 P6-019 mass escort
+- Decision: the prisoners are the pup line with a `LineConfig` and an `EscortLineKind`, not a second system. `PupLine` keeps its name. Why: every rule (order, call, sit, gas, grab) is the same; M16 stays bit for bit by default arguments.
+- Decision: the low detail level is a `RatParams.detail: 'low'` body meshed coarser from the same SDF (about 13k triangles, 2 draw calls), not decimation or a shared mesh. Why: 100 ms a look against 0.4 s, same rig and sockets, same shape numbers to 1 mm.
+- Decision: a belt moves a rat of the line along its trail (`EscortFollower.carry`), never off it. The trail of a riding Haru is the belt. A rat held by `minGap` stays on the running belt; a layout leaves 3.3 m past a belt's end. Why: followers have no collider and no free movement, and a line pushed off a belt would stack on one spot.
+- Decision: gas sends a prisoner back to where it started (the pup rule), a squeak gathers it again. Why: GAME.md gives no other rule, and the mission's fail count is on grabs only.
+- Decision: the prisoners' squeak is `sfx_kobu_squeak` until a line asks for its own. The HUD count is rats in the line (`counts.line`), so a sneak's sit does not read as 0 of 8.

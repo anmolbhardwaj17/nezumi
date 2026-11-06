@@ -129,6 +129,9 @@ export interface MissionHost {
   escortInfo?(): EscortInfo | null;
   /** P3-016: the group escort (`MissionScriptHost.spawnPups`, `pups`). */
   spawnPups?(spec: PupSquadSpec): () => void;
+  /** P6-019: the mass escort (`MissionScriptHost.spawnPrisoners`, `prisoners`). */
+  spawnPrisoners?(spec: PupSquadSpec): () => void;
+  prisonerCounts?(): PupCounts | null;
   /** P4-029: the kitten follower (`MissionScriptHost.spawnKitten`, `kitten`, `kittenAct`). */
   spawnKitten?(spec: KittenSpec): () => void;
   kittenInfo?(): KittenInfo | null;
@@ -1242,6 +1245,8 @@ export class MissionRuntime {
       escort: () => host.escortInfo?.() ?? null,
       spawnPups: (spec) => host.spawnPups?.(spec) ?? (() => undefined),
       pups: () => host.pupCounts?.() ?? null,
+      spawnPrisoners: (spec) => host.spawnPrisoners?.(spec) ?? (() => undefined),
+      prisoners: () => host.prisonerCounts?.() ?? null,
       spawnKitten: (spec) => host.spawnKitten?.(spec) ?? (() => undefined),
       kitten: () => host.kittenInfo?.() ?? null,
       kittenAct: (op) => host.kittenAct?.(op) ?? false,
@@ -1633,7 +1638,7 @@ export class MissionRuntime {
     for (const c of run.cheeseSpots) if (c.visual && !run.cheeseFound.has(c.id)) c.visual.rotation.y += dt * 1.6;
     this.stepGlints(run, feet, dt);
     const gate = run.def.travelGate;
-    const link = run.links.update(feet, gate ? (l) => gate(l, { done: run.graph.done(), active: run.graph.active().map((n) => n.id), carrying: this.deps.host.carrying?.() ?? null, escort: this.deps.host.escortInfo?.() ?? null, pups: this.deps.host.pupCounts?.() ?? null }) : undefined);
+    const link = run.links.update(feet, gate ? (l) => gate(l, { done: run.graph.done(), active: run.graph.active().map((n) => n.id), carrying: this.deps.host.carrying?.() ?? null, escort: this.deps.host.escortInfo?.() ?? null, pups: this.deps.host.pupCounts?.() ?? null, prisoners: this.deps.host.prisonerCounts?.() ?? null }) : undefined);
     if (link) {
       this.travelling = true;
       this.emit('travel', { via: link.via, to: link.to });

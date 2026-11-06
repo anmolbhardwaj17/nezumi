@@ -648,6 +648,8 @@ html[data-sub-size='large'] { --sub-size: 27px; }
 /* P3-016: the pup counter of the group escort: three number and word pairs. Lost turns red once a pup is lost. */
 .hud-pups { gap: 12px; }
 .hud-pups[hidden] { display: none; }
+/* P6-019: the mass escort's count ("6 of 8 with you"). */
+.hud-escort-count[hidden] { display: none; }
 /* P6-011: the Raid chip (red edge: the word carries it, the colour only backs it up). */
 .hud-raid { border-color: rgba(214, 64, 52, 0.85); }
 .hud-raid .hud-chip-text { color: #ffd2cc; letter-spacing: 0.04em; }

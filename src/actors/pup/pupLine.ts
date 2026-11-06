@@ -46,6 +46,22 @@ export const PUPS = {
 /** Pups walk, squeeze and hop 0.15 m: never climb, hang, balance (GAME.md "Chapter 2 systems"). */
 export const PUP_RULES: TrailRules = { climb: false, balance: false, minLineRadius: Infinity, hopUp: 0.15, hopDown: 0.3, hopFar: 0.6 };
 
+/**
+ * P6-019: what differs from line to line. The pups' defaults are `PUP_RULES`; the mass escort's prisoners (`prisonerLine.ts`) hop
+ * higher. Everything else in this file is the one rule set of a group escort.
+ */
+export interface LineConfig {
+  rules: TrailRules;
+}
+
+/** P6-019: a belt under a rat of the line: its id and its speed (m/s). The owner's world check, as `FollowerWorld`. */
+export interface LineBelt {
+  id: string;
+  speed: number;
+  /** m/s, x and z. */
+  velocity: [number, number];
+}
+
 export type PupState = 'nest' | 'follow' | 'sit' | 'flee' | 'lost';
 
 export interface PupSpot {
@@ -53,12 +69,16 @@ export interface PupSpot {
   /** Its nest (feet) and heading there. */
   nest: Vec3Tuple;
   yaw: number;
+  /** P6-019: held where it is (a shut cage): a squeak does not call it until `free`. */
+  caged?: boolean;
 }
 
 export type PupEvent =
   | { kind: 'state'; id: string; from: PupState; to: PupState }
   | { kind: 'squeak'; id: string; pos: Vec3Tuple }
-  | { kind: 'called'; ids: string[]; pos: Vec3Tuple };
+  | { kind: 'called'; ids: string[]; pos: Vec3Tuple }
+  /** P6-019: it came onto a belt, or left one. */
+  | { kind: 'ride'; id: string; belt: string; phase: 'board' | 'off'; pos: Vec3Tuple };
 
 export interface PupCounts {
   /** Following Haru. */
@@ -97,6 +117,10 @@ interface Pup<P> {
   crumbs: Crumb[];
   /** Running home: how far back along the crumbs it is (m from the newest). */
   fleeS: number;
+  /** P6-019: a shut cage holds it (`PupSpot.caged`). */
+  caged: boolean;
+  /** P6-019: the belt under it this step. */
+  belt: LineBelt | null;
 }
 
 const flat = (a: Vec3Tuple, b: Vec3Tuple): number => Math.hypot(a[0] - b[0], a[2] - b[2]);
@@ -121,12 +145,14 @@ export class PupLine<P = unknown> {
   private pending: PupEvent[] = [];
   /** Where Haru stood at the last step (the line's spread is measured from him). */
   private lastLeader: Vec3Tuple | null = null;
+  /** P6-019: the belt under a point of a rat in the line (the owner's world check; none: no belts here). */
+  beltAt: ((pos: Vec3Tuple) => LineBelt | null) | null = null;
 
-  constructor(spots: readonly PupSpot[]) {
+  constructor(spots: readonly PupSpot[], config: LineConfig = { rules: PUP_RULES }) {
     this.pups = spots.map((spot) => {
-      const follower = new EscortFollower<P>({ rules: PUP_RULES, freezeOnSneak: false, hideWithLeader: false });
+      const follower = new EscortFollower<P>({ rules: config.rules, freezeOnSneak: false, hideWithLeader: false });
       follower.start(spot.nest, spot.yaw, null);
-      return { spot, state: 'nest', follower, inLine: false, pos: [...spot.nest], yaw: spot.yaw, speed: 0, out: this.idleOut(spot.nest, spot.yaw), crumbs: [], fleeS: 0 };
+      return { spot, state: 'nest', follower, inLine: false, pos: [...spot.nest], yaw: spot.yaw, speed: 0, out: this.idleOut(spot.nest, spot.yaw), crumbs: [], fleeS: 0, caged: spot.caged === true, belt: null };
     });
   }
 
@@ -145,8 +171,8 @@ export class PupLine<P = unknown> {
   }
 
   /** Every pup: id, state, where, its follower's out this step. */
-  get all(): ReadonlyArray<{ id: string; state: PupState; pos: Vec3Tuple; yaw: number; speed: number; inLine: boolean; out: FollowerOut<P> }> {
-    return this.pups.map((p) => ({ id: p.spot.id, state: p.state, pos: p.pos, yaw: p.yaw, speed: p.speed, inLine: p.inLine, out: p.out }));
+  get all(): ReadonlyArray<{ id: string; state: PupState; pos: Vec3Tuple; yaw: number; speed: number; inLine: boolean; out: FollowerOut<P>; caged: boolean; belt: LineBelt | null }> {
+    return this.pups.map((p) => ({ id: p.spot.id, state: p.state, pos: p.pos, yaw: p.yaw, speed: p.speed, inLine: p.inLine, out: p.out, caged: p.caged, belt: p.belt }));
   }
 
   /** The sit timer (debug snapshot): Haru's still or sneaking time, whether he moved since the last call, the still sit on. */
@@ -209,6 +235,7 @@ export class PupLine<P = unknown> {
     this.line.splice(i, 1);
     p.inLine = false;
     p.follower.halt = false;
+    p.follower.carry = 0;
   }
 
   /** Puts a pup at the end of the line: a straight walk from where it is to the pup (or Haru) it now follows. */
@@ -229,7 +256,7 @@ export class PupLine<P = unknown> {
   squeak(pos: Vec3Tuple, leader: Vec3Tuple = pos): string[] {
     // P4-084: held for a talk: they stay sat until it ends.
     if (this.held) return [];
-    const called = this.pups.filter((p) => (p.state === 'nest' || p.state === 'sit') && dist3(p.pos, pos) <= PUPS.callRadius);
+    const called = this.pups.filter((p) => !p.caged && (p.state === 'nest' || p.state === 'sit') && dist3(p.pos, pos) <= PUPS.callRadius);
     if (called.length === 0) return [];
     const set = new Set(called.map((p) => p.spot.id));
     // Sitting pups in the line out of earshot drop out of it (front to back) and keep waiting where they are.
@@ -269,7 +296,7 @@ export class PupLine<P = unknown> {
     const out: string[] = [];
     for (const id of ids) {
       const p = this.pup(id);
-      if (!p || p.inLine || (p.state !== 'nest' && p.state !== 'sit')) continue;
+      if (!p || p.inLine || p.caged || (p.state !== 'nest' && p.state !== 'sit')) continue;
       this.join(p, leader);
       this.setState(p, 'follow');
       out.push(id);
@@ -278,6 +305,17 @@ export class PupLine<P = unknown> {
       this.stillT = 0;
       this.armed = false;
       this.stillSit = false;
+    }
+    return out;
+  }
+
+  /** P6-019: opens these cages (none named: all): a squeak calls them from now on. Returns the ids let out. */
+  free(ids?: readonly string[]): string[] {
+    const out: string[] = [];
+    for (const p of this.pups) {
+      if (!p.caged || (ids && !ids.includes(p.spot.id))) continue;
+      p.caged = false;
+      out.push(p.spot.id);
     }
     return out;
   }
@@ -406,7 +444,8 @@ export class PupLine<P = unknown> {
     this.lastLeader = leader ? [...leader.pos] : null;
     // Sit and wait: Haru sneaking or standing still for `sitAfter` s, once he has moved since the last call.
     if (leader) {
-      const moving = leader.speed > PUPS.stillSpeed && !leader.hidden;
+      // P6-019: Haru riding a belt is on the move, whatever his own speed over it (the line must not sit down behind him).
+      const moving = (leader.speed > PUPS.stillSpeed || (this.beltAt?.(leader.pos) ?? null) !== null) && !leader.hidden;
       if (moving) {
         this.armed = true;
         this.stillSit = false;
@@ -426,6 +465,7 @@ export class PupLine<P = unknown> {
     for (const [i, id] of this.line.entries()) {
       const p = this.pup(id) as Pup<P>;
       p.follower.nearStop = i === 0 ? PUPS.frontStop : ESCORT.nearStop;
+      p.follower.carry = this.ride(p, events);
       if (ahead) p.follower.trail.record(ahead, dt);
       const o = p.follower.step(dt, ahead);
       this.place(p, o.pos, o.yaw, dt);
@@ -445,7 +485,22 @@ export class PupLine<P = unknown> {
         p.speed = 0;
         p.out = this.idleOut(p.pos, p.yaw, p.state === 'sit' ? p.out.sample : undefined);
       }
+      if (!p.inLine && p.belt) {
+        events.push({ kind: 'ride', id: p.spot.id, belt: p.belt.id, phase: 'off', pos: [...p.pos] });
+        p.belt = null;
+      }
     }
     return events.concat(this.pending.splice(0));
+  }
+
+  /** P6-019: the belt under a rat of the line this step: board and off events, and the speed that carries it (0: none). */
+  private ride(p: Pup<P>, events: PupEvent[]): number {
+    const verb = p.out.sample.verb;
+    const now = this.beltAt && verb === 'walk' ? this.beltAt(p.pos) : null;
+    const was = p.belt;
+    p.belt = now;
+    if (was && was.id !== now?.id) events.push({ kind: 'ride', id: p.spot.id, belt: was.id, phase: 'off', pos: [...p.pos] });
+    if (now && was?.id !== now.id) events.push({ kind: 'ride', id: p.spot.id, belt: now.id, phase: 'board', pos: [...p.pos] });
+    return now?.speed ?? 0;
   }
 }

@@ -66,6 +66,8 @@ export interface EscortSpec {
   squeakSfx?: EscortSqueakSfx;
   /** P3-016: a guard who grabs it takes it away (a pup is lost) rather than catching the player (a failed run). */
   taken?: boolean;
+  /** P6-019: sat up it keeps its head to itself (no turn to Haru: on a grown rat's `sit_up` a Haru behind it threw the nose at the ceiling). */
+  noSitLook?: boolean;
 }
 
 export type EscortSqueakSfx = 'sfx_kobu_squeak' | 'sfx_pup_squeak' | 'sfx_ginko_squeak';
@@ -161,12 +163,15 @@ export class EscortSystem {
   act: 'rattle' | 'hurt' | null = null;
   private readonly external: boolean;
   private readonly taken: boolean;
+  private readonly noSitLook: boolean;
   /** P3-016: sat up on its haunches (a pup told to wait): the `sit_up` clip. */
   private sitting = false;
   private sitShown = false;
   /** P6-051: Haru's teeth are on what holds him: he heaves against it (`trapped_strain`) and watches her. */
   private helped = false;
   private strainShown = false;
+  /** P6-019: the belt under him moves him this far this sim step (m, x and z): no walk of his own, and his planted feet go with it. */
+  private rideMove: [number, number] = [0, 0];
   /** P6-051: the binding has given this many steps: the face turns from scared to hoping. */
   private helpStage = 0;
   /** P6-051: the release beat: time into it, his path to Haru's side, the heading he started on, the nuzzle shown. */
@@ -181,6 +186,7 @@ export class EscortSystem {
     this.squeakSfx = spec.squeakSfx ?? 'sfx_kobu_squeak';
     this.external = spec.external === true;
     this.taken = spec.taken === true;
+    this.noSitLook = spec.noSitLook === true;
     const variant = spec.variant ?? 'kobu';
     this.model = new RatModel(spec.look ? { ...spec.look } : variant);
     if (variant === 'kobu' && !spec.look) this.model.setCosmetic('tail', COSMETIC_MAKERS.bandage());
@@ -357,7 +363,7 @@ export class EscortSystem {
     const dy = this.cur[1] - this.prev[1];
     const dz = this.cur[2] - this.prev[2];
     const climbing = o.sample.verb === 'climb' || o.sample.verb === 'hang';
-    this.speed = (climbing ? Math.hypot(dx, dy, dz) : Math.hypot(dx, dz)) / dt;
+    this.speed = (climbing ? Math.hypot(dx, dy, dz) : Math.hypot(dx - this.rideMove[0], dz - this.rideMove[1])) / dt;
     this.vy = dy / dt;
     const dyaw = Math.atan2(Math.sin(this.curYaw - this.prevYaw), Math.cos(this.curYaw - this.prevYaw));
     this.turn = dyaw / dt;
@@ -380,6 +386,15 @@ export class EscortSystem {
     const at: Vec3Tuple = [this.cur[0], this.cur[1] + 0.05, this.cur[2]];
     this.env.bus.emit('sfx:play', { id: this.squeakSfx, pos: at });
     this.env.bus.emit('escort:squeak', { id: this.id, pos: at, reason });
+  }
+
+  /**
+   * P6-019: a belt carries him (`velocity` m/s, x and z; null: none) this sim step: call before `apply`. His speed is then his own
+   * over the belt, so a carried rat stands, and his planted feet ride with it.
+   */
+  setRide(velocity: readonly [number, number] | null, dt: number): void {
+    this.rideMove = velocity ? [velocity[0] * dt, velocity[1] * dt] : [0, 0];
+    if (velocity) this.anim.loco.carry({ x: this.cur[0], z: this.cur[2] }, 0, { x: this.rideMove[0], y: 0, z: this.rideMove[1] });
   }
 
   /** P3-016: sat up and waiting (the `sit_up` clip once it stands). */
@@ -455,7 +470,7 @@ export class EscortSystem {
     const surface = this.surfaceDriver.update(animDt, { mode, feet: p, facing: yaw, climbing: climbable }, this.env.climbables(), this.ground);
     // Standing, the head turns to Haru close by (a pup watching the big brother).
     const leader = this.env.leader();
-    const near = !!leader && o.rate === 0 && !climbingNow && Math.hypot(leader.pos[0] - p[0], leader.pos[2] - p[2]) < LOOK_RANGE;
+    const near = !!leader && o.rate === 0 && !climbingNow && !(this.noSitLook && this.sitting) && Math.hypot(leader.pos[0] - p[0], leader.pos[2] - p[2]) < LOOK_RANGE;
     if (near && leader) {
       this.lookAt.set(leader.pos[0], leader.pos[1] + 0.06, leader.pos[2]);
       this.anim.look.target = this.lookAt;

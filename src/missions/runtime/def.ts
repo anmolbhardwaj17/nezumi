@@ -90,7 +90,7 @@ export interface MissionDef {
    * capsule), null when the mouth is empty or the host cannot tell. `now.pups` (P3-031) is the group escort's counts (M16: the
    * drain opens with every pup that is not lost in the line close behind).
    */
-  travelGate?(link: LinkSpot, now: { done: string[]; active: string[]; carrying?: string | null; escort?: EscortInfo | null; pups?: PupCounts | null }): boolean;
+  travelGate?(link: LinkSpot, now: { done: string[]; active: string[]; carrying?: string | null; escort?: EscortInfo | null; pups?: PupCounts | null; prisoners?: PupCounts | null }): boolean;
   /**
    * P2-116: dialogue id to the objective ids during which it may start. A started dialogue is never cut mid sentence; its
    * flavour lines may finish under a later objective. The runtime logs a listed dialogue that starts outside them
@@ -395,8 +395,12 @@ export interface MissionScriptHost {
    * (`actors/pup/pupEscort.ts`); returns the remover. A pup grabbed by a human raises `mission:event` `pup_lost`.
    */
   spawnPups?(spec: PupSquadSpec): () => void;
+  /** P6-019: the mass escort: up to eight prisoners in the region (`RegionRuntime.spawnPrisoners`). */
+  spawnPrisoners?(spec: PupSquadSpec): () => void;
   /** P3-016: the group escort's counts (with you, waiting, lost, home, fleeing), or null. */
   pups?(): PupCounts | null;
+  /** P6-019: the mass escort's counts (`line` is "with you", `total - lost` the rats left). */
+  prisoners?(): PupCounts | null;
   /**
    * P4-029: young Shiro, the kitten that follows young Tetsu on his trail (`actors/cat/kittenSystem.ts`), in the current region;
    * returns the remover (a no-op once the region changed). M24 spawns it in its basket by the alley's back door.

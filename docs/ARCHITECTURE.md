@@ -1320,6 +1320,23 @@ GAME.md "Chapter 2 systems" (Gas clouds, Heat zones, Smoke cover). Tested on the
 | `src/world/regions/stealth_lab.ts` | Variant `stealth_lab_hazard`: a clay konro in lamp A's pool (coals emissive, a steel grate, skewers, ash; merged by material) with heat zone `grill_heat` and smoke column `grill_smoke`, the cook still at `hazard_post` facing west across the smoke, a standing gas cloud `lab_gas` over a dented spray can; anchors `hazard_post`, `smoke_run_n`/`_s`, `gas_out`, `gas_in`, `heat_out`, `grill`. |
 | Tests and scenarios | `hazards.test.ts`, `hazardSystem.test.ts`. Scenario `hazard_lab` (script `hazard_lab.js`). GPU A/B: `harness/bin/hazardcheck.mjs` (stealth_lab before, the hazard lab on and off from outside and from inside the gas; `harness/look_proof/hazardcheck_<preset>.json`). |
 
+### Mass escort: eight prisoners follow the squeak (P6-019)
+
+GAME.md "Chapter 5 systems", Mass escort. The group escort generalised: one line class, one drawn system, a kind that says what differs. Pups behave as before (M16 replayed).
+
+| Where | What |
+|---|---|
+| `src/actors/pup/pupLine.ts` | `LineConfig` (the trail rules; default `PUP_RULES`), `PupSpot.caged` and `free(ids)`, `beltAt` (the owner's belt check, `LineBelt`): each step a rat in the line on a belt gets `follower.carry`, `ride` events (board, off). Haru on a belt counts as moving, so the line does not sit down behind him. |
+| `src/actors/ai/follower.ts` | `EscortFollower.carry` (m/s): on a belt he goes along the trail at least this fast, also told to wait, up to `minGap` short of the one ahead. His walk rate stays what it was, so a carried rat stands or sits. |
+| `src/actors/ai/escort.ts` | `setRide(velocity, dt)`: speed is over the belt, planted feet ride (`RatLocomotion.carry`). `EscortSpec.noSitLook`: a sat prisoner does not turn its head to Haru. |
+| `src/actors/pup/pupEscort.ts` | `EscortLineKind` (max, looks, line, squeak, bus events); `PupEscortSystem` takes one, default the pups. |
+| `src/actors/prisoner/prisonerLine.ts`, `prisonerEscort.ts` | `PRISONER_RULES` (no climb, hang or balance; hop 0.25 up, 0.35 down, 0.8 on), `PRISONER_LOOKS` (four clan, four olive Dobu-kai, own proportions, `detail: 'low'`), `PrisonerEscortSystem` (bus `prisoners:state`, `prisoners:called`, `prisoners:ride`; `free`, `posOf`). Tests `prisonerLine.test.ts`. |
+| `src/actors/rat/params.ts`, `ratShape.ts`, `ratModel.ts` | `RatParams.detail: 'low'`: `LOW_DETAIL` (body grid 3.6 mm, half the small parts' segments, a smaller ear mesh), no whiskers: about 13k triangles and 2 draw calls, same rig, sockets and shape numbers. |
+| `src/world/regionRuntime.ts` (P6-019 part) | `spawnPrisoners(spec)` (remover), `prisonerCounts()`, `prisonerInfo()`, `lineViews()` (guards' `escorts` and hazards' `actors`), `VerbContext.ratPos` knows prisoners, the belt hook from `BeltField.at`. In `kujo_facility` it stages the caged props away (`{kujo: {prisoners: false}}`) while the line lives. Debug `region('prisoners', {op: spawn | free | count | remove | gas | grab})`; no op is the snapshot, the autopilot's `World.prisoners`. |
+| `src/ui/hud/hud.ts` | Escort chip: `icon_escort_count` and "6 of 8 with you" (`counts.line`: a rat sat in the line is still with you). `ui('state').hud.prisoners`. |
+| `src/missions/runtime/` | `MissionScriptHost.spawnPrisoners`, `prisoners()`, `travelGate` `now.prisoners`. A grab is `escort:grabbed` plus `mission:event` `pup_lost`, as a pup. |
+| `src/world/regions/prisoner_lab.ts` | The course: cells, a 9 cm slot, a 0.25 m step, the belt, a door. Scenarios `prisoner_line_lab`, `prisoner_line_perf`, `region_leak_prisoner_lab`. |
+
 ### Sprinklers, the master switch and the conveyor (P6-018)
 
 GAME.md "Chapter 5 systems" (Sprinklers and the master switch, Conveyor). Reusable: `facility_lab` is the test room and part 2 of the region (P6-020) places the same prefabs and set. A cable bundle of 3 wires (slow gnaw, chew set `hard`, 2 s each, resumable) raises `cages:open` at the third. A wheel with a 3 s held turn that adds up over let goes turns on the rain: render only rain and wet pools in the listed rooms, every camera there fogged, staff out by a door route but two posted at the dock, noise x0.5 in those rooms. A belt surface at 0.4 m/s carries the rat and loose props and masks steps x0.5 within 1.5 m of its line.

@@ -493,6 +493,12 @@ export class EscortFollower<P = unknown> {
    * `ESCORT.nearStop`). The group escort's front pup keeps further back from Haru, whose tail lies over a closer pup.
    */
   nearStop: number = ESCORT.nearStop;
+  /**
+   * P6-019: he stands on a belt that moves this fast (m/s; 0: no belt): he goes along the trail at least this fast, whatever his
+   * own gap says and also told to wait (a sat rat is carried), up to the trail's `minGap` short of the one ahead. His own walk
+   * rate stays what it was, so a carried rat stands or sits while it rides.
+   */
+  carry = 0;
   /** Cursor in trail time (s) and the absolute index of the sample at or before it. */
   private tau = 0;
   private idx = 0;
@@ -869,7 +875,11 @@ export class EscortFollower<P = unknown> {
       this.rate += Math.max(-ESCORT.decel * dt, Math.min(ESCORT.accel * dt, d));
       if (this.rate < 1e-4) this.rate = 0;
       let want = this.tau + this.rate * dt;
-      if (!busy) want = Math.min(want, limit, Math.max(this.tau, this.tauShortOf(stopShort)));
+      if (!busy) {
+        const stop = Math.min(limit, Math.max(this.tau, this.tauShortOf(stopShort)));
+        want = Math.min(want, stop);
+        if (this.carry > 0) want = Math.max(want, Math.min(stop, this.tauAtFlat(this.carry * dt)));
+      }
       // P4-011: never faster than `maxSpeed` over the ground (the kitten's 1.1 m/s): a faster leader leaves him behind. Over
       // the ground only: a hop's rise and fall take the leader's time.
       const tau0 = this.tau;

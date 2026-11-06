@@ -372,6 +372,8 @@
     { "path": "src/world/facility/", "scenarios": ["facility_systems_lab"] },
     { "path": "src/world/prefabs/facilityKit.ts", "scenarios": ["facility_systems_lab"] },
     { "path": "src/world/sprinklerRain.ts", "scenarios": ["facility_systems_lab", "region_leak_facility_lab"] },
+    { "path": "src/actors/prisoner", "scenarios": ["prisoner_line_lab", "prisoner_line_perf", "region_leak_prisoner_lab"] },
+    { "path": "src/world/regions/prisoner_lab.ts", "scenarios": ["prisoner_line_lab", "region_leak_prisoner_lab"] },
     { "path": "src/world/regions/facility_lab.ts", "scenarios": ["facility_systems_lab", "region_leak_facility_lab"] },
     { "path": "src/world/regions/gas_cycle_lab.ts", "scenarios": ["gas_cycle_lab", "region_leak_gas_cycle_lab"] },
     { "path": "src/ui/hud/gasRing.ts", "scenarios": ["gas_cycle_lab"] },
