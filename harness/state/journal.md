@@ -2078,3 +2078,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-06 correction: the two monitor link replies said ngrok; the link is a Cloudflare quick tunnel with a private key in the URL and no typed password. Replies fixed.
 - 2026-11-06 18:15 [P6-021] done: Harbor part 1: warehouse floor, Tetsu's empty cage, door, culvert link from the facility dock. Routes A 78 s quiet 1.12 m, 0 detections; B 29.7 s loud 4.19 m, 1 detection. Verifier PASS on 481ffa7a: 4681 tests, 6 tight poses at 0.15 m, 109 calls 174k tris 226.9 MB, leak ok, connector 12.18 s, repeat 2.18 s, 8 of 8, M43 ok, quick FRESH 0 console errors.
 - 2026-11-06 18:15 [P6-022] start (attempt 1): M44 Cages
+- 2026-11-06 19:58 [P6-023] start (attempt 1): Typhoon weather: ground gusts, shelter and flying debris
