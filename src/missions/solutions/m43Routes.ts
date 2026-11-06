@@ -33,6 +33,8 @@ export const gasSafe = (id: string, left: number) => (w: World): boolean => {
   const c: GasChamberSnapshot | undefined = (w.gasCycle?.() ?? []).find((g) => g.id === id);
   return !!c && c.phase === 'safe' && c.left >= left;
 };
+/** Dialogue line `line` has started this run (a player hears it). */
+export const saidLine = (line: string) => (w: World): boolean => w.events().some((e) => e.type === 'dialogue:line' && (e.data as { line?: string } | undefined)?.line === line);
 /** The man `id` walks with his back to the east (facing west of north or south) and is west of `x`. */
 export const walkingWest = (id: string, x: number) => (w: World): boolean => {
   const g = w.guard(id);

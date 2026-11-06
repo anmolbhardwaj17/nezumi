@@ -1516,7 +1516,8 @@ export class MissionRuntime {
     const talk = dialogue !== null && this.talkNow() === dialogue;
     const cur = run.graph.current();
     const frame = cur?.type === 'talk' ? (cur.frame ?? null) : null;
-    this.talkShot.onLine({ talk, speaker, offscreen, line, players: [PLAYER_RAT, playAsOf(run.def, this.deps.design?.(run.def.id))], ...(frame ? { frame } : {}) });
+    const lens = cur?.type === 'talk' ? (cur.lens ?? null) : null;
+    this.talkShot.onLine({ talk, speaker, offscreen, line, players: [PLAYER_RAT, playAsOf(run.def, this.deps.design?.(run.def.id))], ...(frame ? { frame } : {}), ...(lens ? { lens } : {}) });
   }
 
   private pushSpeaker(c: SpeakerCheck): void {

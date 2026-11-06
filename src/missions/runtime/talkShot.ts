@@ -149,6 +149,10 @@ export interface TalkLine {
   line?: string | null;
   /** P6-017: the talk's own `frame`: who the two-shot frames while Haru opens it. */
   frame?: string | null;
+  /** P6-017 attempt 2: the talk's own `lens`: neither rat nearer the lens than this (m). */
+  lens?: number | null;
+  /** P6-017 attempt 2: the talk's script saw Haru stand: no wait for his feet to settle (`frame` talks). */
+  stood?: boolean;
 }
 
 /** Pure: whether a line asks for a new two-shot (a speaker other than the player, said in person in a talk objective). */
@@ -330,9 +334,10 @@ function pairClear(pose: ShotPose, aspect: number, haru: Vec3Tuple, npc: Vec3Tup
  * ones with both rats whole in the band and the world open, the one where the two are most nearly the same distance from the
  * lens (neither a small figure behind the other), a little cost for each candidate later in the hub's order of preference.
  * Attempt 2: with `bodies` each rat is its drawn body (facing, length, rump and tail), not a box along the pair; a candidate
- * under `TALK_SHOT.minBalance` is taken only when no balanced one is clear.
+ * under `TALK_SHOT.minBalance` is taken only when no balanced one is clear. P6-017 attempt 2: `minLens` (`TalkNode.lens`, m) turns
+ * down a candidate with either rat nearer the lens: the nearest candidates pass the band on a small rat and still fill the frame.
  */
-export function chooseTalkShot(haru: Vec3Tuple, npc: Vec3Tuple, aspect: number, blocked: (p: ShotPose) => boolean | number, bodies: PairBodies | null = null): { pose: ShotPose; index: number; balance: number } | null {
+export function chooseTalkShot(haru: Vec3Tuple, npc: Vec3Tuple, aspect: number, blocked: (p: ShotPose) => boolean | number, bodies: PairBodies | null = null, minLens = 0): { pose: ShotPose; index: number; balance: number } | null {
   const opts = talkShotOpts(haru, npc, aspect);
   talkShotDebug.why = {};
   // Attempt 2: a drawn body with its tail is longer than the old box, so wider candidates follow the hub's.
@@ -340,9 +345,13 @@ export function chooseTalkShot(haru: Vec3Tuple, npc: Vec3Tuple, aspect: number, 
   const ok: Array<{ pose: ShotPose; index: number; balance: number; score: number }> = [];
   for (let i = 0; i < params.length; i++) {
     const pose = twoShotPose(haru, npc, params[i]!);
+    const d = (q: Vec3Tuple): number => Math.hypot(q[0] - pose.pos[0], q[1] - pose.pos[1], q[2] - pose.pos[2]);
+    if (Math.min(d(haru), d(npc)) < minLens) {
+      reject('lens');
+      continue;
+    }
     const cost = pairClear(pose, aspect, haru, npc, bodies);
     if (cost === null) continue;
-    const d = (q: Vec3Tuple): number => Math.hypot(q[0] - pose.pos[0], q[1] - pose.pos[1], q[2] - pose.pos[2]);
     const balance = Math.min(d(haru), d(npc)) / Math.max(d(haru), d(npc), 1e-6);
     // A weak balance (a big foreground rat) only when nothing balanced is clear; a third rat cut by the frame edge costs a little.
     const score = balance - TALK_SHOT.orderCost * i - (balance < TALK_SHOT.minBalance ? 1 : 0) - cost;
@@ -399,7 +408,7 @@ export interface TalkShotInfo {
 }
 
 export class TalkShot {
-  private cut: { pose: ShotPose; from: Vec3Tuple; speaker: string; at: Vec3Tuple; index: number; balance: number } | null = null;
+  private cut: { pose: ShotPose; from: Vec3Tuple; speaker: string; at: Vec3Tuple; index: number; balance: number; lens: number } | null = null;
   private readonly log: TalkShotInfo['lines'] = [];
   private skipped: string | null = null;
   /** A line waiting for Haru to stand still, and how long he has. */
@@ -431,8 +440,9 @@ export class TalkShot {
     this.talking = true;
     this.setHold(true);
     if (!wantsTwoShot(l) && !this.cut && l.frame) {
-      // P6-017: a talk Haru opens (`TalkNode.frame`): his first line is framed with who he speaks to.
-      return this.onLine({ ...l, speaker: l.frame, players: [], frame: null });
+      // P6-017: a talk Haru opens (`TalkNode.frame`): his first line is framed with who he speaks to, at once. The step that starts
+      // such a talk saw him stand (M43 `STAND_STILL`); a turn to the speaker must not leave the line on the follow camera, tight in a corner.
+      return this.onLine({ ...l, speaker: l.frame, players: [], frame: null, lens: l.lens ?? null, stood: true });
     }
     if (!wantsTwoShot(l)) {
       // Haru's own line (or an off screen voice): the shot of the last speaker stays.
@@ -441,7 +451,7 @@ export class TalkShot {
     }
     if (this.host.busy() !== null) return void (this.skipped = `busy ${this.host.busy()}`);
     // Haru still walking: framed once he stands (`step`).
-    if (this.still < TALK_SHOT.stillSteps) {
+    if (this.still < TALK_SHOT.stillSteps && !l.stood) {
       this.pending = l;
       this.skipped = 'waiting for Haru to stand still';
       return;
@@ -465,12 +475,12 @@ export class TalkShot {
       return;
     }
     const aspect = this.host.aspect();
-    const choice = chooseTalkShot(feet, at, aspect, (p) => this.host.blocked(p), talkShotDebug.fixedBox ? null : this.bodies(feet, at, l.speaker));
+    const choice = chooseTalkShot(feet, at, aspect, (p) => this.host.blocked(p), talkShotDebug.fixedBox ? null : this.bodies(feet, at, l.speaker), l.lens ?? 0);
     if (!choice) return void (this.skipped = `no clear two-shot of ${l.speaker} (${JSON.stringify(talkShotDebug.why)})`);
     this.skipped = null;
     this.ease = null;
     this.guardIn = TALK_SHOT.guardSteps;
-    this.cut = { pose: choice.pose, from: [...feet], speaker: l.speaker, at, index: choice.index, balance: choice.balance };
+    this.cut = { pose: choice.pose, from: [...feet], speaker: l.speaker, at, index: choice.index, balance: choice.balance, lens: l.lens ?? 0 };
     this.host.setCamera(choice.pose);
     this.noteChange('cut');
     if (l.line !== null) this.log.push({ line: l.line ?? null, speaker: l.speaker, framed: l.speaker, inBand: this.inBand(choice.pose, at, l.speaker) });
@@ -497,7 +507,7 @@ export class TalkShot {
     }
     this.skipped = !talk ? 'released: the talk ended' : busy ? `released: ${busy}` : `released: Haru walked off (${feet ? Math.hypot(feet[0] - this.cut.from[0], feet[2] - this.cut.from[2]).toFixed(2) : '?'} m)`;
     // Haru walked off during the talk: the speaker is framed again once he stands still (the talk is still on).
-    if (talk && busy === null) this.pending = { talk: true, speaker: this.cut.speaker, players: [], line: null };
+    if (talk && busy === null) this.pending = { talk: true, speaker: this.cut.speaker, players: [], line: null, lens: this.cut.lens };
     // A cutscene holds the camera now: it releases it itself (a release here would cut its first shot back to the rat).
     if (busy === 'cutscene') this.cut = null;
     else this.release();
@@ -569,7 +579,7 @@ export class TalkShot {
     const good = (p: ShotPose): boolean => !!bodies && boxInBand(pointsBox(p, aspect, bodies.haru), 0) && boxInBand(pointsBox(p, aspect, bodies.npc), 0) && othersStillClear(p, aspect, bodies);
     if (!feet || !bodies || good(c.pose)) return;
     const what = othersStillClear(c.pose, aspect, bodies) ? 'Haru or the speaker moved out of' : 'another rat walked into';
-    const choice = chooseTalkShot(feet, c.at, aspect, (p) => this.host.blocked(p), bodies);
+    const choice = chooseTalkShot(feet, c.at, aspect, (p) => this.host.blocked(p), bodies, c.lens);
     if (!choice) {
       // Nothing better now: the shot stays, and the next look waits longer (a full choice is not cheap).
       this.guardIn = TALK_SHOT.guardSteps * 10;

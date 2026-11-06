@@ -2,7 +2,7 @@ import m43Dialogue from '../../data/dialogue/M43.json';
 import type { Vec3Tuple } from '../../core/events';
 import type { DialogueDef } from '../../narrative/dialogue';
 import { defsFromFile, registerDialogue, triggersOf } from '../../narrative/dialogueData';
-import { DialogueQueue, lineAllowed } from '../../narrative/queue';
+import { DialogueQueue, leadsNow, lineAllowed } from '../../narrative/queue';
 import { CHAMBERS, KUJO_ANCHORS } from '../../world/regions/kujo_facility/layout';
 import type { MissionScript, MissionScriptHost } from '../runtime/def';
 import { buildStepCrate, stepCrateColliders } from './props';
@@ -59,7 +59,7 @@ export const M43_LINE_OBJECTIVES: Readonly<Record<string, readonly string[]>> = 
   M43_open: [M43.brief],
   [BRIEF_ID]: [M43.brief],
   M43_vent: [M43.duct, M43.lab],
-  M43_optional: [M43.duct, M43.lab],
+  M43_optional: [M43.duct, M43.lab, M43.gas],
   M43_camera: LAB_ON,
   M43_hazmat: LAB_ON,
   M43_breath: LAB_ON,
@@ -77,9 +77,14 @@ export const M43_LINE_OBJECTIVES: Readonly<Record<string, readonly string[]>> = 
 /** P6-051: what "Seen!" may cut mid line: the running talk on the way, never Tetsu's or Karasu's. */
 export const M43_STALE = ['M43_vent', 'M43_optional', 'M43_camera', 'M43_hazmat', 'M43_breath', 'M43_gas', 'M43_gas_warn', 'M43_gas_mid', 'M43_gas_late', 'M43_cage_room', 'M43_retry', 'M43_idle'] as const;
 
+/** The dialogue that takes over from the vent's chatter as the lab opens up: Haru is in a camera's sweep from the branch on. */
+const M43_LEADS: Readonly<Record<string, readonly string[]>> = { M43_camera: [M43.lab] };
+/** The steps Ginko talks about the staff in: never at the chambers, that stage is the lamp's. */
+const STAFF_TALK: ReadonlySet<string> = new Set([M43.lab, M43.tetsu, M43.bars]);
+
 /**
  * Instruction lines (P2-129): none. Each step's HUD text and hint carry what to do; Ginko's gas lines answer the lamp when the
- * rat is by a chamber, a quick player is past them before they play.
+ * rat is by a chamber at a red lamp and the stage is free (tried again each lamp). Staff lines play in the lab, or the cage room.
  */
 export const M43_INSTRUCTIONS: Readonly<Record<string, readonly string[]>> = {};
 
@@ -104,7 +109,7 @@ export function createM43Script(host: MissionScriptHost): MissionScript {
   const triggers = triggersOf(m43Dialogue);
   const fileDefs = defsFromFile(m43Dialogue);
   const known = new Set(fileDefs.map((d) => d.id));
-  const queue = new DialogueQueue(host.dialogue, lineAllowed(M43_LINE_OBJECTIVES, () => host.current()));
+  const queue = new DialogueQueue(host.dialogue, lineAllowed(M43_LINE_OBJECTIVES, () => host.current()), undefined, { leads: leadsNow(M43_LEADS, () => host.current()) });
   registerDialogue(composeBrief(m43Dialogue));
   registerDialogue(composeFinale(m43Dialogue, host.kept?.(SEEN_KEY) !== true));
 
@@ -118,8 +123,8 @@ export function createM43Script(host: MissionScriptHost): MissionScript {
   let stillFrom: { at: Vec3Tuple | null; t: number } = { at: null, t: host.elapsed() };
   /** Where Haru stood still last (the talk's two-shot needs him stopped, not on his last step). */
   let stoodFrom: { at: Vec3Tuple | null; t: number } = { at: null, t: host.elapsed() };
-  /** The chamber lamp the rat has been by: the warning came (the clear line waits for it). */
-  let warned = false;
+  /** The chamber whose lamp went red with the rat by it (Ginko's clear line waits for that chamber). */
+  let warned: string | null = null;
 
   const beatNow = (): number => BEAT_OF[cur ?? ''] ?? 0;
   const seen = (): boolean => host.kept?.(SEEN_KEY) === true;
@@ -193,7 +198,8 @@ export function createM43Script(host: MissionScriptHost): MissionScript {
         eventOnce(EV.ventEntered);
         break;
       case M43.lab:
-        eventOnce(EV.optionalGoal);
+        // The lab opens up here: Ginko's cameras first (`M43_LEADS`), the quickest way across is about 13 s.
+        eventOnce(EV.cameraFirst, { by: 'cam_lab' });
         break;
       case M43.gas:
         eventOnce(EV.gasChamber);
@@ -260,7 +266,7 @@ export function createM43Script(host: MissionScriptHost): MissionScript {
       regionDirty = true;
     }),
     host.bus.on('ai:breath', (e) => {
-      if (e.heard && (cur === M43.lab || cur === M43.gas || cur === M43.tetsu || cur === M43.bars) && quiet()) eventOnce(EV.hazmatBreath, { by: e.id });
+      if (e.heard && cur && STAFF_TALK.has(cur) && once.has(EV.hazmatFirst) && quiet()) eventOnce(EV.hazmatBreath, { by: e.id });
     }),
     host.bus.on('gas:phase', (e) => {
       const feet = host.feet();
@@ -269,18 +275,26 @@ export function createM43Script(host: MissionScriptHost): MissionScript {
       if (!box) return;
       const near = nearChamber(feet, box);
       if (e.phase === 'warning') {
-        if (near && !once.has(EV.gasCycleStart)) barkNear(EV.gasCycleStart);
         if (inBox(feet, box)) {
-          if (quiet()) eventOnce(EV.gasRisk, { id: e.id });
-        } else if (near) {
-          if (quiet() && !once.has('warn')) {
-            once.add('warn');
-            warned = true;
-            // The real bus event's line (M43_gas_warn, one shot on the first warning).
-            fire('event:gas:phase');
+          // Too late: this cuts any flavour, it is about the next seconds.
+          if (!once.has(EV.gasRisk)) {
+            queue.clear();
+            host.dialogue.stop?.();
+            warned = e.id;
+            eventOnce(EV.gasRisk, { id: e.id });
           }
+        } else if (near) {
+          // The first warning with the stage free is Ginko's (one shot, tried again a lamp later); the staff's bark comes after it.
+          if (!once.has('warn')) {
+            if (quiet()) {
+              once.add('warn');
+              warned = e.id;
+              // The real bus event's line (M43_gas_warn).
+              fire('event:gas:phase');
+            }
+          } else barkNear(EV.gasCycleStart);
         }
-      } else if (e.phase === 'safe' && e.prev === 'clear' && near && warned && quiet()) eventOnce(EV.gasClear, { id: e.id });
+      } else if (e.phase === 'safe' && e.prev === 'clear' && near && warned === e.id && quiet()) eventOnce(EV.gasClear, { id: e.id });
     }),
     host.bus.on('dialogue:line', (e) => {
       // Tetsu's "These bars answer to one switch" (the talk's second part, its lines are the talk's): raised for the log.
@@ -315,21 +329,24 @@ export function createM43Script(host: MissionScriptHost): MissionScript {
       if (flat(cage, feet) <= TETSU_NEAR && quiet()) eventOnce(EV.tetsuEncourages);
       if (cur === M43.tetsu) {
         if (flat(cage, feet) <= TETSU_RADIUS) host.complete(M43.tetsu);
-      } else if (flat(BARS, feet) <= BARS_RADIUS && feet[1] > TABLE_Y && !host.guards().some((g) => ALERTED.has(g.state)) && host.elapsed() - stoodFrom.t >= STAND_STILL) {
-        // A radio call: the man on the main aisle goes to its west end and stands there, his back to the cage. Tetsu talks once
-        // he is well off (he would stand in the talk's two-shot).
-        if (!once.has('called_off')) {
+      } else {
+        const calm = !host.guards().some((g) => ALERTED.has(g.state));
+        // A radio call as the climb starts: the man on the main aisle goes to its west end and stands there, his back to the cage.
+        // The crate stands on his aisle's line: left walking his lane he looks straight at a rat climbing it, at the end of the stealth.
+        if (calm && !once.has('called_off')) {
           once.add('called_off');
           const west = KUJO_ANCHORS['staff_aisle_w']?.pos as Vec3Tuple;
           host.routeGuard?.(AISLE_ID, [{ pos: [west[0], 0, west[2]], wait: 9999, yaw: -Math.PI / 2 }, { pos: [west[0] - 0.4, 0, west[2]], wait: 9999, yaw: -Math.PI / 2 }], 'pingpong');
         }
-        if (!host.guards().some((g) => flat(g.pos, feet) < TALK_CLEAR)) host.complete(M43.bars);
+        // Tetsu talks once he is well off (he would stand in the talk's two-shot).
+        if (flat(BARS, feet) <= BARS_RADIUS && feet[1] > TABLE_Y && calm && host.elapsed() - stoodFrom.t >= STAND_STILL && !host.guards().some((g) => flat(g.pos, feet) < TALK_CLEAR)) host.complete(M43.bars);
       }
     }
-    // Ginko's hazmat lines: the first man near (from the duct he is a shape below).
-    if (cur !== M43.talk && cur !== M43.brief && !once.has(EV.hazmatFirst) && host.elapsed() - enteredAt > 1 && host.guards().some((g) => g.archetype === 'kujo_staff' && flat(g.pos, feet) < HAZMAT_NEAR)) eventOnce(EV.hazmatFirst);
-    // Cameras everywhere: a player who stays up on the duct never gets close to one, so the line waits at most for the lab's far side.
-    if (cur === M43.lab && !once.has(EV.cameraFirst) && feet[0] > 5.5) eventOnce(EV.cameraFirst, { by: 'cam_lab' });
+    // Ginko's hazmat lines: the first man near once the stage is free, so nothing can drop them: in the lab, or for a rat too quick
+    // for that in the cage room (from the duct he is a shape below).
+    if (cur && STAFF_TALK.has(cur) && !once.has(EV.hazmatFirst) && quiet() && host.elapsed() - enteredAt > 1 && host.guards().some((g) => g.archetype === 'kujo_staff' && flat(g.pos, feet) < HAZMAT_NEAR)) eventOnce(EV.hazmatFirst);
+    // The dare, in the first free moment after the cameras and the staff, before the lamp's first warning.
+    if (((cur === M43.lab && once.has(EV.hazmatFirst)) || (cur === M43.gas && !warned)) && quiet()) eventOnce(EV.optionalGoal);
     if (cur === M43.lab && host.elapsed() - enteredAt > 3) barkNear(EV.patrolStart);
     if (cur === M43.tetsu && host.elapsed() - enteredAt > 5) barkNear(EV.cameraCheck);
   };

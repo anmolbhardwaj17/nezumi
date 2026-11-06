@@ -27,11 +27,14 @@ const log = [];
     await S.frames(10);
     D.setCamera({ pos: lens, target: at });
     await S.frames(10);
-    await until('no line up', () => {
+    // A staged jump passes the steps, and Ginko's next line waits for a free stage: clear for a moment, not for one frame.
+    let clear = 0;
+    await until('no line up for a moment', () => {
       D.mission('skipDialogue');
       const b = document.querySelector('.subtitle-box');
-      return !b || b.hidden || b.getBoundingClientRect().height < 2;
-    }, 4);
+      clear = !b || b.hidden || b.getBoundingClientRect().height < 2 ? clear + 1 : 0;
+      return clear >= 30;
+    }, 8);
     await S.shot(name);
   }
 return { ok: true, log };

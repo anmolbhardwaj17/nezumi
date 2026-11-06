@@ -1,9 +1,9 @@
-import { face, shot, wait, waitUntil } from '../../debug/autopilot/steps';
+import { face, optionally, shot, wait, waitUntil } from '../../debug/autopilot/steps';
 import type { Solution, World } from '../../debug/autopilot/types';
 import { AISLE_ID, M43 } from '../m43/data';
 import { FINALE_ID } from '../m43/script';
 import { talkStills } from './talkStills';
-import { benchToFloor, branchToBench, cameraOff, ductToBranch, floorToMouth, gasSafe, hoseToAisle, racksToHose, throughChamber, upOntoR2a, upTheCrates, upToBars, walkingEast, walkingWest } from './m43Routes';
+import { benchToFloor, branchToBench, cameraOff, ductToBranch, floorToMouth, gasSafe, hoseToAisle, racksToHose, saidLine, throughChamber, upOntoR2a, upTheCrates, upToBars, walkingEast, walkingWest } from './m43Routes';
 
 const objective = (id: string) => (w: World): boolean => w.mission().objective?.id === id;
 
@@ -36,7 +36,9 @@ export const M43_SOLUTION: Solution = {
     waitUntil('the gas step', objective(M43.gas), { timeout: 8 }),
     face({ yaw: Math.PI / 2 }),
     shot('m43_beat3_mouth'),
-    // Beat 3: the chamber's clock (the region's route B: the south chamber).
+    // Beat 3: the chamber's clock (the region's route B: the south chamber). A player's first look at the lamp: one whole round of
+    // it, red to dark, with Ginko calling it, before going in (a soft wait: a line a catch pushed out never holds the run up).
+    optionally([waitUntil('Ginko calls a chamber clear', saidLine('M43_190'), { timeout: 34 })]),
     waitUntil('the south chamber dark again, the aisle man walking east', (w) => gasSafe('gas_south', 2.4)(w) && walkingEast(AISLE_ID, 18.3)(w), { timeout: 150 }),
     shot('m43_beat3_safe'),
     ...throughChamber(),

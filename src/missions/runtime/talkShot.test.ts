@@ -174,6 +174,31 @@ describe('talk two-shot (P4-084)', () => {
     expect(oldFails).toBeGreaterThan(16);
   });
 
+  it('P6-017 attempt 2: `minLens` turns down the near candidates, in a held shot too', () => {
+    const haru: Vec3Tuple = [0, 0, 0];
+    const npc: Vec3Tuple = [0.35, 0, 0.1];
+    const lens = (p: { pos: readonly number[] }, q: Vec3Tuple): number => Math.hypot(q[0] - (p.pos[0] ?? 0), q[1] - (p.pos[1] ?? 0), q[2] - (p.pos[2] ?? 0));
+    const bodies = { haru: ratBody(haru, 0.6), npc: ratBody(npc, -2) };
+    const near = (c: ReturnType<typeof chooseTalkShot>): number => Math.min(lens(c!.pose, haru), lens(c!.pose, npc));
+    const free = chooseTalkShot(haru, npc, ASPECT, () => false, bodies);
+    // Only shots as near as the free choice are open: the rule leaves none; with the world open a wider one wins.
+    const farBlocked = (p: { pos: readonly number[] }): boolean => lens(p, haru) > near(free) + 0.15;
+    expect(chooseTalkShot(haru, npc, ASPECT, farBlocked, bodies)).not.toBeNull();
+    expect(chooseTalkShot(haru, npc, ASPECT, farBlocked, bodies, near(free) + 0.3)).toBeNull();
+    expect(near(chooseTalkShot(haru, npc, ASPECT, () => false, bodies, near(free) + 0.1))).toBeGreaterThanOrEqual(near(free) + 0.1);
+    const h = stub({ feet: [0, 0, 0], speakers: { tetsu: npc } });
+    const t = new TalkShot(h);
+    settle(t);
+    t.onLine({ ...line('haru'), players: ['haru'], frame: 'tetsu', lens: 0.7 });
+    const cut = h.cams.at(-1) as { pos: readonly number[] };
+    expect(Math.min(lens(cut, haru), lens(cut, npc))).toBeGreaterThanOrEqual(0.7);
+    // A talk Haru opens is framed on his first line even as he turns to the speaker: no line on the follow camera.
+    const h2 = stub({ feet: [0, 0, 0], speakers: { tetsu: npc } });
+    const t2 = new TalkShot(h2);
+    t2.onLine({ ...line('haru'), players: ['haru'], frame: 'tetsu', lens: 0.7 });
+    expect(h2.cams.length).toBe(1);
+  });
+
   it('attempt 2: prefers a balanced pair over a big foreground rat when both are clear', () => {
     const haru: Vec3Tuple = [0, 0, 0];
     const npc: Vec3Tuple = [0.7, 0, 0.2];

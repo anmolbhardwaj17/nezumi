@@ -109,6 +109,116 @@ describe('P6-017 M43 Kujo Facility', () => {
     }
   });
 
+  describe('attempt 2: the teach lines', () => {
+    /** A rig whose dialogue is on air until `air.on` falls, with one staff man near. */
+    const talky = (): Rig & { air: { on: boolean } } => {
+      const air = { on: false };
+      const r = rig({ guards: () => [{ id: 'kujo_lab_n', archetype: 'kujo_staff', pos: [5, 0, 7], state: 'patrol' }] as unknown as ReturnType<MissionScriptHost['guards']> });
+      let t = 0;
+      r.host.elapsed = () => (t += 0.5);
+      const said = r.said;
+      r.host.dialogue = { play: async (id: string) => void said.push(id), stop: () => undefined, get active() { return air.on; } } as unknown as MissionScriptHost['dialogue'];
+      return Object.assign(r, { air });
+    };
+    const gas = (r: Rig, phase: string, prev: string): void =>
+      r.bus.emit('gas:phase', { id: 'gas_south', phase, prev, pos: [10, 0, 3.5], left: 1, clock: 0 } as unknown as GameEvents['gas:phase']);
+
+    it('the cameras open the lab at its first step, ahead of the hazmat lines and the dare', async () => {
+      const r = talky();
+      r.feet = [4.4, 3.3, 4.5];
+      r.cur.id = M43.lab;
+      const s = createM43Script(r.host);
+      s.step?.(1 / 60);
+      s.step?.(1 / 60);
+      await Promise.resolve();
+      expect(r.events).toContain(EV.cameraFirst);
+      expect(r.said[0]).toBe('M43_camera');
+      s.dispose?.();
+    });
+
+    it('the hazmat lines are never raised up on the vent step or at the chambers, and wait for a free stage so nothing drops them', async () => {
+      const r = talky();
+      r.feet = [2, 3.3, 4.5];
+      r.cur.id = M43.duct;
+      const s = createM43Script(r.host);
+      for (let i = 0; i < 6; i++) s.step?.(1 / 60);
+      expect(r.events).not.toContain(EV.hazmatFirst);
+      r.cur.id = M43.gas;
+      r.feet = [9.8, 0, 3.5];
+      for (let i = 0; i < 6; i++) s.step?.(1 / 60);
+      expect(r.events).not.toContain(EV.hazmatFirst);
+      r.air.on = true;
+      r.cur.id = M43.tetsu;
+      r.feet = [6, 0, 6];
+      const run = async (): Promise<void> => {
+        for (let i = 0; i < 8; i++) {
+          s.step?.(1 / 60);
+          await Promise.resolve();
+          await Promise.resolve();
+        }
+      };
+      await run();
+      expect(r.events).not.toContain(EV.hazmatFirst);
+      r.air.on = false;
+      await run();
+      expect(r.events).toContain(EV.hazmatFirst);
+      s.dispose?.();
+    });
+
+    it('the lamp: the staff bark never takes the first warning, the warning line comes first and the clear follows', async () => {
+      const r = talky();
+      r.feet = [9.8, 0, 3.5];
+      r.cur.id = M43.gas;
+      const s = createM43Script(r.host);
+      // Everything raised so far has played: the stage is free for the lamp.
+      for (let i = 0; i < 8; i++) {
+        s.step?.(1 / 60);
+        await Promise.resolve();
+        await Promise.resolve();
+      }
+      gas(r, 'warning', 'safe');
+      expect(r.events).not.toContain(EV.gasCycleStart);
+      s.step?.(1 / 60);
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(r.said).toContain('M43_gas_warn');
+      gas(r, 'safe', 'clear');
+      expect(r.events).toContain(EV.gasClear);
+      s.dispose?.();
+    });
+
+    it('caught in a chamber as the lamp goes red: Ginko says so even over a line on air', () => {
+      const r = talky();
+      r.feet = [12, 0, 3.5];
+      r.cur.id = M43.gas;
+      const s = createM43Script(r.host);
+      s.step?.(1 / 60);
+      r.air.on = true;
+      gas(r, 'warning', 'safe');
+      expect(r.events).toContain(EV.gasRisk);
+      s.dispose?.();
+    });
+  });
+
+  it('attempt 2: the aisle man is called off as the climb starts, not at the bars, and never while a man is on to Haru', () => {
+    const routed: string[] = [];
+    let state = 'search';
+    const r = rig({
+      guards: () => [{ id: 'kujo_aisle', archetype: 'kujo_staff', pos: [20, 0, 4.5], state }] as unknown as ReturnType<MissionScriptHost['guards']>,
+      routeGuard: (id: string) => routed.push(id) > 0,
+    });
+    r.cur.id = M43.bars;
+    r.feet = [23.75, 0, 4.28];
+    const s = createM43Script(r.host);
+    s.step?.(1 / 60);
+    expect(routed).toEqual([]);
+    state = 'patrol';
+    s.step?.(1 / 60);
+    s.step?.(1 / 60);
+    expect(routed).toEqual(['kujo_aisle']);
+    s.dispose?.();
+  });
+
   it('a camera alert is the alarm and a detection: the room\'s men are tipped to the spot', () => {
     const tipped: string[] = [];
     const emitted: Array<{ type: string; data?: unknown }> = [];

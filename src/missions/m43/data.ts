@@ -85,6 +85,11 @@ export const BARS_RADIUS = 0.25;
 export const TABLE_Y = TETSU_TABLE.top - 0.08;
 /** No staff within this distance (m, flat) of the bars when Tetsu's talk starts (a man there stands in the two-shot). */
 export const TALK_CLEAR = 3.4;
+/**
+ * Neither rat nearer the two-shot's lens than this (m). On the 20 cm strip by the cage the nearest candidates pass the band, but
+ * fill the frame: a frame of white table and tile, the cage's top across it, the rat's box under the subtitles.
+ */
+export const TALK_LENS = 0.7;
 /** Haru stood this long (s) at the bars before Tetsu's talk starts (the two-shot measures a stopped rat). */
 export const STAND_STILL = 0.5;
 /** Haru within this distance (m) of Tetsu's table: "Easy, Haru. Slowly." */
