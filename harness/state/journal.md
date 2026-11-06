@@ -2101,3 +2101,5 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-07 00:36 [P6-056] done: Test workers shrink with load, 12 to at least 4, timeouts 900 s, verify step 1200 s and says when stopped, per file timeouts removed. Original stall not reproduced, cause inferred as a machine stall. Verifier PASS on 1942e091: watchdog tests pass, npm test 4737 in 122 s at load 9, negative runs still fail verify.
 - 2026-11-07 00:36 [P6-057] added: M43 bot: the crate hop retry also waits for the camera sweep
 - 2026-11-07 01:11 [P6-057] start (attempt 1): M43 bot: the crate hop retry also waits for the camera sweep
+- 2026-11-07 01:47 [P6-057] skipped: Partly met. Hop fix committed, quick OK, 4745 tests, M43 10/10 with 0 detections. Not met: run 9 reached investigating via a slow walk at step 55. Time box used, follow-up in P7, see decisions.md.
+- 2026-11-07 01:47 [P7-163] added: M43 bot: step 55 walk eats the camera sweep gap

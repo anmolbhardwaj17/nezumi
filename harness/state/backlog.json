@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-06T19:41:17.153Z",
+  "updated": "2026-11-06T20:17:21.156Z",
   "phases": [
     {
       "id": "P0",
@@ -17733,11 +17733,31 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "doing",
+      "status": "skipped",
       "attempts": 1,
-      "notes": [],
+      "notes": [
+        "skipped: Partly met. Hop fix committed, quick OK, 4745 tests, M43 10/10 with 0 detections. Not met: run 9 reached investigating via a slow walk at step 55. Time box used, follow-up in P7, see decisions.md."
+      ],
       "created": "2026-11-06T19:06:35.456Z",
       "started": "2026-11-06T19:41:17.153Z"
+    },
+    {
+      "id": "P7-163",
+      "phase": "P7",
+      "title": "M43 bot: step 55 walk eats the camera sweep gap",
+      "desc": "From P6-057: goto([23.75, 4.28]) takes 1 s clean but 2 to 4 s in runs with camera rows, and CRATE_CLEAR is read before that walk. Options: a second sweep check at the crate's south side (first confirm the floor spot is unseen), or a looser walk tol. Why the walk is slow is unconfirmed.",
+      "accept": [
+        "flakecheck M43 --runs 10 --load 2: 10/10, no camera reaches investigating, aiLog quoted",
+        "verify --quick passes with zero console errors"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-06T20:17:21.156Z"
     }
   ]
 }
