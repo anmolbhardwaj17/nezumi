@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import type { Vec3Tuple } from '../../core/events';
 import { initRapier } from '../../physics/rapier';
 import { setMovePreset } from '../../actors/player/moveTuning';
@@ -16,7 +16,6 @@ import { driveRoute, LOADED_TIMINGS } from './headless';
 import { courseHook, courseUp, courseZip, LANE_Z, ladderUp, landingToArcadeBack, roofPart } from './m18Routes';
 import { goto } from '../../debug/autopilot/steps';
 
-vi.setConfig({ testTimeout: 400_000 }); // above the vite.config.ts default (P2B-108)
 let alley: BuiltRegion;
 let arcade: BuiltRegion;
 

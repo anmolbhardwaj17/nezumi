@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { initRapier } from '../../physics/rapier';
 import { setMovePreset } from '../../actors/player/moveTuning';
 import { DEFAULT_MOVE_PRESET } from '../../actors/player/movePresets';
@@ -17,7 +17,6 @@ import { codeFromHint, plateAt, throughVentB } from './m35Routes';
  * station_vent up the nook and through vent B's squeeze into the interrogation room (the vent B entry). Plus the pure parts the
  * solution reads: the plates' middles and the code as the keypad step's hint shows it.
  */
-vi.setConfig({ testTimeout: 300_000 });
 let station: BuiltRegion;
 
 beforeAll(async () => {

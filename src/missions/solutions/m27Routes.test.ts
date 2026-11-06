@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import type { Vec3Tuple } from '../../core/events';
 import { initRapier } from '../../physics/rapier';
 import { setMovePreset } from '../../actors/player/moveTuning';
@@ -12,7 +12,6 @@ import { driveRoute, LOADED_TIMINGS } from './headless';
 import { nestToCable } from './m22Routes';
 import { cableToRoofC, jumpToSill, overPlank, routeC, SILL, sillToUnit, unitToVent, upToCoping, VENT, WIN_RUNUP } from './m27Routes';
 
-vi.setConfig({ testTimeout: 400_000 }); // above the vite.config.ts default (P2B-108)
 let roofs: BuiltRegion;
 
 beforeAll(async () => {

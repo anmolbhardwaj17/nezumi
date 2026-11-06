@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { initRapier } from '../../physics/rapier';
 import { setMovePreset } from '../../actors/player/moveTuning';
 import { DEFAULT_MOVE_PRESET } from '../../actors/player/movePresets';
@@ -17,7 +17,6 @@ import { gateToStrip, pipeToRoom, quayToDoor, stripToPipe, throughGate } from '.
  * across to the middle strip, up it to the ledger pipe, round the pipe into the ledger room. Every run must get there and
  * never come off the deck (no drop under it once through the gate).
  */
-vi.setConfig({ testTimeout: 400_000 });
 let drains: BuiltRegion;
 const ANCHORS = { ...STORM_DRAINS_ANCHORS, ...REACH_ANCHORS, ...FORT_ANCHORS };
 const TIMINGS = [[4, 40], [4, 150], [4, 250]] as const;

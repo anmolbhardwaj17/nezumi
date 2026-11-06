@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import type { Vec3Tuple } from '../../core/events';
 import { initRapier } from '../../physics/rapier';
 import { setMovePreset } from '../../actors/player/moveTuning';
@@ -16,7 +16,6 @@ import { benchToFloor, branchToBench, ductToBranch, floorToMouth, hoseToAisle, r
  * P6-017: M43's route B legs headless (the real Pilot and player in the region's colliders, the mission's crate added), on
  * loaded page timings: no staff, no gas, no waits; what the bot's moves do with the frame rate.
  */
-vi.setConfig({ testTimeout: 300_000 });
 let region: BuiltRegion;
 const TIMINGS = [[4, 40], [4, 150], [4, 250], [2, 60]] as const;
 const RUNS = 6;

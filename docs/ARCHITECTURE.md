@@ -2742,7 +2742,8 @@ The first mission in the facility: Karasu's brief on the duct, either route to T
 | `src/missions/runtime/talkShot.ts` | `midFloor` (a pair on two floors), `TalkNode.frame` (a talk Haru opens is framed on the speaker from his first line). |
 | `src/ui/dialogue/portraits.ts` | `setPortraitVariants`: `MissionDef.portraits` for the running mission. |
 | `src/debug/autopilot` | `World.gasCycle`, the read only `gasCycle` command, the `climbDown` step. |
-| `src/actors/player/cameraRig.ts` | `CAMERA.poleSwing`: going down a pole with no room behind the rat the yaw eases to a side with room. P6-054: the room is judged on the arm as it really rises too, and an orbit that would run into something (M44's stand: the arm through a hole in a wall, a shelf over the pole) is one clean cut instead. Test `cameraPole.test.ts`, scenario `m44_stand_pole`. `CAMERA.lensRat`: a line rat (`PlayerContext.cameraRats`, M44's prisoners) under the lens raises the camera. |
+| `src/actors/player/cameraRig.ts` | `CAMERA.poleSwing`: going down a pole with no room behind the rat the yaw eases to a side with room. P6-054: the room is judged on the arm as it really rises too, and an orbit that would run into something (M44's stand: the arm through a hole in a wall, a shelf over the pole) is one clean cut instead. Test `cameraPole.test.ts`, scenario `m44_stand_pole`. |
+| `src/actors/pup/pupEscort.ts` `LENS_HIDE` (P6-054) | A rat of a line within 0.16 m of the drawn lens is not drawn until it is 0.19 m off (`lensHide`, after the camera each render frame, prisoners only). Neg `region('lensHideOff')`, scenario `prisoner_lens_hide`. |
 | `src/missions/solutions/M43.solution.ts`, `m43Routes.ts` | Route B, input only; headless legs in `m43Routes.test.ts`. |
 
 ### The Kujo facility, part 1: the vent route, the lab, the gas chambers and the cage room (P6-015)
@@ -2777,7 +2778,7 @@ missions.json M44. Night, storm, Haru; the Kujo facility, then the harbor. Twelv
 | `src/world/regions/kujo_facility/part2.ts`, `index.ts` | `rollOut` (`cutsceneStage({kujo: {rollOut}})`): the office's feed shows Tetsu's trolley for `TROLLEY_FEED.seconds`. `hudZ` on the chambers. |
 | `src/systems/gasCycle.ts` | `GasChamberSpec.hudZ`: the ring reads only in that z band (the office and service corridor stand within 3 m of a chamber, through walls). |
 | `src/missions/runtime/retry.ts` | `PRISONERS_LOST`, toast "Too few prisoners left". |
-| Scripts | `m44_grab.js`, `m44_framing.js`, `m44_from.js`, `m44_stand_pole.js` (P6-054). |
+| Scripts | `m44_grab.js`, `m44_framing.js`, `m44_from.js`, `m44_stand_pole.js` (P6-054), `prisoner_lens_hide.js` (P6-054: a line rat against the lens is not drawn, `LENS_HIDE` in `pupEscort.ts`). |
 
 Scenarios: `m44_grab`, `m44_framing`, `m44_from_line`, `m44_from_rain`, `m44_stand_pole`.
 

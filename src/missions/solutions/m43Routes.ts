@@ -1,7 +1,8 @@
 import type { Vec3Tuple } from '../../core/events';
 import { climbDown, face, goto, jump, retry, shot, sneak, waitUntil, when } from '../../debug/autopilot/steps';
 import type { GasChamberSnapshot, Step, Target, World } from '../../debug/autopilot/types';
-import { BRANCH_X, HOSE, KUJO_ANCHORS, R2_Z, TETSU_TABLE, TRUNK_Z } from '../../world/regions/kujo_facility/layout';
+import { CCTV, sweepOffset } from '../../actors/ai/cctv';
+import { BRANCH_X, HOSE, KUJO_ANCHORS, KUJO_CAMERAS, R2_Z, TETSU_TABLE, TRUNK_Z } from '../../world/regions/kujo_facility/layout';
 import { STEP_CRATE } from '../m43/data';
 
 /**
@@ -51,6 +52,23 @@ export const cameraOff = (id: string, x: number, z: number, deg: number) => (w: 
   if (!c) return true;
   const want = Math.atan2(x - c.pos[0], z - c.pos[2]);
   return Math.abs(Math.atan2(Math.sin(want - c.yaw), Math.cos(want - c.yaw))) > (deg * Math.PI) / 180;
+};
+
+/**
+ * P6-055: camera `id`'s sweep (a fixed clock a player can watch) keeps the lens more than `deg` degrees off the bearing to (x, z) all
+ * the time from `from` to `to` s from now. A camera in a chase or not there reads as clear (the wait never holds the run up).
+ */
+export const sweepClear = (id: string, x: number, z: number, deg: number, from: number, to: number) => (w: World): boolean => {
+  const c = w.camera(id);
+  const spec = KUJO_CAMERAS.find((k) => k.id === id);
+  if (!c || !spec || c.mode !== 'sweep') return true;
+  const shape = { amp: (spec.sweepDeg * Math.PI) / 180, period: CCTV.period, dwell: CCTV.dwell };
+  const want = Math.atan2(x - c.pos[0], z - c.pos[2]);
+  for (let t = from; t <= to + 1e-6; t += 0.1) {
+    const off = want - (c.baseYaw + sweepOffset(c.sweepT + t, shape));
+    if (Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) <= (deg * Math.PI) / 180) return false;
+  }
+  return true;
 };
 
 /**
@@ -121,8 +139,12 @@ export const racksToHose = (mid: Step[] = []): Step[] => [
 /** North of the hose's axis (the foot's way out is north), or well past it. */
 const pastHose = (w: World): boolean => (w.pos()?.[2] ?? 0) >= HOSE.z;
 
-/** Onto the wash hose (sneaked) and down it; off its foot north, past the rack's end, into the main aisle, to the sample crate's south side by tetsu_cage. */
-export const hoseToAisle = (): Step[] => [
+/**
+ * Onto the wash hose (sneaked) and down it; off its foot north, past the rack's end, into the main aisle, to the sample crate's south
+ * side by tetsu_cage. P6-055: the crate's top stands out of the east camera's blind ring (its bearing is inside the sweep, 1.1 m from
+ * the wall, 0.38 m up): `beforeCrate` runs at the rack's end, off the sweep, before the walk there.
+ */
+export const hoseToAisle = (beforeCrate: Step[] = []): Step[] => [
   sneak(true),
   climbDown([24.075, R2_Z] as Target, { timeout: 20 }),
   sneak(false),
@@ -131,6 +153,7 @@ export const hoseToAisle = (): Step[] => [
   when(pastHose, [goto(at('b_hose_foot'), { tol: 0.1, timeout: 6 })]),
   when((w) => !pastHose(w) && (w.pos()?.[2] ?? 0) < HOSE.z + 0.2, [goto([24.03, 1.95], { tol: 0.1, timeout: 6 }), goto([24.36, 2.1], { tol: 0.1, timeout: 6 }), goto([24.36, 3.1], { tol: 0.12, timeout: 6 })]),
   goto([24.2, 3.6], { tol: 0.1, timeout: 6 }),
+  ...beforeCrate,
   goto([23.75, 4.28], { tol: 0.06, timeout: 6 }),
 ];
 
@@ -140,6 +163,12 @@ export const upToBars = (): Step[] => [
   ...hop('the table', [23.7, 4.8], [23.83, 4.8], [24.1, 4.8], TETSU_TABLE.top),
   goto([24.26, 4.81], { ...S, tol: 0.05, timeout: 6 }),
 ];
+
+/**
+ * P6-055: at the rack's end, the wait for the east camera's sweep to go the far way: the crate's top is in its bearing for about 3 s of
+ * every 8, and a rat on it fills the meter in under 2 s. From the walk's end to the table it stays 22 degrees off (15 of cone, 7 spare).
+ */
+export const CRATE_CLEAR = sweepClear('cam_cages_e', 23.75, 4.76, 22, 0.8, 3.4);
 
 /** Stills on the way (rat height): a player's look at a surface. */
 export const look = (name: string, toward: Target | { yaw: number }): Step[] => [face(toward), shot(name)];

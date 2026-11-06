@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Vec3Tuple } from '../../core/events';
 import { RatModel } from '../rat';
 import type { LeaderFrame } from '../ai/follower';
+import { LENS_HIDE, lensHideNext } from '../pup/pupEscort';
 import { PUPS, PupLine, type LineBelt, type PupEvent, type PupSpot } from '../pup/pupLine';
 import { PRISONER_LINE, PRISONER_LOOKS, PRISONER_RULES, PRISONERS } from './prisonerLine';
 
@@ -257,5 +258,16 @@ describe('Mass escort: the prisoner line (P6-019)', () => {
     line.step(DT, frame([3.5, 0, 3.5], 0, 0));
     expect(p8()?.pos).toEqual(at);
     expect(line.squeak(at, [3.5, 0, 3.5])).toContain('p8');
+  });
+});
+
+describe('a line rat against the lens (LENS_HIDE, P6-054)', () => {
+  it('hides inside r, shows again past the band, never flickers inside it', () => {
+    expect(lensHideNext(false, LENS_HIDE.r + 0.001)).toBe(false);
+    expect(lensHideNext(false, LENS_HIDE.r - 0.001)).toBe(true);
+    const mid = (LENS_HIDE.r + LENS_HIDE.show) / 2;
+    expect(lensHideNext(true, mid)).toBe(true);
+    expect(lensHideNext(false, mid)).toBe(false);
+    expect(lensHideNext(true, LENS_HIDE.show + 0.001)).toBe(false);
   });
 });

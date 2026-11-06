@@ -3,7 +3,7 @@ import type { Solution, World } from '../../debug/autopilot/types';
 import { AISLE_ID, M43 } from '../m43/data';
 import { FINALE_ID } from '../m43/script';
 import { talkStills } from './talkStills';
-import { benchToFloor, branchToBench, cameraOff, ductToBranch, floorToMouth, gasSafe, hoseToAisle, racksToHose, saidLine, throughChamber, upOntoR2a, upTheCrates, upToBars, walkingEast, walkingWest } from './m43Routes';
+import { benchToFloor, branchToBench, cameraOff, CRATE_CLEAR, ductToBranch, floorToMouth, gasSafe, hoseToAisle, racksToHose, saidLine, throughChamber, upOntoR2a, upTheCrates, upToBars, walkingEast, walkingWest } from './m43Routes';
 
 const objective = (id: string) => (w: World): boolean => w.mission().objective?.id === id;
 
@@ -51,7 +51,7 @@ export const M43_SOLUTION: Solution = {
     ...racksToHose(),
     shot('m43_beat4_hose'),
     waitUntil('the aisle man just turned west', walkingWest(AISLE_ID, 22.75), { timeout: 40 }),
-    ...hoseToAisle(),
+    ...hoseToAisle([waitUntil('the east camera turned off the sample crate', CRATE_CLEAR, { timeout: 12 })]),
     waitUntil('the climb step', objective(M43.bars), { timeout: 8 }),
     ...upToBars(),
     waitUntil('the talk', objective(M43.talk), { timeout: 45 }),

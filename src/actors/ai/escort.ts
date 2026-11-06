@@ -424,6 +424,15 @@ export class EscortSystem {
     return this.object.visible;
   }
 
+  /** P6-054: hidden for being right against the lens (`LENS_HIDE`); the body stays in the world, only its model is not drawn. */
+  setLensHidden(on: boolean): void {
+    this.model.object.visible = !on;
+  }
+
+  get lensHidden(): boolean {
+    return !this.model.object.visible;
+  }
+
   private occ: ActorOccluder | null = null;
   /** P3-016: its body as bone space boxes for the follow camera's see-through check (a pup right behind Haru, under the lens). */
   get occluder(): ActorOccluder {

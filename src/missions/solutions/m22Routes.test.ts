@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import type { Vec3Tuple } from '../../core/events';
 import { initRapier } from '../../physics/rapier';
 import { setMovePreset } from '../../actors/player/moveTuning';
@@ -10,7 +10,6 @@ import type { BuiltRegion } from '../../world/region';
 import { driveRoute, LOADED_TIMINGS } from './headless';
 import { BALL_FRONT, BASKET_FRONT, basketToNest, cableEast, cableWest, CAP_FRONT, capToNest, ladderToLaundry, laundryToBasket, NEST, nestToCable, nestToCap, roofCToCoping, toBall } from './m22Routes';
 
-vi.setConfig({ testTimeout: 400_000 }); // above the vite.config.ts default (P2B-108)
 let roofs: BuiltRegion;
 
 beforeAll(async () => {

@@ -27,6 +27,8 @@ export function npmRun(script, { timeoutMs = 600000 } = {}) {
   const t0 = Date.now();
   const r = spawnSync(process.platform === 'win32' ? 'npm.cmd' : 'npm', ['run', '-s', script], { cwd: ROOT, encoding: 'utf8', timeout: timeoutMs, env: { ...process.env, CI: '1', FORCE_COLOR: '0' } });
   const out = `${r.stdout || ''}${r.stderr || ''}`.trim().split('\n');
+  // P6-056: a run stopped at its limit never prints its failure reasons: say so, it is not a failing test.
+  if (r.error?.code === 'ETIMEDOUT') out.push(`npm run ${script} was stopped at its ${Math.round(timeoutMs / 1000)} s limit (a stalled machine or a hang).`);
   return { ran: true, ok: r.status === 0, ms: Date.now() - t0, tail: out.slice(-40).join('\n') };
 }
 

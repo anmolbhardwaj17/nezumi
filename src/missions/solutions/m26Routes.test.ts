@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import type { Vec3Tuple } from '../../core/events';
 import { initRapier } from '../../physics/rapier';
 import { setMovePreset } from '../../actors/player/moveTuning';
@@ -11,7 +11,6 @@ import { driveRoute, LOADED_TIMINGS } from './headless';
 import { BENCH_SOUTH, benchToHall, DRAIN, dropToL12, entranceToTowel, hallToSlide, HALL_IN, intoSlit, L12_FRONT, L12_IN_AT, outOfSlit, OVER_L12, pipeCheese, sumpToDrain, toBench, topsToL12, towelUp } from './m26Routes';
 import { CHEESE, inLocker12 } from '../m26/data';
 
-vi.setConfig({ testTimeout: 400_000 }); // above the vite.config.ts default (P2B-108)
 let built: BuiltRegion;
 
 beforeAll(async () => {

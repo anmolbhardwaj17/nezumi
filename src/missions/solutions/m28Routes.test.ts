@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import type { Vec3Tuple } from '../../core/events';
 import { initRapier } from '../../physics/rapier';
 import { setMovePreset } from '../../actors/player/moveTuning';
@@ -11,7 +11,6 @@ import { createBoards } from '../m28/boards';
 import { driveRoute, LOADED_TIMINGS } from './headless';
 import { daisDown, overChestEast, overChestWest, pantryDown, pantryUp, shelvesBack, shelvesEast, shelvesOn, shelvesWest, westToDais } from './m28Routes';
 
-vi.setConfig({ testTimeout: 400_000 }); // above the vite.config.ts default (P2B-108)
 let built: BuiltRegion;
 
 beforeAll(async () => {

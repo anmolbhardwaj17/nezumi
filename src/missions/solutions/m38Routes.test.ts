@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { initRapier } from '../../physics/rapier';
 import { setMovePreset } from '../../actors/player/moveTuning';
 import { DEFAULT_MOVE_PRESET } from '../../actors/player/movePresets';
@@ -21,7 +21,6 @@ import { OUTFLOW, outflowToQuay } from './m38Routes';
  * z < -5.4) by up to 15 cm. Headless with the real Pilot and the region's colliders, on loaded page frame timings (each control
  * tick up to 12 fixed steps): every run must reach the quay with the feet never down in the canal.
  */
-vi.setConfig({ testTimeout: 400_000 });
 let drains: BuiltRegion;
 const ANCHORS = { ...STORM_DRAINS_ANCHORS, ...REACH_ANCHORS, ...FORT_ANCHORS };
 const TIMINGS = [[4, 40], [4, 100], [4, 150], [4, 250], [2, 60]] as const;

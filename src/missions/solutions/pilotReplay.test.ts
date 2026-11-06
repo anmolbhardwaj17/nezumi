@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import type { Vec3Tuple } from '../../core/events';
 import { initRapier } from '../../physics/rapier';
 import { setMovePreset } from '../../actors/player/moveTuning';
@@ -26,7 +26,6 @@ import { outflowToQuay } from './m38Routes';
  * Pilot and player on the region's colliders. The trace is the feet at every fixed step (full float precision) and the bot's
  * step log; it FAILS at the first step that differs.
  */
-vi.setConfig({ testTimeout: 400_000 });
 let roofs: BuiltRegion;
 let drains: BuiltRegion;
 

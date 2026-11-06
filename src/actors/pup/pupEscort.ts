@@ -18,6 +18,21 @@ import { PupLine, type LineConfig, type PupCounts, type PupEvent, type PupSpot, 
  * `pups:called`, and a left behind pup's squeak (`escort:squeak`, the HUD's direction hint, `sfx_pup_squeak`).
  */
 
+/**
+ * P6-054: a rat of a line whose body (`over` m over its feet) comes nearer the drawn lens than `r` m is not drawn until it is `show` m
+ * away (the band stops a rat on the edge flickering). A rat of the line hops and walks where it likes, so nothing else can keep it out
+ * of a camera on Haru's heels; a body against the lens is the worst thing in the frame. Drawn again the frame it is clear.
+ */
+export const LENS_HIDE = { r: 0.16, show: 0.19, over: 0.05 } as const;
+
+/** P6-054 negative control (`region('lensHideOff')`, prisoner_lens_hide): no rat is ever hidden. */
+export const lensHideDebug = { off: false };
+
+/** P6-054: whether a rat at `dist` m from the lens stays hidden, given whether it is hidden now (`LENS_HIDE`). */
+export function lensHideNext(hidden: boolean, dist: number): boolean {
+  return dist < (hidden ? LENS_HIDE.show : LENS_HIDE.r);
+}
+
 /** Four pup looks: small rats on Kobu's build, four furs (the den's three sleepers and a dark one with a pale belly). */
 export const PUP_LOOKS: ReadonlyArray<Partial<RatParams>> = [
   { ...RAT_VARIANTS.kobu, id: 'pup_a', fur: 0xa8967f, belly: 0xc9b8a2, scale: 0.6, seed: 53 },
@@ -157,9 +172,18 @@ export class PupEscortSystem {
     for (const p of this.line.all) if (p.state !== 'lost') this.bodies.get(p.id)?.sync(alpha, animDt);
   }
 
+  /** P6-054: per render frame, after the camera is placed: hides the rats against the lens (`LENS_HIDE`). */
+  lensHide(lens: { x: number; y: number; z: number }): void {
+    for (const b of this.bodies.values()) {
+      const at = b.object.position;
+      const dist = Math.hypot(at.x - lens.x, at.y + LENS_HIDE.over - lens.y, at.z - lens.z);
+      b.setLensHidden(!lensHideDebug.off && lensHideNext(b.lensHidden, dist));
+    }
+  }
+
   /** P3-016: the drawn pups the follow camera sees through when one is on its line to Haru (`actorOccluders.ts`). */
   occluders(out: ActorOccluder[]): void {
-    for (const b of this.bodies.values()) if (b.visible) out.push(b.occluder);
+    for (const b of this.bodies.values()) if (b.visible && !b.lensHidden) out.push(b.occluder);
   }
 
   /** What the guards' eyes read: every pup out of its nest and not lost (in the line, sitting, running home). */
@@ -198,6 +222,8 @@ export class PupEscortSystem {
         gap: Number(p.out.gap.toFixed(3)),
         speed: Number(p.speed.toFixed(3)),
         light: this.bodies.get(p.id)?.view()?.light ?? 0,
+        /** P6-054: not drawn, right against the lens (`LENS_HIDE`). */
+        lensHidden: this.bodies.get(p.id)?.lensHidden ?? false,
         blockedBy,
       };
     });

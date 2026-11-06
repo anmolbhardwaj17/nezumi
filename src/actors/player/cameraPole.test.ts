@@ -75,37 +75,3 @@ describe('pole swing under a shelf (CAMERA.poleSwing, P6-054)', () => {
     expect(r.min).toBeLessThan(0.25);
   });
 });
-
-describe('a line rat under the lens (CAMERA.lensRat, P6-054)', () => {
-  const floorWorld = (): PhysicsWorld => {
-    const w = new PhysicsWorld();
-    w.addStatics([boxFromBounds([-5, -0.2, -5], [5, 0, 5])]);
-    w.step();
-    return w;
-  };
-  const run = (hop: boolean): number => {
-    const rig = new CameraRig(floorWorld(), 0);
-    const base = (): CameraFrameInput => ({ feet: { x: 0, y: 0, z: 0 }, motion: { vx: 0, vy: 0, vz: 0, supported: true, free: true }, facing: 0 });
-    const c = rig.settle(base()).position.clone();
-    let near = Infinity;
-    // A rat hops up to the lens's height right under it, and down.
-    for (let i = 0; i <= 60; i++) {
-      const k = Math.sin((i / 60) * Math.PI);
-      const r: [number, number, number] = [c.x, (c.y - 0.05) * k, c.z];
-      const s = rig.update(1 / 60, { ...base(), ...(hop ? { lensRats: [r] } : {}) });
-      near = Math.min(near, Math.hypot(s.position.x - r[0], s.position.y - r[1] - 0.05, s.position.z - r[2]));
-    }
-    return near;
-  };
-
-  it('the camera rises over him: he stays 0.1 m or more from the lens', () => {
-    expect(run(true)).toBeGreaterThanOrEqual(0.1);
-  });
-
-  it('without the list he goes into the lens', () => {
-    const rig = new CameraRig(floorWorld(), 0);
-    const y = rig.settle({ feet: { x: 0, y: 0, z: 0 }, motion: { vx: 0, vy: 0, vz: 0, supported: true, free: true }, facing: 0 }).position.y;
-    expect(y).toBeGreaterThan(0.1);
-    expect(run(false)).toBeLessThan(0.05);
-  });
-});

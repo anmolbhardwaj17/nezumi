@@ -538,6 +538,8 @@ async function runMission(browser, base, id) {
       const ev = await debugCall(page, 'events', [], 5000);
       if (ev.ok && Array.isArray(ev.value)) res.timeline = ev.value.filter((e) => ['objective_complete', 'checkpoint'].includes(e.type)).map((e) => `${Number(e.t).toFixed(0)} ${e.type} ${e.data?.id ?? ''}`);
       if (ev.ok && Array.isArray(ev.value)) res.aiChanges = ev.value.filter((e) => e.type === 'ai:state').length;
+      // P6-055: who changed state and when: a run's detections are read from this, not only counted.
+      if (ev.ok && Array.isArray(ev.value)) res.aiLog = ev.value.filter((e) => e.type === 'ai:state' || e.type === 'ai:camera').slice(0, 24).map((e) => `${Number(e.t).toFixed(1)} ${e.type} ${JSON.stringify(e.data)}`);
       if (ev.ok && Array.isArray(ev.value)) for (const e of ev.value) if (Number(e.w) > seenW && e.type === 'dialogue:line') (res.dialogueLines ??= []).push(`${Number(e.t).toFixed(1)} ${e.data?.line ?? e.data?.dialogue ?? '?'}`);
       if (ev.ok && Array.isArray(ev.value)) gadgetUses(ev.value, seenW, res);
     }
@@ -606,7 +608,8 @@ async function main() {
   if (BASE_URL) { report.baseUrl = BASE_URL; console.log(`  base url: ${BASE_URL} (no build, no local server)`); }
   if (REPEAT) console.log(`  repeat: each scenario ${REPEAT} times, ${JOBS} page(s) at a time`);
   for (const s of steps) {
-    const r = npmRun(s);
+    // P6-056: over the 900 s wall timeout of a unit test (vite.config.ts), so a stalled test reports its own reason.
+    const r = npmRun(s, s === 'test' ? { timeoutMs: 1200000 } : {});
     report.checks[s] = r;
     console.log(`  ${s}: ${!r.ran ? 'skipped (' + r.tail + ')' : r.ok ? `ok (${Math.round(r.ms / 1000)} s)` : 'FAIL'}`);
     if (!r.ran && s === 'build') { fail('package.json has no "build" script yet (P0-001 not done)'); }

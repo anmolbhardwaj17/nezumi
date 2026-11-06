@@ -50,7 +50,7 @@ import { CROW } from '../actors/crow/tuning';
 import { CrowdSystem, type CrowdSpec } from '../actors/crowd/crowd';
 import { TailTracker, type TailInfo } from '../actors/ai/tailTracker';
 import { EscortSystem, type EscortInfo, type EscortPayload, type EscortSpec, type EscortView } from '../actors/ai/escort';
-import { PupEscortSystem, type PupSquadSpec } from '../actors/pup/pupEscort';
+import { lensHideDebug, PupEscortSystem, type PupSquadSpec } from '../actors/pup/pupEscort';
 import { PrisonerEscortSystem } from '../actors/prisoner/prisonerEscort';
 import { KittenSystem, type KittenAct, type KittenInfo, type KittenSpec } from '../actors/cat/kittenSystem';
 import { RaidRun } from './raid/raidRun';
@@ -1638,7 +1638,6 @@ export class RegionRuntime {
       ...(built.cameraGuide ? { cameraGuide: (f: Vec3Tuple, facing: number) => built.cameraGuide?.(f, facing) ?? null } : {}),
       // P4-029: the kitten on young Tetsu's trail stays in the follow camera's view.
       cameraFollower: () => this.kitten?.cameraTarget() ?? null,
-      cameraRats: () => this.prisoners?.views().map((v) => v.pos) ?? null,
       // P5-029: in a boss fight the boss camera frames Gonzo, his grunts near Haru and the danger (BossHost.cameraFrame).
       cameraBoss: (f: Vec3Tuple) => this.bossCamFrame(f),
       ...(built.tubeAt ? { tubeAt: (f: Vec3Tuple, behind?: { yaw: number; dist: number }) => built.tubeAt?.(f, behind) ?? null } : {}),
@@ -3608,6 +3607,8 @@ export class RegionRuntime {
         // P5-054: the catch cam keeps the captor and the rat framed while they settle.
         if (this.catchShot) this.aimCatchCam(world.camera);
       }
+      // P6-054: a rat of the line against the lens just placed is not drawn.
+      this.prisoners?.lensHide(world.camera.position);
       // P4-082: the telegraph ring faces the camera just placed.
       this.drawTelegraphRing([feet.x, feet.y, feet.z], world.manualCamera ? null : world.camera);
       // P4-007: the throw marker, the lobs and the puffs.
@@ -6495,6 +6496,11 @@ export class RegionRuntime {
     if (cmd === 'poleCutOff') {
       poleCamDebug.noCut = a['on'] === true;
       return { on: poleCamDebug.noCut };
+    }
+    // P6-054 debug (negative control): {on: true} no line rat is hidden at the lens (prisoner_lens_hide must then fail).
+    if (cmd === 'lensHideOff') {
+      lensHideDebug.off = a['on'] === true;
+      return { on: lensHideDebug.off };
     }
     // P4-075 debug (negative control): {on: true} makes the hide peek ignore the HUD (camera_tight must then fail).
     if (cmd === 'peekHudOff') {

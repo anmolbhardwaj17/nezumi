@@ -4,7 +4,10 @@
 //     0.25 m or more from each of those. P6-054: no exemption: any such sample fails and is listed in `summary.hugs` (empty on a pass).
 //     On a climb (the monitor stand's post under its shelf) every frame is a sample, not every 0.25 s;
 //   - every one of the eight prisoners, sampled by position whether or not it was in the frame before (one that walks or hops into the
-//     lens counts from that sample on): a rat inside the lens stands RAT_LENS m or more from it (no body against the camera);
+//     lens counts from that sample on): a rat drawn inside the lens stands RAT_LENS m or more from it (no body against the camera). P6-054:
+//     a rat against the lens is not drawn (`LENS_HIDE`, 0.16 m, proven by prisoner_lens_hide), so a hidden one is left out of that rule;
+//     every such sample is counted and quoted in `summary.rats.hidden`, so the rule cannot hide a rat at a distance unseen (nothing past
+//     HIDE_MAX is allowed to be hidden);
 //   - every kujo_staff, the two men at the dock and the men who walk out through the frame too, at four heights: a man inside the lens
 //     stands 0.45 m or more from it in play;
 //   - a lost or hidden rat is counted out, never skipped by id;
@@ -24,6 +27,8 @@ const note = (s) => log.push(`${S.clock().t.toFixed(2)}s ${s}`);
 const MAN_H = [0.15, 0.5, 1.0, 1.5];
 /** A rat in the line walks under the follow camera: never nearer than this. In a pipe the lens rides at a rat's height. */
 const RAT_LENS = 0.1;
+/** P6-054: a rat hidden for the lens is this near it at most (the rule's 0.19 m show band, a step's movement on top). */
+const HIDE_MAX = 0.26;
 const HUG = 0.25;
 /** Tetsu's empty cage on the trolley (harbor layout `TROLLEY`: x 13.7, z 9.5, top 0.44): the cage's middle and its two ends. */
 const CAGE = [
@@ -48,6 +53,7 @@ D.autopilot('M44', { timeScale: 4, timeoutMs: 560000 }).then((r) => {
 const problems = [];
 const men = { seen: 0, ids: new Set(), nearest: Infinity };
 const rats = { seen: {}, nearest: Infinity, nearestId: null };
+const hidden = { samples: 0, nearest: Infinity, farthest: 0, rows: [] };
 const per = {};
 const scene = { samples: 0, rats: 0, cage: 0, stills: 0 };
 let samples = 0;
@@ -104,6 +110,14 @@ for (let i = 0; i < 400000 && !done; i++) {
   if (q && haru.on && inRect(q, haru.x, haru.y)) problems.push(`${tag}: the subtitle box is over Haru`);
   line.forEach((r, k) => {
     const s = sc.pts[1 + k];
+    if (r.lensHidden) {
+      hidden.samples++;
+      hidden.nearest = Math.min(hidden.nearest, s.dist);
+      hidden.farthest = Math.max(hidden.farthest, s.dist);
+      if (hidden.rows.length < 12) hidden.rows.push(`${tag} ${r.id} ${s.dist} m (${r.verb})`);
+      if (s.dist > HIDE_MAX) problems.push(`${tag}: ${r.id} is hidden ${s.dist} m from the lens`);
+      return;
+    }
     if (!inLens(s, H)) return;
     rats.seen[r.id] = (rats.seen[r.id] || 0) + 1;
     ps.rats++;
@@ -161,7 +175,7 @@ for (let i = 0; i < 400000 && !done; i++) {
 summary.samples = samples;
 summary.perStep = per;
 summary.men = { seen: men.seen, ids: [...men.ids], nearest: Number.isFinite(men.nearest) ? +men.nearest.toFixed(2) : null };
-summary.rats = { seen: rats.seen, every: Object.keys(rats.seen).length, nearest: Number.isFinite(rats.nearest) ? +rats.nearest.toFixed(2) : null, at: rats.nearestId };
+summary.rats = { seen: rats.seen, every: Object.keys(rats.seen).length, nearest: Number.isFinite(rats.nearest) ? +rats.nearest.toFixed(2) : null, at: rats.nearestId, hidden: { samples: hidden.samples, nearest: Number.isFinite(hidden.nearest) ? +hidden.nearest.toFixed(3) : null, farthest: +hidden.farthest.toFixed(3), rows: hidden.rows } };
 summary.scene = scene;
 summary.hugs = hugs;
 summary.climbSamples = climbSamples;
@@ -174,7 +188,7 @@ const r0 = D.ui('state').results ?? null;
 summary.results = r0 ? { grade: r0.grade, optional: r0.optional, cheese: r0.cheese } : null;
 summary.bot = res ? { ok: res.ok, reason: res.reason, detections: res.detections } : null;
 note(`framing: ${samples} samples every 0.25 s; per step ${JSON.stringify(per)}`);
-note(`rats in the lens by id ${JSON.stringify(rats.seen)}, nearest ${summary.rats.nearest} m (${rats.nearestId}); staff in the lens ${men.seen} samples (${[...men.ids].join(', ')}, nearest ${summary.men.nearest} m); the scene ${JSON.stringify(scene)}; ${problems.length} bad`);
+note(`rats in the lens by id ${JSON.stringify(rats.seen)}, nearest drawn ${summary.rats.nearest} m (${rats.nearestId}), hidden at the lens ${hidden.samples} samples ${hidden.rows.slice(0, 4).join(', ')}; staff in the lens ${men.seen} samples (${[...men.ids].join(', ')}, nearest ${summary.men.nearest} m); the scene ${JSON.stringify(scene)}; ${problems.length} bad`);
 for (const p of problems.slice(0, 14)) note(p);
 if (problems.length) return { ok: false, reason: `framing${NEG ? ' (negative control)' : ''}: ${problems.length} bad samples: ${problems.slice(0, 4).join('; ')}`, log, summary };
 if (NEG) return { ok: false, reason: 'negative control: the line moved off the scene was not caught', log, summary };

@@ -80,8 +80,6 @@ export interface VerbContext {
   cameraGuide?: (feet: Vec3Tuple, facing: number) => number | { yaw: number; arm: number; pitch: number } | null;
   /** P4-029: a follower the follow camera keeps in view (the kitten on young Tetsu's trail), or null (`CAMERA.follower`). */
   cameraFollower?: () => Vec3Tuple | null;
-  /** P6-054: rats of a line that walk and hop under the follow camera (M44's prisoners, `CAMERA.lensRat`), or null. */
-  cameraRats?: () => readonly Vec3Tuple[] | null;
   /** P5-029: while a boss fight runs, what the boss camera frames beside Haru (`bossCam.ts`), else null. */
   cameraBoss?: (feet: Vec3Tuple) => BossFrameIn | null;
   /** P2-076 attempt 2: the tube the rat is in (a connector's pipe: axis yaw, floor half width), or null (`BuiltRegion.tubeAt`). */

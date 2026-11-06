@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { initRapier } from '../physics/rapier';
 import { buildHumanNav } from '../world/nav/navmesh';
 import { initNav } from '../world/nav/recast';
@@ -17,9 +17,8 @@ import { BUDGETS, NAV_ROOM, REGION_CTX, measureRegionBuild } from './budgets';
  * P4-048: every reading is on the thread clock and goes through `judgeBudget`: a quick reading on the wrong side is
  * measured again carefully (interleaved calibrations, least over least) before it fails, both ways.
  */
-// Above the vite.config.ts default (P2B-108): a 3x region test builds 9 to 15 regions; beside a second full vitest run at
-// a load of 40 to 70 one passed the 120 s wall timeout (P4-048). The CPU budgets themselves are the speed guard.
-vi.setConfig({ testTimeout: 600_000 });
+// A 3x region test builds 9 to 15 regions; beside a second full vitest run at a load of 40 to 70 one passed a 120 s wall timeout
+// (P4-048), so the wall default is high (vite.config.ts). The CPU budgets themselves are the speed guard.
 
 beforeAll(async () => {
   await initRapier();

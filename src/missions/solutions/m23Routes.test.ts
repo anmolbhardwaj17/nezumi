@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import type { Vec3Tuple } from '../../core/events';
 import { initRapier } from '../../physics/rapier';
 import { setMovePreset } from '../../actors/player/moveTuning';
@@ -11,7 +11,6 @@ import { driveRoute, LOADED_TIMINGS } from './headless';
 import { CAPSULE_FRONT, CHASE_AT, chaseToPole, eaveToCable, kentoToTops, linesToEave, MOUTH, poleUp, sandoToMouth, sillToKento, slabsToSill, stairsUp, tableDownNorth, tableToCapsule, tableToChase, topsToTable, underTable } from './m23Routes';
 import { CAPSULE_AT, CHEESE } from '../m23/data';
 
-vi.setConfig({ testTimeout: 400_000 }); // above the vite.config.ts default (P2B-108)
 let shrine: BuiltRegion;
 
 beforeAll(async () => {

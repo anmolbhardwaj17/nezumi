@@ -1,7 +1,13 @@
 /// <reference types="vitest" />
+import os from 'node:os';
 import { defineConfig } from 'vite';
 import { configDefaults } from 'vitest/config';
 import { webHeadPlugin } from './build/webHeadPlugin.mjs';
+
+// P6-056: a test worker holds about 0.4 GB and a whole core. Twelve of them beside a verify's browsers is what starves a Mac with 18 GB
+// and its swap nearly full, so the pool shrinks by the machine's load when the run starts: 12 when idle, never under 4.
+const CORES = os.availableParallelism();
+const TEST_WORKERS = Math.min(CORES, Math.max(4, CORES - Math.round(os.loadavg()[0] ?? 0)));
 
 export default defineConfig({
   base: './',
@@ -12,15 +18,17 @@ export default defineConfig({
   build: { outDir: 'dist', chunkSizeWarningLimit: 2000 },
   server: { port: 5173 },
   // .worktrees/ holds the regression sweep checkout (harness/bin/sweep.mjs); its tests must not run twice.
-  // Timeouts (P2-093, P2B-108, P4-051): wall time only catches a test that waits for ever. Under a load of 60 to 180 (a
-  // sweep, a gate, a second full test run) the heaviest test ran 58 s and its file 147 s, so 300 s per test and 420 s per
-  // hook; a file may only raise them. Real slowness is caught in CPU time, which a busy machine does not stretch:
+  // Timeouts (P2-093, P2B-108, P4-051, P6-056): wall time only catches a test that waits for ever. P6-056: five route tests that take 4
+  // to 12 s all ended together at about 420 s, past their 300 and 400 s timers: the whole machine stalled beside two verify runs, none of
+  // them was slow. So 900 s for a test and a hook, under verify's 1200 s test step; a file may only raise them.
+  // Real slowness is caught in CPU time, which a busy machine does not stretch:
   // src/testing/cpuCap.setup.ts caps every test (and its watchdog thread kills a test that spins past the cap, which no
   // wall timer can interrupt), and src/testing/cpuBudget.ts gives tighter budgets (navmesh, region builds).
   test: {
     exclude: [...configDefaults.exclude, '.worktrees/**'],
-    testTimeout: 300_000,
-    hookTimeout: 420_000,
+    testTimeout: 900_000,
+    hookTimeout: 900_000,
+    maxWorkers: TEST_WORKERS,
     setupFiles: ['src/testing/cpuCap.setup.ts'],
   },
 });

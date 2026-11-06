@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { initRapier } from '../../physics/rapier';
 import { setMovePreset } from '../../actors/player/moveTuning';
 import { DEFAULT_MOVE_PRESET } from '../../actors/player/movePresets';
@@ -20,7 +20,6 @@ import { intoJunkGate, outOfJunkGate, RING } from './m31Routes';
  * region's colliders, on loaded page frame timings (each control tick up to 12 fixed steps, src/core/loop.ts), both ways:
  * every run must squeeze through and never come down into the water.
  */
-vi.setConfig({ testTimeout: 400_000 });
 let drains: BuiltRegion;
 const ANCHORS = { ...STORM_DRAINS_ANCHORS, ...REACH_ANCHORS };
 /** Time scale x frames up to N ms: 4 x 250 ms is a 12 step tick every control tick (the cap), the heaviest load. */
