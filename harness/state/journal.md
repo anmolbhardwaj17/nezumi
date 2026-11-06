@@ -2090,3 +2090,7 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-06 21:54 [P6-024] start (attempt 1): Region harbor part 2: the docks in the typhoon, the containers, the Kujo boat and the mooring ropes (M46)
 - 2026-11-06 23:08 [P6-054] failed attempt 1: m44_framing FLAKY, 2/3 in the verifier's flakecheck: at m44_belt prisoner_7 0.099 m and prisoner_6 0.042 m from the lens (jump, follow) at 17.20,0.46,9.56 to 9.71. CAMERA.lensRat r 0.18 max 0.2 does not cover two hopping rats at once or a limited room clamp. Everything else passed: exemption gone, stand pole 5 passes, negatives, M02 M23 M18 M44 M43, connector, 4729 tests.
 - 2026-11-06 23:08 [P6-055] added: M43 detections are not deterministic (0 or 1)
+- 2026-11-06 23:15 [P6-056] added: Headless mission tests time out under load
+- 2026-11-06 23:15 [P6-054] start (attempt 2): Camera: no crowding under low shelves, tighten the M44 framing rule
+- 2026-11-06 23:15 [P6-055] start (attempt 1): M43 detections are not deterministic (0 or 1)
+- 2026-11-06 23:15 [P6-056] start (attempt 1): Headless mission tests time out under load

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-06T17:38:43.006Z",
+  "updated": "2026-11-06T17:45:33.491Z",
   "phases": [
     {
       "id": "P0",
@@ -16727,7 +16727,9 @@
       "kind": "feature",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From P6-024: sky reads saturated blue in the storm; warehouse is dimmer now it is not indoor; no splash or sound for the sea; harbor_rope_lip shot was moved before the fall because the camera under the lip sees the sea from below (still in game); rain box is y 0 to 3.2 m, thins above and stops 1 m over the sea; consider a dock view in harbor_medium_dpr2."
+      ],
       "created": "2026-11-05T02:38:08.126Z",
       "order": 230
     },
@@ -16765,7 +16767,9 @@
       "kind": "feature",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From P6-024: M46 must add gnawable lock strings (cage stacks are visual, tetsu_cage anchor), send boat:order, spawn HARBOR_STAFF. The boat stays still until it leaves, only ropes sway."
+      ],
       "created": "2026-11-05T02:38:08.126Z",
       "order": 240
     },
@@ -17650,14 +17654,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 1,
+      "status": "doing",
+      "attempts": 2,
       "notes": [
         "attempt 1 failed: m44_framing FLAKY, 2/3 in the verifier's flakecheck: at m44_belt prisoner_7 0.099 m and prisoner_6 0.042 m from the lens (jump, follow) at 17.20,0.46,9.56 to 9.71. CAMERA.lensRat r 0.18 max 0.2 does not cover two hopping rats at once or a limited room clamp. Everything else passed: exemption gone, stand pole 5 passes, negatives, M02 M23 M18 M44 M43, connector, 4729 tests.",
         "Attempt 2, keep it simple: fix on top of the commit, no new scoring. Prefer the simplest reliable fix at the belt, such as hiding or fading a line rat that comes within about 0.15 m of the lens (a common game rule) over more rig logic, if a rat in the lens is the only issue. Optional: blend the poleSwing cut over 3 to 4 frames (68 degree one frame cut). Then m44_framing --runs 5 --load 2, 5/5. Do it after P6-024: the builder is in the main checkout."
       ],
       "created": "2026-11-06T14:59:15.098Z",
-      "started": "2026-11-06T15:11:05.520Z"
+      "started": "2026-11-06T17:45:11.798Z"
     },
     {
       "id": "P6-055",
@@ -17673,10 +17677,31 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-11-06T17:38:43.005Z"
+      "created": "2026-11-06T17:38:43.005Z",
+      "started": "2026-11-06T17:45:11.840Z"
+    },
+    {
+      "id": "P6-056",
+      "phase": "P6",
+      "title": "Headless mission tests time out under load",
+      "desc": "From P6-024: one verify run failed its test step, M18, M27, M04, M09 headless mission tests hit about 420 s beside other load, then the full suite passed with no code change. Make the test step robust: find why they take so long (or which share a worker), and split, shorten or raise only what is justified. Do not hide real hangs.",
+      "accept": [
+        "npm test passes under --load 2 style load 3 of 3, timing quoted",
+        "Slowest 5 test files quoted before and after",
+        "verify --quick passes with zero console errors"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "doing",
+      "attempts": 1,
+      "notes": [],
+      "created": "2026-11-06T17:45:11.753Z",
+      "started": "2026-11-06T17:45:33.491Z"
     }
   ]
 }
