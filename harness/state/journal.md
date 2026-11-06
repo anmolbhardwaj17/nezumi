@@ -2095,3 +2095,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-06 23:15 [P6-055] start (attempt 1): M43 detections are not deterministic (0 or 1)
 - 2026-11-06 23:15 [P6-056] start (attempt 1): Headless mission tests time out under load
 - 2026-11-06 23:29 [P6-024] done: Harbor part 2: container rows, crane, Kujo boat with deck, ropes, sea knock out, typhoon zones, boat departure, rain roof, floor staff. Routes C 54 s loud, D 76 s quiet, floor 9.4 s full alert. Verifier PASS on fb42811f: 85 harbor tests, 13 scenarios, rope 0.55 m/s, gust throw and sneak hold, stern jump 1.855 m, 157 calls 403k tris 240.2 MB, leak ok, real sea fall read, M44 M43 M04 M23 M22 M01 ok, quick FRESH 0 console errors.
+- 2026-11-07 00:07 [P6-025] start (attempt 1): Harbor look and sound pass: typhoon night
