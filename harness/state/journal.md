@@ -2081,3 +2081,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-06 19:58 [P6-023] start (attempt 1): Typhoon weather: ground gusts, shelter and flying debris
 - 2026-11-06 20:29 [P6-022] done: M44: 12 steps, wires, valve, trap, cages, hall box lure, escort of 8 over belt, dock and culvert, empty cage scene. Verifier PASS on 55a3c470: 4697 tests, M44 ok 250 s 0 detections, 33 lines, 27 speakers ok, grab and 5th loss ok, optional 8 true 7 false, framing 1000 samples, negative control fails, M43 M41 M16 M07 ok, quick FRESH 0 console errors. Camera crowding on the monitor stand pole found, follow-up added.
 - 2026-11-06 20:29 [P6-054] added: Camera: no crowding under low shelves, tighten the M44 framing rule
+- 2026-11-06 20:41 [P6-054] start (attempt 1): Camera: no crowding under low shelves, tighten the M44 framing rule
