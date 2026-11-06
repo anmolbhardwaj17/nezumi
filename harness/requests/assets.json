@@ -14880,7 +14880,15 @@
       "priority": 2,
       "batch": "B6-hat-icons",
       "created": "2026-11-05T23:02:07.525Z",
-      "promptAt": "2026-11-06T06:21:25.132Z"
+      "promptAt": "2026-11-06T06:21:25.132Z",
+      "review": {
+        "at": "2026-11-06T11:23:12.869Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-11-06T10:01:48.399Z",
+        "fit": "pending",
+        "fitNote": "scene check: shop prize page and wardrobe shots predate the art, recheck once they show the icon"
+      }
     },
     {
       "id": "icon_wax_hat_red",
@@ -14908,7 +14916,15 @@
       "priority": 2,
       "batch": "B6-hat-icons",
       "created": "2026-11-05T23:02:07.641Z",
-      "promptAt": "2026-11-06T06:21:25.173Z"
+      "promptAt": "2026-11-06T06:21:25.173Z",
+      "review": {
+        "at": "2026-11-06T11:23:12.905Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-11-06T10:01:40.566Z",
+        "fit": "pending",
+        "fitNote": "scene check: shop prize page and wardrobe shots predate the art, recheck once they show the icon"
+      }
     },
     {
       "id": "icon_rind_hat_smoked",
@@ -14936,7 +14952,15 @@
       "priority": 2,
       "batch": "B6-hat-icons",
       "created": "2026-11-05T23:02:07.707Z",
-      "promptAt": "2026-11-06T06:21:25.215Z"
+      "promptAt": "2026-11-06T06:21:25.215Z",
+      "review": {
+        "at": "2026-11-06T11:23:12.940Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-11-06T10:01:59.809Z",
+        "fit": "pending",
+        "fitNote": "scene check: shop prize page and wardrobe shots predate the art, recheck once they show the icon"
+      }
     },
     {
       "id": "icon_wax_hat_blue",
@@ -14964,7 +14988,15 @@
       "priority": 2,
       "batch": "B6-hat-icons",
       "created": "2026-11-05T23:02:07.764Z",
-      "promptAt": "2026-11-06T06:21:25.254Z"
+      "promptAt": "2026-11-06T06:21:25.254Z",
+      "review": {
+        "at": "2026-11-06T11:23:12.974Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-11-06T10:02:08.348Z",
+        "fit": "pending",
+        "fitNote": "scene check: shop prize page and wardrobe shots predate the art, recheck once they show the icon"
+      }
     }
   ]
 }
