@@ -7,9 +7,9 @@ Every agent reads this file. Then read only the notes for your task's area: `har
 | `rat-rig-anatomy-face.md` | rat body, gait, clips, face, cosmetics |
 | `player-movement-and-camera.md` | verbs, feel, climbing, swing, throw, camera |
 | `traversal-gadgets-and-zones.md` | slides, launchers, swing cords, Thread-Line, wet tiles, slow gnaw, gusts, swimming, currents, throwables |
-| `combat-and-takedown.md` | the rat's combat verbs, sneak takedown, health and damage |
+| `combat-and-takedown.md` | the rat's combat verbs, sneak takedown, health and damage, rivals |
 | `physics-and-squeeze.md` | Rapier, KCC, rays, navmesh, jump reach for layouts |
-| `ai-and-stealth.md` | guards, senses, cats, crows, Shiro, rivals, pups, hazards |
+| `ai-and-stealth.md` | guards, senses, cats, crows, Shiro, pups, hazards |
 | `humans.md` | human rig, outfits, variants |
 | `regions-and-prefabs.md` | region build rules, per region layout and route notes (not storm_drains or koban) |
 | `storm-drains-and-rafts.md` | storm_drains chamber, reach, fortress, flow_lab rafts |
@@ -17,7 +17,8 @@ Every agent reads this file. Then read only the notes for your task's area: `har
 | `rendering-and-lighting.md` | tone map, lights, materials, swap frames, GPU cost |
 | `look-and-life.md` | AO, bake, reflections, grade, volumes, look passes, all audio |
 | `ui-menus-and-input.md` | input, bindings, menus, HUD, loading, workshop |
-| `missions-dialogue-and-autopilot.md` | mission runtime, dialogue, cutscenes, speakers, den hub, save and shop |
+| `missions-dialogue-and-autopilot.md` | mission runtime, dialogue, cutscenes, speakers |
+| `den-save-and-shop.md` | den region, den hub lines, save, shop, keepsakes, prizes |
 | `autopilot-and-solutions.md` | the autopilot bot, steps, timed presses, mission solution scripts, checkpoints in scripts |
 | `verify-scripts-and-harness-tooling.md` | verify, shoot, perf, look proof, scenario scripts |
 | `verify-stills-and-frame-checks.md` | stills, look proof, frame sequences, negative controls, framing checks |
