@@ -25,8 +25,13 @@ import { buildGasChambers, gasChamberSpecs } from '../../prefabs/gasChamber';
 import { buildKujoCageMesh } from '../../raid/kujoCage';
 import { coveredBy, type CoverBox, type CoverCamera } from '../koban/coverage';
 import { DrainStorm, type StormLightSpec } from '../storm_drains/storm';
+import { PRISONER_LOOKS as LINE_LOOKS } from '../../../actors/prisoner/prisonerLine';
+import { CageDoors, type CageDoor } from './cageDoors';
+import { buildPart2, type Part2 } from './part2';
 import { CagedRats } from './prisoners';
 import {
+  APRON,
+  BELT,
   BENCH,
   BLD,
   BRANCH,
@@ -43,10 +48,14 @@ import {
   CRATE_HI,
   CRATE_LO,
   DOCK_DOOR,
+  DOCK_LINE,
   DOOR_H,
   FAN_BOX,
   GAS,
   HALF_PI,
+  HALL,
+  HALL_DOOR,
+  HATCH,
   HOLE_GC,
   HOLE_LG,
   HOOD,
@@ -60,14 +69,16 @@ import {
   KUJO_SQUEEZE,
   LAB,
   MONITORS,
-  NORTH,
+  OFFICE,
   PLANT,
   RACK_TOP,
   RACKS,
+  ROLL_DOOR,
   ROUTES,
-  SECURITY,
+  SERVICE_DOOR,
   SHELF,
   SKYLIGHTS,
+  SLOT,
   STACK,
   STACK_DOOR,
   SUITS,
@@ -75,16 +86,21 @@ import {
   TETSU_TABLE,
   TIERS,
   TRAY_E,
+  TRAY_HOLE,
   TRAY_N,
+  TRAY_W,
   TRUNK,
   TRUNK_Z,
+  VESTIBULE,
   W_GC,
   W_GN,
   W_GS,
   W_LG,
   W_N,
   WALL,
+  YARD,
   cageSlots,
+  cctvDrawnFrom,
   type Rack,
 } from './layout';
 
@@ -107,6 +123,10 @@ const ID = 'kujo_facility';
  * room (where the sprinklers run), ambience, and in the storm the lightning in the skylights on the fills that are already
  * there (`DrainStorm`, the P5-030 method) with the thunder from the loading dock. The least noir place in the game: part 2's
  * rooms rebake under this rig.
+ *
+ * Part 2 (P6-020, `part2.ts`): the security office, the service corridor, the conveyor hall, the loading dock; the master switch,
+ * the valve and the rain (`FacilitySet`, live only in the storm: M44's weather), the belt through its strip curtain, the real cages
+ * on `cages:open` (`cageDoors.ts`), the staff's hall door. The harbor link fires at dock_lip (`linkAt`); the trip is P6-021's.
  */
 export const KUJO_LOOK = {
   /** Set with the lamps (the gem reads it): the open floors read Lit under the tubes, the gaps between racks Dim. */
@@ -137,20 +157,26 @@ export const KUJO_LOOK = {
   flash: { sky: 7, fill: 8 },
   /** The cage room's washed concrete (a wettable spec whose dry roughness is already wet: wet in every weather). */
   floorWet: { dryRoughness: 0.3, wetRoughness: 0.16, darken: 0.92, envBoost: 1.4, cover: 0.6 },
+  /**
+   * P6-020: the office's and the hall's: the same concrete, duller. At the cage room's numbers the interior env's warm panel lay on
+   * these floors as a cream oval from their sightlines. Still under 0.44, so the High SSR mirrors the sprinklers' pools.
+   */
+  roomFloorWet: { dryRoughness: 0.4, wetRoughness: 0.3, darken: 0.92, envBoost: 0.35, cover: 0.6 },
   /** The wet floor's mirror share (`BuiltRegion.reflectFloor`: the cards and the High SSR, only that floor is glossy enough). */
   reflectFloor: 0.8,
 } as const;
 
 /** P6-016: the bake's triangle budget per part: big coarse shells, the props' contact shade where a rat reads it. */
-export const KUJO_BAKE_BUDGET = { floor: 800, walls: 900, ceiling: 160, props: 1200 } as const;
+// P6-020: walls raised for part 2's long bands (at 900 their bake streaked); the cost is in the props' base density (`tessOf`, steel 1.4 m).
+export const KUJO_BAKE_BUDGET = { floor: 800, walls: 1200, ceiling: 160, props: 1200 } as const;
 
 /** P6-016 light shafts (render only): the tubes' cones in the cage room's air. */
 const KUJO_VOLUME = { shape: 'cone', length: 3.3, radius: [0.2, 2.0], strength: 0.05, fade: [0.04, 0.2], noise: { scale: 1.0, scroll: [0.02, 0.05, -0.01], amount: 0.5 }, motes: 0.25 } satisfies Omit<LightVolume, 'id' | 'from' | 'dir' | 'color'>;
 /** P6-016 glare (render only): the tubes a rat height camera looks up into. */
 const KUJO_GLARE = { kind: 'point', strength: 0.16, axis: [0, -1, 0], spread: [0.6, -0.1], side: 0.3, clear: 0.3, size: 0.07, near: 2.8 } as const satisfies Omit<GlareSource, 'id' | 'at' | 'color'>;
 
-/** Tube lamps (x, z, name). */
-const TUBES: ReadonlyArray<readonly [number, number, string]> = [
+/** Tube lamps (x, z, name, and for a small closed room its own candela and reach: an unshadowed lamp must end short of the next room). */
+const TUBES: ReadonlyArray<readonly [number, number, string, { cd: number; dist: number }?]> = [
   [2.2, 2.6, 'lab_sw'],
   [6.8, 2.6, 'lab_se'],
   [4.4, 8.4, 'lab_n'],
@@ -159,7 +185,19 @@ const TUBES: ReadonlyArray<readonly [number, number, string]> = [
   [21.8, 4.5, 'cages_e'],
   [20.0, 1.2, 'cages_s'],
   [20.4, 8.7, 'cages_n'],
+  // Part 2 (P6-020).
+  [12.0, 8.7, 'office', { cd: 9, dist: 4.6 }],
+  [12.0, 1.4, 'plant', { cd: 8, dist: 4.0 }],
+  [12.6, 15.0, 'hall_w', { cd: 16, dist: 6.0 }],
+  [18.6, 13.6, 'hall_mid', { cd: 16, dist: 6.0 }],
+  [22.6, 15.8, 'hall_e', { cd: 14, dist: 5.6 }],
+  [17.2, 18.6, 'dock', { cd: 16, dist: 6.0 }],
 ];
+/**
+ * The tubes that lie in the wet floor's mirror: the cage room's. On the office's and the hall's floors a card broke up on the
+ * concrete's wet mask into cream patches at rat height (P6-020), so those rooms take only the env's sheen.
+ */
+const WET_TUBES = new Set(['cages_w', 'cages_e', 'cages_s', 'cages_n']);
 /** Render only fills (x, y, z) under the skylights and in the corridor's middle. */
 const FILLS: ReadonlyArray<readonly [number, number, number]> = [
   [4.5, 2.6, 2.2],
@@ -168,8 +206,10 @@ const FILLS: ReadonlyArray<readonly [number, number, number]> = [
   [19.5, 2.6, 4.5],
   [22.4, 2.6, 8.4],
 ];
+/** P6-020: the dock's fill stands on Low only (no bake there): one more point light is what lifted the bake's patch to 0.197 ms on High. */
+const FILL_LOW: readonly (readonly [number, number, number])[] = [[17.2, 2.6, 19.4]];
 
-type Lvl = 'f' | 'h';
+type Lvl = 'f' | 'h' | 'n' | 'o';
 const HIGH_Y = 2.6;
 
 async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRegion> {
@@ -179,6 +219,9 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   const kit = propKit.surfaces;
   const pb = new PartBuilder();
   const pbHigh = new PartBuilder();
+  /** P6-020: the north half and the office's rooms, each its own merged meshes, so a room out of sight stops drawing. */
+  const pbNorth = new PartBuilder();
+  const pbOffice = new PartBuilder();
   const colliders: ColliderDesc[] = [];
   const practicals: Practical[] = [];
   const geosOwn: THREE.BufferGeometry[] = [];
@@ -203,7 +246,8 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   // P6-016: the cage room's floor is hosed down: the same concrete, wet in every weather (the sprinklers run here in M44).
   const cageFloor = kit.surface({ texture: 'tex_concrete_facility_floor', tint: 0xe0e4e6, wet: { ...KUJO_LOOK.floorWet } });
   cageFloor.userData['tileMeters'] = 1.1;
-  const stubFloor = kit.surface({ color: 0x5c6064, roughness: 0.9 });
+  const roomFloor = kit.surface({ texture: 'tex_concrete_facility_floor', tint: 0xe0e4e6, wet: { ...KUJO_LOOK.roomFloorWet } });
+  roomFloor.userData['tileMeters'] = 1.1;
   const ceilMat = kit.surface({ color: 0x8c949a, roughness: 0.92 });
   const laminate = kit.surface({ texture: 'tex_lab_bench_laminate', wet: false, tint: 0xd4dce8 });
   // The galvanised sheet: a smaller repeat and a lighter, less metallic finish (at 1.2 m and metalness 0.7 under the interior
@@ -269,7 +313,7 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize());
     colliders.push({ shape: 'cylinder', pos: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], halfHeight: d.length() / 2, radius: r, rot: [q.x, q.y, q.z, q.w], tag, surface });
   };
-  const PB: Record<Lvl, { b: PartBuilder; y: number }> = { f: { b: pb, y: 0 }, h: { b: pbHigh, y: HIGH_Y } };
+  const PB: Record<Lvl, { b: PartBuilder; y: number }> = { f: { b: pb, y: 0 }, h: { b: pbHigh, y: HIGH_Y }, n: { b: pbNorth, y: 0 }, o: { b: pbOffice, y: 0 } };
   const pbox = (lv: Lvl, mat: PropMatId, color: number, min: V3, max: V3, rot?: V3): void => {
     const { b, y } = PB[lv];
     b.box(mat, color, [max[0] - min[0], max[1] - min[1], max[2] - min[2]], { at: [(min[0] + max[0]) / 2, (min[1] + max[1]) / 2 - y, (min[2] + max[2]) / 2], ...(rot ? { rot } : {}) });
@@ -291,36 +335,33 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
    */
   type Hole = readonly [number, number, number, number];
   const wall = (axis: 'x' | 'z', a0: number, a1: number, t0: number, t1: number, mat: THREE.Material, tag: string, holes: readonly Hole[] = []): void => {
-    const cuts = new Set<number>([a0, a1]);
-    for (const h of holes) {
-      cuts.add(Math.max(a0, Math.min(a1, h[0])));
-      cuts.add(Math.max(a0, Math.min(a1, h[1])));
-    }
-    const us = [...cuts].sort((p, q) => p - q);
-    for (let i = 0; i + 1 < us.length; i++) {
-      const u0 = us[i] as number;
-      const u1 = us[i + 1] as number;
-      if (u1 - u0 < 1e-4) continue;
-      const mid = (u0 + u1) / 2;
-      const gaps = holes.filter((h) => h[0] < mid && h[1] > mid).map((h) => [h[2], h[3]] as const).sort((p, q) => p[0] - q[0]);
-      let y = -0.02;
-      const solid: Array<[number, number]> = [];
-      for (const [g0, g1] of gaps) {
-        if (g0 > y) solid.push([y, g0]);
-        y = Math.max(y, g1);
-      }
-      if (y < H) solid.push([y, H]);
-      for (const [y0, y1] of solid) {
-        if (y1 - y0 < 1e-4) continue;
+    // A hole from the floor goes right through (no 2 cm sill to trip the navmesh).
+    const open = holes.map((h): Hole => [Math.max(a0, h[0]), Math.min(a1, h[1]), h[2] <= 0 ? -0.02 : h[2], h[3]]);
+    // Bands across the wall, not columns: a narrow full height strip beside a hole has only corner vertices, zero AO, and bakes black (P6-020).
+    const ys = [...new Set([-0.02, H, ...open.flatMap((h) => [h[2], Math.min(H, h[3])])])].sort((p, q) => p - q);
+    for (let i = 0; i + 1 < ys.length; i++) {
+      const y0 = ys[i] as number;
+      const y1 = ys[i + 1] as number;
+      if (y1 - y0 < 1e-4) continue;
+      const mid = (y0 + y1) / 2;
+      const gaps = open.filter((h) => h[2] < mid && h[3] > mid).sort((p, q) => p[0] - q[0]);
+      let u = a0;
+      const piece = (u0: number, u1: number): void => {
+        if (u1 - u0 < 1e-4) return;
         const min: V3 = axis === 'x' ? [u0, y0, t0] : [t0, y0, u0];
         const max: V3 = axis === 'x' ? [u1, y1, t1] : [t1, y1, u1];
         box(min, max, mat, tag, 'concrete', y0 <= 0 ? { nav: 'obstacle' } : {});
+      };
+      for (const h of gaps) {
+        piece(u, h[0]);
+        u = Math.max(u, h[1]);
       }
+      piece(u, a1);
     }
   };
   /** A quad builder for thin flat surfaces (the cage wire): per material, merged into one mesh at the end. */
   const quads = new Map<THREE.Material, { p: number[]; n: number[]; uv: number[]; idx: number[] }>();
-  const quad = (mat: THREE.Material, c: V3, u: V3, v: V3, w: number, h: number, tile: number): void => {
+  const quad = (mat: THREE.Material, c: V3, u: V3, v: V3, w: number, h: number, tile: number): number => {
     let q = quads.get(mat);
     if (!q) {
       q = { p: [], n: [], uv: [], idx: [] };
@@ -339,15 +380,20 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
       q.uv.push(wu / tile, wv / tile);
     }
     q.idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
+    return base;
   };
 
   // ---- Floors.
   box([LAB.x0, -0.2, LAB.z0], [LAB.x1, 0, LAB.z1], tileFloor, 'floor_lab', 'tile', { nav: 'floor' });
   box([W_LG.x0, -0.2, GAS.z0], [W_GC.x1, 0, GAS.z1], concrete, 'floor_corridor', 'concrete', { nav: 'floor' });
   box([CAGES.x0, -0.2, CAGES.z0], [CAGES.x1, 0, CAGES.z1], cageFloor, 'floor_cages', 'concrete', { nav: 'floor' });
-  box([PLANT.x0, -0.2, PLANT.z0], [PLANT.x1, 0, W_GS.z1], stubFloor, 'floor_plant', 'concrete');
-  box([SECURITY.x0, -0.2, W_GN.z0], [SECURITY.x1, 0, SECURITY.z1], stubFloor, 'floor_security', 'concrete');
-  box([NORTH.x0, -0.2, W_N.z0], [NORTH.x1, 0, NORTH.z1], stubFloor, 'floor_north', 'concrete');
+  // P6-020: the service corridor's dry concrete, the office and the hall on the cage room's wet floor (the rain's rooms), the dock
+  // dry north of its line, the vestibule. The floors meet under the walls, never overlap (coplanar faces fight).
+  box([PLANT.x0, -0.2, PLANT.z0], [PLANT.x1, 0, W_GS.z1], concrete, 'floor_plant', 'concrete', { nav: 'floor' });
+  box([OFFICE.x0, -0.2, W_GN.z0], [OFFICE.x1, 0, W_N.z0], roomFloor, 'floor_security', 'concrete', { nav: 'floor' });
+  box([HALL.x0, -0.2, W_N.z0], [HALL.x1, 0, DOCK_LINE], roomFloor, 'floor_hall', 'concrete', { nav: 'floor' });
+  box([HALL.x0, -0.2, DOCK_LINE], [HALL.x1, 0, HALL.z1 + T], concrete, 'floor_dock', 'concrete', { nav: 'floor' });
+  box([VESTIBULE.x0, -0.2, VESTIBULE.z0], [W_LG.x1, 0, VESTIBULE.z1], concrete, 'floor_vestibule', 'concrete', { nav: 'floor' });
   // Steel thresholds in the two openings.
   pbox('f', 'metal', 0x8a9298, [W_LG.x0 - 0.02, 0, GAS.z0], [W_LG.x1 + 0.02, 0.004, GAS.z1]);
   pbox('f', 'metal', 0x8a9298, [W_GC.x0 - 0.02, 0, GAS.z0], [W_GC.x1 + 0.02, 0.004, GAS.z1]);
@@ -358,6 +404,12 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     pbox('h', 'paint', 0x5a646c, [x - 0.075, H - 0.012, LAB.z0], [x + 0.075, H, W_N.z0]);
     pbox('h', 'paint', 0x5a646c, [x - 0.005, H - 0.28, LAB.z0], [x + 0.005, H - 0.012, W_N.z0]);
     pbox('h', 'paint', 0x5a646c, [x - 0.075, H - 0.3, LAB.z0], [x + 0.075, H - 0.28, W_N.z0]);
+  }
+  // P6-020: the same beams over the hall (the lab's two stop at the vestibule's wall).
+  for (const x of [12.0, 18.0, 21.0, 23.8]) {
+    pbox('n', 'paint', 0x5a646c, [x - 0.075, H - 0.012, W_N.z1], [x + 0.075, H, HALL.z1]);
+    pbox('n', 'paint', 0x5a646c, [x - 0.005, H - 0.28, W_N.z1], [x + 0.005, H - 0.012, HALL.z1]);
+    pbox('n', 'paint', 0x5a646c, [x - 0.075, H - 0.3, W_N.z1], [x + 0.075, H - 0.28, HALL.z1]);
   }
 
   // ---- P6-016: the skylights: a steel curb under the slab, a mullion each way, the pane (night sky through wired glass).
@@ -377,17 +429,21 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
 
   // ---- Walls. Outer (cold panels), the lab wall (the corridor opening, the trunk's fire collar hole), the corridor's sides, the
   // cage room's west wall (its opening, the trunk's hole), the south half's north wall (sealed in part 1).
-  wall('z', BLD.z0 - T, BLD.z1 + T, -T, 0, panelWall, 'wall_w');
+  wall('z', BLD.z0 - T, W_N.z1, -T, 0, panelWall, 'wall_w');
   wall('z', BLD.z0 - T, BLD.z1 + T, BLD.x1, BLD.x1 + T, tileWall, 'wall_e');
   wall('x', BLD.x0, W_LG.x1, BLD.z0 - T, BLD.z0, panelWall, 'wall_s_lab');
   wall('x', W_LG.x1, BLD.x1, BLD.z0 - T, BLD.z0, tileWall, 'wall_s_cages');
-  wall('x', BLD.x0, BLD.x1, BLD.z1, BLD.z1 + T, stubFloor, 'wall_n_far');
+  wall('x', W_LG.x0, BLD.x1, BLD.z1, BLD.z1 + T, panelWall, 'wall_n_far', [[ROLL_DOOR.x0, ROLL_DOOR.x1, 0, ROLL_DOOR.top]]);
   wall('z', LAB.z0, W_N.z0, W_LG.x0, W_LG.x1, panelWall, 'wall_lab_e', [[GAS.z0, GAS.z1, 0, DOOR_H], [HOLE_LG.z0, HOLE_LG.z1, HOLE_LG.y0, HOLE_LG.y1]]);
-  wall('x', W_LG.x1, W_GC.x0, W_GS.z0, W_GS.z1, panelWall, 'wall_corridor_s');
-  wall('x', W_LG.x1, W_GC.x0, W_GN.z0, W_GN.z1, panelWall, 'wall_corridor_n');
-  wall('z', CAGES.z0, W_N.z0, W_GC.x0, W_GC.x1, tileWall, 'wall_cages_w', [[GAS.z0, GAS.z1, 0, DOOR_H], [HOLE_GC.z0, HOLE_GC.z1, HOLE_GC.y0, HOLE_GC.y1]]);
+  wall('x', W_LG.x1, W_GC.x0, W_GS.z0, W_GS.z1, panelWall, 'wall_corridor_s', [[SERVICE_DOOR.x0, SERVICE_DOOR.x1, 0, SERVICE_DOOR.h]]);
+  wall('x', W_LG.x1, W_GC.x0, W_GN.z0, W_GN.z1, panelWall, 'wall_corridor_n', [[SERVICE_DOOR.x0, SERVICE_DOOR.x1, 0, SERVICE_DOOR.h]]);
+  wall('z', CAGES.z0, W_N.z0, W_GC.x0, W_GC.x1, tileWall, 'wall_cages_w', [[GAS.z0, GAS.z1, 0, DOOR_H], [HOLE_GC.z0, HOLE_GC.z1, HOLE_GC.y0, HOLE_GC.y1], [TRAY_HOLE.z0, TRAY_HOLE.z1, TRAY_HOLE.y0, TRAY_HOLE.y1]]);
   wall('x', BLD.x0, W_LG.x1, W_N.z0, W_N.z1, panelWall, 'wall_n_lab');
-  wall('x', W_LG.x1, BLD.x1, W_N.z0, W_N.z1, tileWall, 'wall_n_cages');
+  wall('x', W_LG.x1, BLD.x1, W_N.z0, W_N.z1, tileWall, 'wall_n_cages', [[SLOT.x0, SLOT.x1, 0, SLOT.h], [HATCH.x0, HATCH.x1, 0, HATCH.top], [HALL_DOOR.x0, HALL_DOOR.x1, 0, HALL_DOOR.h]]);
+  // P6-020: the hall's west wall (the vestibule's door in it), the vestibule's outer walls, the wall's cold panels.
+  wall('z', W_N.z1, BLD.z1, W_LG.x0, W_LG.x1, panelWall, 'wall_hall_w', [[VESTIBULE.door[0], VESTIBULE.door[1], 0, VESTIBULE.h]]);
+  wall('z', W_N.z1, VESTIBULE.z1, VESTIBULE.x0 - T, VESTIBULE.x0, panelWall, 'wall_vestibule_w');
+  wall('x', VESTIBULE.x0 - T, W_LG.x0, VESTIBULE.z1, VESTIBULE.z1 + T, panelWall, 'wall_vestibule_n');
   // Dark skirting at the foot of the seen walls (scuffed), and the door frames (steel) round both openings.
   const skirting: Array<[V3, V3]> = [
     [[0.0, 0, 0.0], [0.012, 0.12, LAB.z1]],
@@ -494,15 +550,17 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   // ---- The junction box and the cable trays (wire baskets with the cable bundle in them: route A's balance lines).
   box([JBOX.x0, JBOX.y0, JBOX.z0], [JBOX.x1, JBOX.top, JBOX.z1], cabinetPaint, 'jbox', 'metal');
   pbox('h', 'metal', 0x60686e, [JBOX.x0 + 0.03, JBOX.y0 + 0.03, JBOX.z0 - 0.004], [JBOX.x1 - 0.03, JBOX.top - 0.03, JBOX.z0]);
-  const trayRuns: Array<{ a: V3; b: V3 }> = [
-    { a: [TRAY_N.x, 0, TRAY_N.z0], b: [TRAY_N.x, 0, TRAY_N.z1] },
-    { a: [TRAY_E.x0, 0, TRAY_E.z], b: [TRAY_E.x1, 0, TRAY_E.z] },
+  const trayRuns: Array<{ a: V3; b: V3; top: number; tag: string }> = [
+    { a: [TRAY_N.x, 0, TRAY_N.z0], b: [TRAY_N.x, 0, TRAY_N.z1], top: TRUNK.top, tag: 'tray_north' },
+    { a: [TRAY_E.x0, 0, TRAY_E.z], b: [TRAY_E.x1, 0, TRAY_E.z], top: TRUNK.top, tag: 'tray_east' },
+    { a: [TRAY_W.x0, 0, TRAY_W.z], b: [TRAY_W.x1, 0, TRAY_W.z], top: TRAY_W.top, tag: 'tray_west' },
   ];
   const bundleTop = TRUNK.top;
   for (const r of trayRuns) {
+    const runTop = r.top;
     const alongX = r.a[2] === r.b[2];
     const len = alongX ? r.b[0] - r.a[0] : r.b[2] - r.a[2];
-    const yb = bundleTop - 2 * BUNDLE_R - 0.012;
+    const yb = runTop - 2 * BUNDLE_R - 0.012;
     // The basket: a floor of cross wires every 5 cm and two side wires.
     for (const side of [-1, 1]) {
       const off = side * 0.05;
@@ -520,15 +578,15 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
       pcyl('h', 'metal', 0xb4bcc2, q1, q2, 0.0025, 4);
     }
     // The bundle (the line) and two thinner cables beside it, tie wraps every 0.4 m.
-    const c0: V3 = alongX ? [r.a[0], bundleTop - BUNDLE_R, r.a[2]] : [r.a[0], bundleTop - BUNDLE_R, r.a[2]];
-    const c1: V3 = alongX ? [r.b[0], bundleTop - BUNDLE_R, r.b[2]] : [r.b[0], bundleTop - BUNDLE_R, r.b[2]];
+    const c0: V3 = [r.a[0], runTop - BUNDLE_R, r.a[2]];
+    const c1: V3 = [r.b[0], runTop - BUNDLE_R, r.b[2]];
     pcyl('h', 'rubber', 0x2a2e33, c0, c1, BUNDLE_R, 10);
     for (const side of [-1, 1]) {
       const o = side * 0.033;
       pcyl('h', 'rubber', side < 0 ? 0x3a5a8a : 0x8a3a32, alongX ? [c0[0], yb + 0.012, c0[2] + o] : [c0[0] + o, yb + 0.012, c0[2]], alongX ? [c1[0], yb + 0.012, c1[2] + o] : [c1[0] + o, yb + 0.012, c1[2]], 0.009, 6);
     }
     for (let s = 0.2; s < len; s += 0.4) {
-      const p: V3 = alongX ? [r.a[0] + s, bundleTop - BUNDLE_R, r.a[2]] : [r.a[0], bundleTop - BUNDLE_R, r.a[2] + s];
+      const p: V3 = alongX ? [r.a[0] + s, runTop - BUNDLE_R, r.a[2]] : [r.a[0], runTop - BUNDLE_R, r.a[2] + s];
       const e: V3 = alongX ? [p[0] + 0.006, p[1], p[2]] : [p[0], p[1], p[2] + 0.006];
       pcyl('h', 'plastic', 0xe8e8e0, alongX ? [p[0] - 0.003, p[1], p[2]] : [p[0], p[1], p[2] - 0.003], e, BUNDLE_R + 0.0015, 10);
     }
@@ -540,7 +598,7 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
         pcyl('h', 'metal', 0x80888e, q, [q[0], H - 0.3, q[2]], 0.004, 5);
       }
     }
-    cylCol(c0, c1, BUNDLE_R, alongX ? 'tray_east' : 'tray_north', 'cloth');
+    cylCol(c0, c1, BUNDLE_R, r.tag, 'cloth');
   }
   // The east tray ends at a hanger frame (the line's end: route A drops off it onto R3).
   pcyl('h', 'metal', 0x80888e, [TRAY_E.x1 + 0.02, bundleTop - 0.07, TRAY_E.z - 0.07], [TRAY_E.x1 + 0.02, H - 0.3, TRAY_E.z - 0.07], 0.005, 6);
@@ -734,6 +792,8 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   // hose, Tetsu's table and cage.
   const frameColor = 0x8a949a;
   const rackBoxes: CoverBox[] = [];
+  /** P6-020: each front is a door (`CageDoors`): its quad's first vertex, hinge, width, plane. */
+  const cageFronts: CageDoor[] = [];
   const buildRack = (r: Rack): void => {
     col([r.x0, 0, r.z0], [r.x1, RACK_TOP, r.z1], `rack_${r.id}`, 'metal');
     rackBoxes.push({ min: [r.x0, 0, r.z0], max: [r.x1, RACK_TOP, r.z1] });
@@ -761,7 +821,8 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
       const y0 = s.y;
       const y1 = s.y + CAGE_H;
       const ym = (y0 + y1) / 2;
-      quad(wireFront, [s.x, ym, zf], [1, 0, 0], [0, 1, 0], CAGE_W - 0.03, CAGE_H - 0.01, 0.06);
+      const frontBase = quad(wireFront, [s.x, ym, zf], [1, 0, 0], [0, 1, 0], CAGE_W - 0.03, CAGE_H - 0.01, 0.06);
+      cageFronts.push({ base: frontBase, hinge: s.x - (CAGE_W - 0.03) / 2, width: CAGE_W - 0.03, z: zf, face: s.face });
       quad(cageBack, [s.x, ym, s.zBack], [-s.face, 0, 0], [0, 1, 0], CAGE_W - 0.03, CAGE_H - 0.01, wireTile);
       // Side walls between neighbouring cages (opaque wire, seen through the fronts).
       for (const dx of [-1, 1]) quad(cageBack, [s.x + (dx * (CAGE_W - 0.03)) / 2, ym, (zf + s.zBack) / 2], [0, 0, dx * s.face], [0, 1, 0], Math.abs(zf - s.zBack), CAGE_H - 0.01, wireTile);
@@ -855,7 +916,7 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   const volumes: LightVolume[] = [];
   const glare: GlareSource[] = [];
   const T0 = KUJO_LOOK.tube;
-  for (const [x, z, name] of TUBES) {
+  for (const [x, z, name, own] of TUBES) {
     const g = new THREE.Group();
     g.position.set(x, T0.y, z);
     for (const dz of [-0.035, 0.035]) {
@@ -868,28 +929,32 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     hsg.position.y = 0.01;
     g.add(hsg);
     // P6-016: a troffer: it lights down, not the ceiling or the top of the duct beside it (the bake's fills give the ceiling).
-    const light = new THREE.SpotLight(T0.color, T0.cd, T0.dist, T0.angle, T0.penumbra, T0.decay);
+    const cd = own?.cd ?? T0.cd;
+    const light = new THREE.SpotLight(T0.color, cd, own?.dist ?? T0.dist, T0.angle, T0.penumbra, T0.decay);
     light.name = `kujo_tube_${name}`;
     light.position.y = -0.12;
     light.target.position.y = -3.0;
     light.castShadow = false;
+    // P6-020: part 2's rooms are small and walled: their lamp's bounce double counted into one bright cream bake vertex on the floor
+    // (the note in look-and-life). Their bounce comes from the bake fills over them.
+    if (own) light.userData['bakeSkip'] = true;
     g.add(light, light.target);
     root.add(g);
     loose.push(g);
     tubeLights.push(light);
-    const practical: Practical = { light, lightBase: T0.cd, minOn: 0.95 };
+    const practical: Practical = { light, lightBase: cd, minOn: 0.95 };
     practicals.push(practical);
     for (const dx of [-0.55, 0.55]) pcyl('h', 'metal', 0x80888e, [x + dx, T0.y + 0.035, z], [x + dx, H - 0.3, z], 0.003, 4);
     const bulb: V3 = [x, T0.y - 0.04, z];
-    glare.push({ ...KUJO_GLARE, id: `kujo_glare_${name}`, at: bulb, color: T0.color, light, lightBase: T0.cd });
-    // The cage room's tubes mirror in its wet floor (Medium's cards, the streak under High's SSR); the volumes hang in its air.
-    if (x > CAGES.x0) {
+    glare.push({ ...KUJO_GLARE, id: `kujo_glare_${name}`, at: bulb, color: T0.color, light, lightBase: cd });
+    // The wet rooms' tubes mirror in their floor (Medium's cards, the streak under High's SSR); the volumes hang in the cage room's air.
+    if (WET_TUBES.has(name)) {
       reflectionCards.push({ center: bulb, half: [0.6, 0.03, 0.07], color: T0.color, intensity: 1.5, practical });
-      if (name === 'cages_w' || name === 'cages_e') volumes.push({ ...KUJO_VOLUME, id: `kujo_vol_${name}`, from: [x, T0.y - 0.1, z], dir: [0, -1, 0], color: T0.color, light, lightBase: T0.cd });
+      if (name === 'cages_w' || name === 'cages_e') volumes.push({ ...KUJO_VOLUME, id: `kujo_vol_${name}`, from: [x, T0.y - 0.1, z], dir: [0, -1, 0], color: T0.color, light, lightBase: cd });
     }
   }
   const fills: THREE.PointLight[] = [];
-  for (const [x, y, z] of FILLS) {
+  for (const [x, y, z] of ctx.quality.level === 'low' ? [...FILLS, ...FILL_LOW] : FILLS) {
     const f = new THREE.PointLight(KUJO_LOOK.fill.color, ctx.quality.level === 'low' ? KUJO_LOOK.fill.cdLow : KUJO_LOOK.fill.cd, KUJO_LOOK.fill.dist, 1.0);
     f.position.set(x, y, z);
     f.name = 'kujo_fill';
@@ -1007,6 +1072,47 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     g('decal_muddy_footprint', 18.2, 4.3, HALF_PI, 0.8, { tint: 0x8a8a80, opacity: 0.6 }),
     g('decal_receipt_crumpled', 13.8, 5.6, 0.9, 0.8),
   ]);
+
+  // ---- P6-020: part 2 (`part2.ts`): the rooms' furniture, the belt, the master switch, the valve, the rain, the hall's door. The wires
+  // and the wheel are M44's: they answer only in the storm (M43 walks the same rooms on a clear night).
+  let cageDoors: CageDoors | null = null;
+  let pendingCages: boolean | null = null;
+  const part2: Part2 = buildPart2({
+    ctx,
+    root,
+    kit,
+    colliders,
+    practicals,
+    geosOwn,
+    live: variant.weather === 'storm',
+    shadowsOn,
+    box,
+    col,
+    cylCol,
+    pbox,
+    pcyl,
+    psph,
+    place,
+    mats: { cabinetPaint, darkSteel, frameSteel, concrete },
+    onCages: (instant) => {
+      if (cageDoors) cageDoors.start(instant);
+      else pendingCages = instant;
+      if (!instant) for (const pos of [[19.0, 0.8, 4.5], [20.5, 0.8, 8.8]] as Vec3Tuple[]) physApi?.bus.emit('sfx:play', { id: 'sfx_cage_bars_rattle', pos });
+    },
+  });
+  decals.addAll([
+    g('decal_floor_drain_steel', 18.8, 15.0, 0.2, 1),
+    g('decal_floor_drain_steel', 12.4, 7.4, 0, 0.9),
+    g('decal_floor_drain_steel', 12.6, 1.9, 0.3, 0.9),
+    g('decal_rat_fur_tufts', 17.9, 11.9, 1.2, 1),
+    g('decal_rat_fur_tufts', 16.0, 16.8, 2.4, 1),
+    g('decal_grime_smudge', 19.6, 13.0, 0.6, 1.2, { opacity: 0.45 }),
+    g('decal_grime_smudge', 13.2, 16.2, 2.0, 1.1, { opacity: 0.45 }),
+    g('decal_grime_smudge', 11.6, 9.8, 0.4, 0.9, { opacity: 0.4 }),
+    g('decal_muddy_footprint', 21.0, 14.4, 2.6, 0.8, { tint: 0x8a8a80, opacity: 0.6 }),
+    g('decal_muddy_footprint', 20.2, 15.1, 2.6, 0.8, { tint: 0x8a8a80, opacity: 0.6 }),
+    g('decal_hazard_arrow_floor', 17.2, 17.3, HALF_PI, 1.0, { opacity: 0.8 }),
+  ]);
   const decalsBuilt = decals.build();
   root.add(decalsBuilt.group);
 
@@ -1033,14 +1139,21 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     [[12.1, 2.2, 5.5], { color: T0.color, intensity: 1.2, distance: 2.4, decay: 1.6 }],
     [[5.0, 3.55, 4.5], { color: T0.color, intensity: 1.4, distance: 3.2, decay: 1.6 }],
     [[12.0, 3.55, 4.5], { color: T0.color, intensity: 1.0, distance: 2.6, decay: 1.6 }],
+    // P6-020: the vestibule (no lamp of its own), the wire under the desk's edge, the apron under its canopy, the hall's far corners.
+    [[8.1, 2.4, 12.8], { color: T0.color, intensity: 2.2, distance: 3.2, decay: 1.6 }],
+    [[10.2, 0.5, 8.5], { color: 0x7ee0d0, intensity: 0.8, distance: 1.6, decay: 1.6 }],
+    [[17.2, 2.4, 20.8], { color: T0.color, intensity: 1.6, distance: 3.0, decay: 1.6 }],
+    [[10.6, 2.6, 18.4], { color: T0.color, intensity: 1.2, distance: 3.2, decay: 1.6 }],
+    [[23.8, 2.6, 18.8], { color: T0.color, intensity: 1.2, distance: 3.2, decay: 1.6 }],
   ];
   for (const [pos, fill] of bakeFills) addBakeFill(root, pos, fill, 'kujo_bake_fill');
 
   const merged = mergeStaticMeshes(root, statics, 'kujo_static');
   geosOwn.push(...merged.geos);
   // P6-016 bake density (m between base bake vertices) and each surface's share of the bake's triangles (`KUJO_BAKE_BUDGET`).
-  const tessOf = new Map<THREE.Material, number>([[tileFloor, 2.0], [concrete, 1.6], [cageFloor, 2.0], [stubFloor, 6], [tileWall, 1.6], [panelWall, 1.6], [ceilMat, 5], [galv, 2.0]]);
-  const groupOf = new Map<THREE.Material, keyof typeof KUJO_BAKE_BUDGET>([[tileFloor, 'floor'], [concrete, 'floor'], [cageFloor, 'floor'], [stubFloor, 'walls'], [tileWall, 'walls'], [panelWall, 'walls'], [ceilMat, 'ceiling']]);
+  // P6-020: the steel too: at the 0.5 m default the props held 31k of the bake's 38k triangles, under any budget, and that split geometry is what the aisle view paid for.
+  const tessOf = new Map<THREE.Material, number>([[tileFloor, 2.0], [concrete, 1.6], [cageFloor, 2.0], [roomFloor, 2.0], [tileWall, 1.6], [panelWall, 1.6], [ceilMat, 5], [galv, 2.0], [frameSteel, 1.4], [cabinetPaint, 1.4], [darkSteel, 1.4]]);
+  const groupOf = new Map<THREE.Material, keyof typeof KUJO_BAKE_BUDGET>([[tileFloor, 'floor'], [concrete, 'floor'], [cageFloor, 'floor'], [roomFloor, 'floor'], [tileWall, 'walls'], [panelWall, 'walls'], [ceilMat, 'ceiling']]);
   let nStatic = 0;
   for (const m of [...merged.meshes, ...statics.filter((x) => x.parent === root)]) {
     if (m.userData['bake'] !== 'target') continue;
@@ -1055,16 +1168,21 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     if (mat === tubeMat || mat === screenMat) m.userData['reflectCard'] = false;
   }
   const partGeos: THREE.BufferGeometry[] = [];
-  for (const [b, y, tag] of [[pb, 0, 'f'], [pbHigh, HIGH_Y, 'h']] as const) {
+  const northMeshes: THREE.Mesh[] = [];
+  const officeMeshes: THREE.Mesh[] = [];
+  for (const [b, y, tag] of [[pb, 0, 'f'], [pbHigh, HIGH_Y, 'h'], [pbNorth, 0, 'n'], [pbOffice, 0, 'o']] as const) {
     if (b.parts.length === 0) continue;
     for (const [mat, geo] of b.build()) {
       if (y !== 0) geo.translate(0, y, 0);
       partGeos.push(geo);
       const m = new THREE.Mesh(geo, propKit.material(mat));
-      m.castShadow = castsShadow(mat) && shadowsOn && mat !== 'glow' && tag === 'f';
+      // The hall's and the office's small kit stays out of the shadow pass: only their painted stacks and furniture lay a shadow.
+      m.castShadow = castsShadow(mat) && shadowsOn && mat !== 'glow' && tag !== 'h' && (tag === 'f' || mat === 'paint');
       m.receiveShadow = true;
       m.name = `kujo_${tag}_${mat}`;
       root.add(m);
+      if (tag === 'n') northMeshes.push(m);
+      else if (tag === 'o') officeMeshes.push(m);
     }
   }
   for (const [mat, q] of quads) {
@@ -1079,9 +1197,16 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     m.receiveShadow = true;
     // P6-016: the cages' sheet backs cast the key's shadow across the aisles.
     if (mat === cageBack) m.castShadow = shadowsOn;
-    if (mat === wireFront) m.renderOrder = 1;
+    if (mat === wireFront) {
+      m.renderOrder = 1;
+      (geo.getAttribute('position') as THREE.BufferAttribute).setUsage(THREE.DynamicDrawUsage);
+      (geo.getAttribute('normal') as THREE.BufferAttribute).setUsage(THREE.DynamicDrawUsage);
+      cageDoors = new CageDoors(geo, cageFronts);
+      if (pendingCages !== null) cageDoors.start(pendingCages);
+    }
     root.add(m);
   }
+  part2.adopt(northMeshes, officeMeshes);
   if (glassGeos.length > 0) {
     const flat = glassGeos.map((x) => (x.index ? x.toNonIndexed() : x));
     const gg = mergeGeometries(flat, false);
@@ -1108,6 +1233,10 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     overview: pose([0.6, 3.0, 0.6], [6.0, 1.0, 6.0]),
     lab: pose([0.6, 1.2, 9.8], [6.5, 0.6, 3.5]),
     corridor: pose([8.6, 0.5, 4.5], [15.0, 0.4, 4.5]),
+    office: pose([14.2, 1.3, 6.6], [9.8, 0.6, 9.0]),
+    service: pose([14.6, 1.2, 2.5], [10.4, 0.5, 0.5]),
+    hall: pose([9.8, 1.6, 12.0], [20.0, 0.4, 17.0]),
+    dock: pose([17.2, 0.5, 15.8], [17.2, 1.2, 26.0]),
     cages: pose([15.6, 1.6, 4.5], [24.0, 0.6, 4.5]),
     tetsu: pose([22.9, 0.25, 4.6], [24.4, 0.7, 4.5]),
     vent: pose([1.0, 3.55, 4.5], [5.0, 3.2, 4.6]),
@@ -1119,7 +1248,7 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   const coverCams: CoverCamera[] = KUJO_CAMERAS.map((c) => ({ id: c.id, lens: c.lens, yaw: c.yaw, sweepDeg: c.sweepDeg }));
   const coverSnapshot = (): Record<string, string[]> => {
     const out: Record<string, string[]> = {};
-    for (const n of ['vent_route', 'lab_bench', 'lab_floor', 'gas_chamber', 'cage_room', 'tetsu_cage', 'a_corridor', 'a_fan_box', 'a_r3', 'a_r3_end', 'b_r2a', 'b_r2b', 'b_hose']) out[n] = coveredBy(coverCams, KUJO_ANCHORS[n]?.pos as Vec3Tuple, coverBoxes);
+    for (const n of ['vent_route', 'lab_bench', 'lab_floor', 'gas_chamber', 'cage_room', 'tetsu_cage', 'a_corridor', 'a_fan_box', 'a_r3', 'a_r3_end', 'b_r2a', 'b_r2b', 'b_hose', 'cage_north', 'c_crates', 'c_r4', 'c_drum', 'c_hall', 'c_west', 'd_guard', 'd_guard_end', 'conveyor', 'loading_dock']) out[n] = coveredBy(coverCams, KUJO_ANCHORS[n]?.pos as Vec3Tuple, coverBoxes);
     // Route B's exposed stretches: the lab floor on the way to the corridor, R2b's middle.
     out['b_lab_run'] = coveredBy(coverCams, [7.0, 0, 6.0], coverBoxes);
     out['b_r2b_run'] = coveredBy(coverCams, [22.0, RACK_TOP, 2.35], coverBoxes);
@@ -1134,7 +1263,8 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   function buildStorm(): DrainStorm {
     const lights: StormLightSpec[] = fills.map((light) => ({ light, gain: KUJO_LOOK.flash.fill }));
     return new DrainStorm(root, {
-      columns: [],
+      // P6-020: the rain past the open roll door, seen over the leveller from the dock.
+      columns: [{ id: 'kujo_dock_rain', x: (APRON.x0 + APRON.x1) / 2, z: APRON.z1 + 1.9, w: 10, d: 3.2, top: 7, floor: YARD.y, count: Math.min(320, Math.round(ctx.quality.rainStreaks * 0.2)) }],
       lights,
       sky: { material: skyPane, base: KUJO_LOOK.sky.base, gain: KUJO_LOOK.flash.sky },
       thunder: 'sfx_amb_thunder_far',
@@ -1143,6 +1273,8 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     });
   }
   const camPos = new THREE.Vector3();
+  /** The cameras' models, found once the runtime has spawned them (scene children, not under `root`). */
+  const cctvModels: THREE.Object3D[] = [];
 
   return {
     id: ID,
@@ -1151,8 +1283,10 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     navSources,
     anchors,
     cameraPoses,
-    // The loading dock's link to the harbor is part 2's (regions.json; the dock is a stub anchor in the sealed north hall).
+    // The harbor link comes from regions.json; it fires on the apron at the lip (the trip itself is P6-021's connector).
     links: [],
+    linkAt: { loading_dock: 'dock_lip' },
+    linkRadius: { loading_dock: 0.6 },
     poles: KUJO_POLES,
     balanceLines: KUJO_BALANCE,
     squeezeGaps: KUJO_SQUEEZE,
@@ -1177,24 +1311,52 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     rim: { color: 0xd0dce8, scale: 0.9 },
     // A big hard concrete and steel hall (regions.json reverb).
     reverb: 'vault',
-    ratNav: { min: [LAB.x0, LAB.z0], max: [CAGES.x1, CAGES.z1] },
+    ratNav: { min: [LAB.x0, LAB.z0], max: [BLD.x1, APRON.z1] },
+    // P6-020: the master switch, the valve, the rain and the belt; the eight's bodies behind the loading screen in M44's weather.
+    gnawables: part2.set.gnawables,
+    interactables: part2.set.interactables,
+    masking: part2.set.masking,
+    belts: [BELT],
+    ...(variant.weather === 'storm' ? { prebuildRats: LINE_LOOKS } : {}),
     onPhysics: (a) => {
       physApi = a;
+      part2.onPhysics(a);
     },
+    onLeave: () => part2.set.leave(),
+    stepActors: (dt, humans, rat) => part2.step(dt, humans, rat),
     update: (t, dt, _look, camera) => {
       storm?.update(t, camera ? camPos.copy(camera.position) : null, lightMotionCalm.force ?? lightMotionCalm.on, atmosphereClock.hold ?? t);
+      if (storm) part2.flash(storm.flashLevel);
       // The caged rats are drawn (and animated) only while the camera is in or at the door of the cage room (P6-015 perf:
       // about 60k triangles each).
-      if (camera) prisoners.cull(camera.position.x < CAGES.x0 - 1.2);
+      // P6-020: also out of the hall, the office and the service corridor (their walls hide the racks; the door's view stays).
+      if (camera) {
+        const c = camera.position;
+        if (cctvModels.length < KUJO_CAMERAS.length) {
+          cctvModels.length = 0;
+          for (const o of root.parent?.children ?? []) if (o.name.startsWith('cctv:')) cctvModels.push(o);
+        }
+        for (const o of cctvModels) o.visible = cctvDrawnFrom(o.name.slice(5), c.x, c.z);
+        prisoners.cull(c.x < CAGES.x0 - 1.2 || c.z > W_N.z1 + 0.6 || (c.x < CAGES.x0 && (c.z > GAS.z1 + 0.2 || c.z < GAS.z0 - 0.2)));
+      }
       prisoners.step(Math.min(dt, 0.1));
+      cageDoors?.update(Math.min(dt, 0.1));
+      part2.update(t, dt, camera ? camera.position : null);
     },
     cutsceneStage: (args) => {
       const k = args?.['kujo'] as Record<string, unknown> | undefined;
       if (args === null) prisoners.stage({ prisoners: true, tetsu: true });
       else if (k) prisoners.stage({ ...(typeof k['prisoners'] === 'boolean' ? { prisoners: k['prisoners'] } : {}), ...(typeof k['tetsu'] === 'boolean' ? { tetsu: k['tetsu'] } : {}) });
+      part2.set.stage(args);
     },
     debugCommand: (cmd, args) => {
       if (cmd === 'kujoSmall') return smalls.map((p) => [p.id, p.pos[0], p.pos[1], p.pos[2]]);
+      // P6-020: `region('facility', {op})` (P6-018's reads), `{stage: {...}}` stages as a mission's restart does; the doors' and the hall's state.
+      if (cmd === 'facility') {
+        const a = (args ?? {}) as Record<string, unknown>;
+        if (a['stage']) part2.set.stage({ facility: a['stage'] });
+        return part2.set.debug(args, () => ({ ...part2.info(), cageDoorsOpen: cageDoors?.open ?? false }));
+      }
       // P6-016: the storm (`{pin: 0..1 | null}` holds the lightning at a level; the read: level, flashes, thunder, lights).
       if (cmd === 'storm') {
         if (!storm) return { on: false };
@@ -1217,6 +1379,7 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
       wireAlpha.dispose();
       wireTop.dispose();
       monitorTex.dispose();
+      part2.dispose();
       storm?.dispose();
       tetsuCage.geometry.dispose();
       (tetsuCage.material as THREE.Material).dispose();

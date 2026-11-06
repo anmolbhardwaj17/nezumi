@@ -160,6 +160,21 @@ export const inRoom = (r: FacilityRoom, p: Vec3Tuple): boolean => p[0] >= r.min[
 
 export const roomOf = (rooms: readonly FacilityRoom[], p: Vec3Tuple): FacilityRoom | null => rooms.find((r) => inRoom(r, p)) ?? null;
 
+/** The point of the rooms nearest to `p` (`p` itself inside one): where one rain sound stands for rain in several rooms (P6-020). */
+export function nearestRoomPoint(rooms: readonly FacilityRoom[], p: Vec3Tuple): Vec3Tuple | null {
+  let best: Vec3Tuple | null = null;
+  let bestD = Infinity;
+  for (const r of rooms) {
+    const q: Vec3Tuple = [Math.min(r.max[0], Math.max(r.min[0], p[0])), Math.min(r.max[1], Math.max(r.min[1], p[1])), Math.min(r.max[2], Math.max(r.min[2], p[2]))];
+    const d = Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]);
+    if (d < bestD) {
+      bestD = d;
+      best = q;
+    }
+  }
+  return best;
+}
+
 /** The cameras a sprinkler rain blinds: those in its rooms, no others. */
 export function camerasInRooms<T extends { id: string; pos: Vec3Tuple }>(cameras: readonly T[], rooms: readonly FacilityRoom[]): T[] {
   return cameras.filter((c) => roomOf(rooms, c.pos) !== null);

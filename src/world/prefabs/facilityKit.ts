@@ -3,6 +3,7 @@ import { boxFromBounds, type ColliderDesc } from '../../physics/colliders';
 import type { Vec3Tuple } from '../../core/events';
 import { FACILITY, beltLength, beltSpeed, type BeltSpec } from '../../systems/facility';
 import { lineBinding, LINE_STYLES, type GnawBindingView, type LineStyle } from '../gnawBinding';
+import { mergeStaticMeshes } from './mergeStatic';
 import type { SurfaceKit } from './geom';
 
 /**
@@ -206,9 +207,10 @@ export interface ConveyorView {
 
 /**
  * A belt from `spec.a` to `spec.b`: solid from the floor to its top, so a rat stands on it and the runtime's carry moves him. The
- * rubber's UVs scroll (never `Texture.offset`: textures are shared). `curtain` puts the strip curtain that far along (m).
+ * rubber's UVs scroll (never `Texture.offset`: textures are shared). `curtain` puts the strip curtain that far along (m);
+ * `curtainBar` is its bar's height over the belt and `curtainHalf` its half width, for a curtain that fills a wall's hatch (P6-020).
  */
-export function buildConveyor(root: THREE.Object3D, kit: SurfaceKit, colliders: ColliderDesc[], spec: BeltSpec, floorY: number, o: { curtain?: number; rubber?: THREE.Material } = {}): ConveyorView {
+export function buildConveyor(root: THREE.Object3D, kit: SurfaceKit, colliders: ColliderDesc[], spec: BeltSpec, floorY: number, o: { curtain?: number; rubber?: THREE.Material; curtainBar?: number; curtainHalf?: number } = {}): ConveyorView {
   const D = BELT_DRAW;
   const L = beltLength(spec);
   const dx = (spec.b[0] - spec.a[0]) / L;
@@ -268,22 +270,26 @@ export function buildConveyor(root: THREE.Object3D, kit: SurfaceKit, colliders: 
   // The strip curtain over the belt: a bar on two posts, clear PVC strips hanging to a hand over the rubber.
   const strips: Array<{ pivot: THREE.Group; z: number }> = [];
   let stripX = 0;
+  let curtainDrop: number = D.strip.bar;
   if (o.curtain !== undefined) {
     const S = D.strip;
     stripX = o.curtain - L / 2;
-    const barY = H + S.bar;
-    const bar = mesh(p, new THREE.BoxGeometry(0.04, 0.04, 2 * W + 0.2), frame, [stripX, barY, 0]);
+    curtainDrop = o.curtainBar ?? S.bar;
+    const half = o.curtainHalf ?? W;
+    const fills = o.curtainHalf !== undefined;
+    const barY = H + curtainDrop;
+    const bar = mesh(p, new THREE.BoxGeometry(0.04, 0.04, fills ? 2 * half : 2 * W + 0.2), frame, [stripX, barY, 0]);
     bar.name = 'strip_bar';
-    for (const s of [-1, 1]) mesh(p, new THREE.BoxGeometry(0.04, barY, 0.04), frame, [stripX, barY / 2, s * (W + 0.1)]);
+    for (const s of [-1, 1]) mesh(p, new THREE.BoxGeometry(0.04, barY, 0.04), frame, [stripX, barY / 2, s * (fills ? half - 0.02 : W + 0.1)]);
     const pvc = kit.track(new THREE.MeshStandardMaterial({ color: 0x7f979c, roughness: 0.3, transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide }));
     pvc.userData['noOccluderDither'] = true;
-    const n = Math.floor((2 * W) / (S.w + S.gap));
-    const stripG = new THREE.BoxGeometry(0.003, S.bar - 0.015, S.w);
-    stripG.translate(0, -(S.bar - 0.015) / 2, 0);
+    const n = Math.floor((2 * half) / (S.w + S.gap));
+    const stripG = new THREE.BoxGeometry(0.003, curtainDrop - 0.015, S.w);
+    stripG.translate(0, -(curtainDrop - 0.015) / 2, 0);
     p.geos.push(stripG);
     for (let i = 0; i < n; i++) {
       const pivot = new THREE.Group();
-      const z = -W + (S.w + S.gap) * (i + 0.5);
+      const z = -half + (S.w + S.gap) * (i + 0.5);
       pivot.position.set(stripX, barY - 0.02, z);
       const m = new THREE.Mesh(stripG, pvc);
       m.castShadow = false;
@@ -292,6 +298,12 @@ export function buildConveyor(root: THREE.Object3D, kit: SurfaceKit, colliders: 
       strips.push({ pivot, z });
     }
   }
+  // P6-020: the bed, rails, bolts, bar and posts as one mesh a material (about 50 draws, twice with the shadow pass, were 45 of the
+  // cage room's north aisle's budget). The rubber scrolls and the rollers turn: they stay their own. Not a bake target.
+  const fixed = group.children.filter((c): c is THREE.Mesh => (c as THREE.Mesh).isMesh && c !== top && !rollers.includes(c as THREE.Mesh));
+  const merged = mergeStaticMeshes(group, fixed, `belt_${spec.id}_frame`);
+  p.geos.push(...merged.geos);
+  for (const m of [...merged.meshes, ...fixed]) delete m.userData['bake'];
   const speed = beltSpeed(spec);
   let run = 0;
   return {
@@ -309,7 +321,7 @@ export function buildConveyor(root: THREE.Object3D, kit: SurfaceKit, colliders: 
       // The rat in the belt's frame: strips within reach of him swing away, the way he goes; the rest ease back.
       let rx = 1e3;
       let rz = 0;
-      if (rat && rat[1] < spec.top + 0.3) {
+      if (rat && rat[1] < spec.top + Math.max(0.3, curtainDrop)) {
         const px = rat[0] - cx;
         const pz = rat[2] - cz;
         rx = px * dx + pz * dz - stripX;

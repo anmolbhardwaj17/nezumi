@@ -95,7 +95,7 @@ const VARIANTS = [
   { name: 'storm drains night clear', region: 'storm_drains', time: 'night', weather: 'clear', at: 'current_channel', want: DRAINS_CLEAR },
   { name: 'koban night rain', region: 'koban', time: 'night', weather: 'rain', at: 'office_floor', want: KOBAN_RAIN },
   { name: 'kujo_facility night clear', region: 'kujo_facility', time: 'night', weather: 'clear', at: 'cage_room', want: KUJO },
-  { name: 'kujo_facility night storm', region: 'kujo_facility', time: 'night', weather: 'storm', at: 'cage_room', want: [...KUJO, 'sfx_amb_rain_on_metal', 'sfx_amb_rain_on_window', 'sfx_amb_rain_on_window'] },
+  { name: 'kujo_facility night storm', region: 'kujo_facility', time: 'night', weather: 'storm', at: 'cage_room', want: [...KUJO, 'sfx_amb_rain_on_metal', 'sfx_amb_rain_on_window', 'sfx_amb_rain_on_window', 'sfx_amb_harbor_storm'] },
 ];
 const RAIN = { clear: 0, rain: 0.6, heavy_rain: 1, fog: 0 };
 const sorted = (xs) => [...xs].sort();
@@ -309,6 +309,6 @@ try {
 function radiusOf(l, region) {
   const RADII = { sfx_amb_rain_on_window: 6, sfx_amb_rain_glass_roof: 30, sfx_roof_drip_puddle: 3, sfx_amb_alley_rain: 25, sfx_amb_gutter_rain: 5, sfx_amb_rain_on_metal: 4 };
   // P3-027: rain loops whose radius differs in a region (src/data/ambience.json).
-  const BY_REGION = { kujo_facility: { sfx_amb_rain_on_metal: 3, sfx_amb_rain_on_window: 10 }, gadoshita: { sfx_amb_rain_on_deck: 30, sfx_amb_rain_on_metal: 9 }, rooftops: { sfx_amb_rooftop_rain: 40, sfx_amb_rain_on_tin: 6, sfx_amb_rain_on_metal: 8 }, inari_shrine: { sfx_amb_rain_on_leaves: 30 }, koban: { sfx_amb_rain_on_tin: 4 } };
+  const BY_REGION = { kujo_facility: { sfx_amb_rain_on_metal: 3, sfx_amb_rain_on_window: 10, sfx_amb_harbor_storm: 12 }, gadoshita: { sfx_amb_rain_on_deck: 30, sfx_amb_rain_on_metal: 9 }, rooftops: { sfx_amb_rooftop_rain: 40, sfx_amb_rain_on_tin: 6, sfx_amb_rain_on_metal: 8 }, inari_shrine: { sfx_amb_rain_on_leaves: 30 }, koban: { sfx_amb_rain_on_tin: 4 } };
   return BY_REGION[region]?.[l.id] ?? RADII[l.id] ?? 1;
 }

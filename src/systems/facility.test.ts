@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { hear, maskingAt, noiseMasking } from '../actors/ai/hearing';
 import type { Vec3Tuple } from '../core/events';
-import { BeltField, CableBundle, FACILITY, ValveTurn, beltLength, beltZone, camerasInRooms, inRoom, onBelt, rainZones, staffOrders, type BeltSpec, type FacilityRoom } from './facility';
+import { BeltField, CableBundle, FACILITY, ValveTurn, beltLength, beltZone, camerasInRooms, inRoom, nearestRoomPoint, onBelt, rainZones, staffOrders, type BeltSpec, type FacilityRoom } from './facility';
 import { findGnawable, newGnaw, stepGnaw, type GnawProgress, type Gnawable } from './gnaw';
 import { HoldUse, type Interactable } from './interact';
 import { NoiseWindows } from './noiseWindows';
@@ -134,6 +134,14 @@ describe('the sprinkler rooms', () => {
     expect(maskingAt(nw.zonesNow(), [2, 0, 0])).toBe(FACILITY.sprinklers.mask);
     const h = hear({ kind: 'step', pos: [1, 0, 0], radius: 2, lure: false }, { archetype: 'officer', pos: [1.5, 0, 0], hearing: 1 }, nw.zonesNow());
     expect(h.effectiveRadius).toBeCloseTo(1, 5);
+  });
+
+  it('one rain sound stands at the rooms point nearest the listener (P6-020)', () => {
+    const rooms = [{ id: 'a', min: [0, 0, 0] as Vec3Tuple, max: [4, 3, 4] as Vec3Tuple }, { id: 'b', min: [6, 0, 0] as Vec3Tuple, max: [9, 3, 4] as Vec3Tuple }];
+    expect(nearestRoomPoint(rooms, [1, 1, 1])).toEqual([1, 1, 1]);
+    expect(nearestRoomPoint(rooms, [5.5, 1, 2])).toEqual([6, 1, 2]);
+    expect(nearestRoomPoint(rooms, [2, 1, 9])).toEqual([2, 1, 4]);
+    expect(nearestRoomPoint([], [0, 0, 0])).toBeNull();
   });
 
   it('the staff leave by the front door except the two nearest the dock posts', () => {

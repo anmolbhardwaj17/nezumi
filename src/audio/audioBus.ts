@@ -444,6 +444,7 @@ export class AudioBus {
         if (e.loop === 'stop') return this.stopLoop(e.id);
         this.sfx(e.id, { pos: e.pos, ...(e.gain !== undefined ? { gain: e.gain } : {}), ...(e.loop === 'start' ? { loop: true } : {}), ...(e.surface ? { surface: e.surface } : {}), ...(e.rate !== undefined ? { rate: e.rate } : {}) });
       }),
+      bus.on('sfx:move', (e) => this.moveLoop(e.id, e.pos)),
       // P2B-016: music ducks 6 dB while a dialogue line plays; a completed mission plays the complete stinger.
       bus.on('dialogue:line', (e) => this.musicDirector.voiceLine(true, e.seconds ?? 4)),
       bus.on('dialogue:end', () => this.musicDirector.voiceLine(false)),
@@ -784,7 +785,7 @@ export class AudioBus {
         occ: OPEN,
         send: sendFor(id, channel),
         refresh: () => {
-          const g = this.gainFor(id, base, pos);
+          const g = this.gainFor(id, base, entry.pos);
           entry.gain = g;
           const h = g * entry.occ.gain;
           if (Math.abs(h - heard) < 1e-4) return;
@@ -827,7 +828,7 @@ export class AudioBus {
         occ: OPEN,
         send,
         refresh: () => {
-          entry.gain = this.gainFor(id, base, pos);
+          entry.gain = this.gainFor(id, base, entry.pos);
           if (!node) {
             const ctx = this.getContext();
             if (ctx && canBuffer(ctx)) node = this.startBed(ctx, id, send);
@@ -845,7 +846,7 @@ export class AudioBus {
     this.blip(id, gain, { send });
     const entry: LoopEntry = { stop: () => clearInterval(timer), pos, base, gain, channel, occ: OPEN, send };
     const timer = setInterval(() => {
-      entry.gain = this.gainFor(id, base, pos);
+      entry.gain = this.gainFor(id, base, entry.pos);
       if (entry.gain > 0.0005) this.blip(id, entry.gain * entry.occ.gain, { cutoff: entry.occ.cutoff, send });
     }, 280);
     this.loops.set(id, entry);
@@ -874,6 +875,12 @@ export class AudioBus {
     src.start();
     this.stats.synth++;
     return { src, gain, lp };
+  }
+
+  /** P6-020: a playing loop moves (the rain's one sound follows the rat through the rain rooms). The gain follows on the next `update`. */
+  moveLoop(id: string, pos: Vec3Tuple): void {
+    const e = this.loops.get(id);
+    if (e) e.pos = pos;
   }
 
   stopLoop(id: string): void {

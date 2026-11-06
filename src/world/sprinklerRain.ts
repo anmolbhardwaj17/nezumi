@@ -126,6 +126,8 @@ function instanced(base: THREE.BufferGeometry, heads: readonly SprinklerHead[], 
   return g;
 }
 
+/** How big a pool starts, of its full size, as the rain begins. */
+const POOL_START = 0.2;
 /** The pools' share of a wet decal's darkening: a thin film, not a stain. */
 const WET_FILM = 0.62;
 
@@ -150,6 +152,8 @@ export class SprinklerRain {
   private readonly wetMat: THREE.MeshStandardMaterial;
   private readonly wetG: THREE.PlaneGeometry;
   private readonly wetBase: number;
+  private readonly pools: WetPool[];
+  private readonly wetMesh: THREE.InstancedMesh;
   private readonly streaks: number;
   private readonly splashes: number;
   private wet = 0;
@@ -195,17 +199,28 @@ export class SprinklerRain {
     this.wetBase = this.wetMat.opacity * WET_FILM;
     this.wetMat.opacity = 0;
     const wet = new THREE.InstancedMesh(this.wetG, this.wetMat, pools.length);
-    const m = new THREE.Matrix4();
-    const qt = new THREE.Quaternion();
-    const up = new THREE.Vector3(0, 1, 0);
-    pools.forEach((p, i) => {
-      m.compose(new THREE.Vector3(p.x, p.y, p.z), qt.setFromAxisAngle(up, p.yaw), new THREE.Vector3(p.scale, 1, p.scale));
-      wet.setMatrixAt(i, m);
-    });
+    this.pools = pools;
+    this.wetMesh = wet;
+    // P6-020: a film keeps its reflected light at any opacity (`WET_FILM_OUTPUT`: opacity is only the floor's darkening), so a dry
+    // floor draws no pool at all, and on the rain they spread from small: an opacity ramp alone made them pop in whole.
+    this.writePools();
+    wet.count = 0;
     wet.frustumCulled = false;
     wet.renderOrder = 2;
     wet.name = 'sprinkler_wet_pools';
     this.object.add(wet);
+  }
+
+  private writePools(): void {
+    const k = POOL_START + (1 - POOL_START) * this.wet;
+    const qt = new THREE.Quaternion();
+    const up = new THREE.Vector3(0, 1, 0);
+    const m = new THREE.Matrix4();
+    this.pools.forEach((p, i) => {
+      m.compose(new THREE.Vector3(p.x, p.y, p.z), qt.setFromAxisAngle(up, p.yaw), new THREE.Vector3(p.scale * k, 1, p.scale * k));
+      this.wetMesh.setMatrixAt(i, m);
+    });
+    this.wetMesh.instanceMatrix.needsUpdate = true;
   }
 
   /** Starts the rain at once (a burst), `instant` with the pools already spread (a restart). */
@@ -213,7 +228,9 @@ export class SprinklerRain {
     this.on = true;
     this.streakG.instanceCount = this.streaks;
     this.splashG.instanceCount = this.splashes;
+    this.wetMesh.count = this.pools.length;
     if (instant) this.wet = 1;
+    this.writePools();
   }
 
   stop(): void {
@@ -222,6 +239,7 @@ export class SprinklerRain {
     this.splashG.instanceCount = 0;
     this.wet = 0;
     this.wetMat.opacity = 0;
+    this.wetMesh.count = 0;
   }
 
   /** Per frame. `wetSeconds`: the pools' spread. */
@@ -229,8 +247,10 @@ export class SprinklerRain {
     if (!this.on) return;
     (this.streakMat.uniforms['uTime'] as THREE.IUniform<number>).value = simTime;
     (this.splashMat.uniforms['uTime'] as THREE.IUniform<number>).value = simTime;
+    const was = this.wet;
     this.wet = Math.min(1, this.wet + dt / wetSeconds);
     this.wetMat.opacity = this.wet * this.wetBase;
+    if (this.wet !== was) this.writePools();
   }
 
   info(): { on: boolean; streaks: number; splashes: number; wet: number } {

@@ -71,7 +71,7 @@ try {
   for (const a of ANCHORS) if (!anchors.has(a)) bad.push(`anchor ${a} missing`);
   const cams = D.region('cctv') || [];
   summary.cameras = (Array.isArray(cams) ? cams : [cams]).map((c) => ({ id: c.id, state: c.state }));
-  if (summary.cameras.length !== 3) bad.push(`expected 3 cameras, got ${summary.cameras.length}`);
+  if (summary.cameras.length !== 4) bad.push(`expected 4 cameras, got ${summary.cameras.length}`);
   const cover = D.region('kujoCover') || {};
   summary.cover = cover;
   for (const n of ['vent_route', 'a_corridor', 'a_fan_box', 'a_r3', 'a_r3_end', 'tetsu_cage']) if (!cover[n] || cover[n].length !== 0) bad.push(`${n} covered by ${JSON.stringify(cover[n])}`);

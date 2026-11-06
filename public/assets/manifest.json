@@ -4643,6 +4643,42 @@
           0.95
         ]
       }
+    },
+    "icon_wax_hat_red": {
+      "path": "assets/icons/icon_wax_hat_red.webp",
+      "w": 256,
+      "h": 256,
+      "normal": null,
+      "kind": "icon",
+      "quality": 85,
+      "ingestedAt": "2026-11-06T10:01:40.566Z"
+    },
+    "icon_rind_hat": {
+      "path": "assets/icons/icon_rind_hat.webp",
+      "w": 256,
+      "h": 256,
+      "normal": null,
+      "kind": "icon",
+      "quality": 85,
+      "ingestedAt": "2026-11-06T10:01:48.399Z"
+    },
+    "icon_rind_hat_smoked": {
+      "path": "assets/icons/icon_rind_hat_smoked.webp",
+      "w": 256,
+      "h": 256,
+      "normal": null,
+      "kind": "icon",
+      "quality": 85,
+      "ingestedAt": "2026-11-06T10:01:59.809Z"
+    },
+    "icon_wax_hat_blue": {
+      "path": "assets/icons/icon_wax_hat_blue.webp",
+      "w": 256,
+      "h": 256,
+      "normal": null,
+      "kind": "icon",
+      "quality": 85,
+      "ingestedAt": "2026-11-06T10:02:08.348Z"
     }
   },
   "audio": {},

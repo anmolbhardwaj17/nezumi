@@ -2745,6 +2745,22 @@ regions.json `kujo_facility` (Chapter 5: M43 night clear, M44 night storm). Own 
 Scenarios: `kujo_facility_views`, `kujo_facility_route_a`, `kujo_facility_route_b`, `region_leak_kujo_facility`, `kujo_facility_medium_dpr2` (perf, `--only`).
 
 
+### The Kujo facility, part 2: the office, the service corridor, the conveyor hall and the dock (P6-020)
+
+The rest of the building, on part 1's rig. The south half's sealed stub rooms are open now: the security office and the service corridor have doors off the decon corridor's east end, past the chambers' mouths, and the north hall (z 11.15 to 20) is the conveyor hall with the loading dock north of its yellow line. R4 was cut to x 18.2 to 23.4: the belt's head stands west of it, the staff's door to the hall east of it. No stub anchor is left. `harness/data/regions.json` carries routes C, D and E.
+
+| Where | What |
+|---|---|
+| `src/world/regions/kujo_facility/layout.ts` | "Part 2" block: `OFFICE`, `SERVICE_DOOR`, `HALL`, `DOCK_LINE`, `VESTIBULE`, `FRONT_DOOR`, `RAIN_ROOMS`, `BELT`, `HATCH`, `CURTAIN_AT`, `GUARD` (the steel rail, route D), `HALL_DOOR`, `ROLL_DOOR`, `APRON`, `LEVELLER`, `YARD`, `HALL_STACKS`, `STEP_LO`, `STEP_HI`, `DRUM`, `TRAY_W`, `TRAY_HOLE`, `STAND`, `STAND_POLE`, `SLOT`, `DESK`, `BUNDLE_RUN`, `VALVE`, `EVAC_ROUTE`, `DOCK_POSTS`; `cam_hall`, the squeeze `office_slot`, the balance line `tray_west`, the pole `monitor_stand`, two hide spots, anchors `dock_lip`, `office_wires`, `cage_north`, `belt_head`, `belt_end`, `c_*`, `d_*`, `prisoner_1` to `_8`; `ROUTES` C, D, E. `STUB_ANCHOR_IDS` is empty. |
+| `src/world/regions/kujo_facility/part2.ts` | `buildPart2(KujoKit)`: places `FacilitySet` and `buildConveyor`, the sprinkler heads, the guard rail, pallets and cartons (painted: no textured prop mat), the roll door, apron, folded leveller, the yard, the vestibule, the office (desk, filing cabinet, chair, the wall of screens, the stand), the service corridor (riser, gauge, tank, pump), the staff's `AutoDoor` (its collider comes in at `onPhysics`, so the human navmesh keeps the way; walkers only). The screens' feed is a procedural atlas (no text), snow from `writeStatic` once the cameras fog. Two part builders (`n`, `o`) and the machine groups are `RENDER_CULL` meshes hidden by camera position. |
+| `src/world/regions/kujo_facility/cageDoors.ts` | `CageDoors`, `doorSwing` (pure): each cage front's quad swings on its hinge on `cages:open`, staggered, for under 1.2 s; `start(true)` lands them open for a restart. Render only. |
+| `src/world/regions/kujo_facility/index.ts` (P6-020 part) | Walls with part 2's openings, the floors (the duller wet `roomFloorWet` in the office and hall, dry concrete in the corridor, dock and vestibule), `wall()` cut in bands, the steel's `bakeTess`, new tubes with their own candela and reach (`TUBES`; `bakeSkip`), `cctvDrawnFrom` hiding CCTV models from other rooms, `linkAt: {loading_dock: 'dock_lip'}`, `gnawables`, `interactables`, `masking`, `belts`, `prebuildRats` (storm only), `region('facility', {op, stage})`. The wires and the wheel are live only in the storm (`FacilitySetSpec.live`): M43 walks the same rooms on a clear night. |
+| `src/world/facility/facilitySet.ts`, `src/systems/facility.ts`, `src/audio/audioBus.ts`, `src/core/events.ts` (P6-020 part) | `FacilitySetSpec.live`, `onCages(instant)`; `nearestRoomPoint` and bus `sfx:move`: the rain's one loop follows the rat through its rooms (`AudioBus.moveLoop`). |
+| `src/world/prefabs/facilityKit.ts`, `src/world/sprinklerRain.ts`, `src/world/regions/storm_drains/storm.ts` (P6-020 part) | `buildConveyor` options `curtainBar`, `curtainHalf` (a curtain that fills a wall's hatch) and its static parts merged; wet pools draw nothing dry and spread from 20% of their size; `DrainStorm.flashLevel`. |
+| Scripts | `kujo_facility_routes.js` (`__kujoRoute` C, D, E), `kujo_part2_views.js` (Medium; `__kujoPart2 = 'high'`), `kujo_part2_restart.js`. |
+
+Scenarios: `kujo_facility_route_c`, `kujo_facility_route_d`, `kujo_facility_escort_route`, `kujo_part2_views`, `kujo_part2_restart`, `kujo_part2_high`.
+
 ### The Kujo facility look and sound pass: night clear and storm (P6-016)
 
 M43 plays the facility on a clear night, M44 in the storm. One night bake and probe file serves both (`bakelight.mjs kujo_facility --time night`): weather never changes the build's bake targets, the storm's parts are the panes and fills that are always there. Part 2's rooms rebake under this rig (any new mesh, collider or light makes the file stale and `bakeFiles.test.ts` names the command).

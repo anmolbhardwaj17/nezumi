@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Vec3Tuple } from '../../core/events';
 import type { ColliderDesc } from '../../physics/colliders';
-import { CableBundle, FACILITY, ValveTurn, camerasInRooms, rainZones, roomOf, staffOrders, type EvacPlan, type FacilityRoom } from '../../systems/facility';
+import { CableBundle, FACILITY, ValveTurn, camerasInRooms, nearestRoomPoint, rainZones, roomOf, staffOrders, type EvacPlan, type FacilityRoom } from '../../systems/facility';
 import type { Gnawable } from '../../systems/gnaw';
 import type { Interactable } from '../../systems/interact';
 import type { RegionMaskingZone } from '../../systems/noiseWindows';
@@ -33,9 +33,15 @@ export interface FacilitySetSpec {
   streaks?: number;
   /** Heads, when the rooms' own grid is not what stands there. */
   heads?: readonly SprinklerHead[];
+  /** False: the wires and the wheel are drawn but take no teeth and no paws (a mission that is not theirs). Default true. */
+  live?: boolean;
+  /** The cages unlock: `instant` when a restart stages it (no swing, no sound). P6-020: the real cages listen here. */
+  onCages?: (instant: boolean) => void;
 }
 
 const VALVE_ID = 'sprinkler_valve';
+/** How often the rain's one sound moves to the rooms' point nearest the rat (s). */
+const RAIN_EAR_EVERY = 0.25;
 const wireId = (key: string): string => `cable_${key}`;
 
 export class FacilitySet {
@@ -58,6 +64,8 @@ export class FacilitySet {
   private blinded: string[] = [];
   private openedAt: number | null = null;
   private clock = 0;
+  private rainEar = 0;
+  private staging = false;
 
   constructor(root: THREE.Object3D, kit: SurfaceKit, colliders: ColliderDesc[], private readonly spec: FacilitySetSpec) {
     this.cables = buildCableBundle(root, kit, colliders, spec.bundle);
@@ -72,6 +80,7 @@ export class FacilitySet {
       reach: FACILITY.wires.reach,
       onStage: (s) => w.view.setStage(s),
       onDone: () => this.cutWire(w.key),
+      enabled: () => spec.live !== false && !this.bundle.isCut(wireId(w.key)),
     }));
     this.interactables = [this.valveSpot()];
     this.heads = spec.heads ?? spec.rooms.flatMap((r) => headsFor(r));
@@ -88,7 +97,7 @@ export class FacilitySet {
       pos: W.prompt,
       radius: 0.42,
       prompt: FACILITY.valve.prompt,
-      enabled: () => !this.turn.open,
+      enabled: () => this.spec.live !== false && !this.turn.open,
       turn: { at: W.hub, normal: W.normal },
       hold: {
         seconds: FACILITY.valve.hold,
@@ -137,6 +146,7 @@ export class FacilitySet {
     bus?.emit('sfx:play', { id: 'sfx_cable_gnaw_spark', pos: w.bite });
     if (!r.open) return;
     this.cables.setOpen(true);
+    this.spec.onCages?.(this.staging);
     bus?.emit('cages:open', { by: id, pos: w.bite });
     bus?.emit('mission:event', { type: 'cages_open', data: { by: id } });
   }
@@ -192,9 +202,17 @@ export class FacilitySet {
     this.api = api;
   }
 
-  /** Per fixed step (`stepActors`): the men leaving go out at the door. */
-  step(dt: number): void {
+  /** Per fixed step (`stepActors`): the rain's sound follows the rat through its rooms, the men leaving go out at the door. */
+  step(dt: number, rat: Vec3Tuple | null = null): void {
     this.clock += dt;
+    if (this.sprinkling && rat && this.api) {
+      this.rainEar -= dt;
+      if (this.rainEar <= 0) {
+        this.rainEar = RAIN_EAR_EVERY;
+        const at = nearestRoomPoint(this.spec.rooms, rat);
+        if (at) this.api.bus.emit('sfx:move', { id: 'sfx_sprinkler_rain_loop', pos: at });
+      }
+    }
     if (this.leaving.size === 0) return;
     const g = this.api?.guards;
     const door = this.spec.evac.route[this.spec.evac.route.length - 1];
@@ -221,7 +239,9 @@ export class FacilitySet {
   stage(args: Record<string, unknown> | null): void {
     const a = args?.['facility'] as { wires?: string; sprinklers?: boolean } | undefined;
     if (!a) return;
+    this.staging = true;
     if (a.wires === 'cut') for (const w of this.cables.wires) this.cutWire(w.key);
+    this.staging = false;
     if (a.sprinklers && this.turn.finish()) {
       this.wheel.turn(1);
       this.sprinklersOn(true);

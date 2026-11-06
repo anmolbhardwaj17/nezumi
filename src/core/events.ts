@@ -29,6 +29,8 @@ export interface GameEvents {
    * `tile_wet`, or the line or thing climbed). `rate` (P2B-015): the playback rate, a foley sound's pitch jitter.
    */
   'sfx:play': { id: SfxId; pos: Vec3Tuple; gain?: number; loop?: 'start' | 'stop'; surface?: string; rate?: number };
+  /** P6-020: a playing `sfx:play` loop moves (one rain sound for several rooms stays near the listener). */
+  'sfx:move': { id: SfxId; pos: Vec3Tuple };
   /**
    * P3-023: a region's automatic door opened wide enough to pass (`open` true, its collider taken out) or closed again
    * (`open` false). `by` is who held it: `human`, `rat` (only from inside, the vestibule's mat switch) or `none`.

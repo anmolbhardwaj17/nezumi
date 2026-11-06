@@ -19,8 +19,15 @@ import type { BuiltRegion } from '../../region';
 import { coveredBy, type CoverBox } from '../koban/coverage';
 import { KUJO_BAKE_BUDGET, KUJO_LOOK, kujoFacility } from './index';
 import {
+  BELT,
   BUILT_ANCHOR_IDS,
   CONSOLE,
+  DOCK_POSTS,
+  EVAC_ROUTE,
+  FRONT_DOOR,
+  GUARD,
+  HALL_DOOR,
+  HATCH,
   HOSE,
   KUJO_ANCHORS,
   KUJO_CAMERAS,
@@ -31,11 +38,13 @@ import {
   SKYLIGHTS,
   RACK_TOP,
   ROUTES,
+  STAND_POLE,
   STUB_ANCHOR_IDS,
   TRAY_E,
   TRUNK,
   TRUNK_Z,
   W_LG,
+  cctvDrawnFrom,
   type RouteLeg,
 } from './layout';
 
@@ -74,12 +83,15 @@ describe('kujo_facility (P6-015): anchors, stubs, links', () => {
     for (const id of BUILT_ANCHOR_IDS) expect(STUB_ANCHOR_IDS as readonly string[], id).not.toContain(id);
     const note = NOTE();
     for (const id of STUB_ANCHOR_IDS) expect(note, id).toContain(id);
-    expect(note).toContain('part 2');
+    expect(note).toContain('P6-020');
     expect(built.reverb).toBe('vault');
     expect(built.indoor).toBe(true);
-    // The harbor link (loading_dock) is part 2's: nothing is built for it here.
+    // The harbor link comes from regions.json, fires at the lip; no stub is left, the connector is P6-021's.
+    expect(STUB_ANCHOR_IDS).toEqual([]);
     expect(built.links ?? []).toEqual([]);
     expect(def?.links.some((l) => l.to === 'harbor' && l.via === 'loading_dock')).toBe(true);
+    expect(built.linkAt?.['loading_dock']).toBe('dock_lip');
+    expect(built.anchors['dock_lip']).toBeDefined();
   });
 
   it('every anchor (built, helpers and the stubs) stands on a floor at its height', () => {
@@ -90,14 +102,14 @@ describe('kujo_facility (P6-015): anchors, stubs, links', () => {
     }
   });
 
-  it('every hide spot stands on the floor; two gas chambers, three cameras on their anchors', () => {
+  it('every hide spot stands on the floor; two gas chambers, the cameras on their anchors', () => {
     for (const h of KUJO_HIDE_SPOTS) {
       const g = ground(h.pos[0], h.pos[2], h.pos[1]);
       expect(g, h.id).not.toBeNull();
       expect(Math.abs((g as number) - h.pos[1]), h.id).toBeLessThan(0.012);
     }
     expect(built.gasChambers?.map((c) => c.id)).toEqual(['gas_south', 'gas_north']);
-    expect(built.actors?.filter((a) => a.kind === 'camera').length).toBe(3);
+    expect(built.actors?.filter((a) => a.kind === 'camera').length).toBe(KUJO_CAMERAS.length);
     for (const c of KUJO_CAMERAS) expect(built.anchors[c.id], c.id).toBeDefined();
   });
 
@@ -108,7 +120,7 @@ describe('kujo_facility (P6-015): anchors, stubs, links', () => {
 });
 
 /** The reach rule (TECH.md "Level design rules that follow"): a jump rises 0.45 m at most; nothing over 0.86 m but by a lift. */
-const RISE_MAX: Partial<Record<RouteLeg['move'], number>> = { jump: 0.45, walk: 0.02, sneak: 0.02, sprint: 0.02, drop: 0, squeeze: 0.02, gas: 0.02 };
+const RISE_MAX: Partial<Record<RouteLeg['move'], number>> = { jump: 0.45, walk: 0.02, sneak: 0.02, sprint: 0.02, drop: 0, squeeze: 0.02, gas: 0.02, belt: 0.02 };
 const LIFTS = new Set<RouteLeg['move']>(['balance', 'pole']);
 
 describe('kujo_facility routes (GAME.md "Traversal routes in every region")', () => {
@@ -151,6 +163,27 @@ describe('kujo_facility routes (GAME.md "Traversal routes in every region")', ()
     });
   }
 
+  it('C and D share their ends (a real choice); both leave the floor; E, the escort route, is floor, low hops and the belt only and ends 3.3 m past the belt', () => {
+    expect([ROUTES.C.from, ROUTES.C.to]).toEqual([ROUTES.D.from, ROUTES.D.to]);
+    for (const r of [ROUTES.C, ROUTES.D]) expect(Math.max(...r.legs.map((l) => l.to[1])), r.id).toBeGreaterThan(0.5);
+    expect(ROUTES.C.legs.map((l) => l.move)).toEqual(expect.arrayContaining(['balance', 'pole', 'squeeze', 'jump']));
+    expect(ROUTES.D.legs.filter((l) => l.surface === 'metal').length).toBeGreaterThanOrEqual(2);
+    const E = ROUTES.E.legs;
+    for (const l of E) {
+      expect(['walk', 'jump', 'belt', 'drop', 'squeeze'], l.note).toContain(l.move);
+      expect(l.to[1] - l.from[1], l.note).toBeLessThanOrEqual(0.25);
+      expect(l.from[1] - l.to[1], l.note).toBeLessThanOrEqual(0.35);
+    }
+    expect(E.some((l) => l.move === 'belt')).toBe(true);
+    const past = anchor(ROUTES.E.to)[2] - BELT.b[1];
+    expect(past).toBeGreaterThanOrEqual(3.3);
+    // The belt and the guard pass the hatch; the hatch clears a rat on the guard.
+    expect(BELT.a[0] - BELT.halfWidth).toBeGreaterThan(HATCH.x0);
+    expect(GUARD.x1).toBeLessThan(HATCH.x1);
+    expect(HATCH.top - GUARD.top).toBeGreaterThan(0.2);
+    expect(GUARD.top - BELT.top).toBeLessThanOrEqual(0.45);
+  });
+
   it('A stays off the floor until R3 (the trunk, the trays), B crosses a gas chamber and the racks (the real choice)', () => {
     const iR3 = ROUTES.A.legs.findIndex((l) => l.to[1] < TRUNK.top - 0.5);
     expect(iR3).toBeGreaterThan(5);
@@ -167,6 +200,11 @@ describe('kujo_facility routes (GAME.md "Traversal routes in every region")', ()
     const seenB = ROUTES.B.legs.flatMap((l) => along(l.from, l.to).map((p) => cover(p))).flat();
     expect(new Set(seenB)).toContain('cam_lab');
     expect(new Set(seenB)).toContain('cam_cages_e');
+    // P6-020: route C is seen by no camera; route D crosses the hall camera's sweep on the guard rail.
+    const seenC = ROUTES.C.legs.flatMap((l) => along(l.from, l.to)).filter((p) => cover(p).length > 0);
+    expect(seenC.map((p) => `${p.map((n) => n.toFixed(2)).join(',')} ${cover(p).join('+')}`)).toEqual([]);
+    const seenD = ROUTES.D.legs.flatMap((l) => along(l.from, l.to).map((p) => cover(p))).flat();
+    expect(new Set(seenD)).toContain('cam_hall');
   });
 });
 
@@ -181,6 +219,13 @@ describe('kujo_facility: the human navmesh', () => {
         [[2.0, 0, 9.5], [8.3, 0, 4.5]],
         [[16.0, 0, 4.5], [23.0, 0, 4.5]],
         [[16.0, 0, 8.6], [23.5, 0, 8.6]],
+        // P6-020: the staff's door to the hall, the sprinklers' way out, the dock's posts, the office and the service corridor.
+        [[22.0, 0, 8.6], EVAC_ROUTE[1] as Vec3Tuple],
+        [EVAC_ROUTE[1] as Vec3Tuple, FRONT_DOOR],
+        [EVAC_ROUTE[1] as Vec3Tuple, DOCK_POSTS[0]?.pos as Vec3Tuple],
+        [EVAC_ROUTE[1] as Vec3Tuple, DOCK_POSTS[1]?.pos as Vec3Tuple],
+        [[16.0, 0, 5.0], anchor('security_office')],
+        [[16.0, 0, 5.0], [12.0, 0, 1.0]],
       ] as Array<[Vec3Tuple, Vec3Tuple]>) {
         const p = nav.findPath(a, b);
         expect(p, `${a} to ${b}`).not.toBeNull();
@@ -286,6 +331,100 @@ describe('kujo_facility: headless route pieces', () => {
     } finally {
       r.dispose();
     }
+  });
+});
+
+describe('kujo_facility part 2 (P6-020): headless route pieces', () => {
+  const rig = (at: Vec3Tuple, yaw: number) => {
+    const phys = new PhysicsWorld();
+    phys.addStatics(built.colliders);
+    const input = new InputManager();
+    const bus = new EventBus<GameEvents>();
+    const modes: string[] = [];
+    bus.on('player:mode', (e) => modes.push(`${e.to}:${e.reason}`));
+    const props = new PropWorld(phys, bus, new THREE.Group());
+    const ctx: VerbContext = { bus, climbables: [], poles: built.poles ?? [], balanceLines: built.balanceLines ?? [], swingCords: [], slides: [], launchers: [], squeezeGaps: built.squeezeGaps ?? [], gnawables: [], interactables: [], props };
+    const player = new PlayerSystem(phys, input, at, yaw, 'haru', ctx);
+    const tick = (n: number, each?: () => boolean | void): void => {
+      for (let i = 0; i < n; i++) {
+        if (each?.() === true) return;
+        input.poll(1 / 60);
+        player.preStep(1 / 60);
+        phys.step(1 / 60);
+        props.step(1 / 60);
+        player.postStep(1 / 60);
+        player.sync(1, 1 / 60);
+        input.endStep();
+      }
+    };
+    const world = (w: [number, number]): void => {
+      const r = player.rig as unknown as { moveRef: { locked: number | null }; yaw: number };
+      if (r.moveRef.locked !== null) r.yaw = r.moveRef.locked;
+      const f = forwardOf(r.yaw);
+      const rt = rightOf(r.yaw);
+      input.inject('move', [w[0] * rt[0] + w[1] * rt[1], w[0] * f[0] + w[1] * f[1]]);
+    };
+    tick(20);
+    return { player, input, tick, world, modes, dispose: () => phys.dispose() };
+  };
+
+  it('route C: from the stand, onto its post and down it to the office floor (a pole)', () => {
+    const r = rig(anchor('c_stand'), -Math.PI / 2);
+    try {
+      r.input.inject('sneak', true);
+      r.tick(600, () => {
+        if (r.player.snapshot().mode === 'climb') return true;
+        r.world([-1, 0]);
+      });
+      r.input.inject('sneak', false);
+      r.tick(900, () => {
+        const s = r.player.snapshot();
+        if (s.mode === 'ground' && s.grounded && s.pos[1] < 0.05) return true;
+        r.input.inject('move', [0, -1]);
+      });
+      const s = r.player.snapshot();
+      expect(r.modes.join(' ')).toMatch(/climb/);
+      expect(s.pos[1]).toBeLessThan(0.05);
+      expect(Math.hypot(s.pos[0] - STAND_POLE.x, s.pos[2] - STAND_POLE.z)).toBeLessThan(0.3);
+    } finally {
+      r.dispose();
+    }
+  });
+
+  it('route C: through the floor slot from the office into the hall (a squeeze)', () => {
+    const r = rig(anchor('c_slot'), 0);
+    try {
+      r.tick(900, () => {
+        const s = r.player.snapshot();
+        if (s.mode !== 'squeeze' && s.pos[2] > 11.25) return true;
+        r.world([0, 1]);
+      });
+      expect(r.modes.some((m) => m.startsWith('squeeze')), r.modes.join(' ')).toBe(true);
+      expect(r.player.snapshot().pos[2]).toBeGreaterThan(11.25);
+    } finally {
+      r.dispose();
+    }
+  });
+
+  it('a clear night (M43) leaves the wires and the wheel inert; the belt and the cameras are there', () => {
+    expect(built.gnawables?.length).toBe(3);
+    for (const g of built.gnawables ?? []) expect(g.enabled?.(), g.id).toBe(false);
+    for (const i of built.interactables ?? []) expect(i.enabled?.(), i.id).toBe(false);
+    expect(built.belts?.map((b) => b.id)).toEqual([BELT.id]);
+    expect(built.prebuildRats).toBeUndefined();
+  });
+
+  it('each CCTV model is drawn from its own rooms; every lens is drawn from a spot under it', () => {
+    for (const c of KUJO_CAMERAS) expect(cctvDrawnFrom(c.id, c.lens[0], c.lens[2]), c.id).toBe(true);
+    expect(cctvDrawnFrom('cam_lab', 20, 8.9)).toBe(false);
+    expect(cctvDrawnFrom('cam_hall', 20, 8.9)).toBe(false);
+    expect(cctvDrawnFrom('cam_cages_w', 17, 14)).toBe(false);
+  });
+
+  it("the staff's door is a hole in the wall's colliders until the runtime shuts it; the door's width clears a man", () => {
+    expect(HALL_DOOR.x1 - HALL_DOOR.x0).toBeGreaterThan(0.89);
+    const y = physics.groundHeight((HALL_DOOR.x0 + HALL_DOOR.x1) / 2, 11.075, 0.12);
+    expect(Math.abs(y ?? 9)).toBeLessThan(0.01);
   });
 });
 

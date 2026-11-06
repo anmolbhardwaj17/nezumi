@@ -307,6 +307,11 @@ export class DrainStorm {
     this.update(0, null, false);
   }
 
+  /** The lightning's level now (0..1): for what a region draws with the flash itself (P6-020: the dock's sky). */
+  get flashLevel(): number {
+    return this.level;
+  }
+
   /** Debug: hold the flash at a level (0..1), or null for the schedule. */
   pin(level: number | null): void {
     this.pinLevel = level === null ? null : Math.max(0, Math.min(1, level));
