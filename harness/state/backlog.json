@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-06T07:56:15.254Z",
+  "updated": "2026-11-06T08:34:53.728Z",
   "phases": [
     {
       "id": "P0",
@@ -16518,7 +16518,7 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "Use the reworked gnaw system from P6-051 (plain prompts, per-material chew, rescue beat) for cage locks and prisoners.",
@@ -16527,7 +16527,10 @@
       ],
       "created": "2026-11-05T02:38:08.125Z",
       "order": 170,
-      "started": "2026-11-06T07:45:24.846Z"
+      "started": "2026-11-06T07:45:24.846Z",
+      "done": "2026-11-06T08:34:53.710Z",
+      "summary": "Prisoner line of up to 8 (four clan, four Dobu-kai) on a generalised pup line with low detail rats: squeak call 6 m, sit on sneak, squeeze, 0.25 m hops, belt ride, blocked at poles and lines, grab and gas, HUD count. Verifier PASS on 2e62eaf7: 4658 tests, prisoner_line_lab 3/3, 16 calls 103,858 tris added, shots read, M16 M07 M41 and 7 escort scenarios ok, quick FRESH 0 console errors.",
+      "commit": "2e62eaf7"
     },
     {
       "id": "P6-020",
@@ -16552,14 +16555,16 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "From P6-016: part 2 must rebake under the rig and reuse cageFloor in the conveyor hall and security office; re-measure bake cost after part 2, the margin is thin (Medium about 0.18 ms of 0.2); textures at 233.5 MB of 256.",
-        "From P6-018: make real cages listen to cages:open (only the lab lamp and lever react now); test FacilitySet.stage for a restart with wires cut or sprinklers on; measure the facility texture budget with the 512 px belt; check the High reflection on wet pools; the rain loop plays at one point, the first room's middle."
+        "From P6-018: make real cages listen to cages:open (only the lab lamp and lever react now); test FacilitySet.stage for a restart with wires cut or sprinklers on; measure the facility texture budget with the 512 px belt; check the High reflection on wet pools; the rain loop plays at one point, the first room's middle.",
+        "From P6-019: add prebuildRats: PRISONER_LOOKS to kujo_facility (about 100 ms a look on spawn otherwise); the escort route must leave 3.3 m past the belt's end, or the line's tail stands on the running belt; the hand-off from caged props to the line needs a mission beat in M44."
       ],
       "created": "2026-11-05T02:38:08.125Z",
-      "order": 180
+      "order": 180,
+      "started": "2026-11-06T08:23:23.470Z"
     },
     {
       "id": "P6-021",
