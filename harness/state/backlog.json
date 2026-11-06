@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-06T16:24:10.860Z",
+  "updated": "2026-11-06T17:38:43.006Z",
   "phases": [
     {
       "id": "P0",
@@ -17650,11 +17650,33 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "doing",
+      "status": "todo",
       "attempts": 1,
-      "notes": [],
+      "notes": [
+        "attempt 1 failed: m44_framing FLAKY, 2/3 in the verifier's flakecheck: at m44_belt prisoner_7 0.099 m and prisoner_6 0.042 m from the lens (jump, follow) at 17.20,0.46,9.56 to 9.71. CAMERA.lensRat r 0.18 max 0.2 does not cover two hopping rats at once or a limited room clamp. Everything else passed: exemption gone, stand pole 5 passes, negatives, M02 M23 M18 M44 M43, connector, 4729 tests.",
+        "Attempt 2, keep it simple: fix on top of the commit, no new scoring. Prefer the simplest reliable fix at the belt, such as hiding or fading a line rat that comes within about 0.15 m of the lens (a common game rule) over more rig logic, if a rat in the lens is the only issue. Optional: blend the poleSwing cut over 3 to 4 frames (68 degree one frame cut). Then m44_framing --runs 5 --load 2, 5/5. Do it after P6-024: the builder is in the main checkout."
+      ],
       "created": "2026-11-06T14:59:15.098Z",
       "started": "2026-11-06T15:11:05.520Z"
+    },
+    {
+      "id": "P6-055",
+      "phase": "P6",
+      "title": "M43 detections are not deterministic (0 or 1)",
+      "desc": "Found by the P6-054 verifier. M43 runs give detections 1 or 0 on the same code, at 1222aaa6 and its parent b32ea6b0 and at 481ffa7a. Detections 1 comes with cook state changes 6 and clock about 190 s; detections 0 with cook changes 0 and clock about 174 s. The mission passes either way, but never_detected is unreliable. Find which timing branches the cook or the bot's route and make the run one outcome.",
+      "accept": [
+        "M43 10 runs at --load 2 give the same detection count, quoted",
+        "Cause named in one line in knowledge",
+        "verify --quick passes with zero console errors"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-06T17:38:43.005Z"
     }
   ]
 }
