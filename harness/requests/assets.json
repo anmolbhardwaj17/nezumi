@@ -14858,7 +14858,7 @@
       "id": "icon_rind_hat",
       "kind": "icon",
       "intent": "a wedge of yellow cheese worn as a small hat, brown natural rind on its curved back, a few round holes",
-      "prompt": null,
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, A small wedge of yellow cheese worn as a hat, a few round holes on the cut face, the bold silhouette must read at 64 px. Plain natural brown rind on the curved back, matte, a few small scuffs, no color accent. transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
       "generate": "square 1024x1024",
       "target": {
         "w": 256,
@@ -14877,15 +14877,16 @@
         "shop",
         "wardrobe"
       ],
-      "priority": 3,
-      "batch": "B6 icons: wardrobe and shop",
-      "created": "2026-11-05T23:02:07.525Z"
+      "priority": 2,
+      "batch": "B6-hat-icons",
+      "created": "2026-11-05T23:02:07.525Z",
+      "promptAt": "2026-11-06T06:21:25.132Z"
     },
     {
       "id": "icon_wax_hat_red",
       "kind": "icon",
       "intent": "a wedge of yellow cheese worn as a small hat, glossy red wax rind on its curved back, a few round holes",
-      "prompt": null,
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, A small wedge of yellow cheese worn as a hat, a few round holes on the cut face, the bold silhouette must read at 64 px. The curved back is sealed in a thick glossy lantern red #E2382B wax coat with a bright white highlight streak and a wavy dripping wax edge along the bottom, strongly saturated red. transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
       "generate": "square 1024x1024",
       "target": {
         "w": 256,
@@ -14904,15 +14905,16 @@
         "shop",
         "wardrobe"
       ],
-      "priority": 3,
-      "batch": "B6 icons: wardrobe and shop",
-      "created": "2026-11-05T23:02:07.641Z"
+      "priority": 2,
+      "batch": "B6-hat-icons",
+      "created": "2026-11-05T23:02:07.641Z",
+      "promptAt": "2026-11-06T06:21:25.173Z"
     },
     {
       "id": "icon_rind_hat_smoked",
       "kind": "icon",
       "intent": "a wedge of yellow cheese worn as a small hat, dark smoked brown rind on its curved back, a few round holes",
-      "prompt": null,
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, A small wedge of yellow cheese worn as a hat, a few round holes on the cut face, the bold silhouette must read at 64 px. Very dark charred smoked brown rind almost black on the curved back, with thin wisps of grey smoke curling up from the top, the cheese face is a deeper amber orange #FF9E3D. transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
       "generate": "square 1024x1024",
       "target": {
         "w": 256,
@@ -14931,15 +14933,16 @@
         "shop",
         "wardrobe"
       ],
-      "priority": 3,
-      "batch": "B6 icons: wardrobe and shop",
-      "created": "2026-11-05T23:02:07.707Z"
+      "priority": 2,
+      "batch": "B6-hat-icons",
+      "created": "2026-11-05T23:02:07.707Z",
+      "promptAt": "2026-11-06T06:21:25.215Z"
     },
     {
       "id": "icon_wax_hat_blue",
       "kind": "icon",
       "intent": "a wedge of yellow cheese worn as a small hat, teal blue wax rind on its curved back, a few round holes",
-      "prompt": null,
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, A small wedge of yellow cheese worn as a hat, a few round holes on the cut face, the bold silhouette must read at 64 px. The curved back is sealed in a thick glossy neon cyan #2EE6D6 teal wax coat with a bright white highlight streak and a wavy dripping wax edge along the bottom, strongly saturated cyan blue. transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
       "generate": "square 1024x1024",
       "target": {
         "w": 256,
@@ -14958,9 +14961,10 @@
         "shop",
         "wardrobe"
       ],
-      "priority": 3,
-      "batch": "B6 icons: wardrobe and shop",
-      "created": "2026-11-05T23:02:07.764Z"
+      "priority": 2,
+      "batch": "B6-hat-icons",
+      "created": "2026-11-05T23:02:07.764Z",
+      "promptAt": "2026-11-06T06:21:25.254Z"
     }
   ]
 }
