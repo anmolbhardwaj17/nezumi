@@ -2115,3 +2115,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-07 05:45 [P6-027] done: kurosawa_hq roof built: door, tank, mast, wires, 黒沢 sign, catwalk, bolts, edge, frame, gust zones, arena helper. Verifier PASS on ce6ed508: routes A 45.7 s 2.11 m 0 detections, B 25.2 s 4.2 m alert; edge throw and strut back; 10 tight and 8 gust camera poses plus wire in a gust; Medium 107 calls 157k tris 179.8 MB 60 fps; leak flat; 4801 tests; quick 0 console errors; bake not judged, noisy, re-measure at gate.
 - 2026-11-07 05:52 mentor message mmw5nssgg handled: By 6pm: M46 done, so 28 of 30 playable, plus about 5 or 6 Shiro boss tasks (P6-028 to about P6-033). M49 and M50 will not be done by 6pm.
 - 2026-11-07 05:53 mentor message mmw5ntmtj handled: Tunnel restarted to the dashboard. Phone control is /remote-control in this terminal.
+- 2026-11-07 06:02 [P6-028] start (attempt 1): Shiro the boss: wet fur, boss clips and the boss bar
