@@ -154,6 +154,20 @@ export interface RegionPhysicsApi {
   moveStatic?(tag: string, pos: readonly [number, number, number], rot: readonly [number, number, number, number]): boolean;
   /** P5-027: the runtime's live water zones (the arena's flood current goes in and out with valve B). */
   water?: { set(zone: FlowZone): void; remove(id: string): boolean };
+  /** P6-029: sets the player's gnaw progress on a gnawable (0..1, 1 done): a restart gives back or takes away teeth. */
+  gnawAmount?(id: string, k: number): void;
+  /** P6-029: Shiro the boss as the roof's hazards see him, or null. */
+  shiro?(): ShiroRoofBody | null;
+  /** P6-029: compiles programs for objects that start hidden (`RenderSystem.holdPrograms`). */
+  warm?(objects: readonly THREE.Object3D[]): void;
+}
+
+/** P6-029: Shiro the boss as the region's hazards see him (`ShiroBossActor` is one). */
+export interface ShiroRoofBody {
+  readonly feet: Vec3Tuple;
+  pounce(to: Vec3Tuple, o?: { gust?: boolean; into?: { id: string; x: number; z: number; r: number } }): boolean;
+  /** Backward down the slick to the lip `edge`, into the claws' hold. */
+  slip(edge: Vec3Tuple): void;
 }
 
 /**

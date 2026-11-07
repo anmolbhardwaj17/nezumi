@@ -3329,7 +3329,24 @@ Only the roof of kurosawa_hq exists: M49's arena. The building under it is a stu
 | `src/world/regions/kurosawa_hq/arena.ts` | The fight's view, pure: `ARENA_BOUNDS`, `ARENA_BLOCKERS`, `SLAM_POSTS`, `ARENA_SPOTS`, `OPEN_LINES`, `roofFloor`, `clampToRoof`, `firstBlock`, `openLine`, `postOn`, `atGap`, `BOLT_STANDS`. |
 | `src/world/regions/kurosawa_hq/signGlyphs.ts` | 黒 and 沢 as strokes on a unit square (`GLYPHS`, art call 1), `roundedStroke`, `buildGlyphTubes`, `standoffs`. |
 | `src/world/regions/kurosawa_hq/city.ts` | `buildCity`: the blocks and the street under the storm, a placeholder for P6-032's backdrop. |
+| `src/world/regions/kurosawa_hq/hazards.ts` | P6-029 the fight's hazards, pure: `ROOF_HAZ` (every number), `RoofHazards` (bolts, the letter's states `up`, `creak`, `fall`, `down`, the knock out at the landing, slams, the mast's bend, the slide, `restart`), `letterAngle`, `slamTarget`, `letterGap`. |
+| `src/world/regions/kurosawa_hq/hazardView.ts` | P6-029 how they look: `LaneMark` (one mesh on the roof and the catwalk's bay), `BoltHeads` (one instanced mesh), `MastBendView` (the mast over the collar and two guys, one mesh, vertices written on a bend), `LetterView` (tips 黒, dims its own neon, takes its light with it). |
 
 Routes A and B are in `ROUTES` and the regions.json note. The wind blows toward the gap. A rat with no sneak goes out through it onto the frame (`player:blown_off`), and `frame_strut` brings him back. Under the frame is `FALL_KILL`.
 
 Scenarios `kurosawa_views` (views, tight poses, the camera through a live gust, open lines, draw stats), `kurosawa_route_a`, `kurosawa_route_b`, `kurosawa_edge` (the gap, the strut, the wire in a gust, the fall), `region_leak_kurosawa_hq`, `kurosawa_medium_dpr2`.
+
+
+### The Kurosawa roof's hazards: the bolts, the letter, the steel (P6-029)
+
+GAME.md "Chapter 5 systems", Boss: Shiro. The storm drains' `ArenaHazards` is the model: state in `hazards.ts`, looks in `hazardView.ts`, the join in `kurosawa_hq/index.ts` (`gnawables`, `stepActors`, `onPhysics`). No brain here: P6-031 calls these.
+
+- Bolts: ordinary gnawables (`kind: 'wire'`, 3 s, prompt "Bite through the bolt"); the player's progress map is the truth and `gnaw:progress` reports it. `RegionPhysicsApi.gnawAmount` writes it back on a restart (`PlayerSystem.setGnawAmount`).
+- Letter: the third cut starts `creak` (2 s), then `fall` (1 s), then `down`. It tips about its foot (`LETTER_FALL`) and rests as a ramp, its far edge on the roof. The knock out is at the landing only: a rat can leave until the last frame. `FALL_LANE` is both the kill box and what is drawn. A dodge does not save a rat (`dodges` lists `neon_letter`).
+- Colliders: `sign_kuro` standing, a `lens` group box (`sign_kuro_lens`, `moveStatic` each step) in the fall, `sign_kuro_down` after it. The `lens` group is seen only by the camera's queries (`groups.ts`): bodies under a falling panel are not shoved about. On a knock out the rig cuts to the top of its orbit, over the letter, and for a rat so low under it that the pivot is in the box `sign_kuro_down` waits until the rat has gone (`downHeld`): a pivot inside a box collapses the arm into the panel.
+- The bake: the letters were never bake targets or occluders, so nothing of their shape is baked. `neon_kuro` has `bakeSkip` and the neon bake fill stands on 沢's side, so no bounce stays behind. 黒 has its own neon materials and practicals; `DrainStorm.setBase` keeps the flash from drawing the dead light.
+- Steel: a slam is the actor's (`shiro:boss` type `slam`); `slamTarget(from, to)` is the path test a brain uses before `pounce(to, {into})`. A slam on the mast bends it (`antenna_bent`), at most 3 times.
+- Slick: at the landing a Shiro in `SLIDE_ZONE` gets `slip(slideEdge)` (`RegionPhysicsApi.shiro`).
+- Restart: `roof:restart {keep}` from a brain, a mission's `start` or `restart` clears all. Keep rule in decisions.md.
+
+Events: `roof:hazard` with `type` `bolt_gnaw`, `bolt_cut`, `creak`, `creak_jolt`, `fall`, `down`, `knockout`, `slam`, `antenna_bent`, `slide`, `restart`. Debug `region('kurosawa', {op: bolts|fall|slam|reset|views|lensGap})`. Scenarios `kurosawa_hazards_lab`, `_lane`, `_lens`, `_neon`.

@@ -14,6 +14,10 @@ export const GROUP_BITS = {
    * carry is in the mouth (`bulkyMoveFilter`), so the refusal is physical, not only a prompt.
    */
   bulkyBlock: 1 << 5,
+  /**
+   * P6-029: something moving that only the camera's arm must keep out of (a falling sign): it blocks no body and no ray but the camera's.
+   */
+  lens: 1 << 6,
 } as const;
 
 export type GroupName = keyof typeof GROUP_BITS;
@@ -30,6 +34,7 @@ export const GROUP_INTERACTS: Record<GroupName, readonly GroupName[]> = {
   trigger: ['player', 'ai', 'item'],
   item: ['world', 'player', 'item', 'trigger'],
   bulkyBlock: [],
+  lens: [],
 };
 
 const maskOf = (names: readonly GroupName[]): number => names.reduce((m, n) => m | GROUP_BITS[n], 0);
@@ -48,10 +53,15 @@ export function groupsInteract(a: GroupName, b: GroupName): boolean {
 
 /**
  * Query filter for the camera: hits only `world` colliders (not the player, AI, items or triggers). Membership is the
- * player bit, which every world collider lists in its filter, and the filter is the world bit.
+ * player bit, which every world collider lists in its filter, and the filter is the world bit plus `lens`.
  */
 export function cameraQueryGroups(): number {
-  return ((GROUP_BITS.player << 16) | GROUP_BITS.world) >>> 0;
+  return ((GROUP_BITS.player << 16) | GROUP_BITS.world | GROUP_BITS.lens) >>> 0;
+}
+
+/** Groups of a `lens` collider (P6-029): member of `lens`, answering only queries made as the player whose filter lists `lens`: the camera's. */
+export function lensGroups(): number {
+  return ((GROUP_BITS.lens << 16) | GROUP_BITS.player) >>> 0;
 }
 
 /** Groups of a squeeze mouth blocker (P2-091): member of `bulkyBlock`, answering only queries made as the player. */

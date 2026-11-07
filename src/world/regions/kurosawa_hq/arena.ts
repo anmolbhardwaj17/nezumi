@@ -1,5 +1,5 @@
 import type { Vec3Tuple } from '../../../core/events';
-import { BOLTS, CATWALK, FALL_LANE, GALLERY, GAP, GUY_BLOCK, KUROSAWA_ANCHORS, MAST, PARAPET, PLANT, ROOF, SIGN, SKYLIGHT, SLICK, STAIR, TANK, TANK_LEGS, VENT, VENTS } from './layout';
+import { BOLTS, CATWALK, FALL_LANE, GALLERY, GAP, GUY_BLOCK, KUROSAWA_ANCHORS, LETTER_FALL, MAST, PARAPET, PLANT, ROOF, SIGN, SKYLIGHT, SLICK, STAIR, TANK, TANK_LEGS, VENT, VENTS } from './layout';
 
 /**
  * The roof as Shiro's fight sees it (P6-027; `shiroBrain` and the arena hazards read it): where a point stands, the arena's bounds, the things
@@ -160,3 +160,22 @@ export const atGap = (p: Vec3Tuple): boolean => p[0] >= ROOF.x1 - PARAPET.t && p
 
 /** The bolts' spots on the catwalk (a rat stands here to gnaw). */
 export const BOLT_STANDS: readonly Vec3Tuple[] = BOLTS.map((b) => [b.x - 0.3, CATWALK.top, b.z]);
+
+/**
+ * P6-029: inside the letter's fall: the drawn lane, floor to the sign's foot. A rat on the roof, on the catwalk's bay or in the air over them;
+ * the decks outside the lane in plan are outside it (the lane is a box in plan), and so is anything well over the hinge.
+ */
+export const inFallLane = (p: Vec3Tuple): boolean => p[1] <= SIGN.y0 + 0.4 && p[1] >= -0.2 && inBox(p[0], p[2], FALL_LANE);
+
+/** P6-029: the fallen letter as a floor blocker (a brain passes it once the letter is down: `firstBlock` keeps the standing arena). */
+export const LETTER_DOWN: Blocker = { id: 'letter_down', x0: LETTER_FALL.tipX, z0: SIGN.kuro.z0 - LETTER_FALL.edge, x1: SIGN.x, z1: SIGN.kuro.z1 + LETTER_FALL.edge };
+
+/** P6-029: where Shiro slides from when the letter's shake comes: the slick and the pocket before it, behind the tank. */
+export const SLIDE_ZONE = { x0: 17.2, x1: ROOF.x1, z0: SLICK.z0, z1: SLICK.z1 } as const;
+
+/** The point on the gap's lip a sliding body at `p` goes over, or null when `p` is not on the slide. */
+export function slideEdge(p: Vec3Tuple): Vec3Tuple | null {
+  if (p[1] < -0.2 || p[1] > 0.3 || !inBox(p[0], p[2], SLIDE_ZONE)) return null;
+  const room = 0.35;
+  return [ROOF.x1, 0, Math.max(GAP.z0 + room, Math.min(GAP.z1 - room, p[2]))];
+}

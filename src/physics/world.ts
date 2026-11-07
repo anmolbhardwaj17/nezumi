@@ -1,7 +1,7 @@
 import type RAPIERNS from '@dimforge/rapier3d-compat';
 import { rapier, type Rapier } from './rapier';
 import type { ColliderDesc } from './colliders';
-import { bulkyBlockGroups, cameraQueryGroups, GROUP_BITS, interactionGroups } from './groups';
+import { bulkyBlockGroups, cameraQueryGroups, GROUP_BITS, interactionGroups, lensGroups } from './groups';
 
 /** P4-012: a query made as the player (membership) that hits only the squeeze mouth blockers (filter). */
 const GROUP_BULKY_QUERY = GROUP_BITS.player;
@@ -91,7 +91,7 @@ export class PhysicsWorld {
     for (const d of descs) {
       const cd = this.colliderDesc(d);
       if (!cd) continue;
-      cd.setCollisionGroups(interactionGroups(d.group ?? 'world'));
+      cd.setCollisionGroups(d.group === 'lens' ? lensGroups() : interactionGroups(d.group ?? 'world'));
       cd.setFriction(d.friction ?? 0.8);
       if (d.sensor) cd.setSensor(true);
       const col = this.world.createCollider(cd);

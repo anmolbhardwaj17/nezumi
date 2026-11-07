@@ -342,6 +342,13 @@ export class DrainStorm {
     }
   }
 
+  /** P6-029: a driven light's base from now on (a neon that dies): the next flash draws from it. */
+  setBase(light: THREE.Light, base: number): void {
+    const L = this.lights.find((x) => x.spec.light === light);
+    if (L) L.base = base;
+    if (L) L.spec.light.intensity = base * (1 + L.spec.gain * this.level);
+  }
+
   /** Draws the lightning at `level`: the lights' drawn intensity and colour, the sky panels, the rain's brightness. */
   private apply(level: number): void {
     this.level = level;

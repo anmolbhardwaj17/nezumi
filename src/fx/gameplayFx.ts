@@ -3,7 +3,7 @@ import type { EventBus, GameEvents, Vec3Tuple } from '../core/events';
 import { skipInReflections } from '../render/puddle';
 import type { GnawKind } from '../systems/gnaw';
 import { gnawSetOf } from '../systems/gnawSets';
-import { clearOfFace, faceFade, faceGap, faceRadiusOf, FX, FX_KIND, FX_KIND_NAMES, FxPool, fxAlpha, fxSize, gnawChips, shakeSpray, gnawFibres, gnawSnapBurst, gnawSparks, hitSpark, landDust, pickupSparkle, skidScuff, swimWake, waterSplash, type FxQuality, type FxSpawn } from './fxKit';
+import { clearOfFace, faceFade, faceGap, faceRadiusOf, FX, FX_KIND, FX_KIND_NAMES, FxPool, fxAlpha, fxSize, gnawChips, shakeSpray, gnawFibres, gnawSnapBurst, gnawSparks, slabCrash, hitSpark, landDust, pickupSparkle, skidScuff, swimWake, waterSplash, type FxQuality, type FxSpawn } from './fxKit';
 import { FxMesh } from './fxMesh';
 
 /**
@@ -133,6 +133,15 @@ export class GameplayFx {
         if (e.what !== 'crash') return;
         const at: Vec3Tuple = [e.pos[0], e.pos[1] - 0.05, e.pos[2]];
         this.burst('debris', at, (k, s) => landDust(at, 1.6, 'concrete', false, k, s));
+      }),
+      // P6-029: the Kurosawa roof: sparks off the letter's foot as it works loose, the crash's dust and glass along its edge.
+      b.on('roof:hazard', (e) => {
+        const spots = e.data['spots'] as readonly Vec3Tuple[] | undefined;
+        if (!spots) return;
+        for (const at of spots) {
+          if (e.type === 'creak_jolt') this.burst('roof_sparks', at, (k, s) => gnawSnapBurst(at, 'wire', at[1] - 0.2, k, s, this.deps.calm()));
+          else if (e.type === 'down') this.burst('roof_crash', at, (k, s) => slabCrash(at, k, s));
+        }
       }),
       b.on('player:shield', (e) => {
         if (e.phase !== 'block' && e.phase !== 'perfect') return;

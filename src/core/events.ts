@@ -459,6 +459,10 @@ export interface GameEvents {
    * pull_up, pulled_up, walk_away, bell, gone, will. `data` by type (`ShiroBossActor`).
    */
   'shiro:boss': { id: string; type: string; pos: Vec3Tuple; data: Record<string, unknown> };
+  /** P6-029: the Kurosawa roof's hazards (`RoofHazardType`): bolts, the letter's creak, fall and landing, slams, the bent antenna. */
+  'roof:hazard': { type: string; pos: Vec3Tuple; data: Record<string, unknown> };
+  /** P6-029: put the roof back: `keep` a phase restart (the bolts stay gnawed, decisions.md), else all clear. */
+  'roof:restart': { keep: boolean };
   /** P3-014: a rival says a bark: the CH2 line `CH2_bark_<archetype>_<state>` (dobu_grunt: alert, fight, hurt, lost, back_to_work). */
   'rival:bark': { id: string; archetype: string; state: string };
   /** P3-014: a rival cannot reach Haru: `why` too_big (only `gap`, a squeeze gap, leads to him) or no_path. */

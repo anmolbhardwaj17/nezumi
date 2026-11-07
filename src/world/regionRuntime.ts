@@ -470,6 +470,12 @@ export class RegionRuntime {
     this.game.bus.on('shiro:boss', (e) => {
       if (e.type === 'slam') void this.player?.feelImpact(e.pos);
     });
+    // P6-029: the falling letter shakes the whole roof, wherever Haru stands on it.
+    this.game.bus.on('roof:hazard', (e) => {
+      if (e.type === 'down' && this.player) void this.player.feelImpact(this.player.snapshot().pos);
+      // Under it the arm cannot start from inside the panel: a cut to the top of the orbit, over the letter, for the knock out's hold.
+      if (e.type === 'knockout') this.player?.rig.snap(undefined, 0.85);
+    });
     // P5-028: the floor changed (the arena's platforms sank): the rival nav grid is built again.
     this.game.bus.on('nav:changed', () => this.rivals?.invalidateGrid());
     // P4-009: every hide spot Haru tucks into counts for Shiro's search order this mission (hunting or not).
@@ -1692,6 +1698,12 @@ export class RegionRuntime {
         set: (z) => void (live() && this.water.set(z)),
         remove: (id) => live() && this.water.remove(id),
       },
+      // P6-029: the Kurosawa roof: a restart's bolts, Shiro on its slick and at its steel.
+      gnawAmount: (id, k) => {
+        if (live()) this.player?.setGnawAmount(id, k);
+      },
+      shiro: () => (live() ? (this.boss?.shiro ?? null) : null),
+      warm: (objects) => this.render.holdPrograms(objects),
     });
     this.checkpointsSeen = new Set();
     this.lights.clear();

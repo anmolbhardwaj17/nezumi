@@ -1,6 +1,6 @@
 import * as fs from 'node:fs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { Vec3Tuple } from '../../../core/events';
+import { EventBus, type GameEvents, type Vec3Tuple } from '../../../core/events';
 import { REGION_DEFS } from '../../../data/regions';
 import { initRapier } from '../../../physics/rapier';
 import { PhysicsWorld } from '../../../physics/world';
@@ -309,5 +309,55 @@ describe('kurosawa_hq navmesh', () => {
     expect((nav.findPath(pt('post_w'), pt('post_e')) ?? []).length).toBeGreaterThan(1);
     expect((nav.findPath(pt('post_e'), pt('roof_mid')) ?? []).length).toBeGreaterThan(1);
     nav.dispose();
+  });
+});
+
+describe('kurosawa_hq hazards in the region (P6-029)', () => {
+  it('the bolts are gnawables of 3 s at their plates', () => {
+    expect((built.gnawables ?? []).map((g) => [g.id, g.time])).toEqual(BOLTS.map((b) => [b.id, 3]));
+  });
+
+  it('the letter swaps its colliders through the fall and back, and a lens box stops only the camera', async () => {
+    const bus = new EventBus<GameEvents>();
+    const world = new PhysicsWorld();
+    world.addStatics(built.colliders);
+    world.step();
+    built.onPhysics?.({ bus, removeStatics: (t) => world.removeStatics(t), addStatics: (d) => void world.addStatics(d), moveStatic: (t, p, r) => world.moveStatic(t, p, r) });
+    const step = (sec: number): void => {
+      for (let t = 0; t < sec; t += 1 / 60) {
+        built.stepActors?.(1 / 60, [], null);
+        world.step();
+      }
+    };
+    expect(world.hasStatics('sign_kuro')).toBe(true);
+    built.debugCommand?.('kurosawa', { op: 'fall' });
+    step(1.9);
+    expect(world.hasStatics('sign_kuro')).toBe(true);
+    step(0.5);
+    expect(world.hasStatics('sign_kuro')).toBe(false);
+    expect(world.hasStatics('sign_kuro_lens')).toBe(true);
+    // In the fall the panel is over the lane: the camera's cast down from above it stops on it; a body's floor is still the roof.
+    expect(world.groundHeight(16.0, 7.1, 0.1)).toBeCloseTo(0, 3);
+    step(1.5);
+    expect(world.hasStatics('sign_kuro_lens')).toBe(false);
+    expect(world.hasStatics('sign_kuro_down')).toBe(true);
+    // The ramp: a floor over the roof, higher toward the sign.
+    const low = world.groundHeight(13.4, 7.1, 1.5) as number;
+    const high = world.groundHeight(15.4, 7.1, 1.5) as number;
+    expect(low).toBeGreaterThan(0.15);
+    expect(high).toBeGreaterThan(low + 0.3);
+    built.debugCommand?.('kurosawa', { op: 'reset' });
+    expect(world.hasStatics('sign_kuro')).toBe(true);
+    expect(world.hasStatics('sign_kuro_down')).toBe(false);
+    world.dispose();
+  });
+
+  it('a lens box is hit by the camera cast and by nothing else', () => {
+    const world = new PhysicsWorld();
+    world.addStatics([{ shape: 'box', pos: [0, 1, 0], half: [1, 0.05, 1], tag: 'plate', group: 'lens' }]);
+    world.step();
+    expect(world.castSphere({ x: 0, y: 2, z: 0 }, { x: 0, y: -1, z: 0 }, 3, 0.04)).not.toBeNull();
+    expect(world.groundHeight(0, 0, 2)).toBeNull();
+    world.dispose();
   });
 });

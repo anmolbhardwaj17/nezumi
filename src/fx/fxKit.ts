@@ -303,6 +303,24 @@ export function landDust(feet: Vec3Tuple, height: number, surface: string, wet: 
   return out;
 }
 
+/** P6-029: one place along a big slab's edge as it slams down on a wet roof: a low wall of spray, a roll of mist (rat scale recipes are far too small for it). */
+export function slabCrash(at: Vec3Tuple, k: number, seed: number): FxSpawn[] {
+  const r = burstRng(seed);
+  const out: FxSpawn[] = [];
+  // The pool is 64: a crash of 7 places takes it all, and nothing else is on screen that matters at that instant.
+  const n = count(7, k);
+  for (let i = 0; i < n; i++) {
+    const v = ringVel(i, n, r, lerp(0.8, 2.2, r()), lerp(1.2, 2.6, r()));
+    out.push({ kind: 'drop', pos: [at[0], at[1] + 0.03, at[2]], vel: v, life: lerp(0.5, 0.8, r()), size: [0.008, 0.005], alpha: 0.7, color: WATER, water: true });
+  }
+  const m = 1;
+  for (let i = 0; i < m; i++) {
+    const v = ringVel(i, m, r, lerp(0.5, 1.0, r()), lerp(0.2, 0.5, r()));
+    out.push({ kind: 'puff', pos: [at[0], at[1] + 0.1, at[2]], vel: v, life: lerp(0.9, 1.3, r()), size: [0.24, lerp(0.8, 1.1, r())], alpha: 0.2, color: 0x6e767c, drag: 3 });
+  }
+  return out;
+}
+
 /** P6-003: a wet rat's shake: a flat fan of drops off the coat, out to both sides at back height, falling to the floor. */
 export function shakeSpray(feet: Vec3Tuple, facing: number, k: number, seed: number): FxSpawn[] {
   const r = burstRng(seed);

@@ -62,9 +62,34 @@ export const BOLTS: ReadonlyArray<{ id: string; x: number; z: number }> = [
   { id: 'bolt_b', x: 16.74, z: 7.1 },
   { id: 'bolt_c', x: 16.74, z: 8.6 },
 ];
-export const BOLT = { plate: 0.17, proud: 0.012 } as const;
-/** Where 黒 comes down (P6-029): the roof west of the catwalk under the panel, across the roof from Tetsu's corner to Shiro's pocket. */
-export const FALL_LANE = { x0: SIGN.x - SIGN.h, x1: SIGN.x, z0: SIGN.kuro.z0, z1: SIGN.kuro.z1 } as const;
+/** A plate and the head on it (`head`: flats radius, height). */
+export const BOLT = { plate: 0.17, proud: 0.012, head: { r: 0.034, h: 0.03 } } as const;
+
+/**
+ * The letter's fall (P6-029). 黒 tips west about its foot (`hinge`: the panel's west face at its foot, a line along z), over the catwalk, and
+ * comes to rest with its frame's far edge on the roof and its foot still on the sill: a ramp from the roof up to the sign. The angle is
+ * from upright, positive toward the west (three's rotation about +z). `reach`: the panel's frame from the hinge, `back`: the frame's face
+ * behind the west face. The lane is the panel in plan plus `pad`, a rat's half width: a rat with its feet outside the lane is clear of the
+ * letter's edge, whatever the frame.
+ */
+export const LETTER_FALL = (() => {
+  const reach = SIGN.h + 0.05;
+  const back = 0.045;
+  const lip = 0.002;
+  const r = Math.hypot(reach, back);
+  const end = Math.acos(-(SIGN.y0 - lip) / r) - Math.atan2(back, reach);
+  return { hinge: [SIGN.x, SIGN.y0] as const, reach, back, end, tipX: SIGN.x - back * Math.cos(end) - reach * Math.sin(end), pad: 0.04, edge: 0.05 };
+})();
+/**
+ * Where 黒 comes down: the roof and the catwalk's bay west of the sign, across the roof from Shiro's pocket to Tetsu's corner. Both the knock out
+ * and the mark drawn on the roof are this box (`arena.ts` inFallLane, `hazardView.ts`).
+ */
+export const FALL_LANE = {
+  x0: LETTER_FALL.tipX - LETTER_FALL.pad,
+  x1: SIGN.x,
+  z0: SIGN.kuro.z0 - LETTER_FALL.edge - LETTER_FALL.pad,
+  z1: SIGN.kuro.z1 + LETTER_FALL.edge + LETTER_FALL.pad,
+} as const;
 
 export const TANK = { x: 14.6, z: 2.2, r: 1.15, y0: 1.36, h: 1.9, cap: 0.34, leg: 1.0, legT: 0.13 } as const;
 export const GALLERY = { x0: 13.1, x1: 16.1, z0: 0.7, z1: 3.7, top: 1.3, t: 0.05 } as const;
@@ -80,6 +105,8 @@ export const TANK_LEGS: ReadonlyArray<{ id: string; x: number; z: number }> = [
 export const FEED = { r: 0.028, from: [15.95, GALLERY.top, 3.58] as Vec3Tuple, to: [16.25, CATWALK.top, 4.72] as Vec3Tuple } as const;
 
 export const MAST = { x: 15.72, z: 13.98, r: 0.06, top: 7.4 } as const;
+/** P6-029: the mast bends from `from` (m) up, over the collar and the south guy's ring; the two drawn guys meet it at `ring`. */
+export const MAST_BEND = { from: 2.2, ring: 4.0 } as const;
 /** The collar deck round the mast, 1.8 m up, its east side over the catwalk. */
 export const COLLAR = { x0: 15.3, x1: 16.25, z0: 13.5, z1: 14.4, top: 1.8, t: 0.05 } as const;
 /** The south guy's block on the roof and the wire (route B). */

@@ -9,6 +9,8 @@ import type { Practical } from '../../../render/materials';
 import { createPuddleSet, type PuddleSpot } from '../../../render/puddle';
 import type { ReflectionCardSpec } from '../../../render/reflectionCards';
 import type { FoleySpot } from '../../../audio/foley';
+import type { Gnawable } from '../../../systems/gnaw';
+import { gnawStage } from '../../../systems/gnawSets';
 import type { Surface } from '../../../systems/noise';
 import { PropBatch } from '../../prefabs/batch';
 import { DecalBatch, type DecalPlacement } from '../../prefabs/decals';
@@ -23,6 +25,8 @@ import { StormSky } from '../harbor/stormFx';
 import { DrainStorm } from '../storm_drains/storm';
 import { ARENA_BOUNDS, ARENA_SPOTS, OPEN_LINES, openLine } from './arena';
 import { buildCity } from './city';
+import { BOLT_SPOTS, letterGap, ROOF_HAZ, RoofHazards, slamTarget, type LetterState } from './hazards';
+import { BoltHeads, LaneMark, LetterView, MastBendView, type LetterParts } from './hazardView';
 import { buildGlyphTubes, standoffs, type GlyphId } from './signGlyphs';
 import {
   BOLT,
@@ -43,7 +47,9 @@ import {
   KUROSAWA_POLES,
   kurosawaLines,
   LADDER,
+  LETTER_FALL,
   MAST,
+  MAST_BEND,
   PARAPET,
   PLANT,
   ROOF,
@@ -70,7 +76,8 @@ const ID = 'kurosawa_hq';
  * the storm with its lees, a wet strip before the gap in the parapet, the fall past the frame (a knock out), the human floor (navmesh).
  *
  * The storm is the harbor's: `StormSky` for the sky, `DrainStorm` for the lightning, the render system's slanted rain; this file sets only the
- * lights it flares. The two letters are groups of their own: 黒 stands on its hinge line for the fall (P6-029), out of the bake targets.
+ * lights it flares. The two letters are groups of their own: 黒 stands on its hinge line for the fall (P6-029: `hazards.ts`, `hazardView.ts`),
+ * out of the bake, and its light is left out of the bounce (`bakeSkip`): when it falls and goes dark nothing of it stays on the roof.
  * The look and sound pass is P6-032; here the sign's red and a few cold fills keep every route readable.
  */
 export const KUROSAWA_LOOK = {
@@ -113,7 +120,8 @@ const FILLS: ReadonlyArray<readonly [number, number, number, number, number, num
 const SKYLIGHT_GLOW = { color: 0xffc890, intensity: 0.5 } as const;
 
 const BAKE_FILLS: ReadonlyArray<readonly [V3, BakeFill]> = [
-  [[12.0, 1.6, 8.0], { color: 0xff5040, intensity: 3.4, distance: 9, decay: 1.4 }],
+  // The neon's glow on the roof, from 沢's side of the sign: it must still be true with 黒 down.
+  [[12.2, 1.6, 11.0], { color: 0xff5040, intensity: 3.0, distance: 8, decay: 1.4 }],
   [[8.9, 1.0, 7.3], { color: SKYLIGHT_GLOW.color, intensity: 1.6, distance: 4, decay: 1.4 }],
 ];
 
@@ -155,21 +163,28 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   const plantMat = kit.surface({ texture: 'tex_corrugated_metal', wet: false, tint: 0xa8aeac });
   plantMat.metalness = 0.15;
   plantMat.roughness = 0.65;
-  const panelMat = kit.surface({ texture: 'tex_neon_panel_red_tube', wet: false, tint: 0x8a7a78 });
-  panelMat.userData['tileMeters'] = SIGN.h;
-  // Rough paint: at the table's gloss the neon's point lights sit on the panels as two hot spots.
-  panelMat.roughness = 0.82;
-  panelMat.metalness = 0.05;
-  panelMat.emissive = new THREE.Color(0xffffff);
-  panelMat.emissiveMap = panelMat.map;
-  panelMat.emissiveIntensity = KUROSAWA_LOOK.neon.panel;
-  // The glass: a hot core inside a red halo, so a tube close to the camera has a round edge instead of one flat colour.
-  const tubeMat = kit.track(new THREE.MeshStandardMaterial({ color: 0x401010, emissive: KUROSAWA_LOOK.neon.core, emissiveIntensity: KUROSAWA_LOOK.neon.tube, roughness: 0.3 }));
-  practicals.push({ material: tubeMat, emissiveBase: KUROSAWA_LOOK.neon.tube, minOn: 1 });
-  const haloMat = kit.track(new THREE.MeshBasicMaterial({ color: new THREE.Color(KUROSAWA_LOOK.neon.color).multiplyScalar(KUROSAWA_LOOK.neon.halo), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
-  haloMat.name = 'kurosawa_tube_halo';
-  haloMat.userData['noOccluderDither'] = true;
-  practicals.push({ material: panelMat, emissiveBase: KUROSAWA_LOOK.neon.panel, minOn: 1 });
+  // Each letter has its own neon materials and practicals: 黒 goes dark when it falls, 沢 stays lit.
+  const neonOf = (): { panelMat: THREE.MeshStandardMaterial; tubeMat: THREE.MeshStandardMaterial; haloMat: THREE.MeshBasicMaterial; panel: Practical; tube: Practical } => {
+    const panelMat = kit.surface({ texture: 'tex_neon_panel_red_tube', wet: false, tint: 0x8a7a78 });
+    panelMat.userData['tileMeters'] = SIGN.h;
+    // Rough paint: at the table's gloss the neon's point lights sit on the panels as two hot spots.
+    panelMat.roughness = 0.82;
+    panelMat.metalness = 0.05;
+    panelMat.emissive = new THREE.Color(0xffffff);
+    panelMat.emissiveMap = panelMat.map;
+    panelMat.emissiveIntensity = KUROSAWA_LOOK.neon.panel;
+    // The glass: a hot core inside a red halo, so a tube close to the camera has a round edge instead of one flat colour.
+    const tubeMat = kit.track(new THREE.MeshStandardMaterial({ color: 0x401010, emissive: KUROSAWA_LOOK.neon.core, emissiveIntensity: KUROSAWA_LOOK.neon.tube, roughness: 0.3 }));
+    const haloMat = kit.track(new THREE.MeshBasicMaterial({ color: new THREE.Color(KUROSAWA_LOOK.neon.color).multiplyScalar(KUROSAWA_LOOK.neon.halo), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+    haloMat.name = 'kurosawa_tube_halo';
+    haloMat.userData['noOccluderDither'] = true;
+    const tube: Practical = { material: tubeMat, emissiveBase: KUROSAWA_LOOK.neon.tube, minOn: 1 };
+    const panel: Practical = { material: panelMat, emissiveBase: KUROSAWA_LOOK.neon.panel, minOn: 1 };
+    practicals.push(tube, panel);
+    return { panelMat, tubeMat, haloMat, panel, tube };
+  };
+  const kuroNeon = neonOf();
+  const sawaNeon = neonOf();
   const skyPane = kit.track(new THREE.MeshStandardMaterial({ color: 0x2a2620, emissive: SKYLIGHT_GLOW.color, emissiveIntensity: SKYLIGHT_GLOW.intensity, roughness: 0.25, metalness: 0.1 }));
   const beaconMat = kit.track(new THREE.MeshStandardMaterial({ color: 0x401010, emissive: 0xff2010, emissiveIntensity: 5, roughness: 0.4 }));
   const lampMat = kit.track(new THREE.MeshStandardMaterial({ color: 0xe8e0d0, emissive: 0xffd8a8, emissiveIntensity: 3, roughness: 0.3 }));
@@ -458,29 +473,46 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     for (const b of BOLTS) {
       const h = BOLT.plate / 2;
       pbox('paint', 0x6a6e70, [b.x - h, K.top, b.z - h], [b.x + h, K.top + BOLT.proud, b.z + h]);
-      pb.cyl('metal', 0x8a8478, 0.03, 0.034, 0.03, { at: [b.x, K.top + BOLT.proud + 0.015, b.z] }, 6);
+      // The stud under the head (`BoltHeads` draws the head, which comes off): bright where the teeth reach it.
+      pb.cyl('metal', 0xa8a498, 0.015, 0.016, 0.012, { at: [b.x, K.top + BOLT.proud + 0.006, b.z] }, 6);
       col([b.x - h, K.top, b.z - h], [b.x + h, K.top + BOLT.proud, b.z + h], b.id, 'metal');
     }
   }
+
+  const mastUp = new PartBuilder();
+  const guysUp = new PartBuilder();
+  let mastBeacon: THREE.Mesh | null = null;
 
   // ---- The antenna: a banded steel mast on a pad, the collar deck, three guy wires, whips and a beacon up in the rain.
   {
     const M = MAST;
     pb.cyl('concrete', C.coping, 0.24, 0.28, 0.1, { at: [M.x, 0.05, M.z] }, 14);
-    pcyl('paint', C.steel, [M.x, 0.05, M.z], [M.x, 2.2, M.z], M.r, 12);
+    pcyl('paint', C.steel, [M.x, 0.05, M.z], [M.x, MAST_BEND.from, M.z], M.r, 12);
+    pb.torus('metal', 0x8a9298, M.r + 0.012, 0.012, { at: [M.x, 1.74, M.z], rot: [HALF_PI, 0, 0] }, 5, 14);
+    // P6-029: over the collar the mast bends with each slam: one mesh of its own (`MastBendView`), in plain paint.
+    const up = (b: PartBuilder, color: number, a: V3, c: V3, r: number, seg = 5): void => {
+      const d = new THREE.Vector3(c[0] - a[0], c[1] - a[1], c[2] - a[2]);
+      const e = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize()));
+      b.cyl('paint', color, r, r, d.length(), { at: [(a[0] + c[0]) / 2, (a[1] + c[1]) / 2, (a[2] + c[2]) / 2], rot: [e.x, e.y, e.z] }, seg);
+    };
     for (let i = 0; i < 6; i++) {
-      const y0 = 2.2 + i * 0.86;
-      pcyl('paint', i % 2 ? C.white : C.red, [M.x, y0, M.z], [M.x, y0 + 0.86, M.z], M.r - i * 0.004, 12);
+      const y0 = MAST_BEND.from + i * 0.86;
+      up(mastUp, i % 2 ? C.white : C.red, [M.x, y0, M.z], [M.x, y0 + 0.86, M.z], M.r - i * 0.004, 12);
     }
-    for (const y of [1.74, 4.0]) pb.torus('metal', 0x8a9298, M.r + 0.012, 0.012, { at: [M.x, y, M.z], rot: [HALF_PI, 0, 0] }, 5, 14);
-    pcyl('metal', 0x8a9298, [M.x + 0.14, 5.0, M.z], [M.x + 0.14, 7.8, M.z], 0.008, 5);
-    pcyl('metal', 0x8a9298, [M.x - 0.12, 5.4, M.z + 0.08], [M.x - 0.12, 7.2, M.z + 0.08], 0.006, 5);
-    for (let i = 0; i < 4; i++) pcyl('metal', 0x7a8288, [M.x - 0.34, 5.8 + i * 0.3, M.z], [M.x + 0.34, 5.8 + i * 0.3, M.z], 0.006, 5);
+    mastUp.torus('paint', 0x8a9298, M.r + 0.012, 0.012, { at: [M.x, MAST_BEND.ring, M.z], rot: [HALF_PI, 0, 0] }, 5, 14);
+    up(mastUp, 0x8a9298, [M.x + 0.14, 5.0, M.z], [M.x + 0.14, 7.8, M.z], 0.008);
+    up(mastUp, 0x8a9298, [M.x - 0.12, 5.4, M.z + 0.08], [M.x - 0.12, 7.2, M.z + 0.08], 0.006);
+    for (let i = 0; i < 4; i++) up(mastUp, 0x7a8288, [M.x - 0.34, 5.8 + i * 0.3, M.z], [M.x + 0.34, 5.8 + i * 0.3, M.z], 0.006);
+    for (const foot of GUY_FEET) up(guysUp, 0x98a0a4, foot as V3, [M.x, MAST_BEND.ring, M.z], 0.006);
     {
       const g = new THREE.SphereGeometry(0.05, 10, 8);
-      const m = mesh(g, beaconMat, [M.x, M.top + 0.02, M.z]);
+      geosOwn.push(g);
+      const m = new THREE.Mesh(g, beaconMat);
+      m.position.set(M.x, M.top + 0.02, M.z);
       m.name = 'mast_beacon';
       m.userData['reflectCard'] = false;
+      root.add(m);
+      mastBeacon = m;
     }
     colliders.push({ shape: 'cylinder', pos: [M.x, M.top / 2, M.z], halfHeight: M.top / 2, radius: M.r, tag: 'mast', surface: 'metal' });
     const K = COLLAR;
@@ -501,7 +533,6 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     pcyl('metal', 0xa0a8ac, [t[0], t[1] - GUY.r, t[2]], [M.x, 1.74, M.z], GUY.r, 5);
     pcyl('metal', 0x8a9298, [f[0] + 0.03, B.top + 0.1, f[2] + 0.34], [f[0] + 0.05, B.top + 0.26, f[2] + 0.88], 0.016, 6);
     for (const foot of GUY_FEET) {
-      pcyl('metal', 0x98a0a4, foot as V3, [M.x, 4.0, M.z], 0.006, 5);
       pbox('metal', 0x8a9298, [foot[0] - 0.05, PARAPET.h, foot[2] - 0.05], [foot[0] + 0.05, PARAPET.h + 0.03, foot[2] + 0.05]);
     }
   }
@@ -510,25 +541,26 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
 
   // ---- The letters: each its panel, its edge frame, its glass, on a group of its own at the panel's foot (P6-029 tips 黒 about it).
   const letterGeos: THREE.BufferGeometry[] = [];
-  const letter = (id: GlyphId, z0: number): THREE.Group => {
+  const uprightKuro: ColliderDesc[] = [];
+  const letter = (id: GlyphId, z0: number, neon: typeof kuroNeon): { group: THREE.Group; glass: THREE.Mesh; halo: THREE.Mesh } => {
     const g = new THREE.Group();
     g.name = `sign_${id}`;
     g.position.set(SIGN.x, SIGN.y0, z0);
     root.add(g);
     const size = SIGN.h;
-    const panelGeo = tiledBox(SIGN.t, size, size, tileForMaterial(panelMat));
-    const panel = new THREE.Mesh(panelGeo, panelMat);
+    const panelGeo = tiledBox(SIGN.t, size, size, tileForMaterial(neon.panelMat));
+    const panel = new THREE.Mesh(panelGeo, neon.panelMat);
     panel.position.set(SIGN.t / 2, size / 2, size / 2);
     panel.castShadow = shadowsOn;
     panel.receiveShadow = true;
     panel.name = `sign_${id}_panel`;
     g.add(panel);
     const tubes = buildGlyphTubes(id, { size, proud: 0.14, radius: 0.05 });
-    const glass = new THREE.Mesh(tubes, tubeMat);
+    const glass = new THREE.Mesh(tubes, neon.tubeMat);
     glass.name = `sign_${id}_tubes`;
     glass.userData['reflectCard'] = false;
     const haloGeo = buildGlyphTubes(id, { size, proud: 0.14, radius: 0.095 });
-    const halo = new THREE.Mesh(haloGeo, haloMat);
+    const halo = new THREE.Mesh(haloGeo, neon.haloMat);
     halo.name = `sign_${id}_halo`;
     halo.userData['reflectCard'] = false;
     halo.renderOrder = 3;
@@ -548,15 +580,18 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
       m.name = `sign_${id}_${mat}`;
       g.add(m);
     }
-    colliders.push(boxFromBounds([SIGN.x, SIGN.y0, z0], [SIGN.x + SIGN.t, SIGN.y0 + size, z0 + size], { tag: `sign_${id}`, surface: 'metal' }));
-    return g;
+    const upright = boxFromBounds([SIGN.x, SIGN.y0, z0], [SIGN.x + SIGN.t, SIGN.y0 + size, z0 + size], { tag: `sign_${id}`, surface: 'metal' });
+    colliders.push(upright);
+    if (id === 'kuro') uprightKuro.push(upright);
+    return { group: g, glass, halo };
   };
-  const kuro = letter('kuro', SIGN.kuro.z0);
-  const sawa = letter('sawa', SIGN.sawa.z0);
+  const kuro = letter('kuro', SIGN.kuro.z0, kuroNeon);
+  const sawa = letter('sawa', SIGN.sawa.z0, sawaNeon);
 
   // ---- The lights.
   const stormLights: Array<{ light: THREE.PointLight | THREE.SpotLight; gain: number; practical?: boolean }> = [];
   const reflectionCards: ReflectionCardSpec[] = [];
+  let kuroLight: { light: THREE.PointLight; practical: Practical } | null = null;
   for (const l of NEON_LIGHTS) {
     const p = new THREE.PointLight(KUROSAWA_LOOK.neon.color, l.cd, l.dist, 1.25);
     p.name = l.id;
@@ -564,6 +599,11 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     root.add(p);
     const practical: Practical = { light: p, lightBase: l.cd, minOn: 1 };
     practicals.push(practical);
+    // 黒's light dies with the letter (P6-029): live only, so its bounce is not left on the roof.
+    if (l.id === 'neon_kuro') {
+      p.userData['bakeSkip'] = true;
+      kuroLight = { light: p, practical };
+    }
     stormLights.push({ light: p, gain: KUROSAWA_LOOK.flash.neon, practical: true });
     if (rainy) reflectionCards.push({ center: [SIGN.x - 0.05, SIGN.y0 + 1.8, l.at[2]], half: [0.02, 1.7, 1.9], color: KUROSAWA_LOOK.neon.color, intensity: 2.2, facing: [-1, 0, 0], practical });
   }
@@ -686,7 +726,7 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     const group = groupOf.get(mat) ?? 'props';
     m.userData['bakeBudget'] = { group, max: KUROSAWA_BAKE_BUDGET[group] };
     m.name = `kurosawa_static_${group}_${nStatic++}`;
-    if (mat === lampMat || mat === skyPane || mat === beaconMat) m.userData['reflectCard'] = false;
+    if (mat === lampMat || mat === skyPane) m.userData['reflectCard'] = false;
   }
   const partGeos: THREE.BufferGeometry[] = [];
   for (const [mat, geo] of pb.build()) {
@@ -714,6 +754,154 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   if (rain && !stormy) rain.pin(0);
   const stormSky = stormy ? new StormSky(root, KUROSAWA_LOOK.flash.dome) : null;
   const camPos = new THREE.Vector3();
+
+  // ---- The hazards of Shiro's fight (P6-029): the state in `hazards.ts`, drawn by `hazardView.ts`, joined to the physics here.
+  const lane = new LaneMark(root);
+  const boltHeads = new BoltHeads(root, propKit);
+  const mastView = new MastBendView(root, propKit, mastUp, guysUp, mastBeacon);
+  disposers.push(() => lane.dispose(), () => boltHeads.dispose(), () => mastView.dispose());
+  const kl = kuroLight as { light: THREE.PointLight; practical: Practical } | null;
+  if (!kl) throw new Error('kurosawa_hq: no neon_kuro light');
+  const kuroParts: LetterParts = {
+    group: kuro.group,
+    glass: kuro.glass,
+    halo: kuro.halo,
+    tubeMat: kuroNeon.tubeMat,
+    haloMat: kuroNeon.haloMat,
+    panelMat: kuroNeon.panelMat,
+    tube: kuroNeon.tube,
+    panel: kuroNeon.panel,
+    lightP: kl.practical,
+    light: kl.light,
+    setLightBase: (cd) => {
+      if (rain) rain.setBase(kl.light, cd);
+      else kl.light.intensity = cd;
+    },
+  };
+  const letterView = new LetterView(kuroParts);
+  /** The letter's collider at `angle`. `thick`: how far it stands off the west face (the lens's box takes the tubes in). */
+  const letterBox = (angle: number, tag: string, thick: number, group?: 'lens'): ColliderDesc => {
+    const size = SIGN.h + LETTER_FALL.edge * 2;
+    const cx = (SIGN.t - thick) / 2;
+    const cy = SIGN.h / 2;
+    const c = Math.cos(angle);
+    const sn = Math.sin(angle);
+    return {
+      shape: 'box',
+      pos: [SIGN.x + cx * c - cy * sn, SIGN.y0 + cx * sn + cy * c, (SIGN.kuro.z0 + SIGN.kuro.z1) / 2],
+      half: [(SIGN.t + thick) / 2, size / 2, size / 2],
+      rot: [0, 0, Math.sin(angle / 2), Math.cos(angle / 2)],
+      tag,
+      surface: 'metal',
+      ...(group ? { group } : {}),
+    };
+  };
+  let lensCam: THREE.Camera | null = null;
+  const LENS = 'sign_kuro_lens';
+  const DOWN = 'sign_kuro_down';
+  let upright = true;
+  const applyLetter = (state: LetterState, angle: number): void => {
+    if (!physApi) return;
+    if (state === 'up') {
+      physApi.removeStatics(LENS);
+      physApi.removeStatics(DOWN);
+      if (!upright) physApi.addStatics(uprightKuro);
+      upright = true;
+    } else if (state === 'fall') {
+      if (upright) {
+        physApi.removeStatics('sign_kuro');
+        upright = false;
+        physApi.addStatics([letterBox(angle, LENS, 0.16, 'lens')]);
+      } else {
+        const b = letterBox(angle, LENS, 0.16) as { pos: Vec3Tuple; rot: [number, number, number, number] };
+        physApi.moveStatic?.(LENS, b.pos, b.rot);
+      }
+    } else if (state === 'down') {
+      physApi.removeStatics(LENS);
+      if (hazards.downHeld) return;
+      const b = letterBox(angle, DOWN, LETTER_FALL.back) as { pos: Vec3Tuple; rot: [number, number, number, number] };
+      if (!physApi.moveStatic?.(DOWN, b.pos, b.rot)) physApi.addStatics([b as ColliderDesc]);
+    }
+  };
+  const hazards = new RoofHazards({
+    emit: (type, pos, data) => physApi?.bus.emit('roof:hazard', { type, pos, data }),
+    sfx: (id, pos, gain) => physApi?.bus.emit('sfx:play', { id, pos: [...pos] as Vec3Tuple, ...(gain !== undefined ? { gain } : {}) }),
+    noise: (radius, pos, source) => physApi?.bus.emit('noise:emit', { kind: 'knock', pos: [...pos] as Vec3Tuple, radius, surface: 'metal', source }),
+    knockOut: () => physApi?.bus.emit('player:damage', { n: 99, source: 'neon_letter' }),
+    letter: applyLetter,
+    setGnaw: (id, k) => {
+      physApi?.gnawAmount?.(id, k);
+      const i = BOLTS.findIndex((b) => b.id === id);
+      if (i >= 0) boltHeads.set(i, Math.min(2, gnawStage(k)), k >= 1, true);
+    },
+    shiro: () => physApi?.shiro?.()?.feet ?? null,
+    slide: (edge) => physApi?.shiro?.()?.slip(edge),
+  });
+  const gnawables: Gnawable[] = BOLT_SPOTS.map((b, i) => ({
+    id: b.id,
+    kind: 'wire',
+    prompt: 'Bite through the bolt',
+    pos: b.bite,
+    time: ROOF_HAZ.bolt.time,
+    reach: ROOF_HAZ.bolt.reach,
+    onStage: (stage) => boltHeads.set(i, stage, false),
+    onDone: () => {
+      boltHeads.set(i, 2, true);
+      hazards.boltCut(b.id);
+    },
+    enabled: () => hazards.boltOpen(b.id),
+  }));
+  /** A staged pounce at `to`: into steel when its path ends in some. */
+  const stagePounce = (to: Vec3Tuple, gust: boolean): Record<string, unknown> => {
+    const s = physApi?.shiro?.();
+    if (!s) return { error: 'no shiro_boss: region(shiroBoss, {op: spawn})' };
+    const post = slamTarget(s.feet, to);
+    const started = s.pounce(to, { gust, ...(post ? { into: post } : {}) });
+    return { started, post: post?.id ?? null };
+  };
+
+  /**
+   * P6-029 debug `region('kurosawa', {op, ...})`, staging only. No op: the hazards' state, the view's and the colliders'. `bolts {k: [a, b, c]}` the bolts as
+   * if gnawed (1 cuts; the third cut starts the creak), `fall` the creak now, `slam {to, gust}` Shiro's pounce at `to`, into steel when its path ends in some;
+   * `slam {post, from}` the slam itself with no Shiro; `reset {keep}` a restart.
+   */
+  const hazardCommand = (a: Record<string, unknown>): unknown => {
+    const vec = (v: unknown): Vec3Tuple | null => (Array.isArray(v) && v.length >= 3 ? [Number(v[0]), Number(v[1]), Number(v[2])] : null);
+    const read = (): Record<string, unknown> => ({
+      ...hazards.info(),
+      view: { lane: lane.shown, level: Math.round(letterView.level * 1000) / 1000, heads: BOLTS.map((_, i) => boltHeads.headAt(i)), rotZ: Math.round(kuro.group.rotation.z * 1000) / 1000 },
+      colliders: { upright, lens: upright ? false : hazards.letter === 'fall', down: hazards.letter === 'down' && !hazards.downHeld },
+    });
+    switch (a['op']) {
+      case 'bolts':
+        hazards.stageBolts(Array.isArray(a['k']) ? (a['k'] as number[]) : [1, 1, 1]);
+        break;
+      case 'fall':
+        hazards.stageFall();
+        break;
+      case 'slam': {
+        const to = vec(a['to']);
+        if (to) return { ...stagePounce(to, a['gust'] === true), ...read() };
+        const from = vec(a['from']) ?? ARENA_SPOTS.tank;
+        return { post: hazards.slam(typeof a['post'] === 'string' ? a['post'] : null, from)?.id ?? null, ...read() };
+      }
+      case 'reset':
+        hazards.restart({ keep: a['keep'] === true });
+        break;
+      case 'views': {
+        // The hazards' own meshes off, for a draw call count of what they add.
+        const on = a['on'] !== false;
+        boltHeads.mesh.visible = on;
+        mastView.mesh.visible = on;
+        break;
+      }
+      case 'lensGap':
+        return { ...letterGap(lensCam ? [lensCam.position.x, lensCam.position.y, lensCam.position.z] : [0, 0, 0], hazards.angle(), hazards.letter !== 'down'), angle: Math.round(hazards.angle() * 1000) / 1000 };
+      default:
+        break;
+    }
+    return read();
+  };
 
   const anchors: BuiltRegion['anchors'] = {};
   for (const [name, a] of Object.entries(KUROSAWA_ANCHORS)) anchors[name] = { pos: new THREE.Vector3(...a.pos), yaw: a.yaw, ...(a.pitch !== undefined ? { pitch: a.pitch } : {}) };
@@ -759,15 +947,40 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     env: 'interior',
     reverb: 'kitchen',
     ratNav: { min: [ARENA_BOUNDS.x0, ARENA_BOUNDS.z0], max: [ARENA_BOUNDS.x1, ARENA_BOUNDS.z1] },
+    gnawables,
     onPhysics: (a) => {
       physApi = a;
+      a.warm?.([lane.mesh]);
+      a.bus.on('gnaw:progress', (e) => {
+        if (BOLTS.some((b) => b.id === e.id)) hazards.boltGnaw(e.id, e.progress);
+      });
+      // A slam into steel, whoever started it (the brain's pounce into a post, or staging).
+      a.bus.on('shiro:boss', (e) => {
+        if (e.type === 'slam') hazards.slam(typeof e.data['post'] === 'string' ? e.data['post'] : null, e.pos);
+      });
+      // A phase restart asks (`roof:restart`); a mission's own start or restart clears the roof.
+      a.bus.on('roof:restart', (e) => hazards.restart({ keep: e.keep }));
+      a.bus.on('mission:event', (e) => {
+        if ((e.type === 'start' || e.type === 'restart') && (hazards.letter !== 'up' || hazards.cut > 0 || hazards.bends > 0)) hazards.restart();
+      });
     },
-    update: (t, _dt, _look, camera) => {
+    stepActors: (dt, _humans, rat) => {
+      hazards.step(dt, rat);
+    },
+    update: (t, dt, _look, camera) => {
       const cam = camera ? camPos.copy(camera.position) : null;
-      rain?.update(t, cam, !stormy || (lightMotionCalm.force ?? lightMotionCalm.on), atmosphereClock.hold ?? t);
+      const calm = !stormy || (lightMotionCalm.force ?? lightMotionCalm.on);
+      if (camera) lensCam = camera;
+      rain?.update(t, cam, calm, atmosphereClock.hold ?? t);
       stormSky?.update(cam, rain?.flashLevel ?? 0);
+      letterView.update(hazards.letter, hazards.angle(), t, lightMotionCalm.force ?? lightMotionCalm.on);
+      lane.update(dt, hazards.letter === 'creak' || hazards.letter === 'fall', t, lightMotionCalm.force ?? lightMotionCalm.on);
+      boltHeads.update(dt);
+      const top = hazards.mastTop();
+      mastView.set(top[0], top[1]);
     },
     debugCommand: (cmd, args) => {
+      if (cmd === 'kurosawa') return hazardCommand((args ?? {}) as Record<string, unknown>);
       if (cmd === 'kurosawaSmall') return smalls.map((p) => [p.id, p.pos[0], p.pos[1], p.pos[2]]);
       if (cmd === 'kurosawaInfo') {
         return {
@@ -778,7 +991,7 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
           bounds: ARENA_BOUNDS,
           spots: ARENA_SPOTS,
           lines: OPEN_LINES.map(([a, b]) => ({ a, b, open: openLine(ARENA_SPOTS[a], ARENA_SPOTS[b]) })),
-          letters: [kuro.name, sawa.name],
+          letters: [kuro.group.name, sawa.group.name],
         };
       }
       if (cmd === 'storm') {

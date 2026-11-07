@@ -1732,7 +1732,7 @@ export class PlayerSystem {
    * model). Hazards (gas, heat) are not dodged. Emits `player:dodged`. True when the damage is dodged.
    */
   dodges(source: string): boolean {
-    if (source === 'gas' || source === 'heat' || !invulnerable(this.combat)) return false;
+    if (source === 'gas' || source === 'heat' || source === 'neon_letter' || !invulnerable(this.combat)) return false;
     this.ctx?.bus.emit('player:dodged', { source, pos: this.pos3() });
     return true;
   }
@@ -5427,6 +5427,15 @@ export class PlayerSystem {
   gnawInfo(): { mouth: Vec3Tuple; clips: string[]; set: string | null; clip: string | null; drawn: number; beat: number | null } {
     const m = this.model.socketWorld('mouth', new THREE.Vector3());
     return { mouth: [m.x, m.y, m.z], clips: this.animator.clips.info().map((l) => l.name), set: this.chew?.set.id ?? null, clip: this.chew?.clip ?? null, drawn: this.wheelDrawn, beat: this.gnawBeat?.left ?? null };
+  }
+
+  /** P6-029: sets a gnawable's progress (0 to 1, 1 is done): a restart gives back or takes away what the teeth did. */
+  setGnawAmount(id: string, k: number): void {
+    const p = this.gnawProgress.get(id) ?? newGnaw();
+    p.amount = Math.max(0, Math.min(1, k));
+    p.done = p.amount >= 1;
+    p.stage = p.done ? 3 : gnawStage(p.amount);
+    this.gnawProgress.set(id, p);
   }
 
   /** Gnaw progress per gnawable id (0 to 1), for debug and the HUD. */
