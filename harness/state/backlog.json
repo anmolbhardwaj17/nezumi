@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-07T10:52:17.549Z",
+  "updated": "2026-11-07T10:52:38.192Z",
   "phases": [
     {
       "id": "P0",
@@ -17921,13 +17921,13 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 1,
+      "status": "doing",
+      "attempts": 2,
       "notes": [
         "attempt 1 failed: Verifier FAIL on 944cdb54. Push works on open roof (closest 0.207 m), strip text ok, Gonzo unchanged, replay matches. But the rim guard fails at corners: at the east gap ends z 0.9 and z 3.5, where the gap meets the parapet stub, Shiro's push shoves Haru past x 20 and he falls about 9.6 m to a knock out, with no input. Elsewhere he ends on the drip lip 1 to 3 cm past x 20. Likely floorFor in regionRuntime.ts: down ray from feet y + 0.03 ahead of the step reads the stub as floor (hypothesis, untested). Fix: test the rat's final position from above the parapet top with a longer ray, sample the endpoint and body width, scale or drop the edge component, keep the tangent. Add shiro_push cases for both gap ends, head on and diagonal: y at least -0.05, x at most 20, no knock out. SE corner pins him inside the body but he can leave: documented, acceptable. Repro scripts in the session scratchpad: trace.js, sweep.js, corner.js."
       ],
       "created": "2026-11-07T06:05:04.522Z",
-      "started": "2026-11-07T07:12:06.919Z"
+      "started": "2026-11-07T10:52:38.191Z"
     }
   ]
 }
