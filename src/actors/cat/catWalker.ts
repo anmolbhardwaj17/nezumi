@@ -3,7 +3,7 @@ import type { Vec3Tuple } from '../../core/events';
 import type { KinematicBody, PhysicsWorld } from '../../physics/world';
 import { SkinnedOccluder, type ActorOccluder } from '../../render/actorOccluders';
 import type { CatNav, CatPath } from '../../world/nav/catNav';
-import { catBodyPlan, CatGaitClock, copyPlan, emptyPaws, emptyPlan, gaitRig, lerpPlan, pinPlan, solvePlan, type CatBodyInput, type CatGaitRig, type CatPawStates, type LegId } from './catGait';
+import { catBodyPlan, CatGaitClock, copyPlan, emptyPaws, emptyPlan, gaitRig, lerpPlan, pinPlan, solvePlan, type CatBodyInput, type CatBodyPlan, type CatGaitRig, type CatPawStates, type LegId } from './catGait';
 import type { CatLook } from './catLook';
 import { CatModel } from './catModel';
 import { CAT_SPEED, CatMover, type CatGaitWant, type CatHopDrive, type CatMoverState } from './catMover';
@@ -21,6 +21,9 @@ export interface CatWalkerSpawn {
   at: Vec3Tuple;
   yaw: number;
   seed?: number;
+  /** P6-028: the wet coat (`CatModelOptions.wet`), and no shadow cast. */
+  wet?: boolean;
+  shadow?: boolean;
 }
 
 export interface CatWalkerInfo {
@@ -94,13 +97,19 @@ export class CatWalker {
   pin: { leg: LegId; at: Vec3Tuple } | null = null;
   private pinK = 0;
   private pinLast: { leg: LegId; at: Vec3Tuple } | null = null;
+  /**
+   * P6-028: an owner's pose over the gait (the boss clips, `ShiroBossActor`): `planHook` may replace the plan before the pin and the mode blend,
+   * `poseHook` adjusts the solved pose. Null on every other cat.
+   */
+  planHook: ((plan: CatBodyPlan, dt: number) => void) | null = null;
+  poseHook: ((pose: CatPose) => void) | null = null;
 
   constructor(
     readonly spec: CatWalkerSpawn,
     private readonly nav: () => CatNav | null,
     physics: PhysicsWorld | null,
   ) {
-    this.model = new CatModel({ look: spec.look });
+    this.model = new CatModel({ look: spec.look, ...(spec.wet ? { wet: true } : {}), ...(spec.shadow === false ? { shadow: false } : {}) });
     this.G = gaitRig(this.model.look.rig);
     this.mover = new CatMover(spec.at, spec.yaw);
     this.object.name = `cat:${spec.id}`;
@@ -269,6 +278,7 @@ export class CatWalker {
       flick: this.flick,
     };
     catBodyPlan(this.G, inp, this.target);
+    this.planHook?.(this.target, dt);
     if (this.pinK > 0 && this.pinLast) {
       const k = this.pinK * this.pinK * (3 - 2 * this.pinK);
       pinPlan(this.target, this.pinLast.leg, this.toCat(this.pinLast.at), k);
@@ -290,6 +300,12 @@ export class CatWalker {
     }
     this.lastMode = s.mode;
     solvePlan(this.G, this.drawn, this.pose, this.paws);
+    this.poseHook?.(this.pose);
+  }
+
+  /** P6-028: poses it again now, with no time passing (an owner's hook changed). */
+  repose(): void {
+    this.computePose(0, true);
   }
 
   /**

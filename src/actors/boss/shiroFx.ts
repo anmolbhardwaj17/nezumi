@@ -1,0 +1,159 @@
+import * as THREE from 'three';
+import type { Vec3Tuple } from '../../core/events';
+
+/**
+ * P6-028 Shiro's world effects, drawn from his state (no sim here), 3 draw calls at most:
+ * - the landing ring: one flat mesh on the floor at the pounce's landing, a red rim with a soft fill that tightens over the tell;
+ * - water: one Points cloud, the spray of the wet dog shake, or the burst off the steel in a slam;
+ * - the bell he leaves: brass, its ring and the twist of paper, one mesh with vertex colours, on the floor where it fell.
+ *
+ * All are hidden until used. `parts` lists every mesh for a program warm up (`renderer.compile` skips a hidden group).
+ */
+export const SHIRO_FX_LOOK = { red: 0xe2382b, lift: 0.006, drops: 40, drop: 0.009, water: 0xdbe6ee } as const;
+
+/** The ring's texture (64 x 64, alpha only): a soft fill rising to a hard rim. */
+function ringTexture(): THREE.DataTexture {
+  const n = 64;
+  const data = new Uint8Array(n * n * 4);
+  for (let y = 0; y < n; y++) {
+    for (let x = 0; x < n; x++) {
+      const r = Math.hypot(x - (n - 1) / 2, y - (n - 1) / 2) / (n / 2);
+      const rim = r > 0.86 && r < 0.97 ? 1 : 0;
+      const a = r >= 1 ? 0 : Math.max(rim, 0.3 * Math.min(1, r / 0.9));
+      const i = (y * n + x) * 4;
+      data[i] = data[i + 1] = data[i + 2] = 255;
+      data[i + 3] = Math.round(255 * a);
+    }
+  }
+  const t = new THREE.DataTexture(data, n, n, THREE.RGBAFormat);
+  t.magFilter = THREE.LinearFilter;
+  t.minFilter = THREE.LinearFilter;
+  t.needsUpdate = true;
+  return t;
+}
+
+/** The bell lying on its side (radius `r`): the brass, its slot and the paper, the ring it hung by. */
+function bellGeometry(r: number): THREE.BufferGeometry {
+  const brass = new THREE.Color(0xb88a3a);
+  const paper = new THREE.Color(0xd9d3c0);
+  const body = new THREE.SphereGeometry(r, 12, 9);
+  const pos = body.getAttribute('position') as THREE.BufferAttribute;
+  const col = new Float32Array(pos.count * 3);
+  for (let i = 0; i < pos.count; i++) {
+    const down = pos.getY(i) < -r * 0.55;
+    const c = down ? paper : brass;
+    col.set([c.r, c.g, c.b], i * 3);
+  }
+  body.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  body.rotateZ(1.3);
+  body.translate(0, r, 0);
+  return body;
+}
+
+export class ShiroFx {
+  readonly root = new THREE.Group();
+  readonly parts: readonly THREE.Object3D[];
+  private readonly ring: THREE.Mesh;
+  private readonly ringMat: THREE.MeshBasicMaterial;
+  private readonly spray: THREE.Points;
+  private readonly sprayGeo: THREE.BufferGeometry;
+  private readonly sprayMat: THREE.PointsMaterial;
+  private readonly bell: THREE.Mesh;
+  private readonly bellGeo: THREE.BufferGeometry;
+  private readonly bellMat: THREE.MeshStandardMaterial;
+  private readonly tex: THREE.DataTexture;
+  private readonly ringGeo: THREE.BufferGeometry;
+  /** What is drawn now (debug, the frame checks). */
+  readonly shown = { ring: 0, spray: 0, bell: false };
+
+  constructor(scene: THREE.Object3D, bellR: number) {
+    this.root.name = 'shiro_fx';
+    this.tex = ringTexture();
+    this.ringGeo = new THREE.PlaneGeometry(2, 2);
+    this.ringMat = new THREE.MeshBasicMaterial({ color: SHIRO_FX_LOOK.red, map: this.tex, transparent: true, opacity: 0, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    this.ring = new THREE.Mesh(this.ringGeo, this.ringMat);
+    this.ring.rotation.x = -Math.PI / 2;
+    this.ring.renderOrder = 3;
+    this.ring.frustumCulled = false;
+    this.ring.userData['noOcclude'] = true;
+    this.ring.visible = false;
+    this.sprayGeo = new THREE.BufferGeometry();
+    this.sprayGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(SHIRO_FX_LOOK.drops * 3), 3));
+    this.sprayMat = new THREE.PointsMaterial({ color: SHIRO_FX_LOOK.water, size: SHIRO_FX_LOOK.drop, transparent: true, opacity: 0, depthWrite: false, toneMapped: false });
+    this.spray = new THREE.Points(this.sprayGeo, this.sprayMat);
+    this.spray.frustumCulled = false;
+    this.spray.userData['noOcclude'] = true;
+    this.spray.visible = false;
+    // A little over life size: it has to read from the boss camera.
+    this.bellGeo = bellGeometry(bellR * 1.3);
+    this.bellMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.34, metalness: 0.75, emissive: 0xc08a30, emissiveIntensity: 0.3 });
+    this.bell = new THREE.Mesh(this.bellGeo, this.bellMat);
+    this.bell.castShadow = false;
+    this.bell.visible = false;
+    this.root.add(this.ring, this.spray, this.bell);
+    this.parts = [this.ring, this.spray, this.bell];
+    scene.add(this.root);
+  }
+
+  /** The landing ring at `at`, `r` m across the centre to the rim, strength `k` (0 hides it). */
+  setRing(at: Vec3Tuple | null, r: number, k: number): void {
+    const on = !!at && k > 0.001;
+    this.ring.visible = on;
+    this.shown.ring = on ? Number(r.toFixed(2)) : 0;
+    if (!on || !at) return;
+    this.ring.position.set(at[0], at[1] + SHIRO_FX_LOOK.lift, at[2]);
+    this.ring.scale.setScalar(r);
+    this.ringMat.opacity = 0.9 * k;
+  }
+
+  /** Water drops thrown out from `at` at `speed` m/s, `age` s ago (a repeatable burst per `seed`); null hides them. */
+  setSpray(at: Vec3Tuple | null, age: number, speed: number, seed: number, o: { yaw?: number; wide?: number } = {}): void {
+    const on = !!at && age >= 0 && age < 0.7;
+    this.spray.visible = on;
+    this.shown.spray = on ? SHIRO_FX_LOOK.drops : 0;
+    if (!on || !at) return;
+    const P = this.sprayGeo.getAttribute('position') as THREE.BufferAttribute;
+    const h = (i: number, k: number): number => {
+      const v = Math.sin((i + 1) * 12.9898 + k * 78.233 + seed * 37.719) * 43758.5453;
+      return v - Math.floor(v);
+    };
+    const wide = o.wide ?? Math.PI * 2;
+    const yaw = o.yaw ?? 0;
+    for (let i = 0; i < SHIRO_FX_LOOK.drops; i++) {
+      const a = yaw + (h(i, 1) - 0.5) * wide;
+      const v = speed * (0.45 + 0.75 * h(i, 2));
+      const up = 0.5 + 1.1 * h(i, 3);
+      const start = 0.14 * h(i, 4);
+      const t = Math.max(0, age - start * 0.4);
+      P.setXYZ(i, at[0] + Math.sin(a) * (start + v * t), Math.max(at[1] - 0.2, at[1] + (up + 0.2 * h(i, 5)) * t - 4.9 * t * t), at[2] + Math.cos(a) * (start + v * t));
+    }
+    P.needsUpdate = true;
+    this.sprayMat.opacity = 0.85 * (1 - age / 0.7);
+  }
+
+  /** The dropped bell at `at` (null hides it). */
+  setBell(at: Vec3Tuple | null, yaw = 0): void {
+    this.bell.visible = at !== null;
+    this.shown.bell = at !== null;
+    if (!at) return;
+    this.bell.position.set(at[0], at[1], at[2]);
+    this.bell.rotation.y = yaw;
+  }
+
+  hideAll(): void {
+    this.setRing(null, 0, 0);
+    this.setSpray(null, 0, 0, 0);
+    this.setBell(null);
+  }
+
+  dispose(): void {
+    this.root.removeFromParent();
+    this.ringGeo.dispose();
+    this.sprayGeo.dispose();
+    this.bellGeo.dispose();
+    this.ringMat.dispose();
+    this.sprayMat.dispose();
+    this.bellMat.dispose();
+    this.tex.dispose();
+  }
+}

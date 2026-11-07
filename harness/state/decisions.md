@@ -2416,3 +2416,14 @@ The crate to table hop fix stays: it removed fatal falls off the crate (3 in 96 
 - Decision: a sneak on the gallery and the catwalk stays a 2.1 m noise; route A's bar is 2.5 m, half of B's 4.2 m. Why: the catwalk has to be steel (the fight's clang) and route A ends on it. A is the hidden route by detections, 0 against 4.
 - Decision: a plain box city (`city.ts`) under the edge. Why: it stands in for the backdrop of P6-032, so the edge reads as high, at 2 draws and under 0.1 MB.
 
+
+## 2026-11-07 P6-028 Shiro the boss: wet fur, boss clips, the boss bar
+- Decision: Shiro the boss is a `CatWalker` under a `ShiroBossActor`, not a new body. The walker gained two hooks (`planHook`, `poseHook`), and the boss clips are keys on the cat's body plan, solved by the same IK. Why: the gaits, the crouch, the tell, the leap and the pin already exist. With the hooks null every other cat runs the same code path, so the M30 cat does not change.
+- Decision: the wet coat is a shader program of its own (`cat_fur_plain_wet_v1`) on the same mesh, no texture. A ridged noise in rest space thins the outline, darkens the creases and glosses the clump tops; the coat's own colour only gets a cool tint. Why: art call 4 asks for darker, clumped and sheen, and a darker coat reads grey. The darkness lives in the creases, so the white stays white.
+- Decision: his will is 3 segments of 3 ticks each on the boss bar's segment rules: a slam or a bolt takes a tick, the tail hold the last segment. The bar shows "Will" beside his name. Why: 3 slams and 3 bolts are the phases' own counts, and the player should see each one land.
+- Decision: a swipe that lands is a catch, so it pins like a pounce. Why: GAME.md says "A catch is a pin" right after both strikes, and one rule is easier to read. The brain task may change it.
+- Decision: Shiro is no fight target. Why: Haru's bites do not hurt him (the 2026-11-05 will decision). The tail bite that draws him in phase 1 belongs to the brain task.
+- Decision: he twists round as the claws let go, so he hangs by the tail facing out, belly and paws to the wall. Why: nose down facing in would put his back on the wall and nothing to scrabble with on the way up.
+- Decision: 白 is its own entry in the word list (shiro, white). Why: only list words may show, and 白猫 did not cover it.
+- Decision: pulled up to the lip he kicks off the wall, twists, catches the lip with his claws and hauls himself over, rather than being dragged over it by the tail. Why: a stiff body cannot bend round the lip, so a drag runs through the roof. The rat's line brings him to the top, and the last move stays a cat's.
+- Decision: the swipe tell rears him up on his haunches with the head ducked and the right paw over it. Why: at the boss camera's arm a paw raised from a standing body hid behind his big head from three sides. The rear also doubles his height, so the tell reads from any angle.

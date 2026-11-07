@@ -12,6 +12,8 @@ import { maxTicks } from './gonzoHealth';
 import { GONZO, GONZO_BRAIN, GONZO_MOVES, type GonzoMove } from './tuning';
 import { flatArena, type ArenaPose, type BossArena } from './bossArena';
 import { GONZO_GROUP, GonzoBrain } from './gonzoBrain';
+import { ShiroBossActor, type ShiroSpec } from './shiroActor';
+import { SHIRO_ACTS, SHIRO_BOSS, type ShiroAct } from './shiroTuning';
 import { FightGroup } from '../dobu/fightBrain';
 import type { RivalSpec } from '../dobu/rival';
 import type { BossFrameIn, BossSubject } from '../player/bossCam';
@@ -35,6 +37,9 @@ export interface CamRival {
 /** Gonzo's names on the boss bar (STORY.md cast: Gonzo, 権三; the Japanese only while the word list has it). */
 export const GONZO_NAME = { en: 'Gonzo', ja: '権三' } as const;
 
+/** P6-028: Shiro on the boss bar: 白 (shiro, white), and what the bar measures. */
+export const SHIRO_NAME = { en: 'Shiro', ja: '白', label: 'Will' } as const;
+
 /** P5-028: the region's rival rats as the boss brain uses them (the grunts of phase 2 share his token). */
 export interface BossRivals {
   group(id: string): FightGroup;
@@ -57,6 +62,10 @@ export interface BossHostEnv extends GonzoEnv {
   rivals?(): BossRivals | null;
   /** P5-028: Haru back at a phase start (placed, full pips, the knock out over). */
   resetHaru?(p: ArenaPose): void;
+  /** P6-028: Haru under Shiro's paw this step (true, every step of a pin) or let go (false, once). */
+  pinHaru?(on: boolean): void;
+  /** P6-028: a struggle button is down now. */
+  struggle?(): boolean;
 }
 
 /**
@@ -65,6 +74,8 @@ export interface BossHostEnv extends GonzoEnv {
  */
 export class BossHost {
   gonzo: GonzoActor | null = null;
+  /** P6-028: Shiro the boss (the roof's fight), one at a time. */
+  shiro: ShiroBossActor | null = null;
   /** P5-028: his brain while the boss fight runs (`startFight`). */
   brain: GonzoBrain | null = null;
   private removeTarget: (() => void) | null = null;
@@ -81,6 +92,29 @@ export class BossHost {
     this.env.warm([g.object, ...g.warmParts]);
     this.gonzo = g;
     return g;
+  }
+
+  /** P6-028: Shiro the boss in his wet coat. No fight target: Haru's bites do not hurt him. */
+  spawnShiro(spec: ShiroSpec): ShiroBossActor {
+    this.removeShiro();
+    const s = new ShiroBossActor(spec, this.env);
+    installOccluderDither(s.object);
+    void s.occluder;
+    this.env.warm([s.object, ...s.warmParts]);
+    this.shiro = s;
+    return s;
+  }
+
+  removeShiro(): void {
+    this.shiro?.dispose();
+    this.shiro = null;
+  }
+
+  /** P6-028: an ActorSpawn of kind `shiro_boss`; null when the anchor is missing. */
+  spawnShiroFrom(s: { id: string; at: string | { pos: Vec3Tuple; yaw: number }; fight?: boolean }): ShiroBossActor | null {
+    const at = typeof s.at === 'string' ? this.env.anchor(s.at) : s.at;
+    if (!at) return null;
+    return this.spawnShiro({ id: s.id, at: at.pos, yaw: at.yaw, ...(s.fight ? { fight: true } : {}) });
   }
 
   /** Resolves an ActorSpawn's place (an anchor name or a point and a yaw); null when the anchor is missing. */
@@ -226,14 +260,17 @@ export class BossHost {
     // P5-028: the brain picks before his body steps.
     this.brain?.step(dt);
     this.gonzo?.step(dt);
+    this.shiro?.step(dt);
   }
 
   sync(alpha: number, animDt: number): void {
     this.gonzo?.sync(alpha, animDt);
+    this.shiro?.sync(alpha);
   }
 
   occluders(out: ActorOccluder[]): void {
     if (this.gonzo) out.push(this.gonzo.occluder);
+    if (this.shiro) out.push(this.shiro.occluder);
   }
 
   /**
@@ -280,6 +317,11 @@ export class BossHost {
 
   /** The boss bar: only while his fight is on (beaten, the bar stays empty until the fight ends). */
   hud(): BossHud | null {
+    const s = this.shiro;
+    if (s?.fightOn) {
+      const w = s.will;
+      return { id: s.id, name: SHIRO_NAME.en, ja: isKnownWord(SHIRO_NAME.ja) ? SHIRO_NAME.ja : null, label: SHIRO_NAME.label, bars: w.bars, perBar: w.perBar, ticks: w.ticks, stunned: s.stunned(), feet: s.feet, yaw: s.heading, scale: SHIRO_BOSS.hudScale };
+    }
     const g = this.gonzo;
     if (!g || !g.fightOn) return null;
     const h = g.health;
@@ -401,7 +443,162 @@ export class BossHost {
     };
   }
 
+  /**
+   * P6-028 debug `region('shiroBoss', {op, ...})` (staging, never for the autopilot). No op (or `info`): his snapshot or null.
+   * `spawn {at | anchor, yaw, id, fight}`, `remove`, `pose {pose, at, yaw, to, edge, t, gust, ...}` a frame of a move: from `at`, `t` s of fixed
+   * steps, held (`thaw` lets go). Poses: every `SHIRO_ACTS`, and `hang_claws`, `hang_tail`, `pull_up` from the lip `edge`. `slam {into: {id, x, z, r}, at, yaw, t}`
+   * a pounce into steel (no `into`: the reel where he stands), `pin {}` the pin on Haru now, `will {ticks | segments}`, `fight {on}`, `pounce {to, gust}`,
+   * `swipe {yaw}`, `move {act, to}`, `probe {box, floor}`, `seek {sec}`.
+   */
+  shiroCommand(a: Record<string, unknown>): unknown {
+    const op = typeof a['op'] === 'string' ? a['op'] : 'info';
+    const vec = (v: unknown): Vec3Tuple | null => (Array.isArray(v) && v.length >= 3 ? [Number(v[0]), Number(v[1]), Number(v[2])] : null);
+    if (op === 'spawn') {
+      const anchor = typeof a['anchor'] === 'string' ? this.env.anchor(a['anchor']) : typeof a['at'] === 'string' ? this.env.anchor(a['at']) : null;
+      const at = vec(a['at']) ?? anchor?.pos ?? null;
+      if (!at) return { error: 'spawn needs at: [x, y, z] or an anchor' };
+      return this.spawnShiro({ id: typeof a['id'] === 'string' ? a['id'] : 'shiro_boss', at, yaw: typeof a['yaw'] === 'number' ? a['yaw'] : (anchor?.yaw ?? 0), ...(a['fight'] === true ? { fight: true } : {}) }).info();
+    }
+    if (op === 'remove') {
+      this.removeShiro();
+      return null;
+    }
+    const s = this.shiro;
+    if (!s) return op === 'info' ? null : { error: 'no shiro_boss' };
+    const postOf = (v: unknown): { id: string; x: number; z: number; r: number } | null => {
+      const p = v as { id?: unknown; x?: unknown; z?: unknown; r?: unknown } | null | undefined;
+      return p && typeof p.x === 'number' && typeof p.z === 'number' ? { id: typeof p.id === 'string' ? p.id : 'steel', x: p.x, z: p.z, r: typeof p.r === 'number' ? p.r : 0.07 } : null;
+    };
+    switch (op) {
+      case 'pose': {
+        const name = a['pose'];
+        if (typeof name !== 'string' || !(SHIRO_ACTS as readonly string[]).includes(name)) return { error: `pose must be one of ${SHIRO_ACTS.join(', ')}` };
+        const at = vec(a['at']) ?? s.feet;
+        const yaw = typeof a['yaw'] === 'number' ? a['yaw'] : s.heading;
+        const t = typeof a['t'] === 'number' ? a['t'] : 0;
+        const to = vec(a['to']) ?? at;
+        const edge = vec(a['edge']) ?? at;
+        s.stage(at, yaw, () => this.shiroBegin(s, name as ShiroAct, { to, edge, yaw, gust: a['gust'] === true, into: postOf(a['into']) }), t);
+        break;
+      }
+      case 'thaw':
+        s.thaw();
+        break;
+      case 'fxAll':
+        s.fxAll(a['on'] !== false);
+        break;
+      case 'slam': {
+        const post = postOf(a['into']);
+        if (post) {
+          const at = vec(a['at']) ?? s.feet;
+          const yaw = typeof a['yaw'] === 'number' ? a['yaw'] : s.heading;
+          const t = typeof a['t'] === 'number' ? a['t'] : 0;
+          s.stage(at, yaw, () => void s.pounce([post.x, at[1], post.z], { into: post }), t);
+          if (a['hold'] !== true) s.thaw();
+        } else s.slam();
+        break;
+      }
+      case 'pin':
+        s.thaw();
+        return { landed: s.pinNow(), info: s.info() };
+      case 'pounce': {
+        const to = vec(a['to']);
+        if (to) s.pounce(to, { gust: a['gust'] === true, ...(postOf(a['into']) ? { into: postOf(a['into']) as NonNullable<ReturnType<typeof postOf>> } : {}) });
+        break;
+      }
+      case 'swipe':
+        s.swipe(typeof a['yaw'] === 'number' ? a['yaw'] : undefined);
+        break;
+      case 'move': {
+        const name = a['act'];
+        if (typeof name !== 'string' || !(SHIRO_ACTS as readonly string[]).includes(name)) return { error: 'move needs act' };
+        s.thaw();
+        const at = s.feet;
+        this.shiroBegin(s, name as ShiroAct, { to: vec(a['to']) ?? at, edge: vec(a['edge']) ?? at, yaw: typeof a['yaw'] === 'number' ? a['yaw'] : s.heading, gust: a['gust'] === true, into: postOf(a['into']) });
+        break;
+      }
+      case 'will': {
+        const t = typeof a['ticks'] === 'number' ? a['ticks'] : typeof a['segments'] === 'number' ? a['segments'] * s.will.perBar : null;
+        if (t !== null) s.setWill(t);
+        break;
+      }
+      case 'fight':
+        s.fightOn = a['on'] !== false;
+        break;
+      case 'probe': {
+        const b = Array.isArray(a['box']) ? (a['box'] as number[]) : null;
+        return { ...s.probe(b && b.length === 4 ? [Number(b[0]), Number(b[1]), Number(b[2]), Number(b[3])] : null, typeof a['floor'] === 'number' ? a['floor'] : s.feet[1]), info: s.info() };
+      }
+      case 'seek': {
+        const sec = typeof a['sec'] === 'number' ? Math.max(0, Math.min(10, a['sec'])) : 0;
+        for (let t = 0; t < sec - 1e-9; t += 1 / 60) s.step(1 / 60);
+        break;
+      }
+      default:
+        break;
+    }
+    return s.info();
+  }
+
+  /** Starts an act by name (staging). */
+  private shiroBegin(s: ShiroBossActor, act: ShiroAct, o: { to: Vec3Tuple; edge: Vec3Tuple; yaw: number; gust: boolean; into: { id: string; x: number; z: number; r: number } | null }): void {
+    switch (act) {
+      case 'stalk':
+        s.goTo(o.to, 'stalk');
+        break;
+      case 'walk':
+        s.goTo(o.to, 'walk');
+        break;
+      case 'ambush':
+        s.ambush(o.yaw);
+        break;
+      case 'pounce':
+        s.pounce(o.to, { gust: o.gust, ...(o.into ? { into: o.into } : {}) });
+        break;
+      case 'swipe':
+        s.swipe(o.yaw);
+        break;
+      case 'slam':
+      case 'stun':
+        s.slam(null, o.yaw);
+        break;
+      case 'pin':
+        s.pinNow();
+        break;
+      case 'shake':
+        s.shake();
+        break;
+      case 'slip':
+        s.slip(o.edge);
+        break;
+      case 'hang_claws':
+        s.hangClaws(o.edge, o.yaw);
+        break;
+      case 'hang_tail':
+        s.hangClaws(o.edge, o.yaw);
+        s.step(1 / 60);
+        s.hangTail();
+        break;
+      case 'pull_up':
+        s.hangClaws(o.edge, o.yaw);
+        s.step(1 / 60);
+        s.hangTail();
+        for (let i = 0; i < 40; i++) s.step(1 / 60);
+        s.pullUp(o.edge);
+        break;
+      case 'sit':
+        s.sit(o.yaw);
+        break;
+      case 'walk_away':
+        s.walkAway(o.to);
+        break;
+      default:
+        s.idle(o.yaw);
+    }
+  }
+
   dispose(): void {
     this.removeGonzo();
+    this.removeShiro();
   }
 }

@@ -454,6 +454,11 @@ export interface GameEvents {
   'nav:changed': { why: string };
   /** P5-095: one of Gonzo's strikes knocks Haru back (`dir` x, z unit; `dist` m over `sec` s): the charge and the slam. */
   'gonzo:knock': { id: string; move: string; dir: [number, number]; dist: number; sec: number };
+  /**
+   * P6-028 Shiro the boss: `type` tell, leap, strike, land, slam, stunned, stun_end, pin, pin_miss, pin_end, struggle, slip, hang_claws, hang_tail,
+   * pull_up, pulled_up, walk_away, bell, gone, will. `data` by type (`ShiroBossActor`).
+   */
+  'shiro:boss': { id: string; type: string; pos: Vec3Tuple; data: Record<string, unknown> };
   /** P3-014: a rival says a bark: the CH2 line `CH2_bark_<archetype>_<state>` (dobu_grunt: alert, fight, hurt, lost, back_to_work). */
   'rival:bark': { id: string; archetype: string; state: string };
   /** P3-014: a rival cannot reach Haru: `why` too_big (only `gap`, a squeeze gap, leads to him) or no_path. */

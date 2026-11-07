@@ -100,6 +100,7 @@
     { "jp": "溝生まれ", "romaji": "dobu umare", "meaning": "gutter born", "use": "Chapter 1 title card" },
     { "jp": "提灯", "romaji": "chochin", "meaning": "paper lantern", "use": "Chapter 2 title card, lantern sign" },
     { "jp": "白猫", "romaji": "shironeko", "meaning": "white cat", "use": "Chapter 3 title card" },
+    { "jp": "白", "romaji": "shiro", "meaning": "white", "use": "Shiro's name on the boss bar" },
     { "jp": "水没区", "romaji": "suibotsu-ku", "meaning": "drowned quarter, flooded ward", "use": "Chapter 4 title card" },
     { "jp": "三十年前", "romaji": "sanjunen mae", "meaning": "thirty years ago", "use": "flashback card (M24, M28)" },
     { "jp": "権三", "romaji": "gonzo", "meaning": "Gonzo (a man's given name, Gonzou), the Dobu-kai boss", "use": "Gonzo's name on the boss bar" },

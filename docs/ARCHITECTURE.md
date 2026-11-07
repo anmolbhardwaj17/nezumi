@@ -1587,6 +1587,22 @@ GAME.md "Chapter 4 systems" (Boss: Gonzo, As built P5-025). Gonzo is a real acto
 | `src/actors/ai/spawn.ts`, `src/world/regionRuntime.ts`, `src/main.ts` | `GonzoSpawn` (`isGonzoSpawn`); the runtime's boss host (`ensureBoss`, `bossHud`, `gonzo`), Gonzo in `fightHud` (the strip and the lock, no pips), the HUD source `boss`. |
 | Tests and scenarios | `gonzoHealth.test.ts`, `gonzoActor.test.ts`, `bossBar.test.ts`; `gonzo_seq_charge`, `gonzo_seq_slam`, `gonzo_seq_roar`, `gonzo_seq_throw`, `gonzo_seq_stun`, `gonzo_bar`, `gonzo_perf`, `gonzo_hits` (script `gonzo_lab.js`, in combat_lab). |
 
+### Shiro the boss: wet coat, boss clips, the will bar (P6-028)
+
+GAME.md "Chapter 5 systems" (Boss: Shiro), art call 4. A `CatWalker` in a wet coat, owned by `BossHost`. No brain, no cat nav: the brain (P6-031) or staging starts the moves, and he walks straight lines on the roof until then. Haru's bites do not hurt him: he is no fight target. Numbers are in `SHIRO_BOSS`.
+
+| Path | What |
+|---|---|
+| `src/actors/boss/shiroTuning.ts` | `SHIRO_BOSS` (the bar, every tell, reaches, the pin, the slam's stun, the slip, the hangs, the pull up), `ShiroAct`, `SHIRO_ACTS`, `ShiroPhase`. |
+| `src/actors/boss/shiroWill.ts` | Pure. His will on the boss bar's segment rules (`gonzoHealth.ts`, no gates): 3 segments of 3 ticks. `pinLength`, `pinOver`: 1.5 s, or 0.8 s with a struggle press. |
+| `src/actors/boss/shiroClips.ts` | Pure. The clips the gaits do not have, as keys on the cat's body plan: `swipe_tell`, `swipe`, `slam` (the reel, on his side, up at 2.5 s), `pin`, `shake`, `slip`, `hang_claws`, `hang_tail`, `pull_up`. Legs go through the same IK as every cat pose. A leg key may be relative to its top joint (a free leg on a hung body). `arm`: the shoulder's swing after the solve. |
+| `src/actors/boss/shiroActor.ts` | `ShiroBossActor`: the acts, tells and strikes on a `CatWalker` (`planHook`, `poseHook`), the pounce (the ring, the leap, a catch, `into` steel is a slam), the swipe, the pin through the damage API (`pinHaru`, `struggle` on the env), the slam, the slip to the claws to the tail to the pull up, sit, walk away, the bell, `reset`, `tailTip`, `stage` (a held frame), `probe`, event `shiro:boss`. |
+| `src/actors/boss/shiroFx.ts` | `ShiroFx`: the landing ring (one flat mesh), water drops (one Points cloud), the bell left on the roof (one mesh). |
+| `src/actors/boss/bossHost.ts` | `spawnShiro`, `spawnShiroFrom` (`ActorSpawn` kind `shiro_boss`), `shiroCommand` (`region('shiroBoss', {op})`), the bar for him in `hud()`. |
+| `src/actors/cat/catModel.ts`, `catWalker.ts` | `CatModelOptions.wet`: a program of its own (`cat_fur_plain_wet_v1`, `WET_LOOK`), the same mesh, no texture; `setBellGone`. `CatWalkerSpawn.wet`, `shadow`, `planHook`, `poseHook`. Every other cat draws and moves exactly as before. |
+| `src/ui/hud/bossBar.ts` | `BossHud.label`: what the bar measures, beside the name. |
+| Tests and scenarios | `shiroActor.test.ts`, `shiroClips.test.ts`; `shiro_seq_pounce`, `_swipe`, `_slam`, `_pin`, `_slip_hang`, `_walk_away`, `shiro_bar`, `shiro_bar_phone`, `shiro_pin_hold`, `shiro_perf`, `shiro_wet_shots` (script `shiro_boss_lab.js`, on the Kurosawa roof). |
+
 ### Heist toolkit: the floor keypad, desk drawers, either-order steps, the entry choice (P5-015)
 
 GAME.md "Chapter 4 systems" (Heist toolkit). The keypad is 12 floor plates (3 by 4, 0.22 m, phone order with the 1 2 3 row by the door): a plate presses when Haru stands still on it for 0.2 s (walking across presses nothing), the code is the save's M26 evidence room code (`SaveData.codes.evidence_room`), a right digit chirps, a wrong one buzzes (3 m) and resets, three wrongs in a row (a right digit breaks the row) ring `heist:alarm`. A drawer opens 1 s after `interact` (0.5 m scrape, it slides 0.32 m and pushes a rat in front out with it) and lifts its item over the front while Haru is near. A mission marks an either-order pair with `anyOf`; an entry choice is one step with two markers.

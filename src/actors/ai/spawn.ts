@@ -175,11 +175,20 @@ export interface GonzoSpawn {
 }
 
 /** Anything a region or a mission spawns as an actor: a human (the default), a camera (guard system), a crow (crow system) or Gonzo (boss host). */
-export type ActorSpawn = HumanSpawn | CameraSpawn | CrowSpawn | GonzoSpawn;
+/** P6-028: Shiro the boss (the wet coat, the roof's fight), owned by `BossHost`. */
+export interface ShiroBossSpawn {
+  kind: 'shiro_boss';
+  id: string;
+  at: string | { pos: Vec3Tuple; yaw: number };
+  fight?: boolean;
+}
+
+export type ActorSpawn = HumanSpawn | CameraSpawn | CrowSpawn | GonzoSpawn | ShiroBossSpawn;
 
 export const isCameraSpawn = (s: ActorSpawn): s is CameraSpawn => s.kind === 'camera';
 export const isCrowSpawn = (s: ActorSpawn): s is CrowSpawn => s.kind === 'crow';
 export const isGonzoSpawn = (s: ActorSpawn): s is GonzoSpawn => s.kind === 'gonzo';
+export const isShiroBossSpawn = (s: ActorSpawn): s is ShiroBossSpawn => s.kind === 'shiro_boss';
 export const isHumanSpawn = (s: ActorSpawn): s is HumanSpawn => s.kind === undefined || s.kind === 'human';
 
 /** A camera spawn with its anchors turned into positions. */

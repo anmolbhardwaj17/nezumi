@@ -17,6 +17,8 @@ export interface BossHud {
   name: string;
   /** The Japanese name (a word list entry), or null. */
   ja: string | null;
+  /** P6-028: what the bar measures, shown beside the name (Shiro's will); none: health, not shown. */
+  label?: string;
   bars: number;
   perBar: number;
   ticks: number;
@@ -67,14 +69,16 @@ export function createBossBar(parent: HTMLElement): BossBarView {
   const head = el('div', 'hud-boss-head');
   const ja = el('span', 'hud-boss-ja');
   const name = el('span', 'hud-boss-name');
+  const sub = el('span', 'hud-boss-sub');
+  sub.hidden = true;
   const tag = el('span', 'hud-boss-tag', 'Stunned');
   tag.hidden = true;
-  head.append(ja, name, tag);
+  head.append(ja, name, sub, tag);
   const bar = el('div', 'hud-boss-bar');
   root.append(head, bar);
   parent.append(root);
   let segs: Array<{ box: HTMLElement; fill: HTMLElement; trail: HTMLElement; trailK: number; hold: number; last: number }> = [];
-  let shown: { id: string; ticks: number; segments: number[]; trail: number[]; box: [number, number, number, number]; away: boolean; under: boolean; name: string; ja: string | null; stunned: boolean } | null = null;
+  let shown: { id: string; ticks: number; segments: number[]; trail: number[]; box: [number, number, number, number]; away: boolean; under: boolean; name: string; ja: string | null; stunned: boolean; label: string | null } | null = null;
   let lastId = '';
 
   function build(n: number): void {
@@ -102,7 +106,9 @@ export function createBossBar(parent: HTMLElement): BossBarView {
       name.textContent = b.name;
       ja.textContent = b.ja ?? '';
       ja.hidden = !b.ja;
-      root.setAttribute('aria-label', `${b.name} health`);
+      sub.textContent = b.label ?? '';
+      sub.hidden = !b.label;
+      root.setAttribute('aria-label', `${b.name} ${(b.label ?? 'health').toLowerCase()}`);
       for (const s of segs) {
         s.trailK = 1;
         s.last = 1;
@@ -135,7 +141,7 @@ export function createBossBar(parent: HTMLElement): BossBarView {
     const rect: Rect = { x0: r.left, y0: r.top, x1: r.right, y1: r.bottom };
     const away = [f.ratRect, f.bossRect ?? null].some((q) => q !== null && ratOverlaps(q, [{ name: 'boss', rect }]).length > 0);
     root.classList.toggle('away', away);
-    shown = { id: b.id, ticks: b.ticks, segments: fills.map((x) => Number(x.toFixed(3))), trail: segs.map((s) => Number(s.trailK.toFixed(3))), box: [Math.round(rect.x0), Math.round(rect.y0), Math.round(rect.x1), Math.round(rect.y1)], away, under: box.under, name: b.name, ja: b.ja, stunned: b.stunned };
+    shown = { id: b.id, ticks: b.ticks, segments: fills.map((x) => Number(x.toFixed(3))), trail: segs.map((s) => Number(s.trailK.toFixed(3))), box: [Math.round(rect.x0), Math.round(rect.y0), Math.round(rect.x1), Math.round(rect.y1)], away, under: box.under, name: b.name, ja: b.ja, stunned: b.stunned, label: b.label ?? null };
   }
 
   return {

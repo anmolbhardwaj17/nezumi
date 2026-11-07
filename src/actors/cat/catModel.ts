@@ -76,7 +76,75 @@ export interface CatModelOptions {
   shadow?: boolean;
   /** P4-008: which cat (default the tabby alley cat). Shiro and the kitten stand on the standing rig. */
   look?: CatLook;
+  /**
+   * P6-028: the wet coat of a plain cat (art call 4, Shiro in the typhoon only): a program of its own (`WET_*` below), the same mesh and no
+   * texture. No other cat compiles it.
+   */
+  wet?: boolean;
 }
+
+/**
+ * P6-028 the wet coat, chunks of the plain fur's program: the fur lies flat on the body and gathers in points (a ridged noise along the coat,
+ * in rest space so it rides the body), so the outline thins and breaks into clumps, the creases between clumps go dark, the clump tops shine.
+ * A cool tint only: wet white stays white, the darkness is in the creases. `catBellGone` folds the bell, its ring and the paper away.
+ */
+const WET_CLUMP_GLSL = `
+  float wetHash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+  float wetNoise(vec3 x) {
+    vec3 i = floor(x); vec3 f = fract(x); f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(mix(wetHash(i), wetHash(i + vec3(1,0,0)), f.x), mix(wetHash(i + vec3(0,1,0)), wetHash(i + vec3(1,1,0)), f.x), f.y),
+               mix(mix(wetHash(i + vec3(0,0,1)), wetHash(i + vec3(1,0,1)), f.x), mix(wetHash(i + vec3(0,1,1)), wetHash(i + vec3(1,1,1)), f.x), f.y), f.z);
+  }
+  // 1 on a lock of wet fur, 0 in the crease between locks. The locks lie along the hair: down the body (z), down the legs (y). leg: 0..1.
+  float wetLocks(vec3 p, float seed) {
+    float a = 1.0 - abs(2.0 * wetNoise(vec3(p.x * 150.0 + seed, p.y * 150.0, p.z * 30.0)) - 1.0);
+    float b = 1.0 - abs(2.0 * wetNoise(vec3(p.x * 300.0, p.y * 300.0 + seed, p.z * 62.0)) - 1.0);
+    return a * 0.7 + b * 0.3;
+  }
+  float wetClump(vec3 p, float leg) {
+    return mix(wetLocks(p, 0.0), wetLocks(p.xzy, 5.0), leg);
+  }
+`;
+
+const WET_VERTEX = `
+          float wetFur = 1.0 - step(0.5, catSurf);
+          // Slicked down over the body, the locks' tips a little proud of it. Never on the head and the ears: the eyes sit in that surface.
+          float wetBody = clamp(catPart.x + catPart.y + catPart.z, 0.0, 1.0) * (1.0 - catPart.w);
+          transformed += normal * (wetClump(position, catPart.z) * 0.0052 - 0.0036) * wetFur * wetBody;
+          if (catBellGone > 0.5 && catSurf > 1.5) transformed = vec3(0.0, 0.2, 0.1);`;
+
+const WET_FRAG_COLOR = `
+          float wetH = wetClump(vCatP, vCatPart.z);
+          float wetNearK = 1.0 - smoothstep(0.7, 3.2, length(vViewPosition));
+          float wetCrease = 1.0 - smoothstep(0.32, 0.72, wetH);
+          diffuseColor.rgb *= mix(vec3(1.0), catWetTint, catPlainFur);
+          diffuseColor.rgb *= 1.0 - catWetCrease * wetCrease * catPlainFur * (1.0 - 0.5 * vCatPart.w);`;
+
+const WET_FRAG_NORMAL = `#include <normal_fragment_maps>
+          // The clumps as a bump (in view space from the rest space height), faded off with distance so it never shimmers.
+          {
+            vec3 wetSx = dFdx(-vViewPosition);
+            vec3 wetSy = dFdy(-vViewPosition);
+            vec3 wetR1 = cross(wetSy, normal);
+            vec3 wetR2 = cross(normal, wetSx);
+            float wetDet = dot(wetSx, wetR1) * faceDirection;
+            float wetAmp = 0.0016 * wetNearK * catPlainFur * (1.0 - 0.6 * vCatPart.w);
+            vec3 wetGrad = sign(wetDet) * (dFdx(wetH) * wetAmp * wetR1 + dFdy(wetH) * wetAmp * wetR2);
+            normal = normalize(abs(wetDet) * normal - wetGrad);
+          }`;
+
+const WET_FRAG_ROUGH = `
+          roughnessFactor = mix(roughnessFactor, mix(0.5, catWetGloss, smoothstep(0.3, 0.8, wetH)), catPlainFur);`;
+
+const WET_FRAG_LIGHT = `
+          // The water on the locks takes the lights.
+          reflectedLight.directSpecular *= 1.0 + (catWetSpec - 1.0) * catPlainFur;`;
+
+/** White stays white on the dark roof: a little of the coat's own colour lifted, so unlit fur reads pale, not grey. */
+const WET_FRAG_LIFT = `
+          totalEmissiveRadiance += diffuseColor.rgb * catWetLift * catPlainFur;
+          // The bell keeps a glint in the storm: it has to read from the boss camera.
+          totalEmissiveRadiance += vec3(0.5, 0.36, 0.12) * 0.3 * catBrass;`;
 
 /**
  * P4-008: the fur of a plain coat (Shiro, the kitten): no tabby, finer streaks and soft clumps so white fur keeps its
@@ -101,6 +169,14 @@ const PLAIN_FRAG_SURF = `
           float catPaper = 1.0 - step(0.5, abs(vCatSurf - 3.0));`;
 
 const stripe = new THREE.Color(CAT_COLORS.stripe);
+
+/**
+ * P6-028 the wet coat's numbers: the tint on the coat (linear, cool, near white), how dark the creases go, the clump tops' roughness, the
+ * specular gain on them, the lift that keeps unlit white pale. `WET_MATERIAL` is its `makeWettable` spec: the region's wetness darkens far less than the dry coat's 0.75, or the
+ * white reads grey in the storm.
+ */
+export const WET_LOOK = { tint: [0.93, 0.95, 0.98] as const, crease: 0.42, gloss: 0.3, spec: 2.4, lift: 0.1 } as const;
+const WET_MATERIAL = { wetRoughness: 0.46, darken: 0.97, envBoost: 1.4 } as const;
 
 export class CatModel {
   readonly object = new THREE.Group();
@@ -169,6 +245,7 @@ export class CatModel {
     }
     this.shape = catShape(L.id);
     const S = this.shape;
+    const wet = plain && opts.wet === true;
     const rig = L.rig;
     // Bones at their bind places; the eyes sit where the shape set them into the face.
     const head = (name: string): readonly [number, number, number] => (name === 'eyeL' ? S.eyes.L.center : name === 'eyeR' ? S.eyes.R.center : rigBone(rig, name).head);
@@ -210,18 +287,20 @@ export class CatModel {
     g.computeBoundingSphere();
     this.disposables.push(g);
 
-    const fur = makeWettable(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0 }), { wetRoughness: 0.5, darken: 0.75, envBoost: 1.3 });
+    const fur = makeWettable(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: wet ? 0.6 : 0.9, metalness: 0 }), wet ? WET_MATERIAL : { wetRoughness: 0.5, darken: 0.75, envBoost: 1.3 });
     fur.onBeforeCompile = (shader): void => {
       Object.assign(shader.uniforms, this.furU);
       shader.vertexShader = shader.vertexShader
-        .replace('#include <common>', '#include <common>\nattribute vec4 catPart;\nattribute float catMask;\nattribute float catBreathW;\nuniform float catBreath;\nvarying vec3 vCatP;\nvarying vec4 vCatPart;\nvarying float vCatMask;' + (plain ? '\nattribute float catSurf;\nvarying float vCatSurf;' : '') + (patterned ? '\nattribute vec3 catPatP;' : ''))
-        .replace('#include <begin_vertex>', `#include <begin_vertex>\nvCatP = ${patterned ? 'catPatP' : 'position'};\nvCatPart = catPart;\nvCatMask = catMask;\ntransformed += normal * catBreath * catBreathW;` + (plain ? '\nvCatSurf = catSurf;' : ''));
+        .replace('#include <common>', '#include <common>\nattribute vec4 catPart;\nattribute float catMask;\nattribute float catBreathW;\nuniform float catBreath;\nvarying vec3 vCatP;\nvarying vec4 vCatPart;\nvarying float vCatMask;' + (plain ? '\nattribute float catSurf;\nvarying float vCatSurf;' : '') + (patterned ? '\nattribute vec3 catPatP;' : '') + (wet ? `\nuniform float catBellGone;${WET_CLUMP_GLSL}` : ''))
+        .replace('#include <begin_vertex>', `#include <begin_vertex>\nvCatP = ${patterned ? 'catPatP' : 'position'};\nvCatPart = catPart;\nvCatMask = catMask;\ntransformed += normal * catBreath * catBreathW;` + (plain ? '\nvCatSurf = catSurf;' : '') + (wet ? WET_VERTEX : ''));
       if (plain) {
         Object.assign(shader.uniforms, this.plainU);
+        if (wet) Object.assign(shader.uniforms, this.wetU);
         shader.fragmentShader = shader.fragmentShader
-          .replace('#include <common>', `#include <common>\nvarying vec3 vCatP;\nvarying vec4 vCatPart;\nvarying float vCatSurf;\nuniform float catSheenK;\nuniform vec3 catHeadP;\nuniform float catHeadS;\nuniform float catMuz;\nuniform float catGhost;\n${TABBY_GLSL}`)
-          .replace('#include <color_fragment>', PLAIN_FRAG_COLOR)
-          .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>${PLAIN_FRAG_SURF}
+          .replace('#include <common>', `#include <common>\nvarying vec3 vCatP;\nvarying vec4 vCatPart;\nvarying float vCatSurf;\nuniform float catSheenK;\nuniform vec3 catHeadP;\nuniform float catHeadS;\nuniform float catMuz;\nuniform float catGhost;\n${TABBY_GLSL}${wet ? `\nuniform vec3 catWetTint;\nuniform float catWetCrease;\nuniform float catWetGloss;\nuniform float catWetSpec;\nuniform float catWetLift;\n${WET_CLUMP_GLSL}` : ''}`)
+          .replace('#include <color_fragment>', PLAIN_FRAG_COLOR + (wet ? WET_FRAG_COLOR : ''))
+          .replace('#include <normal_fragment_maps>', wet ? WET_FRAG_NORMAL : '#include <normal_fragment_maps>')
+          .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>${wet ? WET_FRAG_ROUGH : ''}${PLAIN_FRAG_SURF}
           roughnessFactor = roughnessFactor * catPlainFur + 0.52 * catLeather + 0.3 * catBrass + 0.95 * catPaper;`)
           .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
           metalnessFactor = mix(metalnessFactor, 0.85, catBrass);`)
@@ -235,14 +314,14 @@ export class CatModel {
           float catLum = dot(reflectedLight.indirectDiffuse, vec3(0.299, 0.587, 0.114));
           reflectedLight.indirectDiffuse = mix(reflectedLight.indirectDiffuse, catLum * vec3(1.06, 1.0, 0.9), catDown * 0.9);
           float catLumD = dot(reflectedLight.directDiffuse, vec3(0.299, 0.587, 0.114));
-          reflectedLight.directDiffuse = mix(reflectedLight.directDiffuse, catLumD * vec3(1.04, 1.0, 0.94), catDown * 0.6);`,
+          reflectedLight.directDiffuse = mix(reflectedLight.directDiffuse, catLumD * vec3(1.04, 1.0, 0.94), catDown * 0.6);${wet ? WET_FRAG_LIGHT : ''}`,
           )
           .replace(
             '#include <emissivemap_fragment>',
             `#include <emissivemap_fragment>
           vec3 catWorldN = inverseTransformDirection(normal, viewMatrix);
           // P4-054: more under the head (chin and jowls): unlit, the underside read as a dark open mouth.
-          totalEmissiveRadiance += diffuseColor.rgb * (0.05 + 0.1 * vCatPart.w) * clamp(0.4 - 0.9 * catWorldN.y, 0.0, 1.0) * catPlainFur;`,
+          totalEmissiveRadiance += diffuseColor.rgb * (0.05 + 0.1 * vCatPart.w) * clamp(0.4 - 0.9 * catWorldN.y, 0.0, 1.0) * catPlainFur;${wet ? WET_FRAG_LIFT : ''}`,
           );
         return;
       }
@@ -282,7 +361,7 @@ export class CatModel {
           totalEmissiveRadiance += diffuseColor.rgb * ${patterned ? '(0.06 + 0.1 * vCatPart.w)' : '0.06'} * clamp(0.4 - 0.9 * catWorldN.y, 0.0, 1.0);`,
         );
     };
-    fur.customProgramCacheKey = (): string => (plain ? 'cat_fur_plain_v2' : patterned ? 'cat_fur_v3_pat' : 'cat_fur_v3');
+    fur.customProgramCacheKey = (): string => (wet ? 'cat_fur_plain_wet_v3' : plain ? 'cat_fur_plain_v2' : patterned ? 'cat_fur_v3_pat' : 'cat_fur_v3');
 
     const eye = new THREE.MeshStandardMaterial({ vertexColors: false, roughness: L.eyeRough ?? 0.07, metalness: 0.1 });
     eye.onBeforeCompile = (shader): void => {
@@ -369,6 +448,20 @@ export class CatModel {
   }
 
   private readonly plainU = { catSheenK: { value: 0.35 } };
+  /** P6-028: the wet coat's numbers (`WET_LOOK`) and the bell folded away. */
+  private readonly wetU = {
+    catWetTint: { value: new THREE.Vector3(...WET_LOOK.tint) },
+    catWetCrease: { value: WET_LOOK.crease },
+    catWetGloss: { value: WET_LOOK.gloss },
+    catWetSpec: { value: WET_LOOK.spec },
+    catWetLift: { value: WET_LOOK.lift },
+    catBellGone: { value: 0 },
+  };
+
+  /** P6-028: the bell, its ring and the paper off the collar (he leaves the bell). Wet coat only. */
+  setBellGone(gone: boolean): void {
+    this.wetU.catBellGone.value = gone ? 1 : 0;
+  }
 
   bone(name: string): THREE.Bone {
     const b = this.bones.get(name);

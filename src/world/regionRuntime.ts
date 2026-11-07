@@ -69,7 +69,7 @@ import type { LeaderFrame } from '../actors/ai/follower';
 import type { CatPoseName } from '../actors/cat/catPoses';
 import { buildGuardLook, type Guard, type GuardAct, type GuardSeat, type GuardInfo, type GuardLook, type PlayerView } from '../actors/ai/guard';
 import type { RoutePoint } from '../actors/ai/brain';
-import { isCrowSpawn, isGonzoSpawn, isHumanSpawn, type ActorSpawn } from '../actors/ai/spawn';
+import { isCrowSpawn, isGonzoSpawn, isHumanSpawn, isShiroBossSpawn, type ActorSpawn } from '../actors/ai/spawn';
 import type { RegionArrival, RuntimeActorLooks } from './arrival';
 import { ActorStandIns, capWait } from './actorStandIns';
 import { cornersOf, type SearchCandidate } from '../actors/ai/search';
@@ -466,6 +466,10 @@ export class RegionRuntime {
     // P5-028: the current slams Gonzo into the wall (and a charge meets one): a small shake by distance.
     this.game.bus.on('gonzo:slam', (e) => void this.player?.feelImpact(e.pos));
     this.game.bus.on('gonzo:stun', (e) => void this.player?.feelImpact(e.pos));
+    // P6-028: Shiro's slam into steel shakes the roof the same way.
+    this.game.bus.on('shiro:boss', (e) => {
+      if (e.type === 'slam') void this.player?.feelImpact(e.pos);
+    });
     // P5-028: the floor changed (the arena's platforms sank): the rival nav grid is built again.
     this.game.bus.on('nav:changed', () => this.rivals?.invalidateGrid());
     // P4-009: every hide spot Haru tucks into counts for Shiro's search order this mission (hunting or not).
@@ -2000,6 +2004,11 @@ export class RegionRuntime {
         if (!this.ensureBoss()?.spawnFrom(spec)) console.warn(`actor ${spec.id}: missing anchor`);
         continue;
       }
+      // P6-028: so does Shiro the boss.
+      if (isShiroBossSpawn(spec)) {
+        if (!this.ensureBoss()?.spawnShiroFrom(spec)) console.warn(`actor ${spec.id}: missing anchor`);
+        continue;
+      }
       const r = guards.spawn(spec);
       if (!r.guard && !r.camera && r.missing.length > 0) console.warn(`actor ${spec.id}: missing anchors ${r.missing.join(', ')}`);
     }
@@ -2453,9 +2462,20 @@ export class RegionRuntime {
         arena: () => this.built?.bossArena ?? null,
         rivals: () => this.ensureRivals(),
         resetHaru: (pose) => this.resetHaruAt(pose.pos, pose.yaw),
+        // P6-028: Shiro's pin: Haru cannot move or act under the paw (a short stun, renewed each step, so a struggle lets go at once).
+        pinHaru: (on) => this.pinHaru(on),
+        struggle: () => this.input.pressed('attack') || this.input.pressed('jump') || this.input.pressed('dodge') || this.input.pressed('interact'),
       });
     }
     return this.boss;
+  }
+
+  /** P6-028: Haru held under Shiro's paw (the cower pose, no move, no act), or let go. */
+  private pinHaru(on: boolean): void {
+    const p = this.player;
+    if (!p) return;
+    if (on) p.stagger(0.05);
+    this.setPlayerPose(on ? 'cower' : null);
   }
 
   /** P5-028: Haru back at a boss phase's start: placed, full pips, the knock out over, the camera his. */
@@ -2927,6 +2947,13 @@ export class RegionRuntime {
       if (isGonzoSpawn(spec)) {
         const host = this.ensureBoss();
         if (host?.spawnFrom(spec)) bossMade = host;
+        else console.warn(`actor ${spec.id}: missing anchor`);
+        continue;
+      }
+      // P6-028: so does Shiro the boss.
+      if (isShiroBossSpawn(spec)) {
+        const host = this.ensureBoss();
+        if (host?.spawnShiroFrom(spec)) bossMade = host;
         else console.warn(`actor ${spec.id}: missing anchor`);
         continue;
       }
@@ -5104,6 +5131,12 @@ export class RegionRuntime {
     if (cmd === 'boss') {
       const r = this.boss?.read() ?? null;
       return r ? { ...r, pushes: this.bossPushes, staged: this.boss?.staged ?? null } : null;
+    }
+    // P6-028: staging for Shiro the boss (`BossHost.shiroCommand`).
+    if (cmd === 'shiroBoss') {
+      const op = typeof a['op'] === 'string' ? a['op'] : 'info';
+      if (op === 'info' && !this.boss) return null;
+      return this.ensureBoss()?.shiroCommand(a) ?? null;
     }
     if (cmd === 'gonzo') {
       const op = typeof a['op'] === 'string' ? a['op'] : 'info';
