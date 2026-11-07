@@ -61,6 +61,7 @@ import { ALLY, type AllyOrder } from '../actors/ai/ally';
 import { RivalSystem } from '../actors/dobu/rivals';
 import { BossHost } from '../actors/boss/bossHost';
 import { GONZO } from '../actors/boss/tuning';
+import { SHIRO_BOSS } from '../actors/boss/shiroTuning';
 import { BOSS_CAM, bossCamDebug, type BossFrameIn } from '../actors/player/bossCam';
 import { bodyPushOut } from '../actors/boss/gonzoMoves';
 import { findSentryLamps } from '../actors/dobu/sentryLamp';
@@ -495,7 +496,7 @@ export class RegionRuntime {
     this.game.bus.on('subtitle:visible', (e) => {
       this.subtitleUp = e.visible;
       if (!e.visible) this.storyLineUp = false;
-      if (this.player?.rig.setSubtitleFraming(e.visible) && this.game.loop.paused) this.player.reframe();
+      if (this.player?.rig.setSubtitleFraming(e.visible || this.bossSubtitle) && this.game.loop.paused) this.player.reframe();
     });
   }
 
@@ -2610,6 +2611,8 @@ export class RegionRuntime {
 
   /** P5-033: a mission's step tracker is on screen (a mission objective up): the boss framing keeps off it. */
   private missionTracker = false;
+  /** P6-033: staging, `region('bossCam', {subtitle})`. */
+  private bossSubtitle = false;
 
   /**
    * P5-029 read only: the boss fight's actors as the live camera sees them (`region('bossCam')`): Haru, Gonzo and every grunt
@@ -2660,6 +2663,8 @@ export class RegionRuntime {
     const actors: Array<Record<string, unknown>> = [actor('haru', 'haru', haruFeet, p.object.rotation.y, 1)];
     const g = this.boss?.gonzo ?? null;
     if (g && g.alive()) actors.push(actor(g.id, 'gonzo', g.feet, g.heading, GONZO.scale));
+    const sb = this.boss?.shiro ?? null;
+    if (sb) actors.push(actor(sb.id, 'shiro', sb.feet, sb.heading, SHIRO_BOSS.hudScale));
     for (const id of this.boss?.brain?.grunts ?? []) {
       const r = this.rivals?.get(id);
       if (r && r.alive()) actors.push(actor(id, 'grunt', r.feet, r.object.rotation.y, r.scale));
@@ -2668,6 +2673,44 @@ export class RegionRuntime {
       const n = ndc(q);
       return { pos: q.map(r3), ndc: [r3(n.x), r3(n.y)], front: n.front, safe: n.front && Math.abs(n.x) <= S && Math.abs(n.y) <= S };
     };
+    // P6-033: drawn points, not a single anchor: `out` names every point past the screen's edge or behind the lens.
+    const body = (pts: Array<[string, Vec3Tuple]> | null | undefined): Record<string, unknown> | null => {
+      if (!pts) return null;
+      const out: string[] = [];
+      let x0 = Infinity;
+      let y0 = Infinity;
+      let x1 = -Infinity;
+      let y1 = -Infinity;
+      let inN = 0;
+      const core = [Infinity, Infinity, -Infinity, -Infinity];
+      for (const [name, q] of pts) {
+        const n = ndc(q);
+        if (n.front && Math.abs(n.x) <= 1 && Math.abs(n.y) <= 1) inN++;
+        else out.push(name);
+        if (!n.front) continue;
+        x0 = Math.min(x0, n.x);
+        x1 = Math.max(x1, n.x);
+        y0 = Math.min(y0, n.y);
+        y1 = Math.max(y1, n.y);
+        // `core`: the box without the tail: a tail tip under a panel is not the body under it.
+        if (name.startsWith('tail')) continue;
+        core[0] = Math.min(core[0] as number, n.x);
+        core[1] = Math.min(core[1] as number, n.y);
+        core[2] = Math.max(core[2] as number, n.x);
+        core[3] = Math.max(core[3] as number, n.y);
+      }
+      return { n: pts.length, in: inN, out, box: [r3(x0), r3(y0), r3(x1), r3(y1)], core: core.map(r3), feet: pts.find((x) => x[0] === 'feet')?.[1] ?? null, sight: pts.filter((x) => x[0] === 'head' || x[0] === 'spine2' || x[0] === 'hips').map((x) => x[1]) };
+    };
+    const camPts = this.boss?.shiroCamPoints() ?? null;
+    let bodies: Record<string, unknown> | null = null;
+    if (camPts) {
+      const tailN = p.model.tail.n;
+      const q = new THREE.Vector3();
+      const bone = (name: 'skull' | 'spine2' | 'hips'): Vec3Tuple => p.model.bone(name).getWorldPosition(q).toArray();
+      const tip = p.model.tail.point(tailN - 1);
+      bodies = { haru: body([['skull', bone('skull')], ['back', bone('spine2')], ['hips', bone('hips')], ['tail', [tip.x, tip.y, tip.z]], ['feet', haruFeet]]) };
+      for (const [k, pts] of Object.entries(camPts)) bodies[k] = body(pts);
+    }
     const hold = p.holdAt;
     const arena = this.built?.bossArena ?? null;
     const level = arena ? arena.level() : 0;
@@ -2677,12 +2720,15 @@ export class RegionRuntime {
       off: bossCamDebug.off,
       // P5-033: the mission's tracker panel is in the framing's HUD list.
       tracker: this.missionTracker,
-      fight: this.boss?.brain?.active === true,
-      phase: this.boss?.brain?.phase ?? 0,
+      fight: this.boss?.brain?.active === true || this.boss?.shiroBrain?.active === true,
+      phase: this.boss?.brain?.phase ?? this.boss?.shiroBrain?.phase ?? 0,
       viewport: [W, H],
       cam: { pos: [cam.position.x, cam.position.y, cam.position.z].map(r3), fov: r3(cam.fov) },
       rig: p.rig.bossInfo,
       actors,
+      bodies,
+      clip: this.built?.shiroArena?.solidAt([cam.position.x, cam.position.y, cam.position.z]) ?? null,
+      cuts: p.rig.bossCuts,
       valve: hold && hold.id.includes('valve') ? { id: hold.id, ...point(hold.pos) } : null,
       water: level > 0.03 ? { level: r3(level), swim: p.mode === 'swim', ...point([haruFeet[0], level, haruFeet[2]]) } : null,
     };
@@ -3730,7 +3776,7 @@ export class RegionRuntime {
       this.lastPoseWall = now;
       if (!world.manualCamera) {
         // The camera steps on the sim clock; a subtitle that comes up while the sim is held is framed at once (zero length step).
-        if (p.rig.setSubtitleFraming(this.subtitleUp) && this.game.loop.paused) p.reframe();
+        if (p.rig.setSubtitleFraming(this.subtitleUp || this.bossSubtitle) && this.game.loop.paused) p.reframe();
         p.rig.setDialogue(this.storyLineUp);
         p.updateCamera(world.camera, feet, frameDt);
         // P4-071: the end beat eases from the last drawn frame onto the end framing the rig was pinned to.
@@ -5208,6 +5254,13 @@ export class RegionRuntime {
       if (a['snap'] === 'take') return this.player?.rig.takeBossSnap() ?? null;
       if (typeof a['off'] === 'boolean') bossCamDebug.off = a['off'];
       if (typeof a['raw'] === 'boolean') bossCamDebug.raw = a['raw'];
+      // P6-033: a mission's tracker in the framing's HUD list with no mission (M49 does not exist yet).
+      if (typeof a['tracker'] === 'boolean') this.missionTracker = a['tracker'];
+      // P6-033: the framing as if a line were up, all the time: a line's own length runs on the wall clock, this does not.
+      if (typeof a['subtitle'] === 'boolean') {
+        this.bossSubtitle = a['subtitle'];
+        this.player?.rig.setSubtitleFraming(this.subtitleUp || this.bossSubtitle);
+      }
       if (a['fixed'] === false) {
         this.bossCamFixed = null;
         this.setCutsceneCamera(null);

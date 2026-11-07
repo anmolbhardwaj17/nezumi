@@ -42,6 +42,16 @@ export interface BossFrameIn {
   swim?: number | null;
   /** P5-033: HUD panels up this frame besides `BOSS_CAM.hud` (a mission's step tracker, top left), NDC. */
   hud?: readonly NdcBox[];
+  /** P6-033: the far pass's arms now, over `BOSS_CAM.farArms` (a fight on an open roof, a thing too big for those). */
+  farArms?: readonly number[];
+  /** P6-033: Haru's centre is held over this (NDC, down) instead of `BOSS_CAM.haruEdge`. */
+  haruLow?: number;
+  /** P6-033: a plan's camera stays out of this box on the floor plan (x, z m): the orbit's swing there runs through the sign. */
+  avoid?: { x0: number; x1: number; z0: number; z1: number };
+  /** P6-033: the most the rig's lift moves (rad/s). */
+  liftRate?: number;
+  /** P6-033: true cuts to the plan once, on the step it turns true: never for a swing, only on purpose (the letter's creak). */
+  cut?: boolean;
 }
 
 export interface NdcBox {
@@ -109,6 +119,8 @@ export const BOSS_CAM = {
   armCost: 0.08,
   elevCost: 0.12,
   elevBest: 0.62,
+  /** P6-033: a plan's camera in the frame's `avoid` box. */
+  avoidCost: 2,
   /** The view turn's cost per rad (a small turn wins among views that frame everything). */
   offCost: 0.04,
   /** Extra weight of the HUD overlap of a `hud` subject. */
@@ -361,6 +373,10 @@ export interface BossOrbitQuery {
   extraYaws?: readonly number[];
   /** P5-033: the HUD panels to keep the `hud` subjects off (default `BOSS_CAM.hud`; the rig adds the subtitle box). */
   hud?: readonly NdcBox[];
+  /** P6-033: the far pass's arms (default `BOSS_CAM.farArms`). */
+  farArms?: readonly number[] | undefined;
+  /** P6-033: a camera in this box costs `BOSS_CAM.avoidCost`. */
+  avoid?: { x0: number; x1: number; z0: number; z1: number } | undefined;
 }
 
 /**
@@ -377,7 +393,8 @@ export function solveBossOrbit(q: BossOrbitQuery): BossPlan {
   for (const y of q.extraYaws ?? []) yaws.push(wrap(y));
   for (let i = 0; i < BOSS_CAM.yawSteps; i++) yaws.push(wrap(q.yaw + (i * Math.PI * 2) / BOSS_CAM.yawSteps));
   const clearCache = new Map<string, number>();
-  const farMax = Math.max(BOSS_CAM.maxArm, ...BOSS_CAM.farArms);
+  const farArms = q.farArms ?? BOSS_CAM.farArms;
+  const farMax = Math.max(BOSS_CAM.maxArm, ...farArms);
   const judge = (lean: { x: number; z: number; cost: number }, yaw: number, elev: number, arm: number): BossPlan => {
     const pivot = { x: q.feet.x + lean.x, y: q.feet.y + q.pivotH, z: q.feet.z + lean.z };
     const max = arm > BOSS_CAM.maxArm + 1e-6 ? farMax : BOSS_CAM.maxArm;
@@ -398,6 +415,7 @@ export function solveBossOrbit(q: BossOrbitQuery): BossPlan {
     // A wall cut the arm: count it (the view is closer than planned, and the arm then hunts along the wall).
     if (len < arm - 0.05) cost += 1 + 2 * (arm - len);
     if (q.swim !== undefined && q.swim !== null && cam.y < q.swim + BOSS_CAM.overWater) cost += 5 * (q.swim + BOSS_CAM.overWater - cam.y);
+    if (q.avoid && cam.x > q.avoid.x0 && cam.x < q.avoid.x1 && cam.z > q.avoid.z0 && cam.z < q.avoid.z1) cost += BOSS_CAM.avoidCost;
     const loss = cost;
     cost += BOSS_CAM.turnCost * Math.abs(wrap(yaw - q.yaw)) + BOSS_CAM.armCost * (Math.min(arm, BOSS_CAM.maxArm) - minArm) + BOSS_CAM.farCost * Math.max(0, arm - BOSS_CAM.maxArm) + BOSS_CAM.elevCost * Math.abs(elev - BOSS_CAM.elevBest) + lean.cost;
     return { yaw, elev, arm, sx: lean.x, sz: lean.z, cost, loss };
@@ -419,7 +437,7 @@ export function solveBossOrbit(q: BossOrbitQuery): BossPlan {
   pass(first, BOSS_CAM.arms);
   if ((best as BossPlan | null) === null || (best as unknown as BossPlan).loss > BOSS_CAM.farFrom) {
     pass(q.leans.slice(1), BOSS_CAM.arms);
-    pass(q.leans, BOSS_CAM.farArms);
+    pass(q.leans, farArms);
   }
   const b = best as unknown as BossPlan;
   // Keep the plan it has (judged again now) unless the best is clearly better: no hunting between two equal views.

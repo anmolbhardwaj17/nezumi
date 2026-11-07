@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { Vec3Tuple } from '../../../core/events';
-import { ARENA_BOUNDS, ARENA_SPOTS, BOLT_STANDS, firstBlock, LETTER_DOWN, openLine, roofArena, ROOF_COVER, ROOF_PHASE_START, roofRoute, strikeLine } from './arena';
-import { COLLAR, GALLERY, TANK_LEGS } from './layout';
+import { ARENA_BOUNDS, ARENA_SPOTS, BOLT_STANDS, firstBlock, LETTER_DOWN, letterPoints, openLine, roofArena, ROOF_COVER, ROOF_PHASE_START, roofRoute, roofSolidAt, strikeLine } from './arena';
+import { COLLAR, GALLERY, LETTER_FALL, TANK_LEGS } from './layout';
 
 // P6-031: what Shiro's brain asks of the roof: the walk round what stands on it, a strike's line on any floor, cover and the phase starts.
 
-const fakeHazards = () => ({ cut: 0, letter: 'up', boltsShut: false, stageDown: () => undefined });
+const fakeHazards = () => ({ cut: 0, letter: 'up', boltsShut: false, angle: () => 0, stageDown: () => undefined });
 
 describe('the walk round the roof', () => {
   it('a straight line where it is open, round the skylight where it is not', () => {
@@ -102,5 +102,43 @@ describe('the fight on the roof', () => {
     expect(h.boltsShut).toBe(true);
     A.boltsOpen(true);
     expect(h.boltsShut).toBe(false);
+  });
+});
+
+describe('what the boss camera reads off the roof', () => {
+  it('names the solids a camera must stay out of', () => {
+    expect(roofSolidAt([14.6, 2, 2.2], true)).toBe('tank');
+    expect(roofSolidAt([17.05, 3, 7], true)).toBe('sign_kuro');
+    expect(roofSolidAt([17.05, 3, 7], false)).toBeNull();
+    expect(roofSolidAt([17.5, 3, 11], false)).toBe('sign_frame');
+    expect(roofSolidAt([19.9, 0.1, 9], true)).toBe('parapet_e');
+    expect(roofSolidAt([12, 1, 8], true)).toBeNull();
+    // The landing behind the open door is room.
+    expect(roofSolidAt([3.5, 0.95, 7.3], true)).toBeNull();
+    expect(roofSolidAt([2, 0.95, 7.3], true)).toBe('stair');
+    // The gap in the parapet is open.
+    expect(roofSolidAt([19.9, 0.1, 2.2], true)).toBeNull();
+  });
+
+  it('the letter points: its middle comes down the lane, the corners stay', () => {
+    const up = letterPoints(0);
+    const down = letterPoints(LETTER_FALL.end);
+    expect(up[0]?.[1]).toBeGreaterThan(3);
+    expect(down[0]?.[1]).toBeLessThan(0.7);
+    expect(down[0]?.[0]).toBeLessThan((up[0]?.[0] as number) - 1.8);
+    expect(down.slice(1)).toEqual(up.slice(1));
+    expect(up.slice(1).every((p) => p[1] === 0)).toBe(true);
+  });
+
+  it('frames the letter only while it creaks and falls', () => {
+    const h = fakeHazards();
+    const A = roofArena(h);
+    expect(A.letterFrame()).toBeNull();
+    h.letter = 'creak';
+    expect(A.letterFrame()).toHaveLength(5);
+    h.letter = 'fall';
+    expect(A.letterFrame()).toHaveLength(5);
+    h.letter = 'down';
+    expect(A.letterFrame()).toBeNull();
   });
 });

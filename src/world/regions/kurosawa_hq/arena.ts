@@ -1,6 +1,6 @@
 import type { Vec3Tuple } from '../../../core/events';
 import type { ShiroArena, ShiroPose, StrikeLine } from '../../../actors/boss/shiroArena';
-import { BOLTS, CATWALK, FALL_LANE, GALLERY, GAP, GUY_BLOCK, KUROSAWA_ANCHORS, LETTER_FALL, MAST, PARAPET, PLANT, ROOF, SIGN, TAIL_HOLD_SPOT, SKYLIGHT, SLICK, STAIR, TANK, TANK_LEGS, VENT, VENTS } from './layout';
+import { BOLTS, CATWALK, FALL_LANE, FRAME, GALLERY, GAP, GUY_BLOCK, KUROSAWA_ANCHORS, LETTER_FALL, MAST, PARAPET, PLANT, ROOF, SIGN, TAIL_HOLD_SPOT, SKYLIGHT, SLICK, STAIR, TANK, TANK_LEGS, VENT, VENTS } from './layout';
 
 /**
  * The roof as Shiro's fight sees it (P6-027; `shiroBrain` and the arena hazards read it): where a point stands, the arena's bounds, the things
@@ -345,7 +345,61 @@ export interface RoofArenaHazards {
   readonly cut: number;
   readonly letter: string;
   boltsShut: boolean;
+  angle(): number;
   stageDown(): void;
+}
+
+const SOLIDS: ReadonlyArray<{ id: string; x0: number; x1: number; y0: number; y1: number; z0: number; z1: number; r?: number }> = [
+  // The stair housing is hollow to the shutter: its landing behind the open door is room, not a solid.
+  { id: 'stair', x0: STAIR.x0, x1: STAIR.shutterX, y0: 0, y1: STAIR.h, z0: STAIR.z0, z1: STAIR.z1 },
+  { id: 'stair_s', x0: STAIR.shutterX, x1: STAIR.x1, y0: 0, y1: STAIR.h, z0: STAIR.z0, z1: STAIR.z0 + STAIR.T },
+  { id: 'stair_n', x0: STAIR.shutterX, x1: STAIR.x1, y0: 0, y1: STAIR.h, z0: STAIR.z1 - STAIR.T, z1: STAIR.z1 },
+  { id: 'stair_e', x0: STAIR.x1 - STAIR.T, x1: STAIR.x1, y0: 0, y1: STAIR.h, z0: STAIR.z0, z1: STAIR.door.z0 },
+  { id: 'stair_e', x0: STAIR.x1 - STAIR.T, x1: STAIR.x1, y0: 0, y1: STAIR.h, z0: STAIR.door.z1, z1: STAIR.z1 },
+  { id: 'stair_lintel', x0: STAIR.x1 - STAIR.T, x1: STAIR.x1, y0: STAIR.door.h, y1: STAIR.h, z0: STAIR.door.z0, z1: STAIR.door.z1 },
+  { id: 'skylight', x0: SKYLIGHT.x0, x1: SKYLIGHT.x1, y0: 0, y1: SKYLIGHT.top, z0: SKYLIGHT.z0, z1: SKYLIGHT.z1 },
+  { id: 'plant', x0: PLANT.x0, x1: PLANT.x1, y0: 0, y1: PLANT.top, z0: PLANT.z0, z1: PLANT.z1 },
+  { id: 'tank', x0: TANK.x - TANK.r, x1: TANK.x + TANK.r, y0: TANK.y0, y1: TANK.y0 + TANK.h + TANK.cap, z0: TANK.z - TANK.r, z1: TANK.z + TANK.r, r: TANK.r },
+  { id: 'gallery', x0: GALLERY.x0, x1: GALLERY.x1, y0: GALLERY.top - GALLERY.t, y1: GALLERY.top, z0: GALLERY.z0, z1: GALLERY.z1 },
+  { id: 'catwalk', x0: CATWALK.x0, x1: CATWALK.x1, y0: CATWALK.top - CATWALK.t, y1: CATWALK.top, z0: CATWALK.z0, z1: CATWALK.z1 },
+  { id: 'sign_sawa', x0: SIGN.x, x1: SIGN.x + SIGN.t, y0: SIGN.y0, y1: SIGN.y0 + SIGN.h, z0: SIGN.sawa.z0, z1: SIGN.sawa.z1 },
+  { id: 'sign_frame', x0: FRAME.x0, x1: FRAME.x1, y0: FRAME.beams[0], y1: FRAME.top, z0: FRAME.zs[0], z1: FRAME.zs[2] },
+  { id: 'parapet_n', x0: ROOF.x0, x1: ROOF.x1, y0: 0, y1: PARAPET.h, z0: ROOF.z1 - PARAPET.t, z1: ROOF.z1 },
+  { id: 'parapet_s', x0: ROOF.x0, x1: ROOF.x1, y0: 0, y1: PARAPET.h, z0: ROOF.z0, z1: ROOF.z0 + PARAPET.t },
+  { id: 'parapet_w', x0: ROOF.x0, x1: ROOF.x0 + PARAPET.t, y0: 0, y1: PARAPET.h, z0: ROOF.z0, z1: ROOF.z1 },
+  { id: 'parapet_e', x0: ROOF.x1 - PARAPET.t, x1: ROOF.x1, y0: 0, y1: PARAPET.h, z0: GAP.z1, z1: ROOF.z1 },
+  ...VENTS.map((v) => ({ id: v.id, x0: v.x - VENT.r, x1: v.x + VENT.r, y0: 0, y1: VENT.top, z0: v.z - VENT.r, z1: v.z + VENT.r, r: VENT.r })),
+];
+
+/** P6-033: the drawn solid a point stands in (`pad` m round it), or null: a camera there sees through its skin. 黒 counts while it stands. */
+export function roofSolidAt(p: Vec3Tuple, letterUp: boolean, pad = 0.02): string | null {
+  const [x, y, z] = p;
+  if (letterUp && x > SIGN.x - pad && x < SIGN.x + SIGN.t + pad && y > SIGN.y0 - pad && y < SIGN.y0 + SIGN.h + pad && z > SIGN.kuro.z0 - pad && z < SIGN.kuro.z1 + pad) return 'sign_kuro';
+  for (const b of SOLIDS) {
+    if (y < b.y0 - pad || y > b.y1 + pad) continue;
+    if (b.r !== undefined) {
+      if (Math.hypot(x - (b.x0 + b.x1) / 2, z - (b.z0 + b.z1) / 2) < b.r + pad) return b.id;
+    } else if (x > b.x0 - pad && x < b.x1 + pad && z > b.z0 - pad && z < b.z1 + pad) return b.id;
+  }
+  return null;
+}
+
+/**
+ * P6-033 what a player has to see of the fall at `angle` (rad from upright, toward the west): the middle of the letter's panel and the four corners of the lane on the floor. Not its
+ * top: 5.3 m over the roof, no view from a rat's height holds it and the rat, and the lane is the way out.
+ */
+export function letterPoints(angle: number): Vec3Tuple[] {
+  const L = LETTER_FALL;
+  const x = L.hinge[0] - (Math.sin(angle) * L.reach) / 2;
+  const y = L.hinge[1] + (Math.cos(angle) * L.reach) / 2;
+  const z = (FALL_LANE.z0 + FALL_LANE.z1) / 2;
+  return [
+    [x, y, z],
+    [FALL_LANE.x0, 0, FALL_LANE.z0],
+    [FALL_LANE.x0, 0, FALL_LANE.z1],
+    [FALL_LANE.x1, 0, FALL_LANE.z0],
+    [FALL_LANE.x1, 0, FALL_LANE.z1],
+  ];
 }
 
 /** The roof as Shiro's brain reads it (`actors/boss/shiroArena.ts`). */
@@ -373,6 +427,9 @@ export function roofArena(h: RoofArenaHazards): ShiroArena {
     boltsOpen: (on) => {
       h.boltsShut = !on;
     },
+    camAvoid: { x0: SIGN.x - 0.1, x1: ROOF.x1 + 6, z0: SIGN.kuro.z0 - 1.2, z1: SIGN.sawa.z1 + 1.2 },
+    solidAt: (p) => roofSolidAt(p, h.letter === 'up' || h.letter === 'creak'),
+    letterFrame: () => (h.letter === 'creak' || h.letter === 'fall' ? letterPoints(h.angle()) : null),
     stageDown: () => h.stageDown(),
   };
 }

@@ -4879,7 +4879,7 @@ export class PlayerSystem {
       const hp = this.holdUse.active ? this.holdUse.pos : null;
       const subjects = hp ? [...bossAt.subjects, { id: 'valve', x: hp[0], y: hp[1], z: hp[2], r: 0.08, w: 3, must: true }] : bossAt.subjects;
       const swimY = this.mode === 'swim' ? (this.ctx?.waterSurface?.(feet.x, feet.z) ?? null) : null;
-      boss = { subjects, danger: bossAt.danger, swim: swimY, ...(bossAt.hud ? { hud: bossAt.hud } : {}) };
+      boss = { subjects, danger: bossAt.danger, swim: swimY, ...(bossAt.hud ? { hud: bossAt.hud } : {}), ...(bossAt.farArms ? { farArms: bossAt.farArms } : {}), ...(bossAt.cut ? { cut: true } : {}), ...(bossAt.haruLow !== undefined ? { haruLow: bossAt.haruLow } : {}), ...(bossAt.liftRate !== undefined ? { liftRate: bossAt.liftRate } : {}), ...(bossAt.avoid ? { avoid: bossAt.avoid } : {}) };
     }
     // P5-060: falling (off a jump, or walked off an edge) over deep water (floating depth), its surface: a fall into it beside
     // a low face keeps the rim lift (CAMERA.rim).

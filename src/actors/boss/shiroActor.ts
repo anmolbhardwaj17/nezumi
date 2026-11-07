@@ -563,6 +563,17 @@ export class ShiroBossActor {
     return (['head', 'neck', 'hips', 'tail3', 'tail7'] as const).map((b) => r3(m.bonePos(b, v).toArray()));
   }
 
+  /** P6-033 his body as last drawn, named, for the framing checks: head to tail tip, the top of his ears, the four paws. */
+  drawnPoints(): Array<[string, Vec3Tuple]> {
+    const m = this.walker.model;
+    const v = new THREE.Vector3();
+    const out: Array<[string, Vec3Tuple]> = (['head', 'neck', 'spine2', 'hips', 'tail3', 'tail7'] as const).map((b) => [b, r3(m.bonePos(b, v).toArray())]);
+    const head = m.bonePos('head', v);
+    out.push(['ears', r3([head.x, head.y + 0.09, head.z])]);
+    for (const leg of ['LF', 'RF', 'LH', 'RH'] as const) out.push([leg, r3(this.walker.toeWorld(leg, v).toArray())]);
+    return out;
+  }
+
   /** P6-030 the tail's end as last drawn (`sync` ran this frame): the taut line ends here, on the mesh of the same frame. */
   tailDrawn(out = new THREE.Vector3()): THREE.Vector3 {
     return this.walker.model.bonePos(`tail7`, out);

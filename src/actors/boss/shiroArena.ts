@@ -61,6 +61,12 @@ export interface ShiroArena {
   letterDown(): boolean;
   /** Teeth on the bolts allowed: not in phase 1, the letter is phase 2's. */
   boltsOpen(on: boolean): void;
+  /** P6-033: where the camera's plan does not go (the far side of the sign, from any spot on the roof). */
+  readonly camAvoid: { x0: number; x1: number; z0: number; z1: number };
+  /** P6-033: the drawn solid this point stands in, or null (the framing check: a camera inside the tank, the sign or the parapet). */
+  solidAt(p: Vec3Tuple): string | null;
+  /** P6-033: the points the camera keeps in frame while the letter creaks and falls (its top, the lane's corners), else null. */
+  letterFrame(): readonly Vec3Tuple[] | null;
   /** Puts the letter on the roof with no crash: a start at phase 3. */
   stageDown(): void;
 }

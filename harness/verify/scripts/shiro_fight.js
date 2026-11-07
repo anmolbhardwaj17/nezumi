@@ -7,6 +7,7 @@
 //             `?shiroNoDud=1` (NEZUMI_QUERY) turns the dud rule off: the negative control, it must fail.
 //   replay    one seed played twice in one page per phase, 0.37 s of sim apart, the first run cold (the page's first fight): every frame must match for 30 s.
 //   swipe     stills of the swipe's tell from the front at the play camera (the raised paw, the arc on the floor).
+//   cam       P6-033 the boss camera, every phase on this driver (see caseCam).
 const D = window.__nezumi.debug;
 const S = window.__sim;
 const F = window.__shiroFight || {};
@@ -167,6 +168,7 @@ const deckRoll = (z, sz) => {
   return away;
 };
 const BOLT_Z = [5.6, 7.1, 8.6];
+const BOLT_X = 16.52;
 const BOLT_IDS = ['bolt_a', 'bolt_b', 'bolt_c'];
 
 /** One frame of phase 2. */
@@ -215,8 +217,12 @@ async function boltFrame(dr, st) {
       }
       D.input('sneak', false);
       D.input('sprint', false);
-      // Up the pole is the stick toward it, whatever the camera does.
-      D.input('move', stickFor(/climb|pole/.test(mode()) ? 0 : 13.7 - p[0], /climb|pole/.test(mode()) ? -1 : 3.775 - p[2], /climb|pole/.test(mode()) ? 1 : 0.7));
+      // Up the pole is the stick as it was at the grab (`climbStickLatch`), whatever the camera does since: a thumb holds still, and the boss camera swings all through a climb.
+      if (/climb|pole/.test(mode())) D.input('move', st.grab ?? [0, 1]);
+      else {
+        st.grab = stickFor(13.7 - p[0], 3.775 - p[2], 0.7);
+        D.input('move', st.grab);
+      }
       break;
     }
     case 'gallery':
@@ -255,12 +261,13 @@ async function boltFrame(dr, st) {
       }
       const n = H.cut;
       const z = BOLT_Z[Math.min(n, 2)];
-      if (Math.hypot(16.44 - p[0], z - p[2]) < 0.1) {
+      // Anywhere in the teeth's reach, not one exact stand: his body on the deck (P6-060) can hold a rat off a point for 10 s.
+      if (Math.hypot(BOLT_X - p[0], z - p[2]) < 0.12) {
         stop();
         st.leg = 'gnaw';
         break;
       }
-      dr.toward(16.44, z, { sprint: Math.abs(z - p[2]) > 0.8, mag: Math.hypot(16.44 - p[0], z - p[2]) < 0.2 ? 0.5 : 1 });
+      dr.toward(BOLT_X, z, { sprint: Math.abs(z - p[2]) > 0.8, mag: Math.hypot(BOLT_X - p[0], z - p[2]) < 0.2 ? 0.5 : 1 });
       break;
     }
     case 'gnaw': {
@@ -272,7 +279,7 @@ async function boltFrame(dr, st) {
         break;
       }
       const z = BOLT_Z[n];
-      if (p[1] < 0.7 || Math.hypot(16.44 - p[0], z - p[2]) > 0.16) {
+      if (p[1] < 0.7 || Math.hypot(16.74 - p[0], z - p[2]) > 0.33) {
         D.input('gnaw', false);
         st.leg = 'deck';
         break;
@@ -508,11 +515,23 @@ async function caseSwipe() {
     await S.frames(2);
     await S.shot(`shiro_swipe_front_${i + 1}`);
   }
-  D.region('cameraPlace', { feet: [10.6, 0, 8.0], yaw: 1.2, pitch: 0.25 });
-  await S.waitSim(0.2);
+  // P6-033: near him, under the boss camera a fight has (a staged shot has no brain: `frame`). His head was cut by the frame under the boss bar here.
+  D.region('cameraPlace', { feet: [11.75, 0, 8.3], yaw: 1.2, pitch: 0.25 });
+  D.region('shiroBoss', { op: 'frame' });
+  D.region('shiroBoss', { op: 'pose', pose: 'swipe', at: [12.4, 0, 8.6], yaw: -Math.PI / 2, t: 0.6 });
+  await S.waitSim(1);
   D.region('shiroBoss', { op: 'pose', pose: 'swipe', at: [12.4, 0, 8.6], yaw: -Math.PI / 2, t: 0.6 });
   await S.frames(2);
   await S.shot('shiro_swipe_front_near');
+  {
+    const b = D.region('bossCam').bodies;
+    const bar = (D.ui('hudOverlap') || { items: [] }).items.filter((x) => /^boss(?!Pointer)/.test(x.name));
+    const [W, H] = D.region('bossCam').viewport;
+    note(`near: Shiro ${JSON.stringify(b.shiro)}`);
+    if (b.shiro.out.length) bad.push(`near: ${b.shiro.out.join(',')} out of the frame`);
+    for (const it of bar) if (hit(b.shiro.core, { x0: (it.rect[0] / W) * 2 - 1, y1: 1 - (it.rect[1] / H) * 2, x1: (it.rect[2] / W) * 2 - 1, y0: 1 - (it.rect[3] / H) * 2 })) bad.push(`near: ${it.name} over him ${JSON.stringify(b.shiro.core)}`);
+  }
+  D.region('shiroBoss', { op: 'frame', on: false });
   D.region('shiroBoss', { op: 'thaw' });
   // The new moves from the side: the run, the pounce up onto the deck, the hop back down.
   D.region('cameraPlace', { feet: [12.6, 0, 7.1], yaw: Math.PI / 2, pitch: 0.12 });
@@ -536,7 +555,377 @@ async function caseSwipe() {
   return { ok: bad.length === 0, reason: bad.join('; ') || 'the arc shows through the tell, from the front' };
 }
 
-const CASES = { p1: caseP1, p2: caseP2, p3: caseP3, no_idle: caseNoIdle, replay: caseReplay, swipe: caseSwipe };
+// ---- P6-033 the boss camera. The driver plays all three phases, a phase's retries included, with the tracker and a subtitle's framing on all the time (M49 has neither yet, and a line's
+// length runs on the wall clock). `region('bossCam').bodies` projects DRAWN points through the live camera (Shiro: head, ears, neck, back, hips, tail, four paws; Haru: skull, back, hips,
+// tail tip, feet; Tetsu's body; the ring's and the arc's rims; the letter's top and the lane's corners; the taut line): one anchor cannot see a crop. Sampled every 0.25 s of sim from
+// the first step to the last, and every frame for the tells and the snaps. FAILS on the rules at the end of caseCam.
+// Negative controls: NEZUMI_QUERY=shiroCamOff=1 (the plain follow camera, P6-028's: Shiro is not framed) and shiroCamCrop=1 (a fixed camera with his feet in the frame and his head cropped).
+const QS = new URLSearchParams(location.search);
+const CAM_OFF = QS.get('shiroCamOff') === '1';
+const CAM_CROP = QS.get('shiroCamCrop') === '1';
+const CAM_PHASES = (QS.get('shiroCamPhases') || '1,2,3').split(',').map(Number);
+const CAM = { sample: 0.25, still: 2.5, stills: 24, tellStills: 6, range: 6, snap: { yaw: 0.15, pitch: 0.12, ndc: 0.25, cam: 0.25 } };
+const pc = (ok, n) => (n ? Math.round((ok / n) * 10000) / 100 : 100);
+const TRACKER = { x0: -0.975, y0: 0.411, x1: -0.297, y1: 0.956 };
+const SUBTITLE = { x0: -0.61, y0: -0.97, x1: 0.61, y1: -0.7 };
+const hit = (b, q) => Math.min(b[2], q.x1) > Math.max(b[0], q.x0) && Math.min(b[3], q.y1) > Math.max(b[1], q.y0);
+
+async function caseCam() {
+  const rows = { haru: { n: 0, ok: 0, out: {}, miss: [] }, shiro: { n: 0, ok: 0, out: {}, miss: [] }, tetsu: { n: 0, ok: 0, out: {}, miss: [] }, letter: { n: 0, ok: 0, out: {}, miss: [] }, line: { n: 0, ok: 0, out: {}, miss: [] } };
+  const count = (key, b, t, why) => {
+    const r = rows[key];
+    r.n++;
+    if (b.out.length === 0) r.ok++;
+    else {
+      for (const o of b.out) r.out[o] = (r.out[o] || 0) + 1;
+      if (r.miss.length < 10) r.miss.push(`${t} ${b.out.join(',')} box ${JSON.stringify(b.box)} ${why}`);
+    }
+  };
+  const tell = {};
+  const tells = [];
+  const fx = { ring: { n: 0, ok: 0, least: 1, miss: [] }, arc: { n: 0, ok: 0, least: 1, miss: [] } };
+  const hud = { hits: [], n: 0, count: 0, names: {} };
+  // His drawn points with a clear line from the lens (the physics' solids): in the frame is not the same as seen.
+  const seenNow = (b, p) => {
+    let n = 0;
+    for (const q of b.sight || []) {
+      const r = D.region('cameraSees', { point: q });
+      if (r && !r.blocked) n++;
+    }
+    return n;
+  };
+  const sight = { n: 0, ok: 0, by: {} };
+  const clip = { n: 0, list: [], minHaru: 9 };
+  const snap = { steps: 0, yaw: { v: 0, at: '' }, pitch: { v: 0, at: '' }, ndc: { v: 0, at: '' }, cam: { v: 0, at: '' }, over: [] };
+  const gust = { frames: 0, off: 0 };
+  const cuts = { held: 0, boss: 0 };
+  const pointer = { n: 0, shown: 0, miss: [] };
+  let haruRun = 0;
+  let haruMax = 0;
+  const phases = [];
+  const sheets = [];
+  const samples = [];
+  let open = null;
+  const closeTell = () => {
+    if (open) tells.push(open);
+    open = null;
+  };
+
+  const frame = (n, t0) => {
+    const sn = D.region('bossCam', { snap: 'take' });
+    const at = `p${n} ${r3(now() - t0)}s`;
+    // The window's and the hold's shots own the camera, and cut on purpose: the rig under them is not on screen.
+    const heldShot = D.region('tailHold')?.camera === true;
+    if (heldShot) cuts.held++;
+    if (sn && sn.steps && !heldShot) {
+      snap.steps += sn.steps;
+      for (const k of ['yaw', 'pitch', 'ndc', 'cam']) {
+        if (sn[k] > snap[k].v) snap[k] = { v: sn[k], at };
+        if (sn[k] > CAM.snap[k] && snap.over.length < 12) snap.over.push(`${at} ${k} ${sn[k]} why ${sn.why || ''}`);
+      }
+    }
+    const p = D.region('bossCam');
+    const f = fight();
+    if (!p || !p.bodies) return null;
+    const s = f.shiro;
+    const b = p.bodies;
+    // The tell: frame by frame, per tell.
+    const inTell = s.phase === 'tell' && (s.act === 'pounce' || s.act === 'swipe');
+    if (inTell) {
+      if (!open || open.t !== undefined && s.t < open.last - 0.02 || open.move !== s.act) {
+        closeTell();
+        open = { n, move: s.act, at: r3(now() - t0), frames: 0, on: 0, head: 0, ring: 0, seen: 0, firstOn: null, startOff: null, lastOff: null, dist: 0 };
+      }
+      open.last = s.t;
+      open.frames++;
+      const headOn = !b.shiro.out.includes('head');
+      const whole = b.shiro.out.length === 0;
+      if (open.startOff === null) open.startOff = !whole;
+      if (whole) {
+        open.on++;
+        if (open.firstOn === null) open.firstOn = s.t;
+      } else open.lastOff = s.t;
+      if (headOn) open.head++;
+      if (b.shiro.sight) {
+        const sn = seenNow(b.shiro);
+        open.seen += sn >= 2 ? 1 : 0;
+        sight.n++;
+        if (sn >= 2) sight.ok++;
+        else {
+          const r = D.region('cameraSees', { point: b.shiro.sight[0] });
+          const k = (r && r.by) || 'none';
+          sight.by[k] = (sight.by[k] || 0) + 1;
+        }
+      }
+      open.dist = r3(Math.hypot(s.pos[0] - pos()[0], s.pos[2] - pos()[2]));
+      for (const [k, bb] of [['ring', b.ring], ['arc', b.arc]]) {
+        if (!bb) continue;
+        fx[k].n++;
+        if (bb.out.length === 0) fx[k].ok++;
+        else fx[k].least = Math.min(fx[k].least, bb.in / bb.n);
+        if (bb.out.length && fx[k].miss.length < 8) fx[k].miss.push(`${at} ${bb.out.length} of ${bb.n} out, box ${JSON.stringify(bb.box)}`);
+      }
+      if (b.ring && b.ring.out.length === 0) open.ring++;
+    } else closeTell();
+    const hs = D.ui('state').hud || {};
+    const shiroOff = b.shiro.in === 0;
+    if (shiroOff) {
+      pointer.n++;
+      if (hs.bossPointer) pointer.shown++;
+      else if (pointer.miss.length < 6) pointer.miss.push(at);
+    }
+    if (hs.gustArrow) {
+      gust.frames++;
+      const [W, H] = p.viewport;
+      if (hs.gustArrow.x < 0 || hs.gustArrow.y < 0 || hs.gustArrow.x > W || hs.gustArrow.y > H) gust.off++;
+    }
+    return { p, f, at };
+  };
+
+  const sample = (n, t0, st) => {
+    const fr = frame(n, t0);
+    if (!fr) return null;
+    const { p, f, at } = fr;
+    const s = f.shiro;
+    const b = p.bodies;
+    const hold = D.region('tailHold');
+    f.brain = f.brain || { mode: 'off', retries: 0 };
+    const why = `${s.act}:${s.phase} ${f.brain.mode} cam ${JSON.stringify(p.cam.pos)} fov ${p.cam.fov} plan ${JSON.stringify(p.rig.plan)} arm ${p.rig.arm} on ${p.on}`;
+    // The window's staged shot is on Shiro. A rat may be anywhere on the roof then (the press works from anywhere): his tail tip does not count there, his body does.
+    const inShot = !!(hold && hold.camera);
+    const haruB = inShot ? { ...b.haru, out: b.haru.out.filter((x) => x !== 'tail') } : b.haru;
+    count('haru', haruB, at, why);
+    if (haruB.out.length) {
+      haruRun++;
+      haruMax = Math.max(haruMax, haruRun);
+    } else haruRun = 0;
+    if (!st.shiroGone) count('shiro', b.shiro, at, why);
+    const dH = Math.hypot(s.pos[0] - pos()[0], s.pos[2] - pos()[2]);
+    const tt = b.tetsu;
+    if (tt) {
+      const at0 = tt.feet;
+      const near = !at0 || Math.min(Math.hypot(at0[0] - pos()[0], at0[2] - pos()[2]), Math.hypot(at0[0] - s.pos[0], at0[2] - s.pos[2])) <= CAM.range;
+      // On the hold's line he runs in from out of view: he counts from his first sample in the frame.
+      if (inShot && !st.tetsuIn) st.tetsuIn = tt.in > 0;
+      if (near && (!inShot || st.tetsuIn)) count('tetsu', tt, at, why);
+    }
+    if (b.letter) count('letter', b.letter, at, why);
+    if (hold && hold.phase === 'hold' && b.line) count('line', b.line, at, why);
+    // The HUD: the boss bar, the tracker, the subtitle over Haru or Shiro.
+    hud.n++;
+    const items = (D.ui('hudOverlap') || { items: [] }).items.filter((it) => /^boss(?!Pointer)/.test(it.name));
+    const [W, H] = p.viewport;
+    const toNdc = (r) => ({ x0: (r[0] / W) * 2 - 1, y1: 1 - (r[1] / H) * 2, x1: (r[2] / W) * 2 - 1, y0: 1 - (r[3] / H) * 2 });
+    // A start or a knock out's retry is a camera cut: the HUD rule starts 0.75 s after it (P5-108), the frame rules do not.
+    if (f.brain.retries !== st.retries) {
+      st.retries = f.brain.retries;
+      st.settle = now();
+    }
+    const staged = !(hold && hold.camera) && now() - st.settle >= 0.75 - 1e-6;
+    for (const [who, bb] of [['haru', b.haru], ['shiro', b.shiro]]) {
+      if (!Number.isFinite(bb.core[0]) || !staged) continue;
+      const q = (name, r) => {
+        hud.count++;
+        hud.names[`${name} on ${who}`] = (hud.names[`${name} on ${who}`] || 0) + 1;
+        if (hud.hits.length < 12) hud.hits.push(`${at} ${name} on ${who} core ${JSON.stringify(bb.core)} ${s.act} ${why}`);
+      };
+      for (const it of items) if (hit(bb.core, toNdc(it.rect))) q(it.name);
+      if (hit(bb.core, TRACKER)) q('tracker');
+      if (hit(bb.core, SUBTITLE)) q('subtitle');
+    }
+    if (p.clip) {
+      clip.n++;
+      if (clip.list.length < 10) clip.list.push(`${at} ${p.clip} at ${JSON.stringify(p.cam.pos)}`);
+    }
+    samples.push({ t: r3(now() - st.t0), n, dH: r3(dH), act: `${s.act}:${s.phase}`, h: b.haru.out.length, s: b.shiro.out.length });
+    return fr;
+  };
+
+  /** The sampling round one phase: `step` plays a frame, until it says stop. */
+  const runPhase = async (n, t0, step) => {
+    const st = { t0, shiroGone: false, retries: 0, settle: now(), tetsuIn: false };
+    const stills = [];
+    let nextS = now();
+    let nextStill = now() + 0.5;
+    let k = 0;
+    let tk = 0;
+    const lastTell = { at: -9 };
+    let lk = 0;
+    let nextLetter = 0;
+    D.region('bossCam', { snap: 'take' });
+    let done = false;
+    while (!done) {
+      done = await step(st);
+      if (now() >= nextS - 1e-6) {
+        sample(n, t0, st);
+        nextS += CAM.sample;
+        if (nextS < now()) nextS = now() + CAM.sample;
+      } else frame(n, t0);
+      const s = fight().shiro;
+      const wantTell = s.phase === 'tell' && (s.act === 'pounce' || s.act === 'swipe') && s.t > 0.4 && now() - lastTell.at > 2 && tk < CAM.tellStills;
+      if (now() >= nextStill && k < CAM.stills) {
+        k++;
+        nextStill += CAM.still;
+        const name = `shiro_cam_p${n}_${String(k).padStart(2, '0')}`;
+        const sm = samples[samples.length - 1];
+        stills.push({ name, t: sm ? sm.t : 0, s: sm });
+        D.ui('say', { id: LINES[k % LINES.length] });
+        await S.shot(name);
+      }
+      const letterOn = D.region('bossCam')?.bodies?.letter ?? null;
+      if (letterOn && now() >= nextLetter && lk < 6) {
+        lk++;
+        nextLetter = now() + 0.5;
+        await S.shot(`shiro_cam_letter_${lk}`);
+      }
+      if (wantTell) {
+        tk++;
+        lastTell.at = now();
+        await S.shot(`shiro_cam_p${n}_tell_${tk}`);
+      }
+      if (!done) await S.frames(1);
+    }
+    closeTell();
+    phases.push({ n, sim: r3(now() - t0), samples: samples.filter((x) => x.n === n).length, stills: k });
+    const rowsS = [];
+    for (let i = 0; i < stills.length; i += 6) {
+      const part = stills.slice(i, i + 6);
+      rowsS.push({ label: `phase ${n}  ${part[0].t.toFixed(0)} s on`, sub: part.map((x) => (x.s ? `${x.t.toFixed(1)}: ${x.s.act} ${x.s.dH} m h${x.s.h} s${x.s.s}` : '')).join('  '), shots: part.map((x) => x.name) });
+    }
+    sheets.push({ name: `sheet_shiro_cam_p${n}`, title: `Shiro's boss camera, phase ${n}${CAM_OFF ? ' (negative control: the plain follow camera)' : ''}`, subtitle: `a still every ${CAM.still} s of sim (the probe samples every ${CAM.sample} s); sub line: his act, m from Haru, Haru's and Shiro's points off screen`, times: Array.from({ length: 6 }, (_, j) => `+${j * CAM.still} s`), tile: [320, 180], rows: rowsS });
+  };
+
+  const fightStart = async (n) => {
+    const t0 = await startAt(n, F.seed ?? 1);
+    D.region('shiroBoss', { op: 'tetsu', at: [12.3, 0, 14.95], yaw: Math.PI });
+    D.region('bossCam', { tracker: true, subtitle: true });
+    if (CAM_OFF) D.region('bossCam', { off: true });
+    await S.frames(1);
+    return t0;
+  };
+
+  if (CAM_CROP) {
+    // The negative control of the crop: he stands held, the lens low and close beside him, tipped down: his paws are in the frame, his head and back past its top edge. One anchor at his feet
+    // reads this as framed. Fails for that reason: the drawn points name what is cut.
+    const t0 = await fightStart(1);
+    D.region('shiroBoss', { op: 'brain', on: false });
+    D.region('shiroBoss', { op: 'frame' });
+    D.region('shiroBoss', { op: 'pose', pose: 'idle', at: [12, 0, 10], yaw: Math.PI / 2 });
+    D.region('bossCam', { fixed: { pos: [12, 0.1, 9.3], target: [12, 0.1 - Math.sin(0.356), 9.3 + Math.cos(0.356)], fov: 40 } });
+    await S.frames(3);
+    for (let i = 0; i < 12; i++) {
+      sample(1, t0, { t0, shiroGone: false, retries: 0, settle: -9, tetsuIn: false });
+      await S.frames(4);
+    }
+    await S.shot('shiro_cam_crop');
+    const toes = ['LF', 'RF', 'LH', 'RH'].filter((k) => !rows.shiro.out[k]);
+    D.region('bossCam', { fixed: false });
+    D.region('shiroBoss', { op: 'frame', on: false });
+    const r = rows.shiro;
+    return { ok: r.ok === r.n, reason: `NEGATIVE CONTROL (crop): paws in the frame in every sample (${toes.join(', ')}: an anchor at his feet reads framed), yet ${r.ok} of ${r.n} samples whole: cut ${JSON.stringify(r.out)}; first ${r.miss[0]}` };
+  }
+
+  // Phase 1.
+  if (CAM_PHASES.includes(1)) {
+    const t0 = await fightStart(1);
+    const dr = driver();
+    const st = { slams: 0, k: 0, there: false, way: [[7.3, 5.5], [12.6, 4.6]] };
+    await runPhase(1, t0, async () => {
+      if (fight().brain.phase !== 1) return true;
+      if (now() - t0 > 95) throw new Error(`phase 1 not over in 95 s (${JSON.stringify({ slams: fight().brain.slams, at: r2v(pos()), shiro: r2v(fight().shiro.pos) })})`);
+      baitFrame(dr, st);
+      return false;
+    });
+    clearInput();
+  }
+  // Phase 2 to the letter's landing and on, the driver's own legs.
+  if (CAM_PHASES.includes(2)) {
+    const t0 = await fightStart(2);
+    const dr = driver();
+    const st = { leg: 'ladder', retries: 0, t0, cutN: 0, cutT: t0 };
+    await runPhase(2, t0, async () => {
+      if (fight().brain.phase !== 2) return true;
+      // This judges the camera, not the fight (P6-035 does). A cat camped on the deck can hold the driver off a bolt for ever, with the frames all fine: after 30 s with no bolt the
+      // next one is staged free, so the run always gets to the creak and the fall with Haru on the catwalk. Noted when it happens.
+      const cutNow = D.region('kurosawa').cut;
+      if (cutNow !== st.cutN) {
+        st.cutN = cutNow;
+        st.cutT = now();
+      }
+      if (now() - st.cutT > 30 && cutNow < 3 && pos()[1] > 0.7) {
+        const k = [0, 1, 2].map((i) => (i <= cutNow ? 1 : 0));
+        note(`staged bolt ${cutNow + 1} at ${r3(now() - t0)} s (the driver was held off it 30 s; Shiro ${r2v(fight().shiro.pos)})`);
+        D.region('kurosawa', { op: 'bolts', k });
+        st.cutT = now();
+      }
+      if (now() - t0 > 170) throw new Error(`phase 2 not over in 170 s (${JSON.stringify({ leg: st.leg, cut: cutNow, retries: fight().brain.retries, at: r2v(pos()), m: mode(), shiro: r2v(fight().shiro.pos) })})`);
+      await boltFrame(dr, st);
+      return false;
+    });
+    clearInput();
+  }
+  // Phase 3: the slip, the window, the hold, Tetsu's run onto the line, the pull up.
+  if (CAM_PHASES.includes(3)) {
+    const t0 = await fightStart(3);
+    let pressed = false;
+    await runPhase(3, t0, async () => {
+      if (now() - t0 > 40) throw new Error(`no end in 40 s (${JSON.stringify(D.region('tailHold'))})`);
+      if (D.events().some((e) => e.type === 'boss:end' && e.t >= t0)) return true;
+      const th = D.region('tailHold');
+      if (th && th.phase === 'window' && !pressed && now() - t0 > 2) {
+        D.input('gadget', true);
+        pressed = true;
+      }
+      if (th && th.phase === 'hold') steerFrame();
+      return false;
+    });
+    clearInput();
+  }
+  D.region('bossCam', { tracker: false, subtitle: false, ...(CAM_OFF ? { off: false } : {}) });
+  D.region('shiroBoss', { op: 'tetsu', on: false });
+
+  const perPhase = {};
+  for (const n of [1, 2, 3]) {
+    const list = tells.filter((t) => t.n === n);
+    const fr = list.reduce((a, t) => a + t.frames, 0);
+    perPhase[n] = { tells: list.length, onShare: pc(list.reduce((a, t) => a + t.on, 0), fr), seenShare: pc(list.reduce((a, t) => a + t.seen, 0), fr), headShare: pc(list.reduce((a, t) => a + t.head, 0), fr), startOff: list.filter((t) => t.startOff).length, latestIn: Math.max(0, ...list.map((t) => (t.firstOn === null ? 0.8 : t.firstOn))), never: list.filter((t) => t.firstOn === null).length };
+  }
+  const summary = {
+    off: CAM_OFF, samples: samples.length, every: CAM.sample, phases,
+    actors: Object.fromEntries(Object.entries(rows).map(([k, r]) => [k, { n: r.n, ok: r.ok, share: pc(r.ok, r.n), out: r.out, miss: r.miss.slice(0, 6) }])),
+    haruMaxRun: haruMax, tellByPhase: perPhase, tells: tells.map((t) => `p${t.n} ${t.at}s ${t.move} ${t.dist} m on ${t.on} seen ${t.seen} of ${t.frames} first ${t.firstOn}`),
+    ring: { n: fx.ring.n, share: pc(fx.ring.ok, fx.ring.n), least: r3(fx.ring.least), miss: fx.ring.miss }, arc: { n: fx.arc.n, share: pc(fx.arc.ok, fx.arc.n), least: r3(fx.arc.least), miss: fx.arc.miss },
+    hud: { n: hud.n, hits: hud.count, names: hud.names, first: hud.hits.slice(0, 8) }, sight, clip, cuts: { boss: D.region('bossCam')?.cuts ?? null, heldShotFrames: cuts.held }, snap: { ...snap, limits: CAM.snap }, gust, pointer, sheets,
+  };
+  note(`summary ${JSON.stringify({ ...summary, sheets: undefined })}`);
+  const fails = [];
+  const A = summary.actors;
+  if (A.haru.share < 98) fails.push(`Haru whole in the frame in ${A.haru.share}% of ${A.haru.n}: ${JSON.stringify(A.haru.out)} ${A.haru.miss[0]}`);
+  if (haruMax >= 2) fails.push(`Haru missed ${haruMax} samples in a row`);
+  if (A.shiro.share < 98) fails.push(`Shiro whole in the frame in ${A.shiro.share}% of ${A.shiro.n}: ${JSON.stringify(A.shiro.out)} ${A.shiro.miss[0]}`);
+  if (A.tetsu.n && A.tetsu.share < 95) fails.push(`Tetsu in the frame in ${A.tetsu.share}% of ${A.tetsu.n}: ${A.tetsu.miss[0]}`);
+  if (A.letter.n === 0) fails.push('no letter samples');
+  if (A.letter.share < 100) fails.push(`the letter lane in the frame in ${A.letter.share}% of ${A.letter.n}: ${JSON.stringify(A.letter.out)} ${A.letter.miss[0]}`);
+  if (A.line.n === 0) fails.push('no hold samples');
+  if (A.line.share < 100) fails.push(`the line in the frame in ${A.line.share}% of ${A.line.n}: ${A.line.miss[0]}`);
+  for (const n of [1, 2]) if (perPhase[n].onShare < 98) fails.push(`phase ${n}: Shiro on screen for ${perPhase[n].onShare}% of his tell time (${perPhase[n].tells} tells, latest in at ${perPhase[n].latestIn} s, never ${perPhase[n].never})`);
+  // The whole rim 90% of the tell's frames, and never under half of it on screen: what a player needs is where it lands.
+  for (const k of ['ring', 'arc']) if (summary[k].share < 90 || summary[k].least < 0.5) fails.push(`the ${k} whole on screen ${summary[k].share}%, at worst ${summary[k].least} of its rim: ${fx[k].miss[0]}`);
+  // The boss bar is up in play all fight: never. The tracker's and the subtitle's rects are held up every frame here, where play shows a line for a few seconds: at most 2% of samples.
+  const barHits = Object.entries(hud.names).filter(([k]) => /^boss/.test(k)).reduce((a, [, v]) => a + v, 0);
+  if (barHits) fails.push(`the boss bar over Haru or Shiro ${barHits} times: ${hud.hits.filter((x) => / boss/.test(x)).slice(0, 3).join(' | ')}`);
+  if (hud.count - barHits > hud.n * 0.02) fails.push(`the tracker or subtitle over Haru or Shiro ${hud.count - barHits} times of ${hud.n} ${JSON.stringify(hud.names)}: ${hud.hits.slice(0, 4).join(' | ')}`);
+  if (clip.n) fails.push(`the camera inside something in ${clip.n} samples: ${clip.list.slice(0, 4).join(' | ')}`);
+  if (snap.over.length) fails.push(`snap: ${snap.over.slice(0, 4).join(' | ')}`);
+  if (pointer.n !== pointer.shown) fails.push(`the pointer hidden in ${pointer.n - pointer.shown} of ${pointer.n} frames with Shiro off screen: ${pointer.miss.join(' ')}`);
+  if (gust.off) fails.push(`the gust arrow off screen in ${gust.off} of ${gust.frames} frames`);
+  const metrics = { samples: samples.length, haru: A.haru.share, shiro: A.shiro.share, tetsu: A.tetsu.share, letter: A.letter.share, line: A.line.share, tellP1: perPhase[1].onShare, tellP2: perPhase[2].onShare, ring: summary.ring.share, ringLeast: summary.ring.least, arc: summary.arc.share, arcLeast: summary.arc.least, hud: hud.count, snapYaw: snap.yaw.v, snapPitch: snap.pitch.v, snapNdc: snap.ndc.v, snapCam: snap.cam.v };
+  const brief = JSON.stringify({ metrics, tellByPhase: perPhase, sight, phases, cuts: summary.cuts, snap: { yaw: snap.yaw, pitch: snap.pitch, ndc: snap.ndc, cam: snap.cam } });
+  return { ok: fails.length === 0, reason: fails.length ? `${CAM_OFF ? 'NEGATIVE CONTROL (the plain follow camera): ' : ''}${fails.join(' || ')} || ${brief}` : `every actor framed: ${brief}`, summary, metrics };
+}
+
+const LINES = ['M49_p1', 'M49_tell', 'M49_miss', 'M49_s1', 'M49_gust', 'M49_b1', 'M49_creak'];
+const CASES = { p1: caseP1, p2: caseP2, p3: caseP3, no_idle: caseNoIdle, replay: caseReplay, swipe: caseSwipe, cam: caseCam };
 D.ui('setting', { path: 'access.subtitles', value: false });
 D.region('movePreset', { name: 'weighty' });
 D.region('aiCones', { on: false });

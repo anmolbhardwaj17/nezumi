@@ -3373,6 +3373,21 @@ GAME.md "Chapter 5 systems" (Boss: Shiro). The brain picks, the actor plays, the
 
 The wind runs on the fight's clock: the brain puts the region's clock at 0 at a phase start and holds it there through phase 1, so gusts fall the same on every run and phase 1 has none. Knock out in any phase goes to `BossHost.retryKnockout`: the roof restarts with `keep` (phases 1, 2), Shiro and Haru stand at `ROOF_PHASE_START`, the wind clock goes to 0. Phase 3's retry replays the slip with the letter down.
 
+### Shiro's boss camera: Shiro, Haru, Tetsu and the letter share the frame (P6-033)
+
+The same rig and the same two level solve as Gonzo (`bossCam.ts`). Only the frame differs, and it is built from sim state, so a replay stays frame for frame.
+
+| Path | Role |
+|---|---|
+| `src/actors/boss/shiroFrame.ts` | `SHIRO_FRAME`, `shiroFrame(haru, s)`: pure. Shiro's body, head and tail are always musts, not only in a tell; the ring and the arc from the tell through the strike; Tetsu within 6 m of Haru or Shiro; a sphere round Haru's tail; while the letter creaks and falls its points, `farArms` 3.2 and 4 m and the `cut`. `haruLow` holds Haru's centre over -0.6 NDC, above a line's box. |
+| `src/actors/boss/bossHost.ts` (P6-033 part) | `cameraFrame` asks `shiroFrameNow` first; `shiroCamPoints` (drawn points for the probe); `tetsuAt` (M49 sets it for its own Tetsu, else his corner); debug ops `shiroBoss {op: 'frame'}` (a staged shot under the boss camera, no brain) and `{op: 'tetsu', at, yaw}` (a staged body, `TailTetsu.stand`). |
+| `src/actors/player/bossCam.ts`, `cameraRig.ts`, `player.ts` (P6-033 part) | `BossFrameIn.farArms`, `.cut`, `.haruLow`, `.liftRate`, `.avoid`, all optional: a frame without them (Gonzo) runs the old path. `cut` is a rising edge: the plan at once (`fresh`, as a pole's cut), `bossCuts` counts them, and the plan holds while `cut` stays true (`heldCut`). `avoid` is a box on the floor plan: a plan's camera there costs `BOSS_CAM.avoidCost`, and an orbit whose short way round crosses it takes the long way (`swingCrosses`). |
+| `src/world/regions/kurosawa_hq/arena.ts` (P6-033 part) | `letterPoints(angle)` (the panel's middle and the lane's corners), `roofSolidAt(p, letterUp)` (the drawn solid a camera stands in), `ShiroArena.letterFrame`, `.solidAt`, `.camAvoid` (behind the sign). |
+| `src/world/regionRuntime.ts` (P6-033 part) | `bossCamProbe`: `bodies` (each of Haru, Shiro, ring, arc, Tetsu, letter, line: its drawn points through the live camera, `out` names the ones off screen, `core` is the box without the tail), `clip`, `cuts`; `{tracker}` and `{subtitle}` hold those panels in the framing with no mission and no wall clock. |
+| `harness/verify/scripts/shiro_fight.js` (`caseCam`) | Scenario `shiro_cam`. Negative controls `shiroCamOff=1` (the plain follow camera) and `shiroCamCrop=1` (his feet framed, his head cut). |
+
+The letter cuts on purpose: its lane is 4 m across and a short arm cannot hold it, so the 2 s creak opens on the wide plan and the arm comes back in by itself after the landing. The window's and the hold's fixed shots are `TailHoldRun`'s, as before; the probe reads the line and the tail through them.
+
 ### The Kurosawa roof's hazards: the bolts, the letter, the steel (P6-029)
 
 GAME.md "Chapter 5 systems", Boss: Shiro. The storm drains' `ArenaHazards` is the model: state in `hazards.ts`, looks in `hazardView.ts`, the join in `kurosawa_hq/index.ts` (`gnawables`, `stepActors`, `onPhysics`). No brain here: P6-031 calls these.

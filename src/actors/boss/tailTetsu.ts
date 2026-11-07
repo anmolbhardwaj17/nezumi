@@ -53,6 +53,16 @@ export class TailTetsu {
     o.updateMatrixWorld(true);
   }
 
+  /** P6-033 staging: stands at `at`, shown, until `hide`. */
+  stand(at: Vec3Tuple, yaw: number): void {
+    this.running = false;
+    this.hauling = false;
+    this.k = 0;
+    this.place(at, yaw);
+    this.model.object.visible = true;
+    this.anim.snap();
+  }
+
   /** Starts the run, to take `sec` s. */
   go(sec: number): void {
     if (this.running || this.hauling || this.k >= 1) return;

@@ -553,6 +553,9 @@ export class CameraRig {
   private bossSubs: BossSubject[] = [];
   /** P5-033: the region's extra HUD panels this fight frame (a mission's tracker). */
   private bossHudExtra: readonly NdcBox[] = [];
+  /** P6-033: the frame's `cut` last step, and the cuts taken (probe). */
+  private bossCutOn = false;
+  bossCuts = 0;
   /** P5-033: the HUD panels the boss framing keeps Haru and Gonzo off now: the fight's, the region's extra, a line's subtitle box. */
   private bossHudNow(): readonly NdcBox[] {
     const sub = this.subtitleOn > 0 || this.subtitleHold > 0;
@@ -1477,6 +1480,18 @@ export class CameraRig {
     return d === null ? maxDist : Math.max(0, d);
   }
 
+  /** P6-033: the orbit turning by `d` from where it is passes the camera through this box, on the floor plan (never for a rat inside it). */
+  private swingCrosses(b: { x0: number; x1: number; z0: number; z1: number }, feet: { x: number; z: number }, d: number): boolean {
+    const inBox = (x: number, z: number): boolean => x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1;
+    if (inBox(feet.x, feet.z)) return false;
+    const r = this.length * Math.cos(this.sPitch);
+    for (let k = 1; k <= 8; k++) {
+      const y = this.yaw + (d * k) / 8;
+      if (inBox(feet.x - Math.sin(y) * r, feet.z - Math.cos(y) * r)) return true;
+    }
+    return false;
+  }
+
   /** Distance to the nearest hit sweeping the arm at `pitch`, or `maxDist` when clear. */
   private clearLength(yaw: number, pitch: number, maxDist: number, radius: number): number {
     armDirection(yaw, pitch, this.dir);
@@ -1625,7 +1640,9 @@ export class CameraRig {
       this.bossAge += step;
       // A new subject (a grunt coming in) is planned for at once, not at the next solve.
       const ids = this.bossSubs.map((b) => b.id).join(',');
-      if (!this.bossPlan || this.bossAge >= BOSS_CAM.every - 1e-9 || ids !== this.bossIds) {
+      // P6-033: after a cut the plan holds until the frame lets go: re-planning a 5 m arm swung the view faster than the camera's rate cap can follow.
+      const heldCut = bossIn.cut === true && this.bossCutOn && !!this.bossPlan;
+      if (!heldCut && (!this.bossPlan || this.bossAge >= BOSS_CAM.every - 1e-9 || ids !== this.bossIds)) {
         this.bossIds = ids;
         this.bossAge = 0;
         const sh = bossShift(input.feet, bossIn.danger);
@@ -1662,8 +1679,20 @@ export class CameraRig {
           clear: (pv, y, e, max) => Math.min(...[0, -BOSS_CAM.clearSide, BOSS_CAM.clearSide].map((d) => this.clearLengthFrom(pv, y + d, e, max, CAMERA.probeRadius))),
           swim: bossIn.swim ?? null,
           extraYaws,
+          farArms: bossIn.farArms,
+          avoid: bossIn.avoid,
         });
       }
+      // P6-033: a cut on purpose (the letter's creak): the plan at once, like a pole's cut (`fresh`). The check's no snap record starts again here.
+      if (bossIn.cut === true && !this.bossCutOn && this.bossPlan) {
+        this.yaw = this.sYaw = this.bossPlan.yaw;
+        this.sPitch = this.bossPlan.elev;
+        this.desiredS = this.length = this.bossPlan.arm;
+        this.bossDy = this.bossDp = 0;
+        this.fresh = true;
+        this.bossCuts++;
+      }
+      this.bossCutOn = bossIn.cut === true;
     } else this.bossSubs = [];
     this.bossS = this.fresh ? (bossIn ? 1 : 0) : approach(this.bossS, bossIn ? 1 : 0, step, BOSS_CAM.tau);
     if (!bossIn && this.bossS < 1e-4) {
@@ -1916,7 +1945,9 @@ export class CameraRig {
     }
     // P5-029: the orbit swings to the boss plan's yaw (no look input lately), capped and eased near it: never a cut.
     if (bossIn && this.bossPlan && this.bossS > 0.02 && !guided && this.sinceLook > BOSS_CAM.afterLook) {
-      const d = wrapAngle(this.bossPlan.yaw - this.yaw);
+      let d = wrapAngle(this.bossPlan.yaw - this.yaw);
+      // P6-033: the short way round would take the camera through the frame's `avoid` box (behind the sign): the long way round.
+      if (bossIn.avoid && Math.abs(d) > 0.1 && this.swingCrosses(bossIn.avoid, input.feet, d)) d -= Math.sign(d) * Math.PI * 2;
       const rate = Math.min(BOSS_CAM.swingRate, Math.abs(d) / BOSS_CAM.yawTau) * Math.min(1, this.bossS * 1.5);
       this.yaw = wrapAngle(this.yaw + Math.sign(d) * Math.min(Math.abs(d), rate * step));
     }
@@ -2248,7 +2279,9 @@ export class CameraRig {
     // Landed from a ledge drop until its framing has faded: the lift cranes at a capped rate (CAMERA.drop.liftRate).
     const calm = this.dropS > 0.01 && !!m && m.supported && !this.shot;
     const liftCap = CAMERA.drop.liftRate * step;
-    this.lift = calm ? this.lift + Math.min(liftCap, Math.max(-liftCap, lift1 - this.lift)) : lift1;
+    // P6-033: a fight may cap the lift's rate (`liftRate`): under the gallery's edge on the ladder it pitched the view 0.13 rad in a step.
+    const bossLift = bossIn?.liftRate !== undefined && !this.fresh ? bossIn.liftRate * step : null;
+    this.lift = calm ? this.lift + Math.min(liftCap, Math.max(-liftCap, lift1 - this.lift)) : bossLift !== null ? this.lift + Math.min(bossLift, Math.max(-bossLift, lift1 - this.lift)) : lift1;
 
     let elevation = Math.min(CAMERA.maxElevation, Math.max(CAMERA.pitch.min, this.sPitch + this.lift));
     // Final sweep along the actual direction: pull in at once, ease back out. The tight sphere is kept while the arm is still short.
@@ -2680,22 +2713,24 @@ export class CameraRig {
         const tanV = Math.tan((this.fov * Math.PI) / 360);
         const tanH = tanV * this.aspect;
         const L = BOSS_CAM.haruEdge;
+        // P6-033: a fight may hold him higher off the bottom edge than the top (`haruLow`): a line's box comes up over a rat kept low for a far boss.
+        const low = bossIn?.haruLow ?? L;
         const at = (dy: number, dp: number): { x: number; y: number } | null => {
           const b = subjectBox(s.position, this.euler.y + dy, this.euler.x + dp, haru, tanH, tanV);
           return b ? { x: (b.x0 + b.x1) / 2, y: (b.y0 + b.y1) / 2 } : null;
         };
         for (let pass = 0; pass < 2; pass++) {
           const c = at(this.bossDy, this.bossDp);
-          if (!c || (Math.abs(c.x) <= L && Math.abs(c.y) <= L)) break;
+          if (!c || (Math.abs(c.x) <= L && c.y <= L && c.y >= -low)) break;
           if (Math.abs(c.x) > L) {
             const c1 = at(this.bossDy + 0.01, this.bossDp);
             const d = c1 ? (c1.x - c.x) / 0.01 : 0;
             if (Math.abs(d) > 1e-3) this.bossDy += (Math.sign(c.x) * L - c.x) / d;
           }
-          if (Math.abs(c.y) > L) {
+          if (c.y > L || c.y < -low) {
             const c1 = at(this.bossDy, this.bossDp + 0.01);
             const d = c1 ? (c1.y - c.y) / 0.01 : 0;
-            if (Math.abs(d) > 1e-3) this.bossDp += (Math.sign(c.y) * L - c.y) / d;
+            if (Math.abs(d) > 1e-3) this.bossDp += ((c.y > 0 ? L : -low) - c.y) / d;
           }
         }
       }

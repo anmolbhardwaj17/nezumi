@@ -23,6 +23,8 @@ import type { ThreadDraw } from '../../world/threadLineView';
 import { FightGroup } from '../dobu/fightBrain';
 import type { RivalSpec } from '../dobu/rival';
 import type { BossFrameIn, BossSubject } from '../player/bossCam';
+import { shiroFrame } from './shiroFrame';
+import { TailTetsu } from './tailTetsu';
 
 /**
  * P5-029 what the boss camera frames (`BossHost.cameraFrame`): grunts within `range` m of Haru (at half weight past
@@ -97,6 +99,12 @@ export class BossHost {
   private removeTail: (() => void) | null = null;
   /** P6-030: the tail hold, made on first use. */
   private tail: TailHoldRun | null = null;
+  /** P6-033: a staged shot frames him with no brain on (`region('shiroBoss', {op: 'frame'})`). */
+  private shiroFramed = false;
+  /** P6-033: Tetsu's feet in the fight, set by what owns his body (M49, or `op: 'tetsu'`); null: his corner. */
+  tetsuAt: Vec3Tuple | null = null;
+  /** P6-033: a staged Tetsu standing where the fight has him (`op: 'tetsu'`), until M49 brings its own. */
+  private tetsuStage: TailTetsu | null = null;
   private removeTarget: (() => void) | null = null;
   private ownGroup: FightGroup | null = null;
 
@@ -411,6 +419,7 @@ export class BossHost {
     this.gonzo?.sync(alpha, animDt);
     this.shiro?.sync(alpha);
     this.tail?.sync(animDt);
+    this.tetsuStage?.sync(animDt);
   }
 
   occluders(out: ActorOccluder[]): void {
@@ -425,6 +434,8 @@ export class BossHost {
    * else the nearest grunt winding up within `windupNear` m, else Gonzo.
    */
   cameraFrame(haru: Vec3Tuple, rival: (id: string) => CamRival | null): BossFrameIn | null {
+    const sf = this.shiroFrameNow(haru);
+    if (sf) return sf;
     const g = this.gonzo;
     const b = this.brain;
     if (!g || !b || !b.active) return null;
@@ -458,6 +469,50 @@ export class BossHost {
       }
     }
     return { subjects, danger: danger ?? gp };
+  }
+
+  /** P6-033: Shiro's frame while his fight runs (or `framed`, a staged shot under the play camera), else null. */
+  private shiroFrameNow(haru: Vec3Tuple): BossFrameIn | null {
+    const s = this.shiro;
+    if (!s || !(this.shiroBrain?.active || this.shiroFramed)) return null;
+    const m = s.moveNow;
+    const arena = this.env.shiroArena?.() ?? null;
+    return shiroFrame(haru, { feet: s.feet, yaw: s.heading, act: m.act, phase: m.phase, aim: m.aim, tetsu: this.tetsuNow(arena), letter: arena?.letterFrame() ?? null, ...(arena ? { avoid: arena.camAvoid } : {}) });
+  }
+
+  /** P6-033: Tetsu's feet while he stands on the roof in phases 1 and 2: the fight's own body (`tetsuAt`), else his corner. */
+  private tetsuNow(arena: ShiroArena | null): Vec3Tuple | null {
+    if ((this.shiroBrain?.phase ?? 3) > 2) return null;
+    return this.tetsuAt ?? arena?.tetsu ?? null;
+  }
+
+  /**
+   * P6-033 read only (`bossCamProbe`): world points on what Shiro's fight frames, drawn where there is a drawn body: his bones, the ring's rim, the arc's rim, Tetsu, the letter
+   * and its lane, the taut line. Null outside his fight.
+   */
+  shiroCamPoints(): Record<string, Array<[string, Vec3Tuple]> | null> | null {
+    const s = this.shiro;
+    if (!s || !(this.shiroBrain?.active || this.shiroFramed)) return null;
+    const m = s.moveNow;
+    const arena = this.env.shiroArena?.() ?? null;
+    const live = m.phase === 'tell' || m.phase === 'strike';
+    const P = SHIRO_BOSS;
+    const round = (c: Vec3Tuple, r: number, from: number, to: number, n: number): Array<[string, Vec3Tuple]> =>
+      Array.from({ length: n }, (_, i) => {
+        const a = from + ((to - from) * i) / (n - 1);
+        return [`${i}`, [c[0] + Math.sin(a) * r, c[1] + 0.01, c[2] + Math.cos(a) * r] as Vec3Tuple];
+      });
+    const line = this.tail?.line() ?? null;
+    const tetsu = this.tetsuNow(arena);
+    const onLine = this.tail?.info()['tetsuBody'] as { shown?: boolean; pos?: Vec3Tuple } | undefined;
+    return {
+      shiro: s.drawnPoints(),
+      ring: m.act === 'pounce' && live && m.aim ? round(m.aim, P.pounce.ring * 1.5, 0, Math.PI * 2, 9) : null,
+      arc: m.act === 'swipe' && live ? [...round(s.feet, P.swipe.reach, s.heading - P.swipe.half, s.heading + P.swipe.half, 5)] : null,
+      tetsu: tetsu ? [['feet', tetsu], ['top', [tetsu[0], tetsu[1] + 0.12, tetsu[2]]]] : onLine?.shown && onLine.pos ? [['feet', onLine.pos], ['top', [onLine.pos[0], onLine.pos[1] + 0.12, onLine.pos[2]]]] : null,
+      letter: arena?.letterFrame()?.map((q, i) => [`${i}`, q] as [string, Vec3Tuple]) ?? null,
+      line: line ? [['from', [...line.from] as Vec3Tuple], ...(line.via ?? []).map((q, i) => [`via${i}`, [...q] as Vec3Tuple] as [string, Vec3Tuple]), ['to', [...line.to] as Vec3Tuple]] : null,
+    };
   }
 
   /** The boss bar: only while his fight is on (beaten, the bar stays empty until the fight ends). */
@@ -689,6 +744,23 @@ export class BossHost {
       }
       case 'retry':
         return { retried: this.retryKnockout(), brain: this.shiroBrain?.info() ?? null };
+      case 'frame':
+        this.shiroFramed = a['on'] !== false;
+        break;
+      case 'tetsu': {
+        // P6-033 staging: a Tetsu standing on the roof (`at`, `yaw`), `on: false` takes him away.
+        const at = vec(a['at']);
+        if (a['on'] === false || !at) {
+          this.tetsuStage?.dispose();
+          this.tetsuStage = null;
+          this.tetsuAt = null;
+          break;
+        }
+        this.tetsuStage ??= new TailTetsu(this.env.scene);
+        this.tetsuStage.stand(at, typeof a['yaw'] === 'number' ? a['yaw'] : 0);
+        this.tetsuAt = at;
+        break;
+      }
       case 'probe': {
         const b = Array.isArray(a['box']) ? (a['box'] as number[]) : null;
         return { ...s.probe(b && b.length === 4 ? [Number(b[0]), Number(b[1]), Number(b[2]), Number(b[3])] : null, typeof a['floor'] === 'number' ? a['floor'] : s.feet[1]), info: s.info() };
@@ -778,5 +850,7 @@ export class BossHost {
   dispose(): void {
     this.removeGonzo();
     this.removeShiro();
+    this.tetsuStage?.dispose();
+    this.tetsuStage = null;
   }
 }
