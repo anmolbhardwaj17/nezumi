@@ -4,7 +4,7 @@ import type { ShiroArena } from '../actors/boss/shiroArena';
 import type { CrowdLane } from '../systems/crowd';
 import type * as THREE from 'three';
 import type { Practical } from '../render/materials';
-import type { ReflectionCardSpec } from '../render/reflectionCards';
+import type { CardLook, ReflectionCardSpec } from '../render/reflectionCards';
 import type { LightVolume } from '../render/volumes';
 import type { GlareSource } from '../render/glare';
 import type { DripEmitter } from '../render/drips';
@@ -341,7 +341,7 @@ export interface BuiltRegion {
   /** Windowless interior: the render system drops rain and daylight and lights the room from its practicals (`indoorLook`). */
   indoor?: boolean;
   /** P6-024: a roofed shed in an open region (x0, z0, x1, z1): no rain, no splash rings and no lens drops under it; `off`: no rings there; `seaY` (P6-025): `off` is water at that level, the rain falls on to it and its box keeps round the camera's height. */
-  rainRoof?: { box: readonly [number, number, number, number]; off?: readonly [number, number, number, number]; seaY?: number };
+  rainRoof?: { box: readonly [number, number, number, number]; off?: readonly [number, number, number, number]; seaY?: number; on?: readonly [number, number, number, number] };
   /** P6-024: the region draws its own lightning (on its lamps and skylights), so the render rig's flash stays off. */
   ownLightning?: boolean;
   /** Reflection environment for steel and wet surfaces (default: neon at night, overcast by day). A kitchen asks for `interior`, the den for `lantern`. */
@@ -379,6 +379,8 @@ export interface BuiltRegion {
   foleyDamp?: boolean;
   /** P2B-009: reflection cards for emitters the practicals do not list (a bulb lit only by its light), Medium only. */
   reflectionCards?: ReflectionCardSpec[];
+  /** P6-032: this region's cards' blur, over `CARD_LOOK` (a sign's card wide as a letter needs soft sides on a wet floor). */
+  cardLook?: Partial<CardLook>;
   /**
    * P6-016: an indoor region with one wet floor (the Kujo cage room): the High SSR's and the cards' floor share, held at this
    * (0..1) in any weather. Only a surface glossy enough mirrors (a wettable spec whose dry roughness is already wet), so the dry

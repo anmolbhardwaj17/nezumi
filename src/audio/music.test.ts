@@ -7,6 +7,7 @@ import {
   DB3,
   MOOD_TARGETS,
   MusicDirector,
+  bossMix,
   SCENE_FADE_OUT,
   VOICE_DUCK,
   ceiling,
@@ -617,6 +618,38 @@ describe('the boss state (P4-034)', () => {
     run(r, 0.1, { ...m, ai: [] });
     expect(r.d.mood).not.toBe('boss');
     expect(r.d.track).toBe('mus_stealth_ch1');
+  });
+
+  it('P6-032 Shiro on the roof: boss:phase changes the mix: phase 2 lays its layer on phase 1, phase 3 takes the bed, null ends it', () => {
+    const r = rig();
+    const m: MusicUpdate = { scene: 'mission', chapter: 5, ai: [], mission: 'M49' };
+    run(r, 1, m);
+    r.d.setBossPhase(1);
+    r.d.setBoss('mus_boss_shiro');
+    run(r, 1.5, m);
+    expect(r.d.track).toBe('mus_boss_shiro_p1');
+    expect(targets(r.d).tension).toBe(0);
+    r.d.setBossPhase(2);
+    r.d.setBoss('mus_boss_shiro');
+    run(r, 1.5, m);
+    expect(r.d.track).toBe('mus_boss_shiro_p1');
+    expect(r.d.active('tension')?.id).toBe('mus_boss_shiro_p2_layer');
+    expect(targets(r.d).tension).toBe(1);
+    r.d.setBossPhase(3);
+    r.d.setBoss('mus_boss_shiro');
+    run(r, 1.5, m);
+    expect(r.d.track).toBe('mus_boss_shiro_p3_rescue');
+    expect(targets(r.d).tension).toBe(0);
+    r.d.setBoss(null);
+    run(r, 0.1, m);
+    expect(r.d.bossPhase).toBe(0);
+    expect(r.d.mood).not.toBe('boss');
+  });
+
+  it('P6-032 a boss with no phase table keeps its own track, and M30 has no phases', () => {
+    expect(bossMix('mus_boss_shiro', 0)).toEqual({ bed: 'mus_boss_shiro', layer: null });
+    expect(bossMix('mus_boss_gonzo_p2', 2)).toEqual({ bed: 'mus_boss_gonzo_p2', layer: null });
+    expect(MISSION_CUES.M49).toEqual(['mus_boss_shiro_p1', 'mus_boss_shiro_p2_layer', 'mus_boss_shiro_p3_rescue']);
   });
 
   it('only the mission scene plays the boss loop (the results play their own track); M30 renders it ahead; it has a stem', () => {

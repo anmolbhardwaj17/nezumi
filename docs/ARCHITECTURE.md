@@ -3328,13 +3328,16 @@ Only the roof of kurosawa_hq exists: M49's arena. The building under it is a stu
 | `src/world/regions/kurosawa_hq/index.ts` | The build. `KUROSAWA_LOOK`, `KUROSAWA_BAKE_BUDGET`. Each letter is a group at its panel's foot (`sign_kuro`, `sign_sawa`), out of the bake targets, with its collider tagged the same, so P6-029 can tip 黒. The storm reuses `StormSky` (harbor) and `DrainStorm` (drains). Debug `region('kurosawaInfo')`, `region('kurosawaSmall')`, `region('storm', {pin})`. |
 | `src/world/regions/kurosawa_hq/arena.ts` | The fight's view, pure: `ARENA_BOUNDS`, `ARENA_BLOCKERS`, `SLAM_POSTS`, `ARENA_SPOTS`, `OPEN_LINES`, `roofFloor`, `clampToRoof`, `firstBlock`, `openLine`, `postOn`, `atGap`, `BOLT_STANDS`. |
 | `src/world/regions/kurosawa_hq/signGlyphs.ts` | 黒 and 沢 as strokes on a unit square (`GLYPHS`, art call 1), `roundedStroke`, `buildGlyphTubes`, `standoffs`. |
-| `src/world/regions/kurosawa_hq/city.ts` | `buildCity`: the blocks and the street under the storm, a placeholder for P6-032's backdrop. |
+| `src/world/regions/kurosawa_hq/city.ts` | `buildCity`: the blocks and the street under the storm from two small maps made here, and past them `backdrop_city_storm` on a ring in front of the sky dome (`SKYLINE`). Render only, 3 draws, no bake. |
+| `src/world/regions/kurosawa_hq/spray.ts` | P6-032 `sprayAt`, `spraysIn` (pure, one burst a cell on a hashed run of the coping), `ParapetSpray` (one instanced draw). |
 | `src/world/regions/kurosawa_hq/hazards.ts` | P6-029 the fight's hazards, pure: `ROOF_HAZ` (every number), `RoofHazards` (bolts, the letter's states `up`, `creak`, `fall`, `down`, the knock out at the landing, slams, the mast's bend, the slide, `restart`), `letterAngle`, `slamTarget`, `letterGap`. |
 | `src/world/regions/kurosawa_hq/hazardView.ts` | P6-029 how they look: `LaneMark` (one mesh on the roof and the catwalk's bay), `BoltHeads` (one instanced mesh), `MastBendView` (the mast over the collar and two guys, one mesh, vertices written on a bend), `LetterView` (tips 黒, dims its own neon, takes its light with it). |
 
 Routes A and B are in `ROUTES` and the regions.json note. The wind blows toward the gap. A rat with no sneak goes out through it onto the frame (`player:blown_off`), and `frame_strut` brings him back. Under the frame is `FALL_KILL`.
 
 Scenarios `kurosawa_views` (views, tight poses, the camera through a live gust, open lines, draw stats), `kurosawa_route_a`, `kurosawa_route_b`, `kurosawa_edge` (the gap, the strut, the wire in a gust, the fall), `region_leak_kurosawa_hq`, `kurosawa_medium_dpr2`.
+
+Look and sound pass (P6-032): STYLE "The Kurosawa roof". `BuiltRegion.cardLook` overrides `CARD_LOOK` for one region's cards, `rainRoof.on` keeps the splash rings on a roof's floor (`RainFx.setRoof`). The fills use `READABILITY_DECAY` and the tank's lamp `CARRIED_DECAY` on purpose (no gloss on the wet roof). `StormLightSpec.keepColor` keeps a light's colour in a flash, `StormSky`'s `lift` sets the dome's level. `MusicDirector.setBossPhase` (bus `boss:phase`) and the pure `bossMix(track, n)` read `SHIRO_BOSS_PHASES`: the bed, and a layer on the tension layer; a track with no table plays itself. Scenarios `kurosawa_look`, `kurosawa_flash`, `kurosawa_sound`, `kurosawa_stats` (all `kurosawa_look.js`), `kurosawa_fight_medium_dpr2` (the budget with Shiro and Tetsu in), `audio_regions` (one row).
 
 
 ### The tail hold: the Thread-Line on Shiro's tail (P6-030)

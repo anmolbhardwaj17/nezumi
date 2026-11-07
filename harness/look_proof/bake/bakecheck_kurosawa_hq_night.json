@@ -1,6 +1,6 @@
 {
-  "measuredAt": "2026-11-06T23:38:52.311Z",
-  "commit": "07b7c5d7",
+  "measuredAt": "2026-11-07T06:57:43.548Z",
+  "commit": "67ef284f",
   "gl": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
   "region": "kurosawa_hq",
   "time": "night",
@@ -15,120 +15,223 @@
     "region": "kurosawa_hq",
     "weather": "storm"
   },
-  "loadAtStart": 14.032,
-  "otherRuns": [],
+  "loadAtStart": 1.36,
+  "otherRuns": [
+    "15364 /bin/zsh -c source /Users/apple/.claude/shell-snapshots/snapshot-zsh-1793881260632-hidbqn.sh 2>/dev/null || true && setopt NO_EXTENDED_GLOB NO_BARE_GLOB_QUAL 2>/dev/null || true && { \\builtin unalias -- 'which'; \\builtin unset -f -- 'which'; } >/dev/null 2>&1 || true && { \\builtin unalias -- 'unsetenv'; \\builtin unset -f -- 'unsetenv'; } >/dev/null 2>&1 || true && eval 'cd /Users/apple/code/nezumi-game/.worktrees/verify && cat > /private/tmp/claude-501/-Users-apple-code-nezumi-game/2179518b-025e-4eef-a750-3ff4f0fbcff9/scratchpad/sub.js <<'\"'\"'EOF'\"'\"'",
+    "const D = window.__nezumi.debug;",
+    "const S = window.__sim;",
+    "const log = [];",
+    "const T = (a) => D.region('\"'\"'tailHold'\"'\"', a);",
+    "const G = (a) => D.region('\"'\"'shiroBoss'\"'\"', a);",
+    "const H = (a) => D.region('\"'\"'kurosawa'\"'\"', a);",
+    "D.input('\"'\"'move'\"'\"', [0, 0]);",
+    "D.ui('\"'\"'setting'\"'\"', { path: '\"'\"'access.subtitles'\"'\"', value: true });",
+    "D.region('\"'\"'aiCones'\"'\"', { on: false });",
+    "D.region('\"'\"'gusts'\"'\"', { debris: false });",
+    "G({ op: '\"'\"'spawn'\"'\"', at: [18.9, 0, 1.65], yaw: -Math.PI / 2, fight: true });",
+    "D.region('\"'\"'cameraPlace'\"'\"', { feet: [17.0, 0, 2.15], yaw: Math.PI / 2, pitch: 0.3 });",
+    "await S.waitSim(0.25);",
+    "D.region('\"'\"'cameraPlace'\"'\"', {});",
+    "D.hud(true);",
+    "H({ op: '\"'\"'fall'\"'\"' });",
+    "await S.until('\"'\"'slide'\"'\"', () => G({}).act === '\"'\"'slip'\"'\"', 6);",
+    "T({ op: '\"'\"'start'\"'\"' });",
+    "await S.until('\"'\"'window'\"'\"', () => T({}).phase === '\"'\"'window'\"'\"', 3);",
+    "D.input('\"'\"'gadget'\"'\"', true);",
+    "await S.until('\"'\"'hold'\"'\"', () => T({}).phase === '\"'\"'hold'\"'\"', 2);",
+    "const steer = () => { const off = T({}).needle - 0.5; D.input('\"'\"'move'\"'\"', [Math.abs(off) < 0.04 ? 0 : Math.max(-1, Math.min(1, -off * 14)), 0]); };",
+    "async function run(sec) { const t0 = performance.now(); const s0 = S.clock().t; while (S.clock().t - s0 < sec) { steer(); await S.waitSim(1 / 30); } }",
+    "await run(1);",
+    "D.ui('\"'\"'say'\"'\"', { id: '\"'\"'M18_open'\"'\"' });",
+    "for (let i = 0; i < 3; i++) {",
+    "  await run(1.2);",
+    "  const sb = document.querySelector('\"'\"'.subtitle-box'\"'\"');",
+    "  const r = sb && sb.offsetParent !== null ? sb.getBoundingClientRect() : null;",
+    "  const c = D.ui('\"'\"'state'\"'\"').hud.tailHold;",
+    "  log.push(JSON.stringify({ sub: r && [Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)], card: c && c.box, keepOff: c && c.keepOff }));",
+    "  await S.shot('\"'\"'sub_'\"'\"' + i);",
+    "}",
+    "return { ok: true, log };",
+    "EOF",
+    "cat > /tmp/ignore 2>/dev/null; node harness/bin/shoot.mjs --region kurosawa_hq --time night --weather storm --size 390x800 --wait 1500 --script /private/tmp/claude-501/-Users-apple-code-nezumi-game/2179518b-025e-4eef-a750-3ff4f0fbcff9/scratchpad/sub.js --out sub_base 2>&1 | grep -v \"^state\" | tail -15' && pwd -P >| /tmp/claude-9c9e-cwd",
+    "91133 /bin/zsh -c source /Users/apple/.claude/shell-snapshots/snapshot-zsh-1793881260632-hidbqn.sh 2>/dev/null || true && setopt NO_EXTENDED_GLOB NO_BARE_GLOB_QUAL 2>/dev/null || true && { \\builtin unalias -- 'which'; \\builtin unset -f -- 'which'; } >/dev/null 2>&1 || true && { \\builtin unalias -- 'unsetenv'; \\builtin unset -f -- 'unsetenv'; } >/dev/null 2>&1 || true && eval 'cd /Users/apple/code/nezumi-game/.worktrees/verify && until grep -q \"shiro_no_idle\" /private/tmp/claude-501/-Users-apple-code-nezumi-game/2179518b-025e-4eef-a750-3ff4f0fbcff9/tasks/bn2k593ss.output 2>/dev/null && grep -qE \"VERIFY (OK|FAIL)|^(OK|FAIL)\" /private/tmp/claude-501/-Users-apple-code-nezumi-game/2179518b-025e-4eef-a750-3ff4f0fbcff9/tasks/bn2k593ss.output; do sleep 5; done; tail -40 /private/tmp/claude-501/-Users-apple-code-nezumi-game/2179518b-025e-4eef-a750-3ff4f0fbcff9/tasks/bn2k593ss.output' < /dev/null && pwd -P >| /tmp/claude-6874-cwd"
+  ],
   "presets": {
     "medium": {
       "rows": [
         {
           "label": "on",
-          "gpuCost": 2.897,
+          "gpuCost": 3.009,
+          "spread": 0.025,
+          "tries": 1,
+          "load": 1.36,
+          "drawCalls": 109,
+          "triangles": 158622,
+          "programs": 84,
+          "textureMB": 202.4,
+          "light": 0.33,
+          "rep": 0
+        },
+        {
+          "label": "off",
+          "gpuCost": 3.019,
+          "spread": 0.01,
+          "tries": 1,
+          "load": 1.331,
+          "drawCalls": 111,
+          "triangles": 152618,
+          "programs": 87,
+          "textureMB": 202.4,
+          "light": 0.33,
+          "rep": 0
+        },
+        {
+          "label": "off",
+          "gpuCost": 2.878,
           "spread": 0.02,
           "tries": 1,
-          "load": 14.032,
-          "drawCalls": 105,
-          "triangles": 156826,
-          "programs": 74,
-          "textureMB": 179.8,
-          "light": 0.33,
-          "rep": 0
-        },
-        {
-          "label": "off",
-          "gpuCost": 2.919,
-          "spread": 0.017,
-          "tries": 1,
-          "load": 13.148,
-          "drawCalls": 107,
-          "triangles": 150822,
-          "programs": 76,
-          "textureMB": 179.8,
-          "light": 0.33,
-          "rep": 0
-        },
-        {
-          "label": "off",
-          "gpuCost": 2.772,
-          "spread": 0.015,
-          "tries": 1,
-          "load": 12.495,
+          "load": 1.384,
           "rep": 1
         },
         {
           "label": "on",
-          "gpuCost": 2.747,
+          "gpuCost": 2.853,
+          "spread": 0.02,
+          "tries": 1,
+          "load": 1.384,
+          "rep": 1
+        },
+        {
+          "label": "on",
+          "gpuCost": 3.034,
+          "spread": 0.011,
+          "tries": 2,
+          "load": 1.273,
+          "rep": 2
+        },
+        {
+          "label": "off",
+          "gpuCost": 2.969,
+          "spread": 0.009,
+          "tries": 2,
+          "load": 1.273,
+          "rep": 2
+        },
+        {
+          "label": "off",
+          "gpuCost": 2.959,
+          "spread": 0.023,
+          "tries": 1,
+          "load": 1.411,
+          "rep": 3
+        },
+        {
+          "label": "on",
+          "gpuCost": 3.044,
+          "spread": 0.007,
+          "tries": 1,
+          "load": 1.298,
+          "rep": 3
+        },
+        {
+          "label": "on",
+          "gpuCost": 3.012,
+          "spread": 0.021,
+          "tries": 1,
+          "load": 1.298,
+          "rep": 4
+        },
+        {
+          "label": "off",
+          "gpuCost": 3.006,
+          "spread": 0.028,
+          "tries": 1,
+          "load": 1.194,
+          "rep": 4
+        },
+        {
+          "label": "off",
+          "gpuCost": 3.013,
           "spread": 0.024,
           "tries": 1,
-          "load": 12.495,
-          "rep": 1
+          "load": 1.194,
+          "rep": 5
         },
         {
           "label": "on",
-          "gpuCost": 2.869,
+          "gpuCost": 3.05,
+          "spread": 0.009,
+          "tries": 1,
+          "load": 1.098,
+          "rep": 5
+        },
+        {
+          "label": "on",
+          "gpuCost": 3.053,
+          "spread": 0.027,
+          "tries": 1,
+          "load": 1.098,
+          "rep": 6
+        },
+        {
+          "label": "off",
+          "gpuCost": 2.975,
           "spread": 0.023,
-          "tries": 2,
-          "load": 11.734,
-          "rep": 2
+          "tries": 1,
+          "load": 1.01,
+          "rep": 6
         },
         {
           "label": "off",
-          "gpuCost": 2.922,
-          "spread": 0.026,
+          "gpuCost": 2.925,
+          "spread": 0.013,
           "tries": 1,
-          "load": 10.955,
-          "rep": 2
-        },
-        {
-          "label": "off",
-          "gpuCost": 2.875,
-          "spread": 0.014,
-          "tries": 1,
-          "load": 10.955,
-          "rep": 3
+          "load": 1.01,
+          "rep": 7
         },
         {
           "label": "on",
-          "gpuCost": 2.909,
-          "spread": 0.019,
+          "gpuCost": 3.013,
+          "spread": 0.009,
           "tries": 1,
-          "load": 10.955,
-          "rep": 3
+          "load": 1.01,
+          "rep": 7
         },
         {
           "label": "on",
-          "gpuCost": 2.913,
-          "spread": 0.026,
-          "tries": 2,
-          "load": 10.397,
-          "rep": 4
-        },
-        {
-          "label": "off",
-          "gpuCost": 2.875,
+          "gpuCost": 3.056,
           "spread": 0.03,
           "tries": 1,
-          "load": 9.965,
-          "rep": 4
+          "load": 0.929,
+          "rep": 8
+        },
+        {
+          "label": "off",
+          "gpuCost": 3.019,
+          "spread": 0.01,
+          "tries": 1,
+          "load": 0.929,
+          "rep": 8
         }
       ],
-      "n": 5,
-      "median": -0.022,
-      "spread": 0.059,
-      "lo": -0.053,
-      "hi": 0.038,
-      "q1": -0.025,
-      "q3": 0.034,
-      "loadMax": 14.032,
+      "n": 9,
+      "median": 0.037,
+      "spread": 0.072,
+      "lo": -0.025,
+      "hi": 0.088,
+      "q1": 0.006,
+      "q3": 0.078,
+      "loadMax": 1.411,
       "cap": 0.2,
       "verdict": "NOISY",
-      "why": "load 14.032 over 8, spread 0.059 ms over 0.04",
-      "delta": -0.022,
+      "why": "spread 0.072 ms over 0.04",
+      "delta": 0.037,
       "ok": false,
       "noisy": true,
       "split": null,
       "sameCalls": false,
-      "programsOn": 74,
-      "programsOff": 76,
+      "programsOn": 84,
+      "programsOff": 87,
       "sameTextureMB": true,
       "addedTriangles": 6004,
       "consoleErrors": []
@@ -137,117 +240,181 @@
       "rows": [
         {
           "label": "on",
-          "gpuCost": 6.088,
-          "spread": 0.008,
+          "gpuCost": 6.2,
+          "spread": 0.006,
           "tries": 1,
-          "load": 9.965,
-          "drawCalls": 107,
-          "triangles": 161588,
-          "programs": 76,
-          "textureMB": 263,
+          "load": 0.854,
+          "drawCalls": 111,
+          "triangles": 163384,
+          "programs": 86,
+          "textureMB": 285.6,
           "light": 0.33,
           "rep": 0
         },
         {
           "label": "off",
-          "gpuCost": 6.131,
+          "gpuCost": 6.266,
           "spread": 0.013,
           "tries": 1,
-          "load": 8.733,
-          "drawCalls": 109,
-          "triangles": 155584,
-          "programs": 78,
-          "textureMB": 263,
+          "load": 0.785,
+          "drawCalls": 113,
+          "triangles": 157380,
+          "programs": 89,
+          "textureMB": 285.6,
           "light": 0.33,
           "rep": 0
         },
         {
           "label": "off",
-          "gpuCost": 5.85,
-          "spread": 0.023,
+          "gpuCost": 5.988,
+          "spread": 0.019,
           "tries": 1,
-          "load": 8.274,
+          "load": 0.802,
           "rep": 1
         },
         {
           "label": "on",
-          "gpuCost": 6.056,
-          "spread": 0.024,
+          "gpuCost": 6.275,
+          "spread": 0.016,
           "tries": 2,
-          "load": 8.274,
+          "load": 0.818,
           "rep": 1
         },
         {
           "label": "on",
-          "gpuCost": 6.169,
+          "gpuCost": 6.463,
+          "spread": 0.024,
+          "tries": 1,
+          "load": 0.932,
+          "rep": 2
+        },
+        {
+          "label": "off",
+          "gpuCost": 6.253,
+          "spread": 0.022,
+          "tries": 1,
+          "load": 0.932,
+          "rep": 2
+        },
+        {
+          "label": "off",
+          "gpuCost": 6.159,
+          "spread": 0.027,
+          "tries": 1,
+          "load": 0.937,
+          "rep": 3
+        },
+        {
+          "label": "on",
+          "gpuCost": 6.213,
+          "spread": 0.015,
+          "tries": 1,
+          "load": 0.942,
+          "rep": 3
+        },
+        {
+          "label": "on",
+          "gpuCost": 6.35,
+          "spread": 0.018,
+          "tries": 2,
+          "load": 0.866,
+          "rep": 4
+        },
+        {
+          "label": "off",
+          "gpuCost": 6.313,
+          "spread": 0.007,
+          "tries": 1,
+          "load": 1.197,
+          "rep": 4
+        },
+        {
+          "label": "off",
+          "gpuCost": 6.15,
+          "spread": 0.016,
+          "tries": 1,
+          "load": 1.101,
+          "rep": 5
+        },
+        {
+          "label": "on",
+          "gpuCost": 6.238,
+          "spread": 0.024,
+          "tries": 1,
+          "load": 1.172,
+          "rep": 5
+        },
+        {
+          "label": "on",
+          "gpuCost": 6.366,
+          "spread": 0.008,
+          "tries": 1,
+          "load": 1.172,
+          "rep": 6
+        },
+        {
+          "label": "off",
+          "gpuCost": 6.306,
           "spread": 0.011,
           "tries": 1,
-          "load": 7.235,
-          "rep": 2
+          "load": 1.158,
+          "rep": 6
         },
         {
           "label": "off",
-          "gpuCost": 6.103,
-          "spread": 0.012,
+          "gpuCost": 6.309,
+          "spread": 0.016,
           "tries": 1,
-          "load": 7.235,
-          "rep": 2
-        },
-        {
-          "label": "off",
-          "gpuCost": 6.038,
-          "spread": 0.029,
-          "tries": 1,
-          "load": 6.896,
-          "rep": 3
+          "load": 1.306,
+          "rep": 7
         },
         {
           "label": "on",
-          "gpuCost": 6.088,
-          "spread": 0.026,
+          "gpuCost": 6.313,
+          "spread": 0.019,
           "tries": 1,
-          "load": 6.504,
-          "rep": 3
+          "load": 1.281,
+          "rep": 7
         },
         {
           "label": "on",
-          "gpuCost": 6.2,
-          "spread": 0.02,
+          "gpuCost": 6.303,
+          "spread": 0.015,
           "tries": 1,
-          "load": 6.063,
-          "rep": 4
+          "load": 1.281,
+          "rep": 8
         },
         {
           "label": "off",
-          "gpuCost": 6.197,
-          "spread": 0.021,
+          "gpuCost": 6.184,
+          "spread": 0.014,
           "tries": 1,
-          "load": 5.737,
-          "rep": 4
+          "load": 1.258,
+          "rep": 8
         }
       ],
-      "n": 5,
-      "median": 0.05,
-      "spread": 0.063,
-      "lo": -0.043,
-      "hi": 0.206,
-      "q1": 0.003,
-      "q3": 0.066,
-      "loadMax": 9.965,
+      "n": 9,
+      "median": 0.06,
+      "spread": 0.082,
+      "lo": -0.066,
+      "hi": 0.287,
+      "q1": 0.037,
+      "q3": 0.119,
+      "loadMax": 1.306,
       "cap": 0.2,
       "verdict": "NOISY",
-      "why": "load 9.965 over 8, spread 0.063 ms over 0.04",
-      "delta": 0.05,
+      "why": "spread 0.082 ms over 0.04",
+      "delta": 0.06,
       "ok": false,
       "noisy": true,
       "split": null,
       "sameCalls": false,
-      "programsOn": 76,
-      "programsOff": 78,
+      "programsOn": 86,
+      "programsOff": 89,
       "sameTextureMB": true,
       "addedTriangles": 6004,
       "consoleErrors": []
     }
   },
-  "loadAtEnd": 5.737
+  "loadAtEnd": 1.157
 }

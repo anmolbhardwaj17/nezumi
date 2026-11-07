@@ -656,7 +656,7 @@ export function createReflectionCardHook(quality: () => QualityPreset): RegionBu
     const b = job.built;
     const sources = collectCardSources(b.root, b.practicals, b.reflectionCards ?? [], b.groundY);
     if (sources.length === 0) return;
-    const cards = new ReflectionCards(sources, puddlesUnder(b.root));
+    const cards = new ReflectionCards(sources, puddlesUnder(b.root), b.cardLook ? { ...CARD_LOOK, ...b.cardLook } : CARD_LOOK);
     b.root.add(cards.mesh);
     byRoot.set(b.root, cards);
     // A card lies on the floor under the planar puddles' plane: never drawn again into their reflection pass (High).

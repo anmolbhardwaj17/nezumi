@@ -71,6 +71,7 @@ const SPLASH_VERT = /* glsl */ `
   uniform vec2 uArea;
   uniform vec4 uRoof;            // no rings under the shed (P6-024)
   uniform vec4 uOff;             // nor off the floor's edge (P6-024: the sea past a dock's lip)
+  uniform vec4 uOn;              // nor outside this box (P6-032: a roof with air on every side); x1 under x0: no limit
   uniform float uGroundY;
   varying vec2 vUv;
   varying float vLife;
@@ -84,7 +85,8 @@ const SPLASH_VERT = /* glsl */ `
     vec2 xz = (aSeed.xz + jitter) * uArea;
     xz = mod(xz - uCenter.xz + uArea * 0.5, uArea) - uArea * 0.5 + uCenter.xz;
     float r = mix(0.012, 0.075, life);
-    if ((xz.x > uRoof.x && xz.x < uRoof.z && xz.y > uRoof.y && xz.y < uRoof.w) || (xz.x > uOff.x && xz.x < uOff.z && xz.y > uOff.y && xz.y < uOff.w)) {
+    bool outside = uOn.z > uOn.x && (xz.x < uOn.x || xz.x > uOn.z || xz.y < uOn.y || xz.y > uOn.w);
+    if (outside || (xz.x > uRoof.x && xz.x < uRoof.z && xz.y > uRoof.y && xz.y < uRoof.w) || (xz.x > uOff.x && xz.x < uOff.z && xz.y > uOff.y && xz.y < uOff.w)) {
       vUv = uv;
       vLife = 1.0;
       vFade = 0.0;
@@ -210,6 +212,7 @@ export class RainFx {
         uArea: { value: new THREE.Vector2(5, 5) },
         uRoof: { value: new THREE.Vector4(0, 0, 0, 0) },
         uOff: { value: new THREE.Vector4(0, 0, 0, 0) },
+        uOn: { value: new THREE.Vector4(0, 0, -1, 0) },
         uGroundY: { value: groundY },
         uColor: { value: new THREE.Color(0xcfe4f2) },
         uAlpha: { value: 0.55 },
@@ -277,14 +280,15 @@ export class RainFx {
   /**
    * P6-024: no rain inside this footprint (world x0, z0, x1, z1): a roofed shed in an open region. The test is on each drop in the
    * vertex shader; null: rain everywhere (a box of no size, which no drop is ever inside). `off`: no splash rings here (a sea
-   * under the floor's height, which draws its own).
+   * under the floor's height, which draws its own). `on`: rings only inside this box (P6-032: a roof's floor with a drop on every side).
    */
-  setRoof(box: readonly [number, number, number, number] | null, off: readonly [number, number, number, number] | null = null, seaY: number | null = null): void {
+  setRoof(box: readonly [number, number, number, number] | null, off: readonly [number, number, number, number] | null = null, seaY: number | null = null, on: readonly [number, number, number, number] | null = null): void {
     const b = box ?? [0, 0, 0, 0];
     const o = off ?? [0, 0, 0, 0];
     (this.streakMat.uniforms.uRoof?.value as THREE.Vector4).set(b[0], b[1], b[2], b[3]);
     (this.splashMat.uniforms.uRoof?.value as THREE.Vector4).set(b[0], b[1], b[2], b[3]);
     (this.splashMat.uniforms.uOff?.value as THREE.Vector4).set(o[0], o[1], o[2], o[3]);
+    (this.splashMat.uniforms.uOn?.value as THREE.Vector4).set(on?.[0] ?? 0, on?.[1] ?? 0, on?.[2] ?? -1, on?.[3] ?? 0);
     // P6-025: with a sea, `off` is the water: the fall goes on down to it, and the box keeps round the camera's height (the deck, the tops).
     (this.streakMat.uniforms.uSea?.value as THREE.Vector4).set(o[0], o[1], o[2], o[3]);
     (this.streakMat.uniforms.uSeaFloor?.value as THREE.Vector2).set(seaY ?? 0, seaY === null ? 0 : 1);

@@ -35,7 +35,7 @@ export interface SceneLookSetup {
   /** Windowless interior: no rain, room light instead of sky light (see `indoorLook`). */
   indoor?: boolean;
   /** P6-024: a roofed footprint in an open region (x0, z0, x1, z1): no rain and no lens drops under it; `off`: no splash rings there. */
-  rainRoof?: { box: readonly [number, number, number, number]; off?: readonly [number, number, number, number]; seaY?: number };
+  rainRoof?: { box: readonly [number, number, number, number]; off?: readonly [number, number, number, number]; seaY?: number; on?: readonly [number, number, number, number] };
   /** P6-024: the region draws its own lightning (`DrainStorm` on its lamps and skylights): the rig's flash stays off. */
   ownLightning?: boolean;
   /** Reflection environment for wet and metal surfaces; default: neon at night, overcast by day (`interior` for kitchens). */
@@ -312,7 +312,7 @@ export class RenderSystem {
       this.rig.clearance = this.clearance;
       this.rig.setShadowBounds(setup.shadow);
       this.rain = new RainFx(this.quality.rainStreaks, this.quality.rainSplashes, setup.groundY);
-      if (setup.rainRoof) this.rain.setRoof(setup.rainRoof.box, setup.rainRoof.off ?? null, setup.rainRoof.seaY ?? null);
+      if (setup.rainRoof) this.rain.setRoof(setup.rainRoof.box, setup.rainRoof.off ?? null, setup.rainRoof.seaY ?? null, setup.rainRoof.on ?? null);
       scene.add(this.rain.group);
     } else {
       this.applyPostLook(null);

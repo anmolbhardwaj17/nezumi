@@ -301,6 +301,9 @@ export interface ProbeMusic {
   combat?: { state: 'fight' | 'rival_chase' | null; fights: string[]; chases: string[]; fightEnded: number | null; chaseEnded: number | null };
   /** P4-034: the boss track while a mission's boss state is on (`music:boss`), else null. */
   boss?: string | null;
+  /** P6-032: the fight's phase (`boss:phase`, 0 with none) and what it plays (`bossMix`). */
+  bossPhase?: number;
+  bossMix?: { bed: string; layer: string | null } | null;
   limiter: { threshold: number; ratio: number; trim: number; reduction: number | null };
   cpu: { frames: number; msMean: number; syncMsMean: number; syncMsMax: number; renderMs: number; renderSliceMax: number; stemsRendered: number; slices?: number; slicePiecesMedian?: number; longestSlicePieces?: number; pieceMsMax?: number };
 }

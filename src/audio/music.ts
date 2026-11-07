@@ -71,12 +71,34 @@ export const MUSIC_IDS = [
   'mus_boss_gonzo_p3',
   'mus_ch5_sirens',
   'mus_ch5_typhoon_chase',
+  'mus_boss_shiro_p1',
+  'mus_boss_shiro_p2_layer',
+  'mus_boss_shiro_p3_rescue',
 ] as const;
 
 /** P5-030: Gonzo's boss loops, one per phase (his brain raises `music:boss` with the phase's loop; `gonzoBossTrack`). */
 export const GONZO_BOSS_TRACKS = ['mus_boss_gonzo_p1', 'mus_boss_gonzo_p2', 'mus_boss_gonzo_p3'] as const;
 /** P5-030: the boss loop of Gonzo's phase `n` (1 to 3). */
 export const gonzoBossTrack = (n: number): string => GONZO_BOSS_TRACKS[Math.max(0, Math.min(2, Math.round(n) - 1))] as string;
+
+/**
+ * P6-032: Shiro's fight on the Kurosawa roof (M49). His brain raises `music:boss` with `mus_boss_shiro` and `boss:phase` with the phase. Phase 1 is the stalking loop, phase 2
+ * lays the taiko layer over the same loop on the tension layer, phase 3 (the rescue) takes the bed. M30's rooftop chase has no `boss:phase`, so it keeps the single loop.
+ */
+export const SHIRO_BOSS_PHASES: Readonly<Record<number, { bed: string; layer: string | null }>> = {
+  1: { bed: 'mus_boss_shiro_p1', layer: null },
+  2: { bed: 'mus_boss_shiro_p1', layer: 'mus_boss_shiro_p2_layer' },
+  3: { bed: 'mus_boss_shiro_p3_rescue', layer: null },
+};
+export const SHIRO_BOSS_TRACKS = ['mus_boss_shiro_p1', 'mus_boss_shiro_p2_layer', 'mus_boss_shiro_p3_rescue'] as const;
+/** The phase layer's fade in and out (s). */
+export const BOSS_LAYER_SEC = 1.2;
+
+/** What a boss track plays in phase `n` (0: no phase raised). Pure. A boss with no phase table plays its own loop. */
+export function bossMix(track: string, n: number): { bed: string; layer: string | null } {
+  if (track !== 'mus_boss_shiro') return { bed: track, layer: null };
+  return SHIRO_BOSS_PHASES[n] ?? { bed: track, layer: null };
+}
 
 /** P3-022: the fight loop (fight layer) and the rival chase loop (it takes the chase layer during a rival chase). */
 export const FIGHT_TRACK = 'mus_rat_fight';
@@ -111,6 +133,8 @@ export const MISSION_CUES: Readonly<Record<string, readonly string[]>> = {
   M30: ['mus_boss_shiro', 'mus_ch3_finale_sting'],
   // P5-030: Gonzo's three phase loops are ready before his fight starts; P5-034 the CH4_end sting with them.
   M40: [...GONZO_BOSS_TRACKS, 'mus_ch4_finale_sting'],
+  // P6-032: Shiro's three phase tracks are ready before the roof's fight starts.
+  M49: [...SHIRO_BOSS_TRACKS],
 };
 /** P3-046: a sting comes in at once (its first hit is the point), not over SCENE_FADE_IN. */
 export const STING_FADE_IN = 0.02;
@@ -408,6 +432,8 @@ export class MusicDirector {
   private chaseEnd = -Infinity;
   /** P4-034: the boss track while a mission's boss state is on (`music:boss`), else null. */
   boss: string | null = null;
+  /** P6-032: the boss fight's phase (`boss:phase`), 0 with none. */
+  bossPhase = 0;
   /**
    * P3-022: tracks the player should have ready before any voice asks for them (rendered after the playing ones): the
    * fight and rival chase loops in a Chapter 2 or later mission, so the first fight's loop is not waiting on its render.
@@ -526,6 +552,12 @@ export class MusicDirector {
   /** P4-034: a mission's boss state: `track` takes the bed (the `boss` mood) until null. Applied on the next update. */
   setBoss(track: string | null): void {
     this.boss = track;
+    if (track === null) this.bossPhase = 0;
+  }
+
+  /** P6-032: a boss fight's phase started (`boss:phase`): the boss track's phase mix (`bossMix`) takes over on the next update. */
+  setBossPhase(n: number): void {
+    this.bossPhase = n;
   }
 
   /** Plays a stinger (caught, complete, chapter, detected); the ambience ducks under it. */
@@ -617,8 +649,11 @@ export class MusicDirector {
           // P4-034: the boss loop is the bed; the AI layers stay out (the loop is the chase).
           const t = MOOD_TARGETS.boss;
           this.mood = 'boss';
-          this.setLayer('bed', this.boss, t.bed.gain, t.bed.sec);
-          this.setLayer('tension', 'mus_tension_layer', t.tension.gain, t.tension.sec);
+          const mix = bossMix(this.boss, this.bossPhase);
+          this.setLayer('bed', mix.bed, t.bed.gain, t.bed.sec);
+          // P6-032: the phase's layer rides the tension layer; with none the layer stays out.
+          if (mix.layer) this.setLayer('tension', mix.layer, 1, BOSS_LAYER_SEC);
+          else this.setLayer('tension', this.active('tension')?.id ?? 'mus_tension_layer', t.tension.gain, BOSS_LAYER_SEC);
           this.setLayer('chase', this.active('chase')?.id ?? 'mus_chase', t.chase.gain, t.chase.sec);
           if (this.active('fight')) this.setLayer('fight', FIGHT_TRACK, t.fight.gain, t.fight.sec);
           return;

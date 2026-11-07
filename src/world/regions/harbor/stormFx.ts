@@ -242,7 +242,8 @@ export class StormSky {
   private readonly mat: THREE.MeshBasicMaterial;
   private readonly geo: THREE.SphereGeometry;
 
-  constructor(root: THREE.Object3D, private readonly gain: number) {
+  /** `lift`: the sky's level (P6-032: a roof's rat height view is mostly sky). */
+  constructor(root: THREE.Object3D, private readonly gain: number, private readonly lift = 1) {
     this.map = buildSkyMap();
     this.mat = new THREE.MeshBasicMaterial({ map: this.map, transparent: true, depthWrite: false, fog: false, side: THREE.BackSide });
     this.mat.name = 'harbor_storm_sky';
@@ -259,7 +260,7 @@ export class StormSky {
 
   update(camera: THREE.Vector3 | null, flash: number): void {
     if (camera) this.mesh.position.set(camera.x, 0, camera.z);
-    this.mat.color.setScalar(1 + this.gain * flash);
+    this.mat.color.setScalar(this.lift * (1 + this.gain * flash));
   }
 
   dispose(): void {

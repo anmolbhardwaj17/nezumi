@@ -132,6 +132,19 @@
     "amount": 0.05
    }
   },
+  "_kurosawa_hq": "P6-032: the roof in the typhoon: the storm's cold shadows but the neon's red kept (saturation near the night's), a touch of that red in the highs.",
+  "kurosawa_hq/night/storm": {
+   "saturation": 0.94,
+   "contrast": 1.06,
+   "shadowTint": {
+    "color": "#46505c",
+    "amount": 0.04
+   },
+   "highlightTint": {
+    "color": "#ff5a44",
+    "amount": 0.03
+   }
+  },
   "_harbor": "P6-025: Kurohama Harbor in the typhoon: the washed out storm, cold slate shadows, the sodium floods the warm thing; a clear or plain rain night keeps a little more colour.",
   "harbor/night/storm": {
    "saturation": 0.6,

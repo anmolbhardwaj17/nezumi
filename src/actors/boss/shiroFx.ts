@@ -3,7 +3,7 @@ import type { Vec3Tuple } from '../../core/events';
 
 /**
  * P6-028 Shiro's world effects, drawn from his state (no sim here), 4 draw calls at most:
- * - the landing ring: one flat mesh on the floor at the pounce's landing, a red rim with a soft fill that tightens over the tell;
+ * - the landing ring: one flat mesh on the floor at the pounce's landing, an ice white rim with a soft fill that tightens over the tell (P6-032: red went under the neon's red floor);
  * - the swipe's arc (P6-031): one flat fan on the floor before him, the arc his paw sweeps, that fills from his feet over the tell. It reads from the front, where the raised paw
  *   does not;
  * - water: one Points cloud, the spray of the wet dog shake, or the burst off the steel in a slam;
@@ -11,7 +11,7 @@ import type { Vec3Tuple } from '../../core/events';
  *
  * All are hidden until used. `parts` lists every mesh for a program warm up (`renderer.compile` skips a hidden group).
  */
-export const SHIRO_FX_LOOK = { red: 0xe2382b, arc: 0xffdca6, lift: 0.006, drops: 40, drop: 0.009, water: 0xdbe6ee } as const;
+export const SHIRO_FX_LOOK = { ring: 0xeaf4ff, arc: 0xffdca6, lift: 0.006, drops: 40, drop: 0.009, water: 0xdbe6ee } as const;
 
 /** The ring's texture (64 x 64, alpha only): a soft fill rising to a hard rim. */
 function ringTexture(): THREE.DataTexture {
@@ -104,7 +104,7 @@ export class ShiroFx {
     this.root.name = 'shiro_fx';
     this.tex = ringTexture();
     this.ringGeo = new THREE.PlaneGeometry(2, 2);
-    this.ringMat = new THREE.MeshBasicMaterial({ color: SHIRO_FX_LOOK.red, map: this.tex, transparent: true, opacity: 0, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    this.ringMat = new THREE.MeshBasicMaterial({ color: SHIRO_FX_LOOK.ring, map: this.tex, transparent: true, opacity: 0, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
     this.ring = new THREE.Mesh(this.ringGeo, this.ringMat);
     this.ring.rotation.x = -Math.PI / 2;
     this.ring.renderOrder = 3;

@@ -13,7 +13,7 @@ import { SURFACES } from '../systems/noise';
 import { OPEN, OcclusionTracker, type OcclusionRay, type OcclusionValue } from './occlusion';
 import { CHATTER_RATE, chatterLength, planChatter, renderChatter, warmChatter, type ChatterLine } from './chatter';
 import { ReverbBus, SEND, sendFor } from './reverb';
-import { LIMITER, MUSIC_LAYERS, MusicDirector, SCENE_FADE_IN, limiterTrim, trackData, type MusicLayer, type MusicUpdate } from './music';
+import { LIMITER, MUSIC_LAYERS, MusicDirector, SCENE_FADE_IN, bossMix, limiterTrim, trackData, type MusicLayer, type MusicUpdate } from './music';
 import { MusicPlayer, buildLimiter } from './musicPlayer';
 import { isStemId, stingerKindOf } from './placeholderMusic';
 import { noiseWindowSync } from '../systems/noiseWindows';
@@ -465,6 +465,7 @@ export class AudioBus {
       }),
       // P4-034: a boss fight's music state (M30's white cat).
       bus.on('music:boss', (e) => this.musicDirector.setBoss(e.track)),
+      bus.on('boss:phase', (e) => this.musicDirector.setBossPhase(e.n)),
     ];
     return () => {
       for (const off of offs) off();
@@ -1242,6 +1243,8 @@ export class AudioBus {
       stingers: d.recentStingers().map((st) => ({ kind: st.kind, id: st.id, t: r4(st.t), sec: st.sec })),
       combat: d.combatInfo(),
       boss: d.boss,
+      bossPhase: d.bossPhase,
+      bossMix: d.boss ? bossMix(d.boss, d.bossPhase) : null,
       limiter: { threshold: LIMITER.threshold, ratio: LIMITER.ratio, trim: r4(limiterTrim()), reduction: lim ? r4(lim.reduction) : null },
       cpu: p.cpuStats(),
     };

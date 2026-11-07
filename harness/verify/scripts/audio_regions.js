@@ -101,6 +101,8 @@ const VARIANTS = [
   { name: 'harbor night storm docks', region: 'harbor', time: 'night', weather: 'storm', at: 'crane_base', want: HARBOR_STORM },
   { name: 'harbor night storm shed', region: 'harbor', time: 'night', weather: 'storm', at: 'warehouse_floor', want: HARBOR_STORM, thin: 'sfx_amb_typhoon_rain_harbor' },
   { name: 'harbor night storm deck', region: 'harbor', time: 'night', weather: 'storm', at: 'kujo_boat', want: HARBOR_STORM },
+  // P6-032: the Kurosawa roof: the typhoon over all of it, the sign's buzz on the catwalk.
+  { name: 'kurosawa_hq night storm sign', region: 'kurosawa_hq', time: 'night', weather: 'storm', at: 'roof_sign', want: ['sfx_amb_typhoon_rooftop_wind', 'sfx_amb_typhoon_rain_harbor', 'sfx_amb_neon_sign_buzz_storm', 'sfx_amb_rain_on_metal', 'sfx_amb_city_traffic_far'] },
   { name: 'harbor day rain', region: 'harbor', time: 'day', weather: 'rain', at: 'warehouse_door', want: ['sfx_amb_rain_on_metal', 'sfx_amb_harbor_storm', 'sfx_amb_harbor_waves'] },
   { name: 'kujo_facility night storm', region: 'kujo_facility', time: 'night', weather: 'storm', at: 'cage_room', want: [...KUJO, 'sfx_amb_rain_on_metal', 'sfx_amb_rain_on_window', 'sfx_amb_rain_on_window', 'sfx_amb_harbor_storm'] },
 ];
@@ -322,6 +324,6 @@ try {
 function radiusOf(l, region) {
   const RADII = { sfx_amb_rain_on_window: 6, sfx_amb_rain_glass_roof: 30, sfx_roof_drip_puddle: 3, sfx_amb_alley_rain: 25, sfx_amb_gutter_rain: 5, sfx_amb_rain_on_metal: 4 };
   // P3-027: rain loops whose radius differs in a region (src/data/ambience.json).
-  const BY_REGION = { harbor: { sfx_amb_rain_on_metal: 3, sfx_amb_harbor_storm: 12, sfx_amb_typhoon_rain_harbor: 12, sfx_boat_deck_rain_wet: 6 }, kujo_facility: { sfx_amb_rain_on_metal: 3, sfx_amb_rain_on_window: 10, sfx_amb_harbor_storm: 12 }, gadoshita: { sfx_amb_rain_on_deck: 30, sfx_amb_rain_on_metal: 9 }, rooftops: { sfx_amb_rooftop_rain: 40, sfx_amb_rain_on_tin: 6, sfx_amb_rain_on_metal: 8 }, inari_shrine: { sfx_amb_rain_on_leaves: 30 }, koban: { sfx_amb_rain_on_tin: 4 } };
+  const BY_REGION = { kurosawa_hq: { sfx_amb_rain_on_metal: 6, sfx_amb_typhoon_rain_harbor: 12 }, harbor: { sfx_amb_rain_on_metal: 3, sfx_amb_harbor_storm: 12, sfx_amb_typhoon_rain_harbor: 12, sfx_boat_deck_rain_wet: 6 }, kujo_facility: { sfx_amb_rain_on_metal: 3, sfx_amb_rain_on_window: 10, sfx_amb_harbor_storm: 12 }, gadoshita: { sfx_amb_rain_on_deck: 30, sfx_amb_rain_on_metal: 9 }, rooftops: { sfx_amb_rooftop_rain: 40, sfx_amb_rain_on_tin: 6, sfx_amb_rain_on_metal: 8 }, inari_shrine: { sfx_amb_rain_on_leaves: 30 }, koban: { sfx_amb_rain_on_tin: 4 } };
   return BY_REGION[region]?.[l.id] ?? RADII[l.id] ?? 1;
 }

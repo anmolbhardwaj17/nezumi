@@ -332,6 +332,20 @@ Every Chapter 1 region, actor and mission task builds to this. Change it here fi
 - Sound: the typhoon's wind and rain as box beds (full on the docks, thin in the shed), a gust's swell on the zones' clock, the howl 1.2 s before each push, chains on the stacks at each push, a container's door now and then, the rain on the shed's roof and the boat's deck, the swell on the quay, the boat's engine, the ropes groaning, a far ship's horn. The `alley` reverb. Music: `mus_ch5_typhoon_chase` in the storm only (M44's end, M46); M42's plain rain keeps the chapter's bed.
 - Readability: every pose reads 0.15 to 0.31 mean, gem values as P6-024 set them.
 
+### The Kurosawa roof (night storm; look and sound P6-032)
+
+- The typhoon under red neon. The sign 黒沢 is the key: its red lies on the wet roof, in the puddles and on wet fur. Its two lights are gem read; the cold fills over the west and middle of the roof and the red fills behind the sign and in Shiro's pocket are render only and lay no specular, so the only hot things on the wet floor are the neon's own. The door's lamp is the one warm thing; the tank's work lamp is cold.
+- The grade `kurosawa_hq/night/storm`: saturation 0.94 (the storm's 0.6 kills the red), contrast 1.06, grey slate shadows #46505c (0.04), a touch of the red in the highs #ff5a44 (0.03).
+- The floor's mirror of a letter has soft sides, wider than the letter (`KUROSAWA_LOOK.card`): one letter's card alone must not end in a line on the roof.
+- With 黒 down the roof must still read. The pocket fill doubles and the over fill lights the fallen panel's back; both follow the letter's light down as it fades. The north half stays red, the south goes dusky.
+- The city: blocks with their tops under the roof's edge, small windows, one in seven lit, the street 14 m down with lamp pools and tail lights. Past them `backdrop_city_storm` on a ring, the band from the shore up, fading into the sky dome under its painted bolts, held to 46% so it never outshines the sign. The region's fog does not touch any of it (it closes at about 30 m and left the blocks black).
+- Rain: the typhoon's slant, no rings past the roof's edge. Spray: low soft puffs torn off the parapets' coping on the wind, near the camera only, one instanced draw.
+- The storm dome stands at 1.5 times the harbor's: at rat height a roof is mostly sky. The parapets and the skylight's kerb keep a low lift of their own under the rain (`concreteLift`), the kerb a lead apron and weep stains, the pane wired glass; the door's rust runs from the pane's frame and the hinges, no two alike.
+- Lightning: the P5-030 method, every 8 to 14 s. No light is added: the cold fills, the lamps, the dome and the skyline flare; the neon lights keep their red (`keepColor`), since washing a red light pale stepped the display luma 0.18 at these gains. Display luma step 0.021 to 0.083 over the 8 poses with Shiro in frame (limit 0.15), nothing near white, the gem still. The no flashing setting holds it; the thunder still rolls.
+- Sound: the typhoon's wind and rain as box beds over the roof, the gust's swell on the zone's clock, the sign's buzz (loud on the catwalk, gone at the door), rain on the tank, the city under the gap, the antenna's hardware. The `kitchen` reverb stays from P6-027. Music: `mus_boss_shiro_p1` in phase 1, `mus_boss_shiro_p2_layer` over it in phase 2, `mus_boss_shiro_p3_rescue` in phase 3, on `boss:phase` (`bossMix`).
+
+- Readability: the 8 poses at rat height and at the boss arm, 黒 up and down, read 0.108 to 0.206 mean, no WARN. Medium at DPR 2 with Shiro and Tetsu in: 205 MB of 256.
+
 ### Flashback era variants (thirty years ago; P4-026)
 
 - Under the sepia every tone sits on the sepia_dark to sepia_light ramp, so darkness never goes black but dark things melt into one brown and pale things into one cream. Keep shapes in the middle of the ramp: pale walls (less soot thirty years ago), plain duller steel, black bags, a dark rat over pale tile.

@@ -1,9 +1,12 @@
 import * as THREE from 'three';
 import type { Vec3Tuple } from '../../../core/events';
 import { boxFromBounds, type ColliderDesc } from '../../../physics/colliders';
+import { assets, getTexture, releaseTexture } from '../../../assets/registry';
 import { atmosphereClock } from '../../../render/atmosphere';
 import { addBakeFill, type BakeFill } from '../../../render/bakeData';
+import { hashUnit } from '../../../render/flicker';
 import { lightMotionCalm } from '../../../render/lightMotion';
+import { CARRIED_DECAY, READABILITY_DECAY } from '../../../render/lightingRig';
 import type { RegionLook } from '../../../render/look';
 import type { Practical } from '../../../render/materials';
 import { createPuddleSet, type PuddleSpot } from '../../../render/puddle';
@@ -22,9 +25,10 @@ import { PropKit } from '../../prefabs/propKit';
 import type { Placement } from '../../prefabs/placement';
 import type { BuildContext, BuiltRegion, CameraPose, RegionModule, RegionPhysicsApi, RegionVariant } from '../../region';
 import { StormSky } from '../harbor/stormFx';
-import { DrainStorm } from '../storm_drains/storm';
+import { DrainStorm, type StormLightSpec } from '../storm_drains/storm';
 import { ARENA_BOUNDS, ARENA_SPOTS, OPEN_LINES, openLine, roofArena } from './arena';
 import { buildCity } from './city';
+import { ParapetSpray } from './spray';
 import { BOLT_SPOTS, letterGap, ROOF_HAZ, RoofHazards, slamTarget, type LetterState } from './hazards';
 import { BoltHeads, LaneMark, LetterView, MastBendView, type LetterParts } from './hazardView';
 import { buildGlyphTubes, standoffs, type GlyphId } from './signGlyphs';
@@ -79,7 +83,9 @@ const ID = 'kurosawa_hq';
  * The storm is the harbor's: `StormSky` for the sky, `DrainStorm` for the lightning, the render system's slanted rain; this file sets only the
  * lights it flares. The two letters are groups of their own: 黒 stands on its hinge line for the fall (P6-029: `hazards.ts`, `hazardView.ts`),
  * out of the bake, and its light is left out of the bounce (`bakeSkip`): when it falls and goes dark nothing of it stays on the roof.
- * The look and sound pass is P6-032; here the sign's red and a few cold fills keep every route readable.
+ * The look (P6-032, STYLE "Kurosawa roof"): the sign's red is the key, on the wet roof, in the puddles and on wet fur; the cold fills are render only and keep the far roof
+ * readable; the lightning flares the same lights; `spray.ts` tears spray off the parapets; `city.ts` is the city far under it. When 黒 is down the pocket fill takes over what
+ * its light gave the south side, and the over fill lifts the fallen panel's back.
  */
 export const KUROSAWA_LOOK = {
   ambient: 0.8,
@@ -96,7 +102,13 @@ export const KUROSAWA_LOOK = {
   } satisfies RegionLook,
   /** The neon: its tubes' strength, the panel's own stripes, the storm flash's gains (P5-030 method). */
   neon: { color: 0xff2c1c, core: 0xff5a44, tube: 2.3, halo: 0.34, panel: 0.22 },
-  flash: { neon: 0.4, fill: 1.0, dome: 2.2 },
+  flash: { neon: 0.3, fill: 3.0, dome: 2.4 },
+  /** The floor's mirror of a letter: soft sides, wider than the letter (P6-029: the card's edge drew a hard line at z 9.8 once 黒 was down). */
+  card: { blurX: 0.09, blurX0: 0.22 },
+  /** A dark wet concrete keeps a low lift of its own (the parapets' and the kerb's faces under the rain). */
+  concreteLift: 0.2,
+  /** The storm dome's level: a rat pressed to a parapet sees mostly sky. */
+  skyLift: 1.5,
 } as const;
 
 /** The bake's triangle budget per part (a 20 x 16 m roof). */
@@ -108,17 +120,49 @@ const NEON_LIGHTS: ReadonlyArray<{ id: string; at: Vec3Tuple; cd: number; dist: 
   { id: 'neon_sawa', at: [15.2, 3.4, 11.7], cd: 30, dist: 14 },
 ];
 const DOOR_LAMP = { at: [4.14, 2.12, 7.4] as Vec3Tuple, color: 0xffcf98, cd: 7, dist: 6.5 } as const;
-const TANK_LAMP = { at: [16.6, 2.3, 0.7] as Vec3Tuple, aim: [18.4, 0, 2.6] as Vec3Tuple, color: 0xd8e6f0, cd: 10, dist: 7 } as const;
+const TANK_LAMP = { at: [16.6, 2.3, 0.7] as Vec3Tuple, aim: [18.4, 0, 2.6] as Vec3Tuple, color: 0xd8e6f0, cd: 8, dist: 7 } as const;
 const FILLS: ReadonlyArray<readonly [number, number, number, number, number, number]> = [
   // x, y, z, candela, reach, colour.
-  [6.0, 2.6, 3.4, 2.6, 9, 0xb4c8dc],
-  [6.4, 2.6, 12.2, 2.4, 9, 0xb4c8dc],
-  [11.6, 2.4, 3.2, 2.0, 7, 0xb4c8dc],
-  [18.6, 2.0, 9.0, 2.2, 8, 0xd0a8a8],
-  // The wall under the edge: from far out, so its wet face takes no hot spot.
-  [24.0, -0.4, 2.4, 7, 9, 0xc0ccd8],
+  [6.0, 2.6, 3.4, 6.0, 9, 0xb4c8dc],
+  [6.4, 2.6, 12.2, 5.6, 9, 0xb4c8dc],
+  [11.6, 2.4, 3.2, 5.4, 7, 0xb4c8dc],
+  // Behind the sign: its red spilling round the frame.
+  [18.6, 3.6, 9.0, 8, 9, 0xc87074],
+  // The wall under the edge, from far out.
+  [26.0, -0.2, 2.4, 42, 11, 0x9aa6b8],
 ];
-const SKYLIGHT_GLOW = { color: 0xffc890, intensity: 0.5 } as const;
+/** Shiro's pocket: the sign's red round the frame's south end; more of it once 黒 is down (`down`: its strength then). Render only. */
+const POCKET_FILL = { at: [18.2, 2.6, 4.0] as Vec3Tuple, cd: 7, down: 15, dist: 8, color: 0xd06a6a } as const;
+/** Over the fallen panel: nothing until 黒 is down, then a dusky red on its back and the bay at its foot. Render only. */
+const OVER_FILL = { at: [15.2, 2.4, 7.1] as Vec3Tuple, down: 44, dist: 7.5, color: 0xc86a68 } as const;
+const SKYLIGHT_GLOW = { color: 0xffc890, intensity: 0.42, tile: 0.3 } as const;
+
+/** The skylight's wired glass, one tile: the wire's square mesh, dirt in the corners of each pane. A flat emissive plane reads as a cream sheet from the boss camera. */
+function wiredGlass(): THREE.DataTexture {
+  const n = 32;
+  const px = new Uint8Array(n * n * 4);
+  for (let y = 0; y < n; y++) {
+    for (let x = 0; x < n; x++) {
+      const wire = x % 16 < 2 || y % 16 < 2;
+      const u = (x % 16) / 15 - 0.5;
+      const v = (y % 16) / 15 - 0.5;
+      const dirt = 1 - 0.55 * Math.min(1, (u * u + v * v) * 1.6);
+      const k = wire ? 0.22 : dirt * (0.72 + 0.28 * hashUnit(Math.floor(x / 16) + Math.floor(y / 16) * 3, 6033));
+      const i = (y * n + x) * 4;
+      px[i] = px[i + 1] = px[i + 2] = Math.round(255 * k);
+      px[i + 3] = 255;
+    }
+  }
+  const t = new THREE.DataTexture(px, n, n, THREE.RGBAFormat);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = THREE.RepeatWrapping;
+  t.wrapT = THREE.RepeatWrapping;
+  t.magFilter = THREE.LinearFilter;
+  t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.generateMipmaps = true;
+  t.needsUpdate = true;
+  return t;
+}
 
 const BAKE_FILLS: ReadonlyArray<readonly [V3, BakeFill]> = [
   // The neon's glow on the roof, from 沢's side of the sign: it must still be true with 黒 down.
@@ -157,8 +201,15 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   const roofMat = kit.surface({ texture: 'tex_roof_concrete_storm', tint: 0xe4e4e0 });
   // `tex_concrete_wet` and `tex_corrugated_metal` stay resident in every region: no texture memory of their own here.
   const wallMat = kit.surface({ texture: 'tex_concrete_wet', wet: false, tint: 0xa0a6a8 });
-  const parapetMat = kit.surface({ texture: 'tex_concrete_wet', wet: false, tint: 0xc4c8c6 });
-  const leadMat = kit.surface({ color: 0x343a40, roughness: 0.2, metalness: 0.5, wet: false });
+  wallMat.emissive = new THREE.Color(0xffffff);
+  wallMat.emissiveMap = wallMat.map;
+  wallMat.emissiveIntensity = KUROSAWA_LOOK.concreteLift * 0.5;
+  const parapetMat = kit.surface({ texture: 'tex_concrete_wet', wet: false, tint: 0xd8dad6 });
+  parapetMat.emissive = new THREE.Color(0xffffff);
+  parapetMat.emissiveMap = parapetMat.map;
+  parapetMat.emissiveIntensity = KUROSAWA_LOOK.concreteLift;
+  // Dull lead: at a mirror's gloss the tank lamp sits on it as a pale hook.
+  const leadMat = kit.surface({ color: 0x4a5056, roughness: 0.42, metalness: 0.2, wet: false });
   const housingMat = kit.surface({ texture: 'tex_concrete_wet', wet: false, tint: 0xaeb0aa });
   const landingMat = kit.surface({ color: 0x5c5a52, roughness: 0.82, wet: false });
   const plantMat = kit.surface({ texture: 'tex_corrugated_metal', wet: false, tint: 0xa8aeac });
@@ -291,7 +342,11 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     leafParts.box('glow', 0xc89a60, [0.004, 0.5, 0.26], { at: [f * 0.028, 1.46, -w / 2] });
     leafParts.box('metal', 0x8a9298, [0.03, 0.14, 0.03], { at: [f * 0.04, 1.02, -w + 0.08] });
     leafParts.cyl('metal', 0x8a9298, 0.012, 0.012, 0.16, { at: [f * 0.06, 1.02, -w + 0.16], rot: [HALF_PI, 0, 0] }, 6);
-    for (let i = 0; i < 5; i++) leafParts.box('paint', 0x4e2c26, [0.004, 0.22 + i * 0.05, 0.022], { at: [f * 0.0245, 0.5 + i * 0.03, -0.14 - i * 0.14] });
+    // Rust run down from the pane's frame and the hinges, no two alike.
+    for (const [z, top, len, wide, col] of [[-0.09, 1.86, 0.5, 0.016, 0x4e2c26], [-0.27, 1.15, 0.34, 0.03, 0x54302a], [-0.34, 1.15, 0.72, 0.012, 0x46261f], [-0.5, 1.15, 0.2, 0.02, 0x54302a], [-0.61, 1.15, 0.5, 0.034, 0x4a2a24]] as const) {
+      leafParts.box('paint', col, [0.004, len, wide], { at: [f * 0.0245, top - len / 2, z] });
+      leafParts.box('paint', col, [0.004, len * 0.3, wide * 0.5], { at: [f * 0.0245, top - len - len * 0.15, z + wide * 0.15] });
+    }
   }
   for (const y of [0.3, 1.0, 1.7]) leafParts.box('metal', 0x5a6268, [0.03, 0.1, 0.03], { at: [0, y, -0.012] });
   leafParts.box('metal', 0x7a8288, [0.02, 0.03, 0.3], { at: [0.03, 1.88, -0.2], rot: [0.5, 0, 0] });
@@ -326,11 +381,23 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     box([K.x0, 0, K.z0], [K.x1, K.top, K.z1], parapetMat, 'skylight', 'metal');
     const g = new THREE.PlaneGeometry(K.x1 - K.x0 - 0.16, K.z1 - K.z0 - 0.16);
     g.rotateX(-HALF_PI);
+    const glass = wiredGlass();
+    glass.repeat.set((K.x1 - K.x0 - 0.16) / SKYLIGHT_GLOW.tile, (K.z1 - K.z0 - 0.16) / SKYLIGHT_GLOW.tile);
+    skyPane.emissiveMap = glass;
+    disposers.push(() => glass.dispose());
     const m = mesh(g, skyPane, [(K.x0 + K.x1) / 2, K.top + 0.002, (K.z0 + K.z1) / 2]);
     m.name = 'skylight_pane';
     m.userData['reflectCard'] = false;
     for (let x = K.x0 + 0.08; x < K.x1; x += 0.61) pbox('metal', 0x5a6268, [x - 0.02, K.top, K.z0], [x + 0.02, K.top + 0.022, K.z1]);
     pbox('metal', 0x5a6268, [K.x0, K.top, (K.z0 + K.z1) / 2 - 0.02], [K.x1, K.top + 0.022, (K.z0 + K.z1) / 2 + 0.02]);
+    // The kerb's upstand: a lead apron under its lip, a weep hole or two, the rain's dirt run down from each.
+    const o = 0.006;
+    for (const [x0, x1, z0, z1] of [[K.x0 - o, K.x1 + o, K.z0 - o, K.z0], [K.x0 - o, K.x1 + o, K.z1, K.z1 + o], [K.x0 - o, K.x0, K.z0, K.z1], [K.x1, K.x1 + o, K.z0, K.z1]] as const) {
+      pbox('paint', 0x6a7074, [x0, K.top - 0.075, z0], [x1, K.top - 0.008, z1]);
+    }
+    for (const [x, len, wide] of [[K.x0 + 0.5, 0.2, 0.05], [K.x0 + 1.3, 0.13, 0.03], [K.x0 + 1.9, 0.22, 0.07], [K.x0 + 2.8, 0.16, 0.04]] as const) {
+      for (const z of [K.z0 - o - 0.001, K.z1 + 0.001]) pbox('paint', 0x4c3a30, [x, Math.max(0.01, K.top - 0.075 - len), z], [x + wide, K.top - 0.075, z + o]);
+    }
   }
 
   // ---- The condenser plant: Tetsu's corner's west wall. Steel cabinets, fan guards, a pipe bundle over the roof.
@@ -590,7 +657,7 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   const sawa = letter('sawa', SIGN.sawa.z0, sawaNeon);
 
   // ---- The lights.
-  const stormLights: Array<{ light: THREE.PointLight | THREE.SpotLight; gain: number; practical?: boolean }> = [];
+  const stormLights: StormLightSpec[] = [];
   const reflectionCards: ReflectionCardSpec[] = [];
   let kuroLight: { light: THREE.PointLight; practical: Practical } | null = null;
   for (const l of NEON_LIGHTS) {
@@ -605,7 +672,7 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
       p.userData['bakeSkip'] = true;
       kuroLight = { light: p, practical };
     }
-    stormLights.push({ light: p, gain: KUROSAWA_LOOK.flash.neon, practical: true });
+    stormLights.push({ light: p, gain: KUROSAWA_LOOK.flash.neon, practical: true, keepColor: true });
     if (rainy) reflectionCards.push({ center: [SIGN.x - 0.05, SIGN.y0 + 1.8, l.at[2]], half: [0.02, 1.7, 1.9], color: KUROSAWA_LOOK.neon.color, intensity: 2.2, facing: [-1, 0, 0], practical });
   }
   {
@@ -615,7 +682,8 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     root.add(p);
     practicals.push({ light: p, lightBase: DOOR_LAMP.cd, minOn: 1 });
     stormLights.push({ light: p, gain: KUROSAWA_LOOK.flash.neon, practical: true });
-    const t = new THREE.SpotLight(TANK_LAMP.color, TANK_LAMP.cd, TANK_LAMP.dist, 0.9, 0.7, 1.2);
+    // The carried lamp's decay on purpose: it keeps 15% of its specular, or the lamp lies on the wet roof as a pale hook.
+    const t = new THREE.SpotLight(TANK_LAMP.color, TANK_LAMP.cd, TANK_LAMP.dist, 0.9, 0.7, CARRIED_DECAY);
     t.name = 'tank_lamp';
     t.position.set(...TANK_LAMP.at);
     t.target.position.set(...TANK_LAMP.aim);
@@ -635,19 +703,28 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     root.add(inner);
   }
   const fills: THREE.PointLight[] = [];
-  for (const [x, y, z, cd, dist, color] of FILLS) {
-    const f = new THREE.PointLight(color, cd, dist, 1.1);
+  const fill = (x: number, y: number, z: number, cd: number, dist: number, color: number, gain: number = KUROSAWA_LOOK.flash.fill): THREE.PointLight => {
+    // The readability decay: no specular, so a fill over the wet roof lays no blob of its own (P6-032) and it stays out of the bake.
+    const f = new THREE.PointLight(color, cd, dist, READABILITY_DECAY);
     f.position.set(x, y, z);
     f.userData['noLight'] = true;
     root.add(f);
     fills.push(f);
-    stormLights.push({ light: f, gain: KUROSAWA_LOOK.flash.fill });
-  }
+    stormLights.push({ light: f, gain });
+    return f;
+  };
+  for (const [x, y, z, cd, dist, color] of FILLS) fill(x, y, z, cd, dist, color);
+  const pocketFill = fill(...POCKET_FILL.at, POCKET_FILL.cd, POCKET_FILL.dist, POCKET_FILL.color, KUROSAWA_LOOK.flash.neon);
+  // Built at 0, raised when the letter lands: it is never added or hidden in play. No bake: the letter's fall must leave the bake as it was.
+  const overFill = fill(...OVER_FILL.at, 0, OVER_FILL.dist, OVER_FILL.color, KUROSAWA_LOOK.flash.neon);
   for (const [pos, fill] of BAKE_FILLS) addBakeFill(root, pos, fill, 'kurosawa_bake_fill');
 
-  // ---- The city under the storm (a placeholder for the backdrop of P6-032).
-  const city = buildCity(root);
+  // ---- The city under the storm, the skyline past it (the art that exists; none in a test with no assets).
+  const skylineId = 'backdrop_city_storm' as const;
+  const hasSkyline = stormy && assets.hasFile(skylineId);
+  const city = buildCity(root, hasSkyline ? getTexture(skylineId) : null);
   disposers.push(city.dispose);
+  if (hasSkyline) disposers.push(() => releaseTexture(skylineId));
 
   // ---- The small things.
   const smalls: Placement[] = [];
@@ -753,7 +830,9 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
       })
     : null;
   if (rain && !stormy) rain.pin(0);
-  const stormSky = stormy ? new StormSky(root, KUROSAWA_LOOK.flash.dome) : null;
+  const stormSky = stormy ? new StormSky(root, KUROSAWA_LOOK.flash.dome, KUROSAWA_LOOK.skyLift) : null;
+  const spray = stormy && ctx.quality.level !== 'low' ? new ParapetSpray(root) : null;
+  if (spray) disposers.push(() => spray.dispose());
   const camPos = new THREE.Vector3();
 
   // ---- The hazards of Shiro's fight (P6-029): the state in `hazards.ts`, drawn by `hazardView.ts`, joined to the physics here.
@@ -775,8 +854,18 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     lightP: kl.practical,
     light: kl.light,
     setLightBase: (cd) => {
-      if (rain) rain.setBase(kl.light, cd);
-      else kl.light.intensity = cd;
+      // The fills follow the letter's light down (P6-032): the south side keeps its red, the panel's back reads.
+      const out = 1 - cd / (NEON_LIGHTS[0] as { cd: number }).cd;
+      const pocket = POCKET_FILL.cd + (POCKET_FILL.down - POCKET_FILL.cd) * out;
+      if (rain) {
+        rain.setBase(kl.light, cd);
+        rain.setBase(pocketFill, pocket);
+        rain.setBase(overFill, OVER_FILL.down * out);
+      } else {
+        kl.light.intensity = cd;
+        pocketFill.intensity = pocket;
+        overFill.intensity = OVER_FILL.down * out;
+      }
     },
   };
   const letterView = new LetterView(kuroParts);
@@ -937,10 +1026,11 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     practicals,
     foleySpots,
     reflectionCards,
+    cardLook: KUROSAWA_LOOK.card,
     shadow: { center: new THREE.Vector3(10, 0, 8), halfSize: 14, follow: true },
     groundY: 0,
     // No rain in the housing; past the east edge it falls on to the street (the box keeps round the camera on the catwalk and the mast).
-    rainRoof: { box: [STAIR.x0, STAIR.z0, STAIR.x1, STAIR.z1], off: [ROOF.x1, -40, 80, 80], seaY: ROOF.streetY },
+    rainRoof: { box: [STAIR.x0, STAIR.z0, STAIR.x1, STAIR.z1], off: [ROOF.x1, -40, 80, 80], seaY: ROOF.streetY, on: [ROOF.x0, ROOF.z0, ROOF.x1, ROOF.z1] },
     ownLightning: true,
     wetFloor: rainy,
     exposureBoost: KUROSAWA_LOOK.exposureBoost,
@@ -976,7 +1066,10 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
       const calm = !stormy || (lightMotionCalm.force ?? lightMotionCalm.on);
       if (camera) lensCam = camera;
       rain?.update(t, cam, calm, atmosphereClock.hold ?? t);
-      stormSky?.update(cam, rain?.flashLevel ?? 0);
+      const flash = rain?.flashLevel ?? 0;
+      stormSky?.update(cam, flash);
+      city.update(flash);
+      spray?.update(atmosphereClock.hold ?? t, flash);
       letterView.update(hazards.letter, hazards.angle(), t, lightMotionCalm.force ?? lightMotionCalm.on);
       lane.update(dt, hazards.letter === 'creak' || hazards.letter === 'fall', t, lightMotionCalm.force ?? lightMotionCalm.on);
       boltHeads.update(dt);

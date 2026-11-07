@@ -125,6 +125,8 @@ export interface StormLightSpec {
   light: THREE.PointLight | THREE.SpotLight;
   gain: number;
   practical?: boolean;
+  /** P6-032: keeps its own colour in the flash (a neon tube's light is red whatever the sky does; washing it pale steps the display luma far past its gain). */
+  keepColor?: boolean;
 }
 
 /** The rain's streaks: falling speed (m/s), length (m), width (m), colour and opacity (additive); faded out under `near[0]` m from the camera, full from `near[1]`. */
@@ -354,7 +356,7 @@ export class DrainStorm {
     this.level = level;
     for (const L of this.lights) {
       L.spec.light.intensity = L.base * (1 + L.spec.gain * level);
-      L.spec.light.color.copy(L.color).lerp(this.flashColor, Math.min(1, level * 0.85));
+      if (!L.spec.keepColor) L.spec.light.color.copy(L.color).lerp(this.flashColor, Math.min(1, level * 0.85));
     }
     if (this.o.sky) this.o.sky.material.emissiveIntensity = this.o.sky.base * (1 + this.o.sky.gain * level);
     this.rainMat.color.copy(this.tmp.copy(this.rainColor).lerp(this.flashColor, level * 0.6)).multiplyScalar(STORM_RAIN.opacity * (1 + STORM_RAIN.flash * level));

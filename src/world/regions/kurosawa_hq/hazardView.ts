@@ -146,11 +146,12 @@ export class BoltHeads {
 
   constructor(root: THREE.Object3D, kit: PropKit) {
     const b = new PartBuilder();
-    b.cyl('metal', 0x8a8478, BOLT.head.r - 0.004, BOLT.head.r, BOLT.head.h, { at: [0, BOLT.head.h / 2 + 0.2, 0] }, 6);
+    // Painted, rusted steel: a bare 'metal' head dropped on the deck takes the neon as a bright glint.
+    b.cyl('paint', 0x5e5a50, BOLT.head.r - 0.004, BOLT.head.r, BOLT.head.h, { at: [0, BOLT.head.h / 2 + 0.2, 0] }, 6);
     const built = [...b.build().values()][0] as THREE.BufferGeometry;
     built.translate(0, -0.2, 0);
     this.geo = built;
-    this.mesh = new THREE.InstancedMesh(built, kit.material('metal'), BOLTS.length);
+    this.mesh = new THREE.InstancedMesh(built, kit.material('paint'), BOLTS.length);
     this.mesh.name = 'kurosawa_bolt_heads';
     this.mesh.frustumCulled = false;
     this.mesh.castShadow = false;

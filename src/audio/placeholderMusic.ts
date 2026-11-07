@@ -86,7 +86,10 @@ export type StemId =
   | 'mus_boss_gonzo_p2'
   | 'mus_boss_gonzo_p3'
   | 'mus_ch5_sirens'
-  | 'mus_ch5_typhoon_chase';
+  | 'mus_ch5_typhoon_chase'
+  | 'mus_boss_shiro_p1'
+  | 'mus_boss_shiro_p2_layer'
+  | 'mus_boss_shiro_p3_rescue';
 export const STEM_IDS: readonly StemId[] = [
   'mus_title',
   'mus_den_theme',
@@ -116,6 +119,9 @@ export const STEM_IDS: readonly StemId[] = [
   'mus_boss_gonzo_p3',
   'mus_ch5_sirens',
   'mus_ch5_typhoon_chase',
+  'mus_boss_shiro_p1',
+  'mus_boss_shiro_p2_layer',
+  'mus_boss_shiro_p3_rescue',
 ];
 /** P3-022: the Chapter 2 stems (region beds, the Chapter 2 stealth bed, the rival chase and fight loops). */
 export const CH2_STEM_IDS: readonly StemId[] = ['mus_stealth_ch2', 'mus_pachinko_floor', 'mus_gadoshita', 'mus_ambush_chase', 'mus_rat_fight'];
@@ -197,6 +203,10 @@ export const STEM_SPECS: Record<StemId, StemSpec> = {
   mus_ch5_sirens: { id: 'mus_ch5_sirens', bpm: 75, beats: 4, bars: 8, peak: dbToGain(-15) },
   // P6-025: the typhoon on the docks (M44's end, M46), on the 75 bpm grid so tension, chase and fight stack.
   mus_ch5_typhoon_chase: { id: 'mus_ch5_typhoon_chase', bpm: 75, beats: 4, bars: 8, peak: dbToGain(-15) },
+  // P6-032: Shiro's fight on the Kurosawa roof (M49), on the 150 bpm grid: phase 1's loop, the layer that lies on it in phase 2, the rescue that takes the bed in phase 3.
+  mus_boss_shiro_p1: { id: 'mus_boss_shiro_p1', bpm: 150, beats: 4, bars: 8, peak: dbToGain(-15) },
+  mus_boss_shiro_p2_layer: { id: 'mus_boss_shiro_p2_layer', bpm: 150, beats: 4, bars: 8, peak: dbToGain(-16) },
+  mus_boss_shiro_p3_rescue: { id: 'mus_boss_shiro_p3_rescue', bpm: 150, beats: 4, bars: 8, peak: dbToGain(-14) },
 };
 
 export const isStemId = (id: string): id is StemId => (STEM_IDS as readonly string[]).includes(id);
@@ -729,6 +739,39 @@ export function stemNotes(id: StemId, seed: number): Note[] {
       for (let b = 0; b < s.bars; b++) for (const k of [1.5, 3.5]) add('pluck', b * bar + k * beat + human(0.004), 0, hz(k === 1.5 ? N.A4 + 12 : N.D5 + 12), 0.12, 0.6);
       // Sixteenth ticks, quiet, the off beats a little louder.
       for (let i = 0; i < s.bars * s.beats * 4; i++) add('tick', i * beat * 0.25, 0, 0, i % 4 === 2 ? 0.22 : 0.08);
+      break;
+    }
+    case 'mus_boss_shiro_p1': {
+      // P6-032: the stalk: the taiko heartbeat on D2, a plucked shamisen phrase on the flat second, a low held flute. The bass stays out for phase 2's layer.
+      for (let b = 0; b < s.bars; b++) {
+        add('taiko', b * bar + human(0.003), 0, hz(N.D2), 0.9);
+        add('taiko', b * bar + 0.5 * beat + human(0.003), 0, hz(N.D2), 0.5);
+        for (const [k, m] of [[1, N.D5], [1.5, N.D5 + 1], [3, N.A4]] as Array<[number, number]>) add('pluck', b * bar + k * beat + human(0.004), 0, hz(m), b % 2 === 0 ? 0.2 : 0.14, 1.2);
+      }
+      for (let b = 0; b < s.bars; b += 4) add('flute', b * bar + human(0.01), 3 * bar, hz(N.A4), 0.16, 4.2);
+      break;
+    }
+    case 'mus_boss_shiro_p2_layer': {
+      // P6-032: laid over phase 1: full taiko on the off beats, the driving bass, the strings' stabs. Nothing on the heartbeat's own hits, so it stacks.
+      const osti = [0, 0, 1, 0, 0, 0, 1, 3];
+      for (let b = 0; b < s.bars; b++) {
+        const root = b === s.bars - 1 ? N.C2 : N.D2;
+        for (let e = 0; e < 8; e++) add('drive', b * bar + e * beat * 0.5 + human(0.003), beat * 0.35, hz(root + (osti[e] as number)), 0.4 + (e % 4 === 0 ? 0.12 : 0) + human(0.03));
+        for (const k of [1, 2, 3]) add('taiko', b * bar + k * beat + human(0.003), 0, hz(N.A1), 0.6);
+        for (const k of [1.5, 3.5]) add('block', b * bar + k * beat + human(0.004), 0, 0, 0.26);
+      }
+      for (let b = 0; b < s.bars; b += 2) add('brass', b * bar + human(0.005), beat * 1.5, hz(N.D3 + 1), 0.22);
+      break;
+    }
+    case 'mus_boss_shiro_p3_rescue': {
+      // P6-032: the rescue: the fight turns to heartbreak: a slow heavy taiko, a held chord under a falling flute, rising to a held note.
+      for (let b = 0; b < s.bars; b += 2) add('taiko', b * bar + human(0.003), 0, hz(N.D2), 0.85);
+      [[N.D3, N.A3, N.F4], [N.Bb2, N.F3, N.D4]].forEach((ch, i) => ch.forEach((m, j) => add('pad', i * 4 * bar, 4 * bar, hz(m), j === 0 ? 0.44 : 0.3)));
+      const phrase: Array<[number, number, number, number]> = [
+        [0, 0, 3, N.A4], [1, 0, 1.5, N.G4], [1, 2, 1.5, N.F4], [2, 0, 4, N.E4],
+        [4, 0, 3, N.F4], [5, 0, 1.5, N.G4], [5, 2, 1.5, N.A4], [6, 0, 7.5, N.D5],
+      ];
+      for (const [b, k, d, m] of phrase) add('flute', b * bar + k * beat + human(0.01), d * beat, hz(m), 0.32, 4.6);
       break;
     }
     case 'mus_boss_gonzo_p1':
