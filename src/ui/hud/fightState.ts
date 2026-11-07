@@ -39,7 +39,12 @@ export interface FightHud {
    * glyph tokens as the rows. Null or left out: the guard row as it is.
    */
   hint?: { text: string; sub: string } | null;
+  /** P6-060: a boss fight's own text for a row, or null to leave the row out (Shiro has no pips to combo). Rows not named stay as they are. */
+  rows?: FightRowTexts | null;
 }
+
+/** P6-060: rows a fight words its own way (`FightHud.rows`). */
+export type FightRowTexts = Partial<Record<FightRowId, { text: string; sub: string } | null>>;
 
 /** Rivals within `show` m get pips; a hunting one within `near` m (or an open fight) puts the strip up. */
 export const FIGHT_HUD = { show: 6, near: 3, blocked: 0.6 } as const;

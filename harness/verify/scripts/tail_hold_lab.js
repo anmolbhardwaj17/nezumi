@@ -6,6 +6,7 @@
 //   phone   a whole hold at the viewport the scenario set: the card never on Haru, on Shiro or on Tetsu; both on screen.
 //   device  the glyphs per device: keys, a rebound key (a real key event fires and holds), a mouse button and the mouse's steer, an Xbox pad, a DualSense pad, the pad's stick.
 //   toggle  the accessibility toggle: a press grips, no button down for 12 s, a press eases off.
+// `window.__tailLab.dead` (device, the negative control): the pad's sticks read 0. It must fail on "the left stick did not steer".
 // FAILS with a console error (verify), a wrong number, a glyph that is not the binding's, the line under the lip or away from the tail, or the card on a subject.
 const D = window.__nezumi.debug;
 const S = window.__sim;
@@ -42,6 +43,23 @@ const fresh = async () => {
 const pressGrip = async () => {
   D.input('gadget', true);
   await wait('the line caught', () => T({}).phase === 'hold', 2);
+};
+/**
+ * P6-059: the wind off for a steer check: the clock at 0, 6.8 s from the first gust's warning. The steps before a script run on the wall clock, so the clock here starts at 1.3 to 1.57 s
+ * under load, and the gust at 8 s landed in the pad's 0.3 s steer (0.5255 to 0.4701 with the stick read at -1 on every step): at 0.3 s a full stick only just beats a full gust.
+ */
+const calm = () => D.region('gusts', { clock: 0 });
+/** Runs `on` for `sec` of sim, then `off`. Returns the stick the run read on each frame: a lost input shows here, whatever the wind does to the needle. */
+const steerFor = async (sec, on, off) => {
+  on();
+  const read = [];
+  const end = now() + sec - 1e-9;
+  while (now() < end) {
+    await S.frames(1);
+    read.push(T({}).steer);
+  }
+  off();
+  return read;
 };
 /** One slice of the bot's stick: back to the middle, a dead zone, full over 0.1. */
 const steerBack = (dead = 0.04) => {
@@ -232,6 +250,7 @@ if (C.case === 'lab') {
 
   // ---- Missed windows: this one and two more replay, the fourth waits.
   const tm = now();
+  const tmGusts = () => D.events().filter((e) => e.t > tm && e.type === 'gust:phase' && e.data.to === 'gust').length;
   for (let i = 1; i <= 3; i++) {
     await wait(`miss ${i}`, () => T({}).phase === 'replay', 4);
     if (i === 1) {
@@ -250,6 +269,11 @@ if (C.case === 'lab') {
   if (mi.misses !== 3 || !mi.patient || mi.windowLeft !== null) return fail('the fourth window does not wait');
   await S.waitSim(6);
   if (T({}).phase !== 'window') return fail('the patient window closed');
+  // P6-059: two gusts came in these windows. Held in the shot, Haru has not moved (he used to be blown off the roof: blown_off at 43 s, on the sign frame at y -1.3).
+  const stillAt = D.state().player.pos;
+  note(`Haru through the windows: ${JSON.stringify(stillAt)}, gusts ${tmGusts()}, blown off ${D.events().filter((e) => e.t > tm && e.type === 'player:blown_off').length}`);
+  if (Math.hypot(atStart[0] - stillAt[0], atStart[1] - stillAt[1], atStart[2] - stillAt[2]) > 0.02) return fail(`the gusts moved a held Haru from ${atStart} to ${stillAt}`);
+  if (tmGusts() < 1) return fail('no gust came in the windows: Haru held still proves nothing');
   await S.shot('tail_hold_patient');
   await fresh();
   await pressGrip();
@@ -268,6 +292,8 @@ if (C.case === 'phone') {
   await wait('the slide', () => G({}).act === 'slip', 6);
   T({ op: 'start' });
   await wait('the window', () => T({}).phase === 'window', 3);
+  // P6-059: Haru is drawn in the window's shot and no chip stays on him (the shot's own HUD check), at any place on the roof.
+  if (!hud().ratBox) return fail('Haru is not drawn in the window shot');
   await S.shot(`tail_hold_${C.name}_window`);
   await pressGrip();
   await S.waitSim(0.5);
@@ -338,6 +364,7 @@ if (C.case === 'device') {
   keyEv('keydown', 'KeyJ');
   await S.waitSim(0.1);
   // The mouse steers: look moves the needle (a rate, as a mouse's movement arrives), and no camera moves.
+  calm();
   const n0 = T({}).needle;
   D.input('look', [-0.72, 0]);
   await S.waitSim(0.4);
@@ -383,7 +410,8 @@ if (C.case === 'device') {
     ['dualsense', 'DualSense Wireless Controller (STANDARD GAMEPAD Vendor: 054c Product: 0ce6)', 'playstation'],
   ]) {
     const pad = mk(id);
-    navigator.getGamepads = () => [pad];
+    // `dead` is the negative control: the buttons work, the sticks read 0.
+    navigator.getGamepads = () => [C.dead ? { ...pad, axes: [0, 0, 0, 0] } : pad];
     G({ op: 'pose', pose: 'idle', at: SPOT.shiro, yaw: WEST, t: 0 });
     G({ op: 'thaw' });
     T({ op: 'start' });
@@ -401,18 +429,19 @@ if (C.case === 'device') {
     await wait('the pad fires', () => T({}).phase === 'hold', 2);
     await S.waitSim(0.4);
     if (!T({}).gripped) return fail(`${name}: the pad button does not grip`);
+    calm();
     const n3 = T({}).needle;
-    pad.axes[0] = -1;
-    await S.waitSim(0.3);
-    pad.axes[0] = 0;
+    const left = await steerFor(0.3, () => { pad.axes[0] = -1; }, () => { pad.axes[0] = 0; });
     const n4 = T({}).needle;
+    note(`${name} left stick: ${n3} to ${n4}, read ${JSON.stringify([...new Set(left)])} on ${left.length} frames`);
     if (!(n4 < n3 - 0.1)) return fail(`${name}: the left stick did not steer: ${n3} to ${n4}`);
+    if (left.some((v) => v !== -1)) return fail(`${name}: the left stick was lost on a frame: ${left}`);
     // The right stick steers too: gadget's D-pad right is under the left thumb.
-    pad.axes[2] = 1;
-    await S.waitSim(0.3);
-    pad.axes[2] = 0;
+    const right = await steerFor(0.3, () => { pad.axes[2] = 1; }, () => { pad.axes[2] = 0; });
     const n5 = T({}).needle;
+    note(`${name} right stick: ${n4} to ${n5}, read ${JSON.stringify([...new Set(right)])} on ${right.length} frames`);
     if (!(n5 > n4 + 0.1)) return fail(`${name}: the right stick did not steer: ${n4} to ${n5}`);
+    if (right.some((v) => v !== 1)) return fail(`${name}: the right stick was lost on a frame: ${right}`);
     await S.waitSim(0.1);
     await S.shot(`tail_hold_${name}_hold`);
     const h = card();

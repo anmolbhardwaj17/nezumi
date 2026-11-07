@@ -113,8 +113,6 @@ export interface HudSource {
   boss?(): BossHud | null;
   /** P6-030: the tail hold's card, or null. */
   tailHold?(): TailHoldHud | null;
-  /** P6-031: the rat is not drawn now (the tail hold's window shot): nothing has to keep off him. */
-  ratOff?(): boolean;
   /** P6-023: the typhoon gust at the rat (the edge arrow with `icon_wind_gust`), or null. */
   gust?(): TyphoonCue | null;
   /** P3-016: the group escort's pups (with you, waiting, lost, of the total), or null when there is none: the pup chip. */
@@ -1295,7 +1293,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     const centre = projectToScreen(camera, [feet[0], feet[1] + 0.05, feet[2]], w, h);
     // P2-115: the rat's real screen box; nothing of the HUD may cover it. Without one (a faded rat) a small box round the centre.
     const box = src.ratBox?.() ?? null;
-    ratRect = src.ratOff?.() === true ? null : (box ?? (centre.onScreen ? rectAt(centre.x, centre.y, 70, 60) : null));
+    ratRect = box ?? (centre.onScreen ? rectAt(centre.x, centre.y, 70, 60) : null);
     // P5-029: Gonzo's screen box (the rat box's corners at his scale): the strip, the rivals' pips, the bar, the stamina
     // gauge and the pops keep off him.
     const bossNow = src.boss?.() ?? null;
@@ -1317,11 +1315,13 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     }
     bossBox = bossRect;
     // P5-029: the status chips (the gadget chip, top right) fade off Gonzo standing under them (as the strip and the bar do).
+    // P6-059: and off the rat: a staged shot (the tail hold's window) can have him anywhere on the screen.
     {
-      const bb = bossRect;
-      const away = bb !== null && Array.from(status.children).some((c) => {
+      const under = [bossRect, ratRect].filter((r): r is Rect => r !== null);
+      const away = under.length > 0 && Array.from(status.children).some((c) => {
         const q = (c as HTMLElement).getBoundingClientRect();
-        return q.width > 0 && q.height > 0 && ratOverlaps(bb, [{ name: 'chip', rect: { x0: q.left, y0: q.top, x1: q.right, y1: q.bottom } }]).length > 0;
+        const rect = { x0: q.left, y0: q.top, x1: q.right, y1: q.bottom };
+        return q.width > 0 && q.height > 0 && under.some((r) => ratOverlaps(r, [{ name: 'chip', rect }]).length > 0);
       });
       status.classList.toggle('away', away);
     }

@@ -30,3 +30,4 @@
 - `drawStats` counts sprites too since P6-006 (before, a sprite never showed in `rows`, so a sprite budget check passed with no rows: assert a row exists).
 - A shot takes sim time in lockstep scripts: wait for `t0 + at - now()`, never a fixed gap (P6-029). `--no-checks` skips typecheck and tests on an `--only` run.
 - A mission event fired by a brain's `start` lands before the first frame: take the event mark before `startAt`, not after it (shiro_fight p3).
+- Steps before a script run on the wall clock: at the same settle the region clock starts 1.3 to 1.57 s into kurosawa_hq under load (3 of 8 `tail_hold_device` runs failed at `--jobs 4 --load 4`). A short check near a scheduled gust pins it: `region('gusts', {clock: 0})` (P6-059). A flakecheck at load 2 hid this (0 of 6): raise jobs and load to shake a wall clock start.

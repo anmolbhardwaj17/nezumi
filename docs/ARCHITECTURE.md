@@ -3353,7 +3353,7 @@ GAME.md "Chapter 5 systems" (Boss: Shiro, phase 3). The brain (P6-031) calls `Bo
 | `src/world/threadLineView.ts` | `ThreadDraw.via` (bends), `.branch` (Tetsu's short run), `.radius`. |
 | `PlayerSystem.setLineBrace` | `haul` (the `line_haul` clip) or `still` (after a let go): no gust moves him, `gadget` and the look are the hold's. The verbs are held by a stun renewed each step, as the pin does. |
 
-Staging: `region('tailHold', {op: 'start'|'stop'|'stage'})`; `ui('rebind', {action, source})` for a rebind without the menus. Scenarios `tail_hold_lab`, `_phone`, `_short`, `_device`, `_toggle` (script `tail_hold_lab.js`).
+Staging: `region('tailHold', {op: 'start'|'stop'|'stage'})`, its read has `steer` (the stick the last step read) and `vel`; `ui('rebind', {action, source})` for a rebind without the menus. Scenarios `tail_hold_lab`, `_phone`, `_short`, `_device`, `_toggle` (script `tail_hold_lab.js`). P6-060: `BossHost.solidBody` is the body solid to Haru, Gonzo's or Shiro's, for `RegionRuntime.bossPushOut`; `stripRows` words the fight strip's rows for Shiro (`FightHud.rows`). Scenario `shiro_push`.
 
 ### Shiro's brain: three phases, telegraphs, no idle, lockstep safe clocks (P6-031)
 
@@ -3367,7 +3367,7 @@ GAME.md "Chapter 5 systems" (Boss: Shiro). The brain picks, the actor plays, the
 | `src/actors/boss/bossHost.ts` (P6-031 part) | `startShiroFight`, `stopShiroFight`, `shiroRead` (`region('shiroFight')`, read only), `retryKnockout` for both bosses, his tail as a `FightTarget` (`engaged` false, never a lock), `hint()` for phases 1 and 2. |
 | `src/actors/boss/shiroActor.ts` (P6-031 part) | The `run` gait, `hop` off the deck, `tailBody`, a tell one step longer (`TELL_STEP`), a rat still on the ring before steel is caught rather than slammed past, `reset` clears his clocks and counts. |
 | `src/actors/boss/shiroFx.ts`, `shiroClips.ts` (P6-031 part) | The swipe's floor arc in pale amber (red goes under the neon), the paw held out to the side and thickened by bone scale. |
-| `src/actors/boss/tailHoldRun.ts` (P6-031 part) | `tailWindowCam`: the staged shot from the slip to the press; Haru held in it. |
+| `src/actors/boss/tailHoldRun.ts` (P6-031 part) | `tailWindowCam`: the staged shot from the slip to the press; Haru held and braced in it, so no gust moves him (P6-059). The status chips fade off him there. |
 | `src/systems/gusts.ts` (P6-031 part) | `GustZone.every`: a zone's own spacing, 7 to 9 s on the roof. |
 | `harness/verify/scripts/shiro_fight.js` | The input only driver and the cases `p1`, `p2`, `p3`, `no_idle`, `replay`, `swipe`. |
 

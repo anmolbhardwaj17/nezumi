@@ -6,6 +6,7 @@ import { PhysicsWorld } from '../../physics/world';
 import { boxFromBounds } from '../../physics/colliders';
 import type { DamageResult } from '../../systems/health';
 import { bossSegments } from './gonzoHealth';
+import { bodyPushOut } from './gonzoMoves';
 import { BossHost, SHIRO_NAME, type BossHostEnv } from './bossHost';
 import { ShiroBossActor, type ShiroFoe } from './shiroActor';
 import { SHIRO_BOSS } from './shiroTuning';
@@ -334,6 +335,44 @@ describe('ActorSpawn kind shiro_boss', () => {
     expect(host.hud()).toBeNull();
     host.shiroCommand({ op: 'fight', on: true });
     expect(host.hud()?.ticks).toBe(6);
+    host.dispose();
+  });
+});
+
+describe('P6-060 his body is solid to Haru', () => {
+  const skin = SHIRO_BOSS.solid.r + SHIRO_BOSS.solid.haruR;
+  it('a rat at his flank goes out to the skin; one clear of him is left alone', () => {
+    const p = bodyPushOut([0, 0, 0], 0, [0.05, 0, 0.05], null, SHIRO_BOSS.solid);
+    expect(p).not.toBeNull();
+    expect(0.05 + (p?.[0] ?? 0)).toBeCloseTo(skin, 6);
+    expect(bodyPushOut([0, 0, 0], 0, [skin + 0.01, 0, 0], null, SHIRO_BOSS.solid)).toBeNull();
+    expect(bodyPushOut([0, 0, 0], 0, [0, 0, SHIRO_BOSS.solid.front + skin + 0.01], null, SHIRO_BOSS.solid)).toBeNull();
+    expect(bodyPushOut([0, 0, 0], 0, [0, 1, 0], null, SHIRO_BOSS.solid)).toBeNull();
+  });
+  it('his tail stays in reach of a bite: the body stops short of it', () => {
+    expect(SHIRO_BOSS.solid.tail + skin).toBeLessThan(SHIRO_BOSS.tail.back + SHIRO_BOSS.tail.r);
+  });
+  it('solid on the floor, not in the air, on the wall or holding Haru', () => {
+    const { s, run } = lab([0, 0, 0.22]);
+    expect(s.solid).toBe(true);
+    s.pounce([0, 0, 1.2]);
+    expect(s.solid).toBe(true);
+    run(0.9);
+    expect(s.currentAct).toBe('pounce');
+    expect(s.solid).toBe(false);
+    run(2);
+    expect(s.pinNow()).toBe(true);
+    expect(s.solid).toBe(false);
+    s.reset([0, 0, 0], 0, s.will.ticks);
+    s.slip([0, 0, 1]);
+    expect(s.solid).toBe(false);
+  });
+  it('Shiro has a rim guard', () => {
+    const e = makeEnv([0, 0, 0.22]);
+    const host = new BossHost({ ...e.env, addTarget: () => () => undefined, warm: () => undefined, anchor: () => null } as unknown as BossHostEnv);
+    expect(host.solidBody()).toBeNull();
+    host.spawnShiro({ at: [0, 0, 0], yaw: 0 });
+    expect(host.solidBody()).toMatchObject({ solid: SHIRO_BOSS.solid, edges: true });
     host.dispose();
   });
 });

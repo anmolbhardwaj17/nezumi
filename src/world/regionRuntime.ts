@@ -31,6 +31,7 @@ import type { Game } from '../core/game';
 import type { InputManager } from '../core/input';
 import { boxFromBounds, type ColliderDesc } from '../physics/colliders';
 import { ColliderDebugDraw } from '../physics/debugDraw';
+import { RAT_BODY } from '../physics/ratController';
 import { PhysicsWorld } from '../physics/world';
 import { PropWorld, type PropSpec } from '../systems/props';
 import { squeezeBlocker, type SqueezeBlockBox } from '../systems/squeeze';
@@ -2527,9 +2528,6 @@ export class RegionRuntime {
         hold: () => this.player?.stagger(0.05),
         brace: (how) => this.player?.setLineBrace(how),
         placeHaru: (pos, yaw) => this.resetHaruFor(pos, yaw),
-        showHaru: (on) => {
-          if (this.player) this.player.object.visible = on;
-        },
         paws: () => this.player?.bracedPaws ?? null,
         camera: (pose) => this.setCutsceneCamera(pose),
         aspect: () => this.world?.camera.aspect ?? 16 / 9,
@@ -2564,21 +2562,33 @@ export class RegionRuntime {
 
   /** P5-095: pushes Haru out of Gonzo's body (a capsule along his heading; `bodyPushOut`), never into a wall. */
   private bossPushOut(): void {
-    const g = this.boss?.gonzo;
+    const b = this.boss?.solidBody();
     const p = this.player;
     const physics = this.physics;
-    if (!g || !p || !physics) return;
+    if (!b || !p || !physics) return;
     const s = p.snapshot();
     if (s.knockedOut || s.hidden || (s.mode !== 'ground' && s.mode !== 'swim')) return;
     const f = p.controller.feetPosition();
-    const push = bodyPushOut(g.feet, g.heading, [f[0], f[1], f[2]], s.yaw ?? null);
+    const push = bodyPushOut(b.feet, b.yaw, [f[0], f[1], f[2]], s.yaw ?? null, b.solid);
     if (!push) return;
     const d = Math.hypot(push[0], push[1]);
     const dir = { x: push[0] / d, y: 0, z: push[1] / d };
     const hit = physics.raycastWorld({ x: f[0], y: f[1] + 0.04, z: f[2] }, dir, d + 0.04, false);
-    const step = hit ? Math.max(0, hit.toi - 0.04) : d;
+    let step = hit ? Math.max(0, hit.toi - 0.04) : d;
+    // P6-060: on a roof the push stops at the rim, as the wind's edge guard does: a body may not shove him over it.
+    if (b.edges) step = this.floorFor(f, dir, step);
     if (step > 1e-5) p.controller.setFeet(f[0] + dir.x * step, f[1], f[2] + dir.z * step);
     this.bossPushes++;
+  }
+
+  /** P6-060: how much of `step` m along `dir` from `f` keeps floor under the rat's front (the wind's edge guard, `gustPush`). */
+  private floorFor(f: Vec3Tuple, dir: { x: number; z: number }, step: number): number {
+    const ahead = GUST.edgeAhead + RAT_BODY.radius;
+    for (let k = 4; k > 0; k--) {
+      const at = (step * k) / 4 + ahead;
+      if (this.physics?.raycastWorld({ x: f[0] + dir.x * at, y: f[1] + 0.03, z: f[2] + dir.z * at }, { x: 0, y: -1, z: 0 }, 0.03 + GUST.edgeDrop, false)) return (step * k) / 4;
+    }
+    return 0;
   }
 
   /** P5-095: pushes of Haru out of Gonzo's body so far (the debug read). */
@@ -2683,11 +2693,6 @@ export class RegionRuntime {
   }
 
   /** P6-030: the tail hold's HUD now, or null. */
-  /** P6-031: the rat is not drawn now (the tail hold's window shot). */
-  ratOff(): boolean {
-    return this.player?.object.visible === false;
-  }
-
   tailHoldHud(): ReturnType<BossHost['tailHud']> {
     return this.boss?.tailHud() ?? null;
   }
@@ -5218,8 +5223,11 @@ export class RegionRuntime {
       const r = this.boss?.read() ?? null;
       return r ? { ...r, pushes: this.bossPushes, staged: this.boss?.staged ?? null } : null;
     }
-    // P6-031 read only: Shiro's fight (his state, his brain).
-    if (cmd === 'shiroFight') return this.boss?.shiroRead() ?? null;
+    // P6-031 read only: Shiro's fight (his state, his brain). P6-060: `pushes` as `boss`.
+    if (cmd === 'shiroFight') {
+      const r = this.boss?.shiroRead() ?? null;
+      return r ? { ...r, pushes: this.bossPushes } : null;
+    }
     // P6-028: staging for Shiro the boss (`BossHost.shiroCommand`).
     if (cmd === 'shiroBoss') {
       const op = typeof a['op'] === 'string' ? a['op'] : 'info';
@@ -6917,7 +6925,8 @@ export class RegionRuntime {
     const sh = p.shieldInfo();
     // P5-095: in Gonzo's fight the guard row is his hint (he has no guard).
     const hint = bossNear ? (this.boss?.hint() ?? null) : null;
-    return { on, lock: ratLock, foes, counter: c.counter, lungeReady: (snap.stamina ?? 1) >= MOVE.combat.lunge.stamina - 1e-6, chain: c.chain, shield: sh.equipped, guard: sh.up, ...(hint ? { hint } : {}) };
+    const rows = shiroOn ? (this.boss?.stripRows() ?? null) : null;
+    return { on, lock: ratLock, foes, counter: c.counter, lungeReady: (snap.stamina ?? 1) >= MOVE.combat.lunge.stamina - 1e-6, chain: c.chain, shield: sh.equipped, guard: sh.up, ...(hint ? { hint } : {}), ...(rows ? { rows } : {}) };
   }
 
   /** P4-057: what the goal ring shows now (debug and the HUD's describe). */

@@ -4,7 +4,7 @@ import { renderPromptText } from '../glyphs/draw';
 import type { GlyphSource } from '../glyphs/context';
 import { promptTextLabel } from '../glyphs/promptText';
 import { projectToScreen, ratOverlaps, type HudItemRect, type Rect } from './layout';
-import { FIGHT_ROWS, SHIELD_ROWS, type FightHud, type FightRowId } from './fightState';
+import { FIGHT_ROWS, SHIELD_ROWS, type FightHud, type FightRowId, type FightRowTexts } from './fightState';
 
 /**
  * P4-067 the HUD's fight layer (Anmol 2026-10-27: "no controls were shown, I did not know how to attack"):
@@ -86,14 +86,16 @@ export function createCombatHud(parent: HTMLElement, glyphs: GlyphSource): Comba
 
   /** P5-095: the guard row's text now (a boss hint replaces it). */
   let hintText: string | null = null;
+  /** P6-060: a fight's own row texts now. */
+  let rowTexts: FightRowTexts | null = null;
 
   function drawKeys(): void {
-    const key = `${glyphs.promptKey}|${hintText ?? ''}`;
+    const key = `${glyphs.promptKey}|${hintText ?? ''}|${rowTexts ? JSON.stringify(rowTexts) : ''}`;
     if (keyDrawn === key) return;
     keyDrawn = key;
     const b = glyphs.getBindings();
     for (const r of rows) {
-      const text = r.id === 'guard' && hintText ? hintText : r.text;
+      const text = rowTexts?.[r.id]?.text ?? (r.id === 'guard' && hintText ? hintText : r.text);
       renderPromptText(r.key, text, b, glyphs.promptDevice, glyphs.padFamily, 26);
       r.label = promptTextLabel(text, b, glyphs.promptDevice, glyphs.padFamily);
     }
@@ -128,17 +130,19 @@ export function createCombatHud(parent: HTMLElement, glyphs: GlyphSource): Comba
     strip.hidden = !stripOn;
     if (stripOn) {
       hintText = f?.hint?.text ?? null;
+      rowTexts = f?.rows ?? null;
       drawKeys();
       const counter = f?.counter ?? false;
       strip.classList.toggle('counter', counter);
       kicker.textContent = counter ? 'Counter now' : fr.lesson ? 'Lesson' : 'Fight';
       for (const r of rows) {
         // P5-012: the Block row only with the shield in the gadget slot; lit while the guard is up.
-        r.row.hidden = SHIELD_ROWS.includes(r.id) && f?.shield !== true;
+        const own = rowTexts?.[r.id];
+        r.row.hidden = own === null || (SHIELD_ROWS.includes(r.id) && f?.shield !== true);
         r.row.classList.toggle('lit', fr.lesson === r.id || (counter && r.id === 'lunge') || (r.id === 'block' && f?.guard === true));
         const tired = r.id === 'lunge' && f !== null && !f.lungeReady && !counter;
         r.row.classList.toggle('tired', tired);
-        r.subEl.textContent = tired ? 'too tired: get your breath back' : r.id === 'bite' && (f?.chain ?? 0) >= 2 ? 'next one finishes' : r.id === 'guard' && f?.hint ? f.hint.sub : r.sub;
+        r.subEl.textContent = own ? own.sub : tired ? 'too tired: get your breath back' : r.id === 'bite' && (f?.chain ?? 0) >= 2 ? 'next one finishes' : r.id === 'guard' && f?.hint ? f.hint.sub : r.sub;
         r.row.classList.toggle('boss-hint', r.id === 'guard' && !!f?.hint);
       }
       // Never on a subtitle: with a line up whose box reaches the strip's corner, the strip sits above the box.

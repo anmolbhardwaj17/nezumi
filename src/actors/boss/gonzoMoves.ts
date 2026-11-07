@@ -211,6 +211,9 @@ export function knockFor(move: string, g: { pos: Vec3Tuple; yaw: number; chargeY
  */
 export const BODY_SOLID = { tail: 0.12, front: 0.12, r: 0.09, haruR: 0.035, haruBack: 0.08, haruFront: 0.09, dy: 0.15 } as const;
 
+/** A boss's body as a solid for Haru: the numbers `bodyPushOut` reads. */
+export type BodySolid = { readonly [K in keyof typeof BODY_SOLID]: number };
+
 /** The closest points (x, z) of the floor plane segments a0-a1 and b0-b1. */
 function closestPoints(a0: readonly [number, number], a1: readonly [number, number], b0: readonly [number, number], b1: readonly [number, number]): { pa: [number, number]; pb: [number, number] } {
   const d1x = a1[0] - a0[0];
@@ -250,10 +253,9 @@ function closestPoints(a0: readonly [number, number], a1: readonly [number, numb
  * P5-095 Gonzo's body as a solid for Haru (he has no collider): a capsule along his heading from `tail` m behind his feet to
  * `front` m ahead, `r` m round (his flank), against Haru's body (a capsule from `haruBack` behind his feet to `haruFront` ahead
  * along his heading, `haruR` round: his head counts, not only his feet). Returns the flat push (x, z, m) that puts Haru just
- * outside it, or null when they do not overlap (or stand on different floors).
+ * outside it, or null when they do not overlap (or stand on different floors). P6-060: `B` is Shiro's own numbers in his fight (`SHIRO_BOSS.solid`).
  */
-export function bodyPushOut(gPos: Vec3Tuple, gYaw: number, haru: Vec3Tuple, haruYaw: number | null = null): [number, number] | null {
-  const B = BODY_SOLID;
+export function bodyPushOut(gPos: Vec3Tuple, gYaw: number, haru: Vec3Tuple, haruYaw: number | null = null, B: BodySolid = BODY_SOLID): [number, number] | null {
   if (Math.abs(haru[1] - gPos[1]) > B.dy) return null;
   const fx = Math.sin(gYaw);
   const fz = Math.cos(gYaw);

@@ -23,6 +23,8 @@ export const SHIRO_BOSS = {
   pin: { cost: 1, hold: 1.5, struggle: 0.8, release: 0.3 },
   /** The slam into steel: `reel` s of the clang reel inside `stun` s down (open to Haru), bounced `recoil` m back off the steel. */
   slam: { reel: 0.55, stun: 2.5, recoil: 0.16, stop: 0.1, fall: 0.22 },
+  /** P6-060 his body as a solid for Haru (`bodyPushOut`): he has no collider. A capsule along his heading, `tail` m behind his feet to `front` m ahead, `r` m round. */
+  solid: { tail: 0.15, front: 0.2, r: 0.085, haruR: 0.035, haruBack: 0.08, haruFront: 0.09, dy: 0.15 },
   /** P6-031 his tail as a bite's target (m): this far behind his feet, its radius and height. */
   tail: { back: 0.3, r: 0.07, h: 0.14 },
   /** The wet dog shake (s). */

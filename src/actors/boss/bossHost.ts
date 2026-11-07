@@ -7,7 +7,9 @@ import { isKnownWord } from '../../world/signage/words';
 import { isFacePreset } from '../rat';
 import type { FacePreset } from '../rat/face/presets';
 import type { BossHud } from '../../ui/hud/bossBar';
+import type { FightRowTexts } from '../../ui/hud/fightState';
 import { GonzoActor, type GonzoEnv, type GonzoSpec } from './gonzoActor';
+import { BODY_SOLID, type BodySolid } from './gonzoMoves';
 import { maxTicks } from './gonzoHealth';
 import { GONZO, GONZO_BRAIN, GONZO_MOVES, type GonzoMove } from './tuning';
 import { flatArena, type ArenaPose, type BossArena } from './bossArena';
@@ -145,6 +147,18 @@ export class BossHost {
 
   stopTailHold(): void {
     this.tail?.stop();
+  }
+
+  /**
+   * P5-095, P6-060: the body solid to Haru now (they have no collider), or null. Gonzo's push out is as it was; Shiro's stays on the floor (`edges`: the roof has a drop), and is off
+   * in a tail hold, where Haru is staged and held.
+   */
+  solidBody(): { feet: Vec3Tuple; yaw: number; solid: BodySolid; edges: boolean } | null {
+    const g = this.gonzo;
+    if (g) return { feet: g.feet, yaw: g.heading, solid: BODY_SOLID, edges: false };
+    const s = this.shiro;
+    if (!s || !s.solid || this.tail?.active) return null;
+    return { feet: s.feet, yaw: s.heading, solid: SHIRO_BOSS.solid, edges: true };
   }
 
   /**
@@ -342,7 +356,7 @@ export class BossHost {
     if (sb?.active) {
       // P6-031: phase 3 has the tail hold's own card.
       if (sb.phase === 1) return { text: 'Bait his pounce into the steel', sub: 'a tank leg or the mast behind you, then dodge' };
-      if (sb.phase === 2) return { text: 'Bite through the three bolts', sub: 'on the catwalk, under the letter' };
+      if (sb.phase === 2) return { text: 'Hold {gnaw} on the three bolts', sub: 'on the catwalk, under the letter' };
       return null;
     }
     const g = this.gonzo;
@@ -361,6 +375,17 @@ export class BossHost {
       return { text: 'Hold {interact} at valve A', sub: 'the flood sends the grunts off' };
     }
     return { text: 'Bait his charge into a wall', sub: 'bite him while he is down' };
+  }
+
+  /**
+   * P6-060: the strip's rows in Shiro's fight: he has no pips and no red flash. A bite only draws him (phase 1), a combo and a lunge have nothing to land on, the teeth of phase 2 are the
+   * gnaw (the hint's row). Null when his fight is not on: the rows as they are.
+   */
+  stripRows(): FightRowTexts | null {
+    const sb = this.shiroBrain;
+    if (!sb?.active) return null;
+    const dodge = { text: '{dodge} Dodge', sub: 'off the ring or the arc' };
+    return sb.phase === 1 ? { dodge, bite: { text: '{attack} Bite his tail', sub: 'it draws him to you' }, lunge: null } : { dodge, bite: null, lunge: null };
   }
 
   removeGonzo(): void {

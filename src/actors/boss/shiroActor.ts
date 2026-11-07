@@ -180,6 +180,15 @@ export class ShiroBossActor {
     return this.walker.yaw;
   }
 
+  /**
+   * P6-060: he is on the floor with a body to stop a rat: not in the air (the leap, a hop, the drop), not holding Haru (the pin), not on the wall or over the lip. Haru's feet are
+   * under the paw in a pin, and a pounce that lands on him is a catch.
+   */
+  get solid(): boolean {
+    const a = this.act;
+    return a === 'idle' || a === 'stalk' || a === 'walk' || a === 'run' || a === 'ambush' || a === 'swipe' || a === 'slam' || a === 'stun' || a === 'shake' || a === 'sit' || a === 'walk_away' || (a === 'pounce' && this.phase === 'tell');
+  }
+
   get currentAct(): ShiroAct {
     return this.act;
   }

@@ -44,12 +44,11 @@ export interface TailHoldEnv {
   canAct(): boolean;
   /** The Thread-Line in the gadget slot until the remover. */
   lend(): () => void;
-  /** Haru held this step (no move, no act), `brace` on the line or standing. */
+  /** Haru held this step (no move, no act). */
   hold(): void;
+  /** Haru braced (no gust moves him): hauling on the line, standing, or free. */
   brace(how: 'haul' | 'still' | null): void;
   placeHaru(pos: Vec3Tuple, yaw: number): void;
-  /** P6-031: Haru drawn or not: the window's shot is Shiro's alone, and a press cuts to Haru braced. */
-  showHaru?(on: boolean): void;
   /** Haru's paws as drawn while braced, or null. */
   paws(): Vec3Tuple | null;
   /** Owns the camera for the hold, or hands it back (null). */
@@ -114,8 +113,8 @@ export function tailHoldCam(s: TailHoldSpot, aspect: number): { pos: Vec3Tuple; 
 
 /**
  * P6-031 the window's shot: from out past the lip, low and to the side, along the wall: Shiro hanging by his claws big in the frame with the drop under him, the roof's red glow behind.
- * It is held from the slip to the press: a player must see why to press, and the follow camera has him as a small figure at the lip. Haru is held too (`TailHoldRun.step`), so the walk
- * off the roof in the window cannot happen.
+ * It is held from the slip to the press: a player must see why to press, and the follow camera has him as a small figure at the lip. Haru is held and braced too (`shot`), so neither a
+ * walk nor a gust can take him off the roof in the window.
  */
 export function tailWindowCam(s: TailHoldSpot, aspect: number): { pos: Vec3Tuple; target: Vec3Tuple; fov: number } {
   const fov = 40;
@@ -146,6 +145,8 @@ export class TailHoldRun {
   /** Sim time of each event, for the debug read. */
   private readonly log: Array<{ t: number; type: string; held: number; stamina: number }> = [];
   private clock = 0;
+  /** The stick as the last step read it, -1 to 1 (the debug read: a lost input shows here, a gust does not). */
+  private steerRead = 0;
   private readonly a = new THREE.Vector3();
 
   constructor(
@@ -188,7 +189,6 @@ export class TailHoldRun {
     this.dropped = false;
     if (this.camOn) this.env.camera(null);
     this.camOn = false;
-    this.env.showHaru?.(true);
     this.lastAspect = 0;
   }
 
@@ -276,11 +276,14 @@ export class TailHoldRun {
     }
   }
 
-  /** Cuts to one of the two shots. */
+  /**
+   * Cuts to one of the two shots. P6-059: the window's holds Haru where he stands and braces him: a held rat cannot walk out of a gust, and the gusts of a window that
+   * waits blew him off the roof.
+   */
   private shot(s: 'window' | 'hold'): void {
     this.camShot = s;
     this.camOn = true;
-    this.env.showHaru?.(s === 'hold');
+    if (s === 'window') this.env.brace('still');
     this.lastAspect = 0;
     this.placeCam();
   }
@@ -305,13 +308,14 @@ export class TailHoldRun {
     const look = dt > 0 ? stick.look / dt / (stick.pad ? STICK_LOOK_RATE : MOUSE_RATE) : 0;
     const g = e.gust();
     const act = this.shiro.currentAct;
+    this.steerRead = Math.max(-1, Math.min(1, stick.move + look));
     this.apply(
       st.step(dt, {
         ...NO_TAIL_INPUT,
         press,
         down: e.gadgetDown(),
         toggle: e.toggle(),
-        steer: Math.max(-1, Math.min(1, stick.move + look)),
+        steer: this.steerRead,
         gust: g.level,
         canAct: e.canAct(),
         hanging: act === 'hang_claws',
@@ -428,6 +432,8 @@ export class TailHoldRun {
       t: Number(st.t.toFixed(3)),
       held: Number(st.held.toFixed(3)),
       needle: Number(st.needle.toFixed(4)),
+      steer: Number(this.steerRead.toFixed(3)),
+      vel: Number(st.vel.toFixed(4)),
       inside: st.inside,
       band: bandHalf(st.held) * 2,
       stamina: Number(st.stamina.toFixed(4)),
