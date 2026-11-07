@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-07T02:10:43.891Z",
+  "updated": "2026-11-07T02:59:32.134Z",
   "phases": [
     {
       "id": "P0",
@@ -16884,13 +16884,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "Tie the line at ShiroBossActor.tailTip() (P6-028). The pull up is a kick off and twist at the lip, not a drag by the tail, see decisions.md."
       ],
       "created": "2026-11-05T02:38:08.126Z",
-      "order": 280
+      "order": 280,
+      "started": "2026-11-07T02:59:32.133Z"
     },
     {
       "id": "P6-031",
@@ -16917,7 +16918,8 @@
       "attempts": 0,
       "notes": [
         "Route A steel sneak 2.11 m is over Shiro's 2 m draw and the catwalk is the only way to the bolts, so a quiet player still draws him. Decide this on purpose. No catNav yet: arena.ts has bounds, blockers, posts, lines.",
-        "From the P6-028 verifier, a fairness item, do not lose it: the swipe tell reads only from side and three quarter. From the front play camera the raised paw looks like an ear and he just seems to sit up. The player usually faces him from the front. Add a floor cue like the pounce ring (arc or cone decal) and a thicker paw held out to the side, and prove it from the front at the boss camera. M49 must list look shiro in runtimeActors and warm the wet shader. No catNav yet, tail bite FightTarget left for this task."
+        "From the P6-028 verifier, a fairness item, do not lose it: the swipe tell reads only from side and three quarter. From the front play camera the raised paw looks like an ear and he just seems to sit up. The player usually faces him from the front. Add a floor cue like the pounce ring (arc or cone decal) and a thicker paw held out to the side, and prove it from the front at the boss camera. M49 must list look shiro in runtimeActors and warm the wet shader. No catNav yet, tail bite FightTarget left for this task.",
+        "From P6-029, the brain owns: will ticks for bolts and slams from roof:hazard; mission events bolt_1 to bolt_3, letter_creak, letter_fallen; bus.emit('roof:restart',{keep:true}) in the retry; firstBlock treats LETTER_DOWN as a blocker once down; BossHost.retryKnockout does not handle Shiro yet; brain must call slamTarget before pounce(to,{into})."
       ],
       "created": "2026-11-05T02:38:08.126Z",
       "order": 290
@@ -16942,7 +16944,9 @@
       "kind": "feature",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From P6-029: wet floor neon reflection has a hard side edge at z about 9.8 once 黒 is down (reflection card rectangle); dropped bolt head carries a bright glint; pocket by the slick is dim once 黒 is out."
+      ],
       "created": "2026-11-05T02:38:08.126Z",
       "order": 300
     },
