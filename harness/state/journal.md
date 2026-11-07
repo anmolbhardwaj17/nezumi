@@ -2130,3 +2130,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-07 12:42 [P6-059] start (attempt 1): tail_hold_short: why the rat's place varied
 - 2026-11-07 12:42 [P6-060] start (attempt 1): Haru has no body push out against Shiro
 - 2026-11-07 13:15 [P6-032] done: Roof look: red neon key, cold render only fills, storm sky, spray, rewritten city backdrop, ambience, boss music layers, ice white pounce ring, rebake. Verifier PASS on ef1d3993: 8 poses at 2 distances with 黒 up and down no FAIL no WARN, lightning max 0.084, 116 calls 342k tris 205.4 MB, 4937 tests, quick 0 console errors, fight and replay unchanged, shared changes shown off by default, M31 M44 M46 ok. Not proven: bakecheck cap is NOISY, not judged, medians 0.03 to 0.09 ms; music layers shown by director state and unit test only.
+- 2026-11-07 13:26 [P6-033] start (attempt 1): Boss camera: Shiro, Haru, Tetsu and the letter share the frame

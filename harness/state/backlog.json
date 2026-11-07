@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-07T07:45:22.328Z",
+  "updated": "2026-11-07T07:56:20.607Z",
   "phases": [
     {
       "id": "P0",
@@ -16987,14 +16987,15 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "cameraFrame ignores Shiro for now (P6-028).",
         "Must be in acceptance, from the P6-031 verifier: Shiro in frame during his tell in phases 1 and 2. shiro_fight_p1_tell, _run, _stun and p2_ambush show him off screen with only the edge arrow, so the 0.8 s tell can go unseen. This is the main fairness risk of the fight. shiro_swipe_front_near has his head cut by the frame under the boss bar."
       ],
       "created": "2026-11-05T02:38:08.126Z",
-      "order": 310
+      "order": 310,
+      "started": "2026-11-07T07:56:20.606Z"
     },
     {
       "id": "P6-034",
