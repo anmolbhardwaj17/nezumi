@@ -1,5 +1,5 @@
 import type { Vec3Tuple } from '../../../core/events';
-import { BOLTS, CATWALK, FALL_LANE, GALLERY, GAP, GUY_BLOCK, KUROSAWA_ANCHORS, LETTER_FALL, MAST, PARAPET, PLANT, ROOF, SIGN, SKYLIGHT, SLICK, STAIR, TANK, TANK_LEGS, VENT, VENTS } from './layout';
+import { BOLTS, CATWALK, FALL_LANE, GALLERY, GAP, GUY_BLOCK, KUROSAWA_ANCHORS, LETTER_FALL, MAST, PARAPET, PLANT, ROOF, SIGN, TAIL_HOLD_SPOT, SKYLIGHT, SLICK, STAIR, TANK, TANK_LEGS, VENT, VENTS } from './layout';
 
 /**
  * The roof as Shiro's fight sees it (P6-027; `shiroBrain` and the arena hazards read it): where a point stands, the arena's bounds, the things
@@ -173,9 +173,9 @@ export const LETTER_DOWN: Blocker = { id: 'letter_down', x0: LETTER_FALL.tipX, z
 /** P6-029: where Shiro slides from when the letter's shake comes: the slick and the pocket before it, behind the tank. */
 export const SLIDE_ZONE = { x0: 17.2, x1: ROOF.x1, z0: SLICK.z0, z1: SLICK.z1 } as const;
 
-/** The point on the gap's lip a sliding body at `p` goes over, or null when `p` is not on the slide. */
+/** The point on the gap's lip a sliding body goes over from `p`, or null when `p` is not on the slide. */
 export function slideEdge(p: Vec3Tuple): Vec3Tuple | null {
   if (p[1] < -0.2 || p[1] > 0.3 || !inBox(p[0], p[2], SLIDE_ZONE)) return null;
-  const room = 0.35;
-  return [ROOF.x1, 0, Math.max(GAP.z0 + room, Math.min(GAP.z1 - room, p[2]))];
+  // P6-030: always the one spot: the frame's strut stands in the middle of the gap, and he must hang clear of it.
+  return [TAIL_HOLD_SPOT.edge[0], TAIL_HOLD_SPOT.edge[1], TAIL_HOLD_SPOT.edge[2]];
 }

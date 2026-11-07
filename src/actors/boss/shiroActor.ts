@@ -417,6 +417,30 @@ export class ShiroBossActor {
     this.emit('pull_up');
   }
 
+  /**
+   * P6-030 a missed window: from the claws' hold at the lip he hauls himself back onto the roof, the pull up's last move, and stands `pullUp.in` m
+   * inside the lip facing it. The brain or the tail hold slips him again from there.
+   */
+  climbBack(edge: Vec3Tuple): void {
+    const y = this.walker.yaw;
+    this.clearMove();
+    this.path = { from: this.feet, to: [...edge], yaw: y, yaw0: y };
+    this.setAct('climb_back', 'strike');
+    this.emit('climb_back');
+    this.sfx('sfx_cat_claws_slip_wet', 0.1, 0.7);
+  }
+
+  /** P6-030 a let go: the line is gone and he drops to `to`, the sign frame under the lip, and lands there. */
+  drop(to: Vec3Tuple): void {
+    const p = this.feet;
+    const y = this.walker.yaw;
+    this.clearMove();
+    this.path = { from: p, to: [...to], yaw: y, yaw0: y };
+    this.setAct('drop', 'strike', 0.1);
+    this.emit('drop', { to: r3(to) });
+    this.sfx('sfx_cat_hiss', 0.1, 0.8);
+  }
+
   /** Sits, wet through, facing `yaw`. */
   sit(yaw: number | null = null): void {
     this.letGo();
@@ -485,6 +509,18 @@ export class ShiroBossActor {
     return this.walker.model.bonePos(`tail7`, out);
   }
 
+  /** P6-030 points on his body as last drawn: the HUD keeps off them in any pose, a hang included. */
+  bodyPoints(): Vec3Tuple[] {
+    const m = this.walker.model;
+    const v = new THREE.Vector3();
+    return (['head', 'neck', 'hips', 'tail3', 'tail7'] as const).map((b) => r3(m.bonePos(b, v).toArray()));
+  }
+
+  /** P6-030 the tail's end as last drawn (`sync` ran this frame): the taut line ends here, on the mesh of the same frame. */
+  tailDrawn(out = new THREE.Vector3()): THREE.Vector3 {
+    return this.walker.model.bonePos(`tail7`, out);
+  }
+
   /** The clip that drives the body now, or null when the walker's own gaits do. */
   private clipNow(): { clip: ShiroClip; t: number } | null {
     const t = this.actT;
@@ -506,6 +542,11 @@ export class ShiroBossActor {
         return { clip: 'hang_tail', t };
       case 'pull_up':
         return { clip: 'pull_up', t };
+      case 'climb_back':
+        // The last move of the pull up: over the lip, onto his belly.
+        return { clip: 'pull_up', t: SHIRO_BOSS.pullUp.time - SHIRO_BOSS.climbBack.time + t };
+      case 'drop':
+        return this.phase === 'strike' ? { clip: 'hang_tail', t: t + 1 } : { clip: 'slam', t: 1.2 + t };
       default:
         return null;
     }
@@ -734,6 +775,54 @@ export class ShiroBossActor {
             w.place(end, face);
             w.crouch(null, 0);
             drive = null;
+          }
+        }
+        break;
+      }
+      case 'climb_back': {
+        const P = this.path;
+        if (P) {
+          const fx = Math.sin(P.yaw);
+          const fz = Math.cos(P.yaw);
+          const end: Vec3Tuple = [P.to[0] + fx * S.pullUp.in, P.to[1], P.to[2] + fz * S.pullUp.in];
+          const k = smooth(this.actT / S.climbBack.time);
+          drive = { pos: [P.to[0] + (end[0] - P.to[0]) * k, P.to[1] + (end[1] - P.to[1]) * k, P.to[2] + (end[2] - P.to[2]) * k], yaw: P.yaw };
+          if (this.actT >= S.climbBack.time) {
+            this.act = 'ambush';
+            this.phase = 'hold';
+            this.path = null;
+            this.emit('climbed_back');
+            w.place(end, P.yaw);
+            w.crouch(null, 0);
+            drive = null;
+          }
+        }
+        break;
+      }
+      case 'drop': {
+        const P = this.path;
+        if (P) {
+          if (this.phase === 'strike') {
+            const k = clamp(this.actT / S.drop.time, 0, 1);
+            const u = k * k;
+            drive = { pos: [P.from[0] + (P.to[0] - P.from[0]) * k, P.from[1] + (P.to[1] - P.from[1]) * u, P.from[2] + (P.to[2] - P.from[2]) * k], yaw: P.yaw };
+            if (k >= 1) {
+              this.phase = 'recover';
+              this.actT = 0;
+              this.floor = P.to[1];
+              this.emit('landed', { at: r3(P.to) });
+              this.sfx('sfx_cat_pounce', 0.1);
+            }
+          } else {
+            drive = { pos: [...P.to], yaw: P.yaw };
+            if (this.actT >= S.drop.land) {
+              this.path = null;
+              this.act = 'idle';
+              this.phase = 'hold';
+              w.place(P.to, P.yaw);
+              w.halt();
+              drive = null;
+            }
           }
         }
         break;

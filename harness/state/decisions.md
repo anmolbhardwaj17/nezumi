@@ -2440,3 +2440,17 @@ The crate to table hop fix stays: it removed fatal falls off the crate (3 in 96 
 - Decision: the mast and the two drawn guys over the collar are one mesh whose vertices move on a bend, not a group on a hinge. Why: a hinge pulls the guys off their ring, and this is 1 draw call and costs nothing while still.
 - Decision: the view's hazards add 4 draw calls at most: bolts, mast, lane, the fx pool. The lane is drawn only from the creak to the landing.
 - Decision: his will is not touched here. A bolt or slam taking a tick is the brain's (P6-031), from `roof:hazard`; so are the mission events `bolt_1` to `bolt_3`, `letter_creak`, `letter_fallen`. Why: this task has no phases.
+
+
+## 2026-11-07 P6-030 The tail hold: the Thread-Line on Shiro's tail
+- Decision: a press in the window works from anywhere on the roof and cuts to Haru braced 1 m from the lip, with one fixed camera shot. Why: from the catwalk the lip is 6 m off and the window is 3 s, the line's reach is 3 m, and a line flown across the roof goes through the tank. A QTE cut has nothing to collide with, and the mouse needs the camera for the needle.
+- Decision: after 3 missed windows the window waits for the press. Why: a miss must replay with no fail, and the slip must not loop for ever without a way on. The press needs nothing else, a knock out or a cutscene holds the clock, so it cannot softlock.
+- Decision: Shiro's weight pulls the needle all the time, 0.05 a second plus a small sway, on top of the gusts. Why: gusts alone come once or twice in 12 s, and a player with no stick at all would win. Now no stick lets go before 12 s at every clock, and a full stick beats every pull at once (0.9 against 0.7 at most).
+- Decision: the 8 s and 12 s count seconds of grip. A loose grip stops the clock and drains as outside does; it is not an instant let go. Why: a thumb slipping for a moment should cost a little, not the run. The clocks add the step's sim `dt`, so lockstep and speed scaling read the same.
+- Decision: the mouse and a pad's right stick steer too. `look` x reads as a stick (0.72 rad/s of mouse is full, a pad's stick its own rate) and the view does not take it while braced. Why: every input must work on a mouse, gadget is on Mouse 5 by default, and on a pad gadget's D-pad right is under the same thumb as the left stick.
+- Decision: the line bends on the lip's two corners when a straight run would cut them (`tautPath`, an upper hull). Why: a straight line from the paws to a tail under the lip goes through the roof. A line under load lies on the edge.
+- Decision: Tetsu stands at Haru's side and his short run meets the line 22 cm ahead of Haru's paws. Why: behind Haru the line would run through Haru's body.
+- Decision: `slideEdge` always gives one spot, 0.55 m south of the gap's middle. Why: the frame's strut stands in the middle, and a cat hung there wraps it.
+- Decision: `shiro_pulled_up` fires at 12 s, as the pull up clip starts; `done` at its end. His will is the brain's, like the bolts' ticks.
+- Decision: the hold's shot is a staged view from out past the lip, 3.3 m off at a 34 degree lens, not the rat height follow view. Why: it is a set piece with no steering of the rat, it has to hold a rat on the roof and a cat on the wall in one frame on a phone too, and the look axis belongs to the needle.
+

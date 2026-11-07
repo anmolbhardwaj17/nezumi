@@ -14,6 +14,8 @@ import { flatArena, type ArenaPose, type BossArena } from './bossArena';
 import { GONZO_GROUP, GonzoBrain } from './gonzoBrain';
 import { ShiroBossActor, type ShiroSpec } from './shiroActor';
 import { SHIRO_ACTS, SHIRO_BOSS, type ShiroAct } from './shiroTuning';
+import { TailHoldRun, type TailHoldEnv, type TailHoldHud, type TailHoldSpot } from './tailHoldRun';
+import type { ThreadDraw } from '../../world/threadLineView';
 import { FightGroup } from '../dobu/fightBrain';
 import type { RivalSpec } from '../dobu/rival';
 import type { BossFrameIn, BossSubject } from '../player/bossCam';
@@ -66,6 +68,8 @@ export interface BossHostEnv extends GonzoEnv {
   pinHaru?(on: boolean): void;
   /** P6-028: a struggle button is down now. */
   struggle?(): boolean;
+  /** P6-030: the tail hold's world, with its place (`BuiltRegion.tailHold`), or null on a region with none. */
+  tailHold?(): { spot: TailHoldSpot; env: TailHoldEnv } | null;
 }
 
 /**
@@ -78,6 +82,8 @@ export class BossHost {
   shiro: ShiroBossActor | null = null;
   /** P5-028: his brain while the boss fight runs (`startFight`). */
   brain: GonzoBrain | null = null;
+  /** P6-030: the tail hold, made on first use. */
+  private tail: TailHoldRun | null = null;
   private removeTarget: (() => void) | null = null;
   private ownGroup: FightGroup | null = null;
 
@@ -106,8 +112,54 @@ export class BossHost {
   }
 
   removeShiro(): void {
+    this.tail?.dispose();
+    this.tail = null;
     this.shiro?.dispose();
     this.shiro = null;
+  }
+
+  /**
+   * P6-030 phase 3: he goes over the lip and the 3 s window opens. Listen to `tail_hold:event`: `shiro_pulled_up` (12 s of hold) and `let_go` (0 stamina). A missed
+   * window replays the slip and a let go restarts it by itself. False without Shiro or a tail hold place.
+   */
+  startTailHold(): boolean {
+    const s = this.shiro;
+    const w = this.env.tailHold?.() ?? null;
+    if (!s || !w) return false;
+    this.tail ??= new TailHoldRun(s, w.spot, w.env);
+    this.tail.start();
+    return true;
+  }
+
+  stopTailHold(): void {
+    this.tail?.stop();
+  }
+
+  /** P6-030: the tail hold's HUD now, or null. */
+  tailHud(): TailHoldHud | null {
+    return this.tail?.hud() ?? null;
+  }
+
+  /** P6-030: the taut line this frame, or null (the view then draws the player's own). */
+  tailLine(): ThreadDraw | null {
+    return this.tail?.line() ?? null;
+  }
+
+  /**
+   * P6-030 debug `region('tailHold', {op})` (staging, never for the autopilot). No op: the run's snapshot. `start`, `stop`, `stage {held, stamina, needle}`.
+   */
+  tailCommand(a: Record<string, unknown>): unknown {
+    const op = typeof a['op'] === 'string' ? a['op'] : 'info';
+    if (op === 'start') return { ok: this.startTailHold(), ...(this.tail?.info() ?? {}) };
+    if (op === 'stop') this.stopTailHold();
+    if (op === 'stage') {
+      this.tail?.stage({
+        ...(typeof a['held'] === 'number' ? { held: a['held'] } : {}),
+        ...(typeof a['stamina'] === 'number' ? { stamina: a['stamina'] } : {}),
+        ...(typeof a['needle'] === 'number' ? { needle: a['needle'] } : {}),
+      });
+    }
+    return this.tail?.info() ?? null;
   }
 
   /** P6-028: an ActorSpawn of kind `shiro_boss`; null when the anchor is missing. */
@@ -261,11 +313,13 @@ export class BossHost {
     this.brain?.step(dt);
     this.gonzo?.step(dt);
     this.shiro?.step(dt);
+    this.tail?.step(dt);
   }
 
   sync(alpha: number, animDt: number): void {
     this.gonzo?.sync(alpha, animDt);
     this.shiro?.sync(alpha);
+    this.tail?.sync(animDt);
   }
 
   occluders(out: ActorOccluder[]): void {
@@ -585,6 +639,14 @@ export class BossHost {
         s.hangTail();
         for (let i = 0; i < 40; i++) s.step(1 / 60);
         s.pullUp(o.edge);
+        break;
+      case 'climb_back':
+        s.hangClaws(o.edge, o.yaw);
+        s.step(1 / 60);
+        s.climbBack(o.edge);
+        break;
+      case 'drop':
+        s.drop(o.to);
         break;
       case 'sit':
         s.sit(o.yaw);

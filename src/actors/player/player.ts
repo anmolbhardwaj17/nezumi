@@ -564,6 +564,9 @@ export class PlayerSystem {
   private threadBack: { to: Vec3Tuple; k: number } | null = null;
   /** The paws on the last drawn pose (between the front paws), while a line is in flight or reeling back. */
   private pawsNow: Vec3Tuple | null = null;
+  /** P6-030: braced on the tail hold's line (`setLineBrace`). */
+  private lineBraced = false;
+  private lineHaul = false;
   /** The held cord's grip for the cord view (world m, from the last drawn pose): paws, hind feet, or null. */
   private gripNow: { id: string; paws: Vec3Tuple; feet: Vec3Tuple; d: number } | null = null;
   /**
@@ -1012,7 +1015,8 @@ export class PlayerSystem {
     // Clip time runs on sim steps (P2-058): a clip started on step k is at (n - k) steps on step n whatever was rendered.
     this.animator.stepClips(dt);
     this.stepIdleLife(dt);
-    this.rig.applyLook(this.input.axis('look'), settings.camera);
+    // P6-030: braced on the tail hold's line the mouse steers the needle: the hold owns the view.
+    if (!this.lineBraced) this.rig.applyLook(this.input.axis('look'), settings.camera);
     this.sneakWanted = nextSneak(this.sneakWanted, this.input.down('sneak'), this.input.pressed('sneak'), settings.controls.toggleSneak);
     this.squeakCooldown = Math.max(0, this.squeakCooldown - dt);
     this.climbLock = Math.max(0, this.climbLock - dt);
@@ -2864,7 +2868,7 @@ export class PlayerSystem {
    */
   private gustPush(): [number, number] | null {
     const g = this.gustNow;
-    if (!g || g.level <= 0) return null;
+    if (!g || g.level <= 0 || this.lineBraced) return null;
     if (this.sneakWanted && !g.typhoon) return [0, 0];
     const f = this.controller.feetPosition();
     const sp = Math.hypot(g.push[0], g.push[1]);
@@ -3239,6 +3243,12 @@ export class PlayerSystem {
    * stunned.
    */
   private threadStep(dt: number, feet: Vec3Tuple, stunned: boolean, sense: ReturnType<typeof noSense>): void {
+    // P6-030: braced on the tail hold's line the button is the hold's, not a throw.
+    if (this.lineBraced) {
+      this.threadAim = null;
+      this.gadgetFresh = false;
+      return;
+    }
     if (!this.input.pressed('gadget')) this.gadgetFresh = true;
     const press = this.input.pressed('gadget') && this.gadgetFresh && this.gadget === THREAD_LINE;
     if (press) this.gadgetFresh = false;
@@ -3659,6 +3669,24 @@ export class PlayerSystem {
     const b = this.threadBack;
     if (b && from) return { from, to: [from[0] + (b.to[0] - from[0]) * b.k, from[1] + (b.to[1] - from[1]) * b.k, from[2] + (b.to[2] - from[2]) * b.k], loop };
     return loop ? { from: loop.at, to: loop.at, loop } : null;
+  }
+
+  /**
+   * P6-030 the tail hold: Haru braced on the line, leaned back with the paws out on it (`haul`, the `line_haul` clip), or still where he stands after a let go (`still`). No gust moves
+   * him and `gadget` and the look are the hold's. A stun renewed each step holds every other verb, as the pin does (`RegionRuntime`).
+   */
+  setLineBrace(how: 'haul' | 'still' | null): void {
+    this.lineBraced = how !== null;
+    const haul = how === 'haul';
+    if (haul === this.lineHaul) return;
+    this.lineHaul = haul;
+    if (haul) this.animator.clips.play('line_haul');
+    else this.animator.clips.stop('line_haul');
+  }
+
+  /** P6-030: the paws as last drawn while braced on a line (the taut line starts here), or null. */
+  get bracedPaws(): Vec3Tuple | null {
+    return this.lineBraced ? this.pawsNow : null;
   }
 
   /** Debug read (P3-017): the gadget, what it aims at, the line in flight, the line held and the slide down a zip line. */
@@ -4596,7 +4624,7 @@ export class PlayerSystem {
       if (this.gaitProbe) this.recordGait(animDt);
       this.gripNow = this.readGrip();
       // P3-017: the Thread-Line in flight or reeling back runs from the paws; the reel back takes 0.12 s.
-      this.pawsNow = this.threadFire || this.threadBack || this.threadHold?.pending ? this.readPaws() : null;
+      this.pawsNow = this.threadFire || this.threadBack || this.threadHold?.pending || this.lineBraced ? this.readPaws() : null;
       if (this.threadBack) {
         this.threadBack.k -= animDt / 0.12;
         if (this.threadBack.k <= 0) this.threadBack = null;

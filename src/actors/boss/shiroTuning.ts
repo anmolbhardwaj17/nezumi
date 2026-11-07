@@ -34,6 +34,10 @@ export const SHIRO_BOSS = {
    * then hauled in over it, his feet `in` m inside the lip at the end, `time` s in all.
    */
   pullUp: { top: 1.0, over: 0.12, flip: 0.3, hold: 0.25, time: 2.1, in: 0.45 },
+  /** P6-030 a missed window: he hauls himself back over the lip (the pull up's last move, this long) with his feet `in` m inside it. */
+  climbBack: { time: 0.7 },
+  /** P6-030 a let go: the fall to the sign frame (s), bent knees on the landing and the wait before he looks up (s). */
+  drop: { time: 0.55, land: 0.4 },
   /** The bell falls off the collar this long into the walk away, then this long to the floor (s). */
   bell: { drop: 0.5, fall: 0.28 },
   /** The walk away starts after this (s): he looks at Tetsu first. */
@@ -41,7 +45,7 @@ export const SHIRO_BOSS = {
 } as const;
 
 /** What Shiro is doing (a brain or staging picks the moves). */
-export type ShiroAct = 'idle' | 'stalk' | 'walk' | 'ambush' | 'pounce' | 'swipe' | 'slam' | 'stun' | 'pin' | 'shake' | 'slip' | 'hang_claws' | 'hang_tail' | 'pull_up' | 'sit' | 'walk_away';
-export const SHIRO_ACTS: readonly ShiroAct[] = ['idle', 'stalk', 'walk', 'ambush', 'pounce', 'swipe', 'slam', 'stun', 'pin', 'shake', 'slip', 'hang_claws', 'hang_tail', 'pull_up', 'sit', 'walk_away'];
+export type ShiroAct = 'idle' | 'stalk' | 'walk' | 'ambush' | 'pounce' | 'swipe' | 'slam' | 'stun' | 'pin' | 'shake' | 'slip' | 'hang_claws' | 'hang_tail' | 'pull_up' | 'climb_back' | 'drop' | 'sit' | 'walk_away';
+export const SHIRO_ACTS: readonly ShiroAct[] = ['idle', 'stalk', 'walk', 'ambush', 'pounce', 'swipe', 'slam', 'stun', 'pin', 'shake', 'slip', 'hang_claws', 'hang_tail', 'pull_up', 'climb_back', 'drop', 'sit', 'walk_away'];
 /** Where a move is: its tell, the strike, recovery, or a held act. */
 export type ShiroPhase = 'tell' | 'strike' | 'recover' | 'hold';

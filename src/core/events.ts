@@ -459,6 +459,11 @@ export interface GameEvents {
    * pull_up, pulled_up, walk_away, bell, gone, will. `data` by type (`ShiroBossActor`).
    */
   'shiro:boss': { id: string; type: string; pos: Vec3Tuple; data: Record<string, unknown> };
+  /**
+   * P6-030 the tail hold (`TailEventType`): `window` the press may come, `missed` it did not (the slip replays), `fired`, `caught`, `tetsu` (8 s), `shiro_pulled_up`
+   * (12 s), `let_go` (0 stamina), `restart`, `done`. What the brain listens for: `shiro_pulled_up` and `let_go`.
+   */
+  'tail_hold:event': { type: string; held: number; stamina: number; misses: number; letGoes: number };
   /** P6-029: the Kurosawa roof's hazards (`RoofHazardType`): bolts, the letter's creak, fall and landing, slams, the bent antenna. */
   'roof:hazard': { type: string; pos: Vec3Tuple; data: Record<string, unknown> };
   /** P6-029: put the roof back: `keep` a phase restart (the bolts stay gnawed, decisions.md), else all clear. */

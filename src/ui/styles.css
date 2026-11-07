@@ -1076,6 +1076,39 @@ html[data-sub-size='large'] { --sub-size: 27px; }
 /* P5-025 the boss bar: top middle, between the objective card and the status chips (placed in code), only in a boss fight.
    The name in English (Rajdhani, spaced caps) and Japanese (Noto Sans JP), three segments emptied right to left with a pale
    trail that drains after a hit; a stunned boss pulses the frame. */
+/* P6-030 the tail hold's card: the stir step's control on the boss bar's panel. */
+.hud-tailhold { position: absolute; box-sizing: border-box; display: flex; flex-direction: column; gap: 7px; padding: 8px 12px 9px; background: var(--panel); border: 1px solid var(--edge); box-shadow: var(--glow); pointer-events: none; }
+.hud-tailhold[hidden] { display: none; }
+.hud-tailhold::before { content: ''; position: absolute; left: -4px; top: -4px; width: 10px; height: 10px; border-left: 2px solid var(--neon-cyan); border-top: 2px solid var(--neon-cyan); }
+.hud-tailhold-head { display: flex; align-items: center; gap: 10px; }
+.hud-tailhold-icon { flex: none; width: 28px; height: 28px; display: block; }
+.hud-tailhold-icon img { width: 100%; height: 100%; display: block; object-fit: contain; }
+.hud-tailhold-title { font-size: 15px; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: var(--neon-cyan); line-height: 1; }
+.hud-tailhold-title[hidden], .hud-tailhold-stamina[hidden], .hud-tailhold-track[hidden], .hud-tailhold-tetsu[hidden] { display: none; }
+.hud-tailhold-stamina { flex: 1; height: 12px; background: rgba(31, 37, 51, 0.85); border: 1px solid rgba(232, 224, 208, 0.25); overflow: hidden; }
+.hud-tailhold-stamina-fill { width: 100%; height: 100%; transform-origin: 0 50%; background: #e8b84a; }
+.hud-tailhold-stamina.low { border-color: var(--neon-magenta); }
+.hud-tailhold-stamina.low .hud-tailhold-stamina-fill { background: var(--neon-magenta); }
+.hud-tailhold-track { position: relative; height: 34px; margin: 2px 0; background: rgba(31, 37, 51, 0.85); border: 1px solid rgba(232, 224, 208, 0.25); box-sizing: border-box; }
+.hud-tailhold-band { position: absolute; top: 3px; bottom: 3px; box-sizing: border-box; background: rgba(94, 122, 76, 0.85); border: 2px solid #8fb36e; }
+.hud-tailhold-band.is-in { border-color: var(--neon-cyan); box-shadow: 0 0 12px rgba(46, 230, 214, 0.5); background: rgba(94, 122, 76, 0.95); }
+.hud-tailhold-needle { position: absolute; top: -5px; bottom: -5px; width: 4px; margin-left: -2px; background: var(--bone); box-shadow: 0 0 8px rgba(232, 224, 208, 0.8); }
+.hud-tailhold-needle.is-out { background: var(--neon-magenta); box-shadow: 0 0 8px rgba(255, 61, 139, 0.8); }
+.hud-tailhold-gust { position: absolute; right: 4px; top: 50%; width: 16px; height: 16px; margin-top: -8px; opacity: 0; background: var(--bone); clip-path: polygon(0 0, 100% 50%, 0 100%, 35% 50%); }
+.hud-tailhold-time { position: relative; height: 5px; background: rgba(31, 37, 51, 0.85); }
+.hud-tailhold-time-fill { width: 100%; height: 100%; transform: scaleX(0); transform-origin: 0 50%; background: var(--neon-cyan); }
+.hud-tailhold[data-phase='window'] .hud-tailhold-time-fill { background: #ffd36b; }
+.hud-tailhold-tetsu { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--bone); opacity: 0.8; }
+.hud-tailhold-tetsu.on { background: var(--neon-cyan); opacity: 1; }
+.hud-tailhold-keys { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 22px; min-height: 26px; }
+.hud-tailhold-key { display: inline-flex; align-items: center; gap: 7px; }
+.hud-tailhold-word { font-size: 15px; font-weight: 700; color: var(--bone); white-space: nowrap; }
+@media (max-height: 480px) {
+  .hud-tailhold { gap: 4px; padding: 5px 9px 6px; }
+  .hud-tailhold-icon { width: 22px; height: 22px; }
+  .hud-tailhold-track { height: 24px; }
+  .hud-tailhold-word { font-size: 13px; }
+}
 .hud-boss { position: absolute; left: 50%; top: 16px; box-sizing: border-box; padding: 6px 12px 9px; background: var(--panel); border: 1px solid var(--edge); box-shadow: var(--glow); transition: opacity 200ms, border-color 160ms; animation: hud-health-in 220ms ease-out; pointer-events: none; }
 .hud-boss::before { content: ''; position: absolute; left: -4px; top: -4px; width: 10px; height: 10px; border-left: 2px solid var(--lantern-red); border-top: 2px solid var(--lantern-red); }
 .hud-boss.away { opacity: 0.18; }

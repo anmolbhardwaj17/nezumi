@@ -1244,6 +1244,35 @@ const CHEW_MID = (o: ChewOpts = {}): PoseDef => {
     plant: { hind: true, reachHind: 0.006, front: true, frontAt: [[w[0][0], w[0][1] - pull], [w[1][0], w[1][1] - pull]], frontPitch: 0.7 },
   };
 };
+/**
+ * P6-030 Haru (and Tetsu) on the taut line of the tail hold: the half rear of the chew on a line, leaned right back on the hind feet with the paws out in
+ * front on the line, the head up along it. Loop 0.8 s: the body heaves back, paw over paw, and the strain trembles through the chest.
+ */
+const HAUL = (s: number, pull: number): PoseDef =>
+  CHEW_MID({
+    pull,
+    head: [-0.5, 0.05 * s, 0.04 * s],
+    chest: [-0.12, 0.05 * s, 0],
+    jaw: 0.12,
+    tail: 0.05,
+    whisker: 0.85,
+    wrist: [
+      [0.034 + 0.004 * s, 0.098 + 0.006 * s],
+      [0.034 - 0.004 * s, 0.098 - 0.006 * s],
+    ],
+  });
+const lineHaul: ClipDef = {
+  name: 'line_haul',
+  mode: 'override',
+  end: 'loop',
+  fadeIn: 0.16,
+  fadeOut: 0.2,
+  grounded: true,
+  look: 0,
+  note: 'hauling on a taut line (loop 0.8 s): leaned back on the hind feet, paws out on the line, heaving paw over paw',
+  keys: [key(0, HAUL(1, 0.01)), key(0.4, HAUL(-1, 0.016), 'inOut'), key(0.8, HAUL(1, 0.01), 'inOut')],
+};
+
 type ChewPose = (o?: ChewOpts) => PoseDef;
 
 /** Rope or string: two tugging bites, the head pulling back and shaking to one side and then the other. */
@@ -1834,6 +1863,7 @@ export const CLIPS = {
   gonzo_stun_stir: gonzoStunStir,
   gonzo_breathe: gonzoBreathe,
   wheel_turn: wheelTurn,
+  line_haul: lineHaul,
   gnaw_fibre_low: gnawFibreLow,
   gnaw_fibre_mid: gnawFibreMid,
   gnaw_hard_low: gnawHardLow,

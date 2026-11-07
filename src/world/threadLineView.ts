@@ -17,13 +17,23 @@ export interface ThreadDraw {
   from: Vec3Tuple;
   to: Vec3Tuple;
   loop: { at: Vec3Tuple; dir: Vec3Tuple } | null;
+  /** P6-030: bends between `from` and `to` (the tail hold's line over the lip), at most `VIA_MAX`. */
+  via?: readonly Vec3Tuple[];
+  /** P6-030: a second short run: Tetsu's paws to the line. */
+  branch?: readonly [Vec3Tuple, Vec3Tuple] | null;
+  /** P6-030: the drawn radius (m), default `THREAD_DRAW.radius`. */
+  radius?: number;
 }
+
+const VIA_MAX = 2;
 
 export class ThreadLineView {
   readonly object = new THREE.Group();
   private readonly geos: THREE.BufferGeometry[] = [];
   private readonly mats: THREE.Material[] = [];
   private readonly line: THREE.Mesh;
+  /** P6-030: the further runs of a bent line and the branch, one draw each, only while the tail hold shows them. */
+  private readonly runs: THREE.Mesh[] = [];
   private readonly loop: THREE.Mesh;
   private readonly up = new THREE.Vector3(0, 1, 0);
   private readonly zAxis = new THREE.Vector3(0, 0, 1);
@@ -71,12 +81,32 @@ export class ThreadLineView {
     this.line.name = 'thread_line_live';
     this.line.visible = false;
     this.line.frustumCulled = false;
+    for (let i = 0; i < VIA_MAX + 2; i++) {
+      const m = new THREE.Mesh(lineGeo, this.line.material);
+      m.name = `thread_line_run_${i}`;
+      m.visible = false;
+      m.frustumCulled = false;
+      this.runs.push(m);
+    }
     const loopGeo = this.geo(new THREE.TorusGeometry(HOOK.loop, HOOK.loopWire, 5, 12));
     this.loop = new THREE.Mesh(loopGeo, steel);
     this.loop.name = 'thread_line_loop';
     this.loop.visible = false;
     this.loop.castShadow = true;
-    this.object.add(this.line, this.loop);
+    this.object.add(this.line, this.loop, ...this.runs);
+  }
+
+  /** One run of the line: a unit cylinder scaled from `a` to `b`. */
+  private lay(m: THREE.Mesh, a: Vec3Tuple, b: Vec3Tuple, r: number): void {
+    this.a.set(...a);
+    this.b.set(...b);
+    this.d.copy(this.b).sub(this.a);
+    const len = this.d.length();
+    m.visible = len > 0.005;
+    if (!m.visible) return;
+    m.position.copy(this.a).addScaledVector(this.d, 0.5);
+    m.quaternion.setFromUnitVectors(this.up, this.d.multiplyScalar(1 / len));
+    m.scale.set(r, len, r);
   }
 
   private mat<M extends THREE.Material>(m: M): M {
@@ -115,16 +145,19 @@ export class ThreadLineView {
 
   /** Per render frame: the line in flight or reeling back (from the paws to `to`) and the loop on a zip line, or nothing. */
   update(draw: ThreadDraw | null): void {
-    this.a.set(...(draw?.from ?? [0, 0, 0]));
-    this.b.set(...(draw?.to ?? [0, 0, 0]));
-    this.d.copy(this.b).sub(this.a);
-    const len = this.d.length();
-    this.line.visible = !!draw && len > 0.005;
-    if (this.line.visible) {
-      this.line.position.copy(this.a).addScaledVector(this.d, 0.5);
-      this.line.quaternion.setFromUnitVectors(this.up, this.d.multiplyScalar(1 / len));
-      this.line.scale.set(THREAD_DRAW.radius, len, THREAD_DRAW.radius);
+    const r = draw?.radius ?? THREAD_DRAW.radius;
+    const via = draw?.via ?? [];
+    this.lay(this.line, draw?.from ?? [0, 0, 0], via[0] ?? draw?.to ?? [0, 0, 0], r);
+    this.line.visible = !!draw && this.line.visible;
+    let used = 0;
+    if (draw) {
+      for (let i = 0; i < via.length && i < VIA_MAX; i++) {
+        const m = this.runs[used++] as THREE.Mesh;
+        this.lay(m, via[i] as Vec3Tuple, (via[i + 1] ?? draw.to) as Vec3Tuple, r);
+      }
+      if (draw.branch) this.lay(this.runs[used++] as THREE.Mesh, draw.branch[0], draw.branch[1], r);
     }
+    for (let i = used; i < this.runs.length; i++) (this.runs[i] as THREE.Mesh).visible = false;
     const lp = draw?.loop ?? null;
     this.loop.visible = lp !== null;
     if (lp) {

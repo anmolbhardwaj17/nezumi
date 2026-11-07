@@ -140,6 +140,8 @@ import { floorFootprint, type FootCollider } from './creatures/creatures';
 import { BALLS, shouldSlip, type BallKicker } from './balls/balls';
 import { SwingCordView } from './swingCordView';
 import { ThreadLineView } from './threadLineView';
+import type { TailHoldEnv, TailHoldSpot } from '../actors/boss/tailHoldRun';
+import { THREAD_LINE } from '../actors/player/threadLine';
 import { LauncherView } from './launcherView';
 import type { FightTarget } from '../systems/fight';
 import { HazardSystem } from './hazards/hazardSystem';
@@ -1530,7 +1532,7 @@ export class RegionRuntime {
     // P3-017: the Thread-Line's hooks and zip lines are drawn by the runtime (under the region root like the cords).
     this.threadView?.dispose();
     this.threadView = null;
-    if ((built.hooks?.length ?? 0) > 0 || (built.zipLines?.length ?? 0) > 0) {
+    if ((built.hooks?.length ?? 0) > 0 || (built.zipLines?.length ?? 0) > 0 || built.tailHold) {
       this.threadView = new ThreadLineView(built.hooks ?? [], built.zipLines ?? []);
       built.root.add(this.threadView.object);
     }
@@ -2477,9 +2479,47 @@ export class RegionRuntime {
         // P6-028: Shiro's pin: Haru cannot move or act under the paw (a short stun, renewed each step, so a struggle lets go at once).
         pinHaru: (on) => this.pinHaru(on),
         struggle: () => this.input.pressed('attack') || this.input.pressed('jump') || this.input.pressed('dodge') || this.input.pressed('interact'),
+        tailHold: () => this.tailHoldWorld(),
       });
     }
     return this.boss;
+  }
+
+  /** P6-030: what the tail hold reads and does here. */
+  private tailHoldWorld(): { spot: TailHoldSpot; env: TailHoldEnv } | null {
+    const spot = this.built?.tailHold;
+    const scene = this.built?.root;
+    if (!spot || !scene) return null;
+    return {
+      spot,
+      env: {
+        bus: this.game.bus,
+        scene,
+        gadgetDown: () => this.input.down('gadget'),
+        gadgetPressed: () => this.input.pressed('gadget'),
+        stick: () => ({ move: this.input.axis('move').x, look: this.input.axis('look').x, pad: this.input.lastDevice === 'gamepad' }),
+        toggle: () => settings.access.lineHoldToggle,
+        gust: () => {
+          const z = this.gusts?.zones[0];
+          const g = z && this.noiseWindows ? gustStateAt(z, this.noiseWindows.clock) : null;
+          return { level: g?.level ?? 0, warn: g?.warn ?? 0 };
+        },
+        canAct: () => !this.cutscenePlaying && this.player?.snapshot().knockedOut !== true,
+        lend: () => this.lendGadget(THREAD_LINE),
+        hold: () => this.player?.stagger(0.05),
+        brace: (how) => this.player?.setLineBrace(how),
+        placeHaru: (pos, yaw) => this.resetHaruFor(pos, yaw),
+        paws: () => this.player?.bracedPaws ?? null,
+        camera: (pose) => this.setCutsceneCamera(pose),
+        aspect: () => this.world?.camera.aspect ?? 16 / 9,
+        warm: (objects) => this.render.holdPrograms(objects),
+      },
+    };
+  }
+
+  /** P6-030: Haru at a spot of the tail hold (the camera stays as it is: the run owns it). */
+  private resetHaruFor(pos: Vec3Tuple, yaw: number): void {
+    this.player?.place([pos[0], pos[1], pos[2]], yaw, CAMERA.pitch.default);
   }
 
   /** P6-028: Haru held under Shiro's paw (the cower pose, no move, no act), or let go. */
@@ -2619,6 +2659,11 @@ export class RegionRuntime {
 
   bossHud(): ReturnType<BossHost['hud']> {
     return this.boss?.hud() ?? null;
+  }
+
+  /** P6-030: the tail hold's HUD now, or null. */
+  tailHoldHud(): ReturnType<BossHost['tailHud']> {
+    return this.boss?.tailHud() ?? null;
   }
 
   /** P5-025 mission hook: the region's Gonzo (the boss brain and mission scripts drive him), or null. */
@@ -3646,6 +3691,9 @@ export class RegionRuntime {
       this.ally?.sync(alpha, animDt);
       this.rivals?.sync(alpha, animDt);
       this.boss?.sync(alpha, animDt);
+      // P6-030: the tail hold's taut line ends on the tail as drawn this frame.
+      const tailLine = this.boss?.tailLine() ?? null;
+      if (tailLine) this.threadView?.update(tailLine);
       const now = performance.now();
       const frameDt = this.lastPoseWall < 0 ? 1 / 60 : Math.min(0.1, (now - this.lastPoseWall) / 1000);
       this.lastPoseWall = now;
@@ -5149,6 +5197,12 @@ export class RegionRuntime {
       const op = typeof a['op'] === 'string' ? a['op'] : 'info';
       if (op === 'info' && !this.boss) return null;
       return this.ensureBoss()?.shiroCommand(a) ?? null;
+    }
+    // P6-030: staging for the tail hold (`BossHost.tailCommand`).
+    if (cmd === 'tailHold') {
+      const op = typeof a['op'] === 'string' ? a['op'] : 'info';
+      if (op === 'info' && !this.boss) return null;
+      return this.ensureBoss()?.tailCommand(a) ?? null;
     }
     if (cmd === 'gonzo') {
       const op = typeof a['op'] === 'string' ? a['op'] : 'info';

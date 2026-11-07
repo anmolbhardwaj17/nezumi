@@ -3337,6 +3337,21 @@ Routes A and B are in `ROUTES` and the regions.json note. The wind blows toward 
 Scenarios `kurosawa_views` (views, tight poses, the camera through a live gust, open lines, draw stats), `kurosawa_route_a`, `kurosawa_route_b`, `kurosawa_edge` (the gap, the strut, the wire in a gust, the fall), `region_leak_kurosawa_hq`, `kurosawa_medium_dpr2`.
 
 
+### The tail hold: the Thread-Line on Shiro's tail (P6-030)
+
+GAME.md "Chapter 5 systems" (Boss: Shiro, phase 3). The brain (P6-031) calls `BossHost.startTailHold()` once he is on the slide and listens to the bus: `tail_hold:event`, types `shiro_pulled_up` (12 s, at the start of the pull up clip) and `let_go`. The run replays a missed window and restarts after a let go by itself. It takes nothing from his will: that is the brain's.
+
+| Path | What |
+|---|---|
+| `src/systems/tailHold.ts` | Pure. `TAIL_HOLD` (every number), `TailHold` (slip, window, replay, fire, hold, pull, drop, done), `tailPull`, `bandHalf`, `tautPath` (the line's bends over the lip). |
+| `src/actors/boss/tailHoldRun.ts` | `TailHoldRun`: the state joined to Shiro, Haru, the gust on the region clock, the lent Thread-Line, the sfx; `tailHoldCam` (one fixed shot per aspect); `line()` for the view; `hud()`. `TailHoldSpot` is a region's place (`BuiltRegion.tailHold`, `TAIL_HOLD_SPOT` in kurosawa_hq `layout.ts`). |
+| `src/actors/boss/tailTetsu.ts` | Tetsu's body on the line: a `RatModel` in his haori, a run in and the `line_haul` clip. A mission's own Tetsu is not touched. |
+| `src/ui/hud/tailHoldHud.ts` | The card: stamina (`icon_tail_hold_stamina`), track, band, needle, the 12 s bar with the 8 s mark, the glyphs from the bindings. `tailHoldBox` keeps it off the rat and Shiro's body. |
+| `src/world/threadLineView.ts` | `ThreadDraw.via` (bends), `.branch` (Tetsu's short run), `.radius`. |
+| `PlayerSystem.setLineBrace` | `haul` (the `line_haul` clip) or `still` (after a let go): no gust moves him, `gadget` and the look are the hold's. The verbs are held by a stun renewed each step, as the pin does. |
+
+Staging: `region('tailHold', {op: 'start'|'stop'|'stage'})`; `ui('rebind', {action, source})` for a rebind without the menus. Scenarios `tail_hold_lab`, `_phone`, `_short`, `_device`, `_toggle` (script `tail_hold_lab.js`).
+
 ### The Kurosawa roof's hazards: the bolts, the letter, the steel (P6-029)
 
 GAME.md "Chapter 5 systems", Boss: Shiro. The storm drains' `ArenaHazards` is the model: state in `hazards.ts`, looks in `hazardView.ts`, the join in `kurosawa_hq/index.ts` (`gnawables`, `stepActors`, `onPhysics`). No brain here: P6-031 calls these.

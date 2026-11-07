@@ -1,3 +1,4 @@
+import type { TailHoldSpot } from '../actors/boss/tailHoldRun';
 import type { BossArena } from '../actors/boss/bossArena';
 import type { CrowdLane } from '../systems/crowd';
 import type * as THREE from 'three';
@@ -317,6 +318,8 @@ export interface BuiltRegion {
    * One grid at a time: a spawn in another area rebuilds it there.
    */
   ratNavAreas?: ReadonlyArray<{ id: string; min: [number, number]; max: [number, number]; floorY: number; top: number }>;
+  /** P6-030: where Shiro's tail hold runs (`actors/boss/tailHoldRun.ts`): the Kurosawa roof's gap. */
+  tailHold?: TailHoldSpot;
   /** P5-028: the boss arena Gonzo's brain fights in (`actors/boss/bossArena.ts`): the storm drains arena. */
   bossArena?: BossArena;
   /**

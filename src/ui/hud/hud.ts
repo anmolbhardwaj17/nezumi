@@ -22,6 +22,8 @@ import type { NoiseRingState } from './noiseRing3d';
 import type { GoalRingState } from './goalRing3d';
 import { createCombatHud } from './combatHud';
 import { createBossBar, type BossHud } from './bossBar';
+import { createTailHoldHud, pointsRect, TAIL_KEEP_PAD } from './tailHoldHud';
+import type { TailHoldHud } from '../../actors/boss/tailHoldRun';
 import { BOSS_POINTER, bossPointerAt } from './bossPointer';
 import { GUST_ARROW, gustArrowAt } from './gustArrow';
 import type { TyphoonCue } from '../../systems/gusts';
@@ -109,6 +111,8 @@ export interface HudSource {
   targetRing?(s: GoalRingState | null): void;
   /** P5-025: the boss bar's state (Gonzo in his fight: name, segments, ticks), or null outside a boss fight. */
   boss?(): BossHud | null;
+  /** P6-030: the tail hold's card, or null. */
+  tailHold?(): TailHoldHud | null;
   /** P6-023: the typhoon gust at the rat (the edge arrow with `icon_wind_gust`), or null. */
   gust?(): TyphoonCue | null;
   /** P3-016: the group escort's pups (with you, waiting, lost, of the total), or null when there is none: the pup chip. */
@@ -518,6 +522,8 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
   const combat = createCombatHud(root, src.glyphs);
   // P5-025: the boss bar (top middle, only in a boss fight).
   const bossBar = createBossBar(root);
+  // P6-030: the tail hold's card (the band and needle, the stamina, the real glyphs).
+  const tailCard = createTailHoldHud(root, src.glyphs, (id) => src.imageUrl(id));
   if (staminaIcon) root.append(staminaIcon);
   parent.append(root);
 
@@ -699,6 +705,10 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
       if (e.by === 'haru' && e.landed && e.finisher) {
         if (src.finisherPop !== false) combat.pop('Finisher', POP_MS, popNow());
       } else if (e.by === 'haru' && e.landed && e.guardBreak) combat.pop('Guard broken', POP_MS, popNow());
+    }),
+    // P6-030: Haru let the line go: the phase starts again.
+    src.bus.on('tail_hold:event', (e) => {
+      if (e.type === 'let_go') showToast('Let go', TOAST_MS);
     }),
     src.bus.on('stamina:exhausted', (e) => {
       if (e.exhausted) exhaustedFlash = 1;
@@ -1181,6 +1191,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
       targetShown = null;
       combat.hide();
       bossBar.update(null, { w: 0, h: 0, ratRect: null, card: null, status: null, dt: 0 });
+      tailCard.update(null, { w: 0, h: 0, keepOff: [], bottom: null });
       noiseShown = { ring: false, level: 0, pulse: null };
       if (!active) return;
     }
@@ -1561,6 +1572,15 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
       // P5-025: the boss bar, between the objective card and the status chips.
       const statusBox = statusRects.length > 0 ? { x0: Math.min(...statusRects.map((r) => r.x0)), y0: Math.min(...statusRects.map((r) => r.y0)), x1: Math.max(...statusRects.map((r) => r.x1)), y1: Math.max(...statusRects.map((r) => r.y1)) } : null;
       bossBar.update(bossNow, { w, h, ratRect, bossRect, card: rectOf(tracker), status: statusBox, dt });
+      const subtitleRect = (): Rect | null => {
+        const e = document.querySelector<HTMLElement>('.subtitle-box');
+        return e && e.offsetParent !== null ? rectOf(e) : null;
+      };
+      const tailNow = src.tailHold?.() ?? null;
+      if (tailNow || !tailCard.root.hidden) {
+        const keep = tailNow ? pointsRect(camera, tailNow.keepOff, w, h, TAIL_KEEP_PAD) : null;
+        tailCard.update(tailNow, { w, h, keepOff: [ratRect, keep ?? bossRect].filter((r): r is Rect => r !== null), bottom: subtitleRect() });
+      }
       const ring = fh && fh.on && fh.lock && !hiddenRat ? { pos: fh.lock.pos, radius: TARGET_RING_R } : null;
       src.targetRing?.(ring);
       targetShown = ring ? { pos: [Number(ring.pos[0].toFixed(2)), Number(ring.pos[1].toFixed(2)), Number(ring.pos[2].toFixed(2))], radius: ring.radius } : null;
@@ -1742,6 +1762,8 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
         fight: combat.describe(),
         // P5-025: the boss bar (null outside a boss fight).
         boss: bossBar.describe(),
+        // P6-030: the tail hold's card (null when it is not up).
+        tailHold: tailCard.describe(),
         targetRing: targetShown,
         staminaCost: costShown,
         promptLifted,

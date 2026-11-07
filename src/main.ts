@@ -74,6 +74,9 @@ import { END_CARD_LIFT } from './render/grade';
 import { buildTestScene, type TestScene } from './world/testScene';
 import { chapterCardKey, chapterCompletedBy, chapterInfo, chapterOf, denNextChapterCard, missionChapterNumber, startCardDue as chapterStartCardDue } from './data/chapters';
 import { BUTTON_ACTIONS } from './core/input/actions';
+import { defaultBindings } from './core/input/bindings';
+import type { RebindableAction } from './core/input/labels';
+import { applyRebind } from './core/input/rebind';
 import { StepHintDirector } from './missions/runtime/stepHintDirector';
 import { REGION_DEFS } from './data/regions';
 import { createChapterCards } from './ui/chapterCard';
@@ -765,6 +768,8 @@ async function boot(): Promise<void> {
     fight: () => regions.fightHud(),
     // P5-025: the boss bar (Gonzo's fight).
     boss: () => regions.bossHud(),
+    // P6-030: the tail hold's card.
+    tailHold: () => regions.tailHoldHud(),
     // P6-023: the typhoon gust's edge arrow.
     gust: () => regions.gustHud(),
     targetRing: (s) => regions.setTargetRing(s),
@@ -1752,6 +1757,16 @@ async function boot(): Promise<void> {
             }
             case 'stepHints':
               return stepHints.probe();
+            // P6-030: a rebind as the Key bindings page makes it, unsaved: `{action, source}` (`{reset: true}` back to the defaults).
+            case 'rebind': {
+              if (args['reset'] === true) {
+                input.setBindings(defaultBindings());
+                return { ok: true };
+              }
+              const r = applyRebind(input.getBindings(), args['action'] as RebindableAction, String(args['source']));
+              if (r.ok) input.setBindings(r.map);
+              return { ok: r.ok, reason: r.reason ?? null };
+            }
             case 'setting': {
               // Debug: set one stored setting by path ('access.objectiveMarker'). The menu is the real way; this is for scripts.
               const [group, name] = String(args['path']).split('.');

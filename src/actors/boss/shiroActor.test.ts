@@ -243,6 +243,35 @@ describe('the moves', () => {
     run(4);
     expect(count(events, 'gone')).toBe(1);
   });
+  it('a missed window: from the claws he hauls back over the lip and stands inside it, ready to slip again', () => {
+    const { s, run, events } = lab(null);
+    s.slip([0.5, 0, 0]);
+    run(SHIRO_BOSS.slip.time + 0.1);
+    s.climbBack([0.5, 0, 0]);
+    run(SHIRO_BOSS.climbBack.time + 0.1);
+    expect(count(events, 'climbed_back')).toBe(1);
+    expect(s.currentAct).toBe('ambush');
+    expect(s.feet[0]).toBeLessThan(0.5 - SHIRO_BOSS.pullUp.in + 0.02);
+    s.slip([0.5, 0, 0]);
+    run(SHIRO_BOSS.slip.time + 0.1);
+    expect(s.currentAct).toBe('hang_claws');
+  });
+  it('a let go: he drops to the frame, lands once and stands there', () => {
+    const { s, run, events } = lab(null);
+    s.slip([0.5, 0, 0]);
+    run(SHIRO_BOSS.slip.time + 0.1);
+    s.hangTail();
+    run(0.5);
+    const to: Vec3Tuple = [1.0, -0.2, 0];
+    s.drop(to);
+    run(SHIRO_BOSS.drop.time / 2);
+    expect(s.feet[1]).toBeGreaterThan(-0.2);
+    run(SHIRO_BOSS.drop.time / 2 + SHIRO_BOSS.drop.land + 0.1);
+    expect(count(events, 'landed')).toBe(1);
+    expect(s.currentAct).toBe('idle');
+    expect(s.feet[1]).toBeCloseTo(-0.2, 2);
+    expect(s.feet[0]).toBeCloseTo(1.0, 2);
+  });
   it('reset clears every move and clock', () => {
     const { s, run } = lab([0, 0, 0.22]);
     s.pinNow();

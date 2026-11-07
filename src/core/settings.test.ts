@@ -85,7 +85,7 @@ describe('full settings', () => {
     });
     expect(s.audio).toEqual({ master: 1, music: 0, sfx: 0.9, voice: 0.25, chatter: 0.7, ambience: 0.7 });
     expect(s.graphics.quality).toBe('medium');
-    expect(s.access).toEqual({ subtitles: false, subtitleSize: 'medium', lightning: true, cameraShake: true, objectiveMarker: false, hints: 'smart', colorblind: false, cameraRaindrops: true });
+    expect(s.access).toEqual({ subtitles: false, subtitleSize: 'medium', lightning: true, cameraShake: true, objectiveMarker: false, hints: 'smart', colorblind: false, cameraRaindrops: true, lineHoldToggle: false });
     expect(s.controls.toggleSneak).toBe(true);
   });
 
@@ -185,6 +185,11 @@ describe('full settings', () => {
 describe('P2B-025 camera raindrops setting', () => {
   it('defaults on; a version 4 file (no field) migrates to version 5 with it on; a bad value falls back', () => {
     expect(defaultSettings().access.cameraRaindrops).toBe(true);
+    // P6-030: the line hold toggle: off by default, an older file without it stays off, a bad value is dropped.
+    expect(defaultSettings().access.lineHoldToggle).toBe(false);
+    expect(normalizeSettings({ version: 5, access: {} }).access.lineHoldToggle).toBe(false);
+    expect(normalizeSettings({ version: 5, access: { lineHoldToggle: true } }).access.lineHoldToggle).toBe(true);
+    expect(normalizeSettings({ version: 5, access: { lineHoldToggle: 'yes' } }).access.lineHoldToggle).toBe(false);
     const v4 = normalizeSettings({ version: 4, access: { subtitles: false, lightning: false } });
     expect(v4.version).toBe(5);
     expect(v4.access).toMatchObject({ subtitles: false, lightning: false, cameraRaindrops: true });

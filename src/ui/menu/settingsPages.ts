@@ -238,6 +238,8 @@ export function settingsRoot(svc: SettingsServices, stack: () => MenuStack, kick
       { kind: 'toggle', id: 'colorblind', label: 'Colorblind detection icons', get: () => s.access.colorblind, set: (v) => void s.setAccess({ colorblind: v }) },
       { kind: 'toggle', id: 'cameraShake', label: 'Camera shake', get: () => s.access.cameraShake, set: (v) => void s.setAccess({ cameraShake: v }) },
       cameraRaindropsRow(),
+      // P6-030: no long hold is the only way: the line's grip can be a press on and a press off.
+      { kind: 'toggle', id: 'line_hold_toggle', label: 'Line hold toggle', help: 'On: press the gadget button once to grip a taut line and again to ease off, instead of keeping it held.', get: () => s.access.lineHoldToggle, set: (v) => void s.setAccess({ lineHoldToggle: v }) },
       back,
     ],
   });

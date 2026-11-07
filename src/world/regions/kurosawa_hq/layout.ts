@@ -171,6 +171,22 @@ const A = (x: number, y: number, z: number, yaw: number, pitch?: number): Anchor
  * Stubs of regions.json: the building under the roof is not built (M45 and M48 are side jobs, docs/CORE_30.md), so they stand on the floor of
  * the sealed room behind the shutter, where nothing reaches them.
  */
+/**
+ * P6-030 the tail hold's place (`actors/boss/tailHoldRun.ts`). He goes over the lip at `HANG_Z`, south of the middle: the frame's strut stands at the gap's middle, and a body
+ * hung there would wrap it. Haru braces 1 m back from the lip on the same line, so the taut line runs square over it; a restart puts him off the slick. Shiro drops to the frame
+ * under the lip. Tetsu runs in from the pocket, out of view, and stands at Haru's side.
+ */
+const HANG_Z = GAP.z0 + 0.85;
+export const TAIL_HOLD_SPOT = {
+  edge: [ROOF.x1, 0, HANG_Z] as Vec3Tuple,
+  shiro: { pos: [18.9, 0, HANG_Z] as Vec3Tuple, yaw: -HALF_PI },
+  stand: { pos: [19.0, 0, HANG_Z] as Vec3Tuple, yaw: HALF_PI },
+  haru: { pos: [17.0, 0, HANG_Z + 0.5] as Vec3Tuple, yaw: HALF_PI },
+  frame: [20.5, GANTRY.top, HANG_Z] as Vec3Tuple,
+  lip: { edge: [ROOF.x1, 0, HANG_Z] as Vec3Tuple, out: [1, 0] as const, y: PARAPET.lip, depth: PARAPET.t },
+  tetsu: { from: [16.9, 0, HANG_Z - 0.3] as Vec3Tuple, to: [18.9, 0, HANG_Z + 0.16] as Vec3Tuple },
+};
+
 export const STUB_ANCHOR_IDS = ['genkan', 'office_tatami', 'kamidana', 'koi_pond', 'stairwell'] as const;
 export const BUILT_ANCHOR_IDS = ['roof_door', 'roof_sign', 'roof_tank', 'roof_edge', 'roof_antenna'] as const;
 

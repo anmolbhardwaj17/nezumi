@@ -38,6 +38,8 @@ export interface AudioSettings {
 export type HintsMode = 'full' | 'smart' | 'off';
 
 export interface AccessSettings {
+  /** P6-030: the tail hold's grip is a press on, a press off, not a button held down for 12 s. */
+  lineHoldToggle: boolean;
   subtitles: boolean;
   subtitleSize: SubtitleSize;
   /** Storm lightning flashes (off for photosensitive players). */
@@ -101,7 +103,7 @@ export const defaultSettings = (): Settings => ({
   camera: { sensitivity: 1, invertX: false, invertY: false, follow: 'strong' },
   audio: { master: 0.8, music: 0.6, sfx: 0.9, voice: 1, chatter: 0.7, ambience: 0.7 },
   graphics: { quality: 'medium' },
-  access: { subtitles: true, subtitleSize: 'medium', lightning: true, cameraShake: true, objectiveMarker: true, hints: 'smart', colorblind: false, cameraRaindrops: true },
+  access: { subtitles: true, subtitleSize: 'medium', lightning: true, cameraShake: true, objectiveMarker: true, hints: 'smart', colorblind: false, cameraRaindrops: true, lineHoldToggle: false },
   controls: { toggleSneak: false, rumble: true, rumbleStrength: 0.8, movementFeel: DEFAULT_MOVE_PRESET, movementFeelPicked: false },
   display: { fullscreen: false },
 });
@@ -140,6 +142,7 @@ export function normalizeSettings(raw: unknown): Settings {
     if ((HINTS_MODES as readonly unknown[]).includes(acc['hints'])) d.access.hints = acc['hints'] as HintsMode;
     if (typeof acc['colorblind'] === 'boolean') d.access.colorblind = acc['colorblind'];
     if (typeof acc['cameraRaindrops'] === 'boolean') d.access.cameraRaindrops = acc['cameraRaindrops'];
+    if (typeof acc['lineHoldToggle'] === 'boolean') d.access.lineHoldToggle = acc['lineHoldToggle'];
   }
   const ctl = rec((raw as { controls?: unknown }).controls);
   if (ctl && typeof ctl['toggleSneak'] === 'boolean') d.controls.toggleSneak = ctl['toggleSneak'];
