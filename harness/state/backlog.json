@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-07T03:31:48.824Z",
+  "updated": "2026-11-07T03:54:35.240Z",
   "phases": [
     {
       "id": "P0",
@@ -16923,7 +16923,8 @@
         "Route A steel sneak 2.11 m is over Shiro's 2 m draw and the catwalk is the only way to the bolts, so a quiet player still draws him. Decide this on purpose. No catNav yet: arena.ts has bounds, blockers, posts, lines.",
         "From the P6-028 verifier, a fairness item, do not lose it: the swipe tell reads only from side and three quarter. From the front play camera the raised paw looks like an ear and he just seems to sit up. The player usually faces him from the front. Add a floor cue like the pounce ring (arc or cone decal) and a thicker paw held out to the side, and prove it from the front at the boss camera. M49 must list look shiro in runtimeActors and warm the wet shader. No catNav yet, tail bite FightTarget left for this task.",
         "From P6-029, the brain owns: will ticks for bolts and slams from roof:hazard; mission events bolt_1 to bolt_3, letter_creak, letter_fallen; bus.emit('roof:restart',{keep:true}) in the retry; firstBlock treats LETTER_DOWN as a blocker once down; BossHost.retryKnockout does not handle Shiro yet; brain must call slamTarget before pounce(to,{into}).",
-        "From the P6-029 verifier: a rat in the 0.8 s hit window when the letter lands is not hurt, yet hazards.ts still emits knockout and regionRuntime.ts:477 snaps the camera. Skip the event and snap when damage is blocked, or make the letter ignore the hit window. Nothing emits roof:restart yet."
+        "From the P6-029 verifier: a rat in the 0.8 s hit window when the letter lands is not hurt, yet hazards.ts still emits knockout and regionRuntime.ts:477 snaps the camera. Skip the event and snap when damage is blocked, or make the letter ignore the hit window. Nothing emits roof:restart yet.",
+        "From P6-030: call BossHost.startTailHold() on the slide, listen to tail_hold:event (shiro_pulled_up at 12 s, done at clip end, let_go). Take the last will segment there, the run does not touch it. Hide M49's own Tetsu during the hold: TailTetsu is a separate body."
       ],
       "created": "2026-11-05T02:38:08.126Z",
       "order": 290
@@ -17001,7 +17002,9 @@
       "kind": "feature",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From P6-030: a subtitle during the tail hold pushes the card up, check that case. A let go has no assist, only windows have the 3 miss rule."
+      ],
       "created": "2026-11-05T02:38:08.126Z",
       "order": 320
     },
