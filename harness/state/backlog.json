@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-07T06:05:31.067Z",
+  "updated": "2026-11-07T06:30:44.196Z",
   "phases": [
     {
       "id": "P0",
@@ -16920,7 +16920,7 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "Route A steel sneak 2.11 m is over Shiro's 2 m draw and the catwalk is the only way to the bolts, so a quiet player still draws him. Decide this on purpose. No catNav yet: arena.ts has bounds, blockers, posts, lines.",
@@ -16932,7 +16932,10 @@
       ],
       "created": "2026-11-05T02:38:08.126Z",
       "order": 290,
-      "started": "2026-11-07T04:16:21.408Z"
+      "started": "2026-11-07T04:16:21.408Z",
+      "done": "2026-11-07T06:30:44.040Z",
+      "summary": "ShiroBrain: three phases, tells with a front readable swipe arc, no idle dud rule, whole step clocks, retry per phase, roofRoute, tail hold wired, staged window shot. Verifier PASS on 2beff90c: p1 19 s, p2 88 s, p3 won, min tell 0.8, min gap 1.7, no idle 16 of 16, control fails, replay p1 and p3 whole phase, p2 30 s, all frames match, M31 M44 M46 ok, 22 shared scenarios ok, 4932 tests, quick 0 console errors. One flake opened in P6-059.",
+      "commit": "7d87301b"
     },
     {
       "id": "P6-032",
@@ -16984,7 +16987,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "cameraFrame ignores Shiro for now (P6-028)."
+        "cameraFrame ignores Shiro for now (P6-028).",
+        "Must be in acceptance, from the P6-031 verifier: Shiro in frame during his tell in phases 1 and 2. shiro_fight_p1_tell, _run, _stun and p2_ambush show him off screen with only the edge arrow, so the 0.8 s tell can go unseen. This is the main fairness risk of the fight. shiro_swipe_front_near has his head cut by the frame under the boss bar."
       ],
       "created": "2026-11-05T02:38:08.126Z",
       "order": 310
@@ -17036,7 +17040,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "Phase 2 rest 1.0 to 1.7 s got one fix round only; balance belongs here."
+        "Phase 2 rest 1.0 to 1.7 s got one fix round only; balance belongs here.",
+        "From the P6-031 verifier: p2 is one strike every 2.6 s, tight for a novice. Assert in a number that a gust pounce lands on its ring. Add a live knock out retry in a fight: retry is only unit tested, p2 ran 0 retries. Add a line when a player reaches the shut bolts in phase 1, today there is no prompt."
       ],
       "created": "2026-11-05T02:38:08.126Z",
       "order": 330
@@ -17877,7 +17882,9 @@
       "kind": "bug",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "Second flake to solve here: tail_hold_device failed once in a 22 scenario pool on 2beff90c: xbox: the left stick did not steer: 0.5335 to 0.5527, then passed 9 of 9. Also failed during the P6-030 build: 0.305 to 0.4309. Check whether gust or needle drift swamps a short steer window, or whether input is lost. Add tail_hold_device to flakecheck."
+      ],
       "created": "2026-11-07T06:05:04.477Z"
     },
     {

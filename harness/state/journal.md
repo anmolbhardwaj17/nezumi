@@ -2126,3 +2126,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-07 11:35 [P6-059] added: tail_hold_short: why the rat's place varied
 - 2026-11-07 11:35 [P6-060] added: Haru has no body push out against Shiro
 - 2026-11-07 11:35 [P6-032] start (attempt 1): Kurosawa rooftop look and sound pass: typhoon night under red neon
+- 2026-11-07 12:00 [P6-031] done: ShiroBrain: three phases, tells with a front readable swipe arc, no idle dud rule, whole step clocks, retry per phase, roofRoute, tail hold wired, staged window shot. Verifier PASS on 2beff90c: p1 19 s, p2 88 s, p3 won, min tell 0.8, min gap 1.7, no idle 16 of 16, control fails, replay p1 and p3 whole phase, p2 30 s, all frames match, M31 M44 M46 ok, 22 shared scenarios ok, 4932 tests, quick 0 console errors. One flake opened in P6-059.
