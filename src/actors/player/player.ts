@@ -5461,6 +5461,8 @@ export class PlayerSystem {
   setGnawAmount(id: string, k: number): void {
     const p = this.gnawProgress.get(id) ?? newGnaw();
     p.amount = Math.max(0, Math.min(1, k));
+    // P6-031: the noise pulse's clock starts over too: a fight replayed in one page had its first pulse on another step (shiro_replay).
+    p.sincePulse = newGnaw().sincePulse;
     p.done = p.amount >= 1;
     p.stage = p.done ? 3 : gnawStage(p.amount);
     this.gnawProgress.set(id, p);

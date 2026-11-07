@@ -281,6 +281,20 @@ if (C.case === 'lane') {
   D.input('dodge', false);
   if (!since(t, 'player:hurt').length) return fail('a dodge saved the rat under the letter');
   await until('back up', () => !D.state().player.knockedOut, 6);
+  // P6-031: a hit just before the landing does not save him either: the letter goes through the 0.8 s hit window, so a knock out event always has a knock out under it.
+  H({ op: 'reset' });
+  D.region('health', { refill: true });
+  await place([14.0, 0, 7.1], EAST);
+  const tw = now();
+  H({ op: 'fall' });
+  await until('just before the landing', () => H({}).letter === 'fall' && H({}).letterT > 0.92, 5);
+  D.region('damage', { n: 1, source: 'test' });
+  await until('the landing', () => H({}).letter === 'down', 3);
+  await S.waitSim(0.15);
+  const windowHit = since(tw, 'roof:hazard', 'knockout').length;
+  if (windowHit !== 1 || D.state().player.knockedOut !== true) return fail('the hit window saved the rat under the letter', { windowHit, knocked: D.state().player.knockedOut });
+  note('a rat in the hit window at the landing is knocked out: event and knock out agree');
+  await until('back up', () => !D.state().player.knockedOut, 6);
   H({ op: 'reset' });
   return { ok: true, log, rows: out };
 }

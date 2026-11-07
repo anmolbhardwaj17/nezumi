@@ -113,6 +113,8 @@ export interface HudSource {
   boss?(): BossHud | null;
   /** P6-030: the tail hold's card, or null. */
   tailHold?(): TailHoldHud | null;
+  /** P6-031: the rat is not drawn now (the tail hold's window shot): nothing has to keep off him. */
+  ratOff?(): boolean;
   /** P6-023: the typhoon gust at the rat (the edge arrow with `icon_wind_gust`), or null. */
   gust?(): TyphoonCue | null;
   /** P3-016: the group escort's pups (with you, waiting, lost, of the total), or null when there is none: the pup chip. */
@@ -1293,7 +1295,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     const centre = projectToScreen(camera, [feet[0], feet[1] + 0.05, feet[2]], w, h);
     // P2-115: the rat's real screen box; nothing of the HUD may cover it. Without one (a faded rat) a small box round the centre.
     const box = src.ratBox?.() ?? null;
-    ratRect = box ?? (centre.onScreen ? rectAt(centre.x, centre.y, 70, 60) : null);
+    ratRect = src.ratOff?.() === true ? null : (box ?? (centre.onScreen ? rectAt(centre.x, centre.y, 70, 60) : null));
     // P5-029: Gonzo's screen box (the rat box's corners at his scale): the strip, the rivals' pips, the bar, the stamina
     // gauge and the pops keep off him.
     const bossNow = src.boss?.() ?? null;

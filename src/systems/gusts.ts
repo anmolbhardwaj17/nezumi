@@ -113,6 +113,8 @@ export interface GustZone {
   dust?: number;
   /** P6-023: this zone is a typhoon gust zone (`TYPHOON`, shelters, debris). */
   typhoon?: TyphoonSpec;
+  /** P6-031: the spacing of its gusts, for a fight's own number (default the mode's). */
+  every?: { period: number; jitter: number };
 }
 
 export type GustPhase = 'quiet' | 'warning' | 'gust';
@@ -157,7 +159,7 @@ export function gustSchedule(z: GustZone): MaskSchedule {
   let s = schedules.get(z);
   if (!s) {
     const N = z.typhoon ? TYPHOON : GUST;
-    s = { period: N.period, jitter: N.jitter, warning: N.warning, window: N.window, seed: z.seed ?? `gust:${z.id}`, ...(z.first !== undefined ? { first: z.first } : {}) };
+    s = { period: z.every?.period ?? N.period, jitter: z.every?.jitter ?? N.jitter, warning: N.warning, window: N.window, seed: z.seed ?? `gust:${z.id}`, ...(z.first !== undefined ? { first: z.first } : {}) };
     schedules.set(z, s);
   }
   return s;

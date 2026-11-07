@@ -12,6 +12,7 @@ import type { GroundFn } from '../rat/feet';
 import { armSwing, clipPlan, PIN_LEG, type ClipState, type ShiroClip } from './shiroClips';
 import { ShiroFx } from './shiroFx';
 import { SHIRO_BOSS, type ShiroAct, type ShiroPhase } from './shiroTuning';
+import type { FightBody } from '../../systems/fight';
 import { loseWill, newShiroWill, pinOver, setWill, willMax, willSegments, type ShiroWill } from './shiroWill';
 
 /** Haru as Shiro sees him. */
@@ -71,6 +72,11 @@ export interface ShiroInfo {
   log: Array<{ t: number; kind: string; data?: unknown }>;
 }
 
+/**
+ * P6-031 a tell's end, one step past its number: a brain starts a move before his step in the same sim step, so that step is the tell's first frame on screen, and 0.8 s of
+ * sim would show 47 steps. The rule is at least 0.8 s.
+ */
+const TELL_STEP = 1 / 60 - 1e-6;
 const flat = (a: Vec3Tuple, b: Vec3Tuple): number => Math.hypot(a[0] - b[0], a[2] - b[2]);
 const wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
 const yawTo = (a: Vec3Tuple, b: Vec3Tuple): number => Math.atan2(b[0] - a[0], b[2] - a[2]);
@@ -127,6 +133,7 @@ export class ShiroBossActor {
   private pins = 0;
   private frozen = false;
   private fxHeld = false;
+  private pawK = 0;
   private readonly log: Array<{ t: number; kind: string; data?: unknown }> = [];
 
   constructor(
@@ -147,7 +154,7 @@ export class ShiroBossActor {
     this.walker.poseHook = (pose): void => armSwing(pose, this.clipOut.arm ?? 0, this.clipOut.out ?? 0);
     this.walker.pupil = 0.6;
     env.scene.add(this.walker.object);
-    this.fx = new ShiroFx(env.scene, this.walker.model.shape.bell?.r ?? 0.012);
+    this.fx = new ShiroFx(env.scene, this.walker.model.shape.bell?.r ?? 0.012, SHIRO_BOSS.swipe.half);
     this.walker.repose();
     this.walker.sync(1);
   }
@@ -228,6 +235,7 @@ export class ShiroBossActor {
     this.struck = false;
     this.walker.tellWant = 0;
     this.fx.setRing(null, 0, 0);
+    this.fx.setArc(null, 0, 0, 0);
   }
 
   /** Stands where he is, facing `yaw` when given. */
@@ -238,14 +246,26 @@ export class ShiroBossActor {
     this.setAct('idle', 'hold');
   }
 
-  /** The low stalk (`stalk`) or a walk to `to`, a straight line on the roof. */
-  goTo(to: Vec3Tuple, gait: 'stalk' | 'walk' = 'stalk'): void {
+  /** The low stalk (`stalk`), a walk or a run to `to`, a straight line on the roof. Already on that gait it only turns to the new goal. */
+  goTo(to: Vec3Tuple, gait: 'stalk' | 'walk' | 'run' = 'stalk'): void {
+    if (this.act === gait && this.goal) {
+      this.goal = [...to];
+      return;
+    }
     this.letGo();
     this.clearMove();
     this.walker.halt();
     this.goal = [...to];
     this.walker.mover.gait = gait;
     this.setAct(gait, 'hold');
+  }
+
+  /** P6-031 off the catwalk's deck: a plain leap down to `to`, no strike and no tell. */
+  hop(to: Vec3Tuple): void {
+    this.letGo();
+    this.clearMove();
+    this.walker.leap(to);
+    this.setAct('hop', 'strike');
   }
 
   /** Belly down behind cover, facing `yaw`. */
@@ -275,12 +295,15 @@ export class ShiroBossActor {
     const reach = ShiroBossActor.reach(o.gust === true);
     const d = Math.min(reach, flat(p, to));
     const c: Vec3Tuple = [p[0] + Math.sin(y) * d, to[1], p[2] + Math.cos(y) * d];
-    const g = this.ground(c[0], c[2], p[1] + 0.3);
+    // P6-031 from the higher of the two floors: a pounce up onto the catwalk lands on its deck, not on the roof under it.
+    const g = this.ground(c[0], c[2], Math.max(p[1], to[1]) + 0.3);
     this.aim = [c[0], g ? g.y : to[1], c[2]];
     this.into = o.into ?? null;
     // Fore paws on the ring's centre; into steel, the arc is cut with his nose on it (`hitAt` of the way), so it aims past that.
     const P = SHIRO_BOSS.pounce;
-    const land = o.into ? Math.max(0, d - o.into.r - P.nose) / P.hitAt : Math.max(0, d - P.pawAhead);
+    // P6-031 into steel the ring stays on Haru and the flight runs on to the steel past him: measured along the line.
+    const along = o.into ? (o.into.x - p[0]) * Math.sin(y) + (o.into.z - p[2]) * Math.cos(y) : 0;
+    const land = o.into ? Math.max(0, along - o.into.r - P.nose) / P.hitAt : Math.max(0, d - P.pawAhead);
     this.landing = [p[0] + Math.sin(y) * land, this.aim[1], p[2] + Math.cos(y) * land];
     this.walker.crouch(y, 1);
     this.setAct('pounce', 'tell');
@@ -307,7 +330,7 @@ export class ShiroBossActor {
 
   /** No move under way that cannot be cut. */
   private free(): boolean {
-    return this.act === 'idle' || this.act === 'stalk' || this.act === 'walk' || this.act === 'ambush' || this.act === 'sit' || this.act === 'shake' || (this.act === 'pounce' && this.phase === 'recover') || (this.act === 'swipe' && this.phase === 'recover');
+    return this.act === 'idle' || this.act === 'stalk' || this.act === 'walk' || this.act === 'run' || this.act === 'ambush' || this.act === 'sit' || this.act === 'shake' || (this.act === 'pounce' && this.phase === 'recover') || (this.act === 'swipe' && this.phase === 'recover');
   }
 
   /** The slam into steel from where he is: the clang reel, then down 2.5 s in all. `post` names the steel. */
@@ -500,7 +523,22 @@ export class ShiroBossActor {
     this.actT = 0;
     this.blendT = 1;
     this.hasLast = false;
+    // P6-031: nothing of the last fight is left: a reset plays from the same clocks.
+    this.age = 0;
+    this.clock = 0;
+    this.pinEnd = 0;
+    this.slams = 0;
+    this.pins = 0;
+    this.log.length = 0;
     this.walker.repose();
+  }
+
+  /** P6-031 his tail as a bite's target: a short body behind his haunches, from where he stands (the sim's, never the drawn pose). */
+  tailBody(): FightBody {
+    const p = this.walker.pos;
+    const y = this.walker.yaw;
+    const B = SHIRO_BOSS.tail;
+    return { id: `${this.id}_tail`, pos: [p[0] - Math.sin(y) * B.back, p[1], p[2] - Math.cos(y) * B.back], radius: B.r, height: B.h };
   }
 
   /** The tail's end in the world now (the Thread-Line ties on here). */
@@ -600,9 +638,16 @@ export class ShiroBossActor {
       case 'idle':
       case 'ambush':
         break;
+      case 'hop':
+        if (w.mover.mode !== 'air' && w.mover.mode !== 'land') {
+          this.floor = w.pos[1];
+          this.idle();
+        }
+        break;
       case 'stalk':
-      case 'walk': {
-        const speed = this.act === 'stalk' ? S.move.stalk : S.move.walk;
+      case 'walk':
+      case 'run': {
+        const speed = this.act === 'stalk' ? S.move.stalk : this.act === 'run' ? S.move.run : S.move.walk;
         const g = this.goal;
         if (!g) break;
         const n = this.walkOn(g, speed, dt);
@@ -620,7 +665,7 @@ export class ShiroBossActor {
           const turn = wrap(P.yaw - w.yaw);
           drive.yaw = wrap(w.yaw + clamp(turn, -S.move.turnRate * dt, S.move.turnRate * dt));
         }
-        if (this.phase === 'tell' && this.actT >= S.swipe.tell) {
+        if (this.phase === 'tell' && this.actT >= S.swipe.tell + TELL_STEP) {
           this.phase = 'strike';
           this.emit('strike', { move: 'swipe' });
           this.sfx('sfx_cat_pounce', 0.2, 0.7);
@@ -849,7 +894,7 @@ export class ShiroBossActor {
       }
     }
     this.stepFx(dt);
-    if (this.act === 'idle' || this.act === 'ambush' || this.act === 'pounce' || drive === null) w.step(dt);
+    if (this.act === 'idle' || this.act === 'ambush' || this.act === 'pounce' || this.act === 'hop' || drive === null) w.step(dt);
     else w.drive(drive.pos, drive.yaw, dt, drive.hold ? { hold: drive.hold } : {});
   }
 
@@ -865,7 +910,7 @@ export class ShiroBossActor {
     const S = SHIRO_BOSS.pounce;
     const w = this.walker;
     if (this.phase === 'tell') {
-      if (this.actT >= S.tell && this.landing) {
+      if (this.actT >= S.tell + TELL_STEP && this.landing) {
         this.phase = 'strike';
         const f = w.leap(this.landing);
         this.emit('leap', { to: r3(f.to), time: Number(f.time.toFixed(3)) });
@@ -878,6 +923,20 @@ export class ShiroBossActor {
       if (this.into && st.mode === 'air' && st.progress >= S.hitAt) {
         const post = this.into;
         w.drive(this.feet, w.yaw, 0);
+        // P6-031: only a rat that left the ring makes a slam of it: one still on it is under his paws (GAME.md: he dodges away at the last moment).
+        const f = this.env.foe();
+        const a = this.aim as Vec3Tuple;
+        const dist = f ? flat(f.pos, a) : Infinity;
+        if (f && !f.out && dist <= S.ring && Math.abs(f.pos[1] - a[1]) < 0.25) {
+          this.emit('land', { at: r3(a), hit: true, dist: Number(dist.toFixed(3)) });
+          this.aim = null;
+          this.into = null;
+          this.fx.setRing(null, 0, 0);
+          const q = this.feet;
+          q[1] = this.floor;
+          w.drive(q, w.yaw, 0);
+          if (this.pinNow()) return;
+        }
         this.slam(post.id, yawTo(this.feet, [post.x, 0, post.z]));
         return;
       }
@@ -886,6 +945,7 @@ export class ShiroBossActor {
         const a = this.aim as Vec3Tuple;
         const hit = !!f && !f.out && flat(f.pos, a) <= S.ring && Math.abs(f.pos[1] - a[1]) < 0.25;
         this.emit('land', { at: r3(a), hit, dist: f ? Number(flat(f.pos, a).toFixed(3)) : null });
+        this.floor = w.pos[1];
         this.aim = null;
         this.fx.setRing(null, 0, 0);
         if (hit && this.pinNow()) return;
@@ -930,6 +990,7 @@ export class ShiroBossActor {
     this.fxHeld = on;
     if (!on) return;
     const p = this.feet;
+    // The swipe's arc is left out: it shares the ring's draw budget, a move shows one or the other.
     this.fx.setRing([p[0] + 0.8, p[1], p[2]], SHIRO_BOSS.pounce.ring, 1);
     this.fx.setSpray([p[0], p[1] + 0.2, p[2]], 0.2, 1, 1);
     this.fx.setBell([p[0], p[1], p[2] + 0.5]);
@@ -945,6 +1006,13 @@ export class ShiroBossActor {
       const pulseK = this.phase === 'tell' ? 0.8 + 0.2 * Math.sin(this.actT * 22) : 1;
       this.fx.setRing(this.aim, S.pounce.ring * (1.5 - 0.5 * smooth(p)), (0.35 + 0.65 * smooth(p / 0.5)) * pulseK);
     } else this.fx.setRing(null, 0, 0);
+    // P6-031: the swipe's arc fills out from his feet over the tell, so it reads from the front too, and stays through the strike.
+    if (this.act === 'swipe' && this.phase !== 'recover' && this.path) {
+      const k = this.phase === 'tell' ? clamp(this.actT / S.swipe.tell, 0, 1) : 1;
+      const pulseK = this.phase === 'tell' ? 0.8 + 0.2 * Math.sin(this.actT * 22) : 1;
+      this.fx.setArc(this.feet, this.path.yaw, (S.swipe.reach + S.swipe.lunge) * (0.55 + 0.45 * smooth(k)), (0.4 + 0.6 * smooth(k / 0.5)) * pulseK);
+    } else this.fx.setArc(null, 0, 0, 0);
+    this.setSwipePaw();
     const sp = this.sprayAt;
     if (sp) this.fx.setSpray(sp.at, sp.t, sp.speed, sp.seed, { ...(sp.yaw !== undefined ? { yaw: sp.yaw } : {}), ...(sp.wide !== undefined ? { wide: sp.wide } : {}) });
     else this.fx.setSpray(null, 0, 0, 0);
@@ -953,6 +1021,19 @@ export class ShiroBossActor {
       const u = clamp(b.t / S.bell.fall, 0, 1);
       this.fx.setBell([b.from[0] + (b.to[0] - b.from[0]) * u, b.from[1] + (b.to[1] - b.from[1]) * u * u, b.from[2] + (b.to[2] - b.from[2]) * u], 0.7);
     } else if (!this.bellOff) this.fx.setBell(null);
+  }
+
+  /** P6-031 the raised paw thickens with the tell, a shape that reads from the front at the play camera. */
+  private setSwipePaw(): void {
+    const S = SHIRO_BOSS.swipe;
+    let k = 0;
+    if (this.act === 'swipe' && this.phase === 'tell') k = smooth(this.actT / 0.24);
+    else if (this.act === 'swipe' && this.phase === 'strike') k = 1 - smooth((this.actT - S.tell) / S.strike);
+    if (k === this.pawK) return;
+    this.pawK = k;
+    const m = this.walker.model;
+    m.bone('elbowR').scale.setScalar(1 + S.pawArm * k);
+    m.bone('wristR').scale.setScalar(1 + S.pawHand * k);
   }
 
   /** Staging: from `at` facing `yaw`, runs `begin` then `sec` of fixed steps and holds that pose (a frame of a sequence, exact and repeatable). */

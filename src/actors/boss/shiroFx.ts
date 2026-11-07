@@ -2,14 +2,16 @@ import * as THREE from 'three';
 import type { Vec3Tuple } from '../../core/events';
 
 /**
- * P6-028 Shiro's world effects, drawn from his state (no sim here), 3 draw calls at most:
+ * P6-028 Shiro's world effects, drawn from his state (no sim here), 4 draw calls at most:
  * - the landing ring: one flat mesh on the floor at the pounce's landing, a red rim with a soft fill that tightens over the tell;
+ * - the swipe's arc (P6-031): one flat fan on the floor before him, the arc his paw sweeps, that fills from his feet over the tell. It reads from the front, where the raised paw
+ *   does not;
  * - water: one Points cloud, the spray of the wet dog shake, or the burst off the steel in a slam;
  * - the bell he leaves: brass, its ring and the twist of paper, one mesh with vertex colours, on the floor where it fell.
  *
  * All are hidden until used. `parts` lists every mesh for a program warm up (`renderer.compile` skips a hidden group).
  */
-export const SHIRO_FX_LOOK = { red: 0xe2382b, lift: 0.006, drops: 40, drop: 0.009, water: 0xdbe6ee } as const;
+export const SHIRO_FX_LOOK = { red: 0xe2382b, arc: 0xffdca6, lift: 0.006, drops: 40, drop: 0.009, water: 0xdbe6ee } as const;
 
 /** The ring's texture (64 x 64, alpha only): a soft fill rising to a hard rim. */
 function ringTexture(): THREE.DataTexture {
@@ -50,6 +52,35 @@ function bellGeometry(r: number): THREE.BufferGeometry {
   return body;
 }
 
+/** The swipe's fan: `half` rad either side of +z, radius 1 (scale it), rim bright, fill soft, alpha in the vertex colours. */
+function arcGeometry(half: number): THREE.BufferGeometry {
+  const seg = 18;
+  const pos: number[] = [];
+  const col: number[] = [];
+  const idx: number[] = [];
+  // Rings: the inner edge, the fill's end, the rim's two edges.
+  const rings: ReadonlyArray<readonly [number, number]> = [[0.14, 0.2], [0.8, 0.42], [0.82, 1], [1, 1]];
+  for (const [r, a] of rings) {
+    for (let i = 0; i <= seg; i++) {
+      const t = -half + (2 * half * i) / seg;
+      pos.push(Math.sin(t) * r, 0, Math.cos(t) * r);
+      col.push(a, a, a, a);
+    }
+  }
+  const row = seg + 1;
+  for (let k = 0; k < rings.length - 1; k++) {
+    for (let i = 0; i < seg; i++) {
+      const a = k * row + i;
+      idx.push(a, a + 1, a + row, a + 1, a + row + 1, a + row);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 4));
+  g.setIndex(idx);
+  return g;
+}
+
 export class ShiroFx {
   readonly root = new THREE.Group();
   readonly parts: readonly THREE.Object3D[];
@@ -63,10 +94,13 @@ export class ShiroFx {
   private readonly bellMat: THREE.MeshStandardMaterial;
   private readonly tex: THREE.DataTexture;
   private readonly ringGeo: THREE.BufferGeometry;
+  private readonly arc: THREE.Mesh;
+  private readonly arcMat: THREE.MeshBasicMaterial;
+  private readonly arcGeo: THREE.BufferGeometry;
   /** What is drawn now (debug, the frame checks). */
-  readonly shown = { ring: 0, spray: 0, bell: false };
+  readonly shown = { ring: 0, arc: 0, spray: 0, bell: false };
 
-  constructor(scene: THREE.Object3D, bellR: number) {
+  constructor(scene: THREE.Object3D, bellR: number, arcHalf = 1) {
     this.root.name = 'shiro_fx';
     this.tex = ringTexture();
     this.ringGeo = new THREE.PlaneGeometry(2, 2);
@@ -77,6 +111,14 @@ export class ShiroFx {
     this.ring.frustumCulled = false;
     this.ring.userData['noOcclude'] = true;
     this.ring.visible = false;
+    this.arcGeo = arcGeometry(arcHalf);
+    // A pale amber: the neon paints the whole roof red, and a red arc goes under it.
+    this.arcMat = new THREE.MeshBasicMaterial({ color: SHIRO_FX_LOOK.arc, vertexColors: true, transparent: true, opacity: 0, depthWrite: false, toneMapped: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    this.arc = new THREE.Mesh(this.arcGeo, this.arcMat);
+    this.arc.renderOrder = 3;
+    this.arc.frustumCulled = false;
+    this.arc.userData['noOcclude'] = true;
+    this.arc.visible = false;
     this.sprayGeo = new THREE.BufferGeometry();
     this.sprayGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(SHIRO_FX_LOOK.drops * 3), 3));
     this.sprayMat = new THREE.PointsMaterial({ color: SHIRO_FX_LOOK.water, size: SHIRO_FX_LOOK.drop, transparent: true, opacity: 0, depthWrite: false, toneMapped: false });
@@ -90,8 +132,8 @@ export class ShiroFx {
     this.bell = new THREE.Mesh(this.bellGeo, this.bellMat);
     this.bell.castShadow = false;
     this.bell.visible = false;
-    this.root.add(this.ring, this.spray, this.bell);
-    this.parts = [this.ring, this.spray, this.bell];
+    this.root.add(this.ring, this.arc, this.spray, this.bell);
+    this.parts = [this.ring, this.arc, this.spray, this.bell];
     scene.add(this.root);
   }
 
@@ -104,6 +146,18 @@ export class ShiroFx {
     this.ring.position.set(at[0], at[1] + SHIRO_FX_LOOK.lift, at[2]);
     this.ring.scale.setScalar(r);
     this.ringMat.opacity = 0.9 * k;
+  }
+
+  /** The swipe's arc at his feet `at`, facing `yaw`, `r` m out, strength `k` (0 hides it). */
+  setArc(at: Vec3Tuple | null, yaw: number, r: number, k: number): void {
+    const on = !!at && k > 0.001;
+    this.arc.visible = on;
+    this.shown.arc = on ? Number(r.toFixed(2)) : 0;
+    if (!on || !at) return;
+    this.arc.position.set(at[0], at[1] + SHIRO_FX_LOOK.lift, at[2]);
+    this.arc.rotation.y = yaw;
+    this.arc.scale.setScalar(r);
+    this.arcMat.opacity = 0.9 * k;
   }
 
   /** Water drops thrown out from `at` at `speed` m/s, `age` s ago (a repeatable burst per `seed`); null hides them. */
@@ -142,6 +196,7 @@ export class ShiroFx {
 
   hideAll(): void {
     this.setRing(null, 0, 0);
+    this.setArc(null, 0, 0, 0);
     this.setSpray(null, 0, 0, 0);
     this.setBell(null);
   }
@@ -149,6 +204,8 @@ export class ShiroFx {
   dispose(): void {
     this.root.removeFromParent();
     this.ringGeo.dispose();
+    this.arcGeo.dispose();
+    this.arcMat.dispose();
     this.sprayGeo.dispose();
     this.bellGeo.dispose();
     this.ringMat.dispose();

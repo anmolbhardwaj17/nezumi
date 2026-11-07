@@ -128,7 +128,7 @@ export interface GameEvents {
    * `heat`, `debug` ...). The region runtime applies it through the health model (`systems/health.ts`): ignored inside the
    * invulnerable window or while knocked out. `pos` is where the hit came from (optional, for the flinch direction).
    */
-  'player:damage': { n: number; source: string; pos?: Vec3Tuple };
+  'player:damage': { n: number; source: string; pos?: Vec3Tuple; pierce?: boolean };
   /**
    * P3-006: damage landed: pips lost, pips left of the max, and whether it was the last one (the knock out follows at once).
    * The HUD pips, the flinch, the camera shake and the pad rumble react to this.

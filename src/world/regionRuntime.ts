@@ -413,6 +413,8 @@ export class RegionRuntime {
     });
     // P3-006 damage API: any system asks for damage on the bus; the health model here decides.
     this.game.bus.on('player:damage', (e) => {
+      // P6-031: what ignores the short hit window after a hit (the falling letter: under it is a knock out).
+      if (e.pierce) this.health.invulnT = 0;
       this.damagePlayer(e.n, e.source);
     });
     // P4-067: a rival's bite or lunge that lands on Haru holds the world a moment too (hit stop).
@@ -1099,8 +1101,15 @@ export class RegionRuntime {
     const boss = args?.['boss'];
     if (boss && typeof boss === 'object') {
       const b = boss as { fight?: unknown; placeHaru?: unknown; seed?: unknown; stop?: unknown };
-      if (b.stop === true) this.boss?.stopFight();
-      else if (b.fight === 1 || b.fight === 2 || b.fight === 3) this.boss?.startFight(b.fight, { placeHaru: b.placeHaru === true, ...(typeof b.seed === 'number' ? { seed: b.seed } : {}) });
+      if (b.stop === true) {
+        this.boss?.stopFight();
+        this.boss?.stopShiroFight();
+      } else if (b.fight === 1 || b.fight === 2 || b.fight === 3) {
+        // P6-031: whichever boss the region has: M49 starts Shiro's fight the same way.
+        const o = { placeHaru: b.placeHaru === true, ...(typeof b.seed === 'number' ? { seed: b.seed } : {}) };
+        if (this.boss?.gonzo) this.boss.startFight(b.fight, o);
+        else this.boss?.startShiroFight(b.fight, o);
+      }
       return;
     }
     if (args === null) {
@@ -2480,9 +2489,22 @@ export class RegionRuntime {
         pinHaru: (on) => this.pinHaru(on),
         struggle: () => this.input.pressed('attack') || this.input.pressed('jump') || this.input.pressed('dodge') || this.input.pressed('interact'),
         tailHold: () => this.tailHoldWorld(),
+        shiroArena: () => this.built?.shiroArena ?? null,
+        gustNow: () => this.gustNow(),
+        windClock: (t) => {
+          const nw = this.noiseWindows;
+          if (nw) this.applyNoiseWindowChanges(nw.setClock(t));
+        },
       });
     }
     return this.boss;
+  }
+
+  /** P6-031: the typhoon gust now, on the region clock: the first zone's push and warning. */
+  private gustNow(): { level: number; warn: number } {
+    const z = this.gusts?.zones[0];
+    const g = z && this.noiseWindows ? gustStateAt(z, this.noiseWindows.clock) : null;
+    return { level: g?.level ?? 0, warn: g?.warn ?? 0 };
   }
 
   /** P6-030: what the tail hold reads and does here. */
@@ -2499,16 +2521,15 @@ export class RegionRuntime {
         gadgetPressed: () => this.input.pressed('gadget'),
         stick: () => ({ move: this.input.axis('move').x, look: this.input.axis('look').x, pad: this.input.lastDevice === 'gamepad' }),
         toggle: () => settings.access.lineHoldToggle,
-        gust: () => {
-          const z = this.gusts?.zones[0];
-          const g = z && this.noiseWindows ? gustStateAt(z, this.noiseWindows.clock) : null;
-          return { level: g?.level ?? 0, warn: g?.warn ?? 0 };
-        },
+        gust: () => this.gustNow(),
         canAct: () => !this.cutscenePlaying && this.player?.snapshot().knockedOut !== true,
         lend: () => this.lendGadget(THREAD_LINE),
         hold: () => this.player?.stagger(0.05),
         brace: (how) => this.player?.setLineBrace(how),
         placeHaru: (pos, yaw) => this.resetHaruFor(pos, yaw),
+        showHaru: (on) => {
+          if (this.player) this.player.object.visible = on;
+        },
         paws: () => this.player?.bracedPaws ?? null,
         camera: (pose) => this.setCutsceneCamera(pose),
         aspect: () => this.world?.camera.aspect ?? 16 / 9,
@@ -2662,6 +2683,11 @@ export class RegionRuntime {
   }
 
   /** P6-030: the tail hold's HUD now, or null. */
+  /** P6-031: the rat is not drawn now (the tail hold's window shot). */
+  ratOff(): boolean {
+    return this.player?.object.visible === false;
+  }
+
   tailHoldHud(): ReturnType<BossHost['tailHud']> {
     return this.boss?.tailHud() ?? null;
   }
@@ -5192,6 +5218,8 @@ export class RegionRuntime {
       const r = this.boss?.read() ?? null;
       return r ? { ...r, pushes: this.bossPushes, staged: this.boss?.staged ?? null } : null;
     }
+    // P6-031 read only: Shiro's fight (his state, his brain).
+    if (cmd === 'shiroFight') return this.boss?.shiroRead() ?? null;
     // P6-028: staging for Shiro the boss (`BossHost.shiroCommand`).
     if (cmd === 'shiroBoss') {
       const op = typeof a['op'] === 'string' ? a['op'] : 'info';
@@ -6860,7 +6888,10 @@ export class RegionRuntime {
     const p = this.player;
     const sys = this.rivals;
     const boss = this.boss?.gonzo ?? null;
-    if (!p || (!sys && !boss)) return null;
+    // P6-031: Shiro's phases 1 and 2 put the strip up with their hint; phase 3 has the tail hold's card.
+    const sb = this.boss?.shiroBrain;
+    const shiroOn = sb?.active === true && sb.phase < 3;
+    if (!p || (!sys && !boss && !shiroOn)) return null;
     const snap = p.snapshot();
     const feet = snap.pos;
     const flat = (a: Vec3Tuple): number => Math.hypot(a[0] - feet[0], a[2] - feet[2]);
@@ -6869,7 +6900,7 @@ export class RegionRuntime {
     const foes: FightFoe[] = [];
     let near = false;
     // P5-025: Gonzo fighting Haru puts the strip up (his health is the boss bar, not pips).
-    const bossNear = !!boss && boss.engaged();
+    const bossNear = (!!boss && boss.engaged()) || shiroOn;
     if (bossNear) near = true;
     for (const r of sys?.rats ?? []) {
       if (!r.engaged()) continue;

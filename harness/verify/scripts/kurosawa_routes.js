@@ -297,6 +297,8 @@ try {
     await levelCamera(0.28);
     await S.shot(`${pre}_pipe`);
     summary.pipe = await alongLine('A: the feed pipe', 16.27, 4.85, (p) => p[1] < 1.0, { sneak: true, minY: 0.7 });
+    // P6-031: stay braced on the catwalk's open south end: past the sign's edge a gust blows a standing rat off it.
+    D.input('sneak', true);
     await turnTo(0);
     await levelCamera(0.2);
     await S.shot(`${pre}_catwalk`);

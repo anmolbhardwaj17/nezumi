@@ -13,6 +13,8 @@ import { GONZO, GONZO_BRAIN, GONZO_MOVES, type GonzoMove } from './tuning';
 import { flatArena, type ArenaPose, type BossArena } from './bossArena';
 import { GONZO_GROUP, GonzoBrain } from './gonzoBrain';
 import { ShiroBossActor, type ShiroSpec } from './shiroActor';
+import type { ShiroArena } from './shiroArena';
+import { ShiroBrain, type ShiroStartOpts } from './shiroBrain';
 import { SHIRO_ACTS, SHIRO_BOSS, type ShiroAct } from './shiroTuning';
 import { TailHoldRun, type TailHoldEnv, type TailHoldHud, type TailHoldSpot } from './tailHoldRun';
 import type { ThreadDraw } from '../../world/threadLineView';
@@ -70,6 +72,12 @@ export interface BossHostEnv extends GonzoEnv {
   struggle?(): boolean;
   /** P6-030: the tail hold's world, with its place (`BuiltRegion.tailHold`), or null on a region with none. */
   tailHold?(): { spot: TailHoldSpot; env: TailHoldEnv } | null;
+  /** P6-031: the roof as Shiro's brain reads it (`BuiltRegion.shiroArena`), or null. */
+  shiroArena?(): ShiroArena | null;
+  /** P6-031: the typhoon gust now, on the region's clock. */
+  gustNow?(): { level: number; warn: number };
+  /** P6-031: puts the region's gust clock at `t`. */
+  windClock?(t: number): void;
 }
 
 /**
@@ -82,6 +90,9 @@ export class BossHost {
   shiro: ShiroBossActor | null = null;
   /** P5-028: his brain while the boss fight runs (`startFight`). */
   brain: GonzoBrain | null = null;
+  /** P6-031: Shiro's brain while his fight runs (`startShiroFight`). */
+  shiroBrain: ShiroBrain | null = null;
+  private removeTail: (() => void) | null = null;
   /** P6-030: the tail hold, made on first use. */
   private tail: TailHoldRun | null = null;
   private removeTarget: (() => void) | null = null;
@@ -112,6 +123,7 @@ export class BossHost {
   }
 
   removeShiro(): void {
+    this.stopShiroFight();
     this.tail?.dispose();
     this.tail = null;
     this.shiro?.dispose();
@@ -133,6 +145,52 @@ export class BossHost {
 
   stopTailHold(): void {
     this.tail?.stop();
+  }
+
+  /**
+   * P6-031: starts Shiro's fight at a phase (1 his stalk of Tetsu, 2 or 3 a checkpoint start). Needs Shiro spawned and a region with his arena. His tail joins the fight targets:
+   * a bite on it draws him in phase 1 and takes nothing off him.
+   */
+  startShiroFight(phase: 1 | 2 | 3 = 1, o: ShiroStartOpts = {}): ShiroBrain | null {
+    const s = this.shiro;
+    const arena = this.env.shiroArena?.() ?? null;
+    if (!s || !arena) return null;
+    this.stopShiroFight();
+    const brain = new ShiroBrain(s, {
+      bus: this.env.bus,
+      arena,
+      foe: () => {
+        const f = this.env.foe();
+        return f ? { pos: f.pos, yaw: f.yaw, out: f.out } : null;
+      },
+      gust: () => this.env.gustNow?.() ?? { level: 0, warn: 0 },
+      windClock: (t) => this.env.windClock?.(t),
+      resetHaru: (p) => this.env.resetHaru?.(p),
+      startHold: () => this.startTailHold(),
+      stopHold: () => this.stopTailHold(),
+    });
+    this.shiroBrain = brain;
+    this.removeTail = this.env.addTarget({
+      id: `${s.id}_tail`,
+      kind: 'rat',
+      body: () => s.tailBody(),
+      alive: () => brain.biteOpen && !s.stunned(),
+      engaged: () => false,
+      takeHit: () => {
+        brain.tailBitten();
+        return true;
+      },
+    });
+    brain.start(phase, o);
+    return brain;
+  }
+
+  stopShiroFight(): void {
+    this.shiroBrain?.stop();
+    this.shiroBrain?.dispose();
+    this.shiroBrain = null;
+    this.removeTail?.();
+    this.removeTail = null;
   }
 
   /** P6-030: the tail hold's HUD now, or null. */
@@ -272,7 +330,7 @@ export class BossHost {
 
   /** P5-028: Haru knocked out while the boss fight runs: the brain puts the fight back to the phase's start (true). */
   retryKnockout(): boolean {
-    return this.brain?.retry() ?? false;
+    return (this.brain?.retry() ?? false) || (this.shiroBrain?.retry() ?? false);
   }
 
   /**
@@ -280,6 +338,13 @@ export class BossHost {
    * tokens are the device's glyphs. Null when his fight is not on.
    */
   hint(): { text: string; sub: string } | null {
+    const sb = this.shiroBrain;
+    if (sb?.active) {
+      // P6-031: phase 3 has the tail hold's own card.
+      if (sb.phase === 1) return { text: 'Bait his pounce into the steel', sub: 'a tank leg or the mast behind you, then dodge' };
+      if (sb.phase === 2) return { text: 'Bite through the three bolts', sub: 'on the catwalk, under the letter' };
+      return null;
+    }
     const g = this.gonzo;
     if (!g || !g.fightOn || !g.alive()) return null;
     const b = this.brain;
@@ -311,6 +376,7 @@ export class BossHost {
   step(dt: number): void {
     // P5-028: the brain picks before his body steps.
     this.brain?.step(dt);
+    this.shiroBrain?.step(dt);
     this.gonzo?.step(dt);
     this.shiro?.step(dt);
     this.tail?.step(dt);
@@ -497,12 +563,20 @@ export class BossHost {
     };
   }
 
+  /** P6-031 read only (`region('shiroFight')`, the bot may read it): Shiro, his brain, and the fight's cues a player sees: his ring and his tell. */
+  shiroRead(): { shiro: ReturnType<ShiroBossActor['info']>; brain: ReturnType<ShiroBrain['info']> | null } | null {
+    const s = this.shiro;
+    if (!s) return null;
+    return { shiro: { ...s.info(), log: [] }, brain: this.shiroBrain?.info() ?? null };
+  }
+
   /**
    * P6-028 debug `region('shiroBoss', {op, ...})` (staging, never for the autopilot). No op (or `info`): his snapshot or null.
    * `spawn {at | anchor, yaw, id, fight}`, `remove`, `pose {pose, at, yaw, to, edge, t, gust, ...}` a frame of a move: from `at`, `t` s of fixed
    * steps, held (`thaw` lets go). Poses: every `SHIRO_ACTS`, and `hang_claws`, `hang_tail`, `pull_up` from the lip `edge`. `slam {into: {id, x, z, r}, at, yaw, t}`
    * a pounce into steel (no `into`: the reel where he stands), `pin {}` the pin on Haru now, `will {ticks | segments}`, `fight {on}`, `pounce {to, gust}`,
-   * `swipe {yaw}`, `move {act, to}`, `probe {box, floor}`, `seek {sec}`.
+   * `swipe {yaw}`, `move {act, to}`, `probe {box, floor}`, `seek {sec}`. P6-031: `brain {phase, placeHaru, seed, noDud}` starts his fight, `brain {on: false}` stops it, `retry` as a
+   * knock out does.
    */
   shiroCommand(a: Record<string, unknown>): unknown {
     const op = typeof a['op'] === 'string' ? a['op'] : 'info';
@@ -579,6 +653,17 @@ export class BossHost {
       case 'fight':
         s.fightOn = a['on'] !== false;
         break;
+      case 'brain': {
+        if (a['on'] === false) {
+          this.stopShiroFight();
+          break;
+        }
+        const ph = a['phase'] === 2 ? 2 : a['phase'] === 3 ? 3 : 1;
+        this.startShiroFight(ph, { placeHaru: a['placeHaru'] === true, noDud: a['noDud'] === true, ...(typeof a['seed'] === 'number' ? { seed: a['seed'] } : {}) });
+        return { info: s.info(), brain: this.shiroBrain?.info() ?? null };
+      }
+      case 'retry':
+        return { retried: this.retryKnockout(), brain: this.shiroBrain?.info() ?? null };
       case 'probe': {
         const b = Array.isArray(a['box']) ? (a['box'] as number[]) : null;
         return { ...s.probe(b && b.length === 4 ? [Number(b[0]), Number(b[1]), Number(b[2]), Number(b[3])] : null, typeof a['floor'] === 'number' ? a['floor'] : s.feet[1]), info: s.info() };
@@ -602,6 +687,12 @@ export class BossHost {
         break;
       case 'walk':
         s.goTo(o.to, 'walk');
+        break;
+      case 'run':
+        s.goTo(o.to, 'run');
+        break;
+      case 'hop':
+        s.hop(o.to);
         break;
       case 'ambush':
         s.ambush(o.yaw);

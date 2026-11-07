@@ -158,9 +158,9 @@ export const ROOF_SHELTERS: GustShelter[] = LEE.map((l) => shelterDownwind(l.id,
 
 /**
  * One zone over the whole roof and its tops. No debris: a roof has no upwind stock to throw, and a piece in Shiro's fight would be a third
- * thing to read (P6-031 may add it).
+ * thing to read. P6-031: GAME.md's 7 to 9 s for Shiro's fight, and the brain keeps the wind's clock on the fight's own start.
  */
-export const ROOF_GUSTS: GustZone[] = [{ id: 'roof', min: [ROOF.x0, -0.1, ROOF.z0], max: [ROOF.x1 + 0.4, 6.5, ROOF.z1], dir: WIND, dust: 0, seed: 'kurosawa_typhoon', typhoon: { shelters: ROOF_SHELTERS, debris: false } }];
+export const ROOF_GUSTS: GustZone[] = [{ id: 'roof', min: [ROOF.x0, -0.1, ROOF.z0], max: [ROOF.x1 + 0.4, 6.5, ROOF.z1], dir: WIND, dust: 0, seed: 'kurosawa_typhoon', every: { period: 8, jitter: 1 }, typhoon: { shelters: ROOF_SHELTERS, debris: false } }];
 
 // ---- Anchors ---------------------------------------------------------------------------------------------------------------
 

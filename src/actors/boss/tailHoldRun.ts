@@ -48,6 +48,8 @@ export interface TailHoldEnv {
   hold(): void;
   brace(how: 'haul' | 'still' | null): void;
   placeHaru(pos: Vec3Tuple, yaw: number): void;
+  /** P6-031: Haru drawn or not: the window's shot is Shiro's alone, and a press cuts to Haru braced. */
+  showHaru?(on: boolean): void;
   /** Haru's paws as drawn while braced, or null. */
   paws(): Vec3Tuple | null;
   /** Owns the camera for the hold, or hands it back (null). */
@@ -111,6 +113,19 @@ export function tailHoldCam(s: TailHoldSpot, aspect: number): { pos: Vec3Tuple; 
 }
 
 /**
+ * P6-031 the window's shot: from out past the lip, low and to the side, along the wall: Shiro hanging by his claws big in the frame with the drop under him, the roof's red glow behind.
+ * It is held from the slip to the press: a player must see why to press, and the follow camera has him as a small figure at the lip. Haru is held too (`TailHoldRun.step`), so the walk
+ * off the roof in the window cannot happen.
+ */
+export function tailWindowCam(s: TailHoldSpot, aspect: number): { pos: Vec3Tuple; target: Vec3Tuple; fov: number } {
+  const fov = 40;
+  const side: [number, number] = [-s.lip.out[1], s.lip.out[0]];
+  const back = aspect < 1 ? 2.3 : 1.15;
+  const pos: Vec3Tuple = [s.edge[0] + s.lip.out[0] * 0.75 - side[0] * back, s.edge[1] + 0.3, s.edge[2] + s.lip.out[1] * 0.75 - side[1] * back];
+  return { pos, target: [s.edge[0] - s.lip.out[0] * 0.05, s.edge[1] - 0.1, s.edge[2] - s.lip.out[1] * 0.05], fov };
+}
+
+/**
  * P6-030 the tail hold in the world (GAME.md "Chapter 5 systems", Boss: Shiro, phase 3): `TailHold` joined to Shiro, Haru, the gust and the view. The brain
  * (P6-031) calls `BossHost.startTailHold()` once he is on the slide and listens to `tail_hold:event`: `shiro_pulled_up` and `let_go`. The run replays the
  * slip after a missed window and restarts it after a let go by itself.
@@ -127,6 +142,7 @@ export class TailHoldRun {
   private pulled = false;
   private dropped = false;
   private camOn = false;
+  private camShot: 'window' | 'hold' = 'hold';
   /** Sim time of each event, for the debug read. */
   private readonly log: Array<{ t: number; type: string; held: number; stamina: number }> = [];
   private clock = 0;
@@ -172,6 +188,7 @@ export class TailHoldRun {
     this.dropped = false;
     if (this.camOn) this.env.camera(null);
     this.camOn = false;
+    this.env.showHaru?.(true);
     this.lastAspect = 0;
   }
 
@@ -201,6 +218,7 @@ export class TailHoldRun {
       switch (e.type) {
         case 'slip':
           this.slipNow();
+          this.shot('window');
           break;
         case 'missed':
           this.shiro.climbBack(S.edge);
@@ -209,8 +227,7 @@ export class TailHoldRun {
           this.env.placeHaru(S.stand.pos, S.stand.yaw);
           this.env.brace('haul');
           this.env.hold();
-          this.camOn = true;
-          this.placeCam();
+          this.shot('hold');
           this.fireK = 0;
           this.sfx('sfx_thread_line_fire');
           break;
@@ -243,13 +260,11 @@ export class TailHoldRun {
         case 'restart':
           this.dropped = false;
           this.reelK = 0;
-          if (this.camOn) this.env.camera(null);
-          this.camOn = false;
-          this.lastAspect = 0;
           this.env.brace(null);
           this.env.placeHaru(S.haru.pos, S.haru.yaw);
           this.shiro.reset(S.shiro.pos, S.shiro.yaw, this.shiro.will.ticks);
           this.shiro.slip(S.edge);
+          this.shot('window');
           break;
         case 'done':
           this.free();
@@ -261,11 +276,20 @@ export class TailHoldRun {
     }
   }
 
+  /** Cuts to one of the two shots. */
+  private shot(s: 'window' | 'hold'): void {
+    this.camShot = s;
+    this.camOn = true;
+    this.env.showHaru?.(s === 'hold');
+    this.lastAspect = 0;
+    this.placeCam();
+  }
+
   private placeCam(): void {
     const asp = this.env.aspect();
     if (asp === this.lastAspect) return;
     this.lastAspect = asp;
-    this.env.camera(tailHoldCam(this.spot, asp));
+    this.env.camera(this.camShot === 'window' ? tailWindowCam(this.spot, asp) : tailHoldCam(this.spot, asp));
   }
 
   step(dt: number): void {
@@ -296,7 +320,8 @@ export class TailHoldRun {
       }),
     );
     if (st.phase === 'fire') this.fireK = Math.min(1, st.t / TAIL_HOLD.fire);
-    if (st.phase === 'fire' || st.phase === 'hold' || st.phase === 'pull' || st.phase === 'drop') e.hold();
+    // P6-031: the window too: its shot is a staged one, and a rat walking blind off the roof in it would help no one.
+    if (this.active) e.hold();
     if (this.dropped || (this.pulled && st.t >= SHIRO_BOSS.pullUp.top)) this.reelK = Math.max(0, this.reelK - dt / REEL);
     if (st.phase === 'hold' && st.held >= TAIL_HOLD.tetsuAt - TETSU_RUN) this.tetsu.go(TETSU_RUN);
     this.tetsu.step(dt);

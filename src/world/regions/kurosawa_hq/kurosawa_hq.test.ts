@@ -12,6 +12,7 @@ import { initNav } from '../../nav/recast';
 import { missingAnchors } from '../../regionManager';
 import type { BuiltRegion } from '../../region';
 import { ARENA_BLOCKERS, ARENA_BOUNDS, ARENA_SPOTS, atGap, BODY_PAD, BOLT_STANDS, clampToRoof, firstBlock, OPEN_LINES, openLine, postOn, roofFloor, SLAM_POSTS } from './arena';
+import { gustSchedule, gustStateAt } from '../../../systems/gusts';
 import { BOLTS, BUILT_ANCHOR_IDS, CATWALK, COLLAR, FALL_KILL, FALL_LANE, GANTRY, GAP, KUROSAWA_ANCHORS, KUROSAWA_POLES, kurosawaLines, PARAPET, ROOF, ROOF_GUSTS, ROOF_SHELTERS, ROUTES, SIGN, SLICK, STUB_ANCHOR_IDS, TANK_LEGS, WIND, type RouteLeg } from './layout';
 import { kurosawaHq } from './index';
 import { buildGlyphTubes, GLYPH_STROKES, GLYPHS, roundedStroke, standoffs } from './signGlyphs';
@@ -152,6 +153,27 @@ describe('kurosawa_hq typhoon', () => {
   const Z = ROOF_GUSTS[0];
   if (!Z) throw new Error('no zone');
   const at = (p: Vec3Tuple) => gustAt(ROOF_GUSTS, p, 0);
+
+  it('P6-031: its gusts come every 7 to 9 s (GAME.md, Boss: Shiro), the first about 8 s from a fight\'s start', () => {
+    const Zone = ROOF_GUSTS[0] as (typeof ROOF_GUSTS)[number];
+    expect(gustSchedule(Zone)).toMatchObject({ period: 8, jitter: 1 });
+    const starts: number[] = [];
+    let last = -1;
+    for (let t = 0; t < 120; t += 1 / 60) {
+      const g = gustStateAt(Zone, t);
+      if (g.index !== last) {
+        last = g.index;
+        starts.push(g.start);
+      }
+    }
+    expect(starts[0]).toBeGreaterThanOrEqual(7);
+    expect(starts[0]).toBeLessThanOrEqual(9);
+    for (let i = 1; i < starts.length; i++) {
+      const gap = (starts[i] as number) - (starts[i - 1] as number);
+      expect(gap).toBeGreaterThanOrEqual(7 - 1e-6);
+      expect(gap).toBeLessThanOrEqual(9 + 1e-6);
+    }
+  });
 
   it('blows only in the storm', async () => {
     const clear = await kurosawaHq.build({ quality: QUALITY_PRESETS.medium }, { time: 'night', weather: 'clear', era: 'present' });

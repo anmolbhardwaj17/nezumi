@@ -29,3 +29,4 @@
 - P5-116: m04_capsule_seen judges control back without the region reload once `S.controlBack` fails (toControlMs - loadMs within 2 s, the reload under a 3000 ms ceiling); a gate run at load 7.5/12 cores (under the 1.0 per core loaded line) read 1434 ms of reload. Negative controls: `retryfade=1600` (own part 2.2 s), `reloadstall=3000` (over the ceiling).
 - `drawStats` counts sprites too since P6-006 (before, a sprite never showed in `rows`, so a sprite budget check passed with no rows: assert a row exists).
 - A shot takes sim time in lockstep scripts: wait for `t0 + at - now()`, never a fixed gap (P6-029). `--no-checks` skips typecheck and tests on an `--only` run.
+- A mission event fired by a brain's `start` lands before the first frame: take the event mark before `startAt`, not after it (shiro_fight p3).

@@ -108,7 +108,7 @@ export function createTailHoldHud(parent: HTMLElement, glyphs: GlyphSource, icon
     const gadget = glyphOf('gadget');
     // Either stick on a pad (D-pad right, gadget's default, is the left thumb's); keys or the mouse otherwise.
     const steer = [glyphOf('move'), glyphOf('look')];
-    const grip = h.phase === 'window' ? 'Press: throw the line' : h.toggle ? (h.gripped ? 'Press: ease off' : 'Press: grip') : h.gripped ? 'Hold' : 'Hold it!';
+    const grip = h.phase === 'window' ? 'Press: catch his tail' : h.toggle ? (h.gripped ? 'Press: ease off' : 'Press: grip') : h.gripped ? 'Hold' : 'Hold it!';
     const key = `${grip}|${gadget.device}|${gadget.label}|${steer.map((s) => `${s.device}:${s.label}`).join(',')}|${JSON.stringify(gadget.shape)}|${h.phase}`;
     if (key !== drawnKey) {
       drawnKey = key;

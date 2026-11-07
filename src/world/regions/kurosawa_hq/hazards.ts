@@ -172,6 +172,8 @@ export class RoofHazards {
   /** Seconds since the mast's last slam (the shudder), and which way it was hit. */
   shudderT: number = ROOF_HAZ.mast.shudderTime;
   shudderDir: [number, number] = [0, 0];
+  /** P6-031: Shiro's fight shuts the bolts until phase 2. */
+  boltsShut = false;
   /** The debug read's counts. */
   readonly counts = { creaks: 0, falls: 0, knockouts: 0, restarts: 0, slides: 0 };
 
@@ -185,9 +187,9 @@ export class RoofHazards {
     return letterAngle(this.letter, this.letterT);
   }
 
-  /** A bolt can be bitten: not cut, the letter still up. */
+  /** A bolt can be bitten: not cut, the letter still up, and not shut by the fight (P6-031: the letter is phase 2's). */
   boltOpen(id: string): boolean {
-    return this.letter === 'up' && this.bolts[id]?.cut === false;
+    return !this.boltsShut && this.letter === 'up' && this.bolts[id]?.cut === false;
   }
 
   /** The teeth went on (`k` 0..1): a noise pulse's report. */
@@ -348,6 +350,21 @@ export class RoofHazards {
     this.io.emit('restart', LETTER_FOOT, { keep, cut: this.cut });
   }
 
+  /** P6-031 a start at phase 3: every bolt cut and the letter on the roof, with no crash and no shake. */
+  stageDown(): void {
+    for (const id of BOLT_IDS) {
+      const b = this.bolts[id] as BoltState;
+      b.k = 1;
+      b.cut = true;
+      this.lastCut = id;
+      this.io.setGnaw(id, 1);
+    }
+    this.letterT = ROOF_HAZ.bounce.time + 1;
+    this.letter = 'down';
+    this.io.letter('fall', LETTER_FALL.end);
+    this.io.letter('down', LETTER_FALL.end);
+  }
+
   /** Staging: the bolts as if gnawed: `k` per bolt, 1 cuts it (the third cut starts the creak). */
   stageBolts(k: readonly number[]): void {
     BOLT_IDS.forEach((id, i) => {
@@ -387,6 +404,7 @@ export class RoofHazards {
       slams: this.slams,
       bends: this.bends,
       bent: [r3(this.bent[0]), r3(this.bent[1])],
+      boltsShut: this.boltsShut,
       counts: { ...this.counts },
       lane: { ...FALL_LANE },
     };

@@ -23,7 +23,7 @@ import type { Placement } from '../../prefabs/placement';
 import type { BuildContext, BuiltRegion, CameraPose, RegionModule, RegionPhysicsApi, RegionVariant } from '../../region';
 import { StormSky } from '../harbor/stormFx';
 import { DrainStorm } from '../storm_drains/storm';
-import { ARENA_BOUNDS, ARENA_SPOTS, OPEN_LINES, openLine } from './arena';
+import { ARENA_BOUNDS, ARENA_SPOTS, OPEN_LINES, openLine, roofArena } from './arena';
 import { buildCity } from './city';
 import { BOLT_SPOTS, letterGap, ROOF_HAZ, RoofHazards, slamTarget, type LetterState } from './hazards';
 import { BoltHeads, LaneMark, LetterView, MastBendView, type LetterParts } from './hazardView';
@@ -828,7 +828,8 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     emit: (type, pos, data) => physApi?.bus.emit('roof:hazard', { type, pos, data }),
     sfx: (id, pos, gain) => physApi?.bus.emit('sfx:play', { id, pos: [...pos] as Vec3Tuple, ...(gain !== undefined ? { gain } : {}) }),
     noise: (radius, pos, source) => physApi?.bus.emit('noise:emit', { kind: 'knock', pos: [...pos] as Vec3Tuple, radius, surface: 'metal', source }),
-    knockOut: () => physApi?.bus.emit('player:damage', { n: 99, source: 'neon_letter' }),
+    // P6-031: the letter ignores the hit window too: under it is a knock out, whatever just hit him.
+    knockOut: () => physApi?.bus.emit('player:damage', { n: 99, source: 'neon_letter', pierce: true }),
     letter: applyLetter,
     setGnaw: (id, k) => {
       physApi?.gnawAmount?.(id, k);
@@ -931,6 +932,7 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     balanceLines: kurosawaLines(),
     gusts: stormy ? ROOF_GUSTS : [],
     tailHold: TAIL_HOLD_SPOT,
+    shiroArena: roofArena(hazards),
     killVolumes: [{ min: FALL_KILL.min, max: FALL_KILL.max }],
     practicals,
     foleySpots,

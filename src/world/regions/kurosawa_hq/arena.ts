@@ -1,4 +1,5 @@
 import type { Vec3Tuple } from '../../../core/events';
+import type { ShiroArena, ShiroPose, StrikeLine } from '../../../actors/boss/shiroArena';
 import { BOLTS, CATWALK, FALL_LANE, GALLERY, GAP, GUY_BLOCK, KUROSAWA_ANCHORS, LETTER_FALL, MAST, PARAPET, PLANT, ROOF, SIGN, TAIL_HOLD_SPOT, SKYLIGHT, SLICK, STAIR, TANK, TANK_LEGS, VENT, VENTS } from './layout';
 
 /**
@@ -99,15 +100,18 @@ export function clampToRoof(p: Vec3Tuple, room = 0): Vec3Tuple {
   return [Math.max(B.x0 + room, Math.min(B.x1 - room, p[0])), p[1], Math.max(B.z0 + room, Math.min(B.z1 - room, p[2]))];
 }
 
-/** The first blocker a floor line from a to b hits with `pad` m each side, or null. The blockers named in `ignore` do not count. */
-export function firstBlock(a: Vec3Tuple, b: Vec3Tuple, pad = BODY_PAD, ignore: readonly string[] = []): Blocker | null {
+/**
+ * The first blocker a floor line from a to b hits with `pad` m each side, or null. The blockers named in `ignore` do not count; `extra` joins the
+ * standing arena (P6-031: `LETTER_DOWN` once the letter is on the roof).
+ */
+export function firstBlock(a: Vec3Tuple, b: Vec3Tuple, pad = BODY_PAD, ignore: readonly string[] = [], extra: readonly Blocker[] = []): Blocker | null {
   const ax = a[0];
   const az = a[2];
   const dx = b[0] - ax;
   const dz = b[2] - az;
   let best: Blocker | null = null;
   let bestT = Infinity;
-  for (const k of ARENA_BLOCKERS) {
+  for (const k of extra.length > 0 ? [...ARENA_BLOCKERS, ...extra] : ARENA_BLOCKERS) {
     if (ignore.includes(k.id)) continue;
     // A slab test against the box grown by the pad.
     let t0 = 0;
@@ -131,7 +135,7 @@ export function firstBlock(a: Vec3Tuple, b: Vec3Tuple, pad = BODY_PAD, ignore: r
   return best;
 }
 
-export const openLine = (a: Vec3Tuple, b: Vec3Tuple, pad = BODY_PAD, ignore: readonly string[] = []): boolean => firstBlock(a, b, pad, ignore) === null;
+export const openLine = (a: Vec3Tuple, b: Vec3Tuple, pad = BODY_PAD, ignore: readonly string[] = [], extra: readonly Blocker[] = []): boolean => firstBlock(a, b, pad, ignore, extra) === null;
 
 /** The slam target a floor line from a through b ends in within `reach` m of b (a pounce's overshoot), or null. */
 export function postOn(a: Vec3Tuple, b: Vec3Tuple, reach = 0.5): Post | null {
@@ -178,4 +182,197 @@ export function slideEdge(p: Vec3Tuple): Vec3Tuple | null {
   if (p[1] < -0.2 || p[1] > 0.3 || !inBox(p[0], p[2], SLIDE_ZONE)) return null;
   // P6-030: always the one spot: the frame's strut stands in the middle of the gap, and he must hang clear of it.
   return [TAIL_HOLD_SPOT.edge[0], TAIL_HOLD_SPOT.edge[1], TAIL_HOLD_SPOT.edge[2]];
+}
+
+// ---- P6-031 what Shiro's brain asks: the walk round the roof (his cat nav here), a strike's line on any floor, his cover. ---------------------
+
+/** The room a walk keeps from what stands on the floor (m), and at its ends when one of them is tucked against something. */
+const WALK_PAD = 0.2;
+const WALK_END_PAD = 0.06;
+/** A pounce up onto the deck: at most this far off in plan (m). The 0.9 m climb shortens his 1.8 m leap. */
+export const DECK_UP = 1.1;
+/** 沢's bay of the catwalk has its rail: no pounce comes over it. */
+const RAIL_Z = SIGN.sawa.z0 - 0.2;
+
+const flat = (a: Vec3Tuple, b: Vec3Tuple): number => Math.hypot(a[0] - b[0], a[2] - b[2]);
+
+/** The corners round each thing on the floor, the walk's way points. */
+function wayPoints(extra: readonly Blocker[]): Vec3Tuple[] {
+  const P = WALK_PAD + 0.08;
+  const out: Vec3Tuple[] = [];
+  for (const k of [...ARENA_BLOCKERS, ...extra]) {
+    for (const [x, z] of [[k.x0 - P, k.z0 - P], [k.x1 + P, k.z0 - P], [k.x0 - P, k.z1 + P], [k.x1 + P, k.z1 + P]] as const) {
+      const p: Vec3Tuple = [x, 0, z];
+      if (x < ARENA_BOUNDS.x0 + 0.1 || x > ARENA_BOUNDS.x1 - 0.1 || z < ARENA_BOUNDS.z0 + 0.1 || z > ARENA_BOUNDS.z1 - 0.1) continue;
+      if (firstBlock(p, p, WALK_PAD, [], extra)) continue;
+      out.push(p);
+    }
+  }
+  return out;
+}
+
+interface WalkGraph {
+  pts: Vec3Tuple[];
+  /** Per point, the points it sees and how far. */
+  links: Array<Array<{ to: number; d: number }>>;
+  extra: readonly Blocker[];
+}
+
+function buildGraph(extra: readonly Blocker[]): WalkGraph {
+  const pts = wayPoints(extra);
+  const links: WalkGraph['links'] = pts.map(() => []);
+  for (let i = 0; i < pts.length; i++) {
+    for (let j = i + 1; j < pts.length; j++) {
+      const a = pts[i] as Vec3Tuple;
+      const b = pts[j] as Vec3Tuple;
+      if (!openLine(a, b, WALK_PAD, [], extra)) continue;
+      const d = flat(a, b);
+      (links[i] as Array<{ to: number; d: number }>).push({ to: j, d });
+      (links[j] as Array<{ to: number; d: number }>).push({ to: i, d });
+    }
+  }
+  return { pts, links, extra };
+}
+
+const graphs: { up: WalkGraph | null; down: WalkGraph | null } = { up: null, down: null };
+const graphFor = (down: boolean): WalkGraph => (down ? (graphs.down ??= buildGraph([LETTER_DOWN])) : (graphs.up ??= buildGraph([])));
+
+/** The way points a floor point sees: at the walk's room, or, tucked against something, at the end's. */
+function seenFrom(p: Vec3Tuple, g: WalkGraph): Array<{ i: number; d: number }> {
+  for (const pad of [WALK_PAD, WALK_END_PAD]) {
+    const out: Array<{ i: number; d: number }> = [];
+    g.pts.forEach((w, i) => {
+      if (openLine(p, w, pad, [], g.extra)) out.push({ i, d: flat(p, w) });
+    });
+    if (out.length > 0) return out;
+  }
+  return [];
+}
+
+/**
+ * The shortest floor walk from `from` to `to`, round the arena's blockers (his "cat nav" on the roof: he has no nav mesh, the arena is a dozen boxes). `to` is the last point. With
+ * no way (a point inside a box): straight at it, the walk is his and he has no collider.
+ */
+export function roofRoute(from: Vec3Tuple, to: Vec3Tuple, down = false): Vec3Tuple[] {
+  const g = graphFor(down);
+  if (openLine(from, to, WALK_END_PAD, [], g.extra) && flat(from, to) < 0.5) return [[...to]];
+  if (openLine(from, to, WALK_PAD, [], g.extra)) return [[...to]];
+  const n = g.pts.length;
+  const best = new Float64Array(n).fill(Infinity);
+  const prev = new Int32Array(n).fill(-1);
+  const done = new Uint8Array(n);
+  for (const s of seenFrom(from, g)) best[s.i] = s.d;
+  const ends = new Map(seenFrom(to, g).map((s) => [s.i, s.d]));
+  if (ends.size === 0) return [[...to]];
+  let end = -1;
+  let endD = Infinity;
+  for (;;) {
+    let u = -1;
+    let ud = Infinity;
+    for (let i = 0; i < n; i++) {
+      if (!done[i] && (best[i] as number) < ud) {
+        ud = best[i] as number;
+        u = i;
+      }
+    }
+    if (u < 0) break;
+    done[u] = 1;
+    const last = ends.get(u);
+    if (last !== undefined && ud + last < endD) {
+      endD = ud + last;
+      end = u;
+    }
+    if (ud >= endD) break;
+    for (const l of g.links[u] as Array<{ to: number; d: number }>) {
+      if (ud + l.d < (best[l.to] as number)) {
+        best[l.to] = ud + l.d;
+        prev[l.to] = u;
+      }
+    }
+  }
+  if (end < 0) return [[...to]];
+  const path: Vec3Tuple[] = [[...to]];
+  for (let i = end; i >= 0; i = prev[i] as number) path.unshift([...(g.pts[i] as Vec3Tuple)]);
+  return path;
+}
+
+const onDeck = (p: Vec3Tuple): boolean => roofFloor(p) === 'catwalk';
+const onFloor = (p: Vec3Tuple): boolean => p[1] < 0.25 && p[1] > -0.2 && roofFloor(p) !== 'out';
+
+/**
+ * The strike from `a` at `b`: open when nothing stands in the way and he can get there. On the floor the steel a line ends in past `b` does not block it: that is the slam. A
+ * post between him and the target blocks it: he sees it. Up onto the catwalk he leaps its legs from `DECK_UP` m at most, never over 沢's rail. Anything else over the floor (the
+ * gallery, the collar, a wire) is out of his reach.
+ */
+export function strikeLine(a: Vec3Tuple, b: Vec3Tuple, extra: readonly Blocker[] = []): StrikeLine {
+  if (onDeck(a) && onDeck(b)) return { open: true, post: null };
+  if (onDeck(a) && onFloor(b)) return { open: openLine(a, b, BODY_PAD, ['catwalk_legs'], extra), post: null };
+  // The frame stands behind the deck: a rat the wind pressed against it is no harder to reach from the roof's side.
+  if (onFloor(a) && onDeck(b)) return { open: a[0] < CATWALK.x0 && b[2] < RAIL_Z && flat(a, b) <= DECK_UP && openLine(a, b, BODY_PAD, ['catwalk_legs', 'sign_frame'], extra), post: null };
+  if (!onFloor(a) || !onFloor(b)) return { open: false, post: null };
+  const p = postOn(a, b);
+  if (!p) return { open: openLine(a, b, BODY_PAD, [], extra), post: null };
+  const len = flat(a, b);
+  const ux = (b[0] - a[0]) / (len || 1);
+  const uz = (b[2] - a[2]) / (len || 1);
+  const along = (p.x - a[0]) * ux + (p.z - a[2]) * uz;
+  if (along < len - 0.05) return { open: false, post: null };
+  return { open: openLine(a, b, BODY_PAD, [p.id], extra), post: p };
+}
+
+/** Behind the tank, under the gallery's edge, at both ends of the sign frame: where he waits (GAME.md). */
+export const ROOF_COVER = [
+  { id: 'tank_w', at: [12.6, 0, 2.2] as Vec3Tuple },
+  { id: 'tank_n', at: [14.6, 0, 4.0] as Vec3Tuple },
+  { id: 'pocket', at: ARENA_SPOTS.pocket },
+  { id: 'frame_s', at: [15.5, 0, 4.3] as Vec3Tuple },
+  { id: 'frame_w', at: [15.4, 0, 7.2] as Vec3Tuple },
+  { id: 'frame_n', at: [15.4, 0, 12.6] as Vec3Tuple },
+  { id: 'skylight_e', at: [10.7, 0, 7.3] as Vec3Tuple },
+] as const;
+
+const pose = (pos: Vec3Tuple, yaw: number): ShiroPose => ({ pos, yaw });
+
+/** The phases' starts: each is a checkpoint (`BossHost`'s retry). */
+export const ROOF_PHASE_START: Record<1 | 2 | 3, { shiro: ShiroPose; haru: ShiroPose }> = {
+  1: { shiro: pose([13.9, 0, 13.0], -0.7), haru: pose([...pt('start')], Math.PI / 2) },
+  2: { shiro: pose([...ARENA_SPOTS.pocket], -Math.PI / 2), haru: pose([11.0, 0, 5.2], Math.PI / 2) },
+  3: { shiro: pose([...TAIL_HOLD_SPOT.shiro.pos], TAIL_HOLD_SPOT.shiro.yaw), haru: pose([...TAIL_HOLD_SPOT.haru.pos], TAIL_HOLD_SPOT.haru.yaw) },
+};
+
+/** The roof's hazards as the arena needs them. */
+export interface RoofArenaHazards {
+  readonly cut: number;
+  readonly letter: string;
+  boltsShut: boolean;
+  stageDown(): void;
+}
+
+/** The roof as Shiro's brain reads it (`actors/boss/shiroArena.ts`). */
+export function roofArena(h: RoofArenaHazards): ShiroArena {
+  const extra = (): readonly Blocker[] => (h.letter === 'down' ? [LETTER_DOWN] : []);
+  return {
+    phaseStart: (n) => ROOF_PHASE_START[n],
+    tetsu: ARENA_SPOTS.tetsu,
+    tetsuStands: [[12.3, 0, 13.3], [13.5, 0, 13.9], [13.9, 0, 15.1], [13.1, 0, 12.9]],
+    cover: ROOF_COVER,
+    pocket: ARENA_SPOTS.pocket,
+    standable: (p) => onDeck(p) || (onFloor(p) && firstBlock(p, p, 0.14, [], extra()) === null && clampToRoof(p, 0.12)[0] === p[0] && clampToRoof(p, 0.12)[2] === p[2]),
+    strikeLine: (a: Vec3Tuple, b: Vec3Tuple): StrikeLine => strikeLine(a, b, extra()),
+    route: (from, to) => roofRoute(from, to, h.letter === 'down'),
+    clamp: clampToRoof,
+    onDeck,
+    offDeck: (from, to) => {
+      // Off the deck's west side, the way he is going: past its legs, over open floor.
+      const z = Math.max(CATWALK.z0 + 0.2, Math.min(CATWALK.z1 - 0.2, from[2] + Math.sign(to[2] - from[2]) * 0.5));
+      return [CATWALK.x0 - 0.45, 0, z];
+    },
+    onSlide: (p) => slideEdge(p) !== null,
+    cut: () => h.cut,
+    letterDown: () => h.letter === 'down',
+    boltsOpen: (on) => {
+      h.boltsShut = !on;
+    },
+    stageDown: () => h.stageDown(),
+  };
 }

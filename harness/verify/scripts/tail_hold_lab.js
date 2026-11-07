@@ -226,7 +226,8 @@ if (C.case === 'lab') {
   const r0 = T({});
   note(`restarted: ${JSON.stringify({ phase: r0.phase, stamina: r0.stamina, needle: r0.needle, letGoes: r0.letGoes })}`);
   if (r0.stamina !== 1 || r0.letGoes !== 1) return fail('the restart did not clear the run');
-  if (D.region('cameraInfo').manual) return fail('the follow camera did not come back at the restart');
+  // P6-031: the window's staged shot is back at once: the follow camera only returns at the end.
+  if (!T({}).camera || !D.region('cameraInfo').manual) return fail('the window shot did not come back at the restart');
   await S.shot('tail_hold_restart');
 
   // ---- Missed windows: this one and two more replay, the fourth waits.

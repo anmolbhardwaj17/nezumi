@@ -770,6 +770,7 @@ async function boot(): Promise<void> {
     boss: () => regions.bossHud(),
     // P6-030: the tail hold's card.
     tailHold: () => regions.tailHoldHud(),
+    ratOff: () => regions.ratOff(),
     // P6-023: the typhoon gust's edge arrow.
     gust: () => regions.gustHud(),
     targetRing: (s) => regions.setTargetRing(s),

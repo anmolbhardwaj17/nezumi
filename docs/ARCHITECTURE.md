@@ -3352,6 +3352,24 @@ GAME.md "Chapter 5 systems" (Boss: Shiro, phase 3). The brain (P6-031) calls `Bo
 
 Staging: `region('tailHold', {op: 'start'|'stop'|'stage'})`; `ui('rebind', {action, source})` for a rebind without the menus. Scenarios `tail_hold_lab`, `_phone`, `_short`, `_device`, `_toggle` (script `tail_hold_lab.js`).
 
+### Shiro's brain: three phases, telegraphs, no idle, lockstep safe clocks (P6-031)
+
+GAME.md "Chapter 5 systems" (Boss: Shiro). The brain picks, the actor plays, the arena answers, the hazards and the tail hold report on the bus.
+
+| Path | Role |
+|---|---|
+| `src/actors/boss/shiroBrain.ts` | `ShiroBrain`, `SHIRO_BRAIN`. Modes enter, stalk (Tetsu), hunt (Haru), cover, ambush, shift (three slams), flee (the creak), slide, hold, over. `start(phase, {placeHaru, seed, noDud})`, `retry()`, `tailBitten()`, `info()`. Every timer is a count of whole sim steps from the fight's own start (`clock`), and `clearFight` clears the clocks, the picks and the spot memory. |
+| `src/actors/boss/shiroArena.ts` | `ShiroArena`: what the brain asks of the roof. Pure, no three. |
+| `src/world/regions/kurosawa_hq/arena.ts` (P6-031 part) | `roofRoute` (a visibility graph over the corners of `ARENA_BLOCKERS`, his cat nav on the roof), `strikeLine` (floor, deck, the steel past a target), `ROOF_COVER`, `ROOF_PHASE_START`, `roofArena(hazards)`. `firstBlock` takes `extra` (`LETTER_DOWN`). |
+| `src/actors/boss/bossHost.ts` (P6-031 part) | `startShiroFight`, `stopShiroFight`, `shiroRead` (`region('shiroFight')`, read only), `retryKnockout` for both bosses, his tail as a `FightTarget` (`engaged` false, never a lock), `hint()` for phases 1 and 2. |
+| `src/actors/boss/shiroActor.ts` (P6-031 part) | The `run` gait, `hop` off the deck, `tailBody`, a tell one step longer (`TELL_STEP`), a rat still on the ring before steel is caught rather than slammed past, `reset` clears his clocks and counts. |
+| `src/actors/boss/shiroFx.ts`, `shiroClips.ts` (P6-031 part) | The swipe's floor arc in pale amber (red goes under the neon), the paw held out to the side and thickened by bone scale. |
+| `src/actors/boss/tailHoldRun.ts` (P6-031 part) | `tailWindowCam`: the staged shot from the slip to the press; Haru held in it. |
+| `src/systems/gusts.ts` (P6-031 part) | `GustZone.every`: a zone's own spacing, 7 to 9 s on the roof. |
+| `harness/verify/scripts/shiro_fight.js` | The input only driver and the cases `p1`, `p2`, `p3`, `no_idle`, `replay`, `swipe`. |
+
+The wind runs on the fight's clock: the brain puts the region's clock at 0 at a phase start and holds it there through phase 1, so gusts fall the same on every run and phase 1 has none. Knock out in any phase goes to `BossHost.retryKnockout`: the roof restarts with `keep` (phases 1, 2), Shiro and Haru stand at `ROOF_PHASE_START`, the wind clock goes to 0. Phase 3's retry replays the slip with the letter down.
+
 ### The Kurosawa roof's hazards: the bolts, the letter, the steel (P6-029)
 
 GAME.md "Chapter 5 systems", Boss: Shiro. The storm drains' `ArenaHazards` is the model: state in `hazards.ts`, looks in `hazardView.ts`, the join in `kurosawa_hq/index.ts` (`gnawables`, `stepActors`, `onPhysics`). No brain here: P6-031 calls these.

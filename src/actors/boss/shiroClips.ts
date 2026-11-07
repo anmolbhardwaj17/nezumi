@@ -62,10 +62,11 @@ const keysOf = (list: KeyIn[]): Key[] => {
   return list.map((k) => (prev = { ...prev, ...k }));
 };
 
-const RAISED: Omit<KeyIn, 'at'> = { pitch: -0.72, z: -0.06, y: 0.062, flex: 0.05, neck: 1.35, head: -0.5, ears: 0.8, tail: 0.6, eye: 0.85, pupil: 0.45, arm: 0.3, out: -0.5, RF: [0.43, -0.09, 1.55], LF: [0.07, -0.02, -1.2], LH: [0.023, -0.14, -0.1], RH: [0.023, -0.14, -0.1] };
+const RAISED: Omit<KeyIn, 'at'> = { pitch: -0.72, z: -0.06, y: 0.062, flex: 0.05, neck: 1.35, head: -0.5, ears: 0.8, tail: 0.6, eye: 0.85, pupil: 0.45, arm: 0.3, out: -1.05, RF: [0.43, -0.09, 1.55], LF: [0.07, -0.02, -1.2], LH: [0.023, -0.14, -0.1], RH: [0.023, -0.14, -0.1] };
 
 const CLIPS: Record<ShiroClip, Key[]> = {
-  // 0.8 s of the raised paw: reared up on his haunches, the head ducked under the arm, the paw over it, shaking at the top. It reads from any side.
+  // 0.8 s of the raised paw: reared up on his haunches, the head ducked under the arm, the paw held out to his side (P6-031: from the front a paw over the head read as an ear), shaking
+  // at the top. It reads from any side.
   swipe_tell: keysOf([{ at: 0 }, { at: 0.24, ...RAISED }, { at: 0.8, y: 0.058, RF: [0.44, -0.09, 1.6] }]),
   // The paw comes across (the shoulder swings it) as he lunges; down on the floor; back up.
   swipe: keysOf([
