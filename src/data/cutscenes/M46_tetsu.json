@@ -1,7 +1,7 @@
 {
   "id": "M46_tetsu",
   "mission": "M46",
-  "note": "P6-026. M46's last objective, straight after the quay with no step between. The dock edge at night in the typhoon: the script sends the boat off (`boat:order sail`) as it starts, so she goes out behind them through the whole scene. Ginko on the radio (M46_300, 390). Tetsu says he must face Shiro alone (M46_310 to 360) and goes west along the lip into the storm. The card placeholder keyart_m46_typhoon_boat is an art request; the scene is in engine.",
+  "note": "P6-026. M46's last objective, straight after the quay with no step between. The dock edge at night in the typhoon: the script sends the boat off (`boat:order sail`) as it starts, so she goes out behind them through the whole scene. Ginko on the radio (M46_300, 390). Tetsu says he must face Shiro alone (M46_310 to 360) and goes west along the lip into the storm. Every shot keeps both rats whole, or (s4) Haru wholly off the frame: harness/verify/scripts/m46_framing.js reads their drawn bodies. The card placeholder keyart_m46_typhoon_boat is an art request; the scene is in engine.",
   "region": "harbor",
   "variant": {
     "time": "night",
@@ -18,7 +18,7 @@
         "region": "harbor",
         "anchor": "dock_edge"
       },
-      "framing": "Low and wide from the quay, looking out to sea: Haru and Tetsu on the lip in the rain, the Kujo boat pulling off behind them under her work lamp.",
+      "framing": "Low and wide from the quay, looking out to sea: Haru and Tetsu whole on the lip in the rain, the Kujo boat pulling off behind them under her work lamp.",
       "duration": 6,
       "exposure": 1.2,
       "key": {
@@ -78,14 +78,14 @@
       "camera": {
         "from": {
           "at": [
-            44.62,
-            0.3,
-            25.62
+            44.84,
+            0.32,
+            25.16
           ],
           "look": {
             "at": [
-              45.2,
-              0.24,
+              44.96,
+              0.22,
               27.4
             ]
           },
@@ -93,14 +93,14 @@
         },
         "to": {
           "at": [
-            44.64,
-            0.28,
-            25.72
+            44.86,
+            0.31,
+            25.3
           ],
           "look": {
             "at": [
-              45.2,
-              0.24,
+              44.96,
+              0.22,
               27.4
             ]
           },
@@ -115,7 +115,7 @@
         "region": "harbor",
         "anchor": "dock_edge"
       },
-      "framing": "The two of them, close and low from the land side, rain between them, the boat's lamp small over Tetsu's shoulder.",
+      "framing": "The two of them whole, low from the land side, rain between them, the boat's lamp small over Tetsu's shoulder.",
       "duration": 6,
       "exposure": 1.25,
       "key": {
@@ -135,30 +135,30 @@
       "camera": {
         "from": {
           "at": [
-            44.72,
-            0.15,
-            25.84
+            44.86,
+            0.17,
+            25.56
           ],
           "look": {
             "at": [
-              44.98,
-              0.14,
-              26.5
+              44.84,
+              0.13,
+              26.6
             ]
           },
           "fov": 46
         },
         "to": {
           "at": [
-            44.75,
-            0.15,
-            25.92
+            44.86,
+            0.17,
+            25.64
           ],
           "look": {
             "at": [
-              44.98,
-              0.14,
-              26.5
+              44.84,
+              0.13,
+              26.6
             ]
           },
           "fov": 46
@@ -172,7 +172,7 @@
         "region": "harbor",
         "anchor": "dock_edge"
       },
-      "framing": "Past Haru's shoulder: Tetsu turns from him, the storm behind.",
+      "framing": "Past Haru's flank from the east, both whole: Tetsu turns from him, the storm behind.",
       "duration": 5,
       "exposure": 1.25,
       "key": {
@@ -197,30 +197,30 @@
       "camera": {
         "from": {
           "at": [
-            45.46,
+            45.84,
             0.17,
-            26.12
+            26.14
           ],
           "look": {
             "at": [
-              44.72,
-              0.12,
-              26.45
+              44.85,
+              0.1,
+              26.52
             ]
           },
           "fov": 42
         },
         "to": {
           "at": [
-            45.42,
+            45.8,
             0.17,
-            26.14
+            26.17
           ],
           "look": {
             "at": [
-              44.72,
-              0.12,
-              26.45
+              44.85,
+              0.1,
+              26.52
             ]
           },
           "fov": 42
@@ -234,7 +234,7 @@
         "region": "harbor",
         "anchor": "dock_edge"
       },
-      "framing": "Wide along the quay: Tetsu goes west along the lip into the rain, Haru a step behind him, stopped. The boat is far out on the right.",
+      "framing": "Wide along the quay: Tetsu turns and walks west down the lip, seaward of the rope coil, into the rain. Haru stays off the frame, his line comes from behind the lens. The boat is far out on the right.",
       "duration": 5,
       "exposure": 1.25,
       "key": {
@@ -252,7 +252,7 @@
           "at": [
             42.3,
             0,
-            26.35
+            26.78
           ],
           "mode": "walk",
           "t": 0.3
@@ -265,14 +265,14 @@
         "from": {
           "at": [
             45.42,
-            0.3,
+            0.24,
             25.92
           ],
           "look": {
             "at": [
-              44.2,
-              0.18,
-              26.45
+              43.92,
+              0.16,
+              26.36
             ]
           },
           "fov": 54
@@ -280,13 +280,13 @@
         "to": {
           "at": [
             45.4,
-            0.3,
+            0.24,
             25.94
           ],
           "look": {
             "at": [
               42.9,
-              0.2,
+              0.16,
               26.42
             ]
           },

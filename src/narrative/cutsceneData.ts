@@ -1,4 +1,4 @@
-import { parseCutscene, type CutsceneDef } from './cutscene';
+import { parseCutscene, type CutsceneDef, type ShotDef } from './cutscene';
 
 /** Cutscene files are bundled lazily: `src/data/cutscenes/<id>.json` (CH1_intro, CH1_end, TEST_cut ...). */
 const FILES = import.meta.glob<unknown>('../data/cutscenes/*.json', { import: 'default' });
@@ -16,7 +16,15 @@ export function setCutsceneEdit(id: string, edit: ((def: CutsceneDef) => Cutscen
   else edits.delete(id);
 }
 
-const edited = (def: CutsceneDef): CutsceneDef => edits.get(def.id)?.(def) ?? def;
+/** P6-026: debug, a framing check's negative control: this shot plays with this camera. */
+const debugCameras = new Map<string, NonNullable<ShotDef['camera']>>();
+export function setCutsceneCameraOverride(shot: string, camera: ShotDef['camera'] | null): void {
+  if (camera) debugCameras.set(shot, camera);
+  else debugCameras.delete(shot);
+}
+
+const withDebugCameras = (def: CutsceneDef): CutsceneDef => (debugCameras.size ? { ...def, shots: def.shots.map((s) => { const camera = debugCameras.get(s.id); return camera ? { ...s, camera } : s; }) } : def);
+const edited = (def: CutsceneDef): CutsceneDef => withDebugCameras(edits.get(def.id)?.(def) ?? def);
 
 /** Ids of every cutscene file. */
 export const cutsceneIds = (): string[] => Object.keys(FILES).map((k) => k.replace(/^.*\/([^/]+)\.json$/, '$1'));

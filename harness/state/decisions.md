@@ -2400,6 +2400,12 @@ The crate to table hop fix stays: it removed fatal falls off the crate (3 in 96 
 - Decision: the file's lines M46_120 to M46_140 ("the cages are at the back", "Aft!") stay as written, though the cages are forward of the stern. Why: the voice requests are already out and Denki being wrong reads as a joke; listed as a follow-up for the writer.
 - Trigger renames in M46.json: gust_warning to gust:phase, blown_off to player:blown_off, cage_opened to tetsu_freed, boat_leaving to boat:state, string_gnawing to gnaw:rescue, typhoon_gust to gust:bark. The rest the script raises under their file names.
 
+## 2026-11-07 P6-026 M46 attempt 2 (builder)
+- Decision: a cast rat's `walk` is now real (`CutsceneCast.walkTo`, the shared gait, `at` or an anchor). Why: the file's `walk` on Tetsu was dropped with no error, so he stood still in s4 while the pan carried him out of frame, and the moved_in beat needs him to go. M46 is the only cutscene that uses it on a cast rat.
+- Decision: the scene's cameras moved back, and s4 keeps Haru wholly off the frame (the framing rule tests both rats' drawn bodies). Why: the subtitle tilt lets go when the player rat leaves a frame, so a Haru half in frame at the start of s4 jumped the camera by a third of the frame.
+- Decision: Tetsu's walk ends at z 26.78, seaward of the rope coil at x 43. Why: the old line took him through it. `screenOf` has no occlusion, so the framing check holds his path off the coil by position.
+- Decision: the beam is five cones in one draw, its fall off 0.8. Why: three cones showed steps once stronger. No mesh in the bake, no texture, no rebake.
+
 ## 2026-11-07 P6-027 Region kurosawa_hq: the typhoon roof (builder)
 - Decision: the sign stands along the east side facing west over the roof, not on the north edge. Why: GAME wants the letter to fall between Shiro and Tetsu and Shiro then to slide off the wet edge. With the fall lane running west from the sign, Shiro's pocket lies south of it (behind the tank, at the gap in the east parapet) and Tetsu's corner north of it; on the north edge the lane would reach neither.
 - Decision: the wet edge is a gap in the parapet, not a low run of it: a 1.5 cm lip, 2.8 m long, with the `wet` strip before it. Why: a cat must slide off and a 0.24 m parapet stops him. It also gives the wind something to carry a rat through.

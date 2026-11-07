@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { EventBus, type GameEvents, type Vec3Tuple } from '../core/events';
 import type { CutsceneDef } from './cutscene';
 import type { DialogueLine } from './dialogue';
-import { CutscenePlayer, type CutsceneHost } from './cutscenePlayer';
+import { CutscenePlayer, type CastHost, type CutsceneHost } from './cutscenePlayer';
 
 /** A fake world: two anchors, a probe that blocks nothing, and a log of everything the sequencer asks for. */
 function rig(confirm: { down: boolean } = { down: false }) {
@@ -146,6 +146,28 @@ describe('CutscenePlayer (P2-032)', () => {
     expect(feet()).toEqual([2, 0, 0]); // s2 placed Haru on b
     expect(calls).toContain('equip head bandana');
     expect(calls).toContain('stop lines');
+  });
+
+  it('P6-026: a cast rat walks at its time; a shot cut short puts it there at once', async () => {
+    const walks: string[] = [];
+    const noop = (): boolean => true;
+    const cast: CastHost = { warm: () => undefined, place: noop, pose: noop, lookAt: noop, face: noop, remove: noop, prop: noop, hideProp: noop, human: noop, act: noop, step: () => undefined, clear: () => undefined, walkTo: (who, pos, mode, instant) => !!walks.push(`${who} ${pos.join(',')} ${mode} ${instant ? 'instant' : 'walks'}`) };
+    for (const [t, want] of [[0.2, 'tetsu 1,0,2 walk walks'], [1.5, 'tetsu 1,0,2 walk instant']] as const) {
+      walks.length = 0;
+      const def: CutsceneDef = {
+        id: 'W',
+        shots: [
+          { id: 's1', place: { anchor: 'a' }, duration: 1, actors: [{ who: 'tetsu', do: 'walk', at: [1, 0, 2], mode: 'walk', t }] },
+          { id: 's2', place: { anchor: 'a' }, duration: 1 },
+        ],
+      };
+      const p = new CutscenePlayer({ ...rig().host, cast });
+      void p.play(def);
+      await flush();
+      run(p, 1.5);
+      await flush();
+      expect(walks).toEqual([want]);
+    }
   });
 
   it('P3-036: a stage action hands its args to the region at its time (instant when its shot is cut short); the end resets it', async () => {

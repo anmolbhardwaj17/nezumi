@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Vec3Tuple } from '../../core/events';
 import type { ColliderDesc } from '../../physics/colliders';
 import { lineBinding, LINE_STYLES, type GnawBindingView } from '../../world/gnawBinding';
@@ -81,9 +82,14 @@ export function buildDeckCages(): DeckProps {
   };
 }
 
+const BEAM_LAYERS = [[1, 0.012], [0.86, 0.015], [0.72, 0.018], [0.58, 0.021], [0.45, 0.025]] as const;
+/** The fall off along the beam: under 1 keeps its far half, the part a rat at the door sees past row 1 (P6-026 attempt 2). */
+const BEAM_FALL = 0.8;
+
 /**
  * The boat's searchlight (P6-024's verifier: from warehouse_door row 1 hides her): a pale beam from her mast out west over the water, north
- * of the rows, in the rain. Three faint additive cones nested for a soft edge (a bright one trips the bloom), strong at the lamp, gone at the end; no texture and no light, so nothing is added to a bake.
+ * of the rows, in the rain. Five faint additive cones nested for a soft edge (a bright one trips the bloom), strong at the lamp, gone at the end, merged into one
+ * draw; no texture, no light and no static mesh (the script hangs it on the boat's moving group), so the bake has nothing to redo.
  */
 export function buildBeam(): { object: THREE.Object3D; step(t: number): void; dispose(): void } {
   const root = new THREE.Group();
@@ -94,7 +100,7 @@ export function buildBeam(): { object: THREE.Object3D; step(t: number): void; di
   const mat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
   mat.userData['noOccluderDither'] = true;
   const geos: THREE.BufferGeometry[] = [];
-  for (const [k, gain] of [[1, 0.012], [0.72, 0.016], [0.45, 0.024]] as const) {
+  for (const [k, gain] of BEAM_LAYERS) {
     const g = new THREE.CylinderGeometry(BEAM.r1 * k, BEAM.r0, len, 18, 6, true);
     // Local y runs from the lamp (0) to the far end (`len`).
     g.translate(0, len / 2, 0);
@@ -102,16 +108,18 @@ export function buildBeam(): { object: THREE.Object3D; step(t: number): void; di
     const col = new Float32Array(p.count * 3);
     for (let i = 0; i < p.count; i++) {
       const u = Math.max(0, 1 - p.getY(i) / len);
-      const v = gain * Math.pow(u, 1.1);
+      const v = gain * Math.pow(u, BEAM_FALL);
       col.set([v * 1.0, v * 0.93, v * 0.78], i * 3);
     }
     g.setAttribute('color', new THREE.BufferAttribute(col, 3));
     geos.push(g);
-    const m = new THREE.Mesh(g, mat);
-    m.frustumCulled = false;
-    m.renderOrder = 5;
-    root.add(m);
   }
+  const merged = mergeGeometries(geos);
+  for (const g of geos) g.dispose();
+  const m = new THREE.Mesh(merged, mat);
+  m.frustumCulled = false;
+  m.renderOrder = 5;
+  root.add(m);
   root.position.copy(a);
   const base = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
   const sway = new THREE.Quaternion();
@@ -125,7 +133,7 @@ export function buildBeam(): { object: THREE.Object3D; step(t: number): void; di
     },
     dispose(): void {
       root.removeFromParent();
-      for (const g of geos) g.dispose();
+      merged.dispose();
       mat.dispose();
     },
   };

@@ -312,6 +312,7 @@
     { "path": "src/data/bake/kujo_facility.night.bin", "scenarios": ["kujo_look", "kujo_facility_views"] },
     { "path": "src/missions/m43/", "scenarios": ["m43_gas", "m43_camera", "m43_waits"] },
     { "path": "src/missions/m44/", "scenarios": ["m44_from_line"] },
+    { "path": "src/data/cutscenes/M46_tetsu.json", "scenarios": ["m46_framing"] },
     { "path": "src/missions/defs/M46.ts", "scenarios": ["m46_timer", "m46_blown"] },
     { "path": "src/missions/m46/", "scenarios": ["m46_timer", "m46_blown"] },
     { "path": "src/missions/defs/M44.ts", "scenarios": ["m44_from_line"] },

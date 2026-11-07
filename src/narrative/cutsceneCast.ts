@@ -70,6 +70,9 @@ const facing = (o: THREE.Object3D): number => {
 };
 /** The `sake_stream` geometry's length (m, along +y from its origin). */
 const STREAM_LEN = 0.04;
+/** P6-026: a cast rat's `walk` (m/s, rad/s): on the spot it turns first, and it sets off as it comes round. */
+const CAST_WALK = { walk: 0.5, sneak: 0.26, sprint: 1.1, turn: 6, arrive: 0.02 } as const;
+const wrapAngle = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
 
 class CastRat {
   readonly model: RatModel;
@@ -84,6 +87,8 @@ class CastRat {
   held: Held | null = null;
   private readonly lookAt = new THREE.Vector3();
   private looking = false;
+  /** P6-026: where a `walk` is going, and how fast. */
+  private goal: { x: number; z: number; speed: number } | null = null;
   private readonly tmpA = new THREE.Vector3();
   private readonly tmpB = new THREE.Vector3();
   private readonly tmpE = new THREE.Euler();
@@ -108,9 +113,51 @@ class CastRat {
     this.object.rotation.set(0, yaw, 0);
     this.object.updateMatrixWorld(true);
     this.anim.snap();
+    this.goal = null;
     this.sitOn = false;
     // Settle the idle pose (feet planted, tail down) before the first frame is drawn.
     for (let i = 0; i < 40; i++) this.step(1 / 60);
+  }
+
+  /** P6-026: walks to a floor point on the shared gait, turning on the way. Its head stops looking. */
+  walkTo(pos: Vec3Tuple, mode: 'walk' | 'sneak' | 'sprint'): void {
+    this.look(null);
+    this.goal = { x: pos[0], z: pos[2], speed: CAST_WALK[mode] };
+  }
+
+  /** One step of a `walk`: the ground speed, and the turn rate for the gait. */
+  private stepWalk(dt: number): { speed: number; turn: number } {
+    const g = this.goal;
+    if (!g) return { speed: 0, turn: 0 };
+    const o = this.object;
+    const dx = g.x - o.position.x;
+    const dz = g.z - o.position.z;
+    const left = Math.hypot(dx, dz);
+    if (left < CAST_WALK.arrive) {
+      this.goal = null;
+      return { speed: 0, turn: 0 };
+    }
+    const yaw = facing(o);
+    const off = wrapAngle(Math.atan2(dx, dz) - yaw);
+    const turn = Math.max(-CAST_WALK.turn * dt, Math.min(CAST_WALK.turn * dt, off));
+    const now = yaw + turn;
+    o.rotation.set(0, now, 0);
+    const speed = g.speed * Math.max(0, Math.cos(off));
+    const stride = Math.min(left, speed * dt);
+    o.position.x += Math.sin(now) * stride;
+    o.position.z += Math.cos(now) * stride;
+    return { speed, turn: dt > 0 ? turn / dt : 0 };
+  }
+
+  /** P6-026: the drawn body, world points (the last render's bones), for framing checks. */
+  body(): { head: number[]; back: number[]; hips: number[]; tail: number[][] } {
+    const at = (name: 'skull' | 'spine2' | 'hips'): number[] => this.model.bone(name).getWorldPosition(new THREE.Vector3()).toArray().map((n) => Number(n.toFixed(4)));
+    const tail: number[][] = [];
+    for (let i = 0; i < this.model.tail.n; i++) {
+      const q = this.model.tail.point(i);
+      tail.push([Number(q.x.toFixed(4)), Number(q.y.toFixed(4)), Number(q.z.toFixed(4))]);
+    }
+    return { head: at('skull'), back: at('spine2'), hips: at('hips'), tail };
   }
 
   look(p: Vec3Tuple | null): void {
@@ -130,7 +177,9 @@ class CastRat {
       else this.anim.clips.stop('sit_up');
       this.sitOn = this.sit;
     }
-    this.anim.update(dt, { speed: 0, forced: this.state, rear: this.rear, ...(this.cower > 0 ? { cower: this.cower } : {}) });
+    const w = this.stepWalk(dt);
+    if (w.speed > 0) this.anim.update(dt, { speed: w.speed, turn: w.turn, forced: this.state === 'sneak' ? 'sneak' : 'walk' });
+    else this.anim.update(dt, { speed: 0, forced: this.state, rear: this.rear, ...(this.cower > 0 ? { cower: this.cower } : {}) });
     this.updateHeld();
   }
 
@@ -459,6 +508,15 @@ export class CutsceneCast {
     return true;
   }
 
+  /** P6-026: a cast rat walks to a floor point (`instant`: it is there). */
+  walkTo(who: string, pos: Vec3Tuple, mode: 'walk' | 'sneak' | 'sprint', instant = false): boolean {
+    const r = this.rats.get(who.toLowerCase());
+    if (!r) return false;
+    if (instant) r.place(pos, facing(r.object));
+    else r.walkTo(pos, mode);
+    return true;
+  }
+
   lookAt(who: string, p: Vec3Tuple | null): boolean {
     const r = this.rats.get(who.toLowerCase());
     if (!r) return this.pups.has(who.toLowerCase());
@@ -624,7 +682,7 @@ export class CutsceneCast {
 
   describe(): Record<string, unknown> {
     return {
-      rats: [...this.rats.values()].map((r) => ({ who: r.who, pos: r.object.position.toArray().map((n) => Number(n.toFixed(3))), yaw: Number(facing(r.object).toFixed(3)), state: r.state, rear: r.rear })),
+      rats: [...this.rats.values()].map((r) => ({ who: r.who, pos: r.object.position.toArray().map((n) => Number(n.toFixed(3))), yaw: Number(facing(r.object).toFixed(3)), state: r.state, rear: r.rear, body: r.body() })),
       props: [...this.props.entries()].map(([id, p]) => ({ id, visible: p.object.visible, pos: p.object.getWorldPosition(new THREE.Vector3()).toArray().map((n) => Number(n.toFixed(3))) })),
       humans: [...this.humans.keys()],
       pups: [...this.pups.entries()].map(([who, p]) => ({ who, pos: p.object.position.toArray().map((n) => Number(n.toFixed(3))), yaw: Number(facing(p.object).toFixed(3)) })),

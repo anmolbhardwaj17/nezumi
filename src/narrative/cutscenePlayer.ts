@@ -113,6 +113,8 @@ export interface CastHost {
   pose(who: string, state: string | null, rear?: boolean): boolean;
   lookAt(who: string, p: Vec3Tuple | null): boolean;
   face(who: string, preset: string | null): boolean;
+  /** P6-026: a cast rat walks to a point (`at` or an anchor); `instant` when a jump past the shot runs it. */
+  walkTo?(who: string, pos: Vec3Tuple, mode: 'walk' | 'sneak' | 'sprint', instant?: boolean): boolean;
   remove(who: string): boolean;
   prop(id: string, kind: string | undefined, pos: Vec3Tuple, yaw: number, rot?: Vec3Tuple, scale?: number): boolean;
   hideProp(id: string): boolean;
@@ -555,7 +557,7 @@ export class CutscenePlayer {
       if (a.stage) this.host.stage?.(a.stage, instant ? { instant: true } : {});
       return;
     }
-    if (!isPlayerName(a.who)) return this.actCast(a);
+    if (!isPlayerName(a.who)) return this.actCast(a, instant);
     const p = this.host.player;
     switch (a.do) {
       case 'place':
@@ -586,7 +588,7 @@ export class CutscenePlayer {
   }
 
   /** P2-121: a clan rat, a prop or a staged human of the cast. */
-  private actCast(a: ActorAction): void {
+  private actCast(a: ActorAction, instant: boolean): void {
     const c = this.host.cast;
     if (!c) return;
     const who = a.who;
@@ -594,6 +596,11 @@ export class CutscenePlayer {
       case 'place': {
         const w = this.where(a);
         if (w) c.place(who, w.pos, w.yaw);
+        return;
+      }
+      case 'walk': {
+        const w = this.where(a);
+        if (w) c.walkTo?.(who, w.pos, a.mode ?? 'walk', instant);
         return;
       }
       case 'pose':

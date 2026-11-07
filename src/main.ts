@@ -86,7 +86,7 @@ import { stageLabel, type LoadTrouble } from './ui/loading/watchdog';
 import { resumeTarget, takeAutoReload, takeResume, writeResume, type ResumeNote, type ResumeTarget } from './ui/loading/recovery';
 import { createCutsceneView } from './ui/cutscene/cutsceneView';
 import { CutscenePlayer, type CutsceneResult } from './narrative/cutscenePlayer';
-import { hasCutscene, loadCutscene } from './narrative/cutsceneData';
+import { hasCutscene, loadCutscene, setCutsceneCameraOverride } from './narrative/cutsceneData';
 import { withoutEndCards } from './narrative/cutscene';
 import { CutsceneCast } from './narrative/cutsceneCast';
 import { nearestSpeaker, otherBodyPoints, speakerBodyPoints, speakerFeet } from './narrative/speakers';
@@ -1772,6 +1772,10 @@ async function boot(): Promise<void> {
               );
               return true;
             }
+            case 'cutsceneCamera':
+              // Debug (P6-026, negative controls of framing checks): {shot, camera} plays that shot with that camera; camera null clears it.
+              setCutsceneCameraOverride(String(args['shot'] ?? ''), (args['camera'] ?? null) as Parameters<typeof setCutsceneCameraOverride>[1]);
+              return true;
             case 'cutscene': {
               // Debug (P2-032): play a cutscene by id ({id}); resolves at once, the cutscene runs on its own. {skip: true} skips.
               if (args['skip'] === true) {

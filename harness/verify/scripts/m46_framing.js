@@ -7,12 +7,15 @@
 //     piece may pass, it may not fill the lens);
 //   - Tetsu and the two freed rats, by id: inside the lens 0.1 m or more from it; hidden at the lens only under the rule of `LENS_HIDE`;
 //   - the boat (her stern and her mast, by her pull) as a body in the frame of the scene;
-//   - in the scene (the cutscene's clock, 0.6 s in to 1 s before the end): Haru inside the bars, Tetsu inside the bars while on stage (he
-//     leaves in s4), the boat's stern point inside the bars in shots s1 to s3 and her mast in s5, nobody under the subtitle box, the lens 0.3 m
-//     or more from each rat.
+//   - in the scene (the cutscene's clock, 0.6 s in to 1 s before the end, each shot from 0.1 s in): both rats are read from their drawn bodies
+//     (head, back, rump, the tail's middle and tip: Haru `ratPoints`, Tetsu the cast's `body`, never a mark). `WHOLE`: every point inside the
+//     frame's sides and the letterbox bars, none under the subtitle box, the lens 0.3 m or more from each. s1, s2 and s3: both whole. s4: Tetsu
+//     whole as he walks off (2 m or more, or the check fails: his `walk` was once dropped), Haru wholly off the frame, so nobody is cut by its
+//     edge and the subtitle tilt, which lets go as he leaves a frame, cannot jump the camera (any shot: a fixed quay point may not jump
+//     between samples). s5: Haru whole, Tetsu gone. The boat's stern or mast in frame in s1 and s2, her mast in s5.
 // FAILS on any bad sample, under 200 samples, no scene samples, or a run that does not complete.
-// Tetsu in the scene is read at his cutscene mark (`TETSU`, data.ts TETSU_END), not from the cast's body: s4 and s5 do not test him (he walks off).
-// Negative control NEZUMI_QUERY=m46framingneg=1 reads that mark 6 m along the quay (out of every shot): the Tetsu samples must fail.
+// Negative control NEZUMI_QUERY=m46framingneg=1 plays s2 and s3 with their old cameras (`OLD_S2`, `OLD_S3`, a debug override): Tetsu's rump and tail
+// run off the right edge in s2, Haru's off the left in s3. The run must fail on exactly those crops, and says which points.
 const D = window.__nezumi.debug;
 const S = window.__sim;
 const NEG = /[?&]m46framingneg=1/.test(location.search);
@@ -26,7 +29,16 @@ const HIDE_MAX = 0.26;
 const HUG = 0.25;
 const DEBRIS_LENS = 0.3;
 const SCENE_LENS = 0.3;
-const TETSU = NEG ? [50.72, 0.08, 26.42] : [44.72, 0.08, 26.42];
+const QUAY_MARK = [44.9, 0, 27];
+const POP = 0.06;
+// The rope coil by the lip (docks.ts): x, z, its radius plus half a rat. `screenOf` has no occlusion, so the walk's way past it is held by position.
+const COIL = [43.0, 26.2, 0.32];
+const OLD_S2 = { from: { at: [44.72, 0.15, 25.84], look: { at: [44.98, 0.14, 26.5] }, fov: 46 }, to: { at: [44.75, 0.15, 25.92], look: { at: [44.98, 0.14, 26.5] }, fov: 46 }, ease: 'inOut' };
+const OLD_S3 = { from: { at: [45.46, 0.17, 26.12], look: { at: [44.72, 0.12, 26.45] }, fov: 42 }, to: { at: [45.42, 0.17, 26.14], look: { at: [44.72, 0.12, 26.45] }, fov: 42 }, ease: 'inOut' };
+if (NEG) {
+  D.ui('cutsceneCamera', { shot: 'M46_tetsu_s2', camera: OLD_S2 });
+  D.ui('cutsceneCamera', { shot: 'M46_tetsu_s3', camera: OLD_S3 });
+}
 const inLens = (q, H) => q && q.on && q.y > H * 0.04 && q.y < H * 0.98;
 const inBars = (q, H) => q && q.on && q.y > H * 0.1 && q.y < H * 0.9;
 const subRect = () => {
@@ -34,6 +46,9 @@ const subRect = () => {
   return sub && !sub.hidden && sub.getBoundingClientRect().height > 2 ? sub.getBoundingClientRect() : null;
 };
 const inRect = (q, x, y) => !!q && x > q.left + 2 && x < q.right - 2 && y > q.top + 2 && y < q.bottom - 2;
+const WHOLE = (b, W, H) => b.on && b.x > W * 0.01 && b.x < W * 0.99 && b.y > H * 0.1 && b.y < H * 0.9;
+const NAMES = ['head', 'back', 'rump', 'tail middle', 'tail tip'];
+const bodyPoints = (b) => [b.head, b.back, b.hips, b.tail[b.tail.length >> 1], b.tail[b.tail.length - 1]];
 D.ui('setting', { path: 'access.subtitles', value: true });
 let done = false;
 let res = null;
@@ -49,7 +64,10 @@ const debris = { seen: new Set(), nearest: Infinity, samples: 0 };
 const air = new Map();
 const keep = new Set();
 const per = {};
-const scene = { samples: 0, tetsu: 0, boat: 0, stills: 0 };
+const scene = { samples: 0, tetsu: 0, haru: 0, boat: 0, stills: 0, perShot: {} };
+const crops = {};
+const tetsuAt = {};
+let lastMark = null;
 const hugs = [];
 const stills = { steps: [], scene: [] };
 let samples = 0;
@@ -104,7 +122,7 @@ for (let i = 0; i < 400000 && !done; i++) {
   const pull = boat?.pull ?? 0;
   const stern = [44.1, 0.9, 28.2 + pull];
   const mast = [44, 6.0, 34 + pull];
-  const pts = [[p[0], p[1] + 0.06, p[2]], ...line.map((q) => [q.pos[0], q.pos[1] + 0.05, q.pos[2]]), stern, mast, TETSU, ...pieces.map((c) => c.pos), ...guards.flatMap((g) => MAN_H.map((h) => [g.pos[0], g.pos[1] + h, g.pos[2]])), body.head, body.back, body.hips];
+  const pts = [[p[0], p[1] + 0.06, p[2]], ...line.map((q) => [q.pos[0], q.pos[1] + 0.05, q.pos[2]]), stern, mast, ...pieces.map((c) => c.pos), ...guards.flatMap((g) => MAN_H.map((h) => [g.pos[0], g.pos[1] + h, g.pos[2]])), body.head, body.back, body.hips];
   const sc = D.region('screenOf', { points: pts });
   if (!sc || !sc.pts) continue;
   const H = sc.h;
@@ -139,8 +157,7 @@ for (let i = 0; i < 400000 && !done; i++) {
   });
   const bStern = sc.pts[1 + line.length];
   const bMast = sc.pts[2 + line.length];
-  const bTetsu = sc.pts[3 + line.length];
-  const pBase = 4 + line.length;
+  const pBase = 3 + line.length;
   pieces.forEach((c, k) => {
     const s = sc.pts[pBase + k];
     if (!inLens(s, H)) return;
@@ -166,17 +183,57 @@ for (let i = 0; i < 400000 && !done; i++) {
     const tc = cut.t ?? 0;
     const tl = cut.timeline || [];
     const end = tl.length ? tl[tl.length - 1].end : null;
-    if (tc >= 0.6 && (end === null || tc <= end - 1)) {
+    if (tc >= 0.6 && (end === null || tc <= end - 1) && (cut.shotT ?? 0) >= 0.1) {
       scene.samples++;
       const shot = cut.shot ?? '';
-      if (!inBars(haru, H) && !/s4/.test(shot) && !/s3/.test(shot)) problems.push(`${tag} ${shot}: Haru is outside the bars`);
-      if (haru.on && haru.dist < SCENE_LENS) problems.push(`${tag} ${shot}: the lens is ${haru.dist} m from Haru`);
-      if (/s1|s2|s3/.test(shot)) {
-        if (!inBars(bTetsu, H)) problems.push(`${tag} ${shot}: Tetsu is outside the bars`);
-        else {
+      const W = sc.w;
+      const tag2 = `${tag} ${shot}`;
+      const cast = (cut.cast?.rats ?? []).find((r) => r.who === 'tetsu');
+      const hb = bodyPoints(body);
+      const tb = cast ? bodyPoints(cast.body) : [];
+      const bs = D.region('screenOf', { points: [...hb, ...tb, QUAY_MARK] });
+      const hs = bs.pts.slice(0, hb.length);
+      const ts = bs.pts.slice(hb.length, hb.length + tb.length);
+      const mark = bs.pts[bs.pts.length - 1];
+      if (lastMark && lastMark.shot === shot && Math.abs(mark.y - lastMark.y) > H * POP) problems.push(`${tag2}: the camera jumped ${((mark.y - lastMark.y) / H).toFixed(2)} of the frame between samples`);
+      lastMark = { shot, y: mark.y };
+      const key = shot.slice(-2);
+      const row = (scene.perShot[key] = scene.perShot[key] || { samples: 0, haru: 0, tetsu: 0, haruOff: 0 });
+      row.samples++;
+      const whole = (name, list) => {
+        let good = true;
+        list.forEach((b, k) => {
+          if (!WHOLE(b, W, H)) {
+            good = false;
+            const what = `${name} ${NAMES[k]}`;
+            crops[`${key} ${what}`] = (crops[`${key} ${what}`] || 0) + 1;
+            problems.push(`${tag2}: ${what} is cut by the frame (${(b.x / W).toFixed(2)}, ${(b.y / H).toFixed(2)})`);
+          }
+          if (b.front && b.dist < SCENE_LENS) problems.push(`${tag2}: the lens is ${b.dist} m from ${name} ${NAMES[k]}`);
+          if (q && inRect(q, b.x, b.y)) problems.push(`${tag2}: the subtitle box is over ${name} ${NAMES[k]}`);
+        });
+        return good;
+      };
+      if (/s4/.test(shot)) {
+        if (hs.some((b) => b.front && b.x > -W * 0.02 && b.x < W * 1.02 && b.y > 0 && b.y < H)) problems.push(`${tag2}: Haru is partly in the frame (he is off it in s4)`);
+        else row.haruOff++;
+      } else if (whole('Haru', hs)) {
+        scene.haru++;
+        row.haru++;
+      }
+      if (/s5/.test(shot)) {
+        if (cast) problems.push(`${tag2}: Tetsu is still on stage`);
+      } else if (!cast) problems.push(`${tag2}: Tetsu is not on stage`);
+      else {
+        if (whole('Tetsu', ts)) {
           scene.tetsu++;
-          if (bTetsu.dist < SCENE_LENS) problems.push(`${tag} ${shot}: the lens is ${bTetsu.dist} m from Tetsu`);
-          if (q && inRect(q, bTetsu.x, bTetsu.y)) problems.push(`${tag} ${shot}: the subtitle box is over Tetsu`);
+          row.tetsu++;
+        }
+        if (/s4/.test(shot)) {
+          tetsuAt.first = tetsuAt.first ?? cast.pos;
+          tetsuAt.last = cast.pos;
+          const off = Math.hypot(cast.pos[0] - COIL[0], cast.pos[2] - COIL[1]);
+          if (off < COIL[2]) problems.push(`${tag2}: Tetsu walks through the rope coil (${off.toFixed(2)} m from its middle)`);
         }
       }
       if (/s1|s2/.test(shot)) {
@@ -187,7 +244,7 @@ for (let i = 0; i < 400000 && !done; i++) {
         if (bMast.on) scene.boat++;
         else problems.push(`${tag} ${shot}: the boat is out of the frame`);
       }
-      if (scene.stills < 30 && tc - stillAt >= 1) {
+      if (scene.stills < 60 && tc - stillAt >= 1) {
         stillAt = tc;
         scene.stills++;
         const name = `m46_framing_scene_${String(scene.stills).padStart(2, '0')}`;
@@ -207,6 +264,8 @@ summary.men = { seen: men.seen, ids: [...men.ids], nearest: Number.isFinite(men.
 summary.rats = { seen: rats.seen, nearest: Number.isFinite(rats.nearest) ? +rats.nearest.toFixed(2) : null, at: rats.at, hidden };
 summary.debris = { pieces: debris.seen.size, samples: debris.samples, nearest: Number.isFinite(debris.nearest) ? +debris.nearest.toFixed(2) : null };
 summary.scene = scene;
+summary.crops = crops;
+summary.tetsuWalk = tetsuAt.first && tetsuAt.last ? +Math.hypot(tetsuAt.last[0] - tetsuAt.first[0], tetsuAt.last[2] - tetsuAt.first[2]).toFixed(2) : null;
 summary.hugs = hugs;
 summary.falls = falls.slice(-14);
 summary.lineSamples = lineSamples;
@@ -217,13 +276,22 @@ const sv = D.mission('save');
 summary.save = { cheese: sv?.cheese, M46: sv?.missions?.M46 ?? null };
 summary.bot = res ? { ok: res.ok, reason: res.reason, detections: res.detections } : null;
 note(`framing: ${samples} samples; per step ${JSON.stringify(per)}`);
-note(`rats ${JSON.stringify(summary.rats)}; men ${JSON.stringify(summary.men)}; debris ${JSON.stringify(summary.debris)}; scene ${JSON.stringify(scene)}`);
+note(`rats ${JSON.stringify(summary.rats)}; men ${JSON.stringify(summary.men)}; debris ${JSON.stringify(summary.debris)}; scene ${JSON.stringify(scene)}; crops ${JSON.stringify(crops)}; Tetsu walked ${summary.tetsuWalk} m`);
 for (const p of problems.slice(0, 14)) note(p);
-if (problems.length) return { ok: false, reason: `framing${NEG ? ' (negative control)' : ''}: ${problems.length} bad samples: ${problems.slice(0, 4).join('; ')}`, log, summary };
-if (NEG) return { ok: false, reason: 'negative control: Tetsu off his mark was not caught', log, summary };
+if (NEG) {
+  const caught = Object.keys(crops);
+  const tetsu = caught.filter((k) => /^s2 Tetsu (rump|tail)/.test(k));
+  const haru = caught.filter((k) => /^s3 Haru (rump|tail|back)/.test(k));
+  const other = caught.filter((k) => !tetsu.includes(k) && !haru.includes(k));
+  if (!tetsu.length || !haru.length) return { ok: false, reason: `negative control NOT CAUGHT: the old s2 and s3 framing should crop Tetsu and Haru, crops ${JSON.stringify(crops)}`, log, summary };
+  return { ok: false, reason: `framing (negative control caught): the old cameras crop ${tetsu.map((k) => `${k} ${crops[k]} samples`).join(', ')}; ${haru.map((k) => `${k} ${crops[k]} samples`).join(', ')}${other.length ? `; also ${other.join(', ')}` : ''}. ${problems[0]}`, log, summary };
+}
+if (problems.length) return { ok: false, reason: `framing: ${problems.length} bad samples: ${problems.slice(0, 4).join('; ')}`, log, summary };
 if (!res || !res.ok) return { ok: false, reason: `the bot did not finish: ${res && res.reason}; ${JSON.stringify(falls.slice(-5))}`, log, summary };
 if (samples < 200) return { ok: false, reason: `framing: only ${samples} samples`, log, summary };
-if (scene.samples < 12 || scene.tetsu < 8 || scene.boat < 8) return { ok: false, reason: `framing: scene ${JSON.stringify(scene)}`, log, summary };
+if (scene.samples < 12 || scene.tetsu < 8 || scene.haru < 8 || scene.boat < 8) return { ok: false, reason: `framing: scene ${JSON.stringify(scene)}`, log, summary };
+for (const k of ['s1', 's2', 's3', 's4', 's5']) if (!scene.perShot[k]?.samples) return { ok: false, reason: `framing: no scene samples in ${k}`, log, summary };
+if (!(summary.tetsuWalk >= 2)) return { ok: false, reason: `framing: Tetsu walked only ${summary.tetsuWalk} m in s4`, log, summary };
 if (Object.keys(rats.seen).length < 3) return { ok: false, reason: `framing: only ${Object.keys(rats.seen).length} of 3 rats in the lens`, log, summary };
 if (!res || !res.ok) return { ok: false, reason: `the bot did not finish: ${res && res.reason}; ${JSON.stringify(summary.falls.slice(-5))}`, log, summary };
 return { ok: true, log, summary };

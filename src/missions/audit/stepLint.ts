@@ -89,6 +89,8 @@ export function textIssues(def: MissionDef): StepIssue[] {
     if (n.text.length > TEXT_MAX) bad(n, 'text', `"${n.text}" is ${n.text.length} characters (max ${TEXT_MAX})`);
     for (const [field, s] of [['text', n.text], ['hint', n.hint ?? '']] as const) {
       if (/[—–]/.test(s)) bad(n, field, `"${s}" has a dash`);
+      // P6-026: the tracker's title is plain text: only the hint expands a {button} token (hud.ts), so one in the text shows raw.
+      if (field === 'text' && /[{}]/.test(s)) bad(n, field, `"${s}" has a {token}: the HUD expands tokens only in the hint`);
       const low = s.toLowerCase();
       for (const v of VAGUE) if (new RegExp(`\\b${v}\\b`).test(low)) bad(n, field, `"${s}" says "${v}": name the action`);
     }

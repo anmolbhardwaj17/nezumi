@@ -34,6 +34,8 @@ describe('P4-057 step lint: every step says what to do', () => {
     expect(textIssues(placeless).map((i) => i.problem).join(' ')).toContain('has no place');
     const dash = def({ objectives: [{ id: 'x1', type: 'talk', text: 'Listen to Ginko — now', dialogue: 'd', auto: true }] });
     expect(textIssues(dash).map((i) => i.problem).join(' ')).toContain('dash');
+    const token = def({ objectives: [{ id: 'x1', type: 'reach', text: 'Hold {sneak} at the shrine', hint: 'Hold {sneak} at the shrine', anchor: 'shrine', region: 'a' }] });
+    expect(textIssues(token).filter((i) => /\{token\}/.test(i.problem)).map((i) => i.field)).toEqual(['text']);
     expect(firstWord('{gadget} Throw the line')).toBe('{');
     expect(firstWord("Karasu's nest")).toBe('karasu');
   });

@@ -1,7 +1,8 @@
 // P6-026 M46: a walk along a container top in a gust throws Haru off and the optional fails. From cp_docks; staging: the rat on row 1's top
 // (past the shed's lee, by its north rim), the gust clock just before a blow, debris off. Then real input: he walks east along the rim.
 // `player:blown_off` what 'ledge', Haru's line M46_090, the HUD's optional row goes `lost` and the run's kept fact holds it.
-// The same walk on a sneak in the same gust stays on the top (the teach step's promise). FAILS on any of those. Quotes the events.
+// The same walk on a sneak in the same gust stays on the top (the teach step's promise). The rest of the run is then staged done and the results
+// must show the optional lost (shot m46_blown_results). FAILS on any of those. Quotes the events.
 const D = window.__nezumi.debug;
 const S = window.__sim;
 const log = [];
@@ -67,6 +68,23 @@ try {
   if (!summary.line) return fail('no M46_090');
   if (row?.state !== 'lost') return fail(`the optional did not fail: ${JSON.stringify(row)}`);
   D.input('move', [0, 0]);
+  // ---- Staging: the rest of the run done and the scene skipped, so the results show the lost optional (shot m46_blown_results).
+  for (const id of ['m46_shelter', 'm46_brace', 'm46_rope', 'm46_deck', 'm46_tetsu', 'm46_others', 'm46_clock', 'm46_dock']) D.mission('complete', { id });
+  await S.until('the mission complete', () => {
+    if (M().status !== 'complete') {
+      const c = D.ui('state').cutscene;
+      if (c?.playing) D.ui('cutscene', { skip: true });
+      else D.mission('skipDialogue');
+    }
+    return M().status === 'complete';
+  }, 40, { wallMs: 60000 });
+  await S.until('the results', () => D.ui('state').screen === 'results', 10, { paused: true, wallMs: 10000 });
+  await S.uiIdle('the results to settle');
+  const res = M().results || {};
+  summary.results = { optional: res.optional, grade: res.grade, cheese: res.cheese };
+  note(`results ${JSON.stringify(summary.results)}`);
+  await S.shot('m46_blown_results');
+  if (res.optional?.id !== 'never_blown' || res.optional?.done !== false) return fail(`the results' optional is not lost: ${JSON.stringify(res.optional)}`);
   return { ok: true, log, summary };
 } catch (e) {
   return fail(String(e.message || e));
