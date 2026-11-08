@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-08T18:29:00.991Z",
+  "updated": "2026-11-08T18:55:24.926Z",
   "phases": [
     {
       "id": "P0",
@@ -18063,7 +18063,7 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "doing",
+      "status": "done",
       "attempts": 2,
       "notes": [
         "From P6-063 verify: m30_cut_s4_shiro.png (Shiro face close-up in an M30 cutscene) is washed out, 15% near white with a pink rim; fix while reworking the head and eyes. Also refresh the cat_anatomy baseline (stalk_belly drifted a few mm).",
@@ -18072,7 +18072,10 @@
         "Attempt 2 scope folded into P6-077 (real fur, Anmol 2026-11-08). Close this task together with P6-077."
       ],
       "created": "2026-11-08T07:24:48.838Z",
-      "started": "2026-11-08T14:28:32.291Z"
+      "started": "2026-11-08T14:28:32.291Z",
+      "done": "2026-11-08T18:55:24.867Z",
+      "summary": "Almond flush eyes with dark liner, pixel measured aspect and tilt in range for all looks, wedge skull, one catch light. Verifier PASS on 3c3b9490. Quick ok 0 console errors, 4998 tests, 39.8k tris, 3 draw calls, M30 and M38 ok. Anmol approved the shape 2026-11-08.",
+      "commit": "3c3b9490"
     },
     {
       "id": "P6-066",
@@ -18121,7 +18124,9 @@
       "kind": "mentor",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "Added acceptance from the P6-077 verify (3c3b9490): shiro_cam default seed plus seeds 2 to 4 pass (boss bar over the raised swipe paw at p2 6.5 s: add a hud:true raised paw subject in shiroFrame.ts and re-measure the head sphere, headY 0.3 headR 0.14). shiro_seq_slip_hang passes (6.4 mm under the roof at slip t 0.5: re-key the clip). Rerun shiro_fight_p1 to p3 and shiro_replay. The phase gate fails until these pass. P7 task P6-071 overlaps; close it if this covers it."
+      ],
       "created": "2026-11-08T07:24:48.838Z"
     },
     {
@@ -18280,14 +18285,17 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "doing",
+      "status": "done",
       "attempts": 2,
       "notes": [
         "attempt 1 failed: Verifier FAIL on 7dd722ff (marginal): side and stride read as a tail, walk moves, tris and replay ok. Rear and rear three quarter views show no tail on Shiro or the kitten; keyart_m49_shiro_leaves shows a clear plume from behind.",
         "Attempt 2 scope folded into P6-077 (real fur, Anmol 2026-11-08). Close this task together with P6-077."
       ],
       "created": "2026-11-08T10:15:27.149Z",
-      "started": "2026-11-08T14:28:32.246Z"
+      "started": "2026-11-08T14:28:32.246Z",
+      "done": "2026-11-08T18:55:24.810Z",
+      "summary": "Short kinked bobtail on tail bones, moves with the body, visible from behind and from the side. Verifier PASS on 3c3b9490. Quick ok 0 console errors, 4998 tests, 39.8k tris, 3 draw calls, M30 and M38 ok. Anmol approved the shape 2026-11-08.",
+      "commit": "3c3b9490"
     },
     {
       "id": "P6-074",
@@ -18371,7 +18379,7 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "Round 2 running. Round 1 result: real hair locks, jowls gone, but shards, bald neck band, bulging eyes, bald rump, tail over head, kitten floor test red.",
@@ -18381,7 +18389,10 @@
         "Anmol 2026-11-08 (mmw861k1w): shape all good, but the top of the head looks too flat or clear. Final small round: fur on the crown and forehead."
       ],
       "created": "2026-11-08T14:30:59.055Z",
-      "started": "2026-11-08T14:31:36.568Z"
+      "started": "2026-11-08T14:31:36.568Z",
+      "done": "2026-11-08T18:55:24.752Z",
+      "summary": "Real fur locks, clean skull, side shape from real photos (short forward neck, full body, level rump). Verifier PASS on 3c3b9490. Quick ok 0 console errors, 4998 tests, 39.8k tris, 3 draw calls, M30 and M38 ok. Anmol approved the shape 2026-11-08. Known: shiro_cam and shiro_seq_slip_hang fail on the new body, moved to P6-067; head top fur in P7-166.",
+      "commit": "3c3b9490"
     },
     {
       "id": "P7-166",
