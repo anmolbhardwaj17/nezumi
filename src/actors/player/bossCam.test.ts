@@ -91,6 +91,30 @@ describe('P5-029 boss camera math', () => {
     expect(p2.arm).toBe(p1.arm);
   });
 
+  it('P6-061: passes over a plan the orbit cannot swing to without running into something solid', () => {
+    // From yaw 0, Gonzo behind the camera: the best plan swings the camera round to face him. A solid on that swing's way (the
+    // tank's side, a band of yaws halfway there) blocks it: the plan then frames him from a yaw the swing reaches.
+    const subs = [haru(), gonzo(0.6, -2.5)];
+    const q = { feet: FEET, pivotH: 0.08, leans: LEANS, subjects: subs, yaw: 0, plan: null, fov: FOV, aspect: ASPECT, lookUp: LOOK_UP, clear: open };
+    const free = solveBossOrbit(q);
+    const wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
+    expect(Math.abs(wrap(free.yaw))).toBeGreaterThan(0.6);
+    const mid = wrap(free.yaw) / 2;
+    const passes = (to: number): boolean => {
+      const d = wrap(to);
+      for (let k = 1; k <= 16; k++) if (Math.abs((d * k) / 16 - mid) < 0.15) return true;
+      return false;
+    };
+    expect(passes(free.yaw)).toBe(true);
+    const asked: number[] = [];
+    const blocked = solveBossOrbit({ ...q, swingBlocked: (y: number) => (asked.push(y), passes(y)) });
+    expect(passes(blocked.yaw)).toBe(false);
+    // Each yaw is asked once a solve (cached across leans, elevations and arms).
+    expect(new Set(asked.map((y) => y.toFixed(4))).size).toBe(asked.length);
+    const v = planView(blocked);
+    expect(fitBossView(v.cam, v.yaw, v.pitch, subs, tanH, tanV, { b: BOSS_CAM.box }).out.every((o) => o === 0)).toBe(true);
+  });
+
   it('counts an arm a wall cuts short', () => {
     // Every arm toward -z (behind Haru looking north) is cut at 0.3 m: the plan looks from elsewhere.
     const subs = [haru(), gonzo(0, 3)];

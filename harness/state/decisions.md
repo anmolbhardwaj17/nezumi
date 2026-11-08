@@ -2526,3 +2526,7 @@ The crate to table hop fix stays: it removed fatal falls off the crate (3 in 96 
 - Decision: run two builders again: one in the main checkout, one in `.worktrees/lane2`, using the Lane 2 rules from 2026-10-10 (lane tasks avoid src/actors, src/physics, movement and camera; the lane builder does not run task.mjs; verify on snapshot verify2; merge with lane.mjs merge).
 - Why: Anmol has plenty of weekly usage left and asked for 2 builders at a time.
 - First lane 2 batch: P6-048 and P6-049 (art wiring in world/raid, hub and ui). Main lane: P6-061 then the cat rework P6-062 onward.
+
+## 2026-11-08 P6-061 boss camera: dither through, never cut the arm in
+- Decision: in a boss fight the arm holds past anything between the camera and Haru (dithered) while the camera's own spot is free; the orbit's yaw and elevation swings stop short of solids; a camera the pivot pushes into a post slides round it by a small orbit turn or dip; the planner costs plans whose swing would hit a solid. Thresholds of shiro_cam unchanged.
+- Why: shiro_cam's snaps (0.26 to 0.5 m in a step) were all the arm cutting in to the near side of the tank's leg or the gallery's deck after a hold, a swing into the tank, or a rise under the deck. Fading the occluder keeps the camera smooth on any driver path; it passed seeds 1 to 3.

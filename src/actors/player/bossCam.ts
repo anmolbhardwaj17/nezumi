@@ -100,6 +100,35 @@ export const BOSS_CAM = {
    * pivot (else at once): a lean or arm cut as Haru drops off the walkway into the flood moved it 0.3 to 0.42 m in one step.
    */
   moveRate: 10,
+  /**
+   * P6-061: in a boss fight anything that comes between the camera and the pivot holds the arm where it is and is dithered (the
+   * follow camera's thin hold, `CAMERA.thinOccluder`, for any thickness), while the camera's own spot stays free and its move
+   * there passes through nothing (cameraRig). Why: the tank's 13 cm leg under the gallery crossed the arm by the ladder; the arm
+   * closed in at its rate cap until it met the leg and then jumped 0.26 m to its near side in one step (shiro_cam snap).
+   */
+  holdThrough: true,
+  /**
+   * P6-061: a plan the orbit cannot swing to without running the camera into something solid (the tank, the long way round
+   * the sign) costs this, judged at the camera's arm and elevation along the way (`swingStep` rad apart); the swing also stops
+   * short of a solid rather than letting the arm cut in.
+   */
+  swingBlockCost: 1.5,
+  swingStep: 0.12,
+  /** P6-061: the most a bump, a slide or the stay put moves a boss camera from last step's spot (m; the snap check's limit is 0.25). */
+  slideMax: 0.2,
+  /** P6-061: the small orbit turns and dips (rad: yaw, elevation) a camera pushed into a post tries, nearest first, before the arm cuts in. */
+  slide: [
+    [0.03, 0],
+    [-0.03, 0],
+    [0, -0.03],
+    [0.06, 0],
+    [-0.06, 0],
+    [0, -0.06],
+    [0.1, 0],
+    [-0.1, 0],
+    [0.06, -0.06],
+    [-0.06, -0.06],
+  ] as ReadonlyArray<readonly [number, number]>,
   /** P5-098: a lean cut short by a wall eases back out over this (s) in a boss fight, never at once. */
   leanOut: 0.25,
   /** P5-098: a lean cut short eases in over this (s) while the eased pivot is still in free space. */
@@ -377,6 +406,8 @@ export interface BossOrbitQuery {
   farArms?: readonly number[] | undefined;
   /** P6-033: a camera in this box costs `BOSS_CAM.avoidCost`. */
   avoid?: { x0: number; x1: number; z0: number; z1: number } | undefined;
+  /** P6-061: true when the orbit's swing from where it is to this yaw would run the camera into something solid (costs `BOSS_CAM.swingBlockCost`). */
+  swingBlocked?: ((yaw: number) => boolean) | undefined;
 }
 
 /**
@@ -393,6 +424,7 @@ export function solveBossOrbit(q: BossOrbitQuery): BossPlan {
   for (const y of q.extraYaws ?? []) yaws.push(wrap(y));
   for (let i = 0; i < BOSS_CAM.yawSteps; i++) yaws.push(wrap(q.yaw + (i * Math.PI * 2) / BOSS_CAM.yawSteps));
   const clearCache = new Map<string, number>();
+  const swingCache = new Map<string, boolean>();
   const farArms = q.farArms ?? BOSS_CAM.farArms;
   const farMax = Math.max(BOSS_CAM.maxArm, ...farArms);
   const judge = (lean: { x: number; z: number; cost: number }, yaw: number, elev: number, arm: number): BossPlan => {
@@ -416,6 +448,15 @@ export function solveBossOrbit(q: BossOrbitQuery): BossPlan {
     if (len < arm - 0.05) cost += 1 + 2 * (arm - len);
     if (q.swim !== undefined && q.swim !== null && cam.y < q.swim + BOSS_CAM.overWater) cost += 5 * (q.swim + BOSS_CAM.overWater - cam.y);
     if (q.avoid && cam.x > q.avoid.x0 && cam.x < q.avoid.x1 && cam.z > q.avoid.z0 && cam.z < q.avoid.z1) cost += BOSS_CAM.avoidCost;
+    if (q.swingBlocked) {
+      const k = yaw.toFixed(4);
+      let blocked = swingCache.get(k);
+      if (blocked === undefined) {
+        blocked = q.swingBlocked(yaw);
+        swingCache.set(k, blocked);
+      }
+      if (blocked) cost += BOSS_CAM.swingBlockCost;
+    }
     const loss = cost;
     cost += BOSS_CAM.turnCost * Math.abs(wrap(yaw - q.yaw)) + BOSS_CAM.armCost * (Math.min(arm, BOSS_CAM.maxArm) - minArm) + BOSS_CAM.farCost * Math.max(0, arm - BOSS_CAM.maxArm) + BOSS_CAM.elevCost * Math.abs(elev - BOSS_CAM.elevBest) + lean.cost;
     return { yaw, elev, arm, sx: lean.x, sz: lean.z, cost, loss };

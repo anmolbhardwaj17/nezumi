@@ -577,16 +577,23 @@ export class CameraRig {
   private bossSnap = { steps: 0, yaw: 0, pitch: 0, cam: 0, ndc: 0, why: '' };
   /** P5-098 diagnosis: the rig's state behind the last step (arm, lift, ledge drop, view turn, pivot), kept for the worst step. */
   private bossSnapState: number[] = [];
+  /** P6-061: the last 8 boss steps (camera, arm, clear, desired, through, held, move cap and swing holds, lift, orbit, pivot y), quoted in the snap record's `why`. */
+  private bossTrail: number[][] = [];
+  private bossTrailAt = 0;
+  private trailClear = 0;
+  private trailDesired = 0;
   /** P5-098 attempt 2: scratch for the boss move cap, and the steps it held the camera back (probe). */
   private readonly bossMv = new THREE.Vector3();
   private bossHeld = 0;
+  /** P6-061: steps the boss orbit's swing stopped short of a solid (probe `bossInfo.swingHeld`). */
+  private bossSwingHeld = 0;
   private sqS = 0;
   /** P5-029 probe: the boss framing's weight, its plan and the last view turn. */
-  get bossInfo(): { on: number; plan: BossPlan | null; turn: [number, number]; last: { out: number[]; hud: number[]; ids: string[] } | null; cam: number[]; view: number[]; arm: number; lift: number; wide: number; sq: number; drop: number; held: number } {
+  get bossInfo(): { on: number; plan: BossPlan | null; turn: [number, number]; last: { out: number[]; hud: number[]; ids: string[] } | null; cam: number[]; view: number[]; arm: number; lift: number; wide: number; sq: number; drop: number; held: number; swingHeld: number } {
     const r = (v: number): number => Math.round(v * 1000) / 1000;
     const p = this.bossPlan;
     const e = new THREE.Euler().setFromQuaternion(this.state.quaternion, 'YXZ');
-    return { on: r(this.bossS), plan: p ? { yaw: r(p.yaw), elev: r(p.elev), arm: r(p.arm), sx: r(p.sx), sz: r(p.sz), cost: r(p.cost), loss: r(p.loss) } : null, turn: [r(this.bossDy), r(this.bossDp)], last: this.bossLast, cam: [this.state.position.x, this.state.position.y, this.state.position.z].map(r), view: [r(e.y), r(e.x)], arm: r(this.length), lift: r(this.lift), wide: r(this.bossWide), sq: r(this.sqS), drop: r(this.dropS), held: this.bossHeld };
+    return { on: r(this.bossS), plan: p ? { yaw: r(p.yaw), elev: r(p.elev), arm: r(p.arm), sx: r(p.sx), sz: r(p.sz), cost: r(p.cost), loss: r(p.loss) } : null, turn: [r(this.bossDy), r(this.bossDp)], last: this.bossLast, cam: [this.state.position.x, this.state.position.y, this.state.position.z].map(r), view: [r(e.y), r(e.x)], arm: r(this.length), lift: r(this.lift), wide: r(this.bossWide), sq: r(this.sqS), drop: r(this.dropS), held: this.bossHeld, swingHeld: this.bossSwingHeld };
   }
   /** Hard landing shake (P2-058): strength (0 to 1) and its age (s); a small rotation jitter, never a move into a wall. */
   private shakeK = 0;
@@ -1492,6 +1499,22 @@ export class CameraRig {
     return false;
   }
 
+  /**
+   * P6-061: the orbit's swing from its yaw to `to` (the way the boss swing takes, the long way round an `avoid` box) runs the
+   * camera into something solid at its arm and elevation now (sampled `BOSS_CAM.swingStep` rad apart, from last step's pivot).
+   */
+  private bossSwingBlocked(to: number, avoid: { x0: number; x1: number; z0: number; z1: number } | undefined, feet: { x: number; z: number }): boolean {
+    if (!this.probe.sphereTouchesWorld) return false;
+    let d = wrapAngle(to - this.yaw);
+    if (avoid && Math.abs(d) > 0.1 && this.swingCrosses(avoid, feet, d)) d -= Math.sign(d) * Math.PI * 2;
+    const n = Math.ceil(Math.abs(d) / BOSS_CAM.swingStep);
+    if (n === 0) return false;
+    const elev = Math.min(CAMERA.maxElevation, Math.max(CAMERA.pitch.min, this.sPitch + this.lift));
+    const arm = Math.max(CAMERA.minArm, this.length);
+    for (let i = 1; i <= n; i++) if (!this.freeAt(this.yaw + (d * i) / n, elev, arm, CAMERA.probeRadius)) return true;
+    return false;
+  }
+
   /** Distance to the nearest hit sweeping the arm at `pitch`, or `maxDist` when clear. */
   private clearLength(yaw: number, pitch: number, maxDist: number, radius: number): number {
     armDirection(yaw, pitch, this.dir);
@@ -1596,7 +1619,20 @@ export class CameraRig {
       this.yaw = wrapAngle(this.yaw + Math.sign(diff) * d);
     }
     this.lookYaw = 0;
-    this.sYaw += wrapAngle(this.yaw - this.sYaw) * (1 - Math.exp(-step / CAMERA.tau.orbit));
+    {
+      const was = this.sYaw;
+      this.sYaw += wrapAngle(this.yaw - this.sYaw) * (1 - Math.exp(-step / CAMERA.tau.orbit));
+      // P6-061: in a boss fight the orbit's swing stops short of a solid (the camera at its arm would be inside the tank): the
+      // arm would cut in at once there. The plan's swing cost (`bossSwingBlocked`) then picks a way the camera can go.
+      if (BOSS_CAM.holdThrough && this.bossS > 0.5 && !this.fresh && !bossCamDebug.raw && this.sinceLook > BOSS_CAM.afterLook && this.probe.sphereTouchesWorld) {
+        const elev = Math.min(CAMERA.maxElevation, Math.max(CAMERA.pitch.min, this.sPitch + this.lift));
+        if (!this.freeAt(this.sYaw, elev, this.length, CAMERA.probeRadius) && this.freeAt(was, elev, this.length, CAMERA.probeRadius)) {
+          this.sYaw = was;
+          this.yaw = was;
+          this.bossSwingHeld++;
+        }
+      }
+    }
     if (input.avoid && hide > 0.3 && tight < 0.5 && !peeking) {
       // Arm direction (pivot to camera) is (-sin yaw, -cos yaw): keep it within a limited angle of "away from the human".
       const ax = input.feet.x - input.avoid.x;
@@ -1681,6 +1717,7 @@ export class CameraRig {
           extraYaws,
           farArms: bossIn.farArms,
           avoid: bossIn.avoid,
+          swingBlocked: bossCamDebug.raw ? undefined : (y) => this.bossSwingBlocked(y, bossIn.avoid, input.feet),
         });
       }
       // P6-033: a cut on purpose (the letter's creak): the plan at once, like a pole's cut (`fresh`). The check's no snap record starts again here.
@@ -1749,6 +1786,14 @@ export class CameraRig {
       if (this.bossS > 0.02 && !this.fresh && !this.peekCut && !bossCamDebug.raw) {
         const cap = BOSS_CAM.elevRate * step;
         this.sPitch = was + Math.max(-cap, Math.min(cap, this.sPitch - was));
+        // P6-061: and stops short of a solid as the swing does (rising under the gallery's deck the arm cut 1.49 to 1.0 m in a step).
+        if (BOSS_CAM.holdThrough && this.sinceLook > BOSS_CAM.afterLook && this.probe.sphereTouchesWorld) {
+          const e = (p: number): number => Math.min(CAMERA.maxElevation, Math.max(CAMERA.pitch.min, p + this.lift));
+          if (!this.freeAt(this.sYaw, e(this.sPitch), this.length, CAMERA.probeRadius) && this.freeAt(this.sYaw, e(was), this.length, CAMERA.probeRadius)) {
+            this.sPitch = was;
+            this.bossSwingHeld++;
+          }
+        }
       }
     }
 
@@ -1869,6 +1914,9 @@ export class CameraRig {
             const kIn = approach(this.leanCutK, k, step, BOSS_CAM.leanIn);
             this.pivot.set(lx + fx * kIn, py, lz + fz * kIn);
             if (!this.probe.sphereTouchesWorld(this.pivot, CAMERA.pivotFree)) k = kIn;
+            // P6-061: and eases in through a thing that cut it too (the tank's leg between Haru and Shiro: a 0.25 m pop; the
+            // falling letter): the arm holds past whatever then sits on its line (`holdThrough`), so a pivot in it no longer collapses the arm.
+            else if (BOSS_CAM.holdThrough && !bossCamDebug.raw) k = kIn;
           }
         }
         this.leanCutK = k;
@@ -2280,7 +2328,8 @@ export class CameraRig {
     const calm = this.dropS > 0.01 && !!m && m.supported && !this.shot;
     const liftCap = CAMERA.drop.liftRate * step;
     // P6-033: a fight may cap the lift's rate (`liftRate`): under the gallery's edge on the ladder it pitched the view 0.13 rad in a step.
-    const bossLift = bossIn?.liftRate !== undefined && !this.fresh ? bossIn.liftRate * step : null;
+    // P6-061: and never faster than the boss camera's move cap at this arm (a far arm's 3 rad/s lift moved the camera 0.25 m a step).
+    const bossLift = bossIn?.liftRate !== undefined && !this.fresh ? Math.min(bossIn.liftRate, bossCamDebug.raw ? Infinity : BOSS_CAM.moveRate / Math.max(1, this.length)) * step : null;
     this.lift = calm ? this.lift + Math.min(liftCap, Math.max(-liftCap, lift1 - this.lift)) : bossLift !== null ? this.lift + Math.min(bossLift, Math.max(-bossLift, lift1 - this.lift)) : lift1;
 
     let elevation = Math.min(CAMERA.maxElevation, Math.max(CAMERA.pitch.min, this.sPitch + this.lift));
@@ -2320,10 +2369,15 @@ export class CameraRig {
     // enters a slot snapped 0.66 to 0.23 m; the held camera is dithered and kept on its side of every wall as in the open.
     this.armHeld = false;
     if (!through && capArm && clear < this.length - 1e-3) {
-      const thin = this.length > clear + 0.05 && this.freeAt(this.sYaw, elevation, clear + 2 * radius + CAMERA.thinOccluder, radius);
+      // P6-061: in a boss fight anything counts as thin while the camera's own spot stays free (the hold below checks it).
+      const bossHold = BOSS_CAM.holdThrough && this.bossS > 0.5 && !bossCamDebug.raw;
+      const thin = this.length > clear + 0.05 && (bossHold || this.freeAt(this.sYaw, elevation, clear + 2 * radius + CAMERA.thinOccluder, radius));
       const hold = Math.min(this.length, desired);
       const capped = Math.max(clear, this.length - CAMERA.armRate.in * step);
       const cands = thin ? [hold, capped] : [capped];
+      // P6-061: in a boss fight a shorter wanted arm that would put the camera in the thing it is held past keeps the arm it has.
+      const stay = this.length;
+      if (bossHold && hold < stay - 1e-4) cands.push(stay);
       // P2-157: beyond the thing where a through spot is wanted (tunnel framing, no room in front): toward that spot (the
       // wanted arm, else the minimum) at the capped rate, not on in toward the rat.
       if (throughWanted && clear < minWant - 1e-3) {
@@ -2340,7 +2394,7 @@ export class CameraRig {
           if (this.freeAt(this.sYaw, elevation, L, r) && this.moveFree(elevation, L, r)) {
             this.length = L;
             through = L > clear + 1e-4;
-            this.armHeld = through && !(thin && L === hold);
+            this.armHeld = through && !(thin && (L === hold || (bossHold && L === stay)));
             if (r !== radius) radius = r;
             break;
           }
@@ -2350,10 +2404,17 @@ export class CameraRig {
       if (!through && this.length > clear) {
         // No free spot on the way in: a small lift at the same arm first (riding over an edge the camera trails into).
         let bumped = false;
+        // P6-061: in a boss fight a small move only (`BOSS_CAM.slideMax` m from last step's camera): 0.06 rad at the letter's 5 m arm moved it 0.3 m.
+        const bossSlide = BOSS_CAM.holdThrough && this.bossS > 0.5 && !bossCamDebug.raw;
+        const near = (e: number): boolean => {
+          if (!bossSlide) return true;
+          armDirection(this.sYaw, e, this.dir);
+          return Math.hypot(this.pivot.x + this.dir.x * this.length - this.prev.position.x, this.pivot.y + this.dir.y * this.length - this.prev.position.y, this.pivot.z + this.dir.z * this.length - this.prev.position.z) <= BOSS_CAM.slideMax;
+        };
         for (const d of tube ? [] : CAMERA.armRate.bump) {
           const e = elevation + d;
           if (e > CAMERA.armRate.bumpMax) break;
-          if (this.freeAt(this.sYaw, e, this.length, radius) && this.moveFree(e, this.length, radius)) {
+          if (near(e) && this.freeAt(this.sYaw, e, this.length, radius) && this.moveFree(e, this.length, radius)) {
             this.lift += d;
             elevation = e;
             through = this.clearLength(this.sYaw, e, this.length, radius) < this.length - 1e-3;
@@ -2361,6 +2422,45 @@ export class CameraRig {
             this.liftKeep = CAMERA.armRate.keep;
             bumped = true;
             break;
+          }
+        }
+        // P6-061: in a boss fight a camera the pivot's move pushed into a post (the tank's leg) first slides round it: the
+        // nearest small turn of the orbit (or a dip) at the same arm whose spot and move are free, never the cut in to the near side.
+        if (!bumped && bossSlide && !tube) {
+          const y0 = this.sYaw;
+          for (const [dy, de] of BOSS_CAM.slide) {
+            const e = elevation + de;
+            this.sYaw = y0 + dy;
+            if (e >= CAMERA.pitch.min && near(e) && this.freeAt(this.sYaw, e, this.length, radius) && this.moveFree(e, this.length, radius)) {
+              this.yaw = wrapAngle(this.yaw + dy);
+              this.sPitch += de;
+              elevation = e;
+              through = this.clearLength(this.sYaw, e, this.length, radius) < this.length - 1e-3;
+              this.armHeld = through;
+              this.bossSwingHeld++;
+              bumped = true;
+              break;
+            }
+            this.sYaw = y0;
+          }
+        }
+        // P6-061: else the camera stays where it was last step when that spot is still free and the arm there is no longer
+        // than the one it had (the pivot moved a little; the orbit takes it on from there next step).
+        if (!bumped && bossSlide && !tube && this.probe.sphereTouchesWorld && !this.probe.sphereTouchesWorld(this.prev.position, radius)) {
+          const v = this.bossMv.copy(this.prev.position).sub(this.pivot);
+          const L = v.length();
+          if (L >= CAMERA.minArm && L <= Math.max(this.length, desired) + 0.05) {
+            const e = Math.asin(Math.max(-1, Math.min(1, v.y / L)));
+            const y = Math.atan2(-v.x, -v.z);
+            this.yaw = wrapAngle(this.yaw + wrapAngle(y - this.sYaw));
+            this.sYaw = y;
+            this.sPitch += e - elevation;
+            elevation = e;
+            this.length = L;
+            through = this.clearLength(this.sYaw, e, L, radius) < L - 1e-3;
+            this.armHeld = false;
+            this.bossSwingHeld++;
+            bumped = true;
           }
         }
         if (!bumped && !(throughWanted && clear < minWant - 1e-3 && snapThrough())) {
@@ -2775,6 +2875,8 @@ export class CameraRig {
     s.through = through;
     s.tunnel = sq;
     // P5-098: the boss framing's no snap record (a settle starts it again).
+    this.trailClear = clear;
+    this.trailDesired = desired;
     if (this.bossS > 0.02 && !this.fresh && !this.peekCut) this.recordBossSnap(s.position, s.quaternion, s.fov, input.feet);
     else this.bossSnapPrev = null;
     // P4-055: a peek cut is a cut (no blend from the last step's frame).
@@ -2804,13 +2906,44 @@ export class CameraRig {
     if ((mv > 0.08 || Math.abs(dp) > 0.05) && (mv > S.cam || Math.abs(dp) > S.pitch)) {
       const r = (v: number): number => Math.round(v * 1000) / 1000;
       const f = (a: number[]): string => `arm ${r(a[0] ?? 0)} lift ${r(a[1] ?? 0)} drop ${r(a[2] ?? 0)} turn ${r(a[3] ?? 0)},${r(a[4] ?? 0)} pivot ${a.slice(5, 8).map(r).join(',')} feet y ${r(a[8] ?? 0)} wide ${r(a[9] ?? 0)} orbit ${r(a[10] ?? 0)},${r(a[11] ?? 0)}`;
-      S.why = `${r(mv)} m ${r(dp)} rad: ${f(this.bossSnapState)} -> ${f(st)}`;
+      S.why = `${r(mv)} m ${r(dp)} rad: ${f(this.bossSnapState)} -> ${f(st)}; trail ${this.trailText()}`;
     }
+    // P6-061: the trail (numbers only; formatted when a step sets `why`).
+    const tr = this.bossTrail[this.bossTrailAt % 8] ?? (this.bossTrail[this.bossTrailAt % 8] = new Array<number>(17).fill(0));
+    tr[0] = cur.x;
+    tr[1] = cur.y;
+    tr[2] = cur.z;
+    tr[3] = this.length;
+    tr[4] = this.trailClear;
+    tr[5] = this.trailDesired;
+    tr[6] = this.state.through ? 1 : 0;
+    tr[7] = this.armHeld ? 1 : 0;
+    tr[8] = this.bossHeld;
+    tr[9] = this.bossSwingHeld;
+    tr[10] = this.lift;
+    tr[11] = this.sYaw;
+    tr[12] = this.sPitch;
+    tr[13] = this.pivot.y;
+    tr[14] = 1;
+    tr[15] = feet.x;
+    tr[16] = feet.z;
+    this.bossTrailAt++;
     this.bossSnapState = st;
     S.yaw = Math.max(S.yaw, Math.abs(wrapAngle(cur.yaw - p.yaw)));
     S.pitch = Math.max(S.pitch, Math.abs(dp));
     S.cam = Math.max(S.cam, mv);
     if (b) S.ndc = Math.max(S.ndc, Math.hypot(cur.nx - p.nx, cur.ny - p.ny));
+  }
+
+  private trailText(): string {
+    const r = (v: number): number => Math.round(v * 1000) / 1000;
+    const out: string[] = [];
+    for (let i = 0; i < 8; i++) {
+      const t = this.bossTrail[(this.bossTrailAt + i) % 8];
+      if (!t || t[14] !== 1) continue;
+      out.push(`cam ${r(t[0] ?? 0)},${r(t[1] ?? 0)},${r(t[2] ?? 0)} arm ${r(t[3] ?? 0)} clear ${r(t[4] ?? 0)} want ${r(t[5] ?? 0)} thr ${t[6]} held ${t[7]} mv ${t[8]} sw ${t[9]} lift ${r(t[10] ?? 0)} orbit ${r(t[11] ?? 0)},${r(t[12] ?? 0)} piv ${r(t[13] ?? 0)} feet ${r(t[15] ?? 0)},${r(t[16] ?? 0)}`);
+    }
+    return out.join(' / ');
   }
 
   /** P5-098 probe: the no snap record's maxima since the last take (per sim step), then a fresh record. */

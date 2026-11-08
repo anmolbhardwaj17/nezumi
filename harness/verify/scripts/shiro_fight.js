@@ -564,7 +564,11 @@ const QS = new URLSearchParams(location.search);
 const CAM_OFF = QS.get('shiroCamOff') === '1';
 const CAM_CROP = QS.get('shiroCamCrop') === '1';
 const CAM_PHASES = (QS.get('shiroCamPhases') || '1,2,3').split(',').map(Number);
+// P6-061: another brain seed (another path for Haru and Shiro), so the camera is judged on more than one driver path.
+const CAM_SEED = QS.get('shiroCamSeed') ? Number(QS.get('shiroCamSeed')) : null;
 const CAM = { sample: 0.25, still: 2.5, stills: 24, tellStills: 6, range: 6, snap: { yaw: 0.15, pitch: 0.12, ndc: 0.25, cam: 0.25 } };
+// P6-061 diagnosis only: NEZUMI_QUERY=shiroCamSnapCam=<m> fails (and so quotes the rig's trail for) any camera move over <m> a step, tighter than the limit.
+if (QS.get('shiroCamSnapCam')) CAM.snap.cam = Math.min(CAM.snap.cam, Number(QS.get('shiroCamSnapCam')));
 const pc = (ok, n) => (n ? Math.round((ok / n) * 10000) / 100 : 100);
 const TRACKER = { x0: -0.975, y0: 0.411, x1: -0.297, y1: 0.956 };
 const SUBTITLE = { x0: -0.61, y0: -0.97, x1: 0.61, y1: -0.7 };
@@ -796,7 +800,7 @@ async function caseCam() {
   };
 
   const fightStart = async (n) => {
-    const t0 = await startAt(n, F.seed ?? 1);
+    const t0 = await startAt(n, F.seed ?? CAM_SEED ?? 1);
     D.region('shiroBoss', { op: 'tetsu', at: [12.3, 0, 14.95], yaw: Math.PI });
     D.region('bossCam', { tracker: true, subtitle: true });
     if (CAM_OFF) D.region('bossCam', { off: true });
