@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { EventBus, type GameEvents, type Vec3Tuple } from '../../core/events';
 import { initRapier } from '../../physics/rapier';
@@ -341,6 +341,12 @@ describe('ActorSpawn kind shiro_boss', () => {
 
 describe('P6-060 his body is solid to Haru', () => {
   const skin = SHIRO_BOSS.solid.r + SHIRO_BOSS.solid.haruR;
+  it('has no collider: a moving kinematic body would carry the rat past the rim', () => {
+    const e = makeEnv(null);
+    const made = vi.spyOn(e.env.physics, 'createKinematicCylinder');
+    new ShiroBossActor({ at: [0, 0, 0], yaw: 0, fight: true }, e.env);
+    expect(made).not.toHaveBeenCalled();
+  });
   it('a rat at his flank goes out to the skin; one clear of him is left alone', () => {
     const p = bodyPushOut([0, 0, 0], 0, [0.05, 0, 0.05], null, SHIRO_BOSS.solid);
     expect(p).not.toBeNull();

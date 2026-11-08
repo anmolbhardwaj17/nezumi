@@ -2565,29 +2565,48 @@ export class RegionRuntime {
   private bossPushOut(): void {
     const b = this.boss?.solidBody();
     const p = this.player;
-    const physics = this.physics;
-    if (!b || !p || !physics) return;
+    if (!b || !p || !this.physics) return;
     const s = p.snapshot();
     if (s.knockedOut || s.hidden || (s.mode !== 'ground' && s.mode !== 'swim')) return;
     const f = p.controller.feetPosition();
     const push = bodyPushOut(b.feet, b.yaw, [f[0], f[1], f[2]], s.yaw ?? null, b.solid);
     if (!push) return;
-    const d = Math.hypot(push[0], push[1]);
-    const dir = { x: push[0] / d, y: 0, z: push[1] / d };
-    const hit = physics.raycastWorld({ x: f[0], y: f[1] + 0.04, z: f[2] }, dir, d + 0.04, false);
-    let step = hit ? Math.max(0, hit.toi - 0.04) : d;
-    // P6-060: on a roof the push stops at the rim, as the wind's edge guard does: a body may not shove him over it.
-    if (b.edges) step = this.floorFor(f, dir, step);
-    if (step > 1e-5) p.controller.setFeet(f[0] + dir.x * step, f[1], f[2] + dir.z * step);
+    if (b.edges) {
+      // P6-060: on a roof the rim and the walls win: each floor axis of the push goes as far as it may, so the part along a rim or a wall still moves him.
+      if (this.pushRoom(f, push[0], push[1]) >= Math.hypot(push[0], push[1]) - 1e-6) p.controller.setFeet(f[0] + push[0], f[1], f[2] + push[1]);
+      else {
+        const x = Math.sign(push[0]) * this.pushRoom(f, push[0], 0);
+        const z = Math.sign(push[1]) * this.pushRoom([f[0] + x, f[1], f[2]], 0, push[1]);
+        if (Math.abs(x) + Math.abs(z) > 1e-5) p.controller.setFeet(f[0] + x, f[1], f[2] + z);
+      }
+    } else {
+      const step = this.wallRoom(f, push[0], push[1]);
+      if (step > 1e-5) {
+        const d = Math.hypot(push[0], push[1]);
+        p.controller.setFeet(f[0] + (push[0] / d) * step, f[1], f[2] + (push[1] / d) * step);
+      }
+    }
     this.bossPushes++;
   }
 
-  /** P6-060: how much of `step` m along `dir` from `f` keeps floor under the rat's front (the wind's edge guard, `gustPush`). */
-  private floorFor(f: Vec3Tuple, dir: { x: number; z: number }, step: number): number {
+  /** P5-095: how far (m) the rat at `f` may go along (dx, dz), its length the most, before a wall. */
+  private wallRoom(f: Vec3Tuple, dx: number, dz: number): number {
+    const d = Math.hypot(dx, dz);
+    if (d < 1e-6) return 0;
+    const hit = this.physics?.raycastWorld({ x: f[0], y: f[1] + 0.04, z: f[2] }, { x: dx / d, y: 0, z: dz / d }, d + 0.04, false);
+    return hit ? Math.max(0, hit.toi - 0.04) : d;
+  }
+
+  /** P6-060: `wallRoom` that also keeps floor under the rat's front, as the wind's edge guard does (`gustPush`). A wall ahead reads as floor here: `wallRoom` has it. */
+  private pushRoom(f: Vec3Tuple, dx: number, dz: number): number {
+    const room = this.wallRoom(f, dx, dz);
+    const d = Math.hypot(dx, dz);
+    if (room < 1e-6) return 0;
     const ahead = GUST.edgeAhead + RAT_BODY.radius;
     for (let k = 4; k > 0; k--) {
-      const at = (step * k) / 4 + ahead;
-      if (this.physics?.raycastWorld({ x: f[0] + dir.x * at, y: f[1] + 0.03, z: f[2] + dir.z * at }, { x: 0, y: -1, z: 0 }, 0.03 + GUST.edgeDrop, false)) return (step * k) / 4;
+      const step = (room * k) / 4;
+      const at = (step + ahead) / d;
+      if (this.physics?.raycastWorld({ x: f[0] + dx * at, y: f[1] + 0.03, z: f[2] + dz * at }, { x: 0, y: -1, z: 0 }, 0.03 + GUST.edgeDrop, false)) return step;
     }
     return 0;
   }

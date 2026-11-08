@@ -1,6 +1,7 @@
 // P6-060 Shiro's body is solid to Haru (he has no collider), on the roof of the fight. Haru walks into him on real input from four sides, and at a gallop:
 // his feet never come inside the body capsule (`SHIRO_BOSS.solid`). Then Shiro walks at a rat with his back to a drop and to a wall: the push stops at the rim and at the wall.
 // Also: the pin still lands on Haru with the push on, and the fight strip fits the fight (no combo text; phase 1's bite row, phase 2's gnaw hint).
+// The gap's two ends and a plain point of it: Shiro walks or runs at a still rat, who stays on the roof.
 // FAILS a rat inside the body, no push, a rat off the roof or in the parapet, or a strip row that does not fit. Shots shiro_push_*, shiro_strip_p1, shiro_strip_p2.
 const D = window.__nezumi.debug;
 const S = window.__sim;
@@ -106,6 +107,69 @@ G({ op: 'move', act: 'walk', to: [19.75, 0, 1.65] });
   note(`the rim: Haru from x 19.9, most ${r3(maxX)}, at ${JSON.stringify(p.map(r3))} (${D.state().player.mode}), Shiro ${JSON.stringify(G({}).pos)}, ${pushes() - p0} pushes, ${JSON.stringify(fell())}`);
   if (pushes() - p0 < 1) return fail('at the rim he never met Haru');
   if (maxX > 20.0 || p[1] < -0.05 || D.state().player.mode !== 'ground' || fell().length) return fail(`pushed off the roof: ${JSON.stringify(p)}`);
+}
+
+// The gap's ends, where the lip meets the parapet stub (z 0.8 and z 3.6), and a plain point of it. Shiro walks or runs at a still rat, head on and on a slant.
+// With no input Haru stays on the roof: x at most 20, y at least -0.05, no knock out. This failed before his walker's cylinder came out: Rapier's character
+// controller rides a moving kinematic body, so the cylinder carried him past the rim with the push at 0 (9.6 m fall at both ends, 1 to 3 cm past x 20 elsewhere).
+{
+  const missed = [];
+  for (const [name, z, ang, act] of [
+    ['south_end', 0.9, 0, 'walk'],
+    ['south_end_slant_s', 0.9, -30, 'walk'],
+    ['south_end_slant_n', 0.9, 30, 'walk'],
+    ['south_end_run', 0.9, 0, 'run'],
+    ['north_end', 3.5, 0, 'walk'],
+    ['north_end_slant_s', 3.5, -30, 'walk'],
+    ['north_end_slant_n', 3.5, 30, 'walk'],
+    ['north_end_run', 3.5, 0, 'run'],
+    ['middle', 2.2, 0, 'walk'],
+    ['middle_slant', 2.2, -30, 'walk'],
+  ]) {
+    calm();
+    const a = (ang * Math.PI) / 180;
+    const haru = [19.85, 0, z];
+    const dist = act === 'run' ? 2.0 : 1.2;
+    const from = [haru[0] - dist * Math.cos(a), 0, haru[2] + dist * Math.sin(a)];
+    const to = [haru[0] - 0.02, 0, haru[2]];
+    const yaw = Math.atan2(to[0] - from[0], to[2] - from[2]);
+    await standShiro(from, yaw);
+    await placeHaru(haru, yaw);
+    const t0 = now();
+    const p0 = pushes();
+    G({ op: 'thaw' });
+    G({ op: 'move', act, to });
+    let maxX = 0;
+    let minY = 9;
+    while (now() - t0 < 2.4) {
+      await S.frames(1);
+      const p = feet();
+      maxX = Math.max(maxX, p[0]);
+      minY = Math.min(minY, p[1]);
+    }
+    const out = D.events().filter((e) => e.t > t0 && (e.type === 'player:blown_off' || e.type === 'player:knockout')).map((e) => e.type);
+    const p = feet();
+    const bad = maxX > 20 || minY < -0.05 || out.length > 0 || D.state().player.mode !== 'ground';
+    note(`${name}: Haru from [19.85, 0, ${z}], most x ${r3(maxX)}, least y ${r3(minY)}, at ${JSON.stringify(p.map(r3))} (${D.state().player.mode}), Shiro ${JSON.stringify(G({}).pos.map(r3))}, ${pushes() - p0} pushes, ${JSON.stringify(out)}${bad ? ' FAILED' : ''}`);
+    if (pushes() - p0 < 1) missed.push(`${name}: he never met Haru`);
+    if (bad) missed.push(`${name}: x ${r3(maxX)}, y ${r3(minY)}, ${JSON.stringify(out)}`);
+    if (name === 'south_end') await S.shot('shiro_push_gap_end');
+    if (minY < -0.05) await S.waitSim(4); // Back from the knock out before the next case.
+    else if (name === 'south_end' || name === 'north_end') {
+      // The rim and the stub beat the body, so he ends up in the notch between them and Shiro: the player can still walk him out, west along the stub.
+      const x0 = feet()[0];
+      const t1 = now();
+      while (now() - t1 < 1.2) {
+        D.input('move', stickFor(-1, 0, W));
+        await S.frames(1);
+      }
+      D.input('move', [0, 0]);
+      const walked = x0 - feet()[0];
+      note(`${name}: walked out ${r3(walked)} m west along the stub, to ${JSON.stringify(feet().map(r3))}`);
+      if (walked < 0.4) missed.push(`${name}: he could not walk out (${r3(walked)} m)`);
+    }
+  }
+  if (missed.length) return fail(`pushed off the gap: ${missed.join('; ')}`);
 }
 
 // A wall: Haru against the east parapet, Shiro walks at him: the push stops at the wall, he stays on the floor.

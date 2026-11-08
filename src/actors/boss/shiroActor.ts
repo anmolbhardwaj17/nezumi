@@ -146,7 +146,8 @@ export class ShiroBossActor {
     const g = this.ground(spec.at[0], spec.at[2], spec.at[1] + 0.2);
     const at: Vec3Tuple = [spec.at[0], g ? g.y : spec.at[1], spec.at[2]];
     this.floor = at[1];
-    this.walker = new CatWalker({ id: this.id, look: 'shiro', at, yaw: spec.yaw, wet: true, shadow: false, seed: 7 }, () => null, env.physics);
+    // P6-060: no cylinder on his walker: a moving kinematic body carries Haru's character controller along, with no rim or wall check (off the gap, a 9.6 m fall). His body is `SHIRO_BOSS.solid`, pushed out with the region's checks.
+    this.walker = new CatWalker({ id: this.id, look: 'shiro', at, yaw: spec.yaw, wet: true, shadow: false, seed: 7 }, () => null, null);
     this.G = gaitRig(this.walker.model.look.rig);
     this.walker.object.name = `boss_${this.id}`;
     this.walker.object.userData['speaker'] = 'shiro';
