@@ -213,24 +213,24 @@ export const STAND_BODY = {
 export const SHIRO_FACE: CatFaceRig = {
   earAt: [0.031, 0.044, 0.02],
   ear: { scale: 1.16, tilt: 0.28, yaw: 0.16, lean: -0.04, thick: 1.5 },
-  eyeAt: [0.0215, 0.009, 0.067],
-  eye: { out: 0.2, up: 0.04, slant: 0, r: [1.08, 1.12, 0.3] },
+  eyeAt: [0.0255, 0.009, 0.0645],
+  eye: { out: 0.3, up: 0.04, slant: 0, r: [1.08, 0.92, 0.3] },
 };
 /** The kitten's huge ears and big round eyes (portrait_kit_shiro). */
 export const KITTEN_FACE: CatFaceRig = {
   earAt: [0.029, 0.041, 0.02],
   ear: { scale: 1.3, tilt: 0.34, yaw: 0.15, lean: 0, thick: 1.4 },
-  eyeAt: [0.022, 0.003, 0.066],
+  eyeAt: [0.0245, 0.003, 0.0645],
   // P4-054 (attempt 2): a flat lens turned out with the face (the iris drawn toward the nose, `irisIn`), so the eyes sit
   // in the head instead of bulging out at the sides.
-  eye: { out: 0.26, up: 0.1, slant: 0, r: [1.02, 1.2, 0.32] },
+  eye: { out: 0.26, up: 0.1, slant: 0, r: [1.02, 1.06, 0.32] },
 };
 /** The market tom: ears set out to the sides, heavy lidded eyes (portrait_market_cat). */
 export const MARKET_FACE: CatFaceRig = {
   earAt: [0.033, 0.04, 0.018],
   ear: { scale: 1.1, tilt: 0.44, yaw: 0.26, lean: -0.06, thick: 1.6 },
-  eyeAt: [0.0215, 0.009, 0.068],
-  eye: { out: 0.2, up: 0.03, slant: 0, r: [1.14, 1.04, 0.3] },
+  eyeAt: [0.0245, 0.009, 0.066],
+  eye: { out: 0.28, up: 0.03, slant: 0, r: [1.14, 1.04, 0.3] },
 };
 
 /**
@@ -239,22 +239,22 @@ export const MARKET_FACE: CatFaceRig = {
  */
 export const SHIRO_TAIL_PATH: readonly CatV3[] = [
   [0, 0, 0],
-  [0.005, 0.016, 0.042],
-  [-0.007, 0.042, 0.072],
-  [0.006, 0.062, 0.088],
+  [0.013, 0.016, 0.034],
+  [0.007, 0.04, 0.058],
+  [0.032, 0.056, 0.07],
 ];
 /** P6-073: the kitten's small version of it. */
 export const KITTEN_TAIL_PATH: readonly CatV3[] = [
   [0, 0, 0],
-  [0.004, 0.012, 0.032],
-  [-0.006, 0.032, 0.054],
-  [0.005, 0.046, 0.064],
+  [0.011, 0.013, 0.031],
+  [0.006, 0.034, 0.053],
+  [0.027, 0.048, 0.064],
 ];
 
-export const SHIRO_RIG: StandRigParams = { leg: 0.9, body: 1.04, head: 1.22, tailLength: 0.085, tailLift: 0.55, bulk: 1.05, tailThick: 1.15, legThick: 1.05, face: SHIRO_FACE, neck: { skull: [0.002, 0.012], thick: 1.15 }, tailPath: SHIRO_TAIL_PATH };
+export const SHIRO_RIG: StandRigParams = { leg: 0.9, body: 1.04, head: 1.22, tailLength: 0.085, tailLift: 0.55, bulk: 1.05, tailThick: 1.15, legThick: 1.22, face: SHIRO_FACE, neck: { skull: [0.002, 0.012], thick: 1.12 }, tailPath: SHIRO_TAIL_PATH };
 export const KITTEN_RIG: StandRigParams = { leg: 0.74, body: 0.8, head: 1.5, tailLength: 0.07, tailLift: 0.75, face: KITTEN_FACE, depth: 0.9, neck: { skull: [0.004, 0.024], thick: 0.86 }, tailPath: KITTEN_TAIL_PATH };
 /** P4-054: the market cat, a heavy orange tom with a full tail carried low. */
-export const MARKET_RIG: StandRigParams = { leg: 0.86, body: 1.06, head: 1.26, tailLength: 0.24, tailLift: -0.6, bulk: 1.24, tailThick: 0.68, tailTaper: 0.62, legThick: 1.18, face: MARKET_FACE, neck: { skull: [0, 0.014], thick: 1.2 } };
+export const MARKET_RIG: StandRigParams = { leg: 0.86, body: 1.06, head: 1.26, tailLength: 0.24, tailLift: -0.6, bulk: 1.24, tailThick: 0.68, tailTaper: 0.62, legThick: 1.18, face: MARKET_FACE, neck: { skull: [0, 0.014], thick: 1.08 } };
 
 /** P6-073: `CAT_TAIL_BONES + 1` joints spread by arc length along a control path (offsets from `base` as (x, up, back)). */
 export function pathJoints(base: CatV3, path: readonly CatV3[]): CatV3[] {

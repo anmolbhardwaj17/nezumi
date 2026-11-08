@@ -50,6 +50,13 @@ function rigOf(look: CatAnatomyLook): Rig {
   const n = S.positions.length / 3;
   const part = new Uint8Array(n);
   for (let i = 0; i < n; i++) {
+    // P6-077: the coat's locks are not anatomy: skeleton and muscle rows measure the body under them (head_wedge counts the head's hair).
+    if (i >= S.lockStart) {
+      const u = S.tabby;
+      const head = (u[i * 5 + 3] as number) > Math.max(u[i * 5] as number, u[i * 5 + 1] as number, u[i * 5 + 2] as number);
+      part[i] = head ? CAT_PART.headFur : CAT_PART.fur;
+      continue;
+    }
     const eye = (S.eyeLocal[i * 3] as number) !== 0 || (S.eyeLocal[i * 3 + 1] as number) !== 0 || (S.eyeLocal[i * 3 + 2] as number) !== 0;
     if (eye) {
       part[i] = CAT_PART.eye;
@@ -401,7 +408,7 @@ export function catAnatomyReport(look: CatAnatomyLook): CatAnatomyReport {
   // Head and face: the cheeks (from the eyes down to the mouth) against the cranium (over the eyes).
   {
     const hh = headHeight(stand.mesh);
-    const cheek = headWidthIn(stand.mesh, stand.eyeY - hh * 0.35, stand.eyeY);
+    const cheek = headWidthIn(stand.mesh, stand.eyeY - hh * 0.35, stand.eyeY, true);
     const cran = headWidthIn(stand.mesh, stand.eyeY + hh * 0.08, stand.eyeY + hh * 0.4);
     values.head_wedge = r4(cheek / cran);
     detail.head = { height: r4(hh), cheek: r4(cheek), cranium: r4(cran) };

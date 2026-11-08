@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-08T14:30:59.056Z",
+  "updated": "2026-11-08T14:31:36.652Z",
   "phases": [
     {
       "id": "P0",
@@ -18068,7 +18068,8 @@
       "notes": [
         "From P6-063 verify: m30_cut_s4_shiro.png (Shiro face close-up in an M30 cutscene) is washed out, 15% near white with a pink rim; fix while reworking the head and eyes. Also refresh the cat_anatomy baseline (stalk_belly drifted a few mm).",
         "From P6-064 verify, same batch: head too small and narrow in side view, ears thin sticks (art: large wide head, deep cheek ruff). Neck thin and upright, meerkat-like (art: lower, forward, thick and ruffed): consider the low end of the neck range. Add fur volume at chest and shoulders so the cat reads soft, not dog-like. Kitten head and round eyes far from portrait_kit_shiro. Market collar a flat blue band. Move the pole out of the cat_match side camera, it sits behind the head on every sheet.",
-        "attempt 1 failed: Verifier FAIL on 7dd722ff: Shiro and market about 60% of the art, eyes ok. Kitten still a round pale blue eye with two catch lights and a pale rim, googly, about 30%. Shiro's head a dome, not a wedge. Probe aspect and tilt restate the painted almond parameters; kitten flush eye and iris rim tests were dropped."
+        "attempt 1 failed: Verifier FAIL on 7dd722ff: Shiro and market about 60% of the art, eyes ok. Kitten still a round pale blue eye with two catch lights and a pale rim, googly, about 30%. Shiro's head a dome, not a wedge. Probe aspect and tilt restate the painted almond parameters; kitten flush eye and iris rim tests were dropped.",
+        "Attempt 2 scope folded into P6-077 (real fur, Anmol 2026-11-08). Close this task together with P6-077."
       ],
       "created": "2026-11-08T07:24:48.838Z",
       "started": "2026-11-08T14:28:32.291Z"
@@ -18282,7 +18283,8 @@
       "status": "doing",
       "attempts": 2,
       "notes": [
-        "attempt 1 failed: Verifier FAIL on 7dd722ff (marginal): side and stride read as a tail, walk moves, tris and replay ok. Rear and rear three quarter views show no tail on Shiro or the kitten; keyart_m49_shiro_leaves shows a clear plume from behind."
+        "attempt 1 failed: Verifier FAIL on 7dd722ff (marginal): side and stride read as a tail, walk moves, tris and replay ok. Rear and rear three quarter views show no tail on Shiro or the kitten; keyart_m49_shiro_leaves shows a clear plume from behind.",
+        "Attempt 2 scope folded into P6-077 (real fur, Anmol 2026-11-08). Close this task together with P6-077."
       ],
       "created": "2026-11-08T10:15:27.149Z",
       "started": "2026-11-08T14:28:32.246Z"
@@ -18369,10 +18371,11 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-11-08T14:30:59.055Z"
+      "created": "2026-11-08T14:30:59.055Z",
+      "started": "2026-11-08T14:31:36.568Z"
     }
   ]
 }

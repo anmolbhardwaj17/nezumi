@@ -2573,3 +2573,7 @@ The crate to table hop fix stays: it removed fatal falls off the crate (3 in 96 
 ## 2026-11-08 Cat hair must be real hair
 - Decision: stop modelling the cat's hair by bulging the smooth body and cheeks. Clean skull and body underneath, with a real fur outline on top (the rat's fur locks, or shells or fins). Up to 4 draw calls per cat if fur needs its own pass.
 - Why: Anmol said the face looks weird and like a moustache instead of hair. The face sheet confirmed a bald egg with jowls; the art's look comes from a broken fur outline.
+
+## 2026-11-08 P6-077 Cat fur is real geometry locks
+Standing cats (Shiro, kitten, market cat) wear solid 9 triangle blades grown from body vertices (`src/actors/cat/catFur.ts`), inside the fur group of the one skinned mesh. Draw calls stay at 3, triangles at most 40k (body grid coarsened to pay for them: Shiro 1.4, kitten 1.34, market cat 1.22 cells). Hair is no longer modelled by SDF bulges: jowls and the SDF ruff fan are gone.
+Why this over shells or fins: shells multiply the body's triangles and give fuzz, not a broken outline; fins need alpha and sorting. Locks need no alpha, cast shadows, copy the root vertex's skin so they follow the bones, and cost about 0.2 ms GPU per cat on Medium, 0 CPU.

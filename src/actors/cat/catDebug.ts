@@ -18,6 +18,7 @@ import type { AmbushSpot, ShiroMemory, ShiroState } from './shiroBrain';
  *   catPlace {id?, at, yaw}                 put it there standing
  *   catStage {id?, at, yaw, to?, gait?, t}  frame sequence staging: from `at`, the order, `t` s of fixed steps, held
  *   catHold {id?, on}                       hold or release the pose
+ *   catFurOff {id?, on}                     P6-077: hide the coat's locks (the fur's frame cost)
  *   catEyeMask {id?, on}                    P6-065: draw the eye opening magenta and the catch light green (the cat_match pixel assert)
  *   catProbe {id?}                          the posed mesh (CPU skinned): each paw's lowest point over the surface under
  *                                           it, the lowest vertex of all, the bell's world centre
@@ -104,7 +105,11 @@ export function shiroDebug(cmd: string, a: Record<string, unknown>, cats: CatSys
   }
   if (cmd === 'catRemove') return typeof a['id'] === 'string' ? cats.removeWalker(a['id']) : false;
   const w = walker();
-  if (!w) return cmd === 'catGo' || cmd === 'catPlace' || cmd === 'catStage' || cmd === 'catHold' || cmd === 'catEyeMask' || cmd === 'catProbe' || cmd === 'catClip' || cmd === 'catHeld' ? null : undefined;
+  if (!w) return cmd === 'catGo' || cmd === 'catPlace' || cmd === 'catStage' || cmd === 'catHold' || cmd === 'catEyeMask' || cmd === 'catFurOff' || cmd === 'catProbe' || cmd === 'catClip' || cmd === 'catHeld' ? null : undefined;
+  if (cmd === 'catFurOff') {
+    w.model.setFurVisible(a['on'] !== true);
+    return true;
+  }
   if (cmd === 'catEyeMask') {
     w.model.setEyeMask(a['on'] === true);
     return true;

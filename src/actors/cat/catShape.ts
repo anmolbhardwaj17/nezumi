@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { ellipsoid, polygonize, roundCone, smax, smin, type Sdf, type V3 } from '../rat/sdf';
 import { CAT_BONE_NAMES, CAT_NECK, CAT_SPINE, CAT_TAIL_BONES, catBoneIndex, LOAF_RIG, rigBone, standDrop, type CatRigDef, type CatV3 } from './catRig';
 import { BoneTree, relaxStretch, smoothSkin, uniqueEdges, type Bend } from '../rat/skinning';
-import { catLook, type CatLook, type CatLookDef } from './catLook';
+import { catLook, type CatHeadShape, type CatLook, type CatLookDef } from './catLook';
+import { addCatFur, FUR_LOCK } from './catFur';
 
 /**
  * The alley cat's body (P2-023): the same signed distance field approach as the rat (`rat/sdf.ts`). A smooth union of
@@ -225,17 +226,17 @@ export function standPrims(rig: CatRigDef, fluff = 0, look?: CatLookDef): Prim[]
   const H = (v: V3): V3 => [hp[0] + (v[0] - LOAF_HEAD[0]) * hs, hp[1] + (v[1] - LOAF_HEAD[1]) * hs, hp[2] + (v[2] - LOAF_HEAD[2]) * hs];
   const head = (c: V3, r: V3, k: number, tone?: Prim['tone']): void =>
     void P.push({ f: ellipsoid(H(c), [r[0] * hs + fluff * 0.6, r[1] * hs + fluff * 0.6, r[2] * hs + fluff * 0.6]), k: k * hs, group: 'head', bone: 'head', ...(tone ? { tone } : {}) });
-  // P4-054: each cat's head from its art (`CatLookDef.head`): the cranium, cheeks set out and full, low jowls beside the
+  // P4-054: each cat's head from its art (`CatLookDef.head`): the cranium, the cheek bones, a brow ridge over the eyes, a
   // muzzle, a brow ridge over the eyes, a broader muzzle with round whisker pads, a small nose leather. Factor 1 and no
   // jowl or brow is the P4-008 head.
-  const F = look?.head ?? { skull: [1, 1, 1] as [number, number, number], cheek: 1, jowl: 0, brow: 0, muzzle: 1, nose: 1 };
+  const F: CatHeadShape = look?.head ?? { skull: [1, 1, 1], cheek: 1, brow: 0, muzzle: 1, nose: 1 };
   const mz = F.muzzle;
   // Muzzle parts scale about the muzzle's centre (it stays on the face).
   const MC: V3 = [0, 0.153, 0.236];
   const M = (v: V3): V3 => [MC[0] + (v[0] - MC[0]) * mz, MC[1] + (v[1] - MC[1]) * mz, MC[2] + (v[2] - MC[2]) * (0.5 + 0.5 * mz)];
   head([0, 0.177, 0.197], [0.054 * F.skull[0], 0.049 * F.skull[1], 0.05 * F.skull[2]], 0.03);
-  for (const s of [1, -1]) head([0.029 * s * (0.6 + 0.4 * F.cheek), 0.158 - 0.004 * (F.cheek - 1), 0.212], [0.036 * F.cheek, 0.031, 0.035], 0.025);
-  if (F.jowl > 0) for (const s of [1, -1]) head([0.03 * s * F.jowl, 0.152, 0.214], [0.026 * F.jowl, 0.02 * F.jowl, 0.024], 0.022);
+  // P6-077: a clean wedge: the cheek bones at eye level, narrowing to a small muzzle. The width low on the face is hair (`catFur.ts`), never a jowl.
+  for (const s of [1, -1]) head([0.029 * s * (0.6 + 0.4 * F.cheek), 0.164, 0.21], [0.036 * F.cheek, 0.027, 0.034], 0.025);
   if (F.brow > 0 && !F.browPair) head([0, 0.186, 0.226], [0.034 * F.brow, 0.013 * F.brow, 0.016], 0.016);
   // P6-065: a heavy brow ridge over each eye (inner end low, outer end up: the portraits' stern calm look).
   const eyeAt = rig.head.face.eyeAt;
@@ -246,42 +247,6 @@ export function standPrims(rig: CatRigDef, fluff = 0, look?: CatLookDef): Prim[]
   }
   // P6-065: the bridge of the nose (a wedge from the brow down to the muzzle, so the head is no ball in profile).
   if (F.bridge) P.push({ f: roundCone(H([0, 0.192, 0.232]), H([0, 0.1672, 0.2562]), 0.0108 * F.bridge * hs, 0.0082 * F.bridge * hs), k: 0.016 * hs, group: 'head', bone: 'head' });
-  // P4-054 (attempt 2): cheek and jaw tufts (the kitten's portrait): tapered fur points out and down from the cheeks, so
-  // the face narrows to the chin with a fur edge instead of reading as a plain ball. Root inside the cheek, tip outside.
-  // P6-065: the adults' full ruff is the same fan, longer and wider (`ruffFull`, `ruffReach`).
-  const ruff = F.ruff ?? 0;
-  if (ruff > 0) {
-    // A fan of short points round the cheek's outer and lower edge (angle down from straight out), each rooted half way
-    // into the cheek and reaching a little past its surface, swept back a little.
-    const cc: V3 = [0.029 * (0.6 + 0.4 * F.cheek), 0.158 - 0.004 * (F.cheek - 1), 0.212];
-    const cr: [number, number] = [0.036 * F.cheek, 0.031];
-    const reachK = F.ruffReach ?? 1;
-    const fan: ReadonlyArray<readonly [number, number, number]> = F.ruffFull
-      ? [
-          [-8, 0.0085, 0.014],
-          [12, 0.0105, 0.015],
-          [34, 0.0105, 0.015],
-          [58, 0.0085, 0.014],
-          [80, 0.006, 0.012],
-        ]
-      : [
-          [-14, 0.006, 0.012],
-          [16, 0.008, 0.013],
-          [44, 0.007, 0.012],
-          [70, 0.005, 0.011],
-        ];
-    for (const s of [1, -1]) {
-      for (const [deg, reach, r0] of fan) {
-        const a = (deg * Math.PI) / 180;
-        const dx = Math.cos(a);
-        const dy = -Math.sin(a);
-        const surf: V3 = [cc[0] + cr[0] * dx, cc[1] + cr[1] * dy, cc[2] - 0.004];
-        const root: V3 = [s * (cc[0] + cr[0] * dx * 0.55), cc[1] + cr[1] * dy * 0.55, cc[2] - 0.004];
-        const tip: V3 = [s * (surf[0] + dx * reach * ruff * reachK), surf[1] + dy * reach * ruff * reachK, surf[2] - 0.008 * ruff - 0.006 * (reachK - 1)];
-        P.push({ f: roundCone(H(root), H(tip), r0 * hs + fluff * 0.6, (F.ruffFull ? 0.0058 : 0.0042) * hs), k: (F.ruffFull ? 0.016 : 0.011) * hs, group: 'head', bone: 'head' });
-      }
-    }
-  }
   head(M([0, 0.153, 0.241]), [0.022 * mz, 0.017 * mz, 0.017 * mz], 0.012, 'muzzle');
   for (const s of [1, -1]) head(M([0.0115 * s, 0.1505, 0.2475]), [0.0135 * mz, 0.0115 * mz, 0.0115 * mz], 0.008, 'muzzle');
   head(M([0, 0.1375, 0.234]), [0.0145 * mz, 0.0095 * mz, 0.0135 * mz], 0.01, 'chin');
@@ -340,8 +305,7 @@ export function standPrims(rig: CatRigDef, fluff = 0, look?: CatLookDef): Prim[]
     paw(tt[0], tt[2] - 0.003, 0.0165, 0.019, ch.hind);
   }
   // The tail: a long tube on the market cat; P6-073 a real bobtail on Shiro and the kitten: a root out of the croup that
-  // narrows, a short kinked tail (`tailPath`) that swells a little and tapers, and a soft irregular tuft of fur locks along
-  // its last two thirds. No ball: nothing rounder than the locks' tips.
+  // narrows and a short kinked tail (`tailPath`) that swells a little and tapers. P6-077: its plume is the coat's locks (`catFur.ts`).
   const tc = tailChain(rig);
   const T = rig.tail;
   const bob = !!T.joints;
@@ -353,38 +317,6 @@ export function standPrims(rig: CatRigDef, fluff = 0, look?: CatLookDef): Prim[]
     const ra = (bob ? tailR(i / CAT_TAIL_BONES) : T.rBase + (T.rTip - T.rBase) * (i / CAT_TAIL_BONES)) + fluff;
     const rb = (bob ? tailR((i + 1) / CAT_TAIL_BONES) : T.rBase + (T.rTip - T.rBase) * ((i + 1) / CAT_TAIL_BONES)) + fluff;
     P.push({ f: roundCone(a, c, ra, rb), k: i === 0 ? (bob ? 0.022 : 0.03) : 0.004, group: 'tail', chain: tc });
-  }
-  if (bob) {
-    // Fur locks: station along the tail (0..1), angle round it (rad), length factor, flare factor (hand set, irregular).
-    const axisAt = (t: number): { at: V3; dir: V3 } => {
-      const f = Math.min(CAT_TAIL_BONES - 1e-6, t * CAT_TAIL_BONES);
-      const i = Math.floor(f);
-      const A = rigTailJoint(rig, i);
-      const B = rigTailJoint(rig, i + 1);
-      const k = f - i;
-      return { at: [A[0] + (B[0] - A[0]) * k, A[1] + (B[1] - A[1]) * k, A[2] + (B[2] - A[2]) * k], dir: norm3([B[0] - A[0], B[1] - A[1], B[2] - A[2]]) };
-    };
-    const sq = Math.sqrt(rig.head.scale);
-    const L = 0.018 * sq * (p.tailThick ?? 1);
-    for (const [t, ang, lenK, flare] of [
-      [0.36, 0.4, 0.8, 1],
-      [0.44, 2.6, 0.95, 0.85],
-      [0.52, 4.5, 1, 1.15],
-      [0.6, 1.3, 1.15, 1.05],
-      [0.68, 3.5, 1.05, 0.95],
-      [0.76, 5.6, 1.2, 1],
-      [0.84, 0.9, 1.05, 0.9],
-      [0.91, 2.4, 0.95, 0.8],
-      [1, 3.9, 0.8, 0.7],
-    ] as const) {
-      const { at, dir } = axisAt(t);
-      const u = norm3(cross3(dir, [0, 1, 0]));
-      const v = cross3(u, dir);
-      const rad = norm3(add3([u[0] * Math.cos(ang), u[1] * Math.cos(ang), u[2] * Math.cos(ang)], v, Math.sin(ang)));
-      const root = add3(at, rad, tailR(Math.min(1, t)) * 0.55);
-      const tip = add3(add3(at, dir, L * lenK * 0.65), rad, tailR(Math.min(1, t)) + L * flare * 0.5);
-      P.push({ f: roundCone(root, tip, 0.0125 * sq + fluff * 0.5, 0.0066 * sq), k: 0.014, group: 'tail', chain: tc });
-    }
   }
   return P;
 }
@@ -741,6 +673,9 @@ export interface CatShape {
   indices: Uint32Array;
   /** Index count of the fur group (the eye group follows it). */
   furIndexCount: number;
+  /** P6-077: the coat's locks (`catFur.ts`): the vertices from `lockStart` on, the last `lockIndexCount` indices of the fur group. */
+  lockStart: number;
+  lockIndexCount: number;
   eyes: { L: CatEyeFrame; R: CatEyeFrame };
   /** Whisker roots on the whisker pads (cat space) with their outward direction. */
   whiskers: Array<{ root: V3; dir: V3; length: number }>;
@@ -1161,6 +1096,15 @@ function addRing(piece: Piece, c: V3, u: V3, w: V3, axis: V3, rad: (t: number) =
  * kitten's red string with its bell. The band hugs the neck: per angle round the neck axis the fur surface is found by
  * marching the body field out from the axis, and the band sits on it. Every vertex takes the skin of the fur under it.
  */
+/** P6-077: the collar band's place on the neck (the coat's locks stop at its edges). */
+function collarBand(L: CatLookDef): { c: V3; axis: V3; half: number } | null {
+  if (L.collar === 'none') return null;
+  const nk = rigBone(L.rig, 'neck1').head;
+  const hd = rigBone(L.rig, 'head').head;
+  const d: V3 = [hd[0] - nk[0], hd[1] - nk[1], hd[2] - nk[2]];
+  return { c: add3(nk, d, L.collar === 'string_bell' ? 0.3 : L.collar === 'apron_strap' ? 0.25 : 0.38), axis: norm3(d), half: L.collar === 'string_bell' ? 0.006 : 0.013 };
+}
+
 function addCollar(piece: Piece, primsAll: Prim[], L: CatLookDef): CatShape['bell'] {
   if (L.collar === 'none') return null;
   const rig = L.rig;
@@ -1364,19 +1308,29 @@ function addApronStrap(piece: Piece, c: V3, u: V3, w: V3, axis: V3, surfR: (t: n
   }
 }
 
-function whiskerRoots(rig: CatRigDef = LOAF_RIG): CatShape['whiskers'] {
+function whiskerRoots(rig: CatRigDef = LOAF_RIG, L?: CatLookDef): CatShape['whiskers'] {
   const out: CatShape['whiskers'] = [];
   const hp = rig.head.pivot;
   const hs = rig.head.scale;
   const H = (v: V3): V3 => (rig.kind === 'loaf' ? v : [hp[0] + (v[0] - LOAF_HEAD[0]) * hs, hp[1] + (v[1] - LOAF_HEAD[1]) * hs, hp[2] + (v[2] - LOAF_HEAD[2]) * hs]);
   for (const s of [1, -1] as const) {
     for (let i = 0; i < 4; i++) {
-      const up = 0.004 - i * 0.0028;
-      const root: V3 = H([s * 0.019, 0.1515 + up, 0.2505 - i * 0.0015]);
-      const ang = 0.2 - i * 0.16;
-      const dir: V3 = [s * Math.cos(0.42), Math.sin(ang) * 0.6, Math.sin(0.42) * 0.55];
+      if (rig.kind === 'loaf') {
+        const up = 0.004 - i * 0.0028;
+        const root: V3 = H([s * 0.019, 0.1515 + up, 0.2505 - i * 0.0015]);
+        const ang = 0.2 - i * 0.16;
+        const dir: V3 = [s * Math.cos(0.42), Math.sin(ang) * 0.6, Math.sin(0.42) * 0.55];
+        const l = Math.hypot(...dir);
+        out.push({ root, dir: [dir[0] / l, dir[1] / l, dir[2] / l], length: 0.068 - Math.abs(i - 1.5) * 0.006 });
+        continue;
+      }
+      // P6-077: rooted in the whisker pad itself (just under its surface, scaled with the muzzle), shorter and fanned.
+      const mz = L?.head?.muzzle ?? 1;
+      const root: V3 = H([s * (0.0115 + 0.0098) * mz, 0.1505 + (0.0048 - i * 0.0032) * mz, 0.2475 + 0.0052 * mz - i * 0.0008]);
+      const ang = 0.24 - i * 0.2;
+      const dir: V3 = [s * Math.cos(0.5), Math.sin(ang) * 0.7, Math.sin(0.5) * 0.62];
       const l = Math.hypot(...dir);
-      out.push({ root, dir: [dir[0] / l, dir[1] / l, dir[2] / l], length: (0.068 - Math.abs(i - 1.5) * 0.006) * (rig.kind === 'loaf' ? 1 : Math.sqrt(hs)) });
+      out.push({ root, dir: [dir[0] / l, dir[1] / l, dir[2] / l], length: (0.05 - Math.abs(i - 1.2) * 0.005) * Math.sqrt(hs) });
     }
   }
   return out;
@@ -1409,7 +1363,7 @@ export function catShape(look: CatLook = 'tabby'): CatShape {
   addEar(fur, 1, L);
   addEar(fur, -1, L);
   const bell = addCollar(fur, prims, L);
-  const furIndexCount = fur.idx.length;
+  let furIndexCount = fur.idx.length;
   const field = bodyField(prims);
   const eyeSize = L.rig.kind === 'loaf' ? 1 : L.rig.head.scale * L.eye;
   const proud = L.eyeProud ?? EYE.proud;
@@ -1421,6 +1375,24 @@ export function catShape(look: CatLook = 'tabby'): CatShape {
   // P4-054: eyes (and any part) carry no pattern: pad with their positions.
   const patterned = L.stripes && L.rig.kind === 'stand';
   if (patterned) for (let i = fur.pat.length; i < fur.pos.length; i++) fur.pat.push(fur.pos[i] as number);
+  // P6-077: the coat: locks after every other vertex, their indices at the end of the fur group (no new draw call).
+  const lockStart = fur.pos.length / 3;
+  let lockIndexCount = 0;
+  if (L.fur) {
+    const locks = emptyPiece();
+    const bodyCount = bodyVerts.length / 3;
+    const joints: V3[] = [];
+    for (let i = 0; i <= CAT_TAIL_BONES; i++) joints.push(rigTailJoint(L.rig, i) as V3);
+    const maxLocks = Math.floor((CAT_TRIANGLE_BUDGET_STAND - 200 - fur.idx.length / 3) / FUR_LOCK.tris);
+    addCatFur(locks, fur, L, { eyes: [eyes.L, eyes.R], collar: collarBand(L), tail: joints, count: bodyCount, maxLocks });
+    const eyeIdx = fur.idx.splice(furIndexCount);
+    for (const i of locks.idx) fur.idx.push(lockStart + i);
+    lockIndexCount = locks.idx.length;
+    furIndexCount += lockIndexCount;
+    fur.idx.push(...eyeIdx);
+    for (const k of ['pos', 'nor', 'col', 'tabby', 'breath', 'eye', 'surf', 'si', 'sw'] as const) for (const x of locks[k]) fur[k].push(x);
+    if (patterned) for (const x of locks.pat) fur.pat.push(x);
+  }
   const positions = Float32Array.from(fur.pos);
   const min: [number, number, number] = [Infinity, Infinity, Infinity];
   const max: [number, number, number] = [-Infinity, -Infinity, -Infinity];
@@ -1444,8 +1416,10 @@ export function catShape(look: CatLook = 'tabby'): CatShape {
     skinWeight: Float32Array.from(fur.sw),
     indices: Uint32Array.from(fur.idx),
     furIndexCount,
+    lockStart,
+    lockIndexCount,
     eyes,
-    whiskers: whiskerRoots(L.rig),
+    whiskers: whiskerRoots(L.rig, L),
     bell,
     triangles: fur.idx.length / 3,
     bounds: { min, max },

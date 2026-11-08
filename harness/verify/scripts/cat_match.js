@@ -80,6 +80,48 @@ try {
     log.push(`${pre} ${name}: eye opening ${open} px, near white ${white} (${(share * 100).toFixed(2)}%)`);
     return { open, white, share };
   };
+  // P6-077: the eye's real shape, measured from the magenta opening the camera sees, head on. Each eye: the outer and inner
+  // corners (the far ends in x, a few rows averaged), width over the height across that line, and the outer corner's rise.
+  const eyeShape = async (id, name, mid) => {
+    D.region('catEyeMask', { id, on: true });
+    await S.frames(4);
+    const f = await grab();
+    D.region('catEyeMask', { id, on: false });
+    await S.frames(1);
+    const rows = [[], []];
+    for (let y = 0; y < f.h; y++) {
+      for (let x = 0; x < f.w; x++) {
+        const i = (y * f.w + x) * 4;
+        const mag = f.px[i] - f.px[i + 1] > 70 && f.px[i + 2] - f.px[i + 1] > 70;
+        const gl = f.px[i + 1] - f.px[i] > 70 && f.px[i + 1] - f.px[i + 2] > 70;
+        if (mag || gl) rows[x < mid ? 0 : 1].push([x, y]);
+      }
+    }
+    const out = [];
+    for (let side = 0; side < 2; side++) {
+      const p = rows[side];
+      if (p.length < 40) return null;
+      const xs = p.map((q) => q[0]);
+      const lo = Math.min(...xs);
+      const hi = Math.max(...xs);
+      const end = (x0, sign) => {
+        const near = p.filter((q) => (q[0] - x0) * sign >= 0 && (q[0] - x0) * sign <= 2);
+        return [x0, near.reduce((a, q) => a + q[1], 0) / near.length];
+      };
+      const outer = side === 0 ? end(lo, 1) : end(hi, -1);
+      const inner = side === 0 ? end(hi, -1) : end(lo, 1);
+      const dx = outer[0] - inner[0];
+      const dy = inner[1] - outer[1];
+      const w = Math.hypot(dx, dy);
+      const perp = p.map((q) => ((q[0] - inner[0]) * -dy - (inner[1] - q[1]) * dx) / w);
+      out.push({ aspect: w / (Math.max(...perp) - Math.min(...perp) + 1), tilt: (Math.atan2(dy, Math.abs(dx)) * 180) / Math.PI, w });
+    }
+    const m = (k) => (out[0][k] + out[1][k]) / 2;
+    log.push(`${pre} ${name}: measured eye (pixels, head on) aspect ${m('aspect').toFixed(2)}, tilt ${m('tilt').toFixed(1)} deg, width ${m('w').toFixed(0)} px`);
+    return { aspect: m('aspect'), tilt: m('tilt') };
+  };
+  // Targets (cat_anatomy_targets.json eye_aspect, eye_tilt) as the camera sees them.
+  const EYE_RANGE = { shiro: { aspect: [1.4, 2.0], tilt: [4, 25] }, market: { aspect: [1.4, 2.0], tilt: [4, 25] }, kit_shiro: { aspect: [1.1, 1.35], tilt: [0, 15] } };
   for (const name of looks) {
     const wet = name === 'shiro_wet';
     const look = wet ? 'shiro' : name;
@@ -104,9 +146,18 @@ try {
       await S.shot(`${pre}_${name}_front34`);
     }
     if (!cfg.faceOnly) {
-      D.setCamera({ pos: [body[0] + left[0] * 0.95 * k, 0.2 * k, body[2] + left[1] * 0.95 * k], target: body });
+      // P6-077: turned to face west for this one shot, so the camera looks at the bare south wall: at YAW the crate tower and the beam stood behind his head.
+      const SY = -Math.PI / 2;
+      D.region('catPlace', { id, at: P, yaw: SY });
+      await S.frames(2);
+      const sf = [Math.sin(SY), Math.cos(SY)];
+      const sl = [Math.cos(SY), -Math.sin(SY)];
+      const sb = [P[0] + sf[0] * 0.03 * k, 0.17 * k, P[2] + sf[1] * 0.03 * k];
+      D.setCamera({ pos: [sb[0] + sl[0] * 0.95 * k, 0.2 * k, sb[2] + sl[1] * 0.95 * k], target: sb });
       await S.frames(4);
       await S.shot(`${pre}_${name}_side`);
+      D.region('catPlace', { id, at: P, yaw: YAW });
+      await S.frames(2);
     }
     if (!cfg.faceOnly) {
       // A rat's eye view in play: the follow camera hangs about 0.1 m over the floor; the cat looms 0.6 m off.
@@ -125,6 +176,18 @@ try {
         const e = await eyeWhite(id, name);
         if (!(e.open > 150)) return fail(`${name}: the eye mask found only ${e.open} px of opening`);
         if (e.share > 0.02) return fail(`${name}: ${(e.share * 100).toFixed(1)}% of the eye opening is near white (limit 2%)`);
+        // Head on, level with the eyes.
+        D.setCamera({ pos: [eyes[0] + fwd[0] * 0.26 * k, eyes[1], eyes[2] + fwd[1] * 0.26 * k], target: [eyes[0], eyes[1], eyes[2]] });
+        await S.frames(4);
+        await S.shot(`${pre}_${name}_facefront`);
+        const src = [...document.querySelectorAll('canvas')].sort((a, b) => b.width * b.height - a.width * a.height)[0];
+        const sh = await eyeShape(id, name, src.width / 2);
+        if (!sh) return fail(`${name}: no eye opening in the head on view`);
+        const rg = EYE_RANGE[name];
+        if (rg && !cfg.faceOnly) {
+          if (sh.aspect < rg.aspect[0] || sh.aspect > rg.aspect[1]) return fail(`${name}: measured eye aspect ${sh.aspect.toFixed(2)} out of ${rg.aspect}`);
+          if (sh.tilt < rg.tilt[0] || sh.tilt > rg.tilt[1]) return fail(`${name}: measured eye tilt ${sh.tilt.toFixed(1)} out of ${rg.tilt}`);
+        }
       }
     }
     if (!cfg.faceOnly) {

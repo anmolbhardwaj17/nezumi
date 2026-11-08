@@ -79,29 +79,23 @@ export interface CatLookDef {
   eyeRough?: number;
   /** P6-064: the ruff on the front of the neck (0 or absent none): Shiro's and the market cat's full chest fur. */
   bib?: number;
+  /** P6-077: the coat of real fur locks (`catFur.ts`): factors on the zones' lock length and width. Absent on the loaf tabby. */
+  fur?: { len: number; width: number };
+  /** P6-077: the dark liner's width round the eye opening, a factor (1 when absent). */
+  liner?: number;
 }
 
 /**
  * P4-054: head shape factors on the P4-008 head primitives of a standing cat. `skull` scales the cranium (width, height,
- * depth), `cheek` the cheek width and how far out they sit, `jowl` adds low full jowls beside the muzzle (0 none: a tom's
- * and Shiro's broad lower face), `brow` a ridge over the eyes (0 none), `muzzle` the muzzle, whisker pads and chin, `nose`
- * the nose leather.
+ * depth), `cheek` the cheek bones' width, `brow` a ridge over the eyes (0 none), `muzzle` the muzzle, whisker pads and chin,
+ * `nose` the nose leather. P6-077: no jowls or fur made of bulges: the width low on the face is the coat's locks.
  */
 export interface CatHeadShape {
   skull: [number, number, number];
   cheek: number;
-  jowl: number;
   brow: number;
   muzzle: number;
   nose: number;
-  /**
-   * P4-054 (attempt 2): fur tufts out of the cheeks and jaw (0 or absent none; 1 the kitten's portrait): pointed fur edges
-   * that taper the face below the eyes, so the head is not a plain ball.
-   */
-  ruff?: number;
-  /** P6-065: the adults' full cheek ruff (a wider fan of the tufts) and how far they reach (1 the kitten's). */
-  ruffFull?: boolean;
-  ruffReach?: number;
   /** P6-065: a heavy ridge over each eye (scale, replaces the single brow), the nose bridge, the eye socket dent (scales, 0 or absent none). */
   browPair?: number;
   bridge?: number;
@@ -154,21 +148,22 @@ export const CAT_LOOKS: Record<CatLook, CatLookDef> = {
       [0.26, 0.44, 0.66],
       [0.13, 0.26, 0.42],
     ],
-    eye: 1,
+    eye: 1.02,
     notch: 1,
     collar: 'collar_bell',
     sheen: 0.35,
     fluff: 0,
-    cell: 1.1,
+    cell: 1.4,
     eyeOpen: 0.7,
-    almond: { w: 0.96, top: 0.66, bot: 0.6, tilt: 13, pow: 0.82 },
+    almond: { w: 0.96, top: 0.68, bot: 0.64, tilt: 12, pow: 0.84 },
     slit: 0.38,
-    eyeProud: 0.00185,
+    eyeProud: 0,
     pupilRound: 0,
     glint: 0.09,
-    head: { skull: [1.0, 0.86, 0.94], cheek: 1.24, jowl: 0.75, brow: 1, muzzle: 1.08, nose: 1, ruff: 1, ruffFull: true, ruffReach: 1, browPair: 1, bridge: 1, socket: 1 },
-    ghost: 0.06,
+    head: { skull: [1.06, 0.9, 0.96], cheek: 1.08, brow: 1, muzzle: 0.94, nose: 0.92, browPair: 0.5, bridge: 1, socket: 0.8 },
+    ghost: 0.03,
     bib: 1,
+    fur: { len: 1, width: 1 },
   },
   kit_shiro: {
     id: 'kit_shiro',
@@ -183,27 +178,28 @@ export const CAT_LOOKS: Record<CatLook, CatLookDef> = {
     innerEar: 0xdda4a0,
     paw: 0xd6d1c9,
     stripes: false,
-    // Soft grey blue kitten eyes (the portrait): pale at the pupil, a deeper grey blue toward a thin dark edge.
+    // Grey green kitten eyes (the portrait): a full iris, deep enough that it never reads as a pale ring round the pupil.
     iris: [
-      [0.42, 0.51, 0.57],
-      [0.17, 0.24, 0.29],
+      [0.34, 0.42, 0.43],
+      [0.13, 0.2, 0.21],
     ],
-    eye: 1.14,
+    eye: 1.0,
     notch: 0,
     collar: 'string_bell',
     sheen: 0.35,
-    fluff: 0.006,
-    cell: 1.15,
+    fluff: 0.003,
+    cell: 1.34,
     eyeOpen: 1,
-    almond: { w: 0.96, top: 0.9, bot: 0.88, tilt: 6, pow: 0.5 },
+    almond: { w: 0.96, top: 0.86, bot: 0.84, tilt: 8, pow: 0.62 },
     pupilRound: 1,
     glint: 0.16,
-    head: { skull: [1.06, 0.96, 0.97], cheek: 1.12, jowl: 0, brow: 0, muzzle: 0.86, nose: 0.62, ruff: 1, bridge: 0.7, socket: 0.85 },
-    irisRim: [0.68, 0.97, 0.72],
-    pupilR: 0.42,
+    head: { skull: [1.06, 0.96, 0.97], cheek: 1.04, brow: 0, muzzle: 0.86, nose: 0.62, bridge: 0.7, socket: 0.85 },
+    irisRim: [0.58, 0.97, 0.72],
+    pupilR: 0.46,
     irisIn: 0.12,
     eyeRough: 0.28,
-    irisSoft: 1,
+    liner: 1.6,
+    fur: { len: 0.82, width: 0.9 },
   },
   // P4-054: the fish market's cat (portrait_market_cat): a heavy orange tabby tom, cream muzzle and chest, amber eyes
   // under a heavy grumpy lid, his right ear torn, a full tail. P5-022: the hired market cat wears the strap of a fishmonger's
@@ -224,21 +220,22 @@ export const CAT_LOOKS: Record<CatLook, CatLookDef> = {
       [0.75, 0.48, 0.06],
       [0.42, 0.2, 0.02],
     ],
-    eye: 1,
+    eye: 1.06,
     notch: -1,
     collar: 'apron_strap',
     sheen: 0.5,
     fluff: 0,
-    cell: 1.14,
+    cell: 1.22,
     eyeOpen: 0.7,
     almond: { w: 0.96, top: 0.6, bot: 0.6, tilt: 15, pow: 0.85 },
     slit: 0.8,
-    eyeProud: 0.00136,
+    eyeProud: 0.00026,
     pupilRound: 0,
     glint: 0.08,
     stripe: 0x3a1a0a,
-    head: { skull: [0.98, 0.88, 1], cheek: 1.32, jowl: 1, brow: 1.2, muzzle: 1.12, nose: 0.9, ruff: 1, ruffFull: true, ruffReach: 1.2, browPair: 1.1, bridge: 1, socket: 1 },
+    head: { skull: [1.04, 0.9, 1], cheek: 1.14, brow: 1.2, muzzle: 1, nose: 0.9, browPair: 0.85, bridge: 1, socket: 1 },
     bib: 1.15,
+    fur: { len: 0.8, width: 1 },
   },
 };
 

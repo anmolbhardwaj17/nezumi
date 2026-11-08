@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CAT_LOOKS } from './catLook';
 import { CatModel } from './catModel';
-import { CAT_TRIANGLE_BUDGET_STAND, catShape, EAR_NOTCH, earFrame } from './catShape';
+import { CAT_TRIANGLE_BUDGET_STAND, catShape, EAR_NOTCH, earFrame, EYE } from './catShape';
 import { catBoneIndex } from './catRig';
 
 /** P4-054: each standing cat drawn to match its delivered art (portraits, Shiro's M23 key art). */
@@ -69,7 +69,10 @@ describe('cat looks match their art (P4-054)', () => {
     const kit = CAT_LOOKS.kit_shiro;
     expect(kit.almond.pow).toBeLessThan(0.65);
     expect(kit.pupilR ?? 0.36).toBeGreaterThan(0.36);
-    expect(kit.irisSoft ?? 0).toBeGreaterThan(0);
+    // P6-077: one catch light (portrait_kit_shiro): the second one read as googly.
+    expect(kit.irisSoft ?? 0).toBe(0);
+    // P6-077: the guard restored: set flush into the head, its front well under the adults' stand out of the face.
+    expect(kit.eyeProud ?? EYE.proud).toBeLessThan(0.0017);
     // A flat lens: depth well under half its width (a ball bulged out at the sides).
     const e = catShape('kit_shiro').eyes.L;
     expect(e.r[2]).toBeLessThan(e.r[0] * 0.3);
@@ -78,7 +81,7 @@ describe('cat looks match their art (P4-054)', () => {
   });
 
   it('the kitten face tapers with cheek fluff below the eyes: wider low at the cheeks than a plain head (attempt 2)', () => {
-    expect(CAT_LOOKS.kit_shiro.head?.ruff ?? 0).toBeGreaterThan(0);
+    expect(CAT_LOOKS.kit_shiro.fur).toBeDefined();
     const s = catShape('kit_shiro');
     // Head vertices (skinned to the head bone alone) under the eyes reach further out to the side than the cheek prims alone.
     const eyeY = s.eyes.L.center[1];

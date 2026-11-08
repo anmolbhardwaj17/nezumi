@@ -10,7 +10,7 @@
 export type AV3 = readonly [number, number, number];
 
 /** What a vertex is part of (the probe classifies them from the shape's pattern shares, eye and surface codes). */
-export const CAT_PART = { torso: 0, head: 1, tail: 2, leg: 3, ear: 4, eye: 5, collar: 6 } as const;
+export const CAT_PART = { torso: 0, head: 1, tail: 2, leg: 3, ear: 4, eye: 5, collar: 6, fur: 7, headFur: 8 } as const;
 
 export interface AnatomyMesh {
   /** World positions, 3 per vertex. */
@@ -123,7 +123,7 @@ export function neckNarrowest(m: AnatomyMesh, w: { y: number; z: number }, h: { 
     const s: number[] = [];
     for (let i = 0; i < n; i++) {
       const p = m.part[i];
-      if (p === CAT_PART.ear || p === CAT_PART.eye || p === CAT_PART.collar) continue;
+      if (p === CAT_PART.ear || p === CAT_PART.eye || p === CAT_PART.collar || p === CAT_PART.fur || p === CAT_PART.headFur) continue;
       const dy = (m.pos[i * 3 + 1] as number) - cy;
       const dz = (m.pos[i * 3 + 2] as number) - cz;
       if (Math.abs(dy * uy + dz * uz) > band) continue;
@@ -309,12 +309,12 @@ export function eyeProud(front: number, ring: readonly number[]): number {
 }
 
 /** Width of the head across (x) among head vertices within a height band. */
-export function headWidthIn(m: AnatomyMesh, y0: number, y1: number): number {
+export function headWidthIn(m: AnatomyMesh, y0: number, y1: number, withFur = false): number {
   let lo = Infinity;
   let hi = -Infinity;
   const n = m.pos.length / 3;
   for (let i = 0; i < n; i++) {
-    if (m.part[i] !== CAT_PART.head) continue;
+    if (m.part[i] !== CAT_PART.head && !(withFur && m.part[i] === CAT_PART.headFur)) continue;
     const y = m.pos[i * 3 + 1] as number;
     if (y < y0 || y > y1) continue;
     const x = m.pos[i * 3] as number;
