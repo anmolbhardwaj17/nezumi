@@ -2137,3 +2137,6 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-07 16:22 [P6-060] start (attempt 2): Haru has no body push out against Shiro
 - 2026-11-08 12:32 [P6-060] done: Shiro's kinematic cylinder removed (it carried Haru over the rim); boss push splits into x and z when the full push has no room; strip text rewritten for Shiro. Verifier PASS on d9f99c2f: shiro_push ok incl 10 gap-end cases (max x 19.936, min y 0, no knockout), closest 0.209 m, strip shots read, shiro_replay matches every frame p1-p3, gonzo_push ok, M40 ok, 4955 tests, quick 0 console errors. Known: shiro_cam snap 0.2556 vs 0.25 at p2 13.8 s, camera fragility, follow-up task added.
 - 2026-11-08 12:32 [P6-061] added: shiro_cam snap at p2 13.8 s near the deck pole
+- 2026-11-08 12:32 [P6-061] start (attempt 1): shiro_cam snap at p2 13.8 s near the deck pole
+- 2026-11-08 12:54 added 8 tasks: P6-062, P6-063, P6-064, P6-065, P6-066, P6-067, P6-068, P6-069
+- 2026-11-08 12:54 [P6-036] deps now: P6-008, P6-010, P6-026, P6-031, P6-032, P6-033, P6-034, P6-035, P6-067

@@ -125,6 +125,25 @@ Every rat is a skinned mesh on a real bone rig generated in code, with the smoot
 
 Verification: frame sequence shots (6 frames, side and three quarter) of walk, run, jump, land, climb, wire balance, squeeze and rear up; foot slide and spine angles measured by script in `rat_lab` and `move_course`.
 
+## Cat anatomy (mentor, 2026-11-08)
+
+Anmol: the rat looks good, the cats look weird. They need a spine and a neck you can read, movement that flexes through them, and eyes that match the art, not cartoon eyes. Every cat (Shiro dry and wet, the kitten, the market cat, the sleeping tabby) shares one rig and one model, so the fix is on the shared cat and then checked per look. Reference: the portraits (`portrait_shiro`, `portrait_shiro_wet`, `portrait_kit_shiro`, `portrait_market_cat`) and the key art (`keyart_m23_shiro_fox`, `keyart_m49_save_shiro`, `keyart_m49_shiro_leaves`). Method: the rat's (a real bone chain, an SDF body skinned to it, numbers measured on the skinned mesh by a probe, a targets file a scenario enforces, side by side sheets against the art). Numbers are ratios of the withers height (top of the shoulder blades, standing) so one table fits every look; a builder may tune them, with a decisions.md line, and keeps this table and `harness/verify/cat_anatomy_targets.json` in step.
+
+| Part | Target |
+|---|---|
+| Bones | 4 or more spine bones from hips to withers, 2 neck bones, a skull; the loaf rig and the standing rig keep the same names in the same order. Skin: a 30 degree bend of any spine or neck bone stretches no triangle edge past 2x its rest length |
+| Neck | a neck you can see: at its narrowest the neck is at most 0.85x the head's height in the side silhouette. Standing idle, the line from the withers to the skull pivot rises 35 to 60 degrees; at a walk 20 to 45; in the stalk and the crouch -15 to 10 (head low and forward) |
+| Head carriage | standing idle, eye height 1.15 to 1.4x the withers height; at a walk 1.0 to 1.25x |
+| Trunk | a deep chest: its lowest point 0.42 to 0.55x the withers height off the floor; the belly under the loin 0.08x the withers height or more above the chest's lowest point (the tuck); the croup 0.95 to 1.1x the withers height; the shoulder blades a visible ridge at the withers |
+| Legs | elbows at or above the chest's lowest point, never hanging under it; the hind leg's hock clearly angled standing (100 to 140 degrees); compact oval paws |
+| Head and face | a wedge from the front (cheeks and ruff wider than the cranium on Shiro and the market cat), a muzzle with whisker pads, a brow over the eyes, ears with thickness and inner fur. The kitten keeps its big round head |
+| Eyes | almond openings tilted up at the outer corner (Shiro and the market cat width 1.4 to 2.0x the height; the kitten 1.1 to 1.35x, round), the iris fills the opening outside the pupil (near white pixels in the opening, other than the catch light, 2% or less: no cartoon whites), a dark liner at the edge, the eye no more than 1 mm proud of the fur round it, iris fibres and a darker limbal ring, slit or round pupil per pose as now. The faint glow stays (emissive, under the bloom threshold) |
+| Walk | the head steadier than the withers (head bob 40% of the withers bob or less); the spine sways in yaw 8 to 20 degrees peak to peak each stride; the shoulder blades rise and fall with the front legs |
+| Run | the spine flexes and extends every stride: summed spine pitch range 40 degrees or more, no one spine bone over 45% of it |
+| Stalk | head at or under the withers, shoulder blade tops 8 mm or more over the back line between them, belly low |
+| Turns and looks | walking at 2 rad/s the spine yaws 20 degrees or more in total to the inside and the head leads the chest by 10 degrees or more; a head look spreads over the neck bones (50% or more) with some in the upper spine (10% or more) |
+| Budget | standing cat under 40k triangles (`CAT_TRIANGLE_BUDGET_STAND`), 3 draw calls per cat, as now |
+
 ## Traversal routes in every region (mentor, 2026-10-08)
 
 Every region gets traversal routes that give alternative stealth paths: shelf runs, balance lines (wires, cables, ropes, chopsticks, pipes), poles and towels to climb, cords to swing on, gutters and rails to slide, and launch points. Rules for region builders and planners:

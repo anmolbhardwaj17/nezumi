@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-08T07:02:05.071Z",
+  "updated": "2026-11-08T07:24:53.717Z",
   "phases": [
     {
       "id": "P0",
@@ -17084,7 +17084,8 @@
         "P6-032",
         "P6-033",
         "P6-034",
-        "P6-035"
+        "P6-035",
+        "P6-067"
       ],
       "agent": "builder",
       "priority": 2,
@@ -17942,10 +17943,193 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
+      "status": "doing",
+      "attempts": 1,
+      "notes": [
+        "Acceptance: 1. shiro_cam passes a 5-run flakecheck. 2. shiro_cam also passes with at least two other driver paths or seeds. 3. camera and framing scenarios and shiro_replay still ok. 4. typecheck, tests and quick pass."
+      ],
+      "created": "2026-11-08T07:02:05.070Z",
+      "started": "2026-11-08T07:02:23.406Z"
+    },
+    {
+      "id": "P6-062",
+      "phase": "P6",
+      "title": "Cat rework 1: cat anatomy probe, targets and reference sheets",
+      "desc": "Anmol 2026-11-08 (inbox mmw7i31gy): the cats look weird next to the rat: no readable spine or neck, no flex in the movement, cartoony eyes. Contract: GAME.md \"Cat anatomy (mentor, 2026-11-08)\". This task builds the measuring side first, as the rat did (P2-052, anatomy_targets.json, rat_gait). No look change in this task. (1) A read only probe `region('catAnatomy', {look, pose|gait, phase, ...})` in catDebug.ts, pure math in a new src/actors/cat/catAnatomy.ts testable from vitest, that measures on the CPU skinned mesh every row of the GAME.md table: withers height, neck narrowest height against head height, neck carriage angle (withers to skull pivot), eye height ratio, chest lowest point, loin tuck, croup ratio, elbows against the chest, hock angle; gait rows (head bob against withers bob, spine yaw swing per stride, summed spine pitch range and the largest single bone share in the run, stalk shoulder blade rise over the back line, turn yaw and head lead, look spread over neck and spine bones); eye rows (opening width over height, outer corner tilt, how far the eye stands proud of the fur ring). Where a row needs bones that only exist after task 2 (4 spine, 2 neck), measure it on what exists now and say so. (2) harness/verify/cat_anatomy_targets.json in the anatomy_targets.json format, every row with a measure id and range, all `enforced: false` for now. (3) Scenario `cat_anatomy` (script cat_anatomy.js in shiro_lab) records each value for shiro, kit_shiro and market (and the loaf tabby where a row applies) into scenarios.cat_anatomy.metrics and fails only enforced rows. Add it to quick.json for src/actors/cat/** and src/actors/boss/shiro*. (4) Extend catmatch.mjs and cat_match.js: add a rear view (walking away), a mid stride side frame, a rat height play camera view, crops of keyart_m49_save_shiro (the claw hang) and keyart_m49_shiro_leaves (the walk away), and a new sheet cat_match_shiro_wet with portrait_shiro_wet beside the wet coat. Gaps seen in the 2026-11-05 sheets (harness/reports/shots/cat_match_*.png): head sits on the chest at withers height with no neck; trunk an even tube with a flat top line, no shoulder blades, no keel, no tuck; straight tube legs and blob paws; eyes proud balls with pale whites, a flat lid band and a small lozenge pupil; head a smooth ball with thin flat ears. Record the baseline numbers in docs/ARCHITECTURE.md (new section \"Cat anatomy probe (rework, 2026-11-08)\") and in the summary. May be batched with task 2 in one builder run.",
+      "accept": [
+        "region('catAnatomy') exists and is read only (the autopilot guard allows it); a vitest drives the pure measures with a hand built pose and gets the known numbers back",
+        "harness/verify/cat_anatomy_targets.json lists every GAME.md 'Cat anatomy' row with a measure id and range; scenario cat_anatomy is green and writes a value for every row for shiro, kit_shiro and market (tabby where the row applies)",
+        "node harness/bin/catmatch.mjs --shoot writes cat_match_shiro, cat_match_shiro_wet, cat_match_kit_shiro and cat_match_market sheets (about 1600 px, under 2 MB) with the rear, mid stride and rat height views and the M49 crops; the verifier Reads every sheet",
+        "baseline values in the task summary and in docs/ARCHITECTURE.md; the cats render as before (front34 and side stills match the 2026-11-05 cat_match shots by eye; catModel, catWalker and shiroPose tests unchanged)",
+        "npm run typecheck, npm test and verify.mjs --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "mentor",
       "status": "todo",
       "attempts": 0,
       "notes": [],
-      "created": "2026-11-08T07:02:05.070Z"
+      "created": "2026-11-08T07:24:48.837Z"
+    },
+    {
+      "id": "P6-063",
+      "phase": "P6",
+      "title": "Cat rework 2: spine and neck bone chain on the shared cat rig (bones only)",
+      "desc": "GAME.md \"Cat anatomy\" Bones row. Today the cat rig has hips, spine1, spine2, one short near level neck and the head (catRig.ts CAT_BONES and standRig); the rat has 6 spine bones and 2 neck bones (skeleton.ts). Grow both the loaf rig and the standing rig to 4 or more spine bones from hips to withers and 2 neck bones before the head, same names in the same order in both rigs (keep the order check in standRig). Move every consumer: catGait (spineFk, the plan: today's spine flex spread over the new spine bones and the neck goal split over two neck bones so the summed angles match today's), catPoses (named poses map old spine1, spine2 and neck to shares of the new chain; `sym` and `both` kept as they are), shiroClips keys, kitten held poses (sit, curl, hop), src/world/cutsceneCat.ts, catModel skin weights (4 influences, weights by distance to the new segments), catShape bindings, catReach, anything else that names a cat bone (grep catBoneIndex, rigBone, 'spine1', 'spine2', 'neck' under src/actors/cat, src/actors/boss, src/world). This is a pure refactor: the cats look and move as before, so a regression is easy to find. The new look comes in task 3. Flakecheck 3 runs for any scenario that fails once.",
+      "accept": [
+        "a rig test: both rigs have 4 or more spine bones and 2 neck bones in the same order; a 30 degree bend of each spine and neck bone stretches no triangle edge past 2x its rest length on every look (vitest on the skinned mesh)",
+        "every existing cat and Shiro test passes with its intent unchanged: catWalker (zero slip planted paws, no vertex under the floor, triangle budget), cat.test, catModel.test, catLook.test, shiroPose.test, kitten.test, marketCat.test, shiroActor.test, shiroClips.test",
+        "cat_match sheets and cat_seq_walk, _run, _jump, _land side stills Read beside task 1's baseline shots: the same silhouette by eye; cat_anatomy values within 5% of the task 1 baseline",
+        "scenarios ok: cat_anatomy, shiro_moves, cat_seq_walk, cat_seq_run, cat_seq_jump, cat_seq_land, cat_seq_kitten, shiro_shots, stealth_lab_cat, kitten_follow, cat_lure_lab, shiro_seq_pounce, shiro_seq_swipe, shiro_seq_slam, shiro_seq_pin, shiro_seq_slip_hang, shiro_seq_walk_away, shiro_replay",
+        "triangles and draw calls per cat unchanged (catWalker budget test, shiro_perf ok); npm run typecheck, npm test and verify.mjs --quick pass"
+      ],
+      "deps": [
+        "P6-062"
+      ],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "mentor",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-08T07:24:48.838Z"
+    },
+    {
+      "id": "P6-064",
+      "phase": "P6",
+      "title": "Cat rework 3: body proportions, a real neck, shoulder blades and a deep chest",
+      "desc": "GAME.md \"Cat anatomy\" Neck, Head carriage, Trunk and Legs rows, on the shared standing cat (catShape.ts standPrims, catRig.ts standRig bind, per look factors in catLook.ts and StandRigParams). Against the art: portrait_shiro and keyart_m23_shiro_fox (a proud upright neck with a full ruff, a deep chest), keyart_m49_shiro_leaves (from behind: shoulder blades and hips), portrait_market_cat (burly, thick ruff), portrait_kit_shiro (big head, soft short body). Gaps today (cat_match sheets): the head sits on the front of the chest at withers height with no neck, so the side view reads as a sausage on stilts; the top line is flat with no shoulder blades; the trunk is an even tube with no keel and no tuck; the elbows hang under a shallow chest; the legs are straight even tubes with blob paws. Do: raise the neck in the bind so the standing idle neck rises 35 to 60 degrees and the head stands clearly above and ahead of the withers; a neck that narrows in the side silhouette behind the jaw (the ruff fills the front on Shiro and the market cat, not the side); shoulder blade ridges skinned to the shoulder bones so they can move in task 5; a deep chest keel, a tucked loin, the croup; forearm and thigh mass, a clear hock angle, compact paws with toe bumps. Keep Shiro's bobbed pom tail, the collar and bell fit on the new neck (addCollar marches the field), the kitten's big head, the market cat's apron strap. The wet coat program must still draw. Use the rat's method: SDF prims blended, skinned once, measured by the probe. Then flip these rows of cat_anatomy_targets.json to enforced. The kitten may have its own ranges in the targets file (record why in decisions.md).",
+      "accept": [
+        "cat_anatomy: the Neck, Head carriage, Trunk and Legs rows are enforced and inside range for shiro, kit_shiro and market",
+        "cat_match sheets (front34, side, rear, mid stride, sit, rat height) beside portrait_shiro, keyart_m23_shiro_fox, keyart_m49_shiro_leaves, portrait_market_cat and portrait_kit_shiro, Read by the verifier: a neck reads between head and shoulders in side and three quarter views, the shoulder blades and a tucked waist read in side and rear views, the collar sits on the neck",
+        "catWalker tests: zero slip planted paws in every gait, no vertex under the floor in every gait and held pose (sit, curl, crouch); each standing look under 40k triangles; 3 draw calls per cat",
+        "cat_match_shiro_wet sheet Read beside portrait_shiro_wet; scenarios ok: cat_anatomy, shiro_wet_shots, shiro_moves, cat_seq_walk, cat_seq_run, cat_seq_jump, cat_seq_land, cat_seq_kitten, shiro_shots, shiro_shots_day, stealth_lab_cat, kitten_follow, cat_lure_shots",
+        "npm run typecheck, npm test and verify.mjs --quick pass"
+      ],
+      "deps": [
+        "P6-063"
+      ],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "mentor",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-08T07:24:48.838Z"
+    },
+    {
+      "id": "P6-065",
+      "phase": "P6",
+      "title": "Cat rework 4: eyes and head that match the art (no cartoon eyes)",
+      "desc": "GAME.md \"Cat anatomy\" Head and face and Eyes rows. Shared eye program in catModel.ts (cat_eye_v5) and the head prims in catShape.ts, per look values in catLook.ts and the CatFaceRig in catRig.ts. Against portrait_shiro, portrait_shiro_wet, portrait_market_cat and portrait_kit_shiro. Gaps today (cat_match_*_face.png): the eyes are proud glossy balls with pale whites round the iris (googly), the lid is a flat fur coloured band drawn straight across (a sleepy cartoon look), the iris is flat with a small black lozenge pupil, there is no dark liner, no socket and no brow; the head is a smooth ball with no wedge, no cheek ruff, no muzzle or whisker pads; the ears are thin flat cones with no inner fur. The art: almond eyes tilted up at the outer corner, the iris filling the whole opening (Shiro pale ice blue with a thin slit and a heavy calm lid, the market cat amber gold, the kitten big round grey blue), dark rimmed lids, eyes set deep under a brow, a wedge head with a full ruff, thick ears with inner tufts. Use the rat's method (face/faceShader.ts paints lids, pupils and catch lights; brows and nose live in the fur vertex shader) and the P4-054 notes in harness/state/knowledge/rat-rig-anatomy-face.md (flat lens, eyeProud, irisIn, eyeSocket). Eye: an almond opening per look (width, height, outer corner tilt), fur and a dark liner round it, iris fibres and a darker limbal ring, `pupil` per pose kept (slits on the hunt, round in the dark and on the kitten), the catch light kept, the faint glow kept (emissive under the bloom threshold, fading with the opening). Head: skull wedge, brow, cheeks and ruff, muzzle pads, nose leather, chin; ears with thickness and inner tufts; Shiro's notch and the market cat's torn ear kept. Shut and squinted eyes stay a lid line (sleeping tabby, kitten curl). Bump the program cache keys; the wet program shows the new face. Flip the Eyes rows to enforced.",
+      "accept": [
+        "cat_anatomy Eyes rows enforced and in range per look: opening width over height, outer corner tilt, eye 1 mm or less proud of the fur ring",
+        "a pixel assert in cat_match (a browser.mjs step or the script): near white pixels (luma over 0.8, saturation under 0.12) inside the eye opening other than the catch light are 2% or less in the face close ups of shiro, market and kit_shiro, at night and by day",
+        "face close up sheets beside portrait_shiro, portrait_shiro_wet (wet coat), portrait_market_cat and portrait_kit_shiro, Read by the verifier: almond eyes filled by the iris, a dark liner, a brow and a wedge head, no googly look, no cartoon whites, ears with thickness",
+        "glow kept: cat_shots and shiro_shots at night show the faint glow in open eyes, and no eye pixel clips white (whiteClip share at or under its current limit); shut eyes (sleeping tabby, kitten curl) are still a lid line",
+        "each standing look under 40k triangles, 3 draw calls; scenarios ok: cat_anatomy, cat_match, cat_shots, shiro_shots, shiro_wet_shots, cat_lure_shots, m38_cat; npm run typecheck, npm test and verify.mjs --quick pass"
+      ],
+      "deps": [
+        "P6-064"
+      ],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "mentor",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-08T07:24:48.838Z"
+    },
+    {
+      "id": "P6-066",
+      "phase": "P6",
+      "title": "Cat rework 5: gait and idle posing that flex through the spine and neck",
+      "desc": "GAME.md \"Cat anatomy\" Walk, Run, Stalk, Turns and looks rows. catGait.ts (catBodyPlan, CAT_GAITS, CAT_HELD), catPoses.ts life layers, the head look. Drive the new chain the way the rat's gait drives its spine (P2-054, P2-055, P2-081). Walk (lateral four beat): the spine sways in yaw with the legs, the shoulder blades rise and fall with each front leg's stance, the neck counters so the head stays steadier than the withers, head carried up. Run (rotary gallop): flexion and extension through every spine bone each stride (summed pitch range 40 degrees or more, no bone over 45% of it). Stalk: head low and forward, neck level or under, shoulder blades up over the back line, belly low, slow paw placement. Jump: the prep bunches the spine, the air extends it, the landing absorbs through spine and neck. Turns: the spine yaws into the turn and the head leads the chest. Head looks (the hunter's look, the alley cat's look at) spread over the two neck bones and the upper spine. Idles: the standing idle breathes, shifts its weight and looks round on the neck every few seconds; the sit has the chest up and the neck upright like keyart_m23_shiro_fox, the tail wrapped; the curl and the crouch keep their contracts (shiroPose.test belly-down numbers, the tell). Mover speeds, stride lengths, the gait clock and every brain timing stay as they are (this is how it looks, not how it plays). Add stalk and turn frame sequences to cat_seq.js. Flip these rows to enforced.",
+      "accept": [
+        "cat_anatomy Walk, Run, Stalk and Turns and looks rows enforced and inside range for shiro, kit_shiro and market",
+        "frame sequences cat_seq_walk, cat_seq_run, cat_seq_jump, cat_seq_land, cat_seq_kitten (walk and run) and the new stalk and turn sequences, side and three quarter, Read by the verifier: the back flexes and extends in the run, the neck carries the head up in the walk, the shoulder blades move, the head stays steady, no limb through the body",
+        "catWalker tests: zero slip planted paws in every gait, no vertex under the floor; shiroPose.test and kitten.test pass; a test pins CAT_SPEED and the CAT_GAITS stride lengths to their old values",
+        "scenarios ok: cat_anatomy, shiro_moves, shiro_ambush, shiro_pounce_dodge, shiro_tell_live, kitten_follow, cat_lure_lab, stealth_lab_cat, m05_cat_wakes, catch_cam_cat; missions M23, M24, M30 and M38 pass with their solutions (verify.mjs --mission)",
+        "npm run typecheck, npm test and verify.mjs --quick pass (flakecheck 3 runs for a scenario that fails once)"
+      ],
+      "deps": [
+        "P6-064"
+      ],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "mentor",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-08T07:24:48.838Z"
+    },
+    {
+      "id": "P6-067",
+      "phase": "P6",
+      "title": "Cat rework 6: Shiro's boss clips, fight poses and hunter on the new cat",
+      "desc": "Shiro specific pass after the shared rework. Re-key the boss clips in src/actors/boss/shiroClips.ts and the poses in shiroActor.ts on the new chain: swipe_tell, swipe, slam, pin, shake, slip, hang_claws, hang_tail, pull_up, the crouch tell, the pounce leap, sit, walk_away. Against keyart_m49_save_shiro (the claw hang: body stretched long under the lip, spine and ribs reading, forelegs up over the head, hind legs splayed, tail up to the line), keyart_m49_shiro_leaves (the walk away from behind: shoulder blades and hips alternating, head up, tail up), portrait_shiro_wet (the wet coat on the new body and face). Also the hunter's poses (M23, M30) and the staged cutscene cat (src/world/cutsceneCat.ts, CH3_end). Keep every SHIRO_BOSS number, reach and clip duration as is: the brain, the boss bot (P6-034) and the boss camera read them. The boss camera frames Shiro's body points (bossCamProbe `bodies`), so a changed silhouette can move the frame: run shiro_cam as a camera task (5 runs). Waits for P6-061 (boss camera snap fix) so the two do not collide.",
+      "accept": [
+        "shiro_seq_pounce, _swipe, _slam, _pin, _slip_hang and _walk_away stills (side and three quarter) Read beside the keyart_m49_save_shiro and keyart_m49_shiro_leaves crops: the spine and neck read in every key, the hang is long and stretched, no limb through the body, no paw under the roof",
+        "SHIRO_BOSS numbers and clip durations unchanged (shiroClips.test, shiroActor.test assert them); shiro_replay deterministic; shiro_fight_p1, shiro_fight_p2, shiro_fight_p3, shiro_no_idle, shiro_swipe_front, shiro_pin_hold, shiro_bar, tail_hold_lab ok",
+        "shiro_cam passes a 5 run flakecheck",
+        "shiro_ambush, shiro_lose_wire, shiro_learn, shiro_pellet, shiro_pounce_dodge, shiro_hunt_shots, shiro_wet_shots and m30_finale_skip ok; missions M23 and M30 pass with their solutions",
+        "no perf regression: shiro_perf frame time, draw calls and triangles at or under the values before this rework (from the last shiro_perf report); npm run typecheck, npm test and verify.mjs --quick pass"
+      ],
+      "deps": [
+        "P6-065",
+        "P6-066",
+        "P6-061"
+      ],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "mentor",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-08T07:24:48.838Z"
+    },
+    {
+      "id": "P6-068",
+      "phase": "P6",
+      "title": "Cat rework 7: kitten, market cat and sleeping tabby checked on the new cat",
+      "desc": "Check and tune the other looks after the shared rework (tasks 3 to 5). Kitten (portrait_kit_shiro, M24): big round head and eyes, a short but visible neck, soft body, round pupils, no whites; its held poses (sit, curl, hop) and its bounding gait. Market cat (portrait_market_cat, M38, CATLURELAB): burly, a wide cheek ruff, amber almond eyes, the torn right ear, the full tail, the apron strap on the new chest, the crouch tail lift (knowledge: probe the lowest skinned vertex in a new crouch). Sleeping tabby (the loaf rig, M05 and CATLAB): the curl reads as a cat with its neck tucked round, the stripes still ride the body (CatShape.pattern in loaf space), it wakes, crouches and pounces on the new chain. The staged cats in M27 and M28. Then a last pass of all four cat_match sheets side by side with their art so Anmol's comparison holds for every cat.",
+      "accept": [
+        "cat_match_kit_shiro, cat_match_market, cat_match_shiro and cat_match_shiro_wet sheets plus cat_shots (tabby asleep, awake, crouch, pounce) Read beside their art by the verifier",
+        "cat_anatomy rows in range for kit_shiro and market (the kitten's own ranges where written); marketCat.test: lowest skinned vertex in the crouch above the floor; kitten.test ok",
+        "scenarios ok: kitten_follow, cat_seq_kitten, m24_kitten_seen, cat_lure_lab, cat_lure_shots, m38_cat, stealth_lab_cat, cat_shots, m05_cat_wakes, catch_cam_cat; missions M05, M24, M27, M28 and M38 pass with their solutions",
+        "standing looks under 40k triangles, the loaf under its budget, 3 draw calls per cat; npm run typecheck, npm test and verify.mjs --quick pass"
+      ],
+      "deps": [
+        "P6-065",
+        "P6-066"
+      ],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "mentor",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-08T07:24:48.838Z"
+    },
+    {
+      "id": "P6-069",
+      "phase": "P6",
+      "title": "Cat model sheet prompts: Shiro, the kitten and the market cat (reference for the rework)",
+      "desc": "Anmol 2026-11-08: the cats must match their art in anatomy and movement, and today's art is mostly portraits. Write requests in harness/requests (assets.mjs) for builder reference sheets in the style of portrait_shiro: a Shiro model sheet (side, front, rear and three quarter, standing, plain dark background, the red collar and bell), a Shiro stride sheet (side view, walk 4 phases and gallop 4 phases, showing the back flexing), a market cat side and three quarter sheet, a kitten side and three quarter sheet. Mark them reference only (not shown in game) and put them first in Anmol's queue. The cat rework tasks never wait for them; when they arrive, catmatch.mjs can add them to the sheets.",
+      "accept": [
+        "the new request files exist under harness/requests and parse as JSON; assets.mjs lists them",
+        "each prompt follows STYLE_BIBLE.md (Shiro and Alley cat lines, the 2026-11-08 cat line) and names the views and poses",
+        "no game task depends on them"
+      ],
+      "deps": [],
+      "agent": "art-director",
+      "priority": 2,
+      "kind": "art",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-08T07:24:48.838Z"
     }
   ]
 }
