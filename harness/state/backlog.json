@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-08T18:28:44.657Z",
+  "updated": "2026-11-08T18:29:00.991Z",
   "phases": [
     {
       "id": "P0",
@@ -18382,6 +18382,25 @@
       ],
       "created": "2026-11-08T14:30:59.055Z",
       "started": "2026-11-08T14:31:36.568Z"
+    },
+    {
+      "id": "P7-166",
+      "phase": "P7",
+      "title": "Cat head top and chest polish: fur on the crown, no grey patches",
+      "desc": "Anmol 2026-11-08: the top of the head looks too flat or clear, then chose to move on. The crown and forehead read as a smooth bald dome against furry cheeks. Give them short fur that blends into the cheek fur, with a broken outline along the top. Under the cheek, chin and chest locks grey body shows as blotches: match the shading. Also from the side: thin ears, slim legs with blob paws, flat face profile.",
+      "accept": [
+        "Shiro, kitten and market face close ups read as fur on the crown, no grey blotches",
+        "under 40k triangles, 3 or 4 draw calls",
+        "quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-08T18:29:00.991Z"
     }
   ]
 }
