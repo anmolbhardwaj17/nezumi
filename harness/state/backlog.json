@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-08T17:15:27.854Z",
+  "updated": "2026-11-08T18:28:44.657Z",
   "phases": [
     {
       "id": "P0",
@@ -18377,7 +18377,8 @@
         "Round 2 running. Round 1 result: real hair locks, jowls gone, but shards, bald neck band, bulging eyes, bald rump, tail over head, kitten floor test red.",
         "Round 2 committed 0886883b, quick OK, 4997 tests, 39.8k tris, 3 draw calls. Not verifier checked yet. Orchestrator read Shiro sheet and face: softer and no moustache, but chest is a fringe of strips, face smooth and pale, head big in the rat height view. Holding for Anmol's look before spending more.",
         "Round 3 (Anmol 2026-11-08, inbox mmw8255zs): match the side silhouette to real cat photos. Neck target 35 to 60 degrees withdrawn, see decisions.md.",
-        "Round 3 committed be6cc204. Side silhouette reshaped to photos, 39.8k tris, 3 draw calls, quick OK before a targets edit (rerun needed). Not verifier checked, shiro_cam not run. Tests changed: marketCat crouch tail lift lower bound 0.3 to 0.15; eye_proud probe ignores fur locks. Still: thin ears from the side, head high and large, slim legs. Holding for Anmol's look."
+        "Round 3 committed be6cc204. Side silhouette reshaped to photos, 39.8k tris, 3 draw calls, quick OK before a targets edit (rerun needed). Not verifier checked, shiro_cam not run. Tests changed: marketCat crouch tail lift lower bound 0.3 to 0.15; eye_proud probe ignores fur locks. Still: thin ears from the side, head high and large, slim legs. Holding for Anmol's look.",
+        "Anmol 2026-11-08 (mmw861k1w): shape all good, but the top of the head looks too flat or clear. Final small round: fur on the crown and forehead."
       ],
       "created": "2026-11-08T14:30:59.055Z",
       "started": "2026-11-08T14:31:36.568Z"

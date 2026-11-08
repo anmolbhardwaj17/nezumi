@@ -2188,3 +2188,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-08 20:00 mentor message mmw7xj049 handled: You are right. I looked at the face myself: a bald egg with jowls and drawn on whiskers. New task P6-077: clean skull, real fur outline on cheeks, neck, chest and tail, whiskers from the muzzle, cat proportions.
 - 2026-11-08 20:01 [P6-077] start (attempt 1): Cat rework 4b: real fur outline, a clean face and cat proportions
 - 2026-11-08 22:10 mentor message mmw8255zs handled: Agreed. I pulled real side photos of cats. The main error was our own target: an upright neck at 35 to 60 degrees. Real cats have a short thick neck reaching forward. Reshaping the side view to the photos now.
+- 2026-11-08 23:58 mentor message mmw861k1w handled: Good. One small last round: real fur on the crown and forehead so the top of the head stops looking bald, and the grey patches under the chin fur. Then the check, then the walk and jumps.
