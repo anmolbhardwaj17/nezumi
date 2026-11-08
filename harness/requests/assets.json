@@ -14997,6 +14997,112 @@
         "fit": "pending",
         "fitNote": "scene check: shop prize page and wardrobe shots predate the art, recheck once they show the icon"
       }
+    },
+    {
+      "id": "keyart_ref_shiro_model",
+      "kind": "keyart",
+      "intent": "REFERENCE ONLY, not shown in game. Shiro model sheet for the 3D cat rework: side, front, rear and three quarter standing views.",
+      "prompt": "Character model sheet for a 3D artist, same illustration style as a Japanese neon-noir yakuza story portrait, bold ink linework, ukiyo-e influence mixed with modern neon noir illustration, painted fur, thin cyan and magenta rim light, plain flat very dark blue-black background, four views of the same cat standing in a neutral relaxed pose, arranged left to right in one row: a full body side view, a front view, a rear view and a three quarter view, all at the same scale and the same ground line, even soft light so the shapes read clearly. Shiro, a large adult pure white bobtail cat with a short bobbed tail, one notched left ear, cold pale blue eyes, a red leather collar with a small brass bell stuffed silent with a twist of paper, white fur with faint grey shading. The collar and bell must be visible in the side, front and three quarter views. Real feline anatomy, drawn like a careful natural-history study: a clearly visible neck and a continuous spine line running from skull to tail base with the back flexing naturally, shoulder blades showing as a ridge at the withers, a deep chest, a tucked waist, the elbow at the chest line, the hind leg with an angled hock, compact oval paws, a wedge shaped head with cheeks wider than the skull and whisker pads, ears with thick rims and inner fur, almond shaped eyes tilted up at the outer corner where the iris fills the whole opening, a dark rimmed lid and a dark liner, no cartoon white around the iris, not cartoonish, not chibi. One cat only, no text, no letters, no labels, no arrows, no watermark, no props except as stated, landscape 1536x1024.",
+      "generate": "landscape 1536x1024",
+      "target": {
+        "w": 1536,
+        "h": 1024,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": false,
+        "out": "keyart/keyart_ref_shiro_model.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "cat_rework"
+      ],
+      "priority": 1,
+      "batch": "A0 cat reference sheets (not shown in game)",
+      "created": "2026-11-08T07:26:28.830Z"
+    },
+    {
+      "id": "keyart_ref_shiro_stride",
+      "kind": "keyart",
+      "intent": "REFERENCE ONLY, not shown in game. Shiro stride sheet: walk 4 phases and gallop 4 phases, side view, back flexing.",
+      "prompt": "Character model sheet for a 3D artist, same illustration style as a Japanese neon-noir yakuza story portrait, bold ink linework, ukiyo-e influence mixed with modern neon noir illustration, painted fur, thin cyan and magenta rim light, plain flat very dark blue-black background, a movement study of one cat in strict side view facing right, two rows of four poses each with the same scale. Top row: a walk cycle in 4 phases (contact, down, passing, up) with the diagonal legs moving together, the head bobbing and the spine and neck gently curved. Bottom row: a gallop in 4 phases (hind legs gathered under the body with the back arched, push off with the spine fully extended and all four legs stretched out, front legs reaching with the back extended, then the flight pose with the back arched and all paws tucked under). In every pose the spine line flexes visibly from skull to tail base and the shoulder blades slide under the skin. Shiro, a large adult pure white bobtail cat with a short bobbed tail, one notched left ear, cold pale blue eyes, a red leather collar with a small brass bell stuffed silent with a twist of paper, white fur with faint grey shading. Real feline anatomy, drawn like a careful natural-history study: a clearly visible neck and a continuous spine line running from skull to tail base with the back flexing naturally, shoulder blades showing as a ridge at the withers, a deep chest, a tucked waist, the elbow at the chest line, the hind leg with an angled hock, compact oval paws, a wedge shaped head with cheeks wider than the skull and whisker pads, ears with thick rims and inner fur, almond shaped eyes tilted up at the outer corner where the iris fills the whole opening, a dark rimmed lid and a dark liner, no cartoon white around the iris, not cartoonish, not chibi. One cat only, no text, no letters, no labels, no arrows, no watermark, no props except as stated, landscape 1536x1024.",
+      "generate": "landscape 1536x1024",
+      "target": {
+        "w": 1536,
+        "h": 1024,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": false,
+        "out": "keyart/keyart_ref_shiro_stride.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "cat_rework"
+      ],
+      "priority": 1,
+      "batch": "A0 cat reference sheets (not shown in game)",
+      "created": "2026-11-08T07:26:28.877Z"
+    },
+    {
+      "id": "keyart_ref_market_cat_sheet",
+      "kind": "keyart",
+      "intent": "REFERENCE ONLY, not shown in game. Market cat side and three quarter sheet for the 3D cat rework.",
+      "prompt": "Character model sheet for a 3D artist, same illustration style as a Japanese neon-noir yakuza story portrait, bold ink linework, ukiyo-e influence mixed with modern neon noir illustration, painted fur, thin cyan and magenta rim light, plain flat very dark blue-black background, two views of the same cat standing in a neutral pose side by side at the same scale and ground line: a full body side view facing right and a full body three quarter view. A big scruffy adult orange and brown striped tabby with dark stripes on the flanks and legs, a thick but readable neck, one chewed notched ear, a thick ruff, alert amber almond eyes, no collar, a long tail with dark rings, slightly damp fur, stocky and tough but with a clear spine line, shoulder blades and tucked waist. Real feline anatomy, drawn like a careful natural-history study: a clearly visible neck and a continuous spine line running from skull to tail base with the back flexing naturally, shoulder blades showing as a ridge at the withers, a deep chest, a tucked waist, the elbow at the chest line, the hind leg with an angled hock, compact oval paws, a wedge shaped head with cheeks wider than the skull and whisker pads, ears with thick rims and inner fur, almond shaped eyes tilted up at the outer corner where the iris fills the whole opening, a dark rimmed lid and a dark liner, no cartoon white around the iris, not cartoonish, not chibi. One cat only, no text, no letters, no labels, no arrows, no watermark, no props except as stated, landscape 1536x1024.",
+      "generate": "landscape 1536x1024",
+      "target": {
+        "w": 1536,
+        "h": 1024,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": false,
+        "out": "keyart/keyart_ref_market_cat_sheet.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "cat_rework",
+        "M21"
+      ],
+      "priority": 1,
+      "batch": "A0 cat reference sheets (not shown in game)",
+      "created": "2026-11-08T07:26:28.920Z"
+    },
+    {
+      "id": "keyart_ref_kitten_sheet",
+      "kind": "keyart",
+      "intent": "REFERENCE ONLY, not shown in game. Kitten (young Shiro) side and three quarter sheet for the 3D cat rework.",
+      "prompt": "Character model sheet for a 3D artist, same illustration style as a Japanese neon-noir yakuza story portrait, bold ink linework, ukiyo-e influence mixed with modern neon noir illustration, painted fur, thin cyan and magenta rim light, plain flat very dark blue-black background, two views of the same kitten standing in a neutral pose side by side at the same scale and ground line: a full body side view facing right and a full body three quarter view. A tiny white fluffball kitten (young Shiro), big round head with large ears, round bright blue-grey eyes with the iris filling the opening and a dark liner, short muzzle, soft fluffy fur, a thin red string around the neck with a tiny brass bell, a short bobbed tail. Kitten proportions: head large for the body, short legs, rounded belly, but still a visible neck and a soft spine line, small shoulder blades, compact oval paws. Real kitten anatomy, drawn like a careful study, not chibi, not cartoonish. One cat only, no text, no letters, no labels, no arrows, no watermark, no props except as stated, landscape 1536x1024.",
+      "generate": "landscape 1536x1024",
+      "target": {
+        "w": 1536,
+        "h": 1024,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": false,
+        "out": "keyart/keyart_ref_kitten_sheet.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "cat_rework",
+        "M24"
+      ],
+      "priority": 1,
+      "batch": "A0 cat reference sheets (not shown in game)",
+      "created": "2026-11-08T07:26:28.965Z"
     }
   ]
 }
