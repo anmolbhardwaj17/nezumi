@@ -123,7 +123,20 @@ export interface StandRigParams {
   legThick?: number;
   /** P4-054: the face: ear and eye placement and their shapes (`CatFaceRig`); the P4-008 face when absent. */
   face?: CatFaceRig;
+  /**
+   * P6-064: the trunk's depth (chest and belly, from the back line down) as a factor; default 1. The kitten's short legs
+   * carry a shallower body so its chest still clears the elbows.
+   */
+  depth?: number;
+  /**
+   * P6-064: the neck: the skull pivot moved by `skull` (y, z at leg 1, m) from `STAND_BODY.skull`, and the neck's
+   * thickness factor `thick` (default 1). The kitten's big head sits higher and further forward on a short neck.
+   */
+  neck?: { skull: readonly [number, number]; thick: number };
 }
+
+/** P6-064: how far a standing rig's body sits under its leg 1 heights (the legs shorten, the body comes down with them). */
+export const standDrop = (p: StandRigParams): number => -(1 - p.leg) * 0.212;
 
 /**
  * P4-054: where the ears and eyes sit on the skull (head space at head scale 1, offsets from the skull pivot) and how they
@@ -158,16 +171,36 @@ export interface CatRigDef {
   params: StandRigParams | null;
 }
 
-/** Leg joint heights at leg 1 (m over the floor) and the body heights the legs carry. */
+/**
+ * Leg joint positions at leg 1 (m over the floor). P6-064 (GAME.md "Cat anatomy", Legs): the elbow sits up at the bottom
+ * of a deep chest (never hanging under it), the forearm long and near upright down to a raised wrist over a short compact
+ * paw; the hind leg stands folded like a cat's: the femur down and forward to a high stifle, the tibia steeply down and
+ * back to the hock, the hock clearly angled (about 118 degrees at bind) over a near upright metatarsus. Segment lengths
+ * keep the reach the gallop needs (zero slip planted paws at 3.2 m/s).
+ */
 const STAND = {
-  shoulder: [0.042, 0.205, 0.068] as CatV3,
-  elbow: [0.047, 0.12, 0.034] as CatV3,
-  wrist: [0.044, 0.032, 0.066] as CatV3,
-  toeF: [0.044, 0.012, 0.108] as CatV3,
-  thigh: [0.048, 0.205, -0.135] as CatV3,
-  knee: [0.054, 0.126, -0.078] as CatV3,
-  hock: [0.05, 0.078, -0.195] as CatV3,
-  toeH: [0.048, 0.012, -0.16] as CatV3,
+  shoulder: [0.042, 0.235, 0.07] as CatV3,
+  elbow: [0.047, 0.152, 0.02] as CatV3,
+  wrist: [0.044, 0.04, 0.066] as CatV3,
+  toeF: [0.044, 0.012, 0.1] as CatV3,
+  thigh: [0.048, 0.212, -0.162] as CatV3,
+  knee: [0.056, 0.166, -0.1] as CatV3,
+  hock: [0.05, 0.075, -0.186] as CatV3,
+  toeH: [0.048, 0.012, -0.168] as CatV3,
+} as const;
+
+/**
+ * P6-064 (GAME.md "Cat anatomy", Neck and Head carriage): the standing body's chain at leg 1 (y over the floor, z at body
+ * 1). The spine runs level from the hips to the withers; the neck rises steeply from its base ahead of the shoulder
+ * blades to the skull pivot, so the head stands clearly above and ahead of the withers (the withers to skull line about
+ * 45 degrees, the eyes about 1.3 times the withers height).
+ */
+export const STAND_BODY = {
+  hips: [0.228, -0.14] as const,
+  loin: [0.236, -0.055] as const,
+  chest: [0.238, 0.028] as const,
+  neck: [0.262, 0.096] as const,
+  skull: [0.366, 0.121] as const,
 } as const;
 
 /** P4-054 faces from the art: Shiro's big upright ears and calm forward eyes (portrait_shiro, the M23 key art). */
@@ -195,23 +228,25 @@ export const MARKET_FACE: CatFaceRig = {
 };
 
 export const SHIRO_RIG: StandRigParams = { leg: 0.9, body: 1.04, head: 1.13, tailLength: 0.085, tailLift: 0.55, bulk: 1.05, tailThick: 1.15, legThick: 1.05, face: SHIRO_FACE };
-export const KITTEN_RIG: StandRigParams = { leg: 0.74, body: 0.8, head: 1.5, tailLength: 0.07, tailLift: 0.75, face: KITTEN_FACE };
+export const KITTEN_RIG: StandRigParams = { leg: 0.74, body: 0.8, head: 1.5, tailLength: 0.07, tailLift: 0.75, face: KITTEN_FACE, depth: 0.88, neck: { skull: [0.004, 0.024], thick: 0.86 } };
 /** P4-054: the market cat, a heavy orange tom with a full tail carried low. */
 export const MARKET_RIG: StandRigParams = { leg: 0.86, body: 1.06, head: 1.2, tailLength: 0.24, tailLift: -0.6, bulk: 1.24, tailThick: 0.68, tailTaper: 0.62, legThick: 1.18, face: MARKET_FACE };
 
 /** The standing rig for these proportions. */
 export function standRig(p: StandRigParams): CatRigDef {
-  const dy = -(1 - p.leg) * STAND.shoulder[1];
+  const dy = standDrop(p);
   const bz = p.body;
   // Leg joints: heights scale with the leg, the leg hangs under its shoulder (hip) as at leg 1, which moves with the body.
   const legJoint = (j: CatV3, top: CatV3, topZ: number): CatV3 => [j[0], j[1] * p.leg, topZ + (j[2] - top[2])];
   const sz = STAND.shoulder[2] * bz;
   const hz = STAND.thigh[2] * bz;
-  const head: CatV3 = [0, 0.3 + dy, 0.175 * bz];
+  const B = STAND_BODY;
+  const nk = p.neck ?? { skull: [0, 0] as const, thick: 1 };
+  const head: CatV3 = [0, B.skull[0] + nk.skull[0] + dy, B.skull[1] * bz + nk.skull[1]];
   const hs = p.head;
   const face = p.face ?? CAT_FACE_BASE;
   const onHead = (o: CatV3): CatV3 => [head[0] + o[0] * hs, head[1] + o[1] * hs, head[2] + o[2] * hs];
-  const tailBase: CatV3 = [0, 0.24 + dy, -0.222 * bz];
+  const tailBase: CatV3 = [0, 0.246 + dy, -0.222 * bz];
   const tailTip: CatV3 = [0, tailBase[1] + Math.sin(p.tailLift) * p.tailLength, tailBase[2] - Math.cos(p.tailLift) * p.tailLength];
   const tj = (i: number): CatV3 => {
     const t = i / CAT_TAIL_BONES;
@@ -223,8 +258,8 @@ export function standRig(p: StandRigParams): CatRigDef {
   };
   const bones: CatBoneDef[] = [
     { name: 'root', parent: null, head: [0, 0, 0] },
-    { name: 'hips', parent: 'root', head: [0, 0.225 + dy, -0.14 * bz] },
-    ...chainBones([0, 0.232 + dy, -0.045 * bz], [0, 0.238 + dy, 0.05 * bz], [0, 0.262 + dy, 0.12 * bz], head),
+    { name: 'hips', parent: 'root', head: [0, B.hips[0] + dy, B.hips[1] * bz] },
+    ...chainBones([0, B.loin[0] + dy, B.loin[1] * bz], [0, B.chest[0] + dy, B.chest[1] * bz], [0, B.neck[0] + dy, B.neck[1] * bz], head),
     ...L('ear', onHead(face.earAt)),
     ...L('eye', onHead(face.eyeAt)),
     ...Array.from({ length: CAT_TAIL_BONES }, (_, i): CatBoneDef => ({ name: `tail${i}`, parent: i === 0 ? 'hips' : `tail${i - 1}`, head: tj(i) })),

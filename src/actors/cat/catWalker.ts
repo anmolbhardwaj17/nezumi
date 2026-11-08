@@ -81,7 +81,7 @@ export class CatWalker {
   /** Debug stills: the pose is held (the loop does not step it). */
   frozen = false;
   /** The head's look at (relative to the body), for the brain and stills. */
-  look: { yaw: number; pitch: number } | null = null;
+  look: { yaw: number; pitch: number; neck?: number } | null = null;
   /** P4-009: the pounce tell in the crouch (0..1, eased toward `tellWant`) and a forced tail flick (0..1). */
   tellWant = 0;
   private tell = 0;

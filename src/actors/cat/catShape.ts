@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { ellipsoid, polygonize, roundCone, smin, type Sdf, type V3 } from '../rat/sdf';
-import { CAT_BONE_NAMES, CAT_NECK, CAT_SPINE, CAT_TAIL_BONES, catBoneIndex, LOAF_RIG, rigBone, type CatRigDef, type CatV3 } from './catRig';
+import { CAT_BONE_NAMES, CAT_NECK, CAT_SPINE, CAT_TAIL_BONES, catBoneIndex, LOAF_RIG, rigBone, standDrop, type CatRigDef, type CatV3 } from './catRig';
 import { BoneTree, relaxStretch, smoothSkin, uniqueEdges, type Bend } from '../rat/skinning';
 import { catLook, type CatLook, type CatLookDef } from './catLook';
 
@@ -47,6 +47,21 @@ interface Prim {
 }
 
 const mirror = (v: CatV3): V3 => [-v[0], v[1], v[2]];
+
+/** P6-064: the neck's base at leg 1 (y over the floor, z at body 1): ahead of the shoulder blades, over the keel. */
+const NECK_BASE = [0.256, 0.104] as const;
+
+/** P6-064: an ellipsoid whose local z axis is tipped up by `tilt` (rad) in the side plane (a neck, a sloped muscle). */
+function ellipsoidTilt(c: V3, r: V3, tilt: number): Sdf {
+  const e = ellipsoid([0, 0, 0], r);
+  const cs = Math.cos(tilt);
+  const sn = Math.sin(tilt);
+  return (x, y, z) => {
+    const py = y - c[1];
+    const pz = z - c[2];
+    return e(x - c[0], cs * py - sn * pz, sn * py + cs * pz);
+  };
+}
 
 /** P6-063: `wide` blends each bone over one and a half segments either side (the torso: a smooth bend along the back). */
 type Chain = { joints: CatV3[]; bones: string[]; wide?: boolean };
@@ -144,23 +159,62 @@ export function standPrims(rig: CatRigDef, fluff = 0, look?: CatLookDef): Prim[]
   const p = rig.params;
   if (!p) throw new Error('standPrims needs a standing rig');
   const b = (n: string): CatV3 => rigBone(rig, n).head;
-  const hips = b('hips');
-  // P6-063: the P2-023 loin, chest and neck joints (spine1, spine3 and neck1 of the grown chain sit where they were).
-  const s1 = b('spine1');
-  const s2 = b('spine3');
-  const nk = b('neck1');
   const tch = torsoChain(rig);
-  // A kitten is round: its short body is as deep and wide as an adult's for its length.
+  // P6-064: authored at leg 1 (heights over the floor) and body 1 (z), carried down by the legs (`standDrop`).
+  const dy = standDrop(p);
+  const bz = p.body;
+  // Bulk widens the body; it deepens it a little (a heavy tom is broad, not a barrel on short legs). The kitten is round.
   const fat = p.bulk ?? (p.leg < 0.9 ? 1.1 : 1);
-  const torso = (c: V3, r: V3, k: number): void => void P.push({ f: ellipsoid(c, [r[0] * fat + fluff, r[1] * fat + fluff, r[2] + fluff]), k, group: 'torso', chain: tch });
-  // Rump, belly, a deep chest and the neck ruff, slung between the shoulders and the hips.
-  torso([0, hips[1] - 0.002, hips[2] - 0.01 * p.body], [0.068, 0.07, 0.088 * p.body], 0.04);
-  torso([0, s1[1] - 0.012, s1[2] - 0.005 * p.body], [0.067, 0.071, 0.1 * p.body], 0.05);
-  torso([0, s2[1] - 0.01, s2[2]], [0.06, 0.079, 0.08 * p.body], 0.05);
-  torso([0, nk[1], nk[2] - 0.002], [0.044, 0.054, 0.05], 0.04);
-  // Head: the tabby's head primitives about the loaf pivot, carried to this rig's pivot and scale.
+  const fy = 1 + (fat - 1) * 0.2;
+  const deep = p.depth ?? 1;
+  // The back line (top of the trunk) at leg 1; a part's depth hangs from it, scaled by `depth`.
+  const BACK = 0.305;
+  const trunk = (top: number, bottom: number, z: number, rx: number, rz: number, k: number): void => {
+    const ry = ((top - bottom) / 2) * deep * fy;
+    const cy = BACK - (BACK - top) * deep - ((top - bottom) / 2) * deep + dy;
+    P.push({ f: ellipsoid([0, cy, z * bz], [rx * fat + fluff, ry + fluff, rz * bz + fluff]), k, group: 'torso', chain: tch });
+  };
+  // P6-064 (GAME.md "Cat anatomy", Trunk): the rump and croup over the hip joints, a tucked loin (its belly well over the
+  // chest's lowest point), a deep rib cage down to the elbows with a keel at the front, slung between the shoulders and
+  // the hips.
+  trunk(0.306, 0.168, -0.162, 0.064, 0.08, 0.04);
+  trunk(0.296, 0.194, -0.074, 0.056, 0.088, 0.045);
+  trunk(0.298, 0.155, 0.02, 0.06, 0.074, 0.045);
+  trunk(0.236, 0.157, 0.066, 0.04, 0.042, 0.03);
+  // The shoulder blades: a ridge each side of the withers, standing a few mm over the back line between them (the
+  // M49 walk away), from the shoulder joint up and back. Mostly on the withers, a quarter on the shoulder bone, so the
+  // gait can lift them with the fore legs.
+  for (const s of [1, -1] as const) {
+    const L = s > 0 ? 'L' : 'R';
+    const lo: V3 = [0.031 * s * fat, 0.232 + dy, 0.09 * bz];
+    const hi: V3 = [0.024 * s * fat, (fluff > 0 ? 0.306 : 0.301) + dy, 0.046 * bz];
+    const c: V3 = [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2];
+    const len = Math.hypot(hi[1] - lo[1], hi[2] - lo[2]);
+    // A plate: thin across, long down the slope; its top edge a ridge along the back, not a knob. Blended wide on a sleek coat
+    // (a sharp hump behind the collar otherwise); the kitten's fluff already rounds it.
+    P.push({ f: ellipsoidTilt(c, [0.013 * fat + fluff, 0.024 + fluff, len / 2 + 0.008], Math.atan2(hi[1] - lo[1], hi[2] - lo[2])), k: fluff > 0 ? 0.018 : 0.026, group: 'torso', shares: [['spine4', 0.75], [`shoulder${L}`, 0.25]] });
+  }
+  // P6-064 (Neck): a real neck from its base at the front of the shoulders (ahead of the blades, so the withers stay the
+  // top of the back) up into the back of the skull: thick at the base, narrower behind the jaw than the head is high in
+  // the side view (ellipsoids along the neck, wider across than deep). Shiro and the market cat wear a ruff on its front.
   const hp = rig.head.pivot;
   const hs = rig.head.scale;
+  {
+    const NK = p.neck ?? { skull: [0, 0] as const, thick: 1 };
+    const base: V3 = [0, NECK_BASE[0] + dy, NECK_BASE[1] * bz];
+    const top: V3 = [0, hp[1] - 0.016 * hs, hp[2] - 0.002 * hs];
+    const ay = top[1] - base[1];
+    const az = top[2] - base[2];
+    const len = Math.hypot(ay, az);
+    const tilt = Math.atan2(ay, az);
+    const at = (t: number, o = 0): V3 => [0, base[1] + ay * t + Math.cos(tilt) * o, base[2] + az * t - Math.sin(tilt) * o];
+    const th = NK.thick;
+    P.push({ f: ellipsoidTilt(at(0.3), [0.045 * th * fat + fluff, 0.041 * th + fluff, len * 0.42], tilt), k: 0.03, group: 'torso', chain: tch });
+    P.push({ f: ellipsoidTilt(at(0.74), [0.037 * th * fat + fluff, 0.032 * th + fluff, len * 0.3], tilt), k: 0.024, group: 'torso', chain: tch });
+    const bib = look?.bib ?? 0;
+    if (bib > 0) P.push({ f: ellipsoidTilt(at(0.28, -0.03 * th), [0.046 * bib * fat + fluff, 0.026 * bib + fluff, len * 0.34], tilt), k: 0.022, group: 'torso', chain: tch });
+  }
+  // Head: the tabby's head primitives about the loaf pivot, carried to this rig's pivot and scale.
   const H = (v: V3): V3 => [hp[0] + (v[0] - LOAF_HEAD[0]) * hs, hp[1] + (v[1] - LOAF_HEAD[1]) * hs, hp[2] + (v[2] - LOAF_HEAD[2]) * hs];
   const head = (c: V3, r: V3, k: number, tone?: Prim['tone']): void =>
     void P.push({ f: ellipsoid(H(c), [r[0] * hs + fluff * 0.6, r[1] * hs + fluff * 0.6, r[2] * hs + fluff * 0.6]), k: k * hs, group: 'head', bone: 'head', ...(tone ? { tone } : {}) });
@@ -219,25 +273,40 @@ export function standPrims(rig: CatRigDef, fluff = 0, look?: CatLookDef): Prim[]
     const hk = b(`hock${L}`);
     const tt = s > 0 ? rig.toes.LH : rig.toes.RH;
     const g = (r: number): number => r * (p.legThick ?? 1) + fluff * 0.5;
+    const lg = p.leg;
+    const m = (a: CatV3, c: CatV3, t: number): V3 => [a[0] + (c[0] - a[0]) * t, a[1] + (c[1] - a[1]) * t, a[2] + (c[2] - a[2]) * t];
+    // A compact oval paw with four toe bumps along its front edge (P6-064, GAME.md Legs).
+    const paw = (cx: number, cz: number, rx: number, rz: number, chain: Chain): void => {
+      P.push({ f: ellipsoid([cx, 0.0152, cz], [g(rx), 0.0142, g(rz)]), k: 0.01, group: chain === ch.front ? 'legF' : 'legH', chain, tone: 'paw' });
+      for (const o of [-1.5, -0.5, 0.5, 1.5]) P.push({ f: ellipsoid([cx + o * g(rx) * 0.4, 0.0108, cz + g(rz) * 0.62 - Math.abs(o) * 0.0022], [g(0.0056), 0.0074, g(0.0066)]), k: 0.005, group: chain === ch.front ? 'legF' : 'legH', chain, tone: 'paw' });
+    };
     // The upper arm lies in the chest: skinned from a point inside the chest down the leg, its top rides the body (a
     // forearm swung back does not lever the shoulder out of the chest's side as a flap).
     const arm = { joints: [[sh[0] * 0.6, sh[1] + 0.03, sh[2] + 0.01] as CatV3, ...ch.front.joints], bones: ['spine4', ...ch.front.bones] };
-    P.push({ f: roundCone(sh, el, g(0.028), g(0.0185)), k: 0.025, group: 'legF', chain: arm });
-    P.push({ f: roundCone(el, wr, g(0.019), g(0.0148)), k: 0.012, group: 'legF', chain: ch.front });
-    P.push({ f: ellipsoid([wr[0], 0.0165, (wr[2] + tf[2]) / 2 + 0.006], [g(0.0185), 0.0152, g(0.027)]), k: 0.01, group: 'legF', chain: ch.front, tone: 'paw' });
+    P.push({ f: roundCone(sh, el, g(0.03), g(0.021)), k: 0.025, group: 'legF', chain: arm });
+    // P6-064: the forearm thick with muscle under the elbow, slim to the wrist.
+    P.push({ f: roundCone(el, wr, g(0.019), g(0.0122)), k: 0.014, group: 'legF', chain: ch.front });
+    const fm = m(el, wr, 0.3);
+    P.push({ f: ellipsoid([fm[0], fm[1], fm[2] + 0.003], [g(0.0168), 0.03 * lg, g(0.0172)]), k: 0.014, group: 'legF', chain: ch.front });
+    paw(wr[0], wr[2] + (tf[2] - wr[2]) * 0.45, 0.0175, 0.0195, ch.front);
     // The haunch: a big flat thigh muscle carried up in the body's outline (its bottom near the belly line, never a ball
     // hanging under it). It turns half as far as the thigh (fixed shares of the hips and the thigh): skinned to the thigh
     // it stretched into a fin behind the rump when the leg pushed back; rigid on the hips, the thigh and knee swung out
     // of its front as a knob when the leg reached forward.
-    P.push({ f: ellipsoid([th[0] + 0.003 * s, th[1] - 0.012 * p.leg, th[2] + 0.008], [g(0.046), g(0.054) * p.leg, g(0.074)]), k: 0.035, group: 'legH', shares: [['hips', 0.5], [`thigh${L}`, 0.5]] });
+    P.push({ f: ellipsoid([th[0] - 0.004 * s, th[1] - 0.016 * lg, th[2] + 0.012], [g(0.038), g(0.058) * lg, g(0.068)]), k: 0.035, group: 'legH', shares: [['hips', 0.5], [`thigh${L}`, 0.5]] });
     // Thigh to stifle, then the shin: the knee is no ball (the thigh ends as thin as the shin starts, blended wide).
-    P.push({ f: roundCone(th, kn, g(0.031), g(0.02)), k: 0.026, group: 'legH', chain: ch.hind });
+    P.push({ f: roundCone(th, kn, g(0.034), g(0.021)), k: 0.026, group: 'legH', chain: ch.hind });
     // The flank fold: skin from the belly to the stifle, so the knee sits in the outline instead of hanging under the belly
     // as a ball. Half on the body, half on the thigh: it follows the knee part way when the leg swings.
-    P.push({ f: ellipsoid([kn[0] * 0.75, kn[1] + 0.02 * p.leg, kn[2] - 0.012], [g(0.034), g(0.026) * p.leg, g(0.046)]), k: 0.03, group: 'legH', shares: [['hips', 0.25], ['spine1', 0.25], [`thigh${L}`, 0.5]] });
-    P.push({ f: roundCone(kn, hk, g(0.0185), g(0.0122)), k: 0.022, group: 'legH', chain: ch.hind });
-    P.push({ f: roundCone(hk, [tt[0], 0.024, tt[2] - 0.012], g(0.0125), g(0.0125)), k: 0.01, group: 'legH', chain: ch.hind });
-    P.push({ f: ellipsoid([tt[0], 0.0162, tt[2] - 0.002], [g(0.0175), 0.015, g(0.025)]), k: 0.01, group: 'legH', chain: ch.hind, tone: 'paw' });
+    P.push({ f: ellipsoid([kn[0] * 0.75, kn[1] + 0.016 * lg, kn[2] - 0.01], [g(0.03), g(0.024) * lg, g(0.04)]), k: 0.026, group: 'legH', shares: [['hips', 0.25], ['spine1', 0.25], [`thigh${L}`, 0.5]] });
+    // P6-064: the gaskin (the calf muscle behind the top of the tibia), a slim shin to a clear hock with its heel point
+    // behind it, the near upright metatarsus and the paw.
+    const gk = m(kn, hk, 0.32);
+    P.push({ f: ellipsoid([gk[0], gk[1], gk[2] - 0.006], [g(0.0155), 0.026 * lg, g(0.019)]), k: 0.012, group: 'legH', chain: ch.hind });
+    P.push({ f: roundCone(kn, hk, g(0.0175), g(0.0098)), k: 0.016, group: 'legH', chain: ch.hind });
+    P.push({ f: ellipsoid([hk[0], hk[1] + 0.003, hk[2] - 0.0075], [g(0.0085), 0.0105 * lg, g(0.0085)]), k: 0.006, group: 'legH', chain: ch.hind });
+    P.push({ f: roundCone(hk, [tt[0], 0.024, tt[2] - 0.012 * lg], g(0.0105), g(0.011)), k: 0.008, group: 'legH', chain: ch.hind });
+    paw(tt[0], tt[2] - 0.003, 0.0165, 0.019, ch.hind);
   }
   // The bob: a short thick tail, fluffy at the root, a round end.
   const tc = tailChain(rig);
@@ -994,7 +1063,7 @@ function addCollar(piece: Piece, prims: Prim[], L: CatLookDef): CatShape['bell']
   const kitten = L.collar === 'string_bell';
   const apron = L.collar === 'apron_strap';
   // On the neck, a little toward the head; its axis runs along the neck. The apron strap sits lower, toward the shoulders.
-  const c: V3 = add3(nk, [hd[0] - nk[0], hd[1] - nk[1], hd[2] - nk[2]], kitten ? 0.3 : apron ? 0.22 : 0.38);
+  const c: V3 = add3(nk, [hd[0] - nk[0], hd[1] - nk[1], hd[2] - nk[2]], kitten ? 0.3 : apron ? 0.25 : 0.38);
   const axis = norm3([hd[0] - nk[0], hd[1] - nk[1], hd[2] - nk[2]]);
   const u: V3 = [1, 0, 0];
   const w: V3 = norm3(cross3(axis, u));

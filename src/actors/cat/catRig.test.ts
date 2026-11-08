@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { CatModel } from './catModel';
-import { CAT_BONE_NAMES, CAT_BONES, CAT_CHAIN, CAT_CHAIN_SHARE, CAT_NECK, CAT_SPINE, KITTEN_RIG, LOAF_RIG, MARKET_RIG, rigBone, SHIRO_RIG, standRig } from './catRig';
+import { CAT_BONE_NAMES, CAT_BONES, CAT_CHAIN, CAT_CHAIN_SHARE, CAT_NECK, CAT_SPINE, KITTEN_RIG, LOAF_RIG, MARKET_RIG, rigBone, SHIRO_RIG, STAND_BODY, standDrop, standRig } from './catRig';
 
 /**
  * P6-063 (GAME.md "Cat anatomy", Bones): the shared cat rig grew to four spine bones and two neck bones on the loaf rig and
@@ -26,16 +26,18 @@ describe('the cat spine and neck chain (P6-063)', () => {
     expect(CAT_BONES.map((b) => b.name)).toEqual([...CAT_BONE_NAMES]);
   });
 
-  it('the P2-023 joints stay put: spine1, spine3 and neck1 are the old loin, chest and neck joints; the shares sum to 1', () => {
+  it('the P2-023 loaf joints stay put; the standing chain is STAND_BODY (P6-064); the shares sum to 1', () => {
     expect(rigBone(LOAF_RIG, 'spine1').head).toEqual([0, 0.108, -0.03]);
     expect(rigBone(LOAF_RIG, 'spine3').head).toEqual([0, 0.11, 0.055]);
     expect(rigBone(LOAF_RIG, 'neck1').head).toEqual([0, 0.13, 0.115]);
     expect(rigBone(LOAF_RIG, 'head').head).toEqual([0, 0.165, 0.17]);
+    // P6-064: the standing rig's chain is `STAND_BODY` (the raised neck), carried down by the legs.
     const s = rigs.shiro;
-    const dy = -(1 - SHIRO_RIG.leg) * 0.205;
-    expect(rigBone(s, 'spine1').head[1]).toBeCloseTo(0.232 + dy, 9);
-    expect(rigBone(s, 'spine3').head[2]).toBeCloseTo(0.05 * SHIRO_RIG.body, 9);
-    expect(rigBone(s, 'neck1').head[1]).toBeCloseTo(0.262 + dy, 9);
+    const dy = standDrop(SHIRO_RIG);
+    expect(rigBone(s, 'spine1').head[1]).toBeCloseTo(STAND_BODY.loin[0] + dy, 9);
+    expect(rigBone(s, 'spine3').head[2]).toBeCloseTo(STAND_BODY.chest[1] * SHIRO_RIG.body, 9);
+    expect(rigBone(s, 'neck1').head[1]).toBeCloseTo(STAND_BODY.neck[0] + dy, 9);
+    expect(rigBone(s, 'head').head[1]).toBeCloseTo(STAND_BODY.skull[0] + dy, 9);
     for (const part of Object.values(CAT_CHAIN_SHARE)) expect(part.reduce((t, [, k]) => t + k, 0)).toBeCloseTo(1, 9);
   });
 

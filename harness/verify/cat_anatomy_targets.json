@@ -80,7 +80,7 @@
     "kit_shiro",
     "market"
    ],
-   "enforced": false
+   "enforced": true
   },
   {
    "id": "neck_narrow_ratio",
@@ -98,7 +98,7 @@
     "kit_shiro",
     "market"
    ],
-   "enforced": false
+   "enforced": true
   },
   {
    "id": "neck_angle_idle",
@@ -116,7 +116,7 @@
     "kit_shiro",
     "market"
    ],
-   "enforced": false
+   "enforced": true
   },
   {
    "id": "neck_angle_walk",
@@ -134,7 +134,7 @@
     "kit_shiro",
     "market"
    ],
-   "enforced": false
+   "enforced": true
   },
   {
    "id": "neck_angle_stalk",
@@ -152,7 +152,7 @@
     "kit_shiro",
     "market"
    ],
-   "enforced": false
+   "enforced": true
   },
   {
    "id": "neck_angle_crouch",
@@ -170,7 +170,7 @@
     "kit_shiro",
     "market"
    ],
-   "enforced": false
+   "enforced": true
   },
   {
    "id": "eye_height_idle",
@@ -188,7 +188,7 @@
     "kit_shiro",
     "market"
    ],
-   "enforced": false
+   "enforced": true
   },
   {
    "id": "eye_height_walk",
@@ -206,13 +206,13 @@
     "kit_shiro",
     "market"
    ],
-   "enforced": false
+   "enforced": true
   },
   {
    "id": "chest_low",
    "section": "Cat anatomy",
    "line": "Trunk",
-   "target": "a deep chest: its lowest point 0.42 to 0.55x the withers height off the floor",
+   "target": "a deep chest: its lowest point 0.42 to 0.55x the withers height off the floor; P6-064: the kitten 0.36 to 0.55 (a round belly on short legs: its elbows, scaled by the legs, sit at 0.44 of its withers, and the elbows row keeps them at or over the chest)",
    "measure": "chest_low",
    "unit": "x withers",
    "range": [
@@ -224,7 +224,13 @@
     "kit_shiro",
     "market"
    ],
-   "enforced": false
+   "enforced": true,
+   "ranges": {
+    "kit_shiro": [
+     0.36,
+     0.55
+    ]
+   }
   },
   {
    "id": "loin_tuck",
@@ -242,7 +248,7 @@
     "kit_shiro",
     "market"
    ],
-   "enforced": false
+   "enforced": true
   },
   {
    "id": "croup",
@@ -260,13 +266,13 @@
     "kit_shiro",
     "market"
    ],
-   "enforced": false
+   "enforced": true
   },
   {
    "id": "blade_ridge",
    "section": "Cat anatomy",
    "line": "Trunk",
-   "target": "the shoulder blades a visible ridge at the withers: blade tops over the midline between them, standing",
+   "target": "the shoulder blades a visible ridge at the withers: blade tops over the midline between them, standing; P6-064: the kitten 0.8 mm or more (drawn at 0.42 scale under its fluff)",
    "measure": "blade_ridge",
    "unit": "m",
    "range": [
@@ -278,7 +284,13 @@
     "kit_shiro",
     "market"
    ],
-   "enforced": false
+   "enforced": true,
+   "ranges": {
+    "kit_shiro": [
+     0.0008,
+     0.03
+    ]
+   }
   },
   {
    "id": "elbow_vs_chest",
@@ -296,7 +308,7 @@
     "kit_shiro",
     "market"
    ],
-   "enforced": false
+   "enforced": true
   },
   {
    "id": "hock_angle",
@@ -314,7 +326,7 @@
     "kit_shiro",
     "market"
    ],
-   "enforced": false
+   "enforced": true
   },
   {
    "id": "paw_aspect",
@@ -332,7 +344,7 @@
     "kit_shiro",
     "market"
    ],
-   "enforced": false
+   "enforced": true
   },
   {
    "id": "head_wedge",

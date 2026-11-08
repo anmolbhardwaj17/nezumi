@@ -1,4 +1,5 @@
 import { catBoneIndex, CAT_TAIL_BONES, rigBone } from '../cat/catRig';
+import { catLook } from '../cat/catLook';
 import { addChain, EAR_PIN, setChain, spineFk, type CatBodyPlan, type CatGaitRig, type LegId } from '../cat/catGait';
 import { pulse, type CatPose } from '../cat/catPoses';
 
@@ -44,16 +45,31 @@ interface Key {
 }
 type KeyIn = Partial<Key> & { at: number };
 
-const FOOT = 0.0108;
+// P6-064: the standing toe spots and paw angles come from Shiro's rig (the cat rework moved his legs), so the clips stand where the walker
+// stands.
+const RIG = catLook('shiro').rig;
+const toeOf = (leg: 'LF' | 'LH', joint: string): { y: number; z: number; paw: number } => {
+  const t = RIG.toes[leg];
+  const j = rigBone(RIG, joint).head;
+  return { y: t[1], z: t[2], paw: Math.atan2(t[1] - j[1], t[2] - j[2]) };
+};
+// The keys' paw angles were written against the P6-028 paws' bind slopes (fore -0.405, hind -1.038 rad); `clipPlan` adds how far this
+// rig's bind slopes differ (`PAW_SHIFT`), so a key keeps its meaning on the new paw (a paw flat on the roof stays flat, not heel down).
+const TF = toeOf('LF', 'wristL');
+const TH = toeOf('LH', 'hockL');
+const FOOT = TF.y;
 const PAW_F = -0.405;
 const PAW_H = -1.038;
-const F0: LegKey = [FOOT, 0.1107, PAW_F];
-const H0: LegKey = [FOOT, -0.1654, PAW_H];
+const PAW_SHIFT = { front: TF.paw - PAW_F, hind: TH.paw - PAW_H };
+// P6-064: the claws hooked on the lip ride this much over the roof (the compact paw's heel dips further when the paw is tipped).
+const CLAW_LIFT = 0.008;
+const F0: LegKey = [FOOT, TF.z, PAW_F];
+const H0: LegKey = [FOOT, TH.z, PAW_H];
 
 const STAND: Key = { at: 0, x: 0, y: 0, z: 0, pitch: 0, roll: 0, flex: 0, neck: 0, head: 0, headYaw: 0, headRoll: 0, ears: 0, tail: 0.15, eye: 0.7, pupil: 1, arm: 0, out: 0, LF: F0, RF: F0, LH: H0, RH: H0 };
 
 /** Hanging by the claws: body up the wall under the lip, the fore paws flat on the roof (the lip at z 0, the void at z < 0). */
-const CLAWS: Omit<KeyIn, 'at'> = { pitch: -1.42, y: -0.11, z: 0.02, flex: -0.08, neck: -0.55, head: 1.05, ears: 1, eye: 1, pupil: 1.55, tail: -0.5, LF: [FOOT + 0.002, 0.03, 0.02], RF: [FOOT + 0.002, 0.045, 0.02], LH: [-0.21, 0.02, -1.5, 1], RH: [-0.19, -0.05, -1.45, 1] };
+const CLAWS: Omit<KeyIn, 'at'> = { pitch: -1.42, y: -0.11, z: 0.02, flex: -0.08, neck: -0.55, head: 1.05, ears: 1, eye: 1, pupil: 1.55, tail: -0.5, LF: [FOOT + CLAW_LIFT, 0.03, 0.02], RF: [FOOT + CLAW_LIFT, 0.045, 0.02], LH: [-0.21, 0.02, -1.5, 1], RH: [-0.19, -0.05, -1.45, 1] };
 /** Hanging by the tail: nose down, the tail's end at the cat's origin, the belly and paws toward the wall (z < 0). */
 const TAIL_HANG: Omit<KeyIn, 'at'> = { pitch: 1.5, y: -0.325, z: -0.195, flex: 0.1, neck: -0.25, head: -0.35, ears: 1, eye: 1, pupil: 1.5, tail: -0.32, LF: [-0.12, -0.06, -2.4, 1], RF: [-0.14, -0.045, -2.4, 1], LH: [-0.08, -0.07, -2.6, 1], RH: [-0.11, -0.055, -2.6, 1] };
 
@@ -94,7 +110,7 @@ const CLIPS: Record<ShiroClip, Key[]> = {
     { at: 0, ears: 0.4 },
     { at: 0.2, y: -0.03, pitch: 0.08, flex: 0.06, neck: 0.2, ears: 1, eye: 1, pupil: 1.4, tail: 0.7, LF: [FOOT, 0.17, -0.2], RF: [FOOT + 0.002, 0.15, -0.2], LH: [FOOT + 0.01, -0.25, -0.6], RH: [FOOT, -0.23, -0.6] },
     { at: 0.6, pitch: 0.02, y: -0.02, neck: 0.1, LF: [FOOT, 0.11, -0.1], RF: [FOOT + 0.002, 0.13, -0.1], LH: [FOOT, -0.2, -0.8], RH: [FOOT, -0.19, -0.8] },
-    { at: 0.71, pitch: -0.7, z: -0.02, y: -0.06, neck: -0.2, head: 0.5, LF: [FOOT, 0.08, -0.05], RF: [FOOT, 0.1, -0.05], LH: [-0.2, -0.05, -1.4, 1], RH: [-0.18, -0.09, -1.4, 1] },
+    { at: 0.71, pitch: -0.7, z: -0.02, y: -0.06, neck: -0.2, head: 0.5, LF: [FOOT + CLAW_LIFT, 0.08, -0.05], RF: [FOOT + CLAW_LIFT, 0.1, -0.05], LH: [-0.2, -0.05, -1.4, 1], RH: [-0.18, -0.09, -1.4, 1] },
     { at: 0.8, ...CLAWS },
   ]),
   // Hanging by the claws: the hind feet kick for the wall (`kick` adds it).
@@ -106,7 +122,7 @@ const CLIPS: Record<ShiroClip, Key[]> = {
     { at: 1.0, ...TAIL_HANG },
     { at: 1.3, ...CLAWS },
     { at: 1.45, ...CLAWS },
-    { at: 1.72, pitch: -0.7, z: -0.02, y: -0.03, neck: -0.2, head: 0.5, LF: [FOOT, 0.08, -0.05], RF: [FOOT, 0.1, -0.05], LH: [-0.2, -0.05, -1.4, 1], RH: [-0.18, -0.09, -1.4, 1] },
+    { at: 1.72, pitch: -0.7, z: -0.02, y: -0.03, neck: -0.2, head: 0.5, LF: [FOOT + CLAW_LIFT, 0.08, -0.05], RF: [FOOT + CLAW_LIFT, 0.1, -0.05], LH: [-0.2, -0.05, -1.4, 1], RH: [-0.18, -0.09, -1.4, 1] },
     { at: 1.86, pitch: -0.2, z: 0, y: -0.03, neck: 0.2, head: 0.1, LF: [FOOT, 0.12, -0.1], RF: [FOOT, 0.13, -0.1], LH: [0.03, -0.24, -0.6], RH: [0.03, -0.22, -0.6] },
     { at: 2.1, pitch: 0.08, y: -0.115, z: 0, flex: 0.05, neck: 0.65, head: -0.4, ears: 0.7, eye: 0.6, pupil: 1.1, tail: -0.1, LF: [0.014, 0.145, -0.22], RF: [0.014, 0.145, -0.22], LH: [0.023, -0.1, 0], RH: [0.023, -0.1, 0] },
   ]),
@@ -235,7 +251,7 @@ export function clipPlan(G: CatGaitRig, clip: ShiroClip, t: number, life: number
     g.tx = L.joints[3][0];
     g.ty = lerp(pa[0], pb2[0], u);
     g.tz = lerp(pa[1], pb2[1], u);
-    g.paw = lerp(a[id][2], b[id][2], u);
+    g.paw = lerp(a[id][2], b[id][2], u) + (L.front ? PAW_SHIFT.front : PAW_SHIFT.hind);
     g.stance = !(a[id].length === 4 || b[id].length === 4);
     if (kick > 0 && !g.stance) {
       const ph = life * (L.front ? 2.6 : 3.6) + (L.side > 0 ? 0 : 0.5);

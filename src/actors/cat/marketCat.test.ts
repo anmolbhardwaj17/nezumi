@@ -52,14 +52,14 @@ describe('P5-022 the hired market cat: look and the eating crouch', () => {
     const at: [number, number, number] = [0, 0, -2.5];
     const w = new CatWalker({ id: 'm', look: 'market', at, yaw: 0 }, () => nav, null);
     for (const pitch of [EAT_POSE.pitch - EAT_POSE.chew, EAT_POSE.pitch, EAT_POSE.pitch + EAT_POSE.chew]) {
-      w.look = { yaw: 0.3, pitch };
+      w.look = { yaw: 0.3, pitch, neck: EAT_POSE.neck };
       w.stageCrouch(at, 0, 0, 0.8);
       const l = lows(w, at[2]);
       expect(l.front, `front at pitch ${pitch}`).toBeGreaterThan(-0.005);
       expect(l.tail, `tail at pitch ${pitch}`).toBeGreaterThan(-0.003);
       expect(l.strap, `strap at pitch ${pitch}`).toBeGreaterThan(0.02);
       // The head is low: under 9 cm (the guard's head is near 30 cm).
-      expect(w.model.bonePos('head').y).toBeLessThan(0.09);
+      expect(w.model.bonePos("head").y, `head at ${pitch}`).toBeLessThan(0.09);
     }
     w.dispose();
   });

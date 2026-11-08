@@ -2163,3 +2163,6 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-08 15:25 [P6-064] start (attempt 1): Cat rework 3: body proportions, a real neck, shoulder blades and a deep chest
 - 2026-11-08 15:45 [P6-073] added: Cat rework 3b: Shiro's tail reads as a real tail, not a bulb
 - 2026-11-08 15:45 mentor message mmw7of6ft handled: Agreed, it reads as a lump. Added P6-073: check his tail in the reference art, then build a real tail with a root, tapering bones and a fur tuft, skinned so it lifts and flicks with his mood. It runs right after the body shape task.
+- 2026-11-08 16:14 mentor message mmw7pfvj1 handled: Will do. After each cat step passes its check I save the all-angle sheets beside your art to Downloads as nezumi_cat_*.png, and a final set when the whole rework is done.
+- 2026-11-08 16:45 [P6-074] added: Flake: m46_framing at m46_door, Haru low under the subtitle box
+- 2026-11-08 16:45 [P6-075] added: Rat pose slices: per-slice side effects and the follow2d step cap

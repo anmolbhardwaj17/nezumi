@@ -44,7 +44,9 @@ try {
     const pb = D.region('catProbe', { id });
     log.push(`${name}: ${JSON.stringify(pb.stats)} head ${JSON.stringify(pb.head)} eyes ${JSON.stringify(pb.eyes)}`);
     if (pb.stats.triangles > 40000 || pb.stats.drawCalls > 3) return fail(`${name} is over budget ${JSON.stringify(pb.stats)}`);
-    const k = pb.head[1] / 0.3; // the cat's size against Shiro's head height
+    // The cat's size against Shiro's head height (P6-064: 0.345 m on the raised neck; over 0.3 the stride camera went
+    // behind the lab's south wall).
+    const k = pb.head[1] / 0.345;
     const eyes = pb.eyes;
     const body = [P[0] + fwd[0] * 0.03 * k, 0.17 * k, P[2] + fwd[1] * 0.03 * k];
     {

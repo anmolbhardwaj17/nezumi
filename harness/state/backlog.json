@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-08T10:15:27.149Z",
+  "updated": "2026-11-08T11:15:46.734Z",
   "phases": [
     {
       "id": "P0",
@@ -18272,6 +18272,45 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-08T10:15:27.149Z"
+    },
+    {
+      "id": "P6-074",
+      "phase": "P6",
+      "title": "Flake: m46_framing at m46_door, Haru low under the subtitle box",
+      "desc": "Seen once in 20 builder runs at --load 4 during P6-072, 0 of 20 in the verifier's runs. Sample at 70.05 m46_door, on the ground at 27.11,0,14.08: whole Haru at 0.95 to 0.98 of screen height, under the subtitle box. Not the climb lag. The m46_framing bad rows now log frame dt, subtitle age and camera pitch, yaw and arm (P6-072), so reproduce it with a flakecheck under load, read those numbers and fix the cause.",
+      "accept": [
+        "the cause is named with the logged numbers",
+        "m46_framing passes a flakecheck of 20 runs at --load 4",
+        "typecheck, tests and quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-08T11:15:46.675Z"
+    },
+    {
+      "id": "P6-075",
+      "phase": "P6",
+      "title": "Rat pose slices: per-slice side effects and the follow2d step cap",
+      "desc": "P6-072 poses Haru over a frame's whole sim time in slices (poseSlices.ts, 0.1 s and 4 cm each). Sprint (about 4.3 cm a frame at 60 Hz) and falls above 2.4 m/s also get 2 or more slices, not only loaded frames. Check that recordGait, measureTip and strideDust in src/actors/player/player.ts do not double count or double spawn per slice (dust, gait stats). Root limit: follow2d.ts maxSub 24 x 2 mm caps one call at 4.8 cm; raise or remove it so a single call can cover any distance, then the slicing can relax. Fix the poseSlices comment and the ARCHITECTURE.md line. Measure sprint pose cost with a probe that is not stamina limited.",
+      "accept": [
+        "a test shows strideDust and gait stats are the same per second with 1 slice or 3 slices",
+        "follow2d covers a 0.2 m move in one call (test)",
+        "sprint pose cost before and after quoted; move_feel, rat_gait, m44_framing, m46_framing ok",
+        "typecheck, tests and quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-08T11:15:46.734Z"
     }
   ]
 }

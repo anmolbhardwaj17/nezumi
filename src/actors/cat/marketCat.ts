@@ -74,8 +74,12 @@ const wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
 const clamp = (v: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, v));
 const r3 = (v: Vec3Tuple): Vec3Tuple => [+v[0].toFixed(3), +v[1].toFixed(3), +v[2].toFixed(3)];
 
-/** The eating crouch: the head down over the scrap (rad, + nose down) and the chewing nod (rad and Hz). */
-export const EAT_POSE = { pitch: 0.55, chew: 0.1, chewHz: 2.6 } as const;
+/**
+ * The eating crouch: the head down over the scrap (rad, + nose down) and the chewing nod (rad and Hz). P6-064: `neck` the share
+ * of the nod the raised neck carries (over 1: the skull turns back up a little, so the head comes down without the muzzle
+ * going into the floor).
+ */
+export const EAT_POSE = { pitch: 0.75, chew: 0.05, chewHz: 2.6, neck: 1.04 } as const;
 
 export class MarketCat {
   readonly brain: MarketCatBrain;
@@ -87,7 +91,7 @@ export class MarketCat {
   private ratVel: [number, number] = [0, 0];
   private lastGo: { to: Vec3Tuple; gait: string; t: number } | null = null;
   private wasAir = false;
-  private look = { yaw: 0, pitch: 0 };
+  private look = { yaw: 0, pitch: 0, neck: 0.75 };
   private age = 0;
   private readonly off: () => void;
   private lastRat: ShiroRatView | null = null;
@@ -276,18 +280,19 @@ export class MarketCat {
         break;
     }
     // The head looks where the brain looks (eased); eating, it hangs over the scrap and nods as it chews.
-    let want = { yaw: 0, pitch: 0 };
+    let want = { yaw: 0, pitch: 0, neck: 0.75 };
     if (cmd.eat) {
       const y = cmd.look ? wrap(Math.atan2(cmd.look[0] - pos[0], cmd.look[2] - pos[2]) - w.yaw) : 0;
-      want = { yaw: clamp(y, -0.3, 0.3), pitch: EAT_POSE.pitch + EAT_POSE.chew * Math.sin(2 * Math.PI * EAT_POSE.chewHz * this.age) };
+      want = { yaw: clamp(y, -0.3, 0.3), pitch: EAT_POSE.pitch + EAT_POSE.chew * Math.sin(2 * Math.PI * EAT_POSE.chewHz * this.age), neck: EAT_POSE.neck };
     } else if (cmd.look && flat(cmd.look, pos) > 0.05) {
       const y = wrap(Math.atan2(cmd.look[0] - pos[0], cmd.look[2] - pos[2]) - w.yaw);
       const pitch = Math.atan2(pos[1] + MARKET.sight.eyeHeight - cmd.look[1], flat(cmd.look, pos));
-      want = { yaw: clamp(y, -1.1, 1.1), pitch: clamp(pitch * 0.7, -0.5, 0.5) };
+      want = { yaw: clamp(y, -1.1, 1.1), pitch: clamp(pitch * 0.7, -0.5, 0.5), neck: 0.75 };
     }
     const k = 1 - Math.exp(-8 * dt);
     this.look.yaw += (want.yaw - this.look.yaw) * k;
     this.look.pitch += (want.pitch - this.look.pitch) * k;
+    this.look.neck += (want.neck - this.look.neck) * k;
     w.look = Math.abs(this.look.yaw) + Math.abs(this.look.pitch) > 0.01 ? { ...this.look } : null;
     const st = this.brain.state;
     const hunt = st === 'chase' || st === 'pounce' || st === 'recover';

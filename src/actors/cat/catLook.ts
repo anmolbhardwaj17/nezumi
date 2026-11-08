@@ -81,6 +81,8 @@ export interface CatLookDef {
   eyeSocket?: number;
   /** P4-054 (attempt 2): the eye's roughness (0.07 when absent); the kitten's soft eye keeps the sky off its edge. */
   eyeRough?: number;
+  /** P6-064: the ruff on the front of the neck (0 or absent none): Shiro's and the market cat's full chest fur. */
+  bib?: number;
 }
 
 /**
@@ -164,6 +166,7 @@ export const CAT_LOOKS: Record<CatLook, CatLookDef> = {
     head: { skull: [1.06, 0.86, 0.92], cheek: 1.1, jowl: 0.8, brow: 1, muzzle: 1.1, nose: 1 },
     pom: 0.04,
     ghost: 0.14,
+    bib: 1,
   },
   kit_shiro: {
     id: 'kit_shiro',
@@ -236,6 +239,7 @@ export const CAT_LOOKS: Record<CatLook, CatLookDef> = {
     glint: 0.08,
     stripe: 0x3a1a0a,
     head: { skull: [1.06, 0.9, 1], cheek: 1.2, jowl: 1.25, brow: 1.2, muzzle: 1.15, nose: 0.9 },
+    bib: 1.15,
   },
 };
 

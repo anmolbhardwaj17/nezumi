@@ -581,6 +581,18 @@ Baseline before the rework (P6-062, 2026-11-08, the P4-054 cats; withers ratios 
 
 After P6-063 (the chain, bones only): 4 spine and 2 neck bones; stretch 1.85 on every look; the run's largest bone share 0.36 (the flex spread on two bones each); every static row unchanged; the neck line within 5% (walk -4.3, stalk -15.0, crouch -31.9 on Shiro); triangles and draw calls unchanged.
 
+P6-064 the body (the first look change): `catRig.ts` `STAND_BODY` (the standing chain at leg 1: a level spine, the neck base at the front of the shoulders, the skull pivot up and back), new `STAND` leg joints (the elbow at the chest floor, an evened fore leg, a folded hind leg with a clear hock), `standDrop`, `StandRigParams.depth` and `neck` (the kitten's). `catShape.ts` `standPrims`: the trunk as rump, tucked loin, deep rib cage and keel (`trunk`, heights hung from the back line), the shoulder blades as tilted plates (`ellipsoidTilt`, on spine4 0.75 and the shoulder 0.25), the neck as two tilted ellipsoids from `NECK_BASE` into the skull plus a front ruff (`CatLookDef.bib`: Shiro 1, the market cat 1.15), forearm and gaskin muscle, a heel point at the hock, compact paws with four toe bumps. `catGait.ts`: per gait `headUp`, the crouch's `faceUp`, the curl's `neck`, `look.neck` (a nod's share on the neck). `marketCat.ts` `EAT_POSE.neck`. `shiroClips.ts` takes its standing toes from the rig. The Neck, Head carriage, Trunk and Legs rows are enforced (the kitten's own `chest_low` and `blade_ridge`).
+
+| Row | shiro | kit_shiro | market |
+|---|---|---|---|
+| neck line idle / walk / stalk / crouch (deg) | 48.1 / 31.1 / 4.6 / -3.1 | 41.7 / 24.8 / -1.4 / -10.1 | 48.9 / 31.7 / 4.1 / -2.6 |
+| neck narrowest / head height | 0.71 | 0.54 | 0.75 |
+| eye height idle / walk | 1.27 / 1.17 | 1.29 / 1.17 | 1.28 / 1.18 |
+| chest low / loin tuck / croup | 0.45 / 0.11 / 1.01 | 0.41 / 0.25 / 1.02 | 0.43 / 0.11 / 1.03 |
+| blade ridge (m) / elbow over chest low / hock (deg) / paw | 0.0045 / 0.03 / 116 / 1.34 | 0.0021 / 0.03 / 107 / 1.31 | 0.0065 / 0.05 / 114 / 1.27 |
+| triangles / 30 degree bend stretch | 37346 / 1.85 | 33812 / 1.85 | 34092 / 1.88 |
+
+
 ## Shiro the hunter: stalk, predict, ambush, chase, pounce, learn, lose (P4-009)
 
 GAME.md "Chapter 3 systems" (Shiro) and "AI archetypes" (Shiro). A pure brain on the P4-008 moving cat. A mission turns it on (`MissionDef.shiro`, `MissionDef.ambushSpots`); the region's walker stays a plain moving cat otherwise (shiro_moves, the stills).
