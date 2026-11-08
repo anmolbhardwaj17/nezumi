@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-08T11:15:46.734Z",
+  "updated": "2026-11-08T11:21:02.336Z",
   "phases": [
     {
       "id": "P0",
@@ -18242,14 +18242,17 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "Also: shiro_seq_pin and shiro_seq_swipe each failed once on a page.screenshot timeout at load average 35 to 50 (P6-063 run), passed on rerun and 3/3 flakecheck. Same family: harness timing under heavy load. Look at screenshot timeouts too (P6-070 already moved waitFor to answered-time only).",
         "Lane 2 task"
       ],
       "created": "2026-11-08T09:10:48.748Z",
-      "started": "2026-11-08T09:37:29.942Z"
+      "started": "2026-11-08T09:37:29.942Z",
+      "done": "2026-11-08T11:21:02.318Z",
+      "summary": "Cause: Haru's drawn body lagged his feet on fast climbs when a loaded frame ran many sim steps (pose dt clamped to 0.1 s, follow2d capped at 4.8 cm per call). Fix: poseSlices in regionRuntime; screenshot timeouts retried while the page answers (shotretry.mjs). Verifier PASS on d7861cf4: m44_framing and m46_framing 10/10 at load 4, 4996 tests, quick ok, move_feel and climb scenarios ok, M44 M46 M24 M01 ok. Follow-ups P6-074, P6-075.",
+      "commit": "ddd8d8d0"
     },
     {
       "id": "P6-073",
