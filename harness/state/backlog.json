@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-08T19:32:23.523Z",
+  "updated": "2026-11-08T21:36:59.385Z",
   "phases": [
     {
       "id": "P0",
@@ -18126,13 +18126,16 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "Added acceptance from the P6-077 verify (3c3b9490): shiro_cam default seed plus seeds 2 to 4 pass (boss bar over the raised swipe paw at p2 6.5 s: add a hud:true raised paw subject in shiroFrame.ts and re-measure the head sphere, headY 0.3 headR 0.14). shiro_seq_slip_hang passes (6.4 mm under the roof at slip t 0.5: re-key the clip). Rerun shiro_fight_p1 to p3 and shiro_replay. The phase gate fails until these pass. P7 task P6-071 overlaps; close it if this covers it."
       ],
       "created": "2026-11-08T07:24:48.838Z",
-      "started": "2026-11-08T19:32:23.475Z"
+      "started": "2026-11-08T19:32:23.475Z",
+      "done": "2026-11-08T21:36:59.267Z",
+      "summary": "Shiro boss clips re-keyed on the new cat, long claw hang, raised paw framed by shiro_cam. Verifier PASS on 83f81632: 37 scenarios ok, shiro_cam default plus seeds 2 to 4, slip_hang clear of the roof, replay deterministic, SHIRO_BOSS numbers unchanged, M30 ok, 39.8k tris, 3 calls. shiro_perf has no frame time, so frame time was not measured. Pounce and pin sheets not read.",
+      "commit": "83f81632"
     },
     {
       "id": "P6-068",
@@ -18152,11 +18155,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-08T07:24:48.838Z",
-      "started": "2026-11-08T19:32:23.523Z"
+      "started": "2026-11-08T19:32:23.523Z",
+      "done": "2026-11-08T21:36:59.326Z",
+      "summary": "Market long tail trails in the air (tip rise 0.151 m to 0.021 m). Kitten, tabby and strap needed no code. Verifier PASS on 83f81632: market and wet sheets read by verifier, Shiro and kitten sheets read by orchestrator, tabby shots read by builder only. M27 ok; M05, M24, M28 and M38 not replayed, their cat scenarios ok, gate replays them. Kitten head looks bald and egg shaped next to the art: moved to P7-166.",
+      "commit": "83f81632"
     },
     {
       "id": "P6-069",
@@ -18421,7 +18427,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "From P6-066 verify: market cat tail whips nearly vertical mid leap with a hook kink; stalk elbow shows a small knob at the shoulder; idle, sit and walk frames never read; m30_cut_s4_shiro.png still washed out."
+        "From P6-066 verify: market cat tail whips nearly vertical mid leap with a hook kink; stalk elbow shows a small knob at the shoulder; idle, sit and walk frames never read; m30_cut_s4_shiro.png still washed out.",
+        "From the final cat sheets 2026-11-09 (83f81632): the kitten is the worst case for the head. It reads as a bald egg with bulging eyes next to portrait_kit_shiro, worst from ratcam and face. Needs real head and cheek fluff. Shiro's face and ears are also plainer than the art. Also from the verifier: raised paw in the swipe tell is a stub with no toes or claws, the slam reads as a trot rather than a heavy slam, hind legs short on splay in the claw hang, m30_cut_s4_shiro washed out (19% near white)."
       ],
       "created": "2026-11-08T18:29:00.991Z"
     }
