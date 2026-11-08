@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-07T10:52:38.192Z",
+  "updated": "2026-11-08T07:02:05.071Z",
   "phases": [
     {
       "id": "P0",
@@ -17921,13 +17921,31 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 2,
       "notes": [
         "attempt 1 failed: Verifier FAIL on 944cdb54. Push works on open roof (closest 0.207 m), strip text ok, Gonzo unchanged, replay matches. But the rim guard fails at corners: at the east gap ends z 0.9 and z 3.5, where the gap meets the parapet stub, Shiro's push shoves Haru past x 20 and he falls about 9.6 m to a knock out, with no input. Elsewhere he ends on the drip lip 1 to 3 cm past x 20. Likely floorFor in regionRuntime.ts: down ray from feet y + 0.03 ahead of the step reads the stub as floor (hypothesis, untested). Fix: test the rat's final position from above the parapet top with a longer ray, sample the endpoint and body width, scale or drop the edge component, keep the tangent. Add shiro_push cases for both gap ends, head on and diagonal: y at least -0.05, x at most 20, no knock out. SE corner pins him inside the body but he can leave: documented, acceptable. Repro scripts in the session scratchpad: trace.js, sweep.js, corner.js."
       ],
       "created": "2026-11-07T06:05:04.522Z",
-      "started": "2026-11-07T10:52:38.191Z"
+      "started": "2026-11-07T10:52:38.191Z",
+      "done": "2026-11-08T07:02:05.014Z",
+      "summary": "Shiro's kinematic cylinder removed (it carried Haru over the rim); boss push splits into x and z when the full push has no room; strip text rewritten for Shiro. Verifier PASS on d9f99c2f: shiro_push ok incl 10 gap-end cases (max x 19.936, min y 0, no knockout), closest 0.209 m, strip shots read, shiro_replay matches every frame p1-p3, gonzo_push ok, M40 ok, 4955 tests, quick 0 console errors. Known: shiro_cam snap 0.2556 vs 0.25 at p2 13.8 s, camera fragility, follow-up task added.",
+      "commit": "d9f99c2f"
+    },
+    {
+      "id": "P6-061",
+      "phase": "P6",
+      "title": "shiro_cam snap at p2 13.8 s near the deck pole",
+      "desc": "After P6-060 (Shiro cylinder removed) the input-only driver takes a new path and shiro_cam fails every run: snap cam 0.2556 m vs 0.25 limit at p2 13.8 s, arm 0.96 to 0.70 in one frame near the deck pole, pivot moves 0.008 m. An earlier tree also failed with arc 89.75% and a 0.338 snap at p2 18.9 s. The boss camera is sensitive to Haru's path. Fix in the camera: limit how fast the arm pulls in near thin occluders like the deck pole (fade the pole) or plan the orbit around it. Must land before the P6 gate.",
+      "accept": [],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-08T07:02:05.070Z"
     }
   ]
 }
