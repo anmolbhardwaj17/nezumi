@@ -2585,3 +2585,7 @@ Why this over shells or fins: shells multiply the body's triangles and give fuzz
 ## 2026-11-08 Shiro's eye aspect range widened
 - Decision: the `eye_aspect` target for Shiro is 1.4 to 2.5. The market cat stays 1.4 to 2.0, the kitten 1.1 to 1.35.
 - Why: portrait_shiro draws narrow calm almonds under a heavy lid, wider than the old range allowed (P6-077).
+
+## 2026-11-08 Cat side shape comes from real photos
+- Decision: the cat's side silhouette is matched to real cat photos (Wikimedia Commons, used for measuring only, not shipped). The neck carriage target of 35 to 60 degrees is withdrawn: photos show a short thick neck reaching forward at about 10 to 30 degrees, the head near back height, the rump as high as the shoulders. The builder measures the photos and rewrites the Neck, Head carriage and Trunk rows in GAME.md and cat_anatomy_targets.json.
+- Why: Anmol's side shot looked unrealistic and he asked to use online side photos. Our 35 to 60 degree target came from the upright portrait art and produced a llama neck.
