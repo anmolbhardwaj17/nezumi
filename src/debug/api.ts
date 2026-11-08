@@ -302,6 +302,14 @@ export interface NezumiApi {
      * `swimLeg` (a swim in phase 3's flood); the result adds the phases played, the valve holds and the seconds swum.
      */
     gonzoBot(opts: import('./autopilot/gonzoBot').GonzoBotOptions): Promise<import('./autopilot/gonzoBot').GonzoBotResult>;
+    /**
+     * P6-034: the scripted boss bot for Shiro's fight (`src/debug/autopilot/shiroBot.ts`, input only): plays one phase of it (the brain started
+     * with `region('shiroBoss', {op: 'brain', phase, placeHaru, seed})`): phase 1 baits his pounces into the tank's legs, phase 2 gnaws
+     * the three bolts, phase 3 catches the tail in the window and holds the band. `profile` exact (default), skilled, average, novice
+     * (0.2, 0.35, 0.6 s reaction) or helpless (`untilRetry`); `seed` is the bot's (the fight's seed is the brain's), `toEnd`, `timeout`.
+     * Quotes the sim time, pips lost, knock outs, dodges and each phase's tells and gaps.
+     */
+    shiroBot(opts: import('./autopilot/shiroBot').ShiroBotOptions): Promise<import('./autopilot/shiroBot').ShiroBotResult>;
     cook(opts: { grade: 'S' | 'A' | 'B' | 'C'; waitOpen?: number }): Promise<{ ok: boolean; grade: string | null; score: number | null; steps: Array<{ kind: string; score: number; grade: string }>; frames: number; reason?: string }>;
   };
 }
@@ -499,6 +507,7 @@ export function installDebugApi(host: DebugHost, version: string): NezumiApi {
       cook: (opts) => withAutopilot((m) => m.runCookBot(api.debug, opts.grade, opts.waitOpen !== undefined ? { waitOpen: opts.waitOpen } : {})),
       fightBot: (opts) => withAutopilot((m) => m.runFightBot(api.debug, opts ?? {})),
       gonzoBot: (opts) => withAutopilot((m) => m.runGonzoBot(api.debug, opts)),
+      shiroBot: (opts) => withAutopilot((m) => m.runShiroBot(api.debug, opts)),
     },
   };
   window.__nezumi = api;

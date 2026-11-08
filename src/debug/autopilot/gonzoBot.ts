@@ -210,7 +210,7 @@ export function hash01(s: string): number {
  * The cue `name` that started at `start` (sim s): the one seen before when it is the same instance (its start within 0.3 s),
  * else a new one with its seeded reaction, timing error and fumble roll.
  */
-export function cueFor(mem: BotMem, P: ProfileSpec, name: string, start: number): Cue {
+export function cueFor(mem: Pick<BotMem, 'seed' | 'cues' | 'cueN'>, P: ProfileSpec, name: string, start: number): Cue {
   const c = mem.cues.get(name);
   if (c && Math.abs(c.start - start) < 0.3) return c;
   const n = (mem.cueN.get(name) ?? 0) + 1;

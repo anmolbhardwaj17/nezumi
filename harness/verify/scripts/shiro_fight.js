@@ -6,6 +6,7 @@
 //   no_idle   Haru still at the 8 spots in phases 1 and 2. FAILS when a spot has no tell within 6 s or a state runs over 8 s without one; quotes the brain log.
 //             `?shiroNoDud=1` (NEZUMI_QUERY) turns the dud rule off: the negative control, it must fail.
 //   replay    one seed played twice in one page per phase, 0.37 s of sim apart, the first run cold (the page's first fight): every frame must match for 30 s.
+//   replay_bot P6-034 the same with the input only bot (`debug.shiroBot`, exact profile): the first run cold, every frame and log line must match.
 //   swipe     stills of the swipe's tell from the front at the play camera (the raised paw, the arc on the floor).
 //   cam       P6-033 the boss camera, every phase on this driver (see caseCam).
 const D = window.__nezumi.debug;
@@ -320,49 +321,61 @@ function rules(b) {
 const quote = (b) => ({ strikes: b.strikes.length, minTell: b.minTell, minGap: b.minGap, maxGap: b.maxGap, tells: b.strikes.slice(0, 6).map((x) => `${x.move} ${x.tell}`) });
 
 const seenShot = {};
+/** Runs `D.shiroBot(opts)` while `each()` looks at the fight once a frame (stills); resolves with the bot's result. P6-034: the cases below are played by the exact profile of the input only bot. */
+async function playBot(opts, each) {
+  let done = null;
+  const run = D.shiroBot({ profile: F.profile || 'exact', seed: F.botSeed ?? 0, logMax: 400, ...opts }).then((r) => {
+    done = r;
+  });
+  while (!done) {
+    if (each) await each();
+    await S.frames(1);
+  }
+  await run;
+  clearInput();
+  for (const l of done.log.slice(-6)) note(`bot ${l}`);
+  return done;
+}
+
+const quoteRow = (row) => ({ strikes: row.strikes, minTell: row.minTell, minGap: row.minGap, maxGap: row.maxGap, tells: row.tells });
+const rulesRow = (row) => {
+  const bad = [];
+  if (row.minTell !== null && row.minTell < 0.8 - 1e-6) bad.push(`a tell of ${row.minTell} s`);
+  if (row.minGap !== null && row.minGap < 1.2 - 1e-6) bad.push(`two strikes ${row.minGap} s apart`);
+  return bad;
+};
+
 async function caseP1() {
   const t0 = await startAt(1, F.seed ?? 1);
-  const dr = driver();
-  const st = { slams: 0, k: 0, there: false, way: [[7.3, 5.5], [12.6, 4.6]] };
-  let last = null;
-  while (fight().brain.phase === 1) {
-    if (now() - t0 > 95) return { ok: false, reason: `phase 1 not over in 95 s (${JSON.stringify({ slams: fight().brain.slams, mode: fight().brain.mode, at: r2v(pos()), shiro: r2v(fight().shiro.pos) })})` };
-    baitFrame(dr, st);
-    last = fight().brain;
+  const done = await playBot({ phase: 1, timeout: 95 }, async () => {
     const f = fight();
     const d = Math.hypot(f.shiro.pos[0] - pos()[0], f.shiro.pos[2] - pos()[2]);
-    for (const [key, when] of [['run', f.shiro.act === 'run' && d < 3.5], ['tell', f.shiro.act === 'pounce' && f.shiro.phase === 'tell' && f.shiro.t > 0.55], ['leap', f.shiro.act === 'pounce' && f.shiro.phase === 'strike'], ['stun', f.shiro.act === 'stun' && f.shiro.t > 1]]) {
+    for (const [key, when] of [['run', f.shiro.act === 'run' && d < 3.5], ['tell', f.shiro.act === 'pounce' && f.shiro.phase === 'tell' && f.shiro.t > 0.55], ['leap', f.shiro.act === 'pounce' && f.shiro.phase === 'strike'], ['stun', f.shiro.act === 'stun' && f.shiro.t > 0.5]]) {
       if (when && !seenShot[key]) {
         seenShot[key] = true;
         await S.shot(`shiro_fight_p1_${key}`);
       }
     }
-    await S.frames(1);
-  }
-  clearInput();
+  });
   const sec = r3(now() - t0);
-  const b = last;
+  const row = done.phases[0] || {};
   const phases = D.events().filter((e) => e.type === 'boss:phase' && e.t >= t0).map((e) => e.data.n);
-  note(`phase 1 in ${sec} s: ${JSON.stringify(quote(b))}, slams ${b.slams}, will ${fight().shiro.will.ticks}, phases ${phases}, log ${JSON.stringify(b.log.slice(-8))}`);
-  const bad = rules(b);
-  if (sec >= 90) bad.push(`${sec} s`);
+  note(`phase 1 in ${done.sim} s of bot clock (${sec} s of page sim): ${JSON.stringify(quoteRow(row))}, slams ${row.slams}, will ${fight().shiro.will.ticks}, phases ${phases}, dodges ${done.dodges}, squeaks ${done.squeaks}, pips lost ${done.pipsLost}`);
+  if (!done.ok) return { ok: false, reason: `phase 1: ${done.reason}` };
+  const bad = rulesRow(row);
+  if (done.sim >= 90) bad.push(`${done.sim} s`);
   if (fight().shiro.will.ticks !== 6) bad.push(`will ${fight().shiro.will.ticks}`);
   if (!phases.includes(2)) bad.push('no boss:phase 2');
   await S.shot('shiro_fight_p1_end');
-  return { ok: bad.length === 0, reason: bad.join('; ') || `phase 1 in ${sec} s`, summary: { sec, ...quote(b) } };
+  return { ok: bad.length === 0, reason: bad.join('; ') || `phase 1 in ${r3(done.sim)} s (exact bot)`, summary: { sec: done.sim, ...quoteRow(row) } };
 }
 
 async function caseP2() {
   const t0 = await startAt(2, F.seed ?? 1);
-  const dr = driver();
-  const st = { leg: 'ladder', retries: 0, t0 };
-  let last = null;
-  const shots = { deck: false };
-  while (fight().brain.phase === 2) {
-    if (now() - t0 > 125) return { ok: false, reason: `phase 2 not over in 125 s (${JSON.stringify({ leg: st.leg, cut: D.region('kurosawa').cut, mode: fight().brain.mode, retries: fight().brain.retries, at: r2v(pos()), m: mode(), shiro: r2v(fight().shiro.pos) })})` };
-    await boltFrame(dr, st);
-    last = fight().brain;
-    if (st.leg === 'gnaw' && !shots.deck) {
+  const shots = {};
+  const done = await playBot({ phase: 2, timeout: 125 }, async () => {
+    const p = pos();
+    if (!shots.deck && mode() === 'gnaw') {
       shots.deck = true;
       await S.shot('shiro_fight_p2_bolt');
     }
@@ -375,50 +388,48 @@ async function caseP2() {
       shots.ambush = true;
       await S.shot('shiro_fight_p2_ambush');
     }
-    await S.frames(1);
-  }
-  clearInput();
-  const sec = r3(now() - t0);
-  const b = last;
+    void p;
+  });
+  const row = done.phases[0] || {};
   const events = D.events().filter((e) => e.t >= t0 && e.type === 'mission:event').map((e) => e.data.type);
   const want = ['bolt_1', 'bolt_2', 'bolt_3', 'letter_creak', 'letter_fallen'].filter((k) => !events.includes(k));
-  note(`phase 2 in ${sec} s: ${JSON.stringify(quote(b))}, retries ${b.retries}, ambushes ${events.filter((e) => e === 'shiro_ambush').length}, log ${JSON.stringify(b.log.slice(-8))}`);
-  const bad = rules(b);
-  if (sec >= 120) bad.push(`${sec} s`);
+  note(`phase 2 in ${done.sim} s: ${JSON.stringify(quoteRow(row))}, retries ${done.retries}, ambushes ${events.filter((e) => e === 'shiro_ambush').length}, dodges ${done.dodges}, pips lost ${done.pipsLost}`);
+  if (!done.ok) return { ok: false, reason: `phase 2: ${done.reason}` };
+  const bad = rulesRow(row);
+  if (done.sim >= 120) bad.push(`${done.sim} s`);
   if (want.length) bad.push(`no ${want.join(', ')}`);
   await S.waitSim(1.2);
   await S.shot('shiro_fight_p2_end');
-  return { ok: bad.length === 0, reason: bad.join('; ') || `phase 2 in ${sec} s`, summary: { sec, ...quote(b), retries: b.retries } };
+  return { ok: bad.length === 0, reason: bad.join('; ') || `phase 2 in ${r3(done.sim)} s (exact bot)`, summary: { sec: done.sim, ...quoteRow(row), retries: done.retries } };
 }
 
 async function caseP3() {
   const tE = now();
   const t0 = await startAt(3, F.seed ?? 1);
-  await S.until('the window', () => D.region('tailHold')?.phase === 'window', 5);
-  await S.shot('shiro_fight_p3_window');
-  await S.waitSim(0.4);
-  D.input('gadget', true);
-  await S.until('the hold', () => D.region('tailHold')?.phase === 'hold', 3);
-  await S.waitSim(1);
-  await S.shot('shiro_fight_p3_hold');
-  let ended = false;
-  while (!ended) {
-    if (now() - t0 > 40) return { ok: false, reason: `no end in 40 s (${JSON.stringify(D.region('tailHold'))})` };
-    steerFrame();
-    ended = D.events().some((e) => e.type === 'boss:end' && e.t >= t0);
-    await S.frames(1);
-  }
-  clearInput();
+  const shots = {};
+  const done = await playBot({ phase: 3, timeout: 40 }, async () => {
+    const th = D.region('tailHold');
+    if (th && th.phase === 'window' && !shots.window) {
+      shots.window = true;
+      await S.shot('shiro_fight_p3_window');
+    }
+    if (th && th.phase === 'hold' && th.t > 1 && !shots.hold) {
+      shots.hold = true;
+      await S.shot('shiro_fight_p3_hold');
+    }
+  });
   const types = D.events().filter((e) => e.t >= tE && e.type === 'mission:event').map((e) => e.data.type);
   const sec = r3(now() - t0);
   const b = fight().brain;
   const will = fight().shiro.will.ticks;
-  note(`phase 3 in ${sec} s: will ${will}, outcome ${b.outcome}, events ${types.filter((x) => /shiro_|boss/.test(x)).join(' ')}`);
+  note(`phase 3 in ${done.sim} s of bot clock (${sec} s of page sim): will ${will}, outcome ${b.outcome}, pips lost ${done.pipsLost}, events ${types.filter((x) => /shiro_|boss/.test(x)).join(' ')}`);
+  if (!done.ok) return { ok: false, reason: `phase 3: ${done.reason} (${JSON.stringify(D.region('tailHold'))})` };
   const bad = [];
   for (const k of ['shiro_slips', 'shiro_pulled_up']) if (!types.includes(k)) bad.push(`no ${k}`);
+  if (!D.events().some((e) => e.type === 'boss:end' && e.t >= t0)) bad.push('no boss:end');
   if (will !== 0) bad.push(`will ${will}`);
   if (b.outcome !== 'won') bad.push(`outcome ${b.outcome}`);
-  return { ok: bad.length === 0, reason: bad.join('; ') || `phase 3 in ${sec} s, shiro_pulled_up and boss:end`, summary: { sec } };
+  return { ok: bad.length === 0, reason: bad.join('; ') || `phase 3 in ${r3(done.sim)} s, shiro_pulled_up and boss:end (exact bot)`, summary: { sec: done.sim } };
 }
 
 const SPOTS = {
@@ -498,6 +509,50 @@ async function caseReplay() {
     if (first >= 0) return { ok: false, reason: `phase ${phase}: the runs part at frame ${first}: ${a[first]} vs ${b[first]}, before ${a[Math.max(0, first - 1)]}` };
     if (a.length !== b.length) return { ok: false, reason: `phase ${phase}: ${a.length} frames against ${b.length}` };
     out.push(`phase ${phase}: ${n} frames match (${r3(n / 60)} s), last ${a[n - 1]}`);
+    note(out[out.length - 1]);
+  }
+  return { ok: true, reason: out.join('; '), summary: { out } };
+}
+
+/** P6-034 one run of the bot (`profile`, default exact) for `sec` s of its clock from a fresh phase start: a row per frame and the bot's log. */
+async function traceBot(phase, seed, sec) {
+  await startAt(phase, seed);
+  const rows = [];
+  let done = null;
+  const run = D.shiroBot({ phase, profile: F.profile || 'exact', seed: F.botSeed ?? 0, timeout: sec, logMax: 5000 }).then((r) => {
+    done = r;
+  });
+  while (!done) {
+    const f = fight();
+    const p = player();
+    rows.push(JSON.stringify({ h: p.pos.map(r3), st: r3(p.stamina), hp: p.health ? p.health.pips : null, cy: r3(camYaw()), s: f.shiro.pos, y: f.shiro.yaw, a: `${f.shiro.act}:${f.shiro.phase}:${f.shiro.t}`, m: `${f.brain.phase}:${f.brain.mode}:${f.brain.steps}`, w: f.shiro.will.ticks }));
+    await S.frames(1);
+  }
+  await run;
+  clearInput();
+  return { rows, log: done.log, sim: done.sim, ok: done.ok };
+}
+
+/** P6-034 the input only bot plays one seed twice in one page per phase, 0.37 s of sim apart (the first run cold: no warm up call, the page's first fight): every frame and every line of its log must match. */
+async function caseReplayBot() {
+  const out = [];
+  for (const phase of F.phases || [1]) {
+    const seed = F.seed ?? 2;
+    const a = await traceBot(phase, seed, F.sec ?? 30);
+    await S.waitSim(0.37);
+    const b = await traceBot(phase, seed, F.sec ?? 30);
+    const n = Math.min(a.rows.length, b.rows.length);
+    let first = -1;
+    for (let i = 0; i < n; i++) {
+      if (a.rows[i] !== b.rows[i]) {
+        first = i;
+        break;
+      }
+    }
+    if (first >= 0) return { ok: false, reason: `phase ${phase}: the runs part at frame ${first}: ${a.rows[first]} vs ${b.rows[first]}, before ${a.rows[Math.max(0, first - 1)]}; bot A ${a.log.slice(-4).join(' | ')}; bot B ${b.log.slice(-4).join(' | ')}` };
+    if (a.rows.length !== b.rows.length) return { ok: false, reason: `phase ${phase}: ${a.rows.length} frames against ${b.rows.length}` };
+    if (JSON.stringify(a.log) !== JSON.stringify(b.log)) return { ok: false, reason: `phase ${phase}: the frames match but the bot logs differ: ${a.log.slice(0, 3).join(' | ')} vs ${b.log.slice(0, 3).join(' | ')}` };
+    out.push(`phase ${phase}: ${n} frames match (${r3(n / 60)} s), ${a.log.length} log lines, last ${a.rows[n - 1]}`);
     note(out[out.length - 1]);
   }
   return { ok: true, reason: out.join('; '), summary: { out } };
@@ -929,7 +984,7 @@ async function caseCam() {
 }
 
 const LINES = ['M49_p1', 'M49_tell', 'M49_miss', 'M49_s1', 'M49_gust', 'M49_b1', 'M49_creak'];
-const CASES = { p1: caseP1, p2: caseP2, p3: caseP3, no_idle: caseNoIdle, replay: caseReplay, swipe: caseSwipe, cam: caseCam };
+const CASES = { p1: caseP1, p2: caseP2, p3: caseP3, no_idle: caseNoIdle, replay: caseReplay, replay_bot: caseReplayBot, swipe: caseSwipe, cam: caseCam };
 D.ui('setting', { path: 'access.subtitles', value: false });
 D.region('movePreset', { name: 'weighty' });
 D.region('aiCones', { on: false });

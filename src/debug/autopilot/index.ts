@@ -5,6 +5,7 @@ import { cookBot, type CookBotResult } from './cook';
 import { fightBot, type FightBotOptions, type FightBotResult } from './fightBot';
 import { gonzoBot, runClock, type GonzoBotOptions, type GonzoBotResult } from './gonzoBot';
 import { Pilot, type PilotDeps } from './runner';
+import { shiroBot, type ShiroBotOptions, type ShiroBotResult } from './shiroBot';
 import type { AutopilotDebug, AutopilotOptions, AutopilotResult } from './types';
 
 export type { AutopilotDebug, AutopilotOptions, AutopilotResult, Solution, Step, World } from './types';
@@ -36,8 +37,11 @@ export * from './steps';
 // prisoners (P6-019) is the mass escort's read only snapshot (the same shape as pupLine): any `op` is refused.
 // gasCycle (P6-017) is the gas chambers' read only snapshot (each chamber's phase and seconds left: the lamp a player reads):
 // never passed any argument (its `seek`, `clock` and `hold` move the region clock).
+// shiroFight (P6-034) is Shiro's fight snapshot (his act and tell, the brain's phase, retries and slams), tailHold (P6-034) the tail hold's
+// (the window, the needle) and kurosawa (P6-034) the roof's hazards (the bolts gnawed): never passed any argument (their ops stage the fight,
+// the hold and the hazards).
 // catAnatomy (P6-062) is the cat anatomy probe: it poses its own model of a look (never a cat in the scene), so any argument is read only.
-const READ_REGION = new Set(['anchorPos', 'cameraYaw', 'aiState', 'moveMetrics', 'escort', 'rivals', 'cctv', 'pupLine', 'prisoners', 'gadget', 'swing', 'crows', 'slide', 'gusts', 'kitten', 'shiro', 'tail', 'crowd', 'rafts', 'camp', 'kobanStaff', 'ally', 'marketCat', 'boss', 'gasCycle', 'catAnatomy']);
+const READ_REGION = new Set(['anchorPos', 'cameraYaw', 'aiState', 'moveMetrics', 'escort', 'rivals', 'cctv', 'pupLine', 'prisoners', 'gadget', 'swing', 'crows', 'slide', 'gusts', 'kitten', 'shiro', 'tail', 'crowd', 'rafts', 'camp', 'kobanStaff', 'ally', 'marketCat', 'boss', 'gasCycle', 'catAnatomy', 'shiroFight', 'tailHold', 'kurosawa']);
 
 /**
  * Hands the autopilot a restricted view of the debug API: the real input action layer plus read only state.
@@ -53,7 +57,7 @@ export function makeSafeDebug(d: NezumiApi['debug']): AutopilotDebug {
       if (!READ_REGION.has(cmd)) throw new Error(`autopilot may not call region command ${cmd}`);
       const op = (args as { op?: unknown } | undefined)?.op;
       if ((cmd === 'escort' || cmd === 'rivals' || cmd === 'pupLine' || cmd === 'prisoners' || cmd === 'crows' || cmd === 'kitten' || cmd === 'crowd') && op !== undefined && op !== 'info') throw new Error(`autopilot may not call region ${cmd} op ${String(op)}`);
-      if (cmd === 'gadget' || cmd === 'swing' || cmd === 'slide' || cmd === 'gusts' || cmd === 'shiro' || cmd === 'tail' || cmd === 'rafts' || cmd === 'camp' || cmd === 'kobanStaff' || cmd === 'ally' || cmd === 'marketCat' || cmd === 'boss' || cmd === 'gasCycle') return d.region(cmd, {});
+      if (cmd === 'gadget' || cmd === 'swing' || cmd === 'slide' || cmd === 'gusts' || cmd === 'shiro' || cmd === 'tail' || cmd === 'rafts' || cmd === 'camp' || cmd === 'kobanStaff' || cmd === 'ally' || cmd === 'marketCat' || cmd === 'boss' || cmd === 'gasCycle' || cmd === 'shiroFight' || cmd === 'tailHold' || cmd === 'kurosawa') return d.region(cmd, {});
       if (cmd === 'cctv') {
         const id = (args as { id?: unknown } | undefined)?.id;
         return d.region(cmd, typeof id === 'string' ? { id } : {});
@@ -103,6 +107,14 @@ export async function runFightBot(debug: NezumiApi['debug'], opts: FightBotOptio
  */
 export async function runGonzoBot(debug: NezumiApi['debug'], opts: GonzoBotOptions): Promise<GonzoBotResult> {
   return gonzoBot(makeSafeDebug(debug), opts, (n: number) => debug.frames(n), runClock(() => debug.clock().steps));
+}
+
+/**
+ * P6-034 `debug.shiroBot(opts)`: the scripted boss bot plays one phase of Shiro's fight on the Kurosawa roof (input only). Its clock is
+ * the sim steps since this run started over 60 (`runClock`), the call's own frame is its first.
+ */
+export async function runShiroBot(debug: NezumiApi['debug'], opts: ShiroBotOptions): Promise<ShiroBotResult> {
+  return shiroBot(makeSafeDebug(debug), opts, (n: number) => debug.frames(n), runClock(() => debug.clock().steps));
 }
 
 /** `debug.autopilot(id, opts)`: plays the mission's solution script and reports whether it completed. */
