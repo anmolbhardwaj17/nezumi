@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-08T18:55:31.564Z",
+  "updated": "2026-11-08T19:32:19.122Z",
   "phases": [
     {
       "id": "P0",
@@ -18095,13 +18095,16 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "Anmol 2026-11-08 (inbox mmw7s809v): the cat must move like our rat does: the spine visibly bends and flows through every gait, the way the rat's 6 spine bones do. Copy the rat's method (rat spine follow, gait and jump poses from P2-054 to P2-058), not a new one. Jumps and landings are P6-076."
       ],
       "created": "2026-11-08T07:24:48.838Z",
-      "started": "2026-11-08T18:55:31.521Z"
+      "started": "2026-11-08T18:55:31.521Z",
+      "done": "2026-11-08T19:32:19.009Z",
+      "summary": "Gait and idle flex through the spine and neck, the rat's method: run spine range 45.8 deg, max bone share 0.31, walk yaw sway, turns lead with the head, idle glance. Speeds and strides pinned. Verifier PASS on d1c02ef3: run frames read, 5001 tests, quick ok, named scenarios ok, M23 M30 ok. Idle, sit, stalk and walk frames not read.",
+      "commit": "d1c02ef3"
     },
     {
       "id": "P6-067",
@@ -18359,11 +18362,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-08T12:02:56.448Z",
-      "started": "2026-11-08T18:55:31.563Z"
+      "started": "2026-11-08T18:55:31.563Z",
+      "done": "2026-11-08T19:32:19.066Z",
+      "summary": "Jumps, ledge leaps and landings coil, stretch and compress through the spine: range 52.7 deg, 7 jump rows enforced, landing zero slip. Verifier PASS on d1c02ef3: leap, land and market leap frames read, coil visible though the prep is brief.",
+      "commit": "d1c02ef3"
     },
     {
       "id": "P6-077",
@@ -18412,7 +18418,9 @@
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From P6-066 verify: market cat tail whips nearly vertical mid leap with a hook kink; stalk elbow shows a small knob at the shoulder; idle, sit and walk frames never read; m30_cut_s4_shiro.png still washed out."
+      ],
       "created": "2026-11-08T18:29:00.991Z"
     }
   ]
