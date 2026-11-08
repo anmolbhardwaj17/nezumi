@@ -2146,3 +2146,9 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-08 12:55 [P6-049] start (attempt 1): Match the oath scroll and the den gas residue to delivered art
 - 2026-11-08 12:55 [P6-069] start (attempt 1): Cat model sheet prompts: Shiro, the kitten and the market cat (reference for the rework)
 - 2026-11-08 12:56 [P6-069] done: 4 reference-only keyart requests (Shiro model sheet, Shiro stride sheet, market cat sheet, kitten sheet), priority 1, batch A0, with a shared feline anatomy paragraph. assets.json parses.
+- 2026-11-08 13:54 [P6-062] start (attempt 1): Cat rework 1: cat anatomy probe, targets and reference sheets
+- 2026-11-08 13:54 [P6-063] start (attempt 1): Cat rework 2: spine and neck bone chain on the shared cat rig (bones only)
+- 2026-11-08 13:56 [P6-070] added: Flake: stealth_lab_sight region load timeout under load
+- 2026-11-08 13:56 [P7-165] added: Harbor boot prints at real size
+- 2026-11-08 14:20 [P6-048] done: Raid decals (boot trails at scale 0.36, gas haze, stock pot spill, flyers) in den, kitchen and arcade; east exit marker icon; keyart_m41_raid on the M41 loading card, keyart_m41_tetsu_caught as a still in M41_caught. Verifier PASS on dbb4dfbd (lane 2): raid shots read, marker at HUD size, card and still in real M41 shots, quick ok 0 console errors, HUD and loading scenarios ok, M41 M40 M44 M46 ok.
+- 2026-11-08 14:20 [P6-049] done: Oath scroll recoloured to cream paper with brass caps and red cord; den wall residue now a pale procedural spray at 0.35, art on floors only. Verifier PASS on dbb4dfbd (lane 2): scroll on mat and in mouth matches icon, den_hub_ch5_raided shows a pale soft stain, floor residue reads, quick ok.

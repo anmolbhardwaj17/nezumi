@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-08T07:26:41.898Z",
+  "updated": "2026-11-08T08:50:36.452Z",
   "phases": [
     {
       "id": "P0",
@@ -17411,13 +17411,16 @@
       "agent": "builder",
       "priority": 3,
       "kind": "art",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "Lane 2 task"
       ],
       "created": "2026-11-05T10:49:36.800Z",
-      "started": "2026-11-08T07:25:35.291Z"
+      "started": "2026-11-08T07:25:35.291Z",
+      "done": "2026-11-08T08:50:30.916Z",
+      "summary": "Raid decals (boot trails at scale 0.36, gas haze, stock pot spill, flyers) in den, kitchen and arcade; east exit marker icon; keyart_m41_raid on the M41 loading card, keyart_m41_tetsu_caught as a still in M41_caught. Verifier PASS on dbb4dfbd (lane 2): raid shots read, marker at HUD size, card and still in real M41 shots, quick ok 0 console errors, HUD and loading scenarios ok, M41 M40 M44 M46 ok.",
+      "commit": "6833fc24"
     },
     {
       "id": "P6-049",
@@ -17433,13 +17436,16 @@
       "agent": "builder",
       "priority": 3,
       "kind": "art",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "Lane 2 task"
       ],
       "created": "2026-11-05T10:49:36.857Z",
-      "started": "2026-11-08T07:25:35.375Z"
+      "started": "2026-11-08T07:25:35.375Z",
+      "done": "2026-11-08T08:50:30.979Z",
+      "summary": "Oath scroll recoloured to cream paper with brass caps and red cord; den wall residue now a pale procedural spray at 0.35, art on floors only. Verifier PASS on dbb4dfbd (lane 2): scroll on mat and in mouth matches icon, den_hub_ch5_raided shows a pale soft stain, floor residue reads, quick ok.",
+      "commit": "6833fc24"
     },
     {
       "id": "P6-050",
@@ -17973,10 +17979,11 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-11-08T07:24:48.837Z"
+      "created": "2026-11-08T07:24:48.837Z",
+      "started": "2026-11-08T08:24:39.713Z"
     },
     {
       "id": "P6-063",
@@ -17996,10 +18003,11 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-11-08T07:24:48.838Z"
+      "created": "2026-11-08T07:24:48.838Z",
+      "started": "2026-11-08T08:24:39.763Z"
     },
     {
       "id": "P6-064",
@@ -18140,6 +18148,45 @@
       "done": "2026-11-08T07:26:41.879Z",
       "summary": "4 reference-only keyart requests (Shiro model sheet, Shiro stride sheet, market cat sheet, kitten sheet), priority 1, batch A0, with a shared feline anatomy paragraph. assets.json parses.",
       "commit": "c7e638b9"
+    },
+    {
+      "id": "P6-070",
+      "phase": "P6",
+      "title": "Flake: stealth_lab_sight region load timeout under load",
+      "desc": "During lane 2 verify --quick (P6-048, load average about 20 with two builders), stealth_lab_sight failed on a region load waitFor timeout, then passed alone with no code change. Find why the region load can exceed the wait under load (slow bake, wait too short, or a race) and fix the cause, not just the timeout.",
+      "accept": [
+        "the cause is named with evidence",
+        "stealth_lab_sight passes a flakecheck of 10 runs at --load 4",
+        "typecheck, tests and quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-08T08:26:32.926Z"
+    },
+    {
+      "id": "P7-165",
+      "phase": "P7",
+      "title": "Harbor boot prints at real size",
+      "desc": "harbor/index.ts places decal_boot_prints_wet_heavy at scale 1.0, which draws 0.85 m boots. Use 0.36 like the raid (BOOT_SCALE in src/systems/raid.ts).",
+      "accept": [
+        "harbor shots show boot prints at real boot size",
+        "verify --quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [
+        "Also from P6-048 verifier POLISH: den middle-room boot prints faint (raise brightness above 1.8 or add a pair); arcade trampled flyers a pale blob at low angles (more opacity or scale); arcade prints low contrast on red tiles; 36 px exit marker small at 1280x720; add a scenario that holds and shoots the M41 loading card."
+      ],
+      "created": "2026-11-08T08:26:32.972Z"
     }
   ]
 }
