@@ -4,7 +4,7 @@ import { CatNav } from '../../world/nav/catNav';
 import { shiroLabNav, shiroLabSolids, SHIRO_LAB } from '../../world/regions/shiro_lab';
 import { catBodyPose, CatGaitClock, emptyPaws, gaitRig, LEGS, type CatGaitName } from './catGait';
 import { CatModel } from './catModel';
-import { rigBone } from './catRig';
+import { catBoneIndex, rigBone } from './catRig';
 import { CAT_SURF, CAT_TRIANGLE_BUDGET_STAND, catShape } from './catShape';
 import { CatWalker } from './catWalker';
 import { boxOccluder } from './catReach';
@@ -47,7 +47,7 @@ describe('Shiro and the kitten (P4-008): looks and budget', () => {
     // The notch: his left ear (+x) has fewer vertices than the mirror of his right.
     let left = 0;
     let right = 0;
-    const earL = 6;
+    const earL = catBoneIndex('earL');
     for (let v = 0; v < s.positions.length / 3; v++) {
       const b = s.skinIndex[v * 4] as number;
       if (s.skinWeight[v * 4] !== 1) continue;

@@ -36,7 +36,8 @@ export * from './steps';
 // prisoners (P6-019) is the mass escort's read only snapshot (the same shape as pupLine): any `op` is refused.
 // gasCycle (P6-017) is the gas chambers' read only snapshot (each chamber's phase and seconds left: the lamp a player reads):
 // never passed any argument (its `seek`, `clock` and `hold` move the region clock).
-const READ_REGION = new Set(['anchorPos', 'cameraYaw', 'aiState', 'moveMetrics', 'escort', 'rivals', 'cctv', 'pupLine', 'prisoners', 'gadget', 'swing', 'crows', 'slide', 'gusts', 'kitten', 'shiro', 'tail', 'crowd', 'rafts', 'camp', 'kobanStaff', 'ally', 'marketCat', 'boss', 'gasCycle']);
+// catAnatomy (P6-062) is the cat anatomy probe: it poses its own model of a look (never a cat in the scene), so any argument is read only.
+const READ_REGION = new Set(['anchorPos', 'cameraYaw', 'aiState', 'moveMetrics', 'escort', 'rivals', 'cctv', 'pupLine', 'prisoners', 'gadget', 'swing', 'crows', 'slide', 'gusts', 'kitten', 'shiro', 'tail', 'crowd', 'rafts', 'camp', 'kobanStaff', 'ally', 'marketCat', 'boss', 'gasCycle', 'catAnatomy']);
 
 /**
  * Hands the autopilot a restricted view of the debug API: the real input action layer plus read only state.

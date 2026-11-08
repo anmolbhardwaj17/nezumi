@@ -12,7 +12,7 @@ import { leapLift, sightBlocked } from './catReach';
 import { CAT_POSE_DEFS, catPose, copyCatPose, emptyCatPose, lerpCatPose, type CatPose, type CatPoseName } from './catPoses';
 import { CatWalker, type CatWalkerInfo, type CatWalkerSpawn } from './catWalker';
 import type { CatNav } from '../../world/nav/catNav';
-import { catBoneIndex } from './catRig';
+import { CAT_CHAIN, catBoneIndex } from './catRig';
 import { THROW, senseOpen, sneezePose } from '../../systems/throwables';
 import { ShiroHunter, type ShiroEnv, type ShiroInfo } from './shiro';
 import { MarketCat, type MarketCatInfo, type MarketCatSpawn } from './marketCat';
@@ -111,7 +111,8 @@ const BLEND: Record<CatState, number> = { asleep: 2.2, stirred: 5, awake: 6, cro
 const COLLIDER = { radius: 0.15, height: 0.2 };
 /** P4-007: the bones the sneeze nods, and how long the clip plays (s). */
 const HEAD = catBoneIndex('head');
-const NECK = catBoneIndex('neck');
+// P6-063: the sneeze's chest nod spreads over the two neck bones.
+const NECK = [catBoneIndex('neck1'), catBoneIndex('neck2')] as const;
 const CAT_SNEEZE_SPAN = THROW.sneeze.again + THROW.sneeze.windup + THROW.sneeze.snap + THROW.sneeze.recover + 0.05;
 const wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
 const clamp = (v: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, v));
@@ -120,7 +121,7 @@ const clamp = (v: number, lo: number, hi: number): number => Math.max(lo, Math.m
 const headYawOf = (name: CatPoseName): number => {
   const d = CAT_POSE_DEFS[name];
   let y = d.root?.rot?.[0] ?? 0;
-  for (const b of ['hips', 'spine1', 'spine2', 'neck', 'head']) y += d.bones[b]?.[0] ?? 0;
+  for (const b of CAT_CHAIN) y += d.bones[b]?.[0] ?? 0;
   return y;
 };
 
@@ -382,7 +383,7 @@ export class CatActor {
     if (this.sneezeT >= 0 && !fz) {
       const o = sneezePose(this.sneezeT, this.blindT);
       this.pose.rot[HEAD * 3 + 1] = (this.pose.rot[HEAD * 3 + 1] ?? 0) + o.head * 0.8;
-      this.pose.rot[NECK * 3 + 1] = (this.pose.rot[NECK * 3 + 1] ?? 0) + o.chest * 0.8;
+      for (const n of NECK) this.pose.rot[n * 3 + 1] = (this.pose.rot[n * 3 + 1] ?? 0) + o.chest * 0.4;
       eyeGoal = Math.min(eyeGoal, o.eyes);
     } else if (this.blindT > 0 && !fz) eyeGoal = Math.min(eyeGoal, 0.15);
     // Breathing and the eyes follow at once (they are their own rhythm).

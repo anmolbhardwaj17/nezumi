@@ -561,14 +561,15 @@ export class ShiroBossActor {
   bodyPoints(): Vec3Tuple[] {
     const m = this.walker.model;
     const v = new THREE.Vector3();
-    return (['head', 'neck', 'hips', 'tail3', 'tail7'] as const).map((b) => r3(m.bonePos(b, v).toArray()));
+    return (['head', 'neck1', 'hips', 'tail3', 'tail7'] as const).map((b) => r3(m.bonePos(b, v).toArray()));
   }
 
   /** P6-033 his body as last drawn, named, for the framing checks: head to tail tip, the top of his ears, the four paws. */
   drawnPoints(): Array<[string, Vec3Tuple]> {
     const m = this.walker.model;
     const v = new THREE.Vector3();
-    const out: Array<[string, Vec3Tuple]> = (['head', 'neck', 'spine2', 'hips', 'tail3', 'tail7'] as const).map((b) => [b, r3(m.bonePos(b, v).toArray())]);
+    // P6-063: neck1 and spine3 are the P2-023 neck and chest joints (the same points as before the chain grew).
+    const out: Array<[string, Vec3Tuple]> = (['head', 'neck1', 'spine3', 'hips', 'tail3', 'tail7'] as const).map((b) => [b, r3(m.bonePos(b, v).toArray())]);
     const head = m.bonePos('head', v);
     out.push(['ears', r3([head.x, head.y + 0.09, head.z])]);
     for (const leg of ['LF', 'RF', 'LH', 'RH'] as const) out.push([leg, r3(this.walker.toeWorld(leg, v).toArray())]);
@@ -983,8 +984,8 @@ export class ShiroBossActor {
     const out = new THREE.Vector3();
     const b = this.walker.model.shape.bell;
     this.walker.sync(1);
-    if (b) out.set(b.center[0], b.center[1], b.center[2]).applyMatrix4(this.walker.model.bone('neck').matrixWorld.clone().multiply(this.bindInv('neck')));
-    else this.walker.model.bonePos('neck', out);
+    if (b) out.set(b.center[0], b.center[1], b.center[2]).applyMatrix4(this.walker.model.bone('neck1').matrixWorld.clone().multiply(this.bindInv('neck1')));
+    else this.walker.model.bonePos('neck1', out);
     const f = this.feet;
     this.bellFall = { from: [out.x, out.y, out.z], to: [out.x + 0.02, f[1], out.z + 0.015], t: 0 };
     this.walker.model.setBellGone(true);

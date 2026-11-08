@@ -26,8 +26,8 @@ describe('cat looks match their art (P4-054)', () => {
     for (let v = 0; v < s.positions.length / 3; v++) {
       if (s.skinWeight[v * 4] !== 1) continue;
       const b = s.skinIndex[v * 4] as number;
-      if (b === 6) left++;
-      if (b === 7) right++;
+      if (b === catBoneIndex('earL')) left++;
+      if (b === catBoneIndex('earR')) right++;
     }
     expect(right).toBeLessThan(left);
     // A full tail: it reaches well past a bob's 12 cm.

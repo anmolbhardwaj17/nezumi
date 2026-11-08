@@ -40,7 +40,7 @@ import { findCarrierLights, showCarrierLights } from '../actors/ai/carrierLights
 import { CatSystem, type CatInfo, type CatPlayerView, type CatSpawn } from '../actors/cat/cat';
 import { CatNav, type CatBarrier } from './nav/catNav';
 import { CutsceneCats } from './cutsceneCat';
-import { marketCatDebug, shiroDebug, shiroHuntDebug } from '../actors/cat/catDebug';
+import { catAnatomyCommand, marketCatDebug, shiroDebug, shiroHuntDebug } from '../actors/cat/catDebug';
 import type { MarketCatInfo } from '../actors/cat/marketCat';
 import { ShiroMemory, type AmbushSpot, type ShiroState } from '../actors/cat/shiroBrain';
 import type { ShiroCue, ShiroInfo, ShiroRatView } from '../actors/cat/shiro';
@@ -5160,6 +5160,8 @@ export class RegionRuntime {
     }
     // P4-008: the moving cats and the cat nav (`actors/cat/catDebug.ts`): catNav, catPath, catWalker (read only), catGo,
     // catPlace, catStage, catHold, catProbe, catClip (staging for scenarios and stills, never whitelisted for the autopilot).
+    // P6-062: the read only cat anatomy probe (its own model of a look, never a cat in the scene; whitelisted for the autopilot).
+    if (cmd === 'catAnatomy') return catAnatomyCommand(a);
     if (cmd.startsWith('cat') && this.cats) {
       const r = shiroDebug(cmd, a, this.cats, { render: this.render, patch: (o) => installOccluderDither(o) });
       if (r !== undefined) return r;

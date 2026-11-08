@@ -1,4 +1,4 @@
-import { CAT_BONE_NAMES, CAT_TAIL_BONES, catBoneIndex } from './catRig';
+import { CAT_BONE_NAMES, CAT_CHAIN_SHARE, CAT_TAIL_BONES, catBoneIndex, type CatChainPart } from './catRig';
 
 /**
  * Cat poses (P2-023), pure. A pose is euler offsets (radians, order YXZ: yaw, then pitch, then roll) on every bone of
@@ -43,6 +43,11 @@ const both = (name: string, l: E): Record<string, E> => ({ [`${name}L`]: l, [`${
  */
 const sym = (name: string, l: E): Record<string, E> => ({ [`${name}L`]: l, [`${name}R`]: [-l[0], l[1], -l[2]] });
 const tail = (f: (i: number) => E): Record<string, E> => Object.fromEntries(Array.from({ length: CAT_TAIL_BONES }, (_, i) => [`tail${i}`, f(i)]));
+/**
+ * P6-063: a rotation authored on the P2-023 chain (`loin` the old spine1, `chest` the old spine2, `neck` the old neck) as
+ * shares on the new chain's bones (`CAT_CHAIN_SHARE`): the summed angles match.
+ */
+export const spreadChain = (part: CatChainPart, e: E): Record<string, E> => Object.fromEntries(CAT_CHAIN_SHARE[part].map(([b, k]) => [b, [e[0] * k, e[1] * k, e[2] * k] as E]));
 
 /**
  * Curled asleep: the body bent into a C toward its left (+x), the head turned back along the flank and resting low, the
@@ -52,9 +57,9 @@ const ASLEEP: PoseDef = {
   root: { pos: [0.0, -0.012, 0.0], rot: [0.9, 0, 0.1] },
   bones: {
     hips: [-1.0, 0.0, 0],
-    spine1: [0.66, 0.02, 0],
-    spine2: [0.7, 0.04, 0],
-    neck: [0.75, 0.4, -0.1],
+    ...spreadChain('loin', [0.66, 0.02, 0]),
+    ...spreadChain('chest', [0.7, 0.04, 0]),
+    ...spreadChain('neck', [0.75, 0.4, -0.1]),
     head: [0.62, 0.34, -0.36],
     ...both('ear', [0.12, 0.25, 0.18]),
     ...tail((i) => (i === 0 ? [-0.35, -0.6, 0] : i === 1 ? [-0.4, 0.42, 0] : [-0.42, 0.0, 0])),
@@ -71,7 +76,7 @@ const STIRRED: PoseDef = {
   root: ASLEEP.root,
   bones: {
     ...ASLEEP.bones,
-    neck: [0.45, -0.1, -0.05],
+    ...spreadChain('neck', [0.45, -0.1, -0.05]),
     head: [0.35, -0.12, -0.1],
     ...both('ear', [-0.05, 0.05, 0.02]),
   },
@@ -83,7 +88,7 @@ const STIRRED: PoseDef = {
 const AWAKE: PoseDef = {
   root: { pos: [0, 0, 0], rot: [0, 0, 0] },
   bones: {
-    neck: [0, -0.18, 0],
+    ...spreadChain('neck', [0, -0.18, 0]),
     head: [0, 0.12, 0],
     ...both('ear', [0, -0.05, 0]),
     ...tail((i) => (i === 0 ? [0.4, -0.6, 0] : i < 5 ? [0.42, 0.05, 0] : [0.22, 0.02, 0])),
@@ -101,9 +106,9 @@ const AWAKE: PoseDef = {
 const CROUCH: PoseDef = {
   root: { pos: [0, 0.02, -0.01], rot: [0, 0.35, 0] },
   bones: {
-    spine1: [0, 0.04, 0],
-    spine2: [0, 0.05, 0],
-    neck: [0, 0.02, 0],
+    ...spreadChain('loin', [0, 0.04, 0]),
+    ...spreadChain('chest', [0, 0.05, 0]),
+    ...spreadChain('neck', [0, 0.02, 0]),
     head: [0, -0.3, 0],
     ...sym('ear', [0.35, -0.6, -1.3]),
     ...tail((i) => (i === 0 ? [0, -0.45, 0] : [0, 0.03, 0])),
@@ -129,9 +134,9 @@ const POUNCE: PoseDef = {
   root: { pos: [0, 0.02, 0], rot: [0, 0, 0] },
   bones: {
     hips: [0, 0.04, 0],
-    spine1: [0, -0.04, 0],
-    spine2: [0, -0.03, 0],
-    neck: [0, 0.1, 0],
+    ...spreadChain('loin', [0, -0.04, 0]),
+    ...spreadChain('chest', [0, -0.03, 0]),
+    ...spreadChain('neck', [0, 0.1, 0]),
     head: [0, -0.05, 0],
     ...sym('ear', [0.3, -0.9, -1.1]),
     ...tail((i) => (i === 0 ? [0, -0.05, 0] : [0, -0.02, 0])),
@@ -151,7 +156,7 @@ const LAND: PoseDef = {
   root: { pos: [0, 0.02, 0], rot: [0, 0.3, 0] },
   bones: {
     ...CROUCH.bones,
-    neck: [0, 0.05, 0],
+    ...spreadChain('neck', [0, 0.05, 0]),
     head: [0, -0.15, 0],
     ...sym('ear', [0.1, -0.15, -0.35]),
   },
@@ -164,7 +169,7 @@ const CAUGHT: PoseDef = {
   root: { pos: [0, 0.02, -0.04], rot: [0, 0.25, 0] },
   bones: {
     ...CROUCH.bones,
-    neck: [0, 0.3, 0],
+    ...spreadChain('neck', [0, 0.3, 0]),
     head: [0, 0.1, 0],
   },
   eyeOpen: 1,
@@ -225,6 +230,10 @@ const add = (p: CatPose, bone: string, yaw: number, pitch: number, roll = 0): vo
   p.rot[i + 1] = (p.rot[i + 1] as number) + pitch;
   p.rot[i + 2] = (p.rot[i + 2] as number) + roll;
 };
+/** P6-063: adds a rotation authored on the P2-023 chain as its shares on the new chain (`spreadChain`). */
+export const addChain = (p: CatPose, part: CatChainPart, yaw: number, pitch: number, roll = 0): void => {
+  for (const [b, k] of CAT_CHAIN_SHARE[part]) add(p, b, yaw * k, pitch * k, roll * k);
+};
 
 /** A cheap repeatable hash in 0..1. */
 const hash = (n: number): number => {
@@ -265,7 +274,7 @@ export function catPose(name: CatPoseName, life: CatLife, out: CatPose = emptyCa
   const depth = sleeping ? 0.0032 : name === 'pounce' ? 0 : 0.0016;
   out.breath = depth * (0.5 + 0.5 * Math.sin(2 * Math.PI * rate * t + seed));
   // Asleep the ribs lift the spine a touch with each breath.
-  if (sleeping) add(out, 'spine1', 0, -0.02 * Math.sin(2 * Math.PI * rate * t + seed));
+  if (sleeping) addChain(out, 'loin', 0, -0.02 * Math.sin(2 * Math.PI * rate * t + seed));
   // Ear twitch: one ear flicks back and out every few seconds (asleep it is the only sign of life besides the breath).
   const twL = pulse(t, sleeping ? 4.2 : 3.1, 0.22, seed + 1);
   const twR = pulse(t + 1.7, sleeping ? 5.3 : 3.7, 0.22, seed + 2);
@@ -289,12 +298,12 @@ export function catPose(name: CatPoseName, life: CatLife, out: CatPose = emptyCa
     const build = Math.min(1, life.windup / 0.3);
     const w = Math.sin(life.windup * 2 * Math.PI * 7) * build;
     add(out, 'hips', 0.2 * w, 0, 0.08 * w);
-    add(out, 'spine1', -0.09 * w, 0);
+    addChain(out, 'loin', -0.09 * w, 0);
     out.rootPos[0] += 0.006 * w;
   }
   // Head and ears to what it attends to.
   if (life.look) {
-    add(out, 'neck', life.look.yaw * 0.4, life.look.pitch * 0.4);
+    addChain(out, 'neck', life.look.yaw * 0.4, life.look.pitch * 0.4);
     add(out, 'head', life.look.yaw * 0.6, life.look.pitch * 0.6);
   }
   if (life.ears !== null) {

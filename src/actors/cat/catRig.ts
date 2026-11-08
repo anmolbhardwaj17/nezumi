@@ -29,17 +29,59 @@ const side = (name: string, parent: string, head: CatV3): CatBoneDef[] => [
   { name: `${name}R`, parent: parent.endsWith('*') ? `${parent.slice(0, -1)}R` : parent, head: [-head[0], head[1], head[2]] },
 ];
 
+/**
+ * P6-063 (GAME.md "Cat anatomy", Bones): the spine is four bones from the hips to the withers and the neck two before the
+ * skull, as the rat's chain. The P2-023 joints stay where they were (spine1 the loin, spine3 the old spine2 at the
+ * chest, neck1 the old neck) and a joint is added half way along each old segment (spine2, spine4 the withers, neck2), so
+ * the bind shape is unchanged. The fore legs hang from the withers bone (spine4).
+ */
+export const CAT_SPINE = ['spine1', 'spine2', 'spine3', 'spine4'] as const;
+export const CAT_NECK = ['neck1', 'neck2'] as const;
+/** The spine and neck from the hips to the skull, in rig order. */
+export const CAT_CHAIN = ['hips', ...CAT_SPINE, ...CAT_NECK, 'head'] as const;
+/**
+ * P6-063: how a rotation authored on the P2-023 chain (the loin bone, the chest bone, the one neck bone) spreads on the
+ * new chain: an even share on each of its two bones, so the summed angles match (`spreadChain` in catPoses.ts).
+ */
+export const CAT_CHAIN_SHARE = {
+  loin: [
+    ['spine1', 0.5],
+    ['spine2', 0.5],
+  ],
+  chest: [
+    ['spine3', 0.5],
+    ['spine4', 0.5],
+  ],
+  neck: [
+    ['neck1', 0.85],
+    ['neck2', 0.15],
+  ],
+} as const satisfies Record<string, ReadonlyArray<readonly [string, number]>>;
+export type CatChainPart = keyof typeof CAT_CHAIN_SHARE;
+
+const mid3 = (a: CatV3, b: CatV3): CatV3 => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];
+
+/** The spine and neck bones from the four P2-023 joints (the loin, the chest, the neck, the skull pivot). */
+function chainBones(loin: CatV3, chest: CatV3, neck: CatV3, skull: CatV3): CatBoneDef[] {
+  return [
+    { name: 'spine1', parent: 'hips', head: loin },
+    { name: 'spine2', parent: 'spine1', head: mid3(loin, chest) },
+    { name: 'spine3', parent: 'spine2', head: chest },
+    { name: 'spine4', parent: 'spine3', head: mid3(chest, neck) },
+    { name: 'neck1', parent: 'spine4', head: neck },
+    { name: 'neck2', parent: 'neck1', head: mid3(neck, skull) },
+    { name: 'head', parent: 'neck2', head: skull },
+  ];
+}
+
 export const CAT_BONES: readonly CatBoneDef[] = [
   { name: 'root', parent: null, head: [0, 0, 0] },
   { name: 'hips', parent: 'root', head: [0, 0.1, -0.12] },
-  { name: 'spine1', parent: 'hips', head: [0, 0.108, -0.03] },
-  { name: 'spine2', parent: 'spine1', head: [0, 0.11, 0.055] },
-  { name: 'neck', parent: 'spine2', head: [0, 0.13, 0.115] },
-  { name: 'head', parent: 'neck', head: [0, 0.165, 0.17] },
+  ...chainBones([0, 0.108, -0.03], [0, 0.11, 0.055], [0, 0.13, 0.115], [0, 0.165, 0.17]),
   ...side('ear', 'head', [0.031, 0.205, 0.188]),
   ...side('eye', 'head', [0.0215, 0.172, 0.236]),
   ...Array.from({ length: CAT_TAIL_BONES }, (_, i): CatBoneDef => ({ name: `tail${i}`, parent: i === 0 ? 'hips' : `tail${i - 1}`, head: tailJoint(i) })),
-  ...side('shoulder', 'spine2', [0.04, 0.095, 0.07]),
+  ...side('shoulder', 'spine4', [0.04, 0.095, 0.07]),
   ...side('elbow', 'shoulder*', [0.045, 0.034, 0.045]),
   ...side('wrist', 'elbow*', [0.042, 0.018, 0.112]),
   ...side('thigh', 'hips', [0.048, 0.09, -0.115]),
@@ -176,16 +218,13 @@ export function standRig(p: StandRigParams): CatRigDef {
     return [0, tailBase[1] + (tailTip[1] - tailBase[1]) * t, tailBase[2] + (tailTip[2] - tailBase[2]) * t];
   };
   const L = (name: string, v: CatV3): CatBoneDef[] => {
-    const parentOf: Record<string, string> = { shoulder: 'spine2', elbow: 'shoulder*', wrist: 'elbow*', thigh: 'hips', knee: 'thigh*', hock: 'knee*', ear: 'head', eye: 'head' };
+    const parentOf: Record<string, string> = { shoulder: 'spine4', elbow: 'shoulder*', wrist: 'elbow*', thigh: 'hips', knee: 'thigh*', hock: 'knee*', ear: 'head', eye: 'head' };
     return side(name, parentOf[name] as string, v);
   };
   const bones: CatBoneDef[] = [
     { name: 'root', parent: null, head: [0, 0, 0] },
     { name: 'hips', parent: 'root', head: [0, 0.225 + dy, -0.14 * bz] },
-    { name: 'spine1', parent: 'hips', head: [0, 0.232 + dy, -0.045 * bz] },
-    { name: 'spine2', parent: 'spine1', head: [0, 0.238 + dy, 0.05 * bz] },
-    { name: 'neck', parent: 'spine2', head: [0, 0.262 + dy, 0.12 * bz] },
-    { name: 'head', parent: 'neck', head },
+    ...chainBones([0, 0.232 + dy, -0.045 * bz], [0, 0.238 + dy, 0.05 * bz], [0, 0.262 + dy, 0.12 * bz], head),
     ...L('ear', onHead(face.earAt)),
     ...L('eye', onHead(face.eyeAt)),
     ...Array.from({ length: CAT_TAIL_BONES }, (_, i): CatBoneDef => ({ name: `tail${i}`, parent: i === 0 ? 'hips' : `tail${i - 1}`, head: tj(i) })),

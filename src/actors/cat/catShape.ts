@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { ellipsoid, polygonize, roundCone, smin, type Sdf, type V3 } from '../rat/sdf';
-import { CAT_BONE_NAMES, CAT_TAIL_BONES, catBoneIndex, LOAF_RIG, rigBone, type CatRigDef, type CatV3 } from './catRig';
+import { CAT_BONE_NAMES, CAT_NECK, CAT_SPINE, CAT_TAIL_BONES, catBoneIndex, LOAF_RIG, rigBone, type CatRigDef, type CatV3 } from './catRig';
+import { BoneTree, relaxStretch, smoothSkin, uniqueEdges, type Bend } from '../rat/skinning';
 import { catLook, type CatLook, type CatLookDef } from './catLook';
 
 /**
@@ -40,21 +41,26 @@ interface Prim {
   /** Single bone, or a chain the vertex is split along, or (P4-008) fixed shares of a few bones. */
   bone?: string;
   shares?: Array<[string, number]>;
-  chain?: { joints: CatV3[]; bones: string[] };
+  chain?: Chain;
   /** Colour region for this primitive. */
   tone?: 'muzzle' | 'nose' | 'chin' | 'paw';
 }
 
 const mirror = (v: CatV3): V3 => [-v[0], v[1], v[2]];
 
-type Chain = { joints: CatV3[]; bones: string[] };
+/** P6-063: `wide` blends each bone over one and a half segments either side (the torso: a smooth bend along the back). */
+type Chain = { joints: CatV3[]; bones: string[]; wide?: boolean };
 
-/** Torso chain: rump end, hips, spine1, spine2, neck, skull pivot (the segment between two joints belongs to the first's bone). */
+/**
+ * Torso chain: rump end, hips, spine1 to spine4, neck1, neck2, skull pivot (the segment between two joints belongs to the
+ * first's bone). P6-063: the chain grew from hips, spine1, spine2, neck.
+ */
 function torsoChain(rig: CatRigDef): Chain {
   const b = (n: string): CatV3 => rigBone(rig, n).head;
   const hips = b('hips');
   const rump: CatV3 = rig.kind === 'loaf' ? [0, 0.1, -0.215] : [0, hips[1], hips[2] - 0.095];
-  return { joints: [rump, hips, b('spine1'), b('spine2'), b('neck'), b('head')], bones: ['hips', 'hips', 'spine1', 'spine2', 'neck'] };
+  const chain = ['spine1', 'spine2', 'spine3', 'spine4', 'neck1', 'neck2'];
+  return { joints: [rump, hips, ...chain.map(b), b('head')], bones: ['hips', 'hips', ...chain], wide: true };
 }
 const TORSO_CHAIN = torsoChain(LOAF_RIG);
 
@@ -139,9 +145,10 @@ export function standPrims(rig: CatRigDef, fluff = 0, look?: CatLookDef): Prim[]
   if (!p) throw new Error('standPrims needs a standing rig');
   const b = (n: string): CatV3 => rigBone(rig, n).head;
   const hips = b('hips');
+  // P6-063: the P2-023 loin, chest and neck joints (spine1, spine3 and neck1 of the grown chain sit where they were).
   const s1 = b('spine1');
-  const s2 = b('spine2');
-  const nk = b('neck');
+  const s2 = b('spine3');
+  const nk = b('neck1');
   const tch = torsoChain(rig);
   // A kitten is round: its short body is as deep and wide as an adult's for its length.
   const fat = p.bulk ?? (p.leg < 0.9 ? 1.1 : 1);
@@ -214,7 +221,7 @@ export function standPrims(rig: CatRigDef, fluff = 0, look?: CatLookDef): Prim[]
     const g = (r: number): number => r * (p.legThick ?? 1) + fluff * 0.5;
     // The upper arm lies in the chest: skinned from a point inside the chest down the leg, its top rides the body (a
     // forearm swung back does not lever the shoulder out of the chest's side as a flap).
-    const arm = { joints: [[sh[0] * 0.6, sh[1] + 0.03, sh[2] + 0.01] as CatV3, ...ch.front.joints], bones: ['spine2', ...ch.front.bones] };
+    const arm = { joints: [[sh[0] * 0.6, sh[1] + 0.03, sh[2] + 0.01] as CatV3, ...ch.front.joints], bones: ['spine4', ...ch.front.bones] };
     P.push({ f: roundCone(sh, el, g(0.028), g(0.0185)), k: 0.025, group: 'legF', chain: arm });
     P.push({ f: roundCone(el, wr, g(0.019), g(0.0148)), k: 0.012, group: 'legF', chain: ch.front });
     P.push({ f: ellipsoid([wr[0], 0.0165, (wr[2] + tf[2]) / 2 + 0.006], [g(0.0185), 0.0152, g(0.027)]), k: 0.01, group: 'legF', chain: ch.front, tone: 'paw' });
@@ -381,7 +388,7 @@ function eyeFrame(s: 1 | -1, field: Sdf, rig: CatRigDef = LOAF_RIG, size = 1, pr
 
 // ---- Skinning helpers.
 
-/** Position along a chain, in segment units (0 at the first joint, n at the last), clamped to the chain. */
+/** Position along a chain, in segment units (0 at the first joint, n at the last), clamped to the chain: the nearest segment's projection. */
 function chainParam(joints: readonly CatV3[], x: number, y: number, z: number): number {
   let best = Infinity;
   let bestS = 0;
@@ -402,18 +409,80 @@ function chainParam(joints: readonly CatV3[], x: number, y: number, z: number): 
   return bestS;
 }
 
-/** Bone shares along a chain: linear between the middles of the segments (each segment is its bone's), so joints bend smoothly. */
-function chainShares(chain: { joints: readonly CatV3[]; bones: readonly string[] }, x: number, y: number, z: number, out: Map<number, number>, w: number): void {
-  const s = chainParam(chain.joints, x, y, z);
+/**
+ * P6-063: position along the torso chain (a `wide` chain), in segment units, clamped to the chain, measured
+ * between bisector planes (each inner joint's plane halves the angle between its two segments; the end planes are square
+ * to the end segments), so it runs on smoothly round a bent joint. The nearest segment's own projection jumped there:
+ * vertices a few mm apart over a bent joint took weights 0.3 apart and a 30 degree bend stretched their edge 3x to 6x.
+ * Where planes cross (far out on the inside of a sharp bend) the slab of the nearest segment wins.
+ */
+function bisectorParam(joints: readonly CatV3[], x: number, y: number, z: number): number {
+  const n = joints.length - 1;
+  const dir: V3[] = [];
+  for (let i = 0; i < n; i++) {
+    const a = joints[i] as CatV3;
+    const b = joints[i + 1] as CatV3;
+    dir.push(norm3([b[0] - a[0], b[1] - a[1], b[2] - a[2]]));
+  }
+  // Signed distance past each joint's plane.
+  const sd: number[] = [];
+  for (let j = 0; j <= n; j++) {
+    const N = j === 0 ? (dir[0] as V3) : j === n ? (dir[n - 1] as V3) : norm3(add3(dir[j - 1] as V3, dir[j] as V3));
+    const J = joints[j] as CatV3;
+    sd.push((x - J[0]) * N[0] + (y - J[1]) * N[1] + (z - J[2]) * N[2]);
+  }
+  if ((sd[0] as number) <= 0) return 0;
+  if ((sd[n] as number) >= 0) return n;
+  let best = Infinity;
+  let bestS = 0;
+  for (let i = 0; i < n; i++) {
+    const a = sd[i] as number;
+    const b = sd[i + 1] as number;
+    if (a < 0 || b >= 0) continue;
+    const t = a / (a - b);
+    // Distance to the segment, to choose between crossing slabs.
+    const A = joints[i] as CatV3;
+    const B = joints[i + 1] as CatV3;
+    const ex = B[0] - A[0];
+    const ey = B[1] - A[1];
+    const ez = B[2] - A[2];
+    const u = Math.min(1, Math.max(0, ((x - A[0]) * ex + (y - A[1]) * ey + (z - A[2]) * ez) / (ex * ex + ey * ey + ez * ez)));
+    const d = Math.hypot(x - A[0] - ex * u, y - A[1] - ey * u, z - A[2] - ez * u);
+    if (d < best) {
+      best = d;
+      bestS = i + t;
+    }
+  }
+  return best === Infinity ? 0 : bestS;
+}
+
+/**
+ * Bone shares along a chain: linear between the middles of the segments (each segment is its bone's), so joints bend
+ * smoothly. P6-063: a `wide` chain (the torso, now four spine and two neck bones of half the old length) blends by
+ * quadratic B-spline shares over the segment middles instead, so a bone's turn spreads over three segments of skin: a 30
+ * degree bend of one short bone no longer stretches the outside of a thick body past 2x.
+ */
+function chainShares(chain: Chain, x: number, y: number, z: number, out: Map<number, number>, w: number): void {
+  const s = chain.wide ? bisectorParam(chain.joints, x, y, z) : chainParam(chain.joints, x, y, z);
   const n = chain.bones.length;
+  const add = (i: number, k: number): void => {
+    if (k <= 0) return;
+    const bi = catBoneIndex(chain.bones[Math.min(n - 1, Math.max(0, i))] as string);
+    out.set(bi, (out.get(bi) ?? 0) + k * w);
+  };
+  if (chain.wide) {
+    // Bone i's middle is at i + 0.5; shares sum to 1 (bones past either end fold onto the end bone).
+    const u = Math.min(n - 0.5, Math.max(0.5, s)) - 0.5;
+    const i0 = Math.round(u);
+    for (let i = i0 - 1; i <= i0 + 1; i++) {
+      const d = Math.abs(u - i);
+      add(i, d <= 0.5 ? 0.75 - d * d : d < 1.5 ? 0.5 * (1.5 - d) ** 2 : 0);
+    }
+    return;
+  }
   const c = Math.min(n - 0.5, Math.max(0.5, s)) - 0.5;
   const i0 = Math.floor(c);
   const f = c - i0;
-  const add = (i: number, k: number): void => {
-    if (k <= 0 || i < 0 || i >= n) return;
-    const bi = catBoneIndex(chain.bones[i] as string);
-    out.set(bi, (out.get(bi) ?? 0) + k * w);
-  };
   add(i0, 1 - f);
   add(i0 + 1, f);
 }
@@ -568,6 +637,8 @@ function addBody(piece: Piece, prims: Prim[], L: CatLookDef = catLook('tabby')):
   const bz = rig.params?.body ?? 1;
   const tb = rig.tail.base;
   const td = norm3([rig.tail.tip[0] - tb[0], rig.tail.tip[1] - tb[1], rig.tail.tip[2] - tb[2]]);
+  const legF = prims.filter((p) => p.group === 'legF');
+  const legH = prims.filter((p) => p.group === 'legH');
   for (let v = 0; v < n; v++) {
     const x = mesh.positions[v * 3] as number;
     const y = mesh.positions[v * 3 + 1] as number;
@@ -576,6 +647,7 @@ function addBody(piece: Piece, prims: Prim[], L: CatLookDef = catLook('tabby')):
     piece.pos.push(x, y, z);
     piece.nor.push(mesh.normals[v * 3] as number, ny, mesh.normals[v * 3 + 2] as number);
     skinVertex(prims, x, y, z, idx, wt, 0);
+    leanToLegs(legF, legH, x, y, z, idx, wt);
     for (let k = 0; k < 4; k++) {
       piece.si.push(idx[k] as number);
       piece.sw.push(wt[k] as number);
@@ -644,8 +716,98 @@ function addBody(piece: Piece, prims: Prim[], L: CatLookDef = catLook('tabby')):
     piece.eye.push(0, 0, 0);
     piece.surf.push(0);
   }
+  relaxSkin(piece, base, mesh.positions, mesh.indices, rig);
   for (const i of mesh.indices) piece.idx.push(base + i);
 }
+
+/**
+ * P6-063 (GAME.md "Cat anatomy", Bones: a 30 degree bend of any spine or neck bone stretches no triangle edge past 2x),
+ * the rat's method (`rat/skinning.ts`, P2-051): the body's weights are relaxed over the mesh edges (`smoothSkin`, edges
+ * counted by 1 / length so a sliver edge gets one weight at both ends), then every edge that a test bend (each spine and
+ * neck bone turned 30 degrees: flex, extend, either side) stretches past `target` gets its two ends' weights pulled
+ * together until none does (`relaxStretch`). It only touches the creases: where a fore leg (on the withers) meets belly
+ * skin on the loin bones, where the kitten's fore and hind legs meet under its short body, and short sliver edges. The
+ * rest shape is unchanged and the legs and paws keep their bones. Deterministic, so the worker builds the same arrays.
+ */
+/** P6-063: how far from a leg (m, rig space) the loin and chest skin leans to the leg's chain bone (`leanToLegs`). */
+export const CAT_LEG_LEAN = 0.07;
+const SPINE_IDX = CAT_SPINE.map((n) => catBoneIndex(n));
+const WITHERS = catBoneIndex('spine4');
+const HIPS = catBoneIndex('hips');
+
+/**
+ * P6-063: a spine bend moves a vertex by its weight past the bent bone. A fore leg is all past every spine bone (it hangs
+ * from the withers), the belly beside it was on the loin bones: the share jumped there in a cm and a 30 degree bend
+ * stretched the skin 4x. So the spine1 to spine4 share of a vertex leans toward the withers near a fore leg and toward
+ * the hips near a hind leg, fading out `CAT_LEG_LEAN` from it (a smooth step of the field distance): the rest shape is
+ * the same, the creases left for `relaxStretch` are few.
+ */
+function leanToLegs(legF: readonly Prim[], legH: readonly Prim[], x: number, y: number, z: number, idx: Uint16Array, wt: Float32Array): void {
+  let spine = 0;
+  for (let k = 0; k < 4; k++) if (SPINE_IDX.includes(idx[k] as number)) spine += wt[k] as number;
+  if (spine < 1e-4) return;
+  let dF = Infinity;
+  for (const p of legF) dF = Math.min(dF, p.f(x, y, z));
+  let dH = Infinity;
+  for (const p of legH) dH = Math.min(dH, p.f(x, y, z));
+  const gF = 1 - smooth(0, CAT_LEG_LEAN, Math.max(0, dF));
+  const gH = 1 - smooth(0, CAT_LEG_LEAN, Math.max(0, dH));
+  const g = Math.min(1, gF + gH);
+  if (g < 1e-4) return;
+  const acc = new Map<number, number>();
+  for (let k = 0; k < 4; k++) {
+    const b = idx[k] as number;
+    const w = wt[k] as number;
+    if (w <= 0) continue;
+    acc.set(b, (acc.get(b) ?? 0) + (SPINE_IDX.includes(b) ? w * (1 - g) : w));
+  }
+  const toF = (spine * g * gF) / (gF + gH);
+  acc.set(WITHERS, (acc.get(WITHERS) ?? 0) + toF);
+  acc.set(HIPS, (acc.get(HIPS) ?? 0) + spine * g - toF);
+  writeTop4(acc, idx, wt, 0);
+}
+
+export const CAT_SKIN_TUNING = { smoothPasses: 3, relaxTarget: 1.85, relaxPasses: 300 } as const;
+
+function catSpineBends(rig: CatRigDef): Bend[] {
+  const parent = rig.bones.map((b) => (b.parent ? catBoneIndex(b.parent) : -1));
+  const out: Bend[] = [];
+  for (const name of [...CAT_SPINE, ...CAT_NECK]) {
+    const k = catBoneIndex(name);
+    const moves = new Uint8Array(rig.bones.length);
+    for (let b = 0; b < rig.bones.length; b++) {
+      for (let q = b; q >= 0; q = parent[q] as number) {
+        if (q === k) {
+          moves[b] = 1;
+          break;
+        }
+      }
+    }
+    const pivot = rigBone(rig, name).head;
+    for (const [axis, angle] of [
+      [[1, 0, 0], Math.PI / 6],
+      [[1, 0, 0], -Math.PI / 6],
+      [[0, 1, 0], Math.PI / 6],
+      [[0, 1, 0], -Math.PI / 6],
+    ] as const)
+      out.push({ pivot, axis, angle, moves });
+  }
+  return out;
+}
+
+function relaxSkin(piece: Piece, base: number, positions: ArrayLike<number>, indices: ArrayLike<number>, rig: CatRigDef): void {
+  const n = positions.length / 3;
+  const si = Uint16Array.from(piece.si.slice(base * 4, (base + n) * 4));
+  const sw = Float32Array.from(piece.sw.slice(base * 4, (base + n) * 4));
+  const tree = new BoneTree(rig.bones.map((b) => (b.parent ? catBoneIndex(b.parent) : -1)));
+  smoothSkin(indices, si, sw, CAT_SKIN_TUNING.smoothPasses, 0.5, undefined, positions, tree);
+  relaxStretch(positions, uniqueEdges(indices, n), si, sw, catSpineBends(rig), CAT_SKIN_TUNING.relaxTarget, CAT_SKIN_TUNING.relaxPasses, tree);
+  for (let i = 0; i < n * 4; i++) {
+    piece.si[base * 4 + i] = si[i] as number;
+    piece.sw[base * 4 + i] = sw[i] as number;
+  }
+}
+
 
 function addEar(piece: Piece, s: 1 | -1, L: CatLookDef = catLook('tabby')): void {
   const rig = L.rig;
@@ -827,7 +989,7 @@ function addCollar(piece: Piece, prims: Prim[], L: CatLookDef): CatShape['bell']
   if (L.collar === 'none') return null;
   const rig = L.rig;
   const field = bodyField(prims);
-  const nk = rigBone(rig, 'neck').head;
+  const nk = rigBone(rig, 'neck1').head;
   const hd = rigBone(rig, 'head').head;
   const kitten = L.collar === 'string_bell';
   const apron = L.collar === 'apron_strap';

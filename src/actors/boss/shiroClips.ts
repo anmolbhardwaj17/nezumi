@@ -1,5 +1,5 @@
 import { catBoneIndex, CAT_TAIL_BONES, rigBone } from '../cat/catRig';
-import { EAR_PIN, spineFk, type CatBodyPlan, type CatGaitRig, type LegId } from '../cat/catGait';
+import { addChain, EAR_PIN, setChain, spineFk, type CatBodyPlan, type CatGaitRig, type LegId } from '../cat/catGait';
 import { pulse, type CatPose } from '../cat/catPoses';
 
 /**
@@ -131,7 +131,8 @@ const smooth = (t: number): number => {
 const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
 const rot = (y: number, z: number, a: number): [number, number] => [y * Math.cos(a) - z * Math.sin(a), y * Math.sin(a) + z * Math.cos(a)];
 
-const BONES = { hips: catBoneIndex('hips'), spine1: catBoneIndex('spine1'), spine2: catBoneIndex('spine2'), neck: catBoneIndex('neck'), head: catBoneIndex('head'), earL: catBoneIndex('earL'), earR: catBoneIndex('earR'), shoulderR: catBoneIndex('shoulderR') };
+// P6-063: the spine and neck keys (`flex`, `neck`, `headYaw`) spread on the new chain (`setChain`, `addChain`).
+const BONES = { hips: catBoneIndex('hips'), head: catBoneIndex('head'), earL: catBoneIndex('earL'), earR: catBoneIndex('earR'), shoulderR: catBoneIndex('shoulderR') };
 
 const set = (p: CatPose, b: number, yaw: number, pitch: number, roll = 0): void => {
   p.rot[b * 3] = yaw;
@@ -208,9 +209,9 @@ export function clipPlan(G: CatGaitRig, clip: ShiroClip, t: number, life: number
   out.pupil = v.pupil;
   out.breath = breath;
   set(out, BONES.hips, 0, -flex);
-  set(out, BONES.spine1, 0, flex * 0.9);
-  set(out, BONES.spine2, 0, flex * 0.35);
-  set(out, BONES.neck, headYaw * 0.4, neckP);
+  setChain(out, 'loin', 0, flex * 0.9);
+  setChain(out, 'chest', 0, flex * 0.35);
+  setChain(out, 'neck', headYaw * 0.4, neckP);
   set(out, BONES.head, headYaw * 0.6, headP, v.headRoll);
   const pin = v.ears;
   const tw = (1 - pin) * pulse(life, 3.3, 0.22, 3);
@@ -222,7 +223,7 @@ export function clipPlan(G: CatGaitRig, clip: ShiroClip, t: number, life: number
   const fk = spineFk(G, out);
   for (const id of ['LF', 'RF', 'LH', 'RH'] as const) {
     const L = G.legs[id];
-    const parent = L.front ? fk.spine2 : fk.hips;
+    const parent = fk[L.parent];
     const pb = rigBone(G.rig, L.parent).head;
     const top = L.joints[0];
     const [dy, dz] = rot(top[1] - pb[1], top[2] - pb[2], parent.cum);
@@ -267,8 +268,8 @@ function shakeOn(p: CatPose, t: number): void {
   if (k <= 0) return;
   const w = 2 * Math.PI * 7;
   add(p, BONES.head, 0.32 * k * Math.sin(w * t), 0, 0.5 * k * Math.sin(w * t));
-  add(p, BONES.neck, 0.3 * k * Math.sin(w * t - 0.6), 0, 0.28 * k * Math.sin(w * t - 0.6));
-  add(p, BONES.spine1, 0.1 * k * Math.sin(w * t - 1.8), 0, 0.2 * k * Math.sin(w * t - 1.8));
+  addChain(p, 'neck', 0.3 * k * Math.sin(w * t - 0.6), 0, 0.28 * k * Math.sin(w * t - 0.6));
+  addChain(p, 'loin', 0.1 * k * Math.sin(w * t - 1.8), 0, 0.2 * k * Math.sin(w * t - 1.8));
   add(p, BONES.hips, 0.09 * k * Math.sin(w * t - 2.4), 0, 0);
   for (let i = 0; i < CAT_TAIL_BONES; i++) add(p, catBoneIndex(`tail${i}`), 0.45 * k * Math.sin(w * t - 3 - i * 0.4), 0);
 }

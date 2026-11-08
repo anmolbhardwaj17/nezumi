@@ -1,4 +1,4 @@
-import { CAT_TAIL_BONES, catBoneIndex, rigBone, type CatRigDef, type CatV3 } from './catRig';
+import { CAT_CHAIN, CAT_CHAIN_SHARE, CAT_TAIL_BONES, catBoneIndex, rigBone, type CatChainPart, type CatRigDef, type CatV3 } from './catRig';
 import { copyCatPose, emptyCatPose, lerpCatPose, pulse, type CatPose } from './catPoses';
 
 /**
@@ -136,7 +136,8 @@ interface LegDef {
   front: boolean;
   side: 1 | -1;
   bones: [number, number, number];
-  parent: 'spine2' | 'hips';
+  /** The bone the leg hangs from: the withers (spine4) for a fore leg, the hips for a hind leg. */
+  parent: 'spine4' | 'hips';
   /** Joint positions at bind (cat space), the toe last. */
   joints: [CatV3, CatV3, CatV3, CatV3];
   lens: [number, number, number];
@@ -149,7 +150,7 @@ interface LegDef {
 export interface CatGaitRig {
   rig: CatRigDef;
   legs: Record<LegId, LegDef>;
-  /** Bind side plane angles of the spine chain bones (hips, spine1, spine2, neck, head). */
+  /** Bone indices of the root, the spine chain (hips, spine1 to spine4, neck1, neck2, head), the ears and the eyes. */
   idx: Record<string, number>;
 }
 
@@ -176,7 +177,7 @@ export function gaitRig(rig: CatRigDef): CatGaitRig {
       front,
       side,
       bones: names.map((n) => catBoneIndex(n)) as [number, number, number],
-      parent: front ? 'spine2' : 'hips',
+      parent: front ? 'spine4' : 'hips',
       joints,
       lens: [s0[0], s1[0], s2[0]],
       bind: [s0[1], s1[1], s2[1]],
@@ -184,7 +185,7 @@ export function gaitRig(rig: CatRigDef): CatGaitRig {
     };
   }
   const idx: Record<string, number> = {};
-  for (const n of ['root', 'hips', 'spine1', 'spine2', 'neck', 'head', 'earL', 'earR', 'eyeL', 'eyeR']) idx[n] = catBoneIndex(n);
+  for (const n of ['root', ...CAT_CHAIN, 'earL', 'earR', 'eyeL', 'eyeR']) idx[n] = catBoneIndex(n);
   const out = { rig, legs, idx };
   RIGS.set(rig, out);
   return out;
@@ -201,15 +202,23 @@ const addRot = (p: CatPose, bone: number, yaw: number, pitch: number, roll = 0):
   p.rot[bone * 3 + 2] = (p.rot[bone * 3 + 2] as number) + roll;
 };
 
+/** A spine chain joint after the side plane forward kinematics: its (y, z) and the accumulated pitch of its bone. */
+export interface SpineJoint {
+  y: number;
+  z: number;
+  cum: number;
+}
+export type CatSpineFk = Record<(typeof CAT_CHAIN)[number], SpineJoint>;
+
 /** Side plane forward kinematics of the spine: each joint's (y, z) and the accumulated pitch of its bone. */
-export function spineFk(G: CatGaitRig, p: CatPose): Record<'hips' | 'spine1' | 'spine2' | 'neck' | 'head', { y: number; z: number; cum: number }> {
+export function spineFk(G: CatGaitRig, p: CatPose): CatSpineFk {
   const b = (n: string): CatV3 => rigBone(G.rig, n).head;
-  const out = {} as Record<'hips' | 'spine1' | 'spine2' | 'neck' | 'head', { y: number; z: number; cum: number }>;
+  const out = {} as CatSpineFk;
   let py = p.rootPos[1];
   let pz = p.rootPos[2];
   let cum = p.rootRot[1];
   let prev: CatV3 = [0, 0, 0];
-  for (const n of ['hips', 'spine1', 'spine2', 'neck', 'head'] as const) {
+  for (const n of CAT_CHAIN) {
     const h = b(n);
     const [dy, dz] = rot(h[1] - prev[1], h[2] - prev[2], cum);
     py += dy;
@@ -219,6 +228,17 @@ export function spineFk(G: CatGaitRig, p: CatPose): Record<'hips' | 'spine1' | '
     prev = h;
   }
   return out;
+}
+
+/**
+ * P6-063: sets (or adds) a rotation authored on the P2-023 chain (`loin` the old spine1, `chest` the old spine2, `neck` the
+ * old neck) as its shares on the new chain's bones (`CAT_CHAIN_SHARE`): the summed angles are the old bone's.
+ */
+export function setChain(p: CatPose, part: CatChainPart, yaw: number, pitch: number, roll = 0): void {
+  for (const [b, k] of CAT_CHAIN_SHARE[part]) setRot(p, catBoneIndex(b), yaw * k, pitch * k, roll * k);
+}
+export function addChain(p: CatPose, part: CatChainPart, yaw: number, pitch: number, roll = 0): void {
+  for (const [b, k] of CAT_CHAIN_SHARE[part]) addRot(p, catBoneIndex(b), yaw * k, pitch * k, roll * k);
 }
 
 /**
@@ -375,7 +395,7 @@ export function solvePlan(G: CatGaitRig, plan: CatBodyPlan, out: CatPose, paws?:
   for (const id of LEGS) {
     const L = G.legs[id];
     const g = plan.legs[id];
-    const parent = L.front ? fk.spine2 : fk.hips;
+    const parent = fk[L.parent];
     const pb = rigBone(G.rig, L.parent).head;
     const top = L.joints[0];
     const [dy, dz] = rot(top[1] - pb[1], top[2] - pb[2], parent.cum);
@@ -407,7 +427,7 @@ const scratchPlan = emptyPlan();
  */
 export const CAT_HELD = {
   sit: { pitch: 0.72, seat: 0.076, thighZ: -0.092, frontZ: 0.036, frontLift: 0.008, hindAhead: 0.088, hindY: 0.018, tailYaw: -0.55, tailPitch: -0.25 },
-  curl: { hips: 0.082, front: -0.04, frontY: 0.024, hindAhead: 0.075, hindY: 0.024, yaw: { root: 0.45, hips: -0.8, spine1: 0.55, spine2: 0.55, neck: 0.8, head: 0.75 }, headPitch: 0.42, headRoll: -0.32, tailYaw: -0.7, tailPitch: -1.2 },
+  curl: { hips: 0.082, front: -0.04, frontY: 0.024, hindAhead: 0.075, hindY: 0.024, yaw: { root: 0.45, hips: -0.8, loin: 0.55, chest: 0.55, neck: 0.8, head: 0.75 }, headPitch: 0.5, headRoll: -0.32, tailYaw: -0.7, tailPitch: -1.2 },
   /**
    * P4-009 Shiro's hunting crouch, P4-040 belly-down: the body flat on the floor (`sink`, the belly a few mm over it, near
    * level `pitch`), the legs folded under it: the forearms flat on the floor with the paws just out in front of the chest
@@ -541,19 +561,19 @@ export function catBodyPlan(G: CatGaitRig, inp: CatBodyInput, plan: CatBodyPlan 
   // No bank into a turn: a rolled body tips the legs' side planes and the planted paws would leave the floor.
   // Spine: arched (flex > 0) the hips curl the rump under and the shoulders drop.
   setRot(out, I['hips'] as number, 0, -flex, 0);
-  setRot(out, I['spine1'] as number, 0, flex * 0.9, 0);
-  setRot(out, I['spine2'] as number, 0, flex * 0.35, 0);
+  setChain(out, 'loin', 0, flex * 0.9, 0);
+  setChain(out, 'chest', 0, flex * 0.35, 0);
   // ---- Head: held level on a moving body (cats keep their head still), lowered in the stalk, turned into a turn.
   const fk0 = spineFk(G, out);
   const tell = inp.mode === 'crouch' ? clamp(inp.tell ?? 0, 0, 1) * smooth(jt) : 0;
   // P4-040: in the tell the head goes down to the floor (on top of the crouch's low head).
   const neckGoal = gw('neck') * spd + (inp.mode === 'prep' ? 0.1 : inp.mode === 'air' ? -0.05 : inp.mode === 'land' ? 0.12 * (1 - smooth(jt)) : inp.mode === 'crouch' ? CAT_HELD.crouch.neck * smooth(jt) + CAT_HELD.crouch.tellNeck * tell : 0);
-  const neckP = neckGoal - fk0.spine2.cum * 0.6;
-  setRot(out, I['neck'] as number, clamp(inp.turn * 0.04, -0.25, 0.25), neckP, 0);
-  const headP = -(fk0.spine2.cum + neckP) * 0.85 - neckGoal * 0.7;
+  const neckP = neckGoal - fk0.spine4.cum * 0.6;
+  setChain(out, 'neck', clamp(inp.turn * 0.04, -0.25, 0.25), neckP, 0);
+  const headP = -(fk0.spine4.cum + neckP) * 0.85 - neckGoal * 0.7;
   setRot(out, I['head'] as number, clamp(inp.turn * 0.05, -0.3, 0.3), headP, 0);
   if (inp.look) {
-    addRot(out, I['neck'] as number, inp.look.yaw * 0.4, inp.look.pitch * 0.4);
+    addChain(out, 'neck', inp.look.yaw * 0.4, inp.look.pitch * 0.4);
     addRot(out, I['head'] as number, inp.look.yaw * 0.6, inp.look.pitch * 0.6);
   }
   if (tell > 0) {
@@ -565,9 +585,9 @@ export function catBodyPlan(G: CatGaitRig, inp: CatBodyInput, plan: CatBodyPlan 
     const C = CAT_HELD.curl;
     out.rootRot[0] = C.yaw.root * held;
     addRot(out, I['hips'] as number, C.yaw.hips * held, 0);
-    addRot(out, I['spine1'] as number, C.yaw.spine1 * held, 0);
-    addRot(out, I['spine2'] as number, C.yaw.spine2 * held, 0);
-    addRot(out, I['neck'] as number, C.yaw.neck * held, C.headPitch * 0.4 * held);
+    addChain(out, 'loin', C.yaw.loin * held, 0);
+    addChain(out, 'chest', C.yaw.chest * held, 0);
+    addChain(out, 'neck', C.yaw.neck * held, C.headPitch * 0.4 * held);
     addRot(out, I['head'] as number, C.yaw.head * held, C.headPitch * 0.6 * held, C.headRoll * held);
     out.eyeOpen = lerp(out.eyeOpen, 0, held);
   }

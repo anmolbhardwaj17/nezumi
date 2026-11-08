@@ -15955,17 +15955,50 @@
      "settle": 0.8
     },
     {
-     "eval": "window.__catMatch = {\"looks\": [\"shiro\", \"kit_shiro\", \"market\"], \"prefix\": \"cat_match\"}"
+     "eval": "window.__catMatch = {\"looks\": [\"shiro\", \"shiro_wet\", \"kit_shiro\", \"market\"], \"prefix\": \"cat_match\"}"
     },
     {
      "script": "harness/verify/scripts/cat_match.js",
-     "timeout": 90000
+     "timeout": 240000
     },
     {
-     "catMatch": { "looks": ["shiro", "kit_shiro", "market"], "prefix": "cat_match", "time": "night" }
+     "catMatch": { "looks": ["shiro", "shiro_wet", "kit_shiro", "market"], "prefix": "cat_match", "time": "night" }
     }
    ],
-   "_note": "P4-054 SHOT script, shiro_lab at night: each standing cat (Shiro, the kitten, the market cat) staged as its art shows it: cat_match_<look>_front34, _side, _face (the portraits' three quarter angle) and _sit (the M23 key art pose); the budget (at most 40k triangles, 3 draw calls a cat). Its last step (catMatch) puts the art beside them: cat_match_<look>.png in the shots folder."
+   "_note": "P4-054 SHOT script, shiro_lab at night: each standing cat (Shiro, Shiro in the wet coat, the kitten, the market cat) staged as its art shows it: cat_match_<look>_front34, _side, _face (the portraits' three quarter angle) and _sit (the M23 key art pose); P6-062 _rear (walking away), _stride (mid stride from the side) and _ratcam (a rat height play camera); the budget (at most 40k triangles, 3 draw calls a cat). Its last step (catMatch) puts the art beside them (P6-062: the keyart_m49 crops on Shiro's sheets, portrait_shiro_wet on cat_match_shiro_wet): cat_match_<look>.png in the shots folder."
+  },
+  {
+   "name": "cat_anatomy",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "shiro_lab",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'shiro_lab'",
+     "timeout": 10000
+    },
+    {
+     "settle": 0.5
+    },
+    {
+     "script": "harness/verify/scripts/cat_anatomy.js",
+     "data": "harness/verify/cat_anatomy_targets.json",
+     "timeout": 120000
+    }
+   ],
+   "_note": "P6-062 (GAME.md Cat anatomy): every row of harness/verify/cat_anatomy_targets.json for shiro, kit_shiro, market and the loaf tabby (where a row applies) through the read only probe debug.region('catAnatomy', {look}): bones and skin stretch, neck, head carriage, trunk, legs, head and face, eyes, walk, run, stalk, turns and looks, budget. Values in scenarios.cat_anatomy.metrics['<look>:<id>']; fails only enforced rows."
   },
   {
    "name": "region_leak_shiro_lab",

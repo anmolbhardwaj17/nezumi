@@ -22,9 +22,14 @@ import type { AmbushSpot, ShiroMemory, ShiroState } from './shiroBrain';
  *                                           it, the lowest vertex of all, the bell's world centre
  *   catClip {id?, op: 'start' | 'read'}     white clip of the cat in the next frame (rendered with and without it)
  *   catHeld {id?, at, yaw, hold, t?}        P4-054: a held pose still (`sit` or `curl`), driven t s (default 1), then held
- *   catSpawn {id, look, at, yaw, pace?}     a moving cat of a look (`shiro`, `kit_shiro`, `market`) for stills (P4-011 `pace`: its gait
- *                                           speed scale, the kitten's 0.5); catRemove {id}
+ *   catSpawn {id, look, at, yaw, pace?, wet?}  a moving cat of a look (`shiro`, `kit_shiro`, `market`) for stills (P4-011 `pace`: its gait
+ *                                           speed scale, the kitten's 0.5; P6-062 `wet`: the wet coat); catRemove {id}
+ *   catAnatomy {look, pose? | gait?, phase?}  P6-062 the read only anatomy probe (`catAnatomyProbe.ts`, GAME.md "Cat anatomy"):
+ *                                           every row of harness/verify/cat_anatomy_targets.json for a look, or one still's or gait
+ *                                           frame's static measures; it poses its own model, never a cat in the scene, so the
+ *                                           autopilot may read it (dispatched by `regionRuntime` even with no cats in the region)
  */
+export { catAnatomyCommand } from './catAnatomyProbe';
 export interface CatDebugHost {
   render: RenderSystem;
   /** Patches a new cat's materials for the camera's see-through dither (as a mission's spawned cat). */
@@ -91,7 +96,7 @@ export function shiroDebug(cmd: string, a: Record<string, unknown>, cats: CatSys
     const at = v3(a['at']);
     const look = a['look'];
     if (!at || typeof a['id'] !== 'string' || (look !== 'shiro' && look !== 'kit_shiro' && look !== 'market')) return null;
-    const w = cats.spawnWalker({ id: a['id'], look, at, yaw: typeof a['yaw'] === 'number' ? a['yaw'] : 0 });
+    const w = cats.spawnWalker({ id: a['id'], look, at, yaw: typeof a['yaw'] === 'number' ? a['yaw'] : 0, ...(a['wet'] === true && look === 'shiro' ? { wet: true } : {}) });
     if (w && typeof a['pace'] === 'number' && a['pace'] > 0) w.mover.pace = a['pace'];
     if (w) host.patch(w.object);
     return w ? w.info() : null;

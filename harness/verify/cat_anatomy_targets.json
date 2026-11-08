@@ -1,0 +1,710 @@
+{
+ "_doc": "Cat anatomy targets (GAME.md 'Cat anatomy (mentor, 2026-11-08)', P6-062). Scenario cat_anatomy (harness/verify/scripts/cat_anatomy.js, shiro_lab) reads every row through the read only probe debug.region('catAnatomy', {look}) (src/actors/cat/catAnatomyProbe.ts, pure measures in catAnatomy.ts) for each look in `looks` and writes scenarios.cat_anatomy.metrics['<look>:<id>']. `range` is the target, `ranges` a look's own (the kitten's, P6-062 decisions.md); a row with enforced true FAILS the scenario when a look's value is outside its range or missing. Ratios are of the withers height. Rows on the spine or neck chain measure the bones there are (spine<n>, neck<n>). Change a number in GAME.md and here in the same commit, with a decisions.md line.",
+ "looks": [
+  "shiro",
+  "kit_shiro",
+  "market",
+  "tabby"
+ ],
+ "rows": [
+  {
+   "id": "bones_spine",
+   "section": "Cat anatomy",
+   "line": "Bones",
+   "target": "4 or more spine bones from hips to withers (spine<n> bones of the shared rig)",
+   "measure": "bones_spine",
+   "unit": "bones",
+   "range": [
+    4,
+    12
+   ],
+   "looks": [
+    "shiro",
+    "kit_shiro",
+    "market",
+    "tabby"
+   ],
+   "enforced": false
+  },
+  {
+   "id": "bones_neck",
+   "section": "Cat anatomy",
+   "line": "Bones",
+   "target": "2 neck bones before the skull",
+   "measure": "bones_neck",
+   "unit": "bones",
+   "range": [
+    2,
+    2
+   ],
+   "looks": [
+    "shiro",
+    "kit_shiro",
+    "market",
+    "tabby"
+   ],
+   "enforced": false
+  },
+  {
+   "id": "skin_bend_stretch",
+   "section": "Cat anatomy",
+   "line": "Bones",
+   "target": "a 30 degree bend (pitch either way, yaw) of any spine or neck bone stretches no triangle edge past 2x its rest length",
+   "measure": "skin_bend_stretch",
+   "unit": "x",
+   "range": [
+    1,
+    2
+   ],
+   "looks": [
+    "shiro",
+    "kit_shiro",
+    "market",
+    "tabby"
+   ],
+   "enforced": false
+  },
+  {
+   "id": "withers_height",
+   "section": "Cat anatomy",
+   "line": "Neck",
+   "target": "the withers height every ratio is of (top of the back over the shoulder joints, standing idle); no target, for reference",
+   "measure": "withers_height",
+   "unit": "m",
+   "range": [
+    0,
+    1
+   ],
+   "looks": [
+    "shiro",
+    "kit_shiro",
+    "market"
+   ],
+   "enforced": false
+  },
+  {
+   "id": "neck_narrow_ratio",
+   "section": "Cat anatomy",
+   "line": "Neck",
+   "target": "at its narrowest (side silhouette, across the withers to skull line) the neck is at most 0.85x the head height",
+   "measure": "neck_narrow_ratio",
+   "unit": "x head height",
+   "range": [
+    0,
+    0.85
+   ],
+   "looks": [
+    "shiro",
+    "kit_shiro",
+    "market"
+   ],
+   "enforced": false
+  },
+  {
+   "id": "neck_angle_idle",
+   "section": "Cat anatomy",
+   "line": "Neck",
+   "target": "standing idle, the line from the withers to the skull pivot rises 35 to 60 degrees",
+   "measure": "neck_angle_idle",
+   "unit": "deg",
+   "range": [
+    35,
+    60
+   ],
+   "looks": [
+    "shiro",
+    "kit_shiro",
+    "market"
+   ],
+   "enforced": false
+  },
+  {
+   "id": "neck_angle_walk",
+   "section": "Cat anatomy",
+   "line": "Neck",
+   "target": "at a walk (mean over a cycle) the withers to skull line rises 20 to 45 degrees",
+   "measure": "neck_angle_walk",
+   "unit": "deg",
+   "range": [
+    20,
+    45
+   ],
+   "looks": [
+    "shiro",
+    "kit_shiro",
+    "market"
+   ],
+   "enforced": false
+  },
+  {
+   "id": "neck_angle_stalk",
+   "section": "Cat anatomy",
+   "line": "Neck",
+   "target": "in the stalk the withers to skull line is -15 to 10 degrees (head low and forward)",
+   "measure": "neck_angle_stalk",
+   "unit": "deg",
+   "range": [
+    -15,
+    10
+   ],
+   "looks": [
+    "shiro",
+    "kit_shiro",
+    "market"
+   ],
+   "enforced": false
+  },
+  {
+   "id": "neck_angle_crouch",
+   "section": "Cat anatomy",
+   "line": "Neck",
+   "target": "in the ambush crouch the withers to skull line is -15 to 10 degrees",
+   "measure": "neck_angle_crouch",
+   "unit": "deg",
+   "range": [
+    -15,
+    10
+   ],
+   "looks": [
+    "shiro",
+    "kit_shiro",
+    "market"
+   ],
+   "enforced": false
+  },
+  {
+   "id": "eye_height_idle",
+   "section": "Cat anatomy",
+   "line": "Head carriage",
+   "target": "standing idle, eye height 1.15 to 1.4x the withers height",
+   "measure": "eye_height_idle",
+   "unit": "x withers",
+   "range": [
+    1.15,
+    1.4
+   ],
+   "looks": [
+    "shiro",
+    "kit_shiro",
+    "market"
+   ],
+   "enforced": false
+  },
+  {
+   "id": "eye_height_walk",
+   "section": "Cat anatomy",
+   "line": "Head carriage",
+   "target": "at a walk (mean over a cycle), eye height 1.0 to 1.25x the withers height",
+   "measure": "eye_height_walk",
+   "unit": "x withers",
+   "range": [
+    1.0,
+    1.25
+   ],
+   "looks": [
+    "shiro",
+    "kit_shiro",
+    "market"
+   ],
+   "enforced": false
+  },
+  {
+   "id": "chest_low",
+   "section": "Cat anatomy",
+   "line": "Trunk",
+   "target": "a deep chest: its lowest point 0.42 to 0.55x the withers height off the floor",
+   "measure": "chest_low",
+   "unit": "x withers",
+   "range": [
+    0.42,
+    0.55
+   ],
+   "looks": [
+    "shiro",
+    "kit_shiro",
+    "market"
+   ],
+   "enforced": false
+  },
+  {
+   "id": "loin_tuck",
+   "section": "Cat anatomy",
+   "line": "Trunk",
+   "target": "the belly under the loin 0.08x the withers height or more above the chest lowest point (the tuck)",
+   "measure": "loin_tuck",
+   "unit": "x withers",
+   "range": [
+    0.08,
+    0.4
+   ],
+   "looks": [
+    "shiro",
+    "kit_shiro",
+    "market"
+   ],
+   "enforced": false
+  },
+  {
+   "id": "croup",
+   "section": "Cat anatomy",
+   "line": "Trunk",
+   "target": "the croup (top of the rump over the hip joints) 0.95 to 1.1x the withers height",
+   "measure": "croup",
+   "unit": "x withers",
+   "range": [
+    0.95,
+    1.1
+   ],
+   "looks": [
+    "shiro",
+    "kit_shiro",
+    "market"
+   ],
+   "enforced": false
+  },
+  {
+   "id": "blade_ridge",
+   "section": "Cat anatomy",
+   "line": "Trunk",
+   "target": "the shoulder blades a visible ridge at the withers: blade tops over the midline between them, standing",
+   "measure": "blade_ridge",
+   "unit": "m",
+   "range": [
+    0.002,
+    0.03
+   ],
+   "looks": [
+    "shiro",
+    "kit_shiro",
+    "market"
+   ],
+   "enforced": false
+  },
+  {
+   "id": "elbow_vs_chest",
+   "section": "Cat anatomy",
+   "line": "Legs",
+   "target": "elbows at or above the chest lowest point, never hanging under it ((elbow - chest low) / withers)",
+   "measure": "elbow_vs_chest",
+   "unit": "x withers",
+   "range": [
+    0,
+    0.3
+   ],
+   "looks": [
+    "shiro",
+    "kit_shiro",
+    "market"
+   ],
+   "enforced": false
+  },
+  {
+   "id": "hock_angle",
+   "section": "Cat anatomy",
+   "line": "Legs",
+   "target": "the hind leg hock clearly angled standing: 100 to 140 degrees between the shin and the hind foot",
+   "measure": "hock_angle",
+   "unit": "deg",
+   "range": [
+    100,
+    140
+   ],
+   "looks": [
+    "shiro",
+    "kit_shiro",
+    "market"
+   ],
+   "enforced": false
+  },
+  {
+   "id": "paw_aspect",
+   "section": "Cat anatomy",
+   "line": "Legs",
+   "target": "compact oval paws: the fore paw length over its width",
+   "measure": "paw_aspect",
+   "unit": "x",
+   "range": [
+    1.0,
+    1.5
+   ],
+   "looks": [
+    "shiro",
+    "kit_shiro",
+    "market"
+   ],
+   "enforced": false
+  },
+  {
+   "id": "head_wedge",
+   "section": "Cat anatomy",
+   "line": "Head and face",
+   "target": "a wedge from the front: cheeks and ruff (eye to mouth) wider than the cranium (over the eyes); the kitten keeps its big round head",
+   "measure": "head_wedge",
+   "unit": "x",
+   "range": [
+    1.1,
+    1.6
+   ],
+   "looks": [
+    "shiro",
+    "market",
+    "kit_shiro"
+   ],
+   "ranges": {
+    "kit_shiro": [
+     1.0,
+     1.4
+    ]
+   },
+   "enforced": false
+  },
+  {
+   "id": "eye_aspect",
+   "section": "Cat anatomy",
+   "line": "Eyes",
+   "target": "almond openings: width over height 1.4 to 2.0 (Shiro, the market cat), the kitten 1.1 to 1.35 (round)",
+   "measure": "eye_aspect",
+   "unit": "x",
+   "range": [
+    1.4,
+    2.0
+   ],
+   "looks": [
+    "shiro",
+    "kit_shiro",
+    "market",
+    "tabby"
+   ],
+   "ranges": {
+    "kit_shiro": [
+     1.1,
+     1.35
+    ]
+   },
+   "enforced": false
+  },
+  {
+   "id": "eye_tilt",
+   "section": "Cat anatomy",
+   "line": "Eyes",
+   "target": "tilted up at the outer corner (outer corner over the inner, deg)",
+   "measure": "eye_tilt",
+   "unit": "deg",
+   "range": [
+    4,
+    25
+   ],
+   "looks": [
+    "shiro",
+    "kit_shiro",
+    "market",
+    "tabby"
+   ],
+   "ranges": {
+    "kit_shiro": [
+     0,
+     15
+    ]
+   },
+   "enforced": false
+  },
+  {
+   "id": "eye_proud",
+   "section": "Cat anatomy",
+   "line": "Eyes",
+   "target": "the eye no more than 1 mm proud of the fur round it",
+   "measure": "eye_proud",
+   "unit": "m",
+   "range": [
+    0,
+    0.001
+   ],
+   "looks": [
+    "shiro",
+    "kit_shiro",
+    "market",
+    "tabby"
+   ],
+   "enforced": false
+  },
+  {
+   "id": "eye_white_share",
+   "section": "Cat anatomy",
+   "line": "Eyes",
+   "target": "no cartoon whites: near white share of the opening other than the catch light 2% or less (this probe: the unlit shader colours; task 4 adds the pixel assert on the face close ups)",
+   "measure": "eye_white_share",
+   "unit": "share",
+   "range": [
+    0,
+    0.02
+   ],
+   "looks": [
+    "shiro",
+    "kit_shiro",
+    "market",
+    "tabby"
+   ],
+   "enforced": false
+  },
+  {
+   "id": "walk_head_bob",
+   "section": "Cat anatomy",
+   "line": "Walk",
+   "target": "the head steadier than the withers: head bob 40% of the withers bob or less",
+   "measure": "walk_head_bob",
+   "unit": "x withers bob",
+   "range": [
+    0,
+    0.4
+   ],
+   "looks": [
+    "shiro",
+    "kit_shiro",
+    "market"
+   ],
+   "enforced": false
+  },
+  {
+   "id": "walk_spine_yaw",
+   "section": "Cat anatomy",
+   "line": "Walk",
+   "target": "the spine sways in yaw 8 to 20 degrees peak to peak each stride (summed spine bone yaw)",
+   "measure": "walk_spine_yaw",
+   "unit": "deg",
+   "range": [
+    8,
+    20
+   ],
+   "looks": [
+    "shiro",
+    "kit_shiro",
+    "market"
+   ],
+   "enforced": false
+  },
+  {
+   "id": "walk_blade_swing",
+   "section": "Cat anatomy",
+   "line": "Walk",
+   "target": "the shoulder blades rise and fall with the front legs (left blade top minus right, range over a cycle)",
+   "measure": "walk_blade_swing",
+   "unit": "m",
+   "range": [
+    0.003,
+    0.03
+   ],
+   "looks": [
+    "shiro",
+    "kit_shiro",
+    "market"
+   ],
+   "enforced": false
+  },
+  {
+   "id": "run_spine_pitch_range",
+   "section": "Cat anatomy",
+   "line": "Run",
+   "target": "the spine flexes and extends every stride: summed spine pitch range 40 degrees or more",
+   "measure": "run_spine_pitch_range",
+   "unit": "deg",
+   "range": [
+    40,
+    120
+   ],
+   "looks": [
+    "shiro",
+    "kit_shiro",
+    "market"
+   ],
+   "enforced": false
+  },
+  {
+   "id": "run_spine_max_share",
+   "section": "Cat anatomy",
+   "line": "Run",
+   "target": "no one spine bone over 45% of the summed pitch range",
+   "measure": "run_spine_max_share",
+   "unit": "share",
+   "range": [
+    0,
+    0.45
+   ],
+   "looks": [
+    "shiro",
+    "kit_shiro",
+    "market"
+   ],
+   "enforced": false
+  },
+  {
+   "id": "stalk_head_vs_withers",
+   "section": "Cat anatomy",
+   "line": "Stalk",
+   "target": "head at or under the withers ((skull pivot - withers) / withers)",
+   "measure": "stalk_head_vs_withers",
+   "unit": "x withers",
+   "range": [
+    -1,
+    0
+   ],
+   "looks": [
+    "shiro",
+    "kit_shiro",
+    "market"
+   ],
+   "enforced": false
+  },
+  {
+   "id": "stalk_blade_rise",
+   "section": "Cat anatomy",
+   "line": "Stalk",
+   "target": "shoulder blade tops 8 mm or more over the back line between them",
+   "measure": "stalk_blade_rise",
+   "unit": "m",
+   "range": [
+    0.008,
+    0.05
+   ],
+   "looks": [
+    "shiro",
+    "kit_shiro",
+    "market"
+   ],
+   "enforced": false
+  },
+  {
+   "id": "stalk_belly",
+   "section": "Cat anatomy",
+   "line": "Stalk",
+   "target": "belly low (lowest of chest and loin over the floor / withers)",
+   "measure": "stalk_belly",
+   "unit": "x withers",
+   "range": [
+    0,
+    0.35
+   ],
+   "looks": [
+    "shiro",
+    "kit_shiro",
+    "market"
+   ],
+   "enforced": false
+  },
+  {
+   "id": "turn_spine_yaw",
+   "section": "Cat anatomy",
+   "line": "Turns and looks",
+   "target": "walking at 2 rad/s the spine yaws 20 degrees or more in total to the inside",
+   "measure": "turn_spine_yaw",
+   "unit": "deg",
+   "range": [
+    20,
+    90
+   ],
+   "looks": [
+    "shiro",
+    "kit_shiro",
+    "market"
+   ],
+   "enforced": false
+  },
+  {
+   "id": "turn_head_lead",
+   "section": "Cat anatomy",
+   "line": "Turns and looks",
+   "target": "walking at 2 rad/s the head leads the chest by 10 degrees or more (neck and head yaw)",
+   "measure": "turn_head_lead",
+   "unit": "deg",
+   "range": [
+    10,
+    90
+   ],
+   "looks": [
+    "shiro",
+    "kit_shiro",
+    "market"
+   ],
+   "enforced": false
+  },
+  {
+   "id": "look_neck_share",
+   "section": "Cat anatomy",
+   "line": "Turns and looks",
+   "target": "a head look spreads over the neck bones: 50% or more of the turn",
+   "measure": "look_neck_share",
+   "unit": "share",
+   "range": [
+    0.5,
+    1
+   ],
+   "looks": [
+    "shiro",
+    "kit_shiro",
+    "market"
+   ],
+   "enforced": false
+  },
+  {
+   "id": "look_spine_share",
+   "section": "Cat anatomy",
+   "line": "Turns and looks",
+   "target": "some of a head look in the upper spine: 10% or more",
+   "measure": "look_spine_share",
+   "unit": "share",
+   "range": [
+    0.1,
+    1
+   ],
+   "looks": [
+    "shiro",
+    "kit_shiro",
+    "market"
+   ],
+   "enforced": false
+  },
+  {
+   "id": "triangles",
+   "section": "Cat anatomy",
+   "line": "Budget",
+   "target": "standing cat under 40k triangles (CAT_TRIANGLE_BUDGET_STAND; the loaf tabby under 30k)",
+   "measure": "triangles",
+   "unit": "triangles",
+   "range": [
+    0,
+    40000
+   ],
+   "looks": [
+    "shiro",
+    "kit_shiro",
+    "market",
+    "tabby"
+   ],
+   "ranges": {
+    "tabby": [
+     0,
+     30000
+    ]
+   },
+   "enforced": false
+  },
+  {
+   "id": "draw_calls",
+   "section": "Cat anatomy",
+   "line": "Budget",
+   "target": "3 draw calls per cat",
+   "measure": "draw_calls",
+   "unit": "draws",
+   "range": [
+    3,
+    3
+   ],
+   "looks": [
+    "shiro",
+    "kit_shiro",
+    "market",
+    "tabby"
+   ],
+   "enforced": false
+  }
+ ]
+}
