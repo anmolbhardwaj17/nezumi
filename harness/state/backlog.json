@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-08T09:10:48.752Z",
+  "updated": "2026-11-08T09:37:27.080Z",
   "phases": [
     {
       "id": "P0",
@@ -18166,13 +18166,16 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "Lane 2 task"
       ],
       "created": "2026-11-08T08:26:32.926Z",
-      "started": "2026-11-08T08:50:47.724Z"
+      "started": "2026-11-08T08:50:47.724Z",
+      "done": "2026-11-08T09:37:27.064Z",
+      "summary": "waitFor steps now run on waitpredicate.mjs: only answered time counts, crashes and throws fail at once with their own message. Cause: Playwright waitForFunction counted wall time on a swamped page as false and gave one message for every failure; the region had already loaded. Self-check: typecheck ok, 4974 tests ok, verify --quick OK 0 console errors in lane 2; builder flakecheck stealth_lab_sight 10/10 at load 4. Original stall vs crash not reproducible; new messages will name it.",
+      "commit": "9e502328"
     },
     {
       "id": "P7-165",
@@ -18232,7 +18235,9 @@
       "kind": "bug",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "Also: shiro_seq_pin and shiro_seq_swipe each failed once on a page.screenshot timeout at load average 35 to 50 (P6-063 run), passed on rerun and 3/3 flakecheck. Same family: harness timing under heavy load. Look at screenshot timeouts too (P6-070 already moved waitFor to answered-time only)."
+      ],
       "created": "2026-11-08T09:10:48.748Z"
     }
   ]
