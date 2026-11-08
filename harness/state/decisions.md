@@ -2558,3 +2558,7 @@ The crate to table hop fix stays: it removed fatal falls off the crate (3 in 96 
 ## 2026-11-08 One agent at a time
 - Decision: only one subagent runs at any moment. Lane 2 is off, and the next builder waits for the verifier.
 - Why: Anmol said "no double agents" after both running agents stopped on a login error. This replaces the same day's Lane 2 entry.
+
+## 2026-11-08 Low usage mode
+- Decision: batch tasks, one verifier per batch, verifiers only for tasks judged by eye, no routine flakechecks, flakes that pass on rerun are noted not chased, Sonnet for small work and verifiers. Full rules in CLAUDE.md. P6-071, P6-074 and P6-075 moved to P7.
+- Why: Anmol moved to the 5x plan and asked to cut extra checking. Agent tokens are the cost: builders ran 300k to 530k tokens per run, verifiers 80k to 125k.

@@ -2173,3 +2173,7 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-08 17:48 [P6-074] blocked: Agent stopped by a login error; lane 2 is off
 - 2026-11-08 17:48 [P6-074] unblocked: Back to todo: the builder was stopped by a login error before reporting, and lane 2 is off (one agent at a time). Partial edit left uncommitted in .worktrees/lane2: harness/verify/scripts/m46_framing.js. Its 20-run flakecheck was stopped, so no result. Redo in the main checkout.
 - 2026-11-08 17:48 mentor message mmw7sslx2 handled: Done. One agent at a time from now on: no lane 2, and the next builder waits for the verifier. Restarting the cat body check now.
+- 2026-11-08 17:50 [P6-071] moved P6 -> P7, priority 4
+- 2026-11-08 17:50 [P6-074] moved P6 -> P7, priority 4
+- 2026-11-08 17:50 [P6-075] moved P6 -> P7, priority 4
+- 2026-11-08 17:50 mentor message mmw7svee0 handled: Done. One agent at a time. Testing cut: tasks batched, verifier only for look tasks, no routine repeat runs, flakes that pass on rerun are noted only. Three optional fix tasks moved to P7.
