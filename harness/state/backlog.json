@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-08T09:37:27.080Z",
+  "updated": "2026-11-08T09:55:31.996Z",
   "phases": [
     {
       "id": "P0",
@@ -17982,11 +17982,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-08T07:24:48.837Z",
-      "started": "2026-11-08T08:24:39.713Z"
+      "started": "2026-11-08T08:24:39.713Z",
+      "done": "2026-11-08T09:55:31.745Z",
+      "summary": "Read-only catAnatomy probe (pure measures in catAnatomy.ts), cat_anatomy_targets.json 37 rows all non-enforced, cat_anatomy scenario (120 values), catmatch sheets with rear, stride, ratcam views and M49 crops plus shiro_wet. Verifier PASS on c3c534c0: guard whitelist ok, all four sheets Read, stills pixel identical to 2026-11-05, 4976 tests, quick fresh ok.",
+      "commit": "583ffd36"
     },
     {
       "id": "P6-063",
@@ -18006,11 +18009,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-08T07:24:48.838Z",
-      "started": "2026-11-08T08:24:39.763Z"
+      "started": "2026-11-08T08:24:39.763Z",
+      "done": "2026-11-08T09:55:31.867Z",
+      "summary": "Cat rigs now 4 spine + 2 neck bones (CAT_CHAIN) on loaf and standing rigs; every consumer moved; skin relaxed so a 30 deg bend stretches 1.85x (was 3.9 to 6.3x). Verifier PASS on c3c534c0: cats pixel identical, static anatomy rows identical, tris and draw calls unchanged, 18 cat and Shiro scenarios plus fights ok, M23 M24 M30 M38 M05 M27 ok.",
+      "commit": "583ffd36"
     },
     {
       "id": "P6-064",
@@ -18055,7 +18061,9 @@
       "kind": "mentor",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From P6-063 verify: m30_cut_s4_shiro.png (Shiro face close-up in an M30 cutscene) is washed out, 15% near white with a pink rim; fix while reworking the head and eyes. Also refresh the cat_anatomy baseline (stalk_belly drifted a few mm)."
+      ],
       "created": "2026-11-08T07:24:48.838Z"
     },
     {
@@ -18233,12 +18241,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
-        "Also: shiro_seq_pin and shiro_seq_swipe each failed once on a page.screenshot timeout at load average 35 to 50 (P6-063 run), passed on rerun and 3/3 flakecheck. Same family: harness timing under heavy load. Look at screenshot timeouts too (P6-070 already moved waitFor to answered-time only)."
+        "Also: shiro_seq_pin and shiro_seq_swipe each failed once on a page.screenshot timeout at load average 35 to 50 (P6-063 run), passed on rerun and 3/3 flakecheck. Same family: harness timing under heavy load. Look at screenshot timeouts too (P6-070 already moved waitFor to answered-time only).",
+        "Lane 2 task"
       ],
-      "created": "2026-11-08T09:10:48.748Z"
+      "created": "2026-11-08T09:10:48.748Z",
+      "started": "2026-11-08T09:37:29.942Z"
     }
   ]
 }
