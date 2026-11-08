@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-08T09:55:31.996Z",
+  "updated": "2026-11-08T10:15:27.149Z",
   "phases": [
     {
       "id": "P0",
@@ -18036,10 +18036,11 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-11-08T07:24:48.838Z"
+      "created": "2026-11-08T07:24:48.838Z",
+      "started": "2026-11-08T09:55:39.607Z"
     },
     {
       "id": "P6-065",
@@ -18249,6 +18250,28 @@
       ],
       "created": "2026-11-08T09:10:48.748Z",
       "started": "2026-11-08T09:37:29.942Z"
+    },
+    {
+      "id": "P6-073",
+      "phase": "P6",
+      "title": "Cat rework 3b: Shiro's tail reads as a real tail, not a bulb",
+      "desc": "Anmol 2026-11-08: Shiro's tail does not feel like a tail, it looks like a random mixed bulb, like a tumor. Today it is a bobbed pom (STYLE_BIBLE: white, bobbed tail). First check the reference art (portrait_shiro, keyart_m23_shiro_fox, keyart_m49_shiro_leaves, portrait_kit_shiro) for what his tail actually looks like. If the art shows a bobtail, build a real Japanese bobtail: a short tail that grows out of the croup with a visible root, a few kinked segments (2 or 3 bones) that taper, and a fur tuft with a soft, irregular outline, no round ball stuck on the rump. If the art shows a longer tail, follow the art and update STYLE_BIBLE.md with a decisions.md line. Either way it must be skinned to tail bones and move: lift and flick with mood (alert, stalk, pounce, walk away) driven by the gait and Shiro's clips. Check the kitten (young Shiro) matches. Keep under the 40k triangle budget, 3 draw calls.",
+      "accept": [
+        "cat_match sheets side, rear and three quarter views of Shiro and the kitten beside the reference art, Read by the verifier: the tail grows out of the spine line and reads as a tail, not a ball or growth, from every angle",
+        "a short stride and stalk sequence (cat_seq_walk, shiro_seq_walk_away) shows the tail moving with the body (frames Read)",
+        "tail bones added to the rig with a test; tris under 40k, 3 draw calls; shiro_replay ok",
+        "typecheck, tests and quick pass"
+      ],
+      "deps": [
+        "P6-064"
+      ],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "mentor",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-08T10:15:27.149Z"
     }
   ]
 }
