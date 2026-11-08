@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { bladesOf, bobRatio, CAT_PART, eyeOpening, eyeProud, eyeShows, headHeight, jointAngle, lookSpread, maxEdgeStretch, neckAngle, neckNarrowest, pitchShare, trunkOf, withersOf, type AnatomyMesh, type AV3 } from './catAnatomy';
+import { bladesOf, bobRatio, bodyLengthOf, CAT_PART, eyeOpening, eyeProud, eyeShows, headHeight, jointAngle, lookSpread, maxEdgeStretch, neckAngle, neckNarrowest, pitchShare, trunkOf, withersOf, type AnatomyMesh, type AV3 } from './catAnatomy';
 import { catAnatomyCommand, catAnatomyReport } from './catAnatomyProbe';
 
 /**
@@ -66,6 +66,10 @@ describe('cat anatomy measures on a hand built cat', () => {
   c.tube([0, W.y - 0.02, W.z + 0.02], [0, H.y, H.z], 0.015, CAT_PART.torso);
   c.ball([0, H.y + 0.01, H.z + 0.02], 0.04, CAT_PART.head);
   const m = c.mesh();
+
+  it('measures the trunk length from the chest front to the rump (P6-077 round 3)', () => {
+    expect(bodyLengthOf(m, 0.12, 0.25)).toBeCloseTo(0.21, 2);
+  });
 
   it('finds the withers over the shoulders and the croup over the hips', () => {
     const w = withersOf(m, 0.05);

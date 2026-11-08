@@ -175,6 +175,25 @@ export function trunkOf(m: AnatomyMesh, shoulderZ: number, hipZ: number): { ches
   return { chestLow, loinLow, tuck: loinLow - chestLow, croup };
 }
 
+/**
+ * Trunk length over the withers height's unit: from the most forward torso vertex at chest height (`front`, between the
+ * chest's lowest point and half way to the withers) to the rearmost torso vertex at the rump (`rear`, above 40% of the withers).
+ */
+export function bodyLengthOf(m: AnatomyMesh, chestLow: number, withersY: number): number {
+  const lo = chestLow + (withersY - chestLow) * 0.1;
+  const hi = chestLow + (withersY - chestLow) * 0.55;
+  let front = -Infinity;
+  let rear = Infinity;
+  for (let i = 0; i * 3 < m.pos.length; i++) {
+    if (m.part[i] !== CAT_PART.torso) continue;
+    const y = m.pos[i * 3 + 1] as number;
+    const z = m.pos[i * 3 + 2] as number;
+    if (y >= lo && y <= hi && z > front) front = z;
+    if (y >= withersY * 0.4 && z < rear) rear = z;
+  }
+  return front - rear;
+}
+
 /** Interior angle at joint `b` between `a` and `c` (deg): the hock between the shin and the hind foot. */
 export function jointAngle(a: AV3, b: AV3, c: AV3): number {
   const u = [a[0] - b[0], a[1] - b[1], a[2] - b[2]];

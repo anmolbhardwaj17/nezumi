@@ -184,11 +184,12 @@ export interface CatRigDef {
  * back to the hock, the hock clearly angled (about 118 degrees at bind) over a near upright metatarsus. Segment lengths
  * keep the reach the gallop needs (zero slip planted paws at 3.2 m/s).
  */
+// P6-077 round 3: the fore leg stands under the shoulder (elbow near under it, forearm near upright): the side photos.
 const STAND = {
-  shoulder: [0.042, 0.235, 0.07] as CatV3,
-  elbow: [0.047, 0.152, 0.02] as CatV3,
-  wrist: [0.044, 0.04, 0.066] as CatV3,
-  toeF: [0.044, 0.012, 0.1] as CatV3,
+  shoulder: [0.042, 0.24, 0.07] as CatV3,
+  elbow: [0.047, 0.156, 0.026] as CatV3,
+  wrist: [0.044, 0.04, 0.056] as CatV3,
+  toeF: [0.044, 0.012, 0.097] as CatV3,
   thigh: [0.048, 0.212, -0.162] as CatV3,
   knee: [0.056, 0.166, -0.1] as CatV3,
   hock: [0.05, 0.075, -0.186] as CatV3,
@@ -196,30 +197,29 @@ const STAND = {
 } as const;
 
 /**
- * P6-064 (GAME.md "Cat anatomy", Neck and Head carriage): the standing body's chain at leg 1 (y over the floor, z at body
- * 1). The spine runs level from the hips to the withers; the neck rises steeply from its base ahead of the shoulder
- * blades to the skull pivot, so the head stands clearly above and ahead of the withers (the withers to skull line about
- * 45 degrees, the eyes about 1.3 times the withers height).
+ * P6-064, rebuilt P6-077 round 3 from side photos of real cats (GAME.md "Cat anatomy", Neck and Head carriage): the standing
+ * body's chain at leg 1 (y over the floor, z at body 1). The spine runs level from the hips to the withers; the neck is short
+ * and thick and reaches forward at about 15 degrees, the head carried forward of the chest, not far over the back line.
  */
 export const STAND_BODY = {
   hips: [0.228, -0.14] as const,
   loin: [0.236, -0.055] as const,
   chest: [0.238, 0.028] as const,
-  neck: [0.262, 0.096] as const,
-  skull: [0.366, 0.121] as const,
+  neck: [0.268, 0.1] as const,
+  skull: [0.328, 0.172] as const,
 } as const;
 
 /** P4-054 faces from the art: Shiro's big upright ears and calm forward eyes (portrait_shiro, the M23 key art). */
 export const SHIRO_FACE: CatFaceRig = {
   earAt: [0.031, 0.044, 0.02],
-  ear: { scale: 1.16, tilt: 0.28, yaw: 0.16, lean: -0.04, thick: 1.5 },
+  ear: { scale: 1.16, tilt: 0.28, yaw: 0.62, lean: -0.04, thick: 1.5 },
   eyeAt: [0.0255, 0.009, 0.0645],
   eye: { out: 0.3, up: 0.04, slant: 0, r: [0.94, 0.64, 0.3] },
 };
 /** The kitten's huge ears and big round eyes (portrait_kit_shiro). */
 export const KITTEN_FACE: CatFaceRig = {
   earAt: [0.029, 0.041, 0.02],
-  ear: { scale: 1.3, tilt: 0.34, yaw: 0.15, lean: 0, thick: 1.4 },
+  ear: { scale: 1.3, tilt: 0.34, yaw: 0.55, lean: 0, thick: 1.4 },
   eyeAt: [0.0245, 0.003, 0.0645],
   // P4-054 (attempt 2): a flat lens turned out with the face (the iris drawn toward the nose, `irisIn`), so the eyes sit
   // in the head instead of bulging out at the sides.
@@ -228,7 +228,7 @@ export const KITTEN_FACE: CatFaceRig = {
 /** The market tom: ears set out to the sides, heavy lidded eyes (portrait_market_cat). */
 export const MARKET_FACE: CatFaceRig = {
   earAt: [0.033, 0.04, 0.018],
-  ear: { scale: 1.1, tilt: 0.44, yaw: 0.26, lean: -0.06, thick: 1.6 },
+  ear: { scale: 1.1, tilt: 0.44, yaw: 0.62, lean: -0.06, thick: 1.6 },
   eyeAt: [0.0245, 0.009, 0.066],
   eye: { out: 0.28, up: 0.03, slant: 0, r: [1.1, 0.78, 0.3] },
 };
@@ -243,6 +243,17 @@ export const SHIRO_TAIL_PATH: readonly CatV3[] = [
   [-0.002, 0.014, 0.04],
   [0.002, 0.021, 0.05],
 ];
+/**
+ * P6-077 round 3 (side photos): a full tail continues the spine line off the croup and curves softly: down a little and out,
+ * then the tip lifting. Not a straight stick. Control points as above.
+ */
+export const MARKET_TAIL_PATH: readonly CatV3[] = [
+  [0, 0, 0],
+  [0.002, -0.014, 0.055],
+  [-0.003, -0.05, 0.125],
+  [0.003, -0.078, 0.195],
+  [0.007, -0.07, 0.26],
+];
 /** P6-073: the kitten's small version of it. */
 export const KITTEN_TAIL_PATH: readonly CatV3[] = [
   [0, 0, 0],
@@ -251,10 +262,10 @@ export const KITTEN_TAIL_PATH: readonly CatV3[] = [
   [0.002, 0.018, 0.043],
 ];
 
-export const SHIRO_RIG: StandRigParams = { leg: 0.9, body: 1.04, head: 1.22, tailLength: 0.085, tailLift: 0.55, bulk: 1.05, tailThick: 1.15, legThick: 1.22, face: SHIRO_FACE, neck: { skull: [0.002, 0.012], thick: 1.15 }, tailPath: SHIRO_TAIL_PATH };
+export const SHIRO_RIG: StandRigParams = { leg: 0.94, body: 1.06, head: 1.14, tailLength: 0.085, tailLift: 0.55, bulk: 1.05, tailThick: 1.15, legThick: 1.22, face: SHIRO_FACE, neck: { skull: [0.002, 0.012], thick: 1.15 }, tailPath: SHIRO_TAIL_PATH };
 export const KITTEN_RIG: StandRigParams = { leg: 0.74, body: 0.8, head: 1.5, tailLength: 0.07, tailLift: 0.75, face: KITTEN_FACE, depth: 0.9, neck: { skull: [0.004, 0.024], thick: 0.86 }, tailPath: KITTEN_TAIL_PATH };
 /** P4-054: the market cat, a heavy orange tom with a full tail carried low. */
-export const MARKET_RIG: StandRigParams = { leg: 0.86, body: 1.06, head: 1.26, tailLength: 0.24, tailLift: -0.6, bulk: 1.24, tailThick: 0.68, tailTaper: 0.62, legThick: 1.18, face: MARKET_FACE, neck: { skull: [0, 0.014], thick: 1.08 } };
+export const MARKET_RIG: StandRigParams = { leg: 0.9, body: 1.06, head: 1.16, tailLength: 0.26, tailLift: -0.28, bulk: 1.24, tailThick: 0.68, tailTaper: 0.62, legThick: 1.18, face: MARKET_FACE, neck: { skull: [0, 0.014], thick: 1.08 }, tailPath: MARKET_TAIL_PATH };
 
 /** P6-073: `CAT_TAIL_BONES + 1` joints spread by arc length along a control path (offsets from `base` as (x, up, back)). */
 export function pathJoints(base: CatV3, path: readonly CatV3[]): CatV3[] {

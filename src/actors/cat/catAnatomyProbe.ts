@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { CAT_PART, bladesOf, bobRatio, eyeOpening, eyeProud, eyeShows, headHeight, headWidthIn, jointAngle, lookSpread, maxEdgeStretch, neckAngle, neckNarrowest, pawAspect, pitchShare, rangeOf, trunkOf, withersOf, type AnatomyMesh, type AV3, type EyeRules } from './catAnatomy';
+import { CAT_PART, bladesOf, bobRatio, eyeOpening, eyeProud, eyeShows, bodyLengthOf, headHeight, headWidthIn, jointAngle, lookSpread, maxEdgeStretch, neckAngle, neckNarrowest, pawAspect, pitchShare, rangeOf, trunkOf, withersOf, type AnatomyMesh, type AV3, type EyeRules } from './catAnatomy';
 import { CAT_SPEED } from './catMover';
 import { catBodyPlan, emptyPlan, gaitRig, solvePlan, type CatBodyInput, type CatGaitName, type LegId } from './catGait';
 import { CatModel } from './catModel';
@@ -222,6 +222,7 @@ interface StaticMeasures {
   chestLow: number | null;
   loinTuck: number | null;
   croup: number | null;
+  bodyLength: number | null;
   bladeRise: number | null;
   elbow: number | null;
 }
@@ -241,6 +242,7 @@ function staticOf(r: Rig, f: Frame): StaticMeasures {
     chestLow: r4(tr.chestLow / w.y),
     loinTuck: r4(tr.tuck / w.y),
     croup: r4(tr.croup / w.y),
+    bodyLength: r4(bodyLengthOf(f.mesh, tr.chestLow, w.y) / w.y),
     bladeRise: r4(bl.rise),
     elbow: r4((Math.min(jointW(r, 'elbowL')[1], jointW(r, 'elbowR')[1]) - tr.chestLow) / w.y),
   };
@@ -284,7 +286,8 @@ function eyesOf(r: Rig, f: Frame): { aspect: number; tilt: number; proud: number
     const v = new THREE.Vector3();
     for (let i = 0; i < n; i++) {
       const p = f.mesh.part[i];
-      if (p === CAT_PART.eye || p === CAT_PART.ear) continue;
+      // P6-077 round 3: the coat's locks are out too: their random roots moved this median by 2 mm with any body change anywhere.
+      if (p === CAT_PART.eye || p === CAT_PART.ear || p === CAT_PART.fur || p === CAT_PART.headFur) continue;
       v.set(f.mesh.pos[i * 3] as number, f.mesh.pos[i * 3 + 1] as number, f.mesh.pos[i * 3 + 2] as number).applyMatrix4(Minv);
       const d: AV3 = [v.x - c[0], v.y - c[1], v.z - c[2]];
       const a = (d[0] * ax[0] + d[1] * ax[1] + d[2] * ax[2]) / fr.r[0];
@@ -425,6 +428,7 @@ export function catAnatomyReport(look: CatAnatomyLook): CatAnatomyReport {
   values.chest_low = st.chestLow;
   values.loin_tuck = st.loinTuck;
   values.croup = st.croup;
+  values.body_length = st.bodyLength;
   values.blade_ridge = st.bladeRise;
   values.elbow_vs_chest = st.elbow;
   {

@@ -29,7 +29,7 @@ const CROP = {
   'keyart/keyart_m49_shiro_leaves.webp': [0.64, 0.26, 0.19, 0.34],
 };
 // The stills of a sheet, in reading order (3 x 3, the last cells empty).
-const VIEWS = ['front34', 'side', 'face', 'sit', 'rear', 'stride', 'ratcam'];
+const VIEWS = ['front34', 'side', 'face', 'sit', 'rear', 'stride', 'ratcam', 'trueside'];
 
 const W = 1600;
 const H = 1000;

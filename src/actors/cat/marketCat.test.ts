@@ -45,7 +45,7 @@ describe('P5-022 the hired market cat: look and the eating crouch', () => {
   it('only a tail carried down is raised in the crouch (Shiro and the kitten keep theirs)', () => {
     expect(crouchTailLift(catLook('shiro').rig)).toBe(0);
     expect(crouchTailLift(catLook('kit_shiro').rig)).toBe(0);
-    expect(crouchTailLift(catLook('market').rig)).toBeGreaterThan(0.3);
+    expect(crouchTailLift(catLook('market').rig)).toBeGreaterThan(0.15); // P6-077 round 3: its tail is carried nearer the spine line (-0.28 rad, was -0.6), so the crouch lifts it less
   });
 
   it('eating: head down over the scrap, chin, paws and tail on the floor, never under it; the strap clear of it', () => {

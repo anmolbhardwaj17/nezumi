@@ -86,12 +86,12 @@
    "id": "neck_narrow_ratio",
    "section": "Cat anatomy",
    "line": "Neck",
-   "target": "at its narrowest (side silhouette, across the withers to skull line) the neck is at most 0.85x the head height",
+   "target": "short and thick, barely a separate shape: at its narrowest (side silhouette, withers to skull line) the neck is 0.55 to 1.15x the head height (photos: about 1.0 with fur)",
    "measure": "neck_narrow_ratio",
    "unit": "x head height",
    "range": [
-    0,
-    0.85
+    0.55,
+    1.15
    ],
    "looks": [
     "shiro",
@@ -104,12 +104,12 @@
    "id": "neck_angle_idle",
    "section": "Cat anatomy",
    "line": "Neck",
-   "target": "standing idle, the line from the withers to the skull pivot rises 35 to 60 degrees",
+   "target": "standing idle, the line from the withers to the skull pivot reaches forward at 5 to 28 degrees above horizontal (side photos 2026-11-08)",
    "measure": "neck_angle_idle",
    "unit": "deg",
    "range": [
-    35,
-    60
+    5,
+    28
    ],
    "looks": [
     "shiro",
@@ -122,12 +122,12 @@
    "id": "neck_angle_walk",
    "section": "Cat anatomy",
    "line": "Neck",
-   "target": "at a walk (mean over a cycle) the withers to skull line rises 20 to 45 degrees",
+   "target": "at a walk (mean over a cycle) the withers to skull line is -5 to 22 degrees",
    "measure": "neck_angle_walk",
    "unit": "deg",
    "range": [
-    20,
-    45
+    -5,
+    22
    ],
    "looks": [
     "shiro",
@@ -176,12 +176,12 @@
    "id": "eye_height_idle",
    "section": "Cat anatomy",
    "line": "Head carriage",
-   "target": "standing idle, eye height 1.15 to 1.4x the withers height",
+   "target": "standing idle, eye height 0.98 to 1.2x the withers height (photos: 0.85 to 0.95 relaxed, an alert cat about 1.05 to 1.15)",
    "measure": "eye_height_idle",
    "unit": "x withers",
    "range": [
-    1.15,
-    1.4
+    0.98,
+    1.2
    ],
    "looks": [
     "shiro",
@@ -194,12 +194,12 @@
    "id": "eye_height_walk",
    "section": "Cat anatomy",
    "line": "Head carriage",
-   "target": "at a walk (mean over a cycle), eye height 1.0 to 1.25x the withers height",
+   "target": "at a walk, eye height 0.9 to 1.12x the withers height",
    "measure": "eye_height_walk",
    "unit": "x withers",
    "range": [
-    1.0,
-    1.25
+    0.9,
+    1.12
    ],
    "looks": [
     "shiro",
@@ -212,12 +212,12 @@
    "id": "chest_low",
    "section": "Cat anatomy",
    "line": "Trunk",
-   "target": "a deep chest: its lowest point 0.42 to 0.55x the withers height off the floor; P6-064: the kitten 0.36 to 0.55 (a round belly on short legs: its elbows, scaled by the legs, sit at 0.44 of its withers, and the elbows row keeps them at or over the chest)",
+   "target": "the chest's lowest point 0.36 to 0.48x the withers height off the floor: a full deep chest (photos 0.38 to 0.41)",
    "measure": "chest_low",
    "unit": "x withers",
    "range": [
-    0.42,
-    0.55
+    0.36,
+    0.48
    ],
    "looks": [
     "shiro",
@@ -236,12 +236,12 @@
    "id": "loin_tuck",
    "section": "Cat anatomy",
    "line": "Trunk",
-   "target": "the belly under the loin 0.08x the withers height or more above the chest lowest point (the tuck)",
+   "target": "the belly line is nearly level: the belly under the loin -0.02 to 0.1x the withers height above the chest's lowest point (photos about 0)",
    "measure": "loin_tuck",
    "unit": "x withers",
    "range": [
-    0.08,
-    0.4
+    -0.02,
+    0.1
    ],
    "looks": [
     "shiro",
@@ -254,12 +254,12 @@
    "id": "croup",
    "section": "Cat anatomy",
    "line": "Trunk",
-   "target": "the croup (top of the rump over the hip joints) 0.95 to 1.1x the withers height",
+   "target": "the rump as high as the shoulders or a little over: 0.97 to 1.08x the withers height (photos 0.95 to 1.0)",
    "measure": "croup",
    "unit": "x withers",
    "range": [
-    0.95,
-    1.1
+    0.97,
+    1.08
    ],
    "looks": [
     "shiro",
@@ -267,6 +267,30 @@
     "market"
    ],
    "enforced": true
+  },
+  {
+   "id": "body_length",
+   "section": "Cat anatomy",
+   "line": "Trunk",
+   "target": "a long full body: chest front to rump 1.35 to 1.65x the withers height (photos corrected for three quarter view: 1.2 to 1.35; a domestic cat about 1.5)",
+   "measure": "body_length",
+   "unit": "x withers",
+   "range": [
+    1.35,
+    1.65
+   ],
+   "looks": [
+    "shiro",
+    "kit_shiro",
+    "market"
+   ],
+   "enforced": true,
+   "ranges": {
+    "kit_shiro": [
+     1.0,
+     1.55
+    ]
+   }
   },
   {
    "id": "blade_ridge",

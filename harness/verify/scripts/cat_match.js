@@ -5,6 +5,7 @@
 //   <prefix>_<look>_side      standing, from his left side (Shiro's notched ear side)
 //   <prefix>_<look>_face      the face close, three quarter from his right front (the portraits' angle)
 //   <prefix>_<look>_sit       seated (the M23 key art pose), from low in front
+//   <prefix>_<look>_trueside  P6-077 round 3: a true side view at cat height on a plain background, for the silhouette
 //   P6-062:
 //   <prefix>_<look>_rear      walking away, from behind and a little above (keyart_m49_shiro_leaves)
 //   <prefix>_<look>_stride    the walk at mid stride (the frame with the fore and hind paws of his left side furthest
@@ -134,9 +135,9 @@ try {
     const pb = D.region('catProbe', { id });
     log.push(`${name}: ${JSON.stringify(pb.stats)} head ${JSON.stringify(pb.head)} eyes ${JSON.stringify(pb.eyes)}`);
     if (pb.stats.triangles > 40000 || pb.stats.drawCalls > 3) return fail(`${name} is over budget ${JSON.stringify(pb.stats)}`);
-    // The cat's size against Shiro's head height (P6-064: 0.345 m on the raised neck; over 0.3 the stride camera went
+    // The cat's size against Shiro's head height (P6-077: 0.335 m on the forward neck; over 0.3 the stride camera went
     // behind the lab's south wall).
-    const k = pb.head[1] / 0.345;
+    const k = pb.head[1] / 0.335;
     const eyes = pb.eyes;
     const body = [P[0] + fwd[0] * 0.03 * k, 0.17 * k, P[2] + fwd[1] * 0.03 * k];
     if (!cfg.faceOnly) {
@@ -156,6 +157,17 @@ try {
       D.setCamera({ pos: [sb[0] + sl[0] * 0.95 * k, 0.2 * k, sb[2] + sl[1] * 0.95 * k], target: sb });
       await S.frames(4);
       await S.shot(`${pre}_${name}_side`);
+      {
+        // P6-077 round 3: the camera far off at cat height (near no perspective), a plain wall and floor behind and under him.
+        const d2 = 1.0 * k;
+        const py = 0.18 * k;
+        const camPos = [sb[0] + sl[0] * d2, py, sb[2] + sl[1] * d2];
+        D.region('catBackdrop', { id, on: true, at: [P[0] - sl[0] * 0.28, 0, P[2] - sl[1] * 0.28], toCam: sl });
+        D.setCamera({ pos: camPos, target: [sb[0], py, sb[2]] });
+        await S.frames(4);
+        await S.shot(`${pre}_${name}_trueside`);
+        D.region('catBackdrop', { id, on: false });
+      }
       D.region('catPlace', { id, at: P, yaw: YAW });
       await S.frames(2);
     }

@@ -45,9 +45,9 @@ export interface CatGaitDef {
 
 export const CAT_GAITS: Record<CatGaitName, CatGaitDef> = {
   // A cat walks a lateral sequence: left hind, left fore, right hind, right fore, three paws down most of the time.
-  walk: { duty: 0.64, offset: { LH: 0, LF: 0.25, RH: 0.5, RF: 0.75 }, stride: (v) => clamp(0.18 + 0.2 * v, 0.2, 0.46), lift: [0.034, 0.03], sink: 0.016, bob: 0.003, flex: 0, neck: 0.32, headUp: 0.2, tail: 0.25 },
+  walk: { duty: 0.64, offset: { LH: 0, LF: 0.25, RH: 0.5, RF: 0.75 }, stride: (v) => clamp(0.18 + 0.2 * v, 0.2, 0.46), lift: [0.034, 0.03], sink: 0.016, bob: 0.003, flex: 0, neck: 0.14, headUp: 0.2, tail: 0.25 },
   // The stalk: body low (legs folded), head low and level, slow placed steps, the tail low.
-  stalk: { duty: 0.74, offset: { LH: 0, LF: 0.25, RH: 0.5, RF: 0.75 }, stride: (v) => clamp(0.16 + 0.18 * v, 0.16, 0.34), lift: [0.024, 0.02], sink: 0.07, bob: 0.0015, flex: 0, neck: 0.86, headUp: 0.7, tail: -0.35 },
+  stalk: { duty: 0.74, offset: { LH: 0, LF: 0.25, RH: 0.5, RF: 0.75 }, stride: (v) => clamp(0.16 + 0.18 * v, 0.16, 0.34), lift: [0.024, 0.02], sink: 0.07, bob: 0.0015, flex: 0, neck: 0.5, headUp: 0.7, tail: -0.35 },
   // A rotary gallop: hind pair, then the fore pair, with a flight; the back flexes and extends each stride.
   run: { duty: 0.27, offset: { LH: 0, RH: 0.1, RF: 0.52, LF: 0.62 }, stride: (v) => clamp(0.45 + 0.14 * v, 0.5, 0.9), lift: [0.06, 0.045], sink: 0.026, bob: 0.012, flex: 0.22, neck: 0.12, headUp: 0.7, tail: 0.1 },
 };
@@ -433,7 +433,7 @@ const scratchPlan = emptyPlan();
  */
 export const CAT_HELD = {
   sit: { pitch: 0.72, seat: 0.076, thighZ: -0.092, frontZ: 0.036, frontLift: 0.008, hindAhead: 0.088, hindY: 0.018, tailYaw: -0.55, tailPitch: -0.25 },
-  curl: { hips: 0.082, front: -0.04, frontY: 0.024, hindAhead: 0.075, hindY: 0.024, neck: 1.15, yaw: { root: 0.45, hips: -0.8, loin: 0.55, chest: 0.55, neck: 0.8, head: 0.75 }, headPitch: 0.5, headRoll: -0.32, tailYaw: -0.7, tailPitch: -1.2 },
+  curl: { hips: 0.082, front: -0.04, frontY: 0.024, hindAhead: 0.075, hindY: 0.024, neck: 0.86, yaw: { root: 0.45, hips: -0.8, loin: 0.55, chest: 0.55, neck: 0.8, head: 0.75 }, headPitch: 0.5, headRoll: -0.32, tailYaw: -0.7, tailPitch: -1.2 },
   /**
    * P4-009 Shiro's hunting crouch, P4-040 belly-down: the body flat on the floor (`sink`, the belly a few mm over it, near
    * level `pitch`), the legs folded under it: the forearms flat on the floor with the paws just out in front of the chest
@@ -444,7 +444,7 @@ export const CAT_HELD = {
    * to the floor (`tellNeck`) with the ears pinned flat back (`tellEars`): the read from up close, where only his head is
    * in view.
    */
-  crouch: { sink: 0.115, pitch: 0.08, flex: 0.05, neck: 0.95, faceUp: 0.62, frontAhead: 0.074, frontY: 0.02, frontPaw: -0.22, hindAhead: 0.04, hindY: 0.023, tellSink: -0.04, tellPitch: 0.24, tellTail: 0.25, tellNeck: 0.55, tellEars: 1, tread: 0.008, wiggleHz: 4.5, wiggleYaw: 0.09, lash: 0.7, lashHz: 3.2, tailPitch: -0.45, lowTail: 0.8 },
+  crouch: { sink: 0.113, pitch: 0.08, flex: 0.05, neck: 0.6, faceUp: 0.55, frontAhead: 0.074, frontY: 0.02, frontPaw: -0.22, hindAhead: 0.04, hindY: 0.0245, tellSink: -0.04, tellPitch: 0.24, tellTail: 0.25, tellNeck: 0.5, tellEars: 1, tread: 0.008, wiggleHz: 4.5, wiggleYaw: 0.09, lash: 0.7, lashHz: 3.2, tailPitch: -0.45, lowTail: 0.8 },
 } as const;
 
 /** P6-073: how a bobtail's carriage spreads down its bones (the kinks are in the first four). */

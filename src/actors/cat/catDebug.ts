@@ -18,6 +18,7 @@ import type { AmbushSpot, ShiroMemory, ShiroState } from './shiroBrain';
  *   catPlace {id?, at, yaw}                 put it there standing
  *   catStage {id?, at, yaw, to?, gait?, t}  frame sequence staging: from `at`, the order, `t` s of fixed steps, held
  *   catHold {id?, on}                       hold or release the pose
+ *   catBackdrop {id?, on, at, toCam}        a plain wall and floor behind a cat (side silhouette stills; `on` false removes it)
  *   catFurOff {id?, on}                     P6-077: hide the coat's locks (the fur's frame cost)
  *   catEyeMask {id?, on}                    P6-065: draw the eye opening magenta and the catch light green (the cat_match pixel assert)
  *   catProbe {id?}                          the posed mesh (CPU skinned): each paw's lowest point over the surface under
@@ -76,6 +77,8 @@ function skinnedWorld(w: CatWalker): { pos: Float32Array; bones: Uint16Array; we
   return { pos: out, bones: si.array as Uint16Array, weights: sw.array as Float32Array };
 }
 
+let catBackdropGroup: THREE.Group | null = null;
+
 export function shiroDebug(cmd: string, a: Record<string, unknown>, cats: CatSystem, host: CatDebugHost): unknown {
   const nav = cats.nav;
   const walker = (): CatWalker | undefined => cats.walker(typeof a['id'] === 'string' ? a['id'] : undefined);
@@ -105,7 +108,36 @@ export function shiroDebug(cmd: string, a: Record<string, unknown>, cats: CatSys
   }
   if (cmd === 'catRemove') return typeof a['id'] === 'string' ? cats.removeWalker(a['id']) : false;
   const w = walker();
-  if (!w) return cmd === 'catGo' || cmd === 'catPlace' || cmd === 'catStage' || cmd === 'catHold' || cmd === 'catEyeMask' || cmd === 'catFurOff' || cmd === 'catProbe' || cmd === 'catClip' || cmd === 'catHeld' ? null : undefined;
+  if (!w) return cmd === 'catGo' || cmd === 'catPlace' || cmd === 'catStage' || cmd === 'catHold' || cmd === 'catEyeMask' || cmd === 'catBackdrop' || cmd === 'catFurOff' || cmd === 'catProbe' || cmd === 'catClip' || cmd === 'catHeld' ? null : undefined;
+  if (cmd === 'catBackdrop') {
+    // P6-077 round 3: a plain wall and floor (and a soft key from the camera side) behind a cat for true side silhouette stills.
+    const parent = w.object.parent;
+    if (!parent) return false;
+    if (catBackdropGroup) {
+      catBackdropGroup.parent?.remove(catBackdropGroup);
+      catBackdropGroup = null;
+    }
+    if (a['on'] === false) return true;
+    const at = a['at'] as [number, number, number];
+    const toCam = a['toCam'] as [number, number];
+    const g = new THREE.Group();
+    const mat = new THREE.MeshBasicMaterial({ color: 0x9b978f, fog: false });
+    const wall = new THREE.Mesh(new THREE.PlaneGeometry(14, 6), mat);
+    wall.position.set(at[0], 3, at[2]);
+    wall.rotation.y = Math.atan2(toCam[0], toCam[1]);
+    g.add(wall);
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), mat);
+    floor.position.set(at[0] + toCam[0] * 6, 0.003, at[2] + toCam[1] * 6);
+    floor.rotation.x = -Math.PI / 2;
+    g.add(floor);
+    const key = new THREE.DirectionalLight(0xfff4e0, 1.6);
+    key.position.set(at[0] + toCam[0] * 3, 3, at[2] + toCam[1] * 3);
+    key.target.position.set(at[0], 0.2, at[2]);
+    g.add(key, key.target);
+    parent.add(g);
+    catBackdropGroup = g;
+    return true;
+  }
   if (cmd === 'catFurOff') {
     w.model.setFurVisible(a['on'] !== true);
     return true;

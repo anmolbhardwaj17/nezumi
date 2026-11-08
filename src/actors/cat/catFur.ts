@@ -103,7 +103,7 @@ function headZone(rig: CatRigDef, p: RV): Zone | null {
   const f = norm(sub(q, NOSE));
   const flow: V = norm([f[0] + sx * cheek * 0.7, f[1] * (1 - cheek) + 0.12 * crown - 1.15 * cheek - 0.5 * under, f[2] - 0.35 * cheek - 0.5 * back]);
   // Thin and flat on the face: inside the outline a lock must read as a streak in the coat. Tufts only at the cheek points, the back of the head and under the jaw (the ruff starts there).
-  const len = (0.0075 + 0.003 * crown + 0.014 * back + 0.013 * under + 0.019 * cheek) * hs;
+  const len = (0.0075 + 0.003 * crown + 0.014 * back + 0.008 * under + 0.015 * cheek) * hs;
   return { len, wid: Math.max(0.0015, Math.min(0.004, len * 0.2)), lift: 0.05 + 0.32 * cheek + 0.2 * back + 0.2 * under, droop: 0.04 + 0.14 * cheek, flow, weight: 1.6 + 5 * cheek + 2 * back + 2.4 * under, up: 0.9 * Math.max(cheek, under) };
 }
 
@@ -122,6 +122,8 @@ function bodyZone(rig: CatRigDef, p: RV, n: RV): Zone {
   const sx = p[0] < 0 ? -1 : 1;
   const neck = smooth(-0.12, 0.12, t);
   const chest = smooth(withers[2] - 0.015, withers[2] + 0.05, p[2]) * smooth(withers[1] + 0.005, withers[1] - 0.06, p[1]) * (1 - 0.4 * neck);
+  // P6-077 round 3: the throat under the neck is a short dense bib too: the ruff's length is on the top and sides of the neck.
+  const throat = neck * smooth(0.25, -0.65, rad[1]);
   const belly = smooth(-0.1, -0.6, n[1]) * (1 - chest);
   // Faces turned right down lie flat along the body: a cat on its belly must not push its coat through the floor. The fringe that shows hangs from the flank's low edge.
   const under = smooth(-0.25, -0.7, n[1]);
@@ -136,19 +138,19 @@ function bodyZone(rig: CatRigDef, p: RV, n: RV): Zone {
   ]);
   // The bib's hair shortens toward its hem, so the front ends soft instead of in a cut fringe.
   const bibTaper = 1 - chest * (0.5 - 0.5 * smooth(withers[1] - 0.12, withers[1] - 0.02, p[1]));
-  const len = (0.016 + 0.004 * flank + 0.006 * rump + 0.009 * belly + 0.01 * chest + 0.02 * neck) * bibTaper * (1 + chest * (tuft(p, 0.012, 7) - 0.5) * 0.8);
+  const len = (0.016 + 0.004 * flank + 0.006 * rump + 0.009 * belly + 0.002 * chest + 0.02 * neck * (1 - 0.8 * throat)) * bibTaper * (1 + chest * (tuft(p, 0.012, 7) - 0.5) * 0.3);
   const flat = Math.max(under, seat);
   const zone: Zone = {
     len,
-    wid: Math.max(0.0022, Math.min(0.0046, len * 0.15)),
-    lift: (0.2 + 0.34 * neck + 0.06 * chest - 0.06 * belly) * (1 - 0.85 * flat),
-    droop: (0.12 + 0.1 * belly + 0.06 * chest) * (1 - flat),
+    wid: Math.max(0.0022 + 0.0016 * chest, Math.min(0.0046 + 0.0008 * chest, len * 0.15)),
+    lift: (0.2 + 0.34 * neck + 0.01 * chest - 0.06 * belly) * (1 - 0.85 * flat),
+    droop: (0.12 + 0.1 * belly + 0.02 * chest) * (1 - flat),
     flow: under > 0.5 || seat > 0.5 ? norm([flow[0] * 0.2, 0, -1]) : flow,
-    weight: (1.5 + 3 * neck + 1.5 * chest + 0.4 * belly + 1.2 * rump) * (1 - 0.6 * under),
+    weight: (1.5 + 3 * neck + 3 * throat + 4 * chest + 0.4 * belly + 1.2 * rump) * (1 - 0.6 * under),
     up: 0.7 * Math.max(neck, chest),
   };
   // The bib ends in a soft hem at the bottom of the chest, not a skirt of points.
-  if (chest > 0.15) zone.hem = withers[1] - 0.115 + 0.02 * tuft(p, 0.028, 11);
+  if (chest > 0.15) zone.hem = withers[1] - 0.115 + 0.007 * tuft(p, 0.028, 11);
   return zone;
 }
 

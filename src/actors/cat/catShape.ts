@@ -52,7 +52,7 @@ interface Prim {
 const mirror = (v: CatV3): V3 => [-v[0], v[1], v[2]];
 
 /** P6-064: the neck's base at leg 1 (y over the floor, z at body 1): ahead of the shoulder blades, over the keel. */
-const NECK_BASE = [0.256, 0.104] as const;
+const NECK_BASE = [0.258, 0.108] as const;
 
 /** P6-064: an ellipsoid whose local z axis is tipped up by `tilt` (rad) in the side plane (a neck, a sloped muscle). */
 function ellipsoidTilt(c: V3, r: V3, tilt: number): Sdf {
@@ -181,23 +181,24 @@ export function standPrims(rig: CatRigDef, fluff = 0, look?: CatLookDef): Prim[]
   // P6-064 (GAME.md "Cat anatomy", Trunk): the rump and croup over the hip joints, a tucked loin (its belly well over the
   // chest's lowest point), a deep rib cage down to the elbows with a keel at the front, slung between the shoulders and
   // the hips.
-  trunk(0.306, 0.168, -0.162, 0.064, 0.08, 0.04);
-  trunk(0.296, 0.194, -0.074, 0.056, 0.088, 0.045);
-  trunk(0.298, 0.155, 0.02, 0.06, 0.074, 0.045);
-  trunk(0.236, 0.157, 0.066, 0.04, 0.042, 0.03);
+  trunk(0.31, 0.166, -0.162, 0.067, 0.086, 0.04);
+  trunk(0.299, 0.168, -0.074, 0.063, 0.094, 0.045);
+  trunk(0.3, 0.148, 0.018, 0.065, 0.084, 0.045);
+  trunk(0.242, 0.15, 0.07, 0.048, 0.052, 0.03);
   // The shoulder blades: a ridge each side of the withers, standing a few mm over the back line between them (the
   // M49 walk away), from the shoulder joint up and back. Mostly on the withers, a quarter on the shoulder bone, so the
   // gait can lift them with the fore legs.
   for (const s of [1, -1] as const) {
     const L = s > 0 ? 'L' : 'R';
     const lo: V3 = [0.031 * s * fat, 0.232 + dy, 0.09 * bz];
-    const hi: V3 = [0.024 * s * fat, (fluff > 0 ? 0.306 : 0.313) + dy, 0.046 * bz];
+    const hi: V3 = [0.024 * s * fat, (fluff > 0 ? 0.304 : 0.309) + dy, 0.046 * bz];
     const c: V3 = [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2];
     const len = Math.hypot(hi[1] - lo[1], hi[2] - lo[2]);
     // A plate: thin across, long down the slope; its top edge a ridge along the back, not a knob. Blended wide on a sleek coat
     // (a sharp hump behind the collar otherwise); the kitten's fluff already rounds it.
     P.push({ f: ellipsoidTilt(c, [0.013 * fat + fluff, 0.024 + fluff, len / 2 + 0.008], Math.atan2(hi[1] - lo[1], hi[2] - lo[2])), k: fluff > 0 ? 0.018 : 0.026, group: 'torso', shares: [['spine4', 0.75], [`shoulder${L}`, 0.25]] });
   }
+  // P6-064, reshaped P6-077 round 3: short and thick, reaching forward from the shoulders (photos of real cats), barely a separate shape.
   // P6-064 (Neck): a real neck from its base at the front of the shoulders (ahead of the blades, so the withers stay the
   // top of the back) up into the back of the skull: thick at the base, narrower behind the jaw than the head is high in
   // the side view (ellipsoids along the neck, wider across than deep). Shiro and the market cat wear a ruff on its front.
@@ -213,8 +214,8 @@ export function standPrims(rig: CatRigDef, fluff = 0, look?: CatLookDef): Prim[]
     const tilt = Math.atan2(ay, az);
     const at = (t: number, o = 0): V3 => [0, base[1] + ay * t + Math.cos(tilt) * o, base[2] + az * t - Math.sin(tilt) * o];
     const th = NK.thick;
-    P.push({ f: ellipsoidTilt(at(0.3), [0.045 * th * fat + fluff, 0.041 * th + fluff, len * 0.42], tilt), k: 0.03, group: 'torso', chain: tch });
-    P.push({ f: ellipsoidTilt(at(0.74), [0.037 * th * fat + fluff, 0.032 * th + fluff, len * 0.3], tilt), k: 0.024, group: 'torso', chain: tch });
+    P.push({ f: ellipsoidTilt(at(0.3), [0.05 * th * fat + fluff, 0.05 * th + fluff, len * 0.46], tilt), k: 0.036, group: 'torso', chain: tch });
+    P.push({ f: ellipsoidTilt(at(0.74), [0.043 * th * fat + fluff, 0.042 * th + fluff, len * 0.34], tilt), k: 0.03, group: 'torso', chain: tch });
     const bib = look?.bib ?? 0;
     if (bib > 0) P.push({ f: ellipsoidTilt(at(0.28, -0.03 * th), [0.046 * bib * fat + fluff, 0.026 * bib + fluff, len * 0.34], tilt), k: 0.022, group: 'torso', chain: tch });
     // P6-065: soft fur volume over the chest and shoulders (the art's full white chest), so the trunk reads soft, not dog-like.
@@ -308,7 +309,7 @@ export function standPrims(rig: CatRigDef, fluff = 0, look?: CatLookDef): Prim[]
   // narrows and a short kinked tail (`tailPath`) that swells a little and tapers. P6-077: its plume is the coat's locks (`catFur.ts`).
   const tc = tailChain(rig);
   const T = rig.tail;
-  const bob = !!T.joints;
+  const bob = !!T.joints && p.tailLength < 0.12;
   const RB = 0.0165 * Math.sqrt(rig.head.scale) * (p.tailThick ?? 1);
   const tailR = (t: number): number => (t < 0.5 ? 1 + 0.25 * (t / 0.5) : 1.25 - 0.55 * ((t - 0.5) / 0.5)) * RB;
   for (let i = 0; i < CAT_TAIL_BONES; i++) {
