@@ -1,7 +1,7 @@
 {
   "id": "M41_caught",
   "mission": "M41",
-  "note": "P6-012. M41's last objective (m41_caught, straight after the east exit with no step between). The arcade's east end at night in heavy rain under the raid (the raid's van, sirens and men; the M41 script holds the men still, turned to the van, while it plays). Tetsu stops Haru at the exit and stays to buy time (M41_270 to M41_320, the script raises cutscene_tetsu_stays at the start), walks into the torches, a Kujo cage (cast prop kujo_cage) drops over him and two Kujo staff (cast humans, kujo_staff) lift it into the van's open rear (the script raises cutscene_caught at the cage shot); Ginko's M41_330 after the cage shot; Haru and Kobu at the exit in the rain for the end lines (M41_340 to M41_370). Kobu clean all run: the script adds M41_440 and M41_450 to the last shot (a per run edit). The card placeholders keyart_m41_tetsu_caught and portrait_tetsu_caged are art requests; the scene is in engine.",
+  "note": "P6-012. M41's last objective (m41_caught, straight after the east exit with no step between). The arcade's east end at night in heavy rain under the raid (the raid's van, sirens and men; the M41 script holds the men still, turned to the van, while it plays). Tetsu stops Haru at the exit and stays to buy time (M41_270 to M41_320, the script raises cutscene_tetsu_stays at the start), walks into the torches, a Kujo cage (cast prop kujo_cage) drops over him and two Kujo staff (cast humans, kujo_staff) lift it into the van's open rear (the script raises cutscene_caught at the cage shot); Ginko's M41_330 after the cage shot; Haru and Kobu at the exit in the rain for the end lines (M41_340 to M41_370). Kobu clean all run: the script adds M41_440 and M41_450 to the last shot (a per run edit). P6-048: the delivered keyart_m41_tetsu_caught is a painted still (M41_caught_still) between the cage shot (s4, index 3, the script's cutscene_caught) and the van (s5); portrait_tetsu_caged is an art request; the rest of the scene is in engine.",
   "region": "shotengai",
   "variant": {
     "time": "night",
@@ -379,6 +379,29 @@
           -0.35
         ],
         "scale": 1.3
+      }
+    },
+    {
+      "id": "M41_caught_still",
+      "place": {
+        "image": "keyart_m41_tetsu_caught"
+      },
+      "framing": "P6-048: the painted still (keyart_m41_tetsu_caught) between the cage drop and the van: Tetsu sits calm in the Kujo cage a gloved hand lifts, Haru watching from behind the bicycle wheel at the right, the torches far down the arcade in the rain. A slow push in that keeps both rats in the frame.",
+      "duration": 3.5,
+      "actors": [],
+      "lines": [],
+      "pan": {
+        "from": [
+          0.5,
+          0.55,
+          1.0
+        ],
+        "to": [
+          0.54,
+          0.56,
+          1.04
+        ],
+        "ease": "inOut"
       }
     },
     {

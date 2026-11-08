@@ -95,6 +95,28 @@ export interface RaidSiren {
   quads: RaidQuad[];
 }
 
+/**
+ * P6-048: one piece of the raid's floor dressing (delivered decal art, `src/data/materials.json` sizes): laid on the floor under
+ * (x, z) at the raid's start. `yaw` as `DecalPlacement` (a boot print's toes point along (-sin yaw, -cos yaw): `walkYaw`).
+ */
+export interface RaidDecal {
+  id: 'decal_boot_prints_wet_heavy' | 'decal_gas_haze_floor' | 'decal_spilled_stock_pot' | 'decal_trampled_flyers';
+  x: number;
+  z: number;
+  yaw: number;
+  scale?: number;
+  opacity?: number;
+  /** Lifts the art's colour (`DecalPlacement.brightness`): muddy prints on a dark wet floor read lighter than the tile. */
+  bright?: number;
+}
+
+/** P6-048: a stock pot knocked off the range and lying on its side (drawn and a collider), its mouth toward `mouth` (x, z). */
+export interface RaidPot {
+  x: number;
+  z: number;
+  mouth: [number, number];
+}
+
 export interface RaidSpec {
   region: RaidRegion;
   /** The raid's own anchors, added to the region's at the raid's start (never in regions.json). */
@@ -109,6 +131,46 @@ export interface RaidSpec {
   ambience?: { id: SfxId; at: Vec3Tuple; radius: number; gain: number };
   /** Where the oath scroll lies at the raid's start in this region, if it does (Tetsu's mat). */
   scroll?: RaidAnchor;
+  /** P6-048: the floor dressing: the men's wet boot prints, gas haze low on the floor, a spill, trampled flyers. */
+  decals?: RaidDecal[];
+  /** P6-048: the kitchen's stock pot knocked over by the search. */
+  pot?: RaidPot;
+}
+
+/** P6-048 boot prints: the real size of one pair (the art's 1.2 m table size shows a 0.85 m boot; a work boot is about 0.3 m). */
+export const BOOT_SCALE = 0.36;
+/** Boot print opacity: the first pairs of a trail (wet from the street), then the rest. */
+export const BOOT_WET = [0.85, 0.68] as const;
+/** The decal yaw whose boot print toes point along (dx, dz). */
+export const walkYaw = (dx: number, dz: number): number => Math.atan2(-dx, -dz);
+
+/**
+ * P6-048: a trail of wet boot prints along a walk (polyline of floor points), one pair every `step` m, toes along the walk,
+ * a few cm to either side of the line, the first three wetter than the rest (two looks: one draw call each per cell).
+ */
+export function bootTrail(points: ReadonlyArray<readonly [number, number]>, step = 0.75, bright?: number): RaidDecal[] {
+  const out: RaidDecal[] = [];
+  // `next`: the walked distance of the next pair, `walked`: the distance at the segment's start.
+  let next = step * 0.5;
+  let walked = 0;
+  for (let i = 0; i + 1 < points.length; i++) {
+    const a = points[i]!;
+    const b = points[i + 1]!;
+    const dx = b[0] - a[0];
+    const dz = b[1] - a[1];
+    const len = Math.hypot(dx, dz);
+    if (len < 1e-6) continue;
+    const ux = dx / len;
+    const uz = dz / len;
+    for (; next <= walked + len; next += step) {
+      const d = next - walked;
+      const k = out.length;
+      const side = (k % 2 === 0 ? 1 : -1) * 0.04;
+      out.push({ id: 'decal_boot_prints_wet_heavy', x: a[0] + ux * d - uz * side, z: a[1] + uz * d + ux * side, yaw: walkYaw(ux, uz) + ((k % 3) - 1) * 0.08, scale: BOOT_SCALE, opacity: k < 3 ? BOOT_WET[0] : BOOT_WET[1], ...(bright !== undefined ? { bright } : {}) });
+    }
+    walked += len;
+  }
+  return out;
 }
 
 const HALF_PI = Math.PI / 2;
@@ -125,6 +187,9 @@ export const DEN_CULVERT = { x: 1.55, floor: -0.1, wall: 2 } as const;
 
 /** The grate over Tetsu's mat (`den/index.ts`: in the vault, 1.2 cm under it). */
 const DEN_GRATE_Y = ceilingAt(GRATE.z) - 0.012;
+
+/** P6-048: the den's warm brown floor hides dark mud: its prints are lifted a little (the arcade's more, `ARCADE_PRINTS`). */
+const DEN_PRINTS = 1.8;
 
 const DEN: RaidSpec = {
   region: 'den',
@@ -197,6 +262,14 @@ const DEN: RaidSpec = {
     },
   ],
   scroll: { pos: [3.62, 0.075, 1.22], yaw: 0.25 },
+  // P6-048: man A's prints in from the hatch along his lane to Denki's bench, man B's from the arch down the middle room to
+  // Miso's pantry; the gas haze low in the east room (north of the grate's pool in front of the mat) and the middle room.
+  decals: [
+    ...bootTrail([[4.72, -0.45], [4.5, -1.2], [3.85, -1.32], [3.2, -1.3]], 0.75, DEN_PRINTS),
+    ...bootTrail([[-0.3, 1.35], [-0.36, 0.35], [-0.3, -0.95]], 0.75, DEN_PRINTS),
+    { id: 'decal_gas_haze_floor', x: 3.75, z: -0.55, yaw: 0.4, scale: 0.75, opacity: 0.4 },
+    { id: 'decal_gas_haze_floor', x: -0.15, z: 0.45, yaw: 1.9, scale: 0.75, opacity: 0.45 },
+  ],
 };
 
 /** P6-047: kitchen man 1's facing at both his stops (0 faces +z; a little north of due east). */
@@ -255,6 +328,16 @@ const KITCHEN: RaidSpec = {
     },
   ],
   sprayers: ['raid_kit_1', 'raid_kit_2', 'raid_kit_3'],
+  // P6-048: the men's prints in from the back door, round the island's east end to their posts; gas haze where they spray;
+  // the stock pot knocked off the range on its side, its broth spilt across the tiles toward the island.
+  decals: [
+    ...bootTrail([[0.15, 1.85], [0.95, 1.15], [1.0, 0.3], [1.0, -0.6]]),
+    ...bootTrail([[0.95, 1.15], [1.85, 0.55]]),
+    { id: 'decal_gas_haze_floor', x: 1.4, z: 0.35, yaw: 0.9, scale: 0.9, opacity: 0.5 },
+    { id: 'decal_gas_haze_floor', x: 1.65, z: -0.75, yaw: 2.6, scale: 0.75, opacity: 0.45 },
+    { id: 'decal_spilled_stock_pot', x: 0.13, z: -0.5, yaw: 2.3, scale: 0.85 },
+  ],
+  pot: { x: 0.4, z: -0.96, mouth: [-0.45, 0.89] },
   sirens: [
     {
       id: 'kitchen_window',
@@ -307,6 +390,9 @@ export const SEARCH_TORCH = { pitch: 0.55 } as const;
 // each), officer 3 and Mori stand on the van's far (south) side watching the south row. The north row's shop fronts are the
 // way east: officer 2 is passed while he faces south, the walkway (route E) passes over officer 1's beat, and its east end
 // is over the floor the van hides from Mori.
+/** P6-048: the arcade's dark wet tiles hide dark mud: its prints are lifted to a tan mud colour. */
+const ARCADE_PRINTS = 2.6;
+
 const ARCADE: RaidSpec = {
   region: 'shotengai',
   anchors: {
@@ -354,6 +440,18 @@ const ARCADE: RaidSpec = {
   ],
   sprayers: [],
   van: { rear: [35.75, 0, 1.75], yaw: HALF_PI, length: 4.4, width: 1.72, height: 1.95 },
+  // P6-048: the men's wet prints out of the van's rear doors west down the arcade (officer 1's beat) and round its south side
+  // (officer 3 and Mori), across officer 2's beat; flyers knocked off the shop fronts and trampled on the tiles.
+  decals: [
+    ...bootTrail([[35.45, 1.35], [33.6, 0.85], [31.75, 0.2], [31.3, -1.9]], 0.75, ARCADE_PRINTS),
+    ...bootTrail([[35.5, 2.25], [35.9, 2.85], [36.6, 3.15]], 0.75, ARCADE_PRINTS),
+    ...bootTrail([[13.4, 1.6], [12.2, 0.4], [12.05, -1.9]], 0.75, ARCADE_PRINTS),
+    { id: 'decal_trampled_flyers', x: 33.3, z: -0.75, yaw: 0.6, scale: 0.75 },
+    { id: 'decal_trampled_flyers', x: 29.1, z: -3.0, yaw: 2.1, scale: 0.7 },
+    { id: 'decal_trampled_flyers', x: 34.7, z: -2.7, yaw: 4.2, scale: 0.65 },
+    { id: 'decal_trampled_flyers', x: 26.2, z: 1.4, yaw: 3.7, scale: 0.75 },
+    { id: 'decal_trampled_flyers', x: 12.9, z: -0.9, yaw: 1.3, scale: 0.7 },
+  ],
   sirens: [
     {
       id: 'arcade_east',

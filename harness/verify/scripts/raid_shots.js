@@ -8,6 +8,9 @@
 //   2. rat height stills with a siren beam's patch on or near the rat: raid_<region>_siren, and the same frame with the cards
 //      hidden: raid_<region>_nosiren (the sweep reads on the walls and floor and washes nothing out: lightcheck on both);
 //      extra views: raid_den_trap (the rat in the drain bed, the follow camera), raid_arcade_van, raid_kitchen_room;
+//      P6-048 the floor dressing: raid_den_prints, raid_den_mid_prints, raid_kitchen_pot, raid_kitchen_prints,
+//      raid_arcade_prints, raid_arcade_flyers (and the probe's dressing counts: prints everywhere, haze in the den and the
+//      kitchen, the spill and the toppled pot in the kitchen, flyers in the arcade);
 //   3. drawStats of the siren view (every pass), quoted;
 //   4. the gem: the rat's light sample and the HUD gem with a beam's patch on the rat equal those at the same instant with no
 //      sweep (cards hidden); the reading with every patch far away is logged too (the den's candles move it by their flutter).
@@ -34,6 +37,10 @@ const REGIONS = [
     cam: { pos: [2.75, 0.16, -0.25], target: [3.6, 0.35, -1.6] },
     extra: [
       ['raid_den_room', { pos: [2.8, 0.18, 0.9], target: [4.3, 0.6, -0.6] }],
+      // P6-048: the floor dressing: man A's wet boot prints in from the hatch and the gas haze in the east room; man B's down
+      // the middle room with the haze there.
+      ['raid_den_prints', { pos: [3.3, 0.55, 0.25], target: [4.1, 0.0, -0.95] }],
+      ['raid_den_mid_prints', { pos: [0.55, 0.5, 1.25], target: [-0.3, 0.0, 0.1] }],
       // P6-044: the trap as the player meets it: the rat in the drain bed (where Kobu hides) facing the culvert, the game's
       // own follow camera behind her (last: it moves the rat; a fixed lens 0.17 m up a metre from the dark culvert wall filled the frame with brick).
       ['raid_den_trap', { follow: { feet: [1.55, -0.1, 0.5], yaw: 0, pitch: 0.2 } }],
@@ -46,7 +53,12 @@ const REGIONS = [
     rat: [-1.05, 0, 1.15],
     ratYaw: -P / 2,
     cam: { pos: [-0.95, 0.17, -0.45], target: [-1.15, 0.35, 1.9] },
-    extra: [['raid_kitchen_room', { pos: [1.6, 0.17, 1.6], target: [-1.4, 0.7, -0.6] }]],
+    extra: [
+      ['raid_kitchen_room', { pos: [1.6, 0.17, 1.6], target: [-1.4, 0.7, -0.6] }],
+      // P6-048: the stock pot knocked off the range and its spill; the men's prints in from the back door and the haze.
+      ['raid_kitchen_pot', { pos: [-0.75, 0.42, 0.05], target: [0.3, 0.05, -0.85] }],
+      ['raid_kitchen_prints', { pos: [-0.25, 0.55, 1.75], target: [1.0, 0.0, 0.55] }],
+    ],
   },
   {
     id: 'shotengai',
@@ -55,7 +67,12 @@ const REGIONS = [
     rat: [30.0, 0, 2.0],
     ratYaw: P / 2,
     cam: { pos: [27.8, 0.17, 2.6], target: [32.0, 0.5, 0.6] },
-    extra: [['raid_arcade_van', { pos: [32.6, 0.17, -3.2], target: [36.2, 0.75, 1.3] }]],
+    extra: [
+      ['raid_arcade_van', { pos: [32.6, 0.17, -3.2], target: [36.2, 0.75, 1.3] }],
+      // P6-048: the men's wet prints out of the van down the arcade and the trampled flyers.
+      ['raid_arcade_prints', { pos: [32.0, 0.6, -1.7], target: [34.0, 0.0, 0.5] }],
+      ['raid_arcade_flyers', { pos: [27.9, 0.45, -2.0], target: [29.2, 0.0, -3.0] }],
+    ],
   },
 ];
 
@@ -89,7 +106,13 @@ try {
     if (!raid?.on) return fail(`${R.id}: the raid did not start`);
     await S.frames(20);
     const bake1 = D.region('bake');
-    note(`${R.id}: bake ${bake0.state} ${bake0.hash} -> with the raid ${bake1.state} ${bake1.hash}; raid men ${raid.humans.join(', ')}; sirens ${raid.sirens.length} cards${raid.trap ? ', trap' : ''}${raid.van ? ', van' : ''}`);
+    note(`${R.id}: bake ${bake0.state} ${bake0.hash} -> with the raid ${bake1.state} ${bake1.hash}; raid men ${raid.humans.join(', ')}; sirens ${raid.sirens.length} cards${raid.trap ? ', trap' : ''}${raid.van ? ', van' : ''}; dressing ${JSON.stringify(raid.dressing)}`);
+    // P6-048: the floor dressing (delivered decal art) is laid in every raided region.
+    const dz = raid.dressing?.decals ?? {};
+    if (!dz.decal_boot_prints_wet_heavy) return fail(`${R.id}: no boot prints in the raid's dressing ${JSON.stringify(raid.dressing)}`);
+    if ((R.id === 'den' || R.id === 'ramen_kitchen') && !dz.decal_gas_haze_floor) return fail(`${R.id}: no gas haze in the raid's dressing`);
+    if (R.id === 'ramen_kitchen' && (!dz.decal_spilled_stock_pot || !raid.dressing.pot)) return fail(`${R.id}: no stock pot spill or toppled pot`);
+    if (R.id === 'shotengai' && !dz.decal_trampled_flyers) return fail(`${R.id}: no trampled flyers`);
     if (bake1.state !== 'applied' || bake1.hash !== bake0.hash) return fail(`${R.id}: the raid changed the bake (${bake0.hash} -> ${bake1.hash} ${bake1.state})`);
     // Where the beams fall over one turn: the time a red or blue patch is nearest the rat's spot, and the time every patch is farthest.
     let tin = 0;

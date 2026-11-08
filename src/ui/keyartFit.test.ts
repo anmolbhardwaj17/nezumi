@@ -63,4 +63,18 @@ describe('fitKeyart', () => {
       }
     }
   });
+  it('M41 raid card (P6-048): mirrored, Haru and the scroll sit right of the loading caption at 16:9 and 16:10', () => {
+    const fr = KEYART_FRAMES['keyart_m41_raid']!;
+    expect(fr.mirror).toBe(true);
+    // Haru and the scroll in the painting: x 0.12 to 0.44, y 0.45 to 0.76. The caption covers the left 0 to 0.535 below 0.58.
+    for (const [bw, bh] of [[1600, 900], [1440, 900], [1280, 720]] as const) {
+      const f = fitKeyart(2560, 1707, bw, bh, fr);
+      const mx = (x: number): number => bw - (f.left + f.width * x);
+      expect(Math.min(mx(0.12), mx(0.44)) / bw).toBeGreaterThan(0.535);
+      const y0 = (f.top + f.height * 0.45) / bh;
+      const y1 = (f.top + f.height * 0.76) / bh;
+      expect(y0).toBeGreaterThan(0);
+      expect(y1).toBeLessThan(1);
+    }
+  });
 });

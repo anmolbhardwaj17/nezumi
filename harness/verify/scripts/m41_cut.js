@@ -86,6 +86,13 @@ while (cut().playing) {
     const shot = cs.shot || '?';
     const ps = (perShot[shot] = perShot[shot] || { samples: 0, on: {}, men: 0 });
     ps.samples++;
+    // P6-048: a painted still (M41_caught_still, keyart_m41_tetsu_caught) covers the screen: nothing in the 3D lens shows,
+    // so its framing is the painting's (the still's own check reads that the image is up).
+    const stillShot = (tl.find((x) => x.id === shot) || {}).still === true;
+    if (stillShot) {
+      const img = document.querySelector('.cut-still:not([hidden]) img');
+      ps.still = (ps.still || 0) + (img && img.complete && img.naturalWidth > 0 ? 1 : 0);
+    } else {
     const cast = cs.cast || { rats: [], props: [] };
     const ratAt = (who) => cast.rats.find((r) => r.who === who)?.pos ?? null;
     const p = D.state().player.pos;
@@ -146,6 +153,7 @@ while (cut().playing) {
     });
     const fb = (cs.shots || []).find((x) => x.id === shot);
     if (fb && fb.fallback && fb.fallback !== 'none') problems.push(`${ct.toFixed(2)} s ${shot}: camera fallback ${fb.fallback}`);
+    }
   }
   if (ct >= nextStill && cs.dip < 0.05 && ct >= 0.6 && ct <= (cs.total ?? 99) - 0.8) {
     nextStill = Math.floor(ct - 0.6) + 1.6;
@@ -168,6 +176,9 @@ summary.men = { seen: men.seen, ids: [...men.ids], nearest: Number.isFinite(men.
 summary.problems = problems.length;
 note(`framing: ${samples} samples every 0.25 s; per shot ${JSON.stringify(perShot)}; raid men in the lens ${men.seen} samples (${[...men.ids].join(', ') || 'none'}, nearest ${summary.men.nearest} m); stills ${stills}; problems ${problems.length}${problems.length ? `: ${problems.slice(0, 6).join('; ')}` : ''}`);
 if (samples < 80) return fail(`framing: only ${samples} samples`);
+// P6-048: the painted still showed its delivered art on every sample of its shot.
+const ps0 = perShot.M41_caught_still;
+if (!ps0 || !ps0.samples || ps0.still !== ps0.samples) return fail(`the painted still keyart_m41_tetsu_caught was not up on every sample of M41_caught_still: ${JSON.stringify(ps0)}`);
 if (problems.length) return { ok: false, reason: `framing${NEG ? ' (negative control)' : ''}: ${problems.length} bad samples: ${problems.slice(0, 4).join('; ')}`, log, summary };
 if (NEG) return { ok: false, reason: 'negative control: the man posted at the lens was not caught', log, summary };
 await until('the mission complete', () => M().status === 'complete', 20, { wallMs: 60000 });

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import type { RaidTrap, RaidVan } from '../../systems/raid';
+import type { RaidPot, RaidTrap, RaidVan } from '../../systems/raid';
 
 /**
  * P6-011: the raid's two props, built in code: the Kujo trap bolted into the den's culvert and the Kujo van parked at the
@@ -50,6 +50,11 @@ class Painter {
     mesh.receiveShadow = true;
     return mesh;
   }
+}
+
+/** P6-048: lathe parts too (the toppled stock pot). */
+function lathe(p: Painter, pts: Array<[number, number]>, hex: number, pos: [number, number, number], rot: [number, number, number], seg = 22): void {
+  p.add(new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), seg), hex, pos, rot);
 }
 
 const painted = (roughness: number, metalness = 0): THREE.MeshStandardMaterial => new THREE.MeshStandardMaterial({ vertexColors: true, roughness, metalness });
@@ -279,4 +284,56 @@ export function raidVanBox(v: RaidVan): { min: [number, number, number]; max: [n
   const xs = ax ? [v.rear[0], front[0]] : [v.rear[0] - hw, v.rear[0] + hw];
   const zs = ax ? [v.rear[2] - hw, v.rear[2] + hw] : [v.rear[2], front[1]];
   return { min: [Math.min(...(xs as [number, number])), v.rear[1], Math.min(...(zs as [number, number]))], max: [Math.max(...(xs as [number, number])), v.rear[1] + v.height, Math.max(...(zs as [number, number]))] };
+}
+
+/** P6-048: the toppled stock pot's size (the kitchen's own pot, `ramen_kitchen/props.ts` stockPot): radius, height, rim. */
+export const POT = { r: 0.18, h: 0.34, rim: 0.186 } as const;
+
+/** The pot's turn: its mouth (local -x) along the spec's `mouth` direction. */
+export const potYaw = (pot: RaidPot): number => Math.atan2(pot.mouth[1], -pot.mouth[0]);
+
+/**
+ * P6-048: the kitchen's stock pot knocked off the range by the search: the same stainless pot lying on its side on the tiles,
+ * its mouth toward the spill (`decal_spilled_stock_pot`), the lid dropped flat beside it. One
+ * painted mesh (vertex colours), like the trap and the van. Local frame: the pot's axis along x, the mouth at -x.
+ */
+export function buildRaidPot(pot: RaidPot): THREE.Group {
+  const g = new THREE.Group();
+  g.name = 'raid_pot';
+  g.position.set(pot.x, 0, pot.z);
+  g.rotation.y = potYaw(pot);
+  const p = new Painter();
+  const { r, h, rim } = POT;
+  // The lathe's +y (base to mouth) turned to -x, its side resting on the floor (the rim is the widest: it touches first).
+  const side: [number, number, number] = [0, 0, Math.PI / 2];
+  const at: [number, number, number] = [h / 2, rim, 0];
+  lathe(p, [[0.001, 0], [r - 0.01, 0], [r, 0.012], [r, h - 0.02], [rim, h - 0.008], [rim, h]], 0xa8aeb6, at, side);
+  lathe(p, [[r, h], [r - 0.008, h - 0.01], [r - 0.008, 0.014], [0.001, 0.012]], 0x9aa0a8, at, side);
+  // A film of broth left inside along the low side (narrow: it stays inside the curved wall).
+  p.box([h - 0.04, 0.003, 0.05], 0xc79a52, [0, 0.0165, 0]);
+  // The ear handles (out to either side, clear of the floor) and the band round the body.
+  for (const s of [-1, 1]) p.add(new THREE.TorusGeometry(0.03, 0.007, 5, 12), 0xb0b4bc, [h / 2 - 0.27, rim, s * (r + 0.018)], [Math.PI / 2, 0, 0]);
+  p.add(new THREE.TorusGeometry(r + 0.001, 0.005, 4, 24), 0x9a9fa7, [h / 2 - 0.2, rim, 0], [0, Math.PI / 2, 0]);
+  // The lid, knocked off and lying flat on the tiles beside the pot, its knob up.
+  lathe(p, [[0.19, 0.0], [0.188, 0.004], [0.15, 0.01], [0.04, 0.019], [0.001, 0.022]], 0xb4b8c0, [0.1, 0.0, 0.43], [0, 0, 0]);
+  p.cyl(0.014, 0.016, 0x2a2a2e, [0.1, 0.028, 0.43], undefined, 8);
+  // Double sided: the lathe's base disc and lip face one way only (seen from outside the base read as a hole). Brighter and
+  // less metallic than the range's steel: a pot lying in the dark reflected only black and read as a black ball.
+  const mat = painted(0.38, 0.22);
+  mat.side = THREE.DoubleSide;
+  const mesh = p.mesh('raid_pot_steel', mat);
+  g.add(mesh);
+  return g;
+}
+
+/** The toppled pot's collider box (world, axis aligned round the turned body; the lid and ladle are flat on the floor). */
+export function raidPotBox(pot: RaidPot): { min: [number, number, number]; max: [number, number, number] } {
+  const yaw = potYaw(pot);
+  const c = Math.abs(Math.cos(yaw));
+  const s = Math.abs(Math.sin(yaw));
+  const ax = POT.h / 2;
+  const ar = POT.rim;
+  const hx = c * ax + s * ar;
+  const hz = s * ax + c * ar;
+  return { min: [pot.x - hx, 0, pot.z - hz], max: [pot.x + hx, 2 * POT.rim, pot.z + hz] };
 }

@@ -12,7 +12,10 @@ import { RAID, raidSpec, sirenAim, sirenPatch, sirenPose, sprayGap, type RaidSir
 import { ensureCardAttributes, lightMotionCalm, quadCard, sweepMaterial } from '../../render/lightMotion';
 import { skipInReflections } from '../../render/puddle';
 import type { RegionAnchor } from '../region';
-import { buildRaidTrap, buildRaidVan, disposeGroup, raidVanBox } from './raidProps';
+import { buildRaidPot, buildRaidTrap, buildRaidVan, disposeGroup, raidPotBox, raidVanBox } from './raidProps';
+import { DecalBatch, type DecalPlacement } from '../prefabs/decals';
+import { assets } from '../../assets/registry';
+import type { ImageId } from '../../assets/ids.generated';
 import { oathScrollProp } from './oathScroll';
 
 /**
@@ -46,6 +49,7 @@ interface SirenCard {
 
 const TRAP_TAG = 'raid_trap';
 const VAN_TAG = 'raid_van';
+const POT_TAG = 'raid_pot';
 const cosDeg = (d: number): number => Math.cos(THREE.MathUtils.degToRad(d));
 
 export class RaidRun {
@@ -63,6 +67,10 @@ export class RaidRun {
   /** Clouds the sprayers left (ids, newest last) and how many. */
   readonly clouds: string[] = [];
   private disposed = false;
+  /** P6-048: the floor dressing's decal batch (its own group under the root: it shares one geometry and releases its art). */
+  private dressing: { group: THREE.Group; dispose(): void } | null = null;
+  /** P6-048: the dressing laid (probe): decals per id and whether the toppled pot is there. */
+  private dressed: { decals: Record<string, number>; pot: boolean } = { decals: {}, pot: false };
 
   constructor(
     readonly region: string,
@@ -75,6 +83,8 @@ export class RaidRun {
     host.root.add(this.group);
     // The raid's anchors (its routes, lanes and staging spots) join the region's.
     for (const [name, a] of Object.entries(spec.anchors)) if (!(name in host.anchors)) host.anchors[name] = { pos: new THREE.Vector3(...a.pos), yaw: a.yaw };
+    // P6-048: the floor dressing first (its floor heights must not see the men's bodies).
+    this.dress();
     // One light count change for every torch, then the men.
     const lit = spec.humans.filter((h) => isHumanSpawn(h) && h.flashlight).length;
     host.guards?.carriers.reserve(lit);
@@ -94,6 +104,38 @@ export class RaidRun {
     for (const s of spec.sirens) this.addSiren(s);
     this.updateSirens(0);
     host.bus.emit('raid:state', { region, on: true, humans: spec.humans.map((h) => h.id) });
+  }
+
+  /**
+   * P6-048: the raid's floor dressing (`RaidSpec.decals`, `pot`): the delivered decal art laid on the floor under each point
+   * (the floor height from the physics, so the den's drain bed takes its prints 0.1 m down), only art that is delivered (a
+   * placeholder is an opaque square). The decals never write depth and draw under the siren cards; render only, never baked.
+   */
+  private dress(): void {
+    const spec = this.spec;
+    const list: DecalPlacement[] = [];
+    const counts: Record<string, number> = {};
+    for (const d of spec.decals ?? []) {
+      if (!assets.hasFile(d.id as ImageId)) continue;
+      const y = this.host.physics?.groundHeight(d.x, d.z, 0.12) ?? 0;
+      list.push({ id: d.id, pos: [d.x, y + 0.0005, d.z], yaw: d.yaw, orient: 'ground', ...(d.scale !== undefined ? { scale: d.scale } : {}), ...(d.opacity !== undefined ? { opacity: d.opacity } : {}), ...(d.bright !== undefined ? { brightness: d.bright } : {}) });
+      counts[d.id] = (counts[d.id] ?? 0) + 1;
+    }
+    if (list.length > 0) {
+      const xs = list.map((p) => p.pos[0]);
+      const zs = list.map((p) => p.pos[2]);
+      const batch = new DecalBatch(20, [Math.floor(Math.min(...xs)), Math.floor(Math.min(...zs))]).addAll(list);
+      const built = batch.build();
+      built.group.name = 'raid_dressing';
+      this.host.root.add(built.group);
+      this.dressing = built;
+    }
+    if (spec.pot) {
+      this.group.add(buildRaidPot(spec.pot));
+      const b = raidPotBox(spec.pot);
+      this.host.physics?.addStatics([boxFromBounds(b.min, b.max, { tag: POT_TAG, surface: 'metal' })]);
+    }
+    this.dressed = { decals: counts, pot: !!spec.pot };
   }
 
   private addSiren(s: RaidSiren): void {
@@ -217,7 +259,7 @@ export class RaidRun {
   }
 
   /** The probe (`region('raid')`). */
-  info(): { region: string; on: boolean; humans: string[]; sprayers: string[]; clouds: number; sirens: Array<{ id: string; beam: string; lamp: Vec3Tuple; dir: Vec3Tuple; aim: Vec3Tuple; shown: boolean }>; t: number; trap: boolean; van: boolean; scroll: string | null } {
+  info(): { region: string; on: boolean; humans: string[]; sprayers: string[]; clouds: number; sirens: Array<{ id: string; beam: string; lamp: Vec3Tuple; dir: Vec3Tuple; aim: Vec3Tuple; shown: boolean }>; t: number; trap: boolean; van: boolean; scroll: string | null; dressing: { decals: Record<string, number>; pot: boolean } } {
     return {
       region: this.region,
       on: !this.disposed,
@@ -236,6 +278,7 @@ export class RaidRun {
       trap: !!this.spec.trap,
       van: !!this.spec.van,
       scroll: this.scrollId,
+      dressing: { decals: { ...this.dressed.decals }, pot: this.dressed.pot },
     };
   }
 
@@ -247,6 +290,10 @@ export class RaidRun {
     this.removeScroll();
     this.host.physics?.removeStatics(TRAP_TAG);
     this.host.physics?.removeStatics(VAN_TAG);
+    this.host.physics?.removeStatics(POT_TAG);
+    this.dressing?.group.removeFromParent();
+    this.dressing?.dispose();
+    this.dressing = null;
     for (const u of this.unskip) u();
     this.unskip.length = 0;
     // The cards share one geometry per siren: disposeGroup frees each mesh's (a second dispose is a no-op).
