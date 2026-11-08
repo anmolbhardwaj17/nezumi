@@ -70,7 +70,7 @@ try {
         const p = D.region('catProbe');
         const paws = Object.entries(p.paws).map(([k, v]) => `${k}${v.stance ? '*' : ''} ${(v.low * 1000).toFixed(1)}`).join(' ');
         log.push(`${mv.name} ${view} ${n} t ${t.toFixed(3)}: ${info.mode} ${info.progress} speed ${info.speed} at ${JSON.stringify(info.pos)} lowest ${(p.lowest * 1000).toFixed(1)} mm paws ${paws}`);
-        const grounded = info.mode === 'move' || info.mode === 'stand' || info.mode === 'turn' || info.mode === 'prep';
+        const grounded = info.mode === 'move' || info.mode === 'stand' || info.mode === 'turn' || info.mode === 'prep' || info.mode === 'land';
         if (grounded) {
           for (const [k, v] of Object.entries(p.paws)) {
             if (!v.stance) continue;

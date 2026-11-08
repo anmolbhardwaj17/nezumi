@@ -142,6 +142,7 @@ Anmol: the rat looks good, the cats look weird. They need a spine and a neck you
 | Run | the spine flexes and extends every stride: summed spine pitch range 40 degrees or more, no one spine bone over 45% of it |
 | Stalk | head at or under the withers, shoulder blade tops 8 mm or more over the back line between them, belly low |
 | Turns and looks | walking at 2 rad/s the spine yaws 20 degrees or more in total to the inside and the head leads the chest by 10 degrees or more; a head look spreads over the neck bones (50% or more) with some in the upper spine (10% or more) |
+| Jump | the back coils, stretches through the flight and compresses on the landing (the rat's method): summed spine pitch range 40 degrees or more, no one spine bone over 45% of it, the coil and the landing compression 20 degrees or more each, the head steady (world pitch range under 40 degrees) and leading the chest |
 | Budget | standing cat under 40k triangles (`CAT_TRIANGLE_BUDGET_STAND`), 3 draw calls per cat, as now |
 
 ## Traversal routes in every region (mentor, 2026-10-08)

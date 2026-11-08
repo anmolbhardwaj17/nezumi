@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-08T18:55:24.926Z",
+  "updated": "2026-11-08T18:55:31.564Z",
   "phases": [
     {
       "id": "P0",
@@ -18095,12 +18095,13 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "Anmol 2026-11-08 (inbox mmw7s809v): the cat must move like our rat does: the spine visibly bends and flows through every gait, the way the rat's 6 spine bones do. Copy the rat's method (rat spine follow, gait and jump poses from P2-054 to P2-058), not a new one. Jumps and landings are P6-076."
       ],
-      "created": "2026-11-08T07:24:48.838Z"
+      "created": "2026-11-08T07:24:48.838Z",
+      "started": "2026-11-08T18:55:31.521Z"
     },
     {
       "id": "P6-067",
@@ -18358,10 +18359,11 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-11-08T12:02:56.448Z"
+      "created": "2026-11-08T12:02:56.448Z",
+      "started": "2026-11-08T18:55:31.563Z"
     },
     {
       "id": "P6-077",

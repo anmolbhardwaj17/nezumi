@@ -231,12 +231,15 @@ const add = (p: CatPose, bone: string, yaw: number, pitch: number, roll = 0): vo
   p.rot[i + 2] = (p.rot[i + 2] as number) + roll;
 };
 /** P6-063: adds a rotation authored on the P2-023 chain as its shares on the new chain (`spreadChain`). */
+/** P6-066: a head look's share on the neck bones and on the upper spine; the skull takes the rest. */
+export const LOOK_NECK = 0.55;
+export const LOOK_UPPER = 0.14;
 export const addChain = (p: CatPose, part: CatChainPart, yaw: number, pitch: number, roll = 0): void => {
   for (const [b, k] of CAT_CHAIN_SHARE[part]) add(p, b, yaw * k, pitch * k, roll * k);
 };
 
 /** A cheap repeatable hash in 0..1. */
-const hash = (n: number): number => {
+export const hash = (n: number): number => {
   const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
   return x - Math.floor(x);
 };
@@ -251,6 +254,24 @@ export function pulse(t: number, every: number, len: number, seed: number): numb
   const s = (t - at) / len;
   return s <= 0 || s >= 1 ? 0 : Math.sin(Math.PI * s);
 }
+
+/**
+ * P6-066 a standing idle look round: every `every` seconds window the head glances somewhere for `len` s and comes back,
+ * eased in and out (0 outside the windows, 0 at t 0). Pure: the same t and seed give the same glance.
+ */
+export function idleGlance(t: number, seed: number, every = 5.5, len = 2.2): { yaw: number; pitch: number } {
+  const k = Math.floor(t / every);
+  const at = k * every + hash(k + seed * 11.7) * (every - len);
+  const s = (t - at) / len;
+  if (s <= 0 || s >= 1) return { yaw: 0, pitch: 0 };
+  const e = Math.min(smoothIn(s / 0.28), smoothIn((1 - s) / 0.28));
+  const side = hash(k + seed * 3.1) < 0.5 ? -1 : 1;
+  return { yaw: side * (0.35 + 0.4 * hash(k + seed * 5.3 + 2)) * e, pitch: (hash(k + seed * 7.9 + 4) - 0.5) * 0.24 * e };
+}
+const smoothIn = (u: number): number => {
+  const v = Math.max(0, Math.min(1, u));
+  return v * v * (3 - 2 * v);
+};
 
 export interface CatLife {
   /** Sim seconds (the clock every layer runs on) and a per cat offset. */
@@ -303,8 +324,10 @@ export function catPose(name: CatPoseName, life: CatLife, out: CatPose = emptyCa
   }
   // Head and ears to what it attends to.
   if (life.look) {
-    addChain(out, 'neck', life.look.yaw * 0.4, life.look.pitch * 0.4);
-    add(out, 'head', life.look.yaw * 0.6, life.look.pitch * 0.6);
+    // P6-066: a look spreads over the upper spine, the two neck bones and the skull.
+    addChain(out, 'chest', life.look.yaw * LOOK_UPPER, 0);
+    addChain(out, 'neck', life.look.yaw * LOOK_NECK, life.look.pitch * 0.4);
+    add(out, 'head', life.look.yaw * (1 - LOOK_NECK - LOOK_UPPER), life.look.pitch * 0.6);
   }
   if (life.ears !== null) {
     const e = Math.max(-0.8, Math.min(0.8, life.ears));

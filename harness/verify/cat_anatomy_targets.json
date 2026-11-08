@@ -502,7 +502,7 @@
     "kit_shiro",
     "market"
    ],
-   "enforced": false
+   "enforced": true
   },
   {
    "id": "walk_spine_yaw",
@@ -520,7 +520,7 @@
     "kit_shiro",
     "market"
    ],
-   "enforced": false
+   "enforced": true
   },
   {
    "id": "walk_blade_swing",
@@ -538,7 +538,7 @@
     "kit_shiro",
     "market"
    ],
-   "enforced": false
+   "enforced": true
   },
   {
    "id": "run_spine_pitch_range",
@@ -556,7 +556,7 @@
     "kit_shiro",
     "market"
    ],
-   "enforced": false
+   "enforced": true
   },
   {
    "id": "run_spine_max_share",
@@ -574,7 +574,133 @@
     "kit_shiro",
     "market"
    ],
-   "enforced": false
+   "enforced": true
+  },
+  {
+   "id": "jump_spine_pitch_range",
+   "section": "Cat anatomy",
+   "line": "Jump",
+   "target": "P6-076: the back coils, stretches and compresses through a jump (level leap): summed spine pitch range 40 degrees or more over take off, flight and landing",
+   "measure": "jump_spine_pitch_range",
+   "unit": "deg",
+   "range": [
+    40,
+    120
+   ],
+   "looks": [
+    "shiro",
+    "kit_shiro",
+    "market"
+   ],
+   "enforced": true
+  },
+  {
+   "id": "jump_spine_max_share",
+   "section": "Cat anatomy",
+   "line": "Jump",
+   "target": "P6-076: no one spine bone over 45% of the jump flex",
+   "measure": "jump_spine_max_share",
+   "unit": "share",
+   "range": [
+    0,
+    0.45
+   ],
+   "looks": [
+    "shiro",
+    "kit_shiro",
+    "market"
+   ],
+   "enforced": true
+  },
+  {
+   "id": "jump_coil",
+   "section": "Cat anatomy",
+   "line": "Jump",
+   "target": "P6-076: the back coils before the push, 20 degrees or more summed (the rat bunches 20 or more before a jump)",
+   "measure": "jump_coil",
+   "unit": "deg",
+   "range": [
+    20,
+    90
+   ],
+   "looks": [
+    "shiro",
+    "kit_shiro",
+    "market"
+   ],
+   "enforced": true
+  },
+  {
+   "id": "jump_stretch",
+   "section": "Cat anatomy",
+   "line": "Jump",
+   "target": "P6-076: the body stretches long in the flight: summed spine pitch at its most extended (negative is extended)",
+   "measure": "jump_stretch",
+   "unit": "deg",
+   "range": [
+    -90,
+    -12
+   ],
+   "looks": [
+    "shiro",
+    "kit_shiro",
+    "market"
+   ],
+   "enforced": true
+  },
+  {
+   "id": "land_compress",
+   "section": "Cat anatomy",
+   "line": "Jump",
+   "target": "P6-076: the spine compresses on the landing, 20 degrees or more summed (the rat flexes 20 or more)",
+   "measure": "land_compress",
+   "unit": "deg",
+   "range": [
+    20,
+    90
+   ],
+   "looks": [
+    "shiro",
+    "kit_shiro",
+    "market"
+   ],
+   "enforced": true
+  },
+  {
+   "id": "jump_head_pitch_range",
+   "section": "Cat anatomy",
+   "line": "Jump",
+   "target": "P6-076: the head stays steady in the world through the jump: its world pitch range under 40 degrees (the body pitch swings more)",
+   "measure": "jump_head_pitch_range",
+   "unit": "deg",
+   "range": [
+    0,
+    40
+   ],
+   "looks": [
+    "shiro",
+    "kit_shiro",
+    "market"
+   ],
+   "enforced": true
+  },
+  {
+   "id": "jump_head_lead",
+   "section": "Cat anatomy",
+   "line": "Jump",
+   "target": "P6-076: the head leads the chest in every frame of the jump: skull pivot ahead of the withers joint / withers height",
+   "measure": "jump_head_lead",
+   "unit": "x withers",
+   "range": [
+    0.05,
+    0.8
+   ],
+   "looks": [
+    "shiro",
+    "kit_shiro",
+    "market"
+   ],
+   "enforced": true
   },
   {
    "id": "stalk_head_vs_withers",
@@ -592,13 +718,13 @@
     "kit_shiro",
     "market"
    ],
-   "enforced": false
+   "enforced": true
   },
   {
    "id": "stalk_blade_rise",
    "section": "Cat anatomy",
    "line": "Stalk",
-   "target": "shoulder blade tops 8 mm or more over the back line between them",
+   "target": "shoulder blade tops 8 mm or more over the back line between them; P6-066: the kitten 3 mm or more (drawn at 0.42 scale under its fluff, the same scaling as blade_ridge)",
    "measure": "stalk_blade_rise",
    "unit": "m",
    "range": [
@@ -610,7 +736,13 @@
     "kit_shiro",
     "market"
    ],
-   "enforced": false
+   "enforced": true,
+   "ranges": {
+    "kit_shiro": [
+     0.003,
+     0.05
+    ]
+   }
   },
   {
    "id": "stalk_belly",
@@ -628,7 +760,7 @@
     "kit_shiro",
     "market"
    ],
-   "enforced": false
+   "enforced": true
   },
   {
    "id": "turn_spine_yaw",
@@ -646,7 +778,7 @@
     "kit_shiro",
     "market"
    ],
-   "enforced": false
+   "enforced": true
   },
   {
    "id": "turn_head_lead",
@@ -664,7 +796,7 @@
     "kit_shiro",
     "market"
    ],
-   "enforced": false
+   "enforced": true
   },
   {
    "id": "look_neck_share",
@@ -682,7 +814,7 @@
     "kit_shiro",
     "market"
    ],
-   "enforced": false
+   "enforced": true
   },
   {
    "id": "look_spine_share",
@@ -700,7 +832,7 @@
     "kit_shiro",
     "market"
    ],
-   "enforced": false
+   "enforced": true
   },
   {
    "id": "triangles",

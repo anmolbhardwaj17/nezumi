@@ -53,8 +53,8 @@ export const CAT_CHAIN_SHARE = {
     ['spine4', 0.5],
   ],
   neck: [
-    ['neck1', 0.85],
-    ['neck2', 0.15],
+    ['neck1', 0.5],
+    ['neck2', 0.5],
   ],
 } as const satisfies Record<string, ReadonlyArray<readonly [string, number]>>;
 export type CatChainPart = keyof typeof CAT_CHAIN_SHARE;

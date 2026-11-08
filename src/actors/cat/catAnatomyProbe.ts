@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { CAT_PART, bladesOf, bobRatio, eyeOpening, eyeProud, eyeShows, bodyLengthOf, headHeight, headWidthIn, jointAngle, lookSpread, maxEdgeStretch, neckAngle, neckNarrowest, pawAspect, pitchShare, rangeOf, trunkOf, withersOf, type AnatomyMesh, type AV3, type EyeRules } from './catAnatomy';
 import { CAT_SPEED } from './catMover';
-import { catBodyPlan, emptyPlan, gaitRig, solvePlan, type CatBodyInput, type CatGaitName, type LegId } from './catGait';
+import { catBodyPlan, emptyPlan, gaitRig, solvePlan, spineFk, type CatBodyInput, type CatGaitName, type LegId } from './catGait';
 import { CatModel } from './catModel';
 import { emptyCatPose, namedPose, type CatPose } from './catPoses';
 import { CAT_BONE_NAMES, CAT_TAIL_BONES, catBoneIndex } from './catRig';
@@ -475,6 +475,43 @@ export function catAnatomyReport(look: CatAnatomyLook): CatAnatomyReport {
     values.run_spine_pitch_range = r4(ps.range);
     values.run_spine_max_share = r4(ps.maxShare);
     detail.run = { shares: Object.fromEntries(SPINE.map((n, i) => [n, r4(ps.shares[i] ?? 0)])) };
+  }
+  // P6-076 the jump: the summed spine pitch through the coil (prep), the flight and the landing (a level leap); the skull's
+  // world pitch stays steady and the head leads the chest in every frame.
+  {
+    const J = { kind: 'leap' as const, rise: 0, dist: 1.2 };
+    const frames: CatBodyInput[] = [];
+    for (let k = 0; k <= 8; k++) frames.push(input(look, { mode: 'prep', t: k / 8, jump: J }));
+    for (let k = 0; k <= 12; k++) frames.push(input(look, { mode: 'air', t: k / 12, vy: 1 - (2 * k) / 12, jump: J }));
+    for (let k = 0; k <= 10; k++) frames.push(input(look, { mode: 'land', t: k / 10, jump: J }));
+    const series = SPINE.map(() => [] as number[]);
+    const headCum: number[] = [];
+    const lead: number[] = [];
+    const G = gaitRig(r.model.look.rig);
+    let coil = 0;
+    let stretch = 0;
+    let press = 0;
+    for (let i = 0; i < frames.length; i++) {
+      const inp = frames[i] as CatBodyInput;
+      const p = gaitPose(look, inp);
+      SPINE.forEach((n, j) => series[j]!.push(pitchOf(p, n)));
+      const sum = SPINE.reduce((a, n) => a + pitchOf(p, n), 0) * DEG;
+      if (inp.mode === 'prep') coil = Math.max(coil, sum);
+      if (inp.mode === 'air') stretch = Math.min(stretch, sum);
+      if (inp.mode === 'land') press = Math.max(press, sum);
+      const fk = spineFk(G, p);
+      headCum.push(fk.head.cum);
+      lead.push(fk.head.z - fk.spine4.z);
+    }
+    const ps = pitchShare(series);
+    values.jump_spine_pitch_range = r4(ps.range);
+    values.jump_spine_max_share = r4(ps.maxShare);
+    values.jump_coil = r4(coil);
+    values.jump_stretch = r4(stretch);
+    values.land_compress = r4(press);
+    values.jump_head_pitch_range = r4(rangeOf(headCum) * DEG);
+    values.jump_head_lead = r4(Math.min(...lead) / (W.y / r.model.look.scale));
+    detail.jump = { shares: Object.fromEntries(SPINE.map((n, i) => [n, r4(ps.shares[i] ?? 0)])) };
   }
   // The stalk, a quarter into its cycle.
   {

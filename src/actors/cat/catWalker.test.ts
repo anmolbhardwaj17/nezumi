@@ -2,13 +2,14 @@ import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { CatNav } from '../../world/nav/catNav';
 import { shiroLabNav, shiroLabSolids, SHIRO_LAB } from '../../world/regions/shiro_lab';
-import { catBodyPose, CatGaitClock, emptyPaws, gaitRig, LEGS, type CatGaitName } from './catGait';
+import { CAT_GAITS, catBodyPose, CatGaitClock, emptyPaws, gaitRig, LEGS, type CatGaitName } from './catGait';
 import { CatModel } from './catModel';
 import { catBoneIndex, rigBone } from './catRig';
 import { CAT_SURF, CAT_TRIANGLE_BUDGET_STAND, catShape } from './catShape';
 import { CatWalker } from './catWalker';
+import { CAT_SPEED } from './catMover';
 import { boxOccluder } from './catReach';
-import { emptyCatPose } from './catPoses';
+import { emptyCatPose, idleGlance, LOOK_NECK, LOOK_UPPER } from './catPoses';
 
 const DT = 1 / 60;
 const nav = new CatNav(shiroLabNav(), boxOccluder(shiroLabSolids()));
@@ -122,6 +123,82 @@ describe('the moving cat body (P4-008): gaits on leg IK', () => {
       }
     }
     w.dispose();
+  });
+});
+
+describe('P6-066/P6-076 pinned speeds and the landing', () => {
+  it('pins CAT_SPEED and the CAT_GAITS stride lengths to their old values: the rework only changes the look', () => {
+    expect(CAT_SPEED.walk).toBe(1.0);
+    expect(CAT_SPEED.run).toBe(3.2);
+    expect(CAT_SPEED.stalk).toBe(0.45);
+    const stride = (g: CatGaitName, v: number): number => +CAT_GAITS[g].stride(v).toFixed(4);
+    expect(stride('walk', 0.2)).toBe(0.22);
+    expect(stride('walk', 1.0)).toBe(0.38);
+    expect(stride('walk', 2.0)).toBe(0.46);
+    expect(stride('stalk', 0.45)).toBe(0.241);
+    expect(stride('stalk', 1.0)).toBe(0.34);
+    expect(stride('run', 1.0)).toBe(0.59);
+    expect(stride('run', 3.2)).toBe(0.898);
+    expect(stride('run', 5.0)).toBe(0.9);
+    expect(CAT_GAITS.walk.duty).toBe(0.64);
+    expect(CAT_GAITS.stalk.duty).toBe(0.74);
+    expect(CAT_GAITS.run.duty).toBe(0.27);
+  });
+
+  it('the standing idle breathes, shifts its weight and looks round on the neck every few seconds; the look spreads over neck and upper spine', () => {
+    let glance = 0;
+    for (let t = 0; t < 30; t += 0.1) glance = Math.max(glance, Math.abs(idleGlance(t, 1).yaw));
+    expect(glance).toBeGreaterThan(0.3);
+    // Off the windows the head is still (t 0 is never inside one); repeatable.
+    expect(idleGlance(0, 0).yaw).toBe(0);
+    expect(idleGlance(7.3, 2)).toEqual(idleGlance(7.3, 2));
+    expect(LOOK_NECK).toBeGreaterThanOrEqual(0.5);
+    expect(LOOK_UPPER).toBeGreaterThanOrEqual(0.1);
+    // The weight shift moves the body over the planted paws, and the paws stay where they were: the IK reaches.
+    const G = gaitRig(new CatModel({ look: 'shiro', shadow: false }).look.rig);
+    const base = { mode: 'stand' as const, t: 1, speed: 0, weights: { walk: 0, stalk: 0, run: 0 }, phases: { walk: 0, stalk: 0, run: 0 }, vy: 0, jump: null, narrow: 0, turn: 0, seed: 1, scale: 1, pupil: 1, look: null };
+    const paws = emptyPaws();
+    const a = catBodyPose(G, { ...base, life: 2 }, emptyCatPose(), paws);
+    for (const id of LEGS) expect(paws[id].miss).toBeLessThan(0.0005);
+    const b = catBodyPose(G, { ...base, life: 9 }, emptyCatPose(), paws);
+    expect(Math.abs(a.rootPos[0] - b.rootPos[0]) + Math.abs(a.rootPos[2] - b.rootPos[2])).toBeGreaterThan(0.002);
+  });
+
+  it('landing: the planted paws do not slip and no vertex goes under the floor (CPU skinned)', () => {
+    const m = new CatModel({ look: 'shiro', shadow: false });
+    const G = gaitRig(m.look.rig);
+    const pose = emptyCatPose();
+    const paws = emptyPaws();
+    const v = new THREE.Vector3();
+    const last: Record<string, THREE.Vector3 | null> = { LF: null, RF: null, LH: null, RH: null };
+    let slip = 0;
+    let low = Infinity;
+    const N = 12;
+    for (let k = 0; k <= N; k++) {
+      catBodyPose(G, { mode: 'land', t: k / N, speed: 0.2, weights: { walk: 0, stalk: 0, run: 0 }, phases: { walk: 0, stalk: 0, run: 0 }, vy: 0, jump: { kind: 'leap', rise: 0, dist: 1.2 }, narrow: 0, turn: 0, life: 0, seed: 1, scale: 1, pupil: 1, look: null }, pose, paws);
+      m.apply(pose);
+      m.object.updateMatrixWorld(true);
+      const mesh = m.mesh;
+      mesh.skeleton.update();
+      const n = mesh.geometry.getAttribute('position').count;
+      for (let i = 0; i < n; i += 5) {
+        mesh.getVertexPosition(i, v).applyMatrix4(mesh.matrixWorld);
+        low = Math.min(low, v.y);
+      }
+      for (const id of LEGS) {
+        if (!paws[id].stance) {
+          last[id] = null;
+          continue;
+        }
+        const p = toe(m, id);
+        const l = last[id];
+        if (l) slip = Math.max(slip, Math.hypot(p.x - l.x, p.z - l.z));
+        last[id] = p;
+      }
+    }
+    expect(slip, 'landing slip').toBeLessThan(0.0005);
+    expect(low, 'landing vertex under floor').toBeGreaterThan(-0.004);
+    m.dispose();
   });
 });
 
