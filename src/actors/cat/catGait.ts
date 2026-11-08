@@ -500,6 +500,8 @@ export const CAT_HELD = {
   crouch: { sink: 0.113, pitch: 0.08, flex: 0.05, neck: 0.6, faceUp: 0.55, frontAhead: 0.074, frontY: 0.02, frontPaw: -0.22, hindAhead: 0.04, hindY: 0.0245, tellSink: -0.04, tellPitch: 0.24, tellTail: 0.25, tellNeck: 0.5, tellEars: 1, tread: 0.008, wiggleHz: 4.5, wiggleYaw: 0.09, lash: 0.7, lashHz: 3.2, tailPitch: -0.45, lowTail: 0.8 },
 } as const;
 
+/** P6-068: a tail longer than this (m, base to tip) is no bob, even on a shaped path. */
+const LONG_TAIL = 0.15;
 /** P6-073: how a bobtail's carriage spreads down its bones (the kinks are in the first four). */
 export const BOB_TAIL_SHARE: readonly number[] = [0.4, 0.3, 0.2, 0.1];
 
@@ -735,7 +737,9 @@ export function catBodyPlan(G: CatGaitRig, inp: CatBodyInput, plan: CatBodyPlan 
   const sway = Math.sin(inp.life * 1.7 + inp.seed) * 0.12;
   // P6-073: a bobtail bends through its first bones (the kinks), lifts with the mood (up in the air and the pounce) and
   // moves with the body: a sway against the hips and a small lift on each hind step, lagging down the tail.
-  const bobbed = G.rig.tail.joints !== undefined;
+  // P6-068: the market cat's long tail has a shaped path too, but in flight it trails: the bob's lift packed into the first bones hooked it up near vertical.
+  const tailSpan = Math.hypot(G.rig.tail.tip[1] - G.rig.tail.base[1], G.rig.tail.tip[2] - G.rig.tail.base[2]);
+  const bobbed = G.rig.tail.joints !== undefined && !(inp.mode === 'air' && tailSpan > LONG_TAIL);
   const strideK = moving ? w.walk + 0.45 * w.stalk + 0.6 * w.run : 0;
   const stridePhase = moving ? w.walk * inp.phases.walk + w.stalk * inp.phases.stalk + w.run * inp.phases.run : 0;
   const bobLift = bobbed ? (inp.mode === 'air' ? 0.45 : 0) + 0.3 * tell : 0;
@@ -749,7 +753,10 @@ export function catBodyPlan(G: CatGaitRig, inp: CatBodyInput, plan: CatBodyPlan 
       setRot(out, b, yaw, pitch, 0);
       continue;
     }
-    setRot(out, b, (i === 0 ? sway : sway * 0.3) + flick * 0.25, i === 0 ? carriage : 0.04 + flick * 0.12, 0);
+    // P6-068 a long tail in flight trails behind the leap: it gives back the lift the stretched hips and the arc's pitch tip into it, or it whips up near vertical with a kink at its root.
+    const airTail = inp.mode === 'air' ? clamp(carriage * 0.4 - 0.9 * Math.max(0, -flex * hipShare + pitch), -0.9, 0.3) : carriage;
+    const trim = inp.mode === 'air' ? 0.6 : 1;
+    setRot(out, b, (i === 0 ? sway : sway * 0.3) + flick * 0.25 * trim, i === 0 ? airTail : 0.04 + flick * 0.12 * trim, 0);
   }
   if (held > 0) {
     // Sat or curled: the tail laid on the floor round the right side (a slow sway left in it when sitting).

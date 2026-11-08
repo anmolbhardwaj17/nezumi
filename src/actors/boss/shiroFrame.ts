@@ -22,10 +22,19 @@ export const SHIRO_FRAME = {
   tailBack: 0.42,
   tailY: 0.12,
   tailR: 0.13,
-  /** His head's sphere (HUD panels keep off it). */
+  /** His head's sphere (HUD panels keep off it). P6-067: re-measured on the new body and kept: it holds the skull (0.32 up, 0.19 ahead), the ears (0.09 over it) and the muzzle. */
   headY: 0.3,
   headAhead: 0.24,
   headR: 0.14,
+  /** P6-067 the swipe's tell: the raised paw over his right shoulder as drawn (his reared head is inside the body's sphere). */
+  tellPawY: 0.5,
+  tellPawAhead: -0.1,
+  tellPawRight: 0.14,
+  tellPawR: 0.11,
+  /** Where the paw starts, at the shoulder, and how long it takes to go up and to come down in the strike (s): the subjects move as the drawn paw does, so the fit never jumps. */
+  tellPawFrom: [0.1, 0.2, 0.04] as readonly [number, number, number],
+  tellRise: 0.24,
+  tellFall: 0.15,
   /** The ring at its widest (it tightens over the tell). */
   ringR: SHIRO_BOSS.pounce.ring * 1.5,
   /** The arc's sphere, this far ahead of his feet. */
@@ -52,6 +61,8 @@ export interface ShiroFrameIn {
   yaw: number;
   act: string;
   phase: string;
+  /** Seconds into the act (the swipe's tell and strike run on one clock). Absent: the paw is taken as fully up. */
+  actT?: number;
   /** The ring's centre, or null. */
   aim: Vec3Tuple | null;
   /** Tetsu's feet, or null when he is not on the roof. */
@@ -62,19 +73,30 @@ export interface ShiroFrameIn {
   avoid?: { x0: number; x1: number; z0: number; z1: number };
 }
 
+const ease = (t: number): number => {
+  const u = Math.max(0, Math.min(1, t));
+  return u * u * (3 - 2 * u);
+};
 const flat = (a: Vec3Tuple, b: Vec3Tuple): number => Math.hypot(a[0] - b[0], a[2] - b[2]);
 
 export function shiroFrame(haru: Vec3Tuple, s: ShiroFrameIn): BossFrameIn {
   const F = SHIRO_FRAME;
   const sin = Math.sin(s.yaw);
   const cos = Math.cos(s.yaw);
-  const at = (ahead: number, y: number): { x: number; y: number; z: number } => ({ x: s.feet[0] + sin * ahead, y: s.feet[1] + y, z: s.feet[2] + cos * ahead });
+  /** A point `ahead` m before his feet, `right` m to his right, `y` up. */
+  const at = (ahead: number, y: number, right = 0): { x: number; y: number; z: number } => ({ x: s.feet[0] + sin * ahead - cos * right, y: s.feet[1] + y, z: s.feet[2] + cos * ahead + sin * right });
   const body = at(F.bodyAhead, F.bodyY);
+  // P6-067: 0 at rest, 1 with the paw up. It follows the drawn paw, up over the tell's first keys and down in the strike.
+  const T = s.actT ?? F.tellRise;
+  const reared = s.act === 'swipe' && (s.phase === 'tell' || s.phase === 'strike') ? ease(T / F.tellRise) * (1 - ease((T - SHIRO_BOSS.swipe.tell) / F.tellFall)) : 0;
+  const mix = (a: number, b: number): number => a + (b - a) * reared;
   const subjects: BossSubject[] = [
     { id: 'shiro', ...body, r: F.bodyR, w: 3, must: true, hud: true },
     { id: 'shiro_head', ...at(F.headAhead, F.headY), r: F.headR, w: 1, must: true, hud: true },
     { id: 'shiro_tail', ...at(-F.tailBack, F.tailY), r: F.tailR, w: 1, must: true },
   ];
+  // P6-067 the raised paw in the swipe's tell: the boss bar sat on it (one frame in p2 6.5 s on the new body).
+  if (reared > 0) subjects.push({ id: 'shiro_paw', ...at(mix(F.tellPawFrom[0], F.tellPawAhead), mix(F.tellPawFrom[1], F.tellPawY), mix(F.tellPawFrom[2], F.tellPawRight)), r: F.tellPawR, w: 1, hud: true });
   const live = s.phase === 'tell' || s.phase === 'strike';
   if (s.act === 'pounce' && live && s.aim) subjects.push({ id: 'shiro_ring', x: s.aim[0], y: s.aim[1] + 0.02, z: s.aim[2], r: F.ringR, w: 2, must: true });
   if (s.act === 'swipe' && live) subjects.push({ id: 'shiro_arc', ...at(F.arcAhead, 0.04), r: F.arcR, w: 1, must: true });

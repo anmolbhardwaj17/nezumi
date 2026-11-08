@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-08T19:32:19.122Z",
+  "updated": "2026-11-08T19:32:23.523Z",
   "phases": [
     {
       "id": "P0",
@@ -18126,12 +18126,13 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "Added acceptance from the P6-077 verify (3c3b9490): shiro_cam default seed plus seeds 2 to 4 pass (boss bar over the raised swipe paw at p2 6.5 s: add a hud:true raised paw subject in shiroFrame.ts and re-measure the head sphere, headY 0.3 headR 0.14). shiro_seq_slip_hang passes (6.4 mm under the roof at slip t 0.5: re-key the clip). Rerun shiro_fight_p1 to p3 and shiro_replay. The phase gate fails until these pass. P7 task P6-071 overlaps; close it if this covers it."
       ],
-      "created": "2026-11-08T07:24:48.838Z"
+      "created": "2026-11-08T07:24:48.838Z",
+      "started": "2026-11-08T19:32:23.475Z"
     },
     {
       "id": "P6-068",
@@ -18151,10 +18152,11 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-11-08T07:24:48.838Z"
+      "created": "2026-11-08T07:24:48.838Z",
+      "started": "2026-11-08T19:32:23.523Z"
     },
     {
       "id": "P6-069",

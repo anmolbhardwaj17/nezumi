@@ -18,6 +18,21 @@ describe('what the boss camera frames in Shiro fight', () => {
     expect(shiroFrame(haru, base()).subjects.filter((s) => s.hud).map((s) => s.id)).toEqual(['shiro', 'shiro_head']);
   });
 
+  it('the raised paw is framed and kept off the HUD only in the swipe\'s tell', () => {
+    const paw = (o: Partial<ShiroFrameIn>) => shiroFrame(haru, base(o)).subjects.find((s) => s.id === 'shiro_paw');
+    expect(paw({ act: 'swipe', phase: 'strike', actT: 1.2 })).toBeUndefined();
+    expect(paw({ act: 'swipe', phase: 'tell', actT: 0 })).toBeUndefined();
+    // Up with the drawn paw: no jump in the fit at the start of the tell.
+    expect(paw({ act: 'swipe', phase: 'tell', actT: 0.05 })?.y).toBeLessThan(0.3);
+    expect(paw({ act: 'pounce', phase: 'tell', aim: [12, 0, 12] })).toBeUndefined();
+    const p = paw({ act: 'swipe', phase: 'tell', yaw: 0 });
+    expect(p?.hud).toBe(true);
+    expect(p?.must).toBeFalsy(); // the letter's lane and the arc stay the musts of a crowded frame
+    // Yaw 0: his right is -x.
+    expect(p?.x).toBeCloseTo(13 - SHIRO_FRAME.tellPawRight, 5);
+    expect(p?.y).toBeCloseTo(SHIRO_FRAME.tellPawY, 5);
+  });
+
   it('the ring from the tell through the strike, not in recovery', () => {
     const aim: Vec3Tuple = [12, 0, 12];
     expect(ids({ act: 'pounce', phase: 'tell', aim })).toContain('shiro_ring');

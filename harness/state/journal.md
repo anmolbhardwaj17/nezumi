@@ -2198,3 +2198,5 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-09 00:25 [P6-076] start (attempt 1): Cat rework 5b: jumps, ramp leaps and landings that flex the spine like the rat
 - 2026-11-09 01:02 [P6-066] done: Gait and idle flex through the spine and neck, the rat's method: run spine range 45.8 deg, max bone share 0.31, walk yaw sway, turns lead with the head, idle glance. Speeds and strides pinned. Verifier PASS on d1c02ef3: run frames read, 5001 tests, quick ok, named scenarios ok, M23 M30 ok. Idle, sit, stalk and walk frames not read.
 - 2026-11-09 01:02 [P6-076] done: Jumps, ledge leaps and landings coil, stretch and compress through the spine: range 52.7 deg, 7 jump rows enforced, landing zero slip. Verifier PASS on d1c02ef3: leap, land and market leap frames read, coil visible though the prep is brief.
+- 2026-11-09 01:02 [P6-067] start (attempt 1): Cat rework 6: Shiro's boss clips, fight poses and hunter on the new cat
+- 2026-11-09 01:02 [P6-068] start (attempt 1): Cat rework 7: kitten, market cat and sleeping tabby checked on the new cat

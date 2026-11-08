@@ -48,6 +48,25 @@ describe('P5-022 the hired market cat: look and the eating crouch', () => {
     expect(crouchTailLift(catLook('market').rig)).toBeGreaterThan(0.15); // P6-077 round 3: its tail is carried nearer the spine line (-0.28 rad, was -0.6), so the crouch lifts it less
   });
 
+  it('P6-068: on the leap his long tail trails, it never whips up near vertical', () => {
+    const at: [number, number, number] = [0, 0, -2.5];
+    const w = new CatWalker({ id: 'm', look: 'market', at, yaw: 0 }, () => nav, null);
+    w.leap([0, 0, -1.3]);
+    const root = new THREE.Vector3();
+    const tip = new THREE.Vector3();
+    let rise = -Infinity;
+    for (let k = 0; k < 90; k++) {
+      w.step(1 / 60);
+      w.sync(1);
+      w.object.updateMatrixWorld(true);
+      w.model.bonePos('tail0', root);
+      w.model.bonePos('tail7', tip);
+      rise = Math.max(rise, tip.y - root.y);
+    }
+    w.dispose();
+    expect(rise).toBeLessThan(0.08); // 0.15 with the bob branch in the air, 0.02 now
+  });
+
   it('eating: head down over the scrap, chin, paws and tail on the floor, never under it; the strap clear of it', () => {
     const at: [number, number, number] = [0, 0, -2.5];
     const w = new CatWalker({ id: 'm', look: 'market', at, yaw: 0 }, () => nav, null);

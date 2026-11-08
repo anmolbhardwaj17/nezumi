@@ -477,7 +477,7 @@ export class BossHost {
     if (!s || !(this.shiroBrain?.active || this.shiroFramed)) return null;
     const m = s.moveNow;
     const arena = this.env.shiroArena?.() ?? null;
-    return shiroFrame(haru, { feet: s.feet, yaw: s.heading, act: m.act, phase: m.phase, aim: m.aim, tetsu: this.tetsuNow(arena), letter: arena?.letterFrame() ?? null, ...(arena ? { avoid: arena.camAvoid } : {}) });
+    return shiroFrame(haru, { feet: s.feet, yaw: s.heading, act: m.act, phase: m.phase, actT: m.t, aim: m.aim, tetsu: this.tetsuNow(arena), letter: arena?.letterFrame() ?? null, ...(arena ? { avoid: arena.camAvoid } : {}) });
   }
 
   /** P6-033: Tetsu's feet while he stands on the roof in phases 1 and 2: the fight's own body (`tetsuAt`), else his corner. */

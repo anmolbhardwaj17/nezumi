@@ -88,6 +88,8 @@ const smooth = (t: number): number => {
 };
 /** A move starts by easing from the pose it left: this long (s), a slam at once. */
 const BLEND = 0.14;
+/** P6-067 the fling off the lip as the claws let go into the tail hang: how high (m) and for how long (s). Part of the pose, not the fight. */
+const SHIRO_HANG_FLING = { height: 0.1, time: 0.3 };
 
 /**
  * P6-028 Shiro as a boss (GAME.md "Chapter 5 systems", Boss: Shiro; art call 4): a moving cat (`CatWalker`) in the wet coat, its clips
@@ -195,8 +197,8 @@ export class ShiroBossActor {
   }
 
   /** The move under way (the boss camera, the brain). */
-  get moveNow(): { act: ShiroAct; phase: ShiroPhase; aim: Vec3Tuple | null } {
-    return { act: this.act, phase: this.phase, aim: this.aim ? [...this.aim] : null };
+  get moveNow(): { act: ShiroAct; phase: ShiroPhase; aim: Vec3Tuple | null; t: number } {
+    return { act: this.act, phase: this.phase, aim: this.aim ? [...this.aim] : null, t: this.actT };
   }
 
   /** Down from a slam: 2.5 s, open to Haru. */
@@ -622,8 +624,22 @@ export class ShiroBossActor {
       this.blendT = Math.min(1, this.blendT + (this.blendFor > 0 ? dt / this.blendFor : 1));
       if (this.blendT < 1) lerpPlan(plan, this.fromPlan, plan, smooth(this.blendT));
     }
+    if (this.act === 'hang_tail' && this.actT < SHIRO_HANG_FLING.time) {
+      // P6-067: the claws let go and he flings up off the lip as he twists: the paws and the head clear the lip (keyart_m49_save_shiro).
+      const f = SHIRO_HANG_FLING.height * Math.sin((Math.PI * this.actT) / SHIRO_HANG_FLING.time);
+      plan.pose.rootPos[1] += f;
+      plan.legs.LF.ty += f;
+      plan.legs.RF.ty += f;
+      plan.legs.LH.ty += f;
+      plan.legs.RH.ty += f;
+    }
     // His bob sits lower than a kitten's tail: up off the roof in the sit.
-    if (this.act === 'sit') plan.pose.rot[catBoneIndex('tail0') * 3 + 1] = (plan.pose.rot[catBoneIndex('tail0') * 3 + 1] as number) + 0.3;
+    if (this.act === 'sit') {
+      plan.pose.rot[catBoneIndex('tail0') * 3 + 1] = (plan.pose.rot[catBoneIndex('tail0') * 3 + 1] as number) + 0.3;
+      // P6-067: the seated hind paw's pad dips under the roof at the sit's own heel angle.
+      plan.legs.LH.ty += 0.007;
+      plan.legs.RH.ty += 0.007;
+    }
     copyPlan(this.lastPlan, plan);
     this.hasLast = true;
   }
@@ -1114,16 +1130,17 @@ export class ShiroBossActor {
     const P = mesh.geometry.getAttribute('position');
     const v = new THREE.Vector3();
     let low = Infinity;
+    let lowAt: Vec3Tuple = [0, 0, 0];
     const b = box ?? [-1e6, -1e6, 1e6, 1e6];
     for (let i = 0; i < P.count; i++) {
       mesh.getVertexPosition(i, v);
       v.applyMatrix4(mesh.matrixWorld);
-      if (v.x >= b[0] && v.x <= b[2] && v.z >= b[1] && v.z <= b[3] && v.y < low) low = v.y;
+      if (v.x >= b[0] && v.x <= b[2] && v.z >= b[1] && v.z <= b[3] && v.y < low) { low = v.y; lowAt = r3(v.toArray()); }
     }
     const toes: Record<string, number[]> = {};
     for (const leg of ['LF', 'RF', 'LH', 'RH'] as const) toes[leg] = r3(w.toeWorld(leg).toArray());
     const tail = this.tailTip();
-    return { low: Number((low - floor).toFixed(4)), toes, tail: r3(tail.toArray()), head: r3(w.model.bonePos('head').toArray()) };
+    return { low: Number((low - floor).toFixed(4)), lowAt, toes, tail: r3(tail.toArray()), head: r3(w.model.bonePos('head').toArray()) };
   }
 
   dispose(): void {
