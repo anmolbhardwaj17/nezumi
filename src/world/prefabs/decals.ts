@@ -21,6 +21,8 @@ export interface DecalPlacement {
   tint?: number;
   /** 0..1, fades the whole decal. Placements with their own tint or opacity batch separately. */
   opacity?: number;
+  /** P6-048: multiplies the art's colour above 1 (dark mud prints lifted to read on a dark wet floor); batches separately. */
+  brightness?: number;
 }
 
 /**
@@ -97,7 +99,7 @@ export class DecalBatch {
     let geo: THREE.PlaneGeometry | null = null;
     const byKey = new Map<string, DecalPlacement[]>();
     for (const p of this.items) {
-      const look = p.tint === undefined && p.opacity === undefined ? '' : `${p.tint ?? ''}/${p.opacity ?? ''}`;
+      const look = p.tint === undefined && p.opacity === undefined && p.brightness === undefined ? '' : `${p.tint ?? ''}/${p.opacity ?? ''}/${p.brightness ?? ''}`;
       const k = `${p.id}|${look}|${Math.floor((p.pos[0] - this.origin[0]) / this.cell)},${Math.floor((p.pos[2] - this.origin[1]) / this.cell)}`;
       const list = byKey.get(k) ?? [];
       list.push(p);
@@ -120,6 +122,7 @@ export class DecalBatch {
         const wet = decalFor(id)?.wet === true;
         if (first.tint !== undefined && !wet) mat.color.setHex(first.tint);
         if (first.opacity !== undefined) mat.opacity = wet ? WET_DECAL_COVER * first.opacity : first.opacity;
+        if (first.brightness !== undefined && !wet) mat.color.multiplyScalar(first.brightness);
         texMats.set(matKey, mat);
         mats.push(mat);
         ids.push(id);

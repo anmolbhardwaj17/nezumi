@@ -91,6 +91,8 @@ html[data-sub-size='large'] { --sub-size: 27px; }
   to { transform: scale(1.075) translate3d(-0.9%, -0.5%, 0); }
 }
 .keyart-shade { position: absolute; inset: 0; }
+/* P6-048: a mirrored painting (KEYART_FRAMES mirror): the placed image flipped about the view's middle. */
+.keyart-flip { position: absolute; inset: 0; transform: scaleX(-1); }
 /* Title: the left side is the quiet part of the painting; deepen it for the menu panel, keep the rat side clear. */
 .keyart-view.layout-title .keyart-shade {
   background:

@@ -4,6 +4,8 @@ import missionsJson from '../../../harness/data/missions.json';
 import type { CutsceneDef } from '../../narrative/cutscene';
 import { triggersOf } from '../../narrative/dialogueData';
 import { M41_MISSION } from '../defs/M41';
+import caughtJson from '../../data/cutscenes/M41_caught.json';
+import manifest from '../../../public/assets/manifest.json';
 import { EventBus, type GameEvents, type Vec3Tuple } from '../../core/events';
 import { ESCORT_BARKS } from '../../actors/ai/follower';
 import type { EscortInfo, EscortSpec } from '../../actors/ai/escort';
@@ -229,5 +231,23 @@ describe('P6-012 M41 Sirens', () => {
       expect(r.played.filter((id) => id.startsWith(KOBU_BARK_ID))).toEqual([]);
       r.script.dispose();
     });
+  });
+});
+
+describe('M41 delivered art (P6-048)', () => {
+  it('the east exit step marks the exit with icon_exit_marker_east (delivered)', () => {
+    const exit = M41_MISSION.objectives.find((o) => o.id === M41.exit);
+    expect(exit?.markerIcon).toBe('icon_exit_marker_east');
+    expect(JSON.stringify(manifest)).toContain('icon_exit_marker_east');
+  });
+
+  it('M41_caught shows keyart_m41_tetsu_caught as a still between the cage shot (index 3) and the van', () => {
+    const ids = caughtJson.shots.map((s) => s.id);
+    expect(ids[3]).toBe('M41_caught_s4');
+    const still = caughtJson.shots[4] as { id: string; place?: { image?: string }; lines?: string[] };
+    expect(still.id).toBe('M41_caught_still');
+    expect(still.place?.image).toBe('keyart_m41_tetsu_caught');
+    expect(still.lines ?? []).toEqual([]);
+    expect(ids[5]).toBe('M41_caught_s5');
   });
 });

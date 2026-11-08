@@ -12,6 +12,12 @@ export interface KeyartFrame {
   focus: [number, number];
   /** [x0, y0, x1, y1]: the subject that must never be cropped (heads, tails, the rat). */
   safe?: [number, number, number, number];
+  /**
+   * P6-048: shown mirrored left to right (the whole placed image, about the view's middle), for a painting whose rat is on
+   * the left where the cards' caption sits. Paintings carry no text (style B), so a mirror is safe. Focus and safe box stay
+   * in the painting's own coordinates.
+   */
+  mirror?: boolean;
 }
 
 /** Framing for each key art id. Ids missing here keep the plain cover at the caller's focus (the title has its own rules). */
@@ -30,6 +36,13 @@ export const KEYART_FRAMES: Readonly<Record<string, KeyartFrame>> = {
   keyart_m19_festival: { focus: [0.68, 0.6], safe: [0.5, 0.42, 0.86, 0.82] },
   // Gonzo in the pipe, the rat bottom left.
   keyart_m20_gonzo_rises: { focus: [0.45, 0.45], safe: [0.0, 0.12, 0.92, 0.8] },
+  // P6-048 (M41's loading card): Haru with the oath scroll under the overturned bin bottom left, the two exterminators and
+  // their torches in the gas top right.
+  // Mirrored: Haru and the scroll then sit on the right, clear of the loading caption at the bottom left.
+  keyart_m41_raid: { focus: [0.42, 0.5], safe: [0.1, 0.06, 0.9, 0.8], mirror: true },
+  // P6-048 (the still in M41_caught): Tetsu in the cage held up by a glove at the left, Haru hiding by the bicycle wheel at
+  // the right, the men's torches far down the arcade.
+  keyart_m41_tetsu_caught: { focus: [0.5, 0.5], safe: [0.12, 0.08, 0.93, 0.88] },
 };
 
 export interface KeyartFit {

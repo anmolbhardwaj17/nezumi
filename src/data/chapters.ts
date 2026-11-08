@@ -58,6 +58,21 @@ export function chapterOf(missionId: string | null | undefined): Chapter | null 
 }
 
 /**
+ * P6-048: a mission's own key art for its loading card (the mission start card and its loads between regions), in place of
+ * the chapter's. Framed by `KEYART_FRAMES` (src/ui/keyartFit.ts) like every card.
+ */
+export const MISSION_KEYART: Readonly<Record<string, string>> = {
+  M41: 'keyart_m41_raid',
+};
+
+/** The chapter as a mission's loading card shows it: its chapter, with the mission's own key art (`MISSION_KEYART`) if any. */
+export function missionCardChapter(missionId: string | null | undefined): Chapter | null {
+  const c = chapterOf(missionId);
+  const art = missionId ? MISSION_KEYART[missionId] : undefined;
+  return c && art ? { ...c, keyart: art } : c;
+}
+
+/**
  * P3-001: the chapter number of a mission: its own `chapter` in missions.json, else the chapter whose mission range
  * holds it, else null (TEST, LAB and other non story ids).
  */

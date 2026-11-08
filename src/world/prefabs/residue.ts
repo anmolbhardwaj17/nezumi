@@ -27,8 +27,12 @@ export interface ResidueSpot {
 }
 
 export const RESIDUE_TINT = 0xbdb986;
-/** The wall film is darker: candle light close to the soot dark brick made a pale band read as a glow. */
-const RESIDUE_WALL_TINT = 0x8a8660;
+/**
+ * The wall film: always the procedural drip spray (P6-049: the floor art on a wall read as a hard mustard sticker), a pale
+ * desaturated grey beige at low opacity, so it is a soft stain on the brick, never a solid yellow patch or a glowing band.
+ */
+export const RESIDUE_WALL_TINT = 0xb2ae9c;
+export const RESIDUE_WALL_OPACITY = 0.35;
 
 /**
  * The procedural residue stain (alpha only, the tint is the material's): `wall` is a spray that runs down in drips, the
@@ -124,33 +128,34 @@ function stainQuad(s: ResidueSpot): THREE.BufferGeometry {
 
 /**
  * P6-014: gas residue stains for any floor (the den after the raid, a gas chamber): the procedural soft stains (a floor mesh
- * and a wall mesh, only those with spots) until `decal_gas_residue_floor` is delivered, then the art in a decal batch. `y`
- * lifts the whole set (a floor that is not at 0). `origin` is the decal batch's corner (x, z). `tint` and `opacity` override the
- * floor film's (a dark steel floor wants a duller, fainter film than the den's boards).
+ * and a wall mesh, only those with spots) until `decal_gas_residue_floor` is delivered, then the art in a decal batch on the
+ * floor. Wall spots always keep the procedural drip spray (P6-049: the floor art stood on a wall as a flat sticker). `y`
+ * lifts the whole set (a floor that is not at 0). `origin` is the decal batch's corner (x, z). `tint` and `opacity` override
+ * the floor film's (a dark steel floor wants a duller, fainter film than the den's boards).
  */
 export function buildResidueStains(spots: readonly ResidueSpot[], o: { name: string; origin: [number, number]; y?: number; tint?: number; opacity?: number }): { object: THREE.Object3D; dispose(): void } {
   const group = new THREE.Group();
   group.name = o.name;
   group.position.y = o.y ?? 0;
   const own: Array<{ dispose(): void }> = [];
-  if (assets.hasFile('decal_gas_residue_floor')) {
+  const art = assets.hasFile('decal_gas_residue_floor');
+  const floorArt = art ? spots.filter((s) => !s.wall) : [];
+  if (floorArt.length > 0) {
     const batch = new DecalBatch(20, o.origin);
-    const art = 1;
-    const list: DecalPlacement[] = spots.map((s) => ({ id: 'decal_gas_residue_floor', pos: [s.x, s.wall ? s.size / 2 : 0, s.z], yaw: s.yaw, scale: (s.size / art) * (s.stretch ?? 1), orient: s.wall ? 'wall' : 'ground', tint: o.tint ?? RESIDUE_TINT, opacity: o.opacity ?? 0.7 }));
+    const list: DecalPlacement[] = floorArt.map((s) => ({ id: 'decal_gas_residue_floor', pos: [s.x, 0, s.z], yaw: s.yaw, scale: s.size * (s.stretch ?? 1), orient: 'ground', tint: o.tint ?? RESIDUE_TINT, opacity: o.opacity ?? 0.7 }));
     batch.addAll(list);
     const built = batch.build();
     group.add(built.group);
     own.push(built);
-    return { object: group, dispose: () => own.forEach((d) => d.dispose()) };
   }
   for (const wall of [false, true]) {
-    const set = spots.filter((s) => (s.wall === true) === wall);
+    const set = spots.filter((s) => (s.wall === true) === wall && (wall || !art));
     if (set.length === 0) continue;
     const geos = set.map(stainQuad);
     const geo = mergeGeometries(geos, false)!;
     for (const g of geos) g.dispose();
     const map = residueTexture(wall);
-    const mat = new THREE.MeshStandardMaterial({ map, color: wall ? RESIDUE_WALL_TINT : (o.tint ?? RESIDUE_TINT), transparent: true, opacity: wall ? 0.5 : (o.opacity ?? 0.6), roughness: 0.7, metalness: 0, depthWrite: false });
+    const mat = new THREE.MeshStandardMaterial({ map, color: wall ? RESIDUE_WALL_TINT : (o.tint ?? RESIDUE_TINT), transparent: true, opacity: wall ? RESIDUE_WALL_OPACITY : (o.opacity ?? 0.6), roughness: 0.7, metalness: 0, depthWrite: false });
     mat.polygonOffset = true;
     mat.polygonOffsetFactor = -2;
     mat.polygonOffsetUnits = -2;
@@ -163,4 +168,3 @@ export function buildResidueStains(spots: readonly ResidueSpot[], o: { name: str
   }
   return { object: group, dispose: () => own.forEach((d) => d.dispose()) };
 }
-

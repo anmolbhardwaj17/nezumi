@@ -80,6 +80,7 @@ export const M41_SOLUTION: Solution = {
         { name: 'm41_cut_s2_runs', shot: 'M41_caught_s2', after: 3.0 },
         { name: 'm41_cut_s3_torches', shot: 'M41_caught_s3', after: 1.6 },
         { name: 'm41_cut_s4_cage', shot: 'M41_caught_s4', after: 1.8 },
+        { name: 'm41_cut_still', shot: 'M41_caught_still', after: 1.6 },
         { name: 'm41_cut_s5_van', shot: 'M41_caught_s5', after: 1.8 },
         { name: 'm41_cut_s6_rain', shot: 'M41_caught_s6', after: 2.5 },
       ],

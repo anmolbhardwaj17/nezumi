@@ -35,20 +35,23 @@ export function createKeyartView(opts: KeyartViewOptions): HTMLElement {
   if (opts.focus) root.style.setProperty('--keyart-pos', opts.focus);
   const frame = opts.id ? KEYART_FRAMES[opts.id] : undefined;
   if (opts.url) {
+    // P6-048: a mirrored frame puts the images in a flip layer (the placed image mirrored about the view's middle).
+    const host: HTMLElement = frame?.mirror ? el('div', 'keyart-flip') : root;
+    if (host !== root) root.append(host);
     if (frame) {
       // Behind the framed image: the same painting, cover, blurred and dimmed, seen only in the bars when it has to shrink.
       const fill = el('img', 'keyart-fill');
       fill.alt = '';
       fill.draggable = false;
       fill.src = opts.url;
-      root.append(fill);
+      host.append(fill);
     }
     const img = el('img', 'keyart-img');
     img.alt = '';
     img.decoding = 'async';
     img.draggable = false;
     img.src = opts.url;
-    root.append(img);
+    host.append(img);
     if (frame) frameImage(root, img, frame);
   } else root.classList.add('no-art');
   root.append(el('div', 'keyart-shade'), el('div', 'keyart-grain'));

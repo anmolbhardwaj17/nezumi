@@ -410,6 +410,8 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
   const marker = el('div', 'hud-marker');
   marker.hidden = true;
   const markerImg = iconImg(src.imageUrl('icon_objective'), 36, '');
+  /** P6-048: the marker icon shown (a step may name its own, `MissionFacts.objective.markerIcon`: M41's east exit). */
+  let markerIcon = 'icon_objective';
   const markerArrow = el('span', 'hud-marker-arrow');
   const markerDist = el('span', 'hud-marker-dist');
   if (markerImg) marker.append(markerImg);
@@ -1488,6 +1490,15 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     marker.hidden = !markerOn;
     if (!markerOn) markerFaded = false;
     markerSlid = false;
+    if (markerOn && markerImg) {
+      const want = (!demo && facts?.objective?.markerIcon) || 'icon_objective';
+      if (want !== markerIcon) {
+        const url = src.imageUrl(want);
+        markerIcon = url ? want : 'icon_objective';
+        const use = url ?? src.imageUrl('icon_objective');
+        if (use) markerImg.src = use;
+      }
+    }
     if (markerOn && tgt) {
       const above = projectToScreen(camera, [tgt[0], tgt[1] + 0.12, tgt[2]], w, h);
       const m = clampToEdge(above, w, h, 44);
@@ -1726,6 +1737,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
         optional: optRow.hidden ? null : { text: optText.textContent, state: optRow.dataset['state'] ?? null },
         goal: goalShown,
         marker: !marker.hidden,
+        markerIcon,
         markerFaded,
         markerSlid,
         toast: toast.hidden ? null : (toastShown?.text ?? null),

@@ -72,7 +72,7 @@ import { lightMotionSync } from './render/lightMotion';
 import { createGradeHook } from './render/gradePass';
 import { END_CARD_LIFT } from './render/grade';
 import { buildTestScene, type TestScene } from './world/testScene';
-import { chapterCardKey, chapterCompletedBy, chapterInfo, chapterOf, denNextChapterCard, missionChapterNumber, startCardDue as chapterStartCardDue } from './data/chapters';
+import { chapterCardKey, chapterCompletedBy, chapterInfo, chapterOf, denNextChapterCard, missionCardChapter, missionChapterNumber, startCardDue as chapterStartCardDue } from './data/chapters';
 import { BUTTON_ACTIONS } from './core/input/actions';
 import { defaultBindings } from './core/input/bindings';
 import type { RebindableAction } from './core/input/labels';
@@ -146,7 +146,7 @@ async function boot(): Promise<void> {
     tips,
     reducedMotion: prefersReducedMotion,
     // A walk between regions names the region it goes to; the chapter is the running mission's.
-    travelInfo: (region) => ({ title: REGION_DEFS[region]?.name ?? region, chapter: chapterOf(missions.facts().id) }),
+    travelInfo: (region) => ({ title: REGION_DEFS[region]?.name ?? region, chapter: missionCardChapter(missions.facts().id) }),
     // P4-070: a stage over 20 s or a failed load: the stuck panel with Retry (a stale page reloads by itself once).
     onTrouble: (t) => onLoadTrouble(t),
     watchPaused: () => chapterCards.visible,
@@ -359,7 +359,7 @@ async function boot(): Promise<void> {
         const imageUrl = (pid: string): string | null => assets.getImageUrl(pid);
         setPortraitVariants(def?.portraits ?? null);
         const portraits = mission && def ? preloadMissionPortraits({ mission, archetypes: missionArchetypes(def), cache: portraitCache, imageUrl }) : null;
-        await loading.run({ kind: 'mission', region: id, title: f.title ?? REGION_DEFS[id]?.name ?? id, chapter: chapterOf(f.id), ...(o?.quiet ? { quiet: true } : {}) }, async (progress) => {
+        await loading.run({ kind: 'mission', region: id, title: f.title ?? REGION_DEFS[id]?.name ?? id, chapter: missionCardChapter(f.id), ...(o?.quiet ? { quiet: true } : {}) }, async (progress) => {
           await regions.load(id, variant, { ...(spawn ? { spawn } : {}), ...(o?.face ? { face: o.face } : {}), onProgress: progress });
           if (!portraits || !mission) return;
           const pre = await portraits;
@@ -960,7 +960,7 @@ async function boot(): Promise<void> {
   /** What the loading screen says for a mission (its start region decides whether the screen is needed). */
   const missionCover = (id: string, region?: string): { region: string; title: string; chapter: ReturnType<typeof chapterOf> } => {
     const def = getMissionDef(id);
-    return { region: region ?? def?.start.region ?? regions.regionId ?? '', title: missionDesign(id)?.title ?? def?.title ?? id, chapter: chapterOf(id) };
+    return { region: region ?? def?.start.region ?? regions.regionId ?? '', title: missionDesign(id)?.title ?? def?.title ?? id, chapter: missionCardChapter(id) };
   };
   /**
    * The chapter card (P2-111) when a chapter's first mission starts for the first time on this save (New Game: Chapter 1
@@ -1154,7 +1154,7 @@ async function boot(): Promise<void> {
     else console.warn(line);
     // A page older than the build on the server cannot load the files it asks for: one reload fixes it (at most once a minute).
     if (t.kind === 'error' && t.chunk && takeAutoReload(session, Date.now())) return recoverLoad(t, 'auto');
-    if (!loadingView.visible) loadingView.show({ title: t.title, chapter: chapterOf(missions.facts().id), tip: null }, 0);
+    if (!loadingView.visible) loadingView.show({ title: t.title, chapter: missionCardChapter(missions.facts().id), tip: null }, 0);
     loadingView.showTrouble({ kind: t.kind, title: t.title, stage: stageLabel(t.stage), seconds: Math.round(t.stageMs / 1000) }, () => recoverLoad(t, 'retry'));
   }
   input.onPress('ui_confirm', () => void loadingView.confirmTrouble());
