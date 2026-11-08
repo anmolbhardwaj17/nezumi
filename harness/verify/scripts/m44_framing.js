@@ -65,6 +65,8 @@ const hugs = [];
 const stills = { steps: [], scene: [] };
 let climbSamples = 0;
 const t0 = S.clock().t;
+let lastT = null;
+let subSince = null;
 for (let i = 0; i < 400000 && !done; i++) {
   await S.frames(1);
   const st = D.state();
@@ -74,6 +76,12 @@ for (let i = 0; i < 400000 && !done; i++) {
   const cut = ui.cutscene;
   const playing = !!(cut && cut.playing);
   const t = S.clock().t - t0;
+  // P6-072: what a bad sample's frame was (sim per frame, how long the subtitle box has been up), quoted in its row.
+  const frameDt = lastT === null ? 0 : t - lastT;
+  lastT = t;
+  if (subRect()) {
+    if (subSince === null) subSince = t;
+  } else subSince = null;
   const climb = st.player.mode === 'climb';
   if (t < nextAt && !climb) continue;
   if (climb) climbSamples++;
@@ -103,7 +111,9 @@ for (let i = 0; i < 400000 && !done; i++) {
   const missed = !whole.every((b) => inLens(b, H)) && !(playing && (cut.shotT ?? 1) < 0.1);
   // A lens against the rat, or a part of him out of it (P6-054: every such sample fails, a lone one too).
   if (missed || near < HUG) {
-    const row = `${tag} ${near} m ${st.player.mode} at ${p.map((n) => n.toFixed(2))}${missed ? ' out of the lens' : ''}`;
+    const ci = D.region('cameraInfo') || {};
+    const why = `[frame ${frameDt.toFixed(3)} s, subtitle ${subSince === null ? 'off' : `up ${(t - subSince).toFixed(2)} s`}, cam pitch ${Number(ci.pitch ?? 0).toFixed(2)} yaw ${Number(ci.yaw ?? 0).toFixed(2)} arm ${Number(ci.length ?? 0).toFixed(2)}]`;
+    const row = `${tag} ${near} m ${st.player.mode} at ${p.map((n) => n.toFixed(2))}${missed ? ` out of the lens (${whole.map((b) => (b.on ? (b.y / H).toFixed(2) : 'off')).join(' ')})` : ''} ${why}`;
     hugs.push(row);
     problems.push(`${row}`);
   }
