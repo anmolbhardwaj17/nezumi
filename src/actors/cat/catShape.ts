@@ -3,7 +3,7 @@ import { ellipsoid, polygonize, roundCone, smax, smin, type Sdf, type V3 } from 
 import { CAT_BONE_NAMES, CAT_NECK, CAT_SPINE, CAT_TAIL_BONES, catBoneIndex, LOAF_RIG, rigBone, standDrop, type CatRigDef, type CatV3 } from './catRig';
 import { BoneTree, relaxStretch, smoothSkin, uniqueEdges, type Bend } from '../rat/skinning';
 import { catLook, type CatHeadShape, type CatLook, type CatLookDef } from './catLook';
-import { addCatFur, FUR_LOCK } from './catFur';
+import { addCatFur } from './catFur';
 
 /**
  * The alley cat's body (P2-023): the same signed distance field approach as the rat (`rat/sdf.ts`). A smooth union of
@@ -799,6 +799,13 @@ function addBody(piece: Piece, primsAll: Prim[], L: CatLookDef = catLook('tabby'
       col = mix3(col, C.belly, throat * 0.7);
       mask *= 1 - throat * 0.8;
     }
+    // P6-077: a striped standing cat wears a plain cream bib down the front of the neck and chest (portrait_market_cat): no stripe, no patches.
+    if (L.stripes && rig.kind === 'stand' && near.group === 'torso') {
+      const wz = rigBone(rig, 'spine4').head[2];
+      const bib = smooth(wz, wz + 0.04, z) * smooth(-0.05, 0.35, mesh.normals[v * 3 + 2] as number);
+      col = mix3(col, C.belly, bib);
+      mask *= 1 - bib;
+    }
     piece.col.push(...col);
     const gd = [Infinity, Infinity, Infinity, Infinity];
     for (const p of prims) {
@@ -1383,8 +1390,8 @@ export function catShape(look: CatLook = 'tabby'): CatShape {
     const bodyCount = bodyVerts.length / 3;
     const joints: V3[] = [];
     for (let i = 0; i <= CAT_TAIL_BONES; i++) joints.push(rigTailJoint(L.rig, i) as V3);
-    const maxLocks = Math.floor((CAT_TRIANGLE_BUDGET_STAND - 200 - fur.idx.length / 3) / FUR_LOCK.tris);
-    addCatFur(locks, fur, L, { eyes: [eyes.L, eyes.R], collar: collarBand(L), tail: joints, count: bodyCount, maxLocks });
+    const maxTris = CAT_TRIANGLE_BUDGET_STAND - 200 - fur.idx.length / 3;
+    addCatFur(locks, fur, L, { eyes: [eyes.L, eyes.R], collar: collarBand(L), tail: joints, count: bodyCount, maxTris });
     const eyeIdx = fur.idx.splice(furIndexCount);
     for (const i of locks.idx) fur.idx.push(lockStart + i);
     lockIndexCount = locks.idx.length;

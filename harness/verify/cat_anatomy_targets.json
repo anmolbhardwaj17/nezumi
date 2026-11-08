@@ -374,7 +374,7 @@
    "id": "eye_aspect",
    "section": "Cat anatomy",
    "line": "Eyes",
-   "target": "almond openings: width over height 1.4 to 2.0 (Shiro, the market cat), the kitten 1.1 to 1.35 (round)",
+   "target": "almond openings: width over height 1.4 to 2.0 (the market cat), Shiro 1.4 to 2.5 (narrow calm almonds, portrait_shiro, P6-077), the kitten 1.1 to 1.35 (round)",
    "measure": "eye_aspect",
    "unit": "x",
    "range": [
@@ -388,6 +388,10 @@
     "tabby"
    ],
    "ranges": {
+    "shiro": [
+     1.4,
+     2.5
+    ],
     "kit_shiro": [
      1.1,
      1.35

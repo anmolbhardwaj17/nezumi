@@ -2581,3 +2581,7 @@ Why this over shells or fins: shells multiply the body's triangles and give fuzz
 ## 2026-11-08 Kitten floor test: hair has its own limit
 - Decision: the body limit stays 2 mm under the floor. Hair locks get a separate limit of 5 mm.
 - Why: P6-077 hair locks clip 3.3 mm in the curl pose. Hair is soft and a tip touching the floor is invisible; the body test keeps its full strength.
+
+## 2026-11-08 Shiro's eye aspect range widened
+- Decision: the `eye_aspect` target for Shiro is 1.4 to 2.5. The market cat stays 1.4 to 2.0, the kitten 1.1 to 1.35.
+- Why: portrait_shiro draws narrow calm almonds under a heavy lid, wider than the old range allowed (P6-077).

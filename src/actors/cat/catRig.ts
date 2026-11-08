@@ -214,7 +214,7 @@ export const SHIRO_FACE: CatFaceRig = {
   earAt: [0.031, 0.044, 0.02],
   ear: { scale: 1.16, tilt: 0.28, yaw: 0.16, lean: -0.04, thick: 1.5 },
   eyeAt: [0.0255, 0.009, 0.0645],
-  eye: { out: 0.3, up: 0.04, slant: 0, r: [1.08, 0.92, 0.3] },
+  eye: { out: 0.3, up: 0.04, slant: 0, r: [0.94, 0.64, 0.3] },
 };
 /** The kitten's huge ears and big round eyes (portrait_kit_shiro). */
 export const KITTEN_FACE: CatFaceRig = {
@@ -230,28 +230,28 @@ export const MARKET_FACE: CatFaceRig = {
   earAt: [0.033, 0.04, 0.018],
   ear: { scale: 1.1, tilt: 0.44, yaw: 0.26, lean: -0.06, thick: 1.6 },
   eyeAt: [0.0245, 0.009, 0.066],
-  eye: { out: 0.28, up: 0.03, slant: 0, r: [1.14, 1.04, 0.3] },
+  eye: { out: 0.28, up: 0.03, slant: 0, r: [1.1, 0.78, 0.3] },
 };
 
 /**
  * P6-073: Shiro's bobtail (keyart_m23_shiro_fox, keyart_m49_shiro_leaves): out of the croup, a short root carried a little
- * up, two kinks and a hooked tip. Control points from the tail's base as (x left, up, back) in m.
+ * up, short and centred (P6-077: a soft bob just above the rump, under the shoulder line from behind). Control points from the tail's base as (x left, up, back) in m.
  */
 export const SHIRO_TAIL_PATH: readonly CatV3[] = [
   [0, 0, 0],
-  [0.013, 0.016, 0.034],
-  [0.007, 0.04, 0.058],
-  [0.032, 0.056, 0.07],
+  [0.004, 0.009, 0.024],
+  [-0.002, 0.014, 0.04],
+  [0.002, 0.021, 0.05],
 ];
 /** P6-073: the kitten's small version of it. */
 export const KITTEN_TAIL_PATH: readonly CatV3[] = [
   [0, 0, 0],
-  [0.011, 0.013, 0.031],
-  [0.006, 0.034, 0.053],
-  [0.027, 0.048, 0.064],
+  [0.003, 0.008, 0.021],
+  [-0.002, 0.012, 0.034],
+  [0.002, 0.018, 0.043],
 ];
 
-export const SHIRO_RIG: StandRigParams = { leg: 0.9, body: 1.04, head: 1.22, tailLength: 0.085, tailLift: 0.55, bulk: 1.05, tailThick: 1.15, legThick: 1.22, face: SHIRO_FACE, neck: { skull: [0.002, 0.012], thick: 1.12 }, tailPath: SHIRO_TAIL_PATH };
+export const SHIRO_RIG: StandRigParams = { leg: 0.9, body: 1.04, head: 1.22, tailLength: 0.085, tailLift: 0.55, bulk: 1.05, tailThick: 1.15, legThick: 1.22, face: SHIRO_FACE, neck: { skull: [0.002, 0.012], thick: 1.15 }, tailPath: SHIRO_TAIL_PATH };
 export const KITTEN_RIG: StandRigParams = { leg: 0.74, body: 0.8, head: 1.5, tailLength: 0.07, tailLift: 0.75, face: KITTEN_FACE, depth: 0.9, neck: { skull: [0.004, 0.024], thick: 0.86 }, tailPath: KITTEN_TAIL_PATH };
 /** P4-054: the market cat, a heavy orange tom with a full tail carried low. */
 export const MARKET_RIG: StandRigParams = { leg: 0.86, body: 1.06, head: 1.26, tailLength: 0.24, tailLift: -0.6, bulk: 1.24, tailThick: 0.68, tailTaper: 0.62, legThick: 1.18, face: MARKET_FACE, neck: { skull: [0, 0.014], thick: 1.08 } };

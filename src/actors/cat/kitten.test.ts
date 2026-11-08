@@ -6,6 +6,7 @@ import { catBodyPlan, catBodyPose, CatGaitClock, emptyPaws, gaitRig, LEGS } from
 import { CatModel } from './catModel';
 import { emptyCatPose } from './catPoses';
 import { rigBone } from './catRig';
+import { catShape } from './catShape';
 import { CatWalker } from './catWalker';
 import { bellRadius, hopY, KITTEN, KittenBrain, type KittenEvent, type KittenOut } from './kitten';
 
@@ -325,7 +326,7 @@ describe("young Shiro's body (P4-011): short strides, the sit and the curl on th
     m.dispose();
   });
 
-  it('sat and curled up asleep, no vertex goes more than 2 mm under the floor; asleep its eyes are shut', () => {
+  it('sat and curled up asleep, no body vertex goes more than 2 mm under the floor (hair locks 5 mm); asleep its eyes are shut', () => {
     for (const hold of ['sit', 'curl'] as const) {
       const w = new CatWalker({ id: 'k', look: 'kit_shiro', at: [0, 0, 0], yaw: 0 }, () => null, null);
       for (let k = 0; k < 90; k++) w.drive([0, 0, 0], 0, 1 / 60, { hold });
@@ -335,16 +336,21 @@ describe("young Shiro's body (P4-011): short strides, the sit and the curl on th
       mesh.skeleton.update();
       const v = new THREE.Vector3();
       let low = Infinity;
+      let lowHair = Infinity;
       let high = -Infinity;
+      const lockStart = catShape('kit_shiro').lockStart;
       for (let i = 0; i < mesh.geometry.getAttribute('position').count; i++) {
         mesh.getVertexPosition(i, v).applyMatrix4(mesh.matrixWorld);
-        low = Math.min(low, v.y);
+        if (i < lockStart) low = Math.min(low, v.y);
+        else lowHair = Math.min(lowHair, v.y);
         high = Math.max(high, v.y);
       }
       const info = w.info();
       expect(info.mode).toBe(hold);
       expect(info.progress).toBe(1);
       expect(low, `${hold} lowest`).toBeGreaterThan(-0.002);
+      // Decision 2026-11-08: thin hair may brush the floor a little more than the body; the coat lies flat there anyway.
+      expect(lowHair, `${hold} lowest hair`).toBeGreaterThan(-0.005);
       // Sat up it is taller than standing (the ears about 18 cm); curled it is low (under 12 cm).
       if (hold === 'sit') expect(high).toBeGreaterThan(0.17);
       else expect(high).toBeLessThan(0.12);
