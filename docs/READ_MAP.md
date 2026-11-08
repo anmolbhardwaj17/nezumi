@@ -190,7 +190,7 @@ Notes: `harness/state/knowledge/verify-scripts-and-harness-tooling.md`; stills, 
 - TECH: "npm scripts (must exist after P0)", "Conventions".
 - VERIFY: "Levels", "shoot.mjs behaviour", "Scenario options", "Speed (P2-044)", "Debug API contract (`window.__nezumi`)", "Autopilot rules (anti-cheat for our own bot)", "Perf probes", "Light check (automatic)", "Final gate".
 - Also: `CLAUDE.md` (the loop), `.claude/agents/verifier.md` when changing what the verifier runs.
-- Source: `harness/bin/verify.mjs`, `browser.mjs`, `shoot.mjs`, `lib.mjs`, `task.mjs`, `freshreport.mjs`, `sweep.mjs`, `snapshot.mjs`, `lightcheck.mjs`, `lookproof.mjs`, `pageretry.mjs`, `budgetwait.mjs`, `cliguard.mjs`, `gallery.mjs`, `dashboard.mjs`, `playcopy.mjs`, `gatecheck.mjs`, `gateretry.mjs`; `harness/verify/scenarios.json`, `quick.json`, `shared_paths.json`, `scripts/`; `src/debug/api.ts`.
+- Source: `harness/bin/verify.mjs`, `browser.mjs`, `shoot.mjs`, `lib.mjs`, `task.mjs`, `freshreport.mjs`, `sweep.mjs`, `snapshot.mjs`, `lightcheck.mjs`, `lookproof.mjs`, `pageretry.mjs`, `budgetwait.mjs`, `waitpredicate.mjs`, `cliguard.mjs`, `gallery.mjs`, `dashboard.mjs`, `playcopy.mjs`, `gatecheck.mjs`, `gateretry.mjs`; `harness/verify/scenarios.json`, `quick.json`, `shared_paths.json`, `scripts/`; `src/debug/api.ts`.
 
 ## Assets and ingest
 Notes: `harness/state/knowledge/assets-and-ingest.md`

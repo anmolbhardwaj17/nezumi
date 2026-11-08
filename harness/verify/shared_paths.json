@@ -26,6 +26,7 @@
   "tsconfig.json",
   "harness/bin/verify.mjs",
   "harness/bin/browser.mjs",
+  "harness/bin/waitpredicate.mjs",
   "harness/bin/lib.mjs"
  ]
 }

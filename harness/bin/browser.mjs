@@ -131,6 +131,8 @@ export async function openPage(browser, url, { width = 1280, height = 720, dpr =
     if (msg.type() === 'error') log.errors.push({ text, url: loc?.url, line: loc?.lineNumber });
     else if (msg.type() === 'warning' && log.warnings.length < 50) log.warnings.push(text);
   });
+  // P6-070: a renderer crash is named in the log (a step that was waiting reads "Target crashed" on its own).
+  page.on('crash', () => log.errors.push({ text: 'page crashed (renderer process gone, often memory pressure)' }));
   page.on('pageerror', (err) => log.errors.push({ text: `pageerror: ${err.message}`, stack: (err.stack || '').split('\n').slice(0, 4).join(' | ') }));
   page.on('requestfailed', (req) => { if (!NOISE.some((r) => r.test(req.url()))) log.failedRequests.push(`${req.failure()?.errorText || 'failed'} ${req.url()}`); });
   page.on('response', (res) => { if (res.status() >= 400 && !NOISE.some((r) => r.test(res.url()))) log.failedRequests.push(`${res.status()} ${res.url()}`); });
@@ -164,6 +166,7 @@ export async function debugCall(page, name, args = [], timeoutMs = 60000) {
 
 // P5-044 attempt 2: the progress probe and the budget wait live in budgetwait.mjs, shared by the script step and budgetedCall.
 import { waitWithBudget } from './budgetwait.mjs';
+import { waitForPredicate, waitForError } from './waitpredicate.mjs';
 export { UNKNOWN, readMark, waitWithBudget } from './budgetwait.mjs';
 
 /**
@@ -214,8 +217,16 @@ async function runAction(ctx, step) {
     catch (e) { return { ok: false, error: e.message.split('\n')[0] }; }
   }
   if (step.waitFor) {
-    try { await page.waitForFunction(step.waitFor, null, { timeout: step.timeout || 20000, polling: 200 }); return { ok: true }; }
-    catch { return { ok: false, error: `waitFor timed out: ${step.waitFor}` }; }
+    // P6-070: answered time only (a page too busy to answer is not "false"), and a crash or a throwing predicate is named.
+    const w = await waitForPredicate(page, step.waitFor, { timeoutMs: step.timeout || 20000 });
+    if (w.ok) return { ok: true };
+    const seen = w.kind === 'crashed' ? null : await Promise.race([new Promise((r) => setTimeout(() => r('no answer in 3 s'), 3000)), page.evaluate(() => {
+      try {
+        const s = window.__nezumi && window.__nezumi.debug && window.__nezumi.debug.state();
+        return s ? { scene: s.scene, region: s.region ?? null, mission: s.mission ?? null, grounded: s.player ? s.player.grounded : null } : null;
+      } catch (err) { return { stateError: String(err) }; }
+    }).catch(() => 'no answer')]);
+    return { ok: false, error: waitForError(step.waitFor, w, seen) };
   }
   if (step.settle !== undefined) {
     // `{settle: s}` (P2-122): lets s seconds of SIM pass, polled once per render frame (debug.frames), instead of a wall
