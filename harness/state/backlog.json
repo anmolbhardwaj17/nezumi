@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-08T11:21:02.336Z",
+  "updated": "2026-11-08T12:02:56.455Z",
   "phases": [
     {
       "id": "P0",
@@ -18087,7 +18087,9 @@
       "kind": "mentor",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "Anmol 2026-11-08 (inbox mmw7s809v): the cat must move like our rat does: the spine visibly bends and flows through every gait, the way the rat's 6 spine bones do. Copy the rat's method (rat spine follow, gait and jump poses from P2-054 to P2-058), not a new one. Jumps and landings are P6-076."
+      ],
       "created": "2026-11-08T07:24:48.838Z"
     },
     {
@@ -18290,10 +18292,13 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
-      "notes": [],
-      "created": "2026-11-08T11:15:46.675Z"
+      "status": "doing",
+      "attempts": 1,
+      "notes": [
+        "Lane 2 task"
+      ],
+      "created": "2026-11-08T11:15:46.675Z",
+      "started": "2026-11-08T11:21:06.009Z"
     },
     {
       "id": "P6-075",
@@ -18314,6 +18319,28 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-08T11:15:46.734Z"
+    },
+    {
+      "id": "P6-076",
+      "phase": "P6",
+      "title": "Cat rework 5b: jumps, ramp leaps and landings that flex the spine like the rat",
+      "desc": "Anmol 2026-11-08: when the cat jumps, for example off a ramp, it should move like our rat: the spine bends and flows. Use the rat's jump feel and landing method (P2-057, P2-058: crouch and load, the back coils then extends on take off, the body stretches long in flight, fore paws reach, the spine compresses on landing and the hind legs catch up, head steady and leading). Apply it to the cat's jump, ramp or ledge leap, drop down and landing (catGait jump and land, Shiro's pounce and leap clips where they share code; Shiro's boss clips stay task P6-067). Measure it like the rat: summed spine pitch range across take off, flight and landing, no single bone over its share, head lead. Add rows for jump flex to cat_anatomy_targets.json and enforce them.",
+      "accept": [
+        "cat_seq_jump and cat_seq_land side frame sheets (8 or more frames each) beside the rat's jump sheet, Read by the verifier: the back coils, stretches and compresses through the spine, not a stiff plank",
+        "a ramp or ledge leap scenario for Shiro and the market cat with frames Read",
+        "new jump flex rows enforced and in range; zero slip and no vertex under the floor on landing",
+        "cat missions replayed (M23, M24, M30, M38); typecheck, tests and quick pass"
+      ],
+      "deps": [
+        "P6-066"
+      ],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "mentor",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-08T12:02:56.448Z"
     }
   ]
 }

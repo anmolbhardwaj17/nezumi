@@ -2167,3 +2167,6 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-08 16:45 [P6-074] added: Flake: m46_framing at m46_door, Haru low under the subtitle box
 - 2026-11-08 16:45 [P6-075] added: Rat pose slices: per-slice side effects and the follow2d step cap
 - 2026-11-08 16:51 [P6-072] done: Cause: Haru's drawn body lagged his feet on fast climbs when a loaded frame ran many sim steps (pose dt clamped to 0.1 s, follow2d capped at 4.8 cm per call). Fix: poseSlices in regionRuntime; screenshot timeouts retried while the page answers (shotretry.mjs). Verifier PASS on d7861cf4: m44_framing and m46_framing 10/10 at load 4, 4996 tests, quick ok, move_feel and climb scenarios ok, M44 M46 M24 M01 ok. Follow-ups P6-074, P6-075.
+- 2026-11-08 16:51 [P6-074] start (attempt 1): Flake: m46_framing at m46_door, Haru low under the subtitle box
+- 2026-11-08 17:32 [P6-076] added: Cat rework 5b: jumps, ramp leaps and landings that flex the spine like the rat
+- 2026-11-08 17:32 mentor message mmw7s809v handled: Cat motion: noted on the gait task, and added P6-076 for jumps, ramp leaps and landings using the rat's spine method. Stopped the cloudflared tunnel to the dashboard; the local dashboard on 4477 still runs.
