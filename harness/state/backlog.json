@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-08T07:24:53.717Z",
+  "updated": "2026-11-08T07:26:41.898Z",
   "phases": [
     {
       "id": "P0",
@@ -17411,10 +17411,13 @@
       "agent": "builder",
       "priority": 3,
       "kind": "art",
-      "status": "todo",
-      "attempts": 0,
-      "notes": [],
-      "created": "2026-11-05T10:49:36.800Z"
+      "status": "doing",
+      "attempts": 1,
+      "notes": [
+        "Lane 2 task"
+      ],
+      "created": "2026-11-05T10:49:36.800Z",
+      "started": "2026-11-08T07:25:35.291Z"
     },
     {
       "id": "P6-049",
@@ -17430,10 +17433,13 @@
       "agent": "builder",
       "priority": 3,
       "kind": "art",
-      "status": "todo",
-      "attempts": 0,
-      "notes": [],
-      "created": "2026-11-05T10:49:36.857Z"
+      "status": "doing",
+      "attempts": 1,
+      "notes": [
+        "Lane 2 task"
+      ],
+      "created": "2026-11-05T10:49:36.857Z",
+      "started": "2026-11-08T07:25:35.375Z"
     },
     {
       "id": "P6-050",
@@ -18126,10 +18132,14 @@
       "agent": "art-director",
       "priority": 2,
       "kind": "art",
-      "status": "todo",
-      "attempts": 0,
+      "status": "done",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-11-08T07:24:48.838Z"
+      "created": "2026-11-08T07:24:48.838Z",
+      "started": "2026-11-08T07:25:35.455Z",
+      "done": "2026-11-08T07:26:41.879Z",
+      "summary": "4 reference-only keyart requests (Shiro model sheet, Shiro stride sheet, market cat sheet, kitten sheet), priority 1, batch A0, with a shared feline anatomy paragraph. assets.json parses.",
+      "commit": "c7e638b9"
     }
   ]
 }

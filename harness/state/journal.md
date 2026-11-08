@@ -2140,3 +2140,9 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-08 12:32 [P6-061] start (attempt 1): shiro_cam snap at p2 13.8 s near the deck pole
 - 2026-11-08 12:54 added 8 tasks: P6-062, P6-063, P6-064, P6-065, P6-066, P6-067, P6-068, P6-069
 - 2026-11-08 12:54 [P6-036] deps now: P6-008, P6-010, P6-026, P6-031, P6-032, P6-033, P6-034, P6-035, P6-067
+- 2026-11-08 12:55 mentor message mmw7i31gy handled: Agreed. Planned a cat rework: real spine and neck bones, proportions, almond eyes with no whites, gait through the spine, then Shiro and the other cats on the new body. Checked side by side with your reference art.
+- 2026-11-08 12:55 mentor message mmw7ic3a1 handled: Done. Lane 2 is back on, as before: a second builder in its own worktree on tasks away from actors, physics and camera. First lane 2 batch: P6-048 and P6-049.
+- 2026-11-08 12:55 [P6-048] start (attempt 1): Wire the delivered M41 raid art into the game
+- 2026-11-08 12:55 [P6-049] start (attempt 1): Match the oath scroll and the den gas residue to delivered art
+- 2026-11-08 12:55 [P6-069] start (attempt 1): Cat model sheet prompts: Shiro, the kitten and the market cat (reference for the rework)
+- 2026-11-08 12:56 [P6-069] done: 4 reference-only keyart requests (Shiro model sheet, Shiro stride sheet, market cat sheet, kitten sheet), priority 1, batch A0, with a shared feline anatomy paragraph. assets.json parses.
