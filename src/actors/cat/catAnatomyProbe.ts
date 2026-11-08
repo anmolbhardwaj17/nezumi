@@ -242,7 +242,9 @@ function staticOf(r: Rig, f: Frame): StaticMeasures {
 /** The eye shader's numbers for a look (`catModel.ts` eye uniforms). */
 function eyeRules(r: Rig): EyeRules {
   const L = r.model.look;
-  return { lid: L.lid, lidTilt: L.lidTilt, socket: L.eyeSocket ?? 9, irisIn: L.irisIn ?? 0 };
+  const A = L.almond;
+  const eL = r.model.shape.eyes.L;
+  return { w: A.w, top: A.top, bot: A.bot, shear: Math.tan((A.tilt * Math.PI) / 180) * (eL.r[0] / eL.r[1]), pow: A.pow, lift: 1 };
 }
 
 const toSrgb = (c: number): number => (c <= 0.0031308 ? 12.92 * c : 1.055 * Math.pow(c, 1 / 2.4) - 0.055);
@@ -286,13 +288,14 @@ function eyesOf(r: Rig, f: Frame): { aspect: number; tilt: number; proud: number
       ring.push(depth);
     }
     const proud = eyeProud(fr.r[2], ring);
-    const level = fr.r[2] - proud;
-    // The opening: points on the front of the eye sphere that the shader draws as eye and that stand out of the fur.
+    // The opening: points on the front of the lens that the shader draws as eye. P6-065: the socket's fur lies below the lens
+    // there, so no flat level test; the pixel assert in cat_match sees any real fur over the opening.
     const pts: Array<{ p: AV3; ex: number }> = [];
     let white = 0;
     let shown = 0;
     const [ia, ib] = L.iris;
-    const rim = L.irisRim ?? [0.66, 0.8, 0.75];
+    const rim = L.irisRim ?? [0.62, 0.98, 0.55];
+    const ry = fr.r[1] / fr.r[0];
     for (let gx = -1; gx <= 1; gx += 0.02) {
       for (let gy = -1; gy <= 1; gy += 0.02) {
         const h = gx * gx + gy * gy;
@@ -300,24 +303,22 @@ function eyesOf(r: Rig, f: Frame): { aspect: number; tilt: number; proud: number
         const lz = Math.sqrt(1 - h);
         const ex = gx * s;
         if (!eyeShows(ex, gy, lz, R)) continue;
-        if (lz * fr.r[2] < level) continue;
         const local = new THREE.Vector3(c[0] + ax[0] * gx * fr.r[0] + ay[0] * gy * fr.r[1] + az[0] * lz * fr.r[2], c[1] + ax[1] * gx * fr.r[0] + ay[1] * gy * fr.r[1] + az[1] * lz * fr.r[2], c[2] + ax[2] * gx * fr.r[0] + ay[2] * gy * fr.r[1] + az[2] * lz * fr.r[2]).applyMatrix4(M);
         pts.push({ p: [local.x, local.y, local.z], ex });
-        // Unlit colour (the shader's order): iris, pupil, glint (left out), liner.
-        const qx = ex + R.irisIn;
-        const rr = Math.hypot(qx, gy);
-        const k = smoothstep(0.05, 0.9 * rim[1], rr);
+        // Unlit colour (the shader's order): iris, pupil, glint (left out).
+        const qx = ex + (L.irisIn ?? 0);
+        const qy = gy * ry;
+        const rr = Math.hypot(qx, qy);
+        const k = smoothstep(0.05, 0.92 * rim[1], rr);
         const dark = 1 - rim[2] * smoothstep(rim[0], rim[1], rr);
         let col = [(ia[0] + (ib[0] - ia[0]) * k) * dark, (ia[1] + (ib[1] - ia[1]) * k) * dark, (ia[2] + (ib[2] - ia[2]) * k) * dark];
-        const slit = 0.2 * Math.sqrt(Math.max(0, 1 - (gy / 0.66) ** 2));
-        const pr = Math.min((L.pupilR ?? 0.36) * 1, 0.6 * rim[1]);
+        const slit = 0.2 * (L.slit ?? 1) * Math.sqrt(Math.max(0, 1 - (qy / 0.82) ** 2));
+        const pr = Math.min(L.pupilR ?? 0.36, 0.6 * rim[1]);
         const pupil = L.pupilRound > 0.5 ? rr < pr : Math.abs(qx) < slit;
         if (pupil) col = [0.006, 0.007, 0.006];
-        const lidLine = R.lid + R.lidTilt * ex;
-        const glint = L.glint > 0 && Math.hypot(qx - 0.24, gy - Math.min(0.34, lidLine - 0.17)) < L.glint;
-        if (glint) continue;
-        const liner = (1 - smoothstep(0, 0.1, lidLine - gy)) * (R.lid <= 1.5 ? 1 : 0);
-        col = col.map((x) => x * (1 - 0.88 * liner * 0.9 * 1));
+        // The catch lights are left out of the share.
+        const gc = [0.26, Math.min(0.5, Math.min(0.97, L.almond.top) * 0.52) + R.shear * 0.26 * ry];
+        if (L.glint > 0 && Math.hypot(qx - (gc[0] as number), qy - (gc[1] as number)) < L.glint) continue;
         const sr = col.map((x) => toSrgb(Math.max(0, x)));
         const luma = 0.2126 * sr[0]! + 0.7152 * sr[1]! + 0.0722 * sr[2]!;
         const mx = Math.max(...sr);

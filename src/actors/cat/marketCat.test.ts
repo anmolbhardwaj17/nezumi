@@ -58,8 +58,8 @@ describe('P5-022 the hired market cat: look and the eating crouch', () => {
       expect(l.front, `front at pitch ${pitch}`).toBeGreaterThan(-0.005);
       expect(l.tail, `tail at pitch ${pitch}`).toBeGreaterThan(-0.003);
       expect(l.strap, `strap at pitch ${pitch}`).toBeGreaterThan(0.02);
-      // The head is low: under 9 cm (the guard's head is near 30 cm).
-      expect(w.model.bonePos("head").y, `head at ${pitch}`).toBeLessThan(0.09);
+      // The head is low: under 11.5 cm (P6-065: his head is bigger; the guard's head is near 30 cm).
+      expect(w.model.bonePos("head").y, `head at ${pitch}`).toBeLessThan(0.115);
     }
     w.dispose();
   });

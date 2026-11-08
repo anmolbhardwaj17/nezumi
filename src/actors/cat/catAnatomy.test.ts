@@ -114,7 +114,7 @@ describe('cat anatomy measures on a hand built cat', () => {
     const pts: Array<{ p: AV3; ex: number }> = [];
     for (let x = -1; x <= 1; x += 0.02)
       for (let y = -1; y <= 1; y += 0.02) {
-        if (!eyeShows(x, y, Math.sqrt(Math.max(0, 1 - x * x - y * y)), { lid: 2, lidTilt: 0, socket: 9, irisIn: 0 }) || x * x + y * y >= 1) continue;
+        if (!eyeShows(x, y, Math.sqrt(Math.max(0, 1 - x * x - y * y)), { w: 1, top: 2, bot: 2, shear: 0, pow: 0.5, lift: 1 }) || x * x + y * y >= 1) continue;
         // Width 0.02, height 0.01; the outward x rotated up by the tilt, in the plane z 0.
         const px = x * 0.01;
         const py = y * 0.005;
@@ -124,9 +124,9 @@ describe('cat anatomy measures on a hand built cat', () => {
     expect(o.aspect).toBeGreaterThan(1.9);
     expect(o.aspect).toBeLessThan(2.1);
     expect(o.tilt).toBeCloseTo(10, 0);
-    // A lid line through the middle leaves the lower half: twice as wide again.
-    expect(eyeShows(0, 0.5, 0.8, { lid: 0, lidTilt: 0, socket: 9, irisIn: 0 })).toBe(false);
-    expect(eyeShows(0, -0.5, 0.8, { lid: 0, lidTilt: 0, socket: 9, irisIn: 0 })).toBe(true);
+    // A top lid at the middle leaves the lower half.
+    expect(eyeShows(0, 0.5, 0.8, { w: 1, top: 0, bot: 1, shear: 0, pow: 0.5, lift: 1 })).toBe(false);
+    expect(eyeShows(0, -0.5, 0.8, { w: 1, top: 0, bot: 1, shear: 0, pow: 0.5, lift: 1 })).toBe(true);
     expect(eyeProud(0.004, [0.003, 0.0035, 0.003])).toBeCloseTo(0.001, 6);
   });
 

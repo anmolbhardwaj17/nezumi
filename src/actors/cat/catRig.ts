@@ -119,6 +119,11 @@ export interface StandRigParams {
   tailThick?: number;
   /** P4-054: tail tip radius over its base radius (default 0.86, the bob; a long tail tapers more). */
   tailTaper?: number;
+  /**
+   * P6-073: a bobtail's path, control points from the tail's base as (x left, up, back) in m (each cat's own kinks). The
+   * tail's joints are spread along it by arc length (`CatRigDef.tail.joints`), so the short tail bends at real kinks.
+   */
+  tailPath?: readonly CatV3[];
   /** P4-054: leg thickness factor (a heavy tom's legs). Default 1. */
   legThick?: number;
   /** P4-054: the face: ear and eye placement and their shapes (`CatFaceRig`); the P4-008 face when absent. */
@@ -146,9 +151,9 @@ export const standDrop = (p: StandRigParams): number => -(1 - p.leg) * 0.212;
 export interface CatFaceRig {
   earAt: CatV3;
   /** Ear plate scale on top of the head scale, its roll out from upright, its turn outward and its lean back (rad). */
-  ear: { scale: number; tilt: number; yaw: number; lean: number };
+  ear: { scale: number; tilt: number; yaw: number; lean: number; /** P6-065: the plate's thickness factor (1 the old thin plate). */ thick?: number };
   eyeAt: CatV3;
-  /** Eye turn outward, tilt up, almond slant (rad), the almond's radii factors (x across, y up, z depth). */
+  /** Eye turn outward, tilt up, almond slant (rad; P6-065: 0, the shader draws the almond's tilt), the eye lens's radii factors (x across, y up, z depth). */
   eye: { out: number; up: number; slant: number; r: CatV3 };
 }
 
@@ -157,13 +162,14 @@ export const CAT_FACE_BASE: CatFaceRig = {
   earAt: [0.031, 0.04, 0.018],
   ear: { scale: 1, tilt: 0.36, yaw: 0.32, lean: -0.12 },
   eyeAt: [0.0215, 0.007, 0.066],
-  eye: { out: 0.36, up: 0.06, slant: 0.2, r: [1, 1, 1] },
+  eye: { out: 0.36, up: 0.06, slant: 0, r: [1.1, 1.05, 0.3] },
 };
 
 export interface CatRigDef {
   kind: 'loaf' | 'stand';
   bones: readonly CatBoneDef[];
-  tail: { base: CatV3; tip: CatV3; rBase: number; rTip: number };
+  /** P6-073: `joints` (0..CAT_TAIL_BONES, the base to the tip) when the tail is a kinked bob (`StandRigParams.tailPath`); a straight line otherwise. */
+  tail: { base: CatV3; tip: CatV3; rBase: number; rTip: number; joints?: readonly CatV3[] };
   /** The end of each leg chain (the toe tip on the floor at bind), not a bone. */
   toes: { LF: CatV3; RF: CatV3; LH: CatV3; RH: CatV3 };
   /** Skull pivot and the head scale the shape uses for the head primitives; P4-054 the face (ears and eyes). */
@@ -205,32 +211,75 @@ export const STAND_BODY = {
 
 /** P4-054 faces from the art: Shiro's big upright ears and calm forward eyes (portrait_shiro, the M23 key art). */
 export const SHIRO_FACE: CatFaceRig = {
-  earAt: [0.03, 0.043, 0.024],
-  ear: { scale: 1.18, tilt: 0.3, yaw: 0.18, lean: -0.02 },
-  eyeAt: [0.019, 0.013, 0.066],
-  eye: { out: 0.12, up: 0.04, slant: 0.22, r: [1.25, 1.12, 1] },
+  earAt: [0.031, 0.044, 0.02],
+  ear: { scale: 1.16, tilt: 0.28, yaw: 0.16, lean: -0.04, thick: 1.5 },
+  eyeAt: [0.0215, 0.009, 0.067],
+  eye: { out: 0.2, up: 0.04, slant: 0, r: [1.08, 1.12, 0.3] },
 };
 /** The kitten's huge ears and big round eyes (portrait_kit_shiro). */
 export const KITTEN_FACE: CatFaceRig = {
   earAt: [0.029, 0.041, 0.02],
-  ear: { scale: 1.28, tilt: 0.34, yaw: 0.15, lean: 0 },
-  eyeAt: [0.0185, 0.008, 0.064],
+  ear: { scale: 1.3, tilt: 0.34, yaw: 0.15, lean: 0, thick: 1.4 },
+  eyeAt: [0.022, 0.003, 0.066],
   // P4-054 (attempt 2): a flat lens turned out with the face (the iris drawn toward the nose, `irisIn`), so the eyes sit
   // in the head instead of bulging out at the sides.
-  eye: { out: 0.26, up: 0.14, slant: 0.06, r: [1.1, 1.1, 0.26] },
+  eye: { out: 0.26, up: 0.1, slant: 0, r: [1.02, 1.2, 0.32] },
 };
 /** The market tom: ears set out to the sides, heavy lidded eyes (portrait_market_cat). */
 export const MARKET_FACE: CatFaceRig = {
   earAt: [0.033, 0.04, 0.018],
-  ear: { scale: 1.1, tilt: 0.44, yaw: 0.26, lean: -0.06 },
-  eyeAt: [0.0195, 0.011, 0.067],
-  eye: { out: 0.14, up: 0.03, slant: 0.26, r: [1.2, 1.05, 1] },
+  ear: { scale: 1.1, tilt: 0.44, yaw: 0.26, lean: -0.06, thick: 1.6 },
+  eyeAt: [0.0215, 0.009, 0.068],
+  eye: { out: 0.2, up: 0.03, slant: 0, r: [1.14, 1.04, 0.3] },
 };
 
-export const SHIRO_RIG: StandRigParams = { leg: 0.9, body: 1.04, head: 1.13, tailLength: 0.085, tailLift: 0.55, bulk: 1.05, tailThick: 1.15, legThick: 1.05, face: SHIRO_FACE };
-export const KITTEN_RIG: StandRigParams = { leg: 0.74, body: 0.8, head: 1.5, tailLength: 0.07, tailLift: 0.75, face: KITTEN_FACE, depth: 0.88, neck: { skull: [0.004, 0.024], thick: 0.86 } };
+/**
+ * P6-073: Shiro's bobtail (keyart_m23_shiro_fox, keyart_m49_shiro_leaves): out of the croup, a short root carried a little
+ * up, two kinks and a hooked tip. Control points from the tail's base as (x left, up, back) in m.
+ */
+export const SHIRO_TAIL_PATH: readonly CatV3[] = [
+  [0, 0, 0],
+  [0.005, 0.016, 0.042],
+  [-0.007, 0.042, 0.072],
+  [0.006, 0.062, 0.088],
+];
+/** P6-073: the kitten's small version of it. */
+export const KITTEN_TAIL_PATH: readonly CatV3[] = [
+  [0, 0, 0],
+  [0.004, 0.012, 0.032],
+  [-0.006, 0.032, 0.054],
+  [0.005, 0.046, 0.064],
+];
+
+export const SHIRO_RIG: StandRigParams = { leg: 0.9, body: 1.04, head: 1.22, tailLength: 0.085, tailLift: 0.55, bulk: 1.05, tailThick: 1.15, legThick: 1.05, face: SHIRO_FACE, neck: { skull: [0.002, 0.012], thick: 1.15 }, tailPath: SHIRO_TAIL_PATH };
+export const KITTEN_RIG: StandRigParams = { leg: 0.74, body: 0.8, head: 1.5, tailLength: 0.07, tailLift: 0.75, face: KITTEN_FACE, depth: 0.9, neck: { skull: [0.004, 0.024], thick: 0.86 }, tailPath: KITTEN_TAIL_PATH };
 /** P4-054: the market cat, a heavy orange tom with a full tail carried low. */
-export const MARKET_RIG: StandRigParams = { leg: 0.86, body: 1.06, head: 1.2, tailLength: 0.24, tailLift: -0.6, bulk: 1.24, tailThick: 0.68, tailTaper: 0.62, legThick: 1.18, face: MARKET_FACE };
+export const MARKET_RIG: StandRigParams = { leg: 0.86, body: 1.06, head: 1.26, tailLength: 0.24, tailLift: -0.6, bulk: 1.24, tailThick: 0.68, tailTaper: 0.62, legThick: 1.18, face: MARKET_FACE, neck: { skull: [0, 0.014], thick: 1.2 } };
+
+/** P6-073: `CAT_TAIL_BONES + 1` joints spread by arc length along a control path (offsets from `base` as (x, up, back)). */
+export function pathJoints(base: CatV3, path: readonly CatV3[]): CatV3[] {
+  const pts = path.map((c): CatV3 => [base[0] + c[0], base[1] + c[1], base[2] - c[2]]);
+  const seg: number[] = [];
+  let total = 0;
+  for (let i = 0; i + 1 < pts.length; i++) {
+    const a = pts[i] as CatV3;
+    const b = pts[i + 1] as CatV3;
+    const l = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+    seg.push(l);
+    total += l;
+  }
+  const out: CatV3[] = [];
+  for (let i = 0; i <= CAT_TAIL_BONES; i++) {
+    let d = (i / CAT_TAIL_BONES) * total;
+    let k = 0;
+    while (k < seg.length - 1 && d > (seg[k] as number)) d -= seg[k++] as number;
+    const a = pts[k] as CatV3;
+    const b = pts[k + 1] as CatV3;
+    const t = d / (seg[k] as number);
+    out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]);
+  }
+  return out;
+}
 
 /** The standing rig for these proportions. */
 export function standRig(p: StandRigParams): CatRigDef {
@@ -246,9 +295,12 @@ export function standRig(p: StandRigParams): CatRigDef {
   const hs = p.head;
   const face = p.face ?? CAT_FACE_BASE;
   const onHead = (o: CatV3): CatV3 => [head[0] + o[0] * hs, head[1] + o[1] * hs, head[2] + o[2] * hs];
-  const tailBase: CatV3 = [0, 0.246 + dy, -0.222 * bz];
-  const tailTip: CatV3 = [0, tailBase[1] + Math.sin(p.tailLift) * p.tailLength, tailBase[2] - Math.cos(p.tailLift) * p.tailLength];
+  // P6-073: a bob grows from the croup on the spine line (higher than a long tail's root), along its kinked path.
+  const tailBase: CatV3 = p.tailPath ? [0, 0.262 + dy, -0.234 * bz] : [0, 0.246 + dy, -0.222 * bz];
+  const tailJoints = p.tailPath ? pathJoints(tailBase, p.tailPath) : null;
+  const tailTip: CatV3 = tailJoints ? (tailJoints[CAT_TAIL_BONES] as CatV3) : [0, tailBase[1] + Math.sin(p.tailLift) * p.tailLength, tailBase[2] - Math.cos(p.tailLift) * p.tailLength];
   const tj = (i: number): CatV3 => {
+    if (tailJoints) return tailJoints[i] as CatV3;
     const t = i / CAT_TAIL_BONES;
     return [0, tailBase[1] + (tailTip[1] - tailBase[1]) * t, tailBase[2] + (tailTip[2] - tailBase[2]) * t];
   };
@@ -278,7 +330,7 @@ export function standRig(p: StandRigParams): CatRigDef {
   return {
     kind: 'stand',
     bones,
-    tail: { base: tailBase, tip: tailTip, rBase: 0.028 * Math.sqrt(hs) * (p.tailThick ?? 1), rTip: 0.028 * (p.tailTaper ?? 0.024 / 0.028) * Math.sqrt(hs) * (p.tailThick ?? 1) },
+    tail: { base: tailBase, tip: tailTip, rBase: 0.028 * Math.sqrt(hs) * (p.tailThick ?? 1), rTip: 0.028 * (p.tailTaper ?? 0.024 / 0.028) * Math.sqrt(hs) * (p.tailThick ?? 1), ...(tailJoints ? { joints: tailJoints } : {}) },
     toes: { LF: toeF, RF: mx(toeF), LH: toeH, RH: mx(toeH) },
     head: { pivot: head, scale: hs, face },
     params: p,

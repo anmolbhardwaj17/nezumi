@@ -43,7 +43,8 @@ describe('Shiro and the kitten (P4-008): looks and budget', () => {
     for (let v = 0; v < s.tabby.length / 5; v++) expect(s.tabby[v * 5 + 4]).toBe(0);
     // The bob: the tail ends within 12 cm of the rump.
     const rig = catShape('shiro');
-    expect(rig.bounds.min[2]).toBeGreaterThan(-0.34);
+    // P6-073: a short kinked bobtail with its fur tuft, still well short of the market cat's long tail.
+    expect(rig.bounds.min[2]).toBeGreaterThan(-0.38);
     // The notch: his left ear (+x) has fewer vertices than the mirror of his right.
     let left = 0;
     let right = 0;

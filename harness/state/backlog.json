@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-08T12:31:41.038Z",
+  "updated": "2026-11-08T12:31:45.870Z",
   "phases": [
     {
       "id": "P0",
@@ -18063,13 +18063,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "From P6-063 verify: m30_cut_s4_shiro.png (Shiro face close-up in an M30 cutscene) is washed out, 15% near white with a pink rim; fix while reworking the head and eyes. Also refresh the cat_anatomy baseline (stalk_belly drifted a few mm).",
         "From P6-064 verify, same batch: head too small and narrow in side view, ears thin sticks (art: large wide head, deep cheek ruff). Neck thin and upright, meerkat-like (art: lower, forward, thick and ruffed): consider the low end of the neck range. Add fur volume at chest and shoulders so the cat reads soft, not dog-like. Kitten head and round eyes far from portrait_kit_shiro. Market collar a flat blue band. Move the pole out of the cat_match side camera, it sits behind the head on every sheet."
       ],
-      "created": "2026-11-08T07:24:48.838Z"
+      "created": "2026-11-08T07:24:48.838Z",
+      "started": "2026-11-08T12:31:45.870Z"
     },
     {
       "id": "P6-066",
@@ -18277,10 +18278,11 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-11-08T10:15:27.149Z"
+      "created": "2026-11-08T10:15:27.149Z",
+      "started": "2026-11-08T12:31:45.825Z"
     },
     {
       "id": "P6-074",

@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { CatModel } from './catModel';
-import { CAT_BONE_NAMES, CAT_BONES, CAT_CHAIN, CAT_CHAIN_SHARE, CAT_NECK, CAT_SPINE, KITTEN_RIG, LOAF_RIG, MARKET_RIG, rigBone, SHIRO_RIG, STAND_BODY, standDrop, standRig } from './catRig';
+import { CAT_LOOKS } from './catLook';
+import { catShape } from './catShape';
+import { CAT_BONE_NAMES, CAT_BONES, CAT_TAIL_BONES, type CatV3, CAT_CHAIN, CAT_CHAIN_SHARE, CAT_NECK, CAT_SPINE, KITTEN_RIG, LOAF_RIG, MARKET_RIG, rigBone, SHIRO_RIG, STAND_BODY, standDrop, standRig } from './catRig';
 
 /**
  * P6-063 (GAME.md "Cat anatomy", Bones): the shared cat rig grew to four spine bones and two neck bones on the loaf rig and
@@ -37,7 +39,7 @@ describe('the cat spine and neck chain (P6-063)', () => {
     expect(rigBone(s, 'spine1').head[1]).toBeCloseTo(STAND_BODY.loin[0] + dy, 9);
     expect(rigBone(s, 'spine3').head[2]).toBeCloseTo(STAND_BODY.chest[1] * SHIRO_RIG.body, 9);
     expect(rigBone(s, 'neck1').head[1]).toBeCloseTo(STAND_BODY.neck[0] + dy, 9);
-    expect(rigBone(s, 'head').head[1]).toBeCloseTo(STAND_BODY.skull[0] + dy, 9);
+    expect(rigBone(s, 'head').head[1]).toBeCloseTo(STAND_BODY.skull[0] + (SHIRO_RIG.neck?.skull[0] ?? 0) + dy, 9);
     for (const part of Object.values(CAT_CHAIN_SHARE)) expect(part.reduce((t, [, k]) => t + k, 0)).toBeCloseTo(1, 9);
   });
 
@@ -108,4 +110,37 @@ describe('the cat spine and neck chain (P6-063)', () => {
       m.dispose();
     }
   }, 120000);
+
+  it('P6-073: Shiro and the kitten have a real bobtail: kinked joints from the croup, skinned to the tail bones', () => {
+    for (const look of ['shiro', 'kit_shiro'] as const) {
+      const L = CAT_LOOKS[look];
+      const J = L.rig.tail.joints;
+      expect(J?.length).toBe(CAT_TAIL_BONES + 1);
+      const joints = J as NonNullable<typeof J>;
+      // The tail's joints are the bones' joints.
+      for (let i = 0; i < CAT_TAIL_BONES; i++) expect(rigBone(L.rig, `tail${i}`).head).toEqual(joints[i]);
+      // Not a straight line: at least two bends of 15 degrees or more along it.
+      let kinks = 0;
+      for (let i = 1; i < CAT_TAIL_BONES; i++) {
+        const a = joints[i - 1] as CatV3;
+        const b = joints[i] as CatV3;
+        const c = joints[i + 1] as CatV3;
+        const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+        const v = [c[0] - b[0], c[1] - b[1], c[2] - b[2]];
+        const cos = (u[0]! * v[0]! + u[1]! * v[1]! + u[2]! * v[2]!) / (Math.hypot(u[0]!, u[1]!, u[2]!) * Math.hypot(v[0]!, v[1]!, v[2]!));
+        if (Math.acos(Math.min(1, cos)) > (15 * Math.PI) / 180) kinks++;
+      }
+      expect(kinks).toBeGreaterThanOrEqual(2);
+      // Skinned: every tail bone carries real weight, and the last bones move the tip of the mesh.
+      const s = catShape(look);
+      const weight = new Array<number>(CAT_TAIL_BONES).fill(0);
+      for (let v = 0; v < s.positions.length / 3; v++) {
+        for (let k = 0; k < 4; k++) {
+          const name = CAT_BONE_NAMES[s.skinIndex[v * 4 + k] as number] ?? '';
+          if (name.startsWith('tail')) weight[Number(name.slice(4))]! += s.skinWeight[v * 4 + k] as number;
+        }
+      }
+      for (const w of weight) expect(w).toBeGreaterThan(5);
+    }
+  });
 });

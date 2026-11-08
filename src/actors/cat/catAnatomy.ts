@@ -239,21 +239,31 @@ export function lookSpread(delta: Readonly<Record<string, number>>, neck: readon
 }
 
 /**
- * Where the eye shows (the eye shader's own rules, `catModel.ts` cat_eye): on the eye's unit sphere `e` (x outward, y up,
- * z along the look), the front half, inside the socket radius about the iris centre (moved `irisIn` toward the nose),
- * under the lid line (`lid` + `lidTilt` times x).
+ * P6-065: the almond opening on the eye lens (the eye shader's own maths, `CAT_EYE_OPENING_GLSL` in catModel.ts): `w`
+ * half width, `top` and `bot` lid heights, `shear` lifting the outer corner (x is outward), `pow` the lid curves' power,
+ * `lift` opens the eye past calm. Positive inside.
  */
 export interface EyeRules {
-  lid: number;
-  lidTilt: number;
-  socket: number;
-  irisIn: number;
+  w: number;
+  top: number;
+  bot: number;
+  shear: number;
+  pow: number;
+  lift: number;
 }
 
+export function eyeOpeningAt(ex: number, ey: number, r: EyeRules): number {
+  const ay = ey - r.shear * ex;
+  const u = Math.min(1, Math.max(0, 1 - (ex / r.w) * (ex / r.w)));
+  const top = Math.min(0.97, r.top * r.lift) * Math.pow(u, (r.pow + 0.7) / 2);
+  const bot = Math.min(0.97, r.bot * r.lift) * Math.pow(u, r.pow);
+  return Math.min(top - ay, ay + bot, r.w - Math.abs(ex));
+}
+
+/** Where the eye shows: the front half of the lens, inside the almond opening. */
 export function eyeShows(ex: number, ey: number, ez: number, r: EyeRules): boolean {
   if (ez < 0) return false;
-  if (Math.hypot(ex + r.irisIn, ey) >= r.socket) return false;
-  return ey < r.lid + r.lidTilt * ex;
+  return eyeOpeningAt(ex, ey, r) > 0;
 }
 
 /**

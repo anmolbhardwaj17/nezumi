@@ -79,7 +79,7 @@ const r3 = (v: Vec3Tuple): Vec3Tuple => [+v[0].toFixed(3), +v[1].toFixed(3), +v[
  * of the nod the raised neck carries (over 1: the skull turns back up a little, so the head comes down without the muzzle
  * going into the floor).
  */
-export const EAT_POSE = { pitch: 0.75, chew: 0.05, chewHz: 2.6, neck: 1.04 } as const;
+export const EAT_POSE = { pitch: 0.42, chew: 0.05, chewHz: 2.6, neck: 1.04 } as const;
 
 export class MarketCat {
   readonly brain: MarketCatBrain;

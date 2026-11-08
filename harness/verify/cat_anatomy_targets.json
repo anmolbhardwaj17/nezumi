@@ -393,7 +393,7 @@
      1.35
     ]
    },
-   "enforced": false
+   "enforced": true
   },
   {
    "id": "eye_tilt",
@@ -418,7 +418,7 @@
      15
     ]
    },
-   "enforced": false
+   "enforced": true
   },
   {
    "id": "eye_proud",
@@ -437,7 +437,7 @@
     "market",
     "tabby"
    ],
-   "enforced": false
+   "enforced": true
   },
   {
    "id": "eye_white_share",
@@ -456,7 +456,7 @@
     "market",
     "tabby"
    ],
-   "enforced": false
+   "enforced": true
   },
   {
    "id": "walk_head_bob",

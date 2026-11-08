@@ -22,7 +22,8 @@ try {
   D.hud(false);
   // The lab's own Shiro steps out of the frame.
   D.region('catRemove', { id: 'shiro' });
-  const P = [-0.4, 0, -1.7];
+  // P6-065: moved off the perch post's line (it stood behind the head in the side view).
+  const P = [-1.07, 0, -0.59];
   const YAW = 2.6;
   const fwd = [Math.sin(YAW), Math.cos(YAW)];
   const left = [Math.cos(YAW), -Math.sin(YAW)];
@@ -32,6 +33,53 @@ try {
   const WALK = { from: [-3.6, 0, -3.1], yaw: Math.PI / 2, to: [4.6, 0, -3.1] };
   const wf = [Math.sin(WALK.yaw), Math.cos(WALK.yaw)];
   const wl = [Math.cos(WALK.yaw), -Math.sin(WALK.yaw)];
+  // P6-065: near white pixels inside the eye opening, other than the catch light. A frame as it is, then the same frame
+  // with the opening drawn magenta and the catch light green (region('catEyeMask')), so the mask is what the camera sees.
+  const grab = async () => {
+    await D.frames(1);
+    const src = [...document.querySelectorAll('canvas')].sort((a, b) => b.width * b.height - a.width * a.height)[0];
+    const c = document.createElement('canvas');
+    c.width = src.width;
+    c.height = src.height;
+    const g = c.getContext('2d', { willReadFrequently: true });
+    g.drawImage(src, 0, 0);
+    return { w: c.width, h: c.height, px: g.getImageData(0, 0, c.width, c.height).data };
+  };
+  const eyeWhite = async (id, name) => {
+    const a = await grab();
+    D.region('catEyeMask', { id, on: true });
+    await S.frames(4);
+    const b = await grab();
+    D.region('catEyeMask', { id, on: false });
+    await S.frames(1);
+    const { w, h } = a;
+    const glint = new Uint8Array(w * h);
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const i = (y * w + x) * 4;
+        if (b.px[i + 1] - b.px[i] < 70 || b.px[i + 1] - b.px[i + 2] < 70) continue;
+        // The catch light and a 2 px ring round it (its soft edge).
+        for (let v = Math.max(0, y - 2); v <= Math.min(h - 1, y + 2); v++) for (let u = Math.max(0, x - 2); u <= Math.min(w - 1, x + 2); u++) glint[v * w + u] = 1;
+      }
+    }
+    let open = 0;
+    let white = 0;
+    for (let k = 0; k < w * h; k++) {
+      const i = k * 4;
+      if (glint[k] || b.px[i] - b.px[i + 1] < 70 || b.px[i + 2] - b.px[i + 1] < 70) continue;
+      open++;
+      const r = a.px[i] / 255;
+      const gr = a.px[i + 1] / 255;
+      const bl = a.px[i + 2] / 255;
+      const luma = 0.2126 * r + 0.7152 * gr + 0.0722 * bl;
+      const mx = Math.max(r, gr, bl);
+      const sat = mx > 1e-6 ? (mx - Math.min(r, gr, bl)) / mx : 0;
+      if (luma > 0.8 && sat < 0.12) white++;
+    }
+    const share = open ? white / open : NaN;
+    log.push(`${pre} ${name}: eye opening ${open} px, near white ${white} (${(share * 100).toFixed(2)}%)`);
+    return { open, white, share };
+  };
   for (const name of looks) {
     const wet = name === 'shiro_wet';
     const look = wet ? 'shiro' : name;
@@ -49,18 +97,18 @@ try {
     const k = pb.head[1] / 0.345;
     const eyes = pb.eyes;
     const body = [P[0] + fwd[0] * 0.03 * k, 0.17 * k, P[2] + fwd[1] * 0.03 * k];
-    {
+    if (!cfg.faceOnly) {
       const d = dirOf(0.62);
       D.setCamera({ pos: [body[0] + d[0] * 0.95 * k, 0.24 * k, body[2] + d[1] * 0.95 * k], target: body });
       await S.frames(4);
       await S.shot(`${pre}_${name}_front34`);
     }
-    {
+    if (!cfg.faceOnly) {
       D.setCamera({ pos: [body[0] + left[0] * 0.95 * k, 0.2 * k, body[2] + left[1] * 0.95 * k], target: body });
       await S.frames(4);
       await S.shot(`${pre}_${name}_side`);
     }
-    {
+    if (!cfg.faceOnly) {
       // A rat's eye view in play: the follow camera hangs about 0.1 m over the floor; the cat looms 0.6 m off.
       const d = dirOf(0.5);
       D.setCamera({ pos: [body[0] + d[0] * 0.6 * k, 0.1, body[2] + d[1] * 0.6 * k], target: [body[0], 0.2 * k, body[2]] });
@@ -73,8 +121,13 @@ try {
       D.setCamera({ pos: [tgt[0] + d[0] * 0.3 * k, tgt[1] + 0.004 * k, tgt[2] + d[1] * 0.3 * k], target: tgt });
       await S.frames(4);
       await S.shot(`${pre}_${name}_face`);
+      if (!wet) {
+        const e = await eyeWhite(id, name);
+        if (!(e.open > 150)) return fail(`${name}: the eye mask found only ${e.open} px of opening`);
+        if (e.share > 0.02) return fail(`${name}: ${(e.share * 100).toFixed(1)}% of the eye opening is near white (limit 2%)`);
+      }
     }
-    {
+    if (!cfg.faceOnly) {
       const h = D.region('catHeld', { id, at: P, yaw: YAW, hold: 'sit', t: 1.2 });
       if (!h) return fail(`${name} would not sit`);
       await S.frames(2);
@@ -85,7 +138,7 @@ try {
       await S.frames(4);
       await S.shot(`${pre}_${name}_sit`);
     }
-    {
+    if (!cfg.faceOnly) {
       // The walk: the mid stride frame (his left fore and hind paws furthest apart along the walk) between 1.4 and 1.9 s.
       let best = { t: 1.6, spread: -1 };
       for (let t = 1.4; t <= 1.9 + 1e-6; t += 0.04) {

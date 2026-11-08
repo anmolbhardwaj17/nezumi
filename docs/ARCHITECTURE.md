@@ -595,6 +595,8 @@ P6-064 the body (the first look change): `catRig.ts` `STAND_BODY` (the standing 
 | triangles / 30 degree bend stretch | 37346 / 1.85 | 33812 / 1.85 | 34092 / 1.88 |
 
 
+
+Cat eyes, heads and the bobtail (P6-065, P6-073): the eye program `cat_eye_v6` in `catModel.ts` paints an almond opening on a shallow lens (`CatLookDef.almond`; the same maths in `CAT_EYE_OPENING_GLSL` and `eyeOpeningAt`, catAnatomy.ts), iris fibres and limbal ring, liner, lid fur. The eye socket is a carved primitive (`Prim.carve`, `bodyField`). `CatHeadShape` gains `browPair`, `bridge`, `socket`, `ruffFull`, `ruffReach`. Bobtail: `StandRigParams.tailPath` (joints on `rig.tail.joints`), fur locks in `standPrims`, carriage by `BOB_TAIL_SHARE` (catGait.ts, shiroClips.ts). The verify-only mask is `CatModel.setEyeMask`, `region('catEyeMask')`, asserted in `cat_match.js`.
 ## Shiro the hunter: stalk, predict, ambush, chase, pounce, learn, lose (P4-009)
 
 GAME.md "Chapter 3 systems" (Shiro) and "AI archetypes" (Shiro). A pure brain on the P4-008 moving cat. A mission turns it on (`MissionDef.shiro`, `MissionDef.ambushSpots`); the region's walker stays a plain moving cat otherwise (shiro_moves, the stills).

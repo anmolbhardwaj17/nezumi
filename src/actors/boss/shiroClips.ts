@@ -1,6 +1,6 @@
 import { catBoneIndex, CAT_TAIL_BONES, rigBone } from '../cat/catRig';
 import { catLook } from '../cat/catLook';
-import { addChain, EAR_PIN, setChain, spineFk, type CatBodyPlan, type CatGaitRig, type LegId } from '../cat/catGait';
+import { addChain, BOB_TAIL_SHARE, EAR_PIN, setChain, spineFk, type CatBodyPlan, type CatGaitRig, type LegId } from '../cat/catGait';
 import { pulse, type CatPose } from '../cat/catPoses';
 
 /**
@@ -233,7 +233,9 @@ export function clipPlan(G: CatGaitRig, clip: ShiroClip, t: number, life: number
   const tw = (1 - pin) * pulse(life, 3.3, 0.22, 3);
   set(out, BONES.earL, 0.35 * tw - EAR_PIN.yaw * pin, 0.25 * tw + EAR_PIN.pitch * pin, 0.2 * tw - EAR_PIN.roll * pin);
   set(out, BONES.earR, -0.35 * tw + EAR_PIN.yaw * pin, 0.25 * tw + EAR_PIN.pitch * pin, -0.2 * tw + EAR_PIN.roll * pin);
-  for (let i = 0; i < CAT_TAIL_BONES; i++) set(out, catBoneIndex(`tail${i}`), (i === 0 ? tailYaw : tailYaw * 0.3) + tailLash * 0.25, i === 0 ? v.tail : 0.04);
+  // P6-073: his bob bends through its kinks; in the tail hang the tail stays stiff (the clip's keys hold it at the lip).
+  const stiffTail = clip === 'hang_tail';
+  for (let i = 0; i < CAT_TAIL_BONES; i++) set(out, catBoneIndex(`tail${i}`), (i === 0 ? tailYaw : tailYaw * 0.3) + tailLash * 0.25, stiffTail ? (i === 0 ? v.tail : 0.04) : v.tail * (BOB_TAIL_SHARE[i] ?? 0));
   if (clip === 'shake') shakeOn(out, t);
   // ---- Leg goals.
   const fk = spineFk(G, out);

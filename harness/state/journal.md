@@ -2178,3 +2178,5 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-08 17:50 [P6-075] moved P6 -> P7, priority 4
 - 2026-11-08 17:50 mentor message mmw7svee0 handled: Done. One agent at a time. Testing cut: tasks batched, verifier only for look tasks, no routine repeat runs, flakes that pass on rerun are noted only. Three optional fix tasks moved to P7.
 - 2026-11-08 18:01 [P6-064] done: Raised neck, shoulder blades, deep chest, tucked loin, folded hind legs with hock, compact paws. 15 anatomy rows enforced. Verifier PASS on 96c28bd0 (reduced scope): neck idle 48 deg on Shiro, sheets read, quick ok 0 console errors, 4986 tests, shiro_replay, M30 M23 ok. Not run: shiro_fight, shiro_cam separately. Still differs from art: small narrow head, thin ears, thin upright neck, dog-like silhouette; carried to P6-065.
+- 2026-11-08 18:01 [P6-073] start (attempt 1): Cat rework 3b: Shiro's tail reads as a real tail, not a bulb
+- 2026-11-08 18:01 [P6-065] start (attempt 1): Cat rework 4: eyes and head that match the art (no cartoon eyes)

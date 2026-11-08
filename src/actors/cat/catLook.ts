@@ -42,12 +42,13 @@ export interface CatLookDef {
   /** How open the eyes are at rest (1 wide; Shiro's are calm and half lidded, the portrait's cold stare). */
   eyeOpen: number;
   /**
-   * P4-054: the calm upper lid drawn over the eye (eye sphere height of its edge, 1 or more none; Shiro's heavy lid covers
-   * the top of the iris) and its tilt (positive: lower toward the nose, the portraits' stern look). Opening the eyes past
-   * `eyeOpen` lifts it.
+   * P6-065: the almond opening on the eye lens (`cat_eye_v6`), in the lens's own unit coordinates: half width (x), top and
+   * bottom heights (y), the outer corner's tilt up (deg) and how round the ends are (the `pow` of the lid curves: 1 pointed,
+   * 0.5 round). Wider than `eyeOpen` lifts the top lid.
    */
-  lid: number;
-  lidTilt: number;
+  almond: { w: number; top: number; bot: number; tilt: number; pow: number };
+  /** P6-065: the slit pupil's width factor (1 as P4-054; Shiro's calm slit is thin). */
+  slit?: number;
   /** P4-054: pupil shape, 0 a slit, 1 round (the kitten's big round pupils). */
   pupilRound: number;
   /** P4-054: catch light radius on the eye sphere (0 none). */
@@ -58,27 +59,22 @@ export interface CatLookDef {
   head?: CatHeadShape;
   /** P4-054: faint grey ghost tabby marks on a plain head (0 none; Shiro's portrait shows them). */
   ghost?: number;
-  /** P4-054: a fluffy pom on the tail's end (radius at head scale 1, m; 0 none): Shiro's bob in the key art. */
-  pom?: number;
   /**
-   * P4-054 (attempt 2): how far the eye's front stands out of the face (m at eye size 1; `EYE.proud` 0.0034 when absent).
+   * P4-054 (attempt 2): how far the eye's front stands out of the face (m at eye size 1; `EYE.proud` when absent).
    * The kitten's eyes sit nearly flush, set into the head, so no glossy ball bulges out at the sides.
    */
   eyeProud?: number;
   /**
-   * P4-054 (attempt 2): the iris drawn on the eye sphere: where its dark edge band starts and ends (eye sphere radius; the
-   * P4-008 0.66 to 0.8 when absent) and how dark the band and the eye past it go (0.75). The kitten's iris fills the eye
-   * to a thin dark edge (the portrait), never a thick ring round a small iris.
+   * P6-065: the iris's limbal ring: where its dark edge band starts and ends (physical radius in the lens) and how dark it
+   * goes. Default (0.62, 0.98, 0.55).
    */
   irisRim?: [number, number, number];
   /** P4-054 (attempt 2): round pupil radius on the eye sphere at pupil 1 (0.36 when absent; the kitten's big soft pupils). */
   pupilR?: number;
   /** P4-054 (attempt 2): the iris centre shifted toward the nose (eye sphere units), so eyes turned out with the face look ahead. */
   irisIn?: number;
-  /** P4-054 (attempt 2): the kitten's painted iris: faint radial fibres, the lid's shade over its top, a second small catch light. */
+  /** P4-054 (attempt 2): a second small catch light (the kitten's portrait); the fibres and lid shade are in every iris since P6-065. */
   irisSoft?: number;
-  /** P4-054 (attempt 2): past this radius from the iris centre the eye is drawn as fur (a round opening; absent none). */
-  eyeSocket?: number;
   /** P4-054 (attempt 2): the eye's roughness (0.07 when absent); the kitten's soft eye keeps the sky off its edge. */
   eyeRough?: number;
   /** P6-064: the ruff on the front of the neck (0 or absent none): Shiro's and the market cat's full chest fur. */
@@ -103,6 +99,13 @@ export interface CatHeadShape {
    * that taper the face below the eyes, so the head is not a plain ball.
    */
   ruff?: number;
+  /** P6-065: the adults' full cheek ruff (a wider fan of the tufts) and how far they reach (1 the kitten's). */
+  ruffFull?: boolean;
+  ruffReach?: number;
+  /** P6-065: a heavy ridge over each eye (scale, replaces the single brow), the nose bridge, the eye socket dent (scales, 0 or absent none). */
+  browPair?: number;
+  bridge?: number;
+  socket?: number;
 }
 
 const BASE_TABBY: Omit<CatLookDef, 'id' | 'rig' | 'scale'> = {
@@ -125,8 +128,7 @@ const BASE_TABBY: Omit<CatLookDef, 'id' | 'rig' | 'scale'> = {
   fluff: 0,
   cell: 1,
   eyeOpen: 1,
-  lid: 2,
-  lidTilt: 0,
+  almond: { w: 0.95, top: 0.74, bot: 0.6, tilt: 12, pow: 0.8 },
   pupilRound: 0,
   glint: 0,
 };
@@ -147,25 +149,25 @@ export const CAT_LOOKS: Record<CatLook, CatLookDef> = {
     innerEar: 0xd49c98,
     paw: 0xd0ccc4,
     stripes: false,
-    // Cold pale ice blue (the portrait: near white), a grey blue rim.
+    // Cold pale ice blue (the portrait), a grey blue rim: blue enough that it never reads as a white eye.
     iris: [
-      [0.6, 0.75, 0.84],
-      [0.26, 0.4, 0.5],
+      [0.26, 0.44, 0.66],
+      [0.13, 0.26, 0.42],
     ],
     eye: 1,
     notch: 1,
     collar: 'collar_bell',
     sheen: 0.35,
     fluff: 0,
-    cell: 1,
+    cell: 1.1,
     eyeOpen: 0.7,
-    lid: 0.2,
-    lidTilt: 0.4,
+    almond: { w: 0.96, top: 0.66, bot: 0.6, tilt: 13, pow: 0.82 },
+    slit: 0.38,
+    eyeProud: 0.00185,
     pupilRound: 0,
     glint: 0.09,
-    head: { skull: [1.06, 0.86, 0.92], cheek: 1.1, jowl: 0.8, brow: 1, muzzle: 1.1, nose: 1 },
-    pom: 0.04,
-    ghost: 0.14,
+    head: { skull: [1.0, 0.86, 0.94], cheek: 1.24, jowl: 0.75, brow: 1, muzzle: 1.08, nose: 1, ruff: 1, ruffFull: true, ruffReach: 1, browPair: 1, bridge: 1, socket: 1 },
+    ghost: 0.06,
     bib: 1,
   },
   kit_shiro: {
@@ -183,8 +185,8 @@ export const CAT_LOOKS: Record<CatLook, CatLookDef> = {
     stripes: false,
     // Soft grey blue kitten eyes (the portrait): pale at the pupil, a deeper grey blue toward a thin dark edge.
     iris: [
-      [0.46, 0.55, 0.6],
-      [0.2, 0.27, 0.32],
+      [0.42, 0.51, 0.57],
+      [0.17, 0.24, 0.29],
     ],
     eye: 1.14,
     notch: 0,
@@ -193,18 +195,14 @@ export const CAT_LOOKS: Record<CatLook, CatLookDef> = {
     fluff: 0.006,
     cell: 1.15,
     eyeOpen: 1,
-    lid: 0.94,
-    lidTilt: 0,
+    almond: { w: 0.96, top: 0.9, bot: 0.88, tilt: 6, pow: 0.5 },
     pupilRound: 1,
-    glint: 0.15,
-    head: { skull: [1.08, 0.96, 0.97], cheek: 1.02, jowl: 0, brow: 0, muzzle: 0.8, nose: 0.6, ruff: 1.15 },
-    pom: 0.022,
-    eyeProud: 0.0011,
-    irisRim: [0.8, 0.9, 0.85],
-    pupilR: 0.38,
-    irisIn: 0.16,
+    glint: 0.16,
+    head: { skull: [1.06, 0.96, 0.97], cheek: 1.12, jowl: 0, brow: 0, muzzle: 0.86, nose: 0.62, ruff: 1, bridge: 0.7, socket: 0.85 },
+    irisRim: [0.68, 0.97, 0.72],
+    pupilR: 0.42,
+    irisIn: 0.12,
     eyeRough: 0.28,
-    eyeSocket: 0.97,
     irisSoft: 1,
   },
   // P4-054: the fish market's cat (portrait_market_cat): a heavy orange tabby tom, cream muzzle and chest, amber eyes
@@ -231,14 +229,15 @@ export const CAT_LOOKS: Record<CatLook, CatLookDef> = {
     collar: 'apron_strap',
     sheen: 0.5,
     fluff: 0,
-    cell: 1.08,
+    cell: 1.14,
     eyeOpen: 0.7,
-    lid: 0.12,
-    lidTilt: 0.42,
+    almond: { w: 0.96, top: 0.6, bot: 0.6, tilt: 15, pow: 0.85 },
+    slit: 0.8,
+    eyeProud: 0.00136,
     pupilRound: 0,
     glint: 0.08,
     stripe: 0x3a1a0a,
-    head: { skull: [1.06, 0.9, 1], cheek: 1.2, jowl: 1.25, brow: 1.2, muzzle: 1.15, nose: 0.9 },
+    head: { skull: [0.98, 0.88, 1], cheek: 1.32, jowl: 1, brow: 1.2, muzzle: 1.12, nose: 0.9, ruff: 1, ruffFull: true, ruffReach: 1.2, browPair: 1.1, bridge: 1, socket: 1 },
     bib: 1.15,
   },
 };

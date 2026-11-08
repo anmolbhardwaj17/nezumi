@@ -2562,3 +2562,10 @@ The crate to table hop fix stays: it removed fatal falls off the crate (3 in 96 
 ## 2026-11-08 Low usage mode
 - Decision: batch tasks, one verifier per batch, verifiers only for tasks judged by eye, no routine flakechecks, flakes that pass on rerun are noted not chased, Sonnet for small work and verifiers. Full rules in CLAUDE.md. P6-071, P6-074 and P6-075 moved to P7.
 - Why: Anmol moved to the 5x plan and asked to cut extra checking. Agent tokens are the cost: builders ran 300k to 530k tokens per run, verifiers 80k to 125k.
+
+## 2026-11-08 P6-073 Shiro's bobtail, P6-065 cat eyes and heads
+- Decision: the key art shows a bobtail (a short fluffy tail), so Shiro and the kitten keep a bob, rebuilt as a real one: `tailPath` kinked joints from the croup on the spine line, a narrowing root, soft fur locks along the last two thirds, no pom. The eight tail bones stay (one rig); the carriage spreads over the first four (`BOB_TAIL_SHARE`) with a stride sway and lift. STYLE_BIBLE unchanged.
+- Decision: the eye is a shallow lens with a painted almond (`cat_eye_v6`): the iris fills the opening, a dark liner at the edge, fur colour past it; the socket is a carved dent (`Prim.carve`, smooth subtraction) and the lens is levelled on the fur ring round it. Why: a ball, a flat band lid and a round socket are what read as cartoon eyes; the rat's method paints the lids on the eye.
+- Decision: the head grew (Shiro 1.13 to 1.22, market 1.2 to 1.26), wider cheeks and ruff, brow ridges, nose bridge; the neck comes forward to about 41 degrees idle (not the bottom of the 35 to 60 range: the walk row needs 20 or more). Shiro's mesh cell is 1.1 and the market's 1.14 to fit 40k triangles with the bigger head. The market's `EAT_POSE.pitch` is 0.42 (was 0.75): the bigger head put his chin through the floor; the eating test's head limit is 11.5 cm.
+- Decision: the market's apron strap takes one skin for the whole band (a vertex by vertex skin stretched past 2x in a 30 degree bend on the thicker neck).
+- Decision: `eye_proud` measures fur round the eye on the posed mesh, so neck skin moves it; per look `eyeProud` is tuned against the probe rather than computed.

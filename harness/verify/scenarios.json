@@ -15963,7 +15963,12 @@
     },
     {
      "catMatch": { "looks": ["shiro", "shiro_wet", "kit_shiro", "market"], "prefix": "cat_match", "time": "night" }
-    }
+    },
+    { "call": "loadRegion", "args": ["shiro_lab", { "time": "day", "weather": "clear" }], "timeout": 30000 },
+    { "waitFor": "window.__nezumi.debug.state().region === 'shiro_lab'", "timeout": 10000 },
+    { "settle": 0.8 },
+    { "eval": "window.__catMatch = {\"looks\": [\"shiro\", \"kit_shiro\", \"market\"], \"prefix\": \"cat_match_day\", \"faceOnly\": true}" },
+    { "script": "harness/verify/scripts/cat_match.js", "timeout": 120000 }
    ],
    "_note": "P4-054 SHOT script, shiro_lab at night: each standing cat (Shiro, Shiro in the wet coat, the kitten, the market cat) staged as its art shows it: cat_match_<look>_front34, _side, _face (the portraits' three quarter angle) and _sit (the M23 key art pose); P6-062 _rear (walking away), _stride (mid stride from the side) and _ratcam (a rat height play camera); the budget (at most 40k triangles, 3 draw calls a cat). Its last step (catMatch) puts the art beside them (P6-062: the keyart_m49 crops on Shiro's sheets, portrait_shiro_wet on cat_match_shiro_wet): cat_match_<look>.png in the shots folder."
   },

@@ -71,6 +71,24 @@ const TABBY_GLSL = `
   }
 `;
 
+/**
+ * P6-065: the almond opening (a pure function of the lens's unit coordinates, the same maths as `eyeOpeningAt` in
+ * catAnatomy.ts): `p` with x outward, `a` (half width, top, bottom, the shear that lifts the outer corner), `pw` the lid
+ * curves' power. Returns x: positive inside, y: how high under the top lid (0 at the lid line's middle height), z: the
+ * top lid's height at the middle of the eye.
+ */
+export const CAT_EYE_OPENING_GLSL = `
+  vec3 catEyeOpening(vec2 p, vec4 a, float pw, float lift) {
+    float ax = p.x;
+    float ay = p.y - a.w * p.x;
+    float u = clamp(1.0 - (ax / a.x) * (ax / a.x), 0.0, 1.0);
+    float top = min(0.97, a.y * lift) * pow(u, mix(pw, 0.7, 0.5));
+    float bot = min(0.97, a.z * lift) * pow(u, pw);
+    float o = min(min(top - ay, ay + bot), a.x - abs(ax));
+    return vec3(o, clamp(ay / max(top, 1e-3), 0.0, 1.0), min(0.97, a.y * lift));
+  }
+`;
+
 export interface CatModelOptions {
   /** Cast shadows (default true). */
   shadow?: boolean;
@@ -201,19 +219,23 @@ export class CatModel {
     catPupil: { value: 1 },
     catIrisA: { value: new THREE.Vector3() },
     catIrisB: { value: new THREE.Vector3() },
-    // P4-054: the calm upper lid (edge height on the eye sphere and its tilt), its fur colour, round pupils, the catch light.
-    catLid: { value: 2 },
-    catLidTilt: { value: 0 },
+    // P6-065 (cat_eye_v6): the almond opening (half width, top, bottom, shear of the outer corner), its curve power, how
+    // much wider than calm the eye is held (0 calm), the lid fur colour, the lens's height over its width, round pupils, the catch light, the limbal ring
+    // (start, end, darkness), the slit's width factor, the round pupil radius, the iris shift toward the nose, the second
+    // catch light (the kitten) and the debug mask (`setEyeMask`).
+    catAlmond: { value: new THREE.Vector4(0.95, 0.74, 0.6, 0.25) },
+    catAlmondPow: { value: 0.8 },
+    catLid: { value: 0 },
     catLidCol: { value: new THREE.Vector3(1, 1, 1) },
+    catEyeRy: { value: 0.8 },
     catRound: { value: 0 },
     catGlint: { value: 0 },
-    // P4-054 (attempt 2): the iris edge band (start, end, darkness), the round pupil radius, the iris shift toward the nose
-    // and the kitten's painted iris (fibres, lid shade, a second catch light). The defaults draw the P4-008 eye.
-    catRim: { value: new THREE.Vector3(0.66, 0.8, 0.75) },
+    catRim: { value: new THREE.Vector3(0.62, 0.98, 0.55) },
+    catSlit: { value: 1 },
     catPupilR: { value: 0.36 },
     catIrisIn: { value: 0 },
     catSoft: { value: 0 },
-    catSocket: { value: 9 },
+    catEyeMask: { value: 0 },
   };
   private readonly disposables: Array<{ dispose(): void }> = [];
   readonly look: CatLookDef;
@@ -230,21 +252,25 @@ export class CatModel {
     this.furU.catMuz.value = L.head?.muzzle ?? 1;
     this.furU.catGhost.value = L.ghost ?? 0;
     const lidCol = new THREE.Color(L.coat);
-    this.eyeU.catLidCol.value.set(lidCol.r * 0.78, lidCol.g * 0.76, lidCol.b * 0.74);
-    this.eyeU.catLidTilt.value = L.lidTilt;
+    this.eyeU.catLidCol.value.set(lidCol.r, lidCol.g * 0.98, lidCol.b * 0.96);
+    const AL = L.almond;
+    this.eyeU.catAlmondPow.value = AL.pow;
     this.eyeU.catRound.value = L.pupilRound;
     this.eyeU.catGlint.value = L.glint;
     if (L.irisRim) this.eyeU.catRim.value.set(...L.irisRim);
+    this.eyeU.catSlit.value = L.slit ?? 1;
     this.eyeU.catPupilR.value = L.pupilR ?? 0.36;
     this.eyeU.catIrisIn.value = L.irisIn ?? 0;
     this.eyeU.catSoft.value = L.irisSoft ?? 0;
-    this.eyeU.catSocket.value = L.eyeSocket ?? 9;
     if (L.stripe !== undefined) {
       const st = new THREE.Color(L.stripe);
       this.furU.catStripe.value.set(st.r, st.g, st.b);
     }
     this.shape = catShape(L.id);
     const S = this.shape;
+    // The opening's shear (`catEyeOpening`): the outer corner up by `tilt` in the lens's physical space.
+    this.eyeU.catEyeRy.value = S.eyes.L.r[1] / S.eyes.L.r[0];
+    this.eyeU.catAlmond.value.set(AL.w, AL.top, AL.bot, Math.tan((AL.tilt * Math.PI) / 180) * (S.eyes.L.r[0] / S.eyes.L.r[1]));
     const wet = plain && opts.wet === true;
     const rig = L.rig;
     // Bones at their bind places; the eyes sit where the shape set them into the face.
@@ -363,71 +389,75 @@ export class CatModel {
     };
     fur.customProgramCacheKey = (): string => (wet ? 'cat_fur_plain_wet_v3' : plain ? 'cat_fur_plain_v2' : patterned ? 'cat_fur_v3_pat' : 'cat_fur_v3');
 
-    const eye = new THREE.MeshStandardMaterial({ vertexColors: false, roughness: L.eyeRough ?? 0.07, metalness: 0.1 });
+    const eye = new THREE.MeshStandardMaterial({ vertexColors: false, roughness: L.eyeRough ?? 0.3, metalness: 0, envMapIntensity: 0.35 });
     eye.onBeforeCompile = (shader): void => {
       Object.assign(shader.uniforms, this.eyeU);
       shader.vertexShader = shader.vertexShader
         .replace('#include <common>', '#include <common>\nattribute vec3 catEye;\nvarying vec3 vCatEye;')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvCatEye = catEye;');
       shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', '#include <common>\nvarying vec3 vCatEye;\nuniform float catOpen;\nuniform float catGlow;\nuniform float catPupil;\nuniform vec3 catIrisA;\nuniform vec3 catIrisB;\nuniform float catLid;\nuniform float catLidTilt;\nuniform vec3 catLidCol;\nuniform float catRound;\nuniform float catGlint;\nuniform vec3 catRim;\nuniform float catPupilR;\nuniform float catIrisIn;\nuniform float catSoft;\nuniform float catSocket;')
+        .replace('#include <common>', `#include <common>\nvarying vec3 vCatEye;\nuniform float catOpen;\nuniform float catGlow;\nuniform float catPupil;\nuniform vec3 catIrisA;\nuniform vec3 catIrisB;\nuniform vec4 catAlmond;\nuniform float catAlmondPow;\nuniform float catLid;\nuniform vec3 catLidCol;\nuniform float catEyeRy;\nuniform float catRound;\nuniform float catGlint;\nuniform vec3 catRim;\nuniform float catSlit;\nuniform float catPupilR;\nuniform float catIrisIn;\nuniform float catSoft;\nuniform float catEyeMask;\n${CAT_EYE_OPENING_GLSL}`)
         .replace(
           '#include <color_fragment>',
           `#include <color_fragment>
           vec3 e = vCatEye;
-          // P4-054 (attempt 2): the iris centre may sit a little toward the nose (x is outward).
-          vec2 q = vec2(e.x + catIrisIn, e.y);
+          float front = step(0.0, e.z);
+          // P6-065: the iris's physical coordinates (x as drawn, y corrected by the lens's aspect), the iris centre a little
+          // toward the nose (x is outward).
+          vec2 q = vec2(e.x + catIrisIn, e.y * catEyeRy);
           float r = length(q);
-          // The tabby's cool yellow green iris (Shiro's ice blue), darker toward the rim, a dark ring at its edge; a tall slit
-          // pupil (narrower on the hunt).
-          vec3 iris = mix(catIrisA, catIrisB, smoothstep(0.05, 0.9 * catRim.y, r));
-          iris *= 1.0 - catRim.z * smoothstep(catRim.x, catRim.y, r);
-          // P4-054 (attempt 2): the kitten's painted iris: faint radial fibres, the lid's soft shade over the top of the eye.
+          // The almond opening (positive inside) with its soft edge.
+          float lift = 1.0 + 0.7 * catLid;
+          vec3 lidE = catEyeOpening(vec2(e.x, e.y), catAlmond, catAlmondPow, lift);
+          float open = lidE.x;
+          float aop = max(fwidth(open), 1e-4);
+          float inside = smoothstep(-aop, aop, open) * front;
+          // The iris fills the whole opening: its colour by radius, fibres, a lighter ring by the pupil, the limbal ring, and the
+          // lid's shade over its top and round its edge.
+          vec3 iris = mix(catIrisA, catIrisB, smoothstep(0.05, 0.92 * catRim.y, r));
           float ang = atan(q.y, q.x);
-          iris *= 1.0 + catSoft * 0.07 * (sin(ang * 31.0) + 0.6 * sin(ang * 13.0 + 1.3)) * smoothstep(0.15, 0.5, r);
-          iris *= 1.0 - catSoft * 0.3 * smoothstep(0.15, 0.9, e.y);
-          float slit = 0.2 * catPupil * sqrt(max(0.0, 1.0 - (e.y / 0.66) * (e.y / 0.66)));
+          float fib = sin(ang * 31.0) + 0.6 * sin(ang * 13.0 + 1.3) + 0.45 * sin(ang * 53.0 + 2.1);
+          iris *= 1.0 + 0.085 * fib * smoothstep(0.12, 0.5, r);
+          iris *= 1.0 + 0.07 * (1.0 - smoothstep(0.16, 0.42, r));
+          iris *= 1.0 - catRim.z * smoothstep(catRim.x, catRim.y, r);
+          iris *= 1.0 - 0.32 * smoothstep(0.1, 0.9, lidE.y);
+          iris *= 1.0 - 0.55 * (1.0 - smoothstep(0.0, 0.2, open));
+          // A tall slit (narrower on the hunt, thinner on Shiro's calm stare), or round in the dark and on the kitten.
+          float slit = 0.2 * catSlit * catPupil * sqrt(max(0.0, 1.0 - (q.y / 0.82) * (q.y / 0.82)));
           float aa = max(fwidth(e.x), 1e-4);
           float pSlit = 1.0 - smoothstep(slit - aa, slit + aa, abs(q.x));
-          // P4-054: round pupils (the kitten), from a slit to a disc.
-          // Never past 0.6 of the iris: a dilated kitten pupil keeps a ring of iris round it.
           float pr = min(catPupilR * catPupil, 0.6 * catRim.y);
           float aar = max(fwidth(r), 1e-4);
           float pRound = 1.0 - smoothstep(pr - aar, pr + aar, r);
-          float pupil = mix(pSlit, pRound, catRound) * step(0.0, e.z);
-          vec3 col = mix(iris, vec3(0.006, 0.007, 0.006), pupil);
-          // P4-054: the calm upper lid: fur over the top of the eye, its edge lower toward the nose (x is outward), a dark
-          // rim under it (the art's lined eyes); the catch light sits under the lid.
-          float lidLine = catLid + catLidTilt * e.x;
-          float ad = max(fwidth(e.y), 1e-4);
-          float lidK = smoothstep(lidLine - ad, lidLine + ad, e.y) * step(0.0, e.z);
-          // P4-054 (attempt 2): past the socket radius (about the iris) the eye is drawn as the fur round it, so the opening
-          // is a round eye about the iris, never a ball's side showing past it.
-          float aso = max(fwidth(r), 1e-4);
-          float sockK = smoothstep(catSocket - aso, catSocket + aso, r);
-          lidK = max(lidK, sockK);
-          float liner = (1.0 - smoothstep(0.0, 0.1, lidLine - e.y)) * (1.0 - lidK) * step(catLid, 1.5);
-          vec2 gc = vec2(0.24, min(0.34, lidLine - 0.17));
+          float pupil = mix(pSlit, pRound, catRound) * front;
+          vec3 eyeCol = mix(iris, vec3(0.006, 0.007, 0.006), pupil);
+          // The catch light under the top lid; the kitten's second, smaller one low on the other side.
+          vec2 gc = vec2(0.26, min(0.5, lidE.z * 0.52) + catAlmond.w * 0.26 * catEyeRy);
           float ag = max(fwidth(e.y), 1e-4);
-          float glint = (1.0 - smoothstep(catGlint - ag, catGlint + ag, length(q - gc))) * step(0.001, catGlint) * step(0.0, e.z);
-          // P4-054 (attempt 2): the portrait's second, smaller catch light low on the other side of the pupil.
+          float glint = (1.0 - smoothstep(catGlint - ag, catGlint + ag, length(q - gc))) * step(0.001, catGlint) * front;
           float g2r = catGlint * 0.42;
-          glint = max(glint, catSoft * (1.0 - smoothstep(g2r - ag, g2r + ag, length(q - vec2(-0.2, -0.22)))) * step(0.0, e.z) * 0.85);
-          col = mix(col, vec3(0.92, 0.93, 0.95), glint * (1.0 - lidK));
-          col = mix(col, col * 0.12, liner * 0.9);
-          col = mix(col, catLidCol * (1.0 + 0.14 * sockK), lidK);
+          glint = max(glint, catSoft * (1.0 - smoothstep(g2r - ag, g2r + ag, length(q - vec2(-0.2, -0.24)))) * front * 0.85);
+          eyeCol = mix(eyeCol, vec3(0.92, 0.93, 0.95), glint);
+          // Outside the opening: the lid. A dark liner hugs the edge (thicker over the top), then the fur colour with a little
+          // socket shade.
+          float linerW = 0.075 + 0.075 * smoothstep(0.0, 0.5, lidE.y);
+          float liner = (1.0 - smoothstep(0.0, linerW, -open)) * (1.0 - step(0.0, open));
+          vec3 lidFur = catLidCol * (0.92 + 0.08 * smoothstep(0.0, 0.5, -open));
+          vec3 col = mix(lidFur, vec3(0.022, 0.018, 0.016), liner);
+          col = mix(col, eyeCol, inside);
           // Shut, the squashed eye is a dark lid line.
           col = mix(vec3(0.03, 0.03, 0.032), col, catOpen);
           diffuseColor.rgb = col;
-          float catLidK = lidK;
-          // P4-054 (attempt 2): the kitten's catch lights stay white in a dim scene (a lit glint, not a pale painted disc).
-          float catGlintK = glint * (1.0 - lidK);
-          float catIris = (1.0 - pupil) * (1.0 - smoothstep(catRim.x + 0.04, catRim.y, r)) * (1.0 - lidK) * (1.0 - liner) * (1.0 - glint);`,
+          float catLidK = 1.0 - inside;
+          float catGlintK = glint * inside;
+          float catIris = (1.0 - pupil) * inside * (1.0 - glint);`,
         )
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n          roughnessFactor = mix(roughnessFactor, 0.85, catLidK);')
-        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n          totalEmissiveRadiance += iris * catIris * catGlow * catOpen;\n          totalEmissiveRadiance += vec3(0.5) * catGlintK * catSoft * catOpen;');
+        .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n          reflectedLight.directSpecular *= mix(1.0, 0.25, inside);\n          reflectedLight.indirectSpecular *= mix(1.0, 0.45, inside);')
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n          totalEmissiveRadiance += iris * catIris * catGlow * catOpen;\n          totalEmissiveRadiance += diffuseColor.rgb * catLidK * 0.06 * catOpen;\n          totalEmissiveRadiance += vec3(0.5) * catGlintK * catSoft * catOpen;')
+        .replace('#include <dithering_fragment>', '#include <dithering_fragment>\n          if (catEyeMask > 0.5) { if (catGlintK > 0.5) gl_FragColor = vec4(0.0, 1.0, 0.0, 1.0); else if (inside > 0.5 && catOpen > 0.5) gl_FragColor = vec4(1.0, 0.0, 1.0, 1.0); }');
     };
-    eye.customProgramCacheKey = (): string => 'cat_eye_v5';
+    eye.customProgramCacheKey = (): string => 'cat_eye_v6';
     this.disposables.push(fur, eye);
 
     this.mesh = new THREE.SkinnedMesh(g, [fur, eye]);
@@ -507,10 +537,15 @@ export class CatModel {
     const sy = 0.12 + 0.88 * rel;
     this.bone('eyeL').scale.set(1, sy, 1);
     this.bone('eyeR').scale.set(1, sy, 1);
-    this.eyeU.catLid.value = this.look.lid + Math.max(0, open / calm - 1) * 1.5;
+    this.eyeU.catLid.value = Math.max(0, open / calm - 1);
     this.eyeU.catOpen.value = rel;
     this.eyeU.catPupil.value = Math.min(2.4, Math.max(0.15, p.pupil));
     this.furU.catBreath.value = p.breath;
+  }
+
+  /** P6-065 verification only: draws the eye opening solid magenta and the catch light green for the pixel assert (`region('catEyeMask')`). */
+  setEyeMask(on: boolean): void {
+    this.eyeU.catEyeMask.value = on ? 1 : 0;
   }
 
   /** Faint eye glow strength (emissive scale, 0.5 by default). */

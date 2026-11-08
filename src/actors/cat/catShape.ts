@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { ellipsoid, polygonize, roundCone, smin, type Sdf, type V3 } from '../rat/sdf';
+import { ellipsoid, polygonize, roundCone, smax, smin, type Sdf, type V3 } from '../rat/sdf';
 import { CAT_BONE_NAMES, CAT_NECK, CAT_SPINE, CAT_TAIL_BONES, catBoneIndex, LOAF_RIG, rigBone, standDrop, type CatRigDef, type CatV3 } from './catRig';
 import { BoneTree, relaxStretch, smoothSkin, uniqueEdges, type Bend } from '../rat/skinning';
 import { catLook, type CatLook, type CatLookDef } from './catLook';
@@ -34,6 +34,8 @@ export const CAT_SURF = { fur: 0, leather: 1, brass: 2, paper: 3 } as const;
 type Group = 'torso' | 'head' | 'tail' | 'legF' | 'legH' | 'ear';
 
 interface Prim {
+  /** P6-065: a smooth subtraction from what came before (the eye sockets), never a surface of its own. */
+  carve?: boolean;
   f: Sdf;
   /** Smooth union radius with what came before. */
   k: number;
@@ -81,6 +83,7 @@ const TORSO_CHAIN = torsoChain(LOAF_RIG);
 
 /** Tail joint i of a rig (straight from the base to the tip at bind). */
 function rigTailJoint(rig: CatRigDef, i: number): CatV3 {
+  if (rig.tail.joints) return rig.tail.joints[i] as CatV3;
   const t = i / CAT_TAIL_BONES;
   const a = rig.tail.base;
   const c = rig.tail.tip;
@@ -187,7 +190,7 @@ export function standPrims(rig: CatRigDef, fluff = 0, look?: CatLookDef): Prim[]
   for (const s of [1, -1] as const) {
     const L = s > 0 ? 'L' : 'R';
     const lo: V3 = [0.031 * s * fat, 0.232 + dy, 0.09 * bz];
-    const hi: V3 = [0.024 * s * fat, (fluff > 0 ? 0.306 : 0.301) + dy, 0.046 * bz];
+    const hi: V3 = [0.024 * s * fat, (fluff > 0 ? 0.306 : 0.313) + dy, 0.046 * bz];
     const c: V3 = [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2];
     const len = Math.hypot(hi[1] - lo[1], hi[2] - lo[2]);
     // A plate: thin across, long down the slope; its top edge a ridge along the back, not a knob. Blended wide on a sleek coat
@@ -213,6 +216,10 @@ export function standPrims(rig: CatRigDef, fluff = 0, look?: CatLookDef): Prim[]
     P.push({ f: ellipsoidTilt(at(0.74), [0.037 * th * fat + fluff, 0.032 * th + fluff, len * 0.3], tilt), k: 0.024, group: 'torso', chain: tch });
     const bib = look?.bib ?? 0;
     if (bib > 0) P.push({ f: ellipsoidTilt(at(0.28, -0.03 * th), [0.046 * bib * fat + fluff, 0.026 * bib + fluff, len * 0.34], tilt), k: 0.022, group: 'torso', chain: tch });
+    // P6-065: soft fur volume over the chest and shoulders (the art's full white chest), so the trunk reads soft, not dog-like.
+    if (bib > 0) {
+      for (const s of [1, -1]) P.push({ f: ellipsoid([0.032 * s * fat, 0.214 + dy, 0.082 * bz], [0.036 * fat, 0.052, 0.05]), k: 0.03, group: 'torso', chain: tch });
+    }
   }
   // Head: the tabby's head primitives about the loaf pivot, carried to this rig's pivot and scale.
   const H = (v: V3): V3 => [hp[0] + (v[0] - LOAF_HEAD[0]) * hs, hp[1] + (v[1] - LOAF_HEAD[1]) * hs, hp[2] + (v[2] - LOAF_HEAD[2]) * hs];
@@ -229,29 +236,49 @@ export function standPrims(rig: CatRigDef, fluff = 0, look?: CatLookDef): Prim[]
   head([0, 0.177, 0.197], [0.054 * F.skull[0], 0.049 * F.skull[1], 0.05 * F.skull[2]], 0.03);
   for (const s of [1, -1]) head([0.029 * s * (0.6 + 0.4 * F.cheek), 0.158 - 0.004 * (F.cheek - 1), 0.212], [0.036 * F.cheek, 0.031, 0.035], 0.025);
   if (F.jowl > 0) for (const s of [1, -1]) head([0.03 * s * F.jowl, 0.152, 0.214], [0.026 * F.jowl, 0.02 * F.jowl, 0.024], 0.022);
-  if (F.brow > 0) head([0, 0.186, 0.226], [0.034 * F.brow, 0.013 * F.brow, 0.016], 0.016);
+  if (F.brow > 0 && !F.browPair) head([0, 0.186, 0.226], [0.034 * F.brow, 0.013 * F.brow, 0.016], 0.016);
+  // P6-065: a heavy brow ridge over each eye (inner end low, outer end up: the portraits' stern calm look).
+  const eyeAt = rig.head.face.eyeAt;
+  const EY: V3 = [eyeAt[0], LOAF_HEAD[1] + eyeAt[1], LOAF_HEAD[2] + eyeAt[2]];
+  if (F.browPair) {
+    const rb = F.browPair;
+    for (const s of [1, -1]) P.push({ f: roundCone(H([(EY[0] - 0.013) * s, EY[1] + 0.0105, EY[2] + 0.004]), H([(EY[0] + 0.018) * s, EY[1] + 0.0135, EY[2] - 0.012]), 0.0078 * rb * hs, 0.0062 * rb * hs), k: 0.013 * hs, group: 'head', bone: 'head' });
+  }
+  // P6-065: the bridge of the nose (a wedge from the brow down to the muzzle, so the head is no ball in profile).
+  if (F.bridge) P.push({ f: roundCone(H([0, 0.192, 0.232]), H([0, 0.1672, 0.2562]), 0.0108 * F.bridge * hs, 0.0082 * F.bridge * hs), k: 0.016 * hs, group: 'head', bone: 'head' });
   // P4-054 (attempt 2): cheek and jaw tufts (the kitten's portrait): tapered fur points out and down from the cheeks, so
   // the face narrows to the chin with a fur edge instead of reading as a plain ball. Root inside the cheek, tip outside.
+  // P6-065: the adults' full ruff is the same fan, longer and wider (`ruffFull`, `ruffReach`).
   const ruff = F.ruff ?? 0;
   if (ruff > 0) {
     // A fan of short points round the cheek's outer and lower edge (angle down from straight out), each rooted half way
     // into the cheek and reaching a little past its surface, swept back a little.
     const cc: V3 = [0.029 * (0.6 + 0.4 * F.cheek), 0.158 - 0.004 * (F.cheek - 1), 0.212];
     const cr: [number, number] = [0.036 * F.cheek, 0.031];
+    const reachK = F.ruffReach ?? 1;
+    const fan: ReadonlyArray<readonly [number, number, number]> = F.ruffFull
+      ? [
+          [-8, 0.0085, 0.014],
+          [12, 0.0105, 0.015],
+          [34, 0.0105, 0.015],
+          [58, 0.0085, 0.014],
+          [80, 0.006, 0.012],
+        ]
+      : [
+          [-14, 0.006, 0.012],
+          [16, 0.008, 0.013],
+          [44, 0.007, 0.012],
+          [70, 0.005, 0.011],
+        ];
     for (const s of [1, -1]) {
-      for (const [deg, reach, r0] of [
-        [-14, 0.006, 0.012],
-        [16, 0.008, 0.013],
-        [44, 0.007, 0.012],
-        [70, 0.005, 0.011],
-      ] as const) {
+      for (const [deg, reach, r0] of fan) {
         const a = (deg * Math.PI) / 180;
         const dx = Math.cos(a);
         const dy = -Math.sin(a);
         const surf: V3 = [cc[0] + cr[0] * dx, cc[1] + cr[1] * dy, cc[2] - 0.004];
         const root: V3 = [s * (cc[0] + cr[0] * dx * 0.55), cc[1] + cr[1] * dy * 0.55, cc[2] - 0.004];
-        const tip: V3 = [s * (surf[0] + dx * reach * ruff), surf[1] + dy * reach * ruff, surf[2] - 0.008 * ruff];
-        P.push({ f: roundCone(H(root), H(tip), r0 * hs + fluff * 0.6, 0.0042 * hs), k: 0.011 * hs, group: 'head', bone: 'head' });
+        const tip: V3 = [s * (surf[0] + dx * reach * ruff * reachK), surf[1] + dy * reach * ruff * reachK, surf[2] - 0.008 * ruff - 0.006 * (reachK - 1)];
+        P.push({ f: roundCone(H(root), H(tip), r0 * hs + fluff * 0.6, (F.ruffFull ? 0.0058 : 0.0042) * hs), k: (F.ruffFull ? 0.016 : 0.011) * hs, group: 'head', bone: 'head' });
       }
     }
   }
@@ -259,6 +286,10 @@ export function standPrims(rig: CatRigDef, fluff = 0, look?: CatLookDef): Prim[]
   for (const s of [1, -1]) head(M([0.0115 * s, 0.1505, 0.2475]), [0.0135 * mz, 0.0115 * mz, 0.0115 * mz], 0.008, 'muzzle');
   head(M([0, 0.1375, 0.234]), [0.0145 * mz, 0.0095 * mz, 0.0135 * mz], 0.01, 'chin');
   head(M([0, 0.1615, 0.2585]), [0.0075 * F.nose, 0.0055 * F.nose, 0.0055 * F.nose], 0.006 * F.nose, 'nose');
+  // P6-065: the eye sockets: a shallow almond dent where each eye sits, so the lid stays in the face, not on it.
+  if (F.socket) {
+    for (const s of [1, -1]) P.push({ f: ellipsoid(H([EY[0] * s, EY[1], EY[2] + 0.0075]), [0.0235 * F.socket * hs, 0.0155 * F.socket * hs, 0.012 * hs]), k: 0.008 * hs, group: 'head', bone: 'head', carve: true });
+  }
   // Legs: upper arm (mostly inside the chest), forearm and a round paw; the big haunch, the thigh, the shin, the long
   // hind foot (hock to toe, steep: the cat stands on its toes) and its paw.
   for (const s of [1, -1] as const) {
@@ -308,23 +339,52 @@ export function standPrims(rig: CatRigDef, fluff = 0, look?: CatLookDef): Prim[]
     P.push({ f: roundCone(hk, [tt[0], 0.024, tt[2] - 0.012 * lg], g(0.0105), g(0.011)), k: 0.008, group: 'legH', chain: ch.hind });
     paw(tt[0], tt[2] - 0.003, 0.0165, 0.019, ch.hind);
   }
-  // The bob: a short thick tail, fluffy at the root, a round end.
+  // The tail: a long tube on the market cat; P6-073 a real bobtail on Shiro and the kitten: a root out of the croup that
+  // narrows, a short kinked tail (`tailPath`) that swells a little and tapers, and a soft irregular tuft of fur locks along
+  // its last two thirds. No ball: nothing rounder than the locks' tips.
   const tc = tailChain(rig);
   const T = rig.tail;
+  const bob = !!T.joints;
+  const RB = 0.0165 * Math.sqrt(rig.head.scale) * (p.tailThick ?? 1);
+  const tailR = (t: number): number => (t < 0.5 ? 1 + 0.25 * (t / 0.5) : 1.25 - 0.55 * ((t - 0.5) / 0.5)) * RB;
   for (let i = 0; i < CAT_TAIL_BONES; i++) {
     const a = rigTailJoint(rig, i);
     const c = rigTailJoint(rig, i + 1);
-    const ra = T.rBase + (T.rTip - T.rBase) * (i / CAT_TAIL_BONES) + fluff;
-    const rb = T.rBase + (T.rTip - T.rBase) * ((i + 1) / CAT_TAIL_BONES) + fluff;
-    P.push({ f: roundCone(a, c, ra, rb), k: i === 0 ? 0.03 : 0.004, group: 'tail', chain: tc });
+    const ra = (bob ? tailR(i / CAT_TAIL_BONES) : T.rBase + (T.rTip - T.rBase) * (i / CAT_TAIL_BONES)) + fluff;
+    const rb = (bob ? tailR((i + 1) / CAT_TAIL_BONES) : T.rBase + (T.rTip - T.rBase) * ((i + 1) / CAT_TAIL_BONES)) + fluff;
+    P.push({ f: roundCone(a, c, ra, rb), k: i === 0 ? (bob ? 0.022 : 0.03) : 0.004, group: 'tail', chain: tc });
   }
-  // P4-054: Shiro's bob ends in a fluffy pom (the M23 key art), the kitten's a small one.
-  const pom = (look?.pom ?? 0) * Math.sqrt(rig.head.scale);
-  if (pom > 0) {
-    const tip = rigTailJoint(rig, CAT_TAIL_BONES);
-    const pre = rigTailJoint(rig, CAT_TAIL_BONES - 2);
-    const d = norm3([tip[0] - pre[0], tip[1] - pre[1], tip[2] - pre[2]]);
-    P.push({ f: ellipsoid(add3(tip, d, -pom * 0.25), [pom + fluff, pom * 0.92 + fluff, pom + fluff]), k: 0.02, group: 'tail', chain: tc });
+  if (bob) {
+    // Fur locks: station along the tail (0..1), angle round it (rad), length factor, flare factor (hand set, irregular).
+    const axisAt = (t: number): { at: V3; dir: V3 } => {
+      const f = Math.min(CAT_TAIL_BONES - 1e-6, t * CAT_TAIL_BONES);
+      const i = Math.floor(f);
+      const A = rigTailJoint(rig, i);
+      const B = rigTailJoint(rig, i + 1);
+      const k = f - i;
+      return { at: [A[0] + (B[0] - A[0]) * k, A[1] + (B[1] - A[1]) * k, A[2] + (B[2] - A[2]) * k], dir: norm3([B[0] - A[0], B[1] - A[1], B[2] - A[2]]) };
+    };
+    const sq = Math.sqrt(rig.head.scale);
+    const L = 0.018 * sq * (p.tailThick ?? 1);
+    for (const [t, ang, lenK, flare] of [
+      [0.36, 0.4, 0.8, 1],
+      [0.44, 2.6, 0.95, 0.85],
+      [0.52, 4.5, 1, 1.15],
+      [0.6, 1.3, 1.15, 1.05],
+      [0.68, 3.5, 1.05, 0.95],
+      [0.76, 5.6, 1.2, 1],
+      [0.84, 0.9, 1.05, 0.9],
+      [0.91, 2.4, 0.95, 0.8],
+      [1, 3.9, 0.8, 0.7],
+    ] as const) {
+      const { at, dir } = axisAt(t);
+      const u = norm3(cross3(dir, [0, 1, 0]));
+      const v = cross3(u, dir);
+      const rad = norm3(add3([u[0] * Math.cos(ang), u[1] * Math.cos(ang), u[2] * Math.cos(ang)], v, Math.sin(ang)));
+      const root = add3(at, rad, tailR(Math.min(1, t)) * 0.55);
+      const tip = add3(add3(at, dir, L * lenK * 0.65), rad, tailR(Math.min(1, t)) + L * flare * 0.5);
+      P.push({ f: roundCone(root, tip, 0.0125 * sq + fluff * 0.5, 0.0066 * sq), k: 0.014, group: 'tail', chain: tc });
+    }
   }
   return P;
 }
@@ -334,6 +394,10 @@ const bodyField = (prims: readonly Prim[]): Sdf => {
     let d = Infinity;
     for (const p of prims) {
       const e = p.f(x, y, z);
+      if (p.carve) {
+        if (d !== Infinity) d = smax(d, -e, p.k);
+        continue;
+      }
       d = d === Infinity ? e : smin(d, e, p.k);
     }
     return d;
@@ -383,7 +447,7 @@ function sdTri(px: number, py: number, a: [number, number], b: [number, number],
 /** P4-008: Shiro's torn ear: a round bite out of the outer rim, a little over half way up (ear plane u, v; m at scale 1). */
 export const EAR_NOTCH = { u: 0.0135, v: 0.027, r: 0.0065 } as const;
 
-function earLocal(u0: number, v0: number, w0in: number, scale = 1, notch = false): { d: number; d2: number; front: number } {
+function earLocal(u0: number, v0: number, w0in: number, scale = 1, notch = false, thick = 1): { d: number; d2: number; front: number } {
   // The ear is authored at scale 1; a scaled head scales the plate's outline (not its thickness).
   const u = u0 / scale;
   const v = v0 / scale;
@@ -393,7 +457,8 @@ function earLocal(u0: number, v0: number, w0in: number, scale = 1, notch = false
   if (notch) d2 = Math.max(d2, EAR_NOTCH.r - Math.hypot(u - EAR_NOTCH.u, v - EAR_NOTCH.v));
   d2 *= scale;
   const t = Math.min(1, Math.max(0, v / EAR.height));
-  const half = EAR.thickBase + (EAR.thickTip - EAR.thickBase) * t;
+  // P6-065: `thick` thickens the plate toward its rim (the art's fur ears), never its tip.
+  const half = (EAR.thickBase + (EAR.thickTip - EAR.thickBase) * t) * (1 + (thick - 1) * Math.min(1, 0.45 + Math.abs(u / hw)));
   // The plate bends forward at its sides (a cup facing out the front).
   const w0 = EAR.cup * scale * (u / hw) * (u / hw) * (0.4 + 0.6 * t);
   const dw = Math.abs(w - w0) - half;
@@ -401,9 +466,26 @@ function earLocal(u0: number, v0: number, w0in: number, scale = 1, notch = false
   return { d: outside + Math.min(Math.max(d2, dw), 0) - 0.0008, d2, front: w - w0 };
 }
 
-function earField(s: 1 | -1, rig: CatRigDef = LOAF_RIG, notch = false): { f: Sdf; local: (x: number, y: number, z: number) => { d2: number; front: number } } {
+function earField(s: 1 | -1, rig: CatRigDef = LOAF_RIG, notch = false, tufted = false): { f: Sdf; local: (x: number, y: number, z: number) => { d2: number; front: number; tuft: number } } {
   const F = earFrame(s, rig);
   const sc = rig.head.scale * rig.head.face.ear.scale;
+  const thick = rig.head.face.ear.thick ?? 1;
+  // P6-065: tufts of fur from the inner lower edge of the opening, up and out across it (standing cats). Ear space: u outward, v up, w out of the front.
+  const point = (u: number, v: number, w: number): V3 => [F.base[0] + (F.u[0] * s * u + F.v[0] * v + F.w[0] * w) * sc, F.base[1] + (F.u[1] * s * u + F.v[1] * v + F.w[1] * w) * sc, F.base[2] + (F.u[2] * s * u + F.v[2] * v + F.w[2] * w) * sc];
+  const tufts: Sdf[] = tufted
+    ? (
+        [
+          [-0.014, 0.0, 0.004, -0.009, 0.013, 0.0095, 0.0042],
+          [-0.011, -0.002, 0.005, -0.004, 0.01, 0.0095, 0.0038],
+          [-0.016, 0.005, 0.004, -0.012, 0.016, 0.0085, 0.0036],
+        ] as const
+      ).map(([u0, v0, w0, u1, v1, w1, r0]) => roundCone(point(u0, v0, w0), point(u1, v1, w1), r0 * sc, 0.0014 * sc))
+    : [];
+  const tuftD = (x: number, y: number, z: number): number => {
+    let d = Infinity;
+    for (const t of tufts) d = Math.min(d, t(x, y, z));
+    return d;
+  };
   const loc = (x: number, y: number, z: number): [number, number, number] => {
     const px = x - F.base[0];
     const py = y - F.base[1];
@@ -413,19 +495,20 @@ function earField(s: 1 | -1, rig: CatRigDef = LOAF_RIG, notch = false): { f: Sdf
   return {
     f: (x, y, z) => {
       const [u, v, w] = loc(x, y, z);
-      return earLocal(u * s, v, w, sc, notch).d;
+      const d = earLocal(u * s, v, w, sc, notch, thick).d;
+      return tufts.length ? smin(d, tuftD(x, y, z), 0.0018 * sc) : d;
     },
     local: (x, y, z) => {
       const [u, v, w] = loc(x, y, z);
-      const r = earLocal(u * s, v, w, sc, notch);
-      return { d2: r.d2, front: r.front };
+      const r = earLocal(u * s, v, w, sc, notch, thick);
+      return { d2: r.d2, front: r.front, tuft: tufts.length ? tuftD(x, y, z) : Infinity };
     },
   };
 }
 
 // ---- Eyes: almond ellipsoids set into the face so a few mm stand out.
 
-export const EYE = { r: [0.0128, 0.0102, 0.0085] as V3, rings: 16, segs: 28, proud: 0.0034, slant: 0.2, out: 0.36, up: 0.06 } as const;
+export const EYE = { r: [0.0128, 0.0102, 0.0085] as V3, rings: 16, segs: 28, proud: 0.0004, slant: 0.2, out: 0.36, up: 0.06 } as const;
 
 export interface CatEyeFrame {
   center: V3;
@@ -435,7 +518,7 @@ export interface CatEyeFrame {
   axes: [V3, V3, V3];
 }
 
-function eyeFrame(s: 1 | -1, field: Sdf, rig: CatRigDef = LOAF_RIG, size = 1, proud: number = EYE.proud): CatEyeFrame {
+function eyeFrame(s: 1 | -1, field: Sdf, rig: CatRigDef = LOAF_RIG, size = 1, proud: number = EYE.proud, ring?: readonly number[]): CatEyeFrame {
   const E = rig.head.face.eye;
   const R: V3 = [EYE.r[0] * size * E.r[0], EYE.r[1] * size * E.r[1], EYE.r[2] * size * E.r[2]];
   const m = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(-E.up, s * E.out, -s * E.slant, 'YXZ'));
@@ -451,6 +534,25 @@ function eyeFrame(s: 1 | -1, field: Sdf, rig: CatRigDef = LOAF_RIG, size = 1, pr
     const err = d - proud * size;
     if (Math.abs(err) < 2e-4) break;
     c.addScaledVector(az, -err * 0.8);
+  }
+  // P6-065: in a socket the point in front of the eye is the dent's floor, so level the front with the fur round the dent
+  // instead: the median surface depth on a ring just outside the lens (GAME.md: at most 1 mm proud of the fur round it).
+  // Measured on the meshed fur (`ring`, the body's vertices) with the probe's own ring: fur further back than the eye's
+  // depth is the head curving away, not the rim.
+  for (let pass = 0; pass < 4 && ring; pass++) {
+    const depths: number[] = [];
+    for (let i = 0; i < ring.length; i += 3) {
+      const dx = (ring[i] as number) - c.x;
+      const dy = (ring[i + 1] as number) - c.y;
+      const dz = (ring[i + 2] as number) - c.z;
+      const rho = Math.hypot((dx * ax.x + dy * ax.y + dz * ax.z) / R[0], (dx * ay.x + dy * ay.y + dz * ay.z) / R[1]);
+      if (rho < 1.05 || rho > 1.6) continue;
+      const depth = dx * az.x + dy * az.y + dz * az.z;
+      if (depth >= -R[2]) depths.push(depth);
+    }
+    if (!depths.length) break;
+    depths.sort((p, q) => p - q);
+    c.addScaledVector(az, (depths[Math.floor(depths.length / 2)] as number) + proud * size - R[2]);
   }
   return { center: [c.x, c.y, c.z], axes: [[ax.x, ax.y, ax.z], [ay.x, ay.y, ay.z], [az.x, az.y, az.z]], r: R };
 }
@@ -686,8 +788,10 @@ function lookColors(L: CatLookDef): Record<'coat' | 'coatWarm' | 'belly' | 'muzz
   return { coat: L.coat, coatWarm: L.coatWarm, belly: L.belly, muzzle: L.muzzle, nose: L.nose, innerEar: L.innerEar, paw: L.paw };
 }
 
-function addBody(piece: Piece, prims: Prim[], L: CatLookDef = catLook('tabby')): void {
-  const field = bodyField(prims);
+function addBody(piece: Piece, primsAll: Prim[], L: CatLookDef = catLook('tabby')): void {
+  const field = bodyField(primsAll);
+  // P6-065: the eye sockets carve the surface; skin, tones and pattern shares come from the solid primitives only.
+  const prims = primsAll.filter((p) => !p.carve);
   const rig = L.rig;
   const bounds: { min: V3; max: V3 } =
     rig.kind === 'loaf'
@@ -836,7 +940,7 @@ function leanToLegs(legF: readonly Prim[], legH: readonly Prim[], x: number, y: 
   writeTop4(acc, idx, wt, 0);
 }
 
-export const CAT_SKIN_TUNING = { smoothPasses: 3, relaxTarget: 1.85, relaxPasses: 300 } as const;
+export const CAT_SKIN_TUNING = { smoothPasses: 3, relaxTarget: 1.75, relaxPasses: 300 } as const;
 
 function catSpineBends(rig: CatRigDef): Bend[] {
   const parent = rig.bones.map((b) => (b.parent ? catBoneIndex(b.parent) : -1));
@@ -880,7 +984,7 @@ function relaxSkin(piece: Piece, base: number, positions: ArrayLike<number>, ind
 
 function addEar(piece: Piece, s: 1 | -1, L: CatLookDef = catLook('tabby')): void {
   const rig = L.rig;
-  const ear = earField(s, rig, L.notch === s);
+  const ear = earField(s, rig, L.notch === s, rig.kind === 'stand');
   const F = earFrame(s, rig);
   const sc = rig.head.scale * rig.head.face.ear.scale;
   const reach = (EAR.height + 0.006) * sc;
@@ -907,9 +1011,12 @@ function addEar(piece: Piece, s: 1 | -1, L: CatLookDef = catLook('tabby')): void
     const l = ear.local(x, y, z);
     const facing = nx * F.w[0] + ny * F.w[1] + nz * F.w[2];
     // Inside the cup (front face, in from the rim) the ear is pink grey and unstriped.
-    const inside = smooth(0.1, 0.5, facing) * smooth(-0.004 * sc, -0.009 * sc, l.d2);
-    piece.col.push(...mix3(coat, inner, inside));
-    piece.tabby.push(0, 0, 0, 0, L.stripes ? 1 - inside : 0);
+    let inside = smooth(0.1, 0.5, facing) * smooth(-0.004 * sc, -0.009 * sc, l.d2);
+    // P6-065: the inner tufts are pale coat fur over the pink.
+    const tuftK = smooth(0.003 * sc, 0.0006 * sc, l.tuft);
+    inside *= 1 - tuftK * 0.8;
+    piece.col.push(...mix3(mix3(coat, lin(L.muzzle), tuftK * 0.6), inner, inside));
+    piece.tabby.push(0, 0, 0, 0, L.stripes ? (1 - inside) * (1 - tuftK) : 0);
     if (L.stripes && rig.kind === 'stand') piece.pat.push(...toLoafHead(rig, x, y, z));
     piece.breath.push(0);
     piece.eye.push(0, 0, 0);
@@ -1054,10 +1161,11 @@ function addRing(piece: Piece, c: V3, u: V3, w: V3, axis: V3, rad: (t: number) =
  * kitten's red string with its bell. The band hugs the neck: per angle round the neck axis the fur surface is found by
  * marching the body field out from the axis, and the band sits on it. Every vertex takes the skin of the fur under it.
  */
-function addCollar(piece: Piece, prims: Prim[], L: CatLookDef): CatShape['bell'] {
+function addCollar(piece: Piece, primsAll: Prim[], L: CatLookDef): CatShape['bell'] {
   if (L.collar === 'none') return null;
   const rig = L.rig;
-  const field = bodyField(prims);
+  const field = bodyField(primsAll);
+  const prims = primsAll.filter((p) => !p.carve);
   const nk = rigBone(rig, 'neck1').head;
   const hd = rigBone(rig, 'head').head;
   const kitten = L.collar === 'string_bell';
@@ -1080,7 +1188,10 @@ function addCollar(piece: Piece, prims: Prim[], L: CatLookDef): CatShape['bell']
     return { i: Uint16Array.from(idx), w: Float32Array.from(wt) };
   };
   if (apron) {
-    addApronStrap(piece, c, u, w, axis, surfR, skinAt);
+    // P6-065: the strap rides the neck as one piece (one skin for the whole band): vertex by vertex skin across the thicker neck
+    // stretched its edges past 2x in a 30 degree bend.
+    const neckSkin = skinAt(c);
+    addApronStrap(piece, c, u, w, axis, surfR, () => neckSkin);
     return null;
   }
   const leather = lin(kitten ? COLLAR_COLORS.string : COLLAR_COLORS.leather);
@@ -1294,6 +1405,7 @@ export function catShape(look: CatLook = 'tabby'): CatShape {
   const prims = L.rig.kind === 'loaf' ? catPrims() : standPrims(L.rig, L.fluff, L);
   const fur = emptyPiece();
   addBody(fur, prims, L);
+  const bodyVerts = fur.pos.slice();
   addEar(fur, 1, L);
   addEar(fur, -1, L);
   const bell = addCollar(fur, prims, L);
@@ -1301,7 +1413,9 @@ export function catShape(look: CatLook = 'tabby'): CatShape {
   const field = bodyField(prims);
   const eyeSize = L.rig.kind === 'loaf' ? 1 : L.rig.head.scale * L.eye;
   const proud = L.eyeProud ?? EYE.proud;
-  const eyes = { L: eyeFrame(1, field, L.rig, eyeSize, proud), R: eyeFrame(-1, field, L.rig, eyeSize, proud) };
+  const eyeL = eyeFrame(1, field, L.rig, eyeSize, proud, bodyVerts);
+  // P6-065: the right eye mirrors the left (surface nets are not symmetric to the tenth of a mm).
+  const eyes = { L: eyeL, R: { ...eyeFrame(-1, field, L.rig, eyeSize, proud, bodyVerts), center: [-eyeL.center[0], eyeL.center[1], eyeL.center[2]] as V3 } };
   addEye(fur, eyes.L, 1);
   addEye(fur, eyes.R, -1);
   // P4-054: eyes (and any part) carry no pattern: pad with their positions.

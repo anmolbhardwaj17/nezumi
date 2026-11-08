@@ -447,6 +447,9 @@ export const CAT_HELD = {
   crouch: { sink: 0.115, pitch: 0.08, flex: 0.05, neck: 0.95, faceUp: 0.62, frontAhead: 0.074, frontY: 0.02, frontPaw: -0.22, hindAhead: 0.04, hindY: 0.023, tellSink: -0.04, tellPitch: 0.24, tellTail: 0.25, tellNeck: 0.55, tellEars: 1, tread: 0.008, wiggleHz: 4.5, wiggleYaw: 0.09, lash: 0.7, lashHz: 3.2, tailPitch: -0.45, lowTail: 0.8 },
 } as const;
 
+/** P6-073: how a bobtail's carriage spreads down its bones (the kinks are in the first four). */
+export const BOB_TAIL_SHARE: readonly number[] = [0.4, 0.3, 0.2, 0.1];
+
 /**
  * P5-022: a tail carried down at rest (the market cat's, `tailLift` under 0) is raised in the crouch by `lowTail` times that
  * droop, so it lies along the floor instead of going under it. Shiro's bob and the kitten's tail (carried up) get 0.
@@ -623,8 +626,22 @@ export function catBodyPlan(G: CatGaitRig, inp: CatBodyInput, plan: CatBodyPlan 
   let flick = flickAmp * Math.sin((inp.life * 2 * Math.PI) / 0.3);
   if (tell > 0) flick = lerp(flick, (CAT_HELD.crouch.lash / 0.25) * Math.sin(2 * Math.PI * CAT_HELD.crouch.lashHz * inp.life), tell);
   const sway = Math.sin(inp.life * 1.7 + inp.seed) * 0.12;
+  // P6-073: a bobtail bends through its first bones (the kinks), lifts with the mood (up in the air and the pounce) and
+  // moves with the body: a sway against the hips and a small lift on each hind step, lagging down the tail.
+  const bobbed = G.rig.tail.joints !== undefined;
+  const strideK = moving ? w.walk + 0.45 * w.stalk + 0.6 * w.run : 0;
+  const stridePhase = moving ? w.walk * inp.phases.walk + w.stalk * inp.phases.stalk + w.run * inp.phases.run : 0;
+  const bobLift = bobbed ? (inp.mode === 'air' ? 0.45 : 0) + 0.3 * tell : 0;
   for (let i = 0; i < CAT_TAIL_BONES; i++) {
     const b = catBoneIndex(`tail${i}`);
+    if (bobbed) {
+      const share = BOB_TAIL_SHARE[i] ?? 0;
+      const lag = stridePhase - 0.06 * i;
+      const yaw = sway * share * 1.6 + flick * 0.3 + strideK * 0.2 * share * 2 * Math.sin(2 * Math.PI * lag);
+      const pitch = (carriage + bobLift) * share + flick * 0.16 + strideK * 0.1 * share * 2 * Math.sin(4 * Math.PI * lag);
+      setRot(out, b, yaw, pitch, 0);
+      continue;
+    }
     setRot(out, b, (i === 0 ? sway : sway * 0.3) + flick * 0.25, i === 0 ? carriage : 0.04 + flick * 0.12, 0);
   }
   if (held > 0) {
