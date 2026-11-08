@@ -2569,3 +2569,7 @@ The crate to table hop fix stays: it removed fatal falls off the crate (3 in 96 
 - Decision: the head grew (Shiro 1.13 to 1.22, market 1.2 to 1.26), wider cheeks and ruff, brow ridges, nose bridge; the neck comes forward to about 41 degrees idle (not the bottom of the 35 to 60 range: the walk row needs 20 or more). Shiro's mesh cell is 1.1 and the market's 1.14 to fit 40k triangles with the bigger head. The market's `EAT_POSE.pitch` is 0.42 (was 0.75): the bigger head put his chin through the floor; the eating test's head limit is 11.5 cm.
 - Decision: the market's apron strap takes one skin for the whole band (a vertex by vertex skin stretched past 2x in a 30 degree bend on the thicker neck).
 - Decision: `eye_proud` measures fur round the eye on the posed mesh, so neck skin moves it; per look `eyeProud` is tuned against the probe rather than computed.
+
+## 2026-11-08 Cat hair must be real hair
+- Decision: stop modelling the cat's hair by bulging the smooth body and cheeks. Clean skull and body underneath, with a real fur outline on top (the rat's fur locks, or shells or fins). Up to 4 draw calls per cat if fur needs its own pass.
+- Why: Anmol said the face looks weird and like a moustache instead of hair. The face sheet confirmed a bald egg with jowls; the art's look comes from a broken fur outline.

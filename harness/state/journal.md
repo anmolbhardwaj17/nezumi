@@ -2184,3 +2184,5 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-08 19:58 [P6-065] failed attempt 1: Verifier FAIL on 7dd722ff: Shiro and market about 60% of the art, eyes ok. Kitten still a round pale blue eye with two catch lights and a pale rim, googly, about 30%. Shiro's head a dome, not a wedge. Probe aspect and tilt restate the painted almond parameters; kitten flush eye and iris rim tests were dropped.
 - 2026-11-08 19:58 [P6-073] start (attempt 2): Cat rework 3b: Shiro's tail reads as a real tail, not a bulb
 - 2026-11-08 19:58 [P6-065] start (attempt 2): Cat rework 4: eyes and head that match the art (no cartoon eyes)
+- 2026-11-08 20:00 [P6-077] added: Cat rework 4b: real fur outline, a clean face and cat proportions
+- 2026-11-08 20:00 mentor message mmw7xj049 handled: You are right. I looked at the face myself: a bald egg with jowls and drawn on whiskers. New task P6-077: clean skull, real fur outline on cheeks, neck, chest and tail, whiskers from the muzzle, cat proportions.

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-08T14:28:32.292Z",
+  "updated": "2026-11-08T14:30:59.056Z",
   "phases": [
     {
       "id": "P0",
@@ -18352,6 +18352,27 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-08T12:02:56.448Z"
+    },
+    {
+      "id": "P6-077",
+      "phase": "P6",
+      "title": "Cat rework 4b: real fur outline, a clean face and cat proportions",
+      "desc": "Anmol 2026-11-08 (inbox mmw7xj049): cheeks, size and body anatomy are off; instead of hair we made the face weird and it reads like a moustache. Orchestrator looked at cat_match_shiro_face: the head is a bald smooth egg with fat lower jowls, small close set eyes under heavy lids, whiskers drawn on a smooth cheek. No visible neck from the front, the head sits on the collar like a bobblehead. Body is a smooth pear with a dog (Shiba) outline in side view. Art (portrait_shiro, keyart_m23_shiro_fox, keyart_m49_shiro_leaves): long fluffy coat, a wide head whose cheeks end in points of fur, large eyes, a thick ruff, a soft broken outline everywhere. Root cause: hair was modelled by bulging smooth geometry. Change of method: (1) remove the jowl and cheek bulges, back to a clean cat skull: wedge from brow to muzzle, a small muzzle with soft pads, larger eyes set wider. (2) Make the hair real: use the rat's fur lock method, or shell or fin tufts if that fits the budget better, for cheek ruff points, neck ruff, chest, shoulders, belly fringe, thigh feathers and the tail plume, so the outline is broken fur, not a smooth surface. (3) Whiskers grow from the muzzle pads, shorter and softer, not from the cheek. (4) Correct proportions against the art in front and side: thicker fur neck, softer chest and shoulders, shorter legs under the coat, less Shiba. Kitten eyes and head, tail from behind (the plume) and the honest eye measures from attempt 2 of P6-065 and P6-073 stay in scope. Applies to Shiro, the kitten and the market cat. Budget 40k triangles and up to 4 draw calls per cat if fur needs a pass: record it in decisions.md.",
+      "accept": [
+        "Face close ups and all angle sheets beside the art, Read by the verifier and by the orchestrator: no jowls or moustache look, cheeks end in fur points, outline reads as fur from every view, head and neck proportions match the art, not a dog",
+        "Shiro's tail plume shows from behind and reads as a tail from the side",
+        "Kitten eyes not googly, beside portrait_kit_shiro",
+        "Eye aspect and tilt measured from rendered pixels and in range",
+        "cat_anatomy, cat_match, cat_shots, shiro_shots, shiro_wet_shots, shiro_replay ok; frame cost of the fur stated on Medium; typecheck, tests and quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "mentor",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-08T14:30:59.055Z"
     }
   ]
 }
