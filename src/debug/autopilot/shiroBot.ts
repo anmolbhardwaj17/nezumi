@@ -102,6 +102,8 @@ export interface ShiroMem {
   needles: Array<[number, number]>;
   rolls: number;
   squeaks: number;
+  /** Phase 1: 0 not started, 1 going round the ladder, 2 round it (for this leg). */
+  detour: number;
 }
 
 /** The roof as a player learns it (m): the tank's legs, the way round the skylight, the ladder, the pole, the gallery, the deck and its bolts. */
@@ -141,12 +143,23 @@ export const newShiroMem = (seed = 0): ShiroMem => ({
   needles: [],
   rolls: 0,
   squeaks: 0,
+  detour: 0,
 });
 
 /** When (s into the tell) the pounce's and the swipe's roll is pressed by the exact bot; the tell is 0.8 s. */
 const ROLL_AT = { pounce: 0.5, swipe: 0.3 } as const;
 /** A fumbled roll comes this far into the tell: the hit is at 0.8. */
 const LATE_ROLL = 0.78;
+/** Stay this far (m) from the tank ladder's pole in phase 1: a rat that touches it climbs. */
+const POLE_AVOID = 0.5;
+/** Distance (m) from the point (px, pz) to the segment (ax, az) to (bx, bz). */
+export const segNear = (ax: number, az: number, bx: number, bz: number, px: number, pz: number): number => {
+  const sx = bx - ax;
+  const sz = bz - az;
+  const l2 = sx * sx + sz * sz;
+  const t = l2 < 1e-9 ? 0 : clamp(((px - ax) * sx + (pz - az) * sz) / l2, 0, 1);
+  return Math.hypot(ax + sx * t - px, az + sz * t - pz);
+};
 /** How long the stick is held in a roll (frames). */
 const ROLL_KEEP = 22;
 /** The window waits this long before the gadget (s): a player takes the shot in. */
@@ -266,6 +279,7 @@ export function shiroBotTick(v: ShiroView, mem: ShiroMem, profile: BotProfile): 
     mem.onLine = false;
     mem.grab = null;
     mem.there = false;
+    mem.detour = 0;
     mem.way = SHIRO_ROOF.wayRound.map((w) => [w[0], w[1]] as [number, number]);
     mem.sideN = 0;
     inp.gnaw = false;
@@ -289,6 +303,7 @@ function baitFrame(v: ShiroView, mem: ShiroMem, react: React, toward: Toward, st
   if (b.slams !== mem.slams) {
     mem.slams = b.slams;
     mem.k++;
+    mem.detour = 0;
   }
   if (react(null)) return;
   const p = v.pos;
@@ -310,6 +325,24 @@ function baitFrame(v: ShiroView, mem: ShiroMem, react: React, toward: Toward, st
   const bx = post[0] + (dx / l) * SHIRO_ROOF.baitOff;
   const bz = post[1] + (dz / l) * SHIRO_ROOF.baitOff;
   const d = Math.hypot(bx - p[0], bz - p[2]);
+  // P6-035: the tank's ladder stands on the roof just north of its north legs, and a rat walking at it climbs: the gallery is out of his reach (a 240 s stall on the novice's seed 3, 250 s on the exact bot's seed 1). A bait spot within 0.6 m of the pole is passed over for the next leg;
+  // a way to a spot that passes within 0.5 m of it goes round by the open floor north of it first.
+  const pole = SHIRO_ROOF.poleTop;
+  if (Math.hypot(bx - pole[0], bz - pole[1]) < POLE_AVOID + 0.1) {
+    mem.k++;
+    stop();
+    return;
+  }
+  if (mem.detour < 2 && d > 1 && segNear(p[0], p[2], bx, bz, pole[0], pole[1]) < POLE_AVOID) {
+    // North of the ladder's foot, then in.
+    const wz = SHIRO_ROOF.ladderFoot[1] + 0.9;
+    mem.detour = Math.hypot(14.6 - p[0], wz - p[2]) < 0.3 ? 2 : 1;
+    if (mem.detour === 1) {
+      toward(14.6, wz, { sprint: true });
+      inp.why = 'round the ladder';
+      return;
+    }
+  }
   if (d > 0.07) toward(bx, bz, { sprint: d > 1, mag: d < 0.2 ? 0.5 : 1 });
   else stop();
   inp.why = 'bait at the tank leg';
@@ -340,6 +373,11 @@ function boltFrame(v: ShiroView, mem: ShiroMem, react: React, toward: Toward, st
       }
       if (onDeck) {
         mem.leg = 'deck';
+        break;
+      }
+      // P6-035: already on the pole (a knock back to the leg, or the rat dropped below the gallery's lip): climb on. Walking at the foot with the stick sideways on the pole held a rat there for 250 s.
+      if (/climb|pole/.test(v.mode)) {
+        mem.leg = 'pole';
         break;
       }
       const dl = Math.hypot(R.ladderFoot[0] - p[0], R.ladderFoot[1] - p[2]);

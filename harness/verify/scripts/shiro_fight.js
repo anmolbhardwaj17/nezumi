@@ -5,6 +5,10 @@
 //   p3        phase 3: the staged window shot, the press, the hold, steering the needle back: FAILS without shiro_pulled_up and boss:end. Shots of the window and the hold.
 //   no_idle   Haru still at the 8 spots in phases 1 and 2. FAILS when a spot has no tell within 6 s or a state runs over 8 s without one; quotes the brain log.
 //             `?shiroNoDud=1` (NEZUMI_QUERY) turns the dud rule off: the negative control, it must fail.
+//   still     P6-035 Haru stands still at the start of phase 1 and of phase 2 for 60 s, health not refilled: a tell within 6 s of each start, a tell at least every 8 s after it, no brain state over 8 s
+//             without one, and every knock out restarts the phase (the retry count follows, the phase stays, the brain's clocks start over). Proves no idle and no livelock.
+//   gust_ring P6-035 staged pounces from one spot at 8 yaws and four ranges (1.2 and 1.7 m plain, 1.7 and 2.6 m with a gust: the 1.5x reach), Haru away: the ring at the tell is the spot cut to his reach,
+//             and his feet stop pawAhead (0.2 m) short of its centre when the leap ends. FAILS when a landing is more than 3 cm off that, or a gust pounce does not reach past 1.8 m.
 //   replay    one seed played twice in one page per phase, 0.37 s of sim apart, the first run cold (the page's first fight): every frame must match for 30 s.
 //   replay_bot P6-034 the same with the input only bot (`debug.shiroBot`, exact profile): the first run cold, every frame and log line must match.
 //   swipe     stills of the swipe's tell from the front at the play camera (the raised paw, the arc on the floor).
@@ -430,6 +434,114 @@ async function caseP3() {
   if (will !== 0) bad.push(`will ${will}`);
   if (b.outcome !== 'won') bad.push(`outcome ${b.outcome}`);
   return { ok: bad.length === 0, reason: bad.join('; ') || `phase 3 in ${r3(done.sim)} s, shiro_pulled_up and boss:end (exact bot)`, summary: { sec: done.sim } };
+}
+
+async function caseStill() {
+  const rows = [];
+  const bad = [];
+  for (const phase of [1, 2]) {
+    const t0 = await startAt(phase, 1);
+    D.input('sneak', true);
+    let attemptAt = now();
+    let attemptFirst = null;
+    let lastTells = 0;
+    let lastTellAt = now();
+    let retries = fight().brain.retries;
+    let knocks = 0;
+    let wasOut = false;
+    let maxSince = 0;
+    let maxRun = 0;
+    let maxFirst = 0;
+    let strikes = 0;
+    let restarts = 0;
+    let stalePhase = false;
+    for (let i = 0; i < 60 * 60; i++) {
+      await S.frames(1);
+      const b = fight().brain;
+      const t = now();
+      if (b.phase !== phase) stalePhase = true;
+      if (b.retries !== retries) {
+        // A knock out restarted the phase: the brain's clocks start over.
+        retries = b.retries;
+        restarts++;
+        if (attemptFirst === null) bad.push(`phase ${phase}: a retry before any tell`);
+        attemptAt = t;
+        attemptFirst = null;
+        lastTells = 0;
+        lastTellAt = t;
+      }
+      if (b.tells > lastTells || (b.tells > 0 && attemptFirst === null)) {
+        if (attemptFirst === null) {
+          attemptFirst = t - attemptAt;
+          maxFirst = Math.max(maxFirst, attemptFirst);
+        }
+        lastTells = b.tells;
+        lastTellAt = t;
+      }
+      maxSince = Math.max(maxSince, t - lastTellAt, attemptFirst === null ? t - attemptAt : 0);
+      maxRun = Math.max(maxRun, b.maxModeRun);
+      strikes = Math.max(strikes, b.strikes.length);
+      const out = player().knockedOut === true;
+      if (out && !wasOut) knocks++;
+      wasOut = out;
+    }
+    D.input('sneak', false);
+    const b = fight().brain;
+    const row = `phase ${phase}: first tell ${r3(maxFirst)} s (worst of ${restarts + 1} attempts), longest gap without a tell ${r3(maxSince)} s, longest state ${r3(maxRun)} s, knock outs ${knocks}, restarts ${restarts}, strikes in the last attempt ${b.strikes.length}, pips ${player().health ? player().health.pips : '?'}`;
+    rows.push(row);
+    note(row);
+    if (maxFirst > 6) bad.push(`phase ${phase}: first tell ${r3(maxFirst)} s (want 6 or less)`);
+    if (maxSince > 8) bad.push(`phase ${phase}: ${r3(maxSince)} s without a tell (want 8 or less)`);
+    if (maxRun > 8) bad.push(`phase ${phase}: a state ran ${r3(maxRun)} s without a tell`);
+    if (stalePhase) bad.push(`phase ${phase}: the brain left the phase (a knock out must restart it)`);
+    if (Math.abs(restarts - knocks) > 1) bad.push(`phase ${phase}: ${knocks} knock outs but ${restarts} restarts`);
+    if (phase === 2 && knocks < 1) bad.push('phase 2: a still Haru was never knocked out in 60 s');
+    if (phase === 2 && restarts < 1) bad.push('phase 2: no restart seen');
+    void t0;
+  }
+  return { ok: bad.length === 0, reason: bad.join('; ') || rows.join(' | '), summary: { rows } };
+}
+
+async function caseGustRing() {
+  await startAt(2, 1);
+  D.region('shiroBoss', { op: 'brain', on: false });
+  D.region('shiroBoss', { op: 'fight', on: false });
+  D.region('cameraPlace', { feet: [4.1, 0, 7.05], yaw: 0, pitch: 0.3 });
+  const from = [12.5, 0, 8.2];
+  const rows = [];
+  const bad = [];
+  for (const [d, gust] of [[1.2, false], [1.7, false], [1.7, true], [2.6, true]]) {
+    for (let k = 0; k < 8; k++) {
+      const yaw = (k * Math.PI) / 4 + 0.3;
+      D.region('shiroBoss', { op: 'pose', pose: 'idle', at: from, yaw, t: 0.1 });
+      await S.waitSim(0.2);
+      D.region('shiroBoss', { op: 'thaw' });
+      const to = [from[0] + Math.sin(yaw) * d, 0, from[2] + Math.cos(yaw) * d];
+      D.region('shiroBoss', { op: 'pounce', to, gust });
+      let aim = null;
+      let rec = null;
+      for (let i = 0; i < 60 * 4 && !rec; i++) {
+        await S.frames(1);
+        const sh = D.region('shiroBoss');
+        if (sh && sh.act === 'pounce' && sh.aim) aim = sh.aim.slice();
+        if (sh && sh.act === 'pounce' && sh.phase === 'recover') rec = sh.pos.slice();
+      }
+      if (!aim || !rec) {
+        bad.push(`d ${d} gust ${gust} yaw ${k}: no landing (aim ${JSON.stringify(aim)})`);
+        continue;
+      }
+      const want = Math.min(d, gust ? 2.7 : 1.8);
+      const reached = Math.hypot(aim[0] - from[0], aim[2] - from[2]);
+      const off = Math.hypot(rec[0] - aim[0], rec[2] - aim[2]);
+      rows.push({ d, gust, reached: r3(reached), off: r3(off) });
+      if (Math.abs(reached - want) > 0.03) bad.push(`d ${d} gust ${gust} yaw ${k}: ring ${r3(reached)} m out, want ${want}`);
+      if (Math.abs(off - 0.2) > 0.03) bad.push(`d ${d} gust ${gust} yaw ${k}: feet ${r3(off)} m from the ring centre, want 0.2`);
+      await S.waitSim(0.8);
+    }
+  }
+  const worst = Math.max(...rows.map((r) => Math.abs(r.off - 0.2)));
+  note(`${rows.length} pounces: ${[...new Set(rows.map((r) => `${r.d}${r.gust ? 'g' : ''}: ring ${r.reached} feet ${r.off}`))].join(' | ')}; worst miss of the 0.2 m stop ${r3(worst)} m`);
+  return { ok: bad.length === 0, reason: bad.slice(0, 4).join('; ') || `${rows.length} pounces land 0.2 m short of the ring's centre (worst ${r3(worst)} m), a gust one reaches 2.7 m`, summary: { rows } };
 }
 
 const SPOTS = {
@@ -984,7 +1096,7 @@ async function caseCam() {
 }
 
 const LINES = ['M49_p1', 'M49_tell', 'M49_miss', 'M49_s1', 'M49_gust', 'M49_b1', 'M49_creak'];
-const CASES = { p1: caseP1, p2: caseP2, p3: caseP3, no_idle: caseNoIdle, replay: caseReplay, replay_bot: caseReplayBot, swipe: caseSwipe, cam: caseCam };
+const CASES = { p1: caseP1, p2: caseP2, p3: caseP3, no_idle: caseNoIdle, still: caseStill, gust_ring: caseGustRing, replay: caseReplay, replay_bot: caseReplayBot, swipe: caseSwipe, cam: caseCam };
 D.ui('setting', { path: 'access.subtitles', value: false });
 D.region('movePreset', { name: 'weighty' });
 D.region('aiCones', { on: false });

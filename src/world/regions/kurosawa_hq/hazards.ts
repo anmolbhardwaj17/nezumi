@@ -53,7 +53,7 @@ export interface BoltState {
   cut: boolean;
 }
 
-export type RoofHazardType = 'bolt_gnaw' | 'bolt_cut' | 'creak' | 'creak_jolt' | 'fall' | 'down' | 'knockout' | 'slam' | 'antenna_bent' | 'slide' | 'restart';
+export type RoofHazardType = 'bolt_gnaw' | 'bolt_shut' | 'bolt_cut' | 'creak' | 'creak_jolt' | 'fall' | 'down' | 'knockout' | 'slam' | 'antenna_bent' | 'slide' | 'restart';
 
 export interface RoofHazardsIo {
   /** The hazard's own event, `roof:hazard` on the bus. */
@@ -72,6 +72,8 @@ export interface RoofHazardsIo {
   slide(edge: Vec3Tuple): void;
 }
 
+/** P6-035: a rat this near a shut bolt (m, on the deck) hears why it does not give. */
+const SHUT_NEAR = 0.45;
 const BOLT_IDS = BOLTS.map((b) => b.id);
 const boltAt = (id: string): Vec3Tuple => {
   const b = BOLTS.find((x) => x.id === id) ?? BOLTS[0];
@@ -174,6 +176,8 @@ export class RoofHazards {
   shudderDir: [number, number] = [0, 0];
   /** P6-031: Shiro's fight shuts the bolts until phase 2. */
   boltsShut = false;
+  /** P6-035: the shut bolts' hint went out this fight (a rat that reaches them in phase 1 hears why they do not give). */
+  private shutNoted = false;
   /** The debug read's counts. */
   readonly counts = { creaks: 0, falls: 0, knockouts: 0, restarts: 0, slides: 0 };
 
@@ -232,6 +236,13 @@ export class RoofHazards {
   /** Per fixed step: the letter's clock and, as it lands, the rat under it. `rat`: its feet, or null. */
   step(dt: number, rat: Vec3Tuple | null): void {
     this.shudderT += dt;
+    if (this.boltsShut && !this.shutNoted && rat && this.letter === 'up') {
+      const near = BOLT_SPOTS.find((b) => Math.hypot(b.bite[0] - rat[0], b.bite[2] - rat[2]) < SHUT_NEAR && Math.abs(b.bite[1] - rat[1]) < 0.5);
+      if (near) {
+        this.shutNoted = true;
+        this.io.emit('bolt_shut', near.bite, { id: near.id });
+      }
+    }
     if (this.letter === 'up') return;
     this.letterT += dt;
     if (this.letter === 'creak') {
@@ -344,6 +355,7 @@ export class RoofHazards {
     }
     this.shudderT = ROOF_HAZ.mast.shudderTime;
     this.jolts = 0;
+    this.shutNoted = false;
     this.downHeld = false;
     this.setLetter('up');
     this.counts.restarts++;

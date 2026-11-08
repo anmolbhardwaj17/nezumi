@@ -3428,6 +3428,8 @@ GAME.md "Chapter 5 systems" (Boss: Shiro). The brain picks, the actor plays, the
 | `src/actors/boss/tailHoldRun.ts` (P6-031 part) | `tailWindowCam`: the staged shot from the slip to the press; Haru held and braced in it, so no gust moves him (P6-059). The status chips fade off him there. |
 | `src/systems/gusts.ts` (P6-031 part) | `GustZone.every`: a zone's own spacing, 7 to 9 s on the roof. |
 | `harness/verify/scripts/shiro_fight.js` | The input only driver and the cases `p1`, `p2`, `p3`, `no_idle`, `replay`, `swipe`. |
+| `harness/verify/scripts/shiro_fight.js` (P6-035 cases `still`, `gust_ring`) | Scenarios `shiro_still` (no idle with a still Haru, 60 s per phase) and `shiro_gust_ring` (staged pounces land 0.2 m short of the ring). |
+| `harness/verify/scripts/shiro_fairness.js` | P6-035 scenarios `shiro_fairness_skilled`, `_average`, `_novice`, `_exact`: the Shiro boss bot plays the fight for 5 seeds, prints the win rate, time, pips lost, deaths and retries per phase, and checks the fairness rules. |
 
 The wind runs on the fight's clock: the brain puts the region's clock at 0 at a phase start and holds it there through phase 1, so gusts fall the same on every run and phase 1 has none. Knock out in any phase goes to `BossHost.retryKnockout`: the roof restarts with `keep` (phases 1, 2), Shiro and Haru stand at `ROOF_PHASE_START`, the wind clock goes to 0. Phase 3's retry replays the slip with the letter down.
 

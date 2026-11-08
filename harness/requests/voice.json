@@ -20767,6 +20767,14 @@
       "direction": "weak, through cage bars, warm",
       "mission": "M43",
       "updated": "2026-11-05T22:23:00.564Z"
+    },
+    {
+      "id": "vo_M49_505",
+      "speaker": "haru",
+      "text": "The bolts will not give. Not with him on me.",
+      "direction": "whispered, through teeth",
+      "mission": "M49",
+      "updated": "2026-11-08T22:15:19.298Z"
     }
   ]
 }

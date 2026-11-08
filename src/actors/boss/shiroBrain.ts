@@ -438,6 +438,10 @@ export class ShiroBrain {
         this.note('bolt', { n });
         break;
       }
+      case 'bolt_shut':
+        // P6-035: a rat at the bolts in phase 1 gets a line (the bolts open with phase 2).
+        if (this.phase === 1) this.mission('bolts_shut', { id: data['id'] });
+        break;
       case 'creak':
         this.mission('letter_creak');
         this.clearPlans();

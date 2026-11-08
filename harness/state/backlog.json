@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-08T22:01:03.376Z",
+  "updated": "2026-11-08T23:56:53.058Z",
   "phases": [
     {
       "id": "P0",
@@ -17049,8 +17049,8 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "done",
+      "attempts": 1,
       "notes": [
         "Phase 2 rest 1.0 to 1.7 s got one fix round only; balance belongs here.",
         "From the P6-031 verifier: p2 is one strike every 2.6 s, tight for a novice. Assert in a number that a gust pounce lands on its ring. Add a live knock out retry in a fight: retry is only unit tested, p2 ran 0 retries. Add a line when a player reaches the shut bolts in phase 1, today there is no prompt.",
@@ -17058,7 +17058,11 @@
         "From P6-034: the bot does not read gusts, it gnaws bolts as the old driver did and only rolls aside for them. Task policy said gnaw between gusts: add that if average or novice lose to gusts. Skilled, average, novice and helpless have never played the real fight. Also check the P6-030 note: a subtitle during the tail hold pushes the card up. Low usage mode: the 3 run flakecheck runs only if a scenario fails."
       ],
       "created": "2026-11-05T02:38:08.126Z",
-      "order": 330
+      "order": 330,
+      "started": "2026-11-08T22:01:08.404Z",
+      "done": "2026-11-08T23:56:52.997Z",
+      "summary": "Time box used. Skilled 5 of 5 (max 216 s), average 5 of 5 with 0 deaths, exact 5 of 5, shiro_still and shiro_gust_ring ok, a live knock out retry ran in a fight. NOT MET: novice phase 1 reaches the next checkpoint in 3 of 5 seeds, target 4 (deaths 0/2/2/1/0). shiro_fairness_novice fails, so the last quick is red on that one scenario only; typecheck, 524 test files and 0 console errors ok. One brain fix was tried and reverted, no SHIRO numbers changed. Follow-up added.",
+      "commit": "c2194b15"
     },
     {
       "id": "P6-036",
@@ -18437,6 +18441,26 @@
         "From the final cat sheets 2026-11-09 (83f81632): the kitten is the worst case for the head. It reads as a bald egg with bulging eyes next to portrait_kit_shiro, worst from ratcam and face. Needs real head and cheek fluff. Shiro's face and ears are also plainer than the art. Also from the verifier: raised paw in the swipe tell is a stub with no toes or claws, the slam reads as a trot rather than a heavy slam, hind legs short on splay in the claw hang, m30_cut_s4_shiro washed out (19% near white)."
       ],
       "created": "2026-11-08T18:29:00.991Z"
+    },
+    {
+      "id": "P6-078",
+      "phase": "P6",
+      "title": "Shiro phase 1: a breather after a pin so a novice can recover",
+      "desc": "From P6-035. shiro_fairness_novice fails on phase 1 only: next checkpoint within 1 death in 3 of 5 seeds, want 4. Deaths per seed 0/2/2/1/0, pips lost 4/13/8/7/3. Logs show hits about 3 to 5 s apart after a fumbled roll while pips regen every 10 s. A shorter swipe breath for all (phase 1 swipe breath = rest2) was tried and reverted: p1 over 95 s and 0 slams for every profile. Lever to try: game side, after Shiro pins Haru in phase 1 only, Shiro backs off for a longer rest or prefers a pounce, which only affects a player who was just hit. Do not change the bot or its profile table, and do not loosen the target. One fix round, one test round. If it still misses, report the numbers.",
+      "accept": [
+        "shiro_fairness_novice passes unchanged: novice p1 at least 4 of 5 seeds within 1 death, p2 and p3 still 5 of 5 (quoted)",
+        "shiro_fairness_skilled and shiro_fairness_average still meet their targets (quoted); shiro_fight_p1 ok; shiro_replay_bot ok; shiro_no_idle and shiro_still ok, strike at least every 8 s in phase 1",
+        "Each changed number listed old and new in decisions.md, GAME.md in step",
+        "typecheck, npm test and verify --quick pass with zero console errors"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-08T23:56:53.058Z"
     }
   ]
 }

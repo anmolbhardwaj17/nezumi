@@ -37,6 +37,25 @@ const cutAll = (h: RoofHazards): void => {
   for (const b of BOLTS) h.boltCut(b.id);
 };
 
+describe('the shut bolts (P6-035)', () => {
+  it('say so once to a rat that reaches them in phase 1, and not when they are open', () => {
+    const r = rig();
+    const bite = (BOLT_SPOTS[0] as (typeof BOLT_SPOTS)[number]).bite;
+    const at: Vec3Tuple = [bite[0] - 0.1, bite[1], bite[2]];
+    r.run(0.5, at);
+    expect(r.type('bolt_shut')).toHaveLength(0);
+    r.h.boltsShut = true;
+    r.run(0.5, [bite[0] - 3, 0, bite[2]]);
+    expect(r.type('bolt_shut')).toHaveLength(0);
+    r.run(0.5, at);
+    r.run(0.5, at);
+    expect(r.type('bolt_shut')).toHaveLength(1);
+    r.h.restart();
+    r.run(0.2, at);
+    expect(r.type('bolt_shut')).toHaveLength(2);
+  });
+});
+
 describe('the bolts', () => {
   it('are 3 s of teeth each at the foot of 黒, in reach of their stands on the catwalk', () => {
     expect(ROOF_HAZ.bolt.time).toBe(3);

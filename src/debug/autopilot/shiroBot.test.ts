@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BOT_PROFILES } from './gonzoBot';
-import { deckRoll, newShiroMem, rollTime, shiroBotTick, type ShiroSeen, type ShiroView } from './shiroBot';
+import { deckRoll, newShiroMem, rollTime, segNear, shiroBotTick, type ShiroSeen, type ShiroView } from './shiroBot';
 
 const shiro = (o: Partial<ShiroSeen> = {}): ShiroSeen => ({ pos: [14.6, 0, 2.2], act: 'idle', phase: 'hold', t: 0, aim: null, pin: null, ...o });
 const view = (o: Partial<ShiroView> = {}): ShiroView => ({
@@ -90,5 +90,41 @@ describe('Shiro boss bot (P6-034)', () => {
   it('keeps the roll off the deck ends', () => {
     expect(deckRoll(14.0, 13.0)).toBe(-1);
     expect(deckRoll(9, 8)).toBe(1);
+  });
+});
+
+describe('Shiro boss bot (P6-035): the tank ladder', () => {
+  it('measures a point to a segment', () => {
+    expect(segNear(0, 0, 2, 0, 1, 1)).toBeCloseTo(1, 6);
+    expect(segNear(0, 0, 2, 0, 3, 0)).toBeCloseTo(1, 6);
+    expect(segNear(1, 1, 1, 1, 1, 2)).toBeCloseTo(1, 6);
+  });
+
+  it('goes round the ladder on the way to a bait spot east of it, and not at it', () => {
+    const mem = newShiroMem(1);
+    mem.there = true;
+    mem.way = [];
+    mem.k = 1;
+    // Haru west of the pole, Shiro north east: the straight line to the east leg's bait passes the pole.
+    const v = view({ pos: [12.6, 0, 4.6], shiro: shiro({ pos: [16.5, 0, 5.0] }) });
+    const press = shiroBotTick(v, mem, 'exact');
+    expect(press.why).toBe('round the ladder');
+    expect(mem.detour).toBe(1);
+  });
+
+  it('passes over a bait spot at the pole for the next leg', () => {
+    const mem = newShiroMem(1);
+    mem.there = true;
+    mem.way = [];
+    mem.k = 0;
+    shiroBotTick(view({ pos: [12.6, 0, 4.6], shiro: shiro({ pos: [13.6, 0, 6.0] }) }), mem, 'exact');
+    expect(mem.k).toBe(1);
+  });
+
+  it('climbs on when it is on the pole in phase 2', () => {
+    const mem = newShiroMem(1);
+    mem.leg = 'ladder';
+    shiroBotTick(view({ pos: [13.75, 0.96, 3.79], mode: 'climb', grounded: false, brain: { phase: 2, slams: 3, drawn: 0, retries: 0, outcome: null } }), mem, 'exact');
+    expect(mem.leg).toBe('pole');
   });
 });

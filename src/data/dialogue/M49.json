@@ -12,6 +12,7 @@
     "M49_p2": "event:phase_2",
     "M49_gust": "event:gust_warning",
     "M49_ambush": "event:shiro_ambush",
+    "M49_shut": "event:bolts_shut",
     "M49_b1": "event:bolt_1",
     "M49_b2": "event:bolt_2",
     "M49_b3": "event:bolt_3",
@@ -272,6 +273,19 @@
           "trigger": "event:shiro_ambush",
           "voice": "vo_M49_210",
           "note": "soft, a breath"
+        }
+      ]
+    },
+    "M49_shut": {
+      "lines": [
+        {
+          "id": "M49_505",
+          "speaker": "haru",
+          "text": "The bolts will not give. Not with him on me.",
+          "emotion": "tense",
+          "trigger": "event:bolts_shut",
+          "voice": "vo_M49_505",
+          "note": "whispered, through teeth"
         }
       ]
     },
@@ -714,5 +728,5 @@
       "note": "soft, cold"
     }
   ],
-  "_events": "P6-008 rewrite. Opening cutscene (moved in from M48): event cutscene_climb plays M49_010 to 040 as Tetsu climbs to the Kurosawa roof and Haru follows; the fight starts on `start` with M49_050 to 090. Invented: pounce_tell (first tell), shiro_missed (a dodged pounce), slam_1, slam_2, slam_3 (slams into the tank or antenna), phase_2, gust_warning, shiro_ambush, bolt_1, bolt_2, bolt_3, letter_creak, letter_fallen, shiro_slip, slip_missed (the 3 s thread-line window ran out), line_caught, hold_low (stamina low), tetsu_takes_line (8 s into the hold), shiro_up (12 s), let_go (stamina 0), cutscene_shiro_leaves (finale cutscene: M49_410 exact STORY.md line, then Shiro looks at Tetsu for a long time with no line and walks into the rain, leaving his silent bell), cutscene_bell (after he is gone), pinned, knocked_out, retry, optional_goal, optional_done. Real: start, idle:30, ai:* barks."
+  "_events": "P6-008 rewrite. Opening cutscene (moved in from M48): event cutscene_climb plays M49_010 to 040 as Tetsu climbs to the Kurosawa roof and Haru follows; the fight starts on `start` with M49_050 to 090. Invented: pounce_tell (first tell), shiro_missed (a dodged pounce), slam_1, slam_2, slam_3 (slams into the tank or antenna), bolts_shut (P6-035: Haru reaches the shut bolts in phase 1), phase_2, gust_warning, shiro_ambush, bolt_1, bolt_2, bolt_3, letter_creak, letter_fallen, shiro_slip, slip_missed (the 3 s thread-line window ran out), line_caught, hold_low (stamina low), tetsu_takes_line (8 s into the hold), shiro_up (12 s), let_go (stamina 0), cutscene_shiro_leaves (finale cutscene: M49_410 exact STORY.md line, then Shiro looks at Tetsu for a long time with no line and walks into the rain, leaving his silent bell), cutscene_bell (after he is gone), pinned, knocked_out, retry, optional_goal, optional_done. Real: start, idle:30, ai:* barks."
 }
