@@ -2170,3 +2170,6 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-08 16:51 [P6-074] start (attempt 1): Flake: m46_framing at m46_door, Haru low under the subtitle box
 - 2026-11-08 17:32 [P6-076] added: Cat rework 5b: jumps, ramp leaps and landings that flex the spine like the rat
 - 2026-11-08 17:32 mentor message mmw7s809v handled: Cat motion: noted on the gait task, and added P6-076 for jumps, ramp leaps and landings using the rat's spine method. Stopped the cloudflared tunnel to the dashboard; the local dashboard on 4477 still runs.
+- 2026-11-08 17:48 [P6-074] blocked: Agent stopped by a login error; lane 2 is off
+- 2026-11-08 17:48 [P6-074] unblocked: Back to todo: the builder was stopped by a login error before reporting, and lane 2 is off (one agent at a time). Partial edit left uncommitted in .worktrees/lane2: harness/verify/scripts/m46_framing.js. Its 20-run flakecheck was stopped, so no result. Redo in the main checkout.
+- 2026-11-08 17:48 mentor message mmw7sslx2 handled: Done. One agent at a time from now on: no lane 2, and the next builder waits for the verifier. Restarting the cat body check now.

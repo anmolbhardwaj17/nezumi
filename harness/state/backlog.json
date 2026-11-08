@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-08T12:02:56.455Z",
+  "updated": "2026-11-08T12:18:10.453Z",
   "phases": [
     {
       "id": "P0",
@@ -18292,10 +18292,12 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
-      "attempts": 1,
+      "status": "todo",
+      "attempts": 0,
       "notes": [
-        "Lane 2 task"
+        "Lane 2 task",
+        "blocked: Agent stopped by a login error; lane 2 is off",
+        "unblocked: Back to todo: the builder was stopped by a login error before reporting, and lane 2 is off (one agent at a time). Partial edit left uncommitted in .worktrees/lane2: harness/verify/scripts/m46_framing.js. Its 20-run flakecheck was stopped, so no result. Redo in the main checkout."
       ],
       "created": "2026-11-08T11:15:46.675Z",
       "started": "2026-11-08T11:21:06.009Z"

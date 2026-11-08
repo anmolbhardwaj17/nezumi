@@ -2554,3 +2554,7 @@ The crate to table hop fix stays: it removed fatal falls off the crate (3 in 96 
 ## 2026-11-08 P6-072 pose Haru on all of a frame's sim time
 - Decision: pose Haru over a frame's whole sim time in slices (poseSlices.ts), not one call clamped to 0.1 s. Other actors still get one call of at most 0.1 s, to keep cost down.
 - Why: the follow camera steps on the sim clock, so the drawn body must keep up whatever the frame rate; under load the body lagged the feet on fast climbs and left the lens.
+
+## 2026-11-08 One agent at a time
+- Decision: only one subagent runs at any moment. Lane 2 is off, and the next builder waits for the verifier.
+- Why: Anmol said "no double agents" after both running agents stopped on a login error. This replaces the same day's Lane 2 entry.
