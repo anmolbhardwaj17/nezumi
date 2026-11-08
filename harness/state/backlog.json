@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-08T08:50:36.452Z",
+  "updated": "2026-11-08T09:10:48.752Z",
   "phases": [
     {
       "id": "P0",
@@ -17955,13 +17955,16 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "Acceptance: 1. shiro_cam passes a 5-run flakecheck. 2. shiro_cam also passes with at least two other driver paths or seeds. 3. camera and framing scenarios and shiro_replay still ok. 4. typecheck, tests and quick pass."
       ],
       "created": "2026-11-08T07:02:05.070Z",
-      "started": "2026-11-08T07:02:23.406Z"
+      "started": "2026-11-08T07:02:23.406Z",
+      "done": "2026-11-08T09:10:48.181Z",
+      "summary": "Boss camera holds its arm past dithered occluders while its spot is free, swings stop short of solids, planner cost for blocked swings, slides round posts up to 0.2 m. No thresholds loosened. Verifier PASS on b84a9175: shiro_cam flakecheck 5/5, seeds 2 and 3 ok, max cam step 0.167 m, gonzo and camera framing scenarios ok, shiro_replay ok, M40 and M30 ok, 4956 tests, quick ok. Follow-ups P6-071 (seed 4 HUD sample, Shiro occlusion check) and P6-072 (m44/m46 framing flake).",
+      "commit": "279de25b"
     },
     {
       "id": "P6-062",
@@ -18163,10 +18166,13 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
-      "notes": [],
-      "created": "2026-11-08T08:26:32.926Z"
+      "status": "doing",
+      "attempts": 1,
+      "notes": [
+        "Lane 2 task"
+      ],
+      "created": "2026-11-08T08:26:32.926Z",
+      "started": "2026-11-08T08:50:47.724Z"
     },
     {
       "id": "P7-165",
@@ -18187,6 +18193,47 @@
         "Also from P6-048 verifier POLISH: den middle-room boot prints faint (raise brightness above 1.8 or add a pair); arcade trampled flyers a pale blob at low angles (more opacity or scale); arcade prints low contrast on red tiles; 36 px exit marker small at 1280x720; add a scenario that holds and shoots the M41 loading card."
       ],
       "created": "2026-11-08T08:26:32.972Z"
+    },
+    {
+      "id": "P6-071",
+      "phase": "P6",
+      "title": "Boss camera: Shiro's raised paw under the boss bar, and Shiro hidden behind the gallery slab",
+      "desc": "From P6-061 verify. (1) shiroCamSeed=4: 1 of 470 samples fails, the boss bar over Shiro at p2 26.267 s during a swipe tell: the raised paw is not covered by the head sphere in shiroFrame.ts (headY 0.3, headR 0.14). Add a raised paw subject with hud: true during swipe:tell, or keep the pivot or margin off the bar. (2) shiro_cam_p2_07: while Haru climbs the ladder under the gallery deck, the dithered slab fills about 70% of the frame and Shiro is hidden for about 2 s. Bias elevation or arm so the slab edge stays in the upper third, and add an occlusion check for Shiro (not only frustum) to shiro_cam. Runs on the new cat from P6-067.",
+      "accept": [
+        "shiro_cam passes seeds 1 to 4 and a 5-run flakecheck",
+        "shiro_cam measures Shiro occluded share and he is not hidden more than 1 s at a time (shots Read)",
+        "gonzo_cam, camera framing scenarios and shiro_replay ok",
+        "typecheck, tests and quick pass"
+      ],
+      "deps": [
+        "P6-067"
+      ],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-08T09:10:48.496Z"
+    },
+    {
+      "id": "P6-072",
+      "phase": "P6",
+      "title": "Flake: m44_framing and m46_framing climb out of the lens under load",
+      "desc": "In a 13-scenario --only batch (jobs 4, loaded machine) m44_framing (m44_fuse climb out of the lens, 10 samples) and m46_framing (m46_rope climb out of the lens, 7 samples) failed, then passed alone on the same tree and on the earlier baseline. Not caused by P6-061 (boss gated). Find why the climb framing depends on load (frame time, a timing wait, sim step) and fix the cause.",
+      "accept": [
+        "the cause is named with evidence",
+        "m44_framing and m46_framing each pass a flakecheck of 10 runs at --load 4",
+        "typecheck, tests and quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-08T09:10:48.748Z"
     }
   ]
 }
