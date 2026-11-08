@@ -167,6 +167,7 @@ export async function debugCall(page, name, args = [], timeoutMs = 60000) {
 // P5-044 attempt 2: the progress probe and the budget wait live in budgetwait.mjs, shared by the script step and budgetedCall.
 import { waitWithBudget } from './budgetwait.mjs';
 import { waitForPredicate, waitForError } from './waitpredicate.mjs';
+import { screenshotWithRetry } from './shotretry.mjs';
 export { UNKNOWN, readMark, waitWithBudget } from './budgetwait.mjs';
 
 /**
@@ -469,10 +470,12 @@ async function runAction(ctx, step) {
     // P3-049: settle again right before the shot (the checks above take up to 2 s, a region switch may start meanwhile), and
     // retake it (twice at most) when a cover came up while it was taken.
     if (ctx.settleShot) await ctx.settleShot(name);
-    await page.screenshot({ path: file });
+    // P6-072: a screenshot timeout under a heavy load is retried while the page answers (shotretry.mjs).
+    const retry = { onRetry: (line) => { (ctx.shotRetries ||= []).push(`${name}: ${line}`); console.log(`    ${name}: ${line}`); } };
+    await screenshotWithRetry(page, { path: file }, retry);
     for (let i = 0; ctx.shotCovered && i < 2 && (await ctx.shotCovered(name)); i++) {
       await ctx.settleShot?.(name);
-      await page.screenshot({ path: file });
+      await screenshotWithRetry(page, { path: file }, retry);
     }
     ctx.shots.push(path.relative(ROOT, file));
     // A shot named for its size (`..._1024x768`, `..._2560x1440_dpr2`) must really be that size (P2-085: a viewport step that
