@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-09T17:12:43.076Z",
+  "updated": "2026-11-09T17:33:56.404Z",
   "phases": [
     {
       "id": "P0",
@@ -17100,7 +17100,7 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "From the P6-027 verifier: route A on steel makes 2.11 m, just over Shiro's 2 m draw, so check his reaction on A (he will hear it within about 3 m). Teach sneak on the guy wire when the gust arrow shows: nothing teaches it yet. A walk is thrown off in 1 s, a gallop in 0.4 s.",
@@ -17115,7 +17115,10 @@
       ],
       "created": "2026-11-05T02:38:08.126Z",
       "order": 340,
-      "started": "2026-11-09T00:25:26.372Z"
+      "started": "2026-11-09T00:25:26.372Z",
+      "done": "2026-11-09T17:33:56.311Z",
+      "summary": "M49 built on the Shiro fight: opening and rescue nodes, 3 phases, 3 cheese, 3 checkpoints, optional never pinned, 100 cheese and silent_bell. Boss camera second cap (0.24 m) for a blocked spot. Verifier PASS on c5cfbb4d: M49 137 s, M40 ok, m49_framing, shiro_cam, gonzo_cam, m40_framing ok, negative control fails as required, quick ok. Letter fall is a 2 step burst (0.19, 0.24 m), snapNdc 0.105, judged smooth. Opening does not show Tetsu until P6-037. p2 taiko layer unproven live. No visual bell glint yet.",
+      "commit": "c5cfbb4d"
     },
     {
       "id": "P6-037",
@@ -17139,7 +17142,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "From P6-036: the M49_climb and M49_rescue cutscene files do not exist, the mission falls back to dialogue beats. M49_rescue needs a visible glint on the dropped bell (a cutscene_bell shot already plays sfx_small_bell_ring at Haru's feet)."
+        "From P6-036: the M49_climb and M49_rescue cutscene files do not exist, the mission falls back to dialogue beats. M49_rescue needs a visible glint on the dropped bell (a cutscene_bell shot already plays sfx_small_bell_ring at Haru's feet).",
+        "From the P6-036 verifier: m49_beat1_start does not read. The step says Watch Tetsu climb and his line plays, but the player sees an empty roof with a tiny white figure at the far right edge. The cutscene must show Tetsu; re-judge this shot when it lands. Also m49_beat2_face: first moment of phase 1 shows a wall and the rat, no Shiro or Tetsu in frame, check it after the opening cut."
       ],
       "created": "2026-11-05T02:38:08.126Z",
       "order": 350
