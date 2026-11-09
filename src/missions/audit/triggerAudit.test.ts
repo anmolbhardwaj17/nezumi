@@ -16,6 +16,7 @@ import { auditMission, formatTable, TRIGGER_FLOOR, violations, type RegionFacts,
 import { markerIssues } from './stepLint';
 import { auditPath, formatPathTable, pathFindings, type PathRow, type RestartOverride } from './pathAudit';
 import { GONZO_STARTS } from '../../world/regions/storm_drains/gonzoArena';
+import { ROOF_PHASE_START } from '../../world/regions/kurosawa_hq/arena';
 import missionsJson from '../../../harness/data/missions.json';
 
 
@@ -30,7 +31,7 @@ import missionsJson from '../../../harness/data/missions.json';
  * Env: `TRIGGERS_MISSIONS` (comma list, default `AUDITED`), `TRIGGERS_OUT` (json path to write the rows), `TRIGGERS_BEFORE`
  * (an older json for the "size before" column). The markdown table goes to harness/reports/triggers/latest.md.
  */
-export const AUDITED = ['M01', 'M02', 'M04', 'M05', 'M07', 'M09', 'M10', 'M11', 'M16', 'M17', 'M18', 'M20', 'M22', 'M23', 'M24', 'M26', 'M27', 'M28', 'M30', 'M31', 'M33', 'M35', 'M38', 'M40', 'M41', 'M43', 'M44', 'M46'] as const;
+export const AUDITED = ['M01', 'M02', 'M04', 'M05', 'M07', 'M09', 'M10', 'M11', 'M16', 'M17', 'M18', 'M20', 'M22', 'M23', 'M24', 'M26', 'M27', 'M28', 'M30', 'M31', 'M33', 'M35', 'M38', 'M40', 'M41', 'M43', 'M44', 'M46', 'M49'] as const;
 
 const missions = (process.env['TRIGGERS_MISSIONS'] ?? AUDITED.join(',')).split(',').map((s) => s.trim()).filter(Boolean);
 /** P4-029: the regions as each era builds them (a flashback's past build has its own anchors: M24's basket and cook spots). */
@@ -208,10 +209,12 @@ describe('P2-172 trigger audit', () => {
  * route order with no restart behind a walk back, the start and the end on missions.json's anchors. Chapter 4's core
  * missions and its way in (M30). The table goes to harness/reports/critical_path/latest.md.
  */
-export const PATH_AUDITED = ['M30', 'M31', 'M33', 'M35', 'M38', 'M40', 'M41', 'M43', 'M44', 'M46'] as const;
+export const PATH_AUDITED = ['M30', 'M31', 'M33', 'M35', 'M38', 'M40', 'M41', 'M43', 'M44', 'M46', 'M49'] as const;
 /** M40: a checkpoint start puts Haru on the fight's phase start (`startFight(n, placeHaru)`), where a knock out in that phase retries too. */
 const RESTARTS: Record<string, Record<string, RestartOverride>> = {
   M40: Object.fromEntries(([1, 2, 3] as const).map((n) => [`cp_phase${n}`, { pos: [...GONZO_STARTS[n].haru.pos] as Vec3Tuple, why: `the fight's phase ${n} start` }])),
+  // M49 (P6-036): the same, Shiro's phase starts (`ROOF_PHASE_START`).
+  M49: Object.fromEntries(([1, 2, 3] as const).map((n) => [`cp_phase${n}`, { pos: [...ROOF_PHASE_START[n].haru.pos] as Vec3Tuple, why: `the fight's phase ${n} start` }])),
 };
 const DESIGN = (missionsJson as unknown as { missions: Array<{ id: string; start?: string; end?: string }> }).missions;
 

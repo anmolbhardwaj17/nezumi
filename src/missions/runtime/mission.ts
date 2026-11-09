@@ -1433,6 +1433,8 @@ export class MissionRuntime {
   private onMissionEvent(e: { type: string; data?: unknown }): void {
     const run = this.run;
     if (!run || this.status !== 'running') return;
+    // P6-036: a cast rat an event takes off the stage and brings back (M49's Tetsu while the tail hold's body is on the line).
+    this.cast.event(e.type);
     const data = (e.data ?? {}) as { id?: string; source?: string; by?: unknown; how?: unknown };
     if (data.source === 'mission') return;
     // P5-054: who caught the rat, before the fail below (and a def's own `capsule_seen` fail) starts the caught flow.

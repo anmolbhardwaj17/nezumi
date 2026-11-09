@@ -290,3 +290,6 @@
 {"id":"mmw8255zs","ts":"2026-11-08T16:40:39.609Z","reply":"Agreed. I pulled real side photos of cats. The main error was our own target: an upright neck at 35 to 60 degrees. Real cats have a short thick neck reaching forward. Reshaping the side view to the photos now.","tasks":["P6-077"]}
 {"id":"mmw861k1w","ts":"2026-11-08T18:28:44.698Z","reply":"Good. One small last round: real fur on the crown and forehead so the top of the head stops looking bald, and the grey patches under the chin fur. Then the check, then the walk and jumps.","tasks":["P6-077"]}
 {"id":"mmw861wnq","ts":"2026-11-08T18:29:05.923Z","reply":"Moving on. Stopped the head fur round before it changed anything, and saved it as polish task P7-166. One verifier now checks the cat shape, then the walk and jumps start.","tasks":["P7-166"]}
+{"id":"mmw8ja0ev","ts":"2026-11-09T00:39:20.052Z","reply":"Paused. M49 builder stopped, partial work left uncommitted in the tree, task stays in progress so it can resume.","tasks":["P6-036"]}
+{"id":"mmw9e3jou","ts":"2026-11-09T15:02:00.625Z","reply":"Dashboard started on http://localhost:4477.","tasks":[]}
+{"id":"mmw9hpntt","ts":"2026-11-09T16:43:11.330Z","reply":"Not stopped. M49 builder round 2 is running.","tasks":[]}

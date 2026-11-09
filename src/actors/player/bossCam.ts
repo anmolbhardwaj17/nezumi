@@ -116,6 +116,8 @@ export const BOSS_CAM = {
   swingStep: 0.12,
   /** P6-061: the most a bump, a slide or the stay put moves a boss camera from last step's spot (m; the snap check's limit is 0.25). */
   slideMax: 0.2,
+  /** P6-036: the second cap of a boss camera's move (m a step) where the rate cap's spot is not free: just under the snap check's 0.25 m. */
+  stepMax: 0.24,
   /** P6-061: the small orbit turns and dips (rad: yaw, elevation) a camera pushed into a post tries, nearest first, before the arm cuts in. */
   slide: [
     [0.03, 0],

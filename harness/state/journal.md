@@ -2209,3 +2209,7 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-09 05:26 [P6-078] added: Shiro phase 1: a breather after a pin so a novice can recover
 - 2026-11-09 05:27 [P6-078] start (attempt 1): Shiro phase 1: a breather after a pin so a novice can recover
 - 2026-11-09 05:54 [P6-078] done: SHIRO_BRAIN.restAfterPin now 3.5 s in phase 1, 1.3 s in phase 2 (was 1.3 s for all), only after a pin lets go. Novice p1 4 of 5 (was 3), p2 and p3 5 of 5, skilled and average 5 of 5, replay and no idle ok. Self-check: quick ok on the final code, 0 console errors. Novice p1 is exactly at target, no margin.
+- 2026-11-09 05:55 [P6-036] start (attempt 1): M49 White Cat, Red Neon
+- 2026-11-09 06:09 mentor message mmw8ja0ev handled: Paused. M49 builder stopped, partial work left uncommitted in the tree, task stays in progress so it can resume.
+- 2026-11-09 20:32 mentor message mmw9e3jou handled: Dashboard started on http://localhost:4477.
+- 2026-11-09 22:13 mentor message mmw9hpntt handled: Not stopped. M49 builder round 2 is running.

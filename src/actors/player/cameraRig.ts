@@ -2585,15 +2585,19 @@ export class CameraRig {
     if (this.bossS > 0.02 && !this.fresh && this.peekW <= 0.02 && !bossCamDebug.raw && this.probe.sphereTouchesWorld) {
       const v = this.bossMv.copy(s.position).sub(this.prev.position);
       const d = v.length();
-      const max = BOSS_CAM.moveRate * step;
-      if (d > max && max > 0) {
-        v.multiplyScalar(1 / d);
+      v.multiplyScalar(d > 1e-6 ? 1 / d : 0);
+      // P6-036: the rate cap first; where its spot is not free (the fallen letter lands on the camera's line) a second try at `BOSS_CAM.stepMax` (just under the snap
+      // check's 0.25 m) before the camera goes at once: the rest of the move follows next step.
+      // The second try does not need the clear line to the pivot: the fallen letter can lie over the pivot itself (a view blocked for a few steps beats a jump).
+      for (const [tier, max] of [BOSS_CAM.moveRate * step, BOSS_CAM.stepMax].entries()) {
+        if (!(d > max && max > 0)) break;
         const c = this.dropV.copy(this.prev.position).addScaledVector(v, max);
         const to = this.dropD.copy(c).sub(this.pivot);
         const L = to.length();
-        if (L > 1e-3 && !this.probe.sphereTouchesWorld(c, radius) && this.probe.castSphere(this.prev.position, v, max, radius * 0.5) === null && this.probe.castSphere(this.pivot, to.multiplyScalar(1 / L), L, 0.01) === null) {
+        if (L > 1e-3 && !this.probe.sphereTouchesWorld(c, radius) && this.probe.castSphere(this.prev.position, v, max, radius * 0.5) === null && (tier === 1 || this.probe.castSphere(this.pivot, to.multiplyScalar(1 / L), L, 0.01) === null)) {
           s.position.copy(c);
           this.bossHeld++;
+          break;
         }
       }
     }

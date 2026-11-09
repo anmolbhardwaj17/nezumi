@@ -2,9 +2,9 @@
   "mission": "M49",
   "triggers": {
     "M49_climb": "event:cutscene_climb",
-    "M49_open": "start",
+    "M49_open": "event:shiro_enters",
     "M49_p1": "beat:1",
-    "M49_tell": "event:pounce_tell",
+    "M49_tell": "event:shiro_tell",
     "M49_miss": "event:shiro_missed",
     "M49_s1": "event:slam_1",
     "M49_s2": "event:slam_2",
@@ -18,16 +18,16 @@
     "M49_b3": "event:bolt_3",
     "M49_creak": "event:letter_creak",
     "M49_fall": "event:letter_fallen",
-    "M49_slip": "event:shiro_slip",
+    "M49_slip": "event:shiro_slips",
     "M49_slipmiss": "event:slip_missed",
     "M49_caught": "event:line_caught",
     "M49_low": "event:hold_low",
     "M49_tline": "event:tetsu_takes_line",
-    "M49_up": "event:shiro_up",
-    "M49_letgo": "event:let_go",
+    "M49_up": "event:shiro_pulled_up",
+    "M49_letgo": "event:shiro_let_go",
     "M49_end": "event:cutscene_shiro_leaves",
     "M49_bell": "event:cutscene_bell",
-    "M49_pinned": "event:pinned",
+    "M49_pinned": "event:shiro_pin",
     "M49_ko": "event:knocked_out",
     "M49_retry": "event:retry",
     "M49_idle": "idle:30",
@@ -83,7 +83,7 @@
           "speaker": "shiro",
           "text": "Tetsu. You are slower than I remembered.",
           "emotion": "cold",
-          "trigger": "start",
+          "trigger": "event:shiro_enters",
           "voice": "vo_M49_050",
           "note": "soft, almost a whisper"
         },
@@ -92,16 +92,17 @@
           "speaker": "tetsu",
           "text": "And you grew. I always hoped you would.",
           "emotion": "somber",
-          "trigger": "start",
+          "trigger": "event:shiro_enters",
           "voice": "vo_M49_060",
-          "note": "slow, warm underneath"
+          "note": "slow, warm underneath",
+          "away": "unseen"
         },
         {
           "id": "M49_070",
           "speaker": "shiro",
           "text": "I grew up waiting for you to come back.",
           "emotion": "cold",
-          "trigger": "start",
+          "trigger": "event:shiro_enters",
           "voice": "vo_M49_070",
           "note": "soft, flat, no anger"
         },
@@ -110,7 +111,7 @@
           "speaker": "shiro",
           "text": "The little one followed. Good.",
           "emotion": "cold",
-          "trigger": "start",
+          "trigger": "event:shiro_enters",
           "voice": "vo_M49_080",
           "note": "soft, unhurried"
         },
@@ -119,7 +120,7 @@
           "speaker": "haru",
           "text": "Hey, cat! Over here!",
           "emotion": "nervous",
-          "trigger": "start",
+          "trigger": "event:shiro_enters",
           "voice": "vo_M49_090",
           "note": "loud, voice cracking"
         }
@@ -156,7 +157,7 @@
           "speaker": "denki",
           "text": "Tail flat, hips low: that is a pounce! Dodge!",
           "emotion": "excited",
-          "trigger": "event:pounce_tell",
+          "trigger": "event:shiro_tell",
           "voice": "vo_M49_120",
           "note": "very fast",
           "offscreen": "radio"
@@ -371,16 +372,17 @@
           "speaker": "tetsu",
           "text": "Shiro!",
           "emotion": "scared",
-          "trigger": "event:shiro_slip",
+          "trigger": "event:shiro_slips",
           "voice": "vo_M49_280",
-          "note": "loud, cracked, the old rat's cry"
+          "note": "loud, cracked, the old rat's cry",
+          "offscreen": "unseen"
         },
         {
           "id": "M49_290",
           "speaker": "haru",
           "text": "He is slipping! Thread-line, now!",
           "emotion": "scared",
-          "trigger": "event:shiro_slip",
+          "trigger": "event:shiro_slips",
           "voice": "vo_M49_290",
           "note": "shouting"
         },
@@ -389,7 +391,7 @@
           "speaker": "ginko",
           "text": "Throw it at his tail! You have three seconds!",
           "emotion": "tense",
-          "trigger": "event:shiro_slip",
+          "trigger": "event:shiro_slips",
           "voice": "vo_M49_300",
           "note": "urgent",
           "offscreen": "handler"
@@ -484,7 +486,7 @@
           "speaker": "ginko",
           "text": "He is up. He is up. Breathe.",
           "emotion": "dry",
-          "trigger": "event:shiro_up",
+          "trigger": "event:shiro_pulled_up",
           "voice": "vo_M49_380",
           "note": "a held breath let go",
           "offscreen": "handler"
@@ -498,7 +500,7 @@
           "speaker": "haru",
           "text": "Sorry... sorry... I lost him.",
           "emotion": "sad",
-          "trigger": "event:let_go",
+          "trigger": "event:shiro_let_go",
           "voice": "vo_M49_390",
           "note": "small, wrecked"
         },
@@ -507,7 +509,7 @@
           "speaker": "ginko",
           "text": "He drops to the frame below. Go again.",
           "emotion": "dry",
-          "trigger": "event:let_go",
+          "trigger": "event:shiro_let_go",
           "voice": "vo_M49_400",
           "note": "calm, steadying",
           "offscreen": "handler"
@@ -574,7 +576,7 @@
           "speaker": "ginko",
           "text": "Kick, bite, roll! Do not stay pinned!",
           "emotion": "tense",
-          "trigger": "event:pinned",
+          "trigger": "event:shiro_pin",
           "voice": "vo_M49_460",
           "note": "urgent",
           "offscreen": "handler"
@@ -639,11 +641,8 @@
     }
   },
   "cast": {
-    "shiro": "in person on the Kurosawa rooftop; the boss; few, quiet lines",
-    "tetsu": "in person on the roof; his cry M49_280 and the line M49_370 play in the fight",
-    "ginko": "handler voice (offscreen) in the fight and the climb",
-    "denki": "radio",
-    "haru": "player"
+    "shiro": "in person on the Kurosawa rooftop: the boss host's actor (MissionDef.actors kind shiro_boss), a few quiet lines",
+    "tetsu": "in person on the roof: MissionDef.cast at his corner for the opening and phases 1 and 2, beside the hold from phase 3; on the line the tail hold's own Tetsu body"
   },
   "barks": [
     {
@@ -696,7 +695,7 @@
       "speaker": "shiro",
       "text": "Here I come.",
       "emotion": "suspicious",
-      "trigger": "event:pounce_tell",
+      "trigger": "event:shiro_tell",
       "voice": "vo_bark_shiro_pounce",
       "note": "soft, cold"
     },
@@ -714,7 +713,7 @@
       "speaker": "shiro",
       "text": "Missed. Again.",
       "emotion": "puzzled",
-      "trigger": "event:pounce_dodged",
+      "trigger": "event:shiro_missed",
       "voice": "vo_bark_shiro_miss",
       "note": "soft, cold"
     },
@@ -728,5 +727,5 @@
       "note": "soft, cold"
     }
   ],
-  "_events": "P6-008 rewrite. Opening cutscene (moved in from M48): event cutscene_climb plays M49_010 to 040 as Tetsu climbs to the Kurosawa roof and Haru follows; the fight starts on `start` with M49_050 to 090. Invented: pounce_tell (first tell), shiro_missed (a dodged pounce), slam_1, slam_2, slam_3 (slams into the tank or antenna), bolts_shut (P6-035: Haru reaches the shut bolts in phase 1), phase_2, gust_warning, shiro_ambush, bolt_1, bolt_2, bolt_3, letter_creak, letter_fallen, shiro_slip, slip_missed (the 3 s thread-line window ran out), line_caught, hold_low (stamina low), tetsu_takes_line (8 s into the hold), shiro_up (12 s), let_go (stamina 0), cutscene_shiro_leaves (finale cutscene: M49_410 exact STORY.md line, then Shiro looks at Tetsu for a long time with no line and walks into the rain, leaving his silent bell), cutscene_bell (after he is gone), pinned, knocked_out, retry, optional_goal, optional_done. Real: start, idle:30, ai:* barks."
+  "_events": "P6-036: every trigger is an event the brain (src/actors/boss/shiroBrain.ts) or the M49 script (src/missions/m49/script.ts) raises. Renamed from the P6-008 file: start -> shiro_enters, pounce_tell -> shiro_tell (the pounce only, once a phase), pounce_dodged -> shiro_missed, shiro_slip -> shiro_slips, shiro_up -> shiro_pulled_up, let_go -> shiro_let_go, pinned -> shiro_pin. Raised by the script from the game's own events: shiro_missed (a pounce that landed and hit nothing), slam_1 to slam_3 (shiro_slam), phase_2 (boss:phase 2), gust_warning and typhoon_gust (gust:phase), slip_missed, line_caught, hold_low, tetsu_takes_line (tail_hold:event missed, caught, stamina_low, tetsu), knocked_out (the first retry) and retry (the later ones), optional_goal and optional_done (never pinned), and cutscene_climb, cutscene_shiro_leaves, cutscene_bell (shots of the cutscenes P6-037 writes; until then the cutscene node plays M49_climb and M49_end as its fallback beat). Brain events as they are: shiro_ambush, bolts_shut, bolt_1 to bolt_3, letter_creak, letter_fallen. Real: idle:30, ai:* barks."
 }

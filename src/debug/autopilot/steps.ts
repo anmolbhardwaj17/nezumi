@@ -170,6 +170,14 @@ export const fight = (o: { timeout?: number; until?: (w: World) => boolean; aren
  * scale 1. Fails when the fight is not won (or `stopAt` not reached) in `timeout` s (default 420) or `maxKnockouts` knock outs.
  */
 export const bossFight = (o: { arena: BotArena; profile?: BotProfile | (() => BotProfile); stopAt?: 2 | 3; timeout?: number; maxKnockouts?: number | (() => number | undefined); seed?: number }): Step => ({ kind: 'bossFight', ...o });
+/**
+ * P6-036 Shiro's boss fight (M49): the Shiro boss bot (`shiroBot.ts`, input only: it reads `region('shiroFight')`, the roof's bolts
+ * and the tail hold as a player sees them) plays the phase the brain is in and returns when the brain moves on to the next one (a
+ * still at the next phase's start, then another call), or with `toEnd` plays on until the fight is won. `profile` (default skilled;
+ * a function is read when the step runs) is the bot's skill. Runs at time scale 1. Fails when the phase is not cleared in
+ * `timeout` s (default: the phase's own) or after `maxKnockouts` knock outs. `still` takes one picture the first frame the tail hold is in that phase.
+ */
+export const shiroFight = (o: { still?: { name: string; when: 'window' | 'hold' }; profile?: BotProfile | (() => BotProfile); toEnd?: boolean; timeout?: number; maxKnockouts?: number | (() => number | undefined); seed?: number } = {}): Step => ({ kind: 'shiroFight', ...o });
 export const chase = (id: string, o: { timeout?: number; shots?: ChaseStill[] } = {}): Step => ({ kind: 'chase', id, ...o });
 
 // ---- Read only predicates for `waitUntil` (a bot may look at the guards, as a player does) ----------------------------------

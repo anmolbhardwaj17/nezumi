@@ -77,6 +77,10 @@ import { KOBAN_ANCHORS } from '../../world/regions/koban/layout';
 import { M35_MISSION } from '../defs/M35';
 import { M38_MISSION } from '../defs/M38';
 import { M40_MISSION } from '../defs/M40';
+import { M49_MISSION } from '../defs/M49';
+import { kurosawaHq } from '../../world/regions/kurosawa_hq/index';
+import { KUROSAWA_ANCHORS } from '../../world/regions/kurosawa_hq/layout';
+import { plantCheese, skylightCheese, ventCheese } from './m49Routes';
 import { M41_MISSION } from '../defs/M41';
 import { M43_MISSION } from '../defs/M43';
 import { M44_MISSION } from '../defs/M44';
@@ -133,6 +137,8 @@ beforeAll(async () => {
   regions['inari_shrine'] = { built: await inariShrine.build(q, { time: 'night', weather: 'fog', era: 'present' }), anchors: SHRINE_ANCHORS };
   // P6-022: M44's way out.
   regions['harbor'] = { built: await harbor.build(q, { time: 'night', weather: 'storm', era: 'present' }), anchors: HARBOR_ANCHORS };
+  // P6-036: M49's roof in the typhoon (the gusts run on the fight's clock, off here).
+  regions['kurosawa_hq'] = { built: await kurosawaHq.build(q, { time: 'night', weather: 'storm', era: 'present' }), anchors: KUROSAWA_ANCHORS };
   // P6-017: M43's Kujo facility at night.
   regions['kujo_facility'] = { built: await kujoFacility.build(q, { time: 'night', weather: 'clear', era: 'present' }), anchors: KUJO_ANCHORS };
   // P4-030: M26's sento at night.
@@ -439,6 +445,12 @@ const ROUTES: Record<string, Record<string, CheeseRoute>> = {
     // At the walkway's west end: from route E's landing (the top of the ladder) out onto the walkway and west along it.
     cheese_walkway: { region: 'shotengai', start: 'e_landing', steps: () => [goto([29.25, -2.6], { tol: 0.08, timeout: 10 }), goto([25.0, -2.6], { tol: 0.12, timeout: 20 }), onto(at(M41_MISSION, 'cheese_walkway'), 10)] },
   },
+  M49: {
+    // P6-036: the Kurosawa roof (from the door): the south wedge by vent A, the skylight's top, behind the condenser plant.
+    cheese_vent: { region: 'kurosawa_hq', start: 'roof_door', steps: () => [...ventCheese(), onto(at(M49_MISSION, 'cheese_vent'), 10)] },
+    cheese_skylight: { region: 'kurosawa_hq', start: 'roof_door', steps: () => [...skylightCheese(), onto(at(M49_MISSION, 'cheese_skylight'), 10)] },
+    cheese_plant: { region: 'kurosawa_hq', start: 'roof_door', steps: () => [...plantCheese(), onto(at(M49_MISSION, 'cheese_plant'), 10)] },
+  },
   M40: {
     // P5-033: Gonzo's arena (route A round the walkway; the low ring behind the south junk pile).
     cheese_gap: { region: 'storm_drains', start: 'arena_low', steps: () => [...gapCheese(), onto(at(M40_MISSION, 'cheese_gap'), 10)] },
@@ -566,7 +578,7 @@ const ROUTES: Record<string, Record<string, CheeseRoute>> = {
 /** P3-035: on the corridor's carton stack (pachinko route A's step down off the rack under the cable line's end). */
 const onStack = (w: World): boolean => grounded(w) && Math.abs(y(w) - 0.9) < 0.04;
 
-const MISSIONS = [M01_MISSION, M02_MISSION, M04_MISSION, M05_MISSION, M07_MISSION, M09_MISSION, M10_MISSION, M11_MISSION, M16_MISSION, M17_MISSION, M18_MISSION, M20_MISSION, M22_MISSION, M23_MISSION, M24_MISSION, M26_MISSION, M27_MISSION, M28_MISSION, M30_MISSION, M31_MISSION, M33_MISSION, M35_MISSION, M38_MISSION, M40_MISSION, M41_MISSION, M43_MISSION, M44_MISSION, M46_MISSION];
+const MISSIONS = [M01_MISSION, M02_MISSION, M04_MISSION, M05_MISSION, M07_MISSION, M09_MISSION, M10_MISSION, M11_MISSION, M16_MISSION, M17_MISSION, M18_MISSION, M20_MISSION, M22_MISSION, M23_MISSION, M24_MISSION, M26_MISSION, M27_MISSION, M28_MISSION, M30_MISSION, M31_MISSION, M33_MISSION, M35_MISSION, M38_MISSION, M40_MISSION, M41_MISSION, M43_MISSION, M44_MISSION, M46_MISSION, M49_MISSION];
 /** P3-031: a mission's own variant of a region, when it is not the one built under the region's id (M16's dusk alley). */
 const BUILD_OF: Record<string, Record<string, string>> = { M27: { back_alley: 'back_alley_dusk', rooftops: 'rooftops_all' }, M30: { rooftops: 'rooftops_all' }, M16: { back_alley: 'back_alley_dusk' }, M24: { ramen_kitchen: 'ramen_kitchen_past', back_alley: 'back_alley_past' }, M28: { den: 'den_past_m28' } };
 

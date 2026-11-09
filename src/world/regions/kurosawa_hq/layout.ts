@@ -213,6 +213,9 @@ export const KUROSAWA_ANCHORS: Record<string, Anchor> = {
   tetsu_corner: A(12.3, 0, 14.95, Math.PI, 0.14),
   /** On the frame under the edge, under the gap. */
   frame_low: A(20.5, GANTRY.top, STRUT.z, -HALF_PI, 0.3),
+  /** P6-036: where a restart at phase 2 or 3 puts Haru (the brain's phase starts, `ROOF_PHASE_START`). */
+  phase2_start: A(11.0, 0, 5.2, HALF_PI, 0.14),
+  phase3_start: A(17.0, 0, HANG_Z + 0.5, HALF_PI, 0.14),
   /** Middle of the roof, in the open, for the arena's opening view. */
   roof_mid: A(11.4, 0, 8.9, HALF_PI, 0.14),
   // Route A.

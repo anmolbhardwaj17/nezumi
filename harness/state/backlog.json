@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-09T00:24:56.266Z",
+  "updated": "2026-11-09T17:12:43.076Z",
   "phases": [
     {
       "id": "P0",
@@ -17100,17 +17100,22 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "From the P6-027 verifier: route A on steel makes 2.11 m, just over Shiro's 2 m draw, so check his reaction on A (he will hear it within about 3 m). Teach sneak on the guy wire when the gust arrow shows: nothing teaches it yet. A walk is thrown off in 1 s, a gallop in 0.4 s.",
         "From P6-028: M49 must list look shiro in MissionDef.runtimeActors and warm the wet shader at load, or he hitches at spawn. Teach the struggle press (attack in a pin): nothing teaches it yet. Dropped bell is about 6 px at 1.5 m, give it a glint or ping for its beat.",
         "Hide M49's Tetsu on mission events tetsu_on_line and tetsu_off_line. There is no phase 1 Tetsu body yet, he feints at the anchor.",
         "From the P6-032 verifier: music layers are not proven live, confirm mus_boss_shiro p1, p2 layer and p3 rescue really sound in M49 with audio log evidence.",
-        "From P6-033: set BossHost.tetsuAt if M49's Tetsu moves. Rerun framing with real subtitles and tracker. Live flow from letter fall into the window was not sampled: cover it in M49."
+        "From P6-033: set BossHost.tetsuAt if M49's Tetsu moves. Rerun framing with real subtitles and tracker. Live flow from letter fall into the window was not sampled: cover it in M49.",
+        "Low usage mode: the builder runs --mission M49 once on final code; repeat runs (criteria 6 and 13) only if a run fails, 3 at most.",
+        "Paused by Anmol 2026-11-09. Builder stopped part way; its partial work is uncommitted in the main checkout. Nothing verified. On resume: check git status and continue from the tree.",
+        "Builder round 1: all criteria met except 12: m49_framing snap p2 36.683 s, cam 0.251 m against 0.25, the letter lands on the camera's spot. Limit stays. Round 2 sent: camera fix, guy wire sneak hint, bell glint, clean quick. P6-037 cutscene files do not exist yet; the mission falls back to dialogue beats.",
+        "Round 2: camera second cap added, quick clean. Music log shows p1 and p3 rescue tracks live. The p2 taiko layer is unproven live: it is a layer, not a track change, and needs layer logging that was not built."
       ],
       "created": "2026-11-05T02:38:08.126Z",
-      "order": 340
+      "order": 340,
+      "started": "2026-11-09T00:25:26.372Z"
     },
     {
       "id": "P6-037",
@@ -17133,7 +17138,9 @@
       "kind": "feature",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From P6-036: the M49_climb and M49_rescue cutscene files do not exist, the mission falls back to dialogue beats. M49_rescue needs a visible glint on the dropped bell (a cutscene_bell shot already plays sfx_small_bell_ring at Haru's feet)."
+      ],
       "created": "2026-11-05T02:38:08.126Z",
       "order": 350
     },

@@ -292,6 +292,8 @@ export type Step =
   | { kind: 'fight'; timeout?: number; until?: (w: World) => boolean; arena?: { min: [number, number]; max: [number, number] } }
   /** P5-033: Gonzo's boss fight by the boss bot (`gonzoBot.ts`, input only) from the phase the brain is in (see `bossFight`). */
   | { kind: 'bossFight'; arena: BotArena; profile?: BotProfile | (() => BotProfile); stopAt?: 2 | 3; timeout?: number; maxKnockouts?: number | (() => number | undefined); seed?: number }
+  /** P6-036: Shiro's boss fight by the boss bot (`shiroBot.ts`, input only) for the phase the brain is in (see `shiroFight`). */
+  | { kind: 'shiroFight'; still?: { name: string; when: 'window' | 'hold' }; profile?: BotProfile | (() => BotProfile); toEnd?: boolean; timeout?: number; maxKnockouts?: number | (() => number | undefined); seed?: number }
   | { kind: 'chase'; id: string; timeout?: number; shots?: ChaseStill[] }
   | { kind: 'hookSwing'; hook: string; out: 'pump' | 'climb'; until?: (w: World) => boolean; pumpFor?: number; release?: 'back' | 'jump'; land: { x0: number; x1: number; z0: number; z1: number; y: number }; timeout?: number; shot?: string }
   | { kind: 'zipRide'; line: string; timeout?: number }

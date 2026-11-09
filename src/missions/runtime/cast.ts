@@ -21,6 +21,13 @@ export interface MissionCastDef {
   during?: readonly string[];
   /** A solid box round the body, so Haru walks round it (default false: kept off the walking lines instead). */
   solid?: boolean;
+  /**
+   * P6-036: mission events (`mission:event` types) that take the rat off the stage and bring it back (M49's Tetsu leaves while the
+   * tail hold's own Tetsu is on the line, `tetsu_on_line`, and stands again on `tetsu_off_line`). The state is forgotten when the run
+   * ends or restarts.
+   */
+  hideOn?: string;
+  showOn?: string;
 }
 
 /** A drawn cast rat (main.ts makes them from the den hub's `ClanMember`). */
@@ -62,8 +69,8 @@ export function leftSpot(spot: CastSpot | null, region: string | undefined, feet
 }
 
 /** Pure: should cast entry `c` stand now (its region is loaded, its objective is current, no cutscene has the stage)? */
-export function castWanted(c: MissionCastDef, region: string | undefined, current: string | null, hidden: boolean): boolean {
-  if (hidden || region === undefined || c.region !== region) return false;
+export function castWanted(c: MissionCastDef, region: string | undefined, current: string | null, hidden: boolean, held = false): boolean {
+  if (hidden || held || region === undefined || c.region !== region) return false;
   return !c.during || (current !== null && c.during.includes(current));
 }
 
@@ -82,6 +89,8 @@ export class MissionCastStage {
   private placed: Array<{ region: string; remove: () => void } | null> = [];
   /** P4-089: where each cast rat last stood in this run (kept after it is taken off; forgotten when the run ends). */
   private spots = new Map<string, CastSpot>();
+  /** P6-036: cast entries an event (`MissionCastDef.hideOn`) holds off the stage. */
+  private held = new Set<number>();
 
   constructor(
     private readonly host: CastHost,
@@ -97,6 +106,15 @@ export class MissionCastStage {
     this.defs = cast ?? [];
     this.bodies = this.defs.map((c) => this.make?.(c.who) ?? null);
     this.placed = this.defs.map(() => null);
+    this.held.clear();
+  }
+
+  /** P6-036: a mission event: the entries it hides leave the stage, the ones it shows may stand again. */
+  event(type: string): void {
+    this.defs.forEach((c, i) => {
+      if (c.hideOn === type) this.held.add(i);
+      else if (c.showOn === type) this.held.delete(i);
+    });
   }
 
   /** One step: places who should stand now, removes who should not. */
@@ -109,7 +127,7 @@ export class MissionCastStage {
       if (!body) return;
       const p = this.placed[i];
       if (p && p.region !== region) this.take(i);
-      const want = castWanted(c, region, o.current, o.hidden);
+      const want = castWanted(c, region, o.current, o.hidden, this.held.has(i));
       if (want && !this.placed[i] && region !== undefined) this.put(i, c, body, region, feet);
       else if (!want && this.placed[i]) this.take(i);
       if (this.placed[i]) body.step(dt, feet);
@@ -150,6 +168,7 @@ export class MissionCastStage {
   /** P4-089: forgets every spot (the run ended, restarted or was abandoned). */
   forgetSpots(): void {
     this.spots.clear();
+    this.held.clear();
   }
 
   /** Takes everyone off (a run ends, restarts or a region loads). */

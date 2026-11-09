@@ -731,6 +731,9 @@ const QS = new URLSearchParams(location.search);
 const CAM_OFF = QS.get('shiroCamOff') === '1';
 const CAM_CROP = QS.get('shiroCamCrop') === '1';
 const CAM_PHASES = (QS.get('shiroCamPhases') || '1,2,3').split(',').map(Number);
+// P6-036 mission mode (window.__shiroFight = {case: 'cam', mission: 'M49'}): each phase starts as the mission's checkpoint (M49's script starts the fight, real subtitles and the mission's own
+// Tetsu), and phase 2 runs on into phase 3 live (the letter's fall into the slip's window is sampled too). The tracker and subtitle rects are still held up all fight.
+const MISSION = F.mission || null;
 // P6-061: another brain seed (another path for Haru and Shiro), so the camera is judged on more than one driver path.
 const CAM_SEED = QS.get('shiroCamSeed') ? Number(QS.get('shiroCamSeed')) : null;
 const CAM = { sample: 0.25, still: 2.5, stills: 24, tellStills: 6, range: 6, snap: { yaw: 0.15, pitch: 0.12, ndc: 0.25, cam: 0.25 } };
@@ -940,7 +943,7 @@ async function caseCam() {
         const name = `shiro_cam_p${n}_${String(k).padStart(2, '0')}`;
         const sm = samples[samples.length - 1];
         stills.push({ name, t: sm ? sm.t : 0, s: sm });
-        D.ui('say', { id: LINES[k % LINES.length] });
+        if (!MISSION) D.ui('say', { id: LINES[k % LINES.length] });
         await S.shot(name);
       }
       const letterOn = D.region('bossCam')?.bodies?.letter ?? null;
@@ -967,8 +970,21 @@ async function caseCam() {
   };
 
   const fightStart = async (n) => {
-    const t0 = await startAt(n, F.seed ?? CAM_SEED ?? 1);
-    D.region('shiroBoss', { op: 'tetsu', at: [12.3, 0, 14.95], yaw: Math.PI });
+    let t0;
+    if (MISSION) {
+      clearInput();
+      D.ui('setting', { path: 'access.subtitles', value: true });
+      await D.startMission(MISSION, { checkpoint: n });
+      await S.until(`${MISSION} running`, () => D.mission('state').status === 'running', 30, { paused: true, wallMs: 60000 });
+      await S.until(`the brain on phase ${n}`, () => fight() && fight().brain && fight().brain.phase === n, 30, { wallMs: 60000 });
+      D.region('health', { refill: true });
+      await S.frames(2);
+      t0 = now();
+      note(`mission ${MISSION} phase ${n} from its checkpoint at ${r3(t0)}`);
+    } else {
+      t0 = await startAt(n, F.seed ?? CAM_SEED ?? 1);
+      D.region('shiroBoss', { op: 'tetsu', at: [12.3, 0, 14.95], yaw: Math.PI });
+    }
     D.region('bossCam', { tracker: true, subtitle: true });
     if (CAM_OFF) D.region('bossCam', { off: true });
     await S.frames(1);
@@ -1037,7 +1053,10 @@ async function caseCam() {
   }
   // Phase 3: the slip, the window, the hold, Tetsu's run onto the line, the pull up.
   if (CAM_PHASES.includes(3)) {
-    const t0 = await fightStart(3);
+    // Mission mode after phase 2: the brain is already in phase 3 (the letter fell, the slip comes), no restart: the fall's flow into the window is sampled.
+    const live = !!MISSION && CAM_PHASES.includes(2) && fight().brain.phase === 3;
+    const t0 = live ? now() : await fightStart(3);
+    if (live) note(`phase 3 live from the letter's fall at ${r3(t0)}`);
     let pressed = false;
     await runPhase(3, t0, async () => {
       if (now() - t0 > 40) throw new Error(`no end in 40 s (${JSON.stringify(D.region('tailHold'))})`);

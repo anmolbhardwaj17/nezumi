@@ -3463,3 +3463,13 @@ GAME.md "Chapter 5 systems", Boss: Shiro. The storm drains' `ArenaHazards` is th
 - Restart: `roof:restart {keep}` from a brain, a mission's `start` or `restart` clears all. Keep rule in decisions.md.
 
 Events: `roof:hazard` with `type` `bolt_gnaw`, `bolt_cut`, `creak`, `creak_jolt`, `fall`, `down`, `knockout`, `slam`, `antenna_bent`, `slide`, `restart`. Debug `region('kurosawa', {op: bolts|fall|slam|reset|views|lensGap})`. Scenarios `kurosawa_hazards_lab`, `_lane`, `_lens`, `_neon`.
+
+### M49 "White Cat, Red Neon" (P6-036)
+
+| Part | What it does |
+|---|---|
+| `src/missions/defs/M49.ts`, `src/missions/m49/data.ts` | The graph (opening cutscene `m49_climb`, scripted `m49_phase1` to `m49_phase3`, finale cutscene `m49_end`, no step between phase 3 and the finale), the casts, checkpoints (each phase start, `phase2_start` and `phase3_start` anchors), three hidden cheese, the optional "Never get pinned" (`shiro_pin` keeps `m49_pinned`, marked at `boss:end`). The header comment maps every missions.json beat to its objective. |
+| `src/missions/m49/script.ts` | The director. Starts the fight through `stageRegion({boss: {fight: n, placeHaru}})` (the M40 pattern), ends each phase on the brain's `boss:phase` (a retry is the brain's own, `retry_phase<n>`), hands phase 3 to the finale once the pull up settled and Haru stands still (`WIN_SETTLE`, `WIN_STILL`), swaps hints for the gust and the pin, raises the M49.json events (the renames are listed in `data.ts` `EV`). |
+| `MissionCastDef.hideOn`, `showOn`, `MissionCastStage.event` | A cast rat an event takes off the stage and back (M49's side Tetsu while the tail hold's own body is on the line: `tetsu_on_line`, `tetsu_off_line`). Called from `MissionRuntime.onMissionEvent`. |
+| `src/missions/solutions/M49.solution.ts`, `m49Routes.ts` | Input only: waits out the opening, then the `shiroFight` step (`Pilot.shiroFight`, `shiroBot.ts`) once per phase. `m49Routes.ts` has the three cheese walks. Profile by `window.__m49Profile` or `?m49profile=`. |
+| `harness/verify/scripts/m49_boss.js` | Scenarios `m49_skilled` (under 300 s, never pinned held), `m49_novice` (phase 3 or a retry, each retry back at the phase start), `m49_pinned` (a staged pin loses the optional). `m49_framing` is `shiro_fight.js` case `cam` in mission mode (`window.__shiroFight.mission`): each phase from the mission's checkpoint, phase 2 runs on live into phase 3. |

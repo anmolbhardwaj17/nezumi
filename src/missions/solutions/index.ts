@@ -24,6 +24,7 @@ import { M33_SOLUTION } from './M33.solution';
 import { M35_SOLUTION } from './M35.solution';
 import { M38_SOLUTION } from './M38.solution';
 import { M40_SOLUTION } from './M40.solution';
+import { M49_SOLUTION } from './M49.solution';
 import { M41_SOLUTION } from './M41.solution';
 import { M43_SOLUTION } from './M43.solution';
 import { M44_SOLUTION } from './M44.solution';
@@ -62,4 +63,5 @@ export const SOLUTIONS: Record<string, Solution> = {
   M43: M43_SOLUTION,
   M44: M44_SOLUTION,
   M46: M46_SOLUTION,
+  M49: M49_SOLUTION,
 };

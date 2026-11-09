@@ -6,6 +6,7 @@ import { cookBot } from './cook';
 import { chaseStart, chaseTick } from './chaseBot';
 import { fightBot } from './fightBot';
 import { gonzoBot, type GonzoBotResult } from './gonzoBot';
+import { shiroBot, type ShiroBotResult } from './shiroBot';
 import { FIXED_HZ } from '../../core/loop';
 import { FramePace } from './pace';
 import { budgetRule, budgetVerdict, type BudgetRule, type ProgressMark } from './budget';
@@ -401,6 +402,8 @@ export class Pilot {
       }
       case 'bossFight':
         return this.bossFight(step);
+      case 'shiroFight':
+        return this.shiroFight(step);
       case 'chase':
         return this.chase(step);
       case 'hookSwing':
@@ -1062,6 +1065,48 @@ export class Pilot {
       (g.__bossFights ??= []).push({ profile, from: phase, stopAt: step.stopAt ?? null, ok: r.ok, reason: r.reason ?? null, sim: Math.round(r.sim * 10) / 10, phaseEnd: r.phaseEnd, outcome: r.outcome, knockouts: r.knockouts, retries: r.retries, pipsLost: r.pipsLost, blocks: r.blocks, phases: r.phases, holds: r.holds, log: r.log.slice(-40) });
       this.stepLog.push(`${this.logNow()} boss fight ${profile} from phase ${phase}: ${r.ok ? (r.outcome === 'won' ? 'won' : `phase ${r.phaseEnd}`) : 'lost'} in ${r.sim.toFixed(1)} s (knock outs ${r.knockouts}, pips lost ${r.pipsLost})`);
       if (!r.ok) throw new PilotFail(`boss fight: ${r.reason ?? 'not won'}; ${r.log.slice(-6).join(' | ')}`);
+    } finally {
+      d.timeScale(this.scale);
+    }
+  }
+
+  /**
+   * P6-036 Shiro's fight by the boss bot (`shiroBot.ts`) for the phase the brain is in, once a render frame at time scale 1. Its clock
+   * is the bot's own (`simNow`). Each result is kept on `globalThis.__bossFights` (the M49 scenarios quote them).
+   */
+  private async shiroFight(step: Extract<Step, { kind: 'shiroFight' }>): Promise<void> {
+    const d = this.d;
+    if (!d.frames) throw new PilotFail('no frame channel in this debug view');
+    const rawFrames = d.frames.bind(d);
+    // A still taken the first frame the tail hold is in `still.when` (the window's camera frames Shiro alone, the hold's frames both).
+    let still = step.still ?? null;
+    const frames = async (n: number): Promise<void> => {
+      await rawFrames(n);
+      if (still && (d.region('tailHold') as { phase?: string } | null)?.phase === still.when) {
+        const name = still.name;
+        still = null;
+        await this.shot(name);
+      }
+    };
+    const brain = (): { phase: number } | null => (d.region('shiroFight') as { brain?: { phase: number } | null } | null)?.brain ?? null;
+    await this.waitFor('the boss fight', () => brain() !== null, 10);
+    const b = brain();
+    const phase = (b && b.phase >= 1 && b.phase <= 3 ? b.phase : 1) as 1 | 2 | 3;
+    const profile = typeof step.profile === 'function' ? step.profile() : (step.profile ?? 'skilled');
+    const maxKnockouts = typeof step.maxKnockouts === 'function' ? step.maxKnockouts() : step.maxKnockouts;
+    this.release();
+    d.timeScale(1);
+    try {
+      const r: ShiroBotResult = await shiroBot(
+        d,
+        { phase, profile, ...(step.toEnd ? { toEnd: true } : {}), ...(step.timeout !== undefined ? { timeout: step.timeout } : {}), logMax: 400, ...(maxKnockouts !== undefined ? { maxKnockouts } : {}), ...(step.seed !== undefined ? { seed: step.seed } : {}) },
+        frames,
+        () => this.simNow(),
+      );
+      const g = globalThis as { __bossFights?: unknown[] };
+      (g.__bossFights ??= []).push({ profile, from: phase, ok: r.ok, reason: r.reason ?? null, sim: Math.round(r.sim * 10) / 10, phaseEnd: r.phaseEnd, outcome: r.outcome, knockouts: r.knockouts, retries: r.retries, pipsLost: r.pipsLost, dodges: r.dodges, squeaks: r.squeaks, phases: r.phases, log: r.log.slice(-40) });
+      this.stepLog.push(`${this.logNow()} Shiro fight ${profile} from phase ${phase}: ${r.ok ? (r.outcome === 'won' ? 'won' : `phase ${r.phaseEnd}`) : 'lost'} in ${r.sim.toFixed(1)} s (knock outs ${r.knockouts}, pips lost ${r.pipsLost})`);
+      if (!r.ok) throw new PilotFail(`Shiro fight: ${r.reason ?? 'not won'}; ${r.log.slice(-6).join(' | ')}`);
     } finally {
       d.timeScale(this.scale);
     }
