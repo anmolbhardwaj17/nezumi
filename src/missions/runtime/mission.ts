@@ -111,6 +111,8 @@ export interface MissionHost {
   /** P4-028: takes an actor the region spawned out (`MissionDef.removeActors`). False when there is none. */
   removeActor?(id: string): boolean;
   addObject(o: Object3D): () => void;
+  /** P6-038: lays the washed morning over the current region (`MissionDef.morning`); returns the remover, null when it cannot. Optional so tests need none. */
+  startMorning?(): (() => void) | null;
   /** P6-011: lays the raid over the current region (`MissionDef.raid`); returns the remover, null when it cannot. Optional so tests need none. */
   startRaid?(): (() => void) | null;
   /** Spawns AI humans in the current region; returns the remover. Optional so tests need none. */
@@ -977,6 +979,10 @@ export class MissionRuntime {
     const raided = !!here && (run.def.raid ?? []).includes(here);
     if (raided && host.startRaid) {
       const off = host.startRaid();
+      if (off) run.regionBound.push(off);
+    }
+    if (!!here && (run.def.morning ?? []).includes(here) && host.startMorning) {
+      const off = host.startMorning();
       if (off) run.regionBound.push(off);
     }
     run.links.setLinks(host.links().filter((l) => run.def.regions.includes(l.to) && !(raided && raidLinkShut(here, l.via))));

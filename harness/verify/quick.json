@@ -370,6 +370,8 @@
     { "path": "src/render/look.ts", "scenarios": ["flashback_views", "flashback_present", "den_flood_rise", "test_street_flashback", "den_past", "test_street_day", "den_night_rain", "back_alley_night_views", "look_proof"] },
     { "path": "src/world/regions/ramen_kitchen/", "scenarios": ["ramen_kitchen_nav", "kitchen_cord_climb", "ramen_kitchen_routes", "ramen_kitchen_lookup", "region_leak_kitchen", "m02_lid", "m02_caught_flow", "camera_ledge_overlook", "region_openings", "ramen_kitchen_look", "look_proof"] },
     { "path": "src/world/regions/shotengai/", "scenarios": ["shotengai_*", "region_leak_shotengai_west", "look_proof"] },
+    { "path": "src/world/morning/", "scenarios": ["morning_crews", "morning_views"] },
+    { "path": "src/systems/morning.ts", "scenarios": ["morning_crews", "morning_views"] },
     { "path": "src/world/regions/back_alley/", "scenarios": ["back_alley_*", "region_leak_back_alley", "region_leak_back_alley_dusk", "rooftops_ladder_climb", "look_proof", "flashback_views"] },
     { "path": "src/world/regions/test_street", "scenarios": ["test_street_day", "test_street_flashback", "test_street_rain_toggle", "test_street_signs_night", "test_street_signs_day"] },
     { "path": "src/world/regions/move_course/", "scenarios": ["gust_lab", "move_course_views", "steam_lab", "slow_gnaw_lab", "move_seq_wet_slip", "move_snag", "camera_walkoff", "tight_spaces_w", "rear_crate", "balance_verbs", "ledge_pull_up", "move_seq_w_gait_walk"] },

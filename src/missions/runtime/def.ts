@@ -164,6 +164,11 @@ export interface MissionDef {
    */
   raid?: readonly string[];
   /**
+   * P6-038 epilogue morning (GAME.md "Chapter 5 systems"): the regions this mission washes (shotengai, rooftops: M50). Each
+   * load of one lays the morning dressing over it (`systems/morning.ts`). The arcade is its morning whenever it is day.
+   */
+  morning?: readonly string[];
+  /**
    * P6-012: the trip a connector link takes in this mission (`short`: the repeat trip that starts near the far end), whatever
    * the save has crossed. M41 carries the oath scroll up the den to kitchen pipe: the first trip's slab is a squeeze and its
    * footing a full jump, which the bulky scroll forbids; by Chapter 5 Haru knows the short way up.

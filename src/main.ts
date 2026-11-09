@@ -424,6 +424,7 @@ async function boot(): Promise<void> {
       addColliders: (descs, tag) => regions.addColliders(descs, tag),
       spawnActors: (list) => regions.spawnActors(list),
       startRaid: () => regions.startRaid(),
+      startMorning: () => regions.startMorning(),
       addProps: (specs) => regions.addProps(specs),
       carryProp: (spec) => regions.carryProp(spec),
       takeProp: (id) => regions.takeProp(id),

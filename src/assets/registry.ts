@@ -225,6 +225,28 @@ export class AssetRegistry {
   }
 
   /**
+   * P6-038: a delivered image decoded at `maxWidth` px wide (its own ref-counted entry): a backdrop seen small at the end of a
+   * street costs a fraction of its GPU memory. A placeholder or a run with no bitmap decoder gets the image as it is.
+   */
+  getScaledTexture(id: ImageId, maxWidth: number): THREE.Texture {
+    const key = `${id}@${maxWidth}`;
+    const hit = this.textures.get(key);
+    if (hit) {
+      hit.refs++;
+      return hit.texture;
+    }
+    const file = this.manifest.images[id];
+    const texture = file ? this.fromFile(id, file, maxWidth) : this.placeholderTexture(id);
+    this.textures.set(key, { texture, refs: 1 });
+    return texture;
+  }
+
+  /** Pairs with `getScaledTexture`. */
+  releaseScaledTexture(id: ImageId, maxWidth: number): void {
+    this.releaseTexture(`${id}@${maxWidth}` as ImageId);
+  }
+
+  /**
    * The normal map of a texture that is currently acquired. No ref-count of its own. A placeholder has none, unless a
    * roughness spec is given (P2B-008): then it gets a flat normal map carrying the roughness field of its own pattern, the
    * same field ingest packs for a delivered file.
@@ -337,7 +359,7 @@ export class AssetRegistry {
     return tex;
   }
 
-  private fromFile(id: string, file: ManifestImage): THREE.Texture {
+  private fromFile(id: string, file: ManifestImage, maxWidth?: number): THREE.Texture {
     const tex = new THREE.Texture();
     tex.name = id;
     this.configure(tex);
@@ -351,7 +373,7 @@ export class AssetRegistry {
       tex.image = canvas;
       tex.flipY = true;
       tex.needsUpdate = true;
-    }));
+    }, maxWidth !== undefined && (file.w ?? Infinity) > maxWidth ? maxWidth : undefined));
     return tex;
   }
 
@@ -408,7 +430,7 @@ export class AssetRegistry {
  * trip's background compile. Same pixels, checked texel by texel. Falls back to an Image where there is no
  * createImageBitmap or fetch. `onError` runs when the file cannot be read.
  */
-function loadPixels(tex: THREE.Texture, url: string, onError: () => void): Promise<void> {
+function loadPixels(tex: THREE.Texture, url: string, onError: () => void, resizeWidth?: number): Promise<void> {
   const done = (image: ImageBitmap | HTMLImageElement, flipY: boolean): void => {
     tex.image = image;
     tex.flipY = flipY;
@@ -417,7 +439,7 @@ function loadPixels(tex: THREE.Texture, url: string, onError: () => void): Promi
   if (typeof createImageBitmap === 'function' && typeof fetch === 'function') {
     return fetch(url)
       .then((r) => (r.ok ? r.blob() : Promise.reject(new Error(String(r.status)))))
-      .then((b) => createImageBitmap(b, { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }))
+      .then((b) => createImageBitmap(b, { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none', ...(resizeWidth !== undefined ? { resizeWidth, resizeQuality: 'high' as const } : {}) }))
       .then((bmp) => done(bmp, false))
       .catch(() => onError());
   }

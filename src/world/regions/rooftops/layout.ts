@@ -1,3 +1,4 @@
+import type { PuddleSpot } from '../../../render/puddle';
 import type { Vec3Tuple } from '../../../core/events';
 import type { BalanceLine } from '../../../systems/balance';
 import type { ClimbPole } from '../../../systems/climb';
@@ -395,4 +396,22 @@ export const ROUTES: Record<'A' | 'B', Route> = {
       ...TAIL,
     ],
   },
+};
+
+/** P4-021: puddles on the wet roofs in rain (one set a floor: roofs A, C and D at 0, roof B at -1.4); roof D's under the sign. */
+export const ROOFTOPS_PUDDLES: { top: PuddleSpot[]; b: PuddleSpot[] } = {
+  top: [
+    { x: 3.1, z: 1.9, rx: 0.5, rz: 0.3, seed: 1.7, yaw: 0.2 },
+    { x: 4.3, z: 6.9, rx: 0.42, rz: 0.26, seed: 4.2, yaw: -0.4 },
+    { x: 6.9, z: 3.0, rx: 0.36, rz: 0.22, seed: 7.3 },
+    { x: 20.5, z: 7.7, rx: 0.55, rz: 0.32, seed: 2.9, yaw: 0.5 },
+    { x: 21.9, z: 3.0, rx: 0.4, rz: 0.24, seed: 8.8, yaw: -0.2 },
+    { x: 34.3, z: 3.5, rx: 0.65, rz: 0.36, seed: 6.1, yaw: 0.1 },
+    { x: 31.6, z: 4.6, rx: 0.45, rz: 0.26, seed: 3.4, yaw: -0.3 },
+    { x: 28.4, z: 3.2, rx: 0.38, rz: 0.24, seed: 9.6, yaw: 0.6 },
+  ],
+  b: [
+    { x: 11.55, z: 1.7, rx: 0.48, rz: 0.3, seed: 5.5, yaw: 0.3 },
+    { x: 12.9, z: 4.3, rx: 0.4, rz: 0.25, seed: 2.2, yaw: -0.5 },
+  ],
 };

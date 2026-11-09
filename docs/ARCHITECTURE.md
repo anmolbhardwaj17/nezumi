@@ -2773,6 +2773,20 @@ GAME.md "Chapter 4 systems" (Ally escort commands). Ginko follows Haru's trail w
 | `src/world/regions/ally_lab.ts`, `src/missions/defs/ALLYLAB.ts` | Debug region ally_lab (a bathhouse back room at night: a 0.32 m crate she cannot hop, a basin rack, the attendant pacing the aisle, the work lamp over the gap round the rack, the can pile in the dark nook, the drain hole in the east wall) and mission ALLYLAB (the script spawns her at `ally_ginko`). |
 | Scenarios | `ally_lab` (`ally_lab.js`: follow, wait, the crate she cannot follow and the one call, the distract and the slip; run B the pip; framing every 0.25 s of sim with every actor, negative control `allycamneg=1`; the chip and prompt shots), `region_leak_ally_lab`. |
 
+### The morning after the typhoon: the arcade and the rooftops by day (P6-038)
+
+GAME.md "Chapter 5 systems" (Epilogue morning). The washed dressing is a mission flag (`MissionDef.morning`, region ids), never a region variant, like the raid: the rooftops stay M22's day build and bake. The arcade's first day (`time: 'day'`) is its morning always: `shotengai/index.ts` builds the half raised shutters over lit shop fronts, the sky light (the region is not `indoor` on a clear day), the day bake and the washed backdrop at the street ends; the dressing is laid over every day load.
+
+| File | What |
+|---|---|
+| `src/systems/morning.ts` | Pure data: `MORNING_SPECS` per region: anchors (crew routes, cameo spots), sky puddle and leaf decals, flat storm debris, the arcade's crew, the three cameo spots, the bed, the rooftops' skyline. |
+| `src/world/morning/morningRun.ts` | `MorningRun`: lays the spec over a loaded region (decals, puddle films on the roofs, debris, crew, the skyline swap, the bed). Nothing under the region root's batches: no bake hash change. Probe and staging: `region('morning', {on})`. |
+| `src/world/morning/morningDebris.ts` | The flat debris as one merged, vertex coloured mesh. |
+| `src/world/regions/shotengai/shopFronts.ts` | The shop rooms behind the half raised shutters (one atlas, one Basic draw, a steel sill); render only, the shutter collider stays whole. |
+| `src/actors/ai/spawn.ts`, `guard.ts`, `combat.ts` | `HumanSpawn.crew`: senses run but the brain sees a capped meter (no suspicion, no chase), no cone, no HUD eye; `crewFootCatch`: only a rat running into his feet (`CREW_FOOT`, a sneak or a stand is safe) is caught. |
+
+Scenarios `morning_crews`, `morning_views`; tests `src/systems/morning.test.ts`.
+
 ### Raid state: the den, the kitchen and the arcade under the raid (P6-011)
 
 GAME.md "Chapter 5 systems" (Raid state, Bulky scroll carry). A mission flag (`MissionDef.raid`, region ids), never a region variant: a raided region is the same build (the same bake hash, no light under its root) with the raid laid over it at each load. Staged with `region('raid', {on, scroll, sirens, patchAt})`.

@@ -365,6 +365,8 @@ export interface GameEvents {
   'gust:phase': { zone: string; from: string; to: string; clock: number; warning: number; start: number; end: number };
   /** A guard caught the rat (stomp or grab). */
   'ai:caught': { id: string; how: 'stomp' | 'grab' | 'pounce' };
+  /** P6-038: the washed morning was laid over a region or taken off it (`world/morning/morningRun.ts`). */
+  'morning:state': { region: string; on: boolean; humans: string[] };
   /** P2-029: the escort (Kobu, `actors/ai/escort.ts`) changed state: follow, wait, freeze, hide, stuck, blocked. */
   'escort:state': { id: string; from: string; to: string };
   /** P2-029: the escort squeaked (left behind over 3 m, or stuck in a trap): the HUD shows a direction hint toward `pos`. */

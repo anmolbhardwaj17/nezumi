@@ -106,6 +106,13 @@
     "amount": 0.12
    }
   },
+  "_shotengai_day": "P6-038: the morning after the typhoon (M50): washed, bright, a little more colour than the day default, a clean warm top and a soft blue in the shadows, never blown.",
+  "shotengai/day/*": {
+   "saturation": 0.98,
+   "contrast": 1.02,
+   "shadowTint": { "color": "#6e7f8c", "amount": 0.03 },
+   "highlightTint": { "color": "#ffe6c0", "amount": 0.06 }
+  },
   "_shotengai_heavy_rain": "P2B-021: heavy rain (M09) washes the arcade out: low saturation, cold navy shadows, a pale cold top.",
   "shotengai/night/heavy_rain": {
    "saturation": 0.72,

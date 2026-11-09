@@ -204,7 +204,8 @@ describe('shotengai build', () => {
       const built = cost.value;
       try {
         expect(missingAnchors(def, built)).toEqual([]);
-        expect(built.indoor).toBe(true);
+        // P6-038: the clear morning takes the sky's light through the washed glass; every other variant is the covered arcade.
+        expect(built.indoor).toBe(!(v.time === 'day' && v.weather === 'clear'));
         // P2B-018: the ambience (roof rain and pane drips in rain) is region data now: src/audio/ambienceData.test.ts.
         expect(built.ambience ?? []).toEqual([]);
         expect(built.practicals.filter((p) => p.light).length).toBeLessThanOrEqual(12);

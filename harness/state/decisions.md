@@ -2612,3 +2612,8 @@ M49 starts Shiro's fight through `stageRegion({boss: {fight: n, placeHaru}})` li
 ## 2026-11-09 P6-037 M49 cutscenes stage the boss host's Shiro
 - Decision: `do: 'stage'` with `shiro` drives the live boss actor (BossHost.stageShiro), not a second cat. Tetsu's climb is a walk up out of the stair housing's door: the stairs behind the shutter are not built.
 - Why: the roof's only Shiro is the boss actor (wet coat, clips, the bell's drop). Building visible stairs would change a baked region for one shot.
+
+## 2026-11-10 P6-038 the morning after the typhoon is a flag, not a region variant
+- Decision: the washed dressing (sky puddles, leaves, umbrellas, debris, the crew, the bed, the rooftops' skyline) is laid over the region at load (`MissionDef.morning`, `systems/morning.ts`, `MorningRun`), like the raid. The arcade's only day is its morning: the region build has the half raised shutters over lit shop fronts, its day bake, and the clear day is not `indoor` (the washed glass lets the sky in; the covered dark room look was black walls).
+- Crew: `HumanSpawn.crew` runs the senses but caps the brain's meter under suspicious (he sees, he works on), no cone, no HUD eye; the only catch is a rat that runs into his feet (`crewFootCatch`, sneak or still is safe). No crew on the roofs (no human nav there); cameo spots are anchors (morning_kobu, morning_denki, the roofs' karasu_nest) the M50 script stages.
+- Why: M22 keeps its day build and bake (no rebake of the rooftops), and a flag is one line in M50's def.

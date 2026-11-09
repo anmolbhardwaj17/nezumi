@@ -3,6 +3,17 @@ import { STOMP, STOMP_SHAPE } from '../human/gait';
 import { hypot2 } from './math';
 
 /**
+ * P6-038: a crew man's plain catch (`HumanSpawn.crew`): only a rat that runs into his feet. The body is a 0.2 m cylinder, so
+ * `reach` is its edge plus the rat's nose. Sneaking or standing near his feet is safe, as is being on a thing above the floor.
+ */
+export const CREW_FOOT = { reach: 0.3, maxRise: 0.08 } as const;
+export function crewFootCatch(o: { feet: Vec3Tuple; rat: Vec3Tuple; movement: string; hidden: boolean }): boolean {
+  if (o.hidden || o.movement === 'still' || o.movement === 'sneak') return false;
+  if (Math.abs(o.rat[1] - o.feet[1]) > CREW_FOOT.maxRise) return false;
+  return hypot2(o.feet, o.rat) <= CREW_FOOT.reach;
+}
+
+/**
  * Catching the rat (pure). Two ways a human hurts the rat, both telegraphed (GAME.md: "stomp attack telegraphed"):
  *
  *   stomp  The guard stops, faces the rat and lifts a foot. The foot comes down exactly `STOMP.windup` (0.6 s) later on a

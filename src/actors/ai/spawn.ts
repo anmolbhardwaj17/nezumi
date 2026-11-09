@@ -57,6 +57,12 @@ export interface HumanSpawn {
    */
   ambient?: boolean;
   /**
+   * P6-038: a cleanup crew man (the morning after the typhoon, `systems/morning.ts`): he works his route, sees a rat (his senses
+   * run, the meter fills) and never leaves his work for it: no suspicion, no chase, no attack. The only catch is a rat that runs
+   * into his feet (`GUARD_FOOT_CATCH`, a sneak or a stand is safe). No HUD eye, no cone, no barks (like an `ambient` walker).
+   */
+  crew?: boolean;
+  /**
    * P3-034: a catwalk he never leaves (anchor names or points, in order): his paths run along this line instead of the
    * region's navmesh (M18's maintenance worker on the arcade roof walkway, `LaneNav`).
    */
@@ -275,6 +281,8 @@ export interface ResolvedSpawn {
   bark?: { as?: string; chapter?: number };
   /** P6-047: see `HumanSpawn.reachGiveUp`. */
   reachGiveUp?: number;
+  /** P6-038: see `HumanSpawn.crew`. */
+  crew?: boolean;
 }
 
 export type AnchorLookup = (name: string) => { pos: Vec3Tuple; yaw: number } | null;
@@ -371,6 +379,7 @@ export function resolveSpawn(spec: HumanSpawn, anchor: AnchorLookup): { spawn: R
       ...(spec.tail ? { tail: spec.tail } : {}),
       ...(spec.bark ? { bark: { ...spec.bark } } : {}),
       ...(spec.reachGiveUp !== undefined ? { reachGiveUp: spec.reachGiveUp } : {}),
+      ...(spec.crew ? { crew: true } : {}),
     },
     missing,
   };

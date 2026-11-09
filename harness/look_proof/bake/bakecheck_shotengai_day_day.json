@@ -1,0 +1,106 @@
+{
+  "measuredAt": "2026-11-09T19:43:59.701Z",
+  "commit": "b284597c",
+  "gl": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+  "region": "shotengai_day",
+  "time": "day",
+  "view": {
+    "feet": [
+      3.2,
+      0,
+      -0.9
+    ],
+    "yaw": 1.75,
+    "pitch": 0.2,
+    "region": "shotengai",
+    "weather": "clear"
+  },
+  "loadAtStart": 2.355,
+  "otherRuns": [],
+  "presets": {
+    "medium": {
+      "rows": [
+        {
+          "label": "on",
+          "gpuCost": 4.509,
+          "spread": 0.034,
+          "tries": 3,
+          "load": 2.167,
+          "drawCalls": 253,
+          "triangles": 394641,
+          "programs": 117,
+          "textureMB": 248.3,
+          "light": 0.812,
+          "rep": 0
+        },
+        {
+          "label": "off",
+          "gpuCost": 3.609,
+          "spread": 0.017,
+          "tries": 1,
+          "load": 2.153,
+          "drawCalls": 253,
+          "triangles": 378795,
+          "programs": 119,
+          "textureMB": 248.3,
+          "light": 0.812,
+          "rep": 0
+        },
+        {
+          "label": "off",
+          "gpuCost": 3.631,
+          "spread": 0.018,
+          "tries": 1,
+          "load": 1.98,
+          "rep": 1
+        },
+        {
+          "label": "on",
+          "gpuCost": 3.725,
+          "spread": 0.027,
+          "tries": 1,
+          "load": 1.821,
+          "rep": 1
+        },
+        {
+          "label": "on",
+          "gpuCost": 3.659,
+          "spread": 0.023,
+          "tries": 1,
+          "load": 1.821,
+          "rep": 2
+        },
+        {
+          "label": "off",
+          "gpuCost": 3.572,
+          "spread": 0.018,
+          "tries": 1,
+          "load": 1.916,
+          "rep": 2
+        }
+      ],
+      "n": 3,
+      "median": 0.094,
+      "spread": 0.407,
+      "lo": 0.087,
+      "hi": 0.9,
+      "q1": 0.091,
+      "q3": 0.497,
+      "loadMax": 2.167,
+      "cap": 0.2,
+      "verdict": "NOISY",
+      "why": "spread 0.407 ms over 0.04",
+      "delta": 0.094,
+      "ok": false,
+      "noisy": true,
+      "split": null,
+      "sameCalls": true,
+      "programsOn": 117,
+      "programsOff": 119,
+      "sameTextureMB": true,
+      "addedTriangles": 15846,
+      "consoleErrors": []
+    }
+  },
+  "loadAtEnd": 1.916
+}

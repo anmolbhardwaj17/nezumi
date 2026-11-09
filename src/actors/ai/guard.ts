@@ -24,7 +24,7 @@ import { BikeRider } from './bikeRider';
 import type { BikeEvent, BikePhase } from './bikeRide';
 import type { CarrierHost } from './carrierLights';
 import { Brain, bearing, type AiState, type BrainCommand, type RoutePoint } from './brain';
-import { AIM_OFFSET, Attack, COMBAT, type AttackPhase } from './combat';
+import { AIM_OFFSET, Attack, COMBAT, crewFootCatch, type AttackPhase } from './combat';
 import { ConeView } from './coneView';
 import { DetectionMeter } from './detection';
 import { FOLLOW, PathFollower, turnToward, wrapAngle, type Locomotion } from './follow';
@@ -36,7 +36,7 @@ import { facesPoint, perceive, sighted, type Perception } from './perception';
 import { chooseSearchSpots, type SearchCandidate } from './search';
 import { StompShadow } from './stompShadow';
 import type { ActorSpawn, ResolvedSpawn } from './spawn';
-import { ARCHETYPE_PACE, ARCHETYPES, LOOK_UP, NOTICE_FLOOR, SEARCH_REVEAL_RADIUS, SEARCH_SPOT_RADIUS, type ArchetypeTuning, type Movement } from './tuning';
+import { ARCHETYPE_PACE, ARCHETYPES, LOOK_UP, NOTICE_FLOOR, SEARCH_REVEAL_RADIUS, SEARCH_SPOT_RADIUS, THRESHOLDS, type ArchetypeTuning, type Movement } from './tuning';
 import type { SfxId } from '../../assets/ids.generated';
 import { SLEEPER, SleeperBrain, sleeperSenses, type SleeperEvent, type SleeperPhase } from './sleeper';
 import { maskingAt, noiseDistance } from './hearing';
@@ -414,8 +414,10 @@ export class Guard {
   readonly object: THREE.Object3D;
   /** Where he steps off and back on (beside the bike), while the bike is parked. */
   private side: { pos: Vec3Tuple; yaw: number } | null = null;
-  /** P3-011: an ambient walker (`HumanSpawn.ambient`): walks and sits, perceives nothing. */
+  /** P3-011: an ambient walker (`HumanSpawn.ambient`): walks and sits, perceives nothing. P6-038: also true for a `crew` man. */
   readonly ambient: boolean;
+  /** P6-038: a cleanup crew man (`HumanSpawn.crew`): senses run, the brain never sees a meter over calm, he catches only a rat at his feet. */
+  readonly crew: boolean;
   /** P4-015: a sleeper (`HumanSpawn.sleep`): his wake meter and look round, his senses sitting up, the snore sound's clock. */
   readonly sleeper: SleeperBrain | null = null;
   private readonly sleepSenses: ArchetypeTuning | null = null;
@@ -552,7 +554,8 @@ export class Guard {
     this.updateTorch();
     this.offBus = bus.on('noise:emit', (e) => this.onNoise(e));
     // P3-011: an ambient walker has no cone; a seat from the spawn data (the bagman's desk, the customer's stool).
-    this.ambient = spec.ambient === true;
+    this.crew = spec.crew === true;
+    this.ambient = spec.ambient === true || this.crew;
     if (this.ambient) this.cone.setSuppressed(true);
     if (spec.seat) this.sit(spec.seat);
     this.barkArch = spec.bark?.as ?? variant.bark ?? spec.archetype;
@@ -1223,7 +1226,7 @@ export class Guard {
       if (this.blindT === 0) this.endBlind();
     }
     // P4-031: a staged act plays on an ambient man too (M27's Mori at home with the white cat: no senses, cone or barks).
-    if (this.ambient && !this.acting) return this.stepAmbient(dt);
+    if (this.ambient && !this.crew && !this.acting) return this.stepAmbient(dt);
     if (this.sleeper) return this.stepSleeper(dt, env, this.sleeper);
     if (this.tailWalk) return this.stepTail(dt, env, this.tailWalk);
     this.stepGlance(dt);
@@ -1337,7 +1340,8 @@ export class Guard {
 
     // ---- Think.
     const t = this.brain.tick(dt, {
-      meter: this.meter.value,
+      // P6-038: a crew man's brain never sees a meter over calm: he notices, and works on.
+      meter: this.crew ? Math.min(this.meter.value, THRESHOLDS.suspicious - 0.01) : this.meter.value,
       lastKnown: this.meter.lastKnown,
       heard: this.heard,
       pos: this.pos,
@@ -1374,6 +1378,8 @@ export class Guard {
       tv && !walled ? { pos: tv.pos, rise: tv.pos[1] - this.pos[1] } : null,
       this.brain.state === 'alert' && visible && !onBike && this.sprayT < 0,
     );
+    // P6-038: the only way a crew man catches: the rat runs into his feet.
+    if (this.crew && !this.caught && !!pv && crewFootCatch({ feet: this.pos, rat: pv.pos, movement: pv.movement, hidden: pv.hidden })) this.onCaught('grab', pv);
     for (const e of events) {
       if (e.type === 'windup') {
         this.shadow.start(e.spot, this.pos[1]);

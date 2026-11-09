@@ -56,6 +56,8 @@ import { lensHideDebug, PupEscortSystem, type PupSquadSpec } from '../actors/pup
 import { PrisonerEscortSystem } from '../actors/prisoner/prisonerEscort';
 import { KittenSystem, type KittenAct, type KittenInfo, type KittenSpec } from '../actors/cat/kittenSystem';
 import { RaidRun } from './raid/raidRun';
+import { MorningRun } from './morning/morningRun';
+import { isMorningRegion } from '../systems/morning';
 import { isRaidRegion, raidLinkShut } from '../systems/raid';
 import { AllySystem, type AllyHud, type AllyInfo, type AllySpec } from '../actors/ai/allySystem';
 import { ALLY, type AllyOrder } from '../actors/ai/ally';
@@ -324,6 +326,8 @@ export class RegionRuntime {
   private kitten: KittenSystem | null = null;
   /** P6-011: the raid laid over the current region (`world/raid/raidRun.ts`), or null. */
   private raid: RaidRun | null = null;
+  /** P6-038: the washed morning laid over the current region, or null. */
+  private morning: MorningRun | null = null;
   /** P5-023: Ginko the ally on Haru's trail with her two commands (`actors/ai/allySystem.ts`), or null. */
   private ally: AllySystem | null = null;
   /** P3-014: the Dobu-kai rival rats of this region (made on the first spawn), or null. */
@@ -1234,7 +1238,10 @@ export class RegionRuntime {
     const base = b.flows?.length ? [...(b.ambience ?? []), ...b.flows.map(currentHum)] : (b.ambience ?? []);
     // P6-011: the raid's own bed (the arcade's rain and the shouts far off).
     const ra = this.raid?.spec.ambience;
-    return ra ? [...base, { id: ra.id, pos: [...ra.at], radius: ra.radius, gain: ra.gain, bed: true }] : base;
+    const withRaid: AmbienceSpec[] = ra ? [...base, { id: ra.id, pos: [...ra.at], radius: ra.radius, gain: ra.gain, bed: true }] : base;
+    // P6-038: the morning's own bed.
+    const mo = this.morning?.spec.ambience;
+    return mo ? [...withRaid, { id: mo.id, pos: [...mo.at] as Vec3Tuple, radius: mo.radius, gain: mo.gain, bed: true }] : withRaid;
   }
 
   /** P2B-013: the current region's reverb space (null: dry). */
@@ -1423,6 +1430,8 @@ export class RegionRuntime {
       disposeRegion(oldNow);
       lap('dispose');
     }
+    // P6-038: the arcade's only day is the morning after the typhoon (the rooftops only with `MissionDef.morning`).
+    if (id === 'shotengai' && this.render.variant.time === 'day') this.startMorning();
     this.game.bus.emit('region:loaded', { id });
     lap('loadedEvent');
     this.loadProfile = { region: id, buildMs, hooksMs, texWaitMs, shapeWaitMs, standIns: this.standIns?.labels.join(',') ?? '', ...prof };
@@ -1811,6 +1820,7 @@ export class RegionRuntime {
       this.guards?.step(dt);
       // P6-011: the raid's sprayers leave their clouds (after the men moved).
       this.raid?.step(dt);
+      this.morning?.step(dt);
       this.cats?.step(dt);
       // P3-023: automatic doors and the like see the walkers and the rat before this step's physics.
       if (built.stepActors) built.stepActors(dt, this.guards?.positions() ?? [], this.player ? this.player.snapshot().pos : null);
@@ -2911,6 +2921,39 @@ export class RegionRuntime {
     return false;
   }
 
+  /**
+   * P6-038 epilogue morning (GAME.md "Chapter 5 systems"): lays the washed morning over the current region (`MissionDef.morning`,
+   * or the `region('morning')` staging; the arcade is its morning on every day load). Returns the remover, null when the region
+   * has no morning or nothing is loaded.
+   */
+  startMorning(): (() => void) | null {
+    const built = this.built;
+    const id = this.regionId;
+    if (!built || !id || !isMorningRegion(id)) return null;
+    if (this.morning) return this.stopMorningFn(this.morning);
+    const run = new MorningRun(id, {
+      bus: this.game.bus,
+      root: built.root,
+      anchors: built.anchors,
+      physics: this.physics,
+      guards: this.guards,
+      quality: this.render.quality,
+      spawnActors: (list) => this.spawnActors(list),
+      playerFeet: () => this.playerFeet(),
+      cameraX: () => this.world?.camera.position.x ?? null,
+    });
+    this.morning = run;
+    return this.stopMorningFn(run);
+  }
+
+  private stopMorningFn(run: MorningRun): () => void {
+    return () => {
+      if (this.morning !== run) return;
+      run.dispose();
+      this.morning = null;
+    };
+  }
+
   /** P6-011: the raid is on in the current region (the HUD chip, the music bed). */
   raidOn(): boolean {
     return this.raid !== null;
@@ -3655,6 +3698,8 @@ export class RegionRuntime {
     // P6-011: the raid goes with its region (its men, statics and cards first, while the world is still there).
     this.raid?.dispose();
     this.raid = null;
+    this.morning?.dispose();
+    this.morning = null;
     this.throws?.dispose();
     this.throws = null;
     for (const p of this.pupCarries.values()) p.dispose();
@@ -5105,6 +5150,16 @@ export class RegionRuntime {
       if (this.raid && (a['scroll'] === true || Array.isArray(a['scroll']))) this.raid.placeScroll(Array.isArray(a['scroll']) ? (a['scroll'] as Vec3Tuple) : undefined, typeof a['yaw'] === 'number' ? a['yaw'] : undefined);
       if (this.raid && typeof a['patchAt'] === 'number') return { ...this.raid.info(), patches: this.raid.patchesAt(a['patchAt'], typeof a['floorY'] === 'number' ? a['floorY'] : 0) };
       return this.raid ? this.raid.info() : null;
+    }
+    if (cmd === 'morning') {
+      // P6-038: read only by default (what the morning laid: decals, puddles, debris, crew, cameos, skyline; null when off). Staging:
+      // `{on: true|false}` lays it over the current region or takes it off.
+      if (a['on'] === true && !this.morning) this.startMorning();
+      if (a['on'] === false && this.morning) {
+        this.morning.dispose();
+        this.morning = null;
+      }
+      return this.morning ? this.morning.info() : null;
     }
     if (cmd === 'aiState') return this.guards?.info(typeof a['id'] === 'string' ? a['id'] : undefined) ?? [];
     // Read only (P3-012): the bait boxes the exterminators laid in this region (where, by whom).

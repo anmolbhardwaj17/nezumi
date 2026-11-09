@@ -27,7 +27,7 @@ import type { BakeLookTweak } from '../../../render/bake';
 import type { GlareSource } from '../../../render/glare';
 import type { LightVolume } from '../../../render/volumes';
 import type { DripEmitter } from '../../../render/drips';
-import { createPuddleSet, type PuddleSpot } from '../../../render/puddle';
+import { createPuddleSet } from '../../../render/puddle';
 import type { SteamEmitter } from '../../prefabs/steam';
 import type { FoleySpot } from '../../../audio/foley';
 import type { CreatureSpec } from '../../creatures/creatureSet';
@@ -86,6 +86,7 @@ import {
   STREET_Y,
   TANK,
   type Roof,
+  ROOFTOPS_PUDDLES,
 } from './layout';
 
 /**
@@ -172,23 +173,6 @@ export const ROOFTOPS_VOLUMES = {
   neon: { shape: 'box', length: 1.6, half: [1.0, 1.05], strength: 0.42, fade: [0.02, 0.35], noise: { scale: 1.4, scroll: [0.05, -0.03, 0.02], amount: 0.55 }, motes: 0.5 },
 } satisfies Record<string, Omit<LightVolume, 'id' | 'from' | 'dir' | 'color'>>;
 
-/** P4-021: puddles on the wet roofs in rain (one set a floor: roofs A, C and D at 0, roof B at -1.4); roof D's under the sign. */
-export const ROOFTOPS_PUDDLES: { top: PuddleSpot[]; b: PuddleSpot[] } = {
-  top: [
-    { x: 3.1, z: 1.9, rx: 0.5, rz: 0.3, seed: 1.7, yaw: 0.2 },
-    { x: 4.3, z: 6.9, rx: 0.42, rz: 0.26, seed: 4.2, yaw: -0.4 },
-    { x: 6.9, z: 3.0, rx: 0.36, rz: 0.22, seed: 7.3 },
-    { x: 20.5, z: 7.7, rx: 0.55, rz: 0.32, seed: 2.9, yaw: 0.5 },
-    { x: 21.9, z: 3.0, rx: 0.4, rz: 0.24, seed: 8.8, yaw: -0.2 },
-    { x: 34.3, z: 3.5, rx: 0.65, rz: 0.36, seed: 6.1, yaw: 0.1 },
-    { x: 31.6, z: 4.6, rx: 0.45, rz: 0.26, seed: 3.4, yaw: -0.3 },
-    { x: 28.4, z: 3.2, rx: 0.38, rz: 0.24, seed: 9.6, yaw: 0.6 },
-  ],
-  b: [
-    { x: 11.55, z: 1.7, rx: 0.48, rz: 0.3, seed: 5.5, yaw: 0.3 },
-    { x: 12.9, z: 4.3, rx: 0.4, rz: 0.25, seed: 2.2, yaw: -0.5 },
-  ],
-};
 
 /** The sodium lamp's x on the machine room's south wall (P4-020: clear of the FRP tank, which it burned white at 0.55 m). */
 const SODIUM_X = 12.55;
@@ -1457,4 +1441,5 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   };
 }
 
+export { ROOFTOPS_PUDDLES } from './layout';
 export const rooftops: RegionModule = { id: ID, build: (ctx, variant) => build(ctx, variant) };

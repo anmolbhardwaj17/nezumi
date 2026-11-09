@@ -37,6 +37,8 @@ import { addCarrierLights } from '../../../actors/ai/carrierLights';
 import { roarZone } from '../../../systems/noiseWindows';
 import type { DecalPlacement as DecalSpot } from '../../prefabs/decals';
 import { buildEast, type EastBuilt } from './east';
+import { SHOP_FRONT, shopInteriorGeometry, shopInteriorPixels, type ShopBay } from './shopFronts';
+import { assets } from '../../../assets/registry';
 import {
   ALLEY,
   AWNING_RAMEN,
@@ -115,6 +117,8 @@ export const SHOTENGAI_LOOK = {
       night: { fillReach: 2.2 },
       // Dawn: a low warm sun slants in through the south slope of the roof glass onto the north row; pale blue mist.
       dawn: { keyElevationDeg: 32, keyAzimuthDeg: 35, fogColor: 0x8a9ab0, envScale: 0.8 },
+      // P6-038 the morning after the typhoon (M50): sun through the washed glass, a clean blue sky, wet tile that shines.
+      day: { keyElevationDeg: 58, keyAzimuthDeg: 28, skyTop: 0x5f9ad4, skyHorizon: 0xd6e6f2, fogColor: 0xc6d8e6, fogScale: 0.4, envScale: 1.1, wetness: 0.7, exposureScale: 0.82, vignette: 0.22 },
     },
     weathers: {
       // Heavy rain: a denser cold grey haze down the arcade (the grade washes the colour out).
@@ -124,6 +128,7 @@ export const SHOTENGAI_LOOK = {
   bake: {
     night: { bounceGain: 30, bouncePow: 1.4 },
     dawn: { bounceGain: 30, bouncePow: 1.4 },
+    day: { bounceGain: 8, bouncePow: 1.2, aoPow: 1.3 },
   } as Partial<Record<string, BakeLookTweak>>,
   /** Painted roll-up shutters: dielectric paint (was 0.3 metal), and a lift on the dark blue paint (P7-090: near black at night). */
   shutter: { metalness: 0.1, roughness: 0.5, wetDarken: 0.92, lift: { night: 3.2, dawn: 1.3 } as Partial<Record<string, number>> },
@@ -171,6 +176,12 @@ export const SHOTENGAI_GLARE = {
 
 /** P2B-021: base vertex density of the bake per surface (m; `bakeTessOf`). Rebake after a change (`bakelight.mjs shotengai`). */
 export const SHOTENGAI_BAKE_TESS = { floor: 1.0, upper: 2.5, street: 2.5, front: 1.2 } as const;
+/** P6-038: coarser by day (no lamp pools to hold, only AO): the patch's cost on High was over its cap at the night's density. */
+export const SHOTENGAI_BAKE_TESS_DAY = { floor: 2.0, upper: 5, street: 5, front: 2.4 } as const;
+/** P6-038: the bake's added triangles per group by day (at the default it filled its whole budget: 20k, 0.57 ms on High). */
+const SHOTENGAI_DAY_BAKE_BUDGET = { floor: 2500, walls: 3000, props: 3500 } as const;
+/** P6-038: the washed city at the street ends is seen small: decoded this wide (the full 2560 px image is 23 MB, the whole of the arcade's texture budget left at Medium). */
+const DAY_BACKDROP_WIDTH = 768;
 
 /**
  * P3-023 far half detail cull (the draw call budget of a full length view, 250 at Medium): the half the camera is more than
@@ -216,7 +227,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   // P2B-027: the arcade's wind (open at both ends, the wind funnels down it under the glass roof: 0.8 of the open alley's).
   const wind = new WindSet('shotengai', variant.weather);
   const tile = kit.surface({ texture: 'tex_tile_arcade_wet', tint: day ? 0xd8d4cc : L.tile.tint[tod] ?? 0xc4beb6, wet: { wetRoughness: L.tile.wetRoughness } });
-  const shutterLift = day ? 1 : L.shutter.lift[tod] ?? 1;
+  const shutterLift = day ? 2.2 : L.shutter.lift[tod] ?? 1;
   // P3-023: one painted shutter material for the whole arcade (it was one per tint: 12 draws at a full length view); each
   // shutter's tint rides in its vertex colours (`tintShutter`), so the merged statics are one draw per half.
   const shutterMat = (() => {
@@ -244,14 +255,17 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     g.setAttribute('color', new THREE.BufferAttribute(arr, 3));
     return m;
   };
-  const soot = kit.surface({ texture: 'tex_concrete_soot', tint: 0x9a948c });
-  const pillarMat = kit.surface({ texture: 'tex_concrete_soot', tint: 0xc8c0b4 });
+  // P6-038: by day the soot walls are not black against the sky (the morning's facades, lifted like the shutters' paint).
+  const dayLift = (hex: number, k: number): THREE.Color | number => (day ? new THREE.Color(hex).multiplyScalar(k) : hex);
+  const soot = kit.surface({ texture: 'tex_concrete_soot', tint: dayLift(0x9a948c, 2.6) });
+  const pillarMat = kit.surface({ texture: 'tex_concrete_soot', tint: dayLift(0xc8c0b4, 2.0) });
   const wood = kit.surface({ texture: 'tex_wood_old', tint: 0xb08a62 });
   const woodDark = kit.surface({ texture: 'tex_wood_old', tint: 0x6a4a32 });
-  const asphalt = kit.surface({ texture: 'tex_asphalt_wet', tint: 0x9aa0a8 });
+  // P6-038: by day the street past each end is a strip under the sky, painted plain (the texture's 11 MB put the arcade over the Medium budget).
+  const asphalt = day ? kit.surface({ color: 0x585e66, roughness: 0.82, wet: false }) : kit.surface({ texture: 'tex_asphalt_wet', tint: 0x9aa0a8 });
   // GPU memory (P2-019 perf, 256 MB at Medium DPR 2): each delivered texture is 11 MB with its normal map, so the alley
   // walls reuse the sooty concrete, the mats are plain cloth and the drainpipe plain painted steel.
-  const brick = kit.surface({ texture: 'tex_concrete_soot', tint: 0x7a6a62 });
+  const brick = kit.surface({ texture: 'tex_concrete_soot', tint: dayLift(0x7a6a62, 2.4) });
   const cardboard = kit.surface({ texture: 'tex_cardboard', tint: 0xc8b490 });
   const matCloth = kit.surface({ color: 0x5a3e34, roughness: 1, wet: false });
   const housing = kit.surface({ color: 0x4a5058, roughness: 0.55, metalness: 0.4 });
@@ -340,7 +354,10 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   textures.push(backTex);
   // P2B-021: at dawn the night picture of the street sinks into the morning haze (fog on): unfogged it was a dark box at
   // the end of a pale arcade.
-  const backMat = kit.track(new THREE.MeshBasicMaterial({ map: backTex, fog: variant.time === 'dawn' }));
+  // P6-038: the morning's washed city at each end of the arcade (the delivered backdrop; the street picture until it is delivered).
+  const dayBackTex = day && assets.hasFile('backdrop_city_morning_washed') ? assets.getScaledTexture('backdrop_city_morning_washed', DAY_BACKDROP_WIDTH) : null;
+  const backMat = kit.track(new THREE.MeshBasicMaterial({ map: dayBackTex ?? backTex, fog: variant.time === 'dawn' }));
+  if (dayBackTex) disposers.push(() => assets.releaseScaledTexture('backdrop_city_morning_washed', DAY_BACKDROP_WIDTH));
   const backs: Partial<Record<HalfId, THREE.Mesh>> = {};
   // P3-023: past the east exit the street runs on under the railway (the gadoshita): its card stands further out and larger.
   for (const [x, dir, half, far, bw, bh, by, side] of [[0, -1, 'west', 6, 16, 8, 3.6, 2], [SG.x1, 1, 'east', 11, 26, 12, 5.0, 8]] as const) {
@@ -370,7 +387,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
         for (let x = h.x0 + 1.1; x < h.x1; x += 2) {
           const k = Math.round(x * 7 + row * 3);
           const lit = k % 5 === 0 || k % 7 === 0;
-          list.push({ x, y: 4.6 + (k % 2) * 0.05, z: row * (SG.front - 0.006), yaw: row < 0 ? 0 : Math.PI, c: day ? 0x6a7078 : lit ? (k % 3 === 0 ? 0x8a6a40 : 0x6a5038) : 0x0c0f14 });
+          list.push({ x, y: 4.6 + (k % 2) * 0.05, z: row * (SG.front - 0.006), yaw: row < 0 ? 0 : Math.PI, c: day ? 0x9fb4c4 : lit ? (k % 3 === 0 ? 0x8a6a40 : 0x6a5038) : 0x0c0f14 });
         }
       }
       const inst = new THREE.InstancedMesh(winGeo, winMat, list.length);
@@ -390,16 +407,20 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   }
 
   // ---- Shop fronts, bay by bay.
+  const shopBays: ShopBay[] = [];
   const shutterBay = (row: Row, i: number, x0: number, x1: number, o: { gap?: { x0: number; x1: number; h: number } } = {}): void => {
     const mat = shutterMat;
     const tint = SHUTTER_TINTS[(i * 3 + (row < 0 ? 1 : 4)) % SHUTTER_TINTS.length] ?? 0xffffff;
     const zf = SG.front;
-    const parts: Array<[number, number, number]> = o.gap ? [[x0, o.gap.x0, 0], [o.gap.x0, o.gap.x1, o.gap.h], [o.gap.x1, x1, 0]] : [[x0, x1, 0]];
+    // P6-038: by day two shutters in three are half up over a lit shop front; the wall behind stays solid (`shopFronts`).
+    const halfUp = day && !o.gap && (i * 5 + (row < 0 ? 2 : 7)) % 3 !== 0;
+    const parts: Array<[number, number, number]> = o.gap ? [[x0, o.gap.x0, 0], [o.gap.x0, o.gap.x1, o.gap.h], [o.gap.x1, x1, 0]] : [[x0, x1, halfUp ? SHOP_FRONT.halfUpY : 0]];
+    if (halfUp) shopBays.push({ row, x0, x1, h: SHOP_FRONT.halfUpY, seed: i + (row < 0 ? 0 : 11) });
     for (const [a, b, y0] of parts) {
       // The shutter's face, its wall behind (the collider covers both), the bottom bar.
       tintShutter(rowBox(row, a, b, y0, SG.shutterH, zf - 0.03, zf, mat, `shutter_${row}_${i}`, null), tint);
       const [z0, z1] = zr(row, zf - 0.03, SG.wall);
-      colliders.push(boxFromBounds([a, y0, z0], [b, SG.shutterH + 0.25, z1], { tag: `shutter_${row}_${i}`, surface: 'metal' }));
+      colliders.push(boxFromBounds([a, halfUp ? 0 : y0, z0], [b, SG.shutterH + 0.25, z1], { tag: `shutter_${row}_${i}`, surface: 'metal' }));
       rowBox(row, a, b, y0, y0 + 0.045, zf - 0.04, zf - 0.03, rail, `shutter_bar_${row}_${i}`, null);
     }
     // Housing over the shutter (proud 15 cm) and the guide rails at each side.
@@ -489,7 +510,8 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   const slopeLen = Math.hypot(SG.wall, SG.ridge - SG.eave);
   const slopeAng = Math.atan2(SG.ridge - SG.eave, SG.wall);
   const PANES_UP = 4;
-  const glassMat = kit.track(new THREE.MeshStandardMaterial({ color: 0x223040, roughness: 0.15, metalness: 0.2, transparent: true, opacity: 0.32, depthWrite: false, side: THREE.DoubleSide }));
+  // P6-038: by day the panes are washed clean: pale, thin, the sky shows through.
+  const glassMat = kit.track(new THREE.MeshStandardMaterial({ color: day ? 0xb8d6e6 : 0x223040, roughness: 0.15, metalness: 0.2, transparent: true, opacity: day ? 0.18 : 0.32, depthWrite: false, side: THREE.DoubleSide }));
   const paneGeo = new THREE.PlaneGeometry(0.96, slopeLen / PANES_UP - 0.04);
   paneGeo.rotateX(-HALF_PI);
   geos.push(paneGeo);
@@ -600,7 +622,24 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     wind,
     mats: { housing, rail, steelDark, black, rope, pachinkoGlow, kobanGlow, redLamp, lantern: lanternMat },
   });
-  if (backs.east) backs.east.material = eastBuilt.tracksBackdrop;
+  if (backs.east && !dayBackTex) backs.east.material = eastBuilt.tracksBackdrop;
+  // P6-038: the shop fronts behind the half raised shutters (render only: Basic material, one draw; no collider change).
+  if (shopBays.length > 0) {
+    const shopTex = new THREE.DataTexture(shopInteriorPixels(), 512, 256, THREE.RGBAFormat);
+    shopTex.colorSpace = THREE.SRGBColorSpace;
+    shopTex.magFilter = THREE.LinearFilter;
+    shopTex.minFilter = THREE.LinearFilter;
+    shopTex.needsUpdate = true;
+    textures.push(shopTex);
+    const shopMat = kit.track(new THREE.MeshBasicMaterial({ map: shopTex, side: THREE.DoubleSide }));
+    shopMat.color.setScalar(0.62);
+    // One draw each over the whole arcade (a full length view sees both halves; the budget is 250 at Medium).
+    const interior = shopInteriorGeometry(shopBays);
+    if (interior) mesh(interior, shopMat, [0, 0, 0], { receive: false, dynamic: true, half: 'west' }).name = 'shop_rooms';
+    // No glass (a transparent draw over the Medium budget): a steel sill the rat's height shows where the shop front stops him.
+    for (const b of shopBays) rowBox(b.row, b.x0, b.x1, 0, SHOP_FRONT.sillH, SG.front - 0.03, SG.front, housing, `shop_sill_${b.row}`, null);
+    for (const b of shopBays) for (const f of [1 / 3, 2 / 3]) rowBox(b.row, b.x0 + (b.x1 - b.x0) * f - 0.015, b.x0 + (b.x1 - b.x0) * f + 0.015, 0, b.h, SG.front - 0.018, SG.front - 0.004, rail, `shop_mullion_${b.row}`, null);
+  }
   const vendingTints = day ? [0xffffff, 0xe8584a, 0x6a9ae0, 0xf0f0e8] : L.vending.tints;
   VENDING.xs.forEach((x, i) => at('sg_vending', x, 0, VENDING.back - VENDING.d / 2, Math.PI, { tint: vendingTints[i] ?? 0xffffff }));
   at('sg_tobacco', TOBACCO.x, 0, TOBACCO.back - TOBACCO.d / 2, Math.PI);
@@ -844,7 +883,8 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   d('decal_grime_smudge', RAMEN_DOOR_X, -3.4, 0.2, 0.5);
   d('decal_puddle_oil', 14.3, 2.0, 0.8, 0.7);
   const wallDecal = (id: string, x: number, y: number, row: Row, scale: number, roll = 0): void => {
-    decalsBy[halfOf(x)].push({ id, pos: [x, y, row * (SG.front - 0.032)], yaw: row < 0 ? 0 : Math.PI, scale, orient: 'wall', roll });
+    // P6-038: by day the flyers keep off the shop fronts under the half raised shutters.
+    decalsBy[halfOf(x)].push({ id, pos: [x, day ? Math.max(y, SHOP_FRONT.halfUpY + 0.35) : y, row * (SG.front - 0.032)], yaw: row < 0 ? 0 : Math.PI, scale, orient: 'wall', roll });
   };
   wallDecal('decal_torn_flyer', 1.2, 1.3, -1, 0.8);
   wallDecal('decal_torn_flyer', 9.4, 1.1, -1, 0.7);
@@ -879,7 +919,8 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     { x: 36.0, z: 1.6, rx: 0.36, rz: 0.2, seed: 9.1 },
   ];
   // A thin film the tile shows through (P2-135): at 0.8 cover and a near black tint they read as black stains from above.
-  const puddleLook = { y: 0.003, resolution: 768, opacity: 0.62, reflectTint: 0xb0bccc, tint: 0x3a4652 };
+  // P6-038: by day the arcade's puddles mirror the washed sky over the glass (a cooler, brighter water).
+  const puddleLook = { y: 0.003, resolution: 768, opacity: 0.62, reflectTint: day ? 0xcfe2f4 : 0xb0bccc, tint: day ? 0x4a6e8e : 0x3a4652 };
   {
     const west = createPuddleSet(ctx.quality, westSpots, puddleLook);
     west.name = 'puddles_west';
@@ -913,7 +954,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   const volumes: LightVolume[] = [];
   const glare: GlareSource[] = [];
   for (const l of SODIUM_LAMPS) {
-    const light = addLight(`sodium_${l.x}`, [l.x, l.y - 0.1, l.z], 0xffa04a, day ? 2 : 13, 12, 0.15, 1.5);
+    const light = addLight(`sodium_${l.x}`, [l.x, l.y - 0.1, l.z], 0xffa04a, day ? 0 : 13, 12, 0.15, 1.5);
     // P2B-032: the bulb's glare follows the lamp's light (faint at dawn, gone by day).
     glare.push({ id: `sg_lamp_${l.x}`, ...SHOTENGAI_GLARE.lamp, at: [l.x, l.y + 0.06, l.z], light, lightBase: 13 });
     // P2B-024: at night each pendant's cone of sodium light down to the tile (it follows the lamp's light).
@@ -1055,19 +1096,25 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   // P2B-021: the vertex bake's base density per surface. At 0.5 m everywhere the arcade's 40 m of floor, upper walls and
   // street added 76k triangles (the bake's cap is 45k): the floor keeps a finer grid than the walls high over the rat.
   {
+    const T = day ? SHOTENGAI_BAKE_TESS_DAY : SHOTENGAI_BAKE_TESS;
     const tess = new Map<THREE.Material, number>([
-      [tile, SHOTENGAI_BAKE_TESS.floor],
-      [soot, SHOTENGAI_BAKE_TESS.upper],
-      [asphalt, SHOTENGAI_BAKE_TESS.street],
-      [pillarMat, SHOTENGAI_BAKE_TESS.front],
-      [brick, SHOTENGAI_BAKE_TESS.front],
-      ...shutterMats.map((m) => [m, SHOTENGAI_BAKE_TESS.front] as [THREE.Material, number]),
+      [tile, T.floor],
+      [soot, T.upper],
+      [asphalt, T.street],
+      [pillarMat, T.front],
+      [brick, T.front],
+      ...shutterMats.map((m) => [m, T.front] as [THREE.Material, number]),
     ]);
     root.traverse((o) => {
       const m = o as THREE.Mesh;
       if (!m.isMesh || m.userData['bake'] !== 'target' || Array.isArray(m.material)) return;
       const t = tess.get(m.material);
       if (t !== undefined) m.userData['bakeTess'] = t;
+      // P6-038: by day the patch's splits on the big floor and walls are capped (the High cost of the patch sits there, P5-056).
+      if (day) {
+        const big = m.material === tile ? 'floor' : t !== undefined ? 'walls' : 'props';
+        m.userData['bakeBudget'] = { group: big, max: SHOTENGAI_DAY_BAKE_BUDGET[big] };
+      }
     });
   }
 
@@ -1190,7 +1237,8 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     // P2B-013: a long covered hall with a glass roof.
     reverb: 'arcade',
     // Covered by the glass roof: no rain falls inside; the floor stays wet from the weather (wetness is the look's).
-    indoor: true,
+    // P6-038: the clear morning takes the outdoor sky light (the glass is washed; a covered arcade by day is not a dark room).
+    indoor: !(day && variant.weather === 'clear'),
     // P2B-009: the tiles are wet from the weather under the roof: the SSR (High) and reflection cards (Medium) mirror on them.
     wetFloor: true,
     // P2B-015: the claws splash in the puddles (drawn a little larger than where they are deep enough to splash) and ring
@@ -1214,7 +1262,8 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
       ? { creatures: { moths: SODIUM_LAMPS.map((l) => ({ id: `sg_moths_${l.x}`, at: [l.x, l.y + 0.06, l.z] as [number, number, number], radius: 0.42, count: 9, size: 0.05, lit: 0xffd2a0, min: [l.x - 0.75, l.y - 0.5, l.z - 0.75] as [number, number, number], max: [l.x + 0.75, l.y + 0.07, l.z + 0.75] as [number, number, number] })) } }
       : {}),
     // The street neon environment washed the whole wet floor teal and magenta; the arcade reflects its warm sodium lamps.
-    env: 'lantern',
+    // P6-038: by day the default sky environment (the morning's puddles mirror it).
+    ...(day ? {} : { env: 'lantern' as const }),
     // Render only night lift (the stealth light is unchanged): with the warm env the views sat at mean 0.07 (lightcheck WARN).
     exposureBoost: 1.5,
     // P2B-021 look pass (render only, STYLE_BIBLE "Shotengai arcade"): none of it feeds the light gem.
