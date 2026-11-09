@@ -2621,3 +2621,5 @@ M49 starts Shiro's fight through `stageRegion({boss: {fight: n, placeHaru}})` li
 ## 2026-11-10 P6-038 the arcade's day bake is only on the big surfaces, and no planar pass by day
 - Decision: `shotengai` day: the bake targets are the tile, soot walls, pillars, brick, shutters and asphalt; every other static is an occluder (still shades them). The west puddle set takes no planar pass by day on High (like the east set). The storm washed clog prints, grime, oil and water rings off the floor by day (`WASHED_BY_THE_STORM`), 4 draws. Night and dawn are untouched.
 - Why: the day bake on High read 0.5 ms on the real clear view (bakecheck had been running it under rain). The patch's cost did not split by material, the second scene pass doubled it. Medium draws were 253 of 250.
+
+2026-11-10: P6-039 (M50) no longer waits on blocked P6-038. The morning map is built and verified by eye; only the rooftops High and shotengai Medium bench verdicts are open, in a priority 1 follow-up. Why: a measurement gap should not hold the last mission. The follow-up must pass before the P6 gate.
