@@ -31,8 +31,8 @@ export const SHIRO_BRAIN = {
   /** The breath after a move (s), picked per move. Phase 2's is longer: 3 s of teeth have to fit between his strikes, with the step back to the bolt. */
   rest: [0.25, 0.7] as const,
   rest2: [1.0, 1.7] as const,
-  /** After a pin lets go (s): Haru's time to run. */
-  restAfterPin: 1.3,
+  /** After a pin lets go (s): Haru's time to run. Phase 1's is longer (P6-078: hits 3 to 5 s apart outran the pip that comes back per 10 s, a novice died 5 times in 15 phase 1 runs; with 3.5 s a pinned rat is hit again about 6 s later). */
+  restAfterPin: { 1: 3.5, 2: 1.3 } as Record<number, number>,
   /** Never two strikes inside this (s). */
   minGap: 1.2,
   /** Within this he swipes (m): the swipe's reach and half its step in. */
@@ -383,16 +383,20 @@ export class ShiroBrain {
         this.mission('shiro_stunned');
         break;
       case 'pin':
-        this.restUntil = this.clock + steps(SHIRO_BOSS.pin.hold + SHIRO_BOSS.pin.release + SHIRO_BRAIN.restAfterPin);
+        this.restUntil = this.clock + steps(SHIRO_BOSS.pin.hold + SHIRO_BOSS.pin.release + this.pinRest());
         this.mission('shiro_pin');
         break;
       case 'pin_end':
         // A struggle let go sooner: his rest runs from now.
-        this.restUntil = this.clock + steps(SHIRO_BOSS.pin.release + SHIRO_BRAIN.restAfterPin);
+        this.restUntil = this.clock + steps(SHIRO_BOSS.pin.release + this.pinRest());
         break;
       default:
         break;
     }
+  }
+
+  private pinRest(): number {
+    return SHIRO_BRAIN.restAfterPin[this.phase] ?? SHIRO_BRAIN.restAfterPin[2]!;
   }
 
   /** A tell or a strike happened: the no idle clocks. */
