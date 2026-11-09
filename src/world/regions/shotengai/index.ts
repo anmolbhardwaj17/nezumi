@@ -179,7 +179,9 @@ export const SHOTENGAI_BAKE_TESS = { floor: 1.0, upper: 2.5, street: 2.5, front:
 /** P6-038: coarser by day (no lamp pools to hold, only AO): the patch's cost on High was over its cap at the night's density. */
 export const SHOTENGAI_BAKE_TESS_DAY = { floor: 2.0, upper: 5, street: 5, front: 2.4 } as const;
 /** P6-038: the bake's added triangles per group by day (at the default it filled its whole budget: 20k, 0.57 ms on High). */
-const SHOTENGAI_DAY_BAKE_BUDGET = { floor: 2500, walls: 3000, props: 3500 } as const;
+const SHOTENGAI_DAY_BAKE_BUDGET = { floor: 2500, walls: 3000 } as const;
+/** P6-038: the floor grime the typhoon washed off. Each id is a draw of its own: leaving them out by day keeps Medium inside 250. */
+const WASHED_BY_THE_STORM: ReadonlySet<string> = new Set(['decal_clog_prints', 'decal_grime_smudge', 'decal_puddle_oil', 'decal_water_ring']);
 /** P6-038: the washed city at the street ends is seen small: decoded this wide (the full 2560 px image is 23 MB, the whole of the arcade's texture budget left at Medium). */
 const DAY_BACKDROP_WIDTH = 768;
 
@@ -871,6 +873,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   // P2B-021: the cook's clog prints read as white glowing soles on the cooler tile under the dawn sun: toned down (every copy
   // of the id gets the same tint, so the batch count is unchanged).
   const d = (id: string, x: number, z: number, yaw: number, scale = 1): void => {
+    if (day && WASHED_BY_THE_STORM.has(id)) return;
     decalsBy[halfOf(x)].push({ id, pos: [x, 0, z], yaw, scale, orient: 'ground', ...(id === 'decal_clog_prints' ? { tint: 0x8c8c8c } : {}) });
   };
   // The scatter's grime smudges read as dark splats (blood or vomit) on the pale tile from rat height: left out here.
@@ -922,7 +925,8 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   // P6-038: by day the arcade's puddles mirror the washed sky over the glass (a cooler, brighter water).
   const puddleLook = { y: 0.003, resolution: 768, opacity: 0.62, reflectTint: day ? 0xcfe2f4 : 0xb0bccc, tint: day ? 0x4a6e8e : 0x3a4652 };
   {
-    const west = createPuddleSet(ctx.quality, westSpots, puddleLook);
+    // P6-038: no planar pass by day on High (the east set never had one): a clear morning's puddles mirror the sky, and the second pass of the scene cost 1 ms, a third of it the bake's.
+    const west = createPuddleSet(day ? { ...ctx.quality, planarPuddles: false } : ctx.quality, westSpots, puddleLook);
     west.name = 'puddles_west';
     halves.west.add(west);
     // P3-023: far from the west half (a full length view from the east end) its planar puddles (High) would still re-render
@@ -1110,9 +1114,14 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
       if (!m.isMesh || m.userData['bake'] !== 'target' || Array.isArray(m.material)) return;
       const t = tess.get(m.material);
       if (t !== undefined) m.userData['bakeTess'] = t;
-      // P6-038: by day the patch's splits on the big floor and walls are capped (the High cost of the patch sits there, P5-056).
+      // P6-038: a day bake is AO only, and its High cost was spread over the ~24 patched materials (no one of them over the
+      // bench's noise, all together 0.4 ms). By day only the big surfaces take it; the small things still shade them as occluders.
       if (day) {
-        const big = m.material === tile ? 'floor' : t !== undefined ? 'walls' : 'props';
+        if (t === undefined) {
+          m.userData['bake'] = 'occluder';
+          return;
+        }
+        const big = m.material === tile ? 'floor' : 'walls';
         m.userData['bakeBudget'] = { group: big, max: SHOTENGAI_DAY_BAKE_BUDGET[big] };
       }
     });

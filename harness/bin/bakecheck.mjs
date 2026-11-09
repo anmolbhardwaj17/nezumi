@@ -25,13 +25,14 @@ const USAGE = `bakecheck: the baked light's GPU cost on its pinned perf view at 
   --region <id>     that region's poses.json perf view (default den)
   --reps N          interleaved on/off reps per preset (default 9, at least 3; --rounds is the old name)
   --split           also measure the split geometry with the plain materials in each rep
+  --morning         lay the P6-038 morning over the region first (region('morning', {on: true}))
   --max-load N      a 1 minute load over N at any sample makes the preset NOISY (default 4)
   --max-spread MS   an IQR of the paired differences over MS makes it NOISY (default 0.04)
   --help            print this and exit
 The cap is judged on the median of the per rep differences (on minus off). Exit 1 when a preset is OVER, 2 when none is
 OVER but one is NOISY. Builds unless --no-build. Writes harness/look_proof/bake/bakecheck_<region>_<time>.json.`;
 // P5-057: --help or an unknown flag prints the usage and exits before anything builds or writes.
-const args = cliArgs(process.argv.slice(2), ['region', 'time', 'presets', 'reps', 'rounds', 'split', 'no-build', 'max-load', 'max-spread'], USAGE);
+const args = cliArgs(process.argv.slice(2), ['region', 'time', 'presets', 'reps', 'rounds', 'split', 'no-build', 'max-load', 'max-spread', 'morning'], USAGE);
 const region = String(args.region || 'den');
 const time = String(args.time || 'night');
 const presets = String(args.presets || 'medium,high').split(',');
@@ -46,15 +47,18 @@ const BENCH_RETRY = 0.03;
  * (perf.views, by id or region), so a region look pass measures its own bake where the camera sees it.
  */
 const DEN_VIEW = { feet: [-2.3, 0, 0.95], yaw: Math.PI / 2, pitch: 0.45, region: 'den', weather: 'clear' };
-function viewFor(r) {
+function viewFor(r, t) {
   if (r === 'den') return DEN_VIEW;
   const pj = JSON.parse(fs.readFileSync(H('look_proof', 'poses.json'), 'utf8'));
-  const pv = pj.perf.views.find((v) => v.id === r) ?? pj.perf.views.find((v) => v.region === r && !v.hub);
+  // P6-038: a region with a perf view per time of day is measured on the one for --time (the first view of shotengai is the
+  // night rain one, so `--time day` measured a day bake under rain, not the clear morning).
+  const inRegion = (v) => v.region === r && !v.hub;
+  const pv = pj.perf.views.find((v) => v.id === r) ?? pj.perf.views.find((v) => inRegion(v) && v.variant?.time === t) ?? pj.perf.views.find(inRegion);
   if (!pv) throw new Error(`no perf view for ${r} in harness/look_proof/poses.json`);
   // P5-030: a view id (storm_drains_storm) names its own region and weather.
   return { feet: pv.feet, yaw: pv.yaw, pitch: pv.pitch, region: pv.region, weather: pv.variant?.weather ?? 'clear' };
 }
-const VIEW = viewFor(region);
+const VIEW = viewFor(region, time);
 const r3 = (v) => Math.round(v * 1000) / 1000;
 
 function otherRuns() {
@@ -84,7 +88,7 @@ async function main() {
       if (!ready.ok) throw new Error(ready.reason);
       const call = (name, a, ms = 120000) => debugCall(page, name, a, ms);
       const staged = await page.evaluate(
-        async ({ region, time, weather }) => {
+        async ({ region, time, weather, morning }) => {
           const D = window.__nezumi.debug;
           await D.loadRegion(region, { time, weather });
           const t0 = performance.now();
@@ -93,10 +97,11 @@ async function main() {
             await D.frames(1);
           }
           D.hud(false);
+          if (morning) D.region('morning', { on: true });
           const b = D.region('bake');
           return b && b.state === 'applied' && b.ab ? null : `the bake is not applied with originals kept (${b && b.state})`;
         },
-        { region: VIEW.region, time, weather: VIEW.weather },
+        { region: VIEW.region, time, weather: VIEW.weather, morning: !!args.morning },
       );
       if (staged) throw new Error(staged);
       const ctx = { page, shotsDir: H('reports', 'shots'), shots: [], perf: null };
