@@ -25,6 +25,7 @@ const USAGE = `bakecheck: the baked light's GPU cost on its pinned perf view at 
   --region <id>     that region's poses.json perf view (default den)
   --reps N          interleaved on/off reps per preset (default 9, at least 3; --rounds is the old name)
   --split           also measure the split geometry with the plain materials in each rep
+  --no-hold         measure the live, moving scene (default: the sim is held on one step for every sample)
   --morning         lay the P6-038 morning over the region first (region('morning', {on: true}))
   --max-load N      a 1 minute load over N at any sample makes the preset NOISY (default 4)
   --max-spread MS   an IQR of the paired differences over MS makes it NOISY (default 0.04)
@@ -32,7 +33,7 @@ const USAGE = `bakecheck: the baked light's GPU cost on its pinned perf view at 
 The cap is judged on the median of the per rep differences (on minus off). Exit 1 when a preset is OVER, 2 when none is
 OVER but one is NOISY. Builds unless --no-build. Writes harness/look_proof/bake/bakecheck_<region>_<time>.json.`;
 // P5-057: --help or an unknown flag prints the usage and exits before anything builds or writes.
-const args = cliArgs(process.argv.slice(2), ['region', 'time', 'presets', 'reps', 'rounds', 'split', 'no-build', 'max-load', 'max-spread', 'morning'], USAGE);
+const args = cliArgs(process.argv.slice(2), ['region', 'time', 'presets', 'reps', 'rounds', 'split', 'no-build', 'max-load', 'max-spread', 'morning', 'no-hold'], USAGE);
 const region = String(args.region || 'den');
 const time = String(args.time || 'night');
 const presets = String(args.presets || 'medium,high').split(',');
@@ -42,6 +43,10 @@ const maxSpread = Number(args['max-spread'] ?? BAKE_JUDGE_DEFAULTS.maxSpread);
 const CAP = { medium: 0.2, high: 0.2 };
 /** A sample whose bench pairs spread more than this (relative, gpucost.mjs) is measured again (P5-087). */
 const BENCH_RETRY = 0.03;
+/** Two warm up bench runs in a row within this (relative) mean the GPU clock is steady (P6-038). */
+const WARM_AGREE = 0.02;
+/** Lo/hi bench pairs per sample (gpucost default 7 pairs of 8 and 40 frames) and a longer hi run (64 frames, the debug cap): the slope divides the run's timing jitter by hi minus lo, so 56 frames read steadier than 32 (P6-038). */
+const BENCH_REPS = 9;
 /**
  * The pinned view: the den perf view, or (P5-008) for another `--region` its pinned perf view in harness/look_proof/poses.json
  * (perf.views, by id or region), so a region look pass measures its own bake where the camera sees it.
@@ -107,18 +112,57 @@ async function main() {
       const ctx = { page, shotsDir: H('reports', 'shots'), shots: [], perf: null };
       const placed = await call('region', ['cameraPlace', VIEW]);
       if (!placed.ok) throw new Error(placed.error);
+      // P6-038 attempt 3: freeze the sim for the whole measurement (debug sim hold, region('simHold')). With the sim running
+      // the scene changed between samples (crows and the morning crews crossing the frustum, gust dust, camera settling): rooftops
+      // day drew 136, 65, 153, 44 calls on the same view and the absolute cost swung 4.7 to 6.2 ms, so on and off were
+      // different scenes and the paired differences spread by 0.1 to 0.7 ms. The camera settles for 2 s of sim first, then the
+      // hold stops the loop on one step: every sample, on and off, draws the same frame. --no-hold measures the live scene.
+      if (!args['no-hold']) {
+        await runStep(ctx, { settle: 2 });
+        const held = await page.evaluate(async () => {
+          const D = window.__nezumi.debug;
+          D.region('simHold', { at: D.clock().t + 0.05 });
+          const t0 = performance.now();
+          while (!D.region('simHold').paused) {
+            if (performance.now() - t0 > 10000) return false;
+            await D.frames(1);
+          }
+          return true;
+        });
+        if (!held) throw new Error('the sim did not hold');
+      }
       const loads = [];
+      // P6-038 attempt 3: the GPU clock. On this machine the same frame read 6.9 ms, then 8.4 ms from one sample to the next
+      // (shotengai High, no code change, a 20 percent step; rooftops High flipped between 4.3 and 5.0), because the GPU clock
+      // drops while the page idles and while a state swap compiles. A pair whose on and off land on two clocks reads a false
+      // 0.5 to 1.4 ms. So before every sample the GPU is kept busy (back to back bench runs, the same load the sample puts on
+      // it) for at least 0.8 s and until two runs in a row agree within WARM_AGREE: the sample then starts at a steady clock.
+      const warmGpu = async () => {
+        const t0 = Date.now();
+        let prev = null;
+        let steady = 0;
+        while (Date.now() - t0 < 12000) {
+          const v = await call('region', ['gpuBench', { n: 40, reps: 1 }]);
+          const t = v.ok && Array.isArray(v.value) ? v.value[0] : null;
+          if (t == null) break;
+          steady = prev != null && Math.abs(t - prev) / prev <= WARM_AGREE ? steady + 1 : 0;
+          prev = t;
+          if (steady >= 2 && Date.now() - t0 >= 800) break;
+        }
+      };
       // One sample: the stable GPU cost in the current state; the first sample of a state also takes the frame's numbers.
       const firstOf = {};
       const sample = async (label) => {
-        await runStep(ctx, { settle: 0.8 });
+        // Held: the sim clock does not move, so a settle is wall time (the render frames still run for the swap to show).
+        if (args['no-hold']) await runStep(ctx, { settle: 0.8 });
+        else await warmGpu();
         loads.push(r3(os.loadavg()[0]));
         // A measurement whose own bench pairs disagree (spread over BENCH_RETRY, a hitch on the machine) is taken again,
         // up to twice; the steadiest one counts.
-        let cost = await measureGpuCost((name, a) => debugCall(page, name, a, 60000));
+        let cost = await measureGpuCost((name, a) => debugCall(page, name, a, 60000), { reps: BENCH_REPS, lo: 8, hi: 64 });
         let tries = 1;
         while (tries < 3 && !(cost.spread != null && cost.spread <= BENCH_RETRY)) {
-          const again = await measureGpuCost((name, a) => debugCall(page, name, a, 60000));
+          const again = await measureGpuCost((name, a) => debugCall(page, name, a, 60000), { reps: BENCH_REPS, lo: 8, hi: 64 });
           tries++;
           if (again.ms != null && (cost.ms == null || (again.spread ?? 9) < (cost.spread ?? 9))) cost = again;
         }

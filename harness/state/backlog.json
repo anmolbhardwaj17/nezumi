@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-09T20:05:13.202Z",
+  "updated": "2026-11-09T21:48:45.069Z",
   "phases": [
     {
       "id": "P0",
@@ -17170,13 +17170,14 @@
       "priority": 2,
       "kind": "feature",
       "status": "doing",
-      "attempts": 2,
+      "attempts": 3,
       "notes": [
-        "attempt 1 failed: Criterion 2 not met on b56d8aac. Shotengai day High bake median 0.31 ms against the 0.2 cap (9 reps, final code, NOISY: load 4.4, spread 0.144, range 0.09 to 0.516). Medium 0.078 ms (NOISY, spread 0.219) and 254 draw calls against 250. Criteria 1, 3 and 4 met by the builder; the 8 shots read as a washed morning, shop fronts flat and facades dark. bakecheck view has weather rain though the morning is clear."
+        "attempt 1 failed: Criterion 2 not met on b56d8aac. Shotengai day High bake median 0.31 ms against the 0.2 cap (9 reps, final code, NOISY: load 4.4, spread 0.144, range 0.09 to 0.516). Medium 0.078 ms (NOISY, spread 0.219) and 254 draw calls against 250. Criteria 1, 3 and 4 met by the builder; the 8 shots read as a washed morning, shop fronts flat and facades dark. bakecheck view has weather rain though the morning is clear.",
+        "attempt 2 failed: Criterion 2 still not shown on dce32412. bakecheck 21 reps, all NOISY so not judged: shotengai day High median 0.162 (IQR 0.153, range -0.05 to 0.316), Medium -0.013 (IQR 0.319), draw calls 251 and 249 of 250 on Medium. Rooftops day High 0.072 (IQR 0.694, range -0.728 to 1.031), Medium 0.013 (IQR 0.125), and rooftops on and off differ in draw calls and programs (High 108 on, 119 off; an earlier off read 206), so the pair is not like for like. Load stayed under 2.8, so the noise is not machine load. Verifier PASS on criteria 1, 3, 4: 8 shots lightcheck OK, near puddles show sky on Medium and High, night and dawn bakes unchanged, crews do not chase, quick fresh."
       ],
       "created": "2026-11-05T02:38:08.126Z",
       "order": 360,
-      "started": "2026-11-09T20:05:13.202Z"
+      "started": "2026-11-09T21:48:45.069Z"
     },
     {
       "id": "P6-039",
