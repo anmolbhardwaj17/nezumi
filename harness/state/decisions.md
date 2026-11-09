@@ -2608,3 +2608,7 @@ Why this over shells or fins: shells multiply the body's triangles and give fuzz
 
 ## 2026-11-09 P6-036 M49 mission on the boss host
 M49 starts Shiro's fight through `stageRegion({boss: {fight: n, placeHaru}})` like M40; a knock out is the brain's retry (the script drops stale queued lines first, then says M49_ko). Cast Tetsu has two entries (ahead of the door for the opening, his corner for phases 1 and 2) and a third beside the hold with `hideOn`/`showOn` mission events (`MissionCastDef`, small change in cast.ts and one call in mission.ts `onMissionEvent`). Tetsu's M49_060 (said while Haru draws Shiro 12 m away) carries `away: 'unseen'`, M49_280 `offscreen: 'unseen'` (its cast body can stand a step late). Why: the speaker check is by distance and the fight pulls Haru far from his corner by design.
+
+## 2026-11-09 P6-037 M49 cutscenes stage the boss host's Shiro
+- Decision: `do: 'stage'` with `shiro` drives the live boss actor (BossHost.stageShiro), not a second cat. Tetsu's climb is a walk up out of the stair housing's door: the stairs behind the shutter are not built.
+- Why: the roof's only Shiro is the boss actor (wet coat, clips, the bell's drop). Building visible stairs would change a baked region for one shot.

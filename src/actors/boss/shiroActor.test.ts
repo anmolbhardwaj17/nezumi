@@ -308,7 +308,7 @@ describe('ActorSpawn kind shiro_boss', () => {
     expect(host.shiro).toBe(s);
     expect(s?.fightOn).toBe(true);
     expect(s?.feet[0]).toBeCloseTo(1);
-    expect(warmed).toEqual([5]);
+    expect(warmed).toEqual([6]);
     expect(host.spawnShiroFrom({ id: 'x', at: 'nowhere' })).toBeNull();
     // Stepped and drawn by the host; one at a time.
     host.step(DT);

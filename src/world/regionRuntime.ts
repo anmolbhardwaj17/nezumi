@@ -1119,6 +1119,11 @@ export class RegionRuntime {
       this.cutsceneCats.reset();
       this.boss?.resetStage();
     } else if (args['cat'] !== undefined) this.cutsceneCats.stage(args['cat'], o);
+    // P6-037 (M49): `{shiro: {...}}` is the roof's live boss staged by a cutscene (`BossHost.stageShiro`); the region's own staging never sees it.
+    if (args?.['shiro'] !== undefined) {
+      this.boss?.stageShiro(args['shiro'], o ?? {}, (n) => this.anchorPose(n));
+      return;
+    }
     // P5-034 (CH4_end): `{gonzo: {at, down: true, laugh, face, eyes, lightning, rim}}` is the region's live boss down on the
     // floor (`BossHost.stageDown`, spawned for a free roam play), never the CH2_end Gonzo rising in the chamber water (`rise`,
     // `to`, `x`, `z`: the region's own staging). `lightning` goes on to the region (its storm's one flash).

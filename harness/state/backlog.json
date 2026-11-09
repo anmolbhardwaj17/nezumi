@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-09T17:33:56.404Z",
+  "updated": "2026-11-09T17:34:17.483Z",
   "phases": [
     {
       "id": "P0",
@@ -17139,14 +17139,16 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "From P6-036: the M49_climb and M49_rescue cutscene files do not exist, the mission falls back to dialogue beats. M49_rescue needs a visible glint on the dropped bell (a cutscene_bell shot already plays sfx_small_bell_ring at Haru's feet).",
-        "From the P6-036 verifier: m49_beat1_start does not read. The step says Watch Tetsu climb and his line plays, but the player sees an empty roof with a tiny white figure at the far right edge. The cutscene must show Tetsu; re-judge this shot when it lands. Also m49_beat2_face: first moment of phase 1 shows a wall and the rat, no Shiro or Tetsu in frame, check it after the opening cut."
+        "From the P6-036 verifier: m49_beat1_start does not read. The step says Watch Tetsu climb and his line plays, but the player sees an empty roof with a tiny white figure at the far right edge. The cutscene must show Tetsu; re-judge this shot when it lands. Also m49_beat2_face: first moment of phase 1 shows a wall and the rat, no Shiro or Tetsu in frame, check it after the opening cut.",
+        "Low usage mode: --mission M49 once on final code; flakecheck only if M49 or the cutscene scenario fails, 3 runs at most."
       ],
       "created": "2026-11-05T02:38:08.126Z",
-      "order": 350
+      "order": 350,
+      "started": "2026-11-09T17:34:17.442Z"
     },
     {
       "id": "P6-038",

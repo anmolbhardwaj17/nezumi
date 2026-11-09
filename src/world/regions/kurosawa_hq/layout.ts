@@ -216,6 +216,19 @@ export const KUROSAWA_ANCHORS: Record<string, Anchor> = {
   /** P6-036: where a restart at phase 2 or 3 puts Haru (the brain's phase starts, `ROOF_PHASE_START`). */
   phase2_start: A(11.0, 0, 5.2, HALF_PI, 0.14),
   phase3_start: A(17.0, 0, HANG_Z + 0.5, HALF_PI, 0.14),
+  // P6-037: the M49 cutscenes (M49_climb, M49_rescue): where Haru is put; the rest of the staging is world points in the JSON.
+  /** In the dark of the landing, behind the door: he comes out of here after Tetsu. */
+  cut_door_in: A(3.55, 0, 7.4, HALF_PI, 0.14),
+  /** On the roof a body length out of the door, facing Shiro under the sign: the opening's last frame hands play over from here. */
+  cut_door_out: A(6.4, 0, 9.4, Math.atan2(13.9 - 6.4, 13.0 - 9.4), 0.14),
+  /** Behind the shutter, out of sight (Haru waits here while Tetsu's shots play). */
+  cut_haru_wait: A(2.2, 0, 8.6, HALF_PI),
+  /** Where the hold left him: braced 1 m from the lip on the slick. */
+  cut_rescue_haru: A(TAIL_HOLD_SPOT.stand.pos[0], 0, TAIL_HOLD_SPOT.stand.pos[2], HALF_PI, 0.14),
+  /** Back a little from the lip, beside Tetsu, watching Shiro. */
+  cut_rescue_watch: A(18.3, 0, 1.38, 1.05, 0.14),
+  /** Over the dropped bell (he walks here from `cut_rescue_watch`). */
+  cut_bell_haru: A(18.75, 0, 1.55, 1.2, 0.14),
   /** Middle of the roof, in the open, for the arena's opening view. */
   roof_mid: A(11.4, 0, 8.9, HALF_PI, 0.14),
   // Route A.

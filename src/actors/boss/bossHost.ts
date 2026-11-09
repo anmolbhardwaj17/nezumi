@@ -304,6 +304,46 @@ export class BossHost {
     this.brain = null;
   }
 
+  /**
+   * P6-037: Shiro staged by a cutscene (`do: 'stage'` with `shiro`, M49_climb, M49_rescue): the fight's brain stops (the rescue's comes in 'over'; the opening's is not on yet).
+   * `at` and `yaw` place him (`at` a point or an anchor), `act` starts an act by name (`sit`, `idle`, `pull_up` with `edge`, `walk_away` with `to`), `head` his head's look, `bell`
+   * `'glint'` (the dropped bell's star), `'taken'` (off the floor), `hidden` draws him or not. On a skip (`instant`) only his end state is applied: a walk away ends gone.
+   */
+  stageShiro(raw: unknown, o: { instant?: boolean }, anchor: (name: string) => { pos: Vec3Tuple; yaw: number } | null): void {
+    const s = this.shiro;
+    if (!s || !raw || typeof raw !== 'object') return;
+    const a = raw as Record<string, unknown>;
+    const vec = (v: unknown): Vec3Tuple | null => (Array.isArray(v) && v.length === 3 ? [Number(v[0]), Number(v[1]), Number(v[2])] : typeof v === 'string' ? (anchor(v)?.pos ?? null) : null);
+    this.stopShiroFight();
+    this.shiroStaged = true;
+    const at = vec(a['at']);
+    const yaw = typeof a['yaw'] === 'number' ? a['yaw'] : s.heading;
+    if (at) s.reset(at, yaw, s.will.ticks);
+    const act = typeof a['act'] === 'string' ? (a['act'] as ShiroAct) : null;
+    if (act && SHIRO_ACTS.includes(act)) {
+      const to = vec(a['to']) ?? s.feet;
+      if (act === 'walk_away' && o.instant) s.setDrawn(false);
+      else this.shiroBegin(s, act, { to, edge: vec(a['edge']) ?? s.feet, yaw, gust: false, into: null });
+    }
+    if (a['head'] !== undefined) s.stageLook(a['head'] as { yaw: number; pitch: number } | null);
+    if (a['bell'] === 'glint') s.stageGlint(true);
+    else if (a['bell'] === 'taken') s.stageBellTaken();
+    if (typeof a['hidden'] === 'boolean') s.setDrawn(!a['hidden']);
+  }
+
+  /** P6-037: a cutscene staged Shiro: at its end his head is his own and a sitting Shiro stands (the fight starts next). He stays gone if he walked off. */
+  private resetShiroStage(): void {
+    if (!this.shiroStaged) return;
+    this.shiroStaged = false;
+    const s = this.shiro;
+    if (!s) return;
+    s.stageLook(null);
+    s.stageGlint(false);
+    if (s.currentAct === 'sit') s.idle();
+  }
+
+  private shiroStaged = false;
+
   /** P5-034: Gonzo spawned by a cutscene's staging (a free roam play of CH4_end), taken out again at its end. */
   private stagedSpawn = false;
   /** P5-034: a cutscene has Gonzo down (`stageDown`), for the debug read. */
@@ -340,6 +380,7 @@ export class BossHost {
    * results show him there), his lantern rim back to his own.
    */
   resetStage(): void {
+    this.resetShiroStage();
     if (!this.staged) return;
     this.staged = null;
     if (this.stagedSpawn) {
@@ -765,6 +806,9 @@ export class BossHost {
         const b = Array.isArray(a['box']) ? (a['box'] as number[]) : null;
         return { ...s.probe(b && b.length === 4 ? [Number(b[0]), Number(b[1]), Number(b[2]), Number(b[3])] : null, typeof a['floor'] === 'number' ? a['floor'] : s.feet[1]), info: s.info() };
       }
+      case 'points':
+        // P6-037 read only (m49_cut.js): his drawn bones, and whether he is drawn at all.
+        return { points: s.drawnPoints(), drawn: s.object.visible };
       case 'seek': {
         const sec = typeof a['sec'] === 'number' ? Math.max(0, Math.min(10, a['sec'])) : 0;
         for (let t = 0; t < sec - 1e-9; t += 1 / 60) s.step(1 / 60);

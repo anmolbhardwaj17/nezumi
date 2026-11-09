@@ -649,7 +649,7 @@ describe('the boss state (P4-034)', () => {
   it('P6-032 a boss with no phase table keeps its own track, and M30 has no phases', () => {
     expect(bossMix('mus_boss_shiro', 0)).toEqual({ bed: 'mus_boss_shiro', layer: null });
     expect(bossMix('mus_boss_gonzo_p2', 2)).toEqual({ bed: 'mus_boss_gonzo_p2', layer: null });
-    expect(MISSION_CUES.M49).toEqual(['mus_boss_shiro_p1', 'mus_boss_shiro_p2_layer', 'mus_boss_shiro_p3_rescue']);
+    expect(MISSION_CUES.M49).toEqual(['mus_boss_shiro_p1', 'mus_boss_shiro_p2_layer', 'mus_boss_shiro_p3_rescue', 'mus_shiro_walks_away']);
   });
 
   it('only the mission scene plays the boss loop (the results play their own track); M30 renders it ahead; it has a stem', () => {

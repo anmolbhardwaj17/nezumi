@@ -34,6 +34,33 @@ function ringTexture(): THREE.DataTexture {
   return t;
 }
 
+/** P6-037: the bell's glint: a soft four pointed star (additive, RGBA with its brightness in alpha). */
+function starTexture(): THREE.DataTexture {
+  const N = 48;
+  const data = new Uint8Array(N * N * 4);
+  for (let y = 0; y < N; y++) {
+    for (let x = 0; x < N; x++) {
+      const u = (x + 0.5) / N - 0.5;
+      const v = (y + 0.5) / N - 0.5;
+      const r = Math.hypot(u, v);
+      const core = Math.exp(-r * r * 180);
+      const star = Math.exp(-Math.abs(u) * 34) * Math.exp(-Math.abs(v) * 10) + Math.exp(-Math.abs(v) * 34) * Math.exp(-Math.abs(u) * 10);
+      const edge = Math.max(0, 1 - r / 0.5);
+      const a = Math.min(1, (core + 0.55 * star) * edge);
+      const i = x + y * N;
+      data[i * 4] = 255;
+      data[i * 4 + 1] = 255;
+      data[i * 4 + 2] = 255;
+      data[i * 4 + 3] = Math.round(a * 255);
+    }
+  }
+  const t = new THREE.DataTexture(data, N, N, THREE.RGBAFormat);
+  t.magFilter = THREE.LinearFilter;
+  t.minFilter = THREE.LinearFilter;
+  t.needsUpdate = true;
+  return t;
+}
+
 /** The bell lying on its side (radius `r`): the brass, its slot and the paper, the ring it hung by. */
 function bellGeometry(r: number): THREE.BufferGeometry {
   const brass = new THREE.Color(0xb88a3a);
@@ -92,6 +119,11 @@ export class ShiroFx {
   private readonly bell: THREE.Mesh;
   private readonly bellGeo: THREE.BufferGeometry;
   private readonly bellMat: THREE.MeshStandardMaterial;
+  /** P6-037: the star over the dropped bell in the rescue's bell shot (the bell is about 6 px at 1.5 m): an additive sprite, off until staged. */
+  private readonly glint: THREE.Sprite;
+  private readonly glintMat: THREE.SpriteMaterial;
+  private readonly glintTex: THREE.DataTexture;
+  private glintT = -1;
   private readonly tex: THREE.DataTexture;
   private readonly ringGeo: THREE.BufferGeometry;
   private readonly arc: THREE.Mesh;
@@ -132,8 +164,16 @@ export class ShiroFx {
     this.bell = new THREE.Mesh(this.bellGeo, this.bellMat);
     this.bell.castShadow = false;
     this.bell.visible = false;
-    this.root.add(this.ring, this.arc, this.spray, this.bell);
-    this.parts = [this.ring, this.arc, this.spray, this.bell];
+    this.glintTex = starTexture();
+    this.glintMat = new THREE.SpriteMaterial({ color: 0xffe0a0, map: this.glintTex, transparent: true, opacity: 0, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, toneMapped: false });
+    this.glint = new THREE.Sprite(this.glintMat);
+    this.glint.scale.setScalar(0.09);
+    this.glint.visible = false;
+    this.glint.frustumCulled = false;
+    this.glint.renderOrder = 4;
+    this.glint.userData['noOcclude'] = true;
+    this.root.add(this.ring, this.arc, this.spray, this.bell, this.glint);
+    this.parts = [this.ring, this.arc, this.spray, this.bell, this.glint];
     scene.add(this.root);
   }
 
@@ -194,11 +234,36 @@ export class ShiroFx {
     this.bell.rotation.y = yaw;
   }
 
+  /** P6-037: the bell's glint: pulses over the dropped bell for a beat (a cutscene's bell shot), off on `false` or when the bell goes. */
+  setGlint(on: boolean): void {
+    this.glintT = on ? 0 : -1;
+    if (!on) {
+      this.glint.visible = false;
+      this.glintMat.opacity = 0;
+    }
+  }
+
+  /** The glint's pulse: a star that blooms and fades (seconds since it was staged). */
+  stepGlint(dt: number): void {
+    if (this.glintT < 0 || !this.bell.visible) {
+      this.glint.visible = false;
+      return;
+    }
+    this.glintT += dt;
+    const beat = this.glintT % 1.5;
+    const a = Math.max(0, 1 - Math.abs(beat - 0.35) / 0.35);
+    this.glint.visible = a > 0.01;
+    this.glintMat.opacity = a;
+    this.glint.scale.setScalar(0.05 + 0.06 * a);
+    this.glint.position.set(this.bell.position.x, this.bell.position.y + 0.012, this.bell.position.z);
+  }
+
   hideAll(): void {
     this.setRing(null, 0, 0);
     this.setArc(null, 0, 0, 0);
     this.setSpray(null, 0, 0, 0);
     this.setBell(null);
+    this.setGlint(false);
   }
 
   dispose(): void {
@@ -211,6 +276,8 @@ export class ShiroFx {
     this.ringMat.dispose();
     this.sprayMat.dispose();
     this.bellMat.dispose();
+    this.glintMat.dispose();
+    this.glintTex.dispose();
     this.tex.dispose();
   }
 }

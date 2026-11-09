@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { LOUD_SPEAKER_RANGE } from '../../narrative/speakers';
 import type { SfxId } from '../../assets/ids.generated';
 import type { EventBus, GameEvents, Vec3Tuple } from '../../core/events';
 import type { PhysicsWorld } from '../../physics/world';
@@ -153,6 +154,8 @@ export class ShiroBossActor {
     this.G = gaitRig(this.walker.model.look.rig);
     this.walker.object.name = `boss_${this.id}`;
     this.walker.object.userData['speaker'] = 'shiro';
+    // P6-037: a cat's voice carries (`LOUD_SPEAKER_RANGE`, as `cat:<id>`): his taunt reaches Haru across the roof.
+    this.walker.object.userData['speakerRange'] = LOUD_SPEAKER_RANGE;
     this.walker.planHook = (plan, dt): void => this.onPlan(plan, dt);
     this.walker.poseHook = (pose): void => armSwing(pose, this.clipOut.arm ?? 0, this.clipOut.out ?? 0);
     this.walker.pupil = 0.6;
@@ -1021,6 +1024,27 @@ export class ShiroBossActor {
       if (this.sprayAt.t >= 0.7) this.sprayAt = null;
     }
     if (this.bellFall) this.bellFall.t += dt;
+    this.fx.stepGlint(dt);
+  }
+
+  /** P6-037: a cutscene's staging. The head's look (`walker.look`, null his own), the bell's glint or its taking away, drawn or not. */
+  stageLook(head: { yaw: number; pitch: number } | null): void {
+    this.walker.look = head;
+  }
+
+  stageGlint(on: boolean): void {
+    this.fx.setGlint(on);
+  }
+
+  /** The bell picked up off the floor (he keeps his collar without it). */
+  stageBellTaken(): void {
+    this.bellFall = null;
+    this.fx.setBell(null);
+    this.fx.setGlint(false);
+  }
+
+  setDrawn(on: boolean): void {
+    this.walker.object.visible = on;
   }
 
   /** Debug (the perf check): every effect drawn at once, whatever he is doing. */

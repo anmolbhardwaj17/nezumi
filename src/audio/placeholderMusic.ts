@@ -89,7 +89,8 @@ export type StemId =
   | 'mus_ch5_typhoon_chase'
   | 'mus_boss_shiro_p1'
   | 'mus_boss_shiro_p2_layer'
-  | 'mus_boss_shiro_p3_rescue';
+  | 'mus_boss_shiro_p3_rescue'
+  | 'mus_shiro_walks_away';
 export const STEM_IDS: readonly StemId[] = [
   'mus_title',
   'mus_den_theme',
@@ -122,6 +123,7 @@ export const STEM_IDS: readonly StemId[] = [
   'mus_boss_shiro_p1',
   'mus_boss_shiro_p2_layer',
   'mus_boss_shiro_p3_rescue',
+  'mus_shiro_walks_away',
 ];
 /** P3-022: the Chapter 2 stems (region beds, the Chapter 2 stealth bed, the rival chase and fight loops). */
 export const CH2_STEM_IDS: readonly StemId[] = ['mus_stealth_ch2', 'mus_pachinko_floor', 'mus_gadoshita', 'mus_ambush_chase', 'mus_rat_fight'];
@@ -186,6 +188,8 @@ export const STEM_SPECS: Record<StemId, StemSpec> = {
   mus_ch3_finale_sting: { id: 'mus_ch3_finale_sting', bpm: 60, beats: 4, bars: 3, peak: dbToGain(-15), oneShot: true },
   // P5-034: the Chapter 4 finale sting (CH4_end), a one-shot of 12 s (the requested file's length).
   mus_ch4_finale_sting: { id: 'mus_ch4_finale_sting', bpm: 60, beats: 4, bars: 3, peak: dbToGain(-15), oneShot: true },
+  // P6-037: the rescue cutscene's piece (M49_rescue), a one-shot of 32 s (a placeholder for the requested file).
+  mus_shiro_walks_away: { id: 'mus_shiro_walks_away', bpm: 60, beats: 4, bars: 8, peak: dbToGain(-18), oneShot: true },
   // P5-008: the Dobu-kai camp's stealth bed in the storm drains (Chapter 4), on the 75 bpm grid so tension, chase and fight stack.
   mus_stealth_ch4_camp: { id: 'mus_stealth_ch4_camp', bpm: 75, beats: 4, bars: 8, peak: dbToGain(-17) },
   // P5-020: the police station heist bed (the koban from Chapter 4, M35), on the 75 bpm grid so tension, chase and fight stack.
@@ -720,6 +724,19 @@ export function stemNotes(id: StemId, seed: number): Note[] {
       for (const [b, k, d, m] of phrase) add('flute', b * bar + k * beat + human(0.01), d * beat, hz(m), 0.38 * (1 + human(0.05)), 4.6 + r() * 0.6);
       // Water dripping at the end: a few soft high plucks, far apart.
       for (const [t, m] of [[8.3, N.E5 + 12], [9.1, N.B5], [9.75, N.E5 + 12], [10.6, N.G5]] as Array<[number, number]>) add('pluck', t + human(0.02), 0, hz(m), 0.09, 0.35);
+      break;
+    }
+    case 'mus_shiro_walks_away': {
+      // P6-037, a one-shot (32 s): a shakuhachi-like phrase over a sparse pad, a few koto-like plucks far apart, resolving and fading to nothing.
+      add('drone', 0, 26, hz(N.D2), 0.18, 2);
+      [N.D3, N.A3].forEach((m, j) => add('pad', 0.2 + j * 0.08, 5 * bar, hz(m), 0.2 - j * 0.04));
+      const phrase: Array<[number, number, number, number]> = [
+        [1, 0, 2.5, N.A4], [1, 3, 1, N.G4],
+        [2, 1, 2.2, N.F4], [3, 0, 3, N.E4],
+        [4, 2, 1.5, N.D4], [5, 0, 3.5, N.D4],
+      ];
+      for (const [b, k, d, m] of phrase) add('flute', b * bar + k * beat + human(0.01), d * beat, hz(m), 0.32);
+      for (const [t, m] of [[3.4, N.D5], [9.2, N.A4], [14.6, N.F4], [20.1, N.E4], [26.5, N.D4]] as Array<[number, number]>) add('pluck', t, 0, hz(m), 0.3);
       break;
     }
     case 'mus_boss_shiro': {

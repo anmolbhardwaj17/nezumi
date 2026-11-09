@@ -61,13 +61,13 @@ export const M49_HINTS = {
 } as const;
 
 /**
- * The cutscenes' shots that say lines raise these events (the shots play the lines, never the queue). The shot ids are the files'
- * P6-037 writes (`M49_climb.json`, `M49_rescue.json`); no shot of that name is played while the files do not exist.
+ * The cutscenes' shots that say lines raise these events (the shots play the lines, never the queue): M49_climb_s2 Ginko and Tetsu
+ * (`M49_climb.json`), M49_rescue_s3 Tetsu's line and M49_rescue_s7 the bell (`M49_rescue.json`).
  */
 export const CUTSCENE_EVENTS: Readonly<Record<string, string>> = {
   M49_climb_s2: EV.cutClimb,
   M49_rescue_s3: EV.cutLeaves,
-  M49_rescue_s5: EV.cutBell,
+  M49_rescue_s7: EV.cutBell,
 };
 
 const BARK_GAP = 8;

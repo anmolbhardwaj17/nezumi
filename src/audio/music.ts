@@ -74,6 +74,7 @@ export const MUSIC_IDS = [
   'mus_boss_shiro_p1',
   'mus_boss_shiro_p2_layer',
   'mus_boss_shiro_p3_rescue',
+  'mus_shiro_walks_away',
 ] as const;
 
 /** P5-030: Gonzo's boss loops, one per phase (his brain raises `music:boss` with the phase's loop; `gonzoBossTrack`). */
@@ -134,7 +135,8 @@ export const MISSION_CUES: Readonly<Record<string, readonly string[]>> = {
   // P5-030: Gonzo's three phase loops are ready before his fight starts; P5-034 the CH4_end sting with them.
   M40: [...GONZO_BOSS_TRACKS, 'mus_ch4_finale_sting'],
   // P6-032: Shiro's three phase tracks are ready before the roof's fight starts.
-  M49: [...SHIRO_BOSS_TRACKS],
+  // P6-037: the rescue cutscene's piece (M49_rescue, a one-shot).
+  M49: [...SHIRO_BOSS_TRACKS, 'mus_shiro_walks_away'],
 };
 /** P3-046: a sting comes in at once (its first hit is the point), not over SCENE_FADE_IN. */
 export const STING_FADE_IN = 0.02;
@@ -186,6 +188,8 @@ export const FILE_TRACKS: Record<string, { bar?: number; loop?: boolean }> = {
   mus_ch3_finale_sting: { loop: false },
   // P5-034: the Chapter 4 finale sting (12 s) likewise.
   mus_ch4_finale_sting: { loop: false },
+  // P6-037: the rescue's piece (M49_rescue), one shot as a file and as its placeholder stem.
+  mus_shiro_walks_away: { loop: false },
 };
 
 /** P3-046: a track that plays once and comes in at once (a sting): its placeholder stem is a one-shot (file or not). */
