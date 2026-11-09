@@ -45,6 +45,15 @@ const CAP = { medium: 0.2, high: 0.2 };
 const BENCH_RETRY = 0.03;
 /** Two warm up bench runs in a row within this (relative) mean the GPU clock is steady (P6-038). */
 const WARM_AGREE = 0.02;
+/**
+ * P6-079: a fixed settle of back to back bench runs before the first sample of every preset page, whatever they read. Under a
+ * sustained GPU load the M2 holds a boost clock for about 7 s and then drifts to ~20 percent slower over the next ~8 s
+ * (bench of 40 frames: 180 ms for 7 s, 211 ms by 12 s). The per sample warm up (two runs within 2 percent) saw the plateau and
+ * stopped at 0.9 s, so sample 1 (High) or samples 1 to 3 (Medium) read the boost clock: rooftops day High on 4.38 against
+ * 5.2 to 5.3 in every later sample (pair -0.84, rep 0 both runs), Medium off 2.45 against 2.93 after. The same fixed time on
+ * every run, never judged by value, so the clock is settled when sampling starts.
+ */
+const WARM_SETTLE_MS = 25000;
 /** Lo/hi bench pairs per sample (gpucost default 7 pairs of 8 and 40 frames) and a longer hi run (64 frames, the debug cap): the slope divides the run's timing jitter by hi minus lo, so 56 frames read steadier than 32 (P6-038). */
 const BENCH_REPS = 9;
 /**
@@ -150,6 +159,11 @@ async function main() {
           if (steady >= 2 && Date.now() - t0 >= 800) break;
         }
       };
+      // P6-079: settle the GPU clock once, for a fixed time, before the first sample (see WARM_SETTLE_MS).
+      {
+        const t0 = Date.now();
+        while (Date.now() - t0 < WARM_SETTLE_MS) await call('region', ['gpuBench', { n: 40, reps: 1 }]);
+      }
       // One sample: the stable GPU cost in the current state; the first sample of a state also takes the frame's numbers.
       const firstOf = {};
       const sample = async (label) => {
