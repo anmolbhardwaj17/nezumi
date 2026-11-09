@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Vec3Tuple } from '../../core/events';
 
 /**
@@ -61,22 +62,44 @@ function starTexture(): THREE.DataTexture {
   return t;
 }
 
-/** The bell lying on its side (radius `r`): the brass, its slot and the paper, the ring it hung by. */
+/** A geometry painted one colour (vertex colours), for the bell's parts. */
+function painted(g: THREE.BufferGeometry, c: THREE.Color): THREE.BufferGeometry {
+  const n = g.getAttribute('position').count;
+  const col = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) col.set([c.r, c.g, c.b], i * 3);
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  return g;
+}
+
+/**
+ * The bell resting on the floor (radius `r`): the brass ball with its dark slot, the ring it hung by standing up from the top,
+ * and the twist of paper stuffed in the slot, poking out to one side. One merged mesh, vertex colours.
+ */
 function bellGeometry(r: number): THREE.BufferGeometry {
-  const brass = new THREE.Color(0xb88a3a);
-  const paper = new THREE.Color(0xd9d3c0);
-  const body = new THREE.SphereGeometry(r, 12, 9);
+  const brass = new THREE.Color(0xc99a3e);
+  const dark = new THREE.Color(0x2b1d0a);
+  const paper = new THREE.Color(0xe6e0cc);
+  const body = new THREE.SphereGeometry(r, 14, 10).toNonIndexed();
   const pos = body.getAttribute('position') as THREE.BufferAttribute;
   const col = new Float32Array(pos.count * 3);
   for (let i = 0; i < pos.count; i++) {
-    const down = pos.getY(i) < -r * 0.55;
-    const c = down ? paper : brass;
+    // The slot: a groove along the front (+z) of the lower half; the rest is brass.
+    const slot = pos.getZ(i) > r * 0.55 && Math.abs(pos.getY(i)) < r * 0.2;
+    const c = slot ? dark : brass;
     col.set([c.r, c.g, c.b], i * 3);
   }
   body.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  body.rotateZ(1.3);
-  body.translate(0, r, 0);
-  return body;
+  // The ring: a torus on the top, standing in the x/y plane.
+  const ring = painted(new THREE.TorusGeometry(r * 0.38, r * 0.1, 6, 12).toNonIndexed(), brass.clone().multiplyScalar(1.1));
+  ring.translate(0, r * 1.2, 0);
+  // The paper: a cone from the slot out along +z, white against the brass.
+  const twist = painted(new THREE.ConeGeometry(r * 0.3, r * 1.1, 6).toNonIndexed(), paper);
+  twist.rotateX(Math.PI / 2);
+  twist.translate(0, 0, r * 1.25);
+  const merged = mergeGeometries([body, ring, twist]) ?? body;
+  merged.rotateY(-0.5);
+  merged.translate(0, r, 0);
+  return merged;
 }
 
 /** The swipe's fan: `half` rad either side of +z, radius 1 (scale it), rim bright, fill soft, alpha in the vertex colours. */
@@ -159,7 +182,7 @@ export class ShiroFx {
     this.spray.userData['noOcclude'] = true;
     this.spray.visible = false;
     // A little over life size: it has to read from the boss camera.
-    this.bellGeo = bellGeometry(bellR * 1.3);
+    this.bellGeo = bellGeometry(bellR * 1.5);
     this.bellMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.34, metalness: 0.75, emissive: 0xc08a30, emissiveIntensity: 0.3 });
     this.bell = new THREE.Mesh(this.bellGeo, this.bellMat);
     this.bell.castShadow = false;
@@ -250,12 +273,13 @@ export class ShiroFx {
       return;
     }
     this.glintT += dt;
-    const beat = this.glintT % 1.5;
-    const a = Math.max(0, 1 - Math.abs(beat - 0.35) / 0.35);
-    this.glint.visible = a > 0.01;
+    // A steady shimmer with a bright bloom every 1.2 s: it is lit at any moment, so a still never misses it.
+    const beat = this.glintT % 1.2;
+    const a = 0.45 + 0.55 * Math.max(0, 1 - Math.abs(beat - 0.3) / 0.35);
+    this.glint.visible = true;
     this.glintMat.opacity = a;
-    this.glint.scale.setScalar(0.05 + 0.06 * a);
-    this.glint.position.set(this.bell.position.x, this.bell.position.y + 0.012, this.bell.position.z);
+    this.glint.scale.setScalar(0.07 + 0.07 * a);
+    this.glint.position.set(this.bell.position.x, this.bell.position.y + 0.03, this.bell.position.z);
   }
 
   hideAll(): void {

@@ -407,6 +407,12 @@ const coverUp = () => {
   const c = document.querySelector('#ui-root > .cutscene');
   const cf = c && !c.hidden ? c.querySelector('.cut-fade') : null;
   if (cf && parseFloat(getComputedStyle(cf).opacity) >= 0.04) return 'cutscene fade';
+  // P6-037: and its opening, on the cutscene's own clock: its fade in (0.5 s) starts the instant the last objective's event is
+  // logged (M49 m49_end), and a shot taken that early is the black frame. A cutscene that is up gets 0.8 s on its clock first.
+  if (cf) {
+    const cs = window.__nezumi?.debug?.state?.()?.cutscene;
+    if (cs && Number(cs.t) < 0.8) return 'cutscene opening';
+  }
   // P3-049: the HUD is off under the loading screen and fades back in (160 ms) once it is gone: a shot waits for that too.
   const h = document.querySelector('#hud-root > .hud');
   if (h && !h.classList.contains('hud-off') && parseFloat(getComputedStyle(h).opacity) < 0.98) return 'HUD fading in';
