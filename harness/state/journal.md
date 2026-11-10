@@ -2273,3 +2273,7 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-10 13:00 [P6-080] done: After the reveal a plank lies from the window unit to Mori's sill; Haru walks it back with no jump, marker and hint name it, the double jump still works, the cat still notices a lingering rat. Only M27 from the leave step. Evidence: ring_m27_plank (jumps 0), m27Routes test, --mission M27 ok, quick OK. Orchestrator read ring_m27_sill and ring_m27_plank: the plank and its hint read clearly from the sill.
 - 2026-11-10 13:00 [P7-173] done: M20 step 1 marker moved inside the staff door (m20_staff_in); standing in the ring completes the step (ring_m20_staff). New ringIssues audit over all 30 missions in triggerAudit.test.ts; also fixed M23 capsule, M26 page, M35 vent entries, M27 canyon. Missions M20, M23, M26, M27, M35 pass; quick OK.
 - 2026-11-10 13:00 [P7-179] added: M27 plank: a story beat, texture and the sill camera
+- 2026-11-10 13:00 [P6-041] start (attempt 1): Chapter 5 critical path audit and the chain to the credits (M40 to M50)
+- 2026-11-10 13:16 [P7-180] added: Every core mission ends on a short outro scene
+- 2026-11-10 13:16 [P7-181] added: Cutscene quality pass: the talks that fall flat, starting with Karasu in M22
+- 2026-11-10 13:16 mentor message mmwadz6xn handled: Agreed. Only about 10 of 30 missions end on a cutscene. P7-180: a short outro for every core mission. P7-181: fix the 6 weakest cutscenes, Karasu's M22 talk first.

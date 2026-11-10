@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-10T07:30:05.014Z",
+  "updated": "2026-11-10T07:46:38.820Z",
   "phases": [
     {
       "id": "P0",
@@ -17273,12 +17273,13 @@
       "agent": "builder",
       "priority": 4,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "Carry to the audit and gate: bakecheck kurosawa_hq night is NOT JUDGED, it read NOISY even at load 1.2. Measure on an idle machine: node harness/bin/bakecheck.mjs --region kurosawa_hq --time night. If it stays noisy, pin the lightning. Also kujo_facility High."
       ],
-      "created": "2026-11-05T02:38:08.126Z"
+      "created": "2026-11-05T02:38:08.126Z",
+      "started": "2026-11-10T07:30:13.767Z"
     },
     {
       "id": "P7-149",
@@ -18815,6 +18816,45 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-10T07:30:05.013Z"
+    },
+    {
+      "id": "P7-180",
+      "phase": "P7",
+      "title": "Every core mission ends on a short outro scene",
+      "desc": "Anmol 2026-11-10: mission endings do not feel smooth; some have cutscenes, many do not. Only about 10 of the 30 core missions have a cutscene file (CH1 to CH5 finales, M07, M09, M16, M24, M28, M38, M41, M44, M46, M49); the rest end on an auto talk line, then results. Give every core mission a short outro (8 to 20 s, 2 to 4 shots): the camera comes off gameplay to frame Haru and whoever the last beat is with, the key line plays with faces in frame, a closing shot that shows the result (the item handed over, the place left behind), then a fade to results. Content-writer drafts the outro scripts from the existing final dialogue first (no new story), then the builder stages them with the cutscene system (reuse the cast, cameras and framing check). Skippable with Enter. Works with the merged transition screens of P7-175.",
+      "accept": [
+        "A list of the 30 core missions with the outro each one has (quoted)",
+        "Each new outro passes the framing check with a negative control, and a contact sheet of the outros is read by the verifier",
+        "Each mission's --mission run still passes with the outro (the verifier replays at most 6, the gate the rest)",
+        "quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "mentor",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-10T07:46:38.769Z"
+    },
+    {
+      "id": "P7-181",
+      "phase": "P7",
+      "title": "Cutscene quality pass: the talks that fall flat, starting with Karasu in M22",
+      "desc": "Anmol 2026-11-10: some cutscenes are not great, for example talking to the crow (Karasu) at the end of M22. Review every cutscene and finale talk for staging: shot variety (wide, two-shot, close-up), the speaker framed and facing, eyelines between the talkers, body acting (head turns, gestures, the crow's head tilts and wing shifts), timing between lines, lighting on faces, and a clear final image. Rank them weakest first, and fix the weakest 6, Karasu's M22 talk first. Make Karasu read as a big, sharp, characterful crow next to a small rat (scale, a perch above Haru, low camera looking up).",
+      "accept": [
+        "A ranked list of every cutscene and finale talk with one line on what is weak (quoted)",
+        "Before and after contact sheets of the 6 fixed scenes read by the verifier: each better on framing, acting and light",
+        "Framing checks pass with negative controls; the missions still pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "mentor",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-10T07:46:38.820Z"
     }
   ]
 }
