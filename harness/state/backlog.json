@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-10T06:28:50.515Z",
+  "updated": "2026-11-10T06:39:09.228Z",
   "phases": [
     {
       "id": "P0",
@@ -18766,6 +18766,26 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-10T06:28:50.515Z"
+    },
+    {
+      "id": "P6-080",
+      "phase": "P6",
+      "title": "M27 Leave quietly: make the way back from Mori's sill easy",
+      "desc": "Anmol 2026-11-10 playtest, stuck: in M27 The Inspector's Cat step 8, getting from Mori's window sill back over the 1.2 m gap to the window unit (and on to roof D) is too hard, 'not possible like this'. The sill is narrow (0.22 m), the camera faces along the wall, and the only way back is a double jump with no run up. Make it simple: give the way back a plain crossing, for example a pipe or plank from the sill to the window unit that Haru walks or balances along, or a lower drop route from the sill down onto roof D, with the marker on it and the hint naming it. Keep the way in (the double jump to the sill) as it is. The step should take an average player one try.",
+      "accept": [
+        "From the sill a plain walk or balance crossing (or a drop) gets Haru to roof D with no double jump (scenario quoted)",
+        "The marker and the hint point at it; a still from the sill shows the crossing in view (Read it)",
+        "The cat still notices a rat who lingers on the sill",
+        "verify --mission M27 passes; quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-10T06:39:09.227Z"
     }
   ]
 }

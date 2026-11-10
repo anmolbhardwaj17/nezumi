@@ -2265,3 +2265,5 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-10 11:58 [P7-177] added: Rooftops by day: real roofs and buildings instead of grey boxes
 - 2026-11-10 11:58 [P7-178] added: M22 crows: make the dive attacks easy to understand and the screen cleaner
 - 2026-11-10 11:58 mentor message mmwab6v7v handled: Agreed after looking at M22 shots. P7-177: real roofs and buildings by day. P7-178: crow dives taught on the first one, the crow visible, one warning, no stacked markers.
+- 2026-11-10 12:09 [P6-080] added: M27 Leave quietly: make the way back from Mori's sill easy
+- 2026-11-10 12:09 mentor message mmwabk9gm handled: Agreed, too hard. P6-080 priority 1, fixed before the Chapter 5 gate: a plain pipe or plank (or a drop) from the sill back to roof D, no double jump on the way out.
