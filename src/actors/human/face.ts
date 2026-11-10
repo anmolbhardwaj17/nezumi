@@ -175,14 +175,15 @@ export const FACES: Record<HumanVariantId, FaceSpec> = {
     bags: 0.25,
     beard: { stubble: 0.3, goatee: 0.0, mustache: 0.0, hair: 0x1a1512 },
   },
-  // P6-013 the dock worker (portrait_human_dock_worker): a weathered outdoor face, heavy brows, squinting against the rain, stubble.
+  // P6-013 the dock worker (portrait_human_dock_worker): a weathered outdoor face, heavy brows, squinting against the rain, a dark
+  // goatee and a thin moustache over stubble (P6-050).
   dock_worker: {
     brow: { color: 0x221a14, thick: 0.0052, tilt: -0.15, arch: 0.08, gap: 0.01 },
     eye: { color: 0x22160f, size: 0.86, droop: 0.32, space: 0.035, tilt: -0.03 },
     mouth: { halfW: 0.02, corner: -0.25, thick: 0.0016, lip: 0.22, lipColor: 0x8c5444 },
     age: 0.55,
     bags: 0.45,
-    beard: { stubble: 0.85, goatee: 0.0, mustache: 0.25, hair: 0x2a221c },
+    beard: { stubble: 0.6, goatee: 0.85, mustache: 0.6, hair: 0x1e1814 },
   },
 };
 
@@ -206,7 +207,7 @@ export const STAIN: Record<HumanVariantId, number> = {
   bather: 0x9a8a70,
   mori_bath: 0x9a8a70,
   kujo_staff: 0x8a8a78,
-  dock_worker: 0x5a4a20,
+  dock_worker: 0x2c2618,
 };
 
 const col = (hex: number): THREE.Color => new THREE.Color(hex);

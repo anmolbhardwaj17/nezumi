@@ -1,7 +1,7 @@
 // human_lab_ch5 (P6-013): the Chapter 5 humans on the human lab floor. Page-side script (async function body),
 // window.__nezumi.debug only. Budget (at most 3 draw calls and 25000 triangles each, measured from the scene graph, printed in the
-// log), shoes, and the review shots: the Kujo hazmat staff (white suit, hood, full face filter mask) and the dock worker (yellow
-// raincoat, hood up) each from rat height (rat_34, rat_front, rat_side), full height (sheet, the three quarter view), front, side
+// log), shoes, and the review shots: the Kujo hazmat staff (white suit with yellow tape, hood, clear shield over a half mask) and the dock
+// worker (yellow slicker over navy waders, hood over a hard hat; both matched to their portraits in P6-050) each from rat height (rat_34, rat_front, rat_side), full height (sheet, the three quarter view), front, side
 // and bust; both walking from rat height; a lineup at rat height and high.
 const D = window.__nezumi.debug;
 const S = window.__sim;

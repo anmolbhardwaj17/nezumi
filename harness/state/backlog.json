@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-10T04:01:46.377Z",
+  "updated": "2026-11-10T04:24:10.899Z",
   "phases": [
     {
       "id": "P0",
@@ -17502,10 +17502,11 @@
       "agent": "builder",
       "priority": 3,
       "kind": "art",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-11-05T10:49:36.909Z"
+      "created": "2026-11-05T10:49:36.909Z",
+      "started": "2026-11-10T04:02:00.004Z"
     },
     {
       "id": "P7-151",
@@ -18470,7 +18471,8 @@
       "notes": [
         "From P6-066 verify: market cat tail whips nearly vertical mid leap with a hook kink; stalk elbow shows a small knob at the shoulder; idle, sit and walk frames never read; m30_cut_s4_shiro.png still washed out.",
         "From the final cat sheets 2026-11-09 (83f81632): the kitten is the worst case for the head. It reads as a bald egg with bulging eyes next to portrait_kit_shiro, worst from ratcam and face. Needs real head and cheek fluff. Shiro's face and ears are also plainer than the art. Also from the verifier: raised paw in the swipe tell is a stub with no toes or claws, the slam reads as a trot rather than a heavy slam, hind legs short on splay in the claw hang, m30_cut_s4_shiro washed out (19% near white).",
-        "From P6-037 stills: Shiro looks matte, not wet, in rescue s4. Rescue s7 has a big orange bucket competing with the bell, Tetsu half cut at the left edge and a washed out pale floor at the bottom. Haru's neck bell in s8 is tiny. Rescue s1 does not show the hauling itself, only the card does."
+        "From P6-037 stills: Shiro looks matte, not wet, in rescue s4. Rescue s7 has a big orange bucket competing with the bell, Tetsu half cut at the left edge and a washed out pale floor at the bottom. Haru's neck bell in s8 is tiny. Rescue s1 does not show the hauling itself, only the card does.",
+        "Anmol delivered reference sheets 2026-11-10: keyart_ref_shiro_model, keyart_ref_shiro_stride, keyart_ref_kitten_sheet, keyart_ref_market_cat_sheet (public/assets/keyart). Use them for the kitten head, Shiro's stride and the market cat."
       ],
       "created": "2026-11-08T18:29:00.991Z"
     },

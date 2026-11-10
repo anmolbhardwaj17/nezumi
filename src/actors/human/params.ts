@@ -457,8 +457,9 @@ export const HUMAN_VARIANTS: Record<HumanVariantId, HumanVariant> = {
     bark: 'mori',
     noChores: true,
   },
-  // P6-013 (portrait_human_kujo_staff, the Kujo facility and boat, Chapter 5): the exterminator's body in a white hazmat suit with
-  // the hood up, a full face filter mask, taped green gloves and boots. Bare hands. Calm and methodical; the mask muffles his ears
+  // P6-013 (portrait_human_kujo_staff, the Kujo facility and boat, Chapter 5; matched to the portrait in P6-050): the exterminator's
+  // body in a white hazmat suit with yellow tape, the hood up, a clear face shield over a half mask with one filter, grey gloves,
+  // black boots. Bare hands. Calm and methodical; the mask muffles his ears
   // and breathes every 3 s (`breath`). Senses: `ARCHETYPES.kujo_staff`.
   kujo_staff: {
     id: 'kujo_staff',
@@ -478,8 +479,9 @@ export const HUMAN_VARIANTS: Record<HumanVariantId, HumanVariant> = {
     barkChapter: 5,
     breath: { sfx: 'sfx_hazmat_breath_filter', every: 3, heard: 5 },
   },
-  // P6-013 (portrait_human_dock_worker, the Kujo boat's dock, Chapter 5): the same body in a yellow raincoat and rain trousers, the
-  // hood up over a dark knit cap, orange rubber gloves, black rubber boots. Normal guard senses (`ARCHETYPES.dock_worker`).
+  // P6-013 (portrait_human_dock_worker, the Kujo boat's dock, Chapter 5; matched to the portrait in P6-050): the same body in a
+  // yellow slicker open over navy bib waders, the hood up over a white hard hat, grey work gloves, black boots, a rope coil over the
+  // left shoulder. Normal guard senses (`ARCHETYPES.dock_worker`).
   dock_worker: {
     id: 'dock_worker',
     label: 'dock worker',
