@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-10T20:47:50.866Z",
+  "updated": "2026-11-10T21:48:20.489Z",
   "phases": [
     {
       "id": "P0",
@@ -19149,12 +19149,15 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-10T12:29:03.321Z",
       "order": 10,
-      "started": "2026-11-10T20:47:50.866Z"
+      "started": "2026-11-10T20:47:50.866Z",
+      "done": "2026-11-10T21:48:20.473Z",
+      "summary": "Medium and High already matched; Low was the outlier (no grade, bake, probes, cards, shafts or world shadows). Low now has a lean post stack plus bake, probes, cards and shadows; Medium and High unchanged. New preset_grade scenario: all preset pairs within 0.008 on 5 views (limits rgb 0.015, luma 0.012). Verifier PASS: sheet read by eye, same colour and mood; Low p95 under 5.5 ms on den, shotengai west, back alley; grade_low, reflections_low ok; quick OK.",
+      "commit": "9b53a9f6"
     },
     {
       "id": "P7-183",
@@ -19751,6 +19754,24 @@
       "notes": [],
       "created": "2026-11-10T20:46:17.903Z",
       "order": 710
+    },
+    {
+      "id": "P7-202",
+      "phase": "P7",
+      "title": "Quality switch quirks after P7-182",
+      "desc": "From P7-182: (1) switching from Low mid play keeps volume motes and High planar puddles off until next region load; (2) a page booted with ?quality=low ignores a settings switch to medium ('quality medium not applied'). Make a live preset switch apply fully.",
+      "accept": [
+        "switching Low to High mid play shows motes and planar puddles without reload",
+        "booting with ?quality=low then switching to medium applies"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 4,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-10T21:27:01.166Z"
     }
   ]
 }
