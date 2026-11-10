@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-10T12:55:26.665Z",
+  "updated": "2026-11-10T12:58:24.522Z",
   "phases": [
     {
       "id": "P0",
@@ -18883,11 +18883,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-10T12:00:30.984Z",
-      "started": "2026-11-10T12:00:34.698Z"
+      "started": "2026-11-10T12:00:34.698Z",
+      "done": "2026-11-10T12:58:24.327Z",
+      "summary": "Shotengai day is wet by design (P6-038 wetness 0.7, sky puddles depend on it); sg_vend_day now expects SSR and cards, other rows unchanged. reflections_high and medium ok, morning_views ok, quick OK.",
+      "commit": "69582353"
     },
     {
       "id": "P6-082",
@@ -18902,11 +18905,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-10T12:00:31.035Z",
-      "started": "2026-11-10T12:00:34.748Z"
+      "started": "2026-11-10T12:00:34.748Z",
+      "done": "2026-11-10T12:58:24.396Z",
+      "summary": "hide_ev_bucket moved to the bucket's north east side, off the officer's walk line; data only. m35_keypad 3/3 plus a 4th in quick, --mission M35 ok, koban scenarios ok.",
+      "commit": "69582353"
     },
     {
       "id": "P6-083",
@@ -18921,11 +18927,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-10T12:00:31.085Z",
-      "started": "2026-11-10T12:00:34.792Z"
+      "started": "2026-11-10T12:00:34.792Z",
+      "done": "2026-11-10T12:58:24.458Z",
+      "summary": "Cause was the test bot sprinting on phase 2 finishers and waiting out stuns with no stamina; bot now walks until stamina is back to 0.8. Brain, timings and the 300 s limit unchanged. gonzo_fairness_exact 5/5 max 178 s, gonzo_replay_order ok, --mission M40 ok, unit tests pass.",
+      "commit": "69582353"
     },
     {
       "id": "P6-084",
@@ -18990,6 +18999,24 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-10T12:55:26.664Z"
+    },
+    {
+      "id": "P7-184",
+      "phase": "P7",
+      "title": "M35 hide peek camera swings with up to 4 cuts",
+      "desc": "From P6-082: passes framing checks but is busy to watch. Calm the peek camera in the M35 bucket hide.",
+      "accept": [
+        "at most 1 cut during the hide peek",
+        "m35_keypad passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-10T12:58:24.522Z"
     }
   ]
 }
