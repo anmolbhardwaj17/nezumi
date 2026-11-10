@@ -117,7 +117,9 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
   const extraDispose: Array<() => void> = [];
   const practicals: Practical[] = [];
   const rng = createRng(20261006);
-  const shadowsOn = ctx.quality.level !== 'low';
+  // P7-182: the world casts the key light's shadows on every preset (Low draws them into a 512 px map): a floor
+  // lit where Medium shades it changed a whole view's colour.
+  const shadowsOn = true;
 
   const add = (m: THREE.Object3D, cast = true, receive = true): void => {
     m.traverse((o) => {

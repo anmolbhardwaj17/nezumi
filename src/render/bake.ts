@@ -58,9 +58,12 @@ export function readBakeOff(search: string): boolean {
   return new URLSearchParams(search).get('bake') === '0';
 }
 
-/** The bake is built on Medium and High, never on Low (TECH.md "Lighting standard (P2B)"). */
+/**
+ * The bake is built on every preset (P7-182: its bounce and AO are part of a region's exposure and colour, so Low without it
+ * read up to 0.13 darker in the sento). The patch costs Low little at its pixel ratio of 1. `quality` stays for callers.
+ */
 export function bakeOnFor(quality: QualityPreset): boolean {
-  return quality.level !== 'low';
+  return quality.post;
 }
 
 export interface BakeUniforms {
@@ -567,7 +570,7 @@ export function createBakeHook(quality: () => QualityPreset, search: string): Re
       statuses.set(root, s);
     };
     if (urlOff) return record({ region: job.id, time, state: 'off', reason: '?bake=0', ...(wantHash ? { hash: layoutHash(root).hash } : {}) });
-    if (!bakeOnFor(quality())) return record({ region: job.id, time, state: 'low', reason: 'no bake on Low' });
+    if (!bakeOnFor(quality())) return record({ region: job.id, time, state: 'low', reason: 'no bake without a post stack' });
     const url = bakeUrl(job.id, time);
     if (!url) return record({ region: job.id, time, state: 'none', reason: `no bake for ${job.id} at ${time} (AO only)` });
     const tl = performance.now();

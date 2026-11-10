@@ -9,7 +9,7 @@ import type { Weather } from './look';
  *
  * Pure schedule (`lensDropsAt`): every slot runs cycles of its own length from a hash of the slot and the cycle (never
  * Math.random), so a held sim time always shows the same drops. Drawn by one effect in the main post pass (Medium and
- * High; Low has no post stack and gets none), no draw call, no target. The Camera raindrops setting (Accessibility),
+ * High; Low's lean post stack gets none), no draw call, no target. The Camera raindrops setting (Accessibility),
  * the reduced motion preference and Low turn it off (`cameraRaindropsOn`).
  */
 

@@ -121,7 +121,7 @@ export class RenderSystem {
   private gradeFadeNext: number | null = null;
   private gradeSim: number | null = null;
 
-  /** P2B-010 build hook: builds and uploads the LUT `region` will use (null on Low or with `?grade=off`: no LUT). */
+  /** P2B-010 build hook: builds and uploads the LUT `region` will use (every preset since P7-182; null with `?grade=off`). */
   gradePrepare(region: string, variant: RegionVariant): string | null {
     if (!this.quality.post || this.gradeOff) return null;
     return this.grade.prepare(region, variant, this.renderer);
@@ -171,7 +171,7 @@ export class RenderSystem {
     return { mode: ao ? ao.mode : aoModeFor(this.quality, this.aoOverride), built: ao !== null, enabled: ao?.enabled ?? false, pinned: this.aoPin, targetMB: ao ? Math.round(ao.pass.targetBytes() / 1e4) / 100 : 0 };
   }
 
-  /** Debug only (P2B-004 lighting spike): the post stack, null on Low. */
+  /** Debug only (P2B-004 lighting spike): the post stack (Low's is the lean one since P7-182). */
   debugPostStack(): PostStack | null {
     return this.post;
   }
@@ -626,7 +626,7 @@ export class RenderSystem {
     this.renderer.setSize(this.size.x, this.size.y);
     this.post?.dispose();
     this.post = null;
-    this.grade.setActive(false); // Low: no LUT; ensurePost turns it back on with a stack that has one
+    this.grade.setActive(false); // ensurePost turns it back on with the new stack's LUT (every preset has one, P7-182)
     this.ensurePost(); // builds with the scene and camera already set
     // Rig and rain buffers are sized per preset; the active region is rebuilt by its owner (see RegionRuntime).
     this.applyVariant(this.variant);
@@ -712,8 +712,8 @@ export class RenderSystem {
     await frame();
     // The post pipeline's own input buffer when there is one: the driver keys its pipeline states on the target's
     // formats, and a look alike target left every program's first real draw to the swap frame (about 25 ms). The next
-    // frame's render pass clears and redraws it, so drawing into it between frames is harmless. Low has no post stack and
-    // draws to the screen: its target is a screen alike (P2B-110, `programTarget`).
+    // frame's render pass clears and redraws it, so drawing into it between frames is harmless. A preset without a post stack
+    // (none since P7-182) would draw to the screen: its target is a screen alike (P2B-110, `programTarget`).
     const target = this.programTarget();
     const programs = new Set<{ isReady(): boolean }>();
     const textures = new Set<THREE.Texture>();
@@ -1108,7 +1108,7 @@ export class RenderSystem {
    * Where programs are compiled and drawn ahead (`precompile`, `holdPrograms`, the dither warm ups): the target the live
    * frames draw into, so the programs (three keys them on tone mapping and output colour space) and the driver's pipeline
    * states (keyed on the target's formats) are the ones the next frame uses. With a post stack that is its input buffer
-   * (no tone mapping, linear output, half float). P2B-110: Low has no post stack and draws straight to the screen (ACES
+   * (no tone mapping, linear output, half float). P2B-110: a preset without a post stack (Low until P7-182) draws straight to the screen (ACES
    * tone mapping, sRGB output, an 8 bit canvas), so it gets `screenAlikeTarget`; the half float target compiled every
    * program in the post variant, and the first Low frame after a hand over compiled the region's real ones (170 to 200 ms).
    */

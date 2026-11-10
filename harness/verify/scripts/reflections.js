@@ -44,11 +44,10 @@ try {
     await S.waitSim(0.8);
     const r = D.region('reflections', {});
     note(`${v.id}: mode ${r.mode}, wet ${r.strength}, ssr ${r.ssr ? (r.ssr.active ? `on (${r.ssr.targetMB} MB)` : 'off') : 'none'}, cards ${r.cards ? `${r.cards.cards} (${r.cards.visible} lit, ${r.cards.drawCalls} call)` : 'none'}`);
-    if (q === 'low') {
-      if (r.mode !== 'none' || r.ssr || r.cards) return fail(`${v.id}: Low built reflections: ${JSON.stringify(r)}`);
-    } else if (q === 'medium') {
-      if (r.ssr) return fail(`${v.id}: Medium built the SSR`);
-      if (!r.cards) return fail(`${v.id}: Medium has no reflection cards`);
+    // P7-182: Low draws Medium's cards (a wet street's mirrored signs are part of its colour), never the SSR.
+    if (q === 'low' || q === 'medium') {
+      if (r.ssr) return fail(`${v.id}: ${q} built the SSR`);
+      if (!r.cards) return fail(`${v.id}: ${q} has no reflection cards`);
       if (r.cards.drawCalls > 6) return fail(`${v.id}: cards take ${r.cards.drawCalls} draw calls (cap 6)`);
       const shouldDraw = v.wet || v.puddles;
       if (shouldDraw && r.cards.drawCalls !== 1) return fail(`${v.id}: wet, but the cards are not drawn`);

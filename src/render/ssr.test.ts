@@ -84,11 +84,11 @@ describe('SSR budget', () => {
     expect(ssrTargetBytes(2560, 1440, false) / 1e6).toBeLessThan(16);
   });
 
-  it('only High traces (the cards draw under it); Medium draws cards only; Low has neither', () => {
+  it('only High traces (the cards draw under it); Medium and Low draw cards only (P7-182)', () => {
     expect(QUALITY_PRESETS.high.reflections).toBe('ssr');
     expect(QUALITY_PRESETS.high.ao).not.toBe('off'); // the trace reads the AO's half depth
     expect(QUALITY_PRESETS.medium.reflections).toBe('cards');
-    expect(QUALITY_PRESETS.low.reflections).toBe('none');
+    expect(QUALITY_PRESETS.low.reflections).toBe('cards');
   });
 });
 

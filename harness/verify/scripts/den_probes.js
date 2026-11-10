@@ -1,8 +1,8 @@
 // P2B-007: the character light probes in the den at night. Checks: the den's probe grid is applied (fresh hash), Haru and
 // the other characters sample it every frame (CPU microseconds logged), the follow fill follows it, and the light gem never
 // reads it: `state().player.light` at the 8 den positions of den_bake_light, each on one held sim step, is identical with
-// the probes on and pinned off (`region('probes', {on})`). On Low (`quality: low` in the scenario) the probes stay off and
-// the fill is the preset's. Page-side script, debug API only. Timing: sim holds (P2-093).
+// the probes on and pinned off (`region('probes', {on})`). On Low (`quality: low` in the scenario) the same holds since
+// P7-182 (the probes light the characters on every preset). Page-side script, debug API only. Timing: sim holds (P2-093).
 const D = window.__nezumi.debug;
 const S = window.__sim;
 const log = [];
@@ -26,11 +26,9 @@ try {
   await S.waitSim(0.5);
   const run = D.region('probes');
   log.push(`after 0.5 s: ${run.cpu.actors} actors sampled of ${run.cpu.registered} registered, ${run.cpu.usMean} us a frame mean, ${run.cpu.usMax} us worst over ${run.cpu.frames} frames; fill ${JSON.stringify(run.fill)}`);
-  if (low) {
-    if (run.cpu.actors !== 0) return fail(`Low: ${run.cpu.actors} actors sampled (the probes must stay off on Low)`);
-    if (!run.fill || run.fill.fillColor !== '#ffd9b0') return fail(`Low: the follow fill is ${run.fill && run.fill.fillColor}, not the night preset #ffd9b0`);
-  } else {
-    if (run.cpu.actors < 1) return fail('no actor sampled the probes');
+  // P7-182: the probes light the characters on every preset, Low too (the rat's colour must not change with the preset).
+  {
+    if (run.cpu.actors < 1) return fail(`no actor sampled the probes${low ? ' on Low' : ''}`);
     if (!run.player) return fail('the player rat has no probe sample');
     if (run.cpu.usMean > 300) return fail(`probes cost ${run.cpu.usMean} us a frame (cap 300)`);
   }

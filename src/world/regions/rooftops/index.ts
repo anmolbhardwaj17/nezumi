@@ -228,7 +228,9 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   const matsOwn: THREE.Material[] = [];
   const statics: THREE.Mesh[] = [];
   const LK = ROOFTOPS_LOOK;
-  const shadowsOn = ctx.quality.level !== 'low';
+  // P7-182: the world casts the key light's shadows on every preset (Low draws them into a 512 px map): a floor
+  // lit where Medium shades it changed a whole view's colour.
+  const shadowsOn = true;
 
   // ---- Materials (textures shared with the registry: tar, soot concrete, kawara, the tank, laundry, corrugated sheet).
   // Wet only in the rain (night fog's damp would mirror the city's neon environment in blotches across the tar).

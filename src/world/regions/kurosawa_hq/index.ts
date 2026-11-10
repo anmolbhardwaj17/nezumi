@@ -193,7 +193,9 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   const statics: THREE.Mesh[] = [];
   const navSources: THREE.Mesh[] = [];
   const disposers: Array<() => void> = [];
-  const shadowsOn = ctx.quality.level !== 'low';
+  // P7-182: the world casts the key light's shadows on every preset (Low draws them into a 512 px map): a floor
+  // lit where Medium shades it changed a whole view's colour.
+  const shadowsOn = true;
   const stormy = variant.weather === 'storm';
   const rainy = stormy || variant.weather === 'rain';
 

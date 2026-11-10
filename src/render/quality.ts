@@ -20,8 +20,16 @@ export interface QualityPreset {
   maxPixels: number;
   /** Key-light shadow map edge in px. */
   shadowMapSize: number;
-  /** Post stack (bloom, grade, vignette, SMAA). Low = tone mapping only, straight to screen. */
+  /**
+   * Post stack (tone map, colour grade, vignette; bloom, SMAA and the screen space effects on top). Every preset has one
+   * since P7-182: the grade is the look, so Low shows the same hue, saturation, contrast and exposure as High.
+   */
   post: boolean;
+  /**
+   * P7-182 lean stack (Low): one effect pass of tone map, grade LUT, flashback sepia, vignette and grain, nothing else (no
+   * bloom, no AO and so no SSR, shafts or glare, no lens drops). Detail only goes; the grade never changes.
+   */
+  postLean: boolean;
   smaa: boolean;
   /** Planar reflection on hero puddles (high only; cheap env-map reflection otherwise). */
   planarPuddles: boolean;
@@ -30,7 +38,7 @@ export interface QualityPreset {
   rainSplashes: number;
   /**
    * P2B-025 particle caps per region, siblings of the rain's: drip instances (falling drops, splash rings, trickles), steam
-   * puffs (one soft sprite pool a region) and drops on the camera lens (heavy rain and storm; Low has no post stack: 0).
+   * puffs (one soft sprite pool a region) and drops on the camera lens (heavy rain and storm; Low's lean post stack has none: 0).
    * Low stays at most 30 percent of High (quality.test.ts).
    */
   dripDrops: number;
@@ -51,13 +59,14 @@ export interface QualityPreset {
   /**
    * Wet surface reflections (P2B-009): `ssr` half resolution screen space reflections on wet materials (needs the AO's half
    * depth; the planar hero puddles stay), `cards` the reflection cards under emissive signs, lamps and vending machines,
-   * `none` nothing beyond the environment map.
+   * `none` nothing beyond the environment map. Low draws the cards too (P7-182: a wet floor's mirrored signs are part of
+   * the street's colour, one draw call).
    */
   reflections: ReflectionMode;
   /**
    * P2B-032 glare on bright lamps and the low sun (`src/render/glare.ts`, needs the AO's scene depth): `full` core, halo,
    * streak and faint lens ghosts, up to 3 sources (High); `soft` a fainter core and halo, no streak or ghosts, 2 sources
-   * (Medium); `off` none (Low: no post stack).
+   * (Medium); `off` none (Low: its lean stack has no scene depth).
    */
   glare: GlareMode;
 }
@@ -67,9 +76,9 @@ export type GlareMode = 'off' | 'soft' | 'full';
 export type ReflectionMode = 'none' | 'cards' | 'ssr';
 
 export const QUALITY_PRESETS: Record<QualityLevel, QualityPreset> = {
-  low: { level: 'low', pixelRatioCap: 1, maxPixels: Infinity, shadowMapSize: 512, post: false, smaa: false, planarPuddles: false, rainStreaks: 700, rainSplashes: 160, dripDrops: 12, steamPuffs: 24, lensDrops: 0, creatureShare: 0.2, ao: 'off', aoIntensity: 0, reflections: 'none', glare: 'off' },
-  medium: { level: 'medium', pixelRatioCap: 1.5, maxPixels: 3.2e6, shadowMapSize: 1024, post: true, smaa: true, planarPuddles: false, rainStreaks: 2200, rainSplashes: 420, dripDrops: 32, steamPuffs: 64, lensDrops: 6, creatureShare: 0.6, ao: 'half', aoIntensity: 1.3, reflections: 'cards', glare: 'soft' },
-  high: { level: 'high', pixelRatioCap: 2, maxPixels: 6.2e6, shadowMapSize: 2048, post: true, smaa: true, planarPuddles: true, rainStreaks: 4200, rainSplashes: 800, dripDrops: 48, steamPuffs: 96, lensDrops: 8, creatureShare: 1, ao: 'half', aoIntensity: 1.3, reflections: 'ssr', glare: 'full' },
+  low: { level: 'low', pixelRatioCap: 1, maxPixels: Infinity, shadowMapSize: 512, post: true, postLean: true, smaa: false, planarPuddles: false, rainStreaks: 700, rainSplashes: 160, dripDrops: 12, steamPuffs: 24, lensDrops: 0, creatureShare: 0.2, ao: 'off', aoIntensity: 0, reflections: 'cards', glare: 'off' },
+  medium: { level: 'medium', pixelRatioCap: 1.5, maxPixels: 3.2e6, shadowMapSize: 1024, post: true, postLean: false, smaa: true, planarPuddles: false, rainStreaks: 2200, rainSplashes: 420, dripDrops: 32, steamPuffs: 64, lensDrops: 6, creatureShare: 0.6, ao: 'half', aoIntensity: 1.3, reflections: 'cards', glare: 'soft' },
+  high: { level: 'high', pixelRatioCap: 2, maxPixels: 6.2e6, shadowMapSize: 2048, post: true, postLean: false, smaa: true, planarPuddles: true, rainStreaks: 4200, rainSplashes: 800, dripDrops: 48, steamPuffs: 96, lensDrops: 8, creatureShare: 1, ao: 'half', aoIntensity: 1.3, reflections: 'ssr', glare: 'full' },
 };
 
 /** P2B-025: every particle cap of a preset by name (the rain's, the drips', the steam's, the lens drops'). */
@@ -86,9 +95,9 @@ export function readAoOverride(search: string): AoMode | null {
   return isAoMode(v) ? v : null;
 }
 
-/** The AO a preset builds: the override if one is given, never without the post stack. */
+/** The AO a preset builds: the override if one is given, never without a full post stack (Low's lean one has none). */
 export function aoModeFor(preset: QualityPreset, override: AoMode | null = null): AoMode {
-  if (!preset.post) return 'off';
+  if (!preset.post || preset.postLean) return 'off';
   return override ?? preset.ao;
 }
 

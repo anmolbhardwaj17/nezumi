@@ -230,7 +230,9 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   const practicals: Practical[] = [];
   const geosOwn: THREE.BufferGeometry[] = [];
   const statics: THREE.Mesh[] = [];
-  const shadowsOn = ctx.quality.level !== 'low';
+  // P7-182: the world casts the key light's shadows on every preset (Low draws them into a 512 px map): a floor
+  // lit where Medium shades it changed a whole view's colour.
+  const shadowsOn = true;
 
   // ---- Materials.
   const gravelMat = kit.surface({ texture: 'tex_gravel_shrine', tint: 0xc8c6c0, wet: rainy });

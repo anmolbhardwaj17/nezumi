@@ -179,7 +179,7 @@ export function shiroLabSolids(): Array<{ min: Vec3Tuple; max: Vec3Tuple }> {
   ];
 }
 
-async function build(ctx: BuildContext, variant: { time: string; weather: string }): Promise<BuiltRegion> {
+async function build(_ctx: BuildContext, variant: { time: string; weather: string }): Promise<BuiltRegion> {
   const L = SHIRO_LAB;
   const day = variant.time === 'day';
   const root = new THREE.Group();
@@ -190,7 +190,9 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   const practicals: Practical[] = [];
   const [hx, hz] = L.half;
   const W = L.wallHeight;
-  const shadowsOn = ctx.quality.level !== 'low';
+  // P7-182: the world casts the key light's shadows on every preset (Low draws them into a 512 px map): a floor
+  // lit where Medium shades it changed a whole view's colour.
+  const shadowsOn = true;
 
   const box = (min: [number, number, number], max: [number, number, number], mat: THREE.Material, tag: string, surface: ColliderDesc['surface'], o: { cast?: boolean; hidden?: boolean; collider?: boolean } = {}): THREE.Mesh | null => {
     if (o.collider !== false) colliders.push(boxFromBounds(min, max, { tag, surface }));

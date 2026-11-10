@@ -148,8 +148,8 @@ export const KUJO_LOOK = {
   bake: { night: { bounceGain: 15, bouncePow: 1.4, aoPow: 1.9 } } as Partial<Record<string, BakeLookTweak>>,
   /** The tube lamps: a cold blue white, hung 0.5 m under the roof, lighting down through a wide soft cone. */
   tube: { color: 0xdbe8f6, cd: 18, dist: 7.0, decay: 1.3, y: CEIL - 0.5, angle: 1.5, penumbra: 0.85 },
-  /** Render only fills under the skylights: the night sky's faint spill, and the lights the lightning drives (Low has no bake). */
-  fill: { color: 0xbccbd8, cd: 0.7, cdLow: 2.2, dist: 7.0 },
+  /** Render only fills under the skylights: the night sky's faint spill, and the lights the lightning drives (every preset bakes since P7-182). */
+  fill: { color: 0xbccbd8, cd: 0.7, dist: 7.0 },
   /** The monitor bank's cold glow (a practical: the gem reads it). */
   monitors: { color: 0x7ee0d0, cd: 2.0, dist: 3.0, decay: 1.6, emissive: 1.1 },
   /** The skylights' pane (night sky through wired glass) and the lightning's gains (the P5-030 method, render only). */
@@ -206,8 +206,6 @@ const FILLS: ReadonlyArray<readonly [number, number, number]> = [
   [19.5, 2.6, 4.5],
   [22.4, 2.6, 8.4],
 ];
-/** P6-020: the dock's fill stands on Low only (no bake there): one more point light is what lifted the bake's patch to 0.197 ms on High. */
-const FILL_LOW: readonly (readonly [number, number, number])[] = [[17.2, 2.6, 19.4]];
 
 type Lvl = 'f' | 'h' | 'n' | 'o';
 const HIGH_Y = 2.6;
@@ -230,7 +228,9 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   const smalls: Array<{ id: string; pos: Vec3Tuple }> = [];
   /** Groups of plain static meshes (the chambers, the tube fixtures, small props) merged with the statics at the end. */
   const loose: THREE.Object3D[] = [];
-  const shadowsOn = ctx.quality.level !== 'low';
+  // P7-182: the world casts the key light's shadows on every preset (Low draws them into a 512 px map): a floor
+  // lit where Medium shades it changed a whole view's colour.
+  const shadowsOn = true;
   const H = CEIL;
   const T = WALL;
 
@@ -954,8 +954,9 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     }
   }
   const fills: THREE.PointLight[] = [];
-  for (const [x, y, z] of ctx.quality.level === 'low' ? [...FILLS, ...FILL_LOW] : FILLS) {
-    const f = new THREE.PointLight(KUJO_LOOK.fill.color, ctx.quality.level === 'low' ? KUJO_LOOK.fill.cdLow : KUJO_LOOK.fill.cd, KUJO_LOOK.fill.dist, 1.0);
+  // P6-020 kept a brighter set with a dock fill for Low (no bake there); P7-182 bakes Low too, so every preset has these.
+  for (const [x, y, z] of FILLS) {
+    const f = new THREE.PointLight(KUJO_LOOK.fill.color, KUJO_LOOK.fill.cd, KUJO_LOOK.fill.dist, 1.0);
     f.position.set(x, y, z);
     f.name = 'kujo_fill';
     f.userData['noLight'] = true;

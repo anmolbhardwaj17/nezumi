@@ -15,7 +15,7 @@ import { skipInReflections } from './puddle';
  * span -1..1 across it (a cone's radius grows from `k0` to 1). One matrix per volume maps world to local, so a slanted
  * shaft or an elliptical fan costs the same as a straight one.
  *
- * Drawing (Medium and High; Low has no post stack and gets none): one effect in the main post pass (no draw call, no
+ * Drawing (every preset since P7-182; Low draws the shafts without motes): one effect in the main post pass (no draw call, no
  * target), after the AO and SSR composites and before the bloom reads anything. Per pixel it rebuilds the view ray from the
  * scene depth, cuts the ray analytically through each volume on screen (`count` at most `VOLUME_MAX_ACTIVE`, each with a
  * screen rectangle to skip pixels it cannot touch), clips the chord at the scene depth (a shaft stops at the floor or a
@@ -954,7 +954,7 @@ const _moteDepth: MoteDepth = { texture: null, near: 0.01, far: 100 };
 
 /**
  * Per frame (RenderSystem): levels, the volumes on screen into the effect (nearest first, at most `VOLUME_MAX_ACTIVE`) and
- * the motes of every set in the scene. `effect` null (Low, `?ao=off`): nothing is drawn.
+ * the motes of every set in the scene. `effect` null (`?ao=off` on Medium and High): nothing is drawn.
  */
 export function updateVolumes(scene: THREE.Scene, camera: THREE.PerspectiveCamera, effect: VolumeEffect | null, f: VolumeFrame): void {
   const on = effect !== null && f.pin !== false;
@@ -1099,7 +1099,7 @@ export function volumeStatus(scene: THREE.Scene): VolumeStatus[] {
 /**
  * The build hook (P2B-024): a region's volume set under its root (the motes compiled and uploaded with the region,
  * disposed with it). Built on every preset (a few KB) so a quality switch shows or hides it at once; the motes draw only
- * where the post stack has the volume effect (Medium and High).
+ * where the preset has motes (Medium and High; Low's lean stack draws the shafts only).
  */
 export function createVolumeHook(quality: () => QualityPreset): RegionBuildHook {
   return (job) => {

@@ -114,8 +114,9 @@ try {
   const want = { low: 0, medium: 120, high: 300 }[q];
   for (const r of results) {
     if (r.info.motes.drawn > want) return fail(`${r.name}: ${r.info.motes.drawn} motes drawn on ${q} (cap ${want})`);
-    if (q !== 'low' && r.info.active === 0) return fail(`${r.name}: no volume drawn`);
-    if (q === 'low' && (r.info.active > 0 || r.info.motes.drawn > 0)) return fail(`${r.name}: Low drew volumes`);
+    // P7-182: Low draws the shafts too (the same light as Medium), only no motes.
+    if (r.info.active === 0) return fail(`${r.name}: no volume drawn`);
+    if (q === 'low' && r.info.motes.drawn > 0) return fail(`${r.name}: Low drew motes`);
     if (r.info.drawCalls > 6) return fail(`${r.name}: ${r.info.drawCalls} added draw calls`);
     if (JSON.stringify(r.gemOn) !== JSON.stringify(r.gemOff)) return fail(`${r.name}: the light gem moved with the volumes (${JSON.stringify(r.gemOn)} vs ${JSON.stringify(r.gemOff)})`);
   }

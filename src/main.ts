@@ -172,9 +172,9 @@ async function boot(): Promise<void> {
     loading.fadeApi,
     save,
   );
-  // P2B-006: baked AO and bounce on each region's static meshes (off on Low and with ?bake=0).
+  // P2B-006: baked AO and bounce on each region's static meshes (every preset since P7-182; off with ?bake=0).
   regions.addBuildHook(createBakeHook(() => render.quality, location.search));
-  // P2B-007: the region's light probe grid for its characters (flat ambient on Low, with ?probes=0 or without a file).
+  // P2B-007: the region's light probe grid for its characters (flat ambient with ?probes=0 or without a file).
   regions.addBuildHook(createProbeHook(location.search));
   // P2B-009: Medium's reflection cards (emissive signs, lamps and vending displays mirrored in wet floors and puddles).
   regions.addBuildHook(createReflectionCardHook(() => render.quality));
@@ -186,7 +186,7 @@ async function boot(): Promise<void> {
   regions.addBuildHook(createAtmosphereHook(() => render.quality));
   // P2B-028: the region's small creatures (moths at the lamps, cockroaches on the floor; at most two draws).
   regions.addBuildHook(createCreatureHook());
-  // P2B-010: the region's colour grade LUT, built and uploaded ahead (none on Low or with ?grade=off).
+  // P2B-010: the region's colour grade LUT, built and uploaded ahead (every preset since P7-182; none with ?grade=off).
   regions.addBuildHook(createGradeHook(render));
   // P3-031: rat looks a mission spawns at run time (M16's pups in the dusk alley): their body shapes are made here, one a slice.
   regions.addBuildHook(async ({ built, slice, background }) => {

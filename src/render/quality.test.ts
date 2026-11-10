@@ -15,9 +15,9 @@ describe('P2B-025 particle caps per preset', () => {
     for (const k of PARTICLE_CAPS) expect(QUALITY_PRESETS.low[k]).toBeLessThanOrEqual(0.3 * QUALITY_PRESETS.high[k]);
   });
 
-  it('Low draws no lens drops (no post stack); Medium and High do, within the effect', () => {
+  it('Low draws no lens drops (its lean post stack has none); Medium and High do, within the effect', () => {
     expect(QUALITY_PRESETS.low.lensDrops).toBe(0);
-    expect(QUALITY_PRESETS.low.post).toBe(false);
+    expect(QUALITY_PRESETS.low.post && QUALITY_PRESETS.low.postLean).toBe(true);
     expect(QUALITY_PRESETS.medium.lensDrops).toBeGreaterThan(0);
     expect(QUALITY_PRESETS.high.lensDrops).toBeLessThanOrEqual(8);
   });

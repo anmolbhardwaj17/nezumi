@@ -1,7 +1,7 @@
 /**
  * P2B-010 colour grade at runtime: the post effect that reads two 3D LUTs (from and to of a cross-fade) after the ACES tone
  * map, the LUT textures (built from `grade.ts`, cached per key), the cross-fade clock and the region build hook that builds
- * and uploads a region's LUT in the background (never in a swap frame). Low has no post stack, so no LUT (tone mapping only).
+ * and uploads a region's LUT in the background (never in a swap frame). Every preset has a LUT since P7-182 (Low's lean post stack too).
  */
 import * as THREE from 'three';
 import { BlendFunction, Effect } from 'postprocessing';

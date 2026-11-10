@@ -12659,7 +12659,7 @@
      "timeout": 240000
     }
    ],
-   "_note": "P2B-009: wet surface reflections on Low at rat height: the shotengai vending row in rain, clear by night (dry shows none) and the clear day (the morning after the typhoon: wet by design, P6-081), M04's start, the arcade under the lanterns, the back alley's sodium lamp in heavy rain and the den's drain bulb over a puddle. Checks what is built per preset (Low none, Medium cards in 1 draw call, High SSR only on a wet look) and that the light gem is the same with the reflections pinned off. Shots refl_<view>_low.png."
+   "_note": "P2B-009: wet surface reflections on Low at rat height: the shotengai vending row in rain, clear by night (dry shows none) and the clear day (the morning after the typhoon: wet by design, P6-081), M04's start, the arcade under the lanterns, the back alley's sodium lamp in heavy rain and the den's drain bulb over a puddle. Checks what is built per preset (Low and Medium cards in 1 draw call, Low since P7-182; High SSR only on a wet look) and that the light gem is the same with the reflections pinned off. Shots refl_<view>_low.png."
   },
   {
    "name": "reflections_medium",
@@ -12674,7 +12674,7 @@
      "timeout": 240000
     }
    ],
-   "_note": "P2B-009: wet surface reflections on Medium at rat height: the shotengai vending row in rain, clear by night (dry shows none) and the clear day (the morning after the typhoon: wet by design, P6-081), M04's start, the arcade under the lanterns, the back alley's sodium lamp in heavy rain and the den's drain bulb over a puddle. Checks what is built per preset (Low none, Medium cards in 1 draw call, High SSR only on a wet look) and that the light gem is the same with the reflections pinned off. Shots refl_<view>_medium.png."
+   "_note": "P2B-009: wet surface reflections on Medium at rat height: the shotengai vending row in rain, clear by night (dry shows none) and the clear day (the morning after the typhoon: wet by design, P6-081), M04's start, the arcade under the lanterns, the back alley's sodium lamp in heavy rain and the den's drain bulb over a puddle. Checks what is built per preset (Low and Medium cards in 1 draw call, Low since P7-182; High SSR only on a wet look) and that the light gem is the same with the reflections pinned off. Shots refl_<view>_medium.png."
   },
   {
    "name": "reflections_high",
@@ -12689,7 +12689,7 @@
      "timeout": 240000
     }
    ],
-   "_note": "P2B-009: wet surface reflections on High at rat height: the shotengai vending row in rain, clear by night (dry shows none) and the clear day (the morning after the typhoon: wet by design, P6-081), M04's start, the arcade under the lanterns, the back alley's sodium lamp in heavy rain and the den's drain bulb over a puddle. Checks what is built per preset (Low none, Medium cards in 1 draw call, High SSR only on a wet look) and that the light gem is the same with the reflections pinned off. Shots refl_<view>_high.png."
+   "_note": "P2B-009: wet surface reflections on High at rat height: the shotengai vending row in rain, clear by night (dry shows none) and the clear day (the morning after the typhoon: wet by design, P6-081), M04's start, the arcade under the lanterns, the back alley's sodium lamp in heavy rain and the den's drain bulb over a puddle. Checks what is built per preset (Low and Medium cards in 1 draw call, Low since P7-182; High SSR only on a wet look) and that the light gem is the same with the reflections pinned off. Shots refl_<view>_high.png."
   },
   {
    "name": "grade_blend",
@@ -12719,7 +12719,7 @@
      "timeout": 120000
     }
    ],
-   "_note": "P2B-010: Low builds no grade LUT (tone mapping only); the probe still names the key."
+   "_note": "P2B-010, P7-182: Low builds the same grade LUT as Medium and High (its lean post stack), with the key grades.json resolves."
   },
   {
    "name": "grade_all",
@@ -12737,6 +12737,23 @@
       "poses": "harness/look_proof/poses.json",
       "grades": "src/data/grades.json"
      },
+     "timeout": 420000
+    }
+   ]
+  },
+  {
+   "name": "preset_grade",
+   "lockstep": true,
+   "quality": "medium",
+   "dpr": 2,
+   "_note": "P7-182: the same colour grade on Low, Medium and High (High adds detail, never a colour shift). Five views (den night, shotengai day and night rain, rooftops dusk, the ramen kitchen) on each preset, switched through the settings, one held step each with the region visuals' clock held: the 320 px frame's mean R, G, B, luma and chroma must stay within harness/verify/preset_grade.json limits between any two presets. Shots pg_<view>_<preset>; sheet: node harness/bin/presetgrade.mjs.",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/preset_grade.js",
+     "data": "harness/verify/preset_grade.json",
      "timeout": 420000
     }
    ]
@@ -12787,7 +12804,7 @@
      "timeout": 180000
     }
    ],
-   "_note": "P2B-024 on Low: no volume effect and no motes (region('volumes') active 0, motes drawn 0)."
+   "_note": "P2B-024 on Low, P7-182: the shafts draw as on Medium (the same light), no motes (region('volumes') motes drawn 0)."
   },
   {
    "name": "glare",

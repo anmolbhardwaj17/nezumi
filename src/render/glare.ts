@@ -13,7 +13,7 @@ import { frameRise } from './volumes';
  * it rides on: the bike's headlight) or the sun (`sun`, a direction). Each has a colour, a strength and, for a lamp, the
  * axis it shines along (a pendant: down; a headlight: ahead), so a lamp seen from outside its beam glares less.
  *
- * Drawing (Medium and High; Low has no post stack and gets none). Two steps a frame, both only while a source is on screen:
+ * Drawing (Medium and High; Low's lean post stack has no scene depth for it and gets none). Two steps a frame, both only while a source is on screen:
  * 1. Occlusion (`GlareVisPass`, run from the effect's `update`): one fragment per source in a tiny target (GLARE_MAX x 1).
  *    It reads 16 taps of the scene depth (the AO's depth texture, as the light shafts do) in a disc round the source's
  *    screen point and counts the taps where nothing stands closer than the source minus `clear` (the sun: the sky, cleared

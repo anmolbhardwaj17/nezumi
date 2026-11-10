@@ -4156,7 +4156,8 @@ export class RegionRuntime {
     const dt = this.lastProbeSim < 0 ? 0 : Math.min(0.1, Math.max(0, simTime - this.lastProbeSim));
     this.lastProbeSim = simTime;
     const grid = this.built ? (probeStatus(this.built.root)?.grid ?? null) : null;
-    const fill = this.probes.update(world.scene, grid, dt, this.player?.model.object ?? null, this.render.quality.level !== 'low', this.render.fillPresetColor, this.render.rimPresetColor);
+    // P7-182: the probes light the characters on every preset (Low too), so the rat's colour does not change with it.
+    const fill = this.probes.update(world.scene, grid, dt, this.player?.model.object ?? null, true, this.render.fillPresetColor, this.render.rimPresetColor);
     this.render.setFillProbe(fill);
   }
 

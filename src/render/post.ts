@@ -94,12 +94,14 @@ export interface PostLook {
 /**
  * Post stack: HDR scene, then one pass of selective bloom (luminance threshold so only emissives and hot highlights
  * bloom), ACES tone mapping, the colour grade LUT (P2B-010, `gradePass.ts`), flashback grade, vignette, grain; then SMAA.
- * Only built for presets with `post`.
+ * Every preset builds one (P7-182); Low's is lean (`QualityPreset.postLean`): the tone map, grade, sepia, vignette and grain
+ * pass only, straight to the screen.
  */
 export class PostStack {
   readonly composer: EffectComposer;
   private readonly renderPass: RenderPass;
-  private readonly bloom: BloomEffect;
+  /** Null on Low's lean stack (P7-182, `QualityPreset.postLean`). */
+  private readonly bloom: BloomEffect | null;
   private readonly vignette: VignetteEffect;
   private readonly grade: SepiaGradeEffect;
   /** P2B-010 colour grade (3D LUT after the tone map), null with `?grade=off` (the stack before P2B-010). */
@@ -129,13 +131,13 @@ export class PostStack {
     // output buffer, which therefore needs no depth renderbuffer (8 MB at 1080p).
     this.composer.outputBuffer.depthBuffer = false;
     this.renderPass = new RenderPass(scene, camera);
-    this.bloom = new LeanBloomEffect({ mipmapBlur: true, intensity: 0.8, luminanceThreshold: 1.0, luminanceSmoothing: BLOOM_SMOOTHING, radius: BLOOM_RADIUS, levels: BLOOM_LEVELS });
+    this.bloom = quality.postLean ? null : new LeanBloomEffect({ mipmapBlur: true, intensity: 0.8, luminanceThreshold: 1.0, luminanceSmoothing: BLOOM_SMOOTHING, radius: BLOOM_RADIUS, levels: BLOOM_LEVELS });
     this.vignette = new VignetteEffect({ offset: 0.32, darkness: 0.5 });
     this.grade = new SepiaGradeEffect();
     this.noise = new NoiseEffect({ blendFunction: BlendFunction.OVERLAY, premultiply: false });
     this.noise.blendMode.opacity.value = 0;
     const tone = new ToneMappingEffect({ mode: ToneMappingMode.ACES_FILMIC });
-    const aoMode = aoModeFor(quality, aoOverride);
+    const aoMode = aoModeFor(quality, aoOverride); // always 'off' on the lean stack
     this.ao = aoMode !== 'off' && (camera as THREE.PerspectiveCamera).isPerspectiveCamera ? new LeanAo(camera as THREE.PerspectiveCamera, aoMode, quality.aoIntensity) : null;
     this.ssr = this.ao && quality.reflections === 'ssr' ? new SsrSystem(camera as THREE.PerspectiveCamera, this.compact, renderer) : null;
     // The AO composite goes first, then the SSR's (it adds light the AO must not darken), so bloom (which reads the scene
@@ -144,12 +146,13 @@ export class PostStack {
     if (this.ao) first.push(this.ao.effect);
     if (this.ssr) first.push(this.ssr.effect);
     // P2B-024: the light shafts add after both (the AO must not darken them, the bloom never sees them: rubric 11). They
-    // read the scene depth the AO reads, so they exist only where it is built. The depth texture is set below.
-    this.volumes = this.ao ? new VolumeEffect(null) : null;
+    // read the scene depth the AO reads, so they exist where it is built, and on Low's lean stack (P7-182: a window's shaft
+    // is part of a room's light; Low draws the shafts without motes). The depth texture is set below.
+    this.volumes = this.ao || quality.postLean ? new VolumeEffect(null) : null;
     if (this.volumes) first.push(this.volumes);
     // P2B-025: the lens drops last of these: they refract the scene as drawn (the render pass's colour), before the bloom
     // and the tone map, so they never bloom; with no drop (`dropCount` 0) a pixel pays one branch.
-    this.lens = quality.lensDrops > 0 ? new LensDropEffect() : null;
+    this.lens = quality.lensDrops > 0 && !quality.postLean ? new LensDropEffect() : null;
     if (this.lens) first.push(this.lens);
     // P2B-032: the glare is a lens effect too: after the drops (on top of what the lens sees), before the bloom reads
     // anything and before the tone map (ACES rolls it off: it never clips to white). Its occlusion reads the scene depth.
@@ -158,8 +161,24 @@ export class PostStack {
     // P2B-010: the grade LUT right after the tone map (it works on display values, the sepia and vignette after it as before).
     this.lut = gradeLuts ? new GradeEffect(gradeLuts.identityTexture) : null;
     const graded: Effect[] = this.lut ? [tone, this.lut] : [tone];
-    this.mainPass = new EffectPass(camera, ...first, this.bloom, ...graded, this.grade, this.vignette, this.noise);
+    // P7-182: Low's lean stack is this one pass without the bloom (and nothing in `first`): the same tone map, grade,
+    // sepia and vignette as Medium and High, so the presets differ in detail only, never in colour.
+    this.mainPass = new EffectPass(camera, ...first, ...(this.bloom ? [this.bloom] : []), ...graded, this.grade, this.vignette, this.noise);
     this.composer.addPass(this.renderPass);
+    if (!this.ao && this.volumes) {
+      // P7-182, Low's lean stack: the shafts read the render pass's own depth, a depth texture in place of the input buffer's
+      // depth renderbuffer (same bytes), as with the AO below. The main pass draws to the screen (no SMAA), so the output
+      // buffer is never drawn: 8 bit like the AO path's.
+      this.composer.outputBuffer.texture.type = THREE.UnsignedByteType;
+      this.composer.outputBuffer.texture.colorSpace = THREE.SRGBColorSpace;
+      this.composer.outputBuffer.dispose();
+      const depth = new THREE.DepthTexture(1, 1, THREE.UnsignedIntType);
+      depth.format = THREE.DepthFormat;
+      depth.name = 'Post.SceneDepth';
+      this.composer.inputBuffer.depthTexture = depth;
+      this.composer.inputBuffer.dispose();
+      this.volumes.set('tDepth', depth);
+    }
     if (this.ao) {
       // P2B-005: the output buffer only ever holds the main pass's tone mapped colour (SMAA reads it and draws to the
       // screen), so with the AO built it is 8 bit sRGB (4 bytes a pixel, hardware encode and decode) instead of RGBA16F.
@@ -208,6 +227,7 @@ export class PostStack {
    * gradients, so RGB with R11G11B10F (4 bytes a pixel, floating point so values above 1 survive) instead of RGBA16F.
    */
   private compactTargets(): void {
+    if (!this.bloom) return;
     const targets: THREE.WebGLRenderTarget[] = [(this.bloom.luminancePass as unknown as { renderTarget: THREE.WebGLRenderTarget }).renderTarget];
     const blur = this.bloom.mipmapBlurPass as unknown as { downsamplingMipmaps: THREE.WebGLRenderTarget[]; upsamplingMipmaps: THREE.WebGLRenderTarget[] };
     targets.push(...blur.downsamplingMipmaps, ...blur.upsamplingMipmaps);
@@ -233,8 +253,10 @@ export class PostStack {
   }
 
   setLook(look: PostLook): void {
-    this.bloom.intensity = look.bloomIntensity;
-    this.bloom.luminanceMaterial.threshold = look.bloomThreshold;
+    if (this.bloom) {
+      this.bloom.intensity = look.bloomIntensity;
+      this.bloom.luminanceMaterial.threshold = look.bloomThreshold;
+    }
     this.vignette.darkness = look.vignette;
     this.grade.amount = look.sepia;
     this.grade.saturation = look.saturation;
@@ -273,7 +295,7 @@ export class PostStack {
       this.mainPass.renderToScreen = !opts.smaa;
       this.smaaPass.renderToScreen = opts.smaa;
     }
-    if (typeof opts.bloom === 'boolean') this.bloom.blendMode.opacity.value = opts.bloom ? 1 : 0;
+    if (this.bloom && typeof opts.bloom === 'boolean') this.bloom.blendMode.opacity.value = opts.bloom ? 1 : 0;
   }
 
   /** P2B-004 lighting spike (debug only, `region('lightSpike')`): extra passes after the render pass, or none. */

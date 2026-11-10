@@ -44,7 +44,7 @@ export const CROW_LAB = {
   circle: [0.6, 0, 0.6] as Vec3Tuple,
 } as const;
 
-async function build(ctx: BuildContext, variant: { time: string; weather: string }): Promise<BuiltRegion> {
+async function build(_ctx: BuildContext, variant: { time: string; weather: string }): Promise<BuiltRegion> {
   const L = CROW_LAB;
   const night = variant.time === 'night';
   const root = new THREE.Group();
@@ -54,7 +54,9 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   const geos: THREE.BufferGeometry[] = [];
   const practicals: Practical[] = [];
   const [hx, hz] = L.half;
-  const shadowsOn = ctx.quality.level !== 'low';
+  // P7-182: the world casts the key light's shadows on every preset (Low draws them into a 512 px map): a floor
+  // lit where Medium shades it changed a whole view's colour.
+  const shadowsOn = true;
 
   const box = (min: [number, number, number], max: [number, number, number], mat: THREE.Material, tag: string, surface: ColliderDesc['surface'], o: { cast?: boolean; collider?: boolean } = {}): THREE.Mesh => {
     if (o.collider !== false) colliders.push(boxFromBounds(min, max, { tag, surface }));

@@ -268,7 +268,9 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   const disposers: Array<() => void> = [];
   const day = variant.time === 'day';
   const rainy = variant.weather === 'rain' || variant.weather === 'storm';
-  const shadowsOn = ctx.quality.level !== 'low';
+  // P7-182: the world casts the key light's shadows on every preset (Low draws them into a 512 px map): a floor
+  // lit where Medium shades it changed a whole view's colour.
+  const shadowsOn = true;
   const { x0: X0, x1: X1, z0: Z0, z1: Z1, H, T, plinth } = WH;
 
   // ---- Materials (the art of B-ch5-typhoon where a surface is its subject).

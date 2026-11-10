@@ -8,8 +8,9 @@ import { rainCounts } from './weather';
 describe('quality presets', () => {
   it('scale up from low to high', () => {
     const { low, medium, high } = QUALITY_PRESETS;
-    expect(low.post).toBe(false);
-    expect(medium.post && medium.smaa).toBe(true);
+    // P7-182: every preset has the post stack (the grade is the look); Low's is lean (no bloom, AO or SMAA).
+    expect(low.post && low.postLean && !low.smaa && low.ao === 'off').toBe(true);
+    expect(medium.post && medium.smaa && !medium.postLean && !high.postLean).toBe(true);
     expect(high.planarPuddles).toBe(true);
     expect(medium.planarPuddles).toBe(false);
     expect(low.rainStreaks).toBeLessThan(medium.rainStreaks);

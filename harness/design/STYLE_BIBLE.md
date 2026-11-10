@@ -72,15 +72,17 @@ Three rules hold for all of it:
 
 ### Per preset features
 
+**Presets add detail, never colour (P7-182, Anmol 2026-11-10).** Low, Medium and High show the same hue, saturation, contrast and exposure: the grade, the bake, the probes, the reflection cards, the light shafts and the key light's world shadows are on every preset. A preset only changes resolution, shadow map size, AO, SSR, bloom, glare, motes, particles and anti aliasing. Scenario `preset_grade` (5 views x 3 presets, mean RGB, luma and chroma within the limits of `harness/verify/preset_grade.json`), sheet `node harness/bin/presetgrade.mjs`.
+
 | Feature | Low | Medium | High |
 |---|---|---|---|
 | Screen space AO (N8AO, radius 0.15 m) | off | half resolution | half resolution |
-| Vertex bake (AO plus one bounce, bake fills) | off | on | on |
-| Light probes for characters (rat, humans) | off (flat ambient) | on | on |
+| Vertex bake (AO plus one bounce, bake fills) | on (P7-182) | on | on |
+| Light probes for characters (rat, humans) | on (P7-182) | on | on |
 | Packed roughness and wet patches | on | on | on |
-| Wet reflections | none | reflection cards | half resolution SSR, cards under it at 0.6, planar hero puddles |
-| Colour grade (3D LUT) | none (tone mapping only) | on | on |
-| Light shafts and dust motes | none | on, 48 motes | on, 120 motes |
+| Wet reflections | reflection cards (P7-182) | reflection cards | half resolution SSR, cards under it at 0.6, planar hero puddles |
+| Colour grade (3D LUT), vignette, flashback sepia | on (P7-182: a lean pass with the tone map, no bloom or SMAA) | on | on |
+| Light shafts and dust motes | shafts, no motes (P7-182) | on, 48 motes | on, 120 motes |
 | Drips and steam | 12 drip instances, 24 puffs | 32, 64 | 48, 96 |
 | Camera raindrops (heavy rain, outdoors) | none | 6 | 8 |
 | Glare on bright lamps and the low sun | none | soft: core and halo at 0.7, at most 2 sources | full: core, halo, streak, 3 lens ghosts, at most 3 sources |

@@ -12,7 +12,7 @@ import { bakeSlot } from './bakeData';
  * tints the follow fill (`fillFromProbe`), because at night the fill lights the rat far more than any ambient.
  *
  * One sample per actor per frame on the CPU, no draw calls, no textures, no new programs (the term is in the actors' own
- * programs, weighted by `probeAmt`: 0 is exactly the old flat ambient). Off on Low, with `?probes=0`, and for a region or
+ * programs, weighted by `probeAmt`: 0 is exactly the old flat ambient). On every preset (P7-182); off with `?probes=0` and for a region or
  * time without a fresh probe file. Stealth never reads any of this: the light gem samples light sources (`systems/light.ts`),
  * and the follow fill is not one of them.
  */
@@ -385,7 +385,7 @@ export class ProbeSystem {
 
   /**
    * One frame: `grid` is the current region's (null: none), `dt` the sim seconds since the last update, `player` the
-   * player rat's model object (its sample drives the fill and the rim's hue), `on` false on Low, `preset` and `rimPreset` the
+   * player rat's model object (its sample drives the fill and the rim's hue), `on` the caller's switch (true on every preset since P7-182), `preset` and `rimPreset` the
    * look's fill and rim colours. Returns the fill, or null (the presets).
    */
   update(scene: THREE.Object3D, grid: ProbeGrid | null, dt: number, player: THREE.Object3D | null, on: boolean, preset: THREE.Color, rimPreset: THREE.Color): FillProbe | null {

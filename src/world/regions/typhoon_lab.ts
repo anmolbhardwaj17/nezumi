@@ -46,7 +46,7 @@ export const TYPHOON_ZONE: GustZone = {
   },
 };
 
-async function build(ctx: BuildContext): Promise<BuiltRegion> {
+async function build(_ctx: BuildContext): Promise<BuiltRegion> {
   const L = TYPHOON_LAB;
   const root = new THREE.Group();
   root.name = 'typhoon_lab';
@@ -55,7 +55,9 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
   const colliders: ColliderDesc[] = [];
   const geos: THREE.BufferGeometry[] = [];
   const practicals: Practical[] = [];
-  const shadowsOn = ctx.quality.level !== 'low';
+  // P7-182: the world casts the key light's shadows on every preset (Low draws them into a 512 px map): a floor
+  // lit where Medium shades it changed a whole view's colour.
+  const shadowsOn = true;
   const [hx, hz] = L.half;
   const box = (min: readonly number[], max: readonly number[], mat: THREE.Material, tag: string, surface: ColliderDesc['surface'], o: { cast?: boolean; collider?: boolean } = {}): THREE.Mesh => {
     const a = min as Vec3Tuple;

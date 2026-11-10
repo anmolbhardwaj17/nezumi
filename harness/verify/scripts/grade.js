@@ -5,7 +5,7 @@
 //      grade_blend_12 at 0, 0.6 and 1.2 s of sim after the swap (the probe's blend 0, about 0.5, 1).
 //   2. A weather change in the back alley (rain to heavy rain) fades over 3 s.
 //   3. The light gem is the same with the grade on and pinned off on one held step (the grade is post only).
-// Low (scenario grade_low): no LUT is built (tone mapping only); the probe still names the key.
+// Low (scenario grade_low): since P7-182 Low builds the same LUT (its lean post stack: tone map and grade, no bloom or AO).
 const D = window.__nezumi.debug;
 const S = window.__sim;
 const log = [];
@@ -21,9 +21,8 @@ if (first.quality === 'low') {
   await S.until('shotengai', ground('shotengai'), 20);
   const p = g();
   log.push(`low probe ${JSON.stringify(p)}`);
-  if (p.built || p.on || p.lutKB !== 0) return fail(`Low must build no LUT: ${JSON.stringify(p)}`);
+  if (!p.built || !p.on) return fail(`Low must build the grade LUT (P7-182): ${JSON.stringify(p)}`);
   if (p.key !== 'shotengai/night/*') return fail(`Low probe key ${p.key} (want shotengai/night/*)`);
-  if (p.cached.length !== 0) return fail(`Low built LUT data: ${p.cached.join(', ')}`);
   await S.shot('grade_low_sg');
   return { ok: true, log };
 }

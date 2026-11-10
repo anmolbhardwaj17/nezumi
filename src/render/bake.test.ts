@@ -169,8 +169,8 @@ describe('bake apply (P2B-006)', () => {
     expect(s.mat.customProgramCacheKey()).toBe(key);
   });
 
-  it('is off on Low and with ?bake=0', () => {
-    expect(bakeOnFor(QUALITY_PRESETS.low)).toBe(false);
+  it('is on for every preset (P7-182) and off with ?bake=0', () => {
+    expect(bakeOnFor(QUALITY_PRESETS.low)).toBe(true);
     expect(bakeOnFor(QUALITY_PRESETS.medium)).toBe(true);
     expect(bakeOnFor(QUALITY_PRESETS.high)).toBe(true);
     expect(readBakeOff('?debug=1&bake=0')).toBe(true);

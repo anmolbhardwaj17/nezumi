@@ -239,7 +239,7 @@ function feedPixels(seed: number, w = 64, h = 48): Uint8Array {
   return px;
 }
 
-async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRegion> {
+async function build(_ctx: BuildContext, variant: RegionVariant): Promise<BuiltRegion> {
   const rainy = variant.weather !== 'clear';
   const root = new THREE.Group();
   root.name = ID;
@@ -256,7 +256,9 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   const textures: THREE.Texture[] = [];
   const statics: THREE.Mesh[] = [];
   const navSources: THREE.Mesh[] = [];
-  const shadowsOn = ctx.quality.level !== 'low';
+  // P7-182: the world casts the key light's shadows on every preset (Low draws them into a 512 px map): a floor
+  // lit where Medium shades it changed a whole view's colour.
+  const shadowsOn = true;
   const T = WALL;
   const H = CEIL;
 
@@ -1238,15 +1240,12 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   // The street's glow through the front door and the windows: render only since P5-020 (it lit the floor under the desks).
   point([(FRONT_DOOR.x0 + FRONT_DOOR.x1) / 2, 1.4, 0.35], LIGHTS.street, 'koban_street_glow', { practical: false }).userData['noLight'] = true;
   point([3.0, 1.6, 0.35], { ...LIGHTS.street, cd: 1.8 }, 'koban_window_glow', { practical: false }).userData['noLight'] = true;
-  // Render only fills (the light gem never reads them): faces turned from every lamp read as paint, not holes. P5-020: only on
-  // Low (no bake there). On Medium and High the bake's bounce and its fills do that work on the statics and the probes light
-  // the characters; the ten point lights cost every lit pixel and made the bake's shader patch cost 0.2 ms on High.
-  const fillCd = 1.6;
-  // The alley nook's two (its dark block and concrete take little from the bake) stay on every preset, warmer.
-  const lowFills: Array<[number, number, number]> = [[1.5, 1.2, 4.2], [4.2, 0.8, 0.9], [7.5, 0.9, 2.4], [10.0, 0.9, 3.8], [8.0, 0.9, 6.4], [1.2, 1.0, 10.2], [5.0, 0.9, 8.4], [11.1, 1.8, 3.2]];
+  // Render only fills (the light gem never reads them). P5-020: the bake's bounce and its fills light the statics and the
+  // probes the characters (every preset since P7-182, which dropped Low's eight extra fills: Low has the bake too). The alley
+  // nook's two (its dark block and concrete take little from the bake) stay, warmer.
   const nookFills: Array<[number, number, number]> = [[-0.8, 1.2, 9.4], [-0.8, 1.4, 5.4]];
-  for (const [x, y, z] of [...(ctx.quality.level === 'low' ? lowFills : []), ...nookFills]) {
-    const f = new THREE.PointLight(x < 0 ? 0xd8c8b0 : 0xc4d4dc, x < 0 ? 2.4 : fillCd, 3.6, 1.0);
+  for (const [x, y, z] of nookFills) {
+    const f = new THREE.PointLight(0xd8c8b0, 2.4, 3.6, 1.0);
     f.position.set(x, y, z);
     f.name = 'koban_fill';
     f.userData['noLight'] = true;
