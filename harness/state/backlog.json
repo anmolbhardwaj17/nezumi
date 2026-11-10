@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-10T06:25:54.461Z",
+  "updated": "2026-11-10T06:28:50.515Z",
   "phases": [
     {
       "id": "P0",
@@ -18726,6 +18726,46 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-10T06:25:54.460Z"
+    },
+    {
+      "id": "P7-177",
+      "phase": "P7",
+      "title": "Rooftops by day: real roofs and buildings instead of grey boxes",
+      "desc": "Anmol 2026-11-10: in the crow mission (M22, rooftops day) the roofs, nearby buildings and props look bad. Orchestrator read m22_beat1_shadow and m22_beat2_cable: the neighbour buildings are flat dark navy slabs with plain blue squares for windows, the roof floor is one tiled grey concrete, props are untextured boxes, and the far city backdrop is the only rich thing. Rebuild the near look in the STYLE_BIBLE day grade: buildings with real facades (window frames, sills, AC units, pipes, signs, balconies, weather stains, tiled or painted walls in varied colours), roof surfaces with tar patches, drains, coping, vents, water tanks, laundry, potted plants and antennas, textured props, and a lighter day palette that matches the backdrop. Same colliders and routes; dressing on routes must not block or help. Also used by M30 (night) and M50 (morning): keep those looks consistent. Within draw call and bake budgets.",
+      "accept": [
+        "8 rat height day shots of the rooftops (start roof, laundry canopy, crates, cable bridge, roof C, nest) read as a real lived in Tokyo roofscape with no flat slab facades, read by the verifier against the before shots",
+        "M30 night and M50 morning shots still read right",
+        "verify --mission M22, M30 and M50 pass; routes unchanged",
+        "bakecheck and draw calls within budget (quoted)"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "mentor",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-10T06:28:50.460Z"
+    },
+    {
+      "id": "P7-178",
+      "phase": "P7",
+      "title": "M22 crows: make the dive attacks easy to understand and the screen cleaner",
+      "desc": "Anmol 2026-11-10: 'crows coming, I don't understand that, it can be cleaner'. Orchestrator read m22_beat1_shadow: at the start the screen has a dark shadow ring, a teal ring, a yellow eye icon, a red eye icon and the objective marker all at once, and the crow itself is not in view. Make it readable: (1) first dive is a taught moment: the camera or a short cue shows the crow circling above, then the shadow growing on the ground, with a single line 'A crow is diving: run under cover or press X just before it lands'; (2) one clear warning per dive (the growing shadow and one icon), no stacked eye markers; (3) the crow visible in the sky before it dives and a readable swoop; (4) cover spots marked once so the player knows where to hide; (5) the hints and step text say the same thing. Keep the difficulty the same.",
+      "accept": [
+        "Shots of a dive from first sight to dodge (Read them): the crow is visible, one warning shows, the screen has no overlapping markers",
+        "The first dive teaches the move before it can hit",
+        "verify --mission M22 passes; m22 scenarios pass",
+        "quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "mentor",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-10T06:28:50.515Z"
     }
   ]
 }
