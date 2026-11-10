@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-10T07:46:38.820Z",
+  "updated": "2026-11-10T08:03:03.205Z",
   "phases": [
     {
       "id": "P0",
@@ -17273,13 +17273,16 @@
       "agent": "builder",
       "priority": 4,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "Carry to the audit and gate: bakecheck kurosawa_hq night is NOT JUDGED, it read NOISY even at load 1.2. Measure on an idle machine: node harness/bin/bakecheck.mjs --region kurosawa_hq --time night. If it stays noisy, pin the lightning. Also kujo_facility High."
       ],
       "created": "2026-11-05T02:38:08.126Z",
-      "started": "2026-11-10T07:30:13.767Z"
+      "started": "2026-11-10T07:30:13.767Z",
+      "done": "2026-11-10T08:03:03.189Z",
+      "summary": "Path audit for M41, M43, M44, M46, M49, M50: 0 skippable, unfair, unreachable or wrong ends; negative controls pass. mission_chain fixed (was stale) and runs M31 to M50 plus the ending; new mission_chain_ch5. Cards ch4_start, ch4_complete, ch5_start, ch5_complete once each, none on replay; unlocks aviators_gold, silent_bell, oath_feast, wakagashira. New STORY_ORDER test walks a fresh save M01 to M41 with no held back job. Quick OK, tests pass.",
+      "commit": "e6a07c15"
     },
     {
       "id": "P7-149",

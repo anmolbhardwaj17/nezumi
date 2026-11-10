@@ -2277,3 +2277,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-10 13:16 [P7-180] added: Every core mission ends on a short outro scene
 - 2026-11-10 13:16 [P7-181] added: Cutscene quality pass: the talks that fall flat, starting with Karasu in M22
 - 2026-11-10 13:16 mentor message mmwadz6xn handled: Agreed. Only about 10 of 30 missions end on a cutscene. P7-180: a short outro for every core mission. P7-181: fix the 6 weakest cutscenes, Karasu's M22 talk first.
+- 2026-11-10 13:33 [P6-041] done: Path audit for M41, M43, M44, M46, M49, M50: 0 skippable, unfair, unreachable or wrong ends; negative controls pass. mission_chain fixed (was stale) and runs M31 to M50 plus the ending; new mission_chain_ch5. Cards ch4_start, ch4_complete, ch5_start, ch5_complete once each, none on replay; unlocks aviators_gold, silent_bell, oath_feast, wakagashira. New STORY_ORDER test walks a fresh save M01 to M41 with no held back job. Quick OK, tests pass.
