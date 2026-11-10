@@ -1,0 +1,166 @@
+[
+  {
+    "phase": "P7", "agent": "art-director", "priority": 2, "kind": "art",
+    "title": "Art requests: shrine dressing and day rooftop facades",
+    "desc": "Supports P7-176 (Inari shrine at night) and P7-177 (rooftops by day). Write final prompts with assets.mjs for what those builders will want from Anmol, as one batch he can make in one sitting: cedar bark and moss stone textures, fox statue red bib decal, ema plaque decal, shide paper decal, offering table props sheet if useful; day facade textures (tiled wall, painted render, weather stained concrete, window frame trim), roof tar patch and coping decals, laundry cloth texture. Each gets a procedural placeholder spec so the builders never wait. Only touches harness/requests.",
+    "accept": [
+      "assets.mjs list shows the new requests in one batch named for the shrine and rooftops, each with a final prompt and a placeholder (quoted)",
+      "assetwiring.mjs and npm run assets:sync report no missing starter entries for the new ids, or print the entries the builder must add (quoted)",
+      "harness/requests/assets.json parses"
+    ],
+    "deps": []
+  },
+  {
+    "phase": "P7", "agent": "content-writer", "priority": 2, "kind": "content",
+    "title": "Outro scripts for every core mission without a cutscene",
+    "desc": "First half of P7-180 (Anmol 2026-11-10). List the 30 core missions (docs/CORE_30.md) and which already end on a cutscene file (about 10: CH1 to CH5 finales, M07, M09, M16, M24, M28, M38, M41, M44, M46, M49). For every other core mission write a short outro script (8 to 20 s, 2 to 4 shots) from the mission's existing final dialogue: who is in frame, the key line (reuse existing line ids where they exist, no new story), a closing shot that shows the result (item handed over, place left behind), then fade to results. Use the existing cutscene file format in src/data (read one finale file first). Register any new voice lines.",
+    "accept": [
+      "A table of all 30 core missions with: existing cutscene or new outro, file path, shot count and length (quoted)",
+      "Every new outro file parses and passes the cutscene data tests (npm test, the cutscene and dialogue suites quoted)",
+      "No line text contradicts the mission's final dialogue (spot check of 5 missions quoted side by side); no em dashes (grep count 0)",
+      "New voice lines registered in harness/requests/voice.json (count quoted)"
+    ],
+    "deps": []
+  },
+  {
+    "phase": "P7", "agent": "builder", "priority": 2, "kind": "mentor",
+    "title": "Outros part 1: stage the Chapter 1 and 2 outros",
+    "desc": "Camera task. Second step of P7-180. Stage the new outro scripts for the core missions of Chapter 1 and Chapter 2 (those without a cutscene) with the cutscene system: reuse the cast, cameras and the framing check. The camera comes off gameplay to frame Haru and whoever the last beat is with, the key line plays with faces in frame, a closing shot shows the result, then a fade to results. Skippable with Enter. Must not add a screen to the P7-175 transition rule (the outro is part of the mission, before results). P7-180 then does Chapters 3 to 5 and the full list.",
+    "accept": [
+      "Each staged outro passes the framing check for every actor over its whole length, with a negative control that fails (quoted)",
+      "A contact sheet of these outros, downscaled to about 1600 px, read by the verifier: faces in frame, closing shot shows the result",
+      "Enter skips each outro to results (scenario quoted)",
+      "verify --mission passes for at most 3 of these missions (the verifier picks); quick passes"
+    ],
+    "deps": ["#2"]
+  },
+  {
+    "phase": "P7", "agent": "builder", "priority": 2, "kind": "mentor",
+    "title": "Cutscene quality pass part 2: the next 4 weakest scenes and the Chapter 1 notes",
+    "desc": "Camera task. Continues P7-181 (Anmol 2026-11-10): from P7-181's ranked list, fix the next 4 weakest cutscenes or finale talks after the 2 P7-181 fixes (Karasu's M22 talk and one more). Fold in P7-095 (Chapter 1 cutscene polish from the P2-121 and P2-035 verifiers): intro s2 and s6 have no rat or character; s3 rat small; finale s3 pour hard to read (snout cropped, no subtitle); s7 Mori framed from behind, face hidden; s8 has no rain streaks though the scene is in the rain; Chapter 1 complete card reuses the Chapter 1 key art; letterbox bars on the last intro frame. Staging rules as in P7-181: shot variety, speaker framed and facing, eyelines, body acting, timing, light on faces, a clear final image.",
+    "accept": [
+      "Before and after contact sheets (about 1600 px) of the 4 scenes plus the Chapter 1 intro and finale, read by the verifier: each better on framing, acting and light",
+      "Every listed P7-095 item is fixed or has a quoted reason it stays",
+      "Framing checks pass with negative controls on every changed scene (quoted)",
+      "The missions that own the changed scenes pass verify --mission (at most 3, the verifier picks); quick passes"
+    ],
+    "deps": ["P7-181"]
+  },
+  {
+    "phase": "P7", "agent": "builder", "priority": 4, "kind": "feature",
+    "title": "Ship: integrate every delivered asset, real audio files over placeholders",
+    "desc": "Phase goal item: integrate all delivered art and audio. After P7-186 wires the P6 list: run assetwiring.mjs and assets.mjs fit-pending over the whole game and wire any approved image that no code places. Audio: no sfx, music or voice file is delivered yet, so make sure the loader prefers a delivered file over the procedural placeholder for every sfx, music and voice id the moment a file lands in public/assets (a fixture file proves it), and that a failed load falls back to the placeholder (fold in P7-154: a failed voice file falls back to chatter, and chatter resumes after a pause). Batch with P7-154.",
+    "accept": [
+      "assetwiring.mjs reports 0 approved images unplaced (quoted)",
+      "A test or scenario with fixture files for one sfx, one music and one voice id shows the file plays instead of the synth, and a broken fixture falls back to the placeholder (quoted)",
+      "P7-154's acceptance is met in the same run (quoted)",
+      "typecheck, tests and quick pass"
+    ],
+    "deps": ["P7-186"]
+  },
+  {
+    "phase": "P7", "agent": "builder", "priority": 4, "kind": "perf",
+    "title": "Ship: performance pass on every region at Low, Medium and High",
+    "desc": "Phase goal item. After P7-185, P7-106, P7-145 and P7-104: measure every region (den, ramen_kitchen, connectors, shotengai, back_alley, rooftops, storm drains, sento, koban, inari_shrine, harbor, kurosawa_hq, kujo_facility and any other in regions.json that a core mission uses) at its heaviest pinned view on Low, Medium and High with gpucost.mjs, plus frame time p95 and draw calls. Fix any region over the TECH.md budgets. Fold in P7-140: a cheaper LOD for distant fight rats only if the Gonzo arena is over budget (each rat about 56k triangles). Re-measure after P7-176 and P7-177 dressing, which this task follows.",
+    "accept": [
+      "A table of every region x preset: gpuCost ms, frame p95 ms, draw calls, triangles, against the TECH budget, all within budget (quoted)",
+      "Each region's perf scenario passes 3 runs with --load 2 (quoted)",
+      "If the Gonzo arena was over budget, the LOD is in and the arena row is under budget; if not, a quoted line says so",
+      "typecheck, tests and quick pass"
+    ],
+    "deps": ["P7-185", "P7-106", "P7-145", "P7-104", "P7-176", "P7-177"]
+  },
+  {
+    "phase": "P7", "agent": "builder", "priority": 4, "kind": "polish",
+    "title": "Ship: title and loading screen final pass",
+    "desc": "Phase goal item: loading and title polish. After P7-175 (merged chapter and mission loading screen), P7-114 (region swap split over frames) and P7-008 (rat looks prebuilt): batch with P7-094 (logo polish). Title screen: logo does not overlap the cat at 16:9 under 1400 px, Continue and New game read clearly, a small version string (from package.json) in a corner. Loading screen: chapter and mission names, a tip, a bar that keeps moving. Cold start to the den title and den load times quoted before and after.",
+    "accept": [
+      "Title and loading shots at 1280x720, 1920x1080 and 2560x1080 (about 1600 px) read by the verifier: no overlap, text inside safe area, version string visible",
+      "The loading bar updates at least once every 300 ms through a full region load (samples quoted)",
+      "Cold start to title and title to playable den times quoted, not longer than before",
+      "P7-094's acceptance is met in the same run; quick passes"
+    ],
+    "deps": ["P7-094", "P7-114", "P7-175", "P7-008"]
+  },
+  {
+    "phase": "P7", "agent": "builder", "priority": 4, "kind": "feature",
+    "title": "Ship: audio mix pass",
+    "desc": "Phase goal item. With the placeholder sounds (and any delivered files): set a mix so dialogue is always clear, music sits under it, ambience never masks footsteps and alerts, nothing clips. Add an audio_mix scenario that reads bus levels with the audio probe (src/audio/probe.ts) in 6 views: den, shotengai night in rain, ramen kitchen with the cook, storm drains flood, a fight, a cutscene with dialogue. Ducking: music and ambience drop under a voice or chatter line and come back. Settings sliders at 0 silence their bus. Batch with P7-162 (storm drains flood rush loop stop runs after the bus is released).",
+    "accept": [
+      "audio_mix scenario: master RMS between -24 and -14 dBFS and peak below -1 dBFS in all 6 views (table quoted)",
+      "Under a dialogue line music and ambience drop at least 6 dB and recover within 1.5 s after it (quoted)",
+      "Each settings bus slider at 0 gives that bus below -60 dBFS (quoted)",
+      "P7-162 fixed: no loop plays after leaving storm drains (quoted); typecheck, tests and quick pass"
+    ],
+    "deps": ["#5", "P7-162"]
+  },
+  {
+    "phase": "P7", "agent": "builder", "priority": 4, "kind": "feature",
+    "title": "Ship: accessibility pass",
+    "desc": "Phase goal item. GAME.md 'Accessibility' lists: subtitles on by default, scalable UI text, colorblind safe detection indicator, toggle vs hold sneak, camera sensitivity, reduced camera shake, no flashing lightning. Most settings exist in src/core/settings.ts. Fill the gaps: a UI text scale (100, 125, 150 percent) for HUD, subtitles and menus; a reduce motion option (fold in P7-111: it also turns off hit stop and slow motion, camera shake and screen flashes). Batch with P7-111, P7-126 (bite rebindable) and P7-013 (key hint footer, toggle sneak hint, stick labels, HUD scale on big screens).",
+    "accept": [
+      "Each GAME.md accessibility item maps to a setting and a test or scenario that proves it changes the game (table quoted)",
+      "Shots at 1280x720 with text scale 150 percent of HUD, subtitles, settings and key bindings: nothing cut off or overlapping (read by the verifier)",
+      "Reduce motion on: no hit stop, no slow motion, no shake in a fight scenario (quoted)",
+      "P7-111, P7-126 and P7-013 acceptance met in the same run; settings tests and quick pass"
+    ],
+    "deps": ["P7-111", "P7-126", "P7-013"]
+  },
+  {
+    "phase": "P7", "agent": "builder", "priority": 4, "kind": "feature",
+    "title": "Ship: production build with size report, hashed files, cache rules and offline repeat visits",
+    "desc": "Split from P7-103 (Anmol 2026-10-22: ship without being heavy), parts 3, 4 and 5. npm run build produces dist with hashed file names; per-region asset manifests so the first load is menu plus den and each region downloads in the background before it is needed (regionManager already preloads the next region); a download size report per region printed by the build; a service worker so a repeat visit downloads no asset bytes; a dist/_headers file with long cache rules for hashed files and no-cache for index.html. Debug and verify hooks stay out of the production bundle or are inert. A smoke test runs the built dist (vite preview) through title, den and one mission start. Low preset stays the default on weak GPUs (auto pick from a quick GPU probe).",
+    "accept": [
+      "npm run build passes and prints download size per region; first load (menu plus den) under 25 MB (quoted)",
+      "A second visit to vite preview loads 0 network bytes for assets (measured, quoted)",
+      "dist/_headers exists with the cache rules (quoted); a grep shows no verify-only hook is active in the dist bundle",
+      "Smoke scenario on dist: title, den, M01 start with no console errors (quoted); quick passes"
+    ],
+    "deps": []
+  },
+  {
+    "phase": "P7", "agent": "builder", "priority": 4, "kind": "perf",
+    "title": "Ship: compressed textures (KTX2) and audio (Opus) in the build",
+    "desc": "Split from P7-103, parts 1 and 2. Textures to KTX2 (Basis UASTC for normal maps, ETC1S for colour) via a build step with webp fallback, using an npm devDependency encoder (no global installs). If no in-repo encoder works after one honest try, record a decisions.md entry, keep webp, and close with the measured sizes. Audio: any delivered file converts to Opus in .webm with an m4a fallback for Safari; music streams; no files are delivered yet, so prove it on a fixture file.",
+    "accept": [
+      "Textures ship as KTX2 with a working fallback, and GPU texture memory at Medium drops (before and after quoted), or the decisions.md entry and sizes are quoted",
+      "The fixture audio file converts to webm Opus and m4a and plays in the browser (quoted)",
+      "Look proof diff shows no visible change on 4 views (quoted); npm run build and quick pass"
+    ],
+    "deps": ["#10"]
+  },
+  {
+    "phase": "P7", "agent": "builder", "priority": 4, "kind": "feature",
+    "title": "Ship: one-command Cloudflare Pages deploy script",
+    "desc": "Phase exit: deploy script ready (Anmol runs wrangler login once). Add wrangler as a pinned devDependency and npm run deploy: build, then wrangler pages deploy dist to a project named nezumi. --dry-run builds and prints the exact command, the file count and total size with no network. If wrangler is not logged in, print one plain line and add a Needs-you notice (node harness/bin/notice.mjs add) instead of failing hard; this never blocks a task. DEPLOY.md: the one command, Anmol's one-time login, how to roll back. Covers P7-103 part 6.",
+    "accept": [
+      "npm run deploy -- --dry-run prints the command, file count and size and exits 0 with no network (quoted)",
+      "With no login, npm run deploy exits with the plain message and a notice appears in notice.mjs list (quoted)",
+      "A unit test covers the script's argument parsing and the not-logged-in path",
+      "DEPLOY.md exists, plain English, no em dashes (grep count 0)"
+    ],
+    "deps": ["#10"]
+  },
+  {
+    "phase": "P7", "agent": "builder", "priority": 5, "kind": "polish",
+    "title": "Final bug bash",
+    "desc": "Runs after every other P7 task (if P7-088 adds side job tasks, the orchestrator adds them to this task's deps). Run verify.mjs --all once on main. Every failure gets a fix in this run if it is small (under about 30 minutes), else a new priority 1 bug task with the scenario and reason. Play every core mission once from a fresh save on the production build (autopilot through vite preview of dist), with the skip offer off. Check the console for errors and warnings in each region. Re-read the open POLISH notes and close any that a test now covers.",
+    "accept": [
+      "verify --all report quoted: every failure fixed here or turned into a priority 1 task with its id",
+      "All 30 core missions complete on the dist build with 0 console errors (table quoted)",
+      "task.mjs status shows 0 blocked tasks"
+    ],
+    "deps": []
+  },
+  {
+    "phase": "P7", "agent": "builder", "priority": 5, "kind": "polish",
+    "title": "GATE FINAL prep: release candidate",
+    "desc": "Last P7 task. Bump the version in package.json, write a short CHANGELOG entry and README play instructions, run npm run build and npm run deploy -- --dry-run, run verify.mjs --all so the final gate has a fresh full report newer than the last src commit, set every core mission playable or polished in missions_status, then run task.mjs gate --final and quote its output. Anmol's wrangler login stays a Needs-you notice and never blocks this task.",
+    "accept": [
+      "verify --all report is fresh (newer than the last src commit) and passes every core mission (quoted)",
+      "npm run build and deploy --dry-run pass (quoted)",
+      "task.mjs gate --final shows only this task as open, or ALL GATES PASSED after it is marked done (quoted)"
+    ],
+    "deps": ["#13"]
+  }
+]

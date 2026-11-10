@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-10T20:41:43.163Z",
+  "updated": "2026-11-10T20:47:13.121Z",
   "phases": [
     {
       "id": "P0",
@@ -249,7 +249,7 @@
         "task.mjs gate --final prints ALL GATES PASSED"
       ],
       "playtest": [],
-      "planned": false
+      "planned": true
     }
   ],
   "tasks": [
@@ -1210,10 +1210,11 @@
       "agent": "planner",
       "priority": 1,
       "kind": "feature",
-      "status": "todo",
+      "status": "skipped",
       "attempts": 0,
       "notes": [
-        "From P2B-001: set VITE_SITE_URL (or rely on CF_PAGES_URL) in the Cloudflare Pages deploy once the real address is known."
+        "From P2B-001: set VITE_SITE_URL (or rely on CF_PAGES_URL) in the Cloudflare Pages deploy once the real address is known.",
+        "skipped: Planned by PLAN_PHASE P7 on 2026-11-11 (plan_P7.json, P7-188 to P7-201)."
       ],
       "created": "2026-10-07T11:20:18.368Z"
     },
@@ -1227,7 +1228,7 @@
       ],
       "deps": [],
       "agent": "builder",
-      "priority": 2,
+      "priority": 4,
       "kind": "art",
       "status": "todo",
       "attempts": 0,
@@ -1235,7 +1236,8 @@
         "From P1-026 verifier: Tetsu's haori is a flat yellow dotted cape; retint and pattern toward the tan leaf-print haori in portrait_tetsu.",
         "From P1 gate fit recheck: also give Tetsu his haori and a leaner build to match portrait_tetsu, and put Gonzo's pull-tab chain back on the 3D model (the smooth rebuild lost it). Refitted gold chain reads as links but is thinner than icon_gold_chain's chunky curb chain."
       ],
-      "created": "2026-10-07T11:20:18.368Z"
+      "created": "2026-10-07T11:20:18.368Z",
+      "order": 130
     },
     {
       "id": "P7-003",
@@ -1250,7 +1252,7 @@
       ],
       "deps": [],
       "agent": "builder",
-      "priority": 2,
+      "priority": 5,
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
@@ -1317,7 +1319,8 @@
         "M27 polish: Mori and Shiro hands sausage-like in the reveal; Ginko 'Too far' stale while HUD says Good distance; m27_beat4_unit very dark; Mori vs pedestrians similar on canyon floor.",
         "M28 cutscene polish: dogcatcher's arm unreadable in the basket shot (rim light it); move the s4 still after the lift; s5 van leaving very dim; dais pups blown out; rebake the past alley so the lifted basket is the real one."
       ],
-      "created": "2026-10-07T11:20:18.368Z"
+      "created": "2026-10-07T11:20:18.368Z",
+      "order": 50
     },
     {
       "id": "P2-001",
@@ -2628,7 +2631,7 @@
       ],
       "deps": [],
       "agent": "builder",
-      "priority": 3,
+      "priority": 5,
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
@@ -2637,7 +2640,8 @@
         "From P2-179: on a board's outside corner, a rat 1.5 cm past both edges is slid off by Rapier before the perch helps; at 1 cm it settles slowly (about 0.75 s).",
         "From P2-069 audit: slow walk-off camera holds high after the 1.0 m pillar; ramen counter diagonal walk-off shows the counter over half the screen for one frame; tail tip about 35 px headroom at jump apex; tail stands up mid-air in the 0.4 m drop; stop tail flick arcs above the back for 0.1 s; downhill hind shin fur knob; whiskers brush the slope 0.5 mm sneaking downhill; lab climb-in-place 175 degree tail hairpin."
       ],
-      "created": "2026-10-08T03:32:44.831Z"
+      "created": "2026-10-08T03:32:44.831Z",
+      "order": 60
     },
     {
       "id": "P7-005",
@@ -2649,12 +2653,13 @@
       ],
       "deps": [],
       "agent": "planner",
-      "priority": 3,
+      "priority": 5,
       "kind": "mentor",
       "status": "todo",
       "attempts": 0,
       "notes": [],
-      "created": "2026-10-08T09:30:25.505Z"
+      "created": "2026-10-08T09:30:25.505Z",
+      "order": 30
     },
     {
       "id": "P2-045",
@@ -3381,7 +3386,8 @@
       "notes": [
         "Moved to P7 at priority 5 (Anmol 2026-10-10, just-in-time moves): no mission uses test_street, and shotengai and back_alley now carry the real street routes. The launch point needs P2-064 (P4) first; add it as a dep when P7 is planned."
       ],
-      "created": "2026-10-08T12:46:14.451Z"
+      "created": "2026-10-08T12:46:14.451Z",
+      "order": 670
     },
     {
       "id": "P2-069",
@@ -3437,12 +3443,13 @@
       ],
       "deps": [],
       "agent": "builder",
-      "priority": 2,
+      "priority": 5,
       "kind": "tooling",
       "status": "todo",
       "attempts": 0,
       "notes": [],
-      "created": "2026-10-08T13:32:55.202Z"
+      "created": "2026-10-08T13:32:55.202Z",
+      "order": 20
     },
     {
       "id": "P2-070",
@@ -3571,12 +3578,13 @@
         "P2-073"
       ],
       "agent": "builder",
-      "priority": 4,
+      "priority": 5,
       "kind": "mentor",
       "status": "todo",
       "attempts": 0,
       "notes": [],
-      "created": "2026-10-08T15:19:24.636Z"
+      "created": "2026-10-08T15:19:24.636Z",
+      "order": 660
     },
     {
       "id": "P2-075",
@@ -3620,7 +3628,7 @@
       ],
       "deps": [],
       "agent": "builder",
-      "priority": 2,
+      "priority": 4,
       "kind": "mentor",
       "status": "todo",
       "attempts": 0,
@@ -3628,7 +3636,8 @@
         "Also (decisions.md 'Landscape on phones and tablets, fullscreen everywhere'): landscape only on phones and tablets. In portrait pause and show a 'Turn your device sideways' screen with a rotate icon, resume on rotate; lock to landscape on entering fullscreen where screen.orientation.lock works; offer fullscreen on the first touch; add a web app manifest (display fullscreen, orientation landscape, icons from keyart) for iPhone home screen fullscreen and a one-line title screen tip. Accept: portrait viewport shows the rotate screen and the game is paused (Read it), landscape resumes; manifest valid (Lighthouse or a parse test).",
         "From P2-075: the web app manifest (fullscreen, landscape), the offer of fullscreen on first touch and the rotate screen are still to do here; Chrome and Safari do not treat a gamepad press as a user gesture, so pad-only fullscreen may do nothing."
       ],
-      "created": "2026-10-08T15:20:56.038Z"
+      "created": "2026-10-08T15:20:56.038Z",
+      "order": 360
     },
     {
       "id": "P2-076",
@@ -3674,12 +3683,13 @@
       ],
       "deps": [],
       "agent": "builder",
-      "priority": 3,
+      "priority": 4,
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
       "notes": [],
-      "created": "2026-10-08T15:29:51.179Z"
+      "created": "2026-10-08T15:29:51.179Z",
+      "order": 230
     },
     {
       "id": "P2-077",
@@ -3700,12 +3710,13 @@
         "P2-084"
       ],
       "agent": "builder",
-      "priority": 4,
+      "priority": 5,
       "kind": "mentor",
       "status": "todo",
       "attempts": 0,
       "notes": [],
-      "created": "2026-10-08T16:05:39.044Z"
+      "created": "2026-10-08T16:05:39.044Z",
+      "order": 650
     },
     {
       "id": "P2-078",
@@ -3851,7 +3862,7 @@
       ],
       "deps": [],
       "agent": "builder",
-      "priority": 4,
+      "priority": 5,
       "kind": "mentor",
       "status": "todo",
       "attempts": 0,
@@ -3859,7 +3870,8 @@
         "2026-10-14 P2B plan: light shafts and dust motes (P2B-024), drips, steam and camera raindrops (P2B-025) and subtle glare (P2B-032, stretch) are done for Chapter 1 in P2B. Still here: sun flare on day missions, the scripted weather change step (setWeather), and the same effects for later chapters' regions.",
         "P2B-032 (2026-10-16) moved the Chapter 1 glare slice here into P2B: screen space glare and faint lens ghosts on bright lamps (alley sodium and street lamps, the arcade pendants, the bicycle headlight) and the low dawn sun through the arcade roof glass, depth occlusion tested, High full, Medium soft, Low none. Still in P7: sun flare on day missions, the scripted weather change step (setWeather: rain starting and stopping, fog rolling in), and these effects for later chapters' regions."
       ],
-      "created": "2026-10-08T21:07:23.094Z"
+      "created": "2026-10-08T21:07:23.094Z",
+      "order": 640
     },
     {
       "id": "P2-084",
@@ -3924,7 +3936,7 @@
       ],
       "deps": [],
       "agent": "builder",
-      "priority": 3,
+      "priority": 5,
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
@@ -3961,7 +3973,8 @@
         "From P2-160: Miso's shop line 'Cheese on the left, style on the right' does not match the layout; the Style list needs paging once Chapter 2 cosmetics unlock.",
         "POLISH from the P2-065 verifier: the cook's look-up head tilt reads mild from the side (more chin lift or neck bend); stiff broom arms; the HUD eye mark sits on his belly; at the lab look-up station only the top of his head shows before the noise."
       ],
-      "created": "2026-10-08T22:49:25.534Z"
+      "created": "2026-10-08T22:49:25.534Z",
+      "order": 140
     },
     {
       "id": "P2-086",
@@ -4023,12 +4036,13 @@
       ],
       "deps": [],
       "agent": "builder",
-      "priority": 3,
+      "priority": 5,
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
       "notes": [],
-      "created": "2026-10-09T05:43:08.599Z"
+      "created": "2026-10-09T05:43:08.599Z",
+      "order": 130
     },
     {
       "id": "P2-088",
@@ -4091,12 +4105,13 @@
       ],
       "deps": [],
       "agent": "builder",
-      "priority": 3,
+      "priority": 5,
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
       "notes": [],
-      "created": "2026-10-09T11:27:45.678Z"
+      "created": "2026-10-09T11:27:45.678Z",
+      "order": 70
     },
     {
       "id": "P2-090",
@@ -4157,7 +4172,7 @@
       ],
       "deps": [],
       "agent": "builder",
-      "priority": 3,
+      "priority": 5,
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
@@ -4181,7 +4196,8 @@
         "P4-028 polish: m23_beat4_pole frames almost all navy sky with the rat on the pole cap; m23_beat5_eave very dark with the waypoint arrow far left.",
         "P4-030 polish: m26_beat1_towel left third pure black beside the door frame; m26_beat4_steam captured between steam cycles; locker camera close, rat's rump covers part of the page; results card captured mid fade."
       ],
-      "created": "2026-10-09T13:11:34.276Z"
+      "created": "2026-10-09T13:11:34.276Z",
+      "order": 150
     },
     {
       "id": "P7-013",
@@ -4197,7 +4213,7 @@
       ],
       "deps": [],
       "agent": "builder",
-      "priority": 3,
+      "priority": 4,
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
@@ -4218,9 +4234,11 @@
         "P4-007 verifier: Reset to defaults half cut at 1280x720 on the bindings page (reachable by focus); tighten rows or add a scroll cue.",
         "P4-037: between M30 and M31 Talk always plays Tetsu's M30 line (first loadable wins), so Made Rat is first heard after M31; add a per-visit Talk rotation like the shop.",
         "P4-027 polish: the 'Fell' toast floats mid-screen away from the toast stack.",
-        "From P4-057 verifier: M02 step 6 ring is small, partly behind the trash bin, and a black grate nearby reads as 'the floor drain' (check marker spot vs drain prop); M22 basket ring hidden by basket walls; M22 step 2 'Carry the ring to Karasu's nest' while the marker points at the basket first (say 'Take the ring from the basket'); M01 step 2 text is three lines (move part to the hint); M04 E DROP prompt shows during the vending row step, before the drop step; pause menu Restart checkpoint row could name the checkpoint number."
+        "From P4-057 verifier: M02 step 6 ring is small, partly behind the trash bin, and a black grate nearby reads as 'the floor drain' (check marker spot vs drain prop); M22 basket ring hidden by basket walls; M22 step 2 'Carry the ring to Karasu's nest' while the marker points at the basket first (say 'Take the ring from the basket'); M01 step 2 text is three lines (move part to the hint); M04 E DROP prompt shows during the vending row step, before the drop step; pause menu Restart checkpoint row could name the checkpoint number.",
+        "Planner P7 batch: done in the same builder run as P7-196 (accessibility pass)."
       ],
-      "created": "2026-10-09T13:55:05.058Z"
+      "created": "2026-10-09T13:55:05.058Z",
+      "order": 340
     },
     {
       "id": "P2-092",
@@ -4259,14 +4277,15 @@
       ],
       "deps": [],
       "agent": "builder",
-      "priority": 4,
+      "priority": 5,
       "kind": "feature",
       "status": "todo",
       "attempts": 0,
       "notes": [
         "2026-10-14 P2B plan: Chapter 1 slices moved to P2B: flicker and light sweeps (P2B-026), wind (P2B-027), moths and cockroaches (P2B-028), loose clutter (P2B-029), human idle layers (P2B-031, stretch). Still here: depth of field, motion blur toggle, letterbox, composed shots, pigeons and rooftop creatures, and the same living world slices for later chapters."
       ],
-      "created": "2026-10-09T17:41:57.052Z"
+      "created": "2026-10-09T17:41:57.052Z",
+      "order": 620
     },
     {
       "id": "P2-093",
@@ -5162,12 +5181,13 @@
       ],
       "deps": [],
       "agent": "builder",
-      "priority": 4,
+      "priority": 5,
       "kind": "feature",
       "status": "todo",
       "attempts": 0,
       "notes": [],
-      "created": "2026-10-09T19:00:22.125Z"
+      "created": "2026-10-09T19:00:22.125Z",
+      "order": 630
     },
     {
       "id": "P7-086",
@@ -5208,7 +5228,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [],
-      "created": "2026-10-09T19:00:22.125Z"
+      "created": "2026-10-09T19:00:22.125Z",
+      "order": 370
     },
     {
       "id": "P2-122",
@@ -6189,12 +6210,15 @@
       ],
       "deps": [],
       "agent": "planner",
-      "priority": 4,
+      "priority": 5,
       "kind": "mentor",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
-      "created": "2026-10-12T22:26:32.929Z"
+      "notes": [
+        "Planner P7: kept at priority 5, after the ship tasks, so a shippable 30-mission build exists first. When this task splits the side jobs, add every new side job task to P7-200's deps (task.mjs deps P7-200 --add ...) so the final bug bash stays last."
+      ],
+      "created": "2026-10-12T22:26:32.929Z",
+      "order": 690
     },
     {
       "id": "P2-163",
@@ -6228,7 +6252,7 @@
       ],
       "deps": [],
       "agent": "builder",
-      "priority": 3,
+      "priority": 5,
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
@@ -6240,7 +6264,8 @@
         "From P2B-018: delivered one-shot sfx files play through Howler with no pan or reverb send (placeholders have both); one ambience step took 9.2 ms around a region load (placeholder made in the step); move to idle.",
         "From P2B-030: change src/assets/placeholders.test.ts and src/audio/probe.test.ts to use an _a foley id, then remove the retired sfx_rat_step_tile request."
       ],
-      "created": "2026-10-13T05:03:47.861Z"
+      "created": "2026-10-13T05:03:47.861Z",
+      "order": 100
     },
     {
       "id": "P7-090",
@@ -6252,7 +6277,7 @@
       ],
       "deps": [],
       "agent": "builder",
-      "priority": 3,
+      "priority": 5,
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
@@ -6265,7 +6290,8 @@
         "From P3-025 verifier: pachinko route B duct and chimney shots (pk_route_b_2 mean 0.092, _4) and pk_look_cable (0.111) are borderline dark; lift a little or adjust camera. pk_view_duct is dark overall. The service gap's red caps are still strongly saturated. Machine crown glare is faint in stills; dust motes show as specks on the dark ceiling in the glare view.",
         "From P3-030 verifier: m11_beat1_customer shot misses the customer (only the rat at the doors); m11_beat3_duct has a black band across the bottom. The bot never knocks a ball box, so the ball_box_knocked and ball_rolling lines lack run coverage, and bark M11_b06 is unused. The drop prompt sits over the bagman's hands in m11_beat4_box."
       ],
-      "created": "2026-10-13T05:51:44.524Z"
+      "created": "2026-10-13T05:51:44.524Z",
+      "order": 200
     },
     {
       "id": "P7-091",
@@ -6277,14 +6303,15 @@
       ],
       "deps": [],
       "agent": "builder",
-      "priority": 3,
+      "priority": 5,
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
       "notes": [
         "From P2-025 verify: alley arrival camera behind a wall corner for a moment (M05_01, m05_beat2_flood); sweeper cone too strong a blue sheet over the arcade tile, hides the hose foam; crates very saturated yellow and red, desaturate to the night palette; rust decal by AC4 reads like blood, make it duller brown; a lantern covers the rat on the lantern line (m05_beat1_line); cat_awake_face too dim."
       ],
-      "created": "2026-10-13T07:56:58.331Z"
+      "created": "2026-10-13T07:56:58.331Z",
+      "order": 210
     },
     {
       "id": "P7-092",
@@ -6294,7 +6321,7 @@
       "accept": [],
       "deps": [],
       "agent": "builder",
-      "priority": 3,
+      "priority": 5,
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
@@ -6302,7 +6329,8 @@
         "From P3-028: add look_proof poses for storm_drains; Gonzo reared or sat reads like a column from the front; stray drip streaks show as thin white lines in single frames; lamp specular glow near the frame corner in low water shots.",
         "From P3-028 verifier: in sd_gonzo a gray disc (chain pendant) sits at Gonzo's mouth and hides the gold tooth at that distance; far brick walls in sd_water_level lose detail."
       ],
-      "created": "2026-10-13T10:20:39.548Z"
+      "created": "2026-10-13T10:20:39.548Z",
+      "order": 110
     },
     {
       "id": "P2-164",
@@ -6440,12 +6468,13 @@
       "accept": [],
       "deps": [],
       "agent": "builder",
-      "priority": 3,
+      "priority": 4,
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
       "notes": [],
-      "created": "2026-10-13T16:09:44.747Z"
+      "created": "2026-10-13T16:09:44.747Z",
+      "order": 240
     },
     {
       "id": "P7-094",
@@ -6455,12 +6484,15 @@
       "accept": [],
       "deps": [],
       "agent": "builder",
-      "priority": 3,
+      "priority": 4,
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
-      "created": "2026-10-13T16:28:22.265Z"
+      "notes": [
+        "Planner P7 batch: done in the same builder run as P7-194 (title and loading final pass)."
+      ],
+      "created": "2026-10-13T16:28:22.265Z",
+      "order": 280
     },
     {
       "id": "P2-170",
@@ -6639,7 +6671,7 @@
       "agent": "builder",
       "priority": 3,
       "kind": "polish",
-      "status": "todo",
+      "status": "skipped",
       "attempts": 0,
       "notes": [
         "From P2-181: CH1_intro s4 'tiny paw waves' under the door not staged (needs a cast rat at the doorway gap); noren can say ほたる once added to words.json; s3 Tetsu's rump and tail touch the right edge.",
@@ -6647,7 +6679,8 @@
         "From GATE P2 run 3: m10_cut_s1_clan has a clan rat cut off at the left edge and a white blob (near rat) at the bottom right; Mori's forearm and hand chunky with an odd phone grip and a detached-looking second hand in m10_cut_s8_mori and m09_cut_frown; M09_01_objective_complete is shot during the cutscene (same frame as m09_cut_frown).",
         "2026-10-14 P2B plan: the lighting items (finale s8 rain streaks and dim lift, flashlight beam banding, Ginko teal from the hatch light) move to P2B-023. This task keeps the staging, framing and character items.",
         "From P2B-100: chapter 5 card at 1280x720, the last kana of 溝の誓い ends just left of the white cat's paws (tightest of the five); placeholder share jpg still drawn on the old chapter 1 art (fallback only).",
-        "P2B-023 did the lighting items (finale s8 rain streaks, flashlight banding, Ginko teal, cutscene key). s8 reads 0.140 (HEAD 0.171) because the 20 percent cutscene exposure cap wins; the beam can still step 10 to 17 levels at the lens neck in close-ups. Staging items remain here."
+        "P2B-023 did the lighting items (finale s8 rain streaks, flashlight banding, Ginko teal, cutscene key). s8 reads 0.140 (HEAD 0.171) because the 20 percent cutscene exposure cap wins; the beam can still step 10 to 17 levels at the lens neck in close-ups. Staging items remain here.",
+        "skipped: Merged into P7-191 (cutscene quality pass part 2), every item copied there."
       ],
       "created": "2026-10-14T06:03:42.763Z"
     },
@@ -6678,7 +6711,7 @@
       "accept": [],
       "deps": [],
       "agent": "builder",
-      "priority": 3,
+      "priority": 5,
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
@@ -6688,9 +6721,11 @@
         "From P2-180 verifier: pantry front stands 0.27 m east of kitchen_pipe, inside its 0.3 m link zone, so a player dropping off the pantry front can start the pipe trip by accident; shrink that linkRadius.",
         "From P4-055 verifier (hide peek): rt_ac_unit rat rump fills 40% and no threat/path; se_massage rat tiny with 30% tile wall; ba_stairs/M24 bicycle wheel large, rat small under E LEAVE; den_paper_bag dim (mean 0.084); rk_dish_rack rat tiny, cook not in frame; M02 fridge hide still shows only the eye icon; sg_vending/sg_shutter_gap/sg_umbrella rats small at ~80% x, frame the hidden rat larger.",
         "From P4-055 attempt 3 verifier: se_massage rat tiny behind LEAVE and threat head cut; den_bench rat small under LEAVE; rk_dish_rack and rk_fridge hidden rat a dark smudge under LEAVE; rt_ac_unit rat's back fills the centre at arm 0.36; m18_beat3_vent dim; den camtight objective card text is test staging only.",
-        "From P4-075 verifier: M02 hidden rat is a dim see-through orange blob (brighter rim or outline in the hide view); M09 Mori's arm reaches the right edge at 3 s and the rat is small; peek cuts are hard (up to 4 a hide), a short blend may feel nicer."
+        "From P4-075 verifier: M02 hidden rat is a dim see-through orange blob (brighter rim or outline in the hide view); M09 Mori's arm reaches the right edge at 3 s and the rat is small; peek cuts are hard (up to 4 a hide), a short blend may feel nicer.",
+        "CAMERA TASK (planner P7): acceptance covers every actor, the whole duration and moving actors; builder flakecheck per CLAUDE.md camera rule (low usage mode: 3 runs only if a scenario fails)."
       ],
-      "created": "2026-10-14T06:39:13.708Z"
+      "created": "2026-10-14T06:39:13.708Z",
+      "order": 120
     },
     {
       "id": "P2-178",
@@ -8295,14 +8330,15 @@
       "accept": [],
       "deps": [],
       "agent": "builder",
-      "priority": 3,
+      "priority": 5,
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
       "notes": [
         "From P2B-118: the mop is baked into the hand, so peer, reach (grab) and stomp still swing it with the arm (crosses his thighs in peer, points up behind him in the grab); the cook's portrait shows both hands on the handle in front of his belly, which no longer matches."
       ],
-      "created": "2026-10-16T17:16:40.565Z"
+      "created": "2026-10-16T17:16:40.565Z",
+      "order": 80
     },
     {
       "id": "P7-100",
@@ -8312,7 +8348,7 @@
       "accept": [],
       "deps": [],
       "agent": "builder",
-      "priority": 3,
+      "priority": 5,
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
@@ -8322,7 +8358,8 @@
         "From P4-054 verifier: Shiro reads cream under warm lamps; Shiro's head wider and rounder than the angular portrait; market cat chubbier than its art; M27 Mori's hands overlay Shiro's belly; cat_awake_face and shiro_moves_beam borderline dim.",
         "From P4-054 attempt 2 verifier (kitten): fur is smooth plush, no strand fur edge or rim light as in the portrait; far eye sits at the head outline; iris a bit pale and bright; ears narrower and more upright than the art; flat white under M24 sepia; Shiro and market cat long-legged side views. Also skipped Shiro polish: warmer white under lamps, narrower head."
       ],
-      "created": "2026-10-16T18:19:12.972Z"
+      "created": "2026-10-16T18:19:12.972Z",
+      "order": 90
     },
     {
       "id": "P3-003",
@@ -9368,12 +9405,15 @@
       ],
       "deps": [],
       "agent": "builder",
-      "priority": 4,
+      "priority": 5,
       "kind": "feature",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
-      "created": "2026-10-19T21:49:42.405Z"
+      "notes": [
+        "Planner P7: the day look was done in P6 (P6-038, P6-081). What is left is dawn, used only by side job M06; do it with that side job."
+      ],
+      "created": "2026-10-19T21:49:42.405Z",
+      "order": 680
     },
     {
       "id": "P3-037",
@@ -9532,14 +9572,15 @@
       ],
       "deps": [],
       "agent": "builder",
-      "priority": 3,
+      "priority": 5,
       "kind": "bug",
       "status": "todo",
       "attempts": 0,
       "notes": [
         "Moved to P7 (2026-10-21): not seen in 26 runs after P3-040, and region_travel now names any re-upload holder. Sweeps and gates run region_travel; if it fails there with 'uploads after dispose', bring this back as priority 1. Avoids a 20-run load test now (Anmol asked about too many shells)."
       ],
-      "created": "2026-10-20T19:39:06.331Z"
+      "created": "2026-10-20T19:39:06.331Z",
+      "order": 40
     },
     {
       "id": "P3-045",
@@ -9595,12 +9636,13 @@
       ],
       "deps": [],
       "agent": "builder",
-      "priority": 3,
+      "priority": 4,
       "kind": "art",
       "status": "todo",
       "attempts": 0,
       "notes": [],
-      "created": "2026-10-21T10:16:44.628Z"
+      "created": "2026-10-21T10:16:44.628Z",
+      "order": 140
     },
     {
       "id": "P3-047",
@@ -10799,9 +10841,11 @@
       "agent": "builder",
       "priority": 2,
       "kind": "mentor",
-      "status": "todo",
+      "status": "skipped",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "skipped: Split: P7-197 (build, size report, cache, service worker), P7-198 (KTX2 and Opus), P7-199 (deploy script). Full text kept in those tasks."
+      ],
       "created": "2026-10-21T22:40:50.680Z"
     },
     {
@@ -10961,12 +11005,13 @@
       ],
       "deps": [],
       "agent": "builder",
-      "priority": 3,
+      "priority": 4,
       "kind": "perf",
       "status": "todo",
       "attempts": 0,
       "notes": [],
-      "created": "2026-10-22T09:01:34.377Z"
+      "created": "2026-10-22T09:01:34.377Z",
+      "order": 210
     },
     {
       "id": "P4-043",
@@ -11001,12 +11046,13 @@
       ],
       "deps": [],
       "agent": "builder",
-      "priority": 3,
+      "priority": 5,
       "kind": "feature",
       "status": "todo",
       "attempts": 0,
       "notes": [],
-      "created": "2026-10-22T14:00:22.823Z"
+      "created": "2026-10-22T14:00:22.823Z",
+      "order": 180
     },
     {
       "id": "P7-106",
@@ -11018,7 +11064,7 @@
       ],
       "deps": [],
       "agent": "builder",
-      "priority": 2,
+      "priority": 4,
       "kind": "perf",
       "status": "todo",
       "attempts": 0,
@@ -11026,7 +11072,8 @@
         "P4-025 verifier: sento pinned view High gpuCost is near the limit (9.75 builder, 10.59 and 10.63 under other GPU jobs, 9.88 later). Re-measure on a quiet machine and add margin.",
         "P4-050 polish: M20 ambush spawn frame is 66.7 to 83.3 ms (under 100 but least margin); split grunt and thief stand-in programs across frames; the M24 cook and M11 customer spawns are 67 ms."
       ],
-      "created": "2026-10-22T18:32:33.389Z"
+      "created": "2026-10-22T18:32:33.389Z",
+      "order": 190
     },
     {
       "id": "P4-044",
@@ -11104,14 +11151,15 @@
       ],
       "deps": [],
       "agent": "builder",
-      "priority": 3,
+      "priority": 5,
       "kind": "tooling",
       "status": "todo",
       "attempts": 0,
       "notes": [
         "P4-053 follow-up: M22's shared cableEast still stops on roof C's coping (goto 18.58); move it to the cableToRoofC shape."
       ],
-      "created": "2026-10-23T05:07:06.046Z"
+      "created": "2026-10-23T05:07:06.046Z",
+      "order": 570
     },
     {
       "id": "P4-047",
@@ -11253,12 +11301,13 @@
       ],
       "deps": [],
       "agent": "builder",
-      "priority": 3,
+      "priority": 4,
       "kind": "perf",
       "status": "todo",
       "attempts": 0,
       "notes": [],
-      "created": "2026-10-23T10:30:37.200Z"
+      "created": "2026-10-23T10:30:37.200Z",
+      "order": 270
     },
     {
       "id": "P4-053",
@@ -11809,12 +11858,13 @@
       ],
       "deps": [],
       "agent": "builder",
-      "priority": 3,
+      "priority": 4,
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
       "notes": [],
-      "created": "2026-10-27T19:36:34.097Z"
+      "created": "2026-10-27T19:36:34.097Z",
+      "order": 120
     },
     {
       "id": "P4-078",
@@ -11845,14 +11895,16 @@
       ],
       "deps": [],
       "agent": "builder",
-      "priority": 3,
+      "priority": 5,
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "From P4-083 verify: check the bottom-right save mark at phone size and its fade frames under reduced motion."
+        "From P4-083 verify: check the bottom-right save mark at phone size and its fade frames under reduced motion.",
+        "CAMERA TASK (planner P7): acceptance covers every actor, the whole duration and moving actors; builder flakecheck per CLAUDE.md camera rule (low usage mode: 3 runs only if a scenario fails)."
       ],
-      "created": "2026-10-27T23:27:45.589Z"
+      "created": "2026-10-27T23:27:45.589Z",
+      "order": 230
     },
     {
       "id": "P4-079",
@@ -11925,14 +11977,16 @@
       ],
       "deps": [],
       "agent": "builder",
-      "priority": 3,
+      "priority": 4,
       "kind": "feature",
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "From P4-082 verify: GUARD BROKEN banner big and centered; far telegraph ring faint at 5 m; save mark lands on a Haru bark; lab pose hides grunt behind the rat; check button-mash fight length in playtest (7.2 s)."
+        "From P4-082 verify: GUARD BROKEN banner big and centered; far telegraph ring faint at 5 m; save mark lands on a Haru bark; lab pose hides grunt behind the rat; check button-mash fight length in playtest (7.2 s).",
+        "Planner P7 batch: done in the same builder run as P7-196 (accessibility pass)."
       ],
-      "created": "2026-10-28T07:16:29.274Z"
+      "created": "2026-10-28T07:16:29.274Z",
+      "order": 320
     },
     {
       "id": "P4-082",
@@ -11965,7 +12019,7 @@
       ],
       "deps": [],
       "agent": "builder",
-      "priority": 3,
+      "priority": 5,
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
@@ -11985,7 +12039,8 @@
         "P5-051 polish: delivery carries the whole train lesson (4 lines, about 15 s) after the fight; consider the first train lesson earlier in the lane. M17_350 could be skipped when a kill is imminent.",
         "P5-049 polish: sd_cull_squeeze camera sits inside the junk pile with busy dithered panels; shotdiff sets should exclude boot.png and use a new-vs-new noise baseline for rain, steam and flicker scenes."
       ],
-      "created": "2026-10-28T10:20:14.968Z"
+      "created": "2026-10-28T10:20:14.968Z",
+      "order": 160
     },
     {
       "id": "P4-083",
@@ -12041,7 +12096,7 @@
       ],
       "deps": [],
       "agent": "builder",
-      "priority": 3,
+      "priority": 5,
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
@@ -12050,7 +12105,8 @@
         "From P4-076 verify: camtight_rk_trash_bin rat small (8% height); counter_run 0.396 vs 0.4 thin margin; camera jumps 1.4 m on leave at rk_trash_bin; M02 talk Miso small; M07_045 reuses vo_M07_040 on purpose.",
         "From P4-071 verify: end framing leaves Haru small at the bottom with a wall filling the frame in M05 and M07; back_alley arrival after the roof ladder is very dark (mean luma 14.5/255 for 1.2 s)."
       ],
-      "created": "2026-10-28T12:07:29.723Z"
+      "created": "2026-10-28T12:07:29.723Z",
+      "order": 340
     },
     {
       "id": "P4-085",
@@ -12350,7 +12406,7 @@
       "accept": [],
       "deps": [],
       "agent": "builder",
-      "priority": 3,
+      "priority": 4,
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
@@ -12359,7 +12415,8 @@
         "P4-100 verifier: add a unit test for the sim-clock cost arc and a fight shot mid-fade.",
         "P5-039: entering the connector takes 4 to 15 mission seconds at the pipe mouth (preload plus prewarm) on a loaded machine; perf look for players."
       ],
-      "created": "2026-10-29T05:24:10.448Z"
+      "created": "2026-10-29T05:24:10.448Z",
+      "order": 260
     },
     {
       "id": "P4-099",
@@ -13768,12 +13825,15 @@
       ],
       "deps": [],
       "agent": "builder",
-      "priority": 2,
+      "priority": 5,
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
-      "created": "2026-10-30T00:25:43.434Z"
+      "notes": [
+        "CAMERA TASK (planner P7): acceptance covers every actor, the whole duration and moving actors; builder flakecheck per CLAUDE.md camera rule (low usage mode: 3 runs only if a scenario fails)."
+      ],
+      "created": "2026-10-30T00:25:43.434Z",
+      "order": 220
     },
     {
       "id": "P5-047",
@@ -14115,12 +14175,13 @@
       ],
       "deps": [],
       "agent": "builder",
-      "priority": 3,
+      "priority": 5,
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
       "notes": [],
-      "created": "2026-10-30T13:32:35.020Z"
+      "created": "2026-10-30T13:32:35.020Z",
+      "order": 290
     },
     {
       "id": "P5-056",
@@ -14159,14 +14220,15 @@
       ],
       "deps": [],
       "agent": "builder",
-      "priority": 4,
+      "priority": 5,
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
       "notes": [
         "From P5-013 verifier: fortress shots borderline dim (sd_fort_route_b_chain, sd_fort_pipe, sd_fort_pose_pipe_bend, sd_fort_pose_ledger_corner, luma 0.084 to 0.089), add a small bake fill or fill light; door shots cold blue and flat; bake High headroom only 0.03 ms (0.17 of 0.2), re-run bakecheck after adding geometry."
       ],
-      "created": "2026-10-30T15:46:23.660Z"
+      "created": "2026-10-30T15:46:23.660Z",
+      "order": 440
     },
     {
       "id": "P5-057",
@@ -14248,12 +14310,13 @@
       ],
       "deps": [],
       "agent": "builder",
-      "priority": 4,
+      "priority": 5,
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
       "notes": [],
-      "created": "2026-10-30T16:42:06.916Z"
+      "created": "2026-10-30T16:42:06.916Z",
+      "order": 590
     },
     {
       "id": "P5-060",
@@ -14312,12 +14375,13 @@
       ],
       "deps": [],
       "agent": "builder",
-      "priority": 4,
+      "priority": 5,
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
       "notes": [],
-      "created": "2026-10-30T18:33:05.277Z"
+      "created": "2026-10-30T18:33:05.277Z",
+      "order": 450
     },
     {
       "id": "P5-062",
@@ -14375,12 +14439,15 @@
       ],
       "deps": [],
       "agent": "builder",
-      "priority": 4,
+      "priority": 5,
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
-      "created": "2026-10-30T22:20:03.578Z"
+      "notes": [
+        "CAMERA TASK (planner P7): acceptance covers every actor, the whole duration and moving actors; builder flakecheck per CLAUDE.md camera rule (low usage mode: 3 runs only if a scenario fails)."
+      ],
+      "created": "2026-10-30T22:20:03.578Z",
+      "order": 460
     },
     {
       "id": "P5-064",
@@ -14439,12 +14506,13 @@
       ],
       "deps": [],
       "agent": "builder",
-      "priority": 4,
+      "priority": 5,
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
       "notes": [],
-      "created": "2026-10-30T23:14:58.863Z"
+      "created": "2026-10-30T23:14:58.863Z",
+      "order": 470
     },
     {
       "id": "P7-122",
@@ -14458,12 +14526,13 @@
       ],
       "deps": [],
       "agent": "builder",
-      "priority": 4,
+      "priority": 5,
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
       "notes": [],
-      "created": "2026-10-30T23:37:51.795Z"
+      "created": "2026-10-30T23:37:51.795Z",
+      "order": 480
     },
     {
       "id": "P5-066",
@@ -14498,12 +14567,13 @@
       ],
       "deps": [],
       "agent": "builder",
-      "priority": 4,
+      "priority": 5,
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
       "notes": [],
-      "created": "2026-10-31T01:03:56.775Z"
+      "created": "2026-10-31T01:03:56.775Z",
+      "order": 320
     },
     {
       "id": "P5-067",
@@ -14538,7 +14608,7 @@
       ],
       "deps": [],
       "agent": "builder",
-      "priority": 4,
+      "priority": 5,
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
@@ -14547,7 +14617,8 @@
         "P5-071 verifier: with the long migration notice open, Back is half hidden at the list foot (scroll cue); a little more list height would show it.",
         "P5-072 verifier: the Key bindings screen shows only the first key and pad button per action, so Gadget's Mouse 5 is not shown there."
       ],
-      "created": "2026-10-31T02:18:00.447Z"
+      "created": "2026-10-31T02:18:00.447Z",
+      "order": 300
     },
     {
       "id": "P5-068",
@@ -14583,12 +14654,13 @@
       ],
       "deps": [],
       "agent": "builder",
-      "priority": 4,
+      "priority": 5,
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
       "notes": [],
-      "created": "2026-10-31T02:49:26.881Z"
+      "created": "2026-10-31T02:49:26.881Z",
+      "order": 310
     },
     {
       "id": "P5-069",
@@ -14677,8 +14749,11 @@
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
-      "created": "2026-10-31T05:41:05.683Z"
+      "notes": [
+        "Planner P7 batch: done in the same builder run as P7-196 (accessibility pass)."
+      ],
+      "created": "2026-10-31T05:41:05.683Z",
+      "order": 330
     },
     {
       "id": "P5-072",
@@ -14732,14 +14807,15 @@
       ],
       "deps": [],
       "agent": "builder",
-      "priority": 4,
+      "priority": 5,
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
       "notes": [
         "Also: P5-022 market cat's chest sits about 13 mm into the floor in the crouch (eat and tell); close-up only."
       ],
-      "created": "2026-10-31T07:51:07.830Z"
+      "created": "2026-10-31T07:51:07.830Z",
+      "order": 490
     },
     {
       "id": "P5-074",
@@ -14816,14 +14892,15 @@
       ],
       "deps": [],
       "agent": "builder",
-      "priority": 4,
+      "priority": 5,
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
       "notes": [
         "Also from the P5-016 verifier: the pulled key and capsule tube are tiny in the side view at the start of the arc; a short glint or a slightly larger item would read better."
       ],
-      "created": "2026-10-31T10:01:18.438Z"
+      "created": "2026-10-31T10:01:18.438Z",
+      "order": 170
     },
     {
       "id": "P5-077",
@@ -14856,12 +14933,13 @@
       ],
       "deps": [],
       "agent": "builder",
-      "priority": 4,
+      "priority": 5,
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
       "notes": [],
-      "created": "2026-10-31T11:44:41.030Z"
+      "created": "2026-10-31T11:44:41.030Z",
+      "order": 600
     },
     {
       "id": "P5-078",
@@ -14915,12 +14993,13 @@
       ],
       "deps": [],
       "agent": "builder",
-      "priority": 4,
+      "priority": 5,
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
       "notes": [],
-      "created": "2026-10-31T12:48:35.989Z"
+      "created": "2026-10-31T12:48:35.989Z",
+      "order": 360
     },
     {
       "id": "P5-080",
@@ -15110,14 +15189,15 @@
       ],
       "deps": [],
       "agent": "builder",
-      "priority": 4,
+      "priority": 5,
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
       "notes": [
         "From the P5-020 verifier: the evidence room's harsher white reads cool blue-teal and subtle (shelf cavities near black); office pose has 28% near black under desk undersides; lobby stair side shows vertical streak banding; exit vent floor and wall dim green-black; evidence bulb stem is pure black from inside the room."
       ],
-      "created": "2026-11-02T06:27:11.762Z"
+      "created": "2026-11-02T06:27:11.762Z",
+      "order": 370
     },
     {
       "id": "P5-088",
@@ -15150,12 +15230,15 @@
       ],
       "deps": [],
       "agent": "builder",
-      "priority": 4,
+      "priority": 5,
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
-      "created": "2026-11-02T08:03:13.493Z"
+      "notes": [
+        "CAMERA TASK (planner P7): acceptance covers every actor, the whole duration and moving actors; builder flakecheck per CLAUDE.md camera rule (low usage mode: 3 runs only if a scenario fails)."
+      ],
+      "created": "2026-11-02T08:03:13.493Z",
+      "order": 380
     },
     {
       "id": "P5-089",
@@ -15188,14 +15271,15 @@
       ],
       "deps": [],
       "agent": "builder",
-      "priority": 4,
+      "priority": 5,
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
       "notes": [
         "From the P5-021 verifier: label the two start arrows A and B or spawn facing the vents; the camera-check HUD warnings have no shot yet (add one to m35_entry_b); a large black shelf area fills the left of m35_beat4_pull."
       ],
-      "created": "2026-11-02T09:41:20.860Z"
+      "created": "2026-11-02T09:41:20.860Z",
+      "order": 390
     },
     {
       "id": "P7-134",
@@ -15207,12 +15291,13 @@
       ],
       "deps": [],
       "agent": "builder",
-      "priority": 4,
+      "priority": 5,
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
       "notes": [],
-      "created": "2026-11-02T11:32:56.489Z"
+      "created": "2026-11-02T11:32:56.489Z",
+      "order": 400
     },
     {
       "id": "P7-135",
@@ -15224,12 +15309,13 @@
       ],
       "deps": [],
       "agent": "builder",
-      "priority": 4,
+      "priority": 5,
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
       "notes": [],
-      "created": "2026-11-02T12:43:14.949Z"
+      "created": "2026-11-02T12:43:14.949Z",
+      "order": 410
     },
     {
       "id": "P5-090",
@@ -15262,12 +15348,15 @@
       ],
       "deps": [],
       "agent": "builder",
-      "priority": 3,
+      "priority": 5,
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
-      "created": "2026-11-02T15:06:22.070Z"
+      "notes": [
+        "CAMERA TASK (planner P7): acceptance covers every actor, the whole duration and moving actors; builder flakecheck per CLAUDE.md camera rule (low usage mode: 3 runs only if a scenario fails)."
+      ],
+      "created": "2026-11-02T15:06:22.070Z",
+      "order": 420
     },
     {
       "id": "P5-091",
@@ -15300,12 +15389,13 @@
       ],
       "deps": [],
       "agent": "builder",
-      "priority": 4,
+      "priority": 5,
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
       "notes": [],
-      "created": "2026-11-02T21:04:10.389Z"
+      "created": "2026-11-02T21:04:10.389Z",
+      "order": 430
     },
     {
       "id": "P5-092",
@@ -15438,9 +15528,11 @@
       "agent": "builder",
       "priority": 3,
       "kind": "polish",
-      "status": "todo",
+      "status": "skipped",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "skipped: Merged into P7-193 (performance pass): LOD for distant fight rats only if the Gonzo arena is over budget."
+      ],
       "created": "2026-11-02T22:35:25.928Z"
     },
     {
@@ -15456,7 +15548,7 @@
       ],
       "deps": [],
       "agent": "builder",
-      "priority": 3,
+      "priority": 4,
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
@@ -15469,7 +15561,8 @@
         "From the P5-033 verifier: the stunned or slammed Gonzo reads as a small dim grey lump at 1x (m40_framing_p3_13.png, m40_beat4_slam.png); give the stun pose a brighter or red rim, or a tighter camera at the slam.",
         "From the P5-034 verifier: in the CH4_end wides Gonzo is pale tan and about Haru's size, while the Chapter 4 card art shows him huge, dark and wet; make the Gonzo model read bigger, darker and wetter to match. Rain streaks are hard to see in s1 to s5."
       ],
-      "created": "2026-11-02T22:35:25.967Z"
+      "created": "2026-11-02T22:35:25.967Z",
+      "order": 160
     },
     {
       "id": "P5-096",
@@ -15670,7 +15763,7 @@
       ],
       "deps": [],
       "agent": "builder",
-      "priority": 4,
+      "priority": 5,
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
@@ -15679,7 +15772,8 @@
         "From P5-035: in cp_M38_drains_back.png the 'Knocked out' toast overlaps the end of the tracker's hint text (the shared caught-flow toast layout).",
         "From the P5-035 verifier: M38 hints are terse after shortening ('{ally_hold}: Ginko waits, follows'); try '{ally_hold} toggles Ginko wait or follow'. At the cp_drains restart Ginko is out of frame (only the HUD shows Following); nudge the camera or wait a moment."
       ],
-      "created": "2026-11-03T20:46:00.767Z"
+      "created": "2026-11-03T20:46:00.767Z",
+      "order": 280
     },
     {
       "id": "P7-143",
@@ -15694,12 +15788,13 @@
       ],
       "deps": [],
       "agent": "builder",
-      "priority": 4,
+      "priority": 5,
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
       "notes": [],
-      "created": "2026-11-03T21:34:17.322Z"
+      "created": "2026-11-03T21:34:17.322Z",
+      "order": 190
     },
     {
       "id": "P5-103",
@@ -15740,12 +15835,13 @@
       ],
       "deps": [],
       "agent": "builder",
-      "priority": 4,
+      "priority": 5,
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
       "notes": [],
-      "created": "2026-11-04T00:04:36.604Z"
+      "created": "2026-11-04T00:04:36.604Z",
+      "order": 500
     },
     {
       "id": "P5-104",
@@ -15810,12 +15906,13 @@
       ],
       "deps": [],
       "agent": "builder",
-      "priority": 3,
+      "priority": 4,
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
       "notes": [],
-      "created": "2026-11-04T03:56:07.461Z"
+      "created": "2026-11-04T03:56:07.461Z",
+      "order": 200
     },
     {
       "id": "P5-106",
@@ -16046,12 +16143,13 @@
       ],
       "deps": [],
       "agent": "builder",
-      "priority": 4,
+      "priority": 5,
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
       "notes": [],
-      "created": "2026-11-04T18:17:38.652Z"
+      "created": "2026-11-04T18:17:38.652Z",
+      "order": 330
     },
     {
       "id": "P7-147",
@@ -16063,12 +16161,13 @@
       ],
       "deps": [],
       "agent": "builder",
-      "priority": 3,
+      "priority": 4,
       "kind": "art",
       "status": "todo",
       "attempts": 0,
       "notes": [],
-      "created": "2026-11-04T19:38:55.866Z"
+      "created": "2026-11-04T19:38:55.866Z",
+      "order": 150
     },
     {
       "id": "P5-115",
@@ -16155,12 +16254,13 @@
       ],
       "deps": [],
       "agent": "builder",
-      "priority": 4,
+      "priority": 5,
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
       "notes": [],
-      "created": "2026-11-05T01:17:54.324Z"
+      "created": "2026-11-05T01:17:54.324Z",
+      "order": 580
     },
     {
       "id": "P6-007",
@@ -17310,7 +17410,7 @@
       "accept": [],
       "deps": [],
       "agent": "builder",
-      "priority": 4,
+      "priority": 5,
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
@@ -17324,7 +17424,8 @@
         "Consolidate harness/state/knowledge/ai-and-stealth.md, now 12.6 KB over the 12 KB cap (planner CONSOLIDATE).",
         "From the P6-047 verifier: the 8 s blind window after a raid guard's out-of-reach give-up could drop to about 4 s if playtests show rats walking past him in plain view."
       ],
-      "created": "2026-11-05T04:20:14.261Z"
+      "created": "2026-11-05T04:20:14.261Z",
+      "order": 510
     },
     {
       "id": "P6-042",
@@ -17452,12 +17553,13 @@
       "accept": [],
       "deps": [],
       "agent": "builder",
-      "priority": 3,
+      "priority": 4,
       "kind": "feature",
       "status": "todo",
       "attempts": 0,
       "notes": [],
-      "created": "2026-11-05T10:05:04.054Z"
+      "created": "2026-11-05T10:05:04.054Z",
+      "order": 250
     },
     {
       "id": "P6-048",
@@ -17541,12 +17643,13 @@
       "accept": [],
       "deps": [],
       "agent": "builder",
-      "priority": 3,
+      "priority": 5,
       "kind": "feature",
       "status": "todo",
       "attempts": 0,
       "notes": [],
-      "created": "2026-11-05T10:54:18.405Z"
+      "created": "2026-11-05T10:54:18.405Z",
+      "order": 610
     },
     {
       "id": "P6-051",
@@ -17577,7 +17680,7 @@
       "accept": [],
       "deps": [],
       "agent": "builder",
-      "priority": 4,
+      "priority": 5,
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
@@ -17587,7 +17690,8 @@
         "From the P6-018 verifier: cut wires look almost whole, only the green light shows it; a fogged lens reads only in close-up; dense rain streaks make the rat small in low shots.",
         "From the P6-020 verifier: re-measure High bakecheck on an idle machine at the phase gate; diagonal bake streaks on long tile walls; kujo_p2_dock_lip is dim (mean 0.083)."
       ],
-      "created": "2026-11-05T13:11:47.438Z"
+      "created": "2026-11-05T13:11:47.438Z",
+      "order": 520
     },
     {
       "id": "P7-153",
@@ -17597,12 +17701,13 @@
       "accept": [],
       "deps": [],
       "agent": "builder",
-      "priority": 3,
+      "priority": 5,
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
       "notes": [],
-      "created": "2026-11-05T14:39:18.624Z"
+      "created": "2026-11-05T14:39:18.624Z",
+      "order": 350
     },
     {
       "id": "P7-154",
@@ -17612,14 +17717,16 @@
       "accept": [],
       "deps": [],
       "agent": "builder",
-      "priority": 3,
+      "priority": 4,
       "kind": "bug",
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "From the P6-001 verifier: chatter peaks at -12 dBFS at Master 70%, about as loud as the ducked music; may be faint on a quiet laptop, add to the playtest checklist. dialogue_pace takes 371 s of a targeted run: worth trimming."
+        "From the P6-001 verifier: chatter peaks at -12 dBFS at Master 70%, about as loud as the ducked music; may be faint on a quiet laptop, add to the playtest checklist. dialogue_pace takes 371 s of a targeted run: worth trimming.",
+        "Planner P7 batch: done in the same builder run as P7-192 (asset integration)."
       ],
-      "created": "2026-11-05T17:02:48.006Z"
+      "created": "2026-11-05T17:02:48.006Z",
+      "order": 170
     },
     {
       "id": "P7-155",
@@ -17629,14 +17736,15 @@
       "accept": [],
       "deps": [],
       "agent": "builder",
-      "priority": 4,
+      "priority": 5,
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
       "notes": [
         "From P6-053: the bark queue cannot see a director's waiting lines, so a suspicious or alert bark can still cut a bark and restart an instruction's wait. Near_miss take 3 (longest) would add about 1 s and could fail the 3 s pace: shorten it or skip barks when an instruction waits."
       ],
-      "created": "2026-11-05T18:19:32.606Z"
+      "created": "2026-11-05T18:19:32.606Z",
+      "order": 530
     },
     {
       "id": "P6-052",
@@ -17667,12 +17775,13 @@
       "accept": [],
       "deps": [],
       "agent": "builder",
-      "priority": 4,
+      "priority": 5,
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
       "notes": [],
-      "created": "2026-11-05T18:42:54.072Z"
+      "created": "2026-11-05T18:42:54.072Z",
+      "order": 240
     },
     {
       "id": "P7-157",
@@ -17682,12 +17791,13 @@
       "accept": [],
       "deps": [],
       "agent": "builder",
-      "priority": 3,
+      "priority": 5,
       "kind": "feature",
       "status": "todo",
       "attempts": 0,
       "notes": [],
-      "created": "2026-11-05T19:11:31.961Z"
+      "created": "2026-11-05T19:11:31.961Z",
+      "order": 540
     },
     {
       "id": "P6-053",
@@ -17716,12 +17826,13 @@
       "accept": [],
       "deps": [],
       "agent": "builder",
-      "priority": 3,
+      "priority": 5,
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
       "notes": [],
-      "created": "2026-11-05T19:45:51.161Z"
+      "created": "2026-11-05T19:45:51.161Z",
+      "order": 250
     },
     {
       "id": "P7-159",
@@ -17731,12 +17842,13 @@
       "accept": [],
       "deps": [],
       "agent": "builder",
-      "priority": 3,
+      "priority": 5,
       "kind": "feature",
       "status": "todo",
       "attempts": 0,
       "notes": [],
-      "created": "2026-11-05T22:54:31.975Z"
+      "created": "2026-11-05T22:54:31.975Z",
+      "order": 260
     },
     {
       "id": "P7-160",
@@ -17746,7 +17858,7 @@
       "accept": [],
       "deps": [],
       "agent": "builder",
-      "priority": 3,
+      "priority": 5,
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
@@ -17770,7 +17882,8 @@
         "kurosawa look: boss edge pose has no Shiro in view, restage; north roof flat violet grey; lightingRig.ts:19 and :56 comments need the Kurosawa exception; ring and swipe arc differ by shape more than hue.",
         "P6-033 polish: catwalk p2_18 and p2_23, Shiro hides Haru for a moment. Phase 2 pounce at 36.85 s, deck blocks the lens when Shiro comes from below the deck (ring still shows): keep the lens above the deck edge. p1_01 Shiro small at 10.7 m. p3_01 boss bar faint as it fades in."
       ],
-      "created": "2026-11-05T23:44:45.308Z"
+      "created": "2026-11-05T23:44:45.308Z",
+      "order": 270
     },
     {
       "id": "P7-161",
@@ -17780,12 +17893,13 @@
       "accept": [],
       "deps": [],
       "agent": "builder",
-      "priority": 3,
+      "priority": 5,
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
       "notes": [],
-      "created": "2026-11-06T07:36:06.485Z"
+      "created": "2026-11-06T07:36:06.485Z",
+      "order": 550
     },
     {
       "id": "P7-162",
@@ -17795,12 +17909,15 @@
       "accept": [],
       "deps": [],
       "agent": "builder",
-      "priority": 3,
+      "priority": 4,
       "kind": "bug",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
-      "created": "2026-11-06T07:45:24.804Z"
+      "notes": [
+        "Planner P7 batch: done in the same builder run as P7-195 (audio mix)."
+      ],
+      "created": "2026-11-06T07:45:24.804Z",
+      "order": 300
     },
     {
       "id": "P6-054",
@@ -17909,12 +18026,13 @@
       ],
       "deps": [],
       "agent": "builder",
-      "priority": 3,
+      "priority": 5,
       "kind": "bug",
       "status": "todo",
       "attempts": 0,
       "notes": [],
-      "created": "2026-11-06T20:17:21.156Z"
+      "created": "2026-11-06T20:17:21.156Z",
+      "order": 560
     },
     {
       "id": "P6-058",
@@ -17953,12 +18071,13 @@
       ],
       "deps": [],
       "agent": "content-writer",
-      "priority": 2,
+      "priority": 4,
       "kind": "content",
       "status": "todo",
       "attempts": 0,
       "notes": [],
-      "created": "2026-11-06T23:05:14.841Z"
+      "created": "2026-11-06T23:05:14.841Z",
+      "order": 70
     },
     {
       "id": "P6-059",
@@ -18297,7 +18416,8 @@
       "notes": [
         "Also from P6-048 verifier POLISH: den middle-room boot prints faint (raise brightness above 1.8 or add a pair); arcade trampled flyers a pale blob at low angles (more opacity or scale); arcade prints low contrast on red tiles; 36 px exit marker small at 1280x720; add a scenario that holds and shoots the M41 loading card."
       ],
-      "created": "2026-11-08T08:26:32.972Z"
+      "created": "2026-11-08T08:26:32.972Z",
+      "order": 30
     },
     {
       "id": "P6-071",
@@ -18318,8 +18438,11 @@
       "kind": "bug",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
-      "created": "2026-11-08T09:10:48.496Z"
+      "notes": [
+        "CAMERA TASK (planner P7): acceptance covers every actor, the whole duration and moving actors; builder flakecheck per CLAUDE.md camera rule (low usage mode: 3 runs only if a scenario fails)."
+      ],
+      "created": "2026-11-08T09:10:48.496Z",
+      "order": 10
     },
     {
       "id": "P6-072",
@@ -18395,10 +18518,12 @@
       "notes": [
         "Lane 2 task",
         "blocked: Agent stopped by a login error; lane 2 is off",
-        "unblocked: Back to todo: the builder was stopped by a login error before reporting, and lane 2 is off (one agent at a time). Partial edit left uncommitted in .worktrees/lane2: harness/verify/scripts/m46_framing.js. Its 20-run flakecheck was stopped, so no result. Redo in the main checkout."
+        "unblocked: Back to todo: the builder was stopped by a login error before reporting, and lane 2 is off (one agent at a time). Partial edit left uncommitted in .worktrees/lane2: harness/verify/scripts/m46_framing.js. Its 20-run flakecheck was stopped, so no result. Redo in the main checkout.",
+        "CAMERA TASK (planner P7): acceptance covers every actor, the whole duration and moving actors; builder flakecheck per CLAUDE.md camera rule (low usage mode: 3 runs only if a scenario fails)."
       ],
       "created": "2026-11-08T11:15:46.675Z",
-      "started": "2026-11-08T11:21:06.009Z"
+      "started": "2026-11-08T11:21:06.009Z",
+      "order": 20
     },
     {
       "id": "P6-075",
@@ -18418,7 +18543,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [],
-      "created": "2026-11-08T11:15:46.734Z"
+      "created": "2026-11-08T11:15:46.734Z",
+      "order": 30
     },
     {
       "id": "P6-076",
@@ -18489,7 +18615,7 @@
       ],
       "deps": [],
       "agent": "builder",
-      "priority": 3,
+      "priority": 4,
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
@@ -18500,7 +18626,8 @@
         "Anmol delivered reference sheets 2026-11-10: keyart_ref_shiro_model, keyart_ref_shiro_stride, keyart_ref_kitten_sheet, keyart_ref_market_cat_sheet (public/assets/keyart). Use them for the kitten head, Shiro's stride and the market cat.",
         "Ref sheet diffs (art vs game, 2026-11-10). KITTEN: art has a rounded head with a soft fluff ruff around cheeks and ears, small almond eyes (not bulging), small nose, forehead fur with faint tabby marks; game has a bald dome, huge round eyes with black pupils and a grey brow band, a flat mouth line. Fix: shrink eyes about 40%, fur on the crown that blends into cheek tufts, ears larger with inner pink. Kitten body in art has a thin fluffy tail puff and fluffy legs. SHIRO MODEL: art is lean with a visible spine line, defined shoulder and haunch, long legs with big toed paws, tall slim ears with a small notch, narrow face with a long nose and almond blue eyes with a dark liner, bobbed tail is a round pom; game has a thin dome head with stub ears, matte and washed out white, paws as small blobs. SHIRO STRIDE: art walk shows long reaching legs, hind leg stretched far back, shoulder blades rolling and a spine that arches then extends; gallop shows full extension (front legs forward, hind legs back, back flat) and a full gather (back arched, all feet under the belly); game stride reads as a trot with short steps and a stiff straight back. MARKET CAT: art is a big orange tiger striped tom with a thick bushy mane and chest ruff, long thick ringed tail carried low, torn right ear, amber eyes, heavy shoulders, large toed paws; game market cat is slimmer, tail whips too high, no chest ruff. Use the sheets as the targets for proportions and silhouette."
       ],
-      "created": "2026-11-08T18:29:00.991Z"
+      "created": "2026-11-08T18:29:00.991Z",
+      "order": 50
     },
     {
       "id": "P6-078",
@@ -18566,14 +18693,16 @@
       ],
       "deps": [],
       "agent": "builder",
-      "priority": 3,
+      "priority": 4,
       "kind": "bug",
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "Polish from P6-039 verifier: at the M50 ladder top the camera looks steeply down and a flat white or grey panel fills the right of the frame (m50_framing_ladder_02, _03). m50_beat2_kobu two-shot loose, Kobu small at right. M50 start arcade dark at the screen edges."
+        "Polish from P6-039 verifier: at the M50 ladder top the camera looks steeply down and a flat white or grey panel fills the right of the frame (m50_framing_ladder_02, _03). m50_beat2_kobu two-shot loose, Kobu small at right. M50 start arcade dark at the screen edges.",
+        "CAMERA TASK (planner P7): acceptance covers every actor, the whole duration and moving actors; builder flakecheck per CLAUDE.md camera rule (low usage mode: 3 runs only if a scenario fails)."
       ],
-      "created": "2026-11-10T01:24:58.845Z"
+      "created": "2026-11-10T01:24:58.845Z",
+      "order": 40
     },
     {
       "id": "P7-168",
@@ -18587,12 +18716,13 @@
       ],
       "deps": [],
       "agent": "content-writer",
-      "priority": 3,
+      "priority": 4,
       "kind": "content",
       "status": "todo",
       "attempts": 0,
       "notes": [],
-      "created": "2026-11-10T03:26:36.451Z"
+      "created": "2026-11-10T03:26:36.451Z",
+      "order": 80
     },
     {
       "id": "P7-169",
@@ -18607,12 +18737,15 @@
       ],
       "deps": [],
       "agent": "builder",
-      "priority": 2,
+      "priority": 3,
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
-      "created": "2026-11-10T04:01:46.377Z"
+      "notes": [
+        "CAMERA TASK (planner P7): acceptance covers every actor, the whole duration and moving actors; builder flakecheck per CLAUDE.md camera rule (low usage mode: 3 runs only if a scenario fails)."
+      ],
+      "created": "2026-11-10T04:01:46.377Z",
+      "order": 40
     },
     {
       "id": "P7-170",
@@ -18631,7 +18764,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [],
-      "created": "2026-11-10T04:36:04.111Z"
+      "created": "2026-11-10T04:36:04.111Z",
+      "order": 60
     },
     {
       "id": "P7-171",
@@ -18652,7 +18786,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [],
-      "created": "2026-11-10T05:55:47.398Z"
+      "created": "2026-11-10T05:55:47.398Z",
+      "order": 20
     },
     {
       "id": "P7-172",
@@ -18675,7 +18810,8 @@
         "Anmol got stuck hanging on the roof hook not knowing what next. The game never says that a part is taken by swinging close to it (PART_REACH 0.35 m, automatic), which way to swing, or to press jump to let go back onto the walkway. Say all three, and name where each part is (coil x 28, spring x 32, LED x 36).",
         "Anmol playtest 2: on the hook he expected left/right steering and did not know how to go up or down the cord. The swing only goes in the direction Haru faced when he grabbed; Shift climbs up, C or Ctrl climbs down, W/S pumps, Space lets go. None of this shows on screen. While on a cord or hook, show a small control strip (Pump, Up, Down, Let go with real keys), and say in the hint to face the part before pressing G. Consider letting the stick turn the swing plane slowly."
       ],
-      "created": "2026-11-10T06:07:03.874Z"
+      "created": "2026-11-10T06:07:03.874Z",
+      "order": 10
     },
     {
       "id": "P7-173",
@@ -18718,7 +18854,8 @@
       "notes": [
         "Anmol 2026-11-10 again: card stays on top right in missions after M18 with no hooks. Hide it outside hook range in every mission, not only M20."
       ],
-      "created": "2026-11-10T06:13:31.631Z"
+      "created": "2026-11-10T06:13:31.631Z",
+      "order": 30
     },
     {
       "id": "P7-175",
@@ -18738,7 +18875,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [],
-      "created": "2026-11-10T06:16:58.082Z"
+      "created": "2026-11-10T06:16:58.082Z",
+      "order": 40
     },
     {
       "id": "P7-176",
@@ -18757,8 +18895,11 @@
       "kind": "mentor",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
-      "created": "2026-11-10T06:25:54.460Z"
+      "notes": [
+        "Planner P7: P7-188 registers the art requests first; use placeholders, never wait for files."
+      ],
+      "created": "2026-11-10T06:25:54.460Z",
+      "order": 60
     },
     {
       "id": "P7-177",
@@ -18777,8 +18918,11 @@
       "kind": "mentor",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
-      "created": "2026-11-10T06:28:50.460Z"
+      "notes": [
+        "Planner P7: P7-188 registers the art requests first; use placeholders, never wait for files. One verifier run can cover P7-177 and P7-178 (both M22)."
+      ],
+      "created": "2026-11-10T06:28:50.460Z",
+      "order": 70
     },
     {
       "id": "P7-178",
@@ -18797,8 +18941,11 @@
       "kind": "mentor",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
-      "created": "2026-11-10T06:28:50.515Z"
+      "notes": [
+        "CAMERA TASK (planner P7): acceptance covers every actor, the whole duration and moving actors; builder flakecheck per CLAUDE.md camera rule (low usage mode: 3 runs only if a scenario fails)."
+      ],
+      "created": "2026-11-10T06:28:50.515Z",
+      "order": 80
     },
     {
       "id": "P6-080",
@@ -18842,7 +18989,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [],
-      "created": "2026-11-10T07:30:05.013Z"
+      "created": "2026-11-10T07:30:05.013Z",
+      "order": 90
     },
     {
       "id": "P7-180",
@@ -18855,14 +19003,21 @@
         "Each mission's --mission run still passes with the outro (the verifier replays at most 6, the gate the rest)",
         "quick passes"
       ],
-      "deps": [],
+      "deps": [
+        "P7-189",
+        "P7-190"
+      ],
       "agent": "builder",
       "priority": 2,
       "kind": "mentor",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
-      "created": "2026-11-10T07:46:38.769Z"
+      "notes": [
+        "CAMERA TASK (planner P7): acceptance covers every actor, the whole duration and moving actors; builder flakecheck per CLAUDE.md camera rule (low usage mode: 3 runs only if a scenario fails).",
+        "Planner P7: P7-189 (content-writer) writes the outro scripts, P7-190 stages Chapters 1 and 2. This task stages Chapters 3 to 5 and delivers the full 30-mission list."
+      ],
+      "created": "2026-11-10T07:46:38.769Z",
+      "order": 110
     },
     {
       "id": "P7-181",
@@ -18880,8 +19035,12 @@
       "kind": "mentor",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
-      "created": "2026-11-10T07:46:38.820Z"
+      "notes": [
+        "CAMERA TASK (planner P7): acceptance covers every actor, the whole duration and moving actors; builder flakecheck per CLAUDE.md camera rule (low usage mode: 3 runs only if a scenario fails).",
+        "Planner P7 scope: write the ranked list of every cutscene and finale talk, then fix Karasu's M22 talk and the next weakest one (2 scenes). P7-191 fixes the next 4 and P7-095's Chapter 1 notes."
+      ],
+      "created": "2026-11-10T07:46:38.820Z",
+      "order": 120
     },
     {
       "id": "P6-081",
@@ -18993,7 +19152,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [],
-      "created": "2026-11-10T12:29:03.321Z"
+      "created": "2026-11-10T12:29:03.321Z",
+      "order": 10
     },
     {
       "id": "P7-183",
@@ -19006,12 +19166,13 @@
       ],
       "deps": [],
       "agent": "builder",
-      "priority": 3,
+      "priority": 5,
       "kind": "tooling",
       "status": "todo",
       "attempts": 0,
       "notes": [],
-      "created": "2026-11-10T12:55:26.664Z"
+      "created": "2026-11-10T12:55:26.664Z",
+      "order": 10
     },
     {
       "id": "P7-184",
@@ -19024,12 +19185,15 @@
       ],
       "deps": [],
       "agent": "builder",
-      "priority": 3,
+      "priority": 4,
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
-      "created": "2026-11-10T12:58:24.522Z"
+      "notes": [
+        "CAMERA TASK (planner P7): acceptance covers every actor, the whole duration and moving actors; builder flakecheck per CLAUDE.md camera rule (low usage mode: 3 runs only if a scenario fails)."
+      ],
+      "created": "2026-11-10T12:58:24.522Z",
+      "order": 100
     },
     {
       "id": "P7-185",
@@ -19042,12 +19206,13 @@
       ],
       "deps": [],
       "agent": "builder",
-      "priority": 2,
+      "priority": 3,
       "kind": "bug",
       "status": "todo",
       "attempts": 0,
       "notes": [],
-      "created": "2026-11-10T16:47:28.050Z"
+      "created": "2026-11-10T16:47:28.050Z",
+      "order": 10
     },
     {
       "id": "P6-085",
@@ -19104,12 +19269,15 @@
       ],
       "deps": [],
       "agent": "builder",
-      "priority": 2,
+      "priority": 3,
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
-      "created": "2026-11-10T20:41:43.112Z"
+      "notes": [
+        "Planner P7 batch: do P7-165 (harbor boot prints at scale 0.36, same decal) in the same builder run."
+      ],
+      "created": "2026-11-10T20:41:43.112Z",
+      "order": 20
     },
     {
       "id": "P7-187",
@@ -19122,12 +19290,466 @@
       ],
       "deps": [],
       "agent": "builder",
-      "priority": 3,
+      "priority": 4,
       "kind": "tooling",
       "status": "todo",
       "attempts": 0,
       "notes": [],
-      "created": "2026-11-10T20:41:43.162Z"
+      "created": "2026-11-10T20:41:43.162Z",
+      "order": 110
+    },
+    {
+      "id": "P7-188",
+      "phase": "P7",
+      "title": "Art requests: shrine dressing and day rooftop facades",
+      "desc": "Supports P7-176 (Inari shrine at night) and P7-177 (rooftops by day). Write final prompts with assets.mjs for what those builders will want from Anmol, as one batch he can make in one sitting: cedar bark and moss stone textures, fox statue red bib decal, ema plaque decal, shide paper decal, offering table props sheet if useful; day facade textures (tiled wall, painted render, weather stained concrete, window frame trim), roof tar patch and coping decals, laundry cloth texture. Each gets a procedural placeholder spec so the builders never wait. Only touches harness/requests.",
+      "accept": [
+        "assets.mjs list shows the new requests in one batch named for the shrine and rooftops, each with a final prompt and a placeholder (quoted)",
+        "assetwiring.mjs and npm run assets:sync report no missing starter entries for the new ids, or print the entries the builder must add (quoted)",
+        "harness/requests/assets.json parses"
+      ],
+      "deps": [],
+      "agent": "art-director",
+      "priority": 2,
+      "kind": "art",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-10T20:46:17.901Z",
+      "order": 50
+    },
+    {
+      "id": "P7-189",
+      "phase": "P7",
+      "title": "Outro scripts for every core mission without a cutscene",
+      "desc": "First half of P7-180 (Anmol 2026-11-10). List the 30 core missions (docs/CORE_30.md) and which already end on a cutscene file (about 10: CH1 to CH5 finales, M07, M09, M16, M24, M28, M38, M41, M44, M46, M49). For every other core mission write a short outro script (8 to 20 s, 2 to 4 shots) from the mission's existing final dialogue: who is in frame, the key line (reuse existing line ids where they exist, no new story), a closing shot that shows the result (item handed over, place left behind), then fade to results. Use the existing cutscene file format in src/data (read one finale file first). Register any new voice lines.",
+      "accept": [
+        "A table of all 30 core missions with: existing cutscene or new outro, file path, shot count and length (quoted)",
+        "Every new outro file parses and passes the cutscene data tests (npm test, the cutscene and dialogue suites quoted)",
+        "No line text contradicts the mission's final dialogue (spot check of 5 missions quoted side by side); no em dashes (grep count 0)",
+        "New voice lines registered in harness/requests/voice.json (count quoted)"
+      ],
+      "deps": [],
+      "agent": "content-writer",
+      "priority": 2,
+      "kind": "content",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-10T20:46:17.901Z",
+      "order": 90
+    },
+    {
+      "id": "P7-190",
+      "phase": "P7",
+      "title": "Outros part 1: stage the Chapter 1 and 2 outros",
+      "desc": "Camera task. Second step of P7-180. Stage the new outro scripts for the core missions of Chapter 1 and Chapter 2 (those without a cutscene) with the cutscene system: reuse the cast, cameras and the framing check. The camera comes off gameplay to frame Haru and whoever the last beat is with, the key line plays with faces in frame, a closing shot shows the result, then a fade to results. Skippable with Enter. Must not add a screen to the P7-175 transition rule (the outro is part of the mission, before results). P7-180 then does Chapters 3 to 5 and the full list.",
+      "accept": [
+        "Each staged outro passes the framing check for every actor over its whole length, with a negative control that fails (quoted)",
+        "A contact sheet of these outros, downscaled to about 1600 px, read by the verifier: faces in frame, closing shot shows the result",
+        "Enter skips each outro to results (scenario quoted)",
+        "verify --mission passes for at most 3 of these missions (the verifier picks); quick passes"
+      ],
+      "deps": [
+        "P7-189"
+      ],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "mentor",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [
+        "CAMERA TASK (planner P7): acceptance covers every actor, the whole duration and moving actors; builder flakecheck per CLAUDE.md camera rule (low usage mode: 3 runs only if a scenario fails)."
+      ],
+      "created": "2026-11-10T20:46:17.902Z",
+      "order": 100
+    },
+    {
+      "id": "P7-191",
+      "phase": "P7",
+      "title": "Cutscene quality pass part 2: the next 4 weakest scenes and the Chapter 1 notes",
+      "desc": "Camera task. Continues P7-181 (Anmol 2026-11-10): from P7-181's ranked list, fix the next 4 weakest cutscenes or finale talks after the 2 P7-181 fixes (Karasu's M22 talk and one more). Fold in P7-095 (Chapter 1 cutscene polish from the P2-121 and P2-035 verifiers): intro s2 and s6 have no rat or character; s3 rat small; finale s3 pour hard to read (snout cropped, no subtitle); s7 Mori framed from behind, face hidden; s8 has no rain streaks though the scene is in the rain; Chapter 1 complete card reuses the Chapter 1 key art; letterbox bars on the last intro frame. Staging rules as in P7-181: shot variety, speaker framed and facing, eyelines, body acting, timing, light on faces, a clear final image.",
+      "accept": [
+        "Before and after contact sheets (about 1600 px) of the 4 scenes plus the Chapter 1 intro and finale, read by the verifier: each better on framing, acting and light",
+        "Every listed P7-095 item is fixed or has a quoted reason it stays",
+        "Framing checks pass with negative controls on every changed scene (quoted)",
+        "The missions that own the changed scenes pass verify --mission (at most 3, the verifier picks); quick passes"
+      ],
+      "deps": [
+        "P7-181"
+      ],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "mentor",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [
+        "CAMERA TASK (planner P7): acceptance covers every actor, the whole duration and moving actors; builder flakecheck per CLAUDE.md camera rule (low usage mode: 3 runs only if a scenario fails)."
+      ],
+      "created": "2026-11-10T20:46:17.902Z",
+      "order": 130
+    },
+    {
+      "id": "P7-192",
+      "phase": "P7",
+      "title": "Ship: integrate every delivered asset, real audio files over placeholders",
+      "desc": "Phase goal item: integrate all delivered art and audio. After P7-186 wires the P6 list: run assetwiring.mjs and assets.mjs fit-pending over the whole game and wire any approved image that no code places. Audio: no sfx, music or voice file is delivered yet, so make sure the loader prefers a delivered file over the procedural placeholder for every sfx, music and voice id the moment a file lands in public/assets (a fixture file proves it), and that a failed load falls back to the placeholder (fold in P7-154: a failed voice file falls back to chatter, and chatter resumes after a pause). Batch with P7-154.",
+      "accept": [
+        "assetwiring.mjs reports 0 approved images unplaced (quoted)",
+        "A test or scenario with fixture files for one sfx, one music and one voice id shows the file plays instead of the synth, and a broken fixture falls back to the placeholder (quoted)",
+        "P7-154's acceptance is met in the same run (quoted)",
+        "typecheck, tests and quick pass"
+      ],
+      "deps": [
+        "P7-186"
+      ],
+      "agent": "builder",
+      "priority": 4,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-10T20:46:17.902Z",
+      "order": 180
+    },
+    {
+      "id": "P7-193",
+      "phase": "P7",
+      "title": "Ship: performance pass on every region at Low, Medium and High",
+      "desc": "Phase goal item. After P7-185, P7-106, P7-145 and P7-104: measure every region (den, ramen_kitchen, connectors, shotengai, back_alley, rooftops, storm drains, sento, koban, inari_shrine, harbor, kurosawa_hq, kujo_facility and any other in regions.json that a core mission uses) at its heaviest pinned view on Low, Medium and High with gpucost.mjs, plus frame time p95 and draw calls. Fix any region over the TECH.md budgets. Fold in P7-140: a cheaper LOD for distant fight rats only if the Gonzo arena is over budget (each rat about 56k triangles). Re-measure after P7-176 and P7-177 dressing, which this task follows.",
+      "accept": [
+        "A table of every region x preset: gpuCost ms, frame p95 ms, draw calls, triangles, against the TECH budget, all within budget (quoted)",
+        "Each region's perf scenario passes 3 runs with --load 2 (quoted)",
+        "If the Gonzo arena was over budget, the LOD is in and the arena row is under budget; if not, a quoted line says so",
+        "typecheck, tests and quick pass"
+      ],
+      "deps": [
+        "P7-185",
+        "P7-106",
+        "P7-145",
+        "P7-104",
+        "P7-176",
+        "P7-177"
+      ],
+      "agent": "builder",
+      "priority": 4,
+      "kind": "perf",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-10T20:46:17.902Z",
+      "order": 220
+    },
+    {
+      "id": "P7-194",
+      "phase": "P7",
+      "title": "Ship: title and loading screen final pass",
+      "desc": "Phase goal item: loading and title polish. After P7-175 (merged chapter and mission loading screen), P7-114 (region swap split over frames) and P7-008 (rat looks prebuilt): batch with P7-094 (logo polish). Title screen: logo does not overlap the cat at 16:9 under 1400 px, Continue and New game read clearly, a small version string (from package.json) in a corner. Loading screen: chapter and mission names, a tip, a bar that keeps moving. Cold start to the den title and den load times quoted before and after.",
+      "accept": [
+        "Title and loading shots at 1280x720, 1920x1080 and 2560x1080 (about 1600 px) read by the verifier: no overlap, text inside safe area, version string visible",
+        "The loading bar updates at least once every 300 ms through a full region load (samples quoted)",
+        "Cold start to title and title to playable den times quoted, not longer than before",
+        "P7-094's acceptance is met in the same run; quick passes"
+      ],
+      "deps": [
+        "P7-094",
+        "P7-114",
+        "P7-175",
+        "P7-008"
+      ],
+      "agent": "builder",
+      "priority": 4,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-10T20:46:17.902Z",
+      "order": 290
+    },
+    {
+      "id": "P7-195",
+      "phase": "P7",
+      "title": "Ship: audio mix pass",
+      "desc": "Phase goal item. With the placeholder sounds (and any delivered files): set a mix so dialogue is always clear, music sits under it, ambience never masks footsteps and alerts, nothing clips. Add an audio_mix scenario that reads bus levels with the audio probe (src/audio/probe.ts) in 6 views: den, shotengai night in rain, ramen kitchen with the cook, storm drains flood, a fight, a cutscene with dialogue. Ducking: music and ambience drop under a voice or chatter line and come back. Settings sliders at 0 silence their bus. Batch with P7-162 (storm drains flood rush loop stop runs after the bus is released).",
+      "accept": [
+        "audio_mix scenario: master RMS between -24 and -14 dBFS and peak below -1 dBFS in all 6 views (table quoted)",
+        "Under a dialogue line music and ambience drop at least 6 dB and recover within 1.5 s after it (quoted)",
+        "Each settings bus slider at 0 gives that bus below -60 dBFS (quoted)",
+        "P7-162 fixed: no loop plays after leaving storm drains (quoted); typecheck, tests and quick pass"
+      ],
+      "deps": [
+        "P7-192",
+        "P7-162"
+      ],
+      "agent": "builder",
+      "priority": 4,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-10T20:46:17.902Z",
+      "order": 310
+    },
+    {
+      "id": "P7-196",
+      "phase": "P7",
+      "title": "Ship: accessibility pass",
+      "desc": "Phase goal item. GAME.md 'Accessibility' lists: subtitles on by default, scalable UI text, colorblind safe detection indicator, toggle vs hold sneak, camera sensitivity, reduced camera shake, no flashing lightning. Most settings exist in src/core/settings.ts. Fill the gaps: a UI text scale (100, 125, 150 percent) for HUD, subtitles and menus; a reduce motion option (fold in P7-111: it also turns off hit stop and slow motion, camera shake and screen flashes). Batch with P7-111, P7-126 (bite rebindable) and P7-013 (key hint footer, toggle sneak hint, stick labels, HUD scale on big screens).",
+      "accept": [
+        "Each GAME.md accessibility item maps to a setting and a test or scenario that proves it changes the game (table quoted)",
+        "Shots at 1280x720 with text scale 150 percent of HUD, subtitles, settings and key bindings: nothing cut off or overlapping (read by the verifier)",
+        "Reduce motion on: no hit stop, no slow motion, no shake in a fight scenario (quoted)",
+        "P7-111, P7-126 and P7-013 acceptance met in the same run; settings tests and quick pass"
+      ],
+      "deps": [
+        "P7-111",
+        "P7-126",
+        "P7-013"
+      ],
+      "agent": "builder",
+      "priority": 4,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-10T20:46:17.902Z",
+      "order": 350
+    },
+    {
+      "id": "P7-197",
+      "phase": "P7",
+      "title": "Ship: production build with size report, hashed files, cache rules and offline repeat visits",
+      "desc": "Split from P7-103 (Anmol 2026-10-22: ship without being heavy), parts 3, 4 and 5. npm run build produces dist with hashed file names; per-region asset manifests so the first load is menu plus den and each region downloads in the background before it is needed (regionManager already preloads the next region); a download size report per region printed by the build; a service worker so a repeat visit downloads no asset bytes; a dist/_headers file with long cache rules for hashed files and no-cache for index.html. Debug and verify hooks stay out of the production bundle or are inert. A smoke test runs the built dist (vite preview) through title, den and one mission start. Low preset stays the default on weak GPUs (auto pick from a quick GPU probe).",
+      "accept": [
+        "npm run build passes and prints download size per region; first load (menu plus den) under 25 MB (quoted)",
+        "A second visit to vite preview loads 0 network bytes for assets (measured, quoted)",
+        "dist/_headers exists with the cache rules (quoted); a grep shows no verify-only hook is active in the dist bundle",
+        "Smoke scenario on dist: title, den, M01 start with no console errors (quoted); quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 4,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-10T20:46:17.902Z",
+      "order": 380
+    },
+    {
+      "id": "P7-198",
+      "phase": "P7",
+      "title": "Ship: compressed textures (KTX2) and audio (Opus) in the build",
+      "desc": "Split from P7-103, parts 1 and 2. Textures to KTX2 (Basis UASTC for normal maps, ETC1S for colour) via a build step with webp fallback, using an npm devDependency encoder (no global installs). If no in-repo encoder works after one honest try, record a decisions.md entry, keep webp, and close with the measured sizes. Audio: any delivered file converts to Opus in .webm with an m4a fallback for Safari; music streams; no files are delivered yet, so prove it on a fixture file.",
+      "accept": [
+        "Textures ship as KTX2 with a working fallback, and GPU texture memory at Medium drops (before and after quoted), or the decisions.md entry and sizes are quoted",
+        "The fixture audio file converts to webm Opus and m4a and plays in the browser (quoted)",
+        "Look proof diff shows no visible change on 4 views (quoted); npm run build and quick pass"
+      ],
+      "deps": [
+        "P7-197"
+      ],
+      "agent": "builder",
+      "priority": 4,
+      "kind": "perf",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-10T20:46:17.903Z",
+      "order": 400
+    },
+    {
+      "id": "P7-199",
+      "phase": "P7",
+      "title": "Ship: one-command Cloudflare Pages deploy script",
+      "desc": "Phase exit: deploy script ready (Anmol runs wrangler login once). Add wrangler as a pinned devDependency and npm run deploy: build, then wrangler pages deploy dist to a project named nezumi. --dry-run builds and prints the exact command, the file count and total size with no network. If wrangler is not logged in, print one plain line and add a Needs-you notice (node harness/bin/notice.mjs add) instead of failing hard; this never blocks a task. DEPLOY.md: the one command, Anmol's one-time login, how to roll back. Covers P7-103 part 6.",
+      "accept": [
+        "npm run deploy -- --dry-run prints the command, file count and size and exits 0 with no network (quoted)",
+        "With no login, npm run deploy exits with the plain message and a notice appears in notice.mjs list (quoted)",
+        "A unit test covers the script's argument parsing and the not-logged-in path",
+        "DEPLOY.md exists, plain English, no em dashes (grep count 0)"
+      ],
+      "deps": [
+        "P7-197"
+      ],
+      "agent": "builder",
+      "priority": 4,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-10T20:46:17.903Z",
+      "order": 390
+    },
+    {
+      "id": "P7-200",
+      "phase": "P7",
+      "title": "Final bug bash",
+      "desc": "Runs after every other P7 task (if P7-088 adds side job tasks, the orchestrator adds them to this task's deps). Run verify.mjs --all once on main. Every failure gets a fix in this run if it is small (under about 30 minutes), else a new priority 1 bug task with the scenario and reason. Play every core mission once from a fresh save on the production build (autopilot through vite preview of dist), with the skip offer off. Check the console for errors and warnings in each region. Re-read the open POLISH notes and close any that a test now covers.",
+      "accept": [
+        "verify --all report quoted: every failure fixed here or turned into a priority 1 task with its id",
+        "All 30 core missions complete on the dist build with 0 console errors (table quoted)",
+        "task.mjs status shows 0 blocked tasks"
+      ],
+      "deps": [
+        "P7-182",
+        "P7-172",
+        "P7-171",
+        "P7-174",
+        "P7-175",
+        "P7-188",
+        "P7-176",
+        "P7-177",
+        "P7-178",
+        "P7-189",
+        "P7-190",
+        "P7-180",
+        "P7-181",
+        "P7-191",
+        "P7-185",
+        "P7-186",
+        "P7-165",
+        "P7-169",
+        "P6-071",
+        "P6-074",
+        "P6-075",
+        "P7-167",
+        "P7-166",
+        "P7-170",
+        "P7-164",
+        "P7-168",
+        "P7-179",
+        "P7-184",
+        "P7-187",
+        "P7-109",
+        "P7-002",
+        "P7-102",
+        "P7-147",
+        "P7-141",
+        "P7-154",
+        "P7-192",
+        "P7-106",
+        "P7-145",
+        "P7-104",
+        "P7-193",
+        "P7-008",
+        "P7-093",
+        "P7-150",
+        "P7-114",
+        "P7-108",
+        "P7-094",
+        "P7-194",
+        "P7-162",
+        "P7-195",
+        "P7-111",
+        "P7-126",
+        "P7-013",
+        "P7-196",
+        "P7-007",
+        "P7-087",
+        "P7-197",
+        "P7-199",
+        "P7-198",
+        "P7-183",
+        "P7-006",
+        "P7-005",
+        "P3-044",
+        "P7-003",
+        "P7-004",
+        "P7-011",
+        "P7-099",
+        "P7-100",
+        "P7-089",
+        "P7-092",
+        "P7-096",
+        "P7-010",
+        "P7-009",
+        "P7-012",
+        "P7-112",
+        "P7-128",
+        "P7-105",
+        "P7-143",
+        "P7-090",
+        "P7-091",
+        "P7-115",
+        "P7-110",
+        "P7-156",
+        "P7-158",
+        "P7-159",
+        "P7-160",
+        "P7-142",
+        "P7-116",
+        "P7-124",
+        "P7-125",
+        "P7-123",
+        "P7-146",
+        "P7-113",
+        "P7-153",
+        "P7-130",
+        "P7-131",
+        "P7-132",
+        "P7-133",
+        "P7-134",
+        "P7-135",
+        "P7-136",
+        "P7-137",
+        "P7-117",
+        "P7-119",
+        "P7-120",
+        "P7-121",
+        "P7-122",
+        "P7-127",
+        "P7-144",
+        "P7-149",
+        "P7-152",
+        "P7-155",
+        "P7-157",
+        "P7-161",
+        "P7-163",
+        "P7-107",
+        "P7-148",
+        "P7-118",
+        "P7-129",
+        "P7-151",
+        "P7-084",
+        "P7-085",
+        "P2-083",
+        "P2-077",
+        "P2-074",
+        "P2-068",
+        "P7-101",
+        "P7-088"
+      ],
+      "agent": "builder",
+      "priority": 5,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-10T20:46:17.903Z",
+      "order": 700
+    },
+    {
+      "id": "P7-201",
+      "phase": "P7",
+      "title": "GATE FINAL prep: release candidate",
+      "desc": "Last P7 task. Bump the version in package.json, write a short CHANGELOG entry and README play instructions, run npm run build and npm run deploy -- --dry-run, run verify.mjs --all so the final gate has a fresh full report newer than the last src commit, set every core mission playable or polished in missions_status, then run task.mjs gate --final and quote its output. Anmol's wrangler login stays a Needs-you notice and never blocks this task.",
+      "accept": [
+        "verify --all report is fresh (newer than the last src commit) and passes every core mission (quoted)",
+        "npm run build and deploy --dry-run pass (quoted)",
+        "task.mjs gate --final shows only this task as open, or ALL GATES PASSED after it is marked done (quoted)"
+      ],
+      "deps": [
+        "P7-200"
+      ],
+      "agent": "builder",
+      "priority": 5,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-10T20:46:17.903Z",
+      "order": 710
     }
   ]
 }
