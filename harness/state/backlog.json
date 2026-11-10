@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-10T18:39:10.197Z",
+  "updated": "2026-11-10T20:40:48.029Z",
   "phases": [
     {
       "id": "P0",
@@ -206,7 +206,7 @@
     {
       "id": "P6",
       "name": "Chapter 5: Oath of the Gutter",
-      "status": "active",
+      "status": "done",
       "missions": [
         "M41",
         "M50"
@@ -217,13 +217,26 @@
         "ending and credits play",
         "playtest checklist written"
       ],
-      "playtest": [],
-      "planned": true
+      "playtest": [
+        "Play at http://localhost:4477/play/ (the dashboard link). Start a new save and go straight through Chapter 5, M41 to M50.",
+        "M41 to M44: does each job say clearly what to do next, and is the first try fair for the guards and the timing?",
+        "M45 to M49: is the difficulty climbing in a way that feels good, or do any of these spike or drag?",
+        "M50 and the Gonzo fight: are his attacks readable, is the stamina and dodge window fair, and does the fight feel like a real finish (about 3 minutes)?",
+        "Ending and credits: do the last scene, the cards and the credits land emotionally, and is the pacing right (no part too long, nothing you want to skip)?",
+        "Morning shotengai and rooftops: do the washed light, sky puddles, sweepers and shopkeepers read as a new morning, and do they look dry or wet where they should?",
+        "Rooftops and shotengai routes: do the shelf runs, wires and poles give a stealth path that feels worth taking, with no jump you cannot read?",
+        "M27 plank: after the reveal, is the plank to Mori's sill easy to see and walk, and do the marker and hint make sense?",
+        "M20 The Ambush: does step 1 now complete when you stand in the staff door ring, and does anything else feel off at the start?",
+        "Overall Chapter 5: any camera that hides Haru or the officer, any spot where you got stuck, and any frame stutter you notice (note the mission and place).",
+        "Already queued for P7, so no need to re-report: skip after 3 tries, M18 rope clarity, the Thread-Line card showing away from hooks, scene transitions, the shrine, rooftops by day, M22 crows and Karasu talk, mission outros, weak cutscenes, preset colour drift between Low, Medium and High."
+      ],
+      "planned": true,
+      "doneAt": "2026-11-10T20:40:48.028Z"
     },
     {
       "id": "P7",
       "name": "Polish and ship",
-      "status": "planned",
+      "status": "active",
       "missions": [
         "M01",
         "M50"
