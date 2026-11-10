@@ -2234,3 +2234,5 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-10 05:32 [P6-039] start (attempt 2): M50 Oath of the Gutter
 - 2026-11-10 06:54 [P7-167] added: Camera arm dips by the arcade parlour front
 - 2026-11-10 07:15 [P6-039] done: M50 built: courier run across the morning arcade and rooftops, Kobu, Denki and Karasu cameos, story cut to the den, ending raised as last objective, 3 hidden cheese, rank wakagashira, oath_feast. Shared camera: one cut to above a thin deck at a pole top (cameraRig, player). Verifier PASS on 2d754dfd: --mission M50 ok 295 s, lightcheck 18 shots OK, m50_framing 794 samples 0 bad, negative control fails as required, ladder stills read, M18 and M41 replays ok, quick fresh, 5054 tests. Criterion 12 flakecheck by verifier not run under low usage; builder ran 3 of 3. Open: one black block once on a ladder still, not seen again.
+- 2026-11-10 07:15 [P6-040] start (attempt 1): Ending: the den ceremony, the credits and the post game
+- 2026-11-10 08:56 [P7-168] added: Post game Tetsu talk line in the den

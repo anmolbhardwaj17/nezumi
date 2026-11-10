@@ -38,6 +38,8 @@ export const M50_MISSION: MissionDef = {
   barkers: ['sweeper', 'shopkeeper'],
   // The roofs' day crows would stoop at Haru on a relaxed run: only Karasu is up there this morning.
   removeActors: ['crow_a', 'crow_b'],
+  // P6-040: Tetsu home after the typhoon, older and at peace (the ceremony's lines and the rank card).
+  portraits: { tetsu: 'portrait_tetsu_elder_peace' },
   cast: [
     { who: 'kobu', region: ARCADE_ID, at: 'morning_kobu' },
     { who: 'denki', region: ROOFS_ID, at: 'morning_denki' },

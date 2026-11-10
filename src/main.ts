@@ -99,7 +99,11 @@ import { findLines, loadDialogue } from './narrative/dialogueData';
 import { DenHub } from './hub/denHub';
 import { CookingScreen } from './ui/cooking/cookingScreen';
 import { gameRandom } from './core/random';
-import { continueTarget, HUB_VARIANT, TWO_SHOT } from './hub/denHubLogic';
+import { continueTarget, endingDone, ENDING_FLAG, ENDING_MISSION, HUB_VARIANT, TWO_SHOT } from './hub/denHubLogic';
+import { createCreditsRoll } from './ui/credits/creditsRoll';
+import { buildCredits, CLOSING_CARD, CREDITS_MUSIC, CREDITS_SEEN, type CreditsData } from './ui/credits/credits';
+import creditsJson from './data/credits.json';
+import { isKnownWord } from './world/signage/words';
 import { prebuildRatLooks } from './actors/pup/pupEscort';
 import { GameplayFx } from './fx/gameplayFx';
 
@@ -152,6 +156,9 @@ async function boot(): Promise<void> {
     watchPaused: () => chapterCards.visible,
   });
   const chapterCards = createChapterCards(uiRoot, { input, imageUrl: (id) => assets.getImageUrl(id) });
+  // P6-040: the ending credits roll (src/data/credits.json; the music and sound sections from the delivered audio).
+  const creditsRoll = createCreditsRoll(uiRoot, { input, imageUrl: (id) => assets.getImageUrl(id) });
+  const creditsBlocks = () => buildCredits(creditsJson as unknown as CreditsData, assets.deliveredAudio(), isKnownWord);
   // P4-071: the mission end beat (camera onto Haru, the music's resolve, the "Mission complete" title, then the results card).
   const endBeat = createEndBeat(uiRoot, { fade: blackFade, reducedMotion: prefersReducedMotion });
   const regions = new RegionRuntime(
@@ -1103,6 +1110,35 @@ async function boot(): Promise<void> {
   };
 
   /**
+   * P6-040: the ending after M50's results (and the Chapter 5 complete card): the credits roll over the black, then the closing
+   * card, which leaves onto `cover` (the den's loading screen) with the black lifted under it. The first roll of a save is
+   * skippable once its title has had its full view; a later one (a replay of M50) at once.
+   */
+  const playEnding = async (cover: () => Promise<void>): Promise<void> => {
+    const replay = save.get().eventsSeen.includes(CREDITS_SEEN);
+    await creditsRoll.play(creditsBlocks(), { replay, onLeave: () => cardsToBlack() });
+    if (!replay) save.update((s) => void s.eventsSeen.push(CREDITS_SEEN));
+    await chapterCards.showText(
+      { ...CLOSING_CARD },
+      {
+        onLeave: async () => {
+          await cover();
+          if (cardBlack) {
+            cardBlack = false;
+            await blackFade.to(0, 0);
+          }
+        },
+      },
+    );
+  };
+  /** P6-040: the title's Extras > Credits: the roll over the title (always a replay: skippable at once), back to the menu. */
+  const titleCredits = async (): Promise<void> => {
+    if (creditsRoll.visible) return;
+    await creditsRoll.play(creditsBlocks(), { replay: true });
+    title?.shell.refresh();
+  };
+
+  /**
    * P2-026: the den hub between missions (results "Back to den", the title's Continue between missions). The loading screen
    * covers the den load and the clan's first build; any mission left behind is closed without results.
    */
@@ -1112,15 +1148,20 @@ async function boot(): Promise<void> {
       // complete card here (black between them), since no Next would ever show it; the den's loading screen is that chapter's.
       const r = resultsScreen.shell.visible && resultsScreen.current?.outcome === 'complete' ? resultsScreen.current : null;
       const next = r ? denNextChapterCard(r.missionId, save.get(), (id) => getMissionDef(id) !== undefined) : null;
+      // P6-040: the story's last job (M50) won: the Chapter 5 complete card, the credits, the closing card, then the den.
+      const ending = r?.missionId === ENDING_MISSION;
       const cover = (instant = false): Promise<void> => loading.cover({ region: 'den', title: denTitle, chapter: next ?? chapterOf(save.get().lastMission) }, { story: true, ...(instant ? { instant: true } : {}) });
-      await chapterEndCard(() => (next ? cardsToBlack() : cover(true)));
-      if (next) await startCard(next.n, () => cover(true));
+      await chapterEndCard(() => (next || ending ? cardsToBlack() : cover(true)));
+      if (ending) await playEnding(() => cover(true));
+      else if (next) await startCard(next.n, () => cover(true));
       await cover();
       before?.();
       leaveResults();
       closePause();
       missions.abandon();
       startGame();
+      // P6-040: after the ending Tetsu is home as an elder: his lines show the elder's portrait in the den.
+      setPortraitVariants(endingDone(save.get()) ? { tetsu: 'portrait_tetsu_elder_peace' } : null);
       await hub.enter();
     }, { kind: 'den' });
 
@@ -1289,7 +1330,7 @@ async function boot(): Promise<void> {
     }
     // P3-042: a loading screen only refuses while it covers the game (fading in or up), never during its fade out over a
     // started mission (an Escape over a cutscene that a slow load had just started was swallowed).
-    if (game.scene !== 'test' || resultsScreen.shell.visible || loading.covering || chapterCards.visible || retryFlow.active || endBeat.active) return;
+    if (game.scene !== 'test' || resultsScreen.shell.visible || loading.covering || chapterCards.visible || creditsRoll.visible || retryFlow.active || endBeat.active) return;
     if (!pause.visible) {
       if (!opens) return;
       backGuard.take();
@@ -1345,6 +1386,10 @@ async function boot(): Promise<void> {
     const f = missions.facts();
     return f.status === 'running' && f.objective?.type === 'cutscene' && f.counts.total - f.counts.done <= 1;
   };
+  // P6-040: the den ceremony (CH5_end) hands Tetsu's haori to Ginko: the den shows the ending from then on, skipped or not.
+  game.bus.on('cutscene:end', (e) => {
+    if (e.id === 'CH5_end' && !save.get().eventsSeen.includes(ENDING_FLAG)) save.update((s) => void s.eventsSeen.push(ENDING_FLAG));
+  });
   game.bus.on('cutscene:end', () => {
     const onBlack = finaleCardBlack || Number(cutsceneView.describe()['fade'] ?? 0) >= 0.5;
     finaleCardBlack = false;
@@ -1403,6 +1448,8 @@ async function boot(): Promise<void> {
   // chapter card. Debug regions loaded outside a mission, the hub and the title play no music.
   const musicAi: string[] = [];
   const musicInput = (): MusicUpdate => {
+    // P6-040: the credits play the ending's music (over the title too).
+    if (creditsRoll.visible) return { scene: 'cutscene', cutsceneMusic: CREDITS_MUSIC, chapterCard: false };
     if (game.scene === 'title') return { scene: 'title', chapterCard: chapterCards.visible };
     const past = regions.currentVariant().era === 'past';
     if (cutscenes.playing) return { scene: past ? 'flashback' : 'cutscene', ...(cutscenes.music !== undefined ? { cutsceneMusic: cutscenes.music } : {}), chapterCard: chapterCards.visible };
@@ -1430,6 +1477,7 @@ async function boot(): Promise<void> {
    * covers play), card (a chapter card), results, beat (the mission end beat), cutscene, title, menu (pause, cooking) or play.
    */
   const transitionState = (): { phase: string } => {
+    if (creditsRoll.visible) return { phase: 'credits' };
     // P4-097: a load that runs under a held frame or a screen still waiting for its delay is loading too (its sync swap
     // stalls the page there, not in play); the screen fading out over the started game is `reveal` (judged as play).
     if (loading.covering || loading.running) return { phase: 'loading' };
@@ -1486,6 +1534,7 @@ async function boot(): Promise<void> {
     title?.tick();
     loadingView.tick();
     chapterCards.tick();
+    creditsRoll.tick();
     pause.tick();
     resultsScreen.shell.tick();
     resultsScreen.tick(dtMs);
@@ -1514,6 +1563,8 @@ async function boot(): Promise<void> {
     onNewGame: () => newGame(),
     // P2-026: Continue resumes a mission left unfinished (P4-070: at its saved checkpoint), else opens the den hub.
     onContinue: () => continueFromSave(),
+    // P6-040: Extras > Credits plays the ending's roll over the title.
+    onCredits: () => void titleCredits(),
   });
   game.setScene('title');
 
@@ -1675,6 +1726,7 @@ async function boot(): Promise<void> {
                 // P2-182: the held last frame over quick region swaps (state, opacity now, the last holds).
                 freeze: freezeFrame.describe(),
                 chapterCard: chapterCards.describe(),
+                credits: creditsRoll.describe(),
                 cutscene: { ...cutscenes.describe(), view: cutsceneView.describe(), inputMuted: input.gameplayMuted, cast: cutsceneCast.describe() },
                 save: { cardsSeen: save.get().cardsSeen },
                 // P2-134: the portrait cache (url to loading, ready or failed) and the last mission preload.

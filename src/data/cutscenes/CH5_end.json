@@ -1,7 +1,7 @@
 {
   "id": "CH5_end",
   "mission": "M50",
-  "note": "In engine cutscene, M50's last objective: the den at morning after the typhoon. Letterbox on, subtitles on. Tetsu is home (he is absent from the den from M41 until now). Miso's Oath Feast (unlocks oath_feast), Ginko says the ledger reached old Kurosawa, Tetsu hands his haori to Ginko (she wears it in the den from then on), Haru is named wakagashira. Lines are in src/data/dialogue/M50.json (M50_160 to M50_340) and CH5_080 from CH5.json. The den placements are the CH1_end ones. Events to raise: cutscene_den (s2), cutscene_ledger (s3), cutscene_haori (s4), cutscene_wakagashira (s5), cutscene_toast (s6). After the results: the Chapter 5 complete card, then the credits (src/data/credits.json), then the closing card. Music: mus_ch5_finale_sting is requested but has no track data yet, so the `music` key is left out until the ending task adds it (the music test requires track data).",
+  "note": "In engine cutscene, M50's last objective: the den at morning after the typhoon. Letterbox on, subtitles on. Tetsu is home (he is absent from the den from M41 until now). Miso's Oath Feast (unlocks oath_feast), Ginko says the ledger reached old Kurosawa, Tetsu hands his haori to Ginko (she wears it in the den from then on), Haru is named wakagashira. Lines are in src/data/dialogue/M50.json (M50_160 to M50_340) and CH5_080 from CH5.json. The den placements are the CH1_end ones. Events to raise: cutscene_den (s2), cutscene_ledger (s3), cutscene_haori (s4), cutscene_wakagashira (s5), cutscene_toast (s6). After the results: the Chapter 5 complete card, then the credits (src/data/credits.json), then the closing card. Music (P6-040): mus_oath_feast_warm (the feast, a placeholder loop) from s1, mus_ginko_oyabun_ceremony (a placeholder one-shot) from s4 through the naming in s5, the feast again for the toast in s6. Sounds (`do: sfx`): the feast's murmur (s1, s2), the haori's cloth as it passes on the cut from s4 to s5, the bowls' toast clink (s6). Tetsu's haori passes to Ginko on the cut from s4 to s5 (`do: equip` on the cast: Tetsu's body slot off, Ginko's haoriGinko on); she wears it from then on (main.ts sets `ch5_ending` in eventsSeen at the cutscene's end, skipped or not, and the den hub dresses her). Tetsu speaks with portrait_tetsu_elder_peace (M50's `portraits`).",
   "region": "den",
   "variant": {
     "time": "day",
@@ -28,7 +28,7 @@
           "at": [
             3.63,
             0.075,
-            1.2
+            1.28
           ],
           "yaw": 3.1416
         },
@@ -36,41 +36,41 @@
           "who": "ginko",
           "do": "place",
           "at": [
-            4.18,
-            0.075,
-            1.0
+            3.9,
+            0,
+            0.78
           ],
-          "yaw": -1.9
+          "yaw": -0.49
         },
         {
           "who": "miso",
           "do": "place",
           "at": [
-            3.05,
+            3.15,
             0,
-            0.7
+            0.88
           ],
-          "yaw": 1.093
+          "yaw": 1.2
         },
         {
           "who": "denki",
           "do": "place",
           "at": [
-            3.88,
+            4.2,
             0,
-            0.42
+            0.5
           ],
-          "yaw": 0.3
+          "yaw": -0.75
         },
         {
           "who": "kobu",
           "do": "place",
           "at": [
-            3.36,
+            3.3,
             0,
-            0.5
+            0.45
           ],
-          "yaw": 0.6
+          "yaw": 1.6
         },
         {
           "who": "haru",
@@ -80,7 +80,7 @@
         {
           "who": "haru",
           "do": "walk",
-          "anchor": "hub_at_tetsu",
+          "anchor": "ch5_haru",
           "t": 0.6
         },
         {
@@ -95,6 +95,85 @@
         {
           "who": "miso",
           "action": "ladles soup, humming"
+        },
+        {
+          "who": "miso",
+          "do": "sfx",
+          "sound": "sfx_den_feast_murmur_warm",
+          "t": 0.2,
+          "gain": 0.8
+        },
+        {
+          "who": "feast_tray",
+          "do": "prop",
+          "prop": "tin_lid",
+          "at": [
+            3.72,
+            0,
+            0.66
+          ],
+          "yaw": 0,
+          "scale": 1.3
+        },
+        {
+          "who": "bowl1",
+          "do": "prop",
+          "prop": "sake_cap",
+          "at": [
+            3.66,
+            0,
+            0.6
+          ],
+          "yaw": 0,
+          "scale": 1.25
+        },
+        {
+          "who": "bowl2",
+          "do": "prop",
+          "prop": "sake_cap",
+          "at": [
+            3.8,
+            0,
+            0.73
+          ],
+          "yaw": 0,
+          "scale": 1.25
+        },
+        {
+          "who": "cup1",
+          "do": "prop",
+          "prop": "thimble",
+          "at": [
+            3.63,
+            0,
+            0.72
+          ],
+          "yaw": 0,
+          "scale": 1.0
+        },
+        {
+          "who": "cup2",
+          "do": "prop",
+          "prop": "thimble",
+          "at": [
+            3.84,
+            0,
+            0.6
+          ],
+          "yaw": 0,
+          "scale": 1.0
+        },
+        {
+          "who": "cup3",
+          "do": "prop",
+          "prop": "thimble",
+          "at": [
+            3.75,
+            0,
+            0.53
+          ],
+          "yaw": 0,
+          "scale": 1.0
         }
       ],
       "lines": [
@@ -103,30 +182,30 @@
       "camera": {
         "from": {
           "at": [
-            3.98,
-            0.15,
-            0.28
+            2.9,
+            0.5,
+            1.62
           ],
           "look": {
             "at": [
-              3.55,
-              0.1,
-              1.1
+              3.68,
+              0.04,
+              0.45
             ]
           },
           "fov": 56
         },
         "to": {
           "at": [
-            3.92,
-            0.14,
-            0.36
+            2.95,
+            0.48,
+            1.57
           ],
           "look": {
             "at": [
-              3.55,
-              0.1,
-              1.1
+              3.68,
+              0.04,
+              0.45
             ]
           },
           "fov": 54
@@ -149,7 +228,7 @@
           "at": [
             3.63,
             0.075,
-            1.2
+            1.28
           ],
           "yaw": 3.1416
         },
@@ -157,46 +236,46 @@
           "who": "ginko",
           "do": "place",
           "at": [
-            4.18,
-            0.075,
-            1.0
+            3.9,
+            0,
+            0.78
           ],
-          "yaw": -1.9
+          "yaw": -0.49
         },
         {
           "who": "miso",
           "do": "place",
           "at": [
-            3.05,
+            3.15,
             0,
-            0.7
+            0.88
           ],
-          "yaw": 1.093
+          "yaw": 1.2
         },
         {
           "who": "denki",
           "do": "place",
           "at": [
-            3.88,
+            4.2,
             0,
-            0.42
+            0.5
           ],
-          "yaw": 0.3
+          "yaw": -0.75
         },
         {
           "who": "kobu",
           "do": "place",
           "at": [
-            3.36,
+            3.3,
             0,
-            0.5
+            0.45
           ],
-          "yaw": 0.6
+          "yaw": 1.6
         },
         {
           "who": "haru",
           "do": "place",
-          "anchor": "hub_at_tetsu"
+          "anchor": "ch5_haru"
         },
         {
           "who": "miso",
@@ -210,6 +289,13 @@
         {
           "who": "denki",
           "action": "sniffs the soup, whiskers singed and happy"
+        },
+        {
+          "who": "miso",
+          "do": "sfx",
+          "sound": "sfx_den_feast_murmur_warm",
+          "t": 0.1,
+          "gain": 0.9
         }
       ],
       "lines": [
@@ -221,14 +307,14 @@
       "camera": {
         "from": {
           "at": [
-            2.7,
-            0.2,
-            0.1
+            2.82,
+            0.44,
+            0.02
           ],
           "look": {
             "at": [
-              3.35,
-              0.12,
+              3.5,
+              0.0,
               0.7
             ]
           },
@@ -236,14 +322,14 @@
         },
         "to": {
           "at": [
-            2.9,
-            0.18,
-            0.2
+            2.88,
+            0.42,
+            0.08
           ],
           "look": {
             "at": [
-              3.35,
-              0.12,
+              3.5,
+              0.0,
               0.7
             ]
           },
@@ -267,7 +353,7 @@
           "at": [
             3.63,
             0.075,
-            1.2
+            1.28
           ],
           "yaw": 3.1416
         },
@@ -275,46 +361,46 @@
           "who": "ginko",
           "do": "place",
           "at": [
-            4.18,
-            0.075,
-            1.0
+            3.9,
+            0,
+            0.78
           ],
-          "yaw": -1.9
+          "yaw": -0.49
         },
         {
           "who": "miso",
           "do": "place",
           "at": [
-            3.05,
+            3.15,
             0,
-            0.7
+            0.88
           ],
-          "yaw": 1.093
+          "yaw": 1.2
         },
         {
           "who": "denki",
           "do": "place",
           "at": [
-            3.88,
+            4.2,
             0,
-            0.42
+            0.5
           ],
-          "yaw": 0.3
+          "yaw": -0.75
         },
         {
           "who": "kobu",
           "do": "place",
           "at": [
-            3.36,
+            3.3,
             0,
-            0.5
+            0.45
           ],
-          "yaw": 0.6
+          "yaw": 1.6
         },
         {
           "who": "haru",
           "do": "place",
-          "anchor": "hub_at_tetsu"
+          "anchor": "ch5_haru"
         },
         {
           "who": "ginko",
@@ -339,33 +425,33 @@
       "camera": {
         "from": {
           "at": [
-            4.5,
-            0.16,
-            0.35
+            3.97,
+            0.3,
+            1.45
           ],
           "look": {
             "at": [
-              4.18,
-              0.12,
-              1.0
+              3.88,
+              0.07,
+              0.78
             ]
           },
-          "fov": 50
+          "fov": 40
         },
         "to": {
           "at": [
-            4.45,
-            0.15,
-            0.45
+            3.95,
+            0.29,
+            1.4
           ],
           "look": {
             "at": [
-              4.18,
-              0.12,
-              1.0
+              3.88,
+              0.07,
+              0.78
             ]
           },
-          "fov": 48
+          "fov": 38
         },
         "ease": "inOut"
       }
@@ -376,7 +462,7 @@
         "region": "den",
         "anchor": "tetsu_mat"
       },
-      "framing": "Two shot, Tetsu and Ginko face to face on the mat. Tetsu lifts the silk tea bag haori off his shoulders with shaking paws and holds it out. Ginko bows low, then takes it and puts it on. The light catches the silk.",
+      "framing": "Two shot, Tetsu and Ginko face to face on the mat. Tetsu lifts the silk tea bag haori off his shoulders with shaking paws and holds it out. Ginko bows low, then takes it and puts it on. The light catches the silk. P6-040: the haori passes on the cut to s5 (Tetsu's body slot off, Ginko in her own cut of it), with the cloth sound.",
       "duration": 12,
       "actors": [
         {
@@ -385,54 +471,54 @@
           "at": [
             3.63,
             0.075,
-            1.2
+            1.28
           ],
-          "yaw": 3.1416
+          "yaw": 2.65
         },
         {
           "who": "ginko",
           "do": "place",
           "at": [
-            4.18,
-            0.075,
-            1.0
+            3.9,
+            0,
+            0.78
           ],
-          "yaw": -1.9
+          "yaw": -0.49
         },
         {
           "who": "miso",
           "do": "place",
           "at": [
-            3.05,
+            3.15,
             0,
-            0.7
+            0.88
           ],
-          "yaw": 1.093
+          "yaw": 1.2
         },
         {
           "who": "denki",
           "do": "place",
           "at": [
-            3.88,
+            4.2,
             0,
-            0.42
+            0.5
           ],
-          "yaw": 0.3
+          "yaw": -0.75
         },
         {
           "who": "kobu",
           "do": "place",
           "at": [
-            3.36,
+            3.3,
             0,
-            0.5
+            0.45
           ],
-          "yaw": 0.6
+          "yaw": 1.6
         },
         {
           "who": "haru",
           "do": "place",
-          "anchor": "hub_at_tetsu"
+          "anchor": "ch5_haru"
         },
         {
           "who": "tetsu",
@@ -458,36 +544,37 @@
       "camera": {
         "from": {
           "at": [
-            3.2,
-            0.17,
-            0.45
+            4.5,
+            0.3,
+            1.38
           ],
           "look": {
             "at": [
-              3.9,
+              3.77,
               0.1,
-              1.1
+              1.03
             ]
           },
           "fov": 52
         },
         "to": {
           "at": [
-            3.35,
-            0.16,
-            0.55
+            4.47,
+            0.29,
+            1.35
           ],
           "look": {
             "at": [
-              3.9,
+              3.77,
               0.1,
-              1.1
+              1.03
             ]
           },
           "fov": 50
         },
         "ease": "inOut"
-      }
+      },
+      "music": "mus_ginko_oyabun_ceremony"
     },
     {
       "id": "CH5_end_s5",
@@ -504,54 +591,54 @@
           "at": [
             3.63,
             0.075,
-            1.2
+            1.28
           ],
-          "yaw": 3.1416
+          "yaw": -2.79
         },
         {
           "who": "ginko",
           "do": "place",
           "at": [
-            4.18,
-            0.075,
-            1.0
+            3.9,
+            0,
+            0.78
           ],
-          "yaw": -1.9
+          "yaw": -0.49
         },
         {
           "who": "miso",
           "do": "place",
           "at": [
-            3.05,
+            3.15,
             0,
-            0.7
+            0.88
           ],
-          "yaw": 1.093
+          "yaw": 1.2
         },
         {
           "who": "denki",
           "do": "place",
           "at": [
-            3.88,
+            4.2,
             0,
-            0.42
+            0.5
           ],
-          "yaw": 0.3
+          "yaw": -0.75
         },
         {
           "who": "kobu",
           "do": "place",
           "at": [
-            3.36,
+            3.3,
             0,
-            0.5
+            0.45
           ],
-          "yaw": 0.6
+          "yaw": 1.6
         },
         {
           "who": "haru",
           "do": "place",
-          "anchor": "hub_at_tetsu"
+          "anchor": "ch5_haru"
         },
         {
           "who": "haru",
@@ -565,6 +652,25 @@
         {
           "who": "miso",
           "action": "slides a bowl into Haru's paws"
+        },
+        {
+          "who": "tetsu",
+          "do": "equip",
+          "slot": "body",
+          "cosmetic": null
+        },
+        {
+          "who": "ginko",
+          "do": "equip",
+          "slot": "body",
+          "cosmetic": "haoriGinko"
+        },
+        {
+          "who": "ginko",
+          "do": "sfx",
+          "sound": "sfx_haori_cloth_pass",
+          "t": 0.05,
+          "gain": 0.9
         }
       ],
       "lines": [
@@ -577,33 +683,33 @@
       "camera": {
         "from": {
           "at": [
-            3.5,
-            0.14,
-            0.2
+            4.05,
+            0.4,
+            0.1
           ],
           "look": {
             "at": [
-              3.63,
-              0.1,
-              0.95
+              3.66,
+              0.08,
+              1.0
             ]
           },
-          "fov": 54
+          "fov": 58
         },
         "to": {
           "at": [
-            3.55,
-            0.13,
-            0.28
+            4.03,
+            0.39,
+            0.13
           ],
           "look": {
             "at": [
-              3.63,
-              0.1,
-              0.95
+              3.66,
+              0.08,
+              1.0
             ]
           },
-          "fov": 50
+          "fov": 56
         },
         "ease": "inOut"
       }
@@ -623,7 +729,7 @@
           "at": [
             3.63,
             0.075,
-            1.2
+            1.28
           ],
           "yaw": 3.1416
         },
@@ -631,46 +737,46 @@
           "who": "ginko",
           "do": "place",
           "at": [
-            4.18,
-            0.075,
-            1.0
+            3.9,
+            0,
+            0.78
           ],
-          "yaw": -1.9
+          "yaw": -0.49
         },
         {
           "who": "miso",
           "do": "place",
           "at": [
-            3.05,
+            3.15,
             0,
-            0.7
+            0.88
           ],
-          "yaw": 1.093
+          "yaw": 1.2
         },
         {
           "who": "denki",
           "do": "place",
           "at": [
-            3.88,
+            4.2,
             0,
-            0.42
+            0.5
           ],
-          "yaw": 0.3
+          "yaw": -0.75
         },
         {
           "who": "kobu",
           "do": "place",
           "at": [
-            3.36,
+            3.3,
             0,
-            0.5
+            0.45
           ],
-          "yaw": 0.6
+          "yaw": 1.6
         },
         {
           "who": "haru",
           "do": "place",
-          "anchor": "hub_at_tetsu"
+          "anchor": "ch5_haru"
         },
         {
           "who": "haru",
@@ -680,6 +786,13 @@
         {
           "who": "tetsu",
           "action": "raises his cup"
+        },
+        {
+          "who": "tetsu",
+          "do": "sfx",
+          "sound": "sfx_bowl_clink_toast",
+          "t": 3.2,
+          "gain": 0.9
         }
       ],
       "lines": [
@@ -691,36 +804,37 @@
       "camera": {
         "from": {
           "at": [
-            4.4,
-            0.3,
-            -0.2
+            4.6,
+            0.5,
+            -0.15
           ],
           "look": {
             "at": [
-              3.6,
-              0.1,
-              0.9
+              3.65,
+              0.06,
+              0.85
             ]
           },
-          "fov": 54
+          "fov": 60
         },
         "to": {
           "at": [
-            4.9,
-            0.4,
-            -0.7
+            4.7,
+            0.62,
+            -0.4
           ],
           "look": {
             "at": [
-              3.6,
-              0.1,
-              0.9
+              3.65,
+              0.06,
+              0.85
             ]
           },
-          "fov": 58
+          "fov": 60
         },
         "ease": "inOut"
-      }
+      },
+      "music": "mus_oath_feast_warm"
     }
   ],
   "cards": [
@@ -738,5 +852,6 @@
       "kind": "complete"
     }
   ],
-  "key_line": "From tonight you are wakagashira. Second only to Ginko."
+  "key_line": "From tonight you are wakagashira. Second only to Ginko.",
+  "music": "mus_oath_feast_warm"
 }

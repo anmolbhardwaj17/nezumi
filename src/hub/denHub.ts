@@ -482,7 +482,7 @@ export class DenHub {
       clan: this.clan.map((c) => ({ id: c.spec.id, name: c.spec.name, pos: c.spec.pos, yaw: c.spec.yaw, talk: c.talkPoint(), radius: c.spec.talkRadius })),
       guests: this.guests.map((g) => ({ id: g.id, pos: g.member.spec.pos, yaw: g.member.spec.yaw })),
       // P6-010: the den's look by progress and the raid dressing (null when the den is not raided).
-      look: { ...this.look, ginkoBody: this.clan.find((c) => c.spec.id === 'ginko')?.model.cosmeticIn('body')?.object.name ?? null },
+      look: { ...this.look, ginkoBody: this.clan.find((c) => c.spec.id === 'ginko')?.model.cosmeticIn('body')?.object.name ?? null, tetsuBody: this.clan.find((c) => c.spec.id === 'tetsu')?.model.cosmeticIn('body')?.object.name ?? null },
       aftermath: this.aftermath ? this.aftermath() : null,
       // P6-005: the shelf: what stands on it, the one Haru is at, the label on screen.
       shelf: { spot: this.shelfSpot, radius: SHELF_RADIUS, keepsakes: this.shelfShown.map((k) => ({ id: k.id, mission: k.mission, name: k.name, grade: k.grade, slot: k.slot, pos: keepsakeSlot(k.slot) })), at: this.shelfAt?.id ?? null, tag: this.keepsakeTag.describe(), mesh: this.shelf?.describe() ?? null },

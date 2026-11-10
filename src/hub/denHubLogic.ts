@@ -477,7 +477,9 @@ export function firstGinkoLine(file: unknown): string | null {
 export function briefingFor(save: Pick<SaveData, 'missions'>, info: (id: string) => { firstObjective: string | null; built: boolean; ginkoLine: string | null; card?: ChapterBriefing | null; optional?: string | null }): Briefing {
   const id = nextMission(save);
   if (!id) {
-    return { id: null, title: 'No new job', chapter: null, summary: 'Ginko has nothing new tonight. Replay a finished job from Mission select.', firstObjective: null, ginko: null, built: false };
+    // P6-040: after the ending (M50 done) the post game: every core job waits in Mission select.
+    const summary = save.missions[ENDING_MISSION]?.completed === true ? 'The oath is sworn. Every job is open in Mission select, hidden cheese and all.' : 'Ginko has nothing new tonight. Replay a finished job from Mission select.';
+    return { id: null, title: 'No new job', chapter: null, summary, firstObjective: null, ginko: null, built: false };
   }
   const raw = rawOf(id);
   const i = info(id);

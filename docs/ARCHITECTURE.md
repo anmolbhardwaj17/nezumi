@@ -3492,6 +3492,22 @@ The epilogue courier run: the washed morning (`MissionDef.morning`), a relaxed r
 
 Scenarios: `m50_framing` (every 0.25 s, the story cut's frames, the save's rank and dish; negative control `NEZUMI_QUERY=m50framingneg=1`), `m50_two_cheese`.
 
+### The ending: the den ceremony, the credits, the post game (P6-040)
+
+M50's last objective `m50_ending` plays CH5_end (the den at morning, six shots): the Oath Feast (s1 wide as Haru walks in from the pups' corner to `ch5_haru`, s2 low across the feast), Ginko's ledger news (s3), Tetsu's haori passing to Ginko on the cut from s4 to s5, Haru named wakagashira (s5, over his shoulder to Tetsu), the toast (s6, wide from the hatch). `cardsAfterResults`: the end beat, the results (the rank card Wakagashira with Tetsu's elder portrait), then Back to den (no Next after the last job): Chapter 5 complete (溝の誓い), the credits roll, the closing card (鼠, "The end"), the den in the post game.
+
+| Path | What |
+|---|---|
+| `src/data/cutscenes/CH5_end.json` | The blocking (clan points, Haru's `ch5_haru` den anchor, the feast props: a tin lid tray, sake cap bowls, thimble cups), `music` `mus_oath_feast_warm`, s4 `music` `mus_ginko_oyabun_ceremony` (s6 the feast again), `do: sfx` sounds (the murmur, the cloth on the cut, the toast clink), `do: equip` on the cast at s5 (Tetsu's body slot off, Ginko's `haoriGinko` on). |
+| `src/narrative/cutscene.ts`, `cutscenePlayer.ts`, `cutsceneCast.ts` | `ShotDef.music` (a shot's track from that shot on: `CutscenePlayer.music` reads the latest), `do: 'sfx'` (`sound`, `gain`, at `at`, an anchor or the cast rat it names; `sfx:play` on the bus; a skip plays none), `do: 'equip'` on a cast rat (`CutsceneCast.equip`, `worn` in `describe().rats`), `CastHost.feetOf`. |
+| `src/audio/placeholderMusic.ts`, `music.ts` | Placeholder stems `mus_oath_feast_warm` (a warm loop, 70 bpm, 8 bars) and `mus_ginko_oyabun_ceremony` (a one-shot of about 30 s, `FILE_TRACKS` one shot). |
+| `src/ui/credits/credits.ts` | Pure: `validateCredits` (the credits.json schema), `buildCredits` (blocks of rows; `kind: assets` filled from the manifest's delivered audio, `source: music` track titles, `sfx_voice` counts, left out when nothing is delivered; Japanese only when a signage word), `CREDITS_SEEN`, `CLOSING_CARD`, `CREDITS_MUSIC` (`mus_ending`). Tests `credits.test.ts`. |
+| `src/ui/credits/creditsRoll.ts` | `createCreditsRoll`: the full screen roll (z 46, the card class), backdrops `backdrop_city_morning_washed` then `keyart_credits_epilogue` cross faded halfway, a dark middle column, the title block held 3 s (the first full view) then the roll (6% of the screen height a second) and the last block held 3.5 s. Confirm, Escape or a click skips: the first roll of a save only after the title's first view, a replay at once. Runs on drawn frames (`tick`). `describe()` is `ui('state').credits`. |
+| `src/main.ts` | `playEnding` (enterDen after M50's results: the complete card leaves onto black, the roll, `CREDITS_SEEN`, the closing card leaves onto the den's loading screen), `cutscene:end` of CH5_end sets `ch5_ending` (skipped or not), the hub's Tetsu portrait `portrait_tetsu_elder_peace` after the ending, `ui('transition')` phase `credits`, the music `mus_ending` under the roll, the title's Extras > Credits (`titleCredits`, a replay). `assets.deliveredAudio()` (registry). |
+| `src/hub/clan.ts`, `denHubLogic.ts`, `denHub.ts` | After the ending Tetsu stands without his haori (`clanFor`), Ginko's card says every job is open in Mission select, `ui('den').look.tetsuBody`. Test `postGame.test.ts` (Continue to the den, all 30 core jobs in Mission select, the haori). |
+| `src/ui/title.ts` | The root's Credits row became Extras (`title_extras`: Credits, Back); `onCredits`. |
+| `harness/verify/scripts/ending_credits.js`, `verify.mjs` `MISSION_EPILOGUE` | Modes `framing` (scenario `m50_ceremony_framing`: every actor's drawn body every 0.25 s, the haori by the cast's `worn`; neg `NEZUMI_QUERY=endingneg=1`), `skip` (scenario `ending_credits`: Enter at each stage, the save, the order, Extras), `mission` (`verify --mission M50` after its results: every card and the whole roll watched). `transitions` case `chapter5` (`tx_ending_m50`; `noForce`, `creditsAfter`). |
+
 ### M49 "White Cat, Red Neon" (P6-036)
 
 | Part | What it does |

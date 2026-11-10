@@ -30,6 +30,8 @@ export interface TitleOptions {
   /** Start a fresh game (the host erases the save when needed). */
   onNewGame(): void;
   onContinue?(): void;
+  /** P6-040: Extras > Credits plays the ending's credits roll. */
+  onCredits?(): void;
   /** A touch device (the home screen tip shows where fullscreen is not supported). */
   touch?: boolean;
 }
@@ -59,12 +61,12 @@ export function createTitleScreen(parent: HTMLElement, opts: TitleOptions): Titl
     footnote: 'Your saved missions, cheese and wardrobe will be erased.',
   });
 
-  const credits: PageFactory = () => ({
-    id: 'title_credits',
-    title: 'Credits',
+  // P6-040: Extras holds the credits roll (the ending's, src/data/credits.json), played over the title.
+  const extras: PageFactory = () => ({
+    id: 'title_extras',
+    title: 'Extras',
     items: [
-      { kind: 'note', id: 'c1', label: 'NEZUMI is made by Anmol and built with Claude Code.' },
-      { kind: 'note', id: 'c2', label: 'Art and portraits: Anmol. Full credits are coming.' },
+      { kind: 'button', id: 'credits', label: 'Credits', run: () => opts.onCredits?.() },
       { kind: 'button', id: 'back', label: 'Back', run: () => void shell.stack.cancel() },
     ],
   });
@@ -80,7 +82,7 @@ export function createTitleScreen(parent: HTMLElement, opts: TitleOptions): Titl
       { kind: 'button', id: 'chapters', label: 'Chapter Select', tag: 'Soon', disabled: true, run: () => undefined },
       { kind: 'button', id: 'settings', label: 'Settings', run: () => shell.stack.push(settingsPage) },
       ...(opts.settings.fullscreen ? [fullscreenRow(opts.settings.fullscreen, () => shell.refresh())] : []),
-      { kind: 'button', id: 'credits', label: 'Credits', run: () => shell.stack.push(credits) },
+      { kind: 'button', id: 'extras', label: 'Extras', run: () => shell.stack.push(extras) },
     ];
     const page: MenuPage = { id: 'title', title: 'NEZUMI', header, focusId: hasSave() ? 'continue' : 'new', items };
     // iPhone Safari has no page fullscreen: a home screen launch is the way (decisions.md 2026-10-08).

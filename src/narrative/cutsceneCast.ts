@@ -9,6 +9,7 @@ import { HUMAN_VARIANTS, type HumanVariantId } from '../actors/human/params';
 import { createCapsuleKit, type CapsuleKit } from '../missions/m04/capsule';
 import { PupActor } from '../actors/pup/pup';
 import { RatFace } from '../actors/rat/face/faceRig';
+import { SOCKET_NAMES } from '../actors/rat/ratModel';
 import { PUP_LOOKS } from '../actors/pup/pupEscort';
 import type { RatParams } from '../actors/rat';
 import type { HoldDef, HumanActDef } from './cutscene';
@@ -85,6 +86,8 @@ class CastRat {
   private sitOn = false;
   cower = 0;
   held: Held | null = null;
+  /** P6-040: cosmetics put on or taken off by `equip` (slot to id, null off), for `describe`. */
+  readonly worn = new Map<string, string | null>();
   private readonly lookAt = new THREE.Vector3();
   private looking = false;
   /** P6-026: where a `walk` is going, and how fast. */
@@ -657,6 +660,26 @@ export class CutsceneCast {
     return true;
   }
 
+  /** P6-040: a cosmetic on a cast rat (`id` null takes the slot off): Tetsu's haori passes to Ginko in CH5_end. */
+  equip(who: string, slot: string, id: string | null): boolean {
+    const r = this.rats.get(who.toLowerCase());
+    if (!r || !(SOCKET_NAMES as readonly string[]).includes(slot)) return false;
+    if (id !== null && !(id in COSMETIC_MAKERS)) return false;
+    r.model.setCosmetic(slot as SocketName, id === null ? null : COSMETIC_MAKERS[id as CosmeticId]());
+    r.object.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (m.isMesh) m.castShadow = false;
+    });
+    r.worn.set(slot, id);
+    return true;
+  }
+
+  /** P6-040: a cast rat's feet (a sound played on it), null when none of that name stands. */
+  feetOf(who: string): Vec3Tuple | null {
+    const r = this.rats.get(who.toLowerCase());
+    return r ? [r.object.position.x, r.object.position.y, r.object.position.z] : null;
+  }
+
   step(dt: number): void {
     for (const r of this.rats.values()) r.step(dt);
     for (const p of this.pups.values()) p.step(dt);
@@ -682,7 +705,7 @@ export class CutsceneCast {
 
   describe(): Record<string, unknown> {
     return {
-      rats: [...this.rats.values()].map((r) => ({ who: r.who, pos: r.object.position.toArray().map((n) => Number(n.toFixed(3))), yaw: Number(facing(r.object).toFixed(3)), state: r.state, rear: r.rear, body: r.body() })),
+      rats: [...this.rats.values()].map((r) => ({ who: r.who, worn: Object.fromEntries(r.worn), pos: r.object.position.toArray().map((n) => Number(n.toFixed(3))), yaw: Number(facing(r.object).toFixed(3)), state: r.state, rear: r.rear, body: r.body() })),
       props: [...this.props.entries()].map(([id, p]) => ({ id, visible: p.object.visible, pos: p.object.getWorldPosition(new THREE.Vector3()).toArray().map((n) => Number(n.toFixed(3))) })),
       humans: [...this.humans.keys()],
       pups: [...this.pups.entries()].map(([who, p]) => ({ who, pos: p.object.position.toArray().map((n) => Number(n.toFixed(3))), yaw: Number(facing(p.object).toFixed(3)) })),

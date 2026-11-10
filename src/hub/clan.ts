@@ -38,9 +38,15 @@ export const CLAN: readonly ClanSpec[] = [
 /**
  * P6-010: the clan specs for a den hub visit: only the members standing in the den (`denClanIds`: Tetsu is gone from M41
  * done until the ending), Ginko in Tetsu's haori (cut for her) once the ending handed it over (`denLook.ginkoHaori`).
+ * P6-040: from then on Tetsu is home as an elder without it (he gave it to her in CH5_end).
  */
 export function clanFor(ids: readonly ClanId[], look: { ginkoHaori: boolean }): ClanSpec[] {
-  return CLAN.filter((c) => ids.includes(c.id)).map((c) => (c.id === 'ginko' && look.ginkoHaori ? { ...c, cosmetics: [...c.cosmetics, ['body', COSMETIC_MAKERS.haoriGinko] as [SocketName, () => Cosmetic]] } : c));
+  return CLAN.filter((c) => ids.includes(c.id)).map((c) => {
+    if (!look.ginkoHaori) return c;
+    if (c.id === 'ginko') return { ...c, cosmetics: [...c.cosmetics, ['body', COSMETIC_MAKERS.haoriGinko] as [SocketName, () => Cosmetic]] };
+    if (c.id === 'tetsu') return { ...c, cosmetics: c.cosmetics.filter(([slot]) => slot !== 'body') };
+    return c;
+  });
 }
 
 /**

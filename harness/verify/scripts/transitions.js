@@ -16,7 +16,7 @@ const note = (s) => log.push(s);
 const ui = () => D.ui('state');
 const ms = () => D.mission('state');
 const r0 = (n) => Math.round(n);
-const CORE = ['M01', 'M02', 'M04', 'M05', 'M07', 'M09', 'M10', 'M11', 'M16', 'M17', 'M18', 'M20', 'M22', 'M23', 'M24', 'M26', 'M27', 'M28', 'M30', 'M31', 'M33', 'M35', 'M38', 'M40'];
+const CORE = ['M01', 'M02', 'M04', 'M05', 'M07', 'M09', 'M10', 'M11', 'M16', 'M17', 'M18', 'M20', 'M22', 'M23', 'M24', 'M26', 'M27', 'M28', 'M30', 'M31', 'M33', 'M35', 'M38', 'M40', 'M41', 'M43', 'M44', 'M46', 'M49', 'M50'];
 const EVENTS = ['ch1_intro', 'den_miso_runner', 'den_ch2_arcade', 'ch3_intro'];
 const EVERY = 150;
 const LIMIT = { blackMaxMs: 500, frozenMaxMs: 500 };
@@ -130,10 +130,13 @@ async function missionEnd(c) {
   const atLast = () => (c.last ? ms().objective && ms().objective.id === c.last : ms().counts.total - ms().counts.done <= 1);
   for (let i = 0; i < 400 && !atLast(); i++) {
     const o = ms().objective;
-    if (o) D.mission('complete', { id: o.id });
+    // P6-040 `noForce`: a step the mission's script ends itself (M50's story cut to the den) is let run, never forced.
+    if (o && !(c.noForce || []).includes(o.id)) D.mission('complete', { id: o.id });
     D.mission('skipDialogue');
     await S.frames(2);
   }
+  // P6-040: a step let run (`noForce`) may take a load to end (M50's story cut): wait for the last station itself.
+  if (c.noForce) await reach('the last station', atLast, 120000);
   await reach('the region after the forced steps', () => ms().status === 'running' && !ui().loading.visible && ui().screen === 'play', 60000);
   await S.waitSim(1);
   const last = ms().objective;
@@ -196,8 +199,12 @@ async function missionEnd(c) {
   const cardsBefore = ((ui().chapterCard && ui().chapterCard.history) || []).length;
   await press(via);
   if (c.skipCard) await skipCard(c, cardsBefore);
-  // P5-034: Enter skips every chapter card in turn.
-  for (const n of c.skipCards || []) await skipCard({ ...c, skipCard: n }, cardsBefore);
+  // P5-034: Enter skips every chapter card in turn. P6-040 `creditsAfter`: the credits roll after that card, skipped by Enter
+  // once it may be (the first roll of a save: after the title's first full view).
+  for (const n of c.skipCards || []) {
+    await skipCard({ ...c, skipCard: n }, cardsBefore);
+    if (c.creditsAfter === n) await skipCredits(c);
+  }
   if (via === 'next') await reach('the next mission playable', () => ms().status === 'running' && ms().id !== c.mission && ui().screen === 'play' && !ui().loading.visible, 90000);
   else await reach('the den hub playable', () => D.ui('den').active && ui().screen === 'play' && !ui().loading.visible, 90000);
   await wallWait(1500);
@@ -211,6 +218,20 @@ async function missionEnd(c) {
     if (err) q.problems.push(err);
   }
   return q;
+}
+
+/** P6-040: the ending's credits roll, Enter pressed once it may be skipped; it must start leaving within 200 ms. */
+async function skipCredits(c) {
+  const cr = () => ui().credits || {};
+  await reach('the credits', () => cr().visible, 30000);
+  await reach('the credits skippable', () => cr().skippable === true, 30000);
+  await wallWait(300);
+  const w0 = performance.now();
+  await S.key('Enter');
+  await reach('the credits to leave on Enter', () => cr().phase === 'out' || !cr().visible, 3000);
+  const leaveMs = r0(performance.now() - w0);
+  note(`${c.name}: Enter on the credits (skippable from ${cr().skippableAtMs} ms): leaving after ${leaveMs} ms`);
+  if (leaveMs > 200) throw new Error(`Enter took ${leaveMs} ms to start the credits leaving (limit 200)`);
 }
 
 /**
@@ -233,7 +254,7 @@ function onePathProblem(phases) {
   const r = phases.indexOf('results');
   const l = phases.indexOf('loading', r);
   if (r < 0 || l < 0) return `no results then loading in the phases ${phases.join(' > ')}`;
-  const between = phases.slice(r + 1, l).filter((p) => p !== 'results' && p !== 'card');
+  const between = phases.slice(r + 1, l).filter((p) => p !== 'results' && p !== 'card' && p !== 'credits');
   return between.length ? `the old place showed between the results and the loading screen (${between.join(', ')}): ${phases.join(' > ')}` : null;
 }
 /** The chapter cards shown after the results, in order (`[{chapter, kind}]`), the last one skipped by Enter. */
@@ -349,10 +370,15 @@ const CASES = {
   // and the Chapter 4 card (Enter skips it), then the loading screen into M31.
   chapter3: { name: 'tx_chapter_m30', mission: 'M30', via: 'next', checkpoint: 3, last: 'm30_sign', finish: () => m30Trap(), cut: 1, cardsSeen: ['ch1_start', 'ch1_complete', 'ch2_start', 'ch2_complete', 'ch3_start'], order: ['beat', 'results', 'card', 'loading'], cards: [{ chapter: 3, kind: 'complete' }, { chapter: 4, kind: 'start' }], skipCard: 2 },
   // P5-034: the Chapter 4 finale: from cp_phase3, the fight's brain stopped and phase 3 forced done (the win is the bot run's
-  // job); CH4_end's last shot skipped by holding Enter, the end beat skipped by Enter, the results, then (M41 is not built,
-  // no Next) Back to den: Chapter 4 complete and the Chapter 5 card, each skipped by Enter, then the den's loading screen;
-  // nothing of the arena between the results and that loading screen.
-  chapter4: { name: 'tx_chapter_m40', mission: 'M40', via: 'den', checkpoint: 3, last: 'm40_phase3', finish: () => m40Win(), cut: 1, skipCut: true, skipBeat: true, onePath: true, cardsSeen: ['ch1_start', 'ch1_complete', 'ch2_start', 'ch2_complete', 'ch3_start', 'ch3_complete', 'ch4_start'], order: ['beat', 'results', 'card', 'loading'], cards: [{ chapter: 4, kind: 'complete' }, { chapter: 5, kind: 'start' }], skipCards: [1, 2] },
+  // job); CH4_end's last shot skipped by holding Enter, the end beat skipped by Enter, the results, then Back to den: Chapter 4
+  // complete skipped by Enter (P6-012: M41 is built, so the Chapter 5 card waits for M41's first start, as m40_finale_skip),
+  // then the den's loading screen; nothing of the arena between the results and that loading screen.
+  chapter4: { name: 'tx_chapter_m40', mission: 'M40', via: 'den', checkpoint: 3, last: 'm40_phase3', finish: () => m40Win(), cut: 1, skipCut: true, skipBeat: true, onePath: true, cardsSeen: ['ch1_start', 'ch1_complete', 'ch2_start', 'ch2_complete', 'ch3_start', 'ch3_complete', 'ch4_start'], order: ['beat', 'results', 'card', 'loading'], cards: [{ chapter: 4, kind: 'complete' }], skipCards: [1] },
+  // P6-040: the ending: from cp_laundry, the steps forced to the mat (the story cut to the den runs itself), the mat forced
+  // done; CH5_end's last shot skipped by holding Enter, the end beat skipped, the results, then (no Next after the last job)
+  // Back to den: Chapter 5 complete skipped, the credits skipped once they may be, the closing card skipped, then the den's
+  // loading screen; nothing of the old place between the results and that loading screen.
+  chapter5: { name: 'tx_ending_m50', mission: 'M50', via: 'den', checkpoint: 3, last: 'm50_mat', noForce: ['m50_home'], cut: 1, skipCut: true, skipBeat: true, onePath: true, cardsSeen: ['ch1_start', 'ch1_complete', 'ch2_start', 'ch2_complete', 'ch3_start', 'ch3_complete', 'ch4_start', 'ch4_complete', 'ch5_start'], order: ['beat', 'results', 'card', 'credits', 'card', 'loading'], cards: [{ chapter: 5, kind: 'complete' }, { chapter: 0, kind: 'text' }], skipCards: [1, 2], creditsAfter: 1 },
   travel: { name: 'tx_travel', kind: 'travel' },
 };
 const urlCases = new URLSearchParams(location.search).get('tx');

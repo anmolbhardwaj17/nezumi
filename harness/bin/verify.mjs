@@ -461,6 +461,11 @@ function gadgetUses(events, seenW, res) {
   }
 }
 
+/** P6-040: the page scripts that play a mission's story past its results (the ending after M50), run by `runMission`. */
+const MISSION_EPILOGUE = {
+  M50: { eval: "(() => { window.__ending = {mode: 'mission'}; return true; })()", script: 'harness/verify/scripts/ending_credits.js', timeout: 400000 },
+};
+
 async function runMission(browser, base, id) {
   const t0 = Date.now();
   // --query (P2-106): extra URL params for the mission page, for example move=snappy (the autopilot reads the active preset).
@@ -588,6 +593,19 @@ async function runMission(browser, base, id) {
     }, null, { timeout: 6000, polling: 100 }).catch(() => {});
     await page.waitForTimeout(800);
     await runStep(ctx, { shot: `${id}_end` });
+    // P6-040: a mission whose story goes on past its results (M50: the Chapter 5 card, the credits, the closing card, the post
+    // game den) plays that on the same page as a player watches it (`MISSION_EPILOGUE`); the run passes only when it does.
+    const epi = res.ok ? MISSION_EPILOGUE[id] : null;
+    if (epi) {
+      // The epilogue's screens (cards, the credits over the black) are what it shoots: no cover wait or retake for them.
+      ctx.settleShot = null;
+      ctx.shotCovered = null;
+      await runStep(ctx, { eval: epi.eval });
+      const er = await runStep(ctx, { script: epi.script, timeout: epi.timeout });
+      const ev = er.value || {};
+      res.epilogue = { ok: er.ok, reason: er.ok ? null : er.error, summary: ev.summary ?? null, log: Array.isArray(ev.log) ? ev.log.slice(-30) : null };
+      if (!er.ok) { res.ok = false; res.reason = `epilogue: ${er.error}`; }
+    }
   } catch (e) {
     res.ok = false; res.reason = String(e.message || e);
     try { await runStep(ctx, { shot: `${id}_error` }); } catch { /* ignore */ }

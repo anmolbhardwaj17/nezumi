@@ -91,7 +91,9 @@ export type StemId =
   | 'mus_boss_shiro_p1'
   | 'mus_boss_shiro_p2_layer'
   | 'mus_boss_shiro_p3_rescue'
-  | 'mus_shiro_walks_away';
+  | 'mus_shiro_walks_away'
+  | 'mus_oath_feast_warm'
+  | 'mus_ginko_oyabun_ceremony';
 export const STEM_IDS: readonly StemId[] = [
   'mus_title',
   'mus_den_theme',
@@ -126,6 +128,8 @@ export const STEM_IDS: readonly StemId[] = [
   'mus_boss_shiro_p2_layer',
   'mus_boss_shiro_p3_rescue',
   'mus_shiro_walks_away',
+  'mus_oath_feast_warm',
+  'mus_ginko_oyabun_ceremony',
 ];
 /** P3-022: the Chapter 2 stems (region beds, the Chapter 2 stealth bed, the rival chase and fight loops). */
 export const CH2_STEM_IDS: readonly StemId[] = ['mus_stealth_ch2', 'mus_pachinko_floor', 'mus_gadoshita', 'mus_ambush_chase', 'mus_rat_fight'];
@@ -215,6 +219,9 @@ export const STEM_SPECS: Record<StemId, StemSpec> = {
   mus_boss_shiro_p1: { id: 'mus_boss_shiro_p1', bpm: 150, beats: 4, bars: 8, peak: dbToGain(-15) },
   mus_boss_shiro_p2_layer: { id: 'mus_boss_shiro_p2_layer', bpm: 150, beats: 4, bars: 8, peak: dbToGain(-16) },
   mus_boss_shiro_p3_rescue: { id: 'mus_boss_shiro_p3_rescue', bpm: 150, beats: 4, bars: 8, peak: dbToGain(-14) },
+  // P6-040: the den ceremony (CH5_end): the Oath Feast's warm loop, and the ceremony's one-shot (about 30 s) from the haori.
+  mus_oath_feast_warm: { id: 'mus_oath_feast_warm', bpm: 70, beats: 4, bars: 8, peak: dbToGain(-16) },
+  mus_ginko_oyabun_ceremony: { id: 'mus_ginko_oyabun_ceremony', bpm: 64, beats: 4, bars: 8, peak: dbToGain(-15), oneShot: true },
 };
 
 export const isStemId = (id: string): id is StemId => (STEM_IDS as readonly string[]).includes(id);
@@ -566,6 +573,66 @@ export function stemNotes(id: StemId, seed: number): Note[] {
         for (let k = 0; k < 4; k++) add('pluck', b * bar + (k + 0.5) * beat + human(0.004), 0, hz(k % 2 === 0 ? r + 7 : r + 12), 0.14 + (k === 0 ? 0.06 : 0), 0.5);
         for (const k of [1, 3]) add('brush', b * bar + k * beat + human(0.004), 0.05, 0, 0.1);
       }
+      break;
+    }
+    case 'mus_oath_feast_warm': {
+      // P6-040, the feast in the den: warm shamisen-like plucks in D major pentatonic over soft electric piano chords
+      // (Dmaj7, Bm7, Gmaj7, A7sus), a walking bass in half notes and brushes on two and four. Cozy, never loud.
+      const chords = [
+        [N.D3, N.Fs3, N.A3, 61],
+        [N.B2, N.D3, N.Fs3, N.A3],
+        [N.G2, N.B2, N.D3, N.Fs3],
+        [N.A2, N.D3, N.E3, N.G3],
+      ];
+      const roots = [N.D2, N.B1, N.G2 - 12, N.A1];
+      for (let b = 0; b < s.bars; b++) {
+        const ch = chords[b % 4] as number[];
+        ch.forEach((m, j) => add('epiano', b * bar + j * 0.018 + human(0.01), 3.4 * beat, hz(m), 0.22 * (j === 0 ? 1 : 0.8)));
+        const root = roots[b % 4] as number;
+        add('bass', b * bar + human(0.006), 1.8 * beat, hz(root), 0.42);
+        add('bass', b * bar + 2 * beat + human(0.006), 1.6 * beat, hz(root + 7), 0.28);
+        for (const k of [1, 3]) add('brush', b * bar + k * beat + human(0.008), 0.12, 0, 0.13);
+      }
+      // The shamisen-like line (bar, beat, MIDI): short plucked notes in phrases with rests, home on D.
+      const line: Array<[number, number, number]> = [
+        [0, 0.5, N.A4], [0, 1, N.Fs4], [0, 1.5, N.E4], [0, 2.5, N.D4],
+        [1, 1, N.Fs4], [1, 2, N.A4], [1, 3, N.B4],
+        [2, 0.5, N.D5], [2, 1.5, N.B4], [2, 2, N.A4], [2, 3, N.Fs4],
+        [3, 1, N.E4], [3, 2.5, N.D4],
+        [4, 0.5, N.A4], [4, 1, N.B4], [4, 2, N.D5], [4, 3, N.E5],
+        [5, 1, N.D5], [5, 2, N.B4],
+        [6, 0.5, N.A4], [6, 1.5, N.Fs4], [6, 2.5, N.E4],
+        [7, 1, N.D4],
+      ];
+      for (const [b, k, m] of line) add('pluck', b * bar + k * beat + human(0.008), 0, hz(m), 0.2 * (1 + human(0.08)), 0.42);
+      break;
+    }
+    case 'mus_ginko_oyabun_ceremony': {
+      // P6-040, a one-shot (about 30 s): the small clan ceremony. A calm koto-like line in D, a soft low taiko on each bar's
+      // one, warm strings (the pad) entering from bar 3, ending on a held D major chord.
+      for (let b = 0; b < s.bars - 1; b++) add('taiko', b * bar + human(0.006), 0, hz(N.D2), b % 2 === 0 ? 0.5 : 0.36);
+      add('drone', 0, (s.bars - 1) * bar, hz(N.D2), 0.12, 2);
+      const strings = [
+        [N.D3, N.A3, N.Fs4],
+        [N.G2 + 12, N.D3 + 12, N.B4 - 12],
+        [N.A2, N.E3, N.Cs4],
+      ];
+      for (let b = 2; b < s.bars - 1; b++) (strings[(b - 2) % 3] as number[]).forEach((m, j) => add('pad', b * bar + 0.05 + j * 0.04, bar, hz(m), 0.12 + (b - 2) * 0.012));
+      // The held end chord: D major over the low D, the last bar and its ring.
+      [N.D2, N.A2, N.D3, N.Fs3, N.A3].forEach((m, j) => add('pad', (s.bars - 1) * bar + j * 0.05, bar - 0.3, hz(m), j === 0 ? 0.3 : 0.2));
+      add('taiko', (s.bars - 1) * bar, 0, hz(N.D2), 0.55);
+      // The koto-like line (bar, beat, MIDI), plucked and unhurried.
+      const line: Array<[number, number, number]> = [
+        [0, 1, N.D4], [0, 2, N.E4], [0, 3, N.Fs4],
+        [1, 0, N.A4], [1, 2, N.Fs4],
+        [2, 0, N.E4], [2, 1, N.D4], [2, 3, N.A3],
+        [3, 0, N.B3], [3, 2, N.D4],
+        [4, 0, N.Fs4], [4, 1, N.A4], [4, 2, N.B4],
+        [5, 0, N.A4], [5, 2, N.Fs4], [5, 3, N.E4],
+        [6, 0, N.D4], [6, 2, N.A4],
+        [7, 0, N.D5],
+      ];
+      for (const [b, k, m] of line) add('pluck', b * bar + k * beat + human(0.008), 0, hz(m), 0.26 * (1 + human(0.06)), 0.9);
       break;
     }
     case 'mus_ch5_sirens': {

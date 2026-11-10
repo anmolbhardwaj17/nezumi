@@ -9,6 +9,7 @@ describe('frameseq', () => {
   it('maps page phases to judge classes', () => {
     expect(phaseClass('loading')).toBe('loading');
     expect(phaseClass('results')).toBe('card');
+    expect(phaseClass('credits')).toBe('card');
     expect(phaseClass('card')).toBe('card');
     expect(phaseClass('beat')).toBe('play');
     expect(phaseClass('cutscene')).toBe('play');

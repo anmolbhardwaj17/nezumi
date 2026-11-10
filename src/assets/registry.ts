@@ -206,6 +206,11 @@ export class AssetRegistry {
     return e ? this.resolve(e.path) : null;
   }
 
+  /** P6-040: every delivered audio file (id and ingest type), for the credits' music and sound sections. */
+  deliveredAudio(): Array<{ id: string; type?: string }> {
+    return Object.entries(this.manifest.audio).map(([id, e]) => (e.type ? { id, type: e.type } : { id }));
+  }
+
   /** Acquires a texture (ref-count +1). Pair with `releaseTexture`. Repeat/tiling is set by the caller per material. */
   getTexture(id: TextureId | ImageId): THREE.Texture {
     const hit = this.textures.get(id);

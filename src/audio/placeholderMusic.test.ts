@@ -349,7 +349,7 @@ describe('the Chapter 2 finale sting (P3-046)', () => {
 
   it('is a one-shot of 8 s (the requested file length) that starts on its hit and ends in silence', () => {
     expect(isOneShotStem(id)).toBe(true);
-    expect(STEM_IDS.filter((i) => isOneShotStem(i))).toEqual([id, 'mus_ch3_finale_sting', 'mus_ch4_finale_sting', 'mus_shiro_walks_away']);
+    expect(STEM_IDS.filter((i) => isOneShotStem(i))).toEqual([id, 'mus_ch3_finale_sting', 'mus_ch4_finale_sting', 'mus_shiro_walks_away', 'mus_ginko_oyabun_ceremony']);
     expect(x().length / MUSIC_RATE).toBeCloseTo(8, 3);
     // The hit is in the first 100 ms: the loudest 0.1 s of the stem's first half is within 6 dB of its peak.
     expect(peakDb(x().subarray(0, Math.round(0.1 * MUSIC_RATE)))).toBeGreaterThan(peakDb(x()) - 6);

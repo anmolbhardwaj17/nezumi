@@ -1,4 +1,5 @@
 import type { EventBus, GameEvents, Vec3Tuple } from '../core/events';
+import type { SfxId } from '../assets/ids.generated';
 import type { GradeLift } from '../render/grade';
 import type { DialogueLine } from './dialogue';
 import {
@@ -122,6 +123,10 @@ export interface CastHost {
   act(who: string, a: HumanActDef | null): boolean;
   /** P2-181: a prop in a cast rat's front paws (`item` null lets go), optionally pouring into a point. */
   hold?(who: string, h: HoldDef): boolean;
+  /** P6-040: a cosmetic on a cast rat (`id` null takes the slot off). */
+  equip?(who: string, slot: string, id: string | null): boolean;
+  /** P6-040: a cast rat's feet, for a sound played on it. */
+  feetOf?(who: string): Vec3Tuple | null;
   /** P3-032: hides the region's objects of these names until `clear()` (`CutsceneDef.hide`). */
   hideRegion?(names: readonly string[]): void;
   step(dt: number): void;
@@ -201,7 +206,14 @@ export class CutscenePlayer {
 
   /** P2B-016: the playing cutscene's own music (undefined: none named, the music before it carries on; null: silence). */
   get music(): string | null | undefined {
-    return this.def?.music;
+    const def = this.def;
+    if (!def) return undefined;
+    // P6-040: a shot's own `music` holds from that shot on (the latest one at or before the shot on screen).
+    for (let i = this.shot?.index ?? -1; i >= 0; i--) {
+      const m = def.shots[i]?.music;
+      if (m !== undefined) return m;
+    }
+    return def.music;
   }
 
   /**
@@ -557,6 +569,11 @@ export class CutscenePlayer {
       if (a.stage) this.host.stage?.(a.stage, instant ? { instant: true } : {});
       return;
     }
+    if (a.do === 'sfx') {
+      // P6-040: a sound at its time (never on a jump past the shot: a skip or a start mid cutscene plays nothing).
+      if (!instant && a.sound) this.playSfx(a);
+      return;
+    }
     if (!isPlayerName(a.who)) return this.actCast(a, instant);
     const p = this.host.player;
     switch (a.do) {
@@ -633,8 +650,20 @@ export class CutscenePlayer {
       case 'hold':
         if (a.hold) c.hold?.(who, a.hold);
         return;
+      case 'equip':
+        if (a.slot) c.equip?.(who, a.slot, a.cosmetic ?? null);
+        return;
       default:
     }
+  }
+
+  /** P6-040: a shot's sound (`do: 'sfx'`) at its point, an anchor, the cast rat it names, else the player's feet. */
+  private playSfx(a: ActorAction): void {
+    const sound = a.sound;
+    if (!sound) return;
+    const an = a.anchor ? this.host.anchor(a.anchor) : null;
+    const pos: Vec3Tuple | null = a.at ? [a.at[0], a.at[1], a.at[2]] : an ? [an.pos[0], an.pos[1], an.pos[2]] : (this.host.cast?.feetOf?.(a.who) ?? this.host.player.feet());
+    this.host.bus.emit('sfx:play', { id: sound as SfxId, pos: pos ?? [0, 0, 0], gain: a.gain ?? 1 });
   }
 
   /** The walking rat: a scripted move toward its anchor (camera relative, like a stick), stopping within 6 cm. */

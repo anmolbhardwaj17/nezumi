@@ -1,4 +1,4 @@
-import { goto, interact, shot, wait, waitUntil, when } from '../../debug/autopilot/steps';
+import { cutscene, goto, interact, shot, wait, waitUntil, when } from '../../debug/autopilot/steps';
 import type { Solution, Step, World } from '../../debug/autopilot/types';
 import { CUT_AFTER_LINE, DEN_ID, M50, ROOFS_ID } from '../m50/data';
 import { CONNECTOR_WAIT } from './M02.solution';
@@ -31,7 +31,7 @@ const talkStep = (name: string, at: [number, number], id: string, stills: Step[]
  * Solution for M50 "Oath of the Gutter" (input only: nothing here moves Haru, the crew or the cameos). The bot takes the arcade's
  * named route E "roof walkway" and the rooftops' named route A "laundry lines and parapet pipes", and all three hidden wedges (the
  * umbrella stand, the parlour's window, the futon) unless the m50_two_cheese scenario skips the futon. The den ceremony plays out
- * to the results. About 6 minutes of mission clock.
+ * to the results (a still per shot, P6-040). About 6 minutes of mission clock.
  */
 export const M50_SOLUTION: Solution = {
   steps: [
@@ -64,7 +64,21 @@ export const M50_SOLUTION: Solution = {
     wait(CUT_AFTER_LINE + 0.5),
     shot('m50_beat5_den'),
     goto('tetsu_mat', { tol: 0.1, timeout: 20, until: done(M50.mat) }),
-    // The ceremony plays out to the results (the skip is the ending task's).
-    waitUntil('the mission complete', (w) => w.mission().status === 'complete', { timeout: 180 }),
+    // P6-040: the den ceremony CH5_end, watched to its end with a still per shot while its line is up (the skip is the
+    // ending_credits scenario's). After the results the verify run plays the cards, the credits, the closing card and the
+    // post game den (MISSION_EPILOGUE in verify.mjs, harness/verify/scripts/ending_credits.js).
+    cutscene({
+      start: 25,
+      timeout: 240,
+      shots: [
+        { name: 'm50_cut_s1_m', shot: 'CH5_end_s1', after: 3.5 },
+        { name: 'm50_cut_s2_m', shot: 'CH5_end_s2', after: 3.0 },
+        { name: 'm50_cut_s3_m', shot: 'CH5_end_s3', after: 3.0 },
+        { name: 'm50_cut_s4_m', shot: 'CH5_end_s4', after: 4.0 },
+        { name: 'm50_cut_s5_m', shot: 'CH5_end_s5', after: 3.0 },
+        { name: 'm50_cut_s6_m', shot: 'CH5_end_s6', after: 4.0 },
+      ],
+    }),
+    waitUntil('the mission complete', (w) => w.mission().status === 'complete', { timeout: 60 }),
   ],
 };

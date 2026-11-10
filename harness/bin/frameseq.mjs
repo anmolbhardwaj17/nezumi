@@ -51,7 +51,8 @@ export function lumaDiff(a, b) {
 /** What a page phase is for the judge. */
 export function phaseClass(phase) {
   if (phase === 'loading') return 'loading';
-  if (phase === 'card' || phase === 'results' || phase === 'title' || phase === 'menu') return 'card';
+  // P6-040: the ending's credits roll is a card class screen (a full screen DOM page over the game).
+  if (phase === 'card' || phase === 'results' || phase === 'title' || phase === 'menu' || phase === 'credits') return 'card';
   return 'play';
 }
 

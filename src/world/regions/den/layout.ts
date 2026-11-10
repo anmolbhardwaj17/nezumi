@@ -294,6 +294,8 @@ export const DEN_ANCHORS: Record<string, Anchor> = {
   // north of the mat, facing Tetsu on it.
   m16_flood_haru: A(TETSU.cx - 0.6, 0, TETSU.cz - 0.85, 1.0),
   m16_flood_side: A(TETSU.cx - 0.35, 0, TETSU.cz - 0.6, 0.73),
+  // P6-040 the den ceremony (src/data/cutscenes/CH5_end.json): Haru on the floor at Tetsu's left front, facing the mat.
+  ch5_haru: A(TETSU.cx - 0.3, 0, TETSU.cz - 0.52, 0.35),
   // The same spot turned round to Obaa Miso (the scene's last shot, a cut).
   m16_flood_turn: A(TETSU.cx - 0.35, 0, TETSU.cz - 0.6, 3.99),
   // P4-029 M24 broth scene (src/data/cutscenes/M24_broth.json, in the middle room by the stove): Haru coming over from the

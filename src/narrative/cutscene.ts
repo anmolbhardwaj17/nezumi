@@ -67,9 +67,9 @@ export interface PanSpec {
   ease?: EaseName;
 }
 
-export type ActorDo = 'place' | 'walk' | 'pose' | 'lookAt' | 'equip' | 'face' | 'remove' | 'prop' | 'human' | 'act' | 'hold' | 'stage';
+export type ActorDo = 'place' | 'walk' | 'pose' | 'lookAt' | 'equip' | 'face' | 'remove' | 'prop' | 'human' | 'act' | 'hold' | 'stage' | 'sfx';
 
-export const ACTOR_DOS: readonly ActorDo[] = ['place', 'walk', 'pose', 'lookAt', 'equip', 'face', 'remove', 'prop', 'human', 'act', 'hold', 'stage'];
+export const ACTOR_DOS: readonly ActorDo[] = ['place', 'walk', 'pose', 'lookAt', 'equip', 'face', 'remove', 'prop', 'human', 'act', 'hold', 'stage', 'sfx'];
 
 /**
  * P2-181: a cast rat holds a prop of this cutscene in its front paws (`do: 'hold'`): the prop follows the paws every step,
@@ -130,7 +130,7 @@ export interface ActorAction {
   state?: string | null;
   /** `lookAt`: where the head turns (an anchor or a world point, plus a height), null to stop. */
   target?: { anchor?: string; at?: Vec3; height?: number } | null;
-  /** `equip`: a cosmetic slot and id (null takes it off). */
+  /** `equip`: a cosmetic slot and id (null takes it off). P6-040: on a cast rat too (Tetsu's haori passes to Ginko). */
   slot?: string;
   cosmetic?: string | null;
   /** `hold` on a cast rat (P2-181): a prop in its front paws. */
@@ -141,6 +141,12 @@ export interface ActorAction {
    * bubbles). `who` is a note. The cutscene's end resets the region's staging.
    */
   stage?: Record<string, unknown>;
+  /**
+   * P6-040: `do: 'sfx'` plays this sound id at its `t` (at `at`, else the anchor, else the cast rat `who` names, else the
+   * camera), with `gain`. `who` is a note when no rat of that name stands in the shot. A skip does not play it.
+   */
+  sound?: string;
+  gain?: number;
 }
 
 export interface ShotDef {
@@ -190,6 +196,11 @@ export interface ShotDef {
    * subtitle tilt eases out, so its last frame is the camera play starts with.
    */
   handover?: boolean;
+  /**
+   * P6-040: this shot's music (a music id; null silence), over the cutscene's own `music` from this shot on until a later
+   * shot names another (CH5_end's ceremony theme from s5).
+   */
+  music?: string | null;
 }
 
 /** A chapter card after a shot (the CH1_intro form). Chapter and kind default from `heading` ("Chapter 1 complete"). */
@@ -315,6 +326,8 @@ export function validateCutscene(def: CutsceneDef): string[] {
       if (a.do === 'human' && (!a.archetype || !a.anchor)) out.push(`${s.id}: human ${a.who} needs an archetype and an anchor`);
       if (a.do === 'hold' && (!a.hold || a.hold.item === undefined || isPlayerName(a.who))) out.push(`${s.id}: hold needs a cast rat and an item (or item null)`);
       if (a.do === 'stage' && (!a.stage || typeof a.stage !== 'object' || Array.isArray(a.stage))) out.push(`${s.id}: stage needs an object`);
+      if (a.do === 'sfx' && (typeof a.sound !== 'string' || !a.sound.startsWith('sfx_'))) out.push(`${s.id}: sfx needs a sound id (sfx_...)`);
+      if (a.do === 'equip' && typeof a.slot !== 'string') out.push(`${s.id}: equip needs a slot`);
     }
     if (s.exposure !== undefined && !(s.exposure >= 0.5 && s.exposure <= CUT_EXPOSURE_MAX)) out.push(`${s.id}: exposure ${s.exposure} is outside 0.5 to ${CUT_EXPOSURE_MAX}`);
     if (s.grade !== undefined) {

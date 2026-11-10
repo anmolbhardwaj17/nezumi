@@ -76,6 +76,8 @@ export const MUSIC_IDS = [
   'mus_boss_shiro_p3_rescue',
   'mus_shiro_walks_away',
   'mus_epilogue_courier',
+  'mus_oath_feast_warm',
+  'mus_ginko_oyabun_ceremony',
 ] as const;
 
 /** P5-030: Gonzo's boss loops, one per phase (his brain raises `music:boss` with the phase's loop; `gonzoBossTrack`). */
@@ -191,6 +193,8 @@ export const FILE_TRACKS: Record<string, { bar?: number; loop?: boolean }> = {
   mus_ch4_finale_sting: { loop: false },
   // P6-037: the rescue's piece (M49_rescue), one shot as a file and as its placeholder stem.
   mus_shiro_walks_away: { loop: false },
+  // P6-040: the den ceremony's piece (CH5_end from s4), one shot as a file and as its placeholder stem.
+  mus_ginko_oyabun_ceremony: { loop: false },
 };
 
 /** P3-046: a track that plays once and comes in at once (a sting): its placeholder stem is a one-shot (file or not). */
