@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-10T06:52:56.105Z",
+  "updated": "2026-11-10T07:30:05.014Z",
   "phases": [
     {
       "id": "P0",
@@ -18665,11 +18665,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-10T06:13:31.579Z",
-      "started": "2026-11-10T06:52:56.105Z"
+      "started": "2026-11-10T06:52:56.105Z",
+      "done": "2026-11-10T07:30:04.954Z",
+      "summary": "M20 step 1 marker moved inside the staff door (m20_staff_in); standing in the ring completes the step (ring_m20_staff). New ringIssues audit over all 30 missions in triggerAudit.test.ts; also fixed M23 capsule, M26 page, M35 vent entries, M27 canyon. Missions M20, M23, M26, M27, M35 pass; quick OK.",
+      "commit": "fbe9e951"
     },
     {
       "id": "P7-174",
@@ -18784,11 +18787,34 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-10T06:39:09.227Z",
-      "started": "2026-11-10T06:52:56.050Z"
+      "started": "2026-11-10T06:52:56.050Z",
+      "done": "2026-11-10T07:30:04.891Z",
+      "summary": "After the reveal a plank lies from the window unit to Mori's sill; Haru walks it back with no jump, marker and hint name it, the double jump still works, the cat still notices a lingering rat. Only M27 from the leave step. Evidence: ring_m27_plank (jumps 0), m27Routes test, --mission M27 ok, quick OK. Orchestrator read ring_m27_sill and ring_m27_plank: the plank and its hint read clearly from the sill.",
+      "commit": "fbe9e951"
+    },
+    {
+      "id": "P7-179",
+      "phase": "P7",
+      "title": "M27 plank: a story beat, texture and the sill camera",
+      "desc": "From P6-080: the plank appears behind Haru with no story beat; add Denki's line ('Plank's across. Go.') or show it being pushed over. It is a flat untextured tan board: give it wood grain and wear. On the sill the camera still looks along the wall. Also from P7-173: four guidance markers sit at a gadget's start (M26 slit, M38 escape slide, M43 gas mouths, M44 belt) and the ring audit cannot read their lines; decide if they should move.",
+      "accept": [
+        "The plank arrives with a line or a shown push",
+        "Plank shot reads as wood",
+        "Sill camera faces the way out",
+        "verify --mission M27 passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 4,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-10T07:30:05.013Z"
     }
   ]
 }
