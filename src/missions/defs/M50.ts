@@ -1,4 +1,4 @@
-import { ALL_CHEESE, ARCADE_ID, CHEESE, DEN_ID, ENDING_CUTSCENE, GINKO_AT, M50, ROOFS_ID, TETSU_AT } from '../m50/data';
+import { ALL_CHEESE, ARCADE_ID, CHEESE, DEN_ID, ENDING_CUTSCENE, GINKO_AT, M50, ROOFS_ID, TALK_LENS, TETSU_AT } from '../m50/data';
 import { createM50Script, M50_INSTRUCTIONS, M50_LINE_OBJECTIVES } from '../m50/script';
 import type { MissionDef } from '../runtime/def';
 
@@ -45,11 +45,11 @@ export const M50_MISSION: MissionDef = {
     { who: 'ginko', region: DEN_ID, at: [...GINKO_AT], yaw: -1.9, during: [M50.mat] },
   ],
   objectives: [
-    { id: M50.kobu, type: 'talk', text: 'Meet Kobu by the shutters', hint: 'Walk over to Kobu and press {interact}. There is no hurry today', dialogue: 'M50_kobu', anchor: 'morning_kobu', radius: 0.6, prompt: 'Talk', region: ARCADE_ID },
+    { id: M50.kobu, type: 'talk', text: 'Meet Kobu by the shutters', hint: 'Walk over to Kobu and press {interact}. There is no hurry today', dialogue: 'M50_kobu', anchor: 'morning_kobu', radius: 0.6, prompt: 'Talk', lens: TALK_LENS, region: ARCADE_ID },
     { id: M50.arcade, type: 'reach', text: 'Walk the arcade to the ladder', hint: 'Go east past the crew. Sneak or walk near their feet', tip: 'The crew are busy. Just keep out from under their boots.', anchor: 'e_ladder', radius: 0.7, region: ARCADE_ID, after: [M50.kobu] },
     { id: M50.walkway, type: 'reach', text: 'Climb up to the roofs', hint: 'Climb the ladder rail, then go east along the walkway to the far end', anchor: 'ladder_top', radius: 0.6, region: ROOFS_ID, after: [M50.arcade] },
-    { id: M50.denki, type: 'talk', text: 'Find Denki on the roof', hint: 'Walk over to Denki on this roof and press {interact}', dialogue: 'M50_denki', anchor: 'morning_denki', radius: 0.6, prompt: 'Talk', region: ROOFS_ID, after: [M50.walkway] },
-    { id: M50.nest, type: 'talk', text: 'Give Karasu the note', hint: 'Climb the crates, walk the laundry line and the pipe to his dish. Press {interact}', tip: 'Crates, then the line, then the pipe. Karasu will wait. He has nowhere better.', dialogue: 'M50_karasu', anchor: 'karasu_nest', radius: 0.7, prompt: 'Give the note', region: ROOFS_ID, after: [M50.denki] },
+    { id: M50.denki, type: 'talk', text: 'Find Denki on the roof', hint: 'Walk over to Denki on this roof and press {interact}', dialogue: 'M50_denki', anchor: 'morning_denki', radius: 0.6, prompt: 'Talk', lens: TALK_LENS, region: ROOFS_ID, after: [M50.walkway] },
+    { id: M50.nest, type: 'talk', text: 'Give Karasu the note', hint: 'Climb the crates, walk the laundry line and the pipe to his dish. Press {interact}', tip: 'Crates, then the line, then the pipe. Karasu will wait. He has nowhere better.', dialogue: 'M50_karasu', anchor: 'karasu_nest', radius: 0.7, prompt: 'Give the note', lens: TALK_LENS, region: ROOFS_ID, after: [M50.denki] },
     { id: M50.home, type: 'scripted', text: 'Watch the morning, then go home', region: DEN_ID, after: [M50.nest] },
     { id: M50.mat, type: 'reach', text: 'Go to Tetsu’s mat', hint: 'Walk to the mat. The clan is waiting', anchor: 'tetsu_mat', radius: 0.7, region: DEN_ID, after: [M50.home] },
     { id: M50.ending, type: 'cutscene', text: 'Watch the oath', cutscene: ENDING_CUTSCENE, region: DEN_ID, after: [M50.mat] },

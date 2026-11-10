@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-09T23:05:36.592Z",
+  "updated": "2026-11-10T01:24:58.846Z",
   "phases": [
     {
       "id": "P0",
@@ -17211,11 +17211,13 @@
       "priority": 2,
       "kind": "feature",
       "status": "doing",
-      "attempts": 1,
-      "notes": [],
+      "attempts": 2,
+      "notes": [
+        "attempt 1 failed: Criteria 11 and 13 not met; verifier not spawned. M50 plays to results, mission clock 295 s, lightcheck OK on 18 shots. m50_framing fails, 808 samples, 10 bad: (a) top of the walkway ladder, y 4.63 to 4.90, camera arm falls from 0.70 m to 0.04-0.19 m for about 0.3 s and the view tips straight down, in all 4 unstaged runs; (b) Kobu's two-shot 0.54 m from a rat in 9 samples of 1 run, against the 0.6 m limit. Quick fails only on m50_framing. Negative control fails as required."
+      ],
       "created": "2026-11-05T02:38:08.126Z",
       "order": 370,
-      "started": "2026-11-09T23:05:36.592Z"
+      "started": "2026-11-10T00:02:07.831Z"
     },
     {
       "id": "P6-040",
@@ -18511,6 +18513,25 @@
       ],
       "created": "2026-11-09T22:45:17.903Z",
       "started": "2026-11-09T22:45:28.678Z"
+    },
+    {
+      "id": "P7-167",
+      "phase": "P7",
+      "title": "Camera arm dips by the arcade parlour front",
+      "desc": "Found in P6-039: walking along the shotengai parlour front near x 27.6 by the canopy's east end, the camera arm dips to 0.14 m for about 2 frames, every run. M50's bot route now goes round it; a player still gets it. Find the object and fix it in the camera or the collider.",
+      "accept": [
+        "The object causing the dip is named",
+        "A walk along the parlour front at rat height keeps the arm over 0.25 m (samples quoted)",
+        "Camera scenarios in quick.json for the changed file pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-10T01:24:58.845Z"
     }
   ]
 }

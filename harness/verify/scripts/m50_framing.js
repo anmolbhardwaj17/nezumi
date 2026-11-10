@@ -10,6 +10,7 @@
 // ready; `summary.cut` quotes the frames; a frame with the screen down while the old region is still loaded after the fade fails.
 // Save read at the end: rank and oath_feast. Negative control NEZUMI_QUERY=m50framingneg=1 stages a lens beside the shopkeeper in the
 // arcade step (his body against the lens): the check must fail on him.
+// The sampled sheet (sheet_m50_framing): a still at each step, through each cameo's talk, and at every sample up the walkway ladder's top.
 const D = window.__nezumi.debug;
 const S = window.__sim;
 const NEG = /[?&]m50framingneg=1/.test(location.search);
@@ -41,6 +42,13 @@ const problems = [];
 const men = { seen: 0, ids: new Set(), nearest: Infinity, inFrame: {} };
 const per = {};
 const cut = { frames: [], loadStart: null, tipSeen: false, tipAtEnd: false, regionChange: null, lastScreenBefore: null, downAfterRegionChange: 0 };
+const stills = { steps: [], talks: [], ladder: [] };
+const ladder = { samples: 0, nearest: Infinity };
+let stillObj = null;
+const stepFirst = {};
+const talkStills = {};
+const talkOnFirst = {};
+let talkStillAt = -9;
 let samples = 0;
 let nextAt = 0;
 let negDone = false;
@@ -93,7 +101,10 @@ for (let i = 0; i < 500000 && !done; i++) {
   const H = sc.h;
   const haru = sc.pts[0];
   if (!inLens(haru, H)) problems.push(`${t.toFixed(2)} ${obj}: Haru is not in the lens at ${p.map((n) => n.toFixed(2))} ${st.player.mode} (${JSON.stringify(haru)}, h ${H})`);
-  if (haru.front && haru.dist < 0.25) problems.push(`${t.toFixed(2)} ${obj}: the lens is ${haru.dist} m from Haru (${st.player.mode})`);
+  if (haru.front && haru.dist < 0.25) {
+    const ci = D.region('cameraInfo');
+    problems.push(`${t.toFixed(2)} ${obj}: the lens is ${haru.dist} m from Haru (${st.player.mode}; at ${p.map((n) => +n.toFixed(2))}; camera ${ci?.pos?.map((n) => +n.toFixed(2))}, arm ${ci?.length?.toFixed(2)}, lift ${ci?.lift?.toFixed(2)}, through ${ci?.through}, manual ${ci?.manual}; talk shot ${JSON.stringify(D.mission('talkShot')?.changes?.slice(-2) ?? null)})`);
+  }
   const q = subRect();
   if (q && haru.on && inRect(q, haru.x, haru.y)) problems.push(`${t.toFixed(2)} ${obj}: the subtitle box is over Haru`);
   if (speaker && q) {
@@ -101,6 +112,7 @@ for (let i = 0; i < 500000 && !done; i++) {
     const shot = D.mission('talkShot');
     const sp = sc.pts[1];
     if (shot && shot.on) {
+      ps.shotOn = (ps.shotOn || 0) + 1;
       if (!inLens(sp, H)) problems.push(`${t.toFixed(2)} ${obj}: the speaker is not in the lens (${JSON.stringify(sp)})`);
       else if (Math.min(haru.dist, sp.dist) < TALK_LENS - 0.02) problems.push(`${t.toFixed(2)} ${obj}: the two-shot is ${Math.min(haru.dist, sp.dist)} m from a rat`);
       if (inRect(q, sp.x, sp.y)) problems.push(`${t.toFixed(2)} ${obj}: the subtitle box is over the speaker`);
@@ -122,11 +134,40 @@ for (let i = 0; i < 500000 && !done; i++) {
     const xs = seen.map((s) => s.x);
     if (haru.on && haru.x > Math.min(...xs) - 40 && haru.x < Math.max(...xs) + 40 && haru.y > Math.min(...ys) && haru.y < Math.max(...ys) && dist < haru.dist - 0.2) problems.push(`${t.toFixed(2)} ${obj}: ${g.id} stands over Haru on screen`);
   });
+  // The sheet's stills (reads only; every sample above is judged whether or not it gets one).
+  const onLadder = st.player.mode === 'climb' && p[1] > 4.3 && obj === 'm50_walkway';
+  if (onLadder) {
+    ladder.samples++;
+    ladder.nearest = Math.min(ladder.nearest, haru.dist);
+    if (stills.ladder.length < 12) {
+      const name = `m50_framing_ladder_${String(stills.ladder.length).padStart(2, '0')}`;
+      await S.shot(name);
+      stills.ladder.push(name);
+    }
+  } else if (speaker && q && D.mission('talkShot')?.on && (talkStills[obj] || 0) < 2 && t - talkStillAt >= 3 && t - (talkOnFirst[obj] ??= t) >= 1) {
+    // Two a talk, from its first seconds: the page check on a `_talk_` still reads the shot after the wait, and a last line can end in it.
+    talkStills[obj] = (talkStills[obj] || 0) + 1;
+    talkStillAt = t;
+    const name = `m50_framing_talk_${String(stills.talks.length).padStart(2, '0')}`;
+    await S.shot(name);
+    stills.talks.push(name);
+  } else if (obj !== stillObj && obj !== 'm50_home' && obj !== 'm50_mat' && t - (stepFirst[obj] ??= t) >= 2) {
+    // Two seconds into the step: the first frames of a step can still be under the region's loading cover.
+    stillObj = obj;
+    const name = `m50_framing_${obj}`;
+    await S.shot(name);
+    stills.steps.push(name);
+  }
 }
+// Each cameo's talk really was on its two-shot: the checks above only judge a shot that is on, so a talk that never took one must fail.
+for (const talk of Object.keys(TALKS)) if (!per[talk]?.shotOn) problems.push(`${talk}: the talk two-shot never came on (${per[talk]?.samples ?? 0} samples in the step)`);
 summary.samples = samples;
 summary.perStep = per;
 summary.men = { seen: men.seen, ids: [...men.ids], nearest: Number.isFinite(men.nearest) ? +men.nearest.toFixed(2) : null, inFrame: men.inFrame };
 summary.cut = { regionChange: cut.regionChange, tipSeen: cut.tipSeen, frames: cut.frames.filter((f, i, a) => i === 0 || f.screen !== a[i - 1].screen || f.region !== a[i - 1].region).slice(0, 12) };
+summary.ladder = { samples: ladder.samples, nearest: Number.isFinite(ladder.nearest) ? +ladder.nearest.toFixed(2) : null };
+const rows = (label, list) => Array.from({ length: Math.ceil(list.length / 6) }, (_, k) => ({ label: k ? '' : label, shots: list.slice(k * 6, k * 6 + 6) }));
+summary.sheets = [{ name: 'sheet_m50_framing', title: 'M50 framing: each step, the cameo talks and the top of the walkway ladder', subtitle: `${samples} samples every 0.25 s, ${problems.length} bad`, rows: [...rows('steps', stills.steps), ...rows('the talks', stills.talks), ...rows('the ladder', stills.ladder)] }];
 summary.problems = problems.length;
 const sv = D.mission('save');
 summary.save = { cheese: sv?.cheese, rank: sv?.rank ?? null, dishes: sv?.dishes ?? null, M50: sv?.missions?.M50 ?? null };

@@ -83,3 +83,6 @@ export const CHEESE = {
   window: [24.75, 0, -3.62] as Vec3Tuple,
   futon: [6.6, 0.56, 13.25] as Vec3Tuple,
 } as const;
+
+/** Neither rat nearer the cameos' two-shot lens than this (m): an arm of 0.54 m to Kobu was a close-up of the pair at the shutters. */
+export const TALK_LENS = 0.7;

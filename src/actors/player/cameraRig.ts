@@ -287,6 +287,15 @@ export const CAMERA = {
    */
   poleSwing: { minArm: 0.3, goodArm: 0.6, rate: 4.5, ahead: 0.45, depths: [0, 0.15, 0.3, 0.45], orbitStep: 0.15, fall: 0.5, floorGap: 0.08 },
   /**
+   * P6-039: climbing up a pole whose top comes out past a thin deck that lies over the orbit (the arcade's walkway ladder: the rail stands
+   * 5 cm off the landing's edge, the camera behind the rat is under the landing). The camera cannot follow the rat up: it was pressed
+   * against the underside, the arm fell to 3 cm and the view tipped straight down over the edge. Once the deck is `ahead` m over the
+   * camera and within `maxLift` m of the pivot, the camera cuts once to above the deck (same yaw): the pivot is held `margin` m over the
+   * deck's top (the arm's 4 cm probe clears it) until the rat's own pivot gets there, the arm the longest of `arms` that is free. The deck is dithered on the line to the
+   * rat for those few frames. Deck: at most `thin` m thick. Down the pole (`release` m under its top) it cuts back.
+   */
+  deck: { ahead: 0.16, thin: 0.12, margin: 0.06, maxLift: 0.26, release: 0.34, arms: [0.7, 0.58, 0.48, 0.38] },
+  /**
    * Rear up (P2-056, GAME.md "Rat anatomy"): the pivot rises to the reared rat's eyes (about 0.17 m), the orbit lifts and the
    * arm closes in a little, and the view tips down, so the camera sees the floor behind a 0.12 m obstacle the rat faces.
    * Eased with `tau` (s); gone again when the rat drops onto all fours.
@@ -367,6 +376,9 @@ export interface CameraFrameInput {
   squeeze?: number;
   /** P6-017: climbing down a pole (`CAMERA.poleSwing`). */
   poleDown?: boolean;
+  /** P6-039: on a pole, the feet height at its top (`CAMERA.deck`); `poleUp`: climbing up it now. */
+  poleTop?: number;
+  poleUp?: boolean;
   /** 0 to 1: the rat is tucked into a hide spot. The arm closes in on the spot (a short framing, not a cutscene shot). */
   hide?: number;
   /** Horizontal position of the nearest human while hiding: the arm swings to the side away from him so the camera never sits against his leg. */
@@ -498,6 +510,8 @@ export class CameraRig {
   private chanS = 0;
   /** P5-060: smoothed low rim lift of the pivot (CAMERA.rim). */
   private rimS = 0;
+  /** P6-039: the top of the thin deck the pivot is held over on the way up a pole (`CAMERA.deck`), or null. */
+  private deckTop: number | null = null;
   /** P5-060 read only (cameraInfo): the pivot's low rim lift now (m, CAMERA.rim). */
   get rimLift(): number {
     return this.rimS;
@@ -938,6 +952,7 @@ export class CameraRig {
     this.armHeld = false;
     this.chanS = 0;
     this.rimS = 0;
+    this.deckTop = null;
     this.viewS = Number.NaN;
     this.calmTrail = false;
     this.dropLeadS = 0;
@@ -1849,6 +1864,7 @@ export class CameraRig {
       this.rimS = want >= this.rimS || this.fresh ? want : approach(this.rimS, want, step, R.tau);
       py += this.rimS;
     }
+    py = this.deckStep(input, py, hide, sq);
     // Lookahead along the velocity, cut short by a wall in front (the pivot never goes into geometry).
     // P5-029: none in a boss fight (the boss plan's pivot is the feet plus its lean, so its frames hold as Haru runs).
     this.ahead.step(step, m?.vx ?? 0, m?.vz ?? 0, !!m && m.free && hide < 0.02 && sq < 0.05 && !this.shot && rear < 0.5 && this.bossS < 0.5);
@@ -3488,6 +3504,62 @@ export class CameraRig {
    * P6-054: the pole swing's orbit (`d` rad from the yaw now, at `CAMERA.poleSwing.rate`) with the pivot falling `fall` m/s: true
    * when somewhere on it the arm would come in under `minArm` or the camera's spot is not free. The pivot falls at most `maxDrop` m.
    */
+  /**
+   * P6-039 (`CAMERA.deck`): `py` the pivot height as it would be; returns it raised over a thin deck the camera has to get above on the way
+   * up a pole. One cut when it takes the deck, none when the rat's own pivot reaches the height; one when it lets go below that.
+   */
+  private deckStep(input: CameraFrameInput, py: number, hide: number, sq: number): number {
+    const D = CAMERA.deck;
+    const off = (cut: boolean): void => {
+      this.deckTop = null;
+      if (cut) {
+        this.fresh = true;
+        this.sinceCut = 0;
+      }
+    };
+    if (this.deckTop !== null && (input.poleTop === undefined || this.shot)) off(true);
+    if (this.deckTop === null && input.poleUp && input.poleTop !== undefined && !this.shot && hide < 0.02 && sq < 0.05) {
+      const el = Math.min(CAMERA.maxElevation, Math.max(CAMERA.pitch.min, this.sPitch + this.lift));
+      const r = CAMERA.probeRadius;
+      this.pivot.set(input.feet.x, py, input.feet.z);
+      armDirection(this.sYaw, el, this.dir);
+      const L = Math.min(this.length, this.desiredS);
+      // The deck is read halfway along the arm: what stands on it over the camera (the landing's vent) would read as a thick thing.
+      const spot = { x: this.pivot.x + this.dir.x * L * 0.55, y: this.pivot.y + this.dir.y * L, z: this.pivot.z + this.dir.z * L * 0.55 };
+      const up = this.probe.castSphere(spot, { x: 0, y: 1, z: 0 }, D.ahead, r);
+      if (up !== null) {
+        const under = spot.y + up + r;
+        const from = under + D.thin + 0.05;
+        const down = this.probe.castSphere({ x: spot.x, y: from, z: spot.z }, { x: 0, y: -1, z: 0 }, D.thin + 0.05, 0.01);
+        const top = down !== null && down > 1e-3 ? from - down - 0.01 : null;
+        // Only a deck the rat comes out above (its pivot at the pole's top clears it) and that the pivot can be held over.
+        if (top !== null && input.poleTop + CAMERA.pivotHeight >= top + D.margin && top + D.margin - py <= D.maxLift) {
+          this.pivot.y = top + D.margin;
+          const arm = D.arms.find((a) => a <= this.desiredS + 1e-3 && this.clearLength(this.sYaw, el, a, r) >= a - 1e-3 && this.freeAt(this.sYaw, el, a, r));
+          if (arm !== undefined) {
+            this.deckTop = top;
+            this.length = arm;
+            this.lift = 0;
+            this.fresh = true;
+            this.sinceCut = 0;
+            this.poleCuts++;
+          }
+        }
+      }
+    }
+    if (this.deckTop === null) return py;
+    const want = this.deckTop + D.margin - py;
+    if (want <= 0) {
+      off(false);
+      return py;
+    }
+    if (want > D.release) {
+      off(true);
+      return py;
+    }
+    return py + want;
+  }
+
   private poleOrbitBlocked(d: number, elevation: number, fall: number, maxDrop: number): boolean {
     const pc = CAMERA.poleSwing;
     const n = Math.max(1, Math.ceil(Math.abs(d) / pc.orbitStep));

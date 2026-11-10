@@ -75,3 +75,38 @@ describe('pole swing under a shelf (CAMERA.poleSwing, P6-054)', () => {
     expect(r.min).toBeLessThan(0.25);
   });
 });
+
+describe('P6-039 a thin deck over the orbit on the way up a pole (CAMERA.deck)', () => {
+  const DECK = { x0: 28.85, x1: 29.65, z0: -3.85, z1: -2.9, under: 4.86, top: 4.9 };
+  const RAT = { x: 28.803, z: -3.62 };
+  const POLE_TOP = 4.9;
+  const deckWorld = (): PhysicsWorld => {
+    const w = new PhysicsWorld();
+    w.addStatics([boxFromBounds([DECK.x0, DECK.under, DECK.z0], [DECK.x1, DECK.top, DECK.z1]), boxFromBounds([20, -0.2, -10], [40, 0, 10])]);
+    w.step();
+    return w;
+  };
+  const climb = (poleInfo: boolean, pitch = 0.16): { min: number; cuts: number } => {
+    const up = (y: number): CameraFrameInput => ({ feet: { x: RAT.x, y, z: RAT.z }, sneak: false, ...(poleInfo ? { poleTop: POLE_TOP, poleUp: true } : {}), motion: { vx: 0, vy: 0.55, vz: 0, supported: true, free: false }, facing: -Math.PI / 2 });
+    const rig = new CameraRig(deckWorld(), -Math.PI / 2);
+    rig.snap(-Math.PI / 2, pitch);
+    rig.settle(up(4.2));
+    let min = Infinity;
+    const step = 1 / 60;
+    for (let y = 4.2; y < POLE_TOP; y += 0.55 * step) {
+      const s = rig.update(step, up(y));
+      min = Math.min(min, s.length);
+    }
+    return { min, cuts: rig.poleCuts };
+  };
+  it('keeps the arm out and cuts once over the deck', () => {
+    for (const pitch of [0.16, 0.3]) {
+      const r = climb(true, pitch);
+      expect(r.min).toBeGreaterThan(0.3);
+      expect(r.cuts).toBe(1);
+    }
+  });
+  it('fails without the pole information (the old collapse)', () => {
+    expect(climb(false).min).toBeLessThan(0.2);
+  });
+});

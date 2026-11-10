@@ -42,8 +42,12 @@ export const arcadeEast = (): Step[] => [
 /** The pachinko window's wedge (optional): under the display window, on the way to the ladder. */
 export const windowCheese = (): Step[] => [goto([25.1, -3.3], { tol: 0.08, timeout: 12 }), goto([CHEESE.window[0], CHEESE.window[2]], { tol: 0.08, timeout: 6 })];
 
-/** Route E "roof walkway": the walkway ladder's rail, the landing, the walkway east to the link. */
-export const walkwayRoute = (): Step[] => routeE();
+/**
+ * Route E "roof walkway": the walkway ladder's rail, the landing, the walkway east to the link. From the window sill it goes round the
+ * parlour's east end on the open floor (not route E's own start out of the vestibule along the shop front: at x 27.6 the camera trailing
+ * the rat there closed to under 0.25 m on what stands by the canopy's end).
+ */
+export const walkwayRoute = (): Step[] => [goto([26.0, -2.45], { tol: 0.15, timeout: 15 }), goto([27.9, -2.45], { tol: 0.15, timeout: 15 }), ...routeE().slice(1)];
 
 /** From roof A's ladder top round the open east side to Denki's spot. */
 export const ladderToDenki = (): Step[] => [goto([3.6, 2.2], { tol: 0.15, timeout: 15 }), goto([5.3, 6.15], { tol: 0.06, timeout: 15 })];

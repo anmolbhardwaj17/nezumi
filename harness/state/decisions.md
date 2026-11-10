@@ -2631,4 +2631,4 @@ M49 starts Shiro's fight through `stageRegion({boss: {fight: n, placeHaru}})` li
 - Decision: M50 removes the roofs' two day crows (`crow_a`, `crow_b`): a relaxed run, and the only hazard listed is the crew. Karasu is the roofs' own perched crow at his dish (no cast entry).
 - Decision: the den ceremony CH5_end stays as written by P6-008; M50 only raises it. A mission that wants its own bed uses `MISSION_BEDS`.
 - M50.json's triggers: `event:detected` is renamed `event:crew_noticed` (the morning's crew never detect); the rest of its invented events are now raised by the script under their own names. M50.json existed already (P6-008); it was not redrafted here.
-
+- 2026-11-10 (P6-039): at the top of a pole that comes out past a thin deck, the camera cuts once over the deck and keeps its yaw (`CAMERA.deck`), rather than swinging to the open side. Why: a swing going up flips a bot's `climb` stick (M18), and holding the camera under the deck loses the rat. M50's cameo talks use `lens: 0.7`, as M43.
