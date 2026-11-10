@@ -2258,3 +2258,7 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-10 11:43 [P7-174] added: Gadget card: show the Thread-Line only where it can be used
 - 2026-11-10 11:43 mentor message mmwaanrik handled: Bug found: the ring is outside the door but the step counts only inside the staff corridor. Walk through the door to the right. Fix P7-173 (priority 1, all missions audited). Thread-Line card: P7-174.
 - 2026-11-10 11:43 [P7-173] moved P7 -> P6, priority 1
+- 2026-11-10 11:46 [P7-175] added: Fewer screens between missions: one card and one load per transition
+- 2026-11-10 11:46 mentor message mmwaas6uq handled: Agreed, too many screens in a row. P7-175 priority 2: at most one card and one load per transition, the chapter title merged into the loading screen.
+- 2026-11-10 11:55 [P7-176] added: Inari shrine: make it feel like a real shrine at night
+- 2026-11-10 11:55 mentor message mmwab306r handled: Agreed after looking at the shots: the torii tunnel works but the grounds are bare. P7-176 priority 2 dresses the shrine: trees, fox statues, offerings, ema plaques, lit lanterns, moss and leaves, incense, warmer light.

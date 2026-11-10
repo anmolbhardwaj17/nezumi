@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-10T06:13:37.050Z",
+  "updated": "2026-11-10T06:25:54.461Z",
   "phases": [
     {
       "id": "P0",
@@ -18686,6 +18686,46 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-10T06:13:31.631Z"
+    },
+    {
+      "id": "P7-175",
+      "phase": "P7",
+      "title": "Fewer screens between missions: one card and one load per transition",
+      "desc": "Anmol 2026-11-10: between missions the player sees too many screens in a row (a chapter card, then a mission card such as 'Chapter 3: Shiny things', then a loading screen, and at chapter ends another card). Rule: at most one title card and one loading screen per transition. Merge the chapter title into the mission's loading screen (chapter number and name above the mission name, the tip below), skip the loading screen when the region is already loaded, and show the chapter complete card once, after results, never followed by a separate chapter start card for the next mission (that one is merged into its load). Keep every card skippable with Enter.",
+      "accept": [
+        "The transitions scenario lists, for a chapter start, a mid chapter mission, a same region mission and a chapter end, the screens in order, each case at most one card and one load (quoted)",
+        "Shots of the merged chapter and mission loading screen at 720p and 1080p read clearly (Read them)",
+        "The ending flow after M50 still passes ending_credits",
+        "quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "mentor",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-10T06:16:58.082Z"
+    },
+    {
+      "id": "P7-176",
+      "phase": "P7",
+      "title": "Inari shrine: make it feel like a real shrine at night",
+      "desc": "Anmol 2026-11-10: the shrine (M23, M25) does not feel nice; nothing is there. Orchestrator read m23_beat1_forecourt and m23_beat2_tunnel: the torii tunnel itself works, but around it is bare flat stone, grey fog, flat backdrop blocks and no life. Dress inari_shrine: tall cedar trees and bushes round the grounds and a forest silhouette behind; kitsune fox statues with red bibs on plinths; small fox shrines; a stacked offering table (sake, rice, fried tofu, coins); an ema plaque rack; shimenawa rope with white paper shide on the main gate; stone lanterns actually lit with warm pools of light; moss in the stone joints, fallen leaves and pine needles drifting into corners, roots by the steps; candles and incense smoke by the offering box; a few fireflies or slow drifting motes; softer warm and cool light contrast instead of flat grey fog. Keep the mission routes, colliders and stealth sight lines unchanged; dressing on routes must not block or help. Placeholders for any missing texture; register asset needs with assets.mjs. Keep draw calls and the bake within budget.",
+      "accept": [
+        "8 rat height shots of the shrine at night (forecourt, steps, torii tunnel, offering table, side grounds, sky line) read as a dense, lived in shrine with warm lantern pools, read by the verifier against the before shots",
+        "lightcheck no FAIL or WARN",
+        "verify --mission M23 passes and M25 if playable; the routes unchanged",
+        "bakecheck and draw call budget within limits (quoted)"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "mentor",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-10T06:25:54.460Z"
     }
   ]
 }
