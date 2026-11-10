@@ -4679,6 +4679,50 @@
       "kind": "icon",
       "quality": 85,
       "ingestedAt": "2026-11-06T10:02:08.348Z"
+    },
+    "keyart_ref_kitten_sheet": {
+      "path": "assets/keyart/keyart_ref_kitten_sheet.webp",
+      "w": 2560,
+      "h": 1707,
+      "normal": null,
+      "kind": "keyart",
+      "quality": 94,
+      "bytes": 658714,
+      "upscale": "lanczos3",
+      "ingestedAt": "2026-11-10T04:23:12.698Z"
+    },
+    "keyart_ref_market_cat_sheet": {
+      "path": "assets/keyart/keyart_ref_market_cat_sheet.webp",
+      "w": 2560,
+      "h": 1707,
+      "normal": null,
+      "kind": "keyart",
+      "quality": 94,
+      "bytes": 620896,
+      "upscale": "lanczos3",
+      "ingestedAt": "2026-11-10T04:23:23.267Z"
+    },
+    "keyart_ref_shiro_model": {
+      "path": "assets/keyart/keyart_ref_shiro_model.webp",
+      "w": 2560,
+      "h": 1707,
+      "normal": null,
+      "kind": "keyart",
+      "quality": 94,
+      "bytes": 622022,
+      "upscale": "lanczos3",
+      "ingestedAt": "2026-11-10T04:23:36.477Z"
+    },
+    "keyart_ref_shiro_stride": {
+      "path": "assets/keyart/keyart_ref_shiro_stride.webp",
+      "w": 2560,
+      "h": 1707,
+      "normal": null,
+      "kind": "keyart",
+      "quality": 94,
+      "bytes": 449218,
+      "upscale": "lanczos3",
+      "ingestedAt": "2026-11-10T04:23:44.893Z"
     }
   },
   "audio": {},

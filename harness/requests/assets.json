@@ -15022,7 +15022,15 @@
       ],
       "priority": 1,
       "batch": "A0 cat reference sheets (not shown in game)",
-      "created": "2026-11-08T07:26:28.830Z"
+      "created": "2026-11-08T07:26:28.830Z",
+      "review": {
+        "at": "2026-11-10T04:36:38.318Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-11-10T04:23:36.477Z",
+        "fit": "pending",
+        "fitNote": "Reference only. Differences listed on P7-166."
+      }
     },
     {
       "id": "keyart_ref_shiro_stride",
@@ -15048,7 +15056,15 @@
       ],
       "priority": 1,
       "batch": "A0 cat reference sheets (not shown in game)",
-      "created": "2026-11-08T07:26:28.877Z"
+      "created": "2026-11-08T07:26:28.877Z",
+      "review": {
+        "at": "2026-11-10T04:36:38.459Z",
+        "verdict": "ok",
+        "note": "Colour fringing on edges, fine for reference",
+        "ingestedAt": "2026-11-10T04:23:44.893Z",
+        "fit": "pending",
+        "fitNote": "Reference only. Differences listed on P7-166."
+      }
     },
     {
       "id": "keyart_ref_market_cat_sheet",
@@ -15075,7 +15091,15 @@
       ],
       "priority": 1,
       "batch": "A0 cat reference sheets (not shown in game)",
-      "created": "2026-11-08T07:26:28.920Z"
+      "created": "2026-11-08T07:26:28.920Z",
+      "review": {
+        "at": "2026-11-10T04:36:38.424Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-11-10T04:23:23.267Z",
+        "fit": "pending",
+        "fitNote": "Reference only. Differences listed on P7-166."
+      }
     },
     {
       "id": "keyart_ref_kitten_sheet",
@@ -15102,7 +15126,15 @@
       ],
       "priority": 1,
       "batch": "A0 cat reference sheets (not shown in game)",
-      "created": "2026-11-08T07:26:28.965Z"
+      "created": "2026-11-08T07:26:28.965Z",
+      "review": {
+        "at": "2026-11-10T04:36:38.390Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-11-10T04:23:12.698Z",
+        "fit": "pending",
+        "fitNote": "Reference only. Differences listed on P7-166."
+      }
     }
   ]
 }
