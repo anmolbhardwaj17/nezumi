@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-10T12:35:00.251Z",
+  "updated": "2026-11-10T12:55:26.665Z",
   "phases": [
     {
       "id": "P0",
@@ -18972,6 +18972,24 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-10T12:29:03.321Z"
+    },
+    {
+      "id": "P7-183",
+      "phase": "P7",
+      "title": "Port Dilli Darshan kit changes back into harness-kit",
+      "desc": "From the dilli-darshan setup (commit 34869be): Phase 0 architecture discovery step and archsignoff command, task model field and MODEL tag, Fable tier rules and budget file, ARCH_OPTIONS template, planner ARCH_DISCOVERY mode, no-remote rule, vitest include for harness/bin tests. Also make kit tools respect publicDir and subfolder game roots (frontend/), link nested node_modules in worktrees, boot fallback when window.__game is missing.",
+      "accept": [
+        "kit self-test passes again",
+        "grep shows the new commands and rules in harness-kit"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "tooling",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-10T12:55:26.664Z"
     }
   ]
 }

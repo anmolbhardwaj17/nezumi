@@ -15,10 +15,12 @@ const log = [];
 const note = (s) => log.push(s);
 const fail = (reason) => ({ ok: false, reason, log });
 const views = [
-  // The vending row at rat height (rain, then the same pose clear by night and by day: nothing is mirrored when dry).
+  // The vending row at rat height (rain, then the same pose clear by night: nothing is mirrored when dry).
   { id: 'sg_vend_rain', region: 'shotengai', variant: { time: 'night', weather: 'rain' }, feet: [6.15, 0, 2.2], yaw: 0, pitch: 0.2, wet: true },
   { id: 'sg_vend_clear', region: 'shotengai', variant: { time: 'night', weather: 'clear' }, feet: [6.15, 0, 2.2], yaw: 0, pitch: 0.2, wet: false },
-  { id: 'sg_vend_day', region: 'shotengai', variant: { time: 'day', weather: 'clear' }, feet: [6.15, 0, 2.2], yaw: 0, pitch: 0.2, wet: false },
+  // P6-081: the arcade's only day is the morning after the typhoon (P6-038): its clear day look is wet by design (the day
+  // layer's wetness 0.7, the sky puddles and the damp tile mirror the washed sky), so the SSR and the cards are on there.
+  { id: 'sg_vend_day', region: 'shotengai', variant: { time: 'day', weather: 'clear' }, feet: [6.15, 0, 2.2], yaw: 0, pitch: 0.2, wet: true },
   // M04's start: the vending row, the lanterns and the kissaten sign across the arcade.
   { id: 'sg_m04_rain', region: 'shotengai', variant: { time: 'night', weather: 'rain' }, feet: [6.0, 0, -2.8], yaw: 0, pitch: 0.2, wet: true },
   { id: 'sg_m04_clear', region: 'shotengai', variant: { time: 'night', weather: 'clear' }, feet: [6.0, 0, -2.8], yaw: 0, pitch: 0.2, wet: false },

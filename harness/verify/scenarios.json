@@ -12659,7 +12659,7 @@
      "timeout": 240000
     }
    ],
-   "_note": "P2B-009: wet surface reflections on Low at rat height: the shotengai vending row in rain, clear and day (dry shows none), M04's start, the arcade under the lanterns, the back alley's sodium lamp in heavy rain and the den's drain bulb over a puddle. Checks what is built per preset (Low none, Medium cards in 1 draw call, High SSR only on a wet look) and that the light gem is the same with the reflections pinned off. Shots refl_<view>_low.png."
+   "_note": "P2B-009: wet surface reflections on Low at rat height: the shotengai vending row in rain, clear by night (dry shows none) and the clear day (the morning after the typhoon: wet by design, P6-081), M04's start, the arcade under the lanterns, the back alley's sodium lamp in heavy rain and the den's drain bulb over a puddle. Checks what is built per preset (Low none, Medium cards in 1 draw call, High SSR only on a wet look) and that the light gem is the same with the reflections pinned off. Shots refl_<view>_low.png."
   },
   {
    "name": "reflections_medium",
@@ -12674,7 +12674,7 @@
      "timeout": 240000
     }
    ],
-   "_note": "P2B-009: wet surface reflections on Medium at rat height: the shotengai vending row in rain, clear and day (dry shows none), M04's start, the arcade under the lanterns, the back alley's sodium lamp in heavy rain and the den's drain bulb over a puddle. Checks what is built per preset (Low none, Medium cards in 1 draw call, High SSR only on a wet look) and that the light gem is the same with the reflections pinned off. Shots refl_<view>_medium.png."
+   "_note": "P2B-009: wet surface reflections on Medium at rat height: the shotengai vending row in rain, clear by night (dry shows none) and the clear day (the morning after the typhoon: wet by design, P6-081), M04's start, the arcade under the lanterns, the back alley's sodium lamp in heavy rain and the den's drain bulb over a puddle. Checks what is built per preset (Low none, Medium cards in 1 draw call, High SSR only on a wet look) and that the light gem is the same with the reflections pinned off. Shots refl_<view>_medium.png."
   },
   {
    "name": "reflections_high",
@@ -12689,7 +12689,7 @@
      "timeout": 240000
     }
    ],
-   "_note": "P2B-009: wet surface reflections on High at rat height: the shotengai vending row in rain, clear and day (dry shows none), M04's start, the arcade under the lanterns, the back alley's sodium lamp in heavy rain and the den's drain bulb over a puddle. Checks what is built per preset (Low none, Medium cards in 1 draw call, High SSR only on a wet look) and that the light gem is the same with the reflections pinned off. Shots refl_<view>_high.png."
+   "_note": "P2B-009: wet surface reflections on High at rat height: the shotengai vending row in rain, clear by night (dry shows none) and the clear day (the morning after the typhoon: wet by design, P6-081), M04's start, the arcade under the lanterns, the back alley's sodium lamp in heavy rain and the den's drain bulb over a puddle. Checks what is built per preset (Low none, Medium cards in 1 draw call, High SSR only on a wet look) and that the light gem is the same with the reflections pinned off. Shots refl_<view>_high.png."
   },
   {
    "name": "grade_blend",

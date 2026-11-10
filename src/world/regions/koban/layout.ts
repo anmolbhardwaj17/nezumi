@@ -310,8 +310,10 @@ export const KOBAN_HIDE_SPOTS: HideSpot[] = [
   // P5-018: among the sealed evidence bags heaped on the floor by the north shelf.
   { id: 'hide_evidence_bags', kind: 'bag', pos: [8.2, 0, 10.4], radius: 0.14 },
   // P5-021: behind the mop bucket in the evidence corridor (the wall side): where a rat that rang the keypad's alarm can tuck in
-  // while the officer searches the pad (0.9 m from his stop, out of his 0.6 m search reach).
-  { id: 'hide_ev_bucket', kind: 'cans', pos: [11.44, 0, 8.62], radius: 0.12 },
+  // while the officer searches the pad (0.75 m from his stop, out of his 0.5 m search reveal).
+  // P6-082: on the bucket's north east side (it was south, at 11.44, 8.62): the officer comes up the corridor from the wing
+  // door and goes back the same way, so he never walks between the hide view (north of the rat) and the rat, there and back.
+  { id: 'hide_ev_bucket', kind: 'cans', pos: [11.47, 0, 9.2], radius: 0.12 },
 ];
 /** Which room each hide spot is in (the test checks every room has one). */
 export const HIDE_ROOMS: Record<string, string> = {

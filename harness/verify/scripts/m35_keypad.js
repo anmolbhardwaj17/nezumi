@@ -85,6 +85,7 @@ const stepOn = async (key) => {
 const NEAR = 3;
 const rows = [];
 const problems = [];
+const bad = [];
 const stills = [];
 let lastStill = -Infinity;
 let nextSample = -Infinity;
@@ -116,7 +117,10 @@ const sample = async () => {
   const plateS = P.slice(offPts.length + moriPts.length, offPts.length + moriPts.length + 12);
   const haruLens = P[P.length - 1].dist;
   const rt = tA === null ? null : r3(t - tA);
-  const row = { t: r3(t), alarm: rt, rat: r2(pos()), haru, box: hb ? [hb.x0, hb.y0, hb.x1, hb.y1].map(Math.round) : null, platesOn: plateS.filter((p) => p.on).length, officer: null, mori: null };
+  const ci = D.region('cameraInfo') || {};
+  const pk = ci.peek || {};
+  const row = { t: r3(t), alarm: rt, rat: r2(pos()), haru, box: hb ? [hb.x0, hb.y0, hb.x1, hb.y1].map(Math.round) : null, platesOn: plateS.filter((p) => p.on).length, officer: null, mori: null, cam: (ci.pos || []).map((v) => +v.toFixed(2)), peek: pk.elev > 0.01 ? `w ${pk.elev} view ${pk.view} cuts ${pk.cuts} ${JSON.stringify(pk.plan)}` : null };
+  const p0 = problems.length;
   // Tucked in behind the bucket the rat is drawn inside the hide (the hide peek frames the threat): his box may be cut by it.
   const hidden = player().hidden === true;
   row.hidden = hidden;
@@ -166,6 +170,8 @@ const sample = async () => {
     row.mori = { d: r3(flat(m.pos, pos())), inView };
   }
   rows.push(row);
+  // A bad sample keeps its whole row (the camera and the peek's plan with it), to read a failure without a rerun.
+  if (problems.length > p0 && bad.length < 6) bad.push(row);
   if (t - lastStill >= 0.499) {
     lastStill = t;
     const name = `m35_keypad_f_${String(stills.length).padStart(2, '0')}`;
@@ -227,8 +233,9 @@ try {
   summary.alarmLine = mev(t0, 'keypad_alarm').length;
   const stop = D.region('anchorPos', { name: 'off_pad' });
   // Ginko: "Hide, now!" Off the pad and behind the mop bucket by the corridor's wall (its Hide prompt), tucked in while he comes.
-  const HIDE = [11.44, 8.62];
-  await goto(10.95, 9.0, { tol: 0.06 });
+  // (P6-082: the hide is on the bucket's north east side, away from the officer's walk up the corridor and back.)
+  const HIDE = [11.47, 9.2];
+  await goto(10.95, 9.35, { tol: 0.06 });
   await goto(HIDE[0], HIDE[1], { tol: 0.05, sneak: true });
   for (let i = 0; i < 120 && player().focus !== 'hide:hide_ev_bucket'; i++) {
     await sample();
@@ -279,6 +286,7 @@ try {
   summary.mori = mori;
   summary.plates = plates;
   summary.problems = problems.slice(0, 12);
+  summary.bad = bad;
   summary.samples = rows.length;
   summary.rows = rows.filter((_, i) => i % 4 === 0);
   summary.sheets = sheets();
@@ -290,6 +298,7 @@ try {
   return { ok: true, log, summary, metrics: { samples: rows.length, near: off.near, torso: off.torso, arrived: off.arrived } };
 } catch (e) {
   summary.problems = problems.slice(0, 12);
+  summary.bad = bad;
   summary.rows = rows.filter((_, i) => i % 4 === 0);
   summary.sheets = sheets();
   return { ok: false, reason: `${String((e && e.message) || e)} | ${log.slice(-3).join(' / ')}`, log, summary };

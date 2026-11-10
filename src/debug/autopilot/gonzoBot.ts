@@ -136,6 +136,8 @@ export interface BotMem {
   escapeUntil: number;
   /** Under the stamina reserve: no sprint until the bar is back up (see `gonzoBotTick`). */
   tired: boolean;
+  /** P6-083: phase 2's last blows wait for half a bar (`decide`): no sprint toward him until the bar is back up. */
+  saving: boolean;
   /** Phase 3: since when it has waited for his bite before valve B. */
   waitFrom: number | null;
 }
@@ -159,6 +161,7 @@ export const newBotMem = (seed = 0): BotMem => ({
   backFrom: null,
   escapeUntil: -1,
   tired: false,
+  saving: false,
   waitFrom: null,
 });
 
@@ -296,7 +299,15 @@ export function gonzoBotTick(v: BotView, mem: BotMem, A: BotArena, profile: BotP
   else if (v.stamina >= keep + 0.3) mem.tired = false;
   // Getting away from him (backing off to bait, out of the slam's ring) may still sprint: walking off he keeps up and slams.
   const away = out.why.startsWith('back off to bait') || out.why === 'out of the slam ring';
-  if (out.sprint && (flooding || (mem.tired && !away) || ((keep > 0 || exactFlood) && v.mode === 'swim'))) out = { ...out, sprint: false };
+  // P6-083: the exact bot playing on into phase 3 bites the blow that breaks phase 2's bar only with half a bar of stamina
+  // (`decide`: the flood follows). Sprinting to every stun and back kept the bar near empty, so it reached stun after stun only
+  // to wait them out (seed 3: 14 stuns in 150 s, phase 2 took 217 s). While those last blows wait for the bar, it walks to
+  // him (getting away and the rolls still sprint) until the bar is back to 0.8.
+  const h = v.g.health;
+  const lastBlows = v.phase === 2 && h !== undefined && h.barsLeft === 2 && h.ticks - h.perBar <= 3;
+  if (profile === 'exact' && o.toEnd === true && lastBlows && v.stamina < 0.5) mem.saving = true;
+  else if (!lastBlows || v.stamina >= 0.8) mem.saving = false;
+  if (out.sprint && (flooding || ((mem.tired || mem.saving) && !away) || ((keep > 0 || exactFlood) && v.mode === 'swim'))) out = { ...out, sprint: false };
   mem.prev = out;
   mem.lastT = v.t;
   return out;

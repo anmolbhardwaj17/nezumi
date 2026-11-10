@@ -145,3 +145,22 @@ describe('runClock (P5-104)', () => {
     expect(seen.size).toBe(2);
   });
 });
+
+describe('P6-083 the exact bot saves the bar for phase 2 last blows', () => {
+  // Gonzo stunned 3 m off on phase 2's last ticks (the blow that floods the arena), the bar low.
+  const last = (stamina: number, t: number): BotView =>
+    view({ t, phase: 2, stamina, pos: [0, 0, -1.5], g: gonzo({ act: 'stun', t: 0.1, pos: [0, 0, 1.5], health: { ticks: 8, barsLeft: 2, perBar: 6 } }) });
+  it('walks (no sprint) to the stunned Gonzo until the bar is back to 0.8, then sprints again', () => {
+    const mem = newBotMem(1);
+    const a = gonzoBotTick(last(0.2, 10), mem, ARENA, 'exact', { toEnd: true });
+    expect(a.why).toBe('to the stunned Gonzo');
+    expect(a.sprint).toBe(false);
+    expect(gonzoBotTick(last(0.6, 10.1), mem, ARENA, 'exact', { toEnd: true }).sprint).toBe(false);
+    expect(gonzoBotTick(last(0.85, 10.2), mem, ARENA, 'exact', { toEnd: true }).sprint).toBe(true);
+  });
+  it('a checkpoint run (no toEnd) and an earlier bar keep the sprint', () => {
+    expect(gonzoBotTick(last(0.2, 10), newBotMem(1), ARENA, 'exact', {}).sprint).toBe(true);
+    const early = view({ t: 10, phase: 2, stamina: 0.2, pos: [0, 0, -1.5], g: gonzo({ act: 'stun', t: 0.1, pos: [0, 0, 1.5], health: { ticks: 12, barsLeft: 2, perBar: 6 } }) });
+    expect(gonzoBotTick(early, newBotMem(1), ARENA, 'exact', { toEnd: true }).sprint).toBe(true);
+  });
+});
