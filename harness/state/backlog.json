@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-10T18:00:47.802Z",
+  "updated": "2026-11-10T18:39:10.197Z",
   "phases": [
     {
       "id": "P0",
@@ -19049,11 +19049,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-10T18:00:44.929Z",
-      "started": "2026-11-10T18:00:47.755Z"
+      "started": "2026-11-10T18:00:47.755Z",
+      "done": "2026-11-10T18:39:10.117Z",
+      "summary": "Bot route at fault: tap hop from a standstill could leave with no speed. bankHop run-up with jump takeoff, plus goto until on counter A and the east exit. Mission unchanged. flakecheck M41 10/10, 0 detections; m41Routes headless test 80/80; quick OK.",
+      "commit": "818172a8"
     },
     {
       "id": "P6-086",
@@ -19068,11 +19071,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "tooling",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-10T18:00:44.969Z",
-      "started": "2026-11-10T18:00:47.802Z"
+      "started": "2026-11-10T18:00:47.802Z",
+      "done": "2026-11-10T18:39:10.179Z",
+      "summary": "verify --repeat skipped solo scenarios; flakecheck now runs solo ones itself --runs times. verify.mjs untouched so the retry path stays open. perfgate test added, flakecheck test_scene 3/3, gateretry --dry shows no shared files.",
+      "commit": "818172a8"
     }
   ]
 }

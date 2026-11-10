@@ -2306,3 +2306,5 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-10 23:30 [P6-086] added: Gate tooling: flakecheck runs art_bench only once, gate wants 10
 - 2026-11-10 23:30 [P6-085] start (attempt 1): Gate fix: M41 passes 8/10 (bot stuck on the den bank; Kobu line cut by a caught line)
 - 2026-11-10 23:30 [P6-086] start (attempt 1): Gate tooling: flakecheck runs art_bench only once, gate wants 10
+- 2026-11-11 00:09 [P6-085] done: Bot route at fault: tap hop from a standstill could leave with no speed. bankHop run-up with jump takeoff, plus goto until on counter A and the east exit. Mission unchanged. flakecheck M41 10/10, 0 detections; m41Routes headless test 80/80; quick OK.
+- 2026-11-11 00:09 [P6-086] done: verify --repeat skipped solo scenarios; flakecheck now runs solo ones itself --runs times. verify.mjs untouched so the retry path stays open. perfgate test added, flakecheck test_scene 3/3, gateretry --dry shows no shared files.
