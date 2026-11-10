@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-10T01:24:58.846Z",
+  "updated": "2026-11-10T01:45:02.886Z",
   "phases": [
     {
       "id": "P0",
@@ -17210,14 +17210,17 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 2,
       "notes": [
         "attempt 1 failed: Criteria 11 and 13 not met; verifier not spawned. M50 plays to results, mission clock 295 s, lightcheck OK on 18 shots. m50_framing fails, 808 samples, 10 bad: (a) top of the walkway ladder, y 4.63 to 4.90, camera arm falls from 0.70 m to 0.04-0.19 m for about 0.3 s and the view tips straight down, in all 4 unstaged runs; (b) Kobu's two-shot 0.54 m from a rat in 9 samples of 1 run, against the 0.6 m limit. Quick fails only on m50_framing. Negative control fails as required."
       ],
       "created": "2026-11-05T02:38:08.126Z",
       "order": 370,
-      "started": "2026-11-10T00:02:07.831Z"
+      "started": "2026-11-10T00:02:07.831Z",
+      "done": "2026-11-10T01:45:02.795Z",
+      "summary": "M50 built: courier run across the morning arcade and rooftops, Kobu, Denki and Karasu cameos, story cut to the den, ending raised as last objective, 3 hidden cheese, rank wakagashira, oath_feast. Shared camera: one cut to above a thin deck at a pole top (cameraRig, player). Verifier PASS on 2d754dfd: --mission M50 ok 295 s, lightcheck 18 shots OK, m50_framing 794 samples 0 bad, negative control fails as required, ladder stills read, M18 and M41 replays ok, quick fresh, 5054 tests. Criterion 12 flakecheck by verifier not run under low usage; builder ran 3 of 3. Open: one black block once on a ladder still, not seen again.",
+      "commit": "2d754dfd"
     },
     {
       "id": "P6-040",
@@ -18530,7 +18533,9 @@
       "kind": "bug",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "Polish from P6-039 verifier: at the M50 ladder top the camera looks steeply down and a flat white or grey panel fills the right of the frame (m50_framing_ladder_02, _03). m50_beat2_kobu two-shot loose, Kobu small at right. M50 start arcade dark at the screen edges."
+      ],
       "created": "2026-11-10T01:24:58.845Z"
     }
   ]
