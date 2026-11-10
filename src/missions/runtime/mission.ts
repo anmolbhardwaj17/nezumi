@@ -57,7 +57,7 @@ export interface MissionHost {
    * `opts.quiet`: a checkpoint reload under the caught flow's black fade (P2-113): no loading screen unless truly slow.
    * `opts.face`: an anchor the rat (and the camera behind it) faces on the spawn anchor (a checkpoint's `face`, P2-133).
    */
-  loadRegion(id: string, variant: Record<string, string>, spawn?: string, opts?: { quiet?: boolean; face?: string }): Promise<void>;
+  loadRegion(id: string, variant: Record<string, string>, spawn?: string, opts?: { quiet?: boolean; face?: string; story?: boolean }): Promise<void>;
   playerFeet(): Vec3Tuple | null;
   /** P6-006: nothing solid between two points (a read of the world colliders). Optional: without it no glint shows. */
   lineClear?(a: Vec3Tuple, b: Vec3Tuple): boolean;
@@ -918,15 +918,31 @@ export class MissionRuntime {
     return { ...design, ...(def.variant as Record<string, string> | undefined) };
   }
 
-  private async loadAt(run: Run, region: string, anchor: string, quiet = false, face?: string): Promise<void> {
+  private async loadAt(run: Run, region: string, anchor: string, quiet = false, face?: string, story = false): Promise<void> {
     this.deps.host.ensurePlaying();
     run.loading = true;
     try {
-      const opts = { ...(quiet ? { quiet: true } : {}), ...(face ? { face } : {}) };
+      const opts = { ...(quiet ? { quiet: true } : {}), ...(face ? { face } : {}), ...(story ? { story: true } : {}) };
       await this.deps.host.loadRegion(region, this.variantFor(run.def), anchor, Object.keys(opts).length > 0 ? opts : undefined);
     } finally {
       run.loading = false;
     }
+  }
+
+  /**
+   * P6-039: a story cut (M50's rooftops to the den, not a connector): the fade and the loading screen, always shown with its tip,
+   * cover the swap, the rat stands on `anchor` of `region` and the run goes on there. False when a load or a walk through a link is
+   * already under way, or the run is not on.
+   */
+  private storyCut(run: Run, region: string, anchor: string, face?: string): boolean {
+    if (this.run !== run || this.status !== 'running' || run.loading || this.travelling) return false;
+    this.emit('story_cut', { to: region, anchor });
+    void this.loadAt(run, region, anchor, false, face, true).then(() => {
+      if (this.run !== run || this.status !== 'running') return;
+      this.bindRegion(run);
+      this.updateNeeded(run);
+    });
+    return true;
   }
 
   private onRegionLoaded(): void {
@@ -1247,6 +1263,7 @@ export class MissionRuntime {
       seatGuard: (id, seat) => host.seatGuard?.(id, seat) ?? false,
       routeGuard: (id, route, mode) => host.routeGuard?.(id, route, mode) ?? false,
       stageRegion: (args) => host.stageRegion?.(args),
+      storyCut: (region, anchor, face) => this.storyCut(run, region, anchor, face),
       secretCode: (key) => this.secretCode(key),
       openCooking: (dish, opts) => host.openCooking?.(dish, opts) ?? false,
       spawnCats: (list) => host.spawnCats?.(list) ?? (() => undefined),

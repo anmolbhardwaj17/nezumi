@@ -75,6 +75,7 @@ export const MUSIC_IDS = [
   'mus_boss_shiro_p2_layer',
   'mus_boss_shiro_p3_rescue',
   'mus_shiro_walks_away',
+  'mus_epilogue_courier',
 ] as const;
 
 /** P5-030: Gonzo's boss loops, one per phase (his brain raises `music:boss` with the phase's loop; `gonzoBossTrack`). */
@@ -306,6 +307,9 @@ export const REGION_CHAPTER_BEDS: Readonly<Record<string, { from: number; id: st
 export const REGION_WEATHER_BEDS: Readonly<Record<string, { weather: string; id: string }>> = {
   harbor: { weather: 'storm', id: 'mus_ch5_typhoon_chase' },
 };
+
+/** P6-039: a mission's own bed over every region it runs in (M50's relaxed morning courier run), when it has one. */
+export const MISSION_BEDS: Readonly<Record<string, string>> = { M50: 'mus_epilogue_courier' };
 
 /** P3-022: the mission bed: the region's own (REGION_BEDS, REGION_CHAPTER_BEDS) or the chapter's stealth bed. */
 export function missionBed(chapter: number | undefined, region?: string | null, raid = false, weather?: string | null): string {
@@ -664,7 +668,7 @@ export class MusicDirector {
         }
         const mood = this.combatState() ?? nextMood(this.mood, worstRawMood(input.ai ?? []));
         const t = MOOD_TARGETS[mood];
-        const bed = missionBed(input.chapter, input.region, input.raid === true, input.weather);
+        const bed = (input.mission ? MISSION_BEDS[input.mission] : undefined) ?? missionBed(input.chapter, input.region, input.raid === true, input.weather);
         const fresh = this.track !== bed;
         this.mood = mood;
         this.setLayer('bed', bed, t.bed.gain, fresh ? Math.max(SCENE_FADE_IN, t.bed.sec) : t.bed.sec);

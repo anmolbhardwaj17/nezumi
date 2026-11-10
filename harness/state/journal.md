@@ -2227,3 +2227,6 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-10 04:15 [P6-079] added: Find the repeating bad pair in the rooftops day bakecheck
 - 2026-11-10 04:15 [P6-039] deps now: P6-008, P6-010, P6-037, P6-006
 - 2026-11-10 04:15 [P6-079] start (attempt 1): Find the repeating bad pair in the rooftops day bakecheck
+- 2026-11-10 04:35 [P6-079] failed attempt 1: Cause found and removed: the bad pair was the first sample of each page, read on the M2 boost clock. Fixed 25 s bench settle on every run. Still NOISY, 9 reps, no limit changed: rooftops day High median 0.161 (IQR 0.076, range 0.084 to 0.198), Medium 0.108 (IQR 0.061, load 4.138 over the limit, range 0.021 to 0.138); shotengai day High 0.095 (IQR 0.091, range -0.052 to 0.173), Medium 0.046 (IQR 0.053, range 0.016 to 0.100). Every pair is under 0.2 but a NOISY run is not judged. Draw calls equal on and off: 183, 183, 251, 249. Leads left: longer settle, re-check of off after the remove.
+- 2026-11-10 04:35 [P6-079] moved P6 -> P6, priority 4
+- 2026-11-10 04:35 [P6-039] start (attempt 1): M50 Oath of the Gutter

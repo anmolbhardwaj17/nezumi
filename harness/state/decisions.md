@@ -2623,3 +2623,12 @@ M49 starts Shiro's fight through `stageRegion({boss: {fight: n, placeHaru}})` li
 - Why: the day bake on High read 0.5 ms on the real clear view (bakecheck had been running it under rain). The patch's cost did not split by material, the second scene pass doubled it. Medium draws were 253 of 250.
 
 2026-11-10: P6-039 (M50) no longer waits on blocked P6-038. The morning map is built and verified by eye; only the rooftops High and shotengai Medium bench verdicts are open, in a priority 1 follow-up. Why: a measurement gap should not hold the last mission. The follow-up must pass before the P6 gate.
+
+2026-11-10: P6-079 moved below M50 (priority 4). All four morning bake readings have every pair under the 0.2 cap but stay NOISY by the tool. No limit was changed. It still has to be settled before the P6 gate.
+
+## 2026-11-10 P6-039 M50: the story cut is a mission host call
+- Decision: M50's rooftops to den change is `MissionScriptHost.storyCut(region, anchor, face)`: the runtime loads the region under the loading screen (`loading.cover` with `story: true`, always shown with a tip) and the run goes on in the den. Its step's region is the den, so the marker audit and the preload see where it lands. Why: a story change of place already had a cover rule (P4-071); no connector, and a cutscene's black dip has no tip.
+- Decision: M50 removes the roofs' two day crows (`crow_a`, `crow_b`): a relaxed run, and the only hazard listed is the crew. Karasu is the roofs' own perched crow at his dish (no cast entry).
+- Decision: the den ceremony CH5_end stays as written by P6-008; M50 only raises it. A mission that wants its own bed uses `MISSION_BEDS`.
+- M50.json's triggers: `event:detected` is renamed `event:crew_noticed` (the morning's crew never detect); the rest of its invented events are now raised by the script under their own names. M50.json existed already (P6-008); it was not redrafted here.
+

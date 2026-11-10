@@ -19,7 +19,7 @@
     "M50_idle": "idle:30",
     "M50_opt": "event:optional_goal",
     "M50_optdone": "event:optional_done",
-    "M50_caught": "event:detected"
+    "M50_caught": "event:crew_noticed"
   },
   "dialogues": {
     "M50_open": {
@@ -447,7 +447,7 @@
           "speaker": "ginko",
           "text": "Seen. Walk away slowly. It is a lovely day.",
           "emotion": "dry",
-          "trigger": "event:detected",
+          "trigger": "event:crew_noticed",
           "voice": "vo_M50_380",
           "note": "deadpan",
           "offscreen": "handler"

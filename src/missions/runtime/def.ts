@@ -372,6 +372,12 @@ export interface MissionScriptHost {
    */
   stageRegion?(args: Record<string, unknown> | null): void;
   /**
+   * P6-039: a story cut to `anchor` of `region`, not a walk through a link (M50's rooftops to the den): the screen fades to the
+   * loading screen (always shown, with a tip), the region swaps behind it and the run goes on there (`region:loaded` tells the
+   * script). False when it cannot start now. `face`: an anchor the rat looks at. Optional so script tests need none.
+   */
+  storyCut?(region: string, anchor: string, face?: string): boolean;
+  /**
    * P4-030: a four digit secret of this save by name (`SaveData.codes`), drawn the first time it is asked for and kept in the
    * save (M26's evidence room code on Mori's page; M35's door takes it). Optional so script tests need none.
    */

@@ -35,3 +35,5 @@ Bot runner, steps, solution scripts. Mission runtime, dialogue, cutscenes, step 
 - Under a boss camera a climbing bot must hold the stick it grabbed with (`climbStickLatch`): a camera relative stick turns with the orbit and the rat hangs at the ladder's top for ever (shiro_fight.js `st.grab`, P6-033).
 
 - P6-036 `shiroFight({profile, toEnd, maxKnockouts})` plays the brain's current phase with `shiroBot.ts` and returns when the brain moves on (a `__bossFights` row per call); M49's skylight hop (0.46 m top) needs `retry` + `hold: 0.3` + a height check (a plain `pullUp` from 0.6 m off hopped 5 cm).
+- P6-039: a free rat on M22's crate stair overshoots the top crate by 10 cm (the ring's slow gait in M22 hides it) and walks off beside the laundry line: retry a sneak `goto` back onto `LINE.z` and stand 0.5 s (`m50Routes.stairToNest`). `interact({at})` only creeps a short way: stand within the spot's radius first (a prompt at 0.6 m radius from 0.8 m never showed); the prompt also waits for lines on screen, so give it a long timeout after an opening.
+

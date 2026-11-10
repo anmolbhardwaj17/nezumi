@@ -359,6 +359,8 @@ async function boot(): Promise<void> {
         const imageUrl = (pid: string): string | null => assets.getImageUrl(pid);
         setPortraitVariants(def?.portraits ?? null);
         const portraits = mission && def ? preloadMissionPortraits({ mission, archetypes: missionArchetypes(def), cache: portraitCache, imageUrl }) : null;
+        // P6-039: a story cut (M50's rooftops to the den) always covers the swap with the loading screen and its tip.
+        if (o?.story) await loading.cover({ region: id, title: f.title ?? REGION_DEFS[id]?.name ?? id, chapter: missionCardChapter(f.id) }, { story: true });
         await loading.run({ kind: 'mission', region: id, title: f.title ?? REGION_DEFS[id]?.name ?? id, chapter: missionCardChapter(f.id), ...(o?.quiet ? { quiet: true } : {}) }, async (progress) => {
           await regions.load(id, variant, { ...(spawn ? { spawn } : {}), ...(o?.face ? { face: o.face } : {}), onProgress: progress });
           if (!portraits || !mission) return;

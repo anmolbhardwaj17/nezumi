@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-09T22:45:28.678Z",
+  "updated": "2026-11-09T23:05:36.592Z",
   "phases": [
     {
       "id": "P0",
@@ -17210,11 +17210,12 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
       "created": "2026-11-05T02:38:08.126Z",
-      "order": 370
+      "order": 370,
+      "started": "2026-11-09T23:05:36.592Z"
     },
     {
       "id": "P6-040",
@@ -18501,11 +18502,13 @@
       ],
       "deps": [],
       "agent": "builder",
-      "priority": 1,
+      "priority": 4,
       "kind": "bug",
-      "status": "doing",
+      "status": "todo",
       "attempts": 1,
-      "notes": [],
+      "notes": [
+        "attempt 1 failed: Cause found and removed: the bad pair was the first sample of each page, read on the M2 boost clock. Fixed 25 s bench settle on every run. Still NOISY, 9 reps, no limit changed: rooftops day High median 0.161 (IQR 0.076, range 0.084 to 0.198), Medium 0.108 (IQR 0.061, load 4.138 over the limit, range 0.021 to 0.138); shotengai day High 0.095 (IQR 0.091, range -0.052 to 0.173), Medium 0.046 (IQR 0.053, range 0.016 to 0.100). Every pair is under 0.2 but a NOISY run is not judged. Draw calls equal on and off: 183, 183, 251, 249. Leads left: longer settle, re-check of off after the remove."
+      ],
       "created": "2026-11-09T22:45:17.903Z",
       "started": "2026-11-09T22:45:28.678Z"
     }

@@ -3478,6 +3478,19 @@ GAME.md "Chapter 5 systems", Boss: Shiro. The storm drains' `ArenaHazards` is th
 
 Events: `roof:hazard` with `type` `bolt_gnaw`, `bolt_cut`, `creak`, `creak_jolt`, `fall`, `down`, `knockout`, `slam`, `antenna_bent`, `slide`, `restart`. Debug `region('kurosawa', {op: bolts|fall|slam|reset|views|lensGap})`. Scenarios `kurosawa_hazards_lab`, `_lane`, `_lens`, `_neon`.
 
+### M50 "Oath of the Gutter" (P6-039)
+
+The epilogue courier run: the washed morning (`MissionDef.morning`), a relaxed route over the arcade (route E "roof walkway") and the roofs (route A "laundry lines and parapet pipes"), three cameos in person, then a **story cut** to the den and the ceremony CH5_end as the last objective.
+
+| Module | Role |
+|---|---|
+| `src/missions/defs/M50.ts`, `src/missions/m50/data.ts`, `script.ts` | The objective line, the cast (Kobu and Denki at their morning anchors, Tetsu and Ginko at the mat), the crew's barks, the optional kept per wedge (`m50_found_<id>` over restarts) |
+| `MissionScriptHost.storyCut(region, anchor, face)` (`mission.ts`, `main.ts`) | A change of region with no connector: the loading screen covers the swap (`LoadingDirector.cover` with `story: true`: always shown, with its tip) and the run goes on in the new region. The story's next step's region is the region it lands in, so the audit's marker rule and the preload see it |
+| `MISSION_BEDS` (`src/audio/music.ts`) | A mission's own bed over every region (`mus_epilogue_courier`, placeholder stem) |
+| `src/missions/solutions/M50.solution.ts`, `m50Routes.ts` | Route E and route A; `window.__m50Cheese = 2` skips one wedge (scenario `m50_two_cheese`) |
+
+Scenarios: `m50_framing` (every 0.25 s, the story cut's frames, the save's rank and dish; negative control `NEZUMI_QUERY=m50framingneg=1`), `m50_two_cheese`.
+
 ### M49 "White Cat, Red Neon" (P6-036)
 
 | Part | What it does |

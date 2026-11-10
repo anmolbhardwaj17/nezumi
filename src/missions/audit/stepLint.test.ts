@@ -6,7 +6,7 @@ import { validateObjectives } from '../runtime/graph';
 import { firstWord, markerIssues, startRegion, stepPlace, textIssues } from './stepLint';
 
 /** The playable missions (the trigger audit's list): every step of each is linted. */
-const PLAYABLE = ['M01', 'M02', 'M04', 'M05', 'M07', 'M09', 'M10', 'M11', 'M16', 'M17', 'M18', 'M20', 'M22', 'M23', 'M24', 'M26', 'M27', 'M28', 'M30', 'M31', 'M33', 'M35', 'M38', 'M40', 'M41', 'M43', 'M44', 'M46', 'M49'] as const;
+const PLAYABLE = ['M01', 'M02', 'M04', 'M05', 'M07', 'M09', 'M10', 'M11', 'M16', 'M17', 'M18', 'M20', 'M22', 'M23', 'M24', 'M26', 'M27', 'M28', 'M30', 'M31', 'M33', 'M35', 'M38', 'M40', 'M41', 'M43', 'M44', 'M46', 'M49', 'M50'] as const;
 
 const defOf = (id: string): MissionDef => {
   const d = MISSION_DEFS[id];

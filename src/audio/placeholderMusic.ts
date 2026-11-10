@@ -87,6 +87,7 @@ export type StemId =
   | 'mus_boss_gonzo_p3'
   | 'mus_ch5_sirens'
   | 'mus_ch5_typhoon_chase'
+  | 'mus_epilogue_courier'
   | 'mus_boss_shiro_p1'
   | 'mus_boss_shiro_p2_layer'
   | 'mus_boss_shiro_p3_rescue'
@@ -120,6 +121,7 @@ export const STEM_IDS: readonly StemId[] = [
   'mus_boss_gonzo_p3',
   'mus_ch5_sirens',
   'mus_ch5_typhoon_chase',
+  'mus_epilogue_courier',
   'mus_boss_shiro_p1',
   'mus_boss_shiro_p2_layer',
   'mus_boss_shiro_p3_rescue',
@@ -208,6 +210,8 @@ export const STEM_SPECS: Record<StemId, StemSpec> = {
   // P6-025: the typhoon on the docks (M44's end, M46), on the 75 bpm grid so tension, chase and fight stack.
   mus_ch5_typhoon_chase: { id: 'mus_ch5_typhoon_chase', bpm: 75, beats: 4, bars: 8, peak: dbToGain(-15) },
   // P6-032: Shiro's fight on the Kurosawa roof (M49), on the 150 bpm grid: phase 1's loop, the layer that lies on it in phase 2, the rescue that takes the bed in phase 3.
+  // P6-039: M50's morning run: an easy walking loop on the 75 bpm grid so tension still stacks on it.
+  mus_epilogue_courier: { id: 'mus_epilogue_courier', bpm: 75, beats: 4, bars: 8, peak: dbToGain(-17) },
   mus_boss_shiro_p1: { id: 'mus_boss_shiro_p1', bpm: 150, beats: 4, bars: 8, peak: dbToGain(-15) },
   mus_boss_shiro_p2_layer: { id: 'mus_boss_shiro_p2_layer', bpm: 150, beats: 4, bars: 8, peak: dbToGain(-16) },
   mus_boss_shiro_p3_rescue: { id: 'mus_boss_shiro_p3_rescue', bpm: 150, beats: 4, bars: 8, peak: dbToGain(-14) },
@@ -550,6 +554,17 @@ export function stemNotes(id: StemId, seed: number): Note[] {
         for (const [k, a] of [[0, 0.7], [0.55, 0.45], [2, 0.6], [2.55, 0.38]] as const) add('taiko', b * bar + k * beat + human(0.003), 0, hz(N.D2), a);
         for (let e = 0; e < 8; e++) add('bell', b * bar + e * beat * 0.5 + human(0.002), beat * 0.45, hz(N.D5 + b), e % 2 === 0 ? 0.08 : 0.05);
         add('pad', b * bar, bar, hz(N.D4 + b), 0.18);
+      }
+      break;
+    }
+    case 'mus_epilogue_courier': {
+      // The morning after: a slow warm pad over G major, an unhurried pluck melody on the off beats, a soft brush on two and four.
+      const roots = [N.G3, N.D3, N.G3, N.D3, N.C4, N.G3, N.D3, N.G3];
+      for (let b = 0; b < s.bars; b++) {
+        const r = roots[b % roots.length] ?? N.G3;
+        add('pad', b * bar, bar, hz(r), 0.2);
+        for (let k = 0; k < 4; k++) add('pluck', b * bar + (k + 0.5) * beat + human(0.004), 0, hz(k % 2 === 0 ? r + 7 : r + 12), 0.14 + (k === 0 ? 0.06 : 0), 0.5);
+        for (const k of [1, 3]) add('brush', b * bar + k * beat + human(0.004), 0.05, 0, 0.1);
       }
       break;
     }
