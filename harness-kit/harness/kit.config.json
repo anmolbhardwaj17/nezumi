@@ -1,0 +1,16 @@
+{
+  "_doc": "Harness settings for this repo. Fill the {{...}} placeholders at install (KIT_README.md step 3). game: the game's name as the owner says it. owner: the person who mentors the build (the dashboard and docs address him or her by this name). milestoneWord: what this game calls its playable units (level, mission, stage, quest, run). milestoneScripts: the folder of play scripts. srcDir: the game source folder (gates compare report times with its last commit). buildDir and publicDir: where the build lands and where static assets live (the verify server serves publicDir first, then buildDir). pageQuery: the URL params every harness page gets (debug=1 turns on window.__game.debug, verify=1 hides debug UI in shots). treeHashPaths: null for the default list in lib.mjs, or the paths whose content decides a verify run. artPass: when an art pass is due (intents waiting, or tasks done since the last pass with any intent waiting). sessionLogLimitMB: past this, status says a fresh session is due.",
+  "game": "{{GAME}}",
+  "owner": "{{OWNER}}",
+  "milestoneWord": "{{MILESTONE_WORD}}",
+  "milestoneScripts": "harness/verify/milestones",
+  "srcDir": "src",
+  "buildDir": "dist",
+  "publicDir": "public",
+  "pageQuery": "debug=1&verify=1",
+  "dashboardPort": 4477,
+  "treeHashPaths": null,
+  "artPass": { "intents": 8, "tasksSince": 6 },
+  "sessionLogLimitMB": 15,
+  "perfBudgetsFile": "harness/verify/perf_budgets.json"
+}

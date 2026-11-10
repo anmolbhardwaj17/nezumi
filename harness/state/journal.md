@@ -2282,3 +2282,17 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-10 13:44 [P6-038] unblocked: criterion met on the fixed bench
 - 2026-11-10 13:44 [P6-079] done: Bench fixed: sim held, GPU warmed and settled 25 s, every state primed twice, mean of 3 samples per visit, on and off match (draw calls, programs). No limit changed. Verdicts on the fixed bench, 9 reps: rooftops day High OK 0.116 (IQR 0.008), Medium OK 0.117 (IQR 0.013); shotengai day High OK 0.088 (IQR 0.034), Medium OK 0.073 (IQR 0.001). Den night control unchanged in meaning.
 - 2026-11-10 13:44 [P6-038] done: Morning variant of shotengai and rooftops: washed day, sky puddles, debris, sweeper and shopkeeper crews, cameo spots. Criteria 1, 3, 4 verified on dce32412 (8 shots lightcheck OK, near puddles show sky, night and dawn bakes unchanged, crews do not chase, quick). Criterion 2 met via P6-079's fixed bench: all four day bake verdicts OK under 0.2 ms; draw calls shotengai 251 High, 249 Medium of 250, rooftops 183.
+- 2026-11-10 16:55 [P7-174] moved P7 -> P7, priority 2
+- 2026-11-10 16:55 mentor message mmwalsb8a handled: Yes, that is the Thread-Line card. It should only show near hooks. Already a task (P7-174), now raised to priority 2 and widened to every mission.
+- 2026-11-10 17:30 [P6-081] added: Gate fix: shotengai day vending spot draws wet reflections on a dry look
+- 2026-11-10 17:30 [P6-082] added: Gate fix: M35 keypad framing, officer hides Haru or Haru cut at edge
+- 2026-11-10 17:30 [P6-083] added: Gate fix: Gonzo fight exact seed 3 takes 311 s (limit 300)
+- 2026-11-10 17:30 [P6-081] start (attempt 1): Gate fix: shotengai day vending spot draws wet reflections on a dry look
+- 2026-11-10 17:30 [P6-082] start (attempt 1): Gate fix: M35 keypad framing, officer hides Haru or Haru cut at edge
+- 2026-11-10 17:30 [P6-083] start (attempt 1): Gate fix: Gonzo fight exact seed 3 takes 311 s (limit 300)
+- 2026-11-10 17:31 [P6-084] added: Harness starter kit for Anmol's other game (existing repo), with a style discovery phase
+- 2026-11-10 17:31 mentor message mmwan3o93 handled: Building it as P6-084 right after the gate fixes. The kit opens with a style discovery phase: Claude asks you about the look, compares options on look, feel and performance, and only builds once you sign off.
+- 2026-11-10 17:32 [P6-084] start (attempt 1): Harness starter kit for Anmol's other game (existing repo), with a style discovery phase
+- 2026-11-10 17:59 [P7-182] added: Same colour grade on Low, Medium and High: High must add detail, not shift colour
+- 2026-11-10 17:59 mentor message mmwao2p3f handled: Agreed: presets should add detail, not change colour. P7-182 measures colour on 5 views across all 3 presets, finds the High pass that shifts it, fixes it and adds a test so it stays fixed. First fix task in P7.
+- 2026-11-10 18:05 [P6-084] done: harness-kit/ (117 files): generic CLAUDE.md loop with Phase 0 adopt plus style discovery and sign-off, 6 agents, task.mjs with milestones and signoff, verify.mjs, perfbudget, lookproof, full dashboard with asset request board, assets and ingest, install.mjs, GOAL_PROMPT, KIT_README with Delhi relocation section and 598 row inventory. Self-test on a sample Vite three.js driving game: install, status, next, verify --quick OK, milestone ok, gate P0 and final ALL GATES PASSED, dashboard served with a texture card, 150 kit tests pass. Orchestrator grep: game names only in the README inventory.

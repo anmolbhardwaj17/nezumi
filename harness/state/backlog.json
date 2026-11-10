@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-10T08:14:09.069Z",
+  "updated": "2026-11-10T12:35:00.251Z",
   "phases": [
     {
       "id": "P0",
@@ -17280,7 +17280,8 @@
       "status": "done",
       "attempts": 1,
       "notes": [
-        "Carry to the audit and gate: bakecheck kurosawa_hq night is NOT JUDGED, it read NOISY even at load 1.2. Measure on an idle machine: node harness/bin/bakecheck.mjs --region kurosawa_hq --time night. If it stays noisy, pin the lightning. Also kujo_facility High."
+        "Carry to the audit and gate: bakecheck kurosawa_hq night is NOT JUDGED, it read NOISY even at load 1.2. Measure on an idle machine: node harness/bin/bakecheck.mjs --region kurosawa_hq --time night. If it stays noisy, pin the lightning. Also kujo_facility High.",
+        "Gate P6 flakes (failed once, passed rerun): spawn_hitch_m20, m02_hide_fridge. Watch at next gate."
       ],
       "created": "2026-11-05T02:38:08.126Z",
       "started": "2026-11-10T07:30:13.767Z",
@@ -18697,11 +18698,13 @@
       ],
       "deps": [],
       "agent": "builder",
-      "priority": 3,
+      "priority": 2,
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "Anmol 2026-11-10 again: card stays on top right in missions after M18 with no hooks. Hide it outside hook range in every mission, not only M20."
+      ],
       "created": "2026-11-10T06:13:31.631Z"
     },
     {
@@ -18866,6 +18869,109 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-10T07:46:38.820Z"
+    },
+    {
+      "id": "P6-081",
+      "phase": "P6",
+      "title": "Gate fix: shotengai day vending spot draws wet reflections on a dry look",
+      "desc": "P6 gate, failed twice: reflections_high 'sg_vend_day: SSR on on a dry look', reflections_medium 'sg_vend_day: dry look, but the cards are drawn'. Likely from P6-038 morning variant (sky puddles, washed day) turning on SSR or reflection cards by day. Decide: day at the vending spot is dry (turn SSR and cards off there) or the look is wet by design (update the reflections scenario expectation with a reason in decisions.md). Do not loosen other rows.",
+      "accept": [
+        "reflections_high and reflections_medium pass",
+        "morning puddles still show sky in the P6-038 lightcheck shots"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "doing",
+      "attempts": 1,
+      "notes": [],
+      "created": "2026-11-10T12:00:30.984Z",
+      "started": "2026-11-10T12:00:34.698Z"
+    },
+    {
+      "id": "P6-082",
+      "phase": "P6",
+      "title": "Gate fix: M35 keypad framing, officer hides Haru or Haru cut at edge",
+      "desc": "P6 gate, failed twice with different samples: 26.4 s 'Haru not whole in the frame', rerun 23.2 s 'the officer hides Haru'. Camera or framing for the keypad shot with a moving officer. Simplest reliable fix (camera task rule).",
+      "accept": [
+        "m35_keypad passes 3 runs in a row",
+        "M35 mission still ok"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "doing",
+      "attempts": 1,
+      "notes": [],
+      "created": "2026-11-10T12:00:31.035Z",
+      "started": "2026-11-10T12:00:34.748Z"
+    },
+    {
+      "id": "P6-083",
+      "phase": "P6",
+      "title": "Gate fix: Gonzo fight exact seed 3 takes 311 s (limit 300)",
+      "desc": "P6 gate, deterministic (same 311.38 s twice): gonzo_fairness_exact seed 3 lost 10 pips, 2 deaths, phase 2 took 217 s. Valve A opened in 0/5 seeds. Find whether a recent change (bot route, bake, morning variant, camera) slowed phase 2, fix the cause; do not raise the 300 s limit. Do not make the fight easier than design without a decisions.md entry.",
+      "accept": [
+        "gonzo_fairness_exact passes with all seeds under 300 s",
+        "Gonzo mission ok"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "doing",
+      "attempts": 1,
+      "notes": [],
+      "created": "2026-11-10T12:00:31.085Z",
+      "started": "2026-11-10T12:00:34.792Z"
+    },
+    {
+      "id": "P6-084",
+      "phase": "P6",
+      "title": "Harness starter kit for Anmol's other game (existing repo), with a style discovery phase",
+      "desc": "Anmol 2026-11-10: build a portable kit of this whole setup to drop into an existing game repo. Nothing missed. Output folder harness-kit/ in this repo (never edit outside the repo). Include, made generic with NEZUMI specifics removed: CLAUDE.md loop and all rules (never wait, one agent at a time, low usage mode, verify tiers, snapshot verify, gates and gate retry, polish lists, mentor inbox, art pass and art review, play copy, push after commit, no attribution, writing style, models and usage, camera acceptance rule, time-box, knowledge files); all .claude/agents (planner, builder, verifier, content-writer, art-director, art-reviewer) generic; .claude/settings.json attribution; .githooks commit-msg; harness/bin engine (task.mjs and backlog schema, verify.mjs runner with scenario plug-in format, shoot.mjs, browser.mjs, lib.mjs, freshreport, snapshot, flakecheck, gateretry, gatecheck, quickset, playcopy, dashboard, notice, assets, ingest, lane, frameseq or seqsheet, perfgate, cliguard, pageretry) and their tests; empty harness/state (backlog, journal, decisions, knowledge core and areas, inbox); design doc templates (GAME, STORY, STYLE_BIBLE, TECH, VERIFY, READ_MAP, ARCHITECTURE); a look-proof and perf budget framework (generic frame time, draw call, load time checks; lookproof shots with reference compare); a sample scenario; a /goal prompt template; KIT_README with install steps and an inventory listing every NEZUMI harness file and whether it is in the kit, made generic, or left out with the reason. NEW in the kit: Phase 0 ADOPT plus STYLE DISCOVERY. Unlike the rest of the loop, phase 0 waits for the user by design: the planner reads the existing repo, then interviews the user about aesthetic (references, mood, palette, camera, art style options such as low poly, toon, painterly, realistic PBR, pixel 3D), and for each option writes a side by side comparison of look, feel, performance cost, asset needs and risk, with rendered test scenes or reference boards where possible; it loops with the user until they sign off, then writes STYLE_BIBLE.md and VERIFY.md look rules and perf budgets, and only then plans phases from the current state of the game. Record that sign off in decisions.md. After sign off the never wait rule applies.",
+      "accept": [
+        "harness-kit/ exists with every item listed and KIT_README inventory covering every file in harness/bin, .claude, harness/design, harness/state and CLAUDE.md rules",
+        "no NEZUMI specific names in generic files (grep for nezumi, Haru, rat, shotengai returns only the inventory)",
+        "kit self test: copy into a scratch Vite three.js sample under the scratchpad, task.mjs status, next, verify.mjs --quick with the sample scenario all run",
+        "Phase 0 style discovery steps written in CLAUDE.md and planner agent of the kit, including the comparison template",
+        "KIT_README tells Anmol exactly how to install and start"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "mentor",
+      "status": "done",
+      "attempts": 1,
+      "notes": [
+        "Target: browser car game, Barcelona to Delhi relocation with all Delhi assets; current build feels unpolished, polish and richness are top priority. Kit gets polish audit, relocation phase, city style discovery, vehicle acceptance examples."
+      ],
+      "created": "2026-11-10T12:01:49.262Z",
+      "started": "2026-11-10T12:02:18.471Z",
+      "done": "2026-11-10T12:35:00.227Z",
+      "summary": "harness-kit/ (117 files): generic CLAUDE.md loop with Phase 0 adopt plus style discovery and sign-off, 6 agents, task.mjs with milestones and signoff, verify.mjs, perfbudget, lookproof, full dashboard with asset request board, assets and ingest, install.mjs, GOAL_PROMPT, KIT_README with Delhi relocation section and 598 row inventory. Self-test on a sample Vite three.js driving game: install, status, next, verify --quick OK, milestone ok, gate P0 and final ALL GATES PASSED, dashboard served with a texture card, 150 kit tests pass. Orchestrator grep: game names only in the README inventory.",
+      "commit": "bbd9d54c"
+    },
+    {
+      "id": "P7-182",
+      "phase": "P7",
+      "title": "Same colour grade on Low, Medium and High: High must add detail, not shift colour",
+      "desc": "Anmol 2026-11-10: colours look very different between Low, Medium and High, High shifts most. Presets should only add quality (shadows, SSR, AO, resolution, bloom detail), never change hue, saturation, contrast or exposure. Shoot the same views (den, shotengai day and night, rooftops dusk, one interior) on all 3 presets, measure mean colour, luma and saturation differences, find which High-only passes (AO, SSR, bloom, tone map order, colour grade LUT, fog) drift colour, and fix so the grade matches. Add a scenario that fails if preset colour drift goes past a set limit.",
+      "accept": [
+        "side by side sheet of 5 views x 3 presets read by eye: same colour and mood, High only sharper and richer in detail",
+        "new preset_grade scenario: mean colour and luma difference between presets under the set limit on all 5 views",
+        "lightcheck and quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-10T12:29:03.321Z"
     }
   ]
 }
