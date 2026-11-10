@@ -18593,6 +18593,22 @@
   "_note": "P4-070: M10, M20, M28 and M30 each finished 5 times (objectives forced done, the finale skipped), then continued from the results by input: Next into the next mission, or Back to den and Start on Ginko's card (M30: the den, its next job is not built). Each press is timed to playable, every load stage (LoadRecord.stages) under 20 s, no load watchdog trouble, no unhandled rejection, and the save holds the mission while its finale plays. P5-035: then Chapter 4 from a debug save with M30 done, by input: Ginko's card Start (M31, the Chapter 4 card), M31 Next, M33 den and Start, M35 Next, M38 den and Start, M40 den (Chapter 4 complete, then Chapter 5, Ginko's card without Start); each step's unlocks quoted (eel_skewer and eel_scrap, bottlecap_shield, magnet_charm, none, foil_tooth), the cards in order ch4_start, ch4_complete, ch5_start, each once, a replay of M40 shows none."
  },
  {
+  "name": "mission_chain_ch5",
+  "steps": [
+   {
+    "wait": 600
+   },
+   {
+    "eval": "(window.__chain = {missions: [], ch4: true}, true)"
+   },
+   {
+    "script": "harness/verify/scripts/mission_chain.js",
+    "timeout": 900000
+   }
+  ],
+  "_note": "P6-041: only the story's last two chapters of mission_chain (no cycles): from a debug save with M30 done by input through M31 to M50 and the credits (Ginko's card Start, results Next or Back to den as the script lists), each step quoting what the save gained and the results' unlocked list (eel_skewer ... foil_tooth, aviators_gold, silent_bell, oath_feast, rank wakagashira), the cards ch4_start, ch4_complete, ch5_start, ch5_complete, ending_close each once and the credits once, a replay of M40 and of M50 to the den showing no chapter card."
+ },
+ {
   "name": "mission_chain_slow",
   "allOnly": true,
   "steps": [

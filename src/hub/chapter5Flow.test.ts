@@ -127,6 +127,60 @@ describe('Chapter 5 story order', () => {
   });
 });
 
+describe('P6-041 a fresh New Game save through the story', () => {
+  const walk = (): { save: SaveData; steps: Array<{ id: string; next: string | null; unlocked: string[]; rankUp: string | null }> } => {
+    let save = defaultSave();
+    const steps: Array<{ id: string; next: string | null; unlocked: string[]; rankUp: string | null }> = [];
+    let id: string | null = STORY_ORDER[0]!;
+    while (id) {
+      // Every story job is open when its turn comes: no held back job and no earlier job stands in the way.
+      expect(isUnlocked(id, save), `${id} open`).toBe(true);
+      expect(nextMission(save), `Ginko's next job before ${id}`).toBe(id);
+      const r = applyRun(save, run(id));
+      save = r.save;
+      const next = nextStoryAfter(id, save);
+      steps.push({ id, next, unlocked: r.rewards.unlocked, rankUp: r.rewards.rankUp });
+      id = next;
+    }
+    return { save, steps };
+  };
+  it('walks M01 to M40 by results Next and Ginko with no held back job in the way, and Ginko offers the M41 card', () => {
+    const { steps } = walk();
+    const order = steps.map((s) => s.id);
+    expect(order).toEqual([...STORY_ORDER]);
+    for (const id of HELD) expect(order).not.toContain(id);
+    // The step after M40 is the Chapter 5 start: its card is in CH5.json, with the job named M41.
+    expect(steps.find((s) => s.id === 'M40')?.next).toBe('M41');
+    const s40 = done(...BEFORE);
+    expect(nextMission(s40)).toBe('M41');
+    const card = briefingFor(s40, infoWith(all));
+    expect(card).toMatchObject({ id: 'M41', chapter: 5, title: 'Sirens', built: true });
+    expect(isChapterStart('M41')).toBe(true);
+  });
+  it('the chain M40 to M41, M43, M44, M46, M49, M50 gives aviators_gold, silent_bell, oath_feast and wakagashira once each, and nothing on a replay', () => {
+    const { save, steps } = walk();
+    const at = (id: string) => steps.find((s) => s.id === id)!;
+    expect(at('M41').unlocked).toEqual(['aviators_gold']);
+    expect(at('M43').unlocked).toEqual([]);
+    expect(at('M44').unlocked).toEqual([]);
+    expect(at('M46').unlocked).toEqual([]);
+    expect(at('M49').unlocked).toEqual(['silent_bell']);
+    expect(at('M50').unlocked).toEqual(['oath_feast']);
+    expect(at('M50').rankUp).toBe('wakagashira');
+    expect(at('M50').next).toBeNull();
+    expect(save.rank).toBe('wakagashira');
+    expect(save.dishes.filter((d) => d === 'oath_feast')).toHaveLength(1);
+    expect(save.cosmetics.owned.filter((c) => c === 'silent_bell')).toHaveLength(1);
+    // A replay of any of them adds nothing.
+    for (const id of CH5) {
+      const again = applyRun(save, run(id));
+      expect(again.rewards, `replay ${id}`).toEqual({ unlocked: [], rankUp: null });
+      expect(again.save.dishes).toEqual(save.dishes);
+      expect(again.save.rank).toBe('wakagashira');
+    }
+  });
+});
+
 describe('Chapter 5 progress and card', () => {
   it('counts the six core missions only', () => {
     expect(chapterInfo(5)?.core).toEqual(CH5);

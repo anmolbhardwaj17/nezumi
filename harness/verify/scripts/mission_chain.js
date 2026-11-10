@@ -12,6 +12,11 @@
 // M35 Next, M38 Back to den and Start, M40 Back to den (the Chapter 4 complete card, then the Chapter 5 card while M41 is not
 // built; Ginko's card has no Start). Each step quotes what the save gained (the unlocks, the pantry) and the card order;
 // each card shows once (a replay of M40 to the den shows none). `window.__chain.ch4 = false` leaves this part out.
+// P6-041 (Chapter 5's flow): the same chain goes on from M40 to the credits: M41 Next, M43 den and Start, M44 Next, M46 den and
+// Start, M49 Next, M50 Back to den: the Chapter 5 complete card, the credits (Enter in the roll), the closing card, the den in
+// the post game. Each step quotes what the save gained and what the results listed as unlocked (aviators_gold, silent_bell,
+// oath_feast, rank wakagashira), the cards come ch4_start, ch4_complete, ch5_start, ch5_complete, each once, and a replay of M50
+// to the den shows no chapter card again. The detail of the ending is the scenario ending_credits (this part reuses its steps).
 const D = window.__nezumi.debug;
 const S = window.__sim;
 const log = [];
@@ -33,6 +38,13 @@ const CH4 = [
   { id: 'M35', via: 'next', gives: ['gadget magnet_charm'] },
   { id: 'M38', via: 'den', gives: [] },
   { id: 'M40', via: 'den', gives: ['cosmetic foil_tooth'] },
+  // P6-041: Chapter 5 (missions.json rewards; `unlocked` is what the results list: aviators_gold is a shop cosmetic, so only listed).
+  { id: 'M41', via: 'next', gives: [], unlocked: ['aviators_gold'] },
+  { id: 'M43', via: 'den', gives: [] },
+  { id: 'M44', via: 'next', gives: [] },
+  { id: 'M46', via: 'den', gives: [] },
+  { id: 'M49', via: 'next', gives: ['cosmetic silent_bell'], unlocked: ['silent_bell'] },
+  { id: 'M50', via: 'ending', gives: ['dish oath_feast', 'rank wakagashira'], unlocked: ['oath_feast'] },
 ];
 const CASES = cfg.missions || ['M10', 'M20', 'M28', 'M30'];
 const EVENTS = ['ch1_intro', 'den_miso_runner', 'den_ch2_arcade', 'ch3_intro'];
@@ -77,6 +89,17 @@ function skipCard() {
   }
 }
 
+/** P6-041: Enter in the credits roll (the first roll of a save ignores it during its title's full view, so this is pressed again). */
+let creditsEnterAt = 0;
+function skipCredits() {
+  const c = ui().credits;
+  if (c && c.visible && c.phase !== 'out' && performance.now() - creditsEnterAt > 400) {
+    creditsEnterAt = performance.now();
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Enter', bubbles: true }));
+    window.dispatchEvent(new KeyboardEvent('keyup', { code: 'Enter', bubbles: true }));
+  }
+}
+
 /** Waits (wall clock: menus and loads pause the sim) until `done()`, skipping chapter cards; fails on a stuck panel. */
 async function reach(what, done, wallMs) {
   const w0 = performance.now();
@@ -86,6 +109,7 @@ async function reach(what, done, wallMs) {
     if (t.panel || t.troubles.length > troubles0) throw new Error(`the load watchdog reported ${JSON.stringify(t.troubles.slice(troubles0))} while waiting for ${what}`);
     if (performance.now() - w0 > wallMs) throw new Error(`no ${what} after ${r0(wallMs / 1000)} s: screen ${ui().screen}, loading ${JSON.stringify({ v: ui().loading.visible, stage: ui().loading.stage, watch: t.watch })}, mission ${ms().id} ${ms().status}`);
     skipCard();
+    skipCredits();
     await S.frames(1);
   }
 }
@@ -96,8 +120,9 @@ const holdings = (sv) => [
   ...((sv.gadgets && sv.gadgets.owned) || []).map((g) => `gadget ${g}`),
   ...((sv.cosmetics && sv.cosmetics.owned) || []).map((c) => `cosmetic ${c}`),
   ...Object.keys(sv.ingredients || {}).filter((k) => sv.ingredients[k] > 0).map((k) => `ingredient ${k}`),
+  `rank ${sv.rank}`,
 ];
-const cardLog = () => ((ui().chapterCard && ui().chapterCard.history) || []).map((h) => `ch${h.chapter}_${h.kind}`);
+const cardLog = () => ((ui().chapterCard && ui().chapterCard.history) || []).map((h) => (h.chapter ? `ch${h.chapter}_${h.kind}` : h.card || 'text'));
 
 /** Opens Ginko's card in the den and returns it (title, Start's state); `start` presses Start when it is enabled. */
 async function ginkoCard(start) {
@@ -143,15 +168,27 @@ async function chapter4() {
     const nextLabel = next ? `${next.label}${next.disabled ? ' (disabled)' : ''}` : 'none';
     const want = CH4[i + 1]?.id ?? null;
     const row = { step: `${c.id} done`, gained, results: nextLabel, via: c.via };
+    if (c.unlocked) {
+      const listed = (ms().results && ms().results.unlocked) || [];
+      const words = (x) => String(x).toLowerCase().split(/[^a-z]+/).filter(Boolean);
+      const lost = c.unlocked.filter((u) => !listed.some((l) => words(u).every((w) => words(l).includes(w))));
+      row.unlocked = listed;
+      if (lost.length) return `ch4: ${c.id}'s results do not list ${lost.join(', ')} as unlocked (${JSON.stringify(listed)})`;
+    }
     if (c.via === 'next') {
       if (!want || !next || next.disabled) return `ch4: ${c.id}'s results have no Next (${nextLabel})`;
       await press('next');
       await reach(`${want} playable after Next`, () => ms().status === 'running' && ms().id !== c.id && ui().screen === 'play' && !ui().loading.visible, 60000 * SLOW);
+    } else if (c.via === 'ending') {
+      // The story's last job: no Next; Back to den runs the Chapter 5 complete card, the credits, the closing card, then the den.
+      if (next && !next.disabled && !/Coming soon/i.test(next.label)) return `ch4: ${c.id}'s results offer ${nextLabel} after the last job`;
+      await press('den');
+      await reach('the den hub playable after the ending', () => D.ui('den').active && ui().screen === 'play' && !ui().loading.visible, 240000 * SLOW);
     } else {
-      if (!want && next && !next.disabled && !/Coming soon/i.test(next.label)) return `ch4: M40's results offer ${nextLabel}: M41 is not built`;
+      if (!want) return `ch4: ${c.id} goes to the den with no job after it`;
       await press('den');
       await reach('the den hub playable', () => D.ui('den').active && ui().screen === 'play' && !ui().loading.visible, 60000 * SLOW);
-      row.card = await ginkoCard(!!want);
+      row.card = await ginkoCard(true);
     }
     row.to = want ? ms().id : 'den';
     row.cards = cardLog().slice(cards0);
@@ -161,18 +198,33 @@ async function chapter4() {
   }
   const order = cardLog().slice(cards0);
   const seen = D.mission('save').cardsSeen || [];
-  const once = ['ch4_start', 'ch4_complete'].map((k) => `${k} x${seen.filter((x) => x === k).length}`);
-  note(`ch4: cards in order ${JSON.stringify(order)}; save cardsSeen ${once.join(', ')}`);
-  if (JSON.stringify(order) !== JSON.stringify(['ch4_start', 'ch4_complete', 'ch5_start'])) return `ch4: the cards came ${JSON.stringify(order)}, not ch4_start, ch4_complete, ch5_start`;
-  if (once.some((x) => !x.endsWith('x1'))) return `ch4: cards seen ${once.join(', ')}`;
-  // Shown once: M40 again to the den shows no card.
+  const once = ['ch4_start', 'ch4_complete', 'ch5_start', 'ch5_complete'].map((k) => `${k} x${seen.filter((x) => x === k).length}`);
+  note(`ch5: cards in order ${JSON.stringify(order)}; save cardsSeen ${once.join(', ')}`);
+  if (JSON.stringify(order) !== JSON.stringify(['ch4_start', 'ch4_complete', 'ch5_start', 'ch5_complete', 'ending_close'])) return `ch5: the cards came ${JSON.stringify(order)}, not ch4_start, ch4_complete, ch5_start, ch5_complete, ending_close`;
+  if (once.some((x) => !x.endsWith('x1'))) return `ch5: cards seen ${once.join(', ')}`;
+  const sv = D.mission('save');
+  const credits = (ui().credits && ui().credits.history) || [];
+  note(`ch5: the credits ran ${credits.length} time(s) ${JSON.stringify(credits.map((h) => ({ skipped: h.skipped })))}; save: rank ${sv.rank}, dishes ${JSON.stringify(sv.dishes)}, events ${JSON.stringify((sv.eventsSeen || []).filter((e) => /ending|credits/.test(e)))}`);
+  if (credits.length !== 1) return `ch5: the credits ran ${credits.length} times, not once`;
+  if (sv.rank !== 'wakagashira' || !(sv.dishes || []).includes('oath_feast')) return `ch5: after the ending the save holds rank ${sv.rank} and dishes ${JSON.stringify(sv.dishes)}`;
+  // Shown once: M40 again to the den shows no card, and neither does M50 again (its roll and closing card replay, skippable at once).
   await finish('M40');
   await press('den');
   await reach('the den hub playable', () => D.ui('den').active && ui().screen === 'play' && !ui().loading.visible, 60000 * SLOW);
+  const again40 = cardLog().slice(cards0 + order.length);
+  note(`ch5: M40 replayed to the den: cards ${JSON.stringify(again40)}`);
+  if (again40.length) return `ch5: a replay of M40 showed ${JSON.stringify(again40)} again`;
+  await finish('M50');
+  const sv2 = D.mission('save');
+  const lost = (ui().results.unlocked || ms().results?.unlocked || []);
+  note(`ch5: M50 replayed: results unlocked ${JSON.stringify(lost)}, rank ${sv2.rank}`);
+  await press('den');
+  await reach('the den hub playable after the replayed ending', () => D.ui('den').active && ui().screen === 'play' && !ui().loading.visible, 240000 * SLOW);
+  const again50 = cardLog().slice(cards0 + order.length).filter((k) => /^ch\d_/.test(k));
+  note(`ch5: M50 replayed to the den: chapter cards ${JSON.stringify(again50)}; cards ${JSON.stringify(cardLog().slice(cards0 + order.length))}`);
+  if (again50.length) return `ch5: a replay of M50 showed ${JSON.stringify(again50)} again`;
   const again = cardLog().slice(cards0 + order.length);
-  note(`ch4: M40 replayed to the den: cards ${JSON.stringify(again)}`);
-  if (again.length) return `ch4: a replay of M40 showed ${JSON.stringify(again)} again`;
-  chapter4Rows.push(...chain, { step: 'M40 replayed', cards: again });
+  chapter4Rows.push(...chain, { step: 'M40 and M50 replayed', cards: again });
   return null;
 }
 const chapter4Rows = [];
