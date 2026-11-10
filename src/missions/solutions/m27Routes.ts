@@ -11,8 +11,9 @@ import { CABLE_WEST, onMachineRoof, onRoofC, STAIR_X } from './m22Routes';
  * rooftops: route A from ladder_top to roof C is M22's (`m22Routes.ts`); east route C from the antenna over the crossing board,
  * up the breeze block and the outdoor unit onto roof D's north coping, down onto the first outdoor unit over the street canyon,
  * the lagged lines along the canyon (Mori 7.6 m below), up the second line's bend onto the corner, south onto the window unit
- * and the double jump across the slot onto Mori's sill. The way back: a double jump from the sill onto the window unit, off
- * its south end onto roof D, to the vent behind it. Each list starts where its first goto can walk from and ends standing
+ * and the double jump across the slot onto Mori's sill. The way back (P6-080): a sneak along the plank the script lays from the
+ * sill's edge to the window unit (`plankBack`; the old double jump back, `sillToUnit`, still works), off the unit's south end
+ * onto roof D, to the vent behind it. Each list starts where its first goto can walk from and ends standing
  * on its last point. The waits on Mori (the tail meter) are the solution's.
  */
 type P = [number, number];
@@ -276,6 +277,16 @@ export const sillToUnit = (): Step[] => [
   ),
   // A shorter flight lands on the east coping's strip by the unit (its spikes' base): a hop west up onto the unit's top.
   retry([when(onEastCoping, [jump({ toward: UNIT_LAND, hold: 0.2, steerAir: true })]), waitUntil('up on the window unit', onWinAc, { timeout: 2 })], onWinAc, { tries: 3 }),
+];
+
+/**
+ * P6-080: back from the sill over the plank (no jump): a sneak west along its middle line from the sill's middle onto the window
+ * unit's top past the plank's foot, where the jump back used to land.
+ */
+export const plankBack = (): Step[] => [
+  goto([SILL_X0 + 0.02, SILL_Z], { tol: 0.04, timeout: 4, mode: 'sneak' }),
+  goto(UNIT_LAND, { tol: 0.05, timeout: 10, mode: 'sneak' }),
+  waitUntil('up on the window unit', onWinAc, { timeout: 2 }),
 ];
 
 /** On the east coping by the window unit (the spike strip's base, 1.0 to 1.06 m), between the slot and the unit. */

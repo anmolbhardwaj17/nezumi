@@ -8,7 +8,8 @@ import type { MissionScriptHost } from '../runtime/def';
 import { scriptHostDefaults } from '../runtime/testHost';
 import { CAPSULE } from '../m04/capsule';
 import { DUCT } from '../../world/regions/pachinko/layout';
-import { AMBUSH, DUCT_STEP, EV, FIVE_HITS, GRUNT_IDS, KEEP, M20, staffDuctGoal, THIEF_ID } from './data';
+import { AMBUSH, DUCT_STEP, EV, FIVE_HITS, GRUNT_IDS, inBack, KEEP, M20, staffDuctGoal, THIEF_ID } from './data';
+import { M20_MISSION } from '../defs/M20';
 import { createM20Script, GOT_AWAY } from './script';
 
 /** A fake host for the M20 director: the region, the objective, the rat's feet and mouth, the rivals, what the script did. */
@@ -128,6 +129,26 @@ describe('M20 director (P3-035)', () => {
     expect(s.st.completed).toEqual([]);
     s.bus.emit('dialogue:end', { id: 'M20_ambush' });
     step(s);
+    expect(s.st.completed).toEqual([M20.staff]);
+    s.script.dispose();
+  });
+
+  it('P7-173: a rat standing in step 1 ring (its marker, inside the staff door) completes the step; the duct path ends in the zone too', () => {
+    const marker = M20_MISSION.objectives.find((o) => o.id === M20.staff)?.marker ?? '';
+    const ring = PACHINKO_ANCHORS[marker]?.pos as Vec3Tuple;
+    expect(marker).toBe('m20_staff_in');
+    // The whole ring (0.25 m round its centre) is on the corridor floor, where the floor test holds.
+    for (const [dx, dz] of [[0, 0], [0.25, 0], [-0.25, 0], [0, 0.25], [0, -0.25]] as const) expect(inBack([ring[0] + dx, 0, ring[2] + dz]), `${dx} ${dz}`).toBe(true);
+    // The old marker (the hall side of the door) is not: standing there did nothing.
+    expect(inBack([...(PACHINKO_ANCHORS['staff_door']?.pos as Vec3Tuple)])).toBe(false);
+    // The duct path's last marker (down on the staff room floor) is in the zone as well.
+    expect(inBack([...DUCT_STEP.onTop.at])).toBe(true);
+    const s = setup();
+    step(s);
+    s.st.feet = [...ring];
+    step(s);
+    expect(has(s, EV.ambush)).toBe(true);
+    for (let i = 0; i < 60 * (AMBUSH.openMax + 0.5) && s.st.completed.length === 0; i++) step(s);
     expect(s.st.completed).toEqual([M20.staff]);
     s.script.dispose();
   });

@@ -1,6 +1,8 @@
+import type { Vec3Tuple } from '../../core/events';
 import type { MissionDef } from '../runtime/def';
 import type { ObjectiveNode } from '../runtime/graph';
 import { TIP_MAX } from '../runtime/stepHints';
+import { withinAnchor } from '../runtime/triggers';
 
 /**
  * P4-057 step lint (Anmol 2026-10-27: "steps 1, 2, 3 get confusing: where does a step start and end, what position am I in"):
@@ -167,4 +169,62 @@ export function markerIssues(def: MissionDef, regions: Readonly<Record<string, M
     }
   }
   return out;
+}
+
+/** What the ring rule needs from a built region: its anchors as points. */
+export interface RingRegion {
+  anchors: Readonly<Record<string, Vec3Tuple>>;
+}
+
+/** One step's ring against the zone that completes it (`ringIssues`): `ok` false when the ring's centre does not complete it. */
+export interface RingRow {
+  mission: string;
+  objective: string;
+  marker: string;
+  /** How the zone was read: `reach` (its own anchor and radius), `spot` (a declared spot's anchor and radius), `zone` (a test). */
+  zone: 'reach' | 'spot' | 'zone';
+  ok: boolean;
+  problem?: string;
+}
+
+/**
+ * P7-173 (Anmol 2026-11-10, M20 step 1: "standing in the ring nothing happens"): every reach or scripted step whose completing
+ * place can be read from its def has its marker ring on that place: a rat standing in the middle of the ring completes it. A
+ * reach's ring is its own anchor and radius (always true, the anchor must exist); a scripted step's ring is its def `marker`,
+ * and its place is a declared spot (`MissionDef.spots`) with an anchor and a radius, or a spot's `zone` test. Steps judged by
+ * state (no radius, no zone) and markers only a script sets are not readable here, so they are skipped (`rows` lists what was
+ * checked). Pure: the trigger audit test builds the regions.
+ */
+export function ringIssues(def: MissionDef, regions: Readonly<Record<string, RingRegion>>): RingRow[] {
+  const rows: RingRow[] = [];
+  for (const n of def.objectives) {
+    if (n.type === 'talk' || n.type === 'deliver' || n.type === 'cutscene' || n.type === 'timer') continue;
+    const region = n.region ?? def.start.region;
+    const anchors = regions[region]?.anchors ?? {};
+    const marker = markerAnchor(n);
+    if (marker === null) continue;
+    const at = anchors[marker];
+    const row = (zone: RingRow['zone'], ok: boolean, problem?: string): void => void rows.push({ mission: def.id, objective: n.id, marker, zone, ok, ...(problem ? { problem } : {}) });
+    if (n.type === 'reach') {
+      row('reach', !!at, at ? undefined : `its anchor ${marker} is not in ${region}`);
+      continue;
+    }
+    const spots = (def.spots ?? []).filter((s) => s.objective === n.id && s.region === region);
+    const circles = spots.filter((s) => s.at !== undefined && s.radius !== null);
+    const tests = spots.filter((s) => s.zone !== undefined);
+    if (circles.length === 0 && tests.length === 0) continue;
+    if (!at) {
+      row(tests.length > 0 ? 'zone' : 'spot', false, `its marker anchor ${marker} is not in ${region}`);
+      continue;
+    }
+    const inCircle = circles.some((s) => {
+      const c = anchors[s.at as string];
+      return !!c && withinAnchor(at, c, s.radius as number);
+    });
+    const inTest = tests.some((s) => s.zone?.(at) === true);
+    const where = `[${at.map((v) => v.toFixed(2)).join(', ')}]`;
+    if (tests.length > 0) row('zone', inTest || inCircle, inTest || inCircle ? undefined : `its marker ${marker} at ${where} is outside the zone that completes it (${spots[0]?.note ?? ''})`);
+    else row('spot', inCircle, inCircle ? undefined : `its marker ${marker} at ${where} is outside every spot radius that completes it (${circles.map((s) => `${s.at} ${s.radius} m`).join(', ')})`);
+  }
+  return rows;
 }

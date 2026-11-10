@@ -4,7 +4,7 @@ import type { ActorSpawn } from '../../actors/ai/spawn';
 import type { GuardAct } from '../../actors/ai/guard';
 import type { MissionScriptHost, MissionShiroOp } from '../runtime/def';
 import { scriptHostDefaults } from '../runtime/testHost';
-import { ATTENTION, EV, JUMP_AT, KEEP, M27, MORI_ALLEY, MORI_HOME_ID, MORI_ID, MORI_STREET, MORI_WAIT, NEVER_RED, SHIRO_ARMS_AT, SILL_AT } from './data';
+import { ATTENTION, EV, JUMP_AT, KEEP, LEAVE_STEP, M27, MORI_ALLEY, MORI_HOME_ID, MORI_ID, MORI_STREET, MORI_WAIT, NEVER_RED, SHIRO_ARMS_AT, SILL_AT } from './data';
 import { attentionStep, composeFinale, createM27Script, FINALE_ID } from './script';
 import m27Dialogue from '../../data/dialogue/M27.json';
 
@@ -32,6 +32,10 @@ function setup(opts: { current?: string; done?: string[]; kept?: string[]; fresh
     cat: [] as MissionShiroOp[],
     lent: [] as string[],
     crowd: 0,
+    objects: 0,
+    colliders: [] as string[],
+    marker: null as Vec3Tuple | null,
+    hint: null as string | null,
   };
   const host: MissionScriptHost = {
     ...scriptHostDefaults(),
@@ -73,6 +77,16 @@ function setup(opts: { current?: string; done?: string[]; kept?: string[]; fresh
       return () => undefined;
     },
     lendThrowable: (id) => void st.lent.push(id),
+    addObject: () => {
+      st.objects++;
+      return () => void st.objects--;
+    },
+    addColliders: (_d, tag) => {
+      st.colliders.push(tag);
+      return () => void (st.colliders = st.colliders.filter((t) => t !== tag));
+    },
+    setMarker: (p) => void (st.marker = p),
+    setHint: (t) => void (st.hint = t ?? null),
   };
   const script = createM27Script(host);
   const step = (sec = 1 / 60): void => {
@@ -176,6 +190,27 @@ describe('M27 director (P4-031)', () => {
     expect(raised(EV.shiroEars)).toHaveLength(1);
     step(30);
     expect(events.some((e) => e.type === EV.shiroSees && e.data['source'] === 'm27')).toBe(true);
+    st.feet = [...AT_VENT];
+    step(0.1);
+    expect(st.completed).toContain(M27.leave);
+  });
+
+  it('P6-080: the plank back from the sill comes with the leave step (not before), its foot is the marker until he is on the unit', () => {
+    const before = setup({ current: M27.reveal, done: [M27.alley, M27.ladder, M27.roofs, M27.canyon, M27.tail, M27.window], region: 'rooftops', feet: ON_SILL });
+    before.step(0.5);
+    expect(before.st.colliders).toEqual([]);
+    before.script.dispose();
+    const { st, step } = setup({ current: M27.leave, done: [M27.alley, M27.ladder, M27.roofs, M27.canyon, M27.tail, M27.window, M27.reveal], region: 'rooftops', feet: ON_SILL });
+    step(0.1);
+    expect(st.colliders).toEqual(['m27_plank']);
+    expect(st.objects).toBe(1);
+    expect(st.marker).toEqual([...LEAVE_STEP.plank.at]);
+    expect(st.hint).toBe(LEAVE_STEP.plank.hint);
+    // Up on the window unit: the step's own marker (the vent behind it) and hint again.
+    st.feet = [36.4, 1.18, 13.05];
+    step(0.1);
+    expect(st.marker).toBe(null);
+    expect(st.hint).toBe(null);
     st.feet = [...AT_VENT];
     step(0.1);
     expect(st.completed).toContain(M27.leave);

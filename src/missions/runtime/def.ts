@@ -255,6 +255,11 @@ export interface MissionSpot {
   radius: number | null;
   /** The button prompt shown there, when the place has one. */
   prompt?: string;
+  /**
+   * P7-173: the place as a test on the feet, when the script judges a shape (a corridor's floor, a roof behind a unit), not a
+   * circle round an anchor. The marker ring audit (`ringIssues`) checks the step's marker stands inside it.
+   */
+  zone?: (feet: Vec3Tuple) => boolean;
   note: string;
 }
 

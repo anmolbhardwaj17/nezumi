@@ -6,6 +6,7 @@ import { beatClear, DialogueQueue, GivenInstructions, instructionAllowed, instru
 import { arcY, catArc } from '../../world/nav/catNav';
 import { GoalEta } from '../runtime/eta';
 import type { MissionScript, MissionScriptHost } from '../runtime/def';
+import { createSillPlank } from './plank';
 import {
   ALLEY_ID,
   ATTENTION,
@@ -18,6 +19,7 @@ import {
   IDLE_NUDGE,
   JUMP_AT,
   KEEP,
+  leaveGoal,
   leftWindow,
   M27,
   MORI_ALLEY,
@@ -194,6 +196,9 @@ export function createM27Script(host: MissionScriptHost): MissionScript {
   let attention = 0;
   let noise = 0;
   let denkiAt: number | null = null;
+  /** P6-080: the plank back from the sill (laid once the reveal is over, this load), and the leave step's marker now. */
+  let plankLaid = false;
+  let leaveShown: ReturnType<typeof leaveGoal> | undefined;
 
   const fire = (trigger: string, beat: number): void => {
     for (const id of triggers[trigger] ?? []) {
@@ -232,7 +237,19 @@ export function createM27Script(host: MissionScriptHost): MissionScript {
     attention = 0;
     noise = 0;
     denkiAt = null;
+    plankLaid = false;
+    leaveShown = undefined;
     host.setMarker(null);
+  };
+
+  /** P6-080: the plank from the window unit to the sill's edge, the way back (from the leave step on; the way in stays the jump). */
+  const layPlank = (): void => {
+    if (plankLaid) return;
+    plankLaid = true;
+    const kit = createSillPlank();
+    removers.push(host.addObject(kit.object));
+    removers.push(host.addColliders?.(kit.colliders(), 'm27_plank') ?? (() => undefined));
+    removers.push(() => kit.dispose());
   };
 
   const spawnMori = (spec: typeof MORI_ALLEY): void => {
@@ -465,8 +482,16 @@ export function createM27Script(host: MissionScriptHost): MissionScript {
       }
       if (radioAt !== null && ((shown.has(RADIO_LAST) && !queue.busy && now - lastLineAt > 0.6) || now - radioAt > TALK_CAP.radio)) host.complete(M27.reveal);
     }
+    if (done(M27.reveal)) layPlank();
     // Leaving: the cat's attention from the window.
     if (cur === M27.leave) {
+      // P6-080: east of the window unit the marker and hint point at the plank's foot on the unit; on it, the vent again.
+      const goal = leaveGoal(feet);
+      if (goal !== leaveShown) {
+        leaveShown = goal;
+        host.setMarker(goal ? [...goal.at] : null);
+        host.setHint?.(goal ? goal.hint : null);
+      }
       const near = flat(feet, SILL_AT) < ATTENTION.near && feet[1] > 0.6;
       const moved = lastFeet ? flat(feet, lastFeet) / Math.max(dt, 1e-3) : 0;
       const movement = moved < 0.03 ? 'still' : moved < 0.55 ? 'sneak' : 'move';
@@ -492,7 +517,12 @@ export function createM27Script(host: MissionScriptHost): MissionScript {
       if ((shown.has(DENKI_LAST) && !queue.busy && now - lastLineAt > 0.6) || now - denkiAt > TALK_CAP.denki) host.complete(M27.denki);
     }
     // The marker: the window's sill while on the way to it (the reach), the vent after.
-    if (cur === M27.reveal || cur === M27.leave) host.setMarker(null);
+    if (cur === M27.reveal) host.setMarker(null);
+    if (cur !== M27.leave && leaveShown) {
+      leaveShown = undefined;
+      host.setMarker(null);
+      host.setHint?.(null);
+    }
   };
 
   /** Pedestrians close below (flat): "Feet everywhere." */

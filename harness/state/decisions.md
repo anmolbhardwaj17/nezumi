@@ -2642,3 +2642,7 @@ M49 starts Shiro's fight through `stageRegion({boss: {fight: n, placeHaru}})` li
 - Decision: `verify --mission M50` plays the story past the results on the same page (`MISSION_EPILOGUE` in verify.mjs runs ending_credits.js in mode `mission`): every card and the whole roll watched, as the acceptance asks the run to include the credits. Why: the autopilot ends at mission complete; the epilogue is a page script with keyboard input only.
 
 2026-11-10: Skip a section after 3 failed tries at the same checkpoint (Anmol). Offered, never automatic; caps the grade at B, gives no cheese or optional from the skipped part; Settings toggle, on by default. Why: some missions are complicated and a stuck player should be able to keep the story going. Task P7-171.
+
+## 2026-11-10 M27 way back is a scripted plank; marker rings sit on the completing place (P6-080, P7-173)
+M27's leave step gets a plank from the window unit to the sill's edge, laid by the script once the reveal is done; the double jump in (and back) is unchanged. A step's def marker must stand inside the zone that completes it; `MissionSpot.zone` (a feet test) makes box and floor zones readable, and `ringIssues` checks every audited mission. Fixed markers: M20 staff (m20_staff_in), M27 canyon (m27_out_ac1), M23 capsule, M26 page, M35 entry (vent_a_in, vent_b_in).
+Why: Anmol's playtest: the sill exit was too hard, and standing in M20's ring did nothing. A script piece cannot open shortcuts in other missions on roof D.

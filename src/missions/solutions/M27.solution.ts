@@ -3,7 +3,7 @@ import type { Solution, Step, World } from '../../debug/autopilot/types';
 import { OUT_AC } from '../../world/regions/rooftops/eastLayout';
 import { M27, MORI_ID } from '../m27/data';
 import { basketToStairTop, ladderToLaundry, lineToNest, nestToCable } from './m22Routes';
-import { alongLines, antennaToPlank, bendToWindowUnit, cableToRoofC, C_PIPES_END, copingToUnit, jumpToSill, ladderUp, ontoLaundryLine, overPlank, sillToUnit, toLadder, toRunUp, unitToVent, upToCoping } from './m27Routes';
+import { alongLines, antennaToPlank, bendToWindowUnit, cableToRoofC, C_PIPES_END, copingToUnit, jumpToSill, ladderUp, ontoLaundryLine, overPlank, plankBack, toLadder, toRunUp, unitToVent, upToCoping } from './m27Routes';
 import { CONNECTOR_WAIT } from './M02.solution';
 
 type P = [number, number];
@@ -48,7 +48,8 @@ const follow = (to: P, until?: (w: World) => boolean): Step => goto(to, { tol: 0
  * D, the three hops onto the north coping, down onto the first outdoor unit over the canyon (Mori walks on below); east along
  * the lagged lines behind him (east route C), 5.6 m or more back, still through his look back, until he is in at his door.
  * Beat 3: up the bend onto the corner, onto the window unit, the double jump over the slot onto his sill: the reveal from the
- * sill. Beat 4: the double jump back onto the window unit, down behind it to the vent: Denki's firecracker; the end talk.
+ * sill. Beat 4 (P6-080): a sneak back along the plank onto the window unit, down behind it to the vent: Denki's firecracker;
+ * the end talk.
  * verify takes each objective's and checkpoint's still up to 8 s of mission clock late: the bot stands still about 9 s after
  * the ones whose next move changes the framing (P4-029).
  */
@@ -125,7 +126,7 @@ export const M27_SOLUTION: Solution = {
     waitUntil('the radio talk over', done(M27.reveal), { timeout: 45 }),
 
     // Beat 4: leave before the cat notices (the window checkpoint's still lands on the way), Denki at the vent.
-    ...sillToUnit(),
+    ...plankBack(),
     wait(1.0),
     shot('m27_beat4_unit'),
     ...unitToVent(),

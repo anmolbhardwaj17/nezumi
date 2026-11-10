@@ -1,5 +1,5 @@
 import { CAPSULE } from '../m04/capsule';
-import { AMBUSH, FIVE_HITS, M20 } from '../m20/data';
+import { AMBUSH, FIVE_HITS, inBack, M20 } from '../m20/data';
 import { createM20Script, FINALE_CUTSCENE, GOT_AWAY, M20_INSTRUCTIONS, M20_LINE_OBJECTIVES } from '../m20/script';
 import type { MissionDef } from '../runtime/def';
 import { THIEF_LOST } from '../runtime/retry';
@@ -49,7 +49,7 @@ export const M20_MISSION: MissionDef = {
   // compiled with the loads.
   runtimeActors: { pachinko: { rivals: [{ kind: 'grunt' }, { kind: 'thief', carry: 'capsule' }] }, back_alley: { rivals: [{ kind: 'thief', carry: 'capsule' }] } },
   objectives: [
-    { id: M20.staff, type: 'scripted', text: 'Go to the staff room at the back', hint: 'Use the staff door, or climb the duct', tip: 'Back of the hall, past the machines. Use the duct if the door is watched.', marker: 'staff_door', region: 'pachinko' },
+    { id: M20.staff, type: 'scripted', text: 'Go to the staff room at the back', hint: 'Use the staff door, or climb the duct', tip: 'Back of the hall, past the machines. Use the duct if the door is watched.', marker: 'm20_staff_in', region: 'pachinko' },
     { id: M20.ambush, type: 'scripted', text: 'Fight them off, or run', hint: 'Dodge when one rears back. Keep a wall behind you', tip: 'Back to a wall, dodge when one rears, bite on the recovery. Or just run.', marker: 'm20_corridor', region: 'pachinko', after: [M20.staff] },
     { id: M20.chase, type: 'scripted', text: 'Chase the thief. Do not lose him', hint: 'Keep him in sight', tip: 'Do not sprint blind. Stay close enough to see his tail, and no closer.', marker: 'back_exit', region: 'pachinko', after: [M20.ambush] },
     { id: M20.alley, type: 'scripted', text: 'Follow him down the alley', hint: 'Keep him in sight', tip: 'He cuts corners. Cut them too, and watch for the drain at the end.', marker: 'drain_entrance', region: 'back_alley', after: [M20.chase] },
@@ -68,7 +68,7 @@ export const M20_MISSION: MissionDef = {
   ],
   // P2-172: the places the script judges itself (the trigger audit, harness/bin/triggers.mjs).
   spots: [
-    { objective: M20.staff, region: 'pachinko', radius: null, note: 'judged by the floor: the feet down on the staff corridor or the staff room floor (the whole corridor, wall to wall)' },
+    { objective: M20.staff, region: 'pachinko', radius: null, zone: inBack, note: 'judged by the floor: the feet down on the staff corridor or the staff room floor (the whole corridor, wall to wall)' },
     { objective: M20.ambush, region: 'pachinko', radius: null, note: `judged by the fight: two grunts beaten, ${AMBUSH.fightMax} s of fight, or he ran (every grunt ${AMBUSH.flee} m off for ${AMBUSH.fleeFor} s, or out into the hall)` },
     { objective: M20.chase, region: 'pachinko', radius: null, note: 'judged by the thief: out of the back exit (thief:goal)' },
     { objective: M20.alley, region: 'back_alley', radius: null, note: 'judged by the thief: into the drain culvert (thief:goal)' },

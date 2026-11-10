@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-10T06:39:09.228Z",
+  "updated": "2026-11-10T06:52:56.105Z",
   "phases": [
     {
       "id": "P0",
@@ -18519,10 +18519,11 @@
       "agent": "builder",
       "priority": 4,
       "kind": "bug",
-      "status": "doing",
+      "status": "blocked",
       "attempts": 2,
       "notes": [
-        "attempt 1 failed: Cause found and removed: the bad pair was the first sample of each page, read on the M2 boost clock. Fixed 25 s bench settle on every run. Still NOISY, 9 reps, no limit changed: rooftops day High median 0.161 (IQR 0.076, range 0.084 to 0.198), Medium 0.108 (IQR 0.061, load 4.138 over the limit, range 0.021 to 0.138); shotengai day High 0.095 (IQR 0.091, range -0.052 to 0.173), Medium 0.046 (IQR 0.053, range 0.016 to 0.100). Every pair is under 0.2 but a NOISY run is not judged. Draw calls equal on and off: 183, 183, 251, 249. Leads left: longer settle, re-check of off after the remove."
+        "attempt 1 failed: Cause found and removed: the bad pair was the first sample of each page, read on the M2 boost clock. Fixed 25 s bench settle on every run. Still NOISY, 9 reps, no limit changed: rooftops day High median 0.161 (IQR 0.076, range 0.084 to 0.198), Medium 0.108 (IQR 0.061, load 4.138 over the limit, range 0.021 to 0.138); shotengai day High 0.095 (IQR 0.091, range -0.052 to 0.173), Medium 0.046 (IQR 0.053, range 0.016 to 0.100). Every pair is under 0.2 but a NOISY run is not judged. Draw calls equal on and off: 183, 183, 251, 249. Leads left: longer settle, re-check of off after the remove.",
+        "blocked: Waiting for a quiet machine only. Bench fixed (primed states, programs match 106/106, mean of 3 samples per visit). Under load: rooftops Medium OK 0.117 (IQR 0.013), shotengai High OK 0.088 (IQR 0.034). Rooftops High median 0.153 IQR 0.024 NOISY on load 4.08 only; shotengai Medium NOISY on load 4.76 with GPU shared with another Chrome. Before the P6 gate, with nothing else running: bakecheck --region rooftops --time day --morning --presets high, and --region shotengai --time day --morning --presets medium, once each. If both OK, skip P6-038 as covered and mark P6-079 done."
       ],
       "created": "2026-11-09T22:45:17.903Z",
       "started": "2026-11-10T04:37:03.334Z"
@@ -18664,10 +18665,11 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-11-10T06:13:31.579Z"
+      "created": "2026-11-10T06:13:31.579Z",
+      "started": "2026-11-10T06:52:56.105Z"
     },
     {
       "id": "P7-174",
@@ -18782,10 +18784,11 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-11-10T06:39:09.227Z"
+      "created": "2026-11-10T06:39:09.227Z",
+      "started": "2026-11-10T06:52:56.050Z"
     }
   ]
 }

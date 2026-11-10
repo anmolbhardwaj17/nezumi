@@ -214,6 +214,11 @@ export const PACHINKO_ANCHORS: Record<string, Anchor> = {
   // thief ahead of him), and the corridor's middle (the ambush beat's marker).
   m20_chase: A(14.9, 0, 7.7, Math.PI, 0.2),
   m20_corridor: A(14.9, 0, 8.4, 0, 0.2),
+  /**
+   * P7-173: M20 step 1's marker (Anmol 2026-11-10: "standing in the ring nothing happens" at staff_door, on the hall side): just
+   * through the staff door on the corridor floor, where the step's floor test (`inBack`) holds, facing north up the corridor.
+   */
+  m20_staff_in: A(14.85, 0, 5.45, 0, 0.2),
 };
 
 /**

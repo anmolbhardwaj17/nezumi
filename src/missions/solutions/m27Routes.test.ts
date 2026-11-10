@@ -10,7 +10,9 @@ import { CABLE, JUNCTION_CRATE, ROOFTOPS_ANCHORS } from '../../world/regions/roo
 import type { BuiltRegion } from '../../world/region';
 import { driveRoute, LOADED_TIMINGS } from './headless';
 import { nestToCable } from './m22Routes';
-import { cableToRoofC, jumpToSill, overPlank, routeC, SILL, sillToUnit, unitToVent, upToCoping, VENT, WIN_RUNUP } from './m27Routes';
+import { cableToRoofC, jumpToSill, overPlank, plankBack, routeC, SILL, sillToUnit, unitToVent, upToCoping, VENT, WIN_RUNUP } from './m27Routes';
+import { plankColliders } from '../m27/plank';
+import { leftWindow } from '../m27/data';
 
 let roofs: BuiltRegion;
 
@@ -54,6 +56,23 @@ describe('M27 routes on the rooftops, headless (P4-031)', () => {
       expect(Math.abs(c.end[1]), w).toBeLessThan(0.05);
       // Never down the slot: the lowest landing is the drop off the window unit's end.
       expect(Math.max(0, ...c.tr.landings.map((l) => l.height)), w).toBeLessThan(WIN_AC.top + 0.1);
+    }
+  });
+
+  it('P6-080: the way back over the plank: a sneak from the sill onto the window unit (no jump, no landing up there), down to the vent', async () => {
+    const withPlank: BuiltRegion = { ...roofs, colliders: [...roofs.colliders, ...plankColliders()] };
+    let seed = 2770;
+    for (const [scale, frame] of [...LOADED_TIMINGS, [4, 200] as const]) {
+      const s = anchor('mori_window');
+      const c = await driveRoute([...plankBack(), ...unitToVent()], { region: withPlank, anchors: ROOFTOPS_ALL_ANCHORS, start: s.pos, yaw: -Math.PI / 2, seed: ++seed, scale, maxFrameMs: frame });
+      const w = where(c, seed, scale, frame);
+      expect(c.r.ok, w).toBe(true);
+      expect((c.r.steps ?? []).filter((l) => /failed|ran through|jump/.test(l)), w).toEqual([]);
+      expect(flat(c.end, VENT), w).toBeLessThan(0.12);
+      expect(leftWindow(c.end), w).toBe(true);
+      // The only landing is the drop off the unit's south end onto roof D: nothing in the air over the slot.
+      expect(c.tr.landings.filter((l) => l.at[1] > 0.5), w).toEqual([]);
+      expect(c.tr.landings.length, w).toBeLessThanOrEqual(1);
     }
   });
 

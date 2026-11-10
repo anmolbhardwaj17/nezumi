@@ -46,7 +46,7 @@ export const M35_MISSION: MissionDef = {
   variant: { time: 'night', weather: 'rain', era: 'present' },
   playAs: 'haru',
   objectives: [
-    { id: M35.entry, type: 'scripted', text: 'Pick a way in: vent A or vent B', hint: 'Climb the conduit to vent A (short, watched) or crawl into vent B (long, quiet)', tip: 'Vent A is quick but watched. Vent B is long and quiet. I know which I would take.', marker: 'vent_a', markers: ['vent_b'], region: KOBAN_ID },
+    { id: M35.entry, type: 'scripted', text: 'Pick a way in: vent A or vent B', hint: 'Climb the conduit to vent A (short, watched) or crawl into vent B (long, quiet)', tip: 'Vent A is quick but watched. Vent B is long and quiet. I know which I would take.', marker: 'vent_a_in', markers: ['vent_b_in'], region: KOBAN_ID },
     { id: M35.cameras, type: 'scripted', text: 'Get past the hall cameras', hint: 'Bite the cable on the recorder rack, or sneak to the hall\'s east end while they look away', tip: 'Learn one sweep and go behind it. Or bite the cable and ignore them all.', marker: 'hall_end', markers: ['c_rack'], region: KOBAN_ID, anyOf: PAIR, after: [M35.entry] },
     { id: M35.drawer, type: 'scripted', text: 'Open Mori’s drawer for the tag', hint: 'Wait by the office door till Mori goes for coffee, then {interact} at his drawer', tip: 'Mori leaves for coffee, always. Wait by the door and be patient.', marker: 'mori_desk', region: KOBAN_ID, anyOf: PAIR, after: [M35.entry] },
     { id: M35.keypad, type: 'scripted', text: 'Enter Mori’s code on the keypad', hint: "Stand still on each plate of Mori's code. Three wrong plates ring the alarm", tip: 'Take the plates one at a time. A wrong plate is worse than a slow one.', marker: 'keypad', region: KOBAN_ID, after: [M35.cameras, M35.drawer] },

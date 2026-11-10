@@ -164,6 +164,36 @@ export const onSill = (p: Vec3Tuple): boolean => p[0] > SILL_X0 - 0.03 && p[0] <
 /** Off the sill and the window unit, down on roof D behind it (out of the window's view): left quietly. */
 export const leftWindow = (p: Vec3Tuple): boolean => p[1] < 0.1 && p[1] > -0.1 && p[0] > 26.5 && p[0] < 37.0 && p[2] < WIN_AC.z0 - 0.05;
 
+/**
+ * P6-080 (Anmol 2026-11-10: the way back from the sill was "not possible like this": a 0.22 m sill, a 1.2 m slot, a double jump
+ * with no run up and a camera along the wall): once the reveal is over a plank lies from the window unit's top over the slot
+ * to the sill's outer edge (two slats, a rope band near each end), and Haru walks it back. The way in (the double jump over the
+ * slot) is untouched: the script lays the plank only from the leave step on, so no other mission or step ever has it. From
+ * `x0` on the unit (its underside on the sun board, `y0`) down to `x1` on the sill's outer 4 cm (`y1`); `half` its half width,
+ * `t` its thickness. Its east end stops short of the sill's middle (the window checkpoint's spot) so a restart never stands in it.
+ */
+export const SILL_PLANK = { x0: WIN_AC.x1 - 0.3, x1: SILL_X0 + 0.04, z: SILL_AT[2], half: 0.11, t: 0.025, y0: WIN_AC.top, y1: MORI_WIN.sill } as const;
+/** The plank's walking face (its top) at `x` (m): the underside's straight line plus the thickness. */
+export const plankTop = (x: number): number => {
+  const P = SILL_PLANK;
+  const k = Math.min(1, Math.max(0, (x - P.x0) / (P.x1 - P.x0)));
+  return P.y0 + (P.y1 - P.y0) * k + P.t / Math.cos(Math.atan2(P.y1 - P.y0, P.x1 - P.x0));
+};
+/** On the plank (its top, between its ends). */
+export const onPlank = (p: Vec3Tuple): boolean => p[0] > SILL_PLANK.x0 - 0.02 && p[0] < SILL_PLANK.x1 + 0.02 && Math.abs(p[2] - SILL_PLANK.z) < SILL_PLANK.half + 0.03 && Math.abs(p[1] - plankTop(p[0])) < 0.06;
+
+/**
+ * The leave step's marker and hint while Haru is still east of the window unit (on the sill, the plank or the coping strip by
+ * it): the plank's foot on the unit's top, "Walk the plank". Once on the unit, the step's own marker (the vent behind it) and
+ * hint again (`leaveGoal` null).
+ */
+export const LEAVE_STEP = {
+  plank: { at: [WIN_AC.x1 - 0.38, WIN_AC.top, SILL_PLANK.z] as Vec3Tuple, hint: 'Walk the plank back to the window unit' },
+} as const;
+export function leaveGoal(feet: Vec3Tuple): (typeof LEAVE_STEP)['plank'] | null {
+  return feet[1] > 0.9 && feet[0] > WIN_AC.x1 - 0.05 ? LEAVE_STEP.plank : null;
+}
+
 /** Haru out over the canyon on the first outdoor unit (the canyon objective, Mori's spawn). */
 export const onFirstUnit = (p: Vec3Tuple): boolean => p[0] > OUT_AC[0].x0 - 0.05 && p[0] < OUT_AC[0].x1 + 0.4 && p[2] > OUT_AC_Z.z0 - 0.02 && Math.abs(p[1] - OUT_AC_Z.top) < 0.08;
 /** On roof D's north coping (the rear up hint) and on the window unit (the double jump hint). */

@@ -276,6 +276,8 @@ export const EAST_ANCHORS: Record<string, Anchor> = {
   c_canyon_line: A(31.4, C_PIPE.top, C_PIPE.z, HALF_PI, 0.5),
   /** Route C: on the second outdoor unit over the canyon. */
   c_out_ac: A((OUT_AC[1].x0 + OUT_AC[1].x1) / 2, OUT_AC_Z.top, C_PIPE.z, HALF_PI, 0.3),
+  /** P7-173: M27's canyon marker, on the first outdoor unit (where the step is done: `onFirstUnit`), not the second. */
+  m27_out_ac1: A((OUT_AC[0].x0 + OUT_AC[0].x1) / 2, OUT_AC_Z.top, C_PIPE.z, HALF_PI, 0.3),
   /** Route C: on the window unit's top at its west side (the run up), facing the window across the slot. */
   c_win_ac: A(WIN_AC.x0 + 0.1, WIN_AC.top, SILL_MID[2], HALF_PI, 0.1),
   /** P4-066: M27's restart on the window unit (cp_unit), a step in from its west edge, facing the window across the slot. */

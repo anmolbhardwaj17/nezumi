@@ -14,7 +14,7 @@ import { morningSpec } from '../../systems/morning';
 import { MISSION_DEFS } from '../defs/index';
 import type { MissionDef, MissionScriptHost } from '../runtime/def';
 import { auditMission, formatTable, TRIGGER_FLOOR, violations, type RegionFacts, type ScriptAdds, type TriggerRow } from './triggerAudit';
-import { markerIssues } from './stepLint';
+import { markerIssues, ringIssues } from './stepLint';
 import { auditPath, formatPathTable, pathFindings, type PathRow, type RestartOverride } from './pathAudit';
 import { GONZO_STARTS } from '../../world/regions/storm_drains/gonzoArena';
 import { ROOF_PHASE_START } from '../../world/regions/kurosawa_hq/arena';
@@ -204,6 +204,19 @@ describe('P2-172 trigger audit', () => {
       for (const i of markerIssues(def, factsFor(def), scriptMarked.get(id) ?? new Set())) bad.push(`${i.mission} ${i.objective}: ${i.problem}`);
     }
     expect(bad, `steps with a place and no marker to follow:\n${bad.join('\n')}`).toEqual([]);
+  });
+
+  it(`P7-173: every reach and scripted step of ${missions.join(', ')} with a readable place has its marker ring on it`, () => {
+    const rows = missions.flatMap((id) => {
+      const def = MISSION_DEFS[id];
+      if (!def) throw new Error(`no mission def ${id}`);
+      return ringIssues(def, factsFor(def));
+    });
+    const bad = rows.filter((r) => !r.ok).map((r) => `${r.mission} ${r.objective}: ${r.problem ?? ''}`);
+    expect(bad, `marker rings off the place that completes the step:\n${bad.join('\n')}`).toEqual([]);
+    // The rule reads more than reaches: the scripted steps with a declared spot or zone (M20 step 1, M27's canyon and leave).
+    const read = new Set(rows.filter((r) => r.zone !== 'reach').map((r) => r.objective));
+    for (const id of ['m20_staff', 'm27_canyon', 'm27_leave']) if (missions.includes(id.slice(0, 3).toUpperCase())) expect(read.has(id), id).toBe(true);
   });
 });
 
