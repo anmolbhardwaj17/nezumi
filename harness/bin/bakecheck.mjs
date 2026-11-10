@@ -17,7 +17,7 @@ import path from 'node:path';
 import { execSync } from 'node:child_process';
 import { H, cliArgs, writeJSON, nowISO, git } from './lib.mjs';
 import { npmRun, startServer, launch, openPage, waitReady, runStep, debugCall } from './browser.mjs';
-import { measureGpuCost } from './gpucost.mjs';
+import { benchCost } from './gpucost.mjs';
 import { BAKE_JUDGE_DEFAULTS, judgeBake, judgeText, pairedDiffs, repOrder } from './bakejudge.mjs';
 
 const USAGE = `bakecheck: the baked light's GPU cost on its pinned perf view at DPR 2, per preset (cap 0.2 ms).
@@ -54,8 +54,42 @@ const WARM_AGREE = 0.02;
  * every run, never judged by value, so the clock is settled when sampling starts.
  */
 const WARM_SETTLE_MS = 25000;
+/**
+ * P6-079: before rep 0 every state is entered PRIME_ROUNDS times and benched for PRIME_STATE_MS, so the one time costs of a
+ * state (the plain programs the first remove compiles, buffers first drawn, the driver's own pipeline work) are paid before
+ * sampling and not inside the first pairs. A fixed procedure, the same on every run, never decided by a reading.
+ */
+const PRIME_ROUNDS = 2;
+const PRIME_STATE_MS = 4000;
+/**
+ * P6-079: one sample (9 lo/hi pairs, the median slope) reads 0.03 ms (0.6 percent) apart from the next one in the SAME state
+ * on the SAME visit (rooftops day High, off: 5.296 and 5.286, 5.454 and 5.384, 5.384 and 5.486), with each sample's own runs
+ * inside 1 percent: the GPU clock moves slower than a run and faster than the gap between samples. A paired difference of two
+ * such samples has an IQR of 0.05 against the 0.04 limit, so a visit takes VISIT_SAMPLES samples and counts their mean (sd
+ * divided by 1.7). The same on every run, state and preset; nothing is picked by value.
+ */
+const VISIT_SAMPLES = 3;
 /** Lo/hi bench pairs per sample (gpucost default 7 pairs of 8 and 40 frames) and a longer hi run (64 frames, the debug cap): the slope divides the run's timing jitter by hi minus lo, so 56 frames read steadier than 32 (P6-038). */
 const BENCH_REPS = 9;
+const BENCH_LO = 8;
+const BENCH_HI = 64;
+/** One stable GPU cost sample (gpucost.mjs measureGpuCost with the raw run times kept for the report): warm hi runs, then interleaved lo/hi pairs. */
+async function measureRaw(call) {
+  const bench = async (n) => {
+    const v = await call('region', ['gpuBench', { n, reps: 1 }]);
+    if (!v.ok || !Array.isArray(v.value) || v.value.length !== 1) return null;
+    return v.value[0];
+  };
+  for (let i = 0; i < 3; i++) await bench(BENCH_HI);
+  const rawLo = [];
+  const rawHi = [];
+  for (let i = 0; i < BENCH_REPS; i++) {
+    rawLo.push(await bench(BENCH_LO));
+    rawHi.push(await bench(BENCH_HI));
+  }
+  const c = benchCost(rawLo, rawHi, BENCH_LO, BENCH_HI);
+  return c ? { ...c, rawLo, rawHi } : { ms: null, spread: null, rawLo, rawHi };
+}
 /**
  * The pinned view: the den perf view, or (P5-008) for another `--region` its pinned perf view in harness/look_proof/poses.json
  * (perf.views, by id or region), so a region look pass measures its own bake where the camera sees it.
@@ -173,14 +207,15 @@ async function main() {
         loads.push(r3(os.loadavg()[0]));
         // A measurement whose own bench pairs disagree (spread over BENCH_RETRY, a hitch on the machine) is taken again,
         // up to twice; the steadiest one counts.
-        let cost = await measureGpuCost((name, a) => debugCall(page, name, a, 60000), { reps: BENCH_REPS, lo: 8, hi: 64 });
+        const callBench = (name, a) => debugCall(page, name, a, 60000);
+        let cost = await measureRaw(callBench);
         let tries = 1;
         while (tries < 3 && !(cost.spread != null && cost.spread <= BENCH_RETRY)) {
-          const again = await measureGpuCost((name, a) => debugCall(page, name, a, 60000), { reps: BENCH_REPS, lo: 8, hi: 64 });
+          const again = await measureRaw(callBench);
           tries++;
           if (again.ms != null && (cost.ms == null || (again.spread ?? 9) < (cost.spread ?? 9))) cost = again;
         }
-        const row = { label, gpuCost: cost.ms ?? null, spread: cost.spread ?? null, tries, load: loads[loads.length - 1] };
+        const row = { label, gpuCost: cost.ms ?? null, spread: cost.spread ?? null, tries, load: loads[loads.length - 1], rawLo: cost.rawLo, rawHi: cost.rawHi };
         if (!firstOf[label]) {
           const r = await runStep(ctx, { perf: 1500 });
           if (!r.ok) throw new Error(r.error);
@@ -209,12 +244,26 @@ async function main() {
         },
       };
       const states = args.split ? ['on', 'geometry_only', 'off'] : ['on', 'off'];
+      // P6-079: prime every state before rep 0 (see PRIME_ROUNDS): the first two visits to the removed state read 0.07 ms
+      // (1.4 percent) above every later one, which put two small pairs at the low end of an otherwise tight set.
+      for (let round = 0; round < PRIME_ROUNDS; round++) {
+        for (const k of states) {
+          await enter[k]();
+          const t0 = Date.now();
+          while (Date.now() - t0 < PRIME_STATE_MS) await call('region', ['gpuBench', { n: 40, reps: 1 }]);
+          await leave[k]();
+        }
+      }
       const rows = [];
       const by = Object.fromEntries(states.map((k) => [k, []]));
       for (let i = 0; i < reps; i++) {
         for (const k of repOrder(states, i)) {
           await enter[k]();
-          const row = await sample(k);
+          // P6-079: a visit's value is the mean of VISIT_SAMPLES consecutive samples (see VISIT_SAMPLES).
+          const parts = [];
+          for (let j = 0; j < VISIT_SAMPLES; j++) parts.push(await sample(k));
+          const costs = parts.map((p) => p.gpuCost).filter((v) => v != null);
+          const row = { ...parts[0], gpuCost: costs.length === parts.length ? r3(costs.reduce((a, b) => a + b, 0) / costs.length) : null, parts: costs, rawLo: undefined, rawHi: undefined, spread: undefined, tries: undefined };
           row.rep = i;
           rows.push(row);
           by[k][i] = row.gpuCost;
