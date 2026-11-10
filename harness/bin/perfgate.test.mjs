@@ -181,3 +181,17 @@ describe('runOrder (P2-182)', () => {
     expect(q.pool.map((s) => s.name)).toEqual(['a', 'den_high_dpr2', 'b', 'test_scene']);
   });
 });
+
+describe('flakeSplit (P6-086)', () => {
+  it('sends solo scenarios (perf, the art bench) to their own runs, so a 10 run flakecheck of art_bench can run 10', async () => {
+    const { flakeSplit, soloScenario, runOrder } = await import('./perfgate.mjs');
+    const scen = [{ name: 'a' }, { name: 'art_bench', allOnly: true }, { name: 'den_high_dpr2', perf: true }, { name: 'den_low' }, { name: 'b' }];
+    expect(flakeSplit(['art_bench', 'b'], scen)).toEqual({ pool: ['b'], solo: ['art_bench'] });
+    expect(flakeSplit(['den*'], scen)).toEqual({ pool: ['den_low'], solo: ['den_high_dpr2'] });
+    expect(flakeSplit(['nope'], scen)).toEqual({ pool: [], solo: [] });
+    // The solo rule is verify's own under --only (runsAlone: measures perf or the art bench), so these are the ones a
+    // --repeat run would have kept once.
+    const o = runOrder(scen, { measures: (s) => !!s.perf, solo: (s) => !!s.perf || s.name === 'art_bench' });
+    expect([...o.perf, ...o.after].map((s) => s.name).sort()).toEqual(scen.filter(soloScenario).map((s) => s.name).sort());
+  });
+});

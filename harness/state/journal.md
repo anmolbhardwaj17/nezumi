@@ -2301,3 +2301,8 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-10 18:28 [P6-082] done: hide_ev_bucket moved to the bucket's north east side, off the officer's walk line; data only. m35_keypad 3/3 plus a 4th in quick, --mission M35 ok, koban scenarios ok.
 - 2026-11-10 18:28 [P6-083] done: Cause was the test bot sprinting on phase 2 finishers and waiting out stuns with no stamina; bot now walks until stamina is back to 0.8. Brain, timings and the 300 s limit unchanged. gonzo_fairness_exact 5/5 max 178 s, gonzo_replay_order ok, --mission M40 ok, unit tests pass.
 - 2026-11-10 18:28 [P7-184] added: M35 hide peek camera swings with up to 4 cuts
+- 2026-11-10 22:17 [P7-185] added: M20 grunt spawn hitch: 100 to 133 ms frame when the three grunts step out
+- 2026-11-10 23:30 [P6-085] added: Gate fix: M41 passes 8/10 (bot stuck on the den bank; Kobu line cut by a caught line)
+- 2026-11-10 23:30 [P6-086] added: Gate tooling: flakecheck runs art_bench only once, gate wants 10
+- 2026-11-10 23:30 [P6-085] start (attempt 1): Gate fix: M41 passes 8/10 (bot stuck on the den bank; Kobu line cut by a caught line)
+- 2026-11-10 23:30 [P6-086] start (attempt 1): Gate tooling: flakecheck runs art_bench only once, gate wants 10

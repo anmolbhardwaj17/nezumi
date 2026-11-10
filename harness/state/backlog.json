@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-10T12:58:24.522Z",
+  "updated": "2026-11-10T18:00:47.802Z",
   "phases": [
     {
       "id": "P0",
@@ -19017,6 +19017,62 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-10T12:58:24.522Z"
+    },
+    {
+      "id": "P7-185",
+      "phase": "P7",
+      "title": "M20 grunt spawn hitch: 100 to 133 ms frame when the three grunts step out",
+      "desc": "Failed at both P6 gate full runs (100 ms, then 133.3 ms; limit 100, baseline 16.7), passes when run alone. Likely shader compile or model build on spawn under load. Prewarm the grunt programs and meshes at checkpoint load so the spawn frame stays smooth under gate load.",
+      "accept": [
+        "spawn_hitch_m20 passes 5 runs with --load 2",
+        "--mission M20 ok"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-10T16:47:28.050Z"
+    },
+    {
+      "id": "P6-085",
+      "phase": "P6",
+      "title": "Gate fix: M41 passes 8/10 (bot stuck on the den bank; Kobu line cut by a caught line)",
+      "desc": "P6 gate retry and flakecheck 10 runs: 8/10. Fail A (gate retry and one flake run): step 19 retry timed out waiting for up on the bank (region den, pos 0.56,-0.10,-0.20, objective m41_pipe, raid_ext_a patrol). Fail B (run 10): line outside its objective at 44.5 s: M41_kobu M41_070 cut 0.35 s in, replaced by M41_caught M41_380, so the bot got caught there. Find whether the bot route or the game (bank climb, patrol timing) is at fault; fix the cause. Do not make the mission easier without a decisions.md entry.",
+      "accept": [
+        "flakecheck M41 --runs 10 is 10/10",
+        "M41 replay ok"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "doing",
+      "attempts": 1,
+      "notes": [],
+      "created": "2026-11-10T18:00:44.929Z",
+      "started": "2026-11-10T18:00:47.755Z"
+    },
+    {
+      "id": "P6-086",
+      "phase": "P6",
+      "title": "Gate tooling: flakecheck runs art_bench only once, gate wants 10",
+      "desc": "flakecheck.mjs art_bench --runs 10 ran 1/1 (393.6 s per run). gateretry then fails with 'flaky item needs a flakecheck of 10 runs, got 1'. Find why flakecheck caps runs for long scenarios; either honour --runs or have gatecheck accept a declared long-scenario run count (documented), without weakening the rule for normal scenarios.",
+      "accept": [
+        "gateretry P6 --flaky art_bench satisfies the gate rule for art_bench",
+        "unit tests for gatecheck and flakecheck pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "tooling",
+      "status": "doing",
+      "attempts": 1,
+      "notes": [],
+      "created": "2026-11-10T18:00:44.969Z",
+      "started": "2026-11-10T18:00:47.802Z"
     }
   ]
 }

@@ -141,6 +141,20 @@ export function perfTable(rows) {
 }
 
 /**
+ * P6-086: a scenario verify runs alone (`runsAlone` in verify.mjs under --only: it measures perf, or it is the art bench). A
+ * `verify --repeat N` run keeps such a scenario ONCE (its pool repeats only the others), so flakecheck.mjs runs each solo one
+ * itself, N times one after another (a `verify --only <name> --repeat 1` each): `flakecheck art_bench --runs 10` is 10 runs.
+ */
+export const soloScenario = (s) => !!s.perf || s.name === 'art_bench';
+
+/** P6-086: flakecheck's scenario names (exact or `prefix*`) split into the pool verify repeats and the solo ones it runs alone. */
+export function flakeSplit(names, scenarios) {
+  const match = (n, s) => (n.endsWith('*') ? s.name.startsWith(n.slice(0, -1)) : s.name === n);
+  const picked = scenarios.filter((s) => names.some((n) => match(n, s)));
+  return { pool: picked.filter((s) => !soloScenario(s)).map((s) => s.name), solo: picked.filter(soloScenario).map((s) => s.name) };
+}
+
+/**
  * P2-182: the order verify runs its scenarios in. `perf` (scenarios that measure frame time and GPU memory) run FIRST, one
  * at a time, right after boot: an idle GPU that no other page has used yet. In GATE P2 run 2 they ran after the pool and
  * the 133 s art bench and three DPR 2 scenarios read 57 to 79 ms of GPU time that each read under 22 ms alone. `pool` runs

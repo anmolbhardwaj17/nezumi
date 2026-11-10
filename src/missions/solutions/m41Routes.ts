@@ -4,6 +4,7 @@ import type { Step, World } from '../../debug/autopilot/types';
 import { TRENCH } from '../../world/regions/den/layout';
 import { COUNTER_A, COUNTER_H, CORD } from '../../world/regions/ramen_kitchen/layout';
 import { LADDER, SHOTENGAI_ANCHORS, WALKWAY } from '../../world/regions/shotengai/layout';
+import { M41 } from '../m41/data';
 
 /**
  * P6-012: M41's walks as autopilot steps (input only), shared by the solution and the headless tests (`m41Routes.test.ts`).
@@ -102,6 +103,8 @@ const BED_EAST: P = [2.45, 0.68];
 const BED_WAIT: P = [1.6, -0.2];
 const BED_WEST: P = [TRENCH.x0 + 0.13, -0.2];
 const BANK: P = [TRENCH.x0 - 0.22, -0.2];
+/** P6-085: where the run up to the bank hop starts (0.25 m east of the take-off at `BED_WEST`). */
+const RUN_FROM: P = [BED_WEST[0] + 0.25, -0.2];
 /** On the middle room floor a step south of the pipe's mouth (the link at kitchen_pipe, z -1.68). */
 const PIPE_APPROACH: P = [0.0, -1.2];
 export const PIPE_MOUTH: P = [0.0, -1.66];
@@ -127,19 +130,28 @@ export const denToKobu = (kobu: P): Step[] => [
   walk(kobu, DEN_MEN, 0.12),
 ];
 
+/**
+ * The hop up out of the bed onto the west bank: a tap (the scroll allows only taps) with a short run up along the bed, pressed
+ * on position 13 cm off the bank's face (P6-085). A standing tap from a stop there (the stick and the press on one frame of a
+ * loaded page) left with no speed and fell back into the bed 11 in 56 headless; a miss cost the 4 s that let B, back from the
+ * arch, see the rat at the pipe (a flakecheck caught 2 of 10). The run up's start is on the way from `BED_WAIT`.
+ */
+export const bankHop = (): Step[] => [
+  retry([goto(RUN_FROM, { tol: 0.1, timeout: 10 }), jump({ takeoff: BED_WEST, toward: BANK, hold: 0.06 }), waitUntil('up on the bank', onBank, { timeout: 3 })], onBank, { tries: 3 }),
+];
+
 /** From Kobu west along the bed, the tap hop up onto the west bank while B is at the arch, north to the pipe's mouth. */
 export const bedToPipe = (shotAtBank: Step[] = []): Step[] => [
   walk(BED_WAIT, DEN_MEN, 0.1),
-  waitUntil('exterminator B at the arch', bAtArch, { timeout: 40 }),
-  goto(BED_WEST, { tol: 0.05, timeout: 10 }),
+  // The view along the bed to the bank first (a camera turn runs on the wall clock): B's look into the room is short.
   face({ yaw: -PI / 2 }),
-  // The hop up out of the bed: a tap (the scroll allows only taps), the stick on the bank.
-  retry([goto(BED_WEST, { tol: 0.05, timeout: 6 }), face({ yaw: -PI / 2 }), jump({ toward: BANK, hold: 0.06 }), waitUntil('up on the bank', onBank, { timeout: 3 })], onBank, { tries: 3 }),
+  waitUntil('exterminator B at the arch', bAtArch, { timeout: 40 }),
+  ...bankHop(),
   ...shotAtBank,
   goto(PIPE_APPROACH, { tol: 0.1, timeout: 15 }),
   goto(PIPE_MOUTH, { tol: 0.06, timeout: 15 }),
 ];
-export { inBed };
+export { inBed, onBank, BED_WEST, BANK };
 
 // ---- The kitchen: route 1's counter leg ------------------------------------------------------------------------------------
 export const KITCHEN_MEN = ['raid_kit_1', 'raid_kit_2', 'raid_kit_3'] as const;
@@ -168,7 +180,9 @@ export const counterToNoren = (onTop: Step[] = []): Step[] => [
   // P6-047: the bot's recovery: no kitchen man on to the rat (a man who saw it on the counter gives it up and walks back to his
   // beat), then the walk with the caution cap (`exposedCapped`).
   waitUntil('the counter leg down, no kitchen man on to the rat', (w) => !menOf(w, KITCHEN_MEN).some((g) => !calm(g)), { timeout: 60 }),
-  walkCapped(COUNTER_BACK, KITCHEN_MEN, 0.05),
+  // P6-085: the short goto to the front edge's line up can carry Weighty over the edge (12 cm off it): he is then down where
+  // the route was going anyway, so the goto ends there instead of pushing at the counter's side for its whole timeout.
+  goto(COUNTER_BACK, { tol: 0.05, timeout: 40, holdWhile: exposedCapped(KITCHEN_MEN), until: onFloor }),
   walkCapped(COUNTER_OFF, KITCHEN_MEN, 0.1, 10),
   waitUntil('down on the tile', onFloor, { timeout: 4 }),
   walkCapped(WALL_NORTH, KITCHEN_MEN, 0.08),
@@ -243,5 +257,7 @@ export const dropToExit = (onFloor0: Step[] = []): Step[] => [
   wait(0.3),
   sneak(false),
   ...onFloor0,
-  goto(xz('east_exit'), { tol: 0.15, timeout: 20 }),
+  // P6-085: the exit's reach can complete before the feet are within the goto's tol, and the caught scene then holds the rat
+  // (a stuck goto): the goto ends with the objective.
+  goto(xz('east_exit'), { tol: 0.15, timeout: 20, until: (w) => w.mission().done.includes(M41.exit) }),
 ];

@@ -10,14 +10,16 @@
 // harness/reports/flakecheck/last.json (the load run is stopped at the end and keeps no report). Exit 1 if any run failed.
 // --out <file> (P4-101) also writes the whole pass table, scenarios and missions, as JSON (gateretry.mjs reads it).
 // Names are comma or space separated. An unknown name or flag exits 2 with close matches before anything builds (P5-089).
+// Scenarios verify runs alone (perf ones, art_bench; P6-086) run --runs times one after another, after the others.
 import path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
 import { ROOT, readJSON, writeJSON, parseArgs, nowISO, git } from './lib.mjs';
+import { flakeSplit } from './perfgate.mjs';
 import { checkFlakeArgs, scenarioNames, missionIds, isMissionName as isMission, FLAKE_BOOLEANS } from './cliguard.mjs';
 
 const args = parseArgs(process.argv.slice(2), { booleans: FLAKE_BOOLEANS });
 if (args.help || args.h || !args._.length) {
-  console.log(String((await import('node:fs')).readFileSync(new URL(import.meta.url), 'utf8')).split('\n').slice(1, 12).map((l) => l.replace(/^\/\/ ?/, '')).join('\n'));
+  console.log(String((await import('node:fs')).readFileSync(new URL(import.meta.url), 'utf8')).split('\n').slice(1, 13).map((l) => l.replace(/^\/\/ ?/, '')).join('\n'));
   process.exit(args.help || args.h ? 0 : 1);
 }
 // P5-089: unknown scenario names (or prefix*), mission ids with no solution script and unknown flags stop here, exit 2,
@@ -27,7 +29,9 @@ if (args.help || args.h || !args._.length) {
   if (chk.exit !== null) { console.log(chk.text); process.exit(chk.exit); }
 }
 const names = args._.join(',').split(',').map((s) => s.trim()).filter(Boolean);
-const list = names.filter((n) => !isMission(n)).join(',');
+// P6-086: verify --repeat keeps a solo scenario (perf, the art bench) once, so those run here, --runs times one after another.
+const { pool, solo } = flakeSplit(names.filter((n) => !isMission(n)), readJSON(path.join(ROOT, 'harness', 'verify', 'scenarios.json'), { scenarios: [] }).scenarios || []);
+const list = pool.join(',');
 const missions = names.filter(isMission);
 const runs = Math.max(1, Number(args.runs || 10) | 0);
 const jobs = Math.max(1, Number(args.jobs || 2) | 0);
@@ -53,6 +57,25 @@ const t0 = Date.now();
 const main = list ? spawnSync(process.execPath, [verify, '--only', list, '--repeat', String(runs), '--jobs', String(jobs), '--no-build', '--no-checks', ...(args['min-mean'] != null ? ['--min-mean', String(args['min-mean'])] : [])], { cwd: ROOT, stdio: 'inherit', env: { ...process.env, NEZUMI_NO_GALLERY: '1' } }) : { status: 0 };
 const rep = list ? readJSON(path.join(fcDir, 'last.json'), null) : null;
 const table = { ...(rep?.repeat?.table || {}) };
+// Solo scenarios (P6-086): each run its own verify --only --repeat 1 (one page, measured like the pool's runs), in turn.
+for (const name of solo) {
+  const row = { pass: 0, runs: 0, reasons: {}, msMax: 0 };
+  for (let k = 1; k <= runs; k++) {
+    const out = path.join(fcDir, `solo_${name}_${k}.json`);
+    spawnSync(process.execPath, [verify, '--only', name, '--repeat', '1', '--jobs', '1', '--no-build', '--no-checks', '--report', out, '--shots', path.join(fcDir, `solo_shots_${name}`, `r${k}`), ...(args['min-mean'] != null ? ['--min-mean', String(args['min-mean'])] : [])], { cwd: ROOT, stdio: 'ignore', env: { ...process.env, NEZUMI_NO_GALLERY: '1' } });
+    const r = readJSON(out, null);
+    const t = r?.repeat?.table?.[name];
+    const ok = !!t && t.runs > 0 && t.pass === t.runs && !!r.ok;
+    const why = ok ? null : String(Object.keys(t?.reasons || {})[0] ?? r?.failReason ?? 'no report').slice(0, 200);
+    row.runs++;
+    row.msMax = Math.max(row.msMax, t?.msMax || 0);
+    if (ok) row.pass++;
+    else row.reasons[why] = (row.reasons[why] || 0) + 1;
+    console.log(`  ${name} run ${k} (alone): ${ok ? 'ok' : `FAIL ${why}`}`);
+  }
+  table[name] = row;
+  console.log(`  ${name}: ${row.pass}/${row.runs}${Object.keys(row.reasons).length ? ` ${JSON.stringify(row.reasons)}` : ''}`);
+}
 // Missions (P2-180): each run is its own verify --mission (own browser and report), --jobs of them side by side.
 for (const id of missions) {
   const row = { pass: 0, runs: 0, reasons: {} };
