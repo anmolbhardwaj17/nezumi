@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-10T04:24:10.899Z",
+  "updated": "2026-11-10T04:36:04.111Z",
   "phases": [
     {
       "id": "P0",
@@ -17502,11 +17502,14 @@
       "agent": "builder",
       "priority": 3,
       "kind": "art",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-05T10:49:36.909Z",
-      "started": "2026-11-10T04:02:00.004Z"
+      "started": "2026-11-10T04:02:00.004Z",
+      "done": "2026-11-10T04:36:04.050Z",
+      "summary": "Kujo staff and dock worker 3D rebuilt from the portraits: white suit, yellow zip and tape, hood with shield rim, one filter half mask, grey gloves, blue ID; yellow slicker over navy bib waders, hood over a white hard hat, grey gloves, rope across the body. Orchestrator read the side by side sheet and the rat height lineup: clothes, colours and headgear match, both read at rat height. Builder: walk shots no clipping, human_lab_ch5 ok (19.5k and 23.8k tris, limit 25k), quick OK, typecheck and tests pass. Polish: the rope reads as a thin strap, not a coil; the slicker is flat matte, not wet; gauntlets look stiff.",
+      "commit": "4c4fec6a"
     },
     {
       "id": "P7-151",
@@ -18582,6 +18585,25 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-10T04:01:46.377Z"
+    },
+    {
+      "id": "P7-170",
+      "phase": "P7",
+      "title": "Chapter 5 humans: rope coil, wet slicker, softer gloves",
+      "desc": "From P6-050 review against the portraits: the dock worker's rope reads as a thin beige strap, not a coiled rope; his slicker is flat matte yellow where the portrait is wet and glossy; the kujo staff's grey gauntlets read as stiff cylinders. Shield has no glass (no transparent material in the human groups).",
+      "accept": [
+        "Side by side sheet with the portraits shows a readable rope coil, a wet slicker and soft gloves",
+        "Triangles stay under 25k per human",
+        "human_lab_ch5 passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 4,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-10T04:36:04.111Z"
     }
   ]
 }
