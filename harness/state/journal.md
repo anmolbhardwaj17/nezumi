@@ -2244,3 +2244,17 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-10 10:01 mentor message mmwa70rn2 handled: All 11 Chapter 5 missions are built. Left: P6-050 humans (in progress), P6-041 chapter audit, the morning bake measurement (P6-038 and P6-079), then the P6 gate.
 - 2026-11-10 10:06 [P6-050] done: Kujo staff and dock worker 3D rebuilt from the portraits: white suit, yellow zip and tape, hood with shield rim, one filter half mask, grey gloves, blue ID; yellow slicker over navy bib waders, hood over a white hard hat, grey gloves, rope across the body. Orchestrator read the side by side sheet and the rat height lineup: clothes, colours and headgear match, both read at rat height. Builder: walk shots no clipping, human_lab_ch5 ok (19.5k and 23.8k tris, limit 25k), quick OK, typecheck and tests pass. Polish: the rope reads as a thin strap, not a coil; the slicker is flat matte, not wet; gauntlets look stiff.
 - 2026-11-10 10:06 [P7-170] added: Chapter 5 humans: rope coil, wet slicker, softer gloves
+- 2026-11-10 10:07 [P6-079] start (attempt 2): Find the repeating bad pair in the rooftops day bakecheck
+- 2026-11-10 10:14 mentor message mmwa7gltu handled: About 6 to 8 hours if the P6 gate passes first time, longer if it finds fixes. Left: bake measurement, chapter audit, then the gate (full run about 2.5 to 3 hours).
+- 2026-11-10 11:18 mentor message mmwa9qrzb handled: Yes. All story missions and the ending are built and playable. Today: finish Chapter 5 (bake check, audit, gate). Then P7: about 100 polish, bug and feel tasks.
+- 2026-11-10 11:18 mentor message mmwa9ryqf handled: Listed examples in the terminal: cats, ending haori, touch controls, photo mode, light deploy, side jobs, camera and region polish.
+- 2026-11-10 11:25 [P7-171] added: Skip a section after 3 failed tries at the same checkpoint
+- 2026-11-10 11:25 mentor message mmwaa0ye3 handled: Good idea, added as P7-171 priority 2: after 3 fails at the same checkpoint the retry screen offers Skip this part. Grade capped at B, no cheese from the skipped part, a Settings toggle.
+- 2026-11-10 11:37 [P7-172] added: M18 Denki's Toy: make the rooftop hook steps clear
+- 2026-11-10 11:37 mentor message mmwaaf4eq handled: That is M18 Denki's Toy. Added P7-172 priority 2: clear step by step text at the rooftop hook, a marker on the hook, the G prompt in range, and a cue for the flashlight timing.
+- 2026-11-10 11:38 mentor message mmwaah71u handled: On the hook: hold toward the part to swing, it is taken by touch, then swing back and press jump to drop on the walkway. Noted on P7-172.
+- 2026-11-10 11:41 mentor message mmwaakwin handled: Rope keys: W or S to swing, Shift up, C or Ctrl down, Space to let go; it swings only the way you faced at the grab. Added an on-screen control strip to P7-172.
+- 2026-11-10 11:43 [P7-173] added: M20 The Ambush: step 1 marker ring sits outside the zone that completes it
+- 2026-11-10 11:43 [P7-174] added: Gadget card: show the Thread-Line only where it can be used
+- 2026-11-10 11:43 mentor message mmwaanrik handled: Bug found: the ring is outside the door but the step counts only inside the staff corridor. Walk through the door to the right. Fix P7-173 (priority 1, all missions audited). Thread-Line card: P7-174.
+- 2026-11-10 11:43 [P7-173] moved P7 -> P6, priority 1
