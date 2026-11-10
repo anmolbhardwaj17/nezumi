@@ -13579,12 +13579,12 @@
       "batch": "B-ch5-typhoon",
       "created": "2026-11-04T13:07:26.905Z",
       "review": {
-        "at": "2026-11-05T10:49:13.216Z",
+        "at": "2026-11-10T20:41:28.071Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-11-05T10:22:28.764Z",
-        "fit": "pending",
-        "fitNote": "Region not built yet. Sky checked on art_bench sky views."
+        "fit": "ok",
+        "fitNote": "FIT RECHECK P6: storm sky and ship silhouette read behind the M46 harbor cutscene (m46_cut_s2_two)."
       }
     },
     {
@@ -14808,12 +14808,12 @@
       "batch": "B-ch5-rooftop-finale",
       "created": "2026-11-04T13:07:28.178Z",
       "review": {
-        "at": "2026-11-05T10:49:14.783Z",
+        "at": "2026-11-10T20:41:28.031Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-11-05T08:49:28.176Z",
-        "fit": "pending",
-        "fitNote": "Region not built yet. Sky checked on art_bench sky views."
+        "fit": "ok",
+        "fitNote": "FIT RECHECK P6: reads as morning sky at the end of the shotengai arcade in M50 (m50_beat2_arcade), nothing fights the HUD."
       }
     },
     {
