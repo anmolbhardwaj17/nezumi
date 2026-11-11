@@ -17663,6 +17663,42 @@
    "_note": "P4-022: the Inari shrine in night fog, 8 rat height views with the real follow camera (ish_view_steps, _torii_tunnel, _fox_statue, _offering_table, _ema, _priest_house, _lantern, _eaves). FAILS when a rat height camera is not clear, no small prop lies within 2 m of the rat in a floor view, a regions.json anchor is missing or the priest is not in the courtyard."
   },
   {
+   "name": "inari_shrine_dress",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "inari_shrine",
+      {
+       "time": "night",
+       "weather": "fog"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'inari_shrine'",
+     "timeout": 10000
+    },
+    {
+     "settle": 1.5
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "script": "harness/verify/scripts/inari_shrine_dress.js",
+     "timeout": 150000
+    }
+   ],
+   "_note": "P7-176: the Inari shrine dressing in night fog, 8 rat height views with the real follow camera, the HUD hidden and the visual clock held: ish_dress_<forecourt|steps|tunnel|offering|south_grounds|north_grounds|sky_line|hall_pool>. FAILS when a camera is not clear or region('shrineDress') reports no pieces. NEZUMI_QUERY=ishBefore=1 shoots the same views as ish_dress_before_<view> (the before set is kept in harness/reports/p7176/)."
+  },
+  {
    "name": "inari_shrine_look",
    "lockstep": true,
    "steps": [

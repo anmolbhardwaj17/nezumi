@@ -656,6 +656,46 @@
       "normalScale": 0.2,
       "note": "Pale shrine wood for the offering table, priest house and eaves. Tile 1 m. (Chapter 3, size from the art request; tune when the region is built)"
     },
+    "tex_bark_cedar": {
+      "tile": 0.6,
+      "roughness": 0.8,
+      "metalness": 0,
+      "wet": null,
+      "normalScale": 0.2,
+      "note": "Reddish brown cedar (sugi) bark in long vertical strips, for the shrine grove's trunks. Tile 0.6 m. (B35, P7-176)"
+    },
+    "tex_concrete_stained_day": {
+      "tile": 1,
+      "roughness": 0.8,
+      "metalness": 0,
+      "wet": null,
+      "normalScale": 0.2,
+      "note": "Weather stained concrete for the day rooftop facades, rain streaks under sills. Tile 1 m; footsteps: concrete. (B35, size from the art request; tune when used)"
+    },
+    "tex_trim_window_frame": {
+      "tile": 0.4,
+      "roughness": 0.6,
+      "metalness": 0,
+      "wet": null,
+      "normalScale": 0.2,
+      "note": "Painted metal window frame and sill strip for the day rooftop facades. Tile 0.4 m. (B35, size from the art request; tune when used)"
+    },
+    "tex_wall_tile_day": {
+      "tile": 1,
+      "roughness": 0.6,
+      "metalness": 0,
+      "wet": null,
+      "normalScale": 0.2,
+      "note": "Small square facade tiles for the day rooftop facades. Tile 1 m. (B35, size from the art request; tune when used)"
+    },
+    "tex_wall_render_painted_day": {
+      "tile": 1,
+      "roughness": 0.85,
+      "metalness": 0,
+      "wet": null,
+      "normalScale": 0.2,
+      "note": "Painted render wall, faded, for the day rooftop facades. Tile 1 m. (B35, size from the art request; tune when used)"
+    },
     "tex_moss_stone_path": {
       "tile": 1,
       "roughness": 0.85,
@@ -1405,6 +1445,30 @@
       "surface": "ground",
       "roughness": 0.8,
       "note": "White bird droppings splatters for rooftops. Decal about 40 cm. (Chapter 3, size from the art request; tune when the region is built)"
+    },
+    "decal_fox_bib_red": {
+      "size": 0.3,
+      "surface": "wall",
+      "roughness": 0.85,
+      "note": "Red cloth bib tied on a kitsune fox statue's chest. Decal about 30 cm. (B35, P7-176)"
+    },
+    "decal_offering_spread": {
+      "size": 0.3,
+      "surface": "ground",
+      "roughness": 0.8,
+      "note": "Top down shrine offering spread: sake cups, rice, fried tofu, coins on a tray. Decal about 30 cm. (B35, P7-176)"
+    },
+    "decal_roof_tar_patch": {
+      "size": 0.6,
+      "surface": "ground",
+      "roughness": 0.7,
+      "note": "Black tar repair patch on a flat roof. Decal about 60 cm. (B35, size from the art request; tune when used)"
+    },
+    "decal_roof_coping_edge": {
+      "size": 0.5,
+      "surface": "wall",
+      "roughness": 0.85,
+      "note": "Concrete coping strip along a roof edge, chipped and stained. Decal about 50 cm. (B35, size from the art request; tune when used)"
     },
     "decal_ema_plaques": {
       "size": 0.4,

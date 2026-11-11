@@ -2436,3 +2436,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-11 16:00 [P7-205] added: Polish: transition dip and loading stalls
 - 2026-11-11 16:00 [P7-188] start (attempt 1): Art requests: shrine dressing and day rooftop facades
 - 2026-11-11 16:01 [P7-188] done: Batch B35 (9 requests, priority 2): 5 day/shrine textures and 4 decals with final prompts and placeholders; 10 listed items already existed and were reused. assets.json parses, typecheck ok; materials.json rows for the 9 ids noted on P7-176 and P7-177.
+- 2026-11-11 16:01 [P7-176] start (attempt 1): Inari shrine: make it feel like a real shrine at night

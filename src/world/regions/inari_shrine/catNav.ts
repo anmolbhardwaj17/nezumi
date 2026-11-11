@@ -32,6 +32,7 @@ import {
   TUNNEL,
   VERANDA,
 } from './layout';
+import { SIDE_LANTERN, SIDE_LANTERNS, TEMIZUYA, VERANDA_DRESS } from './dressing';
 
 /**
  * Where Shiro's feet may be at the shrine (P4-008 cat nav, for M23): the street, the stone steps, the precinct's floor cut
@@ -40,6 +41,8 @@ import {
  * cap, the tunnel's crossbeam tops, the offering table, the basin, the hall's podium, steps and veranda, the priest house's
  * veranda). The two 9 cm gaps between torii posts are squeeze barriers (a cat never follows the rat through them); the
  * poles are barriers; the runtime adds the balance lines (the ema rail, the lantern string, the shimenawa, the cable).
+ * P7-176: the veranda's dressing (candle rack, incense burner, offering stand, sake barrels) is cut out of the veranda and
+ * the temizuya out of the precinct's floor.
  */
 
 /** The cat's body clearance off walls and things standing on a floor (the shiro_lab number). */
@@ -74,6 +77,9 @@ export function shrineCatNav(): CatNavSpec {
     rect(HALL_STEPS.x0, HALL_STEPS.z0, KIDAN.x0, HALL_STEPS.z1),
     rect(KIDAN.x0, KIDAN.z0, KIDAN.x1, KIDAN.z1),
     rect(ENGAWA.x0, ENGAWA.z0, ENGAWA.x1, ENGAWA.z1),
+    // P7-176: the side grounds' small stone lanterns and the temizuya (its trough and posts).
+    ...SIDE_LANTERNS.map((l) => rect(l.x - SIDE_LANTERN.half, l.z - SIDE_LANTERN.half, l.x + SIDE_LANTERN.half, l.z + SIDE_LANTERN.half)),
+    rect(TEMIZUYA.x - TEMIZUYA.post.hx - TEMIZUYA.post.r, TEMIZUYA.z - TEMIZUYA.post.hz - TEMIZUYA.post.r, TEMIZUYA.x + TEMIZUYA.post.hx + TEMIZUYA.post.r, TEMIZUYA.z + TEMIZUYA.post.hz + TEMIZUYA.post.r),
   ];
   surfaces.push(...floorRects('precinct', rect(STEPS_TOP_X, FENCE.zS + 0.12, FENCE.xE, Math.min(FENCE.zN, PRIEST_HOUSE.z0) - 0.05), holes, CLEAR, 0));
   // The strip of the north fence beside the priest house (west of it).
@@ -90,7 +96,7 @@ export function shrineCatNav(): CatNavSpec {
   surfaces.push(...floorRects('kidan', rect(KIDAN.x0, KIDAN.z0, KIDAN.x1, KIDAN.z1), [rect(VERANDA.x0, VERANDA.z0, VERANDA.x1, VERANDA.z1), rect(HALL_STEPS.x0, HALL_STEPS.z0, VERANDA.x0, HALL_STEPS.z1)], IN + 0.03, KIDAN.top));
   for (let k = 0; k < 2; k++) surfaces.push(top(`hall_step_${k}`, HALL_STEPS.x0 + k * 0.25, HALL_STEPS.z0, k === 0 ? HALL_STEPS.x0 + 0.25 : KIDAN.x0, HALL_STEPS.z1, (k + 1) * 0.2));
   for (let k = 0; k < 3; k++) surfaces.push(top(`hall_wood_step_${k}`, KIDAN.x0 + k * 0.2, HALL_STEPS.z0 + 0.05, k < 2 ? KIDAN.x0 + (k + 1) * 0.2 : VERANDA.x0, HALL_STEPS.z1 - 0.05, KIDAN.top + (k + 1) * 0.183));
-  surfaces.push(...floorRects('veranda', rect(VERANDA.x0 + 0.07, VERANDA.z0 + 0.07, VERANDA.x1 - 0.07, VERANDA.z1 - 0.07), [rect(HALL.x0 - 0.12, HALL.z0 - 0.12, HALL.x1 + 0.12, HALL.z1 + 0.12), rect(VERANDA.x0 + 0.15, 4.55, VERANDA.x0 + 0.55, 5.45)], IN, VERANDA.top));
+  surfaces.push(...floorRects('veranda', rect(VERANDA.x0 + 0.07, VERANDA.z0 + 0.07, VERANDA.x1 - 0.07, VERANDA.z1 - 0.07), [rect(HALL.x0 - 0.12, HALL.z0 - 0.12, HALL.x1 + 0.12, HALL.z1 + 0.12), rect(VERANDA.x0 + 0.15, 4.55, VERANDA.x0 + 0.55, 5.45), ...Object.values(VERANDA_DRESS).map((v) => rect(v.x0, v.z0, v.x1, v.z1))], IN, VERANDA.top));
   surfaces.push(top('engawa', ENGAWA.x0, ENGAWA.z0, ENGAWA.x1, ENGAWA.z1, ENGAWA.top));
   // ---- Barriers: the two gaps between torii posts (squeeze), the rain chain and the lantern pole.
   const barriers: CatBarrier[] = [
