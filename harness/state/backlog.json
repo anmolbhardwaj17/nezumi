@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-11T19:15:15.797Z",
+  "updated": "2026-11-11T19:41:27.932Z",
   "phases": [
     {
       "id": "P0",
@@ -19861,7 +19861,9 @@
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "Dip black part fixed by P7-208 (held frame); remaining: tx_m05_end 1.7 s stall under the loading screen, and scripts that stage the removed chapter start card."
+      ],
       "created": "2026-11-11T10:30:04.394Z"
     },
     {
@@ -19904,11 +19906,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-11T18:16:00.191Z",
-      "started": "2026-11-11T19:15:15.797Z"
+      "started": "2026-11-11T19:15:15.797Z",
+      "done": "2026-11-11T19:41:27.873Z",
+      "summary": "Root cause: den reload blocks the main thread 0.3 to 0.5 s, so any black dip shows that long. The same-region dip now holds the last drawn frame and dissolves it (black only as fallback). Self-check: loading_m01_m02 longest black 0 ms (was 584, limit 200), transitions, ui_hud_mission, loading_screen OK, unit tests, quick fresh OK. Covers the dip part of P7-205.",
+      "commit": "c3ca4b02"
     },
     {
       "id": "P7-209",
