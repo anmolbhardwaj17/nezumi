@@ -214,7 +214,8 @@ try {
   note(`timeline ${rec.timeline.map((f) => `${f.ms}${f.black ? 'B' : ''}`).join(' ')}`);
   if (rec.longestBlackMs > LIMIT_MS) return { ok: false, reason: `plain black for ${rec.longestBlackMs} ms (limit ${LIMIT_MS})`, log };
   if (byFrames.longestMs > LIMIT_MS) return { ok: false, reason: `plain black for ${byFrames.longestMs} ms by drawn frames (limit ${LIMIT_MS})`, log };
-  if (!sawLoading) return { ok: false, reason: 'no loading screen during the M01 to M02 change', log };
+  // P7-175 and P7-208: M01 to M02 stays in the den, so the change is a dip over a held last frame (no screen, no plain black).
+  if (!sawLoading && !(load && load.dip)) return { ok: false, reason: 'neither a loading screen nor a dip covered the M01 to M02 change', log };
   if (load && load.addedMs > 600) return { ok: false, reason: `the loading screen added ${load.addedMs} ms (limit 600)`, log };
 
   // M02 then climbs the pipe into the ramen kitchen: the walk between regions (the same travel the link trigger runs).

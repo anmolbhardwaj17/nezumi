@@ -292,6 +292,32 @@ describe('P7-175: a story change to the region already loaded', () => {
     expect(d.last).toMatchObject({ dip: true, shown: false, upfront: false, holdMs: 0 });
   });
 
+  it('P7-208: holds the last frame instead of the black when it can, and lets it dissolve after the reload', async () => {
+    const view = fakeView();
+    const fades: number[] = [];
+    const calls: string[] = [];
+    const est = new LoadEstimator();
+    est.record('den', 1600);
+    est.record('den', 320);
+    const d = new LoadingDirector({
+      view,
+      fade: { to: async (o) => void fades.push(o) },
+      freeze: { active: false, hold: async () => (calls.push('hold'), true), release: async (ms) => void calls.push(`release ${ms}`) },
+      tips: new TipPicker(),
+      estimator: est,
+      reducedMotion: () => false,
+      travelInfo: (region) => ({ title: region, chapter: null }),
+      residentRegion: () => 'den',
+    });
+    await d.cover({ region: 'den', title: 'M', chapter: null }, { story: true });
+    expect(d.dipping).toBe(true);
+    await d.run({ kind: 'mission', region: 'den', title: 'M', chapter: null }, async () => void calls.push('load'));
+    expect(calls).toEqual(['hold', 'load', 'release 240']);
+    expect(fades).toEqual([]);
+    expect(d.dipping).toBe(false);
+    expect(d.last).toMatchObject({ dip: true, shown: false });
+  });
+
   it('shows the loading screen for another region, and always when forced (a chapter start)', async () => {
     const other = dipDirector('shotengai');
     await other.d.cover({ region: 'den', title: 'M', chapter: null }, { story: true });

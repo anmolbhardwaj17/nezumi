@@ -109,6 +109,8 @@ export class LoadingDirector {
   private pendingDip = false;
   /** P7-175: a load runs under the dip now (until its black starts to lift). */
   private dipRun = false;
+  /** P7-208: the dip holds the last drawn frame (no black); the run lets it dissolve over the new picture. */
+  private dipHeld = false;
   private busy = false;
   /** Debug (verify shots): keeps a finished load's screen up until released; never counted as added time. */
   private debugHold: { release: () => void; wait: Promise<void> } | null = null;
@@ -238,7 +240,11 @@ export class LoadingDirector {
       // P7-175: the region is already loaded: a black dip covers its reload (no loading screen, no reading hold).
       if (this.pendingDip) return;
       this.pendingDip = true;
-      await this.deps.fade.to(1, o.instant || this.deps.reducedMotion() ? 0 : DIP_IN_MS);
+      // P7-208: the reload blocks the main thread for 0.3 to 0.5 s, so a black dip showed that long as plain black. The last
+      // drawn frame is held instead (like a walk between regions); the black dip only when no frame can be held (or the
+      // black must be there at once, under a card that is about to leave).
+      this.dipHeld = !o.instant && (await this.deps.freeze?.hold()) === true;
+      if (!this.dipHeld) await this.deps.fade.to(1, o.instant || this.deps.reducedMotion() ? 0 : DIP_IN_MS);
       return;
     }
     if (o.story) this.pendingStory = true;
@@ -263,6 +269,9 @@ export class LoadingDirector {
     const dip = this.pendingDip && !view.visible;
     this.pendingDip = false;
     this.dipRun = dip;
+    const dipHeld = dip && this.dipHeld;
+    if (this.dipHeld && !dip) void this.deps.freeze?.release(0); // the screen came up first: no held frame to leave behind
+    this.dipHeld = false;
     const quiet = req.quiet === true && !this.debugLoudReloads;
     // P5-040: a quiet reload is predicted from a measured warm load only (`showsUpfrontQuiet`).
     const predictedSlow = quiet ? this.estimator.showsUpfrontQuiet(req.region) : this.estimator.showsUpfrontFor(estimateMs);
@@ -353,7 +362,8 @@ export class LoadingDirector {
     } catch (e) {
       if (deferred && !shown) void view.hide(0);
       if (held) void this.deps.freeze?.release(0);
-      if (plainFade || dip) void this.deps.fade.to(0, 0);
+      if (plainFade || (dip && !dipHeld)) void this.deps.fade.to(0, 0);
+      if (dipHeld) void this.deps.freeze?.release(0);
       this.dipRun = false;
       // P4-070: never a dead screen: the game hears what failed and where (the stuck panel, or a reload of a stale page).
       this.busy = false;
@@ -387,7 +397,8 @@ export class LoadingDirector {
       void view.hide(reduced ? 0 : FADE_OUT_MS);
     }
     if (plainFade) void this.deps.fade.to(0, reduced ? 0 : 240);
-    if (dip) void this.deps.fade.to(0, reduced ? 0 : DIP_OUT_MS);
+    if (dip && !dipHeld) void this.deps.fade.to(0, reduced ? 0 : DIP_OUT_MS);
+    if (dipHeld) void this.deps.freeze?.release(reduced ? 0 : DIP_OUT_MS);
     this.dipRun = false;
     if (held) void this.deps.freeze?.release(reduced ? 0 : 240);
     const rec: LoadRecord = {
@@ -423,7 +434,10 @@ export class LoadingDirector {
     this.pendingStory = false;
     if (this.pendingDip) {
       this.pendingDip = false;
-      void this.deps.fade.to(0, this.deps.reducedMotion() ? 0 : DIP_OUT_MS);
+      const ms = this.deps.reducedMotion() ? 0 : DIP_OUT_MS;
+      if (this.dipHeld) void this.deps.freeze?.release(ms);
+      else void this.deps.fade.to(0, ms);
+      this.dipHeld = false;
     }
     if (!this.busy) this.unwatch();
     if (!this.busy) await this.deps.view.hide(this.deps.reducedMotion() ? 0 : FADE_OUT_MS);
