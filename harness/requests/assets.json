@@ -15135,6 +15135,258 @@
         "fit": "pending",
         "fitNote": "Reference only. Differences listed on P7-166."
       }
+    },
+    {
+      "id": "tex_bark_cedar",
+      "kind": "texture",
+      "intent": "Cedar bark for shrine grove trees",
+      "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, cedar bark, long vertical fibrous ridges in reddish brown and weathered grey-brown, shallow furrows, a few dry lichen flecks in dull green, matte, seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective, even detail spread across the whole surface, no single standout feature (no one big stain, crack, rope or patch), uniform brightness edge to edge, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": true,
+        "normalMap": true,
+        "alpha": false,
+        "out": "textures/tex_bark_cedar.webp"
+      },
+      "placeholder": {
+        "color": "#4a3326",
+        "pattern": "stripes",
+        "scale": 0.6
+      },
+      "used_by": [
+        "M23",
+        "M25",
+        "inari_shrine"
+      ],
+      "priority": 2,
+      "batch": "B35 shrine and rooftops by day",
+      "created": "2026-11-11T10:30:43.935Z"
+    },
+    {
+      "id": "tex_wall_tile_day",
+      "kind": "texture",
+      "intent": "Small glazed ceramic tile facade for day rooftops",
+      "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, small square glazed ceramic wall tiles in a regular grid, warm cream and faded ochre with a few sky-blue tiles, thin grey grout lines, chipped corners and light soot, daylight colors, seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective, even detail spread across the whole surface, no single standout feature (no one big stain, crack, rope or patch), uniform brightness edge to edge, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": true,
+        "normalMap": true,
+        "alpha": false,
+        "out": "textures/tex_wall_tile_day.webp"
+      },
+      "placeholder": {
+        "color": "#b8a48c",
+        "pattern": "grid",
+        "scale": 0.5
+      },
+      "used_by": [
+        "M22",
+        "M30",
+        "M50"
+      ],
+      "priority": 2,
+      "batch": "B35 shrine and rooftops by day",
+      "created": "2026-11-11T10:30:43.977Z"
+    },
+    {
+      "id": "tex_wall_render_painted_day",
+      "kind": "texture",
+      "intent": "Painted plaster render for day building walls",
+      "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, painted plaster render wall in faded pastel peach and pale sage, fine hairline cracks, slight roller marks, light peeling at random spots, daylight colors, matte, seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective, even detail spread across the whole surface, no single standout feature (no one big stain, crack, rope or patch), uniform brightness edge to edge, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": true,
+        "normalMap": true,
+        "alpha": false,
+        "out": "textures/tex_wall_render_painted_day.webp"
+      },
+      "placeholder": {
+        "color": "#c9b79c",
+        "pattern": "noise",
+        "scale": 1
+      },
+      "used_by": [
+        "M22",
+        "M30",
+        "M50"
+      ],
+      "priority": 2,
+      "batch": "B35 shrine and rooftops by day",
+      "created": "2026-11-11T10:30:44.016Z"
+    },
+    {
+      "id": "tex_concrete_stained_day",
+      "kind": "texture",
+      "intent": "Weather stained concrete for day buildings",
+      "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, weathered concrete wall in mid warm grey, faint vertical rain streaks in brown and green-grey, small pits, formwork seams barely visible, daylight colors, matte, seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective, even detail spread across the whole surface, no single standout feature (no one big stain, crack, rope or patch), uniform brightness edge to edge, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": true,
+        "normalMap": true,
+        "alpha": false,
+        "out": "textures/tex_concrete_stained_day.webp"
+      },
+      "placeholder": {
+        "color": "#8d8b86",
+        "pattern": "noise",
+        "scale": 1
+      },
+      "used_by": [
+        "M22",
+        "M30",
+        "M50"
+      ],
+      "priority": 2,
+      "batch": "B35 shrine and rooftops by day",
+      "created": "2026-11-11T10:30:44.053Z"
+    },
+    {
+      "id": "tex_trim_window_frame",
+      "kind": "texture",
+      "intent": "Painted metal window frame and sill strip",
+      "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, aluminium and painted steel window frame trim, seen straight on as a flat band, pale grey-green paint with worn edges, small rust specks near screw heads, matte, no glass, no reflections, seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective, even detail spread across the whole surface, no single standout feature (no one big stain, crack, rope or patch), uniform brightness edge to edge, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": true,
+        "normalMap": true,
+        "alpha": false,
+        "out": "textures/tex_trim_window_frame.webp"
+      },
+      "placeholder": {
+        "color": "#6f7a80",
+        "pattern": "stripes",
+        "scale": 0.4
+      },
+      "used_by": [
+        "M22",
+        "M30",
+        "M50"
+      ],
+      "priority": 2,
+      "batch": "B35 shrine and rooftops by day",
+      "created": "2026-11-11T10:30:44.089Z"
+    },
+    {
+      "id": "decal_fox_bib_red",
+      "kind": "decal",
+      "intent": "Red cloth bib tied on a kitsune fox statue",
+      "prompt": "Stylized hand-painted game decal, gritty Japanese urban noir, isolated element, a faded vermilion red cloth bib as worn by a stone fox statue at a shrine, front view, soft folds, frayed hem, a plain tie at the top, no pattern on the cloth, fills most of the frame, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 512,
+        "h": 512,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "decals/decal_fox_bib_red.webp"
+      },
+      "placeholder": {
+        "color": "#b3261e",
+        "pattern": "noise",
+        "scale": 1
+      },
+      "used_by": [
+        "M23",
+        "M25",
+        "inari_shrine"
+      ],
+      "priority": 2,
+      "batch": "B35 shrine and rooftops by day",
+      "created": "2026-11-11T10:30:44.126Z"
+    },
+    {
+      "id": "decal_offering_spread",
+      "kind": "decal",
+      "intent": "Top-down shrine offering table spread",
+      "prompt": "Stylized hand-painted game decal, gritty Japanese urban noir, isolated element, top-down view of a small wooden offering tray with a sake cup, a mound of white rice, two golden fried tofu pieces and a few coins, warm candle colors, tidy arrangement, centered with padding, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 512,
+        "h": 512,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "decals/decal_offering_spread.webp"
+      },
+      "placeholder": {
+        "color": "#7a5a3a",
+        "pattern": "noise",
+        "scale": 1
+      },
+      "used_by": [
+        "M23",
+        "M25",
+        "inari_shrine"
+      ],
+      "priority": 2,
+      "batch": "B35 shrine and rooftops by day",
+      "created": "2026-11-11T10:30:44.162Z"
+    },
+    {
+      "id": "decal_roof_tar_patch",
+      "kind": "decal",
+      "intent": "Black tar repair patch on a flat roof",
+      "prompt": "Stylized hand-painted game decal, gritty Japanese urban noir, isolated element, top-down view of an irregular black tar repair patch on a roof, rough edges with a thin glossy rim, small gravel specks stuck in it, matte center, soft ragged outline, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 512,
+        "h": 512,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "decals/decal_roof_tar_patch.webp"
+      },
+      "placeholder": {
+        "color": "#1c1c1e",
+        "pattern": "noise",
+        "scale": 1
+      },
+      "used_by": [
+        "M22",
+        "M30",
+        "M50"
+      ],
+      "priority": 2,
+      "batch": "B35 shrine and rooftops by day",
+      "created": "2026-11-11T10:30:44.198Z"
+    },
+    {
+      "id": "decal_roof_coping_edge",
+      "kind": "decal",
+      "intent": "Concrete coping strip along a roof edge",
+      "prompt": "Stylized hand-painted game decal, gritty Japanese urban noir, isolated element, top-down view of a straight concrete roof coping strip, pale grey with rounded edges, hairline joints every so often, light moss and bird dirt at the ends, long horizontal strip filling the width with transparent margins above and below, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 512,
+        "h": 512,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "decals/decal_roof_coping_edge.webp"
+      },
+      "placeholder": {
+        "color": "#a9a69e",
+        "pattern": "stripes",
+        "scale": 0.5
+      },
+      "used_by": [
+        "M22",
+        "M30",
+        "M50"
+      ],
+      "priority": 2,
+      "batch": "B35 shrine and rooftops by day",
+      "created": "2026-11-11T10:30:44.234Z"
     }
   ]
 }

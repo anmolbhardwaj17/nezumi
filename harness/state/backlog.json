@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-11T10:30:04.394Z",
+  "updated": "2026-11-11T10:31:01.184Z",
   "phases": [
     {
       "id": "P0",
@@ -18914,7 +18914,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "Planner P7: P7-188 registers the art requests first; use placeholders, never wait for files."
+        "Planner P7: P7-188 registers the art requests first; use placeholders, never wait for files.",
+        "P7-188 added art batch B35. Add materials.json rows for the new ids this task uses: textures tex_bark_cedar (tile 0.6), tex_wall_tile_day (0.5), tex_wall_render_painted_day, tex_concrete_stained_day, tex_trim_window_frame (1.0) as {tile,roughness 0.8,metalness 0,wet null,normalScale 0.2}; decals decal_fox_bib_red (wall 0.3), decal_offering_spread (ground 0.3), decal_roof_tar_patch (0.8), decal_roof_coping_edge (1.2). Existing ready ids: tex_moss_stone_path, tex_wood_hinoki_shrine, tex_fox_bib_cloth, decal_ema_plaques, decal_shide_paper_zigzag, tex_laundry_cloth, tex_roof_tar_gravel, tex_roof_tile_kawara, tex_asphalt_washed_day, decal_wall_water_stain."
       ],
       "created": "2026-11-10T06:25:54.460Z",
       "order": 60
@@ -18937,7 +18938,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "Planner P7: P7-188 registers the art requests first; use placeholders, never wait for files. One verifier run can cover P7-177 and P7-178 (both M22)."
+        "Planner P7: P7-188 registers the art requests first; use placeholders, never wait for files. One verifier run can cover P7-177 and P7-178 (both M22).",
+        "P7-188 added art batch B35. Add materials.json rows for the new ids this task uses: textures tex_bark_cedar (tile 0.6), tex_wall_tile_day (0.5), tex_wall_render_painted_day, tex_concrete_stained_day, tex_trim_window_frame (1.0) as {tile,roughness 0.8,metalness 0,wet null,normalScale 0.2}; decals decal_fox_bib_red (wall 0.3), decal_offering_spread (ground 0.3), decal_roof_tar_patch (0.8), decal_roof_coping_edge (1.2). Existing ready ids: tex_moss_stone_path, tex_wood_hinoki_shrine, tex_fox_bib_cloth, decal_ema_plaques, decal_shide_paper_zigzag, tex_laundry_cloth, tex_roof_tar_gravel, tex_roof_tile_kawara, tex_asphalt_washed_day, decal_wall_water_stain."
       ],
       "created": "2026-11-10T06:28:50.460Z",
       "order": 70
@@ -19334,11 +19336,12 @@
       "agent": "art-director",
       "priority": 2,
       "kind": "art",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
       "created": "2026-11-10T20:46:17.901Z",
-      "order": 50
+      "order": 50,
+      "started": "2026-11-11T10:30:11.710Z"
     },
     {
       "id": "P7-189",

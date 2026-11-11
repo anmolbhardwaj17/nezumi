@@ -2434,3 +2434,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-11 09:31 [P7-175] start (attempt 1): Fewer screens between missions: one card and one load per transition
 - 2026-11-11 16:00 [P7-175] done: One card and one load per transition: chapter title merged into the mission loading screen, same-region moves use a short dip with no loading screen, chapter complete card once after results with no start card. Verifier PASS: transitions lists every case within limits, 720p/1080p loading shots read, ending_credits and mission_chain OK, quick OK, tests 5246, M11 and M02 replays OK.
 - 2026-11-11 16:00 [P7-205] added: Polish: transition dip and loading stalls
+- 2026-11-11 16:00 [P7-188] start (attempt 1): Art requests: shrine dressing and day rooftop facades
