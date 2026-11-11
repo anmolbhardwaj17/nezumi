@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-11T04:05:26.808Z",
+  "updated": "2026-11-11T10:30:04.394Z",
   "phases": [
     {
       "id": "P0",
@@ -18884,14 +18884,17 @@
       "agent": "builder",
       "priority": 2,
       "kind": "mentor",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "Paused by Anmol mid-build; resume from working tree"
       ],
       "created": "2026-11-10T06:16:58.082Z",
       "order": 40,
-      "started": "2026-11-11T04:01:41.001Z"
+      "started": "2026-11-11T04:01:41.001Z",
+      "done": "2026-11-11T10:30:04.331Z",
+      "summary": "One card and one load per transition: chapter title merged into the mission loading screen, same-region moves use a short dip with no loading screen, chapter complete card once after results with no start card. Verifier PASS: transitions lists every case within limits, 720p/1080p loading shots read, ending_credits and mission_chain OK, quick OK, tests 5246, M11 and M02 replays OK.",
+      "commit": "7b7416e5"
     },
     {
       "id": "P7-176",
@@ -19817,6 +19820,21 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-11T03:37:35.367Z"
+    },
+    {
+      "id": "P7-205",
+      "phase": "P7",
+      "title": "Polish: transition dip and loading stalls",
+      "desc": "From P7-175: same-region dip shows about 750 ms of black (M01>M02); try holding the last frame instead. tx_m05_end has a 1.7 s page stall under the loading screen (bar jumps). Several scripts (den_hub_ch3/4/5, chapter_card_shots) still stage the removed chapter start card via debug ui('chapterCard'); retarget or retire them.",
+      "accept": [],
+      "deps": [],
+      "agent": "builder",
+      "priority": 4,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-11T10:30:04.394Z"
     }
   ]
 }

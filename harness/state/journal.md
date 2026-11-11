@@ -2432,3 +2432,5 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-11 09:07 [P7-174] start (attempt 1): Gadget card: show the Thread-Line only where it can be used
 - 2026-11-11 09:31 [P7-174] done: Thread-Line card shows only while a Hook or Zip prompt could show, the line is in flight, on a line, or a tail hold (0.5 s hold at the range edge), in every mission. Self-check: typecheck, tests 5242, quick fresh OK, m18_hook_guide and hud_lent_gadget OK; shots read: M20 hall only Capsule, M18 by hook Thread-Line with G.
 - 2026-11-11 09:31 [P7-175] start (attempt 1): Fewer screens between missions: one card and one load per transition
+- 2026-11-11 16:00 [P7-175] done: One card and one load per transition: chapter title merged into the mission loading screen, same-region moves use a short dip with no loading screen, chapter complete card once after results with no start card. Verifier PASS: transitions lists every case within limits, 720p/1080p loading shots read, ending_credits and mission_chain OK, quick OK, tests 5246, M11 and M02 replays OK.
+- 2026-11-11 16:00 [P7-205] added: Polish: transition dip and loading stalls
