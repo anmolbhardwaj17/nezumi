@@ -26,6 +26,15 @@ const phaseNow = () => {
   const t = D.ui('transition');
   return t && typeof t.phase === 'string' ? t.phase : 'play';
 };
+/** P7-175: the loading screen's kicker and title while it is on screen (opacity over 0.5), else null. */
+const loadingText = () => {
+  const root = document.getElementById('loading-screen');
+  if (!root || root.hidden || Number(getComputedStyle(root).opacity) < 0.5) return null;
+  const k = root.querySelector('.ink-kicker');
+  const kick = k && !k.hidden ? [...k.children].map((c) => c.textContent).join(' ') : '';
+  const t = root.querySelector('.ink-title');
+  return `${kick ? `${kick} / ` : ''}${t ? t.textContent : ''}`;
+};
 /** Samples the phase every frame (wall ms since the epoch, as the screencast stamps its frames). */
 // Negative control (P4-091): page query `txfreeze=<ms>` (NEZUMI_QUERY) busy loops the main thread that long when the end beat
 // first shows, a forced freeze the judge must fail ("the game picture froze").
@@ -38,6 +47,7 @@ const STALL_MS = 100;
 const sampler = () => {
   const phases = [];
   const stalls = [];
+  const screens = [];
   let on = true;
   let lastF = -1;
   let lastW = Date.now();
@@ -54,6 +64,11 @@ const sampler = () => {
     }
     const p = phaseNow();
     if (!phases.length || phases[phases.length - 1].phase !== p) phases.push({ w: now, phase: p });
+    // P7-175: each loading screen that came up, with what it said (read from the DOM: cheap enough every frame).
+    const shot = loadingText();
+    const lastS = screens[screens.length - 1];
+    if (shot && (!lastS || lastS.gone)) screens.push({ w: performance.now(), text: shot });
+    else if (!shot && lastS && !lastS.gone) lastS.gone = true;
     if (FREEZE_MS > 0 && p === 'beat' && !froze) {
       froze = true;
       const w0 = performance.now();
@@ -67,8 +82,9 @@ const sampler = () => {
     on = false;
     const now = Date.now();
     if (now - lastW > STALL_MS) stalls.push({ w0: lastW, w1: now });
-    return { phases, stalls, w0: started };
+    return { phases, stalls, w0: started, screens, p0: startedPerf };
   };
+  const startedPerf = performance.now();
   return { stop };
 };
 let rec = null;
@@ -77,7 +93,7 @@ const startRec = async () => {
   rec = sampler();
 };
 const stopRec = async (name) => {
-  const { phases, stalls, w0 } = rec ? rec.stop() : { phases: [], stalls: [], w0: Date.now() };
+  const { phases, stalls, w0, screens, p0 } = rec ? rec.stop() : { phases: [], stalls: [], w0: Date.now(), screens: [], p0: performance.now() };
   rec = null;
   // P4-097: every load in the recording is loading from its start to its screen starting to leave (or its end when no
   // screen came up), whatever the once-a-frame samples saw: a swap in one long task never let the sampler see it.
@@ -93,6 +109,8 @@ const stopRec = async (name) => {
   const inPlay = ps.filter((x) => x.playMs > 0);
   note(`${name}: play stalls over ${STALL_MS} ms ${inPlay.filter((x) => x.playMs > STALL_MS).length} (longest in play ${inPlay.length ? inPlay[0].playMs : 0} ms); stalls ${ps.map((x) => `${x.ms}ms@${x.atMs}${x.playMs ? ` (${x.playMs} in play)` : ''} ${x.phase}`).join(', ') || 'none'}`);
   q.playStallMs = inPlay.length ? inPlay[0].playMs : 0;
+  q.screens = screens;
+  q.p0 = p0;
   return q;
 };
 
@@ -197,6 +215,8 @@ async function missionEnd(c) {
   const next = r.items.find((it) => it.id === 'next');
   const via = c.via === 'next' && next && !next.disabled ? 'next' : 'den';
   const cardsBefore = ((ui().chapterCard && ui().chapterCard.history) || []).length;
+  const loadsBefore = (ui().loadingLog || []).length;
+  const pressedAt = performance.now();
   await press(via);
   if (c.skipCard) await skipCard(c, cardsBefore);
   // P5-034: Enter skips every chapter card in turn. P6-040 `creditsAfter`: the credits roll after that card, skipped by Enter
@@ -207,10 +227,18 @@ async function missionEnd(c) {
   }
   if (via === 'next') await reach('the next mission playable', () => ms().status === 'running' && ms().id !== c.mission && ui().screen === 'play' && !ui().loading.visible, 90000);
   else await reach('the den hub playable', () => D.ui('den').active && ui().screen === 'play' && !ui().loading.visible, 90000);
+  const playAt = performance.now();
   await wallWait(1500);
   const q = await stopRec(c.name);
   const loads = (ui().loadingLog || []).slice(-3).map((l) => `${l.kind} ${l.region} shown ${l.shown} load ${l.loadMs} added ${l.addedMs}`);
   note(`${c.name}: phases before the card ${tr.join(' > ')}; via ${via} to ${via === 'next' ? ms().id : 'den'}; loads ${loads.join('; ')}`);
+  // P7-175: the screens from the results press to play, in order: at most one card and one loading screen per transition
+  // (the ending's credits and closing card are its own flow).
+  const list = screenList(q, cardsBefore, loadsBefore, pressedAt, playAt);
+  note(`${c.name} screens: ${list.text.join(' > ')}`);
+  q.screenList = list.text;
+  const rule = screensProblem(c, list);
+  if (rule) q.problems.push(rule);
   if (c.order) {
     const shown = ((ui().chapterCard && ui().chapterCard.history) || []).slice(cardsBefore);
     const err = orderProblem(q.phases.map((p) => p.phase), c.order) || cardsProblem(shown, c.cards) || (c.onePath ? onePathProblem(q.phases.map((p) => p.phase)) : null);
@@ -218,6 +246,37 @@ async function missionEnd(c) {
     if (err) q.problems.push(err);
   }
   return q;
+}
+
+/**
+ * P7-175: what the player saw after the results press, in order: the results, each chapter card (its kind), each load as
+ * `loading "<kicker> / <title>"` when its screen came up or `dip (no loading screen)` when the region was already loaded,
+ * then play (the ending's credits roll is not listed: the ending is its own flow).
+ */
+function screenList(q, cardsBefore, loadsBefore, pressedAt, playAt) {
+  const items = [];
+  const hist = ((ui().chapterCard && ui().chapterCard.history) || []).slice(cardsBefore);
+  for (const h of hist) items.push({ t: h.leftAt - h.ms, kind: 'card', text: h.chapter ? `card "Chapter ${h.chapter}${h.kind === 'complete' ? ' complete' : ''}"` : `card "${h.card || h.kind}"` });
+  // Only up to the moment the next place was playable: a catch in the first seconds of play reloads quietly after that.
+  const loads = (ui().loadingLog || []).slice(loadsBefore).filter((l) => l.startedAt >= pressedAt - 50 && l.startedAt <= playAt);
+  const seen = (q.screens || []).filter((x) => x.w >= pressedAt - 50 && x.w <= playAt);
+  for (const l of loads) {
+    if (!l.shown) items.push({ t: l.startedAt, kind: 'dip', text: `${l.dip ? 'dip' : 'cut'} to ${l.region} (no loading screen)` });
+  }
+  for (const x of seen) items.push({ t: x.w, kind: 'load', text: `loading "${x.text}"` });
+  items.sort((a, b) => a.t - b.t);
+  return { items, text: ['results', ...items.map((i) => i.text), 'play'], cards: items.filter((i) => i.kind === 'card').length, loads: items.filter((i) => i.kind === 'load').length, dips: items.filter((i) => i.kind === 'dip').length };
+}
+function screensProblem(c, list) {
+  if (c.ending) return null;
+  if (list.cards > 1) return `${list.cards} cards in one transition (at most one): ${list.text.join(' > ')}`;
+  if (list.loads > 1) return `${list.loads} loading screens in one transition (at most one): ${list.text.join(' > ')}`;
+  if (c.chapterStart) {
+    const ld = list.items.find((i) => i.kind === 'load');
+    if (!ld || !ld.text.includes(`Chapter ${c.chapterStart} `)) return `the next chapter's start is not named in its loading screen: ${list.text.join(' > ')}`;
+  }
+  if (c.screens && JSON.stringify(list.text) !== JSON.stringify(c.screens)) return `screens ${list.text.join(' > ')}, wanted ${c.screens.join(' > ')}`;
+  return null;
 }
 
 /** P6-040: the ending's credits roll, Enter pressed once it may be skipped; it must start leaving within 200 ms. */
@@ -356,19 +415,23 @@ async function travel(c) {
 }
 
 const CASES = {
-  m01: { name: 'tx_m01_end', mission: 'M01', via: 'next', cardsSeen: ['ch1_start'] },
-  m05: { name: 'tx_m05_end', mission: 'M05', via: 'den', cardsSeen: ['ch1_start'] },
-  m07: { name: 'tx_m07_end', mission: 'M07', via: 'next', last: 'm07_home', cut: 1, cardsSeen: ['ch1_start'] },
+  // P7-175: M02 starts in the den, where M01 ends: no loading screen, a black dip over the reload.
+  m01: { name: 'tx_m01_end', mission: 'M01', via: 'next', cardsSeen: ['ch1_start'], screens: ['results', 'dip to den (no loading screen)', 'play'] },
+  m05: { name: 'tx_m05_end', mission: 'M05', via: 'den', cardsSeen: ['ch1_start'], screens: ['results', 'loading "Chapter 1 Gutter Born 溝生まれ / Nezumi-gumi Den"', 'play'] },
+  // P7-175: a mid chapter mission in another region: one loading screen.
+  m07: { name: 'tx_m07_end', mission: 'M07', via: 'next', last: 'm07_home', cut: 1, cardsSeen: ['ch1_start'], screens: ['results', 'loading "Chapter 1 Gutter Born 溝生まれ / The Watcher"', 'play'] },
   // P4-093: the finale (its last shot), the end beat, the results, then Chapter 1 complete and the Chapter 2 card (Enter skips
   // it), then the loading screen into M11.
-  chapter: { name: 'tx_chapter_m10', mission: 'M10', via: 'next', last: 'm10_cook', cut: 1, cardsSeen: ['ch1_start'], order: ['beat', 'results', 'card', 'loading'], cards: [{ chapter: 1, kind: 'complete' }, { chapter: 2, kind: 'start' }], skipCard: 2 },
+  // P7-175: the chapter end and the next chapter's start: Chapter 1 complete (Enter skips it), then M11's loading screen with
+  // Chapter 2 named over the mission (no Chapter 2 card).
+  chapter: { name: 'tx_chapter_m10', mission: 'M10', via: 'next', last: 'm10_cook', cut: 1, cardsSeen: ['ch1_start'], order: ['beat', 'results', 'card', 'loading'], cards: [{ chapter: 1, kind: 'complete' }], skipCard: 1, chapterStart: 2 },
   // P4-094: the Chapter 2 finale the same way: CH2_end's last shot, the end beat, the results, then Chapter 2 complete and the
   // Chapter 3 card (Enter skips it), then the loading screen into M22.
-  chapter2: { name: 'tx_chapter_m20', mission: 'M20', via: 'next', checkpoint: 3, last: 'm20_drain', finish: () => D.respawn('drain_entrance'), cut: 1, cardsSeen: ['ch1_start', 'ch1_complete', 'ch2_start'], order: ['beat', 'results', 'card', 'loading'], cards: [{ chapter: 2, kind: 'complete' }, { chapter: 3, kind: 'start' }], skipCard: 2 },
+  chapter2: { name: 'tx_chapter_m20', mission: 'M20', via: 'next', checkpoint: 3, last: 'm20_drain', finish: () => D.respawn('drain_entrance'), cut: 1, cardsSeen: ['ch1_start', 'ch1_complete', 'ch2_start'], order: ['beat', 'results', 'card', 'loading'], cards: [{ chapter: 2, kind: 'complete' }], skipCard: 1, chapterStart: 3 },
   // P4-035: the Chapter 3 finale: from cp_sign, Haru put on the sign (the lure), the white cat waited for in the bay and the
   // stay gnawed (input); CH3_end's last shot, the end beat, the results, then (P5-010: M31 is built) Next: Chapter 3 complete
   // and the Chapter 4 card (Enter skips it), then the loading screen into M31.
-  chapter3: { name: 'tx_chapter_m30', mission: 'M30', via: 'next', checkpoint: 3, last: 'm30_sign', finish: () => m30Trap(), cut: 1, cardsSeen: ['ch1_start', 'ch1_complete', 'ch2_start', 'ch2_complete', 'ch3_start'], order: ['beat', 'results', 'card', 'loading'], cards: [{ chapter: 3, kind: 'complete' }, { chapter: 4, kind: 'start' }], skipCard: 2 },
+  chapter3: { name: 'tx_chapter_m30', mission: 'M30', via: 'next', checkpoint: 3, last: 'm30_sign', finish: () => m30Trap(), cut: 1, cardsSeen: ['ch1_start', 'ch1_complete', 'ch2_start', 'ch2_complete', 'ch3_start'], order: ['beat', 'results', 'card', 'loading'], cards: [{ chapter: 3, kind: 'complete' }], skipCard: 1, chapterStart: 4 },
   // P5-034: the Chapter 4 finale: from cp_phase3, the fight's brain stopped and phase 3 forced done (the win is the bot run's
   // job); CH4_end's last shot skipped by holding Enter, the end beat skipped by Enter, the results, then Back to den: Chapter 4
   // complete skipped by Enter (P6-012: M41 is built, so the Chapter 5 card waits for M41's first start, as m40_finale_skip),
@@ -378,7 +441,7 @@ const CASES = {
   // done; CH5_end's last shot skipped by holding Enter, the end beat skipped, the results, then (no Next after the last job)
   // Back to den: Chapter 5 complete skipped, the credits skipped once they may be, the closing card skipped, then the den's
   // loading screen; nothing of the old place between the results and that loading screen.
-  chapter5: { name: 'tx_ending_m50', mission: 'M50', via: 'den', checkpoint: 3, last: 'm50_mat', noForce: ['m50_home'], cut: 1, skipCut: true, skipBeat: true, onePath: true, cardsSeen: ['ch1_start', 'ch1_complete', 'ch2_start', 'ch2_complete', 'ch3_start', 'ch3_complete', 'ch4_start', 'ch4_complete', 'ch5_start'], order: ['beat', 'results', 'card', 'credits', 'card', 'loading'], cards: [{ chapter: 5, kind: 'complete' }, { chapter: 0, kind: 'text' }], skipCards: [1, 2], creditsAfter: 1 },
+  chapter5: { name: 'tx_ending_m50', mission: 'M50', via: 'den', checkpoint: 3, last: 'm50_mat', noForce: ['m50_home'], cut: 1, skipCut: true, skipBeat: true, onePath: true, cardsSeen: ['ch1_start', 'ch1_complete', 'ch2_start', 'ch2_complete', 'ch3_start', 'ch3_complete', 'ch4_start', 'ch4_complete', 'ch5_start'], order: ['beat', 'results', 'card', 'credits', 'card', 'loading'], cards: [{ chapter: 5, kind: 'complete' }, { chapter: 0, kind: 'text' }], skipCards: [1, 2], creditsAfter: 1, ending: true },
   travel: { name: 'tx_travel', kind: 'travel' },
 };
 const urlCases = new URLSearchParams(location.search).get('tx');
@@ -389,7 +452,7 @@ try {
   for (const k of want) {
     const c = CASES[k];
     const q = c.kind === 'travel' ? await travel(c) : await missionEnd(c);
-    rows.push({ case: k, ticks: q.ticks, longestBlackMs: q.longestBlackMs, frozenMs: q.frozenMs, playStallMs: q.playStallMs, sheets: q.sheets, phases: q.phases });
+    rows.push({ case: k, screens: q.screenList, ticks: q.ticks, longestBlackMs: q.longestBlackMs, frozenMs: q.frozenMs, playStallMs: q.playStallMs, sheets: q.sheets, phases: q.phases });
     for (const p of q.problems) problems.push(`${c.name}: ${p}`);
   }
   if (problems.length) return { ok: false, reason: problems[0], log, summary: { rows, problems } };

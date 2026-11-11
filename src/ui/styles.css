@@ -923,6 +923,9 @@ html[data-sub-size='large'] { --sub-size: 27px; }
   letter-spacing: 0.32em; text-transform: uppercase; color: var(--sodium); text-shadow: 0 1px 6px rgba(0, 0, 0, 0.8);
 }
 .ink-kicker[hidden] { display: none; }
+/* P7-175: the chapter's name after its number on the loading screen (the merged chapter start). */
+.ink-kicker { flex-wrap: wrap; row-gap: 4px; }
+.ink-kicker-name { color: var(--bone); }
 .ink-kicker-ja {font-family: var(--font-jp); font-weight: 700; letter-spacing: 0.3em; text-transform: none; color: var(--bone); opacity: 0.85; }
 .ink-rule { height: 2px; width: min(220px, 40vw); background: linear-gradient(90deg, var(--neon-cyan), rgba(46, 230, 214, 0)); box-shadow: 0 0 10px rgba(46, 230, 214, 0.45); }
 .ink-title { font-weight: 700; line-height: 1; letter-spacing: 0.06em; color: var(--bone); text-shadow: 0 0 18px rgba(46, 230, 214, 0.25), 0 3px 0 var(--ink); overflow-wrap: anywhere; }

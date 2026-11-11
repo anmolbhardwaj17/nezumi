@@ -56,7 +56,8 @@ export interface LoadingView {
 }
 
 /**
- * The loading screen (P2-112): a dark ink screen over the chapter's key art, the mission title with the chapter above it,
+ * The loading screen (P2-112): a dark ink screen over the chapter's key art, the mission title with the chapter's number and
+ * name above it (P7-175: this is also the chapter's start, there is no separate start card),
  * one tip with device glyphs for its `{action}` tokens, and a thin progress bar fed by the region loader. Styles in
  * styles.css (`.loading-screen`, shared `.ink-*` rules with the chapter card).
  */
@@ -147,7 +148,8 @@ export function createLoadingView(parent: HTMLElement, deps: { imageUrl: (id: st
       const ch = next.chapter;
       kicker.replaceChildren();
       if (ch) {
-        kicker.append(el('span', 'ink-kicker-en', `Chapter ${ch.n}`));
+        // P7-175: the chapter's number and name over the mission title (the chapter start card is merged into this screen).
+        kicker.append(el('span', 'ink-kicker-en', `Chapter ${ch.n}`), el('span', 'ink-kicker-name', ch.en));
         if (ch.ja) {
           const ja = el('span', 'ink-kicker-ja', ch.ja);
           ja.lang = 'ja';
@@ -251,6 +253,7 @@ export function createLoadingView(parent: HTMLElement, deps: { imageUrl: (id: st
         title: info?.title ?? null,
         chapter: info?.chapter?.n ?? null,
         kicker: kicker.hidden ? null : kicker.textContent,
+        chapterName: kicker.hidden ? null : (kicker.querySelector('.ink-kicker-name')?.textContent ?? null),
         tipId: tip?.id ?? null,
         tip: tip?.text ?? null,
         tipLabel: tip ? promptTextLabel(tip.text, deps.glyphs.getBindings(), deps.glyphs.promptDevice, deps.glyphs.padFamily) : null,

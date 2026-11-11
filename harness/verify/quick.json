@@ -467,7 +467,7 @@
     { "path": "src/ui/den/shopPage.ts", "scenarios": ["den_cheese_prizes", "den_shop_wardrobe"] },
     { "path": "src/ui/den/", "scenarios": ["den_hub_flow", "den_hub_shots", "den_shop_wardrobe", "den_shop_gamepad", "den_cook", "den_denki_workshop"] },
     { "path": "src/ui/cooking/", "scenarios": ["cooking_keyboard", "cooking_bot", "cooking_shots", "den_cook"] },
-    { "path": "src/ui/loading/", "scenarios": ["loading_screen", "loading_fast", "loading_shots", "loading_m01_m02", "chapter_card", "results_next", "load_watchdog", "reload_after_complete", "mission_chain"] },
+    { "path": "src/ui/loading/", "scenarios": ["loading_screen", "loading_fast", "loading_shots", "loading_chapter_shots", "loading_m01_m02", "chapter_card", "results_next", "load_watchdog", "reload_after_complete", "mission_chain"] },
     { "path": "src/ui/dialogue/", "scenarios": ["hud_eyes", "m01_subtitles", "portrait_first_bark"] },
     { "path": "src/ui/cutscene/", "scenarios": ["cutscene_test"] },
     { "path": "src/ui/glyphs/", "scenarios": ["ui_prompts", "ui_gamepad", "den_shop_gamepad"] },

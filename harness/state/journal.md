@@ -2431,3 +2431,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-11 09:07 [P7-204] added: Polish: skip offer follow-ups
 - 2026-11-11 09:07 [P7-174] start (attempt 1): Gadget card: show the Thread-Line only where it can be used
 - 2026-11-11 09:31 [P7-174] done: Thread-Line card shows only while a Hook or Zip prompt could show, the line is in flight, on a line, or a tail hold (0.5 s hold at the range edge), in every mission. Self-check: typecheck, tests 5242, quick fresh OK, m18_hook_guide and hud_lent_gadget OK; shots read: M20 hall only Capsule, M18 by hook Thread-Line with G.
+- 2026-11-11 09:31 [P7-175] start (attempt 1): Fewer screens between missions: one card and one load per transition

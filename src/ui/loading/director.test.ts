@@ -257,3 +257,57 @@ describe('P4-070: a load that throws never leaves a dead screen', () => {
     expect(troubles.at(-1)).toMatchObject({ kind: 'error', stage: 'region', chunk: true });
   });
 });
+
+describe('P7-175: a story change to the region already loaded', () => {
+  function dipDirector(resident: string | null) {
+    const view = fakeView();
+    const fades: number[] = [];
+    const est = new LoadEstimator();
+    est.record('den', 1600);
+    est.record('den', 320); // warm: predicted long enough for a normal load to show the screen
+    const d = new LoadingDirector({
+      view,
+      fade: { to: async (o) => void fades.push(o) },
+      tips: new TipPicker(),
+      estimator: est,
+      reducedMotion: () => true,
+      travelInfo: (region) => ({ title: region, chapter: null }),
+      residentRegion: () => resident,
+    });
+    return { d, view, fades };
+  }
+
+  it('dips to black instead of the loading screen and lifts the black after the reload', async () => {
+    const { d, view, fades } = dipDirector('den');
+    await d.cover({ region: 'den', title: 'Kitchen After Close', chapter: null }, { story: true });
+    expect(view.shows).toEqual([]);
+    expect(fades).toEqual([1]);
+    expect(d.dipping).toBe(true);
+    await d.run({ kind: 'mission', region: 'den', title: 'Kitchen After Close', chapter: null }, async (progress) => {
+      await progress(0.5, 'build');
+    });
+    expect(view.shows).toEqual([]);
+    expect(fades).toEqual([1, 0]);
+    expect(d.dipping).toBe(false);
+    expect(d.last).toMatchObject({ dip: true, shown: false, upfront: false, holdMs: 0 });
+  });
+
+  it('shows the loading screen for another region, and always when forced (a chapter start)', async () => {
+    const other = dipDirector('shotengai');
+    await other.d.cover({ region: 'den', title: 'M', chapter: null }, { story: true });
+    expect(other.view.shows.length).toBe(1);
+    expect(other.fades).toEqual([]);
+    const forced = dipDirector('den');
+    await forced.d.cover({ region: 'den', title: 'M', chapter: null }, { story: true, force: true });
+    expect(forced.view.shows.length).toBe(1);
+    expect(forced.d.dipping).toBe(false);
+  });
+
+  it('dismiss lifts a dip that never got its load', async () => {
+    const { d, fades } = dipDirector('den');
+    await d.cover({ region: 'den', title: 'M', chapter: null }, { story: true });
+    await d.dismiss();
+    expect(fades).toEqual([1, 0]);
+    expect(d.dipping).toBe(false);
+  });
+});

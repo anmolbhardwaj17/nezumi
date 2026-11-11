@@ -1,3 +1,4 @@
+// P7-175: the Chapter 4 start is merged into the job's loading screen (no start card); the checks below were for the card.
 // P5-010 (from P4-027's m22_card): the Chapter 4 card shows the first time M31 starts. A debug save with Chapters 1 to 3 done
 // (the Chapter 4 intro already heard) enters the den hub; Ginko's card names M31 and its Start is open (M31 is built); a press
 // on Start shows the Chapter 4 start card (Chapter 4, 水没区, Drowned Quarter; shot m31_chapter_card) before the job's load; the
@@ -73,25 +74,31 @@ try {
   const card = await openCard();
   const start = card.items.find((it) => it.id === 'start');
   if (!start || start.disabled) return fail(`Start on M31's card is not open: ${JSON.stringify(start)}`);
-  await pressStart();
-
-  // ---- The Chapter 4 card, before the load.
-  await S.until('the Chapter 4 card', () => ui().chapterCard.visible && ui().chapterCard.phase === 'hold', 6, { paused: true, wallMs: 15000 });
-  await S.until('the key art to load', () => [...document.querySelectorAll('#chapter-card img')].every((i) => i.complete && i.naturalWidth > 0), 2, { paused: true, wallMs: 10000 });
-  const cc = ui().chapterCard;
-  note(`chapter card: ${cc.kicker} | ${cc.ja} | ${cc.en} | art ${cc.art}`);
-  if (!/Chapter 4/.test(cc.kicker || '') || cc.en !== 'Drowned Quarter' || cc.ja !== '水没区') return fail(`chapter card ${JSON.stringify(cc)}`);
-  if (D.state().mission === 'M31' && D.mission('state').status === 'running') return fail('M31 was already running under the card');
-  D.ui('chapterCardHold', { on: true });
+  // P7-175: no Chapter 4 card: the chapter start is merged into the job's loading screen (Chapter 4, its name and
+  // 水没区 over the mission's title, a tip under it). The screen is held up for the shot (debug hold, not added time).
+  D.ui('loadingHold', { on: true });
+  let cardSeen = false;
   try {
-    await S.uiIdle('the card to settle');
-    await window.__shot('m31_chapter_card');
+    await pressStart();
+    await S.until('the loading screen', () => {
+      if (ui().chapterCard.visible) cardSeen = true;
+      return ui().loading.visible;
+    }, 6, { paused: true, wallMs: 15000 });
+    await S.until('the region ready under the screen', () => {
+      if (ui().chapterCard.visible) cardSeen = true;
+      return ui().loading.stage === 'ready';
+    }, 40, { paused: true, wallMs: 90000 });
+    await S.until('the key art to load', () => [...document.querySelectorAll('#loading-screen .ink-art-slot img')].every((i) => i.complete && i.naturalWidth > 0), 2, { paused: true, wallMs: 10000 });
+    const ld = ui().loading;
+    note(`loading screen: ${ld.kicker} | name ${ld.chapterName} | ${ld.title} | tip ${ld.tipId} | art ${ld.art}`);
+    if (cardSeen) return fail('a chapter card showed before the load (it is merged into the loading screen)');
+    if (ld.chapter !== 4 || !/^Chapter 4/.test(ld.kicker || '') || ld.chapterName !== 'Drowned Quarter' || !(ld.kicker || '').includes('水没区') || ld.title !== 'Into the Drowned Quarter' || !ld.tipId) return fail(`loading screen ${JSON.stringify(ld)}`);
+    await S.uiIdle('the screen to settle');
+    await window.__shot('m31_chapter_load');
   } finally {
-    D.ui('chapterCardHold', { on: false });
+    D.ui('loadingHold', { on: false });
   }
   if (!D.mission('save').cardsSeen.includes('ch4_start')) return fail(`the save does not mark ch4_start seen: ${JSON.stringify(D.mission('save').cardsSeen)}`);
-  document.getElementById('chapter-card').click();
-  await S.until('the card to go', () => !ui().chapterCard.visible, 6, { paused: true, wallMs: 12000 });
 
   // ---- M31 runs in the storm drains at night.
   await S.until('M31 running in the storm drains', running, 40, { paused: true, wallMs: 90000 });
@@ -115,7 +122,7 @@ try {
     if (ui().chapterCard.visible) card2 = true;
     await S.frames(2);
   }
-  if (card2) return fail('the Chapter 4 card showed again on a second start of M31');
+  if (card2) return fail('a chapter card showed on a second start of M31');
   await S.until('M31 running again', running, 40, { paused: true, wallMs: 90000 });
   note('second start: no card, M31 running');
   return { ok: true, log };

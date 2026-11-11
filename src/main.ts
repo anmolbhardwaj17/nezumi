@@ -154,6 +154,8 @@ async function boot(): Promise<void> {
     // P4-070: a stage over 20 s or a failed load: the stuck panel with Retry (a stale page reloads by itself once).
     onTrouble: (t) => onLoadTrouble(t),
     watchPaused: () => chapterCards.visible,
+    // P7-175: a story change to the region in play dips to black instead of showing the loading screen.
+    residentRegion: () => (game.scene === 'title' ? null : (regions.regionId ?? null)),
   });
   const chapterCards = createChapterCards(uiRoot, { input, imageUrl: (id) => assets.getImageUrl(id) });
   // P6-040: the ending credits roll (src/data/credits.json; the music and sound sections from the delivered audio).
@@ -667,7 +669,7 @@ async function boot(): Promise<void> {
       game.setPaused(cookWasPaused || pause.visible || resultsScreen.shell.visible);
       input.endStep(); // the press that closed it must not become a jump
     },
-    blocked: () => pause.visible || loading.visible || chapterCards.visible,
+    blocked: () => pause.visible || loading.visible || loading.dipping || chapterCards.visible,
     sfx: (id) => audio.sfx(id),
     lineText: async (id) => (await loadDialogue(id))?.lines[0]?.text ?? null,
     // P2-017: Obaa Miso's tip or grade line on the cooking card is a dialogue line like any other (events, voice).
@@ -994,50 +996,32 @@ async function boot(): Promise<void> {
     return { region: region ?? def?.start.region ?? regions.regionId ?? '', title: missionDesign(id)?.title ?? def?.title ?? id, chapter: missionCardChapter(id) };
   };
   /**
-   * The chapter card (P2-111) when a chapter's first mission starts for the first time on this save (New Game: Chapter 1
-   * before M01). The loading screen goes up under the card as it leaves, so the card hands straight over to the load.
-   * Returns true when the card played.
+   * Whether starting `id` is its chapter's start (its chapter's first core mission, start not seen on this save). P7-175: the
+   * start has no card of its own; its loading screen carries the chapter's number and name (always shown, never a dip).
    */
-  /** Whether starting `id` shows its chapter's start card (its chapter's first mission, card not seen on this save). */
   const startCardDue = (id: string): boolean => chapterStartCardDue(id, save.get());
   /**
-   * P4-093: the black between two chapter cards (Chapter 1 complete, then Chapter 2): the first card leaves onto it, the
-   * second fades in over it, and it lifts under the loading screen the second card leaves onto.
+   * P4-093: the black between the ending's screens (the credits, then the closing card): the first leaves onto it, the next
+   * fades in over it, and it lifts under the loading screen the last one leaves onto.
    */
   let cardBlack = false;
   const cardsToBlack = (): Promise<void> => {
     cardBlack = true;
     return blackFade.to(1, 0);
   };
-  /** A chapter's start card, marked seen; it leaves onto `cover` (put up at once), lifting the black between two cards. */
-  const startCard = async (n: number, cover: () => Promise<void>): Promise<void> => {
+  /** P7-175: a chapter start shown in its loading screen: marked seen on the save as the start card was (`ch<n>_start`). */
+  const markChapterStart = (n: number): void => {
     const key = chapterCardKey(n, 'start');
     save.update((s) => {
       if (!s.cardsSeen.includes(key)) s.cardsSeen.push(key);
     });
-    await chapterCards.show(n, {
-      kind: 'start',
-      onShown: () => void title?.hide(true),
-      onLeave: async () => {
-        await cover();
-        if (cardBlack) {
-          cardBlack = false;
-          await blackFade.to(0, 0);
-        }
-      },
-    });
-  };
-  const chapterCardFor = async (id: string): Promise<boolean> => {
-    const ch = chapterOf(id);
-    if (!ch || !startCardDue(id)) return false;
-    await startCard(ch.n, () => loading.cover(missionCover(id), { instant: true, story: true }));
-    return true;
   };
   /**
    * P2-160: the chapter complete card, once per save, when the results being left are for the chapter's last core
    * mission and every core mission of the chapter is done (held back side jobs never count). Shown over the results,
    * before the next screen loads. P4-093: it comes after the mission's end beat and results (a finale with
-   * `cardsAfterResults` leaves its cards out); when the next chapter's card follows, it leaves onto black, not the load.
+   * `cardsAfterResults` leaves its cards out). P7-175: it is the transition's one card; it leaves onto the next place's
+   * loading screen (which carries the next chapter's name), never onto a second card.
    */
   const chapterEndCard = async (next: () => Promise<void>): Promise<void> => {
     const r = resultsScreen.shell.visible ? resultsScreen.current : null;
@@ -1110,16 +1094,20 @@ async function boot(): Promise<void> {
         startGame(); // no story mission is built yet: the P0 test scene
         return;
       }
-      // P4-071: a story change of place always shows the destination's loading screen (name and tip), never a hard cut.
-      const cover = (instant = false): Promise<void> => loading.cover(missionCover(id), { story: true, ...(instant ? { instant: true } : {}) });
-      await chapterEndCard(() => (startCardDue(id) ? cardsToBlack() : cover(true)));
+      // P4-071: a story change of place shows the destination's loading screen (name and tip), never a hard cut. P7-175: at
+      // most one card and one load: a chapter start is merged into its loading screen (chapter number and name over the
+      // mission's, always shown); a start in the region already loaded dips to black instead of the screen.
+      const chStart = startCardDue(id) ? chapterOf(id) : null;
+      const cover = (instant = false): Promise<void> => loading.cover(missionCover(id), { story: true, ...(instant ? { instant: true } : {}), ...(chStart ? { force: true } : {}) });
+      await chapterEndCard(() => cover(true));
       if (o.intro && introDue(id)) {
         before?.();
         before = undefined;
         await playIntro();
         if (game.scene === 'title') return; // quit to the title during the intro
       }
-      if (!(await chapterCardFor(id))) await cover();
+      if (chStart && startCardDue(id)) markChapterStart(chStart.n);
+      await cover();
       before?.();
       await missions.start(id, o.checkpoint !== undefined ? { checkpoint: o.checkpoint } : {});
     }, id && getMissionDef(id) ? { kind: 'mission', id } : null);
@@ -1165,16 +1153,18 @@ async function boot(): Promise<void> {
    */
   const enterDen = (before?: () => void): Promise<void> =>
     storyFlow(async () => {
-      // P4-035: a chapter finished whose next chapter's first job is not built yet (M30): its start card follows the
-      // complete card here (black between them), since no Next would ever show it; the den's loading screen is that chapter's.
+      // P4-035: a chapter finished whose next chapter's first job is not built yet: the den's loading screen is that chapter's
+      // (P7-175: its start is merged into that screen, no second card).
       const r = resultsScreen.shell.visible && resultsScreen.current?.outcome === 'complete' ? resultsScreen.current : null;
       const next = r ? denNextChapterCard(r.missionId, save.get(), (id) => getMissionDef(id) !== undefined) : null;
       // P6-040: the story's last job (M50) won: the Chapter 5 complete card, the credits, the closing card, then the den.
       const ending = r?.missionId === ENDING_MISSION;
-      const cover = (instant = false): Promise<void> => loading.cover({ region: 'den', title: denTitle, chapter: next ?? chapterOf(save.get().lastMission) }, { story: true, ...(instant ? { instant: true } : {}) });
-      await chapterEndCard(() => (next || ending ? cardsToBlack() : cover(true)));
+      // P6-040: the ending's screens hand over to the den's loading screen (forced: never a dip under the ending's black).
+      const cover = (instant = false): Promise<void> =>
+        loading.cover({ region: 'den', title: denTitle, chapter: next ?? chapterOf(save.get().lastMission) }, { story: true, ...(instant ? { instant: true } : {}), ...(ending || next ? { force: true } : {}) });
+      await chapterEndCard(() => (ending ? cardsToBlack() : cover(true)));
       if (ending) await playEnding(() => cover(true));
-      else if (next) await startCard(next.n, () => cover(true));
+      else if (next) markChapterStart(next.n);
       await cover();
       before?.();
       leaveResults();
@@ -1351,7 +1341,7 @@ async function boot(): Promise<void> {
     }
     // P3-042: a loading screen only refuses while it covers the game (fading in or up), never during its fade out over a
     // started mission (an Escape over a cutscene that a slow load had just started was swallowed).
-    if (game.scene !== 'test' || resultsScreen.shell.visible || loading.covering || chapterCards.visible || creditsRoll.visible || retryFlow.active || endBeat.active) return;
+    if (game.scene !== 'test' || resultsScreen.shell.visible || loading.covering || loading.dipping || chapterCards.visible || creditsRoll.visible || retryFlow.active || endBeat.active) return;
     if (!pause.visible) {
       if (!opens) return;
       backGuard.take();
@@ -1372,7 +1362,7 @@ async function boot(): Promise<void> {
   let wasLocked = false;
   document.addEventListener('pointerlockchange', () => {
     const locked = document.pointerLockElement !== null;
-    if (wasLocked && !locked && game.scene === 'test' && !pause.visible && !resultsScreen.shell.visible && !loading.covering && !retryFlow.active && !endBeat.active && !game.loop.paused) openPause();
+    if (wasLocked && !locked && game.scene === 'test' && !pause.visible && !resultsScreen.shell.visible && !loading.covering && !loading.dipping && !retryFlow.active && !endBeat.active && !game.loop.paused) openPause();
     wasLocked = locked;
   });
   /**
@@ -1501,7 +1491,7 @@ async function boot(): Promise<void> {
     if (creditsRoll.visible) return { phase: 'credits' };
     // P4-097: a load that runs under a held frame or a screen still waiting for its delay is loading too (its sync swap
     // stalls the page there, not in play); the screen fading out over the started game is `reveal` (judged as play).
-    if (loading.covering || loading.running) return { phase: 'loading' };
+    if (loading.covering || loading.running || loading.dipping) return { phase: 'loading' };
     if (loading.visible) return { phase: 'reveal' };
     if (chapterCards.visible) return { phase: 'card' };
     if (resultsScreen.shell.visible) return { phase: 'results' };
@@ -1544,7 +1534,7 @@ async function boot(): Promise<void> {
     if (!pause.visible && !resultsScreen.shell.visible) cutscenes.frame(alpha, dtMs / 1000);
     cutsceneView.tick();
     // P3-049: and never under the loading screen (in, up or fading out): the objective panel showed through its crossfade.
-    const hudOn = game.scene === 'test' && !pause.visible && !resultsScreen.shell.visible && !cutscenes.playing && !hub.cardVisible && !cooking.visible && !loading.visible && !endBeat.active;
+    const hudOn = game.scene === 'test' && !pause.visible && !resultsScreen.shell.visible && !cutscenes.playing && !hub.cardVisible && !cooking.visible && !loading.visible && !loading.dipping && !endBeat.active;
     if (hudOn !== hudWasOn) {
       hud.setActive(hudOn);
       hudWasOn = hudOn;
@@ -1704,7 +1694,7 @@ async function boot(): Promise<void> {
               const ld = loading.describe();
               return {
                 // 'loading' while the loading screen is coming in or up (not while it fades off the playable region).
-                screen: pause.visible ? 'pause' : resultsScreen.shell.visible ? 'results' : chapterCards.visible ? 'chapterCard' : cooking.visible ? 'cooking' : ld['phase'] === 'in' || ld['phase'] === 'up' ? 'loading' : game.scene === 'title' ? 'title' : endBeat.active ? 'missionEnd' : 'play',
+                screen: pause.visible ? 'pause' : resultsScreen.shell.visible ? 'results' : chapterCards.visible ? 'chapterCard' : cooking.visible ? 'cooking' : ld['phase'] === 'in' || ld['phase'] === 'up' || loading.dipping ? 'loading' : game.scene === 'title' ? 'title' : endBeat.active ? 'missionEnd' : 'play',
                 // P4-071: the mission end beat (phase, title, time into it, the last one played).
                 endBeat: { ...endBeat.describe(), camera: regions.endBeatBlend },
                 paused: game.loop.paused,

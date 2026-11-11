@@ -4,7 +4,7 @@ import type { MissionDef } from '../runtime/def';
 
 /**
  * M22 "A Crow Wants Shiny Things" (chapter 3, day, clear, present; play as Haru; the rooftops). The first job of Chapter 3:
- * its first start shows the Chapter 3 card (main.ts `chapterCardFor`, missions.json chapter 3's first core mission).
+ * its first start shows the Chapter 3 loading screen with the chapter named (P7-175, main.ts `startStory`; missions.json chapter 3 first core mission).
  * The four beats of missions.json and the objectives that carry them:
  *  1 Crows dive at you in the open; their shadows       m22_shade (reach rooftops.laundry_roof under the laundry canopy: from
  *    telegraph the dive                                  ladder_top across roof A's open east side under crow_a's and the

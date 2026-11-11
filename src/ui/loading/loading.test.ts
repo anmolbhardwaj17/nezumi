@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { chapterCardKey, chapterInfo, chapterOf, CHAPTERS, isChapterStart } from '../../data/chapters';
 import { parsePromptText } from '../glyphs/promptText';
-import { holdMs, LoadEstimator, loadingCoversPlay, MAX_ADDED_MS, readMs, SHOW_AFTER_MS, STORY_MIN_VISIBLE_MS } from './policy';
+import { holdMs, LoadEstimator, loadingCoversPlay, MAX_ADDED_MS, readMs, SHOW_AFTER_MS, STORY_MIN_VISIBLE_MS, storyCover } from './policy';
 import { TipPicker, TIPS, type Tip } from './tips';
 
 describe('tips', () => {
@@ -125,5 +125,16 @@ describe('chapters', () => {
     expect(isChapterStart('M22')).toBe(true);
     expect(isChapterStart('LAB')).toBe(false);
     expect(chapterCardKey(2, 'start')).toBe('ch2_start');
+  });
+});
+
+describe('P7-175: storyCover', () => {
+  it('a story change shows the screen unless the destination is the loaded region; force always shows it', () => {
+    expect(storyCover({ region: 'den', resident: 'shotengai', story: true, predictedSlow: false })).toBe('screen');
+    expect(storyCover({ region: 'den', resident: 'den', story: true, predictedSlow: true })).toBe('dip');
+    expect(storyCover({ region: 'den', resident: null, story: true, predictedSlow: false })).toBe('screen');
+    expect(storyCover({ region: 'den', resident: 'den', story: true, force: true, predictedSlow: false })).toBe('screen');
+    expect(storyCover({ region: 'den', resident: 'den', predictedSlow: false })).toBe('none');
+    expect(storyCover({ region: 'den', resident: 'den', predictedSlow: true })).toBe('screen');
   });
 });

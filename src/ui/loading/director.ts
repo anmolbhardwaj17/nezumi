@@ -1,7 +1,7 @@
 import type { Chapter } from '../../data/chapters';
 import type { FadeApi, LoadProgress } from '../../world/regionRuntime';
 import type { LoadingView } from './loadingScreen';
-import { FADE_IN_MS, FADE_OUT_MS, holdMs, LoadEstimator, QUIET_SHOW_AFTER_MS, SHOW_AFTER_MS, STORY_MIN_VISIBLE_MS } from './policy';
+import { DIP_IN_MS, DIP_OUT_MS, FADE_IN_MS, FADE_OUT_MS, holdMs, LoadEstimator, QUIET_SHOW_AFTER_MS, SHOW_AFTER_MS, STORY_MIN_VISIBLE_MS, storyCover } from './policy';
 import type { TipPicker } from './tips';
 import { painted, wait } from './inkScreen';
 import type { FreezeApi } from '../freezeFrame';
@@ -24,6 +24,11 @@ export interface LoadRecord {
   late: boolean;
   /** A checkpoint reload under the caught flow's black (P2-113): the screen only when truly slow (QUIET_SHOW_AFTER_MS). */
   quiet: boolean;
+  /**
+   * P7-175: a story change to the region already loaded: covered by a short black dip, no loading screen (unless the reload
+   * ran long and the screen cut in, `shown`).
+   */
+  dip: boolean;
   /** The screen was on at any time during the load. */
   shown: boolean;
   /** The load itself, without the time spent repainting the screen. */
@@ -70,6 +75,11 @@ export interface DirectorDeps {
   onTrouble?: (t: LoadTrouble) => void;
   /** P4-070: the watchdog's clock stands still while this is true (a chapter card over the screen). */
   watchPaused?: () => boolean;
+  /**
+   * P7-175: the region in play now (null: none, or the title is up). A story change to it is covered by a black dip, not
+   * the loading screen (`storyCover`).
+   */
+  residentRegion?: () => string | null;
 }
 
 /**
@@ -95,6 +105,10 @@ export class LoadingDirector {
   private pendingFadeIn = 0;
   /** P4-071: the cover was put up by a story change of place: the next load keeps the screen up `STORY_MIN_VISIBLE_MS`. */
   private pendingStory = false;
+  /** P7-175: `cover` put the black dip up (the destination is already loaded): the next load runs under it and lifts it. */
+  private pendingDip = false;
+  /** P7-175: a load runs under the dip now (until its black starts to lift). */
+  private dipRun = false;
   private busy = false;
   /** Debug (verify shots): keeps a finished load's screen up until released; never counted as added time. */
   private debugHold: { release: () => void; wait: Promise<void> } | null = null;
@@ -175,6 +189,14 @@ export class LoadingDirector {
     return this.deps.view.covering;
   }
 
+  /**
+   * P7-175: the black dip of a story change to the loaded region is up (waiting for its load, or the load runs under it).
+   * It stands between the player and the game like the loading screen (`covering`).
+   */
+  get dipping(): boolean {
+    return this.pendingDip || this.dipRun;
+  }
+
   /** P4-097: a load runs now (from `run` to its `work` finishing), screen shown or not (a held frame, a deferred screen). */
   get running(): boolean {
     return this.busy;
@@ -206,9 +228,20 @@ export class LoadingDirector {
    * story change of place: always shown) keeps the screen up at least `STORY_MIN_VISIBLE_MS` through the load after it.
    */
   async cover(req: Omit<LoadRequest, 'kind'>, o: { instant?: boolean; force?: boolean; story?: boolean } = {}): Promise<void> {
+    if (this.deps.view.visible) {
+      if (o.story) this.pendingStory = true;
+      return;
+    }
+    const how = storyCover({ region: req.region, resident: this.deps.residentRegion?.() ?? null, ...(o.story ? { story: true } : {}), ...(o.force ? { force: true } : {}), predictedSlow: this.wouldShow(req.region) });
+    if (how === 'none') return;
+    if (how === 'dip') {
+      // P7-175: the region is already loaded: a black dip covers its reload (no loading screen, no reading hold).
+      if (this.pendingDip) return;
+      this.pendingDip = true;
+      await this.deps.fade.to(1, o.instant || this.deps.reducedMotion() ? 0 : DIP_IN_MS);
+      return;
+    }
     if (o.story) this.pendingStory = true;
-    if (!o.force && !o.story && !this.wouldShow(req.region)) return;
-    if (this.deps.view.visible) return;
     this.watch(req, 'cover');
     const t0 = performance.now();
     const fade = o.instant || this.deps.reducedMotion() ? 0 : FADE_IN_MS;
@@ -227,11 +260,16 @@ export class LoadingDirector {
     this.pendingFadeIn = 0;
     const story = this.pendingStory;
     this.pendingStory = false;
+    const dip = this.pendingDip && !view.visible;
+    this.pendingDip = false;
+    this.dipRun = dip;
     const quiet = req.quiet === true && !this.debugLoudReloads;
     // P5-040: a quiet reload is predicted from a measured warm load only (`showsUpfrontQuiet`).
     const predictedSlow = quiet ? this.estimator.showsUpfrontQuiet(req.region) : this.estimator.showsUpfrontFor(estimateMs);
-    const upfront = view.visible || predictedSlow;
-    const cutInMs = quiet ? QUIET_SHOW_AFTER_MS : SHOW_AFTER_MS;
+    // P7-175: under a black dip the screen comes in only if the reload runs long (on the compositor, like a held frame's).
+    const upfront = view.visible || (predictedSlow && !dip);
+    // P7-175: a dip's reload is under the black like a quiet one: the screen only when it runs truly long.
+    const cutInMs = quiet || dip ? QUIET_SHOW_AFTER_MS : SHOW_AFTER_MS;
     let shown = view.visible;
     let late = false;
     let plainFade = false;
@@ -249,6 +287,11 @@ export class LoadingDirector {
       await wait(fade);
       await painted();
       fadeInMs += performance.now() - t0;
+    } else if (!shown && dip) {
+      if (!reduced) {
+        view.show(info(), FADE_IN_MS, QUIET_SHOW_AFTER_MS);
+        deferred = true;
+      }
     } else if (!shown && req.kind === 'travel') {
       // P2-182: a quick walk holds the last frame (no plain black); the black fade only when no frame can be held.
       held = (await this.deps.freeze?.hold()) === true;
@@ -310,7 +353,8 @@ export class LoadingDirector {
     } catch (e) {
       if (deferred && !shown) void view.hide(0);
       if (held) void this.deps.freeze?.release(0);
-      if (plainFade) void this.deps.fade.to(0, 0);
+      if (plainFade || dip) void this.deps.fade.to(0, 0);
+      this.dipRun = false;
       // P4-070: never a dead screen: the game hears what failed and where (the stuck panel, or a reload of a stale page).
       this.busy = false;
       this.reportError(e, req);
@@ -343,6 +387,8 @@ export class LoadingDirector {
       void view.hide(reduced ? 0 : FADE_OUT_MS);
     }
     if (plainFade) void this.deps.fade.to(0, reduced ? 0 : 240);
+    if (dip) void this.deps.fade.to(0, reduced ? 0 : DIP_OUT_MS);
+    this.dipRun = false;
     if (held) void this.deps.freeze?.release(reduced ? 0 : 240);
     const rec: LoadRecord = {
       kind: req.kind,
@@ -352,6 +398,7 @@ export class LoadingDirector {
       predictedQuick: !predictedSlow,
       late,
       quiet,
+      dip,
       shown,
       loadMs: Math.round(loadMs),
       fadeInMs: Math.round(fadeInMs),
@@ -374,6 +421,10 @@ export class LoadingDirector {
   async dismiss(): Promise<void> {
     this.pendingFadeIn = 0;
     this.pendingStory = false;
+    if (this.pendingDip) {
+      this.pendingDip = false;
+      void this.deps.fade.to(0, this.deps.reducedMotion() ? 0 : DIP_OUT_MS);
+    }
     if (!this.busy) this.unwatch();
     if (!this.busy) await this.deps.view.hide(this.deps.reducedMotion() ? 0 : FADE_OUT_MS);
   }
@@ -397,6 +448,6 @@ export class LoadingDirector {
   }
 
   describe(): Record<string, unknown> {
-    return { ...this.deps.view.describe(), busy: this.busy, debugHold: this.debugHold !== null, watch: this.watchdog.describe() };
+    return { ...this.deps.view.describe(), busy: this.busy, dip: this.dipping, debugHold: this.debugHold !== null, watch: this.watchdog.describe() };
   }
 }

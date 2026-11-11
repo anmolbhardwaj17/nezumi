@@ -10215,6 +10215,30 @@
    ]
   },
   {
+   "name": "loading_chapter_shots",
+   "steps": [
+    {
+     "wait": 600
+    },
+    {
+     "script": "harness/verify/scripts/loading_chapter_shots.js",
+     "data": "src/data/tips.json"
+    },
+    {
+     "viewport": [
+      1920,
+      1080
+     ],
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/loading_chapter_shots.js",
+     "data": "src/data/tips.json"
+    }
+   ],
+   "_note": "P7-175: the merged chapter and mission loading screen (Chapter 3, The White Cat, 白猫 over A Crow Wants Shiny Things, the longest Chapter 3 tip under it) at 1280x720 and 1920x1080: shots loading_chapter_1280x720 and loading_chapter_1920x1080."
+  },
+  {
    "name": "loading_m01_m02",
    "lockstep": true,
    "steps": [
@@ -18157,7 +18181,7 @@
      "timeout": 240000
     }
    ],
-   "_note": "P4-027: a debug save with Chapters 1 and 2 done enters the den; Ginko's card names the built M22 (Start open); Start shows the Chapter 3 start card (Chapter 3, 白猫, The White Cat; shot m22_chapter_card) before the load and marks ch3_start seen; a click lets it go and M22 runs on the rooftops on m22_shade (shot m22_card_start); a second start of M22 shows no card."
+   "_note": "P4-027: a debug save with Chapters 1 and 2 done enters the den; Ginko's card names the built M22 (Start open); P7-175: Start shows no card; M22's loading screen names the chapter (Chapter 3, The White Cat, 白猫, over A Crow Wants Shiny Things, a tip under it; shot m22_chapter_load) and marks ch3_start seen; M22 runs on the rooftops on m22_shade (shot m22_card_start); a second start of M22 shows no card."
   },
   {
    "name": "m24_kitten_seen",
@@ -18371,7 +18395,7 @@
      "timeout": 240000
     }
    ],
-   "_note": "P5-010: a debug save with Chapters 1 to 3 done (the Chapter 4 intro heard) enters the den; Ginko's card names the built M31 (Start open); Start shows the Chapter 4 start card (Chapter 4, 水没区, Drowned Quarter; shot m31_chapter_card) before the load and marks ch4_start seen; a click lets it go and M31 runs in the storm drains on m31_gate (shot m31_card_start); a second start shows no card."
+   "_note": "P5-010: a debug save with Chapters 1 to 3 done (the Chapter 4 intro heard) enters the den; Ginko's card names the built M31 (Start open); P7-175: Start shows no card; M31's loading screen names the chapter (Chapter 4, Drowned Quarter, 水没区, over Into the Drowned Quarter; shot m31_chapter_load) and marks ch4_start seen; M31 runs in the storm drains on m31_gate (shot m31_card_start); a second start shows no card."
   },
   {
    "name": "m31_gate_cue",

@@ -6,11 +6,11 @@
 // storm drains. On the landing the grate is reached and the finale (CH2_end) plays on m20_end; it is skipped by holding
 // confirm as a player would (debug.input ui_confirm, about a second). P4-094: CH2_end has `cardsAfterResults`, so the skip
 // ends the cutscene (no chapter card inside it), then the end beat and the results; Next on the results (keyboard) shows
-// Chapter 2 complete and the Chapter 3 card (Enter skips each), then the loading screen into M22.
+// Chapter 2 complete (Enter skips it), then the loading screen into M22 naming Chapter 3 (P7-175: no Chapter 3 card).
 // Checks: the cutscene played on m20_end in the storm drains with the staged thief, the skip (cutscene:end skipped), no card
 // before the results, the mission complete, the results and the save read back: 50 cheese or more paid, M20 done, the fedora
 // listed as unlocked; the region's staging reset (no Gonzo, no thief, the cutscene lights off); after Next the phases run
-// results > card > loading, both cards shown in order and skipped by Enter, marked seen in the save, and M22 starts.
+// results > card > loading, the one card shown and skipped by Enter, marked seen in the save, and M22 starts.
 // Shots m20_finale_skip_s1 (the first shot), m20_finale_skip_results, m20_finale_skip_card (Chapter 2 complete).
 const D = window.__nezumi.debug;
 const S = window.__sim;
@@ -116,7 +116,8 @@ try {
   const cc = () => ui().chapterCard || {};
   const hist0 = (cc().history || []).length;
   await S.key('Enter');
-  for (let i = 1; i <= 2; i++) {
+  // P7-175: one card (Chapter 2 complete); the Chapter 3 start is merged into M22's loading screen.
+  for (let i = 1; i <= 1; i++) {
     await reach(`chapter card ${i}`, () => cc().visible && (cc().history || []).length - hist0 === i - 1 && cc().phase === 'hold', 30000);
     note(`card ${i}: ${JSON.stringify({ chapter: cc().chapter, kind: cc().kind })}`);
     // P5-050: the card's hold stands still through the shot and the short minimum (a shot under load outlasts the hold).
@@ -137,7 +138,7 @@ try {
   sampling = false;
   const shown = (cc().history || []).slice(hist0).map((h) => ({ chapter: h.chapter, kind: h.kind, skipped: h.skipped }));
   note(`phases ${phases.join(' > ')}; cards ${JSON.stringify(shown)}`);
-  const wantCards = '2:complete,3:start';
+  const wantCards = '2:complete';
   if (shown.map((h) => `${h.chapter}:${h.kind}`).join(',') !== wantCards) return fail(`chapter cards after the results ${JSON.stringify(shown)}, wanted ${wantCards}`);
   if (!shown.every((h) => h.skipped)) return fail(`Enter did not skip every card: ${JSON.stringify(shown)}`);
   const order = ['results', 'card', 'loading'];

@@ -90,6 +90,23 @@ export function readMs(text: string): number {
 export const STORY_MIN_VISIBLE_MS = 1100;
 
 /**
+ * P7-175: how a story change of place is covered. `screen`: the loading screen with the destination's name, its chapter
+ * and a tip. `dip`: the destination is the region already loaded (a same region mission, a Retry where the rat stands), so
+ * no loading screen, only a short black dip over its reload (the screen still cuts in if that reload runs long). `none`:
+ * not a story change and the load is predicted quick. `force` (a chapter start, a card that must hand over to the screen)
+ * always shows the screen.
+ */
+export type StoryCover = 'screen' | 'dip' | 'none';
+export function storyCover(o: { region: string; resident: string | null; story?: boolean; force?: boolean; predictedSlow: boolean }): StoryCover {
+  if (o.force) return 'screen';
+  if (o.story) return o.resident !== null && o.resident === o.region ? 'dip' : 'screen';
+  return o.predictedSlow ? 'screen' : 'none';
+}
+/** P7-175: the black dip's fade in before the reload and its fade out over the new picture. */
+export const DIP_IN_MS = 160;
+export const DIP_OUT_MS = 240;
+
+/**
  * How long the screen stays after the region is ready. Never for a load of 1 s or less; otherwise until the tip has been
  * up its reading time, capped so fade in, repaints and the hold together stay within MAX_ADDED_MS. Never for a quiet
  * checkpoint reload (P2B-101): the player is waiting to retry and must have control within 2 s of the catch. P4-071: a story

@@ -15,7 +15,8 @@
 // P6-041 (Chapter 5's flow): the same chain goes on from M40 to the credits: M41 Next, M43 den and Start, M44 Next, M46 den and
 // Start, M49 Next, M50 Back to den: the Chapter 5 complete card, the credits (Enter in the roll), the closing card, the den in
 // the post game. Each step quotes what the save gained and what the results listed as unlocked (aviators_gold, silent_bell,
-// oath_feast, rank wakagashira), the cards come ch4_start, ch4_complete, ch5_start, ch5_complete, each once, and a replay of M50
+// oath_feast, rank wakagashira), the cards come ch4_complete, ch5_complete (P7-175: the starts are in the loading screens, each
+// marked seen once), and a replay of M50
 // to the den shows no chapter card again. The detail of the ending is the scenario ending_credits (this part reuses its steps).
 const D = window.__nezumi.debug;
 const S = window.__sim;
@@ -200,7 +201,8 @@ async function chapter4() {
   const seen = D.mission('save').cardsSeen || [];
   const once = ['ch4_start', 'ch4_complete', 'ch5_start', 'ch5_complete'].map((k) => `${k} x${seen.filter((x) => x === k).length}`);
   note(`ch5: cards in order ${JSON.stringify(order)}; save cardsSeen ${once.join(', ')}`);
-  if (JSON.stringify(order) !== JSON.stringify(['ch4_start', 'ch4_complete', 'ch5_start', 'ch5_complete', 'ending_close'])) return `ch5: the cards came ${JSON.stringify(order)}, not ch4_start, ch4_complete, ch5_start, ch5_complete, ending_close`;
+  // P7-175: a chapter start has no card of its own (merged into its first job's loading screen, still marked seen once).
+  if (JSON.stringify(order) !== JSON.stringify(['ch4_complete', 'ch5_complete', 'ending_close'])) return `ch5: the cards came ${JSON.stringify(order)}, not ch4_complete, ch5_complete, ending_close`;
   if (once.some((x) => !x.endsWith('x1'))) return `ch5: cards seen ${once.join(', ')}`;
   const sv = D.mission('save');
   const credits = (ui().credits && ui().credits.history) || [];
