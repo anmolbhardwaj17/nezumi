@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-11T10:31:10.574Z",
+  "updated": "2026-11-11T11:57:36.043Z",
   "phases": [
     {
       "id": "P0",
@@ -18911,7 +18911,7 @@
       "agent": "builder",
       "priority": 2,
       "kind": "mentor",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "Planner P7: P7-188 registers the art requests first; use placeholders, never wait for files.",
@@ -18919,7 +18919,10 @@
       ],
       "created": "2026-11-10T06:25:54.460Z",
       "order": 60,
-      "started": "2026-11-11T10:31:10.574Z"
+      "started": "2026-11-11T10:31:10.574Z",
+      "done": "2026-11-11T11:57:35.978Z",
+      "summary": "Inari shrine dressed: cedar forest and sky-line ring, side shrines with red-bib kitsune, sacred cedars with roots, gate shimenawa with shide, veranda candles, incense, offering stand, temizuya, lit side lanterns with warm pools, moss, leaves, fireflies, fences. 14 solid colliders off all routes and cut from cat nav. Verifier PASS: before/after sheets read, M23 OK 0 detections, lightcheck 0 warn, bake medium 0.114 ms / high 0.149 ms (cap 0.2), 131 draw calls, 520k tris, quick fresh OK.",
+      "commit": "6fbcfceb"
     },
     {
       "id": "P7-177",
@@ -19842,6 +19845,21 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-11T10:30:04.394Z"
+    },
+    {
+      "id": "P7-206",
+      "phase": "P7",
+      "title": "Polish: shrine close-ups",
+      "desc": "From P7-176 verifier: offering table reads as a plain cream box (brightest flat area, add detail or lay decal_offering_spread when art arrives); fireflies near invisible at 1x; far fog horizon still a flat blue-grey band between lanterns and tunnel; re-measure bakecheck on an idle machine (was NOISY, load 5). Builder: hokora and small kitsune only seen through the bamboo fence, add a rat-height view; M25 dusk has no bake and was not shot.",
+      "accept": [],
+      "deps": [],
+      "agent": "builder",
+      "priority": 4,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-11T11:57:36.042Z"
     }
   ]
 }

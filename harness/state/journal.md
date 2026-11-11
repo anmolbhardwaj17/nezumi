@@ -2437,3 +2437,5 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-11 16:00 [P7-188] start (attempt 1): Art requests: shrine dressing and day rooftop facades
 - 2026-11-11 16:01 [P7-188] done: Batch B35 (9 requests, priority 2): 5 day/shrine textures and 4 decals with final prompts and placeholders; 10 listed items already existed and were reused. assets.json parses, typecheck ok; materials.json rows for the 9 ids noted on P7-176 and P7-177.
 - 2026-11-11 16:01 [P7-176] start (attempt 1): Inari shrine: make it feel like a real shrine at night
+- 2026-11-11 17:27 [P7-176] done: Inari shrine dressed: cedar forest and sky-line ring, side shrines with red-bib kitsune, sacred cedars with roots, gate shimenawa with shide, veranda candles, incense, offering stand, temizuya, lit side lanterns with warm pools, moss, leaves, fireflies, fences. 14 solid colliders off all routes and cut from cat nav. Verifier PASS: before/after sheets read, M23 OK 0 detections, lightcheck 0 warn, bake medium 0.114 ms / high 0.149 ms (cap 0.2), 131 draw calls, 520k tris, quick fresh OK.
+- 2026-11-11 17:27 [P7-206] added: Polish: shrine close-ups
