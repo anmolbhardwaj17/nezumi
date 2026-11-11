@@ -233,7 +233,7 @@ export class AssetRegistry {
    * P6-038: a delivered image decoded at `maxWidth` px wide (its own ref-counted entry): a backdrop seen small at the end of a
    * street costs a fraction of its GPU memory. A placeholder or a run with no bitmap decoder gets the image as it is.
    */
-  getScaledTexture(id: ImageId, maxWidth: number): THREE.Texture {
+  getScaledTexture(id: TextureId | ImageId, maxWidth: number): THREE.Texture {
     const key = `${id}@${maxWidth}`;
     const hit = this.textures.get(key);
     if (hit) {
@@ -247,7 +247,7 @@ export class AssetRegistry {
   }
 
   /** Pairs with `getScaledTexture`. */
-  releaseScaledTexture(id: ImageId, maxWidth: number): void {
+  releaseScaledTexture(id: TextureId | ImageId, maxWidth: number): void {
     this.releaseTexture(`${id}@${maxWidth}` as ImageId);
   }
 

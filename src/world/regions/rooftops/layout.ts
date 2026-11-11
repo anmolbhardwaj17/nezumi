@@ -159,6 +159,9 @@ export const CABLE = { z: 10.0, r: 0.012, x0: MACHINE.x1, x1: ROOF_C.x0, sag: 0.
 export const GAP_BC = { x0: ROOF_B.x1, x1: ROOF_C.x0 } as const;
 export const GAP_CD = { x0: ROOF_C.x1, x1: ROOF_D.x0 } as const;
 /** The antenna mast on roof C (a lattice mast, its red aviation light on top). */
+/** P7-177: the pot garden in roof A's north west corner, west of the canopy (solid; a hole in the cat nav; no route goes here). */
+export const ROOF_GARDEN = { x0: 0.2, x1: 0.92, z0: 10.9, z1: 12.7 } as const;
+
 export const MAST = { x: 21.4, z: 10.6, half: 0.25, h: 6.5 } as const;
 /**
  * The cable bundle's junction cabinet on roof C against the west parapet's foot, and a storage crate beside it (P4-027): the

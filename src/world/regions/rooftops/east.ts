@@ -66,6 +66,7 @@ import {
 } from './eastLayout';
 import { NeonSignState, SIGN_FALL, signBox, signPoint, trappedUnder, type CatBox } from './neonSign';
 import type { SheetSpec } from './sheets';
+import type { FaceSpec, FacadeStyle } from './facades';
 
 /** Everything the west block's build lends the east block (helpers and lists from `index.ts`). */
 export interface EastEnv {
@@ -100,6 +101,8 @@ export interface EastEnv {
   spikes(x0: number, z0: number, x1: number, z1: number, y: number): void;
   point(pos: V3, l: { color: number; cd: number; dist: number }, name: string): THREE.PointLight;
   sconce(pos: V3, yaw: number, l: { color: number; cd: number; dist: number }, spot?: { target: V3; angle: number; penumbra: number }): void;
+  /** P7-177: dresses a building face (`facades.ts`: windows in frames, units, pipes, stains; render only). */
+  facade(f: FaceSpec, st: FacadeStyle): void;
 }
 
 /** P4-020: lit windows at dusk and night (glow colours): warm lamps, a paler tube, a cold TV room (both blocks use them). */
@@ -352,16 +355,17 @@ export async function buildEast(env: EastEnv): Promise<EastBuilt> {
       const at = (du0: number, dy0: number, du1: number, dy1: number, d0: number, d1: number): [V3, V3] =>
         face === 'w' ? [[M.x0 - d1, y + dy0, u + du0], [M.x0 - d0, y + dy1, u + du1]] : [[u + du0, y + dy0, M.z1 + d0], [u + du1, y + dy1, M.z1 + d1]];
       const [f0, f1] = at(-0.05, -0.05, w + 0.05, h + 0.05, 0, 0.012);
-      pbox('a', 'metal', 0x6a6e72, f0, f1);
+      // P7-177: by day the panes hold the overcast sky (the dark glass read as flat navy squares) in pale aluminium frames.
+      pbox('a', night ? 'metal' : 'paint', night ? 0x6a6e72 : 0xaeb2b2, f0, f1);
       const [g0, g1] = at(0, 0, w, h, 0.012, 0.016);
-      pbox('a', lit ? 'glow' : 'glass', lit ? (seed % 2 ? 0x7a5a38 : 0x6a5a48) : 0x262c34, g0, g1);
+      pbox('a', lit ? 'glow' : 'glass', lit ? (seed % 2 ? 0x7a5a38 : 0x6a5a48) : night ? 0x262c34 : (([0x8c9aa6, 0x7a8894, 0xa6b0b4] as const)[seed % 3] ?? 0x8c9aa6), g0, g1);
       if (lit) {
         const cut = 0.35 + (seed % 3) * 0.12;
         const [c0, c1] = at(0, 0, w, h * cut, 0.016, 0.019);
         pbox('a', 'cloth', seed % 2 ? 0x5a3a2a : 0x3a4a5a, c0, c1);
       }
       const [m0, m1] = at(w / 2 - 0.012, 0, w / 2 + 0.012, h, 0.016, 0.02);
-      pbox('a', 'metal', 0x6a6e72, m0, m1);
+      pbox('a', night ? 'metal' : 'paint', night ? 0x6a6e72 : 0xaeb2b2, m0, m1);
       const [s0, s1] = at(-0.06, -0.08, w + 0.06, -0.04, 0, 0.08);
       pbox('a', 'paint', 0x9a948a, s0, s1);
     };
@@ -409,19 +413,9 @@ export async function buildEast(env: EastEnv): Promise<EastBuilt> {
       pbox('s', 'cloth', 0x3a3438, [d.x - d.half + 0.04, -6.2, front.z0 + 0.5], [d.x + d.half - 0.04, -5.35, front.z0 + 0.52]);
     }
     // Window rows on the north block's face (lit ones at night), a shop shutter, cable runs and a lamp high up (route C's).
-    let k = 0;
-    for (let y = -4.6; y < 6.4; y += 2.8) {
-      for (let u = 19.9; u < C.x1 - 1.0; u += 2.1) {
-        k++;
-        const lit = night && (k * 7 + 3) % 5 === 0;
-        pbox('a', lit ? 'glow' : 'glass', lit ? (LIT_WINDOWS[(k * 3) % LIT_WINDOWS.length] as number) : 0x2a3038, [u, y, C.z1 - 0.01], [u + 1.1, y + 1.2, C.z1]);
-        // P4-020: a lit window's sash bar, and now and then a curtain drawn over half of it.
-        if (lit) {
-          pbox('a', 'paint', 0x2a2620, [u + 0.525, y, C.z1 - 0.016], [u + 0.575, y + 1.2, C.z1]);
-          if (k % 3 === 0) pbox('a', 'glow', 0x4a3a30, [u + (k % 2 ? 0 : 0.55), y, C.z1 - 0.014], [u + (k % 2 ? 0.55 : 1.1), y + 1.2, C.z1]);
-        }
-      }
-    }
+    // P7-177: the storeys over the shops are flats' backs (`facades.ts`): windows in frames, units on brackets, downpipes,
+    // stains; nothing stands out over 0.35 m (route C's units and lines hang on roof D's side of the canyon).
+    env.facade({ axis: 'z', at: C.z1, out: -1, from: 19.5, to: C.x1, y0: -5.3, y1: 7.2 }, { kind: 'backs', seed: 31, levels: [-5.4, -2.6, 0.2, 3.0], maxOut: 0.35, units: 0.5, unitFloor: -5.0, bay: 2.1, frame: 0xd8d8d2 });
     pbox('s', 'metal', 0x6a6a64, [27.6, sy, C.z1 - 0.04], [30.6, sy + 2.3, C.z1]);
     pbox('s', 'enamel', 0x4a4e52, [27.5, sy + 2.3, C.z1 - 0.3], [30.7, sy + 2.6, C.z1]);
     for (const y of [-2.0, -1.85]) pcyl('a', 'rubber', 0x1e2024, [19.5, y, C.z1 - 0.05], [C.x1, y + 0.05, C.z1 - 0.05], 0.012, 5);
@@ -435,7 +429,8 @@ export async function buildEast(env: EastEnv): Promise<EastBuilt> {
     // The cross street past Mori's block and the far block across it: lit shop fronts at street level, windows above.
     const F = FAR_BLOCK;
     tbox([F.x0, sy, F.z0], [F.x1, F.top, F.z1], mats.far, 'far_block', 'concrete');
-    for (let y = -4.8; y < F.top - 1.0; y += 2.8) for (let z = F.z0 + 1.0; z < F.z1 - 1.0; z += 2.1) pbox('a', night && Math.round(z * 3 + y) % 4 === 0 ? 'glow' : 'glass', night && Math.round(z * 3 + y) % 4 === 0 ? 0x806848 : 0x2a3038, [F.x0 - 0.01, y, z], [F.x0, y + 1.2, z + 1.1]);
+    // P7-177: offices over the shops (windows in frames, a spandrel band, a stacked sign by the corner).
+    env.facade({ axis: 'x', at: F.x0, out: -1, from: F.z0, to: F.z1, y0: sy, y1: F.top }, { kind: 'office', seed: 32, levels: [-5.0, -2.2], maxOut: 0.9, sign: true, units: 0.25, bay: 1.9 });
     // Two shop fronts lit from inside (a glowing window band each), a vending machine pair between them, awnings.
     for (const [z0, z1, c] of [[8.6, 12.6, 0xd8e8f0], [15.4, 19.4, 0xf0d0a0]] as const) {
       pbox('s', 'glow', night ? c : 0x50565c, [F.x0 - 0.02, sy + 0.4, z0], [F.x0 - 0.01, sy + 2.2, z1]);

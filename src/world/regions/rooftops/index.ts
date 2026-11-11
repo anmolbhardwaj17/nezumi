@@ -34,6 +34,7 @@ import type { CreatureSpec } from '../../creatures/creatureSet';
 import { splitClutter } from '../../clutter/clutter';
 import { ClutterSet } from '../../clutter/clutterSet';
 import { addSheet, sheetMaterial, type SheetSpec } from './sheets';
+import { dressFace, FacadeMats, fhash, type FaceSpec, type FacadeOut, type FacadeStyle } from './facades';
 import { buildEast, EAST_LIGHTS, LIT_WINDOWS, WINDOW_SPOT } from './east';
 import { rooftopsCatNav } from './catNav';
 import { BOARD, canyonLanes, CANYON, CATWALK, CROSS_BREAK, EAST_BALANCE, EAST_POLES, EAST_ROUTES, MORI_BLD, MORI_WIN, NEON, ROOFTOPS_ALL_ANCHORS } from './eastLayout';
@@ -87,6 +88,7 @@ import {
   TANK,
   type Roof,
   ROOFTOPS_PUDDLES,
+  ROOF_GARDEN,
 } from './layout';
 
 /**
@@ -140,11 +142,17 @@ export const ROOFTOPS_LOOK = {
   /** The gem's sky shade (`BuiltRegion.skyShade`, a stealth number set with the cover, P4-020). */
   skyShade: { floor: 0.15, reach: 4, through: ['catwalk_rail', 'catwalk_toe', 'catwalk_end', 'ladder_rail', 'canopy_post', 'line_post', 'maze_post', 'board_post', 'mast_leg', 'pipe_stanchion', 'stand_leg', 'maze_tank_leg'] },
   tar: 0xf0ece4,
+  /** P7-177: the tar's day colour lift (linear; the texture's mean is near black). */
+  tarDayLift: 2.4,
   /** Roof B's skin: pale coated concrete (a crow's dive shadow reads on it). */
   coat: 0xe8e4dc,
-  // P4-020: cool greys: the oily texture's brown stains read as cork under the dusk sun and the sodium lamp.
-  parapet: 0xd6dade,
-  wallFar: 0xc8ccd0,
+  // P7-177: the colours seen (`FacadeMats` works the tint out): pale warm concrete parapets under a paler coping, the
+  // hut's and the machine room's walls the same, the blocks' own walls a shade darker.
+  parapet: 0xaaa69e,
+  coping: 0xc2beb5,
+  wallFar: 0xa09c94,
+  /** P7-177: the near walls' colour at night (linear factor). */
+  nightWall: 0.55,
   kawara: 0xc8ccd0,
 } as const;
 
@@ -236,15 +244,25 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   // Wet only in the rain (night fog's damp would mirror the city's neon environment in blotches across the tar).
   const rainy = variant.weather === 'rain' || variant.weather === 'heavy_rain' || variant.weather === 'storm';
   const tarA = kit.surface({ texture: 'tex_roof_tar_gravel', tint: LK.tar, wet: rainy });
+  // P7-177: by day the black tar is lifted toward the pale, sun bleached tar the style asks for (night keeps it black).
+  if (variant.time === 'day') tarA.color.multiplyScalar(LK.tarDayLift);
   const coatB = kit.surface({ texture: 'tex_concrete_oily', tint: LK.coat, wet: rainy });
-  const parapetMat = kit.surface({ texture: 'tex_concrete_oily', tint: LK.parapet, wet: false });
-  const wallMat = kit.surface({ texture: 'tex_concrete_oily', tint: LK.wallFar, wet: false });
-  // P4-020: the walls (parapets, the hut, the machine room, the facades): the oily concrete at its floor scale (1.2 m a
-  // repeat) read as coarse speckled granite at rat height; at half that its stains fall to a fine weathered grain.
-  for (const m of [parapetMat, wallMat]) {
-    m.userData['tileMeters'] = 0.55;
-    m.normalScale.multiplyScalar(0.8);
-  }
+  // P7-177: the walls by day read as dark speckled granite slabs (the oily concrete): the parapets, the hut and the machine
+  // room take pale weather stained concrete, the copings a paler cap, the roof blocks and the neighbours painted render or
+  // small tiles in their own colours (`facades.ts`; colour maps only, decoded small: the roofs' GPU memory is nearly spent).
+  const facadeMats = new FacadeMats();
+  disposers.push(() => facadeMats.dispose());
+  // All decoded at 512 px with no normal map (P7-177: at 1024 the roofs went over 256 MB at Medium DPR 2).
+  // Until the stained concrete is delivered the near walls take the smooth facility concrete lifted pale (the oily
+  // concrete lifted pale read as terrazzo at rat height, its placeholder as blurred camouflage).
+  const nearWall = { texture: 'tex_concrete_facility_floor' as const, tile: 1.4 };
+  // The painted render's stand in: the plain beige station wall, tinted per block.
+  const plainRender = { texture: 'tex_wall_station_beige' as const, tile: 1.2 };
+  const parapetMat = facadeMats.make('tex_concrete_stained_day', LK.parapet, 512, { fallback: nearWall });
+  const copingMat = facadeMats.make('tex_concrete_stained_day', LK.coping, 512, { fallback: nearWall });
+  const wallMat = facadeMats.make('tex_concrete_stained_day', LK.wallFar, 512, { fallback: nearWall });
+  // At night the pale concrete would glow under the lamps and the city's glow: the walls keep their night weight.
+  if (variant.time === 'night') for (const m of [parapetMat, copingMat, wallMat]) m.color.multiplyScalar(LK.nightWall);
   const kawaraMat = kit.surface({ texture: 'tex_roof_tile_kawara', tint: LK.kawara, wet: false });
   // The FRP panel tank: pale blue grey moulded panels (plain: the steel tank texture read as a dark riveted wall).
   const tankMat = kit.surface({ color: 0xc4d2d6, roughness: 0.62, metalness: 0 });
@@ -319,9 +337,25 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
 
   // ---- The buildings: one block a roof down to the street (the facades seen across the gaps), the roof slabs on top.
   const STREET = { x0: -6, x1: 52, z0: -8, z1: 22 };
-  const roofBlock = (r: Roof, tag: string, top: THREE.Material): void => {
-    // The facade mass (no texture repeat issue: soot concrete at 2 m tiles).
-    tbox([r.x0, STREET_Y, r.z0], [r.x1, r.y - 0.06, r.z1], wallMat, `${tag}_mass`, 'concrete');
+  // P7-177: the faces' dressing (`facades.ts`) goes on the street level builder: render only (no collider, no bake target,
+  // no shadow), so routes, cover and the gem are what they were. Weather stains on the faces join the decal batch.
+  const facadeDecals: DecalPlacement[] = [];
+  const fOut: FacadeOut = {
+    box: (mat, color, min, max) => pbox('s', mat, color, min, max),
+    cyl: (mat, color, a, b, r, seg) => pcyl('s', mat, color, a, b, r, seg),
+    decals: facadeDecals,
+  };
+  let facadePieces = 0;
+  const facade = (f: FaceSpec, st: FacadeStyle): void => {
+    facadePieces += dressFace(fOut, f, st, night, LIT_WINDOWS);
+  };
+  // The roof blocks' own walls (bake targets, very coarse): roof A's warm cream render (roof B's west wall at rat height),
+  // roof C's brown tiles, roof B's and D's stained concrete.
+  const blockA = facadeMats.make('tex_wall_render_painted_day', 0xd0c4ae, 512, { fallback: plainRender });
+  const blockC = facadeMats.make('tex_wall_tile_day', 0x9c8270);
+  const roofBlock = (r: Roof, tag: string, top: THREE.Material, wall: THREE.Material): void => {
+    // The facade mass.
+    tbox([r.x0, STREET_Y, r.z0], [r.x1, r.y - 0.06, r.z1], wall, `${tag}_mass`, 'concrete');
     // The roof's tar skin (the floor collider).
     tbox([r.x0, r.y - 0.06, r.z0], [r.x1, r.y, r.z1], top, `${tag}_roof`, 'concrete');
     // A band of floor lines on the facades every 2.8 m (the storeys), a darker plinth at the street.
@@ -332,82 +366,146 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
         [[r.x1, y, r.z0], [r.x1 + 0.03, y + 0.12, r.z1]],
         [[r.x0 - 0.03, y, r.z0], [r.x0, y + 0.12, r.z1]],
       ] as Array<[V3, V3]>)
-        pbox('s', 'paint', 0x8a867e, a, b);
+        pbox('s', 'paint', 0xbab6ae, a, b);
     }
   };
-  roofBlock(ROOF_A, 'roof_a', tarA);
-  roofBlock(ROOF_B, 'roof_b', coatB);
-  roofBlock(ROOF_C, 'roof_c', tarA);
-  roofBlock(ROOF_D, 'roof_d', coatB);
-  // Roof B's west side is roof A's wall: roof A's mass stands 1.4 m over roof B (already its block); a soot band at its foot.
-  pbox('b', 'paint', 0x5a5650, [ROOF_A.x1, ROOF_B.y, ROOF_B.z0 + 0.2], [ROOF_A.x1 + 0.02, ROOF_B.y + 0.08, ROOF_B.z1 - 0.2]);
+  roofBlock(ROOF_A, 'roof_a', tarA, blockA);
+  roofBlock(ROOF_B, 'roof_b', coatB, wallMat);
+  roofBlock(ROOF_C, 'roof_c', tarA, blockC);
+  roofBlock(ROOF_D, 'roof_d', coatB, wallMat);
+  // P7-177: the faces over the two street gaps (seen from the cable bridge and the crossing): the backs of flats, small
+  // things only (nothing stands out over 0.35 m), clear round the cable's line and the crossing board.
+  const clearBC = [[CABLE.z - 1.3, CABLE.z + 1.3]] as const;
+  const clearCD = [[CROSS_BREAK.z0 - 0.7, CROSS_BREAK.z1 + 0.7]] as const;
+  facade({ axis: 'x', at: ROOF_B.x1, out: 1, from: ROOF_B.z0 + 0.1, to: ROOF_B.z1 - 0.1, y0: STREET_Y, y1: ROOF_B.y }, { kind: 'backs', seed: 11, maxOut: 0.35, clear: clearBC, frame: 0xd8d8d2 });
+  facade({ axis: 'x', at: ROOF_C.x0, out: -1, from: ROOF_C.z0 + 0.1, to: ROOF_C.z1 - 0.1, y0: STREET_Y, y1: ROOF_C.y }, { kind: 'backs', seed: 12, maxOut: 0.35, clear: clearBC, frame: 0x5c4e42 });
+  facade({ axis: 'x', at: ROOF_C.x1, out: 1, from: ROOF_C.z0 + 0.1, to: ROOF_C.z1 - 0.1, y0: STREET_Y, y1: ROOF_C.y }, { kind: 'backs', seed: 13, maxOut: 0.35, clear: clearCD });
+  facade({ axis: 'x', at: ROOF_D.x0, out: -1, from: ROOF_D.z0 + 0.1, to: ROOF_D.z1 - 0.1, y0: STREET_Y, y1: ROOF_D.y }, { kind: 'backs', seed: 14, maxOut: 0.35, clear: clearCD, frame: 0xd8d8d2 });
+  // Roof B's west wall (roof A's block standing 1.4 m over it): a downpipe from roof A's gutter, a stain under it.
+  pcyl('b', 'paint', 0x9a9c98, [ROOF_A.x1 + 0.06, ROOF_B.y, 12.9], [ROOF_A.x1 + 0.06, -0.05, 12.9], 0.04, 8);
+  pbox('b', 'paint', 0x8a8c88, [ROOF_A.x1, ROOF_B.y, 12.8], [ROOF_A.x1 + 0.16, ROOF_B.y + 0.05, 13.0]);
+  facadeDecals.push({ id: 'decal_wall_water_stain', pos: [ROOF_A.x1 + 0.004, -0.75, 12.55], yaw: HALF_PI, scale: 0.7, orient: 'wall', tint: 0x9a9286, opacity: 0.4 });
   // The street and the alley floor 7.6 m down (one slab: a fall lands here, over 6 m: knocked out).
   // P4-020: the street has its own material (the same texture at its floor scale), so its bake can be finer than the walls'
   // (the canyon's shop light pools at dusk).
   const streetMat = kit.surface({ texture: 'tex_concrete_oily', tint: LK.wallFar, wet: false });
   tbox([STREET.x0, STREET_Y - 0.3, STREET.z0], [STREET.x1, STREET_Y, STREET.z1], streetMat, 'street', 'concrete');
   // The neighbours: the arcade's backs south of the alley (lower), a taller block west of roof A, tall blocks north of the
-  // north street, all with window rows (dark glass by day, a few lit at night).
+  // north street.
   // P4-019: the block north of the east canyon starts at z 18 behind its own front (the canyon's north face at z 17, with
   // its doorways and windows, is the east block's: `east.ts`); Mori's block stands east of roof D.
-  const neighbours: Array<{ min: V3; max: V3; windows?: boolean }> = [
-    { min: [-6, STREET_Y, -8], max: [44, -1.2, -3.2] },
-    { min: [-6, STREET_Y, -3.2], max: [0, 3.6, 17.6] },
-    { min: [-6, STREET_Y, 17.6], max: [8.5, 5.4, 22] },
-    { min: [8.5, STREET_Y, 17.6], max: [19.5, 3.2, 22] },
-    { min: [19.5, STREET_Y, 18.0], max: [44, 7.2, 22], windows: false },
+  // P7-177: each neighbour in its own wall (cream tiles, peach render, white tiles, pale blue grey render) and dressed by
+  // kind: the arcade's backs (units, ducts, small windows), the party wall over roof A, the flats north of the street with
+  // their balconies, laundry and futons, the small office block with its stacked sign.
+  const farMat = facadeMats.make('tex_concrete_stained_day', 0xa8a49c, 512, { fallback: nearWall });
+  const farMats = [
+    facadeMats.make('tex_wall_tile_day', 0xcfc5b0),
+    facadeMats.make('tex_wall_render_painted_day', 0xd6b49a, 512, { fallback: plainRender }),
+    facadeMats.make('tex_wall_tile_day', 0xdcd6c8),
+    facadeMats.make('tex_wall_render_painted_day', 0xb4bec4, 512, { fallback: plainRender }),
+    farMat,
+  ] as const;
+  // P4-020: the canyon's north front (east.ts), a bake target (the shop light's spill at dusk); P7-177 in buff tiles.
+  const canyonMat = facadeMats.make('tex_wall_tile_day', 0xc4b49a);
+  const neighbours: Array<{ min: V3; max: V3; faces: Array<[FaceSpec, FacadeStyle]> }> = [
+    { min: [-6, STREET_Y, -8], max: [44, -1.2, -3.2], faces: [[{ axis: 'z', at: -3.2, out: 1, from: -6, to: 44, y0: STREET_Y, y1: -1.2 }, { kind: 'backs', seed: 21, maxOut: 0.4, units: 0.55 }]] },
+    {
+      min: [-6, STREET_Y, -3.2],
+      max: [0, 3.6, 17.6],
+      faces: [
+        // The party wall over roof A: one storey of small windows over the coping, units on brackets clear of the hut.
+        [{ axis: 'x', at: 0, out: 1, from: ROOF_A.z0 + 0.2, to: ROOF_A.z1 - 0.2, y0: PARAPET_H.a, y1: 3.6 }, { kind: 'backs', seed: 22, levels: [0.95], maxOut: 0.34, units: 0.7, unitFloor: PARAPET_H.a + 0.1, clear: [[HUT.z0 - 0.3, HUT.z1 + 0.3]], frame: 0x5c4e42 }],
+        [{ axis: 'x', at: 0, out: 1, from: -3.2, to: ROOF_A.z0, y0: STREET_Y, y1: 3.6 }, { kind: 'backs', seed: 23, maxOut: 0.3, bay: 1.6 }],
+        [{ axis: 'x', at: 0, out: 1, from: ROOF_A.z1, to: 17.6, y0: STREET_Y, y1: 3.6 }, { kind: 'backs', seed: 24, maxOut: 0.34, bay: 1.7 }],
+      ],
+    },
+    { min: [-6, STREET_Y, 17.6], max: [8.5, 5.4, 22], faces: [[{ axis: 'z', at: 17.6, out: -1, from: -6, to: 8.5, y0: STREET_Y, y1: 5.4 }, { kind: 'flats', seed: 25, frame: 0x5c4e42, bay: 2.4 }]] },
+    { min: [8.5, STREET_Y, 17.6], max: [19.5, 3.2, 22], faces: [[{ axis: 'z', at: 17.6, out: -1, from: 8.5, to: 19.5, y0: STREET_Y, y1: 3.2 }, { kind: 'office', seed: 26, sign: true, bay: 1.8 }]] },
+    { min: [19.5, STREET_Y, 18.0], max: [44, 7.2, 22], faces: [] },
   ];
-  // A darker, warmer concrete than the roofs' own walls, so the far blocks read through the day's haze.
-  const farMat = kit.surface({ texture: 'tex_concrete_oily', tint: 0xa8a092, wet: false });
-  // P4-020: the canyon's north front (east.ts) in the same concrete, but a bake target (the shop light's spill at dusk).
-  const canyonMat = kit.surface({ texture: 'tex_concrete_oily', tint: 0xa8a092, wet: false });
   for (const [i, n] of neighbours.entries()) {
-    tbox(n.min, n.max, farMat, `neighbour_${i}`, 'concrete');
-    // A parapet lip round its roof, and its own rooftop clutter (a water tank on legs, a stair hut) as silhouettes.
-    pbox('s', 'paint', 0x7a746a, [n.min[0], n.max[1], n.min[2]], [n.max[0], n.max[1] + 0.9, n.min[2] + 0.2]);
-    pbox('s', 'paint', 0x7a746a, [n.min[0], n.max[1], n.max[2] - 0.2], [n.max[0], n.max[1] + 0.9, n.max[2]]);
-    if (n.max[1] > 3) {
-      // Kept well inside the block's own roof (never over the play roofs).
-      const w = n.max[0] - n.min[0];
-      const d = n.max[2] - n.min[2];
-      const cx = n.min[0] + w * (i % 2 ? 0.3 : 0.62);
-      const cz = n.min[2] + d * 0.5;
-      for (const [dx, dz] of [[-0.7, -0.6], [0.7, -0.6], [-0.7, 0.6], [0.7, 0.6]] as const) pbox('s', 'enamel', 0x3a4248, [cx + dx - 0.05, n.max[1], cz + dz - 0.05], [cx + dx + 0.05, n.max[1] + 1.2, cz + dz + 0.05]);
-      pbox('s', 'paint', 0x5a6870, [cx - 0.9, n.max[1] + 1.2, cz - 0.8], [cx + 0.9, n.max[1] + 2.6, cz + 0.8]);
-      const hx = n.min[0] + w * (i % 2 ? 0.7 : 0.25);
-      const hw = Math.min(1.2, w * 0.15);
-      pbox('s', 'paint', 0x6a645a, [hx - hw, n.max[1], cz - Math.min(1.1, d * 0.2)], [hx + hw, n.max[1] + 2.4, cz + Math.min(1.0, d * 0.2)]);
+    tbox(n.min, n.max, farMats[i] ?? farMat, `neighbour_${i}`, 'concrete');
+    for (const [f, st] of n.faces) facade(f, st);
+    neighbourRoof(i, n.min, n.max);
+  }
+  /**
+   * P7-177: a neighbour's roof as the play roofs see it: its parapet lip, an FRP panel water tank on a steel stand with its
+   * ladder, a stair hut with a TV antenna, and by block: potted plants behind a rail along the party wall's roof (over roof
+   * A), a drying rack with sheets on the flats north of the street. Street builder: render only.
+   */
+  function neighbourRoof(i: number, min: V3, max: V3): void {
+    const top = max[1];
+    const lip = 0xc4beb2;
+    pbox('s', 'paint', lip, [min[0], top, min[2]], [max[0], top + 0.9, min[2] + 0.2]);
+    pbox('s', 'paint', lip, [min[0], top, max[2] - 0.2], [max[0], top + 0.9, max[2]]);
+    if (top <= 3) return;
+    // Kept well inside the block's own roof (never over the play roofs).
+    const w = max[0] - min[0];
+    const d = max[2] - min[2];
+    const cz = min[2] + d * 0.5;
+    const cx = min[0] + w * (i % 2 ? 0.3 : 0.62);
+    frpTank(cx, cz, top, 1.8, 1.6, 1.2, 1.4);
+    const hx = min[0] + w * (i % 2 ? 0.7 : 0.25);
+    const hw = Math.min(1.2, w * 0.15);
+    const hz0 = cz - Math.min(1.1, d * 0.2);
+    const hz1 = cz + Math.min(1.0, d * 0.2);
+    pbox('s', 'paint', 0xb4aea4, [hx - hw, top, hz0], [hx + hw, top + 2.4, hz1]);
+    pbox('s', 'paint', 0x8e8a82, [hx - hw - 0.05, top + 2.4, hz0 - 0.05], [hx + hw + 0.05, top + 2.5, hz1 + 0.05]);
+    pbox('s', 'enamel', 0x7a8a84, [hx - 0.4, top, hz0 - 0.03], [hx + 0.4, top + 2.0, hz0]);
+    yagi(hx + hw * 0.5, (hz0 + hz1) / 2, top + 2.5, 2.1 + 0.4 * (i % 2));
+    if (i === 1) {
+      // The party wall's roof garden: a white rail along its east edge, pots behind it (shrubs, a small maple, herbs).
+      for (let z = 0.4; z < ROOF_A.z1; z += 1.5) pbox('s', 'paint', 0xd6d6ce, [-0.09, top, z - 0.02], [-0.05, top + 1.1, z + 0.02]);
+      for (const y of [top + 0.55, top + 1.08]) pbox('s', 'paint', 0xd6d6ce, [-0.09, y, 0.4], [-0.05, y + 0.03, ROOF_A.z1 - 0.6]);
+      let k = 0;
+      for (let z = 0.9; z < ROOF_A.z1 - 0.8; z += 0.55 + 0.5 * fhash(7, z)) {
+        k++;
+        if (fhash(8, z) < 0.25) continue;
+        const r = 0.12 + 0.08 * fhash(9, z);
+        const x = -0.45 - 0.2 * fhash(10, z);
+        const ph = 0.22 + 0.15 * fhash(11, z);
+        pcyl('s', 'paint', k % 3 === 0 ? 0x6a6e70 : 0xa8603e, [x, top, z], [x, top + ph, z], r, 8);
+        const green = [0x5e7a4c, 0x6e8a52, 0x4e6a42, 0x7a9058][k % 4] as number;
+        psph('s', 'paint', green, [x, top + ph + r * 1.2, z], r * (1.6 + 1.2 * fhash(12, z)), 6);
+        if (fhash(13, z) < 0.3) psph('s', 'paint', green, [x + 0.08, top + ph + r * 2.4, z - 0.06], r * 1.3, 6);
+      }
     }
-    // Window rows on the faces that look at the roofs.
-    const faces: Array<{ axis: 'x' | 'z'; at: number; out: number; from: number; to: number }> = [];
-    if (n.windows === false) continue;
-    if (n.max[2] <= -3.2 + 1e-6) faces.push({ axis: 'z', at: n.max[2], out: 1, from: n.min[0], to: n.max[0] });
-    if (n.min[2] >= 17.6 - 1e-6) faces.push({ axis: 'z', at: n.min[2], out: -1, from: n.min[0], to: n.max[0] });
-    if (n.max[0] <= 0 + 1e-6) faces.push({ axis: 'x', at: n.max[0], out: 1, from: n.min[2], to: n.max[2] });
-    if (n.min[0] >= 40 - 1e-6) faces.push({ axis: 'x', at: n.min[0], out: -1, from: n.min[2], to: n.max[2] });
-    let k = 0;
-    for (const f of faces) {
-      for (let y = n.max[1] - 1.6; y > STREET_Y + 1.5; y -= 2.8) {
-        for (let u = f.from + 0.9; u < f.to - 0.9; u += 2.1) {
-          k++;
-          const lit = night && (k * 7919 + i * 31) % 5 === 0;
-          const mat: PropMatId = lit ? 'glow' : 'glass';
-          // P4-020: lit rooms differ (a warm lamp, a paler kitchen tube, a cold TV room, a curtain drawn half way), each
-          // window split by its sash bar, so the far blocks never read as flat beige panels.
-          const color = lit ? (LIT_WINDOWS[(k * 5 + i) % LIT_WINDOWS.length] as number) : 0x2a3038;
-          const w = 1.1;
-          const h = 1.2;
-          const pane = (a: number, b: number, y0: number, y1: number, m: PropMatId, c: number, proud: number): void => {
-            if (f.axis === 'z') pbox('s', m, c, [a, y0, f.at + (f.out > 0 ? 0 : -proud)], [b, y1, f.at + (f.out > 0 ? proud : 0)]);
-            else pbox('s', m, c, [f.at + (f.out > 0 ? 0 : -proud), y0, a], [f.at + (f.out > 0 ? proud : 0), y1, b]);
-          };
-          pane(u, u + w, y, y + h, mat, color, 0.01);
-          if (lit) {
-            // The sash bar and, now and then, a curtain drawn over half the pane (a dim cloth colour in front of the glow).
-            pane(u + w / 2 - 0.025, u + w / 2 + 0.025, y, y + h, 'paint', 0x2a2620, 0.016);
-            if ((k + i) % 3 === 0) pane(u + (k % 2 ? 0 : w / 2), u + (k % 2 ? w / 2 : w), y, y + h, 'glow', 0x4a3a30, 0.014);
-          }
-        }
+    if (i === 2 && !night) {
+      // A drying rack on the flats' roof: two T stands and two poles, sheets and towels on them.
+      const rz = min[2] + 1.6;
+      for (const x of [-3.4, -0.6]) {
+        pcyl('s', 'metal', 0xb8bcbc, [x, top, rz], [x, top + 1.8, rz], 0.025, 6);
+        pcyl('s', 'metal', 0xb8bcbc, [x, top + 1.8, rz - 0.35], [x, top + 1.8, rz + 0.35], 0.02, 6);
+        pbox('s', 'paint', 0x8a8a84, [x - 0.2, top, rz - 0.2], [x + 0.2, top + 0.12, rz + 0.2]);
+      }
+      for (const dz of [-0.33, 0.33]) pcyl('s', 'metal', 0xc0c4c4, [-3.4, top + 1.8, rz + dz], [-0.6, top + 1.8, rz + dz], 0.014, 6);
+      const cols = [0xf2eee6, 0xdfe8ee, 0x9cc0dc, 0xe6a898, 0xe8d890] as const;
+      for (const [x0, x1, h, dz, c] of [[-3.2, -2.2, 1.1, -0.33, 0], [-2.1, -1.5, 0.6, -0.33, 2], [-1.4, -0.8, 0.5, -0.33, 3], [-3.1, -1.9, 1.2, 0.33, 1], [-1.7, -1.0, 0.7, 0.33, 4]] as const)
+        pbox('s', 'cloth', cols[c] as number, [x0, top + 1.8 - h, rz + dz - 0.015], [x1, top + 1.79, rz + dz + 0.015]);
+    }
+  }
+  /** An FRP panel water tank on a steel stand: pale moulded panels with their seams, a lid, a ladder and the outlet pipe. */
+  function frpTank(cx: number, cz: number, y: number, w: number, d: number, legs: number, h: number): void {
+    for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const) pbox('s', 'enamel', 0x6a7276, [cx + dx * (w / 2 - 0.08) - 0.05, y, cz + dz * (d / 2 - 0.08) - 0.05], [cx + dx * (w / 2 - 0.08) + 0.05, y + legs, cz + dz * (d / 2 - 0.08) + 0.05]);
+    pbox('s', 'enamel', 0x5a6266, [cx - w / 2, y + legs - 0.1, cz - d / 2], [cx + w / 2, y + legs, cz + d / 2]);
+    const t0 = y + legs;
+    pbox('s', 'paint', 0xbccacd, [cx - w / 2, t0, cz - d / 2], [cx + w / 2, t0 + h, cz + d / 2]);
+    for (let yy = t0 + 0.5; yy < t0 + h - 0.1; yy += 0.5) pbox('s', 'paint', 0xa4b4b8, [cx - w / 2 - 0.015, yy - 0.015, cz - d / 2 - 0.015], [cx + w / 2 + 0.015, yy + 0.015, cz + d / 2 + 0.015]);
+    for (let xx = cx - w / 2 + 0.5; xx < cx + w / 2 - 0.1; xx += 0.5) pbox('s', 'paint', 0xa4b4b8, [xx - 0.015, t0, cz - d / 2 - 0.015], [xx + 0.015, t0 + h, cz + d / 2 + 0.015]);
+    pcyl('s', 'paint', 0x9aacb2, [cx, t0 + h, cz], [cx, t0 + h + 0.06, cz], 0.3, 12);
+    for (const dz of [-0.2, 0.2]) pbox('s', 'metal', 0x9aa0a6, [cx + w / 2 + 0.05, y, cz + dz - 0.015], [cx + w / 2 + 0.08, t0 + h + 0.4, cz + dz + 0.015]);
+    for (let yy = y + 0.3; yy < t0 + h + 0.3; yy += 0.3) pbox('s', 'metal', 0x9aa0a6, [cx + w / 2 + 0.05, yy, cz - 0.2], [cx + w / 2 + 0.08, yy + 0.02, cz + 0.2]);
+    pcyl('s', 'paint', 0x8a9096, [cx - 0.4, t0, cz], [cx - 0.4, y, cz], 0.05, 8);
+  }
+  /** A TV antenna: a mast with two booms of elements (a dark line drawing against the white sky). */
+  function yagi(x: number, z: number, y: number, h: number, lv: Lvl = 's'): void {
+    pcyl(lv, 'metal', 0x8a9096, [x, y, z], [x, y + h, z], 0.022, 6);
+    for (const [yb, len, n] of [[y + h - 0.12, 1.5, 9], [y + h - 0.7, 0.9, 6]] as const) {
+      pcyl(lv, 'metal', 0x8a9096, [x - len / 2, yb, z], [x + len / 2, yb, z], 0.012, 4);
+      for (let k = 0; k < n; k++) {
+        const ex = x - len / 2 + 0.08 + (k * (len - 0.16)) / (n - 1);
+        const el = 0.62 - (0.3 * k) / n;
+        pcyl(lv, 'metal', 0x9aa0a6, [ex, yb, z - el / 2], [ex, yb, z + el / 2], 0.006, 4);
       }
     }
   }
@@ -427,12 +525,12 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
       const z0 = Math.min(fixed, fixed + inward * t);
       const z1 = Math.max(fixed, fixed + inward * t);
       tbox([from, y0, z0], [to, y0 + h - cp, z1], parapetMat, `${tag}_body`, 'concrete', true);
-      tbox([from - lip, y0 + h - cp, z0 - lip], [to + lip, y0 + h, z1 + lip], parapetMat, `${tag}_coping`, 'concrete');
+      tbox([from - lip, y0 + h - cp, z0 - lip], [to + lip, y0 + h, z1 + lip], copingMat, `${tag}_coping`, 'concrete');
     } else {
       const x0 = Math.min(fixed, fixed + inward * t);
       const x1 = Math.max(fixed, fixed + inward * t);
       tbox([x0, y0, from], [x1, y0 + h - cp, to], parapetMat, `${tag}_body`, 'concrete', true);
-      tbox([x0 - lip, y0 + h - cp, from - lip], [x1 + lip, y0 + h, to + lip], parapetMat, `${tag}_coping`, 'concrete');
+      tbox([x0 - lip, y0 + h - cp, from - lip], [x1 + lip, y0 + h, to + lip], copingMat, `${tag}_coping`, 'concrete');
     }
   }
   const t = PARAPET.t;
@@ -737,6 +835,14 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     tbox([P.x0, MACHINE.top, P.z0], [P.x1, P.top, P.z1], kit.surface({ color: 0xc8c4b4, roughness: 0.5, metalness: 0.2 }), 'pump_box', 'metal', true);
     pbox('b', 'enamel', 0x8a9088, [P.x0 + 0.05, MACHINE.top + 0.05, P.z0 - 0.003], [P.x1 - 0.05, P.top - 0.06, P.z0]);
     pbox('b', 'metal', 0xd8c860, [P.x1 - 0.12, P.top - 0.16, P.z0 - 0.006], [P.x1 - 0.07, P.top - 0.12, P.z0 - 0.003]);
+    // P7-177: it read as a plain grey box: louvres down its east end, a rating plate, a door seam and handle, a conduit
+    // into the roof, a rust streak under the louvres, a padlock.
+    for (let k = 0; k < 4; k++) pbox('b', 'enamel', 0x8a9088, [P.x1, MACHINE.top + 0.1 + k * 0.05, P.z0 + 0.08], [P.x1 + 0.006, MACHINE.top + 0.125 + k * 0.05, P.z1 - 0.08]);
+    pbox('b', 'paint', 0xe8e4d8, [P.x0 + 0.08, P.top - 0.12, P.z0 - 0.005], [P.x0 + 0.2, P.top - 0.07, P.z0 - 0.002]);
+    pbox('b', 'paint', 0x5a5e5a, [P.x0 + 0.04, MACHINE.top + 0.05, P.z0 - 0.004], [P.x0 + 0.046, P.top - 0.06, P.z0 - 0.001]);
+    pbox('b', 'metal', 0x3a3c3e, [P.x1 - 0.1, MACHINE.top + 0.14, P.z0 - 0.02], [P.x1 - 0.08, MACHINE.top + 0.2, P.z0 - 0.003]);
+    pcyl('b', 'paint', 0x7a7e80, [P.x0 + 0.05, MACHINE.top, P.z1 + 0.03], [P.x0 + 0.05, MACHINE.top + 0.12, P.z1 + 0.03], 0.012, 6);
+    facadeDecals.push({ id: 'decal_rust_streak', pos: [P.x1 + 0.004, MACHINE.top + 0.05, (P.z0 + P.z1) / 2], yaw: HALF_PI, scale: 0.7, orient: 'wall', tint: 0x7a6a5a, opacity: 0.45 });
   }
 
   await ctx.slice?.();
@@ -1013,6 +1119,95 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     cylCol([V.x, 0, V.z], [V.x, V.top, V.z], V.r * 1.9, 'kitchen_vent', 'metal');
   }
 
+  // ---- P7-177 roof dressing (by day the roofs read as one grey floor): tar repair patches and damp stains (decals, below),
+  // roof A's second drain, the coat's sealed joints on roof B, scuppers and moss at the parapets' feet, the hut's small
+  // window, meter box, downpipe and TV antenna, and a pot garden in roof A's north west corner (solid: colliders and a hole
+  // in the cat nav, off every route; decisions.md P7-177).
+  let roofPieces = 0;
+  const rp = <T>(v: T): T => {
+    roofPieces++;
+    return v;
+  };
+  {
+    // Roof A's second drain, in the north east corner by the futon rack.
+    const dx = 8.45;
+    const dz = 13.45;
+    rp(pbox('a', 'metal', 0x5a5a58, [dx - 0.18, 0, dz - 0.18], [dx + 0.18, 0.003, dz + 0.18]));
+    rp(pb.cyl('metal', 0x3a3a3c, 0.1, 0.1, 0.012, { at: [dx, 0.006, dz] }, 16));
+    for (let k = 0; k < 5; k++) rp(pb.box('metal', 0x2a2a2c, [0.17, 0.004, 0.012], { at: [dx, 0.014, dz], rot: [0, (k / 5) * Math.PI, 0] }));
+    // Roof B's coat: sealed joints every 2.4 m across the open part (a few mm proud: never a step).
+    for (const z of [2.4, 4.8, 7.2]) rp(pbox('b', 'rubber', 0x5a5852, [ROOF_B.x0 + 0.02, ROOF_B.y, z - 0.012], [ROOF_B.x1 - 0.21, ROOF_B.y + 0.003, z + 0.012]));
+    for (const x of [11.4]) rp(pbox('b', 'rubber', 0x5a5852, [x - 0.012, ROOF_B.y, ROOF_B.z0 + 0.21], [x + 0.012, ROOF_B.y + 0.003, SHED.z0 - 0.02]));
+    // Scuppers through the parapets' feet (a dark slot, a rust stain under it outside) and moss in the wet corners.
+    for (const [lv, x, y] of [['a', 7.6, 0], ['a', 3.2, 0], ['b', 14.2, ROOF_B.y], ['a', 21.0, 0]] as const) {
+      rp(pbox(lv, 'paint', 0x2a2826, [x - 0.08, y, PARAPET.t - 0.002], [x + 0.08, y + 0.07, PARAPET.t + 0.003]));
+      facadeDecals.push({ id: 'decal_rust_streak', pos: [x, y - 0.25, -0.004], yaw: Math.PI, scale: 1.2, orient: 'wall', tint: 0x6a5a4a, opacity: 0.45 });
+    }
+    for (const [lv, x0, z0, x1, z1, y] of [['a', 0.2, 0.2, 0.55, 0.34, 0], ['a', 0.2, 0.2, 0.3, 0.6, 0], ['a', 8.5, 0.2, 8.8, 0.3, 0], ['b', 15.18, 0.2, 15.3, 0.7, ROOF_B.y], ['a', 18.7, 13.62, 19.3, 13.8, 0]] as const)
+      rp(pbox(lv, 'paint', 0x5e7a4c, [x0, y, z0], [x1, y + 0.006, z1]));
+    // The hut: a small frosted window in its north face (frame, lattice, sill), a meter box and its conduit on the south
+    // face, a downpipe down its north east corner (a collider: the rat brushes it), a vent and a TV antenna on its roof.
+    const H = HUT;
+    const hz = H.z1;
+    rp(pbox('a', 'paint', 0xc4c8c4, [1.1, 1.35, hz], [1.7, 1.95, hz + 0.012]));
+    for (const [a, b, c, d] of [[1.06, 1.1, 1.35, 1.99], [1.7, 1.74, 1.35, 1.99], [1.06, 1.74, 1.95, 1.99]] as const) rp(pbox('a', 'paint', 0x5c4e42, [a, c, hz], [b, d, hz + 0.04]));
+    rp(pbox('a', 'paint', 0xd2cec6, [1.0, 1.29, hz], [1.8, 1.35, hz + 0.08]));
+    for (let x = 1.16; x < 1.7; x += 0.11) rp(pbox('a', 'paint', 0xb0b4b4, [x, 1.33, hz + 0.06], [x + 0.016, 1.97, hz + 0.075]));
+    facadeDecals.push({ id: 'decal_wall_water_stain', pos: [1.25, 0.85, hz + 0.004], yaw: 0, scale: 0.5, orient: 'wall', tint: 0x9a9286, opacity: 0.4 });
+    rp(pbox('a', 'enamel', 0x9aa0a0, [1.9, 1.15, H.z0 - 0.06], [2.3, 1.6, H.z0]));
+    rp(pbox('a', 'glass', 0x6a7880, [2.0, 1.4, H.z0 - 0.064], [2.2, 1.52, H.z0 - 0.06]));
+    rp(pcyl('a', 'paint', 0x8a8c88, [2.1, 1.6, H.z0 - 0.03], [2.1, H.h, H.z0 - 0.03], 0.016, 6));
+    const px = H.x1 + 0.05;
+    const pz = H.z1 + 0.05;
+    rp(pcyl('a', 'paint', 0x9a9c98, [px, 0.08, pz], [px, H.h - 0.08, pz], 0.035, 8));
+    rp(pcyl('a', 'paint', 0x9a9c98, [px, 0.08, pz], [px + 0.12, 0.02, pz + 0.1], 0.035, 8));
+    rp(pbox('a', 'paint', 0x8a8c88, [px - 0.08, H.h - 0.18, pz - 0.08], [px + 0.08, H.h, pz + 0.08]));
+    for (const y of [0.7, 1.6]) rp(pbox('a', 'metal', 0x7a7c7a, [px - 0.05, y, H.z1], [px + 0.05, y + 0.03, pz + 0.04]));
+    cylCol([px, 0, pz], [px, H.h, pz], 0.04, 'hut_downpipe', 'metal');
+    facadeDecals.push({ id: 'decal_wall_water_stain', pos: [px - 0.25, 0.5, H.z1 + 0.004], yaw: 0, scale: 0.6, orient: 'wall', tint: 0x9a9286, opacity: 0.35 });
+    rp(pcyl('a', 'paint', 0xb4bab8, [2.2, H.h + 0.1, 5.6], [2.2, H.h + 0.45, 5.6], 0.06, 10));
+    rp(pb.cyl('paint', 0xc4cac8, 0.12, 0.08, 0.06, { at: [2.2, H.h + 0.47, 5.6] }, 12));
+    yagi(0.9, 6.6, H.h + 0.1, 2.0, 'a');
+    roofPieces += 20;
+    // The pot garden (roof A's north west corner, west of the canopy, where no route goes): a white box of green
+    // onions, terracotta and grey plastic pots of shrubs, a small tree, a watering can.
+    const G = ROOF_GARDEN;
+    rp(pbox('a', 'paint', 0xe6e4dc, [G.x0 + 0.04, 0, G.z0 + 0.05], [G.x0 + 0.36, 0.22, G.z0 + 0.6]));
+    rp(pbox('a', 'paint', 0x3a2e24, [G.x0 + 0.06, 0.2, G.z0 + 0.07], [G.x0 + 0.34, 0.215, G.z0 + 0.58]));
+    col([G.x0 + 0.04, 0, G.z0 + 0.05], [G.x0 + 0.36, 0.22, G.z0 + 0.6], 'garden_box', 'wood');
+    for (let k = 0; k < 12; k++) {
+      const x = G.x0 + 0.09 + 0.22 * fhash(41, k);
+      const z = G.z0 + 0.1 + 0.45 * fhash(42, k);
+      rp(pcyl('a', 'paint', k % 3 ? 0x6a9a4a : 0x88b060, [x, 0.21, z], [x + 0.04 * (fhash(43, k) - 0.5), 0.38 + 0.1 * fhash(44, k), z + 0.04 * (fhash(45, k) - 0.5)], 0.006, 4));
+    }
+    const pots: Array<[number, number, number, number, number]> = [
+      [0.47, 11.78, 0.13, 0.25, 0xa8603e],
+      [0.74, 11.98, 0.1, 0.19, 0x6a6e70],
+      [0.5, 12.3, 0.14, 0.3, 0xa8603e],
+      [0.76, 12.5, 0.09, 0.17, 0xb87050],
+    ];
+    for (const [i, [x, z, r, h, c]] of pots.entries()) {
+      rp(pb.cyl('paint', c, r, r * 0.78, h, { at: [x, h / 2, z] }, 10));
+      rp(pb.cyl('paint', c, r * 1.1, r * 1.1, 0.03, { at: [x, h - 0.015, z] }, 10));
+      rp(pb.cyl('paint', 0x3a2e24, r * 0.95, r * 0.95, 0.01, { at: [x, h - 0.01, z] }, 10));
+      col([x - r, 0, z - r], [x + r, h, z + r], 'garden_pot', 'wood');
+      const green = [0x5e7a4c, 0x6e8a52, 0x4e6a42, 0x7a9058][i] as number;
+      if (i === 2) {
+        // A small maple: a thin trunk and three crowns.
+        rp(pcyl('a', 'wood', 0x5a4434, [x, h, z], [x + 0.03, h + 0.45, z - 0.02], 0.015, 5));
+        for (const [ox, oy, oz, rr] of [[0.0, 0.5, 0.0, 0.16], [0.09, 0.42, 0.06, 0.12], [-0.06, 0.4, -0.07, 0.11]] as const) rp(psph('a', 'paint', 0x8a9a48, [x + ox, h + oy, z + oz], rr, 6));
+      } else {
+        rp(psph('a', 'paint', green, [x, h + r * 0.7, z], r * 1.35, 6));
+        rp(psph('a', 'paint', green, [x + r * 0.4, h + r * 1.2, z - r * 0.3], r * 0.9, 6));
+      }
+    }
+    // The watering can (green plastic) by the box.
+    rp(pcyl('a', 'plastic', 0x4a8a5a, [0.78, 0, 11.32], [0.78, 0.17, 11.32], 0.065, 10));
+    rp(pcyl('a', 'plastic', 0x4a8a5a, [0.78, 0.05, 11.38], [0.78, 0.2, 11.52], 0.011, 5));
+    rp(pbox('a', 'plastic', 0x3a7a4a, [0.765, 0.17, 11.26], [0.795, 0.23, 11.38]));
+    col([0.715, 0, 11.255], [0.845, 0.17, 11.385], 'garden_can', 'wood');
+  }
+
   // ---- The east block (P4-019, `east.ts`): roof D, the crossing, the canyon, the maze, the billboard and its catwalk, the
   // neon sign, Mori's block and room, the Kurosawa tower.
   const motion = lightMotionFor(root);
@@ -1026,7 +1221,8 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     hasDom,
     shadowsOn,
     motion,
-    mats: { parapet: parapetMat, wall: wallMat, far: farMat, canyon: canyonMat, tank: tankMat },
+    mats: { parapet: parapetMat, wall: wallMat, far: farMats[0], canyon: canyonMat, tank: tankMat },
+    facade,
     sheetColors: [SHEET.white, SHEET.blue, SHEET.towel, SHEET.white, SHEET.towel2],
     sheet,
     colliders,
@@ -1086,6 +1282,23 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   sm('paper_scrap', 22.6, 0, 8.2, 0.4);
   // P4-020: dry leaves blown up onto the roofs from the street trees, lying along the parapets' feet and in the corners.
   for (const [x, y, z, yaw] of ROOFTOPS_LEAVES) sm('leaf_dry', x, y, z, yaw);
+  {
+    // P7-177: roof A's walkway: two rows of pale concrete pavers from the ladder top to the hut's door step (5 mm proud, no
+    // collider: never a step), one cracked, one missing, the tones varied, never over a small thing lying on the tar.
+    for (let z = 0.42, k = 0; z < HUT.door.z0 - 0.35; z += 0.42, k++) {
+      for (const [j, x] of [2.78, 3.2].entries()) {
+        const q = fhash(51, k, j);
+        if (q < 0.06) continue;
+        if (smalls.some((p) => p.pos[1] === 0 && p.pos[0] > x - 0.04 && p.pos[0] < x + 0.43 && p.pos[2] > z - 0.04 && p.pos[2] < z + 0.43)) continue;
+        // Nor over a rain or morning puddle (the water lies where slabs are missing).
+        if (ROOFTOPS_PUDDLES.top.some((w) => x < w.x + w.rx + 0.05 && x + 0.39 > w.x - w.rx - 0.05 && z < w.z + w.rz + 0.05 && z + 0.39 > w.z - w.rz - 0.05)) continue;
+        // In the walls' concrete (textured slabs, never flat white sheets; merged with the walls: no draw call).
+        tbox([x, 0, z], [x + 0.39, 0.005, z + 0.39], wallMat, 'paver', null);
+        roofPieces++;
+        if (q > 0.9) rp(pbox('a', 'paint', 0x4a4844, [x + 0.05, 0.005, z + 0.18], [x + 0.34, 0.006, z + 0.195]));
+      }
+    }
+  }
   place.push(...east.place);
   smalls.push(...east.smalls);
   // P4-020 reacting clutter (P2B-029): the caps, butts, tabs, coins, scraps and leaves lying on the open roofs (roof A, C and
@@ -1111,6 +1324,21 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   // Decals: bird droppings and crow feathers on the open roofs, grime, rust streaks down the tank and the stand.
   const decals = new DecalBatch(30, [-6, -8]);
   const dg = (id: string, x: number, y: number, z: number, yaw: number, scale: number): DecalPlacement => ({ id, pos: [x, y + 0.002, z], yaw, scale, orient: 'ground' });
+  // P7-177: the tar patches; until their art is delivered the grime smudge stands in, toned to old tar (the patch's
+  // placeholder is a hard near black square that reads as a gap at a rat height grazing angle).
+  const patchArt = assets.getImageUrl('decal_roof_tar_patch') !== null;
+  const tarPatches: DecalPlacement[] = (
+    [
+      [6.6, 0, 2.1, 0.4, 1.6],
+      [1.5, 0, 3.9, 1.7, 1.2],
+      [5.3, 0, 10.5, 2.6, 1.4],
+      [7.9, 0, 6.9, 0.9, 1.0],
+      [10.6, ROOF_B.y, 4.1, 1.1, 1.3],
+      [20.1, 0, 6.1, 2.2, 1.8],
+      [22.1, 0, 2.9, 0.3, 1.2],
+      [19.7, 0, 12.4, 1.4, 1.1],
+    ] as const
+  ).map(([x, y, z, yaw, sc]) => (patchArt ? dg('decal_roof_tar_patch', x, y, z, yaw, sc) : { ...dg('decal_grime_smudge', x, y, z, yaw, sc * 1.1), tint: 0x3a3836, opacity: 0.7 }));
   decals.addAll([
     dg('decal_bird_dropping_roof', 3.6, 0, 2.6, 0.3, 0.4),
     dg('decal_bird_dropping_roof', 6.1, 0, 4.4, 1.9, 0.35),
@@ -1126,9 +1354,13 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     dg('decal_grime_smudge', 13.0, ROOF_B.y, 4.4, 0.6, 1.0),
     dg('decal_cigarette_butts', 20.4, 0, 12.4, 0.7, 0.4),
     dg('decal_puddle_oil', 11.0, ROOF_B.y, 6.0, 0.5, 0.6),
+    // P7-177: tar repair patches on the tar roofs and the coat, grime round the garden.
+    ...tarPatches,
+    dg('decal_grime_smudge', 0.62, 0, 11.9, 0.4, 0.9),
     { id: 'decal_rust_streak', pos: [13.75, STAND.top + 0.7, TANK.z0 - 0.004], yaw: Math.PI, scale: 0.7, orient: 'wall', tint: 0x8a7a6a, opacity: 0.6 },
     { id: 'decal_rust_streak', pos: [ROOF_A.x1 + 0.004, -0.4, 6.6], yaw: HALF_PI, scale: 0.9, orient: 'wall', tint: 0x6a5a4a, opacity: 0.5 },
     ...east.decals,
+    ...facadeDecals,
   ]);
   const decalsBuilt = decals.build();
   root.add(decalsBuilt.group);
@@ -1322,10 +1554,12 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   // P4-020 bake density (m between base bake vertices): the facades down to the street (the wall material) very coarse and
   // the roofs' skins and parapets moderate, so the bake's triangle budget (BAKE_PARAMS.maxAddedTriangles) is left for its
   // refine rounds round the covers (the outdoor units' pockets, the stands, the crates); the far blocks are not targets.
-  const tessOf = new Map<THREE.Material, number>([[tarA, 1.2], [coatB, 1.2], [parapetMat, 1.6], [wallMat, 4.0], [streetMat, 3.0], [canyonMat, 3.0], [kawaraMat, 1.2], [tankMat, 1.0]]);
+  const tessOf = new Map<THREE.Material, number>([[tarA, 1.2], [coatB, 1.2], [parapetMat, 1.6], [copingMat, 1.6], [wallMat, 4.0], [blockA, 4.0], [blockC, 4.0], [streetMat, 3.0], [canyonMat, 3.0], [kawaraMat, 1.2], [tankMat, 1.0]]);
+  // P7-177: the neighbours' walls are not bake targets (as the one far material was).
+  const notTargets = new Set<THREE.Material>([...farMats, bdMat]);
   // The merged meshes and the statics left on their own (a material only one static uses is never merged).
   for (const m of [...merged.meshes, ...statics.filter((x) => x.parent === root)]) {
-    if (m.material === farMat || m.material === bdMat) {
+    if (notTargets.has(m.material as THREE.Material)) {
       delete m.userData['bake'];
       continue;
     }
@@ -1427,6 +1661,8 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     },
     debugCommand: (cmd, args) => {
       if (cmd === 'rooftopsSmall') return smalls.map((p) => [p.id, p.pos[0], p.pos[1], p.pos[2]]);
+      // P7-177: the day dressing's counts (facade pieces, roof pieces, facade decals).
+      if (cmd === 'rooftopsDress') return { pieces: facadePieces + roofPieces, facades: facadePieces, roof: roofPieces, decals: facadeDecals.length };
       const e = east.debug(cmd, args);
       if (e !== undefined) return e;
       if (cmd !== 'rooftopsInfo') return undefined;

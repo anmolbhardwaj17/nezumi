@@ -14,6 +14,7 @@ import {
   ROOF_B,
   ROOF_C,
   ROOF_D,
+  ROOF_GARDEN,
   ROOFTOPS_POLES,
   SHED,
   STAIR,
@@ -23,7 +24,8 @@ import {
 import { BOARD_POSTS, C_AC, C_BLOCK, CATWALK, CROSS_BREAK, D_PARAPET, EAST_POLES, MAZE_SHEETS, MAZE_TANK, MAZE_TANKS, N_SPIKES, PLANK, STAY, WIN_AC } from './eastLayout';
 
 /**
- * Where Shiro's feet may be on the rooftops (P4-008 cat nav, for M30): the roofs' floors cut round what stands on them
+ * Where Shiro's feet may be on the rooftops (P4-008 cat nav, for M30; P7-177: round roof A's pot garden and the hut's
+ * downpipe): the roofs' floors cut round what stands on them
  * (inset by the cat's body), the tops he can jump to, the copings he walks as ledges, the crossing board over the east gap
  * (a ledge), and the billboard's catwalk (up the light cabinet and the old drum by its west end). The cable bridge over
  * the west gap, the laundry lines, the lagged pipes and the sign's feed cable are wires he never uses (the runtime adds the
@@ -49,7 +51,7 @@ export function rooftopsCatNav(): CatNavSpec {
     ...floorRects(
       'roof_a',
       rect(ROOF_A.x0 + t, ROOF_A.z0 + t, ROOF_A.x1 - t, ROOF_A.z1 - t),
-      [rect(HUT.x0, HUT.z0, HUT.x1 + 0.35, HUT.z1), rect(STAIR.x0, STAIR.z0, STAIR.x1, STAIR.z0 + 1.6), rect(BLOCKS.x0, BLOCKS.z0, AC_STEP.x1, AC_STEP.z1), rect(4.4, 0.2, 6.3, 0.6), rect(5.35, 12.8, 7.45, 13.6)],
+      [rect(HUT.x0, HUT.z0, HUT.x1 + 0.35, HUT.z1 + 0.1), rect(STAIR.x0, STAIR.z0, STAIR.x1, STAIR.z0 + 1.6), rect(BLOCKS.x0, BLOCKS.z0, AC_STEP.x1, AC_STEP.z1), rect(4.4, 0.2, 6.3, 0.6), rect(5.35, 12.8, 7.45, 13.6), rect(ROOF_GARDEN.x0, ROOF_GARDEN.z0, ROOF_GARDEN.x1, ROOF_GARDEN.z1)],
       CLEAR,
       ROOF_A.y,
     ),

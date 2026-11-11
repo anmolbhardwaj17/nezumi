@@ -17699,6 +17699,20 @@
    "_note": "P7-176: the Inari shrine dressing in night fog, 8 rat height views with the real follow camera, the HUD hidden and the visual clock held: ish_dress_<forecourt|steps|tunnel|offering|south_grounds|north_grounds|sky_line|hall_pool>. FAILS when a camera is not clear or region('shrineDress') reports no pieces. NEZUMI_QUERY=ishBefore=1 shoots the same views as ish_dress_before_<view> (the before set is kept in harness/reports/p7176/)."
   },
   {
+   "name": "rooftops_dress",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/rooftops_dress.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P7-177: the rooftops by day (M22) dressed: 8 rat height views with the real follow camera, the HUD hidden, the flying crows out and the visual clock held: rt_dress_day_<start|west|laundry|crates|roof_b|cable|roof_c|nest>; then night heavy rain (M30) rt_dress_rain_<start|roof_b|cable|roof_c> and the morning after (M50, region('morning', {on: true})) rt_dress_morning_<puddle|skyline|tank>. FAILS when a camera is not clear, region('rooftopsDress') reports no pieces or the day start view draws 250 calls or more (drawStats quoted). NEZUMI_QUERY=rtBefore=1 shoots the same views as rt_dress_before_<...> (the before set is kept in harness/reports/p7177/)."
+  },
+  {
    "name": "inari_shrine_look",
    "lockstep": true,
    "steps": [
