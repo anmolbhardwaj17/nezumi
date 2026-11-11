@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-11T19:41:35.465Z",
+  "updated": "2026-11-11T21:21:27.711Z",
   "phases": [
     {
       "id": "P0",
@@ -19042,7 +19042,7 @@
       "agent": "builder",
       "priority": 2,
       "kind": "mentor",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "CAMERA TASK (planner P7): acceptance covers every actor, the whole duration and moving actors; builder flakecheck per CLAUDE.md camera rule (low usage mode: 3 runs only if a scenario fails).",
@@ -19051,7 +19051,10 @@
       ],
       "created": "2026-11-10T07:46:38.769Z",
       "order": 110,
-      "started": "2026-11-11T19:41:35.465Z"
+      "started": "2026-11-11T19:41:35.465Z",
+      "done": "2026-11-11T21:21:17.019Z",
+      "summary": "Outros for M22, M23, M26, M27, M31, M33, M35, M43 (P7-190 pattern); all 30 core missions end on an outro, chapter finale or existing end cutscene. Verifier: 30-mission list by grep, outro_ch35 and skip OK, neg control caught, sheet read, M35 and M23 replayed OK, quick fresh OK. Builder ran M22, M43, M26 OK. Known: M18, M22, M33, M43 outros run over 20 s (follow-up task).",
+      "commit": "ac97b2bd"
     },
     {
       "id": "P7-181",
@@ -19928,8 +19931,30 @@
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From P7-180: M43 Tetsu's tail passes through the cage back bars; Haru's tail hangs over the table edge in M43 s1 and s3; M27 s1 a dark table leg stands between the pair; M22 Ginko speaks off screen, never seen."
+      ],
       "created": "2026-11-11T19:15:03.621Z"
+    },
+    {
+      "id": "P7-210",
+      "phase": "P7",
+      "title": "Trim long outros to 20 s or less (M18, M22, M33, M43)",
+      "desc": "P7-180 and P7-190 outros for M18 (about 34 s), M22 (35 to 39 s), M33 (26 to 30 s) and M43 (29 to 33 s) run past the 8 to 20 s target because the composed end talk plays in full. Cut or move story lines so the outro itself is short, or play the talk before the outro step. Also: P7-190's M05, M11 and M18 solutions still have a waitUntil before outroStills; fold it into the single step.",
+      "accept": [
+        "outro_ch12 and outro_ch35 report each outro length; M18, M22, M33 and M43 at 20 s or less",
+        "No story beat lost: any cut line moves to an earlier talk or is noted in decisions.md",
+        "--mission M18,M22,M33,M43 OK",
+        "verify --quick OK"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-11T21:21:27.669Z"
     }
   ]
 }
