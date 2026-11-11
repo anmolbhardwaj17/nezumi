@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-11T18:40:58.972Z",
+  "updated": "2026-11-11T19:15:03.621Z",
   "phases": [
     {
       "id": "P0",
@@ -19401,7 +19401,7 @@
       "agent": "builder",
       "priority": 2,
       "kind": "mentor",
-      "status": "doing",
+      "status": "done",
       "attempts": 2,
       "notes": [
         "CAMERA TASK (planner P7): acceptance covers every actor, the whole duration and moving actors; builder flakecheck per CLAUDE.md camera rule (low usage mode: 3 runs only if a scenario fails).",
@@ -19409,7 +19409,10 @@
       ],
       "created": "2026-11-10T20:46:17.902Z",
       "order": 100,
-      "started": "2026-11-11T18:40:58.971Z"
+      "started": "2026-11-11T18:40:58.971Z",
+      "done": "2026-11-11T19:15:03.563Z",
+      "summary": "Chapter 1 and 2 outros staged (M01, M02, M04, M05, M11, M17, M18) via src/missions/outro.ts; end talk is the last objective as <Mxx>_outro; DialogueQueue.yieldStage drops queued lines at the outro step. Verifier (attempt 1): framing for every actor with negative control, contact sheet, Enter skip, M02 and M18 OK; failed only on the M11 stale line. Attempt 2 fixed it: M11 OK, outro_ch12 and skip OK, quick OK except known P7-208; orchestrator replayed M04 and M18 OK.",
+      "commit": "b6547f1d"
     },
     {
       "id": "P7-191",
@@ -19905,6 +19908,21 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-11T18:16:00.191Z"
+    },
+    {
+      "id": "P7-209",
+      "phase": "P7",
+      "title": "Polish: outro close-ups",
+      "desc": "From P7-190 verifier: M02 outro close shots: den bowl, chopsticks and floor ring glow hot, cyan glow near Haru's hips in s3 (tone den emissives or ring in cutscenes). M01 closing shot: Haru and Ginko tiny in the wide shot.",
+      "accept": [],
+      "deps": [],
+      "agent": "builder",
+      "priority": 4,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-11T19:15:03.621Z"
     }
   ]
 }
