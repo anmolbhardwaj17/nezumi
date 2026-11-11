@@ -191,7 +191,7 @@ export function createM05Script(host: MissionScriptHost): MissionScript {
         }
         break;
       case M05.end:
-        queue.clear(); // the closing lines (with the recipe) are played by the talk objective
+        queue.yieldStage(); // P7-190: the outro step: nothing more from our queue (the line on screen finishes)
         host.emit('denki_recipe', { dish: 'menma_crunch' });
         break;
     }

@@ -4,7 +4,7 @@ import type { Solution, World } from '../../debug/autopilot/types';
 import { BAGMAN_ID, CAMERA_BITE, CAMERA_ID, DROP, M11, STAFF_IDS } from '../m11/data';
 import { boxToLee, cabinetToBox, chimneyUp, conduitUp, ductToCabinet, ductToEnd, entranceToGap, onCabinet, topToConduit } from './m11Routes';
 import { CONNECTOR_WAIT } from './M02.solution';
-import { outroStills } from './talkStills';
+import { atOutro, outroStills } from './talkStills';
 
 type P = [number, number];
 const objective = (id: string) => (w: World): boolean => w.mission().objective?.id === id;
@@ -152,7 +152,8 @@ export const M11_SOLUTION: Solution = {
     ),
     optionally([waitUntil('the camera dark', camOff, { timeout: 1 })]),
     goto([14.95, 10.9], { tol: 0.1, timeout: 8, holdWhile: (w) => !camOff(w) && !cameraAway(w) }),
-    goto('back_exit', { tol: 0.1, timeout: 10 }),
+    // P7-190: the exit's radius ends the step first and the outro takes Haru from there: the leg ends with it.
+    goto('back_exit', { tol: 0.1, timeout: 10, until: atOutro }),
     waitUntil('the end talk', (w) => w.mission().objective?.id === M11.end || w.mission().status === 'complete', { timeout: 10 }),
     // P7-190: the outro (Ginko on the radio, Haru out by the back exit), a still per shot.
     ...outroStills('m11', 'M11'),

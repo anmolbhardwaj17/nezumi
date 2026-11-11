@@ -229,7 +229,7 @@ export function createM02Script(host: MissionScriptHost): MissionScript {
       case M02.drop:
         break;
       case M02.end:
-        queue.clear(); // Miso's lines are played by the talk objective
+        queue.yieldStage(); // P7-190: the outro step: nothing more from our queue (the line on screen finishes)
         break;
     }
   };

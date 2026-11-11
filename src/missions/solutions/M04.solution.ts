@@ -5,7 +5,7 @@ import { CAPSULE_SPOT, DROP_ID, M04, OFFICER_ID } from '../m04/data';
 import { CONNECTOR, CONNECTOR_WAIT, connectorUp, inConnectorOrDen } from './M02.solution';
 import { TOBACCO_DROP } from '../../world/regions/shotengai/layout';
 import { denToPipe, LINE_START, onAwning, routeADrop, routeALine, routeAUp, TOBACCO_WEST } from './m04Routes';
-import { outroStills } from './talkStills';
+import { atOutro, outroStills } from './talkStills';
 
 type P = [number, number];
 const objective = (id: string) => (w: World): boolean => w.mission().objective?.id === id;
@@ -111,7 +111,7 @@ export const M04_SOLUTION: Solution = {
     waitUntil('a clear arcade for the crossing', clearFor(6), { timeout: 90 }),
     goto(NOREN_OUT, { tol: 0.12, timeout: 20 }),
     shot('m04_beat5_noren'),
-    goto('ramen_noren', { tol: 0.2, timeout: 15 }),
+    goto('ramen_noren', { tol: 0.2, timeout: 15, until: atOutro }),
     // P7-190: a still per shot of the outro (the end talk with Ginko and Tetsu staged as a cutscene).
     ...outroStills('m04', 'M04'),
     waitUntil('Ginko and Tetsu to finish', (w) => w.mission().status === 'complete', { timeout: 90 }),

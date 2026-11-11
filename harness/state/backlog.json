@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-11T18:16:00.191Z",
+  "updated": "2026-11-11T18:40:58.972Z",
   "phases": [
     {
       "id": "P0",
@@ -19402,13 +19402,14 @@
       "priority": 2,
       "kind": "mentor",
       "status": "doing",
-      "attempts": 1,
+      "attempts": 2,
       "notes": [
-        "CAMERA TASK (planner P7): acceptance covers every actor, the whole duration and moving actors; builder flakecheck per CLAUDE.md camera rule (low usage mode: 3 runs only if a scenario fails)."
+        "CAMERA TASK (planner P7): acceptance covers every actor, the whole duration and moving actors; builder flakecheck per CLAUDE.md camera rule (low usage mode: 3 runs only if a scenario fails).",
+        "attempt 1 failed: M11 --mission fails twice: queued camera reaction line M11_260 plays during m11_end in the ~2.5 s gap before M11_outro starts (camera already off). Flush or expire queued M11 camera lines once m11_exit is done, or start the outro on objective start; check other outro missions for queued lines in that gap. Framing, contact sheet, skip, quick (except known P7-208) all OK."
       ],
       "created": "2026-11-10T20:46:17.902Z",
       "order": 100,
-      "started": "2026-11-11T16:41:16.301Z"
+      "started": "2026-11-11T18:40:58.971Z"
     },
     {
       "id": "P7-191",

@@ -21,7 +21,7 @@ import { hideDuringOutro, outroFor } from '../outro';
 /**
  * Dialogue the script composes from M18.json: the end talk at the vent (Denki's "The spring, the bead, the coil!", "Thread-Line,
  * upgraded", Haru's "Never. Probably.", then Obaa Miso's hachimaki); with no fall all run, Denki's "No falls! The legend of
- * Haru grows." first. The talk objective `m18_end` plays it.
+ * Haru grows." first. The outro `M18_outro` (the objective `m18_end`) plays it.
  */
 export const FINALE_ID = 'M18_end_final';
 
@@ -341,9 +341,9 @@ export function createM18Script(host: MissionScriptHost): MissionScript {
         showDenki();
         break;
       case M18.end:
-        // The talk objective plays the composed end talk (the hachimaki in it): no fall all run marks the optional (a raw event
+        // The outro plays the composed end talk (the hachimaki in it): no fall all run marks the optional (a raw event
         // for the def's onEvent; the runtime's own `mission` events never reach it).
-        queue.clear();
+        queue.yieldStage(); // P7-190: the outro step: nothing more from our queue (the line on screen finishes)
         if (!fell) host.bus.emit('mission:event', { type: NO_FALLS.id, data: { source: 'm18' } });
         host.emit(EV.hachimaki);
         showDenki();

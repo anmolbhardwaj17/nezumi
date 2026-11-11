@@ -5,7 +5,7 @@ import type { RoofPartId } from '../../world/regions/shotengai/layout';
 import { LAMP_STOP, M18, PARTS, WORKER_ID, WORKER_STOPS } from '../m18/data';
 import { courseHook, courseUp, courseZip, LANE_Z, ladderClimb, ladderFoot, landingToArcadeBack, mouthToLadder, roofPart, ventOut } from './m18Routes';
 import { CONNECTOR_WAIT } from './M02.solution';
-import { outroStills } from './talkStills';
+import { atOutro, outroStills } from './talkStills';
 
 const objective = (id: string) => (w: World): boolean => w.mission().objective?.id === id;
 const done = (id: string) => (w: World): boolean => w.mission().done.includes(id) || w.mission().status === 'complete';
@@ -96,7 +96,7 @@ export const M18_SOLUTION: Solution = {
     waitUntil('the meet objective', (w) => objective(M18.back)(w) || done(M18.parts)(w), { timeout: 6 }),
 
     // Beat 4: Denki came up through the roof hatch: the few steps east to him.
-    goto('roof_end', { tol: 0.08, timeout: 15, mode: 'sneak' }),
+    goto('roof_end', { tol: 0.08, timeout: 15, mode: 'sneak', until: atOutro }),
     waitUntil('the end talk', endTalk, { timeout: 10 }),
     // P7-190: the outro with Denki on the roof, a still per shot.
     ...outroStills('m18', 'M18'),

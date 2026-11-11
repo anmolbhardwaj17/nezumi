@@ -53,7 +53,7 @@ import { createScrapKit, type ScrapKit } from './scraps';
 
 /**
  * Dialogue the script composes from M17.json: the end talk at the izakaya counter (Haru's "They knew my chain", Ginko's
- * "I will tell Tetsu", the red bandana tied to the counter leg, "Otsukare"). The talk objective `m17_end` plays it.
+ * "I will tell Tetsu", the red bandana tied to the counter leg, "Otsukare"). The outro `M17_outro` (the objective `m17_end`) plays it.
  */
 export const FINALE_ID = 'M17_end_final';
 
@@ -444,8 +444,8 @@ export function createM17Script(host: MissionScriptHost): MissionScript {
         fire('beat:6', beat);
         break;
       case M17.end:
-        // The talk objective plays the composed end talk (with the bandana): the unlock is the runtime's on completion.
-        queue.clear();
+        // The outro plays the composed end talk (with the bandana): the unlock is the runtime's on completion.
+        queue.yieldStage(); // P7-190: the outro step: nothing more from our queue (the line on screen finishes)
         host.emit(EV.bandana);
         break;
     }

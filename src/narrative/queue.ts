@@ -245,6 +245,7 @@ export class DialogueQueue {
   }
 
   say(id: string, beat = 0): void {
+    if (this.yielded) return;
     if (this.allowed && !this.allowed(id)) return;
     if (this.items.some((i) => i.id === id) || this.recent(id)) return;
     this.items.push({ id, beat, fresh: true });
@@ -266,6 +267,7 @@ export class DialogueQueue {
    * newest state matters most), but never a story line: then it is dropped. Returns whether it was accepted.
    */
   bark(id: string): boolean {
+    if (this.yielded) return false;
     if (this.storyBusy || this.othersOnScreen) return false;
     for (let i = this.items.length - 1; i >= 0; i--) if ((this.items[i] as Item).bark) this.items.splice(i, 1);
     this.items.push({ id, beat: Number.MAX_SAFE_INTEGER, bark: true });
@@ -300,6 +302,19 @@ export class DialogueQueue {
     }
   }
 
+  /**
+   * P7-190: a mission's outro takes the stage. Nothing that waits is said, and nothing new: a camera reaction raised in
+   * the outro's first frames is dropped (the run's next script makes a new queue). Our dialogue on screen finishes its
+   * sentence (story lines are never cut; the outro waits for it) but none of its later lines show.
+   */
+  yieldStage(): void {
+    this.items.length = 0;
+    this.yielded = true;
+  }
+
+  /** P7-190: `yieldStage` was called: the stage is the outro's for good. */
+  private yielded = false;
+
   /** Forget everything waiting and stop treating the running one as ours (a scripted dialogue takes over). */
   clear(): void {
     this.items.length = 0;
@@ -332,6 +347,7 @@ export class DialogueQueue {
 
   /** Call every fixed step: starts the next dialogue when the stage is free. */
   step(): void {
+    if (this.yielded) return;
     for (const it of this.items) it.fresh = false;
     this.prune();
     this.leadFirst();
@@ -353,7 +369,9 @@ export class DialogueQueue {
     this.playingBeat = next.beat;
     const token = ++this.token;
     this.played.push(next.id);
-    const filter = !next.bark && this.lineOk ? this.lineOk : undefined;
+    // P7-190: after `yieldStage` a story dialogue on screen shows no further line (its sentence on screen finishes).
+    const own = this.lineOk;
+    const filter = next.bark ? undefined : (line: FilterLine, index: number, lines: readonly FilterLine[]): boolean => !this.yielded && (!own || own(line, index, lines));
     // Loading the dialogue is async: if its objective ended in the same step, it is dropped before its first line (P2-116).
     const allowed = this.allowed;
     const stillOk = next.bark || !allowed ? undefined : (): boolean => allowed(next.id);

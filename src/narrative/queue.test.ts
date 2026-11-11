@@ -130,6 +130,23 @@ describe('DialogueQueue allowed rule (P2-116)', () => {
     };
     return p;
   };
+  it('P7-190 yieldStage: drops what waits and anything new, lets the line on screen finish but no later line', () => {
+    const p = tracked();
+    const q = new DialogueQueue(p);
+    q.say('a', 1);
+    q.say('b', 1);
+    q.step();
+    expect(p.log).toEqual(['a']);
+    q.yieldStage();
+    expect(p.stopped).toBe(0); // the sentence on screen is never cut
+    expect(q.waiting).toEqual([]);
+    const f = p.filters[0] as (l: { id?: string }, i: number, ls: readonly unknown[]) => boolean;
+    expect(f({ id: 'a2' }, 1, [])).toBe(false); // its next line is skipped
+    q.say('b', 1);
+    expect(q.bark('x')).toBe(false);
+    q.step();
+    expect(p.log).toEqual(['a']); // nothing more is said in the outro step
+  });
   it('refuses and drops waiting dialogues outside their objectives, but never cuts the one on screen', async () => {
     let cur: string | null = 'obj1';
     const allowed = lineAllowed(table, () => cur);
@@ -235,7 +252,8 @@ describe('DialogueQueue allowed rule (P2-116)', () => {
     const q = new DialogueQueue(p, undefined, lineOk);
     q.say('story');
     q.step();
-    expect(p.filters[0]).toBe(lineOk);
+    const f = p.filters[0] as (l: { id?: string }, i: number, ls: readonly unknown[]) => boolean;
+    expect([f({ id: 'L1' }, 0, []), f({ id: 'L2' }, 0, []), f({}, 0, [])]).toEqual([false, true, true]); // the line filter, as given
     expect(lineOk({ id: 'L1' })).toBe(false);
     expect(lineOk({ id: 'L2' })).toBe(true);
     expect(lineOk({})).toBe(true);

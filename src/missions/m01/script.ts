@@ -206,7 +206,7 @@ export function createM01Script(host: MissionScriptHost): MissionScript {
         fire('event:rear_pups', beat);
         break;
       case M01.end:
-        queue.clear(); // the finale is played by its own objective
+        queue.yieldStage(); // P7-190: the outro step: nothing more from our queue (the line on screen finishes)
         break;
     }
   };

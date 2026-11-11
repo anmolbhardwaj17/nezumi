@@ -226,7 +226,7 @@ export function createM04Script(host: MissionScriptHost): MissionScript {
         fire('beat:5', beat);
         break;
       case M04.end:
-        queue.clear(); // the closing lines are played by the talk objective
+        queue.yieldStage(); // P7-190: the outro step: nothing more from our queue (the line on screen finishes)
         break;
     }
   };

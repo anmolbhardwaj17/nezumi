@@ -12,7 +12,7 @@ import { outroFor } from '../outro';
 
 /**
  * Dialogue the script composes from M11.json: the finale (the end lines; with "Under six minutes" first when the run is
- * under 6:00). The talk objective `m11_end` plays it.
+ * under 6:00). The outro `M11_outro` (the objective `m11_end`) plays it.
  */
 export const FINALE_ID = 'M11_end_final';
 
@@ -269,8 +269,8 @@ export function createM11Script(host: MissionScriptHost): MissionScript {
         fire('beat:5', beat);
         break;
       case M11.end:
-        // The talk objective plays the composed finale (with the fast line when under 6:00).
-        queue.clear();
+        // The outro (M11_outro) plays the composed finale (with the fast line when under 6:00).
+        queue.yieldStage(); // P7-190: the outro step: nothing more from our queue (the line on screen finishes)
         if (fastNow) host.emit(EV.fast, { sec: host.elapsed() });
         break;
     }
