@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-11T21:21:36.858Z",
+  "updated": "2026-11-11T21:55:02.160Z",
   "phases": [
     {
       "id": "P0",
@@ -19951,11 +19951,34 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-11T21:21:27.669Z",
-      "started": "2026-11-11T21:21:36.858Z"
+      "started": "2026-11-11T21:21:36.858Z",
+      "done": "2026-11-11T21:55:02.100Z",
+      "summary": "Trimmed composed end talks and outro shots: M18 17.9 s, M22 18.9, M33 18.4, M43 18.9 (were 34, 39, 30, 33). outro_framing.js reports every outro length and fails these four over 20 s; outroLength.test.ts guards all variants. Cut lines listed in decisions.md P7-210. M11 and M18 waitUntil folded into the outro step. Self-check: typecheck, mission tests 930 ok, outro_ch12/ch35 and skips OK, --mission M18,M22,M33,M43 OK, quick fresh OK.",
+      "commit": "b4d84ac8"
+    },
+    {
+      "id": "P7-211",
+      "phase": "P7",
+      "title": "Trim remaining outros over 20 s (M01, M05, M11, M17, M31, M35)",
+      "desc": "After P7-210, outro_framing.js reports M01 22.8 s, M05 24.8, M11 20.2, M17 23.9, M31 20.5, M35 22.1 (M02 20.0 and M26 19.8 on the edge). Trim the composed end talks the same way as P7-210, then add them to CAPPED in outro_framing.js. M05 keeps its m05_beat4_denki shot before the outro.",
+      "accept": [
+        "outro_ch12 and outro_ch35 show every outro at 20 s or less and CAPPED lists all 15",
+        "Cut lines noted in decisions.md",
+        "--mission for the changed missions OK",
+        "verify --quick OK"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-11T21:55:02.160Z"
     }
   ]
 }
