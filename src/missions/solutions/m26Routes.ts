@@ -143,7 +143,8 @@ export const hallToSlide = (): Step[] => [...hallToSteam(), ...steamToSlide()];
 
 /** In the sump from the slide's foot to the outflow pipe (drain_channel). */
 export const DRAIN: P = at('drain_channel');
-export const sumpToDrain = (): Step[] => [goto([Math.min(DRAIN[0] - 0.1, CHANNEL_X1 + 0.4), CHANNEL.z], { tol: 0.1, timeout: 6 }), goto(DRAIN, { tol: 0.1, timeout: 6 })];
+/** `until` (P7-180): ends both legs early (the drain's 0.5 m radius ends M26's step and its outro takes Haru). */
+export const sumpToDrain = (until?: (w: World) => boolean): Step[] => [goto([Math.min(DRAIN[0] - 0.1, CHANNEL_X1 + 0.4), CHANNEL.z], { tol: 0.1, timeout: 6, ...(until ? { until } : {}) }), goto(DRAIN, { tol: 0.1, timeout: 6, ...(until ? { until } : {}) })];
 
 /** The latest event time in the log (a mark: the log is a ring, never mark by its length). */
 const lastT = (w: World): number => w.events().at(-1)?.t ?? -Infinity;

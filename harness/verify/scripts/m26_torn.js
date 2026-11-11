@@ -147,6 +147,8 @@ try {
   D.mission('complete', { id: 'm26_drain' });
   await until('the mission complete', () => {
     if (M().status === 'running' && M().objective && M().objective.id === 'm26_end') D.mission('skipDialogue');
+    // P7-180: the end talk is the outro cutscene now: skipped the same way (debug, setup only).
+    if (D.ui('state').cutscene?.playing) D.ui('cutscene', { skip: true });
     return M().status === 'complete';
   }, 40);
   await until('the results', () => D.ui('state').screen === 'results', 10, { paused: true, wallMs: 10000 });

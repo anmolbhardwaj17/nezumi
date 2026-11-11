@@ -182,11 +182,12 @@ export const outOfJunkGate = (): Step[] => [
 ];
 
 /** From the south quay: down the tunnel to the gate, the squeeze back to the chamber, the ring ledge, entrance_grate. */
-export const quayToGrate = (): Step[] => [
+/** `until` (P7-180): ends the last leg early (the outro takes Haru once the grate's radius ends the step). */
+export const quayToGrate = (until?: (w: World) => boolean): Step[] => [
   goto([0.5, -4.2], { tol: 0.12, timeout: 10 }),
   goto([0.58, -3.2], { tol: 0.1, timeout: 10 }),
   ...outOfJunkGate(),
   ...[...RING].reverse().slice(1).map((p) => goto(p, { tol: 0.12, timeout: 10 })),
   goto([1.12, 1.98], { tol: 0.1, timeout: 10 }),
-  goto(ENTRANCE, { tol: 0.06, timeout: 10 }),
+  goto(ENTRANCE, { tol: 0.06, timeout: 10, ...(until ? { until } : {}) }),
 ];

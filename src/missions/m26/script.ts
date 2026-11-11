@@ -48,6 +48,7 @@ import {
   STAND_AFTER,
   TEAR_WARN,
 } from './data';
+import { outroFor } from '../outro';
 
 /**
  * The end talk at the drain (the talk objective `m26_end` plays it): Haru's "Page in teeth. Drain under my tail.", with the
@@ -158,7 +159,7 @@ export function createM26Script(host: MissionScriptHost): MissionScript {
   const barkIds = new Set(((m26Dialogue as { barks?: Array<{ id: string }> }).barks ?? []).map((b) => b.id));
   const known = new Set([...fileDefs.map((d) => d.id), ...barkIds, FINALE_ID]);
   let torn = host.kept?.(KEEP.torn) === true;
-  registerDialogue(composeFinale(m26Dialogue, !torn));
+  registerDialogue(outroFor('M26', composeFinale(m26Dialogue, !torn)));
   const code = host.secretCode?.(CODE_KEY) ?? null;
   const leads = leadsNow(instructionDialogues(fileDefs, M26_INSTRUCTIONS), () => host.current());
   const eta = new GoalEta();
@@ -316,9 +317,9 @@ export function createM26Script(host: MissionScriptHost): MissionScript {
         fire(`beat:${BEAT_OF[id] ?? 4}`, beat);
         break;
       case M26.end:
-        // The talk objective plays the composed end talk; the page whole marks the optional (a raw event for the def's
+        // The outro (M26_outro) plays the composed end talk; the page whole marks the optional (a raw event for the def's
         // onEvent: the runtime's own `mission` events never reach it).
-        queue.clear();
+        queue.yieldStage(); // P7-180: the outro step: nothing more from our queue (the line on screen finishes)
         if (!torn && taken) {
           host.bus.emit('mission:event', { type: PAGE_WHOLE.id, data: { source: 'm26' } });
           host.emit(EV.optionalDone);
@@ -370,7 +371,7 @@ export function createM26Script(host: MissionScriptHost): MissionScript {
       if (e.id !== PAGE_GNAW || torn) return;
       torn = true;
       host.keep?.(KEEP.torn);
-      registerDialogue(composeFinale(m26Dialogue, false));
+      registerDialogue(outroFor('M26', composeFinale(m26Dialogue, false)));
       host.emit(EV.torn, { progress: e.progress });
     }),
     host.bus.on('gnaw:done', (e) => {
@@ -378,7 +379,7 @@ export function createM26Script(host: MissionScriptHost): MissionScript {
       if (e.torn === true && !torn) {
         torn = true;
         host.keep?.(KEEP.torn);
-        registerDialogue(composeFinale(m26Dialogue, false));
+        registerDialogue(outroFor('M26', composeFinale(m26Dialogue, false)));
       }
       // The page whole is the optional (marked now; the end talk marks it again).
       if (!torn) host.bus.emit('mission:event', { type: PAGE_WHOLE.id, data: { source: 'm26' } });

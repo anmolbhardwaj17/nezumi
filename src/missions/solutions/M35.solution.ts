@@ -1,6 +1,7 @@
-import { face, shot, wait, waitUntil, when } from '../../debug/autopilot/steps';
+import { shot, wait, waitUntil, when } from '../../debug/autopilot/steps';
 import type { Solution, World } from '../../debug/autopilot/types';
 import { M35 } from '../m35/data';
+import { atOutro, outroStills } from './talkStills';
 import {
   cameraRoomToOffice,
   ductToLobby,
@@ -105,12 +106,11 @@ export const M35_SOLUTION: Solution = {
 
     // ---- Beat 5: the way out.
     ...roomToCorridor(),
-    when(viaB, [...hallWestToExit()]),
-    when(viaA, [...hallEndToOfficeDoor(), ...officeToExit()]),
-    waitUntil('at the exit vent', done(M35.exit), { timeout: 6 }),
-    face({ yaw: 0 }),
-    wait(1.0),
-    shot('m35_beat5_exit'),
+    // P7-180: one top level step for both ways out: a top level step that starts while the outro plays watches it with no
+    // stills, so the branch not taken must not be a step of its own after the exit.
+    when(() => true, [when(viaB, [...hallWestToExit(atOutro)]), when(viaA, [...hallEndToOfficeDoor(), ...officeToExit(atOutro)])]),
+    // P7-180: the outro (twelve capsules out, Ginko and Denki on the radio), a still per shot.
+    ...outroStills('m35', 'M35'),
     waitUntil('the mission to end', (w) => w.mission().status === 'complete', { timeout: 90 }),
   ],
 };

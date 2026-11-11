@@ -112,7 +112,7 @@ export const hasLedger = (w: World): boolean => carrying(w) === LEDGER.itemId ||
  * the channel's middle past the yard, over the lip onto the chute (a slide) down to the culvert's old floor, out onto the
  * north quay at current_channel.
  */
-export const roomToHome = (o: { shots?: boolean } = {}): Step[] => [
+export const roomToHome = (o: { shots?: boolean; until?: (w: World) => boolean } = {}): Step[] => [
   goto(CHANNEL_BANK, { mode: 'sneak', tol: 0.08, timeout: 10 }),
   goto([0.85, -20.9], { tol: 0.15, timeout: 10 }),
   ...(o.shots ? [waitUntil('swimming in the channel', (w) => mode(w) === 'swim', { timeout: 5 })] : []),
@@ -121,6 +121,7 @@ export const roomToHome = (o: { shots?: boolean } = {}): Step[] => [
   goto([0.82, -17.0], { tol: 0.25, timeout: 20 }),
   goto([0.8, -15.6], { tol: 0.2, timeout: 20 }),
   waitUntil('off the chute on the old floor', (w) => mode(w) === 'ground' && z(w) > -15.9, { timeout: 10 }),
-  goto([0.55, -15.1], { tol: 0.12, timeout: 10 }),
-  goto(CURRENT_CHANNEL, { tol: 0.08, timeout: 10 }),
+  // P7-180 `until`: the home step ends on the old floor and the outro takes Haru: the last legs end with it.
+  goto([0.55, -15.1], { tol: 0.12, timeout: 10, ...(o.until ? { until: o.until } : {}) }),
+  goto(CURRENT_CHANNEL, { tol: 0.08, timeout: 10, ...(o.until ? { until: o.until } : {}) }),
 ];

@@ -35,6 +35,7 @@ import {
   TETSU_NEAR,
   TETSU_RADIUS,
 } from './data';
+import { outroFor } from '../outro';
 
 /** The talk objectives' dialogues: the brief (the vent's lines) and the finale (the cage's lines, the end, the clean run's line). */
 export const BRIEF_ID = 'M43_brief';
@@ -111,7 +112,7 @@ export function createM43Script(host: MissionScriptHost): MissionScript {
   const known = new Set(fileDefs.map((d) => d.id));
   const queue = new DialogueQueue(host.dialogue, lineAllowed(M43_LINE_OBJECTIVES, () => host.current()), undefined, { leads: leadsNow(M43_LEADS, () => host.current()) });
   registerDialogue(composeBrief(m43Dialogue));
-  registerDialogue(composeFinale(m43Dialogue, host.kept?.(SEEN_KEY) !== true));
+  registerDialogue(outroFor('M43', composeFinale(m43Dialogue, host.kept?.(SEEN_KEY) !== true)));
 
   let cur: string | null = null;
   let enteredAt = host.elapsed();
@@ -208,7 +209,7 @@ export function createM43Script(host: MissionScriptHost): MissionScript {
         fire('beat:3', beat);
         break;
       case M43.talk:
-        queue.clear();
+        queue.yieldStage(); // P7-180: the outro step: nothing more from our queue (the line on screen finishes)
         host.emit(EV.foundTetsu);
         if (!seen()) {
           host.emit(EV.optionalDone);
@@ -231,7 +232,7 @@ export function createM43Script(host: MissionScriptHost): MissionScript {
   const sawHaru = (): void => {
     if (!seen()) {
       host.keep?.(SEEN_KEY);
-      registerDialogue(composeFinale(m43Dialogue, false));
+      registerDialogue(outroFor('M43', composeFinale(m43Dialogue, false)));
     }
     if (cur === M43.talk || cur === M43.brief || !cooled('detected', COOLDOWN.detected)) return;
     // About now: it cuts Ginko's flavour (`M43_STALE`), never a talk.

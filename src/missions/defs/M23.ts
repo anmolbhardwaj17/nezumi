@@ -1,5 +1,5 @@
 import { AMBUSH, ANTENNA, APPEAR_X, CAPSULE_RADIUS, CHASE, CHEESE, KEEP, M23, MOUTH, MOUTH_RADIUS, NO_PELLET, PRIEST, PRIEST_ID, ROOFTOPS_ID, SHRINE_ID } from '../m23/data';
-import { createM23Script, FINALE_ID, M23_INSTRUCTIONS, M23_LINE_OBJECTIVES } from '../m23/script';
+import { createM23Script, M23_INSTRUCTIONS, M23_LINE_OBJECTIVES } from '../m23/script';
 import type { MissionDef } from '../runtime/def';
 
 /**
@@ -57,7 +57,8 @@ export const M23_MISSION: MissionDef = {
     { id: M23.escape, type: 'scripted', text: 'Escape the white cat', hint: 'Climb a pole or rope: he cannot follow. {throw} a pepper pellet at his face', tip: 'He is faster on the flat. Pepper his face, then pick a pole and climb.', marker: 'roof_eaves', region: SHRINE_ID, after: [M23.home] },
     { id: M23.eaves, type: 'reach', text: 'Climb up onto the hall’s eave', hint: 'Walk the lantern string and climb the straw rope, or climb the rain chain', tip: 'Lantern string is quick, the rain chain is safe. Take what suits your nerves.', anchor: 'roof_eaves', radius: 0.65, region: SHRINE_ID, after: [M23.escape] },
     { id: M23.cable, type: 'reach', text: 'Climb the cable to the rooftops', hint: 'Go north along the eave, then walk the cable', tip: 'Along the eave, then the cable. Walk it like a rat who has had a long night.', anchor: ANTENNA, radius: 0.6, region: ROOFTOPS_ID, after: [M23.eaves] },
-    { id: M23.end, type: 'talk', text: 'Listen to Ginko and Denki', dialogue: FINALE_ID, auto: true, region: ROOFTOPS_ID, after: [M23.cable] },
+    // P7-180: the outro (M23_outro.json) plays the end talk with faces in frame, then the fade to the results.
+    { id: M23.end, type: 'cutscene', text: 'Listen to Ginko and Denki', cutscene: 'M23_outro', region: ROOFTOPS_ID, after: [M23.cable] },
   ],
   checkpoints: [
     // `face` (P2-133): a restart looks at the next goal.

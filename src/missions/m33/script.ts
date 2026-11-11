@@ -32,6 +32,7 @@ import {
   queueBeat,
   tunnelMarker,
 } from './data';
+import { outroFor } from '../outro';
 
 /** Denki's brief at the grate (the talk objective `m33_brief`): M33_open, then his block lesson (M33_shield). */
 export const BRIEF_ID = 'M33_brief';
@@ -133,7 +134,7 @@ export function createM33Script(host: MissionScriptHost): MissionScript {
   const known = new Set([...fileDefs.map((d) => d.id), ...barkIds, BRIEF_ID, FINALE_ID]);
   let tookDown = host.kept?.(KEEP.takedown) === true;
   registerDialogue(composeBrief(m33Dialogue));
-  registerDialogue(composeFinale(m33Dialogue, !tookDown));
+  registerDialogue(outroFor('M33', composeFinale(m33Dialogue, !tookDown)));
   const queue = new DialogueQueue(host.dialogue, lineAllowed(M33_LINE_OBJECTIVES, () => host.current()));
 
   let cur: string | null = null;
@@ -260,8 +261,8 @@ export function createM33Script(host: MissionScriptHost): MissionScript {
         if (host.kept?.(KEEP.seen) || said.has(EV.ledgerStolen)) fire(`beat:${BEAT_OF[id] ?? 5}`, beat);
         break;
       case M33.end:
-        // The talk objective plays the composed end talk; no takedown all run raises Ginko's bonus line's event.
-        queue.clear();
+        // The outro (M33_outro) plays the composed end talk; no takedown all run raises Ginko's bonus line's event.
+        queue.yieldStage(); // P7-180: the outro step: nothing more from our queue (the line on screen finishes)
         host.emit(EV.ledgerOpen);
         // Raw on the bus (not `host.emit`, whose events never reach the def's onEvent): the def marks the optional done.
         if (!tookDown) host.bus.emit('mission:event', { type: EV.optionalDone, data: { source: 'm33' } });
@@ -320,7 +321,7 @@ export function createM33Script(host: MissionScriptHost): MissionScript {
       if (!tookDown) {
         tookDown = true;
         host.keep?.(KEEP.takedown);
-        registerDialogue(composeFinale(m33Dialogue, false));
+        registerDialogue(outroFor('M33', composeFinale(m33Dialogue, false)));
       }
       event(EV.takedownDone, { id: e.id });
     }),

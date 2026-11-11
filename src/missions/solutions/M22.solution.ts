@@ -3,13 +3,13 @@ import { crowGuard, face, goto, interact, optionally, retry, shot, wait, waitUnt
 import type { Solution, Step, World } from '../../debug/autopilot/types';
 import { CABLE, MACHINE, PUMP_BOX, ROOF_A, ROOF_C, TANK } from '../../world/regions/rooftops/layout';
 import { M22, NEST_DROP, SHINIES, type ShinyId } from '../m22/data';
+import { outroStills } from './talkStills';
 import { BALL_FRONT, BASKET_FRONT, basketToNest, belowCoping, onPumpBox, BOX_RUNUP, cabinetHop, cabinetToCoping, cableEast, cableWest, CAP_FRONT, capToNest, crateHop, ladderToLaundry, laundryToBasket, NEST, nestToCap, onCoping, onJunctionBox, onJunctionCrate, onRoofC, roofCToCabinet, toBall } from './m22Routes';
 
 type P = [number, number];
 const objective = (id: string) => (w: World): boolean => w.mission().objective?.id === id;
 const done = (id: string) => (w: World): boolean => w.mission().done.includes(id) || w.mission().status === 'complete';
 const carrying = (k: ShinyId) => (w: World): boolean => w.state().player?.carrying === SHINIES[k].prop;
-const endTalk = (w: World): boolean => objective(M22.end)(w) || w.mission().status === 'complete';
 const ballAt = ((): P => [BALL_FRONT[0] - 0.13, BALL_FRONT[1]])();
 const capAt = ((): P => [CAP_FRONT[0], CAP_FRONT[1] - 0.15])();
 const ringAt = ((): P => [BASKET_FRONT[0], BASKET_FRONT[1] + 0.15])();
@@ -215,14 +215,10 @@ export const M22_SOLUTION: Solution = {
     ...cableWest(gustOn).slice(1),
     retry([when((w) => !carrying('ball')(w) && !done(M22.ball)(w), refetch('ball')), goto(NEST, { tol: 0.08, timeout: 8 }), interact({ focus: NEST_DROP, at: NEST, timeout: 6 }), waitUntil('the ball given', done(M22.ball), { timeout: 3 })], done(M22.ball), { tries: 4 }),
 
-    // Beat 4: Karasu's end talk at the nest.
+    // Beat 4: Karasu's end talk at the nest. P7-180: the outro (Karasu at her nest, the shrine ahead) starts the frame the
+    // ball is given, so its stills come first (a step started during it would watch it with none); the guard goes off after.
+    ...outroStills('m22', 'M22'),
     crowGuard(false),
-    waitUntil('the end talk', endTalk, { timeout: 10 }),
-    // A step back from the dish and turned to Karasu perched on it for his reveal.
-    goto([13.75, 10.15], { tol: 0.1, timeout: 6 }),
-    face('karasu_perch'),
-    wait(2),
-    ...safeShot('m22_beat4_karasu'),
     waitUntil('the mission to end', (w) => w.mission().status === 'complete', { timeout: 90 }),
   ],
 };

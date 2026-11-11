@@ -36,6 +36,7 @@ import {
   queueBeat,
   SHRINE_ID,
 } from './data';
+import { outroFor } from '../outro';
 
 /**
  * The end talk on the rooftops (the talk objective `m23_end` plays it): Haru's "He knew where I was going before I did",
@@ -122,7 +123,7 @@ export function createM23Script(host: MissionScriptHost): MissionScript {
   const barkIds = new Set(((m23Dialogue as { barks?: Array<{ id: string }> }).barks ?? []).map((b) => b.id));
   const known = new Set([...fileDefs.map((d) => d.id), ...barkIds, FINALE_ID]);
   let pelletUsed = host.kept?.(KEEP.pellet) === true;
-  registerDialogue(composeFinale(m23Dialogue, !pelletUsed));
+  registerDialogue(outroFor('M23', composeFinale(m23Dialogue, !pelletUsed)));
   const leads = leadsNow(instructionDialogues(fileDefs, M23_INSTRUCTIONS), () => host.current());
   const eta = new GoalEta();
   const instrOk = instructionAllowed(M23_INSTRUCTIONS, () => host.current());
@@ -277,9 +278,9 @@ export function createM23Script(host: MissionScriptHost): MissionScript {
         fire(`beat:${BEAT_OF[id] ?? 5}`, beat);
         break;
       case M23.end:
-        // The talk objective plays the composed end talk; no pellet thrown all run marks the optional (a raw event for the
+        // The outro (M23_outro) plays the composed end talk; no pellet thrown all run marks the optional (a raw event for the
         // def's onEvent: the runtime's own `mission` events never reach it).
-        queue.clear();
+        queue.yieldStage(); // P7-180: the outro step: nothing more from our queue (the line on screen finishes)
         if (!pelletUsed) {
           host.bus.emit('mission:event', { type: NO_PELLET.id, data: { source: 'm23' } });
           host.emit(EV.optionalDone);
@@ -369,7 +370,7 @@ export function createM23Script(host: MissionScriptHost): MissionScript {
       if (!pelletUsed) {
         pelletUsed = true;
         host.keep?.(KEEP.pellet);
-        registerDialogue(composeFinale(m23Dialogue, false));
+        registerDialogue(outroFor('M23', composeFinale(m23Dialogue, false)));
       }
     }),
     host.bus.on('player:mode', (e) => {

@@ -5,6 +5,7 @@ import { M27, MORI_ID } from '../m27/data';
 import { basketToStairTop, ladderToLaundry, lineToNest, nestToCable } from './m22Routes';
 import { alongLines, antennaToPlank, bendToWindowUnit, cableToRoofC, C_PIPES_END, copingToUnit, jumpToSill, ladderUp, ontoLaundryLine, overPlank, plankBack, toLadder, toRunUp, unitToVent, upToCoping } from './m27Routes';
 import { CONNECTOR_WAIT } from './M02.solution';
+import { outroStills } from './talkStills';
 
 type P = [number, number];
 const objective = (id: string) => (w: World): boolean => w.mission().objective?.id === id;
@@ -136,7 +137,9 @@ export const M27_SOLUTION: Solution = {
     tilt(-0.2),
     wait(2),
     shot('m27_beat4_denki'),
-    waitUntil('the firecracker handed over', done(M27.denki), { timeout: 45 }),
+    // P7-180: the firecracker handed over (the vent talk), then the outro (Denki at the vent, Ginko on the radio, Mori's
+    // window), a still per shot.
+    ...outroStills('m27', 'M27', 3, 60),
     waitUntil('the mission to end', (w) => w.mission().status === 'complete', { timeout: 60 }),
   ],
 };

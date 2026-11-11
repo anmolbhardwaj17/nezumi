@@ -1,7 +1,7 @@
 {
   "id": "M43_outro",
   "mission": "M43",
-  "note": "P7-189 outro (data only, not wired: P7-180 plays it after the mission's last objective, then fades to results). Reuses existing line ids, no new story. Camera points are computed from the anchors and not yet checked in engine: the sequencer's probe pulls a blocked camera in, and the P7-180 builder should look at each shot. Tetsu in his cage on the table (M43_found, M43_end). The cage is the region's own; Tetsu is placed at the cast spot (m43 TETSU_AT 24.34, 0.606, 4.5). Ginko by radio sends Haru to the security office. Last shot: Haru's back, off toward the office, Tetsu left behind bars.",
+  "note": "P7-189 outro (data only, not wired: P7-180 plays it after the mission's last objective, then fades to results). Reuses existing line ids, no new story. Camera points are computed from the anchors and not yet checked in engine: the sequencer's probe pulls a blocked camera in, and the P7-180 builder should look at each shot. Tetsu in his cage on the table (M43_found, M43_end). The cage is the region's own; Tetsu is placed at the cast spot (m43 TETSU_AT 24.34, 0.606, 4.5). Ginko by radio sends Haru to the security office. Last shot: Haru's back, off toward the office, Tetsu left behind bars. P7-180: s2 pulled back so Tetsu's tail through the bars stays in frame; s3's lens nearer and its look lower (the far lens was pulled and cut Haru's tail).",
   "region": "kujo_facility",
   "variant": {
     "time": "night",
@@ -139,30 +139,30 @@
       "camera": {
         "from": {
           "at": [
-            23.567,
-            0.82,
-            4.42
+            23.32,
+            0.87,
+            4.28
           ],
           "look": {
             "at": [
               24.26,
-              0.68,
-              4.82
+              0.66,
+              4.66
             ]
           },
           "fov": 50
         },
         "to": {
           "at": [
-            23.464,
-            0.82,
-            4.36
+            23.209,
+            0.87,
+            4.235
           ],
           "look": {
             "at": [
               24.26,
-              0.68,
-              4.82
+              0.66,
+              4.66
             ]
           },
           "fov": 49
@@ -195,30 +195,30 @@
       "camera": {
         "from": {
           "at": [
-            25.009,
+            24.6,
             1.1,
-            5.799
+            5.75
           ],
           "look": {
             "at": [
               24.26,
-              0.8,
-              4.5
+              0.64,
+              4.62
             ]
           },
           "fov": 50
         },
         "to": {
           "at": [
-            25.209,
+            24.643,
             1.1,
-            6.146
+            5.894
           ],
           "look": {
             "at": [
               24.26,
-              0.8,
-              4.5
+              0.64,
+              4.62
             ]
           },
           "fov": 49

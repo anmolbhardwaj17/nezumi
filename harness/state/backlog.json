@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-11T19:41:27.932Z",
+  "updated": "2026-11-11T19:41:35.465Z",
   "phases": [
     {
       "id": "P0",
@@ -19042,15 +19042,16 @@
       "agent": "builder",
       "priority": 2,
       "kind": "mentor",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "CAMERA TASK (planner P7): acceptance covers every actor, the whole duration and moving actors; builder flakecheck per CLAUDE.md camera rule (low usage mode: 3 runs only if a scenario fails).",
         "Planner P7: P7-189 (content-writer) writes the outro scripts, P7-190 stages Chapters 1 and 2. This task stages Chapters 3 to 5 and delivers the full 30-mission list.",
         "P7-189 outros: M02 and M22 are at 20.0 s from estimated line lengths, real voice may push them over. Karasu is staged in M22_outro via a stage row; keep her at the nest. Camera points come from anchors and were never seen in engine; look at every shot."
       ],
       "created": "2026-11-10T07:46:38.769Z",
-      "order": 110
+      "order": 110,
+      "started": "2026-11-11T19:41:35.465Z"
     },
     {
       "id": "P7-181",

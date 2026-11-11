@@ -1,7 +1,7 @@
 {
   "id": "M22_outro",
   "mission": "M22",
-  "note": "P7-189 outro (data only, not wired: P7-180 plays it after the mission's last objective, then fades to results). Reuses existing line ids, no new story. Camera points are computed from the anchors and not yet checked in engine: the sequencer's probe pulls a blocked camera in, and the P7-180 builder should look at each shot. Karasu at her nest pays half the pay in bonito flakes and warns him about the shrine (lines M22_224, M22_230, M22_250). Karasu is not a cutscene rat: the stage row means the M22 script keeps her at her nest while this plays (the M44 grunt pattern). Last shot: Haru looks across the roofs toward the shrine.",
+  "note": "P7-189 outro (data only, not wired: P7-180 plays it after the mission's last objective, then fades to results). Reuses existing line ids, no new story. Camera points are computed from the anchors and not yet checked in engine: the sequencer's probe pulls a blocked camera in, and the P7-180 builder should look at each shot. Karasu at her nest pays half the pay in bonito flakes and warns him about the shrine (lines M22_224, M22_230, M22_250). Karasu is not a cutscene rat: the stage row means the M22 script keeps her at her nest while this plays (the M44 grunt pattern). Last shot: Haru looks across the roofs toward the shrine. P7-180 (eyed in engine): Haru stands at karasu_nest (the cable bridge was 1.5 m off the nest), the cameras moved so Haru and Karasu (on the dish rim, about 0.9 m above him) share s1 and s2.",
   "region": "rooftops",
   "variant": {
     "time": "day",
@@ -22,25 +22,14 @@
           "weather": "clear"
         }
       },
-      "framing": "From the cable bridge toward the nest. Karasu among her shiny things. Haru has the bonito flakes.",
+      "framing": "From the west across the machine room roof: Haru at the nest, Karasu on her dish's rim above him.",
       "duration": 3,
       "exposure": 1.1,
       "actors": [
         {
           "who": "haru",
           "do": "place",
-          "anchor": "cable_bridge"
-        },
-        {
-          "who": "haru",
-          "do": "lookAt",
-          "target": {
-            "at": [
-              14.25,
-              0.98,
-              10.75
-            ]
-          }
+          "anchor": "karasu_nest"
         },
         {
           "who": "karasu",
@@ -51,8 +40,11 @@
           "who": "haru",
           "do": "lookAt",
           "target": {
-            "anchor": "karasu_nest",
-            "height": 0.2
+            "at": [
+              14.94,
+              1.2,
+              11.85
+            ]
           }
         }
       ],
@@ -62,43 +54,43 @@
       "camera": {
         "from": {
           "at": [
-            14.851,
-            1.2,
-            9.711
+            12.73,
+            1.75,
+            11.63
           ],
           "look": {
             "at": [
-              14.25,
-              0.98,
-              10.75
+              14.6,
+              1.45,
+              11.3
             ]
           },
-          "fov": 50
+          "fov": 58
         },
         "to": {
           "at": [
-            14.911,
-            1.2,
-            9.607
+            12.62,
+            1.75,
+            11.65
           ],
           "look": {
             "at": [
-              14.25,
-              0.98,
-              10.75
+              14.6,
+              1.45,
+              11.3
             ]
           },
-          "fov": 49
+          "fov": 57
         },
         "ease": "inOut"
       },
       "key": {
         "at": [
           14.25,
-          0.98,
+          1.15,
           10.75
         ],
-        "scale": 1
+        "scale": 0.7
       }
     },
     {
@@ -111,7 +103,7 @@
           "weather": "clear"
         }
       },
-      "framing": "Closer on the nest. Karasu leans in, voice low.",
+      "framing": "From the cable's end: Haru's face and Karasu above him on the rim, the warning.",
       "duration": 7,
       "exposure": 1.1,
       "actors": [],
@@ -122,30 +114,30 @@
       "camera": {
         "from": {
           "at": [
-            14.06,
-            1.2,
-            9.667
+            15.6,
+            1.5,
+            9.57
           ],
           "look": {
             "at": [
-              14.25,
-              1.1,
-              10.75
+              14.6,
+              1.33,
+              11.3
             ]
           },
           "fov": 50
         },
         "to": {
           "at": [
-            14.039,
-            1.2,
-            9.548
+            15.66,
+            1.5,
+            9.466
           ],
           "look": {
             "at": [
-              14.25,
-              1.1,
-              10.75
+              14.6,
+              1.33,
+              11.3
             ]
           },
           "fov": 49
@@ -155,10 +147,10 @@
       "key": {
         "at": [
           14.25,
-          0.98,
+          1.15,
           10.75
         ],
-        "scale": 1
+        "scale": 0.7
       }
     },
     {
@@ -171,7 +163,7 @@
           "weather": "clear"
         }
       },
-      "framing": "Wide over the roofs in daylight, Haru small on the bridge, the shrine's direction ahead.",
+      "framing": "Over Haru's shoulder, east across the roofs toward the shrine.",
       "duration": 3,
       "exposure": 1.1,
       "actors": [
@@ -187,30 +179,30 @@
       "camera": {
         "from": {
           "at": [
-            13.508,
-            1.5,
-            10.614
+            13.84,
+            1.4,
+            9.73
           ],
           "look": {
             "at": [
-              15.2,
-              0.98,
-              10.0
+              14.55,
+              0.95,
+              10.6
             ]
           },
           "fov": 50
         },
         "to": {
           "at": [
-            13.132,
-            1.5,
-            10.751
+            13.917,
+            1.4,
+            9.793
           ],
           "look": {
             "at": [
-              15.2,
-              0.98,
-              10.0
+              14.55,
+              0.95,
+              10.6
             ]
           },
           "fov": 49
@@ -219,11 +211,11 @@
       },
       "key": {
         "at": [
-          15.2,
-          0.98,
-          10.0
+          14.25,
+          1.15,
+          10.75
         ],
-        "scale": 1
+        "scale": 0.7
       }
     }
   ]

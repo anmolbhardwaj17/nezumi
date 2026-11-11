@@ -1,6 +1,6 @@
 import { TAIL_LOST, TAIL_SEEN } from '../runtime/retry';
 import { ALLEY_ID, CHEESE, EV, KEEP, leftWindow, M27, NEVER_RED, onFirstUnit, ROOFTOPS_ID } from '../m27/data';
-import { createM27Script, FINALE_ID, M27_INSTRUCTIONS, M27_LINE_OBJECTIVES } from '../m27/script';
+import { createM27Script, M27_INSTRUCTIONS, M27_LINE_OBJECTIVES } from '../m27/script';
 import type { MissionDef } from '../runtime/def';
 
 /**
@@ -67,7 +67,8 @@ export const M27_MISSION: MissionDef = {
     { id: M27.leave, type: 'scripted', text: 'Leave quietly over the plank', hint: 'Walk the plank back to the window unit, then drop down behind it. Do not linger', tip: 'Do not stare at the room, Haru. Back across the gap, now.', marker: 'm27_vent', region: ROOFTOPS_ID, after: [M27.reveal] },
     { id: M27.vent, type: 'reach', text: 'Drop down behind the window unit', hint: 'Meet Denki at the vent', tip: 'Denki is at the vent behind the unit. Drop down quietly and say nothing.', anchor: 'm27_vent', radius: 0.4, region: ROOFTOPS_ID, after: [M27.leave] },
     { id: M27.denki, type: 'scripted', text: 'Listen to Denki', marker: 'm27_vent', region: ROOFTOPS_ID, after: [M27.vent] },
-    { id: M27.end, type: 'talk', text: 'Listen to Ginko', dialogue: FINALE_ID, auto: true, region: ROOFTOPS_ID, after: [M27.denki] },
+    // P7-180: the outro (M27_outro.json) plays the end talk with faces in frame, then the fade to the results.
+    { id: M27.end, type: 'cutscene', text: 'Listen to Ginko', cutscene: 'M27_outro', region: ROOFTOPS_ID, after: [M27.denki] },
   ],
   checkpoints: [
     // `face` (P2-133): a restart looks at the next goal. Up on roof A (route A ahead); at the crossing board over his street;

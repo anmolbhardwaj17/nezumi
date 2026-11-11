@@ -8,7 +8,6 @@ import { applyRun } from '../../meta/progress';
 import { defaultSave } from '../../meta/save';
 import { isShopCosmetic } from '../../meta/rewards';
 import { BEAT_OF, EV, M27, NEVER_RED, ORDER } from '../m27/data';
-import { FINALE_ID } from '../m27/script';
 import { validateObjectives } from '../runtime/graph';
 import { evaluateOptional } from '../runtime/results';
 import { TAIL_LOST, TAIL_SEEN } from '../runtime/retry';
@@ -47,7 +46,7 @@ describe('M27 def (P4-031)', () => {
     expect(design?.beats).toHaveLength(4);
     expect(m.objectives.map((o) => BEAT_OF[o.id])).toEqual([1, 2, 2, 2, 2, 3, 3, 4, 4, 4, 4]);
     expect(new Set(Object.values(BEAT_OF))).toEqual(new Set([1, 2, 3, 4]));
-    expect(m.objectives.find((o) => o.id === M27.end)).toMatchObject({ type: 'talk', dialogue: FINALE_ID, auto: true, region: 'rooftops' });
+    expect(m.objectives.find((o) => o.id === M27.end)).toMatchObject({ type: 'cutscene', cutscene: 'M27_outro', region: 'rooftops' }); // P7-180
     // Moved in: M19's crowds (the canyon's pedestrians) and M29's firecracker (Denki at the vent).
     expect(design?.moved_in.from).toEqual(['M19', 'M29']);
     expect(design?.moved_in.introduces).toEqual(['crowds']);

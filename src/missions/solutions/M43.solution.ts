@@ -1,8 +1,7 @@
 import { face, optionally, shot, wait, waitUntil } from '../../debug/autopilot/steps';
 import type { Solution, World } from '../../debug/autopilot/types';
 import { AISLE_ID, M43 } from '../m43/data';
-import { FINALE_ID } from '../m43/script';
-import { talkStills } from './talkStills';
+import { outroStills } from './talkStills';
 import { benchToFloor, branchToBench, cameraOff, CRATE_CLEAR, ductToBranch, floorToMouth, gasSafe, hoseToAisle, racksToHose, saidLine, throughChamber, upOntoR2a, upTheCrates, upToBars, walkingEast, walkingWest } from './m43Routes';
 
 const objective = (id: string) => (w: World): boolean => w.mission().objective?.id === id;
@@ -54,8 +53,8 @@ export const M43_SOLUTION: Solution = {
     ...hoseToAisle([waitUntil('the east camera turned off the sample crate', CRATE_CLEAR, { timeout: 12 })]),
     waitUntil('the climb step', objective(M43.bars), { timeout: 8 }),
     ...upToBars(),
-    waitUntil('the talk', objective(M43.talk), { timeout: 45 }),
-    ...talkStills('m43', FINALE_ID, 7),
+    // P7-180: the outro (Tetsu in his cage, Ginko sends Haru to the office), a still per shot.
+    ...outroStills('m43', 'M43', 3, 45),
     waitUntil('the mission to end', (w) => w.mission().status === 'complete', { timeout: 90 }),
   ],
 };

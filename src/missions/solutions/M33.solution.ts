@@ -4,7 +4,7 @@ import { M33 } from '../m33/data';
 import { BRIEF_ID } from '../m33/script';
 import { ferryOff, rideFerry, rideNorth, toJunkGate, tunnelToQuay } from './m31Routes';
 import { gateToStrip, hasLedger, YARD_LOOK, pipeToRoom, quayToDoor, roomToHome, stripToPipe, takeLedger, throughGate } from './m33Routes';
-import { talkStills } from './talkStills';
+import { atOutro, outroStills, talkStills } from './talkStills';
 
 const objective = (id: string) => (w: World): boolean => w.mission().objective?.id === id;
 const done = (id: string) => (w: World): boolean => w.mission().done.includes(id) || w.mission().status === 'complete';
@@ -74,10 +74,9 @@ export const M33_SOLUTION: Solution = {
     shot('m33_beat4_ledger'),
 
     // Beat 5: home the wide way, down the current channel and the chute.
-    ...roomToHome({ shots: true }),
-    waitUntil('home with the ledger', done(M33.home), { timeout: 6 }),
-    wait(1.0),
-    shot('m33_beat5_quay'),
+    ...roomToHome({ shots: true, until: atOutro }),
+    // P7-180: the outro (the ledger out of the fortress, Denki and Ginko on the radio), a still per shot.
+    ...outroStills('m33', 'M33'),
     waitUntil('the mission to end', (w) => w.mission().status === 'complete', { timeout: 90 }),
   ],
 };

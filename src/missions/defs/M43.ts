@@ -1,5 +1,5 @@
-import { BARS_RADIUS, CHEESE, FACILITY_ID, KARASU_AT, M43, NEVER_DETECTED, STAFF, TALK_LENS, TETSU_AT, TETSU_RADIUS, TETSU_YAW } from '../m43/data';
-import { BRIEF_ID, createM43Script, FINALE_ID, M43_INSTRUCTIONS, M43_LINE_OBJECTIVES, M43_STALE } from '../m43/script';
+import { BARS_RADIUS, CHEESE, FACILITY_ID, KARASU_AT, M43, NEVER_DETECTED, STAFF, TETSU_AT, TETSU_RADIUS, TETSU_YAW } from '../m43/data';
+import { BRIEF_ID, createM43Script, M43_INSTRUCTIONS, M43_LINE_OBJECTIVES, M43_STALE } from '../m43/script';
 import type { MissionDef } from '../runtime/def';
 
 /**
@@ -47,7 +47,8 @@ export const M43_MISSION: MissionDef = {
     { id: M43.gas, type: 'scripted', text: 'Get past the gas chambers', hint: 'Watch the lamp: dark, red, gas, clear. Hold {sprint} and cross as it goes dark', tip: 'The lamp is a clock. Wait for dark, count four, and be out before the red.', marker: 'south_mouth', markers: ['north_mouth'], region: FACILITY_ID, after: [M43.lab] },
     { id: M43.tetsu, type: 'scripted', text: 'Find Tetsu in the cage room', hint: 'Follow the filter breaths. Cross behind the staff, they see far but hear little', tip: 'They hear nothing and see everything. Stay behind their backs, not their ears.', marker: 'tetsu_cage', region: FACILITY_ID, after: [M43.gas] },
     { id: M43.bars, type: 'scripted', text: 'Climb up to his cage', hint: 'Press {jump} onto the crate, {jump} again onto the table, then round to the bars', tip: 'The crate is your step. Jump onto it, jump onto the table, then get close to the bars.', marker: 'tetsu_bars', region: FACILITY_ID, after: [M43.tetsu] },
-    { id: M43.talk, type: 'talk', text: 'Listen to Tetsu', dialogue: FINALE_ID, auto: true, frame: 'tetsu', lens: TALK_LENS, region: FACILITY_ID, after: [M43.bars] },
+    // P7-180: the outro (M43_outro.json) plays Tetsu's talk with faces in frame, then the fade to the results.
+    { id: M43.talk, type: 'cutscene', text: 'Listen to Tetsu', cutscene: 'M43_outro', region: FACILITY_ID, after: [M43.bars] },
   ],
   checkpoints: [
     // `face` (P2-133): a restart looks at the next goal. A run that came along the duct is put back on the duct by the script.

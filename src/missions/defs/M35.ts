@@ -1,5 +1,5 @@
 import { CHEESE, EXIT_RADIUS, GHOST, KOBAN_ID, M35, PAIR, TUBE_IDS, TUBE_ITEM } from '../m35/data';
-import { createM35Script, FINALE_ID, M35_LINE_OBJECTIVES } from '../m35/script';
+import { createM35Script, M35_LINE_OBJECTIVES } from '../m35/script';
 import type { MissionDef } from '../runtime/def';
 
 /**
@@ -52,7 +52,8 @@ export const M35_MISSION: MissionDef = {
     { id: M35.keypad, type: 'scripted', text: 'Enter Mori’s code on the keypad', hint: "Stand still on each plate of Mori's code. Three wrong plates ring the alarm", tip: 'Take the plates one at a time. A wrong plate is worse than a slow one.', marker: 'keypad', region: KOBAN_ID, after: [M35.cameras, M35.drawer] },
     { id: M35.pull, type: 'collect', text: 'Pull the tubes with the magnet', hint: 'Face the locker within 3 m and press {gadget} for each of the twelve tubes', tip: 'Face the locker and press once per tube. Twelve tubes, no hurry, no noise.', item: TUBE_ITEM, count: TUBE_IDS.length, marker: 'lockers', region: KOBAN_ID, after: [M35.keypad] },
     { id: M35.exit, type: 'reach', text: 'Escape through the exit vent', hint: 'Go back out through vent B, then up the nook to the open grille', tip: 'Out the way you came in, then up the nook. Vent B is quiet, so use it.', anchor: 'exit_vent', radius: EXIT_RADIUS, region: KOBAN_ID, after: [M35.pull] },
-    { id: M35.end, type: 'talk', text: 'Listen to Ginko and Denki', dialogue: FINALE_ID, auto: true, region: KOBAN_ID, after: [M35.exit] },
+    // P7-180: the outro (M35_outro.json) plays the end talk with faces in frame, then the fade to the results.
+    { id: M35.end, type: 'cutscene', text: 'Listen to Ginko and Denki', cutscene: 'M35_outro', region: KOBAN_ID, after: [M35.exit] },
   ],
   checkpoints: [
     // `face` (P2-133): a restart looks at the next goal. After the entry: inside vent B (a run that took vent A is put back on

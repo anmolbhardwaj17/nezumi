@@ -6,7 +6,6 @@ import { SENTO_ANCHORS, SENTO_HIDE_SPOTS } from '../../world/regions/sento/layou
 import { applyRun } from '../../meta/progress';
 import { defaultSave } from '../../meta/save';
 import { BEAT_OF, CODE_KEY, EV, M26, ORDER, PAGE_ITEM, PAGE_WHOLE } from '../m26/data';
-import { FINALE_ID } from '../m26/script';
 import { validateObjectives } from '../runtime/graph';
 import { evaluateOptional } from '../runtime/results';
 import { SOLUTIONS } from '../solutions';
@@ -40,7 +39,7 @@ describe('M26 def (P4-030)', () => {
     expect(design?.beats).toHaveLength(4);
     expect(m.objectives.map((o) => BEAT_OF[o.id])).toEqual([1, 2, 3, 4, 4, 4]);
     expect(new Set(Object.values(BEAT_OF))).toEqual(new Set([1, 2, 3, 4]));
-    expect(m.objectives.find((o) => o.id === M26.end)).toMatchObject({ type: 'talk', dialogue: FINALE_ID, auto: true, region: 'sento' });
+    expect(m.objectives.find((o) => o.id === M26.end)).toMatchObject({ type: 'cutscene', cutscene: 'M26_outro', region: 'sento' }); // P7-180
     // The moved in beats (M15's wake meter, M21's slippery floor) are the sleepers and the wet tiles.
     expect(design?.moved_in.from).toEqual(['M15', 'M21']);
     expect(design?.moved_in.introduces).toEqual(['wake_meter', 'slippery_floor']);

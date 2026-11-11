@@ -7,7 +7,7 @@ import { isChapterStart } from '../../data/chapters';
 import { applyRun } from '../../meta/progress';
 import { defaultSave } from '../../meta/save';
 import { BEAT_OF, CROW_C, EV, M22, NO_CROW_HIT, overRoof, SHINIES, SHINY_IDS } from '../m22/data';
-import { composeFinale, FINALE_ID } from '../m22/script';
+import { composeFinale } from '../m22/script';
 import { validateObjectives } from '../runtime/graph';
 import { evaluateOptional } from '../runtime/results';
 import { SOLUTIONS } from '../solutions';
@@ -40,7 +40,7 @@ describe('M22 def (P4-027)', () => {
     expect(design?.beats).toHaveLength(4);
     expect(m.objectives.map((o) => BEAT_OF[o.id])).toEqual([1, 3, 3, 2, 3, 4]);
     expect(new Set(Object.values(BEAT_OF))).toEqual(new Set([1, 2, 3, 4]));
-    expect(m.objectives.find((o) => o.id === M22.end)).toMatchObject({ type: 'talk', dialogue: FINALE_ID, auto: true, region: 'rooftops' });
+    expect(m.objectives.find((o) => o.id === M22.end)).toMatchObject({ type: 'cutscene', cutscene: 'M22_outro', region: 'rooftops' }); // P7-180
     // Each shiny thing is its own delivery at the nest.
     for (const k of SHINY_IDS) expect(m.objectives.find((o) => o.id === SHINIES[k].objective)).toMatchObject({ type: 'deliver', item: SHINIES[k].prop, marker: 'karasu_nest' });
   });

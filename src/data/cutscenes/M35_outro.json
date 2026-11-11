@@ -1,7 +1,7 @@
 {
   "id": "M35_outro",
   "mission": "M35",
-  "note": "P7-189 outro (data only, not wired: P7-180 plays it after the mission's last objective, then fades to results). Reuses existing line ids, no new story. Camera points are computed from the anchors and not yet checked in engine: the sequencer's probe pulls a blocked camera in, and the P7-180 builder should look at each shot. The twelve capsules are out (M35_end). Ginko and Denki by radio. Last shot: Haru at the exit vent, the evidence room dark behind him.",
+  "note": "P7-189 outro (data only, not wired: P7-180 plays it after the mission's last objective, then fades to results). Reuses existing line ids, no new story. Camera points are computed from the anchors and not yet checked in engine: the sequencer's probe pulls a blocked camera in, and the P7-180 builder should look at each shot. The twelve capsules are out (M35_end). Ginko and Denki by radio. Last shot: Haru at the exit vent, the evidence room dark behind him. P7-180: s2's lens moved to the room side of the vent (the far side is the wall).",
   "region": "koban",
   "variant": {
     "time": "night",
@@ -109,14 +109,14 @@
       "camera": {
         "from": {
           "at": [
-            -0.314,
-            0.18,
-            10.8
+            -0.24,
+            0.2,
+            10.1
           ],
           "look": {
             "at": [
               -0.85,
-              0.08,
+              0.1,
               10.35
             ]
           },
@@ -124,14 +124,14 @@
         },
         "to": {
           "at": [
-            -0.222,
-            0.18,
-            10.877
+            -0.33,
+            0.2,
+            10.14
           ],
           "look": {
             "at": [
               -0.85,
-              0.08,
+              0.1,
               10.35
             ]
           },

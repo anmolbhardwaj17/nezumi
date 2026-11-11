@@ -2454,3 +2454,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-12 00:45 [P7-209] added: Polish: outro close-ups
 - 2026-11-12 00:45 [P7-208] start (attempt 1): loading_m01_m02 fails: same-region dip shows 576 to 661 ms of black (limit 200)
 - 2026-11-12 01:11 [P7-208] done: Root cause: den reload blocks the main thread 0.3 to 0.5 s, so any black dip shows that long. The same-region dip now holds the last drawn frame and dissolves it (black only as fallback). Self-check: loading_m01_m02 longest black 0 ms (was 584, limit 200), transitions, ui_hud_mission, loading_screen OK, unit tests, quick fresh OK. Covers the dip part of P7-205.
+- 2026-11-12 01:11 [P7-180] start (attempt 1): Every core mission ends on a short outro scene

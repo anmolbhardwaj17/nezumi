@@ -1,6 +1,7 @@
 import { face, shot, wait, waitUntil } from '../../debug/autopilot/steps';
 import type { Solution, World } from '../../debug/autopilot/types';
 import { M31 } from '../m31/data';
+import { atOutro, outroStills } from './talkStills';
 import { ferryOff, quayToGrate, quayToStash, rideFerry, rideNorth, stashToCanal, swimHome, takeEel, takeMessage, toJunkGate, tunnelToQuay } from './m31Routes';
 
 const objective = (id: string) => (w: World): boolean => w.mission().objective?.id === id;
@@ -63,7 +64,9 @@ export const M31_SOLUTION: Solution = {
     ...stashToCanal(),
     ...swimHome(),
     shot('m31_beat5_quay'),
-    ...quayToGrate(),
+    ...quayToGrate(atOutro),
+    // P7-180: the outro (back at the grate with the message, Ginko on the radio), a still per shot.
+    ...outroStills('m31', 'M31'),
     waitUntil('the mission to end', (w) => w.mission().status === 'complete', { timeout: 90 }),
   ],
 };

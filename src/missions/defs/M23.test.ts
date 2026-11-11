@@ -9,7 +9,6 @@ import { defaultSave } from '../../meta/save';
 import { speakerName } from '../../ui/dialogue/subtitles';
 import { portraitIdFor } from '../../ui/dialogue/portraits';
 import { AMBUSH, BEAT_OF, EV, M23, NO_PELLET, ORDER, PRIEST } from '../m23/data';
-import { FINALE_ID } from '../m23/script';
 import { validateObjectives } from '../runtime/graph';
 import { evaluateOptional } from '../runtime/results';
 import { SOLUTIONS } from '../solutions';
@@ -44,7 +43,7 @@ describe('M23 def (P4-028)', () => {
     expect(design?.beats).toHaveLength(5);
     expect(m.objectives.map((o) => BEAT_OF[o.id])).toEqual([1, 2, 3, 3, 4, 5, 5, 5]);
     expect(new Set(Object.values(BEAT_OF))).toEqual(new Set([1, 2, 3, 4, 5]));
-    expect(m.objectives.find((o) => o.id === M23.end)).toMatchObject({ type: 'talk', dialogue: FINALE_ID, auto: true, region: 'rooftops' });
+    expect(m.objectives.find((o) => o.id === M23.end)).toMatchObject({ type: 'cutscene', cutscene: 'M23_outro', region: 'rooftops' }); // P7-180
   });
 
   it('matches missions.json: title, night fog present, play as Haru, start steps_bottom, end rooftops.antenna, regions, reward 50', () => {

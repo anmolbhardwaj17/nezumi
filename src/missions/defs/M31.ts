@@ -1,5 +1,5 @@
 import { CHEESE, DRAINS_ID, EEL_AT, EEL_RADIUS, FERRY_NORTH, M31, MESSAGE_RADIUS, NEVER_SEEN } from '../m31/data';
-import { createM31Script, FINALE_ID, m31DrainsWarm, M31_LINE_OBJECTIVES } from '../m31/script';
+import { createM31Script, m31DrainsWarm, M31_LINE_OBJECTIVES } from '../m31/script';
 import type { MissionDef } from '../runtime/def';
 
 /**
@@ -57,7 +57,8 @@ export const M31_MISSION: MissionDef = {
     { id: M31.message, type: 'scripted', text: 'Take the message off the tin', hint: 'Stand at the tin and press {interact}', tip: 'Press interact at the red tin, then leave. Reading it is for later.', region: DRAINS_ID, after: [M31.camp] },
     { id: M31.eel, type: 'scripted', text: 'Take the eel scrap off the crate', hint: 'Stand at the crate beside the tin and press {interact}', tip: 'Grab it and go. Sentries notice a rat who lingers at a crate.', region: DRAINS_ID, after: [M31.message] },
     { id: M31.home, type: 'reach', text: 'Swim back down the canal', hint: 'Jump in at the canal head and ride the current south. Then crawl under the junk wall', tip: 'Let the current do the work. The grate is south, so keep swimming.', anchor: 'entrance_grate', radius: 0.35, region: DRAINS_ID, after: [M31.eel] },
-    { id: M31.end, type: 'talk', text: 'Listen to Ginko', dialogue: FINALE_ID, auto: true, region: DRAINS_ID, after: [M31.home] },
+    // P7-180: the outro (M31_outro.json) plays the end talk with faces in frame, then the fade to the results.
+    { id: M31.end, type: 'cutscene', text: 'Listen to Ginko', cutscene: 'M31_outro', region: DRAINS_ID, after: [M31.home] },
   ],
   checkpoints: [
     // `face` (P2-133): a restart looks at the next goal. After the first raft crossing: on the north quay at the ferry's end.

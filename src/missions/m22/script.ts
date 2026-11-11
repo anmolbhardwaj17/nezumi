@@ -38,6 +38,7 @@ import {
   type ShinyId,
 } from './data';
 import { createShinyKit, type ShinyKit } from './shinies';
+import { outroFor } from '../outro';
 
 /**
  * The end talk at the nest (the talk objective `m22_end` plays it): with no crow hit all run, Ginko's "Not a feather on you"
@@ -143,7 +144,7 @@ export function createM22Script(host: MissionScriptHost): MissionScript {
   const barkIds = new Set(((m22Dialogue as { barks?: Array<{ id: string }> }).barks ?? []).map((b) => b.id));
   const known = new Set([...fileDefs.map((d) => d.id), FINALE_ID]);
   let hit = host.kept?.(KEEP.hit) === true;
-  registerDialogue(composeFinale(m22Dialogue, !hit));
+  registerDialogue(outroFor('M22', composeFinale(m22Dialogue, !hit)));
   const leads = leadsNow(instructionDialogues(fileDefs, M22_INSTRUCTIONS), () => host.current());
   const eta = new GoalEta();
   const instrOk = instructionAllowed(M22_INSTRUCTIONS, () => host.current());
@@ -318,9 +319,9 @@ export function createM22Script(host: MissionScriptHost): MissionScript {
         fire(`beat:${BEAT_OF[id] ?? 2}`, beat);
         break;
       case M22.end:
-        // The talk objective plays the composed end talk; no crow hit all run marks the optional (a raw event for the def's
+        // The outro (M22_outro) plays the composed end talk; no crow hit all run marks the optional (a raw event for the def's
         // onEvent: the runtime's own `mission` events never reach it).
-        queue.clear();
+        queue.yieldStage(); // P7-180: the outro step: nothing more from our queue (the line on screen finishes)
         if (!hit) {
           host.bus.emit('mission:event', { type: NO_CROW_HIT.id, data: { source: 'm22' } });
           host.emit(EV.optionalDone);
@@ -379,7 +380,7 @@ export function createM22Script(host: MissionScriptHost): MissionScript {
           if (!hit) {
             hit = true;
             host.keep?.(KEEP.hit);
-            registerDialogue(composeFinale(m22Dialogue, false));
+            registerDialogue(outroFor('M22', composeFinale(m22Dialogue, false)));
           }
           if (!said.has('crow_hit') && cur === M22.shade) {
             said.add('crow_hit');

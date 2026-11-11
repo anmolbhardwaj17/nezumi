@@ -1,5 +1,5 @@
 import { CP_BALL, CROW_C, KEEP, M22, NEST_DROP, NO_CROW_HIT, SHINIES } from '../m22/data';
-import { createM22Script, FINALE_ID, M22_INSTRUCTIONS, M22_LINE_OBJECTIVES } from '../m22/script';
+import { createM22Script, M22_INSTRUCTIONS, M22_LINE_OBJECTIVES } from '../m22/script';
 import type { MissionDef } from '../runtime/def';
 
 /**
@@ -49,7 +49,8 @@ export const M22_MISSION: MissionDef = {
     { id: M22.cap, type: 'deliver', text: 'Bring Karasu the bottle cap', hint: 'Press {dodge} just before a diving crow lands: there is no cover on the tank', tip: 'Karasu will not wait. Grab it from the tank and run for the nest between dives.', at: NEST_DROP, item: SHINIES.cap.prop, marker: 'karasu_nest', region: 'rooftops', after: [M22.ring] },
     { id: M22.bridge, type: 'reach', text: 'Cross the cable bridge to roof C. Never jump in a gust', hint: 'Wait out the gusts and never jump in one. Walk slow on the wire', tip: 'Gusts come in waves. Stand still on the coping and cross in the lull.', anchor: 'gutter_ball', radius: 1.0, region: 'rooftops', after: [M22.cap] },
     { id: M22.ball, type: 'deliver', text: 'Bring the pachinko ball back: jump up the junction box, then over the cable', hint: 'Jump up the junction box, climb onto the coping, then walk the wire between gusts', tip: 'Box, coping, wire. Three small steps beat one big jump. Wait for the lull.', at: NEST_DROP, item: SHINIES.ball.prop, marker: 'karasu_nest', region: 'rooftops', after: [M22.bridge] },
-    { id: M22.end, type: 'talk', text: 'Listen to Karasu', dialogue: FINALE_ID, auto: true, region: 'rooftops', after: [M22.ball] },
+    // P7-180: the outro (M22_outro.json) plays the end talk with faces in frame, then the fade to the results.
+    { id: M22.end, type: 'cutscene', text: 'Listen to Karasu', cutscene: 'M22_outro', region: 'rooftops', after: [M22.ball] },
   ],
   checkpoints: [
     // `face` (P2-133): a restart looks at the next goal.

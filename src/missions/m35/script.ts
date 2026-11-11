@@ -29,6 +29,7 @@ import {
   queueBeat,
   TUBE_IDS,
 } from './data';
+import { outroFor } from '../outro';
 
 /**
  * The end talk at the exit vent (the talk objective `m35_end`): Ginko's and Denki's end lines (M35_end), and with no detection
@@ -124,7 +125,7 @@ export function createM35Script(host: MissionScriptHost): MissionScript {
   const barkSpeaker = new Map(barks.map((b) => [b.id, b.speaker]));
   const known = new Set([...fileDefs.map((d) => d.id), ...barkSpeaker.keys(), FINALE_ID]);
   let seen = host.kept?.(KEEP.seen) === true;
-  registerDialogue(composeFinale(m35Dialogue, !seen));
+  registerDialogue(outroFor('M35', composeFinale(m35Dialogue, !seen)));
   const queue = new DialogueQueue(host.dialogue, lineAllowed(M35_LINE_OBJECTIVES, () => host.current()));
   const code = host.secretCode?.(CODE_KEY) ?? null;
 
@@ -190,7 +191,7 @@ export function createM35Script(host: MissionScriptHost): MissionScript {
     if (!seen) {
       seen = true;
       host.keep?.(KEEP.seen);
-      registerDialogue(composeFinale(m35Dialogue, false));
+      registerDialogue(outroFor('M35', composeFinale(m35Dialogue, false)));
     }
     if (done(M35.pull)) once(EV.capsulesMissed, { by });
     if (now - lastCaught >= CAUGHT_GAP) {
@@ -271,7 +272,7 @@ export function createM35Script(host: MissionScriptHost): MissionScript {
         once(EV.capsulesTaken, { tubes: pulled.size }, beat);
         break;
       case M35.end:
-        queue.clear();
+        queue.yieldStage(); // P7-180: the outro step: nothing more from our queue (the line on screen finishes)
         if (!seen) host.bus.emit('mission:event', { type: EV.optionalDone, data: { source: 'm35' } });
         break;
     }

@@ -34,10 +34,10 @@ export const atOutro = (w: World): boolean => w.mission().status !== 'running' |
 /**
  * P7-190: a still in each shot of mission `mission`'s outro (`<prefix>_outro_<n>`, 1.2 s into the shot: past the fade in, and
  * the closing shot's fade out comes later). The outro is the mission's last objective, so the bot watches it to the results.
+ * P7-180: one cutscene step that waits up to `startWait` s for the outro: any other step that starts while a cutscene plays
+ * watches it to its end with no stills (the runner's rule), and the outro starts the frame its node binds, so a waitUntil
+ * before it raced the start (M22 and M26 lost every still). Put no step between the last move and this.
  */
 export function outroStills(prefix: string, mission: string, shots = 3, startWait = 30): Step[] {
-  return [
-    waitUntil(`the ${mission} outro`, atOutro, { timeout: startWait }),
-    cutscene({ start: 12, timeout: 120, shots: Array.from({ length: shots }, (_, i) => ({ name: `${prefix}_outro_${i + 1}`, shot: `${mission}_outro_s${i + 1}`, after: 1.2 })) }),
-  ];
+  return [cutscene({ start: startWait, timeout: 120, shots: Array.from({ length: shots }, (_, i) => ({ name: `${prefix}_outro_${i + 1}`, shot: `${mission}_outro_s${i + 1}`, after: 1.2 })) })];
 }

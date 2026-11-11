@@ -1,5 +1,5 @@
 import { CHEESE, DENKI_AT, DRAINS_ID, EV, HOME_RADIUS, KEEP, LEDGER_ITEM, LEDGER_PROP, M33, NO_TAKEDOWN } from '../m33/data';
-import { BRIEF_ID, createM33Script, FINALE_ID, M33_LINE_OBJECTIVES } from '../m33/script';
+import { BRIEF_ID, createM33Script, M33_LINE_OBJECTIVES } from '../m33/script';
 import type { MissionDef } from '../runtime/def';
 
 /**
@@ -68,7 +68,8 @@ export const M33_MISSION: MissionDef = {
     { id: M33.room, type: 'reach', text: 'Go through the pipe into the room', hint: 'Follow the pipe round its bend under the shelf to Gonzo’s ledger room', tip: 'Follow the pipe. It bends once, then ends in Gonzo’s own room. Rude of him.', anchor: 'ledger_room', radius: 0.35, region: DRAINS_ID, after: [M33.yard] },
     { id: M33.ledger, type: 'collect', text: 'Steal Gonzo’s ledger', hint: 'Stand at the ledger by the desk and press {interact}', tip: 'It is on the floor by the desk. Press interact, and do not stop to read.', item: LEDGER_ITEM, marker: 'ledger_room', region: DRAINS_ID, after: [M33.room] },
     { id: M33.home, type: 'scripted', text: 'Escape down the current channel', hint: 'Take the wide way to the north quay: the ledger is too big to squeeze. Swim, then slide', tip: 'It is too big for the tight way. Go wide and fast, then ride the slide.', marker: 'current_channel', region: DRAINS_ID, after: [M33.ledger] },
-    { id: M33.end, type: 'talk', text: 'Listen to Ginko and Denki', dialogue: FINALE_ID, auto: true, region: DRAINS_ID, after: [M33.home] },
+    // P7-180: the outro (M33_outro.json) plays the end talk with faces in frame, then the fade to the results.
+    { id: M33.end, type: 'cutscene', text: 'Listen to Ginko and Denki', cutscene: 'M33_outro', region: DRAINS_ID, after: [M33.home] },
   ],
   checkpoints: [
     // `face` (P2-133): a restart looks at the next goal. At the junk gate: the long way from the grate saved.

@@ -45,6 +45,7 @@ import {
   SHIRO_BOWL_YAW,
   SILL_AT,
 } from './data';
+import { outroFor } from '../outro';
 
 /**
  * The end talk at the vent (the talk objective `m27_end` plays it): Haru's "He called him Shiro. Like a pet. Like family.",
@@ -145,7 +146,7 @@ export function createM27Script(host: MissionScriptHost): MissionScript {
   const barkIds = new Set(((m27Dialogue as { barks?: Array<{ id: string }> }).barks ?? []).map((b) => b.id));
   const known = new Set([...fileDefs.map((d) => d.id), ...barkIds, FINALE_ID]);
   let red = host.kept?.(KEEP.red) === true;
-  registerDialogue(composeFinale(m27Dialogue, !red));
+  registerDialogue(outroFor('M27', composeFinale(m27Dialogue, !red)));
   const leads = leadsNow(instructionDialogues(fileDefs, M27_INSTRUCTIONS), () => host.current());
   const eta = new GoalEta();
   const instrOk = instructionAllowed(M27_INSTRUCTIONS, () => host.current());
@@ -339,8 +340,8 @@ export function createM27Script(host: MissionScriptHost): MissionScript {
         fire(`beat:${BEAT_OF[id] ?? 3}`, beat);
         break;
       case M27.end:
-        // The talk objective plays the composed end talk; never red marks the optional (a raw event for the def's onEvent).
-        queue.clear();
+        // The outro (M27_outro) plays the composed end talk; never red marks the optional (a raw event for the def's onEvent).
+        queue.yieldStage(); // P7-180: the outro step: nothing more from our queue (the line on screen finishes)
         if (!red) {
           host.bus.emit('mission:event', { type: NEVER_RED.id, data: { source: 'm27' } });
           host.emit(EV.optionalDone);
@@ -390,7 +391,7 @@ export function createM27Script(host: MissionScriptHost): MissionScript {
         if (!red) {
           red = true;
           host.keep?.(KEEP.red);
-          registerDialogue(composeFinale(m27Dialogue, false));
+          registerDialogue(outroFor('M27', composeFinale(m27Dialogue, false)));
         }
         queue.clear();
         event(EV.meterRed, { why: e.why });

@@ -287,16 +287,16 @@ export const pullTubes = (o: { shotFirst?: string } = {}): Step[] => {
 export const roomToCorridor = (): Step[] => [goto(EV_DOOR, { ...S, tol: 0.08, timeout: 8 }), goto([11.0, 9.0], { ...S, tol: 0.1, timeout: 10 }), goto([11.0, 7.75], { ...S, tol: 0.1, timeout: 10 })];
 
 /** Cameras blind: from the corridor's foot west down the hall, into the interrogation room, out through vent B, the exit vent. */
-export const hallWestToExit = (): Step[] => [
+export const hallWestToExit = (until?: (w: World) => boolean): Step[] => [
   waitUntil('the hall pair at the counter, no round soon', hallQuiet(30), { timeout: 120 }),
   goto(HALL_END, { ...S, tol: 0.1, timeout: 8 }),
   goto([8.0, 6.4], { tol: 0.15, timeout: 15 }),
   goto([4.6, 6.2], { tol: 0.12, timeout: 20 }),
-  ...interrogationToExit(),
+  ...interrogationToExit(until),
 ];
 
 /** Cameras live: the office's lobby door, west past the file rows while Mori is at the kettle, the hall's west end, and on out. */
-export const officeToExit = (): Step[] => [
+export const officeToExit = (until?: (w: World) => boolean): Step[] => [
   ...waitForMoriCoffee(),
   goto([8.05, 3.3], { ...S, tol: 0.1, timeout: 10 }),
   goto([8.0, 2.3], { ...S, tol: 0.1, timeout: 10 }),
@@ -304,11 +304,12 @@ export const officeToExit = (): Step[] => [
   goto([5.25, 4.6], { ...S, tol: 0.1, timeout: 15 }),
   goto([4.6, 5.25], { ...S, tol: 0.1, timeout: 8 }),
   goto([4.6, 5.8], { ...S, tol: 0.1, timeout: 8 }),
-  ...interrogationToExit(),
+  ...interrogationToExit(until),
 ];
 
 /** The hall's west end (the west camera's blind ring) into the interrogation room, out through vent B, up the nook. */
-export const interrogationToExit = (): Step[] => [
+/** `until` (P7-180): ends the last leg early (the exit's radius ends the step and the outro takes Haru). */
+export const interrogationToExit = (until?: (w: World) => boolean): Step[] => [
   goto([3.95, 6.15], { ...S, tol: 0.1, timeout: 8 }),
   goto([3.4, 6.15], { ...S, tol: 0.1, timeout: 8 }),
   goto('interrogation', { ...S, tol: 0.1, timeout: 12 }),
@@ -316,5 +317,5 @@ export const interrogationToExit = (): Step[] => [
   goto([0.12, 9.0], { ...S, tol: 0.04, timeout: 8 }),
   retry([goto([-0.42, 9.0], { ...S, tol: 0.06, timeout: 25 }), waitUntil('out of vent B', ground, { timeout: 4 })], (w) => x(w) < -0.2 && ground(w), { tries: 3 }),
   goto([-0.6, 9.7], { tol: 0.1, timeout: 10 }),
-  goto('exit_vent', { tol: 0.08, timeout: 10 }),
+  goto('exit_vent', { tol: 0.08, timeout: 10, ...(until ? { until } : {}) }),
 ];

@@ -31,6 +31,7 @@ import {
   SHELF_FOOT_NEAR,
 } from './data';
 import { createStashKit, type StashKit } from './stash';
+import { outroFor } from '../outro';
 
 /**
  * The end talk at the grate (the talk objective `m31_end` plays it): Ginko's "Message safe. Eel too.", Haru's joke about the
@@ -153,7 +154,7 @@ export function createM31Script(host: MissionScriptHost): MissionScript {
   const barkIds = new Set(((m31Dialogue as { barks?: Array<{ id: string }> }).barks ?? []).map((b) => b.id));
   const known = new Set([...fileDefs.map((d) => d.id), ...barkIds, FINALE_ID]);
   let seen = host.kept?.(KEEP.seen) === true;
-  registerDialogue(composeFinale(m31Dialogue, !seen));
+  registerDialogue(outroFor('M31', composeFinale(m31Dialogue, !seen)));
   const queue = new DialogueQueue(host.dialogue, lineAllowed(M31_LINE_OBJECTIVES, () => host.current()));
 
   let cur: string | null = null;
@@ -214,7 +215,7 @@ export function createM31Script(host: MissionScriptHost): MissionScript {
     if (!seen) {
       seen = true;
       host.keep?.(KEEP.seen);
-      registerDialogue(composeFinale(m31Dialogue, false));
+      registerDialogue(outroFor('M31', composeFinale(m31Dialogue, false)));
     }
     if (now - lastCaught >= CAUGHT_GAP) {
       lastCaught = now;
@@ -326,8 +327,8 @@ export function createM31Script(host: MissionScriptHost): MissionScript {
         fire(`beat:${BEAT_OF[id] ?? 5}`, beat);
         break;
       case M31.end:
-        // The talk objective plays the composed end talk; never seen all run raises Ginko's bonus line's event.
-        queue.clear();
+        // The outro (M31_outro) plays the composed end talk; never seen all run raises Ginko's bonus line's event.
+        queue.yieldStage(); // P7-180: the outro step: nothing more from our queue (the line on screen finishes)
         if (!seen) host.emit(EV.optionalDone);
         break;
     }

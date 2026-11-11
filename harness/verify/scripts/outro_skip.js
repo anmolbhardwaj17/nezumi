@@ -4,6 +4,8 @@
 // the sequencer skips after its one second hold. Checks: the outro ends skipped within 3 s of the press, the mission is
 // complete, the results screen comes up within 12 s (wall) with no loading screen or card between (the P7-175 rule: the
 // outro is part of the mission), and the save holds the mission done. Shot outro_skip_<mxx>_results for each.
+// P7-180: the page query `outroset=ch35` (scenario outro_ch35_skip) runs the Chapter 3 to 5 outros instead: M22, M23, M26,
+// M27, M31, M33, M35, M43 (the cases of outro_framing.js).
 const D = window.__nezumi.debug;
 const S = window.__sim;
 const log = [];
@@ -16,7 +18,18 @@ const phase = () => {
   const t = D.ui('transition');
   return t && typeof t.phase === 'string' ? t.phase : 'play';
 };
-const CASES = [
+const SET = (location.search.match(/[?&]outroset=(\w+)/) || [])[1] || 'ch12';
+const CH35 = [
+  { m: 'M22', checkpoint: 3 },
+  { m: 'M23', checkpoint: 4, via: 'roof_eaves' },
+  { m: 'M26', checkpoint: 2 },
+  { m: 'M27', checkpoint: 4 },
+  { m: 'M31', checkpoint: 2 },
+  { m: 'M33', checkpoint: 3 },
+  { m: 'M35', checkpoint: 3 },
+  { m: 'M43', checkpoint: 2 },
+];
+const CH12 = [
   { m: 'M01', checkpoint: 3 },
   { m: 'M02', checkpoint: 3, via: 'floor_drain' },
   { m: 'M04', checkpoint: 3 },
@@ -25,6 +38,7 @@ const CASES = [
   { m: 'M17', checkpoint: 2 },
   { m: 'M18', checkpoint: 4 },
 ];
+const CASES = SET === 'ch35' ? CH35 : CH12;
 const problems = [];
 const rows = {};
 const shots = [];
@@ -92,6 +106,6 @@ try {
   problems.push(`stopped: ${String(e && e.message ? e.message : e)}`);
 }
 for (const p of problems) note(p);
-const summary = { rows, problems: problems.length, sheets: [{ name: 'sheet_outro_skip', title: 'Enter skips each outro to the results', rows: [{ label: 'results', shots }] }] };
+const summary = { set: SET, rows, problems: problems.length, sheets: [{ name: SET === 'ch35' ? 'sheet_outro_ch35_skip' : 'sheet_outro_skip', title: 'Enter skips each outro to the results', rows: [{ label: 'results', shots }] }] };
 if (problems.length) return { ok: false, reason: `outro skip: ${problems.slice(0, 4).join('; ')}`, log, summary };
 return { ok: true, log, summary };

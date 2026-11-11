@@ -1,5 +1,5 @@
 import { CHEESE, DRAIN_RADIUS, KEEP, LOCKERS_RADIUS, M26, MORI_LOCKER_AT, PAGE_ITEM, PAGE_TAKE_RADIUS, PAGE_WHOLE, SENTO_ID } from '../m26/data';
-import { createM26Script, FINALE_ID, M26_INSTRUCTIONS, M26_LINE_OBJECTIVES } from '../m26/script';
+import { createM26Script, M26_INSTRUCTIONS, M26_LINE_OBJECTIVES } from '../m26/script';
 import type { MissionDef } from '../runtime/def';
 
 /**
@@ -45,7 +45,8 @@ export const M26_MISSION: MissionDef = {
     { id: M26.page, type: 'scripted', text: 'Ease the page out of the notebook', hint: 'Tap {gnaw} slowly. A full tear meter rips the page', tip: 'Tap, wait, tap. Rush the tear and the whole page goes with a noise.', marker: 'locker_12_inside', region: SENTO_ID, after: [M26.slit] },
     { id: M26.out, type: 'scripted', text: 'Get out before Mori opens it', hint: 'Crawl back out through the slit', tip: 'He is coming for the locker. Do not admire the notebook, back out now.', marker: 'lockers', region: SENTO_ID, after: [M26.page] },
     { id: M26.drain, type: 'reach', text: 'Escape down the bath hall drain', hint: 'Go through the steam. Wet tiles slide: no sharp turns', tip: 'The steam hides you, but the tiles do not forgive. Straight lines, Haru.', anchor: 'drain_channel', radius: DRAIN_RADIUS, region: SENTO_ID, after: [M26.out] },
-    { id: M26.end, type: 'talk', text: 'Listen to Ginko', dialogue: FINALE_ID, auto: true, region: SENTO_ID, after: [M26.drain] },
+    // P7-180: the outro (M26_outro.json) plays the end talk with faces in frame, then the fade to the results.
+    { id: M26.end, type: 'cutscene', text: 'Listen to Ginko', cutscene: 'M26_outro', region: SENTO_ID, after: [M26.drain] },
   ],
   checkpoints: [
     // `face` (P2-133): a restart looks at the next goal. In front of locker 12; then, the page in the teeth, out of the box

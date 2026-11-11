@@ -1,7 +1,7 @@
 {
   "id": "M33_outro",
   "mission": "M33",
-  "note": "P7-189 outro (data only, not wired: P7-180 plays it after the mission's last objective, then fades to results). Reuses existing line ids, no new story. Camera points are computed from the anchors and not yet checked in engine: the sequencer's probe pulls a blocked camera in, and the P7-180 builder should look at each shot. The ledger is out of the fortress (M33_end). Denki by radio, Ginko by radio. Last shot: Haru looks back at the fortress door.",
+  "note": "P7-189 outro (data only, not wired: P7-180 plays it after the mission's last objective, then fades to results). Reuses existing line ids, no new story. Camera points are computed from the anchors and not yet checked in engine: the sequencer's probe pulls a blocked camera in, and the P7-180 builder should look at each shot. The ledger is out of the fortress (M33_end). Denki by radio, Ginko by radio. Last shot: Haru looks back at the fortress door. P7-180: s3's lens moved in to 1.3 m (at 1.8 m the probe lifted it above the channel).",
   "region": "storm_drains",
   "variant": {
     "time": "night",
@@ -174,9 +174,9 @@
       "camera": {
         "from": {
           "at": [
-            -0.566,
+            -0.44,
             0.64,
-            -15.891
+            -15.4
           ],
           "look": {
             "at": [
@@ -189,9 +189,9 @@
         },
         "to": {
           "at": [
-            -0.702,
+            -0.485,
             0.64,
-            -16.267
+            -15.511
           ],
           "look": {
             "at": [

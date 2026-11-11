@@ -1,6 +1,7 @@
 import { hideUntil, interact, retry, shot, wait, waitUntil } from '../../debug/autopilot/steps';
 import type { Solution, World } from '../../debug/autopilot/types';
 import { ATTENDANT_ID, M26, MORI_ID, MORI_LOCKER_AT, PAGE_FREE_AT, PAGE_ITEM } from '../m26/data';
+import { atOutro, outroStills } from './talkStills';
 import { BENCH_SOUTH, benchToHall, dropToL12, entranceToTowel, hallToSteam, inLocker, steamToSlide, intoSlit, outOfSlit, pipeCheese, sumpToDrain, tapGnaw, toBench, topsToL12, towelUp } from './m26Routes';
 
 const objective = (id: string) => (w: World): boolean => w.mission().objective?.id === id;
@@ -106,10 +107,9 @@ export const M26_SOLUTION: Solution = {
     shot('m26_beat4_steam'),
     ...steamToSlide(),
     shot('m26_beat4_sump'),
-    ...sumpToDrain(),
-    waitUntil('the drain objective done', done(M26.drain), { timeout: 6 }),
-    wait(2),
-    shot('m26_beat4_drain'),
+    ...sumpToDrain(atOutro),
+    // P7-180: the outro (the page in his teeth, Ginko on the radio, down the drain), a still per shot.
+    ...outroStills('m26', 'M26'),
     waitUntil('the mission to end', (w) => w.mission().status === 'complete', { timeout: 60 }),
   ],
 };

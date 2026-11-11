@@ -1887,15 +1887,15 @@ The sequencer grew a cast, region loads behind a black dip, the follow camera ha
 
 ### Mission outros (P7-190)
 
-A core mission without a finale cutscene ends on its outro (`src/data/cutscenes/<Mxx>_outro.json`, P7-189): the old end talk staged as a short cutscene, played as the mission's last objective (a `cutscene` node), so it fades to the end beat and the results like M07's homecoming. No new screen (P7-175). Chapters 1 and 2 (M01, M02, M04, M05, M11, M17, M18) in P7-190; Chapters 3 to 5 in P7-180.
+A core mission without a finale cutscene ends on its outro (`src/data/cutscenes/<Mxx>_outro.json`, P7-189): the old end talk staged as a short cutscene, played as the mission's last objective (a `cutscene` node), so it fades to the end beat and the results like M07's homecoming. No new screen (P7-175). Chapters 1 and 2 (M01, M02, M04, M05, M11, M17, M18) in P7-190; Chapters 3 to 5 (M22, M23, M26, M27, M31, M33, M35, M43) in P7-180, the same way (every one of them composes its end talk, so each goes through `outroFor`).
 
 | Path | What |
 |---|---|
 | `src/missions/outro.ts` | `outroId`, `outroWithLines` (pure: the run's composed end talk spread over the outro's talking shots; a new line joins the shot of the line before it, the silent closing shot stays silent), `outroFor(mission, talk)` (wraps a script's `registerDialogue(composeFinale(...))`: the outro plays the run's lines, via `setCutsceneEdit`), `hideDuringOutro` (a script's own stand-in rat, M05 and M18's `DenkiActor`, steps out while the outro's cast draws that rat). Tests `outro.test.ts`. |
-| `src/missions/defs/M01.ts` ... `M18.ts` | The last objective is `{type: 'cutscene', cutscene: '<Mxx>_outro'}` in place of the end talk (the mission cast steps off while it plays). |
+| `src/missions/defs/M01.ts` ... `M18.ts`, `M22.ts` ... `M43.ts` | The last objective (M43's is `m43_talk`) is `{type: 'cutscene', cutscene: '<Mxx>_outro'}` in place of the end talk (the mission cast steps off while it plays). |
 | `src/narrative/queue.ts` | `DialogueQueue.yieldStage()`: at the outro step nothing that waits is said, nothing new is taken, and the queue's dialogue on screen finishes its sentence but shows no later line (the outro waits for that sentence, at most 8 s), so no leftover reaction plays during the outro step. |
 | `src/missions/solutions/talkStills.ts` | `outroStills(prefix, mission)`: a still in each outro shot (`<prefix>_outro_<n>`) on every bot run. |
-| Scenarios | `outro_ch12` (`outro_framing.js`): each outro played from a late checkpoint to the results; every rat whole or wholly out every 0.25 s, the on stage speaker whole, `want` per shot, lens 0.25 m+, subtitle clear, no screen before the results; sheet `sheet_outro_ch12`; negative control `NEZUMI_QUERY=outroneg=1`. `outro_ch12_skip` (`outro_skip.js`): real Enter held skips each outro to the results. |
+| Scenarios | `outro_ch12` (`outro_framing.js`): each outro played from a late checkpoint to the results; every rat whole or wholly out every 0.25 s, the on stage speaker whole, `want` per shot, lens 0.25 m+, subtitle clear, no screen before the results; sheet `sheet_outro_ch12`; negative control `NEZUMI_QUERY=outroneg=1`. `outro_ch12_skip` (`outro_skip.js`): real Enter held skips each outro to the results. P7-180: `outro_ch35`, `outro_ch35_skip` run the same scripts on the Chapter 3 to 5 set (scenario `query` `outroset=ch35`; sheet `sheet_outro_ch35`; Karasu, a crow, read from `region('crows')`; negative control M43 s1). The last legs of the M26, M31, M33 and M35 routes take an `until` (`atOutro`). |
 
 ### Caught flow (P2-113)
 

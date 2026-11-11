@@ -1,7 +1,7 @@
 {
   "id": "M27_outro",
   "mission": "M27",
-  "note": "P7-189 outro (data only, not wired: P7-180 plays it after the mission's last objective, then fades to results). Reuses existing line ids, no new story. Camera points are computed from the anchors and not yet checked in engine: the sequencer's probe pulls a blocked camera in, and the P7-180 builder should look at each shot. Denki at the vent after the firecracker gift (M27_vent, M27_end): he has just said he is Haru's only mouse. Ginko's call is the radio. Last shot: Mori's lit window across the roofs, where Shiro lives.",
+  "note": "P7-189 outro (data only, not wired: P7-180 plays it after the mission's last objective, then fades to results). Reuses existing line ids, no new story. Camera points are computed from the anchors and not yet checked in engine: the sequencer's probe pulls a blocked camera in, and the P7-180 builder should look at each shot. Denki at the vent after the firecracker gift (M27_vent, M27_end): he has just said he is Haru's only mouse. Ginko's call is the radio. Last shot: Mori's lit window across the roofs, where Shiro lives. P7-180: Denki's two vent lines (M27_226, M27_228) are said by the vent talk just before (M27_vent, its own objective), so s1 carries Haru's M27_229 to Denki and s2 Ginko's M27_230. P7-180 (eyed in engine): the vent unit stands east of the pair, so s1 and s2 look from the west; s3 keeps Haru in the foreground under the window.",
   "region": "rooftops",
   "variant": {
     "time": "dusk",
@@ -65,20 +65,19 @@
         }
       ],
       "lines": [
-        "M27_226",
-        "M27_228"
+        "M27_229"
       ],
       "camera": {
         "from": {
           "at": [
-            37.422,
-            0.2,
-            12.322
+            35.6,
+            0.23,
+            12.79
           ],
           "look": {
             "at": [
-              36.525,
-              0.08,
+              36.52,
+              0.12,
               12.4
             ]
           },
@@ -86,14 +85,14 @@
         },
         "to": {
           "at": [
-            37.541,
-            0.2,
-            12.311
+            35.49,
+            0.23,
+            12.837
           ],
           "look": {
             "at": [
-              36.525,
-              0.08,
+              36.52,
+              0.12,
               12.4
             ]
           },
@@ -103,11 +102,11 @@
       },
       "key": {
         "at": [
-          36.525,
-          0.08,
-          12.4
+          36.4,
+          0.25,
+          12.15
         ],
-        "scale": 1
+        "scale": 0.65
       }
     },
     {
@@ -120,7 +119,7 @@
           "weather": "clear"
         }
       },
-      "framing": "Close on Haru, serious now, looking at the window.",
+      "framing": "Over Haru's shoulder: Denki facing him, Mori's window up behind.",
       "duration": 6,
       "exposure": 1.1,
       "actors": [
@@ -134,36 +133,35 @@
         }
       ],
       "lines": [
-        "M27_229",
         "M27_230"
       ],
       "camera": {
         "from": {
           "at": [
-            37.006,
-            0.18,
-            12.5
+            35.69,
+            0.28,
+            12.05
           ],
           "look": {
             "at": [
-              36.4,
-              0.08,
-              12.15
+              36.6,
+              0.14,
+              12.45
             ]
           },
           "fov": 50
         },
         "to": {
           "at": [
-            37.11,
-            0.18,
-            12.56
+            35.58,
+            0.28,
+            12.002
           ],
           "look": {
             "at": [
-              36.4,
-              0.08,
-              12.15
+              36.6,
+              0.14,
+              12.45
             ]
           },
           "fov": 49
@@ -173,10 +171,10 @@
       "key": {
         "at": [
           36.4,
-          0.08,
+          0.25,
           12.15
         ],
-        "scale": 1
+        "scale": 0.65
       }
     },
     {
@@ -189,37 +187,46 @@
           "weather": "clear"
         }
       },
-      "framing": "Wide toward Mori's window, warm light in the dusk, the cat's shape on the sill. Haru small in the foreground.",
+      "framing": "Low behind Haru, up at Mori's lit window across the roof, where Shiro lives.",
       "duration": 3.5,
       "exposure": 1.1,
-      "actors": [],
+      "actors": [
+        {
+          "who": "haru",
+          "do": "lookAt",
+          "target": {
+            "anchor": "mori_window",
+            "height": 0.15
+          }
+        }
+      ],
       "camera": {
         "from": {
           "at": [
-            37.22,
-            1.62,
-            11.461
+            35.5,
+            0.15,
+            11.3
           ],
           "look": {
             "at": [
-              38.12,
-              1.32,
-              13.02
+              36.85,
+              0.35,
+              12.4
             ]
           },
           "fov": 50
         },
         "to": {
           "at": [
-            37.02,
-            1.62,
-            11.115
+            35.407,
+            0.15,
+            11.224
           ],
           "look": {
             "at": [
-              38.12,
-              1.32,
-              13.02
+              36.85,
+              0.35,
+              12.4
             ]
           },
           "fov": 49
@@ -228,11 +235,11 @@
       },
       "key": {
         "at": [
-          38.12,
-          1.2,
-          13.02
+          36.4,
+          0.25,
+          12.15
         ],
-        "scale": 1
+        "scale": 0.65
       }
     }
   ]
