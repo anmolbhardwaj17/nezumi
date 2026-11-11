@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-11T03:37:44.537Z",
+  "updated": "2026-11-11T04:01:34.287Z",
   "phases": [
     {
       "id": "P0",
@@ -18857,14 +18857,17 @@
       "agent": "builder",
       "priority": 2,
       "kind": "polish",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "Anmol 2026-11-10 again: card stays on top right in missions after M18 with no hooks. Hide it outside hook range in every mission, not only M20."
       ],
       "created": "2026-11-10T06:13:31.631Z",
       "order": 30,
-      "started": "2026-11-11T03:37:44.537Z"
+      "started": "2026-11-11T03:37:44.537Z",
+      "done": "2026-11-11T04:01:34.270Z",
+      "summary": "Thread-Line card shows only while a Hook or Zip prompt could show, the line is in flight, on a line, or a tail hold (0.5 s hold at the range edge), in every mission. Self-check: typecheck, tests 5242, quick fresh OK, m18_hook_guide and hud_lent_gadget OK; shots read: M20 hall only Capsule, M18 by hook Thread-Line with G.",
+      "commit": "30b6b9f3"
     },
     {
       "id": "P7-175",
