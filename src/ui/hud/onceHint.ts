@@ -24,3 +24,6 @@ export class OnceHints {
     return this.cur?.text ?? null;
   }
 }
+
+/** P7-172: the Thread-Line's first Hook prompt of a save teaches the gadget button (down once the line catches a hook). */
+export const HOOK_HINT = { id: 'thread_hook', text: 'Press {gadget} at the Hook prompt to throw the line and swing from the hook' } as const;

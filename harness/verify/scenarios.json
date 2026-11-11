@@ -15381,6 +15381,37 @@
    "_note": "P3-034: M18 from cp_roof (the walkway ladder's foot; checkpoint 4 since P4-056). Input only: up the ladder's rail once the maintenance worker has left his west lamp walking east, out onto the walkway's middle line, still at x 30.0 in his way. Walking back west from his east lamp his headlamp comes onto the rat (angle off the beam's axis and distance quoted) and he sees it: suspicious, investigate or alert (ai:state quoted) or detected. Shots m18_worker_beam, m18_worker_seen."
   },
   {
+   "name": "m18_hook_guide",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 300
+    },
+    {
+     "call": "startMission",
+     "args": [
+      "M18",
+      {
+       "checkpoint": 4
+      }
+     ],
+     "timeout": 60000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().mission === 'M18' && window.__nezumi.debug.state().region === 'shotengai' && window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 30000
+    },
+    {
+     "settle": 0.5
+    },
+    {
+     "script": "harness/verify/scripts/m18_hook_guide.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P7-172: M18's parts step as a player sees it, from cp_roof. Once the worker looks up at his west lamp the rat is placed on the walkway (the step hint is the Go now one), then on the spring's throw spot facing the hook (the Face the spring's box ... press G hint, the Hook prompt with the gadget key, the HUD marker and the world halo on the hook). Input only from there: the gadget at the hook, a pump out, sprint up the line, a let go: the line strip (Pump, Up, Down, Let go with the real keys) up only on the line, off the rat. A fresh save: the first Hook prompt shows the one time teach hint first. Shots m18_guide_teach, m18_guide_go, m18_guide_hook, m18_guide_line, m18_guide_line_up."
+  },
+  {
    "name": "m20_flee",
    "lockstep": true,
    "steps": [

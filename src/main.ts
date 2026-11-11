@@ -33,7 +33,7 @@ import { Game } from './core/game';
 import { attachPointerLock, GamepadDevice, InputManager, KeyboardMouseDevice, loadBindings, onePerPoll, RumbleSystem, serializeBindings, type RumblePad } from './core/input';
 import { settings } from './core/settings';
 import { createHud } from './ui/hud/hud';
-import { OnceHints, onceHintKey } from './ui/hud/onceHint';
+import { HOOK_HINT, OnceHints, onceHintKey } from './ui/hud/onceHint';
 import { KICK_HINT } from './actors/player/kickHint';
 import { ratOverlaps } from './ui/hud/layout';
 import { createPauseMenu } from './ui/menu/gameMenus';
@@ -709,6 +709,12 @@ async function boot(): Promise<void> {
   });
   game.bus.on('player:mode', ({ reason }) => {
     if (reason === 'wall_kick') onceHints.clear(KICK_HINT.id);
+    // P7-172: the Thread-Line's teach hint goes once the line has caught a hook.
+    if (reason === 'hook_grab') onceHints.clear(HOOK_HINT.id);
+  });
+  // P7-172 (Anmol 2026-11-10): the first Hook prompt of a save teaches the gadget button on the hint line (once per save).
+  game.bus.on('interact:focus', ({ id }) => {
+    if (id?.startsWith('hook:')) game.bus.emit('player:hint', { id: HOOK_HINT.id, text: HOOK_HINT.text });
   });
   game.bus.on('region:loaded', () => onceHints.clear());
   // P6-002: the objective card's method hint and Ginko's struggle tips, by the Hints setting.

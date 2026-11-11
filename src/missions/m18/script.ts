@@ -14,6 +14,8 @@ import { AlleyGateCue } from '../alleyGateCue';
 import { DenkiActor } from '../m05/denki';
 import { AC4_TOP, AC5_TOP, ALLEY_ID, ARCADE_ID, BEAT_OF, BODY_UP, COIL_DECK, CP_ZONE, DENKI_ROOF, DENKI_ROOF_YAW, EV, FALL_OFF, GATE_EV, IDLE_NUDGE, KEEP, M18, NO_FALLS, ON_ROOF, PART_IDS, PART_REACH, PARTS, partAt, WORKER_ID, WORKER_NEAR, WORKER_SPAWN } from './data';
 import { createPartKit, type PartKit } from './parts';
+import { ROOF_HINTS, hookPoint, roofGuide, type RoofHintId } from './roofGuide';
+import { GoalRingFx, type RingLook } from '../../ui/hud/goalRing3d';
 
 /**
  * Dialogue the script composes from M18.json: the end talk at the vent (Denki's "The spring, the bead, the coil!", "Thread-Line,
@@ -109,6 +111,15 @@ export const M18_INSTRUCTIONS: Readonly<Record<string, readonly string[]>> = {
 /** Reaction lines that play even when their beat is about to end (they are about now). */
 const REACTIONS = new Set(['M18_070', 'M18_090', 'M18_100', 'M18_110', 'M18_120', 'M18_150', 'M18_160', 'M18_170', 'M18_190', 'M18_200', 'M18_290']);
 
+/**
+ * P7-172: the halo on the next part's hook (the goal ring's look, small and lying round the screw eye), so the hook itself
+ * is marked in the world, not only by the HUD icon. It shares the goal ring's programs (no new shader mid run).
+ */
+export const HOOK_HALO_LOOK: RingLook = { color: 0xff9e3d, min: 0.05, max: 0.1, band: 0.014, pulse: 1.6, name: 'm18_hook_halo' };
+export const HOOK_HALO_R = 0.075;
+/** The screw eye's ring stands this far over the hook point (`threadLineView.ts` HOOK.eye): the halo lies round it. */
+const EYE_UP = 0.011;
+
 const flat = (a: Vec3Tuple, b: readonly number[]): number => Math.hypot(a[0] - (b[0] ?? 0), a[2] - (b[2] ?? 0));
 const wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
 
@@ -186,6 +197,9 @@ export function createM18Script(host: MissionScriptHost): MissionScript {
   let hidden = false;
   let roofAt: number | null = null;
   let lastSeen = -Infinity;
+  // P7-172: the parts step told a step at a time (`roofGuide`): the hint shown, the halo on the next hook.
+  let halo: GoalRingFx | null = null;
+  let hintShown: RoofHintId | null = null;
   // P4-056: the flooded floor's gate (swept back to the checkpoint), a fall off the roof, the zone checkpoints raised.
   const gate = new AlleyGate();
   let gateSent = false;
@@ -231,6 +245,9 @@ export function createM18Script(host: MissionScriptHost): MissionScript {
     partOff.clear();
     kit?.dispose();
     kit = null;
+    halo?.dispose();
+    halo = null;
+    hintShown = null;
     near = false;
     ready = null;
     denkiOff = null;
@@ -242,6 +259,10 @@ export function createM18Script(host: MissionScriptHost): MissionScript {
     teardown();
     ready = ARCADE_ID;
     removers.push(host.spawnActors([WORKER_SPAWN]));
+    const hf = new GoalRingFx(HOOK_HALO_LOOK);
+    hf.set(null, 0);
+    halo = hf;
+    removers.push(host.addObject(hf.object));
     const k = createPartKit();
     kit = k;
     for (const id of PART_IDS) {
@@ -268,12 +289,29 @@ export function createM18Script(host: MissionScriptHost): MissionScript {
     host.setWater?.(GATE_PULL);
   };
 
-  /** The HUD marker on the nearest part still on its box (the parts beat on the roof), else the objective's own. */
-  const markNearest = (feet: Vec3Tuple): void => {
-    if (ready !== ARCADE_ID || cur !== M18.parts) return host.setMarker(null);
-    let best: RoofPartId | null = null;
-    for (const k of PART_IDS) if (!taken.has(k) && (!best || flat(feet, partAt(k)) < flat(feet, partAt(best)))) best = k;
-    host.setMarker(best ? partAt(best) : null);
+  /**
+   * P7-172: the parts step, one step at a time in the route's order (`roofGuide`): the hint says what to do and where (wait
+   * for the worker's lamp check, stand under the marked hook, press the gadget, swing to the part, back and let go), the HUD
+   * marker sits on the deck spot under the next hook, then on the hook itself, then on the part while on its line, and the
+   * halo marks the hook in the world. Off the parts step: the objective's own marker and hint.
+   */
+  const guideStep = (feet: Vec3Tuple): void => {
+    if (ready !== ARCADE_ID || cur !== M18.parts) {
+      halo?.set(null, 0);
+      if (hintShown !== null) host.setHint?.(null);
+      hintShown = null;
+      return host.setMarker(null);
+    }
+    const line = lastMode === 'swing' && lastTarget?.startsWith('hook_roof_') ? lastTarget : null;
+    const w = host.guards().find((g) => g.id === WORKER_ID) ?? null;
+    const g = roofGuide({ taken, feet, line, worker: w }, partAt);
+    if (g.hint !== hintShown) {
+      hintShown = g.hint;
+      host.setHint?.(ROOF_HINTS[g.hint]);
+    }
+    host.setMarker(g.marker);
+    const hp = g.halo ? hookPoint(g.halo) : null;
+    halo?.set(hp ? { pos: hp, radius: HOOK_HALO_R, floorY: hp[1] + EYE_UP } : null, host.elapsed());
   };
 
   const enter = (id: string): void => {
@@ -483,7 +521,7 @@ export function createM18Script(host: MissionScriptHost): MissionScript {
     if (cur === M18.parts && onDeck && taken.size >= 1 && taken.size < PART_IDS.length) zone(CP_ZONE.part1);
     if (cur === M18.parts && onDeck && taken.size >= 2 && taken.size < PART_IDS.length) zone(CP_ZONE.part2);
     if (denkiOff) denki.step(stepDt, feet);
-    markNearest(feet);
+    guideStep(feet);
     // The worker turns this way while the rat is up on the walkway: "Down, behind the vent"; then "He is past".
     const now = host.elapsed();
     const w = host.guards().find((g) => g.id === WORKER_ID);

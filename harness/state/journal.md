@@ -2423,3 +2423,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-11 02:17 [P7-182] start (attempt 1): Same colour grade on Low, Medium and High: High must add detail, not shift colour
 - 2026-11-11 02:57 [P7-202] added: Quality switch quirks after P7-182
 - 2026-11-11 03:18 [P7-182] done: Medium and High already matched; Low was the outlier (no grade, bake, probes, cards, shafts or world shadows). Low now has a lean post stack plus bake, probes, cards and shadows; Medium and High unchanged. New preset_grade scenario: all preset pairs within 0.008 on 5 views (limits rgb 0.015, luma 0.012). Verifier PASS: sheet read by eye, same colour and mood; Low p95 under 5.5 ms on den, shotengai west, back alley; grade_low, reflections_low ok; quick OK.
+- 2026-11-11 06:15 [P7-172] start (attempt 1): M18 Denki's Toy: make the rooftop hook steps clear

@@ -1,0 +1,108 @@
+// M18 "Denki's Toy" (P7-172, Anmol 2026-11-10 playtest: stuck on the roof hooks): the parts step as a player sees it. Page
+// side: the body of an async function. Staging: the rat is placed (cameraPlace) on the spring's throw spot once the worker
+// looks up at his west lamp (the real go moment, nothing done to him); then input only: the gadget at the hook, the stick
+// pumping out toward the box, sprint up, sneak down.
+//   Checks: the step hint is the "Go now" one while he looks up (his headlamp timing told), then at the spot the "Face the
+//   spring's box ... press {gadget}" one with the real key; the HUD marker on the hook itself (in the air, no ring) and the
+//   world halo round it; the Hook prompt with the gadget key up in range; on the line the line strip (Pump, Up, Down, Let go
+//   with the real keys), off the rat, and the hint "Swing out with {move} toward the box". summary.quote: each hint, the
+//   marker, the prompt and the strip. A fresh save: the first Hook prompt first shows the one time teach hint ("Press G at the
+//   Hook prompt to throw the line"). Shots m18_guide_teach, m18_guide_go, m18_guide_hook, m18_guide_line, m18_guide_line_up.
+const D = window.__nezumi.debug;
+const S = window.__sim;
+const log = [];
+const note = (s) => log.push(`${S.clock().t.toFixed(2)}s ${s}`);
+const player = () => D.state().player;
+const M = () => D.mission('state');
+const hud = () => D.ui('state').hud;
+const r2 = (p) => (p ? p.map((n) => +n.toFixed(2)) : p);
+const worker = () => (D.region('aiState', { id: 'roof_worker' }) || [])[0] || null;
+const ctx = () => {
+  const w = worker();
+  return `rat ${JSON.stringify(r2(player()?.pos))} ${player()?.mode} | ${M().objective?.id} | worker ${w ? `${w.state} ${r2(w.pos)} work ${w.work?.kind ?? '-'} ${w.work?.t?.toFixed?.(1) ?? ''}` : 'none'}`;
+};
+const until = (what, fn, simSec = 40, o = {}) => S.until(what, fn, simSec, { ctx, ...o });
+const fail = (reason, summary = {}) => ({ ok: false, reason, log, summary });
+const SPOT = [32.15, 4.9, -2.5];
+const HOOK = 'hook_roof_spring';
+const summary = {};
+
+try {
+  await until('the parts step', () => M().objective?.id === 'm18_parts', 10);
+  // The real go moment: he stands at the lamp by the ladder (x 28) with his head up at it.
+  await until('the worker looking up at his west lamp', () => {
+    const w = worker();
+    return !!w && w.work?.kind === 'lamp' && Math.abs(w.pos[0] - 28) < 0.4 && w.work.t >= 1.5 && w.work.t < 3.5 && (w.state === 'idle' || w.state === 'patrol');
+  }, 120);
+  // Off the spot first (on the walkway west of it, looking east at the hook): the go hint, the marker on the deck spot
+  // under the hook (its ring) and the halo on the hook itself.
+  D.region('cameraPlace', { feet: [30.0, 4.9, -2.6], yaw: Math.PI / 2, pitch: -0.05 });
+  await S.waitSim(0.6);
+  // A fresh save: the first Hook prompt in range teaches the gadget button on the hint line (once per save, 7 s).
+  summary.teachHint = hud().hint;
+  note(`teach: hint ${JSON.stringify(summary.teachHint)} focus ${player().focus}`);
+  if (!/^Press \S+ at the Hook prompt/.test(summary.teachHint ?? '')) return fail(`no teach hint at the first Hook prompt: ${JSON.stringify(summary.teachHint)}`, summary);
+  await window.__shot('m18_guide_teach');
+  await until('the teach hint gone', () => !/at the Hook prompt to throw/.test(hud().hint ?? ''), 9);
+  await S.waitSim(0.3);
+  summary.goHint = hud().hint;
+  summary.goTarget = r2(M().target ?? null);
+  note(`go: hint ${JSON.stringify(summary.goHint)} target ${JSON.stringify(summary.goTarget)}`);
+  if (!/^Go now, he is looking up/.test(summary.goHint ?? '')) return fail(`the go hint is not up while he looks up: ${JSON.stringify(summary.goHint)}`, summary);
+  await window.__shot('m18_guide_go');
+
+  // On the throw spot facing the hook out over the arcade (south, +z).
+  D.region('cameraPlace', { feet: SPOT, yaw: 0, pitch: -0.05 });
+  await S.waitSim(0.6);
+  const h = hud();
+  summary.aimHint = h.hint;
+  summary.hintKey = h.hintDevice ?? null;
+  summary.prompt = h.prompt ?? null;
+  summary.focus = player().focus;
+  summary.marker = r2(M().target ?? null);
+  summary.markerOnScreen = h.marker ? h.markerAt : null;
+  summary.markerEdge = h.markerEdge;
+  note(`aim: hint ${JSON.stringify(h.hint)} focus ${player().focus} prompt ${JSON.stringify(h.prompt)} marker ${JSON.stringify(summary.marker)}`);
+  if (!/^Face the spring’s box/.test(h.hint ?? '')) return fail(`no aim hint at the spot: ${JSON.stringify(h.hint)}`, summary);
+  if (player().focus !== `hook:${HOOK}`) return fail(`no Hook prompt in range (focus ${player().focus})`, summary);
+  await window.__shot('m18_guide_hook');
+
+  // The gadget at the hook: on the line, the strip and the swing hint.
+  D.input('gadget', true);
+  await until('on the line', () => player().mode === 'swing', 3);
+  D.input('gadget', false);
+  await S.waitSim(0.4);
+  const yaw = D.region('cameraYaw');
+  // Pump out toward the box (+z) for a moment.
+  const t0 = S.clock().t;
+  while (S.clock().t - t0 < 1.2) {
+    const f = [Math.sin(yaw), Math.cos(yaw)];
+    D.input('move', [0, f[1] >= 0 ? 1 : -1]);
+    await S.frames(1);
+  }
+  D.input('move', [0, 0]);
+  const l = hud();
+  summary.lineHint = l.hint;
+  summary.strip = l.line;
+  summary.lineMarker = r2(M().target ?? null);
+  note(`line: hint ${JSON.stringify(l.hint)} strip ${JSON.stringify(l.line)}`);
+  if (!l.line || l.line.mode !== 'swing') return fail('no line strip on the line', summary);
+  if (l.line.away) note('strip faded (the rat in all three spots)');
+  await window.__shot('m18_guide_line');
+  // Up the line (sprint held): the strip stays.
+  D.input('sprint', true);
+  await S.waitSim(0.8);
+  D.input('sprint', false);
+  summary.stripUp = hud().line;
+  await window.__shot('m18_guide_line_up');
+  // Let go of the line: the strip goes.
+  D.input('gadget', true);
+  await until('off the line', () => player().mode !== 'swing', 3);
+  D.input('gadget', false);
+  await S.waitSim(0.3);
+  summary.stripAfter = hud().line ?? null;
+  if (summary.stripAfter && summary.stripAfter.mode === 'swing' && player().mode !== 'swing') return fail('the line strip stayed after letting go', summary);
+  return { ok: true, log, summary };
+} catch (e) {
+  return fail(String(e?.message ?? e), summary);
+}

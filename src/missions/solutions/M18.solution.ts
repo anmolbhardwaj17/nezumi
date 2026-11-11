@@ -76,19 +76,22 @@ export const M18_SOLUTION: Solution = {
     shot('m18_beat2_walkway'),
     hideUntil('hide_roof_vent', checking(WEST_STOP, 8), { at: 'roof_vent', timeout: 90, promptTimeout: 20, shot: 'm18_beat3_vent' }),
     ...ventOut(),
+    // P7-172: the walkthrough: the step text says go now (he looks up at the lamp by the ladder).
+    shot('m18_walk_spring_go'),
 
     // Beat 3: the spring by his east stop while he looks up at the west lamp (a sneak while within earshot of him: steps carry
     // on the steel grating), then east past his round to the walkway's end.
     goto([30.6, LANE_Z], { tol: 0.15, timeout: 15, mode: 'sneak' }),
-    ...roofPart('spring', took('spring'), 'walk', 'm18_beat3_spring'),
+    ...roofPart('spring', took('spring'), 'walk', 'm18_beat3_spring', false, 'm18_walk_spring_aim'),
     // East past his round along the walkway's middle: the wire coil off the grating on the way (P4-056).
     goto([33.9, LANE_Z], { tol: 0.15, timeout: 20 }),
     shot('m18_beat3_coil'),
     goto([37.85, LANE_Z], { tol: 0.15, timeout: 20 }),
     waitUntil('the wire coil', took('coil'), { timeout: 3 }),
     // The LED bead past his east stop while he looks up at the east lamp (3.6 m off, facing the north rail).
+    shot('m18_walk_led_wait'),
     waitUntil('the worker at his east lamp', checking(EAST_STOP, 7), { timeout: 90 }),
-    ...roofPart('led', took('led'), 'walk', 'm18_beat3_led'),
+    ...roofPart('led', took('led'), 'walk', 'm18_beat3_led', false, 'm18_walk_led_aim'),
     waitUntil('the meet objective', (w) => objective(M18.back)(w) || done(M18.parts)(w), { timeout: 6 }),
 
     // Beat 4: Denki came up through the roof hatch: the few steps east to him.

@@ -21,6 +21,7 @@ import { arcDash, awaySide, MARKER_HOLD_M, markerDistance, besideRat, clampToEdg
 import type { NoiseRingState } from './noiseRing3d';
 import type { GoalRingState } from './goalRing3d';
 import { createCombatHud } from './combatHud';
+import { createLineHud } from './lineHud';
 import { createBossBar, type BossHud } from './bossBar';
 import { createTailHoldHud, pointsRect, TAIL_KEEP_PAD } from './tailHoldHud';
 import type { TailHoldHud } from '../../actors/boss/tailHoldRun';
@@ -162,6 +163,8 @@ export interface HudPlayer {
   gnawRing?: { id: string; progress: number; stage: number; word: string; held: boolean } | null;
   /** P5-028: a hold to use under way (a valve wheel): its interactable and progress (0..1): one bar on its prompt. */
   hold?: { id: string; k: number } | null;
+  /** P7-172: the verb mode (`PlayerMode`): on a swing cord, a hook or a zip line the line strip shows its controls. */
+  mode?: string;
 }
 
 /** An objective shown without a mission (debug `ui('demoObjective')`, and review shots in regions that have no mission yet). */
@@ -522,6 +525,8 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
   root.append(world, eyesLayer, tracker, optRow, tailMeter.el, watchMeter.el, gasRing.el, status, marker, ...extraMarkers.map((x) => x.el), squeak, bossPointer, gustArrow, prompt, gem, hideChip, healthRow, toast, saveMark.el);
   // P4-067: the fight layer (control strip, rival pips, pops).
   const combat = createCombatHud(root, src.glyphs);
+  // P7-172: the line strip (Pump, Up, Down, Let go) while Haru hangs on a cord, a hook or a zip line.
+  const lineStrip = createLineHud(root, src.glyphs);
   // P5-025: the boss bar (top middle, only in a boss fight).
   const bossBar = createBossBar(root);
   // P6-030: the tail hold's card (the band and needle, the stamina, the real glyphs).
@@ -598,6 +603,8 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     add(document.querySelector('.subtitle-box'));
     // P2-026: the den hub's rank corner sits where the tracker does in a mission.
     add(document.querySelector('.den-hud'));
+    // P7-172: the line strip (an edge marker slides past it; the strip itself only keeps off the rat and the card).
+    for (const it of lineStrip.rects()) out.push(it.rect);
     return out;
   };
   let facts: MissionFacts | null = null;
@@ -1105,6 +1112,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     if (staminaIcon && !staminaIcon.hidden) add('staminaIcon', staminaIcon);
     if (!healthRow.hidden) add('health', healthRow);
     out.push(...combat.rects());
+    out.push(...lineStrip.rects());
     out.push(...bossBar.rects());
     for (const [id, wd] of eyeWidgets) if (eyeState.find((e) => e.id === id)?.shown) add(`eye:${id}`, wd.root);
     return out;
@@ -1122,6 +1130,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     if (!prompt.hidden) box(prompt.firstElementChild);
     if (!healthRow.hidden) box(healthRow);
     for (const it of combat.rects()) out.push(it.rect);
+    for (const it of lineStrip.rects()) out.push(it.rect);
     if (ratRect) out.push(ratRect);
     return out;
   }
@@ -1192,6 +1201,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
       src.targetRing?.(null);
       targetShown = null;
       combat.hide();
+      lineStrip.hide();
       bossBar.update(null, { w: 0, h: 0, ratRect: null, card: null, status: null, dt: 0 });
       tailCard.update(null, { w: 0, h: 0, keepOff: [], bottom: null });
       noiseShown = { ring: false, level: 0, pulse: null };
@@ -1268,6 +1278,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
       src.targetRing?.(null);
       targetShown = null;
       combat.hide();
+      lineStrip.hide();
       noiseShown = { ring: false, level: 0, pulse: null };
       ratRect = null;
       hideChip.hidden = true;
@@ -1582,6 +1593,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
       // P5-098: the rivals' pips keep off the status chips and the boss bar (last frame's box) as well.
       const pipPanels = bossNow ? [...statusRects, ...bossBar.rects().map((q) => q.rect)] : statusRects;
       combat.update(fh, { camera, w, h, ratRect, bossRect, panels: pipPanels, hidden: hiddenRat, lesson: lesson?.row ?? null, now: popNow() });
+      lineStrip.update({ w, h, ratRect, mode: (p as HudPlayer).mode ?? null, fight: (fh?.on ?? false) || lesson !== null, top: (statusRects.length > 0 ? Math.max(...statusRects.map((r) => r.y1)) : 120) + 12, leftBottom: h - (rectOf(gem)?.y0 ?? h - 80) + 12, keepOff: [rectOf(tracker)].filter((r): r is Rect => r !== null) });
       // P5-025: the boss bar, between the objective card and the status chips.
       const statusBox = statusRects.length > 0 ? { x0: Math.min(...statusRects.map((r) => r.x0)), y0: Math.min(...statusRects.map((r) => r.y0)), x1: Math.max(...statusRects.map((r) => r.x1)), y1: Math.max(...statusRects.map((r) => r.y1)) } : null;
       bossBar.update(bossNow, { w, h, ratRect, bossRect, card: rectOf(tracker), status: statusBox, dt });
@@ -1696,6 +1708,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
         src.goalRing?.(null);
         src.targetRing?.(null);
         combat.hide();
+        lineStrip.hide();
       }
       root.classList.toggle('hud-off', !on);
       if (on) facts = null;
@@ -1774,6 +1787,8 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
         health: healthShown ? { ...healthShown } : null,
         // P4-067: the fight layer (strip, rival pips, pop), the target ring, a lunge's stamina cost on the arc.
         fight: combat.describe(),
+        // P7-172: the line strip (null while it is down).
+        line: lineStrip.describe(),
         // P5-025: the boss bar (null outside a boss fight).
         boss: bossBar.describe(),
         // P6-030: the tail hold's card (null when it is not up).
@@ -1828,6 +1843,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     destroy() {
       for (const off of offs) off();
       combat.destroy();
+      lineStrip.destroy();
       root.remove();
     },
   };

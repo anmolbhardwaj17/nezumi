@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-10T21:48:20.489Z",
+  "updated": "2026-11-11T00:45:57.065Z",
   "phases": [
     {
       "id": "P0",
@@ -18804,14 +18804,15 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "Anmol got stuck hanging on the roof hook not knowing what next. The game never says that a part is taken by swinging close to it (PART_REACH 0.35 m, automatic), which way to swing, or to press jump to let go back onto the walkway. Say all three, and name where each part is (coil x 28, spring x 32, LED x 36).",
         "Anmol playtest 2: on the hook he expected left/right steering and did not know how to go up or down the cord. The swing only goes in the direction Haru faced when he grabbed; Shift climbs up, C or Ctrl climbs down, W/S pumps, Space lets go. None of this shows on screen. While on a cord or hook, show a small control strip (Pump, Up, Down, Let go with real keys), and say in the hint to face the part before pressing G. Consider letting the stick turn the swing plane slowly."
       ],
       "created": "2026-11-10T06:07:03.874Z",
-      "order": 10
+      "order": 10,
+      "started": "2026-11-11T00:45:57.065Z"
     },
     {
       "id": "P7-173",

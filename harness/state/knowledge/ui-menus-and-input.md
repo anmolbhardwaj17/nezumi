@@ -33,3 +33,4 @@ Fight HUD reads: `combat-and-takedown.md`. Magnet charm staging: `koban-and-heis
 - Input: `input.pressed(a)` is true only on the frame of the press (the player keeps `interactFresh` for frames with several steps); a held button is `input.down(a)` (the valve hold, P5-027).
 - The `gnaw` action's menu name is "Chew" (`ACTION_NAMES`); the id, the bindings and `{gnaw}` tokens stay. Prompts never say Gnaw (`gnawPrompt`), so a script matches a prompt by its own words or by `player().focus === 'gnaw:<id>'` (P6-051).
 - The loading caption covers the bottom left: a key art whose rat is on the left needs KEYART_FRAMES `mirror: true` (paintings carry no text). (P6-048)
+- Line strip (P7-172, `lineHud.ts`): up while `HudPlayer.mode` is swing or zip (a fight strip wins); spots bottom right, top right, bottom left, faded only off all three; read `ui('state').hud.line` (`spot`, `away`, row labels).

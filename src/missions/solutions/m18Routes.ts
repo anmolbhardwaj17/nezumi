@@ -1,4 +1,4 @@
-import { climb, face, goto, hold, hookSwing, jump, retry, sneak, waitUntil, zipRide } from '../../debug/autopilot/steps';
+import { climb, face, goto, hold, hookSwing, jump, retry, shot as shotStep, sneak, waitUntil, zipRide } from '../../debug/autopilot/steps';
 import type { Step, World } from '../../debug/autopilot/types';
 import { AC5, AC_DEPTH, BA, BACK_ALLEY_ANCHORS, CRATE_TOP, CRATES, VENT_SILL, WEST_LANDING } from '../../world/regions/back_alley/layout';
 import { LADDER, ROOF_HOOK_SPOTS, ROOF_VENT, SHOTENGAI_ANCHORS, WALKWAY, type RoofPartId } from '../../world/regions/shotengai/layout';
@@ -161,8 +161,10 @@ export const ladderToMouth = (): Step[] => [goto([26.5, -0.6], { tol: 0.2, timeo
  * beside its box; back over the deck, the let go. `got` says when the part is taken (the mission's event, or a place in the
  * headless tests); `mode` is the walk there (sneak near the worker: steps on the steel grating carry).
  */
-export const roofPart = (k: RoofPartId, got: (w: World) => boolean, mode: 'walk' | 'sneak' = 'walk', shot?: string, look = false): Step[] => {
+export const roofPart = (k: RoofPartId, got: (w: World) => boolean, mode: 'walk' | 'sneak' = 'walk', shot?: string, look = false, aimShot?: string): Step[] => {
   const at = ROOF_HOOK_SPOTS[k];
+  // P7-172: `aimShot`, a still once the Hook prompt is up over the hook (the walkthrough of the step text).
+  const aim: Step[] = aimShot ? [waitUntil('the hook prompt', (w) => w.state().player?.focus === `hook:hook_roof_${k}`, { timeout: 4 }), shotStep(aimShot)] : [];
   return [
     goto([at[0], LANE_Z], { tol: 0.08, timeout: 40, mode }),
     sneak(true),
@@ -173,6 +175,7 @@ export const roofPart = (k: RoofPartId, got: (w: World) => boolean, mode: 'walk'
     sneak(false),
     // `look`: the camera turned south over the arcade first (the swing then stays in front of it).
     ...(look ? [face({ yaw: 0 })] : []),
+    ...aim,
     hookSwing(`hook_roof_${k}`, { out: k === 'led' ? 'climb' : 'pump', until: got, land: DECK, timeout: 40, ...(shot ? { shot } : {}) }),
     waitUntil('back on the walkway', onWalkway, { timeout: 3 }),
   ];

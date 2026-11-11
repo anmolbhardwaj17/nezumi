@@ -8,6 +8,8 @@ import type { MissionScriptHost } from '../runtime/def';
 import { scriptHostDefaults } from '../runtime/testHost';
 import { CP_ZONE, EV, GATE_EV, KEEP, M18, NO_FALLS, partAt, PARTS, WORKER_ID } from './data';
 import { createM18Script, TEST_OK_MAX } from './script';
+import { ROOF_HINTS, hookPoint } from './roofGuide';
+import { ROOF_HOOK_SPOTS } from '../../world/regions/shotengai/layout';
 
 /** A fake host for the M18 director: the region, the objective, the rat's feet, the guards, what the script did. */
 function setup(opts: { current?: string; region?: string; done?: string[]; kept?: string[]; fresh?: boolean } = {}) {
@@ -26,6 +28,8 @@ function setup(opts: { current?: string; region?: string; done?: string[]; kept?
     kept: new Set<string>(opts.kept ?? []),
     played: [] as string[],
     objects: 0,
+    hint: null as string | null,
+    marker: null as Vec3Tuple | null,
   };
   const anchors = { ...BACK_ALLEY_ANCHORS, ...SHOTENGAI_ANCHORS } as Record<string, { pos: Vec3Tuple }>;
   const host: MissionScriptHost = {
@@ -63,6 +67,8 @@ function setup(opts: { current?: string; region?: string; done?: string[]; kept?
     },
     keep: (k) => void st.kept.add(k),
     kept: (k) => st.kept.has(k),
+    setHint: (t) => void (st.hint = t),
+    setMarker: (p) => void (st.marker = p),
   };
   const script = createM18Script(host);
   const advance = (id: string): void => {
@@ -148,14 +154,15 @@ describe('M18 director (P3-034)', () => {
     t.st.feet = [32.15, 4.9, -2.5];
     t.step(2);
     expect(t.st.spawned.map((s) => s.id)).toEqual([WORKER_ID]);
-    expect(t.st.objects).toBe(3);
+    // The three parts and the hook halo (P7-172).
+    expect(t.st.objects).toBe(4);
     expect(t.has(PARTS.spring.event)).toBe(false);
     // The swing's far side: the body passes 0.2 m from the spring.
     const it = ROOF_PARTS.spring.item;
     t.st.feet = [it[0] - 0.2, it[1] - 0.05, it[2]];
     t.step(1);
     expect(t.events.filter((e) => e.type === PARTS.spring.event)).toHaveLength(1);
-    expect(t.st.objects).toBe(2);
+    expect(t.st.objects).toBe(3);
     t.step(5);
     expect(t.events.filter((e) => e.type === PARTS.spring.event)).toHaveLength(1);
     expect(t.st.kept.has(KEEP.part('spring'))).toBe(true);
@@ -247,7 +254,41 @@ describe('M18 director (P3-034)', () => {
     const t = setup({ current: M18.parts, region: 'shotengai', done: [M18.hook, M18.zip, M18.roof], kept: [KEEP.ran, KEEP.part('spring')], fresh: false });
     t.st.feet = [28.9, 0, -3.5];
     t.step(2);
-    expect(t.st.objects).toBe(2);
+    // The two parts left and the hook halo (P7-172).
+    expect(t.st.objects).toBe(3);
     expect(t.has(EV.retry)).toBe(true);
+  });
+  it('P7-172: the parts step says each step in order: wait, the hook, the swing, back and let go; the marker follows', () => {
+    const t = setup({ current: M18.roof, region: 'shotengai', done: [M18.hook, M18.zip], fresh: false });
+    t.advance(M18.parts);
+    const g = (x: number, work: GuardInfo['work']): GuardInfo => ({ id: WORKER_ID, pos: [x, 4.9, -2.6], yaw: 0, bodyYaw: 0, state: 'patrol', work } as unknown as GuardInfo);
+    t.st.guards = [g(31, null)];
+    t.st.feet = [29.5, 4.9, -3.6];
+    t.step(2);
+    expect(t.st.hint).toBe(ROOF_HINTS.springWait);
+    expect(t.st.marker).toEqual([...ROOF_HOOK_SPOTS.spring]);
+    t.st.guards = [g(28, { kind: 'lamp', t: 4, pose: 'up', holding: true })];
+    t.step(1);
+    expect(t.st.hint).toBe(ROOF_HINTS.springGo);
+    t.st.feet = [32.15, 4.9, -2.5];
+    t.step(1);
+    expect(t.st.hint).toBe(ROOF_HINTS.springAim);
+    expect(t.st.marker).toEqual(hookPoint('hook_roof_spring'));
+    t.bus.emit('player:gadget', { id: 'thread_line', kind: 'hook', target: 'hook_roof_spring' });
+    t.mode('ground', 'swing', 'hook_grab');
+    t.st.feet = [32.15, 5.4, -1.6];
+    t.step(1);
+    expect(t.st.hint).toBe(ROOF_HINTS.springLine);
+    expect(t.st.marker).toEqual(partAt('spring'));
+    const it2 = ROOF_PARTS.spring.item;
+    t.st.feet = [it2[0], it2[1] - 0.05, it2[2]];
+    t.step(1);
+    expect(t.st.hint).toBe(ROOF_HINTS.back);
+    t.mode('swing', 'air', 'hook_release');
+    t.mode('air', 'ground', 'land');
+    t.st.feet = [32.2, 4.9, -2.6];
+    t.step(1);
+    expect(t.st.hint).toBe(ROOF_HINTS.coil);
+    expect(t.st.marker).toEqual(partAt('coil'));
   });
 });
