@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-11T01:38:39.468Z",
+  "updated": "2026-11-11T03:37:35.368Z",
   "phases": [
     {
       "id": "P0",
@@ -18783,12 +18783,15 @@
       "agent": "builder",
       "priority": 2,
       "kind": "mentor",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-10T05:55:47.398Z",
       "order": 20,
-      "started": "2026-11-11T01:38:39.467Z"
+      "started": "2026-11-11T01:38:39.467Z",
+      "done": "2026-11-11T03:37:35.284Z",
+      "summary": "Skip this part: offered on the retry card after 3 fails in a row at one checkpoint (setting Gameplay > Offer skip after 3 tries, default on). Skip goes to the next checkpoint (last part skips to the end, story kept), results show Skipped N parts, grade capped at B, optional locked. Verifier PASS: M02, M20 chase, M49 boss scenarios, setting off and streak<3 no offer, 720p/1080p card shots read, quick OK, tests 5242, M02/M20 replays OK.",
+      "commit": "d4d16c04"
     },
     {
       "id": "P7-172",
@@ -19792,6 +19795,21 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-11T01:38:27.424Z"
+    },
+    {
+      "id": "P7-204",
+      "phase": "P7",
+      "title": "Polish: skip offer follow-ups",
+      "desc": "From P7-171 verifier: after skipping to M20 cp_alley the camera is tight on the alley wall with the rat in the dither fade; M20 retry events log streak/offered as undefined (debug data only); results row DOM text joins as 'Skipped 1 partGrade up to B'. Builder follow-up: a last part whose first remaining step is a talk or region change offers no skip, by design; check with Anmol's playtest whether those need covering.",
+      "accept": [],
+      "deps": [],
+      "agent": "builder",
+      "priority": 4,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-11T03:37:35.367Z"
     }
   ]
 }
