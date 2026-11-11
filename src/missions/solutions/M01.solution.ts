@@ -1,7 +1,7 @@
 import { BRIDGE, LED_STRING, NESTS, ROUTE_BENCH, SHRINE } from '../../world/regions/den/layout';
 import { face, goto, hold, jump, optionally, retry, shot, sneak, wait, waitUntil } from '../../debug/autopilot/steps';
 import type { Solution, World } from '../../debug/autopilot/types';
-import { talkStills } from './talkStills';
+import { atOutro, outroStills } from './talkStills';
 
 const done = (id: string) => (w: World): boolean => w.mission().done.includes(id);
 
@@ -133,11 +133,12 @@ export const M01_SOLUTION: Solution = {
     ),
     goto(LED_BEHIND, { tol: 0.04, timeout: 10 }),
     shot('m01_beat5_led'),
-    goto(LED_PAST, { tol: 0.1, timeout: 20 }),
-    goto('hatch', { tol: 0.15, timeout: 20 }),
+    // P7-190: the pups step ends at the hatch's 0.35 m radius and the outro then places Haru for its two shot: these legs end there.
+    goto(LED_PAST, { tol: 0.1, timeout: 20, until: atOutro }),
+    goto('hatch', { tol: 0.15, timeout: 20, until: atOutro }),
     sneak(false),
-    // P4-084: a still per line of Ginko's end talk (the talk two-shot frames Haru and Ginko).
-    ...talkStills('m01', 'M01_end_final', 4),
+    // P7-190: a still per shot of the outro (Ginko's end talk staged as a cutscene).
+    ...outroStills('m01', 'M01'),
     waitUntil('Ginko to finish', (w) => w.mission().status === 'complete', { timeout: 90 }),
   ],
 };

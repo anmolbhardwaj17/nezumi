@@ -4,6 +4,7 @@ import { AMBUSH_ID, M17, STALL_SCRAPS, TAIL_IDS } from '../m17/data';
 import { routeADrop, routeALine, routeAUp } from './m04Routes';
 import { crateStair, wireToCounter } from './m17Routes';
 import { CONNECTOR_WAIT } from './M02.solution';
+import { outroStills } from './talkStills';
 
 const objective = (id: string) => (w: World): boolean => w.mission().objective?.id === id;
 const isDone = (id: string) => (w: World): boolean => w.mission().done.includes(id) || w.mission().status === 'complete';
@@ -107,7 +108,8 @@ export const M17_SOLUTION: Solution = {
     ...crateStair(),
     ...wireToCounter([wait(0.4), shot('m17_beat6_wire')]),
     waitUntil('the end talk', endTalk, { timeout: 10 }),
-    shot('m17_beat6_counter'),
+    // P7-190: the outro on the counter (Ginko on the radio), a still per shot.
+    ...outroStills('m17', 'M17'),
     waitUntil('the mission to end', (w) => w.mission().status === 'complete', { timeout: 60 }),
   ],
 };

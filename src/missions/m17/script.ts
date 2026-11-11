@@ -6,6 +6,7 @@ import { defsFromFile, registerDialogue, triggersOf } from '../../narrative/dial
 import { beatClear, DialogueQueue, GivenInstructions, instructionAllowed, instructionDialogues, leadInFits, leadsNow, lineAllowed, type FilterLine } from '../../narrative/queue';
 import { GoalEta } from '../runtime/eta';
 import type { MissionScript, MissionScriptHost } from '../runtime/def';
+import { outroFor } from '../outro';
 import {
   AMBUSH_HOLD,
   LESSON_MAX,
@@ -200,7 +201,7 @@ const flat = (a: Vec3Tuple, b: Vec3Tuple): number => Math.hypot(a[0] - b[0], a[2
  */
 export function createM17Script(host: MissionScriptHost): MissionScript {
   const fileDefs = defsFromFile(m17Dialogue);
-  registerDialogue(composeFinale(m17Dialogue));
+  registerDialogue(outroFor('M17', composeFinale(m17Dialogue)));
   const fightLines = composeFight(m17Dialogue);
   registerDialogue(fightLines.open);
   registerDialogue(fightLines.hint);

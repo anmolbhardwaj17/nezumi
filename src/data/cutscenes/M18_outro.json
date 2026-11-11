@@ -1,7 +1,7 @@
 {
   "id": "M18_outro",
   "mission": "M18",
-  "note": "P7-189 outro (data only, not wired: P7-180 plays it after the mission's last objective, then fades to results). Reuses existing line ids, no new story. Camera points are computed from the anchors and not yet checked in engine: the sequencer's probe pulls a blocked camera in, and the P7-180 builder should look at each shot. Denki met Haru on the roof walkway's east end (M18_end) and takes the spring, the bead and the coil. Last shot: the thread-line gadget upgraded, rain on the roof.",
+  "note": "P7-189 outro, staged in P7-190: the mission's last objective (in place of the end talk), then the fade to the results. Reuses existing line ids, no new story. Cameras checked in engine (scenario outro_ch12: every rat whole or out of frame, no probe fallback). Denki met Haru on the roof walkway's east end (M18_end) and takes the spring, the bead and the coil. Last shot: the thread-line gadget upgraded, rain on the roof.",
   "region": "shotengai",
   "variant": {
     "time": "night",
@@ -71,13 +71,13 @@
         "from": {
           "at": [
             36.926,
-            5.15,
-            -1.7
+            5.32,
+            -1.75
           ],
           "look": {
             "at": [
               36.925,
-              4.98,
+              4.95,
               -2.6
             ]
           },
@@ -86,13 +86,13 @@
         "to": {
           "at": [
             36.926,
-            5.15,
-            -1.58
+            5.31,
+            -1.65
           ],
           "look": {
             "at": [
               36.925,
-              4.98,
+              4.95,
               -2.6
             ]
           },
@@ -132,13 +132,13 @@
         "from": {
           "at": [
             36.251,
-            5.1,
-            -1.907
+            5.29,
+            -1.93
           ],
           "look": {
             "at": [
               36.65,
-              4.98,
+              4.95,
               -2.6
             ]
           },
@@ -147,13 +147,13 @@
         "to": {
           "at": [
             36.191,
-            5.1,
-            -1.803
+            5.28,
+            -1.84
           ],
           "look": {
             "at": [
               36.65,
-              4.98,
+              4.95,
               -2.6
             ]
           },

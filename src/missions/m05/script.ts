@@ -11,6 +11,7 @@ import { AlleyGateCue } from '../alleyGateCue';
 import type { MissionScript, MissionScriptHost } from '../runtime/def';
 import { DenkiActor } from './denki';
 import { ALLEY_ID, ARCADE_ID, BEAT_OF, CAT_ID, COOLDOWN, DENKI_MEET, DENKI_SPOT, DENKI_YAW, HOSE_ZONE, M05, SWEEPER_ID, SWEEPER_SPAWN, SWEPT_EVENT } from './data';
+import { hideDuringOutro, outroFor } from '../outro';
 
 /** The closing dialogue: Denki's goodbye, his snack recipe (`event:denki_recipe`), then Ginko calling from afar. */
 export const FINALE_ID = 'M05_end_final';
@@ -80,7 +81,7 @@ export const STIRRED_KEY = 'm05_cat_stirred';
  * def turns into `markOptional`). At the end it emits `denki_recipe` (the menma crunch recipe, Denki's line in the finale).
  */
 export function createM05Script(host: MissionScriptHost): MissionScript {
-  const finale = composeFinale(m05Dialogue);
+  const finale = outroFor('M05', composeFinale(m05Dialogue));
   registerDialogue(finale);
   const triggers = triggersOf(m05Dialogue);
   const fileDefs = defsFromFile(m05Dialogue);
@@ -103,6 +104,8 @@ export function createM05Script(host: MissionScriptHost): MissionScript {
 
   // Denki is built now (his body is meshed once per look, about 0.4 s: under the mission's loading screen, not mid run).
   const denki = new DenkiActor(DENKI_SPOT, DENKI_YAW);
+  // P7-190: the outro's cast Denki stands in for this one while it plays.
+  const offOutro = hideDuringOutro(host.bus, 'M05', denki.object);
 
   let cur: string | null = null;
   let enteredAt = host.elapsed();
@@ -340,6 +343,7 @@ export function createM05Script(host: MissionScriptHost): MissionScript {
       queue.clear();
       host.setMarker(null);
       teardown();
+      offOutro();
       denki.dispose();
       cue.dispose();
     },

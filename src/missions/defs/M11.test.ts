@@ -7,7 +7,7 @@ import { SHOTENGAI_ANCHORS } from '../../world/regions/shotengai/layout';
 import { applyRun } from '../../meta/progress';
 import { defaultSave } from '../../meta/save';
 import { bagmanWatching, BEAT_OF, CAMERA_SPAWN, EV, M11, STAFF_SPAWNS, UNDER_SIX } from '../m11/data';
-import { composeFinale, FINALE_ID } from '../m11/script';
+import { composeFinale } from '../m11/script';
 import { validateObjectives } from '../runtime/graph';
 import { evaluateOptional } from '../runtime/results';
 import { CAPSULE_SEEN } from '../runtime/retry';
@@ -40,7 +40,7 @@ describe('M11 def (P3-030)', () => {
     expect(design?.moved_in.beats).toHaveLength(1);
     expect(m.objectives.map((o) => BEAT_OF[o.id])).toEqual([1, 2, 3, 3, 4, 5, 5]);
     expect(m.objectives.filter((o) => o.optional)).toEqual([]);
-    expect(m.objectives.at(-1)).toMatchObject({ id: M11.end, type: 'talk', dialogue: FINALE_ID, auto: true });
+    expect(m.objectives.at(-1)).toMatchObject({ id: M11.end, type: 'cutscene', cutscene: 'M11_outro' }); // P7-190
   });
 
   it('matches missions.json: title, night clear present, start shotengai.pachinko_front, end pachinko.back_exit, reward 35', () => {

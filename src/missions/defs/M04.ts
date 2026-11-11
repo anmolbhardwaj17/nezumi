@@ -43,7 +43,8 @@ export const M04_MISSION: MissionDef = {
     { id: M04.row, type: 'reach', text: 'Get past the vending row to the tobacconist, unseen', tip: 'Tile is loud. Cardboard is your friend. Keep behind the vending row.', anchor: 'drop_tobacco_machine', radius: 0.9, region: 'shotengai', after: [M04.noren] },
     { id: M04.drop, type: 'deliver', text: "Drop the capsule in the tobacco machine's coin return", tip: 'The coin return is the little slot. Drop it in and leave.', at: DROP_ID, item: CAPSULE.id, marker: 'drop_tobacco_machine', region: 'shotengai', after: [M04.row] },
     { id: M04.back, type: 'reach', text: 'Go back to the ramen noren, any route', tip: 'Any route home works. Pick the one with the fewest humans.', anchor: 'ramen_noren', radius: 0.45, region: 'shotengai', after: [M04.drop] },
-    { id: M04.end, type: 'talk', text: 'Listen to Ginko', dialogue: 'M04_end', auto: true, region: 'shotengai', after: [M04.back] },
+    // P7-190: the outro (M04_outro.json) plays the end talk with faces in frame, then the fade to the results.
+    { id: M04.end, type: 'cutscene', text: 'Listen to Ginko', cutscene: 'M04_outro', region: 'shotengai', after: [M04.back] },
   ],
   checkpoints: [
     // `face` (P2-133): a restart looks at the next goal. The arcade checkpoint gives the capsule back into the mouth.

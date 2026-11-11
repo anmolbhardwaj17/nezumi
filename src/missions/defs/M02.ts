@@ -43,7 +43,8 @@ export const M02_MISSION: MissionDef = {
     { id: M02.hide, type: 'scripted', text: 'Stay hidden until the cook gives up', tip: 'Stay hidden until he gives up. Move now and you start over.', marker: 'under_fridge', region: 'ramen_kitchen', after: [M02.lid] },
     { id: M02.last, type: 'deliver', text: 'Carry the last scrap to the floor drain', tip: 'Last scrap. Same drain, same care. Do not celebrate yet.', at: DRAIN_DROP, marker: 'floor_drain', region: 'ramen_kitchen', after: [M02.hide] },
     { id: M02.drop, type: 'reach', text: 'Drop down the drain to the den pantry', tip: 'Down the drain. The pantry is below, and Miso is probably waiting.', anchor: 'pantry', radius: 0.3, region: 'den', after: [M02.last] },
-    { id: M02.end, type: 'talk', text: 'Listen to Miso', dialogue: 'M02_end', auto: true, region: 'den', after: [M02.drop] },
+    // P7-190: the outro (M02_outro.json) plays the end talk with faces in frame, then the fade to the results.
+    { id: M02.end, type: 'cutscene', text: 'Listen to Miso', cutscene: 'M02_outro', region: 'den', after: [M02.drop] },
   ],
   checkpoints: [
     // `face` (P2-133): a respawn looks at the next goal (the nearest scrap, the range where the lid falls and the cook works,

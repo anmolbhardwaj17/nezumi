@@ -8,6 +8,7 @@ import { GoalEta } from '../runtime/eta';
 import type { MissionScript, MissionScriptHost } from '../runtime/def';
 import { CAPSULE, createCapsuleKit, type CapsuleKit } from '../m04/capsule';
 import { ARCADE_ID, BAGMAN_ID, BAGMAN_MUTTERS, MUTTER_GAP, BAGMAN_SPAWN, bagmanWatching, BEAT_OF, CAMERA_ID, CAMERA_SPAWN, COOLDOWN, CUSTOMER, CUSTOMER_ID, CUSTOMER_SPAWN, DROP, EV, KEEP, M11, PACHINKO_ID, STAFF_SPAWNS, UNDER_SIX } from './data';
+import { outroFor } from '../outro';
 
 /**
  * Dialogue the script composes from M11.json: the finale (the end lines; with "Under six minutes" first when the run is
@@ -94,7 +95,7 @@ const flat = (a: Vec3Tuple, b: Vec3Tuple): number => Math.hypot(a[0] - b[0], a[2
 export function createM11Script(host: MissionScriptHost): MissionScript {
   const fileDefs = defsFromFile(m11Dialogue);
   let fastNow = false;
-  registerDialogue(composeFinale(m11Dialogue, false));
+  registerDialogue(outroFor('M11', composeFinale(m11Dialogue, false)));
   const triggers = triggersOf(m11Dialogue);
   const barkIds = new Set(((m11Dialogue as { barks?: Array<{ id: string }> }).barks ?? []).map((b) => b.id));
   const known = new Set([...fileDefs.map((d) => d.id), FINALE_ID]);
@@ -404,7 +405,7 @@ export function createM11Script(host: MissionScriptHost): MissionScript {
         const fast = now < UNDER_SIX.seconds;
         if (fast !== fastNow) {
           fastNow = fast;
-          registerDialogue(composeFinale(m11Dialogue, fast));
+          registerDialogue(outroFor('M11', composeFinale(m11Dialogue, fast)));
         }
       }
       queue.step();

@@ -1,4 +1,4 @@
-import { shot, wait, waitUntil, when } from '../../debug/autopilot/steps';
+import { cutscene, shot, wait, waitUntil, when } from '../../debug/autopilot/steps';
 import type { Step, World } from '../../debug/autopilot/types';
 
 /** Whether line `index` (0 based) of dialogue `dialogue` has started this run (the debug event log's `dialogue:line`). */
@@ -26,4 +26,18 @@ export function talkStills(prefix: string, dialogue: string, lines: number): Ste
     out.push(when((w) => said(dialogue, i)(w) && inTalk(w), [wait(0.3), shot(`${prefix}_talk_${i + 1}`)]));
   }
   return out;
+}
+
+/** P7-190: the run is past its last step (the outro objective is current, or the mission ended): a goto `until`. */
+export const atOutro = (w: World): boolean => w.mission().status !== 'running' || w.mission().objective?.type === 'cutscene';
+
+/**
+ * P7-190: a still in each shot of mission `mission`'s outro (`<prefix>_outro_<n>`, 1.2 s into the shot: past the fade in, and
+ * the closing shot's fade out comes later). The outro is the mission's last objective, so the bot watches it to the results.
+ */
+export function outroStills(prefix: string, mission: string, shots = 3, startWait = 30): Step[] {
+  return [
+    waitUntil(`the ${mission} outro`, atOutro, { timeout: startWait }),
+    cutscene({ start: 12, timeout: 120, shots: Array.from({ length: shots }, (_, i) => ({ name: `${prefix}_outro_${i + 1}`, shot: `${mission}_outro_s${i + 1}`, after: 1.2 })) }),
+  ];
 }

@@ -1,4 +1,4 @@
-import { createM01Script, FINALE_ID, M01, M01_INSTRUCTIONS, M01_LINE_OBJECTIVES } from '../m01/script';
+import { createM01Script, M01, M01_INSTRUCTIONS, M01_LINE_OBJECTIVES } from '../m01/script';
 import type { MissionDef } from '../runtime/def';
 import { NESTS, SHRINE } from '../../world/regions/den/layout';
 
@@ -25,7 +25,8 @@ export const M01_MISSION: MissionDef = {
     { id: M01.squeeze, type: 'scripted', text: 'Drop off the dais (keep moving to roll), then squeeze through the matchbox drawer', hint: '{move} Push into the slot', tip: 'The drawer is a gap in the box. Walk straight at the slot and keep moving.', marker: 'a_chest_east', region: 'den', after: [M01.climb] },
     { id: M01.pipe, type: 'reach', text: 'Walk onto the wet pipe and balance across, sprint if you dare, before the drip floods it', hint: 'Push the stick along the pipe  ·  {sprint} Sprint', tip: 'Steady feet on the wet pipe. If the drip is close, sprint, but not before.', anchor: 'a_bridge_east', radius: 0.35, region: 'den', after: [M01.squeeze] },
     { id: M01.pups, type: 'reach', text: 'Rear up to spot the pups, then sneak past them to Ginko at the hatch (cloth is quiet)', hint: '{rear} Rear up  ·  Hold {sneak} to sneak', tip: 'Pups are light sleepers. Cloth is quiet, tile is loud. Pick cloth.', anchor: 'hatch', radius: 0.35, region: 'den', after: [M01.pipe] },
-    { id: M01.end, type: 'talk', text: 'Listen to Ginko', dialogue: FINALE_ID, auto: true, region: 'den', after: [M01.pups] },
+    // P7-190: the outro (M01_outro.json) plays the end talk with faces in frame, then the fade to the results.
+    { id: M01.end, type: 'cutscene', text: 'Listen to Ginko', cutscene: 'M01_outro', region: 'den', after: [M01.pups] },
   ],
   checkpoints: [
     // `face` (P2-133): a respawn looks at the next goal (the drawer's far side, the pipe's far end, the hatch), never a wall.

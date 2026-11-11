@@ -6,6 +6,7 @@ import { GoalEta } from '../runtime/eta';
 import { BRIDGE, CHEST_GAP, NESTS, PIER, SHRINE, TRENCH } from '../../world/regions/den/layout';
 import type { MissionScript, MissionScriptHost } from '../runtime/def';
 import { FloodCycle, FloodSound, type FloodCue } from './flood';
+import { outroFor } from '../outro';
 
 /** Objective ids of M01 (the def in `defs/M01.ts` builds the graph from these). */
 export const M01 = { move: 'm01_move', climb: 'm01_climb', squeeze: 'm01_squeeze', pipe: 'm01_pipe', pups: 'm01_pups', end: 'm01_end' } as const;
@@ -144,7 +145,7 @@ export function createM01Script(host: MissionScriptHost): MissionScript {
   let pipeLines = false;
   let spotted = false;
   const idleFired = new Set<string>();
-  registerDialogue(composeFinale(m01Dialogue, false));
+  registerDialogue(outroFor('M01', composeFinale(m01Dialogue, false)));
 
   const isAmbient = (trigger: string): boolean => trigger === 'ai:idle' || trigger === 'idle:30' || trigger === 'idle:60';
   /** Queues what the file plays on `trigger`. Ambient barks only play when the stage is quiet. */
@@ -276,7 +277,7 @@ export function createM01Script(host: MissionScriptHost): MissionScript {
       fire('ai:suspicious', beat);
       fire('event:pup_stirred', beat);
     } else if (e.event === 'woke') {
-      registerDialogue(composeFinale(m01Dialogue, true));
+      registerDialogue(outroFor('M01', composeFinale(m01Dialogue, true)));
       // A woken pup is the only "detection" of M01: the results, the grade and the optional objective read it.
       host.bus.emit('mission:event', { type: 'detected', data: { by: e.id } });
       if (now - lastWoke > COOLDOWN.woke) {

@@ -416,8 +416,9 @@ async function travel(c) {
 
 const CASES = {
   // P7-175: M02 starts in the den, where M01 ends: no loading screen, a black dip over the reload.
-  m01: { name: 'tx_m01_end', mission: 'M01', via: 'next', cardsSeen: ['ch1_start'], screens: ['results', 'dip to den (no loading screen)', 'play'] },
-  m05: { name: 'tx_m05_end', mission: 'M05', via: 'den', cardsSeen: ['ch1_start'], screens: ['results', 'loading "Chapter 1 Gutter Born 溝生まれ / Nezumi-gumi Den"', 'play'] },
+  // P7-190: M01 and M05 end on their outro cutscene (recorded from its last shot, as M07's homecoming).
+  m01: { name: 'tx_m01_end', mission: 'M01', via: 'next', last: 'm01_pups', cut: 1, cardsSeen: ['ch1_start'], screens: ['results', 'dip to den (no loading screen)', 'play'] },
+  m05: { name: 'tx_m05_end', mission: 'M05', via: 'den', checkpoint: 2, last: 'm05_denki', finish: () => (D.mission('skipDialogue'), D.mission('complete', { id: 'm05_denki' })), cut: 1, cardsSeen: ['ch1_start'], screens: ['results', 'loading "Chapter 1 Gutter Born 溝生まれ / Nezumi-gumi Den"', 'play'] },
   // P7-175: a mid chapter mission in another region: one loading screen.
   m07: { name: 'tx_m07_end', mission: 'M07', via: 'next', last: 'm07_home', cut: 1, cardsSeen: ['ch1_start'], screens: ['results', 'loading "Chapter 1 Gutter Born 溝生まれ / The Watcher"', 'play'] },
   // P4-093: the finale (its last shot), the end beat, the results, then Chapter 1 complete and the Chapter 2 card (Enter skips

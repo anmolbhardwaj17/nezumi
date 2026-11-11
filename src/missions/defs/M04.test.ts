@@ -126,7 +126,7 @@ describe('M04 dialogue file', () => {
       expect(trig[t]?.length, t).toBeGreaterThan(0);
       for (const id of trig[t] ?? []) expect(defs.has(id), `${t} -> ${id}`).toBe(true);
     }
-    expect(M04_MISSION.objectives.find((o) => o.id === M04.end)).toMatchObject({ type: 'talk', dialogue: 'M04_end' });
+    expect(M04_MISSION.objectives.find((o) => o.id === M04.end)).toMatchObject({ type: 'cutscene', cutscene: 'M04_outro' }); // P7-190: the end talk is the outro
   });
 
   it('the noren dialogue splits into the kitchen instruction and the arcade lines', () => {

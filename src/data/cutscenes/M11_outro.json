@@ -1,7 +1,7 @@
 {
   "id": "M11_outro",
   "mission": "M11",
-  "note": "P7-189 outro (data only, not wired: P7-180 plays it after the mission's last objective, then fades to results). Reuses existing line ids, no new story. Camera points are computed from the anchors and not yet checked in engine: the sequencer's probe pulls a blocked camera in, and the P7-180 builder should look at each shot. The delivery is done (M11_end). Ginko speaks over the radio only. Last shot: Haru walks out through the back exit.",
+  "note": "P7-189 outro, staged in P7-190: the mission's last objective (in place of the end talk), then the fade to the results. Reuses existing line ids, no new story. Cameras checked in engine (scenario outro_ch12: every rat whole or out of frame, no probe fallback). The delivery is done (M11_end). Ginko speaks over the radio only. Last shot: Haru walks out through the back exit.",
   "region": "pachinko",
   "variant": {
     "time": "night",

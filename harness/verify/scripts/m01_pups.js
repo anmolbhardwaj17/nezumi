@@ -106,6 +106,8 @@ try {
   await until('the results', () => {
     if (D.mission('state').status === 'complete') return true;
     D.mission('skipDialogue');
+    // P7-190: the end talk is the outro cutscene now: skipped the same way (debug, setup only).
+    if (D.ui('state').cutscene?.playing) D.ui('cutscene', { skip: true });
     return false;
   }, 30, { paused: true, wallMs: 30000 });
   const res = D.mission('state').results;

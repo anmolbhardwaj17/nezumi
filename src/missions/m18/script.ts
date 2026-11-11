@@ -16,6 +16,7 @@ import { AC4_TOP, AC5_TOP, ALLEY_ID, ARCADE_ID, BEAT_OF, BODY_UP, COIL_DECK, CP_
 import { createPartKit, type PartKit } from './parts';
 import { ROOF_HINTS, hookPoint, roofGuide, type RoofHintId } from './roofGuide';
 import { GoalRingFx, type RingLook } from '../../ui/hud/goalRing3d';
+import { hideDuringOutro, outroFor } from '../outro';
 
 /**
  * Dialogue the script composes from M18.json: the end talk at the vent (Denki's "The spring, the bead, the coil!", "Thread-Line,
@@ -138,7 +139,7 @@ export function createM18Script(host: MissionScriptHost): MissionScript {
   const barkIds = new Set(((m18Dialogue as { barks?: Array<{ id: string }> }).barks ?? []).map((b) => b.id));
   const known = new Set([...fileDefs.map((d) => d.id), FINALE_ID, OPEN_ID]);
   let fell = host.kept?.(KEEP.fell) === true;
-  registerDialogue(composeFinale(m18Dialogue, !fell));
+  registerDialogue(outroFor('M18', composeFinale(m18Dialogue, !fell)));
   registerDialogue(composeOpening(m18Dialogue));
   const leads = leadsNow(instructionDialogues(fileDefs, M18_INSTRUCTIONS), () => host.current());
   const eta = new GoalEta();
@@ -209,6 +210,8 @@ export function createM18Script(host: MissionScriptHost): MissionScript {
   const zones = new Set<string>();
   // P4-056: Denki meets Haru on the roof walkway with the parts (built now, under the loading screen, as M05's).
   const denki = new DenkiActor(DENKI_ROOF, DENKI_ROOF_YAW);
+  // P7-190: the outro's cast Denki stands in for this one while it plays.
+  const offOutro = hideDuringOutro(host.bus, 'M18', denki.object);
   let denkiOff: (() => void) | null = null;
   /** A zone checkpoint (`CP_ZONE`), once per run of this script: the runtime keeps only a newer one. */
   const zone = (id: string): void => {
@@ -377,7 +380,7 @@ export function createM18Script(host: MissionScriptHost): MissionScript {
     if (!fell) {
       fell = true;
       host.keep?.(KEEP.fell);
-      registerDialogue(composeFinale(m18Dialogue, false));
+      registerDialogue(outroFor('M18', composeFinale(m18Dialogue, false)));
     }
     if (!said.has(EV.fell)) {
       said.add(EV.fell);
@@ -590,6 +593,7 @@ export function createM18Script(host: MissionScriptHost): MissionScript {
       for (const off of offs) off();
       queue.clear();
       teardown();
+      offOutro();
       denki.dispose();
       cue.dispose();
     },

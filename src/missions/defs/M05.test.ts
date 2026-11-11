@@ -6,7 +6,7 @@ import { BA, BACK_ALLEY_ANCHORS } from '../../world/regions/back_alley/layout';
 import { SG, SHOTENGAI_ANCHORS } from '../../world/regions/shotengai/layout';
 import { missionRewards } from '../../meta/rewards';
 import { BEAT_OF, CAT_CALM, M05 } from '../m05/data';
-import { FINALE_ID } from '../m05/script';
+
 import { validateObjectives } from '../runtime/graph';
 import { evaluateOptional } from '../runtime/results';
 import { SOLUTIONS } from '../solutions';
@@ -109,6 +109,6 @@ describe('M05 dialogue file', () => {
       for (const id of trig[t] ?? []) expect(defs.has(id), `${t} -> ${id}`).toBe(true);
     }
     expect(M05_MISSION.objectives.find((o) => o.id === M05.denki)).toMatchObject({ type: 'talk', dialogue: 'M05_denki', auto: true });
-    expect(M05_MISSION.objectives.find((o) => o.id === M05.end)).toMatchObject({ type: 'talk', dialogue: FINALE_ID, auto: true });
+    expect(M05_MISSION.objectives.find((o) => o.id === M05.end)).toMatchObject({ type: 'cutscene', cutscene: 'M05_outro' }); // P7-190: the finale plays as the outro
   });
 });

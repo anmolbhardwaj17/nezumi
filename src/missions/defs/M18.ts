@@ -1,5 +1,5 @@
 import { AC5_TOP, CP_ZONE, GATE_EV, KEEP, M18, NO_FALLS, WORKER_SPAWN } from '../m18/data';
-import { createM18Script, FINALE_ID, M18_INSTRUCTIONS, M18_LINE_OBJECTIVES } from '../m18/script';
+import { createM18Script, M18_INSTRUCTIONS, M18_LINE_OBJECTIVES } from '../m18/script';
 import type { MissionDef } from '../runtime/def';
 import { VENT, VENT_SILL } from '../../world/regions/back_alley/layout';
 import { FELL_OFF, SWEPT } from '../runtime/retry';
@@ -63,7 +63,8 @@ export const M18_MISSION: MissionDef = {
     { id: M18.roof, type: 'reach', text: 'Climb up to the arcade roof', hint: 'Climb the ladder rail by the pachinko parlour', tip: 'Climb slowly and keep your eyes up. The walkway is wider than the rail.', anchor: 'e_walkway', radius: 0.4, region: 'shotengai', after: [M18.zip] },
     { id: M18.parts, type: 'scripted', text: 'Collect the three parts', hint: 'Take the spring and LED bead off the hooks, the coil off the walkway. Go when he looks up', tip: 'The worker’s lamp sweeps slowly. Swing out when it turns away, grab, swing back.', marker: 'roof_hook_spring', region: 'shotengai', after: [M18.roof] },
     { id: M18.back, type: 'reach', text: 'Bring the parts to Denki', hint: 'Go east along the walkway, out of the worker’s beam', tip: 'East along the walkway. When his beam turns away, you walk.', anchor: 'roof_end', radius: 0.3, region: 'shotengai', after: [M18.parts] },
-    { id: M18.end, type: 'talk', text: 'Meet Denki and give him the parts', dialogue: FINALE_ID, auto: true, region: 'shotengai', after: [M18.back] },
+    // P7-190: the outro (M18_outro.json) plays the end talk with faces in frame, then the fade to the results.
+    { id: M18.end, type: 'cutscene', text: 'Meet Denki and give him the parts', cutscene: 'M18_outro', region: 'shotengai', after: [M18.back] },
   ],
   checkpoints: [
     // `face` (P2-133): a restart looks at the next goal. P4-056: one before and one after every swing or ride.

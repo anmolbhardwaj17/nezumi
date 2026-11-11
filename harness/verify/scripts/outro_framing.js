@@ -1,0 +1,214 @@
+// P7-190 the Chapter 1 and 2 outros (src/data/cutscenes/<Mxx>_outro.json, each mission's last objective), page side.
+// For each of M01, M02, M04, M05, M11, M17 and M18: the mission starts at a late checkpoint, the steps before the outro are forced
+// done (debug.mission('complete'): the route is each mission's bot run's job; M02 travels down the floor drain to the den), and
+// the outro plays as the mission's own last objective, to its end and the results (the fade to results, no other screen).
+// Every 0.25 s of the outro's own clock (0.6 s in to 1 s before the end, each shot from 0.1 s in, so the fades are left out),
+// with subtitles on, every rat in the scene is read from its drawn body (head, back, hips, the tail's middle and tip: Haru
+// `ratPoints`, each cast rat the cast's `body`):
+//   - nobody is cut by the frame: each rat is whole (every point inside the sides and the letterbox bars) or wholly out;
+//   - the lens stands 0.25 m or more from every drawn point of a rat in the frame, and the subtitle box covers none of them;
+//   - the speaker of the line on screen, when on stage (Haru or a cast rat: handler lines are off screen by design), is whole;
+//   - `WANT` names who must be whole in each shot (the two shot, the close, the closing shot that shows the result).
+// Stills: each shot 1.2 s in, and the closing shot again 1.2 s before its end (sheet_outro_ch12, four a mission).
+// FAILS on any bad sample, a shot with no samples, an outro that does not play on the last objective, or no results after it.
+// Negative control NEZUMI_QUERY=outroneg=1: M01 only, s1 with a camera swung 0.5 rad off the pair (`NEG_S1`, a debug
+// override): Ginko is cut by the frame's edge. The run must fail on that crop and name it.
+const D = window.__nezumi.debug;
+const S = window.__sim;
+const NEG = /[?&]outroneg=1/.test(location.search);
+const log = [];
+const note = (s) => log.push(`${S.clock().t.toFixed(2)}s ${s}`);
+const M = () => D.mission('state');
+const cut = () => D.ui('state').cutscene;
+const ctx = () => `${M().id} ${M().status} ${M().objective?.id} | ${D.state().region} | cut ${cut().playing ? `${cut().shot} ${cut().shotT}` : 'none'} | ${D.ui('state').screen}`;
+const until = (what, fn, simSec = 20, o = {}) => S.until(what, fn, simSec, { ctx, ...o });
+const LENS = 0.25;
+const NAMES = ['head', 'back', 'hips', 'tail middle', 'tail tip'];
+const pointsOf = (b) => [b.head, b.back, b.hips, b.tail[b.tail.length >> 1], b.tail[b.tail.length - 1]];
+const WHOLE = (b, W, H) => b.on && b.x > W * 0.01 && b.x < W * 0.99 && b.y > H * 0.1 && b.y < H * 0.9;
+const SEEN = (b, W, H) => b.front && b.x > -W * 0.01 && b.x < W * 1.01 && b.y > H * 0.09 && b.y < H * 0.91;
+const subRect = () => {
+  const sub = document.querySelector('.subtitle-box');
+  return sub && !sub.hidden && sub.getBoundingClientRect().height > 2 ? sub.getBoundingClientRect() : null;
+};
+const inRect = (q, x, y) => !!q && x > q.left + 2 && x < q.right - 2 && y > q.top + 2 && y < q.bottom - 2;
+
+// checkpoint: 1 based; via: a link to travel once the steps are done (the outro's region); WANT: who is whole in each shot.
+const CASES = [
+  { m: 'M01', checkpoint: 3, want: { s1: ['haru', 'ginko'], s2: ['haru', 'ginko'], s3: ['haru', 'ginko'] } },
+  { m: 'M02', checkpoint: 3, via: 'floor_drain', want: { s1: ['haru', 'miso'], s2: ['miso'], s3: ['haru', 'miso'] } },
+  { m: 'M04', checkpoint: 3, want: { s1: ['haru', 'ginko'], s2: ['haru', 'tetsu'], s3: ['haru', 'ginko', 'tetsu'] } },
+  { m: 'M05', checkpoint: 2, want: { s1: ['haru', 'denki'], s2: ['denki'], s3: ['haru'] } },
+  { m: 'M11', checkpoint: 3, want: { s1: ['haru'], s2: ['haru'], s3: ['haru'] } },
+  { m: 'M17', checkpoint: 2, want: { s1: ['haru'], s2: ['haru'], s3: ['haru'] } },
+  { m: 'M18', checkpoint: 4, want: { s1: ['haru', 'denki'], s2: ['denki'], s3: ['haru'] } },
+];
+const NEG_S1 = { from: { at: [3.2, 0.22, -1.6], look: { at: [3.2, 0.08, -0.75] }, fov: 50 }, to: { at: [3.19, 0.22, -1.7], look: { at: [3.2, 0.08, -0.75] }, fov: 49 }, ease: 'inOut' };
+if (NEG) D.ui('cutsceneCamera', { shot: 'M01_outro_s1', camera: NEG_S1 });
+// Tuning aids (not used by the scenario): `outroonly=M05,M11` in the page query runs only those cases; `window.__outroCams` ({shot id: camera})
+// plays those shots with those cameras (the debug override), so framing can be tried without a rebuild.
+const ONLY = ((location.search.match(/[?&]outroonly=([M\d,]+)/) || [])[1] || '').split(',').filter(Boolean);
+for (const [shot, camera] of Object.entries(window.__outroCams || {})) D.ui('cutsceneCamera', { shot, camera });
+
+const problems = [];
+const crops = {};
+const per = {};
+const stills = {};
+D.ui('setting', { path: 'access.subtitles', value: true });
+
+async function stage(c) {
+  await D.startMission(c.m, { checkpoint: c.checkpoint });
+  await until(`${c.m} running`, () => M().id === c.m && M().status === 'running' && D.state().player, 30, { wallMs: 90000 });
+  await S.waitSim(0.5);
+  const outro = `${c.m}_outro`;
+  for (let k = 0; k < 20; k++) {
+    const o = M().objective;
+    if (!o || M().status !== 'running') break;
+    if (o.type === 'cutscene') break;
+    if (c.via && o.region && o.region !== D.state().region) {
+      // A forced deliver leaves the scrap in the rat's teeth (a real run drops it in the drain): put it down first.
+      if (D.state().player?.carrying) {
+        await S.press('interact');
+        await S.waitSim(0.5);
+      }
+      note(`${c.m}: travel ${c.via} to ${o.region}`);
+      await D.region('travel', { via: c.via });
+      await until(`${c.m} in ${o.region}`, () => D.state().region === o.region && D.ui('transition')?.phase !== 'loading', 30, { wallMs: 90000 });
+      await S.waitSim(0.5);
+      continue;
+    }
+    D.mission('complete', { id: o.id });
+    await until(`${c.m} past ${o.id}`, () => M().objective?.id !== o.id || M().status !== 'running', 30, { wallMs: 90000 });
+  }
+  await until(`${outro} to play`, () => cut().playing && cut().id === outro, 40, { wallMs: 120000 });
+  if (M().objective?.id !== `${c.m.toLowerCase()}_end`) problems.push(`${c.m}: the outro plays on ${M().objective?.id}, not ${c.m.toLowerCase()}_end`);
+}
+
+async function watch(c) {
+  const outro = `${c.m}_outro`;
+  const row = (per[c.m] = { samples: 0, shots: {}, cast: [] });
+  const shotNames = (stills[c.m] = []);
+  const t0 = S.clock().t;
+  let nextAt = 0;
+  const took = new Set();
+  let speaker = null;
+  let lastLineT = -1;
+  while (cut().playing && cut().id === outro) {
+    await S.frames(1);
+    const cs = cut();
+    if (!cs.playing) break;
+    for (const e of D.events()) {
+      if (e.type !== 'dialogue:line' || e.t < t0 || e.t <= lastLineT) continue;
+      lastLineT = e.t;
+      speaker = e.data.offscreen || e.data.away ? null : e.data.speaker;
+    }
+    row.log = cs.shots;
+    const tc = cs.t ?? 0;
+    const tl = cs.timeline || [];
+    const end = tl.length ? tl[tl.length - 1].end : null;
+    const shot = cs.shot ?? '';
+    const key = shot.slice(-2);
+    const sh = tl.find((s) => s.id === shot);
+    const st = cs.shotT ?? 0;
+    // Stills: 1.2 s into each shot, and 1.2 s before the closing shot's end.
+    if (!took.has(shot) && st >= 1.2) {
+      took.add(shot);
+      const name = `outro_${c.m.toLowerCase()}_${key}`;
+      await S.shot(name);
+      shotNames.push(name);
+    }
+    if (key === 's3' && sh && !took.has('end') && tc >= sh.end - 1.2) {
+      took.add('end');
+      const name = `outro_${c.m.toLowerCase()}_s3_end`;
+      await S.shot(name);
+      shotNames.push(name);
+    }
+    if (tc < nextAt) continue;
+    nextAt = Math.floor(tc / 0.25 + 1e-6) * 0.25 + 0.25;
+    if (tc < 0.6 || (end !== null && tc > end - 1) || st < 0.1) continue;
+    const body = D.region('ratPoints');
+    const rats = [{ who: 'haru', pts: pointsOf(body) }, ...(cs.cast?.rats ?? []).map((r) => ({ who: r.who, pts: pointsOf(r.body) }))];
+    for (const r of rats) if (!row.cast.includes(r.who)) row.cast.push(r.who);
+    const sc = D.region('screenOf', { points: rats.flatMap((r) => r.pts) });
+    if (!sc || !sc.pts) continue;
+    const W = sc.w;
+    const H = sc.h;
+    const q = subRect();
+    row.samples++;
+    if (!row.shots[key]) {
+      const ci = D.region('cameraInfo') || {};
+      note(`${c.m} ${key} starts: haru ${JSON.stringify(body.feet)}, cast ${JSON.stringify((cs.cast?.rats ?? []).map((r) => [r.who, r.pos, r.worn]))}, carrying ${D.state().player?.carrying ?? 'none'}, camera ${JSON.stringify(ci.pos ?? ci.position ?? null)}`);
+    }
+    const sr = (row.shots[key] = row.shots[key] || { samples: 0, whole: {} });
+    sr.samples++;
+    const tag = `${c.m} ${key} t ${tc.toFixed(2)}`;
+    const state = {};
+    rats.forEach((r, i) => {
+      const ps = sc.pts.slice(i * 5, i * 5 + 5);
+      const whole = ps.every((b) => WHOLE(b, W, H));
+      const seen = ps.some((b) => SEEN(b, W, H));
+      state[r.who] = whole ? 'whole' : seen ? 'cut' : 'out';
+      if (whole) sr.whole[r.who] = (sr.whole[r.who] || 0) + 1;
+      if (state[r.who] === 'cut') {
+        const bad = ps.map((b, k) => (WHOLE(b, W, H) ? null : `${NAMES[k]} (${(b.x / W).toFixed(2)}, ${(b.y / H).toFixed(2)})`)).filter(Boolean);
+        crops[`${c.m} ${key} ${r.who}`] = (crops[`${c.m} ${key} ${r.who}`] || 0) + 1;
+        problems.push(`${tag}: ${r.who} is cut by the frame: ${bad.join(', ')}`);
+      }
+      if (state[r.who] !== 'out') {
+        ps.forEach((b, k) => {
+          if (b.front && b.dist < LENS) problems.push(`${tag}: the lens is ${b.dist} m from ${r.who}'s ${NAMES[k]}`);
+          if (q && b.on && inRect(q, b.x, b.y)) problems.push(`${tag}: the subtitle box is over ${r.who}'s ${NAMES[k]}`);
+        });
+      }
+    });
+    for (const who of c.want[key] ?? []) {
+      if (!(who in state)) problems.push(`${tag}: ${who} is not on stage`);
+      else if (state[who] !== 'whole') problems.push(`${tag}: ${who} is not whole in the frame (${state[who]})`);
+    }
+    if (q && speaker && speaker in state && state[speaker] !== 'whole') problems.push(`${tag}: the speaker ${speaker} is ${state[speaker]} while the line is on screen`);
+  }
+  note(`${c.m} shot log ${JSON.stringify(row.log)}`);
+  for (const s of row.log || []) if (s.fallback && s.fallback !== 'none') problems.push(`${c.m}: ${s.id} camera fell back (${s.fallback})`);
+  for (const k of ['s1', 's2', 's3']) if (!row.shots[k]?.samples) problems.push(`${c.m}: no samples in ${k}`);
+  const ends = D.events().filter((e) => e.type === 'cutscene:end' && e.t >= t0 && e.data.id === outro);
+  if (!ends.length || ends[0].data.skipped) problems.push(`${c.m}: the outro did not play to its end (${JSON.stringify(ends.map((e) => e.data))})`);
+  await until(`${c.m} complete`, () => M().status === 'complete', 10);
+  const screens = [];
+  await until(`${c.m} results`, () => {
+    const tx = D.ui('transition');
+    const ph = typeof tx === 'string' ? tx : tx?.phase;
+    if (ph && screens[screens.length - 1] !== ph) screens.push(ph);
+    return D.ui('state').screen === 'results';
+  }, 15, { paused: true, wallMs: 20000 });
+  row.after = screens;
+  if (screens.some((p) => p === 'loading' || p === 'card')) problems.push(`${c.m}: a screen between the outro and the results: ${screens.join(' > ')}`);
+  note(`${c.m}: ${row.samples} samples, cast ${row.cast.join(' ')}, shots ${JSON.stringify(row.shots)}, then ${screens.join(' > ')}`);
+}
+
+try {
+  for (const c of NEG ? CASES.slice(0, 1) : CASES.filter((x) => !ONLY.length || ONLY.includes(x.m))) {
+    S.progress?.(`${c.m} outro`);
+    await stage(c);
+    await watch(c);
+  }
+} catch (e) {
+  problems.push(`stopped: ${String(e && e.message ? e.message : e)}`);
+}
+const summary = { neg: NEG, per, crops, problems: problems.length };
+summary.sheets = [{ name: 'sheet_outro_ch12', title: 'Chapter 1 and 2 outros: each shot 1.2 s in, the closing shot again before its end', subtitle: `${problems.length} bad samples`, rows: Object.entries(stills).map(([m, shots]) => ({ label: m, shots })) }];
+note(`crops ${JSON.stringify(crops)}`);
+const kinds = {};
+for (const p of problems) {
+  const k = p.replace(/ t [\d.]+:/, ':').replace(/\(.*$/, '').replace(/[\d.]+ m/, 'N m');
+  kinds[k] = (kinds[k] || 0) + 1;
+}
+note(`problem kinds ${JSON.stringify(kinds)}`);
+for (const p of problems.slice(0, 20)) note(p);
+if (NEG) {
+  D.ui('cutsceneCamera', { shot: 'M01_outro_s1', camera: null });
+  const caught = Object.keys(crops).filter((k) => /^M01 s1 (ginko|haru)/.test(k));
+  if (!caught.length) return { ok: false, reason: `negative control NOT CAUGHT: the swung s1 camera should cut Ginko or Haru, crops ${JSON.stringify(crops)}`, log, summary };
+  return { ok: false, reason: `framing (negative control caught): ${caught.map((k) => `${k} cut in ${crops[k]} samples`).join(', ')}. ${problems[0]}`, log, summary };
+}
+if (problems.length) return { ok: false, reason: `outro framing: ${problems.length} problems: ${problems.slice(0, 4).join('; ')}`, log, summary };
+return { ok: true, log, summary };

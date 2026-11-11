@@ -4,6 +4,7 @@ import { M05, SWEEPER_ID } from '../m05/data';
 import { LINE_START, routeADrop, routeALine, routeAUp } from './m04Routes';
 import { cratesPastCat, routeBToAlley, routeOverFlood } from './m05Routes';
 import { CONNECTOR_WAIT } from './M02.solution';
+import { outroStills } from './talkStills';
 
 type P = [number, number];
 const objective = (id: string) => (w: World): boolean => w.mission().objective?.id === id;
@@ -74,6 +75,8 @@ export const M05_SOLUTION: Solution = {
     // A look toward him for the shots (on the ledge the overlook may hold the view: then the shot is taken as it stands).
     optionally([face({ yaw: 0 }, { timeout: 3 })]),
     shot('m05_beat4_denki'),
+    // P7-190: the outro after Denki's talk, a still per shot.
+    ...outroStills('m05', 'M05', 3, 120),
     waitUntil('Denki and Ginko to finish', (w) => w.mission().status === 'complete', { timeout: 150 }),
   ],
 };

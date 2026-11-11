@@ -1,6 +1,6 @@
 import { CAPSULE } from '../m04/capsule';
 import { BAGMAN_ID, DROP, M11, UNDER_SIX } from '../m11/data';
-import { createM11Script, FINALE_ID, M11_INSTRUCTIONS, M11_LINE_OBJECTIVES } from '../m11/script';
+import { createM11Script, M11_INSTRUCTIONS, M11_LINE_OBJECTIVES } from '../m11/script';
 import type { MissionDef } from '../runtime/def';
 import { CAPSULE_SEEN } from '../runtime/retry';
 
@@ -83,7 +83,8 @@ export const M11_MISSION: MissionDef = {
       after: [M11.crawl],
     },
     { id: M11.exit, type: 'reach', text: 'Leave by the back exit, past the corridor camera', hint: 'Time its sweep, or bite through its cable', tip: 'The camera sweeps. Time it, or ask your teeth to bite its cable.', anchor: 'back_exit', radius: 0.45, region: 'pachinko', after: [M11.box] },
-    { id: M11.end, type: 'talk', text: 'Listen to Ginko', dialogue: FINALE_ID, auto: true, region: 'pachinko', after: [M11.exit] },
+    // P7-190: the outro (M11_outro.json) plays the end talk with faces in frame, then the fade to the results.
+    { id: M11.end, type: 'cutscene', text: 'Listen to Ginko', cutscene: 'M11_outro', region: 'pachinko', after: [M11.exit] },
   ],
   checkpoints: [
     // `face` (P2-133): a restart looks at the next goal. The first two give the capsule back into the mouth.

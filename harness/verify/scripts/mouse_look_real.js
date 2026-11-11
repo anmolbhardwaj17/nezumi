@@ -202,6 +202,8 @@ try {
     await S.until('the M01 finale', () => ms().objective && ms().objective.id === 'm01_end', 10);
     for (let i = 0; i < 60 && ms().status !== 'complete'; i++) {
       D.mission('skipDialogue');
+      // P7-190: the end talk is the outro cutscene now: skipped the same way (debug, setup only).
+      if (D.ui('state').cutscene?.playing) D.ui('cutscene', { skip: true });
       await S.frames(3);
     }
     if (ms().status !== 'complete') return fail(`M01 status ${ms().status}`);

@@ -1,7 +1,7 @@
 {
   "id": "M04_outro",
   "mission": "M04",
-  "note": "P7-189 outro (data only, not wired: P7-180 plays it after the mission's last objective, then fades to results). Reuses existing line ids, no new story. Camera points are computed from the anchors and not yet checked in engine: the sequencer's probe pulls a blocked camera in, and the P7-180 builder should look at each shot. Haru's first delivery done. Ginko and Tetsu wait at the ramen noren (M04_end). Last shot: the three of them look out at the wet arcade, the capsule job behind them.",
+  "note": "P7-189 outro, staged in P7-190: the mission's last objective (in place of the end talk), then the fade to the results. Reuses existing line ids, no new story. Cameras checked in engine (scenario outro_ch12: every rat whole or out of frame, no probe fallback). Haru's first delivery done. Ginko and Tetsu wait at the ramen noren (M04_end). Last shot: the three of them look out at the wet arcade, the capsule job behind them.",
   "region": "shotengai",
   "variant": {
     "time": "night",
@@ -141,7 +141,7 @@
           "weather": "rain"
         }
       },
-      "framing": "Closer: Tetsu's slow smile, Haru in the corner of the frame.",
+      "framing": "Two shot of Tetsu and Haru from the shop front side, Ginko behind them. Tetsu proud, Haru earnest.",
       "duration": 6,
       "exposure": 1.1,
       "actors": [],
@@ -152,33 +152,33 @@
       "camera": {
         "from": {
           "at": [
-            6.546,
-            0.22,
-            -2.612
+            4.68,
+            0.2,
+            -3.76
           ],
           "look": {
             "at": [
-              5.7,
+              5.85,
               0.08,
-              -2.92
+              -3.32
             ]
           },
-          "fov": 50
+          "fov": 52
         },
         "to": {
           "at": [
-            6.658,
-            0.22,
-            -2.571
+            4.72,
+            0.195,
+            -3.74
           ],
           "look": {
             "at": [
-              5.7,
+              5.85,
               0.08,
-              -2.92
+              -3.32
             ]
           },
-          "fov": 49
+          "fov": 51
         },
         "ease": "inOut"
       },
@@ -202,37 +202,71 @@
           "weather": "rain"
         }
       },
-      "framing": "Wide from the arcade side. Three rats under the noren, lantern glow, the empty vending row behind them.",
+      "framing": "Wide from the street: the three of them look out at the wet arcade, the ramen noren behind them. The capsule job is done.",
       "duration": 3.5,
       "exposure": 1.1,
-      "actors": [],
+      "actors": [
+        {
+          "who": "haru",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              6.0,
+              0.1,
+              -1.2
+            ]
+          }
+        },
+        {
+          "who": "ginko",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              6.3,
+              0.1,
+              -1.2
+            ]
+          }
+        },
+        {
+          "who": "tetsu",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              5.7,
+              0.1,
+              -1.2
+            ]
+          }
+        }
+      ],
       "camera": {
         "from": {
           "at": [
-            5.853,
-            0.4,
-            -4.748
+            7.0,
+            0.3,
+            -2.1
           ],
           "look": {
             "at": [
-              5.983,
-              0.08,
-              -3.253
+              5.95,
+              0.1,
+              -3.3
             ]
           },
           "fov": 50
         },
         "to": {
           "at": [
-            5.826,
-            0.4,
-            -5.046
+            6.9,
+            0.28,
+            -2.15
           ],
           "look": {
             "at": [
-              5.983,
-              0.08,
-              -3.253
+              5.95,
+              0.1,
+              -3.3
             ]
           },
           "fov": 49
@@ -241,11 +275,11 @@
       },
       "key": {
         "at": [
-          5.983,
-          0.08,
-          -3.253
+          6.25,
+          0.25,
+          -3.12
         ],
-        "scale": 1
+        "scale": 0.7
       },
       "rain": 0.5
     }

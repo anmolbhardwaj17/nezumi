@@ -9,7 +9,7 @@ import { applyRun } from '../../meta/progress';
 import { defaultSave } from '../../meta/save';
 import { BEAT_OF, COIL_DECK, EV, GATE_EV, M18, NO_FALLS, PART_IDS, PARTS, WORKER_SPAWN } from '../m18/data';
 import { FELL_OFF, SWEPT } from '../runtime/retry';
-import { composeFinale, composeOpening, FINALE_ID, OPEN_ID } from '../m18/script';
+import { composeFinale, composeOpening, OPEN_ID } from '../m18/script';
 import { validateObjectives } from '../runtime/graph';
 import { evaluateOptional } from '../runtime/results';
 import { SOLUTIONS } from '../solutions';
@@ -40,7 +40,7 @@ describe('M18 def (P3-034)', () => {
     expect(m.objectives.map((o) => o.id)).toEqual([M18.hook, M18.zip, M18.roof, M18.parts, M18.back, M18.end]);
     expect(design?.beats).toHaveLength(4);
     expect(m.objectives.map((o) => BEAT_OF[o.id])).toEqual([1, 1, 2, 3, 4, 4]);
-    expect(m.objectives.find((o) => o.id === M18.end)).toMatchObject({ type: 'talk', dialogue: FINALE_ID, auto: true, region: 'shotengai' });
+    expect(m.objectives.find((o) => o.id === M18.end)).toMatchObject({ type: 'cutscene', cutscene: 'M18_outro', region: 'shotengai' }); // P7-190
   });
 
   it('matches missions.json: title, night heavy rain present, start back_alley.denki_vent, end shotengai.roof_end, the regions, reward 35', () => {

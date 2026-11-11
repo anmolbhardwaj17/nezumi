@@ -1,7 +1,7 @@
 {
   "id": "M01_outro",
   "mission": "M01",
-  "note": "P7-189 outro (data only, not wired: P7-180 plays it after the mission's last objective, then fades to results). Reuses existing line ids, no new story. Camera points are computed from the anchors and not yet checked in engine: the sequencer's probe pulls a blocked camera in, and the P7-180 builder should look at each shot. Ginko waits by the hatch after the stairs test (M01_end). Last shot: Haru turns to the hatch and the rain beyond.",
+  "note": "P7-189 outro, staged in P7-190: the mission's last objective (in place of the end talk), then the fade to the results. Reuses existing line ids, no new story. Cameras checked in engine (scenario outro_ch12: every rat whole or out of frame, no probe fallback). Ginko waits by the hatch after the stairs test (M01_end). Last shot: Haru turns to the hatch and the rain beyond.",
   "region": "den",
   "variant": {
     "time": "night",
@@ -71,9 +71,9 @@
       "camera": {
         "from": {
           "at": [
-            3.411,
-            0.22,
-            -1.686
+            3.44,
+            0.2,
+            -1.51
           ],
           "look": {
             "at": [
@@ -82,13 +82,13 @@
               -0.75
             ]
           },
-          "fov": 50
+          "fov": 54
         },
         "to": {
           "at": [
-            3.39,
-            0.22,
-            -1.804
+            3.44,
+            0.2,
+            -1.52
           ],
           "look": {
             "at": [
@@ -97,7 +97,7 @@
               -0.75
             ]
           },
-          "fov": 49
+          "fov": 53
         },
         "ease": "inOut"
       },
@@ -120,7 +120,7 @@
           "weather": "rain"
         }
       },
-      "framing": "Closer on Ginko, Haru half turned to her. Her dry nod.",
+      "framing": "Closer two shot from the north side, favouring Ginko. Her dry nod, Haru half turned to her.",
       "duration": 4,
       "exposure": 1.1,
       "actors": [],
@@ -130,30 +130,30 @@
       "camera": {
         "from": {
           "at": [
-            4.09,
-            0.18,
-            -1.458
+            3.72,
+            0.15,
+            0.08
           ],
           "look": {
             "at": [
-              3.85,
+              3.6,
               0.08,
-              -0.8
+              -0.75
             ]
           },
           "fov": 50
         },
         "to": {
           "at": [
-            4.131,
-            0.18,
-            -1.57
+            3.7,
+            0.145,
+            0.0
           ],
           "look": {
             "at": [
-              3.85,
+              3.6,
               0.08,
-              -0.8
+              -0.75
             ]
           },
           "fov": 49
@@ -195,30 +195,30 @@
       "camera": {
         "from": {
           "at": [
-            3.3,
-            0.3,
-            -0.301
+            2.3,
+            0.32,
+            -1.0
           ],
           "look": {
             "at": [
-              4.6,
-              0.15,
-              -0.3
+              3.95,
+              0.05,
+              -0.5
             ]
           },
           "fov": 50
         },
         "to": {
           "at": [
-            3.1,
+            2.42,
             0.3,
-            -0.301
+            -0.97
           ],
           "look": {
             "at": [
-              4.6,
-              0.15,
-              -0.3
+              3.95,
+              0.05,
+              -0.5
             ]
           },
           "fov": 49

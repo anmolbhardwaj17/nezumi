@@ -8,7 +8,7 @@ import { SHOTENGAI_ANCHORS } from '../../world/regions/shotengai/layout';
 import { applyRun } from '../../meta/progress';
 import { defaultSave } from '../../meta/save';
 import { AMBUSH_SPAWN, BEAT_OF, boxGap, EV, FAST_LOSE, HEAT_BOXES, M17, STALL_SCRAPS, TAIL_SPAWNS } from '../m17/data';
-import { composeFight, composeFinale, FIGHT_HINT_ID, FIGHT_OPEN_ID, FINALE_ID } from '../m17/script';
+import { composeFight, composeFinale, FIGHT_HINT_ID, FIGHT_OPEN_ID } from '../m17/script';
 import { validateObjectives } from '../runtime/graph';
 import { evaluateOptional } from '../runtime/results';
 import { SOLUTIONS } from '../solutions';
@@ -41,7 +41,7 @@ describe('M17 def (P3-033)', () => {
     expect(design?.moved_in.beats).toHaveLength(3);
     expect(design?.moved_in.from).toEqual(['M12', 'M14', 'M19']);
     expect(m.objectives.map((o) => BEAT_OF[o.id])).toEqual([1, 2, 3, 4, 5, 6, 6]);
-    expect(m.objectives.find((o) => o.id === M17.end)).toMatchObject({ type: 'talk', dialogue: FINALE_ID, auto: true, region: 'gadoshita' });
+    expect(m.objectives.find((o) => o.id === M17.end)).toMatchObject({ type: 'cutscene', cutscene: 'M17_outro', region: 'gadoshita' }); // P7-190
   });
 
   it('matches missions.json: title, night rain present, start shotengai.ramen_noren, end gadoshita.izakaya_counter, reward 40', () => {

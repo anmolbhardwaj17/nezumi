@@ -2446,3 +2446,5 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-11 20:49 [P7-207] added: Polish: M22 rooftops and crow dive close-ups
 - 2026-11-11 20:50 [P7-189] start (attempt 1): Outro scripts for every core mission without a cutscene
 - 2026-11-11 22:11 [P7-189] done: 15 outro cutscenes (src/data/cutscenes/Mxx_outro.json, 3 shots, 16 to 20 s) for the core missions without one; 15 others already had cutscenes. Existing line ids only, final line kept; 0 new voice lines. Self-check: all parse, 0 em dashes, typecheck, outro guard test, npm test 5267, quick OK. Camera framing not yet seen in engine (P7-180).
+- 2026-11-11 22:11 [P7-190] start (attempt 1): Outros part 1: stage the Chapter 1 and 2 outros
+- 2026-11-11 23:46 [P7-208] added: loading_m01_m02 fails: same-region dip shows 576 to 661 ms of black (limit 200)

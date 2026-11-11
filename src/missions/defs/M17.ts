@@ -1,5 +1,5 @@
 import { FAST_LOSE, LANE_LINE, M17, STALL_SCRAPS } from '../m17/data';
-import { createM17Script, FINALE_ID, M17_INSTRUCTIONS, M17_LINE_OBJECTIVES } from '../m17/script';
+import { createM17Script, M17_INSTRUCTIONS, M17_LINE_OBJECTIVES } from '../m17/script';
 import type { MissionDef } from '../runtime/def';
 
 /**
@@ -70,7 +70,8 @@ export const M17_MISSION: MissionDef = {
       region: 'gadoshita',
       after: [M17.fight],
     },
-    { id: M17.end, type: 'talk', text: 'Listen to Ginko', dialogue: FINALE_ID, auto: true, region: 'gadoshita', after: [M17.deliver] },
+    // P7-190: the outro (M17_outro.json) plays the end talk with faces in frame, then the fade to the results.
+    { id: M17.end, type: 'cutscene', text: 'Listen to Ginko', cutscene: 'M17_outro', region: 'gadoshita', after: [M17.deliver] },
   ],
   checkpoints: [
     // `face` (P2-133): a restart looks at the next goal.

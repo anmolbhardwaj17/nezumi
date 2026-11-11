@@ -1885,6 +1885,17 @@ The sequencer grew a cast, region loads behind a black dip, the follow camera ha
 | Scenario `ch1_intro` | New Game plays the intro (a still per shot, the card, M01 at the nest, the hand over within 8 cm and 6 degrees), a fresh New Game skipped by holding confirm (to the card), Continue never plays it. M10's bot run takes `m10_cut_*` stills. |
 
 
+### Mission outros (P7-190)
+
+A core mission without a finale cutscene ends on its outro (`src/data/cutscenes/<Mxx>_outro.json`, P7-189): the old end talk staged as a short cutscene, played as the mission's last objective (a `cutscene` node), so it fades to the end beat and the results like M07's homecoming. No new screen (P7-175). Chapters 1 and 2 (M01, M02, M04, M05, M11, M17, M18) in P7-190; Chapters 3 to 5 in P7-180.
+
+| Path | What |
+|---|---|
+| `src/missions/outro.ts` | `outroId`, `outroWithLines` (pure: the run's composed end talk spread over the outro's talking shots; a new line joins the shot of the line before it, the silent closing shot stays silent), `outroFor(mission, talk)` (wraps a script's `registerDialogue(composeFinale(...))`: the outro plays the run's lines, via `setCutsceneEdit`), `hideDuringOutro` (a script's own stand-in rat, M05 and M18's `DenkiActor`, steps out while the outro's cast draws that rat). Tests `outro.test.ts`. |
+| `src/missions/defs/M01.ts` ... `M18.ts` | The last objective is `{type: 'cutscene', cutscene: '<Mxx>_outro'}` in place of the end talk (the mission cast steps off while it plays). |
+| `src/missions/solutions/talkStills.ts` | `outroStills(prefix, mission)`: a still in each outro shot (`<prefix>_outro_<n>`) on every bot run. |
+| Scenarios | `outro_ch12` (`outro_framing.js`): each outro played from a late checkpoint to the results; every rat whole or wholly out every 0.25 s, the on stage speaker whole, `want` per shot, lens 0.25 m+, subtitle clear, no screen before the results; sheet `sheet_outro_ch12`; negative control `NEZUMI_QUERY=outroneg=1`. `outro_ch12_skip` (`outro_skip.js`): real Enter held skips each outro to the results. |
+
 ### Caught flow (P2-113)
 
 A mission fail never opens the results screen (GAME.md "Being caught"). Every fail (caught, seen with the capsule, out of time, knocked out, a debug fail) goes back to the last checkpoint with progress kept. The results screen shows only when a mission is completed.

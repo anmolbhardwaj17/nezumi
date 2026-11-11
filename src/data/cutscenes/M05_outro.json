@@ -1,7 +1,7 @@
 {
   "id": "M05_outro",
   "mission": "M05",
-  "note": "P7-189 outro (data only, not wired: P7-180 plays it after the mission's last objective, then fades to results). Reuses existing line ids, no new story. Camera points are computed from the anchors and not yet checked in engine: the sequencer's probe pulls a blocked camera in, and the P7-180 builder should look at each shot. Denki on the sill of his vent (M05_end), the menma crunch recipe (M05_290, the reward line) then Ginko's call home. Haru is placed on the vent anchor and Denki on the sill beside him (the sill is 0.62 m wide).",
+  "note": "P7-189 outro, staged in P7-190: the mission's last objective (in place of the end talk), then the fade to the results. Reuses existing line ids, no new story. Cameras checked in engine (scenario outro_ch12: every rat whole or out of frame, no probe fallback). Denki on the sill of his vent (M05_end), the menma crunch recipe (M05_290, the reward line) then Ginko's call home. Haru is placed on the vent anchor and Denki on the sill beside him (the sill is 0.62 m wide).",
   "region": "back_alley",
   "variant": {
     "time": "night",
@@ -22,7 +22,7 @@
           "weather": "heavy_rain"
         }
       },
-      "framing": "Low over Haru's shoulder from the alley side. Denki on the vent sill, his LED glowing in the rain.",
+      "framing": "Two shot from the side on the vent sill: Denki and Haru face each other in the rain, both in profile.",
       "duration": 4,
       "exposure": 1.1,
       "actors": [
@@ -70,14 +70,14 @@
       "camera": {
         "from": {
           "at": [
-            7.5,
-            0.89,
-            0.499
+            6.97,
+            0.82,
+            0.76
           ],
           "look": {
             "at": [
               7.335,
-              0.72,
+              0.66,
               1.435
             ]
           },
@@ -85,14 +85,14 @@
         },
         "to": {
           "at": [
-            7.521,
-            0.89,
-            0.381
+            6.99,
+            0.815,
+            0.73
           ],
           "look": {
             "at": [
               7.335,
-              0.72,
+              0.66,
               1.435
             ]
           },
@@ -119,7 +119,7 @@
           "weather": "heavy_rain"
         }
       },
-      "framing": "Closer on Denki, delighted, holding out the recipe like a prize.",
+      "framing": "Closer on Denki from the side, Haru beside him. The menma crunch recipe.",
       "duration": 4,
       "exposure": 1.1,
       "actors": [],
@@ -129,33 +129,33 @@
       "camera": {
         "from": {
           "at": [
-            7.62,
-            0.84,
-            0.807
+            7.12,
+            0.8,
+            0.84
           ],
           "look": {
             "at": [
-              7.22,
-              0.72,
-              1.5
+              7.31,
+              0.67,
+              1.46
             ]
           },
-          "fov": 50
+          "fov": 52
         },
         "to": {
           "at": [
-            7.68,
-            0.84,
-            0.703
+            7.13,
+            0.795,
+            0.82
           ],
           "look": {
             "at": [
-              7.22,
-              0.72,
-              1.5
+              7.31,
+              0.67,
+              1.46
             ]
           },
-          "fov": 49
+          "fov": 51
         },
         "ease": "inOut"
       },

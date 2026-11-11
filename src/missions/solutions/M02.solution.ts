@@ -4,7 +4,7 @@ import type { Solution, Step, World } from '../../debug/autopilot/types';
 import { COUNTER_H, ISLAND, KITCHEN_ANCHORS, ROUTE_STOVE } from '../../world/regions/ramen_kitchen/layout';
 import { stoveBack, stoveUp } from './kitchenRoutes';
 import { CAVITY, FOOTING, GRATE, LINE, PIPE_C, SHELF } from '../../world/regions/connectors/denKitchenLayout';
-import { talkStills } from './talkStills';
+import { outroStills } from './talkStills';
 import { LID } from '../m02/data';
 
 const PI = Math.PI;
@@ -390,8 +390,8 @@ export const M02_SOLUTION: Solution = {
     // P5-044: done once the drop objective is (radius 0.3 m): Miso's end talk then starts and holds the rat, and a loaded run
     // was stuck 0.21 m from the pantry with tol 0.2.
     goto('pantry', { tol: 0.2, timeout: 20, until: (w) => w.mission().done.includes('m02_drop') }),
-    // P4-084: a still per line of Miso's end talk (the talk two-shot frames Haru and Miso).
-    ...talkStills('m02', 'M02_end', 3),
+    // P7-190: a still per shot of the outro (Miso's end talk staged as a cutscene).
+    ...outroStills('m02', 'M02'),
     waitUntil('Miso to finish', (w) => w.mission().status === 'complete', { timeout: 90 }),
   ],
 };

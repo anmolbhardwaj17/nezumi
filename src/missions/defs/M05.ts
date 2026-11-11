@@ -1,5 +1,5 @@
 import { CAT_CALM, M05, SWEPT_EVENT } from '../m05/data';
-import { createM05Script, FINALE_ID, M05_INSTRUCTIONS, M05_LINE_OBJECTIVES, STIRRED_KEY } from '../m05/script';
+import { createM05Script, M05_INSTRUCTIONS, M05_LINE_OBJECTIVES, STIRRED_KEY } from '../m05/script';
 import type { MissionDef } from '../runtime/def';
 import { SWEPT } from '../runtime/retry';
 
@@ -39,7 +39,8 @@ export const M05_MISSION: MissionDef = {
     { id: M05.line, type: 'reach', text: 'Climb the AC units and cross the laundry line: the alley is flooded', hint: 'Walk into the coil guard to climb', tip: 'AC units are steps. Climb them one after another, then walk the line.', anchor: 'a_ac4_top', radius: 0.35, region: 'back_alley', after: [M05.alley] },
     { id: M05.cat, type: 'reach', text: 'Sneak past the sleeping cat on the crates to the broken vent', hint: 'Hold {sneak} to sneak', tip: 'He is asleep. Keep him that way and sneak past the crates.', anchor: 'denki_vent', radius: 0.3, region: 'back_alley', after: [M05.line] },
     { id: M05.denki, type: 'talk', text: 'Meet Denki', dialogue: 'M05_denki', auto: true, region: 'back_alley', after: [M05.cat] },
-    { id: M05.end, type: 'talk', text: 'Listen to Denki', dialogue: FINALE_ID, auto: true, region: 'back_alley', after: [M05.denki] },
+    // P7-190: the outro (M05_outro.json) plays the end talk with faces in frame, then the fade to the results.
+    { id: M05.end, type: 'cutscene', text: 'Listen to Denki', cutscene: 'M05_outro', region: 'back_alley', after: [M05.denki] },
   ],
   checkpoints: [
     // `face` (P2-133): a restart looks at the next goal. cp_line stands on AC4's top, the cat a step away on the crates.
