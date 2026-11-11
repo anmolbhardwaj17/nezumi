@@ -75,6 +75,12 @@ export interface ControlSettings {
   movementFeelPicked: boolean;
 }
 
+/** P7-171: the Gameplay page. */
+export interface GameplaySettings {
+  /** After three fails in a row at one checkpoint the retry card offers "Skip this part" (on by default; files without it load on). */
+  offerSkip: boolean;
+}
+
 export interface DisplaySettings {
   /** Play fullscreen (P2-075). Kept in sync with the real state: leaving fullscreen with Escape turns it off. */
   fullscreen: boolean;
@@ -89,6 +95,7 @@ export interface Settings {
   access: AccessSettings;
   controls: ControlSettings;
   display: DisplaySettings;
+  gameplay: GameplaySettings;
 }
 
 export const SENSITIVITY_RANGE = { min: 0.2, max: 3 } as const;
@@ -106,6 +113,7 @@ export const defaultSettings = (): Settings => ({
   access: { subtitles: true, subtitleSize: 'medium', lightning: true, cameraShake: true, objectiveMarker: true, hints: 'smart', colorblind: false, cameraRaindrops: true, lineHoldToggle: false },
   controls: { toggleSneak: false, rumble: true, rumbleStrength: 0.8, movementFeel: DEFAULT_MOVE_PRESET, movementFeelPicked: false },
   display: { fullscreen: false },
+  gameplay: { offerSkip: true },
 });
 
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
@@ -161,6 +169,8 @@ export function normalizeSettings(raw: unknown): Settings {
   }
   const disp = rec((raw as { display?: unknown }).display);
   if (disp && typeof disp['fullscreen'] === 'boolean') d.display.fullscreen = disp['fullscreen'];
+  const play = rec((raw as { gameplay?: unknown }).gameplay);
+  if (play && typeof play['offerSkip'] === 'boolean') d.gameplay.offerSkip = play['offerSkip'];
   return d;
 }
 
@@ -238,6 +248,14 @@ export class SettingsStore {
 
   get display(): Readonly<DisplaySettings> {
     return this.value.display;
+  }
+
+  get gameplay(): Readonly<GameplaySettings> {
+    return this.value.gameplay;
+  }
+
+  setGameplay(patch: Partial<GameplaySettings>): Settings {
+    return this.update((d) => Object.assign(d.gameplay, patch));
   }
 
   /** Applies a change to a copy, normalizes it, stores it and tells subscribers. */

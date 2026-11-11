@@ -148,6 +148,17 @@ export interface RetryInfo {
   back?: string;
   /** P4-057: the step it restarts at ("Step 4: Stay hidden until the cook gives up"). */
   step?: string | null;
+  /** P7-171: the card offers "Skip this part" next to Retry (three fails in a row at this checkpoint); the player picks. */
+  skip?: boolean;
+}
+
+/** P7-171: what the player picked on a card that offered the skip (a card without the offer always retries). */
+export type RetryChoice = 'retry' | 'skip';
+
+/** P7-171: the toast after a skip names it in place of the fail ("Part skipped", "On to checkpoint 3 of 3"). */
+export interface RetryToast {
+  text: string;
+  back: string;
 }
 
 export function retryInfo(reason: string, text?: string, captor?: Captor | null): RetryInfo {

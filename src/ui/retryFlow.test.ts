@@ -206,3 +206,45 @@ describe('RetryFlow (P2-113)', () => {
     expect(calls.some((c) => c.startsWith('cam'))).toBe(false);
   });
 });
+
+describe('RetryFlow skip offer (P7-171)', () => {
+  const make = (pick: 'retry' | 'skip', pickMs: number) => {
+    let t = 1000;
+    const calls: string[] = [];
+    const flow = new RetryFlow({
+      fade: { to: async (_o, ms) => void (t += ms) },
+      mute: () => undefined,
+      toast: (text, _ms, sub) => calls.push(`toast ${text} (${sub})`),
+      card: (c) => calls.push(c ? `card ${c.offer === true ? 'offer' : 'plain'}` : 'card off'),
+      choose: async () => {
+        calls.push(`choose (phase ${flow.phase})`);
+        t += pickMs;
+        return pick;
+      },
+      now: () => t,
+      wait: async (ms) => void (t += ms),
+    });
+    return { flow, calls };
+  };
+
+  it('waits on the black for the pick, hands it to the reload, keeps the wait out of the budget and toasts the skip', async () => {
+    const { flow, calls } = make('skip', 4000);
+    const got: Array<string | undefined> = [];
+    await flow.run({ ...retryInfo('caught'), back: 'Back to checkpoint 1 of 3', step: 'Step 2: Hide', skip: true }, async (c) => {
+      got.push(c);
+      return { text: 'Part skipped', back: 'On to checkpoint 2 of 3' };
+    });
+    expect(got).toEqual(['skip']);
+    expect(calls).toEqual(['card offer', 'choose (phase choice)', 'card off', 'toast Part skipped (On to checkpoint 2 of 3)']);
+    expect(flow.last?.offer).toEqual({ choice: 'skip', ms: 4000 });
+    expect(flow.last?.heldMs).toBe(4000);
+  });
+
+  it('a card without the offer never asks and retries', async () => {
+    const { flow, calls } = make('skip', 10);
+    const got: Array<string | undefined> = [];
+    await flow.run({ ...retryInfo('caught'), back: 'Back to the start', step: null }, async (c) => void got.push(c));
+    expect(got).toEqual(['retry']);
+    expect(calls.some((c) => c.startsWith('choose'))).toBe(false);
+  });
+});

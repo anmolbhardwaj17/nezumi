@@ -34,7 +34,8 @@ import { BeatPace } from './pace';
 import { leftSpot, MissionCastStage, type CastBody } from './cast';
 import { TalkShot, type TalkShotHost } from './talkShot';
 import { judgeSpeaker, settleSpeaker, SPEAKER_RANGE, type SpeakerCheck, type SpeakerHit } from '../../narrative/speakers';
-import { ALLY_HURT, CAPSULE_SEEN, countsAsCaught, FELL, KNOCKOUT, retryInfo, type Captor, type RetryInfo } from './retry';
+import { ALLY_HURT, CAPSULE_SEEN, countsAsCaught, FELL, KNOCKOUT, retryInfo, type Captor, type RetryChoice, type RetryInfo, type RetryToast } from './retry';
+import { nextStreak, offerSkip, skipTarget, type FailStreak, type SkipTarget } from './skipOffer';
 import { buildResults, goalLabel, optionalRowState, type MissionResults, type OptionalRowState } from './results';
 import { GLINT, newGlint, stepGlint, type GlintState } from './cheeseGlint';
 import { CHEESE_PICKUP_RADIUS, cheeseInReach, LINK_ENTER, LinkTrigger, withinAnchor, type LinkSpot } from './triggers';
@@ -200,7 +201,12 @@ export interface MissionHost {
    * P2-113: runs the caught flow around `reload` (the checkpoint restart): the catch hold, the fade to black, the reload,
    * control back, the fade in and the reason toast. Optional: without it (tests) the restart runs at once.
    */
-  retryCover?(info: RetryInfo, reload: () => Promise<void>): Promise<void>;
+  retryCover?(info: RetryInfo, reload: (choice?: RetryChoice) => Promise<RetryToast | void>): Promise<void>;
+  /**
+   * P7-171: whether the caught flow may offer "Skip this part" after three fails in a row at one checkpoint (Settings,
+   * Gameplay: Offer skip after 3 tries). Optional: without it (tests) the skip is offered.
+   */
+  skipEnabled?(): boolean;
   /**
    * P5-054: who a catch's `by` id is in the region (a guard, a cat, Shiro, a CCTV camera) with what filled its meter, for
    * the caught flow's toast and catch cam. `how` is the catch's own word (stomp, grab, pounce), absent for a scripted catch.
@@ -293,6 +299,9 @@ export interface MissionFacts {
   /** P5-053: the optional goal and its live state (the HUD's second tracker row, the pause footnote), or null without one. */
   optional?: { id: string; text: string; state: OptionalRowState } | null;
   checkpoint: string | null;
+  /** P7-171: parts skipped this mission, and the fail streak at the current checkpoint (fails in a row since it was reached). */
+  skipped?: number;
+  failStreak?: FailStreak | null;
   /** Where the HUD marker points right now (`objectiveTarget`), for checks (P2-133). */
   target?: Vec3Tuple | null;
   dialogue: string | null;
@@ -349,6 +358,12 @@ interface Run {
    * like Times caught, never stored in a checkpoint (M05: the cat stirred, so a restart cannot win back "The cat never stirs").
    */
   kept: Set<string>;
+  /** P7-171: fails in a row at the latest checkpoint (reset when a new checkpoint is reached); carried over restarts. */
+  failStreak: FailStreak | null;
+  /** P7-171: parts skipped this mission (carried over restarts). */
+  skipped: number;
+  /** P7-171: a skip took the optional goal away (it was not done before the first skip). */
+  optionalLocked: boolean;
   /** P5-054: the last catch's captor (`caught` / `capsule_seen` mission event `by`, `how`), read by the caught flow. */
   captor?: { by: string; how: string | null } | null;
   /** P5-054: who raised the last `detected` (a def that fails `capsule_seen` straight from a detection names it). */
@@ -549,6 +564,7 @@ export class MissionRuntime {
     run.buffAtStart = old.buffAtStart;
     run.ingredientsGiven = old.ingredientsGiven;
     run.kept = old.kept;
+    this.carrySkip(old, run);
     this.run = run;
     this.status = 'starting';
     this.results = null;
@@ -609,15 +625,90 @@ export class MissionRuntime {
     const who = run.captor ?? (reason === CAPSULE_SEEN && run.lastDetectedBy ? { by: run.lastDetectedBy, how: 'seen' } : null);
     const captor = countsAsCaught(reason) && who ? (this.deps.host.captor?.(who.by, who.how) ?? null) : null;
     const info: RetryInfo = { ...retryInfo(reason, text, captor), ...restartLine(run.def.objectives, run.def.checkpoints, run.tracker.latest()) };
+    // P7-171: the third fail in a row at the same checkpoint offers "Skip this part" on the card (the player picks).
+    const latest = run.tracker.latest();
+    run.failStreak = nextStreak(run.failStreak, latest?.def.id ?? null);
+    const target = skipTarget(run.def.objectives, run.def.checkpoints, latest, run.def.start.region);
+    const skip = offerSkip({ enabled: this.deps.host.skipEnabled?.() ?? true, streak: run.failStreak, target });
+    if (skip) info.skip = true;
     run.lastFail = { reason, text: info.text };
     this.deps.dialogue.stop();
-    this.emit('retry', { reason, text: info.text, caught: run.caught, retries: run.retries, checkpoint: run.tracker.latest()?.def.id ?? null, back: info.back, step: info.step, ...(captor ? { captor } : {}) });
-    const reload = async (): Promise<void> => {
+    this.emit('retry', { reason, text: info.text, caught: run.caught, retries: run.retries, checkpoint: latest?.def.id ?? null, back: info.back, step: info.step, streak: run.failStreak.count, skipOffered: skip, ...(captor ? { captor } : {}) });
+    if (skip && target) this.emit('skip_offer', { checkpoint: latest?.def.id ?? null, streak: run.failStreak.count, to: target.kind === 'checkpoint' ? target.def.id : 'end', ...(target.kind === 'end' ? { steps: target.steps } : {}) });
+    const reload = async (choice?: RetryChoice): Promise<RetryToast | void> => {
       if (this.run !== run) return; // abandoned or replaced meanwhile
-      await this.restart({ quiet: true });
+      if (choice !== 'skip' || !skip || !target) return void (await this.restart({ quiet: true }));
+      await this.skipPart(target);
+      const total = run.def.checkpoints.length;
+      return { text: 'Part skipped', back: target.kind === 'checkpoint' ? `On to checkpoint ${target.index + 1} of ${total}` : 'On to the end' };
     };
     const cover = this.deps.host.retryCover;
     void (cover ? cover(info, reload) : reload());
+  }
+
+  /** P7-171: the skip facts a restart (or a skip) carries over from the old run to the new one. */
+  private carrySkip(old: Run, run: Run): void {
+    run.failStreak = old.failStreak;
+    run.skipped = old.skipped;
+    run.optionalLocked = old.optionalLocked;
+  }
+
+  /**
+   * P7-171: the player took "Skip this part" on the caught flow's card (under its black). To the next checkpoint: the run
+   * starts there as a checkpoint start does (its objectives done, the script and the story from there on), keeping Times
+   * caught, the retries and the kept facts like a restart, and the cheese and detections of the checkpoint it skipped from.
+   * The last part (no next checkpoint): back at the last checkpoint, its play steps forced done, so the closing story
+   * plays. Either way the run counts one skipped part and loses the optional goal unless it was already done.
+   */
+  private async skipPart(target: SkipTarget): Promise<void> {
+    const old = this.run;
+    if (!old) return;
+    const opt = old.def.optional;
+    const optDone = !opt || (opt.kind === 'custom' && old.customDone.has(opt.id));
+    const from = old.tracker.latest();
+    if (target.kind === 'end') {
+      await this.restart({ quiet: true });
+      const run = this.run;
+      if (!run || this.status !== 'running') return;
+      run.skipped++;
+      if (!optDone) run.optionalLocked = true;
+      run.failStreak = null;
+      this.emit('skipped', { from: from?.def.id ?? null, to: 'end', steps: target.steps, skipped: run.skipped });
+      for (const id of target.steps) run.graph.forceComplete(id);
+      return;
+    }
+    const def = old.def;
+    const cp = target.def;
+    this.abandonRun(old);
+    const run = this.newRun(def);
+    run.caught = old.caught;
+    run.retries = old.retries;
+    run.lastFail = old.lastFail;
+    run.buffAtStart = old.buffAtStart;
+    run.ingredientsGiven = old.ingredientsGiven;
+    run.kept = old.kept;
+    this.carrySkip(old, run);
+    run.skipped++;
+    if (!optDone) run.optionalLocked = true;
+    run.failStreak = null;
+    if (opt && optDone && opt.kind === 'custom') run.customDone.add(opt.id);
+    this.run = run;
+    this.status = 'starting';
+    this.results = null;
+    await this.loadAt(run, cp.region, cp.anchor, true, cp.face);
+    if (this.run !== run) return;
+    this.status = 'running';
+    // The clock and detections stand where the skipped part began (a checkpoint's own `clock` wins: M28's flood level).
+    run.elapsed = cp.clock ?? from?.state.elapsed ?? 0;
+    run.detections = from?.state.detections ?? 0;
+    for (const c of from?.state.cheese ?? []) run.cheeseFound.add(c);
+    this.bindRegion(run);
+    this.startScript(run, false);
+    run.graph.startFrom(cp.done, cp.clock ?? 0);
+    this.saveCheckpoint(run, cp);
+    this.emit('skipped', { from: from?.def.id ?? null, to: cp.id, region: cp.region, skipped: run.skipped });
+    this.emit('restart', { checkpoint: cp.id, skipped: true });
+    this.updateNeeded(run);
   }
 
   /** Leaves the mission without results (back to free roam). */
@@ -662,8 +753,10 @@ export class MissionRuntime {
       retries: run?.retries ?? 0,
       lastFail: run?.lastFail ?? null,
       cheese: { found: [...(run?.cheeseFound ?? [])], total: run?.def.cheese.length ?? 0 },
-      optional: run?.def.optional ? { id: run.def.optional.id, text: goalLabel(run.def.optional.text), state: optionalRowState(run.def.optional, { elapsed: run.elapsed, detections: run.detections + run.caught, customDone: run.customDone, kept: run.kept }) } : null,
+      optional: run?.def.optional ? { id: run.def.optional.id, text: goalLabel(run.def.optional.text), state: run.optionalLocked ? 'lost' : optionalRowState(run.def.optional, { elapsed: run.elapsed, detections: run.detections + run.caught, customDone: run.customDone, kept: run.kept }) } : null,
       checkpoint: run?.tracker.latest()?.def.id ?? null,
+      skipped: run?.skipped ?? 0,
+      failStreak: run?.failStreak ? { ...run.failStreak } : null,
       target: this.objectiveTarget(),
       dialogue: this.deps.dialogue.currentId,
       results: this.results,
@@ -896,6 +989,9 @@ export class MissionRuntime {
       buffAtStart: this.deps.save.get().buff !== null,
       ingredientsGiven: new Set(),
       kept: new Set(),
+      failStreak: null,
+      skipped: 0,
+      optionalLocked: false,
     };
     return run;
   }
@@ -1360,6 +1456,8 @@ export class MissionRuntime {
   private saveCheckpoint(run: Run, def: CheckpointDef): void {
     const state: CheckpointState = { graph: run.graph.snapshot(), elapsed: run.elapsed, detections: run.detections, cheese: [...run.cheeseFound] };
     if (!run.tracker.save(def, state)) return;
+    // P7-171: a new checkpoint reached ends the fail streak.
+    run.failStreak = null;
     // P4-070: the checkpoint goes into the save at once (Continue after a reload or a crash starts the mission there).
     const n = run.def.checkpoints.findIndex((c) => c.id === def.id) + 1;
     if (n > 0) this.deps.save.update((s) => void (s.resume = { mission: run.def.id, checkpoint: n }));
@@ -1421,6 +1519,8 @@ export class MissionRuntime {
       ...(run.def.optional ? { optional: run.def.optional } : {}),
       objectives: counts,
       ...(run.failReason !== undefined ? { failReason: run.failReason } : {}),
+      skipped: run.skipped,
+      optionalLocked: run.optionalLocked,
     });
     return results;
   }

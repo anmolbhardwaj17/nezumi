@@ -2426,3 +2426,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-11 06:15 [P7-172] start (attempt 1): M18 Denki's Toy: make the rooftop hook steps clear
 - 2026-11-11 07:08 [P7-172] done: M18 roof guide: step hints follow the solution route (wait under vent, go when worker looks up, face part, G at Hook prompt, swing close to take, Space to let go), halo on hook, one-time G teach at first Hook prompt, ON THE LINE control strip with real keys on any cord/hook/zip. Verifier PASS: shots read, M18 OK, m18_hook_guide OK, quick OK, tests 5234 pass.
 - 2026-11-11 07:08 [P7-203] added: Polish: hook guide framing and HUD font
+- 2026-11-11 07:08 [P7-171] start (attempt 1): Skip a section after 3 failed tries at the same checkpoint

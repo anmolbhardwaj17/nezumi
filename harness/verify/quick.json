@@ -20,6 +20,8 @@
     { "path": "src/actors/player/wallKick.ts", "scenarios": ["move_feel", "move_seq_wall_kick", "move_seq_chimney", "move_seq_wallkick", "pachinko_route_b", "ledge_pull_up"] },
     { "path": "src/actors/player/kickHint.ts", "scenarios": ["chimney_kick_hint"] },
     { "path": "src/ui/hud/onceHint.ts", "scenarios": ["chimney_kick_hint"] },
+    { "path": "src/missions/runtime/skipOffer.ts", "scenarios": ["skip_offer_720"] },
+    { "path": "src/ui/retryCard.ts", "scenarios": ["skip_offer_720", "step_clarity"] },
     { "path": "src/missions/runtime/stepHints.ts", "scenarios": ["step_hints", "step_clarity", "m33_gate_cue"] },
     { "path": "src/missions/runtime/stepHintDirector.ts", "scenarios": ["step_hints", "step_clarity", "m33_gate_cue"] },
     { "path": "src/actors/player/balance", "scenarios": ["balance_verbs", "move_seq_balance_wire", "rat_seq_wire_balance", "move_seq_gust_lean"] },

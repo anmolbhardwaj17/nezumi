@@ -18,7 +18,7 @@ const item = (id) => (ui().pause || { items: [] }).items.find((i) => i.id === id
 // Row counts per page (P2-075 added Fullscreen to the pause menu and Graphics, Controller rumble and Rumble strength to Controls;
 // P2-059 added Camera follow to Controls, P2-101 Movement feel, P2B-012 Ambience to Audio, P2B-025 Camera raindrops to Accessibility,
 // P4-007 Throw to Key bindings, P5-012 Block to Key bindings).
-const ROWS = { pause: 5, settings: 6, settings_audio: 7, settings_graphics: 3, settings_controls: 10, settings_access: 10, settings_bindings: 15 };
+const ROWS = { pause: 5, settings: 7, settings_audio: 7, settings_graphics: 3, settings_controls: 10, settings_access: 10, settings_bindings: 15 };
 const rowsOk = (want) => {
   const p = ui().pause;
   const n = p ? p.items.length : -1;

@@ -244,6 +244,24 @@ export function settingsRoot(svc: SettingsServices, stack: () => MenuStack, kick
     ],
   });
 
+  // P7-171 (Anmol 2026-11-10): the skip offer after three fails in a row at one checkpoint.
+  const gameplay: PageFactory = () => ({
+    id: 'settings_gameplay',
+    title: 'Gameplay',
+    kicker: 'Settings',
+    items: [
+      {
+        kind: 'toggle',
+        id: 'offer_skip',
+        label: 'Offer skip after 3 tries',
+        help: 'Fail the same part three times in a row and the retry card offers Skip this part. A skip caps the grade at B.',
+        get: () => s.gameplay.offerSkip,
+        set: (v) => void s.setGameplay({ offerSkip: v }),
+      },
+      back,
+    ],
+  });
+
   return (): MenuPage => ({
     id: 'settings',
     title: 'Settings',
@@ -253,6 +271,7 @@ export function settingsRoot(svc: SettingsServices, stack: () => MenuStack, kick
       open('graphics', 'Graphics', graphics),
       open('controls', 'Controls', controls),
       open('access', 'Accessibility', access),
+      open('gameplay', 'Gameplay', gameplay),
       {
         kind: 'button',
         id: 'reset',

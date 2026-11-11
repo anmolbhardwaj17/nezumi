@@ -6,6 +6,7 @@ import { TEST_MISSION } from '../defs/TEST';
 import type { MissionDef } from './def';
 import { DEFAULT_REACH_RADIUS, DEFAULT_TALK_RADIUS, MissionRuntime, type DialogueHost, type MissionHost } from './mission';
 import { LINK_ENTER, type LinkSpot } from './triggers';
+import type { RetryChoice, RetryInfo } from './retry';
 
 type Anchors = Record<string, Vec3Tuple>;
 
@@ -34,6 +35,7 @@ class FakeHost implements MissionHost {
   playCutscene?: MissionHost['playCutscene'];
   stopCutscene?: MissionHost['stopCutscene'];
   retryCover?: MissionHost['retryCover'];
+  skipEnabled?: MissionHost['skipEnabled'];
   quiet: boolean[] = [];
   faces: Array<string | null> = [];
   addSystem(fn: (dt: number) => void): () => void {
@@ -478,7 +480,7 @@ describe('MissionRuntime (TEST mission)', () => {
   it('P2-113: the host flow wraps the reload; a start at a checkpoint is a checkpoint the catch returns to', async () => {
     const { host, mr } = rig();
     const seen: Array<{ reason: string; text: string; holdMs: number; back?: string; step?: string | null }> = [];
-    let reload: (() => Promise<void>) | null = null;
+    let reload: (() => Promise<unknown>) | null = null;
     host.retryCover = (info, r) => {
       seen.push(info);
       reload = r;
@@ -812,5 +814,83 @@ describe('P4-070: a won mission is saved before its finale and its results', () 
     await mr.start('FIN', { checkpoint: 1 });
     expect(save.get().resume).toEqual({ mission: 'FIN', checkpoint: 1 });
     host.tick(0.1);
+  });
+});
+
+describe('P7-171: skip a part after three fails in a row at one checkpoint', () => {
+  const flow = (host: FakeHost): { seen: RetryInfo[]; reload: (c?: RetryChoice) => Promise<unknown> } => {
+    const box = { seen: [] as RetryInfo[], reload: (async () => undefined) as (c?: RetryChoice) => Promise<unknown> };
+    host.retryCover = (info, r) => {
+      box.seen.push(info);
+      box.reload = r;
+      return Promise.resolve();
+    };
+    return box;
+  };
+
+  it('offers the skip on the third fail at the same checkpoint; the skip starts at the next one and caps the grade at B', async () => {
+    const { host, mr, save } = rig();
+    const f = flow(host);
+    await mr.start('TEST', { checkpoint: 1 });
+    for (let i = 1; i <= 3; i++) {
+      mr.fail('debug');
+      expect(f.seen.at(-1)?.skip === true).toBe(i === 3);
+      expect(mr.facts().failStreak).toEqual({ checkpoint: 'cp1', count: i });
+      if (i < 3) await f.reload('retry');
+    }
+    const toast = await f.reload('skip');
+    expect(toast).toEqual({ text: 'Part skipped', back: 'On to checkpoint 2 of 2' });
+    expect(host.loads.at(-1)).toBe('test_room@talk_spot');
+    const st = mr.facts();
+    expect(st.status).toBe('running');
+    expect(st.checkpoint).toBe('cp2');
+    expect(st.objective?.id).toBe('reach_course');
+    expect(st.skipped).toBe(1);
+    expect(st.failStreak).toBeNull();
+    expect(st.done).toEqual(expect.arrayContaining(['reach_lane', 'talk']));
+    expect(save.get().resume).toEqual({ mission: 'TEST', checkpoint: 2 });
+    mr.command('complete', { id: 'reach_course' });
+    expect(mr.status).toBe('complete');
+    // No detection and under 2 minutes would be an S: the skip takes the optional and caps the grade at B.
+    expect(mr.results?.detections).toBe(0);
+    expect(mr.results?.optional?.done).toBe(false);
+    expect(mr.results?.skipped).toBe(1);
+    expect(mr.results?.grade).toBe('B');
+    expect(save.get().missions['TEST']?.bestGrade).toBe('B');
+  });
+
+  it('never offers it before three fails, after a new checkpoint, at a last part with nothing to skip, or with the setting off', async () => {
+    const { host, mr } = rig();
+    const f = flow(host);
+    await mr.start('TEST');
+    mr.fail('debug');
+    await f.reload('retry');
+    mr.fail('debug');
+    await f.reload('retry');
+    host.stand('lane_step');
+    host.tick(0.2); // reach_lane done -> cp1: the streak starts again
+    expect(mr.facts().checkpoint).toBe('cp1');
+    expect(mr.facts().failStreak).toBeNull();
+    mr.fail('debug');
+    expect(f.seen.map((s) => s.skip === true)).toEqual([false, false, false]);
+    expect(mr.facts().failStreak).toEqual({ checkpoint: 'cp1', count: 1 });
+    await f.reload('skip'); // a pick of skip on a card without the offer retries
+    expect(mr.facts().checkpoint).toBe('cp1');
+    expect(mr.facts().skipped).toBe(0);
+    // The setting off: never offered.
+    host.skipEnabled = () => false;
+    for (let i = 0; i < 4; i++) {
+      mr.fail('debug');
+      await f.reload('retry');
+    }
+    expect(f.seen.slice(-4).some((s) => s.skip === true)).toBe(false);
+    // At cp2 the part left goes on into another region at once: nothing to skip there.
+    host.skipEnabled = () => true;
+    await mr.start('TEST', { checkpoint: 2 });
+    for (let i = 0; i < 3; i++) {
+      mr.fail('debug');
+      await f.reload('retry');
+    }
+    expect(f.seen.slice(-3).some((s) => s.skip === true)).toBe(false);
   });
 });

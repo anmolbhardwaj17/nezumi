@@ -1,4 +1,5 @@
 import type { MissionResults } from '../../missions/runtime/results';
+import { skippedText } from '../../missions/runtime/skipOffer';
 
 /**
  * The results screen's reveal (P6-004, pure): which rows it has and in what order, the one "For S" line, and the timeline
@@ -16,7 +17,7 @@ export const STAMP_GAP_MS = 180;
 export const FOR_S_GAP_MS = 300;
 export const CARD_GAP_MS = 360;
 
-export type ResultRowId = 'time' | 'seen' | 'caught' | 'hidden' | 'objectives' | 'optional' | 'earned';
+export type ResultRowId = 'time' | 'seen' | 'caught' | 'hidden' | 'objectives' | 'skipped' | 'optional' | 'earned';
 
 export interface ResultRowSpec {
   id: ResultRowId;
@@ -42,6 +43,8 @@ export function resultRows(r: MissionResults): ResultRowSpec[] {
     { id: 'hidden', term: 'Hidden cheese', value: `${r.cheese.found} of ${r.cheese.total}`, cls: '', icon: 'icon_cheese' },
     { id: 'objectives', term: 'Objectives', value: `${r.objectives.done} of ${r.objectives.total}`, cls: '', icon: 'icon_objective' },
   ];
+  // P7-171: a run with a skipped part says so (its grade is at most B).
+  if ((r.skipped ?? 0) > 0) rows.push({ id: 'skipped', term: skippedText(r.skipped ?? 0), value: 'Grade up to B', cls: 'miss', icon: null });
   if (r.optional) rows.push({ id: 'optional', term: r.optional.text, value: r.optional.done ? 'Done' : 'Missed', cls: r.optional.done ? 'ok' : 'miss', icon: null });
   if (done) rows.push({ id: 'earned', term: 'Cheese earned', value: `+${r.cheeseGained}`, cls: 'earn', icon: 'icon_cheese', countTo: r.cheeseGained });
   return rows;
@@ -51,8 +54,10 @@ export function resultRows(r: MissionResults): ResultRowSpec[] {
  * The one line that says why the grade is not S (`gradeRun`: S is no detections and the optional goal done). Null on an S,
  * on a failed run, and on a mission with no optional goal, where S cannot be had and the line would point at nothing.
  */
-export function forSLine(r: Pick<MissionResults, 'outcome' | 'grade' | 'detections' | 'optional'>): string | null {
+export function forSLine(r: Pick<MissionResults, 'outcome' | 'grade' | 'detections' | 'optional' | 'skipped'>): string | null {
   if (r.outcome !== 'complete' || r.grade === 'S' || !r.optional) return null;
+  // P7-171: a skipped part caps the grade at B, so the first ask is to play every part.
+  if ((r.skipped ?? 0) > 0) return 'For S: play every part';
   const seen = r.detections > 0;
   const extra = !r.optional.done;
   // A "never detected" goal is the same ask as not being seen: naming both would read as two jobs.

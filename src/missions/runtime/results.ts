@@ -1,4 +1,5 @@
 import type { Grade } from '../../meta/save';
+import { capGrade } from './skipOffer';
 
 /** An optional objective ("never detected", "under 6:00"). `custom` ones are decided by mission code through `markOptional`. */
 export interface OptionalObjective {
@@ -105,6 +106,8 @@ export interface MissionResults {
   /** P6-004: the same unlocks by items.json id (the results cards), and Tetsu's line for the new rank. */
   unlockedIds?: string[];
   rankLine?: string | null;
+  /** P7-171: parts the player skipped (the card's "Skip this part"): the grade is at most B and the results say so. */
+  skipped?: number;
 }
 
 export const formatTime = (sec: number): string => {
@@ -129,11 +132,15 @@ export interface ResultsInput {
   timesCaught?: number;
   /** Why the run failed. */
   failReason?: string;
+  /** P7-171: parts skipped (the grade is capped at B), and whether a skip took the optional goal away. */
+  skipped?: number;
+  optionalLocked?: boolean;
 }
 
 export function buildResults(i: ResultsInput): MissionResults {
   // A failed run never earns the optional objective ("under 2 minutes" would otherwise count a run that ended at 0:00).
-  const optDone = i.outcome === 'complete' && evaluateOptional(i.optional, i.stats);
+  const optDone = i.outcome === 'complete' && i.optionalLocked !== true && evaluateOptional(i.optional, i.stats);
+  const skipped = i.skipped ?? 0;
   return {
     missionId: i.missionId,
     title: i.title,
@@ -142,12 +149,13 @@ export function buildResults(i: ResultsInput): MissionResults {
     timeText: formatTime(i.stats.timeSec),
     detections: i.stats.detections,
     timesCaught: i.timesCaught ?? 0,
-    grade: gradeRun(i.stats.detections, optDone),
+    grade: capGrade(gradeRun(i.stats.detections, optDone), skipped),
     cheese: { found: i.cheeseFound.length, total: i.cheeseTotal, foundIds: [...i.cheeseFound], pickupValue: i.pickupValue },
     optional: i.optional ? { id: i.optional.id, text: goalLabel(i.optional.text), done: optDone, kind: i.optional.kind } : null,
     objectives: i.objectives,
     cheeseGained: 0,
     newBest: false,
     ...(i.outcome === 'failed' && i.failReason !== undefined ? { failReason: i.failReason } : {}),
+    ...(skipped > 0 ? { skipped } : {}),
   };
 }

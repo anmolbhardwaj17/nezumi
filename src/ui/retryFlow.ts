@@ -1,4 +1,4 @@
-import { RETRY_TIMING, type RetryInfo } from '../missions/runtime/retry';
+import { RETRY_TIMING, type RetryChoice, type RetryInfo, type RetryToast } from '../missions/runtime/retry';
 import type { FadeRun } from './fade';
 
 /**
@@ -6,7 +6,8 @@ import type { FadeRun } from './fade';
  * player control, fade back in and show the reason toast. Wall clock (it is UI, like the fade overlay). Every step is timed
  * with `now()` so verify can quote the numbers (`describe()`, `debug.ui('state').retry`).
  */
-export type RetryPhase = 'idle' | 'hold' | 'fade' | 'load' | 'reveal';
+/** `choice` (P7-171): the card on the black waits for Retry or Skip this part (only when the run offers the skip). */
+export type RetryPhase = 'idle' | 'hold' | 'fade' | 'choice' | 'load' | 'reveal';
 /** Where a debug hold may stop the flow: the end of a phase, or `midfade` (the overlay half way to black, a still for a shot). */
 export type RetryHoldPoint = Exclude<RetryPhase, 'idle'> | 'midfade';
 
@@ -55,6 +56,8 @@ export interface RetryRecord {
    * hold), or null when the fail had no captor.
    */
   catchCam?: { captor: string; kind: string; ms: number } | null;
+  /** P7-171: the card offered the skip, what the player picked and the wall ms the pick took (in `heldMs`, out of the budget). */
+  offer?: { choice: RetryChoice; ms: number } | null;
   error?: string;
 }
 
@@ -69,7 +72,12 @@ export interface RetryFlowDeps {
    * P4-057: the card on the black while it is up (the reason, where the run goes back to and the step it restarts at); null
    * takes it away as the black fades out. Optional (tests).
    */
-  card?(c: { text: string; back: string; step: string | null } | null): void;
+  card?(c: { text: string; back: string; step: string | null; offer?: boolean } | null): void;
+  /**
+   * P7-171: the card's choice when the run offers "Skip this part" (`RetryInfo.skip`): resolves with what the player picked.
+   * Called once the screen is black. Optional: without it (tests) a card that offers the skip retries.
+   */
+  choose?(info: RetryInfo): Promise<RetryChoice>;
   now(): number;
   wait(ms: number): Promise<void>;
   /** Reduced motion: the fades are cut short (the flow keeps its order). */
@@ -113,7 +121,7 @@ export class RetryFlow {
    * Runs the flow around `reload` (MissionRuntime.restart). Always unmutes and clears the black at the end, even if the
    * reload throws (the mission was abandoned meanwhile).
    */
-  async run(info: RetryInfo, reload: () => Promise<void>): Promise<void> {
+  async run(info: RetryInfo, reload: (choice?: RetryChoice) => Promise<RetryToast | void>): Promise<void> {
     const { deps } = this;
     const reduced = deps.reducedMotion?.() ?? false;
     const rec: RetryRecord = {
@@ -140,6 +148,7 @@ export class RetryFlow {
     if (this.log.length > 10) this.log.shift();
     deps.mute(true);
     let cam = false;
+    let toast: RetryToast = { text: info.text, back: info.back ?? '' };
     try {
       this.phase = 'hold';
       // P5-054: the catch cam takes the hold's place (RETRY_TIMING.catchCamMs, in the 2 s budget).
@@ -151,7 +160,7 @@ export class RetryFlow {
       await this.debugStop('hold', rec);
       this.phase = 'fade';
       rec.fadeStartAt = deps.now();
-      if (info.back) deps.card?.({ text: info.text, back: info.back, step: info.step ?? null });
+      if (info.back) deps.card?.({ text: info.text, back: info.back, step: info.step ?? null, ...(info.skip ? { offer: true } : {}) });
       // P5-040: the CPU clock is asked for as the fade starts (a round trip to the harness, which a loaded machine makes
       // slow) and picked up at the reload: the fade's frames count as reload work (never less), and the reload waits only
       // for what is left of the round trip.
@@ -175,6 +184,18 @@ export class RetryFlow {
       rec.fadeEndAt = deps.now();
       rec.fadeMs = rec.fadeEndAt - rec.fadeStartAt - rec.heldMs;
       await this.debugStop('fade', rec);
+      // P7-171: the skip offer waits on the black for the player's pick (never automatic). The wait is the player's, so it
+      // counts as held time (out of the catch to control budget), like a debug hold.
+      let choice: RetryChoice = 'retry';
+      if (info.skip && deps.choose) {
+        this.phase = 'choice';
+        const t0 = deps.now();
+        choice = await deps.choose(info);
+        const ms = deps.now() - t0;
+        rec.heldMs += ms;
+        rec.offer = { choice, ms };
+        await this.debugStop('choice', rec);
+      }
       // Under the black: the follow camera has the view again before the reload.
       if (cam) {
         cam = false;
@@ -188,7 +209,8 @@ export class RetryFlow {
       this.phase = 'load';
       rec.loadStartAt = deps.now();
       try {
-        await reload();
+        const t = await reload(choice);
+        if (t) toast = t;
         if (this.debugStallMs > 0) {
           // The negative control: a real stall, main thread work the player waits through like a slow rebuild.
           const until = deps.now() + this.debugStallMs;
@@ -210,7 +232,7 @@ export class RetryFlow {
     }
     this.phase = 'reveal';
     deps.card?.(null);
-    deps.toast(info.text, RETRY_TIMING.toastMs, info.back);
+    deps.toast(toast.text, RETRY_TIMING.toastMs, toast.back || info.back);
     await deps.fade.to(0, reduced ? 0 : RETRY_TIMING.fadeInMs);
     rec.doneAt = deps.now();
     await this.debugStop('reveal', rec);

@@ -525,6 +525,8 @@ async function boot(): Promise<void> {
       },
       // P2-113: every fail goes back to the checkpoint through the caught flow (hold, fade, reload, toast).
       retryCover: (info, reload) => retryFlow.run(info, reload),
+      // P7-171: Settings, Gameplay: Offer skip after 3 tries.
+      skipEnabled: () => settings.gameplay.offerSkip,
       // P5-054: who a catch's `by` is, for the toast ("The cook saw you") and the catch cam.
       captor: (by, how) => regions.captor(by, how),
       // P4-010: a flashback (era past) opens on the "Thirty years ago" card over its first frame; the rat waits under it.
@@ -817,6 +819,11 @@ async function boot(): Promise<void> {
   // P2-113 caught flow: hold the catch, fade to black, reload at the checkpoint, control back, fade in, reason toast.
   // P4-057: the card on the black names the checkpoint and the step the run goes back to; the toast after it repeats where.
   const retryCard = createRetryCard(uiRoot);
+  /** P7-171 debug: the skip offer waits for a pick on an automated page too (`ui('retryOffer', {wait: true})`). */
+  let retryOfferWait = false;
+  // P7-171: the offer's buttons: any arrow (or the stick, the d pad) flips the focus, confirm picks.
+  for (const a of ['ui_left', 'ui_right', 'ui_up', 'ui_down'] as const) input.onPress(a, () => retryCard.nav());
+  input.onPress('ui_confirm', () => retryCard.confirm());
   // P5-054: the catch cam's red tint (a vignette over the cut, under the black fade).
   const catchTint = document.createElement('div');
   catchTint.className = 'catch-tint';
@@ -830,6 +837,14 @@ async function boot(): Promise<void> {
       hud.toast(text, ms, sub ? { sub, icon: 'retry' } : undefined);
     },
     card: (c) => retryCard.show(c),
+    // P7-171: the skip offer waits for the player's pick on the black. The mouse is let go so the buttons can be clicked
+    // (a click on the game takes it back). Automated pages (the autopilot, verify) retry at once and never take the skip,
+    // unless a scenario asked the card to wait (`ui('retryOffer', {wait: true})`) and then picks with the keys or a click.
+    choose: () => {
+      if (automated && !retryOfferWait) return Promise.resolve('retry');
+      if (document.pointerLockElement) document.exitPointerLock();
+      return retryCard.choose();
+    },
     // P5-054: the catch cam (not with reduced motion: the named toast only). A red tint over the cut and the detected sting;
     // a guard's catch already played his own fail sting at the catch.
     catchCam: (info) => {
@@ -1755,6 +1770,15 @@ async function boot(): Promise<void> {
               // {ms: null} restores it. URL `retryfade=900` sets it at boot.
               retryFlow.setDebugFadeMs(typeof args['ms'] === 'number' ? args['ms'] : null);
               return true;
+            case 'retryOffer':
+              // Debug (P7-171): {wait: true} makes the skip offer wait for a pick on this automated page (keys, a click or
+              // `retryChoice`); {wait: false} goes back to retrying at once. Never used by the autopilot.
+              retryOfferWait = args['wait'] === true;
+              return true;
+            case 'retryChoice':
+              // Debug (P7-171): picks on the waiting skip offer ({pick: 'retry' | 'skip'}).
+              retryCard.pick(args['pick'] === 'skip' ? 'skip' : 'retry');
+              return retryCard.describe();
             case 'retryHold':
               // Debug (shots): stop the next caught flow at the end of a phase or half way to black ({phase: 'midfade'}), then
               // {phase: null} to go on. The held time is reported apart (`retry.last.heldMs`), never in the timed numbers.
