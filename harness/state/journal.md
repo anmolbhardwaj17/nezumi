@@ -2435,3 +2435,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-11 16:00 [P7-175] done: One card and one load per transition: chapter title merged into the mission loading screen, same-region moves use a short dip with no loading screen, chapter complete card once after results with no start card. Verifier PASS: transitions lists every case within limits, 720p/1080p loading shots read, ending_credits and mission_chain OK, quick OK, tests 5246, M11 and M02 replays OK.
 - 2026-11-11 16:00 [P7-205] added: Polish: transition dip and loading stalls
 - 2026-11-11 16:00 [P7-188] start (attempt 1): Art requests: shrine dressing and day rooftop facades
+- 2026-11-11 16:01 [P7-188] done: Batch B35 (9 requests, priority 2): 5 day/shrine textures and 4 decals with final prompts and placeholders; 10 listed items already existed and were reused. assets.json parses, typecheck ok; materials.json rows for the 9 ids noted on P7-176 and P7-177.

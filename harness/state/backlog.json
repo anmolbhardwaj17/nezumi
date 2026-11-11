@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-11T10:31:01.184Z",
+  "updated": "2026-11-11T10:31:05.429Z",
   "phases": [
     {
       "id": "P0",
@@ -19336,12 +19336,15 @@
       "agent": "art-director",
       "priority": 2,
       "kind": "art",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-10T20:46:17.901Z",
       "order": 50,
-      "started": "2026-11-11T10:30:11.710Z"
+      "started": "2026-11-11T10:30:11.710Z",
+      "done": "2026-11-11T10:31:05.411Z",
+      "summary": "Batch B35 (9 requests, priority 2): 5 day/shrine textures and 4 decals with final prompts and placeholders; 10 listed items already existed and were reused. assets.json parses, typecheck ok; materials.json rows for the 9 ids noted on P7-176 and P7-177.",
+      "commit": "cce04832"
     },
     {
       "id": "P7-189",
