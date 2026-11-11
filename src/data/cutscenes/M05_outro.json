@@ -1,0 +1,231 @@
+{
+  "id": "M05_outro",
+  "mission": "M05",
+  "note": "P7-189 outro (data only, not wired: P7-180 plays it after the mission's last objective, then fades to results). Reuses existing line ids, no new story. Camera points are computed from the anchors and not yet checked in engine: the sequencer's probe pulls a blocked camera in, and the P7-180 builder should look at each shot. Denki on the sill of his vent (M05_end), the menma crunch recipe (M05_290, the reward line) then Ginko's call home. Haru is placed on the vent anchor and Denki on the sill beside him (the sill is 0.62 m wide).",
+  "region": "back_alley",
+  "variant": {
+    "time": "night",
+    "weather": "heavy_rain"
+  },
+  "letterbox": true,
+  "freeRegions": false,
+  "fadeIn": 0.4,
+  "fadeOut": 0.8,
+  "shots": [
+    {
+      "id": "M05_outro_s1",
+      "place": {
+        "region": "back_alley",
+        "anchor": "denki_vent",
+        "variant": {
+          "time": "night",
+          "weather": "heavy_rain"
+        }
+      },
+      "framing": "Low over Haru's shoulder from the alley side. Denki on the vent sill, his LED glowing in the rain.",
+      "duration": 4,
+      "exposure": 1.1,
+      "actors": [
+        {
+          "who": "haru",
+          "do": "place",
+          "anchor": "denki_vent"
+        },
+        {
+          "who": "denki",
+          "do": "place",
+          "at": [
+            7.22,
+            0.64,
+            1.5
+          ],
+          "yaw": 2.085
+        },
+        {
+          "who": "haru",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              7.335,
+              0.71,
+              1.435
+            ]
+          }
+        },
+        {
+          "who": "denki",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              7.45,
+              0.71,
+              1.37
+            ]
+          }
+        }
+      ],
+      "lines": [
+        "M05_220"
+      ],
+      "camera": {
+        "from": {
+          "at": [
+            7.5,
+            0.89,
+            0.499
+          ],
+          "look": {
+            "at": [
+              7.335,
+              0.72,
+              1.435
+            ]
+          },
+          "fov": 50
+        },
+        "to": {
+          "at": [
+            7.521,
+            0.89,
+            0.381
+          ],
+          "look": {
+            "at": [
+              7.335,
+              0.72,
+              1.435
+            ]
+          },
+          "fov": 49
+        },
+        "ease": "inOut"
+      },
+      "key": {
+        "at": [
+          7.335,
+          0.72,
+          1.435
+        ],
+        "scale": 1
+      }
+    },
+    {
+      "id": "M05_outro_s2",
+      "place": {
+        "region": "back_alley",
+        "anchor": "denki_vent",
+        "variant": {
+          "time": "night",
+          "weather": "heavy_rain"
+        }
+      },
+      "framing": "Closer on Denki, delighted, holding out the recipe like a prize.",
+      "duration": 4,
+      "exposure": 1.1,
+      "actors": [],
+      "lines": [
+        "M05_290"
+      ],
+      "camera": {
+        "from": {
+          "at": [
+            7.62,
+            0.84,
+            0.807
+          ],
+          "look": {
+            "at": [
+              7.22,
+              0.72,
+              1.5
+            ]
+          },
+          "fov": 50
+        },
+        "to": {
+          "at": [
+            7.68,
+            0.84,
+            0.703
+          ],
+          "look": {
+            "at": [
+              7.22,
+              0.72,
+              1.5
+            ]
+          },
+          "fov": 49
+        },
+        "ease": "inOut"
+      },
+      "key": {
+        "at": [
+          7.22,
+          0.72,
+          1.5
+        ],
+        "scale": 1
+      }
+    },
+    {
+      "id": "M05_outro_s3",
+      "place": {
+        "region": "back_alley",
+        "anchor": "denki_vent",
+        "variant": {
+          "time": "night",
+          "weather": "heavy_rain"
+        }
+      },
+      "framing": "Wide on the alley wall: the sill, the LED, rain on the cans. Ginko's call comes from the radio.",
+      "duration": 4,
+      "exposure": 1.1,
+      "actors": [],
+      "lines": [
+        "M05_250"
+      ],
+      "camera": {
+        "from": {
+          "at": [
+            6.788,
+            1.14,
+            -0.069
+          ],
+          "look": {
+            "at": [
+              7.335,
+              0.72,
+              1.435
+            ]
+          },
+          "fov": 50
+        },
+        "to": {
+          "at": [
+            6.685,
+            1.14,
+            -0.35
+          ],
+          "look": {
+            "at": [
+              7.335,
+              0.72,
+              1.435
+            ]
+          },
+          "fov": 49
+        },
+        "ease": "inOut"
+      },
+      "key": {
+        "at": [
+          7.335,
+          0.72,
+          1.435
+        ],
+        "scale": 1
+      }
+    }
+  ]
+}

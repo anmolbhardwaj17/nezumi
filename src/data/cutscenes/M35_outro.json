@@ -1,0 +1,208 @@
+{
+  "id": "M35_outro",
+  "mission": "M35",
+  "note": "P7-189 outro (data only, not wired: P7-180 plays it after the mission's last objective, then fades to results). Reuses existing line ids, no new story. Camera points are computed from the anchors and not yet checked in engine: the sequencer's probe pulls a blocked camera in, and the P7-180 builder should look at each shot. The twelve capsules are out (M35_end). Ginko and Denki by radio. Last shot: Haru at the exit vent, the evidence room dark behind him.",
+  "region": "koban",
+  "variant": {
+    "time": "night",
+    "weather": "rain"
+  },
+  "letterbox": true,
+  "freeRegions": false,
+  "fadeIn": 0.4,
+  "fadeOut": 0.8,
+  "shots": [
+    {
+      "id": "M35_outro_s1",
+      "place": {
+        "region": "koban",
+        "anchor": "exit_vent",
+        "variant": {
+          "time": "night",
+          "weather": "rain"
+        }
+      },
+      "framing": "Low behind Haru at the exit vent, the cold hall behind.",
+      "duration": 4,
+      "exposure": 1.1,
+      "actors": [
+        {
+          "who": "haru",
+          "do": "place",
+          "anchor": "exit_vent"
+        },
+        {
+          "who": "haru",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              -0.85,
+              0.07,
+              10.35
+            ]
+          }
+        }
+      ],
+      "lines": [
+        "M35_230"
+      ],
+      "camera": {
+        "from": {
+          "at": [
+            -0.694,
+            0.22,
+            9.464
+          ],
+          "look": {
+            "at": [
+              -0.85,
+              0.08,
+              10.35
+            ]
+          },
+          "fov": 50
+        },
+        "to": {
+          "at": [
+            -0.673,
+            0.22,
+            9.345
+          ],
+          "look": {
+            "at": [
+              -0.85,
+              0.08,
+              10.35
+            ]
+          },
+          "fov": 49
+        },
+        "ease": "inOut"
+      },
+      "key": {
+        "at": [
+          -0.85,
+          0.08,
+          10.35
+        ],
+        "scale": 1
+      }
+    },
+    {
+      "id": "M35_outro_s2",
+      "place": {
+        "region": "koban",
+        "anchor": "exit_vent",
+        "variant": {
+          "time": "night",
+          "weather": "rain"
+        }
+      },
+      "framing": "Close on Haru, an eyebrow up at Denki's surprise.",
+      "duration": 5,
+      "exposure": 1.1,
+      "actors": [],
+      "lines": [
+        "M35_240",
+        "M35_250"
+      ],
+      "camera": {
+        "from": {
+          "at": [
+            -0.314,
+            0.18,
+            10.8
+          ],
+          "look": {
+            "at": [
+              -0.85,
+              0.08,
+              10.35
+            ]
+          },
+          "fov": 50
+        },
+        "to": {
+          "at": [
+            -0.222,
+            0.18,
+            10.877
+          ],
+          "look": {
+            "at": [
+              -0.85,
+              0.08,
+              10.35
+            ]
+          },
+          "fov": 49
+        },
+        "ease": "inOut"
+      },
+      "key": {
+        "at": [
+          -0.85,
+          0.08,
+          10.35
+        ],
+        "scale": 1
+      }
+    },
+    {
+      "id": "M35_outro_s3",
+      "place": {
+        "region": "koban",
+        "anchor": "exit_vent",
+        "variant": {
+          "time": "night",
+          "weather": "rain"
+        }
+      },
+      "framing": "Wide from inside. Haru at the vent mouth, the night outside, the police hall empty behind us.",
+      "duration": 3.5,
+      "exposure": 1.1,
+      "actors": [],
+      "camera": {
+        "from": {
+          "at": [
+            -0.998,
+            0.4,
+            8.656
+          ],
+          "look": {
+            "at": [
+              -0.85,
+              0.08,
+              10.35
+            ]
+          },
+          "fov": 50
+        },
+        "to": {
+          "at": [
+            -1.033,
+            0.4,
+            8.258
+          ],
+          "look": {
+            "at": [
+              -0.85,
+              0.08,
+              10.35
+            ]
+          },
+          "fov": 49
+        },
+        "ease": "inOut"
+      },
+      "key": {
+        "at": [
+          -0.85,
+          0.08,
+          10.35
+        ],
+        "scale": 1
+      }
+    }
+  ]
+}

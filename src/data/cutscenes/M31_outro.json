@@ -1,0 +1,217 @@
+{
+  "id": "M31_outro",
+  "mission": "M31",
+  "note": "P7-189 outro (data only, not wired: P7-180 plays it after the mission's last objective, then fades to results). Reuses existing line ids, no new story. Camera points are computed from the anchors and not yet checked in engine: the sequencer's probe pulls a blocked camera in, and the P7-180 builder should look at each shot. Haru is back at the entrance grate with the message (M31_end). Ginko speaks over the radio. Last shot: Haru looks back down the dark channel at the Dobu-kai camp's bad lamps.",
+  "region": "storm_drains",
+  "variant": {
+    "time": "night",
+    "weather": "clear"
+  },
+  "letterbox": true,
+  "freeRegions": false,
+  "fadeIn": 0.4,
+  "fadeOut": 0.8,
+  "shots": [
+    {
+      "id": "M31_outro_s1",
+      "place": {
+        "region": "storm_drains",
+        "anchor": "cut_landing",
+        "variant": {
+          "time": "night",
+          "weather": "clear"
+        }
+      },
+      "framing": "Low behind Haru at the landing, black water ahead.",
+      "duration": 6,
+      "exposure": 1.1,
+      "actors": [
+        {
+          "who": "haru",
+          "do": "place",
+          "anchor": "cut_landing"
+        },
+        {
+          "who": "haru",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              0.02,
+              0.21,
+              1.5
+            ]
+          }
+        }
+      ],
+      "lines": [
+        "M31_210",
+        "M31_220"
+      ],
+      "camera": {
+        "from": {
+          "at": [
+            -0.288,
+            0.36,
+            2.346
+          ],
+          "look": {
+            "at": [
+              0.02,
+              0.22,
+              1.5
+            ]
+          },
+          "fov": 50
+        },
+        "to": {
+          "at": [
+            -0.329,
+            0.36,
+            2.458
+          ],
+          "look": {
+            "at": [
+              0.02,
+              0.22,
+              1.5
+            ]
+          },
+          "fov": 49
+        },
+        "ease": "inOut"
+      },
+      "key": {
+        "at": [
+          0.02,
+          0.22,
+          1.5
+        ],
+        "scale": 1
+      }
+    },
+    {
+      "id": "M31_outro_s2",
+      "place": {
+        "region": "storm_drains",
+        "anchor": "cut_landing",
+        "variant": {
+          "time": "night",
+          "weather": "clear"
+        }
+      },
+      "framing": "Close on Haru, wet and pleased.",
+      "duration": 4,
+      "exposure": 1.1,
+      "actors": [],
+      "lines": [
+        "M31_230"
+      ],
+      "camera": {
+        "from": {
+          "at": [
+            -0.43,
+            0.32,
+            0.964
+          ],
+          "look": {
+            "at": [
+              0.02,
+              0.22,
+              1.5
+            ]
+          },
+          "fov": 50
+        },
+        "to": {
+          "at": [
+            -0.507,
+            0.32,
+            0.872
+          ],
+          "look": {
+            "at": [
+              0.02,
+              0.22,
+              1.5
+            ]
+          },
+          "fov": 49
+        },
+        "ease": "inOut"
+      },
+      "key": {
+        "at": [
+          0.02,
+          0.22,
+          1.5
+        ],
+        "scale": 1
+      }
+    },
+    {
+      "id": "M31_outro_s3",
+      "place": {
+        "region": "storm_drains",
+        "anchor": "cut_landing",
+        "variant": {
+          "time": "night",
+          "weather": "clear"
+        }
+      },
+      "framing": "Wide from the grate. A rat at the water's edge, the camp's weak lamps flickering far off.",
+      "duration": 3.5,
+      "exposure": 1.1,
+      "actors": [
+        {
+          "who": "haru",
+          "do": "lookAt",
+          "target": {
+            "anchor": "current_channel",
+            "height": 0.3
+          }
+        }
+      ],
+      "camera": {
+        "from": {
+          "at": [
+            0.332,
+            0.64,
+            3.273
+          ],
+          "look": {
+            "at": [
+              0.02,
+              0.22,
+              1.5
+            ]
+          },
+          "fov": 50
+        },
+        "to": {
+          "at": [
+            0.401,
+            0.64,
+            3.667
+          ],
+          "look": {
+            "at": [
+              0.02,
+              0.22,
+              1.5
+            ]
+          },
+          "fov": 49
+        },
+        "ease": "inOut"
+      },
+      "key": {
+        "at": [
+          0.02,
+          0.22,
+          1.5
+        ],
+        "scale": 1
+      }
+    }
+  ]
+}

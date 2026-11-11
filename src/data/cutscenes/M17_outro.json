@@ -1,0 +1,208 @@
+{
+  "id": "M17_outro",
+  "mission": "M17",
+  "note": "P7-189 outro (data only, not wired: P7-180 plays it after the mission's last objective, then fades to results). Reuses existing line ids, no new story. Camera points are computed from the anchors and not yet checked in engine: the sequencer's probe pulls a blocked camera in, and the P7-180 builder should look at each shot. The Dobu-kai knew his chain (M17_end). Ginko speaks over the radio. Last shot: Haru alone on the counter, the lanterns swinging under the tracks.",
+  "region": "gadoshita",
+  "variant": {
+    "time": "night",
+    "weather": "rain"
+  },
+  "letterbox": true,
+  "freeRegions": false,
+  "fadeIn": 0.4,
+  "fadeOut": 0.8,
+  "shots": [
+    {
+      "id": "M17_outro_s1",
+      "place": {
+        "region": "gadoshita",
+        "anchor": "izakaya_counter",
+        "variant": {
+          "time": "night",
+          "weather": "rain"
+        }
+      },
+      "framing": "Low on the counter top. Haru, breathing hard, the delivery done.",
+      "duration": 3.5,
+      "exposure": 1.1,
+      "actors": [
+        {
+          "who": "haru",
+          "do": "place",
+          "anchor": "izakaya_counter"
+        },
+        {
+          "who": "haru",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              15.8,
+              1.02,
+              5.1
+            ]
+          }
+        }
+      ],
+      "lines": [
+        "M17_160"
+      ],
+      "camera": {
+        "from": {
+          "at": [
+            16.201,
+            1.17,
+            4.407
+          ],
+          "look": {
+            "at": [
+              15.8,
+              1.03,
+              5.1
+            ]
+          },
+          "fov": 50
+        },
+        "to": {
+          "at": [
+            16.261,
+            1.17,
+            4.304
+          ],
+          "look": {
+            "at": [
+              15.8,
+              1.03,
+              5.1
+            ]
+          },
+          "fov": 49
+        },
+        "ease": "inOut"
+      },
+      "key": {
+        "at": [
+          15.8,
+          1.03,
+          5.1
+        ],
+        "scale": 1
+      }
+    },
+    {
+      "id": "M17_outro_s2",
+      "place": {
+        "region": "gadoshita",
+        "anchor": "izakaya_counter",
+        "variant": {
+          "time": "night",
+          "weather": "rain"
+        }
+      },
+      "framing": "Closer from the other side, a long look down the dark arcade.",
+      "duration": 7,
+      "exposure": 1.1,
+      "actors": [],
+      "lines": [
+        "M17_170",
+        "M17_180"
+      ],
+      "camera": {
+        "from": {
+          "at": [
+            15.222,
+            1.2,
+            4.41
+          ],
+          "look": {
+            "at": [
+              15.8,
+              1.03,
+              5.1
+            ]
+          },
+          "fov": 50
+        },
+        "to": {
+          "at": [
+            15.145,
+            1.2,
+            4.318
+          ],
+          "look": {
+            "at": [
+              15.8,
+              1.03,
+              5.1
+            ]
+          },
+          "fov": 49
+        },
+        "ease": "inOut"
+      },
+      "key": {
+        "at": [
+          15.8,
+          1.03,
+          5.1
+        ],
+        "scale": 1
+      }
+    },
+    {
+      "id": "M17_outro_s3",
+      "place": {
+        "region": "gadoshita",
+        "anchor": "izakaya_counter",
+        "variant": {
+          "time": "night",
+          "weather": "rain"
+        }
+      },
+      "framing": "Wide from the arcade side. A small rat on a big counter under the tracks, lanterns swaying, no one in sight.",
+      "duration": 3.5,
+      "exposure": 1.1,
+      "actors": [],
+      "camera": {
+        "from": {
+          "at": [
+            17.4,
+            1.45,
+            5.101
+          ],
+          "look": {
+            "at": [
+              15.8,
+              1.03,
+              5.1
+            ]
+          },
+          "fov": 50
+        },
+        "to": {
+          "at": [
+            17.8,
+            1.45,
+            5.102
+          ],
+          "look": {
+            "at": [
+              15.8,
+              1.03,
+              5.1
+            ]
+          },
+          "fov": 49
+        },
+        "ease": "inOut"
+      },
+      "key": {
+        "at": [
+          15.8,
+          1.03,
+          5.1
+        ],
+        "scale": 1
+      }
+    }
+  ]
+}

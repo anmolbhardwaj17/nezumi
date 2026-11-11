@@ -1,0 +1,238 @@
+{
+  "id": "M01_outro",
+  "mission": "M01",
+  "note": "P7-189 outro (data only, not wired: P7-180 plays it after the mission's last objective, then fades to results). Reuses existing line ids, no new story. Camera points are computed from the anchors and not yet checked in engine: the sequencer's probe pulls a blocked camera in, and the P7-180 builder should look at each shot. Ginko waits by the hatch after the stairs test (M01_end). Last shot: Haru turns to the hatch and the rain beyond.",
+  "region": "den",
+  "variant": {
+    "time": "night",
+    "weather": "rain"
+  },
+  "letterbox": true,
+  "freeRegions": false,
+  "fadeIn": 0.4,
+  "fadeOut": 0.8,
+  "shots": [
+    {
+      "id": "M01_outro_s1",
+      "place": {
+        "region": "den",
+        "anchor": "hub_spawn",
+        "variant": {
+          "time": "night",
+          "weather": "rain"
+        }
+      },
+      "framing": "Low two shot from the side. Haru and Ginko face each other in the den's east end, rain light from the hatch.",
+      "duration": 5,
+      "exposure": 1.1,
+      "actors": [
+        {
+          "who": "haru",
+          "do": "place",
+          "anchor": "hub_spawn"
+        },
+        {
+          "who": "ginko",
+          "do": "place",
+          "at": [
+            3.85,
+            0.0,
+            -0.8
+          ],
+          "yaw": -1.391
+        },
+        {
+          "who": "haru",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              3.575,
+              0.07,
+              -0.75
+            ]
+          }
+        },
+        {
+          "who": "ginko",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              3.3,
+              0.07,
+              -0.7
+            ]
+          }
+        }
+      ],
+      "lines": [
+        "M01_210",
+        "M01_220"
+      ],
+      "camera": {
+        "from": {
+          "at": [
+            3.411,
+            0.22,
+            -1.686
+          ],
+          "look": {
+            "at": [
+              3.575,
+              0.08,
+              -0.75
+            ]
+          },
+          "fov": 50
+        },
+        "to": {
+          "at": [
+            3.39,
+            0.22,
+            -1.804
+          ],
+          "look": {
+            "at": [
+              3.575,
+              0.08,
+              -0.75
+            ]
+          },
+          "fov": 49
+        },
+        "ease": "inOut"
+      },
+      "key": {
+        "at": [
+          3.575,
+          0.08,
+          -0.75
+        ],
+        "scale": 1
+      }
+    },
+    {
+      "id": "M01_outro_s2",
+      "place": {
+        "region": "den",
+        "anchor": "hub_spawn",
+        "variant": {
+          "time": "night",
+          "weather": "rain"
+        }
+      },
+      "framing": "Closer on Ginko, Haru half turned to her. Her dry nod.",
+      "duration": 4,
+      "exposure": 1.1,
+      "actors": [],
+      "lines": [
+        "M01_230"
+      ],
+      "camera": {
+        "from": {
+          "at": [
+            4.09,
+            0.18,
+            -1.458
+          ],
+          "look": {
+            "at": [
+              3.85,
+              0.08,
+              -0.8
+            ]
+          },
+          "fov": 50
+        },
+        "to": {
+          "at": [
+            4.131,
+            0.18,
+            -1.57
+          ],
+          "look": {
+            "at": [
+              3.85,
+              0.08,
+              -0.8
+            ]
+          },
+          "fov": 49
+        },
+        "ease": "inOut"
+      },
+      "key": {
+        "at": [
+          3.85,
+          0.08,
+          -0.8
+        ],
+        "scale": 1
+      }
+    },
+    {
+      "id": "M01_outro_s3",
+      "place": {
+        "region": "den",
+        "anchor": "hub_spawn",
+        "variant": {
+          "time": "night",
+          "weather": "rain"
+        }
+      },
+      "framing": "Wide from behind Haru toward the hatch, rain light on the floor. Ginko beside him. The night's work is done.",
+      "duration": 3.5,
+      "exposure": 1.1,
+      "actors": [
+        {
+          "who": "haru",
+          "do": "lookAt",
+          "target": {
+            "anchor": "hatch",
+            "height": 0.1
+          }
+        }
+      ],
+      "camera": {
+        "from": {
+          "at": [
+            3.3,
+            0.3,
+            -0.301
+          ],
+          "look": {
+            "at": [
+              4.6,
+              0.15,
+              -0.3
+            ]
+          },
+          "fov": 50
+        },
+        "to": {
+          "at": [
+            3.1,
+            0.3,
+            -0.301
+          ],
+          "look": {
+            "at": [
+              4.6,
+              0.15,
+              -0.3
+            ]
+          },
+          "fov": 49
+        },
+        "ease": "inOut"
+      },
+      "key": {
+        "at": [
+          4.6,
+          0.08,
+          -0.3
+        ],
+        "scale": 1
+      }
+    }
+  ]
+}

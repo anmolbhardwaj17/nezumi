@@ -1,0 +1,217 @@
+{
+  "id": "M23_outro",
+  "mission": "M23",
+  "note": "P7-189 outro (data only, not wired: P7-180 plays it after the mission's last objective, then fades to results). Reuses existing line ids, no new story. Camera points are computed from the anchors and not yet checked in engine: the sequencer's probe pulls a blocked camera in, and the P7-180 builder should look at each shot. Haru at the antenna, away from the white cat (M23_end). Ginko and Denki speak over the radio. Last shot: he looks back over the fog toward the shrine, safe and shaken.",
+  "region": "rooftops",
+  "variant": {
+    "time": "night",
+    "weather": "fog"
+  },
+  "letterbox": true,
+  "freeRegions": false,
+  "fadeIn": 0.4,
+  "fadeOut": 0.8,
+  "shots": [
+    {
+      "id": "M23_outro_s1",
+      "place": {
+        "region": "rooftops",
+        "anchor": "antenna",
+        "variant": {
+          "time": "night",
+          "weather": "fog"
+        }
+      },
+      "framing": "Close on Haru, panting, fog behind him.",
+      "duration": 3.5,
+      "exposure": 1.1,
+      "actors": [
+        {
+          "who": "haru",
+          "do": "place",
+          "anchor": "antenna"
+        },
+        {
+          "who": "haru",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              20.8,
+              0.07,
+              10.0
+            ]
+          }
+        }
+      ],
+      "lines": [
+        "M23_270"
+      ],
+      "camera": {
+        "from": {
+          "at": [
+            21.495,
+            0.18,
+            10.086
+          ],
+          "look": {
+            "at": [
+              20.8,
+              0.08,
+              10.0
+            ]
+          },
+          "fov": 50
+        },
+        "to": {
+          "at": [
+            21.614,
+            0.18,
+            10.1
+          ],
+          "look": {
+            "at": [
+              20.8,
+              0.08,
+              10.0
+            ]
+          },
+          "fov": 49
+        },
+        "ease": "inOut"
+      },
+      "key": {
+        "at": [
+          20.8,
+          0.08,
+          10.0
+        ],
+        "scale": 1
+      }
+    },
+    {
+      "id": "M23_outro_s2",
+      "place": {
+        "region": "rooftops",
+        "anchor": "antenna",
+        "variant": {
+          "time": "night",
+          "weather": "fog"
+        }
+      },
+      "framing": "Low and wide, fog drifting over the roof. Haru listens to the radio.",
+      "duration": 6,
+      "exposure": 1.1,
+      "actors": [],
+      "lines": [
+        "M23_280",
+        "M23_290"
+      ],
+      "camera": {
+        "from": {
+          "at": [
+            20.743,
+            0.25,
+            8.901
+          ],
+          "look": {
+            "at": [
+              20.8,
+              0.08,
+              10.0
+            ]
+          },
+          "fov": 50
+        },
+        "to": {
+          "at": [
+            20.737,
+            0.25,
+            8.782
+          ],
+          "look": {
+            "at": [
+              20.8,
+              0.08,
+              10.0
+            ]
+          },
+          "fov": 49
+        },
+        "ease": "inOut"
+      },
+      "key": {
+        "at": [
+          20.8,
+          0.08,
+          10.0
+        ],
+        "scale": 1
+      }
+    },
+    {
+      "id": "M23_outro_s3",
+      "place": {
+        "region": "rooftops",
+        "anchor": "antenna",
+        "variant": {
+          "time": "night",
+          "weather": "fog"
+        }
+      },
+      "framing": "Wide from behind Haru. He looks back into the fog, where nothing moves, yet.",
+      "duration": 3.5,
+      "exposure": 1.1,
+      "actors": [
+        {
+          "who": "haru",
+          "do": "lookAt",
+          "target": {
+            "anchor": "laundry_roof",
+            "height": 0.2
+          }
+        }
+      ],
+      "camera": {
+        "from": {
+          "at": [
+            19.363,
+            0.45,
+            8.916
+          ],
+          "look": {
+            "at": [
+              20.8,
+              0.08,
+              10.0
+            ]
+          },
+          "fov": 50
+        },
+        "to": {
+          "at": [
+            19.044,
+            0.45,
+            8.675
+          ],
+          "look": {
+            "at": [
+              20.8,
+              0.08,
+              10.0
+            ]
+          },
+          "fov": 49
+        },
+        "ease": "inOut"
+      },
+      "key": {
+        "at": [
+          20.8,
+          0.08,
+          10.0
+        ],
+        "scale": 1
+      }
+    }
+  ]
+}

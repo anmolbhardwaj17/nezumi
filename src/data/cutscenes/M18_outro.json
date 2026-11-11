@@ -1,0 +1,232 @@
+{
+  "id": "M18_outro",
+  "mission": "M18",
+  "note": "P7-189 outro (data only, not wired: P7-180 plays it after the mission's last objective, then fades to results). Reuses existing line ids, no new story. Camera points are computed from the anchors and not yet checked in engine: the sequencer's probe pulls a blocked camera in, and the P7-180 builder should look at each shot. Denki met Haru on the roof walkway's east end (M18_end) and takes the spring, the bead and the coil. Last shot: the thread-line gadget upgraded, rain on the roof.",
+  "region": "shotengai",
+  "variant": {
+    "time": "night",
+    "weather": "heavy_rain"
+  },
+  "letterbox": true,
+  "freeRegions": false,
+  "fadeIn": 0.4,
+  "fadeOut": 0.8,
+  "shots": [
+    {
+      "id": "M18_outro_s1",
+      "place": {
+        "region": "shotengai",
+        "anchor": "roof_end",
+        "variant": {
+          "time": "night",
+          "weather": "heavy_rain"
+        }
+      },
+      "framing": "Low two shot on the walkway. Denki bounces on his toes, hands out for the parts.",
+      "duration": 4,
+      "exposure": 1.1,
+      "actors": [
+        {
+          "who": "haru",
+          "do": "place",
+          "anchor": "roof_end"
+        },
+        {
+          "who": "denki",
+          "do": "place",
+          "at": [
+            36.65,
+            4.9,
+            -2.6
+          ],
+          "yaw": 1.571
+        },
+        {
+          "who": "haru",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              36.925,
+              4.97,
+              -2.6
+            ]
+          }
+        },
+        {
+          "who": "denki",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              37.2,
+              4.97,
+              -2.6
+            ]
+          }
+        }
+      ],
+      "lines": [
+        "M18_220"
+      ],
+      "camera": {
+        "from": {
+          "at": [
+            36.926,
+            5.15,
+            -1.7
+          ],
+          "look": {
+            "at": [
+              36.925,
+              4.98,
+              -2.6
+            ]
+          },
+          "fov": 50
+        },
+        "to": {
+          "at": [
+            36.926,
+            5.15,
+            -1.58
+          ],
+          "look": {
+            "at": [
+              36.925,
+              4.98,
+              -2.6
+            ]
+          },
+          "fov": 49
+        },
+        "ease": "inOut"
+      },
+      "key": {
+        "at": [
+          36.925,
+          4.98,
+          -2.6
+        ],
+        "scale": 1
+      },
+      "rain": 0.6
+    },
+    {
+      "id": "M18_outro_s2",
+      "place": {
+        "region": "shotengai",
+        "anchor": "roof_end",
+        "variant": {
+          "time": "night",
+          "weather": "heavy_rain"
+        }
+      },
+      "framing": "Closer on Denki, then Haru's wry answer.",
+      "duration": 6,
+      "exposure": 1.1,
+      "actors": [],
+      "lines": [
+        "M18_230",
+        "M18_240"
+      ],
+      "camera": {
+        "from": {
+          "at": [
+            36.251,
+            5.1,
+            -1.907
+          ],
+          "look": {
+            "at": [
+              36.65,
+              4.98,
+              -2.6
+            ]
+          },
+          "fov": 50
+        },
+        "to": {
+          "at": [
+            36.191,
+            5.1,
+            -1.803
+          ],
+          "look": {
+            "at": [
+              36.65,
+              4.98,
+              -2.6
+            ]
+          },
+          "fov": 49
+        },
+        "ease": "inOut"
+      },
+      "key": {
+        "at": [
+          36.65,
+          4.98,
+          -2.6
+        ],
+        "scale": 1
+      },
+      "rain": 0.6
+    },
+    {
+      "id": "M18_outro_s3",
+      "place": {
+        "region": "shotengai",
+        "anchor": "roof_end",
+        "variant": {
+          "time": "night",
+          "weather": "heavy_rain"
+        }
+      },
+      "framing": "Wide on the rooftop in the rain, the arcade lights far below. The two of them small against the sky.",
+      "duration": 3.5,
+      "exposure": 1.1,
+      "actors": [],
+      "camera": {
+        "from": {
+          "at": [
+            38.398,
+            5.4,
+            -1.751
+          ],
+          "look": {
+            "at": [
+              36.925,
+              4.98,
+              -2.6
+            ]
+          },
+          "fov": 50
+        },
+        "to": {
+          "at": [
+            38.744,
+            5.4,
+            -1.551
+          ],
+          "look": {
+            "at": [
+              36.925,
+              4.98,
+              -2.6
+            ]
+          },
+          "fov": 49
+        },
+        "ease": "inOut"
+      },
+      "key": {
+        "at": [
+          36.925,
+          4.98,
+          -2.6
+        ],
+        "scale": 1
+      },
+      "rain": 0.6
+    }
+  ]
+}

@@ -1,0 +1,215 @@
+{
+  "id": "M11_outro",
+  "mission": "M11",
+  "note": "P7-189 outro (data only, not wired: P7-180 plays it after the mission's last objective, then fades to results). Reuses existing line ids, no new story. Camera points are computed from the anchors and not yet checked in engine: the sequencer's probe pulls a blocked camera in, and the P7-180 builder should look at each shot. The delivery is done (M11_end). Ginko speaks over the radio only. Last shot: Haru walks out through the back exit.",
+  "region": "pachinko",
+  "variant": {
+    "time": "night",
+    "weather": "clear"
+  },
+  "letterbox": true,
+  "freeRegions": false,
+  "fadeIn": 0.4,
+  "fadeOut": 0.8,
+  "shots": [
+    {
+      "id": "M11_outro_s1",
+      "place": {
+        "region": "pachinko",
+        "anchor": "m11_cam_pass",
+        "variant": {
+          "time": "night",
+          "weather": "clear"
+        }
+      },
+      "framing": "Low behind Haru in the back corridor, machine glow behind. He is still, smelling of machine oil.",
+      "duration": 4,
+      "exposure": 1.1,
+      "actors": [
+        {
+          "who": "haru",
+          "do": "place",
+          "anchor": "m11_cam_pass"
+        },
+        {
+          "who": "haru",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              14.95,
+              0.07,
+              11.0
+            ]
+          }
+        }
+      ],
+      "lines": [
+        "M11_180"
+      ],
+      "camera": {
+        "from": {
+          "at": [
+            15.292,
+            0.25,
+            10.06
+          ],
+          "look": {
+            "at": [
+              14.95,
+              0.08,
+              11.0
+            ]
+          },
+          "fov": 50
+        },
+        "to": {
+          "at": [
+            15.333,
+            0.25,
+            9.948
+          ],
+          "look": {
+            "at": [
+              14.95,
+              0.08,
+              11.0
+            ]
+          },
+          "fov": 49
+        },
+        "ease": "inOut"
+      },
+      "key": {
+        "at": [
+          14.95,
+          0.08,
+          11.0
+        ],
+        "scale": 1
+      }
+    },
+    {
+      "id": "M11_outro_s2",
+      "place": {
+        "region": "pachinko",
+        "anchor": "m11_cam_pass",
+        "variant": {
+          "time": "night",
+          "weather": "clear"
+        }
+      },
+      "framing": "Close on Haru, a wrinkled nose, then a small grin.",
+      "duration": 5,
+      "exposure": 1.1,
+      "actors": [],
+      "lines": [
+        "M11_190",
+        "M11_200"
+      ],
+      "camera": {
+        "from": {
+          "at": [
+            15.4,
+            0.18,
+            11.536
+          ],
+          "look": {
+            "at": [
+              14.95,
+              0.08,
+              11.0
+            ]
+          },
+          "fov": 50
+        },
+        "to": {
+          "at": [
+            15.477,
+            0.18,
+            11.628
+          ],
+          "look": {
+            "at": [
+              14.95,
+              0.08,
+              11.0
+            ]
+          },
+          "fov": 49
+        },
+        "ease": "inOut"
+      },
+      "key": {
+        "at": [
+          14.95,
+          0.08,
+          11.0
+        ],
+        "scale": 1
+      }
+    },
+    {
+      "id": "M11_outro_s3",
+      "place": {
+        "region": "pachinko",
+        "anchor": "m11_cam_pass",
+        "variant": {
+          "time": "night",
+          "weather": "clear"
+        }
+      },
+      "framing": "Wide behind Haru as he walks to the back exit and the cool night beyond it.",
+      "duration": 4,
+      "exposure": 1.1,
+      "actors": [
+        {
+          "who": "haru",
+          "do": "walk",
+          "anchor": "back_exit",
+          "mode": "walk"
+        }
+      ],
+      "camera": {
+        "from": {
+          "at": [
+            14.9,
+            0.3,
+            10.15
+          ],
+          "look": {
+            "at": [
+              14.9,
+              0.1,
+              11.55
+            ]
+          },
+          "fov": 50
+        },
+        "to": {
+          "at": [
+            14.9,
+            0.3,
+            9.75
+          ],
+          "look": {
+            "at": [
+              14.9,
+              0.1,
+              11.55
+            ]
+          },
+          "fov": 49
+        },
+        "ease": "inOut"
+      },
+      "key": {
+        "at": [
+          14.9,
+          0.08,
+          11.55
+        ],
+        "scale": 1
+      }
+    }
+  ]
+}

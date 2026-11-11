@@ -1,0 +1,217 @@
+{
+  "id": "M33_outro",
+  "mission": "M33",
+  "note": "P7-189 outro (data only, not wired: P7-180 plays it after the mission's last objective, then fades to results). Reuses existing line ids, no new story. Camera points are computed from the anchors and not yet checked in engine: the sequencer's probe pulls a blocked camera in, and the P7-180 builder should look at each shot. The ledger is out of the fortress (M33_end). Denki by radio, Ginko by radio. Last shot: Haru looks back at the fortress door.",
+  "region": "storm_drains",
+  "variant": {
+    "time": "night",
+    "weather": "clear"
+  },
+  "letterbox": true,
+  "freeRegions": false,
+  "fadeIn": 0.4,
+  "fadeOut": 0.8,
+  "shots": [
+    {
+      "id": "M33_outro_s1",
+      "place": {
+        "region": "storm_drains",
+        "anchor": "current_channel",
+        "variant": {
+          "time": "night",
+          "weather": "clear"
+        }
+      },
+      "framing": "Close on Haru, soaked, a heavy ledger at his feet.",
+      "duration": 4,
+      "exposure": 1.1,
+      "actors": [
+        {
+          "who": "haru",
+          "do": "place",
+          "anchor": "current_channel"
+        },
+        {
+          "who": "haru",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              0.05,
+              0.21,
+              -14.2
+            ]
+          }
+        }
+      ],
+      "lines": [
+        "M33_220"
+      ],
+      "camera": {
+        "from": {
+          "at": [
+            0.564,
+            0.34,
+            -13.587
+          ],
+          "look": {
+            "at": [
+              0.05,
+              0.22,
+              -14.2
+            ]
+          },
+          "fov": 50
+        },
+        "to": {
+          "at": [
+            0.641,
+            0.34,
+            -13.495
+          ],
+          "look": {
+            "at": [
+              0.05,
+              0.22,
+              -14.2
+            ]
+          },
+          "fov": 49
+        },
+        "ease": "inOut"
+      },
+      "key": {
+        "at": [
+          0.05,
+          0.22,
+          -14.2
+        ],
+        "scale": 1
+      }
+    },
+    {
+      "id": "M33_outro_s2",
+      "place": {
+        "region": "storm_drains",
+        "anchor": "current_channel",
+        "variant": {
+          "time": "night",
+          "weather": "clear"
+        }
+      },
+      "framing": "Low across the channel. A long look at the book.",
+      "duration": 6,
+      "exposure": 1.1,
+      "actors": [],
+      "lines": [
+        "M33_230",
+        "M33_240"
+      ],
+      "camera": {
+        "from": {
+          "at": [
+            0.816,
+            0.39,
+            -14.843
+          ],
+          "look": {
+            "at": [
+              0.05,
+              0.22,
+              -14.2
+            ]
+          },
+          "fov": 50
+        },
+        "to": {
+          "at": [
+            0.908,
+            0.39,
+            -14.92
+          ],
+          "look": {
+            "at": [
+              0.05,
+              0.22,
+              -14.2
+            ]
+          },
+          "fov": 49
+        },
+        "ease": "inOut"
+      },
+      "key": {
+        "at": [
+          0.05,
+          0.22,
+          -14.2
+        ],
+        "scale": 1
+      }
+    },
+    {
+      "id": "M33_outro_s3",
+      "place": {
+        "region": "storm_drains",
+        "anchor": "current_channel",
+        "variant": {
+          "time": "night",
+          "weather": "clear"
+        }
+      },
+      "framing": "Wide from the water side. Haru with the ledger, the fortress door dark behind him.",
+      "duration": 3.5,
+      "exposure": 1.1,
+      "actors": [
+        {
+          "who": "haru",
+          "do": "lookAt",
+          "target": {
+            "anchor": "fort_door",
+            "height": 0.3
+          }
+        }
+      ],
+      "camera": {
+        "from": {
+          "at": [
+            -0.566,
+            0.64,
+            -15.891
+          ],
+          "look": {
+            "at": [
+              0.05,
+              0.22,
+              -14.2
+            ]
+          },
+          "fov": 50
+        },
+        "to": {
+          "at": [
+            -0.702,
+            0.64,
+            -16.267
+          ],
+          "look": {
+            "at": [
+              0.05,
+              0.22,
+              -14.2
+            ]
+          },
+          "fov": 49
+        },
+        "ease": "inOut"
+      },
+      "key": {
+        "at": [
+          0.05,
+          0.22,
+          -14.2
+        ],
+        "scale": 1
+      }
+    }
+  ]
+}

@@ -1,0 +1,253 @@
+{
+  "id": "M04_outro",
+  "mission": "M04",
+  "note": "P7-189 outro (data only, not wired: P7-180 plays it after the mission's last objective, then fades to results). Reuses existing line ids, no new story. Camera points are computed from the anchors and not yet checked in engine: the sequencer's probe pulls a blocked camera in, and the P7-180 builder should look at each shot. Haru's first delivery done. Ginko and Tetsu wait at the ramen noren (M04_end). Last shot: the three of them look out at the wet arcade, the capsule job behind them.",
+  "region": "shotengai",
+  "variant": {
+    "time": "night",
+    "weather": "rain"
+  },
+  "letterbox": true,
+  "freeRegions": false,
+  "fadeIn": 0.4,
+  "fadeOut": 0.8,
+  "shots": [
+    {
+      "id": "M04_outro_s1",
+      "place": {
+        "region": "shotengai",
+        "anchor": "ramen_noren",
+        "variant": {
+          "time": "night",
+          "weather": "rain"
+        }
+      },
+      "framing": "Low from the side at the noren, rain light on the tiles. Ginko and Tetsu in front of Haru.",
+      "duration": 3.5,
+      "exposure": 1.1,
+      "actors": [
+        {
+          "who": "haru",
+          "do": "place",
+          "anchor": "ramen_noren"
+        },
+        {
+          "who": "ginko",
+          "do": "place",
+          "at": [
+            6.25,
+            0.0,
+            -3.12
+          ],
+          "yaw": -2.747
+        },
+        {
+          "who": "tetsu",
+          "do": "place",
+          "at": [
+            5.7,
+            0.0,
+            -2.92
+          ],
+          "yaw": 2.783
+        },
+        {
+          "who": "haru",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              5.983,
+              0.07,
+              -3.253
+            ]
+          }
+        },
+        {
+          "who": "ginko",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              6.0,
+              0.07,
+              -3.72
+            ]
+          }
+        },
+        {
+          "who": "tetsu",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              6.0,
+              0.07,
+              -3.72
+            ]
+          }
+        }
+      ],
+      "lines": [
+        "M04_250"
+      ],
+      "camera": {
+        "from": {
+          "at": [
+            6.98,
+            0.25,
+            -3.34
+          ],
+          "look": {
+            "at": [
+              5.983,
+              0.08,
+              -3.253
+            ]
+          },
+          "fov": 50
+        },
+        "to": {
+          "at": [
+            7.099,
+            0.25,
+            -3.351
+          ],
+          "look": {
+            "at": [
+              5.983,
+              0.08,
+              -3.253
+            ]
+          },
+          "fov": 49
+        },
+        "ease": "inOut"
+      },
+      "key": {
+        "at": [
+          5.983,
+          0.08,
+          -3.253
+        ],
+        "scale": 1
+      },
+      "rain": 0.5
+    },
+    {
+      "id": "M04_outro_s2",
+      "place": {
+        "region": "shotengai",
+        "anchor": "ramen_noren",
+        "variant": {
+          "time": "night",
+          "weather": "rain"
+        }
+      },
+      "framing": "Closer: Tetsu's slow smile, Haru in the corner of the frame.",
+      "duration": 6,
+      "exposure": 1.1,
+      "actors": [],
+      "lines": [
+        "M04_260",
+        "M04_270"
+      ],
+      "camera": {
+        "from": {
+          "at": [
+            6.546,
+            0.22,
+            -2.612
+          ],
+          "look": {
+            "at": [
+              5.7,
+              0.08,
+              -2.92
+            ]
+          },
+          "fov": 50
+        },
+        "to": {
+          "at": [
+            6.658,
+            0.22,
+            -2.571
+          ],
+          "look": {
+            "at": [
+              5.7,
+              0.08,
+              -2.92
+            ]
+          },
+          "fov": 49
+        },
+        "ease": "inOut"
+      },
+      "key": {
+        "at": [
+          5.7,
+          0.08,
+          -2.92
+        ],
+        "scale": 1
+      },
+      "rain": 0.5
+    },
+    {
+      "id": "M04_outro_s3",
+      "place": {
+        "region": "shotengai",
+        "anchor": "ramen_noren",
+        "variant": {
+          "time": "night",
+          "weather": "rain"
+        }
+      },
+      "framing": "Wide from the arcade side. Three rats under the noren, lantern glow, the empty vending row behind them.",
+      "duration": 3.5,
+      "exposure": 1.1,
+      "actors": [],
+      "camera": {
+        "from": {
+          "at": [
+            5.853,
+            0.4,
+            -4.748
+          ],
+          "look": {
+            "at": [
+              5.983,
+              0.08,
+              -3.253
+            ]
+          },
+          "fov": 50
+        },
+        "to": {
+          "at": [
+            5.826,
+            0.4,
+            -5.046
+          ],
+          "look": {
+            "at": [
+              5.983,
+              0.08,
+              -3.253
+            ]
+          },
+          "fov": 49
+        },
+        "ease": "inOut"
+      },
+      "key": {
+        "at": [
+          5.983,
+          0.08,
+          -3.253
+        ],
+        "scale": 1
+      },
+      "rain": 0.5
+    }
+  ]
+}

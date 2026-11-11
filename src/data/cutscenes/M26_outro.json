@@ -1,0 +1,215 @@
+{
+  "id": "M26_outro",
+  "mission": "M26",
+  "note": "P7-189 outro (data only, not wired: P7-180 plays it after the mission's last objective, then fades to results). Reuses existing line ids, no new story. Camera points are computed from the anchors and not yet checked in engine: the sequencer's probe pulls a blocked camera in, and the P7-180 builder should look at each shot. Haru has Mori's notebook page (M26_end), Ginko by radio. Last shot: he drops into the drain channel.",
+  "region": "sento",
+  "variant": {
+    "time": "night",
+    "weather": "clear"
+  },
+  "letterbox": true,
+  "freeRegions": false,
+  "fadeIn": 0.4,
+  "fadeOut": 0.8,
+  "shots": [
+    {
+      "id": "M26_outro_s1",
+      "place": {
+        "region": "sento",
+        "anchor": "b_slide",
+        "variant": {
+          "time": "night",
+          "weather": "clear"
+        }
+      },
+      "framing": "Low on Haru in the steam, the notebook page in his teeth.",
+      "duration": 3.5,
+      "exposure": 1.1,
+      "actors": [
+        {
+          "who": "haru",
+          "do": "place",
+          "anchor": "b_slide"
+        },
+        {
+          "who": "haru",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              9.45,
+              0.07,
+              10.6
+            ]
+          }
+        }
+      ],
+      "lines": [
+        "M26_170"
+      ],
+      "camera": {
+        "from": {
+          "at": [
+            9.851,
+            0.2,
+            9.907
+          ],
+          "look": {
+            "at": [
+              9.45,
+              0.08,
+              10.6
+            ]
+          },
+          "fov": 50
+        },
+        "to": {
+          "at": [
+            9.911,
+            0.2,
+            9.804
+          ],
+          "look": {
+            "at": [
+              9.45,
+              0.08,
+              10.6
+            ]
+          },
+          "fov": 49
+        },
+        "ease": "inOut"
+      },
+      "key": {
+        "at": [
+          9.45,
+          0.08,
+          10.6
+        ],
+        "scale": 1
+      }
+    },
+    {
+      "id": "M26_outro_s2",
+      "place": {
+        "region": "sento",
+        "anchor": "b_slide",
+        "variant": {
+          "time": "night",
+          "weather": "clear"
+        }
+      },
+      "framing": "Closer, steam curling. A grin at the thought of robbing the police.",
+      "duration": 6,
+      "exposure": 1.1,
+      "actors": [],
+      "lines": [
+        "M26_180",
+        "M26_190"
+      ],
+      "camera": {
+        "from": {
+          "at": [
+            8.872,
+            0.22,
+            9.91
+          ],
+          "look": {
+            "at": [
+              9.45,
+              0.08,
+              10.6
+            ]
+          },
+          "fov": 50
+        },
+        "to": {
+          "at": [
+            8.795,
+            0.22,
+            9.818
+          ],
+          "look": {
+            "at": [
+              9.45,
+              0.08,
+              10.6
+            ]
+          },
+          "fov": 49
+        },
+        "ease": "inOut"
+      },
+      "key": {
+        "at": [
+          9.45,
+          0.08,
+          10.6
+        ],
+        "scale": 1
+      }
+    },
+    {
+      "id": "M26_outro_s3",
+      "place": {
+        "region": "sento",
+        "anchor": "b_slide",
+        "variant": {
+          "time": "night",
+          "weather": "clear"
+        }
+      },
+      "framing": "Wide on the drain channel's mouth. Haru slips in and the steam closes behind him.",
+      "duration": 3.5,
+      "exposure": 1.1,
+      "actors": [
+        {
+          "who": "haru",
+          "do": "walk",
+          "anchor": "drain_channel",
+          "mode": "walk"
+        }
+      ],
+      "camera": {
+        "from": {
+          "at": [
+            12.336,
+            -0.7,
+            12.009
+          ],
+          "look": {
+            "at": [
+              12.85,
+              -1.0,
+              10.6
+            ]
+          },
+          "fov": 50
+        },
+        "to": {
+          "at": [
+            12.233,
+            -0.7,
+            12.291
+          ],
+          "look": {
+            "at": [
+              12.85,
+              -1.0,
+              10.6
+            ]
+          },
+          "fov": 49
+        },
+        "ease": "inOut"
+      },
+      "key": {
+        "at": [
+          12.85,
+          -1.02,
+          10.6
+        ],
+        "scale": 1
+      }
+    }
+  ]
+}

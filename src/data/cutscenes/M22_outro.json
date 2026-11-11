@@ -1,0 +1,230 @@
+{
+  "id": "M22_outro",
+  "mission": "M22",
+  "note": "P7-189 outro (data only, not wired: P7-180 plays it after the mission's last objective, then fades to results). Reuses existing line ids, no new story. Camera points are computed from the anchors and not yet checked in engine: the sequencer's probe pulls a blocked camera in, and the P7-180 builder should look at each shot. Karasu at her nest pays half the pay in bonito flakes and warns him about the shrine (lines M22_224, M22_230, M22_250). Karasu is not a cutscene rat: the stage row means the M22 script keeps her at her nest while this plays (the M44 grunt pattern). Last shot: Haru looks across the roofs toward the shrine.",
+  "region": "rooftops",
+  "variant": {
+    "time": "day",
+    "weather": "clear"
+  },
+  "letterbox": true,
+  "freeRegions": false,
+  "fadeIn": 0.4,
+  "fadeOut": 0.8,
+  "shots": [
+    {
+      "id": "M22_outro_s1",
+      "place": {
+        "region": "rooftops",
+        "anchor": "cable_bridge",
+        "variant": {
+          "time": "day",
+          "weather": "clear"
+        }
+      },
+      "framing": "From the cable bridge toward the nest. Karasu among her shiny things. Haru has the bonito flakes.",
+      "duration": 3,
+      "exposure": 1.1,
+      "actors": [
+        {
+          "who": "haru",
+          "do": "place",
+          "anchor": "cable_bridge"
+        },
+        {
+          "who": "haru",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              14.25,
+              0.98,
+              10.75
+            ]
+          }
+        },
+        {
+          "who": "karasu",
+          "do": "stage",
+          "stage": {}
+        },
+        {
+          "who": "haru",
+          "do": "lookAt",
+          "target": {
+            "anchor": "karasu_nest",
+            "height": 0.2
+          }
+        }
+      ],
+      "lines": [
+        "M22_224"
+      ],
+      "camera": {
+        "from": {
+          "at": [
+            14.851,
+            1.2,
+            9.711
+          ],
+          "look": {
+            "at": [
+              14.25,
+              0.98,
+              10.75
+            ]
+          },
+          "fov": 50
+        },
+        "to": {
+          "at": [
+            14.911,
+            1.2,
+            9.607
+          ],
+          "look": {
+            "at": [
+              14.25,
+              0.98,
+              10.75
+            ]
+          },
+          "fov": 49
+        },
+        "ease": "inOut"
+      },
+      "key": {
+        "at": [
+          14.25,
+          0.98,
+          10.75
+        ],
+        "scale": 1
+      }
+    },
+    {
+      "id": "M22_outro_s2",
+      "place": {
+        "region": "rooftops",
+        "anchor": "cable_bridge",
+        "variant": {
+          "time": "day",
+          "weather": "clear"
+        }
+      },
+      "framing": "Closer on the nest. Karasu leans in, voice low.",
+      "duration": 7,
+      "exposure": 1.1,
+      "actors": [],
+      "lines": [
+        "M22_230",
+        "M22_250"
+      ],
+      "camera": {
+        "from": {
+          "at": [
+            14.06,
+            1.2,
+            9.667
+          ],
+          "look": {
+            "at": [
+              14.25,
+              1.1,
+              10.75
+            ]
+          },
+          "fov": 50
+        },
+        "to": {
+          "at": [
+            14.039,
+            1.2,
+            9.548
+          ],
+          "look": {
+            "at": [
+              14.25,
+              1.1,
+              10.75
+            ]
+          },
+          "fov": 49
+        },
+        "ease": "inOut"
+      },
+      "key": {
+        "at": [
+          14.25,
+          0.98,
+          10.75
+        ],
+        "scale": 1
+      }
+    },
+    {
+      "id": "M22_outro_s3",
+      "place": {
+        "region": "rooftops",
+        "anchor": "cable_bridge",
+        "variant": {
+          "time": "day",
+          "weather": "clear"
+        }
+      },
+      "framing": "Wide over the roofs in daylight, Haru small on the bridge, the shrine's direction ahead.",
+      "duration": 3,
+      "exposure": 1.1,
+      "actors": [
+        {
+          "who": "haru",
+          "do": "lookAt",
+          "target": {
+            "anchor": "antenna",
+            "height": 0.3
+          }
+        }
+      ],
+      "camera": {
+        "from": {
+          "at": [
+            13.508,
+            1.5,
+            10.614
+          ],
+          "look": {
+            "at": [
+              15.2,
+              0.98,
+              10.0
+            ]
+          },
+          "fov": 50
+        },
+        "to": {
+          "at": [
+            13.132,
+            1.5,
+            10.751
+          ],
+          "look": {
+            "at": [
+              15.2,
+              0.98,
+              10.0
+            ]
+          },
+          "fov": 49
+        },
+        "ease": "inOut"
+      },
+      "key": {
+        "at": [
+          15.2,
+          0.98,
+          10.0
+        ],
+        "scale": 1
+      }
+    }
+  ]
+}

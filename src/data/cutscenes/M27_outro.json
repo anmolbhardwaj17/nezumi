@@ -1,0 +1,239 @@
+{
+  "id": "M27_outro",
+  "mission": "M27",
+  "note": "P7-189 outro (data only, not wired: P7-180 plays it after the mission's last objective, then fades to results). Reuses existing line ids, no new story. Camera points are computed from the anchors and not yet checked in engine: the sequencer's probe pulls a blocked camera in, and the P7-180 builder should look at each shot. Denki at the vent after the firecracker gift (M27_vent, M27_end): he has just said he is Haru's only mouse. Ginko's call is the radio. Last shot: Mori's lit window across the roofs, where Shiro lives.",
+  "region": "rooftops",
+  "variant": {
+    "time": "dusk",
+    "weather": "clear"
+  },
+  "letterbox": true,
+  "freeRegions": false,
+  "fadeIn": 0.4,
+  "fadeOut": 0.8,
+  "shots": [
+    {
+      "id": "M27_outro_s1",
+      "place": {
+        "region": "rooftops",
+        "anchor": "m27_vent",
+        "variant": {
+          "time": "dusk",
+          "weather": "clear"
+        }
+      },
+      "framing": "Low two shot at the vent in dusk light. Denki grinning, Haru fond.",
+      "duration": 5,
+      "exposure": 1.1,
+      "actors": [
+        {
+          "who": "haru",
+          "do": "place",
+          "anchor": "m27_vent"
+        },
+        {
+          "who": "denki",
+          "do": "place",
+          "at": [
+            36.65,
+            0.0,
+            12.65
+          ],
+          "yaw": -2.678
+        },
+        {
+          "who": "haru",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              36.525,
+              0.07,
+              12.4
+            ]
+          }
+        },
+        {
+          "who": "denki",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              36.4,
+              0.07,
+              12.15
+            ]
+          }
+        }
+      ],
+      "lines": [
+        "M27_226",
+        "M27_228"
+      ],
+      "camera": {
+        "from": {
+          "at": [
+            37.422,
+            0.2,
+            12.322
+          ],
+          "look": {
+            "at": [
+              36.525,
+              0.08,
+              12.4
+            ]
+          },
+          "fov": 50
+        },
+        "to": {
+          "at": [
+            37.541,
+            0.2,
+            12.311
+          ],
+          "look": {
+            "at": [
+              36.525,
+              0.08,
+              12.4
+            ]
+          },
+          "fov": 49
+        },
+        "ease": "inOut"
+      },
+      "key": {
+        "at": [
+          36.525,
+          0.08,
+          12.4
+        ],
+        "scale": 1
+      }
+    },
+    {
+      "id": "M27_outro_s2",
+      "place": {
+        "region": "rooftops",
+        "anchor": "m27_vent",
+        "variant": {
+          "time": "dusk",
+          "weather": "clear"
+        }
+      },
+      "framing": "Close on Haru, serious now, looking at the window.",
+      "duration": 6,
+      "exposure": 1.1,
+      "actors": [
+        {
+          "who": "haru",
+          "do": "lookAt",
+          "target": {
+            "anchor": "mori_window",
+            "height": 0.15
+          }
+        }
+      ],
+      "lines": [
+        "M27_229",
+        "M27_230"
+      ],
+      "camera": {
+        "from": {
+          "at": [
+            37.006,
+            0.18,
+            12.5
+          ],
+          "look": {
+            "at": [
+              36.4,
+              0.08,
+              12.15
+            ]
+          },
+          "fov": 50
+        },
+        "to": {
+          "at": [
+            37.11,
+            0.18,
+            12.56
+          ],
+          "look": {
+            "at": [
+              36.4,
+              0.08,
+              12.15
+            ]
+          },
+          "fov": 49
+        },
+        "ease": "inOut"
+      },
+      "key": {
+        "at": [
+          36.4,
+          0.08,
+          12.15
+        ],
+        "scale": 1
+      }
+    },
+    {
+      "id": "M27_outro_s3",
+      "place": {
+        "region": "rooftops",
+        "anchor": "m27_vent",
+        "variant": {
+          "time": "dusk",
+          "weather": "clear"
+        }
+      },
+      "framing": "Wide toward Mori's window, warm light in the dusk, the cat's shape on the sill. Haru small in the foreground.",
+      "duration": 3.5,
+      "exposure": 1.1,
+      "actors": [],
+      "camera": {
+        "from": {
+          "at": [
+            37.22,
+            1.62,
+            11.461
+          ],
+          "look": {
+            "at": [
+              38.12,
+              1.32,
+              13.02
+            ]
+          },
+          "fov": 50
+        },
+        "to": {
+          "at": [
+            37.02,
+            1.62,
+            11.115
+          ],
+          "look": {
+            "at": [
+              38.12,
+              1.32,
+              13.02
+            ]
+          },
+          "fov": 49
+        },
+        "ease": "inOut"
+      },
+      "key": {
+        "at": [
+          38.12,
+          1.2,
+          13.02
+        ],
+        "scale": 1
+      }
+    }
+  ]
+}
