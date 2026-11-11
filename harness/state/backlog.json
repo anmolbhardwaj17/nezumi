@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-11T00:45:57.065Z",
+  "updated": "2026-11-11T01:38:27.424Z",
   "phases": [
     {
       "id": "P0",
@@ -18804,7 +18804,7 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "Anmol got stuck hanging on the roof hook not knowing what next. The game never says that a part is taken by swinging close to it (PART_REACH 0.35 m, automatic), which way to swing, or to press jump to let go back onto the walkway. Say all three, and name where each part is (coil x 28, spring x 32, LED x 36).",
@@ -18812,7 +18812,10 @@
       ],
       "created": "2026-11-10T06:07:03.874Z",
       "order": 10,
-      "started": "2026-11-11T00:45:57.065Z"
+      "started": "2026-11-11T00:45:57.065Z",
+      "done": "2026-11-11T01:38:27.365Z",
+      "summary": "M18 roof guide: step hints follow the solution route (wait under vent, go when worker looks up, face part, G at Hook prompt, swing close to take, Space to let go), halo on hook, one-time G teach at first Hook prompt, ON THE LINE control strip with real keys on any cord/hook/zip. Verifier PASS: shots read, M18 OK, m18_hook_guide OK, quick OK, tests 5234 pass.",
+      "commit": "b5b80712"
     },
     {
       "id": "P7-173",
@@ -19773,6 +19776,21 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-10T21:27:01.166Z"
+    },
+    {
+      "id": "P7-203",
+      "phase": "P7",
+      "title": "Polish: hook guide framing and HUD font",
+      "desc": "From P7-172 verifier: LED hook aim shot frames the wall (no hook or G HOOK prompt in view); hook halo hard to see at some angles; HUD font makes 'Wait'/'Hide' read like 'Walt'/'Hlde'. Builder follow-ups: camera pitch floor -0.05 hides hooks overhead (consider tilt up when a hook is aimed); roof hooks have no land set so the Let go cue pill does not show; Anmol asked for stick steering of the swing plane (swing physics change).",
+      "accept": [],
+      "deps": [],
+      "agent": "builder",
+      "priority": 4,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-11T01:38:27.424Z"
     }
   ]
 }
