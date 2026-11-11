@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-11T13:14:28.110Z",
+  "updated": "2026-11-11T15:19:55.270Z",
   "phases": [
     {
       "id": "P0",
@@ -18939,7 +18939,7 @@
       "agent": "builder",
       "priority": 2,
       "kind": "mentor",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "Planner P7: P7-188 registers the art requests first; use placeholders, never wait for files. One verifier run can cover P7-177 and P7-178 (both M22).",
@@ -18947,7 +18947,10 @@
       ],
       "created": "2026-11-10T06:28:50.460Z",
       "order": 70,
-      "started": "2026-11-11T11:57:46.960Z"
+      "started": "2026-11-11T11:57:46.960Z",
+      "done": "2026-11-11T15:19:55.149Z",
+      "summary": "Rooftops: neighbour blocks get dressed facades (tiled and painted walls, frames, AC units, pipes, stains, balconies), neighbour roofs with tanks, antennas, garden and drying rack; roof A dressing (tar patches, drains, joints, scuppers, moss, pavers, pots); lighter day palette; rebaked day, dusk, night. Verifier PASS: before/after sheets read, M22/M30/M50 OK, lightcheck 0 problems, 196 calls, 299k tris, 248.1/256 MB textures; builder bakecheck medium 0.081 / high 0.099 ms (verifier rerun noisy under load).",
+      "commit": "553fcf2f"
     },
     {
       "id": "P7-178",
@@ -18964,14 +18967,17 @@
       "agent": "builder",
       "priority": 2,
       "kind": "mentor",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "CAMERA TASK (planner P7): acceptance covers every actor, the whole duration and moving actors; builder flakecheck per CLAUDE.md camera rule (low usage mode: 3 runs only if a scenario fails)."
       ],
       "created": "2026-11-10T06:28:50.515Z",
       "order": 80,
-      "started": "2026-11-11T13:14:28.107Z"
+      "started": "2026-11-11T13:14:28.107Z",
+      "done": "2026-11-11T15:19:55.209Z",
+      "summary": "M22 taught first dive (camera looks up at the circling crow, one hint line with the real dodge key {dodge}=X, Cover tags once), one crow eye at a time and kept clear of the objective marker, step text, hint and tip agree, difficulty same. Verifier PASS: teach and dive shots read, m22_crow_teach and m22_crow_hit OK, M22 OK, quick fresh OK, camera_walls, camera_tight and move_seq_camera_follow OK.",
+      "commit": "553fcf2f"
     },
     {
       "id": "P6-080",
@@ -19862,6 +19868,21 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-11T11:57:36.042Z"
+    },
+    {
+      "id": "P7-207",
+      "phase": "P7",
+      "title": "Polish: M22 rooftops and crow dive close-ups",
+      "desc": "From P7-177/178 verifier: hint wraps as '...press [X] Just before it lands' (capital J after the key cap); teach_look camera half on the left pole and wall; during the shadow, drop the teal ring so the stack is lighter; long neighbour facades show a repeating window pattern (after_day_roof_c); rerun bakecheck --region rooftops on an idle machine; Ginko dialogue and hint box show together at the M22 start. Builder: dive shadow faint on roof A's speckled tar before the aim locks; a dodge with no stick at ladder_top rolls into the ladder gap; the swoop is in frame only at the end (consider a flatter dive or a swoop camera); recheck facade tints when B35 art lands.",
+      "accept": [],
+      "deps": [],
+      "agent": "builder",
+      "priority": 4,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-11T15:19:55.269Z"
     }
   ]
 }
