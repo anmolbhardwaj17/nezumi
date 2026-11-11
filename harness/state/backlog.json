@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-11T15:20:05.304Z",
+  "updated": "2026-11-11T16:41:08.239Z",
   "phases": [
     {
       "id": "P0",
@@ -19046,7 +19046,8 @@
       "attempts": 0,
       "notes": [
         "CAMERA TASK (planner P7): acceptance covers every actor, the whole duration and moving actors; builder flakecheck per CLAUDE.md camera rule (low usage mode: 3 runs only if a scenario fails).",
-        "Planner P7: P7-189 (content-writer) writes the outro scripts, P7-190 stages Chapters 1 and 2. This task stages Chapters 3 to 5 and delivers the full 30-mission list."
+        "Planner P7: P7-189 (content-writer) writes the outro scripts, P7-190 stages Chapters 1 and 2. This task stages Chapters 3 to 5 and delivers the full 30-mission list.",
+        "P7-189 outros: M02 and M22 are at 20.0 s from estimated line lengths, real voice may push them over. Karasu is staged in M22_outro via a stage row; keep her at the nest. Camera points come from anchors and were never seen in engine; look at every shot."
       ],
       "created": "2026-11-10T07:46:38.769Z",
       "order": 110
@@ -19373,12 +19374,15 @@
       "agent": "content-writer",
       "priority": 2,
       "kind": "content",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-10T20:46:17.901Z",
       "order": 90,
-      "started": "2026-11-11T15:20:05.303Z"
+      "started": "2026-11-11T15:20:05.303Z",
+      "done": "2026-11-11T16:41:08.181Z",
+      "summary": "15 outro cutscenes (src/data/cutscenes/Mxx_outro.json, 3 shots, 16 to 20 s) for the core missions without one; 15 others already had cutscenes. Existing line ids only, final line kept; 0 new voice lines. Self-check: all parse, 0 em dashes, typecheck, outro guard test, npm test 5267, quick OK. Camera framing not yet seen in engine (P7-180).",
+      "commit": "eb7a973e"
     },
     {
       "id": "P7-190",
