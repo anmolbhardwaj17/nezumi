@@ -145,6 +145,8 @@ export interface PlayerSnapshot {
   ratState: RatState;
   /** Verb state machine mode. */
   mode: PlayerMode;
+  /** P7-174: the Thread-Line has a hook or zip line in reach (the Hook / Zip line prompt could show) or its line is in flight. */
+  threadReach: boolean;
   /** 0 to 1 (more with a dish buff). */
   stamina: number;
   /** P2-017: the bar's size (1, or more with a dish buff). */
@@ -5354,6 +5356,7 @@ export class PlayerSystem {
       grounded: this.controller.grounded || this.mode === 'balance' || this.mode === 'slide',
       ratState: this.animator.state,
       mode: this.mode,
+      threadReach: this.threadAim !== null || this.threadFire !== null,
       stamina: this.stamina.value,
       staminaMax: STAMINA.max * this.tuning.staminaMaxMul,
       exhausted: this.stamina.exhausted || !canSprint(this.stamina),

@@ -165,6 +165,8 @@ export interface HudPlayer {
   hold?: { id: string; k: number } | null;
   /** P7-172: the verb mode (`PlayerMode`): on a swing cord, a hook or a zip line the line strip shows its controls. */
   mode?: string;
+  /** P7-174: the Thread-Line has a hook or zip line in reach (the Hook prompt could show) or its line is in flight. */
+  threadReach?: boolean;
 }
 
 /** An objective shown without a mission (debug `ui('demoObjective')`, and review shots in regions that have no mission yet). */
@@ -374,6 +376,8 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
   // P3-017: the gadget in Haru's slot (owned and equipped): its icon, its name and the button that uses it.
   const gadgetChip = el('div', 'hud-gadget');
   let gadgetKey = '';
+  let threadUntil = 0;
+  const THREAD_CARD_HOLD_MS = 500;
   // P3-016: the group escort's pup counter: the pup icon (the word Pups until the art exists), then with you, waiting and
   // lost, each a number and a word (never colour alone), and how many are in a nest while any are. Up while a group escort exists.
   const pupIcon = src.imageUrl('icon_pup');
@@ -957,7 +961,13 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     }
     // P5-067: the slot's gadget from the player (a mission's lent shield or Thread-Line), the save's only with no player.
     const live = src.gadget?.();
-    const gadget = src.loadoutLocked?.() ? null : live !== undefined ? live : equippedGadget(src.save.get().gadgets);
+    const slot = src.loadoutLocked?.() ? null : live !== undefined ? live : equippedGadget(src.save.get().gadgets);
+    // P7-174 (Anmol 2026-11-10): the Thread-Line's card shows only where it can be used: a hook or zip line in reach (the
+    // Hook prompt), its line in flight, the rat on a line, or a tail hold's window. A short wall hold keeps it from flickering at the range edge.
+    const onLine = p?.mode === 'swing' || p?.mode === 'zip';
+    const nowMs = performance.now();
+    if (p?.threadReach || onLine || src.tailHold?.()) threadUntil = nowMs + THREAD_CARD_HOLD_MS;
+    const gadget = slot === 'thread_line' && nowMs > threadUntil ? null : slot;
     const gk = gadget ? `${gadget}:${glyphs.promptKey}` : '';
     if (gk !== gadgetKey) {
       gadgetKey = gk;

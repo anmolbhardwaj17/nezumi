@@ -65,6 +65,10 @@ try {
   note(`aim: hint ${JSON.stringify(h.hint)} focus ${player().focus} prompt ${JSON.stringify(h.prompt)} marker ${JSON.stringify(summary.marker)}`);
   if (!/^Face the spring’s box/.test(h.hint ?? '')) return fail(`no aim hint at the spot: ${JSON.stringify(h.hint)}`, summary);
   if (player().focus !== `hook:${HOOK}`) return fail(`no Hook prompt in range (focus ${player().focus})`, summary);
+  // P7-174: with the Hook prompt up the Thread-Line card (G) shows; far from every hook it goes.
+  summary.chipNear = hud().gadgetChip ?? null;
+  note(`chip near the hook: ${JSON.stringify(summary.chipNear)}`);
+  if (summary.chipNear?.id !== 'thread_line' || summary.chipNear.glyph !== 'G') return fail(`no Thread-Line card with G at the Hook prompt: ${JSON.stringify(summary.chipNear)}`, summary);
   await window.__shot('m18_guide_hook');
 
   // The gadget at the hook: on the line, the strip and the swing hint.
@@ -81,6 +85,8 @@ try {
     await S.frames(1);
   }
   D.input('move', [0, 0]);
+  summary.chipOnLine = hud().gadgetChip ?? null;
+  if (summary.chipOnLine?.id !== 'thread_line') return fail(`the Thread-Line card is gone on the line: ${JSON.stringify(summary.chipOnLine)}`, summary);
   const l = hud();
   summary.lineHint = l.hint;
   summary.strip = l.line;
@@ -102,6 +108,16 @@ try {
   await S.waitSim(0.3);
   summary.stripAfter = hud().line ?? null;
   if (summary.stripAfter && summary.stripAfter.mode === 'swing' && player().mode !== 'swing') return fail('the line strip stayed after letting go', summary);
+  // P7-174: back on the throw spot but facing away from the hooks the Thread-Line card is gone (a 0.5 s wall hold, then it leaves).
+  D.region('cameraPlace', { feet: SPOT, yaw: Math.PI, pitch: -0.05 });
+  await S.waitSim(1.0);
+  summary.focusFar = player().focus;
+  try {
+    await until('the Thread-Line card gone with no hook in reach', () => !hud().gadgetChip, 4);
+  } catch (e) {
+    return fail(`the Thread-Line card stays with no hook in reach: ${JSON.stringify(hud().gadgetChip)} (focus ${player().focus})`, summary);
+  }
+  await window.__shot('m18_guide_far');
   return { ok: true, log, summary };
 } catch (e) {
   return fail(String(e?.message ?? e), summary);

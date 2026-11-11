@@ -2429,3 +2429,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-11 07:08 [P7-171] start (attempt 1): Skip a section after 3 failed tries at the same checkpoint
 - 2026-11-11 09:07 [P7-171] done: Skip this part: offered on the retry card after 3 fails in a row at one checkpoint (setting Gameplay > Offer skip after 3 tries, default on). Skip goes to the next checkpoint (last part skips to the end, story kept), results show Skipped N parts, grade capped at B, optional locked. Verifier PASS: M02, M20 chase, M49 boss scenarios, setting off and streak<3 no offer, 720p/1080p card shots read, quick OK, tests 5242, M02/M20 replays OK.
 - 2026-11-11 09:07 [P7-204] added: Polish: skip offer follow-ups
+- 2026-11-11 09:07 [P7-174] start (attempt 1): Gadget card: show the Thread-Line only where it can be used

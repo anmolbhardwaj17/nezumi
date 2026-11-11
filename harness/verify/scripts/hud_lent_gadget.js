@@ -37,8 +37,8 @@ try {
   const after = { loadout: D.region('playerLoadout'), ...chipNow() };
   note(`after: ${JSON.stringify(after)}`);
   if (after.loadout.gadget !== 'thread_line') return fail(`the slot did not go back to the save's Thread-Line: ${after.loadout.gadget}`);
-  if (!after.chip || after.chip.id !== 'thread_line' || !/Thread-Line/.test(after.text || '') || after.els !== 1) return fail(`the chip did not go back to the Thread-Line: ${JSON.stringify(after)}`);
-  if (after.chip.glyph !== 'G') return fail(`the Thread-Line chip shows ${after.chip.glyph}, not the gadget key G`);
+  // P7-174: combat_lab has no hook or zip line: the Thread-Line card stays off (the slot still holds it).
+  if (after.chip || after.els !== 0) return fail(`the Thread-Line card shows with no hook in reach: ${JSON.stringify(after)}`);
   await S.frames(3);
   await window.__shot('hud_lent_gadget_after');
   return { ok: true, log, summary: { lent: { loadout: lo, chip: c }, after } };
