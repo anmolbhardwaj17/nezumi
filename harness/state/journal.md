@@ -2440,3 +2440,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-11 17:27 [P7-176] done: Inari shrine dressed: cedar forest and sky-line ring, side shrines with red-bib kitsune, sacred cedars with roots, gate shimenawa with shide, veranda candles, incense, offering stand, temizuya, lit side lanterns with warm pools, moss, leaves, fireflies, fences. 14 solid colliders off all routes and cut from cat nav. Verifier PASS: before/after sheets read, M23 OK 0 detections, lightcheck 0 warn, bake medium 0.114 ms / high 0.149 ms (cap 0.2), 131 draw calls, 520k tris, quick fresh OK.
 - 2026-11-11 17:27 [P7-206] added: Polish: shrine close-ups
 - 2026-11-11 17:27 [P7-177] start (attempt 1): Rooftops by day: real roofs and buildings instead of grey boxes
+- 2026-11-11 18:44 [P7-178] start (attempt 1): M22 crows: make the dive attacks easy to understand and the screen cleaner

@@ -44,6 +44,8 @@ export interface CrowInfo {
   mode: CrowMode | 'perch';
   t: number;
   lockT: number;
+  /** P7-178: the lock time this lock needs (s): `CROW.lock`, longer on a taught dive. */
+  lockNeed: number;
   lockFill: number;
   cooldown: number;
   pos: Vec3Tuple;
@@ -238,8 +240,9 @@ export class Crow {
         opacity: S.startOpacity + (S.endOpacity - S.startOpacity) * u,
         soft: 0.75 - 0.6 * u,
         yaw,
-        // A faint ring from the start of the dive; dark once the spot is fixed (the hit circle).
-        ring: b.aimFixed ? 0.35 + 0.65 * smooth((u - (1 - CROW.dive.aimFix / CROW.dive.time)) / 0.12) : 0.35 * smooth(u / 0.3),
+        // A ring from the start of the dive; dark once the spot is fixed (the hit circle). P7-178: stronger before the aim (0.35
+        // was lost on the dark tar of roof A by the opening's stain).
+        ring: b.aimFixed ? 0.6 + 0.4 * smooth((u - (1 - CROW.dive.aimFix / CROW.dive.time)) / 0.12) : 0.6 * smooth(u / 0.2),
       });
       return;
     }
@@ -290,6 +293,7 @@ export class Crow {
       mode: b ? b.mode : 'perch',
       t: r3(b ? b.t : (i?.t ?? 0)),
       lockT: r3(b?.lockT ?? 0),
+      lockNeed: r3(b?.lockNeed ?? CROW.lock),
       lockFill: r3(b?.lockFill ?? 0),
       cooldown: r3(b?.cooldown ?? 0),
       pos: v3(p),
@@ -331,6 +335,23 @@ export class Crow {
     this.model.dispose();
     this.shadow?.dispose();
   }
+}
+
+type CrowEye = { id: string; state: string; meter: number; pos: Vec3Tuple; kind: 'crow' };
+
+/** P7-178: the one crow eye the HUD shows (a dive, then the fuller lock, then the nearer crow), or none. */
+export function pickCrowEye(eyes: readonly CrowEye[], rat: Vec3Tuple | null): CrowEye[] {
+  let best: CrowEye | null = null;
+  let bestKey = -Infinity;
+  for (const e of eyes) {
+    const d = rat ? Math.hypot(e.pos[0] - rat[0], e.pos[2] - rat[2]) : 0;
+    const key = (e.state === 'alert' ? 10 : 0) + e.meter * 2 - d * 0.01;
+    if (key > bestKey) {
+      bestKey = key;
+      best = e;
+    }
+  }
+  return best ? [best] : [];
 }
 
 export class CrowSystem {
@@ -461,13 +482,27 @@ export class CrowSystem {
     return this.get(id)?.stage(o, this.env) ?? false;
   }
 
+  /**
+   * The HUD's crow eye: one for every crow over the roofs (P7-178, Anmol 2026-11-10: two crows' eyes side by side read as
+   * clutter). The most urgent crow shows: a dive before a lock, then the fuller lock, then the nearer one. The shadow on the
+   * roof is the dive's own warning.
+   */
   eyes(): Array<{ id: string; state: string; meter: number; pos: Vec3Tuple; kind: 'crow' }> {
-    const out: Array<{ id: string; state: string; meter: number; pos: Vec3Tuple; kind: 'crow' }> = [];
-    for (const c of this.list.values()) {
-      const e = c.eye();
-      if (e) out.push(e);
-    }
-    return out;
+    return pickCrowEye([...this.list.values()].map((c) => c.eye()).filter((e): e is CrowEye => e !== null), this.env.rat()?.pos ?? null);
+  }
+
+  /**
+   * P7-178: a taught dive (M22's first): crow `id`, locking on the rat now, holds its lock `hold` s longer (the camera shows it
+   * overhead and the line goes up before it dives), and every other flying crow drops its lock and waits `calm` s, so the
+   * lesson has one crow and one shadow. False when `id` is not locking or another crow is diving now.
+   */
+  teach(id: string, hold: number, calm: number): boolean {
+    const c = this.list.get(id);
+    if (!c?.brain || c.brain.mode !== 'lock') return false;
+    for (const o of this.list.values()) if (o !== c && o.brain?.mode === 'dive') return false;
+    c.brain.lockExtra = Math.max(0, hold);
+    for (const o of this.list.values()) if (o !== c && o.brain) o.brain.calm(calm);
+    return true;
   }
 
   info(id?: string): CrowInfo[] {

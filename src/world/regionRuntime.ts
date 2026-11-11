@@ -300,6 +300,13 @@ const CREATURE_HEAR = 3;
 /** P2-025: the night exposure boost the vision cones were tuned in (the ramen kitchen's). */
 const CONE_TUNED_BOOST = 0.7;
 
+/**
+ * P7-178: the taught crow dive's look up follows the crow into the first `diveU` of its dive (the stoop starts on screen),
+ * then lets go quickly (`outTau`, s) so the view is back on the rat and the shadow well before the aim is fixed. At most
+ * `max` s in all.
+ */
+const TEACH_CAM = { diveU: 0.2, outTau: 0.1, max: 5 } as const;
+
 export class RegionRuntime {
   readonly manager: RegionManager;
   private lastVariant: RegionVariant | null = null;
@@ -372,6 +379,11 @@ export class RegionRuntime {
    * m/s: the kick's own 0.4 m over 0.2 s).
    */
   private crowKnock: { dir: [number, number]; left: number; rate?: number } | null = null;
+  /**
+   * P7-178: a taught crow dive's look up (`crowTeach`): the follow camera turns to the crow overhead for `look` s of sim (a
+   * cutscene shot's aim, the camera stays behind the rat), then lets go (the rig eases back). Null when none runs.
+   */
+  private crowTeachCam: { id: string; t: number; weight: number } | null = null;
   /** P4-013: the region's pedestrians (`actors/crowd`), or null without a physics world. */
   private crowd: CrowdSystem | null = null;
   /** P4-013: the tail meter of the man Haru tails; it outlives a region change while he is handed over to the next one. */
@@ -1854,6 +1866,7 @@ export class RegionRuntime {
       this.throws?.step(dt);
       // P4-006: the crows read where the rat is now; a strike goes through the damage API, then its knockback runs.
       this.crows?.step(dt);
+      this.stepCrowTeachCam(dt);
       // P4-013: pedestrians walk their lanes (a kick goes through the knock below); the tail meter reads where both are now.
       this.crowd?.step(dt);
       // P6-023: the debris reads where the rat is now; a hit goes through the damage API and the knock below.
@@ -2180,6 +2193,43 @@ export class RegionRuntime {
       this.game.bus.emit('sfx:play', { id: 'sfx_capsule_drop', pos: at, gain: 0.8 });
     }
     if (!r.knockout) this.crowKnock = { dir: [dir[0], dir[1]], left: CROW.hit.knock };
+  }
+
+  /**
+   * P7-178: a taught crow dive (M22's first, `MissionScriptHost.crowTeach`): crow `id`, locking on the rat now, holds its lock
+   * `hold` s longer, every other crow waits `calm` s, and the camera looks up at it (`weight` of the way). False
+   * when it cannot (no such crow locking, another crow diving).
+   */
+  crowTeach(o: { id: string; hold: number; calm: number; weight?: number }): boolean {
+    if (!this.crows?.teach(o.id, o.hold, o.calm)) return false;
+    this.crowTeachCam = { id: o.id, t: 0, weight: Math.min(1, Math.max(0, o.weight ?? 0.8)) };
+    return true;
+  }
+
+  /**
+   * P7-178: the taught dive's look up, one fixed step: the view aims at the crow while it locks (the held lock the line is read
+   * in) and into the start of its stoop (`TEACH_CAM.diveU`), then lets go (the rig eases back to the rat and the shadow). Over
+   * early on a lost lock (cover) or a knock out.
+   */
+  private stepCrowTeachCam(dt: number): void {
+    const k = this.crowTeachCam;
+    const p = this.player;
+    if (!k || !p) return;
+    k.t += dt;
+    const b = this.crows?.get(k.id)?.brain;
+    const on = !!b && (b.mode === 'lock' || (b.mode === 'dive' && (b.diveU ?? 1) < TEACH_CAM.diveU));
+    if (!b || !on || k.t >= TEACH_CAM.max || p.snapshot().knockedOut) {
+      p.rig.setShot(null);
+      this.crowTeachCam = null;
+      return;
+    }
+    p.rig.setShot({ lookAt: [b.pos[0], b.pos[1], b.pos[2]], weight: k.weight, easeOut: true, outTau: TEACH_CAM.outTau });
+  }
+
+  /** P7-178 read only: the taught dive's look up now (crow, time, length), or null. */
+  crowTeachInfo(): { id: string; t: number; weight: number } | null {
+    const k = this.crowTeachCam;
+    return k ? { id: k.id, t: Math.round(k.t * 1000) / 1000, weight: k.weight } : null;
   }
 
   /** P4-006: the knockback, a few cm a step on the floor (never through a wall; stops when the rat leaves the floor). */
@@ -3714,6 +3764,8 @@ export class RegionRuntime {
     this.crows?.dispose();
     this.crows = null;
     this.crowKnock = null;
+    if (this.crowTeachCam) this.player?.rig.setShot(null);
+    this.crowTeachCam = null;
     this.crowd?.dispose();
     this.crowd = null;
     // P4-013: a tail meter outlives the region only while its man is handed over to the next one.
@@ -5231,7 +5283,13 @@ export class RegionRuntime {
     }
     if (cmd === 'crows') {
       if (!this.crows) return { crows: [] };
-      return crowDebug(a, this.crows, { player: () => this.player?.snapshot().pos ?? null });
+      // P7-178: a taught dive (staging, never whitelisted for the autopilot): `{op: 'teach', id, hold, calm, weight}`.
+      if (a['op'] === 'teach') {
+        const n = (k: string, d: number): number => (typeof a[k] === 'number' ? (a[k] as number) : d);
+        return { ok: this.crowTeach({ id: String(a['id'] ?? ''), hold: n('hold', 1.2), calm: n('calm', 5), weight: n('weight', 0.8) }), teach: this.crowTeachInfo() };
+      }
+      const r = crowDebug(a, this.crows, { player: () => this.player?.snapshot().pos ?? null });
+      return a['op'] === undefined && r && typeof r === 'object' ? { ...(r as Record<string, unknown>), teach: this.crowTeachInfo() } : r;
     }
     // P4-008: the moving cats and the cat nav (`actors/cat/catDebug.ts`): catNav, catPath, catWalker (read only), catGo,
     // catPlace, catStage, catHold, catProbe, catClip (staging for scenarios and stills, never whitelisted for the autopilot).

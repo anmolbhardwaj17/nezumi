@@ -18206,6 +18206,20 @@
    "_note": "P4-027: M22 from cp_nest (the bottle cap's objective): the rat walks onto the tank lid and picks up the cap (input only), then stands still in the open: a crow locks on and dives (shot m22_crow_hit_dive), the strike lands (ai:crow hit, mission:event crow_hit), one pip lost and the cap dropped where the rat stood (item:drop; shot m22_crow_hit_after); the cap lies on the lid and a Pick up picks it up again."
   },
   {
+   "name": "m22_crow_teach",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/m22_crow_teach.js",
+     "timeout": 180000
+    }
+   ],
+   "_note": "P7-178: M22 fresh at the ladder: the first crow to lock on is a taught dive (mission:event crow_teach): its lock is held longer, the other crows wait, the camera looks up at it circling overhead (crow on screen high in the frame; shot m22_teach_look) with the hint line 'A crow is diving: run under cover or press X just before it lands', one crow eye and no overlap between the marker, the eye and the cover tags; the look follows the crow into the start of its stoop and lets go: by 0.5 of the dive the rat and the grown shadow are on screen, one alert crow eye, no stacked markers, no other crow locking or diving (shot m22_teach_shadow); a dodge then (input only) makes it miss, crow_dodged, no pip lost (shot m22_teach_dodged)."
+  },
+  {
    "name": "m22_gust",
    "lockstep": true,
    "steps": [

@@ -181,4 +181,33 @@ describe('crow swoop (P4-034)', () => {
     expect(first(back, 'roost')).toBeDefined();
     expect(b.mode).toBe('roost');
   });
+
+  it('P7-178: a taught lock holds lockExtra s longer, keeps the lock at the edge of range, breaks only for cover; the dive is the usual one', () => {
+    const b = new CrowBrain(home());
+    const ev: Timed[] = [];
+    run(b, 0.1, () => openAt([1, 0, 0]), ev);
+    expect(b.mode).toBe('lock');
+    b.lockExtra = 1.5;
+    expect(b.lockNeed).toBeCloseTo(CROW.lock + 1.5, 6);
+    // Out past 8 m across for a moment: a taught lock is not lost for range.
+    run(b, 0.5, () => openAt([14, 0, 0]), ev, 0.1);
+    expect(b.mode).toBe('lock');
+    run(b, 2.6, () => openAt([1, 0, 0]), ev, 0.6);
+    const lock = first(ev, 'lock');
+    const dive = first(ev, 'dive');
+    expect(dive!.at - lock!.at).toBeCloseTo(CROW.lock + 1.5, 1);
+    expect(b.lockExtra).toBe(0);
+    const hit = first(run(b, 1.2, () => openAt([1, 0, 0]), [], 3.2), 'hit');
+    expect(hit).toBeDefined();
+    // Cover still breaks a taught lock; `calm` drops a lock and holds the crow off.
+    const c = new CrowBrain(home());
+    run(c, 0.1, () => openAt([1, 0, 0]));
+    c.lockExtra = 2;
+    expect(first(run(c, 0.1, () => openAt([1, 0, 0], { open: false })), 'lost')?.why).toBe('cover');
+    const d = new CrowBrain(home());
+    run(d, 0.1, () => openAt([1, 0, 0]));
+    expect(d.calm(5)).toBe(true);
+    expect(d.mode).toBe('circle');
+    expect(run(d, 4.5, () => openAt([1, 0, 0])).some((e) => e.phase === 'lock')).toBe(false);
+  });
 });

@@ -65,9 +65,10 @@ export interface GameEvents {
   'player:dodged': { source: string; pos: Vec3Tuple };
   /**
    * P5-078: a one-time movement hint is due (`id`, its `text` with `{action}` tokens): `wall_kick_chain` after hops in a
-   * chimney with no kick. main.ts shows it once per save (`eventsSeen` `hint:<id>`) and then emits `hud:hint`.
+   * chimney with no kick. main.ts shows it once per save (`eventsSeen` `hint:<id>`) and then emits `hud:hint`. P7-178: `every`
+   * shows it each time (M22's taught crow dive), `secs` is how long it stays up (sim s).
    */
-  'player:hint': { id: string; text: string };
+  'player:hint': { id: string; text: string; every?: boolean; secs?: number };
   /** P5-078: a one-time hint went up on the HUD (the tracker's hint line) for `ms` of sim time. */
   'hud:hint': { id: string; text: string; ms: number };
   /**

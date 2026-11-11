@@ -33,6 +33,8 @@ import {
   shinyOfProp,
   SPOON_NEAR,
   CP_BALL,
+  COVER_SPOTS,
+  TEACH,
   type ShinyId,
 } from './data';
 import { createShinyKit, type ShinyKit } from './shinies';
@@ -172,6 +174,23 @@ export function createM22Script(host: MissionScriptHost): MissionScript {
   const backAt = new Map<ShinyId, number>();
   let lastDodgeLine = -Infinity;
   let lastGustLine = -Infinity;
+  /** P7-178: the crows diving now (a taught dive waits for a sky with no other dive in it). */
+  const diving = new Set<string>();
+  let taught = host.kept?.(KEEP.taught) === true;
+
+  /**
+   * P7-178: the first lock in the opening step is a taught dive (`TEACH`): the crow holds its lock while the camera looks up at
+   * it, the line goes up, the cover gets its tags. Once a run (kept over restarts).
+   */
+  const teach = (id: string): void => {
+    if (taught || cur !== M22.shade || diving.size > 0 || !host.crowTeach) return;
+    if (!host.crowTeach({ id, hold: TEACH.hold, calm: TEACH.calm, weight: TEACH.weight })) return;
+    taught = true;
+    host.keep?.(KEEP.taught);
+    host.bus.emit('player:hint', { id: TEACH.hintId, text: TEACH.line, every: true, secs: TEACH.lineSecs });
+    host.markCover?.(COVER_SPOTS, TEACH.coverSecs);
+    host.emit('crow_teach', { by: id });
+  };
 
   const fire = (trigger: string, beat: number): void => {
     for (const id of triggers[trigger] ?? []) {
@@ -370,8 +389,13 @@ export function createM22Script(host: MissionScriptHost): MissionScript {
       }
     }),
     host.bus.on('ai:crow', (e) => {
-      // The first lock of the run: Haru stood in open sun.
-      if (e.phase === 'lock') once(EV.exposed, { by: e.id });
+      if (e.phase === 'dive') diving.add(e.id);
+      else if (e.phase === 'hit' || e.phase === 'miss' || e.phase === 'roost') diving.delete(e.id);
+      if (e.phase === 'lock') {
+        teach(e.id);
+        // The first lock of the run: Haru stood in open sun.
+        once(EV.exposed, { by: e.id });
+      }
     }),
     host.bus.on('gust:phase', (e) => {
       if (e.to !== 'warning') return;

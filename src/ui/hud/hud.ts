@@ -57,6 +57,11 @@ export interface HudSource {
    * member of an either-order step pair. Each gets its own marker (up to `EXTRA_MARKERS`).
    */
   objectiveMarks?(): Vec3Tuple[];
+  /**
+   * P7-178: cover spots to tag for a few seconds (`MissionRuntime.coverMarks`: M22's taught crow dive shows where to hide). Each
+   * on screen spot gets a small "Cover" tag (up to `COVER_TAGS`); one that would touch another HUD item stays hidden.
+   */
+  coverMarks?(): Vec3Tuple[];
   /** P4-057: draws the objective's ground ring on the floor at its spot (a depth tested ring in the world), null hides it. */
   goalRing?(s: GoalRingState | null): void;
   /**
@@ -259,6 +264,10 @@ const HINT_FADE_MS = 360;
 const STEP_DONE_MS = 1300;
 /** P5-015: how many extra markers the HUD can draw beside the main one. */
 const EXTRA_MARKERS = 2;
+/** P7-178: at most this many cover tags at once. */
+const COVER_TAGS = 3;
+/** P7-178: a cover tag's box around its point (the pill sits over the point, its caret pointing down at it). */
+const COVER_BOX: readonly [number, number] = [86, 34];
 
 /** P2-029: how long the escort's squeak hint stays up (ms). */
 const SQUEAK_MS = 2600;
@@ -435,6 +444,14 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     return { el: m, arrow, dist, faded: false };
   });
 
+  // P7-178: the cover tags (a pill with "Cover" and a caret down at the spot), hidden unless a mission marks cover.
+  const coverTags = Array.from({ length: COVER_TAGS }, () => {
+    const t = el('div', 'hud-cover-tag');
+    t.hidden = true;
+    t.append(el('span', 'hud-cover-word', 'Cover'));
+    return t;
+  });
+
   const prompt = el('div', 'hud-prompt-slot');
   prompt.hidden = true;
 
@@ -526,7 +543,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
   const watchMeter = createWatchMeter();
   // P6-014: the gas cycle ring, in the same left slot (under the watch meter or the tail meter if they show).
   const gasRing = createGasRing(src.imageUrl('icon_gas_cycle_timer'));
-  root.append(world, eyesLayer, tracker, optRow, tailMeter.el, watchMeter.el, gasRing.el, status, marker, ...extraMarkers.map((x) => x.el), squeak, bossPointer, gustArrow, prompt, gem, hideChip, healthRow, toast, saveMark.el);
+  root.append(world, eyesLayer, tracker, optRow, tailMeter.el, watchMeter.el, gasRing.el, status, marker, ...extraMarkers.map((x) => x.el), ...coverTags, squeak, bossPointer, gustArrow, prompt, gem, hideChip, healthRow, toast, saveMark.el);
   // P4-067: the fight layer (control strip, rival pips, pops).
   const combat = createCombatHud(root, src.glyphs);
   // P7-172: the line strip (Pump, Up, Down, Let go) while Haru hangs on a cord, a hook or a zip line.
@@ -555,6 +572,10 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
   let ratRect: Rect | null = null;
   /** P5-029: the boss's (Gonzo's) screen box this frame, or null: the widgets beside the rat keep off it too. */
   let bossBox: Rect | null = null;
+  /** P7-178: the objective marker's box this frame (on screen and not faded), which the eyes keep clear of. */
+  let markerBox: Rect | null = null;
+  /** P7-178: the cover tags shown this frame (for the probe). */
+  let coverShown: Array<{ at: Vec3Tuple; x: number; y: number }> = [];
   let gaugeSide: RatSide = 'right';
   let gaugeAt: { x: number; y: number; side: RatSide | 'above' | 'below' } | null = null;
   let promptLifted = false;
@@ -1066,9 +1087,12 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
         at.x = Math.min(w - EYE_BOX[0] / 2, Math.max(EYE_BOX[0] / 2, at.x + d.dx));
         at.y = Math.min(h - EYE_BOX[1] / 2, Math.max(EYE_BOX[1] / 2, at.y + d.dy));
       }
-      // P5-029: nor on the boss (Gonzo).
-      if (bossBox) {
-        const d = pushClear(rectAt(at.x, at.y, EYE_BOX[0], EYE_BOX[1]), bossBox, { x: Math.cos(angle), y: Math.sin(angle) });
+      // P5-029: nor on the boss (Gonzo). P7-178: nor on the objective marker (a crow's eye sat on M22's canopy marker).
+      // The marker gets a small gap too, so a crow badge never sits on the lantern's top.
+      const markerGap = markerBox ? { x0: markerBox.x0 - 8, y0: markerBox.y0 - 10, x1: markerBox.x1 + 8, y1: markerBox.y1 + 6 } : null;
+      for (const box of [bossBox, markerGap]) {
+        if (!box) continue;
+        const d = pushClear(rectAt(at.x, at.y, EYE_BOX[0], EYE_BOX[1]), box, { x: Math.cos(angle), y: Math.sin(angle) });
         at.x = Math.min(w - EYE_BOX[0] / 2, Math.max(EYE_BOX[0] / 2, at.x + d.dx));
         at.y = Math.min(h - EYE_BOX[1] / 2, Math.max(EYE_BOX[1] / 2, at.y + d.dy));
       }
@@ -1081,6 +1105,36 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
       if (seen.has(id)) continue;
       widget.destroy();
       eyeWidgets.delete(id);
+    }
+  }
+
+  /**
+   * P7-178: the cover tags at the spots a mission marks (M22's taught crow dive). Only on screen spots in front of the camera;
+   * a tag that would touch a panel, the rat, the marker, an eye or another tag stays hidden this frame.
+   */
+  function drawCoverTags(camera: THREE.Camera, w: number, h: number, on: boolean): void {
+    const spots = on && src.settings.access.objectiveMarker ? (src.coverMarks?.() ?? []) : [];
+    coverShown = [];
+    if (spots.length > 0 && panelRects === null) panelRects = hudPanelRects();
+    const taken: Rect[] = [...(spots.length > 0 ? (panelRects ?? []) : [])];
+    if (ratRect) taken.push(ratRect);
+    if (markerBox) taken.push(markerBox);
+    for (const e of eyeState) if (e.shown) taken.push(rectAt(e.x, e.y, EYE_BOX[0], EYE_BOX[1]));
+    for (let i = 0; i < coverTags.length; i++) {
+      const t = coverTags[i];
+      if (!t) continue;
+      const spot = spots[i];
+      const sp = spot ? projectToScreen(camera, [spot[0], spot[1] + 0.05, spot[2]], w, h) : null;
+      const box = sp && !sp.behind ? rectAt(sp.x, sp.y - COVER_BOX[1] / 2 - 4, COVER_BOX[0], COVER_BOX[1]) : null;
+      const inView = !!box && box.x0 >= 8 && box.x1 <= w - 8 && box.y0 >= 8 && box.y1 <= h - 8;
+      if (!spot || !sp || !box || !inView || markerOpacity(box, taken, 4) === 0) {
+        t.hidden = true;
+        continue;
+      }
+      t.hidden = false;
+      place(t, sp.x, sp.y);
+      taken.push(box);
+      coverShown.push({ at: [Number(spot[0].toFixed(2)), Number(spot[1].toFixed(2)), Number(spot[2].toFixed(2))], x: Math.round(sp.x), y: Math.round(sp.y) });
     }
   }
 
@@ -1121,6 +1175,9 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     if (staminaGroup.style.display !== 'none') add('stamina', staminaGroup);
     if (staminaIcon && !staminaIcon.hidden) add('staminaIcon', staminaIcon);
     if (!healthRow.hidden) add('health', healthRow);
+    coverTags.forEach((t, i) => {
+      if (!t.hidden) add(`cover:${i}`, t);
+    });
     out.push(...combat.rects());
     out.push(...lineStrip.rects());
     out.push(...bossBar.rects());
@@ -1297,6 +1354,9 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
       marker.hidden = true;
       for (const x of extraMarkers) x.el.hidden = true;
       extrasShown = [];
+      for (const t of coverTags) t.hidden = true;
+      coverShown = [];
+      markerBox = null;
       squeak.hidden = true;
       bossPointer.hidden = true;
       bossPointerShown = null;
@@ -1509,6 +1569,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     // The marker steps aside once the rat is on the spot (the prompt takes over).
     const markerOn = src.settings.access.objectiveMarker && !!tgt && (!tracker.hidden || free !== null) && tgtDist > MARKER_HOLD_M && !onFoe;
     marker.hidden = !markerOn;
+    markerBox = null;
     if (!markerOn) markerFaded = false;
     markerSlid = false;
     if (markerOn && markerImg) {
@@ -1545,6 +1606,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
       place(marker, m.x, m.y);
       marker.classList.toggle('edge', m.clamped);
       marker.classList.toggle('faded', markerFaded);
+      if (!markerFaded) markerBox = markerRect(m.x, m.y, m.clamped);
       markerArrow.style.transform = `rotate(${m.angle.toFixed(3)}rad)`;
       markerDist.textContent = `${tgtDist.toFixed(1)} m`;
     }
@@ -1590,6 +1652,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     // P4-067: the fight layer (the control strip, the rivals' pips, the pops) and the target ring under the locked rat.
     // P4-082: any rival with pips over it (hunting Haru within `FIGHT_HUD.show` m) has no eye too, not only once the fight is on.
     updateEyes(camera, feet, w, h, new Set(fh ? fh.foes.map((f) => f.id) : []));
+    drawCoverTags(camera, w, h, !demo && !!facts?.id && !tracker.hidden);
     {
       const nowMs = performance.now();
       if (lesson && nowMs >= lesson.until) lesson = null;
@@ -1757,6 +1820,8 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
         tracker: tracker.hidden ? null : { kicker: trackerKick.textContent, text: trackerText.textContent, ...(trackerAlt.hidden ? {} : { alt: trackerAlt.textContent }), sub: trackerSub.textContent, hint: trackerHint.hidden ? null : (trackerHint.textContent ?? null), step: stepBadge.hidden ? null : Number(stepNum.textContent), done: tracker.classList.contains('done') },
         // P5-015: the extra markers (a choice of entrances, an either-order pair's other step).
         markers: extrasShown.map((m) => ({ ...m })),
+        // P7-178: the cover tags up now (M22's taught crow dive).
+        cover: coverShown.map((c) => ({ ...c })),
         optional: optRow.hidden ? null : { text: optText.textContent, state: optRow.dataset['state'] ?? null },
         goal: goalShown,
         marker: !marker.hidden,

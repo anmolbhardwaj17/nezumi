@@ -25,7 +25,7 @@ import { rankLine, rankName, unlockName } from '../../meta/rewards';
 import { gameRandom, seedGameRandom } from '../../core/random';
 import type { SaveStore } from '../../meta/save';
 import { CheckpointTracker, restartLine, type CheckpointDef, type CheckpointState } from './checkpoints';
-import type { MissionAllyOp, MissionApi, MissionDef, MissionScript, MissionCookOptions, MissionMarketCatOp, MissionShiroOp } from './def';
+import type { CrowTeach, MissionAllyOp, MissionApi, MissionDef, MissionScript, MissionCookOptions, MissionMarketCatOp, MissionShiroOp } from './def';
 import type { AllyInfo } from '../../actors/ai/allySystem';
 import type { AllyOrder } from '../../actors/ai/ally';
 import { ANY_OF_HINT, ObjectiveGraph, type GraphEvent, type ObjectiveNode, type TalkNode } from './graph';
@@ -153,6 +153,8 @@ export interface MissionHost {
   rivalCarry?(id: string, carry: 'capsule' | null): void;
   /** P4-067: a rival's stare down (`MissionScriptHost.holdRival`). */
   holdRival?(id: string, sec: number): void;
+  /** P7-178: a taught crow dive (`MissionScriptHost.crowTeach`). */
+  crowTeach?(o: CrowTeach): boolean;
   setWater?(zone: FlowZone): void;
   removeWater?(id: string): void;
   /** P2-030: mission gnawables and static colliders (`MissionScriptHost.addGnawable`, `addColliders`). */
@@ -347,6 +349,8 @@ interface Run {
   markerOff?: string | null;
   /** P4-057: a hint the script set for objective `id` (M30's sign step by where Haru is on the way up). */
   hintOverride?: { id: string; text: string } | null;
+  /** P7-178: cover spots the HUD marks until `until` (run elapsed s; `MissionScriptHost.markCover`), or null. */
+  cover?: { spots: Vec3Tuple[]; until: number } | null;
   /** When each objective got its first instruction line (P2-129). */
   pace: BeatPace;
   /** P2-017: the run started with a dish buff in the save (it is used up when the mission is completed). */
@@ -768,6 +772,17 @@ export class MissionRuntime {
     const g = run?.graph.currentGroup() ?? null;
     if (!run || !g) return null;
     return { id: g.id, hint: ANY_OF_HINT, members: g.members.map((m) => ({ id: m.id, text: run.graph.node(m.id)?.text ?? m.id, done: m.done })) };
+  }
+
+  /** P7-178: the cover spots the HUD marks now (`MissionScriptHost.markCover`), only while the run is in play. */
+  coverMarks(): Vec3Tuple[] {
+    const run = this.run;
+    if (!run || this.status !== 'running' || run.loading || !run.cover) return [];
+    if (run.elapsed >= run.cover.until) {
+      run.cover = null;
+      return [];
+    }
+    return run.cover.spots;
   }
 
   /**
@@ -1391,6 +1406,10 @@ export class MissionRuntime {
       callOffRivals: (ids) => host.callOffRivals?.(ids),
       rivalCarry: (id, carry) => host.rivalCarry?.(id, carry),
       holdRival: (id, sec) => host.holdRival?.(id, sec),
+      crowTeach: (o) => host.crowTeach?.(o) ?? false,
+      markCover: (spots, secs) => {
+        run.cover = spots.length > 0 && secs > 0 ? { spots: spots.map((p) => [...p] as Vec3Tuple), until: run.elapsed + secs } : null;
+      },
       setWater: (zone) => host.setWater?.(zone),
       removeWater: (id) => host.removeWater?.(id),
       setMarker: (pos) => {
@@ -1439,6 +1458,7 @@ export class MissionRuntime {
   }
 
   private stopScript(run: Run): void {
+    run.cover = null;
     run.markerOverride = null;
     run.markerOff = null;
     run.hintOverride = null;

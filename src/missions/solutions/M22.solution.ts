@@ -140,10 +140,12 @@ const gustJustOver = (w: World): boolean => {
 export const M22_SOLUTION: Solution = {
   steps: [
     waitUntil('the first objective', objective(M22.shade), { timeout: 10 }),
-    // Beat 1: a crow dives while Ginko talks: the shadow grows round the rat (the still), the guard rolls aside late in the
-    // dive this first time, then as soon as the shadow has grown.
+    // Beat 1: a crow dives while Ginko talks. P7-178: the first is the taught dive: the camera looks up at the crow circling
+    // overhead with the line up and the cover tagged (the still), then the shadow grows round the rat
+    // (the still), the guard rolls aside late in the dive this first time, then as soon as it has grown.
     crowGuard(true, { at: 0.62, toward: rollToward, when: rollSafe }),
-    waitUntil("a crow's dive at the rat", diving(0.5), { timeout: 25 }),
+    optionally([waitUntil('the taught dive', (w) => w.events().some((e) => e.type === 'mission:event' && (e.data as { type?: string } | undefined)?.type === 'crow_teach'), { timeout: 25 }), wait(0.6), shot('m22_teach_look')]),
+    waitUntil("a crow's dive at the rat", diving(0.55), { timeout: 25 }),
     shot('m22_beat1_shadow'),
     waitUntil('the dive to end', (w) => diveOver(w) || !diving()(w), { timeout: 4 }),
     crowGuard(true, { at: 0.45, toward: rollToward, when: rollSafe }),

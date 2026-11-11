@@ -68,6 +68,11 @@ export class CrowBrain {
   /** Time since spawn (s): the bob and the flap bursts. */
   age = 0;
   lockT = 0;
+  /**
+   * P7-178: extra lock time (s) for this lock only (M22's first dive, the taught one: the camera shows the crow overhead and
+   * the line goes up before the dive). Reset when the lock ends (a dive, a lost lock).
+   */
+  lockExtra = 0;
   cooldown = 0;
   readonly pos: Vec3Tuple;
   /** Velocity of the last step (m/s). */
@@ -106,10 +111,15 @@ export class CrowBrain {
     return this.home.center[1];
   }
 
+  /** Lock time this lock needs before the dive (s): `CROW.lock` plus a taught dive's `lockExtra`. */
+  get lockNeed(): number {
+    return CROW.lock + this.lockExtra;
+  }
+
   /** Lock progress 0..1 (the HUD eye's fill), 1 through the dive. */
   get lockFill(): number {
     if (this.mode === 'dive') return 1;
-    return this.mode === 'lock' ? Math.min(1, this.lockT / CROW.lock) : 0;
+    return this.mode === 'lock' ? Math.min(1, this.lockT / this.lockNeed) : 0;
   }
 
   /** Dive progress 0..1 (the shadow telegraph), or null outside a dive. */
@@ -135,6 +145,7 @@ export class CrowBrain {
     this.mode = 'roost';
     this.t = 0;
     this.lockT = 0;
+    this.lockExtra = 0;
     this.spot = null;
     this.pos[0] = this.home.roost[0];
     this.pos[1] = this.home.roost[1];
@@ -150,6 +161,7 @@ export class CrowBrain {
     this.pullDir = len > 1e-6 ? [dir[0] / len, dir[1] / len] : [Math.sin(this.yaw), Math.cos(this.yaw)];
     this.cooldown = CROW.cooldown;
     this.lockT = 0;
+    this.lockExtra = 0;
   }
 
   /** Joins the circle where it is, flying along `h` (unit x, z). */
@@ -231,7 +243,8 @@ export class CrowBrain {
         this.alt += Math.max(-C.climb * dt, Math.min(C.climb * dt, wantAlt - this.alt));
         this.theta += (this.home.dir * C.speed * dt) / this.home.radius;
         this.placeOnCircle();
-        const sees = this.sees(s);
+        // P7-178: a taught lock (`lockExtra`) holds while the rat stays in the open: only cover breaks it, not its edge of range.
+        const sees = this.sees(s) || (this.mode === 'lock' && this.lockExtra > 0 && s.rat !== null && s.open);
         if (this.mode === 'circle') {
           if (sees && this.cooldown <= 0) {
             this.mode = 'lock';
@@ -243,10 +256,12 @@ export class CrowBrain {
           this.mode = 'circle';
           this.t = 0;
           this.lockT = 0;
+          this.lockExtra = 0;
           ev.push({ phase: 'lost', why: s.rat && !s.open ? 'cover' : 'range', pos: at() });
         } else {
           this.lockT += dt;
-          if (this.lockT >= CROW.lock - 1e-9 && s.rat) {
+          if (this.lockT >= this.lockNeed - 1e-9 && s.rat) {
+            this.lockExtra = 0;
             this.mode = 'dive';
             this.t = 0;
             this.diveFrom = [this.pos[0], this.pos[1], this.pos[2]];
@@ -381,10 +396,27 @@ export class CrowBrain {
     if (Math.hypot(this.vel[0], this.vel[2]) > 0.05) this.yaw = Math.atan2(this.vel[0], this.vel[2]);
   }
 
+  /**
+   * P7-178: breaks a lock without a sense (a taught dive holds the other crows off): back to circling, `cooldown` s before it
+   * may lock again. True when it was locking.
+   */
+  calm(cooldown: number): boolean {
+    const was = this.mode === 'lock';
+    if (was) {
+      this.mode = 'circle';
+      this.t = 0;
+      this.lockT = 0;
+      this.lockExtra = 0;
+    }
+    if (this.mode !== 'dive') this.cooldown = Math.max(this.cooldown, cooldown);
+    return was;
+  }
+
   stageCircle(theta: number, o: { center?: [number, number]; alt?: number } = {}): void {
     this.mode = 'circle';
     this.t = 0;
     this.lockT = 0;
+    this.lockExtra = 0;
     this.spot = null;
     this.theta = theta;
     if (o.center) {

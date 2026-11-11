@@ -480,11 +480,32 @@ export interface MissionScriptHost {
   /** P4-067: a rival hunting Haru stands and faces him for `sec` s (0 ends a stare down now: M17's lesson ends). */
   holdRival?(id: string, sec: number): void;
   /**
+   * P7-178: a taught crow dive (M22's first): crow `id`, locking on the rat now, holds its lock `hold` s longer, the other crows
+   * wait `calm` s, and the camera looks up at it through the lock and the start of its stoop. False when it cannot now. Optional so script tests need none.
+   */
+  crowTeach?(o: CrowTeach): boolean;
+  /**
+   * P7-178: the HUD marks these spots (world points on the floor) with a small "Cover" tag for `secs` s of the run (M22's
+   * taught dive: where to hide from a crow). An empty list or 0 s takes them down. Optional so script tests need none.
+   */
+  markCover?(spots: readonly Vec3Tuple[], secs: number): void;
+  /**
    * P2-025: sets (adds or moves, by id) a water flow zone in the current region (`RegionRuntime.water`, M05's sweeper hose is
    * a `stream` set every step), or removes the zone `id`. Optional so script tests need none.
    */
   setWater?(zone: FlowZone): void;
   removeWater?(id: string): void;
+}
+
+/** P7-178: a taught crow dive (`MissionScriptHost.crowTeach`). */
+export interface CrowTeach {
+  id: string;
+  /** Extra lock time (s) before the dive. */
+  hold: number;
+  /** The other crows drop their lock and wait this long (s). */
+  calm: number;
+  /** How far the view turns to the crow (0..1). */
+  weight?: number;
 }
 
 /** P2-034: what a mission's cook spot asks of the cooking minigame (`MissionScriptHost.openCooking`). */

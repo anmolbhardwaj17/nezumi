@@ -91,8 +91,34 @@ export const EV = {
 /** The optional ("Never hit by a crow."): no crow strike landed all run (kept over restarts). */
 export const NO_CROW_HIT = { id: 'no_crow_hit' } as const;
 
-/** Kept facts (over checkpoint restarts): the run started once, a crow hit landed. */
-export const KEEP = { ran: 'm22_ran', hit: 'm22_hit' } as const;
+/** Kept facts (over checkpoint restarts): the run started once, a crow hit landed, the taught dive (P7-178) was shown. */
+export const KEEP = { ran: 'm22_ran', hit: 'm22_hit', taught: 'm22_taught' } as const;
+
+/**
+ * P7-178 (Anmol 2026-11-10: "crows coming, I don't understand that"): the first crow to lock on in the opening step is a taught
+ * dive. Its lock holds `hold` s longer while the camera looks up at it circling overhead (`weight` of the way), the
+ * line goes up on the hint line (`line`, `lineSecs`) and the cover spots get their tags (`coverSecs`); the other crows wait
+ * `calm` s, so the lesson has one crow and one shadow. The dive itself is the usual one (same time, same hit).
+ */
+export const TEACH = {
+  hold: 1.5,
+  weight: 0.8,
+  calm: 6,
+  lineSecs: 9,
+  coverSecs: 7,
+  hintId: 'm22_crow_dive',
+  line: 'A crow is diving: run under cover or press {dodge} just before it lands',
+} as const;
+
+/**
+ * P7-178: roof A's cover from the crows the taught dive tags once: under the two AC units on the south parapet (their rails
+ * leave a pocket under the body, near the ladder) and in under the laundry canopy (the step's goal).
+ */
+export const COVER_SPOTS: readonly Vec3Tuple[] = [
+  [4.8, 0, 0.4],
+  [5.9, 0, 0.4],
+  [5.6, 0, 10.4],
+];
 /**
  * P4-064: the checkpoint on roof C once the ball is picked up (a zone checkpoint the script raises on the pickup: the ball step
  * runs from roof C to the nest, so no objective ends there). A restart at it puts the ball straight into the mouth.

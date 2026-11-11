@@ -362,6 +362,13 @@ export interface CameraShot {
   lookAt?: [number, number, number];
   weight?: number;
   distance?: number;
+  /**
+   * P7-178: once this shot is cleared the view eases back from its `lookAt` (`CAMERA.tau.shot`) instead of cutting back to
+   * the follow aim (M22's taught crow dive: a short look up at the crow, then down to its shadow).
+   */
+  easeOut?: boolean;
+  /** P7-178: the release's time constant (s) for an `easeOut` shot (default `CAMERA.tau.shot`). */
+  outTau?: number;
 }
 
 export interface CameraFrameInput {
@@ -520,6 +527,9 @@ export class CameraRig {
   private fov: number = CAMERA.fov.base;
   private shot: CameraShot | null = null;
   private shotW = 0;
+  /** P7-178: the cleared shot's aim the view eases back from (an `easeOut` shot), or null. */
+  private shotOut: [number, number, number] | null = null;
+  private shotOutTau: number = CAMERA.tau.shot;
   /**
    * Opening framing (P2-114): a longer arm set at a spawn (an anchor's `arm`) and kept until the player first looks or the
    * rat moves, then the arm eases back to the normal follow distance. 0 when off.
@@ -938,6 +948,7 @@ export class CameraRig {
     this.bossIds = '';
     this.bossVel.clear();
     this.shotW = this.shot ? 1 : 0;
+    this.shotOut = null;
     this.subtitleS = this.subtitleOn;
     this.subtitleHold = this.subtitleOn ? CAMERA.subtitleHold : 0;
     this.ahead.reset();
@@ -1098,6 +1109,10 @@ export class CameraRig {
 
   /** Cutscene framing; pass null to return to the follow camera. */
   setShot(shot: CameraShot | null): void {
+    if (!shot && this.shot?.easeOut && this.shot.lookAt) {
+      this.shotOut = [...this.shot.lookAt];
+      this.shotOutTau = this.shot.outTau ?? CAMERA.tau.shot;
+    } else if (shot) this.shotOut = null;
     this.shot = shot;
   }
 
@@ -2879,8 +2894,11 @@ export class CameraRig {
       s.quaternion.setFromEuler(this.euler);
       this.bossYawOff = this.bossDy;
     }
-    const la = this.shot?.lookAt;
-    this.shotW = approach(this.shotW, la ? Math.min(1, Math.max(0, this.shot?.weight ?? 1)) : 0, step, CAMERA.tau.shot);
+    const shotAim = this.shot?.lookAt;
+    this.shotW = approach(this.shotW, shotAim ? Math.min(1, Math.max(0, this.shot?.weight ?? 1)) : 0, step, !shotAim && this.shotOut ? this.shotOutTau : CAMERA.tau.shot);
+    // P7-178: an `easeOut` shot that was cleared keeps turning the view back from its aim while the weight falls.
+    if (!shotAim && this.shotW <= 1e-3) this.shotOut = null;
+    const la = shotAim ?? this.shotOut;
     if (la && this.shotW > 1e-3) {
       this.aimM.lookAt(s.position, new THREE.Vector3(la[0], la[1], la[2]), THREE.Object3D.DEFAULT_UP);
       this.aimQ.setFromRotationMatrix(this.aimM);

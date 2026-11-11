@@ -481,6 +481,7 @@ async function boot(): Promise<void> {
       callOffRivals: (ids) => regions.callOffRivals(ids),
       rivalCarry: (id, carry) => regions.rivalCarry(id, carry),
       holdRival: (id, sec) => regions.holdRival(id, sec),
+      crowTeach: (o) => regions.crowTeach(o),
       pupCounts: () => regions.pupCounts(),
       prisonerCounts: () => regions.prisonerCounts(),
       runPrisoner: (id, path, speed, endYaw) => regions.runPrisoner(id, path, speed, endYaw),
@@ -704,12 +705,15 @@ async function boot(): Promise<void> {
   // P5-078: one-time movement hints (once per save, `eventsSeen` `hint:<id>`): up on the tracker's hint line for
   // `KICK_HINT.show` sim s, or until the move is done (a wall kick takes the chimney hint down).
   const onceHints = new OnceHints();
-  game.bus.on('player:hint', ({ id, text }) => {
+  game.bus.on('player:hint', ({ id, text, every, secs }) => {
     const key = onceHintKey(id);
-    if (save.get().eventsSeen.includes(key)) return;
-    save.update((d) => void d.eventsSeen.push(key));
-    onceHints.show(id, text, game.loop.simTime, KICK_HINT.show);
-    game.bus.emit('hud:hint', { id, text, ms: KICK_HINT.show * 1000 });
+    const seen = save.get().eventsSeen.includes(key);
+    // P7-178: an `every` hint (M22's taught crow dive) shows each time its moment comes, not once per save.
+    if (seen && !every) return;
+    if (!seen) save.update((d) => void d.eventsSeen.push(key));
+    const show = secs ?? KICK_HINT.show;
+    onceHints.show(id, text, game.loop.simTime, show);
+    game.bus.emit('hud:hint', { id, text, ms: show * 1000 });
   });
   game.bus.on('player:mode', ({ reason }) => {
     if (reason === 'wall_kick') onceHints.clear(KICK_HINT.id);
@@ -783,6 +787,7 @@ async function boot(): Promise<void> {
     objectiveGoal: () => missions.objectiveGoal(),
     // P5-015: the extra markers (a choice of entrances, the other step of an either-order pair).
     objectiveMarks: () => missions.objectiveMarks(),
+    coverMarks: () => missions.coverMarks(),
     goalRing: (s) => regions.setGoalRing(s),
     // P4-067: the fight layer (control strip, rival pips) and the target ring under the rat the soft lock picked.
     fight: () => regions.fightHud(),
