@@ -93,7 +93,7 @@ const rival = (o: Partial<RivalInfo>): RivalInfo => ({ id: 'r', kind: 'grunt', g
 describe('M33 director (P5-014)', () => {
   it('composes the brief (Denki in person, his block lesson) and the end talk (the bonus only without a takedown)', () => {
     expect(composeBrief(m33Dialogue).lines.map((l) => l.id)).toEqual(['M33_010', 'M33_020', 'M33_030', 'M33_035', 'M33_037']);
-    expect(composeFinale(m33Dialogue, true).lines.map((l) => l.id)).toEqual(['M33_170', 'M33_180', 'M33_220', 'M33_230', 'M33_240', 'M33_290']);
+    expect(composeFinale(m33Dialogue, true).lines.map((l) => l.id)).toEqual(['M33_180', 'M33_230', 'M33_240', 'M33_290']);
     expect(composeFinale(m33Dialogue, false).lines.map((l) => l.id)).not.toContain('M33_290');
     expect([BRIEF_ID, FINALE_ID]).toEqual(['M33_brief', 'M33_end_final']);
   });

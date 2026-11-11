@@ -49,7 +49,10 @@ export const FINALE_ID = 'M22_end_final';
 export function composeFinale(file: unknown, noHit: boolean): DialogueDef {
   const defs = new Map(defsFromFile(file).map((d) => [d.id, d]));
   const clean = noHit ? (defs.get('M22_optional_done')?.lines ?? []) : [];
-  return { id: FINALE_ID, lines: [...clean, ...(defs.get('M22_reveal')?.lines ?? [])] };
+  // P7-210: the outro runs 20 s or less: Karasu's pay lines (M22_220, M22_222, M22_224) are cut; with no crow hit all run Ginko's
+  // praise takes the place of Haru's "A shrine? Why a shrine?" and "One what?" (M22_240, M22_260).
+  const keep = noHit ? ['M22_230', 'M22_250'] : ['M22_230', 'M22_240', 'M22_250', 'M22_260'];
+  return { id: FINALE_ID, lines: [...clean, ...(defs.get('M22_reveal')?.lines ?? []).filter((l) => keep.includes(l.id ?? ''))] };
 }
 
 const PLAY = [M22.shade, M22.ring, M22.cap, M22.bridge, M22.ball] as const;

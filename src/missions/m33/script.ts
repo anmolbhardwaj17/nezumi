@@ -49,8 +49,9 @@ export function composeBrief(file: unknown): DialogueDef {
 
 export function composeFinale(file: unknown, clean: boolean): DialogueDef {
   const defs = new Map(defsFromFile(file).map((d) => [d.id, d]));
-  const read = defs.get('M33_read')?.lines ?? [];
-  const end = defs.get('M33_end')?.lines ?? [];
+  // P7-210: the outro runs 20 s or less: Denki's two ledger lines (M33_170, M33_220) are cut; Ginko's circled "S" and the cat stay.
+  const read = (defs.get('M33_read')?.lines ?? []).filter((l) => l.id === 'M33_180');
+  const end = (defs.get('M33_end')?.lines ?? []).filter((l) => l.id !== 'M33_220');
   const bonus = clean ? (defs.get('M33_optional_done')?.lines ?? []) : [];
   return { id: FINALE_ID, lines: [...read, ...end, ...bonus] };
 }

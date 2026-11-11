@@ -46,10 +46,12 @@ export function composeBrief(file: unknown): DialogueDef {
   return { id: BRIEF_ID, lines: [...(defs.get('M43_open')?.lines ?? [])] };
 }
 
-export function composeFinale(file: unknown, clean: boolean): DialogueDef {
+export function composeFinale(file: unknown, _clean: boolean): DialogueDef {
   const defs = new Map(defsFromFile(file).map((d) => [d.id, d]));
   const lines = (id: string) => defs.get(id)?.lines ?? [];
-  return { id: FINALE_ID, lines: [...lines('M43_tetsu_found'), ...lines('M43_tetsu_info'), ...lines('M43_end'), ...(clean ? lines('M43_optional_done') : [])] };
+  // P7-210: the outro runs 20 s or less (Tetsu speaks slowly): Tetsu's "Only old, Haru" and the bars' switch and wires stay;
+  // Haru's two short lines, Ginko's office pointer (M43_280) and the optional praise (M43_340) are cut.
+  return { id: FINALE_ID, lines: [...lines('M43_tetsu_found').filter((l) => l.id === 'M43_240'), ...lines('M43_tetsu_info')] };
 }
 
 const PLAY = [M43.duct, M43.lab, M43.gas, M43.tetsu, M43.bars] as const;

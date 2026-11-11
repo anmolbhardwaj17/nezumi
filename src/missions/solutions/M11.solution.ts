@@ -154,8 +154,7 @@ export const M11_SOLUTION: Solution = {
     goto([14.95, 10.9], { tol: 0.1, timeout: 8, holdWhile: (w) => !camOff(w) && !cameraAway(w) }),
     // P7-190: the exit's radius ends the step first and the outro takes Haru from there: the leg ends with it.
     goto('back_exit', { tol: 0.1, timeout: 10, until: atOutro }),
-    waitUntil('the end talk', (w) => w.mission().objective?.id === M11.end || w.mission().status === 'complete', { timeout: 10 }),
-    // P7-190: the outro (Ginko on the radio, Haru out by the back exit), a still per shot.
+    // P7-190: the outro (Ginko on the radio, Haru out by the back exit), a still per shot. P7-210: its one step waits for the start.
     ...outroStills('m11', 'M11'),
     waitUntil('the mission to end', (w) => w.mission().status === 'complete', { timeout: 40 }),
   ],

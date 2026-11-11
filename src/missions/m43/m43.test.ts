@@ -79,11 +79,10 @@ describe('P6-017 M43 Kujo Facility', () => {
     expect((M43_MISSION.cast ?? []).map((c) => c.who).sort()).toEqual(['karasu', 'tetsu']);
   });
 
-  it('a clean run adds Ginko\'s line to the finale; a seen run does not', () => {
+  it('the finale is Tetsu\'s first words and the bars\' switch, clean run or not (P7-210: the outro runs 20 s or less)', () => {
     const ids = (clean: boolean): string[] => composeFinale(m43Dialogue, clean).lines.map((l) => l.id ?? '');
-    expect(ids(true).at(-1)).toBe('M43_340');
-    expect(ids(false)).not.toContain('M43_340');
-    expect(ids(false).slice(0, 3)).toEqual(['M43_230', 'M43_240', 'M43_250']);
+    expect(ids(true)).toEqual(['M43_240', 'M43_260', 'M43_270']);
+    expect(ids(false)).toEqual(ids(true));
     expect(FINALE_ID).not.toBe(BRIEF_ID);
   });
 

@@ -1,7 +1,7 @@
 {
   "id": "M43_outro",
   "mission": "M43",
-  "note": "P7-189 outro (data only, not wired: P7-180 plays it after the mission's last objective, then fades to results). Reuses existing line ids, no new story. Camera points are computed from the anchors and not yet checked in engine: the sequencer's probe pulls a blocked camera in, and the P7-180 builder should look at each shot. Tetsu in his cage on the table (M43_found, M43_end). The cage is the region's own; Tetsu is placed at the cast spot (m43 TETSU_AT 24.34, 0.606, 4.5). Ginko by radio sends Haru to the security office. Last shot: Haru's back, off toward the office, Tetsu left behind bars. P7-180: s2 pulled back so Tetsu's tail through the bars stays in frame; s3's lens nearer and its look lower (the far lens was pulled and cut Haru's tail).",
+  "note": "P7-189 outro (data only, not wired: P7-180 plays it after the mission's last objective, then fades to results). Reuses existing line ids, no new story. Camera points are computed from the anchors and not yet checked in engine: the sequencer's probe pulls a blocked camera in, and the P7-180 builder should look at each shot. Tetsu in his cage on the table (M43_found, M43_end). The cage is the region's own; Tetsu is placed at the cast spot (m43 TETSU_AT 24.34, 0.606, 4.5). Ginko by radio sends Haru to the security office. Last shot: Haru's back, off toward the office, Tetsu left behind bars. P7-180: s2 pulled back so Tetsu's tail through the bars stays in frame; s3's lens nearer and its look lower (the far lens was pulled and cut Haru's tail). P7-210: trimmed to 20 s or less (the cut lines are in decisions.md).",
   "region": "kujo_facility",
   "variant": {
     "time": "night",
@@ -23,7 +23,7 @@
         }
       },
       "framing": "Low across the table top. Tetsu behind the bars, old and tired. Haru at the bars.",
-      "duration": 6,
+      "duration": 3,
       "exposure": 1.1,
       "actors": [
         {
@@ -65,8 +65,7 @@
         }
       ],
       "lines": [
-        "M43_260",
-        "M43_270"
+        "M43_240"
       ],
       "camera": {
         "from": {
@@ -121,7 +120,7 @@
         }
       },
       "framing": "Close on Haru, a nod. Ginko's voice sends him on.",
-      "duration": 3.5,
+      "duration": 3,
       "exposure": 1.1,
       "actors": [
         {
@@ -134,7 +133,8 @@
         }
       ],
       "lines": [
-        "M43_280"
+        "M43_260",
+        "M43_270"
       ],
       "camera": {
         "from": {
@@ -189,7 +189,7 @@
         }
       },
       "framing": "Wide on the cage from the room. Tetsu watches Haru go. The bars catch the light.",
-      "duration": 3.5,
+      "duration": 2.5,
       "exposure": 1.1,
       "actors": [],
       "camera": {

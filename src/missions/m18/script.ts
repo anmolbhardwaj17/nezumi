@@ -27,10 +27,11 @@ export const FINALE_ID = 'M18_end_final';
 
 export function composeFinale(file: unknown, noFalls: boolean): DialogueDef {
   const defs = new Map(defsFromFile(file).map((d) => [d.id, d]));
-  const end = defs.get('M18_end')?.lines ?? [];
-  const hachimaki = defs.get('M18_hachimaki')?.lines ?? [];
+  const pick = (id: string, ...ids: string[]) => (defs.get(id)?.lines ?? []).filter((l) => ids.includes(l.id ?? ''));
+  // P7-210: the outro runs 20 s or less: the hand over (M18_220) and Haru's two hachimaki lines are cut; with no fall all run
+  // the praise takes the place of Haru's "Never. Probably." (M18_240).
   const nofall = noFalls ? (defs.get('M18_nofall')?.lines ?? []) : [];
-  return { id: FINALE_ID, lines: [...nofall, ...end, ...hachimaki] };
+  return { id: FINALE_ID, lines: [...nofall, ...pick('M18_end', 'M18_230', ...(noFalls ? [] : ['M18_240'])), ...pick('M18_hachimaki', 'M18_250')] };
 }
 
 /** The opening at the vent in one dialogue, so Denki's "I built a thing!" comes before his explanation (M18_open, then M18_explain). */

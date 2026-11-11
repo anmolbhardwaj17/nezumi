@@ -9,7 +9,6 @@ import { atOutro, outroStills } from './talkStills';
 
 const objective = (id: string) => (w: World): boolean => w.mission().objective?.id === id;
 const done = (id: string) => (w: World): boolean => w.mission().done.includes(id) || w.mission().status === 'complete';
-const endTalk = (w: World): boolean => w.mission().objective?.id === M18.end || w.mission().status === 'complete';
 /** The part's event is in the log (the script raised it: the rat's body came within reach of it on the line). */
 const took = (k: RoofPartId) => (w: World): boolean => w.events().some((e) => e.type === PARTS[k].event);
 const worker = (w: World): GuardInfo | null => w.guard(WORKER_ID);
@@ -97,8 +96,7 @@ export const M18_SOLUTION: Solution = {
 
     // Beat 4: Denki came up through the roof hatch: the few steps east to him.
     goto('roof_end', { tol: 0.08, timeout: 15, mode: 'sneak', until: atOutro }),
-    waitUntil('the end talk', endTalk, { timeout: 10 }),
-    // P7-190: the outro with Denki on the roof, a still per shot.
+    // P7-190: the outro with Denki on the roof, a still per shot. P7-210: its one step waits for the start.
     ...outroStills('m18', 'M18'),
     waitUntil('the mission to end', (w) => w.mission().status === 'complete', { timeout: 60 }),
   ],

@@ -2457,3 +2457,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-12 01:11 [P7-180] start (attempt 1): Every core mission ends on a short outro scene
 - 2026-11-12 02:51 [P7-180] done: Outros for M22, M23, M26, M27, M31, M33, M35, M43 (P7-190 pattern); all 30 core missions end on an outro, chapter finale or existing end cutscene. Verifier: 30-mission list by grep, outro_ch35 and skip OK, neg control caught, sheet read, M35 and M23 replayed OK, quick fresh OK. Builder ran M22, M43, M26 OK. Known: M18, M22, M33, M43 outros run over 20 s (follow-up task).
 - 2026-11-12 02:51 [P7-210] added: Trim long outros to 20 s or less (M18, M22, M33, M43)
+- 2026-11-12 02:51 [P7-210] start (attempt 1): Trim long outros to 20 s or less (M18, M22, M33, M43)

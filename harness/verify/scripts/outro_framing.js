@@ -27,6 +27,9 @@ const cut = () => D.ui('state').cutscene;
 const ctx = () => `${M().id} ${M().status} ${M().objective?.id} | ${D.state().region} | cut ${cut().playing ? `${cut().shot} ${cut().shotT}` : 'none'} | ${D.ui('state').screen}`;
 const until = (what, fn, simSec = 20, o = {}) => S.until(what, fn, simSec, { ctx, ...o });
 const LENS = 0.25;
+const OUTRO_MAX = 20;
+// The outros held to OUTRO_MAX (P7-210); the others are only reported (M01, M05, M11, M17, M31, M35 run 20 to 25 s: a follow-up).
+const CAPPED = ['M18', 'M22', 'M33', 'M43'];
 const NAMES = ['head', 'back', 'hips', 'tail middle', 'tail tip'];
 const pointsOf = (b) => [b.head, b.back, b.hips, b.tail[b.tail.length >> 1], b.tail[b.tail.length - 1]];
 const WHOLE = (b, W, H) => b.on && b.x > W * 0.01 && b.x < W * 0.99 && b.y > H * 0.1 && b.y < H * 0.9;
@@ -200,6 +203,13 @@ async function watch(c) {
   for (const s of row.log || []) if (s.fallback && s.fallback !== 'none') problems.push(`${c.m}: ${s.id} camera fell back (${s.fallback})`);
   for (const k of ['s1', 's2', 's3']) if (!row.shots[k]?.samples) problems.push(`${c.m}: no samples in ${k}`);
   const ends = D.events().filter((e) => e.type === 'cutscene:end' && e.t >= t0 && e.data.id === outro);
+  // P7-210: the outro's length, from its cutscene:start to its cutscene:end (sim seconds): M18, M22, M33 and M43 must be at most OUTRO_MAX, the 8 to 20 s target.
+  const starts = D.events().filter((e) => e.type === 'cutscene:start' && e.t <= t0 + 0.5 && e.data.id === outro);
+  if (starts.length && ends.length) {
+    row.len = +(ends[0].t - starts[starts.length - 1].t).toFixed(1);
+    note(`${c.m} outro length ${row.len} s`);
+    if (row.len > OUTRO_MAX && CAPPED.includes(c.m) && !ends[0].data.skipped) problems.push(`${c.m}: the outro runs ${row.len} s, over ${OUTRO_MAX} s`);
+  } else problems.push(`${c.m}: no outro start or end event to measure its length`);
   if (!ends.length || ends[0].data.skipped) problems.push(`${c.m}: the outro did not play to its end (${JSON.stringify(ends.map((e) => e.data))})`);
   await until(`${c.m} complete`, () => M().status === 'complete', 10);
   const screens = [];

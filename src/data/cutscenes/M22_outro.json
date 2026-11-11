@@ -1,7 +1,7 @@
 {
   "id": "M22_outro",
   "mission": "M22",
-  "note": "P7-189 outro (data only, not wired: P7-180 plays it after the mission's last objective, then fades to results). Reuses existing line ids, no new story. Camera points are computed from the anchors and not yet checked in engine: the sequencer's probe pulls a blocked camera in, and the P7-180 builder should look at each shot. Karasu at her nest pays half the pay in bonito flakes and warns him about the shrine (lines M22_224, M22_230, M22_250). Karasu is not a cutscene rat: the stage row means the M22 script keeps her at her nest while this plays (the M44 grunt pattern). Last shot: Haru looks across the roofs toward the shrine. P7-180 (eyed in engine): Haru stands at karasu_nest (the cable bridge was 1.5 m off the nest), the cameras moved so Haru and Karasu (on the dish rim, about 0.9 m above him) share s1 and s2.",
+  "note": "P7-189 outro (data only, not wired: P7-180 plays it after the mission's last objective, then fades to results). Reuses existing line ids, no new story. Camera points are computed from the anchors and not yet checked in engine: the sequencer's probe pulls a blocked camera in, and the P7-180 builder should look at each shot. Karasu at her nest pays half the pay in bonito flakes and warns him about the shrine (lines M22_224, M22_230, M22_250). Karasu is not a cutscene rat: the stage row means the M22 script keeps her at her nest while this plays (the M44 grunt pattern). Last shot: Haru looks across the roofs toward the shrine. P7-180 (eyed in engine): Haru stands at karasu_nest (the cable bridge was 1.5 m off the nest), the cameras moved so Haru and Karasu (on the dish rim, about 0.9 m above him) share s1 and s2. P7-210: trimmed to 20 s or less (the cut lines are in decisions.md).",
   "region": "rooftops",
   "variant": {
     "time": "day",
@@ -49,7 +49,8 @@
         }
       ],
       "lines": [
-        "M22_224"
+        "M22_230",
+        "M22_240"
       ],
       "camera": {
         "from": {
@@ -104,12 +105,12 @@
         }
       },
       "framing": "From the cable's end: Haru's face and Karasu above him on the rim, the warning.",
-      "duration": 7,
+      "duration": 3,
       "exposure": 1.1,
       "actors": [],
       "lines": [
-        "M22_230",
-        "M22_250"
+        "M22_250",
+        "M22_260"
       ],
       "camera": {
         "from": {
@@ -164,7 +165,7 @@
         }
       },
       "framing": "Over Haru's shoulder, east across the roofs toward the shrine.",
-      "duration": 3,
+      "duration": 2.5,
       "exposure": 1.1,
       "actors": [
         {

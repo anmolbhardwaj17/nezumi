@@ -155,7 +155,8 @@ describe('M22 dialogue file', () => {
 
   it('the end talk is Karasu\'s reveal, with "Not a feather on you" first only when no crow hit', () => {
     const plain = composeFinale(m22Dialogue, false).lines.map((l) => l.id);
-    expect(plain).toEqual(['M22_220', 'M22_222', 'M22_224', 'M22_230', 'M22_240', 'M22_250', 'M22_260']);
-    expect(composeFinale(m22Dialogue, true).lines.map((l) => l.id)).toEqual(['M22_310', ...plain]);
+    // P7-210: trimmed so the outro runs 20 s or less (outroLength.test.ts).
+    expect(plain).toEqual(['M22_230', 'M22_240', 'M22_250', 'M22_260']);
+    expect(composeFinale(m22Dialogue, true).lines.map((l) => l.id)).toEqual(['M22_310', 'M22_230', 'M22_250']);
   });
 });
