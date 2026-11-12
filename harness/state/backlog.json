@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-12T22:21:35.199Z",
+  "updated": "2026-11-12T23:03:52.566Z",
   "phases": [
     {
       "id": "P0",
@@ -19990,11 +19990,14 @@
       "agent": "builder",
       "priority": 3,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-11T21:55:02.160Z",
-      "started": "2026-11-12T22:21:35.199Z"
+      "started": "2026-11-12T22:21:35.199Z",
+      "done": "2026-11-12T23:03:52.549Z",
+      "summary": "All 15 outros now 20 s or less and capped in outro_framing.js; outroLength.test.ts covers every variant at 19.5 s. Cuts: M01_240, M05_230/240, M17_480, M31_280, M35_250 (ghost run); M02 and M26 timing only (decisions.md P7-211). Self-check: outro_ch12 and outro_ch35 ok, --mission M01,M05,M17,M31,M35,M26 ok, typecheck, npm test 5320 ok, quick fresh OK.",
+      "commit": "8b662b9b"
     },
     {
       "id": "P7-212",
