@@ -75,7 +75,7 @@ export const M44_SOLUTION: Solution = {
     wait(0.6),
     shot('m44_beat4_yard'),
     ...yardToFloor(),
-    cutscene({ start: 12, shots: [{ name: 'm44_cut_s1_cage', shot: 'M44_empty_s1', after: 2.0 }, { name: 'm44_cut_s2_rats', shot: 'M44_empty_s2', after: 2.0 }] }),
+    cutscene({ start: 12, shots: [{ name: 'm44_cut_s1_cage', shot: 'M44_empty_s1', after: 2.0 }, { name: 'm44_cut_s2_haru', shot: 'M44_empty_s2', after: 1.5 }, { name: 'm44_cut_s3_rats', shot: 'M44_empty_s3', after: 2.0 }] }),
     waitUntil('the mission to end', (w) => w.mission().status === 'complete', { timeout: 90 }),
   ],
 };

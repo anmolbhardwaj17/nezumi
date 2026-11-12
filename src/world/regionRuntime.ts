@@ -46,6 +46,7 @@ import type { MarketCatInfo } from '../actors/cat/marketCat';
 import { ShiroMemory, type AmbushSpot, type ShiroState } from '../actors/cat/shiroBrain';
 import type { ShiroCue, ShiroInfo, ShiroRatView } from '../actors/cat/shiro';
 import { CrowSystem, type CrowInfo } from '../actors/crow/crows';
+import type { KarasuIdleKind } from '../actors/crow/crowPose';
 import { crowDebug } from '../actors/crow/crowDebug';
 import type { CrowEvent } from '../actors/crow/crowBrain';
 import { CROW } from '../actors/crow/tuning';
@@ -216,6 +217,8 @@ interface ActiveTrip {
   resolve: (r: TravelResult | null) => void;
 }
 
+/** P7-181: the acts a cutscene may play on a directed perched crow (no hop: it would turn him off his mark). */
+const KARASU_ACTS: readonly KarasuIdleKind[] = ['still', 'tilt', 'preen', 'look', 'ruffle', 'lean'];
 const round1 = (ms: number): number => Math.round(ms * 10) / 10;
 /** P4-050: the longest a load waits for the run time actors' shape workers (0.1 to 0.6 s each, from the run's start). */
 const SHAPE_WAIT_MS = 4000;
@@ -1134,7 +1137,26 @@ export class RegionRuntime {
     if (args === null) {
       this.cutsceneCats.reset();
       this.boss?.resetStage();
+      // P7-181: a perched NPC crow a cutscene directed goes back to his own idles.
+      for (const c of this.crows?.crows ?? []) if (c.idle?.isDirected) c.idle.direct(false);
     } else if (args['cat'] !== undefined) this.cutsceneCats.stage(args['cat'], o);
+    // P7-181: `{karasu: {face, act, side, id}}` directs a perched NPC crow (Karasu on his dish): his eye on the rat from now to the
+    // cutscene's end, his body turned `face` rad on the perch, and an act (`tilt`, `ruffle`, `lean`, `look`, `preen`) at the
+    // row's `t` (none on a jump past it: a skip or a start mid cutscene). Any other keys go on to the region's own staging.
+    const kar = args?.['karasu'];
+    if (args && kar && typeof kar === 'object') {
+      const k = kar as { id?: unknown; face?: unknown; act?: unknown; side?: unknown };
+      const idle = this.crows?.get(typeof k.id === 'string' ? k.id : 'karasu')?.idle;
+      if (idle) {
+        if (!idle.isDirected || typeof k.face === 'number') idle.direct(true, typeof k.face === 'number' ? k.face : undefined);
+        if (typeof k.act === 'string' && !o?.instant && (KARASU_ACTS as readonly string[]).includes(k.act)) idle.act(k.act as KarasuIdleKind, k.side === -1 ? -1 : 1);
+      }
+      const rest: Record<string, unknown> = { ...args };
+      delete rest['karasu'];
+      if (!Object.keys(rest).length) return;
+      this.built?.cutsceneStage?.(rest, o);
+      return;
+    }
     // P6-037 (M49): `{shiro: {...}}` is the roof's live boss staged by a cutscene (`BossHost.stageShiro`); the region's own staging never sees it.
     if (args?.['shiro'] !== undefined) {
       this.boss?.stageShiro(args['shiro'], o ?? {}, (n) => this.anchorPose(n));

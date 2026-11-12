@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-11T21:55:02.160Z",
+  "updated": "2026-11-11T21:55:11.114Z",
   "phases": [
     {
       "id": "P0",
@@ -19070,14 +19070,15 @@
       "agent": "builder",
       "priority": 2,
       "kind": "mentor",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "CAMERA TASK (planner P7): acceptance covers every actor, the whole duration and moving actors; builder flakecheck per CLAUDE.md camera rule (low usage mode: 3 runs only if a scenario fails).",
         "Planner P7 scope: write the ranked list of every cutscene and finale talk, then fix Karasu's M22 talk and the next weakest one (2 scenes). P7-191 fixes the next 4 and P7-095's Chapter 1 notes."
       ],
       "created": "2026-11-10T07:46:38.820Z",
-      "order": 120
+      "order": 120,
+      "started": "2026-11-11T21:55:11.113Z"
     },
     {
       "id": "P6-081",

@@ -11,9 +11,9 @@
 //   - every kujo_staff, the two men at the dock and the men who walk out through the frame too, at four heights: a man inside the lens
 //     stands 0.45 m or more from it in play;
 //   - a lost or hidden rat is counted out, never skipped by id;
-//   - in the empty cage's scene (M44_empty, the cutscene's own clock), every sample from 0.6 s in to 1 s before the end: Haru, every
-//     prisoner left and the empty cage inside the frame between the letterbox bars, none under the subtitle box, the lens 0.4 m or more
-//     from each.
+//   - in the empty cage's scene (M44_empty, the cutscene's own clock), every sample from 0.6 s in to 1 s before the end: who each shot
+//     names (P7-181 `SCENE_WANT`: s1 the cage, s2 Haru, s3 Haru, every prisoner left and the cage) inside the frame between the
+//     letterbox bars, no rat in the frame under the subtitle box, the lens 0.4 m or more from each one in front of it.
 // FAILS on any bad sample, under 200 samples, no cutscene samples, or a run that does not complete.
 // Negative control NEZUMI_QUERY=m44framingneg=1 moves the line away from Haru as the scene starts (staging: a respawn 6 m off): the check
 // must FAIL on the rats. A still each second of the scene, one at each step's start (sheet_m44_framing).
@@ -55,7 +55,9 @@ const men = { seen: 0, ids: new Set(), nearest: Infinity };
 const rats = { seen: {}, nearest: Infinity, nearestId: null };
 const hidden = { samples: 0, nearest: Infinity, farthest: 0, rows: [] };
 const per = {};
-const scene = { samples: 0, rats: 0, cage: 0, stills: 0 };
+const scene = { samples: 0, rats: 0, cage: 0, stills: 0, shots: {} };
+/** P7-181: who must be inside the bars in each shot of M44_empty: the cage alone (s1), Haru close (s2), everyone (s3). */
+const SCENE_WANT = { s1: ['cage'], s2: ['haru'], s3: ['haru', 'rats', 'cage'] };
 let samples = 0;
 let nextAt = 0;
 let negDone = false;
@@ -108,7 +110,9 @@ for (let i = 0; i < 400000 && !done; i++) {
   const near = Math.min(...whole.map((b) => b.dist));
   const q = subRect();
   const tag = `${t.toFixed(2)} ${obj}`;
-  const missed = !whole.every((b) => inLens(b, H)) && !(playing && (cut.shotT ?? 1) < 0.1);
+  // P7-181: a scene shot that does not want Haru (the cage alone, `SCENE_WANT`) may leave him out; the lens rule still holds.
+  const haruOff = playing && !(SCENE_WANT[String(cut.shot || '').slice(-2)] ?? ['haru']).includes('haru');
+  const missed = !haruOff && !whole.every((b) => inLens(b, H)) && !(playing && (cut.shotT ?? 1) < 0.1);
   // A lens against the rat, or a part of him out of it (P6-054: every such sample fails, a lone one too).
   if (missed || near < HUG) {
     const ci = D.region('cameraInfo') || {};
@@ -154,20 +158,28 @@ for (let i = 0; i < 400000 && !done; i++) {
     const end = tl.length ? tl[tl.length - 1].end : null;
     if (tc >= 0.6 && (end === null || tc <= end - 1)) {
       scene.samples++;
-      if (!inBars(haru, H)) problems.push(`${tag} ${cut.shot}: Haru is outside the bars`);
-      if (haru.dist < 0.4) problems.push(`${tag} ${cut.shot}: the lens is ${haru.dist} m from Haru`);
+      // P7-181: each shot names who must be inside the bars (`SCENE_WANT`); anyone else may be out of the frame, but one in the
+      // lens keeps the lens rule (0.4 m) and the subtitle rule. A shot with no samples fails below.
+      const key = String(cut.shot || '').slice(-2);
+      const want = SCENE_WANT[key] ?? ['haru', 'rats', 'cage'];
+      scene.shots[key] = (scene.shots[key] || 0) + 1;
+      if (want.includes('haru') && !inBars(haru, H)) problems.push(`${tag} ${cut.shot}: Haru is outside the bars`);
+      if (haru.front && haru.dist < 0.4) problems.push(`${tag} ${cut.shot}: the lens is ${haru.dist} m from Haru`);
       line.forEach((r, k) => {
         const s = sc.pts[1 + k];
-        if (!inBars(s, H)) problems.push(`${tag} ${cut.shot}: ${r.id} is outside the bars`);
-        else {
+        if (!inBars(s, H)) {
+          if (want.includes('rats')) problems.push(`${tag} ${cut.shot}: ${r.id} is outside the bars`);
+          else if (s.front && s.dist < 0.4) problems.push(`${tag} ${cut.shot}: ${r.id} is ${s.dist} m from the lens`);
+        } else {
           scene.rats++;
           if (s.dist < 0.4) problems.push(`${tag} ${cut.shot}: ${r.id} is ${s.dist} m from the lens`);
           if (q && inRect(q, s.x, s.y)) problems.push(`${tag} ${cut.shot}: the subtitle box is over ${r.id}`);
         }
       });
       const cage = sc.pts.slice(1 + line.length, 1 + line.length + CAGE.length);
-      if (!cage.every((c) => inBars(c, H))) problems.push(`${tag} ${cut.shot}: the empty cage is outside the bars`);
-      else scene.cage++;
+      if (!cage.every((c) => inBars(c, H))) {
+        if (want.includes('cage')) problems.push(`${tag} ${cut.shot}: the empty cage is outside the bars`);
+      } else scene.cage++;
       if (scene.stills < 30 && tc - stillAt >= 1) {
         stillAt = tc;
         scene.stills++;
@@ -206,6 +218,7 @@ if (hugs.length) return { ok: false, reason: `framing: ${hugs.length} hugs`, log
 if (climbSamples < 12) return { ok: false, reason: `framing: only ${climbSamples} samples on the post`, log, summary };
 if (samples < 200) return { ok: false, reason: `framing: only ${samples} samples`, log, summary };
 if (scene.samples < 12) return { ok: false, reason: `framing: only ${scene.samples} samples of the scene`, log, summary };
+for (const k of Object.keys(SCENE_WANT)) if (!scene.shots[k]) return { ok: false, reason: `framing: no samples in the scene's ${k}`, log, summary };
 if (summary.rats.every < 8) return { ok: false, reason: `framing: only ${summary.rats.every} of 8 rats in the lens`, log, summary };
 if (!res || !res.ok) return { ok: false, reason: `the bot did not finish: ${res && res.reason}`, log, summary };
 return { ok: true, log, summary };

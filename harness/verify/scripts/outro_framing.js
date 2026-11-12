@@ -12,7 +12,7 @@
 //   - the lens stands 0.25 m or more from every drawn point of a rat in the frame, and the subtitle box covers none of them;
 //   - the speaker of the line on screen, when on stage (Haru or a cast rat: handler lines are off screen by design), is whole;
 //   - `WANT` names who must be whole in each shot (the two shot, the close, the closing shot that shows the result).
-// Stills: each shot 1.2 s in, and the closing shot again 1.2 s before its end (sheet_outro_ch12, four a mission).
+// Stills: each shot 1.2 s in, and the closing shot again 1.2 s before its end (sheet_outro_ch12, four a mission; M22 five).
 // FAILS on any bad sample, a shot with no samples, an outro that does not play on the last objective, or no results after it.
 // Negative control NEZUMI_QUERY=outroneg=1: the set's first case only (ch12: M01; ch35: the NEG case), s1 with a camera
 // swung off the pair (`NEG`, a debug override): a rat is cut by the frame's edge. The run must fail on that crop and name it.
@@ -49,7 +49,7 @@ const KARASU = () => {
   return [{ who: 'karasu', pts: [0.03, 0.1, 0.17, 0.24, 0.3].map((h) => [p[0], p[1] + h, p[2]]) }];
 };
 const CH35 = [
-  { m: 'M22', checkpoint: 3, extra: KARASU, want: { s1: ['haru', 'karasu'], s2: ['haru', 'karasu'], s3: ['haru'] } },
+  { m: 'M22', checkpoint: 3, extra: KARASU, want: { s1: ['haru', 'karasu'], s2: ['haru'], s3: ['karasu'], s4: ['haru'] } },
   { m: 'M23', checkpoint: 4, via: 'roof_eaves', want: { s1: ['haru'], s2: ['haru'], s3: ['haru'] } },
   { m: 'M26', checkpoint: 2, want: { s1: ['haru'], s2: ['haru'], s3: ['haru'] } },
   { m: 'M27', checkpoint: 4, want: { s1: ['haru', 'denki'], s2: ['haru', 'denki'], s3: ['haru'] } },
@@ -149,9 +149,11 @@ async function watch(c) {
       await S.shot(name);
       shotNames.push(name);
     }
-    if (key === 's3' && sh && !took.has('end') && tc >= sh.end - 1.2) {
+    // P7-181: the closing shot is the last of the timeline (M22 has four).
+    const lastKey = tl.length ? String(tl[tl.length - 1].id).slice(-2) : 's3';
+    if (key === lastKey && sh && !took.has('end') && tc >= sh.end - 1.2) {
       took.add('end');
-      const name = `outro_${c.m.toLowerCase()}_s3_end`;
+      const name = `outro_${c.m.toLowerCase()}_${lastKey}_end`;
       await S.shot(name);
       shotNames.push(name);
     }
@@ -201,7 +203,7 @@ async function watch(c) {
   }
   note(`${c.m} shot log ${JSON.stringify(row.log)}`);
   for (const s of row.log || []) if (s.fallback && s.fallback !== 'none') problems.push(`${c.m}: ${s.id} camera fell back (${s.fallback})`);
-  for (const k of ['s1', 's2', 's3']) if (!row.shots[k]?.samples) problems.push(`${c.m}: no samples in ${k}`);
+  for (const k of new Set(['s1', 's2', 's3', ...Object.keys(c.want)])) if (!row.shots[k]?.samples) problems.push(`${c.m}: no samples in ${k}`);
   const ends = D.events().filter((e) => e.type === 'cutscene:end' && e.t >= t0 && e.data.id === outro);
   // P7-210: the outro's length, from its cutscene:start to its cutscene:end (sim seconds): M18, M22, M33 and M43 must be at most OUTRO_MAX, the 8 to 20 s target.
   const starts = D.events().filter((e) => e.type === 'cutscene:start' && e.t <= t0 + 0.5 && e.data.id === outro);

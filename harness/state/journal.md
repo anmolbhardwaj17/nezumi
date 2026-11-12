@@ -2460,3 +2460,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-12 02:51 [P7-210] start (attempt 1): Trim long outros to 20 s or less (M18, M22, M33, M43)
 - 2026-11-12 03:25 [P7-210] done: Trimmed composed end talks and outro shots: M18 17.9 s, M22 18.9, M33 18.4, M43 18.9 (were 34, 39, 30, 33). outro_framing.js reports every outro length and fails these four over 20 s; outroLength.test.ts guards all variants. Cut lines listed in decisions.md P7-210. M11 and M18 waitUntil folded into the outro step. Self-check: typecheck, mission tests 930 ok, outro_ch12/ch35 and skips OK, --mission M18,M22,M33,M43 OK, quick fresh OK.
 - 2026-11-12 03:25 [P7-211] added: Trim remaining outros over 20 s (M01, M05, M11, M17, M31, M35)
+- 2026-11-12 03:25 [P7-181] start (attempt 1): Cutscene quality pass: the talks that fall flat, starting with Karasu in M22

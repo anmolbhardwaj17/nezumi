@@ -88,6 +88,9 @@ export const KARASU_IDLE = {
   preen: 2.2,
   hop: 0.7,
   look: 1.8,
+  /** P7-181: the cutscene acts: a wing shift and a lean over the rim. */
+  ruffle: 1.1,
+  lean: 3.4,
   /** Hop: height (m) and the turn it ends on (rad). */
   hopHeight: 0.09,
   hopTurn: 0.45,

@@ -140,4 +140,44 @@ describe('crow model (P4-006)', () => {
     k.step(0.5);
     expect(k.pose().head).toEqual(a.head);
   });
+
+  it('P7-181: a cutscene directs Karasu: his eye on the rat, its acts end on a still, no cycle, and release gives his facing back', () => {
+    const k = new KarasuIdle();
+    for (let i = 0; i < 60 * 9; i++) k.step(1 / 60);
+    const turned = k.turn;
+    k.lookYaw = 0.8;
+    k.lookPitch = 0.4;
+    k.direct(true, 0.3);
+    expect(k.facing()).toBeCloseTo(0.3);
+    for (let i = 0; i < 30; i++) k.step(1 / 60);
+    // The gaze is in: the still's head turns to the rat; he stands taller (body nose up).
+    const still = k.pose();
+    expect(still.head[0]).toBeGreaterThan(0.7);
+    expect(still.bodyPitch).toBeLessThan(-0.3);
+    // Each act plays, then a still that holds (no tilt, preen or hop of his own for 20 s).
+    for (const act of ['ruffle', 'tilt', 'lean'] as const) {
+      k.act(act, 1);
+      let peak = 0;
+      for (let i = 0; i < 60 * 4; i++) {
+        k.step(1 / 60);
+        const p = k.pose();
+        peak = Math.max(peak, act === 'ruffle' ? p.foldLift[0] : act === 'tilt' ? Math.abs(p.head[2]) : p.bodyPitch - still.bodyPitch);
+      }
+      expect(peak, act).toBeGreaterThan(0.3);
+      expect(k.kind).toBe('still');
+    }
+    for (let i = 0; i < 60 * 20; i++) {
+      k.step(1 / 60);
+      expect(k.kind).toBe('still');
+    }
+    k.direct(false);
+    expect(k.facing()).toBeCloseTo(turned);
+    // Released, the gaze eases out and the cycle runs again.
+    const seen = new Set<string>();
+    for (let i = 0; i < 60 * 12; i++) {
+      k.step(1 / 60);
+      seen.add(k.kind);
+    }
+    expect(seen.size).toBeGreaterThan(1);
+  });
 });

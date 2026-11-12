@@ -1,7 +1,7 @@
 {
   "id": "M44_empty",
   "mission": "M44",
-  "note": "P6-022. M44's last objective, straight after the warehouse floor. Tetsu's empty Kujo cage on its trolley, Haru before it, every prisoner left round him (M44 script `spawnScene`, SCENE_RATS). Every actor stays in the lens in every shot. The grunt who speaks is a rat of the real line, staged by the script (the `stage` row says so for the speaker audit).",
+  "note": "P6-022. M44's last objective, straight after the warehouse floor. Tetsu's empty Kujo cage on its trolley, Haru before it, every prisoner left round him (M44 script `spawnScene`, SCENE_RATS). Every actor stays in the lens in every shot. The grunt who speaks is a rat of the real line, staged by the script (the `stage` row says so for the speaker audit). P7-181: restaged as three shots: the empty cage alone on the trolley, close and level with its open door, under Ginko's line (s1); Haru close as he turns from it (s2); the low wide from behind the rats, Haru turned to them, the cage behind (s3, the closing image). m44_framing.js judges who must be in each shot (`SCENE_WANT`).",
   "region": "harbor",
   "variant": {
     "time": "night",
@@ -18,9 +18,9 @@
         "region": "harbor",
         "anchor": "warehouse_floor"
       },
-      "framing": "Low and wide from the south: Haru at the trolley's foot, the eight rats behind him on the wet floor, the empty cage on the trolley at the right of the frame.",
-      "duration": 3.5,
-      "exposure": 1.0,
+      "framing": "The empty cage alone: close and level with the trolley's deck from the south west, its door dropped, the bedding and the food tray inside. Nobody in it.",
+      "duration": 3,
+      "exposure": 1.15,
       "actors": [
         {
           "who": "player",
@@ -32,11 +32,10 @@
           "do": "lookAt",
           "target": {
             "at": [
-              13.5,
-              0.3,
+              13.78,
+              0.5,
               9.5
-            ],
-            "height": 0.1
+            ]
           }
         },
         {
@@ -46,49 +45,48 @@
         }
       ],
       "lines": [
-        "M44_290",
-        "M44_300"
+        "M44_290"
       ],
       "camera": {
         "from": {
           "at": [
-            11.5,
-            0.5,
-            7.75
+            13.3,
+            0.58,
+            8.78
           ],
           "look": {
             "at": [
-              12.15,
-              0.16,
-              9.55
+              13.74,
+              0.52,
+              9.33
             ]
           },
-          "fov": 54
+          "fov": 46
         },
         "to": {
           "at": [
-            11.56,
-            0.48,
-            7.82
+            13.36,
+            0.57,
+            8.86
           ],
           "look": {
             "at": [
-              12.15,
-              0.16,
-              9.55
+              13.74,
+              0.52,
+              9.33
             ]
           },
-          "fov": 52
+          "fov": 44
         },
         "ease": "inOut"
       },
       "key": {
         "at": [
-          12.3,
-          0.15,
+          13.78,
+          0.55,
           9.5
         ],
-        "scale": 1.3
+        "scale": 1.0
       }
     },
     {
@@ -97,10 +95,91 @@
         "region": "harbor",
         "anchor": "warehouse_floor"
       },
-      "framing": "From the north west, lower: the rats nearest, Haru turned to them, the empty cage's open door behind him. The storm light through the west door.",
+      "framing": "Close on Haru at the trolley's foot, low from the east: he looks up at the cage, then sets his jaw. The rats wait behind him.",
+      "duration": 3,
+      "exposure": 1.1,
+      "lineDelay": 0.35,
+      "actors": [
+        {
+          "who": "player",
+          "do": "face",
+          "face": "sad"
+        },
+        {
+          "who": "player",
+          "do": "face",
+          "t": 1.0,
+          "face": "determined"
+        }
+      ],
+      "lines": [
+        "M44_300"
+      ],
+      "camera": {
+        "from": {
+          "at": [
+            12.97,
+            0.13,
+            9.64
+          ],
+          "look": {
+            "at": [
+              12.4,
+              0.09,
+              9.5
+            ]
+          },
+          "fov": 46
+        },
+        "to": {
+          "at": [
+            12.93,
+            0.12,
+            9.63
+          ],
+          "look": {
+            "at": [
+              12.4,
+              0.09,
+              9.5
+            ]
+          },
+          "fov": 44
+        },
+        "ease": "inOut"
+      },
+      "key": {
+        "at": [
+          12.4,
+          0.25,
+          9.5
+        ],
+        "scale": 0.7
+      }
+    },
+    {
+      "id": "M44_empty_s3",
+      "place": {
+        "region": "harbor",
+        "anchor": "warehouse_floor"
+      },
+      "framing": "Low and wide from the north, side on: the freed rats on the left behind Haru, Haru in the middle facing the trolley, the empty cage on it at the right. The closing image.",
       "duration": 4,
       "exposure": 1.0,
-      "actors": [],
+      "lineDelay": 0.3,
+      "actors": [
+        {
+          "who": "player",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              11.98,
+              0.06,
+              9.26
+            ]
+          }
+        }
+      ],
       "lines": [
         "M44_310",
         "M44_320"
@@ -108,33 +187,33 @@
       "camera": {
         "from": {
           "at": [
-            11.25,
-            0.44,
-            11.2
+            12.55,
+            0.34,
+            11.85
           ],
           "look": {
             "at": [
-              12.2,
-              0.16,
-              9.5
-            ]
-          },
-          "fov": 58
-        },
-        "to": {
-          "at": [
-            11.3,
-            0.43,
-            11.14
-          ],
-          "look": {
-            "at": [
-              12.2,
-              0.16,
+              12.55,
+              0.18,
               9.5
             ]
           },
           "fov": 56
+        },
+        "to": {
+          "at": [
+            12.55,
+            0.34,
+            11.78
+          ],
+          "look": {
+            "at": [
+              12.55,
+              0.18,
+              9.5
+            ]
+          },
+          "fov": 55
         },
         "ease": "inOut"
       },
@@ -142,7 +221,7 @@
         "at": [
           12.0,
           0.15,
-          9.5
+          9.6
         ],
         "scale": 1.3
       }

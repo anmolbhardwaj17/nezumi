@@ -135,7 +135,11 @@ export function perchPose(age: number): CrowPose {
   return p;
 }
 
-export type KarasuIdleKind = 'still' | 'tilt' | 'preen' | 'hop' | 'look';
+/**
+ * P7-181: `ruffle` (a wing shift: the folded wings lift and settle, a shake, the tail fanned) and `lean` (he leans over the rim
+ * toward the rat, head low) are acts a cutscene plays (`KarasuIdle.act`); the idle cycle never picks them.
+ */
+export type KarasuIdleKind = 'still' | 'tilt' | 'preen' | 'hop' | 'look' | 'ruffle' | 'lean';
 
 /** The idle order: quiet spells between the acts. */
 const ORDER: readonly KarasuIdleKind[] = ['still', 'tilt', 'still', 'preen', 'still', 'look', 'still', 'hop', 'still', 'tilt', 'still', 'hop'];
@@ -166,14 +170,52 @@ export class KarasuIdle {
   /** Head yaw and pitch toward the rat (set by the system each step) for the look. */
   lookYaw = 0.4;
   lookPitch = 0.2;
+  /**
+   * P7-181: directed by a cutscene (`direct`): no idle cycle (each act a cutscene plays with `act` ends on a still), and the
+   * head keeps its eye on the rat (`gaze`, eased in) under every act, so he listens and speaks to Haru.
+   */
+  private directed = false;
+  private gaze = 0;
+  private turnBefore = 0;
+
+  /** P7-181: a cutscene takes him (`on`), his body turned `face` rad on the perch; off gives the idle cycle back as it was. */
+  direct(on: boolean, face?: number): void {
+    if (on && !this.directed) this.turnBefore = this.turn;
+    if (!on && this.directed) this.turn = this.turnBefore;
+    this.directed = on;
+    this.held = false;
+    if (on && face !== undefined) this.turn = face;
+    this.kind = 'still';
+    this.t = 0;
+  }
+
+  get isDirected(): boolean {
+    return this.directed;
+  }
+
+  /** P7-181: plays one act now (a cutscene beat), to `side`; directed, it ends on a still. */
+  act(kind: KarasuIdleKind, side: 1 | -1 = 1): void {
+    this.held = false;
+    this.kind = kind;
+    this.t = 0;
+    this.side = side;
+  }
 
   step(dt: number): void {
     this.age += dt;
+    this.gaze = this.directed ? Math.min(1, this.gaze + dt / 0.35) : Math.max(0, this.gaze - dt / 0.6);
     if (this.held) return;
     this.t += dt;
     const len = lengthOf(this.kind, this.n);
     if (this.t < len) return;
     if (this.kind === 'hop') this.turn += this.side * KARASU_IDLE.hopTurn;
+    if (this.directed) {
+      if (this.kind !== 'still') {
+        this.kind = 'still';
+        this.t = 0;
+      }
+      return;
+    }
     if (this.kind !== 'still') this.side = this.side === 1 ? -1 : 1;
     this.n++;
     this.kind = ORDER[this.n % ORDER.length] as KarasuIdleKind;
@@ -201,13 +243,45 @@ export class KarasuIdle {
     const u = Math.min(1, this.t / Math.max(1e-6, this.length));
     const s = this.side;
     const env = Math.sin(Math.PI * u);
+    // P7-181: directed, the head's rest is on the rat (eased in), with the perch's slow breathing sway on top.
+    const g = smooth(this.gaze);
+    const gy = this.lookYaw * g;
+    const gp = this.lookPitch * g;
+    if (g > 0) {
+      // Directed he stands up tall on the rim, chest out and tail down: a big bird holding court (the head pitch keeps his
+      // eye level with the rat through the body's lift).
+      p.head = [p.head[0] * (1 - g) + gy + 0.05 * g * Math.sin(this.age * 0.7), p.head[1] * (1 - g) + gp + 0.3 * g, 0];
+      p.bodyPitch -= 0.3 * g;
+      p.tailPitch += 0.15 * g;
+    }
     switch (this.kind) {
       case 'still':
         break;
-      case 'tilt':
+      case 'tilt': {
         // The corvid head tilt: a slow roll to one side with the eye toward the camera, held, back.
-        p.head = [0.35 * s * smooth(u * 3), -0.12, 0.55 * s * smooth(Math.min(u * 2.5, (1 - u) * 3))];
+        const k = smooth(Math.min(u * 2.5, (1 - u) * 3));
+        p.head = [gy + 0.35 * s * smooth(u * 3) * (1 - 0.6 * g), gp + 0.3 * g - 0.12, 0.55 * s * k];
         break;
+      }
+      case 'ruffle': {
+        // A wing shift: both folded wings lift off the flanks and settle, a quick shake through the body, the tail fanned.
+        const k = smooth(Math.min(u * 4, (1 - u) * 2.5));
+        p.foldLift = [0.4 * k, 0.4 * k];
+        p.bodyRoll = 0.07 * k * Math.sin(2 * Math.PI * 7 * this.t);
+        p.bodyPitch -= 0.08 * k;
+        p.tailFan = 1 + 0.4 * k;
+        p.tailPitch = 0.18 - 0.12 * k;
+        break;
+      }
+      case 'lean': {
+        // He leans out over the rim toward the rat, the head low and on him, held, then sits back up.
+        const k = smooth(Math.min(u * 4, (1 - u) * 3));
+        p.bodyPitch += 0.6 * k;
+        p.head = [gy, gp + 0.3 * g + 0.15 * k, 0.12 * s * k];
+        p.tailPitch = 0.18 - 0.2 * k;
+        p.foldLift = [0.08 * k, 0.08 * k];
+        break;
+      }
       case 'preen': {
         const k = smooth(Math.min(u * 3, (1 - u) * 3));
         const nib = u > 0.3 && u < 0.75 ? 0.07 * Math.sin(2 * Math.PI * 5 * this.t) : 0;
@@ -228,7 +302,8 @@ export class KarasuIdle {
         break;
       }
       case 'look':
-        p.head = [this.lookYaw * smooth(u * 3) * smooth((1 - u) * 3 + 0.5), this.lookPitch * env, 0.1 * env];
+        if (g > 0) p.head = [gy, gp + 0.3 * g + 0.05 * env, 0.1 * env];
+        else p.head = [this.lookYaw * smooth(u * 3) * smooth((1 - u) * 3 + 0.5), this.lookPitch * env, 0.1 * env];
         break;
     }
     return p;
