@@ -15392,7 +15392,7 @@
       "id": "keyart_ch1_complete",
       "kind": "keyart",
       "intent": "Chapter 1 complete card: the sakazuki in the den under Hotaru Ramen. Old Tetsu in his patched haori holds out a sake thimble to young Haru (brown rat, nicked ear), who takes it in both paws; candle light, the clan watching from the shadows (Ginko, Miso, Denki, pups), warm amber against the cold blue rain outside the vent. Same painted look and 16:9 framing as keyart_chapter1, title space bottom left.",
-      "prompt": null,
+      "prompt": "Painted video game cover art, digital oil painting with visible confident brushstrokes, cinematic dramatic lighting, realistic proportions with slight stylization, a muted palette with one warm accent. Inside a small rat den under a ramen kitchen at night, seen at rat eye level from the side. An old grey rat with a torn right ear, a scar across the snout, a cloudy left eye and a patched silk haori made from a tea bag sits on the right, holding out a tiny sake thimble in one paw. Facing him on the left, a young brown rat with a nicked left ear, round dark sunglasses and a thin gold chain takes the thimble in both paws, head slightly bowed. A single candle between them throws warm amber light on their faces and fur; this is the one warm accent. In the dark behind them, a silver-white rat with a bent pin earring and a red string bracelet, a plump small rat, a lean rat and two tiny pups watch from the shadows, only their eyes and edges lit. A rusty vent grille at the top right shows cold blue rain and blue-black night. The bottom left third is calm, dark, empty space. Each rat has a crisp, clearly defined silhouette. No text, letters, numbers or symbols anywhere. Landscape 1536x1024.",
       "generate": "landscape 1536x1024",
       "target": {
         "w": 1536,
@@ -15412,8 +15412,9 @@
         "CH1_end"
       ],
       "priority": 2,
-      "batch": null,
-      "created": "2026-11-12T05:57:18.492Z"
+      "batch": "B9 key art",
+      "created": "2026-11-12T05:57:18.492Z",
+      "promptAt": "2026-11-12T21:45:27.126Z"
     }
   ]
 }
