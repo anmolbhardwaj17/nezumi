@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-12T23:03:52.566Z",
+  "updated": "2026-11-12T23:04:21.691Z",
   "phases": [
     {
       "id": "P0",
@@ -18411,13 +18411,14 @@
       "agent": "builder",
       "priority": 3,
       "kind": "polish",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "Also from P6-048 verifier POLISH: den middle-room boot prints faint (raise brightness above 1.8 or add a pair); arcade trampled flyers a pale blob at low angles (more opacity or scale); arcade prints low contrast on red tiles; 36 px exit marker small at 1280x720; add a scenario that holds and shoots the M41 loading card."
       ],
       "created": "2026-11-08T08:26:32.972Z",
-      "order": 30
+      "order": 30,
+      "started": "2026-11-12T23:04:21.691Z"
     },
     {
       "id": "P6-071",
@@ -19320,13 +19321,14 @@
       "agent": "builder",
       "priority": 3,
       "kind": "polish",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "Planner P7 batch: do P7-165 (harbor boot prints at scale 0.36, same decal) in the same builder run."
       ],
       "created": "2026-11-10T20:41:43.112Z",
-      "order": 20
+      "order": 20,
+      "started": "2026-11-12T23:04:21.646Z"
     },
     {
       "id": "P7-187",

@@ -76,3 +76,113 @@ export function formatWiring(rows) {
     ...rows.map((r) => `  ${r.id}: ${r.file}: ${r.fix}`),
   ];
 }
+
+// ---- P7-186: placement. An approved image whose id no game code names is art the player never sees (the FIT RECHECK
+// at P6 found seven). Text check over src/: comments, `note` fields and the files that only describe an image (its
+// materials row, its art bench entry, its key art crop, the generated id list, tests) do not count as placing it.
+
+/** Source files that name an image without placing it. */
+export const NOT_PLACEMENT = [
+  /(^|\/)ids\.generated\.ts$/,
+  /\.test\.ts$/,
+  /^src\/data\/materials\.json$/,
+  /^src\/world\/artBench\//,
+  /^src\/world\/regions\/art_bench\.ts$/,
+  /^src\/ui\/keyartFit\.ts$/,
+  /^src\/assets\/placeholders\.ts$/,
+];
+
+/** The text of a source file with its comments (TS) or its `note` fields (JSON) taken out. */
+export function placementText(file, text) {
+  if (file.endsWith('.json')) {
+    try {
+      return JSON.stringify(JSON.parse(text), (k, v) => (k === 'note' || k === '_note' || k === 'notes' ? undefined : v));
+    } catch {
+      return text;
+    }
+  }
+  return text.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/(^|[^:'"`\\])\/\/[^\n]*/g, '$1');
+}
+
+/** Approved images (a delivered file reviewed ok) of the placeable kinds. */
+export function approvedImages(requests) {
+  const kinds = new Set(['texture', 'decal', 'icon', 'portrait', 'keyart', 'backdrop', 'ui']);
+  return requests.filter((r) => kinds.has(r.kind) && r.review?.verdict === 'ok' && !r.redo?.removed);
+}
+
+/** Ids a source builds at run time: the literal start of each template string such as `icon_dish_${id}`, with its file. */
+export function templatePrefixes(sources) {
+  const out = [];
+  for (const s of sources) for (const m of s.text.matchAll(/`((?:tex|decal|icon|portrait|keyart|backdrop|ui)_[a-z0-9_]*)\$\{/g)) out.push({ prefix: m[1], file: s.file });
+  return out;
+}
+
+/**
+ * Where each id is placed. `sources` is [{ file, text }] (paths relative to the repo). Returns { id: [files] } with an empty
+ * list for an id no placing file names. An id a source builds at run time (`icon_dish_${id}`, `portrait_${speaker}`) counts
+ * as placed when the rest of the id is a quoted name somewhere in the placing files (a dish id, a speaker) or a number
+ * (`keyart_chapter${n}`); `nameTexts` adds data the game imports from outside src (harness/data/items.json: item, cosmetic and
+ * gadget ids). Its row then reads "<file> (`<prefix>${...}`)".
+ */
+export function placements(ids, sources, nameTexts = []) {
+  const texts = sources.filter((s) => !NOT_PLACEMENT.some((re) => re.test(s.file))).map((s) => ({ file: s.file, text: placementText(s.file, s.text) }));
+  const prefixes = templatePrefixes(texts);
+  const all = [...texts.map((t) => t.text), ...nameTexts].join('\n');
+  const out = {};
+  for (const id of ids) {
+    const re = new RegExp(`(^|[^A-Za-z0-9_])${id}($|[^A-Za-z0-9_])`);
+    out[id] = texts.filter((t) => re.test(t.text)).map((t) => t.file);
+    if (out[id].length) continue;
+    for (const p of prefixes) {
+      const rest = id.slice(p.prefix.length);
+      if (!id.startsWith(p.prefix) || !rest) continue;
+      if (/^\d+$/.test(rest) || all.includes(`'${rest}'`) || all.includes(`"${rest}"`)) {
+        out[id].push(`${p.file} (\`${p.prefix}\${...}\`)`);
+        break;
+      }
+    }
+  }
+  return out;
+}
+
+const walk = (dir, root, acc = []) => {
+  for (const e of fs.readdirSync(path.join(root, dir), { withFileTypes: true })) {
+    const rel = `${dir}/${e.name}`;
+    if (e.isDirectory()) walk(rel, root, acc);
+    else if (/\.(ts|json)$/.test(e.name)) acc.push({ file: rel, text: fs.readFileSync(path.join(root, rel), 'utf8') });
+  }
+  return acc;
+};
+
+/** Reads the real tree: { id: [files] } for every approved image. */
+export function placementReport(root) {
+  if (!fs.existsSync(path.join(root, 'src')) || !fs.existsSync(path.join(root, 'harness/requests/assets.json'))) return {};
+  const requests = JSON.parse(fs.readFileSync(path.join(root, 'harness/requests/assets.json'), 'utf8')).requests ?? [];
+  const names = ['harness/data/items.json'].filter((f) => fs.existsSync(path.join(root, f))).map((f) => fs.readFileSync(path.join(root, f), 'utf8'));
+  return placements(approvedImages(requests).map((r) => r.id), walk('src', root), names);
+}
+
+// CLI: `node harness/bin/assetwiring.mjs [--ids a,b,c]`. Prints the WIRING rows, then each approved image no game code
+// places (UNPLACED), or with --ids where each named id is placed. Exit 1 when a named id (or, with no --ids, nothing) is unplaced.
+if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname)) {
+  const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..', '..');
+  const ia = process.argv.indexOf('--ids');
+  const only = ia > 0 ? String(process.argv[ia + 1] ?? '').split(',').filter(Boolean) : null;
+  for (const l of formatWiring(wiringReport(root))) console.log(l);
+  const rep = placementReport(root);
+  if (only) {
+    let bad = 0;
+    for (const id of only) {
+      const files = rep[id];
+      if (files === undefined) { console.log(`NOT APPROVED ${id}: no approved image with this id`); bad++; }
+      else if (!files.length) { console.log(`UNPLACED ${id}`); bad++; }
+      else console.log(`PLACED ${id}: ${files.join(', ')}`);
+    }
+    console.log(bad ? `${bad} of ${only.length} not placed` : `all ${only.length} placed`);
+    process.exitCode = bad ? 1 : 0;
+  } else {
+    const un = Object.entries(rep).filter(([, f]) => !f.length).map(([id]) => id);
+    console.log(`${Object.keys(rep).length} approved images, ${un.length} unplaced${un.length ? ':' : ''}`);
+    for (const id of un) console.log(`UNPLACED ${id}`);
+  }
+}

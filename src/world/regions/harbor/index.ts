@@ -24,6 +24,7 @@ import { flipped, PartBuilder, type V3 } from '../../prefabs/parts';
 import { castsShadow, type PropMatId } from '../../prefabs/propMats';
 import type { Placement } from '../../prefabs/placement';
 import { buildKujoCageMesh } from '../../raid/kujoCage';
+import { BOOT_SCALE, bootTrail } from '../../../systems/raid';
 import { DrainStorm } from '../storm_drains/storm';
 import { buildDocks } from './docks';
 import { RAT_VARIANTS } from '../../../actors/rat';
@@ -771,15 +772,13 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   disposers.push(() => batched.dispose());
 
   const decals = new DecalBatch(20, [-1, 0]);
-  const g = (id: string, x: number, z: number, yaw: number, scale: number, o: { tint?: number; opacity?: number } = {}): DecalPlacement => ({ id, pos: [x, 0.002, z], yaw, scale, orient: 'ground', ...o });
-  // Boot prints from the trolley to the dock door: the way the men took him (they read as the way on).
-  const prints: DecalPlacement[] = [];
-  for (let i = 0; i < 8; i++) {
-    const t = i / 7;
-    const x = 15.0 + (24.6 - 15.0) * t;
-    const z = 10.0 + (17.0 - 10.0) * t;
-    prints.push(g('decal_boot_prints_wet_heavy', x + (i % 2 ? 0.1 : -0.1), z, 0.95 + (i % 2 ? 0.1 : -0.1), 1.0, { opacity: 0.8 - 0.1 * ((i * 3) % 3) }));
-  }
+  // P7-165: dark mud prints vanish on the dark wet concrete at real size: lift them a little (den 1.8, arcade 2.6).
+  const HARBOR_PRINT_BRIGHT = 1.6;
+  const g = (id: string, x: number, z: number, yaw: number, scale: number, o: { tint?: number; opacity?: number; brightness?: number } = {}): DecalPlacement => ({ id, pos: [x, 0.002, z], yaw, scale, orient: 'ground', ...o });
+  // Boot prints from the trolley to the dock door: the way the men took him (they read as the way on). P7-165: the raid's
+  // trail at real boot size (BOOT_SCALE 0.36, about 0.3 m a boot; the table size 1.0 drew 0.85 m boots), toes toward the door.
+  const prints: DecalPlacement[] = bootTrail([[15.0, 10.0], [24.6, 17.0]], 0.75, HARBOR_PRINT_BRIGHT).map((d) =>
+    g(d.id, d.x, d.z, d.yaw, d.scale ?? BOOT_SCALE, { opacity: d.opacity, ...(d.bright !== undefined ? { brightness: d.bright } : {}) }));
   decals.addAll([
     ...prints,
     g('decal_oil_slick_dock', 12.2, 14.6, 0.4, 1.4, { opacity: 0.8 }),

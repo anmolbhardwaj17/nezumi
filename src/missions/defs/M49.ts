@@ -39,6 +39,8 @@ export const M49_MISSION: MissionDef = {
   start: { region: ROOF_ID, anchor: 'roof_door' },
   variant: { time: 'night', weather: 'storm', era: 'present' },
   playAs: 'haru',
+  // P7-186: the storm's own portraits in the subtitle box: Shiro soaked on the roof, Tetsu resolved in the rain.
+  portraits: { shiro: 'portrait_shiro_wet', tetsu: 'portrait_tetsu_rooftop' },
   // Shiro waits at the brain's phase 1 start (his fight off until the opening is over); the script starts his brain.
   actors: [{ kind: 'shiro_boss', id: SHIRO_ID, at: { pos: [...SHIRO_WAIT.pos], yaw: SHIRO_WAIT.yaw } }],
   // P6-028: his wet coat and body are meshed and compiled with the roof's load, so the spawn costs no frame.

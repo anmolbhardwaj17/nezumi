@@ -7,6 +7,7 @@ import { KUROSAWA_ANCHORS } from '../../world/regions/kurosawa_hq/layout';
 import { M49_MISSION } from '../defs/M49';
 import type { MissionScriptHost } from '../runtime/def';
 import { scriptHostDefaults } from '../runtime/testHost';
+import { portraitIdFor, setPortraitVariants } from '../../ui/dialogue/portraits';
 import { EV, KEEP, M49, NEVER_PINNED, ORDER } from './data';
 import { createM49Script, CUTSCENE_EVENTS, M49_HINTS, M49_LINE_OBJECTIVES } from './script';
 
@@ -194,5 +195,19 @@ describe('M49 "White Cat, Red Neon" (P6-036)', () => {
     h.bus.on('sfx:play', (e) => void pings.push(e.id));
     h.bus.emit('cutscene:shot', { shot: Object.keys(CUTSCENE_EVENTS).find((k) => CUTSCENE_EVENTS[k] === EV.cutBell) as string } as never);
     expect(pings).toEqual(['sfx_small_bell_ring']);
+  });
+});
+
+describe('M49 portrait variants (P7-186)', () => {
+  it('Shiro and Tetsu show their storm portraits in the subtitle box, and only in M49', () => {
+    setPortraitVariants(M49_MISSION.portraits ?? null);
+    try {
+      expect(portraitIdFor('shiro')).toBe('portrait_shiro_wet');
+      expect(portraitIdFor('tetsu')).toBe('portrait_tetsu_rooftop');
+      expect(portraitIdFor('haru')).toBe('portrait_haru');
+    } finally {
+      setPortraitVariants(null);
+    }
+    expect(portraitIdFor('shiro')).toBe('portrait_shiro');
   });
 });

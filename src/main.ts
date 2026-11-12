@@ -1812,7 +1812,8 @@ async function boot(): Promise<void> {
                 void loadingView.hide(typeof args['fadeMs'] === 'number' ? Math.max(0, args['fadeMs']) : 0);
                 return true;
               }
-              const ch = chapterInfo(Number(args['chapter'] ?? 1)) ?? null;
+              // P7-186: {mission: 'M41'} shows that mission's card (its own key art, MISSION_KEYART) in place of the chapter's.
+              const ch = (typeof args['mission'] === 'string' ? missionCardChapter(args['mission']) : chapterInfo(Number(args['chapter'] ?? 1))) ?? null;
               const tip = typeof args['tipId'] === 'string' ? tips.byId(args['tipId']) : tips.pick(ch?.n ?? null);
               loadingView.show({ title: String(args['title'] ?? 'Kitchen After Close'), chapter: ch, tip }, 0);
               if (typeof args['progress'] === 'number') loadingView.progress(args['progress'], 'demo');
@@ -1973,6 +1974,10 @@ async function boot(): Promise<void> {
             case 'catSees':
               // Staging for UI shots only (P2-065): forces the gem's cat state on or off; null returns to the real one.
               hud.setCatSees(args['on'] === null || args['on'] === undefined ? null : args['on'] === true);
+              return true;
+            case 'creditsDemo':
+              // Debug (P7-186): the title's Extras > Credits roll (a replay) for shots of its backdrops; resolves at once.
+              void titleCredits();
               return true;
             case 'say':
               // Staging for UI checks only (P2-134): plays a dialogue by id through the normal subtitle path ({stop: true} ends it).

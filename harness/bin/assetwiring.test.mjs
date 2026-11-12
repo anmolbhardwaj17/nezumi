@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { arrayItems, formatWiring, missingWiring, objectKeys, wiringReport } from './assetwiring.mjs';
+import { arrayItems, formatWiring, missingWiring, objectKeys, placementReport, placements, wiringReport } from './assetwiring.mjs';
 
 // P2B-099: an art pass added textures, decals and a portrait with no materials.json or PORTRAIT_VARIANT entries.
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..', '..');
@@ -60,5 +60,33 @@ describe('asset wiring check', () => {
 
   it('a scratch root without the source tree reports nothing', () => {
     expect(wiringReport(path.join(ROOT, 'harness', 'reports', 'no_such_root'))).toEqual([]);
+  });
+});
+
+describe('placement check (P7-186)', () => {
+  it('a comment, a note, the materials row, the art bench and tests do not place an image; code and data do', () => {
+    const src = [
+      { file: 'src/data/materials.json', text: '{"decals":{"decal_a":{"size":1}}}' },
+      { file: 'src/world/artBench/plan.ts', text: "export const X = { decal_b: 1 };" },
+      { file: 'src/x.test.ts', text: "expect('decal_c')" },
+      { file: 'src/y.ts', text: "// decal_d lies here\n/* decal_e */ const url = 'https://x/y'; place('decal_f');" },
+      { file: 'src/data/cut.json', text: '{"note":"decal_g is named","shots":[{"image":"decal_h"}]}' },
+      { file: 'src/z.ts', text: "const icon = `icon_dish_${d.id}`; const dishes = ['onigiri']; const k = `keyart_chapter${n}`;" },
+    ];
+    const r = placements(['decal_a', 'decal_b', 'decal_c', 'decal_d', 'decal_e', 'decal_f', 'decal_g', 'decal_h', 'icon_dish_onigiri', 'icon_dish_eel', 'keyart_chapter3', 'icon_eel'], src, ['{"items":[{"id":"eel"}]}']);
+    for (const id of ['decal_a', 'decal_b', 'decal_c', 'decal_d', 'decal_e', 'decal_g']) expect(r[id], id).toEqual([]);
+    expect(r.decal_f).toEqual(['src/y.ts']);
+    expect(r.decal_h).toEqual(['src/data/cut.json']);
+    expect(r.icon_dish_onigiri[0]).toContain('src/z.ts');
+    expect(r.icon_dish_eel[0]).toContain('src/z.ts');
+    expect(r.keyart_chapter3[0]).toContain('src/z.ts');
+    expect(r.icon_eel).toEqual([]);
+  });
+
+  it('the art the P6 fit recheck found unused is placed in the game', () => {
+    const rep = placementReport(ROOT);
+    for (const id of ['decal_boot_prints_wet_heavy', 'decal_gas_haze_floor', 'decal_spilled_stock_pot', 'decal_trampled_flyers', 'icon_exit_marker_east', 'keyart_m41_raid', 'keyart_m41_tetsu_caught', 'portrait_shiro_wet', 'portrait_tetsu_rooftop', 'portrait_tetsu_caged', 'keyart_credits_epilogue']) {
+      expect(rep[id]?.length ?? 0, id).toBeGreaterThan(0);
+    }
   });
 });
