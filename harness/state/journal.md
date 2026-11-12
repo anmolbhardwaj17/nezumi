@@ -2465,3 +2465,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-12 10:49 [P7-191] start (attempt 1): Cutscene quality pass part 2: the next 4 weakest scenes and the Chapter 1 notes
 - 2026-11-12 11:01 [P7-212] added: Dashboard keeps dying: add a keep-alive
 - 2026-11-12 11:01 mentor message mmwd41ksy handled: The dashboard had stopped. It is back up at http://localhost:4477. I added a task to keep it alive on its own.
+- 2026-11-13 02:26 mentor message mmwd71176 handled: Paused, then resumed on your continue.

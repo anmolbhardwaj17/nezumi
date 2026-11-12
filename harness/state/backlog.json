@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-12T05:31:53.000Z",
+  "updated": "2026-11-12T06:55:10.716Z",
   "phases": [
     {
       "id": "P0",
@@ -19442,7 +19442,8 @@
       "status": "doing",
       "attempts": 1,
       "notes": [
-        "CAMERA TASK (planner P7): acceptance covers every actor, the whole duration and moving actors; builder flakecheck per CLAUDE.md camera rule (low usage mode: 3 runs only if a scenario fails)."
+        "CAMERA TASK (planner P7): acceptance covers every actor, the whole duration and moving actors; builder flakecheck per CLAUDE.md camera rule (low usage mode: 3 runs only if a scenario fails).",
+        "Paused by Anmol 2026-11-12 during verification (snapshot ac9798a3). On continue: rerun the P7-191 verifier from scratch."
       ],
       "created": "2026-11-10T20:46:17.902Z",
       "order": 130,
