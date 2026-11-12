@@ -147,8 +147,8 @@ describe('M17 dialogue file', () => {
     for (const ids of Object.values(trig)) for (const id of ids) expect(defs.has(id) || (m17Dialogue.barks ?? []).some((b) => b.id === id), id).toBe(true);
   });
 
-  it('the end talk: the end lines with the bandana before the goodbye; the fight opening split before Ginko\'s first hint', () => {
-    expect(composeFinale(m17Dialogue).lines.map((l) => l.id)).toEqual(['M17_160', 'M17_170', 'M17_480', 'M17_180']);
+  it('the end talk: the end lines (the bandana line is cut from the outro, P7-211); the fight opening split before Ginko\'s first hint', () => {
+    expect(composeFinale(m17Dialogue).lines.map((l) => l.id)).toEqual(['M17_160', 'M17_170', 'M17_180']);
     const f = composeFight(m17Dialogue);
     expect(f.open.id).toBe(FIGHT_OPEN_ID);
     expect(f.hint.id).toBe(FIGHT_HINT_ID);

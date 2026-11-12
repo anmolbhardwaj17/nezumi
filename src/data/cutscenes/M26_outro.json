@@ -99,6 +99,7 @@
         }
       },
       "framing": "Closer, steam curling. A grin at the thought of robbing the police.",
+      "lineDelay": 0.3,
       "duration": 6,
       "exposure": 1.1,
       "actors": [],
@@ -159,7 +160,7 @@
         }
       },
       "framing": "In the sump: Haru with the page at the outflow pipe, the way out under the city.",
-      "duration": 3.5,
+      "duration": 3,
       "exposure": 1.1,
       "actors": [
         {

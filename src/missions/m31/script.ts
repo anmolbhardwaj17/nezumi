@@ -40,11 +40,11 @@ import { outroFor } from '../outro';
  */
 export const FINALE_ID = 'M31_end_final';
 
-export function composeFinale(file: unknown, neverSeen: boolean): DialogueDef {
+export function composeFinale(file: unknown, _neverSeen: boolean): DialogueDef {
   const defs = new Map(defsFromFile(file).map((d) => [d.id, d]));
   const end = defs.get('M31_end')?.lines ?? [];
-  const bonus = neverSeen ? (defs.get('M31_optional_done')?.lines ?? []) : [];
-  return { id: FINALE_ID, lines: [...end, ...bonus] };
+  // P7-211: the outro runs 20 s or less: Ginko's "Not once seen" (M31_280) is cut (the results mark the optional).
+  return { id: FINALE_ID, lines: end };
 }
 
 const PLAY = [M31.gate, M31.canal, M31.camp, M31.message, M31.eel, M31.home] as const;

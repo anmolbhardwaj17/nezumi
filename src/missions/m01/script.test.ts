@@ -187,15 +187,14 @@ describe('M01 director', () => {
     expect((det[0]?.data as { source?: string }).source).toBeUndefined(); // raw event, so the runtime counts it
   });
 
-  it('the finale gets the "not one pup woke" line only when none woke', async () => {
+  it('the finale has no "not one pup woke" line (P7-211: cut to keep the outro under 20 s), woken or not', async () => {
     const quiet = composeFinale(m01Dialogue, false).lines.map((l) => l.text);
     const loud = composeFinale(m01Dialogue, true).lines.map((l) => l.text);
-    expect(quiet.some((t) => t.startsWith('Not one pup woke'))).toBe(true);
-    expect(loud.some((t) => t.startsWith('Not one pup woke'))).toBe(false);
-    expect(quiet.length).toBe(loud.length + 1);
+    expect(quiet.some((t) => t.startsWith('Not one pup woke'))).toBe(false);
+    expect(quiet).toEqual(loud);
     const a = setup({ current: M01.pups });
     await a.run(0.1);
-    expect((await loadDialogue(FINALE_ID))?.lines.some((l) => l.text.startsWith('Not one pup woke'))).toBe(true);
+    expect((await loadDialogue(FINALE_ID))?.lines.some((l) => l.text.startsWith('Not one pup woke'))).toBe(false);
     a.bus.emit('pup:state', { id: 'pup2', event: 'woke', state: 'awake', meter: 1 });
     expect((await loadDialogue(FINALE_ID))?.lines.some((l) => l.text.startsWith('Not one pup woke'))).toBe(false);
   });

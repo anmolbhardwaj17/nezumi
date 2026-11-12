@@ -41,7 +41,8 @@ export function composeFinale(file: unknown, ghost: boolean): DialogueDef {
   const defs = new Map(defsFromFile(file).map((d) => [d.id, d]));
   const end = defs.get('M35_end')?.lines ?? [];
   const bonus = ghost ? (defs.get('M35_optional_done')?.lines ?? []) : [];
-  return { id: FINALE_ID, lines: [...end, ...bonus] };
+  // P7-211: the outro runs 20 s or less: on a ghost run Haru's "You did not think it would work?" (M35_250) is cut, Ginko's "A ghost." stays.
+  return { id: FINALE_ID, lines: [...end.filter((l) => !ghost || l.id !== 'M35_250'), ...bonus] };
 }
 
 const PLAY = [M35.entry, M35.cameras, M35.drawer, M35.keypad, M35.pull, M35.exit] as const;

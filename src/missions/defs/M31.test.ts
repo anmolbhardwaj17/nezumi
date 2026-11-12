@@ -84,11 +84,11 @@ describe('M31 def (P5-010)', () => {
     for (const id of Object.keys((m31Dialogue as { dialogues: Record<string, unknown> }).dialogues)) expect(M31_LINE_OBJECTIVES[id], id).toBeDefined();
   });
 
-  it('the end talk adds Ginko\'s bonus line only when never seen', () => {
+  it('the end talk is the same seen or never seen (P7-211: the bonus line M31_280 is cut to keep the outro under 20 s)', () => {
     const seen = composeFinale(m31Dialogue, false).lines.map((l) => l.id);
     const never = composeFinale(m31Dialogue, true).lines.map((l) => l.id);
     expect(seen).toEqual(['M31_210', 'M31_220', 'M31_230']);
-    expect(never).toEqual([...seen, 'M31_280']);
+    expect(never).toEqual(seen);
   });
 
   it('never detected is decided by the run\'s detections; the reward teaches the eel skewer and stores the eel scrap', () => {

@@ -195,10 +195,10 @@ describe('M05 director', () => {
     expect(a.events.some((e) => e.type === 'cat_never_stirred')).toBe(false);
   });
 
-  it('the finale: Denki\'s goodbye, his recipe line, Ginko last', () => {
+  it('the finale: Denki\'s goodbye, his recipe line, Ginko last (P7-211: M05_230 and M05_240 are cut)', () => {
     const f = composeFinale(m05File);
     expect(f.id).toBe(FINALE_ID);
-    expect(f.lines.map((l) => l.id)).toEqual(['M05_220', 'M05_230', 'M05_240', 'M05_290', 'M05_250']);
+    expect(f.lines.map((l) => l.id)).toEqual(['M05_220', 'M05_290', 'M05_250']);
   });
 
   it('hoseZone: a stream flow zone from the hose report', () => {

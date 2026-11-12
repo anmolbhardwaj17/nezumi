@@ -110,10 +110,10 @@ describe('M35 dialogue file (P5-021)', () => {
     expect(t['beat:4']).toEqual(['M35_magnet']);
   });
 
-  it('the end talk has the Ghost line only for a clean run', () => {
+  it('the end talk has the Ghost line only for a clean run (P7-211: Haru\'s M35_250 is cut on that run)', () => {
     const clean = composeFinale(m35Dialogue, true).lines.map((l) => l.id);
     const seen = composeFinale(m35Dialogue, false).lines.map((l) => l.id);
-    expect(clean).toEqual(['M35_230', 'M35_240', 'M35_250', 'M35_300']);
+    expect(clean).toEqual(['M35_230', 'M35_240', 'M35_300']);
     expect(seen).toEqual(['M35_230', 'M35_240', 'M35_250']);
   });
 });

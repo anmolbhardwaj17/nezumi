@@ -20,8 +20,9 @@ export function composeFinale(file: unknown): DialogueDef {
   const defs = new Map(defsFromFile(file).map((d) => [d.id, d]));
   const end = defs.get('M05_end')?.lines ?? [];
   const recipe = defs.get('M05_recipe')?.lines ?? [];
-  // Denki's three lines and Haru's "Some?", the recipe, then Ginko's call home last.
-  return { id: FINALE_ID, lines: [...end.slice(0, -1), ...recipe, ...end.slice(-1)] };
+  // Denki's first line, the recipe, then Ginko's call home last. P7-211: the outro runs 20 s or less: Haru's "Some?" (M05_230) and
+  // Denki's "Most! Okay, a few!" (M05_240) are cut (the gadget joke is told once, in M05_220).
+  return { id: FINALE_ID, lines: [...end.slice(0, 1), ...recipe, ...end.slice(-1)] };
 }
 
 const IN_ALLEY = [M05.line, M05.cat] as const;

@@ -66,11 +66,11 @@ export const M01_INSTRUCTIONS: Readonly<Record<string, readonly string[]>> = {
   M01_260: [M01.pups],
 };
 
-export function composeFinale(file: unknown, woken: boolean): DialogueDef {
+export function composeFinale(file: unknown, _woken: boolean): DialogueDef {
   const defs = new Map(defsFromFile(file).map((d) => [d.id, d]));
   const end = defs.get('M01_end')?.lines ?? [];
-  const quiet = woken ? [] : (defs.get('M01_end_quiet')?.lines ?? []);
-  return { id: FINALE_ID, lines: [...end.slice(0, 1), ...quiet, ...end.slice(1)] };
+  // P7-211: the outro runs 20 s or less: Ginko's "Not one pup woke" (M01_240, the file's M01_end_quiet) is cut; the results mark the optional.
+  return { id: FINALE_ID, lines: end };
 }
 
 /** True when the rat stands on the wet pipe (so the flood never takes the pipe out from under it). */

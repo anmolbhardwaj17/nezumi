@@ -121,6 +121,7 @@
         }
       },
       "framing": "Closer on Miso, paws on her hips, then a wave toward the stove.",
+      "lineDelay": 0.3,
       "duration": 4,
       "exposure": 1.1,
       "actors": [],
@@ -180,7 +181,7 @@
         }
       },
       "framing": "From behind Haru toward the stove: Miso goes to her stove and Haru follows to her pantry spot. The haul is in.",
-      "duration": 3.5,
+      "duration": 3,
       "exposure": 0.95,
       "actors": [
         {

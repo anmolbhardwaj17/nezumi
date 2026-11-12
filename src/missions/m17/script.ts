@@ -89,9 +89,8 @@ export const LESSON: Readonly<Record<string, { row: 'dodge' | 'bite' | 'lunge' |
 export function composeFinale(file: unknown): DialogueDef {
   const defs = new Map(defsFromFile(file).map((d) => [d.id, d]));
   const end = defs.get('M17_end')?.lines ?? [];
-  const bandana = defs.get('M17_bandana')?.lines ?? [];
-  // The bandana before the goodbye: "Take it. You earned it." then "Otsukare. Be careful at night."
-  return { id: FINALE_ID, lines: [...end.slice(0, -1), ...bandana, ...end.slice(-1)] };
+  // P7-211: the outro runs 20 s or less: the bandana line (M17_480) is cut (the results list the bandana).
+  return { id: FINALE_ID, lines: end };
 }
 
 const IN_ARCADE = [M17.notice, M17.lose] as const;

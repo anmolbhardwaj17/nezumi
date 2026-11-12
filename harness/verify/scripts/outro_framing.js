@@ -32,8 +32,8 @@ const ctx = () => `${M().id} ${M().status} ${M().objective?.id} | ${D.state().re
 const until = (what, fn, simSec = 20, o = {}) => S.until(what, fn, simSec, { ctx, ...o });
 const LENS = 0.25;
 const OUTRO_MAX = 20;
-// The outros held to OUTRO_MAX (P7-210); the others are only reported (M01, M05, M11, M17, M31, M35 run 20 to 25 s: a follow-up).
-const CAPPED = ['M18', 'M22', 'M33', 'M43'];
+// The outros held to OUTRO_MAX (P7-210, P7-211): all 15.
+const CAPPED = ['M01', 'M02', 'M04', 'M05', 'M11', 'M17', 'M18', 'M22', 'M23', 'M26', 'M27', 'M31', 'M33', 'M35', 'M43'];
 const NAMES = ['head', 'back', 'hips', 'tail middle', 'tail tip'];
 const pointsOf = (b) => [b.head, b.back, b.hips, b.tail[b.tail.length >> 1], b.tail[b.tail.length - 1]];
 const WHOLE = (b, W, H) => b.on && b.x > W * 0.01 && b.x < W * 0.99 && b.y > H * 0.1 && b.y < H * 0.9;
@@ -227,7 +227,7 @@ async function watch(c) {
   for (const s of row.log || []) if (s.fallback && s.fallback !== 'none') problems.push(`${c.m}: ${s.id} camera fell back (${s.fallback})`);
   for (const k of new Set(['s1', 's2', 's3', ...Object.keys(c.want)])) if (!row.shots[k]?.samples) problems.push(`${c.m}: no samples in ${k}`);
   const ends = D.events().filter((e) => e.type === 'cutscene:end' && e.t >= t0 && e.data.id === outro);
-  // P7-210: the outro's length, from its cutscene:start to its cutscene:end (sim seconds): M18, M22, M33 and M43 must be at most OUTRO_MAX, the 8 to 20 s target.
+  // P7-210: the outro's length, from its cutscene:start to its cutscene:end (sim seconds): every capped outro must be at most OUTRO_MAX, the 8 to 20 s target.
   const starts = D.events().filter((e) => e.type === 'cutscene:start' && e.t <= t0 + 0.5 && e.data.id === outro);
   if (starts.length && ends.length) {
     row.len = +(ends[0].t - starts[starts.length - 1].t).toFixed(1);
