@@ -2466,3 +2466,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-12 11:01 [P7-212] added: Dashboard keeps dying: add a keep-alive
 - 2026-11-12 11:01 mentor message mmwd41ksy handled: The dashboard had stopped. It is back up at http://localhost:4477. I added a task to keep it alive on its own.
 - 2026-11-13 02:26 mentor message mmwd71176 handled: Paused, then resumed on your continue.
+- 2026-11-13 03:09 mentor message mmwe2l80w handled: It had died again. It is back at http://localhost:4477 and now restarts on its own if it crashes (tested).

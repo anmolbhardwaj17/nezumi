@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-12T06:55:10.716Z",
+  "updated": "2026-11-12T21:39:10.609Z",
   "phases": [
     {
       "id": "P0",
@@ -20003,7 +20003,9 @@
       "kind": "bug",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "2026-11-13 stopgap: orchestrator runs dashboard.mjs in a perl setsid + bash restart loop (survives kill, tested). The task should make this a proper script (harness/bin/dashkeep.mjs) so any session can start it."
+      ],
       "created": "2026-11-12T05:31:53.000Z"
     }
   ]
