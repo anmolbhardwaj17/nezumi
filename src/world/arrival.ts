@@ -10,7 +10,11 @@ import type { RivalKind } from '../actors/dobu/tuning';
  */
 export interface RuntimeActorLooks {
   cats?: readonly CatLook[];
-  rivals?: ReadonlyArray<{ kind: RivalKind; carry?: 'capsule' }>;
+  /**
+   * `pool` (P7-185): this many more models of the look are built and drawn with the load and handed to the spawns
+   * (`ActorStandIns.takeRival`), so a group stepping out at once builds no model mid play (M20's three grunts).
+   */
+  rivals?: ReadonlyArray<{ kind: RivalKind; carry?: 'capsule'; pool?: number }>;
   /**
    * P4-078: stand-ins for the other things the script adds to this region soon after any load, a fresh start too (M28's
    * flood boards, pups and drain foam laid after its card): drawn in the load's warm up (or a connector trip's precompile),

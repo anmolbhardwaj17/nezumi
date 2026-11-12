@@ -153,6 +153,8 @@ export interface RivalEnv {
    * (hunt, fight, flee, tail), not to a scripted route's kinematic steps. Default 1.
    */
   speedMul?(feet: Vec3Tuple): number;
+  /** P7-185: a model of this look built ahead with the region's load (`ActorStandIns.takeRival`), or null to build one. */
+  takeModel?(kind: RivalKind, carry?: RivalSpec['carry']): RatModel | null;
 }
 
 export interface RivalInfo {
@@ -201,6 +203,8 @@ export interface RivalInfo {
   tail: { keep: number; gap: number; station: number; on: boolean; block: string | null; blockAt: Vec3Tuple | null } | null;
   /** P3-015 thief run: arc and length of the route, Haru's place on it, how far behind he is, the far timer, lost, done. */
   run: { s: number; length: number; foeS: number; behind: number; speed: number; farT: number; lost: boolean; done: boolean; points: RoutePoint[] } | null;
+  /** P7-185: its body is drawn (false while a new rat waits for its settle, or gone). */
+  shown?: boolean;
   /** P5-006 camp senses and act (null: not a camp rat). */
   camp: CampInfo | null;
 }
@@ -425,7 +429,7 @@ export class RivalRat implements FightTarget {
     private readonly env: RivalEnv,
   ) {
     this.ratKind = spec.kind ?? (spec.sentry ? 'sentry' : 'grunt');
-    this.model = rivalModel(this.ratKind, spec.carry);
+    this.model = env.takeModel?.(this.ratKind, spec.carry) ?? rivalModel(this.ratKind, spec.carry);
     // A tailing rat keeps its own gap (seeded in the range when the spec does not say).
     const k = DOBU.tail.keep;
     let hk = 0;
@@ -1922,8 +1926,17 @@ export class RivalRat implements FightTarget {
 
   // ---- Drawing
 
-  /** Per render frame: interpolate between the last two steps and pose the body. */
-  sync(alpha: number, animDt: number): void {
+  /** P7-185: true until a posed frame has settled the body (30 still updates: 10 to 20 ms). */
+  get settlePending(): boolean {
+    return this.settle;
+  }
+
+  /**
+   * Per render frame: interpolate between the last two steps and pose the body. `holdSettle` (P7-185: the frame of its
+   * spawn, or another new rat settles this frame) keeps the body hidden and unposed for this frame, so the spawn's frame
+   * builds and a group stepping out at once settles one rat per frame after it.
+   */
+  sync(alpha: number, animDt: number, holdSettle = false): void {
     if (this.mode === 'gone') return;
     const a = Math.min(1, Math.max(0, alpha));
     const p: Vec3Tuple = [this.prev[0] + (this.pos[0] - this.prev[0]) * a, this.prev[1] + (this.pos[1] - this.prev[1]) * a, this.prev[2] + (this.pos[2] - this.prev[2]) * a];
@@ -1938,6 +1951,10 @@ export class RivalRat implements FightTarget {
     this.drawFeel();
     this.drawCamp(p);
     if (animDt <= 0) return;
+    if (this.settle && holdSettle) {
+      this.model.object.visible = false;
+      return;
+    }
     this.object.updateMatrixWorld(true);
     const f = this.env.foe();
     const fighting = this.mode === 'hunt' || this.mode === 'blocked';
@@ -1978,6 +1995,7 @@ export class RivalRat implements FightTarget {
     if (this.settle) {
       this.settle = false;
       for (let i = 0; i < 30; i++) this.anim.update(1 / 60, { ...motion, speed: 0 });
+      this.model.object.visible = true;
     }
     this.anim.update(animDt, motion);
   }
@@ -2045,7 +2063,7 @@ export class RivalRat implements FightTarget {
 
   /** The see-through boxes for the follow camera (a rival between the lens and Haru). */
   get occluder(): ActorOccluder {
-    if (!this.occ) this.occ = { id: `rival:${this.id}`, root: this.object, fit: new SkinnedOccluder(this.model.mesh) };
+    if (!this.occ) this.occ = { id: `rival:${this.id}`, root: this.object, fit: SkinnedOccluder.of(this.model.mesh) };
     return this.occ;
   }
 
@@ -2106,6 +2124,7 @@ export class RivalRat implements FightTarget {
         ? { s: Number(this.run.s.toFixed(3)), length: Number(this.run.length.toFixed(3)), foeS: Number(this.run.foeS.toFixed(3)), behind: Number(this.run.behind.toFixed(3)), speed: Number(this.run.speed.toFixed(3)), farT: Number(this.run.farT.toFixed(3)), lost: this.run.lost, done: this.run.done, points: this.run.points.map((q) => ({ at: [...q.at] as Vec3Tuple, ...(q.move ? { move: q.move } : {}) })) }
         : null,
       camp: this.campInfo(),
+      shown: this.object.visible && this.model.object.visible,
     };
   }
 

@@ -11,7 +11,8 @@ import { ESCORT, Trail, type LeaderFrame } from '../ai/follower';
 import { DOBU_TRAIL_RULES, type RoutePoint } from './chase';
 import { FightGroup } from './fightBrain';
 import { DOBU_RULES, RivalRat, type FoeView, type RivalInfo, type RivalSpec } from './rival';
-import { DOBU } from './tuning';
+import { DOBU, type RivalKind } from './tuning';
+import type { RatModel } from '../rat/ratModel';
 import type { LightSource } from '../../systems/light';
 import { stimulusFromNoise, type MaskingZone } from '../ai/hearing';
 import { CAMP, whistleCalls } from './camp';
@@ -63,6 +64,8 @@ export interface RivalSystemEnv {
   guard?(kind: 'bite' | 'lunge', from: Vec3Tuple, by: string): 'none' | 'block' | 'perfect';
   /** P5-027: a rat's speed factor with its feet here (`RivalEnv.speedMul`). */
   speedMul?(feet: Vec3Tuple): number;
+  /** P7-185: a model built ahead for a spawn (`RivalEnv.takeModel`). */
+  takeModel?(kind: RivalKind, carry?: RivalSpec['carry']): RatModel | null;
 }
 
 interface GroupState {
@@ -221,12 +224,14 @@ export class RivalSystem {
         ...(this.env.coneTint !== undefined ? { coneTint: this.env.coneTint } : {}),
         ...(this.env.guard ? { guard: this.env.guard } : {}),
         ...(this.env.speedMul ? { speedMul: this.env.speedMul } : {}),
+        ...(this.env.takeModel ? { takeModel: this.env.takeModel } : {}),
       });
       // A tail spawned while no rat tails him starts a fresh trail from where he stands.
       if (spec.tail && (!this.trail || !this.rats.some((r) => r.mode === 'tail'))) this.startTrail();
       installOccluderDither(rat.object);
       void rat.occluder;
       this.rats.push(rat);
+      this.spawnedNow.add(rat);
       this.removers.set(spec.id, this.env.addTarget(rat));
       out.push(rat);
     }
@@ -240,6 +245,7 @@ export class RivalSystem {
       this.removers.get(r.id)?.();
       this.removers.delete(r.id);
       r.dispose();
+      this.spawnedNow.delete(r);
       this.rats.splice(this.rats.indexOf(r), 1);
     }
     for (const [gid, g] of this.groups) {
@@ -366,9 +372,23 @@ export class RivalSystem {
     return best;
   }
 
+  /**
+   * P7-185: a new rat waits hidden through the frame of its spawn, then one new rat settles per frame (a settle is 10 to
+   * 20 ms): M20's three grunts stepping out at once froze a frame for 100 ms and more under load.
+   */
   sync(alpha: number, animDt: number): void {
-    for (const r of this.rats) r.sync(alpha, animDt);
+    let settles = 0;
+    for (const r of this.rats) {
+      const settling = r.settlePending && animDt > 0;
+      const hold = settling && (settles >= 1 || this.spawnedNow.has(r));
+      r.sync(alpha, animDt, hold);
+      if (settling && !hold) settles++;
+    }
+    this.spawnedNow.clear();
   }
+
+  /** P7-185: the rats spawned since the last drawn frame (they settle from the next one). */
+  private readonly spawnedNow = new Set<RivalRat>();
 
   /** P5-006: shows or hides every camp rat's floor cone (and those spawned later). */
   setConesVisible(on: boolean): void {

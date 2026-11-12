@@ -89,11 +89,21 @@ async function walkedSpawn(what, to, event, shot, standIn) {
   await S.waitSim(1.5);
   const tTrig = performance.now();
   const base = median(window1(tTrig, 1500, 0));
+  const mem0 = D.region('memory') || {};
   await walkUntil(to[0], to[1], () => raised(event));
   const tSpawn = performance.now();
   await S.waitSim(1.2);
   const around = window1(tSpawn, 1000, 1000);
   const spawnWorst = worst(around);
+  // P7-185: where the long frames' CPU went (the loop's parts) and the programs made in the window (a first use compiles).
+  const mem1 = D.region('memory') || {};
+  const had = new Set(mem0.programKeys || []);
+  summary.newPrograms = (mem1.programKeys || []).filter((k) => !had.has(k)).length;
+  summary.longCpu = ((D.region('renderTimes') || {}).cpu || []).filter((f) => f.ms > 20).map((f) => Object.entries(f).map(([k, v]) => `${k} ${v}`).join(' ')).join(' / ') || 'none';
+  note(`programs made ${summary.newPrograms}; frames over 20 ms of CPU: ${summary.longCpu}`);
+  // P7-185: every rat that stepped out is drawn by now (a new rat waits hidden only until its settle frame).
+  const rats = (D.region('rivals') || {}).rats || [];
+  summary.hidden = rats.filter((r) => r.shown === false && r.mode !== 'gone').map((r) => r.id).join(',');
   summary.baseMs = r1(base);
   summary.spawnWorstMs = r1(spawnWorst);
   note(`baseline median ${r1(base)} ms; ${what}: longest frame within 1 s ${r1(spawnWorst)} ms (${around.length} frames; over 34 ms: ${over(around)})`);
@@ -101,6 +111,8 @@ async function walkedSpawn(what, to, event, shot, standIn) {
   alive = false;
   if (spawnWorst >= LIMIT_MS) return fail(`a ${r1(spawnWorst)} ms frame within 1 s of ${what} (limit ${LIMIT_MS}, baseline ${r1(base)})`);
   if (!summary.standIns.includes(standIn)) return fail(`the load held no ${standIn} stand-in ('${summary.standIns}')`);
+  if (rats.length === 0) return fail('no rival rats after the spawn');
+  if (summary.hidden) return fail(`rats still hidden 1.2 s after the spawn: ${summary.hidden}`);
   return null;
 }
 

@@ -1837,10 +1837,11 @@ export class RegionRuntime {
     for (const h of built.hazards ?? []) h.start(this.hazardLast);
     // One fixed-step system: player intent, guards (they queue their next position), then the physics step, then latch the new position for rendering.
     this.afterLoad = { steps: [], poses: [] };
+    this.profileN = AFTER_LOAD_PROFILE;
     this.game.profileSteps(AFTER_LOAD_PROFILE);
     this.stopStep = this.game.addSystem((dt) => {
       // Debug (P7-098): the first steps after a load are timed part by part (`region('loadProfile').after`).
-      const lap = this.afterLoad && this.afterLoad.steps.length < AFTER_LOAD_PROFILE ? lapper() : null;
+      const lap = this.afterLoad && this.afterLoad.steps.length < this.profileN ? lapper() : null;
       // P3-008: noise windows first, so this step's noises are heard through the zones that mask now.
       if (this.noiseWindows?.ticks) this.applyNoiseWindowChanges(this.noiseWindows.step(dt));
       if (this.gusts) this.applyGustChanges();
@@ -2547,6 +2548,8 @@ export class RegionRuntime {
         guard: (kind, from, by) => this.player?.guardStrike(kind, from, by) ?? 'none',
         // P5-027: the region slows them (the arena's flood).
         ...(built.actorSpeedMul ? { speedMul: (feet: Vec3Tuple) => built.actorSpeedMul?.(feet, 'rival') ?? 1 } : {}),
+        // P7-185: the models the load built ahead (`runtimeActors` rivals with a `pool`).
+        takeModel: (kind, carry) => this.standIns?.takeRival(kind, carry) ?? null,
       });
     }
     return this.rivals;
@@ -3869,7 +3872,7 @@ export class RegionRuntime {
 
   /** Per render frame: interpolate the player, follow it with the camera unless a pose was set, refresh debug lines. */
   private pose(world: World, simTime: number): void {
-    const lap = this.afterLoad && this.afterLoad.poses.length < AFTER_LOAD_PROFILE ? lapper() : null;
+    const lap = this.afterLoad && this.afterLoad.poses.length < this.profileN ? lapper() : null;
     try {
       this.poseParts(world, simTime, lap);
     } finally {
@@ -3879,6 +3882,8 @@ export class RegionRuntime {
 
   /** Debug (P7-098): the first steps and render poses after the last load, wall ms part by part. */
   private afterLoad: { steps: Array<Record<string, number>>; poses: Array<Record<string, number>> } | null = null;
+  /** How many steps and poses `afterLoad` times (P7-185: `region('profileFrames', {n})` restarts it mid play). */
+  private profileN = AFTER_LOAD_PROFILE;
 
   private poseParts(world: World, simTime: number, lap: ((k: string) => Record<string, number>) | null): void {
     if (this.guards) this.guards.sync((simTime - this.game.loop.simTime) / this.game.loop.stepSec);
@@ -6239,6 +6244,13 @@ export class RegionRuntime {
       if (!z || typeof z.id !== 'string') return null;
       this.water.set(z);
       return z.id;
+    }
+    // P7-185: time the next `n` steps and render poses part by part (read them in `loadProfile.after`).
+    if (cmd === 'profileFrames') {
+      this.profileN = Math.max(1, Math.min(2000, Number(a['n'] ?? 300)));
+      this.afterLoad = { steps: [], poses: [] };
+      this.game.profileSteps(this.profileN);
+      return this.profileN;
     }
     if (cmd === 'loadProfile') return this.loadProfile ? { ...this.loadProfile, after: { ...this.afterLoad, game: this.game.stepProfile } } : null;
     // Negative control (P2-076): no background shader compile before a connector swap.

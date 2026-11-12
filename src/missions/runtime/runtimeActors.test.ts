@@ -69,7 +69,8 @@ describe('runtime actors (P4-050)', () => {
     expect(M23_MISSION.runtimeActors).toEqual({ inari_shrine: { cats: ['shiro'] } });
     expect(M24_MISSION.runtimeActors).toEqual({ back_alley: { cats: ['kit_shiro'] } });
     expect(M17_MISSION.runtimeActors?.['gadoshita']?.rivals).toEqual([{ kind: 'grunt' }]);
-    expect(M20_MISSION.runtimeActors?.['pachinko']?.rivals).toEqual([{ kind: 'grunt' }, { kind: 'thief', carry: 'capsule' }]);
+    // P7-185: three grunt models built with the parlour's load for the ambush.
+    expect(M20_MISSION.runtimeActors?.['pachinko']?.rivals).toEqual([{ kind: 'grunt', pool: 3 }, { kind: 'thief', carry: 'capsule' }]);
   });
 
   it('meshes every region\'s looks at the run start and forecasts them per load', async () => {
@@ -79,8 +80,8 @@ describe('runtime actors (P4-050)', () => {
     host.forecast = (id) => mr.runtimeActors(id);
     expect(mr.runtimeActors('pachinko')).toBeNull();
     await mr.start(def.id);
-    expect(host.prepared).toEqual([{ cats: [], rivals: [{ kind: 'grunt' }, { kind: 'thief', carry: 'capsule' }, { kind: 'thief', carry: 'capsule' }] }]);
-    expect(host.atLoad).toEqual([['pachinko', { rivals: [{ kind: 'grunt' }, { kind: 'thief', carry: 'capsule' }] }]]);
+    expect(host.prepared).toEqual([{ cats: [], rivals: [{ kind: 'grunt', pool: 3 }, { kind: 'thief', carry: 'capsule' }, { kind: 'thief', carry: 'capsule' }] }]);
+    expect(host.atLoad).toEqual([['pachinko', { rivals: [{ kind: 'grunt', pool: 3 }, { kind: 'thief', carry: 'capsule' }] }]]);
     expect(mr.runtimeActors('storm_drains')).toBeNull();
     mr.abandon();
     expect(mr.runtimeActors('pachinko')).toBeNull();

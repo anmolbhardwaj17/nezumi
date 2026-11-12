@@ -48,6 +48,8 @@ export function segmentHitsBox(p0x: number, p0y: number, p0z: number, p1x: numbe
 }
 
 /** Bone space boxes of one skinned mesh, posed by its live skeleton. */
+const fits = new WeakMap<THREE.SkinnedMesh, SkinnedOccluder>();
+
 export class SkinnedOccluder {
   /** The bones that lead any vertex, and their boxes (min xyz, max xyz) in bone space. */
   private readonly bones: THREE.Bone[] = [];
@@ -58,6 +60,19 @@ export class SkinnedOccluder {
   private readonly a = new THREE.Vector3();
   private readonly b = new THREE.Vector3();
   private readonly at = new THREE.Vector3();
+
+  /**
+   * P7-185: the mesh's fit, made once per mesh (a pooled model built with the load makes it there: the fit walks every
+   * vertex, 1 to 3 ms a rat, which a spawn mid play paid in its frame).
+   */
+  static of(mesh: THREE.SkinnedMesh): SkinnedOccluder {
+    let f = fits.get(mesh);
+    if (!f) {
+      f = new SkinnedOccluder(mesh);
+      fits.set(mesh, f);
+    }
+    return f;
+  }
 
   constructor(readonly mesh: THREE.SkinnedMesh) {
     const g = mesh.geometry;
