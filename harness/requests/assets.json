@@ -15387,6 +15387,33 @@
       "priority": 2,
       "batch": "B35 shrine and rooftops by day",
       "created": "2026-11-11T10:30:44.234Z"
+    },
+    {
+      "id": "keyart_ch1_complete",
+      "kind": "keyart",
+      "intent": "Chapter 1 complete card: the sakazuki in the den under Hotaru Ramen. Old Tetsu in his patched haori holds out a sake thimble to young Haru (brown rat, nicked ear), who takes it in both paws; candle light, the clan watching from the shadows (Ginko, Miso, Denki, pups), warm amber against the cold blue rain outside the vent. Same painted look and 16:9 framing as keyart_chapter1, title space bottom left.",
+      "prompt": null,
+      "generate": "landscape 1536x1024",
+      "target": {
+        "w": 1536,
+        "h": 1024,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": false,
+        "out": "keyart/keyart_ch1_complete.webp"
+      },
+      "placeholder": {
+        "color": "#3a2416",
+        "pattern": "noise",
+        "scale": 1
+      },
+      "used_by": [
+        "M10",
+        "CH1_end"
+      ],
+      "priority": 2,
+      "batch": null,
+      "created": "2026-11-12T05:57:18.492Z"
     }
   ]
 }

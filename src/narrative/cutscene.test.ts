@@ -81,8 +81,9 @@ describe('cutscene files', () => {
     const { def: cut, cards } = withoutEndCards(d);
     expect(cards).toEqual([{ chapter: 4, kind: 'complete' }, { chapter: 5, kind: 'start' }]);
     expect(cut.shots.map((s) => s.id)).toEqual(['CH4_end_s1', 'CH4_end_s2', 'CH4_end_s3', 'CH4_end_s4', 'CH4_end_s5', 'CH4_end_s6', 'CH4_end_s7']);
-    // Every shot's camera runs between two arena anchors (dist 0) and aims at a world point.
-    for (const s of cut.shots) for (const p of [s.camera?.from, s.camera?.to]) expect(p?.anchor && p.dist === 0 && Array.isArray(p.look?.at), s.id).toBeTruthy();
+    // Every shot's camera runs between two arena anchors (dist 0) or two world points (P7-191: s1, s2, s5, s6, s7 restaged
+    // nearer the pair) and aims at a world point.
+    for (const s of cut.shots) for (const p of [s.camera?.from, s.camera?.to]) expect(((p?.anchor && p.dist === 0) || (Array.isArray(p?.at) && p.at.length === 3)) && Array.isArray(p?.look?.at), s.id).toBeTruthy();
     const bad = { ...d, shots: [{ id: 'x_s1', camera: { from: { at: 'cut_cam_s2_from' as unknown as [number, number, number] } } }] } as CutsceneDef;
     expect(validateCutscene(bad).some((m) => m.includes('camera from.at needs a point'))).toBe(true);
   });

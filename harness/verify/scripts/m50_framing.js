@@ -10,6 +10,8 @@
 // ready; `summary.cut` quotes the frames; a frame with the screen down while the old region is still loaded after the fade fails.
 // Save read at the end: rank and oath_feast. Negative control NEZUMI_QUERY=m50framingneg=1 stages a lens beside the shopkeeper in the
 // arcade step (his body against the lens): the check must fail on him.
+// P7-191: Karasu's talk (m50_nest) is the M50_karasu cutscene now (outro_framing.js case M50 checks its frames): samples while a
+// cutscene plays are skipped, and that talk must have played its cutscene to the end instead of a two-shot.
 // The sampled sheet (sheet_m50_framing): a still at each step, through each cameo's talk, and at every sample up the walkway ladder's top.
 const D = window.__nezumi.debug;
 const S = window.__sim;
@@ -25,6 +27,9 @@ const DENKI = [5.6, 0.09, 6.5];
 const anchorKarasu = D.region('anchorPos', { name: 'karasu_perch' });
 const KARASU = anchorKarasu ? [anchorKarasu[0], anchorKarasu[1] + 0.12, anchorKarasu[2]] : [14.7, 1.3, 11.3];
 const TALKS = { m50_kobu: KOBU, m50_denki: DENKI, m50_nest: KARASU };
+const TALK_CUTS = { m50_nest: 'M50_karasu' };
+const cutEnds = [];
+let playingCut = null;
 const inLens = (q, H) => q && q.on && q.y > H * 0.04 && q.y < H * 0.98;
 const subRect = () => {
   const sub = document.querySelector('.subtitle-box');
@@ -77,12 +82,20 @@ for (let i = 0; i < 500000 && !done; i++) {
     if (cut.regionChange && obj === 'm50_mat' && screen !== 'loading') cut.done = true;
   }
   lastRegion = region ?? lastRegion;
+  // A cutscene's end, read right after it (the event ring is short): its id and whether it was skipped.
+  if (ui.cutscene?.playing) playingCut = ui.cutscene.id;
+  else if (playingCut) {
+    const end = D.events().filter((e) => e.type === 'cutscene:end' && e.data?.id === playingCut).pop();
+    cutEnds.push(end ? end.data : { id: playingCut, ended: false });
+    playingCut = null;
+  }
   if (m.status !== 'running' || !st.player) continue;
   const t = S.clock().t - t0;
   if (t < nextAt) continue;
   nextAt = Math.floor(t / 0.25 + 1e-6) * 0.25 + 0.25;
   // Off the playable view: the loading screen and the den ceremony (the ending task's frames).
   if (ui.screen === 'loading' || obj === 'm50_ending' || obj === 'none') continue;
+  if (ui.cutscene?.playing) continue;
   if (NEG && obj === 'm50_arcade') {
     const man = (D.region('aiState') || []).find((g) => g && g.id === 'morning_shopkeeper');
     if (man) D.setCamera({ pos: [man.pos[0] + 0.1, 1.2, man.pos[2] + 0.5], target: [man.pos[0], 1.0, man.pos[2]] });
@@ -160,7 +173,9 @@ for (let i = 0; i < 500000 && !done; i++) {
   }
 }
 // Each cameo's talk really was on its two-shot: the checks above only judge a shot that is on, so a talk that never took one must fail.
-for (const talk of Object.keys(TALKS)) if (!per[talk]?.shotOn) problems.push(`${talk}: the talk two-shot never came on (${per[talk]?.samples ?? 0} samples in the step)`);
+for (const [talk, id] of Object.entries(TALK_CUTS)) if (!cutEnds.some((d) => d.id === id && !d.skipped)) problems.push(`${talk}: its cutscene ${id} did not play to its end (${JSON.stringify(cutEnds)})`);
+summary.cutEnds = cutEnds;
+for (const talk of Object.keys(TALKS)) if (!TALK_CUTS[talk] && !per[talk]?.shotOn) problems.push(`${talk}: the talk two-shot never came on (${per[talk]?.samples ?? 0} samples in the step)`);
 summary.samples = samples;
 summary.perStep = per;
 summary.men = { seen: men.seen, ids: [...men.ids], nearest: Number.isFinite(men.nearest) ? +men.nearest.toFixed(2) : null, inFrame: men.inFrame };

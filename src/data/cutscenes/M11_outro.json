@@ -22,7 +22,7 @@
           "weather": "clear"
         }
       },
-      "framing": "Low behind Haru in the back corridor, machine glow behind. He is still, smelling of machine oil.",
+      "framing": "Low in front of Haru, between him and the back exit, a slow push in: the corridor runs back behind him to the machine hall. He stands still facing the lens and listens to Ginko on the radio, catching his breath.",
       "duration": 4,
       "exposure": 1.1,
       "actors": [
@@ -33,14 +33,25 @@
         },
         {
           "who": "haru",
+          "do": "face",
+          "face": "neutral"
+        },
+        {
+          "who": "haru",
           "do": "lookAt",
           "target": {
             "at": [
-              14.95,
-              0.07,
-              11.0
+              14.88,
+              0.1,
+              11.5
             ]
           }
+        },
+        {
+          "who": "haru",
+          "do": "face",
+          "t": 5.5,
+          "face": "smug"
         }
       ],
       "lines": [
@@ -49,43 +60,43 @@
       "camera": {
         "from": {
           "at": [
-            15.292,
-            0.25,
-            10.06
+            14.86,
+            0.13,
+            11.62
           ],
           "look": {
             "at": [
               14.95,
               0.08,
-              11.0
+              10.92
             ]
           },
           "fov": 50
         },
         "to": {
           "at": [
-            15.333,
-            0.25,
-            9.948
+            14.87,
+            0.12,
+            11.52
           ],
           "look": {
             "at": [
               14.95,
               0.08,
-              11.0
+              10.92
             ]
           },
-          "fov": 49
+          "fov": 46
         },
         "ease": "inOut"
       },
       "key": {
         "at": [
-          14.95,
-          0.08,
-          11.0
+          14.92,
+          0.25,
+          11.25
         ],
-        "scale": 1
+        "scale": 0.65
       }
     },
     {
@@ -98,10 +109,45 @@
           "weather": "clear"
         }
       },
-      "framing": "Close on Haru, a wrinkled nose, then a small grin.",
+      "framing": "Close on Haru's face from the side, at his eye level: he sniffs himself, nose wrinkled, then a small grin at Ginko's answer.",
       "duration": 5,
       "exposure": 1.1,
-      "actors": [],
+      "actors": [
+        {
+          "who": "haru",
+          "do": "face",
+          "face": "suspicious"
+        },
+        {
+          "who": "haru",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              14.95,
+              0.03,
+              10.75
+            ]
+          }
+        },
+        {
+          "who": "haru",
+          "do": "lookAt",
+          "t": 2.4,
+          "target": {
+            "at": [
+              15.3,
+              0.12,
+              11.15
+            ]
+          }
+        },
+        {
+          "who": "haru",
+          "do": "face",
+          "t": 2.4,
+          "face": "smug"
+        }
+      ],
       "lines": [
         "M11_190",
         "M11_200"
@@ -109,33 +155,33 @@
       "camera": {
         "from": {
           "at": [
-            15.4,
-            0.18,
-            11.536
+            15.36,
+            0.1,
+            11.18
           ],
           "look": {
             "at": [
-              14.95,
+              14.96,
               0.08,
-              11.0
+              10.98
             ]
           },
-          "fov": 50
+          "fov": 42
         },
         "to": {
           "at": [
-            15.477,
-            0.18,
-            11.628
+            15.33,
+            0.095,
+            11.16
           ],
           "look": {
             "at": [
-              14.95,
+              14.96,
               0.08,
-              11.0
+              10.98
             ]
           },
-          "fov": 49
+          "fov": 40
         },
         "ease": "inOut"
       },
@@ -146,7 +192,8 @@
           11.0
         ],
         "scale": 1
-      }
+      },
+      "lineDelay": 0.2
     },
     {
       "id": "M11_outro_s3",
@@ -158,8 +205,8 @@
           "weather": "clear"
         }
       },
-      "framing": "Wide behind Haru as he walks to the back exit and the cool night beyond it.",
-      "duration": 4,
+      "framing": "The closing image, low behind Haru: he walks away from the lens to the back exit, small against the cool night beyond it.",
+      "duration": 3.2,
       "exposure": 1.1,
       "actors": [
         {
@@ -173,14 +220,14 @@
         "from": {
           "at": [
             14.9,
-            0.28,
-            10.2
+            0.14,
+            10.28
           ],
           "look": {
             "at": [
               14.9,
-              0.1,
-              11.55
+              0.12,
+              11.7
             ]
           },
           "fov": 50
@@ -188,17 +235,17 @@
         "to": {
           "at": [
             14.9,
-            0.28,
-            10.02
+            0.15,
+            10.22
           ],
           "look": {
             "at": [
               14.9,
-              0.1,
-              11.55
+              0.12,
+              11.7
             ]
           },
-          "fov": 49
+          "fov": 48
         },
         "ease": "inOut"
       },

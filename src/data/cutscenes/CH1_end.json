@@ -262,7 +262,7 @@
         "region": "den",
         "anchor": "tetsu_mat"
       },
-      "framing": "Close on the thimble of sake and Tetsu's old paws pouring from a bottle cap. Candle glow on the rim. P2-181: Tetsu shuffles up to the thimble and sits up on his haunches, the cap in his paws, eyes on Haru; the pour runs from the cap's lip into the cup. Side on from the candle's side: Haru watching on the left, Tetsu on the right.",
+      "framing": "Close on the thimble of sake and Tetsu's old paws pouring from a bottle cap. Candle glow on the rim. P2-181: Tetsu shuffles up to the thimble and sits up on his haunches, the cap in his paws, eyes on Haru; the pour runs from the cap's lip into the cup. Side on from the candle's side: Haru watching on the left, Tetsu on the right. P7-191: over Tetsu's left shoulder, a little above: the cap, the stream and the thimble read under his paws, and Haru beyond them faces the lens, whole, watching the pour.",
       "duration": 4,
       "actors": [
         {
@@ -388,33 +388,33 @@
       "camera": {
         "from": {
           "at": [
-            3.22,
-            0.165,
-            0.99
+            3.92,
+            0.29,
+            1.46
           ],
           "look": {
             "at": [
               3.63,
-              0.125,
-              0.99
+              0.1,
+              0.96
             ]
           },
-          "fov": 41
+          "fov": 44
         },
         "to": {
           "at": [
-            3.24,
-            0.162,
-            0.99
+            3.9,
+            0.285,
+            1.43
           ],
           "look": {
             "at": [
               3.63,
-              0.122,
-              0.99
+              0.1,
+              0.96
             ]
           },
-          "fov": 39
+          "fov": 42
         },
         "ease": "inOut"
       }
@@ -425,7 +425,7 @@
         "region": "den",
         "anchor": "tetsu_mat"
       },
-      "framing": "Two shot, level with the rats, Tetsu on the left and Haru on the right, thimble between them. Slow push in.",
+      "framing": "Two shot, level with the rats, Tetsu on the left and Haru on the right, thimble between them. Slow push in. P7-191: the lens further back, so Haru (who was cut by the frame's edge) and Tetsu are both whole as he drinks.",
       "duration": 9,
       "actors": [
         {
@@ -501,33 +501,33 @@
       "camera": {
         "from": {
           "at": [
-            3.95,
-            0.13,
-            0.55
+            4.28,
+            0.16,
+            0.68
           ],
           "look": {
             "at": [
               3.62,
-              0.1,
-              1.05
+              0.08,
+              0.92
             ]
           },
-          "fov": 48
+          "fov": 51
         },
         "to": {
           "at": [
-            3.9,
-            0.125,
-            0.6
+            4.26,
+            0.158,
+            0.69
           ],
           "look": {
             "at": [
               3.62,
-              0.1,
-              1.05
+              0.08,
+              0.92
             ]
           },
-          "fov": 46
+          "fov": 50
         },
         "ease": "inOut"
       }
@@ -744,7 +744,7 @@
           "weather": "rain"
         }
       },
-      "framing": "Hard cut to rain at street level. Low angle: polished shoes and a long coat hem beside the tobacco machine. The den sounds fade out.",
+      "framing": "Hard cut to rain at street level. Low angle: polished shoes and a long coat hem beside the tobacco machine. The den sounds fade out. P7-191: from the machine's side, low, looking up across the coin return at Mori's face as he crouches and reaches, the flashlight on the slot, so his face reads (it was from behind).",
       "duration": 3.4,
       "actors": [
         {
@@ -820,40 +820,53 @@
       "camera": {
         "from": {
           "at": [
-            8.0,
-            0.08,
-            1.75
+            8.15,
+            0.32,
+            3.3
           ],
           "look": {
             "at": [
-              9.2,
-              0.42,
-              3.0
+              9.24,
+              0.8,
+              2.78
             ]
           },
-          "fov": 55
+          "fov": 46
         },
         "to": {
           "at": [
-            8.1,
-            0.08,
-            1.85
+            8.22,
+            0.3,
+            3.28
           ],
           "look": {
             "at": [
-              9.2,
-              0.4,
-              3.0
+              9.26,
+              0.74,
+              2.8
             ]
           },
-          "fov": 52
+          "fov": 44
         },
         "ease": "inOut"
       },
       "exposure": 1.05,
-      "grade": { "gain": [1.05, 1.05, 1.05] },
+      "grade": {
+        "gain": [
+          1.05,
+          1.05,
+          1.05
+        ]
+      },
       "rain": 0.8,
-      "key": { "at": [9.25, 0.35, 3.15], "scale": 0.3 }
+      "key": {
+        "at": [
+          9.25,
+          0.35,
+          3.15
+        ],
+        "scale": 0.3
+      }
     },
     {
       "id": "CH1_end_s8",
@@ -923,9 +936,22 @@
         "ease": "inOut"
       },
       "exposure": 1.05,
-      "grade": { "gain": [1.05, 1.05, 1.05] },
+      "grade": {
+        "gain": [
+          1.05,
+          1.05,
+          1.05
+        ]
+      },
       "rain": 0.8,
-      "key": { "at": [9.15, 1.45, 2.62], "scale": 0.1 }
+      "key": {
+        "at": [
+          9.15,
+          1.45,
+          2.62
+        ],
+        "scale": 0.1
+      }
     }
   ],
   "cards": [

@@ -85,6 +85,10 @@ try {
   await S.until('the end of the last shot', () => cut().t >= s8.end - 0.12 || cut().shot !== 'CH1_intro_s8', 30);
   const lastCam = camOf();
   const lastTilt = D.region('cameraInfo').cutscene ? D.region('cameraInfo').cutscene.subtitleTilt : null;
+  // P7-191: the letterbox bars are gone on the last intro frame (M01's first frame has none).
+  const lastBars = cut().view?.bars ?? null;
+  note(`last intro frame: bars ${lastBars}`);
+  if (lastBars !== null && lastBars > 0.05) return fail(`the letterbox is still up on the last intro frame (bars ${lastBars})`);
   await window.__shot('ch1_intro_last');
   await S.until('the chapter card', () => ui().chapterCard.visible && ui().chapterCard.phase === 'hold', 10, { paused: true, wallMs: 15000 });
   const card = ui().chapterCard;

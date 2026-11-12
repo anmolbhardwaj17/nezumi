@@ -699,6 +699,37 @@ describe('MissionRuntime cutscene objectives (P2-032)', () => {
     expect(ev.find((e) => e.type === 'cutscene_end')?.data).toMatchObject({ id: 'TEST_cut', skipped: false });
   });
 
+  it('P7-191: a talk with `cutscene` plays it from the talk spot (no dialogue of its own) and completes on its end', async () => {
+    const talkDef: MissionDef = {
+      ...TEST_MISSION,
+      id: 'CUTT',
+      objectives: [
+        { id: 'talk', type: 'talk', text: 'Talk', dialogue: 'T_talk', cutscene: 'TEST_cut', anchor: 'talk_spot', region: 'test_room' },
+        { id: 'walk', type: 'reach', text: 'Walk to the lane', anchor: 'lane_step', region: 'test_room', after: ['talk'] },
+      ],
+    };
+    const r = rig(talkDef);
+    const calls: string[] = [];
+    let end: ((v: { skipped: boolean }) => void) | null = null;
+    r.host.playCutscene = (id: string) => {
+      calls.push(id);
+      return new Promise((res) => (end = res));
+    };
+    await r.mr.start('CUTT');
+    expect(calls).toEqual([]);
+    const spot = r.host.interactables.find((i) => i.id === 'talk_talk');
+    expect(spot?.enabled?.()).toBe(true);
+    spot?.use?.();
+    expect(calls).toEqual(['TEST_cut']);
+    expect(r.dlg.played).toEqual([]);
+    expect(spot?.enabled?.()).toBe(false); // no second press while it plays
+    r.host.tick(1);
+    expect(r.mr.facts().objective?.id).toBe('talk');
+    end!({ skipped: false });
+    await flush();
+    expect(r.mr.facts().objective?.id).toBe('walk');
+  });
+
   it('completes when the cutscene is skipped', async () => {
     const { mr, end } = withCutscenes();
     await mr.start('CUTT');

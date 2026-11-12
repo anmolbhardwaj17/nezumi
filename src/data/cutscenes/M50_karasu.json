@@ -1,0 +1,385 @@
+{
+  "id": "M50_karasu",
+  "mission": "M50",
+  "note": "P7-191: the M50 Karasu talk (objective m50_nest, a talk with `cutscene`), staged at his dish in place of the high play camera two-shot. The same spot as M22_outro, so its cameras are reused: a low two-shot with both at the same distance from the lens (s1), Haru close with the gift (s2), Karasu close as he tilts at the bottle cap and leans out to thank him (s3), the closing shot over Haru's shoulder toward the morning roofs (s4, silent). Karasu is the region's crow, directed by `stage` `karasu`. Lines M50_080, M50_090, M50_100 (the M50_karasu dialogue); a skip ends the talk like the old dialogue's end.",
+  "region": "rooftops",
+  "variant": {
+    "time": "day",
+    "weather": "clear"
+  },
+  "letterbox": true,
+  "freeRegions": false,
+  "fadeIn": 0.4,
+  "fadeOut": 0.6,
+  "shots": [
+    {
+      "id": "M50_karasu_s1",
+      "place": {
+        "region": "rooftops",
+        "anchor": "cable_bridge",
+        "variant": {
+          "time": "day",
+          "weather": "clear"
+        }
+      },
+      "framing": "Low from the north west, at a rat's eye: Haru small at the dish's foot with the note, Karasu big on the rim above him, his eye on Haru as he greets him.",
+      "duration": 3,
+      "exposure": 1.1,
+      "actors": [
+        {
+          "who": "haru",
+          "do": "place",
+          "anchor": "karasu_nest"
+        },
+        {
+          "who": "haru",
+          "do": "face",
+          "face": "curious"
+        },
+        {
+          "who": "karasu",
+          "do": "stage",
+          "stage": {
+            "karasu": {
+              "face": 0
+            }
+          }
+        },
+        {
+          "who": "karasu",
+          "do": "stage",
+          "t": 0.9,
+          "stage": {
+            "karasu": {
+              "act": "ruffle"
+            }
+          }
+        },
+        {
+          "who": "haru",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              14.94,
+              2.0,
+              11.85
+            ]
+          }
+        }
+      ],
+      "lines": [
+        "M50_080"
+      ],
+      "camera": {
+        "from": {
+          "at": [
+            13.15,
+            1.0,
+            12.2
+          ],
+          "look": {
+            "at": [
+              14.26,
+              1.28,
+              11.51
+            ]
+          },
+          "fov": 60
+        },
+        "to": {
+          "at": [
+            13.24,
+            1.0,
+            12.15
+          ],
+          "look": {
+            "at": [
+              14.26,
+              1.28,
+              11.51
+            ]
+          },
+          "fov": 58
+        },
+        "ease": "inOut"
+      },
+      "key": {
+        "at": [
+          14.94,
+          1.95,
+          11.85
+        ],
+        "scale": 0.8
+      },
+      "lineDelay": 0.35
+    },
+    {
+      "id": "M50_karasu_s2",
+      "place": {
+        "region": "rooftops",
+        "anchor": "cable_bridge",
+        "variant": {
+          "time": "day",
+          "weather": "clear"
+        }
+      },
+      "framing": "Close on Haru from the east, at his height: he looks up past the lens at Karasu and holds up the gift, pleased.",
+      "duration": 2.5,
+      "exposure": 1.1,
+      "lineDelay": 0.25,
+      "actors": [
+        {
+          "who": "haru",
+          "do": "face",
+          "face": "neutral"
+        },
+        {
+          "who": "haru",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              14.94,
+              2.0,
+              11.85
+            ]
+          }
+        },
+        {
+          "who": "haru",
+          "do": "face",
+          "t": 1.0,
+          "face": "smug"
+        }
+      ],
+      "lines": [
+        "M50_090"
+      ],
+      "camera": {
+        "from": {
+          "at": [
+            14.85,
+            1.03,
+            10.73
+          ],
+          "look": {
+            "at": [
+              14.25,
+              0.99,
+              10.8
+            ]
+          },
+          "fov": 45
+        },
+        "to": {
+          "at": [
+            14.8,
+            1.02,
+            10.74
+          ],
+          "look": {
+            "at": [
+              14.25,
+              0.99,
+              10.8
+            ]
+          },
+          "fov": 44
+        },
+        "ease": "inOut"
+      },
+      "key": {
+        "at": [
+          14.25,
+          1.15,
+          10.75
+        ],
+        "scale": 0.6
+      }
+    },
+    {
+      "id": "M50_karasu_s3",
+      "place": {
+        "region": "rooftops",
+        "anchor": "cable_bridge",
+        "variant": {
+          "time": "day",
+          "weather": "clear"
+        }
+      },
+      "framing": "Karasu low and close from the east: he tilts his head at the bottle cap, then leans out over the rim toward Haru: a fine fee.",
+      "duration": 3,
+      "exposure": 1.2,
+      "lineDelay": 0.2,
+      "actors": [
+        {
+          "who": "karasu",
+          "do": "stage",
+          "stage": {
+            "karasu": {
+              "act": "tilt",
+              "side": 1
+            }
+          }
+        },
+        {
+          "who": "karasu",
+          "do": "stage",
+          "t": 1.3,
+          "stage": {
+            "karasu": {
+              "act": "lean",
+              "side": -1
+            }
+          }
+        }
+      ],
+      "lines": [
+        "M50_100"
+      ],
+      "camera": {
+        "from": {
+          "at": [
+            15.55,
+            1.62,
+            11.12
+          ],
+          "look": {
+            "at": [
+              14.9,
+              1.9,
+              11.85
+            ]
+          },
+          "fov": 46
+        },
+        "to": {
+          "at": [
+            15.5,
+            1.6,
+            11.16
+          ],
+          "look": {
+            "at": [
+              14.9,
+              1.9,
+              11.85
+            ]
+          },
+          "fov": 45
+        },
+        "ease": "inOut"
+      },
+      "key": {
+        "at": [
+          14.94,
+          1.95,
+          11.85
+        ],
+        "scale": 1.0
+      }
+    },
+    {
+      "id": "M50_karasu_s4",
+      "place": {
+        "region": "rooftops",
+        "anchor": "cable_bridge",
+        "variant": {
+          "time": "day",
+          "weather": "clear"
+        }
+      },
+      "framing": "The closing image, low over Haru's shoulder, a slow pull back: he turns from Karasu to the washed morning roofs and the long way home.",
+      "duration": 2.6,
+      "exposure": 1.1,
+      "lineDelay": 0.2,
+      "actors": [
+        {
+          "who": "haru",
+          "do": "face",
+          "face": "curious"
+        },
+        {
+          "who": "haru",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              14.94,
+              2.0,
+              11.85
+            ]
+          }
+        },
+        {
+          "who": "karasu",
+          "do": "stage",
+          "t": 0.3,
+          "stage": {
+            "karasu": {
+              "act": "look",
+              "side": -1
+            }
+          }
+        },
+        {
+          "who": "haru",
+          "do": "face",
+          "t": 1.0,
+          "face": "neutral"
+        },
+        {
+          "who": "haru",
+          "do": "lookAt",
+          "t": 1.0,
+          "target": {
+            "at": [
+              16.85,
+              1.6,
+              1.05
+            ]
+          }
+        }
+      ],
+      "camera": {
+        "from": {
+          "at": [
+            13.875,
+            1.0,
+            11.4
+          ],
+          "look": {
+            "at": [
+              14.31,
+              1.2,
+              10.07
+            ]
+          },
+          "fov": 50
+        },
+        "to": {
+          "at": [
+            13.84,
+            1.02,
+            11.5
+          ],
+          "look": {
+            "at": [
+              14.31,
+              1.2,
+              10.07
+            ]
+          },
+          "fov": 52
+        },
+        "ease": "inOut"
+      },
+      "key": {
+        "at": [
+          14.25,
+          1.15,
+          10.75
+        ],
+        "scale": 0.7
+      }
+    }
+  ]
+}

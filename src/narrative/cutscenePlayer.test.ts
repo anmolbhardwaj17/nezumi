@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { EventBus, type GameEvents, type Vec3Tuple } from '../core/events';
 import type { CutsceneDef } from './cutscene';
 import type { DialogueLine } from './dialogue';
-import { CutscenePlayer, type CastHost, type CutsceneHost } from './cutscenePlayer';
+import { barsEnd, CutscenePlayer, type CastHost, type CutsceneHost } from './cutscenePlayer';
 
 /** A fake world: two anchors, a probe that blocks nothing, and a log of everything the sequencer asks for. */
 function rig(confirm: { down: boolean } = { down: false }) {
@@ -193,5 +193,14 @@ describe('CutscenePlayer (P2-032)', () => {
     expect(p.playing).toBe(false);
     expect(staged[staged.length - 1]).toBe('reset');
     expect(calls).toContain('cam off');
+  });
+});
+
+describe('P7-191 letterbox before a chapter card', () => {
+  const shot = (id: string, start: number, end: number, card = false) => ({ id, index: 0, start, end, lines: [], card: card ? { chapter: 1, kind: 'start' as const } : null, still: false });
+  it('the bars are gone just before the trailing cards, else at the end', () => {
+    expect(barsEnd({ shots: [shot('a', 0, 5), shot('b', 5, 9)], total: 9 })).toBe(9);
+    expect(barsEnd({ shots: [shot('a', 0, 5), shot('b', 5, 9), shot('card', 9, 13, true)], total: 13 })).toBeCloseTo(8.8);
+    expect(barsEnd({ shots: [shot('a', 0, 5), shot('c1', 5, 9, true), shot('c2', 9, 13, true)], total: 13 })).toBeCloseTo(4.8);
   });
 });

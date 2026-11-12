@@ -58,7 +58,19 @@ export const M50_SOLUTION: Solution = {
     ...futonToStairFoot(),
     ...stairToNest(),
     ...nestApproach(),
-    ...talkStep('Karasu', NEST, M50.nest, [wait(1.0), shot('m50_beat4_karasu')]),
+    // P7-191: the Karasu talk is the M50_karasu cutscene: a still per shot.
+    ...talkStep('Karasu', NEST, M50.nest, [
+      cutscene({
+        start: 10,
+        timeout: 60,
+        shots: [
+          { name: 'm50_beat4_karasu', shot: 'M50_karasu_s1', after: 1.5 },
+          { name: 'm50_karasu_s2', shot: 'M50_karasu_s2', after: 1.2 },
+          { name: 'm50_karasu_s3', shot: 'M50_karasu_s3', after: 1.5 },
+          { name: 'm50_karasu_s4', shot: 'M50_karasu_s4', after: 1.2 },
+        ],
+      }),
+    ]),
     // The way home: Haru's line, a beat of quiet and the cut (the load covers it).
     waitUntil('the den', (w) => w.region() === DEN_ID && w.state().player?.grounded === true, { timeout: CONNECTOR_WAIT }),
     wait(CUT_AFTER_LINE + 0.5),

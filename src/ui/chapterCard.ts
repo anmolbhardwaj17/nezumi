@@ -1,4 +1,4 @@
-import { chapterInfo, type Chapter } from '../data/chapters';
+import { cardKeyart, chapterInfo, type Chapter } from '../data/chapters';
 import type { InputManager } from '../core/input';
 import { el } from './menu/dom';
 import { actionGlyph } from './glyphs/spec';
@@ -134,7 +134,8 @@ export function createChapterCards(parent: HTMLElement, deps: { input: InputMana
       if (!chapter) return;
       const complete = opts.kind === 'complete';
       const kick = complete ? `Chapter ${chapter.n} complete` : `Chapter ${chapter.n}`;
-      await present({ chapter, card: null, kind: opts.kind, kicker: kick, ja: chapter.ja, en: chapter.en, keyart: chapter.keyart, cls: complete ? 'kind-complete' : '' }, opts);
+      const keyart = cardKeyart(chapter, opts.kind, (id) => deps.imageUrl(id) !== null);
+      await present({ chapter, card: null, kind: opts.kind, kicker: kick, ja: chapter.ja, en: chapter.en, keyart, cls: complete ? 'kind-complete' : '' }, opts);
     },
     async showText(card, opts = {}) {
       await present({ chapter: null, card, kind: 'text', kicker: card.kicker, ja: card.ja, en: card.en, keyart: card.keyart, cls: card.cls ?? '' }, opts);

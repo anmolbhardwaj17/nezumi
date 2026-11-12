@@ -2,7 +2,7 @@
 
 Every cutscene and finale talk in the game, ranked weakest first. Judged from the latest shots of each (mission replays and the outro checks, 2026-11-10 to 2026-11-12) on staging: shot variety, the speaker framed and facing, eyelines, body acting, timing between lines, light on faces and a clear final image. Contact sheets: `harness/reports/p7181/rank_*.jpg`.
 
-P7-181 fixed the two weakest (M22 and M44). P7-191 takes the next four (3 to 6).
+P7-181 fixed the two weakest (M22 and M44). P7-191 fixed the next four (3 to 6) and the Chapter 1 notes (P7-095). Before and after sheets: `harness/reports/p7191/before_*.jpg` and `after_*.jpg`.
 
 | Rank | Scene | What is weak |
 |---|---|---|
@@ -55,3 +55,37 @@ TEST_cut and TEST_still are test fixtures, not scenes, and are not ranked.
 ### M44_empty (the empty cage)
 
 - Three shots instead of two: the empty cage alone, close and level with its dropped door, under Ginko's line (s1); Haru close as he takes it in, sad and then set (s2); the low wide from behind the freed rats, Haru turned to them, the cage behind (s3, the closing image).
+
+## What changed in P7-191
+
+### M50 Karasu talk (rank 3)
+
+- The talk is a cutscene now (`M50_karasu.json`, played by the talk spot through `TalkNode.cutscene`), not the high play camera with the HUD up. It is the M22 dish spot, so it reuses that outro's cameras: a low two-shot with both at the same distance (s1), Haru close with the gift (s2), Karasu close as he tilts at the bottle cap and leans out (s3), and the closing shot over Haru's shoulder toward the morning roofs (s4, silent). 16 s.
+
+### M27_outro (rank 4)
+
+- s1 over Denki's shoulder at Haru, who faces the lens as he says it; s2 Haru close under the vent's table as he turns toward Mori's window; s3 the pair side by side from the lane's north end against the dusk sky (no more "from behind under a table"). 18.2 s.
+
+### CH4_end (rank 5)
+
+- s1 and s5 look across the water from above the rim's height and nearer, so Haru on the rim and Gonzo below both read (from below, the rim's edge hid Haru); s2 a little closer; s6 is Haru close at the rim as the storm fades (it was a long hold on the empty pool); s7 starts near the pair and cranes up and back to the old high wide.
+
+### M11_outro (rank 6)
+
+- s1 Haru from the front with the corridor and the machine hall behind him (a slow push in), s2 close in profile as he sniffs himself and grins, s3 low behind him as he walks off to the back exit. Three sizes now. 19.1 s (was 20.2).
+
+### The Chapter 1 notes (P7-095)
+
+| Item | What happened |
+|---|---|
+| Intro s2 has no rat | Haru sits on the drain grate in the near foreground, looking down the arcade, for "They started sending us". |
+| Intro s6 has no character | Haru on the stove top among the pots, a slow push in. |
+| Intro s3 rat small | The camera stands by the tobacco machine and turns with him: he runs in from far off and ends big at the coin return. |
+| Finale s3 pour hard to read (snout cropped, no subtitle) | Over Tetsu's shoulder, a little above: the cap, the stream and the thimble read, and Haru beyond them is whole, facing the lens. No subtitle stays: "the pour is a silent beat by design; no line belongs to it, and the lines before and after (s2, s4) carry the talk." |
+| Finale s7 Mori from behind, face hidden | From the machine's side, low, looking up at his face as he crouches and reaches. |
+| Finale s8 no rain streaks | Already fixed by P2B-023 ("s8 rain streaks"): the s8 shot shows the streaks; nothing to change. |
+| Chapter 1 complete card reuses the Chapter 1 key art | The complete card has its own art id now (`keyart_ch1_complete`, the sakazuki, requested on the dashboard). It stays: "until Anmol delivers the painting, the card keeps the Chapter 1 art, since a placeholder would look worse than the real painting." |
+| Letterbox bars on the last intro frame | The bars leave 0.2 s before a trailing chapter card, so the last intro frame has none, as M01's first frame. `ch1_intro` checks it. |
+
+Also fixed on the way, found by the new check (`cut_framing_ch1`): intro s7 cut Kobu's tail at the end of its push in (shorter push), and finale s4 cut Haru at the frame's edge (the lens further back).
+

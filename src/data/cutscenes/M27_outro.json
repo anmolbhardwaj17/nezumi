@@ -22,7 +22,7 @@
           "weather": "clear"
         }
       },
-      "framing": "Low two shot at the vent in dusk light. Denki grinning, Haru fond.",
+      "framing": "Over Denki's shoulder, low at a rat's eye: Haru faces him and the lens, quiet and troubled as he says it. Denki listens, his LED bead in the near edge.",
       "duration": 5,
       "exposure": 1.1,
       "actors": [
@@ -43,12 +43,17 @@
         },
         {
           "who": "haru",
+          "do": "face",
+          "face": "sad"
+        },
+        {
+          "who": "haru",
           "do": "lookAt",
           "target": {
             "at": [
-              36.525,
+              36.65,
               0.07,
-              12.4
+              12.65
             ]
           }
         },
@@ -62,6 +67,12 @@
               12.15
             ]
           }
+        },
+        {
+          "who": "denki",
+          "do": "face",
+          "t": 2.0,
+          "face": "surprised"
         }
       ],
       "lines": [
@@ -70,41 +81,41 @@
       "camera": {
         "from": {
           "at": [
-            35.6,
-            0.23,
-            12.79
+            36.44,
+            0.14,
+            13.16
           ],
           "look": {
             "at": [
-              36.52,
-              0.12,
-              12.4
+              36.56,
+              0.08,
+              12.45
             ]
           },
-          "fov": 50
+          "fov": 42
         },
         "to": {
           "at": [
-            35.49,
-            0.23,
-            12.837
+            36.45,
+            0.142,
+            13.22
           ],
           "look": {
             "at": [
-              36.52,
-              0.12,
-              12.4
+              36.56,
+              0.08,
+              12.45
             ]
           },
-          "fov": 49
+          "fov": 43
         },
         "ease": "inOut"
       },
       "key": {
         "at": [
-          36.4,
+          36.42,
           0.25,
-          12.15
+          12.4
         ],
         "scale": 0.65
       }
@@ -119,16 +130,53 @@
           "weather": "clear"
         }
       },
-      "framing": "Over Haru's shoulder: Denki facing him, Mori's window up behind.",
+      "framing": "Close on Haru from under the vent's table, at his eye level, as Ginko's voice comes over the radio: he turns from Denki toward the lens and looks up toward Mori's lit window, set.",
       "duration": 6,
       "exposure": 1.1,
       "actors": [
         {
           "who": "haru",
+          "do": "face",
+          "face": "worried"
+        },
+        {
+          "who": "haru",
           "do": "lookAt",
           "target": {
-            "anchor": "mori_window",
-            "height": 0.15
+            "at": [
+              36.65,
+              0.07,
+              12.65
+            ]
+          }
+        },
+        {
+          "who": "haru",
+          "do": "lookAt",
+          "t": 1.0,
+          "target": {
+            "at": [
+              38.12,
+              1.12,
+              13.02
+            ]
+          }
+        },
+        {
+          "who": "haru",
+          "do": "face",
+          "t": 1.6,
+          "face": "determined"
+        },
+        {
+          "who": "denki",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              36.4,
+              0.07,
+              12.15
+            ]
           }
         }
       ],
@@ -138,41 +186,41 @@
       "camera": {
         "from": {
           "at": [
-            35.69,
-            0.28,
-            12.05
+            36.735,
+            0.1,
+            12.252
           ],
           "look": {
             "at": [
-              36.6,
-              0.14,
-              12.45
+              36.38,
+              0.08,
+              12.1
             ]
           },
-          "fov": 50
+          "fov": 54
         },
         "to": {
           "at": [
-            35.58,
-            0.28,
-            12.002
+            36.725,
+            0.098,
+            12.24
           ],
           "look": {
             "at": [
-              36.6,
-              0.14,
-              12.45
+              36.38,
+              0.08,
+              12.1
             ]
           },
-          "fov": 49
+          "fov": 52
         },
         "ease": "inOut"
       },
       "key": {
         "at": [
-          36.4,
+          36.6,
           0.25,
-          12.15
+          12.22
         ],
         "scale": 0.65
       }
@@ -187,7 +235,7 @@
           "weather": "clear"
         }
       },
-      "framing": "Low behind Haru, up at Mori's lit window across the roof, where Shiro lives.",
+      "framing": "The closing image, a slow pull back from the north end of the lane: Haru and Denki small side by side against the dusk sky, both looking up east toward Mori's window, where Shiro lives.",
       "duration": 3.5,
       "exposure": 1.1,
       "actors": [
@@ -195,49 +243,73 @@
           "who": "haru",
           "do": "lookAt",
           "target": {
-            "anchor": "mori_window",
-            "height": 0.15
+            "at": [
+              38.12,
+              1.12,
+              13.02
+            ]
           }
+        },
+        {
+          "who": "denki",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              38.12,
+              1.12,
+              13.02
+            ]
+          }
+        },
+        {
+          "who": "haru",
+          "do": "face",
+          "face": "determined"
+        },
+        {
+          "who": "denki",
+          "do": "face",
+          "face": "worried"
         }
       ],
       "camera": {
         "from": {
           "at": [
-            35.5,
-            0.15,
-            11.3
+            36.45,
+            0.3,
+            13.5
           ],
           "look": {
             "at": [
-              36.85,
-              0.35,
-              12.4
+              36.53,
+              0.1,
+              12.35
             ]
           },
           "fov": 50
         },
         "to": {
           "at": [
-            35.407,
-            0.15,
-            11.224
+            36.46,
+            0.36,
+            13.62
           ],
           "look": {
             "at": [
-              36.85,
-              0.35,
-              12.4
+              36.53,
+              0.1,
+              12.35
             ]
           },
-          "fov": 49
+          "fov": 52
         },
         "ease": "inOut"
       },
       "key": {
         "at": [
-          36.4,
+          36.5,
           0.25,
-          12.15
+          12.7
         ],
         "scale": 0.65
       }

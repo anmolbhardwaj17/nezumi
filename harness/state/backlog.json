@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-12T05:19:29.748Z",
+  "updated": "2026-11-12T05:31:53.000Z",
   "phases": [
     {
       "id": "P0",
@@ -19439,13 +19439,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "mentor",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "CAMERA TASK (planner P7): acceptance covers every actor, the whole duration and moving actors; builder flakecheck per CLAUDE.md camera rule (low usage mode: 3 runs only if a scenario fails)."
       ],
       "created": "2026-11-10T20:46:17.902Z",
-      "order": 130
+      "order": 130,
+      "started": "2026-11-12T05:19:37.981Z"
     },
     {
       "id": "P7-192",
@@ -19984,6 +19985,25 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-11T21:55:02.160Z"
+    },
+    {
+      "id": "P7-212",
+      "phase": "P7",
+      "title": "Dashboard keeps dying: add a keep-alive",
+      "desc": "Anmol 2026-11-12: the monitor dashboard on port 4477 stopped. It has died 3 times this session (exit 144, the process is killed with the shell session). Add a small keep-alive (for example harness/bin/dashkeep.mjs that restarts dashboard.mjs when port 4477 stops answering, detached with nohup) and use it in the orchestrator restart line.",
+      "accept": [
+        "Killing dashboard.mjs brings it back within 30 s",
+        "http://localhost:4477 and /play/ answer 200 after the restart",
+        "npm test OK"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-12T05:31:53.000Z"
     }
   ]
 }

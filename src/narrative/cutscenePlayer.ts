@@ -154,6 +154,20 @@ interface ShotState {
 
 /** Bars slide in and out over this long (s). */
 const BAR_SEC = 0.4;
+
+/** P7-191: the bars are gone this long (s) before a trailing chapter card, so the last frames before it are bare. */
+const BAR_CARD_LEAD = 0.2;
+
+/** P7-191 (pure): when the letterbox bars are gone: just before the trailing chapter cards, else the timeline's end. */
+export function barsEnd(tl: Timeline): number {
+  let end = tl.total;
+  for (let i = tl.shots.length - 1; i >= 0; i--) {
+    const s = tl.shots[i];
+    if (!s || !s.card) break;
+    end = s.start - BAR_CARD_LEAD;
+  }
+  return end;
+}
 /** P2-121: after a region load inside a cutscene the picture comes up from black over this long (real seconds). */
 const DIP_IN = 0.45;
 /** P2-121: a hand over shot's subtitle tilt eases out over this long (sim seconds) after its last line. */
@@ -328,7 +342,8 @@ export class CutscenePlayer {
     }
     this.host.view.setSkip(this.hold.progress);
     const t = this.waiting ? this.t : this.prevT + (this.t - this.prevT) * Math.min(1, Math.max(0, alpha));
-    const lb = Math.min(1, t / BAR_SEC, Math.max(0, (tl.total - t) / BAR_SEC));
+    // P7-191: the bars leave before the trailing chapter cards (the intro's last frame then matches the game's first, which has none).
+    const lb = Math.min(1, t / BAR_SEC, Math.max(0, (barsEnd(tl) - t) / BAR_SEC));
     this.host.view.setBars(this.def.letterbox === false ? 0 : Math.max(0, lb));
     if (this.dipT !== null) {
       this.dipT += Math.min(0.1, Math.max(0, realDt));

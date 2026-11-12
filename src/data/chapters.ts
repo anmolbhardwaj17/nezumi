@@ -65,6 +65,20 @@ export const MISSION_KEYART: Readonly<Record<string, string>> = {
   M41: 'keyart_m41_raid',
 };
 
+/**
+ * P7-191: a chapter complete card's own key art (the Chapter 1 sakazuki), in place of the chapter's start art the start card
+ * already showed. Used once the file is delivered (`completeKeyart`); until then the card keeps the chapter's art.
+ */
+export const COMPLETE_KEYART: Readonly<Record<number, string>> = {
+  1: 'keyart_ch1_complete',
+};
+
+/** P7-191 (pure): the art a chapter card shows: a complete card's own art when it has a file (`has`), else the chapter's. */
+export function cardKeyart(chapter: Pick<Chapter, 'n' | 'keyart'>, kind: 'start' | 'complete', has: (id: string) => boolean): string {
+  const own = kind === 'complete' ? COMPLETE_KEYART[chapter.n] : undefined;
+  return own && has(own) ? own : chapter.keyart;
+}
+
 /** The chapter as a mission's loading card shows it: its chapter, with the mission's own key art (`MISSION_KEYART`) if any. */
 export function missionCardChapter(missionId: string | null | undefined): Chapter | null {
   const c = chapterOf(missionId);

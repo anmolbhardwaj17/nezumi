@@ -1,7 +1,7 @@
 {
   "id": "CH4_end",
   "mission": "M40",
-  "note": "In engine cutscene, M40's last objective (boss won): Gonzo down at the edge of the flooded ring in the storm_drains arena, night, storm. Letterbox on, subtitles on. Gonzo in person (P5-034: the region's live boss staged down, `do: stage` with a `gonzo` key: `at` an anchor and `down: true` lay him beaten along the wall at the ring edge (BossHost.stageDown; spawned for a free roam play), `laugh` the stir over the lie with the laugh face, `face`, `eyes` closing or closed (the sleepy face), `rim` his lantern rim; a `lightning: true` stage fires one staged flash (the scheduled ones stop while a cutscene stages the storm), `storm: 'fade'` thins the rain to nothing, `water: 'still'` stops the current). Haru in person, placed by the anchor cut_haru_rim over Gonzo at cut_gonzo_down; every shot's camera runs from cut_cam_s<n>_from to cut_cam_s<n>_to (s4 from s3's end; anchors with dist 0, 15 cm off walls, 0.6 m or more from Haru) and aims at a world point (Gonzo's head, the pair, Haru). Ginko is a handler voice (away): her lines M40_290, 300 and 320 play as subtitled voice over s6 and s7, nothing is drawn. Denki is not in the finale. Events to raise: cutscene_gonzo_down (s1), cutscene_gonzo_reveal (s3), cutscene_quiet (s5, after the M40_285 line; the storm fades from s6 and the water goes still). The reveal sentence is split across M40_250, 260, 270: 'You think I'm the one hunting you? The cat wants the old man. I was just paid to bring him.' Music mus_ch4_finale_sting (P5-034: a 12 s placeholder one-shot, MISSION_CUES.M40). cardsAfterResults: the end beat plays, then the results, then the Chapter 4 complete card, then the Chapter 5 card (Oath of the Gutter), both over black after the results as with CH3_end. The den path shows the Chapter 5 card too while M41 is not built. Shiro never appears.",
+  "note": "In engine cutscene, M40's last objective (boss won): Gonzo down at the edge of the flooded ring in the storm_drains arena, night, storm. Letterbox on, subtitles on. Gonzo in person (P5-034: the region's live boss staged down, `do: stage` with a `gonzo` key: `at` an anchor and `down: true` lay him beaten along the wall at the ring edge (BossHost.stageDown; spawned for a free roam play), `laugh` the stir over the lie with the laugh face, `face`, `eyes` closing or closed (the sleepy face), `rim` his lantern rim; a `lightning: true` stage fires one staged flash (the scheduled ones stop while a cutscene stages the storm), `storm: 'fade'` thins the rain to nothing, `water: 'still'` stops the current). Haru in person, placed by the anchor cut_haru_rim over Gonzo at cut_gonzo_down; every shot's camera runs from cut_cam_s<n>_from to cut_cam_s<n>_to (s4 from s3's end; anchors with dist 0, 15 cm off walls, 0.6 m or more from Haru) and aims at a world point (Gonzo's head, the pair, Haru). Ginko is a handler voice (away): her lines M40_290, 300 and 320 play as subtitled voice over s6 and s7, nothing is drawn. Denki is not in the finale. Events to raise: cutscene_gonzo_down (s1), cutscene_gonzo_reveal (s3), cutscene_quiet (s5, after the M40_285 line; the storm fades from s6 and the water goes still). The reveal sentence is split across M40_250, 260, 270: 'You think I'm the one hunting you? The cat wants the old man. I was just paid to bring him.' Music mus_ch4_finale_sting (P5-034: a 12 s placeholder one-shot, MISSION_CUES.M40). cardsAfterResults: the end beat plays, then the results, then the Chapter 4 complete card, then the Chapter 5 card (Oath of the Gutter), both over black after the results as with CH3_end. The den path shows the Chapter 5 card too while M41 is not built. Shiro never appears. P7-191: s1, s2, s5, s6 and s7 restaged nearer the pair with world point cameras (s3 and s4 keep the anchors): s1 and s5 look across the water from above the rim's height so Haru on the rim and Gonzo below both read; s6 is Haru close at the rim as the storm fades; s7 starts near and cranes up and back to the old high wide.",
   "region": "storm_drains",
   "variant": {
     "time": "night",
@@ -23,7 +23,7 @@
           "weather": "storm"
         }
       },
-      "framing": "Low across the ring from the water, the walkway's face behind. Storm rain hammers the black water. Gonzo lies beaten along the foot of the wall, his back to it, chain of pull tabs slack, chest shaking with a wet laugh; a lightning flash catches the gold tooth. Haru stands on the rim over him, small, soaked, panting.",
+      "framing": "Low across the ring from the water, the walkway's face behind. Storm rain hammers the black water. Gonzo lies beaten along the foot of the wall, his back to it, chain of pull tabs slack, chest shaking with a wet laugh; a lightning flash catches the gold tooth. Haru stands on the rim over him, small, soaked, panting. P7-191: from above the rim's height, over the water, nearer than before: Gonzo's bulk along the wall's foot below and Haru on the rim over him, both big enough to read.",
       "duration": 5.5,
       "actors": [
         {
@@ -74,30 +74,34 @@
       ],
       "camera": {
         "from": {
-          "anchor": "cut_cam_s1_from",
-          "dist": 0,
-          "height": 0,
+          "at": [
+            -8.3,
+            0.86,
+            -20.0
+          ],
           "look": {
             "at": [
-              -7.15,
-              0.42,
-              -19.45
+              -7.12,
+              0.32,
+              -19.43
             ]
           },
-          "fov": 46
+          "fov": 40
         },
         "to": {
-          "anchor": "cut_cam_s1_to",
-          "dist": 0,
-          "height": 0,
+          "at": [
+            -8.24,
+            0.84,
+            -19.97
+          ],
           "look": {
             "at": [
-              -7.15,
-              0.42,
-              -19.45
+              -7.12,
+              0.32,
+              -19.43
             ]
           },
-          "fov": 44
+          "fov": 38
         },
         "ease": "inOut"
       },
@@ -139,30 +143,34 @@
       ],
       "camera": {
         "from": {
-          "anchor": "cut_cam_s2_from",
-          "dist": 0,
-          "height": 0,
+          "at": [
+            -7.62,
+            0.8,
+            -19.28
+          ],
           "look": {
             "at": [
               -6.95,
-              0.64,
-              -19.6
-            ]
-          },
-          "fov": 44
-        },
-        "to": {
-          "anchor": "cut_cam_s2_to",
-          "dist": 0,
-          "height": 0,
-          "look": {
-            "at": [
-              -6.95,
-              0.64,
+              0.66,
               -19.6
             ]
           },
           "fov": 42
+        },
+        "to": {
+          "at": [
+            -7.58,
+            0.79,
+            -19.3
+          ],
+          "look": {
+            "at": [
+              -6.95,
+              0.66,
+              -19.6
+            ]
+          },
+          "fov": 40
         },
         "ease": "inOut"
       },
@@ -311,7 +319,7 @@
           "weather": "storm"
         }
       },
-      "framing": "Two shot from the water side: Gonzo in the foreground right, his face to the lens, Haru on the rim up left. Haru's ears go flat, his eyes wide. He asks. Gonzo's eyes close as he answers him, fading. Haru does not answer back.",
+      "framing": "Two shot from the water side: Gonzo in the foreground right, his face to the lens, Haru on the rim up left. Haru's ears go flat, his eyes wide. He asks. Gonzo's eyes close as he answers him, fading. Haru does not answer back. P7-191: from the south over the water, above the rim's height, near: Haru on the rim turned to Gonzo as he asks, Gonzo below him at the wall's foot, the two side by side in the frame.",
       "duration": 6,
       "actors": [
         {
@@ -357,30 +365,34 @@
       ],
       "camera": {
         "from": {
-          "anchor": "cut_cam_s5_from",
-          "dist": 0,
-          "height": 0,
+          "at": [
+            -7.47,
+            0.92,
+            -20.58
+          ],
           "look": {
             "at": [
-              -7.1,
-              0.3,
-              -19.5
+              -7.12,
+              0.34,
+              -19.43
             ]
           },
-          "fov": 48
+          "fov": 40
         },
         "to": {
-          "anchor": "cut_cam_s5_to",
-          "dist": 0,
-          "height": 0,
+          "at": [
+            -7.44,
+            0.9,
+            -20.52
+          ],
           "look": {
             "at": [
-              -7.1,
-              0.3,
-              -19.5
+              -7.12,
+              0.34,
+              -19.43
             ]
           },
-          "fov": 46
+          "fov": 38
         },
         "ease": "inOut"
       },
@@ -396,7 +408,7 @@
           "weather": "storm"
         }
       },
-      "framing": "The water goes quiet. Wide across the ring: the rain thins, the storm rolls away, the current stills and the ring settles to black glass. Gonzo is a still shape at the wall. Haru stands listening on the rim, small against the round chamber. The wet stone hums.",
+      "framing": "P7-191: close on Haru at the rim from the north, at his height, as Ginko's voice comes in and the storm fades behind him: he looks down at the still water, sad, listening. The ring and its black water behind him.",
       "duration": 5,
       "actors": [
         {
@@ -435,30 +447,34 @@
       ],
       "camera": {
         "from": {
-          "anchor": "cut_cam_s6_from",
-          "dist": 0,
-          "height": 0,
+          "at": [
+            -7.35,
+            0.75,
+            -19.0
+          ],
           "look": {
             "at": [
-              -7.2,
-              0.3,
-              -19.45
+              -6.98,
+              0.66,
+              -19.6
             ]
           },
-          "fov": 46
+          "fov": 44
         },
         "to": {
-          "anchor": "cut_cam_s6_to",
-          "dist": 0,
-          "height": 0,
+          "at": [
+            -7.33,
+            0.74,
+            -19.04
+          ],
           "look": {
             "at": [
-              -7.2,
-              0.3,
-              -19.45
+              -6.98,
+              0.66,
+              -19.6
             ]
           },
-          "fov": 46
+          "fov": 42
         },
         "ease": "inOut"
       },
@@ -474,7 +490,7 @@
           "weather": "storm"
         }
       },
-      "framing": "Held shot. High over the ring, the camera drawing back slowly until the walkway's face, the outflow and the two rats are a pattern in black water. No movement but the ripples. The shot holds after the last line.",
+      "framing": "The closing image. High over the ring, the camera drawing back and up slowly from the pair until the walkway's face, the outflow and the two rats are a pattern in black water. P7-191: it starts near enough that Haru reads, then cranes away. The shot holds after the last line.",
       "duration": 9,
       "actors": [
         {
@@ -507,30 +523,34 @@
       ],
       "camera": {
         "from": {
-          "anchor": "cut_cam_s7_from",
-          "dist": 0,
-          "height": 0,
+          "at": [
+            -8.3,
+            1.32,
+            -19.0
+          ],
           "look": {
             "at": [
-              -7.3,
-              0.25,
-              -19.45
+              -7.08,
+              0.4,
+              -19.5
+            ]
+          },
+          "fov": 50
+        },
+        "to": {
+          "at": [
+            -9.35,
+            1.8,
+            -19.15
+          ],
+          "look": {
+            "at": [
+              -7.08,
+              0.4,
+              -19.5
             ]
           },
           "fov": 46
-        },
-        "to": {
-          "anchor": "cut_cam_s7_to",
-          "dist": 0,
-          "height": 0,
-          "look": {
-            "at": [
-              -7.3,
-              0.25,
-              -19.45
-            ]
-          },
-          "fov": 44
         },
         "ease": "inOut"
       },

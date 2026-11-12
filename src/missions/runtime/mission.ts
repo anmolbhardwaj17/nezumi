@@ -1231,23 +1231,7 @@ export class MissionRuntime {
         });
         return;
       }
-      if (!run.played.has(n.id)) {
-        const playing = this.deps.host.playCutscene?.(n.cutscene) ?? null;
-        if (playing) {
-          run.played.add(n.id);
-          this.emit('cutscene_start', { id: n.cutscene });
-          const token = run.token;
-          run.cutscene = true;
-          // P4-070: a cutscene that fails (a region it stages could not load) counts as skipped: never a dead end.
-          void playing.catch(() => ({ skipped: true })).then((r) => {
-            run.cutscene = false;
-            if (this.run !== run || run.token !== token || run.token < 0) return;
-            this.emit('cutscene_end', { id: n.cutscene, skipped: r.skipped });
-            done();
-          });
-          return;
-        }
-      }
+      if (!run.played.has(n.id) && this.startCutscene(run, n.id, n.cutscene, done)) return;
       if (n.dialogue) this.playOnce(run, n.id, n.dialogue, done);
       else if (!run.played.has(n.id)) {
         run.played.add(n.id);
@@ -1279,10 +1263,36 @@ export class MissionRuntime {
       pos,
       radius: n.radius ?? DEFAULT_TALK_RADIUS,
       prompt: n.prompt ?? 'Talk',
-      enabled: () => run.graph.nodeStatus(n.id) === 'active' && !this.deps.dialogue.active,
-      use: () => this.playOnce(run, `${n.id}:use`, n.dialogue, () => run.graph.handle({ type: 'talk', dialogue: n.dialogue }), true),
+      enabled: () => run.graph.nodeStatus(n.id) === 'active' && !this.deps.dialogue.active && !run.cutscene,
+      use: () => {
+        const done = (): void => void run.graph.handle({ type: 'talk', dialogue: n.dialogue });
+        // P7-191: a talk staged as a cutscene (its shots say the talk's lines); the dialogue is the fallback with no sequencer.
+        if (n.cutscene && this.startCutscene(run, `${n.id}:cut`, n.cutscene, done)) return;
+        this.playOnce(run, `${n.id}:use`, n.dialogue, done, true);
+      },
     };
     run.regionBound.push(host.addInteractable(spot));
+  }
+
+  /**
+   * Plays cutscene `id` on the sequencer for the objective `key` (marked played) and calls `done` when it ends or is skipped;
+   * false when there is no sequencer or the file does not play. While it plays `run.cutscene` holds (no talk two-shot, cast hidden).
+   */
+  private startCutscene(run: Run, key: string, id: string, done: () => void): boolean {
+    const playing = this.deps.host.playCutscene?.(id) ?? null;
+    if (!playing) return false;
+    run.played.add(key);
+    this.emit('cutscene_start', { id });
+    const token = run.token;
+    run.cutscene = true;
+    // P4-070: a cutscene that fails (a region it stages could not load) counts as skipped: never a dead end.
+    void playing.catch(() => ({ skipped: true })).then((r) => {
+      run.cutscene = false;
+      if (this.run !== run || run.token !== token || run.token < 0) return;
+      this.emit('cutscene_end', { id, skipped: r.skipped });
+      done();
+    });
+    return true;
   }
 
   /** Plays a dialogue and calls `then` when it ends (also when the dialogue id has no data, so a mission never hangs). */

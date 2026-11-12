@@ -86,6 +86,8 @@ export interface TalkNode extends NodeBase {
   frame?: string;
   /** P6-017 attempt 2: neither rat of the two-shot nearer the lens than this (m): a tight spot where near candidates fill the frame. */
   lens?: number;
+  /** P7-191: the talk is staged as this cutscene (its shots say the dialogue's lines) in place of the play camera two-shot. */
+  cutscene?: string;
 }
 
 /** A scripted moment. Plays `dialogue` (if any) or waits `seconds` (default 1), then completes. */

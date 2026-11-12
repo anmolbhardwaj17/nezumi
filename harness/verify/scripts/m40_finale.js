@@ -4,7 +4,7 @@
 // the bot run's job, m40_skilled) and phase 3 is forced done (debug), so the finale CH4_end plays on m40_end with no step
 // between, as after the real win. Two modes (window.__m40Finale):
 //   framing (m40_finale_framing) the cutscene plays to its end; every 0.25 s of cutscene time from its first frame to its last:
-//            each shot's stage (Haru, Gonzo, by shot) inside the lens (on screen, clear of the letterbox bars) in every sample
+//            each shot's stage (Haru, Gonzo, by shot; P7-191: s6 is Haru alone) inside the lens (on screen, clear of the letterbox bars) in every sample
 //            of the shot (no pop in or out), the speaker of the line up on screen (Ginko is the handler: offscreen), the
 //            subtitle box never over Haru's or Gonzo's face, the lens 0.6 m or more from Haru and never inside Gonzo, no
 //            camera fallback, and every other actor in the arena (grunts, cats) counted on screen (none may walk in). A
@@ -50,7 +50,7 @@ const STAGE = {
   CH4_end_s3: ['gonzo'],
   CH4_end_s4: ['gonzo'],
   CH4_end_s5: ['haru', 'gonzo'],
-  CH4_end_s6: ['haru', 'gonzo'],
+  CH4_end_s6: ['haru'], // P7-191: Haru close at the rim as the storm fades (Gonzo below, out of frame)
   CH4_end_s7: ['haru', 'gonzo'],
 };
 const OFFSCREEN = new Set(['ginko']);

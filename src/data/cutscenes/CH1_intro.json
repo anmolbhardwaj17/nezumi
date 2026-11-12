@@ -48,13 +48,24 @@
         "region": "shotengai",
         "anchor": "ramen_noren"
       },
-      "framing": "Wide, low angle down the wet arcade. Lanterns blur in puddles. Police lamps sweep far off. Slow push in.",
+      "framing": "Wide, low angle down the wet arcade, a slow push in. Lanterns blur in puddles. Police lamps sweep far off. P7-191: a small rat (Haru) sits on the drain grate in the near foreground, looking down the arcade, so the line 'They started sending us' has its runner.",
       "duration": 10,
       "actors": [
         {
           "who": "haru",
           "do": "place",
           "anchor": "drain_grate_a"
+        },
+        {
+          "who": "haru",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              16.0,
+              0.3,
+              0.5
+            ]
+          }
         }
       ],
       "dialogue": "CH1_intro_s2",
@@ -65,30 +76,30 @@
       "camera": {
         "from": {
           "at": [
-            2.4,
-            0.22,
-            -0.9
+            8.9,
+            0.14,
+            -0.35
           ],
           "look": {
             "at": [
-              12.0,
-              1.3,
-              0.4
+              16.0,
+              0.6,
+              0.5
             ]
           },
           "fov": 56
         },
         "to": {
           "at": [
-            3.4,
-            0.24,
-            -0.75
+            9.8,
+            0.12,
+            -0.14
           ],
           "look": {
             "at": [
-              12.0,
-              1.2,
-              0.4
+              16.0,
+              0.55,
+              0.5
             ]
           },
           "fov": 54
@@ -102,7 +113,7 @@
         "region": "shotengai",
         "anchor": "drop_tobacco_machine"
       },
-      "framing": "Rat height. A small rat darts from a drain grate to the tobacco machine, a sealed capsule in his mouth. Mori's shoes pass in the background.",
+      "framing": "Rat height by the tobacco machine. A small rat darts from the drain grate toward the lens and the machine, and the camera turns with him as he passes close. P7-191: he starts far and ends near, big in the frame.",
       "duration": 5.5,
       "actors": [
         {
@@ -129,35 +140,35 @@
       "camera": {
         "from": {
           "at": [
-            8.3,
-            0.1,
-            2.55
-          ],
-          "look": {
-            "at": [
-              10.0,
-              0.12,
-              1.0
-            ]
-          },
-          "fov": 50
-        },
-        "to": {
-          "at": [
-            8.4,
+            8.95,
             0.1,
             2.6
           ],
           "look": {
             "at": [
-              9.35,
-              0.14,
-              3.3
+              10.3,
+              0.08,
+              0.6
             ]
           },
-          "fov": 48
+          "fov": 46
         },
-        "ease": "linear"
+        "to": {
+          "at": [
+            8.92,
+            0.1,
+            2.55
+          ],
+          "look": {
+            "at": [
+              9.36,
+              0.1,
+              3.2
+            ]
+          },
+          "fov": 46
+        },
+        "ease": "out"
       }
     },
     {
@@ -213,9 +224,26 @@
         "region": "ramen_kitchen",
         "anchor": "counter_edge"
       },
-      "framing": "Rat height in the dark kitchen. Pots hang, steam rises, the night cook's long shadow passes the noren. Capsule tins glint on the shelf.",
+      "framing": "Rat height in the dark kitchen. Pots hang, steam rises, capsule tins glint on the shelf. P7-191: a runner (Haru) on the stove top among the pots, sniffing the air, a slow push in.",
       "duration": 10,
-      "actors": [],
+      "actors": [
+        {
+          "who": "haru",
+          "do": "place",
+          "anchor": "stove_top"
+        },
+        {
+          "who": "haru",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              0.5,
+              1.15,
+              -1.6
+            ]
+          }
+        }
+      ],
       "dialogue": "CH1_intro_s6",
       "lines": [
         "CH1_intro_100"
@@ -223,33 +251,33 @@
       "camera": {
         "from": {
           "at": [
-            -1.2,
+            -0.85,
             1.03,
-            -1.2
+            -1.24
           ],
           "look": {
             "at": [
-              0.0,
-              1.12,
-              -1.32
+              0.25,
+              1.0,
+              -1.4
             ]
           },
-          "fov": 58
+          "fov": 50
         },
         "to": {
           "at": [
-            -0.98,
-            1.02,
-            -1.22
+            -0.38,
+            1.03,
+            -1.3
           ],
           "look": {
             "at": [
-              0.0,
-              1.1,
-              -1.34
+              0.25,
+              1.0,
+              -1.4
             ]
           },
-          "fov": 55
+          "fov": 48
         },
         "ease": "inOut"
       }
@@ -414,7 +442,7 @@
         "region": "den",
         "anchor": "shrine"
       },
-      "framing": "Medium shot at the little shrine. A cup made of a thimble sits on a tea tin lid, candle beside it. Kobu stares up at it, then at the camera.",
+      "framing": "Medium shot at the little shrine. A cup made of a thimble sits on a tea tin lid, candle beside it. Kobu stares up at it, then at the camera. P7-191: the push in is shorter so Kobu's tail stays in the frame as he turns to the lens.",
       "duration": 8,
       "actors": [
         {
@@ -467,7 +495,7 @@
           "look": {
             "at": [
               -2.0,
-              0.76,
+              0.71,
               -1.56
             ]
           },
@@ -475,18 +503,18 @@
         },
         "to": {
           "at": [
-            -1.7,
-            0.84,
-            -1.2
+            -1.66,
+            0.86,
+            -1.16
           ],
           "look": {
             "at": [
               -2.0,
-              0.76,
+              0.71,
               -1.56
             ]
           },
-          "fov": 48
+          "fov": 50
         },
         "ease": "inOut"
       }

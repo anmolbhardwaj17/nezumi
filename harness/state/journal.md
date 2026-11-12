@@ -2462,3 +2462,6 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-12 03:25 [P7-211] added: Trim remaining outros over 20 s (M01, M05, M11, M17, M31, M35)
 - 2026-11-12 03:25 [P7-181] start (attempt 1): Cutscene quality pass: the talks that fall flat, starting with Karasu in M22
 - 2026-11-12 10:49 [P7-181] done: docs/cutscene_review.md ranks all 32 scenes weakest first with a quoted weakness. Restaged rank 1 (M22 Karasu outro: low two-shot, Karasu big on a perch above Haru, close-ups, crow acting via new karasu stage hook; 19.4 s) and rank 2 (M44_empty: cage close, Haru close, low wide; m44_framing SCENE_WANT per shot). Verifier: before and after sheets read, both better; outro_ch35 and m44_framing OK, both neg controls caught; --mission M22,M44 OK; tests and quick fresh OK. P7-191 takes ranks 3 to 6.
+- 2026-11-12 10:49 [P7-191] start (attempt 1): Cutscene quality pass part 2: the next 4 weakest scenes and the Chapter 1 notes
+- 2026-11-12 11:01 [P7-212] added: Dashboard keeps dying: add a keep-alive
+- 2026-11-12 11:01 mentor message mmwd41ksy handled: The dashboard had stopped. It is back up at http://localhost:4477. I added a task to keep it alive on its own.
