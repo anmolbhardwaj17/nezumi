@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-12T21:48:58.712Z",
+  "updated": "2026-11-12T22:21:20.318Z",
   "phases": [
     {
       "id": "P0",
@@ -19253,12 +19253,15 @@
       "agent": "builder",
       "priority": 3,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-10T16:47:28.050Z",
       "order": 10,
-      "started": "2026-11-12T21:48:58.712Z"
+      "started": "2026-11-12T21:48:58.712Z",
+      "done": "2026-11-12T22:21:20.300Z",
+      "summary": "Cause was CPU, not shaders: 3 rival settles, model builds and occluder fits in one frame. Load now builds a pool of 3 grunt models with occluder fits; spawn takes them, settles one per frame. Self-check: spawn_hitch_m20 flakecheck 5 runs at load 2: 16.8 ms each (was 66.7), none over 34 ms; spawn_hitch_m17 ok; --mission M20 ok; typecheck, npm test 5298 ok; quick fresh OK.",
+      "commit": "5cd33f0f"
     },
     {
       "id": "P6-085",
