@@ -2468,3 +2468,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-13 02:26 mentor message mmwd71176 handled: Paused, then resumed on your continue.
 - 2026-11-13 03:09 mentor message mmwe2l80w handled: It had died again. It is back at http://localhost:4477 and now restarts on its own if it crashes (tested).
 - 2026-11-13 03:14 [P7-191] done: Restaged M11_outro, M27_outro, CH4_end, CH1_intro, CH1_end; M50 Karasu talk is now cutscene M50_karasu (TalkNode.cutscene). P7-095 items fixed except finale s3 no subtitle and Ch1 complete card art (waits on keyart_ch1_complete), both with quoted reasons. New cut_framing_ch1. Verifier: before and after sheets better, 6 negative controls caught, --mission M50,M27,M11 OK, quick OK (ui_hud_mission flaked once on ERR_NETWORK_CHANGED, passed on rerun).
+- 2026-11-13 03:15 [P7-212] start (attempt 1): Dashboard keeps dying: add a keep-alive
