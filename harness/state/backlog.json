@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-11T21:55:11.114Z",
+  "updated": "2026-11-12T05:19:29.748Z",
   "phases": [
     {
       "id": "P0",
@@ -19070,7 +19070,7 @@
       "agent": "builder",
       "priority": 2,
       "kind": "mentor",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "CAMERA TASK (planner P7): acceptance covers every actor, the whole duration and moving actors; builder flakecheck per CLAUDE.md camera rule (low usage mode: 3 runs only if a scenario fails).",
@@ -19078,7 +19078,10 @@
       ],
       "created": "2026-11-10T07:46:38.820Z",
       "order": 120,
-      "started": "2026-11-11T21:55:11.113Z"
+      "started": "2026-11-11T21:55:11.113Z",
+      "done": "2026-11-12T05:19:29.689Z",
+      "summary": "docs/cutscene_review.md ranks all 32 scenes weakest first with a quoted weakness. Restaged rank 1 (M22 Karasu outro: low two-shot, Karasu big on a perch above Haru, close-ups, crow acting via new karasu stage hook; 19.4 s) and rank 2 (M44_empty: cage close, Haru close, low wide; m44_framing SCENE_WANT per shot). Verifier: before and after sheets read, both better; outro_ch35 and m44_framing OK, both neg controls caught; --mission M22,M44 OK; tests and quick fresh OK. P7-191 takes ranks 3 to 6.",
+      "commit": "94f81d92"
     },
     {
       "id": "P6-081",
@@ -19933,7 +19936,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "From P7-180: M43 Tetsu's tail passes through the cage back bars; Haru's tail hangs over the table edge in M43 s1 and s3; M27 s1 a dark table leg stands between the pair; M22 Ginko speaks off screen, never seen."
+        "From P7-180: M43 Tetsu's tail passes through the cage back bars; Haru's tail hangs over the table edge in M43 s1 and s3; M27 s1 a dark table leg stands between the pair; M22 Ginko speaks off screen, never seen.",
+        "From P7-181: M44 closing wide reads rats small with a crate in front of the trolley; M22 s2 Haru close has a lot of empty floor; M22 crow-hit outro variant never exercised in a framing run (no debug hit event); outro_framing sees Karasu as a vertical column only, tail not checked by tool."
       ],
       "created": "2026-11-11T19:15:03.621Z"
     },
