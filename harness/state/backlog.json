@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-12T23:28:30.409Z",
+  "updated": "2026-11-12T23:32:31.898Z",
   "phases": [
     {
       "id": "P0",
@@ -18411,14 +18411,17 @@
       "agent": "builder",
       "priority": 3,
       "kind": "polish",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "Also from P6-048 verifier POLISH: den middle-room boot prints faint (raise brightness above 1.8 or add a pair); arcade trampled flyers a pale blob at low angles (more opacity or scale); arcade prints low contrast on red tiles; 36 px exit marker small at 1280x720; add a scenario that holds and shoots the M41 loading card."
       ],
       "created": "2026-11-08T08:26:32.972Z",
       "order": 30,
-      "started": "2026-11-12T23:04:21.691Z"
+      "started": "2026-11-12T23:04:21.691Z",
+      "done": "2026-11-12T23:32:31.791Z",
+      "summary": "Harbor boot prints now from raid bootTrail at BOOT_SCALE 0.36, brightness 1.6, trolley to door. Verifier: own harbor shot shows real boot size; quick fresh OK.",
+      "commit": "6ed0daf7"
     },
     {
       "id": "P6-071",
@@ -19321,14 +19324,17 @@
       "agent": "builder",
       "priority": 3,
       "kind": "polish",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "Planner P7 batch: do P7-165 (harbor boot prints at scale 0.36, same decal) in the same builder run."
       ],
       "created": "2026-11-10T20:41:43.112Z",
       "order": 20,
-      "started": "2026-11-12T23:04:21.646Z"
+      "started": "2026-11-12T23:04:21.646Z",
+      "done": "2026-11-12T23:32:31.727Z",
+      "summary": "Placed decal_gas_haze_floor, decal_spilled_stock_pot, decal_trampled_flyers (raid scenes), icon_exit_marker_east (M41 HUD), keyart_m41_raid (M41 loading card), keyart_m41_tetsu_caught (M41_caught), portrait_shiro_wet and portrait_tetsu_rooftop (M49), portrait_tetsu_caged (M43, Tetsu has no line after the M41 cage drops), keyart_credits_epilogue (credits). assetwiring.mjs gained --ids. Verifier: 12-tile sheet read, all right and visible; assetwiring all 11 placed; --mission M49 ok; quick fresh OK.",
+      "commit": "6ed0daf7"
     },
     {
       "id": "P7-187",
@@ -20042,7 +20048,9 @@
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From P7-186 verifier: arcade decal_trampled_flyers reads as a pale low-contrast smudge; raise contrast or brightness."
+      ],
       "created": "2026-11-12T23:28:30.320Z"
     },
     {
@@ -20061,7 +20069,9 @@
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From P7-186 verifier: icon_exit_marker_east at 36 px is small on the M41 HUD."
+      ],
       "created": "2026-11-12T23:28:30.364Z"
     },
     {
