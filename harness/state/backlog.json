@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-12T21:45:36.057Z",
+  "updated": "2026-11-12T21:48:50.718Z",
   "phases": [
     {
       "id": "P0",
@@ -20005,13 +20005,16 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "2026-11-13 stopgap: orchestrator runs dashboard.mjs in a perl setsid + bash restart loop (survives kill, tested). The task should make this a proper script (harness/bin/dashkeep.mjs) so any session can start it."
       ],
       "created": "2026-11-12T05:31:53.000Z",
-      "started": "2026-11-12T21:45:36.056Z"
+      "started": "2026-11-12T21:45:36.056Z",
+      "done": "2026-11-12T21:48:50.702Z",
+      "summary": "New harness/bin/dashkeep.mjs start|stop|status: detached supervisor in its own session restarts dashboard.mjs 3 s after exit and when 4477 is silent 15 s; pidfile and log git-ignored. Self-check: kill -9 of the dashboard, back with / and /play/ 200 within 10 s; npm test 5295 ok.",
+      "commit": "7df16d08"
     }
   ]
 }
