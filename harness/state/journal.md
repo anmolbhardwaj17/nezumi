@@ -2476,3 +2476,6 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-13 04:33 [P7-211] done: All 15 outros now 20 s or less and capped in outro_framing.js; outroLength.test.ts covers every variant at 19.5 s. Cuts: M01_240, M05_230/240, M17_480, M31_280, M35_250 (ghost run); M02 and M26 timing only (decisions.md P7-211). Self-check: outro_ch12 and outro_ch35 ok, --mission M01,M05,M17,M31,M35,M26 ok, typecheck, npm test 5320 ok, quick fresh OK.
 - 2026-11-13 04:34 [P7-186] start (attempt 1): Wire approved art that no code places yet
 - 2026-11-13 04:34 [P7-165] start (attempt 1): Harbor boot prints at real size
+- 2026-11-13 04:58 [P7-213] added: Wire unplaced region textures and decals (konbini, subway, market, harbor, kurosawa)
+- 2026-11-13 04:58 [P7-214] added: Wire unplaced icons (dish, food and HUD icons)
+- 2026-11-13 04:58 [P7-215] added: Wire unplaced key art, portraits and backdrops (M19, M20, M23, M30, M38, M40, M44, M46, M50 key art; harbor backdrops; portrait_ginko_oyabun, portrait_haru_wakagashira)

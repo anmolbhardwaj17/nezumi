@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-12T23:04:21.691Z",
+  "updated": "2026-11-12T23:28:30.409Z",
   "phases": [
     {
       "id": "P0",
@@ -20025,6 +20025,63 @@
       "done": "2026-11-12T21:48:50.702Z",
       "summary": "New harness/bin/dashkeep.mjs start|stop|status: detached supervisor in its own session restarts dashboard.mjs 3 s after exit and when 4477 is silent 15 s; pidfile and log git-ignored. Self-check: kill -9 of the dashboard, back with / and /play/ 200 within 10 s; npm test 5295 ok.",
       "commit": "7df16d08"
+    },
+    {
+      "id": "P7-213",
+      "phase": "P7",
+      "title": "Wire unplaced region textures and decals (konbini, subway, market, harbor, kurosawa)",
+      "desc": "From P7-186: node harness/bin/assetwiring.mjs (no args) lists 136 approved images that no game code places. This task covers the textures and decals. Place each where the story and STYLE_BIBLE say it belongs, at real scale; placeholder fallback must still work. If an image has no fitting place, note why in decisions.md.",
+      "accept": [
+        "assetwiring.mjs --ids <the ids in this group> prints all placed, or each unplaced id has a quoted reason in decisions.md",
+        "One contact sheet (about 1600 px) showing every placed asset in game, read by the verifier",
+        "verify --quick OK"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-12T23:28:30.320Z"
+    },
+    {
+      "id": "P7-214",
+      "phase": "P7",
+      "title": "Wire unplaced icons (dish, food and HUD icons)",
+      "desc": "From P7-186: node harness/bin/assetwiring.mjs (no args) lists 136 approved images that no game code places. This task covers the icons. Place each where the story and STYLE_BIBLE say it belongs, at real scale; placeholder fallback must still work. If an image has no fitting place, note why in decisions.md.",
+      "accept": [
+        "assetwiring.mjs --ids <the ids in this group> prints all placed, or each unplaced id has a quoted reason in decisions.md",
+        "One contact sheet (about 1600 px) showing every placed asset in game, read by the verifier",
+        "verify --quick OK"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-12T23:28:30.364Z"
+    },
+    {
+      "id": "P7-215",
+      "phase": "P7",
+      "title": "Wire unplaced key art, portraits and backdrops (M19, M20, M23, M30, M38, M40, M44, M46, M50 key art; harbor backdrops; portrait_ginko_oyabun, portrait_haru_wakagashira)",
+      "desc": "From P7-186: node harness/bin/assetwiring.mjs (no args) lists 136 approved images that no game code places. This task covers the key art, portraits and backdrops. Place each where the story and STYLE_BIBLE say it belongs, at real scale; placeholder fallback must still work. If an image has no fitting place, note why in decisions.md.",
+      "accept": [
+        "assetwiring.mjs --ids <the ids in this group> prints all placed, or each unplaced id has a quoted reason in decisions.md",
+        "One contact sheet (about 1600 px) showing every placed asset in game, read by the verifier",
+        "verify --quick OK"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-12T23:28:30.409Z"
     }
   ]
 }
