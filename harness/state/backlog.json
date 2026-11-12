@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-12T21:39:10.609Z",
+  "updated": "2026-11-12T21:44:59.695Z",
   "phases": [
     {
       "id": "P0",
@@ -19439,7 +19439,7 @@
       "agent": "builder",
       "priority": 2,
       "kind": "mentor",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "CAMERA TASK (planner P7): acceptance covers every actor, the whole duration and moving actors; builder flakecheck per CLAUDE.md camera rule (low usage mode: 3 runs only if a scenario fails).",
@@ -19447,7 +19447,10 @@
       ],
       "created": "2026-11-10T20:46:17.902Z",
       "order": 130,
-      "started": "2026-11-12T05:19:37.981Z"
+      "started": "2026-11-12T05:19:37.981Z",
+      "done": "2026-11-12T21:44:59.637Z",
+      "summary": "Restaged M11_outro, M27_outro, CH4_end, CH1_intro, CH1_end; M50 Karasu talk is now cutscene M50_karasu (TalkNode.cutscene). P7-095 items fixed except finale s3 no subtitle and Ch1 complete card art (waits on keyart_ch1_complete), both with quoted reasons. New cut_framing_ch1. Verifier: before and after sheets better, 6 negative controls caught, --mission M50,M27,M11 OK, quick OK (ui_hud_mission flaked once on ERR_NETWORK_CHANGED, passed on rerun).",
+      "commit": "a146d5bb"
     },
     {
       "id": "P7-192",
@@ -19939,7 +19942,8 @@
       "attempts": 0,
       "notes": [
         "From P7-180: M43 Tetsu's tail passes through the cage back bars; Haru's tail hangs over the table edge in M43 s1 and s3; M27 s1 a dark table leg stands between the pair; M22 Ginko speaks off screen, never seen.",
-        "From P7-181: M44 closing wide reads rats small with a crate in front of the trolley; M22 s2 Haru close has a lot of empty floor; M22 crow-hit outro variant never exercised in a framing run (no debug hit event); outro_framing sees Karasu as a vertical column only, tail not checked by tool."
+        "From P7-181: M44 closing wide reads rats small with a crate in front of the trolley; M22 s2 Haru close has a lot of empty floor; M22 crow-hit outro variant never exercised in a framing run (no debug hit event); outro_framing sees Karasu as a vertical column only, tail not checked by tool.",
+        "From P7-191: M50_karasu s1 and CH4_end s1 are wide with Haru small; outro_m50_s2 faint red dot on Haru's paws (cheese glint?); regenerate p7191 after sheets for CH4_end and M50 (builder's came from neg runs)."
       ],
       "created": "2026-11-11T19:15:03.621Z"
     },
