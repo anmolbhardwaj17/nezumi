@@ -110,7 +110,7 @@ export const GADOSHITA_LOOK = {
   aoScale: 1.4,
   look: {
     envScale: 0.8,
-    fogColor: 0x1a1418,
+    fogColor: 0x16171c, // P7-230: a neutral dark haze (was a warm 0x1a1418)
     fogScale: 1.2,
     vignette: 0.34,
     fillReach: 2.4,
@@ -118,8 +118,10 @@ export const GADOSHITA_LOOK = {
     weathers: { rain: { fogColor: 0x1c1a20, fogScale: 1.45 } },
   } satisfies RegionLook,
   bake: { bounceGain: 52, bouncePow: 1.8, aoPow: 2.2 } satisfies BakeLookTweak,
-  brick: 0xe0c0b0,
-  brickBack: 0xa08478,
+  // P7-230 base look rule: near neutral tints (were a pink 0xe0c0b0 and 0xa08478): the railway brick texture keeps its own
+  // red brown, the lanterns and bulbs bring the warm; together they flooded the lane orange.
+  brick: 0xc4c2c0,
+  brickBack: 0x908c8a,
   asphalt: 0xd0ccc4,
   steel: 0x8a8c90,
   deck: 0x8a8a8e,

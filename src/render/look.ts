@@ -107,12 +107,15 @@ export const LIGHTING_PRESETS: Record<TimeOfDay, LightingPreset> = {
     keyColor: 0x7f96c8, keyIntensity: 0.9, keyElevationDeg: 48, keyAzimuthDeg: 50,
     exposure: 0.95, envIntensity: 0.9, practicals: 1,
     bloomIntensity: 0.85, bloomThreshold: 1.05, vignette: 0.55, saturation: 1.05,
-    fillColor: 0xffd9b0, fillIntensity: 0.5, rimColor: 0x6fd6ff, rimIntensity: 0.18,
+    // P7-230 base look rule: the follow fill (an invisible light on the rat and the floor round it) is near white in every
+    // region (was the peach 0xffd9b0, which painted every rat and floor orange); warm colour belongs to the lamps.
+    fillColor: 0xf0e8e0, fillIntensity: 0.5, rimColor: 0x6fd6ff, rimIntensity: 0.18,
   },
   dusk: {
-    skyTop: 0x1a1a3a, skyHorizon: 0xd9602f, fogColor: 0x3a2638, fogDensity: 0.05,
+    skyTop: 0x1a1a3a, skyHorizon: 0xd9602f, fogColor: 0x2c2a3c, fogDensity: 0.05, // P7-230: a violet slate haze (was mauve 0x3a2638, which tinted every dusk frame pink)
     hemiSky: 0x8a6ab0, hemiGround: 0x2a1f2c, hemiIntensity: 1.3,
-    keyColor: 0xff8a4a, keyIntensity: 3.2, keyElevationDeg: 18, keyAzimuthDeg: 40,
+    // P7-230: a softer sun orange (was 0xff8a4a): a raking low sun turned whole walls one orange.
+    keyColor: 0xffa070, keyIntensity: 3.2, keyElevationDeg: 18, keyAzimuthDeg: 40,
     exposure: 1.0, envIntensity: 0.9, practicals: 0.7,
     bloomIntensity: 0.7, bloomThreshold: 1.0, vignette: 0.45, saturation: 1.05,
     fillColor: 0xffc79a, fillIntensity: 0.25, rimColor: 0x8fb0ff, rimIntensity: 0.15,

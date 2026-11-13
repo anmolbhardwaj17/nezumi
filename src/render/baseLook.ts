@@ -8,10 +8,10 @@
  *   place. A region keeps its own mood in its practical lights, its materials and a small grade split.
  * - `BASE_GRADE_LIMIT`: what a region's grade (grades.json) may do to the base: a warm shadow tint (the base) stays tiny,
  *   saturation stays near 1. Warm highlight tints are fine (they sit on the lights).
- * - `BASE_HUE_LIMIT`: the written hue limit for a frame, measured by `harness/bin/huecheck.mjs` on shots (a gauge for the
- *   eye and the P7-230 region audit, not a verify gate).
+ * - `BASE_HUE_LIMIT`: the written hue limit for a frame, measured by `harness/bin/huecheck.mjs` on shots and gated on screen
+ *   by scenario hue_all (P7-230: every look proof pose and region spawn).
  * - `baseLookProblems`: the pure check of a region's look numbers and grade against the rule; `BASE_LOOK_REGIONS` lists the
- *   regions audited so far (baseLook.test.ts holds them to it; P7-230 adds the rest).
+ *   audited regions (every story region and connector since P7-230; baseLook.test.ts holds them to it).
  * Pure: no three.js scene state.
  */
 import { LIGHTING_PRESETS, type RegionLook } from './look';
@@ -41,6 +41,15 @@ const hex = (n: number): string => `#${n.toString(16).padStart(6, '0')}`;
 /** Oklab hue band (degrees) that counts as warm: red through orange to yellow. */
 export const WARM_HUE: readonly [number, number] = [20, 100];
 export const isWarmHue = (h: number): boolean => h >= WARM_HUE[0] && h <= WARM_HUE[1];
+/**
+ * P7-230: the hues that flood a frame as "one warm colour" when they tint the base: magenta and red through orange to
+ * yellow (wraps through 0). The shotengai's magenta shadow tint (#c040d0, hue 323) washed every wall pink red and sat
+ * outside `WARM_HUE`; violet (about 300) and the cool hues stay free.
+ */
+export const FLOOD_HUE: readonly [number, number] = [310, 100];
+export const isFloodHue = (h: number): boolean => h >= FLOOD_HUE[0] || h <= FLOOD_HUE[1];
+/** P7-230: a frame's base cast is cool (green, teal, blue, violet: the night palette) inside this hue band. */
+export const COOL_CAST_HUE: readonly [number, number] = [110, 300];
 
 /**
  * The frame hue limit (huecheck.mjs mirrors these numbers): over the base pixels (all but the brightest
@@ -48,8 +57,11 @@ export const isWarmHue = (h: number): boolean => h >= WARM_HUE[0] && h <= WARM_H
  * them are clearly warm (chroma over `chroma`, hue in `WARM_HUE`). Calibrated 2026-11-13: the den before P7-229 read cast
  * 0.089 and 92% warm (one orange red), after it 0.027 and 16%; calm regions (koban, harbor, rooftops rain) read 0.01 to
  * 0.025 and under 10%. A view framed on a lamp's own pool (the shrine candles, a desk lamp) may pass it by design.
+ * P7-230: a cool cast (its hue in `COOL_CAST_HUE`: the night's navy, the drains' teal, a lab's blue white) is the palette and
+ * takes the looser `coolCast`; any other cast (red, magenta, orange, yellow) keeps `cast`. Scenario hue_all gates it on every
+ * look proof pose and region spawn (harness/verify/hue_all.json mirrors these numbers).
  */
-export const BASE_HUE_LIMIT = { cast: 0.04, warm: 0.4, baseShare: 0.88, chroma: 0.04 } as const;
+export const BASE_HUE_LIMIT = { cast: 0.04, warm: 0.4, baseShare: 0.88, chroma: 0.04, coolCast: 0.07 } as const;
 
 /**
  * What a grade may do to the base. A warm shadow tint colours every dark pixel (the den's burnt orange 0.13 did): at most
@@ -107,11 +119,33 @@ export function baseLookProblems(where: string, o: { look?: RegionLook; rim?: nu
   }
   for (const { key, grade } of o.grades ?? []) {
     const t: GradeTint | undefined = grade.shadowTint;
-    if (t && t.amount > BASE_GRADE_LIMIT.warmShadow && isWarmHue(chromaOf(t.color).hue)) out.push(`${where} ${key}: warm shadow tint ${t.color} ${t.amount} over ${BASE_GRADE_LIMIT.warmShadow} (the base must stay calm)`);
+    if (t && t.amount > BASE_GRADE_LIMIT.warmShadow && isFloodHue(chromaOf(t.color).hue)) out.push(`${where} ${key}: warm shadow tint ${t.color} ${t.amount} over ${BASE_GRADE_LIMIT.warmShadow} (the base must stay calm)`);
     if (grade.saturation !== undefined && grade.saturation > BASE_GRADE_LIMIT.saturation) out.push(`${where} ${key}: saturation ${grade.saturation} over ${BASE_GRADE_LIMIT.saturation}`);
   }
   return out;
 }
 
-/** P7-229: the regions audited against the base rule so far (P7-230 audits the rest). */
-export const BASE_LOOK_REGIONS = ['den', 'pachinko', 'sento'] as const;
+/**
+ * The regions audited against the base rule: P7-229 den, pachinko, sento; P7-230 every other story region and connector
+ * (baseLook.test.ts holds each one's look numbers and grades to it; scenario hue_all holds their frames).
+ */
+export const BASE_LOOK_REGIONS = [
+  'den',
+  'pachinko',
+  'sento',
+  'ramen_kitchen',
+  'shotengai',
+  'back_alley',
+  'gadoshita',
+  'rooftops',
+  'inari_shrine',
+  'storm_drains',
+  'koban',
+  'kujo_facility',
+  'harbor',
+  'kurosawa_hq',
+  'conn_den_kitchen',
+  'conn_koban_alley',
+  'conn_sento_drains',
+  'conn_facility_harbor',
+] as const;

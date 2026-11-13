@@ -2,6 +2,7 @@
 // Hue flood check (P7-229): does one hue flood the frame, or does the base stay calm with colour only near the lights?
 // Usage: node harness/bin/huecheck.mjs a.png b.png ...     measure these shots
 //        node harness/bin/huecheck.mjs --glob <prefix>     every harness/reports/shots/<prefix>*.png
+//        add --gate to exit 1 when any shot is over the limit
 // Also importable: hueShot(path) returns {file, cast, castHue, warm, flood, floodHue, verdict}.
 //
 // The rule it measures is written in src/render/baseLook.ts (BASE_HUE_LIMIT) and decisions.md 2026-11-13: the base of a
@@ -11,8 +12,9 @@
 //   (Oklab: 30 to 90 red to orange to yellow, 180 to 260 teal to blue).
 // - warm: share of the base pixels that are clearly warm (chroma over 0.04 and hue 20 to 100 degrees).
 // - flood: the share of all chroma (in the base) that sits in the single largest 30 degree hue bin.
-// FAIL is never set: this is a look gauge for the eye and for the P7-230 region audit, not a gate. WARN when the base
-// cast is over BASE_HUE_LIMIT.cast, or warm over BASE_HUE_LIMIT.warm. A view framed on a lamp's own pool (the den shrine's
+// FAIL is never set here: the gate is scenario hue_all (P7-230, the same measure on screen, harness/verify/hue_all.json).
+// WARN when the base cast is over BASE_HUE_LIMIT.cast (a cool cast, hue 110 to 300: over coolCast), or warm over
+// BASE_HUE_LIMIT.warm. --gate exits 1 on any WARN. A view framed on a lamp's own pool (the den shrine's
 // candles, a desk lamp, inside a wooden locker) may WARN by design: judge it by eye (is the warm on and round the light?).
 import fs from 'node:fs';
 import path from 'node:path';
@@ -21,7 +23,7 @@ import sharp from 'sharp';
 import { ROOT } from './lib.mjs';
 
 // Mirrors BASE_HUE_LIMIT in src/render/baseLook.ts (kept equal by src/render/baseLook.test.ts).
-export const HUE_LIMIT = { cast: 0.04, warm: 0.4, baseShare: 0.88, chroma: 0.04, warmHue: [20, 100] };
+export const HUE_LIMIT = { cast: 0.04, warm: 0.4, baseShare: 0.88, chroma: 0.04, coolCast: 0.07, warmHue: [20, 100], coolHue: [110, 300] };
 
 const lin = (v) => (v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4));
 /** sRGB 0..255 to Oklab [L, a, b]. */
@@ -60,15 +62,19 @@ export async function hueShot(file) {
   const top = bins.indexOf(Math.max(...bins));
   const flood = chromaSum > 0 ? bins[top] / chromaSum : 0;
   const warmShare = warm / Math.max(1, nb);
-  const verdict = cast > HUE_LIMIT.cast || warmShare > HUE_LIMIT.warm ? 'WARN' : 'ok';
-  return { file: path.basename(file), cast: +cast.toFixed(4), castHue: Math.round(hueDeg(ma, mb)), warm: +warmShare.toFixed(3), flood: +flood.toFixed(3), floodHue: top * 30 + 15, verdict };
+  const castHue = hueDeg(ma, mb);
+  const cool = castHue >= HUE_LIMIT.coolHue[0] && castHue <= HUE_LIMIT.coolHue[1];
+  const verdict = cast > (cool ? HUE_LIMIT.coolCast : HUE_LIMIT.cast) || warmShare > HUE_LIMIT.warm ? 'WARN' : 'ok';
+  return { file: path.basename(file), cast: +cast.toFixed(4), castHue: Math.round(castHue), warm: +warmShare.toFixed(3), flood: +flood.toFixed(3), floodHue: top * 30 + 15, verdict };
 }
 
 async function main() {
   const args = process.argv.slice(2);
   let files = [];
+  let gate = false;
   for (let i = 0; i < args.length; i++) {
-    if (args[i] === '--glob') {
+    if (args[i] === '--gate') gate = true;
+    else if (args[i] === '--glob') {
       const pre = args[++i] ?? '';
       const dir = path.join(ROOT, 'harness/reports/shots');
       files.push(...fs.readdirSync(dir).filter((f) => f.startsWith(pre) && f.endsWith('.png')).sort().map((f) => path.join(dir, f)));
@@ -78,10 +84,14 @@ async function main() {
     console.log('usage: huecheck.mjs a.png b.png ... | --glob <shot prefix>');
     process.exit(1);
   }
+  let warns = 0;
   for (const f of files) {
     const r = await hueShot(f);
+    if (r.verdict === 'WARN') warns++;
     console.log(`${r.verdict.padEnd(4)} ${r.file.padEnd(44)} cast ${r.cast.toFixed(3)} @${String(r.castHue).padStart(3)}  warm ${(r.warm * 100).toFixed(0).padStart(3)}%  flood ${(r.flood * 100).toFixed(0).padStart(3)}% @${r.floodHue}`);
   }
+  console.log(`${files.length} shots, ${warns} over the hue limit`);
+  if (gate && warns) process.exit(1);
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) await main();

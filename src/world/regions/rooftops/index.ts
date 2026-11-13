@@ -124,7 +124,7 @@ export const ROOFTOPS_LOOK = {
       // touch less exposure on the pale roofs, a soft vignette.
       day: { fogScale: 0.42, exposureScale: 0.94, vignette: 0.3 },
       // Dusk: a warm violet haze over the city, the low sun from the west over the arcade's roofs (render only).
-      dusk: { fogColor: 0x3a2a3c, fogScale: 0.55, keyAzimuthDeg: -70, keyElevationDeg: 14 },
+      dusk: { fogColor: 0x2c2a3c, fogScale: 0.55, keyAzimuthDeg: -70, keyElevationDeg: 14 },
     },
     weathers: {
       // Night fog (M23's end): the city's glow thick in the air, the far blocks gone in it, but the roof the rat stands on

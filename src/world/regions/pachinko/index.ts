@@ -131,7 +131,8 @@ export const PACHINKO_LOOK = {
    * filling the service gap view; flat paint read orange): deep oxblood with the grain still showing.
    */
   capTint: 0x4e4040,
-  capGapTint: 0x423838,
+  /** P7-230: a neutral dark grey (was 0x423838): the gap's lacquer still reads oxblood, but no longer floods the view red. */
+  capGapTint: 0x383838,
   /** Machine lamp gain at full (unlit vertex colour times this; small strips, so a little bloom). */
   lampGain: 1.7,
   /** The machine screens and playfields (steady, under the bloom threshold). */

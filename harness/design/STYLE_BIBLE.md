@@ -117,9 +117,10 @@ Every field below is on `BuiltRegion` (`src/world/region.ts`) unless named other
 
 Warm colour lives on the light sources and their pools (candles, lamps, lanterns, signs, fire). The base of the frame (walls, floor, the rat, the dark between the pools) stays near neutral or slightly cool, so the lights glow against it and the rat, wood, brick and floor read as different things. One hue never floods the frame. The shared numbers are in `src/render/baseLook.ts`:
 - `BASE_LOOK`: the calm fog, the near white follow fill and the pale warm rim a region spreads into its look (`...BASE_LOOK.indoor`).
-- Grades: a warm shadow tint at most 0.03, saturation at most 1.1. Warm highlight tints are fine (they sit on the lights). Cool shadow tints (navy, slate, teal) are the palette.
+- Grades: a warm shadow tint at most 0.03, saturation at most 1.1. "Warm" here is magenta and red through orange to yellow (P7-230: the shotengai's magenta shadow tint washed every wall pink red). Warm highlight tints are fine (they sit on the lights). Cool and violet shadow tints (navy, slate, teal, violet) are the palette.
 - Warm fog, fill and rim colours have chroma caps (`BASE_COLOUR_LIMIT`); cool ones are free.
-- The frame hue limit (`BASE_HUE_LIMIT`, measured by `harness/bin/huecheck.mjs`): over all but the brightest 12% of the frame, the mean colour's Oklab chroma at most 0.04 and at most 40% clearly warm pixels. A view framed on a lamp's own pool may pass it by design: judge by eye.
+- The frame hue limit (`BASE_HUE_LIMIT`, measured by `harness/bin/huecheck.mjs`, gated on screen by scenario `hue_all` since P7-230): over all but the brightest 12% of the frame, the mean colour's Oklab chroma at most 0.04 (a cool cast, hue 110 to 300 degrees, at most 0.07: the night's navy and the drains' teal are the palette) and at most 40% clearly warm pixels. A view framed on a lamp's own pool may pass it by design: `harness/verify/hue_all.json` names it with the reason.
+- The follow fill (the invisible light on the rat) is near white by night in every region (P7-230: the night preset's fill was peach).
 - Warm materials (red carpet, brick, wood) stay their colour through their textures; their tints stay near neutral so a warm light does not double them.
 
 ### Chapter 1 grades (starting points)

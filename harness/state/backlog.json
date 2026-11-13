@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-13T17:18:20.321Z",
+  "updated": "2026-11-13T18:06:08.691Z",
   "phases": [
     {
       "id": "P0",
@@ -20406,7 +20406,8 @@
       "status": "todo",
       "attempts": 1,
       "notes": [
-        "attempt 1 failed: Bisect: regression since f283975d (P7-226 made the head box taller). Cause: the back to a wall swing (P2-168) passes the corner pole, the arm lift goes from 0.30 to 0.91 rad while overlook maxView -0.88 holds, so the rat sinks off the frame bottom for about 0.1 s. Tipping the view broke camera_wall_back or the P2-163/168/180 cameraRig tests. Next approach: limit the arm lift while the overlook or back to wall cap is on (or slow the swing past corner props); keep the P2-163 cap rule as is."
+        "attempt 1 failed: Bisect: regression since f283975d (P7-226 made the head box taller). Cause: the back to a wall swing (P2-168) passes the corner pole, the arm lift goes from 0.30 to 0.91 rad while overlook maxView -0.88 holds, so the rat sinks off the frame bottom for about 0.1 s. Tipping the view broke camera_wall_back or the P2-163/168/180 cameraRig tests. Next approach: limit the arm lift while the overlook or back to wall cap is on (or slow the swing past corner props); keep the P2-163 cap rule as is.",
+        "Folded into P7-231 (camera near walls rework). Do P7-231 first; close this when P7-231 makes camera_den pass."
       ],
       "created": "2026-11-13T14:57:20.697Z",
       "started": "2026-11-13T14:57:30.947Z"
@@ -20446,10 +20447,28 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
+      "status": "doing",
+      "attempts": 1,
+      "notes": [],
+      "created": "2026-11-13T15:04:23.287Z",
+      "started": "2026-11-13T17:18:41.325Z"
+    },
+    {
+      "id": "P7-231",
+      "phase": "P7",
+      "title": "Camera near walls and corners: never block turning, pull in and see through instead",
+      "desc": "Anmol 2026-11-13: with trackpad or mouse and keyboard, looking around is annoying in places. In corners and at edges the camera will not turn because a wall is behind it, and he loses context of what is around. Big games (third person action and platformers) never stop the player's yaw input because of geometry: the boom shortens (spring arm) and slides along the wall, the camera lifts a little over low walls, near walls and props between camera and rat fade or cut away (reuse occluderDither), FOV widens slightly when the boom is very short, and the camera eases back out when space opens. Audit our caps that refuse or fight look input near walls (CAMERA.overlook, back to a wall P2-163/P2-168/P2-180, wall push) and replace refusal with the pull in plus see through approach. Also review default distance and FOV on desktop and mouse sensitivity and smoothing, and consider a slightly further default. This also covers P7-228 (back to wall swing drops the rat off frame in camera_den): fix it as part of this. Update or retire cameraRig tests that encode the old refusal rule, record the change in decisions.md.",
+      "accept": [
+        "New scenario: rat in a den corner and an alley corner, full 360 yaw input with mouse, camera yaw follows input every frame (no stall over 0.1 s), rat always in frame 4 to 45% height, rat never hidden (fade engaged); frame strips read by eye; camera_den, camera_wall_back, camera_ledge_overlook and look scenarios ok; 5 run flakecheck on the new scenario; --mission M01 and one alley mission ok; quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "mentor",
       "status": "todo",
       "attempts": 0,
       "notes": [],
-      "created": "2026-11-13T15:04:23.287Z"
+      "created": "2026-11-13T18:06:03.860Z"
     }
   ]
 }

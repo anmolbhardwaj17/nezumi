@@ -12766,6 +12766,27 @@
    ]
   },
   {
+   "name": "hue_all",
+   "allOnly": true,
+   "quickMapped": true,
+   "quality": "medium",
+   "lockstep": true,
+   "_note": "P7-230 gate (allOnly, quickMapped: render look, grades and region look files run it in --quick): the base look rule's frame hue limit (src/render/baseLook.ts BASE_HUE_LIMIT, the same measure as harness/bin/huecheck.mjs) on every look proof pose (all views but the hub) and the spawn view of every region variant harness/verify/hue_all.json lists: the base pixels' mean Oklab chroma at most 0.04 and at most 40% of them clearly warm. Fails on any frame over it unless hue_all.json exempts it with a reason. Shots hue_<view>_<pose> and hue_<spawn> (the light check judges them). NEZUMI_QUERY=hueviews=a,b runs a subset (view ids or spawn names).",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/hue_all.js",
+     "data": {
+      "poses": "harness/look_proof/poses.json",
+      "hue": "harness/verify/hue_all.json"
+     },
+     "timeout": 540000
+    }
+   ]
+  },
+  {
    "name": "preset_grade",
    "lockstep": true,
    "quality": "medium",

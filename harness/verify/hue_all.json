@@ -1,0 +1,23 @@
+{
+  "_doc": "P7-230 hue gate (scenario hue_all, script harness/verify/scripts/hue_all.js): the base look rule's frame hue limit (src/render/baseLook.ts BASE_HUE_LIMIT, mirrored here and in harness/bin/huecheck.mjs; baseLook.test.ts keeps all three equal) over every look proof pose (harness/look_proof/poses.json, all views but the hub) and the spawn view of every region variant no pose shows. `spawns` lists those variants (name, region, time, weather). `exempt` names a frame (view_pose or a spawn name) that may pass the limit by design, with the reason: it is still measured and logged, never failed. Keep it short: a frame framed on a lamp's own pool, or one whose subject is a warm material (the torii tunnel), nothing else. The connectors are not here: their spawn camera sits in the pipe (conn_den_kitchen is covered by its look proof poses).",
+  "limit": { "cast": 0.04, "warm": 0.4, "baseShare": 0.88, "chroma": 0.04, "coolCast": 0.07, "warmHue": [20, 100], "coolHue": [110, 300] },
+  "spawns": [
+    { "name": "back_alley_night_rain", "region": "back_alley", "time": "night", "weather": "rain" },
+    { "name": "back_alley_night_storm", "region": "back_alley", "time": "night", "weather": "storm" },
+    { "name": "back_alley_dusk", "region": "back_alley", "time": "dusk", "weather": "clear" },
+    { "name": "den_night_clear", "region": "den", "time": "night", "weather": "clear" },
+    { "name": "ramen_kitchen_night_clear", "region": "ramen_kitchen", "time": "night", "weather": "clear" },
+    { "name": "shotengai_day", "region": "shotengai", "time": "day", "weather": "clear" },
+    { "name": "inari_shrine_dusk_rain", "region": "inari_shrine", "time": "dusk", "weather": "rain" },
+    { "name": "harbor_storm", "region": "harbor", "time": "night", "weather": "storm" },
+    { "name": "harbor_day_rain", "region": "harbor", "time": "day", "weather": "rain" },
+    { "name": "kurosawa_rain", "region": "kurosawa_hq", "time": "night", "weather": "rain" },
+    { "name": "kurosawa_storm", "region": "kurosawa_hq", "time": "night", "weather": "storm" }
+  ],
+  "exempt": {
+    "inari_shrine_table": "framed on the hall lantern's own pool: the offering cloth and the bowls are what the lantern lights, the stone round them stays grey",
+    "gadoshita_grill": "framed on the yakitori grill's own pool: its fire, its lanterns and the railway brick they light; the asphalt and the deck stay grey (P7-230: 0.056 to 0.047 after neutral brick tints, a cooler grade and saturation 1.0)",
+    "rooftops_dusk_catwalk": "the sunset sky (the painted dusk backdrop, the light of the scene) fills the top half of the frame; the roofs and the catwalk under it stay near neutral",
+    "inari_shrine_tunnel": "the senbon torii: the vermilion lacquer is the subject of the view (a material, not a light or grade tint); the floor and the dark between the gates stay grey"
+  }
+}

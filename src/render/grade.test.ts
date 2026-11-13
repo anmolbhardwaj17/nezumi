@@ -87,8 +87,9 @@ describe('grade LUT', () => {
   it('the shadow tint pushes dark greys toward its hue and the highlight tint the light greys', () => {
     const g = resolveGrade('shotengai', { time: 'night', weather: 'rain', era: 'present' }).grade;
     const dark = gradeColor(g, [0.2, 0.2, 0.2]);
-    expect(dark[0]).toBeGreaterThan(dark[1]); // magenta: red and blue over green
+    // P7-230: a slate navy (was magenta, which flooded the arcade pink red): blue over green over red.
     expect(dark[2]).toBeGreaterThan(dark[1]);
+    expect(dark[1]).toBeGreaterThan(dark[0]);
     const light = gradeColor(g, [0.85, 0.85, 0.85]);
     expect(light[1]).toBeGreaterThan(light[0]); // cyan: green and blue over red
     expect(light[2]).toBeGreaterThan(light[0]);
@@ -212,7 +213,7 @@ describe('grade keys', () => {
 
   it('the time defaults carry the old per time post saturation', () => {
     expect(GRADE_BOOK.times.night.saturation).toBe(1.05);
-    expect(GRADE_BOOK.times.dusk.saturation).toBe(1.05);
+    expect(GRADE_BOOK.times.dusk.saturation).toBe(1.0); // P7-230: 1.05 lifted every dusk base pink
     expect(GRADE_BOOK.times.dawn.saturation).toBe(0.9);
     expect(GRADE_BOOK.times.day.saturation).toBe(0.72);
   });
