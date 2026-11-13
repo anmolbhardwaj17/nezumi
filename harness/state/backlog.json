@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-13T00:56:17.107Z",
+  "updated": "2026-11-13T00:56:34.330Z",
   "phases": [
     {
       "id": "P0",
@@ -20050,12 +20050,13 @@
       "agent": "builder",
       "priority": 3,
       "kind": "polish",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "From P7-186 verifier: arcade decal_trampled_flyers reads as a pale low-contrast smudge; raise contrast or brightness."
       ],
-      "created": "2026-11-12T23:28:30.320Z"
+      "created": "2026-11-12T23:28:30.320Z",
+      "started": "2026-11-13T00:56:34.330Z"
     },
     {
       "id": "P7-214",

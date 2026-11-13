@@ -685,6 +685,12 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     dg('decal_van_tire_track', 24.75, -0.35, 1.45, 1.1, BA.street);
     dg('decal_van_tire_track', 24.85, 1.15, 1.6, 1.0, BA.street);
     for (const n of PUP_NESTS) if (n.id !== 'pup_nest_3') dg('decal_receipt_crumpled', n.at[0] + 0.2, n.at[2] + (n.at[2] > 0 ? -0.18 : 0.18), 0.7, 0.8);
+    // P7-213: poison pellets spilled from each laid bait box toward the alley's middle (the men pour them in a hurry).
+    for (const b of BAIT_SPOTS) {
+      if (!b.laid) continue;
+      const p = baitBoxAt(b);
+      dg('decal_poison_bait', p[0] + 0.06, p[2] + (p[2] > 0 ? -0.17 : 0.17), b.yaw + 0.9, 0.55);
+    }
   }
   if (past) {
     // P4-026: where the dogcatcher's van stops (M28): old muddy tyre tracks along the street across the alley's mouth.
@@ -1066,7 +1072,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     env: 'lantern',
     shadow: { center: new THREE.Vector3(5, 0, 0), halfSize: 5, follow: true },
     groundY: 0,
-    debugCommand: (cmd) => {
+    debugCommand: (cmd, args) => {
       if (cmd === 'hideSpots') return BACK_ALLEY_HIDE_SPOTS;
       // The small things (butts, caps, coins, cans, clutter) with their positions: the views check some lie within 2 m.
       if (cmd === 'backAlleySmall') return place.filter((p) => smallIds.has(p.id) || propKit.def(p.id).family === 'small').map((p) => [p.id, ...p.pos]);
@@ -1090,7 +1096,12 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
       // P3-029: the M16 van's pass now (its heading, the pass, the stealth beam's candela and direction).
       if (cmd === 'pestVan') return van ? van.info() : null;
       // P4-033: M28's flood scene staging (the van, the kitten, the basket's lift).
-      if (cmd === 'floodNight') return floodNight ? floodNight.info() : null;
+      // P7-213: `{stage: {van: 'park'}}` stages it at once for a still (null resets it).
+      if (cmd === 'floodNight') {
+        const st = (args as { stage?: Record<string, unknown> | null } | undefined)?.stage;
+        if (st !== undefined) floodNight?.stage(st, { instant: true });
+        return floodNight ? floodNight.info() : null;
+      }
       if (cmd !== 'backAlleyInfo') return undefined;
       return {
         time: variant.time,

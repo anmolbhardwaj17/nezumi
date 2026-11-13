@@ -1256,6 +1256,7 @@
     },
     "decal_sticker_cat": {
       "size": 0.09,
+      "width": 256,
       "surface": "wall",
       "roughness": 0.6,
       "note": "an 8 cm sticker"
@@ -1368,6 +1369,7 @@
     },
     "decal_poison_bait": {
       "size": 0.25,
+      "width": 256,
       "surface": "ground",
       "roughness": 0.8,
       "note": "poison bait pellets (Chapter 2, size from the art request; tune when the region is built)"
@@ -1386,6 +1388,7 @@
     },
     "decal_takoyaki_dropped": {
       "size": 0.3,
+      "width": 256,
       "surface": "ground",
       "roughness": 0.8,
       "note": "dropped takoyaki and sauce (Chapter 2, size from the art request; tune when the region is built)"
@@ -1404,25 +1407,28 @@
     },
     "decal_fish_scales": {
       "size": 0.4,
+      "width": 256,
       "surface": "ground",
       "roughness": 0.8,
       "note": "Scatter of silver fish scales on the market floor. Decal about 30 cm wide. (Chapter 3, size from the art request; tune when the region is built)"
     },
     "decal_fish_scrap_pile": {
       "size": 0.4,
+      "width": 256,
       "surface": "ground",
       "roughness": 0.8,
       "note": "Small pile of fish scraps the rat can throw to distract a cat (visual only). Decal about 1 (Chapter 3, size from the art request; tune when the region is built)"
     },
     "decal_ice_melt_puddle": {
-      "wet": true,
       "size": 0.4,
+      "width": 256,
       "surface": "ground",
       "roughness": 0.2,
-      "note": "Melted ice puddle with ice flecks. Decal about 50 cm. (Chapter 3, size from the art request; tune when the region is built)"
+      "note": "Melted ice puddle with ice flecks, about 40 cm. P7-213: painted, not a wet film, so the ice flecks show (harbor quay)"
     },
     "decal_gull_feathers": {
       "size": 0.4,
+      "width": 256,
       "surface": "ground",
       "roughness": 0.8,
       "note": "White and grey gull feathers and a dropping streak. Decal about 40 cm. (Chapter 3, size from the art request; tune when the region is built)"
@@ -1430,6 +1436,7 @@
     "decal_hose_water_trail": {
       "wet": true,
       "size": 0.4,
+      "width": 256,
       "surface": "ground",
       "roughness": 0.2,
       "note": "Wet trail of a dragged hose. Decal about 80 cm long. (Chapter 3, size from the art request; tune when the region is built)"
@@ -1483,11 +1490,11 @@
       "note": "Spilled rice and a small sake cup, shrine offering leftovers. Decal about 25 cm. (Chapter 3, size from the art request; tune when the region is built)"
     },
     "decal_fox_pawprints_wet": {
-      "wet": true,
-      "size": 0.4,
+      "size": 0.6,
+      "width": 256,
       "surface": "ground",
-      "roughness": 0.8,
-      "note": "Wet prints of cat paws on stone: Shiro was here. Decal about 60 cm long. (Chapter 3, size from the art request; tune when the region is built)"
+      "roughness": 0.3,
+      "note": "Wet prints of cat paws on stone: Shiro was here, about 60 cm long. P7-213: painted, not a wet film (a dark film vanished on the shrine's dark wet stone at night), like decal_shiro_paw_prints_wet"
     },
     "decal_soap_suds": {
       "size": 0.4,
@@ -1516,12 +1523,14 @@
     },
     "decal_flood_silt": {
       "size": 0.4,
+      "width": 256,
       "surface": "ground",
       "roughness": 0.8,
       "note": "Dried flood silt, flashback den floor after the flood. Decal about 50 cm. (Chapter 3, size from the art request; tune when the region is built)"
     },
     "decal_pulltab_chain_scatter": {
       "size": 0.4,
+      "width": 256,
       "surface": "ground",
       "roughness": 0.8,
       "note": "Scattered soda can pull tabs and bottle caps on Dobu-kai floors (Chapter 4, size from the art request; tune when the region is built)"
@@ -1534,6 +1543,7 @@
     },
     "decal_current_foam": {
       "size": 1,
+      "width": 256,
       "surface": "ground",
       "roughness": 0.25,
       "note": "Foam streaks on moving black water (Chapter 4, size from the art request; tune when the region is built)"
@@ -1546,6 +1556,7 @@
     },
     "decal_rope_frayed": {
       "size": 0.5,
+      "width": 256,
       "surface": "ground",
       "roughness": 0.8,
       "note": "Frayed rope ends at the junk bridge anchors (Chapter 4, size from the art request; tune when the region is built)"
@@ -1601,6 +1612,7 @@
     },
     "decal_beer_puddle": {
       "size": 0.45,
+      "width": 256,
       "surface": "ground",
       "roughness": 0.15,
       "note": "spilled beer with a foam rim under the tracks, glossy; footsteps: water (Chapter 2, size from the art request; tune when the region is built)"
@@ -1619,6 +1631,7 @@
     },
     "decal_festival_confetti": {
       "size": 0.35,
+      "width": 256,
       "surface": "ground",
       "roughness": 0.85,
       "note": "festival paper scraps and a snapped skewer (about 18 cm) (Chapter 2, size from the art request; tune when the region is built)"
@@ -1631,6 +1644,7 @@
     },
     "decal_grease_stain": {
       "size": 0.35,
+      "width": 256,
       "surface": "ground",
       "roughness": 0.3,
       "note": "dark glossy grease splat from the yakitori grills (Chapter 2, size from the art request; tune when the region is built)"
@@ -1777,6 +1791,7 @@
     },
     "decal_container_scrape_paint": {
       "size": 1.0,
+      "width": 256,
       "surface": "ground",
       "roughness": 0.7,
       "note": "scraped paint marks on the container yard ground (Chapter 5, size from the art request; tune when the region is built)"

@@ -540,8 +540,9 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
       pb.sphere('oily', 0xb8b4aa, 0.05, { at: [0.0, 0.53, -0.12] }, 10);
       // The red bib round the neck (a cloth cone, front half) and its tie.
       const bib = new THREE.CylinderGeometry(0.075, 0.12, 0.12, 14, 1, true, -HALF_PI, Math.PI);
-      pb.add('cloth', 0xc8281e, bib, { at: [0, 0.36, 0.06], rot: [-0.25, 0, 0] });
-      pb.torus('cloth', 0xa8201a, 0.06, 0.008, { at: [0, 0.415, 0.07], rot: [HALF_PI - 0.2, 0, 0] }, 5, 18);
+      // P7-213: the bib in the delivered red cloth art (its own surface, decoded small).
+      pb.add('foxBib', 0xffffff, bib, { at: [0, 0.36, 0.06], rot: [-0.25, 0, 0] });
+      pb.torus('foxBib', 0xd8d0d0, 0.06, 0.008, { at: [0, 0.415, 0.07], rot: [HALF_PI - 0.2, 0, 0] }, 5, 18);
       if (holds === 'key') {
         // A key in its mouth: a bar across the snout and a ring.
         pb.cyl('paint', 0xb89a50, 0.008, 0.008, 0.12, { at: [0, 0.47, 0.215], rot: [0, 0, HALF_PI] }, 6);
@@ -1330,6 +1331,10 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     dg('decal_sake_puddle', 20.5, PAVE, 5.5, 0.4, 0.5),
     dg('decal_grime_smudge', 6.0, PAVE, 5.0, 1.0, 0.8),
     dg('decal_grime_smudge', 16.8, PAVE, 4.8, 2.4, 0.8),
+    // P7-213: a white cat's wet prints up the sando to the offering table (Shiro was here before the rat, M23).
+    // Lifted (the art's prints are dark grey: on the dark stone at night they vanished).
+    { ...dg('decal_fox_pawprints_wet', 18.35, PAVE, 5.1, -HALF_PI + 0.08, 0.9), brightness: 3.4 },
+    { ...dg('decal_fox_pawprints_wet', 19.55, PAVE, 5.0, -HALF_PI - 0.05, 0.9), brightness: 3.4 },
     // P4-023: drifts of fallen ginkgo leaves blown against the south fence, the north fence and the podium's corner, and in
     // the street's gutter (they crunch underfoot: `SHRINE_LEAF_DRIFTS` foley spots).
     ...SHRINE_LEAF_DRIFTS.map((d) => dg('decal_ginkgo_leaves', d.x, d.y, d.z, d.yaw, d.scale)),

@@ -104,6 +104,8 @@ export function buildFloodVan(kit: SurfaceKit, geos: THREE.BufferGeometry[]): Fl
     for (let k = 0; k < 4; k++) add(new THREE.BoxGeometry(0.012, 0.48, 0.008), bars, [s * (0.17 + k * 0.14), 1.5, zR - 0.034], undefined, false);
   }
   add(new THREE.BoxGeometry(0.008, 1.5, 0.008), grey, [0, 1.05, zR - 0.03], undefined, false);
+  // P7-213: exhaust soot streaked up the cream body's rear corner on the alley side (decal_van_soot, over the tail pipe).
+  add(new THREE.PlaneGeometry(0.62, 0.62), kit.decal('decal_van_soot'), [-(hw + 0.03), 0.92, zR + 0.42], [0, -Math.PI / 2, 0], false);
   // Bumpers (chrome), the grille with round headlights, amber signals, plates.
   add(new THREE.BoxGeometry(V.width + 0.06, 0.13, 0.1), chrome, [0, 0.38, zF + 0.04]);
   add(new THREE.BoxGeometry(V.width + 0.06, 0.13, 0.1), chrome, [0, 0.38, zR - 0.04]);

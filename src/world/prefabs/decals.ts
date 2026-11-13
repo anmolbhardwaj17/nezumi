@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { getTexture, releaseTexture } from '../../assets/registry';
+import { assets, getTexture, releaseTexture } from '../../assets/registry';
 import { decalFor } from '../../data/materials';
 import type { ImageId } from '../../assets/ids.generated';
 import type { V3 } from './parts';
@@ -116,7 +116,8 @@ export class DecalBatch {
       const matKey = `${id}|${look}`;
       let mat = texMats.get(matKey);
       if (!mat) {
-        mat = makeDecalMaterial(id, getTexture(id as ImageId));
+        const width = decalFor(id)?.width;
+        mat = makeDecalMaterial(id, width ? assets.getScaledTexture(id as ImageId, width) : getTexture(id as ImageId));
         mat.name = `decal_${id}`;
         const first = list[0] as DecalPlacement;
         const wet = decalFor(id)?.wet === true;
@@ -150,7 +151,11 @@ export class DecalBatch {
       dispose: () => {
         geo?.dispose();
         mats.forEach((x) => x.dispose());
-        ids.forEach((id) => releaseTexture(id as ImageId));
+        ids.forEach((id) => {
+          const width = decalFor(id)?.width;
+          if (width) assets.releaseScaledTexture(id as ImageId, width);
+          else releaseTexture(id as ImageId);
+        });
       },
     };
   }

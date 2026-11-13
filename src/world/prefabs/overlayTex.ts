@@ -5,7 +5,9 @@ import * as THREE from 'three';
  * edge of the 0..1 UV square, so a dust film or grime streak never shows a polygon outline. Procedural (no asset):
  * it is a mask, not art. Green channel is what three reads for `alphaMap`.
  */
-export function dustAlphaTexture(size = 128): THREE.DataTexture {
+export function dustAlphaTexture(size = 128, o: { base?: number; noise?: number } = {}): THREE.DataTexture {
+  const base = o.base ?? 0.15;
+  const amount = o.noise ?? 0.6;
   const data = new Uint8Array(size * size * 4);
   const hash = (x: number, y: number): number => {
     const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
@@ -25,7 +27,7 @@ export function dustAlphaTexture(size = 128): THREE.DataTexture {
       const n = 0.55 * value(x * 6, y * 6) + 0.3 * value(x * 14 + 3, y * 14 + 7) + 0.15 * value(x * 31, y * 31);
       // Falloff from the middle, broken up by the noise (blotchy, thinner in patches), always 0 at the square's edge.
       const edge = Math.min(1, Math.max(0, (1 - r) / 0.55));
-      const a = Math.max(0, Math.min(1, edge * edge * (0.15 + 0.6 * n * n)));
+      const a = Math.max(0, Math.min(1, edge * edge * (base + amount * n * n)));
       const k = (j * size + i) * 4;
       const byte = Math.round(a * 255);
       data[k] = byte;

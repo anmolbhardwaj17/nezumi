@@ -51,6 +51,11 @@ export interface DecalMaterial {
    * glossy, `makeDecalMaterial`), its painted colour is never drawn (painted white streaks read as a swirl decal).
    */
   wet?: boolean;
+  /**
+   * P7-213: decode the art at this width (px) instead of its delivered 512: a small decal (a sticker, a takoyaki) at 256 px
+   * costs 0.35 MB of GPU memory instead of 1.4 MB, for regions near their texture budget.
+   */
+  width?: number;
   note: string;
 }
 

@@ -2484,3 +2484,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-13 05:02 [P7-169] start (attempt 1): Make the haori handover and the elder Tetsu read in the ending
 - 2026-11-13 06:26 [P7-169] done: CH5_end: new close shot of the haori passing Tetsu to Ginko (cast pass), elder Tetsu variant (grizzle fur, stoop, slower idle) also in the post game den, warm ceremony grade and keys, den stills re-aimed at Ginko and Tetsu, credits text 20 px. Verifier: sheets read, handover and elder read, warm, lightcheck 0 FAIL/WARN; m50_ceremony_framing and ending_credits ok, endingneg caught; --mission M50 ok after the last tweak; quick fresh OK.
 - 2026-11-13 06:26 [P7-216] added: Polish: ending ceremony and post game den
+- 2026-11-13 06:26 [P7-213] start (attempt 1): Wire unplaced region textures and decals (konbini, subway, market, harbor, kurosawa)

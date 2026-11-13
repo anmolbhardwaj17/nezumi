@@ -582,13 +582,14 @@ export function buildDocks(k: DocksKit): Docks {
   const gp = new PartBuilder();
   {
     const w = gangway[1] - gangway[0] - 0.08;
-    gp.box('wood', 0x8a7458, [w, 0.03, gangwayLen], { at: [0, 0.2, -gangwayLen / 2] });
+    // P7-213: the deck and its cleats in the wet dock plank art (decoded small: harbor textures sit near the budget).
+    gp.box('dockPlank', 0xd8d2c8, [w, 0.03, gangwayLen], { at: [0, 0.2, -gangwayLen / 2] });
     for (const s of [-1, 1]) {
       gp.box('metal', C.steel, [0.04, 0.09, gangwayLen], { at: [s * (w / 2 + 0.02), 0.19, -gangwayLen / 2] });
       gp.tube('cloth', C.rope, [[s * (w / 2 + 0.02), 0.88, -0.1], [s * (w / 2 + 0.02), 0.82, -gangwayLen / 2], [s * (w / 2 + 0.02), 0.88, -gangwayLen + 0.1]], 0.008);
       for (let i = 0; i < 5; i++) gp.cyl('metal', C.steel, 0.012, 0.012, 0.7, { at: [s * (w / 2 + 0.02), 0.56, -0.1 - (i * (gangwayLen - 0.2)) / 4] }, 6);
     }
-    for (let i = 0; i < 11; i++) gp.box('wood', 0x6a5a44, [w, 0.018, 0.03], { at: [0, 0.222, -0.15 - i * 0.28] });
+    for (let i = 0; i < 11; i++) gp.box('dockPlank', 0xb0a898, [w, 0.018, 0.03], { at: [0, 0.222, -0.15 - i * 0.28] });
   }
   const gangwayGroup = new THREE.Group();
   gangwayGroup.name = 'kujo_boat_gangway';

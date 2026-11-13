@@ -522,8 +522,9 @@ export async function buildEast(env: EastEnv): Promise<EastBuilt> {
   {
     const B = BOARD;
     // The board (printed vinyl on a steel backing): a signage poster when the DOM is there, a plain panel in Node.
-    // The backing in plain painted steel (its texture's 11 MB put the rooftops over the 256 MB Medium budget).
-    const backing = kit.surface({ color: 0x5a6066, roughness: 0.55, metalness: 0.4 });
+    // The backing: the rain streaked panel art (P7-213) decoded at 512 px with no normal map, about 1.4 MB (the full texture's
+    // 11 MB put the rooftops over the 256 MB Medium budget).
+    const backing = kit.surface({ texture: 'tex_billboard_panel', width: 512, tint: 0xf0f4f8, roughness: 0.55, metalness: 0.4, wet: false });
     tbox([B.x0, B.y0, B.z], [B.x1, B.y1, B.z + B.t], backing, 'billboard_board', 'metal', true);
     if (env.hasDom) {
       adSign = buildSign({ style: 'poster', lines: ['ビール', '冷たい'], orientation: 'h', width: B.x1 - B.x0 - 0.16, height: B.y1 - B.y0 - 0.16, color: '#b81c1c', ground: '#e2c890', ink: '#a81818', seed: 4191, ppm: 180 }, kit);

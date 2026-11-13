@@ -725,6 +725,12 @@ export async function buildFort(ctx: BuildContext, root: THREE.Group, propKit: P
     d('decal_cigarette_butts', -3.2, -18.6, 1.3, 0.45),
     d('decal_grime_smudge', 0.1, -15.3, 2.0, 0.5, F),
     d('decal_water_ring', -0.2, -21.0, 0.5, 0.45),
+    // P7-213: the camp's tabs and caps scattered off the chains round the lighter by lane W and in the ledger room, and
+    // foam streaks riding the channel's current down to the lip.
+    d('decal_pulltab_chain_scatter', -3.15, -18.05, 0.7, 0.55),
+    d('decal_pulltab_chain_scatter', -0.4, -20.75, 2.4, 0.5),
+    d('decal_current_foam', (CHANNEL.x0 + CHANNEL.x1) / 2, -18.4, Math.PI, 0.6, CHANNEL.surface + 0.004),
+    d('decal_current_foam', (CHANNEL.x0 + CHANNEL.x1) / 2 + 0.05, -20.3, Math.PI + 0.1, 0.55, CHANNEL.surface + 0.004),
   ]);
   const decalsBuilt = decals.build();
   drawn.push(decalsBuilt.group);
@@ -783,9 +789,10 @@ export async function buildFort(ctx: BuildContext, root: THREE.Group, propKit: P
     root.add(m);
   };
   for (const [mat, geo] of geos) addMerged(mat, geo, `drains_fort_${mat}`);
+  // P7-213: the ledger pipe's iron in the riveted wet pipe art (same geometry and UVs: the bake's layout is unchanged).
   for (const [mat, geo] of pipeGeos) {
     geo.translate(0, DECK, 0);
-    addMerged(mat, geo, `drains_fort_pipe_${mat}`);
+    addMerged(mat === 'pipe' ? 'pipeRust' : mat, geo, `drains_fort_pipe_${mat}`);
   }
   // The outflow's parts: hidden with the reach from the chamber only (`reachDrawn`), not with the fortress.
   const outflowGeos = ok.pb.build();

@@ -256,6 +256,8 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   const root = new THREE.Group();
   root.name = 'den';
   const propKit = new PropKit().register(DEN_PREFABS).register(OPENING_PREFABS);
+  // P7-213: thirty years ago Tetsu's mat is the old sepia tatami (same geometry: the past bake is unchanged).
+  if (past) propKit.substitute('tatami', 'tatamiOld');
   const kit: SurfaceKit = propKit.surfaces;
   const colliders: ColliderDesc[] = [];
   const geos: THREE.BufferGeometry[] = [];
@@ -896,6 +898,11 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     }
     decals.add(d('decal_grime_smudge', -0.5, -0.2, 0.9, 3.4));
     decals.add(d('decal_grime_smudge', TRENCH.x1 + 0.95, 0.2, 2.2, 3.2));
+    // P7-213: the last flood's silt dried in cracked fans where the water stood longest (corners, by the drain's banks).
+    // Pale dried mud: lifted so it reads on the dark wet brick floor (as the raid's boot prints, P6-048).
+    for (const [x, z, yaw, s] of [[-2.55, 1.55, 0.4, 1.4], [TRENCH.x0 - 0.3, 1.35, 2.1, 1.2], [TRENCH.x1 + 0.35, -1.45, 4.0, 1.3]] as const) {
+      decals.add({ ...d('decal_flood_silt', x, z, yaw, s), brightness: 1.8 });
+    }
   }
   // Wall decals: rust streaks under the pipes, the pups' scribbles by the nests.
   const wallDecal = (id: string, x: number, y: number, z: number, yaw: number, scale: number, roll = 0): DecalPlacement => ({ id, pos: [x, y, z], yaw, scale, orient: 'wall', ...(roll ? { roll } : {}) });
@@ -918,6 +925,19 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     wallDecal('decal_soot_smear', DEN.x0 + 0.004, 0.9, 0.9, HALF_PI, 0.7, SOOT_UP),
   ]);
   if (!past) decals.add(wallDecal('decal_graffiti_shapes', DEN.x1 - 0.004, 0.3, 0.45, -HALF_PI, 0.34));
+  if (past) {
+    // P7-213: old posters pasted on the west room's south wall when the den was young (sepia, torn, faces blank), drawn
+    // only (not a bake target: the wall's bake under it is unchanged).
+    const posterMat = kit.surface({ texture: 'tex_wall_poster_sepia', width: 512, tint: new THREE.Color(1.7, 1.6, 1.45), wet: false, roughness: 0.9 });
+    const pg = new THREE.PlaneGeometry(0.8, 0.56);
+    geos.push(pg);
+    const poster = new THREE.Mesh(pg, posterMat);
+    poster.position.set(-2.05, 0.92, DEN.z1 - 0.006);
+    poster.rotation.y = Math.PI;
+    poster.receiveShadow = true;
+    poster.name = 'den_past_posters';
+    root.add(poster);
+  }
   const decalsBuilt = decals.build();
   root.add(decalsBuilt.group);
   disposers.push(() => decalsBuilt.dispose());

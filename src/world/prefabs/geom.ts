@@ -1,9 +1,11 @@
 import * as THREE from 'three';
-import { getNormalTexture, getTexture, hasPackedRoughness, releaseTexture } from '../../assets/registry';
+import { assets, getNormalTexture, getTexture, hasPackedRoughness, releaseTexture } from '../../assets/registry';
 import type { TextureId } from '../../assets/ids.generated';
 import { makeWettable, type WetSpec } from '../../render/materials';
 import { usePackedRoughness } from '../../render/roughness';
 import { DEFAULT_NORMAL_SCALE, materialFor, roughnessSpec, tileMeters, wetSpecFor } from '../../data/materials';
+import { makeDecalMaterial } from './decals';
+import type { ImageId } from '../../assets/ids.generated';
 
 /** Meters per texture repeat for a texture id, from src/data/materials.json. Use it for every tiledBox and tiledPlane. */
 export const tileOf = (id: TextureId): number => tileMeters(id);
@@ -55,11 +57,17 @@ export interface SurfaceOpts {
   tint?: THREE.ColorRepresentation;
   /** Normal map strength for this one material; default: the texture's `normalScale` in materials.json. */
   normalScale?: number;
+  /**
+   * P7-213: decode the texture's colour map at this width (px) as its own scaled registry entry, with no normal map: about
+   * 1.4 MB at 512 px instead of ~11 MB for a full texture and its normal, for regions near their GPU texture budget.
+   */
+  width?: number;
 }
 
 /** Collects textures acquired from the registry so a region can release them in `dispose`. */
 export class SurfaceKit {
   private readonly ids: TextureId[] = [];
+  private readonly scaled: Array<[TextureId, number]> = [];
   readonly materials: THREE.Material[] = [];
 
   surface(o: SurfaceOpts): THREE.MeshStandardMaterial {
@@ -71,7 +79,11 @@ export class SurfaceKit {
       emissive: o.emissive ?? 0x000000,
       emissiveIntensity: o.emissiveIntensity ?? 1,
     });
-    if (o.texture) {
+    if (o.texture && o.width !== undefined) {
+      mat.map = assets.getScaledTexture(o.texture, o.width);
+      this.scaled.push([o.texture, o.width]);
+      mat.userData['tileMeters'] = tileMeters(o.texture);
+    } else if (o.texture) {
       mat.map = getTexture(o.texture);
       this.ids.push(o.texture);
       mat.userData['tileMeters'] = tileMeters(o.texture);
@@ -95,6 +107,20 @@ export class SurfaceKit {
     return mat;
   }
 
+  /** P7-213: acquires an image as a plain map (a decal's art on a solid part); released with the kit. */
+  image(id: ImageId): THREE.Texture {
+    this.ids.push(id as TextureId);
+    return getTexture(id);
+  }
+
+  /** P7-213: a decal's material (`makeDecalMaterial`) for a quad a region places itself (on a moving van, say); released with the kit. */
+  decal(id: ImageId): THREE.MeshStandardMaterial {
+    const mat = makeDecalMaterial(id, getTexture(id));
+    this.ids.push(id as TextureId);
+    this.materials.push(mat);
+    return mat;
+  }
+
   track<M extends THREE.Material>(m: M): M {
     this.materials.push(m);
     return m;
@@ -103,7 +129,9 @@ export class SurfaceKit {
   dispose(): void {
     for (const m of this.materials) m.dispose();
     for (const id of this.ids) releaseTexture(id);
+    for (const [id, w] of this.scaled) assets.releaseScaledTexture(id, w);
     this.materials.length = 0;
     this.ids.length = 0;
+    this.scaled.length = 0;
   }
 }

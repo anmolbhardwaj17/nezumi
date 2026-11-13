@@ -203,8 +203,9 @@ export class HeistSet {
       box(0.022, 0.016, D, lipMat, (s * (W - 0.022)) / 2, 0.008, 0);
       box(W, 0.016, 0.022, lipMat, 0, 0.008, (s * (D - 0.022)) / 2);
     }
-    // The plates: brushed steel, each with a stroked label inset on its top (`labels`: its own material so it can flash).
-    const plateMat = this.kit.surface({ texture: 'tex_steel_brushed', tint: 0x9aa2ac, wet: false, roughness: 0.42 });
+    // The plates: steel floor plates (decal_keypad_plate_blank, P7-213: the bevelled plate with its screws, the game draws the
+    // digits), each with a stroked label inset on its top (`labels`: its own material so it can flash).
+    const plateMat = this.kit.track(new THREE.MeshStandardMaterial({ map: this.kit.image('decal_keypad_plate_blank'), color: 0xd8dce0, roughness: 0.42, metalness: 0.55 }));
     const plateGeo = new THREE.BoxGeometry(KEYPAD.plate, 0.008, KEYPAD.plate);
     this.geos.push(plateGeo);
     const plates: THREE.Mesh[] = [];

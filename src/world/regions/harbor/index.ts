@@ -801,6 +801,21 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     g('decal_fishing_net_tangle', 28.6, 24.0, 0.5, 1.7),
     g('decal_fishing_net_tangle', 30.0, 22.8, 1.9, 1.1, { opacity: 0.85 }),
     ...[18, 23, 28, 33, 38, 43, 48, 52].map((x, i) => g('decal_wave_foam_dock_edge', x, 26.45, i % 2 ? 3.1 : 0.05, 1.6, { opacity: 0.42 })),
+    // P7-213: a fishing port's leavings on the quay (scales off the boats' catch, gull feathers by the edge) and paint the
+    // containers scraped off on the yard's concrete where they were dragged into their stacks.
+    g('decal_fish_scales', 36.9, 24.4, 0.9, 1.0),
+    g('decal_fish_scales', 41.2, 25.6, 2.6, 0.8, { opacity: 0.9 }),
+    g('decal_gull_feathers', 36.4, 25.9, 1.7, 0.9),
+    g('decal_gull_feathers', 46.8, 24.6, 0.4, 0.8),
+    // Where the catch was landed: a melted ice puddle where the fish boxes stood, the scraps the gulls fight over, and the
+    // wet trail of the hose the quay was washed down with.
+    g('decal_ice_melt_puddle', 37.85, 24.6, 0.3, 1.0),
+    g('decal_fish_scrap_pile', 37.65, 25.3, 2.0, 0.9),
+    g('decal_hose_water_trail', 45.7, 24.7, 1.3, 1.6),
+    // A frayed rope end cut off a mooring line, left by bollard B.
+    g('decal_rope_frayed', 48.55, 25.35, 2.3, 0.9),
+    g('decal_container_scrape_paint', 3.6, 5.2, 0.15, 1.2, { brightness: 1.6 }),
+    g('decal_container_scrape_paint', 3.4, 13.8, 3.0, 1.1, { brightness: 1.6 }),
   ]);
   const decalsBuilt = decals.build();
   root.add(decalsBuilt.group);

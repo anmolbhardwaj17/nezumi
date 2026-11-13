@@ -108,7 +108,7 @@ export function kitsune(b: PartBuilder, at: V3, yaw: number, s: number, holds: '
       b.sphere('oily', DC.moss, 0.03, { at: [sx * 0.09, 0.05, -0.1], scale: [1, 0.5, 1.4] }, 6);
     }
     b.tube('oily', S, [[0, 0.06, -0.16], [0.03, 0.22, -0.24], [0.02, 0.42, -0.2], [0.0, 0.52, -0.13]], 0.045, undefined, 7, 10);
-    b.add('cloth', DC.bib, new THREE.CylinderGeometry(0.075, 0.12, 0.12, 10, 1, true, -Math.PI / 2, Math.PI), { at: [0, 0.36, 0.06], rot: [-0.25, 0, 0] });
+    b.add('foxBib', 0xffffff, new THREE.CylinderGeometry(0.075, 0.12, 0.12, 10, 1, true, -Math.PI / 2, Math.PI), { at: [0, 0.36, 0.06], rot: [-0.25, 0, 0] });
     if (holds === 'key') b.cyl('paint', 0xb89a50, 0.008, 0.008, 0.12, { at: [0, 0.47, 0.215], rot: [0, 0, Math.PI / 2] }, 5);
     else b.sphere('oily', 0xc0bcb2, 0.035, { at: [0.06, 0.03, 0.2] }, 8);
   });
@@ -251,8 +251,9 @@ export function root(b: PartBuilder, pts: V3[], r: number): void {
 
 /** A straw rope (two twisted strands) on `pts` with zigzag paper shide hanging at `shideAt` (fractions) and straw tassels. */
 export function shimenawaRope(b: PartBuilder, pts: V3[], r: number): void {
-  b.tube('cloth', DC.straw, pts, r, undefined, 7, 28);
-  b.tube('cloth', DC.strawDark, pts.map((p) => [p[0], p[1] + r * 0.25, p[2] + r * 0.35] as V3), r * 0.55, undefined, 5, 28);
+  // P7-213: the twisted straw in the delivered rope art (`straw`, decoded small); the strands keep their straw tints over it.
+  b.tube('straw', 0xfff4dc, pts, r, undefined, 7, 28);
+  b.tube('straw', 0xd8c8a0, pts.map((p) => [p[0], p[1] + r * 0.25, p[2] + r * 0.35] as V3), r * 0.55, undefined, 5, 28);
 }
 
 /** A point along a polyline at fraction `u` (0..1 by index). */

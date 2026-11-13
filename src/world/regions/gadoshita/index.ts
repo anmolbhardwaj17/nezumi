@@ -26,6 +26,8 @@ import { ClutterSet } from '../../clutter/clutterSet';
 import { trainZone } from '../../../systems/noiseWindows';
 import { PropKit } from '../../prefabs/propKit';
 import { PropBatch } from '../../prefabs/batch';
+import { DecalBatch } from '../../prefabs/decals';
+import { dustAlphaTexture } from '../../prefabs/overlayTex';
 import { mergeStaticMeshes } from '../../prefabs/mergeStatic';
 import { tileOf, tiledBox, tileForMaterial } from '../../prefabs/geom';
 import { PartBuilder, type V3 } from '../../prefabs/parts';
@@ -770,6 +772,44 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   root.add(batched.group);
   disposers.push(() => batched.dispose());
   colliders.push(...batched.colliders);
+
+  // ---- P7-213: the grill's ground: grey ash and charcoal bits fallen under the trough (a soft edged film, drawn only), the
+  // grease it spat, and a spilled beer by the stools.
+  {
+    const ashMat = kit.surface({ texture: 'tex_grill_ash_charcoal', width: 512, tint: new THREE.Color(2.6, 2.55, 2.5), wet: false });
+    // A denser film than the dust's (P7-213: the ash lies thick under the trough, thinning out in patches).
+    ashMat.alphaMap = dustAlphaTexture(64, { base: 0.75, noise: 0.9 });
+    ashMat.transparent = true;
+    ashMat.depthWrite = false;
+    ashMat.polygonOffset = true;
+    ashMat.polygonOffsetFactor = -1;
+    ashMat.polygonOffsetUnits = -1;
+    const ashAlpha = ashMat.alphaMap;
+    disposers.push(() => ashAlpha.dispose());
+    const w = GRILL.x1 - GRILL.x0 + 0.5;
+    const d = 0.75;
+    const tile = tileForMaterial(ashMat, 0.8);
+    const ag = new THREE.PlaneGeometry(w, d);
+    const uv = ag.getAttribute('uv') as THREE.BufferAttribute;
+    // The soft edge reads the plane's 0..1 UVs (uv1, the film's own alpha); the colour map repeats by the texture's tile (uv).
+    ag.setAttribute('uv1', uv.clone());
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) * w) / tile, (uv.getY(i) * d) / tile);
+    ashAlpha.channel = 1;
+    ag.rotateX(-Math.PI / 2);
+    geosOwn.push(ag);
+    const ash = new THREE.Mesh(ag, ashMat);
+    ash.position.set((GRILL.x0 + GRILL.x1) / 2, 0.002, (GRILL.z0 + GRILL.z1) / 2 - 0.06);
+    ash.receiveShadow = true;
+    ash.name = 'gd_grill_ash';
+    root.add(ash);
+    const decals = new DecalBatch(30, [-3, -2]).addAll([
+      { id: 'decal_grease_stain', pos: [7.25, 0, 4.32], yaw: 0.7, scale: 1.0 },
+      { id: 'decal_grease_stain', pos: [6.35, 0, 4.4], yaw: 2.6, scale: 0.8 },
+      { id: 'decal_beer_puddle', pos: [13.55, 0, 3.72], yaw: 1.1, scale: 1.0 },
+    ]).build();
+    root.add(decals.group);
+    disposers.push(() => decals.dispose());
+  }
 
   // ---- Signs (DOM only; every text from the word list).
   const signs: SignBuild[] = [];

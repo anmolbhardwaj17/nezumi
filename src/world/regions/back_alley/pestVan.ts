@@ -75,7 +75,9 @@ export function buildPestVan(o: { kit: SurfaceKit; motion: LightMotionSet; pract
   const zF = V.length - V.axle;
   const zR = -V.axle;
   const hw = V.width / 2;
-  const white = kit.surface({ color: 0xe9e7e1, roughness: 0.42, metalness: 0.1 });
+  // P7-213: the white work van paint with its grime (decoded at 512 px, no normal map); the body's extrude UVs are metres, so
+  // they are scaled to the texture's repeat below.
+  const white = kit.surface({ texture: 'tex_van_paint_white', width: 512, tint: 0xf4f2ee, roughness: 0.42, metalness: 0.1 });
   const grey = kit.surface({ color: 0x3a3d42, roughness: 0.7, metalness: 0.1 });
   const rubber = kit.surface({ color: 0x141518, roughness: 0.9, wet: false });
   const hub = kit.surface({ color: 0x9aa0a6, roughness: 0.45, metalness: 0.5 });
@@ -96,6 +98,10 @@ export function buildPestVan(o: { kit: SurfaceKit; motion: LightMotionSet; pract
     geo.rotateY(-Math.PI / 2);
     geo.translate(w / 2, 0, 0);
     geo.computeVertexNormals();
+    const uv = geo.getAttribute('uv') as THREE.BufferAttribute;
+    const tile = (white.userData['tileMeters'] as number | undefined) ?? 1.5;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / tile, uv.getY(i) / tile);
+    uv.needsUpdate = true;
     add(geo, white, [0, 0, 0]);
   }
   // Glass: the screen, the cab's door windows, the slide door's and the rear windows.

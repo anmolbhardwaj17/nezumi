@@ -22,6 +22,7 @@ export interface BuiltPrefab {
 export class PropKit {
   readonly surfaces = new SurfaceKit();
   private readonly mats = new Map<PropMatId, THREE.Material>();
+  private readonly subs = new Map<PropMatId, PropMatId>();
   private readonly built = new Map<string, BuiltPrefab>();
   /** Region local prefabs (the den's shrine, stove, bench) that are not in the shared library. */
   private readonly local = new Map<string, PrefabDef>();
@@ -42,9 +43,24 @@ export class PropKit {
     return this.local.get(id) ?? prefabDef(id);
   }
 
+  /**
+   * P7-213: draws every part of surface `from` with surface `to`'s material (same geometry and UVs, so a baked region's
+   * layout hash is unchanged): the den's flashback era lays the aged tatami art over Tetsu's mat. Call before building.
+   */
+  substitute(from: PropMatId, to: PropMatId): this {
+    this.subs.set(from, to);
+    return this;
+  }
+
   material(id: PropMatId): THREE.Material {
     const hit = this.mats.get(id);
     if (hit) return hit;
+    const sub = this.subs.get(id);
+    if (sub) {
+      const m = this.material(sub);
+      this.mats.set(id, m);
+      return m;
+    }
     const mat = this.make(id);
     mat.name = `prop_${id}`;
     this.mats.set(id, mat);
@@ -96,7 +112,7 @@ export class PropKit {
     } else {
       const std = this.surfaces.surface(
         d.texture
-          ? { texture: d.texture, ...(d.metalness !== undefined ? { metalness: d.metalness } : {}), ...(d.roughness !== undefined ? { roughness: d.roughness } : {}), ...(d.normalScale !== undefined ? { normalScale: d.normalScale } : {}) }
+          ? { texture: d.texture, ...(d.width !== undefined ? { width: d.width } : {}), ...(d.metalness !== undefined ? { metalness: d.metalness } : {}), ...(d.roughness !== undefined ? { roughness: d.roughness } : {}), ...(d.normalScale !== undefined ? { normalScale: d.normalScale } : {}) }
           : { roughness: d.roughness ?? 0.7, metalness: d.metalness ?? 0, wet: d.wet ? { ...d.wet } : false },
       );
       std.vertexColors = true;

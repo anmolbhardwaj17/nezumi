@@ -181,7 +181,7 @@ export const SHOTENGAI_BAKE_TESS_DAY = { floor: 2.0, upper: 5, street: 5, front:
 /** P6-038: the bake's added triangles per group by day (at the default it filled its whole budget: 20k, 0.57 ms on High). */
 const SHOTENGAI_DAY_BAKE_BUDGET = { floor: 2500, walls: 3000 } as const;
 /** P6-038: the floor grime the typhoon washed off. Each id is a draw of its own: leaving them out by day keeps Medium inside 250. */
-const WASHED_BY_THE_STORM: ReadonlySet<string> = new Set(['decal_clog_prints', 'decal_grime_smudge', 'decal_puddle_oil', 'decal_water_ring']);
+const WASHED_BY_THE_STORM: ReadonlySet<string> = new Set(['decal_clog_prints', 'decal_grime_smudge', 'decal_puddle_oil', 'decal_water_ring', 'decal_takoyaki_dropped']);
 /** P6-038: the washed city at the street ends is seen small: decoded this wide (the full 2560 px image is 23 MB, the whole of the arcade's texture budget left at Medium). */
 const DAY_BACKDROP_WIDTH = 768;
 
@@ -264,7 +264,9 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   const wood = kit.surface({ texture: 'tex_wood_old', tint: 0xb08a62 });
   const woodDark = kit.surface({ texture: 'tex_wood_old', tint: 0x6a4a32 });
   // P6-038: by day the street past each end is a strip under the sky, painted plain (the texture's 11 MB put the arcade over the Medium budget).
-  const asphalt = day ? kit.surface({ color: 0x585e66, roughness: 0.82, wet: false }) : kit.surface({ texture: 'tex_asphalt_wet', tint: 0x9aa0a8 });
+  // P7-213: the washed day asphalt (the morning after the typhoon) decoded at 256 px with no normal map (about 0.35 MB: the
+  // night arcade measures 255 of 256 MB at Medium DPR 2).
+  const asphalt = day ? kit.surface({ texture: 'tex_asphalt_washed_day', width: 256, tint: new THREE.Color(2.5, 2.35, 2.4), wet: false }) : kit.surface({ texture: 'tex_asphalt_wet', tint: 0x9aa0a8 });
   // GPU memory (P2-019 perf, 256 MB at Medium DPR 2): each delivered texture is 11 MB with its normal map, so the alley
   // walls reuse the sooty concrete, the mats are plain cloth and the drainpipe plain painted steel.
   const brick = kit.surface({ texture: 'tex_concrete_soot', tint: dayLift(0x7a6a62, 2.4) });
@@ -885,6 +887,9 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   d('decal_clog_prints', 13.0, -0.4, HALF_PI, 1.0);
   d('decal_grime_smudge', RAMEN_DOOR_X, -3.4, 0.2, 0.5);
   d('decal_puddle_oil', 14.3, 2.0, 0.8, 0.7);
+  // P7-213: by the izakaya's door, a dropped takoyaki in its sauce and a scatter of paper scraps with a snapped skewer.
+  d('decal_takoyaki_dropped', 17.6, -2.55, 0.6, 0.8);
+  d('decal_festival_confetti', 18.35, -2.2, 2.2, 0.9);
   const wallDecal = (id: string, x: number, y: number, row: Row, scale: number, roll = 0): void => {
     // P6-038: by day the flyers keep off the shop fronts under the half raised shutters.
     decalsBy[halfOf(x)].push({ id, pos: [x, day ? Math.max(y, SHOP_FRONT.halfUpY + 0.35) : y, row * (SG.front - 0.032)], yaw: row < 0 ? 0 : Math.PI, scale, orient: 'wall', roll });
@@ -897,6 +902,9 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   wallDecal('decal_rust_streak', 2.2, 1.7, -1, 1.0);
   wallDecal('decal_torn_flyer', 22.6, 1.3, -1, 0.8);
   wallDecal('decal_torn_flyer', 31.4, 1.2, 1, 0.7);
+  // P7-213: a peeling cat sticker on a shutter at a rat's eye height (the small detail), and one higher by the tobacconist.
+  wallDecal('decal_sticker_cat', 9.55, 0.42, -1, 1.0, 0.12);
+  wallDecal('decal_sticker_cat', 25.4, 1.05, -1, 0.9, -0.2);
   for (const id of ['west', 'east'] as HalfId[]) {
     const decals = new DecalBatch(20, [HALVES[id].x0, -10]).addAll(decalsBy[id]).build();
     halves[id].add(decals.group);
