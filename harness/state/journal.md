@@ -2590,3 +2590,9 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-14 04:23 [P7-250] start (attempt 1): chapter_card_shots: Chapter 1 complete key art reported stretched (box 1.778 vs image 1.5)
 - 2026-11-14 04:41 [P7-248] done: preset_grade now 12 views: pachinko neon, sento bath, inari fog, gadoshita grill, drains canal, harbor storm, kujo lab added; all within limits (sento_bath near), no render change needed. Self-check: preset_grade ok, sheet rows read, quick ok.
 - 2026-11-14 04:41 [P7-250] done: keyart_ch1_complete frame in KEYART_FRAMES plus a test that every complete card art has a frame. Self-check: chapter_card_shots ok (ratio 1.5), card read by eye, quick ok.
+- 2026-11-14 04:41 [P7-251] start (attempt 1): HUD scale leftovers: world prompt, squeak pill, cover tag, boss pointer name, markerRect sizes
+- 2026-11-14 04:41 [P7-238] start (attempt 1): Flake: region_travel textures 82 to 83 (upload after dispose tex_red_lacquer) under load
+- 2026-11-14 04:47 [P7-252] added: Backdrops: replace low resolution painted backdrop cards in every region
+- 2026-11-14 04:47 mentor message mmwflk0jz handled: Agreed, that backdrop is a low resolution flat card and looks bad. P7-252 checks every backdrop in the game and replaces them with real 3D depth layers or sharper art, within the memory budget. Backdrops that need a painting go to the dashboard as requests.
+- 2026-11-14 04:48 [P7-253] added: Low quality sweep: every region, find pixelated, stretched, flat or blurry surfaces and fix within budget
+- 2026-11-14 04:48 mentor message mmwfll6na handled: Yes. P7-253 checks every region for pixelated, stretched, blurry or flat surfaces, with numbers, and fixes them the cheap way first (filtering, mipmaps, shared detail textures). Every region must stay within its memory and draw budget, and Low must not get slower.

@@ -33,6 +33,8 @@ import type { Placement } from '../../prefabs/placement';
 import { buildSign, type SignBuild } from '../../prefabs/sign';
 import { ensureSignageFonts } from '../../signage/draw';
 import { drawMoriPage, pageCodeOk, PAGE_PX, PAGE_PY } from './pageArt';
+import { BOTTLES, bottleGeometry, COOLER_ATLAS, coolerQuad, makeCoolerAtlas } from './coolerAtlas';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import {
   BANDAI,
   BASKET_SHELF,
@@ -258,8 +260,9 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   // Lamp globes (milk glass) and the cooler's lit front: practicals.
   const globeMat = kit.track(new THREE.MeshStandardMaterial({ color: 0xfff0d8, roughness: 0.5, emissive: 0xffd8a0, emissiveIntensity: 0.9 }));
   practicals.push({ material: globeMat, emissiveBase: 0.9, minOn: 0.3 });
-  const coolerMat = kit.track(new THREE.MeshStandardMaterial({ color: 0xd8eef0, roughness: 0.2, emissive: 0xbfe8f0, emissiveIntensity: 0.55 }));
-  practicals.push({ material: coolerMat, emissiveBase: 0.55, minOn: 0.3 });
+  // P7-235: the cooler's inside, bottles and sign on its own atlas (the map is set where the cooler is built).
+  const coolerMat = kit.track(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35, emissive: 0xffffff, emissiveIntensity: 0.5 }));
+  practicals.push({ material: coolerMat, emissiveBase: 0.5, minOn: 0.3 });
   const fireMat = kit.track(new THREE.MeshStandardMaterial({ color: 0x401808, roughness: 0.8, emissive: 0xff6a1a, emissiveIntensity: 1.6 }));
   const firePractical: Practical = { material: fireMat, emissiveBase: 1.6, minOn: 0.6 };
   practicals.push(firePractical);
@@ -711,17 +714,92 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     }
     // A heap of used towels on the floor in front of it (a hide spot: soft, no collider).
     for (const [x, z, r, t] of [[10.2, 0.95, 0.16, 0xe8e2d6], [10.32, 1.12, 0.12, 0xd8d0c2], [10.08, 1.1, 0.11, 0x8aa4c0], [10.25, 0.78, 0.1, 0xe0d8ca]] as const) psph('f', 'cloth', t, [x, 0.02, z], r, 10, [1.1, 0.45, 1]);
-    // The drinks cooler: a lit glass front with rows of milk bottles.
-    const Co = COOLER;
-    tbox([Co.x0 + 0.02, 0, Co.z0], [Co.x1, Co.h, Co.z1], plasterMat, 'cooler', 'metal', { cast: true });
-    pbox('f', 'enamel', 0xd8dcd8, [Co.x0, 0, Co.z0], [Co.x1, Co.h, Co.z0 + 0.04]);
-    pbox('f', 'enamel', 0xd8dcd8, [Co.x0, 0, Co.z1 - 0.04], [Co.x1, Co.h, Co.z1]);
-    pbox('f', 'enamel', 0xc8ccc8, [Co.x0, 0, Co.z0], [Co.x0 + 0.04, 0.3, Co.z1]);
-    pbox('f', 'enamel', 0xc8ccc8, [Co.x0, Co.h - 0.2, Co.z0], [Co.x0 + 0.04, Co.h, Co.z1]);
-    const glass = mesh(new THREE.PlaneGeometry(Co.z1 - Co.z0 - 0.08, Co.h - 0.5), coolerMat, [Co.x0 + 0.03, 0.3 + (Co.h - 0.5) / 2, (Co.z0 + Co.z1) / 2], { dynamic: true, rot: [0, -HALF_PI, 0] });
-    glass.name = 'sento_cooler_glass';
-    glass.userData['reflectCard'] = false;
-    for (const y of [0.42, 0.78, 1.12]) for (let z = Co.z0 + 0.1; z < Co.z1 - 0.08; z += 0.075) pb.lathe('glass', y > 1 ? 0xc89a60 : 0xf4f2ea, [[0.001, 0], [0.024, 0], [0.026, 0.1], [0.016, 0.13], [0.016, 0.15]], { at: [Co.x0 + 0.02, y, z] }, 8);
+    // The drinks cooler (P7-235): a cream cabinet with chamfered sides, a rounded top over its lit sign, a framed glass
+    // door with a steel handle and hinges, a louvred base; inside, a lit white box with two steel shelves and three rows
+    // of bottles (milk, coffee milk, fruit milk, ramune, tea, yogurt) on the cooler's own atlas (`coolerAtlas.ts`). The
+    // inside, the bottles and the sign are one mesh on the lit material (no new draw); the collider is unchanged.
+    {
+      const Co = COOLER;
+      const fx = Co.x0;
+      const D = Co.x1 - Co.x0;
+      const zc = (Co.z0 + Co.z1) / 2;
+      const Wz = Co.z1 - Co.z0;
+      const cream = 0xe4e6e0;
+      const dt = 0.035;
+      col([Co.x0 + 0.02, 0, Co.z0], [Co.x1, Co.h, Co.z1], 'cooler', 'metal');
+      const signY = 1.44;
+      const inner = { x0: fx + dt, x1: Co.x1 - 0.03, y0: 0.18, y1: signY - 0.02, z0: Co.z0 + dt, z1: Co.z1 - dt };
+      // The shell: sides, back, the sign box with a rounded top front edge, a dark louvred base.
+      for (const z of [Co.z0 + dt / 2, Co.z1 - dt / 2]) pb.bevelBox('enamel', cream, [D - dt, Co.h - 0.12, dt], { r: 0.008 }, { at: [fx + dt + (D - dt) / 2, 0.12 + (Co.h - 0.12) / 2, z] });
+      pbox('f', 'enamel', 0xc8cac4, [Co.x1 - 0.03, 0.12, Co.z0 + dt], [Co.x1, Co.h, Co.z1 - dt]);
+      pb.bevelBox('enamel', cream, [D, Co.h - signY, Wz], { axis: 'z', r: [0, 0, 0, 0.025], seg: 3 }, { at: [fx + D / 2, (signY + Co.h) / 2, zc] });
+      pbox('f', 'paint', 0x34383a, [fx + 0.02, 0, Co.z0 + 0.01], [Co.x1, 0.12, Co.z1 - 0.01]);
+      for (let k = 0; k < 5; k++) pbox('f', 'paint', 0x5a5e60, [fx + 0.012, 0.02 + k * 0.018, Co.z0 + 0.06], [fx + 0.02, 0.028 + k * 0.018, Co.z1 - 0.06]);
+      // The door: a cream frame round the glass, a dark lip inside it, a steel bar handle on standoffs, two hinges, glints
+      // on the glass and a small sticker.
+      const dy0 = 0.12;
+      const dy1 = signY;
+      const st = 0.05;
+      pbox('f', 'enamel', cream, [fx, dy0, Co.z0], [fx + dt, dy1, Co.z0 + st]);
+      pbox('f', 'enamel', cream, [fx, dy0, Co.z1 - st], [fx + dt, dy1, Co.z1]);
+      pbox('f', 'enamel', cream, [fx, dy0, Co.z0 + st], [fx + dt, dy0 + 0.07, Co.z1 - st]);
+      pbox('f', 'enamel', cream, [fx, dy1 - 0.05, Co.z0 + st], [fx + dt, dy1, Co.z1 - st]);
+      pbox('f', 'paint', 0x2a2e30, [fx + 0.004, dy0 + 0.07, Co.z0 + st], [fx + dt, dy0 + 0.078, Co.z1 - st]);
+      pbox('f', 'paint', 0x2a2e30, [fx + 0.004, dy1 - 0.058, Co.z0 + st], [fx + dt, dy1 - 0.05, Co.z1 - st]);
+      pbox('f', 'paint', 0x2a2e30, [fx + 0.004, dy0 + 0.07, Co.z0 + st], [fx + dt, dy1 - 0.05, Co.z0 + st + 0.008]);
+      pbox('f', 'paint', 0x2a2e30, [fx + 0.004, dy0 + 0.07, Co.z1 - st - 0.008], [fx + dt, dy1 - 0.05, Co.z1 - st]);
+      pbox('f', 'paint', 0x8a8e90, [fx - 0.002, dy0 + 0.01, Co.z0 + 0.002], [fx + 0.001, dy1 - 0.01, Co.z0 + 0.006]);
+      pcyl('f', 'steel', 0xc8ccd0, [fx - 0.035, 0.6, Co.z1 - 0.03], [fx - 0.035, 1.0, Co.z1 - 0.03], 0.009, 8);
+      for (const y of [0.63, 0.97]) pcyl('f', 'steel', 0xb8bcc0, [fx - 0.035, y, Co.z1 - 0.03], [fx + 0.002, y, Co.z1 - 0.03], 0.006, 6);
+      for (const y of [dy0 + 0.05, dy1 - 0.05]) pbox('f', 'steel', 0xb0b4b8, [fx - 0.006, y - 0.03, Co.z0 - 0.004], [fx + 0.01, y + 0.03, Co.z0 + 0.012]);
+      for (const [y, z, len, rot] of [[0.95, Co.z0 + 0.3, 0.42, 0.55], [0.82, Co.z0 + 0.42, 0.22, 0.55]] as const) pbox('f', 'glass', 0xb4c4c8, [fx + 0.016, y - len / 2, z - 0.0015], [fx + 0.018, y + len / 2, z + 0.0015], [rot, 0, 0]);
+      pcyl('f', 'paper', 0xe8c43a, [fx + 0.003, 1.3, Co.z1 - 0.1], [fx + 0.0005, 1.3, Co.z1 - 0.1], 0.025, 12);
+      // Two steel shelves inside with a lip and a pale price strip.
+      const shelves = [0.58, 0.98];
+      for (const y of shelves) {
+        pbox('f', 'paint', 0xd8dedf, [inner.x0 + 0.02, y - 0.006, inner.z0], [inner.x1, y, inner.z1]);
+        pbox('f', 'steel', 0xc8d0d4, [inner.x0 + 0.02, y - 0.012, inner.z0], [inner.x0 + 0.03, y + 0.014, inner.z1]);
+        pbox('f', 'paper', 0xeef0ee, [inner.x0 + 0.018, y - 0.004, inner.z0 + 0.01], [inner.x0 + 0.02, y + 0.006, inner.z1 - 0.01]);
+      }
+      // The lit mesh: back, sides, the lamp lit ceiling, the floor, the sign, the bottles.
+      const lit: THREE.BufferGeometry[] = [];
+      const A = COOLER_ATLAS;
+      const ih = inner.y1 - inner.y0;
+      const id = inner.x1 - inner.x0;
+      const iw = inner.z1 - inner.z0;
+      lit.push(coolerQuad(A.inside, iw, ih, [inner.x1 - 0.001, (inner.y0 + inner.y1) / 2, zc], '-x'));
+      lit.push(coolerQuad(A.inside, id, ih, [(inner.x0 + inner.x1) / 2, (inner.y0 + inner.y1) / 2, inner.z0 + 0.001], '+z'));
+      lit.push(coolerQuad(A.inside, id, ih, [(inner.x0 + inner.x1) / 2, (inner.y0 + inner.y1) / 2, inner.z1 - 0.001], '-z'));
+      lit.push(coolerQuad(A.lamp, id, iw, [(inner.x0 + inner.x1) / 2, inner.y1 - 0.001, zc], '-y'));
+      lit.push(coolerQuad(A.floor, id, iw, [(inner.x0 + inner.x1) / 2, inner.y0 + 0.001, zc], '+y'));
+      lit.push(coolerQuad(A.sign, Wz - 0.1, 0.13, [fx - 0.001, (signY + Co.h - 0.03) / 2, zc], '-x'));
+      // Each shelf's underside carries a lamp strip (a rat looks up at them: unlit, they read as black slabs).
+      for (const y of shelves) lit.push(coolerQuad(A.inside, id - 0.03, iw, [(inner.x0 + inner.x1) / 2 + 0.015, y - 0.0065, zc], '-y'));
+      const rows: ReadonlyArray<{ y: number; kinds: readonly number[] }> = [
+        { y: shelves[1] ?? 0.98, kinds: [0, 1, 2, 0, 1, 0, 2, 1] },
+        { y: shelves[0] ?? 0.58, kinds: [3, 5, 0, 3, 5, 3, 0, 5] },
+        { y: inner.y0, kinds: [4, 1, 4, 2, 4, 1, 4, 2] },
+      ];
+      rows.forEach((row, ri) => {
+        row.kinds.forEach((k, i) => {
+          const t = BOTTLES[k] ?? BOTTLES[0];
+          if (!t) return;
+          const z = inner.z0 + 0.06 + (i * (iw - 0.12)) / (row.kinds.length - 1);
+          lit.push(bottleGeometry(t, [inner.x0 + 0.1 + ((i + ri) % 3) * 0.012, row.y + 0.001, z], (((i * 7 + ri * 3) % 5) - 2) * 0.12));
+        });
+      });
+      const litGeo = mergeGeometries(lit.map((g) => (g.index ? g.toNonIndexed() : g)), false);
+      lit.forEach((g) => g.dispose());
+      if (!litGeo) throw new Error('sento cooler merge failed');
+      const coolerTex = makeCoolerAtlas();
+      disposers.push(() => coolerTex.dispose());
+      coolerMat.map = coolerTex;
+      coolerMat.emissiveMap = coolerTex;
+      coolerMat.needsUpdate = true;
+      const glass = mesh(litGeo, coolerMat, [0, 0, 0], { dynamic: true });
+      glass.name = 'sento_cooler_glass';
+      glass.userData['reflectCard'] = false;
+    }
     // P4-025: two enamel shaded pendants over the room's middle (spots: the locker tops stay out of their cones).
     shaded(5.4, 2.6, CEIL.changing, 0.5, LIGHTS.changing, 'changing_w');
     shaded(8.4, 2.6, CEIL.changing, 0.5, LIGHTS.changing, 'changing_e');

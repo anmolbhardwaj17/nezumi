@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-13T23:11:18.795Z",
+  "updated": "2026-11-13T23:18:17.875Z",
   "phases": [
     {
       "id": "P0",
@@ -20629,12 +20629,13 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "Also facility_harbor_connector: repeat trip took 7.17 s and 8.57 s (limit 5 s) twice under load during P7-233, then passed twice. Check it with region_travel."
       ],
-      "created": "2026-11-13T21:24:22.884Z"
+      "created": "2026-11-13T21:24:22.884Z",
+      "started": "2026-11-13T23:11:23.673Z"
     },
     {
       "id": "P7-239",
@@ -20844,7 +20845,9 @@
       "kind": "tooling",
       "status": "done",
       "attempts": 1,
-      "notes": [],
+      "notes": [
+        "Marked done before the lane merge; lane2 commit with P7-248 and P7-250 merges into main after P7-235 is committed (main index had the builder's staged work)."
+      ],
       "created": "2026-11-13T22:24:42.452Z",
       "started": "2026-11-13T22:53:18.704Z",
       "done": "2026-11-13T23:11:18.680Z",
@@ -20901,10 +20904,47 @@
       "agent": "builder",
       "priority": 4,
       "kind": "polish",
+      "status": "doing",
+      "attempts": 1,
+      "notes": [],
+      "created": "2026-11-13T22:53:10.093Z",
+      "started": "2026-11-13T23:11:23.625Z"
+    },
+    {
+      "id": "P7-252",
+      "phase": "P7",
+      "title": "Backdrops: replace low resolution painted backdrop cards in every region",
+      "desc": "Anmol 2026-11-14: the shotengai backdrop (sg_route_c_4: flat pixelated brick arches with orange glow and lanterns behind the street) looks low quality. Audit every far backdrop, skyline card and painted plane in all regions and cutscenes (shoot each at the game camera, note texture size and how it is made). Fix by the best fitting method: real low poly 3D silhouettes with depth layers and parallax for near backdrops (arches, buildings, rails), higher resolution canvas painting with filtering and no nearest sampling, mipmaps, fog to blend into the scene, emissive windows and lanterns as real lit points; where a painted image is the right answer, register a backdrop request with assets.mjs (like harborBackdrop) and use the improved procedural one until it arrives. Keep texture budgets (shotengai west and rooftops have no texture headroom: prefer geometry and shared atlases). Respect the base look rule.",
+      "accept": [
+        "Before and after sheet of every changed backdrop at the game camera read by eye: no pixelation, reads as depth, matches region; region texture MB and draws within budget; hue_all and lightcheck ok; region look scenarios ok; quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "mentor",
       "status": "todo",
       "attempts": 0,
       "notes": [],
-      "created": "2026-11-13T22:53:10.093Z"
+      "created": "2026-11-13T23:17:23.326Z"
+    },
+    {
+      "id": "P7-253",
+      "phase": "P7",
+      "title": "Low quality sweep: every region, find pixelated, stretched, flat or blurry surfaces and fix within budget",
+      "desc": "Anmol 2026-11-14: check for low quality like the shotengai backdrop everywhere, without making the game heavy. Beyond props (P7-234) and backdrops (P7-252): shoot the look proof views of every region at the game camera and rat eye on Medium, and measure per visible surface texel density (texels per screen pixel), nearest or unfiltered sampling, missing mipmaps or anisotropy, stretched UVs, untextured flat colour walls and floors, low segment curves, and blurry decals. Write docs/quality_sweep.md ranked by how bad and how often seen. Fix with cheap methods first: anisotropic filtering, mipmaps, UV and tiling fixes, detail textures shared across regions, trim sheets, normal detail, decals in shared atlases; never raise a region over its draw, triangle or texture budget (TECH.md) and check Low preset fps does not drop. Add follow-up tasks for anything bigger, and register art requests where a real image is needed.",
+      "accept": [
+        "quality_sweep.md ranks findings with numbers; before and after sheets of fixed views read by eye; every region medium_dpr2 and low perf within budget and fps not lower; preset_grade, hue_all and lightcheck ok; quick passes"
+      ],
+      "deps": [
+        "P7-252"
+      ],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "mentor",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-13T23:18:17.874Z"
     }
   ]
 }

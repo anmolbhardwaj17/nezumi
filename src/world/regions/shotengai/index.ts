@@ -24,9 +24,10 @@ import { ClutterSet } from '../../clutter/clutterSet';
 import { buildSign, type SignBuild } from '../../prefabs/sign';
 import { ensureSignageFonts } from '../../signage/draw';
 import { lightMotionFor, quadCard } from '../../../render/lightMotion';
-import { AWNING_LOOK, awningValance, SHOTENGAI_PREFABS, VENDING_PANEL } from './props';
+import { AWNING_LOOK, awningValance, SHOTENGAI_PREFABS, tobaccoLitQuads, vendingLitQuads, vendingVariant, VENDING_PANEL } from './props';
+import { litQuadGeometry, makeVendingAtlas } from './vendingAtlas';
 import { addWindPiece } from '../../prefabs/windCloth';
-import { diningPixels, shojiPixels, streetBackdropPixels, vendingPixels } from './pixels';
+import { diningPixels, shojiPixels, streetBackdropPixels } from './pixels';
 import { clothNorenFromSign } from '../../prefabs/noren';
 import { instanceSwayer, WindGeometry, WindSet } from '../../../render/wind';
 import type { SteamEmitter } from '../../prefabs/steam';
@@ -645,7 +646,10 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     for (const b of shopBays) for (const f of [1 / 3, 2 / 3]) rowBox(b.row, b.x0 + (b.x1 - b.x0) * f - 0.015, b.x0 + (b.x1 - b.x0) * f + 0.015, 0, b.h, SG.front - 0.018, SG.front - 0.004, rail, `shop_mullion_${b.row}`, null);
   }
   const vendingTints = day ? [0xffffff, 0xe8584a, 0x6a9ae0, 0xf0f0e8] : L.vending.tints;
-  VENDING.xs.forEach((x, i) => at('sg_vending', x, 0, VENDING.back - VENDING.d / 2, Math.PI, { tint: vendingTints[i] ?? 0xffffff }));
+  // P7-235: one prefab per machine with its tint baked into the door and body band (a placement tint darkened the chrome,
+  // the buttons and the glass too); four single placements merge into the half's surface batches (no instanced draws).
+  propKit.register(VENDING.xs.map((_, i) => vendingVariant(i, vendingTints[i] ?? 0xffffff)));
+  VENDING.xs.forEach((x, i) => at(`sg_vending_${i}`, x, 0, VENDING.back - VENDING.d / 2, Math.PI));
   at('sg_tobacco', TOBACCO.x, 0, TOBACCO.back - TOBACCO.d / 2, Math.PI);
   at('sg_ashtray', 10.3, 0, 3.7);
   at('sg_umbrella_stand', UMBRELLA_STAND.x, 0, UMBRELLA_STAND.z, 0.4);
@@ -751,14 +755,12 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   // P2B-026: the vending display that stutters (its practical and mesh, for the light motion set).
   let vendingFailing: Practical | null = null;
   let vendingFailingMesh: THREE.Mesh | undefined;
-  // ---- The vending machines' lit displays: one textured panel per machine, one mesh for the row.
+  // ---- The vending machines' lit faces (P7-235): one shared atlas (`vendingAtlas.ts`) on one mesh for the three steady
+  // machines and the tobacco window, one for the failing machine (its own material stutters). Each drink machine shows its
+  // own product picture, header strip and price display; the tobacco machine its backlit window and 24 pack fronts.
   {
-    const tex = new THREE.DataTexture(vendingPixels(7), 64, 96, THREE.RGBAFormat);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    tex.magFilter = THREE.LinearFilter;
-    tex.minFilter = THREE.LinearFilter;
-    tex.generateMipmaps = false;
-    tex.needsUpdate = true;
+    if (hasDom) await ensureSignageFonts();
+    const tex = makeVendingAtlas();
     textures.push(tex);
     const panelK = day ? 1.6 : L.vending.panel;
     const panelMat = (lookMats.panel = kit.track(new THREE.MeshStandardMaterial({ color: 0x20262e, map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: panelK, roughness: 0.5 })));
@@ -783,17 +785,29 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
         { center: [x, 0.62, front], half: [VENDING.w / 2 - 0.04, 0.48, 0.01], color: vendingTints[i] ?? 0xffffff, intensity: L.vending.cardBody, facing: [0, 0, -1], practical: pr },
       );
     });
-    const P = VENDING_PANEL;
+    // The machines stand turned to face -z (yaw PI about their middle): their prefab frame's quads go through that turn.
+    const steady: THREE.BufferGeometry[] = [];
+    const flicker: THREE.BufferGeometry[] = [];
+    const turned = (x: number, z: number): THREE.Matrix4 => new THREE.Matrix4().makeTranslation(x, 0, z).multiply(new THREE.Matrix4().makeRotationY(Math.PI));
     VENDING.xs.forEach((x, i) => {
-      const g = new THREE.PlaneGeometry(P.w, P.h);
-      // Each machine shows a different part of the picture (flipped and shifted), so the row is not four copies.
-      const uv = g.getAttribute('uv') as THREE.BufferAttribute;
-      for (let k = 0; k < uv.count; k++) uv.setX(k, i % 2 ? 1 - uv.getX(k) : uv.getX(k));
-      // The machine is turned to face -z: its local -x (the window's offset) is world +x.
-      const m = mesh(g, i === VENDING_FAILING ? failingMat : panelMat, [x + 0.06, P.y, VENDING.back - VENDING.d / 2 - P.z], { rot: [0, Math.PI, 0], receive: false, dynamic: true, half: 'west' });
-      m.userData['reflectCard'] = false;
-      if (i === VENDING_FAILING) vendingFailingMesh = m;
+      const m = turned(x, VENDING.back - VENDING.d / 2);
+      for (const q of vendingLitQuads(i)) (i === VENDING_FAILING ? flicker : steady).push(litQuadGeometry(q, m));
     });
+    const tm = turned(TOBACCO.x, TOBACCO.back - TOBACCO.d / 2);
+    for (const q of tobaccoLitQuads()) steady.push(litQuadGeometry(q, tm));
+    const merge = (list: THREE.BufferGeometry[]): THREE.BufferGeometry => {
+      const g = mergeGeometries(list, false);
+      list.forEach((x) => x.dispose());
+      if (!g) throw new Error('vending display merge failed');
+      return g;
+    };
+    const steadyMesh = mesh(merge(steady), panelMat, [0, 0, 0], { receive: false, dynamic: true, half: 'west' });
+    steadyMesh.name = 'vending_displays';
+    steadyMesh.userData['reflectCard'] = false;
+    const failingMesh = mesh(merge(flicker), failingMat, [0, 0, 0], { receive: false, dynamic: true, half: 'west' });
+    failingMesh.name = 'vending_display_failing';
+    failingMesh.userData['reflectCard'] = false;
+    vendingFailingMesh = failingMesh;
   }
 
   // ---- Lanterns: red paper chochin under the lantern line, and a pair at the izakaya. One instanced body, one for the caps.

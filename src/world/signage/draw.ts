@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import '../../ui/fonts';
 import { createRng, type Rng } from '../../core/rng';
 import { LONG_VOWEL, fitLines, fitText, glyphs, type Orientation } from './layout';
-import { wordListChars } from './words';
+import { isKnownWord, wordListChars } from './words';
 
 /**
  * Canvas texture generators for Japanese signage. All text is drawn with the bundled Noto Sans JP; call
@@ -403,6 +403,15 @@ export function makeSignTextures(spec: SignSpec): SignTextures {
     case 'sticker':
       return { map: toTexture(drawSticker(spec, w, h)), sharedEmissive: false };
   }
+}
+
+/**
+ * P7-235: paints word list text into a rect of a caller's canvas (a prop's display atlas), fitted like a sign's lines.
+ * Every line must be a words.json entry (throws otherwise). Call `ensureSignageFonts()` first.
+ */
+export function paintWords(g: CanvasRenderingContext2D, lines: readonly string[], x: number, y: number, w: number, h: number, paint: { fill: string; weight?: number; glow?: string }, sizeScale = 0.86): void {
+  for (const l of lines) if (!isKnownWord(l)) throw new Error(`paintWords: "${l}" is not in words.json`);
+  paintBlock(g, lines, 'h', x, y, w, h, { fill: paint.fill, weight: paint.weight ?? 700, ...(paint.glow ? { glow: paint.glow, glowBlur: h * 0.25 } : {}) }, sizeScale);
 }
 
 export function disposeSignTextures(t: SignTextures): void {
