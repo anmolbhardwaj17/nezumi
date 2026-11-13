@@ -1,13 +1,192 @@
 {
- "_doc": "P7-182 preset_grade: the same 5 views on Low, Medium and High. The grade (hue, saturation, contrast, exposure) must match on every preset; High may only add detail. Script harness/verify/scripts/preset_grade.js; sheet harness/bin/presetgrade.mjs. Limits are on the 320 px frame grab of one held step (0..1 values, Rec 709 luma, chroma = max - min of RGB): mean |dR|,|dG|,|dB| (rgb), mean luma (luma) and mean chroma (chroma), each between any two presets. Before P7-182 Low (no grade, bake, probes, cards or shafts) was off by up to 0.17 rgb, 0.04 luma and 0.14 chroma; after it the largest gap is about 0.008.",
- "limits": { "rgb": 0.015, "luma": 0.012, "chroma": 0.012 },
+ "_doc": "P7-182 preset_grade: the same 5 views on Low, Medium and High. The grade (hue, saturation, contrast, exposure) must match on every preset; High may only add detail. Script harness/verify/scripts/preset_grade.js; sheet harness/bin/presetgrade.mjs. Limits are on the 320 px frame grab of one held step (0..1 values, Rec 709 luma, chroma = max - min of RGB): mean |dR|,|dG|,|dB| (rgb), mean luma (luma) and mean chroma (chroma), each between any two presets. Before P7-182 Low (no grade, bake, probes, cards or shafts) was off by up to 0.17 rgb, 0.04 luma and 0.14 chroma; after it the largest gap is about 0.008. P7-248 adds seven more looks of their own: pachinko neon, sento steam, the Inari shrine in fog (lanterns), the gadoshita grill, the storm drains canal, the harbor in the storm and the Kujo facility lab. Poses come from harness/look_proof/poses.json.",
+ "limits": {
+  "rgb": 0.015,
+  "luma": 0.012,
+  "chroma": 0.012
+ },
  "settle": 0.8,
  "visualAt": 40,
  "views": [
-  { "id": "den", "region": "den", "variant": { "time": "night", "weather": "clear" }, "feet": [-2.3, 0, 0.95], "yaw": 1.5708, "pitch": 0.45 },
-  { "id": "shotengai_day", "region": "shotengai", "variant": { "time": "day", "weather": "clear" }, "feet": [3.2, 0, -0.9], "yaw": 1.75, "pitch": 0.2 },
-  { "id": "shotengai_night", "region": "shotengai", "variant": { "time": "night", "weather": "rain" }, "feet": [6.0, 0, -2.8], "yaw": 0, "pitch": 0.2 },
-  { "id": "rooftops_dusk", "region": "rooftops", "variant": { "time": "dusk", "weather": "clear" }, "feet": [4.3, 0, 4.6], "yaw": -0.7023, "pitch": 0.06 },
-  { "id": "ramen_kitchen", "region": "ramen_kitchen", "variant": { "time": "night", "weather": "rain" }, "feet": [-1.2, 0, 0.85], "yaw": 3.1416, "pitch": 0.3 }
+  {
+   "id": "den",
+   "region": "den",
+   "variant": {
+    "time": "night",
+    "weather": "clear"
+   },
+   "feet": [
+    -2.3,
+    0,
+    0.95
+   ],
+   "yaw": 1.5708,
+   "pitch": 0.45
+  },
+  {
+   "id": "shotengai_day",
+   "region": "shotengai",
+   "variant": {
+    "time": "day",
+    "weather": "clear"
+   },
+   "feet": [
+    3.2,
+    0,
+    -0.9
+   ],
+   "yaw": 1.75,
+   "pitch": 0.2
+  },
+  {
+   "id": "shotengai_night",
+   "region": "shotengai",
+   "variant": {
+    "time": "night",
+    "weather": "rain"
+   },
+   "feet": [
+    6.0,
+    0,
+    -2.8
+   ],
+   "yaw": 0,
+   "pitch": 0.2
+  },
+  {
+   "id": "rooftops_dusk",
+   "region": "rooftops",
+   "variant": {
+    "time": "dusk",
+    "weather": "clear"
+   },
+   "feet": [
+    4.3,
+    0,
+    4.6
+   ],
+   "yaw": -0.7023,
+   "pitch": 0.06
+  },
+  {
+   "id": "ramen_kitchen",
+   "region": "ramen_kitchen",
+   "variant": {
+    "time": "night",
+    "weather": "rain"
+   },
+   "feet": [
+    -1.2,
+    0,
+    0.85
+   ],
+   "yaw": 3.1416,
+   "pitch": 0.3
+  },
+  {
+   "id": "pachinko",
+   "region": "pachinko",
+   "variant": {
+    "time": "night",
+    "weather": "clear"
+   },
+   "feet": [
+    1.3,
+    0,
+    6.0
+   ],
+   "yaw": 1.5708,
+   "pitch": 0.1
+  },
+  {
+   "id": "sento_bath",
+   "region": "sento",
+   "variant": {
+    "time": "night",
+    "weather": "clear"
+   },
+   "feet": [
+    5.0,
+    0.5,
+    9.85
+   ],
+   "yaw": -0.2,
+   "pitch": -0.05
+  },
+  {
+   "id": "inari_fog",
+   "region": "inari_shrine",
+   "variant": {
+    "time": "night",
+    "weather": "fog"
+   },
+   "feet": [
+    4.0,
+    0.015,
+    5.0
+   ],
+   "yaw": 1.5708,
+   "pitch": 0.16
+  },
+  {
+   "id": "gadoshita_grill",
+   "region": "gadoshita",
+   "variant": {
+    "time": "night",
+    "weather": "clear"
+   },
+   "feet": [
+    6.3,
+    0,
+    3.4
+   ],
+   "yaw": 0.3,
+   "pitch": -0.02
+  },
+  {
+   "id": "drains_canal",
+   "region": "storm_drains",
+   "variant": {
+    "time": "night",
+    "weather": "clear"
+   },
+   "feet": [
+    0.42,
+    0.14,
+    -5.3
+   ],
+   "yaw": 3.1416,
+   "pitch": 0.12
+  },
+  {
+   "id": "harbor_storm",
+   "region": "harbor",
+   "variant": {
+    "time": "night",
+    "weather": "storm"
+   },
+   "feet": [
+    12.4,
+    0,
+    9.5
+   ],
+   "yaw": 0.9,
+   "pitch": 0.12
+  },
+  {
+   "id": "kujo_lab",
+   "region": "kujo_facility",
+   "variant": {
+    "time": "night",
+    "weather": "clear"
+   },
+   "feet": [
+    6.2,
+    0,
+    7.6
+   ],
+   "yaw": 3.8416,
+   "pitch": 0.08
+  }
  ]
 }
