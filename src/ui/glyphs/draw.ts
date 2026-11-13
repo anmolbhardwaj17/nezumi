@@ -73,14 +73,15 @@ function drawShape(svg: SVGSVGElement, s: GlyphShape): void {
     }
     case 'stick': {
       add(node('circle', { cx: 16, cy: 16, r: 14.4, fill: INK, stroke: CYAN, 'stroke-width': 1.6 }));
-      add(node('circle', { cx: 16, cy: 16, r: s.press ? 11.2 : 9.6, fill: s.press ? '#252c38' : '#1a202b', stroke: BONE, 'stroke-width': 1.2 }));
+      add(node('circle', { cx: 16, cy: 16, r: s.press ? 12 : 10.6, fill: s.press ? '#252c38' : '#1a202b', stroke: BONE, 'stroke-width': 1.2 }));
       if (!s.press) {
         // Four small ticks: this stick is pushed, not pressed.
         for (const [x, y, r] of [[16, 3.6, 0], [28.4, 16, 90], [16, 28.4, 180], [3.6, 16, 270]] as const) {
           add(node('path', { d: 'M-2.2 1.3 L0 -1.2 L2.2 1.3', transform: `translate(${x} ${y}) rotate(${r})`, fill: 'none', stroke: CYAN, 'stroke-width': 1.3, 'stroke-linecap': 'round' }));
         }
       }
-      add(label(16, 16.7, s.text.length > 1 ? 13 : 14.5, BONE, s.text));
+      // P7-013: the label was 13 units (8 px at a 20 px glyph); 16 reads at small sizes and fills the cap.
+      add(label(16, 16.7, s.text.length > 1 ? 16 : 17, BONE, s.text));
       return;
     }
     case 'dpad': {

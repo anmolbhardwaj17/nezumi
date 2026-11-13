@@ -10,7 +10,6 @@ import { settingsRoot } from './settingsPages';
  */
 const FIXED: Record<string, string> = {
   pause: 'pause and the menus stay fixed (Escape, the pad Menu button)',
-  attack: 'not rebindable since P3-013 (left mouse button, B, RT)',
 };
 
 /** The settings stack opened on the Key bindings page, with a capture that answers `source` and the live bindings. */
@@ -63,6 +62,46 @@ describe('Key bindings page (P5-071)', () => {
     const missing = BUTTON_ACTIONS.filter((a) => !a.startsWith('ui_') && !rebindable.has(a) && !(a in FIXED));
     expect(missing).toEqual([]);
     for (const a of Object.keys(FIXED)) expect(rebindable.has(a)).toBe(false);
+  });
+
+  it('has a Bite row after Dodge, 14 rows in all', () => {
+    const { stack } = bindingsPage();
+    const ids = stack.page.items.map((i) => i.id);
+    expect(ids.filter((i) => i.startsWith('bind_') && i !== 'bind_reset')).toHaveLength(14);
+    expect(ids.indexOf('bind_attack')).toBe(ids.indexOf('bind_dodge') + 1);
+    const row = stack.page.items.find((i) => i.id === 'bind_attack');
+    if (row?.kind !== 'rebind') throw new Error('no Bite rebind row');
+    expect(row.label).toBe('Bite');
+    expect(row.keyLabel()).toBe('B');
+  });
+
+  it('rebinds only the key slot of Bite and keeps the left mouse button', () => {
+    const { stack, bindings } = bindingsPage('key:KeyZ');
+    expect(stack.focusId('bind_attack')).toBe(true);
+    stack.confirm();
+    const list = bindings().attack.map((b) => b.source);
+    expect(list).toEqual(['mouse:0', 'key:KeyZ', 'pad:b7']);
+    expect(stack.page.footnote).toBe('Bite set.');
+    const row = stack.page.items.find((i) => i.id === 'bind_attack');
+    if (row?.kind !== 'rebind') throw new Error('no Bite rebind row');
+    expect(row.keyLabel()).toBe('Z');
+  });
+
+  it('keeps Bite on the left mouse button: another mouse button is refused', () => {
+    const { stack, bindings } = bindingsPage('mouse:3');
+    expect(stack.focusId('bind_attack')).toBe(true);
+    stack.confirm();
+    expect(bindings().attack.map((b) => b.source)).toEqual(['mouse:0', 'key:KeyB', 'pad:b7']);
+    expect(bindings().dodge.map((b) => b.source)).toContain('mouse:3');
+    expect(stack.page.footnote).toBe('Bite stays on the left mouse button');
+  });
+
+  it('refuses the left mouse button for another verb', () => {
+    const { stack, bindings } = bindingsPage('mouse:0');
+    expect(stack.focusId('bind_interact')).toBe(true);
+    stack.confirm();
+    expect(primarySource(bindings(), 'interact', 'keyboard')).toBe('key:KeyE');
+    expect(stack.page.footnote).toBe('Left mouse button is Bite');
   });
 
   it('rebinds Block from its row', () => {

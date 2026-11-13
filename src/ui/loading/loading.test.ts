@@ -11,7 +11,7 @@ describe('tips', () => {
     for (const t of TIPS) {
       expect(t.text.length, t.id).toBeGreaterThan(5);
       expect(t.text, t.id).not.toMatch(/—/); // no em dashes in player text
-      for (const m of t.text.matchAll(/\{([a-z_]+)\}/g)) expect(parsePromptText(`{${m[1]}}`).some((p) => 'action' in p), `${t.id} {${m[1]}}`).toBe(true);
+      for (const m of [...t.text.matchAll(/\{([a-z_]+)\}/g)].filter((x) => x[1] !== 'hold')) expect(parsePromptText(`{${m[1]}}`).some((p) => 'action' in p), `${t.id} {${m[1]}}`).toBe(true);
     }
     expect(TIPS.some((t) => /\{[a-z_]+\}/.test(t.text))).toBe(true);
   });

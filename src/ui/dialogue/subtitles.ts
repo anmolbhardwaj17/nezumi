@@ -31,7 +31,7 @@ export function createSubtitleBox(
   portraitUrl: (speaker: string, lineId?: string) => string | null,
   glyphs?: GlyphSource,
   portraits?: PortraitCache,
-): SubtitleSink & { tick(): void } {
+): SubtitleSink & { tick(): void; suppress(on: boolean): void } {
   const box = document.createElement('div');
   box.className = 'subtitle-box';
   box.setAttribute('role', 'status');
@@ -102,6 +102,10 @@ export function createSubtitleBox(
       if (box.hidden) return;
       box.style.transitionDuration = `${Math.max(0, Math.round(ms))}ms`;
       box.classList.add('sub-fading');
+    },
+    /** P7-013: hides the box without ending the line (the pause menu is up: a bark's subtitle must not show under it). */
+    suppress(on: boolean): void {
+      box.classList.toggle('sub-suppressed', on);
     },
     tick(): void {
       if (tokenLine !== null && glyphs && !box.hidden && drawnKey !== glyphs.promptKey) drawText(tokenLine);

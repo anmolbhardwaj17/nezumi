@@ -76,7 +76,7 @@ export const M11_MISSION: MissionDef = {
       text: "Sneak to the bagman's cigarette box while he counts and drop the capsule in",
       // P5-074: the rule in one line (the watch meter by the tracker shows his eyes and why they came up). P5-075: the sneak
       // key as a glyph, like the drop's.
-      hint: 'Wait till his head is down. Hold {sneak} to the box, then press {interact}',
+      hint: 'Wait till his head is down. {hold} {sneak} to the box, then press {interact}',
       tip: 'Wait for his head to go down. Sneak to the box, drop the capsule, leave.',
       marker: 'staff_desk',
       region: 'pachinko',

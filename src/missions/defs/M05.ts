@@ -37,7 +37,7 @@ export const M05_MISSION: MissionDef = {
   objectives: [
     { id: M05.alley, type: 'reach', text: "Get to the alley mouth across the arcade, out of the sweeper's hose", hint: 'Stay off the floor: take the lantern line or the bike rail', tip: 'The hose sweeps the arcade floor. Stay above it and keep moving.', anchor: 'arcade_back', radius: 0.5, region: 'back_alley' },
     { id: M05.line, type: 'reach', text: 'Climb the AC units and cross the laundry line: the alley is flooded', hint: 'Walk into the coil guard to climb', tip: 'AC units are steps. Climb them one after another, then walk the line.', anchor: 'a_ac4_top', radius: 0.35, region: 'back_alley', after: [M05.alley] },
-    { id: M05.cat, type: 'reach', text: 'Sneak past the sleeping cat on the crates to the broken vent', hint: 'Hold {sneak} to sneak', tip: 'He is asleep. Keep him that way and sneak past the crates.', anchor: 'denki_vent', radius: 0.3, region: 'back_alley', after: [M05.line] },
+    { id: M05.cat, type: 'reach', text: 'Sneak past the sleeping cat on the crates to the broken vent', hint: '{hold} {sneak} to sneak', tip: 'He is asleep. Keep him that way and sneak past the crates.', anchor: 'denki_vent', radius: 0.3, region: 'back_alley', after: [M05.line] },
     { id: M05.denki, type: 'talk', text: 'Meet Denki', dialogue: 'M05_denki', auto: true, region: 'back_alley', after: [M05.cat] },
     // P7-190: the outro (M05_outro.json) plays the end talk with faces in frame, then the fade to the results.
     { id: M05.end, type: 'cutscene', text: 'Listen to Denki', cutscene: 'M05_outro', region: 'back_alley', after: [M05.denki] },

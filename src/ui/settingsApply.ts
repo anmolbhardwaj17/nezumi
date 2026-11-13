@@ -1,6 +1,7 @@
 import type { AudioBus } from '../audio/audioBus';
 import type { QualityLevel } from '../render/quality';
 import type { Settings, SettingsStore } from '../core/settings';
+import { setToggleSneak } from './glyphs/promptText';
 
 /** The things a setting changes. Narrow interfaces so the mapping is testable with fakes. */
 export interface SettingsTargets {
@@ -27,6 +28,7 @@ export function applySettings(s: Settings, t: SettingsTargets, prev?: Settings):
   t.dialogue.subtitles = s.access.subtitles;
   t.render.lightningEnabled = s.access.lightning;
   t.render.cameraRaindrops = s.access.cameraRaindrops;
+  setToggleSneak(s.controls.toggleSneak);
   if (t.doc) t.doc.documentElement.dataset['subSize'] = s.access.subtitleSize;
   if (prev && prev.graphics.quality !== s.graphics.quality) t.setQuality(s.graphics.quality);
   // Only on a change (or the first apply), so a script's region('movePreset') survives other settings changes.

@@ -24,7 +24,7 @@ export const M01_MISSION: MissionDef = {
     // P4-059: done by the crawl itself (the script hears the squeeze out of the slot's east mouth), not by a place.
     { id: M01.squeeze, type: 'scripted', text: 'Drop off the dais (keep moving to roll), then squeeze through the matchbox drawer', hint: '{move} Push into the slot', tip: 'The drawer is a gap in the box. Walk straight at the slot and keep moving.', marker: 'a_chest_east', region: 'den', after: [M01.climb] },
     { id: M01.pipe, type: 'reach', text: 'Walk onto the wet pipe and balance across, sprint if you dare, before the drip floods it', hint: 'Push the stick along the pipe  ·  {sprint} Sprint', tip: 'Steady feet on the wet pipe. If the drip is close, sprint, but not before.', anchor: 'a_bridge_east', radius: 0.35, region: 'den', after: [M01.squeeze] },
-    { id: M01.pups, type: 'reach', text: 'Rear up to spot the pups, then sneak past them to Ginko at the hatch (cloth is quiet)', hint: '{rear} Rear up  ·  Hold {sneak} to sneak', tip: 'Pups are light sleepers. Cloth is quiet, tile is loud. Pick cloth.', anchor: 'hatch', radius: 0.35, region: 'den', after: [M01.pipe] },
+    { id: M01.pups, type: 'reach', text: 'Rear up to spot the pups, then sneak past them to Ginko at the hatch (cloth is quiet)', hint: '{rear} Rear up  ·  {hold} {sneak} to sneak', tip: 'Pups are light sleepers. Cloth is quiet, tile is loud. Pick cloth.', anchor: 'hatch', radius: 0.35, region: 'den', after: [M01.pipe] },
     // P7-190: the outro (M01_outro.json) plays the end talk with faces in frame, then the fade to the results.
     { id: M01.end, type: 'cutscene', text: 'Listen to Ginko', cutscene: 'M01_outro', region: 'den', after: [M01.pups] },
   ],

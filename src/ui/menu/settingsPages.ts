@@ -1,4 +1,4 @@
-import { actionLabel, actionName, applyRebind, defaultBindings, primarySource, REBINDABLE_ACTIONS, saveBindings, takeBindingNotice, type InputManager, type RebindableAction } from '../../core/input';
+import { actionLabel, actionName, applyRebind, defaultBindings, keySlotSource, primarySource, REBINDABLE_ACTIONS, sourceLabel, saveBindings, takeBindingNotice, type InputManager, type RebindableAction } from '../../core/input';
 import type { FullscreenController } from '../fullscreen';
 import { CAMERA_FOLLOW_MODES, HINTS_MODES, prefersReducedMotion, QUALITY_NAMES, SENSITIVITY_RANGE, SUBTITLE_SIZES, type CameraFollowMode, type SettingsStore } from '../../core/settings';
 import type { MenuItem, MenuPage, MenuStack, PageFactory } from './model';
@@ -7,7 +7,7 @@ import { MOVE_PRESET_NAMES, type MovePresetName } from '../../actors/player/move
 /** What the settings pages need from the host. */
 export interface SettingsServices {
   settings: SettingsStore;
-  input: Pick<InputManager, 'getBindings' | 'setBindings'> & { readonly padFamily?: InputManager['padFamily'] };
+  input: Pick<InputManager, 'getBindings' | 'setBindings'> & { readonly padFamily?: InputManager['padFamily']; readonly promptDevice?: InputManager['promptDevice'] };
   /** Waits for the next key or pad button (the menu shell shows the banner). `null` means cancelled. */
   capture(text: string, done: (source: string | null) => void): void;
   /** P5-068: takes the bindings migration's one time notice (default: `takeBindingNotice` on localStorage). */
@@ -85,6 +85,9 @@ export function settingsRoot(svc: SettingsServices, stack: () => MenuStack, kick
     footnote: 'Low skips the post effects. Puddle reflections are High only and apply from the next area. F switches fullscreen in any menu.',
   });
 
+  // P7-013: a pad has no Esc: a pad page says where the cancel is (the keyboard's Esc; a pad button would be captured).
+  const onPad = (): boolean => (svc.input.promptDevice ?? 'keyboard') !== 'keyboard';
+  const cancelWords = (): string => (onPad() ? 'Esc on the keyboard cancels.' : 'Esc cancels.');
   const bindings: PageFactory = () => {
     // P5-068: the line an old bindings file's upgrade left (a key it had to take away), once, the first time the page opens.
     if (!migrationSeen) {
@@ -98,9 +101,12 @@ export function settingsRoot(svc: SettingsServices, stack: () => MenuStack, kick
         id: `bind_${a}`,
         label: actionName(a),
         // P5-068: a key the bindings migration had to take away shows None (not the pad button's name in a key cap).
-        keyLabel: () => (primarySource(svc.input.getBindings(), a, 'keyboard') ? actionLabel(svc.input.getBindings(), a, 'keyboard') : 'None'),
+        keyLabel: () => {
+          const src = keySlotSource(svc.input.getBindings(), a);
+          return src ? sourceLabel(src) : 'None';
+        },
         padLabel: () => actionLabel(svc.input.getBindings(), a, svc.input.padFamily ?? 'xbox'),
-        keySource: () => primarySource(svc.input.getBindings(), a, 'keyboard'),
+        keySource: () => keySlotSource(svc.input.getBindings(), a),
         padSource: () => primarySource(svc.input.getBindings(), a, 'gamepad'),
         begin: () => beginRebind(a),
       }),
@@ -123,14 +129,14 @@ export function settingsRoot(svc: SettingsServices, stack: () => MenuStack, kick
         },
         back,
       ],
-      footnote: notice || 'Select a row, then press a key or a pad button. Esc cancels.',
+      footnote: notice || `Select a row, then press a key or a pad button. ${cancelWords()}`,
     };
   };
   let notice = '';
   let migrationSeen = false;
   const beginRebind = (a: RebindableAction): void => {
     notice = '';
-    svc.capture(`Press a key or button for ${actionName(a)}. Esc cancels.`, (source) => {
+    svc.capture(`Press a key or button for ${actionName(a)}. ${cancelWords()}`, (source) => {
       if (source) {
         const r = applyRebind(svc.input.getBindings(), a, source);
         if (r.ok) {

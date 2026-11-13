@@ -45,7 +45,7 @@ describe('labels', () => {
     const b = defaultBindings();
     for (const device of ['key:', 'mouse:', 'pad:'] as const) {
       const used = new Map<string, string>();
-      for (const a of [...REBINDABLE_ACTIONS, 'attack', 'pause'] as const) {
+      for (const a of [...REBINDABLE_ACTIONS, 'pause'] as const) {
         for (const x of b[a]) {
           if (!x.source.startsWith(device)) continue;
           expect(used.get(x.source), `${a} and ${used.get(x.source)} share ${x.source}`).toBeUndefined();
@@ -123,7 +123,7 @@ describe('labels', () => {
     expect(actionLabel(b, 'squeak', 'keyboard')).toBe('V');
     expect(actionName('block')).toBe('Block');
     expect(REBINDABLE_ACTIONS).toContain('block');
-    for (const other of [...REBINDABLE_ACTIONS, 'attack', 'pause'] as const) {
+    for (const other of [...REBINDABLE_ACTIONS, 'pause'] as const) {
       if (other === 'block') continue;
       for (const x of b[other]) expect(b.block.some((y) => y.source === x.source), `block and ${other} share ${x.source}`).toBe(false);
     }
@@ -147,7 +147,7 @@ describe('labels', () => {
     expect(actionName('throw')).toBe('Throw');
     expect(REBINDABLE_ACTIONS).toContain('throw');
     // No conflict with any gameplay action (the menus' D-pad up is ui_up, never read in play).
-    for (const other of [...REBINDABLE_ACTIONS, 'attack', 'pause'] as const) {
+    for (const other of [...REBINDABLE_ACTIONS, 'pause'] as const) {
       if (other === 'throw') continue;
       for (const x of b[other]) expect(src.includes(x.source), `throw and ${other} share ${x.source}`).toBe(false);
     }

@@ -133,7 +133,7 @@
     {
       "id": "tip_ch1_27",
       "chapter": 1,
-      "text": "Hold {sneak} to move quietly. A sneaking rat is only heard up close."
+      "text": "{hold} {sneak} to move quietly. A sneaking rat is only heard up close."
     },
     {
       "id": "tip_ch1_28",

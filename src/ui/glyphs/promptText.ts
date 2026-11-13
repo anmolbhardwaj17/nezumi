@@ -7,12 +7,27 @@ import { actionGlyph } from './spec';
  */
 export type PromptPart = { text: string } | { action: ActionId };
 
+/**
+ * P7-013: `{hold}` is the word "Hold", or "Press" while Toggle sneak is on ("{hold} {sneak} to sneak"). Set by applySettings
+ * (`setToggleSneak`); a drawn hint redraws when `holdVerb()` changes.
+ */
+let toggleSneak = false;
+export function setToggleSneak(on: boolean): void {
+  toggleSneak = on;
+}
+export const holdVerb = (): 'Hold' | 'Press' => (toggleSneak ? 'Press' : 'Hold');
+
 export function parsePromptText(text: string): PromptPart[] {
   const out: PromptPart[] = [];
   const re = /\{([a-z_]+)\}/g;
   let at = 0;
   for (let m = re.exec(text); m; m = re.exec(text)) {
     const name = m[1] ?? '';
+    if (name === 'hold') {
+      out.push({ text: text.slice(at, m.index) + holdVerb() });
+      at = m.index + m[0].length;
+      continue;
+    }
     if (!isActionId(name)) continue;
     if (m.index > at) out.push({ text: text.slice(at, m.index) });
     out.push({ action: name });
