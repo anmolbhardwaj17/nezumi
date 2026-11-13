@@ -2523,3 +2523,6 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-13 17:09 [P7-226] added: Rat head look at the objective: natural, not odd
 - 2026-11-13 17:09 mentor message mmwewmjvi handled: Yes, the rat glances at the objective when it is within 2.5 m. It looks odd because it can turn about 130 degrees (over its shoulder), it looks through walls, and it snaps between targets. I would keep a small glance but make it subtle, which is P7-226 at top priority, next after the current small task.
 - 2026-11-13 17:14 [P7-224] done: 12 area files over 12 KB merged, trimmed or split by topic (largest now 10.4 KB); 15 new topic files, each old file points to its split; READ_MAP lists the split files. Self-check: wc -c all under 12 KB; punctuation scan shows only code identifiers; no em dashes.
+- 2026-11-13 17:14 [P7-226] start (attempt 1): Rat head look at the objective: natural, not odd
+- 2026-11-13 17:32 [P7-227] added: Game window goes fully black at times (WebGL context loss or stuck fade)
+- 2026-11-13 17:32 mentor message mmwexg3qw handled: Partly us. The game has no recovery when the browser loses its graphics context, so the screen stays black. Our test browsers share the GPU and make that more likely. Added P7-227 at top priority to recover by itself and to stop any fade from sticking black.

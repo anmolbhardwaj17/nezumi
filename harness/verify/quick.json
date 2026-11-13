@@ -76,7 +76,8 @@
     { "path": "src/actors/rat/footIk", "scenarios": ["rat_seq_walk", "rat_seq_walk_ramp", "rat_seq_step_up", "rat_seq_sneak_ramp", "rat_seq_climb"] },
     { "path": "src/actors/rat/locomotion", "scenarios": ["rat_seq_walk", "rat_seq_run", "rat_seq_run_turn", "rat_states", "move_seq_w_turn_in_place", "rat_gait_dobu"] },
     { "path": "src/actors/rat/animator", "scenarios": ["rat_states", "rat_idle_views", "rat_run_views", "rat_seq_walk", "rat_seq_crawl"] },
-    { "path": "src/actors/rat/lookTargets", "scenarios": ["rat_clip_look", "rat_seq_sniff"] },
+    { "path": "src/actors/rat/lookTargets", "scenarios": ["rat_clip_look", "rat_seq_sniff", "rat_objective_glance"] },
+    { "path": "src/actors/rat/lookGlance.ts", "scenarios": ["rat_objective_glance", "rat_seq_sniff"] },
     { "path": "src/actors/rat/lab/", "scenarios": ["rat_idle_views", "rat_sockets"] },
     { "path": "src/actors/rat/", "scenarios": ["rat_idle_views", "rat_run_views", "rat_sockets", "rat_states", "rat_ear_seat", "rat_front_night_den", "rat_seq_walk", "rat_seq_climb"] },
 

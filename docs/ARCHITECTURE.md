@@ -891,7 +891,7 @@ TECH.md "Movement feel" Run and momentum, Jump, Landings and falls; numbers meas
 | `src/actors/player/ledge.ts` | Grab reach 0.14 m above the feet (TECH.md Ledge grab); a second, lower forward ray (`LEDGE.low` 3.5 cm, only `lowFrom` 8 cm or more above the floor) when the chest ray passes over a low top. |
 | `src/physics/ratController.ts` | `step(dt, vx, vz, gravity?, maxFall?)`. |
 | `src/actors/rat/clips` | `ClipDef.fixedFade` (flip, land_roll, crouch_land, hard_land play their authored fades); distance aware fades measure the root the short way at the fade's end only. New clips `sniff` (additive idle arch, scheduled by `RatAnimator`, `SNIFF`) and `reach` (additive stretch as the paws catch a ledge); `land_squash` retimed to 0.18 s with a 20 degree back bunch; the flip starts and ends on the air gait's feet and arms. |
-| `src/actors/rat/lookTargets.ts` | Objective look target (kind `objective`, 2.5 m) after sounds and guards; fed by `VerbContext.objective` (RegionRuntime `objectiveSource`, main.ts `missions.objectiveTarget()`). |
+| `src/actors/rat/lookTargets.ts` | Objective look target (kind `objective`, 2.5 m) after sounds and guards; fed by `VerbContext.objective` (RegionRuntime `objectiveSource`, main.ts `missions.objectiveTarget()`). P7-226: the objective and interactables only within 70 deg of the heading and in line of sight (`PlayerSystem.lookSees`, one world ray from the eyes), as brief glances (`lookGlance.ts`); a cutscene's look at is `VerbContext.lookAt` (held, old rules). Probe and staging: `region('lookGlance', {objective, old})`, scenario `rat_objective_glance`. |
 | `src/actors/rat/lab/anatomyProbe.ts` | `measureSpineMoves` (`region('anatomy', {measure: 'spine'})`): bunch at take off and landing, sniff arch, reach stretch, paws; `measureGallop` samples 3 animation steps per frame (`sub`). |
 | `src/world/regionRuntime.ts` | Knock out timer and `onKnockout` hook (else respawn on the arrival anchor), `killVolumes` and `objective` into the VerbContext, `region('playerCarry', {on})` debug carry, `playerInfo.dust`; move samples add `flip, stun, spine, speedFx, clip`. |
 | `src/missions/runtime/mission.ts` | `knockout()`: emits `knockout`, then the normal checkpoint `restart()` (no results screen). |
@@ -1028,6 +1028,7 @@ The movement rework (P2-049 to P2-109, P2-150, P2-175 to P2-179) in one place: w
 | `poleWrap.ts` | Paws and feet closed round a pole (P2-062). |
 | `tail.ts` | The verlet tail. |
 | `lookTargets.ts` | What the head turns toward. |
+| `lookGlance.ts` | P7-226 the subtle objective glance: `GLANCE_LOOK` (70 deg cone, 50 deg pitch, sight ray rules, head gain 0.7 and 38 deg limit, ease in, hold, ease out, rest), `GlanceEnvelope`, `LookBlend` (a change of target turns over 0.4 s from the eyes), `glanceDebug.old` (negative control). |
 | `face/` | Face rig in shaders (P2-073). |
 
 ### Targets and how they are measured

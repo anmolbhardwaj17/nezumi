@@ -28,7 +28,9 @@ import { makeTailCollide } from './tailCollide';
 import { makeRatGround } from './ratGround';
 import { ClimbSurfaceDriver } from '../rat/spine/climbProfile';
 import type { GroundFn, GroundHit } from '../rat/feet';
-import { LOOK_PICK, LookChooser } from '../rat/lookTargets';
+import { LOOK_PICK, LookChooser, type LookKind, type LookPoint } from '../rat/lookTargets';
+import { GLANCE_LOOK, GlanceEnvelope, glanceDebug, LookBlend } from '../rat/lookGlance';
+import { LOOK } from '../rat/clips/lookAt';
 import { faceForEmotion } from '../rat/face';
 import { loadedDialogue } from '../../narrative/dialogueData';
 import { IdleLife } from './idleLife';
@@ -898,44 +900,86 @@ export class PlayerSystem {
     if (strength > 0 && settings.access.cameraShake !== false) this.rig.shake(strength);
   }
 
-  /** Picks what the head looks at this frame: a fresh sound, a guard, an interactable close by (P2-055). */
+  /**
+   * Picks what the head looks at this frame (P2-055): the rat she freed, the threat when tense, the pup carry's head up,
+   * a cutscene's look at, then a fresh sound, a guard in sight, and the glance at the objective or an interactable.
+   * P7-226: the glance is brief and subtle (`GlanceEnvelope`, `GLANCE_LOOK`): only in the cone ahead, in line of sight,
+   * never while running or jumping, with the head taking part of the angle up to a turn limit; every change of target
+   * turns through `LookBlend` instead of snapping.
+   */
   private chooseLook(dt: number): void {
     this.lookClock += dt;
     const look = this.animator.look;
+    const head = this.model.socketWorld('eyes', this.lookTmp);
+    const eyes = { x: head.x, y: head.y, z: head.z };
+    const old = glanceDebug.old;
+    let want: LookPoint | null = null;
+    let key = '';
+    let glanceW = 0;
     // P6-051: through the release beat she looks at the rat she freed.
     const freed = this.gnawBeat ? (this.ctx?.ratPos?.(this.gnawBeat.who) ?? null) : null;
-    if (freed) {
-      look.target = (look.target ?? this.lookTarget).set(freed[0], freed[1] + 0.05, freed[2]);
-      return;
-    }
-    if (this.mode !== 'ground' && this.mode !== 'air' && this.mode !== 'balance') {
-      look.target = null;
-      return;
-    }
-    // P6-003: tense, he watches the threat (a cat too, which `humans` leaves out).
     const threat = this.idle.threat;
-    if (threat && this.idle.director.tense) {
-      look.target = (look.target ?? this.lookTarget).set(threat[0], threat[1] + LOOK_PICK.guardHeight, threat[2]);
-      return;
-    }
-    const head = this.model.socketWorld('eyes', this.lookTmp);
-    // P4-012: a pup held by the scruff: the head stays up (looking ahead and up) so the pup hangs clear of the floor.
-    if (this.carried?.spec.carry?.itemId === 'pup') {
+    if (freed) {
+      want = { x: freed[0], y: freed[1] + 0.05, z: freed[2] };
+      key = 'freed';
+    } else if (this.mode !== 'ground' && this.mode !== 'air' && this.mode !== 'balance') {
+      want = null;
+    } else if (threat && this.idle.director.tense) {
+      // P6-003: tense, he watches the threat (a cat too, which `humans` leaves out).
+      want = { x: threat[0], y: threat[1] + LOOK_PICK.guardHeight, z: threat[2] };
+      key = 'threat';
+    } else if (this.carried?.spec.carry?.itemId === 'pup') {
+      // P4-012: a pup held by the scruff: the head stays up (looking ahead and up) so the pup hangs clear of the floor.
       const f = forwardOf(this.facing);
-      look.target = (look.target ?? this.lookTarget).set(head.x + f[0] * 0.35, head.y + 0.16, head.z + f[1] * 0.35);
-      return;
+      want = { x: head.x + f[0] * 0.35, y: head.y + 0.16, z: head.z + f[1] * 0.35 };
+      key = 'pup';
+    } else {
+      const sc = this.model.params.scale;
+      const guards = (this.ctx?.humans?.() ?? []).map((h) => ({ x: h[0], y: h[1], z: h[2] }));
+      const items = this.interactables()
+        .filter((i) => i.enabled?.() !== false)
+        .map((i) => ({ x: i.pos[0], y: i.pos[1], z: i.pos[2] }));
+      // A cutscene's look at (P2-032) is a held look under the rules it was framed with (no glance, no sight check).
+      const held = this.ctx?.lookAt?.() ?? null;
+      const obj = held ?? this.ctx?.objective?.() ?? null;
+      const canGlance = (this.mode === 'ground' || this.mode === 'balance') && !this.sprinting && this.animator.state !== 'run';
+      const pick = this.looks.pick(this.lookClock, { pos: eyes, yaw: this.facing }, guards, items, sc, obj ? { x: obj[0], y: obj[1] + 0.03, z: obj[2] } : null, {
+        sees: (p) => this.lookSees(eyes, p, sc),
+        glance: canGlance,
+        old: old || held !== null,
+      });
+      const glancePick = !old && held === null && pick && (pick.kind === 'objective' || pick.kind === 'interactable') ? pick : null;
+      glanceW = this.glance.step(dt, glancePick !== null);
+      if (glancePick) {
+        this.glancePoint = { ...glancePick.pos };
+        this.glanceKind = glancePick.kind;
+      }
+      if (pick && !glancePick) {
+        want = pick.pos;
+        key = pick.kind;
+      } else if (this.glance.active && this.glancePoint) {
+        want = this.glancePoint;
+        key = this.glanceKind;
+      }
     }
-    const guards = (this.ctx?.humans?.() ?? []).map((h) => ({ x: h[0], y: h[1], z: h[2] }));
-    const items = this.interactables()
-      .filter((i) => i.enabled?.() !== false)
-      .map((i) => ({ x: i.pos[0], y: i.pos[1], z: i.pos[2] }));
-    const obj = this.ctx?.objective?.() ?? null;
-    const pick = this.looks.pick(this.lookClock, { pos: { x: head.x, y: head.y, z: head.z }, yaw: this.facing }, guards, items, this.model.params.scale, obj ? { x: obj[0], y: obj[1] + 0.03, z: obj[2] } : null);
-    if (!pick) {
-      look.target = null;
-      return;
-    }
-    look.target = (look.target ?? this.lookTarget).set(pick.pos.x, pick.pos.y, pick.pos.z);
+    const isGlance = !old && want !== null && (key === 'objective' || key === 'interactable');
+    look.weight = isGlance ? glanceW : 1;
+    look.gain = isGlance ? GLANCE_LOOK.gain : 1;
+    look.limit = isGlance ? GLANCE_LOOK.turnLimit : LOOK.maxYaw;
+    const at = old ? want : this.lookBlend.step(dt, eyes, want, key, this.model.params.scale);
+    this.lookKind = at ? key : null;
+    look.target = at ? (look.target ?? this.lookTarget).set(at.x, at.y, at.z) : null;
+  }
+
+  /** P7-226: a clear line from the eyes to `p` (lifted `losLift`); a hit within `losSlack` of it is the target itself. */
+  private lookSees(eyes: LookPoint, p: LookPoint, scale: number): boolean {
+    const dx = p.x - eyes.x;
+    const dy = p.y + GLANCE_LOOK.losLift * scale - eyes.y;
+    const dz = p.z - eyes.z;
+    const L = Math.hypot(dx, dy, dz);
+    if (L < 0.05 * scale) return true;
+    const hit = this.physics.raycastWorld(eyes, { x: dx / L, y: dy / L, z: dz / L }, L);
+    return hit === null || hit.toi >= L - GLANCE_LOOK.losSlack * scale;
   }
 
   /**
@@ -979,8 +1023,36 @@ export class PlayerSystem {
     });
   }
 
+  /**
+   * P7-226 probe: what the head looks at and how far it is turned. `head` is the skull's direction against the body's
+   * facing (deg, yaw in the facing's sense, pitch + up); `turn` the look layer's own share of it (deg); `kind` the pick.
+   */
+  lookInfo(): { kind: string | null; glance: { phase: string; w: number }; target: number[] | null; strength: number; turn: [number, number]; head: [number, number]; facing: number } {
+    const look = this.animator.look;
+    const d = this.model.bone('skull').getWorldDirection(new THREE.Vector3());
+    let yaw = Math.atan2(d.x, d.z) - this.facing;
+    yaw -= Math.PI * 2 * Math.round(yaw / (Math.PI * 2));
+    const deg = (r: number): number => Math.round((r * 1800) / Math.PI) / 10;
+    return {
+      kind: look.target ? this.lookKind : null,
+      glance: { phase: this.glance.phase, w: Math.round(this.glance.w * 1000) / 1000 },
+      target: look.target ? look.target.toArray().map((x) => Math.round(x * 1000) / 1000) : null,
+      strength: Math.round(look.strength * 1000) / 1000,
+      turn: [deg(look.yaw * look.strength), deg(-look.pitch * look.strength)],
+      head: [deg(yaw), deg(Math.asin(Math.max(-1, Math.min(1, d.y))))],
+      facing: Math.round(this.facing * 1000) / 1000,
+    };
+  }
+
   private unlisten: (() => void) | null = null;
   readonly looks = new LookChooser();
+  /** P7-226: the objective glance's envelope, the look point's blend over a change of target, and the glance's point. */
+  private readonly glance = new GlanceEnvelope();
+  private readonly lookBlend = new LookBlend();
+  private glancePoint: LookPoint | null = null;
+  private glanceKind: LookKind = 'objective';
+  /** P7-226 probe: what the look target is now (the pick, `threat`, `freed`, `pup`, or a glance easing out). */
+  private lookKind: string | null = null;
   private lookClock = 0;
   private readonly lookTmp = new THREE.Vector3();
   private readonly lookTarget = new THREE.Vector3();
@@ -5310,6 +5382,9 @@ export class PlayerSystem {
     this.animator.snap();
     this.settleNext = true;
     this.looks.clear();
+    this.glance.reset();
+    this.lookBlend.reset();
+    this.glancePoint = null;
     // P2-151: the look chooser's clock and the step noise count start again (a respawn is the same whatever came before).
     this.lookClock = 0;
     this.steps.reset();

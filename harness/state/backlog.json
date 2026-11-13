@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-13T11:44:23.476Z",
+  "updated": "2026-11-13T12:02:38.055Z",
   "phases": [
     {
       "id": "P0",
@@ -20354,10 +20354,31 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
+      "status": "doing",
+      "attempts": 1,
+      "notes": [],
+      "created": "2026-11-13T11:39:43.233Z",
+      "started": "2026-11-13T11:44:40.122Z"
+    },
+    {
+      "id": "P7-227",
+      "phase": "P7",
+      "title": "Game window goes fully black at times (WebGL context loss or stuck fade)",
+      "desc": "Anmol 2026-11-13: sometimes the whole game window turns black. src has no webglcontextlost handler, so if the GPU drops the context (likely when our headless verify browsers load the same GPU, or after sleep or tab switch) the canvas stays black for good. Also rule out a fade or loading dip (P7-208) that never lifts. Fix: handle webglcontextlost and webglcontextrestored (preventDefault, rebuild renderer resources or reload the region, show a short 'restoring graphics' note), make every fade and dip time out, and log the cause to the console and debug.",
+      "accept": [
+        "a scenario that forces context loss (WEBGL_lose_context) shows the game come back, shots read",
+        "a stuck fade or dip clears by itself within a few seconds (test)",
+        "negative control without the handler stays black",
+        "quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
       "status": "todo",
       "attempts": 0,
       "notes": [],
-      "created": "2026-11-13T11:39:43.233Z"
+      "created": "2026-11-13T12:02:38.054Z"
     }
   ]
 }

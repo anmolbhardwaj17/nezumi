@@ -14,6 +14,7 @@ import * as THREE from 'three';
 import { PlayerSystem, type PlayerSnapshot } from '../actors/player/player';
 import { LANDING, MOVE } from '../actors/player/moveTuning';
 import { CAMERA, poleCamDebug, rimDebug, type CameraShot } from '../actors/player/cameraRig';
+import { glanceDebug } from '../actors/rat/lookGlance';
 import { PEEK, peekDebug } from '../actors/player/hidePeek';
 import { settings, type CameraSettings } from '../core/settings';
 import { COSMETIC_MAKERS, isFacePreset, RAT_STATES, SOCKET_NAMES, type CosmeticId, type RatState, type SocketName } from '../actors/rat';
@@ -1309,6 +1310,10 @@ export class RegionRuntime {
     if (!this.manager.has(id)) throw new Error(`unknown region: ${id}`);
     this.endBlend = null; // P4-071: an end beat's ease never runs on into another place
     this.endCatchCam(); // P5-054: a catch cam never runs on into the reload
+    // P7-226: a staged glance objective belongs to the region it was staged in (its marker goes with that region's root).
+    this.lookObjective = null;
+    this.lookMarker = null;
+    glanceDebug.old = false;
     // Any other load (a restart, a debug load) cuts a connector trip short.
     if (this.trip && !this.tripLoading) this.endTrip('aborted');
     const requested = loadVariant(input, this.lastVariant ?? this.render.variant);
@@ -1709,8 +1714,9 @@ export class RegionRuntime {
       fightOn: () => this.fightIds.size > 0,
       fightThreat: () => this.rivals?.threatIn() ?? null,
       killVolumes: (this.liveKillVolumes = [...(built.killVolumes ?? [])]),
-      // A cutscene's look at (P2-032) wins over the objective glance.
-      objective: () => this.lookOverride ?? this.objectiveSource?.() ?? null,
+      // A cutscene's look at (P2-032) wins over the objective glance (P7-226: it is a held look, not a glance).
+      lookAt: () => this.lookOverride,
+      objective: () => this.lookObjective ?? this.objectiveSource?.() ?? null,
       ...(built.cameraGuide ? { cameraGuide: (f: Vec3Tuple, facing: number) => built.cameraGuide?.(f, facing) ?? null } : {}),
       // P4-029: the kitten on young Tetsu's trail stays in the follow camera's view.
       cameraFollower: () => this.kitten?.cameraTarget() ?? null,
@@ -3520,6 +3526,9 @@ export class RegionRuntime {
   private cutscenePlaying = false;
   /** P2-032: a cutscene's look at point for the player's head (null: the usual picks). */
   lookOverride: Vec3Tuple | null = null;
+  /** P7-226 staging (`region('lookGlance', {objective})`): an objective point for the head's glance in place of the mission's. */
+  private lookObjective: Vec3Tuple | null = null;
+  private lookMarker: THREE.Mesh | null = null;
   /** P2-032: the cutscene camera's aim point while a cutscene owns the camera (cameraInfo checks the line from it). */
   private cutsceneAim: THREE.Vector3 | null = null;
   /** P2-174: the subtitle tilt the cutscene camera has now (rad). */
@@ -6352,6 +6361,32 @@ export class RegionRuntime {
     }
     // The yaw move input is relative to: the camera yaw, or the reference locked while a direction is held (P2-059).
     if (cmd === 'cameraYaw') return this.player ? this.player.rig.moveBase : null;
+    // P7-226: the head look probe (what the head looks at, the glance's weight, the head's turn). Staging: `{objective:
+    // [x, y, z] | null}` sets the point the glance goes to in place of the mission objective (null: the mission's again).
+    if (cmd === 'lookGlance' && this.player) {
+      // `{old: true}` (negative control): the look rules before P7-226.
+      if (typeof a['old'] === 'boolean') glanceDebug.old = a['old'];
+      if ('objective' in a) {
+        const o = a['objective'];
+        this.lookObjective = Array.isArray(o) && o.length === 3 ? ([+o[0], +o[1], +o[2]] as Vec3Tuple) : null;
+        // A small orange marker on the staged point, so a still shows where the objective is (shots only).
+        if (this.lookMarker) {
+          this.lookMarker.removeFromParent();
+          this.lookMarker.geometry.dispose();
+          (this.lookMarker.material as THREE.Material).dispose();
+          this.lookMarker = null;
+        }
+        const root = this.built?.root;
+        if (this.lookObjective && root) {
+          const m = new THREE.Mesh(new THREE.ConeGeometry(0.025, 0.07, 10), new THREE.MeshBasicMaterial({ color: 0xff7a1a }));
+          m.rotation.x = Math.PI;
+          m.position.set(this.lookObjective[0], this.lookObjective[1] + 0.035, this.lookObjective[2]);
+          root.add(m);
+          this.lookMarker = m;
+        }
+      }
+      return { objective: this.lookObjective, old: glanceDebug.old, ...this.player.lookInfo() };
+    }
     if (cmd === 'anchorYaw') {
       const an = this.manager.anchor(String(a['name'] ?? ''));
       return an && 'yaw' in an ? (an as { yaw: number }).yaw : null;

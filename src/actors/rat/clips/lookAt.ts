@@ -38,6 +38,14 @@ export class HeadLook {
    * target within `lead` of straight ahead does not turn the head at all. 0 (the default) turns the head all the way.
    */
   lead = 0;
+  /**
+   * P7-226 glance controls, set by the owner each frame (`reset` restores them): `weight` scales how far the strength
+   * eases in (a glance's envelope, 0..1), `gain` the share of the angle the head takes (the eyes cover the rest) and
+   * `limit` the most the head yaws (rad, under `LOOK.maxYaw`).
+   */
+  weight = 1;
+  gain = 1;
+  limit: number = LOOK.maxYaw;
   private readonly v = new THREE.Vector3();
   private readonly f = new THREE.Vector3();
   private readonly inv = new THREE.Matrix4();
@@ -73,8 +81,8 @@ export class HeadLook {
           ry *= k;
           rp *= k;
         }
-        const ty = clamp(ry, LOOK.maxYaw);
-        const tp = clamp(rp, LOOK.maxPitch);
+        const ty = clamp(ry * this.gain, Math.min(this.limit, LOOK.maxYaw));
+        const tp = clamp(rp * this.gain, LOOK.maxPitch);
         // Where the head points now (the pose's own turn), in the same frame.
         skull.getWorldDirection(this.f);
         const pr = this.q.setFromRotationMatrix(this.inv);
@@ -83,7 +91,7 @@ export class HeadLook {
         const cp = Math.atan2(-this.f.y, Math.hypot(this.f.x, this.f.z));
         wy = ty - cy;
         wp = tp - cp;
-        want = inLead ? 0 : Math.max(0, Math.min(1, allow));
+        want = inLead ? 0 : Math.max(0, Math.min(1, allow)) * Math.max(0, Math.min(1, this.weight));
       }
     }
     const k = 1 - Math.exp(-Math.max(0, dt) / LOOK.tau);
@@ -112,6 +120,9 @@ export class HeadLook {
 
   reset(): void {
     this.target = null;
+    this.weight = 1;
+    this.gain = 1;
+    this.limit = LOOK.maxYaw;
     this.yaw = 0;
     this.pitch = 0;
     this.strength = 0;
