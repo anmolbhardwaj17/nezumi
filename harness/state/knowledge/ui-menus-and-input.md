@@ -26,3 +26,6 @@ Key bindings, input rules, retry card, line strip, icons and later HUD cards: `u
 - Short screens: at 844x390 the left HUD stack (tracker, optional row, a meter) runs under the subtitle box; under `SHORT_HUD_H` (480 px) the watch meter sits right, under the status chips. Check new left panels at 844x390.
 - Step hints: from Chapter 2 on in Smart, `hud.tracker.hint` is null most of the time and `hud.tracker.text` is the goal. A check on a step's method text reads `mission('state').objective.hint` (always the full hint), or `hud.tracker.hint` within the first show. `access.hints` = 'full' keeps the old card. First shows are per save (`eventsSeen`).
 - One-time hints: player:hint {id,text} goes to main.ts OnceHints: once per save (eventsSeen hint:<id>), sits on the tracker hint line ahead of the context hint, emits hud:hint.
+- Bite is a slotted action (SLOTTED_ACTIONS): a key rebind changes only its key slot; LMB is Bite only. Key bindings page has 16 rows (14 verbs, Reset, Back).
+- {hold} in hint text is Hold, or Press while Toggle sneak is on; use it only for the sneak state. HUD scale is --hud-k at the end of styles.css (left stack and status use scale, other glyphs zoom).
+- verify.mjs --only X --no-build --no-checks skips typecheck and vitest; without --no-checks an --only run still runs npm test first.

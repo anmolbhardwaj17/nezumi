@@ -2783,3 +2783,14 @@ Why: Anmol's playtest: the sill exit was too hard, and standing in M20's ring di
 
 
 - 2026-11-14: Anmol allows 2 builders plus a verifier at the same time until Tuesday 2026-11-17 (end of day). Main builder in the main checkout, Lane 2 builder in .worktrees/lane2 (lane.mjs sync and merge, Lane 2 rules: no src/actors, src/physics, movement or camera tuning), verifier on a snapshot (.worktrees/verify). At most 3 agents. Low usage testing rules stay on. From Wednesday 2026-11-18 back to one agent at a time. Why: Anmol has more plan budget for these days and wants P7 to move faster.
+
+## 2026-11-14 Warmth leftovers and the M05 outro tail (P7-232, P7-233)
+- P7-232: M05_outro s2 pans to x 7.40 with fov 55 to 54. The tail tip sat at 0.01 of the frame width at 1.2 s, so any tail drift cut it (confirmed on HEAD before the fix; no code change to the tail or the glance).
+- P7-233: a cutscene shot that floods warm is cooled with its own render only grade lift (`ShotDef.grade` gain, about 0.9 red, 1.1 blue), not with region lights or materials, so gameplay, the bake and hue_all stay as they are. M26 s3 and the three M27 shots have one.
+- M27 s1 and s3 stay exempt on warm share (41 to 43%, cast 0.029 under the limit): the wall is lit by the low sun itself. Reason written in the cutscene's note.
+- Connectors conn_koban_alley, conn_sento_drains and conn_facility_harbor get a `start` anchor 0.95 m in (debug and shot loads with no trip had no anchor, so no rat and a camera looking at the pipe's end from outside). Trips still use their from_ anchors. Their spawn views are now in hue_all.
+- gadoshita_grill stays exempt (P7-230 reason in hue_all.json).
+
+- 2026-11-14: Speed rules (Anmol said tasks got slow). verify --quick already runs vitest and typecheck, so builders do not run a separate full npm test; while working they run only the test files they touched (vitest run <files>). Verifiers never rerun npm test or typecheck when freshreport matches the tree. vitest capped at 4 workers when the load is high. Why: npm test took 7 to 9 min under load and was run 2 to 3 times per task, and other projects share the CPU.
+
+- 2026-11-14 P7-126: Bite rebinding is per slot; a new key replaces only its key (B); the left mouse button stays on Bite only. P7-013: {hold} hint token reads Hold, or Press while Toggle sneak is on.

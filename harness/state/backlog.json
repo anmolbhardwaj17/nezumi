@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-13T20:52:00.923Z",
+  "updated": "2026-11-13T21:24:22.987Z",
   "phases": [
     {
       "id": "P0",
@@ -4215,7 +4215,7 @@
       "agent": "builder",
       "priority": 4,
       "kind": "polish",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "From P3-008 verifier: the masked (violet) noise ring is small and faint on tile floors (noise_window_masked.png); make it a touch stronger.",
@@ -4239,7 +4239,10 @@
       ],
       "created": "2026-10-09T13:55:05.058Z",
       "order": 340,
-      "started": "2026-11-13T19:41:20.575Z"
+      "started": "2026-11-13T19:41:20.575Z",
+      "done": "2026-11-13T21:24:22.615Z",
+      "summary": "One line key-hint footer, {hold} token (Press with toggle sneak), larger stick labels, HUD scale 1.25 and 1.5 at 1080p and 1440p, pad pages say Esc on keyboard, subtitles hidden under pause; tips on loading and HUD hold already worked. Self-check: p7_013 sheet read, ui_p7_013 ok, quick 41 ok with region_travel and m09_found load flakes passing alone.",
+      "commit": "64077bfe"
     },
     {
       "id": "P2-092",
@@ -14748,14 +14751,17 @@
       "agent": "builder",
       "priority": 4,
       "kind": "polish",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "Planner P7 batch: done in the same builder run as P7-196 (accessibility pass)."
       ],
       "created": "2026-10-31T05:41:05.683Z",
       "order": 330,
-      "started": "2026-11-13T19:41:20.657Z"
+      "started": "2026-11-13T19:41:20.657Z",
+      "done": "2026-11-13T21:24:22.421Z",
+      "summary": "Bite row on Key bindings, per slot rebind, LMB fixed to Bite. Self-check: sheet read (16 rows fit at 720p, Reset reachable), ui_menus, ui_bindings_migrate, ui_settings_persist, ui_prompts ok, vitest 5394 ok.",
+      "commit": "64077bfe"
     },
     {
       "id": "P5-072",
@@ -20593,6 +20599,40 @@
         "P7-231 verifier polish: den and alley corner turn frames are dim (lightcheck WARN 0.073 to 0.083), and at 60 to 240 deg the view goes near top down with tilted walls, losing room context. Consider a lower lift cap with the Far setting."
       ],
       "created": "2026-11-13T19:59:19.711Z"
+    },
+    {
+      "id": "P7-238",
+      "phase": "P7",
+      "title": "Flake: region_travel textures 82 to 83 (upload after dispose tex_red_lacquer) under load",
+      "desc": "Failed twice in the P7-013 lane quick run on a loaded machine (load 20 to 25), passed alone and on base. Make the texture dispose check stable under load (wait for the upload queue to drain or count settled textures).",
+      "accept": [
+        "region_travel 3 runs ok under --load 2; quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-13T21:24:22.884Z"
+    },
+    {
+      "id": "P7-239",
+      "phase": "P7",
+      "title": "HUD scale on big screens: marker distance label and fight and toast panels",
+      "desc": "From P7-013: at 1440p the 3D marker distance label and the bottom right fight and toast panels stay at 1x while the left stack scales.",
+      "accept": [
+        "1440p shot read: all HUD parts scale together; quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 4,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-13T21:24:22.986Z"
     }
   ]
 }
