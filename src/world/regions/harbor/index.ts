@@ -29,6 +29,7 @@ import { DrainStorm } from '../storm_drains/storm';
 import { buildDocks } from './docks';
 import { RAT_VARIANTS } from '../../../actors/rat';
 import { PRISONER_LOOKS } from '../../../actors/prisoner/prisonerLine';
+import { HarborBackdrop } from './harborBackdrop';
 import { SeaSpray, StormSky, slamsIn } from './stormFx';
 import { BOAT, DOCK, DOCK_GUSTS, DOCK_HIDE_SPOTS, DOCK_STACKS, SEA_KILL } from './docksLayout';
 import {
@@ -909,6 +910,8 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   const night = variant.time !== 'day';
   const stormSky = stormy && night ? new StormSky(root, HARBOR_LOOK.flash.dome) : null;
   const spray = stormy ? new SeaSpray(root) : null;
+  // P7-215: the painted skyline over the sea (night storm, grey day rain) once its file is delivered.
+  const backdrop = HarborBackdrop.create(root, variant, HARBOR_LOOK.flash.dome, DOCK.seaY);
   let lastSlam: number | null = null;
 
   const anchors: BuiltRegion['anchors'] = {};
@@ -991,6 +994,7 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
       rain?.update(t, cam, !stormy || (lightMotionCalm.force ?? lightMotionCalm.on), atmosphereClock.hold ?? t);
       const flash = rain?.flashLevel ?? 0;
       stormSky?.update(cam, flash);
+      backdrop?.update(cam, flash);
       if (spray) {
         // Over a jump (a load, a seek) nothing breaks; a held clock holds the burst.
         if (lastSlam !== null && t > lastSlam && t - lastSlam < 1) {
@@ -1032,6 +1036,7 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
       fenceAlpha.dispose();
       rain?.dispose();
       stormSky?.dispose();
+      backdrop?.dispose();
       spray?.dispose();
       docks.dispose();
       propKit.dispose();

@@ -673,6 +673,29 @@
       }
     },
     {
+      "id": "CH5_end_oath_still",
+      "place": {
+        "image": "keyart_m50_oath_ginko"
+      },
+      "framing": "P7-215: the painted still (keyart_m50_oath_ginko) between Tetsu calling Ginko over and the handover shot: Tetsu holds the haori out in both hands among the clan in the candle light, Ginko bows her head to it, Haru at the right with his eyes shut. A slow push in on the pair.",
+      "duration": 3.5,
+      "actors": [],
+      "lines": [],
+      "pan": {
+        "from": [
+          0.5,
+          0.36,
+          1.0
+        ],
+        "to": [
+          0.52,
+          0.4,
+          1.06
+        ],
+        "ease": "inOut"
+      }
+    },
+    {
       "id": "CH5_end_haori",
       "place": {
         "region": "den",

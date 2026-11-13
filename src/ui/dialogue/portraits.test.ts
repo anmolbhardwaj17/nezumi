@@ -1,9 +1,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { isFullBodyPortrait, portraitIdFor, portraitUrlFor, setPortraitVariants } from './portraits';
+import { defsFromFile } from '../../narrative/dialogueData';
+import { isFullBodyPortrait, LINE_PORTRAITS, portraitIdFor, portraitUrlFor, setPortraitVariants } from './portraits';
 
 const ROOT = path.resolve(__dirname, '../../..');
+const m50File: unknown = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/data/dialogue/M50.json'), 'utf8'));
 const DIALOGUE_DIR = path.join(ROOT, 'src/data/dialogue');
 const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/assets/manifest.json'), 'utf8')) as { images: Record<string, { path: string }> };
 
@@ -78,5 +80,16 @@ describe('speaker portraits (P2-116)', () => {
     expect(portraitIdFor('crowd')).toBeNull();
     expect(portraitIdFor('pup')).toBeNull();
     expect(portraitUrlFor('pup', imageUrl)).toBeNull();
+  });
+
+  it('P7-215: the ceremony lines of M50 show the oyabun and wakagashira portraits, the run keeps the usual ones', () => {
+    expect(portraitIdFor('ginko', 'M50_250')).toBe('portrait_ginko_oyabun');
+    expect(portraitIdFor('haru', 'M50_280')).toBe('portrait_haru_wakagashira');
+    expect(portraitIdFor('ginko', 'M50_350')).toBe('portrait_ginko');
+    expect(portraitIdFor('haru')).toBe('portrait_haru');
+    // Each listed line is in M50's dialogue file, said by the speaker its portrait belongs to.
+    const lines = new Map<string, string>();
+    for (const d of defsFromFile(m50File)) for (const l of d.lines) if (l.id) lines.set(l.id, l.speaker);
+    for (const [lineId, img] of Object.entries(LINE_PORTRAITS)) expect(lines.get(lineId), lineId).toBe(img === 'portrait_ginko_oyabun' ? 'ginko' : 'haru');
   });
 });

@@ -2906,6 +2906,7 @@ Scenarios: `kujo_facility_views`, `kujo_facility_route_a`, `kujo_facility_route_
 | `src/missions/m46/props.ts` | The cages that open (shut and open mesh of `kujo_cage`, a `lineBinding` string, a wax seal) and the searchlight beam the door can see. On the boat's group, so they sail with her. |
 | `PupLine.run`, `PrisonerEscortSystem.run`, `MissionScriptHost.runPrisoner` | An authored run of a freed line rat on the flee's mover: deck, stern gate, leap, quay. `PupSquadSpec.pups[].rat` gives a rat its own look, `noChip` hides the HUD count. |
 | `src/world/regions/harbor/boatDeparture.ts`, `docks.ts` | `hold` and `sail` on `BoatRun`, `attach` and `showTetsuCage` on `Docks`, `cutsceneStage` in the harbor's build. |
+| `src/world/regions/harbor/harborBackdrop.ts` | P7-215: the painted skyline over the sea (`backdrop_harbor_night_storm` on a storm night, `backdrop_harbor_day_rain` on day rain): an arc round the camera centred north, horizon at the sea level, faded sides and top, lifted by the flash. Render only. |
 | `src/data/cutscenes/M46_tetsu.json` | The Tetsu leaves scene. `tetsuForRun` adds Ginko's clean line to its first shot. |
 | `MissionScriptHost.sneaking`, the gust context in `regionRuntime.ts` | The teach step reads the sneak; the wind leaves a rat while a cutscene plays. |
 

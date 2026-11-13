@@ -63,6 +63,15 @@ export function chapterOf(missionId: string | null | undefined): Chapter | null 
  */
 export const MISSION_KEYART: Readonly<Record<string, string>> = {
   M41: 'keyart_m41_raid',
+  // P7-215: the key art made for each of these missions' cards (Chapter 2 to 5 mission cards and their region loads).
+  M20: 'keyart_m20_gonzo_rises',
+  M23: 'keyart_m23_shiro_fox',
+  M30: 'keyart_m30_tell_tetsu',
+  M38: 'keyart_m38_bathhouse_trap',
+  M40: 'keyart_m40_gonzo_defeated',
+  M44: 'keyart_m44_jailbreak',
+  M46: 'keyart_m46_typhoon_boat',
+  M50: 'keyart_m50_morning_courier',
 };
 
 /**

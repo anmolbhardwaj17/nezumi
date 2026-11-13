@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { cardKeyart, chapterInfo, COMPLETE_KEYART } from './chapters';
+import { cardKeyart, chapterInfo, COMPLETE_KEYART, MISSION_KEYART, missionCardChapter } from './chapters';
+import { KEYART_FRAMES } from '../ui/keyartFit';
 
 describe('P7-191 chapter complete card art', () => {
   const ch1 = chapterInfo(1);
@@ -15,5 +16,16 @@ describe('P7-191 chapter complete card art', () => {
     const ch2 = chapterInfo(2);
     if (!ch2) return;
     expect(cardKeyart(ch2, 'complete', () => true)).toBe(ch2.keyart);
+  });
+});
+
+describe('P7-215 mission card art', () => {
+  it('each mission with its own key art shows it on its card, framed', () => {
+    for (const m of ['M20', 'M23', 'M30', 'M38', 'M40', 'M44', 'M46', 'M50']) {
+      const art = MISSION_KEYART[m];
+      expect(art, m).toBeDefined();
+      expect(missionCardChapter(m)?.keyart).toBe(art);
+      expect(KEYART_FRAMES[art as string], `${m} ${art} has a frame`).toBeDefined();
+    }
   });
 });

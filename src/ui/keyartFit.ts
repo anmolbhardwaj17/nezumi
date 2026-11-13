@@ -35,7 +35,7 @@ export const KEYART_FRAMES: Readonly<Record<string, KeyartFrame>> = {
   // The rat by the cart wheel under the lanterns.
   keyart_m19_festival: { focus: [0.68, 0.6], safe: [0.5, 0.42, 0.86, 0.82] },
   // Gonzo in the pipe, the rat bottom left.
-  keyart_m20_gonzo_rises: { focus: [0.45, 0.45], safe: [0.0, 0.12, 0.92, 0.8] },
+  keyart_m20_gonzo_rises: { focus: [0.45, 0.45], safe: [0.0, 0.12, 0.92, 0.8], mirror: true },
   // P6-048 (M41's loading card): Haru with the oath scroll under the overturned bin bottom left, the two exterminators and
   // their torches in the gas top right.
   // Mirrored: Haru and the scroll then sit on the right, clear of the loading caption at the bottom left.
@@ -43,6 +43,24 @@ export const KEYART_FRAMES: Readonly<Record<string, KeyartFrame>> = {
   // P6-048 (the still in M41_caught): Tetsu in the cage held up by a glove at the left, Haru hiding by the bicycle wheel at
   // the right, the men's torches far down the arcade.
   keyart_m41_tetsu_caught: { focus: [0.5, 0.5], safe: [0.12, 0.08, 0.93, 0.88] },
+  // P7-215 (mission cards): the subject boxes below were read off the delivered art. Mirrored where the rat sits at the bottom left,
+  // under the loading caption: then it sits at the right, clear of it.
+  // The white cat on the fox statue (ears near the top) with the rat at the bottom left, the torii behind.
+  keyart_m23_shiro_fox: { focus: [0.45, 0.4], safe: [0.15, 0.0, 0.75, 0.82], mirror: true },
+  // The white cat on the tilted sign (right of centre) over the pinned rat (it stays under the caption mirrored or not: the cat is the subject).
+  keyart_m30_tell_tetsu: { focus: [0.62, 0.42], safe: [0.35, 0.0, 0.85, 0.85] },
+  // Ginko in white at the boiler in the middle, Haru in front at the bottom left, the clan round them.
+  keyart_m38_bathhouse_trap: { focus: [0.42, 0.55], safe: [0.0, 0.2, 0.75, 0.95], mirror: true },
+  // Gonzo on his junk throne in the middle, Haru on the bottle cap at the right.
+  keyart_m40_gonzo_defeated: { focus: [0.55, 0.55], safe: [0.15, 0.1, 0.95, 0.9] },
+  // Haru running at the head of the crowd, the lit door ahead.
+  keyart_m44_jailbreak: { focus: [0.62, 0.55], safe: [0.3, 0.25, 0.9, 0.9] },
+  // Haru on the mooring rope over the surf, the Kujo boat at the right.
+  keyart_m46_typhoon_boat: { focus: [0.55, 0.5], safe: [0.15, 0.25, 0.95, 0.9], mirror: true },
+  // Haru splashing down the washed arcade in the morning sun.
+  keyart_m50_morning_courier: { focus: [0.42, 0.62], safe: [0.2, 0.3, 0.75, 0.9] },
+  // Tetsu holding out his haori to Ginko among the clan (the still in CH5_end, before the handover shot).
+  keyart_m50_oath_ginko: { focus: [0.5, 0.5], safe: [0.2, 0.05, 0.85, 0.9] },
 };
 
 export interface KeyartFit {

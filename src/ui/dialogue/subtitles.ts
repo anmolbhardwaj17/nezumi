@@ -28,7 +28,7 @@ export const speakerName = (speaker: string): string => NAMES[speaker] ?? speake
  */
 export function createSubtitleBox(
   root: HTMLElement,
-  portraitUrl: (speaker: string) => string | null,
+  portraitUrl: (speaker: string, lineId?: string) => string | null,
   glyphs?: GlyphSource,
   portraits?: PortraitCache,
 ): SubtitleSink & { tick(): void } {
@@ -75,7 +75,7 @@ export function createSubtitleBox(
 
   return {
     show(line: DialogueLine): void {
-      const url = portraitUrl(line.speaker);
+      const url = portraitUrl(line.speaker, line.id);
       const n = ++shown;
       if (!url) setPortrait(null, 'none');
       else if (!portraits || portraits.ready(url)) setPortrait(url, 'ready');

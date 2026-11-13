@@ -274,7 +274,7 @@ async function boot(): Promise<void> {
   // P2-134: portraits are decoded before they show (preloaded per mission under its loading screen; a late one stays hidden).
   const portraitCache = new PortraitCache();
   let portraitPreload: PortraitPreload | null = null;
-  const subtitleBox = createSubtitleBox(uiRoot, (speaker) => portraitUrlFor(speaker, (id) => assets.getImageUrl(id)), input, portraitCache);
+  const subtitleBox = createSubtitleBox(uiRoot, (speaker, lineId) => portraitUrlFor(speaker, (id) => assets.getImageUrl(id), lineId), input, portraitCache);
   const dialogue = new DialogueSystem(game.bus, audio, subtitleBox);
   // AI barks on state changes (CH<n>_bark_<archetype>_<state> for the active mission's chapter, then CH1, then a built in
   // fallback), played only when no other dialogue is up. `missions` is declared below; barks only fire once it runs.

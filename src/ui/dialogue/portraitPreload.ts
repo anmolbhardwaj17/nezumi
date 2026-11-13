@@ -2,7 +2,7 @@ import type { ImageId } from '../../assets/ids.generated';
 import { BARK_STATES, barkChapterOf, barkId, barkIdsFor } from '../../narrative/barks';
 import { defsFromFile, dialogueFileFor, loadDialogueFile } from '../../narrative/dialogueData';
 import type { PortraitCache } from './portraitCache';
-import { portraitIdFor } from './portraits';
+import { LINE_PORTRAITS, portraitIdFor } from './portraits';
 
 /**
  * P2-134: the portraits a mission can show, preloaded under its loading screen so the first line of a session (the night
@@ -84,6 +84,11 @@ export async function preloadMissionPortraits(o: {
   names.forEach((n, i) => (barkFiles[n] = files[i]));
   const speakers = missionSpeakers(missionFile, barkFiles, archetypes, chapter);
   const ids = portraitIdsFor(speakers);
+  // P7-215: a line's own portrait (LINE_PORTRAITS) of this mission's file, decoded with the speakers' (never in the cutscene's first line).
+  for (const d of defsFromFile(missionFile)) for (const l of d.lines) {
+    const id = l.id ? LINE_PORTRAITS[l.id] : undefined;
+    if (id && !ids.includes(id)) ids.push(id);
+  }
   const urls = ids.map((id) => o.imageUrl(id)).filter((u): u is string => !!u);
   const ready = await o.cache.preload(urls);
   return { mission: o.mission, archetypes, speakers, ids, ready };

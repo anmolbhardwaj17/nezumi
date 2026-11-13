@@ -2493,3 +2493,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-13 08:45 [P7-219] added: Polish: M46 fail overlay overlap and tracker step icon size
 - 2026-11-13 08:45 [P7-218] start (attempt 1): Fix den corner rank after M17 (den_keepsake_shelf)
 - 2026-11-13 09:01 [P7-218] done: Game was right (rankOf, corner, items.json all say Courier II after M17); den_keepsake_shelf read the corner during the same-region loading dip, before hud update. Script now waits for corner.visible and the matching rank. Self-check: --only den_keepsake_shelf ok, quick OK (0 failures), typecheck and npm test 5333 ok.
+- 2026-11-13 09:01 [P7-215] start (attempt 1): Wire unplaced key art, portraits and backdrops (M19, M20, M23, M30, M38, M40, M44, M46, M50 key art; harbor backdrops; portrait_ginko_oyabun, portrait_haru_wakagashira)
