@@ -4,6 +4,8 @@ Which doc sections and source files to read for the area you touch. Heading text
 
 **Always read first:** `harness/state/knowledge.md` (core) and `harness/state/decisions.md` (both short), then the `Notes:` file of your area (`harness/state/knowledge/<area>.md`), then the brief. After that read only the sections listed for your area, plus any doc the brief names. Do not read whole design docs. Grep the code before opening whole files. For the reason behind a rule, grep `harness/state/decisions_archive.md` (full decision history) or `harness/state/knowledge_archive.md` (older gotchas in more detail).
 
+**Split notes files (P7-224):** some area notes were split by topic. Read the split file with its parent: camera-boss-and-special-shots (camera), verify-cutscene-and-boss-framing and verify-perf-and-budgets (verify), ui-bindings-and-hud-cards (UI), cutscenes-and-outros and mission-lessons (missions), cats-crows-and-shiro (AI), autopilot-mission-routes (autopilot), boss-fights-and-bots (combat), audio-sfx-and-music (look and life), regions-late-chapters (regions), bake-gpu-cost (rendering). All are in `harness/state/knowledge/`.
+
 Docs: `docs/ARCHITECTURE.md` (ARCH), `harness/design/TECH.md` (TECH), `harness/design/GAME.md` (GAME), `harness/design/VERIFY.md` (VERIFY), `harness/design/STYLE_BIBLE.md` (STYLE). Every visual task also reads VERIFY "Visual review rubric (verifier agent)", since the verifier fails against it.
 
 ## Rat rig, anatomy and face

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-13T11:29:45.145Z",
+  "updated": "2026-11-13T11:39:43.233Z",
   "phases": [
     {
       "id": "P0",
@@ -20310,10 +20310,11 @@
       "agent": "planner",
       "priority": 2,
       "kind": "tooling",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-11-13T10:19:03.270Z"
+      "created": "2026-11-13T10:19:03.270Z",
+      "started": "2026-11-13T11:29:58.369Z"
     },
     {
       "id": "P7-225",
@@ -20334,6 +20335,26 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-13T11:29:45.145Z"
+    },
+    {
+      "id": "P7-226",
+      "phase": "P7",
+      "title": "Rat head look at the objective: natural, not odd",
+      "desc": "Anmol 2026-11-13: the rat turns its head toward where the target is; sometimes it looks fine, sometimes odd. Code: player.chooseLook and LookChooser (src/actors/rat/lookTargets.ts) pull the head to the objective within 2.5 m, and accept targets up to 2.3 rad (about 130 degrees) off the heading, with no line of sight check. So the head can twist back over the shoulder, look at a goal through a wall or floor, and snap when the pick changes. Keep the glance but make it subtle: narrow the cone (about 70 degrees), require line of sight, brief glances with ease in and out instead of a constant pull, a turn limit, no objective glance while running or jumping, smooth blend when the target changes.",
+      "accept": [
+        "a frame sheet of walking past and toward the objective (front, side, behind, through a wall) read by the verifier: no over-the-shoulder twist, no look through walls, no snap",
+        "unit tests for the cone, line of sight and blend",
+        "move_feel and the idle and look scenarios ok",
+        "quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "mentor",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-13T11:39:43.233Z"
     }
   ]
 }
