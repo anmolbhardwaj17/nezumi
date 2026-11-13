@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-13T13:58:38.680Z",
+  "updated": "2026-11-13T14:57:20.697Z",
   "phases": [
     {
       "id": "P0",
@@ -20293,11 +20293,14 @@
       "agent": "builder",
       "priority": 3,
       "kind": "polish",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-13T10:19:03.226Z",
-      "started": "2026-11-13T13:58:38.680Z"
+      "started": "2026-11-13T13:58:38.680Z",
+      "done": "2026-11-13T14:57:20.627Z",
+      "summary": "Subject cone dither now interleaved gradient noise, full fade to 0.3 radius, maxFade 0.96; occluderFadeAt matches shader. Self-check: sheet read (finer, smoother fade, rat cone unchanged), shiro_cam seeds 1-4 ok, unit tests 8/8, quick 35 ok with camera_den failing identically on the untouched baseline (new task).",
+      "commit": "b5df7420"
     },
     {
       "id": "P7-224",
@@ -20387,6 +20390,23 @@
       "done": "2026-11-13T13:58:23.653Z",
       "summary": "Context guard: pause and 'Restoring graphics' note on loss, env rebake and shadow redraw on restore, reload from save if not back in 6 s (once a minute), non-finite exposure reset. Black guard clears any fade, dip, freeze or cutscene cover stuck over 6 s unless held (loading, swap, cards, credits, pause, retry). Verifier: gfx_context_loss and black_cover_stuck ok, shots read (same look after restore), gfxguard=0 and blackguard=0 controls fail, hold review found no legit cover at risk, --mission M01 and M27 ok with no guard clears, quick fresh OK.",
       "commit": "95583d64"
+    },
+    {
+      "id": "P7-228",
+      "phase": "P7",
+      "title": "camera_den wall framing: drawn rat 46 to 60% of frame height (want 4 to 45%)",
+      "desc": "camera_den fails in verify --quick with the same numbers on the baseline before P7-223 (log harness/reports/p7_223_den_base.log). Likely a camera framing regression from an earlier task (check P7-226 head look, P7-222, P7-214). Find the cause with git bisect over recent commits using --only camera_den, fix it, keep the den shots readable.",
+      "accept": [
+        "camera_den ok; quick passes; den camera shots read by eye"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-13T14:57:20.697Z"
     }
   ]
 }
