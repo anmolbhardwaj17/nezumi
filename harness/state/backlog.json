@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-13T11:39:43.233Z",
+  "updated": "2026-11-13T11:44:23.476Z",
   "phases": [
     {
       "id": "P0",
@@ -20310,11 +20310,14 @@
       "agent": "planner",
       "priority": 2,
       "kind": "tooling",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-13T10:19:03.270Z",
-      "started": "2026-11-13T11:29:58.369Z"
+      "started": "2026-11-13T11:29:58.369Z",
+      "done": "2026-11-13T11:44:23.455Z",
+      "summary": "12 area files over 12 KB merged, trimmed or split by topic (largest now 10.4 KB); 15 new topic files, each old file points to its split; READ_MAP lists the split files. Self-check: wc -c all under 12 KB; punctuation scan shows only code identifiers; no em dashes.",
+      "commit": "2c0ab97f"
     },
     {
       "id": "P7-225",
