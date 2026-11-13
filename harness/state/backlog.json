@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-13T07:26:36.719Z",
+  "updated": "2026-11-13T07:26:54.289Z",
   "phases": [
     {
       "id": "P0",
@@ -18440,13 +18440,14 @@
       "agent": "builder",
       "priority": 4,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "CAMERA TASK (planner P7): acceptance covers every actor, the whole duration and moving actors; builder flakecheck per CLAUDE.md camera rule (low usage mode: 3 runs only if a scenario fails)."
       ],
       "created": "2026-11-08T09:10:48.496Z",
-      "order": 10
+      "order": 10,
+      "started": "2026-11-13T07:26:54.289Z"
     },
     {
       "id": "P6-072",
