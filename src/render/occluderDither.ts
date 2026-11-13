@@ -38,6 +38,31 @@ export const OCCLUDER = {
   actorTau: 0.035,
 } as const;
 
+/**
+ * P6-071: a second cone for a subject the player must keep seeing (Shiro in his boss fight). While something solid sits
+ * on the real camera's line to his body (`subjectCone`, `RegionRuntime.subjectOccluder`), every world fragment in a cone
+ * from the camera to his body's centre dithers to near clear, and fades back after. His own materials are flagged
+ * (`markOccluderSubject`) and are never cut by it; the camera path is untouched.
+ */
+export const SUBJECT_OCC = {
+  /** Strongest fade at the centre (near clear: only a faint screen door of the slab stays). */
+  maxFade: 0.92,
+  /** Fade time constant (s). */
+  tau: 0.12,
+  /** The fade is held this long after the line clears, so a post brushing the line does not flicker. */
+  hold: 0.35,
+  /** Radius at his body: twice his farthest core point from the centre plus this (every core point is in the full fade). */
+  margin: 0.05,
+  minRadius: 0.16,
+  maxRadius: 0.5,
+  /** The cone stops this far before the centre. */
+  clear: 0.02,
+  /** A camera over his feet keeps the floor he stands on (feet plus this); from under his floor the deck itself is cut. */
+  floorKeep: 0.012,
+  /** A probe hit whose fade here is at least this counts as seen through (`occluderFadeAt`, the shiro_cam measure). */
+  seenThrough: 0.6,
+} as const;
+
 const uniforms = {
   uOccA: { value: new THREE.Vector3() },
   uOccB: { value: new THREE.Vector3() },
@@ -45,10 +70,16 @@ const uniforms = {
   uOccClear: { value: OCCLUDER.ratClear as number },
   uOccFloor: { value: -1e6 },
   uOccOn: { value: 0 },
+  uOcc2A: { value: new THREE.Vector3() },
+  uOcc2B: { value: new THREE.Vector3() },
+  uOcc2R: { value: SUBJECT_OCC.minRadius as number },
+  uOcc2Clear: { value: SUBJECT_OCC.clear as number },
+  uOcc2Floor: { value: -1e6 },
+  uOcc2On: { value: 0 },
 };
 
 const patched = new WeakSet<THREE.Material>();
-const KEY = 'occ1';
+const KEY = 'occ2';
 /** Patched materials still alive (a material's dispose drops it). */
 const live = new Set<THREE.Material>();
 /** Patched materials whose two programs are not both compiled yet, with an object that draws each (for the warm up). */
@@ -172,6 +203,12 @@ uniform float uOccR;
 uniform float uOccClear;
 uniform float uOccFloor;
 uniform float uOccOn;
+uniform vec3 uOcc2A;
+uniform vec3 uOcc2B;
+uniform float uOcc2R;
+uniform float uOcc2Clear;
+uniform float uOcc2Floor;
+uniform float uOcc2On;
 float occB2( vec2 a ) { a = floor( a ); return fract( a.x / 2.0 + a.y * a.y * 0.75 ); }
 float occBayer( vec2 a ) { return occB2( 0.5 * a ) * 0.25 + occB2( a ); }
 `;
@@ -189,6 +226,24 @@ const FRAG_BODY = `
     }
   }
 `;
+/** P6-071: the subject's cone (not compiled into the subject's own materials). Same shape as the rat's. */
+const FRAG_SUBJECT = `
+  if ( uOcc2On > 0.003 && vOccW.y > uOcc2Floor ) {
+    vec3 o2AB = uOcc2B - uOcc2A;
+    float o2L = max( length( o2AB ), 1e-4 );
+    float o2T = dot( vOccW - uOcc2A, o2AB ) / ( o2L * o2L );
+    float o2TMax = 1.0 - uOcc2Clear / o2L;
+    if ( o2T > 0.0 && o2T < o2TMax ) {
+      float o2D = length( vOccW - ( uOcc2A + o2AB * o2T ) );
+      float o2Rad = uOcc2R * ( 0.55 + 0.45 * o2T / max( o2TMax, 1e-3 ) );
+      float o2K = ( 1.0 - smoothstep( o2Rad * 0.5, o2Rad, o2D ) ) * uOcc2On;
+      if ( o2K > occBayer( gl_FragCoord.xy ) + 0.001 ) discard;
+    }
+  }
+`;
+/** The flag on a subject's own materials (Shiro's coat): the subject cone never cuts them. */
+const SUBJECT_SELF = 'occSubjectSelf';
+const isSubjectSelf = (m: THREE.Material): boolean => m.userData[SUBJECT_SELF] === true;
 
 /** True for the built-in lit and unlit mesh materials that can take the patch. */
 function patchable(m: THREE.Material): boolean {
@@ -215,10 +270,10 @@ export function patchOccluderMaterial(m: THREE.Material, drawnBy?: THREE.Object3
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = VERT_DECL + shader.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>\n${VERT_BODY}`);
     // P2B-003: the discard only in the variant drawn while the dither is in use (the cache key below says which).
-    shader.fragmentShader = FRAG_DECL + shader.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>\n${withDiscard(this) ? FRAG_BODY : ''}`);
+    shader.fragmentShader = FRAG_DECL + shader.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>\n${withDiscard(this) ? FRAG_BODY + (isSubjectSelf(this) ? '' : FRAG_SUBJECT) : ''}`);
   };
   m.customProgramCacheKey = function () {
-    return `${prevKey.call(this)}|${KEY}${withDiscard(this) ? 'd' : ''}`;
+    return `${prevKey.call(this)}|${KEY}${withDiscard(this) ? 'd' : ''}${isSubjectSelf(this) ? 's' : ''}`;
   };
   m.needsUpdate = true;
   return true;
@@ -238,8 +293,116 @@ export function installOccluderDither(root: THREE.Object3D, skip: Array<THREE.Ob
   return n;
 }
 
+/**
+ * P6-071: flags every material under `root` as the subject's own (call before `installOccluderDither`): the subject cone
+ * never cuts them. Returns how many were flagged.
+ */
+export function markOccluderSubject(root: THREE.Object3D): number {
+  let n = 0;
+  root.traverse((o) => {
+    const mat = (o as THREE.Mesh).isMesh ? (o as THREE.Mesh).material : undefined;
+    if (!mat) return;
+    for (const m of Array.isArray(mat) ? mat : [mat]) {
+      if (isSubjectSelf(m)) continue;
+      m.userData[SUBJECT_SELF] = true;
+      if (patched.has(m)) m.needsUpdate = true;
+      n++;
+    }
+  });
+  return n;
+}
+
+/** Whether a material takes the dither (a probe ray's hit on one that does not is never seen through). */
+export function occluderPatched(m: THREE.Material): boolean {
+  return patched.has(m);
+}
+
 /** Live state for debug reads (cameraInfo). */
 export const occluderState = { on: 0, target: 0 };
+/** P6-071: the subject cone's live state (`hold` s left of the fade after the line cleared). */
+export const subjectOccState = { on: 0, target: 0, hold: 0 };
+
+interface ConeIn {
+  a: THREE.Vector3;
+  b: THREE.Vector3;
+  r: number;
+  clear: number;
+  floor: number;
+  on: number;
+}
+
+/** The shader's cone, on the CPU: the fade (0 to 1, the share of the screen door cut) of a world fragment at `p`. */
+export function coneFade(p: { x: number; y: number; z: number }, c: ConeIn): number {
+  if (c.on <= 0.003 || p.y <= c.floor) return 0;
+  const abx = c.b.x - c.a.x;
+  const aby = c.b.y - c.a.y;
+  const abz = c.b.z - c.a.z;
+  const len = Math.max(Math.hypot(abx, aby, abz), 1e-4);
+  const t = ((p.x - c.a.x) * abx + (p.y - c.a.y) * aby + (p.z - c.a.z) * abz) / (len * len);
+  const tMax = 1 - c.clear / len;
+  if (!(t > 0 && t < tMax)) return 0;
+  const d = Math.hypot(p.x - (c.a.x + abx * t), p.y - (c.a.y + aby * t), p.z - (c.a.z + abz * t));
+  const rad = c.r * (0.55 + (0.45 * t) / Math.max(tMax, 1e-3));
+  const e0 = rad * 0.5;
+  const x = Math.min(1, Math.max(0, (d - e0) / Math.max(rad - e0, 1e-6)));
+  return (1 - x * x * (3 - 2 * x)) * c.on;
+}
+
+/**
+ * P6-071: how far a world fragment at `p` (on a patched material) is dithered away now, by either cone (the rat's or the
+ * subject's). The shiro_cam measure counts a blocker at `SUBJECT_OCC.seenThrough` or more as seen through.
+ */
+export function occluderFadeAt(p: { x: number; y: number; z: number }): number {
+  const rat = coneFade(p, { a: uniforms.uOccA.value, b: uniforms.uOccB.value, r: uniforms.uOccR.value, clear: uniforms.uOccClear.value, floor: uniforms.uOccFloor.value, on: uniforms.uOccOn.value });
+  const sub = coneFade(p, { a: uniforms.uOcc2A.value, b: uniforms.uOcc2B.value, r: uniforms.uOcc2R.value, clear: uniforms.uOcc2Clear.value, floor: uniforms.uOcc2Floor.value, on: uniforms.uOcc2On.value });
+  return Math.max(rat, sub);
+}
+
+/**
+ * P6-071: the subject cone for a body's core points seen from `camera`: its end (their centre), its radius (every point
+ * well inside the full fade) and the floor kept (his feet, only for a camera over them).
+ */
+export function subjectCone(camera: { x: number; y: number; z: number }, core: ReadonlyArray<readonly [number, number, number]>, feetY: number): { center: THREE.Vector3; radius: number; floor: number } {
+  const c = new THREE.Vector3();
+  for (const q of core) c.add(new THREE.Vector3(q[0], q[1], q[2]));
+  if (core.length) c.multiplyScalar(1 / core.length);
+  let far = 0;
+  for (const q of core) far = Math.max(far, Math.hypot(q[0] - c.x, q[1] - c.y, q[2] - c.z));
+  const radius = Math.min(SUBJECT_OCC.maxRadius, Math.max(SUBJECT_OCC.minRadius, 2 * far + SUBJECT_OCC.margin));
+  const floor = camera.y > feetY ? feetY + SUBJECT_OCC.floorKeep : -1e6;
+  return { center: c, radius, floor };
+}
+
+/**
+ * P6-071 per render frame: the subject cone from the real `camera` to `center` (radius `radius` at the body, fragments at or
+ * under `floor` kept). `blocked`: something solid is on the line to his body now; the fade is held `SUBJECT_OCC.hold` s
+ * after it clears. Call before the rat's `updateOccluder`, which owns the discard variant for both cones.
+ */
+export function updateSubjectOccluder(camera: THREE.Vector3, center: THREE.Vector3, radius: number, floor: number, blocked: boolean, dt: number): void {
+  const st = subjectOccState;
+  st.hold = blocked ? SUBJECT_OCC.hold : Math.max(0, st.hold - Math.max(0, dt));
+  uniforms.uOcc2A.value.copy(camera);
+  uniforms.uOcc2B.value.copy(center);
+  uniforms.uOcc2R.value = radius;
+  uniforms.uOcc2Floor.value = floor;
+  st.target = st.hold > 0 ? SUBJECT_OCC.maxFade : 0;
+  const k = 1 - Math.exp(-Math.max(0, dt) / SUBJECT_OCC.tau);
+  st.on += (st.target - st.on) * k;
+  if (st.on < 0.004 && st.target === 0) st.on = 0;
+  uniforms.uOcc2On.value = st.on;
+  if (st.on > 0 || st.target > 0) {
+    offFor = 0;
+    if (variantPin === null) setVariant(true);
+  }
+}
+
+/** P6-071: the subject cone off at once (his fight ended, a manual camera). */
+export function clearSubjectOccluder(): void {
+  subjectOccState.on = 0;
+  subjectOccState.target = 0;
+  subjectOccState.hold = 0;
+  uniforms.uOcc2On.value = 0;
+}
 
 /**
  * Per render frame: `camera` and `rat` (the rat's body centre) in world meters, `feetY` the rat's feet height, `blocked`
@@ -257,9 +420,11 @@ export function updateOccluder(camera: THREE.Vector3, rat: THREE.Vector3, feetY:
   if (occluderState.on < 0.004 && !blocked) occluderState.on = 0;
   uniforms.uOccOn.value = occluderState.on;
   // P2B-003: the discard programs from the first frame of a fade until it has been off for VARIANT_HOLD s.
-  if (occluderState.on > 0 || occluderState.target > 0) offFor = 0;
+  // P6-071: the subject cone keeps the variant too.
+  const inUse = occluderState.on > 0 || occluderState.target > 0 || subjectOccState.on > 0 || subjectOccState.target > 0;
+  if (inUse) offFor = 0;
   else offFor += Math.max(0, dt);
-  if (variantPin === null) setVariant(offFor < VARIANT_HOLD && (occluderState.on > 0 || occluderState.target > 0 || variantOn));
+  if (variantPin === null) setVariant(offFor < VARIANT_HOLD && (inUse || variantOn));
 }
 
 /** P2B-024: the dither's line (camera to the rat), its radius at the rat and how far it is faded in (the light shafts thin there too). */
@@ -272,6 +437,7 @@ export function clearOccluder(): void {
   occluderState.on = 0;
   occluderState.target = 0;
   uniforms.uOccOn.value = 0;
+  clearSubjectOccluder();
   offFor = VARIANT_HOLD;
   if (variantPin === null) setVariant(false);
 }

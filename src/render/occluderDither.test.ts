@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { VARIANT_HOLD, clearOccluder, ditherVariant, ditherWarmed, installOccluderDither, pinDitherVariant, takeDitherWarmups, updateOccluder, withDitherVariant } from './occluderDither';
+import { SUBJECT_OCC, VARIANT_HOLD, clearOccluder, coneFade, ditherVariant, ditherWarmed, installOccluderDither, markOccluderSubject, occluderFadeAt, pinDitherVariant, subjectCone, subjectOccState, takeDitherWarmups, updateOccluder, updateSubjectOccluder, withDitherVariant } from './occluderDither';
 
 /** The fragment shader three would compile for `m` now (onBeforeCompile on a stand-in shader). */
 function fragOf(m: THREE.Material): string {
@@ -118,5 +118,83 @@ describe('see-through dither discard variant (P2B-003)', () => {
     pinDitherVariant(null);
     clearOccluder();
     expect(ditherVariant()).toBe(false);
+  });
+});
+
+describe('subject cone (P6-071: what hides Shiro from the camera fades)', () => {
+  const camP = new THREE.Vector3(0, 0.5, 2);
+  // A cat's core about 0.3 m long, standing on a deck at y 1 (the camera is under the deck).
+  const core: Array<[number, number, number]> = [
+    [0, 1.25, -0.15],
+    [0, 1.33, -0.15],
+    [0, 1.2, -0.05],
+    [0, 1.18, 0.05],
+    [0, 1.16, 0.15],
+  ];
+
+  it('puts every core point well inside the full fade, and keeps his floor only for a camera over his feet', () => {
+    const c = subjectCone(camP, core, 1);
+    expect(c.radius).toBeGreaterThanOrEqual(SUBJECT_OCC.minRadius);
+    expect(c.radius).toBeLessThanOrEqual(SUBJECT_OCC.maxRadius);
+    for (const q of core) expect(Math.hypot(q[0] - c.center.x, q[1] - c.center.y, q[2] - c.center.z)).toBeLessThan(c.radius * 0.5);
+    expect(c.floor).toBe(-1e6); // from under the deck, the deck itself is cut
+    expect(subjectCone(new THREE.Vector3(0, 2, 2), core, 1).floor).toBeCloseTo(1 + SUBJECT_OCC.floorKeep, 6);
+  });
+
+  it('a blocker on the line to any core point is seen through once the fade is in, and fades back after the hold', () => {
+    clearOccluder();
+    const c = subjectCone(camP, core, 1);
+    for (let i = 0; i < 60; i++) updateSubjectOccluder(camP, c.center, c.radius, c.floor, true, 1 / 60);
+    expect(subjectOccState.on).toBeGreaterThan(0.85);
+    expect(ditherVariant()).toBe(true);
+    // Where each line to a core point crosses a slab at y 0.98 (the deck's underside): seen through.
+    for (const q of core) {
+      const t = (0.98 - camP.y) / (q[1] - camP.y);
+      const hit = { x: camP.x + (q[0] - camP.x) * t, y: 0.98, z: camP.z + (q[2] - camP.z) * t };
+      expect(occluderFadeAt(hit)).toBeGreaterThanOrEqual(SUBJECT_OCC.seenThrough);
+    }
+    // A wall well off the line is not cut.
+    expect(occluderFadeAt({ x: 1, y: 0.98, z: 1 })).toBe(0);
+    // Behind him (past the cone's end) nothing is cut.
+    expect(occluderFadeAt({ x: 0, y: 1.3, z: -1 })).toBe(0);
+    // The line clears: held SUBJECT_OCC.hold s, then it fades out.
+    for (let t = 0; t < SUBJECT_OCC.hold - 0.05; t += 1 / 60) updateSubjectOccluder(camP, c.center, c.radius, c.floor, false, 1 / 60);
+    expect(subjectOccState.on).toBeGreaterThan(0.85);
+    for (let t = 0; t < 1.5; t += 1 / 60) updateSubjectOccluder(camP, c.center, c.radius, c.floor, false, 1 / 60);
+    expect(subjectOccState.on).toBe(0);
+    clearOccluder();
+    expect(subjectOccState.on).toBe(0);
+  });
+
+  it('the cone matches the shader shape: full at the axis, none past the radius', () => {
+    const a = new THREE.Vector3(0, 0, 0);
+    const b = new THREE.Vector3(0, 0, -2);
+    const cone = { a, b, r: 0.3, clear: 0.02, floor: -1e6, on: 1 };
+    expect(coneFade({ x: 0, y: 0, z: -1 }, cone)).toBeCloseTo(1, 6);
+    expect(coneFade({ x: 0.3, y: 0, z: -1.99 }, cone)).toBe(0);
+    expect(coneFade({ x: 0, y: 0, z: 0.5 }, cone)).toBe(0);
+    expect(coneFade({ x: 0, y: -0.1, z: -1 }, { ...cone, floor: 0 })).toBe(0);
+  });
+
+  it('never compiles the subject cone into the subject own materials', () => {
+    clearOccluder();
+    pinDitherVariant(true);
+    const world = new THREE.MeshStandardMaterial();
+    const coat = new THREE.MeshStandardMaterial();
+    const scene = new THREE.Scene();
+    scene.add(new THREE.Mesh(new THREE.BoxGeometry(), world));
+    const cat = new THREE.Group();
+    cat.add(new THREE.Mesh(new THREE.BoxGeometry(), coat));
+    scene.add(cat);
+    expect(markOccluderSubject(cat)).toBe(1);
+    installOccluderDither(scene);
+    expect(fragOf(world)).toContain('uOcc2On > 0.003');
+    expect(fragOf(coat)).not.toContain('uOcc2On > 0.003');
+    expect(fragOf(coat)).toContain('discard'); // the rat's cone still cuts him
+    expect(coat.customProgramCacheKey()).not.toBe(world.customProgramCacheKey());
+    pinDitherVariant(null);
+    clearOccluder();
+    world.dispose();
+    coat.dispose();
   });
 });

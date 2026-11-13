@@ -110,7 +110,7 @@ import { BeltField, beltSpeed, beltVelocity, beltZone } from '../systems/facilit
 import { isQualityLevel, renderScaleFor, scaleRender, type QualityLevel } from '../render/quality';
 import { reflectStats, reflectionEdge, scaleReflections, scissorReflections } from '../render/puddle';
 import { assets } from '../assets/registry';
-import { clearOccluder, ditherVariant, installOccluderDither, occluderState, pinDitherVariant } from '../render/occluderDither';
+import { clearOccluder, clearSubjectOccluder, ditherVariant, installOccluderDither, occluderFadeAt, occluderPatched, occluderState, pinDitherVariant, SUBJECT_OCC, subjectCone, subjectOccState, updateSubjectOccluder } from '../render/occluderDither';
 import { DrawnOccluders } from '../render/drawnOccluders';
 import { actorOnLines, type ActorOccluder } from '../render/actorOccluders';
 import { bisector, solveCatchCam, type CatchCamPose, type CatchCamStats, type V3 } from '../actors/player/catchCam';
@@ -3944,6 +3944,8 @@ export class RegionRuntime {
         p.updateCamera(world.camera, feet, frameDt);
         // P4-071: the end beat eases from the last drawn frame onto the end framing the rig was pinned to.
         this.blendEndCamera(world.camera);
+        // P6-071: what hides Shiro from the camera just placed fades (the camera path is untouched).
+        this.subjectOccluder(world.camera.position, frameDt);
         lap?.('camera');
       } else {
         clearOccluder();
@@ -7016,7 +7018,13 @@ export class RegionRuntime {
       });
       return { ...(this.player?.magnetInfo() ?? {}), carrying: this.player?.carriedId() ?? null, pullables: items };
     }
-    if (cmd === 'cameraSees' && Array.isArray(a['point'])) return this.cameraSees(a['point'] as [number, number, number]);
+    // P6-071 negative control (shiro_cam `shiroCamFadeOff=1`): no subject cone, so a blocker of Shiro stays drawn.
+    if (cmd === 'subjectFade') {
+      this.subjectFadeOff = a['on'] === false;
+      if (this.subjectFadeOff) clearSubjectOccluder();
+      return { on: !this.subjectFadeOff };
+    }
+    if (cmd === 'cameraSees' && Array.isArray(a['point'])) return this.cameraSees(a['point'] as [number, number, number], a['faded'] === true);
     if (cmd === 'playerLoadout') {
       // P4-010 (read only): who the player is and what is on him: the rat variant, the locked loadout of a flashback (young
       // Tetsu), the cosmetic worn in each slot and the gadget in his slot, beside the save's own loadout (never changed).
@@ -7322,15 +7330,52 @@ export class RegionRuntime {
    * Debug (P2-056, read only): can the live camera see a world point? `inView` when it projects inside the frame, `blocked`
    * when a drawn opaque mesh lies on the line before it (the rear up check: the floor behind a crate).
    */
-  cameraSees(point: [number, number, number]): { inView: boolean; blocked: boolean; by: string | null; dist: number } | undefined {
+  cameraSees(point: [number, number, number], faded = false): { inView: boolean; blocked: boolean; by: string | null; dist: number; through?: string[] } | undefined {
     const w = this.world;
     if (!w) return undefined;
     const t = new THREE.Vector3(...point);
     w.camera.updateMatrixWorld();
     const ndc = t.clone().project(w.camera);
     const inView = ndc.z < 1 && Math.abs(ndc.x) <= 1 && Math.abs(ndc.y) <= 1;
-    const r = this.cameraRay(t);
-    return r ? { inView, blocked: r.blocked, by: r.by, dist: r.dist } : undefined;
+    const r = this.cameraRay(t, faded);
+    return r ? { inView, blocked: r.blocked, by: r.by, dist: r.dist, ...(faded ? { through: r.through } : {}) } : undefined;
+  }
+
+  /** P6-071: this frame's subject line (lines blocked of the core points), for `cameraInfo` and the shiro_cam log. */
+  private subjectLine = { n: 0, blocked: 0 };
+  /** P6-071 negative control (`region('subjectFade', {on: false})`). */
+  private subjectFadeOff = false;
+
+  /**
+   * P6-071 per render frame: Shiro's core points (`BossHost.shiroSight`) seen from the real render camera. A world solid or
+   * a drawn occluder on the line to any of them (the last 4 cm left out) fades the subject cone in (`updateSubjectOccluder`);
+   * outside his fight the cone is off.
+   */
+  private subjectOccluder(cam: THREE.Vector3, dt: number): void {
+    const sight = this.subjectFadeOff ? null : (this.boss?.shiroSight() ?? null);
+    const ph = this.physics;
+    if (!sight || !ph) {
+      if (subjectOccState.on > 0 || subjectOccState.target > 0) clearSubjectOccluder();
+      this.subjectLine = { n: 0, blocked: 0 };
+      return;
+    }
+    const drawn = this.player?.drawnOccluders ?? null;
+    let blocked = 0;
+    const end = new THREE.Vector3();
+    for (const q of sight.core) {
+      const dx = q[0] - cam.x;
+      const dy = q[1] - cam.y;
+      const dz = q[2] - cam.z;
+      const l = Math.hypot(dx, dy, dz);
+      if (l < 0.1) continue;
+      const far = l - 0.04;
+      const hit = ph.raycastWorld({ x: cam.x, y: cam.y, z: cam.z }, { x: dx / l, y: dy / l, z: dz / l }, far) !== null;
+      end.set(cam.x + (dx / l) * far, cam.y + (dy / l) * far, cam.z + (dz / l) * far);
+      if (hit || (drawn && drawn.segmentHit(cam, end) !== null)) blocked++;
+    }
+    this.subjectLine = { n: sight.core.length, blocked };
+    const cone = subjectCone(cam, sight.core, sight.feetY);
+    updateSubjectOccluder(cam, cone.center, cone.radius, cone.floor, blocked > 0, dt);
   }
 
   /** Opaque drawn meshes a probe ray may stop on (no sprites, films or hidden things). */
@@ -7364,7 +7409,11 @@ export class RegionRuntime {
     return { top: +top.toFixed(4), at, by };
   }
 
-  private cameraRay(target: THREE.Vector3): { blocked: boolean; dist: number; hitDist: number | null; by: string | null } | undefined {
+  /**
+   * `faded` (P6-071): a hit on a dithered material where a see-through cone cuts at least `SUBJECT_OCC.seenThrough` of its
+   * pixels now (`occluderFadeAt`) is seen through, as the player sees it; `through` names those.
+   */
+  private cameraRay(target: THREE.Vector3, faded = false): { blocked: boolean; dist: number; hitDist: number | null; by: string | null; through: string[] } | undefined {
     const w = this.world;
     const root = this.built?.root;
     if (!w || !root) return undefined;
@@ -7380,8 +7429,18 @@ export class RegionRuntime {
       const m = Array.isArray(o.material) ? o.material[0] : o.material;
       return o.isMesh === true && o.visible && !!m && m.visible !== false && !m.transparent && m.opacity >= 0.99 && m.depthWrite !== false;
     });
-    const first = hits.find((h) => h.distance < dist - 0.03);
-    return { blocked: !!first, dist: Number(dist.toFixed(3)), hitDist: first ? Number(first.distance.toFixed(3)) : null, by: first ? `${first.object.name || first.object.type}/${first.object.parent?.name ?? ''}` : null };
+    const name = (h: THREE.Intersection): string => `${h.object.name || h.object.type}/${h.object.parent?.name ?? ''}`;
+    const through: string[] = [];
+    const seenThrough = (h: THREE.Intersection): boolean => {
+      if (!faded) return false;
+      const o = h.object as THREE.Mesh;
+      const m = Array.isArray(o.material) ? o.material[0] : o.material;
+      if (!m || !occluderPatched(m) || occluderFadeAt(h.point) < SUBJECT_OCC.seenThrough) return false;
+      through.push(name(h));
+      return true;
+    };
+    const first = hits.find((h) => h.distance < dist - 0.03 && !seenThrough(h));
+    return { blocked: !!first, dist: Number(dist.toFixed(3)), hitDist: first ? Number(first.distance.toFixed(3)) : null, by: first ? name(first) : null, through };
   }
 
   /** Debug: where the follow camera is and whether it touches world geometry (it must never). */
@@ -7519,6 +7578,8 @@ export class RegionRuntime {
       ditherVariant: ditherVariant(),
       /** P2-108: a drawn mesh without a collider blocks the line to the rat's back or head (it is dithered), the index size and build time. */
       drawn: { blocked: p.drawnBlocked, triangles: p.drawnOccluders?.triangles ?? 0, buildMs: Number(this.drawnIndexMs.toFixed(1)) },
+      // P6-071: Shiro's subject cone: core lines blocked now, the fade.
+      subject: { ...this.subjectLine, on: Number(subjectOccState.on.toFixed(3)) },
       /** P2-157: the drawn mesh with a triangle within 1.5 near planes of the camera (about the near plane's corner: the view cuts into it), or null. */
       nearCut: p.drawnOccluders?.touchedBy(c, w.camera.near * 1.5) ?? null,
       inside,

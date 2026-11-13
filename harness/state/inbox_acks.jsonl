@@ -315,3 +315,4 @@
 {"id":"mmwd41ksy","ts":"2026-11-12T05:31:57.273Z","reply":"The dashboard had stopped. It is back up at http://localhost:4477. I added a task to keep it alive on its own.","tasks":["P7-212"]}
 {"id":"mmwd71176","ts":"2026-11-12T20:56:21.204Z","reply":"Paused, then resumed on your continue.","tasks":[]}
 {"id":"mmwe2l80w","ts":"2026-11-12T21:39:10.566Z","reply":"It had died again. It is back at http://localhost:4477 and now restarts on its own if it crashes (tested).","tasks":["P7-212"]}
+{"id":"mmwer6z2w","ts":"2026-11-13T09:07:38.641Z","reply":"Now: P6-071, the Shiro boss camera, fading out the deck that hides him. Agreed on the opening: added P7-222 at top priority to make it cinematic, with 3D shots in the world, moving art, timed text and sound, still short and skippable. It runs right after the camera task.","tasks":["P7-222"]}

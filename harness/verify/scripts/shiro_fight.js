@@ -730,9 +730,12 @@ async function caseSwipe() {
 const QS = new URLSearchParams(location.search);
 const CAM_OFF = QS.get('shiroCamOff') === '1';
 const CAM_CROP = QS.get('shiroCamCrop') === '1';
-// P6-071: the occlusion row is measured every run; its rule (no hidden run over CAM.hiddenMax s) fails the case only with NEZUMI_QUERY=shiroCamOccl=1 until the camera meets it
-// (P6-071 attempt 1: seed 1 hides him 3.25 s at the catwalk's south end; a sight cost in the orbit plan cut that but moved the input bots' paths and broke shiro_fight_p2).
-const CAM_OCCL = QS.get('shiroCamOccl') === '1';
+// P6-071: the occlusion row is measured every run; its rule (no hidden run over CAM.hiddenMax s) is on by default since attempt 2 (NEZUMI_QUERY=shiroCamOccl=0 turns it off)
+// (attempt 1, a sight cost in the orbit plan, moved the input bots' paths and broke shiro_fight_p2; attempt 2 fades what blocks him instead: seeds 1 to 4 hide him 0.25 s at most).
+const CAM_OCCL = QS.get('shiroCamOccl') !== '0';
+// P6-071 attempt 2: what blocks the real camera's line to his core fades (the subject cone, occluderDither.ts), and the measure sees through a blocker faded to
+// SUBJECT_OCC.seenThrough or more (`cameraSees {faded}`). Negative control NEZUMI_QUERY=shiroCamFadeOff=1 (no subject cone: must fail the hidden rule).
+const CAM_FADE_OFF = QS.get('shiroCamFadeOff') === '1';
 const CAM_PHASES = (QS.get('shiroCamPhases') || '1,2,3').split(',').map(Number);
 // P6-036 mission mode (window.__shiroFight = {case: 'cam', mission: 'M49'}): each phase starts as the mission's checkpoint (M49's script starts the fight, real subtitles and the mission's own
 // Tetsu), and phase 2 runs on into phase 3 live (the letter's fall into the slip's window is sampled too). The tracker and subtitle rects are still held up all fight.
@@ -766,7 +769,7 @@ async function caseCam() {
   const seenNow = (b, p) => {
     let n = 0;
     for (const q of b.sight || []) {
-      const r = D.region('cameraSees', { point: q });
+      const r = D.region('cameraSees', { point: q, faded: true });
       if (r && !r.blocked) n++;
     }
     return n;
@@ -775,7 +778,7 @@ async function caseCam() {
   // P6-071 occlusion over the whole fight, not only the tells: each sample casts a line from the lens to each of his drawn body points (tail out) that is in the frame.
   // `hidden`: under half of them in the frame AND clear (off screen counts as hidden too). A hidden run over `CAM.hiddenMax` s of sim fails (a dithered deck slab hid
   // him 2 s while Haru climbed the ladder under the gallery, P6-061 verify). `share`: blocked points of the in-frame points, all fight.
-  const occ = { n: 0, pts: 0, blocked: 0, hidden: 0, run: null, worst: { s: 0, at: '' }, runs: [], by: {}, log: [] };
+  const occ = { n: 0, pts: 0, blocked: 0, through: 0, hidden: 0, run: null, worst: { s: 0, at: '' }, runs: [], by: {}, log: [] };
   const occlusion = (at, t, why) => {
     const sp = D.region('shiroBoss', { op: 'points' });
     if (!sp || !sp.drawn || !sp.points) return;
@@ -787,9 +790,10 @@ async function caseCam() {
     for (const [k0, q] of body) {
       const core = OCC_CORE.includes(k0);
       if (core) coreN++;
-      const r = D.region('cameraSees', { point: q });
+      const r = D.region('cameraSees', { point: q, faded: true });
       if (!r || !r.inView) continue;
       occ.pts++;
+      if (r.through && r.through.length) occ.through++;
       if (r.blocked) {
         occ.blocked++;
         const k = (r.by || 'none').split('/')[0];
@@ -1039,6 +1043,7 @@ async function caseCam() {
     }
     D.region('bossCam', { tracker: true, subtitle: true });
     if (CAM_OFF) D.region('bossCam', { off: true });
+    if (CAM_FADE_OFF) D.region('subjectFade', { on: false });
     await S.frames(1);
     return t0;
   };
@@ -1124,6 +1129,7 @@ async function caseCam() {
     clearInput();
   }
   D.region('bossCam', { tracker: false, subtitle: false, ...(CAM_OFF ? { off: false } : {}) });
+  if (CAM_FADE_OFF) D.region('subjectFade', { on: true });
   D.region('shiroBoss', { op: 'tetsu', on: false });
 
   const perPhase = {};
@@ -1138,7 +1144,7 @@ async function caseCam() {
     haruMaxRun: haruMax, tellByPhase: perPhase, tells: tells.map((t) => `p${t.n} ${t.at}s ${t.move} ${t.dist} m on ${t.on} seen ${t.seen} of ${t.frames} first ${t.firstOn}`),
     ring: { n: fx.ring.n, share: pc(fx.ring.ok, fx.ring.n), least: r3(fx.ring.least), miss: fx.ring.miss }, arc: { n: fx.arc.n, share: pc(fx.arc.ok, fx.arc.n), least: r3(fx.arc.least), miss: fx.arc.miss },
     hud: { n: hud.n, hits: hud.count, names: hud.names, first: hud.hits.slice(0, 8) }, sight,
-    occlusion: { samples: occ.n, share: occ.pts ? r3(occ.blocked / occ.pts) : 0, hiddenSamples: occ.hidden, worst: occ.worst, runs: occ.runs, by: occ.by, log: occ.log }, clip, cuts: { boss: D.region('bossCam')?.cuts ?? null, heldShotFrames: cuts.held }, snap: { ...snap, limits: CAM.snap }, gust, pointer, sheets,
+    occlusion: { samples: occ.n, share: occ.pts ? r3(occ.blocked / occ.pts) : 0, seenThrough: occ.pts ? r3(occ.through / occ.pts) : 0, fadeOff: CAM_FADE_OFF, hiddenSamples: occ.hidden, worst: occ.worst, runs: occ.runs, by: occ.by, log: occ.log }, clip, cuts: { boss: D.region('bossCam')?.cuts ?? null, heldShotFrames: cuts.held }, snap: { ...snap, limits: CAM.snap }, gust, pointer, sheets,
   };
   note(`summary ${JSON.stringify({ ...summary, sheets: undefined })}`);
   const fails = [];
@@ -1164,7 +1170,7 @@ async function caseCam() {
   if (snap.over.length) fails.push(`snap: ${snap.over.slice(0, 4).join(' | ')}`);
   if (pointer.n !== pointer.shown) fails.push(`the pointer hidden in ${pointer.n - pointer.shown} of ${pointer.n} frames with Shiro off screen: ${pointer.miss.join(' ')}`);
   if (gust.off) fails.push(`the gust arrow off screen in ${gust.off} of ${gust.frames} frames`);
-  const metrics = { samples: samples.length, haru: A.haru.share, shiro: A.shiro.share, tetsu: A.tetsu.share, letter: A.letter.share, line: A.line.share, tellP1: perPhase[1].onShare, tellP2: perPhase[2].onShare, ring: summary.ring.share, ringLeast: summary.ring.least, arc: summary.arc.share, arcLeast: summary.arc.least, hud: hud.count, snapYaw: snap.yaw.v, snapPitch: snap.pitch.v, snapNdc: snap.ndc.v, snapCam: snap.cam.v, occluded: summary.occlusion.share, hiddenMax: occ.worst.s, hiddenSamples: occ.hidden };
+  const metrics = { samples: samples.length, haru: A.haru.share, shiro: A.shiro.share, tetsu: A.tetsu.share, letter: A.letter.share, line: A.line.share, tellP1: perPhase[1].onShare, tellP2: perPhase[2].onShare, ring: summary.ring.share, ringLeast: summary.ring.least, arc: summary.arc.share, arcLeast: summary.arc.least, hud: hud.count, snapYaw: snap.yaw.v, snapPitch: snap.pitch.v, snapNdc: snap.ndc.v, snapCam: snap.cam.v, occluded: summary.occlusion.share, seenThrough: summary.occlusion.seenThrough, hiddenMax: occ.worst.s, hiddenSamples: occ.hidden };
   const brief = JSON.stringify({ metrics, tellByPhase: perPhase, sight, phases, cuts: summary.cuts, snap: { yaw: snap.yaw, pitch: snap.pitch, ndc: snap.ndc, cam: snap.cam } });
   return { ok: fails.length === 0, reason: fails.length ? `${CAM_OFF ? 'NEGATIVE CONTROL (the plain follow camera): ' : ''}${fails.join(' || ')} || ${brief}` : `every actor framed: ${brief}`, summary, metrics };
 }

@@ -2,7 +2,7 @@ import type * as THREE from 'three';
 import type { Vec3Tuple } from '../../core/events';
 import type { FightTarget } from '../../systems/fight';
 import type { ActorOccluder } from '../../render/actorOccluders';
-import { installOccluderDither } from '../../render/occluderDither';
+import { installOccluderDither, markOccluderSubject } from '../../render/occluderDither';
 import { isKnownWord } from '../../world/signage/words';
 import { isFacePreset } from '../rat';
 import type { FacePreset } from '../rat/face/presets';
@@ -84,6 +84,9 @@ export interface BossHostEnv extends GonzoEnv {
   windClock?(t: number): void;
 }
 
+/** P6-071: Shiro's core points the camera must see (the shiro_cam hidden rule's `OCC_CORE`). */
+const SHIRO_SIGHT_CORE = new Set(['head', 'ears', 'neck1', 'spine3', 'hips']);
+
 /**
  * P5-025 the region's boss (one Gonzo at a time): spawns him (`ActorSpawn` kind `gonzo` or staging), joins him to the
  * fight targets, steps and draws him, feeds the boss bar, and runs the debug `region('gonzo', ...)` staging ops.
@@ -125,6 +128,8 @@ export class BossHost {
   spawnShiro(spec: ShiroSpec): ShiroBossActor {
     this.removeShiro();
     const s = new ShiroBossActor(spec, this.env);
+    // P6-071: the subject cone (what hides him from the camera fades) never cuts his own body.
+    markOccluderSubject(s.object);
     installOccluderDither(s.object);
     void s.occluder;
     this.env.warm([s.object, ...s.warmParts]);
@@ -519,6 +524,17 @@ export class BossHost {
     const m = s.moveNow;
     const arena = this.env.shiroArena?.() ?? null;
     return shiroFrame(haru, { feet: s.feet, yaw: s.heading, act: m.act, phase: m.phase, actT: m.t, aim: m.aim, tetsu: this.tetsuNow(arena), letter: arena?.letterFrame() ?? null, ...(arena ? { avoid: arena.camAvoid } : {}) });
+  }
+
+  /**
+   * P6-071: Shiro's drawn core (head, ears, neck, chest, hips: the shiro_cam hidden rule's points) and his feet height while
+   * his fight frames him, else null. What blocks the camera's line to them fades (`RegionRuntime.subjectOccluder`).
+   */
+  shiroSight(): { core: Vec3Tuple[]; feetY: number } | null {
+    const s = this.shiro;
+    if (!s || !s.object.visible || !(this.shiroBrain?.active || this.shiroFramed)) return null;
+    const core = s.drawnPoints().filter(([k]) => SHIRO_SIGHT_CORE.has(k)).map(([, q]) => q);
+    return core.length ? { core, feetY: s.feet[1] } : null;
   }
 
   /** P6-033: Tetsu's feet while he stands on the roof in phases 1 and 2: the fight's own body (`tetsuAt`), else his corner. */

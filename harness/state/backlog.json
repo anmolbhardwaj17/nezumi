@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-13T08:52:05.878Z",
+  "updated": "2026-11-13T09:07:34.939Z",
   "phases": [
     {
       "id": "P0",
@@ -18440,15 +18440,15 @@
       "agent": "builder",
       "priority": 4,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 1,
+      "status": "doing",
+      "attempts": 2,
       "notes": [
         "CAMERA TASK (planner P7): acceptance covers every actor, the whole duration and moving actors; builder flakecheck per CLAUDE.md camera rule (low usage mode: 3 runs only if a scenario fails).",
         "attempt 1 failed: Attempt 1 (5 rounds): planner sight costs cut seed 1 occlusion 15.5% to 3.5% but Shiro still hid 1.25 to 1.5 s on seeds 1, 2, 4 (planned camera is not the real one; held letter shot never re-plans) and shiro_fight_p2 regressed (shiroBot steers by camera). Reverted; kept the opt-in occlusion measure. Seed 4 swipe-tell bar issue no longer reproduces at HEAD (P6-067). NEXT ATTEMPT, different technique: do not change camera planning; instead fade or cut away the occluder (dither the gallery slab and any mesh between the real camera and Shiro to near clear while it blocks him, per frame from the real camera), so bots and plans are untouched. Patch of attempt 1: harness/reports/p6071/attempt.patch. Must keep shiro_fight_p2 and m49_framing ok."
       ],
       "created": "2026-11-08T09:10:48.496Z",
       "order": 10,
-      "started": "2026-11-13T07:26:54.289Z"
+      "started": "2026-11-13T08:53:04.345Z"
     },
     {
       "id": "P6-072",
@@ -20251,6 +20251,26 @@
       "done": "2026-11-13T07:26:36.702Z",
       "summary": "CH5_end s3 is now a low medium from Ginko's left (earring and bracelet side), no new shot; bow is a whole-body root pitch (nose 1.4 mm above floor); bracelet cord and knot thicker. Self-check: p7_221_sheet read, earring ring and red wrist string visible in s3; m50_ceremony_framing and ending_credits ok, endingneg=1 caught; quick OK. Den still and bow depth only slightly changed (nose limit).",
       "commit": "a1b19427"
+    },
+    {
+      "id": "P7-222",
+      "phase": "P7",
+      "title": "Make the game opening and how-to-play intro cinematic",
+      "desc": "Anmol 2026-11-13: the opening that shows the story setup, the rules and how things work feels like a slideshow of images. Make it cinematic and stylish: real 3D shots in the world (camera moves, the rat doing the thing being taught), motion on the painted art (slow push, parallax layers, light and rain), timed type and sound cues, letterbox, short cuts. Keep it short and skippable, and keep every rule it teaches. Placeholder audio is fine.",
+      "accept": [
+        "a frame sheet across the whole opening read by the verifier shows moving 3D shots and animated art, not static slides",
+        "every rule and control it taught before is still taught",
+        "skip works and the opening stays under its current length or 60 s",
+        "first-run flow scenarios and quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "mentor",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-13T09:07:34.938Z"
     }
   ]
 }
