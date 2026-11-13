@@ -2578,3 +2578,11 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-14 03:48 [P7-245] added: Alley and rooftop blocks: bricks, doors, AC, shed
 - 2026-11-14 03:48 [P7-246] added: Shrine and sento small set pieces
 - 2026-11-14 03:48 [P7-247] added: Prop cost trims: cables, matchbox chest, arcade fronts
+- 2026-11-14 03:49 [P7-235] start (attempt 1): Rebuild vending machines: real fronts, lit panels, buttons, slot, bottle display
+- 2026-11-14 03:54 [P7-248] added: preset_grade: add the distinct looks it does not cover yet
+- 2026-11-14 03:55 [P7-249] added: Loading: half-built scene with plain cubes shows before the NEZUMI loading card covers it
+- 2026-11-14 03:55 mentor message mmwfjpbe9 handled: You are right, that is a bug: the game draws the new area while it is still being built, before the loading card covers it. P7-249 makes the card cover the screen first and stay until the area is fully ready.
+- 2026-11-14 04:23 [P7-225] done: Caption scrim and larger rule captions (s6 reads like the others), cutscene humans prewarmed and first frame drawn under the black dip (0.45 s compile moved out of view); card logo clip not reproduced at 4 sizes. Self-check: sheet read, ch1_intro and cut_framing_ch1 ok, quick OK 43.
+- 2026-11-14 04:23 [P7-239] done: Marker with distance label, toast and fight strip scale with --hud-k at 1080p and 1440p. Self-check: 1440p shots read, ui_p7_013 and hud_label_centering ok, quick OK.
+- 2026-11-14 04:23 [P7-250] added: chapter_card_shots: Chapter 1 complete key art reported stretched (box 1.778 vs image 1.5)
+- 2026-11-14 04:23 [P7-251] added: HUD scale leftovers: world prompt, squeak pill, cover tag, boss pointer name, markerRect sizes

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-13T22:18:58.793Z",
+  "updated": "2026-11-13T22:53:10.094Z",
   "phases": [
     {
       "id": "P0",
@@ -20346,11 +20346,14 @@
       "agent": "builder",
       "priority": 3,
       "kind": "polish",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-13T11:29:45.145Z",
-      "started": "2026-11-13T21:58:02.167Z"
+      "started": "2026-11-13T21:58:02.167Z",
+      "done": "2026-11-13T22:53:09.908Z",
+      "summary": "Caption scrim and larger rule captions (s6 reads like the others), cutscene humans prewarmed and first frame drawn under the black dip (0.45 s compile moved out of view); card logo clip not reproduced at 4 sizes. Self-check: sheet read, ch1_intro and cut_framing_ch1 ok, quick OK 43.",
+      "commit": "1c195b63"
     },
     {
       "id": "P7-226",
@@ -20568,12 +20571,13 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "P7-234 plan: see docs/prop_audit.md. Koban vending = arcade sg_vending (only drink vending machine); capsule machine = tobacco machine drop (M04, M08, M09). Shotengai west at 241 of 250 draws and 251 of 256 MB: plan adds 0 draws and at most 3 MB. Add PartBuilder.bevelBox (later tasks depend on it)."
       ],
-      "created": "2026-11-13T19:52:05.653Z"
+      "created": "2026-11-13T19:52:05.653Z",
+      "started": "2026-11-13T22:19:10.949Z"
     },
     {
       "id": "P7-236",
@@ -20644,11 +20648,14 @@
       "agent": "builder",
       "priority": 4,
       "kind": "polish",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-13T21:24:22.986Z",
-      "started": "2026-11-13T21:58:02.219Z"
+      "started": "2026-11-13T21:58:02.219Z",
+      "done": "2026-11-13T22:53:09.979Z",
+      "summary": "Marker with distance label, toast and fight strip scale with --hud-k at 1080p and 1440p. Self-check: 1440p shots read, ui_p7_013 and hud_label_centering ok, quick OK.",
+      "commit": "1c195b63"
     },
     {
       "id": "P7-240",
@@ -20822,6 +20829,74 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-13T22:18:58.617Z"
+    },
+    {
+      "id": "P7-248",
+      "phase": "P7",
+      "title": "preset_grade: add the distinct looks it does not cover yet",
+      "desc": "Anmol 2026-11-14: check Low, Medium and High colour match only on views that are a standard look of their own, not ones similar to the 5 already covered (den night, shotengai day, shotengai night rain, rooftops dusk, ramen kitchen). Pick about 5 to 7 distinct looks, for example pachinko neon, sento steam, inari shrine lanterns, gadoshita grill, a connector or storm drain, the harbor or facility, a storm variant; skip any that read the same as a covered view. Add them to preset_grade.json and fix any preset that shifts colour. Lane 2 task.",
+      "accept": [
+        "preset_grade ok on all views (old and new) within the same limits; presetgrade sheet read by eye; quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "tooling",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-13T22:24:42.452Z"
+    },
+    {
+      "id": "P7-249",
+      "phase": "P7",
+      "title": "Loading: half-built scene with plain cubes shows before the NEZUMI loading card covers it",
+      "desc": "Anmol 2026-11-14: on loading he sees a lot of cubes (the region or placeholder geometry building, untextured or proxy boxes), and only then the NEZUMI loading poster appears. The loading card must cover the screen before any region teardown or build is drawn, and stay until the first fully textured, baked frame is ready. Check: new game, continue, chapter start, region travel, checkpoint retry, quality switch; look for frames rendered between the old scene and the card (card fade-in too slow or started after the swap begins, render loop not paused, textures or bake applied a few frames late, proxy or LOD boxes). Record frames every 50 ms through each load.",
+      "accept": [
+        "New scenario: frame capture through new game, continue, region travel and retry loads; no frame shows the half built scene or proxy cubes (each frame is old scene, card, or finished new scene); frame strip read by eye; negative control showing the old behaviour fails; loading_fast and region_travel ok; quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-13T22:25:31.453Z"
+    },
+    {
+      "id": "P7-250",
+      "phase": "P7",
+      "title": "chapter_card_shots: Chapter 1 complete key art reported stretched (box 1.778 vs image 1.5)",
+      "desc": "From P7-225: new keyart_ch1_complete.webp (2560x1707, P7-215) never rechecked; the check expects the image box ratio 1.5 and the box is 1.778. Add a fit entry (cover crop via keyartFit) or fix the box, read the card by eye. Lane 2 task.",
+      "accept": [
+        "chapter_card_shots ok; Chapter 1 complete card read by eye, not stretched; quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-13T22:53:10.045Z"
+    },
+    {
+      "id": "P7-251",
+      "phase": "P7",
+      "title": "HUD scale leftovers: world prompt, squeak pill, cover tag, boss pointer name, markerRect sizes",
+      "desc": "From P7-239: these stay 1x at 1440p and markerRect() in src/ui/hud/layout.ts uses 1x sizes for panel avoidance. Lane 2 task.",
+      "accept": [
+        "1440p shot read: all parts scale; hud_label_centering ok; quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 4,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-13T22:53:10.093Z"
     }
   ]
 }

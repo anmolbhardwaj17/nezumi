@@ -2798,3 +2798,7 @@ Why: Anmol's playtest: the sill exit was too hard, and standing in M20's ring di
 ## 2026-11-14 P7-234 prop audit: isolate set pieces in their real region
 - Set pieces are judged in their own region with clipping planes (`region('propIsolate', box)`), not rebuilt in a studio; prefabs are shown alone in the debug region `prop_studio`. Fix plans (docs/prop_audit.md) keep new detail on a region's existing surfaces, and the arcade's fixes add no draw calls (west half 241 of 250 draws, 251 of 256 MB at Medium DPR 2).
 - Why: region props are merged per surface with their neighbours and lit by the region's own lights and bake; a copy would show neither the real look nor the real cost.
+
+## 2026-11-14 P7-235 vending atlas and per tint vending prefabs
+The arcade's lit vending faces (four drink pictures, headers, price displays, the tobacco window and packs) share one 512 x 1024 canvas atlas without mips (`vendingAtlas.ts`) and are drawn as two merged meshes (steady, failing) instead of four panels; the drink machine is registered once per body tint (`sg_vending_<i>`), so the four machines merge into the half's surface batches instead of instancing. The sento cooler gets its own 256 x 512 atlas; its bottles are merged into the cooler's lit mesh, not instanced (no new draw). Why: the plan's budget is +0 draws (shotengai west 241 of 250); a placement tint also darkened the chrome and buttons; an instanced bottle set would be one more draw in the sento.
+
