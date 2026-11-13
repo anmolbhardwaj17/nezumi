@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ACTION_IDS, applyRebind, defaultBindings, InputManager, PROMPT_DEVICES, type InputDevice } from '../../core/input';
-import { parsePromptText, promptTextLabel } from './promptText';
+import { parsePromptText, promptTextLabel, setToggleSneak } from './promptText';
 import { actionGlyph, isPadGlyph, sourceGlyph } from './spec';
 
 describe('glyph for every action on every device (P2-075)', () => {
@@ -70,6 +70,12 @@ describe('prompt text tokens', () => {
     const b = defaultBindings();
     expect(promptTextLabel('Hold {sneak} to sneak', b, 'keyboard')).toBe('Hold C to sneak');
     expect(promptTextLabel('Hold {sneak} to sneak', b, 'xbox')).toBe('Hold RS to sneak');
+    // P7-013: {hold} is Hold, or Press while Toggle sneak is on.
+    expect(promptTextLabel('{hold} {sneak} to sneak', b, 'keyboard')).toBe('Hold C to sneak');
+    setToggleSneak(true);
+    expect(promptTextLabel('Wait. {hold} {sneak} to sneak', b, 'keyboard')).toBe('Wait. Press C to sneak');
+    expect(parsePromptText('{hold} {sneak}')).toEqual([{ text: 'Press' }, { text: ' ' }, { action: 'sneak' }]);
+    setToggleSneak(false);
     expect(promptTextLabel('{jump} Jump', b, 'playstation')).toBe('Cross Jump');
   });
 });

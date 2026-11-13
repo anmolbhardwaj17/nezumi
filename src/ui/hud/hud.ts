@@ -8,7 +8,7 @@ import type { EventBus, GameEvents, Vec3Tuple } from '../../core/events';
 import type { PromptDevice } from '../../core/input';
 import { renderPromptText } from '../glyphs/draw';
 import type { GlyphSource } from '../glyphs/context';
-import { promptTextLabel } from '../glyphs/promptText';
+import { holdVerb, promptTextLabel } from '../glyphs/promptText';
 import { actionGlyph, type Glyph } from '../glyphs/spec';
 import type { SettingsStore } from '../../core/settings';
 import type { MissionFacts } from '../../missions/runtime/mission';
@@ -700,6 +700,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
   let promptGlyph: Glyph | null = null;
   let hintText = '';
   let hintKeyDrawn = '';
+  let hintVerb = holdVerb();
   let hintLabel = '';
   let hintGlyphs: Glyph[] = [];
   let hintSerial = -1;
@@ -715,9 +716,10 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
       hintGlyphs = [];
       return;
     }
-    if (text === hintText && hintKeyDrawn === glyphs.promptKey) return;
+    if (text === hintText && hintKeyDrawn === glyphs.promptKey && hintVerb === holdVerb()) return;
     hintText = text;
     hintKeyDrawn = glyphs.promptKey;
+    hintVerb = holdVerb();
     const b = glyphs.getBindings();
     hintGlyphs = renderPromptText(trackerHint, text, b, glyphs.promptDevice, glyphs.padFamily, 28);
     hintLabel = promptTextLabel(text, b, glyphs.promptDevice, glyphs.padFamily);

@@ -10232,6 +10232,44 @@
    ]
   },
   {
+   "name": "ui_p7_013",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/p7_013_bindings.js",
+     "timeout": 120000
+    },
+    {
+     "script": "harness/verify/scripts/p7_013_loading_tip.js"
+    },
+    {
+     "viewport": [
+      1920,
+      1080
+     ],
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/p7_013_hud.js",
+     "timeout": 120000
+    },
+    {
+     "viewport": [
+      2560,
+      1440
+     ],
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/p7_013_hud.js",
+     "timeout": 120000
+    }
+   ],
+   "_note": "P7-013 and P7-126: Key bindings at 1280x720 (14 rows with Bite, whole rows, a one line key hint, Reset reachable), a loading screen tip, then the HUD at 1920x1080 and 2560x1440 (--hud-k 1.25 and 1.5, the tracker card grows) with the sneak hint reading Hold, and Press with Toggle sneak on."
+  },
+  {
    "name": "loading_chapter_shots",
    "steps": [
     {

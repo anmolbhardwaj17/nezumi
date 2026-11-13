@@ -18,7 +18,7 @@ const item = (id) => (ui().pause || { items: [] }).items.find((i) => i.id === id
 // Row counts per page (P2-075 added Fullscreen to the pause menu and Graphics, Controller rumble and Rumble strength to Controls;
 // P2-059 added Camera follow to Controls, P2-101 Movement feel, P2B-012 Ambience to Audio, P2B-025 Camera raindrops to Accessibility,
 // P4-007 Throw to Key bindings, P5-012 Block to Key bindings).
-const ROWS = { pause: 5, settings: 7, settings_audio: 7, settings_graphics: 3, settings_controls: 10, settings_access: 10, settings_bindings: 15 };
+const ROWS = { pause: 5, settings: 7, settings_audio: 7, settings_graphics: 3, settings_controls: 10, settings_access: 10, settings_bindings: 16 };
 const rowsOk = (want) => {
   const p = ui().pause;
   const n = p ? p.items.length : -1;
@@ -177,7 +177,10 @@ try {
   log.push(`binding rows ${rows.join(' ')}`);
   // P4-007 added Throw (T, the middle mouse button, the D-pad up); P5-012 Block (Q, LB; squeak moved to V).
   // P5-023 added Ginko wait and Ginko distract (1 and the D-pad left, 2 and the D-pad down).
-  if (rows.length !== 13) return fail(`expected 13 binding rows, got ${rows.length}: ${rows.join(' ')}`);
+  if (rows.length !== 14) return fail(`expected 14 binding rows, got ${rows.length}: ${rows.join(' ')}`);
+  // P7-126: Bite is a row (14 rows now): its key cap is the key slot (B), the left mouse button stays bound.
+  const bite = item('bind_attack');
+  if (!bite || bite.label !== 'Bite' || bite.key !== 'B' || bite.pad !== 'RT') return fail(`Bite row wrong: ${JSON.stringify(bite)}`);
   const thr = item('bind_throw');
   if (!thr || thr.label !== 'Throw' || thr.key !== 'T' || thr.pad !== 'Up') return fail(`Throw row wrong: ${JSON.stringify(thr)}`);
   const blk = item('bind_block');

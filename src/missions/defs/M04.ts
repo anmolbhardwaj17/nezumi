@@ -37,7 +37,7 @@ export const M04_MISSION: MissionDef = {
   start: { region: 'den', anchor: 'hatch' },
   variant: { time: 'night', weather: 'rain', era: 'present' },
   objectives: [
-    { id: M04.pipe, type: 'reach', text: 'Sneak past the pups to the kitchen pipe and climb up to the ramen kitchen', hint: 'Hold {sneak} to sneak', tip: 'Pups sleep light. Hold sneak and walk past them.', anchor: 'floor_drain', radius: 0.35, region: 'ramen_kitchen' },
+    { id: M04.pipe, type: 'reach', text: 'Sneak past the pups to the kitchen pipe and climb up to the ramen kitchen', hint: '{hold} {sneak} to sneak', tip: 'Pups sleep light. Hold sneak and walk past them.', anchor: 'floor_drain', radius: 0.35, region: 'ramen_kitchen' },
     { id: M04.capsule, type: 'collect', text: 'Pick up the capsule by the drain', hint: 'Press {interact} to pick it up', tip: 'The capsule is by the drain. Walk up and take it, quickly.', item: CAPSULE.itemId, region: 'ramen_kitchen', after: [M04.pipe] },
     { id: M04.noren, type: 'reach', text: 'Carry it out under the noren into the arcade', tip: 'Duck under the noren. A cook is looking at his pot, not at the floor.', anchor: 'ramen_noren', radius: 0.5, region: 'shotengai', after: [M04.capsule] },
     { id: M04.row, type: 'reach', text: 'Get past the vending row to the tobacconist, unseen', tip: 'Tile is loud. Cardboard is your friend. Keep behind the vending row.', anchor: 'drop_tobacco_machine', radius: 0.9, region: 'shotengai', after: [M04.noren] },

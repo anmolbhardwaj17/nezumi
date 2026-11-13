@@ -60,9 +60,9 @@ export interface SeenSteps {
   add(stepId: string): void;
 }
 
-/** The `{action}` tokens of a hint, in order. */
+/** The `{action}` tokens of a hint, in order (`{hold}` is a word, not an action). */
 export function hintActions(text: string): string[] {
-  return [...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1] as string);
+  return [...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1] as string).filter((a) => a !== 'hold');
 }
 
 /**

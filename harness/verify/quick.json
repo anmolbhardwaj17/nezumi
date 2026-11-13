@@ -488,7 +488,7 @@
 
     { "path": "src/ui/hud/hud.ts", "scenarios": ["hud_lent_gadget", "optional_row", "step_clarity", "hud_label_centering", "hud_off_rat", "hud_eyes", "ui_prompts", "tail_lab"] },
     { "path": "src/ui/hud/", "scenarios": ["step_clarity", "hud_label_centering", "hud_off_rat", "hud_eyes", "ui_hud_den", "ui_prompts", "fight_feedback"] },
-    { "path": "src/ui/styles.css", "scenarios": ["mouse_look_real_negative", "hud_label_centering", "step_clarity", "ui_prompts", "ui_hud_den", "ui_mobile", "hud_off_rat", "title_keyart"] },
+    { "path": "src/ui/styles.css", "scenarios": ["mouse_look_real_negative", "hud_label_centering", "step_clarity", "ui_prompts", "ui_hud_den", "ui_mobile", "hud_off_rat", "title_keyart", "ui_p7_013", "ui_menus"] },
     { "path": "src/ui/menu/resultsScreen.ts", "scenarios": ["results_celebrate", "results_celebrate_phone", "results_next", "core_next"] },
     { "path": "src/ui/menu/resultsSequence.ts", "scenarios": ["results_celebrate"] },
     { "path": "src/ui/menu/haruPreview.ts", "scenarios": ["results_celebrate"] },
@@ -640,7 +640,7 @@
     { "path": "src/hub/", "scenarios": ["core_next", "den_hub_flow", "den_hub_shots", "den_shop_wardrobe", "den_wardrobe_hint", "results_next", "den_hub_ch3", "den_hub_ch4", "den_hub_ch5", "den_denki_workshop"] },
 
     { "path": "src/core/input/", "scenarios": ["ui_gamepad", "ui_prompts", "ui_settings_persist", "den_shop_gamepad", "debug_input_overlay"] },
-    { "path": "src/core/input/binding", "scenarios": ["ui_bindings_migrate", "ui_menus", "ui_settings_persist", "ui_gamepad", "ui_prompts"] },
+    { "path": "src/core/input/binding", "scenarios": ["ui_bindings_migrate", "ui_menus", "ui_settings_persist", "ui_gamepad", "ui_prompts", "ui_p7_013"] },
     { "path": "src/missions/defs/SHIELDLAB.ts", "scenarios": ["hud_lent_gadget"] },
     { "path": "src/core/input/manager", "scenarios": ["cutscene_test", "ui_gamepad", "ui_prompts"] },
     { "path": "src/core/input/pointerLock", "scenarios": ["mouse_look_real_negative", "ui_fullscreen", "camera_settings"] },

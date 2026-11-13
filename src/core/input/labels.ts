@@ -70,6 +70,21 @@ export function primarySource(bindings: BindingMap, action: ActionId, device: De
   return null;
 }
 
+/**
+ * P7-126: actions whose mouse button is a fixed default the player keeps while changing the key (Bite: left mouse button).
+ * Their rebind works per slot (key, mouse button, pad button) and their key cap shows the key slot, never the mouse button.
+ */
+export const SLOTTED_ACTIONS: readonly ActionId[] = ['attack'];
+export const isSlotted = (a: ActionId): boolean => SLOTTED_ACTIONS.includes(a);
+
+/** What the Key bindings row shows in the key cap: the first key (a slotted action skips its mouse button), or null. */
+export function keySlotSource(bindings: BindingMap, action: ActionId): SourceId | null {
+  if (!isSlotted(action)) return primarySource(bindings, action, 'keyboard');
+  const list = bindings[action] as Parameters<typeof bindingSources>[0][];
+  for (const b of list) for (const s of bindingSources(b)) if (s.startsWith('key:')) return s;
+  return null;
+}
+
 /** Keyboard or gamepad for a prompt device. */
 export const deviceKindOf = (d: PromptDevice | DeviceKind): DeviceKind => (d === 'keyboard' ? 'keyboard' : 'gamepad');
 const familyOf = (d: PromptDevice | DeviceKind): PadFamily => (d === 'keyboard' || d === 'gamepad' ? 'xbox' : d);
@@ -87,11 +102,11 @@ export function actionLabel(bindings: BindingMap, action: ActionId, device: Devi
 }
 
 /** Button actions the player can rebind in the settings (gameplay verbs; menus and pause stay fixed). */
-export const REBINDABLE_ACTIONS = ['sprint', 'sneak', 'jump', 'rear', 'interact', 'gnaw', 'squeak', 'gadget', 'throw', 'dodge', 'block', 'ally_hold', 'ally_distract'] as const satisfies readonly ActionId[];
+export const REBINDABLE_ACTIONS = ['sprint', 'sneak', 'jump', 'rear', 'interact', 'gnaw', 'squeak', 'gadget', 'throw', 'dodge', 'attack', 'block', 'ally_hold', 'ally_distract'] as const satisfies readonly ActionId[];
 export type RebindableAction = (typeof REBINDABLE_ACTIONS)[number];
 
 /** Names that are not just the id with a capital (menus, prompts, rebind notices). */
-const ACTION_NAMES: Partial<Record<ActionId, string>> = { gnaw: 'Chew', rear: 'Rear up', ally_hold: 'Ginko wait', ally_distract: 'Ginko distract' };
+const ACTION_NAMES: Partial<Record<ActionId, string>> = { gnaw: 'Chew', attack: 'Bite', rear: 'Rear up', ally_hold: 'Ginko wait', ally_distract: 'Ginko distract' };
 
 /** Display name of an action ("sneak" becomes "Sneak", "rear" is "Rear up"; P6-051: "gnaw" is "Chew", the word players know). */
 export const actionName = (a: ActionId): string => ACTION_NAMES[a] ?? a.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());

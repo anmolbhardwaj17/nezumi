@@ -224,7 +224,10 @@ html[data-sub-size='large'] { --sub-size: 27px; }
 .menu-row.kind-rebind .label { flex: 1 1 auto; }
 
 .menu-note-line { margin: 2px 0 0; font-size: 16px; line-height: 1.35; letter-spacing: 0.03em; color: var(--muted); white-space: pre-line; }
-.menu-keys { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 11px; margin-top: 2px; font-size: 13px; letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); }
+/* P7-013: the key hint stays one line on a desktop panel (it wrapped to two and squeezed the Key bindings list at 720 p);
+   a phone width panel may wrap. */
+.menu-keys { display: flex; flex-wrap: nowrap; align-items: center; gap: 4px 9px; margin-top: 2px; font-size: 13px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+@media (max-width: 600px) { .menu-keys { flex-wrap: wrap; } }
 .menu-keys .hint { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
 .menu-keys .hint .glyph + .glyph { margin-left: -1px; }
 .menu-row .glyph + .glyph { margin-left: 8px; }
@@ -889,6 +892,7 @@ body.retry-card-up .hud-prompt-slot { opacity: 0; }
 .subtitle-box::before { content: ''; position: absolute; left: -4px; top: -4px; width: 12px; height: 12px; border-left: 2px solid var(--lantern-red); border-top: 2px solid var(--lantern-red); }
 .subtitle-box::after { content: ''; position: absolute; right: -4px; bottom: -4px; width: 12px; height: 12px; border-right: 2px solid var(--lantern-red); border-bottom: 2px solid var(--lantern-red); }
 .subtitle-box[hidden] { display: none; }
+.subtitle-box.sub-suppressed { visibility: hidden; }
 /* P2-116: an instruction whose objective ended fades out quickly (the inline duration comes from the dialogue system). */
 .subtitle-box.sub-fading { opacity: 0; transition-property: opacity; transition-timing-function: linear; }
 .sub-portrait {
@@ -1270,3 +1274,20 @@ body.retry-card-up .hud-prompt-slot { opacity: 0; }
 .gfx-note.back .gfx-note-dot { background: var(--neon-cyan); animation: none; }
 @keyframes gfx-note-pulse { from { opacity: 0.35; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .gfx-note-dot { animation: none; } }
+
+/* P7-013: the HUD scales up on big screens. The left stack (tracker, optional row, tail meter, watch meter) scales as a block
+   from its corner (a transform, so the stack's gaps are measured on the scaled boxes), and every other glyph grows by zoom.
+   Glyphs inside the scaled block already scale with it. 1080 p: x1.25, 1440 p: x1.5. Phones and 720 p stay at 1. */
+:root { --hud-k: 1; }
+@media (min-width: 1600px) and (min-height: 900px) { :root { --hud-k: 1.25; } }
+@media (min-width: 2200px) and (min-height: 1200px) { :root { --hud-k: 1.5; } }
+@media (min-width: 1600px) and (min-height: 900px) {
+  /* `scale`, not `transform`: a panel's own entrance keyframe animates transform. */
+  .hud-tracker, .hud-optional, .hud-tail, .hud-watch { scale: var(--hud-k); transform-origin: left top; }
+  .hud-watch[data-side='right'], .hud-status { transform-origin: right top; }
+  .hud-status { scale: var(--hud-k); }
+  .hud-gem, .hud-hidden { scale: var(--hud-k); transform-origin: left bottom; }
+  .hud-hidden { bottom: calc(max(18px, env(safe-area-inset-bottom)) + 62px * var(--hud-k)); }
+  .hud .glyph { zoom: var(--hud-k); }
+  .hud-tracker .glyph, .hud-optional .glyph, .hud-tail .glyph, .hud-watch .glyph, .hud-status .glyph, .hud-gem .glyph, .hud-hidden .glyph { zoom: 1; }
+}

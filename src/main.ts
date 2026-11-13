@@ -1632,6 +1632,7 @@ async function boot(): Promise<void> {
     }
     hub.frame(hudOn && !loading.visible);
     hud.update(dtMs / 1000);
+    subtitleBox.suppress(pause.visible);
     subtitleBox.tick();
     title?.tick();
     loadingView.tick();
