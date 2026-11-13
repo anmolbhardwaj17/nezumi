@@ -1536,6 +1536,11 @@ export class RegionRuntime {
     }
   }
 
+  /** P7-225: draws the scene once through the real pipeline now (a cutscene's staged human, in the cut's black). */
+  warmFrame(): void {
+    this.render.warm();
+  }
+
   /** P5-070: the player's hidden parts (`player.warmParts`) compiled for the live scene and pipeline. */
   private warmPlayerParts(): void {
     if (this.player && this.player.warmParts.length > 0) this.render.holdPrograms(this.player.warmParts);
