@@ -1,5 +1,5 @@
 {
-  "_doc": "P7-230 hue gate (scenario hue_all, script harness/verify/scripts/hue_all.js): the base look rule's frame hue limit (src/render/baseLook.ts BASE_HUE_LIMIT, mirrored here and in harness/bin/huecheck.mjs; baseLook.test.ts keeps all three equal) over every look proof pose (harness/look_proof/poses.json, all views but the hub) and the spawn view of every region variant no pose shows. `spawns` lists those variants (name, region, time, weather). `exempt` names a frame (view_pose or a spawn name) that may pass the limit by design, with the reason: it is still measured and logged, never failed. Keep it short: a frame framed on a lamp's own pool, or one whose subject is a warm material (the torii tunnel), nothing else. The connectors are not here: their spawn camera sits in the pipe (conn_den_kitchen is covered by its look proof poses).",
+  "_doc": "P7-230 hue gate (scenario hue_all, script harness/verify/scripts/hue_all.js): the base look rule's frame hue limit (src/render/baseLook.ts BASE_HUE_LIMIT, mirrored here and in harness/bin/huecheck.mjs; baseLook.test.ts keeps all three equal) over every look proof pose (harness/look_proof/poses.json, all views but the hub) and the spawn view of every region variant no pose shows. `spawns` lists those variants (name, region, time, weather). `exempt` names a frame (view_pose or a spawn name) that may pass the limit by design, with the reason: it is still measured and logged, never failed. Keep it short: a frame framed on a lamp's own pool, or one whose subject is a warm material (the torii tunnel), nothing else. The connectors: conn_den_kitchen by its look proof poses; the other three by their spawn view (P7-233: each now has a `start` anchor in the pipe, so a load with no trip puts the rat and the camera inside it).",
   "limit": { "cast": 0.04, "warm": 0.4, "baseShare": 0.88, "chroma": 0.04, "coolCast": 0.07, "warmHue": [20, 100], "coolHue": [110, 300] },
   "spawns": [
     { "name": "back_alley_night_rain", "region": "back_alley", "time": "night", "weather": "rain" },
@@ -12,7 +12,10 @@
     { "name": "harbor_storm", "region": "harbor", "time": "night", "weather": "storm" },
     { "name": "harbor_day_rain", "region": "harbor", "time": "day", "weather": "rain" },
     { "name": "kurosawa_rain", "region": "kurosawa_hq", "time": "night", "weather": "rain" },
-    { "name": "kurosawa_storm", "region": "kurosawa_hq", "time": "night", "weather": "storm" }
+    { "name": "kurosawa_storm", "region": "kurosawa_hq", "time": "night", "weather": "storm" },
+    { "name": "conn_koban_alley", "region": "conn_koban_alley", "time": "night", "weather": "clear" },
+    { "name": "conn_sento_drains", "region": "conn_sento_drains", "time": "night", "weather": "clear" },
+    { "name": "conn_facility_harbor", "region": "conn_facility_harbor", "time": "night", "weather": "clear" }
   ],
   "exempt": {
     "inari_shrine_table": "framed on the hall lantern's own pool: the offering cloth and the bowls are what the lantern lights, the stone round them stays grey",

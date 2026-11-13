@@ -33,6 +33,9 @@ export const SENTO_DRAINS_ANCHORS = (): Record<string, Anchor> => {
   return {
     /** A first trip from the sento starts here (facing down the pipe), a repeat trip nearer the far end. */
     from_sento: at(0.4),
+    /** P7-233: a load with no trip (debug, shots) starts here, far enough in (as the culvert's 0.95 m) for the camera's arm to fit
+     * in the pipe behind the rat. */
+    start: at(0.95),
     short_from_sento: at(L - 1.3),
     /** A trip toward the drains hands over here (the drains end's grate). */
     to_drains: at(L - 0.25),

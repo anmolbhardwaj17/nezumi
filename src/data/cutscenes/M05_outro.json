@@ -1,7 +1,7 @@
 {
   "id": "M05_outro",
   "mission": "M05",
-  "note": "P7-189 outro, staged in P7-190: the mission's last objective (in place of the end talk), then the fade to the results. Reuses existing line ids, no new story. Cameras checked in engine (scenario outro_ch12: every rat whole or out of frame, no probe fallback). Denki on the sill of his vent (M05_end), the menma crunch recipe (M05_290, the reward line) then Ginko's call home. Haru is placed on the vent anchor and Denki on the sill beside him (the sill is 0.62 m wide).",
+  "note": "P7-189 outro, staged in P7-190: the mission's last objective (in place of the end talk), then the fade to the results. Reuses existing line ids, no new story. Cameras checked in engine (scenario outro_ch12: every rat whole or out of frame, no probe fallback). Denki on the sill of his vent (M05_end), the menma crunch recipe (M05_290, the reward line) then Ginko's call home. Haru is placed on the vent anchor and Denki on the sill beside him (the sill is 0.62 m wide). P7-232: s2 looks at x 7.40 with fov 55 to 54 (was 7.31, 52 to 51): Haru's tail tip had almost no margin at the left edge and drifted out at 7.25 to 8.0 s.",
   "region": "back_alley",
   "variant": {
     "time": "night",
@@ -135,12 +135,12 @@
           ],
           "look": {
             "at": [
-              7.31,
+              7.4,
               0.67,
               1.46
             ]
           },
-          "fov": 52
+          "fov": 55
         },
         "to": {
           "at": [
@@ -150,12 +150,12 @@
           ],
           "look": {
             "at": [
-              7.31,
+              7.4,
               0.67,
               1.46
             ]
           },
-          "fov": 51
+          "fov": 54
         },
         "ease": "inOut"
       },

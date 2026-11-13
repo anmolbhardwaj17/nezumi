@@ -38,6 +38,8 @@ export const FACILITY_HARBOR_ANCHORS = (): Record<string, Anchor> => {
   return {
     /** A first trip from the facility starts here (facing down the culvert), a repeat trip nearer the far end. */
     from_facility: at(FIRST_IN),
+    /** P7-233: a load with no trip (debug, shots) starts here too, so its spawn camera sits behind the rat in the culvert. */
+    start: at(FIRST_IN),
     short_from_facility: at(L - 2.6),
     /** A trip toward the harbor hands over here (the culvert's mouth). */
     to_harbor: at(L - 0.3),

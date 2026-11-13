@@ -1,7 +1,7 @@
 {
   "id": "M26_outro",
   "mission": "M26",
-  "note": "P7-189 outro (data only, not wired: P7-180 plays it after the mission's last objective, then fades to results). Reuses existing line ids, no new story. Camera points are computed from the anchors and not yet checked in engine: the sequencer's probe pulls a blocked camera in, and the P7-180 builder should look at each shot. Haru has Mori's notebook page (M26_end), Ginko by radio. Last shot: he drops into the drain channel. P7-180 (eyed in engine): s2's camera moved to the drain side (the west side was walled and pulled the lens onto his tail); s3 places Haru at the sump's outflow pipe (a walk from the slide's head left him out of frame for half the shot).",
+  "note": "P7-189 outro (data only, not wired: P7-180 plays it after the mission's last objective, then fades to results). Reuses existing line ids, no new story. Camera points are computed from the anchors and not yet checked in engine: the sequencer's probe pulls a blocked camera in, and the P7-180 builder should look at each shot. Haru has Mori's notebook page (M26_end), Ginko by radio. Last shot: he drops into the drain channel. P7-180 (eyed in engine): s2's camera moved to the drain side (the west side was walled and pulled the lens onto his tail); s3 places Haru at the sump's outflow pipe (a walk from the slide's head left him out of frame for half the shot). P7-233: s3 has a cooling grade lift (gain 0.94, 1.0, 1.1): the ochre drain stone went from 51% to 32% warm share.",
   "region": "sento",
   "variant": {
     "time": "night",
@@ -209,6 +209,13 @@
           10.6
         ],
         "scale": 0.7
+      },
+      "grade": {
+        "gain": [
+          0.94,
+          1.0,
+          1.1
+        ]
       }
     }
   ]

@@ -32,6 +32,9 @@ export const KOBAN_ALLEY_ANCHORS = (): Record<string, Anchor> => {
   return {
     /** A first trip from the koban starts here (facing down the duct), a repeat trip nearer the far end. */
     from_koban: at(0.4),
+    /** P7-233: a load with no trip (debug, shots) starts here, far enough in (as the culvert's 0.95 m) for the camera's arm to fit
+     * in the duct behind the rat. */
+    start: at(0.95),
     short_from_koban: at(L - 1.2),
     /** A trip toward the alley hands over here (the wall vent's louvres). */
     to_alley: at(L - 0.25),

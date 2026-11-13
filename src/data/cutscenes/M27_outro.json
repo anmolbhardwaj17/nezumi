@@ -1,7 +1,7 @@
 {
   "id": "M27_outro",
   "mission": "M27",
-  "note": "P7-189 outro (data only, not wired: P7-180 plays it after the mission's last objective, then fades to results). Reuses existing line ids, no new story. Camera points are computed from the anchors and not yet checked in engine: the sequencer's probe pulls a blocked camera in, and the P7-180 builder should look at each shot. Denki at the vent after the firecracker gift (M27_vent, M27_end): he has just said he is Haru's only mouse. Ginko's call is the radio. Last shot: Mori's lit window across the roofs, where Shiro lives. P7-180: Denki's two vent lines (M27_226, M27_228) are said by the vent talk just before (M27_vent, its own objective), so s1 carries Haru's M27_229 to Denki and s2 Ginko's M27_230. P7-180 (eyed in engine): the vent unit stands east of the pair, so s1 and s2 look from the west; s3 keeps Haru in the foreground under the window.",
+  "note": "P7-189 outro (data only, not wired: P7-180 plays it after the mission's last objective, then fades to results). Reuses existing line ids, no new story. Camera points are computed from the anchors and not yet checked in engine: the sequencer's probe pulls a blocked camera in, and the P7-180 builder should look at each shot. Denki at the vent after the firecracker gift (M27_vent, M27_end): he has just said he is Haru's only mouse. Ginko's call is the radio. Last shot: Mori's lit window across the roofs, where Shiro lives. P7-180: Denki's two vent lines (M27_226, M27_228) are said by the vent talk just before (M27_vent, its own objective), so s1 carries Haru's M27_229 to Denki and s2 Ginko's M27_230. P7-180 (eyed in engine): the vent unit stands east of the pair, so s1 and s2 look from the west; s3 keeps Haru in the foreground under the window. P7-233: every shot has a cooling grade lift (gain 0.9, 1.02, 1.1): base cast 0.044 to 0.029. s1 and s3 stay exempt from the hue limit on warm share (41 to 43%, limit 40%): the rooftop wall stands in the low sun's own light, the light of the scene, and the gravel and the rats under it read near neutral.",
   "region": "rooftops",
   "variant": {
     "time": "dusk",
@@ -118,6 +118,13 @@
           12.4
         ],
         "scale": 0.65
+      },
+      "grade": {
+        "gain": [
+          0.9,
+          1.02,
+          1.1
+        ]
       }
     },
     {
@@ -223,6 +230,13 @@
           12.22
         ],
         "scale": 0.65
+      },
+      "grade": {
+        "gain": [
+          0.9,
+          1.02,
+          1.1
+        ]
       }
     },
     {
@@ -312,6 +326,13 @@
           12.7
         ],
         "scale": 0.65
+      },
+      "grade": {
+        "gain": [
+          0.9,
+          1.02,
+          1.1
+        ]
       }
     }
   ]
