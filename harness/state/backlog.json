@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-13T06:54:51.022Z",
+  "updated": "2026-11-13T07:26:36.719Z",
   "phases": [
     {
       "id": "P0",
@@ -20241,11 +20241,14 @@
       "agent": "builder",
       "priority": 3,
       "kind": "polish",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-13T05:40:03.410Z",
-      "started": "2026-11-13T06:54:51.022Z"
+      "started": "2026-11-13T06:54:51.022Z",
+      "done": "2026-11-13T07:26:36.702Z",
+      "summary": "CH5_end s3 is now a low medium from Ginko's left (earring and bracelet side), no new shot; bow is a whole-body root pitch (nose 1.4 mm above floor); bracelet cord and knot thicker. Self-check: p7_221_sheet read, earring ring and red wrist string visible in s3; m50_ceremony_framing and ending_credits ok, endingneg=1 caught; quick OK. Den still and bow depth only slightly changed (nose limit).",
+      "commit": "a1b19427"
     }
   ]
 }
