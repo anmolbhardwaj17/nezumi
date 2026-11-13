@@ -2488,3 +2488,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-13 07:34 [P7-213] done: 29 of 70 textures and decals placed (shotengai, harbor, back alley vans, den, gadoshita, shrine rebaked, storm drains fort, rooftops east, heist set); 41 unplaced with quoted reasons in decisions.md (most wait on unbuilt konbini, subway, fish market, Kurosawa interior). Verifier: sheet read, right images at rat scale; assetwiring 29/41 with every reason checked; inari_shrine_dress ok; GPU memory shotengai 252.2, harbor 244.2, fort 248.9 MB (limit 256); --mission M23 and M46 ok; quick fresh OK.
 - 2026-11-13 07:34 [P7-217] added: Polish: trampled flyers contrast and storm drain fort fill
 - 2026-11-13 07:34 [P7-214] start (attempt 1): Wire unplaced icons (dish, food and HUD icons)
+- 2026-11-13 08:33 [P7-218] added: Fix den corner rank after M17 (den_keepsake_shelf)

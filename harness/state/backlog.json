@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-13T02:04:27.233Z",
+  "updated": "2026-11-13T03:03:45.579Z",
   "phases": [
     {
       "id": "P0",
@@ -20139,6 +20139,25 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-13T02:04:11.033Z"
+    },
+    {
+      "id": "P7-218",
+      "phase": "P7",
+      "title": "Fix den corner rank after M17 (den_keepsake_shelf)",
+      "desc": "den_keepsake_shelf fails at HEAD: with M01 to M17 done the den corner reads Courier I, but rankOf says Courier II. Found during P7-214; also fails on a clean HEAD worktree.",
+      "accept": [
+        "den_keepsake_shelf passes",
+        "den corner rank matches rankOf for the save state",
+        "quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-13T03:03:45.578Z"
     }
   ]
 }
