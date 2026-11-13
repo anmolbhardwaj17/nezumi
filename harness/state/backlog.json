@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-12T23:32:49.061Z",
+  "updated": "2026-11-13T00:56:17.107Z",
   "phases": [
     {
       "id": "P0",
@@ -18743,14 +18743,17 @@
       "agent": "builder",
       "priority": 3,
       "kind": "polish",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "CAMERA TASK (planner P7): acceptance covers every actor, the whole duration and moving actors; builder flakecheck per CLAUDE.md camera rule (low usage mode: 3 runs only if a scenario fails)."
       ],
       "created": "2026-11-10T04:01:46.377Z",
       "order": 40,
-      "started": "2026-11-12T23:32:49.061Z"
+      "started": "2026-11-12T23:32:49.061Z",
+      "done": "2026-11-13T00:56:17.043Z",
+      "summary": "CH5_end: new close shot of the haori passing Tetsu to Ginko (cast pass), elder Tetsu variant (grizzle fur, stoop, slower idle) also in the post game den, warm ceremony grade and keys, den stills re-aimed at Ginko and Tetsu, credits text 20 px. Verifier: sheets read, handover and elder read, warm, lightcheck 0 FAIL/WARN; m50_ceremony_framing and ending_credits ok, endingneg caught; --mission M50 ok after the last tweak; quick fresh OK.",
+      "commit": "9b325e33"
     },
     {
       "id": "P7-170",
@@ -20093,6 +20096,25 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-12T23:28:30.409Z"
+    },
+    {
+      "id": "P7-216",
+      "phase": "P7",
+      "title": "Polish: ending ceremony and post game den",
+      "desc": "From P7-169 verifier and builder: mid-air haori reads as a curved shell; den Tetsu's elder look is mild (more grey grizzle); Ginko's earring and silver fur not distinct at ceremony distance (reads white); Ginko's bow is weak (a bow pose clip would help); foreground kettle dominates the den Tetsu shot; about 0.3 s build hitch on the cut to CH5_end s5 (prebuild haoriGinko); Ginko's red string bracelet not added.",
+      "accept": [
+        "Before and after sheets of the ceremony and den read by the verifier, each item fixed or with a quoted reason",
+        "m50_ceremony_framing and ending_credits pass, endingneg=1 on m50_ceremony_framing still fails",
+        "verify --quick OK"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-13T00:56:17.107Z"
     }
   ]
 }
