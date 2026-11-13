@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-13T03:15:16.284Z",
+  "updated": "2026-11-13T03:31:02.814Z",
   "phases": [
     {
       "id": "P0",
@@ -20157,11 +20157,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-13T03:03:45.578Z",
-      "started": "2026-11-13T03:15:16.283Z"
+      "started": "2026-11-13T03:15:16.283Z",
+      "done": "2026-11-13T03:31:02.796Z",
+      "summary": "Game was right (rankOf, corner, items.json all say Courier II after M17); den_keepsake_shelf read the corner during the same-region loading dip, before hud update. Script now waits for corner.visible and the matching rank. Self-check: --only den_keepsake_shelf ok, quick OK (0 failures), typecheck and npm test 5333 ok.",
+      "commit": "23878cb6"
     },
     {
       "id": "P7-219",
