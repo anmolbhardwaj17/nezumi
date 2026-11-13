@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-13T04:26:20.899Z",
+  "updated": "2026-11-13T05:39:44.321Z",
   "phases": [
     {
       "id": "P0",
@@ -20125,11 +20125,14 @@
       "agent": "builder",
       "priority": 3,
       "kind": "polish",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-13T00:56:17.107Z",
-      "started": "2026-11-13T04:26:20.899Z"
+      "started": "2026-11-13T04:26:20.899Z",
+      "done": "2026-11-13T05:39:44.261Z",
+      "summary": "Haori unrolls flat side on in flight; Tetsu grizzle over whole coat (grey in ceremony, warm in den by the orange grade, reason in decisions.md); new ginko_oyabun silver look and brighter earring; bow clip (low bow, nose limit); den Tetsu lens moves the kettle to the edge; haori dress made ahead behind the fade; red string bracelet on Ginko. Verifier: before and after sheets read; m50_ceremony_framing and ending_credits ok, endingneg caught; --mission M50 and M02 ok; quick fresh OK.",
+      "commit": "00caa794"
     },
     {
       "id": "P7-217",
@@ -20147,7 +20150,9 @@
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "Also from P7-216 verifier: Ginko bracelet and earring too small to see at ceremony and den distance (consider a wrist close-up); bow reads as a slight head dip."
+      ],
       "created": "2026-11-13T02:04:11.033Z"
     },
     {
