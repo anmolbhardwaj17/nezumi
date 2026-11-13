@@ -2569,3 +2569,12 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-14 02:59 [P7-234] start (attempt 1): Prop quality audit: shoot every built prop, score it, list the worst with a fix plan
 - 2026-11-14 03:28 [P7-225] start (attempt 1): Polish: opening captions and Chapter 1 card logo
 - 2026-11-14 03:28 [P7-239] start (attempt 1): HUD scale on big screens: marker distance label and fight and toast panels
+- 2026-11-14 03:48 [P7-234] done: prop_studio debug region, propCost and propIsolate hooks, propaudit.mjs; 171 props shot and scored, ranked report in docs/prop_audit.md with region budgets and fix plans; 4 decal requests. Self-check: gallery sheets read (vending, tobacco and pachinko machines flat boxes as Anmol said), quick 42 of 43 with loading_fast load flake passing alone.
+- 2026-11-14 03:48 [P7-240] added: Street containers rebuild: beer crates, bins, bags
+- 2026-11-14 03:48 [P7-241] added: Label atlas for cans, jars and packs
+- 2026-11-14 03:48 [P7-242] added: Kitchen racks, shelves and counters
+- 2026-11-14 03:48 [P7-243] added: Koban booth and koban office fronts
+- 2026-11-14 03:48 [P7-244] added: Den stock, lantern and shrine read
+- 2026-11-14 03:48 [P7-245] added: Alley and rooftop blocks: bricks, doors, AC, shed
+- 2026-11-14 03:48 [P7-246] added: Shrine and sento small set pieces
+- 2026-11-14 03:48 [P7-247] added: Prop cost trims: cables, matchbox chest, arcade fronts

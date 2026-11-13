@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-13T21:58:02.220Z",
+  "updated": "2026-11-13T22:18:58.793Z",
   "phases": [
     {
       "id": "P0",
@@ -20543,13 +20543,16 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "Lane 2 task (tooling and shots, no actors or camera)."
       ],
       "created": "2026-11-13T19:52:05.164Z",
-      "started": "2026-11-13T21:29:48.346Z"
+      "started": "2026-11-13T21:29:48.346Z",
+      "done": "2026-11-13T22:18:57.213Z",
+      "summary": "prop_studio debug region, propCost and propIsolate hooks, propaudit.mjs; 171 props shot and scored, ranked report in docs/prop_audit.md with region budgets and fix plans; 4 decal requests. Self-check: gallery sheets read (vending, tobacco and pachinko machines flat boxes as Anmol said), quick 42 of 43 with loading_fast load flake passing alone.",
+      "commit": "e78ee997"
     },
     {
       "id": "P7-235",
@@ -20567,7 +20570,9 @@
       "kind": "mentor",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "P7-234 plan: see docs/prop_audit.md. Koban vending = arcade sg_vending (only drink vending machine); capsule machine = tobacco machine drop (M04, M08, M09). Shotengai west at 241 of 250 draws and 251 of 256 MB: plan adds 0 draws and at most 3 MB. Add PartBuilder.bevelBox (later tasks depend on it)."
+      ],
       "created": "2026-11-13T19:52:05.653Z"
     },
     {
@@ -20644,6 +20649,179 @@
       "notes": [],
       "created": "2026-11-13T21:24:22.986Z",
       "started": "2026-11-13T21:58:02.219Z"
+    },
+    {
+      "id": "P7-240",
+      "phase": "P7",
+      "title": "Street containers rebuild: beer crates, bins, bags",
+      "desc": "P7-234 audit plan rows 1 to 4: crate_beer and sg_crates as moulded crates with handle slots and a divider grid, trash_bin with ribs and handles, trash_bag with bulges and a knot, sg_recycle_bin as a can recycling box. Budgets in docs/prop_audit.md. Uses bevelBox from P7-235.",
+      "accept": [
+        "propaudit.mjs --ids crate_beer,sg_crates,trash_bin,trash_bag,sg_recycle_bin before and after sheets read by eye",
+        "each prop within its triangle budget, no new surfaces, shotengai_west_medium_dpr2 at or under 250 draws and 256 MB",
+        "quick passes"
+      ],
+      "deps": [
+        "P7-235"
+      ],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-13T22:18:57.529Z"
+    },
+    {
+      "id": "P7-241",
+      "phase": "P7",
+      "title": "Label atlas for cans, jars and packs",
+      "desc": "P7-234 audit plan rows 5 and 6: one shared 256 x 256 canvas label atlas (invented designs, no letters) for can_drink, can_crushed, kit_jar_chili, kit_jar_sesame, kit_jar_pepper, kit_menma_jar, cigarette_box; rolled rim and pull tab on the can; distinct jar caps.",
+      "accept": [
+        "propaudit.mjs --ids <the seven ids> sheets read by eye: every jar and can different",
+        "one shared label surface, at most 0.35 MB, at most +1 draw per region",
+        "den, kitchen and arcade medium_dpr2 perf ok",
+        "quick passes"
+      ],
+      "deps": [
+        "P7-235"
+      ],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-13T22:18:57.658Z"
+    },
+    {
+      "id": "P7-242",
+      "phase": "P7",
+      "title": "Kitchen racks, shelves and counters",
+      "desc": "P7-234 audit plan rows 7, 8 and 18: kit_dish_rack as a wire rack with plates and a towel, kit_spice_shelf on brackets, kit_counter_b and kit_island with door panels and handles, kit_clog as a geta. Kitchen surfaces only.",
+      "accept": [
+        "propaudit.mjs --ids kit_dish_rack,kit_spice_shelf,kit_counter_b,kit_island,kit_clog sheets read by eye",
+        "budgets met, ramen_kitchen_medium_dpr2 ok, kitchen rebaked",
+        "M02 and M04 replay ok",
+        "quick passes"
+      ],
+      "deps": [
+        "P7-235"
+      ],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-13T22:18:57.768Z"
+    },
+    {
+      "id": "P7-243",
+      "phase": "P7",
+      "title": "Koban booth and koban office fronts",
+      "desc": "P7-234 audit plan rows 9 and 10: sg_koban_booth with a framed frosted door, base step, notice board, bicycle; kb_front_counter and kb_desk_pair with desk clutter. No new draws in either region (shotengai west 241 of 250, koban 231 of 250).",
+      "accept": [
+        "propaudit.mjs --ids sg_koban_booth,kb_front_counter,kb_desk_pair sheets read by eye",
+        "draws unchanged in shotengai_east_medium_dpr2 and koban_medium_dpr2",
+        "koban routes and M35 replay ok",
+        "quick passes"
+      ],
+      "deps": [
+        "P7-235"
+      ],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-13T22:18:57.970Z"
+    },
+    {
+      "id": "P7-244",
+      "phase": "P7",
+      "title": "Den stock, lantern and shrine read",
+      "desc": "P7-234 audit plan rows 11 and 12: den_chest_stock as real boxes and jars, den_lantern with ribs and caps (emissive 20 percent lower), den_bench_past as a plank bench, the den shrine's top lit so it reads from the hub camera.",
+      "accept": [
+        "propaudit.mjs --ids den_chest_stock,den_lantern,den_bench_past,den_shrine_set sheets read by eye",
+        "den_medium_dpr2 ok, den rebaked day and night",
+        "M01 and the hub views ok",
+        "quick passes"
+      ],
+      "deps": [
+        "P7-235"
+      ],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-13T22:18:58.087Z"
+    },
+    {
+      "id": "P7-245",
+      "phase": "P7",
+      "title": "Alley and rooftop blocks: bricks, doors, AC, shed",
+      "desc": "P7-234 audit plan rows 13 to 15: brick and brick_stack on the clayBrick surface with chamfers, ba_arcade_door as a framed steel door, ba_crate_side as a real crate, rt_ac_step reusing the alley AC build, rt_shed with a door and junk. No new texture on the rooftops (244 to 248 of 256 MB).",
+      "accept": [
+        "propaudit.mjs --ids brick,brick_stack,ba_arcade_door,ba_crate_side,rt_ac_step,rt_shed sheets read by eye",
+        "budgets met, rooftops and back_alley medium_dpr2 ok, rebaked",
+        "rooftops route B and alley routes ok",
+        "quick passes"
+      ],
+      "deps": [
+        "P7-235"
+      ],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-13T22:18:58.352Z"
+    },
+    {
+      "id": "P7-246",
+      "phase": "P7",
+      "title": "Shrine and sento small set pieces",
+      "desc": "P7-234 audit plan rows 16 to 19: sh_offering_basin as a slatted saisen box with a bell rope, sh_ema_rack with hanging plaques, sh_fox_left with ears, tail and bib, stool_bath as a moulded stool, drain_grate with a frame; se_cooler if P7-235 did not take it.",
+      "accept": [
+        "propaudit.mjs --ids sh_offering_basin,sh_ema_rack,sh_fox_left,stool_bath,drain_grate sheets read by eye",
+        "inari_shrine and sento medium_dpr2 ok, rebaked",
+        "shrine routes ok",
+        "quick passes"
+      ],
+      "deps": [
+        "P7-235"
+      ],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-13T22:18:58.490Z"
+    },
+    {
+      "id": "P7-247",
+      "phase": "P7",
+      "title": "Prop cost trims: cables, matchbox chest, arcade fronts",
+      "desc": "P7-234 audit plan row 20: sg_cables_west at most 4k triangles and far half hidden by FAR_DETAIL, den_chest at most 6k, the pachinko and ramen fronts merged by surface (draws down by a third). Looks unchanged.",
+      "accept": [
+        "propaudit.mjs numbers before and after for the four pieces",
+        "shotengai and den medium_dpr2 draws and triangles lower, nothing new over budget",
+        "look shots unchanged by eye",
+        "quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-13T22:18:58.617Z"
     }
   ]
 }
