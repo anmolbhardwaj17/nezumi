@@ -75,11 +75,22 @@ export function rectsOverlap(a: Rect, b: Rect, pad = 0): boolean {
  * Screen rectangle of the world marker placed at (x, y): the 36 px icon sits 44 px above the point, the distance label
  * under it (up to about 64 px wide), and an edge marker also carries an arrow reaching 40 px out.
  */
-export function markerRect(x: number, y: number, edge: boolean, themed = false): Rect {
+export function markerRect(x: number, y: number, edge: boolean, themed = false, k = 1): Rect {
   // P7-214: a step's own icon is 52 px (the plain marker 36): 16 px more above the spot.
-  const r = { x0: x - 34, y0: y - (themed ? 62 : 46), x1: x + 34, y1: y - 4 + 20 };
-  if (edge) return { x0: r.x0 - 44, y0: r.y0 - 44, x1: r.x1 + 44, y1: r.y1 + 44 };
+  // P7-251: the marker scales about the spot it points at (CSS `scale: var(--hud-k)`), so every offset grows by k.
+  const r = { x0: x - 34 * k, y0: y - (themed ? 62 : 46) * k, x1: x + 34 * k, y1: y + 16 * k };
+  if (edge) return { x0: r.x0 - 44 * k, y0: r.y0 - 44 * k, x1: r.x1 + 44 * k, y1: r.y1 + 44 * k };
   return r;
+}
+
+/**
+ * P7-251: the HUD scale for a screen (mirrors the `--hud-k` media queries at the end of styles.css): 1.25 from 1600 by 900,
+ * 1.5 from 2200 by 1200, else 1. JS boxes of the world parts (prompt pill, markers, squeak) grow by this.
+ */
+export function hudScaleFor(w: number, h: number): number {
+  if (w >= 2200 && h >= 1200) return 1.5;
+  if (w >= 1600 && h >= 900) return 1.25;
+  return 1;
 }
 
 /** P5-041: the objective marker steps aside within this distance of its target (3D, m): the prompt takes over there. */
@@ -331,11 +342,11 @@ export function slideAlongBorder(
   w: number,
   h: number,
   margin: number,
-  o: { step?: number; pad?: number } = {},
+  o: { step?: number; pad?: number; k?: number } = {},
 ): { x: number; y: number; moved: boolean } | null {
   const step = o.step ?? 8;
   const pad = o.pad ?? 6;
-  const free = (p: { x: number; y: number }): boolean => markerOpacity(markerRect(p.x, p.y, true), panels, pad) === 1;
+  const free = (p: { x: number; y: number }): boolean => markerOpacity(markerRect(p.x, p.y, true, false, o.k ?? 1), panels, pad) === 1;
   if (free(at)) return { x: at.x, y: at.y, moved: false };
   const per = borderLength(w, h, margin);
   const s0 = borderParam(at.x, at.y, w, h, margin);

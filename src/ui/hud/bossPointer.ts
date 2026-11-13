@@ -26,9 +26,10 @@ export function bossOffScreen(p: ScreenPoint, w: number, h: number, wasShown: bo
 }
 
 /** Where the pointer goes (on the border, the arrow's angle toward him), or null while he is in frame. */
-export function bossPointerAt(p: ScreenPoint, w: number, h: number, wasShown: boolean): EdgeMarker | null {
+/** `k` is the HUD scale (P7-251): the pointer grows with it, so its margin does too. */
+export function bossPointerAt(p: ScreenPoint, w: number, h: number, wasShown: boolean, k = 1): EdgeMarker | null {
   if (!bossOffScreen(p, w, h, wasShown)) return null;
-  const e = clampToEdge(p, w, h, BOSS_POINTER.margin);
+  const e = clampToEdge(p, w, h, BOSS_POINTER.margin * k);
   // A centre just inside the margin but off screen by the hysteresis: still on the border, still pointing out.
   return { ...e, clamped: true };
 }
