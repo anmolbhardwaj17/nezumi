@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-13T05:40:03.454Z",
+  "updated": "2026-11-13T06:14:49.029Z",
   "phases": [
     {
       "id": "P0",
@@ -20148,13 +20148,16 @@
       "agent": "builder",
       "priority": 3,
       "kind": "polish",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "Also from P7-216 verifier: Ginko bracelet and earring too small to see at ceremony and den distance (consider a wrist close-up); bow reads as a slight head dip."
       ],
       "created": "2026-11-13T02:04:11.033Z",
-      "started": "2026-11-13T05:40:03.454Z"
+      "started": "2026-11-13T05:40:03.454Z",
+      "done": "2026-11-13T06:14:49.013Z",
+      "summary": "Arcade flyers get a warm tint (0xffc880) and brightness 0.95 so they read as tan paper on blue tile; fort yard and culvert fill cd raised (render only, no rebake). Self-check: sheet read by eye (flyers clear, crouch still hidden); raid_shots and storm_drains_fort_medium_dpr2 ok, lightcheck 0 borderline there; quick OK; typecheck and 5339 tests ok.",
+      "commit": "f43648db"
     },
     {
       "id": "P7-218",
