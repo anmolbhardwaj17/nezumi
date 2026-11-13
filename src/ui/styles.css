@@ -499,7 +499,7 @@ html[data-sub-size='large'] { --sub-size: 27px; }
 .hud-objective { font-size: 22px; font-weight: 600; line-height: 1.15; letter-spacing: 0.03em; text-shadow: 0 1px 0 var(--ink); }
 /* P5-015: the second step of an either-order pair, under the first. */
 .hud-objective-alt { margin-top: 3px; padding-top: 3px; border-top: 1px solid rgba(255, 158, 61, 0.35); }
-.hud-sub.with-icon { min-height: 26px; padding-left: 32px; line-height: 26px; background: var(--sub-icon) no-repeat left center / 26px 26px; }
+.hud-sub.with-icon { min-height: 38px; padding-left: 46px; line-height: 38px; background: var(--sub-icon) no-repeat left center / 38px 38px; }
 .hud-sub { margin-top: 1px; font-size: 17px; font-weight: 600; letter-spacing: 0.12em; color: var(--neon-cyan); }
 /* Tutorial hint under the objective (P2-075): text with the device's button glyphs. P3-034: inline flow, not flex: a
    glyph and the words beside it wrap like text (in a flex row every text run was one item, so a long run left its glyph
@@ -734,6 +734,9 @@ html[data-sub-size='large'] { --sub-size: 27px; }
 @keyframes squeak-pop { 0% { scale: 1; } 30% { scale: 1.18; } 100% { scale: 1; } }
 
 .hud-prompt-slot { position: absolute; left: 0; top: 0; will-change: transform; }
+/* P7-219: the caught flow's card owns the middle of the screen: the world prompt under it (Free Tetsu) goes while it is up and
+   until its 220 ms fade out is done (retryCard.ts sets the class; a CSS delay does not run on a prompt that was display: none). */
+body.retry-card-up .hud-prompt-slot { opacity: 0; }
 .hud-prompt { display: flex; align-items: center; gap: 8px; transform: translate(-50%, -100%); margin-top: -6px; padding: 4px 10px; background: var(--panel); border: 1px solid var(--sodium); box-shadow: 0 0 14px rgba(255, 158, 61, 0.25); white-space: nowrap; }
 .hud-prompt-icon { display: block; box-sizing: border-box; width: 30px; height: 30px; margin: -2px 0; padding: 2px; object-fit: contain; border-radius: 6px; background: rgba(232, 224, 208, 0.22); }
 .hud-prompt-verb { --ls: 0.12em; font-size: 21px; font-weight: 700; letter-spacing: var(--ls); margin-right: calc(var(--ls) * -1); text-box: trim-both cap alphabetic; text-transform: uppercase; color: var(--bone); }

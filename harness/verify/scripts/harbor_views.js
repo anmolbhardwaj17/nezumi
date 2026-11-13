@@ -196,6 +196,13 @@ try {
     summary.textures = D.region('gpuTextures');
     log.push(`textures ${JSON.stringify(summary.textures).slice(0, 300)}`);
   }
+  // P7-220: GPU memory (textures plus renderbuffers, as verify's perf gate counts it) is in every report and fails above 256 MB.
+  const mem = D.region('memory') || {};
+  const gpuMB = Math.round(((mem.textureMB || 0) + (mem.renderbufferMB || 0)) * 10) / 10;
+  summary.gpuMB = gpuMB;
+  log.push(`GPU memory ${gpuMB} MB (textures ${mem.textureMB}, renderbuffers ${mem.renderbufferMB}), limit 256`);
+  if (!(mem.textureMB >= 0)) bad.push('GPU memory probe is off (textureMB < 0)');
+  else if (gpuMB > 256) bad.push(`GPU memory ${gpuMB} MB is over the 256 MB budget`);
   return { ok: bad.length === 0, reason: bad.join('; '), log, summary };
 } catch (e) {
   return { ok: false, reason: String(e && e.message ? e.message : e), log, summary };

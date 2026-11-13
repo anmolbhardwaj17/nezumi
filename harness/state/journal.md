@@ -2501,3 +2501,5 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-13 11:10 [P7-221] added: Polish: Ginko bracelet, earring and bow readable
 - 2026-11-13 11:10 [P7-217] start (attempt 1): Polish: trampled flyers contrast and storm drain fort fill
 - 2026-11-13 11:44 [P7-217] done: Arcade flyers get a warm tint (0xffc880) and brightness 0.95 so they read as tan paper on blue tile; fort yard and culvert fill cd raised (render only, no rebake). Self-check: sheet read by eye (flyers clear, crouch still hidden); raid_shots and storm_drains_fort_medium_dpr2 ok, lightcheck 0 borderline there; quick OK; typecheck and 5339 tests ok.
+- 2026-11-13 11:44 [P7-219] start (attempt 1): Polish: M46 fail overlay overlap and tracker step icon size
+- 2026-11-13 11:44 [P7-220] start (attempt 1): Polish: report GPU memory in harbor_views scenarios

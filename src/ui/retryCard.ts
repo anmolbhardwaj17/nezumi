@@ -44,6 +44,9 @@ export interface RetryCard {
 /** A confirm this soon after the pick opens is ignored: a jump press held through the fade must not pick Retry by accident. */
 export const CHOICE_ARM_MS = 350;
 
+/** The card's opacity transition (styles.css `.retry-card`), ms. */
+const CARD_FADE_MS = 220;
+
 export function createRetryCard(root: HTMLElement, now: () => number = () => performance.now()): RetryCard {
   const el = document.createElement('div');
   el.id = 'retry-card';
@@ -99,6 +102,7 @@ export function createRetryCard(root: HTMLElement, now: () => number = () => per
     return [Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)];
   };
 
+  let upTimer: ReturnType<typeof setTimeout> | null = null;
   const api: RetryCard = {
     el,
     show(c) {
@@ -115,6 +119,25 @@ export function createRetryCard(root: HTMLElement, now: () => number = () => per
       el.classList.toggle('offer', offer);
       if (offer) setFocus('retry');
       el.classList.toggle('on', c !== null);
+      // P7-219: the world prompt under the card stays off (`body.retry-card-up`, styles.css) until the card's own fade out ends.
+      if (c) {
+        if (upTimer !== null) clearTimeout(upTimer);
+        upTimer = null;
+        document.body.classList.add('retry-card-up');
+      } else if (upTimer === null && document.body.classList.contains('retry-card-up')) {
+        const drop = (): void => {
+          if (upTimer !== null) clearTimeout(upTimer);
+          upTimer = null;
+          el.removeEventListener('transitionend', onEnd);
+          if (!el.classList.contains('on')) document.body.classList.remove('retry-card-up');
+        };
+        const onEnd = (e: TransitionEvent): void => {
+          if (e.propertyName === 'opacity') drop();
+        };
+        el.addEventListener('transitionend', onEnd);
+        // No transition (reduced motion, or a card that never came up) means no event: a wall timer covers it.
+        upTimer = setTimeout(drop, CARD_FADE_MS + 200);
+      }
       // A card taken away mid pick retries (the flow is gone).
       if (!c && waiter) api.pick('retry');
     },

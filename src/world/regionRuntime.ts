@@ -1,5 +1,6 @@
 import { liveGeometryCount, liveGeometrySummary, setCaptureStacks, setSuppressDispose } from '../debug/geometryRegistry';
 import { poseSlices, POSE_SLICE } from './poseSlices';
+import { textureMemory } from '../debug/textureMemory';
 import { gpuTextureSummary, reuploadLog, setReuploadContext, setTextureStacks, wasDisposed } from '../debug/textureRegistry';
 import { AI_TRACE } from '../actors/ai/aiTrace';
 import { nearestSpeaker, speakerIdsOf } from '../narrative/speakers';
@@ -5117,6 +5118,7 @@ export class RegionRuntime {
   /** Debug: what is resident, and the GPU and physics counts the leak check compares. */
   memory(): Record<string, unknown> {
     const info = this.render.renderer.info;
+    const gpu = textureMemory();
     return {
       geometries: info.memory.geometries,
       // Created and not disposed BufferGeometry (debug registry, -1 when off): exact, unlike the drawn-only renderer count.
@@ -5128,6 +5130,9 @@ export class RegionRuntime {
       colliders: this.physics?.colliderCount() ?? 0,
       physicsWorlds: PhysicsWorld.live,
       navMeshes: HumanNav.live,
+      // P7-220: GPU memory the way verify's perf gate counts it (textures, renderbuffers; -1 when the probe is off).
+      textureMB: gpu.textureMB,
+      renderbufferMB: gpu.renderbufferMB,
       registryTextures: assets.residentCount,
       registryFileTextures: assets.residentFileCount,
       // P5-045: texture files still loading (their GPU upload comes later): a leak check settles on 0 before it counts.
