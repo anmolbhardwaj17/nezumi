@@ -92,6 +92,8 @@ import type { KillVolume, VerbContext } from '../actors/player/verbs';
 import { loadVariant, parseVariant, WEATHER_PRESETS, type RegionLook, type RegionVariant } from '../render/look';
 import type { RenderSystem } from '../render/renderSystem';
 import { captureDrawStats, findNanPixels, toggleDraws, toggleLights } from '../debug/drawStats';
+import { propCost, type PropBox } from '../debug/propCost';
+import { PropIsolation } from '../debug/propIsolate';
 import { lastPerfSamples, recentCpuMs } from '../debug/frameProbe';
 import { dripLandingsIn, hashDrip } from '../render/drips';
 import { atmosphereClock, atmosphereInfo, atmospherePin } from '../render/atmosphere';
@@ -1471,6 +1473,9 @@ export class RegionRuntime {
     if (oldStandIns && background) this.leftBehind.push(oldStandIns);
     else oldStandIns?.dispose();
     lap('warm');
+    // P7-234: a prop audit isolation never outlives its region.
+    this.propIso?.off();
+    this.propIso = null;
     if (oldNow) {
       disposeRegion(oldNow);
       lap('dispose');
@@ -1511,6 +1516,8 @@ export class RegionRuntime {
   loadProfile: Record<string, number | string> | null = null;
 
   private world: World | null = null;
+  /** P7-234 prop audit: the live isolation (debug only). */
+  private propIso: PropIsolation | null = null;
   /** How long the drawn occluder index of this region took to build (ms, debug). */
   private drawnIndexMs = 0;
   /** Frames until the next occluder dither sweep (patches materials added after the load: spawned props, actors). */
@@ -6704,6 +6711,23 @@ export class RegionRuntime {
         tail.push([+q.x.toFixed(4), +q.y.toFixed(4), +q.z.toFixed(4)]);
       }
       return { feet: b.feet, head: at('skull'), back: [mid[0] ?? 0, +(b.feet[1] + b.bodyTop).toFixed(4), mid[2] ?? 0], hips: at('hips'), bodyTop: b.bodyTop, tail };
+    }
+    if ((cmd === 'propIsolate' || cmd === 'propCost') && this.world) {
+      // Debug (P7-234 prop audit): `{min, max}` a world box. propCost reads the triangles, draws, materials and textures of
+      // the static geometry in it; propIsolate also shows only that box (clipping planes, the rest hidden, a grey
+      // background; `neutral` adds a soft sky and key light, `from` the camera side) and returns the cost. `{off: true}`.
+      if (a['off'] === true) {
+        this.propIso?.off();
+        return { ok: true };
+      }
+      const box = { min: a['min'], max: a['max'] } as PropBox;
+      if (!Array.isArray(box.min) || !Array.isArray(box.max)) return { ok: false, error: 'needs {min, max}' };
+      const cost = propCost(this.world.scene, box);
+      if (cmd === 'propIsolate') {
+        this.propIso ??= new PropIsolation(this.world.scene, this.render.renderer);
+        this.propIso.isolate(box, { neutral: a['neutral'] === true, ...(typeof a['background'] === 'number' ? { background: a['background'] } : {}), ...(Array.isArray(a['from']) ? { from: a['from'] as [number, number, number] } : {}) });
+      }
+      return { ok: true, ...cost };
     }
     if (cmd === 'drawStats' && this.world) {
       // Debug (P2-119): draw calls and triangles of the next frame by pass (main, shadow, reflections) and by object.

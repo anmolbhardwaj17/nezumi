@@ -120,6 +120,7 @@ Notes: `harness/state/knowledge/regions-and-prefabs.md`; storm_drains and flow_l
 - kurosawa_hq (only the roof is built, the typhoon arena of M49, P6-027; the look and sound pass is P6-032): ARCH "The Kurosawa roof: the typhoon arena (P6-027)"; regions.json entry (its note has the routes A and B and the stubs), GAME "Chapter 5 systems" (Kurosawa rooftop, Boss: Shiro), STORY.md "Chapters"; source `src/world/regions/kurosawa_hq/index.ts`, `layout.ts` (`ROUTES`, `ROOF_GUSTS`, `BOLTS`, `FALL_LANE`, `GAP`, `SLICK`, `GANTRY`), `arena.ts` (what the fight reads: bounds, blockers, `openLine`, `postOn`, `roofFloor`), `signGlyphs.ts` (the letters as strokes), `city.ts`; scenarios `kurosawa_views`, `kurosawa_route_a`, `kurosawa_route_b`, `kurosawa_edge`, `region_leak_kurosawa_hq`, `kurosawa_medium_dpr2`.
 - The roof's hazards (P6-029: bolts, the falling letter, slams, the mast's bend, the slide): ARCH "The Kurosawa roof's hazards: the bolts, the letter, the steel (P6-029)"; GAME "Chapter 5 systems" (Boss: Shiro); source `src/world/regions/kurosawa_hq/hazards.ts`, `hazardView.ts`; `src/physics/groups.ts` (`lens`); scenarios `kurosawa_hazards_*`.
 - Debug regions: move_course (`move_course/layout.ts`), rat_lab, stealth_lab, human_lab, test_course, test_room, test_street, prefab_gallery, art_bench (`src/world/regions/<id>.ts`); never used by missions.
+- Prop quality audit (P7-234): `docs/prop_audit.md` (ranked list, budgets, fix plans), debug region `src/world/regions/prop_studio.ts`, hooks `src/debug/propCost.ts`, `src/debug/propIsolate.ts`, tool `harness/bin/propaudit.mjs`, catalog `harness/verify/prop_audit.json`, scores `harness/verify/prop_audit_scores.json`.
 
 ## Rendering and lighting
 Notes: `harness/state/knowledge/rendering-and-lighting.md`
@@ -201,7 +202,7 @@ Notes: `harness/state/knowledge/verify-scripts-and-harness-tooling.md`; stills, 
 - TECH: "npm scripts (must exist after P0)", "Conventions".
 - VERIFY: "Levels", "shoot.mjs behaviour", "Scenario options", "Speed (P2-044)", "Debug API contract (`window.__nezumi`)", "Autopilot rules (anti-cheat for our own bot)", "Perf probes", "Light check (automatic)", "Final gate".
 - Also: `CLAUDE.md` (the loop), `.claude/agents/verifier.md` when changing what the verifier runs.
-- Source: `harness/bin/verify.mjs`, `browser.mjs`, `shoot.mjs`, `lib.mjs`, `task.mjs`, `freshreport.mjs`, `sweep.mjs`, `snapshot.mjs`, `lightcheck.mjs`, `lookproof.mjs`, `pageretry.mjs`, `budgetwait.mjs`, `waitpredicate.mjs`, `shotretry.mjs`, `cliguard.mjs`, `gallery.mjs`, `dashboard.mjs`, `playcopy.mjs`, `gatecheck.mjs`, `gateretry.mjs`; `harness/verify/scenarios.json`, `quick.json`, `shared_paths.json`, `scripts/`; `src/debug/api.ts`.
+- Source: `harness/bin/verify.mjs`, `browser.mjs`, `shoot.mjs`, `lib.mjs`, `task.mjs`, `freshreport.mjs`, `sweep.mjs`, `snapshot.mjs`, `lightcheck.mjs`, `lookproof.mjs`, `pageretry.mjs`, `budgetwait.mjs`, `waitpredicate.mjs`, `shotretry.mjs`, `cliguard.mjs`, `gallery.mjs`, `dashboard.mjs`, `playcopy.mjs`, `gatecheck.mjs`, `gateretry.mjs`, `propaudit.mjs`; `harness/verify/scenarios.json`, `quick.json`, `shared_paths.json`, `scripts/`; `src/debug/api.ts`.
 
 ## Assets and ingest
 Notes: `harness/state/knowledge/assets-and-ingest.md`

@@ -15495,6 +15495,119 @@
         "fit": "ok",
         "fitNote": "Wired via COMPLETE_KEYART; dark amber scene, title space bottom left"
       }
+    },
+    {
+      "id": "decal_pachinko_playfield",
+      "kind": "decal",
+      "intent": "P7-234: the painted playfield board of a pachinko machine (behind its glass), straight on, for P7-236",
+      "prompt": "Stylized hand-painted game decal, gritty Japanese urban noir, isolated element, the painted playfield board of a Japanese pachinko machine seen straight on: a glossy board with a bold painted golden dragon coiling round the top half over deep red and violet swirls, a ring of thin brass rails, arcs and rows of tiny brass nail pins in clean patterns, two small tulip pockets and a start pocket near the bottom, a plain dark rectangle in the middle where a screen sits, bright saturated colours, flat front view, fills the whole frame edge to edge, no transparent border, no shadow on background, no text, no letters, no numbers, no logos, no watermark, portrait 1024x1536.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 512,
+        "h": 768,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "decals/decal_pachinko_playfield.webp"
+      },
+      "placeholder": {
+        "color": "#5a2a6a",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "pachinko",
+        "M11",
+        "M20"
+      ],
+      "priority": 1,
+      "batch": null,
+      "created": "2026-11-13T21:49:51.756Z"
+    },
+    {
+      "id": "decal_vending_drinks",
+      "kind": "decal",
+      "intent": "P7-234: the lit product window of a Japanese drink vending machine (four shelves of cans and bottles), for P7-235",
+      "prompt": "Stylized hand-painted game decal, gritty Japanese urban noir, isolated element, the lit product window of a Japanese drink vending machine seen straight on: four shelves of sample drinks behind glass, small cans and plastic bottles standing in neat rows of six to eight, invented label designs made only of colour bands, stripes and simple shapes (red, teal, orange, pink, green, cream, blue, gold), a thin dark shelf lip under each row with small blank white price tags and a small blank blue or red tab, cool white backlight, a little grime in the corners, flat front view, fills the whole frame edge to edge, no transparent border, no shadow on background, no text, no letters, no numbers, no logos, no watermark, portrait 1024x1536.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 512,
+        "h": 768,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "decals/decal_vending_drinks.webp"
+      },
+      "placeholder": {
+        "color": "#dfe8f0",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "shotengai",
+        "sento",
+        "M04",
+        "M05",
+        "M09"
+      ],
+      "priority": 1,
+      "batch": null,
+      "created": "2026-11-13T21:49:51.815Z"
+    },
+    {
+      "id": "decal_tobacco_packs",
+      "kind": "decal",
+      "intent": "P7-234: the window of an old Japanese cigarette vending machine (three rows of packs), for P7-235",
+      "prompt": "Stylized hand-painted game decal, gritty Japanese urban noir, isolated element, the dim lit window of an old Japanese cigarette vending machine seen straight on: three shelves of cigarette pack samples standing in a row, about eight packs a row, invented pack designs made only of colour blocks, stripes and simple emblems (white, red, navy, gold, green, black), a thin dark rail under each row with small blank tags, a faint teal backlight, old yellowed plastic and dust, flat front view, fills the whole frame edge to edge, no transparent border, no shadow on background, no text, no letters, no numbers, no logos, no watermark, landscape 1536x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 768,
+        "h": 512,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "decals/decal_tobacco_packs.webp"
+      },
+      "placeholder": {
+        "color": "#34403e",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "shotengai",
+        "M04",
+        "M09"
+      ],
+      "priority": 2,
+      "batch": null,
+      "created": "2026-11-13T21:49:51.868Z"
+    },
+    {
+      "id": "decal_vending_side_ad",
+      "kind": "decal",
+      "intent": "P7-234: the printed side panel advert of a drink vending machine, for P7-235",
+      "prompt": "Stylized hand-painted game decal, gritty Japanese urban noir, isolated element, the printed side panel of a Japanese drink vending machine: a big painted cold drink can with ice cubes and a splash of water on a bright gradient, simple colour bands, scuffs and a peeling corner, flat front view, fills the whole frame edge to edge, no transparent border, no shadow on background, no text, no letters, no numbers, no logos, no watermark, portrait 1024x1536.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 512,
+        "h": 768,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "decals/decal_vending_side_ad.webp"
+      },
+      "placeholder": {
+        "color": "#3a6ad0",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "shotengai",
+        "M04"
+      ],
+      "priority": 3,
+      "batch": null,
+      "created": "2026-11-13T21:49:51.917Z"
     }
   ]
 }

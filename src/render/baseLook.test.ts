@@ -63,7 +63,7 @@ describe('base look rule (P7-229, P7-230)', () => {
   }
 
   it('every story region and connector is audited (labs and test rooms are not story scenes)', () => {
-    const story = knownRegionIds().filter((r) => !/_lab$|_lab_|^test_|^move_course$|^art_bench$|^prefab_gallery$/.test(r));
+    const story = knownRegionIds().filter((r) => !/_lab$|_lab_|^test_|^move_course$|^art_bench$|^prefab_gallery$|^prop_studio$/.test(r));
     expect(story.filter((r) => !(BASE_LOOK_REGIONS as readonly string[]).includes(r))).toEqual([]);
   });
 

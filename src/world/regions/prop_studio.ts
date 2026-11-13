@@ -1,0 +1,195 @@
+import * as THREE from 'three';
+import { RatAnimator, RatModel } from '../../actors/rat';
+import { boxFromBounds, type ColliderDesc } from '../../physics/colliders';
+import { propCost, type PropCost } from '../../debug/propCost';
+import { PREFABS } from '../prefabs/library';
+import type { PrefabDef } from '../prefabs/library/types';
+import { PropKit } from '../prefabs/propKit';
+import { SHOTENGAI_PREFABS } from './shotengai/props';
+import { DEN_PREFABS } from './den/props';
+import { KITCHEN_PREFABS } from './ramen_kitchen/props';
+import { BACK_ALLEY_PREFABS } from './back_alley/props';
+import type { BuildContext, BuiltRegion, RegionModule } from '../region';
+
+/**
+ * prop_studio (P7-234 prop audit, debug region, never used by missions): every prefab of every registry (the shared
+ * library and the den, kitchen, arcade and alley sets) shown one at a time on a neutral grey studio floor under a soft
+ * white sky light, with the rat beside it for scale. Debug commands (`debug.region(cmd, args)`):
+ *   studioList                 every prefab id with its family, source, used by regions and measured size
+ *   studioShow {id, view}      shows one prefab; `view: 'rat'` (camera at the rat's eye, 7 cm up, close) or 'game'
+ *                              (the follow camera's height and distance, the whole prop in frame). Returns its cost:
+ *                              triangles, draws (one per surface), shadow draws, materials, textures and MB.
+ * The cost numbers come from `src/debug/propCost.ts`, the same counter the in region `propIsolate` command uses.
+ */
+
+const SOURCES: Array<[string, readonly PrefabDef[]]> = [
+  ['library', PREFABS],
+  ['den', DEN_PREFABS],
+  ['ramen_kitchen', KITCHEN_PREFABS],
+  ['shotengai', SHOTENGAI_PREFABS],
+  ['back_alley', BACK_ALLEY_PREFABS],
+];
+const FOV = 62;
+
+async function build(_ctx: BuildContext): Promise<BuiltRegion> {
+  const root = new THREE.Group();
+  root.name = 'prop_studio';
+  const kit = new PropKit();
+  const sourceOf = new Map<string, string>();
+  for (const [src, defs] of SOURCES) {
+    if (src !== 'library') kit.register(defs.filter((d) => !sourceOf.has(d.id)));
+    for (const d of defs) if (!sourceOf.has(d.id)) sourceOf.set(d.id, src);
+  }
+  const ids = [...sourceOf.keys()];
+  const geos: THREE.BufferGeometry[] = [];
+  const mats: THREE.Material[] = [];
+
+  // ---- Stage: a grey floor and a grey dome (unlit, no fog), a soft white sky light.
+  const floorGeo = new THREE.CircleGeometry(30, 64).rotateX(-Math.PI / 2);
+  const floorMat = new THREE.MeshStandardMaterial({ color: 0x75787c, roughness: 0.92, metalness: 0 });
+  geos.push(floorGeo);
+  mats.push(floorMat);
+  const floor = new THREE.Mesh(floorGeo, floorMat);
+  floor.receiveShadow = true;
+  floor.name = 'studio_floor';
+  root.add(floor);
+  const domeGeo = new THREE.SphereGeometry(32, 32, 16);
+  const domeMat = new THREE.MeshBasicMaterial({ color: 0x5b5e62, side: THREE.BackSide, fog: false });
+  geos.push(domeGeo);
+  mats.push(domeMat);
+  const dome = new THREE.Mesh(domeGeo, domeMat);
+  dome.name = 'studio_dome';
+  root.add(dome);
+  const sky = new THREE.HemisphereLight(0xe8eef4, 0x4a4640, 1.25);
+  sky.name = 'studio_sky';
+  const key = new THREE.DirectionalLight(0xfff8f0, 1.7);
+  key.name = 'studio_key';
+  key.position.set(-2.2, 4.2, 3.4);
+  key.target.position.set(0, 0.3, 0);
+  root.add(sky, key, key.target);
+
+  // ---- The rat for scale.
+  const rat = new RatModel('haru');
+  const ratAnim = new RatAnimator(rat, 0);
+  root.add(rat.object);
+  const placeRat = (x: number, z: number, yaw: number): void => {
+    rat.object.position.set(x, 0, z);
+    rat.object.rotation.y = yaw;
+    for (let i = 0; i < 60; i++) ratAnim.update(1 / 60, { speed: 0, forced: 'idle' });
+    rat.object.updateMatrixWorld(true);
+  };
+
+  // ---- The props, built on first show.
+  const objects = new Map<string, THREE.Group>();
+  let current: THREE.Group | null = null;
+  const pose = { pos: new THREE.Vector3(1.2, 0.6, 1.8), target: new THREE.Vector3(0, 0.3, 0) };
+  const focus = new THREE.Vector3();
+  const toCam = new THREE.Vector3();
+  let aspect = 16 / 9;
+
+  const sizeOf = (id: string): { size: THREE.Vector3; centre: THREE.Vector3; bounds: THREE.Box3 } => {
+    const b = kit.prefab(id).bounds;
+    return { size: b.getSize(new THREE.Vector3()), centre: b.getCenter(new THREE.Vector3()), bounds: b };
+  };
+
+  const frames = (n: number): Promise<void> =>
+    new Promise((resolve) => {
+      const step = (k: number): void => (k <= 0 ? resolve() : void requestAnimationFrame(() => step(k - 1)));
+      step(n);
+    });
+
+  const show = async (id: string, view: 'rat' | 'game'): Promise<unknown> => {
+    if (!sourceOf.has(id)) return { ok: false, error: `unknown prefab: ${id}` };
+    if (current) current.visible = false;
+    let obj = objects.get(id);
+    if (!obj) {
+      obj = kit.object(id);
+      objects.set(id, obj);
+      root.add(obj);
+    }
+    obj.visible = true;
+    current = obj;
+    const { size, centre, bounds } = sizeOf(id);
+    const tan = Math.tan(((FOV / 2) * Math.PI) / 180);
+    const half = Math.hypot(size.x / 2, size.z / 2);
+    // Camera from the front right (props face +z), three quarters, so the silhouette and the bevels read.
+    const dir = new THREE.Vector3(0.55, 0, 1).normalize();
+    let dist: number;
+    let camY: number;
+    let tgtY: number;
+    if (view === 'rat') {
+      dist = Math.max(half + 0.12, Math.min(1.3, Math.max(size.x, size.y, size.z) * 0.8 + 0.15), 0.2);
+      camY = 0.07;
+      tgtY = Math.min(size.y * 0.45, 0.5);
+    } else {
+      const fit = Math.max(size.y / (2 * tan), Math.max(size.x, size.z) / (2 * tan * aspect));
+      dist = Math.max(0.75, fit * 1.35 + half);
+      camY = Math.max(0.32, Math.min(size.y * 0.65, 1.5));
+      tgtY = size.y * 0.45;
+    }
+    pose.target.set(centre.x, bounds.min.y + tgtY, centre.z);
+    pose.pos.set(centre.x + dir.x * dist, camY, centre.z + dir.z * dist);
+    placeRat(bounds.min.x - 0.13, bounds.max.z - Math.min(0.08, size.z * 0.3), 0.6);
+    await frames(4);
+    const pad = 0.005;
+    const cost: PropCost = propCost(obj, { min: [bounds.min.x - pad, bounds.min.y - pad, bounds.min.z - pad], max: [bounds.max.x + pad, bounds.max.y + pad, bounds.max.z + pad] });
+    const def = kit.def(id);
+    return { ok: true, id, label: def.label, family: def.family, source: sourceOf.get(id), usedBy: def.usedBy, size: [size.x, size.y, size.z].map((v) => +v.toFixed(3)), view, cost };
+  };
+
+  const list = (): unknown =>
+    ids.map((id) => {
+      const d = kit.def(id);
+      return { id, label: d.label, family: d.family, source: sourceOf.get(id), usedBy: d.usedBy };
+    });
+
+  const debugCommand = (cmd: string, args: unknown): unknown => {
+    const a = (args ?? {}) as { id?: string; view?: 'rat' | 'game' };
+    if (cmd === 'studioList') return list();
+    if (cmd === 'studioShow') return a.id ? show(a.id, a.view === 'rat' ? 'rat' : 'game') : { ok: false, error: 'studioShow needs {id}' };
+    return undefined;
+  };
+
+  const cameraRig = (camera: THREE.PerspectiveCamera): boolean => {
+    camera.position.copy(pose.pos);
+    camera.lookAt(pose.target);
+    camera.near = 0.01;
+    camera.fov = FOV;
+    camera.updateProjectionMatrix();
+    aspect = camera.aspect;
+    return true;
+  };
+  const lightFocus = (): { feet: THREE.Vector3; toCamera: THREE.Vector3 } => {
+    focus.set(pose.target.x, 0, pose.target.z);
+    toCam.set(pose.pos.x - focus.x, 0, pose.pos.z - focus.z);
+    return { feet: focus, toCamera: toCam };
+  };
+  const colliders: ColliderDesc[] = [boxFromBounds([-30, -0.4, -30], [30, 0, 30], { tag: 'studio_floor', surface: 'concrete' })];
+
+  return {
+    id: 'prop_studio',
+    root,
+    colliders,
+    anchors: {},
+    cameraPoses: {},
+    env: 'interior',
+    practicals: [],
+    shadow: { center: new THREE.Vector3(0, 0, 0), halfSize: 3 },
+    groundY: 0,
+    cameraRig,
+    lightFocus,
+    debugCommand,
+    update: (_t, dt) => ratAnim.update(Math.min(dt, 0.05), { speed: 0, forced: 'idle' }),
+    dispose: () => {
+      rat.dispose();
+      geos.forEach((g) => g.dispose());
+      mats.forEach((m) => m.dispose());
+      kit.dispose();
+    },
+  };
+}
+
+export const propStudio: RegionModule = {
+  id: 'prop_studio',
+  build: (ctx) => build(ctx),
+};

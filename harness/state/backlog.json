@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-13T21:29:41.462Z",
+  "updated": "2026-11-13T21:58:02.220Z",
   "phases": [
     {
       "id": "P0",
@@ -20346,10 +20346,11 @@
       "agent": "builder",
       "priority": 3,
       "kind": "polish",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-11-13T11:29:45.145Z"
+      "created": "2026-11-13T11:29:45.145Z",
+      "started": "2026-11-13T21:58:02.167Z"
     },
     {
       "id": "P7-226",
@@ -20542,12 +20543,13 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "Lane 2 task (tooling and shots, no actors or camera)."
       ],
-      "created": "2026-11-13T19:52:05.164Z"
+      "created": "2026-11-13T19:52:05.164Z",
+      "started": "2026-11-13T21:29:48.346Z"
     },
     {
       "id": "P7-235",
@@ -20637,10 +20639,11 @@
       "agent": "builder",
       "priority": 4,
       "kind": "polish",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-11-13T21:24:22.986Z"
+      "created": "2026-11-13T21:24:22.986Z",
+      "started": "2026-11-13T21:58:02.219Z"
     }
   ]
 }

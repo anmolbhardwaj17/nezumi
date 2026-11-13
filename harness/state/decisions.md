@@ -2794,3 +2794,7 @@ Why: Anmol's playtest: the sill exit was too hard, and standing in M20's ring di
 - 2026-11-14: Speed rules (Anmol said tasks got slow). verify --quick already runs vitest and typecheck, so builders do not run a separate full npm test; while working they run only the test files they touched (vitest run <files>). Verifiers never rerun npm test or typecheck when freshreport matches the tree. vitest capped at 4 workers when the load is high. Why: npm test took 7 to 9 min under load and was run 2 to 3 times per task, and other projects share the CPU.
 
 - 2026-11-14 P7-126: Bite rebinding is per slot; a new key replaces only its key (B); the left mouse button stays on Bite only. P7-013: {hold} hint token reads Hold, or Press while Toggle sneak is on.
+
+## 2026-11-14 P7-234 prop audit: isolate set pieces in their real region
+- Set pieces are judged in their own region with clipping planes (`region('propIsolate', box)`), not rebuilt in a studio; prefabs are shown alone in the debug region `prop_studio`. Fix plans (docs/prop_audit.md) keep new detail on a region's existing surfaces, and the arcade's fixes add no draw calls (west half 241 of 250 draws, 251 of 256 MB at Medium DPR 2).
+- Why: region props are merged per surface with their neighbours and lit by the region's own lights and bake; a copy would show neither the real look nor the real cost.

@@ -1217,6 +1217,30 @@
     }
   },
   "decals": {
+    "decal_pachinko_playfield": {
+      "size": 0.5,
+      "surface": "wall",
+      "roughness": 0.3,
+      "note": "P7-234: a pachinko machine's painted playfield behind its glass, about 0.4 x 0.6 m (P7-236 maps it on the machine front)"
+    },
+    "decal_vending_drinks": {
+      "size": 0.66,
+      "surface": "wall",
+      "roughness": 0.5,
+      "note": "P7-234: a drink vending machine's lit product window, 0.66 x 0.98 m (P7-235 maps it into the display)"
+    },
+    "decal_tobacco_packs": {
+      "size": 0.66,
+      "surface": "wall",
+      "roughness": 0.5,
+      "note": "P7-234: the tobacco machine's pack window, 0.66 x 0.42 m (P7-235)"
+    },
+    "decal_vending_side_ad": {
+      "size": 0.7,
+      "surface": "wall",
+      "roughness": 0.6,
+      "note": "P7-234: a vending machine's side panel advert, about 0.7 x 1.0 m (P7-235)"
+    },
     "decal_bait_box_label": {
       "size": 0.2,
       "surface": "ground",

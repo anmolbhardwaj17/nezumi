@@ -2566,3 +2566,6 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-14 02:54 [P7-239] added: HUD scale on big screens: marker distance label and fight and toast panels
 - 2026-11-14 02:59 [P7-232] done: M05 outro s2 looks at x 7.40 with fov 54 to 55 so the tail tip has margin. Self-check: sheet read (tail inside frame), outro_ch12 ok.
 - 2026-11-14 02:59 [P7-233] done: M26 s3 and M27 outro shot grades (cast under limit, M27 warm share exempt for low sun), start anchors for 3 connectors (no blue void), ending_credits reshot. Self-check: sheet read, outro_ch35, hue_all, ending_credits ok; quick 33 of 38 with 5 load failures passing on rerun.
+- 2026-11-14 02:59 [P7-234] start (attempt 1): Prop quality audit: shoot every built prop, score it, list the worst with a fix plan
+- 2026-11-14 03:28 [P7-225] start (attempt 1): Polish: opening captions and Chapter 1 card logo
+- 2026-11-14 03:28 [P7-239] start (attempt 1): HUD scale on big screens: marker distance label and fight and toast panels

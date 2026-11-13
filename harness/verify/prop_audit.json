@@ -1,0 +1,909 @@
+{
+ "about": "P7-234 prop audit catalog (harness/bin/propaudit.mjs): set pieces built inline in a region, each with its world box [min, max], the floor y (default min y + 0.02), the side it faces (face: [dx, dz] toward the camera) and the time it is shot at. Prefabs need no entry: the prop_studio region shows every prefab.",
+ "insitu": [
+  {
+   "id": "sg_vending_row",
+   "label": "shotengai vending row (4 drink machines, lit panels)",
+   "region": "shotengai",
+   "time": "night",
+   "min": [
+    4.2,
+    -0.02,
+    3.05
+   ],
+   "max": [
+    8.06,
+    1.9,
+    3.88
+   ],
+   "face": [
+    0,
+    -1
+   ]
+  },
+  {
+   "id": "sg_vending_one",
+   "label": "shotengai vending machine (one, lit panel)",
+   "region": "shotengai",
+   "time": "night",
+   "min": [
+    4.24,
+    -0.02,
+    3.05
+   ],
+   "max": [
+    5.2,
+    1.9,
+    3.88
+   ],
+   "face": [
+    0,
+    -1
+   ]
+  },
+  {
+   "id": "sg_tobacco_drop",
+   "label": "shotengai tobacco machine (the M04 and M09 drop)",
+   "region": "shotengai",
+   "time": "night",
+   "min": [
+    8.66,
+    -0.02,
+    3.3
+   ],
+   "max": [
+    9.54,
+    1.62,
+    3.88
+   ],
+   "face": [
+    0,
+    -1
+   ]
+  },
+  {
+   "id": "sg_ramen_front",
+   "label": "shotengai Hotaru Ramen shop front (noren, awning, sign)",
+   "region": "shotengai",
+   "time": "night",
+   "min": [
+    4.1,
+    -0.02,
+    -4.3
+   ],
+   "max": [
+    7.9,
+    3.6,
+    -3.0
+   ],
+   "face": [
+    0,
+    1
+   ]
+  },
+  {
+   "id": "sg_pachinko_front",
+   "label": "shotengai Golden Dragon front (doors, canopy, marquee)",
+   "region": "shotengai",
+   "time": "night",
+   "min": [
+    24.0,
+    -0.02,
+    -4.3
+   ],
+   "max": [
+    28.0,
+    4.4,
+    -2.9
+   ],
+   "face": [
+    0,
+    1
+   ]
+  },
+  {
+   "id": "sg_koban_booth",
+   "label": "shotengai koban booth (door, lamp, window)",
+   "region": "shotengai",
+   "time": "night",
+   "min": [
+    32.6,
+    -0.02,
+    2.55
+   ],
+   "max": [
+    35.8,
+    2.8,
+    4.2
+   ],
+   "face": [
+    0,
+    -1
+   ]
+  },
+  {
+   "id": "sg_steel_cabinet",
+   "label": "shotengai steel cabinet (route C end)",
+   "region": "shotengai",
+   "time": "night",
+   "min": [
+    38.8,
+    -0.02,
+    3.15
+   ],
+   "max": [
+    39.8,
+    1.3,
+    3.8
+   ],
+   "face": [
+    0,
+    -1
+   ]
+  },
+  {
+   "id": "pk_machine_one",
+   "label": "pachinko machine (one, south row of island A)",
+   "region": "pachinko",
+   "time": "night",
+   "min": [
+    5.92,
+    -0.02,
+    3.05
+   ],
+   "max": [
+    6.48,
+    1.66,
+    3.8
+   ],
+   "face": [
+    0,
+    -1
+   ]
+  },
+  {
+   "id": "pk_machine_row",
+   "label": "pachinko machine row (four of sixteen)",
+   "region": "pachinko",
+   "time": "night",
+   "min": [
+    5.1,
+    -0.02,
+    3.05
+   ],
+   "max": [
+    7.3,
+    1.66,
+    3.8
+   ],
+   "face": [
+    0,
+    -1
+   ]
+  },
+  {
+   "id": "pk_prize_counter",
+   "label": "pachinko prize counter and stands",
+   "region": "pachinko",
+   "time": "night",
+   "min": [
+    11.95,
+    -0.02,
+    0.7
+   ],
+   "max": [
+    13.1,
+    2.3,
+    5.7
+   ],
+   "face": [
+    -1,
+    0
+   ]
+  },
+  {
+   "id": "kb_desk_pair",
+   "label": "koban office desk pair (island west end)",
+   "region": "koban",
+   "time": "night",
+   "min": [
+    0.05,
+    -0.02,
+    0.6
+   ],
+   "max": [
+    1.55,
+    1.4,
+    3.1
+   ],
+   "face": [
+    0,
+    1
+   ]
+  },
+  {
+   "id": "kb_files_a",
+   "label": "koban file cabinet row A",
+   "region": "koban",
+   "time": "night",
+   "min": [
+    5.5,
+    -0.02,
+    3.5
+   ],
+   "max": [
+    7.9,
+    1.4,
+    4.05
+   ],
+   "face": [
+    0,
+    1
+   ]
+  },
+  {
+   "id": "kb_front_counter",
+   "label": "koban lobby front counter",
+   "region": "koban",
+   "time": "night",
+   "min": [
+    8.3,
+    -0.02,
+    0.45
+   ],
+   "max": [
+    9.0,
+    1.25,
+    3.25
+   ],
+   "face": [
+    1,
+    0
+   ]
+  },
+  {
+   "id": "kb_mori_desk",
+   "label": "koban Mori's desk and drawer",
+   "region": "koban",
+   "time": "night",
+   "min": [
+    6.35,
+    -0.02,
+    0.4
+   ],
+   "max": [
+    7.85,
+    1.3,
+    1.7
+   ],
+   "face": [
+    0,
+    1
+   ]
+  },
+  {
+   "id": "kb_monitor_desk",
+   "label": "koban camera room monitor desk",
+   "region": "koban",
+   "time": "night",
+   "min": [
+    3.95,
+    -0.02,
+    10.0
+   ],
+   "max": [
+    6.35,
+    1.7,
+    11.0
+   ],
+   "face": [
+    0,
+    -1
+   ]
+  },
+  {
+   "id": "kb_lockers",
+   "label": "koban evidence lockers (south bank)",
+   "region": "koban",
+   "time": "night",
+   "min": [
+    6.75,
+    -0.02,
+    7.35
+   ],
+   "max": [
+    8.95,
+    1.85,
+    8.1
+   ],
+   "face": [
+    0,
+    1
+   ]
+  },
+  {
+   "id": "gd_yakitori_stall",
+   "label": "gadoshita yakitori stall (counter, grill)",
+   "region": "gadoshita",
+   "time": "night",
+   "min": [
+    5.3,
+    -0.02,
+    4.45
+   ],
+   "max": [
+    7.9,
+    2.4,
+    5.95
+   ],
+   "face": [
+    0,
+    -1
+   ]
+  },
+  {
+   "id": "gd_izakaya",
+   "label": "gadoshita izakaya counter and noren",
+   "region": "gadoshita",
+   "time": "night",
+   "min": [
+    11.5,
+    -0.02,
+    4.4
+   ],
+   "max": [
+    16.3,
+    2.3,
+    5.95
+   ],
+   "face": [
+    0,
+    -1
+   ]
+  },
+  {
+   "id": "gd_drunk_bench",
+   "label": "gadoshita drunk bench and crate tables",
+   "region": "gadoshita",
+   "time": "night",
+   "min": [
+    5.5,
+    -0.02,
+    0.0
+   ],
+   "max": [
+    7.5,
+    1.0,
+    0.9
+   ],
+   "face": [
+    0,
+    1
+   ]
+  },
+  {
+   "id": "se_lockers",
+   "label": "sento changing room lockers",
+   "region": "sento",
+   "time": "night",
+   "min": [
+    3.95,
+    -0.02,
+    -0.02
+   ],
+   "max": [
+    8.85,
+    1.85,
+    0.55
+   ],
+   "face": [
+    0,
+    1
+   ]
+  },
+  {
+   "id": "se_wash_island",
+   "label": "sento wash station island",
+   "region": "sento",
+   "time": "night",
+   "min": [
+    2.35,
+    -0.02,
+    6.8
+   ],
+   "max": [
+    7.65,
+    1.5,
+    7.6
+   ],
+   "face": [
+    0,
+    -1
+   ]
+  },
+  {
+   "id": "se_bath",
+   "label": "sento bath (rim, water, divider)",
+   "region": "sento",
+   "time": "night",
+   "min": [
+    1.55,
+    -0.3,
+    9.65
+   ],
+   "max": [
+    9.25,
+    1.0,
+    12.0
+   ],
+   "face": [
+    0,
+    -1
+   ],
+   "floor": 0
+  },
+  {
+   "id": "se_boiler",
+   "label": "sento boiler and firewood stair",
+   "region": "sento",
+   "time": "night",
+   "min": [
+    12.2,
+    -0.02,
+    0.05
+   ],
+   "max": [
+    13.9,
+    2.2,
+    2.2
+   ],
+   "face": [
+    0,
+    1
+   ]
+  },
+  {
+   "id": "se_cooler",
+   "label": "sento drinks cooler",
+   "region": "sento",
+   "time": "night",
+   "min": [
+    10.35,
+    -0.02,
+    3.4
+   ],
+   "max": [
+    11.0,
+    1.7,
+    4.35
+   ],
+   "face": [
+    -1,
+    0
+   ]
+  },
+  {
+   "id": "se_bandai",
+   "label": "sento bandai (attendant's booth)",
+   "region": "sento",
+   "time": "night",
+   "min": [
+    2.95,
+    -0.02,
+    3.45
+   ],
+   "max": [
+    3.8,
+    1.4,
+    4.65
+   ],
+   "face": [
+    1,
+    0
+   ]
+  },
+  {
+   "id": "sh_fox_left",
+   "label": "shrine fox statue on its plinth",
+   "region": "inari_shrine",
+   "time": "night",
+   "min": [
+    4.9,
+    -0.02,
+    2.5
+   ],
+   "max": [
+    5.7,
+    1.7,
+    3.3
+   ],
+   "face": [
+    0.3,
+    1
+   ]
+  },
+  {
+   "id": "sh_gate_torii",
+   "label": "shrine gate torii",
+   "region": "inari_shrine",
+   "time": "night",
+   "min": [
+    4.0,
+    -0.02,
+    3.0
+   ],
+   "max": [
+    4.9,
+    4.0,
+    7.0
+   ],
+   "face": [
+    1,
+    0
+   ]
+  },
+  {
+   "id": "sh_kento",
+   "label": "shrine wooden standing lantern (route A)",
+   "region": "inari_shrine",
+   "time": "night",
+   "min": [
+    11.0,
+    -0.02,
+    3.95
+   ],
+   "max": [
+    12.0,
+    2.0,
+    4.65
+   ],
+   "face": [
+    0,
+    -1
+   ]
+  },
+  {
+   "id": "sh_ema_rack",
+   "label": "shrine ema rack",
+   "region": "inari_shrine",
+   "time": "night",
+   "min": [
+    15.6,
+    -0.02,
+    5.55
+   ],
+   "max": [
+    19.7,
+    1.9,
+    6.15
+   ],
+   "face": [
+    0,
+    -1
+   ]
+  },
+  {
+   "id": "sh_offering_basin",
+   "label": "shrine offering table and basin",
+   "region": "inari_shrine",
+   "time": "night",
+   "min": [
+    19.2,
+    -0.02,
+    5.7
+   ],
+   "max": [
+    20.9,
+    1.2,
+    6.9
+   ],
+   "face": [
+    0,
+    -1
+   ]
+  },
+  {
+   "id": "sh_main_hall",
+   "label": "shrine main hall",
+   "region": "inari_shrine",
+   "time": "night",
+   "min": [
+    20.8,
+    -0.02,
+    0.4
+   ],
+   "max": [
+    29.3,
+    6.5,
+    9.6
+   ],
+   "face": [
+    -1,
+    0
+   ]
+  },
+  {
+   "id": "ba_ac_stack",
+   "label": "back alley AC stack (AC1, AC2)",
+   "region": "back_alley",
+   "time": "night",
+   "min": [
+    1.2,
+    -0.02,
+    -1.5
+   ],
+   "max": [
+    2.6,
+    1.5,
+    -1.1
+   ],
+   "face": [
+    0,
+    1
+   ]
+  },
+  {
+   "id": "ba_stairs",
+   "label": "back alley external stairs",
+   "region": "back_alley",
+   "time": "night",
+   "min": [
+    9.5,
+    -0.02,
+    0.6
+   ],
+   "max": [
+    16.0,
+    3.3,
+    1.55
+   ],
+   "face": [
+    0,
+    -1
+   ]
+  },
+  {
+   "id": "ba_crates_vent",
+   "label": "back alley crates and vent sill",
+   "region": "back_alley",
+   "time": "night",
+   "min": [
+    6.3,
+    -0.02,
+    0.95
+   ],
+   "max": [
+    7.8,
+    0.9,
+    1.5
+   ],
+   "face": [
+    0,
+    -1
+   ]
+  },
+  {
+   "id": "rt_hut",
+   "label": "rooftops stairwell hut",
+   "region": "rooftops",
+   "time": "day",
+   "min": [
+    0.1,
+    -0.02,
+    4.9
+   ],
+   "max": [
+    3.0,
+    2.8,
+    7.7
+   ],
+   "face": [
+    1,
+    0
+   ]
+  },
+  {
+   "id": "rt_ac_step",
+   "label": "rooftops AC unit on rails and blocks",
+   "region": "rooftops",
+   "time": "day",
+   "min": [
+    7.9,
+    -0.02,
+    3.5
+   ],
+   "max": [
+    8.9,
+    0.8,
+    4.5
+   ],
+   "face": [
+    -1,
+    0
+   ]
+  },
+  {
+   "id": "rt_water_tank",
+   "label": "rooftops water tank on its stand",
+   "region": "rooftops",
+   "time": "day",
+   "min": [
+    12.95,
+    -1.42,
+    5.8
+   ],
+   "max": [
+    15.05,
+    1.0,
+    8.15
+   ],
+   "face": [
+    0,
+    -1
+   ],
+   "floor": -1.4
+  },
+  {
+   "id": "rt_shed",
+   "label": "rooftops old shed",
+   "region": "rooftops",
+   "time": "day",
+   "min": [
+    8.95,
+    -1.42,
+    10.75
+   ],
+   "max": [
+    12.25,
+    1.0,
+    13.85
+   ],
+   "face": [
+    0,
+    -1
+   ],
+   "floor": -1.4
+  },
+  {
+   "id": "rt_mast",
+   "label": "rooftops antenna mast",
+   "region": "rooftops",
+   "time": "day",
+   "min": [
+    20.8,
+    -0.02,
+    10.0
+   ],
+   "max": [
+    22.0,
+    6.8,
+    11.2
+   ],
+   "face": [
+    -1,
+    0
+   ]
+  },
+  {
+   "id": "sd_watch_post",
+   "label": "storm drains fortress watch post",
+   "region": "storm_drains",
+   "time": "night",
+   "min": [
+    -0.45,
+    0.48,
+    -18.2
+   ],
+   "max": [
+    0.75,
+    2.3,
+    -17.0
+   ],
+   "face": [
+    0,
+    1
+   ],
+   "floor": 0.5
+  },
+  {
+   "id": "kj_lab_bench",
+   "label": "Kujo lab bench and shelf",
+   "region": "kujo_facility",
+   "time": "night",
+   "min": [
+    2.95,
+    -0.02,
+    4.35
+   ],
+   "max": [
+    6.45,
+    2.1,
+    6.45
+   ],
+   "face": [
+    0,
+    -1
+   ]
+  },
+  {
+   "id": "kj_cage_rack",
+   "label": "Kujo cage rack (a section)",
+   "region": "kujo_facility",
+   "time": "night",
+   "min": [
+    16.0,
+    -0.02,
+    1.7
+   ],
+   "max": [
+    17.4,
+    2.2,
+    3.0
+   ],
+   "face": [
+    0,
+    -1
+   ]
+  },
+  {
+   "id": "ku_sign_kuro",
+   "label": "Kurosawa roof sign letters (KURO half)",
+   "region": "kurosawa_hq",
+   "time": "night",
+   "min": [
+    16.8,
+    -0.02,
+    4.8
+   ],
+   "max": [
+    18.0,
+    5.7,
+    9.4
+   ],
+   "face": [
+    -1,
+    0
+   ]
+  },
+  {
+   "id": "ku_tank",
+   "label": "Kurosawa roof water tank",
+   "region": "kurosawa_hq",
+   "time": "night",
+   "min": [
+    13.4,
+    -0.02,
+    1.0
+   ],
+   "max": [
+    15.8,
+    3.7,
+    3.4
+   ],
+   "face": [
+    0,
+    1
+   ]
+  },
+  {
+   "id": "den_shrine_set",
+   "label": "den bottle-cap shrine on its dais (in the den)",
+   "region": "den",
+   "time": "night",
+   "min": [
+    -2.45,
+    -0.02,
+    -2.0
+   ],
+   "max": [
+    -1.57,
+    1.0,
+    -1.26
+   ],
+   "face": [
+    0,
+    1
+   ]
+  }
+ ]
+}

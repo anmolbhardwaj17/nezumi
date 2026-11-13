@@ -77,6 +77,7 @@ export const REGION_LOADERS: Record<string, () => Promise<RegionModule>> = {
   // dark nook to rattle); debug only.
   ally_lab: () => import('./ally_lab').then((m) => m.allyLab),
   prefab_gallery: () => import('./prefab_gallery').then((m) => m.prefabGallery),
+  prop_studio: () => import('./prop_studio').then((m) => m.propStudio),
   move_course: () => import('./move_course').then((m) => m.moveCourse),
   // P2-076: playable connectors between regions (src/world/connectors/defs.ts lists which link each one serves).
   conn_den_kitchen: () => import('./connectors/denKitchen').then((m) => m.connDenKitchen),
