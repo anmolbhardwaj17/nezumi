@@ -67,9 +67,9 @@ export interface PanSpec {
   ease?: EaseName;
 }
 
-export type ActorDo = 'place' | 'walk' | 'pose' | 'lookAt' | 'equip' | 'face' | 'remove' | 'prop' | 'human' | 'act' | 'hold' | 'stage' | 'sfx';
+export type ActorDo = 'place' | 'walk' | 'pose' | 'lookAt' | 'equip' | 'face' | 'remove' | 'prop' | 'human' | 'act' | 'hold' | 'stage' | 'sfx' | 'pass';
 
-export const ACTOR_DOS: readonly ActorDo[] = ['place', 'walk', 'pose', 'lookAt', 'equip', 'face', 'remove', 'prop', 'human', 'act', 'hold', 'stage', 'sfx'];
+export const ACTOR_DOS: readonly ActorDo[] = ['place', 'walk', 'pose', 'lookAt', 'equip', 'face', 'remove', 'prop', 'human', 'act', 'hold', 'stage', 'sfx', 'pass'];
 
 /**
  * P2-181: a cast rat holds a prop of this cutscene in its front paws (`do: 'hold'`): the prop follows the paws every step,
@@ -108,6 +108,11 @@ export interface ActorAction {
   /** `place` (cast rats), `prop`: a world point and a facing instead of an anchor. */
   at?: Vec3;
   yaw?: number;
+  /**
+   * P7-169: `place` on a cast rat: the rat variant it draws instead of its name's own (CH5_end's Tetsu is `tetsu_elder`); the
+   * speaker and the cast name stay `who`.
+   */
+  look?: string;
   /** `face`: a face preset (`sleepy` shuts the eyes) or null for neutral. */
   face?: string | null;
   /** `pose` on a cast rat: reared up on the hind legs. */
@@ -133,6 +138,13 @@ export interface ActorAction {
   /** `equip`: a cosmetic slot and id (null takes it off). P6-040: on a cast rat too (Tetsu's haori passes to Ginko). */
   slot?: string;
   cosmetic?: string | null;
+  /**
+   * P7-169 `do: 'pass'`: the cosmetic in `slot` leaves the cast rat `who` and travels over to the cast rat `to` in `dur` s
+   * (lifted off the back, carried across in an arc, laid on). It stays on her as it is, or `cosmetic` (her own cut of it)
+   * replaces it on landing (a new mesh: costly mid shot, so CH5_end swaps to her cut on the next cut).
+   */
+  to?: string;
+  dur?: number;
   /** `hold` on a cast rat (P2-181): a prop in its front paws. */
   hold?: HoldDef;
   /**
@@ -328,6 +340,8 @@ export function validateCutscene(def: CutsceneDef): string[] {
       if (a.do === 'stage' && (!a.stage || typeof a.stage !== 'object' || Array.isArray(a.stage))) out.push(`${s.id}: stage needs an object`);
       if (a.do === 'sfx' && (typeof a.sound !== 'string' || !a.sound.startsWith('sfx_'))) out.push(`${s.id}: sfx needs a sound id (sfx_...)`);
       if (a.do === 'equip' && typeof a.slot !== 'string') out.push(`${s.id}: equip needs a slot`);
+      if (a.do === 'pass' && (typeof a.slot !== 'string' || typeof a.to !== 'string' || (a.cosmetic !== undefined && a.cosmetic !== null && typeof a.cosmetic !== 'string') || isPlayerName(a.who) || isPlayerName(a.to))) out.push(`${s.id}: pass needs two cast rats (who, to) and a slot`);
+      if (a.look !== undefined && (a.do !== 'place' || !isCastName(a.who) || typeof a.look !== 'string')) out.push(`${s.id}: look is for a cast rat's place`);
     }
     if (s.exposure !== undefined && !(s.exposure >= 0.5 && s.exposure <= CUT_EXPOSURE_MAX)) out.push(`${s.id}: exposure ${s.exposure} is outside 0.5 to ${CUT_EXPOSURE_MAX}`);
     if (s.grade !== undefined) {
@@ -359,6 +373,13 @@ export const isCastName = (who: string): boolean => !isPlayerName(who);
 export function castOf(def: CutsceneDef): string[] {
   const out = new Set<string>();
   for (const s of def.shots) for (const a of s.actors ?? []) if (a.do === 'place' && isCastName(a.who)) out.add(a.who.toLowerCase());
+  return [...out];
+}
+
+/** P7-169: the rat looks a cutscene's `place` rows ask for by `look` (made ahead with the cast, `castOf`). */
+export function castLooksOf(def: CutsceneDef): string[] {
+  const out = new Set<string>();
+  for (const s of def.shots) for (const a of s.actors ?? []) if (a.do === 'place' && typeof a.look === 'string') out.add(a.look);
   return [...out];
 }
 

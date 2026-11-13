@@ -1,7 +1,7 @@
 {
   "id": "CH5_end",
   "mission": "M50",
-  "note": "In engine cutscene, M50's last objective: the den at morning after the typhoon. Letterbox on, subtitles on. Tetsu is home (he is absent from the den from M41 until now). Miso's Oath Feast (unlocks oath_feast), Ginko says the ledger reached old Kurosawa, Tetsu hands his haori to Ginko (she wears it in the den from then on), Haru is named wakagashira. Lines are in src/data/dialogue/M50.json (M50_160 to M50_340) and CH5_080 from CH5.json. The den placements are the CH1_end ones. Events to raise: cutscene_den (s2), cutscene_ledger (s3), cutscene_haori (s4), cutscene_wakagashira (s5), cutscene_toast (s6). After the results: the Chapter 5 complete card, then the credits (src/data/credits.json), then the closing card. Music (P6-040): mus_oath_feast_warm (the feast, a placeholder loop) from s1, mus_ginko_oyabun_ceremony (a placeholder one-shot) from s4 through the naming in s5, the feast again for the toast in s6. Sounds (`do: sfx`): the feast's murmur (s1, s2), the haori's cloth as it passes on the cut from s4 to s5, the bowls' toast clink (s6). Tetsu's haori passes to Ginko on the cut from s4 to s5 (`do: equip` on the cast: Tetsu's body slot off, Ginko's haoriGinko on); she wears it from then on (main.ts sets `ch5_ending` in eventsSeen at the cutscene's end, skipped or not, and the den hub dresses her). Tetsu speaks with portrait_tetsu_elder_peace (M50's `portraits`).",
+  "note": "In engine cutscene, M50's last objective: the den at morning after the typhoon. Letterbox on, subtitles on. Tetsu is home (he is absent from the den from M41 until now). Miso's Oath Feast (unlocks oath_feast), Ginko says the ledger reached old Kurosawa, Tetsu hands his haori to Ginko (she wears it in the den from then on), Haru is named wakagashira. Lines are in src/data/dialogue/M50.json (M50_160 to M50_340) and CH5_080 from CH5.json. The den placements are the CH1_end ones. Events to raise: cutscene_den (s2), cutscene_ledger (s3), cutscene_haori (s4), cutscene_wakagashira (s5), cutscene_toast (s6). After the results: the Chapter 5 complete card, then the credits (src/data/credits.json), then the closing card. Music (P6-040): mus_oath_feast_warm (the feast, a placeholder loop) from s1, mus_ginko_oyabun_ceremony (a placeholder one-shot) from s4 through the naming in s5, the feast again for the toast in s6. Sounds (`do: sfx`): the feast's murmur (s1, s2), the haori's cloth as it passes on the cut from s4 to s5, the bowls' toast clink (s6). P7-169: Tetsu is the elder (`look: tetsu_elder`) and his haori passes to Ginko in CH5_end_haori (`do: pass`: it lifts off his back and lays on hers; s5's `do: equip` rows dress a start from s5); every shot has the warm feast grade; she wears it from then on (main.ts sets `ch5_ending` in eventsSeen at the cutscene's end, skipped or not, and the den hub dresses her). Tetsu speaks with portrait_tetsu_elder_peace (M50's `portraits`).",
   "region": "den",
   "variant": {
     "time": "day",
@@ -30,7 +30,8 @@
             0.075,
             1.28
           ],
-          "yaw": 3.1416
+          "yaw": 3.1416,
+          "look": "tetsu_elder"
         },
         {
           "who": "ginko",
@@ -211,6 +212,26 @@
           "fov": 54
         },
         "ease": "inOut"
+      },
+      "grade": {
+        "gain": [
+          1.17,
+          1.04,
+          0.83
+        ],
+        "lift": [
+          0.012,
+          0.005,
+          -0.004
+        ]
+      },
+      "key": {
+        "at": [
+          3.72,
+          0.06,
+          0.66
+        ],
+        "scale": 1.4
       }
     },
     {
@@ -230,7 +251,8 @@
             0.075,
             1.28
           ],
-          "yaw": 3.1416
+          "yaw": 3.1416,
+          "look": "tetsu_elder"
         },
         {
           "who": "ginko",
@@ -336,6 +358,26 @@
           "fov": 56
         },
         "ease": "inOut"
+      },
+      "grade": {
+        "gain": [
+          1.17,
+          1.04,
+          0.83
+        ],
+        "lift": [
+          0.012,
+          0.005,
+          -0.004
+        ]
+      },
+      "key": {
+        "at": [
+          3.72,
+          0.06,
+          0.66
+        ],
+        "scale": 1.4
       }
     },
     {
@@ -355,7 +397,8 @@
             0.075,
             1.28
           ],
-          "yaw": 3.1416
+          "yaw": 3.1416,
+          "look": "tetsu_elder"
         },
         {
           "who": "ginko",
@@ -454,6 +497,18 @@
           "fov": 38
         },
         "ease": "inOut"
+      },
+      "grade": {
+        "gain": [
+          1.17,
+          1.04,
+          0.83
+        ],
+        "lift": [
+          0.012,
+          0.005,
+          -0.004
+        ]
       }
     },
     {
@@ -462,28 +517,29 @@
         "region": "den",
         "anchor": "tetsu_mat"
       },
-      "framing": "Two shot, Tetsu and Ginko face to face on the mat. Tetsu lifts the silk tea bag haori off his shoulders with shaking paws and holds it out. Ginko bows low, then takes it and puts it on. The light catches the silk. P6-040: the haori passes on the cut to s5 (Tetsu's body slot off, Ginko in her own cut of it), with the cloth sound.",
-      "duration": 12,
+      "framing": "Two shot on the mat: Ginko steps up onto the dais and stands face to face with Tetsu, the elder (grizzled face, white brows, stooped), the haori on his back in the candle light. He calls her over and names the haori; she understands he is giving the clan away. P7-169: the handover itself is the next shot (CH5_end_haori).",
+      "duration": 8,
       "actors": [
         {
           "who": "tetsu",
           "do": "place",
           "at": [
-            3.63,
+            3.52,
             0.075,
-            1.28
+            1.36
           ],
-          "yaw": 2.65
+          "yaw": 1.77,
+          "look": "tetsu_elder"
         },
         {
           "who": "ginko",
           "do": "place",
           "at": [
-            3.9,
-            0,
-            0.78
+            3.92,
+            0.075,
+            1.36
           ],
-          "yaw": -0.49
+          "yaw": -1.5708
         },
         {
           "who": "miso",
@@ -518,7 +574,7 @@
         {
           "who": "haru",
           "do": "place",
-          "anchor": "ch5_haru"
+          "anchor": "a_pups"
         },
         {
           "who": "tetsu",
@@ -532,49 +588,279 @@
         },
         {
           "who": "tetsu",
-          "action": "holds out the haori; Ginko bows and wears it from here on"
+          "do": "lookAt",
+          "target": {
+            "at": [
+              3.92,
+              0.15,
+              1.36
+            ]
+          }
+        },
+        {
+          "who": "ginko",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              3.52,
+              0.16,
+              1.36
+            ]
+          }
+        },
+        {
+          "who": "tetsu",
+          "action": "stooped on the mat in the haori, he looks up at Ginko"
         }
       ],
       "lines": [
         "M50_220",
-        "M50_230",
-        "M50_240",
-        "M50_250"
+        "M50_230"
       ],
       "camera": {
         "from": {
           "at": [
-            4.5,
-            0.3,
-            1.38
+            3.86,
+            0.44,
+            0.6
           ],
           "look": {
             "at": [
-              3.77,
-              0.1,
-              1.03
+              3.75,
+              0.09,
+              1.36
             ]
           },
-          "fov": 52
+          "fov": 45
         },
         "to": {
           "at": [
-            4.47,
-            0.29,
-            1.35
+            3.85,
+            0.42,
+            0.64
           ],
           "look": {
             "at": [
-              3.77,
-              0.1,
-              1.03
+              3.75,
+              0.09,
+              1.36
             ]
           },
-          "fov": 50
+          "fov": 44
         },
         "ease": "inOut"
       },
-      "music": "mus_ginko_oyabun_ceremony"
+      "music": "mus_ginko_oyabun_ceremony",
+      "grade": {
+        "gain": [
+          1.17,
+          1.04,
+          0.83
+        ],
+        "lift": [
+          0.012,
+          0.005,
+          -0.004
+        ]
+      },
+      "key": {
+        "at": [
+          3.75,
+          0.13,
+          1.36
+        ],
+        "scale": 1.1
+      }
+    },
+    {
+      "id": "CH5_end_haori",
+      "place": {
+        "region": "den",
+        "anchor": "tetsu_mat"
+      },
+      "framing": "P7-169: close and level from the front of the mat, the pair side on: as Tetsu says the clan is hers, the haori lifts off his stooped back, crosses the gap in a low arc and settles on Ginko's shoulders as she bows her head; her line in it. The candle behind them, a warm key on the cloth.",
+      "duration": 8,
+      "actors": [
+        {
+          "who": "tetsu",
+          "do": "place",
+          "at": [
+            3.52,
+            0.075,
+            1.36
+          ],
+          "yaw": 1.77,
+          "look": "tetsu_elder"
+        },
+        {
+          "who": "ginko",
+          "do": "place",
+          "at": [
+            3.92,
+            0.075,
+            1.36
+          ],
+          "yaw": -1.5708
+        },
+        {
+          "who": "miso",
+          "do": "place",
+          "at": [
+            3.15,
+            0,
+            0.88
+          ],
+          "yaw": 1.2
+        },
+        {
+          "who": "denki",
+          "do": "place",
+          "at": [
+            4.2,
+            0,
+            0.5
+          ],
+          "yaw": -0.75
+        },
+        {
+          "who": "kobu",
+          "do": "place",
+          "at": [
+            3.3,
+            0,
+            0.45
+          ],
+          "yaw": 1.6
+        },
+        {
+          "who": "haru",
+          "do": "place",
+          "anchor": "a_pups"
+        },
+        {
+          "who": "tetsu",
+          "do": "face",
+          "face": "determined"
+        },
+        {
+          "who": "ginko",
+          "do": "face",
+          "face": "surprised"
+        },
+        {
+          "who": "tetsu",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              3.92,
+              0.15,
+              1.36
+            ]
+          }
+        },
+        {
+          "who": "ginko",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              3.76,
+              0.05,
+              1.36
+            ]
+          }
+        },
+        {
+          "who": "tetsu",
+          "do": "pass",
+          "to": "ginko",
+          "slot": "body",
+          "t": 0.9,
+          "dur": 1.8
+        },
+        {
+          "who": "ginko",
+          "do": "sfx",
+          "sound": "sfx_haori_cloth_pass",
+          "t": 0.9,
+          "gain": 0.9
+        },
+        {
+          "who": "ginko",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              3.52,
+              0.16,
+              1.36
+            ]
+          },
+          "t": 3.0
+        },
+        {
+          "who": "ginko",
+          "do": "face",
+          "face": "determined",
+          "t": 3.0
+        }
+      ],
+      "lines": [
+        "M50_240",
+        "M50_250"
+      ],
+      "lineDelay": 0.4,
+      "camera": {
+        "from": {
+          "at": [
+            3.72,
+            0.21,
+            0.84
+          ],
+          "look": {
+            "at": [
+              3.72,
+              0.12,
+              1.36
+            ]
+          },
+          "fov": 44
+        },
+        "to": {
+          "at": [
+            3.72,
+            0.2,
+            0.88
+          ],
+          "look": {
+            "at": [
+              3.72,
+              0.12,
+              1.36
+            ]
+          },
+          "fov": 43
+        },
+        "ease": "inOut"
+      },
+      "key": {
+        "at": [
+          3.72,
+          0.15,
+          1.36
+        ],
+        "scale": 1.2
+      },
+      "grade": {
+        "gain": [
+          1.17,
+          1.04,
+          0.83
+        ],
+        "lift": [
+          0.012,
+          0.005,
+          -0.004
+        ]
+      }
     },
     {
       "id": "CH5_end_s5",
@@ -582,7 +868,7 @@
         "region": "den",
         "anchor": "tetsu_mat"
       },
-      "framing": "Close on Haru before the mat, ears flat, eyes wide. Tetsu beckons him up. Haru sits at last. Miso slides a bowl into his paws. Ginko, in the haori, rests a paw on his shoulder.",
+      "framing": "Close on Haru before the mat, ears flat, eyes wide. Tetsu beckons him up. Haru sits at last. Miso slides a bowl into his paws. Ginko, in the haori, rests a paw on his shoulder. P7-169: the haori is already on Ginko (passed in CH5_end_haori); on this cut her own cut of it replaces the passed piece (the equips; they also dress a start from s5).",
       "duration": 11,
       "actors": [
         {
@@ -593,7 +879,8 @@
             0.075,
             1.28
           ],
-          "yaw": -2.79
+          "yaw": -2.79,
+          "look": "tetsu_elder"
         },
         {
           "who": "ginko",
@@ -664,13 +951,6 @@
           "do": "equip",
           "slot": "body",
           "cosmetic": "haoriGinko"
-        },
-        {
-          "who": "ginko",
-          "do": "sfx",
-          "sound": "sfx_haori_cloth_pass",
-          "t": 0.05,
-          "gain": 0.9
         }
       ],
       "lines": [
@@ -712,6 +992,18 @@
           "fov": 56
         },
         "ease": "inOut"
+      },
+      "grade": {
+        "gain": [
+          1.17,
+          1.04,
+          0.83
+        ],
+        "lift": [
+          0.012,
+          0.005,
+          -0.004
+        ]
       }
     },
     {
@@ -731,7 +1023,8 @@
             0.075,
             1.28
           ],
-          "yaw": 3.1416
+          "yaw": 3.1416,
+          "look": "tetsu_elder"
         },
         {
           "who": "ginko",
@@ -834,7 +1127,27 @@
         },
         "ease": "inOut"
       },
-      "music": "mus_oath_feast_warm"
+      "music": "mus_oath_feast_warm",
+      "grade": {
+        "gain": [
+          1.17,
+          1.04,
+          0.83
+        ],
+        "lift": [
+          0.012,
+          0.005,
+          -0.004
+        ]
+      },
+      "key": {
+        "at": [
+          3.72,
+          0.06,
+          0.66
+        ],
+        "scale": 1.4
+      }
     }
   ],
   "cards": [

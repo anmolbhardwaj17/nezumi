@@ -235,6 +235,13 @@ export const SWIM_FADE = { in: 0.2, out: 0.2 } as const;
 /** P2-030: the cower pose eases in and out with this time constant (s): a flinch, quicker than the balance stance. */
 export const COWER_TAU = 0.08;
 
+/**
+ * P7-169: an elder's bearing (`RatParams.elder`, Tetsu after the ending): standing still, a body pose on the base (as the
+ * owner's body weight would give) with the back humped (`bunch`), the pelvis tucked, the head hung low (`headDip`), the
+ * ears and the tail a little down, the hips a few mm lower; and the idle clock (breathing, sway) at `clock` of real time.
+ */
+export const ELDER = { pose: { bankS: 0, bankH: 0, lean: 0.04, drop: 0.003, headDip: 0.38, tail: -0.12, ear: -0.12, bunch: 1.6 }, clock: 0.6 } as const;
+
 /** Tail stiffness multiplier while it follows a surface (P2-081). */
 const SURFACE_TAIL_HOLD = 30;
 
@@ -559,7 +566,8 @@ export class RatAnimator {
     const h = Math.min(Math.max(dt, 0), 0.1);
     const state = m.forced ?? pickLocomotion(m, this.state === 'run');
     this.state = state;
-    this.time += h;
+    // P7-169: an elder's idle runs slower (breathing and sway).
+    this.time += this.model.params.elder ? h * ELDER.clock : h;
     // Ground per gait cycle: the foot gait's stride (scaled with the rat, so feet keep pace with the ground), else the table.
     const stride = (FOOT_GAITS[state]?.stride ?? STRIDE[state]) * (FOOT_GAITS[state] ? this.model.params.scale * this.loco.strideScale : 1);
     const moving = state !== 'idle' && state !== 'gnaw' && state !== 'air';
@@ -647,6 +655,7 @@ export class RatAnimator {
     // P2-103: the body weight and the gait's life on the pose (before the clips, so landings and flips layer on top).
     this.applyLife(this.base, state, life, h);
     if (m.body) this.applyBody(this.base, m.body);
+    else if (this.model.params.elder && state === 'idle' && !m.rear) this.applyBody(this.base, ELDER.pose);
     // The squeeze crawl and hide tuck follow the crawl amount, in step with the gait (one clip second per gait cycle).
     const ct = this.phase / (Math.PI * 2);
     if (this.first2) this.clips.drive('crawl', m.crawl ?? 0, ct);

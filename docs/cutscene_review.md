@@ -89,3 +89,13 @@ TEST_cut and TEST_still are test fixtures, not scenes, and are not ranked.
 
 Also fixed on the way, found by the new check (`cut_framing_ch1`): intro s7 cut Kobu's tail at the end of its push in (shorter push), and finale s4 cut Haru at the frame's edge (the lens further back).
 
+
+## What changed in P7-169
+
+### CH5_end (the oath feast, rank 32)
+
+- Tetsu is the elder from this scene on (`tetsu_elder`): a charcoal coat with a grizzled white face and white brows, thinner, stooped, breathing slowly. Ginko stays silver white, so the two read apart at any size.
+- s4: Ginko steps up onto the mat and stands face to face with him, the haori on his back in the candle light (a three quarter two-shot, 8 s).
+- New shot `CH5_end_haori`: close and level from the front of the mat, the pair side on. As Tetsu says "The clan is yours", the haori lifts off his back, crosses the gap in a low arc and settles on Ginko (`do: 'pass'`), with the cloth sound. Her answer plays with it on her shoulders.
+- Every shot has a warm grade lift (`gain` 1.1, 1.02, 0.88), so the morning den reads as a feast, not a cool blue-grey room.
+- The post game den stills (`*_den_tetsu`, `*_den_ginko`) look at each face from the front, with Haru far off by Miso.

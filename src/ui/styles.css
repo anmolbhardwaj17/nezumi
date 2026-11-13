@@ -986,10 +986,11 @@ html[data-sub-size='large'] { --sub-size: 27px; }
 .credits-block { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
 .credits-title { gap: 18px; }
 .credits-title-logo { width: clamp(220px, 60%, 380px); }
-.credits-heading { margin: 0 0 6px; font-size: clamp(16px, 2.2vh, 20px); font-weight: 700; letter-spacing: 0.32em; text-transform: uppercase; color: var(--neon-cyan); text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9); }
+.credits-heading { margin: 0 0 6px; font-size: clamp(19px, 2.6vh, 23px); font-weight: 700; letter-spacing: 0.32em; text-transform: uppercase; color: var(--neon-cyan); text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9); }
 .credits-ja { font-family: var(--font-jp); font-weight: 700; font-size: clamp(30px, 5vh, 48px); letter-spacing: 0.12em; color: var(--bone); text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85); }
 .credits-ja.small { font-size: clamp(18px, 2.6vh, 24px); }
-.credits-row { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; width: 100%; align-items: baseline; font-size: clamp(17px, 2.3vh, 22px); line-height: 1.35; text-shadow: 0 1px 5px rgba(0, 0, 0, 0.95); }
+/* P7-169: 20 px at the least (17 px at 720p read small). */
+.credits-row { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; width: 100%; align-items: baseline; font-size: clamp(20px, 2.8vh, 25px); line-height: 1.35; text-shadow: 0 1px 5px rgba(0, 0, 0, 0.95); }
 .credits-role { text-align: right; color: var(--muted); font-weight: 500; letter-spacing: 0.04em; }
 .credits-name { text-align: left; color: var(--bone); font-weight: 700; letter-spacing: 0.06em; }
 .credits-name-ja { font-family: var(--font-jp); font-weight: 500; margin-left: 0.6em; font-size: 0.9em; opacity: 0.85; }

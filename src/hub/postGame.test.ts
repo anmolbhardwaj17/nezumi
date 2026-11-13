@@ -43,11 +43,14 @@ describe('the post game den (P6-040)', () => {
     const ginko = clan.find((c) => c.id === 'ginko');
     expect(tetsu?.cosmetics.some(([slot]) => slot === 'body')).toBe(false);
     expect(ginko?.cosmetics.some(([slot, make]) => slot === 'body' && make === COSMETIC_MAKERS.haoriGinko)).toBe(true);
+    // P7-169: drawn as the elder (grizzled face, the stoop).
+    expect(tetsu?.look).toBe('tetsu_elder');
   });
 
   it('before the ending Tetsu keeps his haori (the den of Chapters 1 to 4)', () => {
     const s = defaultSave();
     const clan = clanFor(denClanIds(s), denLook(s));
     expect(clan.find((c) => c.id === 'tetsu')?.cosmetics.some(([slot, make]) => slot === 'body' && make === COSMETIC_MAKERS.haori)).toBe(true);
+    expect(clan.find((c) => c.id === 'tetsu')?.look).toBe('tetsu');
   });
 });

@@ -82,6 +82,8 @@ const WANT = {
   CH5_end_s2: { miso: 'whole', kobu: 'whole', denki: 'whole', haru: 'whole' },
   CH5_end_s3: { ginko: 'whole' },
   CH5_end_s4: { tetsu: 'whole', ginko: 'whole' },
+  // P7-169: the handover, close and side on: both heads, backs and rumps in (the tails run out of the sides).
+  CH5_end_haori: { tetsu: 'noTail', ginko: 'noTail' },
   // s5 looks past Ginko (in the haori, her tail under the frame) at Haru and Tetsu.
   CH5_end_s5: { haru: 'whole', tetsu: 'whole', ginko: 'noTail' },
   CH5_end_s6: { tetsu: 'whole', ginko: 'whole', haru: 'whole', miso: 'whole', kobu: 'whole', denki: 'whole' },
@@ -118,7 +120,7 @@ async function framing() {
   const perShot = {};
   const crops = {};
   const stills = [];
-  const haori = { ginkoFrom: null, tetsuOffFrom: null, before: 0 };
+  const haori = { ginkoFrom: null, tetsuOffFrom: null, before: 0, flightShot: null, flight: [] };
   let samples = 0;
   let nextAt = 0;
   let lastShot = null;
@@ -177,17 +179,29 @@ async function framing() {
             if (inside.slice(0, mode === 'noTail' ? 3 : 5).every(Boolean)) ps.whole[who] = (ps.whole[who] || 0) + 1;
           }
         }
-        // Tetsu's haori: on Tetsu until the cut to s5, on Ginko from then on.
+        // Tetsu's haori (P7-169): on Tetsu until the handover shot, in flight from his back to hers there (the cast's
+        // `passing`; it lands on her as his piece, `haori`), on Ginko in her own cut from s5 on. Tetsu is the elder all through.
         const gw = bodies.ginko.b.worn || {};
         const tw = bodies.tetsu.b.worn || {};
-        const s5on = tl.findIndex((s) => s.id === shot) >= tl.findIndex((s) => s.id === 'CH5_end_s5');
-        if (s5on) {
+        const idx = (id) => tl.findIndex((s) => s.id === id);
+        const at = idx(shot);
+        const fly = (cs.cast?.passing || []).find((f) => f.from === 'tetsu' && f.to === 'ginko' && f.slot === 'body');
+        const tLook = (cs.cast?.rats || []).find((r) => r.who === 'tetsu')?.look;
+        if (tLook !== 'tetsu_elder') problems.push(`${tag}: Tetsu is drawn as ${tLook}, not the elder`);
+        if (fly) {
+          haori.flight.push(Number(fly.u));
+          haori.flightShot ??= shot;
+        }
+        if (at >= idx('CH5_end_s5')) {
           if (gw.body !== 'haoriGinko') problems.push(`${tag}: Ginko does not wear the haori (${JSON.stringify(gw)})`);
           else haori.ginkoFrom ??= shot;
           if (tw.body !== null) problems.push(`${tag}: Tetsu still wears his haori (${JSON.stringify(tw)})`);
           else haori.tetsuOffFrom ??= shot;
-        } else if (gw.body) problems.push(`${tag}: Ginko wears the haori before the handover`);
-        else haori.before++;
+        } else if (at < idx('CH5_end_haori')) {
+          if (gw.body) problems.push(`${tag}: Ginko wears the haori before the handover`);
+          else if (tw.body === null) problems.push(`${tag}: Tetsu's haori is off before the handover`);
+          else haori.before++;
+        } else if (gw.body === 'haori' || gw.body === 'haoriGinko') haori.ginkoFrom ??= shot;
         const ln = q ? lastLine(t0) : null;
         if (ln && CAST.includes(ln.speaker)) {
           const { at, n } = bodies[ln.speaker];
@@ -198,6 +212,12 @@ async function framing() {
       }
     }
     const seg = tl.find((s) => s.id === shot);
+    // P7-169: a still of the haori in the air between them (the flight's middle).
+    const flying = (cs.cast?.passing || [])[0];
+    if (flying && flying.u >= 0.45 && !stills.includes('m50_cut_haori_pass')) {
+      stills.push('m50_cut_haori_pass');
+      await S.shot('m50_cut_haori_pass');
+    }
     if (seg && cs.dip < 0.05) {
       const end = seg.end - seg.start;
       if (!shotStills.a && cs.shotT >= Math.min(1.2, end * 0.3)) {
@@ -228,6 +248,8 @@ async function framing() {
   if (samples < 150) return fail(`framing: only ${samples} samples`);
   if (problems.length) return { ok: false, reason: `framing: ${problems.length} bad samples: ${problems.slice(0, 4).join('; ')}`, log, summary };
   if (!haori.ginkoFrom || !haori.tetsuOffFrom) return fail(`the haori never passed: ${JSON.stringify(haori)}`);
+  // P7-169: the handover is seen: the haori flies from Tetsu to Ginko in CH5_end_haori over several samples.
+  if (haori.flightShot !== 'CH5_end_haori' || haori.flight.length < 3) return fail(`the haori was not seen passing in CH5_end_haori: ${JSON.stringify({ shot: haori.flightShot, samples: haori.flight.length })}`);
   await reach('the mission complete', () => M().status === 'complete', 60000);
   return { ok: true, log, summary };
 }
@@ -272,7 +294,8 @@ async function credits(prefix, skip) {
   const c0 = cr();
   note(`credits: ${JSON.stringify({ blocks: c0.blocks, replay: c0.replay, rollMs: c0.rollMs, totalMs: c0.totalMs, art: c0.art, backdrop: c0.backdrop, textPx: c0.textPx, skippable: c0.skippable })}`);
   if (!c0.blocks || c0.blocks[0] !== 'title' || !c0.blocks.includes('cast') || !c0.blocks.includes('thanks')) throw new Error(`the credits blocks ${JSON.stringify(c0.blocks)}`);
-  if (c0.textPx !== null && c0.textPx < 16) throw new Error(`the credits text is ${c0.textPx} px (under 16 px at 1x)`);
+  // P7-169: 20 px or more at 1x (the 720p page was 17 px).
+  if (c0.textPx !== null && c0.textPx < 20) throw new Error(`the credits text is ${c0.textPx} px (under 20 px at 1x)`);
   await wallWait(400);
   await S.shot(`${prefix}_start`);
   if (skip) {
@@ -322,16 +345,26 @@ async function postGameDen(prefix) {
   const t = at('tetsu');
   const g = at('ginko');
   if (!t || !g) throw new Error(`the clan in the post game den: ${JSON.stringify(den.clan)}`);
-  // A still lens on each (the HUD off, Haru stood aside by the hatch so he is not between).
-  D.respawn('hatch');
+  // A still lens on each, a three quarter view of the face (P7-169: Tetsu the elder from the front, Ginko in the haori from her
+  // earring side), the HUD off and Haru stood far off by Miso, so he is in neither and nobody turns to him.
+  D.respawn('hub_at_miso');
   D.hud(false);
   try {
-    D.setCamera({ pos: [t.pos[0] - 0.12, t.pos[1] + 0.2, t.pos[2] - 0.6], target: [t.pos[0], t.pos[1] + 0.06, t.pos[2]] });
+    // Tetsu faces -z on his mat: the lens in front of him and to his right, a little above his eyes.
+    D.setCamera({ pos: [t.pos[0] - 0.15, t.pos[1] + 0.12, t.pos[2] - 0.32], target: [t.pos[0] - 0.01, t.pos[1] + 0.06, t.pos[2] - 0.04] });
     await S.frames(20);
+    const ts = D.region('screenOf', { points: [[t.pos[0], t.pos[1] + 0.06, t.pos[2]]] });
+    note(`den still tetsu: centre ${JSON.stringify(ts.pts?.[0] ? [Math.round(ts.pts[0].x), Math.round(ts.pts[0].y)] : null)} of ${ts.w}x${ts.h}`);
     await S.shot(`${prefix}_tetsu`);
-    D.respawn('hub_at_tetsu');
-    D.setCamera({ pos: [g.pos[0] - 0.38, g.pos[1] + 0.14, g.pos[2] + 0.12], target: [g.pos[0], g.pos[1] + 0.06, g.pos[2]] });
+    // Ginko faces -x by the hatch: the lens in front of her and to her left (+z: the earring ear), the haori on her back.
+    D.setCamera({ pos: [g.pos[0] - 0.27, g.pos[1] + 0.12, g.pos[2] + 0.17], target: [g.pos[0] - 0.01, g.pos[1] + 0.055, g.pos[2]] });
     await S.frames(20);
+    const gs = D.region('screenOf', { points: [[g.pos[0], g.pos[1] + 0.06, g.pos[2]]] });
+    const hp = D.region('ratPoints');
+    const hs = hp ? D.region('screenOf', { points: [hp.head, hp.back] }) : null;
+    const haruIn = !!hs && hs.pts.some((p) => p.on && p.front !== false && p.x > 0 && p.x < hs.w && p.y > 0 && p.y < hs.h);
+    note(`den still ginko: centre ${JSON.stringify(gs.pts?.[0] ? [Math.round(gs.pts[0].x), Math.round(gs.pts[0].y)] : null)}; Haru in frame ${haruIn}`);
+    if (haruIn) throw new Error('Haru is in the post game still of Ginko');
     await S.shot(`${prefix}_ginko`);
   } finally {
     // A fixed lens holds the rig until the next respawn (knowledge: verify stills).

@@ -48,6 +48,16 @@ export interface RatParams {
   flour: number;
   /** Singed whiskers 0..1 (P2-025, Denki): shorter, kinked whiskers with burnt dark tips. */
   whiskerSinge: number;
+  /**
+   * P7-169: an old rat's grizzle 0..1: silver white hairs frosting the muzzle, the cheeks, round the eyes and over the crown
+   * and nape (dense at the snout, ticked further back), so the face reads old against a darker coat.
+   */
+  grizzle?: number;
+  /**
+   * P7-169: an elder's bearing (pose only, never the mesh): standing still the back stoops in a hump, the head hangs low and
+   * the idle breathes slower (`ELDER` in animator.ts). Tetsu after the ending.
+   */
+  elder?: boolean;
   /** Seed for per-face fur variation. */
   seed: number;
   /**
@@ -91,6 +101,12 @@ export const RAT_VARIANTS = {
   haru: { ...BASE, id: 'haru', fur: 0x705444, belly: 0x977f6e, earSize: 1.05, earDamage: 0.28, earDamageSide: 'left', iris: 0x24160e, seed: 11 },
   /** Tetsu, the oyabun: old grey rat, torn right ear, scar across the snout, cloudy left eye, a long bony face. */
   tetsu: { ...BASE, id: 'tetsu', fur: 0x5b5f66, belly: 0x84878b, skin: 0xa87b7c, build: 1.0, earSize: 1.12, earDamage: 0.62, earDamageSide: 'right', scar: true, cloudyEye: 'left', scale: 1.1, snout: 1.08, haunch: 0.94, iris: 0x24160e, browSize: 1.25, browColor: 0x74787e, seed: 23 },
+  /**
+   * P7-169: Tetsu home after the cages (CH5_end and the post game den): the same rat (torn right ear, scar, cloudy left eye)
+   * thinner and older. A darker charcoal coat so the frosted face stands out (and so he never reads as Ginko's silver), a
+   * grizzled white muzzle and crown, big white brows, and the elder's stoop and slow breathing (`elder`).
+   */
+  tetsu_elder: { ...BASE, id: 'tetsu_elder', fur: 0x303236, belly: 0x56585c, skin: 0xa87b7c, tail: 0xa08a86, build: 0.92, earSize: 1.12, earDamage: 0.62, earDamageSide: 'right', scar: true, cloudyEye: 'left', scale: 1.1, snout: 1.08, haunch: 0.88, iris: 0x24160e, browSize: 1.7, browColor: 0xece8e0, grizzle: 1, elder: true, seed: 23 },
   /** Ginko, the wakagashira: silver-white, sleek, a long fine snout. */
   ginko: { ...BASE, id: 'ginko', fur: 0x9aa0aa, belly: 0xb4b8be, skin: 0xe0a0a0, tail: 0xcfa3a4, build: 0.86, earSize: 0.88, snout: 1.1, iris: 0x24160e, eyeSize: 0.95, browSize: 0.8, browColor: 0xd6d8dc, seed: 37 },
   /** Gonzo, the Dobu-kai boss: huge, wet matted brown, gold tooth, a bull neck and heavy haunches. */

@@ -87,6 +87,8 @@ export const M50_SOLUTION: Solution = {
         { name: 'm50_cut_s2_m', shot: 'CH5_end_s2', after: 3.0 },
         { name: 'm50_cut_s3_m', shot: 'CH5_end_s3', after: 3.0 },
         { name: 'm50_cut_s4_m', shot: 'CH5_end_s4', after: 4.0 },
+        // P7-169: the haori in the air between Tetsu and Ginko (the pass runs 0.9 s to 2.7 s into the shot).
+        { name: 'm50_cut_haori_m', shot: 'CH5_end_haori', after: 1.9 },
         { name: 'm50_cut_s5_m', shot: 'CH5_end_s5', after: 3.0 },
         { name: 'm50_cut_s6_m', shot: 'CH5_end_s6', after: 4.0 },
       ],

@@ -1029,6 +1029,22 @@ export function buildRatShape(p: RatParams, bones: ShapeBones): RatShape {
     const speck = smooth(0.66, 0.8, noise(x * 800 + 3, y * 800, z * 700));
     return Math.min(0.8, p.flour * where * Math.min(1, blot * 0.7 + speck * 0.6));
   };
+  // P7-169 grizzle (Tetsu the elder): silver white hairs dense on the snout and the chin, frosting the cheeks and round the
+  // eyes, ticked over the crown and the nape from above; never low on the forelegs (the face only, above the paws).
+  const grizC = new THREE.Color(0xe6e3dc);
+  const grizzleAt = (x: number, y: number, z: number, ny: number): number => {
+    const g = p.grizzle ?? 0;
+    if (!(g > 0)) return 0;
+    const high = smooth(0.026 + L, 0.034 + L, y);
+    const face = smooth(0.08, 0.102, z) * high;
+    const snout = smooth(sz(0.106), sz(0.122), z) * high;
+    const crown = smooth(0.045, 0.072, z) * smooth(0.2, 0.75, ny) * 0.55;
+    const where = Math.min(1, face * 0.6 + snout * 0.4 + crown);
+    if (where <= 0) return 0;
+    const hair = smooth(0.32, 0.72, noise(x * 900 + 11, y * 900 + 7, z * 800));
+    const soft = smooth(0.3, 0.7, noise(x * 160 + 31, y * 160, z * 140));
+    return Math.min(0.9, g * where * (0.45 + 0.35 * hair + 0.2 * soft));
+  };
   const furColor: ColorFn = (x, y, z, _nx, ny) => {
     // Belly lighter, back a little darker; a cream muzzle and chin; a soft mottle so the coat is not a flat tint.
     const up = smooth(0.026, 0.06, y) * (1 - 0.35 * smooth(0, -0.7, ny));
@@ -1044,6 +1060,8 @@ export function buildRatShape(p: RatParams, bones: ShapeBones): RatShape {
     tmp.multiplyScalar(m);
     const fl = flourAt(x, y, z, ny);
     if (fl > 0) tmp.lerp(flourC, fl);
+    const gz = grizzleAt(x, y, z, ny);
+    if (gz > 0) tmp.lerp(grizC, gz);
     return tmp;
   };
   const legColor: ColorFn = (x, y, z, nx, ny, nz) => {
@@ -1471,7 +1489,7 @@ export function ratShapeFor(p: RatParams, bones: ShapeBones): RatShape {
 
 /** The cache key of a look: every param the shape reads (the skeleton's too: build, ear size, tail length). */
 export function ratShapeKey(p: RatParams): string {
-  return JSON.stringify([p.fur, p.belly, p.skin, p.tail, p.eye, p.build, p.scale, p.earSize, p.earDamage, p.earDamageSide, p.scar, p.cloudyEye, p.goldTooth, p.tailLength, p.snout, p.neck, p.haunch, p.eyeSize, p.browSize, p.browColor, p.flour, p.seed, p.detail ?? 'full']);
+  return JSON.stringify([p.fur, p.belly, p.skin, p.tail, p.eye, p.build, p.scale, p.earSize, p.earDamage, p.earDamageSide, p.scar, p.cloudyEye, p.goldTooth, p.tailLength, p.snout, p.neck, p.haunch, p.eyeSize, p.browSize, p.browColor, p.flour, p.grizzle ?? 0, p.seed, p.detail ?? 'full']);
 }
 
 /** P4-050: whether this look's shape is built on this page. */

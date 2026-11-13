@@ -5,6 +5,7 @@ import type { DialogueLine } from './dialogue';
 import {
   buildTimeline,
   castOf,
+  castLooksOf,
   CUT,
   defaultMove,
   evalPose,
@@ -110,7 +111,8 @@ export interface CutsceneHost {
 /** The cast as the sequencer sees it (src/narrative/cutsceneCast.ts implements it over the region). */
 export interface CastHost {
   warm(names: readonly string[]): void;
-  place(who: string, pos: Vec3Tuple, yaw: number): boolean;
+  /** `look` (P7-169): the rat variant drawn instead of the name's own. */
+  place(who: string, pos: Vec3Tuple, yaw: number, look?: string): boolean;
   pose(who: string, state: string | null, rear?: boolean): boolean;
   lookAt(who: string, p: Vec3Tuple | null): boolean;
   face(who: string, preset: string | null): boolean;
@@ -125,6 +127,8 @@ export interface CastHost {
   hold?(who: string, h: HoldDef): boolean;
   /** P6-040: a cosmetic on a cast rat (`id` null takes the slot off). */
   equip?(who: string, slot: string, id: string | null): boolean;
+  /** P7-169: the cosmetic in `slot` travels from one cast rat to another over `dur` s, put on as `id` (`instant`: at once). */
+  pass?(from: string, to: string, slot: string, id: string | null, dur: number, instant?: boolean): boolean;
   /** P6-040: a cast rat's feet, for a sound played on it. */
   feetOf?(who: string): Vec3Tuple | null;
   /** P3-032: hides the region's objects of these names until `clear()` (`CutsceneDef.hide`). */
@@ -254,7 +258,7 @@ export class CutscenePlayer {
     this.hold = new SkipHold();
     this.log.length = 0;
     // The cast's looks are meshed now (under the screen that covers the start), never mid shot.
-    this.host.cast?.warm(castOf(def));
+    this.host.cast?.warm([...castOf(def), ...castLooksOf(def)]);
     // P3-032: region objects that stand in for the cast (the den's own sleepers under M16's four) step out for it.
     if (def.hide?.length) this.host.cast?.hideRegion?.(def.hide);
     this.host.input.mute(true);
@@ -627,7 +631,7 @@ export class CutscenePlayer {
     switch (a.do) {
       case 'place': {
         const w = this.where(a);
-        if (w) c.place(who, w.pos, w.yaw);
+        if (w) c.place(who, w.pos, w.yaw, a.look);
         return;
       }
       case 'walk': {
@@ -667,6 +671,9 @@ export class CutscenePlayer {
         return;
       case 'equip':
         if (a.slot) c.equip?.(who, a.slot, a.cosmetic ?? null);
+        return;
+      case 'pass':
+        if (a.slot && a.to) c.pass?.(who, a.to, a.slot, a.cosmetic ?? null, a.dur ?? 1.5, instant);
         return;
       default:
     }

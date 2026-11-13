@@ -1135,6 +1135,19 @@ export class RatModel {
   }
 
   /**
+   * P7-169: takes a rigid cosmetic off its socket without disposing it (the caller owns it now: a cutscene passes Tetsu's
+   * haori to Ginko). Its object keeps the socket frame's local scale. Null when the slot is empty or the piece is skinned
+   * (bound to this rat's skeleton, it cannot leave it).
+   */
+  takeCosmetic(slot: SocketName): Cosmetic | null {
+    const c = this.cosmetics.get(slot);
+    if (!c || c.skin) return null;
+    c.object.removeFromParent();
+    this.cosmetics.delete(slot);
+    return c;
+  }
+
+  /**
    * P5-012: straps gear to the outside of the left forearm (the bottle-cap shield; not a cosmetic slot: it is the gadget),
    * replacing (and disposing) what was there; null takes it off. The gear's object sits at the forearm's middle, its +y out
    * to the rat's left (the side of the leg), +z along the forearm toward the paw.

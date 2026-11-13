@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import type { Vec3Tuple } from '../core/events';
 import type { GuardAct } from '../actors/ai/guard';
 import type { ActorSpawn } from '../actors/ai/spawn';
-import { COSMETIC_MAKERS, RAT_VARIANTS, RatAnimator, RatModel, VARIANT_OUTFITS, isFacePreset, type CosmeticId, type RatVariantId, type SocketName } from '../actors/rat';
+import { COSMETIC_MAKERS, RAT_VARIANTS, RatAnimator, RatModel, VARIANT_OUTFITS, isFacePreset, type Cosmetic, type CosmeticId, type RatVariantId, type SocketName } from '../actors/rat';
 import { notebookPageMount } from '../actors/human/items';
 import { HUMAN_VARIANTS, type HumanVariantId } from '../actors/human/params';
 import { createCapsuleKit, type CapsuleKit } from '../missions/m04/capsule';
@@ -33,8 +33,34 @@ export interface CastWorld {
 const OUTFITS: Partial<Record<RatVariantId, ReadonlyArray<readonly [SocketName, CosmeticId]>>> = {
   ...VARIANT_OUTFITS,
   tetsu: [['body', 'haori']],
+  // P7-169: the elder Tetsu of CH5_end still wears it until he hands it over.
+  tetsu_elder: [['body', 'haori']],
   ginko: [['earL', 'earring']],
 };
+
+/**
+ * P7-169: a cosmetic on its way from one cast rat to another (`pass`): the giver's own piece (no new mesh, no new program)
+ * flies from his socket's world pose to hers in an arc and is put on her socket as it lands.
+ */
+interface Flight {
+  from: string;
+  to: string;
+  slot: SocketName;
+  /** What she wears on landing: the piece itself (`own`), or her own cut of it made then (`id`). */
+  id: CosmeticId | null;
+  own: CosmeticId;
+  cosmetic: Cosmetic;
+  holder: THREE.Group;
+  remove: () => void;
+  t: number;
+  dur: number;
+  p0: THREE.Vector3;
+  q0: THREE.Quaternion;
+  s0: THREE.Vector3;
+  b0: number;
+}
+/** P7-169: how high the passed cloth lifts over the straight line between the two backs (m), at the middle of its flight. */
+const PASS_LIFT = 0.05;
 
 /** The rat variant a cast name draws (`tetsu`, `ginko`, `miso`, `denki`, `kobu` ...), or null for an unknown name. */
 export function castLook(who: string): RatVariantId | null {
@@ -96,7 +122,8 @@ class CastRat {
   private readonly tmpB = new THREE.Vector3();
   private readonly tmpE = new THREE.Euler();
 
-  constructor(readonly who: string, look: RatVariantId, seed: number) {
+  constructor(readonly who: string, readonly lookId: RatVariantId, seed: number) {
+    const look = lookId;
     this.model = new RatModel(look);
     for (const [slot, c] of OUTFITS[look] ?? []) this.model.setCosmetic(slot, COSMETIC_MAKERS[c]());
     this.anim = new RatAnimator(this.model, seed);
@@ -451,6 +478,11 @@ export class CutsceneCast {
   private readonly removers = new Map<string, () => void>();
   private capsuleKit: CapsuleKit | null = null;
   private seed = 1;
+  /** P7-169: cosmetics in flight between two cast rats (`pass`). */
+  private readonly flights: Flight[] = [];
+  private readonly tmpP = new THREE.Vector3();
+  private readonly tmpQ = new THREE.Quaternion();
+  private readonly tmpS = new THREE.Vector3();
 
   constructor(private readonly world: () => CastWorld | null) {}
 
@@ -475,7 +507,7 @@ export class CutsceneCast {
     }
   }
 
-  place(who: string, pos: Vec3Tuple, yaw: number): boolean {
+  place(who: string, pos: Vec3Tuple, yaw: number, lookAs?: string): boolean {
     const w = this.world();
     if (!w) return false;
     const key = who.toLowerCase();
@@ -489,9 +521,17 @@ export class CutsceneCast {
       this.removers.set(`pup:${key}`, w.addObject(p.object));
       return true;
     }
-    const look = castLook(who);
+    // P7-169: `lookAs` draws another variant under the cast name (CH5_end's elder Tetsu); a new look makes the rat afresh.
+    const look = lookAs && lookAs in RAT_VARIANTS ? (lookAs as RatVariantId) : castLook(who);
     if (!look) return false;
     let r = this.rats.get(key);
+    if (r && r.lookId !== look) {
+      this.removers.get(`rat:${key}`)?.();
+      this.removers.delete(`rat:${key}`);
+      r.dispose();
+      this.rats.delete(key);
+      r = undefined;
+    }
     if (!r) {
       r = new CastRat(key, look, this.seed++ * 3.7);
       this.rats.set(key, r);
@@ -674,6 +714,93 @@ export class CutsceneCast {
     return true;
   }
 
+  /**
+   * P7-169: the cosmetic in `slot` passes from cast rat `from` to cast rat `to` over `dur` s: his own piece leaves his socket
+   * (`takeCosmetic`, so nothing is meshed or compiled mid shot), lifts off, arcs over (PASS_LIFT), turns onto her back and is
+   * put on her socket as it lands. `id`: her own cut of it put on at the landing instead (a new mesh and skin: costly, best
+   * on a cut); null keeps the piece. `instant` (a skip or a start past the shot): she wears it at once. `worn` shows the slot
+   * off on him from the start and on her from the landing; `describe().passing` the flight.
+   */
+  pass(from: string, to: string, slot: string, id: string | null, dur: number, instant = false): boolean {
+    const a = this.rats.get(from.toLowerCase());
+    const b = this.rats.get(to.toLowerCase());
+    const w = this.world();
+    if (!a || !b || !w || !(SOCKET_NAMES as readonly string[]).includes(slot) || (id !== null && !(id in COSMETIC_MAKERS))) return false;
+    const sock = slot as SocketName;
+    const had = a.worn.has(slot) ? a.worn.get(slot) : (OUTFITS[a.lookId] ?? []).find(([s2]) => s2 === sock)?.[1];
+    const own = had && had in COSMETIC_MAKERS ? (had as CosmeticId) : null;
+    a.object.updateMatrixWorld(true);
+    const s0 = a.model.sockets[sock];
+    const p0 = new THREE.Vector3();
+    const q0 = new THREE.Quaternion();
+    const sc0 = new THREE.Vector3();
+    s0.matrixWorld.decompose(p0, q0, sc0);
+    const piece = instant || !own || !(dur > 0) ? null : a.model.takeCosmetic(sock);
+    if (!piece || !own) {
+      this.equip(from, slot, null);
+      return this.equip(to, slot, id ?? own);
+    }
+    a.worn.set(slot, null);
+    const holder = new THREE.Group();
+    holder.name = `cast_pass_${slot}`;
+    holder.add(piece.object);
+    holder.position.copy(p0);
+    holder.quaternion.copy(q0);
+    holder.scale.copy(sc0);
+    holder.updateMatrixWorld(true);
+    const remove = w.addObject(holder);
+    this.flights.push({ from: from.toLowerCase(), to: to.toLowerCase(), slot: sock, id: id as CosmeticId | null, own, cosmetic: piece, holder, remove, t: 0, dur, p0, q0, s0: sc0, b0: piece.object.scale.x });
+    return true;
+  }
+
+  /** P7-169: one step of the cloths in flight; each lands on its rat when its time is up. */
+  private stepFlights(dt: number): void {
+    for (let i = this.flights.length - 1; i >= 0; i--) {
+      const f = this.flights[i] as Flight;
+      const to = this.rats.get(f.to);
+      f.t += dt;
+      if (!to || f.t >= f.dur) {
+        this.endFlight(i);
+        continue;
+      }
+      to.object.updateMatrixWorld(true);
+      to.model.sockets[f.slot].matrixWorld.decompose(this.tmpP, this.tmpQ, this.tmpS);
+      // Lifted off first, carried across, laid on last (ease in and out), and the turn onto her back done in the air.
+      const u = Math.min(1, f.t / f.dur);
+      const e = u * u * (3 - 2 * u);
+      const o = f.holder;
+      o.position.copy(f.p0).lerp(this.tmpP, e);
+      o.position.y += PASS_LIFT * Math.sin(Math.PI * Math.min(1, u * 1.08));
+      o.quaternion.copy(f.q0).slerp(this.tmpQ, Math.min(1, Math.max(0, (u - 0.15) / 0.7)));
+      o.scale.copy(f.s0).lerp(this.tmpS, e);
+      if (f.slot === 'body') {
+        // The body slot's build scale (RatModel.setCosmetic) eases from his build to hers.
+        const bb = f.b0 + (to.model.params.build - f.b0) * e;
+        f.cosmetic.object.scale.set(bb, bb, 1);
+      }
+      o.updateMatrixWorld(true);
+    }
+  }
+
+  /** P7-169: a flight lands: the piece goes onto her socket (or her own cut replaces it), the holder leaves the scene. */
+  private endFlight(i: number): void {
+    const f = this.flights[i];
+    if (!f) return;
+    this.flights.splice(i, 1);
+    f.remove();
+    f.holder.remove(f.cosmetic.object);
+    const to = this.rats.get(f.to);
+    if (!to || f.id !== null) {
+      f.cosmetic.dispose();
+      if (to && f.id !== null) this.equip(f.to, f.slot, f.id);
+      return;
+    }
+    f.cosmetic.object.position.set(0, 0, 0);
+    f.cosmetic.object.quaternion.identity();
+    to.model.setCosmetic(f.slot, f.cosmetic);
+    to.worn.set(f.slot, f.own);
+  }
+
   /** P6-040: a cast rat's feet (a sound played on it), null when none of that name stands. */
   feetOf(who: string): Vec3Tuple | null {
     const r = this.rats.get(who.toLowerCase());
@@ -683,10 +810,16 @@ export class CutsceneCast {
   step(dt: number): void {
     for (const r of this.rats.values()) r.step(dt);
     for (const p of this.pups.values()) p.step(dt);
+    if (this.flights.length) this.stepFlights(dt);
   }
 
   /** Everything off (the cutscene ended, or its region is going). Region objects go with the region; models are freed here. */
   clear(): void {
+    for (const f of this.flights.splice(0)) {
+      f.remove();
+      f.holder.remove(f.cosmetic.object);
+      f.cosmetic.dispose();
+    }
     for (const off of this.removers.values()) off();
     this.removers.clear();
     for (const r of this.rats.values()) r.dispose();
@@ -705,7 +838,8 @@ export class CutsceneCast {
 
   describe(): Record<string, unknown> {
     return {
-      rats: [...this.rats.values()].map((r) => ({ who: r.who, worn: Object.fromEntries(r.worn), pos: r.object.position.toArray().map((n) => Number(n.toFixed(3))), yaw: Number(facing(r.object).toFixed(3)), state: r.state, rear: r.rear, body: r.body() })),
+      passing: this.flights.map((f) => ({ from: f.from, to: f.to, slot: f.slot, id: f.id ?? f.own, u: Number(Math.min(1, f.t / f.dur).toFixed(3)), pos: f.holder.position.toArray().map((n) => Number(n.toFixed(4))) })),
+      rats: [...this.rats.values()].map((r) => ({ who: r.who, look: r.lookId, worn: Object.fromEntries(r.worn), pos: r.object.position.toArray().map((n) => Number(n.toFixed(3))), yaw: Number(facing(r.object).toFixed(3)), state: r.state, rear: r.rear, body: r.body() })),
       props: [...this.props.entries()].map(([id, p]) => ({ id, visible: p.object.visible, pos: p.object.getWorldPosition(new THREE.Vector3()).toArray().map((n) => Number(n.toFixed(3))) })),
       humans: [...this.humans.keys()],
       pups: [...this.pups.entries()].map(([who, p]) => ({ who, pos: p.object.position.toArray().map((n) => Number(n.toFixed(3))), yaw: Number(facing(p.object).toFixed(3)) })),
