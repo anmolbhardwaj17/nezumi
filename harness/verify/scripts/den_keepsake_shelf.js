@@ -38,6 +38,8 @@ const enterHub = async (ids, what, eventsSeen = SEEN) => {
   await D.ui('den', { enter: true });
   await S.until(what, () => den().active && ui().screen === 'play' && !ui().loading.visible, 30, { paused: true, wallMs: 60000 });
   await S.until('no line playing', () => !subtitle() && den().storyEvents.pending.length === 0, 14);
+  // P7-208: a den to den enter dips over the held frame (`loading.dipping` keeps the HUD off), so the corner is stale until the dip ends.
+  await S.until('the corner to draw', () => den().corner.visible && den().corner.rank === den().rank.title, 8);
 };
 const move = (dx, dz, m) => {
   const len = Math.hypot(dx, dz);
