@@ -892,6 +892,7 @@ async function boot(): Promise<void> {
       ? {
           addObject: (o) => regions.addObject(o),
           spawnHuman: (spec) => regions.spawnActors([spec]),
+          warm: () => regions.warmFrame(),
           actHuman: (id, a) => regions.actGuard(id, a),
           hideObject: (name) => regions.hideObject(name),
         }

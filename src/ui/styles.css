@@ -1122,7 +1122,10 @@ body.retry-card-up .hud-prompt-slot { opacity: 0; }
 .cut-cap-text { font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; line-height: 1.05; white-space: pre; }
 .cut-cap-sub { margin-top: 4px; font-size: clamp(12px, 1.8vh, 18px); font-weight: 600; letter-spacing: 0.24em; text-transform: uppercase; color: rgba(232, 224, 208, 0.78); }
 .cut-cap.typing .cut-cap-text::after { content: ''; display: inline-block; width: 0.5em; height: 0.82em; margin-left: 0.12em; background: var(--neon-cyan); box-shadow: 0 0 8px rgba(46, 230, 214, 0.8); vertical-align: -0.04em; }
-.cut-cap.rule .cut-cap-text { font-size: clamp(26px, 5.2vh, 54px); }
+.cut-cap.rule .cut-cap-text { font-size: clamp(28px, 5.8vh, 60px); text-shadow: 0 2px 12px rgba(5, 7, 11, 0.95), 0 0 3px rgba(5, 7, 11, 0.95), 0 0 22px rgba(5, 7, 11, 0.6); }
+/* P7-225: a soft ink scrim under every caption, feathered on every side, so one over a light wall (the teal kitchen of
+   "Bring it home") reads like the ones over dark brick. It sits under the text (z -1 inside the caption's own stacking context). */
+.cut-cap::after { content: ''; position: absolute; z-index: -1; inset: -34px -150px -34px -60px; pointer-events: none; background: radial-gradient(ellipse 50% 50% at 38% 50%, rgba(5, 7, 11, 0.66) 0%, rgba(5, 7, 11, 0.5) 55%, rgba(5, 7, 11, 0) 100%); }
 .cut-cap.name::before { background: var(--neon-cyan); box-shadow: 0 0 10px rgba(46, 230, 214, 0.6); }
 .cut-cap.name .cut-cap-text { font-size: clamp(20px, 3.4vh, 36px); }
 .cut-cap.place { margin-top: 10vh; }
@@ -1288,6 +1291,13 @@ body.retry-card-up .hud-prompt-slot { opacity: 0; }
   .hud-status { scale: var(--hud-k); }
   .hud-gem, .hud-hidden { scale: var(--hud-k); transform-origin: left bottom; }
   .hud-hidden { bottom: calc(max(18px, env(safe-area-inset-bottom)) + 62px * var(--hud-k)); }
+  /* P7-239: the world marker (its distance label rides inside it) scales about the spot it points at (the icon's feet), the toast
+     about its top middle, the fight strip about its bottom right corner. The marker's position is a transform from code; `scale`
+     is a separate property, so they compose. */
+  .hud-marker { scale: var(--hud-k); transform-origin: 18px 44px; }
+  .hud-marker.themed { transform-origin: 26px 60px; }
+  .hud-toast { scale: var(--hud-k); transform-origin: 50% 0; }
+  .hud-fight { scale: var(--hud-k); transform-origin: right bottom; }
   .hud .glyph { zoom: var(--hud-k); }
-  .hud-tracker .glyph, .hud-optional .glyph, .hud-tail .glyph, .hud-watch .glyph, .hud-status .glyph, .hud-gem .glyph, .hud-hidden .glyph { zoom: 1; }
+  .hud-tracker .glyph, .hud-optional .glyph, .hud-tail .glyph, .hud-watch .glyph, .hud-status .glyph, .hud-gem .glyph, .hud-hidden .glyph, .hud-fight .glyph, .hud-toast .glyph { zoom: 1; }
 }

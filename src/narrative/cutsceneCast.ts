@@ -6,6 +6,7 @@ import type { ActorSpawn } from '../actors/ai/spawn';
 import { COSMETIC_MAKERS, RAT_VARIANTS, RatAnimator, RatModel, VARIANT_OUTFITS, isFacePreset, type Cosmetic, type CosmeticId, type RatVariantId, type SocketName } from '../actors/rat';
 import { notebookPageMount } from '../actors/human/items';
 import { HUMAN_VARIANTS, type HumanVariantId } from '../actors/human/params';
+import { buildHumanArrays } from '../actors/human/outfits';
 import { createCapsuleKit, type CapsuleKit } from '../missions/m04/capsule';
 import { PupActor } from '../actors/pup/pup';
 import { RatFace } from '../actors/rat/face/faceRig';
@@ -25,6 +26,8 @@ export interface CastWorld {
   /** Spawns a guard (staged at once with an act, so his brain never runs); returns the remover. */
   spawnHuman(spec: ActorSpawn): () => void;
   actHuman(id: string, act: GuardAct | null): boolean;
+  /** P7-225: draws the scene once now, so a staged human's programs are made under the cut's black, not in his first frame. */
+  warm?(): void;
   /** P3-032: hides the region's object of this name (`CutsceneDef.hide`); returns what shows it again, null when none. */
   hideObject?(name: string): (() => void) | null;
 }
@@ -588,7 +591,10 @@ export class CutsceneCast {
    * cosmetics an `equip` (or a `pass` with a `cosmetic`) puts on a cast rat later; each is built and skinned on its rat when
    * the rat is placed (the cutscene's first frames, under the fade), so the swap mid cutscene only shows it.
    */
-  warm(names: readonly string[], dress: ReadonlyArray<CastDress> = []): void {
+  warm(names: readonly string[], dress: ReadonlyArray<CastDress> = [], humans: readonly string[] = []): void {
+    // P7-225: a human this cutscene stages (`do: 'human'`) has its body arrays made now (cached per archetype), so the cut
+    // that brings him in builds nothing (CH1_intro's officer stalled its first frame about 0.43 s).
+    for (const h of humans) if (h in HUMAN_VARIANTS) buildHumanArrays(HUMAN_VARIANTS[h as HumanVariantId], h);
     this.dress = dress.filter((d) => d.id in COSMETIC_MAKERS && (SOCKET_NAMES as readonly string[]).includes(d.slot));
     for (const n of names) {
       const look = castLook(n);
@@ -750,6 +756,11 @@ export class CutsceneCast {
     this.humans.set(key, { archetype: archetype as HumanVariantId, remove });
     w.actHuman(`cut_${key}`, { state: 'idle' });
     return true;
+  }
+
+  /** P7-225: true when this cast has a staged human (the cut that brought him in warms the scene once he is posed). */
+  warmHumans(): void {
+    if (this.humans.size > 0) this.world()?.warm?.();
   }
 
   /** A staged act on a cast human; a held prop is named by its id (`mount: 'notebook'` lays it on his open notebook page). */

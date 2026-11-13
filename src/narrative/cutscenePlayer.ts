@@ -7,6 +7,7 @@ import {
   castOf,
   castLooksOf,
   castDressOf,
+  castHumansOf,
   type CastDress,
   CUT,
   defaultMove,
@@ -125,7 +126,9 @@ export interface CastHost {
    * Meshes the cast's looks under the screen that covers the start. P7-216 `dress`: the cosmetics put on cast rats later by
    * `equip` (and `pass` with a `cosmetic`), built and skinned on each when it is placed, so the swap is free mid cutscene.
    */
-  warm(names: readonly string[], dress?: ReadonlyArray<CastDress>): void;
+  warm(names: readonly string[], dress?: ReadonlyArray<CastDress>, humans?: readonly string[]): void;
+  /** P7-225: after a cut stages a human: draws the scene once under the black dip so his programs are ready. */
+  warmHumans?(): void;
   /** `look` (P7-169): the rat variant drawn instead of the name's own. */
   place(who: string, pos: Vec3Tuple, yaw: number, look?: string): boolean;
   pose(who: string, state: string | null, rear?: boolean): boolean;
@@ -282,7 +285,7 @@ export class CutscenePlayer {
     this.hold = new SkipHold();
     this.log.length = 0;
     // The cast's looks are meshed now (under the screen that covers the start), never mid shot.
-    this.host.cast?.warm([...castOf(def), ...castLooksOf(def)], castDressOf(def));
+    this.host.cast?.warm([...castOf(def), ...castLooksOf(def)], castDressOf(def), castHumansOf(def));
     // P3-032: region objects that stand in for the cast (the den's own sleepers under M16's four) step out for it.
     if (def.hide?.length) this.host.cast?.hideRegion?.(def.hide);
     this.host.input.mute(true);
@@ -473,6 +476,7 @@ export class CutscenePlayer {
     this.releaseInput();
     const region = this.regionOf(s);
     let still = !!s.place?.image;
+    let switched = false;
     let fallback: ShotState['fallback'] = 'none';
     // Another region: load it behind a black dip (the clock waits); an unbuilt one shows the painted placeholder instead.
     if (!still && region && region !== this.host.regionId()) {
@@ -499,6 +503,7 @@ export class CutscenePlayer {
         }
         this.waiting = false;
         this.dipT = 0;
+        switched = ok;
         if (this.def !== def) return; // skipped while loading
       }
       if (!ok) {
@@ -556,6 +561,8 @@ export class CutscenePlayer {
     this.log.push({ id: s.id, fallback, clear, still, cam: from, t: Number(ts.start.toFixed(3)) });
     this.host.view.setStill(null);
     if (!still && from) this.host.setCamera(from, { lines: ts.lines.length > 0 });
+    // P7-225: a human staged on the cut to a new region has his programs made now, while the black dip still covers it.
+    if (switched && !still && s.actors?.some((a) => a.do === 'human')) this.host.cast?.warmHumans?.();
     this.host.bus.emit('cutscene:shot', { id: def.id, shot: s.id, index, still, fallback, clear });
     this.startLines(s);
     if (s.card) {

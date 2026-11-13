@@ -8,7 +8,7 @@ import m10 from '../data/dialogue/M10.json';
 import { RAT_VARIANTS } from '../actors/rat/params';
 import { isKnownWord } from '../world/signage/words';
 import { EventBus, type GameEvents, type Vec3Tuple } from '../core/events';
-import { buildTimeline, cardOf, castOf, isCastName, parseCutscene, pushBack, validateCutscene, type CutsceneDef } from './cutscene';
+import { buildTimeline, cardOf, castHumansOf, castOf, isCastName, parseCutscene, pushBack, validateCutscene, type CutsceneDef } from './cutscene';
 import { liftOverSubtitle } from './cutsceneFrame';
 import { CutscenePlayer, type CastHost, type CutsceneHost } from './cutscenePlayer';
 import { defsFromFile } from './dialogueData';
@@ -37,6 +37,8 @@ describe('Chapter 1 cutscene files (P2-121, P2-035)', () => {
     }
     expect(castOf(i).sort()).toEqual(['denki', 'ginko', 'kobu', 'miso']);
     expect(castOf(e).sort()).toEqual(['denki', 'ginko', 'kobu', 'miso', 'tetsu']);
+    // P7-225: the intro's officer body is made ahead with the cast.
+    expect(castHumansOf(i)).toEqual(['officer']);
   });
 
   it('the intro: a painted still, the street, the kitchen, the den (one load each), 60 to 90 s, ending on the follow framing, then the Chapter 1 card', () => {

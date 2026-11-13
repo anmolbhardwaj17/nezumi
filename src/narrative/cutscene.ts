@@ -491,6 +491,13 @@ export function castLooksOf(def: CutsceneDef): string[] {
   return [...out];
 }
 
+/** P7-225: the human archetypes a cutscene stages (`do: 'human'`), their bodies made ahead with the cast. */
+export function castHumansOf(def: CutsceneDef): string[] {
+  const out = new Set<string>();
+  for (const s of def.shots) for (const a of s.actors ?? []) if (a.do === 'human' && typeof a.archetype === 'string') out.add(a.archetype);
+  return [...out];
+}
+
 /** P7-216: a cosmetic a cutscene puts on a cast rat later (`equip`, or `pass` with a `cosmetic`): built when it is placed. */
 export interface CastDress {
   who: string;
