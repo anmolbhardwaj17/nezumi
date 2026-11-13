@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-13T15:04:23.288Z",
+  "updated": "2026-11-13T17:18:20.321Z",
   "phases": [
     {
       "id": "P0",
@@ -20403,9 +20403,11 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "doing",
+      "status": "todo",
       "attempts": 1,
-      "notes": [],
+      "notes": [
+        "attempt 1 failed: Bisect: regression since f283975d (P7-226 made the head box taller). Cause: the back to a wall swing (P2-168) passes the corner pole, the arm lift goes from 0.30 to 0.91 rad while overlook maxView -0.88 holds, so the rat sinks off the frame bottom for about 0.1 s. Tipping the view broke camera_wall_back or the P2-163/168/180 cameraRig tests. Next approach: limit the arm lift while the overlook or back to wall cap is on (or slow the swing past corner props); keep the P2-163 cap rule as is."
+      ],
       "created": "2026-11-13T14:57:20.697Z",
       "started": "2026-11-13T14:57:30.947Z"
     },
@@ -20421,11 +20423,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-13T15:00:42.043Z",
-      "started": "2026-11-13T15:00:47.866Z"
+      "started": "2026-11-13T15:00:47.866Z",
+      "done": "2026-11-13T17:18:20.245Z",
+      "summary": "Shared base look rule in src/render/baseLook.ts (base fog, fill, rim, grade and hue limits, test enforced) plus harness/bin/huecheck.mjs. Den cast 0.089 to 0.027, warm share 92% to 16%; pachinko and sento eased. Self-check: p7_229 sheet read (rat separates, materials read, lights still warm), look scenarios and region_openings ok, lightcheck ok, quick OK 43.",
+      "commit": "0fc6e7ee"
     },
     {
       "id": "P7-230",
