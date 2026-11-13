@@ -54,6 +54,9 @@ import { initRapier } from './physics/rapier';
 import { initNav } from './world/nav/recast';
 import { RenderSystem } from './render/renderSystem';
 import { createFade } from './ui/fade';
+import { createGfxNote } from './ui/gfxNote';
+import { BlackGuard, type CoverId, type CoverReading } from './ui/blackGuard';
+import { GfxRecovery } from './render/contextGuard';
 import { createFreezeFrame } from './ui/freezeFrame';
 import { createEndBeat, END_BEAT } from './ui/transition/endBeat';
 import { RetryFlow, type RetryHoldPoint } from './ui/retryFlow';
@@ -85,7 +88,7 @@ import { LoadingDirector } from './ui/loading/director';
 import { painted, prefersReducedMotion } from './ui/loading/inkScreen';
 import { createLoadingView } from './ui/loading/loadingScreen';
 import { TipPicker } from './ui/loading/tips';
-import { stageLabel, type LoadTrouble } from './ui/loading/watchdog';
+import { STALL_MS, stageLabel, type LoadTrouble } from './ui/loading/watchdog';
 import { resumeTarget, takeAutoReload, takeResume, writeResume, type ResumeNote, type ResumeTarget } from './ui/loading/recovery';
 import { createCutsceneView } from './ui/cutscene/cutsceneView';
 import { createCapsuleKit, type CapsuleKit } from './missions/m04/capsule';
@@ -1526,6 +1529,70 @@ async function boot(): Promise<void> {
     return { phase: 'play' };
   };
 
+  // ---- P7-227: never a black window: a lost WebGL context and full screen covers nothing took down -----------------------
+  const gfxNote = createGfxNote(uiRoot);
+  const gfx = new GfxRecovery();
+  /** Debug: the WEBGL_lose_context extension (got once: restoreContext must be called on the same object). */
+  let loseExt: { loseContext(): void; restoreContext(): void } | null = null;
+  render.onContext((e) => {
+    const now = performance.now();
+    // A lost canvas is blank (some browsers draw it white): hide it, so the page's ink and the note show until it is back.
+    renderer.domElement.style.visibility = e === 'lost' ? 'hidden' : '';
+    if (e === 'lost') {
+      gfx.lost(now);
+      console.warn('[gfx] WebGL context lost: waiting for the browser to restore it');
+      // The player cannot see: the game waits in the pause menu (as when the mouse is lost) until the picture is back.
+      if (game.scene === 'test' && !pause.visible && !resultsScreen.shell.visible && !loading.covering && !loading.dipping && !retryFlow.active && !endBeat.active && !game.loop.paused) openPause();
+    } else {
+      gfx.restored(now);
+      console.warn(`[gfx] WebGL context restored after ${Math.round(now - (gfx.log.at(-1)?.lostAt ?? now))} ms: rebuilding`);
+    }
+    gfxNote.set(gfx.tick(now, () => false).note);
+  });
+  const blackGuard = new BlackGuard();
+  const coverReadings = (): CoverReading[] => {
+    const swapAt = regions.swapCoveredAt;
+    const loadHeld = loading.running || loading.visible || (swapAt !== null && performance.now() - swapAt < STALL_MS);
+    const onTop = chapterCards.visible || creditsRoll.visible || resultsScreen.shell.visible || pause.visible;
+    const retryHeld = retryFlow.active && (retryFlow.phase === 'choice' || retryFlow.phase === 'load' || retryFlow.describe().holdAt !== null);
+    return [
+      { id: 'fade', on: (blackFade.lastRun()?.target ?? 0) >= 0.5, held: loadHeld || loading.dipping || onTop || retryHeld || endBeat.active },
+      { id: 'dip', on: loading.dipping, held: loadHeld || onTop || cutscenes.playing },
+      { id: 'freeze', on: freezeFrame.active, held: loadHeld || loading.dipping || onTop },
+      { id: 'cutscene', on: cutsceneView.visible && Number(cutsceneView.describe()['fade'] ?? 0) >= 0.5, held: cutscenes.playing },
+    ];
+  };
+  const clearCover = (id: CoverId): void => {
+    console.warn(`[gfx] the ${id} cover was up with nothing holding it: cleared`);
+    if (id === 'fade') void blackFade.to(0, 300);
+    else if (id === 'dip') void loading.dismiss();
+    else if (id === 'freeze') void freezeFrame.release(240);
+    else {
+      cutsceneView.setFade(0);
+      cutsceneView.hide();
+    }
+  };
+  const blackGuardOff = new URLSearchParams(location.search).get('blackguard') === '0';
+  setInterval(() => {
+    const now = performance.now();
+    const t = gfx.tick(now, () => takeAutoReload(session, Date.now()));
+    gfxNote.set(t.note);
+    if (t.reload) {
+      // The browser did not give the context back: reload and pick up from the save (the running mission, else Continue).
+      console.warn('[gfx] WebGL context not restored in time: reloading from the save');
+      if (game.scene === 'test') {
+        const f = missions.facts();
+        const live = f.status === 'starting' || f.status === 'running' || f.status === 'retrying';
+        writeResume(session, { target: resumeTarget({ flow: storyTarget, mission: live ? f.id : null, resume: save.get().resume }), at: Date.now(), why: 'gfx', stage: 'play', kind: 'gfx' });
+      }
+      save.flush();
+      location.reload();
+      return;
+    }
+    if (blackGuardOff || render.contextLost) return;
+    for (const id of blackGuard.tick(now, coverReadings(), document.visibilityState === 'hidden')) clearCover(id);
+  }, 250);
+
   let hudWasOn = false;
   let renderFrame = 0;
   let last = performance.now();
@@ -1820,6 +1887,30 @@ async function boot(): Promise<void> {
               // P4-070: the load watchdog (the stage it watches), the troubles reported, the stuck panel, the resume note this
               // page booted with (after a Retry) and the save's writes.
               return { watch: loading.watchdog.describe(), troubles: loading.troubles, panel: loadingView.describe()['trouble'] ?? null, resumedFrom, save: { writes: save.writes, readOnly: save.readOnly, resume: save.get().resume } };
+            case 'gfx': {
+              // P7-227: the WebGL context guard. {lose: true} drops the context (WEBGL_lose_context), {restore: true} gives
+              // it back; returns the phase, the note, the losses and the RenderSystem's restore count.
+              const gl = renderer.getContext();
+              if (args['lose'] === true || args['restore'] === true) {
+                loseExt ??= gl.getExtension('WEBGL_lose_context');
+                if (args['lose'] === true) loseExt?.loseContext();
+                else loseExt?.restoreContext();
+              }
+              return { phase: gfx.phase, note: gfxNote.text, log: gfx.log, lost: gl.isContextLost(), contextLost: render.contextLost, restores: render.restores, lastRestoreMs: render.lastRestoreMs, badExposure: render.badExposure, guardOff: render.contextGuardOff };
+            }
+            case 'blackGuard': {
+              // P7-227: the stuck cover guard. {force: 'fade' | 'dip' | 'freeze' | 'cutscene'} puts that cover up with nothing
+              // to take it down (the bug it guards against); returns each cover's state and what was cleared.
+              const force = args['force'];
+              if (force === 'fade') void blackFade.to(1, 0);
+              else if (force === 'dip') {
+                const here = regions.regionId;
+                if (here) void loading.cover({ region: here, title: 'debug', chapter: null }, { story: true, instant: true });
+              } else if (force === 'freeze') void freezeFrame.hold();
+              else if (force === 'cutscene') cutsceneView.show(true);
+              const now = performance.now();
+              return { covers: coverReadings(), unheldMs: blackGuard.describe(now), cleared: blackGuard.cleared, off: blackGuardOff };
+            }
             case 'loadingHold':
               // Debug: keep the next finished load's screen up for a shot ({on: true}), then {on: false}.
               loading.setDebugHold(args['on'] === true);

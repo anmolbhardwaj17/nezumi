@@ -1262,3 +1262,11 @@ body.retry-card-up .hud-prompt-slot { opacity: 0; }
   font-weight: 700; font-size: clamp(24px, 3.6vw, 46px); line-height: 1.1; letter-spacing: 0.08em; text-transform: uppercase; overflow-wrap: anywhere;
   text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85), 0 0 22px rgba(5, 7, 11, 0.75);
 }
+
+/* P7-227: the note over a lost WebGL context ("Restoring graphics"), above the black fade (40) and the cards. */
+.gfx-note { position: fixed; left: 50%; top: max(24px, 5vh); transform: translateX(-50%); z-index: 90; display: flex; align-items: center; gap: 10px; max-width: calc(100vw - 32px); box-sizing: border-box; padding: 10px 18px; background: var(--panel); border: 1px solid var(--edge); box-shadow: var(--glow); font: 600 20px/1.2 var(--font-ui); letter-spacing: 0.08em; color: var(--bone); pointer-events: none; }
+.gfx-note[hidden] { display: none; }
+.gfx-note-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--sodium); animation: gfx-note-pulse 1s ease-in-out infinite alternate; }
+.gfx-note.back .gfx-note-dot { background: var(--neon-cyan); animation: none; }
+@keyframes gfx-note-pulse { from { opacity: 0.35; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .gfx-note-dot { animation: none; } }

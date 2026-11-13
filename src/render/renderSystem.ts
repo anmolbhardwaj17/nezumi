@@ -8,6 +8,7 @@ import { beginReflectionFrame, setPuddleWet } from './puddle';
 import { ditherWarmed, occluderLine, takeDitherWarmups, withDitherVariant } from './occluderDither';
 import { updateVolumes, VOLUME_FRAME, volumeFrameInfo, volumeStatus, volumeTune, type VolumeStatus } from './volumes';
 import { GpuPacer, waitGpuIdle } from './gpuFence';
+import { listenContext } from './contextGuard';
 import { UPLOAD_BYTES_PER_SLICE, newGeometryBytes } from './uploadBudget';
 import { materialPrograms } from './materialPrograms';
 import { keepUnlitPrograms, type ProgramState } from './unlitPrograms';
@@ -102,6 +103,18 @@ export class RenderSystem {
   private rain: RainFx | null = null;
   private setup: SceneLookSetup | null = null;
   private envs = new Map<EnvKind, THREE.Texture>();
+  /** P7-227: performance.now() of a WebGL context loss not yet restored (null: the context is fine). */
+  private lostAt: number | null = null;
+  /** P7-227: the context came back: the next render rebakes what three cannot (`contextRestored`). */
+  private restorePending = false;
+  /** P7-227 (negative control `gfxguard=0`): the loss is not cancelled, so the context never comes back. */
+  readonly contextGuardOff: boolean;
+  private readonly contextListeners: Array<(e: 'lost' | 'restored') => void> = [];
+  /** P7-227: how many restores were rebaked, and the last one's wall ms (debug `ui('gfx')`). */
+  restores = 0;
+  lastRestoreMs = 0;
+  /** P7-227: a non finite tone mapping exposure was caught and reset (a NaN exposure draws a black frame). */
+  badExposure = 0;
   private simTime = 0;
   private flash = 0;
   private nextFlash = 6;
@@ -211,7 +224,28 @@ export class RenderSystem {
   constructor(parent: HTMLElement, level: QualityLevel) {
     this.quality = QUALITY_PRESETS[level];
     this.grade.setActive(this.quality.post && !this.gradeOff);
-    this.renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
+    // P7-227: the canvas is ours, so the context loss listener runs before three's (`listenContext`).
+    const canvas = document.createElement('canvas');
+    canvas.style.display = 'block';
+    const guardOff = typeof location !== 'undefined' && new URLSearchParams(location.search).get('gfxguard') === '0';
+    this.contextGuardOff = guardOff;
+    listenContext(
+      canvas,
+      {
+        onLost: () => {
+          this.lostAt = performance.now();
+          for (const cb of this.contextListeners) cb('lost');
+        },
+        onRestored: () => {
+          // three's own restore listener runs after this one: the rebake waits for the next render (`renderInner`).
+          this.restorePending = true;
+          this.lostAt = null;
+          for (const cb of this.contextListeners) cb('restored');
+        },
+      },
+      guardOff,
+    );
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(effectivePixelRatio(window.devicePixelRatio, this.quality, window.innerWidth, window.innerHeight, renderScaleFor(this.quality.level)));
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -1159,8 +1193,48 @@ export class RenderSystem {
     }
   }
 
+  /** P7-227: listens for the context loss and restore (the game's note, pause and reload fallback). */
+  onContext(cb: (e: 'lost' | 'restored') => void): void {
+    this.contextListeners.push(cb);
+  }
+
+  /** P7-227: the WebGL context is lost now (the canvas is blank until the browser restores it). */
+  get contextLost(): boolean {
+    return this.lostAt !== null;
+  }
+
+  /**
+   * P7-227: after three rebuilt its state on a restored context. Textures, buffers and programs upload again on their own;
+   * what was drawn once into a render target is empty now: the PMREM reflection environments are baked again and handed to
+   * the scene's materials (as a look change does), and the shadow maps are marked for a redraw.
+   */
+  private contextRestored(): void {
+    const t0 = performance.now();
+    this.restorePending = false;
+    this.envs.clear();
+    // Debug (negative control): `gfxrebake=0` leaves the environments empty, so the restored frame must differ.
+    const skip = typeof location !== 'undefined' && new URLSearchParams(location.search).get('gfxrebake') === '0';
+    if (this.scene && this.setup && !skip) {
+      const env = this.envFor(this.setup, this.look, this.variant);
+      setWetness(this.scene, this.look.wetness, { map: env, scale: this.look.lighting.envIntensity });
+    }
+    this.renderer.shadowMap.needsUpdate = true;
+    this.restores++;
+    this.lastRestoreMs = Math.round(performance.now() - t0);
+  }
+
   /** Per render frame. `dt` in seconds of real time, `simTime` the interpolated sim clock. */
   render(dt: number, simTime: number): void {
+    // P7-227: nothing can be drawn on a lost context (and a frame copied from it is blank): wait for the restore.
+    if (this.lostAt !== null || this.renderer.getContext().isContextLost()) return;
+    if (this.restorePending) this.contextRestored();
+    // P7-227: a NaN or infinite exposure draws a black frame: never let one through.
+    if (!Number.isFinite(this.renderer.toneMappingExposure)) {
+      this.badExposure++;
+      if (this.badExposure === 1) console.warn('[gfx] non finite exposure reset');
+      const e = this.look.lighting.exposure * this.exposureScale;
+      this.renderer.toneMappingExposure = Number.isFinite(e) ? e : 1;
+    }
     const t0 = performance.now();
     const drawn = this.renderInner(dt, simTime);
     // P2-182: callbacks that need the frame just drawn (the freeze frame copies the canvas in this same task).

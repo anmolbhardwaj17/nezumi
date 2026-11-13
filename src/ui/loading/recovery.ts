@@ -18,11 +18,11 @@ export interface ResumeNote {
   target: ResumeTarget;
   /** Date.now() when written. */
   at: number;
-  /** `retry` (the player pressed Retry) or `auto` (a stale page reloaded itself). */
-  why: 'retry' | 'auto';
+  /** `retry` (the player pressed Retry), `auto` (a stale page reloaded itself) or `gfx` (P7-227: the WebGL context did not come back). */
+  why: 'retry' | 'auto' | 'gfx';
   /** What went wrong, for the debug log after the reload. */
   stage: string;
-  kind: 'stall' | 'error';
+  kind: 'stall' | 'error' | 'gfx';
 }
 
 type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
@@ -51,7 +51,7 @@ export function takeResume(store: Store | null, now: number): ResumeNote | null 
     const t = n.target as Partial<ResumeTarget> | undefined;
     if (!t || (t.kind !== 'mission' && t.kind !== 'den' && t.kind !== 'continue')) return null;
     if (t.kind === 'mission' && typeof (t as { id?: unknown }).id !== 'string') return null;
-    return { target: t as ResumeTarget, at: n.at, why: n.why === 'auto' ? 'auto' : 'retry', stage: typeof n.stage === 'string' ? n.stage : '', kind: n.kind === 'error' ? 'error' : 'stall' };
+    return { target: t as ResumeTarget, at: n.at, why: n.why === 'auto' || n.why === 'gfx' ? n.why : 'retry', stage: typeof n.stage === 'string' ? n.stage : '', kind: n.kind === 'error' || n.kind === 'gfx' ? n.kind : 'stall' };
   } catch {
     return null;
   }

@@ -322,6 +322,11 @@ export class RegionRuntime {
    */
   private visualHold: number | null = null;
   private travelling = false;
+  /**
+   * P7-227: performance.now() when a swap cover (`coverSwap`) went up over a region load this runtime runs itself, null when
+   * none is up. Main's stuck cover guard waits on it (up to the load watchdog's 20 s, in case an error path never took it down).
+   */
+  swapCoveredAt: number | null = null;
   private shadowFollowing = false;
   private physics: PhysicsWorld | null = null;
   private player: PlayerSystem | null = null;
@@ -4675,6 +4680,7 @@ export class RegionRuntime {
    * plain black screen; without a freeze (tests) or when no frame comes (a hidden tab) it is the black fade of `ms`.
    */
   private async coverSwap(ms: number): Promise<SwapCover> {
+    this.swapCoveredAt = performance.now();
     const freeze = this.fade?.freeze;
     if (freeze && (await freeze.hold())) return 'freeze';
     await this.fade?.to(1, ms);
@@ -4683,6 +4689,7 @@ export class RegionRuntime {
 
   /** P2-182: takes a `coverSwap` away over `ms` (a held frame waits for the new region's first frame, then dissolves). */
   private uncoverSwap(cover: SwapCover, ms: number): Promise<void> {
+    this.swapCoveredAt = null;
     if (cover === 'freeze') return this.fade?.freeze?.release(ms) ?? Promise.resolve();
     return this.fade?.to(0, ms) ?? Promise.resolve();
   }

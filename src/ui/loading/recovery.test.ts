@@ -28,6 +28,9 @@ describe('P4-070 load recovery', () => {
     s.setItem(RESUME_KEY, JSON.stringify({ at: 5, target: { kind: 'mission' } }));
     expect(takeResume(s, 10)).toBeNull();
     expect(takeResume(null, 0)).toBeNull();
+    // P7-227: a reload after a WebGL context that did not come back keeps its reason.
+    writeResume(s, { target: { kind: 'mission', id: 'M01', checkpoint: 2 }, at: 1000, why: 'gfx', stage: 'play', kind: 'gfx' });
+    expect(takeResume(s, 2000)).toMatchObject({ target: { kind: 'mission', id: 'M01', checkpoint: 2 }, why: 'gfx', kind: 'gfx' });
   });
 
   it('reloads by itself at most once a minute (a broken deploy shows the panel instead)', () => {
