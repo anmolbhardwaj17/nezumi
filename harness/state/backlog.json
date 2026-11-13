@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-13T04:07:53.076Z",
+  "updated": "2026-11-13T04:26:04.381Z",
   "phases": [
     {
       "id": "P0",
@@ -20100,13 +20100,16 @@
       "agent": "builder",
       "priority": 3,
       "kind": "polish",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "facility_harbor_connector failed once in quick (5.77 s walk vs 5 s, loaded machine), passed on rerun: noted as flake per low usage mode"
       ],
       "created": "2026-11-12T23:28:30.409Z",
-      "started": "2026-11-13T03:31:19.326Z"
+      "started": "2026-11-13T03:31:19.326Z",
+      "done": "2026-11-13T04:26:04.317Z",
+      "summary": "13 of 14 placed: 8 mission cards (MISSION_KEYART, mirrored framing for M20, M23, M38, M46), harbor painted backdrop night and day (1280 px decode, under 256 MB), CH5_end oath still, Ginko oyabun and Haru wakagashira subtitle portraits; keyart_m19_festival unplaced (M19 not built), reason in decisions.md. Verifier: sheet read, all right and framed; harbor views, m50 ceremony, ending credits ok; --mission M46 ok; quick OK.",
+      "commit": "3ae15395"
     },
     {
       "id": "P7-216",
@@ -20187,6 +20190,24 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-13T03:15:00.386Z"
+    },
+    {
+      "id": "P7-220",
+      "phase": "P7",
+      "title": "Polish: report GPU memory in harbor_views scenarios",
+      "desc": "From P7-215 verifier: harbor_views_storm and harbor_views_day print no gpuTextures sum, so the 256 MB limit is not visible in their reports.",
+      "accept": [
+        "both scenarios print a GPU memory number and fail above 256 MB",
+        "quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-13T04:26:04.380Z"
     }
   ]
 }
