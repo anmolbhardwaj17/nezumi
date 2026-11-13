@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-13T18:06:08.691Z",
+  "updated": "2026-11-13T18:23:13.668Z",
   "phases": [
     {
       "id": "P0",
@@ -20447,11 +20447,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-13T15:04:23.287Z",
-      "started": "2026-11-13T17:18:41.325Z"
+      "started": "2026-11-13T17:18:41.325Z",
+      "done": "2026-11-13T18:23:13.541Z",
+      "summary": "Night fill near white, dusk fog slate, shotengai night magenta shadow replaced by slate navy, pachinko, gadoshita, rooftops dusk eased; all 18 regions in BASE_LOOK_REGIONS; new hue_all gate (98 frames ok, 4 lamp or sky exemptions by eye). Before set 37 of 90 poses over. Self-check: p7_230 sheets 1 and 2 read (floods gone, lights still warm), look scenarios ok, lightcheck ok, quick OK 43.",
+      "commit": "a8eab50d"
     },
     {
       "id": "P7-231",
@@ -20469,6 +20472,40 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-13T18:06:03.860Z"
+    },
+    {
+      "id": "P7-232",
+      "phase": "P7",
+      "title": "outro_ch12 M05 shot s2: Haru's tail tip cut by the frame at 7.25 to 8.0 s",
+      "desc": "Fails the same way on two runs in P7-230 (geometric check, not colour). Probably since P7-226 head glance or P7-222. Confirm on HEAD, fix framing or pose, keep outro_ch12 passing.",
+      "accept": [
+        "outro_ch12 ok; shot strip read by eye; quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-13T18:23:13.617Z"
+    },
+    {
+      "id": "P7-233",
+      "phase": "P7",
+      "title": "Warmth leftovers: M27 and M26 outro shots, gadoshita grill, connector spawn cameras, reshoot ending_credits",
+      "desc": "From P7-230: M27 outro rooftop wall in direct sunset cast 0.044 still over; M26 outro s3 ochre sento drain stone warm 51%; gadoshita grill lamp balance (exempt now); connector spawn cameras sit inside the pipe with a blue void at its end (conn_koban_alley, conn_sento_drains, conn_facility_harbor); reshoot ending_credits since its den shot is older than P7-229.",
+      "accept": [
+        "huecheck on those cutscene shots under the limit or exempt with reason; connector spawn shots show the tunnel, not a void; ending_credits ok; quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-13T18:23:13.667Z"
     }
   ]
 }

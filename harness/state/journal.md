@@ -2544,3 +2544,6 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-13 22:48 [P7-230] start (attempt 1): Warmth audit of every region and cutscene: one hue must not flood the frame
 - 2026-11-13 23:36 [P7-231] added: Camera near walls and corners: never block turning, pull in and see through instead
 - 2026-11-13 23:36 mentor message mmwfafncm handled: I know what you mean. Near walls our camera refuses to turn, and that is the bug. Big games never block your turning: the camera slides in closer, walls between you and the rat fade out, and it eases back out when there is room. P7-231 does that and is next after the color check.
+- 2026-11-13 23:53 [P7-230] done: Night fill near white, dusk fog slate, shotengai night magenta shadow replaced by slate navy, pachinko, gadoshita, rooftops dusk eased; all 18 regions in BASE_LOOK_REGIONS; new hue_all gate (98 frames ok, 4 lamp or sky exemptions by eye). Before set 37 of 90 poses over. Self-check: p7_230 sheets 1 and 2 read (floods gone, lights still warm), look scenarios ok, lightcheck ok, quick OK 43.
+- 2026-11-13 23:53 [P7-232] added: outro_ch12 M05 shot s2: Haru's tail tip cut by the frame at 7.25 to 8.0 s
+- 2026-11-13 23:53 [P7-233] added: Warmth leftovers: M27 and M26 outro shots, gadoshita grill, connector spawn cameras, reshoot ending_credits
