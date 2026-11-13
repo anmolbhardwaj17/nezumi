@@ -46,7 +46,9 @@ export const OCCLUDER = {
  */
 export const SUBJECT_OCC = {
   /** Strongest fade at the centre (near clear: only a faint screen door of the slab stays). */
-  maxFade: 0.92,
+  maxFade: 0.96,
+  /** P7-223: the full fade holds to this share of the radius, then eases out to the edge (the rat's cone uses 0.5: a wider ramp hides the grain). */
+  inner: 0.3,
   /** Fade time constant (s). */
   tau: 0.12,
   /** The fade is held this long after the line clears, so a post brushing the line does not flicker. */
@@ -211,6 +213,7 @@ uniform float uOcc2Floor;
 uniform float uOcc2On;
 float occB2( vec2 a ) { a = floor( a ); return fract( a.x / 2.0 + a.y * a.y * 0.75 ); }
 float occBayer( vec2 a ) { return occB2( 0.5 * a ) * 0.25 + occB2( a ); }
+float occIGN( vec2 a ) { return fract( 52.9829189 * fract( dot( floor( a ), vec2( 0.06711056, 0.00583715 ) ) ) ); }
 `;
 const FRAG_BODY = `
   if ( uOccOn > 0.003 && vOccW.y > uOccFloor ) {
@@ -226,7 +229,7 @@ const FRAG_BODY = `
     }
   }
 `;
-/** P6-071: the subject's cone (not compiled into the subject's own materials). Same shape as the rat's. */
+/** P6-071: the subject's cone (not compiled into the subject's own materials). Same shape as the rat's. P7-223: interleaved gradient noise instead of the 4x4 Bayer (a fine grain, not a visible screen door lattice). */
 const FRAG_SUBJECT = `
   if ( uOcc2On > 0.003 && vOccW.y > uOcc2Floor ) {
     vec3 o2AB = uOcc2B - uOcc2A;
@@ -236,8 +239,8 @@ const FRAG_SUBJECT = `
     if ( o2T > 0.0 && o2T < o2TMax ) {
       float o2D = length( vOccW - ( uOcc2A + o2AB * o2T ) );
       float o2Rad = uOcc2R * ( 0.55 + 0.45 * o2T / max( o2TMax, 1e-3 ) );
-      float o2K = ( 1.0 - smoothstep( o2Rad * 0.5, o2Rad, o2D ) ) * uOcc2On;
-      if ( o2K > occBayer( gl_FragCoord.xy ) + 0.001 ) discard;
+      float o2K = ( 1.0 - smoothstep( o2Rad * ${SUBJECT_OCC.inner.toFixed(2)}, o2Rad, o2D ) ) * uOcc2On;
+      if ( o2K > occIGN( gl_FragCoord.xy ) + 0.001 ) discard;
     }
   }
 `;
@@ -329,6 +332,8 @@ interface ConeIn {
   clear: number;
   floor: number;
   on: number;
+  /** Where the full fade ends, as a share of the radius (default 0.5). */
+  inner?: number;
 }
 
 /** The shader's cone, on the CPU: the fade (0 to 1, the share of the screen door cut) of a world fragment at `p`. */
@@ -343,7 +348,7 @@ export function coneFade(p: { x: number; y: number; z: number }, c: ConeIn): num
   if (!(t > 0 && t < tMax)) return 0;
   const d = Math.hypot(p.x - (c.a.x + abx * t), p.y - (c.a.y + aby * t), p.z - (c.a.z + abz * t));
   const rad = c.r * (0.55 + (0.45 * t) / Math.max(tMax, 1e-3));
-  const e0 = rad * 0.5;
+  const e0 = rad * (c.inner ?? 0.5);
   const x = Math.min(1, Math.max(0, (d - e0) / Math.max(rad - e0, 1e-6)));
   return (1 - x * x * (3 - 2 * x)) * c.on;
 }
@@ -354,7 +359,7 @@ export function coneFade(p: { x: number; y: number; z: number }, c: ConeIn): num
  */
 export function occluderFadeAt(p: { x: number; y: number; z: number }): number {
   const rat = coneFade(p, { a: uniforms.uOccA.value, b: uniforms.uOccB.value, r: uniforms.uOccR.value, clear: uniforms.uOccClear.value, floor: uniforms.uOccFloor.value, on: uniforms.uOccOn.value });
-  const sub = coneFade(p, { a: uniforms.uOcc2A.value, b: uniforms.uOcc2B.value, r: uniforms.uOcc2R.value, clear: uniforms.uOcc2Clear.value, floor: uniforms.uOcc2Floor.value, on: uniforms.uOcc2On.value });
+  const sub = coneFade(p, { a: uniforms.uOcc2A.value, b: uniforms.uOcc2B.value, r: uniforms.uOcc2R.value, clear: uniforms.uOcc2Clear.value, floor: uniforms.uOcc2Floor.value, on: uniforms.uOcc2On.value, inner: SUBJECT_OCC.inner });
   return Math.max(rat, sub);
 }
 
