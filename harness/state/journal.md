@@ -2512,3 +2512,6 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-13 14:23 [P6-071] start (attempt 2): Boss camera: Shiro's raised paw under the boss bar, and Shiro hidden behind the gallery slab
 - 2026-11-13 14:37 [P7-222] added: Make the game opening and how-to-play intro cinematic
 - 2026-11-13 14:37 mentor message mmwer6z2w handled: Now: P6-071, the Shiro boss camera, fading out the deck that hides him. Agreed on the opening: added P7-222 at top priority to make it cinematic, with 3D shots in the world, moving art, timed text and sound, still short and skippable. It runs right after the camera task.
+- 2026-11-13 15:49 [P6-071] done: Camera untouched; per frame rays from the real camera to 5 Shiro core points fade any blocker through a subject cone in occluderDither. shiro_cam measures occluded share with a 1 s hidden rule on by default (shiroCamFadeOff=1 negative control). Verifier: seeds 1 to 4 ok, hidden max 0.25 s (was 3.25), control fails at 3.25 s; gonzo_cam, m49_framing, shiro_fight_p1/p2, shiro_replay ok; --mission M49 and M40 ok; quick OK.
+- 2026-11-13 15:49 [P7-223] added: Polish: softer fade ramp on the Shiro blocker stipple
+- 2026-11-13 15:49 [P7-224] added: Consolidate knowledge files over 12 KB

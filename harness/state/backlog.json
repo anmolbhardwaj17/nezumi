@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-13T09:07:34.939Z",
+  "updated": "2026-11-13T10:19:03.270Z",
   "phases": [
     {
       "id": "P0",
@@ -18440,7 +18440,7 @@
       "agent": "builder",
       "priority": 4,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 2,
       "notes": [
         "CAMERA TASK (planner P7): acceptance covers every actor, the whole duration and moving actors; builder flakecheck per CLAUDE.md camera rule (low usage mode: 3 runs only if a scenario fails).",
@@ -18448,7 +18448,10 @@
       ],
       "created": "2026-11-08T09:10:48.496Z",
       "order": 10,
-      "started": "2026-11-13T08:53:04.345Z"
+      "started": "2026-11-13T08:53:04.345Z",
+      "done": "2026-11-13T10:19:03.168Z",
+      "summary": "Camera untouched; per frame rays from the real camera to 5 Shiro core points fade any blocker through a subject cone in occluderDither. shiro_cam measures occluded share with a 1 s hidden rule on by default (shiroCamFadeOff=1 negative control). Verifier: seeds 1 to 4 ok, hidden max 0.25 s (was 3.25), control fails at 3.25 s; gonzo_cam, m49_framing, shiro_fight_p1/p2, shiro_replay ok; --mission M49 and M40 ok; quick OK.",
+      "commit": "f431310e"
     },
     {
       "id": "P6-072",
@@ -20271,6 +20274,42 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-13T09:07:34.938Z"
+    },
+    {
+      "id": "P7-223",
+      "phase": "P7",
+      "title": "Polish: softer fade ramp on the Shiro blocker stipple",
+      "desc": "From P6-071 verifier: the faded slab and red sign show a visible screen-door stipple at play distance; a small stipple patch shows on the falling letter. A softer fade ramp or finer dither would look cleaner.",
+      "accept": [
+        "shiro_cam shots show a cleaner fade, read by eye",
+        "shiro_cam seeds 1 to 4 ok",
+        "quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-13T10:19:03.226Z"
+    },
+    {
+      "id": "P7-224",
+      "phase": "P7",
+      "title": "Consolidate knowledge files over 12 KB",
+      "desc": "knowledge/player-movement-and-camera.md, verify-stills-and-frame-checks.md and ui-menus-and-input.md are about 15 KB each, over the 12 KB limit. Planner CONSOLIDATE pass.",
+      "accept": [
+        "each knowledge file under 12 KB with no rule lost"
+      ],
+      "deps": [],
+      "agent": "planner",
+      "priority": 2,
+      "kind": "tooling",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-13T10:19:03.270Z"
     }
   ]
 }
