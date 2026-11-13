@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-13T10:19:21.414Z",
+  "updated": "2026-11-13T11:29:45.145Z",
   "phases": [
     {
       "id": "P0",
@@ -20270,11 +20270,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-13T09:07:34.938Z",
-      "started": "2026-11-13T10:19:21.413Z"
+      "started": "2026-11-13T10:19:21.413Z",
+      "done": "2026-11-13T11:29:45.084Z",
+      "summary": "CH1_intro rebuilt as 12 moving shots: 3D shots with camera sway and Haru carrying the capsule, painted still with push, parallax rain and neon, typed captions for 4 clan rules plus place and name tags, caption sound cues (placeholder). All 15 narration lines kept; 78.5 s (was 83.3). Verifier: sheets and own motion frames read (camera and art move), rules diff ok, skip and Continue ok, cut_framing_ch1 ok with cutneg caught, --mission M01 and M11 ok, quick fresh OK.",
+      "commit": "93de5a10"
     },
     {
       "id": "P7-223",
@@ -20311,6 +20314,26 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-13T10:19:03.270Z"
+    },
+    {
+      "id": "P7-225",
+      "phase": "P7",
+      "title": "Polish: opening captions and Chapter 1 card logo",
+      "desc": "From P7-222 verifier: Chapter 1 card's NEZUMI logo text clipped at the top edge (predates); s6 'BRING IT HOME.' caption small over the dark teal kitchen, the weakest caption. Also from the builder: the officer's first frame on the cut to s2 stalls about 0.43 s (model build), prewarm it under the loading screen.",
+      "accept": [
+        "card logo not clipped",
+        "s6 caption reads as clearly as the others, read by eye",
+        "no stall on the cut to s2",
+        "cut_framing_ch1 and ch1_intro ok, quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-13T11:29:45.145Z"
     }
   ]
 }

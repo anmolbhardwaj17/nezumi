@@ -2516,3 +2516,6 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-13 15:49 [P7-223] added: Polish: softer fade ramp on the Shiro blocker stipple
 - 2026-11-13 15:49 [P7-224] added: Consolidate knowledge files over 12 KB
 - 2026-11-13 15:49 [P7-222] start (attempt 1): Make the game opening and how-to-play intro cinematic
+- 2026-11-13 16:59 [P7-222] done: CH1_intro rebuilt as 12 moving shots: 3D shots with camera sway and Haru carrying the capsule, painted still with push, parallax rain and neon, typed captions for 4 clan rules plus place and name tags, caption sound cues (placeholder). All 15 narration lines kept; 78.5 s (was 83.3). Verifier: sheets and own motion frames read (camera and art move), rules diff ok, skip and Continue ok, cut_framing_ch1 ok with cutneg caught, --mission M01 and M11 ok, quick fresh OK.
+- 2026-11-13 16:59 [P7-225] added: Polish: opening captions and Chapter 1 card logo
+- 2026-11-13 16:59 mentor message mmwer6z2w handled: The cinematic opening is in (P7-222): 12 moving shots, the rat doing each rule, typed captions, art that pushes and moves. Play it on the dashboard /play/.
