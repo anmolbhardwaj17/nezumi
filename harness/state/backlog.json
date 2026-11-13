@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-13T21:24:22.987Z",
+  "updated": "2026-11-13T21:29:41.462Z",
   "phases": [
     {
       "id": "P0",
@@ -20500,11 +20500,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-13T18:23:13.617Z",
-      "started": "2026-11-13T19:59:46.815Z"
+      "started": "2026-11-13T19:59:46.815Z",
+      "done": "2026-11-13T21:29:41.279Z",
+      "summary": "M05 outro s2 looks at x 7.40 with fov 54 to 55 so the tail tip has margin. Self-check: sheet read (tail inside frame), outro_ch12 ok.",
+      "commit": "c2a699f2"
     },
     {
       "id": "P7-233",
@@ -20518,11 +20521,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "polish",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-13T18:23:13.667Z",
-      "started": "2026-11-13T19:59:46.997Z"
+      "started": "2026-11-13T19:59:46.997Z",
+      "done": "2026-11-13T21:29:41.375Z",
+      "summary": "M26 s3 and M27 outro shot grades (cast under limit, M27 warm share exempt for low sun), start anchors for 3 connectors (no blue void), ending_credits reshot. Self-check: sheet read, outro_ch35, hue_all, ending_credits ok; quick 33 of 38 with 5 load failures passing on rerun.",
+      "commit": "c2a699f2"
     },
     {
       "id": "P7-234",
@@ -20614,7 +20620,9 @@
       "kind": "bug",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "Also facility_harbor_connector: repeat trip took 7.17 s and 8.57 s (limit 5 s) twice under load during P7-233, then passed twice. Check it with region_travel."
+      ],
       "created": "2026-11-13T21:24:22.884Z"
     },
     {
