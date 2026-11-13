@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-13T06:14:57.911Z",
+  "updated": "2026-11-13T06:54:35.974Z",
   "phases": [
     {
       "id": "P0",
@@ -20196,11 +20196,14 @@
       "agent": "builder",
       "priority": 3,
       "kind": "polish",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-13T03:15:00.386Z",
-      "started": "2026-11-13T06:14:57.863Z"
+      "started": "2026-11-13T06:14:57.863Z",
+      "done": "2026-11-13T06:54:35.897Z",
+      "summary": "Retry card hides the world prompt pill until its fade ends (body.retry-card-up), tracker step icon 26 to 38 px. Self-check: p7_219_sheet read (no pill under the card, icon readable); m46_timer ok; quick OK.",
+      "commit": "adb8aae2"
     },
     {
       "id": "P7-220",
@@ -20215,11 +20218,14 @@
       "agent": "builder",
       "priority": 3,
       "kind": "polish",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-13T04:26:04.380Z",
-      "started": "2026-11-13T06:14:57.911Z"
+      "started": "2026-11-13T06:14:57.911Z",
+      "done": "2026-11-13T06:54:35.957Z",
+      "summary": "region memory command adds textureMB and renderbufferMB; harbor_views writes summary.gpuMB and fails over 256 MB or with the probe off. Self-check: harbor_views_storm 218 MB, harbor_views_day 217.6 MB in the report; quick OK.",
+      "commit": "adb8aae2"
     },
     {
       "id": "P7-221",

@@ -2503,3 +2503,5 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-13 11:44 [P7-217] done: Arcade flyers get a warm tint (0xffc880) and brightness 0.95 so they read as tan paper on blue tile; fort yard and culvert fill cd raised (render only, no rebake). Self-check: sheet read by eye (flyers clear, crouch still hidden); raid_shots and storm_drains_fort_medium_dpr2 ok, lightcheck 0 borderline there; quick OK; typecheck and 5339 tests ok.
 - 2026-11-13 11:44 [P7-219] start (attempt 1): Polish: M46 fail overlay overlap and tracker step icon size
 - 2026-11-13 11:44 [P7-220] start (attempt 1): Polish: report GPU memory in harbor_views scenarios
+- 2026-11-13 12:24 [P7-219] done: Retry card hides the world prompt pill until its fade ends (body.retry-card-up), tracker step icon 26 to 38 px. Self-check: p7_219_sheet read (no pill under the card, icon readable); m46_timer ok; quick OK.
+- 2026-11-13 12:24 [P7-220] done: region memory command adds textureMB and renderbufferMB; harbor_views writes summary.gpuMB and fails over 256 MB or with the probe off. Self-check: harbor_views_storm 218 MB, harbor_views_day 217.6 MB in the report; quick OK.
