@@ -240,6 +240,11 @@ export interface RegionLook {
   /** Factors on the bloom intensity and the follow fill (render aids only), and the vignette darkness. */
   bloomScale?: number;
   fillScale?: number;
+  /**
+   * P7-229: the follow fill's colour (render only; the probes still shift it toward the local light). The night preset's
+   * peach fill turned a rat in a warm room the room's own orange; `BASE_LOOK` in `baseLook.ts` holds the calm one.
+   */
+  fillColor?: number;
   vignette?: number;
   /** Reach of the follow fill in meters (`LightingPreset.fillDistance`): shorter keeps the walls in their own falloff. */
   fillReach?: number;
@@ -304,6 +309,7 @@ export function applyRegionLook(look: ResolvedLook, r: RegionLook | undefined): 
   if (r.fogScale !== undefined) l.fogDensity *= r.fogScale;
   if (r.bloomScale !== undefined) l.bloomIntensity *= r.bloomScale;
   if (r.fillScale !== undefined) l.fillIntensity *= r.fillScale;
+  if (r.fillColor !== undefined) l.fillColor = r.fillColor;
   if (r.vignette !== undefined) l.vignette = r.vignette;
   if (r.fillReach !== undefined) l.fillDistance = r.fillReach;
   if (r.tunnelFill !== undefined) l.tunnelFill = r.tunnelFill;

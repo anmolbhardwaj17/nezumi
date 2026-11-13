@@ -7,6 +7,7 @@ import type { Gnawable } from '../../../systems/gnaw';
 import type { ActorSpawn } from '../../../actors/ai/spawn';
 import { practicalLevel, type Practical } from '../../../render/materials';
 import type { RegionLook, ResolvedLook } from '../../../render/look';
+import { BASE_LOOK } from '../../../render/baseLook';
 import type { BakeLookTweak } from '../../../render/bake';
 import { addBakeFill, type BakeFill } from '../../../render/bakeData';
 import type { LightVolume } from '../../../render/volumes';
@@ -133,7 +134,10 @@ export const SENTO_LOOK = {
   aoScale: 1.25,
   look: {
     envScale: 0.7,
-    fogColor: 0x3a3430,
+    // P7-229 base look rule (src/render/baseLook.ts): a neutral grey steam haze (was a warm brown 0x3a3430) and a near
+    // white follow fill (`BASE_LOOK.indoor`), so the warm is on the lamps' pools and the boiler's fire, not the whole hall.
+    fogColor: 0x343638,
+    fillColor: BASE_LOOK.indoor.fillColor,
     fogScale: 2.2,
     vignette: 0.4,
     fillReach: 2.4,
@@ -156,7 +160,8 @@ export const SENTO_LOOK = {
  */
 const LIGHTS = {
   entrance: { color: 0xffc080, cd: 6, dist: 5.5 },
-  changing: { color: 0xffc888, cd: 24, dist: 5.5, angle: 0.9 },
+  // P7-229 base look rule: a paler tungsten (was 0xffc888): the pendants' pool covers the whole locker wall, which read one orange.
+  changing: { color: 0xffdab4, cd: 24, dist: 5.5, angle: 0.9 },
   hallW: { color: 0xffcf98, cd: 20, dist: 7, angle: 0.7 },
   hallDoor: { color: 0xffcf98, cd: 32, dist: 7, angle: 0.7 },
   bath: { color: 0xffd0a0, cd: 36, dist: 7, angle: 0.7 },
@@ -229,15 +234,17 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   // ---- Materials.
   const concreteMat = kit.surface({ texture: 'tex_concrete_oily', tint: 0xb8b2a6, wet: false });
   const boilerFloorMat = kit.surface({ texture: 'tex_concrete_oily', tint: 0xb4aea4, wet: false });
-  const boardsMat = kit.surface({ texture: 'tex_wood_old', tint: 0xe0c49c, wet: false });
+  // P7-229 base look rule: the changing room's boards and the lockers a near neutral tint (were warm 0xe0c49c, 0xdcc8b4,
+  // 0xc8ae94): under the tungsten pendants the whole room read one orange; the texture keeps the wood brown.
+  const boardsMat = kit.surface({ texture: 'tex_wood_old', tint: 0xcfc4b6, wet: false });
   // P4-025: the bath hall's floor is always wet (a low dry roughness: the lamps and the room streak in it in any weather).
   const floorTileMat = kit.surface({ texture: 'tex_tile_bathhouse_blue', tint: 0xd4dee2, wet: { ...SENTO_LOOK.floorWet } });
   const wallTileMat = kit.surface({ texture: 'tex_tile_bathhouse', tint: 0xe8eef2, wet: false });
   // P4-025: the locker wood a less saturated tint (under the tungsten it read a deep red).
-  const lockerMat = kit.surface({ texture: 'tex_wood_locker', tint: 0xdcc8b4, wet: false });
-  const doorMat = kit.surface({ texture: 'tex_wood_locker', tint: 0xc8ae94, wet: false });
+  const lockerMat = kit.surface({ texture: 'tex_wood_locker', tint: 0xcfc8c0, wet: false });
+  const doorMat = kit.surface({ texture: 'tex_wood_locker', tint: 0xbab0a6, wet: false });
   // P4-030: locker 12's floor: its own material so its bake is dense (its corners are dark: a coarse quad read black).
-  const l12FloorMat = kit.surface({ texture: 'tex_wood_locker', tint: 0xd4c4b0, wet: false });
+  const l12FloorMat = kit.surface({ texture: 'tex_wood_locker', tint: 0xcdc4ba, wet: false });
   const muralMat = kit.surface({ texture: 'tex_sento_fuji_mural', tint: 0xffffff, wet: false });
   const towelMat = kit.surface({ texture: 'tex_towel_terry', tint: 0xf0ece4, wet: false });
   const boilerMat = kit.surface({ texture: 'tex_boiler_iron', tint: 0xb0aaa4, wet: false });

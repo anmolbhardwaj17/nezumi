@@ -51,18 +51,18 @@
   }
  },
  "overrides": {
-  "_den": "Warm shadows from the candles and the stove, a teal edge on the brightest highs (the cold leak at the grate and the hatch lamp). P2B-019: stronger, with more contrast, so the look pass reads at 1x. Attempt 2: contrast 1.1 and a stronger split (warm 0.13, teal 0.24, the most the grade takes) over a higher den exposure. P2B-023: grey 0.15, so white and silver highs (Ginko's fur, paper) keep their colour; the teal goes on the coloured highs.",
+  "_den": "Warm shadows from the candles and the stove, a teal edge on the brightest highs (the cold leak at the grate and the hatch lamp). P2B-019: stronger, with more contrast, so the look pass reads at 1x. Attempt 2: contrast 1.1 and a stronger split (warm 0.13, teal 0.24, the most the grade takes) over a higher den exposure. P2B-023: grey 0.15, so white and silver highs (Ginko's fur, paper) keep their colour; the teal goes on the coloured highs. P7-229 (base look rule, src/render/baseLook.ts): the burnt orange shadow tint flooded the whole den one orange red (the rat and the wood blended); now a cool slate shadow (0.08), less colour (0.9) and contrast 1.08, so the candles and lanterns carry the warm against a calm base.",
   "den/night/*": {
-   "saturation": 1.02,
-   "contrast": 1.1,
+   "saturation": 0.9,
+   "contrast": 1.08,
    "shoulder": -0.12,
    "shadowTint": {
-    "color": "#a8501e",
-    "amount": 0.13
+    "color": "#34485e",
+    "amount": 0.08
    },
    "highlightTint": {
     "color": "#2ee6d6",
-    "amount": 0.24,
+    "amount": 0.2,
     "grey": 0.15
    }
   },
@@ -255,7 +255,7 @@
   },
   "_pachinko": "P3-025 look pass, started from shotengai/night/* (lit halls at night): a gold and red hall in cigarette smoke. Far less magenta in the shadows than the arcade (the carpet and the glitter walls carry it already), a warm gold on the highs (the downlights and the machine crowns), a little more contrast and the time's saturation; the shadow tint kept light (0.07 lifted the service gap's near black by 8 points, over the 5 point rule).",
   "pachinko/night/*": {
-   "saturation": 1.06,
+   "saturation": 1.0,
    "contrast": 1.1,
    "shadowTint": {
     "color": "#b03c9c",
@@ -366,7 +366,7 @@
   },
   "_sento": "P4-025 look pass, started from ramen_kitchen/night/* (a tiled room in steam): warm tungsten highs on the lamps' pools, the steam and the boiler's fire, cool blue green shadows in the tile and the steam pocket, a little less colour (the steam softens it) and a soft shoulder so the bulbs' glow in the steam rolls off.",
   "sento/night/*": {
-   "saturation": 1.0,
+   "saturation": 0.95,
    "contrast": 1.04,
    "shoulder": -0.06,
    "shadowTint": {

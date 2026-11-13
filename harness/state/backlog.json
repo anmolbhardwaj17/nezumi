@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-13T14:57:20.697Z",
+  "updated": "2026-11-13T15:04:23.288Z",
   "phases": [
     {
       "id": "P0",
@@ -20403,10 +20403,48 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
+      "status": "doing",
+      "attempts": 1,
+      "notes": [],
+      "created": "2026-11-13T14:57:20.697Z",
+      "started": "2026-11-13T14:57:30.947Z"
+    },
+    {
+      "id": "P7-229",
+      "phase": "P7",
+      "title": "Den and other scenes too warm: cooler neutral base, warm only on lights",
+      "desc": "Anmol 2026-11-13: some scenes look too warm (den shots camden_wall_2, camden_shrine_2: everything is one orange-red, the rat and wood blend together). Rebalance the den grade and lights: a more neutral or slightly cool ambient and fill, less red in the wall and floor, keep warm color only near candles, lamps and the sign so they glow against a calmer base. Then check the other warm-heavy regions (look at region shots) and apply the same rule where one hue floods the frame. Keep STYLE_BIBLE night palette. Record the rule in decisions.md.",
+      "accept": [
+        "Before and after sheet of den wall, shrine and corner plus 2 other warm regions, read by eye: rat separates from the background, wood, brick and floor read as different materials, lights still glow warm; lightcheck ok; region shots for touched regions ok; quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "mentor",
+      "status": "doing",
+      "attempts": 1,
+      "notes": [],
+      "created": "2026-11-13T15:00:42.043Z",
+      "started": "2026-11-13T15:00:47.866Z"
+    },
+    {
+      "id": "P7-230",
+      "phase": "P7",
+      "title": "Warmth audit of every region and cutscene: one hue must not flood the frame",
+      "desc": "Anmol 2026-11-13: too warm in a lot of scenes, not just the den; it does not read as atmosphere. After P7-229 sets the rule on the den, shoot every region (day, night, storm variants) and every cutscene key shot into one contact sheet, and add a measure (share of pixels in one hue band, saturation and hue spread, rat to background contrast) as a scenario or tool so it can be checked by numbers. List the regions over the limit, fix them with the same rule (neutral or cool base, warm only on light sources, global grade and fog not tinted orange), and record the limit in decisions.md.",
+      "accept": [
+        "Contact sheet before and after of every region read by eye; warmth measure in every region under the limit; lightcheck ok; region shots ok; quick passes"
+      ],
+      "deps": [
+        "P7-229"
+      ],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "mentor",
       "status": "todo",
       "attempts": 0,
       "notes": [],
-      "created": "2026-11-13T14:57:20.697Z"
+      "created": "2026-11-13T15:04:23.287Z"
     }
   ]
 }

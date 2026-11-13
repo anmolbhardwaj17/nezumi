@@ -5,6 +5,7 @@ import { boxFromBounds, type ColliderDesc } from '../../../physics/colliders';
 import type { Surface } from '../../../systems/noise';
 import type { Practical } from '../../../render/materials';
 import type { RegionLook, ResolvedLook } from '../../../render/look';
+import { BASE_LOOK } from '../../../render/baseLook';
 import type { BakeLookTweak } from '../../../render/bake';
 import { addBakeFill, type BakeFill } from '../../../render/bakeData';
 import { lightMotionFor } from '../../../render/lightMotion';
@@ -110,12 +111,16 @@ export const PACHINKO_LOOK = {
   ambient: 0.6,
   exposureBoost: 2.3,
   aoScale: 1.3,
-  look: { envScale: 0.85, fogColor: 0x241c24, fogScale: 1.5, vignette: 0.38, fillReach: 2.4, tunnelFill: 0.45 } satisfies RegionLook,
+  // P7-229 base look rule (`BASE_LOOK.indoor`): a slate fog and a near white follow fill (was a mauve haze and the peach
+  // fill), so the hall's colour comes from its machines, lamps and carpet, not a wash over everything.
+  look: { envScale: 0.85, ...BASE_LOOK.indoor, fogScale: 1.5, vignette: 0.38, fillReach: 2.4, tunnelFill: 0.45 } satisfies RegionLook,
   bake: { bounceGain: 50, bouncePow: 2.3, aoPow: 2.4 } satisfies BakeLookTweak,
-  carpet: 0xb8a4a4,
+  /** P7-229: a greyer tint (was 0xb8a4a4): the red swirl texture stays red, but no longer floods every aisle view. */
+  carpet: 0xaaa2a6,
   wall: 0xd8ccd8,
   cabinet: 0xd0c4c8,
-  ceiling: 0x6a5a5a,
+  /** P7-229: a neutral grey (was a reddish 0x6a5a5a: under the warm downlights the whole ceiling read mauve). */
+  ceiling: 0x606064,
   cream: 0xa49a88,
   /** The corridor's lower wall (a scuffed green grey wainscot under a rail). */
   wainscot: 0x6e8074,

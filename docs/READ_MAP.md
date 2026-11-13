@@ -129,6 +129,7 @@ Notes: `harness/state/knowledge/rendering-and-lighting.md`
 - VERIFY: "Light check (automatic)", "Perf probes", "High quality street", "Visual review rubric (verifier agent)".
 - STYLE: "Palette", "Lighting presets (per time of day)", "Readability floor (every night, dusk and dawn scene)", "Weather".
 - Source: `src/render/renderSystem.ts`, `lightingRig.ts`, `look.ts`, `post.ts`, `environment.ts`, `materials.ts`, `quality.ts`, `occluderDither.ts`, `puddle.ts`, `weather.ts`, `src/systems/lightSources.ts`; tool `harness/bin/lightcheck.mjs`.
+- Base look rule (P7-229: calm base, warm only on lights, the hue limit): `src/render/baseLook.ts` (+ test), `RegionLook.fillColor` in `look.ts`, tool `harness/bin/huecheck.mjs`; decisions.md 2026-11-13 "Base look rule".
 - Lost WebGL context and stuck black covers (P7-227): `src/render/contextGuard.ts`, `src/ui/blackGuard.ts`, `src/ui/gfxNote.ts`, the P7-227 block in `src/main.ts`; scenarios `gfx_context_loss`, `black_cover_stuck`.
 - Precompile and camera occluder plumbing: `src/render/gpuFence.ts`, `materialPrograms.ts`, `unlitPrograms.ts`, `screenTarget.ts`, `shadowPrograms.ts`, `uploadBudget.ts`, `actorOccluders.ts`, `drawnOccluders.ts` (ARCH "Look and life module map (P2B)" and "Source map").
 - Lighting, atmosphere, living world or sound: the "Look and life" area below.

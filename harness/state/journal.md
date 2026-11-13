@@ -2533,3 +2533,9 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-13 19:28 [P7-223] start (attempt 1): Polish: softer fade ramp on the Shiro blocker stipple
 - 2026-11-13 20:27 [P7-223] done: Subject cone dither now interleaved gradient noise, full fade to 0.3 radius, maxFade 0.96; occluderFadeAt matches shader. Self-check: sheet read (finer, smoother fade, rat cone unchanged), shiro_cam seeds 1-4 ok, unit tests 8/8, quick 35 ok with camera_den failing identically on the untouched baseline (new task).
 - 2026-11-13 20:27 [P7-228] added: camera_den wall framing: drawn rat 46 to 60% of frame height (want 4 to 45%)
+- 2026-11-13 20:27 [P7-228] start (attempt 1): camera_den wall framing: drawn rat 46 to 60% of frame height (want 4 to 45%)
+- 2026-11-13 20:30 [P7-229] added: Den and other scenes too warm: cooler neutral base, warm only on lights
+- 2026-11-13 20:30 mentor message mmwf3t9qh handled: Yes. The den is almost all one orange red, so the rat and the wood blend together. P7-229 gives it a calmer, more neutral base light and keeps the warm color only on the candles, lamps and sign. Then I'll check the other warm regions the same way.
+- 2026-11-13 20:30 [P7-229] start (attempt 1): Den and other scenes too warm: cooler neutral base, warm only on lights
+- 2026-11-13 20:34 [P7-230] added: Warmth audit of every region and cutscene: one hue must not flood the frame
+- 2026-11-13 20:34 mentor message mmwf3y0fp handled: Agreed, it is most of the game, and too much orange reads as a tint, not atmosphere. P7-229 fixes the den and sets the rule. P7-230 then checks every region and cutscene with a measured limit and fixes all the ones over it.

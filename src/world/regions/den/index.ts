@@ -3,6 +3,7 @@ import { boxFromBounds, type ColliderDesc } from '../../../physics/colliders';
 import type { Surface } from '../../../systems/noise';
 import { practicalLevel, type Practical } from '../../../render/materials';
 import type { ResolvedLook } from '../../../render/look';
+import { BASE_LOOK } from '../../../render/baseLook';
 import { createPuddleSet, type PuddleSpot } from '../../../render/puddle';
 import type { ReflectionCardSpec } from '../../../render/reflectionCards';
 import type { LightVolume } from '../../../render/volumes';
@@ -136,7 +137,9 @@ export const DEN_LOOK = {
   exposureBoost: 2.1,
   // P4-026: the flood night (M28, past night storm) keeps the warm haze and the shorter fill, and halves the follow fill:
   // under the sepia a full one turned young Tetsu's charcoal fur pale in the water (render only).
-  look: { vignette: 0.6, fogColor: 0x1a1209, fogScale: 1.6, fillReach: 2.0, envScale: 0.5, past: { night: { fogColor: 0x1a1209, fogScale: 1.6, fillReach: 2.0, envScale: 0.5, fillScale: 0.55 } } },
+  // P7-229: the calm base (`BASE_LOOK.indoor`: a slate fog and a near white follow fill, was a brown haze and the peach
+  // fill), so the warm stays on the candles and lanterns; the flashback keeps its own warm haze under the sepia.
+  look: { vignette: 0.6, ...BASE_LOOK.indoor, fogScale: 1.6, fillReach: 2.0, envScale: 0.5, past: { night: { fogColor: 0x1a1209, fogScale: 1.6, fillReach: 2.0, envScale: 0.5, fillScale: 0.55 } } },
   // The bounce is traced energy to the power 1.6 (`bouncePow` 3.2: the default 1.4 spread it over the room as a flat lift)
   // and much stronger (160), so the spill pools round the candles and the cold lamps instead of lifting every wall. Rebake
   // after changing `bounceGain` or `bouncePow`: the bake fills are compensated with them (`fillValue`).
@@ -1313,7 +1316,8 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     // P2B-019 attempt 2: 1.55 to 2.1 with the darker brick and the shorter fill (DEN_LOOK): brighter pools, darker walls.
     exposureBoost: DEN_LOOK.exposureBoost,
     // P2-114 attempt 2: a warm candle rim (the street's cool cyan rim made Haru a grey-blue shape against the warm room).
-    rim: { color: 0xffa24e, scale: 4.5 },
+    // P7-229: a paler warm (`BASE_LOOK.rimWarm`, was 0xffa24e): the orange rim painted Haru the room's own orange.
+    rim: { color: BASE_LOOK.rimWarm, scale: 4.5 },
     // P2B-019 look pass (render only, STYLE_BIBLE "Den and hub"): grounded contact shade (AO and the baked AO stronger, the
     // bake's coloured spill doubled), a warm dark haze down the vault and a closer vignette. None of it feeds the light gem.
     aoScale: DEN_LOOK.aoScale,
