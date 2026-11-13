@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-13T13:01:36.232Z",
+  "updated": "2026-11-13T13:58:23.672Z",
   "phases": [
     {
       "id": "P0",
@@ -20378,11 +20378,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-13T12:02:38.054Z",
-      "started": "2026-11-13T13:01:36.232Z"
+      "started": "2026-11-13T13:01:36.232Z",
+      "done": "2026-11-13T13:58:23.653Z",
+      "summary": "Context guard: pause and 'Restoring graphics' note on loss, env rebake and shadow redraw on restore, reload from save if not back in 6 s (once a minute), non-finite exposure reset. Black guard clears any fade, dip, freeze or cutscene cover stuck over 6 s unless held (loading, swap, cards, credits, pause, retry). Verifier: gfx_context_loss and black_cover_stuck ok, shots read (same look after restore), gfxguard=0 and blackguard=0 controls fail, hold review found no legit cover at risk, --mission M01 and M27 ok with no guard clears, quick fresh OK.",
+      "commit": "95583d64"
     }
   ]
 }
