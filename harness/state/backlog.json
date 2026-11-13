@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-13T23:18:17.875Z",
+  "updated": "2026-11-13T23:18:54.851Z",
   "phases": [
     {
       "id": "P0",
@@ -20571,13 +20571,16 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "P7-234 plan: see docs/prop_audit.md. Koban vending = arcade sg_vending (only drink vending machine); capsule machine = tobacco machine drop (M04, M08, M09). Shotengai west at 241 of 250 draws and 251 of 256 MB: plan adds 0 draws and at most 3 MB. Add PartBuilder.bevelBox (later tasks depend on it)."
       ],
       "created": "2026-11-13T19:52:05.653Z",
-      "started": "2026-11-13T22:19:10.949Z"
+      "started": "2026-11-13T22:19:10.949Z",
+      "done": "2026-11-13T23:18:54.833Z",
+      "summary": "bevelBox helper, shared vending atlas, drink machines with bevelled shells, varied drinks, buttons, slot and flap, tobacco machine with lit pack window, sento cooler (the screenshot cabinet) with sign, shelves and mixed bottles; colliders and objective markers unchanged. Self-check: p7_235 sheet read (clear upgrade), shotengai west 229 draws (was 244) and 252.9 MB, sento and koban perf ok, M01, M04, M09 ok, quick OK 43.",
+      "commit": "179de1f6"
     },
     {
       "id": "P7-236",
