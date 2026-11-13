@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-13T00:56:34.330Z",
+  "updated": "2026-11-13T02:04:11.034Z",
   "phases": [
     {
       "id": "P0",
@@ -20050,13 +20050,16 @@
       "agent": "builder",
       "priority": 3,
       "kind": "polish",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "From P7-186 verifier: arcade decal_trampled_flyers reads as a pale low-contrast smudge; raise contrast or brightness."
       ],
       "created": "2026-11-12T23:28:30.320Z",
-      "started": "2026-11-13T00:56:34.330Z"
+      "started": "2026-11-13T00:56:34.330Z",
+      "done": "2026-11-13T02:04:10.974Z",
+      "summary": "29 of 70 textures and decals placed (shotengai, harbor, back alley vans, den, gadoshita, shrine rebaked, storm drains fort, rooftops east, heist set); 41 unplaced with quoted reasons in decisions.md (most wait on unbuilt konbini, subway, fish market, Kurosawa interior). Verifier: sheet read, right images at rat scale; assetwiring 29/41 with every reason checked; inari_shrine_dress ok; GPU memory shotengai 252.2, harbor 244.2, fort 248.9 MB (limit 256); --mission M23 and M46 ok; quick fresh OK.",
+      "commit": "934019df"
     },
     {
       "id": "P7-214",
@@ -20116,6 +20119,25 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-13T00:56:17.107Z"
+    },
+    {
+      "id": "P7-217",
+      "phase": "P7",
+      "title": "Polish: trampled flyers contrast and storm drain fort fill",
+      "desc": "From P7-186 and P7-213 verifiers: arcade decal_trampled_flyers (placed via src/systems/raid.ts) reads as a pale low-contrast smudge; storm_drains_fort_medium_dpr2 shot gets a borderline too-dim WARN (mean 0.079) in the hidden crouch between crates. Raise the decal contrast or brightness and add a little fill in the fort.",
+      "accept": [
+        "A raid arcade shot shows the flyers clearly, read by eye",
+        "storm_drains_fort lightcheck no WARN",
+        "verify --quick OK"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-13T02:04:11.033Z"
     }
   ]
 }
