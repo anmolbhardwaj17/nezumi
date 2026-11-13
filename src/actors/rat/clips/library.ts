@@ -662,12 +662,15 @@ const sitUp: ClipDef = {
 
 /**
  * P7-216: a formal bow (cutscenes: Ginko receiving the haori in CH5_end): from standing, the chest sinks over folded
- * forelegs, the back rounds a little, the head bows deep with the nose toward the floor, ears back, held until stopped
+ * forelegs, the whole body tips forward (P7-221: rump up, nose toward the floor), ears back, held until stopped
  * (`pose: 'bow'`, then any other pose rises out of it). The paws stay planted.
  */
 const BOW: PoseDef = {
-  bones: merge(STAND, { hips: [0.0, 0, 0], chest: [0.1, 0, 0], head: [0.3, 0, 0], upperArm: [0.5, 0, 0.12], forearm: [-0.95, 0, 0], thigh: [0.56, 0, 0.08], shin: [-1.0, 0, 0] }, EARS_BACK(0.4)),
-  offset: [0, -0.003, -0.002],
+  bones: merge(STAND, { hips: [0.0, 0, 0], chest: [0.1, 0, 0], head: [0.0, 0, 0], upperArm: [0.5, 0, 0.12], forearm: [-0.95, 0, 0], thigh: [0.56, 0, 0.08], shin: [-1.0, 0, 0] }, EARS_BACK(0.4)),
+  // P7-221: the whole body pitches forward (the rump up, the back sloping down to the shoulders) instead of only the head
+  // dropping: it reads as a bow from the side. The head stays on the body's line so the long Ginko nose keeps ~1 mm off the floor.
+  root: [0.18, 0, 0],
+  offset: [0, 0, -0.002],
   tail: { lift: -0.08 },
   whisker: 0.2,
   plant: { front: true, hind: true },

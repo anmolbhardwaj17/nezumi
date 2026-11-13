@@ -80,7 +80,8 @@ const WANT = {
   // s1 looks past Tetsu's back at the clan (his tail runs out under the frame); Haru walks in from the far side.
   CH5_end_s1: { tetsu: 'noTail', ginko: 'whole', miso: 'whole', kobu: 'whole', denki: 'whole' },
   CH5_end_s2: { miso: 'whole', kobu: 'whole', denki: 'whole', haru: 'whole' },
-  CH5_end_s3: { ginko: 'whole' },
+  // P7-221: s3 is a medium from her left (earring and bracelet side): head, back and rump in, the tail runs out of the frame.
+  CH5_end_s3: { ginko: 'noTail' },
   CH5_end_s4: { tetsu: 'whole', ginko: 'whole' },
   // P7-169: the handover, close and side on: both heads, backs and rumps in (the tails run out of the sides).
   CH5_end_haori: { tetsu: 'noTail', ginko: 'noTail' },

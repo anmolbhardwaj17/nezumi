@@ -59,8 +59,9 @@ const ARM_GEAR = { out: 0.0042, at: 0.25, guardAt: 0.85, guardOut: 0.004 } as co
 /**
  * P7-216: the wrist bracelet (`RatParams.bracelet`): where along the forearm (0 elbow, 1 paw), the fur ring it is fitted to
  * (half its width along the bone and how far out it looks, m), how far over the fur it lies, the string's and the knot's radius.
+ * P7-221: a thicker cord (2 mm) and a bigger knot, so the red reads at the ceremony's distance; `glow` is its emissive share.
  */
-const BRACELET = { at: 0.72, band: 0.0012, reach: 0.009, lift: 0.0004, tube: 0.00065, knot: 0.0011 } as const;
+const BRACELET = { at: 0.72, band: 0.0012, reach: 0.009, lift: 0.0006, tube: 0.001, knot: 0.0018, glow: 0.3 } as const;
 /** P7-216: a silver coat's lock tips: cool and pale instead of the warm agouti gold. */
 const SILVER_TIPS = new THREE.Vector3(1.3, 1.34, 1.42);
 /** Distance of the tail socket from the tail base at tailLength 1 (m, model space): where the bandage sits. */
@@ -447,7 +448,7 @@ export class RatModel {
     const merged = mergeGeometries([band.toNonIndexed(), knot.toNonIndexed()]) as THREE.BufferGeometry;
     band.dispose();
     knot.dispose();
-    const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.65, emissive: new THREE.Color(color).multiplyScalar(0.18) });
+    const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.65, emissive: new THREE.Color(color).multiplyScalar(BRACELET.glow) });
     const m = new THREE.Mesh(merged, mat);
     m.name = 'rat:bracelet';
     m.castShadow = false;

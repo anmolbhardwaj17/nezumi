@@ -1,7 +1,7 @@
 {
   "id": "CH5_end",
   "mission": "M50",
-  "note": "In engine cutscene, M50's last objective: the den at morning after the typhoon. Letterbox on, subtitles on. Tetsu is home (he is absent from the den from M41 until now). Miso's Oath Feast (unlocks oath_feast), Ginko says the ledger reached old Kurosawa, Tetsu hands his haori to Ginko (she wears it in the den from then on), Haru is named wakagashira. Lines are in src/data/dialogue/M50.json (M50_160 to M50_340) and CH5_080 from CH5.json. The den placements are the CH1_end ones. Events to raise: cutscene_den (s2), cutscene_ledger (s3), cutscene_haori (s4), cutscene_wakagashira (s5), cutscene_toast (s6). After the results: the Chapter 5 complete card, then the credits (src/data/credits.json), then the closing card. Music (P6-040): mus_oath_feast_warm (the feast, a placeholder loop) from s1, mus_ginko_oyabun_ceremony (a placeholder one-shot) from s4 through the naming in s5, the feast again for the toast in s6. Sounds (`do: sfx`): the feast's murmur (s1, s2), the haori's cloth as it passes on the cut from s4 to s5, the bowls' toast clink (s6). P7-169: Tetsu is the elder (`look: tetsu_elder`) and his haori passes to Ginko in CH5_end_haori (`do: pass`: it lifts off his back and lays on hers; s5's `do: equip` rows dress a start from s5); every shot has the warm feast grade; she wears it from then on (main.ts sets `ch5_ending` in eventsSeen at the cutscene's end, skipped or not, and the den hub dresses her). Tetsu speaks with portrait_tetsu_elder_peace (M50's `portraits`). P7-216: Ginko is the oyabun look on every row (`look: ginko_oyabun`, her silver coat), she bows (`pose: bow`) as the haori comes over and rises at 3 s, the haori flies side on to the lens (`rot`) and opens into a sheet in the air; her cut for s5 is made when she is first placed (`castDressOf`), so the cut to s5 builds nothing.",
+  "note": "In engine cutscene, M50's last objective: the den at morning after the typhoon. Letterbox on, subtitles on. Tetsu is home (he is absent from the den from M41 until now). Miso's Oath Feast (unlocks oath_feast), Ginko says the ledger reached old Kurosawa, Tetsu hands his haori to Ginko (she wears it in the den from then on), Haru is named wakagashira. Lines are in src/data/dialogue/M50.json (M50_160 to M50_340) and CH5_080 from CH5.json. The den placements are the CH1_end ones. Events to raise: cutscene_den (s2), cutscene_ledger (s3), cutscene_haori (s4), cutscene_wakagashira (s5), cutscene_toast (s6). After the results: the Chapter 5 complete card, then the credits (src/data/credits.json), then the closing card. Music (P6-040): mus_oath_feast_warm (the feast, a placeholder loop) from s1, mus_ginko_oyabun_ceremony (a placeholder one-shot) from s4 through the naming in s5, the feast again for the toast in s6. Sounds (`do: sfx`): the feast's murmur (s1, s2), the haori's cloth as it passes on the cut from s4 to s5, the bowls' toast clink (s6). P7-169: Tetsu is the elder (`look: tetsu_elder`) and his haori passes to Ginko in CH5_end_haori (`do: pass`: it lifts off his back and lays on hers; s5's `do: equip` rows dress a start from s5); every shot has the warm feast grade; she wears it from then on (main.ts sets `ch5_ending` in eventsSeen at the cutscene's end, skipped or not, and the den hub dresses her). Tetsu speaks with portrait_tetsu_elder_peace (M50's `portraits`). P7-216: Ginko is the oyabun look on every row (`look: ginko_oyabun`, her silver coat), she bows (`pose: bow`) as the haori comes over and rises at 3 s, the haori flies side on to the lens (`rot`) and opens into a sheet in the air; her cut for s5 is made when she is first placed (`castDressOf`), so the cut to s5 builds nothing. P7-221: s3 is a low medium from her left (earring and bracelet side), and the bow pitches her whole body forward (rump up) instead of only dipping the head.",
   "region": "den",
   "variant": {
     "time": "day",
@@ -388,7 +388,7 @@
         "region": "den",
         "anchor": "tetsu_mat"
       },
-      "framing": "Medium on Ginko beside the mat, the grate light on her silver fur. She speaks plainly. Haru listens, ears up. Tetsu nods once.",
+      "framing": "Medium on Ginko beside the mat, the grate light on her silver fur. She speaks plainly. Haru listens, ears up. Tetsu nods once. P7-221: low and level from her left (past the end of the mat, clear of the cushion roll), head to rump with the tail running out of the frame, so her bent-pin earring and the red string on her left wrist read.",
       "duration": 8,
       "actors": [
         {
@@ -471,33 +471,33 @@
       "camera": {
         "from": {
           "at": [
-            3.97,
-            0.3,
-            1.45
+            4.45,
+            0.13,
+            1.08
           ],
           "look": {
             "at": [
               3.88,
-              0.07,
-              0.78
+              0.055,
+              0.81
             ]
           },
-          "fov": 40
+          "fov": 22
         },
         "to": {
           "at": [
-            3.95,
-            0.29,
-            1.4
+            4.44,
+            0.128,
+            1.07
           ],
           "look": {
             "at": [
               3.88,
-              0.07,
-              0.78
+              0.055,
+              0.81
             ]
           },
-          "fov": 38
+          "fov": 21
         },
         "ease": "inOut"
       },
