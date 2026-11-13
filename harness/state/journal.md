@@ -2498,3 +2498,5 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-13 09:56 [P7-220] added: Polish: report GPU memory in harbor_views scenarios
 - 2026-11-13 09:56 [P7-216] start (attempt 1): Polish: ending ceremony and post game den
 - 2026-11-13 11:09 [P7-216] done: Haori unrolls flat side on in flight; Tetsu grizzle over whole coat (grey in ceremony, warm in den by the orange grade, reason in decisions.md); new ginko_oyabun silver look and brighter earring; bow clip (low bow, nose limit); den Tetsu lens moves the kettle to the edge; haori dress made ahead behind the fade; red string bracelet on Ginko. Verifier: before and after sheets read; m50_ceremony_framing and ending_credits ok, endingneg caught; --mission M50 and M02 ok; quick fresh OK.
+- 2026-11-13 11:10 [P7-221] added: Polish: Ginko bracelet, earring and bow readable
+- 2026-11-13 11:10 [P7-217] start (attempt 1): Polish: trampled flyers contrast and storm drain fort fill

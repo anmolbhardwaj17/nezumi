@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-13T05:39:44.321Z",
+  "updated": "2026-11-13T05:40:03.454Z",
   "phases": [
     {
       "id": "P0",
@@ -20148,12 +20148,13 @@
       "agent": "builder",
       "priority": 3,
       "kind": "polish",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "Also from P7-216 verifier: Ginko bracelet and earring too small to see at ceremony and den distance (consider a wrist close-up); bow reads as a slight head dip."
       ],
-      "created": "2026-11-13T02:04:11.033Z"
+      "created": "2026-11-13T02:04:11.033Z",
+      "started": "2026-11-13T05:40:03.454Z"
     },
     {
       "id": "P7-218",
@@ -20214,6 +20215,25 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-13T04:26:04.380Z"
+    },
+    {
+      "id": "P7-221",
+      "phase": "P7",
+      "title": "Polish: Ginko bracelet, earring and bow readable",
+      "desc": "From P7-216 verifier: the red string bracelet and the brighter earring are too small to see at ceremony and den camera distance; the bow reads only as a slight head dip. Make them read (a wrist close-up shot, or scale) within the nose-above-floor limit.",
+      "accept": [
+        "a ceremony or den shot shows the bracelet and earring, read by eye",
+        "m50_ceremony_framing ok and endingneg=1 still fails",
+        "quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-13T05:40:03.410Z"
     }
   ]
 }

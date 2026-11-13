@@ -118,7 +118,7 @@ export class RaidRun {
     for (const d of spec.decals ?? []) {
       if (!assets.hasFile(d.id as ImageId)) continue;
       const y = this.host.physics?.groundHeight(d.x, d.z, 0.12) ?? 0;
-      list.push({ id: d.id, pos: [d.x, y + 0.0005, d.z], yaw: d.yaw, orient: 'ground', ...(d.scale !== undefined ? { scale: d.scale } : {}), ...(d.opacity !== undefined ? { opacity: d.opacity } : {}), ...(d.bright !== undefined ? { brightness: d.bright } : {}) });
+      list.push({ id: d.id, pos: [d.x, y + 0.0005, d.z], yaw: d.yaw, orient: 'ground', ...(d.scale !== undefined ? { scale: d.scale } : {}), ...(d.opacity !== undefined ? { opacity: d.opacity } : {}), ...(d.bright !== undefined ? { brightness: d.bright } : {}), ...(d.tint !== undefined ? { tint: d.tint } : {}) });
       counts[d.id] = (counts[d.id] ?? 0) + 1;
     }
     if (list.length > 0) {

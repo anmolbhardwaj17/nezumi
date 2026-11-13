@@ -108,6 +108,8 @@ export interface RaidDecal {
   opacity?: number;
   /** Lifts the art's colour (`DecalPlacement.brightness`): muddy prints on a dark wet floor read lighter than the tile. */
   bright?: number;
+  /** Multiplies the art's colour (`DecalPlacement.tint`, 0xRRGGBB): a warm tint keeps paper tan under the blue street light. */
+  tint?: number;
 }
 
 /** P6-048: a stock pot knocked off the range and lying on its side (drawn and a collider), its mouth toward `mouth` (x, z). */
@@ -392,6 +394,9 @@ export const SEARCH_TORCH = { pitch: 0.55 } as const;
 // is over the floor the van hides from Mori.
 /** P6-048: the arcade's dark wet tiles hide dark mud: its prints are lifted to a tan mud colour. */
 const ARCADE_PRINTS = 2.6;
+/** P7-217: the pale paper art blew out to a white smudge under the sirens and the wet tile; darker it keeps its tan and its prints. */
+const FLYER_BRIGHT = 0.95;
+const FLYER_TINT = 0xffc880;
 
 const ARCADE: RaidSpec = {
   region: 'shotengai',
@@ -446,11 +451,11 @@ const ARCADE: RaidSpec = {
     ...bootTrail([[35.45, 1.35], [33.6, 0.85], [31.75, 0.2], [31.3, -1.9]], 0.75, ARCADE_PRINTS),
     ...bootTrail([[35.5, 2.25], [35.9, 2.85], [36.6, 3.15]], 0.75, ARCADE_PRINTS),
     ...bootTrail([[13.4, 1.6], [12.2, 0.4], [12.05, -1.9]], 0.75, ARCADE_PRINTS),
-    { id: 'decal_trampled_flyers', x: 33.3, z: -0.75, yaw: 0.6, scale: 0.75 },
-    { id: 'decal_trampled_flyers', x: 29.1, z: -3.0, yaw: 2.1, scale: 0.7 },
-    { id: 'decal_trampled_flyers', x: 34.7, z: -2.7, yaw: 4.2, scale: 0.65 },
-    { id: 'decal_trampled_flyers', x: 26.2, z: 1.4, yaw: 3.7, scale: 0.75 },
-    { id: 'decal_trampled_flyers', x: 12.9, z: -0.9, yaw: 1.3, scale: 0.7 },
+    { id: 'decal_trampled_flyers', x: 33.3, z: -0.75, yaw: 0.6, scale: 0.75, bright: FLYER_BRIGHT, tint: FLYER_TINT },
+    { id: 'decal_trampled_flyers', x: 29.1, z: -3.0, yaw: 2.1, scale: 0.7, bright: FLYER_BRIGHT, tint: FLYER_TINT },
+    { id: 'decal_trampled_flyers', x: 34.7, z: -2.7, yaw: 4.2, scale: 0.65, bright: FLYER_BRIGHT, tint: FLYER_TINT },
+    { id: 'decal_trampled_flyers', x: 26.2, z: 1.4, yaw: 3.7, scale: 0.75, bright: FLYER_BRIGHT, tint: FLYER_TINT },
+    { id: 'decal_trampled_flyers', x: 12.9, z: -0.9, yaw: 1.3, scale: 0.7, bright: FLYER_BRIGHT, tint: FLYER_TINT },
   ],
   sirens: [
     {

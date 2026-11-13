@@ -103,14 +103,14 @@ export const FORT_LAMPS = [
   { id: 'fort_lamp_camp', x: -3.55, y: 0.98, z: -18.3, cd: 1.4, dist: 1.6, seed: 3.1 },
   { id: 'fort_lamp_ledger', x: 0.15, y: 0.86, z: -21.32, cd: 1.5, dist: 1.8, seed: 4.3 },
 ] as const;
-/** Render only cold fills (noLight, bakeSkip): the deck and the walls read between the grate's pool and the lighters. */
+/** Render only cold fills (noLight, bakeSkip; P7-217: the yard fill and the culvert fill were raised so the junk gate's crouch clears the lightcheck line, their cd is not in the bake hash): the deck and the walls read between the grate's pool and the lighters. */
 export const FORT_FILLS = [
-  { x: -2.0, y: 2.2, z: -17.6, cd: 2.0, dist: 3.0 },
+  { x: -2.0, y: 2.2, z: -17.6, cd: 2.8, dist: 3.0 },
   // Under the landing shelf's front: the ledger pipe's mouth and the north wall read from the middle strip.
   { x: -1.6, y: 1.35, z: -19.2, cd: 1.6, dist: 2.2 },
   { x: 0.2, y: 1.3, z: -20.9, cd: 0.9, dist: 1.8 },
   // The culvert: the scrap door's face and the walkway's top landing, and the chute beside it.
-  { x: -0.15, y: 1.1, z: -16.15, cd: 1.3, dist: 1.6 },
+  { x: -0.15, y: 1.1, z: -16.15, cd: 2.0, dist: 1.6 },
   { x: 0.8, y: 1.05, z: -16.0, cd: 1.0, dist: 1.5 },
   // The sento's outflow on the reach's east ledge (the pipe's mouth and the wall round it).
   { x: 0.55, y: 0.85, z: -6.9, cd: 1.1, dist: 1.6 },
