@@ -661,6 +661,31 @@ const sitUp: ClipDef = {
 };
 
 /**
+ * P7-216: a formal bow (cutscenes: Ginko receiving the haori in CH5_end): from standing, the chest sinks over folded
+ * forelegs, the back rounds a little, the head bows deep with the nose toward the floor, ears back, held until stopped
+ * (`pose: 'bow'`, then any other pose rises out of it). The paws stay planted.
+ */
+const BOW: PoseDef = {
+  bones: merge(STAND, { hips: [0.0, 0, 0], chest: [0.1, 0, 0], head: [0.3, 0, 0], upperArm: [0.5, 0, 0.12], forearm: [-0.95, 0, 0], thigh: [0.56, 0, 0.08], shin: [-1.0, 0, 0] }, EARS_BACK(0.4)),
+  offset: [0, -0.003, -0.002],
+  tail: { lift: -0.08 },
+  whisker: 0.2,
+  plant: { front: true, hind: true },
+};
+const bow: ClipDef = {
+  name: 'bow',
+  mode: 'override',
+  end: 'hold',
+  fadeIn: 0.12,
+  fadeOut: 0.2,
+  fixedFade: true,
+  grounded: true,
+  look: 0,
+  note: 'a formal bow, held: chest down over folded forelegs, head bowed deep, ears back (cutscenes)',
+  keys: [key(0, { bones: merge(STAND, { head: [0.08, 0, 0] }), tail: { lift: 0 }, plant: { front: true, hind: true } }), key(0.8, BOW, 'inOut')],
+};
+
+/**
  * A low, long crawl loop on the floor plane of the body (P2-071 `applyCrawl` over one sneak cycle): eight keys, the paws
  * planted and shuffling `reach` m in step with the sneak gait's leg phases. `wiggle` (rad) bends the back from side to
  * side with the steps (a rat working through a gap curls round its planted feet); `extra` adds bones on top.
@@ -1836,6 +1861,7 @@ export const CLIPS = {
   swing,
   rear_up: rearUp,
   sit_up: sitUp,
+  bow,
   crawl,
   climb_wall: climbWall,
   climb_pole: climbPole,

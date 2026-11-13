@@ -58,6 +58,13 @@ export interface RatParams {
    * the idle breathes slower (`ELDER` in animator.ts). Tetsu after the ending.
    */
   elder?: boolean;
+  /**
+   * P7-216: a silver coat 0..1 (Ginko as the oyabun): a cool steel cast with dark ticked guard hairs over the pale coat, and
+   * cool lock tips instead of the warm agouti gold (`RatModel` fur shader), so the coat reads silver, not white, in warm light.
+   */
+  silver?: number;
+  /** P7-216: a string bracelet round the left wrist, this colour (Ginko's red string, STORY.md cast). Built by `RatModel`. */
+  bracelet?: number;
   /** Seed for per-face fur variation. */
   seed: number;
   /**
@@ -108,7 +115,13 @@ export const RAT_VARIANTS = {
    */
   tetsu_elder: { ...BASE, id: 'tetsu_elder', fur: 0x303236, belly: 0x56585c, skin: 0xa87b7c, tail: 0xa08a86, build: 0.92, earSize: 1.12, earDamage: 0.62, earDamageSide: 'right', scar: true, cloudyEye: 'left', scale: 1.1, snout: 1.08, haunch: 0.88, iris: 0x24160e, browSize: 1.7, browColor: 0xece8e0, grizzle: 1, elder: true, seed: 23 },
   /** Ginko, the wakagashira: silver-white, sleek, a long fine snout. */
-  ginko: { ...BASE, id: 'ginko', fur: 0x9aa0aa, belly: 0xb4b8be, skin: 0xe0a0a0, tail: 0xcfa3a4, build: 0.86, earSize: 0.88, snout: 1.1, iris: 0x24160e, eyeSize: 0.95, browSize: 0.8, browColor: 0xd6d8dc, seed: 37 },
+  ginko: { ...BASE, id: 'ginko', fur: 0x9aa0aa, belly: 0xb4b8be, skin: 0xe0a0a0, tail: 0xcfa3a4, build: 0.86, earSize: 0.88, snout: 1.1, iris: 0x24160e, eyeSize: 0.95, browSize: 0.8, browColor: 0xd6d8dc, bracelet: 0xb3232c, seed: 37 },
+  /**
+   * P7-216: Ginko as the oyabun (CH5_end and the post game den): the same rat and the same shape (her haori cut fits), the
+   * coat a cooler, darker silver with dark ticked guard hairs and cool lock tips (`silver`), so she reads silver, not white,
+   * at the ceremony's distance and the bent pin earring stands out against her fur.
+   */
+  ginko_oyabun: { ...BASE, id: 'ginko_oyabun', fur: 0x6f7988, belly: 0xa9b0ba, skin: 0xe0a0a0, tail: 0xcfa3a4, build: 0.86, earSize: 0.88, snout: 1.1, iris: 0x24160e, eyeSize: 0.95, browSize: 0.8, browColor: 0xd6d8dc, silver: 1, bracelet: 0xb3232c, seed: 37 },
   /** Gonzo, the Dobu-kai boss: huge, wet matted brown, gold tooth, a bull neck and heavy haunches. */
   gonzo: { ...BASE, id: 'gonzo', fur: 0x54402f, belly: 0x6a5441, skin: 0xa8766f, tail: 0x8f6c63, earSize: 0.95, earDamage: 0.2, earDamageSide: 'right', goldTooth: true, scale: 1.55, scar: true, snout: 0.94, neck: 1.3, haunch: 1.0, build: 1.2, iris: 0x24160e, browSize: 1.7, browColor: 0x2e2218, seed: 41 },
   /** Kobu: chubby pup, oversized ears, a short blunt snout. */

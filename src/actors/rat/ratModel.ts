@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { makeWettable } from '../../render/materials';
 import { solveGait, type RatPose } from './gait';
 import { BonePose, gaitToBones, rigInfo, type RigInfo } from './clips/rig';
@@ -55,6 +56,13 @@ export { STANCE_DROP, CHEST_SHARES, chestShares, HEAD_SHARES } from './clips/rig
 const TAIL_ROOT_BEND = 0.45;
 /** P5-012: the arm gear's seat: off the forearm bone's axis out to the rat's left (m at scale 1, the leg's half thickness), and how far from the elbow toward the wrist (share). */
 const ARM_GEAR = { out: 0.0042, at: 0.25, guardAt: 0.85, guardOut: 0.004 } as const;
+/**
+ * P7-216: the wrist bracelet (`RatParams.bracelet`): where along the forearm (0 elbow, 1 paw), the fur ring it is fitted to
+ * (half its width along the bone and how far out it looks, m), how far over the fur it lies, the string's and the knot's radius.
+ */
+const BRACELET = { at: 0.72, band: 0.0012, reach: 0.009, lift: 0.0004, tube: 0.00065, knot: 0.0011 } as const;
+/** P7-216: a silver coat's lock tips: cool and pale instead of the warm agouti gold. */
+const SILVER_TIPS = new THREE.Vector3(1.3, 1.34, 1.42);
 /** Distance of the tail socket from the tail base at tailLength 1 (m, model space): where the bandage sits. */
 const TAIL_SOCKET_AT = 0.083;
 
@@ -181,6 +189,8 @@ export class RatModel {
   readonly furU: FurFaceUniforms = furFaceUniforms();
   /** P5-030: the lantern rim's colour times its strength (`setRim`; black is off). */
   readonly rimU = { ratRim: { value: new THREE.Color(0, 0, 0) } };
+  /** P7-216: the fur locks' tip tint: the warm agouti gold, or cool for a `silver` coat (`RatParams.silver`). */
+  readonly tipU = { ratTipTint: { value: new THREE.Vector3(1.4, 1.28, 1.1) } };
   /** P2B-007: the light probe term of the fur shader (written each frame by `ProbeSystem`). */
   readonly probeU: ProbeUniforms = probeUniforms();
   private whiskerFloored = false;
@@ -276,7 +286,7 @@ export class RatModel {
       shader.vertexShader = shader.vertexShader
         .replace('#include <common>', `#include <common>\nattribute float ratTail;\nattribute float ratLimb;\nvarying vec3 vRatP;\nvarying float vRatTail;\nvarying float vRatLimb;${FUR_FACE_VERTEX_DECL}`)
         .replace('#include <begin_vertex>', `#include <begin_vertex>\nvRatP = position;\nvRatTail = ratTail;\nvRatLimb = ratLimb;${FUR_FACE_VERTEX}`);
-      Object.assign(shader.uniforms, this.furU, this.probeU, this.rimU);
+      Object.assign(shader.uniforms, this.furU, this.probeU, this.rimU, this.tipU);
       shader.fragmentShader = shader.fragmentShader
         .replace(
           '#include <common>',
@@ -284,7 +294,8 @@ export class RatModel {
         varying vec3 vRatP;
         varying float vRatTail;
         varying float vRatLimb;
-        uniform vec3 ratRim;${FUR_FACE_FRAGMENT_DECL}
+        uniform vec3 ratRim;
+        uniform vec3 ratTipTint;${FUR_FACE_FRAGMENT_DECL}
         float ratHash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
         float ratNoise(vec3 x) {
           vec3 i = floor(x); vec3 f = fract(x); f = f * f * (3.0 - 2.0 * f);
@@ -307,7 +318,8 @@ export class RatModel {
           float ratLockAa = clamp(1.6 - length(fwidth(ratLockP)) * 1.1, 0.0, 1.0);
           float ratLock = ratNoise(ratLockP) * 0.65 + ratNoise(ratLockP * 2.3 + 11.0) * 0.35 - 0.5;
           // Lock tips go a warm gold (agouti, like the title rat's coat), the gaps between locks go dark.
-          vec3 ratTip = diffuseColor.rgb * vec3(1.4, 1.28, 1.1);
+          // P7-216: silver coats (Ginko as the oyabun) take cool tips instead (ratTipTint).
+          vec3 ratTip = diffuseColor.rgb * ratTipTint;
           diffuseColor.rgb = mix(diffuseColor.rgb * (1.0 + min(ratLock, 0.0) * 1.1 * ratLockAa), ratTip, smoothstep(0.05, 0.3, ratLock) * 0.5 * ratLockAa);
         } else {
           // P2-076 attempt 2: a tail swung right up to the lens (a pipe, a squeeze: the camera 0.36 m behind the feet, the
@@ -367,7 +379,7 @@ export class RatModel {
         totalEmissiveRadiance += ratRim * ratRimK;`,
         );
     };
-    furMat.customProgramCacheKey = (): string => `rat_fur_v11_${probeProgramKey()}`;
+    furMat.customProgramCacheKey = (): string => `rat_fur_v12_${probeProgramKey()}`;
     // P2B-007: the light probe grid's ambient cube at the rat (`render/probes.ts`); 0 keeps the flat ambient (Low, no grid).
     this.disposables.push({ dispose: registerProbeActor(this.object, this.probeU, 0.05, [furMat]) });
     const eyeMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.06, metalness: 0.15 });
@@ -391,6 +403,8 @@ export class RatModel {
     this.bone('skull').add(this.buildWhiskers());
 
     this.buildSockets();
+    if ((params.silver ?? 0) > 0) this.tipU.ratTipTint.value.lerp(SILVER_TIPS, Math.min(1, params.silver ?? 0));
+    if (params.bracelet !== undefined) this.buildBracelet(params.bracelet, merged);
 
     const seg = this.skeletonDef.tailSeg * params.scale;
     this.tail = new VerletChain(new Array<number>(TAIL_SEGS).fill(seg), { x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: -1 });
@@ -399,6 +413,49 @@ export class RatModel {
       this.tailTargets.push(new THREE.Vector3());
     }
     for (let i = 0; i < TAIL_SEGS; i++) this.segQuats.push(new THREE.Quaternion());
+  }
+
+  /**
+   * P7-216: a string bracelet round the left wrist (Ginko's red string): a thin ring fitted to the fur round the forearm a
+   * little above the paw (the ring of fur vertices there, measured from its own centre), with a small knot on the outside,
+   * riding the forearm bone. One mesh, a little emissive so the red never goes black.
+   */
+  private buildBracelet(color: number, geo: THREE.BufferGeometry): void {
+    const a = this.rest['forearmL'] as V;
+    const b = this.rest['pawL'] as V;
+    const w = new THREE.Vector3(...a).lerp(new THREE.Vector3(...b), BRACELET.at);
+    const d = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize();
+    const pos = geo.getAttribute('position');
+    const limb = geo.getAttribute('ratLimb');
+    const ring: THREE.Vector3[] = [];
+    const v = new THREE.Vector3();
+    for (let i = 0; i < pos.count; i++) {
+      if (limb && limb.getX(i) < 0.5) continue;
+      v.set(pos.getX(i), pos.getY(i), pos.getZ(i)).sub(w);
+      const along = v.dot(d);
+      if (Math.abs(along) > BRACELET.band) continue;
+      v.addScaledVector(d, -along);
+      if (v.length() < BRACELET.reach) ring.push(v.clone());
+    }
+    if (ring.length < 6) return;
+    const c = ring.reduce((s, p) => s.add(p), new THREE.Vector3()).multiplyScalar(1 / ring.length);
+    const radii = ring.map((p) => p.distanceTo(c)).sort((x, y) => x - y);
+    const r = (radii[Math.floor(radii.length * 0.9)] as number) + BRACELET.lift;
+    const band = new THREE.TorusGeometry(r, BRACELET.tube, 6, 24);
+    const knot = new THREE.SphereGeometry(BRACELET.knot, 8, 6);
+    knot.translate(r + BRACELET.tube * 0.5, 0, 0);
+    const merged = mergeGeometries([band.toNonIndexed(), knot.toNonIndexed()]) as THREE.BufferGeometry;
+    band.dispose();
+    knot.dispose();
+    const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.65, emissive: new THREE.Color(color).multiplyScalar(0.18) });
+    const m = new THREE.Mesh(merged, mat);
+    m.name = 'rat:bracelet';
+    m.castShadow = false;
+    // In the forearm bone's rest frame (identity rest rotations): the ring's axis (torus +z) along the forearm.
+    m.position.copy(w).add(c).sub(new THREE.Vector3(...a));
+    m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), d);
+    this.bone('forearmL').add(m);
+    this.disposables.push(merged, mat);
   }
 
   // ---------------------------------------------------------------------------------------------------------------
@@ -997,6 +1054,14 @@ export class RatModel {
       old.dispose();
       this.cosmetics.delete(slot);
     }
+    if (cosmetic && cosmetic.object.userData['preparedOn'] === this && cosmetic.object.userData['preparedSlot'] === slot) {
+      // P7-216: built and bound ahead (`prepareCosmetic`): only shown.
+      delete cosmetic.object.userData['preparedOn'];
+      this.prepared.delete(cosmetic);
+      cosmetic.object.visible = true;
+      this.cosmetics.set(slot, cosmetic);
+      return;
+    }
     if (cosmetic) {
       // Cosmetics are cut for the default build; chunkier or leaner rats scale them across the body.
       if (slot === 'body') cosmetic.object.scale.set(this.params.build, this.params.build, 1);
@@ -1008,6 +1073,33 @@ export class RatModel {
       this.cosmetics.set(slot, cosmetic);
     }
   }
+
+  /**
+   * P7-216: builds a cosmetic onto this rat ahead of time, hidden: scaled, skinned (a `skin` piece: the costly part) and on
+   * its socket or the rig, but not worn. A later `setCosmetic(slot, it)` only shows it. Free it with `setCosmetic` or
+   * `dropPrepared` (`dispose` frees what is still waiting).
+   */
+  prepareCosmetic(slot: SocketName, cosmetic: Cosmetic): void {
+    if (slot === 'body') cosmetic.object.scale.set(this.params.build, this.params.build, 1);
+    if (slot === 'neck') cosmetic.object.scale.set(this.params.build * this.params.neck, this.params.build * this.params.neck, 1);
+    if (slot === 'tail') cosmetic.object.scale.set(1.06, 1.06, 1);
+    if (cosmetic.skin) this.skinCosmetic(slot, cosmetic);
+    else this.sockets[slot].add(cosmetic.object);
+    cosmetic.object.visible = false;
+    cosmetic.object.userData['preparedOn'] = this;
+    cosmetic.object.userData['preparedSlot'] = slot;
+    this.prepared.add(cosmetic);
+  }
+
+  /** P7-216: frees a cosmetic made by `prepareCosmetic` and never worn. */
+  dropPrepared(cosmetic: Cosmetic): void {
+    if (!this.prepared.delete(cosmetic)) return;
+    if (cosmetic.object.userData['preparedOn'] !== this) return;
+    cosmetic.object.removeFromParent();
+    cosmetic.dispose();
+  }
+
+  private readonly prepared = new Set<Cosmetic>();
 
   /**
    * P4-016: binds a `skin` cosmetic to the rat's skeleton. Each mesh's vertices go from the socket frame (scaled like a
@@ -1562,6 +1654,7 @@ export class RatModel {
 
   dispose(): void {
     for (const slot of [...this.cosmetics.keys()]) this.setCosmetic(slot, null);
+    for (const c of [...this.prepared]) this.dropPrepared(c);
     this.setArmGear(null);
     this.setArmGear(null, 'R');
     for (const d of this.disposables) d.dispose();

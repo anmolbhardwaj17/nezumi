@@ -1045,6 +1045,32 @@ export function buildRatShape(p: RatParams, bones: ShapeBones): RatShape {
     const soft = smooth(0.3, 0.7, noise(x * 160 + 31, y * 160, z * 140));
     return Math.min(0.9, g * where * (0.45 + 0.35 * hair + 0.2 * soft));
   };
+  // P7-216: the grizzle also greys the whole coat: grey hairs ticked over the back, the flanks and the haunches (a
+  // salt and pepper frost, densest over the nape and the shoulders), so the old rat reads grey at the ceremony's distance.
+  // Grey hairs, not white: the coat greys while the face frosts white, so he never reads as a pale rat.
+  const coatGrizC = new THREE.Color(0x868c94);
+  const coatGrizzleAt = (x: number, y: number, z: number, ny: number): number => {
+    const g = p.grizzle ?? 0;
+    if (!(g > 0)) return 0;
+    const coat = smooth(0.03 + L, 0.046 + L, y) * smooth(-0.6, 0.1, ny) * smooth(-0.118, -0.095, z);
+    if (coat <= 0) return 0;
+    const nape = smooth(0.0, 0.03, z) * (1 - smooth(0.07, 0.09, z));
+    const hair = smooth(0.4, 0.78, noise(x * 950 + 41, y * 950 + 3, z * 850 + 17));
+    const patch = smooth(0.35, 0.75, noise(x * 120 + 5, y * 120 + 13, z * 100));
+    return Math.min(0.6, g * coat * (0.05 + 0.45 * hair + 0.06 * patch + 0.15 * nape));
+  };
+  // P7-216 silver (Ginko as the oyabun): a cool steel cast and dark ticked guard hairs over the pale coat, so the coat reads
+  // silver, not white, in the den's warm light (the belly and the face stay pale).
+  const steelC = new THREE.Color(0x48515e);
+  const coolC = new THREE.Color(0xa9b4c4);
+  const silverAt = (x: number, y: number, z: number, ny: number): number => {
+    const s = p.silver ?? 0;
+    if (!(s > 0)) return 0;
+    const coat = smooth(0.032 + L, 0.05 + L, y) * smooth(-0.5, 0.2, ny) * smooth(-0.118, -0.095, z) * (1 - smooth(0.095, 0.115, z));
+    if (coat <= 0) return 0;
+    const hair = smooth(0.42, 0.8, noise(x * 950 + 23, y * 950 + 9, z * 850 + 5));
+    return Math.min(0.75, s * coat * (0.18 + 0.6 * hair));
+  };
   const furColor: ColorFn = (x, y, z, _nx, ny) => {
     // Belly lighter, back a little darker; a cream muzzle and chin; a soft mottle so the coat is not a flat tint.
     const up = smooth(0.026, 0.06, y) * (1 - 0.35 * smooth(0, -0.7, ny));
@@ -1060,8 +1086,15 @@ export function buildRatShape(p: RatParams, bones: ShapeBones): RatShape {
     tmp.multiplyScalar(m);
     const fl = flourAt(x, y, z, ny);
     if (fl > 0) tmp.lerp(flourC, fl);
+    const cg = coatGrizzleAt(x, y, z, ny);
+    if (cg > 0) tmp.lerp(coatGrizC, cg);
     const gz = grizzleAt(x, y, z, ny);
     if (gz > 0) tmp.lerp(grizC, gz);
+    if ((p.silver ?? 0) > 0) {
+      tmp.lerp(coolC, 0.2 * (p.silver ?? 0) * smooth(0.026, 0.06, y));
+      const sv = silverAt(x, y, z, ny);
+      if (sv > 0) tmp.lerp(steelC, sv);
+    }
     return tmp;
   };
   const legColor: ColorFn = (x, y, z, nx, ny, nz) => {
@@ -1489,7 +1522,7 @@ export function ratShapeFor(p: RatParams, bones: ShapeBones): RatShape {
 
 /** The cache key of a look: every param the shape reads (the skeleton's too: build, ear size, tail length). */
 export function ratShapeKey(p: RatParams): string {
-  return JSON.stringify([p.fur, p.belly, p.skin, p.tail, p.eye, p.build, p.scale, p.earSize, p.earDamage, p.earDamageSide, p.scar, p.cloudyEye, p.goldTooth, p.tailLength, p.snout, p.neck, p.haunch, p.eyeSize, p.browSize, p.browColor, p.flour, p.grizzle ?? 0, p.seed, p.detail ?? 'full']);
+  return JSON.stringify([p.fur, p.belly, p.skin, p.tail, p.eye, p.build, p.scale, p.earSize, p.earDamage, p.earDamageSide, p.scar, p.cloudyEye, p.goldTooth, p.tailLength, p.snout, p.neck, p.haunch, p.eyeSize, p.browSize, p.browColor, p.flour, p.grizzle ?? 0, p.silver ?? 0, p.seed, p.detail ?? 'full']);
 }
 
 /** P4-050: whether this look's shape is built on this page. */

@@ -2496,3 +2496,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-13 09:01 [P7-215] start (attempt 1): Wire unplaced key art, portraits and backdrops (M19, M20, M23, M30, M38, M40, M44, M46, M50 key art; harbor backdrops; portrait_ginko_oyabun, portrait_haru_wakagashira)
 - 2026-11-13 09:56 [P7-215] done: 13 of 14 placed: 8 mission cards (MISSION_KEYART, mirrored framing for M20, M23, M38, M46), harbor painted backdrop night and day (1280 px decode, under 256 MB), CH5_end oath still, Ginko oyabun and Haru wakagashira subtitle portraits; keyart_m19_festival unplaced (M19 not built), reason in decisions.md. Verifier: sheet read, all right and framed; harbor views, m50 ceremony, ending credits ok; --mission M46 ok; quick OK.
 - 2026-11-13 09:56 [P7-220] added: Polish: report GPU memory in harbor_views scenarios
+- 2026-11-13 09:56 [P7-216] start (attempt 1): Polish: ending ceremony and post game den

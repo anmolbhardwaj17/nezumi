@@ -12,7 +12,7 @@ import { RatFace } from '../actors/rat/face/faceRig';
 import { SOCKET_NAMES } from '../actors/rat/ratModel';
 import { PUP_LOOKS } from '../actors/pup/pupEscort';
 import type { RatParams } from '../actors/rat';
-import type { HoldDef, HumanActDef } from './cutscene';
+import type { CastDress, HoldDef, HumanActDef } from './cutscene';
 
 /**
  * The cast of a cutscene (P2-121, P2-035): clan rats posed at anchors or points (the shared rat model and animator, as the
@@ -36,6 +36,8 @@ const OUTFITS: Partial<Record<RatVariantId, ReadonlyArray<readonly [SocketName, 
   // P7-169: the elder Tetsu of CH5_end still wears it until he hands it over.
   tetsu_elder: [['body', 'haori']],
   ginko: [['earL', 'earring']],
+  // P7-216: Ginko as the oyabun (CH5_end): the same earring.
+  ginko_oyabun: [['earL', 'earring']],
 };
 
 /**
@@ -58,9 +60,30 @@ interface Flight {
   q0: THREE.Quaternion;
   s0: THREE.Vector3;
   b0: number;
+  /** P7-216: the turn the cloth makes in its own frame at the middle of the flight (`rot`), eased in and out. */
+  turn: THREE.Quaternion;
+  /** P7-216: the cloth sheets that unroll in the air (body slot), and the small parts hidden there (the ties). */
+  sheets: Sheet[];
+  small: THREE.Object3D[];
 }
 /** P7-169: how high the passed cloth lifts over the straight line between the two backs (m), at the middle of its flight. */
-const PASS_LIFT = 0.05;
+const PASS_LIFT = 0.065;
+/** P7-216: when the cloth opens (`air`): from `open` of the flight over `ease`, and closed again by `close`. */
+const PASS_AIR = { open: 0.16, close: 0.84, ease: 0.24 } as const;
+/**
+ * P7-216: a body cloth opens out in the air (`pass`), so it reads as a cloth carried between the two rats, not a rigid shell
+ * shaped round an invisible back: at the middle of the flight its arc round the torso axis unrolls to `bend` of its curve
+ * (the same width of cloth, a gentle droop at the sides), and a slow ripple (`wave` m high, `freq` rad per m along it, `speed`
+ * rad/s) runs down its length. Its ties hide in the air. It lands rolled back exactly as cut.
+ */
+const PASS_UNROLL = { bend: 0.3, wave: 0.004, freq: 70, speed: 9 } as const;
+
+/** P7-216: a cloth sheet's own rest shape while it flies (`PASS_UNROLL`). */
+interface Sheet {
+  geo: THREE.BufferGeometry;
+  pos: Float32Array;
+  nor: Float32Array | null;
+}
 
 /** The rat variant a cast name draws (`tetsu`, `ginko`, `miso`, `denki`, `kobu` ...), or null for an unknown name. */
 export function castLook(who: string): RatVariantId | null {
@@ -100,6 +123,44 @@ const STREAM_LEN = 0.04;
 /** P6-026: a cast rat's `walk` (m/s, rad/s): on the spot it turns first, and it sets off as it comes round. */
 const CAST_WALK = { walk: 0.5, sneak: 0.26, sprint: 1.1, turn: 6, arrive: 0.02 } as const;
 const wrapAngle = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
+const smoothstep01 = (x: number): number => {
+  const k = Math.min(1, Math.max(0, x));
+  return k * k * (3 - 2 * k);
+};
+
+/**
+ * P7-216: a cloth sheet cut round the torso axis (socket frame: x = sin a * r, y = cos a * r) unrolled by `air` (0 as cut, 1
+ * open: its arc bent to PASS_UNROLL.bend of its curve, the same arc length, the top line kept) with a ripple at time `t`.
+ */
+function unrollSheet(sh: Sheet, air: number, t: number): void {
+  const p = sh.geo.getAttribute('position') as THREE.BufferAttribute;
+  const arr = p.array as Float32Array;
+  const k = 1 - (1 - PASS_UNROLL.bend) * air;
+  const wave = PASS_UNROLL.wave * air;
+  for (let i = 0; i < arr.length; i += 3) {
+    const x = sh.pos[i] as number;
+    const y = sh.pos[i + 1] as number;
+    const z = sh.pos[i + 2] as number;
+    const r = Math.hypot(x, y);
+    const a = Math.atan2(x, y);
+    const R = r / k;
+    arr[i] = Math.sin(a * k) * R;
+    arr[i + 1] = Math.cos(a * k) * R - (R - r) + wave * Math.sin(z * PASS_UNROLL.freq - t * PASS_UNROLL.speed) * Math.min(1, Math.abs(a) + 0.4);
+    arr[i + 2] = z;
+  }
+  p.needsUpdate = true;
+  sh.geo.computeVertexNormals();
+}
+
+/** P7-216: a landed (or cleared) flight's cloth back exactly as cut: its sheets rolled back, its ties shown. */
+function restoreFlight(f: Flight): void {
+  for (const sh of f.sheets) {
+    (sh.geo.getAttribute('position') as THREE.BufferAttribute).copyArray(sh.pos).needsUpdate = true;
+    const n = sh.geo.getAttribute('normal') as THREE.BufferAttribute | undefined;
+    if (n && sh.nor) n.copyArray(sh.nor).needsUpdate = true;
+  }
+  for (const m of f.small) m.visible = true;
+}
 
 class CastRat {
   readonly model: RatModel;
@@ -110,8 +171,13 @@ class CastRat {
   /** P2-181: sat up on the haunches, forepaws out (the `sit_up` clip; pose state `sit`). */
   sit = false;
   private sitOn = false;
+  /** P7-216: bowed (the `bow` clip, held; pose state `bow`). */
+  bow = false;
+  private bowOn = false;
   cower = 0;
   held: Held | null = null;
+  /** P7-216: cosmetics made ahead on this rat for a later `equip` (`prepare`), by `slot:id`. */
+  private readonly spares = new Map<string, Cosmetic>();
   /** P6-040: cosmetics put on or taken off by `equip` (slot to id, null off), for `describe`. */
   readonly worn = new Map<string, string | null>();
   private readonly lookAt = new THREE.Vector3();
@@ -207,6 +273,11 @@ class CastRat {
       else this.anim.clips.stop('sit_up');
       this.sitOn = this.sit;
     }
+    if (this.bow !== this.bowOn) {
+      if (this.bow) this.anim.clips.play('bow');
+      else this.anim.clips.stop('bow');
+      this.bowOn = this.bow;
+    }
     const w = this.stepWalk(dt);
     if (w.speed > 0) this.anim.update(dt, { speed: w.speed, turn: w.turn, forced: this.state === 'sneak' ? 'sneak' : 'walk' });
     else this.anim.update(dt, { speed: 0, forced: this.state, rear: this.rear, ...(this.cower > 0 ? { cower: this.cower } : {}) });
@@ -236,8 +307,30 @@ class CastRat {
     s.updateMatrixWorld(true);
   }
 
+  /** P7-216: builds `id` onto this rat now, hidden, for a later `equip` (`takeSpare`). */
+  prepare(slot: SocketName, id: CosmeticId): void {
+    const k = `${slot}:${id}`;
+    if (this.spares.has(k)) return;
+    const c = COSMETIC_MAKERS[id]();
+    this.model.prepareCosmetic(slot, c);
+    c.object.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (m.isMesh) m.castShadow = false;
+    });
+    this.spares.set(k, c);
+  }
+
+  /** P7-216: the piece `prepare` made for this slot and id, once (null when none). */
+  takeSpare(slot: SocketName, id: CosmeticId): Cosmetic | null {
+    const k = `${slot}:${id}`;
+    const c = this.spares.get(k) ?? null;
+    this.spares.delete(k);
+    return c;
+  }
+
   dispose(): void {
     this.object.removeFromParent();
+    this.spares.clear();
     this.model.dispose();
   }
 }
@@ -482,12 +575,21 @@ export class CutsceneCast {
   private readonly flights: Flight[] = [];
   private readonly tmpP = new THREE.Vector3();
   private readonly tmpQ = new THREE.Quaternion();
+  private readonly tmpQ2 = new THREE.Quaternion();
   private readonly tmpS = new THREE.Vector3();
 
   constructor(private readonly world: () => CastWorld | null) {}
 
-  /** Makes the looks ahead (cached per look by the rat shape), so a shot never meshes a rat mid play. */
-  warm(names: readonly string[]): void {
+  /** P7-216: cosmetics this cutscene puts on cast rats later, built on each rat when it is first placed (`warm`). */
+  private dress: ReadonlyArray<CastDress> = [];
+
+  /**
+   * Makes the looks ahead (cached per look by the rat shape), so a shot never meshes a rat mid play. P7-216 `dress`: the
+   * cosmetics an `equip` (or a `pass` with a `cosmetic`) puts on a cast rat later; each is built and skinned on its rat when
+   * the rat is placed (the cutscene's first frames, under the fade), so the swap mid cutscene only shows it.
+   */
+  warm(names: readonly string[], dress: ReadonlyArray<CastDress> = []): void {
+    this.dress = dress.filter((d) => d.id in COSMETIC_MAKERS && (SOCKET_NAMES as readonly string[]).includes(d.slot));
     for (const n of names) {
       const look = castLook(n);
       const pup = look ? null : castPupLook(n);
@@ -536,6 +638,7 @@ export class CutsceneCast {
       r = new CastRat(key, look, this.seed++ * 3.7);
       this.rats.set(key, r);
       this.removers.set(`rat:${key}`, w.addObject(r.object));
+      for (const d of this.dress) if (d.who === key) r.prepare(d.slot as SocketName, d.id as CosmeticId);
     }
     r.place(pos, yaw);
     return true;
@@ -547,6 +650,7 @@ export class CutsceneCast {
     r.state = state === 'sneak' ? 'sneak' : 'idle';
     r.rear = rear;
     r.sit = state === 'sit' && !rear;
+    r.bow = state === 'bow' && !rear;
     r.cower = state === 'cower' ? 1 : 0;
     return true;
   }
@@ -705,7 +809,9 @@ export class CutsceneCast {
     const r = this.rats.get(who.toLowerCase());
     if (!r || !(SOCKET_NAMES as readonly string[]).includes(slot)) return false;
     if (id !== null && !(id in COSMETIC_MAKERS)) return false;
-    r.model.setCosmetic(slot as SocketName, id === null ? null : COSMETIC_MAKERS[id as CosmeticId]());
+    // P7-216: a piece made ahead for this rat (`warm`'s dress) is only shown.
+    const ready = id === null ? null : r.takeSpare(slot as SocketName, id as CosmeticId);
+    r.model.setCosmetic(slot as SocketName, id === null ? null : (ready ?? COSMETIC_MAKERS[id as CosmeticId]()));
     r.object.traverse((o) => {
       const m = o as THREE.Mesh;
       if (m.isMesh) m.castShadow = false;
@@ -721,7 +827,7 @@ export class CutsceneCast {
    * on a cut); null keeps the piece. `instant` (a skip or a start past the shot): she wears it at once. `worn` shows the slot
    * off on him from the start and on her from the landing; `describe().passing` the flight.
    */
-  pass(from: string, to: string, slot: string, id: string | null, dur: number, instant = false): boolean {
+  pass(from: string, to: string, slot: string, id: string | null, dur: number, instant = false, rot?: Vec3Tuple): boolean {
     const a = this.rats.get(from.toLowerCase());
     const b = this.rats.get(to.toLowerCase());
     const w = this.world();
@@ -749,7 +855,21 @@ export class CutsceneCast {
     holder.scale.copy(sc0);
     holder.updateMatrixWorld(true);
     const remove = w.addObject(holder);
-    this.flights.push({ from: from.toLowerCase(), to: to.toLowerCase(), slot: sock, id: id as CosmeticId | null, own, cosmetic: piece, holder, remove, t: 0, dur, p0, q0, s0: sc0, b0: piece.object.scale.x });
+    const turn = new THREE.Quaternion().setFromEuler(new THREE.Euler(...(rot ?? [0, 0, 0])));
+    const sheets: Sheet[] = [];
+    const small: THREE.Object3D[] = [];
+    if (sock === 'body') {
+      piece.object.traverse((o) => {
+        const m = o as THREE.Mesh;
+        if (!m.isMesh) return;
+        const p = m.geometry.getAttribute('position') as THREE.BufferAttribute;
+        if (p.count >= 400 && m.position.lengthSq() === 0) {
+          const n = m.geometry.getAttribute('normal') as THREE.BufferAttribute | undefined;
+          sheets.push({ geo: m.geometry, pos: Float32Array.from(p.array as ArrayLike<number>), nor: n ? Float32Array.from(n.array as ArrayLike<number>) : null });
+        } else small.push(m);
+      });
+    }
+    this.flights.push({ from: from.toLowerCase(), to: to.toLowerCase(), slot: sock, id: id as CosmeticId | null, own, cosmetic: piece, holder, remove, t: 0, dur, p0, q0, s0: sc0, b0: piece.object.scale.x, turn, sheets, small });
     return true;
   }
 
@@ -772,11 +892,18 @@ export class CutsceneCast {
       o.position.copy(f.p0).lerp(this.tmpP, e);
       o.position.y += PASS_LIFT * Math.sin(Math.PI * Math.min(1, u * 1.08));
       o.quaternion.copy(f.q0).slerp(this.tmpQ, Math.min(1, Math.max(0, (u - 0.15) / 0.7)));
+      // P7-216: in the air it turns its face to the lens (`rot`) and opens out (PASS_UNROLL), both eased in and out (PASS_AIR),
+      // and lands as cut.
+      // It opens only once it is off his back and closes before it reaches hers (clear of both heads).
+      const air = smoothstep01((u - PASS_AIR.open) / PASS_AIR.ease) * smoothstep01((PASS_AIR.close - u) / PASS_AIR.ease);
+      o.quaternion.multiply(this.tmpQ2.identity().slerp(f.turn, air));
       o.scale.copy(f.s0).lerp(this.tmpS, e);
       if (f.slot === 'body') {
         // The body slot's build scale (RatModel.setCosmetic) eases from his build to hers.
         const bb = f.b0 + (to.model.params.build - f.b0) * e;
         f.cosmetic.object.scale.set(bb, bb, 1);
+        for (const sh of f.sheets) unrollSheet(sh, air, f.t);
+        for (const m of f.small) m.visible = air < 0.15;
       }
       o.updateMatrixWorld(true);
     }
@@ -789,6 +916,7 @@ export class CutsceneCast {
     this.flights.splice(i, 1);
     f.remove();
     f.holder.remove(f.cosmetic.object);
+    restoreFlight(f);
     const to = this.rats.get(f.to);
     if (!to || f.id !== null) {
       f.cosmetic.dispose();
@@ -815,7 +943,9 @@ export class CutsceneCast {
 
   /** Everything off (the cutscene ended, or its region is going). Region objects go with the region; models are freed here. */
   clear(): void {
+    this.dress = [];
     for (const f of this.flights.splice(0)) {
+      restoreFlight(f);
       f.remove();
       f.holder.remove(f.cosmetic.object);
       f.cosmetic.dispose();

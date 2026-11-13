@@ -121,7 +121,6 @@ export interface ActorAction {
   keep?: boolean;
   /** `prop`: what it is (`thimble`, `sake_cap`, `tin_lid`, `chain_coil`, `map`, `capsule_chewed`); `hide: true` takes it away. */
   prop?: string;
-  rot?: Vec3;
   scale?: number;
   hide?: boolean;
   /** `human`: the archetype and an optional flashlight. */
@@ -131,7 +130,7 @@ export interface ActorAction {
   act?: HumanActDef | null;
   /** `walk`: how it moves (default walk). */
   mode?: 'walk' | 'sneak' | 'sprint';
-  /** `pose`: a rat state (`idle`, `sneak`, `sit` ...) or null to hand the pose back. */
+  /** `pose`: a rat state (`idle`, `sneak`, `sit`, P7-216 `bow` on a cast rat ...) or null to hand the pose back. */
   state?: string | null;
   /** `lookAt`: where the head turns (an anchor or a world point, plus a height), null to stop. */
   target?: { anchor?: string; at?: Vec3; height?: number } | null;
@@ -145,6 +144,12 @@ export interface ActorAction {
    */
   to?: string;
   dur?: number;
+  /**
+   * P7-216 `pass`: how the cloth turns in the air, at the middle of its flight (rad, euler XYZ in its own frame; eased in and
+   * out), so it shows its face to the lens instead of its edge. A body cloth also unrolls into an open sheet in the air (`PASS_UNROLL`).
+   * `prop`: its rotation.
+   */
+  rot?: Vec3;
   /** `hold` on a cast rat (P2-181): a prop in its front paws. */
   hold?: HoldDef;
   /**
@@ -381,6 +386,26 @@ export function castLooksOf(def: CutsceneDef): string[] {
   const out = new Set<string>();
   for (const s of def.shots) for (const a of s.actors ?? []) if (a.do === 'place' && typeof a.look === 'string') out.add(a.look);
   return [...out];
+}
+
+/** P7-216: a cosmetic a cutscene puts on a cast rat later (`equip`, or `pass` with a `cosmetic`): built when it is placed. */
+export interface CastDress {
+  who: string;
+  slot: string;
+  id: string;
+}
+
+/** P7-216: every cosmetic this cutscene puts on a cast rat mid way (`equip` with an id, `pass` with a `cosmetic`). */
+export function castDressOf(def: CutsceneDef): CastDress[] {
+  const out = new Map<string, CastDress>();
+  for (const s of def.shots) {
+    for (const a of s.actors ?? []) {
+      if (!a.slot || typeof a.cosmetic !== 'string') continue;
+      const who = a.do === 'equip' ? a.who : a.do === 'pass' && a.to ? a.to : null;
+      if (who) out.set(`${who.toLowerCase()}:${a.slot}:${a.cosmetic}`, { who: who.toLowerCase(), slot: a.slot, id: a.cosmetic });
+    }
+  }
+  return [...out.values()];
 }
 
 export interface TimedLine {

@@ -1,7 +1,7 @@
 {
   "id": "CH5_end",
   "mission": "M50",
-  "note": "In engine cutscene, M50's last objective: the den at morning after the typhoon. Letterbox on, subtitles on. Tetsu is home (he is absent from the den from M41 until now). Miso's Oath Feast (unlocks oath_feast), Ginko says the ledger reached old Kurosawa, Tetsu hands his haori to Ginko (she wears it in the den from then on), Haru is named wakagashira. Lines are in src/data/dialogue/M50.json (M50_160 to M50_340) and CH5_080 from CH5.json. The den placements are the CH1_end ones. Events to raise: cutscene_den (s2), cutscene_ledger (s3), cutscene_haori (s4), cutscene_wakagashira (s5), cutscene_toast (s6). After the results: the Chapter 5 complete card, then the credits (src/data/credits.json), then the closing card. Music (P6-040): mus_oath_feast_warm (the feast, a placeholder loop) from s1, mus_ginko_oyabun_ceremony (a placeholder one-shot) from s4 through the naming in s5, the feast again for the toast in s6. Sounds (`do: sfx`): the feast's murmur (s1, s2), the haori's cloth as it passes on the cut from s4 to s5, the bowls' toast clink (s6). P7-169: Tetsu is the elder (`look: tetsu_elder`) and his haori passes to Ginko in CH5_end_haori (`do: pass`: it lifts off his back and lays on hers; s5's `do: equip` rows dress a start from s5); every shot has the warm feast grade; she wears it from then on (main.ts sets `ch5_ending` in eventsSeen at the cutscene's end, skipped or not, and the den hub dresses her). Tetsu speaks with portrait_tetsu_elder_peace (M50's `portraits`).",
+  "note": "In engine cutscene, M50's last objective: the den at morning after the typhoon. Letterbox on, subtitles on. Tetsu is home (he is absent from the den from M41 until now). Miso's Oath Feast (unlocks oath_feast), Ginko says the ledger reached old Kurosawa, Tetsu hands his haori to Ginko (she wears it in the den from then on), Haru is named wakagashira. Lines are in src/data/dialogue/M50.json (M50_160 to M50_340) and CH5_080 from CH5.json. The den placements are the CH1_end ones. Events to raise: cutscene_den (s2), cutscene_ledger (s3), cutscene_haori (s4), cutscene_wakagashira (s5), cutscene_toast (s6). After the results: the Chapter 5 complete card, then the credits (src/data/credits.json), then the closing card. Music (P6-040): mus_oath_feast_warm (the feast, a placeholder loop) from s1, mus_ginko_oyabun_ceremony (a placeholder one-shot) from s4 through the naming in s5, the feast again for the toast in s6. Sounds (`do: sfx`): the feast's murmur (s1, s2), the haori's cloth as it passes on the cut from s4 to s5, the bowls' toast clink (s6). P7-169: Tetsu is the elder (`look: tetsu_elder`) and his haori passes to Ginko in CH5_end_haori (`do: pass`: it lifts off his back and lays on hers; s5's `do: equip` rows dress a start from s5); every shot has the warm feast grade; she wears it from then on (main.ts sets `ch5_ending` in eventsSeen at the cutscene's end, skipped or not, and the den hub dresses her). Tetsu speaks with portrait_tetsu_elder_peace (M50's `portraits`). P7-216: Ginko is the oyabun look on every row (`look: ginko_oyabun`, her silver coat), she bows (`pose: bow`) as the haori comes over and rises at 3 s, the haori flies side on to the lens (`rot`) and opens into a sheet in the air; her cut for s5 is made when she is first placed (`castDressOf`), so the cut to s5 builds nothing.",
   "region": "den",
   "variant": {
     "time": "day",
@@ -41,7 +41,8 @@
             0,
             0.78
           ],
-          "yaw": -0.49
+          "yaw": -0.49,
+          "look": "ginko_oyabun"
         },
         {
           "who": "miso",
@@ -262,7 +263,8 @@
             0,
             0.78
           ],
-          "yaw": -0.49
+          "yaw": -0.49,
+          "look": "ginko_oyabun"
         },
         {
           "who": "miso",
@@ -408,7 +410,8 @@
             0,
             0.78
           ],
-          "yaw": -0.49
+          "yaw": -0.49,
+          "look": "ginko_oyabun"
         },
         {
           "who": "miso",
@@ -539,7 +542,8 @@
             0.075,
             1.36
           ],
-          "yaw": -1.5708
+          "yaw": -1.5708,
+          "look": "ginko_oyabun"
         },
         {
           "who": "miso",
@@ -723,7 +727,8 @@
             0.075,
             1.36
           ],
-          "yaw": -1.5708
+          "yaw": -1.5708,
+          "look": "ginko_oyabun"
         },
         {
           "who": "miso",
@@ -793,12 +798,23 @@
           }
         },
         {
+          "who": "ginko",
+          "do": "pose",
+          "state": "bow",
+          "t": 0.5
+        },
+        {
           "who": "tetsu",
           "do": "pass",
           "to": "ginko",
           "slot": "body",
           "t": 0.9,
-          "dur": 1.8
+          "dur": 1.8,
+          "rot": [
+            0,
+            1.5708,
+            0.7
+          ]
         },
         {
           "who": "ginko",
@@ -823,6 +839,12 @@
           "who": "ginko",
           "do": "face",
           "face": "determined",
+          "t": 3.0
+        },
+        {
+          "who": "ginko",
+          "do": "pose",
+          "state": null,
           "t": 3.0
         }
       ],
@@ -913,7 +935,8 @@
             0,
             0.78
           ],
-          "yaw": -0.49
+          "yaw": -0.49,
+          "look": "ginko_oyabun"
         },
         {
           "who": "miso",
@@ -1057,7 +1080,8 @@
             0,
             0.78
           ],
-          "yaw": -0.49
+          "yaw": -0.49,
+          "look": "ginko_oyabun"
         },
         {
           "who": "miso",

@@ -350,8 +350,9 @@ async function postGameDen(prefix) {
   D.respawn('hub_at_miso');
   D.hud(false);
   try {
-    // Tetsu faces -z on his mat: the lens in front of him and to his right, a little above his eyes.
-    D.setCamera({ pos: [t.pos[0] - 0.15, t.pos[1] + 0.12, t.pos[2] - 0.32], target: [t.pos[0] - 0.01, t.pos[1] + 0.06, t.pos[2] - 0.04] });
+    // Tetsu faces -z on his mat: the lens in front of him and to his left, a little above his eyes (P7-216: from his right
+    // the kettle filled the foreground).
+    D.setCamera({ pos: [t.pos[0] + 0.17, t.pos[1] + 0.13, t.pos[2] - 0.29], target: [t.pos[0] + 0.03, t.pos[1] + 0.06, t.pos[2] - 0.03] });
     await S.frames(20);
     const ts = D.region('screenOf', { points: [[t.pos[0], t.pos[1] + 0.06, t.pos[2]]] });
     note(`den still tetsu: centre ${JSON.stringify(ts.pts?.[0] ? [Math.round(ts.pts[0].x), Math.round(ts.pts[0].y)] : null)} of ${ts.w}x${ts.h}`);

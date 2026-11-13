@@ -43,7 +43,8 @@ export const CLAN: readonly ClanSpec[] = [
 export function clanFor(ids: readonly ClanId[], look: { ginkoHaori: boolean }): ClanSpec[] {
   return CLAN.filter((c) => ids.includes(c.id)).map((c) => {
     if (!look.ginkoHaori) return c;
-    if (c.id === 'ginko') return { ...c, cosmetics: [...c.cosmetics, ['body', COSMETIC_MAKERS.haoriGinko] as [SocketName, () => Cosmetic]] };
+    // P7-216: she is the oyabun now: her silver coat (`ginko_oyabun`, the same shape, so her haori cut fits).
+    if (c.id === 'ginko') return { ...c, look: 'ginko_oyabun', cosmetics: [...c.cosmetics, ['body', COSMETIC_MAKERS.haoriGinko] as [SocketName, () => Cosmetic]] };
     // P7-169: and he is the elder (`tetsu_elder`: grizzled face, white brows, the stoop and the slow idle).
     if (c.id === 'tetsu') return { ...c, look: 'tetsu_elder', cosmetics: c.cosmetics.filter(([slot]) => slot !== 'body') };
     return c;

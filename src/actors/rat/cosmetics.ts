@@ -75,8 +75,10 @@ export function makeChain(color = 0xd9a82a): Cosmetic {
 export function makeEarring(): Cosmetic {
   const g = new THREE.Group();
   g.name = 'cosmetic:earring';
-  const mat = new THREE.MeshStandardMaterial({ color: 0xc9ccd2, roughness: 0.25, metalness: 0.95 });
-  const geo = new THREE.TorusGeometry(0.0052, 0.0010, 4, 8, Math.PI * 1.8);
+  // P7-216: a bright polished pin (a touch of its own light, so it never goes grey in a dim den) a little thicker, so it reads
+  // against Ginko's pale fur at the ceremony's distance.
+  const mat = new THREE.MeshStandardMaterial({ color: 0xdfe3ea, roughness: 0.18, metalness: 0.8, emissive: 0x2c3036 });
+  const geo = new THREE.TorusGeometry(0.0052, 0.0013, 6, 12, Math.PI * 1.8);
   const m = new THREE.Mesh(geo, mat);
   m.position.set(0, -0.0045, 0.0);
   m.rotation.y = Math.PI / 2;

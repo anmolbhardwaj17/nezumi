@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { CutsceneCast } from './cutsceneCast';
-import { castLooksOf, validateCutscene, type CutsceneDef } from './cutscene';
+import { castDressOf, castLooksOf, validateCutscene, type CutsceneDef } from './cutscene';
 import { RAT_VARIANTS } from '../actors/rat';
 import ch5 from '../data/cutscenes/CH5_end.json';
 
@@ -81,11 +81,32 @@ describe('CutsceneCast pass and look (P7-169)', () => {
     cast.clear();
   });
 
+  it('P7-216: a cut warmed as dress is built on the rat when placed and only shown by the equip', () => {
+    const { scene, w } = world();
+    const cast = new CutsceneCast(() => w);
+    cast.warm([], [{ who: 'ginko', slot: 'body', id: 'haoriGinko' }]);
+    cast.place('ginko', [0.4, 0, 0], 0, 'ginko_oyabun');
+    const made = scene.getObjectByName('cosmetic:haori_ginko');
+    expect(made).toBeTruthy();
+    expect(made?.visible).toBe(false);
+    expect(cast.equip('ginko', 'body', 'haoriGinko')).toBe(true);
+    // The very same object, now shown: nothing new meshed or skinned at the swap.
+    expect(scene.getObjectByName('cosmetic:haori_ginko')).toBe(made);
+    expect(made?.visible).toBe(true);
+    const rats = (cast.describe() as { rats: Array<{ who: string; look: string; worn: Record<string, string | null> }> }).rats;
+    expect(rats.find((r) => r.who === 'ginko')?.worn.body).toBe('haoriGinko');
+    expect(rats.find((r) => r.who === 'ginko')?.look).toBe('ginko_oyabun');
+    cast.clear();
+  });
+
   it('CH5_end is valid, warms the elder look and passes the haori in its own shot', () => {
     const def = ch5 as unknown as CutsceneDef;
     expect(validateCutscene(def)).toEqual([]);
-    expect(castLooksOf(def)).toEqual(['tetsu_elder']);
+    expect(castLooksOf(def)).toEqual(['tetsu_elder', 'ginko_oyabun']);
     expect('tetsu_elder' in RAT_VARIANTS).toBe(true);
+    // P7-216: every Ginko row draws the oyabun look (one rat all through), and her cut is made ahead (`dress`).
+    for (const s of def.shots) for (const a of s.actors ?? []) if (a.who === 'ginko' && a.do === 'place') expect(a.look, s.id).toBe('ginko_oyabun');
+    expect(castDressOf(def)).toEqual([{ who: 'ginko', slot: 'body', id: 'haoriGinko' }]);
     const shot = def.shots.find((s) => s.id === 'CH5_end_haori');
     expect(shot?.actors?.some((a) => a.do === 'pass' && a.who === 'tetsu' && a.to === 'ginko' && a.slot === 'body')).toBe(true);
     // Her own cut goes on at the cut to s5 (a new mesh and skin, ~0.3 s of work, kept off the middle of a shot).
