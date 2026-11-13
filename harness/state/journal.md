@@ -2586,3 +2586,7 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-14 04:23 [P7-239] done: Marker with distance label, toast and fight strip scale with --hud-k at 1080p and 1440p. Self-check: 1440p shots read, ui_p7_013 and hud_label_centering ok, quick OK.
 - 2026-11-14 04:23 [P7-250] added: chapter_card_shots: Chapter 1 complete key art reported stretched (box 1.778 vs image 1.5)
 - 2026-11-14 04:23 [P7-251] added: HUD scale leftovers: world prompt, squeak pill, cover tag, boss pointer name, markerRect sizes
+- 2026-11-14 04:23 [P7-248] start (attempt 1): preset_grade: add the distinct looks it does not cover yet
+- 2026-11-14 04:23 [P7-250] start (attempt 1): chapter_card_shots: Chapter 1 complete key art reported stretched (box 1.778 vs image 1.5)
+- 2026-11-14 04:41 [P7-248] done: preset_grade now 12 views: pachinko neon, sento bath, inari fog, gadoshita grill, drains canal, harbor storm, kujo lab added; all within limits (sento_bath near), no render change needed. Self-check: preset_grade ok, sheet rows read, quick ok.
+- 2026-11-14 04:41 [P7-250] done: keyart_ch1_complete frame in KEYART_FRAMES plus a test that every complete card art has a frame. Self-check: chapter_card_shots ok (ratio 1.5), card read by eye, quick ok.

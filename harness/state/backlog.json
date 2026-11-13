@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-13T22:53:10.094Z",
+  "updated": "2026-11-13T23:11:18.795Z",
   "phases": [
     {
       "id": "P0",
@@ -20842,10 +20842,14 @@
       "agent": "builder",
       "priority": 3,
       "kind": "tooling",
-      "status": "todo",
-      "attempts": 0,
+      "status": "done",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-11-13T22:24:42.452Z"
+      "created": "2026-11-13T22:24:42.452Z",
+      "started": "2026-11-13T22:53:18.704Z",
+      "done": "2026-11-13T23:11:18.680Z",
+      "summary": "preset_grade now 12 views: pachinko neon, sento bath, inari fog, gadoshita grill, drains canal, harbor storm, kujo lab added; all within limits (sento_bath near), no render change needed. Self-check: preset_grade ok, sheet rows read, quick ok.",
+      "commit": "b7343966"
     },
     {
       "id": "P7-249",
@@ -20876,10 +20880,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
+      "status": "done",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-11-13T22:53:10.045Z"
+      "created": "2026-11-13T22:53:10.045Z",
+      "started": "2026-11-13T22:53:18.752Z",
+      "done": "2026-11-13T23:11:18.757Z",
+      "summary": "keyart_ch1_complete frame in KEYART_FRAMES plus a test that every complete card art has a frame. Self-check: chapter_card_shots ok (ratio 1.5), card read by eye, quick ok.",
+      "commit": "b7343966"
     },
     {
       "id": "P7-251",
