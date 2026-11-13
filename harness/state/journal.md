@@ -2555,3 +2555,8 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-14 01:22 [P7-235] added: Rebuild vending machines: real fronts, lit panels, buttons, slot, bottle display
 - 2026-11-14 01:22 [P7-236] added: Rebuild pachinko machines: playfield, pins, lit frame, ball tray
 - 2026-11-14 01:22 mentor message mmwfe7yv7 handled: Yes, I get it. Many props are simple boxes. P7-234 shoots every prop, scores its look and its browser cost, and plans fixes within a budget. Then P7-235 rebuilds the vending machines and P7-236 the pachinko machines, both kept light so the game does not hang.
+- 2026-11-14 01:29 [P7-237] added: Camera distance setting: Near (0.7 m) and Far (0.85 m)
+- 2026-11-14 01:29 [P7-232] start (attempt 1): outro_ch12 M05 shot s2: Haru's tail tip cut by the frame at 7.25 to 8.0 s
+- 2026-11-14 01:29 [P7-233] start (attempt 1): Warmth leftovers: M27 and M26 outro shots, gadoshita grill, connector spawn cameras, reshoot ending_credits
+- 2026-11-14 02:22 [P7-231] done: Look input owns yaw until the move stick moves: no overlook stop or wall swings fight it; arm pulls in before lifting, fast turns into walls take the lift at once, thin occluders see through, lens opens toward 65 deg under 0.5 m. Verifier PASS: camera_corner_turn den and alley 360 deg with no stall, rat 10 to 32% height, never hidden, camwallold control fails; sheet read; camera_den, wall_back, ledge_overlook and 5 look scenarios ok; M01 and M05 ok; quick fresh.
+- 2026-11-14 02:22 [P7-228] done: Fixed by P7-231 (pull in first stops the 0.9 rad lift at the corner pole); camera_den ok in the P7-231 verifier run.

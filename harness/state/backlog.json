@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-13T19:52:16.421Z",
+  "updated": "2026-11-13T20:52:00.923Z",
   "phases": [
     {
       "id": "P0",
@@ -20405,14 +20405,17 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "todo",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "attempt 1 failed: Bisect: regression since f283975d (P7-226 made the head box taller). Cause: the back to a wall swing (P2-168) passes the corner pole, the arm lift goes from 0.30 to 0.91 rad while overlook maxView -0.88 holds, so the rat sinks off the frame bottom for about 0.1 s. Tipping the view broke camera_wall_back or the P2-163/168/180 cameraRig tests. Next approach: limit the arm lift while the overlook or back to wall cap is on (or slow the swing past corner props); keep the P2-163 cap rule as is.",
         "Folded into P7-231 (camera near walls rework). Do P7-231 first; close this when P7-231 makes camera_den pass."
       ],
       "created": "2026-11-13T14:57:20.697Z",
-      "started": "2026-11-13T14:57:30.947Z"
+      "started": "2026-11-13T14:57:30.947Z",
+      "done": "2026-11-13T20:52:00.725Z",
+      "summary": "Fixed by P7-231 (pull in first stops the 0.9 rad lift at the corner pole); camera_den ok in the P7-231 verifier run.",
+      "commit": "705e2fc9"
     },
     {
       "id": "P7-229",
@@ -20470,11 +20473,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-13T18:06:03.860Z",
-      "started": "2026-11-13T18:23:24.204Z"
+      "started": "2026-11-13T18:23:24.204Z",
+      "done": "2026-11-13T20:52:00.506Z",
+      "summary": "Look input owns yaw until the move stick moves: no overlook stop or wall swings fight it; arm pulls in before lifting, fast turns into walls take the lift at once, thin occluders see through, lens opens toward 65 deg under 0.5 m. Verifier PASS: camera_corner_turn den and alley 360 deg with no stall, rat 10 to 32% height, never hidden, camwallold control fails; sheet read; camera_den, wall_back, ledge_overlook and 5 look scenarios ok; M01 and M05 ok; quick fresh.",
+      "commit": "705e2fc9"
     },
     {
       "id": "P7-232",
@@ -20488,10 +20494,11 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-11-13T18:23:13.617Z"
+      "created": "2026-11-13T18:23:13.617Z",
+      "started": "2026-11-13T19:59:46.815Z"
     },
     {
       "id": "P7-233",
@@ -20505,10 +20512,11 @@
       "agent": "builder",
       "priority": 2,
       "kind": "polish",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-11-13T18:23:13.667Z"
+      "created": "2026-11-13T18:23:13.667Z",
+      "started": "2026-11-13T19:59:46.997Z"
     },
     {
       "id": "P7-234",
@@ -20566,6 +20574,25 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-13T19:52:06.231Z"
+    },
+    {
+      "id": "P7-237",
+      "phase": "P7",
+      "title": "Camera distance setting: Near (0.7 m) and Far (0.85 m)",
+      "desc": "From P7-231 and Anmol 2026-11-13 (wants more context behind the rat). Add a Camera distance option in settings; Far scales the walk arm to 0.85 m. Keep framing checks on the default; add one scenario run with Far.",
+      "accept": [
+        "setting saves and applies; camera_corner_turn and camera_settings ok with Far; quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [
+        "P7-231 verifier polish: den and alley corner turn frames are dim (lightcheck WARN 0.073 to 0.083), and at 60 to 240 deg the view goes near top down with tilted walls, losing room context. Consider a lower lift cap with the Far setting."
+      ],
+      "created": "2026-11-13T19:59:19.711Z"
     }
   ]
 }
