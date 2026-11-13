@@ -4,7 +4,7 @@ import { boxFromBounds, type ColliderDesc } from '../../physics/colliders';
 import { initRapier } from '../../physics/rapier';
 import { PhysicsWorld } from '../../physics/world';
 import { TEST_ROOM, TEST_ROOM_FURNITURE } from '../../world/regions/test_room';
-import { CAMERA, CameraRig, armDirection, lensFor, ratFade } from './cameraRig';
+import { CAMERA, CameraRig, armDirection, lensFor, ratFade, wallCamDebug } from './cameraRig';
 import { PEEK } from './hidePeek';
 import { defaultSettings } from '../../core/settings';
 
@@ -940,19 +940,98 @@ describe('ledge overlook on a shelf against a wall (P2-163)', () => {
     expect(Math.abs(rig.moveYaw(0, 1))).toBeLessThan(Math.abs(rig.camYaw) - 0.3);
   });
 
-  it('look input cannot turn the camera round behind the rat into the wall', () => {
+  // P7-231 (replaces P2-163's "look input cannot turn the camera round behind the rat into the wall"): look input always
+  // wins. The old yaw stop comes back only with the negative control (`wallCamDebug.old`).
+  const lookIntoWall = (old: boolean): { closest: number; inside: boolean } => {
+    wallCamDebug.old = old;
+    try {
+      const w = kitchen();
+      const rig = new CameraRig(w, 0);
+      rig.snap(Math.PI / 2, CAMERA.pitch.default);
+      const feet = { x: -1.05, y: 1.2, z: -1.93 };
+      for (let i = 0; i < 60; i++) rig.update(DT, { feet, motion: still, follow: 'strong', facing: 0 });
+      const cam = { ...defaultSettings().camera, invertX: false, sensitivity: 1 };
+      let closest = Math.abs(rig.camYaw);
+      let inside = false;
+      for (let i = 0; i < 90; i++) {
+        // Look x right lowers the yaw: push the camera from the side (yaw near PI/2) round behind the rat (yaw 0, the wall).
+        rig.applyLook({ x: Math.sign(rig.yaw) * Math.min(0.03, Math.abs(rig.yaw)), y: 0 }, cam);
+        const s = rig.update(DT, { feet, motion: still, follow: 'strong', facing: 0 });
+        closest = Math.min(closest, Math.abs(rig.camYaw));
+        if (w.sphereTouchesWorld(s.position, 0.02)) inside = true;
+      }
+      return { closest, inside };
+    } finally {
+      wallCamDebug.old = false;
+    }
+  };
+
+  it('P7-231: look input turns the camera round behind the rat into the wall (no yaw stop), never inside', () => {
+    const r = lookIntoWall(false);
+    expect(r.closest).toBeLessThan(0.2);
+    expect(r.inside).toBe(false);
+  });
+
+  it('P7-231 negative control: with the old wall rules the yaw stops at the side', () => {
+    expect(lookIntoWall(true).closest).toBeGreaterThan(1.45);
+  });
+
+  it('P7-231: after look input a still rat with its back to a wall keeps the camera where the player put it; the stick hands it back', () => {
     const w = kitchen();
     const rig = new CameraRig(w, 0);
-    rig.snap(Math.PI / 2, CAMERA.pitch.default);
-    const feet = { x: -1.05, y: 1.2, z: -1.93 };
-    for (let i = 0; i < 60; i++) rig.update(DT, { feet, motion: still, follow: 'strong', facing: 0 });
-    const cam = defaultSettings().camera;
-    for (let i = 0; i < 60; i++) {
-      rig.applyLook({ x: -0.05 * Math.sign(rig.yaw), y: 0 }, { ...cam, invertX: false });
-      const s = rig.update(DT, { feet, motion: still, follow: 'strong', facing: 0 });
-      expect(view(s)).toBeGreaterThanOrEqual(CAMERA.overlook.maxView - 1e-3);
-    }
+    rig.snap(0, CAMERA.pitch.default);
+    const feet = { x: 1.5, y: 0, z: -1.93 };
+    const go = (n: number, stick: [number, number] = [0, 0]): void => {
+      for (let i = 0; i < n; i++) {
+        rig.moveYaw(stick[0], stick[1]);
+        rig.update(DT, { feet, motion: still, follow: 'strong', facing: 0 });
+      }
+    };
+    go(120);
     expect(Math.abs(rig.camYaw)).toBeGreaterThan(1.45);
+    // The player turns the camera to 0.6 rad round from straight behind and lets go.
+    const cam = { ...defaultSettings().camera, invertX: false, sensitivity: 1 };
+    for (let i = 0; i < 120 && Math.abs(rig.yaw - 0.6 * Math.sign(rig.yaw)) > 0.02; i++) {
+      rig.applyLook({ x: Math.sign(rig.yaw - 0.6 * Math.sign(rig.yaw)) * Math.min(0.03, Math.abs(rig.yaw - 0.6 * Math.sign(rig.yaw))), y: 0 }, cam);
+      go(1);
+    }
+    const left = rig.yaw;
+    expect(Math.abs(left)).toBeCloseTo(0.6, 1);
+    expect(rig.wallPullInfo.lookOwn).toBe(true);
+    go(240);
+    expect(Math.abs(rig.yaw - left)).toBeLessThan(1e-6);
+    // A push of the stick hands the yaw back to the follow rules: still again, the side swing runs.
+    go(1, [0, 1]);
+    expect(rig.wallPullInfo.lookOwn).toBe(false);
+    go(150);
+    expect(Math.abs(rig.camYaw)).toBeGreaterThan(1.45);
+  });
+
+  it('P7-231: a camera turned into a wall 35 cm behind the rat pulls in and lifts less than the old rule, never inside', () => {
+    const run = (old: boolean): { lift: number; length: number; inside: boolean } => {
+      wallCamDebug.old = old;
+      try {
+        const w = kitchen();
+        const rig = new CameraRig(w, 0);
+        rig.snap(0, CAMERA.pitch.default);
+        const feet = { x: 1.5, y: 0, z: -1.65 };
+        let s = rig.update(DT, { feet, motion: still, follow: 'off', facing: 0 });
+        let inside = false;
+        for (let i = 0; i < 90; i++) {
+          s = rig.update(DT, { feet, motion: still, follow: 'off', facing: 0 });
+          if (w.sphereTouchesWorld(s.position, 0.02)) inside = true;
+        }
+        return { lift: s.lift, length: s.length, inside };
+      } finally {
+        wallCamDebug.old = false;
+      }
+    };
+    const now = run(false);
+    const was = run(true);
+    expect(now.inside).toBe(false);
+    expect(now.length).toBeGreaterThanOrEqual(CAMERA.minArm - 1e-3);
+    expect(now.length).toBeLessThan(was.length);
+    expect(now.lift).toBeLessThan(was.lift - 0.1);
   });
 
   it('facing the wall, and on the floor with the back to the wall (no drop): no overlook', () => {

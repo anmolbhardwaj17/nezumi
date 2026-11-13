@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-13T18:23:13.668Z",
+  "updated": "2026-11-13T19:52:16.421Z",
   "phases": [
     {
       "id": "P0",
@@ -4215,8 +4215,8 @@
       "agent": "builder",
       "priority": 4,
       "kind": "polish",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "From P3-008 verifier: the masked (violet) noise ring is small and faint on tile floors (noise_window_masked.png); make it a touch stronger.",
         "From P3-006 verifier: health pips are about 14 px discs at 1x; a little larger would read better at gamepad or couch distance (health_pips_1.png). Respawn camera at test_room cp1 frames the rat between two dark posts (health_knockout_toast.png).",
@@ -4238,7 +4238,8 @@
         "Planner P7 batch: done in the same builder run as P7-196 (accessibility pass)."
       ],
       "created": "2026-10-09T13:55:05.058Z",
-      "order": 340
+      "order": 340,
+      "started": "2026-11-13T19:41:20.575Z"
     },
     {
       "id": "P2-092",
@@ -14747,13 +14748,14 @@
       "agent": "builder",
       "priority": 4,
       "kind": "polish",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "Planner P7 batch: done in the same builder run as P7-196 (accessibility pass)."
       ],
       "created": "2026-10-31T05:41:05.683Z",
-      "order": 330
+      "order": 330,
+      "started": "2026-11-13T19:41:20.657Z"
     },
     {
       "id": "P5-072",
@@ -20468,10 +20470,11 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-11-13T18:06:03.860Z"
+      "created": "2026-11-13T18:06:03.860Z",
+      "started": "2026-11-13T18:23:24.204Z"
     },
     {
       "id": "P7-232",
@@ -20506,6 +20509,63 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-13T18:23:13.667Z"
+    },
+    {
+      "id": "P7-234",
+      "phase": "P7",
+      "title": "Prop quality audit: shoot every built prop, score it, list the worst with a fix plan",
+      "desc": "Anmol 2026-11-14: props look cheap. Examples: the vending machine (koban and the M01 to M04 capsule vending machine) is a plain box with flat bottle rows, and the pachinko machines look bad. Make a prop gallery: shoot each procedural prop and model in src/world (and shared prop builders) at rat-eye distance under neutral light, with its triangle count, draw calls, materials and texture MB. Score each for look (silhouette, bevels, detail, material read, lit parts), browser cost (tris, draws, texture size) and how often it is seen. Write harness/reports/prop_audit.md: a ranked list, each with a fix plan inside a budget (bevelled and merged geometry, canvas-baked face textures for fronts and labels, emissive panels, normal detail, instancing for repeats, LOD for far copies), and which ones need an image from Anmol (register those with assets.mjs). Then add one builder task per group of the top fixes (vending machines first, pachinko machines second) with task.mjs add style lines in the report for the orchestrator to add.",
+      "accept": [
+        "prop gallery sheets read by eye; prop_audit.md ranks every prop with cost numbers and a fix plan; vending and pachinko machines have concrete fix plans with a triangle and draw budget; follow-up tasks listed"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "mentor",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [
+        "Lane 2 task (tooling and shots, no actors or camera)."
+      ],
+      "created": "2026-11-13T19:52:05.164Z"
+    },
+    {
+      "id": "P7-235",
+      "phase": "P7",
+      "title": "Rebuild vending machines: real fronts, lit panels, buttons, slot, bottle display",
+      "desc": "From Anmol 2026-11-14 and the P7-234 audit plan: koban vending machine, the capsule vending machine in the first missions, and the shotengai vending row. Bevelled body, a lit display behind glass with varied drinks (instanced), canvas-baked front art and buttons, coin slot and pickup flap, sign panel, emissive glow that respects the base look rule. Keep within the audit budget, instanced, merged per machine, no load hitch.",
+      "accept": [
+        "before and after close-ups at rat eye and at camera distance read by eye; tris and draws within budget; region perf scenarios ok; M01 and the vending missions ok; quick passes"
+      ],
+      "deps": [
+        "P7-234"
+      ],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "mentor",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-13T19:52:05.653Z"
+    },
+    {
+      "id": "P7-236",
+      "phase": "P7",
+      "title": "Rebuild pachinko machines: playfield, pins, lit frame, ball tray",
+      "desc": "From Anmol 2026-11-14 and the P7-234 audit plan: pachinko parlour machines look bad. Shaped cabinet with a lit frame, canvas-baked playfield art with pins and a centre screen, glass, ball tray and handle, varied faces across the row, instanced, LOD for far rows. Keep within budget.",
+      "accept": [
+        "before and after close-ups read by eye; tris and draws within budget; pachinko_look and pachinko perf ok; the pachinko missions ok; quick passes"
+      ],
+      "deps": [
+        "P7-234"
+      ],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "mentor",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-13T19:52:06.231Z"
     }
   ]
 }

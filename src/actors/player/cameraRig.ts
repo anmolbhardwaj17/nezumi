@@ -40,6 +40,12 @@ export interface CameraProbe {
 export const rimDebug = { off: false };
 /** P6-054 negative control (m44_stand_pole with NEZUMI_QUERY=poleneg=1): the pole swing never cuts (`CAMERA.poleSwing`), it orbits into the shelf. */
 export const poleCamDebug = { noCut: false };
+/**
+ * P7-231 negative control (camera_corner_turn with NEZUMI_QUERY=camwallold=1, `region('cameraWallOld')`): the old wall rules
+ * come back (a blocked arm lifts up to top down, the overlook stops the yaw at the side, a still rat's camera swings back
+ * after look input). The corner turn check must FAIL with it.
+ */
+export const wallCamDebug = { old: false };
 
 export const CAMERA = {
   /** Height of the orbit pivot above the feet (about the rat's shoulders). */
@@ -233,6 +239,26 @@ export const CAMERA = {
    * (the player takes over, like look input), so a swing never runs on under a move that has started.
    */
   overlook: { behind: 0.3, ahead: 0.3, drop: 0.2, radius: 0.02, tau: 0.2, side: 0.5, edge: 0.32, narrow: 0.5, tilt: 0.3, maxView: -0.88, front: [2.0, 2.6], out: Math.PI / 16, yawRate: 2.0, yawTau: 0.25, stickIdle: 0.1 },
+  /**
+   * P7-231 (Anmol 2026-11-13: "at the corner or edges it's hard to turn around because on the other side it's a wall"): the
+   * camera never refuses or fights the player's yaw near walls. Like a spring arm in a third person action game:
+   * (1) Look input owns the yaw (`lookOwn`) until the move stick is pushed: no ledge overlook yaw stop, no back to a wall side
+   *     swing, no idle face swing and no wall hugging swing turn it away from where the player put it.
+   * (2) In the open (not hiding, squeezed, in a tunnel or tube, a cutscene, rear up, a boss fight or a ledge drop) a blocked arm
+   *     pulls in before it lifts: the lowest lift whose arm still reaches `arm` m (or the wanted arm, if shorter) wins over a
+   *     higher one with the whole arm, else the lowest lift with `minArm`. So the camera slides in along a wall and rises
+   *     only as far as it must (a little over a crate; up a tall wall only when the rat is pressed to it), and it eases back
+   *     out as room opens (the P2-140 rate caps). A thin thing on the line is still held past and dithered (P2-108). A fast
+   *     turn into a wall takes the lift it needs at once rather than collapse the arm onto the rat while the lift eases in.
+   *     Pulled in under `near` m the lens opens toward `fov` degrees (eased with `tau`), so more of the room shows. Held past
+   *     a thin thing, the longest free spot of the wanted arm, `through` and `minArm` is taken.
+   *     The camera never goes out of the room through a thick wall: the far side of a room wall is the level's outside
+   *     (tried in P7-231's first pass: a blue backdrop slab and black wall backs filled half the frame).
+   * Why: the old rules took the lowest lift with 90% of the arm, which for a rat 12 cm from a wall is a nearly top down view
+   * of the floor (the turn seemed to do nothing); the ledge overlook stopped the yaw at the side; and a still rat's camera
+   * swung back 1 s after the player let go.
+   */
+  wallPull: { arm: 0.38, near: 0.5, fov: 65, tau: 0.15, through: [0.6, 0.5, 0.42] },
   /** The deadzone pivot is moved up toward the rat when a sphere this big there touches the world (P2-059). */
   pivotFree: 0.02,
   /** Deadzone anticipation looks this many seconds of horizontal travel ahead for something to rise over, and the gravity it predicts the jump's top with (P2-059). */
@@ -709,6 +735,15 @@ export class CameraRig {
   private swingBack = false;
   /** P2-180: the move stick's size at the last `moveYaw` (the player's move input this step). */
   private stickMag = 0;
+  /** P7-231: the player looked since the move stick was last pushed: the yaw is theirs (`CAMERA.wallPull` (1)). */
+  private lookOwn = false;
+  /** P7-231: the arm is pulled in against a wall in the open this step, and the eased lens weight (`CAMERA.wallPull` (2)). */
+  private pullOn = false;
+  private pullS = 0;
+  /** P7-231 (probe): the player owns the yaw, the wall pull is on, and its lens weight. */
+  get wallPullInfo(): { lookOwn: boolean; on: boolean; weight: number } {
+    return { lookOwn: this.lookOwn, on: this.pullOn, weight: Math.round(this.pullS * 1000) / 1000 };
+  }
   /** Squeeze swing (CAMERA.squeezeSwing): the yaw the camera is turning to inside a squeeze gap (null when none). */
   private squeezeTo: number | null = null;
   /** Seconds of sim since the last look input (P2-076, the camera guide waits for it). */
@@ -831,6 +866,7 @@ export class CameraRig {
       }
       this.sinceLook = 0;
       this.peekLooked = true;
+      this.lookOwn = true;
       this.follow.look();
       this.openingArm = 0;
       this.squeezeTo = null;
@@ -860,6 +896,8 @@ export class CameraRig {
   /** The yaw move input (stick x right, y forward) is relative to this step: the camera yaw, locked while a direction is held. */
   moveYaw(stickX: number, stickY: number): number {
     this.stickMag = Math.hypot(stickX, stickY);
+    // P7-231: the move stick hands the yaw back to the follow rules.
+    if (this.stickMag >= CAMERA.overlook.stickIdle) this.lookOwn = false;
     // P2-163: in a ledge overlook the view is turned toward the rat's facing (`sideS`): move input follows the view.
     // P4-055: in a hide peek the view is turned toward the threat (`peekYawOff`): move input follows the view too.
     const ref = this.moveRef.yawFor(stickX, stickY, wrapAngle(this.yaw + this.sideS + this.peekYawOff + this.bossYawOff));
@@ -911,6 +949,7 @@ export class CameraRig {
   aim(yaw?: number, pitch?: number): void {
     this.swingTo = null;
     this.swingBack = false;
+    this.lookOwn = false;
     this.faceLift = 0;
     this.squeezeTo = null;
     if (yaw !== undefined) this.yaw = wrapAngle(yaw);
@@ -972,6 +1011,9 @@ export class CameraRig {
     this.lagReset();
     this.swingTo = null;
     this.swingBack = false;
+    this.lookOwn = false;
+    this.pullOn = false;
+    this.pullS = 0;
     this.faceLift = 0;
     this.squeezeTo = null;
     this.apexS = this.apexFovS = 0;
@@ -1642,7 +1684,8 @@ export class CameraRig {
     // Ledge overlook (CAMERA.overlook, last step's state): the camera cannot go round behind the rat into the wall; the yaw
     // (look input included) stops at the side, `out` rad toward the front where that arm is clear, else straight at the side.
     // P2-168: eased at `yawRate` as the limit moves with a turning rat; look input into the wall is undone at once.
-    if (this.overOn && input.facing !== undefined && !this.shot) {
+    // P7-231: never while the player owns the yaw (look input since the stick was last pushed): look always wins.
+    if (this.overOn && input.facing !== undefined && !this.shot && (wallCamDebug.old || !this.lookOwn)) {
       const O = CAMERA.overlook;
       const diff = wrapAngle(this.overlookYaw(this.yaw, input.feet, input.facing) - this.yaw);
       const d = Math.min(Math.abs(diff), Math.max(this.lookYaw, Math.min(O.yawRate * step, Math.abs(diff) * (1 - Math.exp(-step / O.yawTau)))) + (step > 0 ? 0 : Math.abs(diff)));
@@ -2179,6 +2222,9 @@ export class CameraRig {
     // sweep read 0 (the arm snapped onto the rat as the rat entered): the small sphere from the first tunnel step.
     let radius: number = sq > CAMERA.squeezeSwing.from ? CAMERA.tight.radius : CAMERA.probeRadius;
     let throughWanted = false;
+    // P7-231: where the wall pull may act (CAMERA.wallPull (2)): in the open on the ground or in the air (not climbing, on a
+    // pole or a line: their own framings), not in a ledge drop.
+    const pullAllowed = !wallCamDebug.old && !!m && m.free && sq < 0.05 && hide < 0.02 && !tube && rear < 0.5 && this.bossS < 0.5 && !this.shot && !this.dropOn && this.dropS < 0.01 && !!this.probe.sphereTouchesWorld;
     const blocked = this.clearLength(this.sYaw, this.sPitch, desired, radius) < desired * 0.75;
     // The drop framing's own test uses the normal arm (the drop arm is shorter and would let it go too soon).
     const blocked0 = desired0 > desired + 1e-4 ? this.clearLength(this.sYaw, this.sPitch, desired0, radius) < desired0 * 0.75 : blocked;
@@ -2313,8 +2359,44 @@ export class CameraRig {
           }
         }
       }
-      liftTarget = r.lift;
+      // The wall hugging swing (a moving rat's camera turns to open space) is judged on the full lift search, as before.
       if (!tun && !throughWanted && (r.len < CAMERA.wallSwing.below || r.lift >= CAMERA.wallSwing.steep)) cramped = true;
+      // P7-231 wall pull (CAMERA.wallPull): in the open the arm pulls in before it lifts. The lowest lift whose arm reaches
+      // `arm` m (or the wanted arm, if shorter) wins over a higher one with the whole arm, else the lowest with `minArm`.
+      // A camera turned into a wall slides in along it and rises only as far as it must: never a top down view it can avoid.
+      if (pullAllowed && !tun && !throughWanted) {
+        const want1 = Math.min(desired * 0.9, Math.max(minWant, CAMERA.wallPull.arm));
+        let pick: { lift: number; len: number } | null = null;
+        for (const goal of [want1, minWant]) {
+          for (const l of offsets) {
+            if (l < 0) continue;
+            const len = this.clearLength(this.sYaw, elev(l), desired, radius);
+            if (len >= goal - 1e-3) {
+              pick = { lift: l, len };
+              break;
+            }
+          }
+          if (pick) break;
+        }
+        if (pick && pick.lift < r.lift - 1e-6) r = pick;
+        // Only a short arm (under `arm`: the rat would fill the frame, a camera right over a rat on a shelf under a board):
+        // beyond a thin thing (the board) at the lowest lift that has a free spot past it is better (dithered, P2-108).
+        if ((!pick || pick.len < want1 - 1e-3) && r.len < want1 - 1e-3) {
+          for (const l of offsets) {
+            if (l < 0) continue;
+            const e = elev(l);
+            const hit = this.clearLength(this.sYaw, e, desired, radius);
+            if (hit >= desired - 1e-3 || (pick && hit >= pick.len - 1e-3 && l <= pick.lift)) continue;
+            const thin = this.freeAt(this.sYaw, e, hit + 2 * radius + CAMERA.thinOccluder, radius);
+            if (thin && (this.freeAt(this.sYaw, e, desired, radius) || this.freeAt(this.sYaw, e, want1, radius))) {
+              r = { lift: l, len: minWant };
+              throughWanted = true;
+              break;
+            }
+          }
+        }
+      }
+      liftTarget = r.lift;
     }
     {
       const f = input.facing;
@@ -2328,15 +2410,17 @@ export class CameraRig {
         this.swingTo = null;
         this.swingBack = false;
       }
-      const side = this.overOn || (this.backOn && still);
+      // P7-231: none of the swings below turn a yaw the player owns (look input since the stick was last pushed).
+      const own = !wallCamDebug.old && this.lookOwn;
+      const side = !own && (this.overOn || (this.backOn && still));
       const prefer = side && f !== undefined ? [[f + H + o, f - H - o], [f + H, f - H]].map((g) => g.map(wrapAngle)) : null;
       // P4-076: a still rat with its back to a wall (not the ledge overlook) may also get the views from behind its side, along
       // its facing (`CAMERA.backView.turns`); every clear one is judged by its near wall share (the kitchen's range side behind
       // the rat and the counter front beside it: the side view looked into the corner, 80% wall).
       if (prefer && !this.overOn && f !== undefined) for (const t of CAMERA.backView.turns) prefer.push([f + H - t, f - H + t].map(wrapAngle));
       // P4-055 attempt 3: a still rat beside a wall face the lens runs along (CAMERA.faceSwing).
-      if (!still || side || this.follow.lookIdle < CAMERA.wallSwing.idle || hide > 0.02 || sq > 0.05 || tight > 0.05) this.faceLift = 0;
-      if (still && !side && !cramped && this.swingTo === null && this.bossS < 0.5) this.faceSwing(step, desired, hide, sq, tight, input.feet, input.follow ?? 'off');
+      if (own || !still || side || this.follow.lookIdle < CAMERA.wallSwing.idle || hide > 0.02 || sq > 0.05 || tight > 0.05) this.faceLift = 0;
+      if (!own && still && !side && !cramped && this.swingTo === null && this.bossS < 0.5) this.faceSwing(step, desired, hide, sq, tight, input.feet, input.follow ?? 'off');
       else this.faceAge = 0;
       // P4-076: the idle swing's lift (a still rat in a corner: the view looks down on it and the floor, not into the corner).
       if (this.faceLift > 0) liftTarget = Math.max(liftTarget, this.faceLift);
@@ -2372,8 +2456,11 @@ export class CameraRig {
     const capArm = !this.fresh && (hide < 0.02 || this.peekW > 0.01) && !this.shot && this.dropS < 0.01 && !!this.probe.sphereTouchesWorld;
     // Beyond the thing in the way (dithered) at the wanted arm, else the minimum. Snap: points between the obstacle and here
     // may be inside it, so the arm never eases through them.
+    // P7-231: in the open the longest free spot past the thing, not only the wanted arm or the minimum (a rat on the spice
+    // shelf under the upper board: past the board only 0.3 m was tried, the rat filled half the frame from right over it).
+    const throughArms = pullAllowed ? [desired, ...CAMERA.wallPull.through.filter((L) => L < desired - 1e-3 && L > minWant + 1e-3), minWant] : [desired, minWant];
     const snapThrough = (): boolean => {
-      for (const L of [desired, minWant]) {
+      for (const L of throughArms) {
         if (L > clear && this.freeAt(this.sYaw, elevation, L, radius)) {
           this.length = L;
           through = true;
@@ -2412,7 +2499,7 @@ export class CameraRig {
       // P2-157: beyond the thing where a through spot is wanted (tunnel framing, no room in front): toward that spot (the
       // wanted arm, else the minimum) at the capped rate, not on in toward the rat.
       if (throughWanted && clear < minWant - 1e-3) {
-        const goal = [desired, minWant].find((L) => L > clear && this.freeAt(this.sYaw, elevation, L, radius));
+        const goal = throughArms.find((L) => L > clear && this.freeAt(this.sYaw, elevation, L, radius));
         if (goal !== undefined) cands.unshift(Math.min(Math.max(goal, this.length - CAMERA.armRate.in * step), this.length + CAMERA.armRate.out * step));
       }
       for (const r of radius === CAMERA.tight.radius ? [radius] : [radius, CAMERA.tight.radius]) {
@@ -2507,6 +2594,22 @@ export class CameraRig {
       if (capArm) next = Math.min(next, this.length + CAMERA.armRate.out * step);
       this.length = clear < this.length ? clear : Math.min(clear, next);
     }
+    // P7-231: in the open the arm never ends on the rat (under `minArm`) while a higher lift has room: a camera turned fast
+    // into a wall takes the lowest such lift at once instead of easing up to it with the arm collapsed.
+    if (pullAllowed && !through && this.length < minWant - 1e-3) {
+      for (const l of CAMERA.lifts) {
+        if (l <= this.lift + 1e-4) continue;
+        const e = elev(l);
+        const len = this.clearLength(this.sYaw, e, desired, radius);
+        if (len >= minWant - 1e-3) {
+          this.lift = l;
+          elevation = e;
+          this.length = Math.min(len, Math.max(this.length, minWant));
+          break;
+        }
+      }
+    }
+    this.pullOn = pullAllowed && !through && this.length < CAMERA.wallPull.near && this.length < desired - 0.05;
 
     // Lens: 62, narrowing as the arm closes in, widening to 68 with the fast run pull back.
     this.lensS = approach(this.lensS, lensFor(this.length), step, CAMERA.tau.fov);
@@ -2515,6 +2618,14 @@ export class CameraRig {
     this.fov = Math.min(CAMERA.fov.sprint, lens + Math.max(0, CAMERA.drop.fov - lens) * this.dropS);
     // P4-055: the hide peek opens the lens to `PEEK.fov` (65 degrees, rubric 14) so the rat and the threat share the frame.
     if (this.peekS > 0) this.fov += (PEEK.fov - this.fov) * this.peekS;
+    // P7-231: pulled in against a wall in the open the lens opens a little (`CAMERA.wallPull.fov`), more room round the rat.
+    {
+      const WP = CAMERA.wallPull;
+      const k = this.pullOn ? Math.min(1, Math.max(0, (WP.near - this.length) / (WP.near - CAMERA.minArm))) : 0;
+      this.pullS = this.fresh ? k : approach(this.pullS, k, step, WP.tau);
+      if (k === 0 && this.pullS < 1e-3) this.pullS = 0;
+      if (this.pullS > 0) this.fov = Math.min(CAMERA.fov.sprint, this.fov + Math.max(0, WP.fov - this.fov) * this.pullS);
+    }
     // P5-099: the boss lens (see the view turn below) widens it toward the 68 degree cap while a subject sits at the edge.
     this.bossFov0 = this.fov;
     if (this.bossWide > 0) this.fov = Math.max(this.fov, Math.min(CAMERA.fov.sprint, this.fov + this.bossWide));
@@ -2785,6 +2896,26 @@ export class CameraRig {
       if (this.euler.x < lim) {
         this.euler.x = lim;
         s.quaternion.setFromEuler(this.euler);
+        // P7-231: a camera the player turned into a wall (high over a rat in a corner) is never held at the cap with the rat
+        // sinking off the bottom: the view tips down past the cap just as far as the feet ring needs to stay inside the
+        // anchoring limit. Without look input the cap holds while the back to a wall swing takes the camera to the side.
+        if (!wallCamDebug.old && this.lookOwn && input.facing !== undefined && hide < 0.02 && sq < 0.05) {
+          const a = CAMERA.anchor;
+          const th = Math.tan((this.fov * Math.PI) / 360);
+          this.anchorQ.copy(s.quaternion).invert();
+          let below = -Infinity;
+          for (let k = 0; k < 8; k++) {
+            const ang = (k / 8) * Math.PI * 2;
+            this.anchorV.set(body.x + Math.cos(ang) * a.ring, body.y, body.z + Math.sin(ang) * a.ring).sub(s.position).applyQuaternion(this.anchorQ);
+            const depth = -this.anchorV.z;
+            if (depth > 0.01) below = Math.max(below, Math.atan2(-this.anchorV.y, depth));
+          }
+          const target = Math.atan((this.subtitleHold > 0 ? a.withSubtitle : a.always) * th);
+          if (below > target) {
+            this.euler.x -= Math.min(a.maxTilt, below - target);
+            s.quaternion.setFromEuler(this.euler);
+          }
+        }
       }
     }
     s.guard = this.guardS;
@@ -3241,7 +3372,8 @@ export class CameraRig {
     const W = CAMERA.wallSwing;
     if (step <= 0) return;
     // P5-029: none in a boss fight (the boss plan picks a yaw whose arm is clear).
-    if (this.shot || hide > 0.02 || sq > 0.05 || this.rearS > 0.5 || (this.dropOn && !m?.supported) || follow === 'off' || this.follow.lookIdle < W.idle || this.bossS > 0.5) {
+    // P7-231: nor while the player owns the yaw (CAMERA.wallPull (1)).
+    if (this.shot || hide > 0.02 || sq > 0.05 || this.rearS > 0.5 || (this.dropOn && !m?.supported) || follow === 'off' || this.follow.lookIdle < W.idle || this.bossS > 0.5 || (!wallCamDebug.old && this.lookOwn)) {
       this.swingTo = null;
       this.swingBack = false;
       return;

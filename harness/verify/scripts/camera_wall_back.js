@@ -6,9 +6,12 @@
 // Every 2 steps (exact sim holds): the view pitch (asin of the view direction's y) never under VIEW_MIN, the rat on screen.
 // Cases:
 //   A  move_course, still, back to a wall: the west room wall, the 1.2 m jump wall, the 1.5 m single wall, the south west
-//      corner. 3 s still, then look input turns the camera round behind the rat (into the wall) and lets go: the view
-//      stays within the cap while looking, and 2.5 s later the camera is back at the side (arm 0.3 m or more, rat on
-//      screen). Shots wallback_<name>.
+//      corner. 3 s still (the side swing, the view within the cap), then look input turns the camera round behind the rat
+//      (into the wall) and lets go. P7-231: look input owns the yaw: the camera turns all the way round behind the rat (no
+//      stop), the rat stays in frame (85% of its box) on every step while looking and after (the view may tip past the cap
+//      for that; its size is logged: a rat 4 to 7 cm from a tall wall seen from the wall side reads at about half the
+//      frame height, the only free spots are 0.3 m up the wall), and
+//      2.5 s later the camera is still where the player left it (no swing back), arm 0.3 m or more. Shots wallback_<name>.
 //   B  M02 kitchen round the east end of the spice shelf: off the board's front and east under it into the corner by the
 //      range's riser, east along counter A under the board, still in that nook with the back to the riser (a low ceiling
 //      spot), still on the riser shelf facing west, and a hop from the board up onto the riser shelf. After LAND_GRACE s
@@ -40,6 +43,12 @@ const ratOnScreen = () => {
   const cx = (r.x0 + r.x1) / 2;
   const cy = (r.y0 + r.y1) / 2;
   return cx > 0 && cx < r.w && cy > 0 && cy < r.h;
+};
+// P7-231: the share of the drawn rat's box (height and width, the smaller) inside the frame.
+const ratInFrame = () => {
+  const r = D.region('ratDrawn');
+  if (!r || r.visible === false || !(r.frac > 0)) return 0;
+  return Math.min((Math.min(r.y1, r.h) - Math.max(r.y0, 0)) / Math.max(1e-6, r.y1 - r.y0), (Math.min(r.x1, r.w) - Math.max(r.x0, 0)) / Math.max(1e-6, r.x1 - r.x0));
 };
 // Steps the sim `sec` in exact 2 step holds; `each(t)` runs before each hold (input), `check(c, t)` after.
 const run = async (sec, each, check) => {
@@ -117,28 +126,48 @@ try {
     let lookWorst = 9;
     let lookWorstAt = '';
     let reached = 9;
+    let worstIn = 1;
+    let worstInAt = '';
+    let bigFrac = 0;
+    let bigAt = '';
     const checkView = (c, t) => {
       const v = viewPitch(c);
       if (v < lookWorst) {
         lookWorst = v;
         lookWorstAt = `t ${t.toFixed(2)} ${fmt(c)}`;
       }
+      const k = ratInFrame();
+      if (k < worstIn) {
+        worstIn = k;
+        worstInAt = `t ${t.toFixed(2)} ${fmt(c)}`;
+      }
+      const f = (D.region('ratDrawn') || {}).frac || 0;
+      if (f > bigFrac) {
+        bigFrac = f;
+        bigAt = `t ${t.toFixed(2)} ${fmt(c)}`;
+      }
     };
     await run(
-      1.2,
+      3.0,
       () => {
         const d = wallYaw();
         reached = Math.min(reached, Math.abs(d));
-        D.input('look', Math.abs(d) > 0.08 ? [-Math.sign(d) * sgn * Math.min(1, Math.abs(d) * 2), 0] : [0, 0]);
+        D.input('look', Math.abs(d) > 0.08 ? [-Math.sign(d) * sgn * Math.min(1, 0.3 + Math.abs(d)), 0] : [0, 0]);
       },
       checkView,
     );
     D.input('look', [0, 0]);
-    await run(2.5, null, checkView);
+    const yLet = D.region('cameraInfo').camYaw;
+    let drift = 0;
+    await run(2.5, null, (c, t) => {
+      checkView(c, t);
+      drift = Math.max(drift, Math.abs(wrap(c.camYaw - yLet)));
+    });
     const e = D.region('cameraInfo');
-    note(`A ${pose.name} look into the wall: came within ${reached.toFixed(2)} rad of straight behind, steepest ${lookWorst.toFixed(3)} (${lookWorstAt}); 2.5 s after: ${fmt(e)}`);
-    if (lookWorst < VIEW_MIN) problems.push(`A ${pose.name} look: view pitch ${lookWorst.toFixed(3)} under ${VIEW_MIN} (${lookWorstAt})`);
-    if (Math.abs(wrap(e.camYaw - pose.yaw)) < 1.2) problems.push(`A ${pose.name} look: the camera stayed behind the rat 2.5 s after the look (${fmt(e)})`);
+    note(`A ${pose.name} look into the wall: came within ${reached.toFixed(2)} rad of straight behind, steepest ${lookWorst.toFixed(3)} (${lookWorstAt}), least of the rat in frame ${worstIn.toFixed(2)} (${worstInAt}), largest ${bigFrac.toFixed(3)} (${bigAt}); 2.5 s after (yaw moved ${drift.toFixed(3)}): ${fmt(e)}`);
+    if (reached > 0.3) problems.push(`A ${pose.name} look: the look could not turn the camera behind the rat (came within ${reached.toFixed(2)} rad)`);
+    if (worstIn < 0.85) problems.push(`A ${pose.name} look: only ${(worstIn * 100).toFixed(0)}% of the rat in frame (${worstInAt})`);
+    if (drift > 0.3) problems.push(`A ${pose.name} look: the camera swung ${drift.toFixed(2)} rad away from where the player left it (${fmt(e)})`);
     if (e.length < 0.3) problems.push(`A ${pose.name} look: the arm is ${e.length.toFixed(2)} m 2.5 s after the look`);
     if (!ratOnScreen()) problems.push(`A ${pose.name} look: the rat is not on screen 2.5 s after the look`);
   }

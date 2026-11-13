@@ -6782,6 +6782,23 @@
    "_note": "P2-108: the den follow camera never loses the rat: (a) up the chopstick ladder and along the back of the dais behind the bottle-cap shrine (no colliders there: the drawn occluder index turns the see-through dither on), (b) from the M01 spawn move -1, 0.3 for 2 s against the west wall (the wall hugging framing swings the camera off the wall). Every frame: the drawn rat on screen at 4 to 45% of the frame height, the camera clear, the rat seen or dithered; (b) the arm at 0.25 m or more. Shots camden_shrine_<n>, camden_wall_<n>."
   },
   {
+   "name": "camera_corner_turn",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/camera_corner_turn.js",
+     "timeout": 240000
+    },
+    {
+     "sheets": true
+    }
+   ],
+   "_note": "P7-231 (Anmol 2026-11-13: hard to turn the camera round in corners): the rat backed into the den's north west corner and the back alley's north west corner, a full 360 degree turn with the real mouse (pointer lock, Playwright mouse). Every step: the camera yaw follows (no stall over 0.1 s, a full circle), the drawn rat on screen at 4 to 45% of the frame height, the camera clear, the rat never hidden without the fade; 2 s after letting go the yaw stays put. Shots p7_231_after_<case>_<n>, sheet p7_231_sheet (before rows from the negative control). Negative control NEZUMI_QUERY=camwallold=1 (region('cameraWallOld'): the old lift, yaw stop and swing back) must FAIL."
+  },
+  {
    "name": "camera_actors",
    "lockstep": true,
    "steps": [

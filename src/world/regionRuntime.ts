@@ -13,7 +13,7 @@ import { MoveRecorder, type MoveSample } from '../debug/moveMetrics';
 import * as THREE from 'three';
 import { PlayerSystem, type PlayerSnapshot } from '../actors/player/player';
 import { LANDING, MOVE } from '../actors/player/moveTuning';
-import { CAMERA, poleCamDebug, rimDebug, type CameraShot } from '../actors/player/cameraRig';
+import { CAMERA, poleCamDebug, rimDebug, wallCamDebug, type CameraShot } from '../actors/player/cameraRig';
 import { glanceDebug } from '../actors/rat/lookGlance';
 import { PEEK, peekDebug } from '../actors/player/hidePeek';
 import { settings, type CameraSettings } from '../core/settings';
@@ -6938,6 +6938,12 @@ export class RegionRuntime {
       poleCamDebug.noCut = a['on'] === true;
       return { on: poleCamDebug.noCut };
     }
+    // P7-231 debug (negative control): {on: true} the old wall rules (top down lift, overlook yaw stop, swing back after a
+    // look) come back (camera_corner_turn must then fail).
+    if (cmd === 'cameraWallOld') {
+      wallCamDebug.old = a['on'] === true;
+      return { on: wallCamDebug.old };
+    }
     // P6-054 debug (negative control): {on: true} no line rat is hidden at the lens (prisoner_lens_hide must then fail).
     if (cmd === 'lensHideOff') {
       lensHideDebug.off = a['on'] === true;
@@ -7581,6 +7587,8 @@ export class RegionRuntime {
       /** P2-076 attempt 3: on a tube rail the view's look offset (rad, eased; it springs back to 0) and whether it rides one. */
       /** P2-163: the ledge overlook (on, weight, the view's turn toward the facing in rad). */
       overlook: p.rig.overlookInfo,
+      /** P7-231: the player owns the yaw (look since the last stick push), the wall pull (arm pulled in, lens opened) and its weight. */
+      wallPull: p.rig.wallPullInfo,
       /** P4-055: the hide peek view (weights, the framed target, the plan, the view's yaw turn off the orbit). */
       peek: p.rig.peekInfo,
       // P4-067: the fight framing's weight (a rival framed beside the rat).

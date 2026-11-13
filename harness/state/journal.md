@@ -2547,3 +2547,11 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-13 23:53 [P7-230] done: Night fill near white, dusk fog slate, shotengai night magenta shadow replaced by slate navy, pachinko, gadoshita, rooftops dusk eased; all 18 regions in BASE_LOOK_REGIONS; new hue_all gate (98 frames ok, 4 lamp or sky exemptions by eye). Before set 37 of 90 poses over. Self-check: p7_230 sheets 1 and 2 read (floods gone, lights still warm), look scenarios ok, lightcheck ok, quick OK 43.
 - 2026-11-13 23:53 [P7-232] added: outro_ch12 M05 shot s2: Haru's tail tip cut by the frame at 7.25 to 8.0 s
 - 2026-11-13 23:53 [P7-233] added: Warmth leftovers: M27 and M26 outro shots, gadoshita grill, connector spawn cameras, reshoot ending_credits
+- 2026-11-13 23:53 [P7-231] start (attempt 1): Camera near walls and corners: never block turning, pull in and see through instead
+- 2026-11-14 01:11 [P7-013] start (attempt 1): UI polish: key-hint footer wraps at 720p, toggle sneak hint, small stick labels, HUD scale on big screens
+- 2026-11-14 01:11 [P7-126] start (attempt 1): Let bite (attack) be rebound on the Key bindings screen
+- 2026-11-14 01:11 mentor message mmwfdtv0q handled: Yes, it works in our setup. Until the end of Tuesday: one builder in the main copy, a second on UI, data and tooling tasks in its own copy, and the verifier on a snapshot. Testing stays lean. Back to one agent from Wednesday.
+- 2026-11-14 01:22 [P7-234] added: Prop quality audit: shoot every built prop, score it, list the worst with a fix plan
+- 2026-11-14 01:22 [P7-235] added: Rebuild vending machines: real fronts, lit panels, buttons, slot, bottle display
+- 2026-11-14 01:22 [P7-236] added: Rebuild pachinko machines: playfield, pins, lit frame, ball tray
+- 2026-11-14 01:22 mentor message mmwfe7yv7 handled: Yes, I get it. Many props are simple boxes. P7-234 shoots every prop, scores its look and its browser cost, and plans fixes within a budget. Then P7-235 rebuilds the vending machines and P7-236 the pachinko machines, both kept light so the game does not hang.
