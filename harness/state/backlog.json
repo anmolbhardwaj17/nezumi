@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-13T07:26:54.289Z",
+  "updated": "2026-11-13T08:52:05.878Z",
   "phases": [
     {
       "id": "P0",
@@ -18440,10 +18440,11 @@
       "agent": "builder",
       "priority": 4,
       "kind": "bug",
-      "status": "doing",
+      "status": "todo",
       "attempts": 1,
       "notes": [
-        "CAMERA TASK (planner P7): acceptance covers every actor, the whole duration and moving actors; builder flakecheck per CLAUDE.md camera rule (low usage mode: 3 runs only if a scenario fails)."
+        "CAMERA TASK (planner P7): acceptance covers every actor, the whole duration and moving actors; builder flakecheck per CLAUDE.md camera rule (low usage mode: 3 runs only if a scenario fails).",
+        "attempt 1 failed: Attempt 1 (5 rounds): planner sight costs cut seed 1 occlusion 15.5% to 3.5% but Shiro still hid 1.25 to 1.5 s on seeds 1, 2, 4 (planned camera is not the real one; held letter shot never re-plans) and shiro_fight_p2 regressed (shiroBot steers by camera). Reverted; kept the opt-in occlusion measure. Seed 4 swipe-tell bar issue no longer reproduces at HEAD (P6-067). NEXT ATTEMPT, different technique: do not change camera planning; instead fade or cut away the occluder (dither the gallery slab and any mesh between the real camera and Shiro to near clear while it blocks him, per frame from the real camera), so bots and plans are untouched. Patch of attempt 1: harness/reports/p6071/attempt.patch. Must keep shiro_fight_p2 and m49_framing ok."
       ],
       "created": "2026-11-08T09:10:48.496Z",
       "order": 10,
