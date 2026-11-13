@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-13T03:31:19.327Z",
+  "updated": "2026-11-13T04:07:53.076Z",
   "phases": [
     {
       "id": "P0",
@@ -20102,7 +20102,9 @@
       "kind": "polish",
       "status": "doing",
       "attempts": 1,
-      "notes": [],
+      "notes": [
+        "facility_harbor_connector failed once in quick (5.77 s walk vs 5 s, loaded machine), passed on rerun: noted as flake per low usage mode"
+      ],
       "created": "2026-11-12T23:28:30.409Z",
       "started": "2026-11-13T03:31:19.326Z"
     },
