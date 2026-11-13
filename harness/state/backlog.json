@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-13T23:18:54.851Z",
+  "updated": "2026-11-13T23:34:58.486Z",
   "phases": [
     {
       "id": "P0",
@@ -20632,13 +20632,16 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "Also facility_harbor_connector: repeat trip took 7.17 s and 8.57 s (limit 5 s) twice under load during P7-233, then passed twice. Check it with region_travel."
       ],
       "created": "2026-11-13T21:24:22.884Z",
-      "started": "2026-11-13T23:11:23.673Z"
+      "started": "2026-11-13T23:11:23.673Z",
+      "done": "2026-11-13T23:34:58.465Z",
+      "summary": "region_travel waits for a settled baseline before calling a leak; facility_harbor_connector judges walk time against region ready time. Self-check: both 3 of 3 under --load 2, negative controls fail, quick OK. Merge into main after P7-249 commits.",
+      "commit": "1c830c34"
     },
     {
       "id": "P7-239",
@@ -20869,10 +20872,11 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-11-13T22:25:31.453Z"
+      "created": "2026-11-13T22:25:31.453Z",
+      "started": "2026-11-13T23:19:13.125Z"
     },
     {
       "id": "P7-250",
@@ -20907,11 +20911,14 @@
       "agent": "builder",
       "priority": 4,
       "kind": "polish",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-13T22:53:10.093Z",
-      "started": "2026-11-13T23:11:23.625Z"
+      "started": "2026-11-13T23:11:23.625Z",
+      "done": "2026-11-13T23:34:58.395Z",
+      "summary": "Code-placed HUD parts (world prompt, squeak pill, cover tag, boss pointer, marker) scale in their own transform with hudScaleFor in JS boxes; also fixes the P7-239 marker landing off screen at 1440p. Self-check: mk_1440 read (marker on target, 1.5x), parts_1440, hud_label_centering ok, quick OK. Merge into main after P7-249 commits.",
+      "commit": "1c830c34"
     },
     {
       "id": "P7-252",
