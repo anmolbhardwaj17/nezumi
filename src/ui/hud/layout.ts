@@ -75,8 +75,9 @@ export function rectsOverlap(a: Rect, b: Rect, pad = 0): boolean {
  * Screen rectangle of the world marker placed at (x, y): the 36 px icon sits 44 px above the point, the distance label
  * under it (up to about 64 px wide), and an edge marker also carries an arrow reaching 40 px out.
  */
-export function markerRect(x: number, y: number, edge: boolean): Rect {
-  const r = { x0: x - 34, y0: y - 46, x1: x + 34, y1: y - 4 + 20 };
+export function markerRect(x: number, y: number, edge: boolean, themed = false): Rect {
+  // P7-214: a step's own icon is 52 px (the plain marker 36): 16 px more above the spot.
+  const r = { x0: x - 34, y0: y - (themed ? 62 : 46), x1: x + 34, y1: y - 4 + 20 };
   if (edge) return { x0: r.x0 - 44, y0: r.y0 - 44, x1: r.x1 + 44, y1: r.y1 + 44 };
   return r;
 }

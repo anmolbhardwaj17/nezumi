@@ -6,6 +6,8 @@ export interface KeepsakeTagInfo {
   mission: string;
   /** The mission's best grade, or "-" when none is on record. */
   grade: string;
+  /** P7-214: the drawn icon's url, or null (none for this keepsake, or not delivered). */
+  icon?: string | null;
 }
 
 export interface KeepsakeTag {
@@ -19,6 +21,12 @@ export interface KeepsakeTag {
 export function createKeepsakeTag(parent: HTMLElement): KeepsakeTag {
   const root = el('div', 'den-keepsake');
   root.hidden = true;
+  const icon = el('img', 'den-keepsake-icon') as HTMLImageElement;
+  icon.alt = '';
+  icon.width = 56;
+  icon.height = 56;
+  icon.draggable = false;
+  icon.hidden = true;
   const text = el('div', 'den-keepsake-text');
   const name = el('p', 'den-keepsake-name', '');
   const mission = el('p', 'den-keepsake-mission', '');
@@ -26,19 +34,21 @@ export function createKeepsakeTag(parent: HTMLElement): KeepsakeTag {
   const stamp = el('div', 'den-keepsake-grade');
   const letter = el('span', 'den-keepsake-letter', '');
   stamp.append(el('span', 'den-keepsake-best', 'Best'), letter);
-  root.append(text, stamp);
+  root.append(icon, text, stamp);
   parent.append(root);
   let last: KeepsakeTagInfo | null = null;
   return {
     root,
     update(info) {
-      if (info?.name === last?.name && info?.grade === last?.grade) return;
+      if (info?.name === last?.name && info?.grade === last?.grade && (info?.icon ?? null) === (last?.icon ?? null)) return;
       last = info;
       root.hidden = info === null;
       if (!info) return;
       name.textContent = info.name;
       mission.textContent = info.mission;
       letter.textContent = info.grade;
+      icon.hidden = !info.icon;
+      if (info.icon) icon.src = info.icon;
     },
     describe() {
       const r = root.hidden ? null : root.getBoundingClientRect();

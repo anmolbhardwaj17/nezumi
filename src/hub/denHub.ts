@@ -12,7 +12,7 @@ import { applyCook, buffText, newTips, stoveDishes } from '../meta/kitchen';
 import type { Grade } from '../meta/save';
 import { dishById, ingredientName } from '../systems/cooking/recipe';
 import { DEN_ANCHORS, KEEPSAKE_SHELF, keepsakeSlot, STOVE, WARDROBE } from '../world/regions/den/layout';
-import { KEEPSAKE_REACH, keepsakeAt, keepsakeRecord, shelfKeepsakes, type ShelfKeepsake } from '../meta/keepsakes';
+import { KEEPSAKE_ICON, KEEPSAKE_REACH, keepsakeAt, keepsakeRecord, shelfKeepsakes, type ShelfKeepsake } from '../meta/keepsakes';
 import { createKeepsakeTag, type KeepsakeTag } from '../ui/den/keepsakeTag';
 import { buildKeepsakeShelf, type KeepsakeShelf } from './keepsakeShelf';
 import { shopPrizes } from '../meta/cheeseSet';
@@ -414,7 +414,8 @@ export class DenHub {
   /** Per frame: the shelf's label, while the HUD shows. */
   private frameShelf(on: boolean): void {
     const k = on ? this.shelfAt : null;
-    this.keepsakeTag.update(k ? { name: k.name, mission: keepsakeRecord(k).title, grade: keepsakeRecord(k).grade } : null);
+    const art = k ? KEEPSAKE_ICON[k.id] : undefined;
+    this.keepsakeTag.update(k ? { name: k.name, mission: keepsakeRecord(k).title, grade: keepsakeRecord(k).grade, icon: art ? this.host.imageUrl(art) : null } : null);
   }
 
   /**

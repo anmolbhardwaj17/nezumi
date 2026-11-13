@@ -30,3 +30,19 @@ export function carryName(propId: string, itemId?: string | null): string {
   if (named) return named;
   return propId.replace(/^item_/, '').replace(/_/g, ' ');
 }
+
+/**
+ * P7-214: the drawn icon of a carried thing, by its items.json id (or its prop id): the Karasu trade items, Mori's notebook page,
+ * Gonzo's ledger, a confiscated capsule tube. Null: no art for it (the chip shows the name only).
+ */
+const CARRY_ICON: Readonly<Record<string, string>> = {
+  shiny_cap: 'icon_shiny_bottlecap',
+  shiny_ball: 'icon_shiny_pachinko_ball',
+  page: 'icon_notebook_page',
+  gonzo_ledger: 'icon_ledger',
+  capsule_tube: 'icon_evidence_capsule',
+};
+
+export function carryIconId(propId: string, itemId?: string | null): string | null {
+  return (itemId ? CARRY_ICON[itemId] : undefined) ?? CARRY_ICON[propId] ?? null;
+}

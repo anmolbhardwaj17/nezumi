@@ -16,6 +16,16 @@ export interface Keepsake {
 /** Every keepsake in story order (items.json `keepsakes`): a keepsake's index is its slot, so it never moves on the shelf. */
 export const KEEPSAKES = itemsJson.keepsakes as readonly Keepsake[];
 
+/** P7-214: the drawn icon on the shelf label of a keepsake that has one (the rest show the name and the mission only). */
+export const KEEPSAKE_ICON: Readonly<Record<string, string>> = {
+  crow_shiny: 'icon_shiny_bottlecap',
+  empty_capsule: 'icon_evidence_capsule',
+  bell_string: 'icon_kitten_bell',
+  ledger_clip: 'icon_ledger',
+  page_corner: 'icon_notebook_page',
+  haori_corner: 'icon_haori_ginko',
+};
+
 /** A keepsake on the shelf for a save: its slot, the mission's title and the mission's best grade (null: none recorded). */
 export interface ShelfKeepsake extends Keepsake {
   slot: number;

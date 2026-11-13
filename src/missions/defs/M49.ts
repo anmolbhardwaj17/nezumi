@@ -54,7 +54,7 @@ export const M49_MISSION: MissionDef = {
   objectives: [
     { id: M49.climb, type: 'cutscene', text: 'Watch Tetsu climb to the roof', cutscene: OPEN_CUTSCENE, dialogue: OPEN_LINES, region: ROOF_ID },
     { id: M49.phase1, type: 'scripted', text: 'Keep Shiro away from Tetsu', hint: 'Press {squeak} to draw him off. Roll with {dodge} when his tail goes flat', region: ROOF_ID, after: [M49.climb] },
-    { id: M49.phase2, type: 'scripted', text: 'Gnaw the sign’s three bolts', hint: 'Gnaw the bolts at the sign’s foot with {gnaw}. Stay out of the lane when it falls', marker: 'roof_sign', region: ROOF_ID, after: [M49.phase1] },
+    { id: M49.phase2, type: 'scripted', markerIcon: 'icon_neon_bolt', text: 'Gnaw the sign’s three bolts', hint: 'Gnaw the bolts at the sign’s foot with {gnaw}. Stay out of the lane when it falls', marker: 'roof_sign', region: ROOF_ID, after: [M49.phase1] },
     { id: M49.phase3, type: 'scripted', text: 'Save Shiro from the edge', hint: 'Press {gadget} to throw the line at his tail. Steer to keep the needle in the band', marker: 'roof_edge', region: ROOF_ID, after: [M49.phase2] },
     { id: M49.end, type: 'cutscene', text: 'Watch Shiro leave', cutscene: FINALE_CUTSCENE, dialogue: FINALE_LINES, region: ROOF_ID, after: [M49.phase3] },
   ],

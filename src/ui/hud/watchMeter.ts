@@ -77,19 +77,25 @@ export interface WatchMeterView {
   describe(): { shown: boolean; id: string | null; phase: string | null; why: string | null; band: string | null; label: string; sub: string; count: string; bar: number };
 }
 
-export function createWatchMeter(): WatchMeterView {
+export function createWatchMeter(eyeUrl: string | null = null): WatchMeterView {
   const el = div('hud-watch');
   el.hidden = true;
   el.setAttribute('role', 'img');
   // The eye: open (an almond, the iris in the band's colour) when he looks up; shut (a lowered lid, lashes down) while he counts.
   const eye = svg('svg', { class: 'hud-watch-eye', viewBox: '0 0 64 40', width: '52', height: '33' });
   const open = svg('g', { class: 'open' });
-  open.append(
-    svg('path', { class: 'lid', d: 'M3 20 Q32 -4 61 20 Q32 44 3 20 Z' }),
-    svg('circle', { class: 'iris', cx: '32', cy: '20', r: '11' }),
-    svg('circle', { class: 'pupil', cx: '32', cy: '20', r: '5' }),
-    svg('circle', { class: 'glint', cx: '35.5', cy: '16.5', r: '1.8' }),
-  );
+  if (eyeUrl) {
+    // P7-214: the delivered watchful eye (icon_eye_detect) is the open eye; the shut eye stays drawn.
+    const img = svg('image', { href: eyeUrl, x: '4', y: '-2', width: '56', height: '44', preserveAspectRatio: 'xMidYMid meet' });
+    open.append(img);
+  } else {
+    open.append(
+      svg('path', { class: 'lid', d: 'M3 20 Q32 -4 61 20 Q32 44 3 20 Z' }),
+      svg('circle', { class: 'iris', cx: '32', cy: '20', r: '11' }),
+      svg('circle', { class: 'pupil', cx: '32', cy: '20', r: '5' }),
+      svg('circle', { class: 'glint', cx: '35.5', cy: '16.5', r: '1.8' }),
+    );
+  }
   const shut = svg('g', { class: 'shut' });
   shut.append(
     svg('path', { class: 'lidline', d: 'M5 16 Q32 34 59 16' }),

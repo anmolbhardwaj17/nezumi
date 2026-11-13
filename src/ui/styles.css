@@ -319,10 +319,12 @@ html[data-sub-size='large'] { --sub-size: 27px; }
 /* The keepsake shelf's label (P6-005): the name, the mission and the best grade, bottom middle while Haru stands at one. */
 .den-keepsake {
   position: absolute; left: 50%; translate: -50% 0; bottom: max(28px, env(safe-area-inset-bottom)); box-sizing: border-box;
-  min-width: 300px; max-width: min(460px, calc(100vw - 32px)); padding: 9px 12px 10px 16px; display: flex; align-items: center; justify-content: space-between; gap: 18px;
+  min-width: 300px; max-width: min(520px, calc(100vw - 32px)); padding: 9px 12px 10px 16px; display: flex; align-items: center; justify-content: space-between; gap: 14px;
   background: var(--panel); border: 1px solid var(--edge); box-shadow: var(--glow); font-family: var(--font-ui); color: var(--bone);
 }
 .den-keepsake[hidden] { display: none; }
+.den-keepsake-icon { flex: none; display: block; width: 56px; height: 56px; object-fit: contain; }
+.den-keepsake-icon[hidden] { display: none; }
 .den-keepsake-text { min-width: 0; }
 .den-keepsake-name { margin: 0; font-size: 21px; font-weight: 700; letter-spacing: 0.02em; line-height: 1.2; color: var(--bone); }
 .den-keepsake-mission { margin: 2px 0 0; font-size: 16px; line-height: 1.25; color: var(--muted); }
@@ -497,6 +499,7 @@ html[data-sub-size='large'] { --sub-size: 27px; }
 .hud-objective { font-size: 22px; font-weight: 600; line-height: 1.15; letter-spacing: 0.03em; text-shadow: 0 1px 0 var(--ink); }
 /* P5-015: the second step of an either-order pair, under the first. */
 .hud-objective-alt { margin-top: 3px; padding-top: 3px; border-top: 1px solid rgba(255, 158, 61, 0.35); }
+.hud-sub.with-icon { min-height: 26px; padding-left: 32px; line-height: 26px; background: var(--sub-icon) no-repeat left center / 26px 26px; }
 .hud-sub { margin-top: 1px; font-size: 17px; font-weight: 600; letter-spacing: 0.12em; color: var(--neon-cyan); }
 /* Tutorial hint under the objective (P2-075): text with the device's button glyphs. P3-034: inline flow, not flex: a
    glyph and the words beside it wrap like text (in a flex row every text run was one item, so a long run left its glyph
@@ -544,6 +547,7 @@ html[data-sub-size='large'] { --sub-size: 27px; }
 .hud-tail[data-band='amber'] { --tail: #f2c14e; }
 .hud-tail[data-band='red'] { --tail: #e2382b; border-color: rgba(226, 56, 43, 0.75); }
 .hud-tail.paused { opacity: 0.7; }
+.hud-tail-icon { flex: none; display: block; width: 44px; height: 44px; object-fit: contain; }
 .hud-tail-eye { flex: none; display: block; overflow: visible; }
 .hud-tail-eye .lid { fill: rgba(11, 14, 20, 0.9); stroke: var(--bone); stroke-width: 2.4; stroke-linejoin: round; }
 .hud-tail-eye .iris { fill: var(--tail); filter: drop-shadow(0 0 4px var(--tail)); transition: fill 200ms; }
@@ -656,6 +660,11 @@ html[data-sub-size='large'] { --sub-size: 27px; }
 .hud-raid { border-color: rgba(214, 64, 52, 0.85); }
 .hud-raid .hud-chip-text { color: #ffd2cc; letter-spacing: 0.04em; }
 .hud-raid[hidden] { display: none; }
+.hud-hazard { border-color: rgba(255, 158, 61, 0.85); }
+.hud-hazard[hidden] { display: none; }
+.hud-hazard[data-kind='gas'] { border-color: rgba(168, 214, 70, 0.85); }
+.hud-hazard img[hidden] { display: none; }
+.hud-hazard .hud-chip-text { letter-spacing: 0.1em; text-transform: uppercase; }
 .hud-pups-part { display: inline-flex; align-items: baseline; gap: 5px; }
 .hud-pups-part[hidden] { display: none; }
 .hud-pups-n { font-size: 22px; font-weight: 700; }
@@ -682,6 +691,9 @@ html[data-sub-size='large'] { --sub-size: 27px; }
 
 .hud-marker { position: absolute; left: 0; top: 0; width: 36px; height: 36px; margin: -44px 0 0 -18px; will-change: transform; transition: opacity 140ms ease-out; }
 .hud-marker.faded { opacity: 0; }
+/* P7-214: a step's own icon (M41's exit, a valve wheel, a mooring rope) is drawn art with more detail: 52 px, not 36. */
+.hud-marker.themed { width: 52px; height: 52px; margin: -60px 0 0 -26px; }
+.hud-marker.themed img { width: 52px; height: 52px; }
 .hud-marker img { display: block; width: 36px; height: 36px; animation: marker-bob 1.6s ease-in-out infinite; filter: drop-shadow(0 0 8px rgba(255, 158, 61, 0.8)); }
 @keyframes marker-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
 .hud-marker-dist { position: absolute; left: 50%; top: 100%; transform: translateX(-50%); margin-top: 1px; padding: 0 6px; font-size: 14px; font-weight: 600; letter-spacing: 0.08em; white-space: nowrap; background: rgba(11, 14, 20, 0.78); color: var(--sodium); }
@@ -702,6 +714,10 @@ html[data-sub-size='large'] { --sub-size: 27px; }
 .hud-boss-pointer.bottom .hud-boss-pointer-name { font-size: 15px; padding: 4px 10px 4px 12px; }
 .hud-boss-pointer.bottom .hud-boss-pointer-arrow::before { left: 34px; top: -13px; width: 26px; height: 26px; }
 /* P6-023: the typhoon gust's edge arrow: the wind icon on the edge the wind comes from, a notched head along the wind. It pulses through the warning and dims in a shelter. */
+.hud-current { position: absolute; left: max(18px, env(safe-area-inset-left)); bottom: calc(max(18px, env(safe-area-inset-bottom)) + 132px); display: flex; align-items: center; gap: 6px; padding: 3px 12px 3px 6px; background: var(--panel); border: 1px solid rgba(46, 230, 214, 0.45); pointer-events: none; }
+.hud-current[hidden] { display: none; }
+.hud-current-arrow { display: block; width: 54px; height: 54px; object-fit: contain; }
+.hud-current-word { --ls: 0.16em; font-size: 15px; font-weight: 700; letter-spacing: var(--ls); margin-right: calc(var(--ls) * -1); text-transform: uppercase; color: var(--neon-cyan); }
 .hud-gust-arrow { position: absolute; left: 0; top: 0; width: 0; height: 0; will-change: transform; pointer-events: none; }
 .hud-gust-arrow img { position: absolute; left: -24px; top: -24px; width: 48px; height: 48px; border-radius: 50%; background: rgba(11, 14, 20, 0.72); box-shadow: 0 0 0 2px #dff4f2; }
 .hud-gust-arrow-head { position: absolute; left: 0; top: 0; width: 0; height: 0; }
@@ -719,10 +735,14 @@ html[data-sub-size='large'] { --sub-size: 27px; }
 
 .hud-prompt-slot { position: absolute; left: 0; top: 0; will-change: transform; }
 .hud-prompt { display: flex; align-items: center; gap: 8px; transform: translate(-50%, -100%); margin-top: -6px; padding: 4px 10px; background: var(--panel); border: 1px solid var(--sodium); box-shadow: 0 0 14px rgba(255, 158, 61, 0.25); white-space: nowrap; }
+.hud-prompt-icon { display: block; box-sizing: border-box; width: 30px; height: 30px; margin: -2px 0; padding: 2px; object-fit: contain; border-radius: 6px; background: rgba(232, 224, 208, 0.22); }
 .hud-prompt-verb { --ls: 0.12em; font-size: 21px; font-weight: 700; letter-spacing: var(--ls); margin-right: calc(var(--ls) * -1); text-box: trim-both cap alphabetic; text-transform: uppercase; color: var(--bone); }
 /* P4-004 slow gnaw: two thin bars over the Gnaw prompt (never down on the rat): how far through the page (bone), the tear meter (red, hot near full). */
 .hud-prompt { position: relative; }
 .hud-gnaw-meter { position: absolute; left: 10px; right: 10px; bottom: calc(100% + 4px); display: flex; flex-direction: column; gap: 3px; padding: 3px 4px; background: var(--panel); border: 1px solid rgba(232, 224, 208, 0.35); }
+.hud-gnaw-meter.badged { display: grid; grid-template-columns: 26px 1fr; align-items: center; column-gap: 6px; row-gap: 3px; }
+.hud-gnaw-badge { grid-row: 1 / span 2; width: 26px; height: 26px; display: block; }
+.hud-ally-cmd-icon { width: 22px; height: 22px; display: block; }
 .hud-gnaw-bar { height: 5px; background: rgba(232, 224, 208, 0.16); overflow: hidden; }
 .hud-gnaw-fill { height: 100%; width: 0; }
 .hud-gnaw-progress .hud-gnaw-fill { background: var(--bone); }
@@ -755,12 +775,19 @@ html[data-sub-size='large'] { --sub-size: 27px; }
 .hud-health { position: absolute; left: 0; top: 0; display: flex; gap: 5px; padding: 5px 7px; background: rgba(11, 14, 20, 0.62); border: 1px solid rgba(46, 230, 214, 0.28); border-radius: 12px; will-change: transform; animation: hud-health-in 160ms ease-out; }
 /* Opacity only: the row is placed with an inline transform, which a transform keyframe would override. */
 @keyframes hud-health-in { from { opacity: 0; } to { opacity: 1; } }
-.hud-pip { position: relative; display: block; width: 14px; height: 14px; box-sizing: border-box; border-radius: 50%; border: 2px solid rgba(232, 224, 208, 0.5); background: transparent; }
-.hud-pip::after { content: ''; position: absolute; left: 50%; top: -1px; width: 2px; height: 14px; margin-left: -1px; background: rgba(232, 224, 208, 0.5); transform: rotate(45deg); }
+.hud-pip { position: relative; display: block; width: 22px; height: 22px; box-sizing: border-box; border-radius: 50%; border: 2px solid rgba(232, 224, 208, 0.5); background: transparent; }
+.hud-pip::after { content: ''; position: absolute; left: 50%; top: 0; width: 2px; height: 18px; margin-left: -1px; background: rgba(232, 224, 208, 0.5); transform: rotate(45deg); }
 .hud-pip.on { border-color: var(--bone); background: var(--lantern-red); box-shadow: 0 0 6px rgba(226, 56, 43, 0.75); }
 .hud-pip.on::after { display: none; }
 .hud-health.cb .hud-pip.on { background: var(--bone); box-shadow: 0 0 6px rgba(232, 224, 208, 0.6); }
 .hud-pip.lost { animation: hud-pip-lost 700ms ease-out; }
+.hud-health.art { background: rgba(214, 205, 190, 0.34); }
+.hud-health.art .hud-pip { border: 0; border-radius: 0; background: var(--pip-off) center / contain no-repeat; box-shadow: none; }
+.hud-health.art .hud-pip::after { display: none; }
+.hud-health.art .hud-pip.on { background: var(--pip-on) center / contain no-repeat; box-shadow: none; }
+.hud-health.art .hud-pip.lost { animation-name: hud-pip-lost-art; }
+@keyframes hud-pip-lost-art { 0% { transform: scale(1.6); filter: brightness(2.4); } 35% { transform: scale(1.15); } 100% { transform: none; filter: none; } }
+.hud-health.art.cb .hud-pip.on { filter: grayscale(1) brightness(1.3); }
 .hud-health.empty { border-color: rgba(226, 56, 43, 0.7); }
 @keyframes hud-pip-lost { 0% { transform: scale(1.6); border-color: #fff; background: rgba(255, 255, 255, 0.85); } 35% { transform: scale(1.15); } 100% { transform: none; } }
 .hud-stamina-icon { position: absolute; left: 0; top: 0; display: block; will-change: transform; filter: drop-shadow(0 0 4px rgba(0, 0, 0, 0.8)); }

@@ -149,7 +149,8 @@ const walk = (dir, root, acc = []) => {
   for (const e of fs.readdirSync(path.join(root, dir), { withFileTypes: true })) {
     const rel = `${dir}/${e.name}`;
     if (e.isDirectory()) walk(rel, root, acc);
-    else if (/\.(ts|json)$/.test(e.name)) acc.push({ file: rel, text: fs.readFileSync(path.join(root, rel), 'utf8') });
+    // build/ (the web head plugin places icon_favicon and keyart_og_share) is read too, for .mjs files (P7-214).
+    else if (/\.(ts|json)$/.test(e.name) || (dir.startsWith('build') && /\.mjs$/.test(e.name))) acc.push({ file: rel, text: fs.readFileSync(path.join(root, rel), 'utf8') });
   }
   return acc;
 };
@@ -159,7 +160,7 @@ export function placementReport(root) {
   if (!fs.existsSync(path.join(root, 'src')) || !fs.existsSync(path.join(root, 'harness/requests/assets.json'))) return {};
   const requests = JSON.parse(fs.readFileSync(path.join(root, 'harness/requests/assets.json'), 'utf8')).requests ?? [];
   const names = ['harness/data/items.json'].filter((f) => fs.existsSync(path.join(root, f))).map((f) => fs.readFileSync(path.join(root, f), 'utf8'));
-  return placements(approvedImages(requests).map((r) => r.id), walk('src', root), names);
+  return placements(approvedImages(requests).map((r) => r.id), [...walk('src', root), ...(fs.existsSync(path.join(root, 'build')) ? walk('build', root) : [])], names);
 }
 
 // CLI: `node harness/bin/assetwiring.mjs [--ids a,b,c]`. Prints the WIRING rows, then each approved image no game code

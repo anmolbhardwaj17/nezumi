@@ -55,7 +55,7 @@ export interface TailMeterView {
   describe(): { shown: boolean; band: string | null; label: string; count: string };
 }
 
-export function createTailMeter(): TailMeterView {
+export function createTailMeter(iconUrl: string | null = null): TailMeterView {
   const el = div('hud-tail');
   el.hidden = true;
   el.setAttribute('role', 'img');
@@ -67,6 +67,17 @@ export function createTailMeter(): TailMeterView {
     svg('circle', { class: 'pupil', cx: '32', cy: '20', r: '5' }),
     svg('circle', { class: 'glint', cx: '35.5', cy: '16.5', r: '1.8' }),
   );
+  // P7-214: the delivered Tail icon (icon_tail_meter: paw prints toward a crosshair) takes the eye's place; the band's colour stays in the three segments.
+  let badge: HTMLImageElement | null = null;
+  if (iconUrl) {
+    badge = document.createElement('img');
+    badge.className = 'hud-tail-icon';
+    badge.src = iconUrl;
+    badge.alt = '';
+    badge.width = 44;
+    badge.height = 44;
+    badge.draggable = false;
+  }
   const body = div('hud-tail-body');
   const kicker = div('hud-tail-kicker', 'Tail');
   const bands = div('hud-tail-bands');
@@ -78,7 +89,7 @@ export function createTailMeter(): TailMeterView {
   const label = div('hud-tail-label');
   body.append(kicker, bands, label);
   const count = div('hud-tail-count');
-  el.append(eye, body, count);
+  el.append(badge ?? eye, body, count);
   let shown: TailHud | null = null;
   let text = '';
   let countText = '';

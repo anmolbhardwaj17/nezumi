@@ -1,3 +1,4 @@
+import { promptIconId } from './promptIcon';
 import { createTailMeter, type TailHud } from './tailMeter';
 import { createWatchMeter, type WatchHud } from './watchMeter';
 import { createGasRing } from './gasRing';
@@ -16,7 +17,7 @@ import { buffText, dishName } from '../../meta/kitchen';
 import { el, iconImg } from '../menu/dom';
 import { createEye, type EyeWidget } from './eyeView';
 import { eyeAngle, eyeColor, eyeKind, eyeShape, nearbyEyes, ringPoint, spreadAngles, type EyeKind, type EyeSource } from './eyes';
-import { carryName } from './carryName';
+import { carryIconId, carryName } from './carryName';
 import { arcDash, awaySide, MARKER_HOLD_M, markerDistance, besideRat, clampToEdge, pipsBeside, decayNoise, formatClock, GEM_STEPS, gemColor, gemStep, markerOpacity, markerRect, pillClear, projectToScreen, pushClear, ratOverlaps, rectAt, slideAlongBorder, type HudItemRect, type RatSide, type Rect } from './layout';
 import type { NoiseRingState } from './noiseRing3d';
 import type { GoalRingState } from './goalRing3d';
@@ -30,7 +31,7 @@ import { GUST_ARROW, gustArrowAt } from './gustArrow';
 import type { TyphoonCue } from '../../systems/gusts';
 import { ratBoxCorners } from './ratBox';
 import type { FightHud, FightRowId } from './fightState';
-import { hudChip, promptPill } from './parts';
+import { cssUrl, hudChip, promptPill } from './parts';
 import { drawChewRing, type ChewRingState } from './gnawRing';
 import { createSaveMark, SaveMarkQueue } from './saveMark';
 import { glyphEl } from '../glyphs/draw';
@@ -172,6 +173,8 @@ export interface HudPlayer {
   mode?: string;
   /** P7-174: the Thread-Line has a hook or zip line in reach (the Hook prompt could show) or its line is in flight. */
   threadReach?: boolean;
+  /** P7-214: the flow of the current the rat swims in (m/s, x and z), or null: the current cue. */
+  currentFlow?: [number, number] | null;
 }
 
 /** An objective shown without a mission (debug `ui('demoObjective')`, and review shots in regions that have no mission yet). */
@@ -244,7 +247,7 @@ const GAUGE_R = 17;
 const GAUGE_BOX = 46;
 const GAUGE_ICON = 24;
 /** P3-006 health pips: one pip's size, the gap between pips and the row's padding (px). */
-const PIP = 14;
+const PIP = 22;
 const PIP_GAP = 5;
 const PIPS_PAD: readonly [number, number] = [7, 5];
 /** How long a pip just lost blinks (ms). */
@@ -297,7 +300,7 @@ function toastIconSvg(kind: 'checkpoint' | 'retry'): SVGSVGElement {
  * teeth are, the bottom bar the tear meter (it turns hot near full). Lives inside the prompt pill (rebuilt with it). Returns
  * what it shows, or null.
  */
-function drawGnawMeter(pill: HTMLElement | null, m: { progress: number; tear: number } | null): { progress: number; tear: number } | null {
+function drawGnawMeter(pill: HTMLElement | null, m: { progress: number; tear: number } | null, iconUrl: string | null = null): { progress: number; tear: number } | null {
   const old = pill?.querySelector<HTMLElement>('.hud-gnaw-meter') ?? null;
   if (!pill || !m) {
     old?.remove();
@@ -306,6 +309,13 @@ function drawGnawMeter(pill: HTMLElement | null, m: { progress: number; tear: nu
   let box = old;
   if (!box) {
     box = el('div', 'hud-gnaw-meter');
+    // P7-214: the slow gnaw badge (icon_slow_gnaw) leads the two bars.
+    const badge = iconImg(iconUrl, 26, '');
+    if (badge) {
+      badge.className = 'hud-gnaw-badge';
+      box.classList.add('badged');
+      box.append(badge);
+    }
     for (const k of ['progress', 'tear']) {
       const row = el('div', `hud-gnaw-bar hud-gnaw-${k}`);
       row.append(el('div', 'hud-gnaw-fill'));
@@ -414,7 +424,14 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
   // P6-011: the Raid chip, up while the current region is raided (the icon and the word, never colour alone).
   const raidChip = hudChip(src.imageUrl('icon_raid_alert'), 'Raid', { cls: 'hud-raid', alt: 'Raid' });
   raidChip.hidden = true;
-  status.append(raidChip, cheeseChip, carryChip, buffChip, gadgetChip, pupChip, escortChip);
+  // P7-214: the hazard chip: the exterminator's gas (icon_gas_warning) or a grill's heat (icon_heat_warning) while the rat is in it.
+  const hazardChip = hudChip(null, '', { cls: 'hud-hazard', alt: '' });
+  hazardChip.hidden = true;
+  const hazardIcons = { gas: iconImg(src.imageUrl('icon_gas_warning'), 30, ''), heat: iconImg(src.imageUrl('icon_heat_warning'), 30, '') };
+  const hazardWord = el('span', 'hud-chip-text', '');
+  hazardChip.append(...[hazardIcons.gas, hazardIcons.heat].filter((x): x is HTMLImageElement => !!x), hazardWord);
+  const hazardIn = { gas: false, heat: false };
+  status.append(raidChip, hazardChip, cheeseChip, carryChip, buffChip, gadgetChip, pupChip, escortChip);
   // P5-023: the Ginko chip (her portrait, her name and pips, her state word, the two command buttons while they work). In
   // the status column only while she is with Haru (the slot leaves the DOM, never hidden by :empty).
   const allyChip = el('div', 'hud-chip hud-ally');
@@ -476,6 +493,14 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
   const gustArrowIcon = iconImg(src.imageUrl('icon_wind_gust'), GUST_ARROW.icon, '');
   gustArrow.append(gustArrowHead);
   if (gustArrowIcon) gustArrow.append(gustArrowIcon);
+  // P7-214: the current cue (icon_current_arrow turned along the flow, as the camera sees it) on the left while the rat swims in a current.
+  const currentCue = el('div', 'hud-current');
+  currentCue.hidden = true;
+  const currentIcon = iconImg(src.imageUrl('icon_current_arrow'), 54, '');
+  if (currentIcon) currentIcon.className = 'hud-current-arrow';
+  currentCue.append(...(currentIcon ? [currentIcon] : []), el('span', 'hud-current-word', 'Current'));
+  currentCue.setAttribute('aria-label', 'Current');
+  let currentShown: { angle: number } | null = null;
   let gustArrowShown: { x: number; y: number; angle: number; phase: string; sheltered: boolean } | null = null;
 
   // The noise ring is drawn in the world (src.noiseRing, a depth tested ring on the floor); this layer keeps the stamina gauge.
@@ -488,7 +513,10 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
   const staminaCost = svgEl('circle', { class: 'cost', r: String(GAUGE_R), cx: '0', cy: '0', transform: 'rotate(-90)' });
   staminaGroup.append(staminaBack, staminaTrack, staminaCost, staminaArc);
   world.append(staminaGroup);
-  const staminaIcon = iconImg(src.imageUrl('icon_stamina'), GAUGE_ICON, '');
+  const staminaUrl = src.imageUrl('icon_stamina');
+  const swimIconUrl = src.imageUrl('icon_swim_stamina');
+  let staminaSwim = false;
+  const staminaIcon = iconImg(staminaUrl, GAUGE_ICON, '');
   if (staminaIcon) {
     staminaIcon.className = 'hud-stamina-icon';
     staminaIcon.hidden = true;
@@ -498,6 +526,14 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
   const healthRow = el('div', 'hud-health');
   healthRow.setAttribute('role', 'img');
   healthRow.hidden = true;
+  // P7-214: the delivered paw pips (icon_health_pip_full and _empty) replace the drawn rings; without both files the rings stay.
+  const pipOn = src.imageUrl('icon_health_pip_full');
+  const pipOff = src.imageUrl('icon_health_pip_empty');
+  if (pipOn && pipOff) {
+    healthRow.classList.add('art');
+    healthRow.style.setProperty('--pip-on', cssUrl(pipOn));
+    healthRow.style.setProperty('--pip-off', cssUrl(pipOff));
+  }
   let pipEls: HTMLElement[] = [];
 
   // ---- Light gem, bottom left ------------------------------------------------------------------
@@ -538,12 +574,12 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
   /** The row on screen: which run's goal and its state (a change in play plays its sound once). */
   let optShown: { key: string; state: string } | null = null;
   // P4-013: the tail meter, under the objective tracker (top left when there is none).
-  const tailMeter = createTailMeter();
+  const tailMeter = createTailMeter(src.imageUrl('icon_tail_meter'));
   // P5-074: the watch meter (a counting man's eyes), in the same slot (under the tail meter if both show).
-  const watchMeter = createWatchMeter();
+  const watchMeter = createWatchMeter(src.imageUrl('icon_eye_detect'));
   // P6-014: the gas cycle ring, in the same left slot (under the watch meter or the tail meter if they show).
   const gasRing = createGasRing(src.imageUrl('icon_gas_cycle_timer'));
-  root.append(world, eyesLayer, tracker, optRow, tailMeter.el, watchMeter.el, gasRing.el, status, marker, ...extraMarkers.map((x) => x.el), ...coverTags, squeak, bossPointer, gustArrow, prompt, gem, hideChip, healthRow, toast, saveMark.el);
+  root.append(world, eyesLayer, tracker, optRow, tailMeter.el, watchMeter.el, gasRing.el, status, marker, ...extraMarkers.map((x) => x.el), ...coverTags, squeak, bossPointer, gustArrow, currentCue, prompt, gem, hideChip, healthRow, toast, saveMark.el);
   // P4-067: the fight layer (control strip, rival pips, pops).
   const combat = createCombatHud(root, src.glyphs);
   // P7-172: the line strip (Pump, Up, Down, Let go) while Haru hangs on a cord, a hook or a zip line.
@@ -696,6 +732,11 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     // (the den hub's "Talk to Ginko") would otherwise stay up. The load emits this before the new player's first step.
     src.bus.on('region:loaded', () => {
       focus = null;
+      hazardIn.gas = false;
+      hazardIn.heat = false;
+    }),
+    src.bus.on('hazard:zone', (e) => {
+      if (e.kind === 'gas' || e.kind === 'heat') hazardIn[e.kind] = e.phase === 'enter';
     }),
     src.bus.on('noise:emit', (e) => {
       if (e.source !== 'player') return;
@@ -820,6 +861,8 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     (e as HTMLElement).style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
   };
 
+  /** P7-214: the clock icon of the tracker's sub line now (a url), or null. */
+  let subIcon: string | null = null;
   function renderTracker(f: MissionFacts): void {
     const d = demo;
     let kicker = '';
@@ -829,6 +872,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     let alt = '';
     let step = 0;
     let hintRuled = false;
+    subIcon = null;
     const held = stepDone && performance.now() < stepDone.until && !d && (f.status === 'running' || f.status === 'starting') ? stepDone : null;
     if (!held) stepDone = null;
     if (d) {
@@ -863,7 +907,10 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
       }
       if (f.objective.progress) sub = `${f.objective.progress.have} / ${f.objective.progress.need}`;
       // P4-032: a running clock (M28's flood) shows beside the progress of the objective it runs under.
-      if (f.objective.timerLeft !== undefined) sub = sub ? `${sub}  ·  ${formatClock(f.objective.timerLeft)}` : formatClock(f.objective.timerLeft);
+      if (f.objective.timerLeft !== undefined) {
+        sub = sub ? `${sub}  ·  ${formatClock(f.objective.timerLeft)}` : formatClock(f.objective.timerLeft);
+        if (f.objective.timerIcon) subIcon = src.imageUrl(f.objective.timerIcon);
+      }
     }
     tracker.classList.toggle('done', held !== null);
     stepNum.textContent = step > 0 ? String(step) : '';
@@ -904,6 +951,9 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     trackerAlt.hidden = alt === '';
     trackerSub.textContent = sub;
     trackerSub.hidden = sub === '';
+    // P7-214: a clock's own icon (the flood, the boat's departure) sits before the time.
+    trackerSub.classList.toggle('with-icon', subIcon !== null);
+    if (subIcon) trackerSub.style.setProperty('--sub-icon', cssUrl(subIcon));
     if (text !== lastObjectiveText) {
       if (lastObjectiveText !== '') flashTracker();
       lastObjectiveText = text;
@@ -935,6 +985,15 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
   function renderStatus(p: HudPlayer | null): void {
     const raided = src.raid?.() === true;
     if (raidChip.hidden === raided) raidChip.hidden = !raided;
+    const haz = hazardIn.gas ? 'gas' : hazardIn.heat ? 'heat' : null;
+    if ((hazardChip.dataset['kind'] ?? '') !== (haz ?? '')) {
+      hazardChip.dataset['kind'] = haz ?? '';
+      hazardChip.hidden = haz === null;
+      hazardWord.textContent = haz === 'gas' ? 'Gas' : haz === 'heat' ? 'Heat' : '';
+      if (hazardIcons.gas) hazardIcons.gas.hidden = haz !== 'gas';
+      if (hazardIcons.heat) hazardIcons.heat.hidden = haz !== 'heat';
+      hazardChip.setAttribute('aria-label', haz === 'gas' ? 'In gas: hold breath, get out' : haz === 'heat' ? 'In heat: get out' : '');
+    }
     const pc = src.pups?.() ?? null;
     const pk = pc ? `${pc.with}:${pc.waiting}:${pc.lost}:${pc.total}` : '';
     if (pk !== pupKey) {
@@ -969,7 +1028,8 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
       const pup = /^pup_carry/.test(carrying);
       // P6-011: the oath scroll shows its own icon.
       const scroll = p?.carryingItem === 'oath_scroll';
-      carryChip.append(hudChip(capsule ? src.imageUrl('icon_capsule') : pup ? src.imageUrl('icon_pup_carry') : scroll ? src.imageUrl('icon_oath_scroll') : null, capsule ? 'Capsule' : pup ? 'Pup' : carryName(carrying, p?.carryingItem), { cls: 'hud-carry-chip', alt: 'Carrying' }));
+      const carryArt = carryIconId(carrying, p?.carryingItem);
+      carryChip.append(hudChip(carryArt ? src.imageUrl(carryArt) : capsule ? src.imageUrl('icon_capsule') : pup ? src.imageUrl('icon_pup_carry') : scroll ? src.imageUrl('icon_oath_scroll') : null, capsule ? 'Capsule' : pup ? 'Pup' : carryName(carrying, p?.carryingItem), { cls: 'hud-carry-chip', alt: 'Carrying' }));
     }
     // P2-017: the dish buff waiting for (or used by) the next mission: the dish icon, its name and the grade.
     const buff = src.save.get().buff;
@@ -1050,7 +1110,14 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
       const cmds = el('div', 'hud-ally-cmds');
       const cmd = (action: 'ally_hold' | 'ally_distract', word: string): HTMLElement => {
         const c = el('span', `hud-ally-cmd hud-ally-${action === 'ally_hold' ? 'hold' : 'distract'}`);
-        c.append(glyphEl(actionGlyph(glyphs.getBindings(), action, glyphs.promptDevice, glyphs.padFamily), 22), el('span', 'hud-ally-cmd-word', word));
+        c.append(glyphEl(actionGlyph(glyphs.getBindings(), action, glyphs.promptDevice, glyphs.padFamily), 22));
+        // P7-214: the order the key gives, drawn (icon_ally_wait, icon_ally_follow); the word stays beside it.
+        const art = action === 'ally_hold' ? iconImg(src.imageUrl(word === 'Follow' ? 'icon_ally_follow' : 'icon_ally_wait'), 22, '') : null;
+        if (art) {
+          art.classList.add('hud-ally-cmd-icon');
+          c.append(art);
+        }
+        c.append(el('span', 'hud-ally-cmd-word', word));
         return c;
       };
       cmds.append(cmd('ally_hold', a.order === 'wait' ? 'Follow' : 'Wait'), cmd('ally_distract', 'Distract'));
@@ -1074,7 +1141,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
       seen.add(ai.id);
       let widget = eyeWidgets.get(ai.id);
       if (!widget) {
-        widget = createEye(ai.id, ai.kind === 'camera' ? { camera: true } : ai.kind === 'crow' ? { crow: true } : {});
+        widget = createEye(ai.id, ai.kind === 'camera' ? { camera: true, cameraIcon: src.imageUrl('icon_cctv_eye') } : ai.kind === 'crow' ? { crow: true } : {});
         eyeWidgets.set(ai.id, widget);
         eyesLayer.append(widget.root);
       }
@@ -1450,6 +1517,14 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     const showStamina = (stamina < 0.995 || (p as HudPlayer).exhausted === true) && !!ratRect;
     staminaGroup.style.display = showStamina ? '' : 'none';
     if (staminaIcon) staminaIcon.hidden = !showStamina;
+    // P7-214: swimming drains the same arc: the swimmer (icon_swim_stamina) stands in for the plain stamina icon.
+    if (staminaIcon && swimIconUrl) {
+      const swimming = (p as HudPlayer).mode === 'swim';
+      if (swimming !== staminaSwim) {
+        staminaSwim = swimming;
+        staminaIcon.src = swimming ? swimIconUrl : (staminaUrl ?? staminaIcon.src);
+      }
+    }
     gaugeAt = null;
     if (showStamina && ratRect) {
       // P2-115: a small gauge BESIDE the rat, on the side away from the screen's centre line (kept while the rat is near
@@ -1514,7 +1589,9 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     }
     prompt.hidden = !promptAt;
     if (promptAt) {
-      if (verb !== prompt.dataset['verb'] || action !== prompt.dataset['action'] || key !== promptKeyDrawn) {
+      const promptIcon = promptIconId(focus?.id ?? null, verb);
+      if (verb !== prompt.dataset['verb'] || action !== prompt.dataset['action'] || key !== promptKeyDrawn || (promptIcon ?? '') !== (prompt.dataset['icon'] ?? '')) {
+        prompt.dataset['icon'] = promptIcon ?? '';
         prompt.dataset['verb'] = verb;
         prompt.dataset['action'] = action;
         promptKeyDrawn = key;
@@ -1522,7 +1599,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
         promptGlyph = actionGlyph(glyphs.getBindings(), action, promptDevice, glyphs.padFamily);
         promptLabel = `${promptGlyph.label} ${verb}`;
         promptSerial = src.inputSerial?.() ?? -1;
-        prompt.replaceChildren(promptPill(promptGlyph, verb));
+        prompt.replaceChildren(promptPill(promptGlyph, verb, promptIcon ? src.imageUrl(promptIcon) : null));
       }
       // P2-115: a prompt whose spot is on the rat (a hide spot the rat stands in) is lifted above the rat's box, or put
       // under it when there is no room above.
@@ -1550,7 +1627,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     }
     // P4-004: a delicate gnawable's two bar meter (progress, tear) on its Gnaw prompt.
     const gm = (p as HudPlayer).gnawMeter ?? null;
-    gnawMeterShown = drawGnawMeter(prompt.hidden ? null : (prompt.firstElementChild as HTMLElement | null), gm && action === 'gnaw' && focus?.id === `gnaw:${gm.id}` ? gm : null);
+    gnawMeterShown = drawGnawMeter(prompt.hidden ? null : (prompt.firstElementChild as HTMLElement | null), gm && action === 'gnaw' && focus?.id === `gnaw:${gm.id}` ? gm : null, src.imageUrl('icon_slow_gnaw'));
     // P6-051: a plain gnawable's ring on the key of its prompt, also after letting go (the progress keeps).
     const gr = (p as HudPlayer).gnawRing ?? null;
     chewRingShown = drawChewRing(prompt.hidden ? null : (prompt.firstElementChild as HTMLElement | null), gr && action === 'gnaw' && focus?.id === `gnaw:${gr.id}` ? gr : null);
@@ -1580,6 +1657,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
         const use = url ?? src.imageUrl('icon_objective');
         if (use) markerImg.src = use;
       }
+      marker.classList.toggle('themed', markerIcon !== 'icon_objective');
     }
     if (markerOn && tgt) {
       const above = projectToScreen(camera, [tgt[0], tgt[1] + 0.12, tgt[2]], w, h);
@@ -1602,11 +1680,11 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
           m.y = slid.y;
         }
         markerFaded = slid === null;
-      } else markerFaded = markerOpacity(markerRect(m.x, m.y, false), rects) === 0;
+      } else markerFaded = markerOpacity(markerRect(m.x, m.y, false, markerIcon !== 'icon_objective'), rects) === 0;
       place(marker, m.x, m.y);
       marker.classList.toggle('edge', m.clamped);
       marker.classList.toggle('faded', markerFaded);
-      if (!markerFaded) markerBox = markerRect(m.x, m.y, m.clamped);
+      if (!markerFaded) markerBox = markerRect(m.x, m.y, m.clamped, markerIcon !== 'icon_objective');
       markerArrow.style.transform = `rotate(${m.angle.toFixed(3)}rad)`;
       markerDist.textContent = `${tgtDist.toFixed(1)} m`;
     }
@@ -1752,6 +1830,24 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
       } else gustArrowShown = null;
     }
 
+    // P7-214: the current cue: the arrow turned along the flow on the screen (up is away from the camera).
+    {
+      const flow = (p as HudPlayer | null)?.currentFlow ?? null;
+      currentCue.hidden = !flow || !visible;
+      if (flow && visible) {
+        const e = camera.matrixWorld.elements;
+        const fwd: [number, number] = [-(e[8] as number), -(e[10] as number)];
+        const rgt: [number, number] = [e[0] as number, e[2] as number];
+        const fl = Math.hypot(fwd[0], fwd[1]) || 1;
+        const rl = Math.hypot(rgt[0], rgt[1]) || 1;
+        const sx = (flow[0] * rgt[0] + flow[1] * rgt[1]) / rl;
+        const sUp = (flow[0] * fwd[0] + flow[1] * fwd[1]) / fl;
+        const ang = Math.atan2(-sUp, sx);
+        if (currentIcon) currentIcon.style.transform = `rotate(${ang.toFixed(3)}rad)`;
+        currentShown = { angle: Number(ang.toFixed(3)) };
+      } else currentShown = null;
+    }
+
     // The short message sits high in the middle; when the rat is up there it moves to the very top.
     if (!toast.hidden && ratRect) {
       toast.classList.remove('high');
@@ -1883,6 +1979,8 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
         carry: carryChip.textContent,
         // P6-011: the Raid chip.
         raid: raidChip.hidden ? null : raidChip.textContent,
+        current: currentShown,
+        hazard: hazardChip.hidden ? null : (hazardChip.dataset['kind'] ?? null),
         buff: buffChip.textContent,
         gadget: gadgetChip.textContent || null,
         // P5-067: the chip's gadget id and its button glyph (the shield shows block's, the Thread-Line the gadget button's).

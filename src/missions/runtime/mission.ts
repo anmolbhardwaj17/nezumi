@@ -279,7 +279,7 @@ export interface MissionFacts {
   /** Mission title (HUD tracker, pause menu). */
   title: string | null;
   status: MissionStatus;
-  objective: { id: string; text: string; hint?: string; tip?: string; type: string; region: string | null; progress?: { have: number; need: number }; timerLeft?: number; markerIcon?: string } | null;
+  objective: { id: string; text: string; hint?: string; tip?: string; type: string; region: string | null; progress?: { have: number; need: number }; timerLeft?: number; timerIcon?: string; markerIcon?: string } | null;
   /**
    * P5-015: the either-order group shown as one step pair (`ObjectiveGraph.currentGroup`) while two or more members are
    * open: its members (list order) with their text and whether each is done, and the tracker's hint. Null otherwise.
@@ -744,6 +744,7 @@ export class MissionRuntime {
             region: cur.region ?? null,
             ...(cur.type === 'collect' || (cur.type === 'deliver' && (cur.count ?? 1) > 1) ? { progress: run?.graph.progress(cur.id) ?? { have: 0, need: 1 } } : {}),
             ...(cur.type === 'timer' ? { timerLeft: run?.graph.timerLeft(cur.id) ?? 0 } : this.clockLeft(run) !== null ? { timerLeft: this.clockLeft(run) ?? 0 } : {}),
+            ...(this.clockIcon(run, cur) ? { timerIcon: this.clockIcon(run, cur) as string } : {}),
           }
         : null,
       anyOf: this.anyOfFacts(run),
@@ -815,6 +816,14 @@ export class MissionRuntime {
    * P4-032: the seconds left on a running timer objective that is not the one the tracker shows (M28's flood clock under the
    * pup objectives): the tracker shows it with the current objective. Null with no active timer.
    */
+  /** P7-214: the tracker icon of the clock shown with the current step (its own timer, or the running timer's), or null. */
+  private clockIcon(run: Run | null, cur: { type: string; timerIcon?: string }): string | null {
+    if (cur.type === 'timer') return cur.timerIcon ?? null;
+    if (!run) return null;
+    for (const n of run.graph.active()) if (n.type === 'timer') return n.timerIcon ?? null;
+    return null;
+  }
+
   private clockLeft(run: Run | null): number | null {
     if (!run) return null;
     for (const n of run.graph.active()) if (n.type === 'timer') return run.graph.timerLeft(n.id);

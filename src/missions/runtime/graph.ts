@@ -27,6 +27,8 @@ interface NodeBase {
   marker?: string;
   /** P6-048: the HUD marker's icon for this step (an image id, e.g. M41's `icon_exit_marker_east`); default `icon_objective`. */
   markerIcon?: string;
+  /** P7-214: the icon the tracker shows beside this timer's clock (an image id, e.g. M28's `icon_flood_timer`). */
+  timerIcon?: string;
   /**
    * P5-015: more anchors the HUD marks while this node is current, beside its own target (a choice: M35's two entrance
    * vents, either one finishes the step).

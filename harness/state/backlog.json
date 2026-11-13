@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-13T02:04:11.034Z",
+  "updated": "2026-11-13T02:04:27.233Z",
   "phases": [
     {
       "id": "P0",
@@ -20075,12 +20075,13 @@
       "agent": "builder",
       "priority": 3,
       "kind": "polish",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "From P7-186 verifier: icon_exit_marker_east at 36 px is small on the M41 HUD."
       ],
-      "created": "2026-11-12T23:28:30.364Z"
+      "created": "2026-11-12T23:28:30.364Z",
+      "started": "2026-11-13T02:04:27.233Z"
     },
     {
       "id": "P7-215",

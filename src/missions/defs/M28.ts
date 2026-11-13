@@ -56,7 +56,7 @@ export const M28_MISSION: MissionDef = {
     // P4-033: the flood scene (it loads the past alley inside the mission and comes back to the den; a skip still completes it).
     { id: M28.end, type: 'cutscene', text: 'Watch the flood night', cutscene: FLOOD_CUTSCENE, region: 'den', after: [M28.last] },
     // Beat 1 (moved in from M06): the flood clock. Listed after the pups so the tracker shows a pup with the clock beside it.
-    { id: M28.flood, type: 'timer', text: 'Keep ahead of the rising water', seconds: CLOCK_SECONDS, onExpire: 'fail', failReason: WATER_TOOK, retryLeft: RETRY_LEFT, region: 'den' },
+    { id: M28.flood, type: 'timer', text: 'Keep ahead of the rising water', timerIcon: 'icon_flood_timer', seconds: CLOCK_SECONDS, onExpire: 'fail', failReason: WATER_TOOK, retryLeft: RETRY_LEFT, region: 'den' },
   ],
   checkpoints: [
     // `face` (P2-133): a restart on the dais looks down the board into the den. `clock`: a debug start here has run this long.

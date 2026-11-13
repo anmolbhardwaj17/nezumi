@@ -26,7 +26,7 @@ export interface EyeWidget {
  * One detection eye: an almond outline filled from the bottom by the meter, in the state colour, with a pointer that
  * leans toward the AI. Shape changes (half, bar, burst) apply in the colorblind set only.
  */
-export function createEye(id: string, opts: { camera?: boolean; crow?: boolean } = {}): EyeWidget {
+export function createEye(id: string, opts: { camera?: boolean; crow?: boolean; cameraIcon?: string | null } = {}): EyeWidget {
   const root = el('div', 'hud-eye');
   root.dataset['ai'] = id;
   if (opts.camera) root.dataset['source'] = 'camera';
@@ -53,7 +53,12 @@ export function createEye(id: string, opts: { camera?: boolean; crow?: boolean }
   s.append(defs, ring, back, fillRect, outline, iris, pupil, lid, bar, burst);
   // P3-010: a CCTV camera's eye wears a small camera badge at its lower right (a body, a hood, the lens and the wall arm), so
   // a camera reads apart from a guard at a glance whatever the colour set.
-  if (opts.camera) {
+  if (opts.camera && opts.cameraIcon) {
+    // P7-214: the delivered dome camera (icon_cctv_eye) is the badge.
+    const badge = svg('g', { class: 'eye-cam eye-cam-art' });
+    badge.append(svg('image', { href: opts.cameraIcon, x: '30', y: '19', width: '20', height: '20', preserveAspectRatio: 'xMidYMid meet' }));
+    s.append(badge);
+  } else if (opts.camera) {
     const badge = svg('g', { class: 'eye-cam' });
     badge.append(
       svg('path', { class: 'eye-cam-arm', d: 'M47 30 L51 25 L51 21' }),

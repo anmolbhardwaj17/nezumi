@@ -49,7 +49,7 @@ import { noseStopTarget, stepNoseBack } from './noseStop';
 import { gatherStep, gatherTakeoff, newBodyWeight, recoverFor, resetBodyWeight, squashGain, stepBodyWeight, BODY } from './bodyWeight';
 import { findBalance, newBalance, stepBalance, type BalanceHit, type BalanceState, type BalanceStep } from './balance';
 import { stepCarry, type WaterSample } from '../../systems/water';
-import { strokeNoiseMul } from '../../systems/currents';
+import { inCurrent, strokeNoiseMul } from '../../systems/currents';
 import { GUST, groundPush, type GustAt } from '../../systems/gusts';
 import { RAT_BODY } from '../../physics/ratController';
 import { KICK_HINT, kickHintEvent, kickHintStep, newKickHint } from './kickHint';
@@ -147,6 +147,8 @@ export interface PlayerSnapshot {
   mode: PlayerMode;
   /** P7-174: the Thread-Line has a hook or zip line in reach (the Hook / Zip line prompt could show) or its line is in flight. */
   threadReach: boolean;
+  /** P7-214: the flow (m/s, x and z) of the current the rat swims in, or null (the HUD's current cue, `icon_current_arrow`). */
+  currentFlow?: [number, number] | null;
   /** 0 to 1 (more with a dish buff). */
   stamina: number;
   /** P2-017: the bar's size (1, or more with a dish buff). */
@@ -5357,6 +5359,7 @@ export class PlayerSystem {
       ratState: this.animator.state,
       mode: this.mode,
       threadReach: this.threadAim !== null || this.threadFire !== null,
+      currentFlow: this.mode === 'swim' && inCurrent(this.wading) ? ([this.wading?.flow[0] ?? 0, this.wading?.flow[1] ?? 0] as [number, number]) : null,
       stamina: this.stamina.value,
       staminaMax: STAMINA.max * this.tuning.staminaMaxMul,
       exhausted: this.stamina.exhausted || !canSprint(this.stamina),
