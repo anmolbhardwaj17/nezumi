@@ -15162,7 +15162,15 @@
       ],
       "priority": 2,
       "batch": "B35 shrine and rooftops by day",
-      "created": "2026-11-11T10:30:43.935Z"
+      "created": "2026-11-11T10:30:43.935Z",
+      "review": {
+        "at": "2026-11-13T08:52:39.713Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-11-13T08:11:42.917Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench / B35 region when built"
+      }
     },
     {
       "id": "tex_wall_tile_day",
@@ -15190,7 +15198,15 @@
       ],
       "priority": 2,
       "batch": "B35 shrine and rooftops by day",
-      "created": "2026-11-11T10:30:43.977Z"
+      "created": "2026-11-11T10:30:43.977Z",
+      "review": {
+        "at": "2026-11-13T08:52:40.218Z",
+        "verdict": "ok",
+        "note": "Busy mosaic of tile colours; check for a visible grid at scale.",
+        "ingestedAt": "2026-11-13T08:13:05.546Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench / B35 region when built"
+      }
     },
     {
       "id": "tex_wall_render_painted_day",
@@ -15218,7 +15234,15 @@
       ],
       "priority": 2,
       "batch": "B35 shrine and rooftops by day",
-      "created": "2026-11-11T10:30:44.016Z"
+      "created": "2026-11-11T10:30:44.016Z",
+      "review": {
+        "at": "2026-11-13T08:52:39.853Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-11-13T08:12:59.856Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench / B35 region when built"
+      }
     },
     {
       "id": "tex_concrete_stained_day",
@@ -15246,7 +15270,15 @@
       ],
       "priority": 2,
       "batch": "B35 shrine and rooftops by day",
-      "created": "2026-11-11T10:30:44.053Z"
+      "created": "2026-11-11T10:30:44.053Z",
+      "review": {
+        "at": "2026-11-13T08:52:39.917Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-11-13T08:11:47.429Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench / B35 region when built"
+      }
     },
     {
       "id": "tex_trim_window_frame",
@@ -15274,7 +15306,15 @@
       ],
       "priority": 2,
       "batch": "B35 shrine and rooftops by day",
-      "created": "2026-11-11T10:30:44.089Z"
+      "created": "2026-11-11T10:30:44.089Z",
+      "review": {
+        "at": "2026-11-13T08:52:40.258Z",
+        "verdict": "ok",
+        "note": "Reads like horizontal siding; fine as a strip.",
+        "ingestedAt": "2026-11-13T08:11:53.239Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench / B35 region when built"
+      }
     },
     {
       "id": "decal_fox_bib_red",
@@ -15302,7 +15342,15 @@
       ],
       "priority": 2,
       "batch": "B35 shrine and rooftops by day",
-      "created": "2026-11-11T10:30:44.126Z"
+      "created": "2026-11-11T10:30:44.126Z",
+      "review": {
+        "at": "2026-11-13T08:52:40.018Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-11-13T08:11:21.456Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench / B35 region when built"
+      }
     },
     {
       "id": "decal_offering_spread",
@@ -15330,7 +15378,15 @@
       ],
       "priority": 2,
       "batch": "B35 shrine and rooftops by day",
-      "created": "2026-11-11T10:30:44.162Z"
+      "created": "2026-11-11T10:30:44.162Z",
+      "review": {
+        "at": "2026-11-13T08:52:40.075Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-11-13T08:11:26.335Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench / B35 region when built"
+      }
     },
     {
       "id": "decal_roof_tar_patch",
@@ -15358,7 +15414,15 @@
       ],
       "priority": 2,
       "batch": "B35 shrine and rooftops by day",
-      "created": "2026-11-11T10:30:44.198Z"
+      "created": "2026-11-11T10:30:44.198Z",
+      "review": {
+        "at": "2026-11-13T08:52:40.127Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-11-13T08:11:38.579Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench / B35 region when built"
+      }
     },
     {
       "id": "decal_roof_coping_edge",
@@ -15386,7 +15450,15 @@
       ],
       "priority": 2,
       "batch": "B35 shrine and rooftops by day",
-      "created": "2026-11-11T10:30:44.234Z"
+      "created": "2026-11-11T10:30:44.234Z",
+      "review": {
+        "at": "2026-11-13T08:52:40.174Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-11-13T08:11:33.115Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench / B35 region when built"
+      }
     },
     {
       "id": "keyart_ch1_complete",
@@ -15414,7 +15486,15 @@
       "priority": 2,
       "batch": "B9 key art",
       "created": "2026-11-12T05:57:18.492Z",
-      "promptAt": "2026-11-12T21:45:27.126Z"
+      "promptAt": "2026-11-12T21:45:27.126Z",
+      "review": {
+        "at": "2026-11-13T08:52:40.297Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-11-13T08:08:04.369Z",
+        "fit": "ok",
+        "fitNote": "Wired via COMPLETE_KEYART; dark amber scene, title space bottom left"
+      }
     }
   ]
 }

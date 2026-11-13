@@ -4723,6 +4723,143 @@
       "bytes": 449218,
       "upscale": "lanczos3",
       "ingestedAt": "2026-11-10T04:23:44.893Z"
+    },
+    "keyart_ch1_complete": {
+      "path": "assets/keyart/keyart_ch1_complete.webp",
+      "w": 2560,
+      "h": 1707,
+      "normal": null,
+      "kind": "keyart",
+      "quality": 94,
+      "bytes": 840854,
+      "upscale": "lanczos3",
+      "ingestedAt": "2026-11-13T08:08:04.369Z"
+    },
+    "decal_fox_bib_red": {
+      "path": "assets/decals/decal_fox_bib_red.webp",
+      "w": 512,
+      "h": 512,
+      "normal": null,
+      "kind": "decal",
+      "quality": 85,
+      "ingestedAt": "2026-11-13T08:11:21.456Z"
+    },
+    "decal_offering_spread": {
+      "path": "assets/decals/decal_offering_spread.webp",
+      "w": 512,
+      "h": 512,
+      "normal": null,
+      "kind": "decal",
+      "quality": 85,
+      "ingestedAt": "2026-11-13T08:11:26.335Z"
+    },
+    "decal_roof_coping_edge": {
+      "path": "assets/decals/decal_roof_coping_edge.webp",
+      "w": 512,
+      "h": 512,
+      "normal": null,
+      "kind": "decal",
+      "quality": 85,
+      "ingestedAt": "2026-11-13T08:11:33.115Z"
+    },
+    "decal_roof_tar_patch": {
+      "path": "assets/decals/decal_roof_tar_patch.webp",
+      "w": 512,
+      "h": 512,
+      "normal": null,
+      "kind": "decal",
+      "quality": 85,
+      "ingestedAt": "2026-11-13T08:11:38.579Z"
+    },
+    "tex_bark_cedar": {
+      "path": "assets/textures/tex_bark_cedar.webp",
+      "w": 1024,
+      "h": 1024,
+      "normal": "assets/textures/tex_bark_cedar_n.webp",
+      "kind": "texture",
+      "quality": 85,
+      "ingestedAt": "2026-11-13T08:11:42.917Z",
+      "normalAlpha": "roughness",
+      "roughness": {
+        "mean": 0.8,
+        "std": 0.043,
+        "range": [
+          0.65,
+          0.9
+        ]
+      }
+    },
+    "tex_concrete_stained_day": {
+      "path": "assets/textures/tex_concrete_stained_day.webp",
+      "w": 1024,
+      "h": 1024,
+      "normal": "assets/textures/tex_concrete_stained_day_n.webp",
+      "kind": "texture",
+      "quality": 85,
+      "ingestedAt": "2026-11-13T08:11:47.429Z",
+      "normalAlpha": "roughness",
+      "roughness": {
+        "mean": 0.8,
+        "std": 0.039,
+        "range": [
+          0.65,
+          0.9
+        ]
+      }
+    },
+    "tex_trim_window_frame": {
+      "path": "assets/textures/tex_trim_window_frame.webp",
+      "w": 1024,
+      "h": 1024,
+      "normal": "assets/textures/tex_trim_window_frame_n.webp",
+      "kind": "texture",
+      "quality": 85,
+      "ingestedAt": "2026-11-13T08:11:53.239Z",
+      "normalAlpha": "roughness",
+      "roughness": {
+        "mean": 0.6,
+        "std": 0.051,
+        "range": [
+          0.44999999999999996,
+          0.7
+        ]
+      }
+    },
+    "tex_wall_render_painted_day": {
+      "path": "assets/textures/tex_wall_render_painted_day.webp",
+      "w": 1024,
+      "h": 1024,
+      "normal": "assets/textures/tex_wall_render_painted_day_n.webp",
+      "kind": "texture",
+      "quality": 85,
+      "ingestedAt": "2026-11-13T08:12:59.856Z",
+      "normalAlpha": "roughness",
+      "roughness": {
+        "mean": 0.85,
+        "std": 0.031,
+        "range": [
+          0.7,
+          0.95
+        ]
+      }
+    },
+    "tex_wall_tile_day": {
+      "path": "assets/textures/tex_wall_tile_day.webp",
+      "w": 1024,
+      "h": 1024,
+      "normal": "assets/textures/tex_wall_tile_day_n.webp",
+      "kind": "texture",
+      "quality": 85,
+      "ingestedAt": "2026-11-13T08:13:05.546Z",
+      "normalAlpha": "roughness",
+      "roughness": {
+        "mean": 0.6,
+        "std": 0.055,
+        "range": [
+          0.44999999999999996,
+          0.7
+        ]
+      }
     }
   },
   "audio": {},
