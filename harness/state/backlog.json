@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-13T03:03:45.579Z",
+  "updated": "2026-11-13T03:15:00.386Z",
   "phases": [
     {
       "id": "P0",
@@ -20075,13 +20075,16 @@
       "agent": "builder",
       "priority": 3,
       "kind": "polish",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "From P7-186 verifier: icon_exit_marker_east at 36 px is small on the M41 HUD."
       ],
       "created": "2026-11-12T23:28:30.364Z",
-      "started": "2026-11-13T02:04:27.233Z"
+      "started": "2026-11-13T02:04:27.233Z",
+      "done": "2026-11-13T03:15:00.327Z",
+      "summary": "31 of 39 icons placed (HUD pips, tail and eye meters, prompt pill icons, marker icons incl. 52 px M41 exit marker, keepsake labels, carry chips, favicon); 8 unplaced with quoted reasons in decisions.md (missions not built, boss bar frame shape). Verifier: sheet read, M41 exit marker reads; assetwiring 31/8 reasons checked; ui_prompts, hud_eyes, m46_timer, ui_hud_den ok; --mission M46 and M41 ok; quick only den_keepsake_shelf fail (pre-existing, P7-218).",
+      "commit": "81ad5c89"
     },
     {
       "id": "P7-215",
@@ -20158,6 +20161,25 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-13T03:03:45.578Z"
+    },
+    {
+      "id": "P7-219",
+      "phase": "P7",
+      "title": "Polish: M46 fail overlay overlap and tracker step icon size",
+      "desc": "From P7-214 verifier: fail overlay text 'Back to checkpoint 3 of 3' sits over the faded Free Tetsu pill; tracker step badge clock icon is too small to read at 1x.",
+      "accept": [
+        "overlay and pill do not overlap in m46_timer_back",
+        "step icon readable at 1x",
+        "quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-13T03:15:00.386Z"
     }
   ]
 }

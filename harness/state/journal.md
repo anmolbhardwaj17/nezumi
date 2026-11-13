@@ -2489,3 +2489,5 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-13 07:34 [P7-217] added: Polish: trampled flyers contrast and storm drain fort fill
 - 2026-11-13 07:34 [P7-214] start (attempt 1): Wire unplaced icons (dish, food and HUD icons)
 - 2026-11-13 08:33 [P7-218] added: Fix den corner rank after M17 (den_keepsake_shelf)
+- 2026-11-13 08:45 [P7-214] done: 31 of 39 icons placed (HUD pips, tail and eye meters, prompt pill icons, marker icons incl. 52 px M41 exit marker, keepsake labels, carry chips, favicon); 8 unplaced with quoted reasons in decisions.md (missions not built, boss bar frame shape). Verifier: sheet read, M41 exit marker reads; assetwiring 31/8 reasons checked; ui_prompts, hud_eyes, m46_timer, ui_hud_den ok; --mission M46 and M41 ok; quick only den_keepsake_shelf fail (pre-existing, P7-218).
+- 2026-11-13 08:45 [P7-219] added: Polish: M46 fail overlay overlap and tracker step icon size
