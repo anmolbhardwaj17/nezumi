@@ -40,7 +40,8 @@ describe('Chapter 1 cutscene files (P2-121, P2-035)', () => {
   });
 
   it('the intro: a painted still, the street, the kitchen, the den (one load each), 60 to 90 s, ending on the follow framing, then the Chapter 1 card', () => {
-    expect(i.shots[0]?.place?.image).toBe('keyart_chapter1');
+    // P7-222: the painted harbour opens it (the Chapter 1 card shows the kitchen art at its end).
+    expect(i.shots[0]?.place?.image).toBe('keyart_og_share');
     const regions = i.shots.filter((s) => !s.card && !s.place?.image).map((s) => s.place?.region);
     expect([...new Set(regions)]).toEqual(['shotengai', 'ramen_kitchen', 'den']);
     const tl = buildTimeline(i, linesOf);
@@ -55,6 +56,31 @@ describe('Chapter 1 cutscene files (P2-121, P2-035)', () => {
     // The last shot's lines end in time for the tilt to ease out (1.2 s) before the card.
     const ts = tl.shots.find((s) => s.id === 'CH1_intro_s8');
     expect((ts?.end ?? 0) - (ts?.lines.at(-1)?.end ?? 0)).toBeGreaterThanOrEqual(1.2);
+  });
+
+  it('P7-222 the cinematic intro: every old line in order, under the old 83.3 s, short shots, the four rules typed over live 3D shots of the rat, moving cameras', () => {
+    const lines = i.shots.flatMap((s) => s.lines ?? []);
+    expect(lines).toEqual(['CH1_intro_010', 'CH1_intro_020', 'CH1_intro_030', 'CH1_intro_040', 'CH1_intro_050', 'CH1_intro_100', 'CH1_intro_060', 'CH1_intro_070', 'CH1_intro_080', 'CH1_intro_090', 'CH1_intro_110', 'CH1_intro_120', 'CH1_intro_130', 'CH1_intro_140', 'CH1_intro_150']);
+    const tl = buildTimeline(i, linesOf);
+    expect(tl.total).toBeLessThan(83.3);
+    const scene = tl.shots.filter((s) => !s.card);
+    expect(scene.length).toBeGreaterThanOrEqual(12);
+    for (const s of scene) expect(s.end - s.start, s.id).toBeLessThanOrEqual(9);
+    const rules = i.shots.flatMap((s) => (s.captions ?? []).filter((c) => c.kind === 'rule').map((c) => ({ shot: s, text: c.text })));
+    expect(rules.map((r) => r.text)).toEqual(['Stay unseen.', 'Carry the capsule.', 'Bring it home.', 'Earn the cup.']);
+    for (const r of rules) {
+      // A live 3D shot (not a painted still) whose camera moves.
+      expect(r.shot.place?.image, r.shot.id).toBeUndefined();
+      expect(r.shot.camera?.to, r.shot.id).toBeDefined();
+    }
+    // The rat carries the capsule in the rules about carrying (rules 1 to 3).
+    for (const id of ['CH1_intro_s2', 'CH1_intro_s6']) expect(i.shots.find((s) => s.id === id)?.actors?.some((a) => a.do === 'carry' && a.prop === 'capsule'), id).toBe(true);
+    // Every Japanese caption is a signage word; every 3D shot but the hand over drifts hand held.
+    for (const s of i.shots) for (const c of s.captions ?? []) if (c.ja) expect(isKnownWord(c.ja), c.ja).toBe(true);
+    for (const s of i.shots) if (!s.card && !s.place?.image && !s.handover) expect(s.camera?.sway ?? 0, s.id).toBeGreaterThan(0);
+    const still = i.shots[0];
+    expect(still?.stillFx?.rain ?? 0).toBeGreaterThan(0);
+    expect(still?.pan?.from?.[2] ?? 1).toBeGreaterThan(1);
   });
 
   it('the finale: the key line, the gold chain kept, the cut to the arcade inside the mission, both chapter cards with real Japanese', () => {

@@ -96,6 +96,8 @@ const RULES: Array<[RegExp, SfxClass]> = [
   [/timer_tick/, 'click'],
   // P6-004: the results screen: a click per row, the grade stamp lands like a stamp on paper.
   [/results_tick/, 'click'],
+  // P7-222: a cutscene caption types on as a short run of clicks; its title hit is a soft thud (`thump`, below).
+  [/caption_type/, 'click'],
   [/results_stamp/, 'thud'],
   [/lift_clank/, 'rattle'],
   [/pulls_away/, 'growl'],

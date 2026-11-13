@@ -58,6 +58,92 @@ export interface CameraMove {
   from: CameraPose;
   to?: CameraPose;
   ease?: EaseName;
+  /**
+   * P7-222: a hand held drift (m): the aim wanders this far and the lens a third of it, a slow sum of sines on the shot's
+   * clock (no randomness, the same every run). About 0.004 to 0.012 reads as a camera operator, more as a shake.
+   */
+  sway?: number;
+}
+
+/**
+ * P7-222: a styled caption typed on over a shot (the opening's place names, rules and name tags). `t` s into the shot it
+ * starts; the kicker and the Japanese show at once, the text then the sub type on at `CAPTION.rate` characters a second;
+ * it holds until `dur` s after its start (default: to 0.3 s before the shot ends) and fades out. `ja` must be a signage
+ * word (src/data/signage/words.json). `sound` plays as it starts (default `sfx_cut_caption_type`, null for none); a
+ * `rule` caption also lands with `sfx_cut_caption_thump`.
+ */
+export interface CaptionDef {
+  t?: number;
+  dur?: number;
+  kind?: 'place' | 'rule' | 'name';
+  kicker?: string;
+  ja?: string;
+  text: string;
+  sub?: string;
+  sound?: string | null;
+}
+
+export const CAPTION = {
+  /** Characters a second as the text types on. */
+  rate: 30,
+  fadeIn: 0.18,
+  fadeOut: 0.35,
+  /** Default end: this long before the shot ends. */
+  endLead: 0.3,
+  typeSound: 'sfx_cut_caption_type',
+  ruleSound: 'sfx_cut_caption_thump',
+} as const;
+
+/** What a caption shows `local` s into its shot (`shotLen` its length): null before it starts and after it is gone. */
+export interface CaptionFrame {
+  kind: 'place' | 'rule' | 'name';
+  kicker: string;
+  ja: string;
+  /** The typed part of the text and the sub. */
+  text: string;
+  sub: string;
+  /** Still typing (the cursor shows). */
+  typing: boolean;
+  alpha: number;
+}
+
+export function captionAt(c: CaptionDef, local: number, shotLen: number): CaptionFrame | null {
+  const t0 = c.t ?? 0;
+  const t1 = c.dur !== undefined ? t0 + c.dur : Math.max(t0 + 0.6, shotLen - CAPTION.endLead);
+  if (local < t0 || local >= t1) return null;
+  const u = local - t0;
+  const n = Math.floor(u * CAPTION.rate);
+  const text = c.text.slice(0, Math.min(c.text.length, n));
+  const sub = c.sub ? c.sub.slice(0, Math.max(0, n - c.text.length - 4)) : '';
+  const typing = n < c.text.length + (c.sub ? c.sub.length + 4 : 0);
+  const a = Math.min(1, u / CAPTION.fadeIn, (t1 - local) / CAPTION.fadeOut);
+  return { kind: c.kind ?? 'rule', kicker: c.kicker ?? '', ja: c.ja ?? '', text, sub, typing, alpha: Math.max(0, Math.min(1, a)) };
+}
+
+/**
+ * P7-222: the hand held drift at `t` s (`amp` m): an offset for the aim and a third of it for the lens. Three slow sines a
+ * axis with unrelated periods, so it never repeats within a shot and never jumps (it is smooth in `t`).
+ */
+export function swayAt(t: number, amp: number): { aim: Vec3; lens: Vec3 } {
+  if (!(amp > 0)) return { aim: [0, 0, 0], lens: [0, 0, 0] };
+  const w = (a: number, b: number, c: number, p: number): number => (Math.sin(t * a + p) * 0.55 + Math.sin(t * b + p * 1.7) * 0.3 + Math.sin(t * c + p * 2.3) * 0.15) * amp;
+  const aim: Vec3 = [w(0.71, 1.37, 2.9, 0.3), w(0.53, 1.13, 2.3, 1.9) * 0.7, w(0.61, 1.51, 3.1, 4.1)];
+  return { aim, lens: [aim[0] / 3, aim[1] / 3, aim[2] / 3] };
+}
+
+/**
+ * P7-222: motion on a painted still: rain streaks in three depths, out of focus neon drops near the lens and neon light
+ * that breathes, each layer moved by the pan at its own rate (parallax). Drawn by the cutscene view over the image.
+ */
+export interface StillFx {
+  /** Rain 0 to 1 (streak count and strength). */
+  rain?: number;
+  /** Rain slant (screen widths a screen height; + to the right). */
+  slant?: number;
+  /** Out of focus drops near the lens (count). */
+  bokeh?: number;
+  /** Neon light that breathes over the art: centre (0..1 of the screen), radius (of the height), colour, strength. */
+  glow?: Array<{ at: [number, number]; r: number; color: string; k?: number }>;
 }
 
 /** Painted still pan: the view centre (0..1 of the image) and zoom at the start and the end of the shot. */
@@ -67,9 +153,12 @@ export interface PanSpec {
   ease?: EaseName;
 }
 
-export type ActorDo = 'place' | 'walk' | 'pose' | 'lookAt' | 'equip' | 'face' | 'remove' | 'prop' | 'human' | 'act' | 'hold' | 'stage' | 'sfx' | 'pass';
+export type ActorDo = 'place' | 'walk' | 'pose' | 'lookAt' | 'equip' | 'face' | 'remove' | 'prop' | 'human' | 'act' | 'hold' | 'stage' | 'sfx' | 'pass' | 'carry';
 
-export const ACTOR_DOS: readonly ActorDo[] = ['place', 'walk', 'pose', 'lookAt', 'equip', 'face', 'remove', 'prop', 'human', 'act', 'hold', 'stage', 'sfx', 'pass'];
+export const ACTOR_DOS: readonly ActorDo[] = ['place', 'walk', 'pose', 'lookAt', 'equip', 'face', 'remove', 'prop', 'human', 'act', 'hold', 'stage', 'sfx', 'pass', 'carry'];
+
+/** P7-222: what the player rat can carry in the mouth in a cutscene (`do: 'carry'`, `prop` one of these or null). */
+export const CARRY_PROPS = ['capsule'] as const;
 
 /**
  * P2-181: a cast rat holds a prop of this cutscene in its front paws (`do: 'hold'`): the prop follows the paws every step,
@@ -119,7 +208,10 @@ export interface ActorAction {
   rear?: boolean;
   /** `equip` on the player: also equipped in the save, so it stays on after the cutscene (owning it is a mission reward). */
   keep?: boolean;
-  /** `prop`: what it is (`thimble`, `sake_cap`, `tin_lid`, `chain_coil`, `map`, `capsule_chewed`); `hide: true` takes it away. */
+  /**
+   * `prop`: what it is (`thimble`, `sake_cap`, `tin_lid`, `chain_coil`, `map`, `capsule_chewed`); `hide: true` takes it away.
+   * P7-222 `carry` (player rat): what goes in the mouth (`capsule`), none empties it.
+   */
   prop?: string;
   scale?: number;
   hide?: boolean;
@@ -213,6 +305,10 @@ export interface ShotDef {
    * subtitle tilt eases out, so its last frame is the camera play starts with.
    */
   handover?: boolean;
+  /** P7-222: styled captions typed on over the shot (place names, rules, name tags). */
+  captions?: CaptionDef[];
+  /** P7-222: a painted still's motion (rain, drops on the lens, breathing neon, parallax with the pan). */
+  stillFx?: StillFx;
   /**
    * P6-040: this shot's music (a music id; null silence), over the cutscene's own `music` from this shot on until a later
    * shot names another (CH5_end's ceremony theme from s5).
@@ -347,7 +443,14 @@ export function validateCutscene(def: CutsceneDef): string[] {
       if (a.do === 'equip' && typeof a.slot !== 'string') out.push(`${s.id}: equip needs a slot`);
       if (a.do === 'pass' && (typeof a.slot !== 'string' || typeof a.to !== 'string' || (a.cosmetic !== undefined && a.cosmetic !== null && typeof a.cosmetic !== 'string') || isPlayerName(a.who) || isPlayerName(a.to))) out.push(`${s.id}: pass needs two cast rats (who, to) and a slot`);
       if (a.look !== undefined && (a.do !== 'place' || !isCastName(a.who) || typeof a.look !== 'string')) out.push(`${s.id}: look is for a cast rat's place`);
+      if (a.do === 'carry' && (!isPlayerName(a.who) || (a.prop !== undefined && !(CARRY_PROPS as readonly string[]).includes(a.prop)))) out.push(`${s.id}: carry is the player rat's, with a prop of ${CARRY_PROPS.join(', ')} (or none)`);
     }
+    for (const c of s.captions ?? []) {
+      if (typeof c.text !== 'string' || !c.text.trim()) out.push(`${s.id}: a caption needs text`);
+      if (c.sound !== undefined && c.sound !== null && !String(c.sound).startsWith('sfx_')) out.push(`${s.id}: caption sound needs an sfx id`);
+      if (c.kind !== undefined && !['place', 'rule', 'name'].includes(c.kind)) out.push(`${s.id}: caption kind ${c.kind}`);
+    }
+    if (s.camera?.sway !== undefined && !(s.camera.sway >= 0 && s.camera.sway <= 0.03)) out.push(`${s.id}: camera sway ${s.camera.sway} is outside 0 to 0.03 m`);
     if (s.exposure !== undefined && !(s.exposure >= 0.5 && s.exposure <= CUT_EXPOSURE_MAX)) out.push(`${s.id}: exposure ${s.exposure} is outside 0.5 to ${CUT_EXPOSURE_MAX}`);
     if (s.grade !== undefined) {
       out.push(...gradeLiftProblems(s.grade, `${s.id}: grade`));

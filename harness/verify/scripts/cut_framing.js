@@ -27,11 +27,12 @@ const subRect = () => {
 };
 const inRect = (q, x, y) => !!q && x > q.left + 2 && x < q.right - 2 && y > q.top + 2 && y < q.bottom - 2;
 
-// want: who is whole in each shot (by shot key); s3 of the intro from 2.4 s in (Haru runs in from far off: `from`).
+// want: who is whole in each shot (by shot key, `s2b` for CH1_intro_s2b); s3 of the intro from 2.4 s in (Haru runs in from far off: `from`).
 const CASES = [
   {
     id: 'CH1_intro',
-    want: { s2: ['haru'], s3: ['haru'], s6: ['haru'], s5: ['miso', 'denki', 'ginko'], s7: ['kobu'] },
+    // P7-222: twelve short shots: the rule shots (s2, s3, s6, s7), the close ups (s2b, s8a) and the clan's name shots (s5, s5b, s5c).
+    want: { s2: ['haru'], s2b: ['haru'], s3: ['haru'], s6: ['haru'], s5: ['miso'], s5b: ['ginko', 'denki'], s5c: ['miso', 'denki'], s7: ['kobu'], s8a: ['haru'] },
     from: { s3: 2.4 },
     neg: { shot: 'CH1_intro_s6', camera: { from: { at: [-0.85, 1.03, -1.24], look: { at: [0.1, 1.0, -0.75] }, fov: 50 }, to: { at: [-0.38, 1.03, -1.3], look: { at: [0.1, 1.0, -0.75] }, fov: 48 }, ease: 'inOut' } },
   },
@@ -41,7 +42,9 @@ const CASES = [
     neg: { shot: 'CH1_end_s3', camera: { from: { at: [3.92, 0.29, 1.46], look: { at: [4.3, 0.1, 1.05] }, fov: 44 }, to: { at: [3.9, 0.285, 1.43], look: { at: [4.3, 0.1, 1.05] }, fov: 42 }, ease: 'inOut' } },
   },
 ];
-const RUN = NEGQ ? CASES.filter((c) => c.id === NEGQ) : CASES;
+// P7-222: `cutonly=<id>` in the page query runs one case (tuning), judged as usual.
+const ONLY = (location.search.match(/[?&]cutonly=(\w+)/) || [])[1] || null;
+const RUN = NEGQ ? CASES.filter((c) => c.id === NEGQ) : ONLY ? CASES.filter((c) => c.id === ONLY) : CASES;
 const problems = [];
 const crops = {};
 const per = {};
@@ -62,7 +65,7 @@ async function play(c) {
     const cs = cut();
     if (!cs.playing) break;
     const shot = cs.shot ?? '';
-    const key = shot.replace(/^.*_(s\d+)$/, '$1');
+    const key = shot.replace(/^.*_(s\d+[a-z]?)$/, '$1');
     const tl = cs.timeline || [];
     const end = tl.length ? tl[tl.length - 1].end : null;
     const st = cs.shotT ?? 0;
@@ -145,7 +148,7 @@ note(`crops ${JSON.stringify(crops)}`);
 for (const p of problems.slice(0, 16)) note(p);
 if (NEGQ) {
   const c = CASES.find((x) => x.id === NEGQ);
-  const key = c ? c.neg.shot.replace(/^.*_(s\d+)$/, '$1') : '?';
+  const key = c ? c.neg.shot.replace(/^.*_(s\d+[a-z]?)$/, '$1') : '?';
   const caught = problems.filter((p) => p.startsWith(`${NEGQ} ${key} `));
   if (!c) return { ok: false, reason: `negative control: no case ${NEGQ}`, log, summary };
   if (!caught.length) return { ok: false, reason: `negative control NOT CAUGHT: the swung ${c.neg.shot} camera should lose a wanted rat (${problems.length} problems: ${problems.slice(0, 2).join('; ')})`, log, summary };

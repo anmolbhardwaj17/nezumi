@@ -6826,6 +6826,32 @@
       ],
       "priority": 2,
       "created": "2026-11-06T18:49:05.713Z"
+    },
+    {
+      "id": "sfx_cut_caption_type",
+      "desc": "a caption typing onto the screen in a film title: a short soft run of quick dry key clicks under a faint neon hum, 0.6 s, close and clean, not a typewriter bell",
+      "prompt": null,
+      "duration_s": 1.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "CH1_intro"
+      ],
+      "priority": 2,
+      "created": "2026-11-13T10:30:47.013Z"
+    },
+    {
+      "id": "sfx_cut_caption_thump",
+      "desc": "a cinematic title hit: one deep soft low boom with a short electric neon flicker on top, 0.8 s tail, film trailer style but quiet",
+      "prompt": null,
+      "duration_s": 1.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "CH1_intro"
+      ],
+      "priority": 2,
+      "created": "2026-11-13T10:30:47.049Z"
     }
   ]
 }

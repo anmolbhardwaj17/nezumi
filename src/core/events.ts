@@ -209,6 +209,8 @@ export interface GameEvents {
   /** P2-032 cutscenes: start (shot count, planned seconds), each shot (a painted still, the camera fallback used, the pose clear), end (skipped or played out). */
   'cutscene:start': { id: string; shots: number; seconds: number };
   'cutscene:shot': { id: string; shot: string; index: number; still: boolean; fallback: string; clear: boolean };
+  /** P7-222: a caption of a cutscene shot starts typing on. */
+  'cutscene:caption': { id: string; shot: string; text: string; kind: string };
   'cutscene:end': { id: string; skipped: boolean };
   /** The subtitle box shows or hides (the follow camera lifts the rat clear of it while it is up). */
   'subtitle:visible': { visible: boolean };

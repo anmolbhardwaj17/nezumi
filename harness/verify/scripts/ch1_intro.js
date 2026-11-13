@@ -5,6 +5,9 @@
 //      (ch1_intro_card, real Japanese, glyphs loaded), then M01 control at spawn_nest. The last intro frame
 //      (ch1_intro_last) and the first M01 frame (ch1_intro_m01_first) have the same framing within a small move (8 cm, 6
 //      degrees: M01 opens on its wake line and the follow camera's subtitle tip, which the intro's last frame already has).
+//      P7-222: twelve short shots (still names ch1_intro_<s1..s8>), shorter than the old 83.3 s; the painted still moves
+//      (pan and its rain layer's clock), the four rules are typed on in their live shots (s2 stay unseen, s3 carry the
+//      capsule, s6 bring it home, s7 earn the cup), Haru carries the capsule in s2, s2b and s6.
 //   B  Quit, a fresh save, New Game again: holding confirm 1 s skips to the Chapter 1 card, then M01 (events).
 //   C  Quit, Continue on that save: M01 starts and the intro never plays (events).
 const D = window.__nezumi.debug;
@@ -27,7 +30,11 @@ const camOf = () => {
   const c = D.region('cameraInfo');
   return { pos: c.pos, dir: c.dir };
 };
-const SHOTS = ['CH1_intro_s1', 'CH1_intro_s2', 'CH1_intro_s3', 'CH1_intro_s4', 'CH1_intro_s6', 'CH1_intro_s5', 'CH1_intro_s7', 'CH1_intro_s8'];
+// P7-222: twelve short shots; the rules typed on over live shots of the rat doing them (RULES), the painted still moving.
+const SHOTS = ['CH1_intro_s1', 'CH1_intro_s2', 'CH1_intro_s2b', 'CH1_intro_s3', 'CH1_intro_s4', 'CH1_intro_s6', 'CH1_intro_s5', 'CH1_intro_s5b', 'CH1_intro_s5c', 'CH1_intro_s7', 'CH1_intro_s8a', 'CH1_intro_s8'];
+const RULES = { CH1_intro_s2: 'STAY UNSEEN.', CH1_intro_s3: 'CARRY THE CAPSULE.', CH1_intro_s6: 'BRING IT HOME.', CH1_intro_s7: 'EARN THE CUP.' };
+const CARRY = ['CH1_intro_s2', 'CH1_intro_s2b', 'CH1_intro_s6'];
+const OLD_TOTAL = 83.29; // the intro before P7-222 (cutscene clock)
 const holdConfirm = async (sec) => {
   window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Enter', bubbles: true }));
   const t0 = performance.now();
@@ -58,6 +65,9 @@ try {
   const tl = cut().timeline;
   note(`intro planned: ${total} s on the cutscene clock (${tl.length} shots incl. the card), shots ${tl.map((s) => `${s.id} ${s.start}-${s.end}`).join(', ')}`);
   if (total < 60 || total > 90) return fail(`the intro is ${total} s (wants 60 to 90)`);
+  if (total >= OLD_TOTAL) return fail(`the intro is ${total} s, not shorter than before P7-222 (${OLD_TOTAL} s)`);
+  const wall0 = performance.now();
+  const caps = [];
   for (let i = 0; i < SHOTS.length; i++) {
     const id = SHOTS[i];
     const t = tl.find((s) => s.id === id);
@@ -78,7 +88,22 @@ try {
       if (rec.fallback !== 'none') return fail(`${id}: the shot fell back to ${rec.fallback}`);
     } else if (!c.view.still) return fail(`${id}: no painted still`);
     if (ui().hud.active) return fail(`${id}: the HUD is up`);
-    await S.shot(`ch1_intro_s${id.slice(-1)}`);
+    // P7-222: the rule types on (whole by now or still typing), the painted still moves, the runner carries the capsule.
+    if (RULES[id]) {
+      await S.until(`the rule in ${id}`, () => (cut().view.captions || []).some((k) => k.kind === 'rule' && k.text.toUpperCase() === RULES[id] && k.alpha > 0.9) || cut().shot !== id, 10);
+      const k = (cut().view.captions || []).find((x) => x.kind === 'rule');
+      if (!k || k.text.toUpperCase() !== RULES[id]) return fail(`${id}: the rule "${RULES[id]}" is not on screen (${JSON.stringify(cut().view.captions)})`);
+      caps.push(k.text);
+    }
+    if (rec.still) {
+      const a = cut().view.still;
+      await S.frames(6);
+      const b = cut().view.still;
+      note(`${id}: still transform ${a.transform} -> ${b.transform}, fx ${JSON.stringify(b.fx)}`);
+      if (!b.fx || a.transform === b.transform || !(b.fx.time > (a.fx ? a.fx.time : -1))) return fail(`${id}: the painted still does not move (${JSON.stringify(a)} -> ${JSON.stringify(b)})`);
+    }
+    if (CARRY.includes(id) && D.state().player.carrying !== 'cut_capsule') return fail(`${id}: Haru does not carry the capsule (${D.state().player.carrying})`);
+    await S.shot(`ch1_intro_${id.replace(/^CH1_intro_/, '')}`);
   }
   // The last frame of the last shot (its subtitle tilt eased out: the framing play starts with).
   const s8 = tl.find((s) => s.id === 'CH1_intro_s8');
@@ -98,6 +123,8 @@ try {
   if (ms().status === 'running') return fail('M01 started under the card');
   await window.__shot('ch1_intro_card');
   const introClock = cut().t + 3.6;
+  note(`rules seen ${JSON.stringify(caps)}; wall ${((performance.now() - wall0) / 1000).toFixed(1)} s from the first frame to the card`);
+  if (caps.length !== 4) return fail(`only ${caps.length} of the 4 rules were seen`);
   await S.until('M01 control', () => ms().status === 'running' && ms().id === 'M01' && !ui().loading.visible && !ui().chapterCard.visible, 30, { paused: true, wallMs: 60000 });
   await S.frames(2);
   const firstCam = camOf();

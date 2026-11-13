@@ -620,6 +620,8 @@ export const Sfx_IDS = [
   'sfx_crowd_feet_shuffle',
   'sfx_crowd_kick',
   'sfx_current_rush_loop',
+  'sfx_cut_caption_thump',
+  'sfx_cut_caption_type',
   'sfx_debris_crash_metal',
   'sfx_debris_fly_whoosh',
   'sfx_deck_brush_scrub',

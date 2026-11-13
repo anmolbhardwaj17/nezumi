@@ -13,8 +13,11 @@ import {
   evalPose,
   fadeAt,
   isPlayerName,
+  captionAt,
+  CAPTION,
   panAt,
   panTransform,
+  swayAt,
   pushBack,
   railAt,
   safePose,
@@ -27,7 +30,9 @@ import {
   type AnchorPose,
   type CamFallback,
   type CamPose,
+  type CaptionFrame,
   type CutsceneDef,
+  type StillFx,
   type ProbeResult,
   type ShotDef,
   type Timeline,
@@ -77,6 +82,8 @@ export interface CutsceneHost {
     moveYaw(): number | null;
     /** A face preset (`sleepy` shuts the eyes), null for neutral. */
     face?(preset: string | null): boolean;
+    /** P7-222: a prop in the mouth (`capsule`), null empties it (no drop). */
+    carry?(prop: string | null): boolean;
   };
   /** P2-121: clan rats, props and staged humans (`CutsceneCast`); absent: only the player rat acts. */
   cast?: CastHost;
@@ -101,8 +108,10 @@ export interface CutsceneHost {
     hide(): void;
     setBars(k: number): void;
     setFade(a: number): void;
-    setStill(still: { id: string; url: string | null; transform: string } | null): void;
+    setStill(still: { id: string; url: string | null; transform: string; fx?: StillFx; time?: number; pan?: [number, number, number] } | null): void;
     setSkip(progress: number): void;
+    /** P7-222: the shot's captions on screen now (empty: none). */
+    setCaptions?(caps: CaptionFrame[]): void;
   };
   hud(on: boolean): void;
   imageUrl(id: string): string | null;
@@ -212,6 +221,12 @@ export class CutscenePlayer {
   /** The black dip of a region load: 1 while it loads, then (dipT counting real seconds) it eases out over `DIP_IN`. */
   private dip = 0;
   private dipT: number | null = null;
+  /** P7-222: what the player rat carries for this cutscene (emptied at its end and before another region loads). */
+  private carrying: string | null = null;
+  /** P7-222: captions of the shot on screen that have started (their sounds played), by shot index and caption index. */
+  private captionsStarted = new Set<string>();
+  /** P7-222: the camera's last pose (caption sounds play there). */
+  private lastCam: CamPose | null = null;
 
   constructor(private readonly host: CutsceneHost) {}
 
@@ -260,6 +275,9 @@ export class CutscenePlayer {
     this.skippedToCards = false;
     this.dip = 0;
     this.dipT = null;
+    this.carrying = null;
+    this.captionsStarted = new Set();
+    this.lastCam = null;
     this.pending = [];
     this.hold = new SkipHold();
     this.log.length = 0;
@@ -338,7 +356,25 @@ export class CutscenePlayer {
       return;
     }
     this.runActions(this.t - (ts?.start ?? 0));
+    this.startCaptions(this.t - (ts?.start ?? 0));
     this.stepWalk();
+  }
+
+  /** P7-222: a caption's sounds as it starts (on the sim clock; never on a jump past it). */
+  private startCaptions(local: number): void {
+    const cur = this.shot;
+    if (!cur) return;
+    (cur.def.captions ?? []).forEach((c, i) => {
+      const key = `${cur.index}:${i}`;
+      if (this.captionsStarted.has(key) || (c.t ?? 0) > local) return;
+      this.captionsStarted.add(key);
+      if (local - (c.t ?? 0) > 0.5) return; // started long ago (a start mid shot): silent
+      const pos: Vec3Tuple = this.lastCam ? [this.lastCam.pos[0], this.lastCam.pos[1], this.lastCam.pos[2]] : (this.host.player.feet() ?? [0, 0, 0]);
+      const type = c.sound === undefined ? CAPTION.typeSound : c.sound;
+      if (type) this.host.bus.emit('sfx:play', { id: type as SfxId, pos, gain: 0.7 });
+      if ((c.kind ?? 'rule') === 'rule') this.host.bus.emit('sfx:play', { id: CAPTION.ruleSound as SfxId, pos, gain: 0.8 });
+      this.host.bus.emit('cutscene:caption', { id: this.def?.id ?? '', shot: cur.def.id, text: c.text, kind: c.kind ?? 'rule' });
+    });
   }
 
   /** Render frame: camera on the rail, still pan, bars, fade, the skip hold. */
@@ -361,19 +397,38 @@ export class CutscenePlayer {
       if (this.dip <= 0) this.dipT = null;
     }
     this.host.view.setFade(Math.max(this.dip, fadeAt(tl, t, this.def.fadeIn ?? CUT.fadeIn, this.def.fadeOut ?? CUT.fadeOut)));
-    if (!cur) return;
+    if (!cur) {
+      this.host.view.setCaptions?.([]);
+      return;
+    }
     const ts = tl.shots[cur.index];
     const u = ts && ts.end > ts.start ? Math.min(1, Math.max(0, (t - ts.start) / (ts.end - ts.start))) : 1;
+    const local = ts ? t - ts.start : 0;
+    // P7-222: the shot's captions (typed on by its clock); none while the picture is dipped to black or a card shows.
+    const caps: CaptionFrame[] = [];
+    if (ts && !cur.def.card && !this.waiting) for (const c of cur.def.captions ?? []) {
+      const f = captionAt(c, local, ts.end - ts.start);
+      if (f) caps.push(f);
+    }
+    this.host.view.setCaptions?.(caps);
     if (cur.still) {
       const id = cur.def.place?.image ?? 'still';
       const [cx, cy, z] = panAt(cur.def.pan, u);
-      this.host.view.setStill({ id, url: cur.def.place?.image ? this.host.imageUrl(cur.def.place.image) : null, transform: panTransform(cx, cy, z) });
+      this.host.view.setStill({ id, url: cur.def.place?.image ? this.host.imageUrl(cur.def.place.image) : null, transform: panTransform(cx, cy, z), ...(cur.def.stillFx ? { fx: cur.def.stillFx } : {}), time: local, pan: [cx, cy, z] });
     } else if (cur.from) {
       const lines = ts?.lines ?? [];
       // P2-121: a hand over shot eases its subtitle tilt out after its last line, so it ends on the camera play starts with.
       const last = lines[lines.length - 1];
       const k = cur.def.handover && last ? 1 - Math.min(1, Math.max(0, (t - last.end) / HANDOVER_EASE)) : 1;
-      this.host.setCamera(railAt(cur.from, cur.to, u, cur.def.camera?.ease), { lines: lines.length > 0, tilt: k * k * (3 - 2 * k) });
+      let pose = railAt(cur.from, cur.to, u, cur.def.camera?.ease);
+      // P7-222: a hand held drift (never on a hand over: its last frame is the game camera's).
+      const amp = cur.def.handover ? 0 : (cur.def.camera?.sway ?? 0);
+      if (amp > 0) {
+        const s = swayAt(t, amp);
+        pose = { ...pose, pos: [pose.pos[0] + s.lens[0], pose.pos[1] + s.lens[1], pose.pos[2] + s.lens[2]], target: [pose.target[0] + s.aim[0], pose.target[1] + s.aim[1], pose.target[2] + s.aim[2]] };
+      }
+      this.lastCam = pose;
+      this.host.setCamera(pose, { lines: lines.length > 0, tilt: k * k * (3 - 2 * k) });
     }
   }
 
@@ -431,6 +486,11 @@ export class CutscenePlayer {
         if (this.def !== def) return; // skipped meanwhile
         // The cast lives in the region it was placed in: it goes before that region does.
         this.host.cast?.clear();
+        // P7-222: a carry does not survive a region change: the mouth is emptied first.
+        if (this.carrying) {
+          this.carrying = null;
+          this.host.player.carry?.(null);
+        }
         const variant = s.place?.variant ?? def.variant;
         try {
           ok = await this.host.loadRegion(region, { ...(variant ? { variant } : {}), ...(def.freeRegions ? { free: true } : {}) });
@@ -625,6 +685,10 @@ export class CutscenePlayer {
       case 'equip':
         if (a.slot) p.equip(a.slot, a.cosmetic ?? null, a.keep === true);
         return;
+      case 'carry':
+        this.carrying = a.prop ?? null;
+        p.carry?.(this.carrying);
+        return;
       default:
     }
   }
@@ -751,6 +815,11 @@ export class CutscenePlayer {
     this.host.player.lookAt(null);
     this.host.player.face?.(null);
     this.host.player.pose(null);
+    if (this.carrying) {
+      this.carrying = null;
+      this.host.player.carry?.(null);
+    }
+    this.host.view.setCaptions?.([]);
     this.host.setCamera(null);
     this.host.setExposure?.(1);
     this.host.setGrade?.(null);

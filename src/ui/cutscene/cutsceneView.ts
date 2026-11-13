@@ -3,6 +3,8 @@ import { el } from '../menu/dom';
 import { actionGlyph } from '../glyphs/spec';
 import { glyphEl } from '../glyphs/draw';
 import { inkBackdrop } from '../loading/inkScreen';
+import type { CaptionFrame, StillFx } from '../../narrative/cutscene';
+import { drawStillFx } from './stillFx';
 
 /**
  * The DOM half of a cutscene (P2-032): letterbox bars, a painted still (key art with a slow pan driven by the sequencer),
@@ -16,8 +18,13 @@ export interface CutsceneView {
   setBars(k: number): void;
   /** Black over the picture, 0..1. */
   setFade(a: number): void;
-  /** A painted still by image id (url null: the painted placeholder) with a CSS transform, or null for the 3D view. */
-  setStill(still: { id: string; url: string | null; transform: string } | null): void;
+  /**
+   * A painted still by image id (url null: the painted placeholder) with a CSS transform, or null for the 3D view. P7-222:
+   * `fx` its motion (rain, lens drops, neon light) drawn at `time` s with the pan's view `pan` for the parallax.
+   */
+  setStill(still: { id: string; url: string | null; transform: string; fx?: StillFx; time?: number; pan?: [number, number, number] } | null): void;
+  /** P7-222: the captions on screen now (typed on by the sequencer's clock). */
+  setCaptions(caps: CaptionFrame[]): void;
   /** The skip prompt: hold progress 0..1. */
   setSkip(progress: number): void;
   tick(): void;
@@ -36,6 +43,10 @@ export function createCutsceneView(parent: HTMLElement, deps: { input: InputMana
   const top = el('div', 'cut-bar top');
   const bottom = el('div', 'cut-bar bottom');
   const fade = el('div', 'cut-fade');
+  // P7-222: the still's motion layer and the caption stack (over the picture, under the bars and the fade).
+  const fxCanvas = document.createElement('canvas');
+  fxCanvas.className = 'cut-still-fx';
+  const caps = el('div', 'cut-caps');
   const skip = el('div', 'cut-skip');
   const SVG = 'http://www.w3.org/2000/svg';
   const ring = document.createElementNS(SVG, 'svg');
@@ -56,7 +67,7 @@ export function createCutsceneView(parent: HTMLElement, deps: { input: InputMana
   const hold = el('span', 'cut-skip-text', 'Hold');
   const label = el('span', 'cut-skip-text', 'to skip');
   skip.append(ring, hold, glyphSlot, label);
-  root.append(still, top, bottom, fade, skip);
+  root.append(still, caps, top, bottom, fade, skip);
   parent.append(root);
 
   let stillId: string | null = null;
@@ -67,6 +78,32 @@ export function createCutsceneView(parent: HTMLElement, deps: { input: InputMana
   let progress = 0;
   let letterbox = true;
   const CIRC = 2 * Math.PI * 15;
+  let fxOn = false;
+  let fxTime = 0;
+  const capEls: HTMLElement[] = [];
+  let capLog: Array<{ kind: string; text: string; ja: string; kicker: string; alpha: number; rect: number[] }> = [];
+  const drawFx = (fx: StillFx | undefined, time: number, pan: [number, number, number] | undefined): void => {
+    if (!fx) {
+      if (fxOn) {
+        fxCanvas.remove();
+        fxOn = false;
+      }
+      return;
+    }
+    if (!fxOn) {
+      still.append(fxCanvas);
+      fxOn = true;
+    }
+    const w = Math.max(1, Math.round(still.clientWidth || window.innerWidth));
+    const h = Math.max(1, Math.round(still.clientHeight || window.innerHeight));
+    if (fxCanvas.width !== w || fxCanvas.height !== h) {
+      fxCanvas.width = w;
+      fxCanvas.height = h;
+    }
+    const ctx = fxCanvas.getContext('2d');
+    if (ctx) drawStillFx(ctx, w, h, fx, time, pan);
+    fxTime = time;
+  };
 
   const drawGlyph = (): void => {
     promptKey = deps.input.promptKey;
@@ -91,6 +128,7 @@ export function createCutsceneView(parent: HTMLElement, deps: { input: InputMana
     hide() {
       root.hidden = true;
       this.setStill(null);
+      this.setCaptions([]);
     },
     setBars(k) {
       bars = letterbox ? Math.min(1, Math.max(0, k)) : 0;
@@ -110,11 +148,13 @@ export function createCutsceneView(parent: HTMLElement, deps: { input: InputMana
         still.replaceChildren();
         stillId = null;
         stillImg = null;
+        fxOn = false;
         return;
       }
       if (s.id !== stillId) {
         stillId = s.id;
         still.replaceChildren();
+        fxOn = false;
         if (s.url) {
           const img = el('img', 'cut-still-img');
           (img as HTMLImageElement).src = s.url;
@@ -130,6 +170,34 @@ export function createCutsceneView(parent: HTMLElement, deps: { input: InputMana
       }
       still.hidden = false;
       if (stillImg) stillImg.style.transform = s.transform;
+      drawFx(s.fx, s.time ?? 0, s.pan);
+    },
+    setCaptions(list) {
+      while (capEls.length < list.length) {
+        const c = el('div', 'cut-cap');
+        c.append(el('div', 'cut-cap-kicker'), el('div', 'cut-cap-ja'), el('div', 'cut-cap-text'), el('div', 'cut-cap-sub'));
+        caps.append(c);
+        capEls.push(c);
+      }
+      capLog = [];
+      capEls.forEach((c, i) => {
+        const f = list[i];
+        c.hidden = !f;
+        if (!f) return;
+        c.className = `cut-cap ${f.kind}${f.typing ? ' typing' : ''}`;
+        const [k, ja, tx, sub] = Array.from(c.children) as HTMLElement[];
+        if (k && k.textContent !== f.kicker) k.textContent = f.kicker;
+        if (ja && ja.textContent !== f.ja) ja.textContent = f.ja;
+        if (tx && tx.textContent !== f.text) tx.textContent = f.text;
+        if (sub && sub.textContent !== f.sub) sub.textContent = f.sub;
+        if (k) k.hidden = !f.kicker;
+        if (ja) ja.hidden = !f.ja;
+        if (sub) sub.hidden = !f.sub;
+        c.style.opacity = f.alpha.toFixed(3);
+        c.style.transform = `translateX(${((1 - f.alpha) * -14).toFixed(1)}px)`;
+        const b = c.getBoundingClientRect();
+        capLog.push({ kind: f.kind, text: f.text, ja: f.ja, kicker: f.kicker, alpha: Number(f.alpha.toFixed(3)), rect: [b.left, b.top, b.right, b.bottom].map((v) => Math.round(v)) });
+      });
     },
     setSkip(p) {
       progress = Math.min(1, Math.max(0, p));
@@ -151,7 +219,8 @@ export function createCutsceneView(parent: HTMLElement, deps: { input: InputMana
         bars: Number(bars.toFixed(3)),
         barRects: { top: r(top), bottom: r(bottom) },
         fade: Number(fadeA.toFixed(3)),
-        still: still.hidden ? null : { id: stillId, art: stillImg?.classList.contains('ink-placeholder') ? 'placeholder' : 'image', transform: stillImg?.style.transform ?? null },
+        still: still.hidden ? null : { id: stillId, art: stillImg?.classList.contains('ink-placeholder') ? 'placeholder' : 'image', transform: stillImg?.style.transform ?? null, fx: fxOn ? { time: Number(fxTime.toFixed(3)), w: fxCanvas.width, h: fxCanvas.height } : null },
+        captions: capLog.map((c) => ({ ...c })),
         skip: { progress: Number(progress.toFixed(3)), text: `${hold.textContent} ${skip.dataset['glyph'] ?? ''} ${label.textContent}`, glyph: skip.dataset['glyph'] ?? null, rect: r(skip) },
       };
     },

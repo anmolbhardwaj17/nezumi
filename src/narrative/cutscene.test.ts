@@ -70,7 +70,7 @@ describe('cutscene files', () => {
       expect(validateCutscene(d as CutsceneDef)).toEqual([]);
     }
     const d = parseCutscene(intro) as CutsceneDef;
-    expect(d.shots[0]?.place?.image).toBe('keyart_chapter1');
+    expect(d.shots[0]?.place?.image).toBe('keyart_og_share');
     expect(d.shots.at(-1)?.card).toEqual({ chapter: 1, kind: 'start' });
     expect(d.shots.at(-2)?.id).toBe('CH1_intro_s8');
   });

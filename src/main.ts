@@ -88,6 +88,7 @@ import { TipPicker } from './ui/loading/tips';
 import { stageLabel, type LoadTrouble } from './ui/loading/watchdog';
 import { resumeTarget, takeAutoReload, takeResume, writeResume, type ResumeNote, type ResumeTarget } from './ui/loading/recovery';
 import { createCutsceneView } from './ui/cutscene/cutsceneView';
+import { createCapsuleKit, type CapsuleKit } from './missions/m04/capsule';
 import { CutscenePlayer, type CutsceneResult } from './narrative/cutscenePlayer';
 import { hasCutscene, loadCutscene, setCutsceneCameraOverride } from './narrative/cutsceneData';
 import { withoutEndCards } from './narrative/cutscene';
@@ -895,6 +896,8 @@ async function boot(): Promise<void> {
   );
   /** P2-121: the story flow's cover for the moment a cutscene's last chapter card leaves (the intro hands over to M01's load). */
   let cutsceneCardLeave: (() => Promise<void>) | null = null;
+  /** P7-222: the capsule a cutscene put in the player rat's mouth (its kit is disposed when it goes). */
+  let cutsceneCarry: { kit: CapsuleKit; remove: () => void } | null = null;
   const cutscenes = new CutscenePlayer({
     bus: game.bus,
     regionId: () => regions.regionId,
@@ -937,6 +940,22 @@ async function boot(): Promise<void> {
       },
       moveYaw: () => regions.moveYaw(),
       face: (preset) => regions.setPlayerFace(preset),
+      // P7-222: the opening's runner carries M04's capsule in the mouth (a prop added straight into it, gone at the cutscene's end).
+      carry: (prop) => {
+        if (cutsceneCarry) {
+          cutsceneCarry.remove();
+          cutsceneCarry.kit.dispose();
+          cutsceneCarry = null;
+        }
+        if (prop !== 'capsule') return prop === null;
+        const kit = createCapsuleKit();
+        kit.setLying(false);
+        const spec = { ...kit.spec(regions.playerFeet() ?? [0, 0, 0], 0), id: 'cut_capsule' };
+        // In the mouth its floor glint is out (as in M04's carry).
+        spec.mesh.getObjectByName('m04_capsule_glint')?.removeFromParent();
+        cutsceneCarry = { kit, remove: regions.carryProp(spec) };
+        return true;
+      },
     },
     input: {
       mute: (on) => input.setGameplayMuted(on),

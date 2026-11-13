@@ -87,6 +87,7 @@
     { "jp": "組", "romaji": "gumi", "meaning": "gang, clan (name suffix)", "use": "crest plate" },
     { "jp": "会", "romaji": "kai", "meaning": "society, association (name suffix)", "use": "crest plate" },
     { "jp": "鼠", "romaji": "nezumi", "meaning": "rat", "use": "crest, title" },
+    { "jp": "鼠組", "romaji": "nezumi-gumi", "meaning": "the Nezumi-gumi, the rat clan (STORY.md)", "use": "clan name, opening caption" },
     { "jp": "ネズミ", "romaji": "nezumi", "meaning": "mouse, rat", "use": "pest warning" },
     { "jp": "猫", "romaji": "neko", "meaning": "cat", "use": "charm, poster" },
     { "jp": "黒浜", "romaji": "Kurohama", "meaning": "Kurohama, the port city", "use": "city name on signs" },
