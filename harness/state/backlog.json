@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-14T08:37:02.256Z",
+  "updated": "2026-11-14T08:40:31.072Z",
   "phases": [
     {
       "id": "P0",
@@ -3630,14 +3630,15 @@
       "agent": "builder",
       "priority": 4,
       "kind": "mentor",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "Also (decisions.md 'Landscape on phones and tablets, fullscreen everywhere'): landscape only on phones and tablets. In portrait pause and show a 'Turn your device sideways' screen with a rotate icon, resume on rotate; lock to landscape on entering fullscreen where screen.orientation.lock works; offer fullscreen on the first touch; add a web app manifest (display fullscreen, orientation landscape, icons from keyart) for iPhone home screen fullscreen and a one-line title screen tip. Accept: portrait viewport shows the rotate screen and the game is paused (Read it), landscape resumes; manifest valid (Lighthouse or a parse test).",
         "From P2-075: the web app manifest (fullscreen, landscape), the offer of fullscreen on first touch and the rotate screen are still to do here; Chrome and Safari do not treat a gamepad press as a user gesture, so pad-only fullscreen may do nothing."
       ],
       "created": "2026-10-08T15:20:56.038Z",
-      "order": 360
+      "order": 360,
+      "started": "2026-11-14T08:37:23.729Z"
     },
     {
       "id": "P2-076",
@@ -21450,13 +21451,16 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "Anmol 2026-11-14 follow-up: not only bad spots; many places need small things here and there for a richer, lived-in vibe. Audit every area for missing set dressing, not just defects."
       ],
       "created": "2026-11-14T08:13:45.063Z",
-      "started": "2026-11-14T08:13:58.506Z"
+      "started": "2026-11-14T08:13:58.506Z",
+      "done": "2026-11-14T08:40:30.391Z",
+      "summary": "docs/environment_audit.md ranks every built region (walk 137 shots, look proof 90, rooftops A/B 90): rooftops by day are bad mainly from the loud tar map (floor noise 23 vs 8 to 11 elsewhere; softenMap fix proven), then a dull overcast day and bare parapets; worst after: shotengai piers and shutters, back alley blank walls, harbor warehouse. Richness list per area. Self-check: rtab fix sheet read (calm roofs at 30 percent contrast).",
+      "commit": "6c69c2ce"
     },
     {
       "id": "P7-274",
@@ -21478,6 +21482,278 @@
       "done": "2026-11-14T08:37:02.222Z",
       "summary": "Rotate card icon, title and text about 2x on a 390x844 phone. Market cat for M21 and M47 moved to P7-088 (those side job missions have no defs yet). Self-check: rotate_screen shot read, rotatePrompt tests, quick OK.",
       "commit": "5560b74b"
+    },
+    {
+      "id": "P7-275",
+      "phase": "P7",
+      "title": "Rooftops day: calm the tar speckle, warm the day frame, thin the night fog",
+      "desc": "P7-273 environment audit (docs/environment_audit.md, The rooftops): by day tex_roof_tar_gravel's spread (56% of its mean) lifted x2.4 reads as a loud salt and pepper over half of every frame (floor noise 20 to 25 against 11 to 17 elsewhere); grade and fog barely matter by day. Fix: softenMap(tarA, {mean: tar map mean linear, strength: 0.3}) by day only (src/render/mapSoften.ts, no texture memory); day key a little more directional and rooftops/day/clear saturation 0.8 to 0.9; night fog weathers.fog.fogScale 0.5 to about 0.3 so the far blocks read. Rebake day (and night if a light moves). Budget: rooftops 216 of 256 MB, no new texture.",
+      "accept": [
+        "env_audit.js roof_day and rtab views before and after (shoot.mjs --script harness/verify/scripts/env_audit.js --url 'index.html?debug=1&eaviews=roof_day,roof_fog'): day floor noise under 13 on start, laundry, roof_c",
+        "sheet read by eye: the rat and props stand out on a calm tar",
+        "lightcheck ok on roof_fog_cable",
+        "hue_all, preset_grade, rooftops_look, rooftops_medium_dpr2 ok",
+        "M22 replay ok",
+        "quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-14T08:40:30.492Z"
+    },
+    {
+      "id": "P7-276",
+      "phase": "P7",
+      "title": "Rooftops dressing: parapet feet, stair hut corner, roof B and C floors",
+      "desc": "P7-273 environment audit (Rooftops richness): parapets are bare bands at rat height and roofs B and C are empty floors. Add render only dressing along the parapet feet (scuppers with decal_rust_streak, cable_run and pipe_wall conduit, decal_roof_tar_patch, dry water rings, decal_bird_dropping_roof by the antenna and tank), a stair hut corner (stool_round, can ashtray with butts, broom, bucket, a meter box), a blue tarp held by bricks on roof C, cable_coil hose by the tank, plastic pots on roof B's parapet. Colour accents in blue, yellow, green. Nothing over 0.35 m out on the gap faces, none near the cable or the board; any solid on roof A needs a catNav.ts hole. Rebake day, dusk, night. Budget: about +40 MB and +60 draws free; reuse library prefabs and loaded decals first.",
+      "accept": [
+        "env_audit.js roof_day, roof_dusk, roof_rain before and after read by eye: every route view has small things within 2 m and the parapet feet are dressed",
+        "rooftops_dress, rooftops_route_a to _d, rooftops_medium_dpr2 and rooftops_east_medium_dpr2 ok (draws under 250, under 256 MB)",
+        "bake fresh",
+        "M22 and M30 replay ok",
+        "quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-14T08:40:30.541Z"
+    },
+    {
+      "id": "P7-277",
+      "phase": "P7",
+      "title": "Shotengai: dress the bare piers, shutters and the koban corner at rat height",
+      "desc": "P7-273 environment audit (Shotengai): the dark brick piers and closed shutters between shops are bare at rat height (sg_night_alley_mouth, sg_night_noren, sg_heavy_rain_drips, sg_dawn_tobacco_drop) and the koban corner is a flat white wall. Add layered decal_torn_flyer and decal_sticker_cat, grime at shutter bottoms, a small cable and meter box run on the piers, goods at the shop feet (crate of goods, cardboard stack, potted plant, umbrella stand), a trash bin and bag pair at the alley mouth, a notice board, bicycle and planter at the koban corner. West half has no headroom: zero new draws and zero new texture MB there (existing surfaces and decal ids only); east half: draws ok, no new texture. Wait for P7-270 (CH1_end memory) first.",
+      "accept": [
+        "env_audit.js sg_night and sg_day before and after read by eye: every view has dressing at rat height",
+        "shotengai_west_medium_dpr2 draws not above before, textures not above before",
+        "shotengai_look, hue_all ok",
+        "M04 and M09 replay ok",
+        "quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-14T08:40:30.592Z"
+    },
+    {
+      "id": "P7-278",
+      "phase": "P7",
+      "title": "Back alley: dress the blank walls by the kitchen door, the denki vent and the stairs",
+      "desc": "P7-273 environment audit (Back alley): the kitchen back door is a flat pale slab and the walls by the denki vent and the stairs are plain with nothing at rat height (alley_*_kitchen_back_door, _denki_vent, _stairs, 33 to 39% blank wall). Give the door a kick plate, handle, small sign (signage words) and a doormat with grime; add downpipes, meter boxes, cable_run, a rusty shelf with bottles, a crate pile, a drum, decal_wall_water_stain and decal_soot_smear on the walls, a bicycle and trash bags at the stair foot. Keep routes, hooks and hide spots. Rebake night, dusk, day. Budget: plenty (151 draws, 203 MB).",
+      "accept": [
+        "env_audit.js alley_night, alley_dusk, alley_day before and after read by eye",
+        "back_alley_route, back_alley_route_hooks, back_alley_dusk_m16_views, back_alley_medium_dpr2 ok",
+        "bake fresh",
+        "M05 and M16 replay ok",
+        "quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-14T08:40:30.639Z"
+    },
+    {
+      "id": "P7-279",
+      "phase": "P7",
+      "title": "Harbor: fill the warehouse and finish the crane leg",
+      "desc": "P7-273 environment audit (Harbor): the warehouse reads as a test level (bare corrugated walls, empty concrete floor, a few boxes) and the crane leg base is a flat tan slab with an inset panel. Add aisles of goods (pallets with wrapped loads, drums, cardboard stacks, coiled rope, a pallet jack), floor paint lines and decal_hazard_arrow_floor, decal_oil_slick_dock stains, a desk with a clipboard by the door, extinguishers and signs on the walls, more strip lights; make the crane base painted steel (tex_steel_girder or tex_container_steel, yellow tint) with bolt plates, a rust streak and a hazard stripe band. Keep routes A to D, the gusts' shelters and the stealth lanes. Budget: about +80 draws, +150k triangles, about +10 MB.",
+      "accept": [
+        "env_audit.js harbor_storm and harbor_day before and after read by eye: no view reads empty",
+        "harbor_views, harbor_views_storm, harbor_route_a to _d, harbor_medium_dpr2 and harbor_dock_medium_dpr2 ok",
+        "bake fresh",
+        "M44 replay ok",
+        "quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-14T08:40:30.686Z"
+    },
+    {
+      "id": "P7-280",
+      "phase": "P7",
+      "title": "Harbor day: stop the washed out white floor",
+      "desc": "P7-273 environment audit: harbor by day (M42) has saturation 0.11 and a near white floor (harbor_day_*). Lower the day exposure or the floor's tint, a cooler sky and a slightly warmer key; check against hue_all and preset_grade.",
+      "accept": [
+        "env_audit.js harbor_day before and after read by eye",
+        "lightcheck ok",
+        "hue_all and preset_grade ok",
+        "quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-14T08:40:30.734Z"
+    },
+    {
+      "id": "P7-281",
+      "phase": "P7",
+      "title": "Den: small life on the hub floor and the upper brick",
+      "desc": "P7-273 environment audit (Den): the hub floor between the nests and the bench is a wide empty grey (den_night_bench, den_day_bridge) and the upper brick over the shelves is bare. Scatter rat scale things on the hub floor (seeds, a thimble, bottle caps, paper scraps, a cloth patch), tack a few papers and a bead string on the upper walls. Keep the talk shots' framing clear. Budget: about +50 draws, +40 MB free.",
+      "accept": [
+        "env_audit.js den_night and den_day before and after read by eye",
+        "den_night_views, den_medium_dpr2 ok",
+        "bake fresh",
+        "M01 replay ok",
+        "quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-14T08:40:30.783Z"
+    },
+    {
+      "id": "P7-282",
+      "phase": "P7",
+      "title": "Gadoshita: dress the arch floors and the bricked arch",
+      "desc": "P7-273 environment audit (Gadoshita): the east and west arch floors are empty asphalt and the bricked arch is a blank wall (gado_east_arch, gado_west_arch, gadoshita_rain_east). Add a parked bicycle, crate stacks, a trash bag pile, an oily puddle, flattened cardboard where someone slept; a shutter, a faded poster and a pipe run on the bricked arch. Keep routes A and B. Budget: about +70 draws, +25 MB.",
+      "accept": [
+        "env_audit.js gado before and after read by eye",
+        "gadoshita_views, gadoshita_route_a, _route_b, gadoshita_medium_dpr2 ok",
+        "bake fresh",
+        "M12 replay ok",
+        "quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-14T08:40:30.830Z"
+    },
+    {
+      "id": "P7-283",
+      "phase": "P7",
+      "title": "Koban: notice boards, clutter and cables in the bare rooms",
+      "desc": "P7-273 environment audit (Koban): the hall, hall end, interrogation and camera room are bare walls (46 to 60% blank). Add a notice board with flyers and decal_wanted_poster_blank, a wall clock, a coat rack with an umbrella, a water cooler, a mop and bucket in the hall; a radiator stain, cup and ashtray in the interrogation room; floor cables in the camera room. Keep camera cones, routes and the keypad. Budget: about +15 draws; put detail on existing koban surfaces.",
+      "accept": [
+        "env_audit.js koban before and after read by eye",
+        "koban_views, koban_route_a to _c, koban_medium_dpr2 ok",
+        "bake fresh",
+        "M35 replay ok",
+        "quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-14T08:40:30.877Z"
+    },
+    {
+      "id": "P7-284",
+      "phase": "P7",
+      "title": "Pachinko: furnish the staff corridor and the service gap",
+      "desc": "P7-273 environment audit (Pachinko): the staff corridor is a bare teal tube (60% blank) and the service gap a plain purple wall. Add staff lockers, a cleaning cart, stacked ball crates, an extinguisher, a staff notice board and cables; cables, a ladder and boxes in the service gap. Keep routes A and B and the bagman's window. Budget: plenty (121 draws, 183 MB). Do it after the builder's current pachinko work lands.",
+      "accept": [
+        "env_audit.js pachinko before and after read by eye",
+        "pachinko_views, pachinko_route_a, _route_b, pachinko_medium_dpr2 ok",
+        "bake fresh",
+        "M11 replay ok",
+        "quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-14T08:40:30.925Z"
+    },
+    {
+      "id": "P7-285",
+      "phase": "P7",
+      "title": "Kujo facility: office and hall clutter",
+      "desc": "P7-273 environment audit (Kujo facility): the office and the hall are bare cold panels with a few crates (41 to 46% blank). Add desks with monitors and papers (decal_coffee_ring_papers), a whiteboard, a plant, a shredder in the office; hazard lines, pallets with sealed drums and a cart in the hall. Keep routes, cameras and the prisoners' line. Budget: about +40 draws, +100k triangles, +15 MB.",
+      "accept": [
+        "env_audit.js kujo before and after read by eye",
+        "kujo_facility_views, kujo_facility_route_a, _route_b, kujo_facility_medium_dpr2 ok",
+        "bake fresh",
+        "M43 replay ok",
+        "quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-14T08:40:30.974Z"
+    },
+    {
+      "id": "P7-286",
+      "phase": "P7",
+      "title": "Inari shrine: round the near cedar trunks",
+      "desc": "P7-273 environment audit (Inari shrine): behind the fox statue and the gate the near cedar trunks read as flat orange planks with jagged tops. Make the near row round sections with bark (tex_bark_cedar at a coarse tile, or vertex shaded cylinders), keep far rows as they are, keep them out of the bake (bake file 337.5 of 400 KB). Add ema plaques and a broom near the priest house.",
+      "accept": [
+        "env_audit.js shrine before and after read by eye",
+        "inari_shrine_views, inari_shrine_dress, inari_shrine_medium_dpr2 ok (triangles under 600k)",
+        "quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-14T08:40:31.024Z"
+    },
+    {
+      "id": "P7-287",
+      "phase": "P7",
+      "title": "Small dressing: Kurosawa roof edges, sento changing room, kitchen back door",
+      "desc": "P7-273 environment audit, minor rows: the Kurosawa roof slab has no grit or debris (add decal_roof_puddle_storm and decal_storm_debris_scatter near the edges only, a cable run on the parapet, an old AC unit in the far corner, away from the fight lanes); the sento changing room is dark and bare (a towel basket, a fan, a second warm lamp; entrance shoe rack and umbrella stand); the kitchen back door gap (doormat, broom, rice sack). Budgets: Kurosawa plenty, sento some, kitchen some.",
+      "accept": [
+        "env_audit.js kurosawa, sento, kitchen_night before and after read by eye",
+        "shiro_cam and kurosawa_views ok",
+        "sento_views, sento_medium_dpr2 ok",
+        "ramen_kitchen_night_views ok",
+        "bakes fresh",
+        "quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-14T08:40:31.072Z"
     }
   ]
 }

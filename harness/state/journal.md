@@ -2696,3 +2696,18 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-14 13:53 [P7-274] added: Rotate card larger on phones; market cat in the M21 and M47 fish market
 - 2026-11-14 13:53 [P7-274] start (attempt 1): Rotate card larger on phones; market cat in the M21 and M47 fish market
 - 2026-11-14 14:07 [P7-274] done: Rotate card icon, title and text about 2x on a 390x844 phone. Market cat for M21 and M47 moved to P7-088 (those side job missions have no defs yet). Self-check: rotate_screen shot read, rotatePrompt tests, quick OK.
+- 2026-11-14 14:07 [P7-007] start (attempt 1): Touch controls for tablets
+- 2026-11-14 14:10 [P7-273] done: docs/environment_audit.md ranks every built region (walk 137 shots, look proof 90, rooftops A/B 90): rooftops by day are bad mainly from the loud tar map (floor noise 23 vs 8 to 11 elsewhere; softenMap fix proven), then a dull overcast day and bare parapets; worst after: shotengai piers and shutters, back alley blank walls, harbor warehouse. Richness list per area. Self-check: rtab fix sheet read (calm roofs at 30 percent contrast).
+- 2026-11-14 14:10 [P7-275] added: Rooftops day: calm the tar speckle, warm the day frame, thin the night fog
+- 2026-11-14 14:10 [P7-276] added: Rooftops dressing: parapet feet, stair hut corner, roof B and C floors
+- 2026-11-14 14:10 [P7-277] added: Shotengai: dress the bare piers, shutters and the koban corner at rat height
+- 2026-11-14 14:10 [P7-278] added: Back alley: dress the blank walls by the kitchen door, the denki vent and the stairs
+- 2026-11-14 14:10 [P7-279] added: Harbor: fill the warehouse and finish the crane leg
+- 2026-11-14 14:10 [P7-280] added: Harbor day: stop the washed out white floor
+- 2026-11-14 14:10 [P7-281] added: Den: small life on the hub floor and the upper brick
+- 2026-11-14 14:10 [P7-282] added: Gadoshita: dress the arch floors and the bricked arch
+- 2026-11-14 14:10 [P7-283] added: Koban: notice boards, clutter and cables in the bare rooms
+- 2026-11-14 14:10 [P7-284] added: Pachinko: furnish the staff corridor and the service gap
+- 2026-11-14 14:10 [P7-285] added: Kujo facility: office and hall clutter
+- 2026-11-14 14:10 [P7-286] added: Inari shrine: round the near cedar trunks
+- 2026-11-14 14:10 [P7-287] added: Small dressing: Kurosawa roof edges, sento changing room, kitchen back door
