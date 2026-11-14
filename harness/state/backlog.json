@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-14T21:40:31.698Z",
+  "updated": "2026-11-14T23:15:37.544Z",
   "phases": [
     {
       "id": "P0",
@@ -22134,7 +22134,8 @@
       "attempts": 3,
       "notes": [
         "attempt 1 failed: Verifier: look PASS (street at night, lanterns, vending, wet reflections, lens rain, title, ends on Haru; player would post it; cut to s2 smooth with no black); cut_framing_ch1, ch1_intro, M01 and merged touch, menu and rotate scenarios ok. FAIL: p7_255_s1 stalls in the first seen second of s1 even at load 27 to 40 (53 to 275 ms vs 50 ms): profile first-use compile or uploads of the lens rain, drops, wet floor or lanterns and warm them under the opening cover (warmCut); must pass 3 of 3 alone. Also: scenarios.json has two p7_255_s1 entries (delete the old rooftop one at about line 6803); ch1s1_t00 still catches the fade-in and fails lightcheck (capture after the fade or exempt). Polish: flat street end with a blank pale sign behind the 1.5 to 3 s frames; pale light wedge behind Haru at 6 s reads as a flat decal; Haru tiny (25 px) at 0 to 1.5 s.",
-        "attempt 2 failed: Attempt 2 verifier: look PASS (film opener, street end dressed, s2 clean), cut_framing_ch1, ch1_intro, M01, quick ok. FAIL: p7_255_s1 not 3 of 3: one 53 ms frame in the first second after the s1 to s2 cut at load 14 (other runs 47 and 27 ms at the cut), and one 1349 ms freeze in s1's first second at load 22 to 31 (warm 3124 ms, first still 1449 ms, unclear if a still straddled it). Attempt 3, simplest reliable fix: compile and upload everything the s2 view uses (officer, cone off, materials, programs) under the s1 stage or one frame before the cut; log frame index, shot clock and still windows for every flagged gap; flakecheck p7_255_s1 10 runs at load under 20; do not raise the 50 ms limit. Polish: Haru tiny at 0.5 s (closer first frame or a grate rim light)."
+        "attempt 2 failed: Attempt 2 verifier: look PASS (film opener, street end dressed, s2 clean), cut_framing_ch1, ch1_intro, M01, quick ok. FAIL: p7_255_s1 not 3 of 3: one 53 ms frame in the first second after the s1 to s2 cut at load 14 (other runs 47 and 27 ms at the cut), and one 1349 ms freeze in s1's first second at load 22 to 31 (warm 3124 ms, first still 1449 ms, unclear if a still straddled it). Attempt 3, simplest reliable fix: compile and upload everything the s2 view uses (officer, cone off, materials, programs) under the s1 stage or one frame before the cut; log frame index, shot clock and still windows for every flagged gap; flakecheck p7_255_s1 10 runs at load under 20; do not raise the 50 ms limit. Polish: Haru tiny at 0.5 s (closer first frame or a grate rim light).",
+        "Paused 2026-11-15 04:36 on Anmol's order during the Opus verifier run (snapshot 2f1b05d3); rerun the verifier on resume."
       ],
       "created": "2026-11-14T12:36:08.109Z",
       "started": "2026-11-14T21:29:17.217Z"
@@ -22261,10 +22262,30 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
+      "status": "doing",
+      "attempts": 1,
+      "notes": [
+        "Paused 2026-11-15 04:36 on Anmol's order mid-build; working tree has partial changes; resume from the current tree."
+      ],
+      "created": "2026-11-14T21:33:41.150Z",
+      "started": "2026-11-14T22:36:42.221Z"
+    },
+    {
+      "id": "P7-313",
+      "phase": "P7",
+      "title": "Flake: loading_m01_m02 trip start blocks the main thread 106 to 179 ms (limit 100) under load",
+      "desc": "From P7-305: loading_m01_m02 fails with and without the P7-305 change at load 19 to 46: the M01 to M02 trip start blocks the main thread 106 to 179 ms around the kitchen's next background build (game frame 10 to 14 ms CPU). Slice the build stage that lands there (see buildSliced and ctx.slice), or move it under the cover.",
+      "accept": [
+        "loading_m01_m02 5 of 5 at load under 20; quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
       "status": "todo",
       "attempts": 0,
       "notes": [],
-      "created": "2026-11-14T21:33:41.150Z"
+      "created": "2026-11-14T22:36:42.046Z"
     }
   ]
 }

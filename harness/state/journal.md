@@ -2778,3 +2778,6 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-15 03:03 [P7-312] added: Inari shrine environment rebuild: real cedar trees, blended ground, night atmosphere
 - 2026-11-15 03:03 mentor message mmwgxa8wd handled: Agreed, that shrine looks bad: the trees are flat cones and red planks, and the path and gravel meet at a hard seam with mismatched texture size. P7-312 rebuilds it: real round cedar trees with bark and layered foliage, ground that blends with moss and fallen needles at the edges, and proper night mist with moonlight and soft lantern light. A verifier judges it by screenshot.
 - 2026-11-15 03:10 [P7-292] done: M30 neon drawn light capped (gem unchanged), cool fill, heavy rain saturation 0.72, hue_all lit flood measure and cutscene step. Verifier PASS: M30 s1 to s7 and beats Haru brown, Shiro white, pink only near the sign; old frames flagged (lit 0.054 to 0.085), new ok; preset_grade, M30, rooftops day and dusk ok; quick ok after load reruns.
+- 2026-11-15 04:06 [P7-313] added: Flake: loading_m01_m02 trip start blocks the main thread 106 to 179 ms (limit 100) under load
+- 2026-11-15 04:06 [P7-312] start (attempt 1): Inari shrine environment rebuild: real cedar trees, blended ground, night atmosphere
+- 2026-11-15 04:57 mentor message mmediately handled: Paused, then resumed on your order.
