@@ -30,6 +30,8 @@ import { PupGroup } from '../../../actors/pup/pup';
 import { PUP_LOOKS } from '../../../actors/pup/pupEscort';
 import type { RegionPhysicsApi } from '../../region';
 import { RAT_VARIANTS } from '../../../actors/rat';
+import { resolveRatParams, type RatParams } from '../../../actors/rat/params';
+import { ratShapeAhead } from '../../../actors/rat/ratShapeAhead';
 import { DEN_PREFABS, stallCloth } from './props';
 import { addWindPiece } from '../../prefabs/windCloth';
 import { WindGeometry, WindSet } from '../../../render/wind';
@@ -252,6 +254,12 @@ function vaultCard(xa: number, xb: number, wallZ: number, zEnd: number, wallFrom
   g.setIndex(idx);
   g.computeBoundingSphere();
   return g;
+}
+
+/** The look of the den's sleeping pup `i` (its nest in `NESTS.pups`). */
+function denPupLook(i: number): Partial<RatParams> {
+  const d = DEN_PUPS[i] ?? DEN_PUPS[0];
+  return { ...RAT_VARIANTS.kobu, id: d.id, fur: d.fur, belly: d.belly, scale: 0.8, seed: 53 + i * 7 };
 }
 
 async function build(ctx: BuildContext, variant: { time: string; weather: string; era: string }): Promise<BuiltRegion> {
@@ -770,7 +778,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   const pups = new PupGroup(
     NESTS.pups.map((n, i) => {
       const d = DEN_PUPS[i] ?? DEN_PUPS[0];
-      return { id: d.id, pos: [n.x, PUP_BELLY_Y, n.z] as [number, number, number], yaw: d.yaw, look: { ...RAT_VARIANTS.kobu, id: d.id, fur: d.fur, belly: d.belly, scale: 0.8, seed: 53 + i * 7 } };
+      return { id: d.id, pos: [n.x, PUP_BELLY_Y, n.z] as [number, number, number], yaw: d.yaw, look: denPupLook(i) };
     }),
   );
   root.add(pups.object);
@@ -1392,4 +1400,6 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
 export const den: RegionModule = {
   id: 'den',
   build: (ctx, variant) => build(ctx, variant),
+  // P7-258: the four sleeping pups' bodies meshed in workers before a background build (cold, 0.6 s on the main thread).
+  shapesAhead: () => Promise.all(NESTS.pups.map((_, i) => ratShapeAhead(resolveRatParams(denPupLook(i))))),
 };

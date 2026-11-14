@@ -638,4 +638,9 @@ export interface BuiltRegion {
 export interface RegionModule {
   id: string;
   build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRegion>;
+  /**
+   * P7-258: starts the worker builds of the bodies the build makes (the den's sleeping pups: a rat shape meshed on the main
+   * thread is a 0.6 s frame); a background build (`RegionManager.preload`) awaits it first, so its build only takes them.
+   */
+  shapesAhead?(variant: RegionVariant): Promise<unknown>;
 }

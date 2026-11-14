@@ -518,6 +518,9 @@
     { "path": "src/ui/", "scenarios": ["ui_prompts", "ui_mobile", "ui_gamepad", "title_keyart", "ui_hud_den", "den_hub_shots"] },
 
     { "path": "src/narrative/cutscene", "scenarios": ["cutscene_test", "ch1_intro"] },
+    { "path": "src/world/cutAhead.ts", "scenarios": ["p7_258_cuts", "p7_255_s1"] },
+    { "path": "harness/verify/scripts/p7_258_cuts.js", "scenarios": ["p7_258_cuts"] },
+    { "path": "harness/verify/scripts/p7_255_s1.js", "scenarios": ["p7_255_s1"] },
     { "path": "src/narrative/barks", "scenarios": ["portrait_first_bark", "hud_eyes"] },
     { "path": "src/narrative/queue", "scenarios": ["beat_overlap", "m01_subtitles"] },
     { "path": "src/narrative/dialogueSystem", "scenarios": ["audio_chatter", "dialogue_pace", "m01_subtitles", "portrait_first_bark"] },

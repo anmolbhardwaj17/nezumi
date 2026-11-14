@@ -40,6 +40,17 @@ import {
   type Vec3,
 } from './cutscene';
 
+/**
+ * How a shot's region is loaded: `variant` the look the cutscene asks for; `free` (the cutscene's `freeRegions`) lets it
+ * load while a mission runs; `carried` (P7-258) a human of the cutscene there carries a flashlight (the region's carrier
+ * lights are shown before its programs are compiled, so his light recompiles nothing at the cut).
+ */
+export interface RegionLoadOpts {
+  variant?: Record<string, string>;
+  free?: boolean;
+  carried?: boolean;
+}
+
 /** What the sequencer drives. main.ts builds it from the region runtime, the input manager, the dialogue system and the UI. */
 export interface CutsceneHost {
   bus: EventBus<GameEvents>;
@@ -48,7 +59,16 @@ export interface CutsceneHost {
    * Loads another region for a shot (absent or rejecting: the shot shows a painted placeholder instead). `variant` is the
    * look the cutscene asks for; `free` (the cutscene's `freeRegions`) lets it load while a mission runs.
    */
-  loadRegion?(id: string, o?: { variant?: Record<string, string>; free?: boolean }): Promise<boolean>;
+  loadRegion?(id: string, o?: RegionLoadOpts): Promise<boolean>;
+  /**
+   * P7-258: builds the region of a coming shot in the background and makes it ready (same arguments as `loadRegion`), so
+   * the cut to it is a short swap. Resolves true once it is ready, false when it was not built (memory, a mission).
+   */
+  preloadRegion?(id: string, o?: RegionLoadOpts): Promise<boolean>;
+  /** P7-258: what `preloadRegion` built and the cutscene did not use goes (its end, a skip). */
+  dropPreloaded?(): void;
+  /** P7-258: the picture is under a screen (the loading screen): a look ahead's delay counts only the time a shot is seen. */
+  covered?(): boolean;
   /** Resolves once the frame on screen shows what the view was just set to (the black dip before a region load). */
   painted?(): Promise<void>;
   /** P2-121: the follow camera's framing of the player rat where it stands now (null without a player). */
@@ -192,6 +212,12 @@ export function barsEnd(tl: Timeline): number {
 }
 /** P2-121: after a region load inside a cutscene the picture comes up from black over this long (real seconds). */
 const DIP_IN = 0.45;
+/**
+ * P7-258: sim seconds into a shot before the next shot's region starts building in the background (the shot's first
+ * second seen stays free of that work, with a margin for the dip's ease in), at most this share of a short shot.
+ */
+const AHEAD_AFTER = 1.5;
+const AHEAD_SHARE = 0.3;
 /** P2-121: a hand over shot's subtitle tilt eases out over this long (sim seconds) after its last line. */
 const HANDOVER_EASE = 1.2;
 
@@ -230,6 +256,11 @@ export class CutscenePlayer {
   private captionsStarted = new Set<string>();
   /** P7-222: the camera's last pose (caption sounds play there). */
   private lastCam: CamPose | null = null;
+  /** P7-258: the regions built ahead for coming shots (by id), and the shot index that asked last. */
+  private ahead = new Map<string, Promise<boolean>>();
+  private aheadShot = -1;
+  /** P7-258: sim seconds the shot on screen has been seen (not under the loading screen). */
+  private seenT = 0;
 
   constructor(private readonly host: CutsceneHost) {}
 
@@ -281,6 +312,8 @@ export class CutscenePlayer {
     this.carrying = null;
     this.captionsStarted = new Set();
     this.lastCam = null;
+    this.ahead = new Map();
+    this.aheadShot = -1;
     this.pending = [];
     this.hold = new SkipHold();
     this.log.length = 0;
@@ -361,6 +394,31 @@ export class CutscenePlayer {
     this.runActions(this.t - (ts?.start ?? 0));
     this.startCaptions(this.t - (ts?.start ?? 0));
     this.stepWalk();
+    if (!this.host.covered?.()) this.seenT += dt;
+    if (ts) this.stepAhead(this.seenT, ts.end - ts.start);
+  }
+
+  /**
+   * P7-258: once a shot has been seen 1.5 s (under a third of a short one; `seen` leaves out the time under the loading
+   * screen), the region of the next shot that plays in a region starts to build and warm in the background when it is not
+   * the one on screen, so the cut to it only swaps under the black dip.
+   */
+  private stepAhead(seen: number, len: number): void {
+    const def = this.def;
+    const cur = this.shot;
+    if (!def || !cur || !this.host.preloadRegion || this.aheadShot === cur.index) return;
+    if (seen < Math.min(AHEAD_AFTER, AHEAD_SHARE * len)) return;
+    this.aheadShot = cur.index;
+    for (let i = cur.index + 1; i < def.shots.length; i++) {
+      const s = def.shots[i] as ShotDef;
+      const region = this.regionOf(s);
+      if (!region) continue;
+      if (region === this.host.regionId() || this.ahead.has(region) || !this.host.regionExists(region)) return;
+      const p = this.host.preloadRegion(region, this.loadOpts(s)).catch(() => false);
+      this.ahead.set(region, p);
+      this.host.bus.emit('cutscene:ahead', { id: def.id, shot: cur.def.id, region });
+      return;
+    }
   }
 
   /** P7-222: a caption's sounds as it starts (on the sim clock; never on a jump past it). */
@@ -458,6 +516,15 @@ export class CutscenePlayer {
 
   // ---- shots ------------------------------------------------------------------------------------------------------
 
+  /** How shot `s`'s region loads (its look, free in a mission, a carried light in any shot of the cutscene there). */
+  private loadOpts(s: ShotDef): RegionLoadOpts {
+    const def = this.def;
+    const region = this.regionOf(s);
+    const variant = s.place?.variant ?? def?.variant;
+    const carried = !!def?.shots.some((x) => this.regionOf(x) === region && (x.actors ?? []).some((a) => a.do === 'human' && a.flashlight === true));
+    return { ...(variant ? { variant } : {}), ...(def?.freeRegions ? { free: true } : {}), ...(carried ? { carried: true } : {}) };
+  }
+
   /** The region a shot plays in (undefined: a painted still or a card). */
   private regionOf(s: ShotDef): string | undefined {
     if (s.card || s.place?.image) return undefined;
@@ -488,6 +555,13 @@ export class CutscenePlayer {
         this.host.view.setFade(1);
         await this.host.painted?.();
         if (this.def !== def) return; // skipped meanwhile
+        // P7-258: a look ahead still building finishes first (under the black); it is the same work the load would do.
+        const ahead = this.ahead.get(region);
+        if (ahead) {
+          await ahead;
+          this.ahead.delete(region); // used: a later shot back in another region asks again
+          if (this.def !== def) return;
+        }
         // The cast lives in the region it was placed in: it goes before that region does.
         this.host.cast?.clear();
         // P7-222: a carry does not survive a region change: the mouth is emptied first.
@@ -495,9 +569,8 @@ export class CutscenePlayer {
           this.carrying = null;
           this.host.player.carry?.(null);
         }
-        const variant = s.place?.variant ?? def.variant;
         try {
-          ok = await this.host.loadRegion(region, { ...(variant ? { variant } : {}), ...(def.freeRegions ? { free: true } : {}) });
+          ok = await this.host.loadRegion(region, this.loadOpts(s));
         } catch {
           ok = false;
         }
@@ -512,6 +585,7 @@ export class CutscenePlayer {
       }
     }
     this.shot = { index, def: s, from: null, to: null, fallback, still, clear: true, done: new Set(), dialogue: null };
+    this.seenT = 0;
     this.host.setExposure?.(still ? 1 : (s.exposure ?? 1));
     this.host.setGrade?.(still ? null : (s.grade ?? null));
     this.host.setRain?.(still ? null : (s.rain ?? null));
@@ -818,6 +892,9 @@ export class CutscenePlayer {
     this.started.clear();
     this.releaseInput();
     this.host.cast?.clear();
+    // P7-258: a region built ahead for a shot that never played (a skip) goes.
+    if (this.ahead.size > 0) this.host.dropPreloaded?.();
+    this.ahead = new Map();
     this.host.stage?.(null);
     this.host.player.lookAt(null);
     this.host.player.face?.(null);

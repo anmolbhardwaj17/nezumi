@@ -6,6 +6,8 @@
 //     after the rooftops to shotengai load under the black dip; the cost hidden under the cover and the dip is logged;
 //   - s1 is not a painted still, its camera did not fall back, and Haru is drawn in frame at its end.
 // FAILS on a frozen frame over 100 ms in either first second.
+// P7-258: s2's region (the shotengai) is built and warmed ahead during s1, so FAILS also on a cut dip over 800 ms or a frozen
+// frame over 50 ms in either first second (`window.__p7255lim` = {dip, stall} overrides; the scenario p7_255_s1).
 const D = window.__nezumi.debug;
 const S = window.__sim;
 const log = [];
@@ -61,9 +63,15 @@ try {
   const hidden1 = cutAt >= 0 && lift >= 0 ? Math.max(0, ...gaps.slice(cutAt, lift + 1).map((g) => g.ms)) : null;
   const dipMs = lift >= 0 && cutAt >= 0 ? gaps[lift].w - gaps[cutAt].w : null;
   note(`frames ${gaps.length}, median ${median.toFixed(1)} ms; s1 first seen second: ${first.length} frames, longest ${firstWorst.toFixed(1)} ms (hidden under the cover before it: longest ${hidden0.toFixed(0)} ms); cut to s2: black ${dipMs === null ? '-' : dipMs.toFixed(0)} ms (longest hidden frame ${hidden1 === null ? '-' : hidden1.toFixed(0)} ms), then longest ${cutWorst.toFixed(1)} ms in the first second seen`);
+  const lim = Object.assign({ dip: 800, stall: 50 }, window.__p7255lim || {});
+  const prof = D.region('loadProfile');
+  if (prof) note(`the cut's swap (ms): ${['region', 'buildMs', 'hooksMs', 'texWaitMs', 'nav', 'playerRest', 'setScene', 'warm', 'dispose'].map((k) => `${k} ${prof[k]}`).join(', ')}`);
+  const aheads = D.region('cutAhead');
+  if (aheads) note(`look aheads: ${JSON.stringify(aheads.log.map((l) => ({ id: l.id, mode: l.mode, ready: l.ready, skipped: l.skipped, gpuMB: l.gpuMB, peakMB: l.peakMB })))}`);
   if (firstShow < 0) return fail('s1 never showed');
-  if (firstWorst > 100) return fail(`a ${firstWorst.toFixed(0)} ms frozen frame in the first second of s1`);
-  if (cutWorst > 100) return fail(`a ${cutWorst.toFixed(0)} ms frozen frame in the first second of s2 after the dip`);
+  if (firstWorst > lim.stall) return fail(`a ${firstWorst.toFixed(0)} ms frozen frame in the first second of s1`);
+  if (cutWorst > lim.stall) return fail(`a ${cutWorst.toFixed(0)} ms frozen frame in the first second of s2 after the dip`);
+  if (dipMs === null || dipMs > lim.dip) return fail(`the cut to s2 was ${dipMs === null ? 'not seen' : `${dipMs.toFixed(0)} ms`} of black (limit ${lim.dip} ms)`);
   return { ok: true, log, summary: { medianMs: median, firstWorstMs: firstWorst, cutWorstMs: cutWorst, hiddenStartMs: hidden0, hiddenCutMs: hidden1, dipMs } };
 } catch (e) {
   rec = false;

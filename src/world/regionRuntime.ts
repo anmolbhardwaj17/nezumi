@@ -1,7 +1,8 @@
 import { liveGeometryCount, liveGeometrySummary, setCaptureStacks, setSuppressDispose } from '../debug/geometryRegistry';
 import { poseSlices, POSE_SLICE } from './poseSlices';
 import { textureMemory } from '../debug/textureMemory';
-import { gpuTextureSummary, reuploadLog, setReuploadContext, setTextureStacks, wasDisposed } from '../debug/textureRegistry';
+import { CUT_AHEAD, cutAheadAddMB, cutAheadBaseMB, cutAheadPick, lowMemoryDevice, type CutAheadMode, type CutAheadRecord } from './cutAhead';
+import { diffSummary, gpuTextureSummary, reuploadLog, setReuploadContext, setTextureStacks, wasDisposed } from '../debug/textureRegistry';
 import { AI_TRACE } from '../actors/ai/aiTrace';
 import { nearestSpeaker, speakerIdsOf } from '../narrative/speakers';
 import { activeMoveValues, movePresetEdited, movePresetName, setMovePreset, setMoveValue } from '../actors/player/moveTuning';
@@ -198,6 +199,10 @@ export interface LoadOptions {
   face?: string;
   /** The rat's facing on the spawn anchor instead of the anchor's own (P2-076: out of a connector's pipe into the room). */
   yaw?: number;
+  /** P7-258: a cutscene's cut under black: the colour grade cuts with the picture (no cross-fade after a background build). */
+  cut?: boolean;
+  /** P7-258: a carried light comes with the load (a cutscene's human with a flashlight): the carrier pool is shown first. */
+  carried?: boolean;
 }
 
 /** What a walk through a link did (`travel`): the regions, the arrival anchor and, through a connector, the trip. */
@@ -1418,7 +1423,7 @@ export class RegionRuntime {
     this.render.variant = variant;
     this.sceneSetup = setupOf(built);
     // P2B-010: a background hand over (a connector trip) cross-fades the colour grade; a plain load cuts to it.
-    this.render.setScene(scene, camera, this.sceneSetup, { gradeFade: background ? GRADE_FADE.region : 0 });
+    this.render.setScene(scene, camera, this.sceneSetup, { gradeFade: background && !opts.cut ? GRADE_FADE.region : 0 });
     lap('setScene');
     this.onWorld(world, id);
     lap('onWorld');
@@ -1459,7 +1464,7 @@ export class RegionRuntime {
     else for (const r of this.retiredModels.splice(0)) r.dispose();
     if (this.leftBehind.length > 0) void nextFrame().then(nextFrame).then(() => this.disposeLeft());
     // P2B-003: the pooled carrier lights are hidden unless the mission brings a carried light here (shown before the warm up).
-    if (this.carrierForecast?.(id)) showCarrierLights(built.root);
+    if (this.carrierForecast?.(id) || opts.carried) showCarrierLights(built.root);
     // A region compiled and uploaded in the background (P2-076, `prewarm`) skips the warm up frame: it is its cost.
     if (!this.prewarmed.has(built)) {
       ratModel?.setFade(0.5);
@@ -4386,10 +4391,97 @@ export class RegionRuntime {
   }
 
   /**
+   * P7-258: a cutscene's look ahead. Builds the region of the next shot in the background (the build, its build hooks, its
+   * textures decoded) and compiles its shader programs (`prewarm`), so the cut to it is a short swap under the black dip.
+   * Two levels, by the GPU memory left under the preset's budget (`cutAheadMode`): `full` also uploads its textures and
+   * buffers (the swap skips the warm up), `programs` uploads nothing (the swap's warm up uploads, as the old cut did). `input` is the look the cut loads it with (the same variant, or the load builds it again).
+   * Resolves true once it is ready, false when it was not built (memory, a connector trip, the region is current).
+   */
+  async preloadAhead(id: string, input?: Record<string, string>, o: { carried?: boolean } = {}): Promise<boolean> {
+    if (!this.manager.has(id) || this.regionId === id || this.trip || this.travelling) return false;
+    const variant = this.manager.variantFor(id, loadVariant(input, this.lastVariant ?? this.render.variant));
+    const gen = this.aheadGen; // `dropAhead` moves it on: a look ahead outlived by its cutscene drops what it built
+    const rec: CutAheadRecord = { id, asked: performance.now(), mode: null, ready: null, skipped: null, gpuMB: null, addMB: null, peakMB: null };
+    this.cutAheadLog.push(rec);
+    if (this.cutAheadLog.length > 12) this.cutAheadLog.shift();
+    const first = this.cutAheadMode(rec, 0);
+    if (!first) return false;
+    this.aheadIds.add(id);
+    // Debug: the wall clock marks of the build and the compile (`region('connector').marks`, as a trip's).
+    this.tripT0 = rec.asked;
+    this.tripMarks = [];
+    await this.manager.preload(id, variant);
+    this.markTrip(`${id} built`);
+    if (gen !== this.aheadGen || !this.aheadIds.has(id)) {
+      this.manager.drop(id);
+      return false;
+    }
+    const built = this.manager.preloadedRegion(id);
+    if (!built) return false;
+    // Checked again now that it is built and before anything is uploaded: what its own textures add (`cutAheadAddMB`,
+    // at least the preset's measured share of a region) picks the level, or none (dropped: the cut loads it the old way).
+    const add = Math.max(cutAheadAddMB(built.root, this.world?.scene ?? null), CUT_AHEAD.regionMB[this.render.quality.level]);
+    rec.addMB = add;
+    const mode = this.cutAheadMode(rec, add);
+    if (!mode) {
+      this.aheadIds.delete(id);
+      this.manager.drop(id);
+      return false;
+    }
+    rec.mode = mode;
+    // A carried light the cut brings (a flashlight) is compiled with the region: shown on the pool now, not at the cut.
+    await this.prewarm(id, variant, { programsOnly: mode === 'programs', carried: o.carried === true, cut: true });
+    if (gen !== this.aheadGen || this.manager.preloadedRegion(id) !== built) return false;
+    rec.ready = Math.round(performance.now() - rec.asked);
+    const mem = textureMemory();
+    if (mem.textureMB >= 0) rec.peakMB = Math.round((mem.textureMB + mem.renderbufferMB) * 10) / 10;
+    return true;
+  }
+
+  /** P7-258: a cutscene ended or was skipped: what it built ahead and did not use goes (unless the mission needs it). */
+  dropAhead(): void {
+    this.aheadGen++;
+    for (const id of this.aheadIds) if (this.manager.preloadedRegion(id)) this.manager.drop(id);
+    this.aheadIds.clear();
+  }
+
+  /**
+   * P7-258: the look ahead's level for a region whose own textures take `addMB` (0 before the build: is there room for the
+   * programs level at all?), against the preset's GPU memory budget and what is resident now (measured where the debug
+   * probe runs, else the estimate `cutAheadBaseMB`). Null (with the reason in `rec`): none, the old dip.
+   */
+  private cutAheadMode(rec: CutAheadRecord, addMB: number): CutAheadMode | null {
+    if (this.cutAheadQuery === '0') {
+      rec.skipped = 'off';
+      return null;
+    }
+    if (this.cutAheadQuery === 'full' || this.cutAheadQuery === 'programs') return this.cutAheadQuery;
+    const level = this.render.quality.level;
+    const mem = textureMemory();
+    const now = mem.textureMB >= 0 ? mem.textureMB + mem.renderbufferMB : cutAheadBaseMB(this.world?.scene ?? null, this.render.renderer, level);
+    rec.gpuMB = Math.round(now * 10) / 10;
+    const mode = cutAheadPick(level, now, addMB, { lowMemory: lowMemoryDevice() });
+    if (!mode) rec.skipped = `memory: Low preset on a small device (${CUT_AHEAD.budgetMB[level]} MB budget, ${now.toFixed(0)} MB resident)`;
+    return mode;
+  }
+
+  /** P7-258: regions a cutscene asked for ahead (dropped at its end when unused). */
+  private readonly aheadIds = new Set<string>();
+  private aheadGen = 0;
+  /** Debug (P7-258): the cutscene look aheads, newest last (`region('cutAhead')`). */
+  private readonly cutAheadLog: CutAheadRecord[] = [];
+  /**
+   * P7-258 `NEZUMI_QUERY=cutahead=`: `0` no look ahead (the negative control: the old dip), `full` or `programs` that level
+   * with no memory check (to measure what each costs).
+   */
+  private readonly cutAheadQuery = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('cutahead') : null;
+
+  /**
    * P2-076: compiles a preloaded region's shader programs (and the rat's, for that region's lights, both plain and
    * see-through) and uploads its textures in the background, so the swap to it has no long frame (`RenderSystem.precompile`).
    */
-  private async prewarm(id: string, variant: RegionVariant): Promise<void> {
+  private async prewarm(id: string, variant: RegionVariant, o: { programsOnly?: boolean; carried?: boolean; cut?: boolean } = {}): Promise<void> {
+    const programsOnly = o.programsOnly === true;
     const built = this.manager.preloadedRegion(id);
     if (!built || this.prewarmOff) return;
     const t0 = performance.now();
@@ -4399,7 +4491,7 @@ export class RegionRuntime {
     this.dropPrebuilt();
     const arrival = this.arrivalForecast?.(id) ?? null;
     // P2B-003: carried lights forecast for this region: the hidden carrier pool is shown before the compile below.
-    if (this.carrierForecast?.(id)) showCarrierLights(built.root);
+    if (this.carrierForecast?.(id) || o.carried) showCarrierLights(built.root);
     // P7-098: one body a frame (the cook is about 27 ms), then the stand-ins, so no frame of the trip carries them all.
     const looks: GuardLook[] = [];
     for (const spec of arrival?.actors ?? []) {
@@ -4471,15 +4563,17 @@ export class RegionRuntime {
       stats = await this.render.precompile(built.root, setupOf(built), v, extras, fade, (scene) => {
         for (const o of parts) built.root.add(o);
         installOccluderDither(scene, []);
-      });
+      }, { programsOnly });
     } finally {
       for (const o of parts) o.removeFromParent();
     }
     // The navmesh and the drawn occluder index too (each a few ms, in frames of their own).
     this.markTrip(`${id} precompiled (longest slice ${stats.longest.ms} ms, ${stats.longest.phase}; slowest upload ${JSON.stringify(stats.slowUpload)})`);
     if (this.manager.preloadedRegion(id) === built) {
-      this.prewarmed.add(built);
-      this.prebuildNav(built, v);
+      // P7-258: programs only (a cutscene's look ahead short of memory): the load still warms up (uploads), not skipped.
+      if (!programsOnly) this.prewarmed.add(built);
+      // P7-258: a cutscene's cut builds the navmesh under its black (a 50 ms frame here, mid shot).
+      if (!o.cut) this.prebuildNav(built, v);
       this.markTrip(`${id} nav`);
       await new Promise<void>((r) => requestAnimationFrame(() => r()));
       if (!this.drawnIndexes.has(built)) this.drawnIndexes.set(built, DrawnOccluders.build(built.root));
@@ -5226,6 +5320,27 @@ export class RegionRuntime {
     if (cmd === 'playAs') {
       if ('variant' in a) this.debugPlayAs = typeof a['variant'] === 'string' && isRatVariantId(a['variant']) ? a['variant'] : null;
       return this.debugPlayAs;
+    }
+    // P7-258: the cutscene look aheads (newest last), what is resident and the budget check's numbers.
+    if (cmd === 'cutAhead') {
+      // `{drop: true}`: drops the look aheads (as a cutscene's end does).
+      if (a['drop'] === true) {
+        this.dropAhead();
+        return this.manager.resident();
+      }
+      // `{preload: id}`: a look ahead of that region now (as a cutscene asks for one), with what it put on the GPU.
+      if (typeof a['preload'] === 'string') {
+        const id = a['preload'];
+        const before = gpuTextureSummary(this.render.renderer);
+        const mb0 = textureMemory();
+        return this.preloadAhead(id, undefined, { carried: a['carried'] === true }).then((ok) => {
+          const mb1 = textureMemory();
+          return { ok, record: this.cutAheadLog[this.cutAheadLog.length - 1] ?? null, mbBefore: mb0.textureMB + mb0.renderbufferMB, mbAfter: mb1.textureMB + mb1.renderbufferMB, added: diffSummary(before, gpuTextureSummary(this.render.renderer)) };
+        });
+      }
+      const mem = textureMemory();
+      const level = this.render.quality.level;
+      return { log: this.cutAheadLog.map((r) => ({ ...r })), resident: this.manager.resident(), building: this.manager.resident().length > 0 && [...this.aheadIds].some((id) => this.manager.building(id)), query: this.cutAheadQuery, level, budgetMB: CUT_AHEAD.budgetMB[level], gpuMB: mem.textureMB >= 0 ? Math.round((mem.textureMB + mem.renderbufferMB) * 10) / 10 : null, estimateMB: Math.round(cutAheadBaseMB(this.world?.scene ?? null, this.render.renderer, level) * 10) / 10 };
     }
     if (cmd === 'memory') return a['owners'] === true ? { ...this.memory(), programOwners: this.programOwners() } : this.memory();
     // P4-074 read only: for each named dialogue speaker, the nearest drawn actor (`nearestSpeaker`, from `at` or the rat's

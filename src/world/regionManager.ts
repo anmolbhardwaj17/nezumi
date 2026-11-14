@@ -154,6 +154,8 @@ export class RegionManager {
     const v = this.variantFor(id, variant);
     const mod = await loader();
     this.onStage?.(id, 'imported');
+    // P7-258: in the background, the bodies the build makes are meshed in workers first (off the main thread).
+    if (background && mod.shapesAhead) await mod.shapesAhead(v).catch(() => undefined);
     await onProgress?.(0.25, 'build');
     const ctx = this.ctx();
     const built = await mod.build(background ? { ...ctx, slice: nextFrame } : ctx, v);
@@ -218,6 +220,23 @@ export class RegionManager {
   /** A region built in the background and not current yet (P2-076: its shaders are compiled before the swap), or null. */
   preloadedRegion(id: string): BuiltRegion | null {
     return this.preloaded.get(id)?.built ?? null;
+  }
+
+  /** True while a background build of `id` runs (`preload` not resolved yet). */
+  building(id: string): boolean {
+    return this.pending.has(id);
+  }
+
+  /**
+   * P7-258: disposes the preloaded copy of `id` unless the mission needs it (a cutscene's look ahead that was not used:
+   * the cutscene ended or was skipped first). True when one was disposed.
+   */
+  drop(id: string): boolean {
+    const r = this.preloaded.get(id);
+    if (!r || this.needed.has(id)) return false;
+    this.preloaded.delete(id);
+    disposeRegion(r.built);
+    return true;
   }
 
   /** The ids the mission still needs (the next region of its objective graph). Everything else resident is disposed. */

@@ -324,3 +324,64 @@ describe('CutscenePlayer cast, loads, follow framing and skips (P2-121, P2-035)'
     expect(res2).toEqual({ id: 'F', skipped: true });
   });
 });
+
+describe('CutscenePlayer look ahead (P7-258)', () => {
+  it("builds the next shot's region 1.5 s (or 30% of a short shot) into the shot before it, with the cut's look, and waits for it under the black", async () => {
+    const { host, calls } = rig();
+    let release: (v: boolean) => void = () => undefined;
+    host.preloadRegion = (id, o) => {
+      calls.push(`ahead ${id} ${JSON.stringify(o)}`);
+      return new Promise<boolean>((r) => (release = r));
+    };
+    host.dropPreloaded = () => void calls.push('drop ahead');
+    const p = new CutscenePlayer(host);
+    void p.play(parseCutscene(DEF) as CutsceneDef);
+    await flush();
+    run(p, 2.5); // s1 (same region next) asks nothing; s2 (a 2 s shot: it asks at 30%, 0.6 s) is 0.5 s in
+    expect(calls.some((c) => c.startsWith('ahead'))).toBe(false);
+    run(p, 0.2); // s2 at 0.7 s: s3 plays in the shotengai
+    expect(calls.filter((c) => c.startsWith('ahead'))).toEqual(['ahead shotengai {"variant":{"weather":"rain"},"free":true}']);
+    run(p, 1.4); // the cut: the black is up, the load waits for the look ahead
+    await flush();
+    expect(calls).toContain('painted');
+    expect(calls.some((c) => c.startsWith('load shotengai'))).toBe(false);
+    release(true);
+    await flush();
+    expect(calls.some((c) => c.startsWith('load shotengai'))).toBe(true);
+    // s3 asks for the den (s4) once it is a second in; each region once.
+    await flush();
+    run(p, 1.2);
+    expect(calls.filter((c) => c.startsWith('ahead den'))).toHaveLength(1);
+    release(true);
+    for (let i = 0; i < 40 && p.playing; i++) {
+      run(p, 0.2);
+      await flush();
+    }
+    expect(p.playing).toBe(false);
+    expect(calls).not.toContain('drop ahead'); // both were used: nothing left to drop at the end
+  });
+
+  it('a skip drops the look ahead; no host support keeps the old load', async () => {
+    const confirm = { down: false };
+    const { host, calls } = rig(confirm);
+    host.preloadRegion = async (id) => !!calls.push(`ahead ${id}`);
+    host.dropPreloaded = () => void calls.push('drop ahead');
+    const p = new CutscenePlayer(host);
+    void p.play(parseCutscene(DEF) as CutsceneDef);
+    await flush();
+    run(p, 3.2);
+    expect(calls).toContain('ahead shotengai');
+    confirm.down = true;
+    run(p, 1.1);
+    await flush();
+    expect(calls).toContain('drop ahead');
+
+    const r2 = rig();
+    const p2 = new CutscenePlayer(r2.host);
+    void p2.play(parseCutscene(DEF) as CutsceneDef);
+    await flush();
+    run(p2, 4.2);
+    await flush();
+    expect(r2.calls.some((c) => c.startsWith('load shotengai'))).toBe(true);
+  });
+});

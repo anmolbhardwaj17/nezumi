@@ -354,6 +354,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     solid([Math.min(x, x + dir * far), -0.3, -F - side], [Math.max(x, x + dir * far), -0.005, F + side], asphalt, `street_${half}`, 'concrete', { half });
     colliders.push(boxFromBounds([x + dir * 0.35 - 0.05, 0, -F], [x + dir * 0.35 + 0.05, 3, F], { tag: `end_barrier_${half}` }));
   }
+  await ctx.slice?.(); // P7-258: a background build (a cutscene's look ahead) spreads over frames
   // P7-252: what stands past each end is real low poly geometry in depth layers (streetEnds.ts: the gadoshita viaduct and its
   // stalls east, a street of shops and flats west, the city behind both), lit in its vertex colours: no lights, no bake, no
   // probes. It replaced 128 x 64 painted cards (and, by day, the morning city image on a card). At dawn the fog takes it as
@@ -403,6 +404,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     }
   }
 
+  await ctx.slice?.(); // P7-258
   // ---- Pillars between the bays, the upper walls (second floors) over the shop fronts, the second floor windows.
   for (const row of [-1, 1] as Row[]) {
     for (let k = 0; k <= 10; k++) {
@@ -741,7 +743,9 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   for (const id of ['west', 'east'] as HalfId[]) {
     const batch = new PropBatch(propKit, { origin: [HALVES[id].x0, -10], cell: 20 });
     batch.placeAll(byHalf(place, id));
+    await batch.prebuild(ctx.slice); // P7-258: the prefabs made a few a frame in a background build
     const built = batch.build();
+    await ctx.slice?.();
     halves[id].add(built.group);
     // The small props' own instanced meshes (named `<prefab>:<surface>:x<n>`) go with the half's far detail.
     for (const c of built.group.children) {
