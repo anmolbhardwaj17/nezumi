@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-14T02:11:45.144Z",
+  "updated": "2026-11-14T02:43:55.166Z",
   "phases": [
     {
       "id": "P0",
@@ -20954,11 +20954,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-13T23:17:23.326Z",
-      "started": "2026-11-14T01:36:59.943Z"
+      "started": "2026-11-14T01:36:59.943Z",
+      "done": "2026-11-14T02:43:55.096Z",
+      "summary": "Shotengai east and west street ends are real 3D (viaduct with stalls, izakaya, lanterns as HDR points, shops and flats) via a shared unlit vertexPainter; rooftops painted ring replaced by a 3D skyline (bay, Kurosawa tower, terminal with cranes and ships, far shore, bridge); rooftops textures 244-248 to 196.6 MB. Self-check: sheets read: street ends a clear upgrade; rooftops city and opening shot plainer and emptier than the painting (follow-up P7-261 at priority 1). Perf, hue_all, look scenarios, ch1_intro, cut_framing_ch1 ok, quick OK.",
+      "commit": "45380320"
     },
     {
       "id": "P7-253",
@@ -21108,6 +21111,23 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-14T02:11:45.144Z"
+    },
+    {
+      "id": "P7-261",
+      "phase": "P7",
+      "title": "Rooftops 3D city and harbour: make it rich, not empty boxes (opening shot and rooftops views)",
+      "desc": "From P7-252: the 3D skyline that replaced the painted ring reads sparse and plain in the opening shot CH1_intro_s1 and rooftops views (dark blue boxes, few windows, flat water). Anmol disliked the painting as AI-like, so stay 3D but make it rich: many building rows at varied heights and widths with window grids (a shared window atlas, some lit warm and cool, some dark), rooftop details (water tanks, signs, antennas with red lights), several neon signs and billboards, the harbour with lit cranes and container stacks, ship lights, the bridge lit with a lamp string, the water with reflections of the lights (cheap: a reflection streak sprite per bright light), hills with scattered lights, mist layers for depth. Instancing and the unlit vertexPainter keep it cheap; rooftops now has texture headroom (196.6 of 256 MB). Compare against the old painting shots (09a, 10a, 11a in harness/reports/shots/p7_252_sheet_4.png) for richness.",
+      "accept": [
+        "Sheet of CH1_intro_s1 at 0, 3, 6 s and 3 rooftops views, before (P7-252) and after, read by eye: dense lit city, harbour lights and reflections, reads at least as rich as the old painting; rooftops and rooftops_east medium_dpr2 within budget and fps; ch1_intro, cut_framing_ch1, hue_all ok; quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "mentor",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-14T02:43:55.165Z"
     }
   ]
 }
