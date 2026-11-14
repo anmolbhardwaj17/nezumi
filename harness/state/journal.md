@@ -2737,3 +2737,5 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-14 16:54 mentor message mmwgbjja1 handled: Agreed, it is just an icon on black. P7-296 makes it a proper game screen: title art behind, NEZUMI logo and tagline, a nice animated phone turning, short clear text.
 - 2026-11-14 16:54 [P7-296] start (attempt 1): Turn your phone sideways screen: designed, with key art, logo and title
 - 2026-11-14 16:54 [P7-295] start (attempt 1): Touch polish: thumb teaching hints, HIDDEN chip on the ladder, dialogue box near Rear up
+- 2026-11-14 16:56 [P7-297] added: task.mjs done refuses player-facing tasks without a verifier PASS
+- 2026-11-14 16:56 mentor message mmwgbm6yl handled: Agreed, no shortcuts. I wrote it into CLAUDE.md as a hard rule: every task a player can see, hear or touch goes to a verifier, even small polish, even with two builders. Partial work is a fail, not a done. P7-297 makes the task tool itself refuse to close those tasks without a verifier pass.

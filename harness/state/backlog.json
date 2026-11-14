@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-14T11:24:51.359Z",
+  "updated": "2026-11-14T11:26:55.490Z",
   "phases": [
     {
       "id": "P0",
@@ -21935,6 +21935,23 @@
       "notes": [],
       "created": "2026-11-14T11:24:50.983Z",
       "started": "2026-11-14T11:24:51.279Z"
+    },
+    {
+      "id": "P7-297",
+      "phase": "P7",
+      "title": "task.mjs done refuses player-facing tasks without a verifier PASS",
+      "desc": "Anmol 2026-11-14: quality must never be compromised. Enforce the CLAUDE.md quality bar in the tool: task.mjs done on a task whose kind or agent marks it player facing (builder tasks except kind tooling, docs, data) requires --verified <verifier report path or PASS line> and records it; without it, done refuses and prints why. task.mjs fail keeps working. Self-check tier (tooling).",
+      "accept": [
+        "unit or selftest: done refuses a player facing task without --verified and accepts with it; tooling tasks unaffected; quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "tooling",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-14T11:26:55.487Z"
     }
   ]
 }
