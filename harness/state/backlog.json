@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-14T03:54:53.162Z",
+  "updated": "2026-11-14T04:28:46.489Z",
   "phases": [
     {
       "id": "P0",
@@ -20996,13 +20996,16 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "From P7-254 builder: den night cast shots in cutscenes look very warm and washed out (before and after). Check cutscene den shots against the base look rule; hue_all may not cover them."
       ],
       "created": "2026-11-13T23:18:17.874Z",
-      "started": "2026-11-14T03:20:26.073Z"
+      "started": "2026-11-14T03:20:26.073Z",
+      "done": "2026-11-14T04:28:38.924Z",
+      "summary": "Anisotropy per preset (Low 4, Medium 8, High 16), shared near detail grain on Medium and High, surfacecheck tool and docs/quality_sweep.md ranking. Blurry share 24.3 to 8.8 percent over 198 shots. Den cutscene shots within the base look limit. Self-check: crop sheet read (sharper far floors, fine grain near), 17 medium_dpr2 at 60 fps within budget, High ok, Low unchanged, preset_grade, hue_all, ui_quality_switch ok, quick OK.",
+      "commit": "29ef9887"
     },
     {
       "id": "P7-254",
@@ -21194,6 +21197,125 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-14T03:54:50.723Z"
+    },
+    {
+      "id": "P7-264",
+      "phase": "P7",
+      "title": "Close-up detail for wood boards and procedural enamel",
+      "desc": "P7-253 quality sweep (docs/quality_sweep.md rows 9 and 20): tex_wood_old and the procedural painted_metal (prop_enamel) read soft at the rat's eye (tpp 0.3 to 0.55). Wood needs a directional fine grain (stretched along the boards) in detailTex.ts; painted_metal can go to 512 px or take the shared grain at low strength. No new texture over 1 MB.",
+      "accept": [
+        "surfacecheck.mjs --views den_m01,kitchen,rooftops_rain before and after: wood and enamel blurry share down",
+        "sheets read by eye",
+        "preset_grade and medium_dpr2 for den, ramen_kitchen, rooftops ok",
+        "quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-14T04:28:46.238Z"
+    },
+    {
+      "id": "P7-265",
+      "phase": "P7",
+      "title": "Texture the flat walls and floors: pachinko back office, koban carpet, den dark static",
+      "desc": "P7-253 quality sweep rows 11, 21, 22: pachinko back office walls (#a49a88, pachinko_static), koban carpet (#2c3036) and Mori's desk drawers, and the den's dark #23201c static surfaces are flat colour with no texture. Give them an existing texture that the region already loads (plaster or concrete with a tint, a carpet weave through the shared grain) and tiled UVs. Pachinko has texture headroom (173 MB). Koban: no new 1024 texture. Rebake each region after the change.",
+      "accept": [
+        "surfacecheck.mjs flat share of pachinko_desk, koban_mori_desk, den_m01 down",
+        "sheets read by eye",
+        "pachinko, koban, den medium_dpr2 within budget, rebaked, bakeFiles test fresh",
+        "quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-14T04:28:46.286Z"
+    },
+    {
+      "id": "P7-266",
+      "phase": "P7",
+      "title": "Rooftop billboard and catwalk grating close up",
+      "desc": "P7-253 quality sweep rows 12 and 16: the rooftop beer billboard canvas (ppm 180) reads at 0.18 texels a pixel from the catwalk; the catwalk grating at 0.42. Rooftops has no texture headroom: first free memory (P7-177 notes) or draw the poster text at higher ppm in a smaller atlas region only where the catwalk sees it.",
+      "accept": [
+        "surfacecheck.mjs --views rooftops_dusk,rooftops_fog: catwalk shots blurry share down",
+        "rooftops_medium_dpr2 under 256 MB",
+        "sheet read by eye",
+        "quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-14T04:28:46.338Z"
+    },
+    {
+      "id": "P7-267",
+      "phase": "P7",
+      "title": "Kujo flat panels and cage fronts",
+      "desc": "P7-253 quality sweep row 15: kujo_static_props_6 (machine panels #7c868c), kujo_cage_fronts (#c4ccd2) and the ceiling (#8c949a) are flat colour across 10 shots (20% of the Kujo frames). Reuse tex_steel_locker_grey or tex_wall_panel_cold_blue (both in the facility already) with tiled UVs, or add brushed or painted detail with the shared grain.",
+      "accept": [
+        "surfacecheck.mjs --views kujo_facility,kujo_facility_b flat share down",
+        "sheets read by eye",
+        "kujo_facility_medium_dpr2 ok, rebaked",
+        "M43 replay ok",
+        "quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-14T04:28:46.390Z"
+    },
+    {
+      "id": "P7-268",
+      "phase": "P7",
+      "title": "Shrine torii segments and Kujo floor arrow decal",
+      "desc": "P7-253 quality sweep rows 23 and 24: the shrine torii paint reads faceted from the game camera (vertex normals 25+ degrees apart on wide triangles: more radial segments on the near torii posts, keep the far ones); decal_hazard_arrow_floor is 0.2 texels a pixel at the rat's eye (use a 1024 px file or a sharper vector-like edge).",
+      "accept": [
+        "surfacecheck.mjs --views inari_shrine,kujo_facility: faceted and blurryDecal shares down",
+        "inari_shrine_medium_dpr2 triangles under 600k",
+        "quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-14T04:28:46.440Z"
+    },
+    {
+      "id": "P7-269",
+      "phase": "P7",
+      "title": "Den outro key light on white fur",
+      "desc": "P7-253 den cutscene check: M01_outro s2 and M02_outro s1 and s2 are inside the hue limit (cast 0.03, warm 28 to 31%), but Ginko's and Obaa Miso's white fur reads flat white under the shot key and the stove pool. Lower the shot key scale or move it off axis so the fur keeps shading; exposure and a grade gain alone did not change it.",
+      "accept": [
+        "p7_253_cuts.js shots before and after read by eye",
+        "huecheck.mjs --glob p7253cut all ok",
+        "outro_framing ok for M01 and M02"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-14T04:28:46.488Z"
     }
   ]
 }

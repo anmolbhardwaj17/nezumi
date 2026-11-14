@@ -2645,3 +2645,10 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-14 09:24 [P7-154] done: Voice load failure falls back to chatter; pause and resume continue chatter from its offset. Self-check: 4 chatter unit tests, audio_chatter part 3 checks resume, audio_probe ok. Lane merge pending.
 - 2026-11-14 09:24 [P7-263] added: Reduce motion follows the OS preference by default; pause real voice files with the menu
 - 2026-11-14 09:24 [P7-258] start (attempt 1): Cutscene dips: preload and prewarm the next shot's region during the current shot
+- 2026-11-14 09:58 [P7-253] done: Anisotropy per preset (Low 4, Medium 8, High 16), shared near detail grain on Medium and High, surfacecheck tool and docs/quality_sweep.md ranking. Blurry share 24.3 to 8.8 percent over 198 shots. Den cutscene shots within the base look limit. Self-check: crop sheet read (sharper far floors, fine grain near), 17 medium_dpr2 at 60 fps within budget, High ok, Low unchanged, preset_grade, hue_all, ui_quality_switch ok, quick OK.
+- 2026-11-14 09:58 [P7-264] added: Close-up detail for wood boards and procedural enamel
+- 2026-11-14 09:58 [P7-265] added: Texture the flat walls and floors: pachinko back office, koban carpet, den dark static
+- 2026-11-14 09:58 [P7-266] added: Rooftop billboard and catwalk grating close up
+- 2026-11-14 09:58 [P7-267] added: Kujo flat panels and cage fronts
+- 2026-11-14 09:58 [P7-268] added: Shrine torii segments and Kujo floor arrow decal
+- 2026-11-14 09:58 [P7-269] added: Den outro key light on white fur
