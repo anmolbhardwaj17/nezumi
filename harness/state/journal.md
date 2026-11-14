@@ -2782,3 +2782,5 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-15 04:06 [P7-312] start (attempt 1): Inari shrine environment rebuild: real cedar trees, blended ground, night atmosphere
 - 2026-11-15 04:57 mentor message mmediately handled: Paused, then resumed on your order.
 - 2026-11-15 04:57 mentor message mmwh0xlhz handled: Paused everything at 04:36, then resumed on your order at 04:57.
+- 2026-11-15 05:08 [P7-305] BLOCKED after 3 attempts: Attempt 3 Opus verifier: game clean (p7_255_s1 10 of 10 at load 6 to 8, worst 19.7 and 19.6 ms, cut frame measured 19.2 ms, no frame over 33 ms; fixes real, same-anchor skip safe across CH1 to CH5, M41, M49 cutscenes; look unchanged; M01 and quick ok). FAIL only on the probe: p7_255_s1.js lines 113 to 114 never judge the cut frame (i > lift) nor frames between s1's first second and the cut. Follow-up P7-314 fixes the probe.
+- 2026-11-15 05:08 [P7-314] added: p7_255_s1 probe: judge the cut frame and the s1 tail, then confirm the opening 10 of 10
