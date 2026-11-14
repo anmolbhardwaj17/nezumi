@@ -225,16 +225,29 @@ export class SettingsStore {
   private value: Settings = defaultSettings();
   private readonly listeners = new Set<(s: Settings) => void>();
 
-  constructor(private readonly storage: Pick<Storage, 'getItem' | 'setItem'> | null = null) {}
+  constructor(
+    private readonly storage: Pick<Storage, 'getItem' | 'setItem'> | null = null,
+    private readonly osReducedMotion: () => boolean = prefersReducedMotion,
+  ) {}
 
-  /** Reads saved settings; safe to call when storage is missing or throws. */
+  /**
+   * Reads saved settings; safe to call when storage is missing or throws. P7-263: Reduce motion starts on when the OS asks
+   * for reduced motion and no saved file has an answer for it yet (the first run); a saved choice, either way, wins.
+   */
   load(): Settings {
+    let saved = false;
     try {
       const txt = this.storage?.getItem(SETTINGS_KEY);
-      if (txt) this.value = normalizeSettings(JSON.parse(txt));
+      if (txt) {
+        const raw: unknown = JSON.parse(txt);
+        this.value = normalizeSettings(raw);
+        const acc = typeof raw === 'object' && raw !== null ? (raw as { access?: unknown }).access : null;
+        saved = typeof acc === 'object' && acc !== null && typeof (acc as Record<string, unknown>)['reduceMotion'] === 'boolean';
+      }
     } catch {
       this.value = defaultSettings();
     }
+    if (!saved && this.osReducedMotion()) this.value.access.reduceMotion = true;
     return this.get();
   }
 
