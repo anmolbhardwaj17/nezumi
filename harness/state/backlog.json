@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-14T06:56:06.174Z",
+  "updated": "2026-11-14T07:16:38.645Z",
   "phases": [
     {
       "id": "P0",
@@ -20882,11 +20882,14 @@
       "agent": "builder",
       "priority": 3,
       "kind": "polish",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-13T22:18:58.617Z",
-      "started": "2026-11-14T06:08:50.303Z"
+      "started": "2026-11-14T06:08:50.303Z",
+      "done": "2026-11-14T07:16:38.574Z",
+      "summary": "Cables 10532 to 3144 tris and 3 to 1 draws, den_chest 12592 to 5984, ramen front 24 to 19 draws, pachinko front 9089 to 4968 tris (draws 33 to 32 only); shotengai west 231 to 217 draws. Self-check: sheet read (looks unchanged), medium_dpr2 for west, east, den ok, quick OK.",
+      "commit": "4747cc2f"
     },
     {
       "id": "P7-248",
@@ -21355,11 +21358,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "perf",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-14T05:03:39.498Z",
-      "started": "2026-11-14T06:08:50.235Z"
+      "started": "2026-11-14T06:08:50.235Z",
+      "done": "2026-11-14T07:16:38.501Z",
+      "summary": "Boot test scene no longer holds region textures, street pit walls on soot, warmFrame compiles staged guards only, sliced builds (buildSliced, street ends, back_alley, harbor, kurosawa_hq). CH1_end s7 and s8 267.9 to 236 MB, s6 hitch 78 to 49 ms. Self-check: p7_258_cuts alone ok, cut_framing_ch1 ok, bakes fresh, quick OK.",
+      "commit": "4747cc2f"
     },
     {
       "id": "P7-271",
@@ -21381,6 +21387,23 @@
       "done": "2026-11-14T06:08:36.502Z",
       "summary": "CAMERA.tipOut lifts a steep view toward -0.82 while the rat box stays in frame and 1 m of room is free, lens toward 77 deg; corner pitch -1.1 to -1.2 now -0.92 to -0.99 facing room; -0.93 accepted as the corner limit (decision). Self-check: sheet read (room past the rat at 120 and 180 deg), camera_corner_turn 5 of 5, camtipoff control fails, camera_far, den, wall_back, ledge_overlook, mouse_look_real, M01 ok; quick ok except a corner_turn yaw burst flake under load passing alone.",
       "commit": "8d05b813"
+    },
+    {
+      "id": "P7-272",
+      "phase": "P7",
+      "title": "Perf leftovers: pachinko front draws, vending cold build, M28 look ahead frame, den and kitchen sliced builds",
+      "desc": "From P7-270 and P7-247: pachinko front draws need a sign face atlas or one chased bulb set with per-instance phase (target 22); the first vending machine's cold def.build is a 60 to 67 ms frame (split or warm ahead); M28_flood s1 has a 448 ms frame while back_alley builds ahead; den and kitchen builds still call batch.build() (use buildSliced); bloom LuminancePass full res target 12 MB at DPR 2 could go half res.",
+      "accept": [
+        "pachinko front at or under 24 draws; no look ahead frame over 50 ms in p7_258_cuts and M28 cuts; looks unchanged by eye; quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "perf",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-14T07:16:38.645Z"
     }
   ]
 }
