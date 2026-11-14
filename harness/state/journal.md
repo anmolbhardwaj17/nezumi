@@ -2660,3 +2660,5 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-14 10:44 [P7-271] added: Corner turns still look nearly top down (view pitch -1.1 to -1.2): tip the view out instead
 - 2026-11-14 10:45 [P7-271] start (attempt 1): Corner turns still look nearly top down (view pitch -1.1 to -1.2): tip the view out instead
 - 2026-11-14 10:49 [P7-258] done: Cutscene look ahead builds the next shot region in the background (programs level by default, full when memory allows). CH1_intro s2 dip 2678 to about 400 ms, s5 and s6 1.2 to 1.4 s to about 0.2 s, CH1_end s7 1766 to about 350 ms. Self-check: quick on the lane commit ok except p7_258_cuts under load, passing on rerun alone; cutahead=0 control fails; M01 ok; typecheck after merge ok.
+- 2026-11-14 10:49 [P7-244] start (attempt 1): Den stock, lantern and shrine read
+- 2026-11-14 10:49 [P7-262] start (attempt 1): Koban booth walls read dark brown at night: pale wall surface

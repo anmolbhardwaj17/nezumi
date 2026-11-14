@@ -4,7 +4,7 @@ import { boxFromBounds, type ColliderDesc } from '../../physics/colliders';
 import { initRapier } from '../../physics/rapier';
 import { PhysicsWorld } from '../../physics/world';
 import { TEST_ROOM, TEST_ROOM_FURNITURE } from '../../world/regions/test_room';
-import { CAMERA, CameraRig, armDirection, lensFor, ratFade, wallCamDebug } from './cameraRig';
+import { CAMERA, CameraRig, armDirection, lensFor, ratFade, tipOutDebug, wallCamDebug } from './cameraRig';
 import { PEEK } from './hidePeek';
 import { defaultSettings } from '../../core/settings';
 
@@ -1043,6 +1043,61 @@ describe('ledge overlook on a shelf against a wall (P2-163)', () => {
     expect(now.length).toBeGreaterThanOrEqual(CAMERA.minArm - 1e-3);
     expect(now.length).toBeLessThan(was.length);
     expect(now.lift).toBeLessThan(was.lift - 0.1);
+  });
+
+  it('P7-271: a camera turned into a corner over the rat tips the view out, the rat low but whole in frame; off with the negative control', () => {
+    // A corner: the north wall's face at z -2, a west wall's face at x 0; the rat 12 cm from both, facing out of the corner.
+    const corner = (): PhysicsWorld => {
+      const w = new PhysicsWorld();
+      w.addStatics([boxFromBounds([-3, -0.3, -3], [3, 0, 3]), boxFromBounds([-3, 0, -2.2], [3, 3, -2]), boxFromBounds([-0.2, 0, -2.2], [0, 3, 3])]);
+      w.step();
+      return w;
+    };
+    const feet = { x: 0.12, y: 0, z: -1.88 };
+    const facing = Math.PI / 4;
+    const run = (off: boolean): { view: number; low: number; high: number; inside: boolean; fov: number; tip: number } => {
+      tipOutDebug.off = off;
+      try {
+        const w = corner();
+        const rig = new CameraRig(w, facing);
+        // The arm straight back into the wall on the west (yaw PI/2 + a little): look input makes the yaw the player's.
+        rig.snap(Math.PI / 2 - 0.1, CAMERA.pitch.default);
+        const cam = { ...defaultSettings().camera, invertX: false, sensitivity: 1 };
+        let s = rig.update(DT, { feet, motion: still, follow: 'strong', facing });
+        let inside = false;
+        for (let i = 0; i < 90; i++) {
+          if (i === 0) rig.applyLook({ x: 1e-4, y: 0 }, cam);
+          s = rig.update(DT, { feet, motion: still, follow: 'strong', facing });
+          if (w.sphereTouchesWorld(s.position, 0.02)) inside = true;
+        }
+        // The rat's drawn body (no tail) through a lens like the game's.
+        const lens = new THREE.PerspectiveCamera(s.fov, 16 / 9, 0.01, 50);
+        lens.position.copy(s.position);
+        lens.quaternion.copy(s.quaternion);
+        lens.updateMatrixWorld();
+        let low = Infinity;
+        let high = -Infinity;
+        const [hw, h, back, front] = CAMERA.tipOut.box;
+        for (const lx of [-hw * 0.6, hw * 0.6]) for (const ly of [0.02, h * 0.7]) for (const lz of [back * 0.8, front]) {
+          const p = new THREE.Vector3(feet.x + lx * Math.cos(facing) + lz * Math.sin(facing), feet.y + ly, feet.z - lx * Math.sin(facing) + lz * Math.cos(facing)).project(lens);
+          low = Math.min(low, p.y);
+          high = Math.max(high, p.y);
+        }
+        return { view: view(s), low, high, inside, fov: s.fov, tip: rig.wallPullInfo.tip };
+      } finally {
+        tipOutDebug.off = false;
+      }
+    };
+    const on = run(false);
+    const off = run(true);
+    expect(on.tip).toBeGreaterThan(0.9);
+    expect(off.tip).toBe(0);
+    expect(on.view).toBeGreaterThan(off.view + 0.1);
+    expect(on.view).toBeGreaterThan(-0.95);
+    expect(on.fov).toBeGreaterThan(off.fov + 5);
+    expect(on.low).toBeGreaterThan(-1);
+    expect(on.high).toBeLessThan(0);
+    expect(on.inside).toBe(false);
   });
 
   it('facing the wall, and on the floor with the back to the wall (no drop): no overlook', () => {

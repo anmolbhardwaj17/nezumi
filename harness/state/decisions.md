@@ -2832,3 +2832,12 @@ The arcade's lit vending faces (four drink pictures, headers, price displays, th
 - P7-260: the idle breath arch is 0.24 rad, split between the pelvis (0.3) and the front spine bones (0.7) so the chest keeps its angle and the skull stays within 1 mm (it rose 5 mm a breath before, a nod under a look at: Ginko's talk periodicity 0.55 is now 0.03); the flanks swell 3 mm (was 1.1) and the top of the back takes 0.3 of the swell (was 0.1); no body rise. Idle head pitch range stays 0.5 deg; rat_gait look_pitch_max stays 40.
 
 - 2026-11-14 P7-258: cutscene cuts build the next region ahead at programs level by default, because a full prewarm with two regions resident breaks the 256 MB Medium budget at DPR 2; programs only adds 0.2 MB and cuts dips to 0.15 to 0.5 s.
+
+## 2026-11-14 P7-271 corner turns: the view tips out over the rat (partial)
+- Decision: while the player owns the yaw in the open and the camera sits steep (elevation 0.9 rad and up), the view pitch rises toward -0.82 as far as the rat's drawn body stays in frame, and the lens opens toward 77 degrees (`CAMERA.tipOut`). The camera's spot does not move, so the line to the rat stays clear. Off under a story line (the subtitle box is low).
+- Only toward room: a fan of rays from the rat must find 1 m free along the view. Toward a wall face 0.5 m off (the den's nook by the shrine dais, the 240 degree view into a wall) the tip fades: tipped there the frame was an unlit wall and lightcheck failed.
+- Limit: with the rat 12 cm from two walls the camera is 8 cm from each wall, right over the haunches. With the whole rat in frame the view reaches about -0.93 (was -1.1 to -1.2), not the asked -0.9. Reaching -0.9 needs a lens of about 82 degrees or the rump cut by the frame; neither was taken.
+- Rejected: a lower lift with a 0.3 m arm (no further back, the rat filled 46% of the frame); the camera behind thick walls (P7-231).
+
+
+- 2026-11-14 P7-271: accept a corner view pitch of about -0.93 as the limit in tight corners. Why: the camera can only sit 8 cm from each wall over the rat haunches, so a shallower view needs an 82 deg lens or a cropped rump, both worse. Views facing a wall or nook within 1 m stay steep on purpose (tipping there shows an unlit wall).

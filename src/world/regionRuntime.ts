@@ -14,7 +14,7 @@ import { MoveRecorder, type MoveSample } from '../debug/moveMetrics';
 import * as THREE from 'three';
 import { PlayerSystem, type PlayerSnapshot } from '../actors/player/player';
 import { LANDING, MOVE } from '../actors/player/moveTuning';
-import { CAMERA, poleCamDebug, rimDebug, wallCamDebug, type CameraShot } from '../actors/player/cameraRig';
+import { CAMERA, poleCamDebug, rimDebug, tipOutDebug, wallCamDebug, type CameraShot } from '../actors/player/cameraRig';
 import { glanceDebug } from '../actors/rat/lookGlance';
 import { idleDebug } from '../actors/rat/idleMotion';
 import { PEEK, peekDebug } from '../actors/player/hidePeek';
@@ -7112,6 +7112,12 @@ export class RegionRuntime {
     if (cmd === 'cameraWallOld') {
       wallCamDebug.old = a['on'] === true;
       return { on: wallCamDebug.old };
+    }
+    // P7-271 debug (negative control): {on: true} no tip out over a rat in a corner (CAMERA.tipOut; camera_corner_turn's view
+    // pitch check must then fail).
+    if (cmd === 'cameraTipOff') {
+      tipOutDebug.off = a['on'] === true;
+      return { on: tipOutDebug.off };
     }
     // P6-054 debug (negative control): {on: true} no line rat is hidden at the lens (prisoner_lens_hide must then fail).
     if (cmd === 'lensHideOff') {

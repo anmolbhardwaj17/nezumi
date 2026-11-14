@@ -17,12 +17,25 @@
 // Negative control NEZUMI_QUERY=camwallold=1: `region('cameraWallOld')` puts the old wall rules back; the check must FAIL.
 // P7-237: with the page query `camdist=far` (scenario camera_far) the Camera distance setting is Far (0.85 m walk arm); the
 // same checks, shots p7_237_far_<case>_<n>, no sheet here (camera_far's last script draws p7_237_sheet).
+// P7-271 (the view tips out over the rat, CAMERA.tipOut): the plain run turns in both corners on Near and then on Far (shots
+// p7_271_far_<case>_<n>) and draws p7_271_sheet (the four rows). The tip is only toward room (CAMERA.tipOut.room: a fan of
+// rays from the rat finds 1 m free ahead; not toward a wall face, as in the den's 45 cm nook beside the shrine dais). On every
+// step of the turn where the view looks toward room and the tip has settled (weight 0.9+) the view pitch (rad, down
+// negative) must be shallower than VIEW_MIN, on at least 20 steps of each case: the room past the rat shows, not only the
+// floor under it (was -1.1 to -1.2 before P7-271). The task asked for -0.9; with the rat's haunches right under the lens
+// (the camera is 8 cm from each wall) the whole rat stays in frame only down to about -0.93 at the 77 degree lens, so the
+// floor is -0.95. Logged per shot: pitch, arm, lift, lens, tip weight, tip in rad, rat frac, the rig's body box bottom and
+// the drawn rat's bottom in NDC, the room weight and the fan's free runs (m).
+// Negative control NEZUMI_QUERY=camtipoff=1 (`region('cameraTipOff')`, Near only, shots p7_271_off_<case>_<n>) must FAIL.
 const D = window.__nezumi.debug;
 const S = window.__sim;
 const R = window.__realInput;
 const NEG = /[?&]camwallold=1/.test(location.search);
 const FAR = /[?&]camdist=far/.test(location.search);
-const PREFIX = FAR ? 'p7_237_far' : NEG ? 'p7_231_before' : 'p7_231_after';
+const TIPOFF = /[?&]camtipoff=1/.test(location.search);
+const PREFIX = FAR ? 'p7_237_far' : NEG ? 'p7_231_before' : TIPOFF ? 'p7_271_off' : 'p7_231_after';
+// P7-271: the steepest view pitch a shot may have (rad).
+const VIEW_MIN = -0.95;
 const log = [];
 window.__scriptLog = log;
 const problems = [];
@@ -32,9 +45,15 @@ const STEP = 1 / 60;
 const DX = 16;
 const r3 = (v) => (typeof v === 'number' ? +v.toFixed(3) : Array.isArray(v) ? v.map(r3) : v);
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
-const CASES = [
+const CORNERS = [
   { name: 'den', region: ['den', { time: 'night', weather: 'rain' }], feet: [-2.88, 0, -1.88], facing: P / 4 },
   { name: 'alley', region: ['back_alley', { time: 'night', weather: 'rain' }], feet: [0.12, 0.2, -1.38], facing: P / 4 },
+];
+// The plain run does Near then Far (P7-271); camera_far (Far), the negative controls (Near) do one distance.
+const BOTH = !FAR && !NEG && !TIPOFF;
+const CASES = [
+  ...CORNERS.map((c) => ({ ...c, dist: FAR ? 'far' : 'near', prefix: PREFIX })),
+  ...(BOTH ? CORNERS.map((c) => ({ ...c, dist: 'far', prefix: 'p7_271_far' })) : []),
 ];
 const W = window.innerWidth;
 const H = window.innerHeight;
@@ -73,10 +92,11 @@ try {
   D.ui('setting', { path: 'access.colorblind', value: false });
   D.ui('setting', { path: 'camera.sensitivity', value: 1 });
   D.ui('setting', { path: 'camera.invertX', value: false });
-  D.region('cameraSettings', { distance: FAR ? 'far' : 'near' });
   if (NEG) D.region('cameraWallOld', { on: true });
+  if (TIPOFF) D.region('cameraTipOff', { on: true });
   for (const cs of CASES) {
-    S.progress(`case ${cs.name}`);
+    S.progress(`case ${cs.name} ${cs.dist}`);
+    D.region('cameraSettings', { distance: cs.dist });
     S.release();
     await D.loadRegion(cs.region[0], cs.region[1]);
     await S.until('the rat on the ground', () => D.state().player && D.state().player.grounded, 15);
@@ -91,7 +111,7 @@ try {
       await S.until('the pointer lock', locked, 2, { wallMs: 1500 }).catch(() => null);
     }
     if (!locked()) {
-      problems.push(`${cs.name}: no pointer lock after 3 real clicks`);
+      problems.push(`${cs.name} ${cs.dist}: no pointer lock after 3 real clicks`);
       continue;
     }
     await S.waitSim(0.3);
@@ -113,13 +133,16 @@ try {
     const shots = [];
     // P7-237: the view's pitch (rad, down negative) at every shot and the steepest of the turn (logged, not judged).
     const views = [];
+    // P7-271: steps that look toward room with the tip settled, and the steepest view pitch among them.
+    let openN = 0;
+    let openSteep = 0;
     let steep = 0;
     const n = Math.ceil((2 * P) / (DX * 0.0022)) + 6;
     for (let i = 1; i <= n; i++) {
       mx += DX;
       await R('move', mx, CY, 1);
       await S.holdAt(t0 + i * STEP);
-      const tag = `${cs.name} turn ${(i * STEP).toFixed(2)} s`;
+      const tag = `${cs.name} ${cs.dist} turn ${(i * STEP).toFixed(2)} s`;
       const rec = check(tag);
       const c = rec.c;
       // The mouse's yaw this step (look x right turns the yaw down at sensitivity 1).
@@ -134,6 +157,11 @@ try {
       worstFrac = [Math.min(worstFrac[0], rec.frac), Math.max(worstFrac[1], rec.frac)];
       const vp = Array.isArray(c.dir) ? Math.asin(Math.max(-1, Math.min(1, c.dir[1]))) : 0;
       steep = Math.min(steep, vp);
+      const wpS = c.wallPull || {};
+      if (wpS.tipRoom >= 0.99 && wpS.tip >= 0.9) {
+        openN++;
+        openSteep = Math.min(openSteep, vp);
+      }
       lowRun = rec.hidden && !(rec.dither >= 0.3) ? lowRun + 1 : 0;
       worstLow = Math.max(worstLow, lowRun);
       // A 0.1 s window (6 steps): the visible yaw turned at least half of the input (the smoothing lags 45 ms at most).
@@ -143,18 +171,23 @@ try {
         if (want > 0.02 && got < 0.5 * want && !stall) stall = `${tag}: the yaw turned ${got.toFixed(3)} rad in 0.1 s for ${want.toFixed(3)} rad of mouse`;
       }
       if (i % 30 === 0 && shots.length < 6) {
-        const name = `${PREFIX}_${cs.name}_${shots.length + 1}`;
+        const name = `${cs.prefix}_${cs.name}_${shots.length + 1}`;
         shots.push(name);
-        views.push([+vp.toFixed(2), r3(c.length), r3(c.lift)]);
+        const wp = c.wallPull || {};
+        // [view pitch, arm, lift, lens, tip weight, tip (rad), rat frac]
+        const dd = D.region('ratDrawn');
+        views.push([+vp.toFixed(2), r3(c.length), r3(c.lift), +(c.fov || 0).toFixed(1), wp.tip, wp.tipBy, +rec.frac.toFixed(3), wp.tipLow, dd ? +(1 - (2 * dd.y1) / dd.h).toFixed(3) : null, wp.tipRoom, wp.tipRays]);
         await S.shot(name);
       }
     }
     if (stall) problems.push(stall);
-    if (worstLow > 6) problems.push(`${cs.name}: the rat was hidden for ${worstLow} steps before the fade reached 0.3`);
-    if (Math.abs(inYaw) < 2 * P - 0.05) problems.push(`${cs.name}: the mouse gave only ${inYaw.toFixed(2)} rad of yaw (a harness problem: want a full turn)`);
-    if (Math.abs(camAcc) < 2 * P - 0.3) problems.push(`${cs.name}: the camera turned ${camAcc.toFixed(2)} rad for ${inYaw.toFixed(2)} rad of mouse (want a full circle)`);
+    if (!NEG && openN < 20) problems.push(`${cs.name} ${cs.dist}: the view tipped out toward room on only ${openN} steps of the turn (want 20 or more)`);
+    if (!NEG && openN > 0 && openSteep < VIEW_MIN) problems.push(`${cs.name} ${cs.dist}: looking toward room the view pitch went down to ${openSteep.toFixed(2)} rad (want shallower than ${VIEW_MIN}: room past the rat)`);
+    if (worstLow > 6) problems.push(`${cs.name} ${cs.dist}: the rat was hidden for ${worstLow} steps before the fade reached 0.3`);
+    if (Math.abs(inYaw) < 2 * P - 0.05) problems.push(`${cs.name} ${cs.dist}: the mouse gave only ${inYaw.toFixed(2)} rad of yaw (a harness problem: want a full turn)`);
+    if (Math.abs(camAcc) < 2 * P - 0.3) problems.push(`${cs.name} ${cs.dist}: the camera turned ${camAcc.toFixed(2)} rad for ${inYaw.toFixed(2)} rad of mouse (want a full circle)`);
     const moved = Math.hypot(D.state().player.pos[0] - p0[0], D.state().player.pos[2] - p0[2]);
-    log.push(`${cs.name}: ${n} steps, mouse ${inYaw.toFixed(2)} rad, camera ${camAcc.toFixed(2)} rad, rat frac ${r3(worstFrac)}, ${hiddenSteps} steps hidden (fade on), wall pull on ${pullSteps} steps, rat moved ${moved.toFixed(3)} m, view pitch, arm and lift at the shots ${JSON.stringify(views)} (steepest ${steep.toFixed(2)}), shots ${shots.join(' ')}`);
+    log.push(`${cs.name} ${cs.dist}: ${n} steps, mouse ${inYaw.toFixed(2)} rad, camera ${camAcc.toFixed(2)} rad, rat frac ${r3(worstFrac)}, ${hiddenSteps} steps hidden (fade on), wall pull on ${pullSteps} steps, rat moved ${moved.toFixed(3)} m, [view pitch, arm, lift, lens, tip weight, tip rad, rat frac, box bottom, drawn bottom, room] at the shots ${JSON.stringify(views)} (steepest ${steep.toFixed(2)}; toward room, tip settled: ${openN} steps, steepest ${openSteep.toFixed(2)}), shots ${shots.join(' ')}`);
     // Let go: the yaw stays where the player put it.
     const yLet = D.region('cameraInfo').camYaw;
     let drift = 0;
@@ -163,9 +196,9 @@ try {
       const rec = check(`${cs.name} after ${(k * 0.1).toFixed(1)} s`);
       drift = Math.max(drift, Math.abs(wrap(rec.c.camYaw - yLet)));
     }
-    if (drift > 0.3) problems.push(`${cs.name}: 2 s after the turn the camera swung ${drift.toFixed(2)} rad away from where the player left it`);
-    log.push(`${cs.name}: after the turn the yaw moved at most ${drift.toFixed(3)} rad in 2 s; end ${JSON.stringify(r3([D.region('cameraInfo').camYaw, D.region('cameraInfo').length]))}`);
-    sheetRows.push({ name: cs.name, shots });
+    if (drift > 0.3) problems.push(`${cs.name} ${cs.dist}: 2 s after the turn the camera swung ${drift.toFixed(2)} rad away from where the player left it`);
+    log.push(`${cs.name} ${cs.dist}: after the turn the yaw moved at most ${drift.toFixed(3)} rad in 2 s; end ${JSON.stringify(r3([D.region('cameraInfo').camYaw, D.region('cameraInfo').length]))}`);
+    sheetRows.push({ name: cs.name, dist: cs.dist, shots, views });
     S.release();
   }
   const ok = problems.length === 0;
@@ -175,13 +208,22 @@ try {
     rows.push({ label: `${cs.name} before`, sub: 'old wall rules', shots: [1, 2, 3, 4, 5, 6].map((k) => `p7_231_before_${cs.name}_${k}`) });
     rows.push({ label: `${cs.name} after`, sub: 'pull in, rat kept in frame', shots: [1, 2, 3, 4, 5, 6].map((k) => `p7_231_after_${cs.name}_${k}`) });
   }
-  const summary = NEG ? {} : FAR ? { sheets: [] } : { sheets: [{ name: 'p7_231_sheet', title: 'P7-231 corner turn: a full mouse turn with the rat backed into a corner', subtitle: 'shots every 60 degrees of the turn', times, tile: [210, 118], rows }] };
+  // P7-271: Near and Far rows, the view pitch of each shot in the row's label.
+  const tipRows = sheetRows.map((r) => ({ label: `${r.name}, ${r.dist === 'far' ? 'Far' : 'Near'}`, sub: `pitch ${r.views.map((v) => v[0]).join(' ')}`, shots: r.shots }));
+  const summary = NEG || TIPOFF ? {} : FAR ? { sheets: [] } : {
+    sheets: [
+      { name: 'p7_231_sheet', title: 'P7-231 corner turn: a full mouse turn with the rat backed into a corner', subtitle: 'shots every 60 degrees of the turn', times, tile: [210, 118], rows },
+      { name: 'p7_271_sheet', title: 'P7-271 corner turn: the view tips out over the rat', subtitle: 'a full mouse turn, the rat backed into a corner; shots every 60 degrees, view pitch (rad) per shot', times, tile: [210, 118], rows: tipRows },
+    ],
+  };
   return { ok, reason: problems.slice(0, 6).join('; '), log, summary };
 } catch (e) {
   return { ok: false, reason: String(e && e.message ? e.message : e), log };
 } finally {
   D.input('move', [0, 0]);
   if (NEG) D.region('cameraWallOld', { on: false });
+  if (TIPOFF) D.region('cameraTipOff', { on: false });
+  D.region('cameraSettings', { distance: FAR ? 'far' : 'near' });
   S.release();
   D.timeScale(1);
 }

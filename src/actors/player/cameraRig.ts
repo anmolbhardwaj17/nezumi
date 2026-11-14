@@ -46,6 +46,11 @@ export const poleCamDebug = { noCut: false };
  * after look input). The corner turn check must FAIL with it.
  */
 export const wallCamDebug = { old: false };
+/**
+ * P7-271 negative control (camera_corner_turn with NEZUMI_QUERY=camtipoff=1, `region('cameraTipOff')`): no tip out over a
+ * rat in a corner (`CAMERA.tipOut`): the view looks down at the floor again (the view pitch check must FAIL).
+ */
+export const tipOutDebug = { off: false };
 
 export const CAMERA = {
   /** Height of the orbit pivot above the feet (about the rat's shoulders). */
@@ -259,6 +264,25 @@ export const CAMERA = {
    * swung back 1 s after the player let go.
    */
   wallPull: { arm: 0.38, near: 0.5, fov: 65, tau: 0.15, through: [0.6, 0.5, 0.42] },
+  /**
+   * P7-271 (Anmol 2026-11-13: in a corner the camera "would not turn" and he lost what is around the rat): a camera the player
+   * turned into a wall in the open sits high over the rat (with the rat 12 cm from two tall walls no free 0.3 m arm exists
+   * under about 64 degrees of elevation, so the lift cannot come down). There the view tips out over the rat instead of
+   * looking down at it: from `from` rad of elevation (full at `full`) the view pitch rises toward `view`, as far as the rat's
+   * drawn body box (`box`: half width, height, back and front in m from the drawn body point) stays above `bottom` of the
+   * frame's lower half (NDC), so the rat sits low in the frame and the room past it shows. The lens opens toward `fov`
+   * degrees with it. Only while the player owns the yaw (`lookOwn`), with no story line up (the subtitle box is low), and only
+   * toward room: the weight fades as the longest free run ahead of the rat (a fan of sphere casts `roomY` m over the feet,
+   * `roomYaws` round the view yaw) shortens from `room[1]` to `room[0]` m (a tipped frame toward a wall 45 cm off is an
+   * unlit wall face). Eased with `tau`. The camera's spot is not moved: the view only turns, so the line to the rat stays
+   * as clear as it was.
+   * Limit: with the rat 12 cm from two walls the camera is at most 8 cm from the feet, so the haunches are right under the
+   * lens and the whole rat stays in frame only down to about -0.93 of view pitch (was -1.1 to -1.2); along one wall it
+   * reaches -0.83.
+   * Why not lower: the camera never goes through a thick wall (P7-231: the level's backdrop shows); a lower lift cap never
+   * engaged (P7-237); a lower lift with a 0.3 m arm (tried) puts the camera no further back and fills the frame (46%).
+   */
+  tipOut: { from: 0.9, full: 1.1, view: -0.82, bottom: 1.0, box: [0.045, 0.1, -0.09, 0.1] as const, fov: 77, tau: 0.06, room: [0.55, 1.0] as const, roomY: 0.15, roomYaws: [-0.6, -0.3, 0, 0.3, 0.6] },
   /** The deadzone pivot is moved up toward the rat when a sphere this big there touches the world (P2-059). */
   pivotFree: 0.02,
   /** Deadzone anticipation looks this many seconds of horizontal travel ahead for something to rise over, and the gravity it predicts the jump's top with (P2-059). */
@@ -748,9 +772,15 @@ export class CameraRig {
   private pullOn = false;
   private pullS = 0;
   /** P7-231 (probe): the player owns the yaw, the wall pull is on, and its lens weight. */
-  get wallPullInfo(): { lookOwn: boolean; on: boolean; weight: number } {
-    return { lookOwn: this.lookOwn, on: this.pullOn, weight: Math.round(this.pullS * 1000) / 1000 };
+  get wallPullInfo(): { lookOwn: boolean; on: boolean; weight: number; tip: number; tipBy: number; tipLow: number; tipRoom: number; tipRays: number[] } {
+    return { lookOwn: this.lookOwn, on: this.pullOn, weight: Math.round(this.pullS * 1000) / 1000, tip: Math.round(this.tipS * 1000) / 1000, tipBy: Math.round(this.tipBy * 1000) / 1000, tipLow: Math.round(this.tipLow * 1000) / 1000, tipRoom: Math.round(this.tipRoom * 1000) / 1000, tipRays: [...this.tipRays] };
   }
+  /** P7-271: the eased tip out weight (`CAMERA.tipOut`) and how far it raised the view pitch last step (rad, probe). */
+  private tipS = 0;
+  private tipBy = 0;
+  private tipLow = 0;
+  private tipRoom = 0;
+  private readonly tipRays: number[] = [];
   /** Squeeze swing (CAMERA.squeezeSwing): the yaw the camera is turning to inside a squeeze gap (null when none). */
   private squeezeTo: number | null = null;
   /** Seconds of sim since the last look input (P2-076, the camera guide waits for it). */
@@ -1021,6 +1051,8 @@ export class CameraRig {
     this.lookOwn = false;
     this.pullOn = false;
     this.pullS = 0;
+    this.tipS = 0;
+    this.tipBy = 0;
     this.faceLift = 0;
     this.squeezeTo = null;
     this.apexS = this.apexFovS = 0;
@@ -2636,6 +2668,31 @@ export class CameraRig {
       if (k === 0 && this.pullS < 1e-3) this.pullS = 0;
       if (this.pullS > 0) this.fov = Math.min(CAMERA.fov.sprint, this.fov + Math.max(0, WP.fov - this.fov) * this.pullS);
     }
+    // P7-271: high over a rat the player turned the camera round in a corner, the view tips out (`CAMERA.tipOut`, the pitch
+    // below); its weight is judged on this step's elevation and the lens opens with it.
+    {
+      const T = CAMERA.tipOut;
+      const on = !wallCamDebug.old && !tipOutDebug.off && pullAllowed && this.lookOwn && input.facing !== undefined;
+      const x = Math.min(1, Math.max(0, (elevation - T.from) / (T.full - T.from)));
+      // Only toward room: a wall close ahead of the rat along the view (the 45 cm nook between the den's corner and the
+      // shrine dais) would fill a tipped frame with an unlit wall face, so the weight fades out as the free run there
+      // (measured from the feet, `room` m) shortens.
+      let room = 0;
+      this.tipRays.length = 0;
+      if (on && x > 0) {
+        for (const dy of T.roomYaws) {
+          const y = this.sYaw + dy;
+          const d = this.probe.castSphere({ x: input.feet.x, y: input.feet.y + T.roomY, z: input.feet.z }, { x: Math.sin(y), y: 0, z: Math.cos(y) }, T.room[1], 0.02);
+          this.tipRays.push(Math.round((d ?? T.room[1]) * 100) / 100);
+          room = Math.max(room, Math.min(1, Math.max(0, ((d ?? T.room[1]) - T.room[0]) / (T.room[1] - T.room[0]))));
+        }
+      }
+      this.tipRoom = room;
+      const k = on ? x * x * (3 - 2 * x) * room * (1 - this.subtitleS) : 0;
+      this.tipS = this.fresh ? k : approach(this.tipS, k, step, T.tau);
+      if (k === 0 && this.tipS < 1e-3) this.tipS = 0;
+      if (this.tipS > 0) this.fov += Math.max(0, T.fov - this.fov) * this.tipS;
+    }
     // P5-099: the boss lens (see the view turn below) widens it toward the 68 degree cap while a subject sits at the edge.
     this.bossFov0 = this.fov;
     if (this.bossWide > 0) this.fov = Math.max(this.fov, Math.min(CAMERA.fov.sprint, this.fov + this.bossWide));
@@ -2928,6 +2985,32 @@ export class CameraRig {
         }
       }
     }
+    // P7-271 tip out (CAMERA.tipOut): the view pitch rises toward `view` while the rat's drawn body box stays above `bottom`
+    // (three passes: a point's angle below the axis moves about one for one with the pitch). Never below the pitch it had.
+    this.tipBy = 0;
+    if (this.tipS > 1e-4 && input.facing !== undefined && !this.shot) {
+      const T = CAMERA.tipOut;
+      const th = Math.tan((this.fov * Math.PI) / 360);
+      const p0 = this.euler.x;
+      const edge = Math.atan(T.bottom * th);
+      let goal = Math.max(p0, T.view);
+      for (let pass = 0; pass < 3 && goal > p0; pass++) {
+        this.euler.x = goal;
+        s.quaternion.setFromEuler(this.euler);
+        const lo = this.ratBoxLow(s.position, s.quaternion, body, input.facing, th);
+        if (lo === null) {
+          goal = p0;
+          break;
+        }
+        const ang = Math.atan(-lo * th);
+        if (ang <= edge + 1e-4) break;
+        goal = Math.max(p0, goal - (ang - edge));
+      }
+      this.euler.x = p0 + (goal - p0) * this.tipS;
+      this.tipBy = this.euler.x - p0;
+      s.quaternion.setFromEuler(this.euler);
+      this.tipLow = this.ratBoxLow(s.position, s.quaternion, body, input.facing, th) ?? -9;
+    }
     s.guard = this.guardS;
     // Drop landing calm (CAMERA.drop): from the touch down until the drop framing has faded (and until the view has caught
     // up), the view pitch moves at most `pitchRate` rad/s, eased over the last `pitchTau` s. Look input is never slowed.
@@ -3214,6 +3297,21 @@ export class CameraRig {
       hi = Math.max(hi, y);
     }
     return (lo + hi) / 2;
+  }
+
+  /** P7-271: the lowest NDC y of the drawn body box (`CAMERA.tipOut.box`, no tail), or null with a corner behind the lens. */
+  private ratBoxLow(pos: THREE.Vector3, q: THREE.Quaternion, feet: { x: number; y: number; z: number }, facing: number, th: number): number | null {
+    this.anchorQ.copy(q).invert();
+    const sin = Math.sin(facing);
+    const cos = Math.cos(facing);
+    const [hw, h, back, front] = CAMERA.tipOut.box;
+    let lo = Infinity;
+    for (const lx of [-hw, hw]) for (const ly of [0, h]) for (const lz of [back, front]) {
+      const v = this.guardV.set(feet.x + lx * cos + lz * sin - pos.x, feet.y + ly - pos.y, feet.z - lx * sin + lz * cos - pos.z).applyQuaternion(this.anchorQ);
+      if (-v.z < 0.01) return null;
+      lo = Math.min(lo, v.y / -v.z / th);
+    }
+    return lo;
   }
 
   /**
