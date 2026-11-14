@@ -164,6 +164,11 @@ export const ROOFTOPS_LOOK = {
    * mean albedo. The near detail (its own map again, materials.json) drops to `detail` with it. Night keeps the map as is.
    */
   tarSoft: { mean: 0.0499, strength: 0.3, factor: 0.917, detail: 0.2 },
+  /**
+   * P7-276: roof B's (and roof D's) oily concrete by day the same way (its floor noise was twice the calmed tar's): the map
+   * kept at 30% round its mean (linear luminance of tex_concrete_oily, measured once), the colour carrying the mean albedo.
+   */
+  coatSoft: { mean: 0.1456, strength: 0.3, factor: 0.985, detail: 0.2 },
   /** Roof B's skin: pale coated concrete (a crow's dive shadow reads on it). */
   coat: 0xe8e4dc,
   // P7-177: the colours seen (`FacadeMats` works the tint out): pale warm concrete parapets under a paler coping, the
@@ -274,6 +279,13 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     if (det?.detailStrength) det.detailStrength.value = S.detail;
   }
   const coatB = kit.surface({ texture: 'tex_concrete_oily', tint: LK.coat, wet: rainy });
+  if (variant.time === 'day') {
+    const S = LK.coatSoft;
+    softenMap(coatB, { mean: S.mean, strength: S.strength });
+    coatB.color.multiplyScalar(S.mean / S.factor);
+    const det = coatB.userData['detail'] as { detailStrength?: { value: number } } | undefined;
+    if (det?.detailStrength) det.detailStrength.value = S.detail;
+  }
   // P7-177: the walls by day read as dark speckled granite slabs (the oily concrete): the parapets, the hut and the machine
   // room take pale weather stained concrete, the copings a paler cap, the roof blocks and the neighbours painted render or
   // small tiles in their own colours (`facades.ts`; colour maps only, decoded small: the roofs' GPU memory is nearly spent).
@@ -665,10 +677,24 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
       const pe = s < 0 ? LADDER.x - LADDER.gap / 2 : LADDER.x + LADDER.gap / 2;
       const pm = pe + s * 0.025;
       for (const [y, z] of [[0.42, 0.276], [0.8, 0.245]] as const) {
-        pcyl('a', 'paint', 0xa4a8a4, [x, y - 0.018, z + 0.002], [x, y + 0.018, z - 0.002], 0.021, 10);
+        pcyl('a', 'paint', 0x6e726e, [x, y - 0.02, z + 0.002], [x, y + 0.02, z - 0.002], 0.023, 10);
+        pcyl('a', 'paint', 0x8a8e8a, [x, y - 0.026, z + 0.003], [x, y - 0.02, z + 0.002], 0.0205, 10);
+        pcyl('a', 'paint', 0x8a8e8a, [x, y + 0.02, z - 0.002], [x, y + 0.026, z - 0.003], 0.0205, 10);
         pbox('a', 'paint', 0x8a8e8a, [Math.min(x, pm) - 0.006, y - 0.012, PARAPET.t], [Math.max(x, pm) + 0.006, y + 0.012, z - 0.012]);
         pbox('a', 'paint', 0x7a7e7a, [pm - 0.025, y - 0.04, PARAPET.t], [pm + 0.025, y + 0.04, PARAPET.t + 0.006]);
       }
+      // P7-276 attempt 2: the start view's camera sees only the roof leg's first 0.3 m (it read as a plain grey cylinder): a
+      // bolted clamp collar, a band of yellow grip tape, a weld collar and a rust bloom at its foot, a band on the street leg.
+      const legZ = (y: number): number => 0.32 - (0.1 * y) / 0.98;
+      const ring = (y0: number, y1: number, r: number, c: number): void => pcyl('a', 'paint', c, [x, y0, legZ(y0)], [x, y1, legZ(y1)], r, 10);
+      ring(0.0, 0.028, 0.026, 0x5e625e);
+      ring(0.028, 0.075, 0.0172, 0x8a7462);
+      ring(0.15, 0.185, 0.0215, 0x6e726e);
+      ring(0.147, 0.153, 0.0195, 0x8a8e8a);
+      ring(0.182, 0.188, 0.0195, 0x8a8e8a);
+      pbox('a', 'paint', 0x5a5e5a, [x - 0.006, 0.157, legZ(0.167) - 0.034], [x + 0.006, 0.178, legZ(0.167) - 0.02]);
+      ring(0.245, 0.275, 0.0172, 0xd0a428);
+      for (const y of [0.3, 0.62]) pcyl('a', 'paint', 0x6e726e, [x, y - 0.018, -0.18 + (0.02 * y) / 0.85], [x, y + 0.018, -0.18 + (0.02 * y) / 0.85], 0.021, 10);
       // Stand off brackets into the wall.
       for (const y of [-3.0, -1.6, -0.3]) pbox('s', 'metal', 0x6a7076, [x - 0.012, y, -0.18], [x + 0.012, y + 0.03, 0.0]);
     }
@@ -1077,7 +1103,10 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   {
     const M = MACHINE;
     tbox([M.x0, ROOF_B.y, M.z0], [M.x1, M.top - 0.06, M.z1], parapetMat, 'machine_room', 'concrete', true);
-    tbox([M.x0 - 0.04, M.top - 0.06, M.z0], [M.x1, M.top, M.z1 + 0.04], wallMat, 'machine_roof', 'concrete', true);
+    // P7-276: its slab under the same tar as the roofs (a pale concrete top read as another place in the cable view).
+    tbox([M.x0 - 0.04, M.top - 0.06, M.z0], [M.x1, M.top - 0.008, M.z1 + 0.04], wallMat, 'machine_roof_slab', null, true);
+    tbox([M.x0 - 0.04, M.top - 0.008, M.z0], [M.x1, M.top, M.z1 + 0.04], tarA, 'machine_roof_tar', null, true);
+    col([M.x0 - 0.04, M.top - 0.06, M.z0], [M.x1, M.top, M.z1 + 0.04], 'machine_roof', 'concrete');
     pbox('b', 'enamel', 0x6a7a80, [M.x0 - 0.03, ROOF_B.y + 0.02, 9.0], [M.x0, ROOF_B.y + 2.0, 9.9]);
     pbox('b', 'metal', 0xb8b0a0, [M.x0 - 0.05, ROOF_B.y + 0.95, 9.75], [M.x0 - 0.03, ROOF_B.y + 1.05, 9.82]);
     for (let k = 0; k < 6; k++) pbox('b', 'enamel', 0x5a6466, [M.x0 - 0.03, ROOF_B.y + 1.2 + k * 0.08, 10.6], [M.x0, ROOF_B.y + 1.24 + k * 0.08, 11.3]);

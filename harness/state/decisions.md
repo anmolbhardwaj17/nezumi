@@ -2869,3 +2869,5 @@ The arcade's lit vending faces (four drink pictures, headers, price displays, th
 - 2026-11-14 P7-007: touch has no climb button (push the stick into it); sprint is the stick past 1.25 R; sneak is a toggle; a coarse pointer first run starts on Low.
 
 - 2026-11-14: quality bar with no exceptions (Anmol): every player facing task gets the verifier on a snapshot, partial results are fails, done summaries cite the verdict; task.mjs will enforce it (P7-297). Why: Anmol found work that passed on self checks and said quality must never be compromised.
+
+- 2026-11-14 P7-276: the machine room roof wears the same tar as roofs A and C (an 8 mm tar layer over its concrete slab, one collider as before), and roof B and D's oily concrete gets the tar's day softenMap (`coatSoft`). Why: the verifier read the cable view's pale slab and roof B's speckle as other places; the three roofs must read as one.

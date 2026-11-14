@@ -69,7 +69,7 @@ export function rooftopsCatNav(): CatNavSpec {
     top('stand_south', STAND.x0, STAND.z0, STAND.x1, TANK.z0, STAND.top),
     top('stand_west', STAND.x0, TANK.z0, TANK.x0, STAND.z1, STAND.top),
     top('tank_lid', TANK.x0, TANK.z0, TANK.x1, TANK.z1, TANK.top),
-    ...floorRects('machine_roof', rect(MACHINE.x0, MACHINE.z0, MACHINE.x1, MACHINE.z1), [rect(DISH.x - 0.42, DISH.z - 0.42, DISH.x + 0.42, DISH.z + 0.42), rect(PUMP_BOX.x0, PUMP_BOX.z0, PUMP_BOX.x1, PUMP_BOX.z1)], IN + 0.05, MACHINE.top),
+    ...floorRects('machine_roof', rect(MACHINE.x0, MACHINE.z0, MACHINE.x1, MACHINE.z1), [rect(DISH.x - 0.42, DISH.z - 0.42, DISH.x + 0.42, DISH.z + 0.42), rect(PUMP_BOX.x0, PUMP_BOX.z0, PUMP_BOX.x1, PUMP_BOX.z1), ...DRESS_HOLES.m], IN + 0.05, MACHINE.top),
     top('pump_box', PUMP_BOX.x0, PUMP_BOX.z0, PUMP_BOX.x1, PUMP_BOX.z1, PUMP_BOX.top),
   );
   // ---- Roof C: round the mast's plinth and the junction box; its copings (the east one broken where the board lies).

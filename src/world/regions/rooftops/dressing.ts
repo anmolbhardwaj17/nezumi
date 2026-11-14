@@ -48,16 +48,36 @@ export const HOSE = { x: 12.68, z: 6.5, r: 0.16 } as const;
 export const TARP = { x0: 21.05, x1: 22.15, z0: 4.2, z1: 5.25, h: 0.22 } as const;
 /** Roof A: the empty detergent bottle by the crate stair. */
 export const BOTTLE = { x: 2.42, z: 10.72, r: 0.055, h: 0.21 } as const;
+/**
+ * P7-276 attempt 2: the machine room roof by the cable's west end (the cable view): its roof drain at the east edge,
+ * south of the walk from the dish to the cable (off route B's walk off the tank lid too).
+ */
+export const MACH = { drain: { x: 15.3, z: 9.54 } } as const;
+/** Roof C round the env audit's roof C pose (19.6, 3.6): its roof drain, spare bricks for the tarp, a galvanised pail. */
+export const ROOF_C_RING = { drain: { x: 19.72, z: 4.26 }, bricks: { x: 20.5, z: 3.6 }, pail: { x: 20.07, z: 5.25, r: 0.13, h: 0.27 } } as const;
+const DRAIN_R = 0.11;
 
-/** The cat nav's holes for the dressing's solids, per roof floor. */
-export const DRESS_HOLES: { a: R2[]; b: R2[]; c: R2[] } = {
+/** Roof A: the green peg basket on the floor by the bottle (the dusk laundry view). */
+export const PEG_BASKET = { x: 2.5, z: 10.28, w: 0.2, d: 0.14, h: 0.075, yaw: 0.3 } as const;
+
+/** The cat nav's holes for the dressing's solids, per roof floor (`m`: the machine room's roof). */
+export const DRESS_HOLES: { a: R2[]; b: R2[]; c: R2[]; m: R2[] } = {
   a: [
     rect(HUT.x1, 6.85, 3.32, HUT.z1 + 0.02),
     rect(HUT_CORNER.bucket.x - 0.15, HUT_CORNER.bucket.z - 0.15, HUT_CORNER.bucket.x + 0.15, HUT.z0),
     rect(BOTTLE.x - 0.08, BOTTLE.z - 0.08, BOTTLE.x + 0.08, BOTTLE.z + 0.08),
+    rect(PEG_BASKET.x - 0.13, PEG_BASKET.z - 0.13, PEG_BASKET.x + 0.13, PEG_BASKET.z + 0.13),
   ],
   b: [rect(POTTING.x0, POTTING.z0, POTTING.x1, POTTING.z1), rect(HOSE.x - HOSE.r, STAND.z0 - 0.04, STAND.x0 + 0.1, HOSE.z + HOSE.r)],
-  c: [rect(TARP.x0 - 0.06, TARP.z0 - 0.06, TARP.x1 + 0.06, TARP.z1 + 0.06)],
+  c: [
+    rect(TARP.x0 - 0.06, TARP.z0 - 0.06, TARP.x1 + 0.06, TARP.z1 + 0.06),
+    rect(ROOF_C_RING.drain.x - DRAIN_R, ROOF_C_RING.drain.z - DRAIN_R, ROOF_C_RING.drain.x + DRAIN_R, ROOF_C_RING.drain.z + DRAIN_R),
+    rect(ROOF_C_RING.bricks.x - 0.2, ROOF_C_RING.bricks.z - 0.16, ROOF_C_RING.bricks.x + 0.2, ROOF_C_RING.bricks.z + 0.16),
+    rect(ROOF_C_RING.pail.x - 0.16, ROOF_C_RING.pail.z - 0.16, ROOF_C_RING.pail.x + 0.16, ROOF_C_RING.pail.z + 0.16),
+  ],
+  m: [
+    rect(MACH.drain.x - DRAIN_R, MACH.drain.z - DRAIN_R, MACH.drain.x + DRAIN_R, MACH.drain.z + DRAIN_R),
+  ],
 };
 
 /** Scuppers: [level, the face's axis ('x': a face along x at z = face), the face's inner coordinate, along, inward sign, floor y, already cut]. */
@@ -388,6 +408,128 @@ export function dressRooftops(o: DressOut, v: { dry: boolean }): number {
       n++;
     }
     o.col([P.x0, 0, P.z0], [P.x1, P.h, P.z1], 'tarp_heap', 'cloth');
+  }
+
+  // ---- P7-276 attempt 2: the 2 m round the rat where the env audit's route views stand.
+  /**
+   * A roof drain (`b`'s floor at local `y`): the cast iron collar, the dark throat under a domed strainer cage of eight bars
+   * and two hoops (rust brown in paint: metal reads black under the day sky). Its tar collar is a decal (a flat painted
+   * apron mirrored the night sky as a cyan square).
+   */
+  const roofDrain = (b: PartBuilder, x: number, y: number, z: number, spin: number): void => {
+    b.cyl('paint', 0x4a4642, DRAIN_R, DRAIN_R + 0.006, 0.02, { at: [x, y + 0.01, z] }, 18);
+    b.cyl('paint', 0x100f0e, 0.086, 0.086, 0.002, { at: [x, y + 0.0205, z] }, 16);
+    const IRON = 0x6e5848;
+    for (let k = 0; k < 8; k++) {
+      const a = spin + (k * Math.PI) / 4;
+      const c = Math.cos(a);
+      const s = Math.sin(a);
+      b.tube('paint', IRON, [[x + 0.082 * c, y + 0.02, z + 0.082 * s], [x + 0.074 * c, y + 0.05, z + 0.074 * s], [x + 0.046 * c, y + 0.074, z + 0.046 * s], [x + 0.008 * c, y + 0.083, z + 0.008 * s]], 0.0045, undefined, 4, 8);
+    }
+    b.torus('paint', IRON, 0.07, 0.0045, { at: [x, y + 0.047, z], rot: [HALF_PI, 0, 0] }, 4, 18);
+    b.torus('paint', IRON, 0.041, 0.004, { at: [x, y + 0.073, z], rot: [HALF_PI, 0, 0] }, 4, 14);
+    b.sphere('paint', IRON, 0.013, { at: [x, y + 0.082, z] }, 8);
+    n += 13;
+  };
+  /** Loose bricks on `b` (floor at local `y`): [dx, dz, yaw, on edge, half brick]. */
+  const looseBricks = (b: PartBuilder, x: number, y: number, z: number, set: ReadonlyArray<readonly [number, number, number, boolean, boolean]>): void => {
+    set.forEach(([dx, dz, yaw, edge, half], i) => {
+      const len = half ? 0.1 : 0.21;
+      const size: V3 = edge ? [len, 0.1, 0.065] : [len, 0.065, 0.1];
+      b.chamferBox('clay', i % 2 ? 0xec8a6a : 0xf49474, size, 0.006, { at: [x + dx, y + size[1] / 2, z + dz], rot: [0, yaw, 0] });
+      n++;
+    });
+  };
+
+  // The machine room roof (its floor at world MACHINE.top; on roof B's builder): the drain at its east edge south of the
+  // cable's anchor, a crushed can behind it, a coil of the cable's steel offcut north of the walk, a tar patch where the anchor went in.
+  {
+    const top = STAND.top + 1.4;
+    const ly = top - ROOF_B.y;
+    const Dr = MACH.drain;
+    roofDrain(o.pbB, Dr.x, ly, Dr.z, 0.2);
+    o.col([Dr.x - DRAIN_R, top, Dr.z - DRAIN_R], [Dr.x + DRAIN_R, top + 0.05, Dr.z + DRAIN_R], 'mach_drain', 'metal');
+    dg('decal_roof_tar_patch', Dr.x - 0.05, top, Dr.z + 0.04, 0.7, 0.55);
+    if (v.dry) tide(Dr.x - 0.12, top, Dr.z + 0.05, 3.3, 0.6);
+    dg('decal_grime_smudge', 15.2, top, 9.2, 1.3, 0.7, { tint: 0x3a3836, opacity: 0.5 });
+    // The steel cable's offcut: three loose turns flat on the roof and its frayed tail, north of the walk to the cable.
+    const cx = 15.2;
+    const cz = 10.5;
+    for (let i = 0; i < 3; i++) o.pbB.torus('paint', 0x8a8e90, 0.085 + i * 0.008, 0.0045, { at: [cx + i * 0.012, ly + 0.0045 + (i === 1 ? 0.007 : 0), cz - i * 0.008], rot: [HALF_PI, 0, 0] }, 4, 24);
+    o.pbB.tube('paint', 0x8a8e90, [[cx + 0.09, ly + 0.005, cz], [cx + 0.16, ly + 0.005, cz - 0.06], [cx + 0.2, ly + 0.005, cz - 0.03], [cx + 0.26, ly + 0.006, cz - 0.08]], 0.0045, undefined, 4, 10);
+    n += 4;
+    dg('decal_roof_tar_patch', 14.62, top, 9.98, 2.2, 0.75);
+    o.smalls.push({ id: 'can_crushed', pos: [15.4, top, 9.3], yaw: 1.1 }, { id: 'bottle_cap', pos: [14.98, top, 10.42], yaw: 0.5, tint: 0xc8281f });
+  }
+
+  // Roof C round (19.6, 3.6): the roof's drain with its tar collar and tide ring, spare bricks for the tarp, a galvanised
+  // pail with rain water, an oil stain where a drum stood, a tar patch, butts and a cap.
+  {
+    const R = ROOF_C_RING;
+    roofDrain(o.pa, R.drain.x, 0, R.drain.z, 0.5);
+    o.col([R.drain.x - DRAIN_R, 0, R.drain.z - DRAIN_R], [R.drain.x + DRAIN_R, 0.05, R.drain.z + DRAIN_R], 'roof_c_drain', 'metal');
+    dg('decal_roof_tar_patch', R.drain.x + 0.04, 0, R.drain.z - 0.03, 1.9, 0.6);
+    if (v.dry) tide(R.drain.x - 0.1, 0, R.drain.z - 0.12, 5.1, 0.8);
+    looseBricks(o.pa, R.bricks.x, 0, R.bricks.z, [[-0.08, -0.05, 0.2, false, false], [0.1, 0.0, 0.25, false, false], [0.01, -0.03, 1.4, false, false], [0.06, 0.1, 2.6, true, true]]);
+    // The third brick lies across the first two.
+    o.col([R.bricks.x - 0.19, 0, R.bricks.z - 0.15], [R.bricks.x + 0.19, 0.1, R.bricks.z + 0.15], 'roof_c_bricks', 'concrete');
+    const K = R.pail;
+    // The body's vertex rings stay clear of the floor and of the rolled rim (a bake vertex inside another part reads
+    // black: its rays hit back faces, and a cylinder has only those two rings). Rain water to the brim.
+    const bodyH = K.h - 0.016;
+    o.pa.cyl('paint', 0xb4b8b2, K.r - 0.003, K.r - 0.022, bodyH, { at: [K.x, 0.006 + bodyH / 2, K.z] }, 18);
+    o.pa.cyl('paint', 0x40494c, K.r - 0.008, K.r - 0.008, 0.003, { at: [K.x, 0.006 + bodyH + 0.0015, K.z] }, 16);
+    o.pa.torus('paint', 0xc4c8c2, K.r + 0.002, 0.006, { at: [K.x, K.h, K.z], rot: [HALF_PI, 0, 0] }, 5, 22);
+    for (const [y, rr] of [[0.09, K.r - 0.014], [0.18, K.r - 0.006]] as const) o.pa.torus('paint', 0x9a9e98, rr + 0.002, 0.004, { at: [K.x, y, K.z], rot: [HALF_PI, 0, 0] }, 4, 22);
+    o.pa.tube('paint', 0x8a8e90, [[K.x - K.r, K.h - 0.025, K.z], [K.x - K.r * 0.75, K.h - 0.11, K.z - 0.08], [K.x, K.h - 0.15, K.z - K.r - 0.012], [K.x + K.r * 0.75, K.h - 0.11, K.z - 0.08], [K.x + K.r, K.h - 0.025, K.z]], 0.003, undefined, 3, 12);
+    for (const s of [-1, 1]) o.pa.box('paint', 0x9a9e98, [0.008, 0.03, 0.022], { at: [K.x + s * (K.r + 0.002), K.h - 0.025, K.z] });
+    n += 7;
+    o.col([K.x - K.r, 0, K.z - K.r], [K.x + K.r, K.h, K.z + K.r], 'roof_c_pail', 'metal');
+    dg('decal_grime_smudge', 20.0, 0, 3.66, 0.5, 1.0, { tint: 0x2e2c2a, opacity: 0.5 });
+    dg('decal_roof_tar_patch', 20.26, 0, 4.4, 2.7, 0.7);
+    if (v.dry) tide(K.x + 0.05, 0, K.z + 0.02, 6.2, 0.4);
+    for (const [x, z, yaw] of [[19.98, 3.4, 0.6], [19.82, 4.74, 2.2], [21.06, 3.66, 1.3]] as const) o.smalls.push({ id: 'cigarette_butt', pos: [x, 0, z], yaw });
+    o.smalls.push({ id: 'bottle_cap', pos: [20.12, 0, 4.0], yaw: 0.8, tint: 0xd8c040 }, { id: 'leaf_dry', pos: [20.4, 0, 3.12], yaw: 1.7 });
+  }
+
+  // Roof A under the laundry (the dusk laundry view past the bottle): a dropped sock, a towel off the line, a wire hanger,
+  // more pegs, dry drip rings under the sheet lines. All flat (no solids on the walk to the basket).
+  {
+    o.pa.tube('cloth', 0x9cc0dc, [[2.8, 0.008, 10.46], [2.88, 0.008, 10.5], [2.96, 0.008, 10.48], [3.0, 0.008, 10.42]], 0.022, { scale: [1, 0.32, 1] }, 6, 10);
+    // A pink hand towel dropped off the line, crumpled in two folds left of the walk to the basket.
+    o.pa.sphere('cloth', 0xe6a898, 1, { at: [3.78, 0.013, 10.2], rot: [0, -0.4, 0], scale: [0.2, 0.024, 0.13] }, 12);
+    o.pa.box('cloth', 0xd89a8a, [0.2, 0.012, 0.08], { at: [3.82, 0.03, 10.16], rot: [0.06, -0.4, -0.05] });
+    o.pa.box('cloth', 0xe6a898, [0.12, 0.01, 0.06], { at: [3.7, 0.04, 10.25], rot: [-0.08, 0.5, 0.04] });
+    n += 3;
+    // The green peg basket by the bottle, pegs spilt round it.
+    {
+      const Pg = PEG_BASKET;
+      o.pa.box('paint', 0x3e9a5a, [Pg.w, 0.008, Pg.d], { at: [Pg.x, 0.004, Pg.z], rot: [0, Pg.yaw, 0] });
+      for (const s of [-1, 1]) {
+        o.pa.box('paint', 0x3e9a5a, [Pg.w, Pg.h, 0.008], { at: [Pg.x + s * Math.sin(Pg.yaw) * (Pg.d / 2), Pg.h / 2, Pg.z + s * Math.cos(Pg.yaw) * (Pg.d / 2)], rot: [0, Pg.yaw, 0] });
+        o.pa.box('paint', 0x3e9a5a, [0.008, Pg.h, Pg.d], { at: [Pg.x + s * Math.cos(Pg.yaw) * (Pg.w / 2), Pg.h / 2, Pg.z - s * Math.sin(Pg.yaw) * (Pg.w / 2)], rot: [0, Pg.yaw, 0] });
+      }
+      // The pegs heaped inside, a few standing proud of the rim.
+      for (let k = 0; k < 9; k++) {
+        const u = ((k * 0.37) % 1) - 0.5;
+        const w = ((k * 0.61) % 1) - 0.5;
+        const lx = u * (Pg.w - 0.04);
+        const lz = w * (Pg.d - 0.04);
+        o.pa.box('paint', k % 3 ? 0x5ab0d8 : 0xe8a040, [0.05, 0.011, 0.011], { at: [Pg.x + lx * Math.cos(Pg.yaw) + lz * Math.sin(Pg.yaw), Pg.h - 0.012 + (k % 4) * 0.006, Pg.z - lx * Math.sin(Pg.yaw) + lz * Math.cos(Pg.yaw)], rot: [0.2 * (k % 2 ? 1 : -1), Pg.yaw + k * 0.7, 0] });
+      }
+      n += 14;
+      o.col([Pg.x - 0.12, 0, Pg.z - 0.12], [Pg.x + 0.12, Pg.h, Pg.z + 0.12], 'peg_basket', 'wood');
+    }
+    o.pa.sphere('cloth', 0xf2eee6, 1, { at: [4.86, 0.012, 10.74], rot: [0, 0.6, 0], scale: [0.17, 0.022, 0.11] }, 12);
+    o.pa.box('cloth', 0xe6e2da, [0.16, 0.01, 0.07], { at: [4.9, 0.026, 10.7], rot: [0.05, 0.6, 0.08] });
+    o.pa.tube('paint', 0xc8ccd0, [[2.88, 0.003, 12.0], [3.1, 0.003, 12.1], [3.32, 0.003, 12.0], [2.88, 0.003, 12.0]], 0.0028, undefined, 3, 18);
+    o.pa.tube('paint', 0xc8ccd0, [[3.1, 0.003, 12.1], [3.1, 0.003, 12.16], [3.13, 0.003, 12.19], [3.15, 0.003, 12.16]], 0.0028, undefined, 3, 8);
+    n += 5;
+    for (const [x, z, yaw, c] of [[3.9, 10.92, 1.1, 0xe8a040], [4.62, 11.92, 0.3, 0x5ab0d8], [3.28, 12.42, 2.2, 0xe8a040], [5.3, 11.2, 2.8, 0x5ab0d8]] as const) {
+      o.pa.box('paint', c, [0.05, 0.008, 0.011], { at: [x, 0.004, z], rot: [0, yaw, 0] });
+      n++;
+    }
+    if (v.dry) for (const [x, z, s] of [[3.42, 10.38, 1.1], [5.25, 10.42, 2.3], [4.5, 11.66, 3.7], [6.2, 11.6, 4.9], [3.8, 11.62, 6.1]] as const) tide(x, 0, z, s, 0.24);
   }
   return n;
 }

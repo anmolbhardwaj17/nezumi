@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { DRESS_HOLES, HOSE, POTTING, TARP, tarpGeometry } from './dressing';
-import { GUTTER_SLIDE, SPOON, STAIR } from './layout';
+import { DRESS_HOLES, HOSE, MACH, POTTING, ROOF_C_RING, TARP, tarpGeometry } from './dressing';
+import { CABLE, GUTTER_SLIDE, MACHINE, ROOFTOPS_ANCHORS, SPOON, STAIR } from './layout';
 
 type R2 = { min: [number, number]; max: [number, number] };
 /** Distance from a point to a segment (2D). */
@@ -70,5 +70,27 @@ describe('P7-276 rooftops dressing', () => {
     for (const r of DRESS_HOLES.b) for (const path of roofB) expect(rectToPath(r, path)).toBeGreaterThan(0.3);
     expect(POTTING.z1).toBeLessThan(GUTTER_SLIDE.z - 0.5);
     expect(HOSE.z + HOSE.r).toBeLessThan(7.2 - 0.3);
+  });
+
+  it("attempt 2's solids on the machine room roof and roof C stay off the walks and clear of the cable", () => {
+    const nest = ROOFTOPS_ANCHORS['karasu_nest']?.pos ?? [14.25, 0.9, 10.75];
+    const ant = ROOFTOPS_ANCHORS['antenna']?.pos ?? [21.0, 0, 10.0];
+    const n2: [number, number] = [nest[0], nest[2]];
+    // The dish to the cable (TAIL), route B off the tank lid, route A off the pump box, M22's cap and roof B walks.
+    const mach: Array<Array<[number, number]>> = [
+      [n2, [CABLE.x0 - 0.1, CABLE.z]],
+      [[14.0, 7.35], n2],
+      [[13.175, 10.42], n2],
+      [[14.0, MACHINE.z0 + 0.3], n2],
+      [[12.6, 8.3], n2],
+    ];
+    for (const r of DRESS_HOLES.m) for (const path of mach) expect(rectToPath(r, path)).toBeGreaterThan(0.3);
+    for (const p of [MACH.drain]) expect(Math.abs(p.z - CABLE.z)).toBeGreaterThan(0.35);
+    // Roof C: the walk from the junction crate to the antenna and on to the crossing board, and the mast's north side.
+    const roofC: Array<Array<[number, number]>> = [[[19.6, CABLE.z], [ant[0], ant[2]], [21.4, 11.4], [23.2, 12.8]]];
+    for (const r of DRESS_HOLES.c) for (const path of roofC) expect(rectToPath(r, path)).toBeGreaterThan(0.5);
+    // Every new solid stands within 2 m of the audit poses it dresses.
+    for (const p of [ROOF_C_RING.drain, ROOF_C_RING.bricks, ROOF_C_RING.pail]) expect(Math.hypot(p.x - 19.6, p.z - 3.6)).toBeLessThan(2.0);
+    for (const p of [MACH.drain]) expect(Math.hypot(p.x - 15.2, p.z - 10.0)).toBeLessThan(2.0);
   });
 });
