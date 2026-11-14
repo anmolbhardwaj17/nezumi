@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-14T20:18:41.654Z",
+  "updated": "2026-11-14T20:44:49.654Z",
   "phases": [
     {
       "id": "P0",
@@ -22217,10 +22217,28 @@
       "agent": "builder",
       "priority": 1,
       "kind": "tooling",
+      "status": "doing",
+      "attempts": 1,
+      "notes": [],
+      "created": "2026-11-14T20:18:41.653Z",
+      "started": "2026-11-14T20:44:49.654Z"
+    },
+    {
+      "id": "P7-311",
+      "phase": "P7",
+      "title": "hue_all fails on den_night_clear spawn frame (cast 0.0414 vs 0.04), and M49 climb red neon floods the roof",
+      "desc": "From P7-292: den_night_clear spawn frame cast 0.0414, limit 0.04 (fails on the base commit too), so quick and hue_all fail until fixed; fix the den night clear grade or fill slightly, do not just raise the limit. M49_climb s4: the 黒沢 red neon floods the wet roof red (lit 0.107, exempt now); judge by eye and cap the drawn light like M30. M23_outro s1 warm share 44 percent. hue_all frames step is near its timeout (720 s).",
+      "accept": [
+        "hue_all ok with den_night_clear under 0.04 without a new exemption; M49_climb s4 read by eye with red only near the sign; quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
       "status": "todo",
       "attempts": 0,
       "notes": [],
-      "created": "2026-11-14T20:18:41.653Z"
+      "created": "2026-11-14T20:44:49.605Z"
     }
   ]
 }
