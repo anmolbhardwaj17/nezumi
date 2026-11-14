@@ -268,6 +268,8 @@ export const EAST_ANCHORS: Record<string, Anchor> = {
   /** P4-035 CH3_end's last shot: Haru alone where he was pinned, turned west after the white cat (gone along the catwalk). */
   cut_alone: A(35.2, CATWALK.top, 1.78, -HALF_PI),
   // Helpers (not in regions.json).
+  /** P7-255 CH1_intro s1: on roof D's south coping under the billboard, facing east along it (the tail lies on the coping), the harbour to his right. */
+  intro_lookout: A(30.6, D_PARAPET.south, ROOF_D.z0 + PARAPET.t / 2, HALF_PI),
   /** Route C and D: the crossing board's west end on roof C, facing east over the gap. */
   c_plank_w: A(PLANK.x0 + 0.1, PLANK.top, PLANK.z, HALF_PI, 0.2),
   /** Route C: on the north coping by the first outdoor unit (the lane in view), facing east. */

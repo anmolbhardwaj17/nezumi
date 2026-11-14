@@ -27,13 +27,14 @@ const subRect = () => {
 };
 const inRect = (q, x, y) => !!q && x > q.left + 2 && x < q.right - 2 && y > q.top + 2 && y < q.bottom - 2;
 
-// want: who is whole in each shot (by shot key, `s2b` for CH1_intro_s2b); s3 of the intro from 2.4 s in (Haru runs in from far off: `from`).
+// want: who is whole in each shot (by shot key, `s2b` for CH1_intro_s2b); s3 of the intro from 2.4 s in (Haru runs in from far off: `from`);
+// P7-255: s1's glide ends on Haru on roof D's south coping (whole from 5.2 s in, once the descent has settled: before that he rises into the frame from below with his tail hanging off the coping).
 const CASES = [
   {
     id: 'CH1_intro',
     // P7-222: twelve short shots: the rule shots (s2, s3, s6, s7), the close ups (s2b, s8a) and the clan's name shots (s5, s5b, s5c).
-    want: { s2: ['haru'], s2b: ['haru'], s3: ['haru'], s6: ['haru'], s5: ['miso'], s5b: ['ginko', 'denki'], s5c: ['miso', 'denki'], s7: ['kobu'], s8a: ['haru'] },
-    from: { s3: 2.4 },
+    want: { s1: ['haru'], s2: ['haru'], s2b: ['haru'], s3: ['haru'], s6: ['haru'], s5: ['miso'], s5b: ['ginko', 'denki'], s5c: ['miso', 'denki'], s7: ['kobu'], s8a: ['haru'] },
+    from: { s1: 5.2, s3: 2.4 },
     neg: { shot: 'CH1_intro_s6', camera: { from: { at: [-0.85, 1.03, -1.24], look: { at: [0.1, 1.0, -0.75] }, fov: 50 }, to: { at: [-0.38, 1.03, -1.3], look: { at: [0.1, 1.0, -0.75] }, fov: 48 }, ease: 'inOut' } },
   },
   {

@@ -1,3 +1,5 @@
+import { idleDebug } from './idleMotion';
+
 /**
  * Procedural rat gait. Pure functions: a state, a gait phase and a clock go in, a flat numeric pose comes out. The
  * animator blends poses over time and the model applies them to bones. Angles are radians; positive leg angles swing
@@ -253,7 +255,19 @@ export function solveGait(state: RatState, phase: number, t: number, out: RatPos
 
   switch (state) {
     case 'idle': {
-      // Breathing, a nose that never stops, and a slow look around with the occasional rise to sniff the air.
+      // P7-254: the idle's base pose only (head a little down, whiskers and ears at rest, the slow tail sway). Its life (the
+      // breath in the body, the head's settle, the beats on random gaps) is `IdleMotion`, layered on by the animator.
+      if (!idleDebug.old) {
+        // 0.03: the old idle's average head pitch (its 0.08 less the sniff rise's mean), so the head's rest and the look's
+        // reach (rat_gait look_pitch_max, 37 to 41 deg) stay where they were.
+        p.headPitch = 0.03;
+        p.whisker = 0.22;
+        p.earBack = 0.05;
+        p.tailYaw = 0.35 * Math.sin(t * 1.1);
+        p.tailLift = 0.03;
+        break;
+      }
+      // Before P7-254 (the negative control): breathing, a nose that never stops, and a slow look around with the occasional rise to sniff the air.
       const rise = Math.pow(Math.max(0, Math.sin(t * 0.65)), 2);
       p.bob = 0.0006 * Math.sin(t * 5.5);
       p.chestPitch = 0.015 * Math.sin(t * 5.5);

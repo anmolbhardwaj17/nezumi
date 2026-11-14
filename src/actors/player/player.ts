@@ -4683,6 +4683,8 @@ export class PlayerSystem {
         tired: this.stamina.exhausted && (this.mode === 'ground' || this.mode === 'balance'),
         // P5-012: the shield's guard raises the left foreleg.
         guard: this.guardW,
+        // P7-254: a cutscene or a line on screen owns his head (the idle's head settle and beats fade out; he still breathes).
+        shot: this.foley.muted || this.idle.speaking,
       });
       // P2-123: the first pose at a new place (a spawn, a restart, a teleport) is settled at once: the verlet tail comes to
       // rest on the floor, the feet plant and the eases finish over a few 60 Hz frames here, so the pose a moment later no

@@ -431,7 +431,7 @@ export class CutscenePlayer {
         pose = { ...pose, pos: [pose.pos[0] + s.lens[0], pose.pos[1] + s.lens[1], pose.pos[2] + s.lens[2]], target: [pose.target[0] + s.aim[0], pose.target[1] + s.aim[1], pose.target[2] + s.aim[2]] };
       }
       this.lastCam = pose;
-      this.host.setCamera(pose, { lines: lines.length > 0, tilt: k * k * (3 - 2 * k) });
+      this.host.setCamera(pose, { lines: lines.length > 0 && cur.def.lift !== false, tilt: k * k * (3 - 2 * k) });
     }
   }
 
@@ -560,7 +560,7 @@ export class CutscenePlayer {
     shot.clear = clear;
     this.log.push({ id: s.id, fallback, clear, still, cam: from, t: Number(ts.start.toFixed(3)) });
     this.host.view.setStill(null);
-    if (!still && from) this.host.setCamera(from, { lines: ts.lines.length > 0 });
+    if (!still && from) this.host.setCamera(from, { lines: ts.lines.length > 0 && s.lift !== false });
     // P7-225: a human staged on the cut to a new region has his programs made now, while the black dip still covers it.
     if (switched && !still && s.actors?.some((a) => a.do === 'human')) this.host.cast?.warmHumans?.();
     this.host.bus.emit('cutscene:shot', { id: def.id, shot: s.id, index, still, fallback, clear });

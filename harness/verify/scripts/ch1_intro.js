@@ -5,8 +5,8 @@
 //      (ch1_intro_card, real Japanese, glyphs loaded), then M01 control at spawn_nest. The last intro frame
 //      (ch1_intro_last) and the first M01 frame (ch1_intro_m01_first) have the same framing within a small move (8 cm, 6
 //      degrees: M01 opens on its wake line and the follow camera's subtitle tip, which the intro's last frame already has).
-//      P7-222: twelve short shots (still names ch1_intro_<s1..s8>), shorter than the old 83.3 s; the painted still moves
-//      (pan and its rain layer's clock), the four rules are typed on in their live shots (s2 stay unseen, s3 carry the
+//      P7-222: twelve short shots (still names ch1_intro_<s1..s8>), shorter than the old 83.3 s (P7-255: s1 is a 3D shot
+//      over the rooftops now, judged like the others; a painted still, if one comes back, must move: pan and rain clock), the four rules are typed on in their live shots (s2 stay unseen, s3 carry the
 //      capsule, s6 bring it home, s7 earn the cup), Haru carries the capsule in s2, s2b and s6.
 //   B  Quit, a fresh save, New Game again: holding confirm 1 s skips to the Chapter 1 card, then M01 (events).
 //   C  Quit, Continue on that save: M01 starts and the intro never plays (events).

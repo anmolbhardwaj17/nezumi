@@ -15,6 +15,7 @@ import { PlayerSystem, type PlayerSnapshot } from '../actors/player/player';
 import { LANDING, MOVE } from '../actors/player/moveTuning';
 import { CAMERA, poleCamDebug, rimDebug, wallCamDebug, type CameraShot } from '../actors/player/cameraRig';
 import { glanceDebug } from '../actors/rat/lookGlance';
+import { idleDebug } from '../actors/rat/idleMotion';
 import { PEEK, peekDebug } from '../actors/player/hidePeek';
 import { settings, type CameraSettings } from '../core/settings';
 import { COSMETIC_MAKERS, isFacePreset, RAT_STATES, SOCKET_NAMES, type CosmeticId, type RatState, type SocketName } from '../actors/rat';
@@ -1321,6 +1322,7 @@ export class RegionRuntime {
     this.lookObjective = null;
     this.lookMarker = null;
     glanceDebug.old = false;
+    idleDebug.old = false;
     // Any other load (a restart, a debug load) cuts a connector trip short.
     if (this.trip && !this.tripLoading) this.endTrip('aborted');
     const requested = loadVariant(input, this.lastVariant ?? this.render.variant);
@@ -6405,6 +6407,14 @@ export class RegionRuntime {
         }
       }
       return { objective: this.lookObjective, old: glanceDebug.old, ...this.player.lookInfo() };
+    }
+    // P7-254: the idle life probe (the beat on now, the shot's hold on the head, the breath, the head against the facing in
+    // deg from `lookInfo`). `{old: true}` (negative control): the idle before P7-254 (the head's sine nod and its rise).
+    if (cmd === 'idleLife' && this.player) {
+      if (typeof a['old'] === 'boolean') idleDebug.old = a['old'];
+      const an = this.player.animator;
+      const li = this.player.lookInfo();
+      return { old: idleDebug.old, state: an.state, beat: an.lifeBeat, shotW: Math.round(an.shotW * 1000) / 1000, breath: Math.round(this.player.model.breath * 1e6) / 1e6, head: li.head, look: li.strength };
     }
     if (cmd === 'anchorYaw') {
       const an = this.manager.anchor(String(a['name'] ?? ''));

@@ -305,6 +305,12 @@ export interface ShotDef {
    * subtitle tilt eases out, so its last frame is the camera play starts with.
    */
   handover?: boolean;
+  /**
+   * P7-255: false turns the subtitle lift off for this shot (`liftOverSubtitle`): a wide shot with the player rat small in
+   * it keeps its own aim (the lift tipped the opening's crane down onto the roofs, losing the skyline). The shot must frame
+   * him above the subtitle box itself where it wants him seen.
+   */
+  lift?: boolean;
   /** P7-222: styled captions typed on over the shot (place names, rules, name tags). */
   captions?: CaptionDef[];
   /** P7-222: a painted still's motion (rain, drops on the lens, breathing neon, parallax with the pan). */

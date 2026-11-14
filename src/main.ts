@@ -1089,8 +1089,8 @@ async function boot(): Promise<void> {
   };
   /**
    * P2-121: the Chapter 1 intro (CH1_intro, about 80 s, narrated by Tetsu) plays once per save, on New Game before M01
-   * (Continue never plays it; save `eventsSeen`). Its first 3D place loads under the loading screen, its painted still
-   * covers the screen as that goes, it ends on Haru asleep in his nest framed as M01 opens, and its Chapter 1 card hands
+   * (Continue never plays it; save `eventsSeen`). Its first 3D place (P7-255: the rooftops) loads and warms under the
+   * loading screen, its first shot is up as that goes, it ends on Haru asleep in his nest framed as M01 opens, and its Chapter 1 card hands
    * over to M01's load. A skip (hold confirm, the pause menu) jumps to the card.
    */
   const INTRO = { id: 'CH1_intro', mission: 'M01', seen: 'ch1_intro' } as const;
@@ -1113,7 +1113,7 @@ async function boot(): Promise<void> {
         }
         startGame();
         done = cutscenes.play(def);
-        // The cutscene is up (its black, then the painted still) before the loading screen goes.
+        // The cutscene is up (its black, then its first shot) before the loading screen goes.
         for (let i = 0; i < 120 && !cutscenes.playing; i++) await painted();
       });
       if (done) await done;

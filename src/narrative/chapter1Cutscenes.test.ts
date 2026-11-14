@@ -41,11 +41,12 @@ describe('Chapter 1 cutscene files (P2-121, P2-035)', () => {
     expect(castHumansOf(i)).toEqual(['officer']);
   });
 
-  it('the intro: a painted still, the street, the kitchen, the den (one load each), 60 to 90 s, ending on the follow framing, then the Chapter 1 card', () => {
-    // P7-222: the painted harbour opens it (the Chapter 1 card shows the kitchen art at its end).
-    expect(i.shots[0]?.place?.image).toBe('keyart_og_share');
+  it('the intro: the rooftops, the street, the kitchen, the den (one load each), 60 to 90 s, ending on the follow framing, then the Chapter 1 card', () => {
+    // P7-255: a real 3D shot over the rooftops opens it (no painted still left; the Chapter 1 card shows the kitchen art at its end).
+    expect(i.shots.filter((s) => s.place?.image || s.stillFx)).toEqual([]);
+    expect(i.shots[0]?.place?.region).toBe('rooftops');
     const regions = i.shots.filter((s) => !s.card && !s.place?.image).map((s) => s.place?.region);
-    expect([...new Set(regions)]).toEqual(['shotengai', 'ramen_kitchen', 'den']);
+    expect([...new Set(regions)]).toEqual(['rooftops', 'shotengai', 'ramen_kitchen', 'den']);
     const tl = buildTimeline(i, linesOf);
     expect(tl.total).toBeGreaterThanOrEqual(60);
     expect(tl.total).toBeLessThanOrEqual(90);
@@ -80,9 +81,15 @@ describe('Chapter 1 cutscene files (P2-121, P2-035)', () => {
     // Every Japanese caption is a signage word; every 3D shot but the hand over drifts hand held.
     for (const s of i.shots) for (const c of s.captions ?? []) if (c.ja) expect(isKnownWord(c.ja), c.ja).toBe(true);
     for (const s of i.shots) if (!s.card && !s.place?.image && !s.handover) expect(s.camera?.sway ?? 0, s.id).toBeGreaterThan(0);
-    const still = i.shots[0];
-    expect(still?.stillFx?.rain ?? 0).toBeGreaterThan(0);
-    expect(still?.pan?.from?.[2] ?? 1).toBeGreaterThan(1);
+    // P7-255: the opening shot is a moving 3D camera in the rain (the region's own weather), its own aim kept under the line,
+    // ending on Haru, with the city's name typed on.
+    const first = i.shots[0];
+    expect(first?.camera?.from?.at).toBeDefined();
+    expect(first?.camera?.to?.at).toBeDefined();
+    expect(first?.lift).toBe(false);
+    expect(first?.actors?.some((a) => a.who === 'haru' && a.do === 'place')).toBe(true);
+    expect(first?.captions?.[0]?.text).toBe('KUROHAMA');
+    expect(i.variant?.weather).toBe('rain');
   });
 
   it('the finale: the key line, the gold chain kept, the cut to the arcade inside the mission, both chapter cards with real Japanese', () => {

@@ -11,6 +11,7 @@ import type { RatModel } from './ratModel';
 import { GLANCE, RatFace, type FaceRigBones } from './face/faceRig';
 import { SurfaceFollow, type SurfaceDrive } from './spine/surfaceFollow';
 import { PoleWrap } from './poleWrap';
+import { IDLE_LIFE, idleDebug, IdleMotion, idleSeed, type IdleBeat } from './idleMotion';
 
 export interface RatMotion {
   /** Horizontal ground speed in m/s (or climb speed in m/s while climbing). */
@@ -95,6 +96,12 @@ export interface RatMotion {
    * the full stride.
    */
   sprintTop?: number;
+  /**
+   * P7-254: the shot owns the head (a cutscene, a line on screen): the idle's head settle and its beats (looks aside, sniffs,
+   * ear flicks, weight shifts) fade out over `IDLE_LIFE.shotTau`, so only the talk, look and listen poses move the head.
+   * The breath in the body stays.
+   */
+  shot?: boolean;
 }
 
 /**
@@ -314,7 +321,17 @@ export class RatAnimator {
   cowerW = 0;
   private sinceChange = 0;
   private rearOn = false;
-  /** Seconds standing idle, and when the next sniff is due (idle seconds). */
+  /**
+   * P7-254: the idle's life that does not loop (`IdleMotion`: the breath in the body, the head's settle, beats on random
+   * gaps), seeded per rat. `shotW` is the shot's hold on the head (0..1, `RatMotion.shot`), `breathW` the breath's weight
+   * (in while idle, out while moving), `lifeBeat` the beat drawn this frame (the probe).
+   */
+  readonly idleLife: IdleMotion;
+  shotW = 0;
+  private breathW = 0;
+  lifeBeat: IdleBeat | null = null;
+  private lastBeat: IdleBeat | null = null;
+  /** Seconds standing idle, and when the next sniff is due (idle seconds; before P7-254, `idleDebug.old`). */
   private idleT = 0;
   private nextSniff: number = SNIFF.first;
   /** The climb clip being driven (or fading out), and the turn onto the surface this frame (0 to 1). */
@@ -344,6 +361,7 @@ export class RatAnimator {
     this.face.browScale = p.browSize;
     const ri = model.rigInfo;
     this.faceBones = { earL: ri.index['earL'] ?? 0, earR: ri.index['earR'] ?? 0, skull: ri.head[ri.head.length - 1] as number };
+    this.idleLife = new IdleMotion(idleSeed(p.id, p.seed * 977 + Math.round(timeOffset * 1000)));
   }
 
   private readonly tailFollow = {
@@ -403,6 +421,13 @@ export class RatAnimator {
     this.idleT = 0;
     this.stillT = 0;
     this.nextSniff = SNIFF.first;
+    this.idleLife.reset();
+    this.breathW = 0;
+    this.shotW = 0;
+    this.wasIdle = false;
+    this.lifeBeat = null;
+    this.lastBeat = null;
+    this.model.setBreath(0);
     this.rearWeight = 0;
     this.climbClip = null;
     this.climbWeight = 0;
@@ -562,6 +587,51 @@ export class RatAnimator {
     this.model.applyFace(f.solve(h));
   }
 
+  /**
+   * P7-254: steps the idle life (`IdleMotion`) and layers it on the gait target. The breath (in while idle, eased out when
+   * the rat moves) arches the back with the pelvis tipped back by all of it, so the middle of the back rises and the chest
+   * and head keep their angle, lifts the body and swells the flanks (`RatModel.setBreath`). Weighted by the head's
+   * freedom (no shot owning it, no look at), the head's settle, the look aside, the weight shift and the whiskers. Returns
+   * the ear flicks to put on the bones, or null.
+   */
+  private stepIdleLife(h: number, state: RatState, m: RatMotion): { l: number; r: number } | null {
+    const shotWant = m.shot ? 1 : 0;
+    this.shotW = this.first ? shotWant : this.shotW + (shotWant - this.shotW) * (1 - Math.exp(-h / IDLE_LIFE.shotTau));
+    const idle = state === 'idle' && !idleDebug.old;
+    this.breathW = this.first ? (idle ? 1 : 0) : this.breathW + ((idle ? 1 : 0) - this.breathW) * (1 - Math.exp(-h / 0.25));
+    if (this.breathW < 1e-3) this.breathW = 0;
+    if (idle) this.idleLife.step(this.model.params.elder ? h * ELDER.clock : h);
+    else if (this.lifeBeat !== null || this.wasIdle) this.idleLife.interrupt();
+    this.wasIdle = idle;
+    const s = this.idleLife.sample();
+    this.lifeBeat = idle ? s.beat : null;
+    const t = this.target;
+    const B = IDLE_LIFE.breath;
+    const br = this.breathW > 0 ? s.breath * this.breathW : 0;
+    // The arch only where no clip owns the body (a sit up, a reared pose keeps its own back): there the counter turn of the
+    // head would be left on its own and nod it with every breath. The flanks breathe under any pose.
+    // The pelvis tips back by the whole arch, so the chest (and the neck, the head and a look's limits on them) keeps its
+    // angle: a bow with both ends level, the middle of the back rising.
+    const arch = br * (1 - Math.min(1, this.clips.bodyWeight()));
+    t.spineFlex += arch * B.flex;
+    t.hipsPitch -= arch * B.flex;
+    // The whole body's rise carries the head with it: under a look at (a cutscene's near target) it stays out, so the
+    // head holds on its target; the back's bow and the flanks still breathe.
+    t.bob += arch * B.bob * (1 - Math.min(1, this.look.strength));
+    this.model.setBreath(br * B.flank);
+    if (!idle) return null;
+    const hw = (1 - this.shotW) * (1 - Math.min(1, this.look.strength));
+    if (hw < 1e-3) return null;
+    t.headPitch += s.head.pitch * hw;
+    t.headYaw += s.head.yaw * hw;
+    t.headRoll += s.head.roll * hw;
+    t.whisker += s.whisker * hw;
+    t.hipsRoll += s.shift * hw;
+    return s.ear.l !== 0 || s.ear.r !== 0 ? { l: s.ear.l * hw, r: s.ear.r * hw } : null;
+  }
+
+  private wasIdle = false;
+
   update(dt: number, m: RatMotion): RatState {
     const h = Math.min(Math.max(dt, 0), 0.1);
     const state = m.forced ?? pickLocomotion(m, this.state === 'run');
@@ -593,6 +663,7 @@ export class RatAnimator {
       const k = Math.min(1, Math.max(0, (this.stillT - IDLE_SWAY.after) / IDLE_SWAY.fade));
       this.target.tailYaw *= k * k * (3 - 2 * k);
     }
+    const idle = this.stepIdleLife(h, state, m);
     // The turn rate is smoothed (it comes from fixed steps and jumps), everything it drives eases with it.
     const k = this.first ? 1 : 1 - Math.exp(-BLEND_RATE * h);
     this.turnS += (Math.max(-6, Math.min(6, m.turn ?? 0)) - this.turnS) * k;
@@ -629,6 +700,16 @@ export class RatAnimator {
     // A new state crossfades in; within a state the pose is exactly the solver's (a lag would flatten the fast gallop flex).
     lerpPose(this.pose, this.target, this.sinceChange < STATE_FADE ? k : 1);
     this.model.poseToBones(this.pose, this.base);
+    // P7-254: an ear flick is one ear's (the gait pose moves both ears together).
+    if (idle && (idle.l !== 0 || idle.r !== 0)) {
+      const ri = this.model.rigInfo;
+      for (const [n, v, side] of [['earL', idle.l, 1], ['earR', idle.r, -1]] as const) {
+        const i = ri.index[n];
+        if (i === undefined || v === 0) continue;
+        this.base.e[i * 3] = (this.base.e[i * 3] as number) - v * 0.7;
+        this.base.e[i * 3 + 2] = (this.base.e[i * 3 + 2] as number) + side * v * 0.5;
+      }
+    }
     // A lean rolls the whole body (left side down for a positive lean).
     this.leanNow += (lean - this.leanNow) * k;
     this.base.root[2] -= this.leanNow;
@@ -734,8 +815,13 @@ export class RatAnimator {
     else if (!rear && this.rearOn) this.clips.stop('rear_up');
     this.rearOn = rear;
     // Standing still with nothing holding its attention: a sniff now and then (not while reared, crawling, climbing, in a
-    // body clip or looking at something: the look at keeps its 40 degree pitch limit).
-    if (state === 'idle' && !rear && (m.crawl ?? 0) < 0.05 && !cl && this.clips.bodyWeight() < 0.05 && this.look.target === null) {
+    // body clip or looking at something: the look at keeps its 40 degree pitch limit). P7-254: on the idle life's sniff
+    // beat (random gaps), never in a shot; before it (`idleDebug.old`) every `SNIFF.every` s.
+    const sniffFree = state === 'idle' && !rear && (m.crawl ?? 0) < 0.05 && !cl && this.clips.bodyWeight() < 0.05 && this.look.target === null;
+    if (!idleDebug.old) {
+      if (sniffFree && this.lifeBeat === 'sniff' && this.lastBeat !== 'sniff' && this.shotW < 0.5) this.clips.play('sniff');
+      this.lastBeat = this.lifeBeat;
+    } else if (sniffFree) {
       this.idleT += h;
       if (this.idleT >= this.nextSniff) {
         this.clips.play('sniff');

@@ -1,7 +1,7 @@
 {
   "id": "CH1_intro",
   "mission": "M01",
-  "note": "In engine intro before M01 (New Game: intro, then the Chapter 1 card, then M01). P7-222: cinematic: twelve short shots (about 5 s each) instead of eight long ones; the painted harbour moves (push, rain in three depths, lens drops, breathing neon); every 3D shot moves and drifts hand held; the clan's four rules type on over a live shot of the rat doing them (stay unseen, carry the capsule, bring it home, earn the cup), with the city, the clan and each rat's name. Every narration line of the old intro is kept, in order. Letterbox on, subtitles on.",
+  "note": "In engine intro before M01 (New Game: intro, then the Chapter 1 card, then M01). P7-222: cinematic: twelve short shots (about 5 s each) instead of eight long ones; every 3D shot moves and drifts hand held; the clan's four rules type on over a live shot of the rat doing them (stay unseen, carry the capsule, bring it home, earn the cup), with the city, the clan and each rat's name. Every narration line of the old intro is kept, in order. Letterbox on, subtitles on. P7-255: s1 is a real 3D crane over the rooftops in the rain (no painted still left).",
   "music": null,
   "region": "den",
   "variant": {
@@ -31,62 +31,51 @@
     {
       "id": "CH1_intro_s1",
       "place": {
-        "image": "keyart_og_share"
+        "region": "rooftops",
+        "anchor": "intro_lookout"
       },
-      "framing": "P7-222: the painted harbour at night, alive: a slow push toward the small rat on the wet quay, rain in three depths, out of focus neon drops near the lens and breathing neon, each layer moving with the push at its own rate. The city's name types on.",
+      "framing": "P7-255: a real 3D establishing shot of Kurohama at night in the rain: the camera glides and sinks from high over the street gap across the wet rooftops toward the harbour (the cranes and lit water, the Kurosawa tower's lit windows, the billboard's neon), and settles behind the small rat on the roof's edge looking out over the city, real rain falling through the frame. The city's name types on.",
       "duration": 6.2,
       "lineDelay": 0.6,
       "dialogue": "CH1_intro_s1",
       "lines": [
         "CH1_intro_010"
       ],
-      "pan": {
-        "from": [
-          0.6,
-          0.4,
-          1.08
-        ],
-        "to": [
-          0.42,
-          0.58,
-          1.26
-        ],
-        "ease": "inOut"
-      },
-      "stillFx": {
-        "rain": 0.85,
-        "slant": 0.1,
-        "bokeh": 9,
-        "glow": [
-          {
+      "camera": {
+        "from": {
+          "at": [
+            25.6,
+            4.8,
+            1.0
+          ],
+          "look": {
             "at": [
-              0.84,
-              0.16
-            ],
-            "r": 0.36,
-            "color": "#ff3d8b",
-            "k": 0.32
+              34.5,
+              2.2,
+              -6.0
+            ]
           },
-          {
+          "fov": 54
+        },
+        "to": {
+          "at": [
+            30.2,
+            1.16,
+            1.1
+          ],
+          "look": {
             "at": [
-              0.68,
-              0.3
-            ],
-            "r": 0.24,
-            "color": "#2ee6d6",
-            "k": 0.26
+              30.95,
+              1.0,
+              -1.8
+            ]
           },
-          {
-            "at": [
-              0.3,
-              0.3
-            ],
-            "r": 0.3,
-            "color": "#ff9e3d",
-            "k": 0.3
-          }
-        ]
+          "fov": 46
+        },
+        "ease": "inOut",
+        "sway": 0.004
       },
+      "lift": false,
       "captions": [
         {
           "t": 0.5,
@@ -98,8 +87,28 @@
       ],
       "actors": [
         {
+          "who": "haru",
+          "do": "place",
+          "anchor": "intro_lookout"
+        },
+        {
+          "who": "haru",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              36.0,
+              1.6,
+              -30.0
+            ]
+          }
+        },
+        {
           "who": "tetsu",
           "action": "narrates, unseen"
+        },
+        {
+          "who": "haru",
+          "action": "on the roof's edge, his head turned to the harbour in the rain"
         }
       ]
     },

@@ -118,6 +118,24 @@ describe('CutscenePlayer (P2-032)', () => {
     expect(events.some((e) => e.startsWith('cutscene:end') && e.includes('"skipped":false'))).toBe(true);
   });
 
+  it('P7-255: a shot with lift false keeps its own aim under its lines (no subtitle lift asked)', async () => {
+    const { host } = rig();
+    const lifts: boolean[] = [];
+    host.setCamera = (pose, o) => void (pose && lifts.push(o?.lines === true));
+    const p = new CutscenePlayer(host);
+    void p.play({ ...DEF, shots: [{ ...(DEF.shots[0] as CutsceneDef['shots'][number]), lift: false }, DEF.shots[1] as CutsceneDef['shots'][number]] });
+    await flush();
+    run(p, 1);
+    expect(lifts.length).toBeGreaterThan(10);
+    expect(lifts.every((l) => !l)).toBe(true);
+    const q = new CutscenePlayer(host);
+    lifts.length = 0;
+    void q.play(DEF);
+    await flush();
+    run(q, 1);
+    expect(lifts.some((l) => l)).toBe(true);
+  });
+
   it('a shot holds while its dialogue still talks past the planned end', async () => {
     const { host } = rig();
     const p = new CutscenePlayer(host);

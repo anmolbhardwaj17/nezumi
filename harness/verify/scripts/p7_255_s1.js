@@ -1,0 +1,71 @@
+// P7-255: the opening's first shot (CH1_intro_s1, a 3D crane over the rooftops in the rain) from New Game. Page side
+// (async function body), run by shoot.mjs --script on the title. Not lockstep: the frames are timed on the wall clock.
+//   - stills ch1s1_t0, _t15, _t30, _t45, _t60 at 0, 1.5, 3, 4.5 and 6 s of the shot's clock (the strip);
+//   - the gap probe: a requestAnimationFrame recorder from New Game on; the longest frozen frame (an interval that starts on
+//     a seen frame: the loading screen gone, the fade under 1) in the first 1 s s1 is seen, and in the first 1 s s2 is seen
+//     after the rooftops to shotengai load under the black dip; the cost hidden under the cover and the dip is logged;
+//   - s1 is not a painted still, its camera did not fall back, and Haru is drawn in frame at its end.
+// FAILS on a frozen frame over 100 ms in either first second.
+const D = window.__nezumi.debug;
+const S = window.__sim;
+const log = [];
+const note = (s) => log.push(s);
+const ui = () => D.ui('state');
+const cut = () => ui().cutscene;
+const frames = [];
+let rec = true;
+const tick = () => {
+  const c = cut();
+  const u = ui();
+  frames.push({ w: performance.now(), shot: c.shot, fade: c.view ? c.view.fade : 1, playing: c.playing, waiting: c.waiting, load: u.loading ? u.loading.visible : null, t: c.t });
+  if (rec) requestAnimationFrame(tick);
+};
+const fail = (reason) => ({ ok: false, reason, log });
+try {
+  if (ui().screen !== 'title') return fail(`expected the title, got ${ui().screen}`);
+  requestAnimationFrame(tick);
+  await S.key('Enter');
+  await S.until('s1', () => cut().playing && cut().shot === 'CH1_intro_s1', 60, { paused: true, wallMs: 90000 });
+  const rec0 = cut().shots.find((s) => s.id === 'CH1_intro_s1');
+  note(`s1: still ${rec0.still}, fallback ${rec0.fallback}, clear ${rec0.clear}, region ${D.state().region}`);
+  if (rec0.still) return fail('s1 is still a painted card');
+  if (rec0.fallback !== 'none') return fail(`s1 camera fell back to ${rec0.fallback}`);
+  // 0 s: the first frame the player sees (the loading screen gone); then 1.5, 3, 4.5 and 6 s of the shot's clock.
+  for (const at of [0, 1.5, 3, 4.5, 6]) {
+    if (at === 0) await S.until('s1 seen', () => cut().shot !== 'CH1_intro_s1' || ui().loading.visible === false, 30, { wallMs: 30000 });
+    else await S.until(`s1 at ${at}`, () => cut().shot !== 'CH1_intro_s1' || cut().shotT >= at, 30, { wallMs: 30000 });
+    if (cut().shot !== 'CH1_intro_s1') break;
+    await window.__shot(`ch1s1_t${String(at * 10).padStart(2, '0')}`);
+    const b = D.region('ratPoints');
+    note(`t ${cut().shotT}: fade ${cut().view.fade.toFixed(2)}, caption ${JSON.stringify((cut().view.captions || []).map((k) => k.text))}${b ? `, rat ${JSON.stringify(b).slice(0, 160)}` : ''}`);
+  }
+  await S.until('s2 shows', () => cut().shot === 'CH1_intro_s2' && !cut().waiting && cut().view.fade < 0.05, 60, { wallMs: 60000 });
+  await S.waitSim(1);
+  rec = false;
+  // The gap probe. A frame is seen when the cutscene is up, the loading screen gone and the fade under 1. A stall the player
+  // sees is an interval that starts on a seen frame (the picture froze); one that starts on a black or covered frame only
+  // holds the black a moment longer (reported as the hidden cost).
+  const seen = (f) => f.playing && f.load === false && f.fade < 0.999;
+  const gaps = frames.slice(1).map((f, i) => ({ ...f, ms: f.w - frames[i].w, from: frames[i] }));
+  const sorted = gaps.map((g) => g.ms).sort((a, b) => a - b);
+  const median = sorted[sorted.length >> 1] ?? 0;
+  const firstShow = gaps.findIndex((g) => g.shot === 'CH1_intro_s1' && seen(g));
+  const w0 = firstShow >= 0 ? gaps[firstShow].w : 0;
+  const first = gaps.filter((g, i) => i > firstShow && seen(g.from) && g.from.w - w0 <= 1000);
+  const firstWorst = Math.max(0, ...first.map((g) => g.ms));
+  const hidden0 = Math.max(0, ...gaps.filter((g, i) => i <= firstShow && g.playing).map((g) => g.ms));
+  const cutAt = gaps.findIndex((g) => g.shot === 'CH1_intro_s1' && g.waiting);
+  const lift = cutAt < 0 ? -1 : gaps.findIndex((g, i) => i > cutAt && g.shot === 'CH1_intro_s2' && seen(g));
+  const after = lift >= 0 ? gaps.filter((g, i) => i > lift && seen(g.from) && g.from.w - gaps[lift].w <= 1000) : [];
+  const cutWorst = Math.max(0, ...after.map((g) => g.ms));
+  const hidden1 = cutAt >= 0 && lift >= 0 ? Math.max(0, ...gaps.slice(cutAt, lift + 1).map((g) => g.ms)) : null;
+  const dipMs = lift >= 0 && cutAt >= 0 ? gaps[lift].w - gaps[cutAt].w : null;
+  note(`frames ${gaps.length}, median ${median.toFixed(1)} ms; s1 first seen second: ${first.length} frames, longest ${firstWorst.toFixed(1)} ms (hidden under the cover before it: longest ${hidden0.toFixed(0)} ms); cut to s2: black ${dipMs === null ? '-' : dipMs.toFixed(0)} ms (longest hidden frame ${hidden1 === null ? '-' : hidden1.toFixed(0)} ms), then longest ${cutWorst.toFixed(1)} ms in the first second seen`);
+  if (firstShow < 0) return fail('s1 never showed');
+  if (firstWorst > 100) return fail(`a ${firstWorst.toFixed(0)} ms frozen frame in the first second of s1`);
+  if (cutWorst > 100) return fail(`a ${cutWorst.toFixed(0)} ms frozen frame in the first second of s2 after the dip`);
+  return { ok: true, log, summary: { medianMs: median, firstWorstMs: firstWorst, cutWorstMs: cutWorst, hiddenStartMs: hidden0, hiddenCutMs: hidden1, dipMs } };
+} catch (e) {
+  rec = false;
+  return fail(String(e && e.message ? e.message : e));
+}

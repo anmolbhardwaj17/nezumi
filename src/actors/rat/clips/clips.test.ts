@@ -262,8 +262,13 @@ describe('rat pose clips (P2-053)', () => {
 
   it('a partial head mask mixes the gait head with the clip (rear_up levels the nose, the gait still moves the head)', () => {
     const rig = RIGS.haru;
-    const a = gaitToBones(solveGait('idle', 0, 0.2), new BonePose(rig));
-    const b = gaitToBones(solveGait('idle', 0, 2.9), new BonePose(rig));
+    // P7-254: the idle gait's head is still (its life is layered by the animator): two heads as the idle life turns them.
+    const pa = solveGait('idle', 0, 0.2);
+    const pb = solveGait('idle', 0, 2.9);
+    pa.headPitch -= 0.15;
+    pb.headYaw += 0.3;
+    const a = gaitToBones(pa, new BonePose(rig));
+    const b = gaitToBones(pb, new BonePose(rig));
     const outs = [a, b].map((base) => {
       const p = new ClipPlayer(rig, CLIPS);
       p.apply(base, new BonePose(rig));

@@ -15,6 +15,17 @@ import { PROBE_FRAG_DECL, probeFragBody, probeProgramKey, probeUniforms, registe
 import { eyeUniforms, furFaceUniforms, FUR_FACE_FRAGMENT, FUR_FACE_FRAGMENT_DECL, FUR_FACE_VERTEX, FUR_FACE_VERTEX_DECL, patchEyeShader, type EyeUniforms, type FurFaceUniforms } from './face/faceShader';
 
 /**
+ * P7-254: the breath in the flanks (vertex, rest pose, before skinning): body fur over the ribs (model z about -0.03 to 0.05,
+ * not the limbs, not the tail) moves out along its normal by `ratBreath`, most on the sides, least on the top of the back.
+ */
+const FUR_BREATH_VERTEX = `
+if (ratTail < 0.0 && ratBreath != 0.0) {
+  float ratRib = smoothstep(-0.035, -0.005, position.z) * (1.0 - smoothstep(0.03, 0.052, position.z));
+  float ratSide = 0.35 + 0.65 * abs(objectNormal.x) - 0.25 * max(objectNormal.y, 0.0);
+  transformed += objectNormal * (ratBreath * ratRib * ratSide * (1.0 - ratLimb));
+}`;
+
+/**
  * Procedural smooth rat, in meters, facing +z, +y up, +x on the rat's left. Base size is 0.2 m nose to tail base.
  * One skinned mesh (fur, ears, paws, tail in vertex colors; shape in `ratShape.ts`) plus a glossy-eye group: two draw
  * calls, whiskers one more. The rig is the anatomy skeleton generated from the params (`skeleton.ts`, 41 bones: skull,
@@ -194,6 +205,8 @@ export class RatModel {
   readonly tipU = { ratTipTint: { value: new THREE.Vector3(1.4, 1.28, 1.1) } };
   /** P2B-007: the light probe term of the fur shader (written each frame by `ProbeSystem`). */
   readonly probeU: ProbeUniforms = probeUniforms();
+  /** P7-254: the flanks' breath (m at scale 1 along the skin's normal over the ribs; `setBreath`). */
+  readonly breathU = { ratBreath: { value: 0 } };
   private whiskerFloored = false;
   private readonly tmpM = new THREE.Matrix4();
   private readonly disposables: Array<{ dispose(): void }> = [];
@@ -285,9 +298,9 @@ export class RatModel {
     // real lights never reach them and a front view went black. Strength 0 on top, about 0.3 straight down.
     furMat.onBeforeCompile = (shader): void => {
       shader.vertexShader = shader.vertexShader
-        .replace('#include <common>', `#include <common>\nattribute float ratTail;\nattribute float ratLimb;\nvarying vec3 vRatP;\nvarying float vRatTail;\nvarying float vRatLimb;${FUR_FACE_VERTEX_DECL}`)
-        .replace('#include <begin_vertex>', `#include <begin_vertex>\nvRatP = position;\nvRatTail = ratTail;\nvRatLimb = ratLimb;${FUR_FACE_VERTEX}`);
-      Object.assign(shader.uniforms, this.furU, this.probeU, this.rimU, this.tipU);
+        .replace('#include <common>', `#include <common>\nattribute float ratTail;\nattribute float ratLimb;\nvarying vec3 vRatP;\nvarying float vRatTail;\nvarying float vRatLimb;\nuniform float ratBreath;${FUR_FACE_VERTEX_DECL}`)
+        .replace('#include <begin_vertex>', `#include <begin_vertex>\nvRatP = position;\nvRatTail = ratTail;\nvRatLimb = ratLimb;${FUR_FACE_VERTEX}${FUR_BREATH_VERTEX}`);
+      Object.assign(shader.uniforms, this.furU, this.probeU, this.rimU, this.tipU, this.breathU);
       shader.fragmentShader = shader.fragmentShader
         .replace(
           '#include <common>',
@@ -1515,6 +1528,19 @@ export class RatModel {
    * Fades the whole rat (fur, eyes, whiskers, cosmetics) to `alpha` 0..1, hidden at 0. Used when the camera is pressed
    * against a wall. Shadows are unaffected (the depth pass ignores opacity), so a hidden rat still shades the floor.
    */
+  /**
+   * P7-254: the flanks swell by `m` (m at scale 1, along the skin's normal over the ribs, most on the sides; the animator's
+   * idle breath). A worn body or neck piece takes a third of it, so the fur never pushes through the cloth.
+   */
+  setBreath(m: number): void {
+    const k = this.cosmetics.has('body') || this.cosmetics.has('neck') ? 0.35 : 1;
+    this.breathU.ratBreath.value = m * k;
+  }
+
+  get breath(): number {
+    return this.breathU.ratBreath.value;
+  }
+
   setFade(alpha: number): void {
     const a = Math.min(1, Math.max(0, alpha));
     if (a === this.fade) return;

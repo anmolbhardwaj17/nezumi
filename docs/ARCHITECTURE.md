@@ -1036,6 +1036,7 @@ The movement rework (P2-049 to P2-109, P2-150, P2-175 to P2-179) in one place: w
 | `poleWrap.ts` | Paws and feet closed round a pole (P2-062). |
 | `tail.ts` | The verlet tail. |
 | `lookTargets.ts` | What the head turns toward. |
+| `idleMotion.ts` | P7-254 the idle life that does not loop: `IdleMotion` (seeded per rat, `idleSeed`): the breath in the body (back arch with the pelvis tipped half, head counter turned, flanks swelled by the fur shader `RatModel.setBreath`), wandering rate and depth, sighs; the head's slow noise settle (about 1 deg); beats on random gaps (`BEATS`: hold, look aside, ear flick, whisker twitch, sniff (plays the `sniff` clip), weight shift, sigh). The animator layers it (`stepIdleLife`); `RatMotion.shot` (cutscene cast, the player in a cutscene or under a line) and any look at fade the head part out, the breath stays. Probe `region('idleLife', {old})` (`idleDebug.old`: the old sine nod and the 4.5 s sniff), cast `describe().rats[].head`; script `p7_254_idle.js`. |
 | `lookGlance.ts` | P7-226 the subtle objective glance: `GLANCE_LOOK` (70 deg cone, 50 deg pitch, sight ray rules, head gain 0.7 and 38 deg limit, ease in, hold, ease out, rest), `GlanceEnvelope`, `LookBlend` (a change of target turns over 0.4 s from the eyes), `glanceDebug.old` (negative control). |
 | `face/` | Face rig in shaders (P2-073). |
 

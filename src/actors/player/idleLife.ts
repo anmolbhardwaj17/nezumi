@@ -68,6 +68,11 @@ export class IdleLife {
     this.speech = { preset, left: Math.max(0.5, seconds) };
   }
 
+  /** P7-254: a line is on screen (said by anyone but a human's bark): the shot owns his head, the idle's head life stays out. */
+  get speaking(): boolean {
+    return this.speech !== null;
+  }
+
   /** The dialogue ended. */
   hush(): void {
     this.speech = null;

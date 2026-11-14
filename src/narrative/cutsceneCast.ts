@@ -259,6 +259,15 @@ class CastRat {
     return { head: at('skull'), back: at('spine2'), hips: at('hips'), tail };
   }
 
+  /** P7-254 probe: the skull's direction against the rat's facing (deg: yaw, pitch + up) and the idle beat on now. */
+  headAngles(): { yaw: number; pitch: number; beat: string | null; shotW: number } {
+    const d = this.model.bone('skull').getWorldDirection(new THREE.Vector3());
+    let yaw = Math.atan2(d.x, d.z) - facing(this.object);
+    yaw -= Math.PI * 2 * Math.round(yaw / (Math.PI * 2));
+    const deg = (r: number): number => Math.round((r * 1800) / Math.PI) / 10;
+    return { yaw: deg(yaw), pitch: deg(Math.asin(Math.max(-1, Math.min(1, d.y)))), beat: this.anim.lifeBeat, shotW: Math.round(this.anim.shotW * 100) / 100 };
+  }
+
   look(p: Vec3Tuple | null): void {
     if (p) {
       this.lookAt.set(...p);
@@ -282,8 +291,9 @@ class CastRat {
       this.bowOn = this.bow;
     }
     const w = this.stepWalk(dt);
-    if (w.speed > 0) this.anim.update(dt, { speed: w.speed, turn: w.turn, forced: this.state === 'sneak' ? 'sneak' : 'walk' });
-    else this.anim.update(dt, { speed: 0, forced: this.state, rear: this.rear, ...(this.cower > 0 ? { cower: this.cower } : {}) });
+    // P7-254: the shot owns a cast rat's head (`shot`): the idle's head settle and beats stay out, the breath stays.
+    if (w.speed > 0) this.anim.update(dt, { speed: w.speed, turn: w.turn, forced: this.state === 'sneak' ? 'sneak' : 'walk', shot: true });
+    else this.anim.update(dt, { speed: 0, forced: this.state, rear: this.rear, shot: true, ...(this.cower > 0 ? { cower: this.cower } : {}) });
     this.updateHeld();
   }
 
@@ -980,7 +990,7 @@ export class CutsceneCast {
   describe(): Record<string, unknown> {
     return {
       passing: this.flights.map((f) => ({ from: f.from, to: f.to, slot: f.slot, id: f.id ?? f.own, u: Number(Math.min(1, f.t / f.dur).toFixed(3)), pos: f.holder.position.toArray().map((n) => Number(n.toFixed(4))) })),
-      rats: [...this.rats.values()].map((r) => ({ who: r.who, look: r.lookId, worn: Object.fromEntries(r.worn), pos: r.object.position.toArray().map((n) => Number(n.toFixed(3))), yaw: Number(facing(r.object).toFixed(3)), state: r.state, rear: r.rear, body: r.body() })),
+      rats: [...this.rats.values()].map((r) => ({ who: r.who, look: r.lookId, worn: Object.fromEntries(r.worn), pos: r.object.position.toArray().map((n) => Number(n.toFixed(3))), yaw: Number(facing(r.object).toFixed(3)), state: r.state, rear: r.rear, body: r.body(), head: r.headAngles() })),
       props: [...this.props.entries()].map(([id, p]) => ({ id, visible: p.object.visible, pos: p.object.getWorldPosition(new THREE.Vector3()).toArray().map((n) => Number(n.toFixed(3))) })),
       humans: [...this.humans.keys()],
       pups: [...this.pups.entries()].map(([who, p]) => ({ who, pos: p.object.position.toArray().map((n) => Number(n.toFixed(3))), yaw: Number(facing(p.object).toFixed(3)) })),
