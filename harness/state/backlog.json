@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-14T11:23:16.598Z",
+  "updated": "2026-11-14T11:24:51.359Z",
   "phases": [
     {
       "id": "P0",
@@ -21910,12 +21910,31 @@
       "agent": "builder",
       "priority": 3,
       "kind": "polish",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "Phone title menu (iPhone 13 landscape emulation, tunnel test 2026-11-14): only New Game fits, Continue is cut off, the touch tip overlaps the menu list, and keyboard key hints (arrows, Enter, Esc, F) still show on a touch device. Fit the whole menu at 844x390, hide key hints in touch mode."
       ],
-      "created": "2026-11-14T11:14:20.228Z"
+      "created": "2026-11-14T11:14:20.228Z",
+      "started": "2026-11-14T11:24:51.358Z"
+    },
+    {
+      "id": "P7-296",
+      "phase": "P7",
+      "title": "Turn your phone sideways screen: designed, with key art, logo and title",
+      "desc": "Anmol 2026-11-14: the rotate card looks lame and weird (plain icon and text on ink). Make it a designed screen: the title key art behind (dimmed, cropped for portrait), the NEZUMI logo with its seal, the tagline, a well drawn animated phone turning sideways, short text 'Turn your phone sideways' and 'Nezumi plays in landscape', on the style bible palette. Portrait 390x844 and 430x932, and a tablet portrait 820x1180.",
+      "accept": [
+        "rotate_screen shots at 390x844, 430x932, 820x1180 read by eye: looks like part of the game, logo and art present, text readable; rotate_screen and rotate_screen_desktop ok; quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "mentor",
+      "status": "doing",
+      "attempts": 1,
+      "notes": [],
+      "created": "2026-11-14T11:24:50.983Z",
+      "started": "2026-11-14T11:24:51.279Z"
     }
   ]
 }
