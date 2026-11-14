@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-14T12:36:08.110Z",
+  "updated": "2026-11-14T14:51:46.620Z",
   "phases": [
     {
       "id": "P0",
@@ -21535,13 +21535,14 @@
       "priority": 1,
       "kind": "polish",
       "status": "doing",
-      "attempts": 2,
+      "attempts": 3,
       "notes": [
         "From P7-290 verifier: ea_roof_day_west.png and ea_roof_day_start.png: tall walls on the right are flat blurry single tone beige (no panelling, coping or stains); the two dark poles are plain shafts (add caps or brackets); chimney and vent boxes are plain grey cubes.",
-        "attempt 1 failed: Verifier: dressing scenarios, routes, budget, M22 and M30 ok, but not every route view has small things within 2 m. (1) Cable view (ea_roof_day_cable, ea_roof_fog_cable): floor near the rat is a flat beige slab of a different material with one tiny wrench: give it the calm tar or gravel look and 3 to 5 small items within 2 m. (2) roof_c: tarp and bricks are about 5 m away, the 2 m ring is empty: move bricks, a drain, a stain, a bucket into it. (3) Roof B gravel noise 22 vs 9 to 11 on the calmed roofs: apply the same softenMap. Polish: start view foreground poles plain grey cylinders, add clamps or bands; dusk laundry floor empty beyond the milk jug."
+        "attempt 1 failed: Verifier: dressing scenarios, routes, budget, M22 and M30 ok, but not every route view has small things within 2 m. (1) Cable view (ea_roof_day_cable, ea_roof_fog_cable): floor near the rat is a flat beige slab of a different material with one tiny wrench: give it the calm tar or gravel look and 3 to 5 small items within 2 m. (2) roof_c: tarp and bricks are about 5 m away, the 2 m ring is empty: move bricks, a drain, a stain, a bucket into it. (3) Roof B gravel noise 22 vs 9 to 11 on the calmed roofs: apply the same softenMap. Polish: start view foreground poles plain grey cylinders, add clamps or bands; dusk laundry floor empty beyond the milk jug.",
+        "attempt 2 failed: Attempt 2 verifier: the look passes (cable floor tar with drain, can, coil; roof C ring dressed; poles clamped; laundry dressed; perf 212 and 169 draws, 217 MB; M22 ok) but rooftops_travel fails for real: textures 66 to 70 over a round trip (also in the builder's own quick, passed at 10:39 before attempt 2). A new attempt 2 material or texture (coatSoft or tar softening, likely a cloned map or patched material) is not released on leave. Fix the leak; add a pail or patch within 1.5 m of the rat on roof B; report roof B noise and where it is measured; M30 replay."
       ],
       "created": "2026-11-14T08:40:30.541Z",
-      "started": "2026-11-14T11:31:13.692Z"
+      "started": "2026-11-14T14:51:46.619Z"
     },
     {
       "id": "P7-277",
@@ -22111,10 +22112,11 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-11-14T12:36:08.109Z"
+      "created": "2026-11-14T12:36:08.109Z",
+      "started": "2026-11-14T13:31:58.581Z"
     }
   ]
 }
