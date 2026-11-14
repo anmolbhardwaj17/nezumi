@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-14T08:40:31.072Z",
+  "updated": "2026-11-14T08:48:08.713Z",
   "phases": [
     {
       "id": "P0",
@@ -21754,6 +21754,57 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-14T08:40:31.072Z"
+    },
+    {
+      "id": "P7-288",
+      "phase": "P7",
+      "title": "Fire extinguishers: real shape instead of a red tube on a black block",
+      "desc": "Anmol 2026-11-14 (screenshot): the wall fire extinguisher is a plain red cylinder with a black band and a black block bracket. Pachinko, kujo_facility and koban each build their own. Make one shared prefab: rounded shoulder and base (lathe), valve head with handle and lever, pressure gauge, hose with nozzle clipped to the side, a label band (label atlas), a proper wall bracket and a small wall sign above it. Use it in all three regions, about 600 to 900 triangles, existing surfaces only, rebake the three regions.",
+      "accept": [
+        "propaudit or close-up before and after at rat eye and game camera read by eye in all three regions; budgets met; bakes fresh; quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "mentor",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-14T08:46:51.688Z"
+    },
+    {
+      "id": "P7-289",
+      "phase": "P7",
+      "title": "Pachinko prize counter rebuild, and re-score every prop the audit passed as 3",
+      "desc": "Anmol 2026-11-14: the pachinko prize counter looks bad (flat glowing pastel squares as prizes, flat bottle stickers on a brick shelf, plain blocks on top). The P7-234 audit scored it 3 (reads) and left it: that was too lenient. Rebuild pk_prize_counter: a glass display counter with real small 3D prizes (boxed toys, plush, snack boxes, cigarette cartons, lighters, watches) on lit shelves (instanced, label atlas for printed faces), a back prize wall with shelves of boxed goods and a lit sign, a counter top with a tray, bell and ball counting machine. Pachinko has texture headroom. Then re-score every prop the audit rated look 3 with a stricter bar (would it look fine in a screenshot a player posts?), and add tasks for any that fail.",
+      "accept": [
+        "close-up and game camera before and after read by eye: prizes read as real objects; pachinko_medium_dpr2 within budget, rebaked; pachinko missions ok; re-score list in docs/prop_audit.md with new tasks for failures; quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "mentor",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-14T08:47:46.018Z"
+    },
+    {
+      "id": "P7-290",
+      "phase": "P7",
+      "title": "Verifier recheck of the look tasks self-checked since P7-235",
+      "desc": "Look, prop, region and cutscene tasks P7-235 to P7-274 were accepted by orchestrator self-check from builder sheets, against the verify-by-tier rule. A verifier rechecks the merged main build: walk the changed areas at the game camera, read the builders' before and after sheets against real in-game shots, replay the touched missions, and list anything that is not good enough as fix tasks.",
+      "accept": [
+        "verifier report per task group (PASS or problems), at most 12 images read, at most 4 missions replayed; fix tasks added for every failure"
+      ],
+      "deps": [],
+      "agent": "verifier",
+      "priority": 1,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-14T08:48:08.713Z"
     }
   ]
 }

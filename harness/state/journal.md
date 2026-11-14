@@ -2711,3 +2711,9 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-14 14:10 [P7-285] added: Kujo facility: office and hall clutter
 - 2026-11-14 14:10 [P7-286] added: Inari shrine: round the near cedar trunks
 - 2026-11-14 14:10 [P7-287] added: Small dressing: Kurosawa roof edges, sento changing room, kitchen back door
+- 2026-11-14 14:16 [P7-288] added: Fire extinguishers: real shape instead of a red tube on a black block
+- 2026-11-14 14:16 mentor message mmwg5w7th handled: Agreed, that extinguisher is just a red tube on a black block. P7-288 makes one proper shared extinguisher (rounded body, valve and handle, gauge, hose, label, bracket, wall sign) and uses it in the pachinko, koban and Kujo areas.
+- 2026-11-14 14:17 [P7-289] added: Pachinko prize counter rebuild, and re-score every prop the audit passed as 3
+- 2026-11-14 14:17 mentor message mmwg5xbkx handled: You are right, and that one is on us. The prop check saw it but scored it as passable, which was too soft. P7-289 rebuilds the prize counter with real 3D prizes on lit shelves, and re-checks every prop that got the same soft pass, with a stricter bar.
+- 2026-11-14 14:18 [P7-290] added: Verifier recheck of the look tasks self-checked since P7-235
+- 2026-11-14 14:18 mentor message mmwg5xpia handled: Fair. I accepted about 34 look tasks on my own check of the builders' pictures, and the rule says a verifier checks them. From now on every look, prop, area and gameplay task gets the verifier. A verifier is rechecking those 34 now (P7-290).
