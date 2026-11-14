@@ -4,7 +4,8 @@ import type { ColliderDesc } from '../../physics/colliders';
 import type { Interactable } from '../../systems/interact';
 import { DRAWER, EntryChoice, KEYPAD, KEY_LABELS, PlatePresser, drawerSlide, fromPadLocal, keypadCodeOk, newDrawer, newKeypadEntry, PAD_THREAT, padThreatYaw, pickPadThreat, plateLocal, plateWorld, pressKey, pullDrawer, stepDrawer, toPadLocal, type DrawerState, type EntryZone, type KeypadEntry } from '../../systems/heist';
 import type { RegionPhysicsApi } from '../region';
-import { SurfaceKit } from '../prefabs/geom';
+import { SurfaceKit, tiledBox, tileForMaterial } from '../prefabs/geom';
+import { grainMap } from '../../render/mapSoften';
 import { drawGlyph } from '../regions/sento/pageArt';
 import { texAnisotropyAtLeast } from '../../render/textureQuality';
 
@@ -117,6 +118,8 @@ const KEYPAD_GUIDE_TURN = 0.8;
  * rat's head so it never stands in the way to the door.
  */
 export const READOUT = { z: 0.035, y: 0.25 } as const;
+/** P7-265: the drawers' painted steel grain (`grainMap`): 25 cm a repeat, 30% of the grain's variation (koban's steel too). */
+export const DRAWER_GRAIN = { tile: 0.25, strength: 0.3 } as const;
 const ALARM_TIME = 8;
 /** A rat's half length (m): the drawer front pushes the feet this far ahead of it. */
 const RAT_HALF = 0.11;
@@ -288,8 +291,10 @@ export class HeistSet {
     g.name = `drawer_${spec.id}`;
     g.position.set(spec.pos[0], spec.pos[1], spec.pos[2]);
     g.rotation.y = spec.yaw;
-    const paint = this.kit.surface({ color: spec.color ?? 0x5d6b62, roughness: 0.55, metalness: 0.45 });
-    const inner = this.kit.surface({ color: 0x3c423f, roughness: 0.7, metalness: 0.3 });
+    // P7-265: painted steel with the shared grain as its map (a faint worn paint fleck, no texture memory), tiled boxes.
+    const paint = grainMap(this.kit.surface({ color: spec.color ?? 0x5d6b62, roughness: 0.55, metalness: 0.45 }), DRAWER_GRAIN);
+    const inner = grainMap(this.kit.surface({ color: 0x3c423f, roughness: 0.7, metalness: 0.3 }), DRAWER_GRAIN);
+    const tb = (w: number, h: number, d: number): THREE.BufferGeometry => tiledBox(w, h, d, tileForMaterial(paint));
     const chrome = this.kit.surface({ color: 0xc8ccd0, roughness: 0.25, metalness: 0.9 });
     const add = (geo: THREE.BufferGeometry, mat: THREE.Material, x: number, y: number, z: number): THREE.Mesh => {
       this.geos.push(geo);
@@ -302,12 +307,12 @@ export class HeistSet {
     };
     const t = 0.012;
     // Front panel (its outer face at local z 0), the tray behind it: bottom, two sides and a back, open on top.
-    add(new THREE.BoxGeometry(spec.w, spec.h, t), paint, 0, spec.h / 2, -t / 2);
+    add(tb(spec.w, spec.h, t), paint, 0, spec.h / 2, -t / 2);
     const tw = spec.w - 0.03;
     const th = spec.h * 0.7;
-    add(new THREE.BoxGeometry(tw, 0.008, spec.d), inner, 0, 0.02, -t - spec.d / 2);
-    for (const s of [-1, 1]) add(new THREE.BoxGeometry(0.008, th, spec.d), inner, (s * (tw - 0.008)) / 2, 0.02 + th / 2, -t - spec.d / 2);
-    add(new THREE.BoxGeometry(tw, th, 0.008), inner, 0, 0.02 + th / 2, -t - spec.d + 0.004);
+    add(tb(tw, 0.008, spec.d), inner, 0, 0.02, -t - spec.d / 2);
+    for (const s of [-1, 1]) add(tb(0.008, th, spec.d), inner, (s * (tw - 0.008)) / 2, 0.02 + th / 2, -t - spec.d / 2);
+    add(tb(tw, th, 0.008), inner, 0, 0.02 + th / 2, -t - spec.d + 0.004);
     // A bar handle across the front (two posts), and a card slot frame over it.
     const bar = add(new THREE.CylinderGeometry(0.006, 0.006, spec.w * 0.5, 10), chrome, 0, spec.h * 0.62, 0.022);
     bar.rotation.z = Math.PI / 2;

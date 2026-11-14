@@ -10,6 +10,7 @@ import type { ActorSpawn } from '../../../actors/ai/spawn';
 import { CCTV } from '../../../actors/ai/cctv';
 import type { Practical } from '../../../render/materials';
 import { practicalLevel } from '../../../render/materials';
+import { grainMap } from '../../../render/mapSoften';
 import type { RegionLook, ResolvedLook } from '../../../render/look';
 import type { DripEmitter } from '../../../render/drips';
 import type { BakeLookTweak } from '../../../render/bake';
@@ -133,6 +134,16 @@ export const KOBAN_LOOK = {
  */
 /** P5-020: the PartBuilder surfaces the bake writes to (the furniture's frames and panels). */
 const BAKED_PARTS: ReadonlySet<string> = new Set(['metal', 'enamel', 'wood']);
+/**
+ * P7-265 (quality sweep row 22): the shared grain on plain colour surfaces (`grainMap`): Mori's carpet square (a pile fleck,
+ * 30 cm a repeat) and the painted steel furniture (a faint worn paint, 25 cm a repeat). Render only; strength is the share of
+ * the grain's +-34% that shows.
+ */
+export const KOBAN_GRAIN = {
+  carpet: { tile: 0.3, strength: 0.75 },
+  paint: { tile: 0.25, strength: 0.3 },
+} as const;
+
 export const KOBAN_BAKE_BUDGET = { floor: 300, walls: 300, ceiling: 120, props: 600, nook: 500 } as const;
 
 /**
@@ -276,10 +287,12 @@ async function build(_ctx: BuildContext, variant: RegionVariant): Promise<BuiltR
   const canopyMat = kit.surface({ texture: 'tex_corrugated_metal', wet: false, tint: 0x8a8e90 });
   const deskTopMat = kit.surface({ texture: 'tex_desk_veneer', wet: false });
   const stairMat = kit.surface({ color: 0xa8a49a, roughness: 0.85, metalness: 0 });
-  const skirtMat = kit.surface({ color: 0x2b2a28, roughness: 0.8 });
+  // P7-265: the skirting and the painted steel take the shared grain as their map (no texture memory): a fine fleck of
+  // worn paint round the same mean colour, not a flat fill.
+  const skirtMat = grainMap(kit.surface({ color: 0x2b2a28, roughness: 0.8 }), KOBAN_GRAIN.paint);
   const doorMat = kit.surface({ color: 0x8a949a, roughness: 0.5, metalness: 0.3 });
   // Painted steel office furniture (the cabinets, the counter, the rack): a light grey green enamel.
-  const steelPaint = kit.surface({ color: 0x9aa49e, roughness: 0.45, metalness: 0.3 });
+  const steelPaint = grainMap(kit.surface({ color: 0x9aa49e, roughness: 0.45, metalness: 0.3 }), KOBAN_GRAIN.paint);
   const wingFloorMat = kit.surface({ texture: 'tex_vinyl_koban_floor', wet: false, tint: 0x9a968c });
   // The duct's foil faced insulation (crinkled silver), quiet underfoot.
   const foilMat = kit.surface({ color: C.foil, roughness: 0.5, metalness: 0.55 });
@@ -294,7 +307,8 @@ async function build(_ctx: BuildContext, variant: RegionVariant): Promise<BuiltR
   const harshMat = kit.track(new THREE.MeshStandardMaterial({ color: 0xe8eef8, emissive: 0xf2f6ff, emissiveIntensity: 2.6, roughness: 0.4 }));
   practicals.push({ material: harshMat, emissiveBase: 2.6, minOn: 0.95 });
   // P5-020: Mori's corner has a worn carpet square (claw foley: cloth); the rest of the floors are vinyl (the tile takes).
-  const carpetMat = kit.surface({ color: 0x2c3036, roughness: 1, metalness: 0 });
+  // P7-265: its pile is the shared grain (a 256 px R8 map, no new texture), round the same dark slate.
+  const carpetMat = grainMap(kit.surface({ color: 0x2c3036, roughness: 1, metalness: 0 }), KOBAN_GRAIN.carpet);
 
   // The windows' night street (rain on it) and the monitors' feed.
   const streetTex = new THREE.DataTexture(streetPixels(rainy, 91), 64, 64, THREE.RGBAFormat);
@@ -728,7 +742,7 @@ async function build(_ctx: BuildContext, variant: RegionVariant): Promise<BuiltR
   chair(MORI_CHAIR.x, MORI_CHAIR.z, 0.2, 'chair_mori', false);
   // P5-020: the worn carpet square in Mori's corner (drawn only, 4 mm of pile: the rat's claws go soft on it, `foleySpots`).
   {
-    const c = mesh(tiledBox(CARPET.x1 - CARPET.x0, 0.004, CARPET.z1 - CARPET.z0, 1), carpetMat, [(CARPET.x0 + CARPET.x1) / 2, 0.002, (CARPET.z0 + CARPET.z1) / 2]);
+    const c = mesh(tiledBox(CARPET.x1 - CARPET.x0, 0.004, CARPET.z1 - CARPET.z0, tileForMaterial(carpetMat)), carpetMat, [(CARPET.x0 + CARPET.x1) / 2, 0.002, (CARPET.z0 + CARPET.z1) / 2]);
     c.name = 'koban_carpet';
     pbox('f', 'cloth', 0x3a3c38, [CARPET.x0 - 0.01, 0, CARPET.z0 - 0.01], [CARPET.x1 + 0.01, 0.003, CARPET.z0 + 0.02]);
     pbox('f', 'cloth', 0x3a3c38, [CARPET.x0 - 0.01, 0, CARPET.z1 - 0.02], [CARPET.x1 + 0.01, 0.003, CARPET.z1 + 0.01]);

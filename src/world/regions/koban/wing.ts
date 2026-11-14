@@ -53,6 +53,8 @@ import {
   wingDoorAt,
 } from './layout';
 import { texAnisotropy } from '../../../render/textureQuality';
+import { grainMap } from '../../../render/mapSoften';
+import { DRAWER_GRAIN } from '../../heist/heistSet';
 
 /**
  * P5-018 koban part 2: Mori's desk (its pedestal drawer with the keypad cover tag and his notebook, the pinboard with M26's 'S'
@@ -133,7 +135,8 @@ export function buildWing(k: WingKit): WingBuilt {
   // east end with two drawer fronts over the heist drawer's bay (solid while shut: the drawer's own front closes it).
   const D = MORI_DESK;
   const P = MORI_PED;
-  const deskPaint = kit.surface({ color: 0x5d6b62, roughness: 0.55, metalness: 0.45 });
+  // P7-265: the same faint worn paint fleck as the office's steel (`KOBAN_GRAIN.paint`).
+  const deskPaint = grainMap(kit.surface({ color: 0x5d6b62, roughness: 0.55, metalness: 0.45 }), DRAWER_GRAIN);
   box([D.x0, DESK.top - 0.03, D.z0], [D.x1, DESK.top, D.z1], k.mats.deskTop, 'mori_desk_top', 'wood', { cast: true, nav: 'obstacle' });
   box([D.x0, 0, D.z0 + 0.02], [D.x0 + 0.03, DESK.top - 0.03, D.z1 - 0.02], deskPaint, 'mori_desk_end', 'metal', { nav: 'obstacle' });
   box([D.x0 + 0.03, 0.25, D.z1 - 0.04], [P.x0, DESK.top - 0.03, D.z1 - 0.02], deskPaint, 'mori_desk_modesty', 'metal');

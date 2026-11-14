@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-14T07:42:24.680Z",
+  "updated": "2026-11-14T07:43:05.829Z",
   "phases": [
     {
       "id": "P0",
@@ -21220,10 +21220,11 @@
       "agent": "builder",
       "priority": 4,
       "kind": "polish",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-11-14T03:54:50.723Z"
+      "created": "2026-11-14T03:54:50.723Z",
+      "started": "2026-11-14T07:43:05.829Z"
     },
     {
       "id": "P7-264",
@@ -21281,10 +21282,11 @@
       "agent": "builder",
       "priority": 3,
       "kind": "polish",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-11-14T04:28:46.338Z"
+      "created": "2026-11-14T04:28:46.338Z",
+      "started": "2026-11-14T07:43:05.745Z"
     },
     {
       "id": "P7-267",

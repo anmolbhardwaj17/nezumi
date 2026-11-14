@@ -2677,3 +2677,5 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-14 12:46 [P7-265] start (attempt 1): Texture the flat walls and floors: pachinko back office, koban carpet, den dark static
 - 2026-11-14 13:12 [P7-267] done: Kujo machine panels on brushed steel, ceiling on ceiling tile, cage fronts and backs with a procedural sheet map; flat share 19 to 58 percent down to 0 to 12. Self-check: sheet read (subtle, panel slightly stucco at rat eye), kujo 193 draws 213.8 MB within budget, M43 ok, quick OK.
 - 2026-11-14 13:12 [P7-268] done: Tunnel torii posts 12 to 24 sides, gate posts 16 to 28 (instanced); floor arrow decal 1024 from the 1254 source. Self-check: faceted share 62 to 1, inari 515k tris and 137 draws, bake 338 KB, quick OK.
+- 2026-11-14 13:13 [P7-266] start (attempt 1): Rooftop billboard and catwalk grating close up
+- 2026-11-14 13:13 [P7-263] start (attempt 1): Reduce motion follows the OS preference by default; pause real voice files with the menu

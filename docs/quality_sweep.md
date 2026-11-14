@@ -47,7 +47,7 @@ Score = severity x share of the frame, summed over the 198 shots. "Before" is th
 | 8 | blurry: oily concrete `tex_concrete_oily`, tpp 0.42 | rooftops, 8 shots | 6.6 | 0 | fixed |
 | 9 | blurry: kitchen enamel (procedural `painted_metal`), tpp 0.55 | kitchen, alley, pachinko, 7 shots | 6.4 | 6.4 | follow-up A (low contrast, reads soft only at the rat's eye) |
 | 10 | blurry: sewer brick `tex_sewer_brick_wet` | den, drains, connectors, 13 shots | 13.2 | 6.9 | improved (grain detail) |
-| 11 | flat: den dark static `#23201c` | den, 12 shots | 5.2 | 5.0 | follow-up B |
+| 11 | flat: den dark static `#23201c` | den, 12 shots | 5.2 | 5.0 | fixed in P7-265 (the flood band takes the den's wet concrete map, softened, patching its alpha) |
 | 12 | blurry: canvas signs, the rooftop beer billboard (ppm 180), tpp 0.18 to 0.32 | rooftops catwalk, kitchen, 12 shots | 5.1 | 5.1 | follow-up C (rooftops has no texture headroom) |
 | 13 | blurry: shrine paving `tex_stone_shrine`, tpp 0.28 | shrine, 5 shots | 4.8 | 1.3 | improved (grain detail) |
 | 14 | blurry: Kurosawa roof `tex_roof_concrete_storm`, tpp 0.34 | Kurosawa, 4 shots | 4.4 | 0.6 | fixed |
@@ -57,8 +57,8 @@ Score = severity x share of the frame, summed over the 198 shots. "Before" is th
 | 18 | blurry: loading dock concrete | harbor, 4 shots | 3.0 | 0 | fixed |
 | 19 | blurry: carpet `tex_carpet_pachinko`, tpp 0.48 | pachinko, 4 shots | 2.7 | 1.3 | improved |
 | 20 | blurry: old wood `tex_wood_old` (props, coping) | den, kitchen, rooftops, 13 shots | 4.8 | 4.8 | follow-up A (boards: no grain on a board pattern) |
-| 21 | flat: pachinko back office walls `#a49a88` | pachinko desk, 2 shots | 1.9 | 1.9 | follow-up B |
-| 22 | flat: koban carpet and Mori's desk drawers | koban, 2 shots | 2.2 | 2.2 | follow-up B |
+| 21 | flat: pachinko back office walls `#a49a88` | pachinko desk, 2 shots | 1.9 | 1.9 | fixed in P7-265 (wet concrete map softened under the cream; office floor and lino take the shared grain) |
+| 22 | flat: koban carpet and Mori's desk drawers | koban, 2 shots | 2.2 | 2.2 | fixed in P7-265 (the shared grain as their map, `grainMap`) |
 | 23 | blurry decal: Kujo hazard arrow, tpp 0.20 | Kujo cage room eye, 2 shots | 1.8 | 1.8 | follow-up E (rat's eye only) |
 | 24 | faceted: shrine torii paint | shrine, 4 shots | 1.6 | 1.6 | follow-up E |
 | all | smeared at grazing angles (every textured floor and wall) | 198 shots | 19.5% of the frame | 0% | fixed (anisotropy 8 on Medium, 16 on High) |
@@ -180,3 +180,8 @@ node harness/bin/task.mjs add --phase P7 --priority 3 --kind polish --agent buil
 ```
 
 No art requests: every surface already has a delivered file, and the fixes need no new image.
+
+## P7-265 follow-up B (flat walls and floors)
+
+`surfacecheck.mjs --set p265_before|p265_after --views pachinko_desk,koban_mori_desk,den_m01 --no-spawns`, flat share of the frame, before to after: pachinko_desk 51 to 0, pachinko_desk_eye 44 to 0, koban_mori_desk 43 to 0, koban_mori_desk_eye 98 to 0, den_m01_ladder 19 to 7 (the rest is `den_damp`, not in scope), den_m01_spawn_nest_eye 47 to 0; mean of the 10 shots 31 to 1. Sheet: `harness/reports/shots/p7_265_sheet.png`. Cost (Medium, DPR 2): pachinko 172.6 to 183.3 MB (the wet concrete map), koban 199.1 MB, den 206.4 MB, draws unchanged (129, 231, 156). The koban eye shot (a camera pressed to the drawer) reads 28% blurry now instead of 98% flat: the 256 px grain with its near detail.
+

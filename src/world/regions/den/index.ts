@@ -4,6 +4,9 @@ import type { Surface } from '../../../systems/noise';
 import { practicalLevel, type Practical } from '../../../render/materials';
 import type { ResolvedLook } from '../../../render/look';
 import { BASE_LOOK } from '../../../render/baseLook';
+import { softenMap } from '../../../render/mapSoften';
+import { useDetail } from '../../../render/detailTex';
+import { detailOn } from '../../../render/textureQuality';
 import { createPuddleSet, type PuddleSpot } from '../../../render/puddle';
 import type { ReflectionCardSpec } from '../../../render/reflectionCards';
 import type { LightVolume } from '../../../render/volumes';
@@ -152,6 +155,12 @@ export const DEN_LOOK = {
   vault: 0xb2aaa2,
   /** Brick relief (materials.json has 0.3): the darker brick lost its mortar lines in the grazing candle light at 0.3. */
   brickNormal: 0.6,
+  /**
+   * P7-265 (quality sweep row 11): the flood band and its line are the wet concrete map (the den's own floor) softened
+   * round its mean, the factor scaling the film's alpha too (`softenMap` alpha): a patchy tide stain on the brick, not a
+   * flat dark sheet. 0.5 m a map repeat (crisp at the rat's eye).
+   */
+  flood: { tile: 0.5, soften: { mean: 0.082, strength: 0.8, min: 0.35, max: 1.6, alpha: true } },
 } as const;
 
 /**
@@ -199,14 +208,19 @@ interface FlickerLight {
 }
 
 /** A hand-made ribbon with a jagged top edge, in the XY plane facing +z: a flood mark along a wall. */
-function floodBandGeometry(length: number, topY: number, jag: number, seed: number): THREE.BufferGeometry {
+function floodBandGeometry(length: number, topY: number, jag: number, seed: number, tile = 1): THREE.BufferGeometry {
   const n = Math.max(6, Math.round(length / 0.12));
   const pos: number[] = [];
+  const uv: number[] = [];
   const idx: number[] = [];
+  // P7-265: world scale UVs (one map repeat a `tile` metres), each wall offset by its seed so the four stains differ.
+  const u0 = seed * 0.37;
   for (let i = 0; i <= n; i++) {
     const x = -length / 2 + (i / n) * length;
     const wob = Math.sin(i * 1.7 + seed) * 0.5 + Math.sin(i * 0.63 + seed * 2.1) * 0.5;
-    pos.push(x, 0, 0, x, topY + wob * jag, 0);
+    const top = topY + wob * jag;
+    pos.push(x, 0, 0, x, top, 0);
+    uv.push(u0 + x / tile, 0, u0 + x / tile, top / tile);
   }
   for (let i = 0; i < n; i++) {
     const a = i * 2;
@@ -215,6 +229,7 @@ function floodBandGeometry(length: number, topY: number, jag: number, seed: numb
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('normal', new THREE.Float32BufferAttribute(new Array<number>(pos.length / 3 * 3).fill(0).map((_, i) => (i % 3 === 2 ? 1 : 0)), 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   g.setIndex(idx);
   return g;
 }
@@ -444,8 +459,12 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
 
   // ---- Flood marks: a faint old line in the present, a fresh brown tide mark in the past.
   {
+    // P7-265: the stain's patches come from the den's wet concrete map (already loaded for the floor; no new texture).
+    const stainTex = concrete.map;
+    const FL = DEN_LOOK.flood;
     const bandMat = kit.track(
       new THREE.MeshStandardMaterial({
+        map: stainTex,
         color: past ? 0x120a04 : 0x23201c,
         roughness: past ? 0.35 : 0.95,
         metalness: 0,
@@ -458,8 +477,13 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     );
     const lineMat = kit.track(
       // P4-026: the past's silt line is a dull khaki (a pale one read as a white zigzag scribble on the dark brick at night).
-      new THREE.MeshStandardMaterial({ color: past ? 0x4a4030 : 0x221d18, roughness: 0.8, transparent: true, opacity: past ? 0.4 : 0.5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 }),
+      new THREE.MeshStandardMaterial({ map: stainTex, color: past ? 0x4a4030 : 0x221d18, roughness: 0.8, transparent: true, opacity: past ? 0.4 : 0.5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 }),
     );
+    // The near detail first: softenMap replaces `map_fragment`, the detail inserts after it (the other order drops the detail).
+    for (const m of [bandMat, lineMat]) {
+      if (detailOn()) useDetail(m);
+      softenMap(m, FL.soften);
+    }
     const level = past ? 0.62 : 0.5;
     const walls: Array<{ len: number; pos: V3; yaw: number }> = [
       { len: DEN.x1 - DEN.x0, pos: [MID_X, 0, DEN.z0 + 0.003], yaw: 0 },
@@ -468,8 +492,8 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
       { len: DEN.z1 - DEN.z0, pos: [DEN.x1 - 0.003, 0, 0], yaw: -HALF_PI },
     ];
     walls.forEach((w, i) => {
-      const body = floodBandGeometry(w.len, level, 0.05, i * 3.1);
-      const line = floodBandGeometry(w.len, level + 0.025, 0.05, i * 3.1);
+      const body = floodBandGeometry(w.len, level, 0.05, i * 3.1, FL.tile);
+      const line = floodBandGeometry(w.len, level + 0.025, 0.05, i * 3.1, FL.tile);
       // The line is only the top 2.5 cm: lift its bottom edge to the body top by sharing the wobble and shifting the base.
       const lp = line.getAttribute('position') as THREE.BufferAttribute;
       const bp = body.getAttribute('position') as THREE.BufferAttribute;

@@ -6,6 +6,7 @@ import type { Surface } from '../../../systems/noise';
 import type { Practical } from '../../../render/materials';
 import type { RegionLook, ResolvedLook } from '../../../render/look';
 import { BASE_LOOK } from '../../../render/baseLook';
+import { grainMap, softenMap } from '../../../render/mapSoften';
 import type { BakeLookTweak } from '../../../render/bake';
 import { addBakeFill, type BakeFill } from '../../../render/bakeData';
 import { lightMotionFor } from '../../../render/lightMotion';
@@ -125,6 +126,15 @@ export const PACHINKO_LOOK = {
   /** P7-229: a neutral grey (was a reddish 0x6a5a5a: under the warm downlights the whole ceiling read mauve). */
   ceiling: 0x606064,
   cream: 0xa49a88,
+  /**
+   * P7-265 (quality sweep row 21): the cream paint is the wet concrete map softened round its mean (`softenMap`): faint
+   * patches, damp and joints under the paint, not a flat fill. 35% of the map's variation; its own near detail at 0.3.
+   */
+  creamSoften: { mean: 0.082, strength: 0.35, min: 0.6, max: 1.3 },
+  creamDetail: 0.3,
+  /** P7-265: the office's carpet tiles and the corridor's linoleum take the shared grain (`grainMap`), no texture memory. */
+  officeGrain: { tile: 0.5, strength: 0.6 },
+  linoGrain: { tile: 0.6, strength: 0.25 },
   /** The corridor's lower wall (a scuffed green grey wainscot under a rail). */
   wainscot: 0x6e8074,
   lino: 0x6a665e,
@@ -295,9 +305,12 @@ async function build(ctx: BuildContext, _variant: RegionVariant): Promise<BuiltR
   const glitter = kit.surface({ texture: 'tex_wall_pachinko_glitter', tint: LK.wall, wet: false });
   const cabinet = kit.surface({ texture: 'tex_pachinko_cabinet', tint: LK.cabinet, wet: false });
   const ceilingMat = kit.surface({ color: LK.ceiling, roughness: 0.92, wet: false });
-  const cream = kit.surface({ color: LK.cream, roughness: 0.88, wet: false });
-  const lino = kit.surface({ color: LK.lino, roughness: 0.55, wet: false });
-  const officeFloor = kit.surface({ color: LK.officeFloor, roughness: 0.95, wet: false });
+  // P7-265: back of house paint over the wet concrete map (the hall's textures are not plaster), softened to a pale cream.
+  const cream = softenMap(kit.surface({ texture: 'tex_concrete_wet', tint: LK.cream, roughness: 0.88, wet: false }), LK.creamSoften);
+  const creamDetail = cream.userData['detail'] as { detailStrength: { value: number } } | undefined;
+  if (creamDetail) creamDetail.detailStrength.value = LK.creamDetail;
+  const lino = grainMap(kit.surface({ color: LK.lino, roughness: 0.55, wet: false }), LK.linoGrain);
+  const officeFloor = grainMap(kit.surface({ color: LK.officeFloor, roughness: 0.95, wet: false }), LK.officeGrain);
 
   const mesh = (geo: THREE.BufferGeometry, mat: THREE.Material, pos: V3, o: { cast?: boolean; dynamic?: boolean } = {}): THREE.Mesh => {
     geosOwn.push(geo);
