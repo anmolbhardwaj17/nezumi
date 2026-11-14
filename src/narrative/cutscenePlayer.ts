@@ -93,6 +93,8 @@ export interface CutsceneHost {
    * seen second compiles nothing.
    */
   warmCut?(): void;
+  /** P7-305: renders the chatter of lines said soon (the opening shot's and the next one's) under the same cover. */
+  prepareLines?(lines: readonly DialogueLine[]): void;
   /** P2B-023: a shot's key light (`ShotDef.key`), null when the shot has none and at the end. */
   setKey?(key: { at: [number, number, number]; scale?: number } | null): void;
   /**
@@ -670,8 +672,14 @@ export class CutscenePlayer {
     this.host.view.setStill(null);
     if (!still && from) this.host.setCamera(from, { lines: ts.lines.length > 0 && s.lift !== false });
     // P7-225: a human staged on the cut to a new region has his programs made now, while the black dip still covers it.
-    // P7-305: the opening shot's whole scene (cast, carried prop, rain) is warmed under the cover of its load.
-    if (switched && !still && opening && this.host.warmCut) this.host.warmCut();
+    // P7-305: the opening shot's whole scene (cast, carried prop, rain) is warmed under the cover of its load. Attempt 2: also
+    // when the region was loaded before the cutscene started (New Game loads the intro's first region under its loading
+    // screen, then plays: no switch here), as long as that screen still covers the start.
+    const coveredStart = opening && !switched && this.host.covered?.() === true;
+    if ((switched || coveredStart) && !still && opening && this.host.warmCut) {
+      this.host.warmCut();
+      this.host.prepareLines?.([...(this.lineCache.get(s.id) ?? []), ...(this.lineCache.get(def.shots[index + 1]?.id ?? '') ?? [])]);
+    }
     else if (switched && !still && s.actors?.some((a) => a.do === 'human')) this.host.cast?.warmHumans?.();
     this.host.bus.emit('cutscene:shot', { id: def.id, shot: s.id, index, still, fallback, clear });
     this.startLines(s);

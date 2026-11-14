@@ -123,6 +123,14 @@ function decodeFile(ctx: AudioContext, url: string): Promise<AudioBuffer | null>
     .catch(() => null);
 }
 
+/** P7-305: how many lines of chatter `prepareChatter` keeps rendered ahead. */
+const PREPARED_MAX = 8;
+
+/** P7-305: the fields that make a line's chatter (`planChatter`), so a prepared buffer is only used for the same sound. */
+function chatterKey(line: ChatterLine): string {
+  return `${line.speaker}|${line.emotion ?? ''}|${line.seconds}|${line.key ?? ''}|${line.text}`;
+}
+
 const SILENT_VOICE: VoiceHandle = { real: false, duration: Promise.resolve(null), stop: () => undefined, pause: () => false, resume: () => false };
 
 /** A spoken line for `AudioBus.speak` (P6-001). */
@@ -149,7 +157,9 @@ export class AudioBus {
   private chatterNow: { src: AudioBufferSourceNode; gain: GainNode; end: number; start: number; buf: AudioBuffer; line: SpokenLine; speaker: string; syllables: number; seconds: number } | null = null;
   /** P7-154: the chatter a pause cut short, with how far it had played; `resumeChatter` plays the rest. Any other speak or hush drops it. */
   private heldChatter: { line: SpokenLine; buf: AudioBuffer; offset: number; syllables: number; seconds: number } | null = null;
-  private readonly chatterStats = { lines: 0, cut: 0, skipped: 0, resumed: 0, msMax: 0 };
+  private readonly chatterStats = { lines: 0, cut: 0, skipped: 0, resumed: 0, msMax: 0, prepared: 0, preparedHits: 0 };
+  /** P7-305: chatter rendered ahead (`prepareChatter`, under a cover) by the line's sound key; `startChatter` takes it. */
+  private readonly preparedChatter = new Map<string, { buf: AudioBuffer; plan: ReturnType<typeof planChatter> }>();
   /**
    * P2B-016: the music director (scene tracks, stealth layers, ducks, stingers) and its Web Audio player. main.ts feeds
    * the director once a frame (`frame(music)`); `music(id, {layer})` puts a track on a layer by hand.
@@ -1041,9 +1051,41 @@ export class AudioBus {
     return true;
   }
 
+  /**
+   * P7-305: renders the chatter of lines about to be said into buffers now (a cutscene's opening lines under the loading
+   * screen), so saying them later makes no samples on a seen frame. At most PREPARED_MAX kept; the oldest go first.
+   */
+  prepareChatter(lines: readonly SpokenLine[]): number {
+    const ctx = this.getContext();
+    const t0 = performance.now();
+    if (!ctx || typeof ctx.createBuffer !== 'function') {
+      this.log.push({ t: this.now(), type: 'chatter:prepare', asked: lines.length, made: 0, ms: 0, context: false });
+      return 0;
+    }
+    let n = 0;
+    for (const line of lines) {
+      const k = chatterKey(line);
+      if (this.preparedChatter.has(k)) continue;
+      const plan = planChatter(line);
+      if (plan.syllables.length === 0) continue;
+      const samples = new Float32Array(chatterLength(plan));
+      renderChatter(plan, samples);
+      const buf = ctx.createBuffer(1, samples.length, CHATTER_RATE);
+      buf.copyToChannel(samples, 0);
+      this.preparedChatter.set(k, { buf, plan });
+      while (this.preparedChatter.size > PREPARED_MAX) this.preparedChatter.delete(this.preparedChatter.keys().next().value as string);
+      this.chatterStats.prepared++;
+      n++;
+    }
+    this.log.push({ t: this.now(), type: 'chatter:prepare', asked: lines.length, made: n, ms: r4(performance.now() - t0), context: true });
+    return n;
+  }
+
   private startChatter(line: SpokenLine): void {
     const level = this.volumes.chatter * this.volumes.master;
-    const plan = planChatter(line);
+    const ready = this.preparedChatter.get(chatterKey(line));
+    if (ready) this.preparedChatter.delete(chatterKey(line));
+    const plan = ready?.plan ?? planChatter(line);
     const count = plan.syllables.length;
     if (count === 0) return;
     const entry = { t: this.now(), type: 'chatter:start' as const, speaker: line.speaker, line: line.key ?? null, emotion: line.emotion ?? null, syllables: count, seconds: r4(plan.end), limit: r4(line.seconds), pitch: Math.round(plan.pitch), timbre: plan.voice.timbre, gain: r4(level * plan.nudge.gain) };
@@ -1055,10 +1097,16 @@ export class AudioBus {
     const ctx = this.getContext();
     if (!ctx || typeof ctx.createBufferSource !== 'function' || typeof ctx.createBuffer !== 'function') return;
     const t0 = performance.now();
-    const samples = new Float32Array(chatterLength(plan));
-    renderChatter(plan, samples);
-    const buf = ctx.createBuffer(1, samples.length, CHATTER_RATE);
-    buf.copyToChannel(samples, 0);
+    let buf: AudioBuffer;
+    if (ready) {
+      buf = ready.buf;
+      this.chatterStats.preparedHits++;
+    } else {
+      const samples = new Float32Array(chatterLength(plan));
+      renderChatter(plan, samples);
+      buf = ctx.createBuffer(1, samples.length, CHATTER_RATE);
+      buf.copyToChannel(samples, 0);
+    }
     this.chatterStats.msMax = Math.max(this.chatterStats.msMax, performance.now() - t0);
     const src = ctx.createBufferSource();
     src.buffer = buf;

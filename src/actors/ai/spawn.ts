@@ -56,6 +56,8 @@ export interface HumanSpawn {
    * no perception and no hearing, no HUD eye, no cone, no barks; spills and shouts do not call him. Automatic doors open for him.
    */
   ambient?: boolean;
+  /** P7-305: a cutscene's staged human (held in an act, never seeking the rat): he draws no sight cone on the floor. */
+  staged?: boolean;
   /**
    * P6-038: a cleanup crew man (the morning after the typhoon, `systems/morning.ts`): he works his route, sees a rat (his senses
    * run, the meter fills) and never leaves his work for it: no suspicion, no chase, no attack. The only catch is a rat that runs
@@ -283,6 +285,8 @@ export interface ResolvedSpawn {
   reachGiveUp?: number;
   /** P6-038: see `HumanSpawn.crew`. */
   crew?: boolean;
+  /** P7-305: a cutscene's staged human: no sight cone. */
+  staged?: boolean;
 }
 
 export type AnchorLookup = (name: string) => { pos: Vec3Tuple; yaw: number } | null;
@@ -380,6 +384,7 @@ export function resolveSpawn(spec: HumanSpawn, anchor: AnchorLookup): { spawn: R
       ...(spec.bark ? { bark: { ...spec.bark } } : {}),
       ...(spec.reachGiveUp !== undefined ? { reachGiveUp: spec.reachGiveUp } : {}),
       ...(spec.crew ? { crew: true } : {}),
+      ...(spec.staged ? { staged: true } : {}),
     },
     missing,
   };

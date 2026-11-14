@@ -302,6 +302,28 @@ describe('speak: a voice file wins (P6-001)', () => {
     expect(bus.probeState().chatter.playing?.speaker).toBe('ginko');
   });
 
+  it('P7-305: chatter prepared ahead is played from its buffer (nothing rendered on the line), once, for the same line only', () => {
+    const f = fake();
+    let made = 0;
+    const make = f.ctx.createBuffer.bind(f.ctx);
+    (f.ctx as unknown as { createBuffer: typeof make }).createBuffer = (c, len, rate) => {
+      made++;
+      return make(c, len, rate);
+    };
+    const bus = new AudioBus({ urlFor: () => null, context: () => f.ctx, now: () => 1 });
+    expect(bus.prepareChatter([line, { ...line, key: 'T_020', text: 'Go.' }])).toBe(2);
+    expect(bus.prepareChatter([line])).toBe(0); // already there
+    expect(made).toBe(2);
+    bus.speak(line);
+    expect(made).toBe(2); // from the prepared buffer
+    expect(bus.probeState().chatter.preparedHits).toBe(1);
+    bus.speak(line); // used up: rendered again
+    expect(made).toBe(3);
+    bus.speak({ ...line, seconds: 4 }); // another length is another sound
+    expect(made).toBe(4);
+    expect(bus.probeState().chatter.preparedHits).toBe(1);
+  });
+
   it('a delivered voice file plays instead and nothing chatters', async () => {
     const f = fake();
     const play = vi.fn();

@@ -762,7 +762,7 @@ export class CutsceneCast {
     const w = this.world();
     const key = who.toLowerCase();
     if (!w || !(archetype in HUMAN_VARIANTS) || this.humans.has(key)) return false;
-    const remove = w.spawnHuman({ id: `cut_${key}`, archetype: archetype as HumanVariantId, at: anchor, route: [{ anchor, wait: 600 }], ...(flashlight ? { flashlight: true } : {}) });
+    const remove = w.spawnHuman({ id: `cut_${key}`, archetype: archetype as HumanVariantId, at: anchor, route: [{ anchor, wait: 600 }], staged: true, ...(flashlight ? { flashlight: true } : {}) });
     this.humans.set(key, { archetype: archetype as HumanVariantId, remove });
     w.actHuman(`cut_${key}`, { state: 'idle' });
     return true;

@@ -103,6 +103,7 @@ import { nearestSpeaker, otherBodyPoints, speakerBodyPoints, speakerFeet } from 
 import { TALK_SHOT, talkShotDebug } from './missions/runtime/talkShot';
 import { castMember } from './hub/clan';
 import { findLines, loadDialogue } from './narrative/dialogueData';
+import { lineSeconds } from './narrative/dialogue';
 import { DenHub } from './hub/denHub';
 import { CookingScreen } from './ui/cooking/cookingScreen';
 import { gameRandom } from './core/random';
@@ -950,6 +951,7 @@ async function boot(): Promise<void> {
     setGrade: (g) => render.setGradeLift(g, 0),
     setRain: (a) => render.setRainOverride(a),
     warmCut: () => render.warm(),
+    prepareLines: (lines) => audio.prepareChatter(lines.map((l) => ({ voice: l.voice, speaker: l.speaker, text: l.text, emotion: l.emotion, seconds: lineSeconds(l), key: l.id }))),
     setKey: (k) => regions.setCutsceneKey(k),
     stage: (args, o) => regions.cutsceneStage(args, o),
     player: {

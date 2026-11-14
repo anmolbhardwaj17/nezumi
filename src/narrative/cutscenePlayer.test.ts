@@ -163,6 +163,23 @@ describe('CutscenePlayer (P2-032)', () => {
     run(p, 0.5);
     expect(p.describe()['t'] as number).toBeCloseTo(0.5, 1);
     expect(lens.at(-1)).toBeCloseTo(0.5, 1);
+    // Attempt 2: the region loaded before the cutscene started (New Game loads the intro's first region under its loading
+    // screen): no switch, but the opening shot is still warmed (and its lines' chatter prepared) under that cover.
+    const prepared: string[] = [];
+    host.prepareLines = (ls) => void prepared.push(...ls.map((l) => l.id ?? l.text));
+    covered = true;
+    const r = new CutscenePlayer(host);
+    void r.play(DEF);
+    await flush();
+    expect(warms).toBe(2);
+    expect(prepared.length).toBeGreaterThan(0);
+    // Uncovered and already in the region: no warm.
+    covered = false;
+    const u = new CutscenePlayer(host);
+    void u.play(DEF);
+    await flush();
+    expect(warms).toBe(2);
+    covered = true;
     // A cover that never leaves holds at most START_HOLD s.
     covered = true;
     const q = new CutscenePlayer(host);

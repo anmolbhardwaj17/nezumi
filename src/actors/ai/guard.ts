@@ -557,6 +557,8 @@ export class Guard {
     this.crew = spec.crew === true;
     this.ambient = spec.ambient === true || this.crew;
     if (this.ambient) this.cone.setSuppressed(true);
+    // P7-305: a cutscene's staged man (CH1_intro's officer) never shows the player's stealth wedge in a shot.
+    if (spec.staged) this.cone.setSuppressed(true);
     if (spec.seat) this.sit(spec.seat);
     this.barkArch = spec.bark?.as ?? variant.bark ?? spec.archetype;
     // P5-019: a spawn may speak from another chapter's bank (the koban's officers: CH2), whatever the mission. P6-013: else the

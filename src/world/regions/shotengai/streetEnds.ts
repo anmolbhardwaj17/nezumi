@@ -534,12 +534,16 @@ function* buildWest(time: EndTime): Generator<void, EndBuild, void> {
     lights.push({ p: [D - 0.3, 0.3, -15.5], c: lin(0xffc890, 1.0 * g), r: 1.2 });
     lights.push({ p: [D - 0.4, 1.0, 6.4], c: lin(0xd8e8ff, 1.4 * g), r: 1.4 });
     lights.push({ p: [D + 4.0, 3.0, -8.2], c: lin(0xffc890, 1.6 * g), r: 1.4 });
+    // P7-305 attempt 2 (the opening's dolly looks straight at block B): the red sign's glow on the wall round it, and the
+    // lobby's cool light spilling out of its door, so the ground floor is not one flat dark wall.
+    lights.push({ p: [D - 0.5, 2.5, 0.5], c: lin(0xff5a3c, 1.5 * g), r: 1.5 });
+    lights.push({ p: [D - 0.6, 1.2, 2.3], c: lin(0xcfe0ff, 1.3 * g), r: 1.5 });
   }
   const env = envFor(time, lights, VEIL[time]);
   const P = new Painter(env, null, 43);
 
   // A building front: a body box, floor bands, window bays (frames, sills, lit or dark glass), optional balconies.
-  const building = (s0: number, s1: number, h: number, body: RGB, o: { floors?: number; balcony?: boolean; groundH?: number; seed: number }): void => {
+  const building = (s0: number, s1: number, h: number, body: RGB, o: { floors?: number; balcony?: boolean; groundH?: number; seed: number; lit?: number }): void => {
     const groundH = o.groundH ?? 3.0;
     P.box([D, 0, s0], [D + 12, h, s1], body, 'ftlr', { cell: 0.45, sideCell: 2, grime: 0.75, side: scale(body, 0.7), top: scale(body, 0.5) });
     // Parapet coping.
@@ -556,7 +560,7 @@ function* buildWest(time: EndTime): Generator<void, EndBuild, void> {
         const z0 = s0 + b * pitch + pitch * 0.18;
         const z1 = s0 + (b + 1) * pitch - pitch * 0.18;
         const k = hashUnit(o.seed * 97 + f * 13 + b * 5, 71);
-        const lit = night && k < (time === 'dawn' ? 0.12 : 0.42);
+        const lit = night && k < (time === 'dawn' ? 0.12 : (o.lit ?? 0.42));
         const warm = hashUnit(o.seed * 41 + f * 7 + b, 72) < 0.72;
         let glass: RGB = time === 'day' ? (pal.windowLit[(f + b) % 2] as RGB) : pal.windowDark;
         if (lit) glass = warm ? lin(0xffb468, time === 'dawn' ? 0.6 : 0.9) : lin(0xa8c8ff, time === 'dawn' ? 0.5 : 0.7);
@@ -629,7 +633,8 @@ function* buildWest(time: EndTime): Generator<void, EndBuild, void> {
     const s0 = -7.4;
     const s1 = 3.8;
     const body = time === 'day' ? lin(0xc8bca8) : lin(0x78726a);
-    building(s0, s1, 12.6, body, { seed: 2, balcony: true, groundH: 3.2 });
+    // P7-305 attempt 2: more of its flats lit (the opening's dolly holds on this block for its first seconds).
+    building(s0, s1, 12.6, body, { seed: 2, balcony: true, groundH: 3.2, lit: 0.62 });
     P.box([D - 0.3, 2.9, s0 + 0.3], [D, 3.2, s1 - 0.3], scale(pal.wood, 0.9), 'ftu', { cell: 0 });
     const glass = night ? lin(0xffb070, time === 'dawn' ? 0.45 : 0.85) : lin(0x7a8e9e);
     for (let i = 0; i < 4; i++) {
@@ -642,8 +647,26 @@ function* buildWest(time: EndTime): Generator<void, EndBuild, void> {
     // A short noren over the door, a lit blank box sign, lanterns.
     const nor = pal.noren[0] as RGB;
     for (let i = 0; i < 4; i++) P.quad([D - 0.12, 1.55, -4.55 + i * 0.8], [D - 0.12, 1.55, -3.85 + i * 0.8], [D - 0.12, 2.1, -3.85 + i * 0.8], [D - 0.12, 2.1, -4.55 + i * 0.8], nor, [-1, 0, 0], { cell: 0 });
-    const sign = night ? lin(0xf4ecdc, time === 'dawn' ? 0.5 : 0.75) : lin(0xe0d8c8);
-    P.box([D - 0.3, 2.3, -0.2], [D - 0.1, 2.75, 1.2], sign, 'flr', night ? { cell: 0, emit: sign } : { cell: 0 });
+    // P7-305 attempt 2: the izakaya's box sign is red with a cream inner border (no lettering out here: Japanese only through
+    // the signage system), in a dark frame, instead of a blank pale box.
+    const sign = night ? lin(0xd23a26, time === 'dawn' ? 0.45 : 0.85) : lin(0xb03424);
+    const rim = night ? lin(0xf4e2c4, time === 'dawn' ? 0.6 : 1.0) : lin(0xe8dcc4);
+    P.box([D - 0.34, 2.26, -0.24], [D - 0.1, 2.79, 1.24], lin(0x1c1612), 'flrtu', { cell: 0 });
+    P.box([D - 0.36, 2.3, -0.2], [D - 0.34, 2.75, 1.2], sign, 'f', night ? { cell: 0, emit: sign } : { cell: 0 });
+    for (const [a, b] of [[[2.34, -0.16], [2.36, 1.16]], [[2.69, -0.16], [2.71, 1.16]], [[2.34, -0.16], [2.71, -0.14]], [[2.34, 1.14], [2.71, 1.16]]] as const) {
+      P.quad([D - 0.365, a[0], a[1]], [D - 0.365, a[0], b[1]], [D - 0.365, b[0], b[1]], [D - 0.365, b[0], a[1]], rim, [-1, 0, 0], night ? { cell: 0, emit: rim } : { cell: 0 });
+    }
+    // By the door: a stack of yellow beer crates and a lit paper andon on the pavement.
+    for (let i = 0; i < 3; i++) {
+      const y = i * 0.3;
+      const c = i === 1 ? lin(0xc89a1e) : lin(0xd8aa26);
+      P.box([D - 0.55, y, -1.25 + (i % 2) * 0.04], [D - 0.1, y + 0.28, -0.8 + (i % 2) * 0.04], scale(c, night ? 0.55 : 1), 'ftlr', { cell: 0 });
+      P.box([D - 0.56, y + 0.08, -1.2 + (i % 2) * 0.04], [D - 0.55, y + 0.2, -0.85 + (i % 2) * 0.04], scale(c, night ? 0.3 : 0.6), 'f', { cell: 0 });
+    }
+    const andon = night ? lin(0xffc880, time === 'dawn' ? 0.4 : 0.7) : lin(0xe8dcc4);
+    P.box([D - 0.9, 0, -0.35], [D - 0.6, 0.12, -0.05], lin(0x2a1e16), 'ftlr', { cell: 0 });
+    P.box([D - 0.88, 0.12, -0.33], [D - 0.62, 0.78, -0.07], andon, 'ftlr', night ? { cell: 0, emit: andon } : { cell: 0 });
+    P.box([D - 0.9, 0.78, -0.35], [D - 0.6, 0.83, -0.05], lin(0x2a1e16), 'ftlru', { cell: 0 });
     for (const s of [-5.0, -0.6]) {
       const ly = 1.75;
       const rings: Array<[number, number]> = [[ly, 0.07], [ly + 0.06, 0.15], [ly + 0.18, 0.18], [ly + 0.32, 0.15], [ly + 0.4, 0.07]];
@@ -651,15 +674,33 @@ function* buildWest(time: EndTime): Generator<void, EndBuild, void> {
       else P.lathe(D - 0.35, s, rings, pal.lanternDark, 8);
       P.lathe(D - 0.35, s, [[ly + 0.4, 0.05], [ly + 0.46, 0.05]], scale(pal.steel, 0.6), 6, { cap: true });
     }
-    // The block's entrance: a lit lobby door at the right.
-    const lobby = night ? lin(0xa8b8cc, time === 'dawn' ? 0.16 : 0.22) : lin(0x6a7a88);
+    // The block's entrance: a lit lobby door at the right. P7-305 attempt 2: the lobby is seen through the glass (a bright
+    // floor, a wall of mailboxes, a plant), not one flat grey pane.
+    const lobby = night ? lin(0xc8d8ea, time === 'dawn' ? 0.18 : 0.3) : lin(0x6a7a88);
     P.quad([D - 0.02, 0, 1.6], [D - 0.02, 0, 3.0], [D - 0.02, 2.3, 3.0], [D - 0.02, 2.3, 1.6], lobby, [-1, 0, 0], night ? { cell: 0, emit: lobby } : { cell: 0 });
+    if (night) {
+      const floor = lin(0xe8eef8, time === 'dawn' ? 0.3 : 0.6);
+      P.quad([D - 0.022, 0, 1.6], [D - 0.022, 0, 3.0], [D - 0.022, 0.32, 3.0], [D - 0.022, 0.32, 1.6], floor, [-1, 0, 0], { cell: 0, emit: floor });
+      // Mailboxes: a grid of dark doors on the lobby's back wall, left of the centre stile.
+      const box = lin(0x4a5462, 0.5);
+      for (let r = 0; r < 4; r++) for (let c = 0; c < 3; c++) {
+        const y = 0.95 + r * 0.17;
+        const z = 1.7 + c * 0.17;
+        P.quad([D - 0.024, y, z], [D - 0.024, y, z + 0.14], [D - 0.024, y + 0.14, z + 0.14], [D - 0.024, y + 0.14, z], box, [-1, 0, 0], { cell: 0, emit: box });
+      }
+      // A rubber plant in a pot at the right, a dark shape against the light.
+      const leaf = lin(0x1a2a22, 0.6);
+      for (const [y, z, h, w] of [[0.34, 2.74, 0.95, 0.14], [0.5, 2.62, 0.6, 0.12], [0.5, 2.88, 0.55, 0.11], [0.75, 2.7, 0.5, 0.16]] as const) {
+        P.quad([D - 0.024, y, z], [D - 0.024, y + h * 0.5, z + w], [D - 0.024, y + h, z], [D - 0.024, y + h * 0.5, z - w], leaf, [-1, 0, 0], { cell: 0, emit: leaf });
+      }
+      P.quad([D - 0.024, 0, 2.66], [D - 0.024, 0, 2.82], [D - 0.024, 0.34, 2.84], [D - 0.024, 0.34, 2.64], lin(0x6a3a2a, 0.5), [-1, 0, 0], { cell: 0, emit: lin(0x6a3a2a, 0.5) });
+    }
     // The lobby's ceiling light seen through the glass, the door's frame and its centre stile.
     if (night) {
       const strip = lin(0xe8f0ff, time === 'dawn' ? 0.5 : 0.9);
       P.quad([D - 0.025, 2.05, 1.75], [D - 0.025, 2.05, 2.85], [D - 0.025, 2.15, 2.85], [D - 0.025, 2.15, 1.75], strip, [-1, 0, 0], { cell: 0, emit: strip });
     }
-    for (const [z0, z1] of [[1.55, 1.62], [2.27, 2.33], [2.98, 3.05]] as const) P.box([D - 0.06, 0, z0], [D - 0.02, 2.3, z1], scale(pal.steel, 1.5), 'f', { cell: 0 });
+    for (const [z0, z1] of [[1.55, 1.62], [2.27, 2.33], [2.98, 3.05]] as const) P.box([D - 0.06, 0, z0], [D - 0.02, 2.3, z1], scale(pal.steel, 0.8), 'f', { cell: 0 });
     P.box([D - 0.6, 2.4, 1.4], [D, 2.5, 3.2], scale(body, 0.7), 'ftu', { cell: 0 });
   }
   yield;
