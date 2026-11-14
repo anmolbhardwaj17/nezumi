@@ -916,10 +916,17 @@ async function boot(): Promise<void> {
     // finale's cut to the arcade, the mission ends with it); otherwise the shot falls back to a painted still.
     loadRegion: async (id, o) => {
       if ((missions.facts().status === 'running' && !o?.free) || !regions.manager.has(id)) return false;
-      await regions.load(id, { ...regions.currentVariant(), ...(o?.variant ?? {}) } as unknown as Record<string, string>);
+      await regions.load(id, { ...regions.currentVariant(), ...(o?.variant ?? {}) } as unknown as Record<string, string>, { cut: true, ...(o?.carried ? { carried: true } : {}) });
       world.resize(window.innerWidth, window.innerHeight);
       return true;
     },
+    // P7-258: the next shot's region built and warmed during this shot (the same look the cut loads it with).
+    preloadRegion: async (id, o) => {
+      if ((missions.facts().status === 'running' && !o?.free) || !regions.manager.has(id)) return false;
+      return regions.preloadAhead(id, { ...regions.currentVariant(), ...(o?.variant ?? {}) } as unknown as Record<string, string>, { carried: o?.carried === true });
+    },
+    dropPreloaded: () => regions.dropAhead(),
+    covered: () => loading.visible,
     painted: () => painted(),
     followPose: (o) => regions.followCameraPose(o),
     cast: cutsceneCast,

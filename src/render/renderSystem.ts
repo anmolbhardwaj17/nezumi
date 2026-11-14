@@ -694,7 +694,7 @@ export class RenderSystem {
    * the extras is drawn twice the way the swap frame draws it (the shadow pass picks a skinned body's depth program with
    * the scene's lights), and it resolves only once a GPU fence says the GPU has worked through all of it.
    */
-  async precompile(root: THREE.Object3D, setup: SceneLookSetup, variant: RegionVariant, extras: ReadonlyArray<THREE.Object3D> = [], variants: ReadonlyArray<() => () => void> = [], prepare?: (scene: THREE.Scene) => void): Promise<{ programs: number; waited: number; textures: number; meshes: number; frames: number; gpuMs: number; gpuFrames: number; longest: { ms: number; phase: string; draws: number; bytes: number; made: number; slow: number; slowName: string }; bigBuffer: { bytes: number; name: string }; overSlices: string[]; slowDraws: string[]; slowUpload: { ms: number; name: string; size: string; mips: boolean } | null; slowDraw: { ms: number; name: string; phase: string }; slowFirstUse: { ms: number; n: number }; paced: { frames: number; most: number } }> {
+  async precompile(root: THREE.Object3D, setup: SceneLookSetup, variant: RegionVariant, extras: ReadonlyArray<THREE.Object3D> = [], variants: ReadonlyArray<() => () => void> = [], prepare?: (scene: THREE.Scene) => void, opts: { programsOnly?: boolean } = {}): Promise<{ programs: number; waited: number; textures: number; meshes: number; frames: number; gpuMs: number; gpuFrames: number; longest: { ms: number; phase: string; draws: number; bytes: number; made: number; slow: number; slowName: string }; bigBuffer: { bytes: number; name: string }; overSlices: string[]; slowDraws: string[]; slowUpload: { ms: number; name: string; size: string; mips: boolean } | null; slowDraw: { ms: number; name: string; phase: string }; slowFirstUse: { ms: number; n: number }; paced: { frames: number; most: number } }> {
     const r = this.renderer;
     this.precompileState = { phase: 'setup' };
     // P7-098: the longest stretch of work between two frames (it is a frame the player feels), and the phase it was in.
@@ -738,7 +738,10 @@ export class RenderSystem {
     // P7-098: the scene's reflection environment (a PMREM render the first time a kind is used, 10 to 30 ms) in a frame
     // of its own, and the setup after it in the next.
     await frame();
-    const envMap = this.envFor(setup, look, variant);
+    // P7-258: programs only: an environment already built stands in for the look's own (every kind is the same PMREM size,
+    // so the programs are the same); the look's own is made at the swap, as before, not held on the GPU ahead of it.
+    const anyEnv = opts.programsOnly ? (this.envs.values().next().value ?? null) : null;
+    const envMap = anyEnv ?? this.envFor(setup, look, variant);
     await frame();
     setWetness(staging, look.wetness, { map: envMap, scale: look.lighting.envIntensity });
     prepare?.(staging);
@@ -822,7 +825,7 @@ export class RenderSystem {
     }
     // The extras take this scene's reflection environment and wetness while they are compiled and drawn for it (their
     // programs depend on it), and get the current scene's back in the same turn, before any frame draws them there.
-    const env = this.envFor(setup, look, variant);
+    const env = envMap;
     // P3-038: the extras' unlit materials (the dust puffs, the noise ring) go back to their live program after each turn
     // in the staging scene (`keepUnlitPrograms`): three would leave them on this scene's, not linked yet, for the live frame.
     const extraMats = new Set<THREE.Material>();
@@ -887,6 +890,9 @@ export class RenderSystem {
         o.visible = shown[k] as boolean;
         o.frustumCulled = culled[k] as boolean;
       });
+    // P7-258: `programsOnly` (a cutscene's look ahead with no memory for a second region's textures): the programs are
+    // compiled, linked and used once, but no texture, buffer or shadow map is uploaded; the swap's warm up does that.
+    const uploads = opts.programsOnly !== true;
     try {
       // P2-169 attempt 2: the shadow pass's depth programs (the region's casters and the extras, with this scene's lights)
       // made now and linked in parallel with the rest, not in the shadow pass of the geometry draws below, where their first
@@ -894,7 +900,7 @@ export class RenderSystem {
       // uploads each caster's buffers on the way (a few per frame, as the geometry pass did).
       const depthUses = new Map<string, DepthUse>();
       const capture = (render: () => void): void => captureShadowDepth(r as unknown as CaptureRenderer, render, depthUses);
-      let i = 0;
+      let i = uploads ? 0 : list.length;
       while (i < list.length && stillOurs()) {
         const t0 = performance.now();
         let bytes = 0;
@@ -921,7 +927,7 @@ export class RenderSystem {
         await frame();
       }
       for (const v of [null, ...variants]) {
-        if (!stillOurs() || extras.length === 0) break;
+        if (!stillOurs() || extras.length === 0 || !uploads) break;
         const undo = v ? v() : null;
         const back = extras.map((o) => ({ o, parent: o.parent }));
         try {
@@ -980,7 +986,7 @@ export class RenderSystem {
     }
     this.precompileState = { phase: 'textures', programs: programs.size, waited, textures: textures.size };
     let slowUpload: { ms: number; name: string; size: string; mips: boolean } | null = null;
-    for (const t of textures) {
+    for (const t of uploads ? textures : []) {
       if (!stillOurs()) break;
       if ((t as THREE.Texture & { isRenderTargetTexture?: boolean }).isRenderTargetTexture || !t.image) continue;
       if ((r.properties.get(t) as { __version?: number }).__version === t.version) continue;
@@ -1002,7 +1008,7 @@ export class RenderSystem {
     // Geometry: every drawable drawn once, a few per frame, with the shadow pass on (the rig's shadow map is allocated and
     // each caster gets its depth draw state), so buffers upload and draw states exist before the swap frame.
     try {
-      let i = 0;
+      let i = uploads ? 0 : list.length;
       while (i < list.length && stillOurs()) {
         const t0 = performance.now();
         let bytes = 0;
@@ -1031,7 +1037,7 @@ export class RenderSystem {
       }
       // The extras (the player's rat) drawn once in this scene too, plain and in each variant, so their programs' first use
       // (three reads the link log then) is not in the swap frame. Borrowed from their scene and given back in the same turn.
-      if (stillOurs() && extras.length > 0) {
+      if (stillOurs() && extras.length > 0 && uploads) {
         for (const v of [null, ...variants]) {
           const undo = v ? v() : null;
           const back = extras.map((o) => ({ o, parent: o.parent }));
@@ -1054,7 +1060,7 @@ export class RenderSystem {
       // shadow pass keeps a depth program until a caster with other flags comes (three does not re-pick it when the lights
       // change), and picks the next one with the lights of the scene's previous draw: drawn alone above, a skinned body (the
       // rat, a guard) got the depth program of the scene the game was showing, and the right one compiled in the swap frame.
-      if (stillOurs()) {
+      if (stillOurs() && uploads) {
         const back = extras.map((o) => ({ o, parent: o.parent }));
         list.forEach((o, k) => {
           o.visible = shown[k] as boolean;
