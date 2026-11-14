@@ -12203,8 +12203,8 @@
       "prompt": "Stylized hand-painted game decal, gritty Japanese urban noir, isolated element, a worn yellow painted direction arrow, chipped and scuffed, top-down, arrow shape only, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
       "generate": "square 1024x1024",
       "target": {
-        "w": 512,
-        "h": 512,
+        "w": 1024,
+        "h": 1024,
         "tileable": false,
         "normalMap": false,
         "alpha": true,

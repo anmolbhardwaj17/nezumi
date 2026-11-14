@@ -1,0 +1,163 @@
+{
+  "set": "p267",
+  "commit": "2bfd68b5",
+  "dirty": true,
+  "measuredAt": "2026-11-14T07:36:23.665Z",
+  "gl": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+  "software": false,
+  "dpr": 2,
+  "viewport": [
+    1280,
+    720
+  ],
+  "windowMs": 5000,
+  "strict": true,
+  "maxLoad": 2,
+  "cores": 12,
+  "metric": "gpuCost.ms: ms per frame at full clock (the frame drawn back to back between GPU syncs, slope of the median times at 8 and 40 draws, harness/bin/gpucost.mjs); gpuMs is the raw GPU timer at whatever clock the GPU chose",
+  "note": "some rows were measured over load 2 (see load.atStart): the machine never got under it in 900 s",
+  "budgets": {
+    "low": {
+      "drawCalls": 250,
+      "triangles": 600000,
+      "gpuMB": 256
+    },
+    "medium": {
+      "drawCalls": 250,
+      "triangles": 600000,
+      "gpuMB": 256
+    },
+    "high": {
+      "drawCalls": 500,
+      "triangles": 1000000,
+      "gpuMB": 384,
+      "gpuCostMs": 10.5
+    }
+  },
+  "rows": [
+    {
+      "region": "inari_shrine",
+      "preset": "medium",
+      "dpr": 2,
+      "cpuMs": {
+        "p50": 3.6,
+        "p95": 4.2
+      },
+      "gpuMs": {
+        "p50": 8.53,
+        "p95": 13.41
+      },
+      "gpuNote": null,
+      "gpuCost": {
+        "ms": 3.197,
+        "perFrameHi": 3.27,
+        "fixedMs": 2.92,
+        "spread": 0.017,
+        "pairs": [
+          3.234,
+          3.206,
+          3.181,
+          3.194,
+          3.2,
+          3.2,
+          3.222
+        ],
+        "lo": 8,
+        "hi": 40,
+        "reps": 7
+      },
+      "rafP95": 18.5,
+      "fps": 60,
+      "drawCalls": 137,
+      "triangles": 515383,
+      "textureMB": 187.1,
+      "renderbufferMB": 3,
+      "gpuMB": 190.1,
+      "power": {
+        "source": "AC Power",
+        "batteryPct": 78
+      },
+      "load": {
+        "avg1": 5.2,
+        "cores": 12,
+        "before": 5.2,
+        "after": 5.02,
+        "atStart": 5.21,
+        "waitedSec": 900,
+        "underMax": false,
+        "max": 2,
+        "otherRuns": 0
+      },
+      "gate": "ok",
+      "gateReason": "ok",
+      "frameP95": 4.2,
+      "bound": "cpu",
+      "firstP95": null,
+      "judged": true,
+      "consoleErrors": 0,
+      "over": []
+    },
+    {
+      "region": "kujo_facility",
+      "preset": "medium",
+      "dpr": 2,
+      "cpuMs": {
+        "p50": 5.2,
+        "p95": 6.3
+      },
+      "gpuMs": {
+        "p50": 16.13,
+        "p95": 24.46
+      },
+      "gpuNote": null,
+      "gpuCost": {
+        "ms": 6.338,
+        "perFrameHi": 6.508,
+        "fixedMs": 6.8,
+        "spread": 0.154,
+        "pairs": [
+          6.528,
+          6.134,
+          6.272,
+          6.338,
+          7.138,
+          6.659,
+          6.566
+        ],
+        "lo": 8,
+        "hi": 40,
+        "reps": 7
+      },
+      "rafP95": 18,
+      "fps": 60,
+      "drawCalls": 193,
+      "triangles": 469443,
+      "textureMB": 213.8,
+      "renderbufferMB": 3,
+      "gpuMB": 216.8,
+      "power": {
+        "source": "AC Power",
+        "batteryPct": 77
+      },
+      "load": {
+        "avg1": 5.21,
+        "cores": 12,
+        "before": 5.21,
+        "after": 4.95,
+        "atStart": 4.73,
+        "waitedSec": 900,
+        "underMax": false,
+        "max": 2,
+        "otherRuns": 1
+      },
+      "gate": "ok",
+      "gateReason": "ok",
+      "frameP95": 6.34,
+      "bound": "gpu",
+      "firstP95": null,
+      "judged": true,
+      "consoleErrors": 0,
+      "over": []
+    }
+  ]
+}

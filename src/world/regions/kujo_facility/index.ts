@@ -249,7 +249,8 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   cageFloor.userData['tileMeters'] = 1.1;
   const roomFloor = kit.surface({ texture: 'tex_concrete_facility_floor', tint: 0xe0e4e6, wet: { ...KUJO_LOOK.roomFloorWet } });
   roomFloor.userData['tileMeters'] = 1.1;
-  const ceilMat = kit.surface({ color: 0x8c949a, roughness: 0.92 });
+  // P7-268: the ceiling is acoustic tile (a 1.2 m grid), tinted back to the old cold grey; before it was flat colour.
+  const ceilMat = kit.surface({ texture: 'tex_ceiling_tile', tint: 0xd2e6f4, wet: false });
   const laminate = kit.surface({ texture: 'tex_lab_bench_laminate', wet: false, tint: 0xd4dce8 });
   // The galvanised sheet: a smaller repeat and a lighter, less metallic finish (at 1.2 m and metalness 0.7 under the interior
   // env its spangle read as dark granite).
@@ -259,7 +260,9 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   galv.roughness = 0.5;
   const frameSteel = kit.surface({ texture: 'tex_cage_frame_steel_grey', wet: false });
   // P6-016: a mid cold grey: it is a bake target over a bright floor, and paler paint burned to a flat white block.
-  const cabinetPaint = kit.surface({ color: 0x7c868c, roughness: 0.55, metalness: 0.2 });
+  // P7-268: brushed painted steel (tex_steel_brushed, a 0.5 m repeat) in the same tint: the machine panels were flat colour.
+  const cabinetPaint = kit.surface({ texture: 'tex_steel_brushed', tint: 0xe2eef4, roughness: 0.55, metalness: 0.2, wet: false });
+  cabinetPaint.userData['tileMeters'] = 0.5;
   const darkSteel = kit.surface({ color: 0x353b40, roughness: 0.5, metalness: 0.6 });
   const skirt = kit.surface({ color: 0x2c3438, roughness: 0.75 });
   // The cage wire: a pale procedural wire on the top tier's roofs (route B's run) and the racks' ends (P6-016: the art's mean is
@@ -270,8 +273,15 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   // The fronts' wire is a procedural mask (the art's wires and gaps are too close in value for an alpha): 2 px wires on a 16 px
   // cell, mipmapped, so close up it reads as welded wire and far off as a light grey veil.
   const wireAlpha = makeWireAlpha();
-  const wireFront = kit.track(new THREE.MeshStandardMaterial({ color: 0xc4ccd2, alphaMap: wireAlpha, roughness: 0.4, metalness: 0.6, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
+  // P7-268: the veil and the sheet backs carry a quiet paint map (grime streaks and a mottled tone) so they read as worn steel, not flat colour.
+  const sheetTex = makeSheetTex(256);
+  sheetTex.repeat.set(0.1, 0.1);
+  const wireFront = kit.track(new THREE.MeshStandardMaterial({ color: 0xc4ccd2, map: sheetTex, alphaMap: wireAlpha, roughness: 0.4, metalness: 0.6, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
   const cageBack = kit.surface({ color: 0xaeb8be, roughness: 0.55, metalness: 0.3 });
+  const backTex = sheetTex.clone();
+  backTex.repeat.set(0.5, 0.5);
+  backTex.needsUpdate = true;
+  cageBack.map = backTex;
   wireFront.userData['noOccluderDither'] = true;
   wireFront.userData['reflectCard'] = false;
   const labGlass = kit.track(new THREE.MeshStandardMaterial({ color: 0xd8eef4, roughness: 0.08, metalness: 0.1, transparent: true, opacity: 0.32, depthWrite: false, side: THREE.DoubleSide }));
@@ -1384,6 +1394,8 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
       for (const g2 of geosOwn) g2.dispose();
       wireAlpha.dispose();
       wireTop.dispose();
+      sheetTex.dispose();
+      backTex.dispose();
       monitorTex.dispose();
       part2.dispose();
       storm?.dispose();
@@ -1412,6 +1424,58 @@ function makeWireAlpha(): THREE.DataTexture {
     }
   }
   const t = new THREE.DataTexture(px, n, n, THREE.RGBAFormat);
+  t.wrapS = THREE.RepeatWrapping;
+  t.wrapT = THREE.RepeatWrapping;
+  t.magFilter = THREE.LinearFilter;
+  t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.generateMipmaps = true;
+  t.anisotropy = texAnisotropy();
+  t.needsUpdate = true;
+  return t;
+}
+
+/**
+ * P7-268: a quiet paint map for the cage veil and the sheet backs: a mottled light grey (value noise at two scales) with thin
+ * vertical grime streaks. Mean about 0.92 of white, so the material colours keep their tone. Seamless (the noise wraps).
+ */
+function makeSheetTex(n: number): THREE.DataTexture {
+  const px = new Uint8Array(n * n * 4);
+  const hash = (x: number, y: number, s: number): number => {
+    const h = Math.sin(x * 127.1 + y * 311.7 + s * 74.7) * 43758.5453;
+    return h - Math.floor(h);
+  };
+  const noise = (x: number, y: number, cell: number, s: number): number => {
+    const g = n / cell;
+    const fx = (x / cell) % g;
+    const fy = (y / cell) % g;
+    const x0 = Math.floor(fx);
+    const y0 = Math.floor(fy);
+    const tx = fx - x0;
+    const ty = fy - y0;
+    const sx = tx * tx * (3 - 2 * tx);
+    const sy = ty * ty * (3 - 2 * ty);
+    const a = hash(x0 % g, y0 % g, s);
+    const b = hash((x0 + 1) % g, y0 % g, s);
+    const c = hash(x0 % g, (y0 + 1) % g, s);
+    const d = hash((x0 + 1) % g, (y0 + 1) % g, s);
+    return a + (b - a) * sx + (c - a) * sy + (a - b - c + d) * sx * sy;
+  };
+  for (let y = 0; y < n; y++) {
+    for (let x = 0; x < n; x++) {
+      const mottle = noise(x, y, 64, 1) * 0.6 + noise(x, y, 16, 2) * 0.4;
+      // Streaks: a few columns darker, long in y.
+      const streak = noise(x, 0, 4, 3) * (0.55 + 0.45 * noise(x, y, 64, 5));
+      const v = 0.96 - mottle * 0.1 - Math.max(0, streak - 0.55) * 0.3;
+      const k = Math.round(Math.max(0, Math.min(1, v)) * 255);
+      const i = (y * n + x) * 4;
+      px[i] = k;
+      px[i + 1] = k;
+      px[i + 2] = Math.min(255, k + 3);
+      px[i + 3] = 255;
+    }
+  }
+  const t = new THREE.DataTexture(px, n, n, THREE.RGBAFormat);
+  t.colorSpace = THREE.SRGBColorSpace;
   t.wrapS = THREE.RepeatWrapping;
   t.wrapT = THREE.RepeatWrapping;
   t.magFilter = THREE.LinearFilter;
