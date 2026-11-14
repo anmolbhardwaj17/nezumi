@@ -6,6 +6,7 @@ import type { Vec3Tuple } from '../../../core/events';
 import type { Practical } from '../../../render/materials';
 import type { ReflectionCardSpec } from '../../../render/reflectionCards';
 import { addBakeFill } from '../../../render/bakeData';
+import { softenMap } from '../../../render/mapSoften';
 import { instanceSwayer, type WindSet } from '../../../render/wind';
 import type { RegionPhysicsApi } from '../../region';
 import type { SurfaceKit } from '../../prefabs/geom';
@@ -100,6 +101,8 @@ export const EAST_LOOK = {
   fills: { marquee: 2.6, doors: 1.8, kobanRed: 1.1, kobanFront: 1.4, work: 1.3, street: 3.2, line: 0.9, wall: 40, wallReach: 4.2 },
   /** The walkway's caged work lamps (emissive). */
   work: 1.6,
+  /** P7-262: the koban booth's pale wall: its tint and how much of the soot map's variation shows (mean measured, linear). */
+  kobanPale: { tint: 0xd8dcdc, soften: { mean: 0.06, strength: 0.22, min: 0.7, max: 1.1 } },
 } as const;
 
 /** The pachinko door's sensors and timing (`AutoDoor`): walkers out front and in the vestibule, the rat only inside. */
@@ -136,6 +139,10 @@ export function buildEast(H: EastHost): EastBuilt {
   const gold = kit.surface({ color: 0x8a6526, roughness: 0.42, metalness: 0.5 });
   const carpet = kit.surface({ color: 0x7c1c22, roughness: 1, wet: false });
   const kobanWall = kit.surface({ texture: 'tex_concrete_soot', tint: 0xeceff2 });
+  // P7-262: the booth itself is a white box. The soot concrete's dark map won over the white tint (it read dark brown at
+  // night), so the booth's front, sides and roof edge keep the same map softened round its mean (`softenMap`): faint joints
+  // and streaks on a pale wall, no new texture. The strip and the wall over the roof stay the building's soot.
+  const kobanPale = softenMap(kit.surface({ texture: 'tex_concrete_soot', tint: EAST_LOOK.kobanPale.tint }), EAST_LOOK.kobanPale.soften);
   const tarp = kit.surface({ color: 0x2c4468, roughness: 0.75, wet: false });
   // The glass of the automatic doors: transparent (never mirrored, never a wet mask), a cool tint over the lit vestibule.
   const doorGlass = kit.track(new THREE.MeshStandardMaterial({ color: 0x9fc4d8, roughness: 0.06, metalness: 0.1, transparent: true, opacity: 0.2, depthWrite: false }));
@@ -304,7 +311,7 @@ export function buildEast(H: EastHost): EastBuilt {
   {
     const zf = K.z0;
     const zt = zf + 0.1;
-    const wall = (x0: number, x1: number, y0: number, y1: number): void => void H.solid([x0, y0, zf], [x1, y1, zt], kobanWall, 'koban_front', 'concrete', east);
+    const wall = (x0: number, x1: number, y0: number, y1: number): void => void H.solid([x0, y0, zf], [x1, y1, zt], kobanPale, 'koban_front', 'concrete', east);
     wall(K.x0, K.door.x0, 0, K.roof - 0.1);
     wall(K.door.x0, K.door.x1, K.door.h, K.roof - 0.1);
     wall(K.door.x1, K.window.x0, 0, K.roof - 0.1);
@@ -315,9 +322,9 @@ export function buildEast(H: EastHost): EastBuilt {
       [K.x0, K.x0 + 0.1],
       [K.x1 - 0.1, K.x1],
     ] as const)
-      H.solid([x0, 0, zt], [x1, K.roof - 0.1, SG.front], kobanWall, 'koban_side', 'concrete', east);
+      H.solid([x0, 0, zt], [x1, K.roof - 0.1, SG.front], kobanPale, 'koban_side', 'concrete', east);
     // The roof slab with a weighted tarp (cloth underfoot: route D lands on it), the tarp's bricks at the back.
-    H.solid([K.x0 - 0.04, K.roof - 0.1, zf - 0.05], [K.x1 + 0.04, K.roof - 0.005, SG.front], kobanWall, 'koban_roof', 'cloth', east);
+    H.solid([K.x0 - 0.04, K.roof - 0.1, zf - 0.05], [K.x1 + 0.04, K.roof - 0.005, SG.front], kobanPale, 'koban_roof', 'cloth', east);
     H.mesh(new THREE.BoxGeometry(K.x1 - K.x0 - 0.1, 0.005, SG.front - zf - 0.05), tarp, [(K.x0 + K.x1) / 2, K.roof - 0.0025, (zf + SG.front) / 2], east);
     H.colliders.push(boxFromBounds([K.x0 - 0.04, K.roof - 0.005, zf - 0.05], [K.x1 + 0.04, K.roof, SG.front], { tag: 'koban_tarp', surface: 'cloth' }));
     for (const x of [33.2, 34.6, 35.3]) H.at('brick', x, K.roof, 3.72, x * 0.7);

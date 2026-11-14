@@ -32,7 +32,7 @@ import type { RegionPhysicsApi } from '../../region';
 import { RAT_VARIANTS } from '../../../actors/rat';
 import { resolveRatParams, type RatParams } from '../../../actors/rat/params';
 import { ratShapeAhead } from '../../../actors/rat/ratShapeAhead';
-import { DEN_PREFABS, stallCloth } from './props';
+import { DEN_PREFABS, SHRINE_TOP, stallCloth } from './props';
 import { addWindPiece } from '../../prefabs/windCloth';
 import { WindGeometry, WindSet } from '../../../render/wind';
 import { createFloodFx } from './floodFx';
@@ -807,8 +807,8 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   // The nest candle (P2-114): just past Haru's nest on the opening view's right, so its flame is in frame behind her (the
   // warm rim on her is the follow rim light, `rim` below: the den keeps its 9 point lights). Off her walk to the ladder.
   at('candle_stub', NEST_CANDLE.x, 0, NEST_CANDLE.z);
-  at('candle_stub', SHRINE.cx - 0.2, SHRINE.h, SHRINE.cz - 0.22);
-  at('candle_stub', SHRINE.cx + 0.2, SHRINE.h, SHRINE.cz - 0.22);
+  // P7-244: the shrine's candle pair stands up on the thread spools (`SHRINE_TOP`), taller, so the flames show over the dais.
+  for (const sx of [-1, 1]) at('candle_stub', SHRINE.cx + sx * SHRINE_TOP.candleX, SHRINE.h + SHRINE_TOP.candleY, SHRINE.cz + SHRINE_TOP.candleZ, 0, { scale: 1.3 });
   at('candle_stub', TETSU.cx + 0.35, TETSU.top, TETSU.cz + 0.22, 0, { scale: 0.8 });
   // (P2-142: clear of the trench edge at 0.45.) P2-066: against the pantry's west half (x 0.12 to 0.26), so the run up to
   // the pantry shelf run (x 0.36) is clear and the M02 walk to the kitchen pipe (x 0) passes them by 5 cm.

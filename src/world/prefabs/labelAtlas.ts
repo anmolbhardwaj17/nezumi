@@ -40,12 +40,19 @@ export const LABEL_ATLAS = {
   packTop: r(192, 160, 48, 16),
   /** Two stickers for the can recycling box: a can in a ring of arrows, a crossed out bottle. */
   stickers: [r(0, 192, 64, 64), r(64, 192, 64, 64)],
+  /**
+   * P7-244: Obaa Miso's stock in the den. A kraft carton's printed side (a red shipping band, black handling marks), the
+   * square tin's paper label (a red plum roundel between green bands), the tea chest's paper label (a leaf and a red seal).
+   */
+  carton: r(192, 176, 64, 48),
+  tin: r(128, 224, 64, 32),
+  teaChest: r(192, 224, 64, 32),
 } as const;
 
 /** Every slot, for tests (no two overlap, all inside the canvas). */
 export function labelRects(): LabelRect[] {
   const A = LABEL_ATLAS;
-  return [...A.cans, ...Object.values(A.jars), A.sifter, A.menmaLid, A.canTop, A.grinder, A.packFront, A.packSide, A.packTop, ...A.stickers];
+  return [...A.cans, ...Object.values(A.jars), A.sifter, A.menmaLid, A.canTop, A.grinder, A.packFront, A.packSide, A.packTop, ...A.stickers, A.carton, A.tin, A.teaChest];
 }
 
 /** UVs of a rect: [u0, v0, u1, v1] with v0 the rect's bottom. Half a pixel is trimmed so neighbours never bleed in. */
@@ -220,6 +227,9 @@ function groundOf(): Array<[LabelRect, RGB]> {
     [A.packTop, [232, 226, 212]],
     [A.stickers[0], [236, 238, 240]],
     [A.stickers[1], [236, 238, 240]],
+    [A.carton, [196, 156, 104]],
+    [A.tin, [232, 224, 200]],
+    [A.teaChest, [226, 214, 180]],
   ];
 }
 
@@ -731,4 +741,103 @@ export function drawLabelAtlas(g: CanvasRenderingContext2D): void {
   drawTops(g);
   drawPack(g);
   drawStickers(g);
+  drawDenStock(g);
+}
+
+/** P7-244: the den stock's prints. Invented marks only, no letters. */
+function drawDenStock(g: CanvasRenderingContext2D): void {
+  const { carton, tin, teaChest } = LABEL_ATLAS;
+  // Kraft carton side: mottled brown, a red band along the top, a printed black box outline holding two handling marks
+  // (a stemmed glass and an umbrella), a darker taped seam down the middle.
+  clip(g, carton, () => {
+    const { x, y, w, h } = carton;
+    g.fillStyle = 'rgb(196,156,104)';
+    g.fillRect(x, y, w, h);
+    for (let i = 0; i < 40; i++) {
+      g.fillStyle = i % 2 ? 'rgba(150,110,66,0.35)' : 'rgba(220,186,136,0.35)';
+      g.fillRect(x + ((i * 29) % w), y + ((i * 17) % h), 3 + (i % 4), 1 + (i % 2));
+    }
+    g.fillStyle = 'rgb(176,40,32)';
+    g.fillRect(x, y + 3, w, 6);
+    g.strokeStyle = 'rgb(40,32,26)';
+    g.lineWidth = 2;
+    g.strokeRect(x + 8, y + 15, 30, 24);
+    g.fillStyle = 'rgb(40,32,26)';
+    // The glass: a bowl, a stem and a foot.
+    g.beginPath();
+    g.moveTo(x + 13, y + 19);
+    g.lineTo(x + 21, y + 19);
+    g.lineTo(x + 19, y + 26);
+    g.lineTo(x + 15, y + 26);
+    g.closePath();
+    g.fill();
+    g.fillRect(x + 16.2, y + 26, 1.6, 6);
+    g.fillRect(x + 13.5, y + 32, 7, 1.8);
+    // The umbrella: a half disc, a shaft and a hook.
+    g.beginPath();
+    g.arc(x + 30, y + 25, 6, Math.PI, 0);
+    g.closePath();
+    g.fill();
+    g.fillRect(x + 29.3, y + 25, 1.4, 8);
+    g.fillRect(x + 27.5, y + 32, 3, 1.4);
+    // A row of dark dashes (a printed lot code) and a ring stamp on the right.
+    for (let i = 0; i < 4; i++) g.fillRect(x + 44 + i * 4, y + 36, 2.5, 2);
+    g.lineWidth = 2;
+    g.beginPath();
+    g.arc(x + 51, y + 24, 6.5, 0, Math.PI * 2);
+    g.stroke();
+  });
+  // Square tin label: cream paper, green bands, a red plum roundel with a pale five petal blossom.
+  clip(g, tin, () => {
+    const { x, y, w, h } = tin;
+    g.fillStyle = 'rgb(232,224,200)';
+    g.fillRect(x, y, w, h);
+    g.fillStyle = 'rgb(46,96,60)';
+    g.fillRect(x, y, w, 5);
+    g.fillRect(x, y + h - 5, w, 5);
+    g.fillStyle = 'rgb(186,38,44)';
+    g.beginPath();
+    g.arc(x + w / 2, y + h / 2, 9, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = 'rgb(246,226,226)';
+    for (let i = 0; i < 5; i++) {
+      const a = (i * Math.PI * 2) / 5 - Math.PI / 2;
+      g.beginPath();
+      g.arc(x + w / 2 + Math.cos(a) * 3.6, y + h / 2 + Math.sin(a) * 3.6, 2.4, 0, Math.PI * 2);
+      g.fill();
+    }
+    g.fillStyle = 'rgb(46,96,60)';
+    g.fillRect(x + 6, y + 13, 14, 2);
+    g.fillRect(x + w - 20, y + 13, 14, 2);
+    g.fillRect(x + 6, y + 18, 10, 1.5);
+    g.fillRect(x + w - 16, y + 18, 10, 1.5);
+  });
+  // Tea chest label: old paper with a dark border, a green tea leaf and a red square seal.
+  clip(g, teaChest, () => {
+    const { x, y, w, h } = teaChest;
+    g.fillStyle = 'rgb(226,214,180)';
+    g.fillRect(x, y, w, h);
+    g.strokeStyle = 'rgb(60,44,30)';
+    g.lineWidth = 1.5;
+    g.strokeRect(x + 2.5, y + 2.5, w - 5, h - 5);
+    g.fillStyle = 'rgb(70,120,56)';
+    g.beginPath();
+    g.ellipse(x + 18, y + h / 2, 10, 5, -0.5, 0, Math.PI * 2);
+    g.fill();
+    g.strokeStyle = 'rgb(200,224,170)';
+    g.lineWidth = 1;
+    g.beginPath();
+    g.moveTo(x + 10, y + h / 2 + 4);
+    g.lineTo(x + 26, y + h / 2 - 4);
+    g.stroke();
+    g.fillStyle = 'rgb(180,40,34)';
+    g.fillRect(x + 42, y + 8, 14, 14);
+    g.fillStyle = 'rgb(226,214,180)';
+    g.fillRect(x + 45, y + 11, 8, 2);
+    g.fillRect(x + 45, y + 17, 8, 2);
+    g.fillStyle = 'rgb(60,44,30)';
+    g.fillRect(x + 32, y + 9, 6, 1.5);
+    g.fillRect(x + 32, y + 14, 6, 1.5);
+    g.fillRect(x + 32, y + 19, 6, 1.5);
+  });
 }

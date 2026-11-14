@@ -7,7 +7,8 @@ import { QUALITY_PRESETS } from '../../render/quality';
 import { climb, face, goto, jump, retry, sneak, waitUntil } from '../../debug/autopilot/steps';
 import type { Step, World } from '../../debug/autopilot/types';
 import { den } from '../../world/regions/den/index';
-import { DEN_ANCHORS, NESTS, SHRINE } from '../../world/regions/den/layout';
+import { BENCH, DEN_ANCHORS, NESTS, SHRINE } from '../../world/regions/den/layout';
+import { BENCH_PAST } from '../../world/regions/den/props';
 import { ramenKitchen } from '../../world/regions/ramen_kitchen/index';
 import { KITCHEN_ANCHORS, SACKS } from '../../world/regions/ramen_kitchen/layout';
 import { shotengai } from '../../world/regions/shotengai/index';
@@ -487,17 +488,22 @@ const ROUTES: Record<string, Record<string, CheeseRoute>> = {
   M28: {
     // On the matchbox chest's top at its north end, by the pier: up the chest's east flood board from the middle room.
     cheese_chest: { region: 'den', start: 'a_chest_east', steps: () => [...chestFromWater(), goto([-0.85, 0.95], { tol: 0.05, timeout: 8 }), onto(at(M28_MISSION, 'cheese_chest'), 8)] },
-    // On Denki's bench in the east room (the past's crate bench, 0.30 m): a hop up from the floor in front of it.
+    // On Denki's bench in the east room (the past's plank bench, 0.30 m): a hop up from the floor in front of its east crate
+    // (P7-244: the plank spans an open gap between two crates, so the hop goes where a crate stands under it), then along.
     cheese_bench: {
       region: 'den',
       start: 'denki_bench',
       steps: () => {
         const c = at(M28_MISSION, 'cheese_bench');
+        const hx = BENCH.cx + BENCH_PAST.crateX;
         const onBench = (w: World): boolean => grounded(w) && y(w) > 0.27;
         return [
-          goto([c[0], -1.38], { tol: 0.05, timeout: 10 }),
+          goto([hx, -1.38], { tol: 0.05, timeout: 10 }),
           face({ yaw: PI }),
-          retry([goto([c[0], -1.38], { tol: 0.06, timeout: 6 }), jump({ takeoff: [c[0], -1.46], toward: [c[0], -1.76], hold: 0.3 }), waitUntil('on the bench', onBench, { timeout: 3 })], onBench, { tries: 3 }),
+          retry([goto([hx, -1.38], { tol: 0.06, timeout: 6 }), jump({ takeoff: [hx, -1.48], toward: [hx, -1.7], hold: 0.3 }), waitUntil('on the bench', onBench, { timeout: 3 })], onBench, { tries: 3 }),
+          // Along the plank's middle (it is 26 cm deep, open underneath: a turn at its front edge stepped off it).
+          goto([hx, -1.79], { tol: 0.04, timeout: 4 }),
+          goto([c[0] + 0.04, -1.79], { tol: 0.04, timeout: 6 }),
           onto(c, 6),
         ];
       },
