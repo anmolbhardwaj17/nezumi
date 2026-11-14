@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { hashUnit } from '../../../render/flicker';
 import { ROOF } from './layout';
+import { texAnisotropy } from '../../../render/textureQuality';
 
 /**
  * The city under the storm (P6-027, the look P6-032): the street 14 m down, the blocks round the building with their tops under the roof's edge, and past them the storm
@@ -57,7 +58,7 @@ function windowMap(): THREE.DataTexture {
   t.magFilter = THREE.LinearFilter;
   t.minFilter = THREE.LinearMipmapLinearFilter;
   t.generateMipmaps = true;
-  t.anisotropy = 4;
+  t.anisotropy = texAnisotropy();
   t.needsUpdate = true;
   return t;
 }

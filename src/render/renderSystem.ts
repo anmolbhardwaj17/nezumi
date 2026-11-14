@@ -13,6 +13,8 @@ import { UPLOAD_BYTES_PER_SLICE, newGeometryBytes } from './uploadBudget';
 import { materialPrograms } from './materialPrograms';
 import { keepUnlitPrograms, type ProgramState } from './unlitPrograms';
 import { captureShadowDepth, compileShadowDepth, type CaptureRenderer, type DepthUse } from './shadowPrograms';
+import { setTextureQuality } from './textureQuality';
+import { assets } from '../assets/registry';
 import { QUALITY_PRESETS, aoModeFor, effectivePixelRatio, readAoOverride, renderScaleFor, type AoMode, type QualityLevel, type QualityPreset } from './quality';
 import { applyRegionLook, CUT_KEY_MAX, DEFAULT_VARIANT, indoorLook, resolveLook, scaleAmbient, type RegionLook, type RegionVariant, type ResolvedLook } from './look';
 import { RainFx } from './weather';
@@ -253,6 +255,8 @@ export class RenderSystem {
     this.renderer.toneMappingExposure = 1;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.info.autoReset = false; // multi-pass frames: count the whole frame, reset manually in render()
+    // P7-253: the preset's anisotropic filtering for every surface texture made from here on.
+    setTextureQuality(level, this.renderer.capabilities.getMaxAnisotropy());
     parent.appendChild(this.renderer.domElement);
     // P2B-025: reduced motion turns the lens drops off (followed live: an OS change or a test's emulateMedia).
     try {
@@ -656,6 +660,8 @@ export class RenderSystem {
   setQuality(level: QualityLevel): void {
     if (this.quality.level === level) return;
     this.quality = QUALITY_PRESETS[level];
+    setTextureQuality(level, this.renderer.capabilities.getMaxAnisotropy());
+    assets.refreshAnisotropy();
     this.renderer.setPixelRatio(effectivePixelRatio(window.devicePixelRatio, this.quality, this.size.x, this.size.y, renderScaleFor(this.quality.level)));
     this.renderer.setSize(this.size.x, this.size.y);
     this.post?.dispose();

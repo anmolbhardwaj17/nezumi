@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { texAnisotropy } from '../../render/textureQuality';
 
 /**
  * M09's chewed wrapper (P2-033): the paper band Haru tore off the capsule with her teeth in M04, dropped on the cardboard in
@@ -73,7 +74,7 @@ function wrapperTexture(): THREE.CanvasTexture | null {
   g.fill();
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 4;
+  t.anisotropy = texAnisotropy();
   return t;
 }
 

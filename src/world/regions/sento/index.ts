@@ -101,6 +101,7 @@ import {
   WOOD_STACK,
   woodZ,
 } from './layout';
+import { texAnisotropy } from '../../../render/textureQuality';
 
 /**
  * Matsu-no-yu, the old public bathhouse (regions.json "sento", P4-024): numbers and routes in `layout.ts`. Geometry, routes,
@@ -1173,7 +1174,7 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
       if (g2) drawMoriPage(g2, null);
       tex = new THREE.CanvasTexture(canvas);
       tex.colorSpace = THREE.SRGBColorSpace;
-      tex.anisotropy = 4;
+      tex.anisotropy = texAnisotropy();
       disposers.push(() => tex?.dispose());
     }
     // The written face: the canvas, a little self lit (the box is dark: the pencil must read from the door).

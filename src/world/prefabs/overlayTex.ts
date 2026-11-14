@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { texAnisotropy } from '../../render/textureQuality';
 
 /**
  * The alpha mask of the `dust` prop surface (P2-048): a soft blotchy falloff, opaque in the middle and gone at the
@@ -117,7 +118,7 @@ export function paintedMetalTextures(size = 256): { map: THREE.DataTexture; norm
     t.magFilter = THREE.LinearFilter;
     t.minFilter = THREE.LinearMipmapLinearFilter;
     t.generateMipmaps = true;
-    t.anisotropy = 4;
+    t.anisotropy = texAnisotropy();
     t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
     t.needsUpdate = true;
     return t;
@@ -182,7 +183,7 @@ export function clayBrickTextures(size = 256): { map: THREE.DataTexture; normal:
     t.magFilter = THREE.LinearFilter;
     t.minFilter = THREE.LinearMipmapLinearFilter;
     t.generateMipmaps = true;
-    t.anisotropy = 4;
+    t.anisotropy = texAnisotropy();
     t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
     t.needsUpdate = true;
     return t;
@@ -285,7 +286,7 @@ export function shreddedPaperTextures(size = 256): { map: THREE.DataTexture; nor
     t.magFilter = THREE.LinearFilter;
     t.minFilter = THREE.LinearMipmapLinearFilter;
     t.generateMipmaps = true;
-    t.anisotropy = 4;
+    t.anisotropy = texAnisotropy();
     t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
     t.needsUpdate = true;
     return t;

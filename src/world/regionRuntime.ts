@@ -6744,6 +6744,19 @@ export class RegionRuntime {
       }
       return { ok: true, ...cost };
     }
+    if (cmd === 'surfaceQuality' && this.world) {
+      // Debug (P7-253 quality sweep): texels per screen pixel, stretch, filtering, mips, flat colour and faceting of what the
+      // camera sees (a grid of rays, `cols` x `rows`), judged at buffer height `heightPx`. Own chunk (three-mesh-bvh).
+      const world = this.world;
+      const renderer = this.render.renderer;
+      return import('../debug/surfaceQuality').then((m) =>
+        m.surfaceQuality(world.scene, world.camera, renderer, {
+          ...(typeof a['cols'] === 'number' ? { cols: a['cols'] } : {}),
+          ...(typeof a['rows'] === 'number' ? { rows: a['rows'] } : {}),
+          ...(typeof a['heightPx'] === 'number' ? { heightPx: a['heightPx'] } : {}),
+        }),
+      );
+    }
     if (cmd === 'drawStats' && this.world) {
       // Debug (P2-119): draw calls and triangles of the next frame by pass (main, shadow, reflections) and by object.
       return captureDrawStats(this.world.scene, this.world.camera);

@@ -6,6 +6,7 @@ import { DRAWER, EntryChoice, KEYPAD, KEY_LABELS, PlatePresser, drawerSlide, fro
 import type { RegionPhysicsApi } from '../region';
 import { SurfaceKit } from '../prefabs/geom';
 import { drawGlyph } from '../regions/sento/pageArt';
+import { texAnisotropyAtLeast } from '../../render/textureQuality';
 
 /**
  * P5-015 heist toolkit in a region (GAME.md "Chapter 4 systems": Heist toolkit). The drawn and live parts of the pure rules in
@@ -142,7 +143,7 @@ function labelAtlas(): { color: THREE.CanvasTexture; glow: THREE.CanvasTexture }
     });
     const t = new THREE.CanvasTexture(c);
     t.colorSpace = THREE.SRGBColorSpace;
-    t.anisotropy = 8;
+    t.anisotropy = texAnisotropyAtLeast(8);
     return t;
   };
   const color = make('#30353b', '#f4e6cc', 13);

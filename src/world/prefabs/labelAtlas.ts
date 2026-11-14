@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { PartBuilder, Xf } from './parts';
+import { texAnisotropy } from '../../render/textureQuality';
 
 /**
  * P7-241: the shared label atlas for packaging (cans, kitchen jars, the cigarette pack, the arcade's recycling box
@@ -282,7 +283,7 @@ export function makeLabelAtlas(): THREE.Texture {
   }
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.magFilter = THREE.LinearFilter;
-  tex.anisotropy = 4;
+  tex.anisotropy = texAnisotropy();
   tex.needsUpdate = true;
   tex.name = 'label_atlas';
   return tex;

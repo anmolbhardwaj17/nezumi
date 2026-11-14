@@ -80,6 +80,7 @@ import {
   VENDING_GAPS,
   type HalfId,
 } from './layout';
+import { texAnisotropy } from '../../../render/textureQuality';
 
 /** P2B-026: the vending machine whose display stutters (index in `VENDING.xs`). */
 const VENDING_FAILING = 2;
@@ -369,7 +370,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     brickTex.magFilter = THREE.LinearFilter;
     brickTex.minFilter = THREE.LinearMipmapLinearFilter;
     brickTex.generateMipmaps = true;
-    brickTex.anisotropy = 4;
+    brickTex.anisotropy = texAnisotropy();
     brickTex.needsUpdate = true;
     textures.push(brickTex);
     const brickMat = kit.track(new THREE.MeshBasicMaterial({ map: brickTex, vertexColors: true, fog, side: THREE.DoubleSide }));

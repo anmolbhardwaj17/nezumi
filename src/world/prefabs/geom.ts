@@ -3,6 +3,8 @@ import { assets, getNormalTexture, getTexture, hasPackedRoughness, releaseTextur
 import type { TextureId } from '../../assets/ids.generated';
 import { makeWettable, type WetSpec } from '../../render/materials';
 import { usePackedRoughness } from '../../render/roughness';
+import { grainRepeats, useDetail } from '../../render/detailTex';
+import { detailOn } from '../../render/textureQuality';
 import { DEFAULT_NORMAL_SCALE, materialFor, roughnessSpec, tileMeters, wetSpecFor } from '../../data/materials';
 import { makeDecalMaterial } from './decals';
 import type { ImageId } from '../../assets/ids.generated';
@@ -103,6 +105,11 @@ export class SurfaceKit {
     else wet = { ...table, ...o.wet };
     if (wet) makeWettable(mat, wet);
     if (o.texture && mat.normalMap && hasPackedRoughness(o.texture)) usePackedRoughness(mat, spec?.roughness ?? mat.roughness);
+    // P7-253: near detail on grainy floors and walls (materials.json `detail`), Medium and High.
+    if (o.texture && spec?.detail && detailOn()) {
+      const d = spec.detail === true ? {} : spec.detail;
+      useDetail(mat, d.source === 'grain' && d.k === undefined ? { ...d, k: grainRepeats(tileMeters(o.texture), o.width ?? 1024) } : d);
+    }
     this.materials.push(mat);
     return mat;
   }

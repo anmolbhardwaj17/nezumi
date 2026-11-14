@@ -2644,3 +2644,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-14 09:24 [P7-094] done: Z kerned off the U, thicker tail tip, straight seal, title logo 90% at 16:9 under 1400 px. Self-check: sheet read (gap and flick visible at 200 px, cat clear at 720p), title and chapter card scenarios ok. Lane merge pending.
 - 2026-11-14 09:24 [P7-154] done: Voice load failure falls back to chatter; pause and resume continue chatter from its offset. Self-check: 4 chatter unit tests, audio_chatter part 3 checks resume, audio_probe ok. Lane merge pending.
 - 2026-11-14 09:24 [P7-263] added: Reduce motion follows the OS preference by default; pause real voice files with the menu
+- 2026-11-14 09:24 [P7-258] start (attempt 1): Cutscene dips: preload and prewarm the next shot's region during the current shot

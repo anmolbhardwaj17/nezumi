@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { createRng, type Rng } from '../../../core/rng';
+import { texAnisotropy } from '../../../render/textureQuality';
 
 /**
  * P7-236: the pachinko machines' shared atlas. One 1024 x 512 canvas (with mips, about 2.8 MB) holds four playfield boards
@@ -121,7 +122,7 @@ export function makeMachineAtlas(art?: CanvasImageSource): THREE.Texture {
     tex = new THREE.CanvasTexture(canvas);
     tex.minFilter = THREE.LinearMipmapLinearFilter;
     tex.generateMipmaps = true;
-    tex.anisotropy = 4;
+    tex.anisotropy = texAnisotropy();
   } else {
     const px = machineAtlasPixels();
     tex = new THREE.DataTexture(px.data, px.w, px.h, THREE.RGBAFormat);

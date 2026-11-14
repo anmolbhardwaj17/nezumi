@@ -14,6 +14,7 @@ import * as THREE from 'three';
 import { hashUnit } from '../../../render/flicker';
 import type { RGB } from '../../prefabs/vertexPainter';
 import type { SkyTime } from './skyline';
+import { texAnisotropy } from '../../../render/textureQuality';
 
 export const ATLAS = { w: 1024, h: 256, cell: 16, cols: 64, rows: 16, /** First office column. */ office: 32 } as const;
 
@@ -135,7 +136,7 @@ export function windowAtlas(time: SkyTime): THREE.DataTexture {
   t.magFilter = THREE.LinearFilter;
   t.minFilter = THREE.LinearMipmapLinearFilter;
   t.generateMipmaps = true;
-  t.anisotropy = 4;
+  t.anisotropy = texAnisotropy();
   t.name = 'rt_skyline_windows';
   t.needsUpdate = true;
   return t;

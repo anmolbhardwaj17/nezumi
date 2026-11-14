@@ -10,7 +10,7 @@
       "note": "exterminator suit fabric, repeat size 1 m; footsteps: cloth"
     },
     "tex_asphalt_wet": {
-      "tile": 1.2,
+      "tile": 1.2, "detail": true,
       "roughness": 0.92,
       "metalness": 0,
       "roughnessRange": [
@@ -77,7 +77,7 @@
       "note": "coarse weave, threads about 1 cm"
     },
     "tex_cardboard": {
-      "tile": 0.5,
+      "tile": 0.5, "detail": { "source": "grain" },
       "roughness": 0.95,
       "metalness": 0,
       "roughnessRange": [
@@ -105,7 +105,7 @@
       "note": "one flattened sheet panel"
     },
     "tex_carpet_pachinko": {
-      "tile": 1,
+      "tile": 1, "detail": { "source": "grain" },
       "roughness": 1,
       "metalness": 0,
       "wet": null,
@@ -113,7 +113,7 @@
       "note": "swirl repeat about 25 cm each"
     },
     "tex_concrete_wet": {
-      "tile": 1,
+      "tile": 1, "detail": true,
       "roughness": 0.9,
       "metalness": 0,
       "roughnessRange": [
@@ -175,7 +175,7 @@
       "note": "planks about 15 cm wide (8 planks per repeat, tile 1.2 m)"
     },
     "tex_drain_slime": {
-      "tile": 1.2,
+      "tile": 1.2, "detail": { "source": "grain" },
       "roughness": 0.6,
       "metalness": 0,
       "roughnessRange": [
@@ -195,7 +195,7 @@
       "note": "poured tunnel blocks about 60 x 30 cm"
     },
     "tex_gravel_shrine": {
-      "tile": 0.7,
+      "tile": 0.7, "detail": true,
       "roughness": 0.95,
       "metalness": 0,
       "wet": {
@@ -207,7 +207,7 @@
       "note": "shrine gravel, stones 1 to 3 cm"
     },
     "tex_linoleum_konbini": {
-      "tile": 1.2,
+      "tile": 1.2, "detail": { "source": "grain", "strength": 0.3 },
       "roughness": 0.45,
       "metalness": 0,
       "wet": {
@@ -219,7 +219,7 @@
       "note": "floor squares about 30 cm"
     },
     "tex_metal_rust": {
-      "tile": 1,
+      "tile": 1, "detail": { "source": "grain" },
       "roughness": 0.7,
       "metalness": 0.4,
       "roughnessRange": [
@@ -275,7 +275,7 @@
       "note": "boards about 11 cm wide"
     },
     "tex_sewer_brick_wet": {
-      "tile": 0.9,
+      "tile": 0.9, "detail": { "source": "grain" },
       "roughness": 0.88,
       "metalness": 0,
       "roughnessRange": [
@@ -349,7 +349,7 @@
       "note": "brushed sheet, no scale features"
     },
     "tex_stone_shrine": {
-      "tile": 2,
+      "tile": 2, "detail": { "source": "grain" },
       "roughness": 0.9,
       "metalness": 0,
       "wet": {
@@ -421,7 +421,7 @@
       "note": "mosaic tiles about 3 cm"
     },
     "tex_tile_kitchen_grimy": {
-      "tile": 1,
+      "tile": 1, "detail": { "source": "grain", "strength": 0.3 },
       "roughness": 0.85,
       "metalness": 0,
       "roughnessRange": [
@@ -489,7 +489,7 @@
       "note": "stained acoustic ceiling tile grid (Chapter 2, size from the art request; tune when the region is built)"
     },
     "tex_concrete_soot": {
-      "tile": 1.4,
+      "tile": 1.4, "detail": true,
       "roughness": 0.95,
       "metalness": 0,
       "roughnessRange": [
@@ -510,14 +510,14 @@
       "note": "riveted railway steel girder (Chapter 2, size from the art request). P3-027: metalness 0.35 (painted, sooty steel): at 0.7 the gadoshita pillars and girders read black under the lane's warm bulbs"
     },
     "tex_brick_railway": {
-      "tile": 1.2,
+      "tile": 1.2, "detail": { "source": "grain" },
       "roughness": 0.9,
       "metalness": 0,
       "normalScale": 0.5,
       "note": "soot blackened railway arch brick (Chapter 2, size from the art request; tune when the region is built)"
     },
     "tex_concrete_oily": {
-      "tile": 1.2,
+      "tile": 1.2, "detail": true,
       "roughness": 0.8,
       "metalness": 0,
       "roughnessRange": [
@@ -552,7 +552,7 @@
       "note": "konbini wall panel (Chapter 2, size from the art request; tune when the region is built)"
     },
     "tex_vinyl_koban_floor": {
-      "tile": 0.9,
+      "tile": 0.9, "detail": { "source": "grain", "strength": 0.3 },
       "roughness": 0.65,
       "metalness": 0,
       "normalScale": 0.2,
@@ -587,7 +587,7 @@
       "note": "red paper lantern surface (Chapter 2, size from the art request; tune when the region is built)"
     },
     "tex_concrete_market_wet": {
-      "tile": 1,
+      "tile": 1, "detail": true,
       "roughness": 0.45,
       "metalness": 0,
       "normalScale": 0.2,
@@ -615,7 +615,7 @@
       "note": "Black ribbed rubber mat at market stalls and the sento door. Tile 1 m. (Chapter 3, size from the art request; tune when the region is built)"
     },
     "tex_roof_tar_gravel": {
-      "tile": 1,
+      "tile": 1, "detail": true,
       "roughness": 0.85,
       "metalness": 0,
       "normalScale": 0.2,
@@ -697,7 +697,7 @@
       "note": "Painted render wall, faded, for the day rooftop facades. Tile 1 m. (B35, size from the art request; tune when used)"
     },
     "tex_moss_stone_path": {
-      "tile": 1,
+      "tile": 1, "detail": { "source": "grain" },
       "roughness": 0.85,
       "metalness": 0,
       "normalScale": 0.2,
@@ -746,7 +746,7 @@
       "note": "Sodden driftwood planks for rafts, floating platforms and bridges (Chapter 4, size from the art request; tune when the region is built)"
     },
     "tex_silt_flood": {
-      "tile": 1.2,
+      "tile": 1.2, "detail": true,
       "roughness": 0.5,
       "metalness": 0,
       "normalScale": 0.2,
@@ -816,7 +816,7 @@
       "note": "Police evidence room steel lockers and shelving (Chapter 4, size from the art request; tune when the region is built)"
     },
     "tex_tile_arcade_wet": {
-      "tile": 1.2,
+      "tile": 1.2, "detail": { "source": "grain" },
       "roughness": 0.75,
       "metalness": 0,
       "roughnessRange": [
@@ -1056,7 +1056,7 @@
       "note": "cold pale blue insulated wall panel of the facility (Chapter 5, size from the art request; tune when the region is built)"
     },
     "tex_concrete_facility_floor": {
-      "tile": 1.5,
+      "tile": 1.5, "detail": true,
       "roughness": 0.7,
       "metalness": 0,
       "wet": null,
@@ -1132,7 +1132,7 @@
       "note": "white and navy painted boat hull plates (Chapter 5, size from the art request; tune when the region is built)"
     },
     "tex_loading_dock_concrete": {
-      "tile": 1.5,
+      "tile": 1.5, "detail": true,
       "roughness": 0.75,
       "metalness": 0,
       "wet": {
@@ -1156,7 +1156,7 @@
       "note": "old wooden shipping pallet slats; footsteps: wood (Chapter 5, size from the art request; tune when the region is built)"
     },
     "tex_roof_concrete_storm": {
-      "tile": 1.5,
+      "tile": 1.5, "detail": true,
       "roughness": 0.6,
       "metalness": 0,
       "wet": {
@@ -1204,7 +1204,7 @@
       "note": "shoji sliding door paper panels (Chapter 5, size from the art request; tune when the region is built)"
     },
     "tex_asphalt_washed_day": {
-      "tile": 1.5,
+      "tile": 1.5, "detail": true,
       "roughness": 0.7,
       "metalness": 0,
       "wet": {

@@ -15,6 +15,7 @@ import { scatter, splitScatter } from '../prefabs/scatter';
 import { ensureSignageFonts } from '../signage/draw';
 import { TEST_STREET_SIGNS } from './test_street.signs';
 import { floorSlab, holedSlab, openingShape, OPENING_PREFABS } from '../prefabs/openings';
+import { texAnisotropy } from '../../render/textureQuality';
 
 /** The gutter pit at the foot of the curb (P2-048): its grate is the street's storm drain. */
 const GUTTER = { x: -1.35, z: -2.1 } as const;
@@ -55,7 +56,7 @@ function vendingPanelTexture(): THREE.CanvasTexture {
   }
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 4;
+  t.anisotropy = texAnisotropy();
   return t;
 }
 

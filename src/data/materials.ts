@@ -36,6 +36,12 @@ export interface TextureMaterial {
   normalScale: number;
   /** A typical object this surface belongs to; the art bench puts the texture on one. */
   prop?: PropSpec;
+  /**
+   * P7-253: near detail (src/render/detailTex.ts): the map sampled again finer near the camera, Medium and High. Only for
+   * stochastic textures (concrete, asphalt, gravel) sample their own map (`true`); patterned ones (tiles, brick, slabs)
+   * take the shared grain (`{source: 'grain'}`, k from the tile size); `{k, strength, near, far}` override.
+   */
+  detail?: boolean | { source?: 'self' | 'grain'; k?: number; strength?: number; near?: number; far?: number };
   note: string;
 }
 

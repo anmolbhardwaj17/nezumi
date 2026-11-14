@@ -64,6 +64,7 @@ import {
   YARD,
   type Stack,
 } from './layout';
+import { texAnisotropy } from '../../../render/textureQuality';
 
 const ID = 'harbor';
 
@@ -1066,7 +1067,7 @@ function makeFenceAlpha(): THREE.DataTexture {
   t.magFilter = THREE.LinearFilter;
   t.minFilter = THREE.LinearMipmapLinearFilter;
   t.generateMipmaps = true;
-  t.anisotropy = 4;
+  t.anisotropy = texAnisotropy();
   t.needsUpdate = true;
   return t;
 }

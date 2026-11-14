@@ -52,6 +52,7 @@ import {
   WING_DOOR,
   wingDoorAt,
 } from './layout';
+import { texAnisotropy } from '../../../render/textureQuality';
 
 /**
  * P5-018 koban part 2: Mori's desk (its pedestal drawer with the keypad cover tag and his notebook, the pinboard with M26's 'S'
@@ -215,7 +216,7 @@ export function buildWing(k: WingKit): WingBuilt {
         drawMoriPage(g, null);
         const tex = new THREE.CanvasTexture(c);
         tex.colorSpace = THREE.SRGBColorSpace;
-        tex.anisotropy = 4;
+        tex.anisotropy = texAnisotropy();
         k.textures.push(tex);
         const geo = new THREE.PlaneGeometry(W, H);
         k.geosOwn.push(geo);

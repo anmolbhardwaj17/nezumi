@@ -3,6 +3,7 @@ import '../../ui/fonts';
 import { createRng, type Rng } from '../../core/rng';
 import { LONG_VOWEL, fitLines, fitText, glyphs, type Orientation } from './layout';
 import { isKnownWord, wordListChars } from './words';
+import { texAnisotropyAtLeast } from '../../render/textureQuality';
 
 /**
  * Canvas texture generators for Japanese signage. All text is drawn with the bundled Noto Sans JP; call
@@ -197,7 +198,7 @@ function grime(g: CanvasRenderingContext2D, w: number, h: number, rng: Rng, amou
 function toTexture(c: HTMLCanvasElement): THREE.CanvasTexture {
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 8;
+  t.anisotropy = texAnisotropyAtLeast(8);
   t.generateMipmaps = true;
   t.minFilter = THREE.LinearMipmapLinearFilter;
   return t;

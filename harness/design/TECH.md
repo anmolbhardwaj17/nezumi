@@ -458,6 +458,8 @@ Stable GPU cost (`perf.gpuCost.ms`, DPR 2) a feature adds, measured on one page 
 | Wind | on, 30 Hz | in the region totals | in the region totals | +1, +1 shadow | 0 |
 | Creatures | 20 percent | 60 percent | all | at most +2 | 0 |
 | Clutter | on | CPU 0.05 ms mean a step | same | per prefab surface, inside the region budget | 0 |
+| Anisotropic filtering (P7-253: Low 4, Medium 8, High 16) | as before (4) | within noise of 4 (den, arcade, alley, kitchen, drains: +0.04 to -0.11 ms) [0.2] | not measured, same kind [0.3] | 0 | 0 |
+| Near detail on floors and walls (P7-253, `detailTex.ts`) | none (old programs) | in the anisotropy row (measured together) [0.2] | as Medium [0.3] | 0 | +0.1 MB (the shared grain) |
 | Audio (CPU, every preset) | shared IR, occlusion every 0.5 s, 6 loops | audio part of a frame under 40 ms at a hand over; occlusion 0.2 ms, foley 0.1 ms a step, music 0.5 ms a frame | same as Medium | none | 0 |
 
 ## Lighting standard (P2B)

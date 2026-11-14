@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { PLACEHOLDER_HINTS, type ImageId, type MusicId, type SfxId, type TextureId, type VoiceId } from './ids.generated';
 import { makePlaceholderPixels, type PlaceholderHint } from './placeholders';
 import { roughnessField, type RoughnessSpec } from './roughnessField';
+import { texAnisotropy } from '../render/textureQuality';
 
 export type AudioId = SfxId | MusicId | VoiceId;
 
@@ -424,7 +425,24 @@ export class AssetRegistry {
     tex.magFilter = THREE.LinearFilter;
     tex.minFilter = THREE.LinearMipmapLinearFilter;
     tex.generateMipmaps = true;
-    tex.anisotropy = 4;
+    tex.anisotropy = texAnisotropy();
+  }
+
+  /**
+   * P7-253: gives every live texture the current preset's anisotropy (a preset change). A changed one uploads again on its
+   * next use (three sets sampler parameters only at upload), so this runs only on a settings change, never per frame.
+   */
+  refreshAnisotropy(): number {
+    const a = texAnisotropy();
+    let n = 0;
+    for (const e of this.textures.values())
+      for (const t of [e.texture, e.normal]) {
+        if (!t || t.anisotropy === a) continue;
+        t.anisotropy = a;
+        if (t.image) t.needsUpdate = true;
+        n++;
+      }
+    return n;
   }
 }
 
