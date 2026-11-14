@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-14T11:50:41.626Z",
+  "updated": "2026-11-14T11:58:37.212Z",
   "phases": [
     {
       "id": "P0",
@@ -21918,7 +21918,8 @@
       "status": "doing",
       "attempts": 1,
       "notes": [
-        "Phone title menu (iPhone 13 landscape emulation, tunnel test 2026-11-14): only New Game fits, Continue is cut off, the touch tip overlaps the menu list, and keyboard key hints (arrows, Enter, Esc, F) still show on a touch device. Fit the whole menu at 844x390, hide key hints in touch mode."
+        "Phone title menu (iPhone 13 landscape emulation, tunnel test 2026-11-14): only New Game fits, Continue is cut off, the touch tip overlaps the menu list, and keyboard key hints (arrows, Enter, Esc, F) still show on a touch device. Fit the whole menu at 844x390, hide key hints in touch mode.",
+        "Anmol 2026-11-14: the title screen block (logo, tagline, menu panel and rows) and the start mission menu are too big on desktop and even bigger on phones. Make them compact and elegant at every size: smaller logo, tighter rows (about 60 percent of today's height), smaller panel, key hints smaller; same for the mission start or briefing menu and the pause menu."
       ],
       "created": "2026-11-14T11:14:20.228Z",
       "started": "2026-11-14T11:24:51.358Z"
