@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-14T16:39:51.468Z",
+  "updated": "2026-11-14T17:42:13.489Z",
   "phases": [
     {
       "id": "P0",
@@ -22143,6 +22143,23 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-14T15:11:58.182Z"
+    },
+    {
+      "id": "P7-307",
+      "phase": "P7",
+      "title": "ElevenLabs pilot: generate a small test set, Anmol approves before any batch",
+      "desc": "Anmol 2026-11-14: test ElevenLabs output before spending credits on the full set. Needs ELEVENLABS_API_KEY in .env (gitignored, Anmol adds it; never commit or log the key). Build harness/bin/elevenlabs.mjs (sound effects, music and text to speech endpoints, dry run mode, per call credit log, never runs a batch without --approved). Pilot set only: 6 sound effects (rat footstep on tile, squeak, stealth alert sting, UI click, rain on metal, human step), 1 music cue of about 45 s (Chapter 1 night theme), 4 voice barks (Haru, Tetsu, Ginko, a police officer; Japanese short lines from the dialogue data). Run the auto checks (length, loudness LUFS, peak and clipping, leading and trailing silence) and add a Listening page on the dashboard to play each with keep or redo and a note. Then stop and wait for Anmol's verdict before any batch.",
+      "accept": [
+        "dry run lists the 11 pilot calls and credit estimate; with the key, 11 files generated in assets_inbox/audio_pilot with passing auto checks; dashboard Listening page plays them and records keep or redo; no batch run; key never in git or logs"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "tooling",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-14T17:42:13.485Z"
     }
   ]
 }

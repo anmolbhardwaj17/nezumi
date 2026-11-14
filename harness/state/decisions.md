@@ -2884,3 +2884,5 @@ The arcade's lit vending faces (four drink pictures, headers, price displays, th
 - Why: Anmol (2026-11-14): the head moving up and down the same way every time feels like a glitch. Probe `region('idleActors')` (src/debug/idleProbe.ts) measures every body; negative control `region('idleCadence', {old: true})`. Table: harness/reports/p7_293/table.md.
 
 - 2026-11-14 (Anmol): once the agents now running finish, run at most one builder plus one verifier at a time (never two verifiers) while the laptop load is high (above about 12 on 12 cores). Two builders only when the load is low. Why: load reached 150 to 300 with two builders, two verifiers and other projects, and everything slowed about 10x.
+
+- 2026-11-14: ElevenLabs audio starts with a pilot of 11 files (6 sfx, 1 music, 4 voice); no batch generation until Anmol approves the pilot by ear. Why: credits are costly.
