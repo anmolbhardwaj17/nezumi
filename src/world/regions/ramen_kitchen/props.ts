@@ -16,25 +16,77 @@ const HALF_PI = Math.PI / 2;
 const STEEL = 0xdde1e6;
 const STEEL_DARK = 0xb4bac2;
 const STEEL_LIGHT = 0xf0f3f6;
-const WHITE = 0xd4d6d0;
 
 const box = (half: V3, pos: V3, rot?: V3): ColliderSpec => ({ shape: 'box', pos, half, ...(rot ? { rot } : {}) });
 const pick = <T>(list: readonly T[], i: number): T => list[((i % list.length) + list.length) % list.length] as T;
 
-/** A steel cabinet: toe kick, body, door panels with handles on the front (+z), top slab with a lip. `both` also fronts the back (an island). */
-function cabinet(b: PartBuilder, w: number, d: number, both: boolean): void {
+/** P7-242: cabinet doors and drawer fronts are painted sheet steel (`enamel`, pale cool grey; brushed steel read as dark wood). */
+const DOOR = 0xa9b0b8;
+const DOOR_PANEL = 0x969da6;
+const HANDLE = 0xd6dade;
+/** Door and drawer fronts stand at most this far proud of the body (counter A's cord runs down a door 1.9 cm out). */
+const FRONT = 0.011;
+
+/**
+ * A framed front facing +z (a cabinet door or a drawer): a raised frame (an extruded ring, 32 triangles) round a panel
+ * recessed 8 mm, at (x, y) on the face plane `z` (its back flush with the body). `side` -1 turns it to face -z.
+ */
+function framedFront(b: PartBuilder, x: number, y: number, z: number, w: number, h: number, rail: number, side: number): void {
+  const s = new THREE.Shape([new THREE.Vector2(-w / 2, -h / 2), new THREE.Vector2(w / 2, -h / 2), new THREE.Vector2(w / 2, h / 2), new THREE.Vector2(-w / 2, h / 2)]);
+  const iw = w / 2 - rail;
+  const ih = h / 2 - rail;
+  s.holes.push(new THREE.Path([new THREE.Vector2(-iw, -ih), new THREE.Vector2(-iw, ih), new THREE.Vector2(iw, ih), new THREE.Vector2(iw, -ih)]));
+  const ring = new THREE.ExtrudeGeometry(s, { depth: FRONT, bevelEnabled: false, curveSegments: 1 });
+  const rot: V3 = side > 0 ? [0, 0, 0] : [0, Math.PI, 0];
+  b.add('enamel', DOOR, ring, { at: [x, y, z], rot });
+  // The recessed panel: a plain face 3 mm out, darker at the bottom (kitchen grime and the frame's shadow).
+  const f = b.parts.length;
+  b.add('enamel', DOOR_PANEL, new THREE.PlaneGeometry(iw * 2, ih * 2), { at: [x, y, z + side * 0.003], rot });
+  b.shade(f, (_x, py) => 0.82 + 0.18 * Math.min(1, Math.max(0, (py - (y - ih)) / (ih * 2))));
+}
+
+/** A bar pull on two standoffs, `len` long, vertical or flat, 2.2 cm off the face plane `z` (toward `side`). */
+function barPull(b: PartBuilder, x: number, y: number, z: number, len: number, vertical: boolean, side: number): void {
+  const zz = z + side * (FRONT + 0.015);
+  b.box('metal', HANDLE, vertical ? [0.011, len, 0.011] : [len, 0.011, 0.011], { at: [x, y, zz] });
+  for (const e of [-1, 1]) {
+    const o = e * (len / 2 - 0.012);
+    b.box('metal', 0xb0b5bc, [0.008, 0.008, 0.02], { at: vertical ? [x, y + o, z + side * (FRONT + 0.006)] : [x + o, y, z + side * (FRONT + 0.006)] });
+  }
+}
+
+/**
+ * A steel cabinet (P7-242): a recessed black kick plate, the steel body, a bevelled steel top with a rolled front lip, and
+ * on the front (+z; `both` also the back, an island) framed enamel doors in pairs with vertical bar pulls at the meeting
+ * edges. `drawers` puts a row of framed drawer fronts with flat pulls over the doors. Fronts stay within `FRONT` of the body.
+ */
+function cabinet(b: PartBuilder, w: number, d: number, both: boolean, drawers = false): void {
   b.box('paint', 0x14171b, [w - 0.04, 0.08, d - 0.1], { at: [0, 0.04, 0] });
   b.box('steel', STEEL, [w, 0.78, d], { at: [0, 0.47, 0] });
-  b.box('steel', STEEL_LIGHT, [w + 0.02, 0.04, d + 0.02], { at: [0, COUNTER_H - 0.02, 0] });
-  b.box('steel', STEEL_DARK, [w + 0.02, 0.012, d + 0.02], { at: [0, COUNTER_H - 0.046, 0] });
+  // The top: a 4 cm slab with its front (and an island's back) edge rounded, and a rolled lip under the front edge.
+  const r = 0.014;
+  b.bevelBox('steel', STEEL_LIGHT, [w + 0.03, 0.04, d + 0.03], { axis: 'x', r: [0, 0, r, both ? r : 0], seg: 3 }, { at: [0, COUNTER_H - 0.02, 0] });
+  for (const side of both ? [1, -1] : [1]) b.box('steel', STEEL_DARK, [w + 0.03, 0.022, 0.012], { at: [0, COUNTER_H - 0.05, side * (d / 2 + 0.009)] });
   const n = Math.max(2, Math.round(w / 0.55));
   const pw = w / n;
+  const gap = 0.006;
+  // Doors from the kick plate's top (0.085) to under the drawers or the lip (0.84).
+  const top = drawers ? 0.66 : 0.835;
+  const dh = top - 0.09;
+  const dy = 0.09 + dh / 2;
   for (const side of both ? [1, -1] : [1]) {
+    const z = side * (d / 2);
     for (let i = 0; i < n; i++) {
       const x = -w / 2 + pw * (i + 0.5);
-      b.box('steel', i % 2 ? STEEL_DARK : STEEL, [pw - 0.025, 0.62, 0.012], { at: [x, 0.48, side * (d / 2 + 0.005)] });
-      b.box('metal', 0xc8ccd2, [0.14, 0.014, 0.018], { at: [x, 0.7, side * (d / 2 + 0.02)] });
-      for (const e of [-1, 1]) b.box('metal', 0xc8ccd2, [0.012, 0.014, 0.018], { at: [x + e * 0.07, 0.7, side * (d / 2 + 0.013)] });
+      framedFront(b, x, dy, z, pw - gap, dh, 0.045, side);
+      // Doors hang in pairs that meet in the middle: the pull sits at the meeting edge (a last odd door: its left edge).
+      const towardRight = i % 2 === 0 && i < n - 1;
+      const px = x + (towardRight ? 1 : -1) * (pw / 2 - 0.045) * side;
+      barPull(b, px, top - 0.13, z, 0.16, true, side);
+      if (drawers) {
+        framedFront(b, x, 0.75, z, pw - gap, 0.16, 0.03, side);
+        barPull(b, x, 0.775, z, 0.14, false, side);
+      }
     }
   }
   if (!both) b.box('steel', STEEL_LIGHT, [w, 0.15, 0.02], { at: [0, COUNTER_H + 0.075, -d / 2 + 0.01] });
@@ -68,7 +120,7 @@ function counterA(b: PartBuilder): void {
 }
 
 function counterB(b: PartBuilder): void {
-  cabinet(b, 1.7, 0.6, false);
+  cabinet(b, 1.7, 0.6, false, true);
   // The pass: a rail along the back with a hanging wire basket.
   b.box('steel', STEEL_DARK, [1.7, 0.018, 0.02], { at: [0, 1.22, -0.27] });
   for (const x of [-0.8, 0.8]) b.box('steel', STEEL_DARK, [0.018, 0.34, 0.018], { at: [x, 1.05, -0.27] });
@@ -81,9 +133,9 @@ function island(b: PartBuilder): void {
   for (const x of [-0.72, 0.72]) b.box('steel', STEEL_DARK, [0.014, 0.09, 0.014], { at: [x, 0.945, 0.345] });
 }
 
-const COUNTER_A = def({ id: 'kit_counter_a', label: 'steel counter with the sink, 2.2 m', family: 'furniture', size: [2.22, 1.221, 0.838], usedBy: ['ramen_kitchen'], surface: 'metal', shadow: true, build: counterA, colliders: () => [...cabinetCollider(2.2, 0.6), box([0.37, 0.025, 0.2], [-0.55, COUNTER_H + 0.025, 0.01])] });
-const COUNTER_B = def({ id: 'kit_counter_b', label: 'steel prep counter, 1.7 m', family: 'furniture', size: [1.72, 1.229, 0.639], usedBy: ['ramen_kitchen'], surface: 'metal', shadow: true, build: counterB, colliders: () => cabinetCollider(1.7, 0.6) });
-const ISLAND = def({ id: 'kit_island', label: 'steel island, 1.5 x 0.7 m', family: 'furniture', size: [1.52, 0.997, 0.758], usedBy: ['ramen_kitchen'], surface: 'metal', shadow: true, build: island, colliders: () => cabinetCollider(1.5, 0.7) });
+const COUNTER_A = def({ id: 'kit_counter_a', label: 'steel counter with the sink, 2.2 m', family: 'furniture', size: [2.23, 1.221, 0.843], usedBy: ['ramen_kitchen'], surface: 'metal', shadow: true, build: counterA, colliders: () => [...cabinetCollider(2.2, 0.6), box([0.37, 0.025, 0.2], [-0.55, COUNTER_H + 0.025, 0.01])] });
+const COUNTER_B = def({ id: 'kit_counter_b', label: 'steel prep counter, 1.7 m', family: 'furniture', size: [1.73, 1.229, 0.646], usedBy: ['ramen_kitchen'], surface: 'metal', shadow: true, build: counterB, colliders: () => cabinetCollider(1.7, 0.6) });
+const ISLAND = def({ id: 'kit_island', label: 'steel island, 1.5 x 0.7 m', family: 'furniture', size: [1.53, 0.997, 0.763], usedBy: ['ramen_kitchen'], surface: 'metal', shadow: true, build: island, colliders: () => cabinetCollider(1.5, 0.7) });
 
 /** One burner: grate ring and cross bars (cast iron), a blue pilot ring on the front ones. */
 function burner(b: PartBuilder, x: number, z: number, r: number, pilot: boolean): void {
@@ -462,21 +514,32 @@ function spiceShelf(b: PartBuilder): void {
   const w = SHELF.w;
   const dd = SHELF.depth;
   for (const y of [SHELF.lowTop, SHELF.highTop]) {
-    b.box('wood', 0xcdb895, [w, 0.025, dd], { at: [0, y - 0.0125, dd / 2] });
-    b.box('wood', 0xb8a27e, [w, 0.012, 0.012], { at: [0, y + 0.006, dd - 0.006] });
-    for (const x of [-w / 2 + 0.08, w / 2 - 0.08]) b.box('steel', STEEL_DARK, [0.014, 0.12, dd - 0.02], { at: [x, y - 0.085, dd / 2 - 0.01] });
+    // P7-242: a cream painted board (the old wood texture read as black planks) with its front edge rounded and a raised
+    // front lip (a rail on the board, things do not slide off).
+    b.bevelBox('paint', 0xd6cfbd, [w, 0.025, dd], { axis: 'x', r: [0.006, 0, 0.008, 0], seg: 2 }, { at: [0, y - 0.0125, dd / 2] });
+    b.box('paint', 0xc4bca8, [w, 0.014, 0.01], { at: [0, y + 0.007, dd - 0.005] });
+    // Two steel brackets under each board: an arm under the board and a diagonal brace down to the tile (a triangle).
+    for (const x of [-w / 2 + 0.1, w / 2 - 0.1]) {
+      b.box('steel', STEEL_DARK, [0.016, 0.004, dd - 0.015], { at: [x, y - 0.027, (dd - 0.015) / 2] });
+      const run = dd - 0.03;
+      b.box('steel', STEEL_DARK, [0.012, Math.hypot(0.1, run), 0.004], { at: [x, y - 0.079, run / 2 + 0.004], rot: [Math.atan2(run, 0.1), 0, 0] });
+    }
   }
-  // Tins and bottles on the upper board (the three loose jars on the lower board are knockable props the region adds).
-  const tins = [0xb03a2c, 0xc79a3a, 0x4f7a4a, 0xa8aeb6, 0x8a4a2a, 0xd8d0b8];
-  for (let i = 0; i < 6; i++) {
-    const x = -w / 2 + 0.07 + i * 0.065;
-    b.cyl('metal', pick(tins, i), 0.026, 0.026, 0.07 + (i % 3) * 0.012, { at: [x, SHELF.highTop + 0.04, dd / 2] }, 12);
-    b.cyl('metal', 0x2a2a2e, 0.027, 0.027, 0.008, { at: [x, SHELF.highTop + 0.078 + (i % 3) * 0.012, dd / 2] }, 12);
-  }
+  // Tins (printed labels from the shared atlas, P7-241) and bottles on the upper board (the three loose jars on the lower
+  // board are knockable props the region adds).
+  const labels = [LABEL_ATLAS.jars.chili, LABEL_ATLAS.jars.sesame, LABEL_ATLAS.jars.pepper, LABEL_ATLAS.jars.menma];
   for (let i = 0; i < 4; i++) {
-    const x = -w / 2 + 0.5 + i * 0.12;
-    b.cyl('glass', i % 2 ? 0x8ab07a : 0xc8a050, 0.03, 0.03, 0.14 + (i % 3) * 0.02, { at: [x, SHELF.highTop + 0.085, dd / 2] }, 12);
-    b.cyl('paint', 0x20201e, 0.012, 0.012, 0.03, { at: [x, SHELF.highTop + 0.17 + (i % 3) * 0.02, dd / 2] }, 8);
+    const h = 0.075 + (i % 3) * 0.012;
+    const at: V3 = [-w / 2 + 0.08 + i * 0.075, SHELF.highTop, dd / 2];
+    b.lathe('metal', 0xb4bac2, [[0.026, 0], [0.026, h], [0, h]], { at }, 8);
+    labelWrap(b, pick(labels, i), 0.0264, 0.012, h - 0.01, { at, rot: [0, 0.4 + i * 1.3, 0] }, 8, 1);
+  }
+  for (let i = 0; i < 2; i++) {
+    const h = 0.15 + i * 0.03;
+    const at: V3 = [-w / 2 + 0.56 + i * 0.16, SHELF.highTop, dd / 2];
+    // A soy or vinegar bottle: a shouldered glass lathe with a coloured cap.
+    b.lathe('glass', i === 1 ? 0x8ab07a : 0x5a3a22, [[0.03, 0], [0.03, h * 0.7], [0.014, h * 0.9], [0.012, h]], { at }, 8);
+    b.cyl('paint', i === 1 ? 0xd8c860 : 0xb8322a, 0.0135, 0.0135, 0.022, { at: [at[0], at[1] + h + 0.01, at[2]] }, 6);
   }
   // The hanging towel: a folded top on the board, then it hangs in front of the lip down to the counter.
   const tx = TOWEL.x - SHELF.cx;
@@ -490,7 +553,7 @@ const SPICE_SHELF = def({
   id: 'kit_spice_shelf',
   label: 'spice shelf with a hanging towel',
   family: 'furniture',
-  size: [1, 1.775, 0.156],
+  size: [1, 1.751, 0.156],
   usedBy: ['ramen_kitchen'],
   surface: 'wood',
   shadow: true,
@@ -548,27 +611,129 @@ const jar = (id: string, kind: JarKind, height: number): PrefabDef =>
   });
 const JARS = [jar('kit_jar_chili', 'chili', 0.099), jar('kit_jar_sesame', 'sesame', 0.099), jar('kit_jar_pepper', 'pepper', 0.106)];
 
-/** Dish drying rack on a low stand with a towel over it: a place to hide under. Back left open. */
+/**
+ * P7-242: a hanging cloth, both faces: a `w` x `h` sheet in the local XY plane facing +z, hung from its top edge (y = 0 down
+ * to -h), its folds swinging out toward +z more toward the hem (never behind z = 0). `stripes` adds blue bands (front face
+ * only, 1.5 mm out on the same folds) at those depths below the top.
+ */
+function drape(b: PartBuilder, color: number, w: number, h: number, xf: { at: V3; rot?: V3 }, seed: number, stripes: readonly number[] = [], sx = 8): void {
+  const fold = (x: number, y: number): number => {
+    const t = Math.min(1, -y / h);
+    return (0.004 + 0.02 * t) * (0.5 + 0.5 * Math.sin(x * 34 + seed + t * 1.3)) + 0.003 * t * (1 + Math.sin(x * 83 + seed * 2));
+  };
+  const ROWS = 3;
+  const sheet = (sw: number, sh: number, y0: number, nx: number, ny: number, out: number): THREE.PlaneGeometry => {
+    const g = new THREE.PlaneGeometry(sw, sh, nx, ny);
+    g.translate(0, y0 - sh / 2, 0);
+    const p = g.getAttribute('position') as THREE.BufferAttribute;
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i);
+      const y = p.getY(i);
+      // The hem is not quite straight: a little lift where a fold swings out.
+      const lift = y < -h + 1e-4 ? 0.008 * (0.5 + 0.5 * Math.sin(x * 34 + seed + 1.3)) : 0;
+      // A stripe sits on the main sheet's facets (its rows are linear between the fold rows), not on the true fold curve.
+      const k = Math.min(ROWS - 1, Math.max(0, Math.floor((-y / h) * ROWS)));
+      const ya = (-k * h) / ROWS;
+      const yb = (-(k + 1) * h) / ROWS;
+      const f = out ? fold(x, ya) + ((y - ya) / (yb - ya)) * (fold(x, yb) - fold(x, ya)) : fold(x, y);
+      p.setXYZ(i, x, y + lift, f + out);
+    }
+    g.computeVertexNormals();
+    return g;
+  };
+  const front = sheet(w, h, 0, sx, ROWS, 0);
+  const back = front.clone();
+  const idx = back.getIndex() as THREE.BufferAttribute;
+  for (let i = 0; i < idx.count; i += 3) {
+    const a = idx.getX(i + 1);
+    idx.setX(i + 1, idx.getX(i + 2));
+    idx.setX(i + 2, a);
+  }
+  const n = back.getAttribute('normal') as THREE.BufferAttribute;
+  for (let i = 0; i < n.count; i++) n.setXYZ(i, -n.getX(i), -n.getY(i), -n.getZ(i));
+  b.add('cloth', color, front, xf);
+  b.add('cloth', color, back, xf);
+  for (const d of stripes) b.add('cloth', 0x3a5a8a, sheet(w, 0.012, -d, sx, 1, 0.0015), xf);
+}
+
+/**
+ * Dish drying rack (P7-242, audit row 7): a wire rack of rails and tines holding eight plates on edge, standing in a drip
+ * tray on a low steel stand, a hand towel thrown over the rack's east end. A cloth hangs from under the tray down the front
+ * (the wall side) and both ends, so the rat hides under the stand (`hide_dish_rack`); the back (the room side) is open.
+ * Colliders unchanged.
+ */
+function dishRack(b: PartBuilder): void {
+  // The stand: four legs and two low stretchers.
+  for (const [x, z] of [[-0.22, -0.15], [0.22, -0.15], [-0.22, 0.15], [0.22, 0.15]] as const) b.box('steel', STEEL_DARK, [0.02, 0.19, 0.02], { at: [x, 0.095, z] });
+  for (const z of [-0.15, 0.15]) b.box('steel', STEEL_DARK, [0.42, 0.014, 0.01], { at: [0, 0.05, z] });
+  // The drip tray: a shallow steel pan with a rim and a spout at the front east corner.
+  b.box('steel', STEEL, [0.5, 0.008, 0.35], { at: [0, 0.196, 0] });
+  for (const z of [-0.171, 0.171]) b.box('steel', STEEL_LIGHT, [0.5, 0.02, 0.008], { at: [0, 0.206, z] });
+  for (const x of [-0.246, 0.246]) b.box('steel', STEEL_LIGHT, [0.008, 0.02, 0.334], { at: [x, 0.206, 0] });
+  b.box('steel', STEEL_LIGHT, [0.03, 0.006, 0.03], { at: [0.235, 0.2, 0.185], rot: [0.3, 0, 0] });
+  // The wire rack: base rails and cross wires, tines in pairs between the plates, top rails over the tines.
+  const y0 = 0.205;
+  const W = 0.006;
+  for (const z of [-0.11, 0.11]) {
+    b.box('steel', STEEL_LIGHT, [0.46, W, W], { at: [0, y0 + 0.004, z] });
+    b.box('steel', STEEL_LIGHT, [0.46, W * 0.7, W * 0.7], { at: [0, y0 + 0.075, z] });
+  }
+  for (const x of [-0.22, -0.075, 0.075, 0.22]) b.box('steel', STEEL_LIGHT, [W, W, 0.26], { at: [x, y0 + 0.004, 0] });
+  for (let i = 0; i <= 8; i++) for (const z of [-0.11, 0.11]) b.box('steel', STEEL_LIGHT, [0.004, 0.072, 0.004], { at: [-0.2 + i * 0.05, y0 + 0.04, z] });
+  // Eight plates on edge in the slots, alternately white and cream, one indigo; each leans a little.
+  const plates = [0xe6e2d6, 0xd9d4c4, 0xe6e2d6, 0x5a6f94, 0xd9d4c4, 0xe6e2d6, 0xd9d4c4, 0xe6e2d6];
+  for (let i = 0; i < 8; i++) {
+    const lean = 0.07 * Math.sin(i * 2.3);
+    b.cyl('paint', pick(plates, i), 0.1, 0.072, 0.013, { at: [-0.175 + i * 0.05, y0 + 0.1, 0], rot: [0, 0, HALF_PI + lean] }, 12);
+  }
+  // The hand towel over the east end: a tent over the three end plates' tops, hanging down both faces of the rack.
+  const tw = 0.15;
+  const tx = 0.15;
+  const g = new THREE.PlaneGeometry(tw, 0.46, 6, 10);
+  const p = g.getAttribute('position') as THREE.BufferAttribute;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i);
+    const s = p.getY(i); // along the cloth, -0.23 (front hem) to 0.23 (back hem)
+    const a = Math.abs(s);
+    // Round the plate tops (a circle of radius R about the plates' middle), then down past the rails, a little outward.
+    const R = 0.107;
+    const s1 = R * 1.2;
+    const th = Math.min(a, s1) / R;
+    const hang = Math.max(0, a - s1);
+    // Soft folds that deepen as it falls, and an uneven hem.
+    const z = Math.sign(s) * (R * Math.sin(th) + hang * 0.32 + hang * 0.09 * Math.sin(x * 70 + s * 8)) + 0.002 * Math.sin(x * 60 + s * 30);
+    const y = y0 + 0.1 + R * Math.cos(th) - hang + (a > 0.22 ? 0.012 * Math.sin(x * 45 + s * 20) : 0);
+    p.setXYZ(i, x + tx + 0.006 * Math.sin(s * 25), y, z);
+  }
+  g.computeVertexNormals();
+  const back = g.clone();
+  const idx = back.getIndex() as THREE.BufferAttribute;
+  for (let i = 0; i < idx.count; i += 3) {
+    const a = idx.getX(i + 1);
+    idx.setX(i + 1, idx.getX(i + 2));
+    idx.setX(i + 2, a);
+  }
+  const nb = back.getAttribute('normal') as THREE.BufferAttribute;
+  for (let i = 0; i < nb.count; i++) nb.setXYZ(i, -nb.getX(i), -nb.getY(i), -nb.getZ(i));
+  b.add('cloth', 0xd8dde2, g);
+  b.add('cloth', 0xd8dde2, back);
+  // The cloth hung from under the tray: down the front (wall side) and both ends, hem 3 cm off the floor.
+  const col = 0xc4ceda;
+  drape(b, col, 0.56, 0.165, { at: [0, 0.19, 0.182] }, 0.4, [0.1, 0.13]);
+  drape(b, col, 0.38, 0.165, { at: [0.258, 0.19, -0.005], rot: [0, HALF_PI, 0] }, 1.7, [0.1, 0.13]);
+  drape(b, col, 0.38, 0.165, { at: [-0.258, 0.19, -0.005], rot: [0, -HALF_PI, 0] }, 2.9, [0.1, 0.13]);
+}
+
+/** Dish drying rack on a low stand with cloth round it: a place to hide under. Back (room side) left open. */
 const DISH_RACK_DEF = def({
   id: 'kit_dish_rack',
-  label: 'dish rack on a low stand under a towel',
+  label: 'wire dish rack with plates on a low stand, cloth round it',
   family: 'furniture',
-  size: [0.56, 0.346, 0.416],
+  size: [0.56, 0.412, 0.395],
   usedBy: ['ramen_kitchen'],
   surface: 'cloth',
   shadow: true,
-  build(b) {
-    for (const [x, z] of [[-0.22, -0.15], [0.22, -0.15], [-0.22, 0.15], [0.22, 0.15]] as const) b.box('steel', STEEL_DARK, [0.02, 0.19, 0.02], { at: [x, 0.095, z] });
-    b.box('steel', STEEL, [0.5, 0.012, 0.35], { at: [0, 0.196, 0] });
-    for (let i = 0; i < 7; i++) b.box('steel', STEEL_DARK, [0.004, 0.06, 0.34], { at: [-0.2 + i * 0.066, 0.23, 0] });
-    for (let i = 0; i < 5; i++) b.cyl('paint', i % 2 ? 0xdcd8cc : 0xcfd0c6, 0.075, 0.075, 0.006, { at: [-0.18 + i * 0.09, 0.265, 0.02], rot: [0, 0, HALF_PI] }, 14);
-    // The towel: a sheet over the top and hangs down the front and the two sides; the back is open.
-    const col = 0xc4ceda;
-    b.box('cloth', col, [0.56, 0.012, 0.4], { at: [0, 0.34, 0.0] });
-    b.box('cloth', col, [0.56, 0.31, 0.01], { at: [0, 0.18, 0.205] });
-    for (const s of [-1, 1]) b.box('cloth', col, [0.01, 0.3, 0.4], { at: [s * 0.275, 0.18, 0.0] });
-    for (const dy of [0.12, 0.2]) b.box('cloth', 0x3a5a8a, [0.56, 0.012, 0.0105], { at: [0, dy, 0.2105] });
-  },
+  build: dishRack,
   colliders: () => [box([0.25, 0.006, 0.175], [0, 0.196, 0]), ...([[-0.22, -0.15], [0.22, -0.15], [-0.22, 0.15], [0.22, 0.15]] as const).map(([x, z]): ColliderSpec => box([0.01, 0.095, 0.01], [x, 0.095, z]))],
 });
 
@@ -595,27 +760,48 @@ const PANTRY_SACKS = def({
   colliders: () => [box([0.35, 0.25, 0.35], [0, 0.25, 0])],
 });
 
-/** A white rubber clog lying on its side with the opening toward -z: the rat tucks in. About 27 cm long. */
+/**
+ * P7-242 (audit row 18): a cook's wooden geta lying on its side. Built upright (a 26 x 11 cm plank with rounded corners on
+ * two tall teeth, a navy thong strap from the toe hole to the two side holes) and turned onto its outer edge, so the plank
+ * is a low wall and the two teeth stand out from it: the rat tucks into the channel between them (`hide_clog` sits in it,
+ * 12 cm along). The channel's middle is at local x 0; the geta runs z -0.01 to 0.25. A placement with rot [0, 0, -PI / 2]
+ * and y GETA.up stands it upright again.
+ */
+export const GETA = { len: 0.26, w: 0.11, plank: 0.024, tooth: 0.075, up: 0.0375 } as const;
+function geta(b: PartBuilder): void {
+  const { len, w, plank: T, tooth: H } = GETA;
+  const zc = 0.12;
+  b.group({ at: [H / 2, w / 2, 0], rot: [0, 0, HALF_PI] }, () => {
+    // Raw pale kiri wood (matte `paper`: the old wood texture read black at this size). The plank: rounded toe and heel
+    // corners, a darker worn footbed.
+    b.bevelBox('paper', 0xd9bf98, [w, T, len], { axis: 'y', r: 0.022, seg: 3 }, { at: [0, H + T / 2, zc] });
+    b.bevelBox('paper', 0x9a7c5a, [w - 0.02, 0.002, len - 0.05], { axis: 'y', r: 0.016, seg: 2 }, { at: [0, H + T + 0.0008, zc + 0.006] });
+    // The teeth: as wide as the plank, 2 cm thick, about 3 cm in from the toe and heel.
+    for (const tz of [zc - len / 2 + 0.045, zc + len / 2 - 0.05]) {
+      b.bevelBox('paper', 0xc9ad86, [w, H, 0.021], { axis: 'x', r: [0.003, 0.003, 0, 0], seg: 1 }, { at: [0, H / 2, tz] });
+      // A black rubber pad nailed under each tooth (kitchen geta grip a wet floor), 1 mm proud all round.
+      b.box('paper', 0x2a2624, [w + 0.002, 0.006, 0.023], { at: [0, 0.003, tz] });
+    }
+    // The hanao: from the toe hole up over the instep and back down to a hole on each side.
+    const top = H + T;
+    const toe: V3 = [0, top + 0.002, zc + len / 2 - 0.045];
+    for (const s of [-1, 1]) {
+      b.tube('cloth', 0x24304a, [toe, [s * 0.012, top + 0.03, zc + 0.04], [s * 0.036, top + 0.032, zc - 0.01], [s * 0.045, top + 0.012, zc - 0.035], [s * 0.046, top + 0.001, zc - 0.04]], 0.0055, undefined, 4, 8);
+    }
+    b.sphere('cloth', 0x8a2a2a, 0.008, { at: [toe[0], toe[1] + 0.004, toe[2]] }, 5);
+  });
+}
+
+/** The geta on its side, by the back door (the rat tucks in between its teeth). Was a white rubber clog until P7-242. */
 const CLOG = def({
   id: 'kit_clog',
-  label: 'rubber clog on its side',
+  label: 'wooden geta on its side',
   family: 'small',
-  size: [0.119, 0.119, 0.282],
+  size: [0.139, 0.11, 0.26],
   usedBy: ['ramen_kitchen'],
-  surface: 'tile',
+  surface: 'wood',
   shadow: true,
-  build(b) {
-    const outer: Array<[number, number]> = [[0.058, 0.0], [0.059, 0.02], [0.057, 0.12], [0.051, 0.2], [0.041, 0.255], [0.02, 0.275], [0, 0.279]];
-    const inner: Array<[number, number]> = [[0, 0.269], [0.016, 0.262], [0.036, 0.245], [0.046, 0.2], [0.052, 0.12], [0.054, 0.02], [0.054, 0.0]];
-    const at: V3 = [0, 0.059, 0];
-    b.lathe('rubber', WHITE, outer, { at, rot: [HALF_PI, 0, 0] }, 18);
-    b.lathe('rubber', 0xb6b8b2, inner, { at, rot: [HALF_PI, 0, 0] }, 18);
-    b.torus('rubber', WHITE, 0.0565, 0.0032, { at, rot: [0, 0, 0] }, 5, 18);
-    // Toe vents: a row of dark holes along the top.
-    for (let i = 0; i < 4; i++) b.cyl('rubber', 0x2a2c2e, 0.006, 0.006, 0.004, { at: [0, 0.117, 0.17 + i * 0.026] }, 8);
-    // The heel strap folded back.
-    b.box('rubber', 0xc2c4be, [0.095, 0.012, 0.03], { at: [0, 0.092, 0.05], rot: [-0.5, 0, 0] });
-  },
+  build: geta,
 });
 
 /** A mop leaning against the wall: wooden pole and a grey string head (wall at z = 0, lean toward +z). */
