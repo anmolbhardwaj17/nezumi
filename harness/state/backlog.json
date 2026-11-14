@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-14T05:19:55.169Z",
+  "updated": "2026-11-14T06:08:36.536Z",
   "phases": [
     {
       "id": "P0",
@@ -21359,11 +21359,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "polish",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-14T05:14:42.651Z",
-      "started": "2026-11-14T05:15:04.235Z"
+      "started": "2026-11-14T05:15:04.235Z",
+      "done": "2026-11-14T06:08:36.502Z",
+      "summary": "CAMERA.tipOut lifts a steep view toward -0.82 while the rat box stays in frame and 1 m of room is free, lens toward 77 deg; corner pitch -1.1 to -1.2 now -0.92 to -0.99 facing room; -0.93 accepted as the corner limit (decision). Self-check: sheet read (room past the rat at 120 and 180 deg), camera_corner_turn 5 of 5, camtipoff control fails, camera_far, den, wall_back, ledge_overlook, mouse_look_real, M01 ok; quick ok except a corner_turn yaw burst flake under load passing alone.",
+      "commit": "8d05b813"
     }
   ]
 }
