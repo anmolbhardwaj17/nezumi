@@ -2684,3 +2684,13 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-14 13:24 [P7-272] start (attempt 1): Perf leftovers: pachinko front draws, vending cold build, M28 look ahead frame, den and kitchen sliced builds
 - 2026-11-14 13:32 [P7-266] done: Beer poster canvas ppm 500 (cap 2560 px), board backing 1024, grating tile 0.32 m. Catwalk blurry share 27 to 60 percent down to 10 to 17. Self-check: sheet read (fine mesh grating, sharper poster), rooftops 216 MB of 256 at 60 fps, quick OK.
 - 2026-11-14 13:32 [P7-263] done: Reduce motion defaults from prefers-reduced-motion when no saved answer; pause holds and resumes the current voice file too. Self-check: settings and audio unit tests (first run, saved on and off, voice pause and resume), quick OK.
+- 2026-11-14 13:32 [P7-087] start (attempt 1): Turn your phone sideways screen
+- 2026-11-14 13:32 [P7-109] start (attempt 1): Art bench: map cat portraits to their 3D cats
+- 2026-11-14 13:43 [P7-273] added: Environment polish audit: every region, find empty walls, bare areas and weird spots; rooftops (terrace) look
+- 2026-11-14 13:43 mentor message mmwg4ps4o handled: Agreed. P7-273 sends one agent through every area like a player to list empty walls, bare corners and anything that feels unfinished, ranked. For the rooftops it tests texture, color grade and fog one at a time to find what makes it look bad. Fix tasks per area follow from its list.
+- 2026-11-14 13:43 [P7-273] start (attempt 1): Environment polish audit: every region, find empty walls, bare areas and weird spots; rooftops (terrace) look
+- 2026-11-14 13:44 mentor message mmwg4q9po handled: Understood: not just broken spots, every area should feel lived in. The audit now lists where small details are missing everywhere (clutter, signs, wires, plants, stains, lights), and the fixes go area by area.
+- 2026-11-14 13:45 mentor message mmwg4sg5q handled: Yes. That is the pachinko front from the street: flat, blocky machine pictures behind the glass. The builder is on exactly this now (P7-256). It will show sharp new machine art with depth behind real glass, with a lit hall inside.
+- 2026-11-14 13:53 [P7-087] done: Rotate card on touch devices held upright, pauses via Game.setHold, resumes on landscape, never on desktop. Self-check: sheet read (card shows, landscape resumes), rotate_screen and rotate_screen_desktop ok, quick OK.
+- 2026-11-14 13:53 [P7-109] done: Art bench vs3d maps portrait_shiro, kit_shiro and market_cat to their 3D cats. Self-check: three bench shots read (card beside each cat), plan tests, quick OK. Market cat spawn in M21 and M47 split to a new task.
+- 2026-11-14 13:53 [P7-274] added: Rotate card larger on phones; market cat in the M21 and M47 fish market

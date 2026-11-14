@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-14T08:02:07.475Z",
+  "updated": "2026-11-14T08:23:06.776Z",
   "phases": [
     {
       "id": "P0",
@@ -5229,11 +5229,15 @@
       "agent": "builder",
       "priority": 4,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "done",
+      "attempts": 1,
       "notes": [],
       "created": "2026-10-09T19:00:22.125Z",
-      "order": 370
+      "order": 370,
+      "started": "2026-11-14T08:02:30.276Z",
+      "done": "2026-11-14T08:23:06.643Z",
+      "summary": "Rotate card on touch devices held upright, pauses via Game.setHold, resumes on landscape, never on desktop. Self-check: sheet read (card shows, landscape resumes), rotate_screen and rotate_screen_desktop ok, quick OK.",
+      "commit": "8623e2e6"
     },
     {
       "id": "P2-122",
@@ -11868,11 +11872,15 @@
       "agent": "builder",
       "priority": 4,
       "kind": "polish",
-      "status": "todo",
-      "attempts": 0,
+      "status": "done",
+      "attempts": 1,
       "notes": [],
       "created": "2026-10-27T19:36:34.097Z",
-      "order": 120
+      "order": 120,
+      "started": "2026-11-14T08:02:30.323Z",
+      "done": "2026-11-14T08:23:06.708Z",
+      "summary": "Art bench vs3d maps portrait_shiro, kit_shiro and market_cat to their 3D cats. Self-check: three bench shots read (card beside each cat), plan tests, quick OK. Market cat spawn in M21 and M47 split to a new task.",
+      "commit": "8623e2e6"
     },
     {
       "id": "P4-078",
@@ -21079,7 +21087,9 @@
       "kind": "polish",
       "status": "doing",
       "attempts": 1,
-      "notes": [],
+      "notes": [
+        "Anmol 2026-11-14 flagged this exact view (p256_before_sg_door): the pachinko front entrance shows flat pixelated machine cards through the glass doors and side windows. Make it read like a real lit hall seen through glass: sharp new board atlas at proper resolution (no blocky pixels), depth (rows of machines or parallax layers), real glass reflections, a lit interior, door frame and entrance detail."
+      ],
       "created": "2026-11-14T00:27:14.893Z",
       "started": "2026-11-14T07:54:46.921Z"
     },
@@ -21426,6 +21436,43 @@
       "notes": [],
       "created": "2026-11-14T07:16:38.645Z",
       "started": "2026-11-14T07:54:46.968Z"
+    },
+    {
+      "id": "P7-273",
+      "phase": "P7",
+      "title": "Environment polish audit: every region, find empty walls, bare areas and weird spots; rooftops (terrace) look",
+      "desc": "Anmol 2026-11-14: walk every region like a player and find what looks unfinished: empty or blank walls, bare floors and corners with nothing in them, repeated or stretched textures, odd lighting, floating or clipping props, places that feel like a test level. Special focus: the rooftops (terrace), which look bad; decide whether it is the roof surface texture, the colour grade, fog and atmosphere, or the lack of dressing, by A/B shots (texture swap, grade off, fog off). Shoot each region's player paths at the game camera (day, night, storm where they exist), write docs/environment_audit.md ranked by how bad and how often seen, with a concrete dressing or look fix per item inside the region budgets (reuse props, decals, trim, grime, lights), and ready task.mjs add lines grouped per region. No game changes in this task except harmless debug poses.",
+      "accept": [
+        "environment_audit.md covers every story region with shots read by eye and ranked findings; rooftops A/B shots show the cause of the bad look; fix tasks listed per region with budgets"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "mentor",
+      "status": "doing",
+      "attempts": 1,
+      "notes": [
+        "Anmol 2026-11-14 follow-up: not only bad spots; many places need small things here and there for a richer, lived-in vibe. Audit every area for missing set dressing, not just defects."
+      ],
+      "created": "2026-11-14T08:13:45.063Z",
+      "started": "2026-11-14T08:13:58.506Z"
+    },
+    {
+      "id": "P7-274",
+      "phase": "P7",
+      "title": "Rotate card larger on phones; market cat in the M21 and M47 fish market",
+      "desc": "From P7-087 and P7-109: the turn your phone card is small on a 390x844 screen (scale icon and text up about 2x); spawn the market cat look in the fish market missions M21 and M47 (M38 already does).",
+      "accept": [
+        "rotate_screen shot read: card fills a good share of the screen; M21 and M47 show the market cat; quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 4,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-14T08:23:06.775Z"
     }
   ]
 }
