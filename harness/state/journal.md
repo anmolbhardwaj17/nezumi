@@ -2746,3 +2746,5 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-14 17:01 [P7-302] added: Small containers: cardboard box, styro crate, bucket, ball cup, lighter
 - 2026-11-14 17:01 [P7-303] added: Den: shrine top, stove, wardrobe clothes, hatch
 - 2026-11-14 17:01 [P7-304] added: Open umbrella, raft floats, kitchen counter doors
+- 2026-11-14 17:01 [P7-276] start (attempt 2): Rooftops dressing: parapet feet, stair hut corner, roof B and C floors
+- 2026-11-14 17:20 [P7-289] done: Prize counter rebuilt: lit glass cases with 3D prizes (plush, sake, boxed toys, snacks, cartons, watches, price tags), prize wall with 景品 sign, counter top kit, plush case; 122 props re-scored strictly, 27 fail, 7 tasks P7-298 to P7-304. Verifier PASS: own game and rat eye shots read (player could post it), pachinko_medium_dpr2 134 draws 185 MB 60 fps, views, look, route_a, M11 ok, quick fresh.
