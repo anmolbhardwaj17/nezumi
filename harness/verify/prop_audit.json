@@ -122,6 +122,26 @@
    ]
   },
   {
+   "id": "sg_koban_booth_day",
+   "label": "shotengai koban booth by day",
+   "region": "shotengai",
+   "time": "day",
+   "min": [
+    32.6,
+    -0.02,
+    2.0
+   ],
+   "max": [
+    36.85,
+    2.8,
+    4.2
+   ],
+   "face": [
+    0,
+    -1
+   ]
+  },
+  {
    "id": "sg_steel_cabinet",
    "label": "shotengai steel cabinet (route C end)",
    "region": "shotengai",

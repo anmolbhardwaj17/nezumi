@@ -1,7 +1,9 @@
+import * as THREE from 'three';
 import { def, type ColliderSpec, type PrefabDef } from '../../prefabs/library/types';
 import { hashNoise, type PartBuilder, type V3 } from '../../prefabs/parts';
 import { CHEST, LADDER, SHRINE, TETSU } from './layout';
 import { buildNest } from './nest';
+import { LABEL_ATLAS, labelQuad, labelWrap } from '../../prefabs/labelAtlas';
 
 /**
  * Den only props: the shrine dais, Miso's stove, pantry and stall, Denki's bench, Tetsu's tatami and the rest. Same
@@ -26,6 +28,19 @@ function cap(b: PartBuilder, color: number, at: V3, rot?: V3): void {
   b.lathe('metal', color, CAP_PROFILE, { at, ...(rot ? { rot } : {}) }, 12);
 }
 
+/** P7-244: what stands on the dais top (meters over the dais, z from the dais centre; the back edge is -SHRINE.hz). */
+export const SHRINE_TOP = {
+  step: 0.05,
+  hokora: { w: 0.14, d: 0.06, body: 0.15 },
+  toriiZ: -0.26,
+  stand: 0.04,
+  standZ: -0.18,
+  candleX: 0.21,
+  candleZ: -0.22,
+  /** The spools' height: the candle stubs stand on them. */
+  candleY: 0.09,
+} as const;
+
 function shrineAndDais(b: PartBuilder): void {
   const { hx, hz, h } = SHRINE;
   // Dais: sewer brick base under an old wooden top, a lacquer red band between them (P2-066: 70 cm, the brick grew).
@@ -33,35 +48,66 @@ function shrineAndDais(b: PartBuilder): void {
   b.box('brick', 0xe6d8cc, [hx * 2, brickH, hz * 2], { at: [0, brickH / 2, 0] });
   b.box('lacquer', 0xd8d0c8, [hx * 2 + 0.004, 0.012, hz * 2 + 0.004], { at: [0, brickH + 0.006, 0] });
   b.box('wood', 0xeadcc4, [hx * 2, 0.094, hz * 2], { at: [0, h - 0.047, 0] });
-  // Shrine plate at the back, the torii in front of it, then the cap pile.
-  const pz = -0.22;
-  b.box('lacquer', 0xffffff, [0.34, 0.025, 0.18], { at: [0, h + 0.0125, pz] });
-  for (const x of [-0.07, 0.07]) b.cyl('lacquer', RED, 0.008, 0.009, 0.16, { at: [x, h + 0.025 + 0.08, pz - 0.06] }, 8);
-  b.box('lacquer', RED, [0.18, 0.012, 0.022], { at: [0, h + 0.025 + 0.166, pz - 0.06] });
-  b.box('lacquer', 0x1c1816, [0.19, 0.005, 0.024], { at: [0, h + 0.025 + 0.174, pz - 0.06] });
-  b.box('lacquer', RED, [0.15, 0.008, 0.014], { at: [0, h + 0.025 + 0.12, pz - 0.06] });
+  // P7-244 (audit row 12): the shrine rises over the dais' edge so it reads from the floor and the hub camera: a little
+  // cedar hokora on a step against the back, the torii in front of it, the offerings on a raised white stand, and the
+  // candle pair up on two thread spools (the candles are `candle_stub` placements at `SHRINE_TOP.candleY`).
+  const T = SHRINE_TOP;
+  const hz0 = -SHRINE.hz + 0.004;
+  b.box('wood', 0xcdb08a, [T.hokora.w + 0.06, T.step, T.hokora.d + 0.012], { at: [0, h + T.step / 2, hz0 + (T.hokora.d + 0.012) / 2] });
+  b.group({ at: [0, h + T.step, hz0 + 0.006 + T.hokora.d / 2] }, () => {
+    const { w, d, body } = T.hokora;
+    // Body: pale cedar, a darker frame round the front, the round gold mirror and a zigzag of white paper.
+    b.box('wood', 0xf0dcb8, [w, body, d], { at: [0, body / 2, 0] });
+    for (const x of [-1, 1]) b.box('wood', 0x9a7450, [0.012, body, 0.006], { at: [x * (w / 2 - 0.006), body / 2, d / 2 + 0.002] });
+    b.box('wood', 0x9a7450, [w, 0.012, 0.006], { at: [0, body - 0.006, d / 2 + 0.002] });
+    b.box('wood', 0x9a7450, [w, 0.012, 0.006], { at: [0, 0.006, d / 2 + 0.002] });
+    b.cyl('paint', GOLD, 0.028, 0.028, 0.004, { at: [0, body * 0.52, d / 2 + 0.004], rot: [HALF_PI, 0, 0] }, 14);
+    b.cyl('paint', 0x7a5a2a, 0.031, 0.031, 0.003, { at: [0, body * 0.52, d / 2 + 0.0025], rot: [HALF_PI, 0, 0] }, 14);
+    for (let i = 0; i < 4; i++) b.box('paper', 0xf6f2e8, [0.012, 0.016, 0.002], { at: [(i % 2 ? 1 : -1) * 0.004, body - 0.022 - i * 0.014, d / 2 + 0.006], rot: [0, 0, (i % 2 ? 1 : -1) * 0.5] });
+    // Gabled roof: two dark boards over the ridge, eaves out past the body on every side, a gold ridge cap.
+    const ry = body + 0.002;
+    const slope = 0.5;
+    const half = w / 2 + 0.03;
+    const run = half / Math.cos(slope);
+    for (const x of [-1, 1]) b.box('lacquer', 0x2a2220, [run, 0.008, d + 0.05], { at: [x * half / 2, ry + Math.tan(slope) * half / 2, 0], rot: [0, 0, -x * slope] });
+    b.box('paint', GOLD, [0.012, 0.008, d + 0.054], { at: [0, ry + Math.tan(slope) * half + 0.002, 0] });
+  });
+  // The torii in front of the hokora, standing on the dais.
+  const pz = T.toriiZ;
+  for (const x of [-0.07, 0.07]) b.cyl('lacquer', RED, 0.008, 0.009, 0.185, { at: [x, h + 0.0925, pz] }, 8);
+  b.box('lacquer', RED, [0.18, 0.012, 0.022], { at: [0, h + 0.191, pz] });
+  b.box('lacquer', 0x1c1816, [0.19, 0.005, 0.024], { at: [0, h + 0.199, pz] });
+  b.box('lacquer', RED, [0.15, 0.008, 0.014], { at: [0, h + 0.145, pz] });
   // Omamori hanging from the crossbar: cord, red pouch, gold band and a bead.
-  b.cyl('rubber', GOLD, 0.0008, 0.0008, 0.05, { at: [0, h + 0.025 + 0.095, pz - 0.05] }, 4);
-  b.box('cloth', RED, [0.03, 0.042, 0.009], { at: [0, h + 0.025 + 0.055, pz - 0.05] });
-  b.box('cloth', GOLD, [0.031, 0.006, 0.0095], { at: [0, h + 0.025 + 0.07, pz - 0.05] });
-  b.sphere('metal', GOLD, 0.004, { at: [0, h + 0.025 + 0.03, pz - 0.05] }, 8);
-  // Cap pile: rows of 5, 4, 3, 2 across two deep, in the shrine's colours.
+  b.cyl('rubber', GOLD, 0.0008, 0.0008, 0.05, { at: [0, h + 0.12, pz + 0.01] }, 4);
+  b.box('cloth', RED, [0.03, 0.042, 0.009], { at: [0, h + 0.08, pz + 0.01] });
+  b.box('cloth', GOLD, [0.031, 0.006, 0.0095], { at: [0, h + 0.095, pz + 0.01] });
+  b.sphere('metal', GOLD, 0.004, { at: [0, h + 0.055, pz + 0.01] }, 8);
+  // The offering stand: a white lacquer tray on a low plinth, the cap pile on it (rows of 5, 4, 3, 2, two deep), an offering
+  // coin and a thimble of tea with a stick of incense burning in it.
+  const sy = h + T.stand;
+  const sz0 = T.standZ;
+  b.box('lacquer', 0xffffff, [0.34, 0.012, 0.13], { at: [0, sy - 0.006, sz0] });
+  b.box('wood', 0xd8c8a8, [0.3, T.stand - 0.012, 0.11], { at: [0, h + (T.stand - 0.012) / 2, sz0] });
   let n = 0;
   for (let lvl = 0; lvl < 4; lvl++) {
     const count = 5 - lvl;
     for (let i = 0; i < count; i++) {
       for (const dz of [-0.0145, 0.0145]) {
         const x = (i - (count - 1) / 2) * 0.028;
-        cap(b, pick(CAP_COLORS, n++), [x, h + 0.025 + lvl * 0.0056, pz + 0.035 + dz]);
+        cap(b, pick(CAP_COLORS, n++), [x, sy + lvl * 0.0056, sz0 - 0.01 + dz]);
       }
     }
   }
-  // An offering coin and a thimble of tea on the plate.
-  b.cyl('metal', GOLD, 0.0115, 0.0115, 0.002, { at: [0.11, h + 0.026, pz + 0.05] }, 14);
-  b.lathe('metal', 0xd4d4dc, [[0, 0.0216], [0.0055, 0.0212], [0.0078, 0.0188], [0.0085, 0.012], [0.0092, 0.0035], [0.0102, 0], [0.0098, 0.003], [0.0092, 0.012], [0.0085, 0.0205], [0, 0.024]], { at: [-0.11, h + 0.025, pz + 0.05] }, 12);
-  // A stick of incense burning in the thimble.
-  b.cyl('wood', 0xc9a46a, 0.0007, 0.0007, 0.05, { at: [-0.11, h + 0.025 + 0.03, pz + 0.05], rot: [0.08, 0, 0.1] }, 4);
-  b.sphere('glow', 0xff7a3a, 0.0015, { at: [-0.1085, h + 0.025 + 0.057, pz + 0.0505] }, 5);
+  b.cyl('metal', GOLD, 0.0115, 0.0115, 0.002, { at: [0.12, sy + 0.001, sz0 + 0.03] }, 14);
+  b.lathe('metal', 0xd4d4dc, [[0, 0.0216], [0.0055, 0.0212], [0.0078, 0.0188], [0.0085, 0.012], [0.0092, 0.0035], [0.0102, 0], [0.0098, 0.003], [0.0092, 0.012], [0.0085, 0.0205], [0, 0.024]], { at: [-0.12, sy, sz0 + 0.03] }, 12);
+  b.cyl('wood', 0xc9a46a, 0.0007, 0.0007, 0.05, { at: [-0.12, sy + 0.03, sz0 + 0.03], rot: [0.08, 0, 0.1] }, 4);
+  b.sphere('glow', 0xff7a3a, 0.0015, { at: [-0.1185, sy + 0.057, sz0 + 0.0305] }, 5);
+  // The candle pair's stands: two wooden thread spools, red thread wound on them.
+  for (const x of [-T.candleX, T.candleX]) {
+    for (const y of [0.004, T.candleY - 0.004]) b.cyl('wood', 0xd8bc90, 0.03, 0.03, 0.008, { at: [x, h + y, T.candleZ] }, 10);
+    b.cyl('cloth', 0xb8322a, 0.021, 0.021, T.candleY - 0.016, { at: [x, h + T.candleY / 2, T.candleZ] }, 10);
+  }
   // The chopstick ladder on the south face: two rails (chopsticks lashed end to end), a rung every 4.7 cm, red thread at
   // every crossing and round the lashings.
   const lz = LADDER.faceZ - SHRINE.cz + 0.0055;
@@ -79,12 +125,18 @@ const shrineDef = def({
   id: 'den_shrine',
   label: 'bottle-cap shrine on its dais, with the chopstick ladder',
   family: 'masonry',
-  size: [SHRINE.hx * 2 + 0.004, SHRINE.h + 0.201, 0.715],
+  size: [SHRINE.hx * 2 + 0.004, SHRINE.h + 0.263, 0.73],
   usedBy: ['den'],
   surface: 'wood',
   shadow: true,
   build: shrineAndDais,
-  colliders: () => [box([SHRINE.hx, SHRINE.h / 2, SHRINE.hz], [0, SHRINE.h / 2, 0])],
+  colliders: () => {
+    // The hokora and its step stand solid against the back (the rat's goal is the dais' middle, 0.3 m in front).
+    const T = SHRINE_TOP;
+    const d = T.hokora.d + 0.012;
+    const top = T.step + T.hokora.body;
+    return [box([SHRINE.hx, SHRINE.h / 2, SHRINE.hz], [0, SHRINE.h / 2, 0]), box([T.hokora.w / 2 + 0.03, top / 2, d / 2], [0, SHRINE.h + top / 2, -SHRINE.hz + 0.004 + d / 2])];
+  },
 });
 
 /** Matchbox drawer chest, thickness along x, length along z; one drawer slot in the bottom row is empty: the squeeze. */
@@ -198,57 +250,100 @@ const chestDef = def({
  * above it. Origin on the chest top (placed at CHEST.height), thickness along x, length along z.
  */
 export const CHEST_STOCK = { h: 0.566 } as const;
+/**
+ * P7-244 (audit row 11): the stock as real goods, each printed side on the shared label atlas (`label` surface, one more
+ * draw a batch cell, no shadow). North: two kraft cartons tied with twine. Middle: a square tin with a burlap sack slumped
+ * on it. South: a wooden tea chest with its lid pushed ajar, a pickle jar and a can on the lid. Under 900 triangles.
+ */
 function chestStock(b: PartBuilder): void {
   const hx = CHEST.thickness / 2 - 0.004;
   const zl = -CHEST.length / 2 + 0.006;
   const zr = CHEST.length / 2 - 0.006;
   const H = CHEST_STOCK.h;
-  // North: a slatted wooden tea crate, its slats and corner posts, a paper label and a twist of wire on the lid.
-  const c0 = zl;
-  const c1 = zl + 0.43;
-  const cz = (c0 + c1) / 2;
-  const cl = c1 - c0;
-  b.box('wood', 0x9c7a52, [hx * 2 - 0.01, H - 0.006, cl - 0.01], { at: [0, (H - 0.006) / 2, cz] });
-  for (let i = 0; i < 5; i++) {
-    const y = 0.04 + i * ((H - 0.08) / 4);
-    for (const s of [-1, 1]) b.box('wood', 0xb8946a, [0.008, 0.07, cl], { at: [s * (hx - 0.004), y, cz] });
-  }
-  for (const s of [-1, 1]) for (const t of [-1, 1]) b.box('wood', 0x6e5236, [0.016, H, 0.016], { at: [s * (hx - 0.008), H / 2, cz + t * (cl / 2 - 0.008)] });
-  b.box('wood', 0xa98560, [hx * 2, 0.012, cl], { at: [0, H - 0.006, cz] });
-  for (const s of [-1, 1]) b.box('paper', 0xe6dcc0, [0.002, 0.11, 0.16], { at: [s * (hx + 0.001), H * 0.55, cz + 0.04] });
-  for (const s of [-1, 1]) b.box('paper', 0xb8423a, [0.0025, 0.03, 0.03], { at: [s * (hx + 0.0015), H * 0.55 + 0.03, cz - 0.02] });
-  b.tube('metal', 0x8c8f94, [[-0.06, H + 0.002, cz - 0.1], [0, H + 0.004, cz - 0.08], [0.06, H + 0.002, cz - 0.11]], 0.0015, undefined, 4, 8);
-  // Middle: two cardboard cartons, the upper one a little turned, brown tape over the top and a string tie.
-  const m0 = c1 + 0.006;
-  const m1 = m0 + 0.41;
-  const mz = (m0 + m1) / 2;
-  const ml = m1 - m0;
+  const A = LABEL_ATLAS;
+  const KRAFT = 0xfff0d6;
+  const TWINE = 0xeee4c8;
+  const TAPE = 0xa07a46;
+  /** A print on both room faces (+x and -x), 1 mm proud of a face at `fx`. */
+  const sides = (rect: Parameters<typeof labelQuad>[1], w: number, h: number, fx: number, y: number, z: number, yaw = 0): void => {
+    for (const s of [-1, 1]) labelQuad(b, rect, w, h, { at: [s * (fx + 0.001), y, z], rot: [0, s * HALF_PI + yaw, 0] });
+  };
+
+  // ---- North: two kraft cartons, the upper one a little turned, a tape seam and twine both ways.
+  const n0 = zl;
+  const n1 = zl + 0.42;
+  const nz = (n0 + n1) / 2;
+  const nl = n1 - n0;
   const lowH = 0.3;
-  b.box('cardboard', 0xc49a62, [hx * 2 - 0.004, lowH, ml], { at: [0, lowH / 2, mz] });
-  b.box('cardboard', 0xb38a56, [hx * 2 - 0.012, H - lowH, ml - 0.012], { at: [0, lowH + (H - lowH) / 2, mz], rot: [0, 0.025, 0] });
-  b.box('paper', 0x8a6a3e, [0.05, 0.003, ml - 0.01], { at: [0, H + 0.0015, mz], rot: [0, 0.025, 0] });
-  for (const s of [-1, 1]) b.box('paper', 0x8a6a3e, [0.003, 0.06, 0.05], { at: [s * (hx - 0.004), H - 0.03, mz] });
-  b.box('paper', 0x8a6a3e, [hx * 2 + 0.002, 0.05, 0.003], { at: [0, lowH - 0.02, m0 - 0.0005] });
-  for (const s of [-1, 1]) b.box('cloth', 0xd8cfb8, [0.003, H + 0.004, 0.004], { at: [s * (hx - 0.002), H / 2, mz + 0.08] });
-  b.box('cloth', 0xd8cfb8, [hx * 2, 0.004, 0.004], { at: [0, H + 0.002, mz + 0.08] });
-  b.sphere('cloth', 0xd8cfb8, 0.009, { at: [0.02, H + 0.008, mz + 0.08] }, 6);
-  // South: a bundle wrapped in an indigo furoshiki, its knot on top.
-  const s0 = m1 + 0.006;
+  b.bevelBox('cardboard', KRAFT, [hx * 2 - 0.004, lowH, nl - 0.004], { axis: 'z', r: 0.006 }, { at: [0, lowH / 2, nz] });
+  sides(A.carton, 0.3, 0.225, hx - 0.002, lowH * 0.5, nz - 0.02);
+  const upH = H - lowH - 0.004;
+  const upYaw = 0.035;
+  b.group({ at: [0, lowH + 0.002, nz + 0.005], rot: [0, upYaw, 0] }, () => {
+    const w = hx * 2 - 0.022;
+    const l = nl - 0.04;
+    b.bevelBox('cardboard', 0xf2dcb8, [w, upH, l], { axis: 'z', r: 0.006 }, { at: [0, upH / 2, 0] });
+    for (const s of [-1, 1]) labelQuad(b, A.carton, 0.26, 0.195, { at: [s * (w / 2 + 0.001), upH * 0.48, 0.01], rot: [0, s * HALF_PI, 0] });
+    // The flaps' tape seam along the top and down both ends.
+    b.box('paper', TAPE, [0.05, 0.002, l + 0.002], { at: [0, upH + 0.001, 0] });
+    for (const s of [-1, 1]) b.box('paper', TAPE, [0.05, 0.07, 0.002], { at: [0, upH - 0.035, s * (l / 2 + 0.001)] });
+    // Twine: once round the long way, once round the short way, a knot where they cross.
+    b.box('cloth', TWINE, [0.004, 0.004, l + 0.006], { at: [0.06, upH + 0.003, 0] });
+    for (const s of [-1, 1]) b.box('cloth', TWINE, [0.004, upH, 0.004], { at: [0.06, upH / 2, s * (l / 2 + 0.003)] });
+    b.box('cloth', TWINE, [w + 0.006, 0.004, 0.004], { at: [0, upH + 0.003, -0.05] });
+    for (const s of [-1, 1]) b.box('cloth', TWINE, [0.004, upH, 0.004], { at: [s * (w / 2 + 0.003), upH / 2, -0.05] });
+    b.box('cloth', TWINE, [0.012, 0.008, 0.012], { at: [0.06, upH + 0.006, -0.05], rot: [0, 0.6, 0] });
+  });
+
+  // ---- Middle: a square tin (rolled rim, a capped spout, its paper label) with a burlap sack slumped on top.
+  const m0 = n1 + 0.008;
+  const m1 = m0 + 0.36;
+  const mz = (m0 + m1) / 2;
+  const tinH = 0.33;
+  const tinW = 0.25;
+  b.bevelBox('paint', 0xc9ccd0, [tinW, tinH, 0.3], { axis: 'y', r: 0.012 }, { at: [0, tinH / 2, mz] });
+  b.box('paint', 0xb2b6bc, [tinW + 0.006, 0.008, 0.306], { at: [0, tinH - 0.004, mz] });
+  b.box('paint', 0xb2b6bc, [tinW + 0.004, 0.006, 0.304], { at: [0, 0.003, mz] });
+  sides(A.tin, 0.22, 0.11, tinW / 2, tinH * 0.52, mz);
+  b.cyl('paint', 0xb2b6bc, 0.016, 0.018, 0.02, { at: [-0.075, tinH + 0.01, m1 - 0.05] }, 6);
+  b.cyl('paint', 0xb83a2e, 0.019, 0.019, 0.012, { at: [-0.075, tinH + 0.026, m1 - 0.05] }, 6);
+  // The sack: a slumped burlap mound, its neck tied with twine and the ear of cloth over the knot.
+  b.sphere('burlap', 0xdcc296, 0.12, { at: [0.008, tinH + 0.09, mz - 0.01], scale: [1.08, 0.95, 1.3] }, 8);
+  b.cyl('burlap', 0xd2b88a, 0.026, 0.05, 0.05, { at: [0.012, tinH + 0.2, mz - 0.03] }, 7);
+  b.torus('cloth', TWINE, 0.027, 0.004, { at: [0.012, tinH + 0.217, mz - 0.03], rot: [HALF_PI, 0, 0] }, 3, 8);
+  b.cyl('burlap', 0xd8be90, 0.04, 0.022, 0.03, { at: [0.012, tinH + 0.235, mz - 0.03], rot: [0.25, 0, 0.15] }, 7);
+
+  // ---- South: a wooden tea chest, battens on its corners, its paper label, the lid pushed ajar (the dark inside shows);
+  // a pickle jar and a can stand on the lid's closed end.
+  const s0 = m1 + 0.008;
   const s1 = zr;
   const sz = (s0 + s1) / 2;
   const sl = s1 - s0;
-  b.box('cloth', 0x2e3c5c, [hx * 2 - 0.006, H - 0.03, sl - 0.004], { at: [0, (H - 0.03) / 2, sz] });
-  b.box('cloth', 0x34446a, [hx * 2 - 0.03, 0.03, sl - 0.03], { at: [0, H - 0.015, sz] });
-  for (const s of [-1, 1]) b.box('cloth', 0xd6d0c0, [0.004, 0.08, 0.08], { at: [s * (hx - 0.002), H * 0.4, sz + 0.05], rot: [0.785, 0, 0] });
-  b.sphere('cloth', 0x2a3654, 0.03, { at: [0, H + 0.004, sz], scale: [1.4, 0.6, 1] }, 8);
-  for (const s of [-1, 1]) b.box('cloth', 0x2a3654, [0.05, 0.012, 0.022], { at: [s * 0.04, H + 0.006, sz], rot: [0, 0, s * 0.5] });
+  const chH = 0.4;
+  b.box('paint', 0xc8a072, [hx * 2 - 0.006, chH, sl - 0.006], { at: [0, chH / 2, sz] });
+  for (const s of [-1, 1]) for (const t of [-1, 1]) b.box('wood', 0xd8b890, [0.012, chH, 0.02], { at: [s * (hx - 0.004), chH / 2, sz + t * (sl / 2 - 0.01)] });
+  sides(A.teaChest, 0.18, 0.09, hx - 0.003, chH * 0.5, sz);
+  // The dark inside at the north end, where the lid has slid off.
+  b.box('paint', 0x1c1612, [hx * 2 - 0.03, 0.002, 0.038], { at: [0, chH + 0.001, s0 + 0.025] });
+  const lidZ = sz + 0.03;
+  b.box('paint', 0xbc9468, [hx * 2 - 0.004, 0.014, sl - 0.03], { at: [0.006, chH + 0.009, lidZ], rot: [0, 0.03, 0] });
+  for (const t of [-1, 1]) b.box('wood', 0xd8b890, [hx * 2 - 0.02, 0.008, 0.016], { at: [0.006, chH + 0.02, lidZ + t * (sl / 2 - 0.05)], rot: [0, 0.03, 0] });
+  // Pickle jar (glass, a red cap, its label round the middle) and a can beside it.
+  const top = chH + 0.016;
+  const jx = -0.035;
+  const jz = s1 - 0.12;
+  b.lathe('glass', 0x9a4a3a, [[0, 0], [0.05, 0], [0.056, 0.012], [0.056, 0.11], [0.044, 0.124], [0.036, 0.13], [0, 0.13]], { at: [jx, top, jz] }, 10);
+  labelWrap(b, A.jars.chili, 0.0565, top + 0.035, top + 0.085, { at: [jx, 0, jz] }, 10, 2);
+  b.cyl('paint', 0xb83a2e, 0.039, 0.039, 0.022, { at: [jx, top + 0.141, jz] }, 10);
+  b.cyl('metal', 0xc0c4cc, 0.033, 0.033, 0.095, { at: [0.07, top + 0.0475, s1 - 0.21] }, 10);
+  labelWrap(b, A.cans[3] as Parameters<typeof labelWrap>[1], 0.0335, top + 0.012, top + 0.085, { at: [0.07, 0, s1 - 0.21] }, 10, 2);
 }
 
 const chestStockDef = def({
   id: 'den_chest_stock',
   label: "Miso's stock stacked on the matchbox chest, up into the arch",
   family: 'furniture',
-  size: [0.294, 0.581, 1.288],
+  size: [0.305, 0.59, 1.31],
   usedBy: ['den', 'M01'],
   surface: 'wood',
   shadow: true,
@@ -488,25 +583,55 @@ const benchDef = def({
   colliders: () => [box([0.07, 0.1, 0.18], [-0.42, 0.1, 0]), box([0.07, 0.1, 0.18], [0.42, 0.1, 0]), box([0.5, 0.015, 0.2], [0, 0.215, 0])],
 });
 
-/** What stood in Denki's corner before he came: an old crate, a broken plank and a sack. */
+/** The past bench's numbers: a plank on two crates, its top at the flood island height (`denIslands`, 0.3). */
+export const BENCH_PAST = { top: 0.3, plank: [1.0, 0.024, 0.26] as V3, crate: [0.24, 0.276, 0.3] as V3, crateX: 0.36 } as const;
+/**
+ * What stood in Denki's corner before he came. P7-244 (audit row 12): a worn plank bench on two slatted crates (it was a
+ * box and a stick), a sack and a thimble cup by it. The plank's top is the past flood island (0.3 m).
+ */
 function benchPast(b: PartBuilder): void {
-  b.box('wood', 0xa08a68, [0.5, 0.3, 0.32], { at: [0, 0.15, 0] });
-  for (const y of [0.1, 0.2]) b.box('wood', 0x7a6648, [0.504, 0.02, 0.324], { at: [0, y, 0] });
-  b.box('wood', 0xb8a27e, [0.45, 0.012, 0.1], { at: [0.35, 0.18, 0.18], rot: [0, 0.4, 0.55] });
-  b.sphere('burlap', 0xd8c090, 0.06, { at: [-0.4, 0.05, 0.1], scale: [1, 0.8, 0.9] }, 9);
-  b.lathe('metal', 0xd4d4dc, [[0, 0.0216], [0.0078, 0.0188], [0.0092, 0.0035], [0.0102, 0], [0.0092, 0.012], [0.0085, 0.0205], [0, 0.024]], { at: [0.1, 0.3, 0] }, 10);
+  const { top, plank, crate, crateX } = BENCH_PAST;
+  const [cw, ch, cd] = crate;
+  for (const s of [-1, 1]) {
+    const cx = s * crateX;
+    // A crate on its end: four corner posts, three slats a side, a dark inside between them.
+    b.box('wood', 0x3a2c20, [cw - 0.03, ch - 0.02, cd - 0.03], { at: [cx, ch / 2, 0] });
+    for (const u of [-1, 1]) for (const v of [-1, 1]) b.box('wood', 0xd8c0a0, [0.022, ch, 0.022], { at: [cx + u * (cw / 2 - 0.011), ch / 2, v * (cd / 2 - 0.011)] });
+    for (let k = 0; k < 3; k++) {
+      const y = 0.03 + k * ((ch - 0.06) / 2);
+      for (const v of [-1, 1]) b.box('wood', k === 1 ? 0xf4e2c4 : 0xe8d4b4, [cw, 0.05, 0.012], { at: [cx, y, v * (cd / 2 - 0.006)], rot: [0, 0, hashNoise(k, s, 41) * 0.02] });
+      for (const u of [-1, 1]) b.box('wood', 0xe8d4b4, [0.012, 0.05, cd - 0.024], { at: [cx + u * (cw / 2 - 0.006), y, 0] });
+    }
+  }
+  // The plank: worn grey brown, a split near one end, two nail heads over each crate.
+  const [pw, ph, pd] = plank;
+  b.box('wood', 0xfff0d8, [pw, ph, pd], { at: [0.01, top - ph / 2, 0.01], rot: [0, 0.02, 0] });
+  b.box('wood', 0x4a3a2a, [0.12, 0.002, 0.004], { at: [0.42, top + 0.0005, 0.06], rot: [0, 0.1, 0] });
+  for (const s of [-1, 1]) for (const v of [-1, 1]) b.cyl('metal', 0x6a6460, 0.005, 0.005, 0.002, { at: [s * crateX + 0.01, top + 0.001, v * 0.08] }, 6);
+  // A sack slumped against the west crate and a thimble cup left on the plank.
+  b.sphere('burlap', 0xd8c090, 0.06, { at: [-0.56, 0.05, 0.08], scale: [1, 0.8, 0.9] }, 9);
+  b.lathe('metal', 0xd4d4dc, [[0, 0.0216], [0.0078, 0.0188], [0.0092, 0.0035], [0.0102, 0], [0.0092, 0.012], [0.0085, 0.0205], [0, 0.024]], { at: [0.12, top, -0.05] }, 10);
 }
 
 const benchPastDef = def({
   id: 'den_bench_past',
-  label: 'old crate where the workbench will be',
+  label: 'plank bench on two crates where the workbench will be',
   family: 'furniture',
-  size: [1.009, 0.324, 0.464],
+  size: [1.132, 0.324, 0.3],
   usedBy: ['den'],
   surface: 'wood',
   shadow: true,
   build: benchPast,
-  colliders: () => [box([0.25, 0.15, 0.16], [0, 0.15, 0])],
+  colliders: () => {
+    const { top, plank, crate, crateX } = BENCH_PAST;
+    // The plank's collider is 8 cm deep (the drawn plank is 2.4 cm): a rat walking a 2.4 cm slab between the crates sank
+    // through it to the floor (headless M28 cheese route). The 20 cm under it stays open for the hide spot.
+    const deep = 0.08;
+    return [
+      box([plank[0] / 2, deep / 2, plank[2] / 2], [0, top - deep / 2, 0]),
+      ...[-1, 1].map((s) => box([crate[0] / 2, (crate[1]) / 2, crate[2] / 2], [s * crateX, crate[1] / 2, 0])),
+    ];
+  },
 });
 
 /** Tetsu's raised tatami: a wooden dais, the mat with its cloth border, a sushi mat rolled as a cushion, a tea tray and a folded haori; a ramp plank up. */
@@ -631,18 +756,39 @@ const nestDef = def({
   build: buildNest,
 });
 
-/** A red paper lantern (clan colour), hung over the shop. Built y up from the bottom of the lantern; the region adds the cord. */
+/**
+ * A red paper lantern (clan colour), hung over the shop. Built y up from the bottom of the lantern; the region adds the cord.
+ * P7-244 (audit row 12): a round paper body with six thin ribs showing through it as dark rings, the paper dimmer toward
+ * the black lacquer caps, a wire bail on the top cap, and the glow 20 percent lower (it was close to blowing out).
+ */
+export const LANTERN = { glow: 0.8, ribs: 6, y0: 0.009, y1: 0.087 } as const;
 function lantern(b: PartBuilder): void {
-  b.lathe('glow', 0xff5a3a, [[0.0, 0.0], [0.022, 0.0], [0.04, 0.012], [0.05, 0.04], [0.04, 0.07], [0.022, 0.082], [0.0, 0.082]], { at: [0, 0.006, 0] }, 12);
-  for (const y of [0.0, 0.088]) b.cyl('lacquer', 0x1c1816, 0.024, 0.024, 0.008, { at: [0, y + 0.004, 0] }, 10);
-  for (const [y, r] of [[0.02, 0.043], [0.045, 0.0505], [0.07, 0.043]] as const) b.torus('lacquer', 0x1c1816, r, 0.0016, { at: [0, y + 0.006, 0], rot: [HALF_PI, 0, 0] }, 4, 14);
+  const { y0, y1 } = LANTERN;
+  const radius = (t: number): number => 0.024 + 0.026 * Math.sin(Math.PI * t) ** 0.8;
+  const profile: Array<[number, number]> = [];
+  for (let i = 0; i <= 8; i++) profile.push([radius(i / 8), (y1 - y0) * (i / 8)]);
+  const paper = new THREE.Color(0xff5a3a).multiplyScalar(LANTERN.glow).getHex();
+  const from = b.parts.length;
+  b.lathe('glow', paper, profile, { at: [0, y0, 0] }, 12);
+  // The paper is thinner over the middle: brighter there, dimmer where it gathers at the caps.
+  b.shade(from, (_x, y) => 0.72 + 0.28 * Math.sin(Math.PI * Math.min(1, Math.max(0, (y - y0) / (y1 - y0)))));
+  // Ribs: thin bamboo hoops inside the paper, seen as dark rings (same 12 facets as the body, so they sit just proud).
+  const rib = new THREE.Color(0x5a1a0c).getHex();
+  for (let i = 1; i <= LANTERN.ribs; i++) {
+    const t = i / (LANTERN.ribs + 1);
+    b.torus('glow', rib, radius(t) + 0.0007, 0.0011, { at: [0, y0 + (y1 - y0) * t, 0], rot: [HALF_PI, 0, 0] }, 3, 12);
+  }
+  // Caps: black lacquer rings top and bottom, a wire bail over the top one.
+  b.cyl('lacquer', 0x1c1816, 0.027, 0.027, 0.01, { at: [0, 0.005, 0] }, 10);
+  b.cyl('lacquer', 0x1c1816, 0.027, 0.027, 0.01, { at: [0, y1 + 0.004, 0] }, 10);
+  b.torus('metal', 0x2c2a28, 0.008, 0.0012, { at: [0, y1 + 0.009, 0] }, 3, 8);
 }
 
 const lanternDef = def({
   id: 'den_lantern',
   label: 'red paper lantern',
   family: 'small',
-  size: [0.1, 0.096, 0.1],
+  size: [0.104, 0.105, 0.104],
   usedBy: ['den'],
   surface: 'cloth',
   shadow: false,
