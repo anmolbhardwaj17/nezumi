@@ -59,6 +59,8 @@ export const UTILITY_PREFABS: PrefabDef[] = [
     colliders: () => [{ shape: 'cylinder', pos: [0, 0.6, 0], halfHeight: 0.6, radius: 0.05 }],
   }),
   def({
+    // P7-246: a cast frame with its top edges chamfered (inside and out), rusty bars on two cross bars over the dark
+    // pit, and gunk clogging the bar ends along both long sides (the small detail). Same surfaces and collider as before.
     id: 'drain_grate',
     label: 'drain grate',
     family: 'utility',
@@ -66,12 +68,19 @@ export const UTILITY_PREFABS: PrefabDef[] = [
     usedBy: ['storm_drains', 'back_alley', 'shotengai'],
     surface: 'metal',
     build(b) {
-      b.box('paint', 0x06080c, [0.4, 0.002, 0.3], { at: [0, 0.001, 0] });
-      b.box('steel', 0xb0b4ba, [0.45, 0.025, 0.03], { at: [0, 0.0125, 0.16] });
-      b.box('steel', 0xb0b4ba, [0.45, 0.025, 0.03], { at: [0, 0.0125, -0.16] });
-      b.box('steel', 0xb0b4ba, [0.03, 0.025, 0.35], { at: [0.21, 0.0125, 0] });
-      b.box('steel', 0xb0b4ba, [0.03, 0.025, 0.35], { at: [-0.21, 0.0125, 0] });
-      for (let i = 0; i < 11; i++) b.box('rust', 0xc8bba8, [0.012, 0.02, 0.3], { at: [-0.18 + i * 0.036, 0.012, 0] });
+      const F = 0xc4c4be;
+      b.box('paint', 0x06080c, [0.39, 0.002, 0.29], { at: [0, 0.001, 0] });
+      // The frame: long sides along x (chamfered top corners 2 and 3), short sides between them along z.
+      for (const s of [-1, 1]) {
+        b.bevelBox('steel', F, [0.45, 0.025, 0.03], { axis: 'x', r: [0, 0, 0.006, 0.006] }, { at: [0, 0.0125, s * 0.16] });
+        b.bevelBox('steel', F, [0.03, 0.025, 0.29], { axis: 'z', r: [0, 0, 0.006, 0.006] }, { at: [s * 0.21, 0.0125, 0] });
+      }
+      // Two cross bars under the bars, seen through the gaps.
+      for (const x of [-0.1, 0.1]) b.box('rust', 0x8a6a52, [0.012, 0.008, 0.29], { at: [x, 0.006, 0] });
+      // Eleven bars across, rust brown, each a touch different.
+      for (let i = 0; i < 11; i++) b.box('rust', i % 3 ? 0xe0ae88 : 0xd09c78, [0.01, 0.019, 0.29], { at: [-0.18 + i * 0.036, 0.0115, 0], rot: [0, 0, (i % 2 ? 1 : -1) * 0.04] });
+      // Gunk caught along the long sides, over the bar ends.
+      for (const s of [-1, 1]) b.box('paint', 0x2a2218, [0.39, 0.016, 0.016], { at: [0, 0.008, s * 0.137], rot: [s * 0.25, 0, 0] });
     },
     colliders: () => [{ shape: 'box', pos: [0, 0.0125, 0], half: [0.225, 0.0125, 0.175] }],
   }),

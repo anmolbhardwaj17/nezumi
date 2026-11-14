@@ -30,6 +30,11 @@ export interface PrefabDef {
   modern?: boolean;
   /** Casts shadows (default: taller than 10 cm). Shadow passes count as draw calls, so small things stay out. */
   shadow?: boolean;
+  /**
+   * P7-257: its print is a can wrap from the label atlas: each placement shows one of the 8 can designs, picked from
+   * where it stands (`canVariantAt`), with no new draw. A placement tint is ignored (the design is the colour).
+   */
+  labelVariety?: boolean;
 }
 
 export const def = (d: PrefabDef): PrefabDef => d;

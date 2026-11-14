@@ -128,6 +128,8 @@ import {
   STREET_Y,
   STRING,
   TABLE,
+  SAISEN,
+  FOX_STATUE,
   TOPS_2,
   TORII,
   TORII_N,
@@ -511,8 +513,10 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     const P = FOX.plinth;
     tbox([FOX.x - P / 2 - 0.06, 0, z - P / 2 - 0.06], [FOX.x + P / 2 + 0.06, 0.15, z + P / 2 + 0.06], mossMat, 'fox_plinth_base', 'concrete');
     tbox([FOX.x - P / 2, 0.15, z - P / 2], [FOX.x + P / 2, FOX.top, z + P / 2], stoneMat, 'fox_plinth', 'concrete', true);
-    foxParts(FOX.x + 0.04, FOX.top, z, face, holds);
-    col([FOX.x - 0.05, FOX.top, z - 0.14], [FOX.x + 0.17, FOX.top + 0.58, z + 0.14], 'fox', 'concrete');
+    // P7-246: 30 percent bigger, set east on the plinth (its west side stays Shiro's perch).
+    foxParts(FOX.x + FOX_STATUE.dx, FOX.top, z, face, holds);
+    const FC = FOX_STATUE.col;
+    col([FOX.x + FC.x0, FOX.top, z - FC.half], [FOX.x + FC.x1, FOX.top + FC.h, z + FC.half], 'fox', 'concrete');
     // Coins and a candle stub left on the plinth's foot (offerings).
   }
 
@@ -520,33 +524,43 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   function foxParts(x: number, y: number, z: number, face: number, holds: 'key' | 'jewel'): void {
     const S = 0xaaa69c;
     const M = 0x8e9682;
-    pb.group({ at: [x, y, z], rot: [0, face, 0] }, () => {
-      // Haunches, body (leaning up), chest, neck, head, snout, ears.
-      pb.sphere('oily', S, 0.13, { at: [0, 0.12, -0.03], scale: [0.95, 0.85, 1.15] }, 14);
-      pb.sphere('oily', S, 0.1, { at: [0, 0.28, 0.04], scale: [0.85, 1.5, 0.9], rot: [-0.25, 0, 0] }, 14);
-      pb.cyl('oily', S, 0.05, 0.065, 0.12, { at: [0, 0.42, 0.075], rot: [-0.2, 0, 0] }, 12);
-      pb.sphere('oily', S, 0.07, { at: [0, 0.5, 0.1], scale: [0.9, 0.85, 1.05] }, 14);
-      pb.cyl('oily', S, 0.012, 0.04, 0.12, { at: [0, 0.485, 0.2], rot: [HALF_PI + 0.12, 0, 0] }, 10);
+    // P7-246: the sitting fox of an inari shrine, 30 percent bigger: slim upright body, a long pointed muzzle, tall
+    // pointed ears with hollow fronts, a thick tail curling up its back to a flame tip, the red bib, worn eyes.
+    pb.group({ at: [x, y, z], rot: [0, face, 0], scale: FOX_STATUE.scale }, () => {
+      // Haunches, body (leaning up), chest, neck, head.
+      pb.sphere('oily', S, 0.12, { at: [0, 0.11, -0.03], scale: [0.95, 0.85, 1.15] }, 12);
+      pb.sphere('oily', S, 0.09, { at: [0, 0.27, 0.04], scale: [0.85, 1.55, 0.9], rot: [-0.25, 0, 0] }, 12);
+      pb.cyl('oily', S, 0.045, 0.06, 0.12, { at: [0, 0.42, 0.075], rot: [-0.2, 0, 0] }, 12);
+      pb.sphere('oily', S, 0.062, { at: [0, 0.5, 0.1], scale: [0.95, 0.85, 1.05] }, 14);
+      // The muzzle: a long tapering snout, its nose tip darker.
+      pb.cyl('oily', S, 0.011, 0.04, 0.13, { at: [0, 0.48, 0.19], rot: [HALF_PI + 0.15, 0, 0] }, 10);
+      pb.sphere('oily', 0x6e6c66, 0.013, { at: [0, 0.471, 0.255] }, 8);
       for (const s of [-1, 1]) {
-        pb.cyl('oily', S, 0.003, 0.028, 0.085, { at: [s * 0.04, 0.585, 0.085], rot: [-0.15, 0, s * 0.22] }, 8);
+        // Ears: tall flat pointed cones, tilted out, a hollow (darker) front.
+        pb.cyl('oily', S, 0.002, 0.034, 0.11, { at: [s * 0.036, 0.6, 0.085], rot: [-0.12, 0, s * 0.2], scale: [1, 1, 0.55] }, 8);
+        pb.cyl('oily', 0x7e7a72, 0.001, 0.022, 0.08, { at: [s * 0.036, 0.592, 0.096], rot: [-0.12, 0, s * 0.2], scale: [1, 1, 0.3] }, 6);
+        // The eyes: worn narrow slits.
+        pb.box('oily', 0x5a5852, [0.022, 0.006, 0.012], { at: [s * 0.03, 0.515, 0.155], rot: [0, s * 0.5, s * -0.3] });
         // Front legs and paws.
-        pb.cyl('oily', S, 0.022, 0.026, 0.24, { at: [s * 0.05, 0.12, 0.12] }, 8);
-        pb.sphere('oily', S, 0.03, { at: [s * 0.05, 0.015, 0.14], scale: [1, 0.6, 1.3] }, 8);
+        pb.cyl('oily', S, 0.02, 0.024, 0.24, { at: [s * 0.045, 0.12, 0.12] }, 8);
+        pb.sphere('oily', S, 0.028, { at: [s * 0.045, 0.015, 0.14], scale: [1, 0.6, 1.3] }, 8);
         // Moss in the folds (the small detail).
-        pb.sphere('oily', M, 0.03, { at: [s * 0.09, 0.05, -0.1], scale: [1, 0.5, 1.4] }, 8);
+        pb.sphere('oily', M, 0.03, { at: [s * 0.085, 0.05, -0.1], scale: [1, 0.5, 1.4] }, 8);
       }
-      // The tail curling up behind (bushy, its tip lighter).
-      pb.tube('oily', S, [[0, 0.06, -0.16], [0.03, 0.22, -0.24], [0.02, 0.42, -0.2], [0.0, 0.52, -0.13]], 0.045, undefined, 10, 20);
-      pb.sphere('oily', 0xb8b4aa, 0.05, { at: [0.0, 0.53, -0.12] }, 10);
+      // The tail: thick, curling up the back, then a flame shaped tip (lighter stone).
+      pb.tube('oily', S, [[0, 0.06, -0.15], [0.035, 0.18, -0.25], [0.03, 0.32, -0.24], [0.015, 0.42, -0.19]], 0.05, undefined, 8, 16);
+      pb.sphere('oily', 0xb8b4aa, 0.05, { at: [0.015, 0.43, -0.185], scale: [1, 1.1, 1] }, 10);
+      pb.cyl('oily', 0xb8b4aa, 0.004, 0.044, 0.1, { at: [0.012, 0.49, -0.21], rot: [-0.55, 0, -0.1] }, 8);
+      pb.sphere('oily', M, 0.025, { at: [0.04, 0.3, -0.25], scale: [1, 1.4, 0.6] }, 8);
       // The red bib round the neck (a cloth cone, front half) and its tie.
-      const bib = new THREE.CylinderGeometry(0.075, 0.12, 0.12, 14, 1, true, -HALF_PI, Math.PI);
+      const bib = new THREE.CylinderGeometry(0.068, 0.11, 0.12, 14, 1, true, -HALF_PI, Math.PI);
       // P7-213: the bib in the delivered red cloth art (its own surface, decoded small).
       pb.add('foxBib', 0xffffff, bib, { at: [0, 0.36, 0.06], rot: [-0.25, 0, 0] });
-      pb.torus('foxBib', 0xd8d0d0, 0.06, 0.008, { at: [0, 0.415, 0.07], rot: [HALF_PI - 0.2, 0, 0] }, 5, 18);
+      pb.torus('foxBib', 0xd8d0d0, 0.055, 0.008, { at: [0, 0.415, 0.07], rot: [HALF_PI - 0.2, 0, 0] }, 4, 14);
       if (holds === 'key') {
         // A key in its mouth: a bar across the snout and a ring.
-        pb.cyl('paint', 0xb89a50, 0.008, 0.008, 0.12, { at: [0, 0.47, 0.215], rot: [0, 0, HALF_PI] }, 6);
-        pb.torus('paint', 0xb89a50, 0.022, 0.006, { at: [0.07, 0.47, 0.215], rot: [0, HALF_PI, 0] }, 5, 12);
+        pb.cyl('paint', 0xb89a50, 0.008, 0.008, 0.12, { at: [0, 0.465, 0.215], rot: [0, 0, HALF_PI] }, 6);
+        pb.torus('paint', 0xb89a50, 0.022, 0.006, { at: [0.07, 0.465, 0.215], rot: [0, HALF_PI, 0] }, 5, 12);
       } else {
         // A jewel under its right paw.
         pb.sphere('oily', 0xc0bcb2, 0.035, { at: [0.06, 0.03, 0.2] }, 12);
@@ -796,7 +810,16 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     }
     // The top rail (a squared beam: its balance line is the cylinder through its middle).
     tbox([E.x0, E.top - 2 * E.railR, E.z - E.railR], [E.x1, E.top - 0.005, E.z + E.railR], darkWoodMat, 'ema_rail_beam', null, true);
-    // Two ropes between the posts with the plaques hanging on them (both faces), red and white strings.
+    // Two ropes between the posts with the plaques hanging on them by their strings, turned a little each way (both
+    // faces). P7-246: each plaque is a pentagon board (a gabled top), most with a painted picture on its face.
+    const ema = new THREE.Shape();
+    ema.moveTo(-0.055, 0);
+    ema.lineTo(0.055, 0);
+    ema.lineTo(0.055, 0.07);
+    ema.lineTo(0, 0.1);
+    ema.lineTo(-0.055, 0.07);
+    ema.closePath();
+    const PICS = [0xc0362a, 0xf0ece2, 0x2a2622, 0xd09a3a, 0xc0362a];
     let n = 0;
     for (const y of E.ropes) {
       pcyl('p', 'cloth', 0xc8b888, [E.posts[0], y, E.z], [E.posts[2], y, E.z], 0.005, 4);
@@ -804,12 +827,24 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
         n++;
         if (Math.abs(x - E.posts[1]) < 0.07) continue;
         const side = n % 2 ? 1 : -1;
-        const tilt = Math.sin(n * 3.7) * 0.12;
+        const tilt = Math.sin(n * 3.7) * 0.1;
+        const yaw = Math.sin(n * 2.3) * 0.14;
         const tint = 0xd8c8a4 - ((n * 37) % 5) * 0x050403;
-        pbox('p', 'paint', tint, [x - 0.06, y - 0.14, E.z + side * 0.012 - 0.004], [x + 0.06, y - 0.03, E.z + side * 0.012 + 0.004], [0, 0, tilt]);
-        // The pentagon's roof edge (a darker strip) and its string.
-        pbox('p', 'paint', 0xb8a47c, [x - 0.06, y - 0.035, E.z + side * 0.012 - 0.005], [x + 0.06, y - 0.025, E.z + side * 0.012 + 0.005], [0, 0, tilt]);
-        pbox('p', 'cloth', n % 3 ? 0xc82a20 : 0xf0ece0, [x - 0.003, y - 0.03, E.z + side * 0.006 - 0.002], [x + 0.003, y, E.z + side * 0.006 + 0.002]);
+        const zf = E.z + side * 0.02;
+        const top = y - 0.032;
+        const turn: V3 = [0, yaw + (side < 0 ? Math.PI : 0), tilt];
+        // The board hangs from its string's hole at its peak: turned about that point.
+        const g = new THREE.ExtrudeGeometry(ema, { depth: 0.007, bevelEnabled: false });
+        g.translate(0, -0.1, -0.0035);
+        pb.add('paint', tint, g, { at: [x, top, zf], rot: turn });
+        // The picture painted on its face (one board in five plain).
+        if (n % 5) {
+          const pic = new THREE.PlaneGeometry(0.07, 0.045);
+          pic.translate(0, -0.06, 0.0045);
+          pb.add('paint', PICS[n % PICS.length] ?? 0xc0362a, pic, { at: [x, top, zf], rot: turn });
+        }
+        // Its string from the rope down to the hole, red or white.
+        pcyl('p', 'cloth', n % 3 ? 0xc82a20 : 0xf0ece0, [x, y, E.z], [x, top - 0.006, zf], 0.0015, 3);
       }
     }
     col([E.posts[0] - 0.04, 0, E.z - 0.03], [E.posts[2] + 0.04, E.ropes[1], E.z + 0.03], 'ema_plaques', 'wood');
@@ -824,11 +859,32 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     }
     pbox('p', 'cloth', SHRINE_LOOK.cloth, [T.x0 - 0.01, T.top - 0.006, T.z0 - 0.01], [T.x1 + 0.01, T.top, T.z1 + 0.01]);
     col([T.x0 - 0.01, T.top - 0.04, T.z0 - 0.01], [T.x1 + 0.01, T.top, T.z1 + 0.01], 'offering_cloth', 'cloth');
-    // The drape: the south (sando) side and the west end hang to 6 cm off the gravel; a red band along the hem.
-    pbox('p', 'cloth', SHRINE_LOOK.clothDrape, [T.x0 - 0.012, 0.06, T.z0 - 0.012], [T.x1 + 0.012, T.top, T.z0 - 0.006]);
-    pbox('p', 'cloth', SHRINE_LOOK.clothDrape, [T.x0 - 0.012, 0.06, T.z0 - 0.012], [T.x0 - 0.006, T.top, T.z1 + 0.012]);
-    pbox('p', 'cloth', 0xb82a20, [T.x0 - 0.014, 0.06, T.z0 - 0.014], [T.x1 + 0.014, 0.1, T.z0 - 0.01]);
-    pbox('p', 'cloth', 0xb82a20, [T.x0 - 0.014, 0.06, T.z0 - 0.014], [T.x0 - 0.01, 0.1, T.z1 + 0.014]);
+    // The drape: the south (sando) side and the west end hang in soft pleats to 6 cm off the gravel, a red band along the
+    // hem, a purple woven border where it folds over the table's edge (P7-246: a flat plane before).
+    const pleats = (a: V3, b: V3, out: V3): void => {
+      const len = Math.hypot(b[0] - a[0], b[2] - a[2]);
+      const n = Math.max(2, Math.round(len / 0.055));
+      const ux = (b[0] - a[0]) / len;
+      const uz = (b[2] - a[2]) / len;
+      const step = len / n;
+      for (let i = 0; i < n; i++) {
+        const d0 = i % 2 ? 0.016 : 0;
+        const d1 = i % 2 ? 0 : 0.016;
+        const p0: V3 = [a[0] + ux * step * i + out[0] * d0, 0, a[2] + uz * step * i + out[2] * d0];
+        const p1: V3 = [a[0] + ux * step * (i + 1) + out[0] * d1, 0, a[2] + uz * step * (i + 1) + out[2] * d1];
+        const w = Math.hypot(p1[0] - p0[0], p1[2] - p0[2]);
+        const yaw = -Math.atan2(p1[2] - p0[2], p1[0] - p0[0]);
+        const cx = (p0[0] + p1[0]) / 2;
+        const cz = (p0[2] + p1[2]) / 2;
+        // The cloth (the folds shade themselves by facing) and its red hem.
+        pb.box('cloth', SHRINE_LOOK.clothDrape, [w + 0.002, T.top - 0.1, 0.004], { at: [cx, (T.top + 0.1) / 2, cz], rot: [0, yaw, 0] });
+        pb.box('cloth', 0xb82a20, [w + 0.002, 0.04, 0.006], { at: [cx, 0.08, cz], rot: [0, yaw, 0] });
+      }
+    };
+    pleats([T.x0 - 0.01, 0, T.z0 - 0.012], [T.x1 + 0.012, 0, T.z0 - 0.012], [0, 0, -1]);
+    pleats([T.x0 - 0.012, 0, T.z0 - 0.01], [T.x0 - 0.012, 0, T.z1 + 0.012], [-1, 0, 0]);
+    pbox('p', 'cloth', 0x4a2a5a, [T.x0 - 0.038, T.top - 0.05, T.z0 - 0.038], [T.x1 + 0.014, T.top + 0.001, T.z0 - 0.032]);
+    pbox('p', 'cloth', 0x4a2a5a, [T.x0 - 0.038, T.top - 0.05, T.z0 - 0.038], [T.x0 - 0.032, T.top + 0.001, T.z1 + 0.014]);
     // The offerings: two sanbo trays on their stands (inari sushi, rice), a pair of sake bottles, cups, a candle, coins,
     // and the Dobu-kai drop (a small paper packet) under the near tray's edge.
     const y = T.top;
@@ -879,6 +935,55 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     // Its bracket under the eave's edge.
     pbox('p', 'enamel', 0x4a3a2a, [CHAIN.x - 0.02, CHAIN.top + 0.02, CHAIN.z - 0.02], [ROOF.edgeX + 0.04, CHAIN.top + 0.05, CHAIN.z + 0.02]);
     cylCol([CHAIN.x, B.top, CHAIN.z], [CHAIN.x, CHAIN.top, CHAIN.z], CHAIN.r, 'rain_chain', 'metal');
+  }
+  {
+    // P7-246: the small saisen box south of the basin: a dark wooden box on four feet, brass caps on its top corners, a
+    // brass ring on its front, eight slats across its top set at an angle (dark inside between them), coins caught in
+    // the slats; above it the bell under the eave and its red rope wound with a white cord.
+    const S = SAISEN;
+    const cx = (S.x0 + S.x1) / 2;
+    const cz = (S.z0 + S.z1) / 2;
+    const w = S.x1 - S.x0;
+    const d = S.z1 - S.z0;
+    const body = S.top - 0.05;
+    const corners = [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const;
+    for (const [fx, fz] of corners) pb.box('wood', 0x4a3020, [0.05, 0.03, 0.05], { at: [cx + fx * (w / 2 - 0.03), 0.015, cz + fz * (d / 2 - 0.03)] });
+    pb.bevelBox('wood', 0xc49a6c, [w, body - 0.03, d], { axis: 'y', r: 0.008 }, { at: [cx, (0.03 + body) / 2, cz] });
+    // The rim round the top (four boards), standing up past the slats.
+    for (const s of [-1, 1]) {
+      pb.box('wood', 0xa87c54, [w + 0.01, 0.05, 0.025], { at: [cx, body + 0.025, cz + s * (d / 2 - 0.0075)] });
+      pb.box('wood', 0xa87c54, [0.025, 0.05, d - 0.03], { at: [cx + s * (w / 2 - 0.0075), body + 0.025, cz] });
+    }
+    // Brass caps on the rim's four corners and a brass ring on the front (west face, toward the sando's end).
+    for (const [fx, fz] of corners) pb.box('enamel', 0xb89a50, [0.032, 0.054, 0.032], { at: [cx + fx * (w / 2 - 0.01), body + 0.026, cz + fz * (d / 2 - 0.01)] });
+    pb.torus('enamel', 0xb89a50, 0.045, 0.006, { at: [S.x0 - 0.002, body * 0.55, cz], rot: [0, HALF_PI, 0] }, 4, 16);
+    // Inside: dark under the slats; the slats run along z, set at an angle (a coin slides off them into the box).
+    pb.box('wood', 0x120c08, [w - 0.05, 0.004, d - 0.05], { at: [cx, body - 0.002, cz] });
+    const slatX = (k: number): number => S.x0 + 0.035 + (k + 0.5) * ((w - 0.07) / 8);
+    for (let k = 0; k < 8; k++) pb.box('wood', 0xd0a878, [0.03, 0.008, d - 0.05], { at: [slatX(k), body + 0.024, cz], rot: [0, 0, 0.5] });
+    // Coins caught on the slats (a ten yen copper, a five yen brass, a one yen silver).
+    for (const [k, dz, c] of [[2, -0.06, 0xb8743c], [5, 0.04, 0xc8a850], [6, -0.02, 0xd8dade]] as const) {
+      pb.cyl('enamel', c, 0.011, 0.011, 0.0015, { at: [slatX(k) + 0.006, body + 0.036, cz + dz], rot: [0, 0, 0.5] }, 10);
+    }
+    col([S.x0, 0, S.z0], [S.x1, S.top, S.z1], 'saisen_small', 'wood');
+    // The bell (suzu) under the eave on a short hanger, and its rope: red, wound with a white cord, a thick tassel end.
+    const [rx, rz] = S.rope;
+    const eave = roofY(rx) - 0.06;
+    pcyl('p', 'metal', 0x2a2a2a, [rx, eave - 0.1, rz], [rx, eave + 0.04, rz], 0.006, 4);
+    psph('p', 'enamel', 0xc0a258, [rx, eave - 0.17, rz], 0.07, 12);
+    pbox('p', 'enamel', 0x2a2218, [rx - 0.06, eave - 0.2, rz - 0.004], [rx + 0.06, eave - 0.19, rz + 0.004]);
+    pb.torus('enamel', 0xb89a50, 0.016, 0.004, { at: [rx, eave - 0.095, rz] }, 4, 10);
+    const ropeTop = eave - 0.24;
+    const ropeEnd = S.top + 0.38;
+    pcyl('p', 'cloth', 0xc8302a, [rx, ropeEnd, rz], [rx, ropeTop, rz], 0.017, 8);
+    const coil: V3[] = [];
+    for (let i = 0; i <= 30; i++) {
+      const t = i / 30;
+      const a = t * Math.PI * 2 * 5;
+      coil.push([rx + Math.cos(a) * 0.017, ropeEnd + (ropeTop - ropeEnd) * t, rz + Math.sin(a) * 0.017]);
+    }
+    pb.tube('cloth', 0xf0ece0, coil, 0.006, undefined, 3, 60);
+    pcyl('p', 'cloth', 0xc8302a, [rx, ropeEnd - 0.14, rz], [rx, ropeEnd, rz], 0.032, 8, 0.018);
   }
 
   await ctx.slice?.();
@@ -1271,8 +1376,8 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     [16.45, STOOP.top, 9.05], [17.35, STOOP.top, 8.78], [16.95, 0, 8.42], [17.9, 0, 8.6],
   ];
   for (const [i, [x, y, z]] of leaves.entries()) sm('leaf_dry', x, y, z, i * 1.37);
-  for (const [x, y, z] of [[FOX.x + 0.22, FOX.top, FOX.zLeft + 0.2], [FOX.x + 0.25, FOX.top, FOX.zRight - 0.18], [KENTO.base.x1 - 0.05, KENTO.base.top, KENTO.z1 + 0.04], [19.9, TABLE.top, 5.8], [4.6, PAVE, 5.3], [8.1, PAVE, 5.1], [17.4, PAVE, 4.9]] as const) sm('coin', x, y, z, x * 2.3);
-  for (const [x, y, z] of [[FOX.x + 0.22, FOX.top, FOX.zLeft - 0.2], [FOX.x + 0.24, FOX.top, FOX.zRight + 0.2], [19.42, TABLE.top, 5.84]] as const) sm('candle_stub', x, y, z, 0.3);
+  for (const [x, y, z] of [[FOX.x + 0.26, FOX.top, FOX.zLeft + 0.23], [FOX.x + 0.26, FOX.top, FOX.zRight - 0.23], [KENTO.base.x1 - 0.05, KENTO.base.top, KENTO.z1 + 0.04], [19.9, TABLE.top, 5.8], [4.6, PAVE, 5.3], [8.1, PAVE, 5.1], [17.4, PAVE, 4.9]] as const) sm('coin', x, y, z, x * 2.3);
+  for (const [x, y, z] of [[FOX.x + 0.25, FOX.top, FOX.zLeft - 0.24], [FOX.x + 0.25, FOX.top, FOX.zRight + 0.24], [19.42, TABLE.top, 5.84]] as const) sm('candle_stub', x, y, z, 0.3);
   sm('matchbox', 19.47, TABLE.top, 6.08, 0.6);
   for (const [x, z] of [[5.6, 8.6], [13.3, 3.4], [18.0, 3.0], [3.4, 1.2]] as const) sm('paper_scrap', x, 0, z, x);
   // P7-176: more of the season's litter on the side grounds (dry leaves blown off the hill, a dropped fortune slip, coins
