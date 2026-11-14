@@ -18,6 +18,9 @@ export const FIREFLY_ZONES: ReadonlyArray<{ box: readonly [number, number, numbe
   // Over the north fence among the camellias and the bamboo.
   { box: [4.0, 1.0, 10.0, 15.2, 2.6, 11.6], n: 9 },
   { box: [21.0, 1.0, 10.0, 29.0, 2.6, 11.4], n: 4 },
+  // P7-312: a few drawn to the forecourt's stone lanterns (off the sando, at and over the lanterns' height).
+  { box: [5.7, 0.6, 2.2, 7.3, 1.9, 2.9], n: 3 },
+  { box: [5.7, 0.6, 7.1, 7.3, 1.9, 7.8], n: 3 },
 ];
 
 const VERT = /* glsl */ `

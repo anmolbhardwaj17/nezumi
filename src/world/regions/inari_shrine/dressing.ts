@@ -468,25 +468,7 @@ export function sideLantern(b: PartBuilder, x: number, z: number): void {
 
 // ---- Trees -----------------------------------------------------------------------------------------------------------
 
-/**
- * A cedar crown for instancing (origin at the trunk's foot, crown tiers from `h0` up): drooping lathe skirts and needle
- * clumps, vertex coloured dark. Low poly (seg 9): the crowns are night silhouettes.
- */
-export function cedarCrown(b: PartBuilder, h0: number, tiers: number, r0: number, seed: number): void {
-  for (let k = 0; k < tiers; k++) {
-    const y = h0 + k * 1.25;
-    const u = k / Math.max(1, tiers - 1);
-    const rr = (r0 - (r0 - 0.5) * u) * (0.85 + 0.25 * h01(seed, k));
-    const col = (seed + k) % 3 === 0 ? 0x1a2620 : (seed + k) % 3 === 1 ? 0x1e2c24 : 0x18241e;
-    b.lathe('paint', col, [[0.06, 0.0], [rr * 0.8, -0.36], [rr, -0.46], [rr * 0.86, -0.2], [rr * 0.5, 0.24], [0.07, 0.62]], { at: [Math.sin(seed + k * 1.7) * 0.12, y, Math.cos(seed * 1.3 + k) * 0.12], rot: [Math.sin(seed + k * 2.1) * 0.1, seed * 0.7 + k, Math.cos(seed * 1.9 + k) * 0.1] }, 7);
-    for (let j = 0; j < 2; j++) {
-      const a = seed * 1.1 + k * 0.9 + (j / 2) * Math.PI * 2;
-      b.sphere('paint', col, rr * 0.32, { at: [Math.cos(a) * rr * 0.7, y - 0.42, Math.sin(a) * rr * 0.7], scale: [1.2, 0.42, 1.0], rot: [0, a, 0] }, 5);
-    }
-  }
-}
-
-/** The second row of cedars (instanced) round the precinct beyond the first: x, z, scale, yaw. Deterministic. */
+/** The second row of cedars (P7-312: `cedars.ts` builds them) round the precinct beyond the first: x, z, scale, yaw. Deterministic. */
 export function cedarRow(): Array<{ x: number; z: number; s: number; yaw: number }> {
   const out: Array<{ x: number; z: number; s: number; yaw: number }> = [];
   let i = 0;
@@ -495,60 +477,6 @@ export function cedarRow(): Array<{ x: number; z: number; s: number; yaw: number
   for (let x = 3.0; x < 31; x += 2.6) out.push({ x: x + (h01(i, 1) - 0.5) * 1.2, z: 13.0 + h01(i, 2) * 3.0, s: 0.85 + h01(i, 3) * 0.45, yaw: h01(i++, 4) * 6.28 });
   for (let z = -2.0; z < 13; z += 2.4) out.push({ x: 33.0 + h01(i, 2) * 2.8, z: z + (h01(i, 1) - 0.5) * 1.2, s: 0.85 + h01(i, 3) * 0.45, yaw: h01(i++, 4) * 6.28 });
   return out;
-}
-
-/**
- * The forest on the sky line: a ring of cedar silhouettes (stacked cones) 16 to 34 m out round the precinct (not over the
- * side street and the city to the west), one geometry with its colour graded by distance (near dark, far toward the haze),
- * drawn unlit and without the fog so the crowns stand dark against the lit haze of the horizon.
- */
-export function forestRing(haze: THREE.Color, dark: THREE.Color): THREE.BufferGeometry {
-  const pos: number[] = [];
-  const col: number[] = [];
-  const centre = { x: 15, z: 5 };
-  const c = new THREE.Color();
-  const seg = 7;
-  const cone = (x: number, y0: number, z: number, r: number, h: number, k: number): void => {
-    // A drooping skirt cone: apex at y0 + h, rim at y0 (slightly drooped), `seg` sides, open underneath.
-    for (let s = 0; s < seg; s++) {
-      const a0 = (s / seg) * Math.PI * 2;
-      const a1 = ((s + 1) / seg) * Math.PI * 2;
-      const r0 = r * (0.85 + 0.3 * h01(s, k));
-      const r1 = r * (0.85 + 0.3 * h01((s + 1) % seg, k));
-      pos.push(x, y0 + h, z, x + Math.cos(a1) * r1, y0, z + Math.sin(a1) * r1, x + Math.cos(a0) * r0, y0, z + Math.sin(a0) * r0);
-    }
-  };
-  let k = 0;
-  for (let ring = 0; ring < 3; ring++) {
-    const rad = 17 + ring * 7;
-    const n = 26 + ring * 10;
-    for (let i = 0; i < n; i++) {
-      const a = (i / n) * Math.PI * 2 + h01(i, ring + 20) * 0.15;
-      const x = centre.x + Math.cos(a) * (rad + (h01(i, ring) - 0.5) * 5) * 1.25;
-      const z = centre.z + Math.sin(a) * (rad + (h01(i, ring + 5) - 0.5) * 5);
-      if (x < -1) continue;
-      const hgt = 12 + h01(i, ring + 9) * 9 + ring * 2;
-      const r = 1.6 + h01(i, ring + 11) * 0.9;
-      const y0 = -2 - ring * 1.5;
-      const d = Math.hypot(x - centre.x, (z - centre.z) * 1.25);
-      // The fog's veil, faked per tree: the further ring nearer the haze (never as light: they stay silhouettes).
-      const f = Math.min(0.72, Math.max(0.12, (d - 14) / 34));
-      c.copy(dark).lerp(haze, f);
-      const before = pos.length;
-      const tiers = 6;
-      for (let t = 0; t < tiers; t++) {
-        const u = t / (tiers - 1);
-        cone(x, y0 + hgt * (0.35 + 0.6 * u) - 1.2, z, r * (1.15 - 0.75 * u), 2.6 - u * 0.6, k++);
-      }
-      // A thin trunk under the lowest tier.
-      for (let v = before; v < pos.length; v += 3) col.push(c.r, c.g, c.b);
-    }
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  g.computeVertexNormals();
-  return g;
 }
 
 // ---- Fixed spots for the flat things --------------------------------------------------------------------------------------

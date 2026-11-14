@@ -5,7 +5,7 @@ import { boxFromBounds, type ColliderDesc } from '../../../physics/colliders';
 import type { Surface } from '../../../systems/noise';
 import type { ActorSpawn } from '../../../actors/ai/spawn';
 import { practicalLevel, type Practical } from '../../../render/materials';
-import type { RegionLook, ResolvedLook } from '../../../render/look';
+import { LIGHTING_PRESETS, type RegionLook, type ResolvedLook } from '../../../render/look';
 import type { BakeLookTweak } from '../../../render/bake';
 import { addBakeFill, type BakeFill } from '../../../render/bakeData';
 import type { LightVolume } from '../../../render/volumes';
@@ -26,7 +26,6 @@ import { PropKit } from '../../prefabs/propKit';
 import { PropBatch } from '../../prefabs/batch';
 import { DecalBatch, type DecalPlacement } from '../../prefabs/decals';
 import { mergeStaticMeshes } from '../../prefabs/mergeStatic';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { getTexture, releaseTexture } from '../../../assets/registry';
 import { tileMeters } from '../../../data/materials';
 import { tiledBox, tileForMaterial } from '../../prefabs/geom';
@@ -37,17 +36,15 @@ import type { Placement } from '../../prefabs/placement';
 import { buildSign, type SignBuild } from '../../prefabs/sign';
 import { ensureSignageFonts } from '../../signage/draw';
 import { shrineCatNav } from './catNav';
+import { crownGeometry, forestRingCards, groveAtlasTexture, groveCedars, trunkCentre, trunkGeometry, trunkRadius, type GroveLight } from './cedars';
 import {
   BAMBOO,
   BUSHES,
   bush,
   CANDLE_GLOWS,
   candleRack,
-  cedarCrown,
-  cedarRow,
   DC,
   fern,
-  forestRing,
   GATE_ROPE,
   along,
   grassTuft,
@@ -80,6 +77,7 @@ import {
   VERANDA_DRESS,
 } from './dressing';
 import { Fireflies } from './fireflies';
+import { edgeBands, edgePebbles, paveEdges, wetPatches, type PaveRect, type WetPatch } from './groundBlend';
 import {
   BASIN,
   CAP_TOP,
@@ -195,6 +193,29 @@ export const SHRINE_LOOK = {
   crownHaze: 0x303a4e,
 } as const;
 
+/** P7-312 the ground: the slabs' and the gravel's tiles (m), the dew puddles' colour, gloss and reflection. */
+export const SHRINE_GROUND = { stoneTile: 1.2, gravelTile: 0.8, wetColor: 0x07090c, wetRoughness: 0.1, wetEnv: 1.6 } as const;
+/** P7-312 dew puddles: x, floor y, z, radius, centre alpha (on the sando by the lanterns, on the gravel by the plinths). */
+const WET_PATCHES: readonly WetPatch[] = [
+  [6.05, PAVE + 0.0015, 4.62, 0.24, 0.5],
+  [5.15, PAVE + 0.0015, 5.42, 0.15, 0.4],
+  [16.25, PAVE + 0.0015, 5.25, 0.22, 0.5],
+  [17.05, PAVE + 0.0015, 4.6, 0.14, 0.4],
+  [7.05, 0.0035, 3.78, 0.3, 0.5],
+  [5.9, 0.0035, 6.6, 0.26, 0.45],
+  [12.4, 0.0035, 3.55, 0.34, 0.45],
+  [9.1, 0.0035, 7.3, 0.3, 0.45],
+  [18.2, 0.0035, 7.4, 0.32, 0.45],
+];
+/** P7-312 needle drifts along the sando's edges (x, z on the gravel). */
+const SEAM_NEEDLES: ReadonlyArray<readonly [number, number]> = [[5.25, 4.24], [6.95, 5.77], [4.6, 5.76], [16.4, 5.78], [18.0, 4.23], [20.1, 5.77]];
+
+/**
+ * P7-312: how strongly the grove's baked vertex light takes the time's sky, its key (the moon) and the precinct's lanterns
+ * (`cedars.ts` `GroveLight`; the trees draw unlit).
+ */
+export const GROVE_LIGHT = { sky: 1.4, key: 0.6, lamp: 0.5 } as const;
+
 /**
  * P4-023 light shafts (render only, `src/render/volumes.ts`) in night fog: the lanterns' haze, the street lamp's cone, the
  * kento's window glow across the break, the shoji's light out over the courtyard, and the cold moonlight falling through
@@ -209,6 +230,8 @@ export const SHRINE_VOLUMES = {
   shoji: { shape: 'box', length: 1.6, half: [1.1, 0.8], strength: 0.22, fade: [0.03, 0.4], noise: { scale: 1.4, scroll: [0.04, -0.02, 0.02], amount: 0.5 }, motes: 0.3 },
   string: { shape: 'box', length: 1.8, half: [2.9, 0.3], strength: 0.26, fade: [0.03, 0.3], noise: { scale: 1.4, scroll: [0.05, -0.02, 0.02], amount: 0.55 }, motes: 0.5 },
   moon: { shape: 'box', length: 3.2, half: [0.34, 0.55], strength: 0.3, fade: [0.08, 0.25], noise: { scale: 1.2, scroll: [0.04, -0.03, 0.02], amount: 0.5 }, moteBand: [0.5, 0.95], motes: 0.6 },
+  // P7-312: moonlight falling slant through gaps in the cedars' crowns beyond the fences.
+  canopy: { shape: 'box', length: 7.5, half: [0.32, 0.6], strength: 0.2, fade: [0.1, 0.3], noise: { scale: 0.9, scroll: [0.03, -0.02, 0.02], amount: 0.6 }, moteBand: [0.6, 1.0], motes: 0.3 },
 } satisfies Record<string, Omit<LightVolume, 'id' | 'from' | 'dir' | 'color'>>;
 
 /**
@@ -220,6 +243,20 @@ export const SHRINE_GLARE = {
   small: { kind: 'point', strength: 0.16, clear: 0.2, size: 0.06, near: 2.0 },
   street: { kind: 'point', strength: 0.5, axis: [0, -1, 0], spread: [0.55, -0.15], side: 0.3, clear: 0.35, size: 0.06, near: 3.0 },
 } as const satisfies Record<string, Omit<GlareSource, 'id' | 'at' | 'color'>>;
+
+/** P7-312: the moon's direction down (night key: azimuth 50, elevation 48 degrees) and where its shafts start in the crowns. */
+const MOON_DOWN: V3 = [-0.513, -0.743, -0.43];
+const MOON_SHAFTS: readonly V3[] = [[13.6, 6.2, -0.6], [12.6, 6.6, 14.2], [24.2, 6.6, 13.8]];
+/** P7-312: the grove's mist between the tree rows: its colour and opacity by weather (night only). */
+export const GROVE_MIST = { color: 0x6e7a92, opacity: { fog: 0.17, clear: 0.07 } } as const;
+/** The grove's mist banks (seeded): two rows south, two north, one east, each bank 4 to 7 m wide and 2.4 to 4 m tall. */
+function groveMistBanks(): Array<{ x: number; z: number; w: number; h: number }> {
+  const out: Array<{ x: number; z: number; w: number; h: number }> = [];
+  let k = 0;
+  for (const z of [-2.4, -5.0, 12.2, 14.9]) for (let x = 3.5; x < 31; x += 3.4) out.push({ x: x + (h01(k, 51) - 0.5) * 1.6, z: z + (h01(k, 52) - 0.5) * 0.8, w: 4 + h01(k, 53) * 3, h: 2.4 + h01(k++, 54) * 1.6 });
+  for (let z = -1.5; z < 12; z += 3.2) out.push({ x: 32.6 + (h01(k, 51) - 0.5) * 1.2, z: z + (h01(k, 52) - 0.5) * 1.2, w: 4 + h01(k, 53) * 3, h: 2.4 + h01(k++, 54) * 1.6 });
+  return out;
+}
 
 /** P4-023: the fog's low mist banks over the precinct's gravel (`groundMist.ts`), pale blue grey (P7-176: thinner, a flat pale band). */
 export const SHRINE_MIST = { step: 2.4, color: 0x7e8aa2, opacity: 0.2 } as const;
@@ -279,8 +316,6 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   // street (y -1.2), the torii (one torii at the origin, instanced).
   const pb = new PartBuilder();
   const pbS = new PartBuilder();
-  // P4-023: the cedars beyond the fences (fogged silhouettes: shadow casters, never bake targets).
-  const pbT = new PartBuilder();
   // P7-176: the dressing beyond the fences (side shrines, bushes, bamboo, roots: bake targets on the hill) and the flat
   // dressing inside (moss, needles, tufts: drawn only).
   const pbD = new PartBuilder();
@@ -288,8 +323,6 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   // The vegetation beyond the fences (bushes, ferns, bamboo, the sacred cedars' ropes and roots): drawn only (the bake
   // file's 400 KB limit: these were half its growth).
   const pbV = new PartBuilder();
-  // The second row of cedar crowns beyond the first (unlit like the first row's, casting no shadow: they stand too far out).
-  const pbR = new PartBuilder();
   const colliders: ColliderDesc[] = [];
   const disposers: Array<() => void> = [];
   const practicals: Practical[] = [];
@@ -302,6 +335,10 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   // ---- Materials.
   const gravelMat = kit.surface({ texture: 'tex_gravel_shrine', tint: 0xc8c6c0, wet: rainy });
   const stoneMat = kit.surface({ texture: 'tex_stone_shrine', tint: 0xd8d4cc, wet: rainy });
+  // P7-312: the paving's slabs and the gravel at a near texel density (slabs about 30 cm, stones 1 to 3.5 cm): at their own
+  // tiles (2 m and 0.7 m) the slabs read soft and big next to sharp fine gravel.
+  stoneMat.userData['tileMeters'] = SHRINE_GROUND.stoneTile;
+  gravelMat.userData['tileMeters'] = SHRINE_GROUND.gravelTile;
   const mossMat = kit.surface({ texture: 'tex_moss_stone_path', tint: 0xc8c8c0, wet: rainy });
   const hinokiMat = kit.surface({ texture: 'tex_wood_hinoki_shrine', tint: 0xe8dcc8, wet: false });
   const kentoMat = kit.surface({ texture: 'tex_wood_hinoki_shrine', tint: 0x9a8a74, wet: false });
@@ -318,7 +355,10 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   const barkMat = kit.track(new THREE.MeshBasicMaterial({ color: 0xffffff, map: getTexture('tex_bark_cedar'), vertexColors: true, fog: false }));
   barkMat.name = 'ish_bark';
   disposers.push(() => releaseTexture('tex_bark_cedar'));
-  const crownMat = kit.track(new THREE.MeshBasicMaterial({ color: 0xffffff, vertexColors: true, fog: false }));
+  // P7-312: the crowns' sprays, cores and the far silhouettes cut from one procedural atlas (`cedars.ts`), alpha tested.
+  const groveAtlas = groveAtlasTexture();
+  disposers.push(() => groveAtlas.dispose());
+  const crownMat = kit.track(new THREE.MeshBasicMaterial({ color: 0xffffff, map: groveAtlas, vertexColors: true, fog: false, alphaTest: 0.42, side: THREE.DoubleSide }));
   crownMat.name = 'ish_crowns';
   const crownHaze = new THREE.Color(night ? SHRINE_LOOK.crownHaze : 0x8a9aa8);
   // The paper glow of every lantern (the festival string, the kento's windows, the stone lanterns' fireboxes, the hall's).
@@ -437,7 +477,11 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
 
   // ---- The precinct: gravel over the whole hill top, the paving, the fences.
   tbox([STEPS_TOP_X, -0.3, PRECINCT_Z0()], [PRECINCT_X1(), 0, PRECINCT_Z1()], gravelMat, 'precinct_gravel', 'gravel');
-  const pave = (x0: number, x1: number, z0: number, z1: number, tag: string): void => tbox([x0, 0, z0], [x1, PAVE, z1], stoneMat, tag, 'concrete');
+  const paveRects: PaveRect[] = [];
+  const pave = (x0: number, x1: number, z0: number, z1: number, tag: string): void => {
+    paveRects.push({ x0, x1, z0, z1, y: PAVE });
+    tbox([x0, 0, z0], [x1, PAVE, z1], stoneMat, tag, 'concrete');
+  };
   pave(SANDO.west[0], SANDO.west[1], SANDO.z0, SANDO.z1, 'sando_w');
   pave(SANDO.east[0], SANDO.east[1], SANDO.z0, SANDO.z1, 'sando_e');
   pave(PRIEST_PATH.x0, PRIEST_PATH.x1, PRIEST_PATH.z0, PRIEST_PATH.z1, 'priest_path');
@@ -1235,58 +1279,23 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   tbox([FENCE.xE + 0.05, -0.6, FENCE.zS - 0.12], [40, -0.02, FENCE.zN + 0.05], soilMat, 'hill_e', null);
   tbox([STEPS.x0, STREET_Y, -16], [STEPS.x0 + 0.01, -0.6, PRECINCT_Z0()], mossMat, 'bank_far_s', null);
   tbox([STEPS.x0, STREET_Y, PRECINCT_Z1()], [STEPS.x0 + 0.01, -0.6, 26], mossMat, 'bank_far_n', null);
-  const trees: Array<[number, number, number]> = [
-    [5.0, -1.2, 0.36], [8.6, -1.8, 0.42], [12.4, -1.1, 0.34], [16.2, -2.0, 0.45], [20.0, -1.3, 0.38], [24.0, -1.8, 0.44], [28.0, -1.0, 0.36],
-    [31.0, 1.8, 0.48], [31.5, 5.6, 0.42], [31.2, 8.9, 0.46],
-    [6.0, 11.4, 0.4], [10.6, 11.0, 0.36], [14.4, 11.6, 0.44], [23.6, 11.2, 0.42], [27.4, 11.8, 0.38],
-  ];
-  // Cedars (sugi): a straight reddish trunk, a narrow crown of drooping tiers from about 5 m up (a fogged silhouette).
-  // P4-023: more, shallower tiers, each tipped a little and ragged with flattened clumps of needles round its rim, so the
-  // crowns read as foliage against the lit haze, not stacked cones.
-  // P7-176: the trunks are one instanced draw in cedar bark (these, the second row and the two sacred cedars by the steps);
-  // the crowns are drawn unlit and without the fog, veiled toward the haze by distance (`veilCrowns`), so they stand as dark
-  // drooping silhouettes against the lit haze of the horizon instead of flat pale blocks.
-  const trunks: Array<{ x: number; y: number; z: number; r: number; h: number }> = [];
-  for (const [i, [x, z, r]] of trees.entries()) {
-    trunks.push({ x, y: -1.2, z, r, h: 18.2 });
-    const h0 = 5.0 + (i % 3) * 0.8;
-    const n = 9;
-    for (let k = 0; k < n; k++) {
-      const y = h0 + k * 1.3;
-      const u = k / (n - 1);
-      const rr = (2.1 - 1.55 * u) * (0.85 + ((i * 7 + k * 3) % 5) * 0.06);
-      const dx = Math.sin(i * 3.1 + k * 1.7) * 0.15;
-      const dz = Math.cos(i * 2.3 + k * 1.3) * 0.15;
-      const tilt: V3 = [Math.sin(i * 1.3 + k * 2.1) * 0.12, i * 0.7 + k, Math.cos(i * 1.9 + k * 1.1) * 0.12];
-      const col = (i + k) % 3 === 0 ? 0x1a2620 : (i + k) % 3 === 1 ? 0x1e2c24 : 0x18241e;
-      // A drooping skirt of boughs (a lathe: the top sloping to the drooping tips, the underside rising back to the trunk,
-      // so a camera under it sees boughs, not a flat disc).
-      pbT.lathe('paint', col, [[0.06, 0.0], [rr * 0.4, -0.12], [rr * 0.8, -0.36], [rr, -0.46], [rr * 0.86, -0.2], [rr * 0.5, 0.24], [0.07, 0.62]], { at: [x + dx, y, z + dz], rot: tilt }, 12);
-      // Clumps of needles hanging off the tier's rim (3 or 4 a tier, turned round the trunk tier by tier).
-      const m = 3 + ((i + k) % 2);
-      for (let j = 0; j < m; j++) {
-        const a = i * 1.1 + k * 0.9 + (j / m) * Math.PI * 2;
-        const cr = rr * (0.3 + 0.08 * Math.sin(i + j * 2.7));
-        const out = rr * 0.72;
-        pbT.sphere('paint', col, cr, { at: [x + dx + Math.cos(a) * out, y - 0.42 - 0.12 * Math.sin(j + k), z + dz + Math.sin(a) * out], scale: [1.2, 0.42, 1.0], rot: [0, a, 0] }, 8);
-      }
-    }
-  }
-
+  // P7-312: the cedar grove (`cedars.ts`): the first row, the second row and the two sacred cedars, built after the lights
+  // (their light is written into the vertex colours).
+  const grove = groveCedars();
   // ---- P7-176 dressing (`dressing.ts`): the life round the tunnel. Beyond the fences (nothing walks there): the second
   // row of cedars, the two sacred cedars by the steps with their shimenawa and roots, the side shrines with their kitsune
   // and votive torii, bushes, ferns, a bamboo clump; inside, flat or high (no collider): moss in the stone joints, needle
   // drifts in the corners, grass and fern tufts by the kerbs, the gate's shimenawa; the four veranda pieces (solid, off
   // every route; the cat nav cuts them out).
-  for (const [i, t] of cedarRow().entries()) {
-    trunks.push({ x: t.x, y: -1.0, z: t.z, r: 0.34 * t.s, h: 17 * t.s });
-    pbR.group({ at: [t.x, -1.0, t.z], rot: [0, t.yaw, 0], scale: t.s }, () => cedarCrown(pbR, 5.2 + (i % 3) * 0.7, 6, 1.9, i + 17));
-  }
-  for (const [i, s] of SHINBOKU.entries()) {
-    trunks.push({ x: s.x, y: -1.2, z: s.z, r: s.r, h: 21 });
-    pbT.group({ at: [s.x, HILL_Y, s.z], rot: [0, i * 1.3, 0] }, () => cedarCrown(pbT, 6.5, 8, 2.4, 40 + i));
+  for (const [i, s0] of SHINBOKU.entries()) {
     // Its shimenawa round the trunk at 1.6 m (two straw strands), shide hanging from it, a wooden fence post at its foot.
-    const ringR = s.r * 0.88 + 0.05;
+    // P7-312: the rope hugs the new round trunk (its lean and its widest bark at that height).
+    const t = grove.find((c) => c.seed === 90 + i);
+    const ry = 1.6 - (t ? t.y : 0);
+    const [sx, sz] = t ? trunkCentre(t, ry) : [s0.x, s0.z];
+    const s = { x: sx, z: sz, r: s0.r };
+    let ringR = s0.r * 0.88 + 0.05;
+    if (t) for (let k = 0; k < 32; k++) ringR = Math.max(ringR, trunkRadius(t, ry, (k / 32) * Math.PI * 2) + 0.025);
     const ring: V3[] = Array.from({ length: 17 }, (_, k): V3 => [s.x + Math.cos((k / 16) * Math.PI * 2) * ringR, 1.6 + Math.sin(k * 1.9) * 0.012, s.z + Math.sin((k / 16) * Math.PI * 2) * ringR]);
     shimenawaRope(pbV, ring, 0.04);
     for (let k = 0; k < 4; k++) {
@@ -1321,6 +1330,8 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   }
   for (const [i, m] of mossLines().entries()) mossStrip(pbF, m.a, m.c, m.w, i + 500);
   for (const [i, [x, y, z, rx, rz]] of NEEDLE_DRIFTS.entries()) needleDrift(pbF, [x, y, z], rx, rz, i + 700, Math.round(30 + rx * 60));
+  // P7-312: fallen needles along the sando's edges (the seam with the gravel).
+  for (const [i, [x, z]] of SEAM_NEEDLES.entries()) needleDrift(pbF, [x, 0, z], 0.2, 0.055, i + 760, 22);
   for (const [i, [x, y, z, kind]] of tuftSpots().entries()) {
     if (kind === 1) fern(pbF, [x, y, z], 0.13, i + 900, 6);
     else grassTuft(pbF, [x, y, z], 0.07 + h01(i, 121) * 0.06, i + 900);
@@ -1448,6 +1459,29 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   const decalsBuilt = decals.build();
   root.add(decalsBuilt.group);
   disposers.push(() => decalsBuilt.dispose());
+  // P7-312 the ground blend (`groundBlend.ts`, render only): stones piled against every paving edge, a damp soil and moss
+  // band on the gravel along it and moss in the slabs' rim joints, dew puddles on the slabs and the gravel (they catch the
+  // lanterns).
+  {
+    const edges = paveEdges(paveRects, (x) => Math.abs(x - STEPS_TOP_X) < 0.02);
+    const pebbleMat = kit.track(new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.85, metalness: 0 }));
+    pebbleMat.name = 'ish_pebbles';
+    const bandMat = kit.track(new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.95, metalness: 0, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }));
+    bandMat.name = 'ish_edge_band';
+    const wetMat = kit.track(new THREE.MeshStandardMaterial({ color: SHRINE_GROUND.wetColor, vertexColors: true, roughness: SHRINE_GROUND.wetRoughness, metalness: 0, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));
+    wetMat.envMapIntensity = SHRINE_GROUND.wetEnv;
+    wetMat.name = 'ish_wet';
+    for (const [g, mat, name, order] of [[edgePebbles(edges, 24, (x) => (x > SANDO.west[1] && x < SANDO.east[0] ? 0.4 : 1)), pebbleMat, 'ish_pebbles', 0], [edgeBands(edges), bandMat, 'ish_edge_band', 1], [wetPatches(WET_PATCHES), wetMat, 'ish_wet', 2]] as const) {
+      geosOwn.push(g);
+      const m = new THREE.Mesh(g, mat);
+      m.name = name;
+      m.receiveShadow = true;
+      m.castShadow = false;
+      m.renderOrder = order;
+      m.userData['reflectCard'] = false;
+      root.add(m);
+    }
+  }
 
   // ---- The human navmesh floor: the precinct at y 0 (hidden; the solid colliders taller than a step are its obstacles).
   const navFloor = new THREE.Mesh(tiledBox(PRECINCT_X1() - STEPS_TOP_X - 0.2, 0.3, PRECINCT_Z1() - PRECINCT_Z0() - 0.8, 1), gravelMat);
@@ -1515,6 +1549,8 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     for (const l of STONE_LANTERNS) vol(`ish_vol_${l.id}`, 'stone', [l.x, (STONE_LANTERN.platformY[1] + STONE_LANTERN.boxTop) / 2, l.z + (l.z < TORII.z ? 0.16 : -0.16)], [0, -0.2, l.z < TORII.z ? 1 : -1], LIGHTS.stoneLantern.color);
     vol('ish_vol_street', 'street', [STREET_LAMP.hx, STREET_Y + 3.6, STREET_LAMP.hz], [0, -1, 0], LIGHTS.street.color);
     vol('ish_vol_shoji', 'shoji', [(ENGAWA.x0 + ENGAWA.x1) / 2, ENGAWA.top + 0.85, PRIEST_HOUSE.z0 - 0.02], [0, -0.25, -1], LIGHTS.shoji.color, { side: [1, 0, 0] });
+    // P7-312: shafts of moonlight through the canopy (along the moon's direction, from the crowns down to the hill).
+    for (const [i, from] of MOON_SHAFTS.entries()) vol(`ish_vol_canopy_${i}`, 'canopy', from, MOON_DOWN, 0x9ab0d8, { side: [MOON_DOWN[2], 0, -MOON_DOWN[0]] });
     vol('ish_vol_moon', 'moon', [(TUNNEL.breakX0 + TUNNEL.breakX1) / 2, 3.4, TORII.z + 0.55], [0, -1, -0.22], 0x9ab0d8, { side: [1, 0, 0] });
   }
   // Drips in the fog (condensation off the hall's eave edge onto the gravel, down the rain chain into the basin); in rain
@@ -1528,6 +1564,15 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
       // P7-176: the temizuya's spout dribbling into its trough.
       { id: 'ish_drip_temizu', pos: TEMIZUYA_SPOUT, height: 0.18, rate: 1.4, rain: 1.4, ring: 0.03, sfx: 'sfx_drip_pipe', hear: 2.0 },
     );
+  }
+  // P7-312: mist hanging between the grove's rows beyond the fences (taller banks, thin; the fog thickest, a trace on a clear
+  // night, none in the rain or at dusk), so the trunks step back into the haze row by row.
+  const groveMistK = variant.time === 'night' ? (GROVE_MIST.opacity as Partial<Record<string, number>>)[variant.weather] ?? 0 : 0;
+  const groveMist = groveMistK > 0 ? createGroundMist(groveMistBanks(), { color: GROVE_MIST.color, opacity: groveMistK, near: 3, y: HILL_Y, drift: 0.025 }) : null;
+  if (groveMist) {
+    groveMist.mesh.name = 'ish_grove_mist';
+    root.add(groveMist.mesh);
+    disposers.push(() => groveMist.dispose());
   }
   // Low mist banks lying on the precinct in the fog (one draw, no depth write: never a cover).
   const mist = variant.weather === 'fog' ? createGroundMist(mistBanks(STEPS_TOP_X + 0.4, ROOF.edgeX + 1.0, 3.6, SHRINE_MIST.step, 11).map((b) => ({ ...b, z: b.z + TORII.z })), { color: SHRINE_MIST.color, opacity: SHRINE_MIST.opacity }) : null;
@@ -1584,16 +1629,13 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     if (tt) m.userData['bakeTess'] = tt;
   }
   const partGeos: THREE.BufferGeometry[] = [];
-  for (const [b, y, tag] of [[pb, 0, 'p'], [pbS, STREET_Y, 's'], [pbT, 0, 't'], [pbD, 0, 'd'], [pbF, 0, 'f'], [pbV, 0, 'v'], [pbR, 0, 'r']] as const) {
+  for (const [b, y, tag] of [[pb, 0, 'p'], [pbS, STREET_Y, 's'], [pbD, 0, 'd'], [pbF, 0, 'f'], [pbV, 0, 'v']] as const) {
     if (b.parts.length === 0) continue;
     for (const [mat, geo] of b.build()) {
       if (y !== 0) geo.translate(0, y, 0);
       partGeos.push(geo);
-      // P7-176: the crowns unlit and out of the fog, veiled toward the haze by their distance (silhouettes on the sky line).
-      const crown = tag === 't' || tag === 'r';
-      if (crown) veilCrowns(geo, crownHaze);
-      const m = new THREE.Mesh(geo, crown ? crownMat : propKit.material(mat));
-      m.castShadow = castsShadow(mat) && shadowsOn && (tag === 'p' || tag === 't') && mat !== 'glow';
+      const m = new THREE.Mesh(geo, propKit.material(mat));
+      m.castShadow = castsShadow(mat) && shadowsOn && tag === 'p' && mat !== 'glow';
       m.receiveShadow = true;
       m.name = `ish_${tag}_${mat}`;
       // P4-023: the parts are bake targets (contact shade, the lanterns' spill), not the glow or the glass. P7-176: the flat
@@ -1606,43 +1648,48 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     }
   }
 
-  // ---- P7-176 the trees' trunks (one unlit draw in cedar bark) and the forest ring on the sky line (one unlit draw).
+  // ---- P7-312 the cedar grove (`cedars.ts`): round bark trunks (one draw), the crowns' sprays and cores and the far forest
+  // ring's silhouettes (one atlas, three draws: the near crowns cast the moon's dappled shadow on the precinct). Unlit and
+  // out of the fog, lit here into the vertex colours from the sky, the moon and the precinct's lanterns, veiled toward the
+  // haze by distance.
   {
-    const tile = tileMeters('tex_bark_cedar');
-    const parts: THREE.BufferGeometry[] = [];
-    const m4 = new THREE.Matrix4();
-    const q = new THREE.Quaternion();
-    // The bark map multiplies these (the placeholder is a dark brown): the near trunks a little lifted so the bark reads, the
-    // far ones veiled toward the haze divided by the bark's own darkness (`BARK_VEIL`).
-    const bark = new THREE.Color(0xe8dcd0);
-    trunks.forEach((t, i) => {
-      const src = new THREE.CylinderGeometry(t.r * 0.55, t.r, t.h, 9, 3, true);
-      const g = src.toNonIndexed();
-      src.dispose();
-      g.translate(0, t.h / 2, 0);
-      const uv = g.getAttribute('uv') as THREE.BufferAttribute;
-      for (let k = 0; k < uv.count; k++) uv.setXY(k, (uv.getX(k) * 2 * Math.PI * t.r) / tile, (uv.getY(k) * t.h) / tile);
-      q.setFromEuler(new THREE.Euler(Math.sin(i * 3.7) * 0.02, i * 1.9, Math.cos(i * 2.3) * 0.02));
-      g.applyMatrix4(m4.compose(new THREE.Vector3(t.x, t.y, t.z), q, new THREE.Vector3(1, 1, 1)));
-      const pos = g.getAttribute('position') as THREE.BufferAttribute;
-      const c = new Float32Array(pos.count * 3);
-      for (let k = 0; k < pos.count; k++) c.set([bark.r, bark.g, bark.b], k * 3);
-      g.setAttribute('color', new THREE.BufferAttribute(c, 3));
-      parts.push(g);
+    const preset = LIGHTING_PRESETS[variant.time];
+    const lin = (hex: number, k: number): THREE.Color => new THREE.Color(hex).multiplyScalar(k);
+    const el = THREE.MathUtils.degToRad(preset.keyElevationDeg);
+    const az = THREE.MathUtils.degToRad(preset.keyAzimuthDeg);
+    const lamps: Array<{ pos: THREE.Vector3; color: THREE.Color; k: number }> = [];
+    root.traverse((o) => {
+      const l = o as THREE.PointLight;
+      if (!l.isPointLight || l.position.y > 4) return;
+      lamps.push({ pos: l.getWorldPosition(new THREE.Vector3()), color: l.color.clone(), k: Math.min(14, l.intensity) * GROVE_LIGHT.lamp });
     });
-    const tg = mergeGeometries(parts, false);
-    for (const g of parts) g.dispose();
-    if (tg) {
-      veilCrowns(tg, crownHaze.clone().multiplyScalar(BARK_VEIL));
-      geosOwn.push(tg);
-      const tm = new THREE.Mesh(tg, barkMat);
-      tm.castShadow = shadowsOn;
-      tm.receiveShadow = false;
-      tm.name = 'ish_trunks';
-      tm.userData['reflectCard'] = false;
-      root.add(tm);
+    const light: GroveLight = {
+      sky: lin(preset.hemiSky, preset.hemiIntensity * GROVE_LIGHT.sky),
+      ground: lin(preset.hemiGround, preset.hemiIntensity * GROVE_LIGHT.sky),
+      key: lin(preset.keyColor, preset.keyIntensity * GROVE_LIGHT.key),
+      keyDir: new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).normalize(),
+      lamps: night ? lamps : [],
+      haze: crownHaze,
+    };
+    const tg = trunkGeometry(grove, tileMeters('tex_bark_cedar'), light);
+    geosOwn.push(tg);
+    const tm = new THREE.Mesh(tg, barkMat);
+    tm.castShadow = shadowsOn;
+    tm.receiveShadow = false;
+    tm.name = 'ish_trunks';
+    tm.userData['reflectCard'] = false;
+    root.add(tm);
+    const crowns = crownGeometry(grove, light);
+    for (const [g, name, cast] of [[crowns.near, 'ish_crowns_near', true], [crowns.far, 'ish_crowns_far', false]] as const) {
+      geosOwn.push(g);
+      const cm = new THREE.Mesh(g, crownMat);
+      cm.name = name;
+      cm.castShadow = cast && shadowsOn;
+      cm.receiveShadow = false;
+      cm.userData['reflectCard'] = false;
+      root.add(cm);
     }
-    const ring = forestRing(crownHaze, new THREE.Color(0x0e1612));
+    const ring = forestRingCards(crownHaze, new THREE.Color(0x0e1612));
     geosOwn.push(ring);
     const rm = new THREE.Mesh(ring, crownMat);
     rm.name = 'ish_forest_ring';
@@ -1718,13 +1765,14 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
       motion.update(t);
       wind.update(t);
       mist?.update(t);
+      groveMist?.update(t);
       fireflies?.update(t);
       for (const c of candles) setStealthIntensity(c.light, c.base * practicalLevel(c.pr, candleScale) * candleFlicker(t, c.phase));
     },
     debugCommand: (cmd) => {
       if (cmd === 'shrineSmall') return smalls.map((p) => [p.id, p.pos[0], p.pos[1], p.pos[2]]);
       if (cmd === 'shrineDress') {
-        return { pieces: pbD.parts.length + pbF.parts.length + pbV.parts.length, hokora: HOKORA.length, bushes: BUSHES.length, trunks: trunks.length, fireflies: fireflies?.count ?? 0, veranda: Object.keys(VERANDA_DRESS), steam: steam.length, colliders: colliders.length };
+        return { pieces: pbD.parts.length + pbF.parts.length + pbV.parts.length, hokora: HOKORA.length, bushes: BUSHES.length, trunks: grove.length, fireflies: fireflies?.count ?? 0, veranda: Object.keys(VERANDA_DRESS), steam: steam.length, colliders: colliders.length };
       }
       if (cmd !== 'shrineInfo') return undefined;
       return { id: ID, routes: ROUTES, torii: toriiAt.length, colliders: colliders.length, smalls: smalls.length };
@@ -1736,26 +1784,6 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
       propKit.dispose();
     },
   };
-}
-
-/**
- * P7-176: veils an unlit crown geometry's vertex colours toward `haze` by each vertex's distance from the precinct's middle
- * (the fog's job, done once here: the crowns draw without the fog so they read as silhouettes, not flat pale blocks).
- */
-/** The trunks' veil target over the haze (the bark map is about this much darker than white, linear). */
-const BARK_VEIL = 7;
-
-function veilCrowns(geo: THREE.BufferGeometry, haze: THREE.Color): void {
-  const pos = geo.getAttribute('position') as THREE.BufferAttribute;
-  const col = geo.getAttribute('color') as THREE.BufferAttribute | undefined;
-  if (!col) return;
-  for (let i = 0; i < pos.count; i++) {
-    const x = Math.min(21, Math.max(5, pos.getX(i)));
-    const d = Math.hypot(pos.getX(i) - x, pos.getZ(i) - 5) + Math.max(0, pos.getY(i) - 4) * 0.35;
-    const f = Math.min(0.62, Math.max(0.04, (d - 4) / 26));
-    col.setXYZ(i, col.getX(i) + (haze.r - col.getX(i)) * f, col.getY(i) + (haze.g - col.getY(i)) * f, col.getZ(i) + (haze.b - col.getZ(i)) * f);
-  }
-  col.needsUpdate = true;
 }
 
 /** A flat paper quad (corners in order round its edge, world m). */

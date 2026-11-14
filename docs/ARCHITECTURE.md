@@ -2616,10 +2616,23 @@ Anmol (2026-11-10): the shrine felt empty. The dressing makes it a lived in shri
 |---|---|
 | `src/world/regions/inari_shrine/dressing.ts` | Data and part builders: side shrines (`HOKORA`, `hokora`: an old wooden house on a stone base, a pair of small kitsune with red bibs, votive torii, candles, a lit stone lantern) and bushes, ferns, a bamboo clump on the hill beyond the fences; two sacred cedars (`SHINBOKU`) with shimenawa and shide, their roots over the bank and down the steps' cheek walls (`rootPaths`); the gate's shimenawa (`GATE_ROPE`); moss in the stone joints (`mossLines`), needle drifts in the corners (`NEEDLE_DRIFTS`), grass and fern tufts by the kerbs (`tuftSpots`); the solid pieces: the veranda's candle rack, incense burner, offering stand and sake barrels (`VERANDA_DRESS`), the temizuya in the courtyard's south corner (`TEMIZUYA`, `temizuyaColliders`), five small lit stone lanterns along the side fences (`SIDE_LANTERNS`); the cedar crowns (`cedarCrown`, `cedarRow`) and the forest ring on the sky line (`forestRing`). |
 | `src/world/regions/inari_shrine/fireflies.ts` | `Fireflies`: about 40 warm green points drifting in the side grounds by night out of the rain, one additive Points draw, all motion in the vertex shader from the region's visual clock. |
-| `src/world/regions/inari_shrine/index.ts` | Builders: `pbD` (beyond the fences, bake targets), `pbV` (vegetation, drawn only: the bake file's 400 KB limit), `pbF` (flat dressing inside, drawn only), `pbR` (the second row's crowns, no shadow). Trunks and crowns are unlit and out of the fog, veiled toward `SHRINE_LOOK.crownHaze` by distance (`veilCrowns`), so they stand dark against the fog layer's lit horizon (`skyHorizon`). Warm bake fills pool round the stone lanterns, the side lanterns, the hokora, the candle rack and the temizuya's lamp. The incense smokes (`steam`), the temizuya's spout drips. Debug `region('shrineDress')`. |
+| `src/world/regions/inari_shrine/index.ts` | Builders: `pbD` (beyond the fences, bake targets), `pbV` (vegetation, drawn only: the bake file's 400 KB limit), `pbF` (flat dressing inside, drawn only); the trees moved to `cedars.ts` in P7-312. Trunks and crowns are unlit and out of the fog, veiled toward `SHRINE_LOOK.crownHaze` by distance (`cedars.ts` `veilOf`), so they stand dark against the fog layer's lit horizon (`skyHorizon`). Warm bake fills pool round the stone lanterns, the side lanterns, the hokora, the candle rack and the temizuya's lamp. The incense smokes (`steam`), the temizuya's spout drips. Debug `region('shrineDress')`. |
 | `src/world/regions/inari_shrine/catNav.ts` | The veranda pieces, the side lanterns and the temizuya are cut out of the cat's floor. |
 
 Scenario `inari_shrine_dress` (8 rat height views, visual clock held; `NEZUMI_QUERY=ishBefore=1` names them `ish_dress_before_<view>`). Before and after shots: `harness/reports/p7176/`.
+
+### The Inari shrine environment rebuild: cedars, ground blend, night air (P7-312)
+
+Anmol (2026-11-15): the trees were flat stacked cones and red planks, the paving met the gravel at a hard seam. All of it is render only: no collider, never a bake target or occluder, so the routes, the cat nav and the night bake stay as they were.
+
+| Path | What |
+|---|---|
+| `src/world/regions/inari_shrine/cedars.ts` | `groveCedars` (the first row, the second row and the two sacred cedars with height, crown, lean), `trunkGeometry` (round tapered trunks with a buttressed root flare and moss, `tex_bark_cedar` with its grain up the trunk), `crownGeometry` (whorls of drooping spray cards round a thin dark core; near crowns cast the moon's dappled shadow), `forestRingCards` (crossed silhouette cards on the sky line), `groveAtlasPixels` (a 512 x 256 procedural atlas: spray, silhouette, solid). Unlit and out of the fog: `GroveLight` (sky, moon, the precinct's lanterns) is written into the vertex colours, then veiled toward the haze by distance (`veilOf`). |
+| `src/world/regions/inari_shrine/groundBlend.ts` | `paveEdges` from the paving rects, `edgePebbles` (stones against every edge), `edgeBands` (damp soil and moss band on the gravel, moss in the slab rim joint, vertex alpha), `wetPatches` (dew puddles, glossy). |
+| `src/world/regions/inari_shrine/index.ts` | `GROVE_LIGHT`, `SHRINE_GROUND` (slab and gravel tiles 1.2 m and 0.8 m set on the shrine's own materials, puddle gloss), `WET_PATCHES`, `SEAM_NEEDLES`, `GROVE_MIST` (mist banks between the tree rows: fog, a trace on a clear night), `MOON_SHAFTS` (`canopy` light volumes through the crowns, night fog). |
+| `src/world/regions/inari_shrine/fireflies.ts` | Two more zones by the forecourt's stone lanterns. |
+
+Shots: `harness/verify/scripts/p7_312_views.js` (gate, tunnel, fox, two tree views; game camera and rat eye; `?p7312=<tag>`), sheet `harness/reports/shots/p7_312_sheet.png`. Test `cedars.test.ts`.
 
 ### Matsu-no-yu, the sento (P4-024)
 
