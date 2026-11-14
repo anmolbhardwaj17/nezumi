@@ -548,13 +548,13 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
   const gem = el('div', 'hud-gem');
   gem.setAttribute('aria-label', 'Light level');
   const gemShape = el('span', 'hud-gem-shape');
-  const gemLabel = el('span', 'hud-gem-label', 'Hidden');
+  const gemLabel = el('span', 'hud-gem-label', 'Dark');
   // Four pips under the shape show the step (1 to 4 lit), so the state never depends on colour alone.
   const gemPips = el('span', 'hud-gem-pips');
   const pips = [0, 1, 2, 3].map(() => gemPips.appendChild(el('i')));
   gem.append(gemShape, gemLabel, gemPips);
 
-  // Hiding badge above the light gem (not 'Hidden': the gem already uses that word for the darkest light step) while the rat is tucked into a hide spot (icon_hide, the label keeps it readable without art).
+  // Hiding badge above the light gem (P7-295: the gem's darkest step reads Dark, never Hidden, so a rat climbing in shadow is not told it is hidden) while the rat is tucked into a hide spot (icon_hide, the label keeps it readable without art).
   const hideChip = hudChip(src.imageUrl('icon_hide'), 'Hiding', { cls: 'hud-hidden', alt: 'Hiding', size: 44 });
   hideChip.hidden = true;
 
@@ -1429,7 +1429,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     }
     // Everything below needs a rat and a camera (the art bench and the rat lab have neither).
     const visible = !!p && !!cam;
-    // P5-097: no light gem in a boss fight (stealth plays no part there: its "Hidden" step read wrong in the lit arena).
+    // P5-097: no light gem in a boss fight (stealth plays no part there: its darkest step read wrong in the lit arena).
     gem.hidden = !visible || (src.boss?.() ?? null) !== null;
     status.hidden = !visible;
     hideChip.hidden = !visible || (p as HudPlayer).hidden !== true;

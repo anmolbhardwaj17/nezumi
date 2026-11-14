@@ -63,7 +63,8 @@ export interface MenuShell {
 }
 
 /** Glyph size in the key hint line and on the rebinding rows (CSS px). */
-const HINT_GLYPH_PX = 20;
+/** P7-295: 16 (was 20) since the compact menus. */
+const HINT_GLYPH_PX = 16;
 const ROW_GLYPH_PX = 26;
 
 /**
@@ -278,6 +279,8 @@ export function createMenuShell(parent: HTMLElement, opts: MenuShellOptions): Me
     const first = hintKey === null;
     hintKey = k;
     const dev = promptDevice();
+    // P7-295: the styles hide the hint line on a short touch screen (a phone on its side needs the rows).
+    root.dataset['device'] = dev;
     const fam = padFamily();
     const b = bindings();
     const g = (a: Parameters<typeof actionGlyph>[1]): Glyph => actionGlyph(b, a, dev, fam);

@@ -103,6 +103,16 @@ export class InputManager {
     return this.serial;
   }
 
+  /**
+   * P7-295: a phone or tablet (coarse primary pointer) starts with touch prompts, so the title and the first hints never name
+   * keys it does not have. Only before the first poll; any key or pad press later takes the prompts as usual.
+   */
+  startOnTouch(): void {
+    if (this.serial > 0 || this.lastKind === 'touch') return;
+    this.lastKind = 'touch';
+    this.promptVersion++;
+  }
+
   /** Keyboard, gamepad or (P7-007) touch, whichever produced input last. */
   get lastDevice(): DeviceKind {
     return this.lastKind;

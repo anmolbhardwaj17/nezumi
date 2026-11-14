@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { contextButtons, shortVerb, type HudTouchContext } from './contextButtons';
 import { STICK, stickBegin, stickMove, stickOutput } from './touchStick';
 import { shouldOffer } from './fullscreenOffer';
-import { touchUnit } from './touchControls';
+import { subtitleClearRight, touchUnit } from './touchControls';
 
 const none: HudTouchContext = { prompt: null, gadget: null, throwLeft: null, ally: null, fight: null };
 const actions = (h: HudTouchContext, p: Parameters<typeof contextButtons>[1]): string[] => contextButtons(h, p).map((b) => b.action);
@@ -78,5 +78,19 @@ describe('touch layout (P7-007)', () => {
     expect(shouldOffer({ offered: true, declined: false, supported: true, active: false })).toBe(false);
     expect(shouldOffer({ offered: false, declined: true, supported: true, active: false })).toBe(false);
     expect(shouldOffer({ offered: false, declined: false, supported: false, active: false })).toBe(false);
+  });
+});
+
+describe('subtitle box clear of the buttons (P7-295)', () => {
+  it('ends left of Rear up with a gap of 0.45 units on open floor', () => {
+    // Rear up: centre 4.3 units from the cluster corner, 1 unit wide; the cluster is 0.3 units in.
+    expect(subtitleClearRight(['jump', 'sneak', 'squeak', 'rear'], 60)).toBeCloseTo((0.3 + 4.3 + 0.5 + 0.45) * 60, 5);
+  });
+  it('moves further left when the ally buttons show', () => {
+    expect(subtitleClearRight(['jump', 'sneak', 'ally_hold', 'ally_distract'], 60)).toBeCloseTo((0.3 + 5.55 + 0.5 + 0.45) * 60, 5);
+  });
+  it('ignores buttons above the subtitle band and never goes under 5.3 units', () => {
+    expect(subtitleClearRight(['jump', 'dodge', 'block'], 60)).toBeCloseTo(5.3 * 60, 5);
+    expect(subtitleClearRight([], 52)).toBeCloseTo(5.3 * 52, 5);
   });
 });

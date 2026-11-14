@@ -123,6 +123,8 @@ export function createBriefingCard(parent: HTMLElement, opts: BriefingCardOption
     },
   });
   shell.root.setAttribute('aria-label', "Ginko's briefing");
+  // P7-295: the compact menu styles (styles.css) address the briefing card by this class (the shop and wardrobe share the variant).
+  shell.root.classList.add('den-brief');
 
   return {
     shell,

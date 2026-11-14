@@ -125,6 +125,8 @@ async function boot(): Promise<void> {
   const game = new Game();
   settings.load();
   const input = new InputManager(loadBindings());
+  // P7-295: a phone or tablet shows touch prompts from the start (the title's hint, the first mission hints).
+  if (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches) input.startOnTouch();
   const keyboardMouse = new KeyboardMouseDevice();
   input.addDevice(keyboardMouse);
   const pads = new GamepadDevice();
@@ -1571,6 +1573,7 @@ async function boot(): Promise<void> {
     true,
   );
   const rotatePrompt = createRotatePrompt(uiRoot, {
+    keyartUrl: assets.getImageUrl('keyart_title'),
     onChange: (shown) => {
       game.setHold(shown);
       if (shown) audio.pauseChatter();

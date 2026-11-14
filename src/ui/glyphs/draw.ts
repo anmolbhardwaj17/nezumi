@@ -1,6 +1,6 @@
 import type { ActionId, BindingMap, PadFamily, PromptDevice } from '../../core/input';
 import { el } from '../menu/dom';
-import { parsePromptText } from './promptText';
+import { parsePromptText, promptTextFor } from './promptText';
 import { actionGlyph, type Glyph, type GlyphShape, type TouchIcon } from './spec';
 
 /**
@@ -225,7 +225,7 @@ export function actionGlyphEl(bindings: BindingMap, action: ActionId, device: Pr
 export function renderPromptText(parent: HTMLElement, text: string, bindings: BindingMap, device: PromptDevice, padFamily: PadFamily, size = 24): Glyph[] {
   const drawn: Glyph[] = [];
   parent.replaceChildren();
-  for (const part of parsePromptText(text)) {
+  for (const part of parsePromptText(promptTextFor(text, device))) {
     if ('text' in part) {
       parent.append(document.createTextNode(part.text));
       continue;

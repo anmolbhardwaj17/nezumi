@@ -69,7 +69,7 @@ try {
   const darkHud = D.ui('state').hud;
   log.push(`player dark ${darkState} gem step ${darkHud.lightStep} ${darkHud.lightLabel}`);
   if (darkState > 0.3) return fail(`state().player.light behind the pier should be at most 0.3, got ${darkState}`);
-  if (darkHud.lightStep > 1) return fail(`gem should be Hidden or Dim, step ${darkHud.lightStep}`);
+  if (darkHud.lightStep > 1) return fail(`gem should be Dark or Dim, step ${darkHud.lightStep}`);
   if (darkHud.lightStep >= litHud.lightStep) return fail('the gem did not change between the lit and the dark spot');
   await S.shot('den_light_gem_dark');
   D.region('visualClock', { at: null });

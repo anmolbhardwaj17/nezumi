@@ -38,7 +38,7 @@ What a first-time player gets today: title, then about 1 minute of M01 tutorial,
 | Idle behaviours | Planned (P2-077, P7, priority 4) | Not in code. |
 | Stealth: HUD eyes | Built and verified | Eye over each human, fills and changes colour and shape. `hud_eyes_alert.png`, `hud_eyes_all_colorblind.png`. |
 | Stealth: noise ring | Built and verified | Ring on the floor around the rat. `m01_beat5_pups.png`. |
-| Stealth: light gem | Built and verified | Bottom left chip: Hidden, Dim, Lit. `den_light_gem_dark.png`, `den_light_gem_lit.png`. |
+| Stealth: light gem | Built and verified | Bottom left chip: Dark, Dim, Lit. `den_light_gem_dark.png`, `den_light_gem_lit.png`. |
 | Stealth: see guard vision | Built (M02) | Pale floor cone, taught by Ginko. `m02_beat2_cone.png`. |
 | Guidance: objective marker | Built and verified | Lantern icon with distance, edge arrow off screen, setting to hide it. `M01_start.png`. |
 | Guidance: head glances | Built | Head glances at the objective within 2.5 m (`src/actors/rat/lookTargets.ts`, P2-057). |

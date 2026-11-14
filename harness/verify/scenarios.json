@@ -20295,7 +20295,7 @@
  {
   "name": "rotate_screen",
   "touch": true,
-  "_note": "P7-087: a touch device (hasTouch + isMobile): upright 390x844 shows the Turn your phone sideways card and holds the sim clock; 844x390 hides it and the clock runs again. Shots rotate_screen_390x844, rotate_screen_landscape_844x390.",
+  "_note": "P7-087: a touch device (hasTouch + isMobile): upright 390x844 shows the Turn your phone sideways card and holds the sim clock; 844x390 hides it and the clock runs again. P7-296: the designed screen (title art cropped for portrait, logo, tagline, the turning phone) also at 430x932 and the 820x1180 tablet. Shots rotate_screen_390x844, rotate_screen_430x932, rotate_screen_820x1180, rotate_screen_landscape_844x390.",
   "steps": [
    {
     "wait": 500
@@ -20348,7 +20348,39 @@
     "timeout": 3000
    },
    {
+    "waitFor": "window.__nezumi.debug.ui('state').rotatePrompt.visible === true && document.querySelector('.rotate-prompt .rotate-art img.keyart-img') !== null && document.querySelector('.rotate-prompt .rotate-art img.keyart-img').complete && document.querySelector('.rotate-prompt .rotate-logo svg') !== null",
+    "timeout": 5000
+   },
+   {
     "shot": "rotate_screen_390x844"
+   },
+   {
+    "viewport": [
+     430,
+     932
+    ],
+    "wait": 700
+   },
+   {
+    "waitFor": "window.__nezumi.debug.ui('state').rotatePrompt.visible === true && document.querySelector('.rotate-prompt .rotate-art img.keyart-img') !== null && document.querySelector('.rotate-prompt .rotate-art img.keyart-img').complete && document.querySelector('.rotate-prompt .rotate-logo svg') !== null",
+    "timeout": 5000
+   },
+   {
+    "shot": "rotate_screen_430x932"
+   },
+   {
+    "viewport": [
+     820,
+     1180
+    ],
+    "wait": 700
+   },
+   {
+    "waitFor": "window.__nezumi.debug.ui('state').rotatePrompt.visible === true && document.querySelector('.rotate-prompt .rotate-art img.keyart-img') !== null && document.querySelector('.rotate-prompt .rotate-art img.keyart-img').complete && document.querySelector('.rotate-prompt .rotate-logo svg') !== null",
+    "timeout": 5000
+   },
+   {
+    "shot": "rotate_screen_820x1180"
    },
    {
     "viewport": [
@@ -20427,6 +20459,10 @@
   ]
  },
   {"name": "touch_controls", "touch": true, "lockstep": true, "steps": [{"viewport": [1024, 768], "wait": 600}, {"eval": "(window.__touchViewports = [[844, 390]], true)"}, {"script": "harness/verify/scripts/touch_controls.js", "timeout": 300000}], "_note": "P7-007: a tablet (hasTouch + isMobile, 1024x768). Real touches only (CDP Input.dispatchTouchEvent): the first tap switches the prompts to touch and shows the overlay, a drag turns the camera, the floating stick walks Haru to the ladder and up it to the shrine (M01 beats 1 and 2 done). Context buttons at three spots: open floor (jump, rear, sneak, squeak only), on the ladder (Leap off, no squeak or rear up), the cans' hide spot (Hide; tapped, Haru hides and it reads Leave). The pause button opens the pause menu and a tap on Resume closes it. Layout (inside the window, 44 px or more, apart, off the HUD panels) at 1024x768 and 844x390; a key press hides the overlay. Shots touch_overlay_1024x768, touch_overlay_climb, touch_overlay_hide, touch_overlay_844x390 (touch_fullscreen_offer when the offer shows)."},
+  {"name": "touch_menus_phone", "touch": true, "lockstep": true, "steps": [{"viewport": [844, 390], "wait": 600}, {"script": "harness/verify/scripts/touch_menus.js", "timeout": 180000}], "_note": "P7-295: a phone on its side (hasTouch + isMobile, 844x390). Touch prompts from the first frame (no tap yet). The title, the settings page and the pause menu fit: every row inside the window and the list (no scrolling to reach Continue), rows 32 px or more, the touch tip, logo and foot clear of the rows, and no key hints (only Tap a row, or none). Rows opened by real taps; pause by the touch pause button. Shots touch_menu_title_844x390, touch_menu_settings_844x390, touch_menu_pause_844x390."},
+  {"name": "menu_compact_1280x720", "lockstep": true, "steps": [{"viewport": [1280, 720], "wait": 600}, {"script": "harness/verify/scripts/menu_compact.js", "timeout": 180000}], "_note": "P7-295 compact menus (Anmol: too big): the title, Ginko's briefing card and the pause menu at 1280x720 fit with no scrolling, rows 28 px or less, the logo at most 30% of the window, the title and pause panels 420 px or narrower. Shots menu_title_1280x720, menu_brief_1280x720, menu_pause_1280x720."},
+  {"name": "menu_compact_1920x1080", "lockstep": true, "steps": [{"viewport": [1920, 1080], "wait": 600}, {"script": "harness/verify/scripts/menu_compact.js", "timeout": 180000}], "_note": "P7-295 compact menus at 1920x1080 (same checks as menu_compact_1280x720). Shots menu_title_1920x1080, menu_brief_1920x1080, menu_pause_1920x1080."},
+  {"name": "menu_compact_phone", "touch": true, "lockstep": true, "steps": [{"viewport": [844, 390], "wait": 600}, {"script": "harness/verify/scripts/menu_compact.js", "timeout": 180000}], "_note": "P7-295 compact menus on a phone on its side (hasTouch + isMobile, 844x390): the title, the briefing card and the pause menu fit with no scrolling, rows 36 px or less. Shots menu_title_844x390, menu_brief_844x390, menu_pause_844x390."},
   {"name": "touch_controls_ipad_pro", "touch": true, "lockstep": true, "dpr": 2, "steps": [{"viewport": [1366, 1024], "wait": 600}, {"eval": "(window.__touchLayoutOnly = true, true)"}, {"script": "harness/verify/scripts/touch_controls.js", "timeout": 180000}], "_note": "P7-007: the iPad Pro 12.9 screen, 2732x2048 pixels (1366x1024 CSS at DPR 2): the first tap shows the overlay; the buttons, stick and pause stay inside the window, 44 px or more, apart and off the HUD panels. Shot touch_overlay_1366x1024 (2732x2048 px)."},
   {"name": "touch_perf_mobile", "touch": true, "allOnly": true, "dpr": 2, "quality": "low", "steps": [{"viewport": [1180, 820], "wait": 600}, {"cpuThrottle": 4}, {"script": "harness/verify/scripts/touch_perf.js", "timeout": 400000}], "_note": "P7-007: the mobile profile (an iPad Air class tablet: 1180x820 at DPR 2, Chrome CPU throttling 4x) on the Low preset: fps, p95 frame and CPU ms in the M01 den and on the shotengai street. Reports the numbers; fails under 30 fps mean in the den. Measured on this Mac's GPU, so the GPU side is a floor, not an iPad."},
   {"name": "touch_perf_mobile_medium", "touch": true, "allOnly": true, "dpr": 2, "quality": "medium", "steps": [{"viewport": [1180, 820], "wait": 600}, {"cpuThrottle": 4}, {"eval": "(window.__perfReportOnly = true, true)"}, {"script": "harness/verify/scripts/touch_perf.js", "timeout": 400000}], "_note": "P7-007: the same mobile profile on the Medium preset (the desktop default) for comparison. Report only."}

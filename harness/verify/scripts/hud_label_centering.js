@@ -121,7 +121,7 @@ function check(phase, want) {
 
 try {
   await S.until('player on the ground', () => player() && player().grounded, 10);
-  // A. Carrying the fish cake, on step 2 of 4, a checkpoint just saved, in the dark (the gem reads Hidden).
+  // A. Carrying the fish cake, on step 2 of 4, a checkpoint just saved, in the dark (the gem reads Dark).
   D.ui('light', { v: 0 });
   const carry = D.region('playerCarry', { id: 'item_fish_cake' });
   if (!carry || carry.carrying !== 'item_fish_cake') return fail(`no fish cake in the mouth: ${JSON.stringify(carry)}`);

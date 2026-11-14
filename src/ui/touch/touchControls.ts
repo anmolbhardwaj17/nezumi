@@ -60,6 +60,23 @@ const ICON: Record<string, TouchIcon> = {
 };
 
 /** The button unit in px for a window (the CSS `--u`). */
+/**
+ * P7-295: how far from the right edge (before the safe area) the subtitle box must end so it clears every button in the bottom
+ * band (a button whose lower edge sits under 2.2 units, the top of a three line subtitle), with a 0.45 unit gap. The cluster is
+ * 0.3 units in from the edge. Never less than the old fixed 5.3 units, so the box does not jump about between spots.
+ */
+export const SUB_BAND_U = 2.2;
+export const SUB_GAP_U = 0.45;
+export function subtitleClearRight(slots: readonly TouchSlot[], unit: number): number {
+  let left = 0;
+  for (const slot of slots) {
+    const [x, y, d] = SLOTS[slot];
+    if (0.3 + y - d / 2 >= SUB_BAND_U) continue;
+    left = Math.max(left, 0.3 + x + d / 2);
+  }
+  return Math.max(5.3, left + SUB_GAP_U) * unit;
+}
+
 export function touchUnit(w: number, h: number): number {
   return Math.max(52, Math.min(70, 0.074 * Math.min(w, h)));
 }
@@ -325,8 +342,12 @@ export function createTouchControls(parent: HTMLElement, opts: TouchControlsOpti
           } else release(id);
         }
         placeButtons();
+        document.body.style.setProperty('--touch-sub-right', `${subtitleClearRight(specs.map((x) => x.slot), unit).toFixed(1)}px`);
         for (const s of specs) if (s.kind === 'toggle') cluster.querySelector(`[data-action="${s.action}"]`)?.classList.toggle('on', s.on === true);
-      } else if (unitChanged) placeButtons();
+      } else if (unitChanged) {
+        placeButtons();
+        document.body.style.setProperty('--touch-sub-right', `${subtitleClearRight(specs.map((x) => x.slot), unit).toFixed(1)}px`);
+      }
     },
     describe() {
       const r = (n: Element): number[] => {

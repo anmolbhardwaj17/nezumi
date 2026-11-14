@@ -101,3 +101,24 @@ describe('touch device (P7-007)', () => {
     expect(got).toBeNull();
   });
 });
+
+describe('a phone starts on touch prompts (P7-295)', () => {
+  it('startOnTouch before any poll shows touch prompts; a key press takes them back', () => {
+    const { input, keys } = rig();
+    const k0 = input.promptKey;
+    input.startOnTouch();
+    expect(input.promptDevice).toBe('touch');
+    expect(input.promptKey).not.toBe(k0);
+    input.poll(1 / 60);
+    expect(input.promptDevice).toBe('touch');
+    keys.held.set('key:KeyW', 1);
+    input.poll(1 / 60);
+    expect(input.promptDevice).toBe('keyboard');
+  });
+  it('does nothing once input has been read', () => {
+    const { input } = rig();
+    input.poll(1 / 60);
+    input.startOnTouch();
+    expect(input.promptDevice).toBe('keyboard');
+  });
+});
