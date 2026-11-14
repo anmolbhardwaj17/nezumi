@@ -3,7 +3,7 @@
 // 1. M18_open: Denki's line chatters (speaker, emotion, a high squeak, inside its subtitle), the meter hears it, then Haru's
 //    line chatters lower. When the dialogue ends nothing is left playing.
 // 2. A line stopped early stops its chatter at once (`chatter:stop`), and the meter falls silent.
-// 3. The pause menu stops the chatter: the talk does not run on under it.
+// 3. The pause menu stops the chatter: the talk does not run on under it. P7-154: closing the menu resumes the rest of the line.
 // 4. The Chatter slider at 0: the line still shows, nothing plays, the meter stays silent. Voice stays apart from it.
 // 5. The render never costs a frame: the probe's worst line is under 12 ms.
 // A delivered voice file silencing the chatter is a unit test (chatter.test.ts): the game has no voice file to play here.
@@ -77,8 +77,16 @@ try {
   note(`pause stopped it ${paused.left} s early`);
   await S.key('Escape');
   await waitWall('the pause menu to close', () => !D.ui('state').pause, 2);
+  // P7-154: the subtitle goes on after the pause, so does the talk: the rest of the same line, from where it stopped.
+  if (paused.left > 0.3) {
+    const res = await waitWall('the chatter to resume after the pause', () => seen.find((e) => e.type === 'chatter:resume'), 1);
+    if (res.offset < 0 || res.line !== 'M18_010' || !st().chatter.playing) return fail(`resume: ${JSON.stringify(res)} playing ${JSON.stringify(st().chatter.playing)}`);
+    await waitWall('the meter to hear the rest', () => (st().meter.rmsDb > -55 ? st().meter : null), 2);
+    note(`resumed at ${res.offset} s, the meter hears it`);
+  } else note(`the line had ${paused.left} s left at the pause: no resume to see`);
   D.ui('say', { stop: true });
   await waitWall('the lines to stop', () => st().chatter.playing === null, 2);
+  await silent(); // the resumed talk's reverb tail
 
   // 4. The slider. The volume reaches the bus on the next frame.
   seen.length = 0;

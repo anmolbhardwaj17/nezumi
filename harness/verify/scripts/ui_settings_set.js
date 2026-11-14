@@ -51,11 +51,14 @@ try {
   await open('access', 'settings_access');
   await key('ArrowDown');
   await key('ArrowRight'); // subtitle size large
+  // P7-111: Reduce motion (no hit stop, no slow motion) is on the Accessibility page; it must come back after the reload.
+  if (!(await moveTo('reduce_motion'))) throw new Error('cannot focus reduce_motion');
+  await key('Enter');
   await key('Escape');
   await key('Escape');
   const st = ui();
   log.push(`before reload: ${JSON.stringify(st.settings)} applied ${JSON.stringify(st.applied)}`);
-  if (st.settings.audio.music > 0.4 || st.settings.graphics.quality !== 'low' || !st.settings.camera.invertY || !st.settings.controls.toggleSneak || st.settings.access.subtitleSize !== 'large' || st.settings.camera.follow !== 'gentle') {
+  if (st.settings.audio.music > 0.4 || st.settings.graphics.quality !== 'low' || !st.settings.camera.invertY || !st.settings.controls.toggleSneak || st.settings.access.subtitleSize !== 'large' || st.settings.access.reduceMotion !== true || st.settings.camera.follow !== 'gentle') {
     return fail('settings not changed as expected before the reload');
   }
   if (st.applied.quality !== 'low') return fail(`quality was not applied at runtime: ${st.applied.quality}`);

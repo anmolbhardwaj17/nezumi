@@ -54,9 +54,10 @@ describe('logo wordmark', () => {
 });
 
 describe('logo tail', () => {
-  it('tapers from the Z bar weight to a fine point', () => {
+  it('tapers from the Z bar weight to a flick that stays at least 3 units wide (P7-094)', () => {
     expect(tailHalfWidth(0) * 2).toBeCloseTo(17, 0);
-    expect(tailHalfWidth(1)).toBeLessThan(0.6);
+    expect(tailHalfWidth(1) * 2).toBeGreaterThanOrEqual(3);
+    expect(tailHalfWidth(1) * 2).toBeLessThan(4);
     for (let i = 0; i < 20; i++) expect(tailHalfWidth((i + 1) / 20)).toBeLessThan(tailHalfWidth(i / 20));
   });
 

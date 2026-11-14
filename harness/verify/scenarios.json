@@ -14893,6 +14893,41 @@
    "_note": "P4-067: one grunt standing still in front of Haru (staging: a stare down): bite, bite, the combo's finisher lunge, each checked on its own held step: the hit stop (asked, and frames that ran no step), the white flash on the coat, the knockback (slide along the hit in 0.3 s), the rival's health and the HUD pips over it, the target ring, the control strip, the lunge's stamina cost on the arc. A second grunt: a forced telegraph (red coat pulse, the warning mark), a dodge and a lunge (stunned: tag), a bite (the finisher). Quotes metrics.hits per hit. Shots fight_feedback_hit, fight_feedback_telegraph, fight_feedback_stunned, fight_feedback_finisher."
   },
   {
+   "name": "fight_feedback_reduce",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "key": "Shift"
+    },
+    {
+     "call": "startMission",
+     "args": [
+      "FIGHTLAB"
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().mission === 'FIGHTLAB' && window.__nezumi.debug.state().region === 'combat_lab'",
+     "timeout": 15000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 8000
+    },
+    {
+     "eval": "window.__fightFeel = {case: 'feedback', reduce: true}"
+    },
+    {
+     "script": "harness/verify/scripts/fight_feel.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P7-111: the fight_feedback fight with Reduce motion on: every hit still asks for a stop, but no step is held and the loop never holds or slows (clock feel stats stay 0)."
+  },
+  {
    "name": "combat_lab_gap",
    "lockstep": true,
    "steps": [

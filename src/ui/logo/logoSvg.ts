@@ -81,6 +81,11 @@ const GLYPHS: readonly Glyph[] = [
 
 /** Space between letters. */
 const TRACK = 8;
+/**
+ * P7-094: extra space after a letter. The Z's bottom bar, the U and the tail below them ran together into a ligature at
+ * 200 px, so the Z gets 5 more units before the U (the gap reads as a gap at small sizes).
+ */
+const KERN_AFTER: Readonly<Record<string, number>> = { Z: 5 };
 
 export interface PlacedGlyph {
   ch: string;
@@ -94,7 +99,7 @@ export function layoutWordmark(): PlacedGlyph[] {
   let x = 0;
   return GLYPHS.map((g) => {
     const placed: PlacedGlyph = { ch: g.ch, x, width: g.width, polys: g.polys.map((p) => p.map(([px, py]) => [px + x, py] as Pt)) };
-    x += g.width + TRACK;
+    x += g.width + TRACK + (KERN_AFTER[g.ch] ?? 0);
     return placed;
   });
 }
@@ -142,10 +147,13 @@ export function tailCenterline(samples = 72): Pt[] {
   return pts;
 }
 
-/** Half width of the tail along its length (0 at the root, 1 at the tip): the Z bar's own weight at the root, a fine point at the end. */
+/**
+ * Half width of the tail along its length (0 at the root, 1 at the tip): the Z bar's own weight at the root, tapering to a
+ * flick that is still 3.2 units wide at the end (P7-094: it was a 1 unit hairline, under 1 px on a 200 px logo).
+ */
 export const tailHalfWidth = (s: number): number => {
   const u = Math.min(1, Math.max(0, 1 - s));
-  return 0.5 + 3.2 * Math.pow(u, 1.2) + 4.8 * Math.pow(u, 6);
+  return 1.6 + 3.6 * Math.pow(u, 0.9) + 3.3 * Math.pow(u, 6);
 };
 
 /** The tapered tail as one closed outline (offset both ways from the centre line by `tailHalfWidth`). */
@@ -169,8 +177,8 @@ export function tailOutline(): Pt[] {
   return [...left, ...right.reverse()];
 }
 
-/** The seal: a tall block right of the word, set a few degrees off square like a hand stamp. */
-export const SEAL = { x: WORD_WIDTH + 24, y: -6, w: 44, h: 120, rotate: -3, chars: ['ネ', 'ズ', 'ミ'], fontSize: 33, word: 'ネズミ' } as const;
+/** The seal: a tall block right of the word. P7-094: set dead straight (the old 3 degree tilt read as a mistake, not a stamp). */
+export const SEAL = { x: WORD_WIDTH + 24, y: -6, w: 44, h: 120, rotate: 0, chars: ['ネ', 'ズ', 'ミ'], fontSize: 33, word: 'ネズミ' } as const;
 
 /** The seal outline: a block with slightly softened corners and one chipped corner (a stamp, not a button). */
 export function sealOutline(): Pt[] {

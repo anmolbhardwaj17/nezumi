@@ -250,8 +250,8 @@ describe('the render is clean (P6-001)', () => {
 });
 
 describe('speak: a voice file wins (P6-001)', () => {
-  function fake(): { ctx: AudioContext; started: Array<{ len: number; stopped: boolean }>; at: (t: number) => void } {
-    const st = { t: 0, started: [] as Array<{ len: number; stopped: boolean }> };
+  function fake(): { ctx: AudioContext; started: Array<{ len: number; stopped: boolean; offset: number }>; at: (t: number) => void } {
+    const st = { t: 0, started: [] as Array<{ len: number; stopped: boolean; offset: number }> };
     const noop = (): void => undefined;
     const param = (): Record<string, unknown> => ({ value: 1, setValueAtTime: noop, setTargetAtTime: noop, linearRampToValueAtTime: noop, exponentialRampToValueAtTime: noop, cancelScheduledValues: noop });
     const node = (): Record<string, unknown> => ({ connect: (n: unknown) => n, disconnect: noop, start: noop, stop: noop, gain: param(), frequency: param(), Q: param(), threshold: param(), knee: param(), ratio: param(), attack: param(), release: param(), reduction: 0, fftSize: 2048, buffer: null, getFloatTimeDomainData: noop });
@@ -269,10 +269,11 @@ describe('speak: a voice file wins (P6-001)', () => {
       createConvolver: node,
       createBuffer: (_c: number, len: number, rate: number) => ({ length: len, duration: len / rate, copyToChannel: noop, getChannelData: () => new Float32Array(len) }),
       createBufferSource: () => {
-        const rec = { len: 0, stopped: false };
+        const rec = { len: 0, stopped: false, offset: 0 };
         const s: Record<string, unknown> & { buffer: { length: number } | null } = { ...node(), buffer: null };
-        s.start = (): void => {
+        s.start = (_when?: number, offset?: number): void => {
           rec.len = s.buffer?.length ?? 0;
+          rec.offset = offset ?? 0;
           st.started.push(rec);
         };
         s.stop = (): void => void (rec.stopped = true);
@@ -350,5 +351,71 @@ describe('speak: a voice file wins (P6-001)', () => {
     bus.hushChatter();
     expect(f.started[1]?.stopped).toBe(false);
     expect(bus.probeState().chatter.cut).toBe(1);
+  });
+  it('P7-154: a voice file that fails to load falls back to the chatter (a rejected load and a null one)', async () => {
+    for (const createSound of [async () => null, async () => Promise.reject(new Error('404'))] as Array<() => Promise<SoundLike | null>>) {
+      const f = fake();
+      const bus = new AudioBus({ urlFor: (id) => (id === 'vo_T_010' ? '/vo.mp3' : null), createSound, context: () => f.ctx });
+      const v = bus.speak(line);
+      expect(v.real).toBe(true);
+      expect(f.started).toHaveLength(0);
+      expect(await v.duration).toBeNull();
+      expect(bus.stats.voiceFailed).toBe(1);
+      expect(f.started).toHaveLength(1);
+      expect(bus.probeState().chatter.playing?.speaker).toBe('ginko');
+    }
+  });
+
+  it('P7-154: a failed load does not chatter over a line that started after it', async () => {
+    const f = fake();
+    const failer: { run: () => void } = { run: () => undefined };
+    const slow = new Promise<SoundLike | null>((r) => void (failer.run = () => r(null)));
+    const bus = new AudioBus({ urlFor: (id) => (id === 'vo_T_010' ? '/vo.mp3' : null), createSound: () => slow, context: () => f.ctx });
+    const v = bus.speak(line);
+    bus.speak({ speaker: 'haru', text: 'Easy.', seconds: 2 }); // the next line: chatters on its own
+    expect(f.started).toHaveLength(1);
+    failer.run();
+    await v.duration;
+    expect(f.started).toHaveLength(1);
+  });
+
+  it('P7-154: a pause mid-line stops the chatter and the resume plays the rest from where it stopped', () => {
+    const f = fake();
+    const bus = new AudioBus({ urlFor: () => null, context: () => f.ctx });
+    bus.speak(line);
+    f.at(0.3);
+    bus.pauseChatter();
+    expect(f.started[0]?.stopped).toBe(true);
+    expect(bus.probeState().chatter.playing).toBeNull();
+    f.at(30); // a long pause
+    expect(bus.resumeChatter()).toBe(true);
+    expect(f.started).toHaveLength(2);
+    expect(f.started[1]?.offset).toBeCloseTo(0.3, 3);
+    expect(f.started[1]?.len).toBe(f.started[0]?.len);
+    expect(bus.probeState().chatter.playing?.speaker).toBe('ginko');
+    expect(bus.probeState().chatter.resumed).toBe(1);
+    expect(bus.resumeChatter()).toBe(false); // nothing more held
+  });
+
+  it('P7-154: no resume after the line ended, was hushed or was replaced; none at Chatter 0', () => {
+    const f = fake();
+    const bus = new AudioBus({ urlFor: () => null, context: () => f.ctx });
+    bus.speak(line);
+    f.at(20); // past its end: the pause has nothing to hold
+    bus.pauseChatter();
+    expect(bus.resumeChatter()).toBe(false);
+    f.at(21);
+    bus.speak(line);
+    f.at(21.2);
+    bus.pauseChatter();
+    bus.hushChatter(); // the dialogue ended during the pause
+    expect(bus.resumeChatter()).toBe(false);
+    f.at(22);
+    bus.speak(line);
+    f.at(22.2);
+    bus.pauseChatter();
+    bus.setVolume('chatter', 0);
+    expect(bus.resumeChatter()).toBe(false);
+    expect(f.started).toHaveLength(3); // no resume played anything
   });
 });

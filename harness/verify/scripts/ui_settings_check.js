@@ -11,6 +11,7 @@ if (s.camera.invertY !== true) return fail('invert Y lost');
 if (s.controls.toggleSneak !== true) return fail('toggle sneak lost');
 if (s.camera.follow !== 'gentle') return fail(`camera follow lost: ${s.camera.follow}`);
 if (s.access.subtitleSize !== 'large') return fail('subtitle size lost');
+if (s.access.reduceMotion !== true) return fail('reduce motion lost');
 // Movement feel (P2-101): the stored choice and the active preset after the reload.
 const feel = window.localStorage.getItem('nezumi.test.movementFeel');
 if (!feel || s.controls.movementFeel !== feel) return fail(`movement feel lost: stored ${s.controls.movementFeel}, set ${feel}`);
