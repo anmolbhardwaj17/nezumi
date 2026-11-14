@@ -2616,3 +2616,7 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-14 06:42 [P7-241] done: Shared 256 label atlas (0.33 MB): 8 can designs, 4 jar labels, pack faces; can with rim and tab, jars with distinct caps and contents. Self-check: sheet read (all seven different), +1 draw max per region, den, kitchen, arcade perf ok. Lane merge pending.
 - 2026-11-14 06:42 [P7-257] added: can_drink shows one design: per-instance label variety
 - 2026-11-14 06:42 [P7-242] start (attempt 1): Kitchen racks, shelves and counters
+- 2026-11-14 07:05 [P7-258] added: Cutscene dips: preload and prewarm the next shot's region during the current shot
+- 2026-11-14 07:06 [P7-252] start (attempt 1): Backdrops: replace low resolution painted backdrop cards in every region
+- 2026-11-14 07:36 [P7-242] done: Dish rack with wire, plates, tray and towels; counters and island with framed enamel doors, pulls and drawers (shared cabinet()); spice shelf on brackets with label atlas tins; geta for the clog hide. Budgets met, kitchen rebaked. Self-check: p7_242 sheet read (rack and counters clear upgrade, spice tins and geta weaker), ramen_kitchen_medium_dpr2 ok, M02 and M04 ok, quick OK.
+- 2026-11-14 07:36 [P7-259] added: Kitchen polish: spice tins barely read, geta on its side reads as an odd shape
