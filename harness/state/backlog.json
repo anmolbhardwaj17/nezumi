@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-14T02:06:35.624Z",
+  "updated": "2026-11-14T02:11:45.144Z",
   "phases": [
     {
       "id": "P0",
@@ -20828,10 +20828,13 @@
       "agent": "builder",
       "priority": 3,
       "kind": "polish",
-      "status": "todo",
-      "attempts": 0,
-      "notes": [],
-      "created": "2026-11-13T22:18:58.490Z"
+      "status": "doing",
+      "attempts": 1,
+      "notes": [
+        "Paused 2026-11-14 07:37 at load 45 (kalesh Godot running); lane builder stopped at start, resume when load drops."
+      ],
+      "created": "2026-11-13T22:18:58.490Z",
+      "started": "2026-11-14T02:06:53.497Z"
     },
     {
       "id": "P7-247",
@@ -20990,11 +20993,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-14T00:02:28.773Z",
-      "started": "2026-11-14T00:08:05.102Z"
+      "started": "2026-11-14T00:08:05.102Z",
+      "done": "2026-11-14T02:11:45.030Z",
+      "summary": "idleMotion.ts: breathing in the body (back bow, flank swell), head settles about 1 deg, random idle beats, head motion fades in shots and look-ats. Verifier PASS: strips read (head steady, alive), idle head pitch 21.5 to 0.5 deg, Miso 12.1 to 1.8, Denki 21.3 to 5.6, Ginko 7.6 to 4.8, rat_idle_life, idle_views, clip_look, objective_glance, gait, cut_framing_ch1, outro_ch12 ok.",
+      "commit": "73630794"
     },
     {
       "id": "P7-255",
@@ -21008,11 +21014,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-14T00:03:31.942Z",
-      "started": "2026-11-14T00:08:05.054Z"
+      "started": "2026-11-14T00:08:05.054Z",
+      "done": "2026-11-14T02:11:44.910Z",
+      "summary": "CH1_intro_s1 is a real 3D crane over the rooftops at night in rain toward the harbour, ending on Haru on a roof coping; title typing, line 010 and 6.2 s kept. Verifier PASS: strip read (cinematic, no painted card), first second longest frame 31 ms, cut_framing_ch1, ch1_intro, p7_249_load_frames, hue_all ok, M01 and M02 ok, quick ok except a move_feel load flake passing alone. Far painted backdrop goes to P7-252.",
+      "commit": "73630794"
     },
     {
       "id": "P7-256",
@@ -21043,10 +21052,11 @@
       "agent": "builder",
       "priority": 4,
       "kind": "polish",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-11-14T01:12:11.449Z"
+      "created": "2026-11-14T01:12:11.449Z",
+      "started": "2026-11-14T02:06:53.569Z"
     },
     {
       "id": "P7-258",
@@ -21081,6 +21091,23 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-14T02:06:35.624Z"
+    },
+    {
+      "id": "P7-260",
+      "phase": "P7",
+      "title": "Idle breathing a touch more visible; register p7_255_s1 and p7_254_idle scenarios",
+      "desc": "From P7-254 verifier: body breath is 1.8 mm back rise and 1 mm flank swell, invisible at 1x (old head nod was 7.5 mm); raise the body breath so it reads at game camera without moving the head. Ginko talk periodicity 0.546 (target 0.5). Register p7_255_s1 and p7_254_idle in scenarios.json so --only runs them.",
+      "accept": [
+        "idle strip at game camera shows breathing in the body; head pitch range unchanged; both scenarios run with --only; rat_idle_life and rat_gait ok; quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-14T02:11:45.144Z"
     }
   ]
 }
