@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-14T11:26:55.490Z",
+  "updated": "2026-11-14T11:31:10.526Z",
   "phases": [
     {
       "id": "P0",
@@ -21952,6 +21952,146 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-14T11:26:55.487Z"
+    },
+    {
+      "id": "P7-298",
+      "phase": "P7",
+      "title": "Koban office furniture: filing cabinets, Mori's desk, lockers",
+      "desc": "P7-289 re-score fails: kb_files_a (blotchy green slabs, drawer lines only), kb_mori_desk (a blank mottled slab at rat eye), kb_lockers (flat grey doors, no vents or handles). Give the cabinets bevelled drawer fronts with pulls and label cards, the desk a modesty panel, drawers, handles and a top edge, the lockers vents, handles and name cards; replace the blotchy map with a plain painted steel (tex_steel_brushed or paint). Koban is 231 of 250 draws: no new surface.",
+      "accept": [
+        "propaudit.mjs --ids kb_files_a,kb_mori_desk,kb_lockers before and after sheets read by eye: each would look fine in a posted screenshot",
+        "koban_medium_dpr2 draws not up, koban rebaked",
+        "M35 replay ok",
+        "quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-14T11:31:10.206Z"
+    },
+    {
+      "id": "P7-299",
+      "phase": "P7",
+      "title": "Sento boiler and bandai, shrine kento lantern",
+      "desc": "P7-289 re-score fails: se_boiler (a plank box with a black dotted panel), se_bandai (a plain plank box), sh_kento (a flat red glowing square on a post). Boiler: a riveted steel drum or firebox with a door, gauges, pipes and a stack; bandai: a raised attendant's booth with a counter, a ledge, a curtain and clutter (a tray, a bell, tickets); kento: a stone or wood lantern with a paper window frame, its glow dimmer and inside a box.",
+      "accept": [
+        "propaudit.mjs --ids se_boiler,se_bandai,sh_kento sheets read by eye",
+        "sento and inari_shrine medium_dpr2 ok, both rebaked",
+        "sento and shrine routes ok",
+        "quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-14T11:31:10.257Z"
+    },
+    {
+      "id": "P7-300",
+      "phase": "P7",
+      "title": "Crate stacks, the drain watch post and the Kurosawa tank",
+      "desc": "P7-289 re-score fails: ba_crates and ba_crates_vent (solid blocks with painted holes: reuse the moulded beerCrate from library/containers.ts), sd_watch_post (a floating dark board over a red slat box), ku_tank (a flat saturated red cylinder: seams, hoops, rivets, rust streaks, a less saturated red).",
+      "accept": [
+        "propaudit.mjs --ids ba_crates,ba_crates_vent,sd_watch_post,ku_tank sheets read by eye",
+        "back_alley, storm_drains and kurosawa_hq medium_dpr2 ok, rebaked",
+        "back alley routes and M31 ok",
+        "quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-14T11:31:10.311Z"
+    },
+    {
+      "id": "P7-301",
+      "phase": "P7",
+      "title": "Arcade ramen front and awning, the yakitori stall",
+      "desc": "P7-289 re-score fails: sg_ramen_front (the door a pale blank plane, the walls flat dark brick at rat eye), sg_awning_ramen (a black slab: cloth with a valance and a print), gd_yakitori_stall (a dark red slab at rat eye: a grill counter with a hood, skewers, a menu board, a lantern). The arcade's west half has no draw or texture headroom: +0 draws there.",
+      "accept": [
+        "propaudit.mjs --ids sg_ramen_front,sg_awning_ramen,gd_yakitori_stall sheets read by eye",
+        "shotengai_west_medium_dpr2 at or under 250 draws and 256 MB, gadoshita medium_dpr2 ok, both rebaked",
+        "M04 and the gadoshita routes ok",
+        "quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-14T11:31:10.365Z"
+    },
+    {
+      "id": "P7-302",
+      "phase": "P7",
+      "title": "Small containers: cardboard box, styro crate, bucket, ball cup, lighter",
+      "desc": "P7-289 re-score fails (library props in many missions): cardboard_box (the cardboard map reads as brick weave, paper thin flaps, one floats), styro_crate (reads as rusty concrete: white foam with soft edges), bucket (no rim lip, ribs or handle lugs), ball_cup (plain cup: rim, a grip, balls inside), lighter (a white brick: a wheel, a hood, a printed body on the label atlas).",
+      "accept": [
+        "propaudit.mjs --ids cardboard_box,styro_crate,bucket,ball_cup,lighter sheets read by eye",
+        "no new surface per region batch except label",
+        "every region that places them rebaked where its bake hash changed",
+        "quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-14T11:31:10.418Z"
+    },
+    {
+      "id": "P7-303",
+      "phase": "P7",
+      "title": "Den: shrine top, stove, wardrobe clothes, hatch",
+      "desc": "P7-289 re-score fails in the hub (15 missions): den_shrine and den_shrine_set (the shrine on the dais is small and dark: larger, lit by its candles, offerings on a cloth), den_stove (a black box and a pipe: a burner, a kettle, a glow), den_wardrobe (clothes are flat cards: hanging cloth with folds and hangers), den_hatch (a flat red slab: a framed hatch with hinges and a ring).",
+      "accept": [
+        "propaudit.mjs --ids den_shrine,den_shrine_set,den_stove,den_wardrobe,den_hatch sheets read by eye",
+        "den_medium_dpr2 ok, den rebaked day and night",
+        "M01 and the hub views ok",
+        "quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-14T11:31:10.472Z"
+    },
+    {
+      "id": "P7-304",
+      "phase": "P7",
+      "title": "Open umbrella, raft floats, kitchen counter doors",
+      "desc": "P7-289 re-score fails: umbrella_open (a flat dark bowl: ribs, panels, a tip), raft_crate_lid and raft_foam_block (a plain blue slab; a concrete looking block: moulded lid with ribs, white foam), kit_counter_a (grey door slabs with a hot spot: handles, a kick plate, a steel top edge, roughness up).",
+      "accept": [
+        "propaudit.mjs --ids umbrella_open,raft_crate_lid,raft_foam_block,kit_counter_a sheets read by eye",
+        "storm_drains and ramen_kitchen medium_dpr2 ok, rebaked",
+        "flow_lab and M02 ok",
+        "quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-14T11:31:10.525Z"
     }
   ]
 }

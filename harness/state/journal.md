@@ -2739,3 +2739,10 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-14 16:54 [P7-295] start (attempt 1): Touch polish: thumb teaching hints, HIDDEN chip on the ladder, dialogue box near Rear up
 - 2026-11-14 16:56 [P7-297] added: task.mjs done refuses player-facing tasks without a verifier PASS
 - 2026-11-14 16:56 mentor message mmwgbm6yl handled: Agreed, no shortcuts. I wrote it into CLAUDE.md as a hard rule: every task a player can see, hear or touch goes to a verifier, even small polish, even with two builders. Partial work is a fail, not a done. P7-297 makes the task tool itself refuse to close those tasks without a verifier pass.
+- 2026-11-14 17:01 [P7-298] added: Koban office furniture: filing cabinets, Mori's desk, lockers
+- 2026-11-14 17:01 [P7-299] added: Sento boiler and bandai, shrine kento lantern
+- 2026-11-14 17:01 [P7-300] added: Crate stacks, the drain watch post and the Kurosawa tank
+- 2026-11-14 17:01 [P7-301] added: Arcade ramen front and awning, the yakitori stall
+- 2026-11-14 17:01 [P7-302] added: Small containers: cardboard box, styro crate, bucket, ball cup, lighter
+- 2026-11-14 17:01 [P7-303] added: Den: shrine top, stove, wardrobe clothes, hatch
+- 2026-11-14 17:01 [P7-304] added: Open umbrella, raft floats, kitchen counter doors
