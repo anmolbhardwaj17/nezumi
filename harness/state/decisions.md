@@ -2819,3 +2819,5 @@ The arcade's lit vending faces (four drink pictures, headers, price displays, th
 
 - 2026-11-14 P7-246: the offering box row was the offering table drape; the table stays a hide and route target, the drape got pleats and a border, and a separate saisen box with a bell rope stands by the basin. P7-257: placement tints are ignored on can prefabs, the label design is the colour.
 - 2026-11-14 P7-261: the rooftops skyline gets its density from a procedural window atlas (one 1 MB texture per time, sampled by a patched unlit material over facade quads) instead of a quad per window: dense windows at no triangle cost (35k triangles total, still two draws; rooftops 199 draws, 198 MB). Neon signs are plain lightbox tiles in a tube outline (abstract glyph strokes read as invented lettering). Reflections use a broken ripple streak in a small glow atlas that also holds the halo and the haze gradient for the mist bands.
+
+- 2026-11-14 P7-243: the koban parked bicycle is the existing police bike at x 36.45; the audit box was widened rather than adding a second bike that would block route D.
