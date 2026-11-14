@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-14T00:07:31.152Z",
+  "updated": "2026-11-14T00:27:14.893Z",
   "phases": [
     {
       "id": "P0",
@@ -20596,11 +20596,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-13T19:52:06.231Z",
-      "started": "2026-11-13T23:35:05.988Z"
+      "started": "2026-11-13T23:35:05.988Z",
+      "done": "2026-11-14T00:27:14.826Z",
+      "summary": "Instanced pachinko kits with near and far LOD, playfield atlas with pins, centre screens and varied faces, lit frames, chrome trays, handles, glass streaks; counter cabinet tiled per machine. Self-check: p7_236 sheet read (large upgrade), pachinko_medium_dpr2 128 of 130 calls, 336k tris, 205.6 of 215 MB, pachinko_look, views, routes, leak, hue_all, preset_grade ok, M11 and M20 ok, quick OK 43.",
+      "commit": "3b802f3c"
     },
     {
       "id": "P7-237",
@@ -20972,10 +20975,11 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-11-14T00:02:28.773Z"
+      "created": "2026-11-14T00:02:28.773Z",
+      "started": "2026-11-14T00:08:05.102Z"
     },
     {
       "id": "P7-255",
@@ -20989,10 +20993,28 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
+      "status": "doing",
+      "attempts": 1,
+      "notes": [],
+      "created": "2026-11-14T00:03:31.942Z",
+      "started": "2026-11-14T00:08:05.054Z"
+    },
+    {
+      "id": "P7-256",
+      "phase": "P7",
+      "title": "Pachinko polish: chrome trims read grey, shotengai hall front display cards use old art",
+      "desc": "From P7-236: the chrome trim ring and trays read mid grey under the hall env map; sg_pachinko_front display cards in the shotengai still use pachinkoHallPixels and should use the new board atlas. Shotengai west has 0 draw headroom.",
+      "accept": [
+        "close-up read: chrome reads bright; shotengai front cards show new boards; shotengai_west_medium_dpr2 within budget; quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "polish",
       "status": "todo",
       "attempts": 0,
       "notes": [],
-      "created": "2026-11-14T00:03:31.942Z"
+      "created": "2026-11-14T00:27:14.893Z"
     }
   ]
 }
