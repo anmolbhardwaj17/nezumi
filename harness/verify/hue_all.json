@@ -1,26 +1,268 @@
 {
-  "_doc": "P7-230 hue gate (scenario hue_all, script harness/verify/scripts/hue_all.js): the base look rule's frame hue limit (src/render/baseLook.ts BASE_HUE_LIMIT, mirrored here and in harness/bin/huecheck.mjs; baseLook.test.ts keeps all three equal) over every look proof pose (harness/look_proof/poses.json, all views but the hub) and the spawn view of every region variant no pose shows. `spawns` lists those variants (name, region, time, weather). `exempt` names a frame (view_pose or a spawn name) that may pass the limit by design, with the reason: it is still measured and logged, never failed. Keep it short: a frame framed on a lamp's own pool, or one whose subject is a warm material (the torii tunnel), nothing else. The connectors: conn_den_kitchen by its look proof poses; the other three by their spawn view (P7-233: each now has a `start` anchor in the pipe, so a load with no trip puts the rat and the camera inside it).",
-  "limit": { "cast": 0.04, "warm": 0.4, "baseShare": 0.88, "chroma": 0.04, "coolCast": 0.07, "warmHue": [20, 100], "coolHue": [110, 300] },
+  "_doc": "P7-230 hue gate (scenario hue_all, script harness/verify/scripts/hue_all.js): the base look rule's frame hue limit (src/render/baseLook.ts BASE_HUE_LIMIT, mirrored here and in harness/bin/huecheck.mjs; baseLook.test.ts keeps all three equal) over every look proof pose (harness/look_proof/poses.json, all views but the hub) and the spawn view of every region variant no pose shows. `spawns` lists those variants (name, region, time, weather). `exempt` names a frame (view_pose or a spawn name) that may pass the limit by design, with the reason: it is still measured and logged, never failed. Keep it short: a frame framed on a lamp's own pool, or one whose subject is a warm material (the torii tunnel), nothing else. The connectors: conn_den_kitchen by its look proof poses; the other three by their spawn view (P7-233: each now has a `start` anchor in the pipe, so a load with no trip puts the rat and the camera inside it). P7-292: `limit.lit*` is the lit subject's cast (the pixels between the 40% and 98% lightness shares, at least 0.25: the characters, the lit floor and walls): a magenta, pink, red, green or cyan lean over litCast is a single hue flood (the M30 neon's pink on Haru and Shiro); a warm one is the warm share's job (litWarmHue), a blue one takes coolCast (litCoolHue). `cutscenes` (the night neon and rooftops cutscenes) play from their first shot in the scenario's second step (part cuts) and every shot is measured `at` its seconds (else `cutAt`) as cut_<shot id>; `shots` lists the ones that must be measured.",
+  "limit": {
+    "cast": 0.04,
+    "warm": 0.4,
+    "baseShare": 0.88,
+    "chroma": 0.04,
+    "coolCast": 0.07,
+    "warmHue": [
+      20,
+      100
+    ],
+    "coolHue": [
+      110,
+      300
+    ],
+    "litCast": 0.05,
+    "litFrom": 0.4,
+    "litTo": 0.98,
+    "litMin": 0.25,
+    "litWarmHue": [
+      10,
+      100
+    ],
+    "litCoolHue": [
+      225,
+      300
+    ]
+  },
   "spawns": [
-    { "name": "back_alley_night_rain", "region": "back_alley", "time": "night", "weather": "rain" },
-    { "name": "back_alley_night_storm", "region": "back_alley", "time": "night", "weather": "storm" },
-    { "name": "back_alley_dusk", "region": "back_alley", "time": "dusk", "weather": "clear" },
-    { "name": "den_night_clear", "region": "den", "time": "night", "weather": "clear" },
-    { "name": "ramen_kitchen_night_clear", "region": "ramen_kitchen", "time": "night", "weather": "clear" },
-    { "name": "shotengai_day", "region": "shotengai", "time": "day", "weather": "clear" },
-    { "name": "inari_shrine_dusk_rain", "region": "inari_shrine", "time": "dusk", "weather": "rain" },
-    { "name": "harbor_storm", "region": "harbor", "time": "night", "weather": "storm" },
-    { "name": "harbor_day_rain", "region": "harbor", "time": "day", "weather": "rain" },
-    { "name": "kurosawa_rain", "region": "kurosawa_hq", "time": "night", "weather": "rain" },
-    { "name": "kurosawa_storm", "region": "kurosawa_hq", "time": "night", "weather": "storm" },
-    { "name": "conn_koban_alley", "region": "conn_koban_alley", "time": "night", "weather": "clear" },
-    { "name": "conn_sento_drains", "region": "conn_sento_drains", "time": "night", "weather": "clear" },
-    { "name": "conn_facility_harbor", "region": "conn_facility_harbor", "time": "night", "weather": "clear" }
+    {
+      "name": "back_alley_night_rain",
+      "region": "back_alley",
+      "time": "night",
+      "weather": "rain"
+    },
+    {
+      "name": "back_alley_night_storm",
+      "region": "back_alley",
+      "time": "night",
+      "weather": "storm"
+    },
+    {
+      "name": "back_alley_dusk",
+      "region": "back_alley",
+      "time": "dusk",
+      "weather": "clear"
+    },
+    {
+      "name": "den_night_clear",
+      "region": "den",
+      "time": "night",
+      "weather": "clear"
+    },
+    {
+      "name": "ramen_kitchen_night_clear",
+      "region": "ramen_kitchen",
+      "time": "night",
+      "weather": "clear"
+    },
+    {
+      "name": "shotengai_day",
+      "region": "shotengai",
+      "time": "day",
+      "weather": "clear"
+    },
+    {
+      "name": "inari_shrine_dusk_rain",
+      "region": "inari_shrine",
+      "time": "dusk",
+      "weather": "rain"
+    },
+    {
+      "name": "harbor_storm",
+      "region": "harbor",
+      "time": "night",
+      "weather": "storm"
+    },
+    {
+      "name": "harbor_day_rain",
+      "region": "harbor",
+      "time": "day",
+      "weather": "rain"
+    },
+    {
+      "name": "kurosawa_rain",
+      "region": "kurosawa_hq",
+      "time": "night",
+      "weather": "rain"
+    },
+    {
+      "name": "kurosawa_storm",
+      "region": "kurosawa_hq",
+      "time": "night",
+      "weather": "storm"
+    },
+    {
+      "name": "conn_koban_alley",
+      "region": "conn_koban_alley",
+      "time": "night",
+      "weather": "clear"
+    },
+    {
+      "name": "conn_sento_drains",
+      "region": "conn_sento_drains",
+      "time": "night",
+      "weather": "clear"
+    },
+    {
+      "name": "conn_facility_harbor",
+      "region": "conn_facility_harbor",
+      "time": "night",
+      "weather": "clear"
+    }
+  ],
+  "cutAt": 1.2,
+  "cutscenes": [
+    {
+      "id": "CH3_end",
+      "region": "rooftops",
+      "time": "night",
+      "weather": "heavy_rain",
+      "shots": [
+        "CH3_end_s1",
+        "CH3_end_s2",
+        "CH3_end_s3",
+        "CH3_end_s4",
+        "CH3_end_s5",
+        "CH3_end_s6",
+        "CH3_end_s7"
+      ],
+      "at": {
+        "CH3_end_s1": 3.2,
+        "CH3_end_s2": 1.8,
+        "CH3_end_s3": 1.4,
+        "CH3_end_s4": 1.6,
+        "CH3_end_s5": 2.0,
+        "CH3_end_s6": 3.5,
+        "CH3_end_s7": 3.0
+      }
+    },
+    {
+      "id": "M23_outro",
+      "region": "rooftops",
+      "time": "night",
+      "weather": "fog",
+      "shots": [
+        "M23_outro_s1",
+        "M23_outro_s2",
+        "M23_outro_s3"
+      ]
+    },
+    {
+      "id": "M22_outro",
+      "region": "rooftops",
+      "time": "day",
+      "weather": "clear",
+      "shots": [
+        "M22_outro_s1",
+        "M22_outro_s2",
+        "M22_outro_s3",
+        "M22_outro_s4"
+      ],
+      "at": {
+        "M22_outro_s2": 0.45
+      }
+    },
+    {
+      "id": "M27_outro",
+      "region": "rooftops",
+      "time": "dusk",
+      "weather": "clear",
+      "shots": [
+        "M27_outro_s1",
+        "M27_outro_s2",
+        "M27_outro_s3"
+      ]
+    },
+    {
+      "id": "M50_karasu",
+      "region": "rooftops",
+      "time": "day",
+      "weather": "clear",
+      "shots": [
+        "M50_karasu_s1",
+        "M50_karasu_s2",
+        "M50_karasu_s3",
+        "M50_karasu_s4"
+      ]
+    },
+    {
+      "id": "M49_climb",
+      "region": "kurosawa_hq",
+      "time": "night",
+      "weather": "storm",
+      "shots": [
+        "M49_climb_s1",
+        "M49_climb_s2",
+        "M49_climb_s3",
+        "M49_climb_s4",
+        "M49_climb_s5"
+      ]
+    },
+    {
+      "id": "M49_rescue",
+      "region": "kurosawa_hq",
+      "time": "night",
+      "weather": "storm",
+      "shots": [
+        "M49_rescue_s1",
+        "M49_rescue_s2",
+        "M49_rescue_s3",
+        "M49_rescue_s4",
+        "M49_rescue_s5",
+        "M49_rescue_s6",
+        "M49_rescue_s7",
+        "M49_rescue_s8"
+      ]
+    },
+    {
+      "id": "M04_outro",
+      "region": "shotengai",
+      "time": "night",
+      "weather": "rain",
+      "shots": [
+        "M04_outro_s1",
+        "M04_outro_s2",
+        "M04_outro_s3"
+      ]
+    },
+    {
+      "id": "M18_outro",
+      "region": "shotengai",
+      "time": "night",
+      "weather": "heavy_rain",
+      "shots": [
+        "M18_outro_s1",
+        "M18_outro_s2",
+        "M18_outro_s3"
+      ]
+    },
+    {
+      "id": "M41_caught",
+      "region": "shotengai",
+      "time": "night",
+      "weather": "heavy_rain",
+      "shots": [
+        "M41_caught_s1",
+        "M41_caught_s2",
+        "M41_caught_s3",
+        "M41_caught_s4",
+        "M41_caught_still",
+        "M41_caught_s5",
+        "M41_caught_s6"
+      ]
+    }
   ],
   "exempt": {
     "inari_shrine_table": "framed on the hall lantern's own pool: the offering cloth and the bowls are what the lantern lights, the stone round them stays grey",
     "gadoshita_grill": "framed on the yakitori grill's own pool: its fire, its lanterns and the railway brick they light; the asphalt and the deck stay grey (P7-230: 0.056 to 0.047 after neutral brick tints, a cooler grade and saturation 1.0)",
     "rooftops_dusk_catwalk": "the sunset sky (the painted dusk backdrop, the light of the scene) fills the top half of the frame; the roofs and the catwalk under it stay near neutral",
-    "inari_shrine_tunnel": "the senbon torii: the vermilion lacquer is the subject of the view (a material, not a light or grade tint); the floor and the dark between the gates stay grey"
+    "inari_shrine_tunnel": "the senbon torii: the vermilion lacquer is the subject of the view (a material, not a light or grade tint); the floor and the dark between the gates stay grey",
+    "cut_M23_outro_s1": "P7-292 measured, not changed: Haru on the gravel under the hut's wall lamp in the fog; the warm (44%) is that lamp's own pool on the wall and the gravel, the base cast 0.033 is under the limit (M23 was not in P7-292's scope)",
+    "cut_M27_outro_s1": "P7-233: the low sun itself lights the wall (warm share 41 to 62%, base cast at the limit); the reason is in M27_outro's note",
+    "cut_M27_outro_s3": "P7-233: the low sun itself lights the wall (warm share 41 to 58%, base cast at the limit); the reason is in M27_outro's note",
+    "cut_M49_climb_s4": "framed on the 黒沢 neon itself, the subject of the shot (its red tubes fill half the frame and light the wet roof under them); a follow-up judges the roof's red wash by eye"
   }
 }

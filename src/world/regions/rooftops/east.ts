@@ -4,6 +4,7 @@ import type { EventBus } from '../../../core/events';
 import type { ColliderDesc } from '../../../physics/colliders';
 import type { Practical } from '../../../render/materials';
 import { practicalLevel } from '../../../render/materials';
+import { setStealthIntensity } from '../../../systems/lightSources';
 import type { LightMotionSet } from '../../../render/lightMotion';
 import type { Gnawable } from '../../../systems/gnaw';
 import type { Surface } from '../../../systems/noise';
@@ -111,6 +112,18 @@ export const LIT_WINDOWS = [0x9a6a34, 0x8a7a5a, 0xa8824a, 0x3a4a68, 0x8a5a30] as
 export const EAST_LIGHTS = {
   // P4-021 (set with the gem, M30 phase 3): the neon washes the catwalk by the sign over 0.35 at night (rooftops_look).
   neon: { color: 0xff5aa8, cd: 16, dist: 7 },
+  /**
+   * P7-292 (Anmol 2026-11-15: the M30 finale read hot pink, Haru and Shiro magenta): the neon's DRAWN light on the bay, the
+   * roof and whoever stands in it is a pale, near white pink at about a sixth of the strength (render only; the bake takes it too). The gem still
+   * reads `neon.cd` (`setStealthIntensity`), so routes and stealth numbers do not move. The tubes and the face keep their own
+   * bright pink: the pink is an accent near the sign, not a wash.
+   */
+  neonDrawn: { color: 0xffd2d8, cd: 2.5, dist: 7 },
+  /**
+   * P7-292: a cool (near neutral) fill over the bay from the open (south) side, so fur under the neon reads its own colour
+   * (render only: no gem, no bake). A saturated blue fill plus the pink made Haru violet: keep it pale.
+   */
+  neonFill: { color: 0xdfe5f2, cd: 4, dist: 4.5 },
   flood: { color: 0xfff0d8, cd: 6, dist: 7.0 },
   // P4-020: the maze's lane under its bulb reads over 0.35 at dusk (scenario rooftops_look).
   maze: { color: 0xffd09a, cd: 9, dist: 6.5 },
@@ -685,7 +698,12 @@ export async function buildEast(env: EastEnv): Promise<EastBuilt> {
   // The neon's light on the bay and the roof (steady: the light gem reads it; only the drawn glow flickers). P4-021: over the
   // deck inside the rail, 0.65 m in front of the face's lower third (out at the rail it lit nothing on the deck for the gem:
   // the rail's collider is solid), still just in front of the face when the sign hangs tilted.
-  env.point([(NEON.x0 + NEON.x1) / 2, NEON.hingeY + 0.9, CATWALK.z0 + 0.3], EAST_LIGHTS.neon, 'rt_neon_light');
+  // P7-292: drawn paler and weaker (`neonDrawn`); the gem reads the old strength (`setStealthIntensity` in `applyNeon`).
+  const neonLight = env.point([(NEON.x0 + NEON.x1) / 2, NEON.hingeY + 0.9, CATWALK.z0 + 0.3], EAST_LIGHTS.neonDrawn, 'rt_neon_light');
+  // P7-292: the cool fill over the bay (south of the rail, above head height): not a gem source, not baked.
+  const neonFill = env.point([(NEON.x0 + NEON.x1) / 2 - 0.2, NEON.hingeY + 1.35, CATWALK.z0 - 0.55], EAST_LIGHTS.neonFill, 'rt_neon_fill');
+  neonFill.userData['noLight'] = true;
+  neonFill.userData['bakeSkip'] = true;
   // The stand: two legs from the roof to the hinge's bearings, braces, the base plates.
   for (const x of [NEON.x0 + 0.1, NEON.x1 - 0.1]) {
     pbox('a', 'enamel', 0x3e4a54, [x - 0.05, 0, NEON.hingeZ - 0.06], [x + 0.05, NEON.hingeY - 0.03, NEON.hingeZ + 0.06]);
@@ -804,6 +822,8 @@ export async function buildEast(env: EastEnv): Promise<EastBuilt> {
   const applyNeon = (): void => {
     const k = practicalLevel({ emissiveBase: 1, minOn: NEON_GLOW.minOn }, scale);
     for (const n of neonMats) n.mat.emissiveIntensity = n.base * k * (0.6 + 0.4 * neonLevel);
+    // P7-292: the gem reads the neon at its old strength (16 cd times the practical level), whatever is drawn.
+    setStealthIntensity(neonLight, EAST_LIGHTS.neon.cd * practicalLevel({ minOn: 0 }, scale));
   };
   env.motion.addFlicker({
     id: 'rt_neon_sign',

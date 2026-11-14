@@ -5,6 +5,8 @@
 // harness/bin/huecheck.mjs (which reads PNGs; this grabs the drawn frame at 320 px).
 // Page-side script (the body of an async function). Data (scenario step `data`): `poses` = harness/look_proof/poses.json,
 // `hue` = harness/verify/hue_all.json (the limit, the spawn variants no pose shows, the exempt frames).
+// P7-292: also a lit subject cast (`lit`, the M30 neon's pink flood on Haru, Shiro and the grating) and the night neon and
+// rooftops cutscenes (`cutscenes` in hue_all.json), every shot measured as cut_<shot id>.
 // 1. Every look proof view but the hub (the den hub's look is den night clear, which den_east shows), each pose placed as in
 //    look_proof.js. 2. Each `spawns` variant at its region's spawn view. On one held step the frame is grabbed and shot
 //    (hue_<view>_<pose>, hue_<spawn>), so verify's light check judges every frame too. Fails on any frame over the limit
@@ -19,10 +21,15 @@ const note = (s) => log.push(s);
 const rows = [];
 const problems = [];
 const fail = (reason) => ({ ok: false, reason, log, summary: { rows, problems } });
-if (!P || !Array.isArray(P.views) || !H || !H.limit || !Array.isArray(H.spawns)) return { ok: false, reason: 'scenario data needs {poses, hue}', log };
 const LIM = H.limit;
 const exempt = H.exempt || {};
 const only = (new URLSearchParams(location.search).get('hueviews') || '').split(',').filter(Boolean);
+// P7-292: the scenario runs this script twice: `window.__huePart` 'frames' (look proof poses and spawns), then 'cuts' (the
+// cutscenes), each step with its own timeout. Unset: both.
+const PART = window.__huePart || 'all';
+const doFrames = PART !== 'cuts';
+const doCuts = PART !== 'frames';
+if ((PART !== 'cuts' && (!P || !Array.isArray(P.views))) || !H || !H.limit || !Array.isArray(H.spawns)) return { ok: false, reason: 'scenario data needs {poses, hue}', log };
 const want = (name) => !only.length || only.some((o) => name === o || name.startsWith(`${o}_`));
 const grounded = () => D.state().player && D.state().player.grounded;
 const r4 = (n) => Math.round(n * 10000) / 10000;
@@ -61,7 +68,28 @@ function hueOf(rgb) {
   }
   const ma = sa / Math.max(1, nb);
   const mb = sb / Math.max(1, nb);
-  return { cast: r4(Math.hypot(ma, mb)), castHue: Math.round(hueDeg(ma, mb)), warm: r4(warm / Math.max(1, nb)) };
+  // P7-292: the lit subject's cast (huecheck.mjs `lit`): the characters, the lit floor and walls, not the dark or the tubes.
+  const lo = Math.max(LIM.litMin, Ls[Math.floor(n * LIM.litFrom)]);
+  const hi = Ls[Math.min(n - 1, Math.floor(n * LIM.litTo))];
+  let la = 0;
+  let lb = 0;
+  let nl = 0;
+  for (const [L, a, b] of px) {
+    if (L < lo || L > hi) continue;
+    nl++;
+    la += a;
+    lb += b;
+  }
+  const lit = nl ? Math.hypot(la / nl, lb / nl) : 0;
+  const litHue = hueDeg(la / Math.max(1, nl), lb / Math.max(1, nl));
+  return { cast: r4(Math.hypot(ma, mb)), castHue: Math.round(hueDeg(ma, mb)), warm: r4(warm / Math.max(1, nb)), lit: r4(lit), litHue: Math.round(litHue) };
+}
+
+/** P7-292: the limit on a lit cast of hue h (baseLook.ts litCastLimit): null for a warm hue (the warm share judges it). */
+function litLimit(h) {
+  if (h >= LIM.litWarmHue[0] && h <= LIM.litWarmHue[1]) return null;
+  if (h >= LIM.litCoolHue[0] && h <= LIM.litCoolHue[1]) return LIM.coolCast;
+  return LIM.litCast;
 }
 
 /** Grab and shoot the frame on screen now on one held step (the visual clock held with it). */
@@ -77,12 +105,14 @@ async function measure(name, region, variant) {
     const m = hueOf(f.rgb);
     await window.__shot(`hue_${name}`);
     const cool = m.castHue >= LIM.coolHue[0] && m.castHue <= LIM.coolHue[1];
-    const over = m.cast > (cool ? LIM.coolCast : LIM.cast) + 1e-9 || m.warm > LIM.warm + 1e-9;
+    const litLim = litLimit(m.litHue);
+    const litOver = litLim !== null && m.lit > litLim + 1e-9;
+    const over = m.cast > (cool ? LIM.coolCast : LIM.cast) + 1e-9 || m.warm > LIM.warm + 1e-9 || litOver;
     const why = exempt[name];
     const row = { name, region, variant, ...m, over, exempt: !!why };
     rows.push(row);
-    note(`${over ? (why ? 'EXEMPT' : 'OVER') : 'ok'} ${name}: cast ${m.cast} @${m.castHue} warm ${Math.round(m.warm * 100)}%${over && why ? ` (${why})` : ''}`);
-    if (over && !why) problems.push(`${name} (${region} ${variant.time} ${variant.weather}): cast ${m.cast} @${m.castHue}, warm ${Math.round(m.warm * 100)}% (limits ${cool ? `${LIM.coolCast} (a cool cast)` : LIM.cast}, ${Math.round(LIM.warm * 100)}%)`);
+    note(`${over ? (why ? 'EXEMPT' : 'OVER') : 'ok'} ${name}: cast ${m.cast} @${m.castHue} warm ${Math.round(m.warm * 100)}% lit ${m.lit} @${m.litHue}${over && why ? ` (${why})` : ''}`);
+    if (over && !why) problems.push(`${name} (${region} ${variant.time} ${variant.weather}): cast ${m.cast} @${m.castHue}, warm ${Math.round(m.warm * 100)}%, lit ${m.lit} @${m.litHue}${litOver ? ' (a single hue flood on the lit subject)' : ''} (limits ${cool ? `${LIM.coolCast} (a cool cast)` : LIM.cast}, ${Math.round(LIM.warm * 100)}%, lit ${litLim ?? 'warm share'})`);
   } finally {
     D.region('visualClock', { at: null });
     if (held) D.region('simHold', { release: true });
@@ -96,8 +126,8 @@ async function load(region, variant) {
 }
 
 try {
-  const settle = typeof P.settle === 'number' ? P.settle : 0.6;
-  for (const v of P.views.filter((x) => !x.hub && want(x.id))) {
+  const settle = P && typeof P.settle === 'number' ? P.settle : 0.6;
+  for (const v of (doFrames ? P.views : []).filter((x) => !x.hub && want(x.id))) {
     await load(v.region, v.variant);
     for (const [cmd, args] of v.stage || []) D.region(cmd, args);
     for (const p of v.poses) {
@@ -115,12 +145,39 @@ try {
       await measure(`${v.id}_${p.id}`, v.region, v.variant);
     }
   }
-  for (const s of H.spawns.filter((x) => want(x.name))) {
+  for (const s of H.spawns.filter((x) => doFrames && want(x.name))) {
     const variant = { time: s.time, weather: s.weather };
     await load(s.region, variant);
     await measure(s.name, s.region, variant);
   }
-  const unused = Object.keys(exempt).filter((k) => !only.length && !rows.some((r) => r.name === k));
+  // P7-292: the night neon and rooftops cutscenes, each played from its first shot to its end (`ui('cutscene', {id})`: its
+  // shots load their own regions); every shot is measured once `at` seconds into it (the shot's `at` in hue_all.json, else
+  // `cutAt`), on a held step, as `cut_<shot id>`.
+  for (const c of (H.cutscenes || []).filter((x) => doCuts && (want(`cut_${x.id}`) || only.some((o) => o.startsWith(`cut_${x.id}_`))))) {
+    const cut = () => D.ui('state').cutscene;
+    // Its first region loaded first (from the title screen the page shows the menu over the canvas).
+    await load(c.region, { time: c.time, weather: c.weather });
+    D.ui('cutscene', { id: c.id });
+    await S.until(`${c.id} plays`, () => cut().playing && cut().id === c.id, 30, { wallMs: 90000 });
+    const took = new Set();
+    while (cut().playing && cut().id === c.id) {
+      await S.frames(1);
+      const cs = cut();
+      if (!cs.playing || !cs.shot) continue;
+      const name = `cut_${cs.shot}`;
+      const at = (c.at && c.at[cs.shot]) ?? H.cutAt ?? 1.5;
+      if (took.has(name) || cs.waiting || (cs.shotT ?? 0) < at || (cs.view?.fade ?? 0) > 0.05) continue;
+      took.add(name);
+      if (!want(name) && !want(`cut_${c.id}`)) continue;
+      await measure(name, D.state().region, { time: c.time || '', weather: c.weather || '' });
+    }
+    const missing = (c.shots || []).filter((id) => !took.has(`cut_${id}`));
+    if (missing.length) problems.push(`${c.id}: shots never measured: ${missing.join(', ')}`);
+    note(`${c.id}: ${took.size} shots measured`);
+    await S.waitSim(0.5);
+  }
+  const mine = (k) => (k.startsWith('cut_') ? doCuts : doFrames);
+  const unused = Object.keys(exempt).filter((k) => !only.length && mine(k) && !rows.some((r) => r.name === k));
   if (unused.length) problems.push(`exempt names no frame measured: ${unused.join(', ')}`);
   note(`${rows.length} frames, ${rows.filter((r) => r.over && !r.exempt).length} over the limit, ${rows.filter((r) => r.over && r.exempt).length} exempt`);
   if (problems.length) return fail(problems.join('; '));

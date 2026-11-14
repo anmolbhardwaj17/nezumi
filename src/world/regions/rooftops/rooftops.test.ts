@@ -15,7 +15,8 @@ import { CROW } from '../../../actors/crow/tuning';
 import { isCrowSpawn } from '../../../actors/ai/spawn';
 import { SAMPLE_HEIGHT, shadedAmbient, skyOpenness } from '../../../systems/light';
 import { ROOFTOPS_DRAIN, ROOFTOPS_LEAVES, ROOFTOPS_PUDDLES, ROOFTOPS_TIN, ROOFTOPS_VOLUMES } from './index';
-import { WINDOW_SPOT } from './east';
+import { EAST_LIGHTS, WINDOW_SPOT } from './east';
+import { sourceFromLight } from '../../../systems/lightSources';
 import { WEATHER_PRESETS } from '../../../render/look';
 import { VOLUME_MAX_REGION, VOLUME_STRENGTH_MAX } from '../../../render/volumes';
 import { PropWorld } from '../../../systems/props';
@@ -433,6 +434,13 @@ describe('rooftops (P4-021): night fog and night heavy rain', () => {
       expect(p.z).toBeGreaterThan(CATWALK.z0);
       expect(p.z).toBeLessThan(CATWALK.z1);
       expect(p.y - CATWALK.top).toBeGreaterThan(0.5);
+      // P7-292: drawn paler and at half the strength, the gem still reads the old 16 cd; the cool fill over the bay is no gem
+      // source and is not baked.
+      expect(neon.intensity).toBeCloseTo(EAST_LIGHTS.neonDrawn.cd);
+      expect(sourceFromLight(neon).intensity).toBeCloseTo(EAST_LIGHTS.neon.cd);
+      const fill = rain.root.getObjectByName('rt_neon_fill') as THREE.PointLight;
+      expect(fill.userData['noLight']).toBe(true);
+      expect(fill.userData['bakeSkip']).toBe(true);
       const spots: THREE.SpotLight[] = [];
       rain.root.traverse((o) => {
         if ((o as THREE.SpotLight).isSpotLight) spots.push(o as THREE.SpotLight);

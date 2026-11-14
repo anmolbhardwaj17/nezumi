@@ -61,7 +61,26 @@ export const COOL_CAST_HUE: readonly [number, number] = [110, 300];
  * takes the looser `coolCast`; any other cast (red, magenta, orange, yellow) keeps `cast`. Scenario hue_all gates it on every
  * look proof pose and region spawn (harness/verify/hue_all.json mirrors these numbers).
  */
-export const BASE_HUE_LIMIT = { cast: 0.04, warm: 0.4, baseShare: 0.88, chroma: 0.04, coolCast: 0.07 } as const;
+export const BASE_HUE_LIMIT = { cast: 0.04, warm: 0.4, baseShare: 0.88, chroma: 0.04, coolCast: 0.07, litCast: 0.05, litFrom: 0.4, litTo: 0.98, litMin: 0.25 } as const;
+
+/**
+ * P7-292: the lit subject's flood (Anmol 2026-11-15, M30's finale: "what is this color grading?"). The base cast misses a
+ * frame whose LIT pixels all lean one hue: the rooftops neon turned Haru, Shiro and the grating hot pink while the dark city
+ * kept the base calm. Over the lit pixels (lightness between the `litFrom` and `litTo` shares of the frame and at least
+ * `litMin`: the characters, the floor in the pools, the walls; not the dark, not the tubes and bulbs themselves) the mean
+ * colour's Oklab chroma (`litCast`) stays at or under `BASE_HUE_LIMIT.litCast` for a magenta, pink, green or cyan hue. A warm
+ * hue (`LIT_WARM_HUE`) is the warm share's job (lamp pools are warm by design), a blue one (`LIT_COOL_HUE`, the night's
+ * navy, the drains) takes `coolCast`. Calibrated on every hue_all frame (the highest magenta 0.042, the pachinko service gap;
+ * cyan 0.037) against the old M30 finale (0.058 to 0.082 at hue 327 to 349).
+ */
+export const LIT_WARM_HUE: readonly [number, number] = [10, 100];
+export const LIT_COOL_HUE: readonly [number, number] = [225, 300];
+/** P7-292: the limit on a lit cast of hue `h` (degrees), or null when the warm share judges it. */
+export function litCastLimit(h: number): number | null {
+  if (h >= LIT_WARM_HUE[0] && h <= LIT_WARM_HUE[1]) return null;
+  if (h >= LIT_COOL_HUE[0] && h <= LIT_COOL_HUE[1]) return BASE_HUE_LIMIT.coolCast;
+  return BASE_HUE_LIMIT.litCast;
+}
 
 /**
  * What a grade may do to the base. A warm shadow tint colours every dark pixel (the den's burnt orange 0.13 did): at most

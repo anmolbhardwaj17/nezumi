@@ -144,7 +144,9 @@ export const ROOFTOPS_LOOK = {
       // P7-275: thinned 0.5 to 0.3 so the far blocks and their lit windows read through it (it erased the city).
       fog: { fogColor: 0x363c4a, fogScale: 0.3 },
       // Night heavy rain (M30): a cold wet haze, the far blocks dim behind the rain.
-      heavy_rain: { fogColor: 0x1a2230, fogScale: 0.9 },
+      // P7-292: a cool follow fill (the probes tint it toward the local light, so under the neon it lands near neutral and
+      // Haru's brown reads brown, not pink).
+      heavy_rain: { fogColor: 0x1a2230, fogScale: 0.9, fillColor: 0xe6eaf2 },
     },
   } satisfies RegionLook,
   bake: {
@@ -1617,7 +1619,7 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   if (night) {
     glareAt('rt_glare_maze', [31.4, 1.8, 8.2], lightNamed('rt_maze_bulb'), EAST_LIGHTS.maze, ROOFTOPS_GLARE.bulb);
     glareAt('rt_glare_window', [MORI_BLD.x0 - 0.15, MORI_WIN.head + 0.32, MORI_WIN.z1 + 0.18], null, EAST_LIGHTS.window, ROOFTOPS_GLARE.sconce);
-    glareAt('rt_glare_neon', [(NEON.x0 + NEON.x1) / 2, NEON.hingeY + NEON.h / 2, NEON.hingeZ - NEON.depth / 2 - 0.2], lightNamed('rt_neon_light'), EAST_LIGHTS.neon, ROOFTOPS_GLARE.neon);
+    glareAt('rt_glare_neon', [(NEON.x0 + NEON.x1) / 2, NEON.hingeY + NEON.h / 2, NEON.hingeZ - NEON.depth / 2 - 0.2], lightNamed('rt_neon_light'), { color: EAST_LIGHTS.neon.color, cd: EAST_LIGHTS.neonDrawn.cd }, ROOFTOPS_GLARE.neon);
   }
   // P4-021 light shafts at night in fog (render only): every lamp's cone of lit haze, the neon's pink box over the catwalk's
   // bay. Night fog only (dusk is clear, day has no lamps, the rain has its own layers).

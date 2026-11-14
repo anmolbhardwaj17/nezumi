@@ -12,9 +12,12 @@
 //   (Oklab: 30 to 90 red to orange to yellow, 180 to 260 teal to blue).
 // - warm: share of the base pixels that are clearly warm (chroma over 0.04 and hue 20 to 100 degrees).
 // - flood: the share of all chroma (in the base) that sits in the single largest 30 degree hue bin.
+// - lit (P7-292): the chroma of the lit pixels' mean colour (lightness between the 40% and 98% shares and at least 0.25:
+//   the characters, the lit floor; not the dark, not the tubes), litHue its hue. Over litCast (0.05) for a magenta, pink, red,
+//   green or cyan hue (a blue one: coolCast; a warm one is the warm share's job) it is a single hue flood (the M30 neon).
 // FAIL is never set here: the gate is scenario hue_all (P7-230, the same measure on screen, harness/verify/hue_all.json).
 // WARN when the base cast is over BASE_HUE_LIMIT.cast (a cool cast, hue 110 to 300: over coolCast), or warm over
-// BASE_HUE_LIMIT.warm. --gate exits 1 on any WARN. A view framed on a lamp's own pool (the den shrine's
+// BASE_HUE_LIMIT.warm, or the lit cast over its limit. --gate exits 1 on any WARN. A view framed on a lamp's own pool (the den shrine's
 // candles, a desk lamp, inside a wooden locker) may WARN by design: judge it by eye (is the warm on and round the light?).
 import fs from 'node:fs';
 import path from 'node:path';
@@ -23,7 +26,14 @@ import sharp from 'sharp';
 import { ROOT } from './lib.mjs';
 
 // Mirrors BASE_HUE_LIMIT in src/render/baseLook.ts (kept equal by src/render/baseLook.test.ts).
-export const HUE_LIMIT = { cast: 0.04, warm: 0.4, baseShare: 0.88, chroma: 0.04, coolCast: 0.07, warmHue: [20, 100], coolHue: [110, 300] };
+export const HUE_LIMIT = { cast: 0.04, warm: 0.4, baseShare: 0.88, chroma: 0.04, coolCast: 0.07, warmHue: [20, 100], coolHue: [110, 300], litCast: 0.05, litFrom: 0.4, litTo: 0.98, litMin: 0.25, litWarmHue: [10, 100], litCoolHue: [225, 300] };
+
+/** P7-292: the limit on a lit cast of hue h (baseLook.ts litCastLimit): null for a warm hue (the warm share judges it). */
+export function litLimit(h) {
+  if (h >= HUE_LIMIT.litWarmHue[0] && h <= HUE_LIMIT.litWarmHue[1]) return null;
+  if (h >= HUE_LIMIT.litCoolHue[0] && h <= HUE_LIMIT.litCoolHue[1]) return HUE_LIMIT.coolCast;
+  return HUE_LIMIT.litCast;
+}
 
 const lin = (v) => (v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4));
 /** sRGB 0..255 to Oklab [L, a, b]. */
@@ -64,8 +74,22 @@ export async function hueShot(file) {
   const warmShare = warm / Math.max(1, nb);
   const castHue = hueDeg(ma, mb);
   const cool = castHue >= HUE_LIMIT.coolHue[0] && castHue <= HUE_LIMIT.coolHue[1];
-  const verdict = cast > (cool ? HUE_LIMIT.coolCast : HUE_LIMIT.cast) || warmShare > HUE_LIMIT.warm ? 'WARN' : 'ok';
-  return { file: path.basename(file), cast: +cast.toFixed(4), castHue: Math.round(castHue), warm: +warmShare.toFixed(3), flood: +flood.toFixed(3), floodHue: top * 30 + 15, verdict };
+  // P7-292: the lit subject's cast (the characters, the lit floor and walls; not the dark, not the light sources).
+  const lo = Math.max(HUE_LIMIT.litMin, Ls[Math.floor(n * HUE_LIMIT.litFrom)]);
+  const hi = Ls[Math.min(n - 1, Math.floor(n * HUE_LIMIT.litTo))];
+  let la = 0, lb = 0, nl = 0;
+  for (const [L, a, b] of px) {
+    if (L < lo || L > hi) continue;
+    nl++;
+    la += a;
+    lb += b;
+  }
+  const litCast = nl ? Math.hypot(la / nl, lb / nl) : 0;
+  const litHue = hueDeg(la / Math.max(1, nl), lb / Math.max(1, nl));
+  const litLim = litLimit(litHue);
+  const litOver = litLim !== null && litCast > litLim;
+  const verdict = cast > (cool ? HUE_LIMIT.coolCast : HUE_LIMIT.cast) || warmShare > HUE_LIMIT.warm || litOver ? 'WARN' : 'ok';
+  return { file: path.basename(file), cast: +cast.toFixed(4), castHue: Math.round(castHue), warm: +warmShare.toFixed(3), lit: +litCast.toFixed(4), litHue: Math.round(litHue), flood: +flood.toFixed(3), floodHue: top * 30 + 15, verdict };
 }
 
 async function main() {
@@ -88,7 +112,7 @@ async function main() {
   for (const f of files) {
     const r = await hueShot(f);
     if (r.verdict === 'WARN') warns++;
-    console.log(`${r.verdict.padEnd(4)} ${r.file.padEnd(44)} cast ${r.cast.toFixed(3)} @${String(r.castHue).padStart(3)}  warm ${(r.warm * 100).toFixed(0).padStart(3)}%  flood ${(r.flood * 100).toFixed(0).padStart(3)}% @${r.floodHue}`);
+    console.log(`${r.verdict.padEnd(4)} ${r.file.padEnd(44)} cast ${r.cast.toFixed(3)} @${String(r.castHue).padStart(3)}  warm ${(r.warm * 100).toFixed(0).padStart(3)}%  lit ${r.lit.toFixed(3)} @${String(r.litHue).padStart(3)}  flood ${(r.flood * 100).toFixed(0).padStart(3)}% @${r.floodHue}`);
   }
   console.log(`${files.length} shots, ${warns} over the hue limit`);
   if (gate && warns) process.exit(1);
