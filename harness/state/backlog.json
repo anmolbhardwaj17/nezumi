@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-14T11:14:20.367Z",
+  "updated": "2026-11-14T11:23:16.598Z",
   "phases": [
     {
       "id": "P0",
@@ -21912,7 +21912,9 @@
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "Phone title menu (iPhone 13 landscape emulation, tunnel test 2026-11-14): only New Game fits, Continue is cut off, the touch tip overlaps the menu list, and keyboard key hints (arrows, Enter, Esc, F) still show on a touch device. Fit the whole menu at 844x390, hide key hints in touch mode."
+      ],
       "created": "2026-11-14T11:14:20.228Z"
     }
   ]
