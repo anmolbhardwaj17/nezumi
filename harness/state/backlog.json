@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-14T14:51:46.620Z",
+  "updated": "2026-11-14T15:11:58.182Z",
   "phases": [
     {
       "id": "P0",
@@ -21916,14 +21916,17 @@
       "agent": "builder",
       "priority": 3,
       "kind": "polish",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "Phone title menu (iPhone 13 landscape emulation, tunnel test 2026-11-14): only New Game fits, Continue is cut off, the touch tip overlaps the menu list, and keyboard key hints (arrows, Enter, Esc, F) still show on a touch device. Fit the whole menu at 844x390, hide key hints in touch mode.",
         "Anmol 2026-11-14: the title screen block (logo, tagline, menu panel and rows) and the start mission menu are too big on desktop and even bigger on phones. Make them compact and elegant at every size: smaller logo, tighter rows (about 60 percent of today's height), smaller panel, key hints smaller; same for the mission start or briefing menu and the pause menu."
       ],
       "created": "2026-11-14T11:14:20.228Z",
-      "started": "2026-11-14T11:24:51.358Z"
+      "started": "2026-11-14T11:24:51.358Z",
+      "done": "2026-11-14T15:11:58.023Z",
+      "summary": "Thumb hints, phones start on touch prompts, gem step Dark, touch subtitles clear buttons, fight card top right, compact title, pause, settings and briefing menus at every size, two per line at 844x390; touch_controls covers sprint, climb push, a fight. Verifier PASS: hints, ladder chip, long line, phone menus, desktop 1280 and 1920 compact, M01 ok; touch_controls sprint check flaky (P7-306). Merge pending.",
+      "commit": "920ddde6"
     },
     {
       "id": "P7-296",
@@ -21937,11 +21940,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "mentor",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-14T11:24:50.983Z",
-      "started": "2026-11-14T11:24:51.279Z"
+      "started": "2026-11-14T11:24:51.279Z",
+      "done": "2026-11-14T15:11:57.783Z",
+      "summary": "Designed rotate screen: portrait key art, logo, tagline, animated phone, short text. Verifier PASS: 390x844, 430x932, 820x1180 read (would post), rotate_screen and desktop ok. Merge pending after P7-305 commits.",
+      "commit": "920ddde6"
     },
     {
       "id": "P7-297",
@@ -22117,6 +22123,23 @@
       "notes": [],
       "created": "2026-11-14T12:36:08.109Z",
       "started": "2026-11-14T13:31:58.581Z"
+    },
+    {
+      "id": "P7-306",
+      "phase": "P7",
+      "title": "Flake: touch_controls sprint and stick checks under load",
+      "desc": "From the P7-295 verifier: touch_controls failed 3 of 6 runs under load ('the stick never read a sprint push', 'the stick never read a push'). harness/verify/scripts/touch_controls.js: the sprint loop is bounded by 0.6 s sim time so slow frames read fewer than 3 sprint frames (line ~192), and sawStick is only set in the second loop, which never runs if beat 1 finishes during the sprint loop (line ~190). Set sawStick in the sprint loop and count frames, not sim seconds. Also polish: desktop 1920 menu key hints 10 px and NO SAVE and SOON tags 11 px, consider 12 px.",
+      "accept": [
+        "touch_controls 5 of 5 under --load 2; touch_controls_ipad_pro ok; quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-14T15:11:58.182Z"
     }
   ]
 }
