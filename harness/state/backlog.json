@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-14T11:10:53.466Z",
+  "updated": "2026-11-14T11:14:20.367Z",
   "phases": [
     {
       "id": "P0",
@@ -3630,7 +3630,7 @@
       "agent": "builder",
       "priority": 4,
       "kind": "mentor",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "Also (decisions.md 'Landscape on phones and tablets, fullscreen everywhere'): landscape only on phones and tablets. In portrait pause and show a 'Turn your device sideways' screen with a rotate icon, resume on rotate; lock to landscape on entering fullscreen where screen.orientation.lock works; offer fullscreen on the first touch; add a web app manifest (display fullscreen, orientation landscape, icons from keyart) for iPhone home screen fullscreen and a one-line title screen tip. Accept: portrait viewport shows the rotate screen and the game is paused (Read it), landscape resumes; manifest valid (Lighthouse or a parse test).",
@@ -3638,7 +3638,10 @@
       ],
       "created": "2026-10-08T15:20:56.038Z",
       "order": 360,
-      "started": "2026-11-14T08:37:23.729Z"
+      "started": "2026-11-14T08:37:23.729Z",
+      "done": "2026-11-14T11:14:20.114Z",
+      "summary": "Floating stick, camera drag, context buttons (only available actions), pause button, auto touch switching, 44 px targets, fullscreen offer, landscape lock, iPhone home screen meta, phones and tablets start on Low. Verifier PASS: touch_controls M01 opening by touch, 3 spots, layouts 1024x768, 2732x2048, 844x390 clean, touch_perf_mobile 34 to 35 fps on Low at CPU 4x, manifest test, npm test 5540, desktop M01 ok. Merge after P7-289 commits (ARCHITECTURE.md overlap).",
+      "commit": "9132c667"
     },
     {
       "id": "P2-076",
@@ -21439,7 +21442,8 @@
       "status": "doing",
       "attempts": 1,
       "notes": [
-        "Verifier: looks and budget ok, but p7_258_cuts could not be judged (load 25 to 47). Rerun alone when uptime load is under 12: node harness/bin/verify.mjs --only p7_258_cuts --no-build in .worktrees/verify2. Pass: done. Fail: fix the look-ahead stalls."
+        "Verifier: looks and budget ok, but p7_258_cuts could not be judged (load 25 to 47). Rerun alone when uptime load is under 12: node harness/bin/verify.mjs --only p7_258_cuts --no-build in .worktrees/verify2. Pass: done. Fail: fix the look-ahead stalls.",
+        "Also rerun p7_255_s1 alone on a quiet machine (failed under load in the P7-007 verify)."
       ],
       "created": "2026-11-14T07:16:38.645Z",
       "started": "2026-11-14T07:54:46.968Z"
@@ -21893,6 +21897,23 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-14T11:10:53.465Z"
+    },
+    {
+      "id": "P7-295",
+      "phase": "P7",
+      "title": "Touch polish: thumb teaching hints, HIDDEN chip on the ladder, dialogue box near Rear up",
+      "desc": "From the P7-007 verifier: mission hints still say Look around and Walk with key glyphs on touch (say drag the right side to look, use the left thumb to move); the state chip reads HIDDEN while climbing the ladder; at 1024x768 the dialogue box ends 13 px before the Rear up button (tight with long lines). Untested: sprint by stick, climb by stick push, fight and ally buttons on touch; add them to touch_controls. Real device test pending.",
+      "accept": [
+        "touch hint text reads for thumbs; chip correct on the ladder; dialogue clear of buttons at 1024x768 with a long line; touch_controls covers sprint, climb push and one fight; quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-14T11:14:20.228Z"
     }
   ]
 }
