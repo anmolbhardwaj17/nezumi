@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-14T05:03:39.499Z",
+  "updated": "2026-11-14T05:14:42.651Z",
   "phases": [
     {
       "id": "P0",
@@ -20629,13 +20629,16 @@
       "agent": "builder",
       "priority": 3,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "P7-231 verifier polish: den and alley corner turn frames are dim (lightcheck WARN 0.073 to 0.083), and at 60 to 240 deg the view goes near top down with tilted walls, losing room context. Consider a lower lift cap with the Far setting."
       ],
       "created": "2026-11-13T19:59:19.711Z",
-      "started": "2026-11-14T04:28:56.456Z"
+      "started": "2026-11-14T04:28:56.456Z",
+      "done": "2026-11-14T05:14:42.420Z",
+      "summary": "Camera distance setting in Controls (Near 0.7 m, Far 0.85 m, scales walk, sneak and sprint arms), saved; camera_far scenario. Lift cap in corners tried and reverted (never engaged). Self-check: sheet read (rat in frame 9 to 29 percent through 360 deg turns with Far), camera_far, corner_turn, den, wall_back, ledge_overlook, mouse_look_real, ui_menus ok, quick ok with 3 timeouts passing alone.",
+      "commit": "24e6ba75"
     },
     {
       "id": "P7-238",
@@ -21139,11 +21142,14 @@
       "agent": "builder",
       "priority": 3,
       "kind": "polish",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-14T02:11:45.144Z",
-      "started": "2026-11-14T04:28:56.504Z"
+      "started": "2026-11-14T04:28:56.504Z",
+      "done": "2026-11-14T05:14:42.522Z",
+      "summary": "Breath arch split between pelvis and chest, flank swell 2.7 mm, head still (0.5 deg range, 0.8 mm); Ginko talk periodicity 0.025; p7_254_idle and p7_255_s1 registered. Self-check: strips and pixel diff read, rat_idle_life, rat_gait ok.",
+      "commit": "24e6ba75"
     },
     {
       "id": "P7-261",
@@ -21335,6 +21341,23 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-14T05:03:39.498Z"
+    },
+    {
+      "id": "P7-271",
+      "phase": "P7",
+      "title": "Corner turns still look nearly top down (view pitch -1.1 to -1.2): tip the view out instead",
+      "desc": "From P7-237: in tight den and alley corners, between 60 and 240 deg of a turn, the camera looks almost straight down; a lift cap cannot engage because no free arm exists below 64 deg elevation. Try tipping the view out over the rat (look past it toward the room) and letting the rat sit lower in frame, or a short see-through on the near wall so the camera can stay lower. Keep camera_corner_turn rules (rat in frame, never hidden, no stall).",
+      "accept": [
+        "corner turn strip read: room context visible at 60 to 240 deg, view pitch shallower than -0.9; camera_corner_turn, camera_den, camera_wall_back ok; quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-14T05:14:42.651Z"
     }
   ]
 }

@@ -2655,3 +2655,6 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-14 09:58 [P7-237] start (attempt 1): Camera distance setting: Near (0.7 m) and Far (0.85 m)
 - 2026-11-14 09:58 [P7-260] start (attempt 1): Idle breathing a touch more visible; register p7_255_s1 and p7_254_idle scenarios
 - 2026-11-14 10:33 [P7-270] added: Shotengai over 256 MB at DPR 2 Medium in CH1_end s7 and s8 cutscene views (267.8 MB)
+- 2026-11-14 10:44 [P7-237] done: Camera distance setting in Controls (Near 0.7 m, Far 0.85 m, scales walk, sneak and sprint arms), saved; camera_far scenario. Lift cap in corners tried and reverted (never engaged). Self-check: sheet read (rat in frame 9 to 29 percent through 360 deg turns with Far), camera_far, corner_turn, den, wall_back, ledge_overlook, mouse_look_real, ui_menus ok, quick ok with 3 timeouts passing alone.
+- 2026-11-14 10:44 [P7-260] done: Breath arch split between pelvis and chest, flank swell 2.7 mm, head still (0.5 deg range, 0.8 mm); Ginko talk periodicity 0.025; p7_254_idle and p7_255_s1 registered. Self-check: strips and pixel diff read, rat_idle_life, rat_gait ok.
+- 2026-11-14 10:44 [P7-271] added: Corner turns still look nearly top down (view pitch -1.1 to -1.2): tip the view out instead
