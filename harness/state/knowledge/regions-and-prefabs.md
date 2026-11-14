@@ -41,3 +41,4 @@ Per region look and bake notes are in `look-and-life.md`; these are build, layou
 - P7-246: ExtrudeGeometry with a bevel triples side triangles. Colour-only vertex tint changes leave a bake fresh; moves or new parts stale it. Inari bake is 337.5 KB gzip of 400 KB.
 - koban: part builders make one mesh per surface for the whole region, so a surface only seen far off costs a draw where it was culled before (haze on the counter screen added +1; use thin glass strips). shotengai east statics merge by material per half: put booth detail on materials the half already uses.
 - A pale prop seen against another of the same colour merges at the game camera; give it darker floor behind.
+- A background region build hitches at unsliced stages: add await ctx.slice?.() around heavy stages and await batch.prebuild(ctx.slice) before batch.build(). Rat bodies built by a region go through RegionModule.shapesAhead.

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-14T05:14:42.651Z",
+  "updated": "2026-11-14T05:19:32.863Z",
   "phases": [
     {
       "id": "P0",
@@ -21103,11 +21103,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "polish",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-14T01:35:43.524Z",
-      "started": "2026-11-14T03:54:53.162Z"
+      "started": "2026-11-14T03:54:53.162Z",
+      "done": "2026-11-14T05:19:32.827Z",
+      "summary": "Cutscene look ahead builds the next shot region in the background (programs level by default, full when memory allows). CH1_intro s2 dip 2678 to about 400 ms, s5 and s6 1.2 to 1.4 s to about 0.2 s, CH1_end s7 1766 to about 350 ms. Self-check: quick on the lane commit ok except p7_258_cuts under load, passing on rerun alone; cutahead=0 control fails; M01 ok; typecheck after merge ok.",
+      "commit": "23e4788d"
     },
     {
       "id": "P7-259",
@@ -21354,10 +21357,11 @@
       "agent": "builder",
       "priority": 2,
       "kind": "polish",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-11-14T05:14:42.651Z"
+      "created": "2026-11-14T05:14:42.651Z",
+      "started": "2026-11-14T05:15:04.235Z"
     }
   ]
 }
