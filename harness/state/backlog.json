@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-14T11:58:37.212Z",
+  "updated": "2026-11-14T12:36:08.110Z",
   "phases": [
     {
       "id": "P0",
@@ -22098,6 +22098,23 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-14T11:31:10.525Z"
+    },
+    {
+      "id": "P7-305",
+      "phase": "P7",
+      "title": "Opening shot s1 again: a close, rich street-level night shot instead of the wide 3D skyline",
+      "desc": "Anmol 2026-11-14: the opening's first shot (CH1_intro_s1, the 3D rooftops crane toward the harbour skyline that replaced the painted image in P7-255 and P7-261) still looks bad. The wide procedural skyline is our weakest view; our 3D holds up best close, at street level. Redo s1 as a composed, cinematic close shot in a region that already looks good at night in rain: e.g. a low slow dolly down the shotengai at night (neon signs, wet reflections, steam from the ramen vent, rain streaks in the lights, lanterns swaying, a puddle catching the KUROHAMA title), ending on Haru. Use depth of field and a light vignette if the post stack has them, real rain particles in front of the lens, and a frame composed like a film still. Keep the title typing, line CH1_intro_010 and about 6.2 s; prewarm under the black and keep the s1 to s2 cut short (cutAhead). The verifier judges each frame as a screenshot a player would post.",
+      "accept": [
+        "frames at 0, 1.5, 3, 4.5, 6 s read by eye by the verifier: cinematic, rich, no blocky skyline; no stall (p7_255_s1); cut_framing_ch1, ch1_intro, p7_258_cuts ok on a quiet machine; M01 ok; quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "mentor",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-14T12:36:08.109Z"
     }
   ]
 }
