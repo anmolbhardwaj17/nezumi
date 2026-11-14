@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DRESS_HOLES, HOSE, MACH, POTTING, ROOF_C_RING, TARP, tarpGeometry } from './dressing';
+import { DRESS_HOLES, HOSE, MACH, POTTING, ROOF_B_RING, ROOF_C_RING, TARP, tarpGeometry } from './dressing';
 import { CABLE, GUTTER_SLIDE, MACHINE, ROOFTOPS_ANCHORS, SPOON, STAIR } from './layout';
 
 type R2 = { min: [number, number]; max: [number, number] };
@@ -92,5 +92,8 @@ describe('P7-276 rooftops dressing', () => {
     // Every new solid stands within 2 m of the audit poses it dresses.
     for (const p of [ROOF_C_RING.drain, ROOF_C_RING.bricks, ROOF_C_RING.pail]) expect(Math.hypot(p.x - 19.6, p.z - 3.6)).toBeLessThan(2.0);
     for (const p of [MACH.drain]) expect(Math.hypot(p.x - 15.2, p.z - 10.0)).toBeLessThan(2.0);
+    // Roof B's pail stands within 1.5 m of the roof B audit pose and far from the cable.
+    expect(Math.hypot(ROOF_B_RING.pail.x - 10.4, ROOF_B_RING.pail.z - 1.6)).toBeLessThan(1.5);
+    expect(Math.hypot(ROOF_B_RING.pail.x - CABLE.x0, ROOF_B_RING.pail.z - CABLE.z)).toBeGreaterThan(4);
   });
 });
