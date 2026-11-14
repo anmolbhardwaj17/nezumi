@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { arcDash, awaySide, besideRat, noiseRingMeters, pipsBeside, pushClear, ratOverlaps, rectAt, borderLength, borderParam, borderPoint, clampToEdge, markerOpacity, markerRect, pillClear, rectsOverlap, decayNoise, formatClock, gemColor, gemStep, projectToScreen, slideAlongBorder, type Rect } from './layout';
+import { arcDash, awaySide, besideRat, noiseRingMeters, pipsBeside, pushClear, ratOverlaps, rectAt, borderLength, borderParam, borderPoint, clampToEdge, markerOpacity, markerRect, pillClear, rectsOverlap, decayNoise, formatClock, gemColor, gemStep, hudScaleFor, projectToScreen, slideAlongBorder, type Rect } from './layout';
 
 const cam = (): THREE.PerspectiveCamera => {
   const c = new THREE.PerspectiveCamera(70, 16 / 9, 0.02, 100);
@@ -241,5 +241,24 @@ describe('prompt pill off the HUD panels (P4-080)', () => {
   it('leaves the pill when there is no clear spot', () => {
     const all: Rect = { x0: 0, y0: 0, x1: W, y1: H };
     expect(pillClear({ x: 500, y: 300 }, 150, 42, [all], W, H)).toEqual({ x: 500, y: 300 });
+  });
+});
+
+describe('P7-251 HUD scale boxes', () => {
+  it('hudScaleFor mirrors the css media queries', () => {
+    expect(hudScaleFor(1280, 720)).toBe(1);
+    expect(hudScaleFor(1920, 1080)).toBe(1.25);
+    expect(hudScaleFor(2560, 1440)).toBe(1.5);
+    expect(hudScaleFor(1600, 899)).toBe(1);
+  });
+  it('markerRect grows about the spot with k', () => {
+    const a = markerRect(500, 400, false);
+    const b = markerRect(500, 400, false, false, 1.5);
+    expect(b.y0).toBeCloseTo(400 - 46 * 1.5, 6);
+    expect(b.x1 - 500).toBeCloseTo((a.x1 - 500) * 1.5, 6);
+    expect(b.y1 - 400).toBeCloseTo((a.y1 - 400) * 1.5, 6);
+    const e = markerRect(500, 400, true, true, 1.25);
+    expect(e.y0).toBeCloseTo(400 - 62 * 1.25 - 44 * 1.25, 6);
+    expect(markerRect(500, 400, false)).toEqual({ x0: 466, y0: 354, x1: 534, y1: 416 });
   });
 });

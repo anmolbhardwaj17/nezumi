@@ -12,6 +12,9 @@ describe('P7-191 chapter complete card art', () => {
     expect(cardKeyart(ch1, 'complete', () => false)).toBe('keyart_chapter1');
     expect(cardKeyart(ch1, 'start', () => true)).toBe('keyart_chapter1');
   });
+  it('every complete card art is framed, so its box keeps the painting ratio (P7-250)', () => {
+    for (const id of Object.values(COMPLETE_KEYART)) expect(KEYART_FRAMES[id], id).toBeDefined();
+  });
   it('a chapter with no complete art keeps its own', () => {
     const ch2 = chapterInfo(2);
     if (!ch2) return;

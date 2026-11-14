@@ -12846,7 +12846,7 @@
    "lockstep": true,
    "quality": "medium",
    "dpr": 2,
-   "_note": "P7-182: the same colour grade on Low, Medium and High (High adds detail, never a colour shift). Five views (den night, shotengai day and night rain, rooftops dusk, the ramen kitchen) on each preset, switched through the settings, one held step each with the region visuals' clock held: the 320 px frame's mean R, G, B, luma and chroma must stay within harness/verify/preset_grade.json limits between any two presets. Shots pg_<view>_<preset>; sheet: node harness/bin/presetgrade.mjs.",
+   "_note": "P7-182: the same colour grade on Low, Medium and High (High adds detail, never a colour shift). Twelve views (den night, shotengai day and night rain, rooftops dusk, the ramen kitchen, then P7-248: pachinko, sento bath, Inari fog, gadoshita grill, drains canal, harbor storm, Kujo lab) on each preset, switched through the settings, one held step each with the region visuals' clock held: the 320 px frame's mean R, G, B, luma and chroma must stay within harness/verify/preset_grade.json limits between any two presets. Shots pg_<view>_<preset>; sheet: node harness/bin/presetgrade.mjs.",
    "steps": [
     {
      "wait": 500
@@ -12854,7 +12854,7 @@
     {
      "script": "harness/verify/scripts/preset_grade.js",
      "data": "harness/verify/preset_grade.json",
-     "timeout": 420000
+     "timeout": 900000
     }
    ]
   },

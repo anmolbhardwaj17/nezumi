@@ -40,11 +40,29 @@ const frames = (n) =>
   });
 const fail = (reason) => ({ ok: false, reason, log });
 const near = (p, x, z, tol = 0.25) => Math.hypot(p[0] - x, p[2] - z) < tol;
-const mem = async () => {
-  await frames(4);
-  return D.region('memory');
-};
 const KEYS = ['liveGeometries', 'textures', 'programs', 'colliders', 'physicsWorlds', 'navMeshes', 'registryTextures'];
+// P7-238: the memory read after a trip, SETTLED. A trip's tail work (the connector region's disposal, a texture file's decode and its
+// GPU upload) lands later on a loaded machine (load 20 to 25: `textures 82 -> 83` in two quick runs, alone and on the base
+// commit it never moved). A baseline read waits until nothing is loading, one resident region, and two reads 15 frames apart agree.
+// A read against a baseline (`base`) waits until every counter is back on it, for at most SETTLE_MS of wall time (progress is
+// marked, so the harness's stall watch stays quiet). A real leak never comes back, so it still fails, after the wait.
+const SETTLE_MS = 12000;
+const settled = (m) => m.regions.length === 1 && !(m.textureFilesLoading > 0);
+const mem = async (base = null, capMs = SETTLE_MS) => {
+  const t0 = performance.now();
+  let prev = null;
+  for (;;) {
+    await frames(base ? 15 : 4);
+    const m = D.region('memory');
+    const ok = base ? settled(m) && KEYS.every((k) => m[k] === base[k]) : settled(m) && prev !== null && KEYS.every((k) => m[k] === prev[k]);
+    if (ok || performance.now() - t0 > capMs) return m;
+    prev = m;
+    window.__sim.progress('settling memory');
+    if (!base) await frames(11);
+  }
+};
+// The leak negative control (NEZUMI_QUERY=travelNeg=1): dispose turned into a no-op from the first baseline on; the run must FAIL.
+const NEG = new URLSearchParams(location.search).get('travelNeg') === '1';
 // P3-040: the GPU textures by name (`gpuTextures`) at each baseline, so a texture count that moves names the texture, and a
 // second read 30 frames later tells a late upload or free (transient) from a real leak.
 const texNow = () => D.region('gpuTextures') || {};
@@ -116,13 +134,15 @@ const base = await mem();
 const baseTex = texNow();
 if (base.liveGeometries < 1) return fail('geometry registry is off (liveGeometries < 1), the leak check would be blind');
 log.push(`baseline ${KEYS.map((k) => `${k}=${base[k]}`).join(' ')}`);
+// The settled read must still catch a real leak: with disposal off the first round trip has to fail (a negative control).
+if (NEG) D.region('suppressDispose', { on: true });
 for (let i = 1; i <= 10; i++) {
   if (i % 2 === 0) await D.region('preload', { id: 'test_course' });
   const t = await D.region('travel', { via: 'door_course' });
   if (!t) return fail(`round trip ${i}: travel out failed`);
   const b = await D.region('travel', { via: 'door_room' });
   if (!b) return fail(`round trip ${i}: travel back failed`);
-  const m = await mem();
+  const m = await mem(base);
   for (const k of KEYS) if (m[k] !== base[k]) return leak(`round trip ${i}`, k, base, m, baseTex);
   if (m.regions.length !== 1) return fail(`round trip ${i}: resident regions ${m.regions}`);
 }
@@ -169,7 +189,7 @@ for (let i = 1; i <= 6; i++) {
   if (!a || !a.connector) return fail(`kitchen trip ${i}: travel up failed or skipped the connector ${JSON.stringify(a)}`);
   const b = await D.region('travel', { via: 'floor_drain' });
   if (!b || !b.connector) return fail(`kitchen trip ${i}: travel down failed or skipped the connector ${JSON.stringify(b)}`);
-  const m = await mem();
+  const m = await mem(kbase);
   for (const k of KEYS) if (m[k] !== kbase[k]) return leak(`kitchen trip ${i}`, k, kbase, m, kbaseTex);
   if (m.regions.length !== 1) return fail(`kitchen trip ${i}: resident regions ${m.regions}`);
 }
@@ -210,7 +230,7 @@ for (let i = 1; i <= 4; i++) {
   if (!a || a.to !== 'ramen_kitchen') return fail(`noren trip ${i}: travel in failed ${JSON.stringify(a)}`);
   const b = await D.region('travel', { via: 'noren_doorway' });
   if (!b || b.to !== 'shotengai') return fail(`noren trip ${i}: travel out failed ${JSON.stringify(b)}`);
-  const m = await mem();
+  const m = await mem(sbase);
   for (const k of KEYS) if (m[k] !== sbase[k]) return leak(`noren trip ${i}`, k, sbase, m, sbaseTex);
   if (m.regions.length !== 1) return fail(`noren trip ${i}: resident regions ${m.regions}`);
 }
@@ -262,7 +282,7 @@ try {
     if (!a || a.to !== 'back_alley') return fail(`alley trip ${i}: travel out failed ${JSON.stringify(a)}`);
     const b = await D.region('travel', { via: 'kitchen_back_door' });
     if (!b || b.to !== 'ramen_kitchen') return fail(`alley trip ${i}: travel back failed ${JSON.stringify(b)}`);
-    const m = await mem();
+    const m = await mem(abase);
     for (const k of KEYS) if (m[k] !== abase[k]) return leak(`alley trip ${i}`, k, abase, m, abaseTex);
     if (m.regions.length !== 1) return fail(`alley trip ${i}: resident regions ${m.regions}`);
   }

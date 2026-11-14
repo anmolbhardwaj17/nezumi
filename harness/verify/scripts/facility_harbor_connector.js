@@ -126,12 +126,22 @@ try {
   const back = D.region('travel', { via: 'facility_gate', style: 'walk' });
   await S.until('in the connector again', () => region() === ID && D.state().player && D.state().player.grounded, 30);
   await S.waitSim(0.3);
-  const secBack = await walkTo('to_facility');
+  const slow = new URLSearchParams(location.search).get('harborSlow') === '1';
+  const secBack = await walkTo('to_facility', {}, slow ? { mag: 0.3 } : {});
   const t2 = await back;
   if (!t2 || t2.to !== 'kujo_facility' || t2.connector?.mode !== 'short') return fail(`bad trip back ${JSON.stringify({ to: t2?.to, mode: t2?.connector?.mode })}`);
-  summary.repeat = { sec: secBack, mode: t2.connector.mode };
+  // P7-238: the 5 s limit is for the WALK. A trip cannot hand over before the next region is built (`readyAfter`, sim s from the
+  // trip's start), so on a loaded machine the rat stood at the exit waiting for the build (7.2 and 8.6 s with 20+ other jobs).
+  // `seconds` is the sim time the rat was at the exit AND the region ready: when it is within 0.3 s of `readyAfter` the build
+  // set the time and the walk is not judged (its length shows when the walk is the slower of the two). A walk that is slow while
+  // the build was ready long before still fails (negative control: NEZUMI_QUERY=harborSlow=1 walks at 0.3 stick).
+  const rec = t2.connector;
+  const loadBound = typeof rec.readyAfter === 'number' && typeof rec.seconds === 'number' && rec.seconds - rec.readyAfter < 0.3;
+  summary.repeat = { sec: secBack, atExit: rec.seconds, readyAfter: rec.readyAfter, loadBound, mode: rec.mode };
   log.push(`repeat ${JSON.stringify(summary.repeat)}`);
-  if (secBack > 5) return fail(`the repeat trip took ${secBack} s`);
+  if (typeof rec.seconds !== 'number' || typeof rec.readyAfter !== 'number') return fail(`the trip record has no seconds and readyAfter: ${JSON.stringify(rec)}`);
+  if (!loadBound && rec.seconds > 5) return fail(`the repeat walk took ${rec.seconds} s to the exit (the region was ready after ${rec.readyAfter} s)`);
+  if (loadBound && rec.readyAfter > 30) return fail(`the next region needed ${rec.readyAfter} s to build`);
   await S.waitSim(0.6);
   if (region() !== 'kujo_facility' || !near(D.state().player.pos, anchor('loading_dock'), 0.8)) return fail(`facility arrival wrong: ${region()} ${JSON.stringify(D.state().player?.pos)}`);
 

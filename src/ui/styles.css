@@ -1292,12 +1292,18 @@ body.retry-card-up .hud-prompt-slot { opacity: 0; }
   .hud-gem, .hud-hidden { scale: var(--hud-k); transform-origin: left bottom; }
   .hud-hidden { bottom: calc(max(18px, env(safe-area-inset-bottom)) + 62px * var(--hud-k)); }
   /* P7-239: the world marker (its distance label rides inside it) scales about the spot it points at (the icon's feet), the toast
-     about its top middle, the fight strip about its bottom right corner. The marker's position is a transform from code; `scale`
-     is a separate property, so they compose. */
-  .hud-marker { scale: var(--hud-k); transform-origin: 18px 44px; }
+     about its top middle, the fight strip about its bottom right corner. P7-251: a part placed from code (marker, squeak, cover
+     tag, boss pointer) gets its scale in the same inline transform (`translate(x, y) scale(var(--hud-k))`, `place` with
+     `scaled`): the `scale` property runs BEFORE `transform`, so it multiplied the translate too and threw the marker off screen at 1440p. */
+  .hud-marker { transform-origin: 18px 44px; }
   .hud-marker.themed { transform-origin: 26px 60px; }
   .hud-toast { scale: var(--hud-k); transform-origin: 50% 0; }
   .hud-fight { scale: var(--hud-k); transform-origin: right bottom; }
+  /* P7-251: the rest of the world parts. The prompt pill scales about its own corner (the slot places it; its translate(-50%, -100%)
+     runs first, so its bottom middle stays on the spot); the 0 by 0 squeak, cover tag and boss pointer boxes scale about the
+     spot (their inline transform carries the scale). The squeak's pop keyframe animates `scale` on its text, a child. */
+  .hud-prompt { scale: var(--hud-k); transform-origin: 0 0; }
+  .hud-squeak, .hud-cover-tag, .hud-boss-pointer { transform-origin: 0 0; }
   .hud .glyph { zoom: var(--hud-k); }
-  .hud-tracker .glyph, .hud-optional .glyph, .hud-tail .glyph, .hud-watch .glyph, .hud-status .glyph, .hud-gem .glyph, .hud-hidden .glyph, .hud-fight .glyph, .hud-toast .glyph { zoom: 1; }
+  .hud-tracker .glyph, .hud-optional .glyph, .hud-tail .glyph, .hud-watch .glyph, .hud-status .glyph, .hud-gem .glyph, .hud-hidden .glyph, .hud-fight .glyph, .hud-toast .glyph, .hud-marker .glyph, .hud-prompt .glyph, .hud-squeak .glyph, .hud-cover-tag .glyph, .hud-boss-pointer .glyph { zoom: 1; }
 }

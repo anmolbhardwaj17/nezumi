@@ -18,7 +18,7 @@ import { el, iconImg } from '../menu/dom';
 import { createEye, type EyeWidget } from './eyeView';
 import { eyeAngle, eyeColor, eyeKind, eyeShape, nearbyEyes, ringPoint, spreadAngles, type EyeKind, type EyeSource } from './eyes';
 import { carryIconId, carryName } from './carryName';
-import { arcDash, awaySide, MARKER_HOLD_M, markerDistance, besideRat, clampToEdge, pipsBeside, decayNoise, formatClock, GEM_STEPS, gemColor, gemStep, markerOpacity, markerRect, pillClear, projectToScreen, pushClear, ratOverlaps, rectAt, slideAlongBorder, type HudItemRect, type RatSide, type Rect } from './layout';
+import { arcDash, awaySide, MARKER_HOLD_M, markerDistance, besideRat, clampToEdge, pipsBeside, decayNoise, formatClock, GEM_STEPS, gemColor, gemStep, hudScaleFor, markerOpacity, markerRect, pillClear, projectToScreen, pushClear, ratOverlaps, rectAt, slideAlongBorder, type HudItemRect, type RatSide, type Rect } from './layout';
 import type { NoiseRingState } from './noiseRing3d';
 import type { GoalRingState } from './goalRing3d';
 import { createCombatHud } from './combatHud';
@@ -859,8 +859,9 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     tracker.classList.add('flash');
   }
 
-  const place = (e: HTMLElement | SVGElement, x: number, y: number): void => {
-    (e as HTMLElement).style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+  /** `scaled`: the part also grows with the HUD scale, in the same transform (see the P7-251 note in styles.css). */
+  const place = (e: HTMLElement | SVGElement, x: number, y: number, scaled = false): void => {
+    (e as HTMLElement).style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)${scaled ? ' scale(var(--hud-k))' : ''}`;
   };
 
   /** P7-214: the clock icon of the tracker's sub line now (a url), or null. */
@@ -1182,6 +1183,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
    * a tag that would touch a panel, the rat, the marker, an eye or another tag stays hidden this frame.
    */
   function drawCoverTags(camera: THREE.Camera, w: number, h: number, on: boolean): void {
+    const hk = hudScaleFor(w, h);
     const spots = on && src.settings.access.objectiveMarker ? (src.coverMarks?.() ?? []) : [];
     coverShown = [];
     if (spots.length > 0 && panelRects === null) panelRects = hudPanelRects();
@@ -1194,14 +1196,14 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
       if (!t) continue;
       const spot = spots[i];
       const sp = spot ? projectToScreen(camera, [spot[0], spot[1] + 0.05, spot[2]], w, h) : null;
-      const box = sp && !sp.behind ? rectAt(sp.x, sp.y - COVER_BOX[1] / 2 - 4, COVER_BOX[0], COVER_BOX[1]) : null;
+      const box = sp && !sp.behind ? rectAt(sp.x, sp.y - (COVER_BOX[1] / 2 + 4) * hk, COVER_BOX[0] * hk, COVER_BOX[1] * hk) : null;
       const inView = !!box && box.x0 >= 8 && box.x1 <= w - 8 && box.y0 >= 8 && box.y1 <= h - 8;
       if (!spot || !sp || !box || !inView || markerOpacity(box, taken, 4) === 0) {
         t.hidden = true;
         continue;
       }
       t.hidden = false;
-      place(t, sp.x, sp.y);
+      place(t, sp.x, sp.y, true);
       taken.push(box);
       coverShown.push({ at: [Number(spot[0].toFixed(2)), Number(spot[1].toFixed(2)), Number(spot[2].toFixed(2))], x: Math.round(sp.x), y: Math.round(sp.y) });
     }
@@ -1347,6 +1349,8 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     const p = src.player();
     const w = root.clientWidth || window.innerWidth;
     const h = root.clientHeight || window.innerHeight;
+    // P7-251: the HUD scale (`--hud-k`): the world parts' boxes grow with their CSS `scale`.
+    const hk = hudScaleFor(w, h);
     // P4-083: the save mark in the bottom right corner, moved up out of the way of the subtitle box, the fight strip, the
     // prompt pill, the health pips and the rat (last frame's boxes).
     const held = saveQueue.tick(performance.now());
@@ -1580,8 +1584,8 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
       if (pt.onScreen) promptAt = pt;
       // P3-017: a Thread-Line hook is often over the top of the frame: its prompt sits on the screen's edge toward it.
       else if (focus.action === 'gadget' && !pt.behind) {
-        const e = clampToEdge(pt, w, h, PROMPT_EDGE);
-        promptAt = { x: e.x, y: Math.max(e.y, PROMPT_EDGE) };
+        const e = clampToEdge(pt, w, h, PROMPT_EDGE * hk);
+        promptAt = { x: e.x, y: Math.max(e.y, PROMPT_EDGE * hk) };
       }
       verb = focus.verb;
     } else if (carrying && (p as HudPlayer).canDrop !== false && ratRect) {
@@ -1607,8 +1611,8 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
       // under it when there is no room above.
       promptLifted = false;
       const pill = prompt.firstElementChild as HTMLElement | null;
-      const pw = pill?.offsetWidth ?? 150;
-      const ph = pill?.offsetHeight ?? 42;
+      const pw = (pill?.offsetWidth ?? 150) * hk;
+      const ph = (pill?.offsetHeight ?? 42) * hk;
       const pillRect = (x: number, y: number): Rect => ({ x0: x - pw / 2, y0: y - 6 - ph, x1: x + pw / 2, y1: y - 6 });
       if (ratRect && ratOverlaps(ratRect, [{ name: 'prompt', rect: pillRect(promptAt.x, promptAt.y) }]).length > 0) {
         promptLifted = true;
@@ -1663,30 +1667,30 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     }
     if (markerOn && tgt) {
       const above = projectToScreen(camera, [tgt[0], tgt[1] + 0.12, tgt[2]], w, h);
-      const m = clampToEdge(above, w, h, 44);
+      const m = clampToEdge(above, w, h, 44 * hk);
       // The prompt sits on the same spot when the rat is there: lift the marker clear of it.
-      if (promptAt && !m.clamped && Math.abs(m.x - promptAt.x) < 110 && Math.abs(m.y - promptAt.y) < 90) m.y = Math.max(60, promptAt.y - 78);
+      if (promptAt && !m.clamped && Math.abs(m.x - promptAt.x) < 110 * hk && Math.abs(m.y - promptAt.y) < 90 * hk) m.y = Math.max(60 * hk, promptAt.y - 78 * hk);
       // Never over a HUD panel (objective panel, chips, light gem, prompt, subtitle box). An on screen marker fades while its
       // rectangle touches one; an edge marker slides along the border to the nearest free spot and keeps pointing at the target.
       if (frame % 3 === 0 || panelRects === null) panelRects = hudPanelRects();
-      const rects = promptAt ? [...panelRects, { x0: promptAt.x - 90, y0: promptAt.y - 50, x1: promptAt.x + 90, y1: promptAt.y }] : [...panelRects];
+      const rects = promptAt ? [...panelRects, { x0: promptAt.x - 90 * hk, y0: promptAt.y - 50 * hk, x1: promptAt.x + 90 * hk, y1: promptAt.y }] : [...panelRects];
       // P2-115: the rat counts as a panel too (an on screen marker over the rat fades, an edge marker slides past it).
       if (ratRect) rects.push(ratRect);
       // P5-108: so does Gonzo in his fight (M40's phase 3 marker on valve B faded over Haru but sat on him by the wheel).
       if (bossBox) rects.push(bossBox);
       if (m.clamped) {
-        const slid = slideAlongBorder({ x: m.x, y: m.y }, rects, w, h, 44);
+        const slid = slideAlongBorder({ x: m.x, y: m.y }, rects, w, h, 44 * hk, { k: hk });
         if (slid) {
           markerSlid = slid.moved;
           m.x = slid.x;
           m.y = slid.y;
         }
         markerFaded = slid === null;
-      } else markerFaded = markerOpacity(markerRect(m.x, m.y, false, markerIcon !== 'icon_objective'), rects) === 0;
-      place(marker, m.x, m.y);
+      } else markerFaded = markerOpacity(markerRect(m.x, m.y, false, markerIcon !== 'icon_objective', hk), rects) === 0;
+      place(marker, m.x, m.y, true);
       marker.classList.toggle('edge', m.clamped);
       marker.classList.toggle('faded', markerFaded);
-      if (!markerFaded) markerBox = markerRect(m.x, m.y, m.clamped, markerIcon !== 'icon_objective');
+      if (!markerFaded) markerBox = markerRect(m.x, m.y, m.clamped, markerIcon !== 'icon_objective', hk);
       markerArrow.style.transform = `rotate(${m.angle.toFixed(3)}rad)`;
       markerDist.textContent = `${tgtDist.toFixed(1)} m`;
     }
@@ -1704,18 +1708,18 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
         x.faded = false;
         continue;
       }
-      const m = clampToEdge(projectToScreen(camera, [t[0], t[1] + 0.12, t[2]], w, h), w, h, 44);
+      const m = clampToEdge(projectToScreen(camera, [t[0], t[1] + 0.12, t[2]], w, h), w, h, 44 * hk);
       if (panelRects === null) panelRects = hudPanelRects();
       const rects = ratRect ? [...panelRects, ratRect] : [...panelRects];
       if (m.clamped) {
-        const slid = slideAlongBorder({ x: m.x, y: m.y }, rects, w, h, 44);
+        const slid = slideAlongBorder({ x: m.x, y: m.y }, rects, w, h, 44 * hk, { k: hk });
         if (slid) {
           m.x = slid.x;
           m.y = slid.y;
         }
         x.faded = slid === null;
-      } else x.faded = markerOpacity(markerRect(m.x, m.y, false), rects) === 0;
-      place(x.el, m.x, m.y);
+      } else x.faded = markerOpacity(markerRect(m.x, m.y, false, false, hk), rects) === 0;
+      place(x.el, m.x, m.y, true);
       x.el.classList.toggle('edge', m.clamped);
       x.el.classList.toggle('faded', x.faded);
       x.arrow.style.transform = `rotate(${m.angle.toFixed(3)}rad)`;
@@ -1771,17 +1775,17 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     squeakEdge = false;
     if (squeakOn && squeakAt) {
       const sp = projectToScreen(camera, [squeakAt[0], squeakAt[1] + 0.1, squeakAt[2]], w, h);
-      const m = clampToEdge(sp, w, h, 56);
+      const m = clampToEdge(sp, w, h, 56 * hk);
       if (m.clamped) {
         if (frame % 3 === 0 || panelRects === null) panelRects = hudPanelRects();
-        const slid = slideAlongBorder({ x: m.x, y: m.y }, ratRect ? [...panelRects, ratRect] : panelRects, w, h, 56);
+        const slid = slideAlongBorder({ x: m.x, y: m.y }, ratRect ? [...panelRects, ratRect] : panelRects, w, h, 56 * hk, { k: hk });
         if (slid) {
           m.x = slid.x;
           m.y = slid.y;
         }
-      } else if (ratRect && m.x > ratRect.x0 - 50 && m.x < ratRect.x1 + 50 && m.y > ratRect.y0 - 10 && m.y < ratRect.y1 + 40) m.y = Math.max(40, ratRect.y0 - RAT_GAP);
+      } else if (ratRect && m.x > ratRect.x0 - 50 * hk && m.x < ratRect.x1 + 50 * hk && m.y > ratRect.y0 - 10 * hk && m.y < ratRect.y1 + 40 * hk) m.y = Math.max(40 * hk, ratRect.y0 - RAT_GAP);
       squeakEdge = m.clamped;
-      place(squeak, m.x, m.y);
+      place(squeak, m.x, m.y, true);
       squeak.classList.toggle('edge', m.clamped);
       squeakArrow.style.transform = `rotate(${m.angle.toFixed(3)}rad)`;
     }
@@ -1791,19 +1795,19 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
       const f = bossNow?.feet;
       const sc = bossNow?.scale ?? 1;
       const bp = f ? projectToScreen(camera, [f[0], f[1] + BOSS_POINTER.centreY * sc, f[2]], w, h) : null;
-      const m = bp ? bossPointerAt(bp, w, h, bossPointerShown !== null) : null;
+      const m = bp ? bossPointerAt(bp, w, h, bossPointerShown !== null, hk) : null;
       bossPointer.hidden = m === null;
       if (m && bp) {
         if (frame % 3 === 0 || panelRects === null) panelRects = hudPanelRects();
         const keepOff = [...panelRects, ...bossBar.rects().map((q) => q.rect), ...(ratRect ? [ratRect] : [])];
-        const slid = slideAlongBorder({ x: m.x, y: m.y }, keepOff, w, h, BOSS_POINTER.margin);
+        const slid = slideAlongBorder({ x: m.x, y: m.y }, keepOff, w, h, BOSS_POINTER.margin * hk, { k: hk });
         if (slid) {
           m.x = slid.x;
           m.y = slid.y;
         }
-        place(bossPointer, m.x, m.y);
+        place(bossPointer, m.x, m.y, true);
         // P5-108: on the bottom border the pointer reads small at 1x (over the floor's noise): a size up there.
-        bossPointer.classList.toggle('bottom', m.y >= h - BOSS_POINTER.margin - 2);
+        bossPointer.classList.toggle('bottom', m.y >= h - BOSS_POINTER.margin * hk - 2);
         bossPointerArrow.style.transform = `rotate(${m.angle.toFixed(3)}rad)`;
         if (bossPointerName.textContent !== (bossNow?.name ?? '')) bossPointerName.textContent = bossNow?.name ?? '';
         bossPointerShown = { x: Math.round(m.x), y: Math.round(m.y), angle: Number(m.angle.toFixed(3)), behind: bp.behind };

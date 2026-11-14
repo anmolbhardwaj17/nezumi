@@ -59,6 +59,9 @@ export const KEYART_FRAMES: Readonly<Record<string, KeyartFrame>> = {
   keyart_m46_typhoon_boat: { focus: [0.55, 0.5], safe: [0.15, 0.25, 0.95, 0.9], mirror: true },
   // Haru splashing down the washed arcade in the morning sun.
   keyart_m50_morning_courier: { focus: [0.42, 0.62], safe: [0.2, 0.3, 0.75, 0.9] },
+  // P7-250 (Chapter 1 complete card, the sakazuki): Ginko's ears top left, Haru and Tetsu round the candle, Tetsu's torn ear at the
+  // right and his tail curling to the bottom right. The dark bottom left is the caption's place. At 16:9 the safe box just fits.
+  keyart_ch1_complete: { focus: [0.6, 0.5], safe: [0.2, 0.05, 0.98, 0.89] },
   // Tetsu holding out his haori to Ginko among the clan (the still in CH5_end, before the handover shot).
   keyart_m50_oath_ginko: { focus: [0.5, 0.5], safe: [0.2, 0.05, 0.85, 0.9] },
 };
