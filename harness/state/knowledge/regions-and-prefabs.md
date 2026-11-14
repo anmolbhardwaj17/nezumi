@@ -42,3 +42,4 @@ Per region look and bake notes are in `look-and-life.md`; these are build, layou
 - koban: part builders make one mesh per surface for the whole region, so a surface only seen far off costs a draw where it was culled before (haze on the counter screen added +1; use thin glass strips). shotengai east statics merge by material per half: put booth detail on materials the half already uses.
 - A pale prop seen against another of the same colour merges at the game camera; give it darker floor behind.
 - A background region build hitches at unsliced stages: add await ctx.slice?.() around heavy stages and await batch.prebuild(ctx.slice) before batch.build(). Rat bodies built by a region go through RegionModule.shapesAhead.
+- P7-244: a walkable plank over an open gap lets a scripted route that drifts off its front edge finish under it; route over the middle of the plank and hop up where a solid crate stands under it.

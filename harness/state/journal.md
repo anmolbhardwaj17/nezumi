@@ -2663,3 +2663,7 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-14 10:49 [P7-244] start (attempt 1): Den stock, lantern and shrine read
 - 2026-11-14 10:49 [P7-262] start (attempt 1): Koban booth walls read dark brown at night: pale wall surface
 - 2026-11-14 11:38 [P7-271] done: CAMERA.tipOut lifts a steep view toward -0.82 while the rat box stays in frame and 1 m of room is free, lens toward 77 deg; corner pitch -1.1 to -1.2 now -0.92 to -0.99 facing room; -0.93 accepted as the corner limit (decision). Self-check: sheet read (room past the rat at 120 and 180 deg), camera_corner_turn 5 of 5, camtipoff control fails, camera_far, den, wall_back, ledge_overlook, mouse_look_real, M01 ok; quick ok except a corner_turn yaw burst flake under load passing alone.
+- 2026-11-14 11:38 [P7-270] start (attempt 1): Shotengai over 256 MB at DPR 2 Medium in CH1_end s7 and s8 cutscene views (267.8 MB)
+- 2026-11-14 11:38 [P7-247] start (attempt 1): Prop cost trims: cables, matchbox chest, arcade fronts
+- 2026-11-14 11:40 [P7-244] done: Den stock as tied cartons, tin, sack and tea chest; ribbed lantern with caps, glow 0.8x; past bench as plank on crates; shrine top with hokora, torii, cap stand and candles on spools. Self-check: p7_244 sheet read, den_medium_dpr2 156 calls ok, den views ok, M01 ok, quick OK.
+- 2026-11-14 11:40 [P7-262] done: Koban booth walls pale via softenMap on the soot texture (no texture MB, +1 draw). Self-check: sheet read (white booth night and day), shotengai_east_medium_dpr2 167 calls ok, bakes fresh, quick OK.

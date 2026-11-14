@@ -2841,3 +2841,5 @@ The arcade's lit vending faces (four drink pictures, headers, price displays, th
 
 
 - 2026-11-14 P7-271: accept a corner view pitch of about -0.93 as the limit in tight corners. Why: the camera can only sit 8 cm from each wall over the rat haunches, so a shallower view needs an 82 deg lens or a cropped rump, both worse. Views facing a wall or nook within 1 m stay steep on purpose (tipping there shows an unlit wall).
+
+- 2026-11-14 P7-262: pale surfaces in regions with no texture headroom reuse the region map softened round its mean (softenMap), not a new texture. Why: a new 1024 texture costs about 11 MB and the arcade is at 251 of 256 MB.

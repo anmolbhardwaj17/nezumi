@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-14T06:08:36.536Z",
+  "updated": "2026-11-14T06:10:57.212Z",
   "phases": [
     {
       "id": "P0",
@@ -20804,11 +20804,14 @@
       "agent": "builder",
       "priority": 3,
       "kind": "polish",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-13T22:18:58.087Z",
-      "started": "2026-11-14T05:19:55.108Z"
+      "started": "2026-11-14T05:19:55.108Z",
+      "done": "2026-11-14T06:10:57.121Z",
+      "summary": "Den stock as tied cartons, tin, sack and tea chest; ribbed lantern with caps, glow 0.8x; past bench as plank on crates; shrine top with hokora, torii, cap stand and candles on spools. Self-check: p7_244 sheet read, den_medium_dpr2 156 calls ok, den views ok, M01 ok, quick OK.",
+      "commit": "350fa854"
     },
     {
       "id": "P7-245",
@@ -20875,10 +20878,11 @@
       "agent": "builder",
       "priority": 3,
       "kind": "polish",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-11-13T22:18:58.617Z"
+      "created": "2026-11-13T22:18:58.617Z",
+      "started": "2026-11-14T06:08:50.303Z"
     },
     {
       "id": "P7-248",
@@ -21188,11 +21192,14 @@
       "agent": "builder",
       "priority": 3,
       "kind": "polish",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-14T03:27:56.096Z",
-      "started": "2026-11-14T05:19:55.169Z"
+      "started": "2026-11-14T05:19:55.169Z",
+      "done": "2026-11-14T06:10:57.192Z",
+      "summary": "Koban booth walls pale via softenMap on the soot texture (no texture MB, +1 draw). Self-check: sheet read (white booth night and day), shotengai_east_medium_dpr2 167 calls ok, bakes fresh, quick OK.",
+      "commit": "350fa854"
     },
     {
       "id": "P7-263",
@@ -21342,10 +21349,11 @@
       "agent": "builder",
       "priority": 2,
       "kind": "perf",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-11-14T05:03:39.498Z"
+      "created": "2026-11-14T05:03:39.498Z",
+      "started": "2026-11-14T06:08:50.235Z"
     },
     {
       "id": "P7-271",
