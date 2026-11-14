@@ -25,6 +25,9 @@ import { spoonLauncherAt } from '../../prefabs/spoonLauncher';
 import { acUnit as alleyAcUnit } from '../back_alley/props';
 import { ensureSignageFonts } from '../../signage/draw';
 import { lightMotionFor } from '../../../render/lightMotion';
+import { softenMap } from '../../../render/mapSoften';
+import { useDetail } from '../../../render/detailTex';
+import { detailOn } from '../../../render/textureQuality';
 import { WindGeometry, WindSet } from '../../../render/wind';
 import { addBakeFill, type BakeFill } from '../../../render/bakeData';
 import type { BakeLookTweak } from '../../../render/bake';
@@ -41,6 +44,7 @@ import { addSheet, sheetMaterial, type SheetSpec } from './sheets';
 import { dressFace, FacadeMats, fhash, type FaceSpec, type FacadeOut, type FacadeStyle } from './facades';
 import { buildEast, EAST_LIGHTS, LIT_WINDOWS, WINDOW_SPOT } from './east';
 import { rooftopsCatNav } from './catNav';
+import { dressRooftops } from './dressing';
 import { BOARD, canyonLanes, CANYON, CATWALK, CROSS_BREAK, EAST_BALANCE, EAST_POLES, EAST_ROUTES, MORI_BLD, MORI_WIN, NEON, ROOFTOPS_ALL_ANCHORS } from './eastLayout';
 import {
   AC_STEP,
@@ -127,14 +131,18 @@ export const ROOFTOPS_LOOK = {
     times: {
       // Day: the overcast sky's haze thinned (the far blocks kept their colour and their window rows at 30 to 50 m), a
       // touch less exposure on the pale roofs, a soft vignette.
-      day: { fogScale: 0.42, exposureScale: 0.94, vignette: 0.3 },
+      // P7-275: the high overcast sun a little lower and from the south east (the routes look north and west), so the
+      // hut, the crates and the units throw soft shadows away from the camera and the faces it sees read lit; a darker
+      // bounce under the downward and side faces gives the boxes some shape (the gem reads neither).
+      day: { fogScale: 0.42, exposureScale: 0.94, vignette: 0.3, keyElevationDeg: 50, keyAzimuthDeg: 150, hemiGround: 0x585c62 },
       // Dusk: a warm violet haze over the city, the low sun from the west over the arcade's roofs (render only).
       dusk: { fogColor: 0x2c2a3c, fogScale: 0.55, keyAzimuthDeg: -70, keyElevationDeg: 14 },
     },
     weathers: {
       // Night fog (M23's end): the city's glow thick in the air, the far blocks gone in it, but the roof the rat stands on
       // must read (lightcheck).
-      fog: { fogColor: 0x363c4a, fogScale: 0.5 },
+      // P7-275: thinned 0.5 to 0.3 so the far blocks and their lit windows read through it (it erased the city).
+      fog: { fogColor: 0x363c4a, fogScale: 0.3 },
       // Night heavy rain (M30): a cold wet haze, the far blocks dim behind the rain.
       heavy_rain: { fogColor: 0x1a2230, fogScale: 0.9 },
     },
@@ -149,6 +157,13 @@ export const ROOFTOPS_LOOK = {
   tar: 0xf0ece4,
   /** P7-177: the tar's day colour lift (linear; the texture's mean is near black). */
   tarDayLift: 2.4,
+  /**
+   * P7-275: by day the tar's white stones (its spread 56% of its mean, lifted 2.4x) read as a loud salt and pepper over half
+   * of every frame. `softenMap` keeps 30% of the map's variation round its mean (`mean`, linear luminance of
+   * tex_roof_tar_gravel); `factor` is the softened map's own mean (measured on the image), so the day colour keeps the old
+   * mean albedo. The near detail (its own map again, materials.json) drops to `detail` with it. Night keeps the map as is.
+   */
+  tarSoft: { mean: 0.0499, strength: 0.3, factor: 0.917, detail: 0.2 },
   /** Roof B's skin: pale coated concrete (a crow's dive shadow reads on it). */
   coat: 0xe8e4dc,
   // P7-177: the colours seen (`FacadeMats` works the tint out): pale warm concrete parapets under a paler coping, the
@@ -250,7 +265,14 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   const rainy = variant.weather === 'rain' || variant.weather === 'heavy_rain' || variant.weather === 'storm';
   const tarA = kit.surface({ texture: 'tex_roof_tar_gravel', tint: LK.tar, wet: rainy });
   // P7-177: by day the black tar is lifted toward the pale, sun bleached tar the style asks for (night keeps it black).
-  if (variant.time === 'day') tarA.color.multiplyScalar(LK.tarDayLift);
+  if (variant.time === 'day') {
+    // P7-275: the map softened round its mean (no texture memory): the colour now carries the albedo the map's mean gave.
+    const S = LK.tarSoft;
+    softenMap(tarA, { mean: S.mean, strength: S.strength });
+    tarA.color.multiplyScalar((LK.tarDayLift * S.mean) / S.factor);
+    const det = tarA.userData['detail'] as { detailStrength?: { value: number } } | undefined;
+    if (det?.detailStrength) det.detailStrength.value = S.detail;
+  }
   const coatB = kit.surface({ texture: 'tex_concrete_oily', tint: LK.coat, wet: rainy });
   // P7-177: the walls by day read as dark speckled granite slabs (the oily concrete): the parapets, the hut and the machine
   // room take pale weather stained concrete, the copings a paler cap, the roof blocks and the neighbours painted render or
@@ -433,6 +455,22 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     for (const [f, st] of n.faces) facade(f, st);
     neighbourRoof(i, n.min, n.max);
   }
+  {
+    // P7-276: the party wall over roof A read as one flat blurred beige sheet at the start and west views: a cornice under
+    // its roof line, the lead flashing where roof A's parapet meets it, damp rising from the flashing and runs under the
+    // cornice (render only, the street builder).
+    const z0 = -3.2;
+    const z1 = 17.6;
+    pbox('s', 'paint', 0xcdb9a0, [0, 3.5, z0], [0.055, 3.6, z1]);
+    pbox('s', 'paint', 0xa8967e, [0, 3.475, z0], [0.035, 3.5, z1]);
+    pbox('s', 'paint', 0x7e807c, [0, PARAPET_H.a - 0.005, ROOF_A.z0 + 0.2], [0.012, PARAPET_H.a + 0.05, ROOF_A.z1 - 0.2]);
+    for (const [z, y, roll, sc, op] of [[1.6, 1.32, Math.PI, 0.8, 0.26], [8.7, 1.3, Math.PI, 0.9, 0.24], [12.3, 1.32, Math.PI, 0.7, 0.26], [3.2, 3.05, 0, 0.8, 0.3], [10.4, 3.05, 0, 0.9, 0.28]] as const)
+      facadeDecals.push({ id: 'decal_wall_water_stain', pos: [0.004, y, z], yaw: HALF_PI, roll, scale: sc, orient: 'wall', tint: 0x8a7c6c, opacity: op });
+    facadePieces += 3;
+  }
+  // P7-276: near detail on the walls a rat stands against (their own map again at 4.7x, faded by 3.4 m; no texture memory):
+  // at 512 px a close wall read as a blurred single tone.
+  if (detailOn()) for (const m of [parapetMat, copingMat, wallMat, blockA, farMats[1]]) useDetail(m, { source: 'self', strength: 0.5 });
   /**
    * P7-177: a neighbour's roof as the play roofs see it: its parapet lip, an FRP panel water tank on a steel stand with its
    * ladder, a stair hut with a TV antenna, and by block: potted plants behind a rail along the party wall's roof (over roof
@@ -618,14 +656,25 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
       const x = lx + s * half;
       pcyl('s', 'metal', 0x8a9096, [x, -3.4, -0.18], [x, 0.0, -0.18], 0.016);
       // The grab rail: up over the edge, then bent back down onto the roof.
-      pb.tube('metal', 0x9aa0a6, [[x, 0, -0.18], [x, 0.85, -0.16], [x, 1.08, 0.0], [x, 0.98, 0.22], [x, 0.0, 0.32]], 0.016, undefined, 6, 20);
+      // P7-276: galvanised (pale paint: the metal material read as two dark shafts at the start view), a yellow grip sleeve
+      // over the top, clamp collars and a stay bolted to the parapet's end on the roof leg.
+      pb.tube('paint', 0xb2b6b2, [[x, 0, -0.18], [x, 0.85, -0.16], [x, 1.08, 0.0], [x, 0.98, 0.22], [x, 0.0, 0.32]], 0.016, undefined, 6, 20);
       cylCol([x, 0, 0.28], [x, 0.95, 0.24], 0.018, 'ladder_rail', 'metal');
+      pcyl('a', 'plastic', 0xd8ac2a, [x, 1.072, -0.06], [x, 1.072, 0.06], 0.022, 10);
+      // The parapet run's end beside this rail and the middle of the stay's plate on its inner face.
+      const pe = s < 0 ? LADDER.x - LADDER.gap / 2 : LADDER.x + LADDER.gap / 2;
+      const pm = pe + s * 0.025;
+      for (const [y, z] of [[0.42, 0.276], [0.8, 0.245]] as const) {
+        pcyl('a', 'paint', 0xa4a8a4, [x, y - 0.018, z + 0.002], [x, y + 0.018, z - 0.002], 0.021, 10);
+        pbox('a', 'paint', 0x8a8e8a, [Math.min(x, pm) - 0.006, y - 0.012, PARAPET.t], [Math.max(x, pm) + 0.006, y + 0.012, z - 0.012]);
+        pbox('a', 'paint', 0x7a7e7a, [pm - 0.025, y - 0.04, PARAPET.t], [pm + 0.025, y + 0.04, PARAPET.t + 0.006]);
+      }
       // Stand off brackets into the wall.
       for (const y of [-3.0, -1.6, -0.3]) pbox('s', 'metal', 0x6a7076, [x - 0.012, y, -0.18], [x + 0.012, y + 0.03, 0.0]);
     }
     for (let y = -3.3; y < -0.05; y += 0.25) pcyl('s', 'metal', 0x9aa0a6, [lx - half, y, -0.18], [lx + half, y, -0.18], 0.011, 6);
     // The rail feet bolted to the roof and a worn patch of tar where everyone steps off.
-    for (const s of [-1, 1]) pbox('a', 'metal', 0x5a6066, [lx + s * half - 0.03, 0, 0.29], [lx + s * half + 0.03, 0.012, 0.36]);
+    for (const s of [-1, 1]) pbox('a', 'paint', 0x7a7e7a, [lx + s * half - 0.03, 0, 0.29], [lx + s * half + 0.03, 0.012, 0.36]);
   }
 
   // ---- The stairwell hut: concrete box, a steel door on its east face, a lamp over the door, a small hood.
@@ -1384,6 +1433,22 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
       }
     }
   }
+  // P7-276: the parapets' feet, the hut's smoking corner, roof B's pots and hose, roof C's tarp (`dressing.ts`).
+  const dressDecals: DecalPlacement[] = [];
+  roofPieces += dressRooftops(
+    {
+      pbox: (lv, mat, color, min, max) => pbox(lv, mat, color, min, max),
+      pcyl: (lv, mat, color, a, c, r, seg) => pcyl(lv, mat, color, a, c, r, seg),
+      psph: (lv, mat, color, at, r, seg) => psph(lv, mat, color, at, r, seg),
+      pa: pb,
+      pbB,
+      col,
+      place,
+      smalls,
+      decals: dressDecals,
+    },
+    { dry: !rainy },
+  );
   place.push(...east.place);
   smalls.push(...east.smalls);
   // P4-020 reacting clutter (P2B-029): the caps, butts, tabs, coins, scraps and leaves lying on the open roofs (roof A, C and
@@ -1446,6 +1511,7 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     { id: 'decal_rust_streak', pos: [ROOF_A.x1 + 0.004, -0.4, 6.6], yaw: HALF_PI, scale: 0.9, orient: 'wall', tint: 0x6a5a4a, opacity: 0.5 },
     ...east.decals,
     ...facadeDecals,
+    ...dressDecals,
   ]);
   const decalsBuilt = decals.build();
   root.add(decalsBuilt.group);

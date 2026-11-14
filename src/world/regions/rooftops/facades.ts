@@ -261,8 +261,15 @@ export function dressFace(o: FacadeOut, f: FaceSpec, s: FacadeStyle, night: bool
     if (s.kind === 'backs' && maxOut >= 0.3 && li === 0 && fhash(seed, 70) < 0.6) {
       const du = lo + span * (0.2 + 0.6 * fhash(seed, 71));
       if (isClear(du - 0.25, du + 0.25)) {
-        box('metal', 0xa8acac, du - 0.18, du + 0.18, L + 2.2, f.y1 + 0.5, 0.04, 0.3);
-        box('metal', 0x8a8e8e, du - 0.22, du + 0.22, f.y1 + 0.5, f.y1 + 0.6, 0.0, 0.34);
+        // P7-276: galvanised (pale paint: the metal material read as a dark plain box by day), its seam bands, a hooded
+        // cowl with a dark louvre on its front, wall brackets.
+        box('paint', 0xb0b4b2, du - 0.18, du + 0.18, L + 2.2, f.y1 + 0.5, 0.04, 0.3);
+        for (let y = L + 2.6; y < f.y1 + 0.4; y += 0.7) box('paint', 0x9a9e9c, du - 0.19, du + 0.19, y, y + 0.03, 0.035, 0.31);
+        for (let y = L + 2.9; y < f.y1; y += 1.4) box('paint', 0x7a7e7c, du - 0.2, du + 0.2, y, y + 0.04, 0.0, 0.05);
+        box('paint', 0x9a9e9c, du - 0.22, du + 0.22, f.y1 + 0.5, f.y1 + 0.56, 0.0, 0.34);
+        box('paint', 0xa4a8a6, du - 0.24, du + 0.24, f.y1 + 0.56, f.y1 + 0.66, -0.02, 0.35);
+        box('paint', 0xb8bcba, du - 0.25, du + 0.25, f.y1 + 0.66, f.y1 + 0.69, -0.03, 0.35);
+        box('paint', 0x3a3c3c, du - 0.16, du + 0.16, f.y1 + 0.51, f.y1 + 0.555, 0.3, 0.342);
       }
     }
   });
@@ -270,9 +277,15 @@ export function dressFace(o: FacadeOut, f: FaceSpec, s: FacadeStyle, night: bool
   // Downpipes from the roof's gutter to the foot, with brackets and a hopper head.
   if (s.pipes !== false && maxOut >= 0.08) {
     for (const u of [lo + 0.22, hi - 0.22]) {
-      if (!isClear(u - 0.06, u + 0.06)) continue;
+      if (!isClear(u - 0.11, u + 0.11)) continue;
       cyl('paint', 0x9a9c98, P(u, f.y0, 0.06), P(u, f.y1 - 0.25, 0.06), 0.04, 8);
-      box('paint', 0x8a8c88, u - 0.08, u + 0.08, f.y1 - 0.3, f.y1 - 0.12, 0.0, 0.14);
+      // P7-276: a hopper head shaped as one (it read as a plain grey cube on a pole): a narrow neck into the pipe, the
+      // wide box over it with its rolled lip, the spout from the roof's edge into it.
+      box('paint', 0x8a8c88, u - 0.055, u + 0.055, f.y1 - 0.34, f.y1 - 0.25, 0.005, 0.115);
+      box('paint', 0x8e908c, u - 0.1, u + 0.1, f.y1 - 0.25, f.y1 - 0.13, 0.0, 0.16);
+      box('paint', 0xa4a6a2, u - 0.108, u + 0.108, f.y1 - 0.13, f.y1 - 0.11, 0.0, 0.168);
+      box('paint', 0x2e302e, u - 0.085, u + 0.085, f.y1 - 0.111, f.y1 - 0.109, 0.012, 0.15);
+      box('paint', 0x8a8c88, u - 0.035, u + 0.035, f.y1 - 0.12, f.y1, 0.0, 0.05);
       for (let y = f.y0 + 1.2; y < f.y1 - 0.4; y += 1.6) box('metal', 0x7a7c7a, u - 0.05, u + 0.05, y, y + 0.03, 0, 0.1);
     }
   }

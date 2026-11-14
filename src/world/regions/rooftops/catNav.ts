@@ -21,11 +21,12 @@ import {
   STAND,
   TANK,
 } from './layout';
+import { DRESS_HOLES } from './dressing';
 import { BOARD_POSTS, C_AC, C_BLOCK, CATWALK, CROSS_BREAK, D_PARAPET, EAST_POLES, MAZE_SHEETS, MAZE_TANK, MAZE_TANKS, N_SPIKES, PLANK, STAY, WIN_AC } from './eastLayout';
 
 /**
  * Where Shiro's feet may be on the rooftops (P4-008 cat nav, for M30; P7-177: round roof A's pot garden and the hut's
- * downpipe): the roofs' floors cut round what stands on them
+ * downpipe; P7-276: round the dressing's solids, `DRESS_HOLES`): the roofs' floors cut round what stands on them
  * (inset by the cat's body), the tops he can jump to, the copings he walks as ledges, the crossing board over the east gap
  * (a ledge), and the billboard's catwalk (up the light cabinet and the old drum by its west end). The cable bridge over
  * the west gap, the laundry lines, the lagged pipes and the sign's feed cable are wires he never uses (the runtime adds the
@@ -51,7 +52,7 @@ export function rooftopsCatNav(): CatNavSpec {
     ...floorRects(
       'roof_a',
       rect(ROOF_A.x0 + t, ROOF_A.z0 + t, ROOF_A.x1 - t, ROOF_A.z1 - t),
-      [rect(HUT.x0, HUT.z0, HUT.x1 + 0.35, HUT.z1 + 0.1), rect(STAIR.x0, STAIR.z0, STAIR.x1, STAIR.z0 + 1.6), rect(BLOCKS.x0, BLOCKS.z0, AC_STEP.x1, AC_STEP.z1), rect(4.4, 0.2, 6.3, 0.6), rect(5.35, 12.8, 7.45, 13.6), rect(ROOF_GARDEN.x0, ROOF_GARDEN.z0, ROOF_GARDEN.x1, ROOF_GARDEN.z1)],
+      [rect(HUT.x0, HUT.z0, HUT.x1 + 0.35, HUT.z1 + 0.1), rect(STAIR.x0, STAIR.z0, STAIR.x1, STAIR.z0 + 1.6), rect(BLOCKS.x0, BLOCKS.z0, AC_STEP.x1, AC_STEP.z1), rect(4.4, 0.2, 6.3, 0.6), rect(5.35, 12.8, 7.45, 13.6), rect(ROOF_GARDEN.x0, ROOF_GARDEN.z0, ROOF_GARDEN.x1, ROOF_GARDEN.z1), ...DRESS_HOLES.a],
       CLEAR,
       ROOF_A.y,
     ),
@@ -64,7 +65,7 @@ export function rooftopsCatNav(): CatNavSpec {
   // ---- Roof B: round the shed, the tank stand, the machine room and the south unit; the stand's deck strips, the tank's
   // lid, the machine room's roof round the dish and the pump box, the pump box's lid.
   surfaces.push(
-    ...floorRects('roof_b', rect(ROOF_B.x0, ROOF_B.z0 + t, ROOF_B.x1 - t, ROOF_B.z1 - t), [rect(SHED.x0, SHED.z0, SHED.x1, SHED.z1), rect(STAND.x0, STAND.z0, STAND.x1, STAND.z1), rect(MACHINE.x0, MACHINE.z0, MACHINE.x1, MACHINE.z1), rect(10.2, 0.2, 11.0, 0.6)], CLEAR, ROOF_B.y),
+    ...floorRects('roof_b', rect(ROOF_B.x0, ROOF_B.z0 + t, ROOF_B.x1 - t, ROOF_B.z1 - t), [rect(SHED.x0, SHED.z0, SHED.x1, SHED.z1), rect(STAND.x0, STAND.z0, STAND.x1, STAND.z1), rect(MACHINE.x0, MACHINE.z0, MACHINE.x1, MACHINE.z1), rect(10.2, 0.2, 11.0, 0.6), ...DRESS_HOLES.b], CLEAR, ROOF_B.y),
     top('stand_south', STAND.x0, STAND.z0, STAND.x1, TANK.z0, STAND.top),
     top('stand_west', STAND.x0, TANK.z0, TANK.x0, STAND.z1, STAND.top),
     top('tank_lid', TANK.x0, TANK.z0, TANK.x1, TANK.z1, TANK.top),
@@ -73,7 +74,7 @@ export function rooftopsCatNav(): CatNavSpec {
   );
   // ---- Roof C: round the mast's plinth and the junction box; its copings (the east one broken where the board lies).
   surfaces.push(
-    ...floorRects('roof_c', rect(ROOF_C.x0 + t, ROOF_C.z0 + t, ROOF_C.x1 - t, ROOF_C.z1 - t), [rect(MAST.x - MAST.half - 0.12, MAST.z - MAST.half - 0.12, MAST.x + MAST.half + 0.12, MAST.z + MAST.half + 0.12), rect(ROOF_C.x0 + 0.2, 9.8, ROOF_C.x0 + 0.38, 10.22)], CLEAR, ROOF_C.y),
+    ...floorRects('roof_c', rect(ROOF_C.x0 + t, ROOF_C.z0 + t, ROOF_C.x1 - t, ROOF_C.z1 - t), [rect(MAST.x - MAST.half - 0.12, MAST.z - MAST.half - 0.12, MAST.x + MAST.half + 0.12, MAST.z + MAST.half + 0.12), rect(ROOF_C.x0 + 0.2, 9.8, ROOF_C.x0 + 0.38, 10.22), ...DRESS_HOLES.c], CLEAR, ROOF_C.y),
     copingZ('c_west_coping', ROOF_C.z0 + 0.1, ROOF_C.z1 - 0.1, ROOF_C.x0 + t / 2, PARAPET_H.cWest),
     copingZ('c_east_coping_s', ROOF_C.z0 + 0.1, CROSS_BREAK.z0, ROOF_C.x1 - t / 2, PARAPET_H.cEast),
     copingZ('c_east_coping_n', CROSS_BREAK.z1, ROOF_C.z1 - 0.1, ROOF_C.x1 - t / 2, PARAPET_H.cEast),
