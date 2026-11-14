@@ -32,9 +32,7 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 function rotateIcon(): SVGSVGElement {
   const svg = document.createElementNS(SVG_NS, 'svg');
   svg.setAttribute('viewBox', '0 0 120 120');
-  svg.setAttribute('width', '120');
-  svg.setAttribute('height', '120');
-  svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('aria-hidden', 'true');
   svg.classList.add('rotate-icon');
   const mk = (tag: string, attrs: Record<string, string>): SVGElement => {
     const e = document.createElementNS(SVG_NS, tag);
