@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-14T07:16:38.645Z",
+  "updated": "2026-11-14T07:42:24.680Z",
   "phases": [
     {
       "id": "P0",
@@ -21260,10 +21260,11 @@
       "agent": "builder",
       "priority": 2,
       "kind": "polish",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-11-14T04:28:46.286Z"
+      "created": "2026-11-14T04:28:46.286Z",
+      "started": "2026-11-14T07:16:48.583Z"
     },
     {
       "id": "P7-266",
@@ -21301,11 +21302,14 @@
       "agent": "builder",
       "priority": 3,
       "kind": "polish",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-14T04:28:46.390Z",
-      "started": "2026-11-14T06:56:06.076Z"
+      "started": "2026-11-14T06:56:06.076Z",
+      "done": "2026-11-14T07:42:24.590Z",
+      "summary": "Kujo machine panels on brushed steel, ceiling on ceiling tile, cage fronts and backs with a procedural sheet map; flat share 19 to 58 percent down to 0 to 12. Self-check: sheet read (subtle, panel slightly stucco at rat eye), kujo 193 draws 213.8 MB within budget, M43 ok, quick OK.",
+      "commit": "3ee52339"
     },
     {
       "id": "P7-268",
@@ -21321,11 +21325,14 @@
       "agent": "builder",
       "priority": 3,
       "kind": "polish",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-14T04:28:46.440Z",
-      "started": "2026-11-14T06:56:06.173Z"
+      "started": "2026-11-14T06:56:06.173Z",
+      "done": "2026-11-14T07:42:24.660Z",
+      "summary": "Tunnel torii posts 12 to 24 sides, gate posts 16 to 28 (instanced); floor arrow decal 1024 from the 1254 source. Self-check: faceted share 62 to 1, inari 515k tris and 137 draws, bake 338 KB, quick OK.",
+      "commit": "3ee52339"
     },
     {
       "id": "P7-269",
