@@ -2,6 +2,7 @@ import type { RegionVariant } from '../../render/look';
 import type { SocketName } from '../../actors/rat/ratModel';
 import type { CosmeticId } from '../../actors/rat/cosmetics';
 import type { RatVariantId } from '../../actors/rat/params';
+import type { CatLook } from '../../actors/cat/catLook';
 import { decalFor, TEXTURE_MATERIALS } from '../../data/materials';
 
 /**
@@ -156,6 +157,16 @@ export const PORTRAIT_VARIANT: Record<string, RatVariantId | null> = {
  */
 export const PORTRAIT_CROW: Record<string, 'crow' | 'karasu'> = {
   portrait_karasu: 'karasu',
+};
+
+/**
+ * P7-109: portraits whose character is a 3D cat (`actors/cat`): the vs3d shot shows that cat standing beside the card.
+ * The values are `CatLook` ids (Shiro in the typhoon, portrait_shiro_wet, has a wet coat of its own and stays unmapped).
+ */
+export const PORTRAIT_CAT: Record<string, CatLook> = {
+  portrait_shiro: 'shiro',
+  portrait_kit_shiro: 'kit_shiro',
+  portrait_market_cat: 'market',
 };
 
 /** Backdrop id to the look it belongs to (a night skyline is judged under night, a day one under day). */

@@ -56,6 +56,7 @@ import { initNav } from './world/nav/recast';
 import { RenderSystem } from './render/renderSystem';
 import { createFade } from './ui/fade';
 import { createGfxNote } from './ui/gfxNote';
+import { createRotatePrompt } from './ui/rotatePrompt';
 import { BlackGuard, type CoverId, type CoverReading } from './ui/blackGuard';
 import { FrameTruthLog, readCover, type CanvasContent } from './ui/loading/frameTruth';
 import { GfxRecovery } from './render/contextGuard';
@@ -1551,6 +1552,14 @@ async function boot(): Promise<void> {
 
   // ---- P7-227: never a black window: a lost WebGL context and full screen covers nothing took down -----------------------
   const gfxNote = createGfxNote(uiRoot);
+  // P7-087: a phone or tablet held upright shows "Turn your phone sideways" and the game waits; landscape resumes it.
+  const rotatePrompt = createRotatePrompt(uiRoot, {
+    onChange: (shown) => {
+      game.setHold(shown);
+      if (shown) audio.pauseChatter();
+      else if (dialogue.currentId && !pause.visible && !cooking.visible) audio.resumeChatter();
+    },
+  });
   const gfx = new GfxRecovery();
   /** Debug: the WEBGL_lose_context extension (got once: restoreContext must be called on the same object). */
   let loseExt: { loseContext(): void; restoreContext(): void } | null = null;
@@ -1838,6 +1847,7 @@ async function boot(): Promise<void> {
                 // P4-071: the mission end beat (phase, title, time into it, the last one played).
                 endBeat: { ...endBeat.describe(), camera: regions.endBeatBlend },
                 paused: game.loop.paused,
+                rotatePrompt: { visible: rotatePrompt.visible, held: game.holding },
                 title: describeShell(title?.shell ?? null),
                 pause: describeShell(pause),
                 results: describeShell(resultsScreen.shell),

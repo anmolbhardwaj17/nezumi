@@ -81,9 +81,42 @@ export class Game {
 
   /** `exact`: the debug sim hold (FixedStepLoop.setPaused), the render shows the held step itself. */
   setPaused(paused: boolean, exact = false): void {
+    this.wantPaused = paused;
+    this.wantExact = exact;
+    if (this.held) return; // the hold keeps the loop stopped; the pause asked for is applied when it ends
     if (paused === this.loop.paused) return;
     this.loop.setPaused(paused, exact);
     this.bus.emit('pause:change', { paused });
+  }
+
+  private held = false;
+  private wantPaused = false;
+  private wantExact = false;
+
+  /**
+   * P7-087: a hold from outside the game's own screens (the "Turn your phone sideways" card): the loop stays stopped whatever
+   * `setPaused` asks while it lasts, and on release the pause asked for in the meantime (or the one from before) comes back.
+   */
+  setHold(on: boolean): void {
+    if (on === this.held) return;
+    this.held = on;
+    if (on) {
+      this.wantPaused = this.loop.paused;
+      if (!this.loop.paused) {
+        this.loop.setPaused(true);
+        this.bus.emit('pause:change', { paused: true });
+      }
+      return;
+    }
+    const want = this.wantPaused;
+    if (want !== this.loop.paused) {
+      this.loop.setPaused(want, this.wantExact);
+      this.bus.emit('pause:change', { paused: want });
+    }
+  }
+
+  get holding(): boolean {
+    return this.held;
   }
 
   setTimeScale(n: number): void {

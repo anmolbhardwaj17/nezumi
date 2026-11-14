@@ -697,6 +697,7 @@
     { "path": "src/web/", "scenarios": ["web_head"] },
     { "path": "build/", "scenarios": ["web_head"] },
     { "path": "index.html", "scenarios": ["web_head", "title"] },
-    { "path": "harness/bin/sharecard.mjs", "scenarios": ["web_head"] }
+    { "path": "harness/bin/sharecard.mjs", "scenarios": ["web_head"] },
+    { "path": "src/ui/rotatePrompt.ts", "scenarios": ["rotate_screen", "rotate_screen_desktop"] }
   ]
 }
