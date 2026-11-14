@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-14T20:09:41.792Z",
+  "updated": "2026-11-14T20:18:41.654Z",
   "phases": [
     {
       "id": "P0",
@@ -22204,6 +22204,23 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-14T19:32:32.775Z"
+    },
+    {
+      "id": "P7-310",
+      "phase": "P7",
+      "title": "Report retention: prune harness/reports automatically, remove verifier worktrees after their run",
+      "desc": "Anmol 2026-11-15: the repo reached 104 GB, mostly harness/reports (flakecheck 40 GB, shots 11 GB, per-task folders) in the main checkout and in worktrees. Add harness/bin/prune.mjs: always keep harness/reports/gate/*.json, history/ and latest.json; for flakecheck, shots and per-task folders keep files newer than 2 days AND always the newest 3 runs per flakecheck scenario and every file referenced by latest.json or the dashboard's recent shots (so the dashboard and gate retries never lose what they read); --dry prints what it would delete and the size. Run it automatically at the end of every verify.mjs run (main checkout and any worktree) and at dashboard start; also apply inside every .worktrees/* reports folder. Make snapshot.mjs and the verifier flow remove .worktrees/verify and verify2 (git worktree remove, then prune) when the verdict is recorded, and recreate them on the next snapshot. Never touch assets_inbox, public, src, the Downloads gallery, or anything tracked by git. Record the retention rule in decisions.md and VERIFY.md.",
+      "accept": [
+        "prune --dry and a real run on a test folder show the kept and deleted sets; gate json, history, latest.json and the newest flakecheck runs survive; the dashboard still shows recent shots; a verify run ends with a prune line; snapshot then removal leaves no stale worktree; quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "tooling",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-14T20:18:41.653Z"
     }
   ]
 }
