@@ -15,11 +15,14 @@
 // Shots every 60 degrees: p7_231_after_<case>_<n> (p7_231_before_<case>_<n> with the negative control). The last step draws
 // the sheet p7_231_sheet (before and after rows; run the negative control first for the before rows).
 // Negative control NEZUMI_QUERY=camwallold=1: `region('cameraWallOld')` puts the old wall rules back; the check must FAIL.
+// P7-237: with the page query `camdist=far` (scenario camera_far) the Camera distance setting is Far (0.85 m walk arm); the
+// same checks, shots p7_237_far_<case>_<n>, no sheet here (camera_far's last script draws p7_237_sheet).
 const D = window.__nezumi.debug;
 const S = window.__sim;
 const R = window.__realInput;
 const NEG = /[?&]camwallold=1/.test(location.search);
-const PREFIX = NEG ? 'p7_231_before' : 'p7_231_after';
+const FAR = /[?&]camdist=far/.test(location.search);
+const PREFIX = FAR ? 'p7_237_far' : NEG ? 'p7_231_before' : 'p7_231_after';
 const log = [];
 window.__scriptLog = log;
 const problems = [];
@@ -70,6 +73,7 @@ try {
   D.ui('setting', { path: 'access.colorblind', value: false });
   D.ui('setting', { path: 'camera.sensitivity', value: 1 });
   D.ui('setting', { path: 'camera.invertX', value: false });
+  D.region('cameraSettings', { distance: FAR ? 'far' : 'near' });
   if (NEG) D.region('cameraWallOld', { on: true });
   for (const cs of CASES) {
     S.progress(`case ${cs.name}`);
@@ -107,6 +111,9 @@ try {
     let worstFrac = [1, 0];
     let stall = null;
     const shots = [];
+    // P7-237: the view's pitch (rad, down negative) at every shot and the steepest of the turn (logged, not judged).
+    const views = [];
+    let steep = 0;
     const n = Math.ceil((2 * P) / (DX * 0.0022)) + 6;
     for (let i = 1; i <= n; i++) {
       mx += DX;
@@ -125,6 +132,8 @@ try {
       if (rec.hidden) hiddenSteps++;
       if (c.wallPull && c.wallPull.on) pullSteps++;
       worstFrac = [Math.min(worstFrac[0], rec.frac), Math.max(worstFrac[1], rec.frac)];
+      const vp = Array.isArray(c.dir) ? Math.asin(Math.max(-1, Math.min(1, c.dir[1]))) : 0;
+      steep = Math.min(steep, vp);
       lowRun = rec.hidden && !(rec.dither >= 0.3) ? lowRun + 1 : 0;
       worstLow = Math.max(worstLow, lowRun);
       // A 0.1 s window (6 steps): the visible yaw turned at least half of the input (the smoothing lags 45 ms at most).
@@ -136,6 +145,7 @@ try {
       if (i % 30 === 0 && shots.length < 6) {
         const name = `${PREFIX}_${cs.name}_${shots.length + 1}`;
         shots.push(name);
+        views.push([+vp.toFixed(2), r3(c.length), r3(c.lift)]);
         await S.shot(name);
       }
     }
@@ -144,7 +154,7 @@ try {
     if (Math.abs(inYaw) < 2 * P - 0.05) problems.push(`${cs.name}: the mouse gave only ${inYaw.toFixed(2)} rad of yaw (a harness problem: want a full turn)`);
     if (Math.abs(camAcc) < 2 * P - 0.3) problems.push(`${cs.name}: the camera turned ${camAcc.toFixed(2)} rad for ${inYaw.toFixed(2)} rad of mouse (want a full circle)`);
     const moved = Math.hypot(D.state().player.pos[0] - p0[0], D.state().player.pos[2] - p0[2]);
-    log.push(`${cs.name}: ${n} steps, mouse ${inYaw.toFixed(2)} rad, camera ${camAcc.toFixed(2)} rad, rat frac ${r3(worstFrac)}, ${hiddenSteps} steps hidden (fade on), wall pull on ${pullSteps} steps, rat moved ${moved.toFixed(3)} m, shots ${shots.join(' ')}`);
+    log.push(`${cs.name}: ${n} steps, mouse ${inYaw.toFixed(2)} rad, camera ${camAcc.toFixed(2)} rad, rat frac ${r3(worstFrac)}, ${hiddenSteps} steps hidden (fade on), wall pull on ${pullSteps} steps, rat moved ${moved.toFixed(3)} m, view pitch, arm and lift at the shots ${JSON.stringify(views)} (steepest ${steep.toFixed(2)}), shots ${shots.join(' ')}`);
     // Let go: the yaw stays where the player put it.
     const yLet = D.region('cameraInfo').camYaw;
     let drift = 0;
@@ -165,7 +175,7 @@ try {
     rows.push({ label: `${cs.name} before`, sub: 'old wall rules', shots: [1, 2, 3, 4, 5, 6].map((k) => `p7_231_before_${cs.name}_${k}`) });
     rows.push({ label: `${cs.name} after`, sub: 'pull in, rat kept in frame', shots: [1, 2, 3, 4, 5, 6].map((k) => `p7_231_after_${cs.name}_${k}`) });
   }
-  const summary = NEG ? {} : { sheets: [{ name: 'p7_231_sheet', title: 'P7-231 corner turn: a full mouse turn with the rat backed into a corner', subtitle: 'shots every 60 degrees of the turn', times, tile: [210, 118], rows }] };
+  const summary = NEG ? {} : FAR ? { sheets: [] } : { sheets: [{ name: 'p7_231_sheet', title: 'P7-231 corner turn: a full mouse turn with the rat backed into a corner', subtitle: 'shots every 60 degrees of the turn', times, tile: [210, 118], rows }] };
   return { ok, reason: problems.slice(0, 6).join('; '), log, summary };
 } catch (e) {
   return { ok: false, reason: String(e && e.message ? e.message : e), log };

@@ -3,8 +3,8 @@
  *
  * Anmol (2026-11-14): the old idle nodded the head up and down on fixed sines (a 2 Hz nod and a 9.7 s rise to sniff), the
  * same way every time, and in cutscenes the face kept bobbing. Now:
- *   - breathing lives in the body: a rise of the back (the spine arched on the inhale, the pelvis tipped back by all of it,
- *     so the middle rises and the chest and the head keep their angle) and the flanks swelling a little (the fur shader,
+ *   - breathing lives in the body: a rise of the back (the spine arched on the inhale, the pelvis and the front spine bones
+ *     tipped back by it, so the middle rises and the chest and the head keep their angle and place) and the flanks swelling (the fur shader,
  *     `RatModel.setBreath`). The rate and depth wander (slow value noise), a hold breathes slower and
  *     shallower, and now and then a sigh takes one slow deep breath;
  *   - the head is almost still: a tiny settle of slow noise (about 1 deg), nothing periodic;
@@ -27,10 +27,17 @@ export const IDLE_LIFE = {
     depth: [0.65, 1.1] as const,
     /** Share of a breath that is the inhale (the exhale is slower). */
     inhale: 0.42,
-    /** The back's arch at a full breath (rad over the whole spine), the body's rise (m at scale 1), the flanks' swell (m). */
-    flex: 0.075,
-    bob: 0.0008,
-    flank: 0.0011,
+    /**
+     * The back's arch at a full breath (rad over the whole spine), the body's rise (m at scale 1), the flanks' swell (m).
+     * P7-260 (the P7-254 verifier: a 1.8 mm back rise and a 1 mm flank swell did not read at the game camera): the arch is
+     * 0.24 rad with the pelvis tipped back by `tip` of it and the front spine bones by the rest (`chestPitch`), so the chest
+     * keeps its angle and the shoulders and head stay put (the whole tip lifted the skull 5 mm a breath: a nod under a
+     * look at, Ginko's talk periodicity 0.55); no body rise. The flanks swell 3 mm (`RatModel.setBreath`).
+     */
+    flex: 0.24,
+    bob: 0,
+    flank: 0.003,
+    tip: 0.3,
   },
   /** The head's settle: slow noise amplitudes (rad) for pitch, yaw and roll. */
   settle: { pitch: 0.014, yaw: 0.04, roll: 0.012 },

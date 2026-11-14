@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { RatAnimator } from './animator';
 import { makeChain, makeSunglasses } from './cosmetics';
 import { neutralPose, solveGait } from './gait';
+import { IDLE_LIFE } from './idleMotion';
 import { RAT_VARIANT_IDS, RAT_VARIANTS, resolveRatParams } from './params';
 import { RatModel, SOCKET_NAMES } from './ratModel';
 
@@ -233,5 +234,54 @@ describe('RatModel fade and run gait', () => {
     }
     expect(maxLag).toBeGreaterThan(0.03);
     m.dispose();
+  });
+});
+
+describe('P7-260 the idle breath', () => {
+  it('moves the back and the flanks, not the head: the skull stays within 1 mm and keeps its pitch under a look at', () => {
+    const L = IDLE_LIFE as unknown as { first: readonly number[]; gap: readonly number[]; settle: { pitch: number; yaw: number; roll: number } };
+    const keep = { first: L.first, gap: L.gap, settle: { ...L.settle } };
+    // The breath alone: no beats, no head settle.
+    L.first = [999, 999];
+    L.gap = [999, 999];
+    Object.assign(L.settle, { pitch: 0, yaw: 0, roll: 0 });
+    try {
+      const m = new RatModel('haru');
+      const a = new RatAnimator(m);
+      new THREE.Scene().add(m.object);
+      const target = new THREE.Vector3(0, 0.06, 0.35);
+      const v = new THREE.Vector3();
+      const q = new THREE.Quaternion();
+      const e = new THREE.Euler();
+      const skull: number[] = [];
+      const back: number[] = [];
+      const hips: number[] = [];
+      const pitch: number[] = [];
+      const flank: number[] = [];
+      for (let i = 0; i < 60 * 6; i++) {
+        a.look.target = target;
+        a.update(1 / 60, { speed: 0, shot: true });
+        m.object.updateMatrixWorld(true);
+        if (i < 60) continue;
+        skull.push(m.bone('skull').getWorldPosition(v).y);
+        back.push(m.bone('spine1').getWorldPosition(v).y);
+        hips.push(m.bone('hips').getWorldPosition(v).y);
+        e.setFromQuaternion(m.bone('skull').getWorldQuaternion(q), 'YXZ');
+        pitch.push(e.x);
+        flank.push(m.breath);
+      }
+      const range = (x: number[]): number => Math.max(...x) - Math.min(...x);
+      // The middle of the back rises over its two ends; the flanks swell over 2 mm; the head holds still.
+      expect(range(back)).toBeGreaterThan(0.0018);
+      expect(range(back) - (range(hips) + range(skull)) / 2).toBeGreaterThan(0.0008);
+      expect(range(flank)).toBeGreaterThan(0.002);
+      expect(range(skull)).toBeLessThan(0.001);
+      expect((range(pitch) * 180) / Math.PI).toBeLessThan(0.2);
+      m.dispose();
+    } finally {
+      L.first = keep.first;
+      L.gap = keep.gap;
+      Object.assign(L.settle, keep.settle);
+    }
   });
 });

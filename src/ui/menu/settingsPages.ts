@@ -1,6 +1,6 @@
 import { actionLabel, actionName, applyRebind, defaultBindings, keySlotSource, primarySource, REBINDABLE_ACTIONS, sourceLabel, saveBindings, takeBindingNotice, type InputManager, type RebindableAction } from '../../core/input';
 import type { FullscreenController } from '../fullscreen';
-import { CAMERA_FOLLOW_MODES, HINTS_MODES, prefersReducedMotion, QUALITY_NAMES, SENSITIVITY_RANGE, SUBTITLE_SIZES, type CameraFollowMode, type SettingsStore } from '../../core/settings';
+import { CAMERA_DISTANCES, CAMERA_FOLLOW_MODES, HINTS_MODES, prefersReducedMotion, QUALITY_NAMES, SENSITIVITY_RANGE, SUBTITLE_SIZES, type CameraDistance, type CameraFollowMode, type SettingsStore } from '../../core/settings';
 import type { MenuItem, MenuPage, MenuStack, PageFactory } from './model';
 import { MOVE_PRESET_NAMES, type MovePresetName } from '../../actors/player/movePresets';
 
@@ -188,6 +188,16 @@ export function settingsRoot(svc: SettingsServices, stack: () => MenuStack, kick
         get: () => s.controls.movementFeel,
         set: (v) => void s.setControls({ movementFeel: v as MovePresetName }),
         help: 'Weighty has momentum and wide turns. Snappy stops and turns at once.',
+      },
+      {
+        // P7-237 (Anmol 2026-11-13): more room around the rat. Near is the 0.7 m walk arm, Far 0.85 m.
+        kind: 'choice',
+        id: 'camera_distance',
+        label: 'Camera distance',
+        options: CAMERA_DISTANCES.map((v) => ({ value: v, label: cap(v) })),
+        get: () => s.camera.distance,
+        set: (v) => void s.setCamera({ distance: v as CameraDistance }),
+        help: 'Far pulls the camera back a little so you see more of the room around the rat.',
       },
       { kind: 'toggle', id: 'toggle_sneak', label: 'Toggle sneak', get: () => s.controls.toggleSneak, set: (v) => void s.setControls({ toggleSneak: v }) },
       { kind: 'toggle', id: 'rumble', label: 'Controller rumble', get: () => s.controls.rumble, set: (v) => void s.setControls({ rumble: v }) },

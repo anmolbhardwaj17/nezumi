@@ -610,11 +610,13 @@ export class RatAnimator {
     const br = this.breathW > 0 ? s.breath * this.breathW : 0;
     // The arch only where no clip owns the body (a sit up, a reared pose keeps its own back): there the counter turn of the
     // head would be left on its own and nod it with every breath. The flanks breathe under any pose.
-    // The pelvis tips back by the whole arch, so the chest (and the neck, the head and a look's limits on them) keeps its
-    // angle: a bow with both ends level, the middle of the back rising.
+    // The pelvis tips back by `tip` of the arch and the front spine bones by the rest, so the chest (and the neck, the head
+    // and a look's limits on them) keeps its angle and the shoulders keep their place: a bow with both ends level and
+    // still, the middle of the back rising (P7-260; the whole tip on the pelvis lifted the head 5 mm a breath).
     const arch = br * (1 - Math.min(1, this.clips.bodyWeight()));
     t.spineFlex += arch * B.flex;
-    t.hipsPitch -= arch * B.flex;
+    t.hipsPitch -= arch * B.flex * B.tip;
+    t.chestPitch -= arch * B.flex * (1 - B.tip);
     // The whole body's rise carries the head with it: under a look at (a cutscene's near target) it stays out, so the
     // head holds on its target; the back's bow and the flanks still breathe.
     t.bob += arch * B.bob * (1 - Math.min(1, this.look.strength));

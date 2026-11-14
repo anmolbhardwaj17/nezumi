@@ -649,7 +649,7 @@
     { "path": "src/core/input/pointerLock", "scenarios": ["mouse_look_real_negative", "ui_fullscreen", "camera_settings"] },
     { "path": "src/core/input/keyboardMouse.ts", "scenarios": ["mouse_look_real_negative", "ui_menus", "camera_settings", "ui_settings_persist"] },
     { "path": "src/core/loop", "scenarios": ["move_feel", "camera_walkoff", "m02_caught_flow", "move_seq_w_stop", "rat_seq_walk"] },
-    { "path": "src/core/settings", "scenarios": ["ui_settings_persist", "ui_quality_switch", "move_presets"] },
+    { "path": "src/core/settings", "scenarios": ["ui_settings_persist", "ui_quality_switch", "move_presets", "camera_far", "ui_menus"] },
     { "path": "src/core/", "scenarios": ["ui_settings_persist", "move_presets", "test_room_colliders"] },
     { "path": "src/main.ts", "scenarios": ["core_next", "loading_screen", "loading_m01_m02", "chapter_card", "results_next", "den_hub_flow", "portrait_first_bark", "checkpoint_facing", "title_keyart"] },
     { "path": "src/audio/", "scenarios": ["ui_settings_persist", "audio_probe", "audio_mix", "audio_reverb", "audio_occlusion", "audio_foley", "audio_regions", "audio_music"] },

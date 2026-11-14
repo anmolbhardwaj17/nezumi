@@ -451,6 +451,11 @@ export interface CameraFrameInput {
   water?: number;
   /** Auto follow strength (the Camera follow setting); off when missing. */
   follow?: FollowMode;
+  /**
+   * P7-237: the Camera distance setting's scale on the free arms (walk, sneak and the sprint pull back; `cameraArmScale`:
+   * Near 1, Far 0.85 / 0.7). Hides, squeezes, tubes, drops, shots and boss plans keep their own arms. 1 when missing.
+   */
+  armScale?: number;
   /** P2-076: a yaw the region wants the camera to look along here (`CAMERA.guide`), or null. */
   guide?: number | null;
   /** P5-083: with `guide`, the arm (at least, m) and orbit pitch (rad) the region wants while it guides (`CAMERA.guide.tau`). */
@@ -550,6 +555,8 @@ export class CameraRig {
     return this.rimS;
   }
   private desiredS: number = CAMERA.distance.walk;
+  /** P7-237: the last Camera distance scale on the free arms (`CameraFrameInput.armScale`); a snap starts at that arm. */
+  private armK = 1;
   private fov: number = CAMERA.fov.base;
   private shot: CameraShot | null = null;
   private shotW = 0;
@@ -963,7 +970,7 @@ export class CameraRig {
     this.sYaw = this.yaw;
     this.sPitch = this.pitch;
     this.lift = 0;
-    this.length = CAMERA.distance.walk;
+    this.length = CAMERA.distance.walk * this.armK;
     this.openingArm = 0;
     this.tunnelS = 0;
     this.tightS = 0;
@@ -1057,7 +1064,7 @@ export class CameraRig {
     this.anchorS = 0;
     this.swoopS = 1;
     this.lensS = CAMERA.fov.base;
-    this.desiredS = CAMERA.distance.walk;
+    this.desiredS = CAMERA.distance.walk * this.armK;
     this.fresh = true;
   }
 
@@ -2158,7 +2165,10 @@ export class CameraRig {
     // Fast run pull back: 0 at walk speed, 1 at sprint top speed (eased in over 0.4 s, out over 0.6 s).
     const kWant = m ? (m.free ? speedK(Math.hypot(m.vx, m.vz)) : 0) : input.sprint ? 1 : 0;
     this.pullK = approach(this.pullK, kWant, step, kWant > this.pullK ? activeMove().cam.pullTauIn : activeMove().cam.pullTauOut);
-    const normal0 = input.sneak && this.pullK < 0.01 ? CAMERA.distance.sneak : CAMERA.distance.walk;
+    // P7-237: the Camera distance setting scales the free arms (Far: walk 0.85 m, sneak 0.73 m, sprint 1.15 m).
+    this.armK = Math.min(1.3, Math.max(0.7, input.armScale ?? 1));
+    const armK = this.armK;
+    const normal0 = (input.sneak && this.pullK < 0.01 ? CAMERA.distance.sneak : CAMERA.distance.walk) * armK;
     // P4-029: a follower in view takes the longer arm (CAMERA.follower).
     const normalF0 = normal0 + Math.max(0, CAMERA.follower.arm - normal0) * this.followerS + Math.max(0, CAMERA.foe.arm - normal0) * this.foeS + Math.max(0, this.guideArm - normal0) * this.guideS;
     // P5-029: the boss plan's arm (up to `BOSS_CAM.maxArm`).
@@ -2181,7 +2191,7 @@ export class CameraRig {
     const hideK = peeking && this.peekPlan ? Math.max(hide, this.peekS) : hide;
     const want = this.shot?.distance ?? (this.openingArm > 0 ? this.openingArm : (normal + (squeezeArm - normal) * sq) * (1 - hideK) + hideArm * hideK);
     this.desiredS = approach(this.desiredS, want, step, CAMERA.tau.distOut);
-    const pull = this.shot ? 0 : (CAMERA.distance.sprint - CAMERA.distance.walk) * this.pullK * (1 - sq) * (1 - hide) * (1 - rear) * (1 - this.bossS);
+    const pull = this.shot ? 0 : (CAMERA.distance.sprint - CAMERA.distance.walk) * armK * this.pullK * (1 - sq) * (1 - hide) * (1 - rear) * (1 - this.bossS);
     // A ledge drop holds a shorter arm, so the camera passes over the edge it hugs without a long jump (CAMERA.drop).
     const desired0 = this.desiredS + pull;
     const dropArm = CAMERA.drop.arm;

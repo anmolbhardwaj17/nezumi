@@ -16,12 +16,13 @@ import { eyeUniforms, furFaceUniforms, FUR_FACE_FRAGMENT, FUR_FACE_FRAGMENT_DECL
 
 /**
  * P7-254: the breath in the flanks (vertex, rest pose, before skinning): body fur over the ribs (model z about -0.03 to 0.05,
- * not the limbs, not the tail) moves out along its normal by `ratBreath`, most on the sides, least on the top of the back.
+ * not the limbs, not the tail) moves out along its normal by `ratBreath`, most on the sides, 0.3 of it on the top of the
+ * back (P7-260: 0.1 before, the back's rise did not read).
  */
 const FUR_BREATH_VERTEX = `
 if (ratTail < 0.0 && ratBreath != 0.0) {
   float ratRib = smoothstep(-0.035, -0.005, position.z) * (1.0 - smoothstep(0.03, 0.052, position.z));
-  float ratSide = 0.35 + 0.65 * abs(objectNormal.x) - 0.25 * max(objectNormal.y, 0.0);
+  float ratSide = 0.45 + 0.55 * abs(objectNormal.x) - 0.15 * max(objectNormal.y, 0.0);
   transformed += objectNormal * (ratBreath * ratRib * ratSide * (1.0 - ratLimb));
 }`;
 

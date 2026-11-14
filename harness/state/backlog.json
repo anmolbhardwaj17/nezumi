@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-14T04:28:46.489Z",
+  "updated": "2026-11-14T05:03:39.499Z",
   "phases": [
     {
       "id": "P0",
@@ -20629,12 +20629,13 @@
       "agent": "builder",
       "priority": 3,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "P7-231 verifier polish: den and alley corner turn frames are dim (lightcheck WARN 0.073 to 0.083), and at 60 to 240 deg the view goes near top down with tilted walls, losing room context. Consider a lower lift cap with the Far setting."
       ],
-      "created": "2026-11-13T19:59:19.711Z"
+      "created": "2026-11-13T19:59:19.711Z",
+      "started": "2026-11-14T04:28:56.456Z"
     },
     {
       "id": "P7-238",
@@ -21138,10 +21139,11 @@
       "agent": "builder",
       "priority": 3,
       "kind": "polish",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-11-14T02:11:45.144Z"
+      "created": "2026-11-14T02:11:45.144Z",
+      "started": "2026-11-14T04:28:56.504Z"
     },
     {
       "id": "P7-261",
@@ -21316,6 +21318,23 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-14T04:28:46.488Z"
+    },
+    {
+      "id": "P7-270",
+      "phase": "P7",
+      "title": "Shotengai over 256 MB at DPR 2 Medium in CH1_end s7 and s8 cutscene views (267.8 MB)",
+      "desc": "From P7-258: shotengai alone is 248 to 268 MB at DPR 2 Medium in cutscene views, over the 256 MB budget before P7-258. Find what the cutscene views load extra (cast, keyart, lights) and trim; also slice streetEnds (72 ms) and PropBatch.build (60 ms a half) for background builds, and stop a staged cast human's warmFrame repeating the full warm up under the black.",
+      "accept": [
+        "CH1_end s7 and s8 under 256 MB at DPR 2 Medium; mid shot hitches under 50 ms while the next region builds; p7_258_cuts and cut_framing ok; quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "perf",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-14T05:03:39.498Z"
     }
   ]
 }

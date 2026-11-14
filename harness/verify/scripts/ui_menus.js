@@ -17,8 +17,8 @@ const page = () => (ui().pause || {}).page;
 const item = (id) => (ui().pause || { items: [] }).items.find((i) => i.id === id);
 // Row counts per page (P2-075 added Fullscreen to the pause menu and Graphics, Controller rumble and Rumble strength to Controls;
 // P2-059 added Camera follow to Controls, P2-101 Movement feel, P2B-012 Ambience to Audio, P2B-025 Camera raindrops to Accessibility,
-// P4-007 Throw to Key bindings, P5-012 Block to Key bindings).
-const ROWS = { pause: 5, settings: 7, settings_audio: 7, settings_graphics: 3, settings_controls: 10, settings_access: 11, settings_bindings: 16 };
+// P4-007 Throw to Key bindings, P5-012 Block to Key bindings, P7-237 Camera distance to Controls).
+const ROWS = { pause: 5, settings: 7, settings_audio: 7, settings_graphics: 3, settings_controls: 11, settings_access: 11, settings_bindings: 16 };
 const rowsOk = (want) => {
   const p = ui().pause;
   const n = p ? p.items.length : -1;
@@ -90,7 +90,7 @@ try {
   await key('ArrowDown');
   await key('Enter');
   if (page() !== 'settings_controls') return fail(`expected controls, got ${page()}`);
-  rowsOk(['rumble', 'rumble_strength', 'camera_follow', 'movement_feel']);
+  rowsOk(['rumble', 'rumble_strength', 'camera_follow', 'movement_feel', 'camera_distance']);
   // P2-106: at 1280x720 every row, BACK included, is in view when the page opens (help shows only for the focused row).
   {
     const feelRow = document.querySelector('.menu-row[data-id="movement_feel"]');

@@ -14,10 +14,23 @@ export interface CameraSettings {
   invertY: boolean;
   /** Auto follow (P2-059, Anmol 2026-10-09): the camera swings behind the moving rat after 1.5 s without look input. */
   follow: CameraFollowMode;
+  /**
+   * P7-237 (Anmol 2026-11-13: more context around the rat): the follow camera's walk arm, Near 0.7 m (default) or Far
+   * 0.85 m. The rig scales its walk, sneak and sprint arms by `cameraArmScale`; hides, squeezes, tubes and shots keep theirs.
+   */
+  distance: CameraDistance;
 }
 
 export type CameraFollowMode = 'off' | 'gentle' | 'strong';
 export const CAMERA_FOLLOW_MODES: readonly CameraFollowMode[] = ['off', 'gentle', 'strong'];
+export type CameraDistance = 'near' | 'far';
+export const CAMERA_DISTANCES: readonly CameraDistance[] = ['near', 'far'];
+/** P7-237: the walk arm (m) of each Camera distance; the default Near is `CAMERA.distance.walk`. */
+export const CAMERA_DISTANCE_ARM: Readonly<Record<CameraDistance, number>> = { near: 0.7, far: 0.85 };
+/** P7-237: the scale on the follow camera's free arms (walk, sneak, sprint) for a Camera distance. */
+export function cameraArmScale(d: CameraDistance | undefined): number {
+  return d === 'far' ? CAMERA_DISTANCE_ARM.far / CAMERA_DISTANCE_ARM.near : 1;
+}
 
 export type QualityName = 'low' | 'medium' | 'high';
 export type SubtitleSize = 'small' | 'medium' | 'large';
@@ -109,7 +122,7 @@ export const QUALITY_NAMES: readonly QualityName[] = ['low', 'medium', 'high'];
 
 export const defaultSettings = (): Settings => ({
   version: 5,
-  camera: { sensitivity: 1, invertX: false, invertY: false, follow: 'strong' },
+  camera: { sensitivity: 1, invertX: false, invertY: false, follow: 'strong', distance: 'near' },
   audio: { master: 0.8, music: 0.6, sfx: 0.9, voice: 1, chatter: 0.7, ambience: 0.7 },
   graphics: { quality: 'medium' },
   access: { subtitles: true, subtitleSize: 'medium', lightning: true, cameraShake: true, reduceMotion: false, objectiveMarker: true, hints: 'smart', colorblind: false, cameraRaindrops: true, lineHoldToggle: false },
@@ -133,6 +146,7 @@ export function normalizeSettings(raw: unknown): Settings {
     if (typeof c['invertX'] === 'boolean') d.camera.invertX = c['invertX'];
     if (typeof c['invertY'] === 'boolean') d.camera.invertY = c['invertY'];
     if ((CAMERA_FOLLOW_MODES as readonly unknown[]).includes(c['follow'])) d.camera.follow = c['follow'] as CameraFollowMode;
+    if ((CAMERA_DISTANCES as readonly unknown[]).includes(c['distance'])) d.camera.distance = c['distance'] as CameraDistance;
   }
   const rec = (v: unknown): Record<string, unknown> | null => (typeof v === 'object' && v !== null ? (v as Record<string, unknown>) : null);
   const vol = (v: unknown, fallback: number): number => (typeof v === 'number' && Number.isFinite(v) ? clamp(v, 0, 1) : fallback);

@@ -173,7 +173,7 @@ describe('wall hugging framing (P2-108)', () => {
     expect(off.yaw).toBeCloseTo(Math.PI / 2, 6);
     const looked = new CameraRig(w, Math.PI / 2);
     for (let i = 0; i < 30; i++) {
-      looked.applyLook({ x: 1e-6, y: 0 }, { sensitivity: 1, invertX: false, invertY: false, follow: 'strong' });
+      looked.applyLook({ x: 1e-6, y: 0 }, { sensitivity: 1, invertX: false, invertY: false, follow: 'strong', distance: 'near' });
       looked.update(DT, { feet: { x: feet.x, y: 0, z: i * DT }, motion: { vx: 0, vy: 0, vz: 1, supported: true, free: true }, follow: 'strong', facing: 0 });
     }
     expect(Math.abs(looked.yaw - Math.PI / 2)).toBeLessThan(0.01);

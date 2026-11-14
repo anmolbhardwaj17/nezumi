@@ -2,7 +2,10 @@
 // Look sensitivity and invert: yaw and pitch change per unit of raw look input the rig applied (cameraInfo.lookIn), so the
 // check does not depend on frame rate or how long the input was held. The look input is held for a fixed number of render
 // frames in lockstep (the same sim every run), released, and the change per unit is compared with the setting.
+// P7-237: with the page query `camdist=far` (scenario camera_far) the Camera distance setting is Far first: it must be
+// stored (localStorage) and the settled walk arm in the open must reach about 0.85 m; the look checks then run with Far.
 const D = window.__nezumi.debug;
+const FAR = /[?&]camdist=far/.test(location.search);
 const S = window.__sim;
 const r = (cmd, a) => D.region(cmd, a);
 const cases = [
@@ -11,8 +14,25 @@ const cases = [
   { id: 'k3', sensitivity: 1, invertX: true, invertY: true, yaw: 1, pitch: -1 },
 ];
 const out = {};
+const notes = [];
 try {
   await S.until('the rat on the ground', () => D.state().player?.grounded === true, 10);
+  if (FAR) {
+    const set = r('cameraSettings', { distance: 'far' });
+    let stored = null;
+    try {
+      stored = JSON.parse(localStorage.getItem('nezumi.settings') || 'null');
+    } catch {
+      stored = null;
+    }
+    if (set.distance !== 'far' || !stored || !stored.camera || stored.camera.distance !== 'far') return { ok: false, reason: `Camera distance Far not stored: reply ${set.distance}, saved ${JSON.stringify(stored && stored.camera)}` };
+    // The open middle of the room, the camera behind the rat toward the open side: the arm eases out to the Far arm.
+    r('cameraPlace', { feet: [-1.5, 0, 0], yaw: 0, pitch: 0.2 });
+    await S.waitSim(2);
+    const ci = r('cameraInfo');
+    notes.push(`far: distance ${ci.distance}, arm ${ci.length.toFixed(3)} m, clear ${ci.clear}`);
+    if (ci.distance !== 'far' || !(ci.length > 0.82 && ci.length < 0.88)) return { ok: false, reason: `Camera distance Far did not apply: ${notes[0]}` };
+  }
   for (const c of cases) {
     r('cameraSettings', { sensitivity: c.sensitivity, invertX: c.invertX, invertY: c.invertY });
     const i0 = r('cameraAim', { yaw: 0, pitch: 0.3 });
@@ -33,7 +53,7 @@ try {
   const near = (a, b) => Math.abs(a - b) < 0.02;
   const bad = cases.filter((c) => !(near(out[c.id].yaw, c.yaw) && near(out[c.id].pitch, c.pitch)));
   if (bad.length) return { ok: false, reason: `camera change per unit of look input is off: ${JSON.stringify(out)}` };
-  return { ok: true, log: [JSON.stringify(out)] };
+  return { ok: true, log: [...notes, JSON.stringify(out)] };
 } catch (e) {
   return { ok: false, reason: String(e && e.message ? e.message : e) };
 } finally {

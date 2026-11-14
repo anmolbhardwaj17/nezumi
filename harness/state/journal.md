@@ -2652,3 +2652,6 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-14 09:58 [P7-267] added: Kujo flat panels and cage fronts
 - 2026-11-14 09:58 [P7-268] added: Shrine torii segments and Kujo floor arrow decal
 - 2026-11-14 09:58 [P7-269] added: Den outro key light on white fur
+- 2026-11-14 09:58 [P7-237] start (attempt 1): Camera distance setting: Near (0.7 m) and Far (0.85 m)
+- 2026-11-14 09:58 [P7-260] start (attempt 1): Idle breathing a touch more visible; register p7_255_s1 and p7_254_idle scenarios
+- 2026-11-14 10:33 [P7-270] added: Shotengai over 256 MB at DPR 2 Medium in CH1_end s7 and s8 cutscene views (267.8 MB)

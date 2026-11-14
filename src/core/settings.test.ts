@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_MOVE_PRESET } from '../actors/player/movePresets';
-import { SETTINGS_KEY, SettingsStore, cameraRaindropsOn, defaultSettings, lookDelta, normalizeSettings } from './settings';
+import { SETTINGS_KEY, SettingsStore, cameraArmScale, cameraRaindropsOn, defaultSettings, lookDelta, normalizeSettings } from './settings';
 
 const mem = (): Pick<Storage, 'getItem' | 'setItem'> & { data: Map<string, string> } => {
   const data = new Map<string, string>();
@@ -41,9 +41,20 @@ describe('camera settings', () => {
     expect(normalizeSettings({ camera: { sensitivity: 1 } }).camera.follow).toBe('strong');
   });
 
+  it('P7-237 camera distance: Near by default (0.7 m arm), Far kept and saved (0.85 m), anything else falls back to Near', () => {
+    expect(defaultSettings().camera.distance).toBe('near');
+    expect(normalizeSettings({ camera: { distance: 'far' } }).camera.distance).toBe('far');
+    expect(normalizeSettings({ camera: { distance: 'huge' } }).camera.distance).toBe('near');
+    expect(cameraArmScale('near')).toBe(1);
+    expect(0.7 * cameraArmScale('far')).toBeCloseTo(0.85, 6);
+    const storage = mem();
+    new SettingsStore(storage).setCamera({ distance: 'far' });
+    expect(new SettingsStore(storage).load().camera.distance).toBe('far');
+  });
+
   it('normalizes bad data and clamps sensitivity', () => {
     expect(normalizeSettings(null)).toEqual(defaultSettings());
-    expect(normalizeSettings({ camera: { sensitivity: 99, invertY: 'yes' } }).camera).toEqual({ sensitivity: 3, invertX: false, invertY: false, follow: 'strong' });
+    expect(normalizeSettings({ camera: { sensitivity: 99, invertY: 'yes' } }).camera).toEqual({ sensitivity: 3, invertX: false, invertY: false, follow: 'strong', distance: 'near' });
     expect(normalizeSettings({ camera: { sensitivity: -5 } }).camera.sensitivity).toBe(0.2);
     expect(normalizeSettings({ camera: { sensitivity: Number.NaN } }).camera.sensitivity).toBe(1);
   });
@@ -57,7 +68,7 @@ describe('camera settings', () => {
     expect(seen).toBe(1);
     expect(storage.data.has(SETTINGS_KEY)).toBe(true);
     const b = new SettingsStore(storage);
-    expect(b.load().camera).toEqual({ sensitivity: 1.5, invertX: false, invertY: true, follow: 'strong' });
+    expect(b.load().camera).toEqual({ sensitivity: 1.5, invertX: false, invertY: true, follow: 'strong', distance: 'near' });
   });
 
   it('survives storage that throws', () => {
@@ -91,7 +102,7 @@ describe('full settings', () => {
 
   it('an old version 1 file (camera only) loads with defaults for the new blocks', () => {
     const s = normalizeSettings({ version: 1, camera: { sensitivity: 2, invertX: true, invertY: false } });
-    expect(s.camera).toEqual({ sensitivity: 2, invertX: true, invertY: false, follow: 'strong' });
+    expect(s.camera).toEqual({ sensitivity: 2, invertX: true, invertY: false, follow: 'strong', distance: 'near' });
     expect(s.audio).toEqual(defaultSettings().audio);
     expect(s.version).toBe(5);
   });

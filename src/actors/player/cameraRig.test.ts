@@ -45,6 +45,17 @@ describe('armDirection', () => {
 });
 
 describe('spring arm in open space', () => {
+  it('P7-237: the Far camera distance settles the walk arm at 0.85 m, and a snap starts there', () => {
+    const w = makeWorld();
+    const rig = new CameraRig(w, 0);
+    const far = 0.85 / 0.7;
+    const s = rig.settle({ feet: feetAt(-1.5, 0), armScale: far });
+    expect(s.length).toBeCloseTo(0.85, 2);
+    rig.snap(0);
+    expect(rig.update(1 / 60, { feet: feetAt(-1.5, 0), armScale: far }).length).toBeCloseTo(0.85, 2);
+    // Back to Near: the arm eases in to 0.7 m.
+    expect(rig.settle({ feet: feetAt(-1.5, 0), armScale: 1 }).length).toBeCloseTo(CAMERA.distance.walk, 2);
+  });
   it('sits low behind the rat at about 0.7 m, looking slightly up', () => {
     const w = makeWorld();
     const rig = new CameraRig(w, 0);

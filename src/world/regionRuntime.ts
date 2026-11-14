@@ -6664,12 +6664,14 @@ export class RegionRuntime {
       return { ...this.player.tuning };
     }
     if (cmd === 'cameraSettings') {
-      // Reads or patches the camera settings (sensitivity, invertX, invertY); the settings UI uses the same store.
+      // Reads or patches the camera settings (sensitivity, invertX, invertY, follow, distance); the settings UI uses the same store.
       const patch: Partial<CameraSettings> = {};
       if (typeof a['sensitivity'] === 'number') patch.sensitivity = a['sensitivity'];
       if (typeof a['invertX'] === 'boolean') patch.invertX = a['invertX'];
       if (typeof a['invertY'] === 'boolean') patch.invertY = a['invertY'];
       if (a['follow'] === 'off' || a['follow'] === 'gentle' || a['follow'] === 'strong') patch.follow = a['follow'];
+      // P7-237: the Camera distance setting ('near' 0.7 m, 'far' 0.85 m walk arm).
+      if (a['distance'] === 'near' || a['distance'] === 'far') patch.distance = a['distance'];
       // P2-105: `shake` sets the Accessibility "Camera shake" setting (the reply carries it as `shake`).
       if (typeof a['shake'] === 'boolean') settings.setAccess({ cameraShake: a['shake'] });
       const cam = Object.keys(patch).length > 0 ? settings.setCamera(patch).camera : { ...settings.camera };
@@ -7646,6 +7648,8 @@ export class RegionRuntime {
       // P4-067: the fight framing's weight (a rival framed beside the rat).
       foe: p.rig.foeWeight,
       tube: { rail: p.rig.railOn, look: Number(p.rig.tubeView.toFixed(4)), heading: p.rig.tubeRail.heading, at: p.rig.tubeRail.rail },
+      /** P7-237: the Camera distance setting (the free arm's scale: near 0.7 m, far 0.85 m walk arm). */
+      distance: settings.camera.distance,
       follow: { mode: settings.camera.follow, lookIdle: Number.isFinite(p.rig.follow.lookIdle) ? Number(p.rig.follow.lookIdle.toFixed(3)) : null, rate: Number(p.rig.follow.rate.toFixed(4)) },
       lead: [p.rig.lead.x, p.rig.lead.z],
       /** Raw look input the rig has applied so far (sum over fixed steps, before sensitivity and invert). */

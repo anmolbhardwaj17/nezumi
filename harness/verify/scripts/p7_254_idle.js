@@ -4,7 +4,8 @@
 //      frame; stills p7254_<mode>_idle_<n> from the side every 2.5 s; the pitch's range, its spread and how periodic it is
 //      (autocorrelation past the first zero crossing: a loop scores near 1 at its period, slow noise low).
 //   B  The den, CH1_intro from s5 to the end of s5c (Tetsu names the clan, Miso, Ginko and Denki in close shots): each cast
-//      rat's head pitch every frame, stills p7254_<mode>_talk_<n>.
+//      rat's head pitch every frame, stills p7254_<mode>_cast_<n>
+//      (not `_talk_<n>`: verify judges those as mission talk stills).
 // Returns the numbers; FAILS only on a broken run (no samples). The judging is the task's (new: pitch range lower than old,
 // periodicity under 0.5).
 const D = window.__nezumi.debug;
@@ -147,7 +148,7 @@ try {
       (heads[r.who] = heads[r.who] || []).push(r.head.pitch);
     }
     if (performance.now() >= shotAt && !cs.waiting && cs.view.fade < 0.05) {
-      await window.__shot(`p7254_${MODE}_talk_${shotK++}`);
+      await window.__shot(`p7254_${MODE}_cast_${shotK++}`);
       shotAt += 2600;
     }
   }
