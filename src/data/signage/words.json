@@ -9,6 +9,7 @@
     { "jp": "居酒屋", "romaji": "izakaya", "meaning": "Japanese pub", "use": "neon sign, lantern" },
     { "jp": "焼き鳥", "romaji": "yakitori", "meaning": "grilled chicken skewers", "use": "stall sign, lantern" },
     { "jp": "パチンコ", "romaji": "pachinko", "meaning": "pachinko parlor", "use": "big neon sign" },
+    { "jp": "景品", "romaji": "keihin", "meaning": "prizes, premium goods", "use": "pachinko parlour prize counter sign" },
     { "jp": "交番", "romaji": "koban", "meaning": "police box", "use": "lit sign on a small police post" },
     { "jp": "酒", "romaji": "sake", "meaning": "alcohol, sake", "use": "shop sign, poster, crate" },
     { "jp": "薬", "romaji": "kusuri", "meaning": "medicine", "use": "pharmacy sign" },

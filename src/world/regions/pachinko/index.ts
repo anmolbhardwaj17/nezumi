@@ -32,6 +32,9 @@ import { BallField } from '../../balls/ballSet';
 import { atlasUV, BOARD_SCREEN, boardOf, MACHINE_ATLAS, MACHINE_FRAMES, makeMachineAtlas, reelUV, type AtlasRect } from './machineAtlas';
 import { useEnvGain } from '../../../render/envGain';
 import { crownBulbs, glassStreaks, machineMatrix, MachineSet, MK, toHall, type MachinePlace } from './machineKit';
+import { buildPrizeCounter, PRIZE_SIGN_POS } from './prizeCounter';
+import { acquirePrizeAtlas, releasePrizeAtlas, usePrizeSelfLit } from '../../prefabs/prizeAtlas';
+import { LABEL_ATLAS, labelQuad } from '../../prefabs/labelAtlas';
 import {
   BACK_EXIT,
   BACK_EXIT_X,
@@ -67,7 +70,6 @@ import {
   STACK,
   STAFF_DOOR,
   STAFF_ROOM,
-  STANDS,
   STOOL_OUT,
   type Island,
 } from './layout';
@@ -157,6 +159,8 @@ export const PACHINKO_LOOK = {
   reelSpeed: 0.006,
   /** P7-236: the glass sheen's gain (two additive streaks across each window, `glassStreaks`). */
   glass: 1.0,
+  /** P7-289: the prizes in the lit cases: their own albedo added as emission (the cases' LED strips), on top of the hall's light. */
+  prizeSelfLit: 0.16,
   /** P7-236: the counter cabinet laminate's tile (m): one panel column per machine (two columns a tile). */
   cabinetTile: 1.08,
   /** P7-256: the machine kits' chrome reflection: the environment's radiance times `gain` plus `lift` (linear, warm). */
@@ -620,87 +624,23 @@ async function build(ctx: BuildContext, _variant: RegionVariant): Promise<BuiltR
 
   await ctx.slice?.();
 
-  // ---- The prize counter, the cartons and the prize stands (route A's shelf run).
-  {
-    const C = COUNTER;
-    col([C.x0, 0, C.z0], [C.x1, C.top, C.z1], 'counter', 'wood');
-    pbox('paint', 0x2a1822, [C.x0 + 0.03, 0, C.z0], [C.x1, C.top - 0.04, C.z1]);
-    pbox('wood', 0xd8c8a8, [C.x0 - 0.02, C.top - 0.04, C.z0 - 0.02], [C.x1 + 0.02, C.top, C.z1 + 0.02]);
-    pbox('metal', 0xd8b050, [C.x0, 0.82, C.z0], [C.x0 + 0.032, 0.85, C.z1]);
-    // The front's lit prize window (a strip of prizes behind glass, steady emissive).
-    screens.addX(C.x0 - 0.002, 0.5, (C.z0 + C.z1) / 2, C.z1 - C.z0 - 0.2, 0.4, -1, 0x6a4a6a, 0x2a1a2a);
-    // The prizes in the window: rows of boxed goods, lit from behind (cigarette cartons, sweets, figures).
-    for (let r = 0; r < 2; r++)
-      for (let z = C.z0 + 0.2; z < C.z1 - 0.2; z += 0.17) {
-        const k = Math.round(z * 37 + r * 11);
-        const h = 0.09 + (k % 3) * 0.025;
-        screens.addX(C.x0 - 0.004, 0.33 + r * 0.19 + h / 2, z, 0.12, h, -1, prizeColorOf(k), prizeColorOf(k + 3));
-      }
-    pbox('metal', 0xd8b050, [C.x0 - 0.008, 0.28, C.z0 + 0.08], [C.x0 + 0.03, 0.3, C.z1 - 0.08]);
-    pbox('metal', 0xd8b050, [C.x0 - 0.008, 0.7, C.z0 + 0.08], [C.x0 + 0.03, 0.72, C.z1 - 0.08]);
-    // Prizes on the counter's south end (the north end stays clear for the route), a bell, a tray of tokens.
-    const prizeColors = [0xe04040, 0x40a0e0, 0xf0c040, 0x60c060, 0xf080c0, 0xffffff];
-    for (let i = 0; i < 6; i++) pb.box(i % 2 ? 'cardboard' : 'paint', prizeColors[i] as number, [0.12, 0.06 + (i % 3) * 0.03, 0.08], { at: [C.x0 + 0.15 + (i % 2) * 0.22, C.top + 0.03 + (i % 3) * 0.015, C.z0 + 0.25 + i * 0.22], rot: [0, i * 0.3, 0] });
-    pb.cyl('metal', 0xd8b050, 0.03, 0.035, 0.03, { at: [C.x0 + 0.18, C.top + 0.015, 1.95] }, 14);
-    pb.sphere('metal', 0xe8e8ec, 0.012, { at: [C.x0 + 0.18, C.top + 0.04, 1.95] }, 8);
-    pbox('plastic', 0x2a2a30, [C.x0 + 0.1, C.top, 2.1], [C.x0 + 0.42, C.top + 0.02, 2.32]);
-    // Behind the counter: the cash drawer, a stool for the clerk.
-    pbox('metal', 0x5a5a62, [C.x1, 0.7, 1.4], [C.x1 + 0.12, 0.9, 1.9]);
-  }
+  // ---- The prize counter, its prize wall, the cartons and the prize stands (route A's shelf run). P7-289: rebuilt as
+  // glass display cases of real small prizes on the prize page of the label atlas (`prizeCounter.ts`).
+  const prizePB = new PartBuilder();
+  buildPrizeCounter({ pb, prize: prizePB, glass: glassGeos, col, glassGain: LK.glass });
   {
     const K = CARTONS;
     col([K.x0, 0, K.z0], [K.x1, K.top, K.z1], 'cartons', 'cardboard');
-    pb.box('cardboard', 0xc8a878, [K.x1 - K.x0, 0.2, K.z1 - K.z0], { at: [(K.x0 + K.x1) / 2, 0.1, (K.z0 + K.z1) / 2] });
-    pb.box('cardboard', 0xb89868, [K.x1 - K.x0 - 0.04, K.top - 0.2, K.z1 - K.z0 - 0.03], { at: [(K.x0 + K.x1) / 2 - 0.01, 0.2 + (K.top - 0.2) / 2, (K.z0 + K.z1) / 2], rot: [0, 0.04, 0] });
+    pb.box('cardboard', 0xdcb886, [K.x1 - K.x0, 0.2, K.z1 - K.z0], { at: [(K.x0 + K.x1) / 2, 0.1, (K.z0 + K.z1) / 2] });
+    pb.box('cardboard', 0xcfa878, [K.x1 - K.x0 - 0.04, K.top - 0.2, K.z1 - K.z0 - 0.03], { at: [(K.x0 + K.x1) / 2 - 0.01, 0.2 + (K.top - 0.2) / 2, (K.z0 + K.z1) / 2], rot: [0, 0.04, 0] });
+    // P7-289: printed shipping sides (the label atlas's kraft carton print) on the faces the hall sees.
+    labelQuad(pb, LABEL_ATLAS.carton, 0.3, 0.15, { at: [K.x0 - 0.001, 0.1, (K.z0 + K.z1) / 2], rot: [0, -HALF_PI, 0] });
+    labelQuad(pb, LABEL_ATLAS.carton, 0.3, 0.12, { at: [(K.x0 + K.x1) / 2, 0.1, K.z1 + 0.001] });
+    pb.group({ at: [(K.x0 + K.x1) / 2 - 0.01, 0.2 + (K.top - 0.2) / 2, (K.z0 + K.z1) / 2], rot: [0, 0.04, 0] }, () => {
+      labelQuad(pb, LABEL_ATLAS.carton, 0.28, 0.11, { at: [-(K.x1 - K.x0 - 0.04) / 2 - 0.001, 0, 0.02], rot: [0, -HALF_PI, 0] });
+    });
     for (const y of [0.2, K.top]) pbox('paper', 0xd8c8a0, [K.x0 + 0.17, y - 0.002, K.z0], [K.x0 + 0.23, y + 0.001, K.z1]);
   }
-  for (const st of STANDS) {
-    const x0 = COUNTER.x0;
-    const x1 = COUNTER.x1;
-    col([x0, 0, st.z0], [x1, st.top, st.z1], `stand_${st.id}`, st.surface);
-    if (st.id === 'plush') {
-      // A plush display: a lacquered cabinet with a pink felt top, plush toys along its back edge.
-      pbox('lacquer', 0x9a5a5c, [x0, 0, st.z0], [x1, st.top - 0.03, st.z1]);
-      pbox('cloth', 0xe890b8, [x0 - 0.01, st.top - 0.03, st.z0 - 0.01], [x1 + 0.01, st.top, st.z1 + 0.01]);
-      for (let i = 0; i < 3; i++) {
-        const z = st.z0 + 0.15 + i * 0.25;
-        const c = [0xf0d080, 0x90c0f0, 0xf0a0c0][i] as number;
-        pb.sphere('cloth', c, 0.055, { at: [x1 - 0.07, st.top + 0.05, z], scale: [1, 0.95, 1] }, 12);
-        pb.sphere('cloth', c, 0.04, { at: [x1 - 0.07, st.top + 0.13, z] }, 10);
-        for (const e of [-1, 1]) pb.sphere('cloth', c, 0.016, { at: [x1 - 0.07, st.top + 0.17, z + e * 0.026] }, 8);
-      }
-      // The glass front shows more prizes inside (lit).
-      screens.addX(x0 - 0.002, st.top * 0.5, (st.z0 + st.z1) / 2, st.z1 - st.z0 - 0.1, st.top * 0.6, -1, 0x6a4a6a, 0x2a1a2a);
-      // Plush toys behind its glass (round shapes: two stacked squares each, pastel).
-      for (let r = 0; r < 3; r++)
-        for (let z = st.z0 + 0.14; z < st.z1 - 0.1; z += 0.18) {
-          const c = [0xf0d080, 0x90c0f0, 0xf0a0c0, 0xb0e8a0][Math.round(z * 13 + r) % 4] as number;
-          screens.addX(x0 - 0.004, st.top * 0.25 + r * st.top * 0.2, z, 0.12, 0.1, -1, c, c);
-          screens.addX(x0 - 0.004, st.top * 0.25 + r * st.top * 0.2 + 0.08, z, 0.08, 0.07, -1, c, c);
-        }
-    } else {
-      // Open wooden shelves facing the hall, boxed prizes on each board, the top board (or its cartons) the route's step.
-      const boards = st.id === 'shelf' ? [0.06, 0.48, 0.9, 1.3] : [0.06, 0.48, 0.92, 1.36];
-      pbox('wood', 0x6a4a32, [x0, 0, st.z0], [x1, st.top, st.z0 + 0.025]);
-      pbox('wood', 0x6a4a32, [x0, 0, st.z1 - 0.025], [x1, st.top, st.z1]);
-      pbox('wood', 0x5a3e2a, [x1 - 0.025, 0, st.z0], [x1, st.top, st.z1]);
-      const topY = st.id === 'stock' ? st.top - 0.16 : st.top;
-      for (const y of [...boards, topY - 0.025]) pbox('wood', 0x8a6a4a, [x0, y, st.z0], [x1, y + 0.025, st.z1]);
-      let n = 0;
-      for (const y of boards.slice(1)) {
-        for (let z = st.z0 + 0.06; z < st.z1 - 0.12; z += 0.17, n++) {
-          const h = 0.12 + (n % 3) * 0.06;
-          pb.box(n % 3 === 0 ? 'cardboard' : 'paint', prizeColorOf(n), [0.3, h, 0.13], { at: [x0 + 0.22, y + 0.025 + h / 2, z + 0.065] });
-        }
-      }
-      if (st.id === 'stock') {
-        // Cartons of stock on the top board (the route walks on them).
-        pb.box('cardboard', 0xc4a474, [x1 - x0, 0.16, st.z1 - st.z0], { at: [(x0 + x1) / 2, st.top - 0.08, (st.z0 + st.z1) / 2] });
-        pbox('paper', 0xd8c8a0, [(x0 + x1) / 2 - 0.03, st.top - 0.001, st.z0], [(x0 + x1) / 2 + 0.03, st.top + 0.001, st.z1]);
-      }
-    }
-  }
-
   // ---- The staff door (open into the corridor against its west wall), its frame, the plate.
   {
     const D = STAFF_DOOR;
@@ -1200,6 +1140,19 @@ async function build(ctx: BuildContext, _variant: RegionVariant): Promise<BuiltR
     // Named for the bake's per mesh A/B (`region('bake', {op: 'swap', match})`).
     if (!m.name) m.name = m.material === ceilingMat ? 'pk_static_ceiling' : m.material === officeFloor ? 'pk_static_office_floor' : 'pk_static';
   }
+  // P7-289: the prizes (one mesh on the prize page, out of the bake; inside lit cases, so no shadows either way).
+  {
+    const prizeMat = propKit.ownMaterial('label', 'pk_prizes') as THREE.MeshStandardMaterial;
+    prizeMat.map = acquirePrizeAtlas();
+    disposers.push(releasePrizeAtlas);
+    usePrizeSelfLit(prizeMat, LK.prizeSelfLit);
+    for (const [, geo] of prizePB.build()) {
+      const m = mesh(geo, prizeMat, [0, 0, 0], { dynamic: true });
+      m.name = 'pk_prizes';
+      m.receiveShadow = false;
+      m.userData['reflectCard'] = false;
+    }
+  }
   const geos = pb.build();
   for (const [mat, geo] of geos) {
     const m = new THREE.Mesh(geo, propKit.material(mat));
@@ -1377,10 +1330,6 @@ async function build(ctx: BuildContext, _variant: RegionVariant): Promise<BuiltR
   };
 }
 
-function prizeColorOf(n: number): number {
-  return ([0xe04848, 0x4898e0, 0xf0c848, 0x58b858, 0xf088c0, 0xe8e4dc, 0x9058c8, 0xf08838] as const)[n % 8] as number;
-}
-
 /** Signs (every text a word from src/data/signage/words.json; the test checks it). */
 export const PACHINKO_SIGNS: Array<{ id: string; spec: SignSpec; pos: V3; yaw: number }> = [
   // The parlour's name in neon high on the back wall, over the back aisle.
@@ -1389,6 +1338,8 @@ export const PACHINKO_SIGNS: Array<{ id: string; spec: SignSpec; pos: V3; yaw: n
   { id: 'staff_only', spec: { style: 'plate', lines: ['関係者以外立入禁止'], orientation: 'h', width: 0.5, height: 0.09, color: '#e8e0d0', ground: '#e8e0d0', ink: '#c8281f', seed: 502 }, pos: [EAST_WALL.x0 - 0.012, 1.55, STAFF_DOOR.z1 + 0.4], yaw: -HALF_PI },
   { id: 'office_plate', spec: { style: 'plate', lines: ['事務所'], orientation: 'h', width: 0.22, height: 0.08, color: '#e8e0d0', ground: '#e8e0d0', ink: '#1a1408', seed: 503 }, pos: [CORRIDOR.x1 - 0.012, 1.6, STAFF_ROOM.door.z0 - 0.25], yaw: -HALF_PI },
   { id: 'exit_sign', spec: { style: 'box', lines: ['非常口'], orientation: 'h', width: 0.36, height: 0.13, color: '#1f9a4a', ground: '#1f9a4a', ink: '#f4f4f4', seed: 504 }, pos: [BACK_EXIT_X, BACK_EXIT.h + 0.15, PK.z1 - 0.06], yaw: Math.PI },
+  // P7-289: the prize wall's lit box sign (景品, prizes) over the shelves behind the counter.
+  { id: 'prize_sign', spec: { style: 'box', lines: ['景品'], orientation: 'h', width: 0.62, height: 0.2, color: '#f4e8c8', ground: '#f4e8c8', ink: '#c8281f', seed: 506 }, pos: PRIZE_SIGN_POS, yaw: -HALF_PI },
   { id: 'no_smoking', spec: { style: 'sticker', lines: ['禁煙'], orientation: 'h', width: 0.14, height: 0.06, color: '#c8281f', ground: '#f4f4f4', seed: 505 }, pos: [CORRIDOR.x0 + 0.012, 1.5, 10.6], yaw: HALF_PI },
 ];
 

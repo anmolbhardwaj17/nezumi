@@ -1,22 +1,22 @@
 {
- "about": "P7-234 prop audit scores, judged by eye from the gallery sheets: look 1 (placeholder) to 5 (hero), exposure 1 (rare or unused) to 5 (many missions, on the rat's path), a short note, a near-identical group.",
+ "about": "P7-234 prop audit scores, judged by eye from the gallery sheets: look 1 (placeholder) to 5 (hero), exposure 1 (rare or unused) to 5 (many missions, on the rat's path), a short note, a near-identical group. P7-289 (2026-11-14): every prop scored 3 was re-scored to a stricter bar, \"would it look fine in a screenshot a player posts?\": 3 now means it passes that bar (plain but believable), 2 fails it.",
  "scores": {
   "pipe_straight": {
    "look": 3,
    "exposure": 2,
-   "note": "rust and flanges read; plain at rat eye",
+   "note": "P7-289 re-score: passes: rust and flanges",
    "group": ""
   },
   "pipe_elbow": {
    "look": 3,
    "exposure": 1,
-   "note": "same kit as the straight pipe",
+   "note": "P7-289 re-score: passes: same kit",
    "group": "pipes"
   },
   "pipe_wall": {
    "look": 3,
    "exposure": 1,
-   "note": "same kit as the straight pipe",
+   "note": "P7-289 re-score: passes: same kit",
    "group": "pipes"
   },
   "drain_grate": {
@@ -28,13 +28,13 @@
   "cable_run": {
    "look": 3,
    "exposure": 2,
-   "note": "thin, fine at distance",
+   "note": "P7-289 re-score: passes: thin cable",
    "group": ""
   },
   "cable_coil": {
    "look": 3,
    "exposure": 3,
-   "note": "reads as a coil; flat black",
+   "note": "P7-289 re-score: passes: reads as a coil",
    "group": ""
   },
   "crate_wood": {
@@ -50,27 +50,27 @@
    "group": "crates"
   },
   "cardboard_box": {
-   "look": 3,
+   "look": 2,
    "exposure": 4,
-   "note": "flaps and label read; sharp edges",
+   "note": "P7-289 re-score: fails: the cardboard map reads as brick weave, the flaps are paper thin and one floats",
    "group": "cardboard"
   },
   "cardboard_flat": {
    "look": 3,
    "exposure": 4,
-   "note": "fine as floor cover",
+   "note": "P7-289 re-score: passes as floor cover",
    "group": "cardboard"
   },
   "styro_crate": {
-   "look": 3,
+   "look": 2,
    "exposure": 2,
-   "note": "reads; lid edge plain",
+   "note": "P7-289 re-score: fails: reads as a rusty concrete block, not white foam; the lid is a plain slab",
    "group": ""
   },
   "bucket": {
-   "look": 3,
+   "look": 2,
    "exposure": 4,
-   "note": "plain yellow cylinder, thin handle; no rim lip",
+   "note": "P7-289 re-score: fails: a plain yellow cylinder, no rim lip, ribs or handle lugs",
    "group": ""
   },
   "trash_bag": {
@@ -88,7 +88,7 @@
   "pallet": {
    "look": 3,
    "exposure": 3,
-   "note": "slats read; dark",
+   "note": "P7-289 re-score: passes: slats read; dark",
    "group": ""
   },
   "drum_steel": {
@@ -110,33 +110,33 @@
    "group": "bricks"
   },
   "raft_crate_lid": {
-   "look": 3,
+   "look": 2,
    "exposure": 2,
-   "note": "plain blue slab, holes ok",
+   "note": "P7-289 re-score: fails: a plain blue slab with holes (flow rafts only)",
    "group": "rafts"
   },
   "raft_foam_block": {
-   "look": 3,
+   "look": 2,
    "exposure": 2,
-   "note": "foam texture reads",
+   "note": "P7-289 re-score: fails: reads as a concrete block with a strap (flow rafts only)",
    "group": "rafts"
   },
   "raft_bottle_bundle": {
    "look": 3,
    "exposure": 2,
-   "note": "reads; bottles plain",
+   "note": "P7-289 re-score: passes: bottles under a board",
    "group": "rafts"
   },
   "shelf_metal": {
    "look": 3,
    "exposure": 2,
-   "note": "thin posts read; shelves flat",
+   "note": "P7-289 re-score: passes: posts and shelves read",
    "group": ""
   },
   "stool_round": {
-   "look": 3,
+   "look": 4,
    "exposure": 3,
-   "note": "reads; seat plain",
+   "note": "P7-289 re-score: passes: red seat, ring, legs",
    "group": ""
   },
   "stool_bath": {
@@ -146,39 +146,39 @@
    "group": ""
   },
   "umbrella_open": {
-   "look": 3,
+   "look": 2,
    "exposure": 2,
-   "note": "reads; canopy flat dark",
+   "note": "P7-289 re-score: fails: a flat dark bowl, no ribs or panels",
    "group": ""
   },
   "glue_trap": {
    "look": 3,
    "exposure": 2,
-   "note": "reads at rat eye",
+   "note": "P7-289 re-score: passes",
    "group": ""
   },
   "cage_trap": {
-   "look": 3,
+   "look": 4,
    "exposure": 2,
-   "note": "wire cage reads",
+   "note": "P7-289 re-score: passes: wire cage",
    "group": ""
   },
   "snap_trap": {
    "look": 3,
    "exposure": 1,
-   "note": "reads, small",
+   "note": "P7-289 re-score: passes",
    "group": ""
   },
   "bicycle": {
-   "look": 3,
+   "look": 4,
    "exposure": 4,
-   "note": "reads; 12 sided wheels, thin spokes",
+   "note": "P7-289 re-score: passes: basket, lamp, spokes",
    "group": ""
   },
   "bottle_cap": {
    "look": 3,
    "exposure": 5,
-   "note": "fine at its size",
+   "note": "P7-289 re-score: passes at its size",
    "group": "small"
   },
   "can_drink": {
@@ -188,153 +188,153 @@
    "group": "labels"
   },
   "can_crushed": {
-   "look": 3,
+   "look": 4,
    "exposure": 4,
-   "note": "reads; one red band",
+   "note": "P7-289 re-score: passes: printed wrap (P7-241)",
    "group": "labels"
   },
   "bottle_beer": {
    "look": 3,
    "exposure": 4,
-   "note": "reads; plain label",
+   "note": "P7-289 re-score: passes: banded label",
    "group": ""
   },
   "spoon_launcher": {
    "look": 3,
    "exposure": 2,
-   "note": "reads",
+   "note": "P7-289 re-score: passes",
    "group": ""
   },
   "chopsticks": {
    "look": 3,
    "exposure": 4,
-   "note": "fine",
+   "note": "P7-289 re-score: passes",
    "group": "small"
   },
   "yakitori_skewer": {
    "look": 3,
    "exposure": 2,
-   "note": "fine",
+   "note": "P7-289 re-score: passes",
    "group": "small"
   },
   "bowl_ramen": {
    "look": 3,
    "exposure": 3,
-   "note": "bowl reads; dark red",
+   "note": "P7-289 re-score: passes: broth reads",
    "group": ""
   },
   "matchbox": {
    "look": 3,
    "exposure": 3,
-   "note": "reads",
+   "note": "P7-289 re-score: passes",
    "group": "small"
   },
   "candle_stub": {
-   "look": 3,
+   "look": 4,
    "exposure": 3,
-   "note": "reads, flame ok",
+   "note": "P7-289 re-score: passes: flame and wax",
    "group": "small"
   },
   "paper_ball": {
    "look": 3,
    "exposure": 4,
-   "note": "reads",
+   "note": "P7-289 re-score: passes",
    "group": "small"
   },
   "paper_scrap": {
    "look": 3,
    "exposure": 4,
-   "note": "reads",
+   "note": "P7-289 re-score: passes",
    "group": "small"
   },
   "coin": {
    "look": 3,
    "exposure": 5,
-   "note": "fine at its size",
+   "note": "P7-289 re-score: passes at its size",
    "group": "small"
   },
   "coin_stack": {
    "look": 3,
    "exposure": 3,
-   "note": "fine",
+   "note": "P7-289 re-score: passes",
    "group": "small"
   },
   "cigarette_butt": {
-   "look": 3,
+   "look": 4,
    "exposure": 5,
-   "note": "fine at its size",
+   "note": "P7-289 re-score: passes",
    "group": "small"
   },
   "leaf_dry": {
    "look": 3,
    "exposure": 2,
-   "note": "fine",
+   "note": "P7-289 re-score: passes",
    "group": "small"
   },
   "thimble": {
    "look": 3,
    "exposure": 2,
-   "note": "fine",
+   "note": "P7-289 re-score: passes",
    "group": "small"
   },
   "led_beads": {
-   "look": 3,
+   "look": 4,
    "exposure": 2,
-   "note": "fine",
+   "note": "P7-289 re-score: passes",
    "group": "small"
   },
   "sushi_mat": {
-   "look": 3,
+   "look": 4,
    "exposure": 1,
-   "note": "reads",
+   "note": "P7-289 re-score: passes",
    "group": "small"
   },
   "rubber_band": {
-   "look": 3,
+   "look": 4,
    "exposure": 4,
-   "note": "fine",
+   "note": "P7-289 re-score: passes",
    "group": "small"
   },
   "pull_tab": {
    "look": 3,
    "exposure": 4,
-   "note": "fine",
+   "note": "P7-289 re-score: passes",
    "group": "small"
   },
   "lighter": {
-   "look": 3,
+   "look": 2,
    "exposure": 3,
-   "note": "plain white box with a black cap",
+   "note": "P7-289 re-score: fails: a white brick with a black cap, no wheel, flint or print",
    "group": "small"
   },
   "cigarette_box": {
-   "look": 3,
+   "look": 4,
    "exposure": 2,
-   "note": "reads; flat label",
+   "note": "P7-289 re-score: passes: printed pack (P7-241)",
    "group": "labels"
   },
   "ball_cup": {
-   "look": 3,
+   "look": 2,
    "exposure": 2,
-   "note": "plain yellow cup",
+   "note": "P7-289 re-score: fails: a plain yellow cup, no rim, handle or ball inside",
    "group": ""
   },
   "steel_ball": {
    "look": 3,
    "exposure": 3,
-   "note": "fine",
+   "note": "P7-289 re-score: passes",
    "group": "small"
   },
   "den_shrine": {
-   "look": 3,
+   "look": 2,
    "exposure": 5,
-   "note": "in the den the brick dais and bead ladder read; the shrine on top is small and dark",
+   "note": "P7-289 re-score: fails: a dark brick block, the shrine on top tiny",
    "group": "den_shrine"
   },
   "den_chest": {
    "look": 3,
    "exposure": 5,
-   "note": "drawer wall reads; 12.6k triangles for one prop",
+   "note": "P7-289 re-score: passes: drawer wall with labels",
    "group": ""
   },
   "den_chest_stock": {
@@ -344,27 +344,27 @@
    "group": ""
   },
   "den_stove": {
-   "look": 3,
+   "look": 2,
    "exposure": 5,
-   "note": "reads; small",
+   "note": "P7-289 re-score: fails: a black box with a long pipe, no burner, kettle or glow",
    "group": ""
   },
   "den_pantry": {
    "look": 3,
    "exposure": 5,
-   "note": "shelves and jars read",
+   "note": "P7-289 re-score: passes: shelves, jars, gourds",
    "group": ""
   },
   "den_stall": {
    "look": 3,
    "exposure": 5,
-   "note": "awning reads; table plain",
+   "note": "P7-289 re-score: passes: awning; table plain",
    "group": ""
   },
   "den_bench": {
    "look": 3,
    "exposure": 5,
-   "note": "reads; lamp nice",
+   "note": "P7-289 re-score: passes: lamp, tools",
    "group": ""
   },
   "den_bench_past": {
@@ -376,19 +376,19 @@
   "den_tetsu_mat": {
    "look": 3,
    "exposure": 4,
-   "note": "reads",
+   "note": "P7-289 re-score: passes",
    "group": ""
   },
   "den_wardrobe": {
-   "look": 3,
+   "look": 2,
    "exposure": 5,
-   "note": "reads; clothes are flat cards",
+   "note": "P7-289 re-score: fails: the clothes are flat coloured cards on a rail",
    "group": ""
   },
   "den_hatch": {
-   "look": 3,
+   "look": 2,
    "exposure": 4,
-   "note": "a flat red slab",
+   "note": "P7-289 re-score: fails: a flat red slab, no hinges, ring or edge",
    "group": ""
   },
   "den_nest": {
@@ -398,21 +398,21 @@
    "group": ""
   },
   "den_lantern": {
-   "look": 3,
+   "look": 4,
    "exposure": 4,
-   "note": "flat orange ball, emissive close to blowing out",
+   "note": "P7-289 re-score: passes: ribs and caps",
    "group": ""
   },
   "den_led_garland": {
    "look": 3,
    "exposure": 4,
-   "note": "fine",
+   "note": "P7-289 re-score: passes",
    "group": ""
   },
   "kit_counter_a": {
-   "look": 3,
+   "look": 2,
    "exposure": 3,
-   "note": "dark slabs, door lines only",
+   "note": "P7-289 re-score: fails: grey door slabs with a hot spot, no handles, kick plate or top edge",
    "group": "kit_counters"
   },
   "kit_counter_b": {
@@ -430,37 +430,37 @@
   "kit_range": {
    "look": 3,
    "exposure": 3,
-   "note": "reads; knobs small",
+   "note": "P7-289 re-score: passes: oven window and knobs",
    "group": ""
   },
   "kit_pot_open": {
    "look": 3,
    "exposure": 3,
-   "note": "reads",
+   "note": "P7-289 re-score: passes",
    "group": "kit_pots"
   },
   "kit_pot_lid": {
    "look": 3,
    "exposure": 3,
-   "note": "reads",
+   "note": "P7-289 re-score: passes",
    "group": "kit_pots"
   },
   "kit_ladle": {
    "look": 3,
    "exposure": 3,
-   "note": "reads",
+   "note": "P7-289 re-score: passes",
    "group": ""
   },
   "kit_bowl_stack": {
-   "look": 3,
+   "look": 4,
    "exposure": 3,
-   "note": "reads; 2k triangles",
+   "note": "P7-289 re-score: passes",
    "group": ""
   },
   "kit_scallion": {
    "look": 3,
    "exposure": 2,
-   "note": "fine",
+   "note": "P7-289 re-score: passes",
    "group": ""
   },
   "kit_menma_jar": {
@@ -472,25 +472,25 @@
   "kit_chashu_tray": {
    "look": 3,
    "exposure": 2,
-   "note": "reads",
+   "note": "P7-289 re-score: passes",
    "group": ""
   },
   "kit_rice_cooker": {
    "look": 3,
    "exposure": 3,
-   "note": "reads",
+   "note": "P7-289 re-score: passes",
    "group": ""
   },
   "kit_fridge": {
    "look": 3,
    "exposure": 3,
-   "note": "reads; 6.4k triangles, 10 surfaces",
+   "note": "P7-289 re-score: passes",
    "group": "fridges"
   },
   "kit_fridge_old": {
    "look": 3,
    "exposure": 2,
-   "note": "same geometry as kit_fridge",
+   "note": "P7-289 re-score: passes",
    "group": "fridges"
   },
   "kit_spice_shelf": {
@@ -526,7 +526,7 @@
   "kit_sacks": {
    "look": 3,
    "exposure": 3,
-   "note": "sacks read",
+   "note": "P7-289 re-score: passes",
    "group": ""
   },
   "kit_clog": {
@@ -538,37 +538,37 @@
   "kit_mop": {
    "look": 3,
    "exposure": 3,
-   "note": "reads",
+   "note": "P7-289 re-score: passes",
    "group": ""
   },
   "kit_kitten_basket": {
    "look": 3,
    "exposure": 3,
-   "note": "reads",
+   "note": "P7-289 re-score: passes",
    "group": ""
   },
   "kit_step_board": {
    "look": 3,
    "exposure": 3,
-   "note": "reads",
+   "note": "P7-289 re-score: passes",
    "group": ""
   },
   "kit_hood": {
    "look": 3,
    "exposure": 3,
-   "note": "reads",
+   "note": "P7-289 re-score: passes",
    "group": ""
   },
   "kit_back_door": {
    "look": 3,
    "exposure": 3,
-   "note": "reads; plain",
+   "note": "P7-289 re-score: passes; plain",
    "group": ""
   },
   "kit_door_mat_wear": {
    "look": 3,
    "exposure": 2,
-   "note": "fine",
+   "note": "P7-289 re-score: passes",
    "group": ""
   },
   "sg_vending": {
@@ -586,19 +586,19 @@
   "sg_ashtray": {
    "look": 3,
    "exposure": 4,
-   "note": "reads",
+   "note": "P7-289 re-score: passes",
    "group": ""
   },
   "sg_umbrella_stand": {
    "look": 3,
    "exposure": 4,
-   "note": "reads",
+   "note": "P7-289 re-score: passes",
    "group": ""
   },
   "sg_bike_rack": {
    "look": 3,
    "exposure": 4,
-   "note": "thin, reads",
+   "note": "P7-289 re-score: passes",
    "group": ""
   },
   "sg_recycle_bin": {
@@ -608,57 +608,57 @@
    "group": ""
   },
   "sg_awning_ramen": {
-   "look": 3,
+   "look": 2,
    "exposure": 4,
-   "note": "reads from below",
+   "note": "P7-289 re-score: fails: a black slab, no cloth, valance or print",
    "group": "awnings"
   },
   "sg_awning_tobacco": {
    "look": 3,
    "exposure": 4,
-   "note": "reads",
+   "note": "P7-289 re-score: passes: striped cloth",
    "group": "awnings"
   },
   "sg_awning_pachinko": {
    "look": 3,
    "exposure": 4,
-   "note": "reads",
+   "note": "P7-289 re-score: passes: striped cloth, gold trim",
    "group": "awnings"
   },
   "sg_cabinet": {
    "look": 3,
    "exposure": 3,
-   "note": "reads",
+   "note": "P7-289 re-score: passes",
    "group": ""
   },
   "sg_truss": {
    "look": 3,
    "exposure": 3,
-   "note": "fine overhead",
+   "note": "P7-289 re-score: passes overhead",
    "group": ""
   },
   "sg_sodium_lamp": {
    "look": 3,
    "exposure": 4,
-   "note": "reads",
+   "note": "P7-289 re-score: passes",
    "group": ""
   },
   "sg_cables_west": {
    "look": 3,
    "exposure": 3,
-   "note": "fine overhead; 10.5k triangles",
+   "note": "P7-289 re-score: passes overhead",
    "group": "cables"
   },
   "sg_cables_east": {
    "look": 3,
    "exposure": 3,
-   "note": "fine overhead",
+   "note": "P7-289 re-score: passes overhead",
    "group": "cables"
   },
   "sg_can_crate": {
    "look": 3,
    "exposure": 3,
-   "note": "reads",
+   "note": "P7-289 re-score: passes",
    "group": ""
   },
   "sg_crates": {
@@ -686,39 +686,39 @@
    "group": "ac_units"
   },
   "ba_gas_meters": {
-   "look": 3,
+   "look": 4,
    "exposure": 3,
-   "note": "reads",
+   "note": "P7-289 re-score: passes",
    "group": ""
   },
   "ba_meter_box": {
-   "look": 3,
+   "look": 4,
    "exposure": 3,
-   "note": "reads",
+   "note": "P7-289 re-score: passes",
    "group": ""
   },
   "ba_junction_box": {
    "look": 3,
    "exposure": 3,
-   "note": "reads",
+   "note": "P7-289 re-score: passes",
    "group": ""
   },
   "ba_crates": {
-   "look": 3,
+   "look": 2,
    "exposure": 4,
-   "note": "flat red and yellow crates; 5.2k triangles",
+   "note": "P7-289 re-score: fails: solid red and yellow blocks with painted holes, not moulded crates",
    "group": ""
   },
   "ba_roof_ladder": {
    "look": 3,
    "exposure": 3,
-   "note": "reads; 2.2k triangles",
+   "note": "P7-289 re-score: passes",
    "group": ""
   },
   "ba_kitchen_door": {
    "look": 3,
    "exposure": 3,
-   "note": "reads",
+   "note": "P7-289 re-score: passes",
    "group": ""
   },
   "ba_arcade_door": {
@@ -730,25 +730,25 @@
   "ba_downpipe": {
    "look": 3,
    "exposure": 3,
-   "note": "fine",
+   "note": "P7-289 re-score: passes",
    "group": ""
   },
   "ba_laundry": {
    "look": 3,
    "exposure": 3,
-   "note": "fine",
+   "note": "P7-289 re-score: passes",
    "group": ""
   },
   "ba_bin_galv": {
-   "look": 3,
+   "look": 4,
    "exposure": 4,
-   "note": "reads; ribs",
+   "note": "P7-289 re-score: passes: ribs, lid",
    "group": ""
   },
   "ba_vent_louvre": {
-   "look": 3,
+   "look": 4,
    "exposure": 4,
-   "note": "reads",
+   "note": "P7-289 re-score: passes",
    "group": ""
   },
   "ba_crate_side": {
@@ -776,15 +776,15 @@
    "group": "vending"
   },
   "sg_ramen_front": {
-   "look": 3,
+   "look": 2,
    "exposure": 5,
-   "note": "reads; door is a pale blank plane at rat eye",
+   "note": "P7-289 re-score: fails: the door is a pale blank plane and the walls flat dark brick at rat eye",
    "group": ""
   },
   "sg_pachinko_front": {
-   "look": 3,
+   "look": 4,
    "exposure": 5,
-   "note": "reads; display windows flat, 33 draws touched",
+   "note": "P7-289 re-score: passes: lit face atlas, glass doors with the hall behind (P7-256, P7-272)",
    "group": ""
   },
   "sg_koban_booth": {
@@ -796,7 +796,7 @@
   "sg_steel_cabinet": {
    "look": 3,
    "exposure": 3,
-   "note": "reads",
+   "note": "P7-289 re-score: passes: plain utility cabinet, louvres and a sticker",
    "group": ""
   },
   "pk_machine_one": {
@@ -812,9 +812,9 @@
    "group": "pachinko"
   },
   "pk_prize_counter": {
-   "look": 3,
+   "look": 4,
    "exposure": 3,
-   "note": "reads; prizes are flat cards",
+   "note": "P7-289 re-score: passes (P7-289): glass cases of 3D prizes, prize wall, plush case, counter top kit",
    "group": ""
   },
   "kb_desk_pair": {
@@ -824,9 +824,9 @@
    "group": ""
   },
   "kb_files_a": {
-   "look": 3,
+   "look": 2,
    "exposure": 3,
-   "note": "reads; flat",
+   "note": "P7-289 re-score: fails: blotchy green slabs, drawer lines only, no pulls or labels",
    "group": ""
   },
   "kb_front_counter": {
@@ -836,63 +836,63 @@
    "group": ""
   },
   "kb_mori_desk": {
-   "look": 3,
+   "look": 2,
    "exposure": 3,
-   "note": "reads; 22 draws touched",
+   "note": "P7-289 re-score: fails: a mottled green slab at rat eye, the desk front blank",
    "group": ""
   },
   "kb_monitor_desk": {
    "look": 3,
    "exposure": 3,
-   "note": "reads",
+   "note": "P7-289 re-score: passes: monitors and chair read; desk plain",
    "group": ""
   },
   "kb_lockers": {
-   "look": 3,
+   "look": 2,
    "exposure": 3,
-   "note": "reads",
+   "note": "P7-289 re-score: fails: flat grey doors in the dark, no vents, handles or name cards",
    "group": ""
   },
   "gd_yakitori_stall": {
-   "look": 3,
+   "look": 2,
    "exposure": 3,
-   "note": "reads; counter plain",
+   "note": "P7-289 re-score: fails: a dark red slab with a beer sticker at rat eye, the grill counter plain",
    "group": ""
   },
   "gd_izakaya": {
    "look": 3,
    "exposure": 3,
-   "note": "reads",
+   "note": "P7-289 re-score: passes: stools read; counter plain",
    "group": ""
   },
   "gd_drunk_bench": {
    "look": 3,
    "exposure": 3,
-   "note": "reads",
+   "note": "P7-289 re-score: passes: the bench is a plank, the drunks carry it",
    "group": ""
   },
   "se_lockers": {
    "look": 3,
    "exposure": 2,
-   "note": "reads",
+   "note": "P7-289 re-score: passes: wood lockers with number plates",
    "group": ""
   },
   "se_wash_island": {
    "look": 3,
    "exposure": 2,
-   "note": "reads",
+   "note": "P7-289 re-score: passes: mosaic, taps and mirrors; the stools are stool_bath",
    "group": ""
   },
   "se_bath": {
    "look": 3,
    "exposure": 2,
-   "note": "reads",
+   "note": "P7-289 re-score: passes: mosaic tub wall, steam",
    "group": ""
   },
   "se_boiler": {
-   "look": 3,
+   "look": 2,
    "exposure": 2,
-   "note": "reads",
+   "note": "P7-289 re-score: fails: a plank box with a black dotted panel, does not read as a boiler",
    "group": ""
   },
   "se_cooler": {
@@ -902,9 +902,9 @@
    "group": "vending"
   },
   "se_bandai": {
-   "look": 3,
+   "look": 2,
    "exposure": 2,
-   "note": "reads",
+   "note": "P7-289 re-score: fails: a plain plank box, no counter, curtain or attendant clutter",
    "group": ""
   },
   "sh_fox_left": {
@@ -920,9 +920,9 @@
    "group": ""
   },
   "sh_kento": {
-   "look": 3,
+   "look": 2,
    "exposure": 2,
-   "note": "reads",
+   "note": "P7-289 re-score: fails: the lantern is a flat red glowing square on a post",
    "group": ""
   },
   "sh_ema_rack": {
@@ -952,19 +952,19 @@
   "ba_stairs": {
    "look": 3,
    "exposure": 4,
-   "note": "reads",
+   "note": "P7-289 re-score: passes: stairs and the bicycle read",
    "group": ""
   },
   "ba_crates_vent": {
-   "look": 3,
+   "look": 2,
    "exposure": 4,
-   "note": "reads",
+   "note": "P7-289 re-score: fails: solid red, yellow and pink blocks with painted holes, not moulded crates",
    "group": ""
   },
   "rt_hut": {
-   "look": 3,
+   "look": 4,
    "exposure": 3,
-   "note": "reads",
+   "note": "P7-289 re-score: passes: concrete hut, door, stool, clutter",
    "group": ""
   },
   "rt_ac_step": {
@@ -976,7 +976,7 @@
   "rt_water_tank": {
    "look": 3,
    "exposure": 3,
-   "note": "reads",
+   "note": "P7-289 re-score: passes: plain tank on its frame",
    "group": ""
   },
   "rt_shed": {
@@ -988,25 +988,25 @@
   "rt_mast": {
    "look": 3,
    "exposure": 2,
-   "note": "reads",
+   "note": "P7-289 re-score: passes: lattice mast",
    "group": ""
   },
   "sd_watch_post": {
-   "look": 3,
+   "look": 2,
    "exposure": 3,
-   "note": "reads",
+   "note": "P7-289 re-score: fails: a floating dark board over a red slat box, reads unfinished",
    "group": ""
   },
   "kj_lab_bench": {
    "look": 3,
    "exposure": 2,
-   "note": "reads; clean",
+   "note": "P7-289 re-score: passes: clean lab cabinets and glassware",
    "group": ""
   },
   "kj_cage_rack": {
    "look": 3,
    "exposure": 2,
-   "note": "reads",
+   "note": "P7-289 re-score: passes: mesh cages read",
    "group": ""
   },
   "ku_sign_kuro": {
@@ -1016,15 +1016,15 @@
    "group": ""
   },
   "ku_tank": {
-   "look": 3,
+   "look": 2,
    "exposure": 2,
-   "note": "reads",
+   "note": "P7-289 re-score: fails: a flat saturated red cylinder, no seams, rivets, rust or hoops",
    "group": ""
   },
   "den_shrine_set": {
-   "look": 3,
+   "look": 2,
    "exposure": 5,
-   "note": "as den_shrine, in the den's candle light",
+   "note": "P7-289 re-score: fails: the shrine on the dais is small and dark, the dais a brick block",
    "group": "den_shrine"
   }
  }
