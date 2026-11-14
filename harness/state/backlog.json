@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-14T11:09:50.419Z",
+  "updated": "2026-11-14T11:10:53.466Z",
   "phases": [
     {
       "id": "P0",
@@ -21876,6 +21876,23 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-14T10:13:42.832Z"
+    },
+    {
+      "id": "P7-294",
+      "phase": "P7",
+      "title": "Human scanning: make the watcher's look readable and tense in the world, not only a HUD panel",
+      "desc": "Anmol 2026-11-14 (M11 Golden Dragon step 6, the HIS EYES panel 'Looking up, 2 s left, Stay still. Wait'): the human scanning feel and look should be better. Today the scan is mostly a HUD panel (src/ui/hud/watchMeter.ts) while the human shows only as shoes behind the counter. Make the scan read in the world: the human's head and torso visibly turn and lean while scanning (look clip), a soft look cone or flashlight wash on the floor showing where he looks (reusing the stealth sight cone style, subtle, not a debug cone), a beat before he turns (shift, sigh, footstep stop), audio cues (hum, cough, the 'hm?' bark, a rising tension sting while looking, a release when he looks away), a short camera nudge toward the watcher when a scan starts if he is off screen, and a cleaner HUD eye meter that matches the world state (eye icon opening and closing, countdown ring). Apply to every human watcher type that uses the watch meter (grep watchMeter and the AI tuning). Also from this screenshot: the M11 floor reads flat pale blue; check its material.",
+      "accept": [
+        "Before and after frame strips of a full scan cycle in M11 and one other watcher mission read by eye: you can tell where and when he looks without the HUD; audio cues logged in the probe; HUD meter matches the scan state; stealth detection numbers unchanged (detection scenarios ok); --mission M11 and the other mission ok; quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "mentor",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-14T11:10:53.465Z"
     }
   ]
 }
