@@ -2720,3 +2720,6 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-14 14:18 [P7-290] start (attempt 1): Verifier recheck of the look tasks self-checked since P7-235
 - 2026-11-14 14:33 [P7-291] added: Stray plain plank on the shotengai street near the pachinko entrance
 - 2026-11-14 14:33 [P7-290] done: Verifier recheck of the self-checked look tasks P7-235 to P7-274 on the merged build: groups pass with 4 problems: stray plank on the shotengai street (P7-291), pachinko windows pixelated (fixed by P7-256, being verified), shrine slabs behind the fox (P7-286 note), flat rooftop walls and poles (P7-276 note). M01, M04, M09, M22 ok, 12 images read.
+- 2026-11-14 14:33 [P7-275] start (attempt 1): Rooftops day: calm the tar speckle, warm the day frame, thin the night fog
+- 2026-11-14 14:33 [P7-276] start (attempt 1): Rooftops dressing: parapet feet, stair hut corner, roof B and C floors
+- 2026-11-14 15:08 [P7-256] done: Chrome bright via envGain, hall box with machine islands, carpet and mirrored light-strip ceiling behind the front glass (no pixel blocks), glass streaks, door frames, 営業中 plate. Verifier PASS: own night shots at game camera and rat eye read (would post), shotengai west 209 calls 59 fps, east 156, pachinko_doors, pachinko_look, leak, M04 and M11 ok.

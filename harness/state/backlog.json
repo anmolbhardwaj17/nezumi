@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-14T09:03:39.336Z",
+  "updated": "2026-11-14T09:38:42.862Z",
   "phases": [
     {
       "id": "P0",
@@ -21087,13 +21087,16 @@
       "agent": "builder",
       "priority": 3,
       "kind": "polish",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "Anmol 2026-11-14 flagged this exact view (p256_before_sg_door): the pachinko front entrance shows flat pixelated machine cards through the glass doors and side windows. Make it read like a real lit hall seen through glass: sharp new board atlas at proper resolution (no blocky pixels), depth (rows of machines or parallax layers), real glass reflections, a lit interior, door frame and entrance detail."
       ],
       "created": "2026-11-14T00:27:14.893Z",
-      "started": "2026-11-14T07:54:46.921Z"
+      "started": "2026-11-14T07:54:46.921Z",
+      "done": "2026-11-14T09:38:42.252Z",
+      "summary": "Chrome bright via envGain, hall box with machine islands, carpet and mirrored light-strip ceiling behind the front glass (no pixel blocks), glass streaks, door frames, 営業中 plate. Verifier PASS: own night shots at game camera and rat eye read (would post), shotengai west 209 calls 59 fps, east 156, pachinko_doors, pachinko_look, leak, M04 and M11 ok.",
+      "commit": "e0e7a21e"
     },
     {
       "id": "P7-257",
@@ -21435,7 +21438,9 @@
       "kind": "perf",
       "status": "doing",
       "attempts": 1,
-      "notes": [],
+      "notes": [
+        "Verifier: looks and budget ok, but p7_258_cuts could not be judged (load 25 to 47). Rerun alone when uptime load is under 12: node harness/bin/verify.mjs --only p7_258_cuts --no-build in .worktrees/verify2. Pass: done. Fail: fix the look-ahead stalls."
+      ],
       "created": "2026-11-14T07:16:38.645Z",
       "started": "2026-11-14T07:54:46.968Z"
     },
@@ -21500,10 +21505,11 @@
       "agent": "builder",
       "priority": 1,
       "kind": "polish",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-11-14T08:40:30.492Z"
+      "created": "2026-11-14T08:40:30.492Z",
+      "started": "2026-11-14T09:03:49.939Z"
     },
     {
       "id": "P7-276",
@@ -21521,12 +21527,13 @@
       "agent": "builder",
       "priority": 1,
       "kind": "polish",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "From P7-290 verifier: ea_roof_day_west.png and ea_roof_day_start.png: tall walls on the right are flat blurry single tone beige (no panelling, coping or stains); the two dark poles are plain shafts (add caps or brackets); chimney and vent boxes are plain grey cubes."
       ],
-      "created": "2026-11-14T08:40:30.541Z"
+      "created": "2026-11-14T08:40:30.541Z",
+      "started": "2026-11-14T09:03:50.131Z"
     },
     {
       "id": "P7-277",
