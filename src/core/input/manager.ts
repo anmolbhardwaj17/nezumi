@@ -12,11 +12,13 @@ import {
   injectedBinding,
   resolveAxis2,
   resolveButton,
+  touchBinding,
   type BindingMap,
   type SourceFrame,
 } from './bindings';
 import type { InputDevice } from './device';
-import { isCapturable, isKeyboardSource, isPadSource, type DeviceKind } from './labels';
+import { isCapturable, isKeyboardSource, isPadSource, isTouchSource, type DeviceKind } from './labels';
+import { TOUCH_ACTIVE, TOUCH_TAP } from './touch';
 import { InjectedDevice, type InjectValue } from './injected';
 import { padFamily, type PadFamily, type PromptDevice } from './padFamily';
 
@@ -52,6 +54,8 @@ export class InputManager {
   private lastKind: DeviceKind = 'keyboard';
   private captureCb: ((source: string) => void) | null = null;
   private heldRaw = new Set<string>();
+  /** P7-007: touch sources non-zero on the last poll (only a newly touched control switches the prompts to touch). */
+  private heldTouch = new Set<string>();
   /** Family of the pad used last (default Xbox style until a pad says otherwise), and the id it came from. */
   private padFam: PadFamily = 'xbox';
   private padIdSeen: string | null = null;
@@ -99,14 +103,17 @@ export class InputManager {
     return this.serial;
   }
 
-  /** Keyboard or gamepad, whichever produced input last. */
+  /** Keyboard, gamepad or (P7-007) touch, whichever produced input last. */
   get lastDevice(): DeviceKind {
     return this.lastKind;
   }
 
-  /** What the prompts draw (P2-075): `keyboard`, or the family of the pad used last (`xbox`, `playstation`, `generic`). */
+  /**
+   * What the prompts draw (P2-075): `keyboard`, the family of the pad used last (`xbox`, `playstation`, `generic`), or
+   * (P7-007) `touch`, the on screen buttons.
+   */
   get promptDevice(): PromptDevice {
-    return this.lastKind === 'keyboard' ? 'keyboard' : this.padFam;
+    return this.lastKind === 'gamepad' ? this.padFam : this.lastKind;
   }
 
   /** Family of the pad used last, also while the keyboard is in use (the rebinding page shows that pad's glyphs). */
@@ -143,12 +150,26 @@ export class InputManager {
 
   private trackDevice(frame: SourceFrame): void {
     const down = new Set<string>();
+    // P7-007: while a finger is on the glass (or just lifted), mouse buttons are the browser's compatibility events for
+    // that tap, never a real mouse: they do not take the prompts away from touch.
+    const touching = (frame.get(TOUCH_ACTIVE) ?? 0) > 0;
+    const touchNow = new Set<string>();
+    if ((frame.get(TOUCH_TAP) ?? 0) > 0) this.lastKind = 'touch';
     for (const [s, v] of frame) {
+      if (isTouchSource(s)) {
+        // A control newly touched (or a drag moving) switches to touch; a thumb resting on the stick does not keep
+        // taking the prompts back from a pad pressed meanwhile.
+        if (s === TOUCH_ACTIVE || s === TOUCH_TAP || Math.abs(v) <= 0.05) continue;
+        touchNow.add(s);
+        if (s.startsWith('touch:look:') || !this.heldTouch.has(s)) this.lastKind = 'touch';
+        continue;
+      }
       if (Math.abs(v) < 0.5 || !isCapturable(s)) continue;
       down.add(s);
       if (!this.heldRaw.has(s)) {
         if (isPadSource(s)) this.lastKind = 'gamepad';
-        else if (isKeyboardSource(s)) this.lastKind = 'keyboard';
+        else if (s.startsWith('key:')) this.lastKind = 'keyboard';
+        else if (isKeyboardSource(s) && !touching) this.lastKind = 'keyboard';
       }
     }
     // Sticks count as the gamepad too (menus are driven by the stick on some pads).
@@ -163,6 +184,7 @@ export class InputManager {
       }
     }
     this.heldRaw = down;
+    this.heldTouch = touchNow;
   }
 
   private trackPadFamily(): void {
@@ -194,7 +216,7 @@ export class InputManager {
     }
 
     for (const a of BUTTON_ACTIONS) {
-      let r = resolveButton([...this.bindings[a], injectedBinding(a)], frame);
+      let r = resolveButton([...this.bindings[a], injectedBinding(a), touchBinding(a)], frame);
       if (isGameplayAction(a)) {
         if (this.muted) {
           const v = this.scripted.get(a);
@@ -219,7 +241,7 @@ export class InputManager {
 
     for (const a of AXIS_ACTIONS) {
       const mode = ACTION_DEFS[a].mode;
-      let v = resolveAxis2([...this.bindings[a], injectedBinding(a)], frame, dtSec, mode === 'level');
+      let v = resolveAxis2([...this.bindings[a], injectedBinding(a), touchBinding(a)], frame, dtSec, mode === 'level');
       if (this.muted) {
         const sv = this.scripted.get(a);
         v = sv !== undefined && typeof sv !== 'number' ? { x: sv.x, y: sv.y } : { x: 0, y: 0 };

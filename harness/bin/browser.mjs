@@ -318,6 +318,20 @@ async function runAction(ctx, step) {
           else if (op === 'key') await page.keyboard.press(String(a));
           else if (op === 'keyDown') await page.keyboard.down(String(a));
           else if (op === 'keyUp') await page.keyboard.up(String(a));
+          // P7-007: real (trusted) multi touch through CDP Input.dispatchTouchEvent: `('touchStart' | 'touchMove', id, x, y)`
+          // and `('touchEnd', id)`. Each call sends every finger still down (CDP diffs the list), so two thumbs work at once.
+          // P7-007: `('viewport', w, h)` resizes the page mid script (a layout check at several sizes).
+          else if (op === 'viewport') await page.setViewportSize({ width: Number(a), height: Number(b) });
+          else if (op === 'touchStart' || op === 'touchMove' || op === 'touchEnd') {
+            if (!ctx.touchCdp) ctx.touchCdp = await page.context().newCDPSession(page);
+            ctx.touchPts ||= new Map();
+            const id = Number(a) || 0;
+            if (op === 'touchEnd') ctx.touchPts.delete(id);
+            else ctx.touchPts.set(id, { x: Number(b), y: Number(c), id, radiusX: 6, radiusY: 6, force: 1 });
+            const pts = [...ctx.touchPts.values()];
+            const type = op === 'touchStart' ? 'touchStart' : op === 'touchEnd' && pts.length === 0 ? 'touchEnd' : 'touchMove';
+            await ctx.touchCdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts });
+          }
           else throw new Error(`__realInput: unknown op ${op}`);
           return true;
         });

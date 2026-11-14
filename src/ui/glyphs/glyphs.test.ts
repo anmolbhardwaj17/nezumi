@@ -10,7 +10,7 @@ describe('glyph for every action on every device (P2-075)', () => {
       const g = actionGlyph(b, a, device);
       expect(g.label, a).not.toBe(a);
       expect(g.device, `${a} on ${device}`).toBe(device);
-      expect(isPadGlyph(g), a).toBe(device !== 'keyboard');
+      expect(isPadGlyph(g), a).toBe(device !== 'keyboard' && device !== 'touch');
     }
   });
   it('keyboard: key caps with the bound key text, the mouse for mouse buttons and look, a WASD cluster for move', () => {

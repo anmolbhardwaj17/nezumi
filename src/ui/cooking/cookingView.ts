@@ -59,6 +59,15 @@ export interface CookingView {
   describe(): Record<string, unknown>;
 }
 
+/** P7-007: on touch the stage takes taps (and a hold for heat), the stir buttons and the plate slots their own taps. */
+const HOWTO_TOUCH: Record<StepKind, string> = {
+  chop: 'Tap as each piece reaches the knife',
+  stir: 'Hold the arrow buttons to keep the needle in the green',
+  heat: 'Hold a finger down to raise the flame. Keep it in the sweet band',
+  season: 'Tap as the needle crosses the salt mark',
+  plate: 'Tap each slot in the order of the numbers',
+};
+
 const HOWTO: Record<StepKind, (pad: boolean) => string> = {
   chop: () => 'Press {interact} as each piece reaches the knife',
   stir: (pad) => (pad ? 'Steer with {move} to keep the needle in the green' : 'Steer with {move} or the arrows to keep the needle in the green'),
@@ -171,7 +180,8 @@ export function createCookingView(parent: HTMLElement, deps: CookingViewDeps): C
     const key = `${kind}|${deps.glyphs.promptKey}`;
     if (key === howtoKey) return;
     howtoKey = key;
-    renderPromptText(howto, HOWTO[kind](pad()), deps.glyphs.getBindings(), deps.glyphs.promptDevice, deps.glyphs.padFamily, 24);
+    const text = deps.glyphs.promptDevice === 'touch' ? HOWTO_TOUCH[kind] : HOWTO[kind](pad());
+    renderPromptText(howto, text, deps.glyphs.getBindings(), deps.glyphs.promptDevice, deps.glyphs.padFamily, 24);
   };
 
   const animate = (node: HTMLElement, frames: Keyframe[], ms: number): void => {

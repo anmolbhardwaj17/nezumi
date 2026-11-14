@@ -13,7 +13,7 @@ import {
  * Binding data model and pure resolution. Devices publish a flat "source frame":
  * SourceId -> number (buttons 0 or 1, analog buttons 0..1, axes -1..1, mouse deltas in pixels).
  * Source ids: `key:<KeyboardEvent.code>`, `mouse:<button>`, `mouse:dx|dy`, `pad:b<n>`, `pad:ls:x|y`,
- * `pad:rs:x|y`, `act:<action>[:x|:y]` (injected by the debug API / autopilot), later `touch:...`.
+ * `pad:rs:x|y`, `act:<action>[:x|:y]` (injected by the debug API / autopilot), `touch:...` (P7-007, `touchSources`).
  */
 export type SourceId = string;
 export type SourceFrame = Map<SourceId, number>;
@@ -122,6 +122,32 @@ export function injectedBinding(action: ActionId): Binding {
   const accumulate = ACTION_DEFS[action as AxisActionId].mode === 'accumulate';
   // Injected look is a rate (radians per second), like a stick, so it does not depend on how often it is set.
   return accumulate ? { type: 'axes', x: s.x, y: s.y, perSecond: true } : { type: 'axes', x: s.x, y: s.y };
+}
+
+/**
+ * P7-007: radians of look per CSS pixel of a touch drag on the right half of the screen. Larger than the mouse's, since a
+ * phone is narrow: a 300 px drag turns about 80 degrees. The Camera sensitivity setting scales it like the mouse.
+ */
+export const TOUCH_LOOK_SCALE = 0.0045;
+
+/**
+ * P7-007: source ids the touch device (src/core/input/touch.ts) publishes for an action: one on screen button per button
+ * action (`touch:b:<action>`), the floating stick (`touch:move:x|y`, y +1 forward) and the drag (`touch:look:x|y`, CSS px).
+ */
+export function touchSources(action: ActionId): { button: SourceId; x: SourceId; y: SourceId } {
+  if (action === 'move') return { button: 'touch:b:move', x: 'touch:move:x', y: 'touch:move:y' };
+  if (action === 'look') return { button: 'touch:b:look', x: 'touch:look:x', y: 'touch:look:y' };
+  return { button: `touch:b:${action}`, x: `touch:b:${action}:x`, y: `touch:b:${action}:y` };
+}
+
+/** P7-007: touch bindings are fixed (never rebindable, never saved), appended to every action like the injected one. */
+export function touchBinding(action: ButtonActionId): ButtonBinding;
+export function touchBinding(action: AxisActionId): AxisBinding;
+export function touchBinding(action: ActionId): Binding {
+  const s = touchSources(action);
+  if (ACTION_DEFS[action].kind === 'button') return { type: 'button', source: s.button };
+  if (action === 'look') return { type: 'axes', x: s.x, y: s.y, scale: TOUCH_LOOK_SCALE };
+  return { type: 'axes', x: s.x, y: s.y };
 }
 
 const val = (f: SourceFrame, s: SourceId): number => f.get(s) ?? 0;

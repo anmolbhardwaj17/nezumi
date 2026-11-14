@@ -2,8 +2,8 @@ import type { ActionId } from './actions';
 import { bindingSources, type BindingMap, type SourceId } from './bindings';
 import type { PadFamily, PromptDevice } from './padFamily';
 
-/** Which kind of device the player used last. Prompts show keys or pad glyphs accordingly. */
-export type DeviceKind = 'keyboard' | 'gamepad';
+/** Which kind of device the player used last. Prompts show keys, pad glyphs or (P7-007) the on screen touch buttons. */
+export type DeviceKind = 'keyboard' | 'gamepad' | 'touch';
 
 /** Standard mapping button names per pad family (P2-075). Generic pads are numbered 1 up (index + 1), d-pad words kept. */
 const PAD_LABELS: Record<PadFamily, Record<number, string>> = {
@@ -58,9 +58,12 @@ export function sourceLabel(source: SourceId, family: PadFamily = 'xbox'): strin
 
 export const isPadSource = (s: SourceId): boolean => s.startsWith('pad:');
 export const isKeyboardSource = (s: SourceId): boolean => s.startsWith('key:') || s.startsWith('mouse:');
+/** P7-007: a source of the on screen touch controls (`touch:*`). */
+export const isTouchSource = (s: SourceId): boolean => s.startsWith('touch:');
 
 /** First binding source of `action` that belongs to `device` (injected `act:` sources never count), or null. */
 export function primarySource(bindings: BindingMap, action: ActionId, device: DeviceKind): SourceId | null {
+  if (device === 'touch') return null;
   const list = bindings[action] as Parameters<typeof bindingSources>[0][];
   for (const b of list) {
     for (const s of bindingSources(b)) {
@@ -86,8 +89,8 @@ export function keySlotSource(bindings: BindingMap, action: ActionId): SourceId 
 }
 
 /** Keyboard or gamepad for a prompt device. */
-export const deviceKindOf = (d: PromptDevice | DeviceKind): DeviceKind => (d === 'keyboard' ? 'keyboard' : 'gamepad');
-const familyOf = (d: PromptDevice | DeviceKind): PadFamily => (d === 'keyboard' || d === 'gamepad' ? 'xbox' : d);
+export const deviceKindOf = (d: PromptDevice | DeviceKind): DeviceKind => (d === 'keyboard' || d === 'touch' ? d : 'gamepad');
+const familyOf = (d: PromptDevice | DeviceKind): PadFamily => (d === 'keyboard' || d === 'gamepad' || d === 'touch' ? 'xbox' : d);
 
 /**
  * "E" or "A" for the prompt of an action on the given device (`gamepad` means Xbox style; `playstation` gives "Square");
@@ -95,6 +98,8 @@ const familyOf = (d: PromptDevice | DeviceKind): PadFamily => (d === 'keyboard' 
  */
 export function actionLabel(bindings: BindingMap, action: ActionId, device: DeviceKind | PromptDevice): string {
   const kind = deviceKindOf(device);
+  // P7-007: touch has one on screen button per action, named by the action.
+  if (kind === 'touch') return actionName(action);
   const own = primarySource(bindings, action, kind);
   if (own) return sourceLabel(own, familyOf(device));
   const other = primarySource(bindings, action, kind === 'gamepad' ? 'keyboard' : 'gamepad');
@@ -113,7 +118,7 @@ export const actionName = (a: ActionId): string => ACTION_NAMES[a] ?? a.replace(
 
 /** Sources a rebind may capture: buttons and keys, never sticks or mouse movement. */
 export function isCapturable(source: SourceId): boolean {
-  if (source.startsWith('act:')) return false;
+  if (source.startsWith('act:') || source.startsWith('touch:')) return false;
   if (source === 'mouse:dx' || source === 'mouse:dy') return false;
   if (source.startsWith('pad:ls') || source.startsWith('pad:rs')) return false;
   return true;

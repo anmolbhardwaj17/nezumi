@@ -16,5 +16,5 @@ export interface GlyphSource {
 
 /** A fixed source (art bench, tests). */
 export function fixedGlyphs(device: PromptDevice = 'keyboard', bindings: BindingMap = defaultBindings()): GlyphSource {
-  return { promptDevice: device, padFamily: device === 'keyboard' ? 'xbox' : device, promptKey: device, getBindings: () => bindings };
+  return { promptDevice: device, padFamily: device === 'keyboard' || device === 'touch' ? 'xbox' : device, promptKey: device, getBindings: () => bindings };
 }

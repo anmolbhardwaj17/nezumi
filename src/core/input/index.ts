@@ -13,3 +13,4 @@ export { BINDING_MIGRATIONS, bindingsV1ToV2, migrateBindings, type BindingMigrat
 export { padFamily, parsePadId, PROMPT_DEVICES, type PadFamily, type PadIdInfo, type PromptDevice } from './padFamily';
 export * from './rumble';
 export { onePerPoll, type PollGuard } from './onePerPoll';
+export { TouchDevice, TOUCH_ACTIVE, TOUCH_TAP, TOUCH_MOUSE_GRACE_MS } from './touch';

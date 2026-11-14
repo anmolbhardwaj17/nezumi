@@ -1,5 +1,6 @@
 import {
   ACTION_DEFS,
+  actionName,
   deviceKindOf,
   padButtonLabel,
   primarySource,
@@ -34,7 +35,30 @@ export type GlyphShape =
   | { kind: 'dpad'; dir: DpadDir }
   | { kind: 'system'; icon: SystemIcon; text: string }
   /** Other pads: a numbered button. */
-  | { kind: 'numbered'; text: string };
+  | { kind: 'numbered'; text: string }
+  /** P7-007: one of the on screen touch buttons (the same icon the button on the glass shows), or the stick or the drag. */
+  | { kind: 'touch'; icon: TouchIcon };
+
+/** P7-007: the drawn icons of the touch controls (src/ui/glyphs/draw.ts draws each in code). */
+export type TouchIcon =
+  | 'stick' | 'drag' | 'jump' | 'sprint' | 'sneak' | 'rear' | 'interact' | 'gnaw' | 'squeak' | 'gadget' | 'throw'
+  | 'dodge' | 'attack' | 'block' | 'ally_hold' | 'ally_distract' | 'pause' | 'confirm' | 'cancel' | 'arrow_up'
+  | 'arrow_down' | 'arrow_left' | 'arrow_right' | 'fullscreen';
+
+const TOUCH_ICONS: Record<ActionId, TouchIcon> = {
+  move: 'stick', look: 'drag', sprint: 'sprint', sneak: 'sneak', jump: 'jump', rear: 'rear', interact: 'interact', gnaw: 'gnaw',
+  squeak: 'squeak', gadget: 'gadget', throw: 'throw', dodge: 'dodge', attack: 'attack', block: 'block', ally_hold: 'ally_hold',
+  ally_distract: 'ally_distract', pause: 'pause', ui_up: 'arrow_up', ui_down: 'arrow_down', ui_left: 'arrow_left',
+  ui_right: 'arrow_right', ui_confirm: 'confirm', ui_cancel: 'cancel', ui_fullscreen: 'fullscreen',
+};
+
+/** Labels of the touch glyphs (the debug state and screen readers): what the player touches. */
+const TOUCH_LABELS: Partial<Record<ActionId, string>> = { move: 'Stick', look: 'Drag', ui_confirm: 'Tap', ui_cancel: 'Back' };
+
+/** P7-007: the glyph of an action's on screen touch control. Sprint is the stick pushed to its rim. */
+export function touchGlyph(action: ActionId): Glyph {
+  return { shape: { kind: 'touch', icon: TOUCH_ICONS[action] }, label: TOUCH_LABELS[action] ?? actionName(action), device: 'touch' };
+}
 
 export interface Glyph {
   shape: GlyphShape;
@@ -84,7 +108,7 @@ function padGlyph(n: number, family: PadFamily): GlyphShape {
   return { kind: 'numbered', text: String(n + 1) };
 }
 
-const familyFor = (device: PromptDevice, padFamily: PadFamily): PadFamily => (device === 'keyboard' ? padFamily : device);
+const familyFor = (device: PromptDevice, padFamily: PadFamily): PadFamily => (device === 'keyboard' || device === 'touch' ? padFamily : device);
 
 /**
  * Glyph of one binding source. Keys become a key cap with the key's text, mouse buttons a mouse, pad buttons the glyph of
@@ -93,6 +117,10 @@ const familyFor = (device: PromptDevice, padFamily: PadFamily): PadFamily => (de
 export function sourceGlyph(source: SourceId, device: PromptDevice, padFamily: PadFamily = 'xbox'): Glyph {
   const fam = familyFor(device, padFamily);
   const [kind, rest = ''] = source.split(/:(.*)/s);
+  if (kind === 'touch') {
+    const a = rest.startsWith('move') ? 'move' : rest.startsWith('look') ? 'look' : rest.replace(/^b:/, '').replace(/:[xy]$/, '');
+    if (a in ACTION_DEFS) return touchGlyph(a as ActionId);
+  }
   if (kind === 'pad') {
     const m = /^b(\d+)$/.exec(rest);
     if (m) {
@@ -138,6 +166,8 @@ function axisGlyph(bindings: BindingMap, action: ActionId, device: PromptDevice,
  * other one (so a prompt never shows nothing), else a key cap with the action name.
  */
 export function actionGlyph(bindings: BindingMap, action: ActionId, device: PromptDevice, padFamily: PadFamily = 'xbox'): Glyph {
+  // P7-007: touch has one fixed control per action (never rebound).
+  if (device === 'touch') return touchGlyph(action);
   if (ACTION_DEFS[action].kind === 'axis2') {
     const own = axisGlyph(bindings, action, device, padFamily);
     if (own) return own;
@@ -154,4 +184,4 @@ export function actionGlyph(bindings: BindingMap, action: ActionId, device: Prom
 }
 
 /** True when the glyph is drawn for a pad (any family). */
-export const isPadGlyph = (g: Glyph): boolean => g.device !== 'keyboard';
+export const isPadGlyph = (g: Glyph): boolean => g.device !== 'keyboard' && g.device !== 'touch';

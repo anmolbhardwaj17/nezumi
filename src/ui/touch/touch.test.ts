@@ -1,0 +1,82 @@
+import { describe, expect, it } from 'vitest';
+import { contextButtons, shortVerb, type HudTouchContext } from './contextButtons';
+import { STICK, stickBegin, stickMove, stickOutput } from './touchStick';
+import { shouldOffer } from './fullscreenOffer';
+import { touchUnit } from './touchControls';
+
+const none: HudTouchContext = { prompt: null, gadget: null, throwLeft: null, ally: null, fight: null };
+const actions = (h: HudTouchContext, p: Parameters<typeof contextButtons>[1]): string[] => contextButtons(h, p).map((b) => b.action);
+
+describe('context buttons (P7-007)', () => {
+  it('on open floor: jump, sneak, squeak and rear up only', () => {
+    expect(actions(none, { mode: 'ground', squeakCooldown: 0 }).sort()).toEqual(['jump', 'rear', 'sneak', 'squeak']);
+  });
+  it('a prompt adds its one context button with its verb', () => {
+    const b = contextButtons({ ...none, prompt: { action: 'interact', verb: 'Hide' } }, { mode: 'ground' });
+    expect(b.find((x) => x.slot === 'context')).toMatchObject({ action: 'interact', label: 'Hide' });
+    const g = contextButtons({ ...none, prompt: { action: 'gnaw', verb: 'Chew through the rope' } }, { mode: 'ground' });
+    expect(g.find((x) => x.slot === 'context')).toMatchObject({ action: 'gnaw', label: 'Chew' });
+    const h = contextButtons({ ...none, prompt: { action: 'gadget', verb: 'Hook' }, gadget: 'thread_line' }, { mode: 'ground' });
+    expect(h.filter((x) => x.action === 'gadget')).toHaveLength(1);
+  });
+  it('no squeak while carrying, hidden, cooling down or in the air', () => {
+    for (const p of [{ mode: 'ground', carrying: 'capsule' }, { mode: 'hide', hidden: true }, { mode: 'ground', squeakCooldown: 0.5 }, { mode: 'air' }]) {
+      expect(actions(none, p)).not.toContain('squeak');
+    }
+  });
+  it('hidden: a Leave button, no squeak or rear up', () => {
+    const b = contextButtons(none, { mode: 'hide', hidden: true });
+    expect(b.find((x) => x.slot === 'context')).toMatchObject({ action: 'interact', label: 'Leave' });
+    expect(b.map((x) => x.action)).not.toContain('squeak');
+  });
+  it('climbing: Jump reads Leap off, no rear up', () => {
+    const b = contextButtons(none, { mode: 'climb' });
+    expect(b.find((x) => x.action === 'jump')?.label).toBe('Leap off');
+    expect(b.map((x) => x.action)).not.toContain('rear');
+  });
+  it('a fight adds bite and dodge (block with the shield); Ginko adds her two', () => {
+    expect(actions({ ...none, fight: { shield: true } }, { mode: 'ground' })).toEqual(expect.arrayContaining(['attack', 'dodge', 'block']));
+    expect(actions({ ...none, ally: { holdWord: 'Wait' } }, { mode: 'ground' })).toEqual(expect.arrayContaining(['ally_hold', 'ally_distract']));
+    expect(actions(none, { mode: 'ground' })).not.toContain('attack');
+  });
+  it('sneak is a toggle that shows its state', () => {
+    expect(contextButtons(none, { mode: 'ground', sneaking: true }).find((b) => b.action === 'sneak')).toMatchObject({ kind: 'toggle', on: true });
+  });
+  it('slots never repeat', () => {
+    const all = contextButtons({ prompt: { action: 'interact', verb: 'Pick up' }, gadget: 'thread_line', throwLeft: 2, ally: { holdWord: 'Wait' }, fight: { shield: true } }, { mode: 'ground' });
+    expect(new Set(all.map((b) => b.slot)).size).toBe(all.length);
+  });
+  it('short verbs', () => {
+    expect(shortVerb('Hide')).toBe('Hide');
+    expect(shortVerb('Talk to Ginko')).toBe('Talk');
+  });
+});
+
+describe('floating stick (P7-007)', () => {
+  it('deadzone, full push, sprint past the rim, the base follows a long drag', () => {
+    const r = STICK.radius;
+    const s = stickBegin(100, 300);
+    expect(stickOutput(stickMove(s, 103, 300)).x).toBe(0);
+    const up = stickOutput(stickMove(s, 100, 300 - r));
+    expect(up.y).toBeCloseTo(1);
+    expect(up.sprint).toBe(false);
+    expect(stickOutput(stickMove(s, 100, 300 - r * 1.3)).sprint).toBe(true);
+    const far = stickMove(s, 100 + r * 3, 300);
+    expect(far.ox).toBeCloseTo(100 + r * (3 - STICK.followAt));
+    expect(stickOutput(far).x).toBeCloseTo(1);
+  });
+});
+
+describe('touch layout (P7-007)', () => {
+  it('the button unit keeps every button (0.9 u and up) over 44 px on a phone and grows on a tablet', () => {
+    expect(touchUnit(844, 390) * 0.9).toBeGreaterThanOrEqual(44);
+    expect(touchUnit(1024, 768)).toBeGreaterThan(touchUnit(844, 390));
+    expect(touchUnit(2732, 2048)).toBeLessThanOrEqual(70);
+  });
+  it('full screen is offered once, only where it works', () => {
+    expect(shouldOffer({ offered: false, declined: false, supported: true, active: false })).toBe(true);
+    expect(shouldOffer({ offered: true, declined: false, supported: true, active: false })).toBe(false);
+    expect(shouldOffer({ offered: false, declined: true, supported: true, active: false })).toBe(false);
+    expect(shouldOffer({ offered: false, declined: false, supported: false, active: false })).toBe(false);
+  });
+});

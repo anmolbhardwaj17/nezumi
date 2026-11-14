@@ -113,6 +113,10 @@ import creditsJson from './data/credits.json';
 import { isKnownWord } from './world/signage/words';
 import { prebuildRatLooks } from './actors/pup/pupEscort';
 import { GameplayFx } from './fx/gameplayFx';
+import { TouchDevice } from './core/input/touch';
+import { createTouchControls } from './ui/touch/touchControls';
+import { NO_TOUCH_HUD } from './ui/touch/contextButtons';
+import { createFullscreenOffer } from './ui/touch/fullscreenOffer';
 
 async function boot(): Promise<void> {
   const gameRoot = document.getElementById('game-root') as HTMLElement;
@@ -125,6 +129,9 @@ async function boot(): Promise<void> {
   input.addDevice(keyboardMouse);
   const pads = new GamepadDevice();
   input.addDevice(pads);
+  // P7-007: touch is one more device: the on screen controls feed it, gameplay reads only actions.
+  const touchDevice = new TouchDevice();
+  input.addDevice(touchDevice);
   game.addLateSystem(() => input.endStep());
   attachPointerLock(gameRoot, () => game.scene === 'test');
   // P3-037: the click that grabs the pointer lock is never an attack (left mouse) or any other mouse action.
@@ -1553,6 +1560,16 @@ async function boot(): Promise<void> {
   // ---- P7-227: never a black window: a lost WebGL context and full screen covers nothing took down -----------------------
   const gfxNote = createGfxNote(uiRoot);
   // P7-087: a phone or tablet held upright shows "Turn your phone sideways" and the game waits; landscape resumes it.
+  // P7-007: the touch controls (stick, drag, context buttons, pause) and the full screen offer on the first touch.
+  const touchControls = createTouchControls(uiRoot, { device: touchDevice, toggleSneak: () => settings.controls.toggleSneak });
+  const fullscreenOffer = createFullscreenOffer(uiRoot, fullscreen);
+  window.addEventListener(
+    'pointerdown',
+    (e) => {
+      if (e.pointerType === 'touch') fullscreenOffer.noteTouch();
+    },
+    true,
+  );
   const rotatePrompt = createRotatePrompt(uiRoot, {
     onChange: (shown) => {
       game.setHold(shown);
@@ -1683,6 +1700,13 @@ async function boot(): Promise<void> {
     }
     hub.frame(hudOn && !loading.visible);
     hud.update(dtMs / 1000);
+    // P7-007: the touch controls while touch is the device in use and play (or a cutscene: Skip only) is on screen.
+    // Nothing is read for them (no HUD facts, no player snapshot) unless touch is the device in use.
+    if (input.promptDevice === 'touch' || touchControls.visible) {
+      const cutTouch = cutscenes.playing && !pause.visible && !resultsScreen.shell.visible && !loading.visible;
+      const show = input.promptDevice === 'touch' && !rotatePrompt.visible && (hudOn || cutTouch) && !retryFlow.active;
+      touchControls.update({ show, mode: hudOn ? 'play' : 'cutscene', hud: show && hudOn ? hud.touchContext() : NO_TOUCH_HUD, player: show && hudOn ? (regions.playerSnapshot() ?? null) : null });
+    }
     subtitleBox.suppress(pause.visible);
     subtitleBox.tick();
     title?.tick();
@@ -1848,6 +1872,8 @@ async function boot(): Promise<void> {
                 endBeat: { ...endBeat.describe(), camera: regions.endBeatBlend },
                 paused: game.loop.paused,
                 rotatePrompt: { visible: rotatePrompt.visible, held: game.holding },
+                // P7-007: the touch controls (buttons shown with their boxes, the stick, the drag) and the full screen offer.
+                touch: { ...touchControls.describe(), offer: fullscreenOffer.describe() },
                 title: describeShell(title?.shell ?? null),
                 pause: describeShell(pause),
                 results: describeShell(resultsScreen.shell),
