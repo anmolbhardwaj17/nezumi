@@ -654,7 +654,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     addLight,
     glowTex,
     wind,
-    mats: { housing, rail, steelDark, black, rope, pachinkoGlow, kobanGlow, redLamp, lantern: lanternMat },
+    mats: { housing, rail, steelDark, black, rope, pachinkoGlow, kobanGlow, redLamp, lantern: lanternMat, stone: pillarMat },
   });
   // P6-038: the shop fronts behind the half raised shutters (render only: Basic material, one draw; no collider change).
   if (shopBays.length > 0) {

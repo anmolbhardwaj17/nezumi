@@ -550,6 +550,63 @@ function cabinet(b: PartBuilder): void {
   b.box('paint', 0x1a1408, [0.05, 0.05, 0.003], { at: [-w / 4, 0.92, fz + 0.003], rot: [0, 0, Math.PI / 4] });
 }
 
+/**
+ * P7-243 (audit row 9): the koban's notice board, on the wall left of its door (wall at z = 0, front +z, origin on the
+ * floor under the board). An aluminium frame with a little rain hood, a cork backing, and the posters a police box keeps
+ * up: a wanted notice with a red header and a photo, a blue safety notice, a yellow one, a card, pins. Text is grey lines
+ * (no words). Batch surfaces only (metal, cardboard, paper, paint, plastic): no draw of its own in the arcade.
+ */
+export const KOBAN_BOARD = { w: 0.78, h: 0.66, y: 1.35 } as const;
+function kobanBoard(b: PartBuilder): void {
+  const { w, h, y } = KOBAN_BOARD;
+  const AL = 0xb4b8bc;
+  // Cork backing and the frame round it.
+  b.box('cardboard', 0xb88a58, [w - 0.04, h - 0.04, 0.012], { at: [0, y, 0.01] });
+  for (const s of [-1, 1]) {
+    b.box('metal', AL, [0.022, h, 0.024], { at: [s * (w / 2 - 0.011), y, 0.012] });
+    b.box('metal', AL, [w, 0.022, 0.024], { at: [0, y + s * (h / 2 - 0.011), 0.012] });
+  }
+  // The hood: a sheet sloping out over the top edge, its two cheeks.
+  b.box('metal', AL, [w + 0.06, 0.006, 0.085], { at: [0, y + h / 2 + 0.03, 0.04], rot: [0.32, 0, 0] });
+  for (const s of [-1, 1]) b.box('metal', AL, [0.006, 0.03, 0.07], { at: [s * (w / 2 + 0.024), y + h / 2 + 0.014, 0.034] });
+  const Z = 0.0165;
+  const sheet = (x: number, cy: number, sw: number, sh: number, ground: number, roll: number): ((dx: number, dy: number, bw: number, bh: number, color: number) => void) => {
+    b.box('paper', ground, [sw, sh, 0.001], { at: [x, cy, Z], rot: [0, 0, roll] });
+    const c = Math.cos(roll);
+    const sn = Math.sin(roll);
+    return (dx, dy, bw, bh, color) => b.box('paint', color, [bw, bh, 0.001], { at: [x + dx * c - dy * sn, cy + dx * sn + dy * c, Z + 0.001], rot: [0, 0, roll] });
+  };
+  const lines = (put: (dx: number, dy: number, bw: number, bh: number, color: number) => void, x0: number, y0: number, n: number, lw: number): void => {
+    for (let i = 0; i < n; i++) put(x0 + (i % 3 === 2 ? -lw * 0.15 : 0), y0 - i * 0.022, lw * (i % 3 === 2 ? 0.7 : 1), 0.007, 0x4a4a4c);
+  };
+  // The wanted notice (A4): red header, a grey photo, lines of text.
+  const a = sheet(-0.2, y + 0.04, 0.21, 0.297, 0xf2f0ea, 0.02);
+  a(0, 0.12, 0.19, 0.035, 0xb0201c);
+  a(-0.045, 0.035, 0.08, 0.1, 0x8a8c90);
+  a(-0.045, 0.045, 0.045, 0.055, 0x5a5c60);
+  lines(a, 0.055, 0.075, 4, 0.07);
+  lines(a, 0, -0.05, 4, 0.17);
+  // A blue safety notice, landscape.
+  const bl = sheet(0.15, y + 0.17, 0.25, 0.17, 0xf4f4f0, -0.03);
+  bl(0, 0.06, 0.25, 0.04, 0x2a5aa8);
+  lines(bl, 0, 0.01, 3, 0.2);
+  bl(0.08, -0.055, 0.05, 0.03, 0x2a5aa8);
+  // A yellow notice, a white card under it.
+  const ye = sheet(0.18, y - 0.13, 0.17, 0.22, 0xe6cc3a, 0.05);
+  ye(0, 0.075, 0.14, 0.03, 0x1e1e20);
+  lines(ye, 0, 0.025, 4, 0.13);
+  const card = sheet(-0.02, y - 0.2, 0.1, 0.07, 0xfafaf6, -0.08);
+  lines(card, 0, 0.012, 2, 0.07);
+  // Pins.
+  for (const [px, py, c] of [
+    [-0.2, y + 0.18, 0xc0281e],
+    [0.15, y + 0.25, 0x2a5aa8],
+    [0.18, y - 0.03, 0xc0281e],
+    [-0.02, y - 0.17, 0xe0b020],
+  ] as const)
+    b.sphere('plastic', c, 0.006, { at: [px, py, 0.021] }, 6);
+}
+
 const awningCollider = (w: number, depth: number): ColliderSpec[] => [box([w / 2, 0.015, depth / 2], [0, AWNING_TOP - 0.015, depth / 2])];
 
 /** One roof truss across the arcade: a pitched steel rafter pair from eave to ridge, a tie, struts and the eave brackets. */
@@ -717,6 +774,7 @@ export const SHOTENGAI_PREFABS: readonly PrefabDef[] = [
     colliders: () => awningCollider(AWNING_PACHINKO.x1 - AWNING_PACHINKO.x0, AWNING_PACHINKO.z1 - AWNING_PACHINKO.z0),
   }),
   def({ id: 'sg_cabinet', label: 'steel electrical cabinet under the cable tray', family: 'utility', size: [CABINET.x1 - CABINET.x0 + 0.03, CABINET.h, CABINET.z1 - CABINET.z0 + 0.03], usedBy: ['shotengai'], surface: 'metal', shadow: true, build: cabinet, colliders: () => [box([(CABINET.x1 - CABINET.x0) / 2, CABINET.h / 2, (CABINET.z1 - CABINET.z0) / 2], [0, CABINET.h / 2, 0])] }),
+  def({ id: 'sg_koban_board', label: 'koban notice board with posters', family: 'utility', size: [0.84, 1.726, 0.083], usedBy: ['shotengai'], surface: 'metal', shadow: false, build: kobanBoard }),
   def({ id: 'sg_truss', label: 'arcade roof truss', family: 'utility', size: [0.12, 7.99, 8.43], usedBy: ['shotengai'], surface: 'metal', shadow: true, build: truss }),
   def({ id: 'sg_sodium_lamp', label: 'sodium pendant lamp', family: 'utility', size: [0.52, 3.1, 0.52], usedBy: ['shotengai'], surface: 'metal', shadow: false, build: sodiumLamp }),
   def({ id: 'sg_cables_west', label: 'overhead cable bundles (west half)', family: 'utility', size: [19.52, 3.61, 7.78], usedBy: ['shotengai'], surface: 'cloth', shadow: false, build: cablesWest }),

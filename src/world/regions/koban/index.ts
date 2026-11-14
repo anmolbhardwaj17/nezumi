@@ -784,8 +784,44 @@ async function build(_ctx: BuildContext, variant: RegionVariant): Promise<BuiltR
     pcyl('f', 'plastic', C.red, [x + 0.01, Y + 0.05, z + 0.005], [x + 0.02, Y + 0.16, z - 0.004], 0.004, 5);
     smalls.push({ id: 'pens', pos: [x, Y, z] });
   };
+  // P7-243 (audit row 10): a flat monitor (a dim standby screen), a keyboard and mouse, an in tray, on two of the six desks.
+  const monitor = (x: number, z: number, face: 1 | -1): void => {
+    pbox('f', 'plastic', 0x2a2c30, [x - 0.1, Y, z - 0.08], [x + 0.1, Y + 0.012, z + 0.08]);
+    pbox('f', 'plastic', 0x2a2c30, [x - 0.025, Y + 0.012, z - 0.015 - face * 0.03], [x + 0.025, Y + 0.24, z + 0.015 - face * 0.03]);
+    const zf = z;
+    pbox('f', 'plastic', 0x34373c, [x - 0.25, Y + 0.17, zf - 0.02], [x + 0.25, Y + 0.48, zf + 0.02], [-face * 0.08, 0, 0]);
+    pbox('f', 'glow', 0x16222c, [x - 0.232, Y + 0.186, zf + face * 0.021 - 0.001], [x + 0.232, Y + 0.464, zf + face * 0.021 + 0.001], [-face * 0.08, 0, 0]);
+    pbox('f', 'glow', 0x2a8040, [x + 0.21, Y + 0.176, zf + face * 0.021 - 0.001], [x + 0.216, Y + 0.18, zf + face * 0.021 + 0.002], [-face * 0.08, 0, 0]);
+    smalls.push({ id: 'monitor', pos: [x, Y, z] });
+  };
+  const keyboard = (x: number, z: number, face: 1 | -1, mouseX: number): void => {
+    pbox('f', 'plastic', 0xd4d0c4, [x - 0.22, Y, z - 0.075], [x + 0.22, Y + 0.022, z + 0.075]);
+    // Five rows of keys (the row nearest the user is the space bar row, shorter).
+    for (let k = 0; k < 5; k++) {
+      const kz = z - face * (0.05 - k * 0.025);
+      pbox('f', 'plastic', 0x9a968a, [x - (k === 4 ? 0.1 : 0.2), Y + 0.022, kz - 0.009], [x + (k === 4 ? 0.1 : 0.2), Y + 0.028, kz + 0.009]);
+    }
+    psph('f', 'plastic', 0xd4d0c4, [mouseX, Y + 0.012, z + face * 0.01], 0.03, 10, [0.7, 0.42, 1]);
+    pcyl('f', 'plastic', 0x2a2c30, [mouseX, Y + 0.004, z - face * 0.02], [mouseX - 0.02, Y + 0.004, z - face * 0.3], 0.003, 4);
+  };
+  const inTray = (x: number, z: number, yaw: number, sheets: number): void => {
+    const c = Math.cos(yaw);
+    const s = Math.sin(yaw);
+    const at = (u: number, v: number): [number, number] => [x + u * c + v * s, z - u * s + v * c];
+    pbox('f', 'plastic', 0x3a4a5a, [x - 0.13, Y, z - 0.17], [x + 0.13, Y + 0.006, z + 0.17], [0, yaw, 0]);
+    for (const u of [-1, 1]) {
+      const [px, pz] = at(u * 0.126, 0);
+      pbox('f', 'plastic', 0x3a4a5a, [px - 0.004, Y, pz - 0.17], [px + 0.004, Y + 0.05, pz + 0.17], [0, yaw, 0]);
+    }
+    const [bx, bz] = at(0, -0.166);
+    pbox('f', 'plastic', 0x3a4a5a, [bx - 0.13, Y, bz - 0.004], [bx + 0.13, Y + 0.05, bz + 0.004], [0, yaw, 0]);
+    for (let k = 0; k < sheets; k++) pbox('f', 'paper', k % 3 === 2 ? C.manila : C.paper, [x - 0.105, Y + 0.006 + k * 0.004, z - 0.148], [x + 0.105, Y + 0.01 + k * 0.004, z + 0.148], [0, yaw + (k % 2 ? 0.05 : -0.04), 0]);
+    smalls.push({ id: 'in_tray', pos: [x, Y, z] });
+  };
   // Island south row (chairs south: the front edge is z0).
-  folders(1.2, ISLAND.zS + 0.3, 5, 0.1);
+  monitor(1.36, ISLAND.zS + 0.52, -1);
+  keyboard(1.36, ISLAND.zS + 0.2, -1, 1.66);
+  folders(0.97, ISLAND.zS + 0.33, 5, 0.1);
   mug(1.75, ISLAND.zS + 0.18, 0xe8e0d0);
   papers(2.05, ISLAND.zS + 0.35, -0.2);
   radio(2.9, ISLAND.zS + 0.4, Math.PI);
@@ -793,7 +829,10 @@ async function build(_ctx: BuildContext, variant: RegionVariant): Promise<BuiltR
   phone(4.1, ISLAND.zS + 0.4);
   folders(4.6, ISLAND.zS + 0.32, 7, -0.15);
   // Island north row (chairs north: the front edge is z1).
-  papers(1.4, ISLAND.zN + 0.4, 0.3);
+  monitor(1.45, ISLAND.zN + 0.17, 1);
+  keyboard(1.45, ISLAND.zN + 0.5, 1, 1.78);
+  inTray(1.0, ISLAND.zN + 0.22, 0.15, 6);
+  papers(1.92, ISLAND.zN + 0.28, 0.3);
   penCup(2.0, ISLAND.zN + 0.55);
   folders(2.75, ISLAND.zN + 0.4, 3, 0.4);
   mug(3.2, ISLAND.zN + 0.52, 0xc8b898);
@@ -992,6 +1031,68 @@ async function build(_ctx: BuildContext, variant: RegionVariant): Promise<BuiltR
   }
   smalls.push({ id: 'radios', pos: [COUNTER.x0 + 0.25, COUNTER.top, 2.58] });
   psph('f', 'metal', C.chrome, [COUNTER.x1 - 0.15, COUNTER.top + 0.02, 0.8], 0.035, 12, [1, 0.6, 1]);
+  // P7-243 (audit row 10): the counter was a plain pale slab. All render only on the batch's existing surfaces (no draw):
+  {
+    const X1 = COUNTER.x1;
+    const T = COUNTER.top;
+    const { z0, z1 } = COUNTER;
+    // The bell on its black base and its plunger.
+    pcyl('f', 'plastic', C.black, [X1 - 0.15, T, 0.8], [X1 - 0.15, T + 0.012, 0.8], 0.042, 14);
+    pcyl('f', 'metal', C.chrome, [X1 - 0.15, T + 0.035, 0.8], [X1 - 0.15, T + 0.055, 0.8], 0.006, 6);
+    // The laminate top's front edge: a dark brown band 6 mm proud, an aluminium nosing strip under it.
+    pbox('f', 'plastic', 0x3a2c22, [X1 + 0.05, T - 0.04, z0 - 0.03], [X1 + 0.056, T, z1 + 0.03]);
+    pbox('f', 'metal', C.chrome, [X1, T - 0.052, z0], [X1 + 0.012, T - 0.04, z1]);
+    // The front: four raised panels between steel pilasters, a rail under the top, notices taped on two panels at rat height.
+    const bays = 4;
+    const bw = (z1 - z0) / bays;
+    for (let k = 0; k <= bays; k++) {
+      const z = z0 + k * bw;
+      pbox('f', 'enamel', C.steelDark, [X1, 0.08, Math.max(z0, z - 0.022)], [X1 + 0.014, T - 0.052, Math.min(z1, z + 0.022)]);
+    }
+    for (let k = 0; k < bays; k++) {
+      const za = z0 + k * bw + 0.06;
+      const zb = z0 + (k + 1) * bw - 0.06;
+      pbox('f', 'enamel', 0xaab4ae, [X1, 0.16, za], [X1 + 0.006, T - 0.14, zb]);
+      pbox('f', 'enamel', 0x7c8680, [X1, 0.15, za - 0.008], [X1 + 0.004, 0.16, zb + 0.008]);
+    }
+    pbox('f', 'enamel', C.steelDark, [X1, T - 0.11, z0], [X1 + 0.01, T - 0.09, z1]);
+    // Notices: a white sheet with a blue header, a yellow one with a red bar (tape corners pale), slightly crooked.
+    const notice = (zc: number, y: number, w: number, h: number, ground: number, bar: number, roll: number): void => {
+      pbox('f', 'paper', ground, [X1 + 0.007, y - h / 2, zc - w / 2], [X1 + 0.009, y + h / 2, zc + w / 2], [roll, 0, 0]);
+      pbox('f', 'paper', bar, [X1 + 0.0095, y + h / 2 - 0.05, zc - w / 2 + 0.012], [X1 + 0.0105, y + h / 2 - 0.015, zc + w / 2 - 0.012], [roll, 0, 0]);
+      for (const ty of [-1, 1]) pbox('f', 'paper', 0xe8e4d4, [X1 + 0.0095, y + ty * (h / 2 - 0.008) - 0.008, zc - w / 2 - 0.006], [X1 + 0.011, y + ty * (h / 2 - 0.008) + 0.008, zc - w / 2 + 0.03], [roll, 0, 0]);
+    };
+    notice(z0 + bw * 1.5, 0.52, 0.21, 0.297, 0xf0eee6, 0x2a4a8a, 0.03);
+    notice(z0 + bw * 2.5 + 0.04, 0.48, 0.21, 0.26, 0xe8d860, 0xc02a1e, -0.05);
+    // The visitors' screen: an aluminium frame on the top, its acrylic shown as a few thin glints (the glass surface is
+    // opaque; haze streaks cost a draw here: the only other haze, vent B's, is out of the lobby views), the paper slot.
+    const sx = X1 - 0.33;
+    const sz0 = 1.55;
+    const sz1 = 2.75;
+    const sTop = T + 0.56;
+    const slot = { z0: 1.95, z1: 2.35, y: T + 0.07 };
+    for (const z of [sz0, sz1]) pbox('f', 'metal', C.chrome, [sx - 0.012, T, z - 0.012], [sx + 0.012, sTop, z + 0.012]);
+    pbox('f', 'metal', C.chrome, [sx - 0.012, sTop - 0.02, sz0], [sx + 0.012, sTop, sz1]);
+    pbox('f', 'metal', C.chrome, [sx - 0.01, slot.y, sz0], [sx + 0.01, slot.y + 0.016, sz1]);
+    for (const [za, zb] of [
+      [sz0 + 0.012, slot.z0],
+      [slot.z1, sz1 - 0.012],
+    ] as const)
+      pbox('f', 'metal', C.chrome, [sx - 0.008, T, za], [sx + 0.008, slot.y, zb]);
+    for (let k = 0; k < 5; k++) {
+      const za = sz0 + 0.06 + k * 0.23;
+      pbox('f', 'glass', 0xb8c8d0, [sx - 0.0015, slot.y + 0.05 + (k % 2) * 0.06, za], [sx + 0.0015, sTop - 0.06 - (k % 3) * 0.05, za + 0.008 + (k % 2) * 0.006], [0.25, 0, 0]);
+    }
+    // The forms tray on the visitors' side: a grey plastic tray with a stack of blank forms and a pen on its cord.
+    const fx = X1 - 0.13;
+    const fz = 2.95;
+    pbox('f', 'plastic', 0x5a6064, [fx - 0.12, T, fz - 0.16], [fx + 0.12, T + 0.006, fz + 0.16]);
+    for (const a of [-1, 1]) pbox('f', 'plastic', 0x5a6064, [fx + a * 0.12 - 0.004, T, fz - 0.16], [fx + a * 0.12 + 0.004, T + 0.035, fz + 0.16]);
+    for (const s of [-1, 1]) pbox('f', 'plastic', 0x5a6064, [fx - 0.12, T, fz + s * 0.16 - 0.004], [fx + 0.12, T + 0.035, fz + s * 0.16 + 0.004]);
+    for (let k = 0; k < 4; k++) pbox('f', 'paper', k % 2 ? 0xf2f0e8 : 0xe6e8f0, [fx - 0.105, T + 0.006 + k * 0.004, fz - 0.148], [fx + 0.105, T + 0.01 + k * 0.004, fz + 0.148], [0, (k - 1.5) * 0.03, 0]);
+    pcyl('f', 'plastic', 0x1a3a8a, [fx - 0.06, T + 0.026, fz - 0.1], [fx + 0.05, T + 0.026, fz + 0.06], 0.005, 6);
+    smalls.push({ id: 'forms', pos: [fx, T, fz] });
+  }
   // The bench: slats on two steel frames.
   for (const x of [BENCH.x0 + 0.04, BENCH.x1 - 0.04]) {
     pbox('f', 'metal', C.steelDark, [x - 0.02, 0, BENCH.z0 + 0.02], [x + 0.02, BENCH.seat - 0.03, BENCH.z0 + 0.05]);

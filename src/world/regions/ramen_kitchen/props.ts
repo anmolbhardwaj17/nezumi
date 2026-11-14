@@ -527,12 +527,25 @@ function spiceShelf(b: PartBuilder): void {
   }
   // Tins (printed labels from the shared atlas, P7-241) and bottles on the upper board (the three loose jars on the lower
   // board are knockable props the region adds).
+  // P7-259: the tins were 5 cm pale steel cans with a cream label and read as white dots from the game camera. Now 7 cm
+  // painted tins (a red, a mustard, a green and a red again, like the shop's own spice brands) with a bright label band
+  // tinted to the tin, a silver lid with a rolled rim, so each one is a colour block from the floor.
   const labels = [LABEL_ATLAS.jars.chili, LABEL_ATLAS.jars.sesame, LABEL_ATLAS.jars.pepper, LABEL_ATLAS.jars.menma];
+  const TINS: ReadonlyArray<[number, number]> = [
+    [0xc0302a, 0xffb8a8],
+    [0xd8a224, 0xfff0b8],
+    [0x2f7a44, 0xc8f0c8],
+    [0xb8282a, 0xffe0c8],
+  ];
+  const TIN_R = 0.035;
   for (let i = 0; i < 4; i++) {
-    const h = 0.075 + (i % 3) * 0.012;
-    const at: V3 = [-w / 2 + 0.08 + i * 0.075, SHELF.highTop, dd / 2];
-    b.lathe('metal', 0xb4bac2, [[0.026, 0], [0.026, h], [0, h]], { at }, 8);
-    labelWrap(b, pick(labels, i), 0.0264, 0.012, h - 0.01, { at, rot: [0, 0.4 + i * 1.3, 0] }, 8, 1);
+    const [body, band] = pick(TINS, i);
+    const h = 0.1 + (i % 3) * 0.012;
+    const at: V3 = [-w / 2 + 0.07 + i * 0.085, SHELF.highTop, dd / 2 - 0.004];
+    b.lathe('paint', body, [[TIN_R, 0], [TIN_R, h - 0.012], [0, h - 0.012]], { at }, 12);
+    labelWrap(b, pick(labels, i), TIN_R + 0.0012, 0.018, h - 0.026, { at, rot: [0, 0.3 + i * 1.3, 0] }, 12, 1, band);
+    // The lid: a silver cap a touch wider than the tin, a rolled rim, a flat top.
+    b.lathe('metal', 0xc8ccd0, [[TIN_R + 0.002, h - 0.013], [TIN_R + 0.003, h - 0.006], [TIN_R + 0.001, h], [0, h]], { at }, 12);
   }
   for (let i = 0; i < 2; i++) {
     const h = 0.15 + i * 0.03;
@@ -768,10 +781,23 @@ const PANTRY_SACKS = def({
  * and y GETA.up stands it upright again.
  */
 export const GETA = { len: 0.26, w: 0.11, plank: 0.024, tooth: 0.075, up: 0.0375 } as const;
+/**
+ * P7-259: the pair. On its own the geta on its side read as an abstract block from the game camera, so its partner stands
+ * upright beside its heel (never on the channel's open +x side), turned: the upright one shows the
+ * footbed, the strap and the teeth, and the one on its side then reads as the same shoe knocked over. It stands off the
+ * heel end (local -z), turned, so its teeth show against the floor (right behind the plank they merged into it). Its centre.
+ */
+export const GETA_PARTNER = { x: -0.07, z: -0.24, yaw: 0.6 } as const;
 function geta(b: PartBuilder): void {
+  const { w, tooth: H } = GETA;
+  b.group({ at: [H / 2, w / 2, 0], rot: [0, 0, HALF_PI] }, () => getaParts(b));
+  b.group({ at: [GETA_PARTNER.x, 0, GETA_PARTNER.z], rot: [0, GETA_PARTNER.yaw, 0] }, () => b.group({ at: [0, 0, -0.12] }, () => getaParts(b)));
+}
+/** One geta built upright: teeth on the floor (y 0), plank on top, toe toward +z, the channel's middle at z 0.12. */
+function getaParts(b: PartBuilder): void {
   const { len, w, plank: T, tooth: H } = GETA;
   const zc = 0.12;
-  b.group({ at: [H / 2, w / 2, 0], rot: [0, 0, HALF_PI] }, () => {
+  {
     // Raw pale kiri wood (matte `paper`: the old wood texture read black at this size). The plank: rounded toe and heel
     // corners, a darker worn footbed.
     b.bevelBox('paper', 0xd9bf98, [w, T, len], { axis: 'y', r: 0.022, seg: 3 }, { at: [0, H + T / 2, zc] });
@@ -789,15 +815,15 @@ function geta(b: PartBuilder): void {
       b.tube('cloth', 0x24304a, [toe, [s * 0.012, top + 0.03, zc + 0.04], [s * 0.036, top + 0.032, zc - 0.01], [s * 0.045, top + 0.012, zc - 0.035], [s * 0.046, top + 0.001, zc - 0.04]], 0.0055, undefined, 4, 8);
     }
     b.sphere('cloth', 0x8a2a2a, 0.008, { at: [toe[0], toe[1] + 0.004, toe[2]] }, 5);
-  });
+  }
 }
 
-/** The geta on its side, by the back door (the rat tucks in between its teeth). Was a white rubber clog until P7-242. */
+/** The geta pair by the back door: one on its side (the rat tucks in between its teeth), its partner upright behind it (P7-259). Was a white rubber clog until P7-242. */
 const CLOG = def({
   id: 'kit_clog',
-  label: 'wooden geta on its side',
+  label: 'pair of wooden geta, one on its side',
   family: 'small',
-  size: [0.139, 0.11, 0.26],
+  size: [0.22, 0.139, 0.62],
   usedBy: ['ramen_kitchen'],
   surface: 'wood',
   shadow: true,
