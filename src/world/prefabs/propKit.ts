@@ -6,6 +6,7 @@ import { SurfaceKit } from './geom';
 import { castsShadow, propMatDef, type PropMatId } from './propMats';
 import { clayBrickTextures, dustAlphaTexture, paintedMetalTextures, shreddedPaperTextures } from './overlayTex';
 import { getTexture, releaseTexture } from '../../assets/registry';
+import { acquireLabelAtlas, releaseLabelAtlas } from './labelAtlas';
 
 /** A prefab turned into geometry: one merged geometry per surface, origin on the floor. */
 export interface BuiltPrefab {
@@ -31,6 +32,7 @@ export class PropKit {
   private clay: { map: THREE.DataTexture; normal: THREE.DataTexture } | null = null;
   private shreds: { map: THREE.DataTexture; normal: THREE.DataTexture } | null = null;
   private readonly decalIds: Array<'decal_scratch_marks'> = [];
+  private labelHeld = 0;
 
   /** Adds region local prefab definitions. Ids must not clash with the library. */
   register(defs: readonly PrefabDef[]): this {
@@ -106,6 +108,13 @@ export class PropKit {
       std.normalScale.set(d.normalScale ?? 0.5, d.normalScale ?? 0.5);
       std.vertexColors = true;
       mat = std;
+    } else if (d.atlas === 'label') {
+      // P7-241: the shared label atlas (one texture for every kit), tinted by vertex colour like any plain surface.
+      const std = this.surfaces.surface({ roughness: d.roughness ?? 0.45, metalness: d.metalness ?? 0, wet: d.wet ? { ...d.wet } : false });
+      std.map = acquireLabelAtlas();
+      this.labelHeld++;
+      std.vertexColors = true;
+      mat = std;
     } else if (d.glow !== undefined) {
       // Unlit: vertex colour times a gain above 1, so LEDs and flames bloom and nothing else does.
       mat = this.surfaces.track(new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color().setScalar(d.glow) }));
@@ -164,6 +173,7 @@ export class PropKit {
     this.shreds?.map.dispose();
     this.shreds?.normal.dispose();
     this.shreds = null;
+    for (; this.labelHeld > 0; this.labelHeld--) releaseLabelAtlas();
     for (const id of this.decalIds) releaseTexture(id);
     this.decalIds.length = 0;
   }

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { def, type PrefabDef } from './types';
-import { hashNoise, pointsOf, smoothBlob, type V3 } from '../parts';
+import { hashNoise, pointsOf, smoothBlob, type PartBuilder, type V3 } from '../parts';
 
 const HALF_PI = Math.PI / 2;
 
@@ -17,6 +17,157 @@ function bagGeometry(): THREE.BufferGeometry {
   }
   // P2-128: weld before shading; the non indexed icosahedron shaded per face and the bag read as a faceted rock.
   return smoothBlob(g);
+}
+
+/**
+ * P7-240: the bag's drawn body: a sphere pushed out in four soft bulges and in along two folds, sagging wide at the
+ * bottom (flat on the floor) and gathered at the top into the neck. Its envelope stays inside the old hull's size.
+ */
+function bagBody(): THREE.BufferGeometry {
+  const g = new THREE.SphereGeometry(0.25, 18, 12);
+  const pos = g.getAttribute('position') as THREE.BufferAttribute;
+  const bulges: Array<[number, number, number, number]> = [
+    [0.8, -0.3, 0.55, 0.2],
+    [-0.7, -0.2, 0.7, 0.15],
+    [-0.4, 0.05, -0.9, 0.18],
+    [0.75, 0.3, -0.6, 0.12],
+  ];
+  const folds: Array<[number, number]> = [[0.6, 0.09], [2.9, 0.08], [4.4, 0.07]];
+  const v = new THREE.Vector3();
+  for (let i = 0; i < pos.count; i++) {
+    v.set(pos.getX(i), pos.getY(i), pos.getZ(i));
+    const n = v.clone().normalize();
+    let k = 1;
+    for (const [bx, by, bz, amt] of bulges) {
+      const d = n.x * bx + n.y * by + n.z * bz;
+      const len = Math.hypot(bx, by, bz);
+      k += amt * Math.max(0, d / len) ** 2;
+    }
+    // Folds: a narrow crease along a meridian, strongest round the middle.
+    const az = Math.atan2(n.z, n.x);
+    for (const [a0, amt] of folds) {
+      const da = Math.atan2(Math.sin(az - a0), Math.cos(az - a0));
+      k -= amt * Math.exp(-((da / 0.28) ** 2)) * (1 - Math.abs(n.y));
+    }
+    // Gathered creases running up into the neck.
+    if (n.y > 0.2) k -= 0.14 * ((n.y - 0.2) / 0.8) * Math.abs(Math.sin(az * 2.5 + 0.5));
+    k += hashNoise(Math.round(v.x * 40), Math.round(v.y * 40), Math.round(v.z * 40), 7) * 0.03;
+    const squeeze = n.y > 0.3 ? 1 - (n.y - 0.3) * 1.3 : 1;
+    const x = v.x * k * squeeze * 0.93;
+    const z = v.z * k * squeeze * 0.92;
+    const y = Math.max(-0.2, v.y * k * 0.9) + 0.2;
+    pos.setXYZ(i, x, y, z);
+  }
+  return smoothBlob(g);
+}
+
+/** P7-240: the green grey street bin (about 850 triangles on paint and rubber). */
+function buildTrashBin(b: PartBuilder): void {
+  const body = 0x4d5c52;
+  // Outside, bottom to top: the foot, three ribs, the rolled rim under the lid.
+  const profile: Array<[number, number]> = [
+    [0.192, 0], [0.2, 0.02], [0.203, 0.05],
+    [0.205, 0.13], [0.218, 0.142], [0.218, 0.156], [0.207, 0.168],
+    [0.214, 0.31], [0.227, 0.322], [0.227, 0.336], [0.216, 0.348],
+    [0.223, 0.48], [0.236, 0.492], [0.236, 0.506], [0.225, 0.518],
+    [0.232, 0.585], [0.239, 0.596],
+  ];
+  const g = new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(r, y)), 16);
+  // A dent low on one side: pushed in up to 1.4 cm round a point on the -x side.
+  const pos = g.getAttribute('position') as THREE.BufferAttribute;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+    const az = Math.atan2(z, x);
+    const da = Math.atan2(Math.sin(az - 2.6), Math.cos(az - 2.6));
+    const f = Math.exp(-((da / 0.42) ** 2) - (((y - 0.24) / 0.09) ** 2));
+    const r = Math.hypot(x, z);
+    const s = r > 0 ? (r - 0.014 * f) / r : 1;
+    pos.setXYZ(i, x * s, y, z * s);
+  }
+  g.computeVertexNormals();
+  b.add('paint', body, g);
+  // The lid: under the lip, the outer edge, the gently domed top.
+  b.lathe('paint', 0x3b4840, [[0.226, 0.596], [0.247, 0.6], [0.248, 0.617], [0.238, 0.628], [0.08, 0.65], [0.0, 0.654]], undefined, 16);
+  b.bevelBox('paint', 0x2c3631, [0.12, 0.022, 0.034], { axis: 'z', r: [0, 0, 0.008, 0.008] }, { at: [0, 0.664, 0] });
+  // Side handles: a rubber loop on two bosses each side.
+  for (const s of [-1, 1]) {
+    // A half torus with its ends on the wall (along z) and the loop out from it (along x).
+    const loop = new THREE.TorusGeometry(0.04, 0.0065, 4, 8, Math.PI);
+    loop.rotateX(-HALF_PI);
+    loop.rotateY(s > 0 ? -HALF_PI : HALF_PI);
+    b.add('rubber', 0x20262a, loop, { at: [s * 0.222, 0.4, 0] });
+    for (const dz of [-0.04, 0.04]) b.box('paint', 0x3b4840, [0.012, 0.024, 0.014], { at: [s * 0.226, 0.4, dz] });
+  }
+}
+
+/** Which of the crate's 5 x 4 cells hold a bottle (row major from -x, -z). */
+const CRATE_BOTTLES = [0, 1, 2, 4, 6, 7, 9, 13, 18];
+
+export interface BeerCrateOpts {
+  w: number;
+  d: number;
+  h: number;
+  color: number;
+  /** Cells (row major over 5 along x by 4 along z) that hold a bottle. */
+  bottles: readonly number[];
+  /** Bottles drawn as plain glass cylinders with no neck or cap (a crate under another one). */
+  plainBottles?: boolean;
+}
+
+/**
+ * P7-240: a moulded plastic beer crate, origin on the floor: four walls built as frames (a foot band, a middle rail and
+ * a top band, joined by posts, so there are two rows of open windows), handle slots in the end walls' top bands, corner
+ * ribs, an outer rim lip, a 5 x 4 grid of dividers, and bottles in the listed cells with their caps level with the rim.
+ * About 590 triangles for the crate plus about 100 per bottle (12 per plain bottle), on plastic and glass only.
+ */
+export function beerCrate(b: PartBuilder, o: BeerCrateOpts): void {
+  const { w: W, d: D, h: H, color } = o;
+  const dark = new THREE.Color(color).multiplyScalar(0.82).getHex();
+  const t = 0.012;
+  const foot = 0.045, top = 0.05, rail = 0.02;
+  const y0 = foot, y1 = H - top;
+  const ym = (y0 + y1) / 2;
+  b.box('plastic', dark, [W - 2 * t, 0.012, D - 2 * t], { at: [0, 0.006, 0] });
+  // A wall frame of length L, its middle at `at`, `rotY` 0 runs along x.
+  const wall = (L: number, at: V3, rotY: number, posts: number, slot: boolean): void => {
+    b.group({ at, rot: [0, rotY, 0] }, () => {
+      b.box('plastic', color, [L, foot, t], { at: [0, foot / 2, 0] });
+      b.box('plastic', color, [L, rail, t], { at: [0, ym, 0] });
+      if (slot) {
+        // The handle slot: two side pieces and the grip bar over a 3.2 cm hole.
+        const sw = 0.12;
+        const side = (L - sw) / 2;
+        for (const s of [-1, 1]) b.box('plastic', color, [side, top, t], { at: [s * (sw / 2 + side / 2), H - top / 2, 0] });
+        b.box('plastic', color, [sw, top - 0.032, t * 1.3], { at: [0, H - (top - 0.032) / 2, 0] });
+      } else b.box('plastic', color, [L, top, t], { at: [0, H - top / 2, 0] });
+      for (let i = 1; i <= posts; i++) b.box('plastic', color, [0.018, y1 - y0, t], { at: [-L / 2 + (L * i) / (posts + 1), (y0 + y1) / 2, 0] });
+      // The rim lip, proud of the outside face.
+      b.box('plastic', dark, [L, 0.012, t + 0.008], { at: [0, H - 0.006, 0.004] });
+    });
+  };
+  wall(W, [0, 0, D / 2 - t / 2], 0, 3, false);
+  wall(W, [0, 0, -D / 2 + t / 2], Math.PI, 3, false);
+  wall(D - 2 * t, [W / 2 - t / 2, 0, 0], HALF_PI, 2, true);
+  wall(D - 2 * t, [-W / 2 + t / 2, 0, 0], -HALF_PI, 2, true);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) b.bevelBox('plastic', color, [0.028, H, 0.028], { axis: 'y', r: 0.008 }, { at: [sx * (W / 2 - 0.01), H / 2, sz * (D / 2 - 0.01)] });
+  // Dividers: 4 across x, 3 across z, 60% of the height.
+  const dh = H * 0.6;
+  for (let i = 1; i < 5; i++) b.box('plastic', dark, [0.006, dh, D - 2 * t], { at: [-W / 2 + (W * i) / 5, dh / 2 + 0.012, 0] });
+  for (let j = 1; j < 4; j++) b.box('plastic', dark, [W - 2 * t, dh, 0.006], { at: [0, dh / 2 + 0.012, -D / 2 + (D * j) / 4] });
+  // Bottles.
+  const cw = (W - 2 * t) / 5, cd = (D - 2 * t) / 4;
+  const br = Math.min(cw, cd) / 2 - 0.006;
+  for (const c of o.bottles) {
+    const x = -W / 2 + t + cw * ((c % 5) + 0.5);
+    const z = -D / 2 + t + cd * (Math.floor(c / 5) + 0.5);
+    if (o.plainBottles) {
+      b.add('glass', 0x4a2a12, new THREE.CylinderGeometry(br, br, H - 0.03, 6, 1, true), { at: [x, 0.012 + (H - 0.03) / 2, z] });
+      continue;
+    }
+    const top2 = H - 0.003;
+    b.lathe('glass', 0x4a2a12, [[br, 0.012], [br, H * 0.55], [br * 0.7, H * 0.74], [0.0125, H * 0.86], [0.0125, top2 - 0.008], [0.0142, top2 - 0.006]], { at: [x, 0, z] }, 7);
+    b.lathe('plastic', 0xc9a650, [[0.0152, top2 - 0.008], [0.0152, top2 - 0.001], [0, top2]], { at: [x, 0, z] }, 7);
+  }
 }
 
 export const CONTAINER_PREFABS: PrefabDef[] = [
@@ -41,24 +192,17 @@ export const CONTAINER_PREFABS: PrefabDef[] = [
     colliders: () => [{ shape: 'box', pos: [0, 0.15, 0], half: [0.25, 0.15, 0.175] }],
   }),
   def({
+    // P7-241 (P7-234 audit row 1): a moulded beer crate: framed walls with two rows of windows, handle slots in the ends,
+    // corner ribs, a rim lip, a 5 x 4 divider grid, nine bottles standing in their cells with the caps level with the rim
+    // (a crate stacks on a crate, and a rat on top stands on the caps).
     id: 'crate_beer',
     label: 'beer crate with bottles',
     family: 'container',
-    size: [0.4, 0.36, 0.3],
+    size: [0.408, 0.25, 0.308],
     usedBy: ['back_alley', 'gadoshita'],
     surface: 'tile',
     build(b) {
-      const W = 0.4, D = 0.3, H = 0.25, red = 0xb23a24;
-      b.box('plastic', red, [W, 0.02, D], { at: [0, 0.01, 0] });
-      for (const sz of [-1, 1]) b.box('plastic', red, [W, H, 0.01], { at: [0, H / 2, sz * (D / 2 - 0.005)] });
-      for (const sx of [-1, 1]) b.box('plastic', red, [0.01, H, D], { at: [sx * (W / 2 - 0.005), H / 2, 0] });
-      for (const x of [-0.1, 0, 0.1]) b.box('plastic', 0x9b2f1d, [0.006, 0.2, D - 0.02], { at: [x, 0.12, 0] });
-      for (const z of [-0.05, 0.05]) b.box('plastic', 0x9b2f1d, [W - 0.02, 0.2, 0.006], { at: [0, 0.12, z] });
-      for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) {
-        const x = -0.15 + i * 0.1, z = -0.1 + j * 0.1;
-        b.cyl('glass', 0x4a2a12, 0.0135, 0.0165, 0.1, { at: [x, 0.3, z] }, 10);
-        b.cyl('metal', 0xc9ccd2, 0.0155, 0.0155, 0.007, { at: [x, 0.3535, z] }, 10);
-      }
+      beerCrate(b, { w: 0.4, d: 0.3, h: 0.25, color: 0xb23a24, bottles: CRATE_BOTTLES });
     },
     colliders: () => [{ shape: 'box', pos: [0, 0.125, 0], half: [0.2, 0.125, 0.15] }],
   }),
@@ -141,34 +285,35 @@ export const CONTAINER_PREFABS: PrefabDef[] = [
     colliders: () => [{ shape: 'convex', points: pointsOf(new THREE.CylinderGeometry(0.15, 0.12, 0.28, 14), { at: [0, 0.14, 0] }) }],
   }),
   def({
+    // P7-240 (audit row 3): four soft bulges, two folds, a twisted neck and a knot with two ears; satin, not a mirror.
+    // The collider is the old hull (`bagGeometry`), so hide spots and routes round the bags are unchanged.
     id: 'trash_bag',
     label: 'tied trash bag',
     family: 'container',
-    size: [0.54, 0.49, 0.54],
+    size: [0.53, 0.5, 0.52],
     usedBy: ['back_alley', 'shotengai', 'konbini', 'gadoshita'],
     surface: 'cloth',
     build(b) {
-      b.add('bag', 0x4a505e, bagGeometry());
-      b.cyl('bag', 0x3a3f4a, 0.012, 0.035, 0.07, { at: [0, 0.4, 0] }, 7);
-      b.cyl('bag', 0x3a3f4a, 0.003, 0.02, 0.08, { at: [0.03, 0.46, 0.01], rot: [0.3, 0, -0.6] }, 5);
-      b.cyl('bag', 0x3a3f4a, 0.003, 0.02, 0.07, { at: [-0.03, 0.45, -0.02], rot: [-0.4, 0, 0.7] }, 5);
+      b.add('bag', 0x4a505e, bagBody());
+      // The neck: a twisted, tapering tube up from the gathered top, the knot, and the two tie ears.
+      b.tube('bag', 0x3c414c, [[0, 0.385, 0], [0.004, 0.41, 0.002], [-0.002, 0.43, -0.003], [0.003, 0.445, 0.001]], 0.014, undefined, 6, 6);
+      b.add('bag', 0x363b46, new THREE.IcosahedronGeometry(0.02, 0), { at: [0.002, 0.452, 0], scale: [1.1, 0.8, 1] });
+      b.cyl('bag', 0x3a3f4a, 0.002, 0.012, 0.055, { at: [0.024, 0.47, 0.01], rot: [0.3, 0, -0.9], scale: [1, 1, 0.35] }, 5);
+      b.cyl('bag', 0x3a3f4a, 0.002, 0.012, 0.05, { at: [-0.022, 0.468, -0.012], rot: [-0.4, 0, 1.0], scale: [1, 1, 0.35] }, 5);
     },
     colliders: () => [{ shape: 'convex', points: pointsOf(bagGeometry()) }],
   }),
   def({
+    // P7-240 (audit row 2): a moulded bin: a lathe body with three ribs and a foot, a dent low on one side, two side
+    // handles on bosses, a rimmed lid with a grip. Same collider as before.
     id: 'trash_bin',
     label: 'lidded trash bin',
     family: 'container',
-    size: [0.49, 0.68, 0.49],
+    size: [0.526, 0.678, 0.496],
     usedBy: ['back_alley', 'shotengai', 'gadoshita'],
     surface: 'tile',
     build(b) {
-      b.cyl('paint', 0x4d5c52, 0.23, 0.2, 0.6, { at: [0, 0.3, 0] }, 18);
-      b.cyl('paint', 0x3b4840, 0.245, 0.245, 0.03, { at: [0, 0.615, 0] }, 18);
-      b.cyl('paint', 0x333f38, 0.2, 0.235, 0.025, { at: [0, 0.64, 0] }, 18);
-      b.box('paint', 0x2c3631, [0.1, 0.02, 0.03], { at: [0, 0.665, 0] });
-      for (const s of [-1, 1]) b.torus('rubber', 0x20262a, 0.04, 0.007, { at: [s * 0.235, 0.5, 0], rot: [0, HALF_PI, 0] }, 5, 10);
-      b.cyl('paint', 0x3b4840, 0.205, 0.205, 0.02, { at: [0, 0.03, 0] }, 18);
+      buildTrashBin(b);
     },
     colliders: () => [{ shape: 'cylinder', pos: [0, 0.32, 0], halfHeight: 0.32, radius: 0.235 }],
   }),

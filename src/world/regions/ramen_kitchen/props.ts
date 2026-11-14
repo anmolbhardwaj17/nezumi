@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { def, type ColliderSpec, type PrefabDef } from '../../prefabs/library/types';
 import type { PartBuilder, V3 } from '../../prefabs/parts';
 import { dustPatch, underGap, wallFilm } from '../../prefabs/openings/kit';
+import { LABEL_ATLAS, labelDisc, labelWrap } from '../../prefabs/labelAtlas';
 import { COUNTER_H, DOOR_MAT, FRIDGE, RANGE_H, SHELF, TOWEL } from './layout';
 
 /**
@@ -235,11 +236,12 @@ const MENMA_JAR = def({
   surface: 'metal',
   shadow: false,
   build(b) {
-    b.cyl('glass', 0xcfe0e4, 0.052, 0.054, 0.15, { at: [0, 0.079, 0] }, 16);
-    b.cyl('paper', 0xb98a4a, 0.047, 0.049, 0.115, { at: [0, 0.07, 0] }, 14);
-    for (let i = 0; i < 6; i++) b.box('paper', 0xd0a45e, [0.03, 0.006, 0.012], { at: [Math.cos(i * 2.1) * 0.03, 0.03 + i * 0.015, Math.sin(i * 2.1) * 0.03], rot: [0, i, 0.3] });
-    b.cyl('metal', 0xb9bdc4, 0.05, 0.05, 0.02, { at: [0, 0.16, 0] }, 16);
-    b.cyl('metal', 0x9aa0a8, 0.052, 0.052, 0.004, { at: [0, 0.171, 0] }, 16);
+    // P7-241: the glass shows the brown shoots (opaque glass, tinted), a printed label (shoots on pale yellow, green
+    // bands) and a gold screw lid with a pressed top.
+    b.lathe('glass', 0xa27a44, [[0.05, 0], [0.054, 0.006], [0.054, 0.135], [0.05, 0.146], [0.046, 0.149]], undefined, 16);
+    labelWrap(b, LABEL_ATLAS.jars.menma, 0.0545, 0.03, 0.11, undefined, 16, 2);
+    b.lathe('metal', 0xc8a860, [[0.048, 0.147], [0.051, 0.149], [0.051, 0.168], [0.049, 0.171]], undefined, 16);
+    labelDisc(b, LABEL_ATLAS.menmaLid, 0.049, 0.171, undefined, 16);
   },
   colliders: () => [{ shape: 'cylinder', pos: [0, 0.085, 0], halfHeight: 0.085, radius: 0.052 }],
 });
@@ -497,22 +499,54 @@ const SPICE_SHELF = def({
 });
 
 /** A knockable spice jar (a dynamic prop the region wraps in a PropSpec): glass, coloured spice, a tin lid. */
-const jar = (id: string, color: number): PrefabDef =>
+/**
+ * P7-241: the three spice jars on the shared label atlas. The glass shows its contents' colour (the glass surface is
+ * opaque, so the jar is tinted, not see through), a printed label round it, and a cap of its own: chili a red flip top
+ * shaker, sesame a cream domed sifter, pepper a black ribbed grinder.
+ */
+type JarKind = 'chili' | 'sesame' | 'pepper';
+const JAR_LOOK: Record<JarKind, { contents: number; cap: number }> = {
+  chili: { contents: 0xa0341f, cap: 0xc22e24 },
+  sesame: { contents: 0xd2bc86, cap: 0xece4d0 },
+  pepper: { contents: 0x4a4038, cap: 0x26231f },
+};
+const JAR_TOP = 0.084;
+const jar = (id: string, kind: JarKind, height: number): PrefabDef =>
   def({
     id,
     label: 'spice jar (knockable)',
     family: 'small',
-    size: [0.06, 0.099, 0.062],
+    size: [0.062, height, 0.062],
     usedBy: ['ramen_kitchen'],
     surface: 'metal',
     shadow: false,
     build(b) {
-      b.cyl('glass', 0xdfeaea, 0.03, 0.031, 0.085, { at: [0, 0.043, 0] }, 14);
-      b.cyl('paper', color, 0.027, 0.028, 0.065, { at: [0, 0.037, 0] }, 12);
-      b.cyl('metal', 0xb0b4bc, 0.031, 0.031, 0.014, { at: [0, 0.092, 0] }, 14);
+      const L = JAR_LOOK[kind];
+      b.lathe('glass', L.contents, [[0.028, 0], [0.031, 0.004], [0.031, 0.074], [0.027, 0.081], [0.0255, JAR_TOP]], undefined, 12);
+      labelWrap(b, LABEL_ATLAS.jars[kind], 0.0314, 0.016, 0.062, undefined, 12, 2);
+      if (kind === 'chili') {
+        b.cyl('paint', L.cap, 0.0275, 0.0275, 0.012, { at: [0, JAR_TOP + 0.006, 0] }, 12);
+        labelDisc(b, LABEL_ATLAS.sifter, 0.021, JAR_TOP + 0.0122, undefined, 12);
+        // The flip lid, open: a half disc hinged at the back, tilted up.
+        b.add('paint', L.cap, new THREE.CylinderGeometry(0.026, 0.026, 0.003, 8, 1, false, Math.PI / 2, Math.PI), { at: [0, JAR_TOP + 0.016, -0.004], rot: [-0.9, 0, 0] });
+      } else if (kind === 'sesame') {
+        b.lathe('paint', L.cap, [[0.0278, JAR_TOP], [0.0285, JAR_TOP + 0.009], [0.026, JAR_TOP + 0.014], [0.021, JAR_TOP + 0.0152]], undefined, 12);
+        labelDisc(b, LABEL_ATLAS.sifter, 0.021, JAR_TOP + 0.0152, undefined, 12);
+      } else {
+        // The grinder: a ribbed black crown (every other side pulled in) and its ribbed top.
+        const g = new THREE.CylinderGeometry(0.029, 0.0285, 0.022, 16, 1, true);
+        const pos = g.getAttribute('position') as THREE.BufferAttribute;
+        for (let i = 0; i < pos.count; i++) {
+          const k = i % 17 % 2 ? 0.93 : 1;
+          pos.setXYZ(i, pos.getX(i) * k, pos.getY(i), pos.getZ(i) * k);
+        }
+        g.computeVertexNormals();
+        b.add('paint', L.cap, g, { at: [0, JAR_TOP + 0.011, 0] });
+        labelDisc(b, LABEL_ATLAS.grinder, 0.027, JAR_TOP + 0.022, undefined, 12);
+      }
     },
   });
-const JARS = [jar('kit_jar_chili', 0xc2362a), jar('kit_jar_sesame', 0xd8c48a), jar('kit_jar_pepper', 0x2e2a26)];
+const JARS = [jar('kit_jar_chili', 'chili', 0.099), jar('kit_jar_sesame', 'sesame', 0.099), jar('kit_jar_pepper', 'pepper', 0.106)];
 
 /** Dish drying rack on a low stand with a towel over it: a place to hide under. Back left open. */
 const DISH_RACK_DEF = def({

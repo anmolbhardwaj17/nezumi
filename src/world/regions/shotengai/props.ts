@@ -2,6 +2,9 @@ import * as THREE from 'three';
 import { def, type ColliderSpec, type PrefabDef } from '../../prefabs/library/types';
 import type { PartBuilder, V3 } from '../../prefabs/parts';
 import { dustPatch, underGap, wallFilm } from '../../prefabs/openings/kit';
+import { beerCrate } from '../../prefabs/library/containers';
+import { buildLowCan } from '../../prefabs/library/cans';
+import { LABEL_ATLAS, labelDisc, labelQuad, type LabelRect } from '../../prefabs/labelAtlas';
 import { isHot, productU, VENDING_SHELVES, type LitQuad } from './vendingAtlas';
 import { AWNING_PACHINKO, AWNING_RAMEN, AWNING_TOBACCO, AWNING_TOP, BIKES, CABINET, CAN_CRATE, RECYCLE_BIN, SG, TOBACCO, UMBRELLA_STAND, VENDING } from './layout';
 
@@ -419,17 +422,59 @@ function bikeRack(b: PartBuilder): void {
 }
 
 /** Cans recycling bin: a steel box with a round mouth on its sloping top (Route B's step up onto the rail). */
+/**
+ * P7-240 (audit row 4): a Japanese can recycling box. A chamfered blue body on a dark plinth, a steel lid plate with a lip
+ * and two round can holes at the front (real holes: a dark well and a can's top inside), steel rings round them, a lid
+ * seam and back hinges, a recycling sticker and a no bottles sticker on the front (label atlas), grime low on the
+ * front, two cans dropped beside it. The top stays flat at `RECYCLE_BIN.h` (routes B in M05 and M09 run along it).
+ */
 function recycleBin(b: PartBuilder): void {
   const w = RECYCLE_BIN.x1 - RECYCLE_BIN.x0;
   const d = RECYCLE_BIN.z1 - RECYCLE_BIN.z0;
   const h = RECYCLE_BIN.h;
-  b.box('enamel', 0x2a6a8a, [w, h - 0.01, d], { at: [0, (h - 0.01) / 2, 0] });
-  b.box('steel', 0xc8ccd2, [w + 0.01, 0.012, d + 0.01], { at: [0, h - 0.006, 0] });
-  b.cyl('paint', 0x050608, 0.045, 0.045, 0.004, { at: [0, h + 0.001, 0.06] }, 16);
-  b.torus('steel', 0xd0d4da, 0.046, 0.004, { at: [0, h + 0.002, 0.06], rot: [HALF_PI, 0, 0] }, 5, 18);
-  b.box('paint', 0xe8e0d0, [w - 0.06, 0.08, 0.002], { at: [0, h - 0.1, d / 2 + 0.001] });
+  const lid = 0.014;
+  const holeZ = d / 2 - 0.1;
+  const holes = [-0.1, 0.1];
+  const holeR = 0.04;
+  b.box('paint', 0x1c2226, [w - 0.03, 0.04, d - 0.03], { at: [0, 0.02, 0] });
+  b.bevelBox('enamel', 0x2a6a8a, [w, h - lid - 0.04, d], { axis: 'y', r: 0.02 }, { at: [0, 0.04 + (h - lid - 0.04) / 2, 0] });
+  // The lid plate: a rounded rectangle 6 mm over the body each side, with two round holes, extruded down `lid`.
+  const plate = new THREE.Shape();
+  const pw = w / 2 + 0.006, pd = d / 2 + 0.006, pr = 0.022;
+  plate.moveTo(-pw + pr, -pd);
+  plate.lineTo(pw - pr, -pd);
+  plate.quadraticCurveTo(pw, -pd, pw, -pd + pr);
+  plate.lineTo(pw, pd - pr);
+  plate.quadraticCurveTo(pw, pd, pw - pr, pd);
+  plate.lineTo(-pw + pr, pd);
+  plate.quadraticCurveTo(-pw, pd, -pw, pd - pr);
+  plate.lineTo(-pw, -pd + pr);
+  plate.quadraticCurveTo(-pw, -pd, -pw + pr, -pd);
+  for (const hx of holes) {
+    const hole = new THREE.Path();
+    // Shape space y is the box's -z after the plate is laid flat (rotateX -PI/2 sends shape +y to -z).
+    hole.absarc(hx, -holeZ, holeR, 0, Math.PI * 2, true);
+    plate.holes.push(hole);
+  }
+  const pg = new THREE.ExtrudeGeometry(plate, { depth: lid, bevelEnabled: false, curveSegments: 3 });
+  pg.rotateX(-Math.PI / 2);
+  b.add('steel', 0xc8ccd2, pg, { at: [0, h - lid, 0] });
+  for (const hx of holes) {
+    // Under each hole (the plate's 14 mm well): a dark disc on the body's top and a dropped can's top showing in it.
+    b.add('paint', 0x07080a, new THREE.CircleGeometry(holeR, 12).rotateX(-HALF_PI), { at: [hx, h - lid + 0.0006, holeZ] });
+    labelDisc(b, LABEL_ATLAS.canTop, 0.028, h - lid + 0.0012, { at: [hx + 0.006, 0, holeZ - 0.004] }, 12, 0x9a9ca0);
+    b.torus('steel', 0xd0d4da, holeR + 0.002, 0.003, { at: [hx, h + 0.0005, holeZ], rot: [HALF_PI, 0, 0] }, 3, 14);
+  }
+  // Lid seam just under the plate, and two hinges at the back.
+  b.box('paint', 0x14303e, [w + 0.002, 0.004, d + 0.002], { at: [0, h - lid - 0.004, 0] });
+  for (const s of [-1, 1]) b.box('steel', 0x9aa0a8, [0.05, 0.022, 0.008], { at: [s * 0.13, h - lid - 0.012, -d / 2 - 0.003] });
+  // Stickers on the front.
+  labelQuad(b, LABEL_ATLAS.stickers[0], 0.16, 0.16, { at: [-0.06, h - 0.15, d / 2 + 0.0012] }, 0xc8c8c8);
+  labelQuad(b, LABEL_ATLAS.stickers[1], 0.09, 0.09, { at: [0.13, h - 0.13, d / 2 + 0.0012] }, 0xc8c8c8);
   wallFilm(b, 0, 0.12, d / 2 + 0.002, w * 0.9, 0.16, 0x3a3430);
-  for (let i = 0; i < 3; i++) b.cyl('metal', [0xd8433a, 0x3a9aa0, 0xe0a040][i] ?? 0xd8433a, 0.033, 0.033, 0.12, { at: [-0.12 + i * 0.1, 0.035, -d / 2 - 0.05], rot: [0, i, HALF_PI] }, 12);
+  // Two cans that missed: one standing by the back corner, one lying.
+  buildLowCan(b, LABEL_ATLAS.cans[1] as LabelRect, { at: [-w / 2 + 0.06, 0, -d / 2 - 0.05], rot: [0, 0.7, 0] });
+  buildLowCan(b, LABEL_ATLAS.cans[4] as LabelRect, { at: [0.08, 0.0325, -d / 2 - 0.06], rot: [0, 1.9, HALF_PI] });
 }
 
 /** A cloth awning on steel arms, wall at z = 0, top at the awning height, a valance along its front edge. */
@@ -567,17 +612,15 @@ function cablesEast(b: PartBuilder): void {
 }
 
 /** A pair of beer crates stacked by the izakaya (small detail and a hop up). */
+/**
+ * P7-240: two moulded beer crates stacked (the library's `beerCrate`): a yellow one with plain bottles under a red one
+ * turned a little, full of bottles with their caps at its rim. Same 0.62 m collider as before.
+ */
 function crateStack(b: PartBuilder): void {
-  for (const [y, rot, col] of [[0, 0, 0xe0b020], [0.31, 0.08, 0xc8281f]] as const) {
-    b.group({ at: [0, y, 0], rot: [0, rot, 0] }, () => {
-      b.box('plastic', col, [0.46, 0.04, 0.32], { at: [0, 0.02, 0] });
-      for (const s of [-1, 1]) {
-        b.box('plastic', col, [0.46, 0.3, 0.02], { at: [0, 0.15, s * 0.15] });
-        b.box('plastic', col, [0.02, 0.3, 0.32], { at: [s * 0.22, 0.15, 0] });
-      }
-      for (let i = 0; i < 4; i++) for (let k = 0; k < 2; k++) b.cyl('glass', 0x4a3010, 0.032, 0.032, 0.24, { at: [-0.15 + i * 0.1, 0.16, -0.07 + k * 0.14] }, 10);
-    });
-  }
+  beerCrate(b, { w: 0.46, d: 0.32, h: 0.31, color: 0xe0b020, bottles: Array.from({ length: 20 }, (_, i) => i), plainBottles: true });
+  b.group({ at: [0.012, 0.31, -0.006], rot: [0, 0.08, 0] }, () => {
+    beerCrate(b, { w: 0.46, d: 0.32, h: 0.31, color: 0xc8281f, bottles: [0, 1, 3, 5, 6, 9, 12, 15, 17, 18] });
+  });
 }
 
 /**
@@ -636,7 +679,7 @@ export const SHOTENGAI_PREFABS: readonly PrefabDef[] = [
     // The rail itself is the balance line's collider (the region adds it); here the posts.
     colliders: () => rackPosts().map((x): ColliderSpec => ({ shape: 'cylinder', pos: [x, (BIKES.rail.top - 0.04) / 2, 0], halfHeight: (BIKES.rail.top - 0.04) / 2, radius: 0.018 })),
   }),
-  def({ id: 'sg_recycle_bin', label: 'cans recycling bin', family: 'container', size: [0.45, 0.63, 0.503], usedBy: ['shotengai'], surface: 'metal', shadow: true, build: recycleBin, colliders: () => [box([(RECYCLE_BIN.x1 - RECYCLE_BIN.x0) / 2, RECYCLE_BIN.h / 2, (RECYCLE_BIN.z1 - RECYCLE_BIN.z0) / 2], [0, RECYCLE_BIN.h / 2, 0])] }),
+  def({ id: 'sg_recycle_bin', label: 'cans recycling bin', family: 'container', size: [0.452, 0.621, 0.468], usedBy: ['shotengai'], surface: 'metal', shadow: true, build: recycleBin, colliders: () => [box([(RECYCLE_BIN.x1 - RECYCLE_BIN.x0) / 2, RECYCLE_BIN.h / 2, (RECYCLE_BIN.z1 - RECYCLE_BIN.z0) / 2], [0, RECYCLE_BIN.h / 2, 0])] }),
   def({
     id: 'sg_awning_ramen',
     label: 'indigo canvas awning over the ramen front',
