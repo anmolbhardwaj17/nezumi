@@ -85,7 +85,7 @@ describe('full settings', () => {
     });
     expect(s.audio).toEqual({ master: 1, music: 0, sfx: 0.9, voice: 0.25, chatter: 0.7, ambience: 0.7 });
     expect(s.graphics.quality).toBe('medium');
-    expect(s.access).toEqual({ subtitles: false, subtitleSize: 'medium', lightning: true, cameraShake: true, objectiveMarker: false, hints: 'smart', colorblind: false, cameraRaindrops: true, lineHoldToggle: false });
+    expect(s.access).toEqual({ subtitles: false, subtitleSize: 'medium', lightning: true, cameraShake: true, reduceMotion: false, objectiveMarker: false, hints: 'smart', colorblind: false, cameraRaindrops: true, lineHoldToggle: false });
     expect(s.controls.toggleSneak).toBe(true);
   });
 

@@ -32,6 +32,7 @@ import { createSubtitleBox } from './ui/dialogue/subtitles';
 import { Game } from './core/game';
 import { attachPointerLock, GamepadDevice, InputManager, KeyboardMouseDevice, loadBindings, onePerPoll, RumbleSystem, serializeBindings, type RumblePad } from './core/input';
 import { settings } from './core/settings';
+import { applyFightFeel } from './core/fightFeel';
 import { createHud } from './ui/hud/hud';
 import { HOOK_HINT, OnceHints, onceHintKey } from './ui/hud/onceHint';
 import { KICK_HINT } from './actors/player/kickHint';
@@ -706,9 +707,9 @@ async function boot(): Promise<void> {
 
   // P4-067 fight feel: a hit that lands holds the whole world a moment (hit stop) and a perfect dodge slows it (game time, so
   // every step after it is the same as without it).
+  // P7-111: with Reduce motion on, neither one reaches the loop (the event still fires for the hit's other readers).
   game.bus.on('fight:feel', (e) => {
-    if (e.kind === 'hitstop') game.loop.hitStop(e.sec);
-    else game.loop.slowMo(e.sec, e.k ?? 0.3);
+    applyFightFeel(game.loop, e, settings.access.reduceMotion);
   });
 
   // ---- HUD, pause menu, results, title flow --------------------------------------------------------
@@ -1329,7 +1330,7 @@ async function boot(): Promise<void> {
   function openPause(): void {
     if (pause.visible) return;
     game.setPaused(true);
-    audio.hushChatter(); // P6-001: the line's subtitle waits, the talk does not run on under the menu
+    audio.pauseChatter(); // P6-001: the line's subtitle waits, the talk does not run on under the menu (P7-154: it goes on from here after)
     pause.show();
     try {
       document.exitPointerLock();
@@ -1341,6 +1342,7 @@ async function boot(): Promise<void> {
     if (!pause.visible) return;
     pause.hide();
     game.setPaused(cooking.visible); // P2-016: back to the cooking, which keeps the game paused
+    if (!cooking.visible && dialogue.currentId) audio.resumeChatter(); // P7-154: the subtitle goes on, so does the talk
     input.endStep(); // a confirm press must not become a jump
   }
   function quitToTitle(): void {

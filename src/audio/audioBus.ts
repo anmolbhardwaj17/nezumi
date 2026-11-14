@@ -139,8 +139,10 @@ export class AudioBus {
   private readonly loops = new Map<string, LoopEntry>();
   private currentVoice: VoiceHandle | null = null;
   /** P6-001: the chatter sounding now, and what it has played (`speak`). */
-  private chatterNow: { src: AudioBufferSourceNode; gain: GainNode; end: number; speaker: string; syllables: number; seconds: number } | null = null;
-  private readonly chatterStats = { lines: 0, cut: 0, skipped: 0, msMax: 0 };
+  private chatterNow: { src: AudioBufferSourceNode; gain: GainNode; end: number; start: number; buf: AudioBuffer; line: SpokenLine; speaker: string; syllables: number; seconds: number } | null = null;
+  /** P7-154: the chatter a pause cut short, with how far it had played; `resumeChatter` plays the rest. Any other speak or hush drops it. */
+  private heldChatter: { line: SpokenLine; buf: AudioBuffer; offset: number; syllables: number; seconds: number } | null = null;
+  private readonly chatterStats = { lines: 0, cut: 0, skipped: 0, resumed: 0, msMax: 0 };
   /**
    * P2B-016: the music director (scene tracks, stealth layers, ducks, stingers) and its Web Audio player. main.ts feeds
    * the director once a frame (`frame(music)`); `music(id, {layer})` puts a track on a layer by hand.
@@ -148,7 +150,7 @@ export class AudioBus {
   readonly musicDirector: MusicDirector;
   private readonly musicPlayer: MusicPlayer;
   /** Counters for tests and the debug overlay. */
-  readonly stats = { blips: 0, files: 0, voiceMissing: 0, foley: 0, ambienceShots: 0, synth: 0, synthCapped: 0 };
+  readonly stats = { blips: 0, files: 0, voiceMissing: 0, voiceFailed: 0, foley: 0, ambienceShots: 0, synth: 0, synthCapped: 0 };
   /** P5-052: the gameplay class voices sounding (for the cap's steals) and the cap itself; `synthPlays` numbers the plays (jitter). */
   private readonly synthCap = new SfxVoiceCap();
   private readonly synthVoices = new Map<number, { src: AudioBufferSourceNode; gain: GainNode; end: number }>();
@@ -894,7 +896,7 @@ export class AudioBus {
   }
 
   /** Plays a voice line by id. Silent (and quiet in the console) when the file has not been delivered. */
-  voice(id: string): VoiceHandle {
+  voice(id: string, onFail?: () => void): VoiceHandle {
     this.currentVoice?.stop();
     this.currentVoice = null;
     const url = this.deps.urlFor(id);
@@ -908,7 +910,14 @@ export class AudioBus {
     const gain = this.volumes.voice * this.volumes.master;
     const duration = this.sound(url, false, gain).then((s) => {
       snd = s;
-      if (!s) return null;
+      if (!s) {
+        // P7-154: the file is listed but would not load or decode. The caller may fall back (`speak` plays the chatter).
+        if (!stopped) {
+          this.stats.voiceFailed++;
+          onFail?.();
+        }
+        return null;
+      }
       if (stopped) {
         s.stop();
         return null;
@@ -937,7 +946,10 @@ export class AudioBus {
   speak(line: SpokenLine): VoiceHandle {
     this.hushChatter();
     if (line.voice) {
-      const v = this.voice(line.voice);
+      // P7-154: a delivered file that fails to load must not leave the line silent: the chatter takes over, unless another line has started.
+      const v: VoiceHandle = this.voice(line.voice, () => {
+        if (this.currentVoice === v && !this.chatterNow) this.startChatter(line);
+      });
       if (v.real) return v;
     } else {
       this.currentVoice?.stop();
@@ -949,6 +961,7 @@ export class AudioBus {
 
   /** P6-001: stops the chatter with a short fade (the line ended early, was skipped, or the game paused). */
   hushChatter(): void {
+    this.heldChatter = null;
     const c = this.chatterNow;
     if (!c) return;
     this.chatterNow = null;
@@ -964,6 +977,43 @@ export class AudioBus {
     }
     this.chatterStats.cut++;
     this.log.push({ t: this.now(), type: 'chatter:stop', speaker: c.speaker, left: r4(c.end - now) });
+  }
+
+  /**
+   * P7-154: the game paused. Stops the chatter like `hushChatter` but remembers how far it had played, so `resumeChatter`
+   * can go on where the subtitle goes on.
+   */
+  pauseChatter(): void {
+    const c = this.chatterNow;
+    const ctx = c ? this.getContext() : null;
+    const left = c && ctx ? c.end - ctx.currentTime : 0;
+    const held = c && ctx && left > 0.05 ? { line: c.line, buf: c.buf, offset: Math.max(0, ctx.currentTime - c.start), syllables: c.syllables, seconds: c.seconds } : null;
+    this.hushChatter();
+    this.heldChatter = held;
+  }
+
+  /** P7-154: plays the rest of the chatter a pause cut (nothing if none was cut, or the Chatter volume is 0 now). */
+  resumeChatter(): boolean {
+    const h = this.heldChatter;
+    this.heldChatter = null;
+    if (!h) return false;
+    const level = this.volumes.chatter * this.volumes.master;
+    if (level < 0.0005) return false;
+    const ctx = this.getContext();
+    if (!ctx || typeof ctx.createBufferSource !== 'function') return false;
+    const src = ctx.createBufferSource();
+    src.buffer = h.buf;
+    const g = ctx.createGain();
+    g.gain.value = level;
+    src.connect(g);
+    g.connect(this.output(ctx));
+    const send = this.sharedSend(ctx, SEND.voice);
+    if (send) g.connect(send);
+    src.start(0, h.offset);
+    this.chatterNow = { src, gain: g, end: ctx.currentTime + (h.seconds - h.offset), start: ctx.currentTime - h.offset, buf: h.buf, line: h.line, speaker: h.line.speaker, syllables: h.syllables, seconds: h.seconds };
+    this.chatterStats.resumed++;
+    this.log.push({ t: this.now(), type: 'chatter:resume', speaker: h.line.speaker, line: h.line.key ?? null, offset: r4(h.offset) });
+    return true;
   }
 
   private startChatter(line: SpokenLine): void {
@@ -994,7 +1044,7 @@ export class AudioBus {
     const send = this.sharedSend(ctx, SEND.voice);
     if (send) g.connect(send);
     src.start();
-    this.chatterNow = { src, gain: g, end: ctx.currentTime + plan.end, speaker: line.speaker, syllables: count, seconds: plan.end };
+    this.chatterNow = { src, gain: g, end: ctx.currentTime + plan.end, start: ctx.currentTime, buf, line, speaker: line.speaker, syllables: count, seconds: plan.end };
     this.chatterStats.lines++;
     this.log.push(entry);
   }

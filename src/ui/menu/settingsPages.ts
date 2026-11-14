@@ -243,6 +243,8 @@ export function settingsRoot(svc: SettingsServices, stack: () => MenuStack, kick
       { kind: 'toggle', id: 'lightning', label: 'Lightning flashes', help: 'Off: no lightning flashes, flickering lights hold steady and passing lights only fade.', get: () => s.access.lightning, set: (v) => void s.setAccess({ lightning: v }) },
       { kind: 'toggle', id: 'colorblind', label: 'Colorblind detection icons', get: () => s.access.colorblind, set: (v) => void s.setAccess({ colorblind: v }) },
       { kind: 'toggle', id: 'cameraShake', label: 'Camera shake', get: () => s.access.cameraShake, set: (v) => void s.setAccess({ cameraShake: v }) },
+      // P7-111: no hit stop and no slow motion in a fight (the hits and the perfect dodge still land, the world just never holds).
+      { kind: 'toggle', id: 'reduce_motion', label: 'Reduce motion', help: 'On: no hit stop and no slow motion in fights. Hits and dodges still count, the game just never pauses or slows for them.', get: () => s.access.reduceMotion, set: (v) => void s.setAccess({ reduceMotion: v }) },
       cameraRaindropsRow(),
       // P6-030: no long hold is the only way: the line's grip can be a press on and a press off.
       { kind: 'toggle', id: 'line_hold_toggle', label: 'Line hold toggle', help: 'On: press the gadget button once to grip a taut line and again to ease off, instead of keeping it held.', get: () => s.access.lineHoldToggle, set: (v) => void s.setAccess({ lineHoldToggle: v }) },

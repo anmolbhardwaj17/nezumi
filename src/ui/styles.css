@@ -440,6 +440,10 @@ html[data-sub-size='large'] { --sub-size: 27px; }
   .title-logo-mark { width: min(400px, 100%, calc((100vh - 470px) * 2.8)); }
   .variant-title .menu-panel { padding: 24px 26px 20px; }
 }
+/* P7-094: at 16:9 under 1400 px wide the seal ran into the cat on the roof: the title logo is 10% smaller there. */
+@media (min-width: 641px) and (max-width: 1400px) and (min-aspect-ratio: 16/10) {
+  .title-logo-mark { width: min(90%, calc((100vh - 470px) * 2.52)); }
+}
 @media (max-width: 640px) {
   .menu-shell.variant-title { padding: 0 12px 14px; align-items: flex-end; }
   .menu-art { inset: 0; --keyart-pos: 72% 30% !important; }

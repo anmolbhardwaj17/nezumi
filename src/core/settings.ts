@@ -46,6 +46,8 @@ export interface AccessSettings {
   lightning: boolean;
   /** Camera shake on hard landings (P2-058; off for motion sensitive players). */
   cameraShake: boolean;
+  /** P7-111: no hit stop and no slow motion on a fight hit or a perfect dodge (the world never holds or slows). Files before it load off. */
+  reduceMotion: boolean;
   /** The world-space objective marker. */
   objectiveMarker: boolean;
   /** P6-002: how much the objective card teaches (`src/missions/runtime/stepHints.ts`). Older files load with 'smart'. */
@@ -110,7 +112,7 @@ export const defaultSettings = (): Settings => ({
   camera: { sensitivity: 1, invertX: false, invertY: false, follow: 'strong' },
   audio: { master: 0.8, music: 0.6, sfx: 0.9, voice: 1, chatter: 0.7, ambience: 0.7 },
   graphics: { quality: 'medium' },
-  access: { subtitles: true, subtitleSize: 'medium', lightning: true, cameraShake: true, objectiveMarker: true, hints: 'smart', colorblind: false, cameraRaindrops: true, lineHoldToggle: false },
+  access: { subtitles: true, subtitleSize: 'medium', lightning: true, cameraShake: true, reduceMotion: false, objectiveMarker: true, hints: 'smart', colorblind: false, cameraRaindrops: true, lineHoldToggle: false },
   controls: { toggleSneak: false, rumble: true, rumbleStrength: 0.8, movementFeel: DEFAULT_MOVE_PRESET, movementFeelPicked: false },
   display: { fullscreen: false },
   gameplay: { offerSkip: true },
@@ -146,6 +148,7 @@ export function normalizeSettings(raw: unknown): Settings {
     if ((SUBTITLE_SIZES as readonly unknown[]).includes(acc['subtitleSize'])) d.access.subtitleSize = acc['subtitleSize'] as SubtitleSize;
     if (typeof acc['lightning'] === 'boolean') d.access.lightning = acc['lightning'];
     if (typeof acc['cameraShake'] === 'boolean') d.access.cameraShake = acc['cameraShake'];
+    if (typeof acc['reduceMotion'] === 'boolean') d.access.reduceMotion = acc['reduceMotion'];
     if (typeof acc['objectiveMarker'] === 'boolean') d.access.objectiveMarker = acc['objectiveMarker'];
     if ((HINTS_MODES as readonly unknown[]).includes(acc['hints'])) d.access.hints = acc['hints'] as HintsMode;
     if (typeof acc['colorblind'] === 'boolean') d.access.colorblind = acc['colorblind'];

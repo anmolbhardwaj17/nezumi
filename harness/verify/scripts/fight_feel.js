@@ -195,6 +195,9 @@ if (C.case === 'novice') {
 
 if (C.case === 'feedback') {
   await S.freshStart('start', 0.5);
+  // P7-111: `reduce` runs the same fight with Reduce motion on: every hit still asks for a stop (the event), but the loop never
+  // holds a step and never slows (the clock's feel stats stay at 0).
+  if (C.reduce) D.ui('setting', { path: 'access.reduceMotion', value: true });
   D.region('health', { refill: true });
   const t0 = mark();
   // P5-052: the audio probe's log from here on (the call drains it): every bite and hit plays a gameplay kit class.
@@ -388,7 +391,9 @@ if (C.case === 'feedback') {
   }
   rows.forEach((r, i) => {
     if (!(r.hitStopAsked > 0)) bad.push(`hit ${i + 1}: no hit stop asked`);
-    if (!(r.heldFrames >= (r.blocked ? 1 : 2))) bad.push(`hit ${i + 1}: the hit stop held ${r.heldFrames} frames`);
+    if (C.reduce) {
+      if (r.heldFrames !== 0) bad.push(`hit ${i + 1}: Reduce motion on but ${r.heldFrames} frames were held`);
+    } else if (!(r.heldFrames >= (r.blocked ? 1 : 2))) bad.push(`hit ${i + 1}: the hit stop held ${r.heldFrames} frames`);
     const wantFlash = r.blocked ? 'guard' : 'hit';
     if (!r.flash || r.flash.kind !== wantFlash) bad.push(`hit ${i + 1}: no ${wantFlash} flash on the hit step (${JSON.stringify(r.flash)})`);
     // P4-082: a bite's knockback reads (at least 0.2 m in 0.3 s; it was 0.097).
@@ -400,6 +405,11 @@ if (C.case === 'feedback') {
     // P4-090: four rows (dodge, bite, lunge, and the guard: finish the combo or counter).
     if ((!r.strip || r.strip.length !== 4) && r.healthAfter > 0) bad.push(`hit ${i + 1}: no control strip (${JSON.stringify(r.strip)})`);
   });
+  if (C.reduce) {
+    const fs = D.clock().feel.stats;
+    metrics.feelStats = { holds: fs.holds, held: fs.held, heldFrames: fs.heldFrames, slows: fs.slows, slowed: fs.slowed };
+    if (fs.holds || fs.held || fs.heldFrames || fs.slows || fs.slowed) bad.push(`Reduce motion on but the loop held or slowed: ${JSON.stringify(metrics.feelStats)}`);
+  }
   if (rows.length !== 4 || rows[2].lunge !== 'finisher') bad.push(`the combo: ${rows.map((r) => r.lunge || r.kind).join(', ')}`);
   if (!(rows[0] && rows[0].blocked && rows[1] && rows[1].blocked)) bad.push(`the stare down's guard did not block the first two bites (${rows.map((r) => r.blocked).join(', ')})`);
   if (rows[2] && !(rows[2].guardBreak && rows[2].stunned)) bad.push(`the combo's lunge did not break the guard and stun (${JSON.stringify(rows[2] && { guardBreak: rows[2].guardBreak, stunned: rows[2].stunned })})`);
