@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-14T21:33:41.247Z",
+  "updated": "2026-11-14T21:40:31.698Z",
   "phases": [
     {
       "id": "P0",
@@ -21869,11 +21869,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-14T10:13:42.715Z",
-      "started": "2026-11-14T19:32:32.824Z"
+      "started": "2026-11-14T19:32:32.824Z",
+      "done": "2026-11-14T21:40:31.578Z",
+      "summary": "M30 neon drawn light capped (gem unchanged), cool fill, heavy rain saturation 0.72, hue_all lit flood measure and cutscene step. Verifier PASS: M30 s1 to s7 and beats Haru brown, Shiro white, pink only near the sign; old frames flagged (lit 0.054 to 0.085), new ok; preset_grade, M30, rooftops day and dusk ok; quick ok after load reruns.",
+      "commit": "95cf8da3"
     },
     {
       "id": "P7-293",
@@ -22241,7 +22244,9 @@
       "kind": "bug",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From the P7-292 verifier: hue_all lit skips hues 10 to 100, so red-orange floods (M49_climb s5 lit 0.075 at hue 17) are only caught by cast and warm share; M49_climb s4 exemption is the strongest red flood (cast 0.056, lit 0.107): judge and fix by eye; M23 s1 and M27 s1, s3 exemptions are real warm floods to revisit."
+      ],
       "created": "2026-11-14T20:44:49.605Z"
     },
     {
