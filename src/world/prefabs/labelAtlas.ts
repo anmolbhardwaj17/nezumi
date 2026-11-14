@@ -102,6 +102,82 @@ export function labelBox(b: PartBuilder, size: [number, number, number], faces: 
   b.add('label', color, g, xf);
 }
 
+// ---- Can variety (P7-257) -------------------------------------------------------------------------------------------
+
+/**
+ * P7-257: a placed can shows one of the 8 can designs, picked from where it stands, with no new draw call. The can wraps
+ * fill the atlas's top half (v above 0.5) as a 4 x 2 grid, so a design shift moves a wrap's UVs from its slot to the
+ * slot `k` further on (mod 8); lids, jars and the rest live below and never move. A merged placement shifts its copy's
+ * UVs (`shiftCanLabels`); an instanced one (a batch cell of 4 or more, the reactive clutter) carries the shift per
+ * instance (`aCanVariant`) and draws with a label material patched by `useCanVariety`.
+ */
+export const CAN_VARIANTS = 8;
+
+/** The design shift for a can standing at (x, z): 0..7, steady for a placement, different for cans 5 cm apart. */
+export function canVariantAt(x: number, z: number): number {
+  const qx = Math.floor(x * 20);
+  const qz = Math.floor(z * 20);
+  const h = qx * 0.7548777 + qz * 0.5698403;
+  return Math.floor((h - Math.floor(h)) * CAN_VARIANTS) % CAN_VARIANTS;
+}
+
+/** One UV (atlas space, v up) moved `k` can slots on; anything outside the can grid comes back as it was. */
+export function shiftCanUV(u: number, v: number, k: number): [number, number] {
+  if (v <= 0.5 || k % CAN_VARIANTS === 0) return [u, v];
+  const col = Math.min(3, Math.floor(u * 4));
+  const row = Math.min(1, Math.floor((1 - v) * 4));
+  const j = (((row * 4 + col + k) % CAN_VARIANTS) + CAN_VARIANTS) % CAN_VARIANTS;
+  return [u + ((j % 4) - col) * 0.25, v - (Math.floor(j / 4) - row) * 0.25];
+}
+
+/** Shifts every can wrap UV of a (label surface) geometry by `k` slots, in place. */
+export function shiftCanLabels(g: THREE.BufferGeometry, k: number): void {
+  if (k % CAN_VARIANTS === 0) return;
+  const uv = g.getAttribute('uv') as THREE.BufferAttribute | undefined;
+  if (!uv) return;
+  for (let i = 0; i < uv.count; i++) {
+    const [u, v] = shiftCanUV(uv.getX(i), uv.getY(i), k);
+    uv.setXY(i, u, v);
+  }
+  uv.needsUpdate = true;
+}
+
+/** A copy of an instanced label geometry carrying each instance's design shift (`aCanVariant`). */
+export function canVariantGeometry(g: THREE.BufferGeometry, shifts: readonly number[]): THREE.BufferGeometry {
+  const out = g.clone();
+  out.setAttribute('aCanVariant', new THREE.InstancedBufferAttribute(new Float32Array(shifts), 1));
+  return out;
+}
+
+const VARIETY_DECL = /* glsl */ `
+attribute float aCanVariant;`;
+// The same move as `shiftCanUV`, per vertex on the map UV.
+const VARIETY_BODY = /* glsl */ `
+#ifdef USE_MAP
+if ( vMapUv.y > 0.5 ) {
+  float cCol = min( 3.0, floor( vMapUv.x * 4.0 ) );
+  float cRow = min( 1.0, floor( ( 1.0 - vMapUv.y ) * 4.0 ) );
+  float cJ = mod( cRow * 4.0 + cCol + aCanVariant, 8.0 );
+  vMapUv += vec2( ( mod( cJ, 4.0 ) - cCol ) * 0.25, - ( floor( cJ / 4.0 ) - cRow ) * 0.25 );
+}
+#endif`;
+
+/** Patches a label material (its own copy: every mesh drawn with it needs `aCanVariant`) to shift can wraps per instance. Chains any earlier patch. */
+export function useCanVariety(mat: THREE.Material): void {
+  if (mat.userData['canVariety'] === true) return;
+  mat.userData['canVariety'] = true;
+  const prev = mat.onBeforeCompile;
+  const prevKey = mat.customProgramCacheKey;
+  mat.onBeforeCompile = function (shader, renderer) {
+    prev.call(this, shader, renderer);
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>${VARIETY_DECL}`).replace('#include <uv_vertex>', `#include <uv_vertex>${VARIETY_BODY}`);
+  };
+  mat.customProgramCacheKey = function () {
+    return `${prevKey.call(this)}|canVariety`;
+  };
+  mat.needsUpdate = true;
+}
+
 // ---- The texture ----------------------------------------------------------------------------------------------------
 
 type RGB = readonly [number, number, number];

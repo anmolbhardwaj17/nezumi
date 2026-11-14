@@ -174,4 +174,17 @@ describe('prefab library v1', () => {
     const small = PREFABS.filter((d) => (built.get(d.id)?.box.max.y ?? 1) < 0.15).length;
     expect(small).toBeGreaterThanOrEqual(24);
   });
+
+  it('the sento stool and the drain grate keep to the P7-246 budgets and surfaces', () => {
+    const want: Record<string, { tris: number; mats: string[] }> = {
+      stool_bath: { tris: 400, mats: ['plastic'] },
+      drain_grate: { tris: 300, mats: ['paint', 'steel', 'rust'] },
+    };
+    for (const [id, w] of Object.entries(want)) {
+      const b = built.get(id);
+      expect(b?.tris, id).toBeLessThanOrEqual(w.tris);
+      for (const m of b?.geos.keys() ?? []) expect(w.mats, `${id} uses ${m}`).toContain(m);
+    }
+  });
 });
+

@@ -111,6 +111,13 @@ export const EMA = { x0: 15.72, x1: 19.55, z: 5.85, top: 1.75, railR: 0.03, post
 export const TABLE = { x0: 19.32, x1: 20.22, z0: 5.75, z1: 6.55, top: 0.9 } as const;
 /** The rain chain's stone basin (river pebbles on top), the chain hanging from the eave's edge into it. */
 export const BASIN = { x0: 20.26, x1: 20.84, z0: 6.3, z1: 6.8, top: 0.35 } as const;
+/**
+ * P7-246: a small wooden saisen box on the gravel south of the basin (a slatted top, coins in the slats), half under the
+ * eave, its bell and rope hanging from the eave's underside at `rope` (x, z).
+ */
+export const SAISEN = { x0: 20.5, x1: 20.96, z0: 5.8, z1: 6.18, top: 0.36, rope: [20.9, 5.99] as const } as const;
+/** P7-246: the stone foxes stand 30 percent bigger than first built, set east on their plinths (their sando side free for Shiro). */
+export const FOX_STATUE = { scale: 1.3, dx: 0.07, col: { x0: -0.06, x1: 0.22, half: 0.17, h: 0.76 } } as const;
 
 /** The priest house (shamusho): its front at z0, a veranda along the front, a tiled stoop at the door (the west end). */
 export const PRIEST_HOUSE = { x0: 16.2, x1: 20.0, z0: 9.4, z1: 12.4, wall: 2.4, eaveY: 2.5, eaveOut: 0.5, ridgeY: 3.4 } as const;

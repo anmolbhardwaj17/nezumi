@@ -32,8 +32,8 @@ export const SMALL_PREFABS: PrefabDef[] = [
   }),
   def({
     // P7-241: a printed wrap from the shared label atlas (design 0, twice round), a domed foot, the necked shoulder, a
-    // rolled rim, the recessed lid with its score line, and a pull tab with a finger hole. Near white metal: a placement
-    // tint colours the can.
+    // rolled rim, the recessed lid with its score line, and a pull tab with a finger hole. P7-257: each placement shows
+    // one of the 8 designs (`labelVariety`); a placement tint is ignored.
     id: 'can_drink',
     label: 'drink can',
     family: 'small',
@@ -41,6 +41,7 @@ export const SMALL_PREFABS: PrefabDef[] = [
     usedBy: ['shotengai', 'back_alley', 'gadoshita', 'konbini', 'storm_drains'],
     surface: 'metal',
     shadow: true,
+    labelVariety: true,
     build(b) {
       buildCan(b, LABEL_ATLAS.cans[0] as LabelRect);
     },
@@ -55,6 +56,7 @@ export const SMALL_PREFABS: PrefabDef[] = [
     usedBy: ['shotengai', 'back_alley', 'storm_drains'],
     surface: 'metal',
     shadow: false,
+    labelVariety: true,
     build(b) {
       b.add('label', 0xffffff, crushedWrap(LABEL_ATLAS.cans[5] as LabelRect), { at: [0, 0.019, 0], rot: [0, 0.3, 0] });
       b.cyl('metal', 0xc8c8c8, 0.029, 0.029, 0.008, { at: [-0.052, 0.018, 0.012], rot: [0.2, 0.3, HALF_PI], scale: [0.5, 1, 1.2] }, 10);

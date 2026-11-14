@@ -6,7 +6,7 @@ import { SurfaceKit } from './geom';
 import { castsShadow, propMatDef, type PropMatId } from './propMats';
 import { clayBrickTextures, dustAlphaTexture, paintedMetalTextures, shreddedPaperTextures } from './overlayTex';
 import { getTexture, releaseTexture } from '../../assets/registry';
-import { acquireLabelAtlas, releaseLabelAtlas } from './labelAtlas';
+import { acquireLabelAtlas, canVariantAt, canVariantGeometry, releaseLabelAtlas, useCanVariety } from './labelAtlas';
 
 /** A prefab turned into geometry: one merged geometry per surface, origin on the floor. */
 export interface BuiltPrefab {
@@ -33,6 +33,7 @@ export class PropKit {
   private shreds: { map: THREE.DataTexture; normal: THREE.DataTexture } | null = null;
   private readonly decalIds: Array<'decal_scratch_marks'> = [];
   private labelHeld = 0;
+  private canVariety: THREE.Material | null = null;
 
   /** Adds region local prefab definitions. Ids must not clash with the library. */
   register(defs: readonly PrefabDef[]): this {
@@ -67,6 +68,27 @@ export class PropKit {
     mat.name = `prop_${id}`;
     this.mats.set(id, mat);
     return mat;
+  }
+
+  /**
+   * P7-257: what an InstancedMesh of one prefab surface draws with. The label print of a `labelVariety` prefab (cans)
+   * gets its own geometry copy carrying each instance's design shift and the kit's can variety material (one per kit),
+   * so the cans vary at the same draw count; everything else is the kit's shared geometry and material. `owned`: the
+   * caller disposes the geometry. `pos` per instance picks the design (where the placement stands).
+   */
+  instanced(id: string, mat: PropMatId, geo: THREE.BufferGeometry, pos: ReadonlyArray<readonly [number, number, number]>): { geo: THREE.BufferGeometry; material: THREE.Material; owned: boolean } {
+    if (mat !== 'label' || !this.def(id).labelVariety) return { geo, material: this.material(mat), owned: false };
+    this.canVariety ??= (() => {
+      const m = this.ownMaterial('label', 'can_variety');
+      useCanVariety(m);
+      return m;
+    })();
+    return { geo: canVariantGeometry(geo, pos.map((p) => canVariantAt(p[0], p[2]))), material: this.canVariety, owned: true };
+  }
+
+  /** P7-257: a placement's tint as drawn (a `labelVariety` prefab's design is its colour: no tint). */
+  tintOf(id: string, tint: number | undefined): number | undefined {
+    return this.def(id).labelVariety ? undefined : tint;
   }
 
   /**

@@ -5,6 +5,7 @@ import { propCost, type PropCost } from '../../debug/propCost';
 import { PREFABS } from '../prefabs/library';
 import type { PrefabDef } from '../prefabs/library/types';
 import { PropKit } from '../prefabs/propKit';
+import { PropBatch, type BatchResult } from '../prefabs/batch';
 import { SHOTENGAI_PREFABS } from './shotengai/props';
 import { DEN_PREFABS } from './den/props';
 import { KITCHEN_PREFABS } from './ramen_kitchen/props';
@@ -19,6 +20,9 @@ import type { BuildContext, BuiltRegion, RegionModule } from '../region';
  *   studioShow {id, view}      shows one prefab; `view: 'rat'` (camera at the rat's eye, 7 cm up, close) or 'game'
  *                              (the follow camera's height and distance, the whole prop in frame). Returns its cost:
  *                              triangles, draws (one per surface), shadow draws, materials, textures and MB.
+ *   studioRow {id, n, view}    P7-257: `n` placements of one prefab through `PropBatch` as a region places them: a back
+ *                              row of n (instanced) and a front row of 3 (merged), framed at the rat's eye. Returns the
+ *                              draws of each row and of one plain placement (placed variety must not add draws).
  * The cost numbers come from `src/debug/propCost.ts`, the same counter the in region `propIsolate` command uses.
  */
 
@@ -101,6 +105,10 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
   const show = async (id: string, view: 'rat' | 'game'): Promise<unknown> => {
     if (!sourceOf.has(id)) return { ok: false, error: `unknown prefab: ${id}` };
     if (current) current.visible = false;
+    for (const r of rows.splice(0)) {
+      r.group.removeFromParent();
+      r.dispose();
+    }
     let obj = objects.get(id);
     if (!obj) {
       obj = kit.object(id);
@@ -137,6 +145,39 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
     return { ok: true, id, label: def.label, family: def.family, source: sourceOf.get(id), usedBy: def.usedBy, size: [size.x, size.y, size.z].map((v) => +v.toFixed(3)), view, cost };
   };
 
+  // ---- P7-257: a row of placements through the batch (the cans' per placement designs).
+  const rows: BatchResult[] = [];
+  const row = async (id: string, n: number, view: 'rat' | 'game'): Promise<unknown> => {
+    if (!sourceOf.has(id)) return { ok: false, error: `unknown prefab: ${id}` };
+    if (current) current.visible = false;
+    current = null;
+    for (const r of rows.splice(0)) {
+      r.group.removeFromParent();
+      r.dispose();
+    }
+    const { size } = sizeOf(id);
+    const step = Math.max(size.x, size.z) + 0.04;
+    const make = (count: number, z: number, opts: { instanceMin?: number }): BatchResult => {
+      const b = new PropBatch(kit, { cell: 40, origin: [-20, -20], ...opts });
+      for (let i = 0; i < count; i++) b.place({ id, pos: [(i - (count - 1) / 2) * step, 0, z], yaw: i * 0.9, tint: 0xd8433a });
+      const r = b.build();
+      root.add(r.group);
+      rows.push(r);
+      return r;
+    };
+    const back = make(n, -0.12, {});
+    const front = make(3, 0.06, { instanceMin: 99 });
+    const plain = new PropBatch(kit, { cell: 40, origin: [-20, -20] }).place({ id, pos: [0, 0, 0] }).build();
+    plain.dispose();
+    const span = n * step;
+    pose.target.set(0, size.y * 0.5, -0.04);
+    if (view === 'rat') pose.pos.set(0.05, Math.max(0.07, size.y * 0.75), span * 0.62 + 0.15);
+    else pose.pos.set(0.15, Math.max(0.45, span * 0.5), span * 0.8 + 0.3);
+    placeRat(-span / 2 - 0.12, 0.08, 0.6);
+    await frames(4);
+    return { ok: true, id, n, step, draws: { back: back.stats.meshes, front: front.stats.meshes, single: plain.stats.meshes }, instanced: back.stats.instancedMeshes, merged: front.stats.mergedMeshes };
+  };
+
   const list = (): unknown =>
     ids.map((id) => {
       const d = kit.def(id);
@@ -144,8 +185,9 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
     });
 
   const debugCommand = (cmd: string, args: unknown): unknown => {
-    const a = (args ?? {}) as { id?: string; view?: 'rat' | 'game' };
+    const a = (args ?? {}) as { id?: string; view?: 'rat' | 'game'; n?: number };
     if (cmd === 'studioList') return list();
+    if (cmd === 'studioRow') return a.id ? row(a.id, Math.max(1, Math.min(24, a.n ?? 8)), a.view === 'game' ? 'game' : 'rat') : { ok: false, error: 'studioRow needs {id}' };
     if (cmd === 'studioShow') return a.id ? show(a.id, a.view === 'rat' ? 'rat' : 'game') : { ok: false, error: 'studioShow needs {id}' };
     return undefined;
   };
@@ -181,6 +223,7 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
     debugCommand,
     update: (_t, dt) => ratAnim.update(Math.min(dt, 0.05), { speed: 0, forced: 'idle' }),
     dispose: () => {
+      for (const r of rows.splice(0)) r.dispose();
       rat.dispose();
       geos.forEach((g) => g.dispose());
       mats.forEach((m) => m.dispose());

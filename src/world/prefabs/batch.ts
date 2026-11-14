@@ -4,6 +4,7 @@ import type { ColliderDesc } from '../../physics/colliders';
 import type { PropKit } from './propKit';
 import { placementColliders, placementMatrix, type Placement } from './placement';
 import { castsShadow, type PropMatId } from './propMats';
+import { canVariantAt, shiftCanLabels } from './labelAtlas';
 
 export interface BatchOptions {
   /** Square cell size (m) for culling: chunks never merge across cells, so far props still cull. Default 10. */
@@ -122,10 +123,13 @@ export class PropBatch {
       stats.triangles += list.length * built.triangles;
       if (list.length >= this.instanceMin) {
         for (const [mat, geo] of built.geos) {
-          const mesh = new THREE.InstancedMesh(geo, this.kit.material(mat), list.length);
+          // P7-257: a can's print carries each instance's design (`PropKit.instanced`), same draw count.
+          const draw = this.kit.instanced(first.id, mat, geo, list.map((p) => p.pos));
+          if (draw.owned) geos.push(draw.geo);
+          const mesh = new THREE.InstancedMesh(draw.geo, draw.material, list.length);
           list.forEach((p, i) => {
             mesh.setMatrixAt(i, placementMatrix(p, m));
-            mesh.setColorAt(i, tint.set(p.tint ?? 0xffffff));
+            mesh.setColorAt(i, tint.set(this.kit.tintOf(p.id, p.tint) ?? 0xffffff));
           });
           mesh.instanceMatrix.needsUpdate = true;
           if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
@@ -146,7 +150,9 @@ export class PropBatch {
           for (const [mat, geo] of built.geos) {
             const g = geo.clone();
             g.applyMatrix4(m);
-            if (p.tint !== undefined) tintColors(g, tint.set(p.tint));
+            const pt = this.kit.tintOf(p.id, p.tint);
+            if (pt !== undefined) tintColors(g, tint.set(pt));
+            if (mat === 'label' && built.def.labelVariety) shiftCanLabels(g, canVariantAt(p.pos[0], p.pos[2]));
             const mk = `${mat}|${cellId}`;
             const slot = merged.get(mk) ?? { mat, cast: false, geos: [] };
             // One mesh per surface and cell: it casts if any prop in it does (small props then ground themselves too).

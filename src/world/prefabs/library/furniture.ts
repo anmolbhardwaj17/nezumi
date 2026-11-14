@@ -6,6 +6,39 @@ const HALF_PI = Math.PI / 2;
 
 /** Shelves, stools, an umbrella and the traps a kitchen sets for rats. */
 
+/** A rounded rectangle centred on the origin (x by y), for extruded moulded parts. */
+function roundedRect(w: number, h: number, r: number): THREE.Shape {
+  const s = new THREE.Shape();
+  const x = w / 2 - r;
+  const y = h / 2 - r;
+  s.absarc(x, y, r, 0, HALF_PI, false);
+  s.absarc(-x, y, r, HALF_PI, Math.PI, false);
+  s.absarc(-x, -y, r, Math.PI, HALF_PI * 3, false);
+  s.absarc(x, -y, r, HALF_PI * 3, Math.PI * 2, false);
+  return s;
+}
+
+/**
+ * A flat moulded panel standing on y = 0, `w` wide across x and `h` tall, `t` thick (centred on z = 0), with a round
+ * topped arch `aw` wide and `ah` high cut up from its foot.
+ */
+function archPanel(w: number, h: number, aw: number, ah: number, t: number): THREE.BufferGeometry {
+  const s = new THREE.Shape();
+  const r = aw / 2;
+  s.moveTo(-w / 2, 0);
+  s.lineTo(-r, 0);
+  s.lineTo(-r, ah - r);
+  s.absarc(0, ah - r, r, Math.PI, 0, true);
+  s.lineTo(r, 0);
+  s.lineTo(w / 2, 0);
+  s.lineTo(w / 2, h);
+  s.lineTo(-w / 2, h);
+  s.closePath();
+  const g = new THREE.ExtrudeGeometry(s, { depth: t, bevelEnabled: false, curveSegments: 2 });
+  g.translate(0, 0, -t / 2);
+  return g;
+}
+
 // --- umbrella: windblown, dome down, handle up. Eight panels, ribs, one snapped rib.
 const UMBRELLA = { radius: 0.45, depth: 0.22, tilt: 0.16 } as const;
 const umbrellaCap = (phiStart = 0, phiLength = Math.PI * 2, seg = 16): THREE.BufferGeometry => {
@@ -88,23 +121,39 @@ export const FURNITURE_PREFABS: PrefabDef[] = [
     ],
   }),
   def({
+    // P7-246: a moulded bath stool: a rounded seat with a hand slot through it, its edges rounded, on four moulded
+    // panels with arches (one plastic surface). Colliders: the seat and the panels' solid sides (the rat runs under).
     id: 'stool_bath',
     label: 'bathhouse plastic stool',
     family: 'furniture',
-    size: [0.28, 0.202, 0.22],
+    size: [0.28, 0.2, 0.22],
     usedBy: ['sento'],
     surface: 'tile',
     shadow: true,
     build(b) {
       const y = 0xd2b438;
-      b.box('plastic', y, [0.28, 0.03, 0.22], { at: [0, 0.185, 0] });
-      b.box('paint', 0x6a5a1a, [0.1, 0.004, 0.02], { at: [0, 0.2, 0] });
-      for (const sx of [-1, 1]) for (const sz of [-1, 1]) b.box('plastic', 0xc4a630, [0.032, 0.17, 0.032], { at: [sx * 0.115, 0.085, sz * 0.085] });
-      for (const sx of [-1, 1]) b.box('plastic', 0xbf9f2c, [0.012, 0.03, 0.15], { at: [sx * 0.115, 0.11, 0] });
+      const seat = roundedRect(0.272, 0.212, 0.045);
+      const slot = new THREE.Path();
+      slot.absarc(-0.03, 0, 0.013, HALF_PI, HALF_PI * 3, false);
+      slot.absarc(0.03, 0, 0.013, -HALF_PI, HALF_PI, false);
+      seat.holes.push(slot);
+      const sg = new THREE.ExtrudeGeometry(seat, { depth: 0.014, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.004, bevelSegments: 1, curveSegments: 2 });
+      sg.rotateX(-HALF_PI);
+      b.add('plastic', y, sg, { at: [0, 0.182, 0] });
+      // The panels: the short sides across z, the long sides between them across x, each with an arch the rat runs through.
+      for (const s of [-1, 1]) {
+        b.add('plastic', 0xc8aa32, archPanel(0.19, 0.178, 0.11, 0.095, 0.012), { at: [s * 0.115, 0, 0], rot: [0, HALF_PI, 0] });
+        b.add('plastic', 0xc8aa32, archPanel(0.218, 0.178, 0.15, 0.1, 0.012), { at: [0, 0, s * 0.085] });
+      }
     },
     colliders: () => [
-      { shape: 'box', pos: [0, 0.185, 0], half: [0.14, 0.015, 0.11] },
-      ...[[-1, -1], [-1, 1], [1, -1], [1, 1]].map(([sx = 1, sz = 1]): ColliderSpec => ({ shape: 'box', pos: [sx * 0.115, 0.085, sz * 0.085], half: [0.016, 0.085, 0.016] })),
+      { shape: 'box', pos: [0, 0.189, 0], half: [0.14, 0.011, 0.11] },
+      ...[-1, 1].flatMap((s): ColliderSpec[] => [
+        { shape: 'box', pos: [s * 0.115, 0.089, -0.075], half: [0.006, 0.089, 0.02] },
+        { shape: 'box', pos: [s * 0.115, 0.089, 0.075], half: [0.006, 0.089, 0.02] },
+        { shape: 'box', pos: [s * 0.092, 0.089, -0.085], half: [0.017, 0.089, 0.006] },
+        { shape: 'box', pos: [s * 0.092, 0.089, 0.085], half: [0.017, 0.089, 0.006] },
+      ]),
     ],
   }),
   def({

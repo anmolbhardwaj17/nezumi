@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { PropKit } from './propKit';
 import { triangleCount } from './parts';
-import { LABEL_H, LABEL_W, labelAtlasPixels, labelRects, labelUV, LABEL_ATLAS, type LabelRect } from './labelAtlas';
+import { CAN_VARIANTS, canVariantAt, LABEL_H, LABEL_W, labelAtlasPixels, labelRects, labelUV, LABEL_ATLAS, shiftCanUV, type LabelRect } from './labelAtlas';
+import { PropBatch } from './batch';
 import { KITCHEN_PREFABS } from '../regions/ramen_kitchen/props';
 import { SHOTENGAI_PREFABS } from '../regions/shotengai/props';
 
@@ -95,6 +96,78 @@ describe('label atlas (P7-241)', () => {
       expect(triangleCount(p.geos.values()), id).toBeLessThanOrEqual(w.tris);
       for (const m of p.geos.keys()) expect(w.mats, `${id} uses ${m}`).toContain(m);
     }
+    k.dispose();
+  });
+
+  it('a can design shift moves a wrap to the slot k further on and leaves lids and jars alone (P7-257)', () => {
+    const cans = LABEL_ATLAS.cans;
+    for (let from = 0; from < 8; from++) {
+      for (let k = 0; k < 8; k++) {
+        const [u0, v0, u1, v1] = labelUV(cans[from] as LabelRect);
+        const [a0, b0, a1, b1] = labelUV(cans[(from + k) % 8] as LabelRect);
+        const p = shiftCanUV(u0, v0, k);
+        const q = shiftCanUV(u1, v1, k);
+        expect(p[0]).toBeCloseTo(a0, 6);
+        expect(p[1]).toBeCloseTo(b0, 6);
+        expect(q[0]).toBeCloseTo(a1, 6);
+        expect(q[1]).toBeCloseTo(b1, 6);
+      }
+    }
+    for (const r of [LABEL_ATLAS.canTop, LABEL_ATLAS.jars.chili, LABEL_ATLAS.packFront, ...LABEL_ATLAS.stickers]) {
+      const [u0, v0] = labelUV(r);
+      expect(shiftCanUV(u0, v0, 3)).toEqual([u0, v0]);
+    }
+  });
+
+  it('cans a few cm apart get different designs, and every design shows up along a shelf (P7-257)', () => {
+    const seen = new Set<number>();
+    let same = 0;
+    for (let i = 0; i < 40; i++) {
+      const k = canVariantAt(i * 0.08, 1.3);
+      expect(k).toBeGreaterThanOrEqual(0);
+      expect(k).toBeLessThan(CAN_VARIANTS);
+      seen.add(k);
+      if (i > 0 && k === canVariantAt((i - 1) * 0.08, 1.3)) same++;
+    }
+    expect(seen.size).toBe(CAN_VARIANTS);
+    expect(same).toBeLessThan(8);
+    expect(canVariantAt(-3.21, 7.7)).toBe(canVariantAt(-3.21, 7.7));
+  });
+
+  it('placed cans vary at the same draw count: merged copies shift their UVs, instanced ones carry aCanVariant (P7-257)', () => {
+    const k = kit();
+    const designsOf = (g: THREE.BufferGeometry): Set<number> => {
+      const uv = g.getAttribute('uv') as THREE.BufferAttribute;
+      const out = new Set<number>();
+      for (let i = 0; i < uv.count; i++) if (uv.getY(i) > 0.5) out.add(Math.floor((1 - uv.getY(i)) * 4) * 4 + Math.floor(uv.getX(i) * 4));
+      return out;
+    };
+    // Three cans: merged (under the instancing threshold).
+    const merged = new PropBatch(k, { cell: 40 });
+    for (let i = 0; i < 3; i++) merged.place({ id: 'can_drink', pos: [i * 0.11, 0, 0], tint: 0xd8433a });
+    const mr = merged.build();
+    const label = mr.group.children.find((c) => c.name.startsWith('merged:label')) as THREE.Mesh;
+    expect(designsOf(label.geometry).size).toBeGreaterThan(1);
+    const plain = new PropBatch(k, { cell: 40 });
+    plain.place({ id: 'can_drink', pos: [0, 0, 0] });
+    expect(mr.stats.meshes).toBe(plain.build().stats.meshes);
+    // Eight cans: instanced, one draw per surface as before, the print with a per instance shift and no tint.
+    const inst = new PropBatch(k, { cell: 40 });
+    for (let i = 0; i < 8; i++) inst.place({ id: 'can_drink', pos: [i * 0.11, 0, 0.5], tint: 0xd8433a });
+    const ir = inst.build();
+    expect(ir.stats.meshes).toBe(k.prefab('can_drink').geos.size);
+    const lab = ir.group.children.find((c) => c.name.startsWith('can_drink:label')) as THREE.InstancedMesh;
+    const attr = lab.geometry.getAttribute('aCanVariant') as THREE.InstancedBufferAttribute;
+    expect(attr.count).toBe(8);
+    expect(new Set(Array.from(attr.array)).size).toBeGreaterThan(3);
+    expect(lab.material).not.toBe(k.material('label'));
+    const metal = ir.group.children.find((c) => c.name.startsWith('can_drink:metal')) as THREE.InstancedMesh;
+    const c = new THREE.Color();
+    metal.getColorAt(0, c);
+    expect(c.r).toBeCloseTo(1, 5);
+    expect(metal.material).toBe(k.material('metal'));
+    mr.dispose();
+    ir.dispose();
     k.dispose();
   });
 });

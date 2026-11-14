@@ -33,6 +33,8 @@ export class ClutterSet {
   readonly meshes: THREE.InstancedMesh[] = [];
   /** Per item index, its instances (one per prefab surface). */
   private readonly slots: Slot[][] = [];
+  /** Geometry copies this set made (P7-257: the cans' per instance designs). */
+  private readonly ownGeos: THREE.BufferGeometry[] = [];
   private colliders: readonly FootCollider[] = [];
   /** Step cost (ms): last, worst and a running mean while bodies were live, and the worst with a full pool. */
   readonly cost = { last: 0, max: 0, meanLive: 0, liveSteps: 0, fullMax: 0, fullMean: 0, fullSteps: 0 };
@@ -62,11 +64,14 @@ export class ClutterSet {
       }
       const built = kit.prefab(id);
       for (const [mat, geo] of built.geos) {
-        const mesh = new THREE.InstancedMesh(geo, kit.material(mat), list.length);
+        // P7-257: a can's print carries each instance's design, picked where it was placed (it keeps it as it rolls).
+        const draw = kit.instanced(id, mat, geo, list.map(({ p }) => p.pos));
+        if (draw.owned) this.ownGeos.push(draw.geo);
+        const mesh = new THREE.InstancedMesh(draw.geo, draw.material, list.length);
         mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
         list.forEach(({ p, index }, i) => {
           mesh.setMatrixAt(i, this.sim.matrixOf(index, tmpM));
-          mesh.setColorAt(i, tint.set(p.tint ?? 0xffffff));
+          mesh.setColorAt(i, tint.set(kit.tintOf(p.id, p.tint) ?? 0xffffff));
           (this.slots[index] as Slot[]).push({ mesh, at: i });
         });
         mesh.instanceMatrix.needsUpdate = true;
@@ -144,5 +149,7 @@ export class ClutterSet {
       m.removeFromParent();
       m.dispose();
     }
+    for (const g of this.ownGeos) g.dispose();
+    this.ownGeos.length = 0;
   }
 }

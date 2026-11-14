@@ -24,6 +24,8 @@ import {
   STREET,
   STREET_Y,
   TABLE,
+  SAISEN,
+  FOX_STATUE,
   TOPS_2,
   TORII,
   TORII_N,
@@ -73,6 +75,7 @@ export function shrineCatNav(): CatNavSpec {
     ...[POLES.p1, POLES.p2].map(([x, z]) => rect(x - 0.05, z - 0.05, x + 0.05, z + 0.05)),
     rect(EMA.x0, EMA.z - 0.06, EMA.x1, EMA.z + 0.06),
     rect(TABLE.x0, TABLE.z0, TABLE.x1, TABLE.z1),
+    rect(SAISEN.x0, SAISEN.z0, SAISEN.x1, SAISEN.z1),
     rect(BASIN.x0, BASIN.z0, BASIN.x1, BASIN.z1),
     rect(HALL_STEPS.x0, HALL_STEPS.z0, KIDAN.x0, HALL_STEPS.z1),
     rect(KIDAN.x0, KIDAN.z0, KIDAN.x1, KIDAN.z1),
@@ -86,7 +89,7 @@ export function shrineCatNav(): CatNavSpec {
   // ---- Tops: the fox plinths (his perch beside each fox), the wooden lantern's cap, the crossbeam tops, the table, the
   // basin, the hall's podium, steps and veranda, the priest house's veranda.
   for (const [id, z] of [['fox_left_top', FOX.zLeft], ['fox_right_top', FOX.zRight]] as const) {
-    surfaces.push(...floorRects(id, rect(FOX.x - FOX.plinth / 2, z - FOX.plinth / 2, FOX.x + FOX.plinth / 2, z + FOX.plinth / 2), [rect(FOX.x - 0.05, z - 0.14, FOX.x + 0.17, z + 0.14)], IN, FOX.top));
+    surfaces.push(...floorRects(id, rect(FOX.x - FOX.plinth / 2, z - FOX.plinth / 2, FOX.x + FOX.plinth / 2, z + FOX.plinth / 2), [rect(FOX.x + FOX_STATUE.col.x0, z - FOX_STATUE.col.half, FOX.x + FOX_STATUE.col.x1, z + FOX_STATUE.col.half)], IN, FOX.top));
   }
   surfaces.push(top('kento_cap', KENTO.x0, KENTO.z0, KENTO.x1, KENTO.z1, KENTO.top));
   surfaces.push(top('tops_1', toriiX(1, 0) - TORII.kasagiDepth / 2, TOPS_2.z0, toriiX(1, SECTION_1.n - 1) + TORII.kasagiDepth / 2, TOPS_2.z1, TORII.top));
