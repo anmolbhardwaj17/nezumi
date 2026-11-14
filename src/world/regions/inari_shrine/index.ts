@@ -483,8 +483,8 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   {
     const G = GATE;
     for (const z of [G.zS, G.zN]) {
-      pcyl('p', 'paint', C.vermilion, [G.x, 0.4, z], [G.x, G.h - 0.3, z], G.r, 16, G.r * 0.9);
-      pcyl('p', 'paint', C.black, [G.x, 0, z], [G.x, 0.4, z], G.r + 0.025, 16);
+      pcyl('p', 'paint', C.vermilion, [G.x, 0.4, z], [G.x, G.h - 0.3, z], G.r, 28, G.r * 0.9);
+      pcyl('p', 'paint', C.black, [G.x, 0, z], [G.x, 0.4, z], G.r + 0.025, 28);
       cylCol([G.x, 0, z], [G.x, G.h - 0.3, z], G.r + 0.025, 'gate_post', 'wood');
     }
     const zc = (G.zS + G.zN) / 2;
@@ -605,8 +605,9 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     const t = new PartBuilder();
     const H = TORII;
     for (const z of [-H.half, H.half]) {
-      t.cyl('paint', C.vermilion, H.postR * 0.92, H.postR, H.kasagiY - H.collarH, { at: [0, (H.collarH + H.kasagiY) / 2, z] }, 12);
-      t.cyl('paint', C.black, H.collarR, H.collarR + 0.004, H.collarH, { at: [0, H.collarH / 2, z] }, 12);
+      // P7-268: 24 sides (30 degrees a facet at 12 read faceted along the whole tunnel; one geometry, instanced).
+      t.cyl('paint', C.vermilion, H.postR * 0.92, H.postR, H.kasagiY - H.collarH, { at: [0, (H.collarH + H.kasagiY) / 2, z] }, 24);
+      t.cyl('paint', C.black, H.collarR, H.collarR + 0.004, H.collarH, { at: [0, H.collarH / 2, z] }, 24);
     }
     t.box('paint', C.vermilion, [0.05, 0.06, 2 * H.half + 0.32], { at: [0, H.nuki, 0] });
     t.box('paint', C.vermilion, [0.045, H.kasagiY - H.nuki - 0.06, 0.07], { at: [0, (H.nuki + 0.03 + H.kasagiY) / 2, 0] });
