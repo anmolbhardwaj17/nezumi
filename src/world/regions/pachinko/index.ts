@@ -28,6 +28,8 @@ import { bendPath, pathNearest, pathPointAt } from '../../prefabs/connectors/kit
 import { buildSign, type SignBuild } from '../../prefabs/sign';
 import { ensureSignageFonts, type SignSpec } from '../../signage/draw';
 import { BallField } from '../../balls/ballSet';
+import { atlasUV, BOARD_SCREEN, boardOf, MACHINE_ATLAS, makeMachineAtlas, reelUV, type AtlasRect } from './machineAtlas';
+import { crownBulbs, glassStreaks, machineMatrix, MachineSet, MK, toHall, type MachinePlace } from './machineKit';
 import {
   BACK_EXIT,
   BACK_EXIT_X,
@@ -118,7 +120,8 @@ export const PACHINKO_LOOK = {
   /** P7-229: a greyer tint (was 0xb8a4a4): the red swirl texture stays red, but no longer floods every aisle view. */
   carpet: 0xaaa2a6,
   wall: 0xd8ccd8,
-  cabinet: 0xd0c4c8,
+  /** P7-236: a darker lacquer tint (was 0xd0c4c8). */
+  cabinet: 0x9a9096,
   /** P7-229: a neutral grey (was a reddish 0x6a5a5a: under the warm downlights the whole ceiling read mauve). */
   ceiling: 0x606064,
   cream: 0xa49a88,
@@ -138,6 +141,13 @@ export const PACHINKO_LOOK = {
   /** The machine screens and playfields (steady, under the bloom threshold). */
   screenGain: 0.85,
   fieldGain: 0.55,
+  /** P7-236: the machine screens' scrolling reel (atlas), how fast it scrolls (atlas widths a second). */
+  reelGain: 0.8,
+  reelSpeed: 0.006,
+  /** P7-236: the glass sheen's gain (two additive streaks across each window, `glassStreaks`). */
+  glass: 1.0,
+  /** P7-236: the counter cabinet laminate's tile (m): one panel column per machine (two columns a tile). */
+  cabinetTile: 1.08,
 } as const;
 
 /**
@@ -178,13 +188,16 @@ const SCREENS: ReadonlyArray<readonly [number, number]> = [
   [0x60ff90, 0x106040],
   [0xb070ff, 0x301080],
 ];
-/** Playfield tints (top, bottom): each machine's painted board in its own colours. */
+/**
+ * Playfield tints (top, bottom): P7-236 a light hue shift over each board's own painted colours (the four boards repeat
+ * along a row, so the tint keeps neighbours with the same board apart across the hall).
+ */
 const FIELD_TINTS: ReadonlyArray<readonly [number, number]> = [
-  [0xffb0c8, 0xa0c0ff],
-  [0xa8e8ff, 0xffe0a0],
-  [0xffe090, 0xff9890],
-  [0xc8ffb0, 0x90d0ff],
-  [0xe0b8ff, 0xffb8d8],
+  [0xffffff, 0xffffff],
+  [0xffe8f0, 0xf0e8ff],
+  [0xe8f4ff, 0xfff4e8],
+  [0xfff6dc, 0xffe4dc],
+  [0xecffe8, 0xe8f0ff],
 ];
 const LAMP_COLORS = [0xff4060, 0x40e0ff, 0xffd040, 0xff70f0, 0x70ff90, 0xffa040] as const;
 
@@ -208,59 +221,17 @@ function wallPieces(lo: number, hi: number, y0: number, y1: number, holes: Reado
   return out;
 }
 
-/** A 64 x 128 playfield picture (pins, rails, the start pocket, a dark hole for the screen): shared by every machine. */
-function playfieldTexture(): THREE.DataTexture {
-  const W = 64;
-  const H = 128;
-  const d = new Uint8Array(W * H * 4);
-  const put = (x: number, y: number, r: number, g: number, b: number): void => {
-    if (x < 0 || y < 0 || x >= W || y >= H) return;
-    const i = (y * W + x) * 4;
-    d[i] = r;
-    d[i + 1] = g;
-    d[i + 2] = b;
-    d[i + 3] = 255;
-  };
-  for (let y = 0; y < H; y++)
-    for (let x = 0; x < W; x++) {
-      // A pale board with a soft painted swirl, brighter toward the middle.
-      const u = x / W - 0.5;
-      const v = y / H - 0.5;
-      const sw = 0.5 + 0.5 * Math.sin(u * 9 + v * 13 + Math.sin(v * 7) * 2);
-      const k = 0.75 + 0.25 * sw - 0.35 * Math.hypot(u, v * 0.6);
-      put(x, y, Math.round(200 * k), Math.round(190 * k), Math.round(210 * k));
-    }
-  // The rails: a gold ring round the board.
-  for (let a = 0; a < 720; a++) {
-    const t = (a / 720) * Math.PI * 2;
-    for (const r of [29, 30]) put(Math.round(32 + Math.cos(t) * r), Math.round(70 + Math.sin(t) * r * 1.75), 230, 190, 70);
-  }
-  // Pins: a grid of bright dots with dark shadow under each.
-  for (let y = 18; y < 122; y += 6)
-    for (let x = 8 + ((y / 6) % 2) * 3; x < 58; x += 6) {
-      if (Math.abs(x - 32) < 13 && y > 52 && y < 86) continue;
-      put(x, y, 250, 250, 245);
-      put(x, y + 1, 70, 60, 80);
-    }
-  // The screen's hole (the LCD is its own quad on top) and the start pocket under it.
-  for (let y = 54; y < 84; y++) for (let x = 20; x < 44; x++) put(x, y, 20, 18, 26);
-  for (let y = 34; y < 40; y++) for (let x = 28; x < 36; x++) put(x, y, 240, 60, 60);
-  const tex = new THREE.DataTexture(d, W, H, THREE.RGBAFormat);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.magFilter = THREE.LinearFilter;
-  tex.minFilter = THREE.LinearMipmapLinearFilter;
-  tex.generateMipmaps = true;
-  tex.flipY = false;
-  tex.needsUpdate = true;
-  return tex;
-}
-
 /** Quads facing out of a row (normal +z or -z) collected into one geometry: position, normal, uv, colour (top, bottom). */
 class QuadSet {
   private readonly geos: THREE.BufferGeometry[] = [];
 
-  add(cx: number, cy: number, z: number, w: number, h: number, out: 1 | -1, top: number, bottom = top): void {
+  add(cx: number, cy: number, z: number, w: number, h: number, out: 1 | -1, top: number, bottom = top, uv?: readonly [number, number, number, number]): void {
     const g = new THREE.PlaneGeometry(w, h);
+    // P7-236: a rect of the machine atlas (u0, v0, u1, v1); without one the quad shows the whole texture.
+    if (uv) {
+      const a = g.getAttribute('uv') as THREE.BufferAttribute;
+      for (let k = 0; k < a.count; k++) a.setXY(k, uv[0] + a.getX(k) * (uv[2] - uv[0]), uv[1] + a.getY(k) * (uv[3] - uv[1]));
+    }
     if (out < 0) g.rotateY(Math.PI);
     g.translate(cx, cy, z);
     const ct = new THREE.Color(top);
@@ -465,21 +436,37 @@ async function build(ctx: BuildContext, _variant: RegionVariant): Promise<BuiltR
   // ---- The machine islands. Each row: a cabinet bodied counter to the top (its collider is the whole row; the backs in the
   // service gap are steel panels: kicks off them ring), the steel ball tray ledge, 16 machines (frame, playfield, screen,
   // lamps, the upper tray, the handle), the data lamps on the top's front edge, the steel top, the end caps.
-  const fieldTex = playfieldTexture();
-  disposers.push(() => fieldTex.dispose());
-  const fieldMat = new THREE.MeshBasicMaterial({ map: fieldTex, vertexColors: true, color: new THREE.Color().setScalar(LK.fieldGain) });
+  // P7-236: the machines' atlas (four boards, the data lamp counts, the card faces, the badges, the screen reel), the
+  // playfield material (boards, counts, card faces, badges: one draw), the screens on a clone of it (one upload) whose
+  // offset scrolls the reel, the glass sheen (one draw), the machine kits as instances (`MachineSet`).
+  const atlas = makeMachineAtlas();
+  const reelTex = atlas.clone();
+  disposers.push(() => atlas.dispose(), () => reelTex.dispose());
+  const fieldMat = new THREE.MeshBasicMaterial({ map: atlas, vertexColors: true, color: new THREE.Color().setScalar(LK.fieldGain) });
+  fieldMat.name = 'pk_fields';
   const screenMat = new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color().setScalar(LK.screenGain) });
-  matsOwn.push(fieldMat, screenMat);
+  const reelMat = new THREE.MeshBasicMaterial({ map: reelTex, vertexColors: true, color: new THREE.Color().setScalar(LK.reelGain) });
+  reelMat.name = 'pk_reels';
+  const glassMat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
+  glassMat.name = 'pk_glass';
+  matsOwn.push(fieldMat, screenMat, reelMat, glassMat);
   const fields = new QuadSet();
   const screens = new QuadSet();
+  const reels = new QuadSet();
+  const streak = glassStreaks(LK.glass);
+  const glassGeos: THREE.BufferGeometry[] = [];
   const lampPB = Array.from({ length: LAMP_GROUPS }, () => new PartBuilder());
   const glare: GlareSource[] = [];
+  const machinePlaces: MachinePlace[] = [];
   const M = MACHINE;
+  const A = MACHINE_ATLAS;
   const rowsOf = (isl: Island): Array<{ out: 1 | -1; face: number; back: number }> => [
     { out: -1, face: isl.zS, back: isl.gap0 },
     { out: 1, face: isl.zN, back: isl.gap1 },
   ];
+  const bulbs = crownBulbs();
   let mi = 0;
+  let rowIndex = 0;
   for (const isl of ISLANDS) {
     for (const row of rowsOf(isl)) {
       const s = row.out;
@@ -488,8 +475,9 @@ async function build(ctx: BuildContext, _variant: RegionVariant): Promise<BuiltR
       // The row's body: one collider (the face and the back), the steel top (metal), drawn cabinet laminate.
       col([isl.x0, 0, zLo], [isl.x1, isl.top - 0.03, zHi], `island_${isl.id}`, 'metal');
       col([isl.x0, isl.top - 0.03, zLo], [isl.x1, isl.top, zHi], `island_${isl.id}_top`, 'metal');
-      // (Drawn between the end caps: a shared face z-fought with the caps.)
-      mesh(tiledBox(isl.x1 - isl.x0 - 2 * M.cap, isl.top - 0.03, zHi - zLo, tileForMaterial(cabinet)), cabinet, [(isl.x0 + isl.x1) / 2, (isl.top - 0.03) / 2, (zLo + zHi) / 2]);
+      // (Drawn between the end caps: a shared face z-fought with the caps.) P7-236: the laminate at one panel column per
+      // machine (`LK.cabinetTile`; at its own 0.5 m tile it read as brick from the aisle), a darker lacquer tint.
+      mesh(tiledBox(isl.x1 - isl.x0 - 2 * M.cap, isl.top - 0.03, zHi - zLo, LK.cabinetTile), cabinet, [(isl.x0 + isl.x1) / 2, (isl.top - 0.03) / 2, (zLo + zHi) / 2]);
       pbox('steel', 0xb8bcc4, [isl.x0, isl.top - 0.03, zLo], [isl.x1, isl.top, zHi]);
       // The ball rails along the top (flush strips, no collider).
       for (const k of [0.32, 0.68]) {
@@ -510,47 +498,60 @@ async function build(ctx: BuildContext, _variant: RegionVariant): Promise<BuiltR
       col([isl.x0 + M.cap, M.ledge.top - M.ledge.t, Math.min(lz0, lz1)], [isl.x1 - M.cap, M.ledge.top, Math.max(lz0, lz1)], `ledge_${isl.id}`, 'metal');
       pbox('steel', 0xc8ccd2, [isl.x0 + M.cap, M.ledge.top - M.ledge.t, Math.min(lz0, lz1)], [isl.x1 - M.cap, M.ledge.top, Math.max(lz0, lz1)]);
       pbox('steel', 0xa8acb2, [isl.x0 + M.cap, M.ledge.top, lz1 - s * 0.008], [isl.x1 - M.cap, M.ledge.top + 0.012, lz1]);
-      // A black kick plate at the counter's foot.
+      // A black kick plate at the counter's foot; P7-236: a chrome kick rail on it (8 cm up) and a gold trim line under
+      // the ledge, so the counter reads as a lacquered cabinet with fittings.
       pbox('paint', 0x141216, [isl.x0 + M.cap, 0, Math.min(row.face, row.face + s * 0.01)], [isl.x1 - M.cap, 0.08, Math.max(row.face, row.face + s * 0.01)]);
+      pbox('metal', 0xd4d8de, [isl.x0 + M.cap, 0.08, Math.min(row.face, row.face + s * 0.016)], [isl.x1 - M.cap, 0.095, Math.max(row.face, row.face + s * 0.016)]);
+      pbox('metal', 0xd8b050, [isl.x0 + M.cap, M.ledge.top - M.ledge.t - 0.016, Math.min(row.face, row.face + s * 0.006)], [isl.x1 - M.cap, M.ledge.top - M.ledge.t - 0.006, Math.max(row.face, row.face + s * 0.006)]);
       for (let i = 0; i < M.n; i++, mi++) {
         const x = machineX(isl, i);
-        const hw = M.w / 2 - 0.012;
-        const f0 = row.face;
-        const f1 = row.face + s * M.out;
+        const at = (p: V3): V3 => toHall(p, x, row.face, s);
         const frame = FRAMES[(mi * 5 + (isl.id === 'a' ? 0 : 3)) % FRAMES.length] as number;
         const group = (mi * 7 + i) % LAMP_GROUPS;
-        // The frame (body), its inner bezel and the upper ball tray, the handle and the card unit slot.
-        pbox('plastic', frame, [x - hw, M.body0, Math.min(f0, f1)], [x + hw, M.body1, Math.max(f0, f1)]);
-        pbox('plastic', 0x101014, [x - hw + 0.03, M.body0 + 0.2, f1 - s * 0.002], [x + hw - 0.03, M.body1 - 0.05, f1 + s * 0.004]);
-        pb.box('plastic', 0xd8dce2, [0.38, 0.05, 0.1], { at: [x - 0.02, M.body0 + 0.08, f1 + s * 0.045] });
-        pb.box('plastic', 0x2a2a30, [0.34, 0.012, 0.07], { at: [x - 0.02, M.body0 + 0.106, f1 + s * 0.05] });
-        pb.cyl('plastic', 0x1a1a1e, 0.022, 0.026, 0.05, { at: [x + hw - 0.06, M.body0 + 0.09, f1 + s * 0.03], rot: [HALF_PI, 0, 0] }, 12);
-        pb.cyl('metal', 0xd0d0d4, 0.012, 0.012, 0.03, { at: [x + hw - 0.06, M.body0 + 0.09, f1 + s * 0.06], rot: [HALF_PI, 0, 0] }, 10);
-        // The playfield (behind the glass) and the screen in its middle (steady emissive).
-        const fz = f1 + s * 0.006;
+        const board = boardOf(rowIndex, i);
+        // The machine's kit (frame, crown, lower panel, trays, handle, card unit) is an instance; about half hold balls.
+        machinePlaces.push({ x, faceZ: row.face, out: s, color: frame, balls: (mi * 7 + 3) % 9 < 4 ? 4 + (mi % 5) : 0 });
+        // The playfield (3 cm behind the glass), its tint shifted per machine; the glass sheet; the screen on the reel.
+        const W = MK.win;
+        const wc = at([MK.bx, (W.y0 + W.top) / 2, MK.fieldZ]);
         const tint = FIELD_TINTS[(mi * 5 + i * 3) % FIELD_TINTS.length] as readonly [number, number];
-        fields.add(x - 0.005, (M.body0 + 0.2 + M.body1 - 0.05) / 2, fz, 2 * hw - 0.07, M.body1 - 0.05 - M.body0 - 0.2, s, tint[0], tint[1]);
-        const sc = SCREENS[(mi * 3 + i) % SCREENS.length] as readonly [number, number];
-        screens.add(x - 0.005, 1.215, fz + s * 0.003, 0.17, 0.13, s, sc[0], sc[1]);
-        // Lamps: the two side strips, the crown along the top, and the round lamp on the data lamp box (the group's flicker).
+        fields.add(wc[0], wc[1], wc[2], 2 * W.hw, W.top - W.y0, s, tint[0], tint[1], atlasUV(A.boards[board] as AtlasRect));
+        glassGeos.push(streak.clone().applyMatrix4(machineMatrix(x, row.face, s)));
+        const sw = 2 * W.hw * BOARD_SCREEN.w;
+        const sh = (W.top - W.y0) * BOARD_SCREEN.h;
+        const sc = at([MK.bx + (BOARD_SCREEN.cu - 0.5) * 2 * W.hw, W.y0 + (W.top - W.y0) * BOARD_SCREEN.cv, MK.fieldZ + 0.001]);
+        const st = SCREENS[(mi * 3 + i) % SCREENS.length] as readonly [number, number];
+        reels.add(sc[0], sc[1], sc[2], sw, sh, s, st[0], st[1], reelUV(mi, sw / sh));
+        // The card unit's face and the lower panel's badge.
+        const C = MK.card;
+        const cf = at([C.x, (C.face.y0 + C.face.y1) / 2, C.d + 0.0015]);
+        fields.add(cf[0], cf[1], cf[2], 2 * C.hw - 0.008, C.face.y1 - C.face.y0, s, 0xffffff, 0xffffff, atlasUV(A.cards[mi % A.cards.length] as AtlasRect));
+        const B = MK.badge;
+        const bc = at([B.x, B.y, MK.lowDepth + 0.0015]);
+        fields.add(bc[0], bc[1], bc[2], B.w, B.h, s, 0xffffff, 0xffffff, atlasUV(A.badges[board] as AtlasRect));
+        // Lamps: two strips down the frame beside the glass, five bulbs on the crown, the round lamp on the data lamp box,
+        // the handle's red stop button (the group's flicker).
         const lc = LAMP_COLORS[(mi + (i % 2) * 3) % LAMP_COLORS.length] as number;
+        const crownColor = LAMP_COLORS[(mi + 2) % LAMP_COLORS.length] as number;
         const lp = lampPB[group] as PartBuilder;
-        for (const sx of [-1, 1]) lp.box('glow', lc, [0.018, 0.5, 0.012], { at: [x + sx * (hw - 0.016), (M.body0 + 0.2 + M.body1 - 0.05) / 2, f1 + s * 0.007] });
-        lp.box('glow', LAMP_COLORS[(mi + 2) % LAMP_COLORS.length] as number, [2 * hw - 0.08, 0.03, 0.014], { at: [x, M.body1 - 0.025, f1 + s * 0.008] });
+        for (const sx of [-1, 1]) lp.box('glow', lc, [0.012, 0.36, 0.006], { at: at([MK.bx + sx * 0.213, 1.18, MK.depth + 0.003]) });
+        bulbs.forEach((b, k) => lp.add('glow', k % 2 ? 0xfff4e0 : crownColor, new THREE.IcosahedronGeometry(0.011, 0), { at: at(b) }));
+        lp.cyl('glow', 0xff3020, 0.0055, 0.0055, 0.006, { at: at([MK.handle.x + 0.016, MK.handle.y + 0.016, MK.lowDepth + 0.048]), rot: [HALF_PI, 0, 0] }, 8);
         // P3-025: the row ends' crown lamps glare into a camera looking along the aisle (render only).
-        if ((PACHINKO_GLARE.machines as readonly number[]).includes(i)) glare.push({ id: `pk_face_${isl.id}_${s > 0 ? 'n' : 's'}_${i}`, ...PACHINKO_GLARE.face, color: LAMP_COLORS[(mi + 2) % LAMP_COLORS.length] as number, at: [x, M.body1 - 0.025, f1 + s * 0.02], axis: [0, 0, s] });
-        // The data lamp on the top's front edge: a dark box, a red number display, a round lamp on top.
+        if ((PACHINKO_GLARE.machines as readonly number[]).includes(i)) glare.push({ id: `pk_face_${isl.id}_${s > 0 ? 'n' : 's'}_${i}`, ...PACHINKO_GLARE.face, color: crownColor, at: at([MK.bx, MK.y1 + MK.crown.rise * 0.5, MK.crown.z1 + 0.015]), axis: [0, 0, s] });
+        // The data lamp on the top's front edge: a dark box, a red 3 digit count, a round lamp on top.
         const dz = row.face - s * (M.lamp.d / 2 + 0.005);
         col([x - M.lamp.w / 2, isl.top, dz - M.lamp.d / 2], [x + M.lamp.w / 2, isl.top + M.lamp.h, dz + M.lamp.d / 2], `data_lamp_${isl.id}`, 'metal');
         pb.box('plastic', 0x16141a, [M.lamp.w, M.lamp.h, M.lamp.d], { at: [x, isl.top + M.lamp.h / 2, dz] });
-        screens.add(x, isl.top + 0.06, dz + s * (M.lamp.d / 2 + 0.002), M.lamp.w - 0.04, 0.05, s, 0xff3a20, 0xc01810);
+        fields.add(x, isl.top + 0.06, dz + s * (M.lamp.d / 2 + 0.002), M.lamp.w - 0.04, 0.05, s, 0xffffff, 0xffffff, atlasUV(A.digits[(mi * 3 + i) % A.digits.length] as AtlasRect));
         lp.cyl('glow', lc, 0.03, 0.034, 0.03, { at: [x, isl.top + M.lamp.h + 0.015, dz] }, 14);
-        // An ashtray on the ledge by every other machine.
+        // An ashtray on the ledge by every other machine (P7-236: 1 cm further out, clear of the lower panel).
         if (i % 2 === 1) {
-          pb.cyl('metal', 0xb8bcc4, 0.045, 0.04, 0.022, { at: [x + 0.2, M.ledge.top + 0.011, row.face + s * 0.085] }, 16);
-          pb.cyl('metal', 0x3a3a3e, 0.036, 0.036, 0.003, { at: [x + 0.2, M.ledge.top + 0.021, row.face + s * 0.085] }, 16);
+          pb.cyl('metal', 0xb8bcc4, 0.045, 0.04, 0.022, { at: [x + 0.2, M.ledge.top + 0.011, row.face + s * 0.095] }, 16);
+          pb.cyl('metal', 0x3a3a3e, 0.036, 0.036, 0.003, { at: [x + 0.2, M.ledge.top + 0.021, row.face + s * 0.095] }, 16);
         }
       }
+      rowIndex++;
       // The end caps: red lacquer panels with a gold edge, a little proud of the row's face.
       for (const [a, b] of [[isl.x0 - 0.006, isl.x0 + M.cap], [isl.x1 - M.cap, isl.x1 + 0.006]] as const) {
         pbox('lacquer', LK.capTint, [a, 0, Math.min(row.face + s * 0.03, row.back)], [b, isl.top, Math.max(row.face + s * 0.03, row.back)]);
@@ -588,6 +589,14 @@ async function build(ctx: BuildContext, _variant: RegionVariant): Promise<BuiltR
     m.userData['reflectCard'] = false;
     lampMeshes.push(m);
   }
+
+  // P7-236: the 64 machine kits as instances (near and far levels by camera distance), the balls in their trays.
+  const trayBallMat = new THREE.MeshStandardMaterial({ color: 0xd9dde3, metalness: 0.55, roughness: 0.26 });
+  trayBallMat.name = 'pk_tray_balls';
+  matsOwn.push(trayBallMat);
+  const machines = new MachineSet(machinePlaces, (id) => propKit.material(id), trayBallMat);
+  root.add(machines.group);
+  disposers.push(() => machines.dispose());
 
   await ctx.slice?.();
 
@@ -1055,7 +1064,7 @@ async function build(ctx: BuildContext, _variant: RegionVariant): Promise<BuiltR
   for (const isl of ISLANDS) {
     sm('steel_ball', machineX(isl, 3) - 0.1, MACHINE.ledge.top, isl.zS - 0.07, 0);
     sm('steel_ball', machineX(isl, 11) + 0.05, MACHINE.ledge.top, isl.zN + 0.07, 0);
-    sm('cigarette_butt', machineX(isl, 7) + 0.22, MACHINE.ledge.top + 0.022, isl.zS - 0.085, 1);
+    sm('cigarette_butt', machineX(isl, 7) + 0.22, MACHINE.ledge.top + 0.022, isl.zS - 0.095, 1);
     sm('lighter', machineX(isl, 13) + 0.1, MACHINE.ledge.top, isl.zN + 0.06, 0.3, 0x2a6ac0);
   }
   // Up on island B's top, off the sprint line: a ball caught against a data lamp, a crushed cigarette pack's foil.
@@ -1074,8 +1083,9 @@ async function build(ctx: BuildContext, _variant: RegionVariant): Promise<BuiltR
   // P3-025: players' ball cups (amber scoops heaped with balls) left on the ledges, one knocked over on the carpet; more
   // receipts (the prize slips) and butts by the stools.
   for (const [isl, i, north] of [[ISLAND_A, 2, false], [ISLAND_A, 9, true], [ISLAND_B, 4, false], [ISLAND_B, 12, false], [ISLAND_B, 10, true]] as const) {
-    const z = north ? isl.zN + 0.08 : isl.zS - 0.08;
-    sm('ball_cup', machineX(isl, i) - 0.16, MACHINE.ledge.top, z, i * 0.7);
+    const z = north ? isl.zN + 0.088 : isl.zS - 0.088;
+    // P7-236: under the handle side (the machine's own right), clear of the lower tray.
+    sm('ball_cup', machineX(isl, i) + (north ? 0.16 : -0.16), MACHINE.ledge.top, z, i * 0.7);
   }
   smalls.push({ id: 'ball_cup', pos: [7.42, 0.033, 2.66], yaw: 1.1, rot: [0, 0, HALF_PI] });
   for (const [x, z] of [[7.5, 2.58], [7.55, 2.71], [7.6, 2.63]] as const) sm('steel_ball', x, 0, z, 0);
@@ -1142,12 +1152,15 @@ async function build(ctx: BuildContext, _variant: RegionVariant): Promise<BuiltR
   await ctx.slice?.();
 
   // The playfields and the screens (every quad added above: machines, the counter's and the plush stand's windows).
-  for (const [set, mat, name] of [[fields, fieldMat, 'pk_fields'], [screens, screenMat, 'pk_screens']] as const) {
-    const g = set.build();
+  // P7-236: the screens' reel and the glass sheen (each one draw for all 64 machines).
+  const glassGeo = mergeGeometries(glassGeos);
+  for (const g of [streak, ...glassGeos]) g.dispose();
+  for (const [g, mat, name] of [[fields.build(), fieldMat, 'pk_fields'], [screens.build(), screenMat, 'pk_screens'], [reels.build(), reelMat, 'pk_reels'], [glassGeo, glassMat, 'pk_glass']] as const) {
     if (!g) continue;
     const m = mesh(g, mat, [0, 0, 0], { dynamic: true });
     m.name = name;
     m.userData['reflectCard'] = false;
+    if (mat === glassMat) m.receiveShadow = false;
   }
 
   // ---- Merge: the hand built textured statics by material, the PartBuilder parts by surface.
@@ -1245,7 +1258,7 @@ async function build(ctx: BuildContext, _variant: RegionVariant): Promise<BuiltR
   };
 
   // ---- P3-025: cigarette smoke curling off three ashtrays on the ledges (steam pool, one draw, lit by the lights).
-  const ashAt = (isl: Island, i: number, out: 1 | -1): V3 => [machineX(isl, i) + 0.2, MACHINE.ledge.top + 0.03, (out < 0 ? isl.zS : isl.zN) + out * 0.085];
+  const ashAt = (isl: Island, i: number, out: 1 | -1): V3 => [machineX(isl, i) + 0.2, MACHINE.ledge.top + 0.03, (out < 0 ? isl.zS : isl.zN) + out * 0.095];
   const steam: SteamEmitter[] = [
     { id: 'pk_ash_a_s3', pos: ashAt(ISLAND_A, 3, -1), count: 6, period: 5.2, rise: 0.55, drift: [0.05, 0, -0.06], spread: 0.01, size: [0.025, 0.22], opacity: 0.16, albedo: 0xb8bcc4 },
     { id: 'pk_ash_b_s9', pos: ashAt(ISLAND_B, 9, -1), count: 6, period: 5.6, rise: 0.6, drift: [-0.04, 0, -0.05], spread: 0.01, size: [0.025, 0.24], opacity: 0.15, albedo: 0xb8bcc4 },
@@ -1257,9 +1270,12 @@ async function build(ctx: BuildContext, _variant: RegionVariant): Promise<BuiltR
     { x: 14.85, z: 4.75, rx: 0.32, rz: 0.22, yaw: 0.1, surface: 'water' },
   ];
 
-  const update = (t: number, _dt: number, look: ResolvedLook): void => {
+  const update = (t: number, _dt: number, look: ResolvedLook, camera?: THREE.Camera): void => {
     lampScale = look.lighting.practicals;
     motion.update(t);
+    // P7-236: the screens' reel scrolls slowly (one offset for all 64); the machines' detail level follows the camera.
+    reelTex.offset.x = (t * LK.reelSpeed) % 1;
+    if (camera) machines.update(camera);
   };
 
   // The hall's roar: overlapping spheres over the hall (a listener inside one hears at 0.35 of the radius); the corridor and
@@ -1313,6 +1329,8 @@ async function build(ctx: BuildContext, _variant: RegionVariant): Promise<BuiltR
       if (cmd === 'pachinkoSmall') return smalls.map((p) => [p.id, p.pos[0], p.pos[1], p.pos[2]]);
       // The machine lamp groups' drawn level now (each group's material colour over its full gain): the flash audit reads it.
       if (cmd === 'pachinkoLamps') return lampMats.map((m) => m.color.r / LK.lampGain);
+      // P7-236: the machine kits' levels (how many draw near), the triangles of one machine at each level, LOD changes.
+      if (cmd === 'pachinkoMachines') return { near: machines.nearCount, total: machinePlaces.length, triangles: machines.triangles, changes: machines.changes, balls: machines.meshes.balls.count };
       if (cmd !== 'pachinkoInfo') return undefined;
       return {
         id: ID,

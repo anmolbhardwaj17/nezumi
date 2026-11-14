@@ -172,6 +172,102 @@ function normalise(geo: THREE.BufferGeometry, color: THREE.Color): THREE.BufferG
 }
 
 /**
+ * P7-235: how a `bevelBox` rounds its edges. The box is a rounded rectangle profile swept along `axis`; the four
+ * profile corners are, in the profile plane's (u, v): (-u,-v), (+u,-v), (+u,+v), (-u,+v), where (u, v) is (x, z) for
+ * axis y, (z, y) for axis x and (x, y) for axis z. So axis y rounds the four vertical edges, axis x the four edges along x
+ * (corner 2 is the top front edge, corner 3 the top back), axis z the four edges along z.
+ */
+export interface Bevel {
+  axis?: 'x' | 'y' | 'z';
+  /** Corner radius in meters, one for all corners or one per corner (0 is a sharp corner). */
+  r: number | readonly [number, number, number, number];
+  /** Segments per corner: 1 is a flat chamfer, more is a smooth round (default 1). */
+  seg?: number;
+}
+
+/**
+ * A box with chamfered or rounded edges along one axis, centred on the origin like `BoxGeometry` (non indexed, flat caps,
+ * smooth normals across a round, flat across a chamfer). Triangles: 4 per profile edge (two on the side, one per cap).
+ */
+export function bevelBoxGeometry(size: V3, bevel: Bevel): THREE.BufferGeometry {
+  const axis = bevel.axis ?? 'y';
+  const seg = Math.max(1, Math.round(bevel.seg ?? 1));
+  const [sx, sy, sz] = size;
+  // Half sizes in the profile plane (u, v) and along the sweep (w).
+  const [hu, hv, hw] = axis === 'y' ? [sx / 2, sz / 2, sy / 2] : axis === 'x' ? [sz / 2, sy / 2, sx / 2] : [sx / 2, sy / 2, sz / 2];
+  const rs = typeof bevel.r === 'number' ? [bevel.r, bevel.r, bevel.r, bevel.r] : bevel.r;
+  const cap = Math.min(hu, hv);
+  // Profile points counter clockwise in (u, v), each with its corner index and its round normal.
+  const pts: Array<{ u: number; v: number; c: number; nu: number; nv: number }> = [];
+  const signs: ReadonlyArray<readonly [number, number]> = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+  for (let c = 0; c < 4; c++) {
+    const [su, sv] = signs[c] as readonly [number, number];
+    const r = Math.max(0, Math.min(cap, rs[c] ?? 0));
+    const a0 = Math.PI + (c * Math.PI) / 2;
+    if (r <= 1e-6) {
+      pts.push({ u: su * hu, v: sv * hv, c, nu: 0, nv: 0 });
+      continue;
+    }
+    const cu = su * (hu - r);
+    const cv = sv * (hv - r);
+    for (let i = 0; i <= seg; i++) {
+      const a = a0 + ((Math.PI / 2) * i) / seg;
+      pts.push({ u: cu + Math.cos(a) * r, v: cv + Math.sin(a) * r, c, nu: Math.cos(a), nv: Math.sin(a) });
+    }
+  }
+  // Drop repeated points (two radii meeting at a full half round).
+  const ring = pts.filter((p, i) => {
+    const q = pts[(i + 1) % pts.length] as (typeof pts)[number];
+    return Math.hypot(p.u - q.u, p.v - q.v) > 1e-7;
+  });
+  const toXYZ = (u: number, v: number, w: number): [number, number, number] => (axis === 'y' ? [u, w, v] : axis === 'x' ? [w, v, u] : [u, v, w]);
+  const pos: number[] = [];
+  const nor: number[] = [];
+  const tri = (a: [number, number, number], b: [number, number, number], c: [number, number, number], na: [number, number, number], nb: [number, number, number], nc: [number, number, number]): void => {
+    // Wind each triangle so it faces its intended normal (the axis mapping may be left handed).
+    const e1 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+    const e2 = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+    const g = [e1[1]! * e2[2]! - e1[2]! * e2[1]!, e1[2]! * e2[0]! - e1[0]! * e2[2]!, e1[0]! * e2[1]! - e1[1]! * e2[0]!];
+    const n = [na[0] + nb[0] + nc[0], na[1] + nb[1] + nc[1], na[2] + nb[2] + nc[2]];
+    const ok = g[0]! * n[0]! + g[1]! * n[1]! + g[2]! * n[2]! >= 0;
+    const list = ok ? [[a, na], [b, nb], [c, nc]] : [[a, na], [c, nc], [b, nb]];
+    for (const [p, q] of list) {
+      pos.push(...(p as number[]));
+      nor.push(...(q as number[]));
+    }
+  };
+  const n = ring.length;
+  for (let i = 0; i < n; i++) {
+    const p = ring[i] as (typeof ring)[number];
+    const q = ring[(i + 1) % n] as (typeof ring)[number];
+    const du = q.u - p.u;
+    const dv = q.v - p.v;
+    const len = Math.hypot(du, dv);
+    // Outward normal of a counter clockwise edge; a round's own normals inside one corner.
+    const flatN = toXYZ(dv / len, -du / len, 0);
+    const round = seg > 1 && p.c === q.c && (p.nu !== 0 || p.nv !== 0) && (q.nu !== 0 || q.nv !== 0);
+    const np = round ? toXYZ(p.nu, p.nv, 0) : flatN;
+    const nq = round ? toXYZ(q.nu, q.nv, 0) : flatN;
+    const a = toXYZ(p.u, p.v, -hw);
+    const b = toXYZ(q.u, q.v, -hw);
+    const c = toXYZ(q.u, q.v, hw);
+    const d = toXYZ(p.u, p.v, hw);
+    tri(a, b, c, np, nq, nq);
+    tri(a, c, d, np, nq, np);
+    // Caps: a fan from the middle (the profile is convex).
+    const up = toXYZ(0, 0, 1);
+    const down = toXYZ(0, 0, -1);
+    tri(toXYZ(0, 0, hw), d, c, up, up, up);
+    tri(toXYZ(0, 0, -hw), b, a, down, down, down);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3));
+  geo.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(nor), 3));
+  geo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array((pos.length / 3) * 2), 2));
+  return geo;
+}
+
+/**
  * Collects the parts of one prefab. Every helper bakes its transform into the geometry, so a finished prefab is one
  * merged geometry per surface (`build()`), ready to instance or to merge into a region's static batches.
  */
@@ -189,6 +285,11 @@ export class PartBuilder {
 
   box(mat: PropMatId, color: number, size: V3, xf?: Xf): this {
     return this.add(mat, color, new THREE.BoxGeometry(size[0], size[1], size[2]), xf);
+  }
+
+  /** P7-235: a box with chamfered (seg 1) or rounded edges along one axis (`Bevel`), centred like `box`. */
+  bevelBox(mat: PropMatId, color: number, size: V3, bevel: Bevel, xf?: Xf): this {
+    return this.add(mat, color, bevelBoxGeometry(size, bevel), xf);
   }
 
   /** Cylinder along local Y: `rTop`, `rBottom`, height. */
