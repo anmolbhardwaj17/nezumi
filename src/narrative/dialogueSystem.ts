@@ -2,6 +2,7 @@ import type { AudioBus } from '../audio/audioBus';
 import type { EventBus, GameEvents } from '../core/events';
 import { DialogueRunner, lineSeconds, type DialogueDef, type DialogueLine, type LineFilter } from './dialogue';
 import { loadDialogue, loadedDialogue } from './dialogueData';
+import { frameTraceEvent, frameTraceOn } from '../debug/frameProbe';
 
 /** Where subtitles are drawn. The DOM implementation lives in src/ui/dialogue. */
 export interface SubtitleSink {
@@ -145,11 +146,15 @@ export class DialogueSystem {
     const token = ++this.lineToken;
     // A dialogue is waiting for this line end (the answer to a question on screen played first, P2-129): no pause after it.
     if (this.pending) this.runner.dropGap();
+    const t0 = frameTraceOn() ? performance.now() : 0;
     if (this.subtitles) this.sink.show(line, index, total);
+    if (t0) frameTraceEvent('dlg:show', performance.now() - t0);
     this.bus.emit('subtitle:visible', { visible: this.subtitles });
     const answers = this.runner.answering;
     this.bus.emit('dialogue:line', { speaker: line.speaker, text: line.text, index, total, dialogue: this.runner.id, line: line.id ?? null, seconds: lineSeconds(line), ...(answers ? { answers } : {}), ...(line.offscreen ? { offscreen: line.offscreen } : {}), ...(line.away ? { away: line.away } : {}) });
+    const t1 = frameTraceOn() ? performance.now() : 0;
     const v = this.audio.speak({ voice: line.voice, speaker: line.speaker, text: line.text, emotion: line.emotion, seconds: lineSeconds(line), key: line.id });
+    if (t1) frameTraceEvent('dlg:speak', performance.now() - t1);
     if (v.real) void v.duration.then((d) => (d !== null && token === this.lineToken ? this.runner.setVoiceDuration(d) : undefined));
   }
 

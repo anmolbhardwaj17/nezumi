@@ -43,7 +43,7 @@ import type { MenuShell } from './ui/menu/shell';
 import { bindSettings } from './ui/settingsApply';
 import { nextStoryAfter, STORY_ORDER } from './meta/progress';
 import { debugFrameDone, frameStats, installDebugApi, preloadAutopilot } from './debug/api';
-import { attachFrameProbe, frameBegin, frameEnd, setSlowFrame, slowFrameWork } from './debug/frameProbe';
+import { attachFrameProbe, frameBegin, frameEnd, frameTraceEvents, frameTraceOn, frameTracePush, setSlowFrame, slowFrameWork } from './debug/frameProbe';
 import { seedGameRandom } from './core/random';
 import { createInputOverlay, inputOverlayWanted, type InputOverlay } from './debug/inputOverlay';
 import { createTuningPanel } from './debug/tuningPanel';
@@ -951,6 +951,7 @@ async function boot(): Promise<void> {
     setGrade: (g) => render.setGradeLift(g, 0),
     setRain: (a) => render.setRainOverride(a),
     warmCut: () => render.warm(),
+    prewarmView: (pose) => render.prewarmView(pose),
     prepareLines: (lines) => audio.prepareChatter(lines.map((l) => ({ voice: l.voice, speaker: l.speaker, text: l.text, emotion: l.emotion, seconds: lineSeconds(l), key: l.id }))),
     setKey: (k) => regions.setCutsceneKey(k),
     stage: (args, o) => regions.cutsceneStage(args, o),
@@ -975,6 +976,8 @@ async function boot(): Promise<void> {
       face: (preset) => regions.setPlayerFace(preset),
       // P7-222: the opening's runner carries M04's capsule in the mouth (a prop added straight into it, gone at the cutscene's end).
       carry: (prop) => {
+        // P7-305: the next shot carrying the capsule still in the mouth keeps it (a new kit was new meshes and a pickup at the cut).
+        if (prop === 'capsule' && cutsceneCarry && regions.carryingId() === 'cut_capsule') return true;
         if (cutsceneCarry) {
           cutsceneCarry.remove();
           cutsceneCarry.kit.dispose();
@@ -1733,7 +1736,14 @@ async function boot(): Promise<void> {
     const tE = performance.now();
     // P2B-018: the ambience work done in this frame's sim steps (mixer, one-shot schedule) counts as audio, not advance.
     const ambMs = Math.min(tB - tA, audio.takeStepMs());
-    frameEnd(tE - now, { pre: tA - now, advance: tB - tA - ambMs, pose: tP - tB, audio: tC - tP + ambMs, ui: tD - tC, render: tE - tD });
+    const parts = { pre: tA - now, advance: tB - tA - ambMs, pose: tP - tB, audio: tC - tP + ambMs, ui: tD - tC, render: tE - tD };
+    frameEnd(tE - now, parts);
+    // P7-305: the debug frame trace (off unless a probe turns it on).
+    if (frameTraceOn()) {
+      const info = renderer.info as THREE.WebGLInfo & { programs?: unknown[] | null };
+      const ev = frameTraceEvents();
+      frameTracePush({ w: tE, ms: tE - now, parts, prog: info.programs?.length ?? 0, tex: info.memory.textures, geo: info.memory.geometries, ...(ev ? { ev } : {}) });
+    }
     debugFrameDone();
   });
 

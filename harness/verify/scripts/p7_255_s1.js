@@ -11,6 +11,11 @@
 // frame over 50 ms in either first second (`window.__p7255lim` = {dip, stall} overrides; the scenario p7_255_s1).
 // P7-305: s1 and s2 are both in the shotengai now, so the cut is a plain cut with no dip (black 0 ms); s2's first second is
 // judged from its first seen frame. A dip, if s1 moves to another region again, is judged as before.
+// P7-305 attempt 3: stills only at 1.5 and 3 s of the shot's clock, each at least 1.2 s of wall clock after s1 is first seen
+// and ending before the cut minus 0.5 s (none in or next to a judged second: the exact strip, 4.5 s included, is p7_305_strip's).
+// Instrumented: the game's frame trace (`region('frameTrace')`: per frame CPU parts, three's program, texture and geometry
+// counts) and the page's long tasks, so every frame over 33 ms after New Game is logged with its shot, shot clock, whether a
+// still overlapped it, and what ran in it (programs or textures made, the CPU part, events).
 const D = window.__nezumi.debug;
 const S = window.__sim;
 const log = [];
@@ -20,14 +25,35 @@ const cut = () => ui().cutscene;
 const frames = [];
 let rec = true;
 const tick = () => {
-  const c = cut();
+  // One state read a frame (it builds the whole UI state: two cost the frame they judge).
   const u = ui();
-  frames.push({ w: performance.now(), shot: c.shot, fade: c.view ? c.view.fade : 1, playing: c.playing, waiting: c.waiting, load: u.loading ? u.loading.visible : null, t: c.t });
+  const c = u.cutscene;
+  frames.push({ w: performance.now(), shot: c.shot, fade: c.view ? c.view.fade : 1, playing: c.playing, waiting: c.waiting, load: u.loading ? u.loading.visible : null, t: c.t, st: c.shotT });
   if (rec) requestAnimationFrame(tick);
 };
 const fail = (reason) => ({ ok: false, reason, log });
+const longTasks = [];
+let lto = null;
+try {
+  lto = new PerformanceObserver((l) => { for (const e of l.getEntries()) longTasks.push({ a: e.startTime, b: e.startTime + e.duration }); });
+  lto.observe({ type: 'longtask', buffered: false });
+} catch { lto = null; }
+// Long animation frames (Chrome): a frame's script, style and layout parts; a gap with none was not the main thread's.
+const loafs = [];
+let loo = null;
+try {
+  loo = new PerformanceObserver((l) => {
+    for (const e of l.getEntries()) {
+      const top = (e.scripts || []).slice().sort((x, y) => y.duration - x.duration)[0];
+      loafs.push({ a: e.startTime, b: e.startTime + e.duration, render: e.renderStart ? e.startTime + e.duration - e.renderStart : 0, style: e.styleAndLayoutStart ? e.startTime + e.duration - e.styleAndLayoutStart : 0, top: top ? `${(top.invoker || top.name || '?').slice(0, 40)} ${top.duration.toFixed(0)}` : '' });
+    }
+  });
+  loo.observe({ type: 'long-animation-frame', buffered: false });
+} catch { loo = null; }
+const SHOT_LEN = 6.2;
 try {
   if (ui().screen !== 'title') return fail(`expected the title, got ${ui().screen}`);
+  D.region('frameTrace', { on: true });
   requestAnimationFrame(tick);
   await S.key('Enter');
   await S.until('s1', () => cut().playing && cut().shot === 'CH1_intro_s1', 60, { paused: true, wallMs: 90000 });
@@ -35,25 +61,38 @@ try {
   note(`s1: still ${rec0.still}, fallback ${rec0.fallback}, clear ${rec0.clear}, region ${D.state().region}`);
   if (rec0.still) return fail('s1 is still a painted card');
   if (rec0.fallback !== 'none') return fail(`s1 camera fell back to ${rec0.fallback}`);
-  // P7-305 attempt 2: stills only between s1's first second and the cut (1.5, 3, 4.5 s of the shot's clock), each taken only
-  // while it is on time, and timed: a judged frame under a still is logged apart (the harness blocked it, not the game).
+  // P7-305 attempt 3: stills at 1.5 and 3 s of the shot's clock only, each at least 1.2 s of wall clock after s1's first seen
+  // frame and done before the cut minus 0.5 s, so no still lands in or next to a judged second. Timed and logged.
   const stills = [];
-  await S.until('s1 seen', () => cut().shot !== 'CH1_intro_s1' || ui().loading.visible === false, 30, { wallMs: 30000 });
-  for (const at of [1.5, 3, 4.5]) {
-    await S.until(`s1 at ${at}`, () => cut().shot !== 'CH1_intro_s1' || cut().shotT >= at, 30, { wallMs: 30000 });
+  let keys0 = null;
+  const seenNow = (f) => f.playing && f.load === false && f.fade < 0.999 && f.shot === 'CH1_intro_s1';
+  await S.until('s1 seen', () => cut().shot !== 'CH1_intro_s1' || frames.some(seenNow), 30, { wallMs: 30000 });
+  const seenW = (frames.find(seenNow) || { w: performance.now() }).w;
+  for (const at of [1.5, 3]) {
+    await S.until(`s1 at ${at}`, () => cut().shot !== 'CH1_intro_s1' || (cut().shotT >= at && performance.now() - seenW >= 1200), 30, { wallMs: 30000 });
     if (cut().shot !== 'CH1_intro_s1') break;
-    if (cut().shotT > at + 0.4) { note(`still at ${at} s skipped: the shot is at ${cut().shotT.toFixed(2)} s`); continue; }
+    const st0 = cut().shotT;
+    if (st0 > at + 0.6 || st0 > SHOT_LEN - 2.5) { note(`still at ${at} s skipped: the shot is at ${st0.toFixed(2)} s`); continue; }
     const a = performance.now();
+    // The program keys under the first still's cover (not a judged frame): the ones made later are listed at the end.
+    if (!keys0) keys0 = new Set((D.region('memory') || {}).programKeys || []);
     await window.__shot(`ch1s1_t${String(at * 10).padStart(2, '0')}`);
+    const st1 = cut().shot === 'CH1_intro_s1' ? cut().shotT : SHOT_LEN;
     const b = D.region('ratPoints');
-    note(`t ${cut().shotT}: fade ${cut().view.fade.toFixed(2)}, caption ${JSON.stringify((cut().view.captions || []).map((k) => k.text))}${b ? `, rat ${JSON.stringify(b).slice(0, 160)}` : ''}`);
+    note(`still ${at}: shot clock ${st0.toFixed(2)} to ${st1.toFixed(2)} s, wall ${(a - seenW).toFixed(0)} to ${(performance.now() - seenW).toFixed(0)} ms after s1 seen; fade ${cut().view.fade.toFixed(2)}, caption ${JSON.stringify((cut().view.captions || []).map((k) => k.text))}${b ? `, rat ${JSON.stringify(b).slice(0, 120)}` : ''}`);
     stills.push([a, performance.now()]);
+    if (st1 > SHOT_LEN - 0.5) note(`still at ${at} s ended at ${st1.toFixed(2)} s, inside the cut's last 0.5 s`);
   }
   // P7-305: judged from the recorder (every frame), so a slow screenshot on a loaded machine cannot step past all of s2.
   const s2Shown = (f) => f.shot === 'CH1_intro_s2' && !f.waiting && f.fade < 0.05;
   await S.until('s2 shows', () => s2Shown({ shot: cut().shot, waiting: cut().waiting, fade: cut().view.fade }) || frames.some(s2Shown), 60, { wallMs: 60000 });
   await S.waitSim(1);
+  // A second of wall clock after s2 shows, whatever the sim does.
+  await new Promise((r) => setTimeout(r, 1100));
   rec = false;
+  const trace = D.region('frameTrace', { on: false }) || [];
+  try { lto && lto.disconnect(); loo && loo.disconnect(); } catch { /* none */ }
+  const events = (D.events() || []).filter((e) => e.w >= frames[0].w);
   // The gap probe. A frame is seen when the cutscene is up, the loading screen gone and the fade under 1. A stall the player
   // sees is an interval that starts on a seen frame (the picture froze); one that starts on a black or covered frame only
   // holds the black a moment longer (reported as the hidden cost).
@@ -76,6 +115,47 @@ try {
   const harnessWorst = Math.max(0, ...harness.map((g) => g.ms));
   if (harness.length) note(`stills ${stills.length} (${stills.map(([a, b]) => `${(b - a).toFixed(0)} ms`).join(', ')}): ${harness.length} frames under them, longest ${harnessWorst.toFixed(0)} ms (not judged)`);
   const cutWorst = Math.max(0, ...after.map((g) => g.ms));
+  // P7-305 attempt 3, the instrumented list: every frame over 33 ms from s1's first seen frame to 1 s after s2 shows, with
+  // its frame index, shot and shot clock, whether a still overlapped it or ended within 150 ms before it, and what the
+  // game's frames that ended inside it did (CPU ms and its biggest part, programs, textures and geometries made), the long
+  // tasks in it and the events that fired in it. Judged ones (in a first seen second, under no still) are marked J.
+  const judged = new Set([...first, ...after]);
+  const nearStill = (g) => stills.some(([a, b]) => g.from.w < b + 150 && g.w > a - 150);
+  const endW = lift >= 0 ? gaps[lift].w + 1000 : Infinity;
+  let prev = trace.find((t) => t.w <= (firstShow >= 0 ? gaps[firstShow].from.w : 0)) || trace[0];
+  const flagged = [];
+  gaps.forEach((g, i) => {
+    if (i < firstShow || g.from.w > endW || g.ms <= 33) return;
+    const inside = trace.filter((t) => t.w > g.from.w && t.w <= g.w);
+    const before = trace.filter((t) => t.w <= g.from.w).pop() || prev;
+    const last = inside[inside.length - 1] || before;
+    const big = inside.map((t) => { const top = Object.entries(t.parts).sort((x, y) => y[1] - x[1])[0]; return `${t.ms.toFixed(0)} ms (${top ? `${top[0]} ${top[1].toFixed(0)}` : '-'}${t.ev ? `; handlers ${Object.entries(t.ev).map(([k, v]) => `${k} ${v}`).join(', ')}` : ''})`; }).join(' + ') || 'no game frame';
+    const lt = longTasks.filter((t) => t.a < g.w && t.b > g.from.w).map((t) => `${(t.b - t.a).toFixed(0)} ms`).join(', ') || 'none';
+    const lf = loafs.filter((t) => t.a < g.w && t.b > g.from.w).map((t) => `${(t.b - t.a).toFixed(0)} ms (render step ${t.render.toFixed(0)}, style and layout ${t.style.toFixed(0)}${t.top ? `, ${t.top}` : ''})`).join('; ') || 'none (the main thread was free: GPU or compositor)';
+    const ev = events.filter((e) => e.w > g.from.w && e.w <= g.w).map((e) => (e.type === 'noise:emit' ? `noise ${JSON.stringify(e.data).slice(0, 90)}` : e.type)).slice(0, 6).join(', ') || 'none';
+    flagged.push(`${judged.has(g) ? 'J' : '-'} frame ${i + 1} ${g.ms.toFixed(0)} ms, ${g.shot} at ${Number(g.st || 0).toFixed(2)} s${underStill(g) ? ', under a still' : nearStill(g) ? ', next to a still' : ''}: game ${big}; programs +${last && before ? last.prog - before.prog : '?'}, textures +${last && before ? last.tex - before.tex : '?'}, geometries +${last && before ? last.geo - before.geo : '?'}; long tasks ${lt}; long frames ${lf}; events ${ev}`);
+    prev = last;
+  });
+  const worstOf = (arr) => { const g = arr.reduce((m, x) => (x.ms > (m ? m.ms : -1) ? x : m), null); return g ? `${g.ms.toFixed(1)} ms at ${g.shot} ${Number(g.st || 0).toFixed(2)} s (frame ${gaps.indexOf(g) + 1})` : '-'; };
+  note(`worst judged frames: s1 first second ${worstOf(first)}; s2 first second ${worstOf(after)}`);
+  const progAt = (w) => (trace.filter((t) => t.w <= w).pop() || { prog: '?', tex: '?' });
+  if (lift >= 0) { const p0 = progAt(gaps[lift].from.w), p1 = progAt(endW); note(`programs at the cut ${p0.prog} then ${p1.prog} 1 s later; textures ${p0.tex} then ${p1.tex}`); }
+  if (keys0) {
+    const made = ((D.region('memory') || {}).programKeys || []).filter((k) => !keys0.has(k));
+    // Each new key against the closest key of the same program name made before (only the parts that differ).
+    const diff = (k) => {
+      const name = k.split('|')[0];
+      const twins = [...keys0].filter((o) => o.split('|')[0] === name);
+      if (!twins.length) return `${name} (new name)`;
+      const a = k.split(',');
+      const diffs = twins.map((t) => { const b = t.split(','); return a.map((v, i) => (v !== b[i] ? `#${i} ${b[i]}>${v}` : null)).filter(Boolean); }).sort((x, y) => x.length - y.length);
+      return `${name} (${twins.length} made before; the closest differs in ${diffs[0].slice(0, 8).join(' ')})`;
+    };
+    note(`programs made after the first still: ${made.length}${made.length ? `: ${made.map(diff).join(' / ')}` : ''}`);
+  }
+  note(`next views drawn ahead: ${JSON.stringify(cut().prewarmed || [])}`);
+  note(`frames over 33 ms after s1 is seen: ${flagged.length}${flagged.length ? '' : ' (none)'}`);
+  for (const f of flagged.slice(0, 20)) note(f);
   const hidden1 = cutAt >= 0 && lift >= 0 ? Math.max(0, ...gaps.slice(cutAt, lift + 1).map((g) => g.ms)) : null;
   // No wait at the cut (the same region): a plain cut, 0 ms of black.
   const dipMs = lift >= 0 && cutAt >= 0 ? gaps[lift].w - gaps[cutAt].w : lift >= 0 && cutAt < 0 ? 0 : null;
@@ -94,5 +174,6 @@ try {
   return { ok: true, log, summary: { medianMs: median, firstWorstMs: firstWorst, cutWorstMs: cutWorst, hiddenStartMs: hidden0, hiddenCutMs: hidden1, dipMs } };
 } catch (e) {
   rec = false;
+  try { D.region('frameTrace', { on: false }); lto && lto.disconnect(); } catch { /* none */ }
   return fail(String(e && e.message ? e.message : e));
 }

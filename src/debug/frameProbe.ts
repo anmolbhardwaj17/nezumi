@@ -76,6 +76,49 @@ export function frameEnd(cpuMs: number, parts?: Record<string, number>): void {
   if (recentCpu.length > 120) recentCpu.shift();
 }
 
+/**
+ * P7-305: a debug frame trace (`region('frameTrace', {on})`): per frame its end on the wall clock, CPU ms and parts, and
+ * three's program, texture and geometry counts, so a long frame says whether a program link or an upload ran in it. Off
+ * (and free) unless a probe turns it on; at most 3000 frames.
+ */
+export interface FrameTraceEntry {
+  w: number;
+  ms: number;
+  parts: Record<string, number>;
+  prog: number;
+  tex: number;
+  geo: number;
+  /** Event handler ms by type in this frame (only types over 2 ms). */
+  ev?: Record<string, number>;
+}
+let trace: FrameTraceEntry[] | null = null;
+let frameEvents: Record<string, number> = {};
+/** The frame trace's event timer (`EventBus.timer` while the trace is on). */
+export function frameTraceEvent(type: string, ms: number): void {
+  frameEvents[type] = (frameEvents[type] ?? 0) + ms;
+}
+/** This frame's event handler ms over 2 ms (and a fresh map for the next frame). */
+export function frameTraceEvents(): Record<string, number> | undefined {
+  const big = Object.entries(frameEvents).filter(([, v]) => v > 2);
+  frameEvents = {};
+  return big.length ? Object.fromEntries(big.map(([k, v]) => [k, Math.round(v * 10) / 10])) : undefined;
+}
+export function setFrameTrace(on: boolean): void {
+  trace = on ? [] : null;
+  frameEvents = {};
+}
+export function frameTraceOn(): boolean {
+  return trace !== null;
+}
+export function frameTraceTake(): FrameTraceEntry[] {
+  return trace ? [...trace] : [];
+}
+export function frameTracePush(e: FrameTraceEntry): void {
+  if (!trace) return;
+  trace.push(e);
+  if (trace.length > 3000) trace.shift();
+}
+
 const recentCpu: Array<Record<string, number>> = [];
 /** Debug: the CPU ms of the last 120 frames (total and parts), newest last. */
 export const recentCpuMs = (): Array<Record<string, number>> => [...recentCpu];

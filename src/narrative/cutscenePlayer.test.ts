@@ -193,6 +193,46 @@ describe('CutscenePlayer (P2-032)', () => {
     expect(lens.every((l) => l === null)).toBe(true);
   });
 
+  it('P7-305 attempt 3: a plain cut draws the next view once ahead, re-places no rat on his anchor, and the opening prepares its captions', async () => {
+    const { host, calls } = rig();
+    const views: string[] = [];
+    host.prewarmView = (pose) => {
+      views.push(pose.pos.map((n) => n.toFixed(1)).join(','));
+      return 1;
+    };
+    host.covered = () => calls.includes('view on') && !calls.includes('uncover');
+    const caps: string[] = [];
+    host.view.prepareCaptions = (list) => void caps.push(...list.map((c) => c.text));
+    host.warmCut = () => undefined;
+    // s1 and s2 both on anchor a, same region (the den), s2 with its own camera.
+    const def: CutsceneDef = {
+      id: 'T3',
+      region: 'den',
+      shots: [
+        { id: 's1', place: { anchor: 'a' }, duration: 2, captions: [{ t: 0.5, kind: 'place', ja: '黒浜', text: 'KUROHAMA' }], actors: [{ who: 'haru', do: 'place', anchor: 'a' }] },
+        { id: 's2', place: { anchor: 'a' }, duration: 2, captions: [{ t: 0.4, kind: 'rule', text: 'Stay unseen.' }], camera: { from: { at: [3, 1, 0], look: { at: [0, 0, 0] }, fov: 50 } }, actors: [{ who: 'haru', do: 'place', anchor: 'a' }] },
+        { id: 's3', place: { anchor: 'b' }, duration: 2, actors: [{ who: 'haru', do: 'place', anchor: 'b' }] },
+      ],
+    };
+    const p = new CutscenePlayer(host);
+    void p.play(def);
+    await flush();
+    expect(caps).toEqual(['KUROHAMA', 'Stay unseen.']);
+    calls.push('uncover');
+    run(p, 1.4);
+    expect(views).toEqual([]);
+    run(p, 0.2); // into s1's last 0.5 s: s2's first view drawn once
+    expect(views).toEqual(['3.0,1.0,0.0']);
+    run(p, 0.5);
+    expect(p.describe()['shot']).toBe('s2');
+    expect(views).toHaveLength(1);
+    expect(calls.filter((c) => c === 'place a')).toHaveLength(1); // s2 found him on a: not placed again
+    run(p, 2);
+    expect(p.describe()['shot']).toBe('s3');
+    expect(calls).toContain('place b');
+    expect((p.describe()['prewarmed'] as Array<{ next: string }>).map((x) => x.next)).toEqual(['s2', 's3']);
+  });
+
   it('a shot holds while its dialogue still talks past the planned end', async () => {
     const { host } = rig();
     const p = new CutscenePlayer(host);

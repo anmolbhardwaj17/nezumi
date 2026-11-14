@@ -30,6 +30,11 @@ export interface CutsceneView {
    * the shot, or null for none.
    */
   setLens?(lens: { fx: LensFx; time: number } | null): void;
+  /**
+   * P7-305 attempt 3: the captions soon to show, laid out and drawn once at a near zero opacity (under the loading screen
+   * that covers a cutscene's start), with their fonts loaded, then taken out: a caption's first frame shapes nothing new.
+   */
+  prepareCaptions?(caps: CaptionFrame[]): void;
   /** The skip prompt: hold progress 0..1. */
   setSkip(progress: number): void;
   tick(): void;
@@ -90,7 +95,29 @@ export function createCutsceneView(parent: HTMLElement, deps: { input: InputMana
   let fxOn = false;
   let fxTime = 0;
   const capEls: HTMLElement[] = [];
-  let capLog: Array<{ kind: string; text: string; ja: string; kicker: string; alpha: number; rect: number[] }> = [];
+  // P7-305 attempt 3: a caption's rect is read only when asked for (describe), never in the frame (a forced layout each frame).
+  let capLog: Array<{ kind: string; text: string; ja: string; kicker: string; alpha: number; el: HTMLElement }> = [];
+  let prep: HTMLElement | null = null;
+  const dropPrep = (): void => {
+    prep?.remove();
+    prep = null;
+  };
+  const capEl = (): HTMLElement => {
+    const c = el('div', 'cut-cap');
+    c.append(el('div', 'cut-cap-kicker'), el('div', 'cut-cap-ja'), el('div', 'cut-cap-text'), el('div', 'cut-cap-sub'));
+    return c;
+  };
+  const fillCap = (c: HTMLElement, f: CaptionFrame): void => {
+    c.className = `cut-cap ${f.kind}${f.typing ? ' typing' : ''}`;
+    const [k, ja, tx, sub] = Array.from(c.children) as HTMLElement[];
+    if (k && k.textContent !== f.kicker) k.textContent = f.kicker;
+    if (ja && ja.textContent !== f.ja) ja.textContent = f.ja;
+    if (tx && tx.textContent !== f.text) tx.textContent = f.text;
+    if (sub && sub.textContent !== f.sub) sub.textContent = f.sub;
+    if (k) k.hidden = !f.kicker;
+    if (ja) ja.hidden = !f.ja;
+    if (sub) sub.hidden = !f.sub;
+  };
   let lensOn = false;
   let lensLog: { time: number; w: number; h: number } | null = null;
   const setLens = (lens: { fx: LensFx; time: number } | null): void => {
@@ -161,6 +188,7 @@ export function createCutsceneView(parent: HTMLElement, deps: { input: InputMana
     },
     hide() {
       root.hidden = true;
+      dropPrep();
       this.setStill(null);
       this.setCaptions([]);
       setLens(null);
@@ -211,9 +239,9 @@ export function createCutsceneView(parent: HTMLElement, deps: { input: InputMana
       setLens(lens);
     },
     setCaptions(list) {
+      if (list.length > 0) dropPrep();
       while (capEls.length < list.length) {
-        const c = el('div', 'cut-cap');
-        c.append(el('div', 'cut-cap-kicker'), el('div', 'cut-cap-ja'), el('div', 'cut-cap-text'), el('div', 'cut-cap-sub'));
+        const c = capEl();
         caps.append(c);
         capEls.push(c);
       }
@@ -222,19 +250,48 @@ export function createCutsceneView(parent: HTMLElement, deps: { input: InputMana
         const f = list[i];
         c.hidden = !f;
         if (!f) return;
-        c.className = `cut-cap ${f.kind}${f.typing ? ' typing' : ''}`;
-        const [k, ja, tx, sub] = Array.from(c.children) as HTMLElement[];
-        if (k && k.textContent !== f.kicker) k.textContent = f.kicker;
-        if (ja && ja.textContent !== f.ja) ja.textContent = f.ja;
-        if (tx && tx.textContent !== f.text) tx.textContent = f.text;
-        if (sub && sub.textContent !== f.sub) sub.textContent = f.sub;
-        if (k) k.hidden = !f.kicker;
-        if (ja) ja.hidden = !f.ja;
-        if (sub) sub.hidden = !f.sub;
+        fillCap(c, f);
         c.style.opacity = f.alpha.toFixed(3);
         c.style.transform = `translateX(${((1 - f.alpha) * -14).toFixed(1)}px)`;
-        const b = c.getBoundingClientRect();
-        capLog.push({ kind: f.kind, text: f.text, ja: f.ja, kicker: f.kicker, alpha: Number(f.alpha.toFixed(3)), rect: [b.left, b.top, b.right, b.bottom].map((v) => Math.round(v)) });
+        capLog.push({ kind: f.kind, text: f.text, ja: f.ja, kicker: f.kicker, alpha: Number(f.alpha.toFixed(3)), el: c });
+      });
+    },
+    prepareCaptions(list) {
+      dropPrep();
+      if (list.length === 0) return;
+      const box = el('div', 'cut-caps');
+      box.setAttribute('aria-hidden', 'true');
+      box.style.opacity = '0.01';
+      box.style.pointerEvents = 'none';
+      for (const f of list) {
+        const c = capEl();
+        fillCap(c, f);
+        box.append(c);
+      }
+      root.append(box);
+      prep = box;
+      // The layout now (the fonts the text needs start loading), then out once they are in and two frames were drawn.
+      box.getBoundingClientRect();
+      const fonts = typeof document !== 'undefined' && 'fonts' in document ? document.fonts : null;
+      const loads: Array<Promise<unknown>> = [];
+      if (fonts) {
+        for (const f of list) {
+          const ja = f.ja;
+          if (ja) loads.push(fonts.load('700 108px "Noto Sans JP"', ja).catch(() => null));
+          const latin = `${f.kicker} ${f.text} ${f.sub}`.trim();
+          if (latin) {
+            loads.push(fonts.load('700 42px "Rajdhani"', latin).catch(() => null));
+            loads.push(fonts.load('600 18px "Rajdhani"', latin).catch(() => null));
+          }
+        }
+      }
+      const timeout = new Promise<void>((r) => setTimeout(r, 3000));
+      void Promise.race([Promise.allSettled(loads), timeout]).then(() => {
+        if (prep !== box) return;
+        box.getBoundingClientRect();
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          if (prep === box) dropPrep();
+        }));
       });
     },
     setSkip(p) {
@@ -258,7 +315,10 @@ export function createCutsceneView(parent: HTMLElement, deps: { input: InputMana
         barRects: { top: r(top), bottom: r(bottom) },
         fade: Number(fadeA.toFixed(3)),
         still: still.hidden ? null : { id: stillId, art: stillImg?.classList.contains('ink-placeholder') ? 'placeholder' : 'image', transform: stillImg?.style.transform ?? null, fx: fxOn ? { time: Number(fxTime.toFixed(3)), w: fxCanvas.width, h: fxCanvas.height } : null },
-        captions: capLog.map((c) => ({ ...c })),
+        captions: capLog.map(({ el: e, ...c }) => {
+          const b = e.getBoundingClientRect();
+          return { ...c, rect: [b.left, b.top, b.right, b.bottom].map((v) => Math.round(v)) };
+        }),
         lens: lensOn && lensLog ? { ...lensLog } : null,
         skip: { progress: Number(progress.toFixed(3)), text: `${hold.textContent} ${skip.dataset['glyph'] ?? ''} ${label.textContent}`, glyph: skip.dataset['glyph'] ?? null, rect: r(skip) },
       };

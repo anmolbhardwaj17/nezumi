@@ -32,7 +32,7 @@ import { CatDistract } from '../systems/catDistract';
 import type { Interactable } from '../systems/interact';
 import type { Gnawable } from '../systems/gnaw';
 import { gnawPrompt } from '../systems/gnawSets';
-import { ScopedBus, type Vec3Tuple } from '../core/events';
+import { EventBus, ScopedBus, type Vec3Tuple } from '../core/events';
 import type { Game } from '../core/game';
 import type { InputManager } from '../core/input';
 import { boxFromBounds, type ColliderDesc } from '../physics/colliders';
@@ -97,7 +97,7 @@ import type { RenderSystem } from '../render/renderSystem';
 import { captureDrawStats, findNanPixels, toggleDraws, toggleLights } from '../debug/drawStats';
 import { propCost, type PropBox } from '../debug/propCost';
 import { PropIsolation } from '../debug/propIsolate';
-import { lastPerfSamples, recentCpuMs } from '../debug/frameProbe';
+import { frameTraceEvent, frameTraceTake, lastPerfSamples, recentCpuMs, setFrameTrace } from '../debug/frameProbe';
 import { dripLandingsIn, hashDrip } from '../render/drips';
 import { atmosphereClock, atmosphereInfo, atmospherePin } from '../render/atmosphere';
 import { lightMotionCalm, lightMotionSync } from '../render/lightMotion';
@@ -6462,6 +6462,16 @@ export class RegionRuntime {
     // Debug, read only (P5-069): the scene objects whose material draws with three's program `id` ("name<parent<...:type").
     if (cmd === 'programUsers') return this.programUsers(Number(a['id']));
     if (cmd === 'renderTimes') return { render: [...this.render.renderTimes], cpu: recentCpuMs() };
+    // Debug (P7-305): the frame trace, `{on: true}` starts it (cleared), `{on: false}` stops it; no argument reads it.
+    if (cmd === 'frameTrace') {
+      if (typeof a['on'] === 'boolean') {
+        const was = frameTraceTake();
+        setFrameTrace(a['on']);
+        EventBus.timer = a['on'] ? frameTraceEvent : null;
+        return was;
+      }
+      return frameTraceTake();
+    }
     // Staging (P2-076, never whitelisted for the autopilot): marks connector `id` as crossed or not in the save.
     if (cmd === 'connectorSeen') {
       const key = connectorSeenKey(String(a['id'] ?? ''));

@@ -612,10 +612,16 @@ export class EventBus<E extends object = GameEvents> {
     return () => this.anyHandlers.delete(fn);
   }
 
+  /** P7-305 debug (the frame trace): when set, every emit's handler time in ms by event type. Null (free) otherwise. */
+  static timer: ((type: string, ms: number) => void) | null = null;
+
   emit<K extends keyof E>(type: K, payload: E[K]): void {
+    const timer = EventBus.timer;
+    const t0 = timer ? performance.now() : 0;
     // Copy so handlers may unsubscribe while we iterate.
     for (const h of [...(this.handlers.get(type) ?? [])]) (h as Handler<E[K]>)(payload);
     for (const h of [...this.anyHandlers]) h(String(type), payload);
+    if (timer) timer(String(type), performance.now() - t0);
   }
 
   clear(): void {

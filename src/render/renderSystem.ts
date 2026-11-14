@@ -5,7 +5,7 @@ import { applyPracticals, setWetness, type Practical } from './materials';
 import { PostStack } from './post';
 import { screenAlikeTarget } from './screenTarget';
 import { beginReflectionFrame, setPuddleWet } from './puddle';
-import { ditherWarmed, occluderLine, takeDitherWarmups, withDitherVariant } from './occluderDither';
+import { ditherVariant, ditherWarmed, occluderLine, takeDitherWarmups, withDitherVariant } from './occluderDither';
 import { updateVolumes, VOLUME_FRAME, volumeFrameInfo, volumeStatus, volumeTune, type VolumeStatus } from './volumes';
 import { GpuPacer, waitGpuIdle } from './gpuFence';
 import { listenContext } from './contextGuard';
@@ -1214,10 +1214,45 @@ export class RenderSystem {
         if (m) for (const x of Array.isArray(m) ? m : [m]) mats.add(x);
       });
     }
-    withDitherVariant(() => this.holdPrograms(objects), false, mats);
-    withDitherVariant(() => this.holdPrograms(objects), true, mats);
+    // P7-305 attempt 3: the variant not in use first and the one in use last (see `warm`).
+    const liveOn = ditherVariant();
+    withDitherVariant(() => this.holdPrograms(objects), !liveOn, mats);
+    withDitherVariant(() => this.holdPrograms(objects), liveOn, mats);
     this.render(0, this.simTime);
     return 'objects';
+  }
+
+  /**
+   * P7-305 attempt 3: draws one whole frame from another camera pose (a cutscene's next shot), then puts the camera back;
+   * the frame on screen is drawn after it in the same task, so this one is never shown. Whatever that view needs first
+   * (programs, uploads, first draws of a pipeline) is made now instead of on the frame of the cut. Returns its ms.
+   */
+  prewarmView(pose: { pos: readonly [number, number, number]; target: readonly [number, number, number]; fov: number }): number {
+    const cam = this.camera;
+    if (!cam || !this.scene || this.lostAt !== null || this.renderer.getContext().isContextLost()) return 0;
+    const t0 = performance.now();
+    const pos = cam.position.clone();
+    const quat = cam.quaternion.clone();
+    const fov = cam.fov;
+    const up = cam.up.clone();
+    try {
+      cam.position.set(pose.pos[0], pose.pos[1], pose.pos[2]);
+      cam.up.set(0, 1, 0);
+      cam.lookAt(pose.target[0], pose.target[1], pose.target[2]);
+      cam.fov = pose.fov;
+      cam.updateProjectionMatrix();
+      cam.updateMatrixWorld();
+      // The inner draw only: the after render callbacks (a freeze frame's copy) wait for the frame that is shown.
+      this.renderInner(0, this.simTime);
+    } finally {
+      cam.position.copy(pos);
+      cam.quaternion.copy(quat);
+      cam.up.copy(up);
+      cam.fov = fov;
+      cam.updateProjectionMatrix();
+      cam.updateMatrixWorld();
+    }
+    return performance.now() - t0;
   }
 
   warm(): void {
@@ -1235,9 +1270,13 @@ export class RenderSystem {
     this.post?.ssr?.setForced(true);
     try {
       // P2B-003: once without and once with the see-through dither's discard, whatever the dither does now, so neither
-      // its first use nor its end compiles anything.
-      withDitherVariant(() => this.render(0, this.simTime), false);
-      withDitherVariant(() => this.render(0, this.simTime), true);
+      // its first use nor its end compiles anything. P7-305 attempt 3: the variant not in use first, the one in use last.
+      // The first flip marks every patched material for an update, so the second pass compiles the variant in use with the
+      // lights now; in the old order (off, then on) an unlit material (no light check in three) kept a program made under
+      // other lights and made the one in use only on its first draw in view (sg_street_end_brick at 5.4 s of the opening).
+      const liveOn = ditherVariant();
+      withDitherVariant(() => this.render(0, this.simTime), !liveOn);
+      withDitherVariant(() => this.render(0, this.simTime), liveOn);
       ditherWarmed();
       // P4-092: the glare's occlusion targets and program, which otherwise come with the first lamp on screen.
       this.post?.glare?.vis.warm(this.renderer);

@@ -2,6 +2,7 @@ import type { EventBus, GameEvents, Vec3Tuple } from '../core/events';
 import type { SfxId } from '../assets/ids.generated';
 import type { GradeLift } from '../render/grade';
 import type { DialogueLine } from './dialogue';
+import { frameTraceEvent, frameTraceOn } from '../debug/frameProbe';
 import {
   buildTimeline,
   castOf,
@@ -95,6 +96,11 @@ export interface CutsceneHost {
   warmCut?(): void;
   /** P7-305: renders the chatter of lines said soon (the opening shot's and the next one's) under the same cover. */
   prepareLines?(lines: readonly DialogueLine[]): void;
+  /**
+   * P7-305 attempt 3: draws one frame from the next shot's first camera pose (then the frame on screen as usual), so a plain
+   * cut in the same region makes and uploads nothing the new view needs. Returns its ms.
+   */
+  prewarmView?(pose: CamPose): number;
   /** P2B-023: a shot's key light (`ShotDef.key`), null when the shot has none and at the end. */
   setKey?(key: { at: [number, number, number]; scale?: number } | null): void;
   /**
@@ -144,6 +150,11 @@ export interface CutsceneHost {
     setCaptions?(caps: CaptionFrame[]): void;
     /** P7-305: a 3D shot's lens layer (`ShotDef.lens`) at the shot's clock, or null. */
     setLens?(lens: { fx: LensFx; time: number } | null): void;
+    /**
+     * P7-305 attempt 3: lays the captions soon to show out once under the screen that covers the start (their fonts loaded,
+     * text shaped and drawn), so a caption's first frame lays out nothing new.
+     */
+    prepareCaptions?(caps: CaptionFrame[]): void;
   };
   hud(on: boolean): void;
   imageUrl(id: string): string | null;
@@ -235,6 +246,8 @@ const AHEAD_SHARE = 0.3;
  * cover that stays never stalls the cutscene.
  */
 export const START_HOLD = 8;
+/** P7-305 attempt 3: sim seconds before a shot's end that the next shot's view is drawn once ahead (a plain cut only). */
+export const PREWARM_LEAD = 0.5;
 /** P2-121: a hand over shot's subtitle tilt eases out over this long (sim seconds) after its last line. */
 const HANDOVER_EASE = 1.2;
 
@@ -276,6 +289,11 @@ export class CutscenePlayer {
   /** P7-258: the regions built ahead for coming shots (by id), and the shot index that asked last. */
   private ahead = new Map<string, Promise<boolean>>();
   private aheadShot = -1;
+  /** P7-305 attempt 3: the shot whose next view was drawn ahead, and what each such draw cost (debug). */
+  private prewarmShot = -1;
+  /** P7-305 attempt 3: the anchor the rat was last placed on in this cutscene (null after a region change or a walk). */
+  private placedAt: string | null = null;
+  private readonly prewarmLog: Array<{ shot: string; next: string; ms: number }> = [];
   /** P7-258: sim seconds the shot on screen has been seen (not under the loading screen). */
   private seenT = 0;
   /** P7-305: the clock's wait at the start for the cover to leave (sim s), and whether a frame has been seen yet. */
@@ -334,6 +352,9 @@ export class CutscenePlayer {
     this.lastCam = null;
     this.ahead = new Map();
     this.aheadShot = -1;
+    this.prewarmShot = -1;
+    this.placedAt = null;
+    this.prewarmLog.length = 0;
     this.startHeld = 0;
     this.seenAny = false;
     this.pending = [];
@@ -427,6 +448,30 @@ export class CutscenePlayer {
     this.stepWalk();
     if (!this.host.covered?.()) this.seenT += dt;
     if (ts) this.stepAhead(this.seenT, ts.end - ts.start);
+    if (ts) this.stepPrewarm(this.t - ts.start, ts.end - ts.start);
+  }
+
+  /**
+   * P7-305 attempt 3: in a shot's last `PREWARM_LEAD` s, the next shot's first view is drawn once ahead when the cut to it is
+   * a plain cut (same region, a 3D shot with a camera of its own): its programs, uploads and first draws are paid then, not on
+   * the frame of the cut. Not under a cover (that frame is not seen anyway) and never twice for one shot.
+   */
+  private stepPrewarm(local: number, len: number): void {
+    const def = this.def;
+    const cur = this.shot;
+    if (!def || !cur || !this.host.prewarmView || this.prewarmShot === cur.index || cur.still) return;
+    if (local < len - PREWARM_LEAD || this.host.covered?.()) return;
+    this.prewarmShot = cur.index;
+    const next = def.shots[cur.index + 1];
+    if (!next || next.card || next.place?.image) return;
+    const region = this.regionOf(next);
+    if (!region || region !== this.host.regionId()) return;
+    const move = next.camera ?? (next.place?.anchor ? defaultMove(next.place.anchor) : null);
+    if (!move || move.from.follow) return;
+    const pose = evalPose(move.from, (n) => this.host.anchor(n), next.place?.anchor);
+    if (!pose) return;
+    const ms = this.host.prewarmView(pose);
+    this.prewarmLog.push({ shot: cur.def.id, next: next.id, ms: Math.round(ms * 10) / 10 });
   }
 
   /**
@@ -545,6 +590,7 @@ export class CutscenePlayer {
       timeline: tl ? tl.shots.map((s) => ({ id: s.id, start: Number(s.start.toFixed(3)), end: Number(s.end.toFixed(3)), lines: s.lines.map((l) => ({ id: l.id, start: Number(l.start.toFixed(3)), end: Number(l.end.toFixed(3)) })), card: s.card, still: s.still })) : null,
       shots: this.log.map((l) => ({ ...l })),
       history: this.history.map((h) => ({ ...h })),
+      prewarmed: this.prewarmLog.map((p) => ({ ...p })),
     };
   }
 
@@ -600,6 +646,7 @@ export class CutscenePlayer {
         }
         // The cast lives in the region it was placed in: it goes before that region does.
         this.host.cast?.clear();
+        this.placedAt = null;
         // P7-222: a carry does not survive a region change: the mouth is emptied first.
         if (this.carrying) {
           this.carrying = null;
@@ -620,14 +667,24 @@ export class CutscenePlayer {
         fallback = 'anchor';
       }
     }
+    // P7-305 debug: the shot start's parts in the frame trace (free unless a probe turned the trace on).
+    let mt = frameTraceOn() ? performance.now() : 0;
+    const mark = (name: string): void => {
+      if (!mt) return;
+      const now = performance.now();
+      frameTraceEvent(`cut:${name}`, now - mt);
+      mt = now;
+    };
     this.shot = { index, def: s, from: null, to: null, fallback, still, clear: true, done: new Set(), dialogue: null };
     this.seenT = 0;
     this.host.setExposure?.(still ? 1 : (s.exposure ?? 1));
     this.host.setGrade?.(still ? null : (s.grade ?? null));
     this.host.setRain?.(still ? null : (s.rain ?? null));
     this.host.setKey?.(still ? null : (s.key ?? null));
+    mark('looks');
     // The shot's first actions before its camera: a follow framing (P2-121) is the follow camera on the rat where it is put.
     this.runActions(0);
+    mark('actions');
     let from: CamPose | null = null;
     let to: CamPose | null = null;
     let clear = true;
@@ -663,6 +720,7 @@ export class CutscenePlayer {
       const pf = this.host.probe(from.pos, from.target);
       clear = !pf.inside && !pf.lineBlocked;
     }
+    mark('poses');
     const shot = this.shot;
     shot.from = from;
     shot.to = to;
@@ -671,6 +729,7 @@ export class CutscenePlayer {
     this.log.push({ id: s.id, fallback, clear, still, cam: from, t: Number(ts.start.toFixed(3)) });
     this.host.view.setStill(null);
     if (!still && from) this.host.setCamera(from, { lines: ts.lines.length > 0 && s.lift !== false });
+    mark('camera');
     // P7-225: a human staged on the cut to a new region has his programs made now, while the black dip still covers it.
     // P7-305: the opening shot's whole scene (cast, carried prop, rain) is warmed under the cover of its load. Attempt 2: also
     // when the region was loaded before the cutscene started (New Game loads the intro's first region under its loading
@@ -679,10 +738,15 @@ export class CutscenePlayer {
     if ((switched || coveredStart) && !still && opening && this.host.warmCut) {
       this.host.warmCut();
       this.host.prepareLines?.([...(this.lineCache.get(s.id) ?? []), ...(this.lineCache.get(def.shots[index + 1]?.id ?? '') ?? [])]);
+      // Attempt 3: and the captions of this shot and the next (the place card's large Japanese, the first rule).
+      const caps = [s, def.shots[index + 1]].flatMap((x) => x?.captions ?? []);
+      if (caps.length) this.host.view.prepareCaptions?.(caps.map((c) => ({ kind: c.kind ?? 'rule', kicker: c.kicker ?? '', ja: c.ja ?? '', text: c.text, sub: c.sub ?? '', typing: true, alpha: 1 })));
     }
     else if (switched && !still && s.actors?.some((a) => a.do === 'human')) this.host.cast?.warmHumans?.();
+    mark('warm');
     this.host.bus.emit('cutscene:shot', { id: def.id, shot: s.id, index, still, fallback, clear });
     this.startLines(s);
+    mark('lines');
     if (s.card) {
       this.waiting = true;
       try {
@@ -738,7 +802,9 @@ export class CutscenePlayer {
     (cur.def.actors ?? []).forEach((a, i) => {
       if (!a.do || cur.done.has(i) || (a.t ?? 0) > local) return;
       cur.done.add(i);
+      const t0 = frameTraceOn() ? performance.now() : 0;
       this.act(a, local === Infinity);
+      if (t0) frameTraceEvent(`act:${a.who}.${a.do}`, performance.now() - t0);
     });
   }
 
@@ -787,12 +853,20 @@ export class CutscenePlayer {
     if (!isPlayerName(a.who)) return this.actCast(a, instant);
     const p = this.host.player;
     switch (a.do) {
-      case 'place':
-        if (a.anchor) p.place(a.anchor);
+      case 'place': {
+        // P7-305 attempt 3: the rat still standing on the anchor the last shot put him on (a plain cut in the same region) is
+        // not placed again: the respawn was the frame of the cut's biggest part (14 ms at load 18).
+        const an = a.anchor ? this.host.anchor(a.anchor) : null;
+        const f = p.feet();
+        const stays = !!an && !!f && !this.walk && this.placedAt === a.anchor && Math.hypot(f[0] - an.pos[0], f[1] - an.pos[1], f[2] - an.pos[2]) < 0.02;
+        if (a.anchor && !stays) p.place(a.anchor);
+        this.placedAt = a.anchor ?? null;
         this.walk = null;
         return;
+      }
       case 'walk':
         if (!a.anchor) return;
+        this.placedAt = null;
         if (instant) {
           p.place(a.anchor);
           return;
