@@ -83,6 +83,8 @@ export interface EastHost {
     kobanGlow: THREE.MeshStandardMaterial;
     redLamp: THREE.MeshStandardMaterial;
     lantern: THREE.MeshStandardMaterial;
+    /** P7-243: the pale pillar concrete (the koban's stone step and base course share it, no draw of their own). */
+    stone: THREE.MeshStandardMaterial;
   };
 }
 
@@ -323,19 +325,40 @@ export function buildEast(H: EastHost): EastBuilt {
     H.mesh(new THREE.PlaneGeometry(K.door.x1 - K.door.x0, K.door.h), M.kobanGlow, [(K.door.x0 + K.door.x1) / 2, K.door.h / 2, zf + 0.05], { rot: [0, Math.PI, 0], receive: false, ...east });
     H.colliders.push(boxFromBounds([K.door.x0, 0, zf], [K.door.x1, K.door.h, zt], { tag: 'koban_door', surface: 'metal' }));
     H.mesh(new THREE.PlaneGeometry(K.window.x1 - K.window.x0, K.window.y1 - K.window.y0), M.kobanGlow, [(K.window.x0 + K.window.x1) / 2, (K.window.y0 + K.window.y1) / 2, zf + 0.05], { rot: [0, Math.PI, 0], receive: false, ...east });
+    // P7-243 (audit row 9): an aluminium sash (pale rail metal, not dark steel): the two leaves' stiles and rails, a kick
+    // plate and a push bar across each leaf on two stand offs, the window's frame all round and its sill.
+    const dm = (K.door.x0 + K.door.x1) / 2;
     for (const [x0, x1, y0, y1] of [
-      [K.door.x0, K.door.x0 + 0.04, 0, K.door.h],
-      [K.door.x1 - 0.04, K.door.x1, 0, K.door.h],
-      [(K.door.x0 + K.door.x1) / 2 - 0.02, (K.door.x0 + K.door.x1) / 2 + 0.02, 0, K.door.h],
-      [K.door.x0, K.door.x1, K.door.h - 0.04, K.door.h],
-      [K.door.x0, K.door.x1, 0.9, 0.94],
+      [K.door.x0, K.door.x0 + 0.05, 0, K.door.h],
+      [K.door.x1 - 0.05, K.door.x1, 0, K.door.h],
+      [dm - 0.025, dm + 0.025, 0, K.door.h],
+      [K.door.x0, K.door.x1, K.door.h - 0.05, K.door.h],
+      [K.door.x0, K.door.x1, 0, 0.05],
+      [K.door.x0, K.door.x1, 0.98, 1.02],
+      [K.window.x0 - 0.02, K.window.x0 + 0.03, K.window.y0, K.window.y1],
+      [K.window.x1 - 0.03, K.window.x1 + 0.02, K.window.y0, K.window.y1],
+      [K.window.x0 - 0.02, K.window.x1 + 0.02, K.window.y1 - 0.03, K.window.y1 + 0.02],
       [(K.window.x0 + K.window.x1) / 2 - 0.015, (K.window.x0 + K.window.x1) / 2 + 0.015, K.window.y0, K.window.y1],
     ] as const)
-      H.mesh(new THREE.BoxGeometry(x1 - x0, y1 - y0, 0.03), M.steelDark, [(x0 + x1) / 2, (y0 + y1) / 2, zf + 0.035], east);
-    H.mesh(new THREE.BoxGeometry(0.02, 0.18, 0.03), M.rail, [(K.door.x0 + K.door.x1) / 2 - 0.06, 1.0, zf + 0.01], east);
-    // The step at the door, the notice board left of it, the red lamp on its bracket at the roof's front edge.
-    H.solid([K.door.x0 - 0.1, 0, zf - 0.12], [K.door.x1 + 0.1, 0.03, zf], kobanWall, 'koban_step', 'concrete', east);
-    H.mesh(new THREE.BoxGeometry(0.72, 0.62, 0.03), kit.surface({ texture: 'tex_wood_old', tint: 0x8a6a4a }), [33.22, 1.35, zf - 0.015], east);
+      H.mesh(new THREE.BoxGeometry(x1 - x0, y1 - y0, 0.03), M.rail, [(x0 + x1) / 2, (y0 + y1) / 2, zf + 0.035], east);
+    for (const [x0, x1] of [
+      [K.door.x0 + 0.05, dm - 0.025],
+      [dm + 0.025, K.door.x1 - 0.05],
+    ] as const) {
+      H.mesh(new THREE.BoxGeometry(x1 - x0, 0.22, 0.006), M.rail, [(x0 + x1) / 2, 0.16, zf + 0.045], east);
+      H.mesh(new THREE.CylinderGeometry(0.014, 0.014, x1 - x0 - 0.08, 10), M.rail, [(x0 + x1) / 2, 1.0, zf - 0.035], { rot: [0, 0, HALF_PI], ...east });
+      for (const x of [x0 + 0.05, x1 - 0.05]) H.mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.06, 6), M.rail, [x, 1.0, zf - 0.005], { rot: [HALF_PI, 0, 0], ...east });
+    }
+    H.mesh(new THREE.BoxGeometry(K.window.x1 - K.window.x0 + 0.1, 0.03, 0.07), M.rail, [(K.window.x0 + K.window.x1) / 2, K.window.y0 - 0.005, zf - 0.005], east);
+    // The step at the door: a pale stone slab (the pillars' concrete), the collider as before. A stone base course along
+    // the front, 1 cm proud (drawn only). The notice board left of the door (a prop); the red lamp at the roof's edge.
+    H.solid([K.door.x0 - 0.1, 0, zf - 0.12], [K.door.x1 + 0.1, 0.03, zf], M.stone, 'koban_step', 'concrete', east);
+    for (const [x0, x1] of [
+      [K.x0 - 0.01, K.door.x0 - 0.1],
+      [K.door.x1 + 0.1, K.x1 + 0.01],
+    ] as const)
+      H.solid([x0, 0, zf - 0.012], [x1, 0.16, zf + 0.002], M.stone, 'koban_base', null, east);
+    H.at('sg_koban_board', 33.22, 0, zf - 0.002, Math.PI);
     H.mesh(new THREE.BoxGeometry(0.06, 0.12, 0.08), M.steelDark, [K.lamp[0], K.roof + 0.04, K.lamp[2] + 0.04], east);
     H.mesh(new THREE.CylinderGeometry(0.045, 0.06, 0.03, 12), M.steelDark, [K.lamp[0], K.lamp[1] + 0.075, K.lamp[2]], east);
     H.mesh(new THREE.SphereGeometry(0.07, 14, 10), M.redLamp, K.lamp as unknown as V3, { receive: false, ...east });
@@ -345,12 +368,15 @@ export function buildEast(H: EastHost): EastBuilt {
       { center: [(K.door.x0 + K.door.x1) / 2, 1.0, zf - 0.01], half: [(K.door.x1 - K.door.x0) / 2, 1.0, 0.01], color: 0xdceeff, intensity: 0.3, facing: [0, 0, -1] },
       { center: [(K.window.x0 + K.window.x1) / 2, (K.window.y0 + K.window.y1) / 2, zf - 0.01], half: [(K.window.x1 - K.window.x0) / 2, (K.window.y1 - K.window.y0) / 2, 0.01], color: 0xdceeff, intensity: 0.25, facing: [0, 0, -1] },
     );
-    for (const [x, y, s, roll] of [
-      [33.0, 1.45, 0.55, 0.05],
-      [33.45, 1.3, 0.5, -0.08],
-      [33.2, 1.15, 0.45, 0.02],
-    ] as const)
-      H.decal({ id: 'decal_torn_flyer', pos: [x, y, zf - 0.034], yaw: Math.PI, scale: s, orient: 'wall', roll });
+    // A torn flyer left on the wall under the board (rat eye detail).
+    H.decal({ id: 'decal_torn_flyer', pos: [33.05, 0.55, zf - 0.004], yaw: Math.PI, scale: 0.42, orient: 'wall', roll: 0.06 });
+    // A grey downpipe down the booth's east side from the roof's edge, on three brackets, its shoe kicking out at the foot.
+    const px = K.x1 + 0.04;
+    const pz = 3.15;
+    H.mesh(new THREE.CylinderGeometry(0.034, 0.034, K.roof - 0.16, 12), M.housing, [px, 0.08 + (K.roof - 0.16) / 2, pz], east);
+    H.mesh(new THREE.CylinderGeometry(0.034, 0.034, 0.2, 12), M.housing, [px, 0.05, pz + 0.07], { rot: [1.05, 0, 0], ...east });
+    for (const y of [0.5, 1.2, 1.9]) H.mesh(new THREE.BoxGeometry(px - K.x1 + 0.03, 0.025, 0.085), M.steelDark, [(K.x1 + px + 0.03) / 2, y, pz], east);
+    H.colliders.push({ shape: 'cylinder', pos: [px, (K.roof - 0.1) / 2, pz], halfHeight: (K.roof - 0.1) / 2, radius: 0.034, tag: 'koban_downpipe', surface: 'metal' });
   }
   // No point light of its own (a 12th light costs every lit pixel on High, 0.1 to 0.6 ms at a full length view): the koban's
   // frosted glass is emissive, its spill a bake fill and its reflection cards, and the east pendant (x 35) lights the rat there.

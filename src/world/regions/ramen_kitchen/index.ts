@@ -28,7 +28,7 @@ import { clutterCluster, splitClutter } from '../../clutter/clutter';
 import { ClutterSet } from '../../clutter/clutterSet';
 import { buildSign, type SignBuild } from '../../prefabs/sign';
 import { ensureSignageFonts } from '../../signage/draw';
-import { GETA, JAR_IDS, KITCHEN_PREFABS } from './props';
+import { JAR_IDS, KITCHEN_PREFABS } from './props';
 import {
   BIN,
   CLOG,
@@ -420,10 +420,9 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   at('trash_bin', BIN.x, 0, BIN.z);
   at('bucket', MOP_BUCKET.x, 0, MOP_BUCKET.z, 0.6);
   at('kit_mop', KITCHEN.x0 + 0.01, 0, 1.25, HALF_PI);
+  // P7-259: the prefab is the pair (one on its side, its partner upright behind the plank).
   at('kit_clog', CLOG.x, 0, CLOG.z - 0.12);
   if (!past) {
-    // P7-242: its partner stands upright on its teeth (the prefab lies on its side; rot turns it back up).
-    at('kit_clog', 1.3, GETA.up, 1.62, 0.5, { rot: [0, 0, -HALF_PI] });
     at('cage_trap', 1.45, 0, 0.95, 1.2);
     at('glue_trap', -1.95, 0, -1.2, 0.3);
     at('glue_trap', 1.2, 0, -1.2, 1.6);
