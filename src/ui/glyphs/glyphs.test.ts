@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ACTION_IDS, applyRebind, defaultBindings, InputManager, PROMPT_DEVICES, type InputDevice } from '../../core/input';
-import { parsePromptText, promptTextLabel, setToggleSneak } from './promptText';
+import { parsePromptText, promptTextFor, promptTextLabel, setToggleSneak, touchPromptText } from './promptText';
 import { actionGlyph, isPadGlyph, sourceGlyph } from './spec';
 
 describe('glyph for every action on every device (P2-075)', () => {
@@ -10,7 +10,7 @@ describe('glyph for every action on every device (P2-075)', () => {
       const g = actionGlyph(b, a, device);
       expect(g.label, a).not.toBe(a);
       expect(g.device, `${a} on ${device}`).toBe(device);
-      expect(isPadGlyph(g), a).toBe(device !== 'keyboard');
+      expect(isPadGlyph(g), a).toBe(device !== 'keyboard' && device !== 'touch');
     }
   });
   it('keyboard: key caps with the bound key text, the mouse for mouse buttons and look, a WASD cluster for move', () => {
@@ -119,5 +119,24 @@ describe('prompt device switches on the poll the input arrives (P2-075)', () => 
     expect(m.promptDevice).toBe('keyboard');
     expect(m.padFamily).toBe('playstation'); // the rebinding page keeps the pad's glyphs
     expect(m.promptChangedAt).toBe(m.pollSerial);
+  });
+});
+
+describe('prompt text for thumbs (P7-295)', () => {
+  it('rewrites the M01 look and walk hint for touch, one instruction per line', () => {
+    expect(touchPromptText('{look} Look around  ·  {move} Walk')).toBe('{look} Drag the right side to look\n{move} Left thumb moves');
+  });
+  it('says sprint as the stick pushed to its edge and sneak as a tap', () => {
+    expect(touchPromptText('Hold {sprint} and cross as it goes dark')).toBe('Push the stick to its edge {sprint} and cross as it goes dark');
+    expect(touchPromptText('Hold {sprint} Up')).toBe('{sprint} Stick to its edge: up');
+    expect(touchPromptText('{hold} {sneak} to sneak')).toBe('Tap {sneak} to sneak');
+  });
+  it('keeps every other device on the text as written, and leaves thumb-ready text alone', () => {
+    const t = '{look} Look around  ·  {move} Walk';
+    for (const d of ['keyboard', 'xbox', 'playstation', 'generic'] as const) expect(promptTextFor(t, d)).toBe(t);
+    expect(touchPromptText('{move} Walk into the light to climb out')).toBe('{move} Walk into the light to climb out');
+  });
+  it('labels the touch text with touch glyphs', () => {
+    expect(promptTextLabel('{look} Look around  ·  {move} Walk', defaultBindings(), 'touch')).toBe('Drag Drag the right side to look\nStick Left thumb moves');
   });
 });

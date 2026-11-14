@@ -269,7 +269,7 @@ export function decayNoise(level: number, emitted: number | null, dt: number, ha
  * `edges` are the light levels (0..1, `systems/light.ts`) where the next step starts.
  */
 export const GEM_STEPS: ReadonlyArray<{ name: string; rgb: readonly [number, number, number] }> = [
-  { name: 'Hidden', rgb: [26, 70, 120] },
+  { name: 'Dark', rgb: [26, 70, 120] },
   { name: 'Dim', rgb: [88, 128, 168] },
   { name: 'Lit', rgb: [214, 204, 176] },
   { name: 'Bright', rgb: [250, 246, 232] },

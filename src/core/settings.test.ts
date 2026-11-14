@@ -225,6 +225,18 @@ describe('P2B-025 camera raindrops setting', () => {
     expect(cameraRaindropsOn({ ...s, access: { ...s.access, cameraRaindrops: false } }, false)).toBe(false);
   });
 
+  it('P7-007: a phone or tablet starts on Low on the first run; a saved preset wins', () => {
+    const mem = (): { getItem: (k: string) => string | null; setItem: (k: string, v: string) => void } => {
+      const data: Record<string, string> = {};
+      return { getItem: (k) => data[k] ?? null, setItem: (k, v) => void (data[k] = v) };
+    };
+    expect(new SettingsStore(mem(), () => false, () => true).load().graphics.quality).toBe('low');
+    expect(new SettingsStore(mem(), () => false, () => false).load().graphics.quality).toBe('medium');
+    const chose = mem();
+    new SettingsStore(chose, () => false, () => true).setQuality('high');
+    expect(new SettingsStore(chose, () => false, () => true).load().graphics.quality).toBe('high');
+  });
+
   it('P7-263: Reduce motion follows the OS preference on the first run only', () => {
     const mem = (): { getItem: (k: string) => string | null; setItem: (k: string, v: string) => void; data: Record<string, string> } => {
       const data: Record<string, string> = {};

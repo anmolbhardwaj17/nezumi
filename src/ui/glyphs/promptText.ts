@@ -37,11 +37,37 @@ export function parsePromptText(text: string): PromptPart[] {
   return out;
 }
 
+/**
+ * P7-295: prompt text said for thumbs. On a touch device the stick, the drag and the toggle Sneak button replace keys, so the
+ * few lines written for keys and pads read wrong ("Look around" with a drag icon, "Hold" for a button that toggles). Applied
+ * by `renderPromptText` and `promptTextLabel` when the device is touch; every other device keeps the text as written.
+ */
+const TOUCH_REWRITES: readonly (readonly [RegExp, string])[] = [
+  [/\{look\} Look around/g, '{look} Drag the right side to look'],
+  [/\{move\} Walk(?=\s*(?:·|$))/g, '{move} Left thumb moves'],
+  [/\{sprint\} Sprint\b/g, '{sprint} Push the stick to its edge to sprint'],
+  [/Hold \{sprint\} Up\b/g, '{sprint} Stick to its edge: up'],
+  [/Hold \{sprint\}/g, 'Push the stick to its edge {sprint}'],
+  // The touch Sneak button is a toggle: a tap, never a hold.
+  [/\{hold\} \{sneak\}/g, 'Tap {sneak}'],
+  // Two thumb instructions read as two lines (the tracker hint keeps line breaks), never one wrapped mid phrase.
+  [/\s+·\s+/g, '\n'],
+];
+
+export function touchPromptText(text: string): string {
+  let out = text;
+  for (const [re, to] of TOUCH_REWRITES) out = out.replace(re, to);
+  return out;
+}
+
+/** The prompt text as the device in use should say it (touch: `touchPromptText`). */
+export const promptTextFor = (text: string, device: PromptDevice): string => (device === 'touch' ? touchPromptText(text) : text);
+
 export const hasActionTokens = (text: string): boolean => parsePromptText(text).some((p) => 'action' in p);
 
 /** The text with each token replaced by its glyph label ("Hold C to sneak", "Hold RS to sneak"), for the debug state and aria. */
 export function promptTextLabel(text: string, bindings: BindingMap, device: PromptDevice, padFamily: PadFamily = 'xbox'): string {
-  return parsePromptText(text)
+  return parsePromptText(promptTextFor(text, device))
     .map((p) => ('action' in p ? actionGlyph(bindings, p.action, device, padFamily).label : p.text))
     .join('');
 }

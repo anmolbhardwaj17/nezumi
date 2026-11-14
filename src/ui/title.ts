@@ -87,6 +87,8 @@ export function createTitleScreen(parent: HTMLElement, opts: TitleOptions): Titl
     const page: MenuPage = { id: 'title', title: 'NEZUMI', header, focusId: hasSave() ? 'continue' : 'new', items };
     // iPhone Safari has no page fullscreen: a home screen launch is the way (decisions.md 2026-10-08).
     if (opts.settings.fullscreen && !opts.settings.fullscreen.supported && opts.touch) page.footnote = 'For full screen, tap Share, then Add to Home Screen.';
+    // P7-007: the one line tip on a phone or tablet that can go full screen.
+    else if (opts.touch) page.footnote = 'Best held sideways, in full screen. Left thumb moves, right thumb looks.';
     return page;
   };
 

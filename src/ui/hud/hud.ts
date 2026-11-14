@@ -22,6 +22,7 @@ import { arcDash, awaySide, MARKER_HOLD_M, markerDistance, besideRat, clampToEdg
 import type { NoiseRingState } from './noiseRing3d';
 import type { GoalRingState } from './goalRing3d';
 import { createCombatHud } from './combatHud';
+import type { HudTouchContext } from '../touch/contextButtons';
 import { createLineHud } from './lineHud';
 import { createBossBar, type BossHud } from './bossBar';
 import { createTailHoldHud, pointsRect, TAIL_KEEP_PAD } from './tailHoldHud';
@@ -209,6 +210,8 @@ export interface Hud {
   items(): HudItemRect[];
   /** P2-115: the rat's screen box of the last update, or null. */
   ratRect(): Rect | null;
+  /** P7-007: what the prompt pill and the chips show now, for the touch controls' context buttons. */
+  touchContext(): HudTouchContext;
   /**
    * P2-113: a short message (the caught flow's reason) for `ms`. P4-057: with a smaller second line (`sub`: where the run goes
    * back to) and a drawn icon (`checkpoint`: a flag; `retry`: a turning arrow).
@@ -395,6 +398,11 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
   // P3-017: the gadget in Haru's slot (owned and equipped): its icon, its name and the button that uses it.
   const gadgetChip = el('div', 'hud-gadget');
   let gadgetKey = '';
+  /** P7-007: the gadget the chip shows now (null when none), for the touch buttons. */
+  let gadgetShown: string | null = null;
+  /** P7-007: the prompt pill drawn by the last update (its button and verb), for the touch buttons. */
+  let promptShown: { action: 'interact' | 'gnaw' | 'gadget' | 'jump' | 'attack'; verb: string } | null = null;
+  let fightShown: { shield: boolean } | null = null;
   let threadUntil = 0;
   const THREAD_CARD_HOLD_MS = 500;
   // P3-016: the group escort's pup counter: the pup icon (the word Pups until the art exists), then with you, waiting and
@@ -540,13 +548,13 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
   const gem = el('div', 'hud-gem');
   gem.setAttribute('aria-label', 'Light level');
   const gemShape = el('span', 'hud-gem-shape');
-  const gemLabel = el('span', 'hud-gem-label', 'Hidden');
+  const gemLabel = el('span', 'hud-gem-label', 'Dark');
   // Four pips under the shape show the step (1 to 4 lit), so the state never depends on colour alone.
   const gemPips = el('span', 'hud-gem-pips');
   const pips = [0, 1, 2, 3].map(() => gemPips.appendChild(el('i')));
   gem.append(gemShape, gemLabel, gemPips);
 
-  // Hiding badge above the light gem (not 'Hidden': the gem already uses that word for the darkest light step) while the rat is tucked into a hide spot (icon_hide, the label keeps it readable without art).
+  // Hiding badge above the light gem (P7-295: the gem's darkest step reads Dark, never Hidden, so a rat climbing in shadow is not told it is hidden) while the rat is tucked into a hide spot (icon_hide, the label keeps it readable without art).
   const hideChip = hudChip(src.imageUrl('icon_hide'), 'Hiding', { cls: 'hud-hidden', alt: 'Hiding', size: 44 });
   hideChip.hidden = true;
 
@@ -644,6 +652,15 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
   /** Detection eyes: one widget per AI id, and what each shows now (for `describe`). */
   const eyeWidgets = new Map<string, EyeWidget>();
   let eyeState: Array<{ id: string; source?: 'camera' | 'rat' | 'crow'; kind: EyeKind; fill: number; state: string; dist: number; shown: boolean; angle: number; shape: string; color: string | null; x: number; y: number; pulse?: number }> = [];
+  /** P7-007: the boxes of the touch controls' buttons while the overlay shows (it lives in #ui-root, not in the HUD). */
+  const touchButtonRects = (): Rect[] => {
+    const out: Rect[] = [];
+    for (const b of Array.from(document.querySelectorAll('.touch-controls:not([hidden]) .touch-btn'))) {
+      const r = b.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) out.push({ x0: r.left, y0: r.top, x1: r.right, y1: r.bottom });
+    }
+    return out;
+  };
   /** Screen rectangles of the HUD panels the world marker must keep off: objective panel, status chips, subtitle box. */
   const hudPanelRects = (): Rect[] => {
     const out: Rect[] = [];
@@ -666,6 +683,8 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     add(document.querySelector('.den-hud'));
     // P7-172: the line strip (an edge marker slides past it; the strip itself only keeps off the rat and the card).
     for (const it of lineStrip.rects()) out.push(it.rect);
+    // P7-007: the on screen touch buttons (markers and prompts keep off them).
+    out.push(...touchButtonRects());
     return out;
   };
   let facts: MissionFacts | null = null;
@@ -1052,6 +1071,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     const nowMs = performance.now();
     if (p?.threadReach || onLine || src.tailHold?.()) threadUntil = nowMs + THREAD_CARD_HOLD_MS;
     const gadget = slot === 'thread_line' && nowMs > threadUntil ? null : slot;
+    gadgetShown = gadget ?? null;
     const gk = gadget ? `${gadget}:${glyphs.promptKey}` : '';
     if (gk !== gadgetKey) {
       gadgetKey = gk;
@@ -1269,6 +1289,8 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     if (!healthRow.hidden) box(healthRow);
     for (const it of combat.rects()) out.push(it.rect);
     for (const it of lineStrip.rects()) out.push(it.rect);
+    // P7-007: the touch buttons at the bottom right: the mark goes up above the cluster.
+    out.push(...touchButtonRects());
     if (ratRect) out.push(ratRect);
     return out;
   }
@@ -1407,7 +1429,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     }
     // Everything below needs a rat and a camera (the art bench and the rat lab have neither).
     const visible = !!p && !!cam;
-    // P5-097: no light gem in a boss fight (stealth plays no part there: its "Hidden" step read wrong in the lit arena).
+    // P5-097: no light gem in a boss fight (stealth plays no part there: its darkest step read wrong in the lit arena).
     gem.hidden = !visible || (src.boss?.() ?? null) !== null;
     status.hidden = !visible;
     hideChip.hidden = !visible || (p as HudPlayer).hidden !== true;
@@ -1594,6 +1616,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
       verb = 'Drop';
     }
     prompt.hidden = !promptAt;
+    promptShown = promptAt ? { action, verb } : null;
     if (promptAt) {
       const promptIcon = promptIconId(focus?.id ?? null, verb);
       if (verb !== prompt.dataset['verb'] || action !== prompt.dataset['action'] || key !== promptKeyDrawn || (promptIcon ?? '') !== (prompt.dataset['icon'] ?? '')) {
@@ -1915,6 +1938,18 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     },
     items: () => itemRects(),
     ratRect: () => ratRect,
+    touchContext: (): HudTouchContext => {
+      if (!active) return { prompt: null, gadget: null, throwLeft: null, ally: null, fight: null };
+      const f = src.fight?.() ?? null;
+      fightShown = f && f.on ? { shield: f.shield === true } : null;
+      return {
+        prompt: prompt.hidden ? null : promptShown,
+        gadget: gadgetShown,
+        throwLeft: throwShown ? throwShown.left : null,
+        ally: allyShown && allyShown.commands ? { holdWord: allyShown.order === 'wait' ? 'Follow' : 'Wait' } : null,
+        fight: fightShown,
+      };
+    },
     describe() {
       return {
         active,

@@ -63,7 +63,8 @@ export interface MenuShell {
 }
 
 /** Glyph size in the key hint line and on the rebinding rows (CSS px). */
-const HINT_GLYPH_PX = 20;
+/** P7-295: 16 (was 20) since the compact menus. */
+const HINT_GLYPH_PX = 16;
 const ROW_GLYPH_PX = 26;
 
 /**
@@ -278,11 +279,16 @@ export function createMenuShell(parent: HTMLElement, opts: MenuShellOptions): Me
     const first = hintKey === null;
     hintKey = k;
     const dev = promptDevice();
+    // P7-295: the styles hide the hint line on a short touch screen (a phone on its side needs the rows).
+    root.dataset['device'] = dev;
     const fam = padFamily();
     const b = bindings();
     const g = (a: Parameters<typeof actionGlyph>[1]): Glyph => actionGlyph(b, a, dev, fam);
     const parts: Array<{ glyphs: Glyph[]; text: string }> =
-      dev === 'keyboard'
+      // P7-007: on touch a row is tapped; the menus have no keys to name.
+      dev === 'touch'
+        ? [{ glyphs: [g('ui_confirm')], text: 'Tap a row to choose' }]
+        : dev === 'keyboard'
         ? [
             { glyphs: [g('ui_up'), g('ui_down')], text: 'Move' },
             { glyphs: [g('ui_left'), g('ui_right')], text: 'Change' },
@@ -294,7 +300,7 @@ export function createMenuShell(parent: HTMLElement, opts: MenuShellOptions): Me
             { glyphs: [g('ui_confirm')], text: 'Select' },
             { glyphs: [g('ui_cancel')], text: 'Back' },
           ];
-    if (opts.fullscreenHint) parts.push({ glyphs: [g('ui_fullscreen')], text: 'Fullscreen' });
+    if (opts.fullscreenHint && dev !== 'touch') parts.push({ glyphs: [g('ui_fullscreen')], text: 'Fullscreen' });
     keys.replaceChildren(
       ...parts.map((p) => {
         const h = el('span', 'hint');

@@ -24,6 +24,8 @@ export interface KeyartViewOptions {
    * the painting's own focus point and safe box (heads and tails stay in view), a blurred fill when it has to shrink.
    */
   id?: string;
+  /** P7-296: an explicit frame (wins over the `KEYART_FRAMES` entry for `id`), e.g. the title art cropped for a portrait screen. */
+  frame?: KeyartFrame;
 }
 
 /** Where the rat stands in keyart_title (style B: the rat on the right third, a dark quiet street on the left). */
@@ -33,7 +35,7 @@ export function createKeyartView(opts: KeyartViewOptions): HTMLElement {
   const root = el('div', `keyart-view layout-${opts.layout}${opts.className ? ` ${opts.className}` : ''}`);
   root.setAttribute('aria-hidden', 'true');
   if (opts.focus) root.style.setProperty('--keyart-pos', opts.focus);
-  const frame = opts.id ? KEYART_FRAMES[opts.id] : undefined;
+  const frame = opts.frame ?? (opts.id ? KEYART_FRAMES[opts.id] : undefined);
   if (opts.url) {
     // P6-048: a mirrored frame puts the images in a flip layer (the placed image mirrored about the view's middle).
     const host: HTMLElement = frame?.mirror ? el('div', 'keyart-flip') : root;

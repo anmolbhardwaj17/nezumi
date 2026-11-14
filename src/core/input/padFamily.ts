@@ -8,9 +8,9 @@
  * - Safari: the product name only, `DualSense Wireless Controller`, `Xbox Wireless Controller`
  */
 export type PadFamily = 'xbox' | 'playstation' | 'generic';
-/** What the prompts draw: key caps and mouse, or one pad family. */
-export type PromptDevice = 'keyboard' | PadFamily;
-export const PROMPT_DEVICES: readonly PromptDevice[] = ['keyboard', 'xbox', 'playstation', 'generic'];
+/** What the prompts draw: key caps and mouse, one pad family, or (P7-007) the on screen touch buttons. */
+export type PromptDevice = 'keyboard' | PadFamily | 'touch';
+export const PROMPT_DEVICES: readonly PromptDevice[] = ['keyboard', 'xbox', 'playstation', 'generic', 'touch'];
 
 export interface PadIdInfo {
   family: PadFamily;

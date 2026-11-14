@@ -10,7 +10,7 @@
 //   - the valve Haru turns is out of the safe box in more than 2% of the samples of its turn, or the water line at a
 //     swimming Haru is off screen in any,
 //   - a charge that starts with Gonzo off screen is not framed before he reaches Haru (his run's end, or 0.6 m from Haru).
-//   - P5-097: the light gem shows in a fight sample (it is off in a boss fight), or does not show "Hidden" in the dark arena
+//   - P5-097: the light gem shows in a fight sample (it is off in a boss fight), or does not show "Dark" in the dark arena
 //     before the fight (still gonzo_cam_gem_nofight).
 //   - P5-098: phase 3 plays the bot's swim leg: FAILS with no swim frames, or the water line at Haru off screen in any frame;
 //     a staged charge (Gonzo put off screen to the left, the right and behind the camera) not framed before he reaches
@@ -161,7 +161,7 @@ function sample(n, t0) {
   return s;
 }
 
-// P5-097: the light gem. Outside the fight (no brain) it shows, and at the darkest of a few arena spots it reads "Hidden"
+// P5-097: the light gem. Outside the fight (no brain) it shows, and at the darkest of a few arena spots it reads "Dark"
 // (well under the 0.25 step, clear of its hysteresis); in the fight (every sample below) it is off: stealth plays no part
 // in a boss fight.
 const gem = { before: null, spots: [], fight: { n: 0, shown: 0 } };
@@ -185,7 +185,7 @@ if (!MISSION) {
   note(`gem before the fight: ${JSON.stringify(gem)}`);
   await S.shot('gonzo_cam_gem_nofight');
   if (gem.before.gemHidden !== false) throw new Error(`outside the fight the light gem should show: ${JSON.stringify(gem)}`);
-  if (Number(gem.before.light) < 0.22 && gem.before.label !== 'Hidden') throw new Error(`outside the fight, dark, the gem should read "Hidden": ${JSON.stringify(gem)}`);
+  if (Number(gem.before.light) < 0.22 && gem.before.label !== 'Dark') throw new Error(`outside the fight, dark, the gem should read "Dark": ${JSON.stringify(gem)}`);
 }
 
 // P5-098 no snap: every sim step of every phase (and of the staged charges) the rig records the view's turn and pitch, the

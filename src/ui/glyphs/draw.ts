@@ -1,7 +1,7 @@
 import type { ActionId, BindingMap, PadFamily, PromptDevice } from '../../core/input';
 import { el } from '../menu/dom';
-import { parsePromptText } from './promptText';
-import { actionGlyph, type Glyph, type GlyphShape } from './spec';
+import { parsePromptText, promptTextFor } from './promptText';
+import { actionGlyph, type Glyph, type GlyphShape, type TouchIcon } from './spec';
 
 /**
  * Draws button prompt glyphs in code (P2-075): inline SVG for pad buttons, sticks, the d-pad and the mouse, a CSS key cap
@@ -41,9 +41,62 @@ function viewWidth(s: GlyphShape): number {
   }
 }
 
+/**
+ * P7-007: the icon of a touch control in a 32 unit box: stroke paths (and a few filled dots). The touch glyphs in prompts
+ * and the buttons on the glass draw the same icon, so a hint's glyph names the button to press.
+ */
+const TOUCH_PATHS: Record<TouchIcon, { d: string; dots?: [number, number, number][] }> = {
+  stick: { d: 'M16 8.5 A7.5 7.5 0 1 1 15.99 8.5', dots: [[16, 16, 3]] },
+  drag: { d: 'M6 16 H26 M9.5 12.5 L6 16 L9.5 19.5 M22.5 12.5 L26 16 L22.5 19.5', dots: [[16, 16, 2.2]] },
+  jump: { d: 'M9 17 L16 10 L23 17 M9 23 L16 16 L23 23' },
+  sprint: { d: 'M8 9.5 L14.5 16 L8 22.5 M16 9.5 L22.5 16 L16 22.5' },
+  sneak: { d: 'M16 15 C20.5 15 22.5 19 22 22 C21.6 24.6 19 25 16 25 C13 25 10.4 24.6 10 22 C9.5 19 11.5 15 16 15 Z', dots: [[9, 12.5, 2], [13.2, 8.6, 2], [18.8, 8.6, 2], [23, 12.5, 2]] },
+  rear: { d: 'M5 16 Q16 6 27 16 Q16 26 5 16 Z', dots: [[16, 16, 3.4]] },
+  interact: { d: 'M16 6 V10.5 M8.2 9.2 L11.2 12.2 M23.8 9.2 L20.8 12.2 M6 17.5 H10 M22 17.5 H26', dots: [[16, 19.5, 4.6]] },
+  gnaw: { d: 'M7 11.5 H25 M7 11.5 L10 20.5 L13 11.5 L16 20.5 L19 11.5 L22 20.5 L25 11.5' },
+  squeak: { d: 'M15 11 Q19.5 16 15 21 M19.5 7.5 Q26.5 16 19.5 24.5', dots: [[9.5, 16, 3]] },
+  gadget: { d: 'M16 9 V18.5 Q16 25 11.5 25 Q7.5 25 7.5 21 M12.5 21 L7.5 21', dots: [[16, 7, 2.2]] },
+  throw: { d: 'M8 23 Q13 7 25 15 M20.5 14.5 L25 15 L23.5 10.5', dots: [[8, 23, 2.4]] },
+  dodge: { d: 'M7 20 Q16 5 25 20 M20.5 20.5 L25 20 L25.5 15.5' },
+  attack: { d: 'M7 9 H25 M9.5 9 L12.5 21 L15.5 9 M16.5 9 L19.5 21 L22.5 9' },
+  block: { d: 'M16 6 L25 9 V15.5 Q25 22.5 16 26.5 Q7 22.5 7 15.5 V9 Z' },
+  ally_hold: { d: 'M10 26 V7 L23.5 11 L10 15' },
+  ally_distract: { d: 'M16 6 V11 M16 21 V26 M6 16 H11 M21 16 H26 M9 9 L12 12 M20 20 L23 23 M23 9 L20 12 M12 20 L9 23' },
+  pause: { d: 'M12 9 V23 M20 9 V23' },
+  confirm: { d: 'M8 16.5 L14 22.5 L24.5 10' },
+  cancel: { d: 'M13 9 L6 16 L13 23 M6 16 H25.5' },
+  arrow_up: { d: 'M9 19.5 L16 12.5 L23 19.5' },
+  arrow_down: { d: 'M9 12.5 L16 19.5 L23 12.5' },
+  arrow_left: { d: 'M19.5 9 L12.5 16 L19.5 23' },
+  arrow_right: { d: 'M12.5 9 L19.5 16 L12.5 23' },
+  fullscreen: { d: 'M7 12 V7 H12 M20 7 H25 V12 M25 20 V25 H20 M12 25 H7 V20' },
+};
+
+/** P7-007: appends a touch icon's strokes to `parent` (an svg or g in a 32 unit box). */
+export function drawTouchIcon(parent: SVGElement, icon: TouchIcon, color = CYAN, width = 2.4): void {
+  const p = TOUCH_PATHS[icon];
+  parent.append(node('path', { d: p.d, fill: 'none', stroke: color, 'stroke-width': width, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
+  for (const [cx, cy, r] of p.dots ?? []) parent.append(node('circle', { cx, cy, r, fill: color }));
+}
+
+/** P7-007: a bare touch icon as an inline svg `size` px square (the on screen buttons put it inside their own ring). */
+export function touchIconSvg(icon: TouchIcon, size: number, color = BONE): SVGSVGElement {
+  const svg = node('svg', { viewBox: '0 0 32 32', width: size, height: size, 'aria-hidden': 'true', focusable: 'false' });
+  drawTouchIcon(svg, icon, color, 2.3);
+  return svg;
+}
+
 function drawShape(svg: SVGSVGElement, s: GlyphShape): void {
   const add = (...c: SVGElement[]): void => void svg.append(...c);
   switch (s.kind) {
+    case 'touch': {
+      // A round glass button: the same ring and icon as the control on screen.
+      add(node('circle', { cx: 16, cy: 16, r: 14.6, fill: INK, stroke: BONE, 'stroke-width': 1.4, 'stroke-opacity': 0.75 }));
+      const g = node('g', { transform: 'translate(16 16) scale(0.72) translate(-16 -16)' });
+      drawTouchIcon(g, s.icon, CYAN, 2.8);
+      add(g);
+      return;
+    }
     case 'face': {
       add(node('circle', { cx: 16, cy: 16, r: 14.4, fill: INK, stroke: s.family === 'xbox' ? s.color : MUTED, 'stroke-width': s.family === 'xbox' ? 2.2 : 1.6 }));
       if (s.family === 'xbox') {
@@ -172,7 +225,7 @@ export function actionGlyphEl(bindings: BindingMap, action: ActionId, device: Pr
 export function renderPromptText(parent: HTMLElement, text: string, bindings: BindingMap, device: PromptDevice, padFamily: PadFamily, size = 24): Glyph[] {
   const drawn: Glyph[] = [];
   parent.replaceChildren();
-  for (const part of parsePromptText(text)) {
+  for (const part of parsePromptText(promptTextFor(text, device))) {
     if ('text' in part) {
       parent.append(document.createTextNode(part.text));
       continue;
