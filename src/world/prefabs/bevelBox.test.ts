@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { bevelBoxGeometry, PartBuilder, type Bevel, type V3 } from './parts';
+import { bevelBoxGeometry, chamferBoxGeometry, PartBuilder, type Bevel, type V3 } from './parts';
 
 /** Every triangle faces away from the box centre, and its stored normals agree with its winding. */
 function checkOutward(g: THREE.BufferGeometry): void {
@@ -79,5 +79,18 @@ describe('PartBuilder.bevelBox (P7-235)', () => {
     expect((g.boundingBox as THREE.Box3).min.y).toBeCloseTo(0, 5);
     expect((g.boundingBox as THREE.Box3).max.y).toBeCloseTo(0.7, 5);
     expect(g.getAttribute('color')).toBeTruthy();
+  });
+});
+
+describe('chamferBoxGeometry (P7-245)', () => {
+  it('chamfers all twelve edges of a brick in 44 outward triangles inside its box', () => {
+    const g = chamferBoxGeometry([0.21, 0.065, 0.1], 0.006);
+    expect((g.getAttribute('position') as THREE.BufferAttribute).count / 3).toBe(44);
+    checkOutward(g);
+    g.computeBoundingBox();
+    const bb = g.boundingBox as THREE.Box3;
+    expect(bb.max.x).toBeCloseTo(0.105, 6);
+    expect(bb.min.y).toBeCloseTo(-0.0325, 6);
+    expect(bb.max.z).toBeCloseTo(0.05, 6);
   });
 });

@@ -112,6 +112,8 @@ export interface BeerCrateOpts {
   bottles: readonly number[];
   /** Bottles drawn as plain glass cylinders with no neck or cap (a crate under another one). */
   plainBottles?: boolean;
+  /** P7-245: divider height as a fraction of the crate's (default 0.6); 0 leaves them out. */
+  dividers?: number;
 }
 
 /**
@@ -151,9 +153,9 @@ export function beerCrate(b: PartBuilder, o: BeerCrateOpts): void {
   wall(D - 2 * t, [-W / 2 + t / 2, 0, 0], -HALF_PI, 2, true);
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) b.bevelBox('plastic', color, [0.028, H, 0.028], { axis: 'y', r: 0.008 }, { at: [sx * (W / 2 - 0.01), H / 2, sz * (D / 2 - 0.01)] });
   // Dividers: 4 across x, 3 across z, 60% of the height.
-  const dh = H * 0.6;
-  for (let i = 1; i < 5; i++) b.box('plastic', dark, [0.006, dh, D - 2 * t], { at: [-W / 2 + (W * i) / 5, dh / 2 + 0.012, 0] });
-  for (let j = 1; j < 4; j++) b.box('plastic', dark, [W - 2 * t, dh, 0.006], { at: [0, dh / 2 + 0.012, -D / 2 + (D * j) / 4] });
+  const dh = H * (o.dividers ?? 0.6);
+  if (dh > 0) for (let i = 1; i < 5; i++) b.box('plastic', dark, [0.006, dh, D - 2 * t], { at: [-W / 2 + (W * i) / 5, dh / 2 + 0.012, 0] });
+  if (dh > 0) for (let j = 1; j < 4; j++) b.box('plastic', dark, [W - 2 * t, dh, 0.006], { at: [0, dh / 2 + 0.012, -D / 2 + (D * j) / 4] });
   // Bottles.
   const cw = (W - 2 * t) / 5, cd = (D - 2 * t) / 4;
   const br = Math.min(cw, cd) / 2 - 0.006;
@@ -361,9 +363,9 @@ export const CONTAINER_PREFABS: PrefabDef[] = [
     usedBy: ['back_alley', 'shotengai', 'storm_drains'],
     surface: 'concrete',
     shadow: false,
+    // P7-245 (P7-234 audit row 13): a chamfered brick on the fired clay surface (grain, specks, pits), 44 triangles.
     build(b) {
-      b.box('paint', 0xa5513c, [0.21, 0.065, 0.1], { at: [0, 0.0325, 0] });
-      b.box('paint', 0x8c4332, [0.12, 0.002, 0.06], { at: [0, 0.0655, 0] });
+      b.chamferBox('clay', BRICK_TINTS[0], [0.21, 0.065, 0.1], 0.006, { at: [0, 0.0325, 0] });
     },
     colliders: () => [{ shape: 'box', pos: [0, 0.0325, 0], half: [0.105, 0.0325, 0.05] }],
   }),
@@ -374,12 +376,21 @@ export const CONTAINER_PREFABS: PrefabDef[] = [
     size: [0.5, 0.2, 0.22],
     usedBy: ['back_alley', 'storm_drains'],
     surface: 'concrete',
+    // P7-245: twelve chamfered clay bricks, each a little different in tint, length and depth (the colliders keep the
+    // nominal 21 x 6.5 x 10 cm), 528 triangles.
     build(b) {
-      brickStackBoxes().forEach((k, i) => b.box('paint', [0xa5513c, 0x95472f, 0xb25b44, 0x8c4332][i % 4] ?? 0xa5513c, [0.21, 0.065, 0.1], { at: k.at, rot: [0, k.yaw, 0] }));
+      brickStackBoxes().forEach((k, i) => {
+        const j = hashNoise(i, 7, 3, 11) * 0.5;
+        const tint = BRICK_TINTS[(i * 5 + 1) % BRICK_TINTS.length] ?? BRICK_TINTS[0];
+        b.chamferBox('clay', tint, [0.21 + j * 0.006, 0.065, 0.1 - Math.abs(j) * 0.004], 0.005 + Math.abs(j) * 0.004, { at: k.at, rot: [0, k.yaw, 0] });
+      });
     },
     colliders: () => brickStackBoxes().map((k) => ({ shape: 'box' as const, pos: k.at, half: [0.105, 0.0325, 0.05] as V3, rot: [0, k.yaw, 0] as V3 })),
   }),
 ];
+
+/** Fired clay brick tints on the `clay` surface (its map is dark, about 0.42, so the vertex colour carries the red). */
+const BRICK_TINTS = [0xffa080, 0xf49474, 0xffb090, 0xec8a6a, 0xffa888] as const;
 
 function brickStackBoxes(): Array<{ at: V3; yaw: number }> {
   const out: Array<{ at: V3; yaw: number }> = [];

@@ -268,6 +268,57 @@ export function bevelBoxGeometry(size: V3, bevel: Bevel): THREE.BufferGeometry {
 }
 
 /**
+ * P7-245: a box with all twelve edges chamfered by `r` (a brick, a block), centred on the origin like `BoxGeometry`,
+ * non indexed with flat normals: 6 faces, 12 edge strips and 8 corner triangles, 44 triangles.
+ */
+export function chamferBoxGeometry(size: V3, r: number): THREE.BufferGeometry {
+  const h = [size[0] / 2, size[1] / 2, size[2] / 2] as const;
+  const c = Math.max(0, Math.min(r, h[0] * 0.9, h[1] * 0.9, h[2] * 0.9));
+  const pos: number[] = [];
+  const nor: number[] = [];
+  const pt = (a: number, sa: number, ia: boolean, b: number, sb: number, ib: boolean, k: number, sk: number, ik: boolean): THREE.Vector3 => {
+    const v = [0, 0, 0];
+    v[a] = sa * (h[a]! - (ia ? c : 0));
+    v[b] = sb * (h[b]! - (ib ? c : 0));
+    v[k] = sk * (h[k]! - (ik ? c : 0));
+    return new THREE.Vector3(v[0], v[1], v[2]);
+  };
+  // A convex polygon in loop order, fanned, each triangle wound to face away from the middle.
+  const poly = (ps: THREE.Vector3[]): void => {
+    const mid = ps.reduce((s, p) => s.add(p), new THREE.Vector3()).multiplyScalar(1 / ps.length);
+    for (let i = 1; i + 1 < ps.length; i++) {
+      let [p, q, s] = [ps[0]!, ps[i]!, ps[i + 1]!];
+      const n = new THREE.Vector3().subVectors(q, p).cross(new THREE.Vector3().subVectors(s, p)).normalize();
+      if (n.dot(mid) < 0) {
+        [q, s] = [s, q];
+        n.negate();
+      }
+      for (const v of [p, q, s]) {
+        pos.push(v.x, v.y, v.z);
+        nor.push(n.x, n.y, n.z);
+      }
+    }
+  };
+  const S = [-1, 1] as const;
+  for (let a = 0; a < 3; a++) {
+    const b = (a + 1) % 3;
+    const k = (a + 2) % 3;
+    for (const sa of S) {
+      // The face at a = sa * h, inset on its four edges.
+      poly([pt(a, sa, false, b, -1, true, k, -1, true), pt(a, sa, false, b, 1, true, k, -1, true), pt(a, sa, false, b, 1, true, k, 1, true), pt(a, sa, false, b, -1, true, k, 1, true)]);
+      // The chamfer strips along axis k between face a and face b.
+      for (const sb of S) poly([pt(a, sa, false, b, sb, true, k, -1, true), pt(a, sa, false, b, sb, true, k, 1, true), pt(a, sa, true, b, sb, false, k, 1, true), pt(a, sa, true, b, sb, false, k, -1, true)]);
+    }
+  }
+  for (const sx of S) for (const sy of S) for (const sz of S) poly([pt(0, sx, false, 1, sy, true, 2, sz, true), pt(0, sx, true, 1, sy, false, 2, sz, true), pt(0, sx, true, 1, sy, true, 2, sz, false)]);
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3));
+  geo.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(nor), 3));
+  geo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array((pos.length / 3) * 2), 2));
+  return geo;
+}
+
+/**
  * Collects the parts of one prefab. Every helper bakes its transform into the geometry, so a finished prefab is one
  * merged geometry per surface (`build()`), ready to instance or to merge into a region's static batches.
  */
@@ -290,6 +341,11 @@ export class PartBuilder {
   /** P7-235: a box with chamfered (seg 1) or rounded edges along one axis (`Bevel`), centred like `box`. */
   bevelBox(mat: PropMatId, color: number, size: V3, bevel: Bevel, xf?: Xf): this {
     return this.add(mat, color, bevelBoxGeometry(size, bevel), xf);
+  }
+
+  /** P7-245: a box with all twelve edges chamfered by `r` (`chamferBoxGeometry`, 44 triangles), centred like `box`. */
+  chamferBox(mat: PropMatId, color: number, size: V3, r: number, xf?: Xf): this {
+    return this.add(mat, color, chamferBoxGeometry(size, r), xf);
   }
 
   /** Cylinder along local Y: `rTop`, `rBottom`, height. */

@@ -112,6 +112,11 @@ export const PUMP_BOX = { x0: PIPE.x1, x1: 13.45, z0: LINE.z - 0.28, z1: LINE.z 
 
 /** The old shed along roof B's north side: board walls, a kawara pent roof falling south to its eave over the pipe. */
 export const SHED = { x0: 9.0, x1: 12.2, z0: 11.7, z1: 13.8, eaveZ: 10.8, eaveY: 1.6, ridgeY: 2.35 } as const;
+/**
+ * P7-245: the shed's doorway (x `door0` to `door1`, `doorH` tall in its 6 cm front wall) and the store room behind it (x
+ * `x0` to `x1`, `depth` back from the front, `h` tall), drawn only: the shed's collider is still its whole box.
+ */
+export const SHED_ROOM = { door0: 10.35, door1: 11.05, doorH: 1.8, wall: 0.06, x0: 10.0, x1: 11.6, depth: 0.95, h: 1.95 } as const;
 /** The water tank's steel stand (its deck a grating 0.9 m over roof B) and the FRP panel tank on it (1.4 m tall). */
 export const STAND = { x0: 13.0, x1: 15.0, z0: 5.885, z1: 8.1, top: ROOF_B.y + 0.9, t: 0.06 } as const;
 export const TANK = { x0: 13.3, x1: 14.9, z0: 6.5, z1: 8.1, top: STAND.top + 1.4 } as const;
