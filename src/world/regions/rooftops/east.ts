@@ -39,7 +39,6 @@ import {
   EAST_BALANCE,
   FAR_BLOCK,
   FEED,
-  HQ,
   MAZE_LINE_Y,
   MAZE_POSTS,
   MAZE_SHEETS,
@@ -817,45 +816,7 @@ export async function buildEast(env: EastEnv): Promise<EastBuilt> {
   });
   applyNeon();
 
-  // ---- The Kurosawa tower far to the south east over the arcade's roofs: an unlit backdrop silhouette (no fog, like the
-  // sky ring) with a grid of lit windows, a lit crown band and red aviation lights, so it reads at dusk and in the rain.
-  {
-    const H = HQ;
-    const body = kit.track(new THREE.MeshBasicMaterial({ color: night ? 0x141820 : 0x5a606a, fog: false }));
-    const lit = kit.track(new THREE.MeshBasicMaterial({ color: night ? 0xd8b878 : 0x8a96a4, fog: false, side: THREE.DoubleSide }));
-    const crown = kit.track(new THREE.MeshBasicMaterial({ color: night ? 0xd83a2a : 0x6a2a24, fog: false }));
-    const g = new THREE.BoxGeometry(H.half * 2, H.top - STREET_Y, H.half * 2);
-    env.mesh(g, body, [H.x, (H.top + STREET_Y) / 2, H.z], { dynamic: true }).name = 'rt_kurosawa_hq';
-    const g2 = new THREE.BoxGeometry(H.half * 1.3, 6, H.half * 1.3);
-    env.mesh(g2, body, [H.x, H.top + 3, H.z], { dynamic: true });
-    // Window quads on the north (+z) and west (-x) faces, a seeded share lit; the crown band on both faces.
-    const pos: number[] = [];
-    const idx: number[] = [];
-    const quad = (o: V3, a: V3, b: V3): void => {
-      const n = pos.length / 3;
-      pos.push(o[0], o[1], o[2], o[0] + a[0], o[1] + a[1], o[2] + a[2], o[0] + a[0] + b[0], o[1] + a[1] + b[1], o[2] + a[2] + b[2], o[0] + b[0], o[1] + b[1], o[2] + b[2]);
-      idx.push(n, n + 1, n + 2, n, n + 2, n + 3);
-    };
-    let k = 0;
-    for (let y = STREET_Y + 6; y < H.top - 1.5; y += 2.4) {
-      for (let u = -H.half + 0.6; u < H.half - 0.9; u += 1.4) {
-        k++;
-        if ((k * 2654435761) % 7 < (night ? 4 : 1)) continue;
-        quad([H.x + u, y, H.z + H.half + 0.03], [0.9, 0, 0], [0, 1.2, 0]);
-        quad([H.x - H.half - 0.03, y, H.z + u + 0.9], [0, 0, -0.9], [0, 1.2, 0]);
-      }
-    }
-    const wg = new THREE.BufferGeometry();
-    wg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    wg.setIndex(idx);
-    env.mesh(wg, lit, [0, 0, 0], { dynamic: true });
-    const cg = new THREE.BoxGeometry(H.half * 2 + 0.1, 1.2, H.half * 2 + 0.1);
-    env.mesh(cg, crown, [H.x, H.top - 1.6, H.z], { dynamic: true });
-    for (const [dx, dz] of [[-1, 1], [1, 1], [-1, -1]] as const) {
-      const sg = new THREE.SphereGeometry(0.4, 8, 6);
-      env.mesh(sg, crown, [H.x + dx * H.half * 0.6, H.top + 6.4, H.z + dz * H.half * 0.6], { dynamic: true });
-    }
-  }
+  // P7-252: the Kurosawa tower is built with the city round the roofs (`skyline.ts`), lit in its vertex colours.
 
   // ---- Small things (the small detail rule) and decals on roof D, the coping, the catwalk, the canyon.
   const place: Placement[] = [

@@ -27,7 +27,8 @@ import { lightMotionFor, quadCard } from '../../../render/lightMotion';
 import { AWNING_LOOK, awningValance, SHOTENGAI_PREFABS, tobaccoLitQuads, vendingLitQuads, vendingVariant, VENDING_PANEL } from './props';
 import { litQuadGeometry, makeVendingAtlas } from './vendingAtlas';
 import { addWindPiece } from '../../prefabs/windCloth';
-import { diningPixels, shojiPixels, streetBackdropPixels } from './pixels';
+import { diningPixels, shojiPixels } from './pixels';
+import { brickTilePixels, buildStreetEnd, endTime, haloPixels } from './streetEnds';
 import { clothNorenFromSign } from '../../prefabs/noren';
 import { instanceSwayer, WindGeometry, WindSet } from '../../../render/wind';
 import type { SteamEmitter } from '../../prefabs/steam';
@@ -39,7 +40,6 @@ import { roarZone } from '../../../systems/noiseWindows';
 import type { DecalPlacement as DecalSpot } from '../../prefabs/decals';
 import { buildEast, type EastBuilt } from './east';
 import { SHOP_FRONT, shopInteriorGeometry, shopInteriorPixels, type ShopBay } from './shopFronts';
-import { assets } from '../../../assets/registry';
 import {
   ALLEY,
   AWNING_RAMEN,
@@ -183,8 +183,6 @@ export const SHOTENGAI_BAKE_TESS_DAY = { floor: 2.0, upper: 5, street: 5, front:
 const SHOTENGAI_DAY_BAKE_BUDGET = { floor: 2500, walls: 3000 } as const;
 /** P6-038: the floor grime the typhoon washed off. Each id is a draw of its own: leaving them out by day keeps Medium inside 250. */
 const WASHED_BY_THE_STORM: ReadonlySet<string> = new Set(['decal_clog_prints', 'decal_grime_smudge', 'decal_puddle_oil', 'decal_water_ring', 'decal_takoyaki_dropped']);
-/** P6-038: the washed city at the street ends is seen small: decoded this wide (the full 2560 px image is 23 MB, the whole of the arcade's texture budget left at Medium). */
-const DAY_BACKDROP_WIDTH = 768;
 
 /**
  * P3-023 far half detail cull (the draw call budget of a full length view, 250 at Medium): the half the camera is more than
@@ -349,28 +347,59 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   navFloor.userData['nav'] = 'floor';
   navFloor.visible = false;
   root.add(navFloor);
-  // The street past each end: wet asphalt, a dark backdrop of buildings with lit windows, an invisible barrier at the end.
-  const backTex = new THREE.DataTexture(streetBackdropPixels(19, day), 128, 64, THREE.RGBAFormat);
-  backTex.colorSpace = THREE.SRGBColorSpace;
-  backTex.magFilter = THREE.LinearFilter;
-  backTex.minFilter = THREE.LinearFilter;
-  backTex.generateMipmaps = false;
-  backTex.needsUpdate = true;
-  textures.push(backTex);
-  // P2B-021: at dawn the night picture of the street sinks into the morning haze (fog on): unfogged it was a dark box at
-  // the end of a pale arcade.
-  // P6-038: the morning's washed city at each end of the arcade (the delivered backdrop; the street picture until it is delivered).
-  const dayBackTex = day && assets.hasFile('backdrop_city_morning_washed') ? assets.getScaledTexture('backdrop_city_morning_washed', DAY_BACKDROP_WIDTH) : null;
-  const backMat = kit.track(new THREE.MeshBasicMaterial({ map: dayBackTex ?? backTex, fog: variant.time === 'dawn' }));
-  if (dayBackTex) disposers.push(() => assets.releaseScaledTexture('backdrop_city_morning_washed', DAY_BACKDROP_WIDTH));
-  const backs: Partial<Record<HalfId, THREE.Mesh>> = {};
-  // P3-023: past the east exit the street runs on under the railway (the gadoshita): its card stands further out and larger.
-  for (const [x, dir, half, far, bw, bh, by, side] of [[0, -1, 'west', 6, 16, 8, 3.6, 2], [SG.x1, 1, 'east', 11, 26, 12, 5.0, 8]] as const) {
+  // The street past each end: wet asphalt and an invisible barrier at the end.
+  // P3-023: past the east exit the street runs on under the railway (the gadoshita): its street runs further out.
+  for (const [x, dir, half, far, side] of [[0, -1, 'west', 6, 2], [SG.x1, 1, 'east', 11, 8]] as const) {
     solid([Math.min(x, x + dir * far), -0.3, -F - side], [Math.max(x, x + dir * far), -0.005, F + side], asphalt, `street_${half}`, 'concrete', { half });
     colliders.push(boxFromBounds([x + dir * 0.35 - 0.05, 0, -F], [x + dir * 0.35 + 0.05, 3, F], { tag: `end_barrier_${half}` }));
-    const back = mesh(new THREE.PlaneGeometry(bw, bh), backMat, [x + dir * far, by, 0], { rot: [0, -dir * HALF_PI, 0], receive: false, dynamic: true, half });
-    back.renderOrder = -1;
-    backs[half] = back;
+  }
+  // P7-252: what stands past each end is real low poly geometry in depth layers (streetEnds.ts: the gadoshita viaduct and its
+  // stalls east, a street of shops and flats west, the city behind both), lit in its vertex colours: no lights, no bake, no
+  // probes. It replaced 128 x 64 painted cards (and, by day, the morning city image on a card). At dawn the fog takes it as
+  // it took the card (P2B-021). West is one draw (no draw headroom there), east three.
+  {
+    const tEnd = endTime(variant.time);
+    const fog = tEnd === 'dawn';
+    const plainMat = kit.track(new THREE.MeshBasicMaterial({ vertexColors: true, fog, side: THREE.DoubleSide }));
+    plainMat.name = 'sg_street_end';
+    const brickTex = new THREE.DataTexture(brickTilePixels(), 128, 128, THREE.RGBAFormat);
+    brickTex.colorSpace = THREE.SRGBColorSpace;
+    brickTex.wrapS = THREE.RepeatWrapping;
+    brickTex.wrapT = THREE.RepeatWrapping;
+    brickTex.magFilter = THREE.LinearFilter;
+    brickTex.minFilter = THREE.LinearMipmapLinearFilter;
+    brickTex.generateMipmaps = true;
+    brickTex.anisotropy = 4;
+    brickTex.needsUpdate = true;
+    textures.push(brickTex);
+    const brickMat = kit.track(new THREE.MeshBasicMaterial({ map: brickTex, vertexColors: true, fog, side: THREE.DoubleSide }));
+    brickMat.name = 'sg_street_end_brick';
+    const haloTex = new THREE.DataTexture(haloPixels(), 32, 32, THREE.RGBAFormat);
+    haloTex.magFilter = THREE.LinearFilter;
+    haloTex.minFilter = THREE.LinearFilter;
+    haloTex.generateMipmaps = false;
+    haloTex.needsUpdate = true;
+    textures.push(haloTex);
+    const glowMat = kit.track(new THREE.MeshBasicMaterial({ map: haloTex, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+    glowMat.name = 'sg_street_end_glow';
+    for (const side of ['west', 'east'] as const) {
+      const built = buildStreetEnd(side, tEnd);
+      const parts: Array<[THREE.BufferGeometry | null, THREE.Material, string]> = [
+        [built.plain, plainMat, 'plain'],
+        [built.brick, brickMat, 'brick'],
+        [built.glows, glowMat, 'glow'],
+      ];
+      for (const [geo, mat, part] of parts) {
+        if (!geo) continue;
+        geos.push(geo);
+        const m = new THREE.Mesh(geo, mat);
+        m.name = `street_end_${side}_${part}`;
+        m.castShadow = false;
+        m.receiveShadow = false;
+        m.userData['reflectCard'] = false;
+        halves[side].add(m);
+      }
+    }
   }
 
   // ---- Pillars between the bays, the upper walls (second floors) over the shop fronts, the second floor windows.
@@ -627,7 +656,6 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     wind,
     mats: { housing, rail, steelDark, black, rope, pachinkoGlow, kobanGlow, redLamp, lantern: lanternMat },
   });
-  if (backs.east && !dayBackTex) backs.east.material = eastBuilt.tracksBackdrop;
   // P6-038: the shop fronts behind the half raised shutters (render only: Basic material, one draw; no collider change).
   if (shopBays.length > 0) {
     const shopTex = new THREE.DataTexture(shopInteriorPixels(), 512, 256, THREE.RGBAFormat);

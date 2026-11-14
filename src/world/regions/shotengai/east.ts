@@ -37,7 +37,7 @@ import {
   WALKWAY,
   type HalfId,
 } from './layout';
-import { pachinkoHallPixels, tracksBackdropPixels } from './pixels';
+import { pachinkoHallPixels } from './pixels';
 
 /**
  * P3-023: the arcade's east half dressed for the night (x 20 to 40): the Golden Dragon pachinko front with its live neon
@@ -120,8 +120,6 @@ export interface EastBuilt {
   update(t: number, level: number): void;
   /** Debug state (`region('shotengaiDoors')`). */
   debug(): unknown;
-  /** The street backdrop past the east exit (the elevated railway). */
-  tracksBackdrop: THREE.Material;
   /** Emissive materials whose merged meshes get explicit reflection cards instead of one automatic card for the lot. */
   explicitCards: THREE.Material[];
 }
@@ -599,14 +597,6 @@ export function buildEast(H: EastHost): EastBuilt {
     for (const y of [T.y, T.y + T.h]) H.mesh(new THREE.BoxGeometry(1.0, 0.06, 16), M.steelDark, [T.x, y, 0], { receive: false, ...east });
     for (const z of T.zCols) H.mesh(new THREE.BoxGeometry(0.4, T.y, 0.4), M.steelDark, [T.x, T.y / 2, z], { receive: false, ...east });
   }
-  const tracksTex = new THREE.DataTexture(tracksBackdropPixels(23), 128, 64, THREE.RGBAFormat);
-  tracksTex.colorSpace = THREE.SRGBColorSpace;
-  tracksTex.magFilter = THREE.LinearFilter;
-  tracksTex.minFilter = THREE.LinearFilter;
-  tracksTex.generateMipmaps = false;
-  tracksTex.needsUpdate = true;
-  H.textures.push(tracksTex);
-  const tracksBackdrop = kit.track(new THREE.MeshBasicMaterial({ map: tracksTex, fog: H.time === 'dawn' }));
 
   // ================= Bake fills by night (render only: no gem, no probes, no GPU cost).
   if (night) {
@@ -631,7 +621,6 @@ export function buildEast(H: EastHost): EastBuilt {
     for (const p of panels) p.g.position.x = p.x0 + p.dir * P.slide * open;
   };
   return {
-    tracksBackdrop,
     explicitCards: [hallMat, M.kobanGlow],
     onPhysics: (a) => {
       api = a;

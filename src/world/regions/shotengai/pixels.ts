@@ -57,55 +57,6 @@ export function vendingPixels(seed: number, w = 64, h = 96): Uint8Array {
   return out;
 }
 
-/** The street outside an open end of the arcade at night: a navy dusk over dark buildings, a few lit windows and signs. 128 x 64. */
-export function streetBackdropPixels(seed: number, day: boolean, w = 128, h = 64): Uint8Array {
-  const rng = createRng(seed);
-  const out = new Uint8Array(w * h * 4);
-  const roof: number[] = [];
-  let level = 0.55;
-  for (let x = 0; x < w; x++) {
-    if (x % 14 === 0) level = 0.45 + rng() * 0.35;
-    roof.push(level);
-  }
-  const lit = new Set<number>();
-  for (let i = 0; i < 70; i++) lit.add(Math.floor(rng() * w) + Math.floor(rng() * h) * w);
-  for (let y = 0; y < h; y++) {
-    for (let x = 0; x < w; x++) {
-      const v = y / h; // 0 bottom .. 1 top
-      const building = v < (roof[x] ?? 0.5);
-      let r: number;
-      let g: number;
-      let b: number;
-      if (day) {
-        r = building ? 92 : 168 + v * 30;
-        g = building ? 96 : 176 + v * 30;
-        b = building ? 104 : 186 + v * 26;
-      } else {
-        r = building ? 9 : 14 + v * 8;
-        g = building ? 11 : 20 + v * 12;
-        b = building ? 16 : 38 + v * 24;
-        // Lit windows in pairs of pixels, and a warm street glow at the bottom.
-        if (building && lit.has(Math.floor(x / 2) * 2 + Math.floor(y / 2) * 2 * w)) {
-          const warm = (x * 7 + y * 3) % 5 !== 0;
-          r = warm ? 190 : 110;
-          g = warm ? 140 : 190;
-          b = warm ? 80 : 210;
-        }
-        const glow = Math.max(0, 1 - v * 4);
-        r += 70 * glow;
-        g += 40 * glow;
-        b += 14 * glow;
-      }
-      const o = (y * w + x) * 4;
-      out[o] = Math.min(255, r);
-      out[o + 1] = Math.min(255, g);
-      out[o + 2] = Math.min(255, b);
-      out[o + 3] = 255;
-    }
-  }
-  return out;
-}
-
 /**
  * P2-181: warm shoji paper lit from inside, for the ramen front's lattice windows (the lattice bars are geometry): a soft
  * glow from a lamp low in the middle that falls off to the frame, paper fibre, a little shade along every cell edge, a
@@ -302,53 +253,3 @@ export function pachinkoHallPixels(seed: number, w = 128, h = 96): Uint8Array {
   return out;
 }
 
-/**
- * P3-023: past the arcade's east exit, the elevated railway over the street (the gadoshita): navy night sky, the dark steel
- * girder of the viaduct with a lit train window band now and then, brick arches under it with warm lit stalls and red
- * lanterns, wet asphalt glowing at the bottom. 128 x 64, rows bottom to top like `streetBackdropPixels`.
- */
-export function tracksBackdropPixels(seed: number, w = 128, h = 64): Uint8Array {
-  const rng = createRng(seed);
-  const out = new Uint8Array(w * h * 4);
-  const lanterns = new Set<number>();
-  for (let i = 0; i < 18; i++) lanterns.add(Math.floor(rng() * w));
-  for (let y = 0; y < h; y++) {
-    const v = y / h; // 0 bottom .. 1 top
-    for (let x = 0; x < w; x++) {
-      let c: [number, number, number];
-      if (v > 0.74) c = [12 + v * 6, 18 + v * 10, 36 + v * 22];
-      else if (v > 0.58) {
-        // The girder: dark steel with rivet rows and a thin lit window band on the deck.
-        const rivet = (y % 4 === 0 && x % 6 === 0) || (y % 4 === 2 && x % 6 === 3);
-        const band = v > 0.7 && v < 0.73 && (x % 9 < 6);
-        c = band ? [150, 162, 150] : rivet ? [58, 60, 62] : [26, 28, 32];
-      } else if (v > 0.12) {
-        // Brick piers and the arches between them, lit warm from the stalls inside.
-        const k = x % 32;
-        const pier = k < 6;
-        const archTop = 0.56 - 0.12 * Math.pow((k - 19) / 13, 2);
-        if (pier || v > archTop) {
-          const brick = (y % 3 === 0) || ((x + (Math.floor(y / 3) % 2) * 2) % 5 === 0);
-          c = brick ? [44, 26, 22] : [70, 40, 30];
-        } else {
-          const glow = 1 - (v - 0.12) / 0.44;
-          c = [64 + glow * 56, 34 + glow * 30, 22 + glow * 14];
-          // Red lanterns hung in the arch mouth.
-          if (lanterns.has(x) && v > archTop - 0.12 && v < archTop - 0.04) c = [230, 60, 36];
-          // A noren strip and a counter.
-          if (v > archTop - 0.06) c = [60, 34, 30];
-          if (v < 0.2) c = [90, 56, 36];
-        }
-      } else {
-        const glow = 1 - v / 0.12;
-        c = [30 + glow * 70, 26 + glow * 40, 30 + glow * 18];
-      }
-      const o = (y * w + x) * 4;
-      out[o] = Math.min(255, Math.round(c[0]));
-      out[o + 1] = Math.min(255, Math.round(c[1]));
-      out[o + 2] = Math.min(255, Math.round(c[2]));
-      out[o + 3] = 255;
-    }
-  }
-  return out;
-}

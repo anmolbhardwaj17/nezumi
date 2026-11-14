@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import type { Vec3Tuple } from '../../../core/events';
-import { assets, getTexture, releaseTexture } from '../../../assets/registry';
+import { assets } from '../../../assets/registry';
+import { glowMaterial, haloTexture } from '../../prefabs/vertexPainter';
+import { buildSkyline, skyTime } from './skyline';
 import type { BuildContext, BuiltRegion, CameraPose, RegionModule, RegionVariant } from '../../region';
 import { boxFromBounds, type ColliderDesc } from '../../../physics/colliders';
 import type { Surface } from '../../../systems/noise';
@@ -1366,43 +1368,36 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   root.add(decalsBuilt.group);
   disposers.push(() => decalsBuilt.dispose());
 
-  // ---- The sky: a ring of skyline cards round the roofs (day or night city; in fog the fog swallows it).
-  // P4-020: dusk takes its own skyline once it is delivered (requested: backdrop_city_dusk); until then the night city, whose
-  // sky already carries the last orange over the hills.
-  const backdropId = !night ? 'backdrop_city_day' : variant.time === 'dusk' && assets.hasFile('backdrop_city_dusk') ? 'backdrop_city_dusk' : 'backdrop_city_night';
-  const bdTex = getTexture(backdropId);
-  const fade = new Uint8Array(64 * 4);
-  for (let i = 0; i < 64; i++) {
-    const a = Math.round(255 * Math.min(1, Math.max(0, (0.97 - i / 63) / 0.32)));
-    fade.set([a, a, a, 255], i * 4);
-  }
-  const fadeTex = new THREE.DataTexture(fade, 1, 64, THREE.RGBAFormat);
-  fadeTex.needsUpdate = true;
-  const bdMat = new THREE.MeshBasicMaterial({ map: bdTex, alphaMap: fadeTex, transparent: true, depthWrite: false, fog: variant.weather === 'fog', toneMapped: true, side: THREE.BackSide });
-  const bdR = 70;
-  const bdH = (2 * Math.PI * bdR) / 4 / 1.5;
-  const bdGeo = new THREE.CylinderGeometry(bdR, bdR, bdH, 96, 1, true);
-  {
-    const uv = bdGeo.getAttribute('uv') as THREE.BufferAttribute;
-    for (let i = 0; i < uv.count; i++) {
-      const u = uv.getX(i) * 4;
-      const k = Math.floor(Math.min(3.9999, u));
-      const f = u - k;
-      uv.setX(i, k % 2 === 0 ? f : 1 - f);
+  // ---- P7-252: Kurohama round the roofs as real low poly geometry in depth layers (`skyline.ts`: the city blocks, the bay
+  // with the Kurosawa tower's waterfront, the container terminal and its cranes, the ships, the far shore, the bridge, the
+  // hills), lit in its vertex colours: two draws, no lights, no bake. It replaced the painted skyline ring
+  // (`backdrop_city_day`, `_dusk`, `_night`). In fog it is not built: fogged at 50 to 95 m it drew flat pale shapes on a
+  // darker sky; the fog takes the distance instead.
+  if (variant.weather !== 'fog') {
+    const sky = buildSkyline(skyTime(variant.time));
+    const cityMat = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, side: THREE.DoubleSide });
+    cityMat.name = 'rt_skyline';
+    const haloTex = haloTexture();
+    const glowMat = glowMaterial(haloTex);
+    glowMat.name = 'rt_skyline_glow';
+    const city = new THREE.Mesh(sky.plain, cityMat);
+    city.name = 'rooftops_skyline';
+    const glows = new THREE.Mesh(sky.glows, glowMat);
+    glows.name = 'rooftops_skyline_glow';
+    for (const m of [city, glows]) {
+      m.userData['reflectCard'] = false;
+      m.castShadow = false;
+      m.receiveShadow = false;
+      root.add(m);
     }
+    disposers.push(() => {
+      sky.plain.dispose();
+      sky.glows.dispose();
+      cityMat.dispose();
+      glowMat.dispose();
+      haloTex.dispose();
+    });
   }
-  const bd = new THREE.Mesh(bdGeo, bdMat);
-  bd.position.set(14, -26 + bdH / 2, 7);
-  bd.name = 'rooftops_backdrop';
-  bd.userData['reflectCard'] = false;
-  bd.renderOrder = -1;
-  root.add(bd);
-  disposers.push(() => {
-    bdGeo.dispose();
-    bdMat.dispose();
-    fadeTex.dispose();
-    releaseTexture(backdropId);
-  });
 
   // ---- Lights (night: on; day: off).
   const hutLamp = sconce([HUT.x1 + 0.01, 2.25, (HUT.door.z0 + HUT.door.z1) / 2], HALF_PI, LIGHTS.hut);
@@ -1556,7 +1551,7 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   // refine rounds round the covers (the outdoor units' pockets, the stands, the crates); the far blocks are not targets.
   const tessOf = new Map<THREE.Material, number>([[tarA, 1.2], [coatB, 1.2], [parapetMat, 1.6], [copingMat, 1.6], [wallMat, 4.0], [blockA, 4.0], [blockC, 4.0], [streetMat, 3.0], [canyonMat, 3.0], [kawaraMat, 1.2], [tankMat, 1.0]]);
   // P7-177: the neighbours' walls are not bake targets (as the one far material was).
-  const notTargets = new Set<THREE.Material>([...farMats, bdMat]);
+  const notTargets = new Set<THREE.Material>([...farMats]);
   // The merged meshes and the statics left on their own (a material only one static uses is never merged).
   for (const m of [...merged.meshes, ...statics.filter((x) => x.parent === root)]) {
     if (notTargets.has(m.material as THREE.Material)) {

@@ -18,7 +18,7 @@ import { missingAnchors } from '../../regionManager';
 import type { RegionVariant } from '../../region';
 import { boundsOf, PartBuilder } from '../../prefabs/parts';
 import { shotengai } from './index';
-import { streetBackdropPixels, vendingPixels } from './pixels';
+import { vendingPixels } from './pixels';
 import {
   AWNING_RAMEN,
   AWNING_TOBACCO,
@@ -188,7 +188,6 @@ describe('shotengai layout (pure data)', () => {
   it('the pixel pictures are deterministic', () => {
     expect(vendingPixels(7)).toEqual(vendingPixels(7));
     expect(vendingPixels(7).length).toBe(64 * 96 * 4);
-    expect(streetBackdropPixels(19, false)).not.toEqual(streetBackdropPixels(19, true));
   });
 });
 
