@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-14T17:42:13.489Z",
+  "updated": "2026-11-14T17:45:09.545Z",
   "phases": [
     {
       "id": "P0",
@@ -22158,7 +22158,9 @@
       "kind": "tooling",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "Anmol 2026-11-14: the pilot must be a voice casting test. The dialogue has 55 speakers and about 2,500 lines (ginko 763, haru 525, miso 141, tetsu 122, denki 108, kobu 69, dobu_grunt 60, mori 36, young_tetsu 35, shiro 28, karasu 26, gonzo 24, plus about 40 minor humans and rats). Cast every named character its own voice: pick or design an ElevenLabs voice per character from STORY.md voice notes, and give minor speakers about 6 shared archetypes (officer, worker, old man, woman, Dobu thug, child or pup). Generate 3 lines per named character (one calm, one emotional or shouted, one whisper or aside, from their real dialogue) and 2 per archetype, plus the same line twice for 3 main characters to check the voice stays the same between takes. Lock voice id, model and settings per speaker in harness/data/voice_cast.json so the full batch later uses exactly these. Listening page groups by character, with keep, redo or recast per voice. Sound effects and the music cue stay in the pilot too. No full batch until Anmol approves every main voice."
+      ],
       "created": "2026-11-14T17:42:13.485Z"
     }
   ]
