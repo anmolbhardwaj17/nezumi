@@ -2630,3 +2630,5 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-14 08:14 [P7-261] start (attempt 1): Rooftops 3D city and harbour: make it rich, not empty boxes (opening shot and rooftops views)
 - 2026-11-14 08:20 [P7-246] done: Saisen box with slats, coins and bell rope, pleated drape, hanging ema plaques, larger foxes with ears, tail and bib, moulded bath stool, framed drain grate; routes unchanged, inari, sento rebaked. Self-check: p7_246 sheet read, inari_shrine and sento medium_dpr2 ok, shrine routes A and B and sento route B ok, quick OK.
 - 2026-11-14 08:20 [P7-257] done: can_drink and can_crushed show one of 8 designs per placement (UV shift when merged, per-instance attribute when instanced), draws unchanged. Self-check: placed can rows read (varied), studioRow draws 2/2/2, quick OK.
+- 2026-11-14 08:20 [P7-243] start (attempt 1): Koban booth and koban office fronts
+- 2026-11-14 08:20 [P7-259] start (attempt 1): Kitchen polish: spice tins barely read, geta on its side reads as an odd shape

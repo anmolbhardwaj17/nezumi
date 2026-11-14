@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import type { Vec3Tuple } from '../../../core/events';
 import { assets } from '../../../assets/registry';
-import { glowMaterial, haloTexture } from '../../prefabs/vertexPainter';
+import { glowMaterial } from '../../prefabs/vertexPainter';
 import { buildSkyline, skyTime } from './skyline';
+import { glowAtlas, skylineMaterial, windowAtlas } from './skylineTextures';
 import type { BuildContext, BuiltRegion, CameraPose, RegionModule, RegionVariant } from '../../region';
 import { boxFromBounds, type ColliderDesc } from '../../../physics/colliders';
 import type { Surface } from '../../../systems/noise';
@@ -1368,17 +1369,19 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   root.add(decalsBuilt.group);
   disposers.push(() => decalsBuilt.dispose());
 
-  // ---- P7-252: Kurohama round the roofs as real low poly geometry in depth layers (`skyline.ts`: the city blocks, the bay
-  // with the Kurosawa tower's waterfront, the container terminal and its cranes, the ships, the far shore, the bridge, the
-  // hills), lit in its vertex colours: two draws, no lights, no bake. It replaced the painted skyline ring
-  // (`backdrop_city_day`, `_dusk`, `_night`). In fog it is not built: fogged at 50 to 95 m it drew flat pale shapes on a
-  // darker sky; the fog takes the distance instead.
+  // ---- P7-252, P7-261: Kurohama round the roofs as real low poly geometry in depth layers (`skyline.ts`: five rows of
+  // city blocks with roof clutter and neon, the bay with boats and an anchored freighter, the Kurosawa tower's
+  // waterfront, the lit container terminal and its cranes and ships, the far shore, the bridge's lamp string, the hills'
+  // lights, mist bands), lit in its vertex colours with window grids from a shared atlas: two draws, no lights, no bake.
+  // It replaced the painted skyline ring (`backdrop_city_day`, `_dusk`, `_night`). In fog it is not built: fogged at 50
+  // to 95 m it drew flat pale shapes on a darker sky; the fog takes the distance instead.
   if (variant.weather !== 'fog') {
-    const sky = buildSkyline(skyTime(variant.time));
-    const cityMat = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, side: THREE.DoubleSide });
-    cityMat.name = 'rt_skyline';
-    const haloTex = haloTexture();
-    const glowMat = glowMaterial(haloTex);
+    const time = skyTime(variant.time);
+    const sky = buildSkyline(time);
+    const winTex = windowAtlas(time);
+    const cityMat = skylineMaterial(winTex, time, sky.veil);
+    const glowTex = glowAtlas();
+    const glowMat = glowMaterial(glowTex);
     glowMat.name = 'rt_skyline_glow';
     const city = new THREE.Mesh(sky.plain, cityMat);
     city.name = 'rooftops_skyline';
@@ -1395,7 +1398,8 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
       sky.glows.dispose();
       cityMat.dispose();
       glowMat.dispose();
-      haloTex.dispose();
+      winTex.dispose();
+      glowTex.dispose();
     });
   }
 

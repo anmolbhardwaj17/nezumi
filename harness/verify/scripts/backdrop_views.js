@@ -24,6 +24,10 @@ const RT_POSES = [
   { id: 'harbour', feet: [30.6, 0.5, 0.15], yaw: E, pitch: 0.1, camera: { pos: [30.2, 1.16, 1.1], target: [30.95, 1.0, -1.8] } },
   { id: 'harbour_wide', feet: [30.6, 0.5, 0.15], yaw: E, pitch: 0.1, camera: { pos: [25.6, 4.8, 1.0], target: [34.5, 2.2, -6.0] } },
   { id: 'north_west', feet: [8.0, 0, 1.0], yaw: 0, pitch: 0.12, camera: { pos: [8.0, 2.4, 0.6], target: [-20, -3, -60] } },
+  // P7-261: high views over the land rows of the city ring (blocks, roof clutter, neon, billboards, the hills).
+  { id: 'city_west', feet: [4.0, 0, 7.0], yaw: W, pitch: 0.1, camera: { pos: [10.0, 9.0, 7.0], target: [-60, 0, -8] } },
+  { id: 'city_south', feet: [20.5, 0, 12.0], yaw: 0, pitch: 0.1, camera: { pos: [14.0, 9.0, 12.0], target: [-10, 0, 80] } },
+  { id: 'city_east', feet: [34.0, 0, 7.0], yaw: E, pitch: 0.1, camera: { pos: [24.0, 9.0, 8.0], target: [100, 0, 40] } },
 ];
 const VIEWS = [
   { id: 'sg_night_rain', region: 'shotengai', variant: { time: 'night', weather: 'rain' }, poses: SG_POSES },

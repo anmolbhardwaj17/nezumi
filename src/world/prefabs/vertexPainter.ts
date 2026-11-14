@@ -58,6 +58,13 @@ export interface QuadOpts {
   cell?: number;
   /** Grime strength (vertex noise on the base colour), 0 to 1. */
   grime?: number;
+  /**
+   * P7-261: window atlas cells over the quad: [u at a, v at a, u at c, v at c] (bilinear over the quad's own corners), and
+   * the window gain (`win`, 0 keeps the face plain). Stored in the `winUv` and `win` attributes (with the vertex's veil);
+   * only a material that reads them shows windows (`skylineMaterial`).
+   */
+  uv?: [number, number, number, number];
+  win?: number;
 }
 
 /**
@@ -68,6 +75,12 @@ export class Painter {
   readonly pos: number[] = [];
   readonly col: number[] = [];
   readonly uv: number[] = [];
+  /** P7-261: window atlas uv and [gain, veil] per vertex (only written once a quad asks for windows). */
+  readonly winUv: number[] = [];
+  readonly win: number[] = [];
+  private winOn = false;
+  private cur: { uv: [number, number, number, number]; gain: number } | null = null;
+  private curUv: Array<[number, number]> | null = null;
   constructor(
     private readonly env: PaintEnv,
     private readonly tile: [number, number] | null = null,
@@ -107,8 +120,13 @@ export class Painter {
   }
 
   private veil(c: RGB, p: V3): RGB {
+    return mix(c, this.env.veil.color, this.veilAt(p));
+  }
+
+  /** How far the depth veil takes a point (0 to `veil.max`). */
+  veilAt(p: V3): number {
     const V = this.env.veil;
-    return mix(c, V.color, V.max * smooth(V.near, V.far, this.env.depth ? this.env.depth(p) : p[0]));
+    return V.max * smooth(V.near, V.far, this.env.depth ? this.env.depth(p) : p[0]);
   }
 
   /** 0..1 dirt: soft blotches plus rain streaks running down from window and ledge lines. */
@@ -143,10 +161,25 @@ export class Painter {
     return [p[2] / tw, p[0] / th];
   }
 
-  private vert(p: V3, c: RGB, uv: [number, number]): void {
+  private vert(p: V3, c: RGB, uv: [number, number], wuv: [number, number] | null): void {
     this.pos.push(p[0], p[1], p[2]);
     this.col.push(c[0], c[1], c[2]);
     this.uv.push(uv[0], uv[1]);
+    if (this.winOn) {
+      this.winUv.push(wuv ? wuv[0] : 0, wuv ? wuv[1] : 0);
+      this.win.push(wuv && this.cur ? this.cur.gain : 0, wuv ? this.veilAt(p) : 0);
+    }
+  }
+
+  /** Turns the window attributes on (back fills every vertex so far with no windows). */
+  private windowsOn(): void {
+    if (this.winOn) return;
+    this.winOn = true;
+    const n = this.pos.length / 3;
+    for (let i = 0; i < n; i++) {
+      this.winUv.push(0, 0);
+      this.win.push(0, 0);
+    }
   }
 
   /** One triangle with explicit colours (wound to face `n`). */
@@ -161,8 +194,12 @@ export class Painter {
     const gy = uz * vx - ux * vz;
     const gz = ux * vy - uy * vx;
     const flip = gx * n[0] + gy * n[1] + gz * n[2] < 0;
-    const list: Array<[V3, RGB]> = flip ? [[a, ca], [c, cc], [b, cb]] : [[a, ca], [b, cb], [c, cc]];
-    for (const [p, col] of list) this.vert(p, col, this.uvOf(p, n));
+    const w = this.curUv;
+    const wa = w ? (w[0] as [number, number]) : null;
+    const wb = w ? (w[1] as [number, number]) : null;
+    const wc = w ? (w[2] as [number, number]) : null;
+    const list: Array<[V3, RGB, [number, number] | null]> = flip ? [[a, ca, wa], [c, cc, wc], [b, cb, wb]] : [[a, ca, wa], [b, cb, wb], [c, cc, wc]];
+    for (const [p, col, wuv] of list) this.vert(p, col, this.uvOf(p, n), wuv);
   }
 
   /** A flat quad a b c d (in order round its edge) facing `n`, split into cells for the light, shaded per vertex. */
@@ -178,6 +215,12 @@ export class Painter {
       return [p0[0] + (p1[0] - p0[0]) * v, p0[1] + (p1[1] - p0[1]) * v, p0[2] + (p1[2] - p0[2]) * v];
     };
     const colAt = (p: V3): RGB => (o.emit ? this.veil(o.emit, p) : this.shade(base, p, n, o.grime ?? 0));
+    const W = o.uv && (o.win ?? 0) > 0 ? o.uv : null;
+    if (W) {
+      this.windowsOn();
+      this.cur = { uv: W, gain: o.win ?? 0 };
+    }
+    const wuv = (u: number, v: number): [number, number] => (W ? [W[0] + (W[2] - W[0]) * u, W[1] + (W[3] - W[1]) * v] : [0, 0]);
     for (let i = 0; i < nu; i++) {
       for (let j = 0; j < nv; j++) {
         const p00 = at(i / nu, j / nv);
@@ -188,10 +231,14 @@ export class Painter {
         const c10 = colAt(p10);
         const c11 = colAt(p11);
         const c01 = colAt(p01);
+        if (W) this.curUv = [wuv(i / nu, j / nv), wuv((i + 1) / nu, j / nv), wuv((i + 1) / nu, (j + 1) / nv)];
         this.tri(p00, p10, p11, c00, c10, c11, n);
+        if (W) this.curUv = [wuv(i / nu, j / nv), wuv((i + 1) / nu, (j + 1) / nv), wuv(i / nu, (j + 1) / nv)];
         this.tri(p00, p11, p01, c00, c11, c01, n);
       }
     }
+    this.cur = null;
+    this.curUv = null;
   }
 
   /**
@@ -256,6 +303,10 @@ export class Painter {
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(this.col), 3));
     g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(this.uv), 2));
+    if (this.winOn) {
+      g.setAttribute('winUv', new THREE.BufferAttribute(new Float32Array(this.winUv), 2));
+      g.setAttribute('win', new THREE.BufferAttribute(new Float32Array(this.win), 2));
+    }
     g.computeBoundingSphere();
     g.computeBoundingBox();
     return g;
@@ -271,16 +322,16 @@ export class Glows {
   halo(p: V3, r: number, c: RGB): void {
     this.add([p[0], p[1] - r, p[2] - r], [p[0], p[1] - r, p[2] + r], [p[0], p[1] + r, p[2] + r], [p[0], p[1] + r, p[2] - r], c);
   }
-  /** Any quad a b c d (uv 0,0 1,0 1,1 0,1 round it). */
-  quad(a: V3, b: V3, c: V3, d: V3, col: RGB): void {
-    this.add(a, b, c, d, col);
+  /** Any quad a b c d (uv 0,0 1,0 1,1 0,1 round it, or the atlas rect `uv` [u0, v0, u1, v1] of a glow atlas). */
+  quad(a: V3, b: V3, c: V3, d: V3, col: RGB, uv?: [number, number, number, number]): void {
+    this.add(a, b, c, d, col, uv);
   }
   /** A flat pool on the ground (y) over [d0,d1] x [s0,s1]. */
   pool(d0: number, d1: number, s0: number, s1: number, y: number, c: RGB): void {
     this.add([d1, y, s0], [d1, y, s1], [d0, y, s1], [d0, y, s0], c);
   }
-  private add(a: V3, b: V3, c: V3, d: V3, col: RGB): void {
-    const uvs: Array<[number, number]> = [[0, 0], [1, 0], [1, 1], [0, 1]];
+  private add(a: V3, b: V3, c: V3, d: V3, col: RGB, r?: [number, number, number, number]): void {
+    const uvs: Array<[number, number]> = r ? [[r[0], r[1]], [r[2], r[1]], [r[2], r[3]], [r[0], r[3]]] : [[0, 0], [1, 0], [1, 1], [0, 1]];
     const ps = [a, b, c, d];
     for (const i of [0, 1, 2, 0, 2, 3]) {
       const p = ps[i] as V3;
