@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-14T03:27:56.096Z",
+  "updated": "2026-11-14T03:54:50.724Z",
   "phases": [
     {
       "id": "P0",
@@ -6490,13 +6490,17 @@
       "agent": "builder",
       "priority": 4,
       "kind": "polish",
-      "status": "todo",
-      "attempts": 0,
+      "status": "done",
+      "attempts": 1,
       "notes": [
         "Planner P7 batch: done in the same builder run as P7-194 (title and loading final pass)."
       ],
       "created": "2026-10-13T16:28:22.265Z",
-      "order": 280
+      "order": 280,
+      "started": "2026-11-14T03:28:17.405Z",
+      "done": "2026-11-14T03:54:50.585Z",
+      "summary": "Z kerned off the U, thicker tail tip, straight seal, title logo 90% at 16:9 under 1400 px. Self-check: sheet read (gap and flick visible at 200 px, cat clear at 720p), title and chapter card scenarios ok. Lane merge pending.",
+      "commit": "8aec9668"
     },
     {
       "id": "P2-170",
@@ -11983,14 +11987,18 @@
       "agent": "builder",
       "priority": 4,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "done",
+      "attempts": 1,
       "notes": [
         "From P4-082 verify: GUARD BROKEN banner big and centered; far telegraph ring faint at 5 m; save mark lands on a Haru bark; lab pose hides grunt behind the rat; check button-mash fight length in playtest (7.2 s).",
         "Planner P7 batch: done in the same builder run as P7-196 (accessibility pass)."
       ],
       "created": "2026-10-28T07:16:29.274Z",
-      "order": 320
+      "order": 320,
+      "started": "2026-11-14T03:28:17.297Z",
+      "done": "2026-11-14T03:54:50.518Z",
+      "summary": "Reduce motion setting (access.reduceMotion, persisted) stops hit stop and slow motion via applyFightFeel. Self-check: sheet read (toggle in Accessibility), fightFeel tests, fight_feedback_reduce, fight_feedback, ui_settings_persist, ui_menus ok, quick ok. Lane merge pending after P7-253.",
+      "commit": "8aec9668"
     },
     {
       "id": "P4-082",
@@ -17727,14 +17735,18 @@
       "agent": "builder",
       "priority": 4,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
+      "status": "done",
+      "attempts": 1,
       "notes": [
         "From the P6-001 verifier: chatter peaks at -12 dBFS at Master 70%, about as loud as the ducked music; may be faint on a quiet laptop, add to the playtest checklist. dialogue_pace takes 371 s of a targeted run: worth trimming.",
         "Planner P7 batch: done in the same builder run as P7-192 (asset integration)."
       ],
       "created": "2026-11-05T17:02:48.006Z",
-      "order": 170
+      "order": 170,
+      "started": "2026-11-14T03:28:17.501Z",
+      "done": "2026-11-14T03:54:50.653Z",
+      "summary": "Voice load failure falls back to chatter; pause and resume continue chatter from its offset. Self-check: 4 chatter unit tests, audio_chatter part 3 checks resume, audio_probe ok. Lane merge pending.",
+      "commit": "8aec9668"
     },
     {
       "id": "P7-155",
@@ -21164,6 +21176,23 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-14T03:27:56.096Z"
+    },
+    {
+      "id": "P7-263",
+      "phase": "P7",
+      "title": "Reduce motion follows the OS preference by default; pause real voice files with the menu",
+      "desc": "From P7-111 and P7-154: default access.reduceMotion from prefers-reduced-motion on first run; a real voice file playing during pause is not paused or resumed (only chatter is).",
+      "accept": [
+        "first run with reduced motion on the OS sets the toggle; voice pause and resume test; quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 4,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-14T03:54:50.723Z"
     }
   ]
 }

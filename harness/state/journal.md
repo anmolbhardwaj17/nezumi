@@ -2637,3 +2637,10 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-14 08:57 [P7-243] done: Booth door and window frames, stone step and base, poster board prefab, downpipe; counter with panels, notices, screen frame and tray; desks with monitors and keyboards; draws 167 to 166 and 231 unchanged. Self-check: p7_243 sheet read (modest gain, booth walls still dark), koban routes A to C, route D, M35 ok, quick OK.
 - 2026-11-14 08:57 [P7-259] done: Larger painted spice tins with label bands and lids; kit_clog is now a pair with one upright. Self-check: sheet and in kitchen shots read, M02 ok, quick OK.
 - 2026-11-14 08:57 [P7-262] added: Koban booth walls read dark brown at night: pale wall surface
+- 2026-11-14 08:58 [P7-111] start (attempt 1): Accessibility: setting to turn off hit stop and slow motion
+- 2026-11-14 08:58 [P7-094] start (attempt 1): Logo polish: Z to U gap, thicker tail flick at small sizes, smaller title logo under 1400 px, seal tilt, recheck on the new key art
+- 2026-11-14 08:58 [P7-154] start (attempt 1): Chatter fallback and pause: failed voice file, resume after pause
+- 2026-11-14 09:24 [P7-111] done: Reduce motion setting (access.reduceMotion, persisted) stops hit stop and slow motion via applyFightFeel. Self-check: sheet read (toggle in Accessibility), fightFeel tests, fight_feedback_reduce, fight_feedback, ui_settings_persist, ui_menus ok, quick ok. Lane merge pending after P7-253.
+- 2026-11-14 09:24 [P7-094] done: Z kerned off the U, thicker tail tip, straight seal, title logo 90% at 16:9 under 1400 px. Self-check: sheet read (gap and flick visible at 200 px, cat clear at 720p), title and chapter card scenarios ok. Lane merge pending.
+- 2026-11-14 09:24 [P7-154] done: Voice load failure falls back to chatter; pause and resume continue chatter from its offset. Self-check: 4 chatter unit tests, audio_chatter part 3 checks resume, audio_probe ok. Lane merge pending.
+- 2026-11-14 09:24 [P7-263] added: Reduce motion follows the OS preference by default; pause real voice files with the menu
