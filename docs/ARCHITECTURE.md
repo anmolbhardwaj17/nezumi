@@ -1806,6 +1806,18 @@ GAME.md "Chapter 2 systems" (Health). One health state for the whole run, kept b
 | `harness/bin/screencast.mjs` | Records what the page really shows (DevTools screencast) between `window.__recStart()` and `__recStop(name)` in a script step: longest plain black stretch (90% of pixels under luma 0.04), frames under `harness/reports/frames/<name>/`, contact sheet shot `<name>_seq.png`. |
 | Scenarios | `loading_screen` (Continue to M02 after a reload, tip from tips.json, restart shows another tip, added time), `loading_fast` (warm loads under 250 ms show nothing), `loading_shots` (keyboard and Xbox glyph tips, 390x800), `loading_m01_m02` (results Next and the pipe walk: longest plain black, frame sequences), `chapter_card` (New Game card, skip timing, no second card), `chapter_card_shots` (1280, 1920, 390 wide, complete card, Chapter 2, reduced motion). |
 
+#### Every load frame is old scene, cover or finished scene (P7-249)
+
+Anmol saw "a lot of cubes" before the NEZUMI card: the P0 test scene (plain boxes, untextured for its first frames) was the world from the first animation frame until the title covered it.
+
+| Path | What |
+|---|---|
+| `src/main.ts` | `bootScene` / `bootSceneShown`: the P0 test scene is never drawn on its own (the page ink shows until a region loads); only startStory's no-mission fallback or a debug `setCamera` on it draws it. Negative control `bootdraw=1`. Debug pages keep a frame truth log (`noteFrameTruth` after each render; `ui('frameTruth', {since, clear, frames})`). |
+| `src/ui/loading/frameTruth.ts` | Pure: `coverOf` (stacked cover opacities), `frameVerdict` (`covered`, `blank`, `scene`, `halfBuilt`), `FrameTruthLog`; `readCover` reads the full screen covers (title shell, `.ink-screen`, black fade, held frame, cutscene still and fade). Tests `frameTruth.test.ts`. |
+| `src/render/renderSystem.ts` | `render()` returns whether it drew; `currentScene`. |
+| `harness/bin/loadframes.mjs` | Pure (tests `loadframes.test.mjs`): `judgeLoadTicks` (runtime verdict per tick and per drawn frame; a per pixel band test, in the middle of the frame, between a cover tick and still content: the page ink, or for a frame the runtime calls not ready the last ready scene tick within 120 ms; a ready live scene under a fade is not pixel judged, its camera moves and cuts), `stripPicks`. `screencast.mjs` runs it on `__recStop(name, {everyMs, truth})` and writes a strip row; `__joinStrip(name, rows)` (browser.mjs) stacks the rows. |
+| Scenario `p7_249_load_frames` | Boot (twice), New Game, intro skip to M01, checkpoint retry, quality switch, Continue, an M02 start and the pipe walk, one tick every 50 ms; strip `p7_249_strip.png`. Negative control `bootdraw=1` must fail. |
+
 #### Load watchdog, Retry and a durable save (P4-070)
 
 Root cause of "the loading screen hangs after a mission, and the mission is gone on reload": a page older than the files on the server (a rebuild of `dist/` under `/play/`, a redeploy) asks for a region, cutscene or dialogue chunk that no longer exists; the dynamic import rejects, the story flow's promise was never caught, so the loading screen stayed up for ever with the mission `starting` (stage `region`). A hang or reload inside a finale lost the mission, because it was saved only at the very end.

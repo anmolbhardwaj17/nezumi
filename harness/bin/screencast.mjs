@@ -15,6 +15,7 @@ import path from 'node:path';
 import sharp from 'sharp';
 import { ROOT } from './lib.mjs';
 import { judgeTicks, playStalls, resample, withSpans } from './frameseq.mjs';
+import { judgeLoadTicks, stripPicks } from './loadframes.mjs';
 
 export const BLACK = { p90: 0.04, mean: 0.03 };
 
@@ -102,7 +103,22 @@ export async function startRecording(page, { maxWidth = 640, maxHeight = 400 } =
         const t0ms = stats[0].t * 1000;
         sequence.pageStalls = Array.isArray(opts.stalls) ? playStalls(opts.stalls, phases).map((s) => ({ atMs: Math.round(s.w0 - t0ms), ms: s.ms, playMs: s.playMs, phase: s.phase })) : null;
       }
+      // P7-249: `opts.truth` (the page's frame truth log, src/ui/loading/frameTruth.ts): each tick is judged old scene, cover
+      // or finished new scene (loadframes.mjs) and a strip row of 8 ticks is written (`joinStrips` stacks the rows).
+      let load = null;
+      if (Array.isArray(opts.truth) && frames.length) {
+        const everyMs = Number(opts.everyMs) || 50;
+        const ticks = resample(stats, endT, everyMs).map((k) => ({ ms: k.ms, at: stats[0].t * 1000 + k.ms, luma: stats[k.index].luma, index: k.index }));
+        load = judgeLoadTicks(ticks, opts.truth);
+        const picks = stripPicks(load.ticks, 8);
+        const row = path.join(dir, 'strip_row.png');
+        await stripRow(frames, picks.map((i) => ({ ...load.ticks[i], index: ticks[i].index })), row);
+        load.strip = path.relative(ROOT, row);
+        load.timeline = load.ticks.map((k) => `${k.ms}:${k.label}${k.cover !== null && k.cover > 0.03 && k.cover < 0.97 ? `@${k.cover.toFixed(2)}` : ''}${k.pixelOff !== null && k.pixelOff > 0.005 ? `~${(k.pixelOff * 100).toFixed(1)}%` : ''}`).join(' ');
+        delete load.ticks;
+      }
       return {
+        load,
         sequence,
         frames: frames.length,
         ms: Math.round((endT - first) * 1000),
@@ -115,6 +131,42 @@ export async function startRecording(page, { maxWidth = 640, maxHeight = 400 } =
       };
     },
   };
+}
+
+/** P7-249: one strip row: 8 ticks of 200 x 113, each labelled with its time, its judge label and the cover. */
+async function stripRow(frames, picks, file) {
+  const cw = 200, ch = 113;
+  const tiles = [];
+  for (let k = 0; k < picks.length; k++) {
+    const t = picks[k];
+    const img = await sharp(frames[t.index].data).resize(cw, ch, { fit: 'contain', background: '#000' }).png().toBuffer();
+    const bad = t.label === 'BAD';
+    const label = `${t.ms} ${t.label}${t.cover !== null && t.cover > 0.03 && t.cover < 0.97 ? ` cover ${t.cover.toFixed(2)}` : ''}${t.content === 'placeholder' ? ' placeholder' : ''}`;
+    const svg = Buffer.from(`<svg width="${cw}" height="${ch}" xmlns="http://www.w3.org/2000/svg"><rect x="0" y="0" width="${cw}" height="16" fill="rgba(0,0,0,0.7)"/>${bad ? `<rect x="1" y="1" width="${cw - 2}" height="${ch - 2}" fill="none" stroke="#ff3030" stroke-width="3"/>` : ''}<text x="4" y="12" font-family="Helvetica" font-size="11" fill="${bad ? '#ff5050' : '#ffcc66'}">${label}</text></svg>`);
+    tiles.push({ input: img, left: k * cw, top: 0 }, { input: svg, left: k * cw, top: 0 });
+  }
+  await sharp({ create: { width: 8 * cw, height: ch, channels: 3, background: '#202020' } }).composite(tiles).png().toFile(file);
+}
+
+/** P7-249: stacks strip rows (each with a caption bar naming its load) into one PNG under the shots dir. */
+export async function joinStrips(rows, file) {
+  const w = 1600, cap = 18;
+  const parts = [];
+  let y = 0;
+  for (const r of rows) {
+    const src = path.isAbsolute(r.file) ? r.file : path.join(ROOT, r.file);
+    if (!fs.existsSync(src)) continue;
+    const meta = await sharp(src).metadata();
+    const svg = Buffer.from(`<svg width="${w}" height="${cap}" xmlns="http://www.w3.org/2000/svg"><rect width="${w}" height="${cap}" fill="#101010"/><text x="6" y="13" font-family="Helvetica" font-size="12" fill="#e0e0e0">${String(r.caption).replace(/[<&>]/g, '')}</text></svg>`);
+    parts.push({ input: svg, left: 0, top: y });
+    y += cap;
+    parts.push({ input: await sharp(src).png().toBuffer(), left: 0, top: y });
+    y += meta.height || 113;
+  }
+  if (!parts.length) return null;
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  await sharp({ create: { width: w, height: y, channels: 3, background: '#202020' } }).composite(parts).png().toFile(file);
+  return file;
 }
 
 /** P4-071: a sheet of up to 48 ticks (8 x 6, 200 x 125 each): time, page phase, BLACK, and the age of a still picture. */

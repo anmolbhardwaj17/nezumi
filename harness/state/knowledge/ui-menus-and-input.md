@@ -31,3 +31,4 @@ Key bindings, input rules, retry card, line strip, icons and later HUD cards: `u
 - verify.mjs --only X --no-build --no-checks skips typecheck and vitest; without --no-checks an --only run still runs npm test first.
 - Key art with no KEYART_FRAMES entry is plain cover, so chapter_card_shots reads its box as stretched (1.778 vs 1.5). Every card art id needs a frame (P7-250).
 - CSS scale runs before transform: a HUD part placed by inline translate with scale: var(--hud-k) gets its position multiplied by k (P7-239 marker went off screen at 1440p). Code-placed parts put scale inside the same transform (place(el,x,y,true)); JS boxes multiply by hudScaleFor(w,h) in layout.ts.
+- Boot draws nothing until a region loads (P7-249): the P0 test scene is drawn only by startStory's no-mission fallback or a debug `setCamera` on it (`bootSceneShown`). Never let a placeholder world render under a fading cover; neg control `bootdraw=1`.

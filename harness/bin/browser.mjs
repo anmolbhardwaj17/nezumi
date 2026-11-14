@@ -5,7 +5,7 @@ import path from 'node:path';
 import http from 'node:http';
 import { spawnSync } from 'node:child_process';
 import { ROOT, R } from './lib.mjs';
-import { startRecording } from './screencast.mjs';
+import { joinStrips, startRecording } from './screencast.mjs';
 import { drawAll } from './seqsheet.mjs';
 import { drawCatMatch } from './catmatch.mjs';
 import { LOAD_PER_CORE_MAX } from './perfgate.mjs';
@@ -273,6 +273,12 @@ async function runAction(ctx, step) {
           // P4-071: a frame sequence's sheets are shots of the run too (the verifier reads them).
           if (r.sequence) for (const f of r.sequence.sheets) ctx.shots.push(f);
           return r;
+        });
+        // P7-249: stacks the strip rows of several recordings into one shot ([{file, caption}], name under the shots dir).
+        await page.exposeFunction('__joinStrip', async (name, rows) => {
+          const f = await joinStrips(Array.isArray(rows) ? rows : [], path.join(ctx.shotsDir, `${String(name).replace(/[^a-zA-Z0-9_.-]/g, '_')}.png`));
+          if (f) ctx.shots.push(path.relative(ROOT, f));
+          return f ? path.relative(ROOT, f) : null;
         });
         // P4-052: the machine load for wall clock checks that a busy machine stretches (S.controlBack): the perf gate's rule.
         await page.exposeFunction('__hostLoad', () => {

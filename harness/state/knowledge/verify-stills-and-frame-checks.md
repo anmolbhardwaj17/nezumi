@@ -25,3 +25,4 @@ Script timing, budgets and the run tools are in `verify-scripts-and-harness-tool
 
 - verify: ui_hud_mission can fail once with many 'net::ERR_NETWORK_CHANGED' console errors on /assets/*.bin when the host network changes mid-run; this is the environment, rerun once before blaming the task.
 - GPU memory in a non perf scenario: `D.region('memory')` carries `textureMB` and `renderbufferMB` (sum = verify's `gpuMB`, -1 when the probe is off); harbor_views reports `summary.gpuMB` and fails over 256.
+- Load frame checks (P7-249): `__recStop(name, {everyMs, truth: D.ui('frameTruth', {since}).frames})` judges each tick old scene, cover or finished scene (loadframes.mjs) and writes a strip row; `__joinStrip(name, rows)` stacks rows. A recording armed before a `{reload: true}` step keeps running across it (boot from its first frame). A failed script stops the scenario: give the verdict in the last part.

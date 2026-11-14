@@ -56,6 +56,7 @@ import { RenderSystem } from './render/renderSystem';
 import { createFade } from './ui/fade';
 import { createGfxNote } from './ui/gfxNote';
 import { BlackGuard, type CoverId, type CoverReading } from './ui/blackGuard';
+import { FrameTruthLog, readCover, type CanvasContent } from './ui/loading/frameTruth';
 import { GfxRecovery } from './render/contextGuard';
 import { createFreezeFrame } from './ui/freezeFrame';
 import { createEndBeat, END_BEAT } from './ui/transition/endBeat';
@@ -138,6 +139,11 @@ async function boot(): Promise<void> {
   await assets.preloadModels(); // rigged character models the manifest lists (P2-042); none today is the normal case
   let world: TestScene = buildTestScene(window.innerWidth / window.innerHeight);
   render.setScene(world.scene, world.camera, null);
+  // P7-249: the P0 test scene (plain boxes, untextured for its first frames) is the world until a region loads. It is never
+  // drawn on its own: Anmol saw its cubes at boot before the title came up. It is drawn only when no story mission is built
+  // (startStory's fallback) or a debug camera is set on it. Negative control `bootdraw=1`: drawn from the first frame.
+  const bootScene = world.scene;
+  let bootSceneShown = new URLSearchParams(location.search).get('bootdraw') === '1';
   // Story screens (P2-111, P2-112): the loading screen covers every region and mission change that takes long, the chapter
   // card opens each chapter. Debug and automated pages keep a fixed tip order (seeded) so verify runs repeat.
   const automated = new URLSearchParams(location.search).has('debug') || navigator.webdriver === true;
@@ -1119,6 +1125,7 @@ async function boot(): Promise<void> {
     storyFlow(async () => {
       if (!id || !getMissionDef(id)) {
         before?.();
+        bootSceneShown = true;
         startGame(); // no story mission is built yet: the P0 test scene
         return;
       }
@@ -1594,6 +1601,28 @@ async function boot(): Promise<void> {
     for (const id of blackGuard.tick(now, coverReadings(), document.visibilityState === 'hidden')) clearCover(id);
   }, 250);
 
+  // P7-249 (debug pages): per drawn frame, what the canvas holds (nothing, the placeholder, a region scene and whether its
+  // load had finished) and how much of it the full screen covers hide (`ui('frameTruth')`, scenario p7_249_load_frames).
+  const frameTruth = new URLSearchParams(location.search).has('debug') ? new FrameTruthLog() : null;
+  const sceneIds = new WeakMap<THREE.Scene, number>();
+  let sceneSerial = 0;
+  const finishedScenes = new WeakSet<THREE.Scene>();
+  let canvasNow: { content: CanvasContent; scene: number; finished: boolean } = { content: 'blank', scene: 0, finished: false };
+  if (frameTruth) {
+    game.bus.on('region:loaded', () => {
+      const s = render.currentScene;
+      if (s) finishedScenes.add(s);
+    });
+  }
+  const noteFrameTruth = (drawn: boolean): void => {
+    if (!frameTruth) return;
+    const s = render.currentScene;
+    if (drawn && s) {
+      if (!sceneIds.has(s)) sceneIds.set(s, ++sceneSerial);
+      canvasNow = { content: s === bootScene ? 'placeholder' : 'scene', scene: sceneIds.get(s) ?? 0, finished: s !== bootScene && finishedScenes.has(s) };
+    }
+    frameTruth.note({ w: Date.now(), ...canvasNow, cover: Math.round(readCover(document) * 1000) / 1000 });
+  };
   let hudWasOn = false;
   let renderFrame = 0;
   let last = performance.now();
@@ -1646,7 +1675,9 @@ async function boot(): Promise<void> {
     cooking.tick();
     const tD = performance.now();
     gameplayFx.frame();
-    render.render(dtMs / 1000, game.loop.simTime + alpha * game.loop.stepSec);
+    // P7-249: the P0 test scene is drawn only when asked for (`bootSceneShown`): before that the page ink shows.
+    const drawn = world.scene !== bootScene || bootSceneShown ? render.render(dtMs / 1000, game.loop.simTime + alpha * game.loop.stepSec) : false;
+    noteFrameTruth(drawn);
     // P2B-112: the render call is its own part (it can wait on a GPU shared with other pages), and audio is apart from pose.
     const tE = performance.now();
     // P2B-018: the ambience work done in this frame's sim steps (mixer, one-shot schedule) counts as audio, not advance.
@@ -1700,6 +1731,7 @@ async function boot(): Promise<void> {
         getScene: () => game.scene,
         setTimeScale: (n) => game.setTimeScale(n),
         setCamera: (pose) => {
+          if (world.scene === bootScene) bootSceneShown = true; // P7-249: a debug camera on the P0 test scene draws it
           world.manualCamera = true;
           world.camera.position.set(...pose.pos);
           world.camera.lookAt(new THREE.Vector3(...pose.target));
@@ -1899,6 +1931,14 @@ async function boot(): Promise<void> {
                 else loseExt?.restoreContext();
               }
               return { phase: gfx.phase, note: gfxNote.text, log: gfx.log, lost: gl.isContextLost(), contextLost: render.contextLost, restores: render.restores, lastRestoreMs: render.lastRestoreMs, badExposure: render.badExposure, guardOff: render.contextGuardOff };
+            }
+            case 'frameTruth': {
+              // P7-249: the frame truth log since `since` (Date.now() ms): each drawn frame's canvas content and cover, and
+              // the frames that showed a scene that was not ready ({clear: true} empties it).
+              if (!frameTruth) return null;
+              if (args['clear'] === true) frameTruth.clear();
+              const since = typeof args['since'] === 'number' ? args['since'] : 0;
+              return { now: Date.now(), bootSceneShown, frames: args['frames'] === false ? null : frameTruth.since(since), ...frameTruth.judge(since) };
             }
             case 'blackGuard': {
               // P7-227: the stuck cover guard. {force: 'fade' | 'dip' | 'freeze' | 'cutscene'} puts that cover up with nothing

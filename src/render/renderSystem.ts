@@ -1224,9 +1224,15 @@ export class RenderSystem {
   }
 
   /** Per render frame. `dt` in seconds of real time, `simTime` the interpolated sim clock. */
-  render(dt: number, simTime: number): void {
+  /** P7-249: the scene the render loop draws now (null before any `setScene`). */
+  get currentScene(): THREE.Scene | null {
+    return this.scene;
+  }
+
+  /** Draws one frame; returns whether anything was drawn (P7-249: the frame truth log counts drawn frames). */
+  render(dt: number, simTime: number): boolean {
     // P7-227: nothing can be drawn on a lost context (and a frame copied from it is blank): wait for the restore.
-    if (this.lostAt !== null || this.renderer.getContext().isContextLost()) return;
+    if (this.lostAt !== null || this.renderer.getContext().isContextLost()) return false;
     if (this.restorePending) this.contextRestored();
     // P7-227: a NaN or infinite exposure draws a black frame: never let one through.
     if (!Number.isFinite(this.renderer.toneMappingExposure)) {
@@ -1246,6 +1252,7 @@ export class RenderSystem {
     // Debug (P2-076): the wall ms of the last 120 renders, newest last (`region('renderTimes')`).
     this.renderTimes.push(Math.round((performance.now() - t0) * 10) / 10);
     if (this.renderTimes.length > 120) this.renderTimes.shift();
+    return drawn;
   }
 
   readonly renderTimes: number[] = [];

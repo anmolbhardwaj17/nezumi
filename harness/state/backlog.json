@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-13T23:34:58.486Z",
+  "updated": "2026-11-14T00:03:31.943Z",
   "phases": [
     {
       "id": "P0",
@@ -20596,10 +20596,11 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-11-13T19:52:06.231Z"
+      "created": "2026-11-13T19:52:06.231Z",
+      "started": "2026-11-13T23:35:05.988Z"
     },
     {
       "id": "P7-237",
@@ -20955,6 +20956,40 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-13T23:18:17.874Z"
+    },
+    {
+      "id": "P7-254",
+      "phase": "P7",
+      "title": "Idle and cutscene head bob: breathing in the body, not a repeating face nod",
+      "desc": "Anmol 2026-11-14: when a rat stands still its face tilts up and down; breathing is a good idea but it repeats the same way every time, and in cutscenes the face keeps bobbing, which looks weird. Move breathing into the chest and flanks (small scale and rise), keep the head almost still (tiny settle only), and break the loop: varied breath rate and depth, layered slow noise, occasional idle beats (sniff, ear flick, look aside, weight shift, whisker twitch) on random gaps, longer still holds. In cutscenes and dialogue the head is owned by the shot: talk, look and listen poses drive it, the idle head motion fades out (keep body breathing). Apply to Haru and every rat cast member (Ginko, Tetsu, Denki and others) that uses the idle.",
+      "accept": [
+        "Before and after frame strips over 20 s of idle and of one dialogue shot read by eye (head steady, breathing visible in the body, no repeating loop); a measure of head pitch range and period variety in idle and in cutscenes (head pitch range lower, no single dominant period); idle, look and rat_objective_glance scenarios ok; cut_framing_ch1 and one outro ok; quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "mentor",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-14T00:02:28.773Z"
+    },
+    {
+      "id": "P7-255",
+      "phase": "P7",
+      "title": "Opening shot s1: replace the painted Kurohama still with a real 3D establishing shot",
+      "desc": "Anmol 2026-11-14: the first shot of the new game opening (CH1_intro_s1, the painted keyart_og_share harbour with fake stillFx rain and glows) looks fake and AI made. Replace it with an in-engine 3D establishing shot of Kurohama at night in rain, matching the other 11 shots: a slow crane or glide over a real region (the harbor quay or the rooftops overlooking the shotengai) with real rain, wet reflections, lit windows and neon, ending on the small rat; keep the city name typing on and line CH1_intro_010 and the 6.2 s timing. Prewarm under the black like P7-225 so there is no stall on the first frame. No painted stills left in CH1_intro. Respect the base look rule.",
+      "accept": [
+        "Frame strip of the new s1 at 0, 1.5, 3, 4.5 and 6 s read by eye: real 3D city, real rain, rat visible at the end, no painted card; no stall on the first frame (gap probe); cut_framing_ch1 and ch1_intro ok; --mission M01 ok; hue_all ok; quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "mentor",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-14T00:03:31.942Z"
     }
   ]
 }
