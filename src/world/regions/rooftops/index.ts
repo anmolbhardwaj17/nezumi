@@ -22,6 +22,7 @@ import { castsShadow } from '../../prefabs/propMats';
 import type { Placement } from '../../prefabs/placement';
 import { wallSconce } from '../../prefabs/lamp';
 import { spoonLauncherAt } from '../../prefabs/spoonLauncher';
+import { acUnit as alleyAcUnit } from '../back_alley/props';
 import { ensureSignageFonts } from '../../signage/draw';
 import { lightMotionFor } from '../../../render/lightMotion';
 import { WindGeometry, WindSet } from '../../../render/wind';
@@ -82,6 +83,7 @@ import {
   ROOFTOPS_SLIDES,
   ROUTES,
   SHED,
+  SHED_ROOM,
   SHEET_LINES,
   SPOON,
   STAIR,
@@ -647,14 +649,11 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
       pbox('a', 'enamel', 0x6a625a, [A.x0 - 0.04, 0, z - 0.03], [A.x1, A.rails, z + 0.03]);
       col([A.x0 - 0.04, 0, z - 0.03], [A.x1, A.rails, z + 0.03], 'ac_rail', 'metal');
     }
-    tbox([A.x0, A.rails, A.z0], [A.x1, A.top, A.z1], kit.surface({ color: 0xdcd6c8, roughness: 0.55, metalness: 0.1 }), 'ac_step', 'metal', true);
-    // The fan grille on the west face, side vents, the lid's seam.
-    const fy = (A.rails + A.top) / 2;
-    const fz = (A.z0 + A.z1) / 2;
-    pb.cyl('paint', 0x26292e, 0.17, 0.17, 0.004, { at: [A.x0 - 0.002, fy, fz], rot: [0, 0, HALF_PI] }, 24);
-    pb.torus('metal', 0xc8c4b8, 0.17, 0.008, { at: [A.x0 - 0.006, fy, fz], rot: [0, HALF_PI, 0] }, 6, 28);
-    for (let k = -3; k <= 3; k++) pbox('a', 'metal', 0x4a4e54, [A.x0 - 0.012, fy + k * 0.045 - 0.003, fz - 0.17], [A.x0 - 0.008, fy + k * 0.045 + 0.003, fz + 0.17]);
-    pbox('a', 'paint', 0xb4ae9e, [A.x0, A.top - 0.003, A.z0], [A.x1, A.top + 0.001, A.z0 + 0.012]);
+    // P7-245 (P7-234 audit row 15): the back alley's AC build (fan behind its wire grille, service panel, coil guard on
+    // the south side, drain hose) on the rails, its back on the parapet, the fan toward the roof (west). The collider is
+    // the housing's box as before; the rust line in paint (no rust texture on the roofs).
+    col([A.x0, A.rails, A.z0], [A.x1, A.top, A.z1], 'ac_step', 'metal');
+    pb.group({ at: [A.x1, A.rails, (A.z0 + A.z1) / 2], rot: [0, -HALF_PI, 0] }, () => alleyAcUnit(pb, A.top - A.rails, -1, { depth: A.x1 - A.x0, rust: 'paint', film: false, seed: 4, lite: true }));
     // Its refrigerant pipes in cream tape, along the roof to the hut.
     pcyl('a', 'paint', 0xe2d8c0, [A.x0 + 0.1, 0.3, A.z1 + 0.02], [A.x0 + 0.1, 0.03, A.z1 + 0.02], 0.02);
     pcyl('a', 'paint', 0xe2d8c0, [A.x0 + 0.1, 0.03, A.z1 + 0.02], [A.x0 + 0.1, 0.03, 8.4], 0.02);
@@ -853,11 +852,40 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   // ---- The old shed on roof B: board walls, a kawara pent roof falling south to its eave over the pipe, the eave gutter.
   {
     const S = SHED;
-    tbox([S.x0, ROOF_B.y, S.z0], [S.x1, S.eaveY + (S.z0 - S.eaveZ) * ((S.ridgeY - S.eaveY) / (S.z1 - S.eaveZ)), S.z1], wallMat, 'shed', 'wood', true);
-    // Board cladding on its front: vertical boards (wood parts).
     const frontTop = S.eaveY + (S.z0 - S.eaveZ) * ((S.ridgeY - S.eaveY) / (S.z1 - S.eaveZ));
-    for (let x = S.x0 + 0.05; x < S.x1 - 0.05; x += 0.16) pbox('b', 'wood', 0x8a6a4a + ((Math.round(x * 13) % 3) * 0x060402), [x, ROOF_B.y + 0.04, S.z0 - 0.02], [x + 0.15, frontTop - 0.02, S.z0]);
-    pbox('b', 'wood', 0x5a4030, [10.3, ROOF_B.y + 0.05, S.z0 - 0.035], [11.1, ROOF_B.y + 1.85, S.z0 - 0.02]);
+    const by = ROOF_B.y;
+    // The collider is the whole shed as before (the doorway is shut to the rat: the door stands ajar inward).
+    col([S.x0, by, S.z0], [S.x1, frontTop, S.z1], 'shed', 'wood');
+    // P7-245 (P7-234 audit row 15): drawn with a room behind its door: the front wall (6 cm) with the doorway, a store room
+    // wider than the door (its walls and ceiling blocks of the same concrete), lined inside with dark boards.
+    const D = SHED_ROOM;
+    tbox([S.x0, by, S.z0 + D.depth], [S.x1, frontTop, S.z1], wallMat, 'shed', null, true);
+    tbox([S.x0, by, S.z0], [D.door0, frontTop, S.z0 + D.wall], wallMat, 'shed_front_w', null, true);
+    tbox([D.door1, by, S.z0], [S.x1, frontTop, S.z0 + D.wall], wallMat, 'shed_front_e', null, true);
+    tbox([D.door0, by + D.doorH, S.z0], [D.door1, frontTop, S.z0 + D.wall], wallMat, 'shed_lintel', null, true);
+    tbox([S.x0, by, S.z0 + D.wall], [D.x0, frontTop, S.z0 + D.depth], wallMat, 'shed_side_w', null, true);
+    tbox([D.x1, by, S.z0 + D.wall], [S.x1, frontTop, S.z0 + D.depth], wallMat, 'shed_side_e', null, true);
+    tbox([D.x0, by + D.h, S.z0 + D.wall], [D.x1, frontTop, S.z0 + D.depth], wallMat, 'shed_ceiling', null, true);
+    shedRoom(S.z0, by);
+    // Board cladding on its front: vertical boards cut round the doorway's frame boards. P7-245: weathered paint, not the
+    // wood texture (under the eave's shade it read black).
+    const F0 = D.door0 - 0.07;
+    const F1 = D.door1 + 0.07;
+    const top = frontTop - 0.02;
+    for (let x = S.x0 + 0.05; x < S.x1 - 0.05; x += 0.2) {
+      const c = 0x9a8468 + ((Math.round(x * 13) % 3) * 0x080604);
+      const a = x;
+      const e = Math.min(x + 0.19, S.x1 - 0.05);
+      if (e <= F0 || a >= F1) {
+        pbox('b', 'paint', c, [a, by + 0.04, S.z0 - 0.02], [e, top, S.z0]);
+        continue;
+      }
+      if (F0 - a > 0.01) pbox('b', 'paint', c, [a, by + 0.04, S.z0 - 0.02], [F0, top, S.z0]);
+      if (e - F1 > 0.01) pbox('b', 'paint', c, [F1, by + 0.04, S.z0 - 0.02], [e, top, S.z0]);
+      pbox('b', 'paint', c, [Math.max(a, F0), by + D.doorH + 0.07, S.z0 - 0.02], [Math.min(e, F1), top, S.z0]);
+    }
+    for (const [x0, x1] of [[F0, D.door0], [D.door1, F1]] as const) pbox('b', 'paint', 0x7a6450, [x0, by + 0.02, S.z0 - 0.03], [x1, by + D.doorH + 0.07, S.z0]);
+    pbox('b', 'paint', 0x7a6450, [D.door0, by + D.doorH, S.z0 - 0.03], [D.door1, by + D.doorH + 0.07, S.z0]);
     // The kawara roof: a slab tilted south (its collider the overhead cover over the pipe).
     const rise = S.ridgeY - S.eaveY;
     const run = S.z1 - S.eaveZ;
@@ -882,6 +910,60 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     pcyl('b', 'metal', 0xa8aeb4, [S.x1 + 0.06, gy, S.z0 + 0.05], [S.x1 + 0.06, ROOF_B.y + 0.1, S.z0 + 0.05], 0.025);
     // Struts from the front wall up to the eave (over the pipe's rat line).
     for (const x of [9.5, 11.9]) pcyl('b', 'wood', 0x6a5038, [x, 1.32, S.z0], [x, S.eaveY - 0.01, S.eaveZ + 0.12], 0.025, 6);
+  }
+
+  /**
+   * P7-245: inside the shed's store room: dark board linings (walls, ceiling, reveals, a plank floor), the plank door
+   * standing ajar inward about its west jamb (ledged and braced, strap hinges, a hasp), a galvanised bucket in the gap,
+   * a wooden crate with a coil of rope on it at the back (the set piece within its 1,500 triangles). Render only (the shed's collider fills the room).
+   */
+  function shedRoom(z0: number, by: number): void {
+    const D = SHED_ROOM;
+    const zi = z0 + D.wall;
+    const zb = z0 + D.depth;
+    const t = 0.015;
+    const lin = 0x8a7258;
+    const yTop = by + D.h;
+    pbox('b', 'paint', lin, [D.x0, by, zb - t], [D.x1, yTop, zb]);
+    for (const [x0, x1] of [[D.x0, D.x0 + t], [D.x1 - t, D.x1]] as const) pbox('b', 'paint', lin, [x0, by, zi], [x1, yTop, zb]);
+    pbox('b', 'paint', 0x786248, [D.x0, yTop - t, zi], [D.x1, yTop, zb]);
+    pbox('b', 'paint', 0x907860, [D.door0, by, z0], [D.door0 + 0.012, by + D.doorH, zi]);
+    pbox('b', 'paint', 0x907860, [D.door1 - 0.012, by, z0], [D.door1, by + D.doorH, zi]);
+    pbox('b', 'paint', 0x907860, [D.door0, by + D.doorH - 0.012, z0], [D.door1, by + D.doorH, zi]);
+    pbox('b', 'paint', 0x948068, [D.x0, by, zi], [D.x1, by + 0.012, zb]);
+    const { b } = PB.b;
+    // The door: five planks, two ledges and a brace on its outer face, strap hinges, a hasp and a pull, 57 degrees open.
+    const dw = D.door1 - D.door0 - 0.03;
+    const dh = D.doorH - 0.03;
+    b.group({ at: [D.door0 + 0.013, 0.006, zi], rot: [0, -1.0, 0] }, () => {
+      for (let i = 0; i < 5; i++) b.box('paint', [0xa48c6c, 0x988064, 0xac9474, 0x9e8668, 0xa89070][i] as number, [dw / 5 - 0.004, dh, 0.022], { at: [(i + 0.5) * (dw / 5), dh / 2, -0.011] });
+      for (const y of [0.3, dh - 0.3]) b.box('paint', 0x8a7254, [dw - 0.04, 0.09, 0.02], { at: [dw / 2, y, -0.032] });
+      const run = dw - 0.12;
+      const rise = dh - 0.69;
+      b.box('paint', 0x8a7254, [Math.hypot(run, rise), 0.08, 0.02], { at: [dw / 2, dh / 2, -0.032], rot: [0, 0, Math.atan2(rise, run)] });
+      for (const y of [0.3, dh - 0.3]) b.box('paint', 0x2e2a26, [0.26, 0.03, 0.004], { at: [0.13, y, -0.044] });
+      b.box('metal', 0x8a8e90, [0.11, 0.028, 0.006], { at: [dw - 0.06, 1.0, -0.025] });
+      b.box('paint', 0x3a3430, [0.024, 0.14, 0.03], { at: [dw - 0.12, 1.0, -0.037] });
+    });
+    // A galvanised bucket in the gap (something dark in it, a wire bail), the wooden crate and a coil of rope at the back.
+    const bx = 10.88;
+    const bz = zi + 0.3;
+    b.cyl('enamel', 0x9aa2a6, 0.13, 0.105, 0.27, { at: [bx, 0.135, bz] }, 12);
+    b.cyl('paint', 0x2a2620, 0.12, 0.12, 0.004, { at: [bx, 0.271, bz] }, 8);
+    b.torus('enamel', 0xb0b6ba, 0.13, 0.006, { at: [bx, 0.27, bz], rot: [HALF_PI, 0, 0] }, 3, 12);
+    b.tube('metal', 0x8a8e92, [[bx - 0.128, 0.24, bz], [bx - 0.09, 0.36, bz + 0.02], [bx, 0.4, bz + 0.03], [bx + 0.09, 0.36, bz + 0.02], [bx + 0.128, 0.24, bz]], 0.003, undefined, 3, 6);
+    const cx = 11.27;
+    const cz = zb - t - 0.2;
+    const W = 0.5, Dd = 0.35, H = 0.3;
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) b.box('wood', 0xc8b494, [0.04, H, 0.04], { at: [cx + sx * (W / 2 - 0.02), H / 2, cz + sz * (Dd / 2 - 0.02)] });
+    for (let i = 0; i < 2; i++) {
+      const y = 0.08 + i * 0.14;
+      const tone = i % 2 ? 0xdccaa8 : 0xc4ae8c;
+      for (const sz of [-1, 1]) b.box('wood', tone, [W, 0.1, 0.012], { at: [cx, y, cz + sz * (Dd / 2 - 0.006)] });
+      for (const sx of [-1, 1]) b.box('wood', tone, [0.012, 0.1, Dd - 0.08], { at: [cx + sx * (W / 2 - 0.006), y, cz] });
+    }
+    b.box('wood', 0xbca888, [W - 0.02, 0.012, Dd - 0.02], { at: [cx, H - 0.006, cz] });
+    b.torus('cloth', 0xc8b48a, 0.1, 0.022, { at: [cx - 0.04, H + 0.022, cz + 0.02], rot: [HALF_PI, 0, 0] }, 4, 12);
   }
 
   // ---- The water tank: its steel stand (a grating deck 0.9 m over roof B), the FRP panel tank, the riser pipe.

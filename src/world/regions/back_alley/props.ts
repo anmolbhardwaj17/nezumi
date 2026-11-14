@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { def, type ColliderSpec, type PrefabDef } from '../../prefabs/library/types';
 import type { PartBuilder, V3 } from '../../prefabs/parts';
+import type { PropMatId } from '../../prefabs/propMats';
+import { beerCrate } from '../../prefabs/library/containers';
 import { dustPatch, wallFilm } from '../../prefabs/openings/kit';
 import { AC1, AC2, AC_DEPTH, AC4, CLOTHES, CRATE_TOP, CRATES, JUNCTION_BOX, laundryAt, METER_BOX, ROOF_LADDER, TOWEL_AC4 } from './layout';
 
@@ -16,11 +18,23 @@ const box = (half: V3, pos: V3): ColliderSpec => ({ shape: 'box', pos, half });
 /**
  * An outdoor AC unit, `h` tall, its back on the wall (z 0) and its front (fan grille) toward +z: a cream steel housing, a
  * round fan behind a wire grille, the coil guard (fins behind a wire mesh) on the `coil` side, a green status LED, a
- * maker's label, the drain hose, grime and rust at the seams.
+ * maker's label, the drain hose, grime and rust at the seams. P7-245: exported, the rooftops' route B unit is this build.
  */
-function acUnit(b: PartBuilder, h: number, coil: -1 | 1, o: { blocks?: boolean; seed?: number } = {}): void {
+export interface AcUnitOpts {
+  blocks?: boolean;
+  seed?: number;
+  /** Housing depth (default `AC_DEPTH`). */
+  depth?: number;
+  /** The rust line's surface (default the rust texture; the rooftops have no texture budget for it: `paint`). */
+  rust?: PropMatId;
+  /** The grime film down the front (default on). */
+  film?: boolean;
+  /** Fewer triangles (two grille rings, coarser rounds): the rooftops' unit, seen from further off. */
+  lite?: boolean;
+}
+export function acUnit(b: PartBuilder, h: number, coil: -1 | 1, o: AcUnitOpts = {}): void {
   const w = 0.8;
-  const d = AC_DEPTH;
+  const d = o.depth ?? AC_DEPTH;
   const y0 = o.blocks ? 0.1 : 0;
   const fz = d;
   const cx = y0 + h / 2;
@@ -32,13 +46,14 @@ function acUnit(b: PartBuilder, h: number, coil: -1 | 1, o: { blocks?: boolean; 
   // The fan: a dark round opening on the front's left two thirds, three blades, a wire grille of rings and bars.
   const fx = -coil * 0.12;
   const fr = Math.min(0.16, h * 0.36);
-  b.cyl('paint', 0x101214, fr, fr, 0.012, { at: [fx, cx, fz - 0.002], rot: [HALF_PI, 0, 0] }, 28);
+  const rs = o.lite ? 20 : 28;
+  b.cyl('paint', 0x101214, fr, fr, 0.012, { at: [fx, cx, fz - 0.002], rot: [HALF_PI, 0, 0] }, rs);
   for (let k = 0; k < 3; k++) {
     const a = (k * Math.PI * 2) / 3 + (o.seed ?? 0) * 0.7;
     b.box('paint', 0x3a3e42, [0.03, fr * 0.85, 0.004], { at: [fx + Math.sin(a) * fr * 0.45, cx + Math.cos(a) * fr * 0.45, fz - 0.01], rot: [0.3, 0, -a] });
   }
   b.cyl('paint', 0x2a2c30, 0.03, 0.03, 0.02, { at: [fx, cx, fz - 0.006], rot: [HALF_PI, 0, 0] }, 12);
-  for (const r of [fr, fr * 0.68, fr * 0.36]) b.torus('metal', 0x8a8e94, r, 0.0028, { at: [fx, cx, fz + 0.006] }, 4, 28);
+  for (const r of o.lite ? [fr, fr * 0.55] : [fr, fr * 0.68, fr * 0.36]) b.torus('metal', 0x8a8e94, r, 0.0028, { at: [fx, cx, fz + 0.006] }, 4, rs);
   for (let k = -3; k <= 3; k++) b.box('metal', 0x8a8e94, [0.0035, fr * 2 * Math.sqrt(Math.max(0, 1 - (k / 3.6) ** 2)), 0.0035], { at: [fx + (k * fr) / 3.6, cx, fz + 0.007] });
   b.box('metal', 0x8a8e94, [fr * 2, 0.0035, 0.0035], { at: [fx, cx, fz + 0.008] });
   // The service panel on the right of the front (screws, the label, the green status LED).
@@ -57,8 +72,8 @@ function acUnit(b: PartBuilder, h: number, coil: -1 | 1, o: { blocks?: boolean; 
   for (const [vy, vz] of [[0.08, 0.06], [0.16, 0.06]] as const) b.cyl('metal', 0xb08040, 0.011, 0.011, 0.03, { at: [sx + coil * 0.015, y0 + vy, vz], rot: [0, 0, HALF_PI] }, 10);
   // The drain hose from the bottom corner, grime down the front, rust at the bottom seam.
   b.tube('rubber', 0x15171a, [[-coil * 0.3, y0 + 0.01, d * 0.6], [-coil * 0.32, y0 - 0.04, d * 0.7], [-coil * 0.33, y0 - 0.1, d * 0.62]], 0.006, undefined, 5, 10);
-  wallFilm(b, 0, y0 + 0.08, fz + 0.008, w * 0.9, 0.12, 0x5a5040);
-  b.box('rust', 0x8a5a3a, [w - 0.04, 0.012, 0.004], { at: [0, y0 + 0.012, fz + 0.002] });
+  if (o.film ?? true) wallFilm(b, 0, y0 + 0.08, fz + 0.008, w * 0.9, 0.12, 0x5a5040);
+  b.box(o.rust ?? 'rust', 0x8a5a3a, [w - 0.04, 0.012, 0.004], { at: [0, y0 + 0.012, fz + 0.002] });
   if (o.blocks) {
     // Two concrete blocks under the floor unit, a puddle stain round them.
     for (const s of [-1, 1]) b.box('concrete', 0x9a948a, [0.16, 0.1, d - 0.02], { at: [s * 0.28, 0.05, d / 2] });
@@ -213,17 +228,43 @@ function kitchenDoor(b: PartBuilder): void {
   });
 }
 
-/** The arcade's back door in the west wall (wall at z 0): a steel door ajar, the warm light of the passage behind it. */
+/**
+ * The arcade's back door in the west wall (wall at z 0): a steel door ajar in a chamfered steel frame, the warm light of
+ * the passage behind it with the reveals in shadow, a threshold plate. P7-245 (P7-234 audit row 14): the door has a
+ * kick plate, a pull handle on stand offs, three hinges, a closer arm, a worn sticker and rust at its foot and hinges.
+ */
 function arcadeDoor(b: PartBuilder): void {
   const w = 0.9;
   const h = 2.0;
-  b.box('enamel', 0x4a5056, [w + 0.12, h + 0.06, 0.03], { at: [0, (h + 0.06) / 2, 0.015] });
-  // The passage behind (lit) and the door swung 50 degrees out into the alley.
-  b.box('glow', 0x9a5a28, [w - 0.02, h - 0.02, 0.004], { at: [0, h / 2, 0.004] });
-  b.group({ at: [w / 2, 0, 0.03], rot: [0, 0.6, 0] }, () => {
-    b.box('enamel', 0x6a7278, [w - 0.02, h - 0.02, 0.04], { at: [-(w - 0.02) / 2, h / 2, 0.02] });
-    b.box('metal', 0xc8ccd2, [0.03, 0.14, 0.04], { at: [-(w - 0.1), 1.0, 0.05] });
-    b.box('metal', 0xb8bcc4, [w - 0.06, 0.2, 0.004], { at: [-(w - 0.02) / 2, 0.12, 0.042] });
+  const frame = 0x3e444a;
+  // The frame: two jambs and a header, 7 cm deep, chamfered.
+  for (const s of [-1, 1]) b.bevelBox('enamel', frame, [0.06, h + 0.06, 0.07], { axis: 'y', r: 0.01 }, { at: [s * (w / 2 + 0.03), (h + 0.06) / 2, 0.035] });
+  b.bevelBox('enamel', frame, [w, 0.06, 0.07], { axis: 'x', r: 0.01 }, { at: [0, h + 0.03, 0.035] });
+  // The passage behind (lit), the reveals' shadow down both sides and over the top, the threshold plate.
+  b.box('glow', 0x9a5a28, [w, h, 0.002], { at: [0, h / 2, 0.001] });
+  for (const s of [-1, 1]) b.box('paint', 0x1a1410, [0.07, h, 0.002], { at: [s * (w / 2 - 0.035), h / 2, 0.0025] });
+  b.box('paint', 0x1a1410, [w - 0.14, 0.06, 0.002], { at: [0, h - 0.03, 0.0025] });
+  b.box('metal', 0xa8acb2, [w + 0.06, 0.016, 0.09], { at: [0, 0.008, 0.045] });
+  // The door, swung 34 degrees out into the alley about its hinges on the +x jamb.
+  b.group({ at: [w / 2 - 0.01, 0, 0.07], rot: [0, 0.6, 0] }, () => {
+    const dw = w - 0.03;
+    const t = 0.045;
+    const cx = -dw / 2;
+    b.bevelBox('enamel', 0x6a7278, [dw, h - 0.02, t], { axis: 'z', r: 0.006 }, { at: [cx, h / 2, t / 2] });
+    const f = t + 0.0015;
+    // Kick plate, scuffed by crates; a pull handle on two stand offs near the free edge.
+    b.box('enamel', 0xa4aab0, [dw - 0.06, 0.24, 0.003], { at: [cx, 0.14, f] });
+    const hx = -dw + 0.08;
+    b.cyl('metal', 0xc8ccd2, 0.012, 0.012, 0.3, { at: [hx, 1.05, f + 0.05] }, 8);
+    for (const y of [0.92, 1.18]) b.box('metal', 0xa8acb2, [0.02, 0.02, 0.05], { at: [hx, y, f + 0.025] });
+    // Three hinges on the hinge edge, a rust streak under the lowest, the closer arm along the top.
+    for (const y of [0.25, 1.0, 1.75]) b.cyl('metal', 0x8a8e94, 0.012, 0.012, 0.1, { at: [0.004, y, t / 2] }, 5);
+    b.box('rust', 0x8a5a3a, [0.016, 0.22, 0.002], { at: [-0.02, 0.1, f] });
+    b.box('enamel', 0x2e3236, [0.32, 0.03, 0.03], { at: [-0.2, h - 0.06, f + 0.015] });
+    // A worn sticker (white with a red band) and rust blooming up from the foot under the kick plate's corners.
+    b.box('paper', 0xe0dace, [0.12, 0.08, 0.002], { at: [cx + 0.12, 1.5, f] });
+    b.box('paper', 0xc8281f, [0.12, 0.02, 0.0022], { at: [cx + 0.12, 1.52, f + 0.0002] });
+    for (const x of [-dw + 0.05, -0.06]) b.box('rust', 0x7a4a2a, [0.06, 0.05, 0.002], { at: [x, 0.04, f + 0.002] });
   });
   b.box('paper', 0xe8e0d0, [0.2, 0.28, 0.002], { at: [-w / 2 - 0.22, 1.4, 0.002] });
 }
@@ -340,21 +381,12 @@ function laundry(b: PartBuilder): void {
  */
 export const CRATE_SIDE = { w: 0.4, h: 0.3, d: 0.25, wall: 0.012 } as const;
 function crateSide(b: PartBuilder): void {
-  const { w, h, d, wall: t } = CRATE_SIDE;
-  const yel = 0xe3b916;
-  const dk = 0xb8920e;
-  b.box('plastic', dk, [w, h, t], { at: [0, h / 2, -d / 2 + t / 2] });
-  for (const y of [t / 2, h - t / 2]) b.box('plastic', yel, [w, t, d], { at: [0, y, 0] });
-  for (const s of [-1, 1]) {
-    b.box('plastic', yel, [t, h - 2 * t, d], { at: [s * (w / 2 - t / 2), h / 2, 0] });
-    // The hand hole: a dark slot through the short side.
-    b.box('paint', 0x14120c, [t + 0.002, 0.03, 0.11], { at: [s * (w / 2 - t / 2), h * 0.72, 0.01] });
-  }
-  // The rim round the open face and a worn sticker.
-  for (const y of [t + 0.004, h - t - 0.004]) b.box('plastic', 0xf0c82a, [w, 0.008, 0.016], { at: [0, y, d / 2 - 0.008] });
-  for (const s of [-1, 1]) b.box('plastic', 0xf0c82a, [0.016, h - 0.03, 0.016], { at: [s * (w / 2 - 0.008), h / 2, d / 2 - 0.008] });
-  b.box('paint', 0xe8e0d0, [0.07, 0.05, 0.002], { at: [0.1, h * 0.55, -d / 2 + t + 0.001] });
-  for (const x of [-0.1, 0, 0.1]) b.box('plastic', dk, [0.006, h - 2 * t, 0.04], { at: [x, h / 2, -d / 2 + t + 0.02] });
+  const { w, h, d } = CRATE_SIDE;
+  // P7-245 (P7-234 audit row 14): the moulded beer crate (`beerCrate`), empty, tipped onto its side: its depth stands up
+  // (0.3 m), its height lies toward the open face (+z), only short stubs of the divider grid at the back.
+  b.group({ at: [0, h / 2, -d / 2], rot: [HALF_PI, 0, 0] }, () => beerCrate(b, { w, d: h, h: d, color: 0xe3b916, bottles: [], dividers: 0.2 }));
+  // A worn sticker on the outside of the bottom (now the back).
+  b.box('paper', 0xe8e0d0, [0.07, 0.05, 0.002], { at: [0.1, h * 0.55, -d / 2 - 0.001] });
 }
 
 /**
@@ -420,7 +452,7 @@ export const BACK_ALLEY_PREFABS: readonly PrefabDef[] = [
   }),
   def({ id: 'ba_roof_ladder', label: 'steel ladder up the wall to the roof', family: 'utility', size: [0.736, ROOF_LADDER.top, 0.58], usedBy: ['back_alley'], surface: 'metal', shadow: false, build: roofLadder }),
   def({ id: 'ba_kitchen_door', label: 'kitchen back door, exhaust hood, a broom by the frame', family: 'utility', size: [1.349, 2.7, 0.341], usedBy: ['back_alley'], surface: 'metal', shadow: false, build: kitchenDoor }),
-  def({ id: 'ba_arcade_door', label: 'steel back door ajar, warm passage behind', family: 'utility', size: [1.28, 2.06, 0.56], usedBy: ['back_alley'], surface: 'metal', shadow: false, build: arcadeDoor }),
+  def({ id: 'ba_arcade_door', label: 'steel back door ajar, warm passage behind', family: 'utility', size: [1.28, 2.06, 0.608], usedBy: ['back_alley'], surface: 'metal', shadow: false, build: arcadeDoor }),
   def({ id: 'ba_downpipe', label: 'rusty downpipe from the roof gutter', family: 'utility', size: [0.088, 6.26, 0.159], usedBy: ['back_alley'], surface: 'metal', shadow: false, build: (b) => downpipe(b, 6.2) }),
   def({ id: 'ba_laundry', label: 'laundry pegged on the alley line, a towel over AC4', family: 'utility', size: LAUNDRY_SIZE, usedBy: ['back_alley'], surface: 'cloth', shadow: true, build: laundry }),
   // P4-026 (past era): the old galvanised dustbin and the wall vent before Denki broke it open.
