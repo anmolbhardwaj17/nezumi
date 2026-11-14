@@ -29,7 +29,8 @@ import { bendPath, pathNearest, pathPointAt } from '../../prefabs/connectors/kit
 import { buildSign, type SignBuild } from '../../prefabs/sign';
 import { ensureSignageFonts, type SignSpec } from '../../signage/draw';
 import { BallField } from '../../balls/ballSet';
-import { atlasUV, BOARD_SCREEN, boardOf, MACHINE_ATLAS, makeMachineAtlas, reelUV, type AtlasRect } from './machineAtlas';
+import { atlasUV, BOARD_SCREEN, boardOf, MACHINE_ATLAS, MACHINE_FRAMES, makeMachineAtlas, reelUV, type AtlasRect } from './machineAtlas';
+import { useEnvGain } from '../../../render/envGain';
 import { crownBulbs, glassStreaks, machineMatrix, MachineSet, MK, toHall, type MachinePlace } from './machineKit';
 import {
   BACK_EXIT,
@@ -158,6 +159,8 @@ export const PACHINKO_LOOK = {
   glass: 1.0,
   /** P7-236: the counter cabinet laminate's tile (m): one panel column per machine (two columns a tile). */
   cabinetTile: 1.08,
+  /** P7-256: the machine kits' chrome reflection: the environment's radiance times `gain` plus `lift` (linear, warm). */
+  chrome: { gain: 3.6, lift: [0.11, 0.1, 0.085] as [number, number, number] },
 } as const;
 
 /**
@@ -190,7 +193,7 @@ const LIGHTS = {
 } as const;
 
 /** Machine frame colours (the cabinets' trim) and screen gradients (top, bottom). */
-const FRAMES = [0xc9a24a, 0xb0283a, 0xe6e2da, 0x1c1a22, 0x2a58b8, 0xc9a24a, 0x7a2a8a] as const;
+const FRAMES = MACHINE_FRAMES;
 const SCREENS: ReadonlyArray<readonly [number, number]> = [
   [0x40d8ff, 0x1830a0],
   [0xff5ab0, 0x5a1060],
@@ -607,7 +610,11 @@ async function build(ctx: BuildContext, _variant: RegionVariant): Promise<BuiltR
   const trayBallMat = new THREE.MeshStandardMaterial({ color: 0xd9dde3, metalness: 0.55, roughness: 0.26 });
   trayBallMat.name = 'pk_tray_balls';
   matsOwn.push(trayBallMat);
-  const machines = new MachineSet(machinePlaces, (id) => propKit.material(id), trayBallMat);
+  // P7-256: the kits' chrome (the trim ring round the glass, the trays, the handle) on its own metal material whose
+  // reflection is lifted (`useEnvGain`): under the hall's dim interior map it read mid grey; a parlour's chrome mirrors a
+  // hall of lit machines. The hall's other metal (rails, trims) keeps the shared one.
+  const chrome = useEnvGain(propKit.ownMaterial('metal', 'pk_chrome') as THREE.MeshStandardMaterial, LK.chrome);
+  const machines = new MachineSet(machinePlaces, (id) => (id === 'metal' ? chrome : propKit.material(id)), trayBallMat);
   root.add(machines.group);
   disposers.push(() => machines.dispose());
 

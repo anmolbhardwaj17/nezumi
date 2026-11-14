@@ -20,6 +20,12 @@ export interface PrefabDef {
   usedBy: string[];
   build(b: PartBuilder): void;
   /**
+   * P7-272: the same parts as `build`, made in stages (yield between them). A background build (`PropKit.prefabSliced`)
+   * gives the frame back between stages: a big prefab built cold (the first vending machine, about 220 parts) was one
+   * 60 ms frame. Optional; `build` must make the same parts.
+   */
+  steps?(b: PartBuilder): Generator<void, void, void>;
+  /**
    * Solid pieces for the rat to walk on or bump into. Leave it out for things lower than the rat's 2 cm auto-step
    * (coins, receipts, cables, caps) so they never snag; those are visual only.
    */

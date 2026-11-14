@@ -65,6 +65,11 @@ const mulHex = (hex: number, tint: number, k = 1): number => {
  * side seams and vents, stickers and rust. The kickplate, slot, pocket under it and colliders are unchanged.
  */
 function vendingMachine(b: PartBuilder, tint = 0xffffff): void {
+  for (const it = vendingSteps(b, tint); !it.next().done; );
+}
+
+/** P7-272: the vending machine's parts in stages (a background build gives the frame back between them). */
+function* vendingSteps(b: PartBuilder, tint: number): Generator<void, void, void> {
   const w = VENDING.w;
   const d = VENDING.d;
   const h = VENDING.h;
@@ -93,6 +98,7 @@ function vendingMachine(b: PartBuilder, tint = 0xffffff): void {
     b.box('paint', 0x0c0d10, [0.0016, 0.19, 0.16], { at: [s * (w / 2 + 0.001), 0.42, -d / 2 + 0.14] });
     for (let k = 0; k < 6; k++) b.box('enamel', sideC, [0.008, 0.014, 0.15], { at: [s * (w / 2 + 0.003), 0.345 + k * 0.03, -d / 2 + 0.14], rot: [0, 0, s * 0.7] });
   }
+  yield;
   // The door: slab pieces round the window and the pocket, a hinge strip down its left edge, the lock low on the right.
   const E = D.edge;
   const W = D.win;
@@ -110,6 +116,7 @@ function vendingMachine(b: PartBuilder, tint = 0xffffff): void {
   b.box('metal', 0x8a9098, [0.01, D.top - bb - 0.02, 0.022], { at: [-E - 0.002, (D.top + bb) / 2, fz - 0.03] });
   b.cyl('metal', 0xc0c6cc, 0.012, 0.012, 0.01, { at: [0.4, 0.55, fz + 0.005], rot: [HALF_PI, 0, 0] }, 12);
   b.box('paint', 0x0c0d10, [0.003, 0.012, 0.002], { at: [0.4, 0.55, fz + 0.0105] });
+  yield;
   // The window: a black bezel lining the recess, the shelf lips with their price strips and the push buttons, a glass
   // sill and a streak of reflection on the glass (additive haze: the glass itself does not hide the rows).
   const back = fz - D.recess;
@@ -142,6 +149,7 @@ function vendingMachine(b: PartBuilder, tint = 0xffffff): void {
       return 0.06 + 0.7 * streak + 0.45 * thin;
     });
   }
+  yield;
   // The control column: the price display's bezel (the digits are the region's), the bill feeder with its green LED, the
   // coin slot, the return lever, a card reader, the change cup (a hollow steel scoop).
   const cx = D.col.x;
@@ -160,6 +168,7 @@ function vendingMachine(b: PartBuilder, tint = 0xffffff): void {
   b.box('metal', 0xb8bec6, [0.09, 0.034, 0.006], { at: [cx, 0.777, fz + 0.065] });
   for (const s of [-1, 1]) b.box('metal', 0xaab0b8, [0.006, 0.04, 0.06], { at: [cx + s * 0.045, 0.78, fz + 0.038] });
   b.box('metal', 0xc8ccd2, [0.1, 0.008, 0.03], { at: [cx, 0.822, fz + 0.022] });
+  yield;
   // Dispenser pocket: dark walls, a steel floor, a smoked push flap on a hinge with an arrow, a can lying inside, a bezel.
   const pw = K.x1 - K.x0;
   const pmx = (K.x0 + K.x1) / 2;
@@ -180,6 +189,7 @@ function vendingMachine(b: PartBuilder, tint = 0xffffff): void {
   b.box('paint', 0x1b1e24, [pw + 0.04, 0.02, 0.006], { at: [pmx, K.y0 - 0.01, fz + 0.003] });
   for (const x of [K.x0 - 0.01, K.x1 + 0.01]) b.box('paint', 0x1b1e24, [0.02, ph, 0.006], { at: [x, pmy, fz + 0.003] });
   b.box('metal', 0xc8ccd2, [pw + 0.02, 0.012, 0.03], { at: [pmx, K.y0 - 0.016, fz + 0.012] });
+  yield;
   // Stickers on the door (a yellow disc, a white card with a blue band, a torn one), a scuffed band where shoes kick it,
   // rust at the kickplate's corners.
   b.cyl('paper', 0xe8c43a, 0.028, 0.028, 0.002, { at: [-0.32, 0.6, fz + 0.001], rot: [HALF_PI, 0, 0] }, 16);
@@ -204,6 +214,7 @@ function vendingMachine(b: PartBuilder, tint = 0xffffff): void {
     b.box('enamel', 0x5a6068, [0.012, 0.005, 0.0015], { at: [s * (sl - 0.002), 0.05, fz + 0.004], rot: [0, s * 0.6, s * 0.35] });
   }
   dustPatch(b, 0.18, fz + 0.06, 0.08, 0.035, 9, 0x7a746a);
+  yield;
   // Under the machine: levelling feet, the compressor's coil and cord, dust bunnies and the lost coins every kid looks for.
   underGap(b, { w: w - 0.04, back: -d / 2 + 0.02, front: fz - plate - 0.005, h: bb - 0.004, coils: true, cable: true, coin: true, bunnies: 5, keepClear: [[-sl - 0.02, sl + 0.02]], seed: 191 });
   // A warm compressor glow pooled at the back of the pocket (additive, under the bloom threshold).
@@ -242,7 +253,7 @@ const VENDING_DEF_BASE = { family: 'furniture', size: [0.932, 1.837, 0.818], use
  * tint multiplied every part). Same colliders and size as `sg_vending`.
  */
 export function vendingVariant(i: number, tint: number): PrefabDef {
-  return def({ id: `sg_vending_${i}`, label: `drink vending machine ${i + 1} (tinted)`, ...VENDING_DEF_BASE, size: [...VENDING_DEF_BASE.size], usedBy: [...VENDING_DEF_BASE.usedBy], build: (b) => vendingMachine(b, tint) });
+  return def({ id: `sg_vending_${i}`, label: `drink vending machine ${i + 1} (tinted)`, ...VENDING_DEF_BASE, size: [...VENDING_DEF_BASE.size], usedBy: [...VENDING_DEF_BASE.usedBy], build: (b) => vendingMachine(b, tint), steps: (b) => vendingSteps(b, tint) });
 }
 
 /** The tobacco window's centre height and the pack rows (prefab frame): the prefab's packs and the region's lit faces. */
@@ -714,7 +725,7 @@ function canCrate(b: PartBuilder): void {
 }
 
 export const SHOTENGAI_PREFABS: readonly PrefabDef[] = [
-  def({ id: 'sg_vending', label: 'drink vending machine with a 9 cm slot under it', ...VENDING_DEF_BASE, size: [...VENDING_DEF_BASE.size], usedBy: [...VENDING_DEF_BASE.usedBy], build: (b) => vendingMachine(b, 0xffffff) }),
+  def({ id: 'sg_vending', label: 'drink vending machine with a 9 cm slot under it', ...VENDING_DEF_BASE, size: [...VENDING_DEF_BASE.size], usedBy: [...VENDING_DEF_BASE.usedBy], build: (b) => vendingMachine(b, 0xffffff), steps: (b) => vendingSteps(b, 0xffffff) }),
   def({
     id: 'sg_tobacco',
     label: 'old tobacco vending machine, teal coin return (the drop)',

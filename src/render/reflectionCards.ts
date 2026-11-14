@@ -85,6 +85,8 @@ export interface ReflectionCardSpec {
   floorY?: number;
   /** Follows this practical's level (its light's or material's strength over its base). */
   practical?: Practical;
+  /** P7-272: or its own level now (a face on a shared atlas: its channel over its base), checked before `practical`. */
+  level?: () => number;
 }
 
 /** One emitter as the cards see it. */
@@ -312,6 +314,7 @@ export function collectCardSources(root: THREE.Object3D, practicals: readonly Pr
       facing: s.facing ? new THREE.Vector3(s.facing[0], 0, s.facing[2]).normalize() : null,
       floorY: s.floorY ?? groundY,
       level: () => {
+        if (s.level) return Math.min(2, Math.max(0, s.level()));
         if (!p) return 1;
         const now = p.light ? p.light.intensity : (p.material?.emissiveIntensity ?? pBase);
         return Math.min(2, Math.max(0, now / pBase));

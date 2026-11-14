@@ -39,6 +39,9 @@ import { addCarrierLights } from '../../../actors/ai/carrierLights';
 import { roarZone } from '../../../systems/noiseWindows';
 import type { DecalPlacement as DecalSpot } from '../../prefabs/decals';
 import { buildEast, type EastBuilt } from './east';
+import { makeHallPicture } from './hallPicture';
+import { buildFaceAtlas, type FaceAtlas, type FacePiece } from '../../prefabs/faceAtlas';
+import { textureAverage } from '../../../render/reflectionCards';
 import { SHOP_FRONT, shopInteriorGeometry, shopInteriorPixels, type ShopBay } from './shopFronts';
 import {
   ALLEY,
@@ -70,6 +73,7 @@ import {
   ROOF_HOOKS,
   SHOTENGAI_POLES,
   SHOTENGAI_SIGNS,
+  type PlacedSign,
   SHUTTER_GAP,
   SODIUM_LAMPS,
   TOBACCO,
@@ -197,6 +201,70 @@ export const FAR_DETAIL = { gap: 12, afterFrames: 30 } as const;
 /** Bay kinds along each row, one per 4 m bay (x = 4 i to 4 i + 4). North row faces +z, south row faces -z. */
 const NORTH = ['shutter', 'ramen', 'shutter', 'pawn', 'shutter', 'shutter', 'pachinko', 'shutter', 'shutter', 'shutter'] as const;
 const SOUTH = ['shutter', 'shutter', 'shutter', 'shutter', 'alley', 'shutter', 'shutter', 'shutter', 'koban', 'shutter'] as const;
+/** P7-272: the pachinko front's signs whose faces go on the region's face atlas with the marquee bulbs (one draw). */
+const FACE_ATLAS_SIGNS = new Set(['pachinko_neon', 'kinryu_neon', 'pachinko_auto_door', 'pachinko_open', 'pachinko_nobori']);
+
+/**
+ * P7-272: a built sign's face as a face atlas piece: its plane moved into the half's space, its canvases, its roughness and
+ * metalness; the plane itself stays in the sign's group, hidden. With a glow, the reflection card the face had on its own
+ * (its emissive picture's average, at its base), without the intensity (the caller adds it).
+ */
+function facePieceOf(s: PlacedSign, b: SignBuild, half: THREE.Object3D, hidden: THREE.Material): { piece: FacePiece; card: Omit<ReflectionCardSpec, 'intensity'> } | null {
+  const plane = b.group.children.find((c) => c.name.startsWith('sign:')) as THREE.Mesh | undefined;
+  const map = b.face.map?.image as HTMLCanvasElement | undefined;
+  if (!plane || !map) return null;
+  const glowTex = s.spec.style === 'neon' ? b.face.emissiveMap : null;
+  half.updateMatrixWorld(true);
+  const rel = new THREE.Matrix4().copy(half.matrixWorld).invert().multiply(plane.matrixWorld);
+  const geo = plane.geometry.clone().applyMatrix4(rel);
+  plane.visible = false;
+  plane.material = hidden;
+  const avg = glowTex ? textureAverage(glowTex) : null;
+  const centre = new THREE.Vector3().setFromMatrixPosition(plane.matrixWorld);
+  const card: Omit<ReflectionCardSpec, 'intensity'> = {
+    center: [centre.x, centre.y, centre.z],
+    half: [s.spec.width / 2, s.spec.height / 2, 0],
+    color: avg ? new THREE.Color().setRGB(avg.r, avg.g, avg.b, THREE.LinearSRGBColorSpace).getHex() : 0xffffff,
+    facing: [Math.sin(s.yaw), 0, Math.cos(s.yaw)],
+  };
+  return {
+    piece: {
+      name: s.id,
+      map,
+      glow: (glowTex?.image as HTMLCanvasElement | undefined) ?? null,
+      geo,
+      roughness: b.face.roughness,
+      metalness: b.face.metalness,
+      ...(s.spec.height > s.spec.width ? { rotate: true } : {}),
+      level: glowTex ? b.face.emissiveIntensity : 0,
+    },
+    card,
+  };
+}
+
+/** P7-272: a flat colour picture and its glow (16 px canvases) for a face atlas piece of one colour (the marquee bulbs). */
+function solidPicture(color: number, glow: number): { map: HTMLCanvasElement; glow: HTMLCanvasElement } {
+  const one = (hex: number): HTMLCanvasElement => {
+    const c = document.createElement('canvas');
+    c.width = 16;
+    c.height = 16;
+    const g = c.getContext('2d');
+    if (g) {
+      g.fillStyle = `#${hex.toString(16).padStart(6, '0')}`;
+      g.fillRect(0, 0, 16, 16);
+    }
+    return c;
+  };
+  return { map: one(color), glow: one(glow) };
+}
+
+/** P7-272: every uv of a geometry at the picture's middle (a one colour piece). */
+function oneUV(geo: THREE.BufferGeometry): THREE.BufferGeometry {
+  const n = geo.getAttribute('position').count;
+  geo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 2).fill(0.5), 2));
+  return geo;
+}
+
 /** Shutter paint tints (the delivered painted shutter is blue: these push some toward grey, green and rust). */
 const SHUTTER_TINTS = [0xffffff, 0xc8c4bc, 0xb8d0c4, 0xd8b8a8, 0xe0e4e8, 0xa8b0c0];
 
@@ -664,6 +732,11 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   lanternMat.emissiveMap = lanternMat.map;
   const lanternPractical: Practical = { material: lanternMat, emissiveBase: 1.1, minOn: 0.2 };
   practicals.push(lanternPractical);
+  // P7-256: the hall through the pachinko parlour's glass, painted with the hall's own machine boards (a few ms of canvas).
+  await ctx.slice?.();
+  const hallTex = makeHallPicture();
+  textures.push(hallTex);
+  await ctx.slice?.();
   // P3-023: the east half's dressing (the pachinko front and its doors, the koban, the east lantern line, the cable tray, the
   // roof walkway, more bicycles, the railway past the exit).
   const eastBuilt: EastBuilt = buildEast({
@@ -682,6 +755,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     decal: (p: DecalSpot) => decalsBy[halfOf(p.pos[0])].push(p),
     addLight,
     glowTex,
+    hallTex,
     wind,
     mats: { housing, rail, steelDark, black, rope, pachinkoGlow, kobanGlow, redLamp, lantern: lanternMat, stone: pillarMat },
   });
@@ -1162,6 +1236,12 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   await ctx.slice?.(); // P7-270: the build's tail spread over frames in a background build
   // ---- Signage (needs a DOM canvas; skipped in Node tests). Every text is from the word list.
   const signs: SignBuild[] = [];
+  let faceAtlas: FaceAtlas | null = null;
+  const facePieces: FacePiece[] = [];
+  const atlasNeon: Array<{ ch: number; base: number; card: Omit<ReflectionCardSpec, 'intensity'> }> = [];
+  let bulbCh: [number, number] | null = null;
+  // Without a DOM (Node) there are no signs and no atlas: the bulb geometry is only disposed.
+  if (!hasDom) geos.push(...eastBuilt.bulbs.sets);
   if (hasDom) {
     await ensureSignageFonts();
     const byId = new Map<string, SignBuild>();
@@ -1170,6 +1250,9 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     // bake layout hash must match the browser's).
     const frameMat = signFrameMaterial(kit);
     const frames: Record<HalfId, THREE.Mesh[]> = { west: [], east: [] };
+    // P7-272: the pachinko front's sign faces go on one face atlas with the marquee's bulbs (one draw); their own planes
+    // stay in the sign groups, hidden (the flicker probe's screen box reads them).
+    const hiddenFace = kit.track(new THREE.MeshBasicMaterial({ visible: false }));
     let signT = performance.now();
     for (const s of SHOTENGAI_SIGNS) {
       // P7-270: a sign's canvas costs a few ms: a background build gives the frame back every ~8 ms of them.
@@ -1183,24 +1266,46 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
       b.group.position.set(...s.pos);
       b.group.rotation.y = s.yaw;
       halves[halfOf(s.pos[0])].add(b.group);
-      if (b.frame) frames[halfOf(s.pos[0])].push(b.frame);
+      // P7-272: every frame receives shadows (the neon ones did not: one merged frame mesh a half, not two; dark steel).
+      if (b.frame) {
+        b.frame.receiveShadow = true;
+        frames[halfOf(s.pos[0])].push(b.frame);
+      }
       signs.push(b);
-      if (b.practical) practicals.push(b.practical);
+      const onAtlas = FACE_ATLAS_SIGNS.has(s.id) && !first ? facePieceOf(s, b, halves[halfOf(s.pos[0])], hiddenFace) : null;
+      if (onAtlas) facePieces.push(onAtlas.piece);
+      if (b.practical && !onAtlas) practicals.push(b.practical);
       // P2B-026: the izakaya's and the pachinko parlour's neon buzz (irregular small drops, now and then a drop out).
       const neon = b.practical;
       if (neon && s.spec.style === 'neon') {
+        const ch = onAtlas ? facePieces.length - 1 : -1;
+        if (onAtlas) atlasNeon.push({ ch, base: neon.emissiveBase ?? 1, card: onAtlas.card });
         motion.addFlicker({
           id: `neon_${s.id}`,
           kind: 'neon',
           seed: s.spec.seed ?? 1,
           where: b.group,
           apply: (sm) => {
-            if (neon.material && neon.emissiveBase !== undefined) neon.material.emissiveIntensity = neon.emissiveBase * practicalLevel(neon, motionScale) * sm.level;
+            if (neon.emissiveBase === undefined) return;
+            const k = neon.emissiveBase * practicalLevel(neon, motionScale) * sm.level;
+            if (ch >= 0) faceAtlas?.setLevel(ch, k);
+            else if (neon.material) neon.material.emissiveIntensity = k;
           },
         });
       }
       if (s.id === 'noren') clothNoren(b.group, s.spec.width, s.spec.height);
     }
+    // P7-272: the marquee's two bulb sets join the atlas (each set its own channel, the chase writes their levels).
+    const B = eastBuilt.bulbs;
+    bulbCh = [facePieces.length, facePieces.length + 1];
+    B.sets.forEach((geo, k) => facePieces.push({ name: `pachinko_bulbs_${k}`, ...solidPicture(B.color, B.glow), geo: oneUV(geo), roughness: B.roughness, metalness: 0, level: B.levels(0, 1)[k] }));
+    faceAtlas = buildFaceAtlas(facePieces, 'sg_pachinko_faces');
+    halves.east.add(faceAtlas.mesh);
+    textures.push(...faceAtlas.textures);
+    kit.track(faceAtlas.material);
+    geos.push(faceAtlas.geometry);
+    const atlas = faceAtlas;
+    for (const n of atlasNeon) reflectionCards.push({ ...n.card, intensity: n.base, level: () => atlas.level(n.ch) / n.base });
     for (const id of ['west', 'east'] as HalfId[]) {
       const merged = mergeStaticMeshes(halves[id], frames[id], `sign_frames_${id}`);
       geos.push(...merged.geos);
@@ -1338,6 +1443,11 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     wind.update(t);
     mist?.update(t);
     eastBuilt.update(t, look.lighting.practicals);
+    if (faceAtlas && bulbCh) {
+      const [a, b] = eastBuilt.bulbs.levels(t, look.lighting.practicals);
+      faceAtlas.setLevel(bulbCh[0], a);
+      faceAtlas.setLevel(bulbCh[1], b);
+    }
   };
 
   const smallIds = new Set(['coin', 'cigarette_butt', 'bottle_cap', 'paper_ball', 'paper_scrap', 'can_drink', 'can_crushed', 'pull_tab', 'rubber_band', 'chopsticks']);

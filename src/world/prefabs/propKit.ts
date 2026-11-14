@@ -170,8 +170,16 @@ export class PropKit {
     if (hit) return hit;
     const def = this.def(id);
     const b = new PartBuilder();
-    const t = performance.now();
-    def.build(b);
+    let t = performance.now();
+    if (def.steps) {
+      // P7-272: a staged prefab gives the frame back between its stages too.
+      for (const it = def.steps(b); !it.next().done; ) {
+        if (performance.now() - t > overMs) {
+          await slice();
+          t = performance.now();
+        }
+      }
+    } else def.build(b);
     if (performance.now() - t > overMs) await slice();
     return this.built.get(id) ?? this.finish(id, def, b);
   }

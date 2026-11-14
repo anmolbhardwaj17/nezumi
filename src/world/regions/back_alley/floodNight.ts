@@ -7,6 +7,9 @@ import type { PropKit } from '../../prefabs/propKit';
 import { buildFloodVan, type FloodVanModel } from './floodVan';
 import { BA, FLOOD_VAN, KITCHEN_DOOR, PAST_BASKET, PAST_VAN_SPOT } from './layout';
 
+/** P7-272: young Shiro's cat look (the region's `shapesAhead` meshes it in a worker before a background build). */
+export const KIT_SHIRO_LOOK = 'kit_shiro' as const;
+
 /**
  * P4-033: the back alley's staging for M28's flood scene (`BuiltRegion.cutsceneStage`, the past night alley only), built with
  * the region (hidden) so the cutscene meshes and compiles nothing mid shot. Args, all optional:
@@ -95,7 +98,7 @@ export function buildFloodNight(o: { kit: SurfaceKit; propKit: PropKit; geos: TH
   const kitFeet: Vec3Tuple = [basketHome[0], S + PAST_BASKET.feetY, basketHome[2]];
   // Facing out of the basket toward the alley (south east): the man comes from there.
   const KIT_YAW = 0.35;
-  const kitten = new CatWalker({ id: 'm28_kit_shiro', look: 'kit_shiro', at: kitFeet, yaw: KIT_YAW }, () => null, null);
+  const kitten = new CatWalker({ id: 'm28_kit_shiro', look: KIT_SHIRO_LOOK, at: kitFeet, yaw: KIT_YAW }, () => null, null);
   // Under the night storm's sepia a white kitten burns to a flat cut out (as in M24's day): a little darker fur keeps its shape.
   kitten.object.traverse((ob) => {
     const m = (ob as THREE.Mesh).material;

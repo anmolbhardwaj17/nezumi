@@ -617,6 +617,8 @@ export const SHOTENGAI_SIGNS: PlacedSign[] = [
   { id: 'pachinko_neon', spec: { style: 'neon', lines: ['パチンコ'], orientation: 'v', width: 0.5, height: 1.8, color: '#2ee6d6', seed: 216, ppm: 400 }, pos: [27.6, 3.6, -SG.front + 0.02], yaw: 0 },
   { id: 'kinryu_neon', spec: { style: 'neon', lines: ['金龍'], orientation: 'h', width: 1.9, height: 0.62, color: '#ffc23d', seed: 218, ppm: 300 }, pos: [25.6, 3.4, -SG.front + 0.02], yaw: 0 },
   { id: 'pachinko_auto_door', spec: { style: 'plate', lines: ['自動ドア'], orientation: 'h', width: 0.34, height: 0.08, color: '#e8e0d0', ground: '#e8e0d0', ink: '#1a1408', seed: 219 }, pos: [PACHINKO_DOOR_X, PACHINKO.door.h + 0.06, -PACHINKO.glassZ + 0.025], yaw: 0 },
+  // P7-256: an "open" plate at rat height on the east window's kick panel (entrance detail; on the face atlas, no draw).
+  { id: 'pachinko_open', spec: { style: 'plate', lines: ['営業中'], orientation: 'h', width: 0.24, height: 0.08, color: '#efe6cf', ground: '#efe6cf', ink: '#c8281f', seed: 222 }, pos: [27.35, 0.15, -SG.front + 0.012], yaw: 0 },
   { id: 'pachinko_nobori', spec: { style: 'poster', lines: ['金龍'], orientation: 'v', width: 0.34, height: 1.45, color: '#c8281f', ground: '#c8281f', ink: '#ffd84a', seed: 220, ppm: 400 }, pos: [NOBORI.x - 0.2, 2.12, NOBORI.z], yaw: 0 },
   { id: 'koban_box', spec: { style: 'box', lines: ['交番'], orientation: 'h', width: 0.66, height: 0.22, color: '#1d4f8c', ground: '#e6eff5', ink: '#173f73', seed: 217 }, pos: [34.2, 2.15, KOBAN.z0 - 0.02], yaw: Math.PI },
   { id: 'walkway_staff', spec: { style: 'plate', lines: ['関係者以外立入禁止'], orientation: 'h', width: 0.4, height: 0.09, color: '#e3b916', hazard: true, seed: 221 }, pos: [(LADDER.x0 + LADDER.x1) / 2, 1.55, LADDER.z + 0.03], yaw: 0 },

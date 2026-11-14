@@ -31,7 +31,8 @@ import { buildSign, type SignBuild } from '../../prefabs/sign';
 import { ensureSignageFonts } from '../../signage/draw';
 import { BACK_ALLEY_PREFABS, CRATE_SIDE, laundryPieces } from './props';
 import { buildPestVan, SWEEP_ID, type PestVan } from './pestVan';
-import { buildFloodNight, type FloodNightStaging } from './floodNight';
+import { buildFloodNight, KIT_SHIRO_LOOK, type FloodNightStaging } from './floodNight';
+import { catShapeAhead } from '../../../actors/cat/catShapeAhead';
 import { DEN_PREFABS } from '../den/props';
 import { KITCHEN_PREFABS } from '../ramen_kitchen/props';
 import { BAIT_BOX, disposeBaitBox, makeBaitBox } from '../../../actors/ai/baitBox';
@@ -817,7 +818,13 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   const signList = past ? BACK_ALLEY_PAST_SIGNS : BACK_ALLEY_SIGNS;
   if (hasDom) {
     await ensureSignageFonts();
+    await ctx.slice?.(); // P7-272: the signs' canvases a few a frame in a background build (the look ahead of M28's cut)
+    let signT = performance.now();
     for (const s of signList) {
+      if (ctx.slice && performance.now() - signT > 8) {
+        await ctx.slice();
+        signT = performance.now();
+      }
       const b = buildSign(s.spec, kit);
       b.group.position.set(...s.pos);
       b.group.rotation.y = s.yaw;
@@ -828,6 +835,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   }
 
   // ---- Merge the static hand built meshes by material.
+  await ctx.slice?.(); // P7-272: the merge on a frame of its own in a background build
   const merged = mergeStaticMeshes(root, statics, 'back_alley_static');
   geos.push(...merged.geos);
   root.traverse((o) => {
@@ -973,6 +981,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   // cutscene (`cutsceneStage`), built here hidden so nothing is meshed or compiled mid shot.
   let floodNight: FloodNightStaging | null = null;
   if (past && variant.time === 'night') {
+    await ctx.slice?.(); // P7-272: M28's staging (the van, young Shiro) on a frame of its own in a background build
     floodNight = buildFloodNight({ kit, propKit, geos });
     root.add(floodNight.group);
     disposers.push(() => floodNight?.dispose());
@@ -1135,4 +1144,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
 export const backAlley: RegionModule = {
   id: 'back_alley',
   build: (ctx, variant) => build(ctx, variant),
+  // P7-272: M28's flood staging (past night) builds young Shiro: his body meshed on the main thread was a 0.45 s frame in
+  // the cutscene's look ahead (M28_flood s1). A background build has the worker mesh it first.
+  shapesAhead: (variant) => (variant.era === 'past' && variant.time === 'night' ? catShapeAhead(KIT_SHIRO_LOOK) : Promise.resolve()),
 };

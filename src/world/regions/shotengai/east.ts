@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { ColliderDesc } from '../../../physics/colliders';
 import { boxFromBounds } from '../../../physics/colliders';
 import type { Surface } from '../../../systems/noise';
@@ -14,6 +15,8 @@ import type { V3 } from '../../prefabs/parts';
 import type { Placement } from '../../prefabs/placement';
 import type { DecalPlacement } from '../../prefabs/decals';
 import { AutoDoor, type AutoDoorSpec } from '../../prefabs/autoDoor';
+import { mergeStaticMeshes } from '../../prefabs/mergeStatic';
+import { glassStreakTexture, hallCrop } from './hallPicture';
 import {
   AWNING_PACHINKO,
   AWNING_TOP,
@@ -38,7 +41,6 @@ import {
   WALKWAY,
   type HalfId,
 } from './layout';
-import { pachinkoHallPixels } from './pixels';
 
 /**
  * P3-023: the arcade's east half dressed for the night (x 20 to 40): the Golden Dragon pachinko front with its live neon
@@ -73,6 +75,8 @@ export interface EastHost {
   decal(p: DecalPlacement): void;
   addLight(name: string, pos: V3, color: number, intensity: number, distance: number, minOn?: number, decay?: number): THREE.PointLight;
   glowTex(px: Uint8Array, w: number, h: number): THREE.DataTexture;
+  /** P7-256: the hall seen through the parlour's glass (`makeHallPicture`: the machines with the hall's own boards). */
+  hallTex: THREE.Texture;
   wind: WindSet;
   mats: {
     housing: THREE.MeshStandardMaterial;
@@ -91,8 +95,9 @@ export interface EastHost {
 
 /** P3-023 render numbers for the east half (render only: none reaches the light gem). */
 export const EAST_LOOK = {
-  /** The hall seen through the doors and windows (emissive of its picture), and the vestibule's ceiling glow. */
-  hall: 0.55,
+  /** The hall seen through the doors and windows (emissive of its picture), and the vestibule's ceiling glow. P7-256: 0.75
+   *  (the hall boxes' surfaces are darker pictures than the old flat card: lit machines in a dim room). */
+  hall: 0.75,
   /** The marquee bulbs: lit and dimmed level, chase rate (steps a second). */
   bulbs: { on: 2.2, off: 0.35, rate: 3.2 },
   /** Bake fills by night: the marquee's gold on the canopy and tile, the doors' warm spill, the koban's red lamp and cool
@@ -103,6 +108,8 @@ export const EAST_LOOK = {
   work: 1.6,
   /** P7-262: the koban booth's pale wall: its tint and how much of the soot map's variation shows (mean measured, linear). */
   kobanPale: { tint: 0xd8dcdc, soften: { mean: 0.06, strength: 0.22, min: 0.7, max: 1.1 } },
+  /** P7-256: the parlour's glass opacity under its streak alpha map (0.59 of it between the streaks: about the old 0.2). */
+  glassOpacity: 0.32,
 } as const;
 
 /** The pachinko door's sensors and timing (`AutoDoor`): walkers out front and in the vestibule, the rat only inside. */
@@ -121,8 +128,13 @@ export interface EastBuilt {
   stepActors(dt: number, humans: readonly Vec3Tuple[], rat: Vec3Tuple | null): void;
   /** The physics api from `onPhysics` (the door's collider goes in and out through it). */
   onPhysics(api: RegionPhysicsApi): void;
-  /** Per frame: the marquee chase. */
+  /** Per frame (nothing now: the region writes the marquee chase, `bulbs.levels`, into its face atlas). */
   update(t: number, level: number): void;
+  /**
+   * P7-272: the marquee's two bulb sets as plain geometry (world space, uv anywhere: one colour), for the region's face
+   * atlas (one draw with the signs' faces), their colours (sRGB hex: the unlit glass, the glow) and the chase's levels now.
+   */
+  bulbs: { sets: [THREE.BufferGeometry, THREE.BufferGeometry]; color: number; glow: number; roughness: number; levels(t: number, level: number): [number, number] };
   /** Debug state (`region('shotengaiDoors')`). */
   debug(): unknown;
   /** Emissive materials whose merged meshes get explicit reflection cards instead of one automatic card for the lot. */
@@ -146,7 +158,15 @@ export function buildEast(H: EastHost): EastBuilt {
   const tarp = kit.surface({ color: 0x2c4468, roughness: 0.75, wet: false });
   // The glass of the automatic doors: transparent (never mirrored, never a wet mask), a cool tint over the lit vestibule.
   const doorGlass = kit.track(new THREE.MeshStandardMaterial({ color: 0x9fc4d8, roughness: 0.06, metalness: 0.1, transparent: true, opacity: 0.2, depthWrite: false }));
-  const hallTex = H.glowTex(pachinkoHallPixels(41), 128, 96);
+  // P7-256: streaks on the glass (map and alpha map: denser and brighter along two diagonal streaks).
+  const streaks = glassStreakTexture();
+  if (streaks) {
+    doorGlass.map = streaks;
+    doorGlass.alphaMap = streaks;
+    doorGlass.opacity = EAST_LOOK.glassOpacity;
+    H.textures.push(streaks);
+  }
+  const hallTex = H.hallTex;
   const hallMat = kit.track(new THREE.MeshStandardMaterial({ color: 0x140e08, emissive: 0xffffff, emissiveMap: hallTex, emissiveIntensity: EAST_LOOK.hall, roughness: 0.6 }));
   H.practicals.push({ material: hallMat, emissiveBase: EAST_LOOK.hall, minOn: 0.9 });
   const work = kit.track(new THREE.MeshStandardMaterial({ color: 0x3a2a12, emissive: 0xffd49a, emissiveIntensity: EAST_LOOK.work, roughness: 0.5 }));
@@ -160,19 +180,63 @@ export function buildEast(H: EastHost): EastBuilt {
   const P = PACHINKO;
   const D = P.door;
   const front = -SG.front;
+  // P7-256 (Anmol: the view through the glass must look rich, with depth): behind each display window and the vestibule's
+  // inner doors the hall is a box of real depth (`hallBox`): an aisle between two islands of machines (their faces down its
+  // sides), the cross island at its end, the carpet and the mirrored ceiling with its light strips, every surface a crop of
+  // the hall picture (`hallPicture.ts`, the hall's own boards). All on the hall material: one merged mesh, out of the bake.
+  const hallPieces: THREE.Mesh[] = [];
+  // P7-256: the vestibule's side walls reach 12 cm out of the doors' frame (20 before): the window boxes beside them reach
+  // past their windows' edges, and the door box's sides stand just inside the window boxes' (no face shows the other box).
+  const VEST_SIDE = 0.12;
+  const HALL_H = 2.4;
+  const hallPlane = (geo: THREE.BufferGeometry, pos: V3, rot: V3): void => {
+    hallPieces.push(H.mesh(geo, hallMat, pos, { rot, receive: false, dynamic: true, ...east }));
+  };
+  /** The hall box behind an opening: the aisle from x0 to x1, from z0 (the wall's back face) `depth` m in. */
+  const hallBox = (x0: number, x1: number, z0: number, depth: number): void => {
+    const w = x1 - x0;
+    const zb = z0 - depth;
+    hallPlane(cropUV(new THREE.PlaneGeometry(w, HALL_H), ...hallCrop('back', w)), [(x0 + x1) / 2, HALL_H / 2, zb], [0, 0, 0]);
+    // The sides run their crop from the front (u 0) back: the west one turned to face east, the east one mirrored.
+    hallPlane(cropUV(new THREE.PlaneGeometry(depth, HALL_H), ...hallCrop('side', depth)), [x0, HALL_H / 2, z0 - depth / 2], [0, HALF_PI, 0]);
+    hallPlane(flipU(cropUV(new THREE.PlaneGeometry(depth, HALL_H), ...hallCrop('side', depth))), [x1, HALL_H / 2, z0 - depth / 2], [0, -HALF_PI, 0]);
+    hallPlane(cropUV(new THREE.PlaneGeometry(w, depth), ...hallCrop('floor', w, depth)), [(x0 + x1) / 2, 0.002, z0 - depth / 2], [-HALF_PI, 0, 0]);
+    hallPlane(cropUV(new THREE.PlaneGeometry(w, depth), ...hallCrop('ceil', w, depth)), [(x0 + x1) / 2, HALL_H, z0 - depth / 2], [HALF_PI, 0, 0]);
+  };
+  /** Glass panes that never move: placed as more instances of the door leaves' glass (scaled), no draw of their own. */
+  const panes: THREE.Matrix4[] = [];
+  const pane = (x0: number, x1: number, y0: number, y1: number, z: number): void => {
+    const gw = P.panelW - 0.04;
+    const gh = D.h - 0.06;
+    panes.push(new THREE.Matrix4().makeTranslation((x0 + x1) / 2, (y0 + y1) / 2, z).multiply(new THREE.Matrix4().makeScale((x1 - x0) / gw, (y1 - y0) / gh, 1)));
+  };
   // The two wall pieces either side of the doors, each with a display window looking into the hall.
   for (const [w, a, b] of [
     [P.windows[0], P.x0, D.x0 - 0.05],
     [P.windows[1], D.x1 + 0.05, P.x1],
   ] as const) {
-    H.solid([a, 0, -SG.wall], [b, AWNING_TOP, front - 0.03], gold, 'pachinko_front', 'metal', east);
-    // The window: the hall picture recessed 3 cm in a dark steel frame, a kick panel under it.
-    const pw = w.x1 - w.x0;
-    const ph = P.windowY[1] - P.windowY[0];
-    // The hall pictures (windows, inner doors, the vestibule ceiling's light strips) are one merged static mesh: each shows its
-    // own crop of the picture.
-    const pic = H.mesh(cropUV(new THREE.PlaneGeometry(pw, ph), w === P.windows[0] ? 0 : 0.55, 0.45, 0, 0.86), hallMat, [(w.x0 + w.x1) / 2, (P.windowY[0] + P.windowY[1]) / 2, front - 0.029], { receive: false, ...east });
-    void pic;
+    // The wall's collider whole (the window is shut glass); drawn round the window's opening, its reveal dark steel.
+    H.colliders.push(boxFromBounds([a, 0, -SG.wall], [b, AWNING_TOP, front - 0.03], { tag: 'pachinko_front', surface: 'metal' }));
+    const [wy0, wy1] = P.windowY;
+    const zf = front - 0.03;
+    for (const [x0, y0, x1, y1] of [
+      [a, 0, w.x0 - 0.04, AWNING_TOP],
+      [w.x1 + 0.04, 0, b, AWNING_TOP],
+      [w.x0 - 0.04, 0, w.x1 + 0.04, wy0 - 0.04],
+      [w.x0 - 0.04, wy1 + 0.04, w.x1 + 0.04, AWNING_TOP],
+    ] as const)
+      H.solid([x0, y0, -SG.wall], [x1, y1, zf], gold, 'pachinko_front', null, east);
+    for (const [x0, y0, x1, y1] of [
+      [w.x0 - 0.04, wy0 - 0.04, w.x0, wy1 + 0.04],
+      [w.x1, wy0 - 0.04, w.x1 + 0.04, wy1 + 0.04],
+      [w.x0, wy0 - 0.04, w.x1, wy0],
+      [w.x0, wy1, w.x1, wy1 + 0.04],
+    ] as const)
+      H.solid([x0, y0, -SG.wall], [x1, y1, zf], M.steelDark, 'pachinko_reveal', null, east);
+    pane(w.x0, w.x1, wy0, wy1, front - 0.015);
+    // The aisle stops 1 cm short of the vestibule's side walls (they stand in the wall's depth next to the window).
+    const westOfDoors = w.x1 < D.x0;
+    hallBox(westOfDoors ? w.x0 - 0.1 : Math.max(w.x0 - 0.1, D.x1 + VEST_SIDE + 0.01), westOfDoors ? Math.min(w.x1 + 0.1, D.x0 - VEST_SIDE - 0.01) : w.x1 + 0.1, -SG.wall, 1.6);
     H.solid([w.x0 - 0.04, P.windowY[0] - 0.04, front - 0.03], [w.x1 + 0.04, P.windowY[0], front], M.steelDark, 'pachinko_sill', 'metal', east);
     H.solid([w.x0 - 0.04, P.windowY[1], front - 0.03], [w.x1 + 0.04, P.windowY[1] + 0.04, front], M.steelDark, 'pachinko_head', null, east);
     for (const x of [w.x0 - 0.04, w.x1]) H.solid([x, P.windowY[0], front - 0.03], [x + 0.04, P.windowY[1], front], M.steelDark, 'pachinko_jamb', null, east);
@@ -199,76 +263,95 @@ export function buildEast(H: EastHost): EastBuilt {
   const back = SG.front + P.vestibule;
   H.solid([D.x0 - 0.05, -0.3, -back], [D.x1 + 0.05, 0.008, front], carpet, 'pachinko_vestibule_floor', 'cloth', east);
   for (const [x0, x1] of [
-    [D.x0 - 0.2, D.x0 - 0.05],
-    [D.x1 + 0.05, D.x1 + 0.2],
+    [D.x0 - VEST_SIDE, D.x0 - 0.05],
+    [D.x1 + 0.05, D.x1 + VEST_SIDE],
   ] as const)
     H.solid([x0, 0, -back - 0.05], [x1, P.vestibuleH + 0.1, -SG.wall], gold, 'pachinko_vestibule_wall', 'metal', east);
-  H.solid([D.x0 - 0.2, P.vestibuleH, -back - 0.05], [D.x1 + 0.2, P.vestibuleH + 0.1, front - 0.03], M.housing, 'pachinko_vestibule_ceiling', null, east);
-  H.mesh(cropUV(new THREE.PlaneGeometry(D.x1 - D.x0 - 0.1, P.vestibule - 0.2), 0.2, 0.6, 0.86, 1), hallMat, [PACHINKO_DOOR_X, P.vestibuleH - 0.002, -(SG.front + P.vestibule / 2)], { rot: [HALF_PI, 0, 0], receive: false, ...east });
-  H.solid([D.x0 - 0.05, 0, -back - 0.05], [D.x1 + 0.05, P.vestibuleH, -back], M.steelDark, 'pachinko_vestibule_back', 'metal', east);
+  H.solid([D.x0 - VEST_SIDE, P.vestibuleH, -back - 0.05], [D.x1 + VEST_SIDE, P.vestibuleH + 0.1, front - 0.03], M.housing, 'pachinko_vestibule_ceiling', null, east);
+  hallPlane(cropUV(new THREE.PlaneGeometry(D.x1 - D.x0 - 0.1, P.vestibule - 0.2), ...hallCrop('ceil', D.x1 - D.x0 - 0.1, P.vestibule - 0.2)), [PACHINKO_DOOR_X, P.vestibuleH - 0.002, -(SG.front + P.vestibule / 2)], [HALF_PI, 0, 0]);
+  // The vestibule's back: the inner glass doors (collider whole), their frame, and the hall box behind them.
+  H.colliders.push(boxFromBounds([D.x0 - 0.05, 0, -back - 0.05], [D.x1 + 0.05, P.vestibuleH, -back], { tag: 'pachinko_vestibule_back', surface: 'metal' }));
   {
-    H.mesh(new THREE.PlaneGeometry(D.x1 - D.x0, P.vestibuleH), hallMat, [PACHINKO_DOOR_X, P.vestibuleH / 2, -back + 0.002], { receive: false, ...east });
+    const innerH = D.h + 0.05;
+    for (const [x0, y0, x1, y1] of [
+      [D.x0 - 0.05, 0, D.x0, P.vestibuleH],
+      [D.x1, 0, D.x1 + 0.05, P.vestibuleH],
+      [D.x0, innerH, D.x1, P.vestibuleH],
+    ] as const)
+      H.solid([x0, y0, -back - 0.05], [x1, y1, -back], M.steelDark, 'pachinko_vestibule_back', null, east);
+    for (const [x0, x1] of [
+      [D.x0, PACHINKO_DOOR_X],
+      [PACHINKO_DOOR_X, D.x1],
+    ] as const)
+      pane(x0, x1, 0, innerH, -back - 0.025);
+    hallBox(D.x0 - VEST_SIDE, D.x1 + VEST_SIDE, -back - 0.05, 1.85);
     // The inner doors' frame: a mullion and a push bar each.
-    H.mesh(new THREE.BoxGeometry(0.05, P.vestibuleH, 0.03), M.steelDark, [PACHINKO_DOOR_X, P.vestibuleH / 2, -back + 0.02], east);
+    H.mesh(new THREE.BoxGeometry(0.05, D.h + 0.05, 0.03), M.steelDark, [PACHINKO_DOOR_X, (D.h + 0.05) / 2, -back - 0.025], east);
     for (const s of [-1, 1]) H.mesh(new THREE.BoxGeometry(0.5, 0.035, 0.04), M.rail, [PACHINKO_DOOR_X + s * 0.4, 1.0, -back + 0.04], east);
   }
 
-  // The sliding panels (moving: their own meshes): glass in a thin steel frame, each a group.
-  const panels: Array<{ g: THREE.Group; x0: number; dir: number }> = [];
-  const panelH = D.h - 0.02;
-  for (const dir of [-1, 1]) {
-    const g = new THREE.Group();
-    g.name = `pachinko_door_${dir < 0 ? 'w' : 'e'}`;
-    const glass = new THREE.Mesh(new THREE.BoxGeometry(P.panelW - 0.04, panelH - 0.04, 0.012), doorGlass);
-    glass.renderOrder = 3;
-    glass.userData['reflectCard'] = false;
-    H.geos.push(glass.geometry);
-    const bars: THREE.BufferGeometry[] = [];
-    for (const [w, h, x, y] of [
-      [P.panelW, 0.03, 0, panelH / 2 - 0.015],
-      [P.panelW, 0.06, 0, -panelH / 2 + 0.03],
-      [0.03, panelH, -P.panelW / 2 + 0.015, 0],
-      [0.03, panelH, P.panelW / 2 - 0.015, 0],
-    ] as const)
-      bars.push(new THREE.BoxGeometry(w, h, 0.024).translate(x, y, 0));
-    // A push plate at hand height on the meeting edge.
-    bars.push(new THREE.BoxGeometry(0.03, 0.3, 0.03).translate(-dir * (P.panelW / 2 - 0.05), 0.05, 0));
-    const frameGeo = mergeBoxes(bars);
-    H.geos.push(frameGeo);
-    const frame = new THREE.Mesh(frameGeo, M.steelDark);
-    frame.castShadow = false;
-    frame.receiveShadow = true;
-    g.add(glass, frame);
-    const x0 = PACHINKO_DOOR_X + (dir * P.panelW) / 2;
-    g.position.set(x0, panelH / 2 + 0.01, zN(P.glassZ) + dir * 0.006);
-    H.halves.east.add(g);
-    panels.push({ g, x0, dir });
+  // P7-256: the hall boxes' planes as one mesh (render only: out of the bake, no reflection card of their own).
+  {
+    const merged = mergeStaticMeshes(H.halves.east, hallPieces, 'pachinko_hall');
+    H.geos.push(...merged.geos);
+    for (const m of merged.meshes) {
+      delete m.userData['bake'];
+      m.userData['reflectCard'] = false;
+    }
   }
+
+  // The sliding panels (moving): glass in a thin steel frame. P7-272: the two leaves are two instances of one leaf (the
+  // east one the west one turned half round: its push plate lands on the meeting edge too), so both frames are one draw
+  // and both panes one draw (they were four meshes).
+  const panels: Array<{ x0: number; dir: number }> = [];
+  const panelH = D.h - 0.02;
+  const glassGeo = new THREE.BoxGeometry(P.panelW - 0.04, panelH - 0.04, 0.012);
+  H.geos.push(glassGeo);
+  const bars: THREE.BufferGeometry[] = [];
+  for (const [w, h, x, y] of [
+    [P.panelW, 0.03, 0, panelH / 2 - 0.015],
+    [P.panelW, 0.06, 0, -panelH / 2 + 0.03],
+    [0.03, panelH, -P.panelW / 2 + 0.015, 0],
+    [0.03, panelH, P.panelW / 2 - 0.015, 0],
+  ] as const)
+    bars.push(new THREE.BoxGeometry(w, h, 0.024).translate(x, y, 0));
+  // A push plate at hand height on the meeting edge (the west leaf's east edge).
+  bars.push(new THREE.BoxGeometry(0.03, 0.3, 0.03).translate(P.panelW / 2 - 0.05, 0.05, 0));
+  const frameGeo = mergeBoxes(bars);
+  H.geos.push(frameGeo);
+  const leafFrames = new THREE.InstancedMesh(frameGeo, M.steelDark, 2);
+  leafFrames.name = 'pachinko_door_frames';
+  leafFrames.castShadow = false;
+  leafFrames.receiveShadow = true;
+  const leafGlass = new THREE.InstancedMesh(glassGeo, doorGlass, 2 + panes.length);
+  leafGlass.name = 'pachinko_door_glass';
+  leafGlass.renderOrder = 3;
+  leafGlass.castShadow = false;
+  leafGlass.receiveShadow = false;
+  leafGlass.userData['reflectCard'] = false;
+  H.halves.east.add(leafFrames, leafGlass);
+  for (const dir of [-1, 1]) panels.push({ x0: PACHINKO_DOOR_X + (dir * P.panelW) / 2, dir });
   const doorColliders: ColliderDesc[] = [boxFromBounds([D.x0, 0, zN(P.glassZ) - 0.02], [D.x1, D.h, zN(P.glassZ) + 0.02], { tag: 'pachinko_doors', surface: 'metal' })];
   H.colliders.push(...doorColliders);
 
-  // The marquee: two rows of bulbs along the fascia that chase (two instanced sets, alternate bulbs).
-  const bulbA = kit.track(new THREE.MeshStandardMaterial({ color: 0x3a2a0a, emissive: 0xffc860, emissiveIntensity: EAST_LOOK.bulbs.on, roughness: 0.3 }));
-  const bulbB = kit.track(bulbA.clone());
-  const bulbGeo = new THREE.SphereGeometry(0.017, 6, 4); // P7-247: 36 triangles a bulb (80 before), lit dots 2.3 m up
-  H.geos.push(bulbGeo);
+  // The marquee: two rows of bulbs along the fascia that chase (two sets, alternate bulbs). P7-272: plain geometry for the
+  // region's face atlas (one draw with the parlour's sign faces, each set its own emissive level), not two instanced sets.
   const bulbSpots: Vec3Tuple[] = [];
   for (const y of [2.3, 2.76]) for (let x = P.x0 + 0.12; x < P.x1 - 0.08; x += 0.1) bulbSpots.push([x, y, front + 0.04]);
-  const sets = [bulbA, bulbB].map((mat, k) => {
-    const list = bulbSpots.filter((_, i) => i % 2 === k);
-    const inst = new THREE.InstancedMesh(bulbGeo, mat, list.length);
-    const m4 = new THREE.Matrix4();
-    list.forEach((p, i) => inst.setMatrixAt(i, m4.makeTranslation(p[0], p[1], p[2])));
-    inst.name = `pachinko_bulbs_${k}`;
-    inst.castShadow = false;
-    H.halves.east.add(inst);
-    return inst;
-  });
-  void sets;
-  const bulbPracticals: Practical[] = [
-    { material: bulbA, emissiveBase: EAST_LOOK.bulbs.on, minOn: 0.2 },
-    { material: bulbB, emissiveBase: EAST_LOOK.bulbs.on, minOn: 0.2 },
-  ];
+  const bulbSets = [0, 1].map((k) => {
+    // P7-247: 36 triangles a bulb (80 before), lit dots 2.3 m up.
+    const list = bulbSpots
+      .filter((_, i) => i % 2 === k)
+      .map((p) => {
+        const sphere = new THREE.SphereGeometry(0.017, 6, 4).translate(p[0], p[1], p[2]);
+        const flat = sphere.toNonIndexed();
+        sphere.dispose();
+        return flat;
+      });
+    const g = mergeGeometries(list, false) ?? new THREE.BufferGeometry();
+    for (const b of list) b.dispose();
+    return g;
+  }) as [THREE.BufferGeometry, THREE.BufferGeometry];
   // The parlour's light out front (the gem reads it), the bulbs' gold and the doors' glow in the wet tile (Medium cards).
   H.addLight('pachinko', [26, 1.6, -3.0], 0xfff0d8, 4, 5.5, 0.9);
   const pachinkoLight = H.practicals.find((p) => p.light?.name === 'pachinko');
@@ -650,9 +733,33 @@ export function buildEast(H: EastHost): EastBuilt {
   const door = new AutoDoor(PACHINKO_DOOR);
   let api: RegionPhysicsApi | null = null;
   let lastBy: string | null = null;
-  const applyPanels = (open: number): void => {
-    for (const p of panels) p.g.position.x = p.x0 + p.dir * P.slide * open;
+  /** The marquee chase: the two bulb sets swap every 1 / rate s with a soft edge (each set's emissive level). */
+  const bulbLevels = (t: number, level: number): [number, number] => {
+    const ph = 0.5 + 0.5 * Math.sin(t * Math.PI * EAST_LOOK.bulbs.rate);
+    const k = Math.min(1, Math.max(0, (ph - 0.25) / 0.5));
+    const B = EAST_LOOK.bulbs;
+    return [(B.off + (B.on - B.off) * k) * level, (B.off + (B.on - B.off) * (1 - k)) * level];
   };
+  const leafM = new THREE.Matrix4();
+  const leafTurn = new THREE.Matrix4().makeRotationY(Math.PI);
+  const applyPanels = (open: number): void => {
+    panels.forEach((p, i) => {
+      leafM.makeTranslation(p.x0 + p.dir * P.slide * open, panelH / 2 + 0.01, zN(P.glassZ) + p.dir * 0.006);
+      if (p.dir > 0) leafM.multiply(leafTurn);
+      leafFrames.setMatrixAt(i, leafM);
+      leafGlass.setMatrixAt(i, leafM);
+    });
+    leafFrames.instanceMatrix.needsUpdate = true;
+    leafGlass.instanceMatrix.needsUpdate = true;
+  };
+  // The fixed panes after the two leaves (written once).
+  panes.forEach((m, i) => leafGlass.setMatrixAt(2 + i, m));
+  // Culled as a whole: the bounds of both leaves shut (and the panes), grown by the slide (they stay inside it open).
+  applyPanels(0);
+  for (const m of [leafFrames, leafGlass]) {
+    m.computeBoundingSphere();
+    if (m.boundingSphere) m.boundingSphere.radius += P.slide;
+  }
   return {
     explicitCards: [hallMat, M.kobanGlow],
     onPhysics: (a) => {
@@ -673,14 +780,8 @@ export function buildEast(H: EastHost): EastBuilt {
         if (s.changed === 'shut') lastBy = null;
       }
     },
-    update: (t, level) => {
-      // The marquee chase: the two bulb sets swap every 1 / rate s with a soft edge.
-      const ph = 0.5 + 0.5 * Math.sin(t * Math.PI * EAST_LOOK.bulbs.rate);
-      const k = Math.min(1, Math.max(0, (ph - 0.25) / 0.5));
-      const [a, b] = bulbPracticals;
-      if (a?.material) a.material.emissiveIntensity = (EAST_LOOK.bulbs.off + (EAST_LOOK.bulbs.on - EAST_LOOK.bulbs.off) * k) * level;
-      if (b?.material) b.material.emissiveIntensity = (EAST_LOOK.bulbs.off + (EAST_LOOK.bulbs.on - EAST_LOOK.bulbs.off) * (1 - k)) * level;
-    },
+    update: () => undefined,
+    bulbs: { sets: bulbSets, color: 0x3a2a0a, glow: 0xffc860, roughness: 0.3, levels: (t, level) => bulbLevels(t, level) },
     debug: () => ({ id: PACHINKO_DOOR.id, open: +door.open.toFixed(3), passable: door.passable, holder: door.holder, opens: door.opens }),
   };
 }
@@ -689,6 +790,20 @@ export function buildEast(H: EastHost): EastBuilt {
 function cropUV(g: THREE.PlaneGeometry, u0: number, du: number, v0: number, v1: number): THREE.PlaneGeometry {
   const uv = g.getAttribute('uv') as THREE.BufferAttribute;
   for (let k = 0; k < uv.count; k++) uv.setXY(k, u0 + uv.getX(k) * du, v0 + uv.getY(k) * (v1 - v0));
+  uv.needsUpdate = true;
+  return g;
+}
+
+/** Mirrors a plane's uv across (u to the crop's other end), for a face turned the other way. */
+function flipU(g: THREE.PlaneGeometry): THREE.PlaneGeometry {
+  const uv = g.getAttribute('uv') as THREE.BufferAttribute;
+  let lo = Infinity;
+  let hi = -Infinity;
+  for (let k = 0; k < uv.count; k++) {
+    lo = Math.min(lo, uv.getX(k));
+    hi = Math.max(hi, uv.getX(k));
+  }
+  for (let k = 0; k < uv.count; k++) uv.setX(k, lo + hi - uv.getX(k));
   uv.needsUpdate = true;
   return g;
 }

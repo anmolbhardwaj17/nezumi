@@ -866,7 +866,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   place.push(...split.props);
   batch.placeAll(eraFilter(place, past ? 'past' : 'present', (id) => propKit.def(id)));
   await batch.prebuild(ctx.slice);
-  const built = batch.build();
+  const built = await batch.buildSliced(ctx.slice); // P7-272: the merge spread over frames in a background build
   root.add(built.group);
   colliders.push(...built.colliders);
   disposers.push(() => built.dispose());

@@ -451,7 +451,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   const placed = eraFilter(place, past ? 'past' : 'present', (id) => propKit.def(id));
   batch.placeAll(placed);
   await batch.prebuild(ctx.slice);
-  const built = batch.build();
+  const built = await batch.buildSliced(ctx.slice); // P7-272: the merge spread over frames in a background build
   // Matte steel (STYLE_BIBLE texture rule): the table's 0.8 metalness mirrors the dark room and turns every counter black, so the kitchen's steel is about half metal with a soft grain, reflecting the interior environment (two fluorescent strips) instead of the street neon.
   const steelProp = propKit.material('steel') as THREE.MeshStandardMaterial;
   // P2B-020: more metal and a finer grain (the packed brushed roughness field still varies it), so the counters, the range

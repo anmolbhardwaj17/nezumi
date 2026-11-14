@@ -40,6 +40,9 @@ export const MACHINE_ATLAS = {
   reel: r(0, 384, 1024, 128),
 } as const;
 
+/** P7-256: the machines' frame colours (the hall's rows; the arcade's display windows paint the same). */
+export const MACHINE_FRAMES = [0xc9a24a, 0xb0283a, 0xe6e2da, 0x1c1a22, 0x2a58b8, 0xc9a24a, 0x7a2a8a] as const;
+
 /** The board the delivered `decal_pachinko_playfield` art replaces. */
 export const PLAYFIELD_ART_SLOT = 0;
 
@@ -158,6 +161,16 @@ export function drawMachineAtlas(g: CanvasRenderingContext2D, art?: CanvasImageS
   MACHINE_ATLAS.cards.forEach((rect, i) => drawCard(g, rect, i));
   MACHINE_ATLAS.badges.forEach((rect, i) => drawBadge(g, rect, BOARDS[i] as Board));
   drawReel(g, MACHINE_ATLAS.reel);
+}
+
+/**
+ * P7-256: board `i` alone into `rect` of any canvas (the same picture as its atlas slot: same seed). The arcade's display
+ * windows paint the hall from these.
+ */
+export function drawMachineBoard(g: CanvasRenderingContext2D, i: number, rect: AtlasRect): void {
+  const n = MACHINE_ATLAS.boards.length;
+  const k = ((i % n) + n) % n;
+  drawBoard(g, rect, BOARDS[k] as Board, createRng(4101 + k * 37));
 }
 
 function clipRect(g: CanvasRenderingContext2D, rect: AtlasRect): void {
