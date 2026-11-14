@@ -2718,3 +2718,5 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-14 14:18 [P7-290] added: Verifier recheck of the look tasks self-checked since P7-235
 - 2026-11-14 14:18 mentor message mmwg5xpia handled: Fair. I accepted about 34 look tasks on my own check of the builders' pictures, and the rule says a verifier checks them. From now on every look, prop, area and gameplay task gets the verifier. A verifier is rechecking those 34 now (P7-290).
 - 2026-11-14 14:18 [P7-290] start (attempt 1): Verifier recheck of the look tasks self-checked since P7-235
+- 2026-11-14 14:33 [P7-291] added: Stray plain plank on the shotengai street near the pachinko entrance
+- 2026-11-14 14:33 [P7-290] done: Verifier recheck of the self-checked look tasks P7-235 to P7-274 on the merged build: groups pass with 4 problems: stray plank on the shotengai street (P7-291), pachinko windows pixelated (fixed by P7-256, being verified), shrine slabs behind the fox (P7-286 note), flat rooftop walls and poles (P7-276 note). M01, M04, M09, M22 ok, 12 images read.

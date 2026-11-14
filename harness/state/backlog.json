@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-14T08:48:22.837Z",
+  "updated": "2026-11-14T09:03:39.336Z",
   "phases": [
     {
       "id": "P0",
@@ -21523,7 +21523,9 @@
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From P7-290 verifier: ea_roof_day_west.png and ea_roof_day_start.png: tall walls on the right are flat blurry single tone beige (no panelling, coping or stains); the two dark poles are plain shafts (add caps or brackets); chimney and vent boxes are plain grey cubes."
+      ],
       "created": "2026-11-14T08:40:30.541Z"
     },
     {
@@ -21730,7 +21732,9 @@
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From P7-290 verifier: ea_shrine_fox_statue.png shows tall flat orange brown slabs behind the lantern and fox (placeholder looking, not torii or cedars) and a flat dark green background. Replace with torii or cedar silhouettes or shade and texture them."
+      ],
       "created": "2026-11-14T08:40:31.024Z"
     },
     {
@@ -21801,11 +21805,31 @@
       "agent": "verifier",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-14T08:48:08.713Z",
-      "started": "2026-11-14T08:48:22.836Z"
+      "started": "2026-11-14T08:48:22.836Z",
+      "done": "2026-11-14T09:03:39.277Z",
+      "summary": "Verifier recheck of the self-checked look tasks P7-235 to P7-274 on the merged build: groups pass with 4 problems: stray plank on the shotengai street (P7-291), pachinko windows pixelated (fixed by P7-256, being verified), shrine slabs behind the fox (P7-286 note), flat rooftop walls and poles (P7-276 note). M01, M04, M09, M22 ok, 12 images read.",
+      "commit": "e99837a4"
+    },
+    {
+      "id": "P7-291",
+      "phase": "P7",
+      "title": "Stray plain plank on the shotengai street near the pachinko entrance",
+      "desc": "From P7-290 verifier: an untextured pale yellow plank about 4 m long lies diagonally on the shotengai floor near the pachinko entrance (camera feet about [26,0,-2.75] facing the pachinko; ea_sg_day_pachinko_entrance.png, ea_sg_day_street_west.png). Find the mesh (shotengai props or a pachinko sign pole) and texture and shape it, or remove it.",
+      "accept": [
+        "same views read by eye: no stray plank; shotengai routes and look scenarios ok; quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-14T09:03:38.813Z"
     }
   ]
 }
