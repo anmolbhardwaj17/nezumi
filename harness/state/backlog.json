@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-14T00:27:14.893Z",
+  "updated": "2026-11-14T01:12:11.449Z",
   "phases": [
     {
       "id": "P0",
@@ -20684,10 +20684,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "polish",
-      "status": "todo",
-      "attempts": 0,
+      "status": "done",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-11-13T22:18:57.529Z"
+      "created": "2026-11-13T22:18:57.529Z",
+      "started": "2026-11-14T00:27:25.248Z",
+      "done": "2026-11-14T01:12:11.299Z",
+      "summary": "Moulded beer crates with handle slots, divider grid and bottles (shared beerCrate), ribbed bin with handles, bag with folds and a knot, recycle box with can holes and stickers; colliders unchanged. Self-check: p7_240_241 sheet read, shotengai west 230 of 250 draws, 21 bakes redone; quick 4 load crashes passing alone. Lane merge pending after P7-255/254 (rooftops bakes).",
+      "commit": "72247469"
     },
     {
       "id": "P7-241",
@@ -20706,10 +20710,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "polish",
-      "status": "todo",
-      "attempts": 0,
+      "status": "done",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-11-13T22:18:57.658Z"
+      "created": "2026-11-13T22:18:57.658Z",
+      "started": "2026-11-14T00:27:25.297Z",
+      "done": "2026-11-14T01:12:11.368Z",
+      "summary": "Shared 256 label atlas (0.33 MB): 8 can designs, 4 jar labels, pack faces; can with rim and tab, jars with distinct caps and contents. Self-check: sheet read (all seven different), +1 draw max per region, den, kitchen, arcade perf ok. Lane merge pending.",
+      "commit": "72247469"
     },
     {
       "id": "P7-242",
@@ -21015,6 +21023,23 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-14T00:27:14.893Z"
+    },
+    {
+      "id": "P7-257",
+      "phase": "P7",
+      "title": "can_drink shows one design: per-instance label variety",
+      "desc": "From P7-241: can_drink uses design 0 only; use a per-instance UV offset or variant prefabs so placed cans show the 8 designs.",
+      "accept": [
+        "propaudit can_drink placements read: cans vary; draws unchanged; quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 4,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-14T01:12:11.449Z"
     }
   ]
 }

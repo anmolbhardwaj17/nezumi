@@ -2610,3 +2610,8 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-14 05:38 [P7-254] start (attempt 1): Idle and cutscene head bob: breathing in the body, not a repeating face nod
 - 2026-11-14 05:57 [P7-236] done: Instanced pachinko kits with near and far LOD, playfield atlas with pins, centre screens and varied faces, lit frames, chrome trays, handles, glass streaks; counter cabinet tiled per machine. Self-check: p7_236 sheet read (large upgrade), pachinko_medium_dpr2 128 of 130 calls, 336k tris, 205.6 of 215 MB, pachinko_look, views, routes, leak, hue_all, preset_grade ok, M11 and M20 ok, quick OK 43.
 - 2026-11-14 05:57 [P7-256] added: Pachinko polish: chrome trims read grey, shotengai hall front display cards use old art
+- 2026-11-14 05:57 [P7-240] start (attempt 1): Street containers rebuild: beer crates, bins, bags
+- 2026-11-14 05:57 [P7-241] start (attempt 1): Label atlas for cans, jars and packs
+- 2026-11-14 06:42 [P7-240] done: Moulded beer crates with handle slots, divider grid and bottles (shared beerCrate), ribbed bin with handles, bag with folds and a knot, recycle box with can holes and stickers; colliders unchanged. Self-check: p7_240_241 sheet read, shotengai west 230 of 250 draws, 21 bakes redone; quick 4 load crashes passing alone. Lane merge pending after P7-255/254 (rooftops bakes).
+- 2026-11-14 06:42 [P7-241] done: Shared 256 label atlas (0.33 MB): 8 can designs, 4 jar labels, pack faces; can with rim and tab, jars with distinct caps and contents. Self-check: sheet read (all seven different), +1 draw max per region, den, kitchen, arcade perf ok. Lane merge pending.
+- 2026-11-14 06:42 [P7-257] added: can_drink shows one design: per-instance label variety

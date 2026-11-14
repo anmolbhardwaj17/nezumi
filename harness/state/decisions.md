@@ -2808,3 +2808,10 @@ The arcade's lit vending faces (four drink pictures, headers, price displays, th
 
 
 - 2026-11-14 P7-236: pachinko machine kits are instanced with two LOD levels instead of merged into the region PartBuilder: +4 draws plus balls, glass and reels (hall 121 to 128 of 130). Why: keeps about 80k triangles out of the bake and lets far rows go cheap.
+
+## 2026-11-14 P7-255 the opening's first shot is 3D, P7-254 the idle breathes in the body
+- P7-255: CH1_intro s1 is a real 3D shot of Kurohama: a glide and descent over the rooftops in the rain toward the harbour (cranes, lit water, the Kurosawa tower's windows, the billboard's neon), ending on Haru on roof D's south coping (new helper anchor `intro_lookout`), with the city name and line 010 kept (6.2 s). Rooftops, not the shotengai: the covered arcade has no sky and no real rain. The cost is one more region load: the cut to s2 (shotengai) sits under the black dip (about 2 s of black; no frozen frame seen). The rooftops load under the loading screen at New Game (the first region shot), so the first frame does not stall. `ShotDef.lift: false` turns the subtitle lift off for a shot that frames the rat itself. No painted still is left in CH1_intro.
+- P7-254: the idle's head no longer nods on fixed sines and the 4.5 s sniff is gone. Breathing is in the body (back arch, pelvis tip, flank swell in the fur vertex shader: not a bone scale, VERIFY rubric 15), the head is counter turned so it stays level, and the life varies (noise on rate and depth, sighs, beats on random gaps from a seeded stream per rat). Cutscene cast rats, and the player in a cutscene or under a line, pass `shot: true`: the head's life fades out, the breath stays. Why: Anmol (2026-11-14) found the face bob repetitive and weird in cutscenes. Measured on the move course (no groom window): head pitch range 21.5 deg before, 0.4 deg after; in CH1_intro s5 to s5c the cast's pitch ranges fall from 8 to 21 deg to 3 to 7 deg.
+
+
+- 2026-11-14 P7-241: the label surface casts no shadow (cans and packs carry a plain inner core for their shadow). Why: a casting label adds 2 draws per batch cell and breaks the +1 draw cap.
