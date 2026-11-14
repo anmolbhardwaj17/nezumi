@@ -149,6 +149,29 @@ const sniff: ClipDef = {
 };
 
 /**
+ * P7-293: the other sniff, the nose down to the floor: the back rounds a little less, the head dips and turns to the left,
+ * two short dips, then back, 1.3 s. The idle life picks the up sniff or this one by its beat's side, and plays either at
+ * its own speed and size (`RatAnimator`), so no two sniffs look the same.
+ */
+const SNIFF_DOWN: PoseDef = plantedDelta({ bones: merge({ hips: [-0.08, 0, 0], spine: [0.2, 0, 0], head: [0.16, -0.12, 0] }, EARS_BACK(-0.1)), offset: [0, 0.001, 0] });
+const sniffLow: ClipDef = {
+  name: 'sniff_low',
+  mode: 'additive',
+  end: 'once',
+  fadeIn: 0,
+  fadeOut: 0,
+  grounded: true,
+  note: 'additive idle floor sniff 1.3 s: the nose down and to the left, two dips, paws planted',
+  keys: [
+    key(0, { bones: {} }),
+    key(0.34, SNIFF_DOWN, 'inOut'),
+    key(0.56, { ...SNIFF_DOWN, bones: { ...(SNIFF_DOWN.bones ?? {}), head: [0.09, -0.16, 0] } }, 'inOut'),
+    key(0.82, { ...SNIFF_DOWN, bones: { ...(SNIFF_DOWN.bones ?? {}), head: [0.19, -0.2, 0] } }, 'inOut'),
+    key(1.3, { bones: {} }, 'inOut'),
+  ],
+};
+
+/**
  * Reach stretch (GAME.md "Spine in moves": stretches when reaching): additive, as the forepaws catch a ledge the back
  * extends about 25 degrees and the arms reach on up, then it eases into the hang, 0.26 s.
  */
@@ -1836,7 +1859,10 @@ const gonzoBreathe: ClipDef = {
   fadeOut: 0.3,
   grounded: true,
   note: 'Gonzo idle breathing, additive loop 1.8 s: a heavy chest rise and fall',
-  keys: [key(0, { bones: {} }), key(0.8, plantedDelta({ bones: { chest: [-0.05, 0, 0], head: [-0.04, 0, 0] }, offset: [0, 0.0015, 0] }), 'inOut'), key(1.8, { bones: {} }, 'inOut')],
+  // P7-293: the heave is in the body's rise (3 mm), the chest tips a little and the head barely: the old chest -0.05 and head
+  // -0.04 nodded the skull every 1.8 s (1.4 deg even under a look at); now about 0.4 deg, and `gonzoActor` runs the loop's
+  // clock at a wandering rate.
+  keys: [key(0, { bones: {} }), key(0.8, plantedDelta({ bones: { chest: [-0.012, 0, 0], head: [0.01, 0, 0] }, offset: [0, 0.003, 0] }), 'inOut'), key(1.8, { bones: {} }, 'inOut')],
 };
 
 export const CLIPS = {
@@ -1844,6 +1870,7 @@ export const CLIPS = {
   land_squash: landSquash,
   bunch,
   sniff,
+  sniff_low: sniffLow,
   reach,
   land_roll: landRoll,
   crouch_land: crouchLand,

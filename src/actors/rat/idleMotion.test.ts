@@ -110,3 +110,71 @@ describe('P7-254 idle life', () => {
     expect(idleSeed('tetsu')).not.toBe(idleSeed('ginko'));
   });
 });
+
+describe('P7-293 the idle cadence: rare, varied beats, never the same within 20 s', () => {
+  /** Beat starts (kind, life clock s) over `sec` s at 60 Hz, and the head pitch at rest. */
+  const starts = (seed: number, sec: number): { beats: Array<{ kind: string; t: number; amt: number; dur: number }>; restPitch: number[] } => {
+    const m = new IdleMotion(seed);
+    const beats: Array<{ kind: string; t: number; amt: number; dur: number }> = [];
+    const restPitch: number[] = [];
+    let last: string | null = null;
+    for (let i = 0; i < sec * 60; i++) {
+      m.step(1 / 60);
+      const s = m.sample();
+      if (s.beat && s.beat !== last) beats.push({ kind: s.beat, t: i / 60, amt: s.amt, dur: s.dur });
+      if (s.beat === null || s.beat === 'hold') restPitch.push(s.head.pitch);
+      last = s.beat;
+    }
+    return { beats, restPitch };
+  };
+
+  it('no kind of beat comes again within 20 s (a still hold may), and beats are at least 3.5 s apart', () => {
+    for (const name of ['haru', 'ginko', 'miso', 'tetsu', 'pup', 'prisoner']) {
+      const { beats } = starts(idleSeed(name, 3), 600);
+      expect(beats.length, name).toBeGreaterThan(30);
+      const lastAt = new Map<string, number>();
+      for (const b of beats) {
+        const at = lastAt.get(b.kind);
+        if (b.kind !== 'hold' && at !== undefined) expect(b.t - at, `${name} ${b.kind} at ${b.t}`).toBeGreaterThanOrEqual(IDLE_LIFE.repeat - 0.05);
+        lastAt.set(b.kind, b.t);
+      }
+    }
+  });
+
+  it('two beats of one kind are never the same: their size and length differ', () => {
+    const { beats } = starts(idleSeed('haru', 1), 900);
+    const sniffs = beats.filter((b) => b.kind === 'sniff');
+    expect(sniffs.length).toBeGreaterThan(4);
+    // Size and length together (they set the sniff's gain and speed) differ every time.
+    const shapes = new Set(sniffs.map((b) => `${b.amt.toFixed(3)} ${b.dur.toFixed(3)}`));
+    expect(shapes.size).toBe(sniffs.length);
+  });
+
+  it('the head at rest stays within 2 deg and has no dominant period', () => {
+    for (const name of ['haru', 'ginko', 'tetsu']) {
+      const { restPitch } = starts(idleSeed(name, 5), 120);
+      const deg = (Math.max(...restPitch) - Math.min(...restPitch)) * (180 / Math.PI);
+      expect(deg, name).toBeLessThan(2);
+    }
+    const r = run(idleSeed('miso', 2), 120);
+    expect(periodicity(r.pitch).score).toBeLessThan(0.5);
+  });
+
+  it('the old cadence (the negative control) repeats a kind within 20 s', async () => {
+    const { idleCadenceDebug } = await import('./idleMotion');
+    idleCadenceDebug.old = true;
+    try {
+      const { beats } = starts(idleSeed('haru', 3), 120);
+      const lastAt = new Map<string, number>();
+      let soonest = Infinity;
+      for (const b of beats) {
+        const at = lastAt.get(b.kind);
+        if (b.kind !== 'hold' && at !== undefined) soonest = Math.min(soonest, b.t - at);
+        lastAt.set(b.kind, b.t);
+      }
+      expect(soonest).toBeLessThan(20);
+    } finally {
+      idleCadenceDebug.old = false;
+    }
+  });
+});

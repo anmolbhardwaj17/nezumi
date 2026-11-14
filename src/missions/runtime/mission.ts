@@ -1740,7 +1740,8 @@ export class MissionRuntime {
     const run = this.run;
     this.talkShot?.step(this.talkNow() !== null, dt);
     if (run && this.status === 'running') {
-      this.cast.step(dt, { current: run.graph.current()?.id ?? null, hidden: run.cutscene === true, loading: run.loading });
+      // P7-293: a mission talk (a line on screen) owns the cast's heads: their idle head life fades out, the breath stays.
+      this.cast.step(dt, { current: run.graph.current()?.id ?? null, hidden: run.cutscene === true, loading: run.loading, shot: this.talkNow() !== null });
       this.stepSpeakers(run);
     }
     if (run && this.status === 'running' && !run.loading) {

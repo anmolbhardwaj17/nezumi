@@ -141,8 +141,11 @@ export class ClanMember {
     for (let i = 0; i < 30; i++) this.anim.update(1 / 60, { speed: 0, forced: 'idle', rear: this.spec.rear === true });
   }
 
-  /** One sim step: idle life, and the head turns to Haru while he is close. */
-  step(dt: number, haru: Vec3Tuple | null): void {
+  /**
+   * One sim step: idle life, and the head turns to Haru while he is close. `shot` (P7-293): a talk two-shot or a line on
+   * screen owns the heads, so the idle's head settle and beats fade out (the breath stays), as for a cutscene's cast.
+   */
+  step(dt: number, haru: Vec3Tuple | null, shot = false): void {
     const [x, , z] = this.spec.pos;
     const near = haru !== null && Math.hypot(haru[0] - x, haru[2] - z) < LOOK_RANGE;
     if (near && haru) {
@@ -150,7 +153,7 @@ export class ClanMember {
       this.anim.look.target = this.look;
     } else if (this.looking) this.anim.look.target = null;
     this.looking = near;
-    this.anim.update(dt, { speed: 0, forced: 'idle', rear: this.spec.rear === true });
+    this.anim.update(dt, { speed: 0, forced: 'idle', rear: this.spec.rear === true, shot });
   }
 
   dispose(): void {

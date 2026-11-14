@@ -1,5 +1,6 @@
 import { CAT_CHAIN, CAT_CHAIN_SHARE, CAT_TAIL_BONES, catBoneIndex, rigBone, type CatChainPart, type CatRigDef, type CatV3 } from './catRig';
-import { copyCatPose, emptyCatPose, idleGlance, lerpCatPose, LOOK_NECK, LOOK_UPPER, pulse, type CatPose } from './catPoses';
+import { idleCadenceDebug, vnoise } from '../rat/idleMotion';
+import { catBreathPhase, copyCatPose, earTwitch, emptyCatPose, idleGlance, lerpCatPose, LOOK_NECK, LOOK_UPPER, tailFlick, type CatPose } from './catPoses';
 
 /**
  * P4-008: the moving cat's body (Shiro, the kitten), pure. A pose here is built, not looked up: the body (root height and
@@ -688,11 +689,17 @@ export function catBodyPlan(G: CatGaitRig, inp: CatBodyInput, plan: CatBodyPlan 
   if (inp.mode === 'stand') {
     // P6-066 the standing idle: the ribs breathe through the chest, the weight shifts from side to side and foot to foot, the
     // head looks round on the neck every few seconds (when nothing else is looking).
+    // P7-293: the breath's rate wanders and the neck takes the chest's tip back, so the head keeps its angle (it nodded with
+    // every breath at a fixed 0.6 Hz); the weight shift is slow noise, not two sines. `idleCadenceDebug.old`: as before.
     const L = inp.life;
-    addChain(out, 'chest', 0, 0.014 * Math.sin(2 * Math.PI * 0.6 * L + inp.seed));
-    const sh = 0.5 * Math.sin(L * 0.9 + inp.seed) + 0.5 * Math.sin(L * 0.37 + inp.seed * 2);
+    const old = idleCadenceDebug.old;
+    const br = 0.014 * Math.sin(2 * Math.PI * catBreathPhase(L, 0.6, inp.seed) + inp.seed);
+    addChain(out, 'chest', 0, br);
+    if (!old) addChain(out, 'neck', 0, -br);
+    const ns = Math.round(inp.seed * 1000);
+    const sh = old ? 0.5 * Math.sin(L * 0.9 + inp.seed) + 0.5 * Math.sin(L * 0.37 + inp.seed * 2) : 0.75 * vnoise(L * 0.13, ns + 21) + 0.25 * vnoise(L * 0.41, ns + 22);
     out.rootPos[0] += 0.005 * sh;
-    out.rootPos[2] += 0.004 * Math.sin(L * 0.7 + inp.seed * 1.7);
+    out.rootPos[2] += 0.004 * (old ? Math.sin(L * 0.7 + inp.seed * 1.7) : vnoise(L * 0.11, ns + 23));
     addRot(out, I['hips'] as number, 0.03 * sh, 0);
     addChain(out, 'loin', -0.03 * sh, 0);
     if (!inp.look) {
@@ -719,8 +726,8 @@ export function catBodyPlan(G: CatGaitRig, inp: CatBodyInput, plan: CatBodyPlan 
   }
   // Ears: up and forward walking, laid back a little at the run and in the air.
   const back = moving ? w.run * 0.35 : inp.mode === 'air' ? 0.4 : 0;
-  const twL = pulse(inp.life, 3.3, 0.22, inp.seed + 1);
-  const twR = pulse(inp.life + 1.4, 3.9, 0.22, inp.seed + 2);
+  const twL = earTwitch(inp.life, 3.3, inp.seed + 1);
+  const twR = earTwitch(inp.life + 1.4, 3.9, inp.seed + 2);
   const lay = inp.mode === 'curl' ? 0.3 * held : 0;
   // P4-040: the tell pins the ears flat back and out (the twitches stop): the read from up close.
   const pin = CAT_HELD.crouch.tellEars * tell;
@@ -731,7 +738,7 @@ export function catBodyPlan(G: CatGaitRig, inp: CatBodyInput, plan: CatBodyPlan 
   const crouchK = inp.mode === 'crouch' ? smooth(jt) : 0;
   const carriage = lerp(lerp(gw('tail') * spd + (inp.mode === 'air' ? 0.15 : 0) + (moving ? 0 : 0.15), CAT_HELD.crouch.tailPitch + crouchTailLift(G.rig), crouchK), CAT_HELD.crouch.tellTail, tell);
   // P4-009: a forced flick (the tell near the rat) or the tell's lash beat the idle pulse.
-  const flickAmp = Math.max(pulse(inp.life, 5.5, 0.45, inp.seed + 3), clamp(inp.flick ?? 0, 0, 1));
+  const flickAmp = Math.max(tailFlick(inp.life, 5.5, 0.45, inp.seed + 3), clamp(inp.flick ?? 0, 0, 1));
   let flick = flickAmp * Math.sin((inp.life * 2 * Math.PI) / 0.3);
   if (tell > 0) flick = lerp(flick, (CAT_HELD.crouch.lash / 0.25) * Math.sin(2 * Math.PI * CAT_HELD.crouch.lashHz * inp.life), tell);
   const sway = Math.sin(inp.life * 1.7 + inp.seed) * 0.12;
@@ -890,7 +897,7 @@ export function catBodyPlan(G: CatGaitRig, inp: CatBodyInput, plan: CatBodyPlan 
     g.paw = paw;
     g.stance = stance;
   }
-  out.breath = (inp.mode === 'curl' ? 0.0018 : 0.0012) * (0.5 + 0.5 * Math.sin(2 * Math.PI * (moving ? 1.4 : inp.mode === 'curl' ? 0.35 : 0.6) * inp.life + inp.seed));
+  out.breath = (inp.mode === 'curl' ? 0.0018 : 0.0012) * (0.5 + 0.5 * Math.sin(2 * Math.PI * catBreathPhase(inp.life, moving ? 1.4 : inp.mode === 'curl' ? 0.35 : 0.6, inp.seed) + inp.seed));
   return plan;
 }
 

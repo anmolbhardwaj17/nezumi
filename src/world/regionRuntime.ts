@@ -12,11 +12,12 @@ import { isGallop } from '../actors/rat/gaitProbe';
 import { RatModel } from '../actors/rat/ratModel';
 import { MoveRecorder, type MoveSample } from '../debug/moveMetrics';
 import * as THREE from 'three';
+import { idleProbeRows } from '../debug/idleProbe';
 import { PlayerSystem, type PlayerSnapshot } from '../actors/player/player';
 import { LANDING, MOVE } from '../actors/player/moveTuning';
 import { CAMERA, poleCamDebug, rimDebug, tipOutDebug, wallCamDebug, type CameraShot } from '../actors/player/cameraRig';
 import { glanceDebug } from '../actors/rat/lookGlance';
-import { idleDebug } from '../actors/rat/idleMotion';
+import { idleCadenceDebug, idleDebug } from '../actors/rat/idleMotion';
 import { PEEK, peekDebug } from '../actors/player/hidePeek';
 import { settings, type CameraSettings } from '../core/settings';
 import { COSMETIC_MAKERS, isFacePreset, RAT_STATES, SOCKET_NAMES, type CosmeticId, type RatState, type SocketName } from '../actors/rat';
@@ -1328,6 +1329,7 @@ export class RegionRuntime {
     this.lookMarker = null;
     glanceDebug.old = false;
     idleDebug.old = false;
+    idleCadenceDebug.old = false;
     // Any other load (a restart, a debug load) cuts a connector trip short.
     if (this.trip && !this.tripLoading) this.endTrip('aborted');
     const requested = loadVariant(input, this.lastVariant ?? this.render.variant);
@@ -6561,6 +6563,16 @@ export class RegionRuntime {
       const an = this.player.animator;
       const li = this.player.lookInfo();
       return { old: idleDebug.old, state: an.state, beat: an.lifeBeat, shotW: Math.round(an.shotW * 1000) / 1000, breath: Math.round(this.player.model.breath * 1e6) / 1e6, head: li.head, look: li.strength };
+    }
+    // P7-293: every rat and cat body in the scene, sampled now (head pitch and yaw against the facing in deg, the idle beat,
+    // clips with weight, the shot's hold and the look at): the idle cadence probe for the hub clan, mission rats and cats.
+    if (cmd === 'idleActors') return idleProbeRows();
+    // P7-293 negative control: `{old: true}` puts back the idle cadence from before P7-293 (rats: beats every 1.6 to 5.5 s,
+    // any kind again at once, one sniff; cats: a glance every 5.5 s, ear and tail flicks every 3 to 6 s, the breath tipping
+    // the head). Returns the switch.
+    if (cmd === 'idleCadence') {
+      if (typeof a['old'] === 'boolean') idleCadenceDebug.old = a['old'];
+      return { old: idleCadenceDebug.old };
     }
     if (cmd === 'anchorYaw') {
       const an = this.manager.anchor(String(a['name'] ?? ''));

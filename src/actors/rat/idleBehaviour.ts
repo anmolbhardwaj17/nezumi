@@ -10,14 +10,16 @@
 export const IDLE = {
   /** Standing still this long (s, drawn between the two) before the first groom. */
   groomAfter: [8, 15] as readonly [number, number],
-  /** Gap (s) after a groom ends before the next one. */
-  groomAgain: [14, 26] as readonly [number, number],
+  /** Gap (s) after a groom ends before the next one (P7-293: was 14 to 26, a groom never again within 20 s of the last). */
+  groomAgain: [18, 32] as readonly [number, number],
+  /** P7-293: never a groom within this many seconds of the last one's start, even when a step of input cut the count short. */
+  groomGap: 20,
   /** Clip lengths (s), as authored in `clips/library.ts`. */
   groomSec: 3.4,
   shakeSec: 1.25,
-  /** A wet rat shakes this long (s) after he stops, and at most once in `shakeGap` s (standing in the rain). */
+  /** A wet rat shakes this long (s) after he stops, and at most once in `shakeGap` s (standing in the rain; P7-293: was 14). */
   shakeAfter: 0.9,
-  shakeGap: 14,
+  shakeGap: 22,
   /** Standing still this long (s) before the tense pose: walking past a guard does not flash it. */
   tenseAfter: 0.3,
   /** A calm threat tenses him from this close (m), a threat that lost him lets go at `tenseOff`, an alerted one from `tenseAlert`. */
@@ -97,6 +99,7 @@ export class IdleDirector {
   private nextGroom = 0;
   private left = 0;
   private sinceShake: number = IDLE.shakeGap;
+  private sinceGroom: number = IDLE.groomGap;
   private tenseOn = false;
   /** The act playing, or null. */
   act: IdleAct | null = null;
@@ -117,6 +120,7 @@ export class IdleDirector {
     this.nextGroom = between(this.rand, IDLE.groomAfter);
     this.left = 0;
     this.sinceShake = IDLE.shakeGap;
+    this.sinceGroom = IDLE.groomGap;
     this.tenseOn = false;
     this.act = null;
   }
@@ -131,6 +135,7 @@ export class IdleDirector {
   step(dt: number, s: IdleSense): IdleCue {
     const cue: IdleCue = { started: null, cancelled: null, tense: null };
     this.sinceShake += dt;
+    this.sinceGroom += dt;
     if (!s.free) {
       cue.cancelled = this.stopAct();
       if (this.tenseOn) cue.tense = false;
@@ -170,7 +175,8 @@ export class IdleDirector {
       }
       return cue;
     }
-    if (this.still >= this.nextGroom) {
+    if (this.still >= this.nextGroom && this.sinceGroom >= IDLE.groomGap) {
+      this.sinceGroom = 0;
       start('groom', IDLE.groomSec);
       this.nextGroom = this.still + IDLE.groomSec + between(this.rand, IDLE.groomAgain);
     }

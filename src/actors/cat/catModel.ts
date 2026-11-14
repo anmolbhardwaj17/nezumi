@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { dirAngles, facingOf, registerIdleProbe, type IdleProbeEntry } from '../../debug/idleProbe';
 import { makeWettable } from '../../render/materials';
 import { CAT_BONE_NAMES, rigBone } from './catRig';
 import { catLook, type CatLook, type CatLookDef } from './catLook';
@@ -242,6 +243,8 @@ export class CatModel {
   };
   private readonly disposables: Array<{ dispose(): void }> = [];
   readonly look: CatLookDef;
+  /** P7-293 probe entry (held here: the registry is weak). */
+  readonly idleProbe: IdleProbeEntry;
 
   constructor(opts: CatModelOptions = {}) {
     this.object.name = 'cat';
@@ -294,6 +297,16 @@ export class CatModel {
     const root = this.bone('root');
     this.object.add(root);
     this.object.updateMatrixWorld(true);
+    // P7-293: the idle head probe (`region('idleActors')`); the bones sit at bind with no rotation, so the head bone's +z
+    // is the face's forward.
+    const probeDir = new THREE.Vector3();
+    const headBone = this.bone('head');
+    this.idleProbe = registerIdleProbe({
+      kind: 'cat',
+      object: this.object,
+      look: L.id,
+      sample: () => ({ ...dirAngles(headBone.getWorldDirection(probeDir), facingOf(this.object)), beat: null, clips: [], state: null, shotW: 0, lookW: 0 }),
+    });
 
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(S.positions, 3));

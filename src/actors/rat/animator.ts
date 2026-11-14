@@ -11,7 +11,8 @@ import type { RatModel } from './ratModel';
 import { GLANCE, RatFace, type FaceRigBones } from './face/faceRig';
 import { SurfaceFollow, type SurfaceDrive } from './spine/surfaceFollow';
 import { PoleWrap } from './poleWrap';
-import { IDLE_LIFE, idleDebug, IdleMotion, idleSeed, type IdleBeat } from './idleMotion';
+import { IDLE_LIFE, idleCadenceDebug, idleDebug, IdleMotion, idleSeed, type IdleBeat } from './idleMotion';
+import { dirAngles, facingOf, registerIdleProbe, type IdleProbeEntry } from '../../debug/idleProbe';
 
 export interface RatMotion {
   /** Horizontal ground speed in m/s (or climb speed in m/s while climbing). */
@@ -362,6 +363,21 @@ export class RatAnimator {
     const ri = model.rigInfo;
     this.faceBones = { earL: ri.index['earL'] ?? 0, earR: ri.index['earR'] ?? 0, skull: ri.head[ri.head.length - 1] as number };
     this.idleLife = new IdleMotion(idleSeed(p.id, p.seed * 977 + Math.round(timeOffset * 1000)));
+    this.idleProbe = registerIdleProbe({ kind: 'rat', object: model.object, look: p.id, sample: () => this.probeSample() });
+  }
+
+  /** P7-293 probe (`region('idleActors')`): kept here so the weak registry keeps it as long as this rat lives. */
+  readonly idleProbe: IdleProbeEntry;
+  private readonly probeDir = new THREE.Vector3();
+
+  private probeSample(): ReturnType<IdleProbeEntry['sample']> {
+    const d = this.model.bone('skull').getWorldDirection(this.probeDir);
+    const a = dirAngles(d, facingOf(this.model.object));
+    const clips = this.clips
+      .info()
+      .filter((l) => l.w > 0.05)
+      .map((l) => l.name);
+    return { ...a, beat: this.lifeBeat, clips, state: this.state, shotW: Math.round(this.shotW * 100) / 100, lookW: Math.round(this.look.strength * 100) / 100 };
   }
 
   private readonly tailFollow = {
@@ -634,6 +650,22 @@ export class RatAnimator {
 
   private wasIdle = false;
 
+  /**
+   * P7-293: one sniff, never the same twice: the nose up (`sniff`) or down to the floor (`sniff_low`) by the beat's side,
+   * at a speed from its length (a long beat sniffs slowly) and a size from its amount. Before P7-293 (`idleCadenceDebug`)
+   * the same up sniff every time.
+   */
+  private playSniff(): void {
+    if (idleCadenceDebug.old) {
+      this.clips.play('sniff');
+      return;
+    }
+    const s = this.idleLife.sample();
+    const speed = Math.min(1.15, Math.max(0.7, 1.4 / Math.max(0.5, s.dur)));
+    const gain = 0.45 + 0.55 * Math.min(1, Math.max(0, (s.amt - 0.6) / 0.4));
+    this.clips.play(s.side > 0 ? 'sniff' : 'sniff_low', { speed, gain });
+  }
+
   update(dt: number, m: RatMotion): RatState {
     const h = Math.min(Math.max(dt, 0), 0.1);
     const state = m.forced ?? pickLocomotion(m, this.state === 'run');
@@ -821,7 +853,7 @@ export class RatAnimator {
     // beat (random gaps), never in a shot; before it (`idleDebug.old`) every `SNIFF.every` s.
     const sniffFree = state === 'idle' && !rear && (m.crawl ?? 0) < 0.05 && !cl && this.clips.bodyWeight() < 0.05 && this.look.target === null;
     if (!idleDebug.old) {
-      if (sniffFree && this.lifeBeat === 'sniff' && this.lastBeat !== 'sniff' && this.shotW < 0.5) this.clips.play('sniff');
+      if (sniffFree && this.lifeBeat === 'sniff' && this.lastBeat !== 'sniff' && this.shotW < 0.5) this.playSniff();
       this.lastBeat = this.lifeBeat;
     } else if (sniffFree) {
       this.idleT += h;

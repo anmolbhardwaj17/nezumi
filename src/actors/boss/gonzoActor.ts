@@ -11,6 +11,7 @@ import type { FacePreset } from '../rat/face/presets';
 import type { GroundFn } from '../rat/feet';
 import { SkinnedOccluder, type ActorOccluder } from '../../render/actorOccluders';
 import { probePose } from '../rat/clips/probe';
+import { idleCadenceDebug, vnoise } from '../rat/idleMotion';
 import { applyDamage, barsLeft, maxTicks, newGonzoHealth, reactionFor, setTicks, ticksFor, type GonzoHealth, type GonzoReaction } from './gonzoHealth';
 import { chargeTouches, haruPoints, inBiteCone, junkArc, knockFor, moveLength, phaseAt, slamRingRadius, strikeAt } from './gonzoMoves';
 import { GonzoFx } from './gonzoFx';
@@ -137,6 +138,8 @@ export class GonzoActor implements FightTarget {
   private struck = 0;
   private settle = true;
   private breatheW = 0;
+  /** P7-293: the breath loop's own clock (s), run at a wandering rate. */
+  private breathT = 0;
   private looking = false;
   private readonly lookAt = new THREE.Vector3();
   private occ: ActorOccluder | null = null;
@@ -776,7 +779,9 @@ export class GonzoActor implements FightTarget {
     // Idle breathing (a driven additive loop) while he stands, eased in and out.
     const bw = this.act === 'idle' ? 1 : 0;
     this.breatheW += Math.max(-animDt * 3, Math.min(animDt * 3, bw - this.breatheW));
-    this.anim.clips.drive('gonzo_breathe', this.breatheW, this.clock % 1.8);
+    // P7-293: the breath's clock runs at a wandering rate (no fixed 1.8 s loop); `idleCadenceDebug.old`: the plain clock.
+    this.breathT += animDt * (idleCadenceDebug.old ? 1 : 1 + 0.3 * vnoise(this.clock * 0.45, 41));
+    this.anim.clips.drive('gonzo_breathe', this.breatheW, (idleCadenceDebug.old ? this.clock : this.breathT) % 1.8);
     const run = this.act === 'charge' && this.phase !== 'tell';
     const motion: RatMotion = { speed: this.speed, sprint: run, turn: this.turn, forced: null, life: 1 };
     if (this.settle) {

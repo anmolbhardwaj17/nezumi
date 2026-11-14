@@ -18,6 +18,13 @@
 /** Debug (negative control, `region('idleLife', {old: true})`): the idle before P7-254 (the head's sine nod and rise). */
 export const idleDebug = { old: false };
 
+/**
+ * P7-293 debug (negative control, `region('idleCadence', {old: true})`): the idle cadence before P7-293, for rats (beats on
+ * 1.6 to 5.5 s gaps, any kind again at once, one sniff clip the same every time, a groom every 14 s) and cats (a glance
+ * every 5.5 s, ear and tail flicks every 3 to 6 s, the breath tipping the head).
+ */
+export const idleCadenceDebug = { old: false };
+
 export const IDLE_LIFE = {
   breath: {
     /** Breaths per second at rest (a calm rat, read at play distance), wandering by `rateVar` either way on slow noise. */
@@ -41,14 +48,22 @@ export const IDLE_LIFE = {
   },
   /** The head's settle: slow noise amplitudes (rad) for pitch, yaw and roll. */
   settle: { pitch: 0.014, yaw: 0.04, roll: 0.012 },
-  /** Gaps between beats (s), and the first beat after standing still. */
-  gap: [1.6, 5.5] as const,
-  first: [1.2, 3.5] as const,
+  /**
+   * Gaps between beats (s), and the first beat after standing still. P7-293 (Anmol 2026-11-14, the same motion again and
+   * again reads as a glitch): beats come rarer, and no kind of beat comes again within `repeat` s of the life clock (a
+   * still hold may); before P7-293 the gaps were 1.6 to 5.5 s and the first 1.2 to 3.5 s with no repeat rule.
+   */
+  gap: [3.5, 9] as const,
+  first: [2, 6] as const,
+  repeat: 21,
   /** The shot's hold on the head eases in and out with this time constant (s). */
   shotTau: 0.3,
 } as const;
 
 export type IdleBeat = 'hold' | 'sniff' | 'earL' | 'earR' | 'look' | 'shift' | 'whisker' | 'sigh';
+
+/** The cadence before P7-293 (`idleCadenceDebug.old`). */
+const OLD_CADENCE = { gap: [1.6, 5.5] as const, first: [1.2, 3.5] as const };
 
 /** Each beat's odds and length (s). */
 export const BEATS: ReadonlyArray<{ kind: IdleBeat; w: number; dur: readonly [number, number] }> = [
@@ -122,6 +137,10 @@ export interface IdleLifeSample {
   shift: number;
   /** The beat on now (debug and the probe). */
   beat: IdleBeat | null;
+  /** The beat's own size (0.6..1), side (-1 or 1) and length (s): the owner varies its clip by them (the sniff). */
+  amt: number;
+  side: number;
+  dur: number;
 }
 
 /**
@@ -136,7 +155,9 @@ export class IdleMotion {
   private phase = 0;
   private beat: { kind: IdleBeat; t: number; dur: number; side: number; amt: number } | null = null;
   private nextIn: number;
-  private readonly out: IdleLifeSample = { breath: 0, head: { pitch: 0, yaw: 0, roll: 0 }, ear: { l: 0, r: 0 }, whisker: 0, shift: 0, beat: null };
+  private readonly out: IdleLifeSample = { breath: 0, head: { pitch: 0, yaw: 0, roll: 0 }, ear: { l: 0, r: 0 }, whisker: 0, shift: 0, beat: null, amt: 0, side: 1, dur: 0 };
+  /** P7-293: when each kind of beat last started (life clock s). */
+  private readonly lastAt = new Map<IdleBeat, number>();
 
   constructor(readonly seed: number) {
     this.rand = stream(seed);
@@ -150,7 +171,8 @@ export class IdleMotion {
     this.t = this.rand() * 100;
     this.phase = this.rand();
     this.beat = null;
-    this.nextIn = this.between(IDLE_LIFE.first);
+    this.lastAt.clear();
+    this.nextIn = this.between(idleCadenceDebug.old ? OLD_CADENCE.first : IDLE_LIFE.first);
   }
 
   private between(r: readonly [number, number]): number {
@@ -160,19 +182,28 @@ export class IdleMotion {
   /** The rat moved: the beat on now ends and the next comes a while after he stands again (the breath carries on). */
   interrupt(): void {
     this.beat = null;
-    this.nextIn = this.between(IDLE_LIFE.first);
+    this.nextIn = this.between(idleCadenceDebug.old ? OLD_CADENCE.first : IDLE_LIFE.first);
+  }
+
+  /** The kinds free to start now: none again within `IDLE_LIFE.repeat` s of its last start (a still hold always is). */
+  private free(kind: IdleBeat): boolean {
+    if (kind === 'hold' || idleCadenceDebug.old) return true;
+    const at = this.lastAt.get(kind);
+    return at === undefined || this.t - at >= IDLE_LIFE.repeat;
   }
 
   private pickBeat(): void {
-    let r = this.rand() * BEATS.reduce((s, b) => s + b.w, 0);
-    let pick = BEATS[0] as (typeof BEATS)[number];
-    for (const b of BEATS) {
+    const pool = BEATS.filter((b) => this.free(b.kind));
+    let r = this.rand() * pool.reduce((s, b) => s + b.w, 0);
+    let pick = pool[0] ?? (BEATS[0] as (typeof BEATS)[number]);
+    for (const b of pool) {
       r -= b.w;
       if (r <= 0) {
         pick = b;
         break;
       }
     }
+    this.lastAt.set(pick.kind, this.t);
     this.beat = { kind: pick.kind, t: 0, dur: this.between(pick.dur), side: this.rand() < 0.5 ? -1 : 1, amt: 0.6 + 0.4 * this.rand() };
   }
 
@@ -190,7 +221,7 @@ export class IdleMotion {
       b.t += h;
       if (b.t >= b.dur) {
         this.beat = null;
-        this.nextIn = this.between(IDLE_LIFE.gap);
+        this.nextIn = this.between(idleCadenceDebug.old ? OLD_CADENCE.gap : IDLE_LIFE.gap);
       }
     } else {
       this.nextIn -= h;
@@ -224,6 +255,9 @@ export class IdleMotion {
     o.whisker = 0;
     o.shift = 0;
     o.beat = b?.kind ?? null;
+    o.amt = b?.amt ?? 0;
+    o.side = b?.side ?? 1;
+    o.dur = b?.dur ?? 0;
     if (!b) return o;
     const u = b.t / b.dur;
     switch (b.kind) {

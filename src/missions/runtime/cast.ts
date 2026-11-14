@@ -35,8 +35,8 @@ export interface CastBody {
   readonly object: Object3D;
   /** Puts the body at feet `pos` facing `yaw` and settles its idle pose. */
   place(pos: Vec3Tuple, yaw: number): void;
-  /** Idle life; the head turns to Haru while he is close. */
-  step(dt: number, haru: Vec3Tuple | null): void;
+  /** Idle life; the head turns to Haru while he is close. `shot` (P7-293): a line on screen owns the head. */
+  step(dt: number, haru: Vec3Tuple | null, shot?: boolean): void;
   collider(): ColliderDesc;
   dispose(): void;
 }
@@ -118,7 +118,7 @@ export class MissionCastStage {
   }
 
   /** One step: places who should stand now, removes who should not. */
-  step(dt: number, o: { current: string | null; hidden: boolean; loading: boolean }): void {
+  step(dt: number, o: { current: string | null; hidden: boolean; loading: boolean; shot?: boolean }): void {
     if (o.loading) return this.clear();
     const region = this.host.regionId();
     const feet = this.host.playerFeet();
@@ -130,7 +130,7 @@ export class MissionCastStage {
       const want = castWanted(c, region, o.current, o.hidden, this.held.has(i));
       if (want && !this.placed[i] && region !== undefined) this.put(i, c, body, region, feet);
       else if (!want && this.placed[i]) this.take(i);
-      if (this.placed[i]) body.step(dt, feet);
+      if (this.placed[i]) body.step(dt, feet, o.shot === true);
     });
   }
 

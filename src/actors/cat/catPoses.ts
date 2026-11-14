@@ -1,3 +1,4 @@
+import { idleCadenceDebug, vnoise } from '../rat/idleMotion';
 import { CAT_BONE_NAMES, CAT_CHAIN_SHARE, CAT_TAIL_BONES, catBoneIndex, type CatChainPart } from './catRig';
 
 /**
@@ -256,10 +257,53 @@ export function pulse(t: number, every: number, len: number, seed: number): numb
 }
 
 /**
- * P6-066 a standing idle look round: every `every` seconds window the head glances somewhere for `len` s and comes back,
- * eased in and out (0 outside the windows, 0 at t 0). Pure: the same t and seed give the same glance.
+ * P7-293: a rare beat. Each window of `gap + spread` s holds one beat starting at a hashed moment in its first `spread` s, so
+ * two starts are `gap` to `gap + 2 spread` s apart: the same beat never comes again within `gap` s (Anmol 2026-11-14: the
+ * same motion every few seconds reads as a glitch). Its length is `len` times 0.8 to 1.3 (hashed per beat). Returns the
+ * progress through the beat (0..1, -1 off a beat), the window (for the beat's own hashed size and side) and its size
+ * (0.6..1). Pure: the same t and seed give the same beat.
+ */
+export function sparseBeat(t: number, gap: number, spread: number, len: number, seed: number): { u: number; k: number; amt: number } {
+  const W = gap + spread;
+  const k = Math.floor(t / W);
+  const at = k * W + hash(k + seed * 13.7) * spread;
+  const l = len * (0.8 + 0.5 * hash(k + seed * 2.3 + 9));
+  const u = (t - at) / l;
+  return { u: u <= 0 || u >= 1 ? -1 : u, k, amt: 0.6 + 0.4 * hash(k + seed * 5.1 + 3) };
+}
+
+/** P7-293: a short pulse (0 to its size and back, sin shaped) on a `sparseBeat`: ear twitches and tail flicks. */
+export function sparsePulse(t: number, gap: number, spread: number, len: number, seed: number): number {
+  const b = sparseBeat(t, gap, spread, len, seed);
+  return b.u < 0 ? 0 : b.amt * Math.sin(Math.PI * b.u);
+}
+
+/**
+ * P7-293: a cat's breath phase (cycles) at `rate` Hz with the rate wandering on slow noise (about 10 percent either way),
+ * so the breath has no fixed period; before P7-293 (`idleCadenceDebug.old`) a plain `rate * t`.
+ */
+export function catBreathPhase(t: number, rate: number, seed: number): number {
+  if (idleCadenceDebug.old) return rate * t;
+  return rate * t + 0.6 * vnoise(t * 0.17, Math.round(seed * 1000) + 7);
+}
+
+/** P7-293 cadence of the ambient cat beats (s): the glance, an ear twitch, the tail's flick. */
+export const CAT_BEATS = { glance: { gap: 20, spread: 9 }, ear: { gap: 20, spread: 10 }, flick: { gap: 21, spread: 9 } } as const;
+
+/**
+ * P6-066 a standing idle look round: the head glances somewhere for about `len` s and comes back, eased in and out (0
+ * between glances, 0 at t 0). P7-293: on a `sparseBeat` (20 to 38 s apart, each its own side, size and length) with the
+ * pitch kept small (the look is round, not up and down); before it (`idleCadenceDebug.old`) one in every 5.5 s window.
+ * Pure: the same t and seed give the same glance.
  */
 export function idleGlance(t: number, seed: number, every = 5.5, len = 2.2): { yaw: number; pitch: number } {
+  if (!idleCadenceDebug.old) {
+    const g = sparseBeat(t, CAT_BEATS.glance.gap, CAT_BEATS.glance.spread, len, seed * 11.7);
+    if (g.u < 0) return { yaw: 0, pitch: 0 };
+    const e = Math.min(smoothIn(g.u / 0.28), smoothIn((1 - g.u) / 0.28));
+    const side = hash(g.k + seed * 3.1) < 0.5 ? -1 : 1;
+    return { yaw: side * (0.35 + 0.4 * hash(g.k + seed * 5.3 + 2)) * e, pitch: (hash(g.k + seed * 7.9 + 4) - 0.5) * 0.05 * e };
+  }
   const k = Math.floor(t / every);
   const at = k * every + hash(k + seed * 11.7) * (every - len);
   const s = (t - at) / len;
@@ -267,6 +311,16 @@ export function idleGlance(t: number, seed: number, every = 5.5, len = 2.2): { y
   const e = Math.min(smoothIn(s / 0.28), smoothIn((1 - s) / 0.28));
   const side = hash(k + seed * 3.1) < 0.5 ? -1 : 1;
   return { yaw: side * (0.35 + 0.4 * hash(k + seed * 5.3 + 2)) * e, pitch: (hash(k + seed * 7.9 + 4) - 0.5) * 0.24 * e };
+}
+
+/** P7-293: an ear twitch (0..1) on its rare beat, or before P7-293 (`idleCadenceDebug.old`) the old pulse every `every` s. */
+export function earTwitch(t: number, every: number, seed: number): number {
+  return idleCadenceDebug.old ? pulse(t, every, 0.22, seed) : sparsePulse(t, CAT_BEATS.ear.gap, CAT_BEATS.ear.spread, 0.22, seed);
+}
+
+/** P7-293: the tail tip's flick (0..1) on its rare beat; before P7-293 the old pulse every `every` s. */
+export function tailFlick(t: number, every: number, len: number, seed: number): number {
+  return idleCadenceDebug.old ? pulse(t, every, len, seed) : sparsePulse(t, CAT_BEATS.flick.gap, CAT_BEATS.flick.spread, len, seed);
 }
 const smoothIn = (u: number): number => {
   const v = Math.max(0, Math.min(1, u));
@@ -293,18 +347,22 @@ export function catPose(name: CatPoseName, life: CatLife, out: CatPose = emptyCa
   // Breathing: slow and deep asleep, quicker and shallow awake, held in the air.
   const rate = sleeping ? 0.42 : name === 'crouch' ? 1.3 : 0.75;
   const depth = sleeping ? 0.0032 : name === 'pounce' ? 0 : 0.0016;
-  out.breath = depth * (0.5 + 0.5 * Math.sin(2 * Math.PI * rate * t + seed));
-  // Asleep the ribs lift the spine a touch with each breath.
-  if (sleeping) addChain(out, 'loin', 0, -0.02 * Math.sin(2 * Math.PI * rate * t + seed));
-  // Ear twitch: one ear flicks back and out every few seconds (asleep it is the only sign of life besides the breath).
-  const twL = pulse(t, sleeping ? 4.2 : 3.1, 0.22, seed + 1);
-  const twR = pulse(t + 1.7, sleeping ? 5.3 : 3.7, 0.22, seed + 2);
+  const bs = Math.sin(2 * Math.PI * catBreathPhase(t, rate, seed) + seed);
+  // Asleep the ribs lift the spine a touch with each breath. P7-293: not by a tip of the loin any more (in the curl the head
+  // lies at the end of that chain and nodded 1.1 deg with every breath, a fixed period; the neck cannot take it back, the
+  // C turns its axes): the coat's swell carries the breath, a little deeper.
+  out.breath = (sleeping && !idleCadenceDebug.old ? 0.004 : depth) * (0.5 + 0.5 * bs);
+  if (sleeping && idleCadenceDebug.old) addChain(out, 'loin', 0, -0.02 * bs);
+  // Ear twitch: one ear flicks back and out now and then (asleep it is the only sign of life besides the breath). P7-293:
+  // rare and each its own size (`earTwitch`).
+  const twL = earTwitch(t, sleeping ? 4.2 : 3.1, seed + 1);
+  const twR = earTwitch(t + 1.7, sleeping ? 5.3 : 3.7, seed + 2);
   add(out, 'earL', 0.35 * twL, 0.25 * twL, 0.2 * twL);
   add(out, 'earR', -0.35 * twR, 0.25 * twR, -0.2 * twR);
   // Tail: asleep the tip flicks now and then; awake it sways lazily; crouched the tip twitches fast.
   const tip = CAT_TAIL_BONES - 1;
   if (sleeping) {
-    const f = pulse(t, 6.5, 0.7, seed + 3);
+    const f = tailFlick(t, 6.5, 0.7, seed + 3);
     const flick = f * Math.sin((t * 2 * Math.PI) / 0.35);
     for (let i = tip - 2; i <= tip; i++) add(out, `tail${i}`, 0, 0.18 * flick * (i - tip + 3) * 0.5);
   } else if (name === 'awake' || name === 'land') {

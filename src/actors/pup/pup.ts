@@ -3,6 +3,7 @@ import type { EventBus, GameEvents, NoiseKind, Vec3Tuple } from '../../core/even
 import { BonePose, lerpPose, neutralPose, RatModel, TAIL_POSES, type RatParams, type RatPose, type TailPose } from '../rat';
 import { WakeMeter, type SleepState, type WakeEvent } from '../../systems/wake';
 import { pupPose } from './pose';
+import { dirAngles, facingOf, registerIdleProbe, type IdleProbeEntry } from '../../debug/idleProbe';
 
 /** One sleeping pup: where it lies, how it looks. */
 export interface PupDef {
@@ -35,6 +36,8 @@ export class PupActor {
   private readonly bones: BonePose;
   private curl = 1;
   private curlPose: Required<TailPose> = { ...TAIL_POSES.sleep };
+  /** P7-293 probe entry (held here: the registry is weak). */
+  readonly idleProbe: IdleProbeEntry;
 
   /** Where transitions are reported; a region attaches it once its physics world exists. */
   bus: EventBus<GameEvents> | null;
@@ -53,6 +56,14 @@ export class PupActor {
     this.object.rotation.y = def.yaw;
     this.phase = def.pos[0] * 7.3 + def.pos[2] * 3.1;
     this.t = this.phase;
+    // P7-293: the idle head probe (`region('idleActors')`).
+    const dir = new THREE.Vector3();
+    this.idleProbe = registerIdleProbe({
+      kind: 'rat',
+      object: this.object,
+      look: `pup_${def.id}`,
+      sample: () => ({ ...dirAngles(this.model.bone('skull').getWorldDirection(dir), facingOf(this.object)), beat: null, clips: [], state: this.meter.state, shotW: 0, lookW: 0 }),
+    });
     this.model.object.traverse((o) => {
       const m = o as THREE.Mesh;
       if (m.isMesh) m.castShadow = false;

@@ -350,8 +350,10 @@ export class DenHub {
     if (!this.active) return;
     this.storyEvents();
     const feet = this.host.playerFeet();
-    for (const c of this.clan) c.step(dt, feet);
-    for (const g of this.guests) g.member.step(dt, feet);
+    // P7-293: a talk two-shot or a spoken line owns the clan's heads (their idle head life fades out, the breath stays).
+    const shot = this.host.dialogue.active || this.talkCam !== null;
+    for (const c of this.clan) c.step(dt, feet, shot);
+    for (const g of this.guests) g.member.step(dt, feet, shot);
     this.stepShelf(feet);
     const cam = this.talkCam;
     if (cam?.kind === 'line') {
