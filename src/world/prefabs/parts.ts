@@ -356,8 +356,8 @@ export class PartBuilder {
     const byMat = new Map<PropMatId, THREE.BufferGeometry[]>();
     for (const p of this.parts) {
       const def: PropMatDef = PROP_MATS[p.mat];
-      // Overlays (haze, dust, scratch) keep the 0..1 UVs their helper gave them.
-      if (!def.overlay) projectUV(p.geo, def.texture ? (def.tile ?? tileMeters(def.texture)) : (def.tile ?? 1));
+      // Overlays (haze, dust, scratch) and atlas prints (P7-241 labels) keep the UVs their helper gave them.
+      if (!def.overlay && !def.atlas) projectUV(p.geo, def.texture ? (def.tile ?? tileMeters(def.texture)) : (def.tile ?? 1));
       const pos = p.geo.getAttribute('position') as THREE.BufferAttribute;
       const col = p.geo.getAttribute('color') as THREE.BufferAttribute;
       for (let i = 0; i < pos.count; i++) {

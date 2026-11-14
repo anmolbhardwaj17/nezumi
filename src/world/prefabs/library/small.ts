@@ -3,6 +3,8 @@ import { def, type PrefabDef } from './types';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { hashNoise, pointsOf, type V3 } from '../parts';
 import { buildSpoonBase, buildSpoonLever, SPOON_LAUNCHER } from '../spoonLauncher';
+import { buildCan, crushedWrap } from './cans';
+import { LABEL_ATLAS, labelBox, type LabelRect } from '../labelAtlas';
 
 const HALF_PI = Math.PI / 2;
 
@@ -29,6 +31,9 @@ export const SMALL_PREFABS: PrefabDef[] = [
     },
   }),
   def({
+    // P7-241: a printed wrap from the shared label atlas (design 0, twice round), a domed foot, the necked shoulder, a
+    // rolled rim, the recessed lid with its score line, and a pull tab with a finger hole. Near white metal: a placement
+    // tint colours the can.
     id: 'can_drink',
     label: 'drink can',
     family: 'small',
@@ -37,17 +42,12 @@ export const SMALL_PREFABS: PrefabDef[] = [
     surface: 'metal',
     shadow: true,
     build(b) {
-      b.cyl('metal', 0xd8d8d8, 0.03, 0.028, 0.006, { at: [0, 0.003, 0] }, 16);
-      b.cyl('metal', 0xf0f0f0, 0.0325, 0.0325, 0.108, { at: [0, 0.06, 0] }, 16);
-      b.cyl('paint', 0xf4efe2, 0.0328, 0.0328, 0.026, { at: [0, 0.062, 0] }, 16);
-      b.cyl('metal', 0xd0d0d0, 0.028, 0.0325, 0.008, { at: [0, 0.118, 0] }, 16);
-      b.cyl('metal', 0xc0c0c0, 0.0295, 0.0295, 0.004, { at: [0, 0.124, 0] }, 16);
-      b.cyl('paint', 0x6a6c72, 0.0245, 0.0245, 0.0012, { at: [0, 0.1252, 0] }, 14);
-      b.box('metal', 0xe8e8e8, [0.014, 0.0015, 0.02], { at: [0.002, 0.1268, 0] });
+      buildCan(b, LABEL_ATLAS.cans[0] as LabelRect);
     },
     colliders: () => [{ shape: 'cylinder', pos: [0, 0.062, 0], halfHeight: 0.062, radius: 0.0325 }],
   }),
   def({
+    // P7-241: a can stepped on: the printed body folded flat in the middle (design 5), its two ends tilted.
     id: 'can_crushed',
     label: 'crushed can',
     family: 'small',
@@ -56,8 +56,7 @@ export const SMALL_PREFABS: PrefabDef[] = [
     surface: 'metal',
     shadow: false,
     build(b) {
-      b.cyl('metal', 0xe6e6e6, 0.03, 0.03, 0.1, { at: [0, 0.019, 0], rot: [0, 0.3, HALF_PI], scale: [0.62, 1, 1.3] }, 10);
-      b.cyl('paint', 0xd0382b, 0.0305, 0.0305, 0.03, { at: [0.005, 0.0195, 0.002], rot: [0, 0.3, HALF_PI], scale: [0.62, 1, 1.3] }, 10);
+      b.add('label', 0xffffff, crushedWrap(LABEL_ATLAS.cans[5] as LabelRect), { at: [0, 0.019, 0], rot: [0, 0.3, 0] });
       b.cyl('metal', 0xc8c8c8, 0.029, 0.029, 0.008, { at: [-0.052, 0.018, 0.012], rot: [0.2, 0.3, HALF_PI], scale: [0.5, 1, 1.2] }, 10);
       b.cyl('metal', 0xc8c8c8, 0.029, 0.029, 0.008, { at: [0.054, 0.02, -0.01], rot: [-0.2, 0.3, HALF_PI], scale: [0.7, 1, 1.1] }, 10);
     },
@@ -403,20 +402,27 @@ export const SMALL_PREFABS: PrefabDef[] = [
     id: 'cigarette_box',
     label: 'cigarette box, flip top open',
     family: 'small',
-    size: [0.056, 0.09, 0.043],
+    size: [0.056, 0.085, 0.043],
     usedBy: ['pachinko', 'M11'],
     surface: 'cardboard',
     shadow: true,
     build(b) {
-      b.box('paint', 0xe8e4da, [0.055, 0.07, 0.022], { at: [0, 0.035, 0] });
-      b.box('paint', 0x9e2a24, [0.0555, 0.026, 0.0225], { at: [0, 0.019, 0] });
-      b.box('metal', 0xc9a24a, [0.0556, 0.0025, 0.0226], { at: [0, 0.0335, 0] });
+      // P7-241: the printed pack from the label atlas (an invented crest, a red foot band, a gold line; no writing).
+      const A = LABEL_ATLAS;
+      const faces = { front: A.packFront, back: A.packFront, side: A.packSide, top: A.packTop, bottom: A.packSide };
+      // The body is the front's lower 70%: its rect starts under the lid's chevron.
+      const body = { ...A.packFront, y: A.packFront.y + 20, h: A.packFront.h - 20 };
+      const bodySide = { ...A.packSide, y: A.packSide.y + 20, h: A.packSide.h - 20 };
+      labelBox(b, [0.055, 0.07, 0.022], { front: body, back: body, side: bodySide, top: A.packTop, bottom: bodySide }, { at: [0, 0.035, 0] });
+      // Labels cast no shadow: a plain core just inside the printed body casts the pack's.
+      b.box('paint', 0x806050, [0.053, 0.068, 0.02], { at: [0, 0.035, 0] });
       // Inner collar of foil standing a little above the cut, and three filters.
       b.box('metal', 0xd8c890, [0.05, 0.008, 0.019], { at: [0, 0.073, 0] });
       for (let i = 0; i < 3; i++) b.cyl('paint', 0xd09a5a, 0.0039, 0.0039, 0.012, { at: [-0.014 + i * 0.014, 0.077, 0.002 - (i % 2) * 0.004] }, 8);
-      // The lid, hinged at the back of the top and folded back and down.
-      b.box('paint', 0xe8e4da, [0.055, 0.022, 0.017], { at: [0, 0.074, -0.0185], rot: [-1.85, 0, 0] });
-      b.box('paint', 0x9e2a24, [0.0555, 0.006, 0.0172], { at: [0, 0.0805, -0.0225], rot: [-1.85, 0, 0] });
+      // The lid, hinged at the back of the top and folded back and down: its outer face shows the chevron.
+      const lidFace = { ...A.packFront, h: 20 };
+      const lidSide = { ...A.packSide, h: 20 };
+      labelBox(b, [0.055, 0.022, 0.017], { ...faces, front: lidFace, back: lidFace, side: lidSide }, { at: [0, 0.074, -0.0185], rot: [-1.85, 0, 0] });
     },
     colliders: () => [{ shape: 'box', pos: [0, 0.035, 0], half: [0.0275, 0.035, 0.011] }],
   }),

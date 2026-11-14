@@ -32,6 +32,11 @@ export interface PropMatDef {
    * `tile` meters per repeat.
    */
   procedural?: 'paintedMetal' | 'clayBrick' | 'shreddedPaper';
+  /**
+   * P7-241: printed on a shared canvas atlas (`labelAtlas.ts`), tinted by vertex colour. Parts keep the UVs their helper
+   * gave them (`labelWrap`, `labelDisc`, `labelBox`, `labelQuad`), never box projected.
+   */
+  atlas?: 'label';
 }
 
 const GLOSS_WET = { wetRoughness: 0.18, darken: 0.85, envBoost: 1.6 } as const;
@@ -43,7 +48,8 @@ export const PROP_MATS = {
   plastic: { roughness: 0.38, metalness: 0, wet: GLOSS_WET },
   rubber: { roughness: 0.92, metalness: 0, wet: MATTE_WET },
   /** Black bin bags: stretched, shiny. */
-  bag: { roughness: 0.28, metalness: 0, wet: GLOSS_WET },
+  /** P7-240: satin, not a mirror (0.28 read as wet glass under the street lamps). */
+  bag: { roughness: 0.4, metalness: 0, wet: GLOSS_WET },
   glass: { roughness: 0.12, metalness: 0.05, wet: GLOSS_WET },
   /** Aluminium cans, caps, coins, thimbles. Vertex colour tints it. */
   metal: { roughness: 0.32, metalness: 0.85, wet: GLOSS_WET },
@@ -93,6 +99,8 @@ export const PROP_MATS = {
   straw: { texture: 'tex_shimenawa_rope', width: 256 },
   pipeRust: { texture: 'tex_pipe_rust_wet', width: 512, metalness: 0.2, roughness: 0.8, normalScale: 0.06 },
   tatamiOld: { texture: 'tex_tatami_aged_sepia', width: 512 },
+  /** P7-241: printed packaging (can wraps, jar labels, the cigarette pack, stickers): one shared 256 x 256 atlas. */
+  label: { atlas: 'label', roughness: 0.5, metalness: 0.15, wet: GLOSS_WET },
   glow: { glow: 2.6 },
   /** Light leaking round the far end of a tunnel: additive, under the bloom threshold. */
   haze: { overlay: 'haze' },
@@ -108,5 +116,12 @@ export const PROP_MAT_IDS = Object.keys(PROP_MATS) as PropMatId[];
 
 export const propMatDef = (id: PropMatId): PropMatDef => PROP_MATS[id];
 
-/** Overlays (haze, dust, scratch) are see-through films: they never cast shadows. */
-export const castsShadow = (id: PropMatId): boolean => !(PROP_MATS[id] as PropMatDef).overlay;
+/**
+ * Overlays (haze, dust, scratch) are see-through films: they never cast shadows. P7-241: nor do `label` prints, so the
+ * label family adds one draw to a batch cell, not two (its shadow pass); a labelled prop that casts carries a plain
+ * core inside its print (`labelShadowCore`).
+ */
+export const castsShadow = (id: PropMatId): boolean => {
+  const d = PROP_MATS[id] as PropMatDef;
+  return !d.overlay && !d.atlas;
+};
