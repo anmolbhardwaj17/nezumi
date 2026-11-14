@@ -33,6 +33,7 @@ import {
   type CamPose,
   type CaptionFrame,
   type CutsceneDef,
+  type LensFx,
   type StillFx,
   type ProbeResult,
   type ShotDef,
@@ -86,6 +87,12 @@ export interface CutsceneHost {
   setGrade?(lift: GradeLift | null): void;
   /** P2B-023: a shot's rain streaks (`ShotDef.rain`), null when the shot has none and at the end. */
   setRain?(amount: number | null): void;
+  /**
+   * P7-305: a full warm up of the scene on screen (every program in it, culling off), run under the screen that covers a
+   * cutscene's first region load once its first shot is staged (the cast, a carried prop, the shot's rain), so the first
+   * seen second compiles nothing.
+   */
+  warmCut?(): void;
   /** P2B-023: a shot's key light (`ShotDef.key`), null when the shot has none and at the end. */
   setKey?(key: { at: [number, number, number]; scale?: number } | null): void;
   /**
@@ -133,6 +140,8 @@ export interface CutsceneHost {
     setSkip(progress: number): void;
     /** P7-222: the shot's captions on screen now (empty: none). */
     setCaptions?(caps: CaptionFrame[]): void;
+    /** P7-305: a 3D shot's lens layer (`ShotDef.lens`) at the shot's clock, or null. */
+    setLens?(lens: { fx: LensFx; time: number } | null): void;
   };
   hud(on: boolean): void;
   imageUrl(id: string): string | null;
@@ -218,6 +227,12 @@ const DIP_IN = 0.45;
  */
 const AHEAD_AFTER = 1.5;
 const AHEAD_SHARE = 0.3;
+/**
+ * P7-305: at most this many sim seconds the clock waits at the start for the screen that covers it (New Game's loading
+ * screen holds for its tip and fades out on the wall clock), so the first shot plays from its start in view. A cap, so a
+ * cover that stays never stalls the cutscene.
+ */
+export const START_HOLD = 8;
 /** P2-121: a hand over shot's subtitle tilt eases out over this long (sim seconds) after its last line. */
 const HANDOVER_EASE = 1.2;
 
@@ -261,6 +276,9 @@ export class CutscenePlayer {
   private aheadShot = -1;
   /** P7-258: sim seconds the shot on screen has been seen (not under the loading screen). */
   private seenT = 0;
+  /** P7-305: the clock's wait at the start for the cover to leave (sim s), and whether a frame has been seen yet. */
+  private startHeld = 0;
+  private seenAny = false;
 
   constructor(private readonly host: CutsceneHost) {}
 
@@ -314,6 +332,8 @@ export class CutscenePlayer {
     this.lastCam = null;
     this.ahead = new Map();
     this.aheadShot = -1;
+    this.startHeld = 0;
+    this.seenAny = false;
     this.pending = [];
     this.hold = new SkipHold();
     this.log.length = 0;
@@ -375,6 +395,15 @@ export class CutscenePlayer {
     if (!def || !tl) return;
     this.host.cast?.step(dt);
     if (this.waiting) return;
+    // P7-305: before anything was seen, the clock waits for the screen that covers the start (at most START_HOLD s).
+    if (!this.seenAny && this.shot) {
+      if (this.host.covered?.() && this.startHeld < START_HOLD) {
+        this.startHeld += dt;
+        this.prevT = this.t;
+        return;
+      }
+      this.seenAny = true;
+    }
     this.prevT = this.t;
     let next = this.t + dt;
     const cur = this.shot;
@@ -460,6 +489,7 @@ export class CutscenePlayer {
     this.host.view.setFade(Math.max(this.dip, fadeAt(tl, t, this.def.fadeIn ?? CUT.fadeIn, this.def.fadeOut ?? CUT.fadeOut)));
     if (!cur) {
       this.host.view.setCaptions?.([]);
+      this.host.view.setLens?.(null);
       return;
     }
     const ts = tl.shots[cur.index];
@@ -472,6 +502,8 @@ export class CutscenePlayer {
       if (f) caps.push(f);
     }
     this.host.view.setCaptions?.(caps);
+    // P7-305: a 3D shot's lens layer (rain on the lens, out of focus drops), by the shot's clock.
+    this.host.view.setLens?.(!cur.still && cur.def.lens && !cur.def.card ? { fx: cur.def.lens, time: local } : null);
     if (cur.still) {
       const id = cur.def.place?.image ?? 'still';
       const [cx, cy, z] = panAt(cur.def.pan, u);
@@ -534,6 +566,8 @@ export class CutscenePlayer {
   private async enter(index: number): Promise<void> {
     const def = this.def;
     const tl = this.tl;
+    // P7-305: the cutscene's first shot (its region loads under the screen that covers the start).
+    const opening = this.log.length === 0;
     const s = def?.shots[index];
     const ts = tl?.shots[index];
     if (!def || !tl || !s || !ts) return;
@@ -636,7 +670,9 @@ export class CutscenePlayer {
     this.host.view.setStill(null);
     if (!still && from) this.host.setCamera(from, { lines: ts.lines.length > 0 && s.lift !== false });
     // P7-225: a human staged on the cut to a new region has his programs made now, while the black dip still covers it.
-    if (switched && !still && s.actors?.some((a) => a.do === 'human')) this.host.cast?.warmHumans?.();
+    // P7-305: the opening shot's whole scene (cast, carried prop, rain) is warmed under the cover of its load.
+    if (switched && !still && opening && this.host.warmCut) this.host.warmCut();
+    else if (switched && !still && s.actors?.some((a) => a.do === 'human')) this.host.cast?.warmHumans?.();
     this.host.bus.emit('cutscene:shot', { id: def.id, shot: s.id, index, still, fallback, clear });
     this.startLines(s);
     if (s.card) {

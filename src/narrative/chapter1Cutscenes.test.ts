@@ -41,12 +41,22 @@ describe('Chapter 1 cutscene files (P2-121, P2-035)', () => {
     expect(castHumansOf(i)).toEqual(['officer']);
   });
 
-  it('the intro: the rooftops, the street, the kitchen, the den (one load each), 60 to 90 s, ending on the follow framing, then the Chapter 1 card', () => {
-    // P7-255: a real 3D shot over the rooftops opens it (no painted still left; the Chapter 1 card shows the kitchen art at its end).
+  it('the intro: the street, the kitchen, the den (one load each), 60 to 90 s, ending on the follow framing, then the Chapter 1 card', () => {
+    // P7-255: a real 3D shot opens it (no painted still left; the Chapter 1 card shows the kitchen art at its end). P7-305: a
+    // close, low dolly down the shotengai in the rain onto Haru, the same region as s2 (a plain cut, no load), rain on the lens.
     expect(i.shots.filter((s) => s.place?.image || s.stillFx)).toEqual([]);
-    expect(i.shots[0]?.place?.region).toBe('rooftops');
+    const s1 = i.shots[0];
+    expect(s1?.place?.region).toBe('shotengai');
+    expect(i.shots[1]?.place?.region).toBe('shotengai');
+    expect(s1?.lens?.rain).toBeGreaterThan(0);
+    expect(s1?.rain).toBeGreaterThan(0);
+    expect(s1?.lines).toEqual(['CH1_intro_010']);
+    expect(s1?.captions?.[0]).toMatchObject({ kind: 'place', text: 'KUROHAMA' });
+    expect(s1?.duration).toBe(6.2);
+    // The officer s2 shows is staged from s1 (behind its camera), so his programs are made under the load's cover.
+    expect(s1?.actors?.some((a) => a.do === 'human' && a.who === 'officer')).toBe(true);
     const regions = i.shots.filter((s) => !s.card && !s.place?.image).map((s) => s.place?.region);
-    expect([...new Set(regions)]).toEqual(['rooftops', 'shotengai', 'ramen_kitchen', 'den']);
+    expect([...new Set(regions)]).toEqual(['shotengai', 'ramen_kitchen', 'den']);
     const tl = buildTimeline(i, linesOf);
     expect(tl.total).toBeGreaterThanOrEqual(60);
     expect(tl.total).toBeLessThanOrEqual(90);

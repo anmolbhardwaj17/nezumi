@@ -3,7 +3,7 @@ import { el } from '../menu/dom';
 import { actionGlyph } from '../glyphs/spec';
 import { glyphEl } from '../glyphs/draw';
 import { inkBackdrop } from '../loading/inkScreen';
-import type { CaptionFrame, StillFx } from '../../narrative/cutscene';
+import type { CaptionFrame, LensFx, StillFx } from '../../narrative/cutscene';
 import { drawStillFx } from './stillFx';
 
 /**
@@ -25,6 +25,11 @@ export interface CutsceneView {
   setStill(still: { id: string; url: string | null; transform: string; fx?: StillFx; time?: number; pan?: [number, number, number] } | null): void;
   /** P7-222: the captions on screen now (typed on by the sequencer's clock). */
   setCaptions(caps: CaptionFrame[]): void;
+  /**
+   * P7-305: lens effects over a 3D shot (rain in front of the lens, out of focus drops, a corner vignette) at `time` s of
+   * the shot, or null for none.
+   */
+  setLens?(lens: { fx: LensFx; time: number } | null): void;
   /** The skip prompt: hold progress 0..1. */
   setSkip(progress: number): void;
   tick(): void;
@@ -47,6 +52,10 @@ export function createCutsceneView(parent: HTMLElement, deps: { input: InputMana
   const fxCanvas = document.createElement('canvas');
   fxCanvas.className = 'cut-still-fx';
   const caps = el('div', 'cut-caps');
+  // P7-305: the lens layer over a 3D shot (inline styles, so the shared stylesheet is not touched).
+  const lensCanvas = document.createElement('canvas');
+  lensCanvas.className = 'cut-lens-fx';
+  lensCanvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;display:none;';
   const skip = el('div', 'cut-skip');
   const SVG = 'http://www.w3.org/2000/svg';
   const ring = document.createElementNS(SVG, 'svg');
@@ -67,7 +76,7 @@ export function createCutsceneView(parent: HTMLElement, deps: { input: InputMana
   const hold = el('span', 'cut-skip-text', 'Hold');
   const label = el('span', 'cut-skip-text', 'to skip');
   skip.append(ring, hold, glyphSlot, label);
-  root.append(still, caps, top, bottom, fade, skip);
+  root.append(still, lensCanvas, caps, top, bottom, fade, skip);
   parent.append(root);
 
   let stillId: string | null = null;
@@ -82,6 +91,31 @@ export function createCutsceneView(parent: HTMLElement, deps: { input: InputMana
   let fxTime = 0;
   const capEls: HTMLElement[] = [];
   let capLog: Array<{ kind: string; text: string; ja: string; kicker: string; alpha: number; rect: number[] }> = [];
+  let lensOn = false;
+  let lensLog: { time: number; w: number; h: number } | null = null;
+  const setLens = (lens: { fx: LensFx; time: number } | null): void => {
+    if (!lens) {
+      if (lensOn) {
+        lensOn = false;
+        lensLog = null;
+        lensCanvas.style.display = 'none';
+      }
+      return;
+    }
+    const w = Math.max(1, Math.round(root.clientWidth || window.innerWidth));
+    const h = Math.max(1, Math.round(root.clientHeight || window.innerHeight));
+    if (!lensOn) {
+      lensOn = true;
+      lensCanvas.style.display = '';
+    }
+    if (lensCanvas.width !== w || lensCanvas.height !== h) {
+      lensCanvas.width = w;
+      lensCanvas.height = h;
+    }
+    const ctx = lensCanvas.getContext('2d');
+    if (ctx) drawStillFx(ctx, w, h, lens.fx, lens.time);
+    lensLog = { time: Number(lens.time.toFixed(3)), w, h };
+  };
   const drawFx = (fx: StillFx | undefined, time: number, pan: [number, number, number] | undefined): void => {
     if (!fx) {
       if (fxOn) {
@@ -129,6 +163,7 @@ export function createCutsceneView(parent: HTMLElement, deps: { input: InputMana
       root.hidden = true;
       this.setStill(null);
       this.setCaptions([]);
+      setLens(null);
     },
     setBars(k) {
       bars = letterbox ? Math.min(1, Math.max(0, k)) : 0;
@@ -171,6 +206,9 @@ export function createCutsceneView(parent: HTMLElement, deps: { input: InputMana
       still.hidden = false;
       if (stillImg) stillImg.style.transform = s.transform;
       drawFx(s.fx, s.time ?? 0, s.pan);
+    },
+    setLens(lens) {
+      setLens(lens);
     },
     setCaptions(list) {
       while (capEls.length < list.length) {
@@ -221,6 +259,7 @@ export function createCutsceneView(parent: HTMLElement, deps: { input: InputMana
         fade: Number(fadeA.toFixed(3)),
         still: still.hidden ? null : { id: stillId, art: stillImg?.classList.contains('ink-placeholder') ? 'placeholder' : 'image', transform: stillImg?.style.transform ?? null, fx: fxOn ? { time: Number(fxTime.toFixed(3)), w: fxCanvas.width, h: fxCanvas.height } : null },
         captions: capLog.map((c) => ({ ...c })),
+        lens: lensOn && lensLog ? { ...lensLog } : null,
         skip: { progress: Number(progress.toFixed(3)), text: `${hold.textContent} ${skip.dataset['glyph'] ?? ''} ${label.textContent}`, glyph: skip.dataset['glyph'] ?? null, rect: r(skip) },
       };
     },

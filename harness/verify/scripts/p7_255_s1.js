@@ -1,4 +1,4 @@
-// P7-255: the opening's first shot (CH1_intro_s1, a 3D crane over the rooftops in the rain) from New Game. Page side
+// P7-255: the opening's first shot (CH1_intro_s1; P7-305: a close, low dolly down the shotengai in the rain onto Haru) from New Game. Page side
 // (async function body), run by shoot.mjs --script on the title. Not lockstep: the frames are timed on the wall clock.
 //   - stills ch1s1_t0, _t15, _t30, _t45, _t60 at 0, 1.5, 3, 4.5 and 6 s of the shot's clock (the strip);
 //   - the gap probe: a requestAnimationFrame recorder from New Game on; the longest frozen frame (an interval that starts on
@@ -8,6 +8,8 @@
 // FAILS on a frozen frame over 100 ms in either first second.
 // P7-258: s2's region (the shotengai) is built and warmed ahead during s1, so FAILS also on a cut dip over 800 ms or a frozen
 // frame over 50 ms in either first second (`window.__p7255lim` = {dip, stall} overrides; the scenario p7_255_s1).
+// P7-305: s1 and s2 are both in the shotengai now, so the cut is a plain cut with no dip (black 0 ms); s2's first second is
+// judged from its first seen frame. A dip, if s1 moves to another region again, is judged as before.
 const D = window.__nezumi.debug;
 const S = window.__sim;
 const log = [];
@@ -41,7 +43,9 @@ try {
     const b = D.region('ratPoints');
     note(`t ${cut().shotT}: fade ${cut().view.fade.toFixed(2)}, caption ${JSON.stringify((cut().view.captions || []).map((k) => k.text))}${b ? `, rat ${JSON.stringify(b).slice(0, 160)}` : ''}`);
   }
-  await S.until('s2 shows', () => cut().shot === 'CH1_intro_s2' && !cut().waiting && cut().view.fade < 0.05, 60, { wallMs: 60000 });
+  // P7-305: judged from the recorder (every frame), so a slow screenshot on a loaded machine cannot step past all of s2.
+  const s2Shown = (f) => f.shot === 'CH1_intro_s2' && !f.waiting && f.fade < 0.05;
+  await S.until('s2 shows', () => s2Shown({ shot: cut().shot, waiting: cut().waiting, fade: cut().view.fade }) || frames.some(s2Shown), 60, { wallMs: 60000 });
   await S.waitSim(1);
   rec = false;
   // The gap probe. A frame is seen when the cutscene is up, the loading screen gone and the fade under 1. A stall the player
@@ -57,11 +61,13 @@ try {
   const firstWorst = Math.max(0, ...first.map((g) => g.ms));
   const hidden0 = Math.max(0, ...gaps.filter((g, i) => i <= firstShow && g.playing).map((g) => g.ms));
   const cutAt = gaps.findIndex((g) => g.shot === 'CH1_intro_s1' && g.waiting);
-  const lift = cutAt < 0 ? -1 : gaps.findIndex((g, i) => i > cutAt && g.shot === 'CH1_intro_s2' && seen(g));
+  const s2At = gaps.findIndex((g) => g.shot === 'CH1_intro_s2' && seen(g));
+  const lift = cutAt < 0 ? s2At : gaps.findIndex((g, i) => i > cutAt && g.shot === 'CH1_intro_s2' && seen(g));
   const after = lift >= 0 ? gaps.filter((g, i) => i > lift && seen(g.from) && g.from.w - gaps[lift].w <= 1000) : [];
   const cutWorst = Math.max(0, ...after.map((g) => g.ms));
   const hidden1 = cutAt >= 0 && lift >= 0 ? Math.max(0, ...gaps.slice(cutAt, lift + 1).map((g) => g.ms)) : null;
-  const dipMs = lift >= 0 && cutAt >= 0 ? gaps[lift].w - gaps[cutAt].w : null;
+  // No wait at the cut (the same region): a plain cut, 0 ms of black.
+  const dipMs = lift >= 0 && cutAt >= 0 ? gaps[lift].w - gaps[cutAt].w : lift >= 0 && cutAt < 0 ? 0 : null;
   note(`frames ${gaps.length}, median ${median.toFixed(1)} ms; s1 first seen second: ${first.length} frames, longest ${firstWorst.toFixed(1)} ms (hidden under the cover before it: longest ${hidden0.toFixed(0)} ms); cut to s2: black ${dipMs === null ? '-' : dipMs.toFixed(0)} ms (longest hidden frame ${hidden1 === null ? '-' : hidden1.toFixed(0)} ms), then longest ${cutWorst.toFixed(1)} ms in the first second seen`);
   const lim = Object.assign({ dip: 800, stall: 50 }, window.__p7255lim || {});
   const prof = D.region('loadProfile');

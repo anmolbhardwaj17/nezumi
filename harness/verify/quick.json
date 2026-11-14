@@ -277,6 +277,7 @@
     { "path": "src/missions/solutions/M50.solution.ts", "scenarios": ["m50_two_cheese"] },
     { "path": "src/missions/solutions/m50Routes.ts", "scenarios": ["m50_two_cheese"] },
     { "path": "src/missions/m49/", "scenarios": ["m49_skilled"] },
+    { "path": "src/data/cutscenes/CH1_intro.json", "scenarios": ["p7_305_strip", "p7_255_s1", "ch1_intro"] },
     { "path": "src/data/cutscenes/M49_climb.json", "scenarios": ["m49_cut_climb"] },
     { "path": "src/data/cutscenes/M49_rescue.json", "scenarios": ["m49_cut_rescue", "m49_cut_skip"] },
     { "path": "src/missions/defs/M49.ts", "scenarios": ["m49_skilled"] },

@@ -940,6 +940,7 @@ async function boot(): Promise<void> {
     setExposure: (k) => render.setExposureScale(k),
     setGrade: (g) => render.setGradeLift(g, 0),
     setRain: (a) => render.setRainOverride(a),
+    warmCut: () => render.warm(),
     setKey: (k) => regions.setCutsceneKey(k),
     stage: (args, o) => regions.cutsceneStage(args, o),
     player: {

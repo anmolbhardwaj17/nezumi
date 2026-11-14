@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { EventBus, type GameEvents, type Vec3Tuple } from '../core/events';
 import type { CutsceneDef } from './cutscene';
 import type { DialogueLine } from './dialogue';
-import { barsEnd, CutscenePlayer, type CastHost, type CutsceneHost } from './cutscenePlayer';
+import { barsEnd, CutscenePlayer, START_HOLD, type CastHost, type CutsceneHost } from './cutscenePlayer';
 
 /** A fake world: two anchors, a probe that blocks nothing, and a log of everything the sequencer asks for. */
 function rig(confirm: { down: boolean } = { down: false }) {
@@ -134,6 +134,46 @@ describe('CutscenePlayer (P2-032)', () => {
     await flush();
     run(q, 1);
     expect(lifts.some((l) => l)).toBe(true);
+  });
+
+  it('P7-305: the clock waits for the cover at the start (at most START_HOLD s); the lens layer and the opening warm run for a 3D shot', async () => {
+    const { host, calls } = rig();
+    let covered = true;
+    host.covered = () => covered;
+    const lens: Array<number | null> = [];
+    host.view.setLens = (l) => void lens.push(l ? l.time : null);
+    let warms = 0;
+    host.warmCut = () => void warms++;
+    // The page is on another region: the first shot loads the den (a switch), so the opening warm runs once.
+    let region = 'test';
+    host.regionId = () => region;
+    host.loadRegion = async (id) => {
+      calls.push(`load ${id}`);
+      region = id;
+      return true;
+    };
+    const p = new CutscenePlayer(host);
+    void p.play({ ...DEF, shots: [{ ...(DEF.shots[0] as CutsceneDef['shots'][number]), lens: { rain: 0.5, bokeh: 4 } }, DEF.shots[1] as CutsceneDef['shots'][number]] });
+    await flush();
+    expect(calls).toContain('load den');
+    expect(warms).toBe(1);
+    run(p, 1);
+    expect(p.describe()['t']).toBe(0); // under the cover: the clock waits
+    covered = false;
+    run(p, 0.5);
+    expect(p.describe()['t'] as number).toBeCloseTo(0.5, 1);
+    expect(lens.at(-1)).toBeCloseTo(0.5, 1);
+    // A cover that never leaves holds at most START_HOLD s.
+    covered = true;
+    const q = new CutscenePlayer(host);
+    void q.play(DEF);
+    await flush();
+    run(q, START_HOLD + 0.5);
+    expect(q.describe()['t'] as number).toBeGreaterThan(0.3);
+    // No lens on a shot without one.
+    lens.length = 0;
+    run(q, 0.1);
+    expect(lens.every((l) => l === null)).toBe(true);
   });
 
   it('a shot holds while its dialogue still talks past the planned end', async () => {

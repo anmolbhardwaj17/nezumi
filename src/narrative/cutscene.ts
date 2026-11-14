@@ -146,6 +146,13 @@ export interface StillFx {
   glow?: Array<{ at: [number, number]; r: number; color: string; k?: number }>;
 }
 
+/**
+ * P7-305: lens effects over a 3D shot: the still's rain, drops and glow layers, fixed to the screen (no pan, no parallax).
+ * A focus pull is not here: a CSS backdrop blur over the WebGL canvas froze the page for 0.6 to 0.9 s on the first frame it
+ * showed under a screenshot, and the post stack has no depth of field.
+ */
+export type LensFx = StillFx;
+
 /** Painted still pan: the view centre (0..1 of the image) and zoom at the start and the end of the shot. */
 export interface PanSpec {
   from?: [number, number, number];
@@ -316,6 +323,11 @@ export interface ShotDef {
   /** P7-222: a painted still's motion (rain, drops on the lens, breathing neon, parallax with the pan). */
   stillFx?: StillFx;
   /**
+   * P7-305: lens effects over a 3D shot (render only, drawn by the cutscene view over the picture): rain streaks right in
+   * front of the lens, out of focus neon drops and a soft corner vignette. Off at the next shot without one and at the end.
+   */
+  lens?: LensFx;
+  /**
    * P6-040: this shot's music (a music id; null silence), over the cutscene's own `music` from this shot on until a later
    * shot names another (CH5_end's ceremony theme from s5).
    */
@@ -463,6 +475,11 @@ export function validateCutscene(def: CutsceneDef): string[] {
       if (s.grade.gain && s.grade.gain.some((g) => g > CUT_GAIN_MAX)) out.push(`${s.id}: grade gain over ${CUT_GAIN_MAX}`);
     }
     if (s.rain !== undefined && !(s.rain > 0 && s.rain <= 1)) out.push(`${s.id}: rain ${s.rain} is outside 0 to 1`);
+    if (s.lens !== undefined) {
+      if (s.place?.image) out.push(`${s.id}: lens is for a 3D shot (a painted still takes stillFx)`);
+      if (s.lens.rain !== undefined && !(s.lens.rain >= 0 && s.lens.rain <= 1)) out.push(`${s.id}: lens rain ${s.lens.rain} is outside 0 to 1`);
+      if (s.lens.bokeh !== undefined && !(s.lens.bokeh >= 0 && s.lens.bokeh <= 24)) out.push(`${s.id}: lens bokeh ${s.lens.bokeh} is outside 0 to 24`);
+    }
     if (s.key !== undefined) {
       if (!Array.isArray(s.key.at) || s.key.at.length !== 3 || !s.key.at.every((n) => Number.isFinite(n))) out.push(`${s.id}: key needs a point at [x, y, z]`);
       if (s.key.scale !== undefined && !(s.key.scale > 0 && s.key.scale <= CUT_KEY_MAX)) out.push(`${s.id}: key scale ${s.key.scale} is outside 0 to ${CUT_KEY_MAX}`);

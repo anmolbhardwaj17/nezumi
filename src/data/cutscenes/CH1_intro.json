@@ -1,7 +1,7 @@
 {
   "id": "CH1_intro",
   "mission": "M01",
-  "note": "In engine intro before M01 (New Game: intro, then the Chapter 1 card, then M01). P7-222: cinematic: twelve short shots (about 5 s each) instead of eight long ones; every 3D shot moves and drifts hand held; the clan's four rules type on over a live shot of the rat doing them (stay unseen, carry the capsule, bring it home, earn the cup), with the city, the clan and each rat's name. Every narration line of the old intro is kept, in order. Letterbox on, subtitles on. P7-255: s1 is a real 3D crane over the rooftops in the rain (no painted still left).",
+  "note": "In engine intro before M01 (New Game: intro, then the Chapter 1 card, then M01). P7-222: cinematic: twelve short shots (about 5 s each) instead of eight long ones; every 3D shot moves and drifts hand held; the clan's four rules type on over a live shot of the rat doing them (stay unseen, carry the capsule, bring it home, earn the cup), with the city, the clan and each rat's name. Every narration line of the old intro is kept, in order. Letterbox on, subtitles on. P7-255: s1 was a 3D crane over the rooftops. P7-305: s1 is a close, low dolly down the shotengai in the rain ending on Haru (the same region as s2, so no dip at that cut).",
   "music": null,
   "region": "den",
   "variant": {
@@ -31,51 +31,57 @@
     {
       "id": "CH1_intro_s1",
       "place": {
-        "region": "rooftops",
-        "anchor": "intro_lookout"
+        "region": "shotengai",
+        "anchor": "drain_grate_a"
       },
-      "framing": "P7-255: a real 3D establishing shot of Kurohama at night in the rain: the camera glides and sinks from high over the street gap across the wet rooftops toward the harbour (the cranes and lit water, the Kurosawa tower's lit windows, the billboard's neon), and settles behind the small rat on the roof's edge looking out over the city, real rain falling through the frame. The city's name types on.",
+      "framing": "P7-305: a close street level night shot of the shotengai in the rain: a slow, low dolly down the arcade over the wet tiles toward the west gate (the red lanterns swaying on their line, the Kurohama Shotengai sign over the gate, the ramen front's steam, the vending machines' glow, all doubled in the puddles), rain through the broken roof pane and right in front of the lens; it sinks to rat height and settles on Haru on the drain grate under the drip, the capsule in his mouth, the vending row glowing behind him. The city's name types on. The officer s2 shows already stands at the bike rack behind the camera (staged here, so his programs are made under the load's cover).",
       "duration": 6.2,
       "lineDelay": 0.6,
       "dialogue": "CH1_intro_s1",
       "lines": [
         "CH1_intro_010"
       ],
+      "rain": 0.75,
       "camera": {
         "from": {
           "at": [
-            25.6,
-            4.8,
-            1.0
+            13.3,
+            0.34,
+            0.5
           ],
           "look": {
             "at": [
-              34.5,
-              2.2,
-              -6.0
+              2.5,
+              1.5,
+              -0.35
             ]
           },
-          "fov": 54
+          "fov": 48
         },
         "to": {
           "at": [
-            30.2,
-            1.16,
-            1.1
+            11.1,
+            0.15,
+            -0.34
           ],
           "look": {
             "at": [
-              30.95,
-              0.94,
-              -1.8
+              10.6,
+              0.065,
+              0.15
             ]
           },
-          "fov": 46
+          "fov": 38
         },
         "ease": "inOut",
         "sway": 0.004
       },
       "lift": false,
+      "lens": {
+        "rain": 0.5,
+        "slant": 0.06,
+        "bokeh": 7
+      },
       "captions": [
         {
           "t": 0.5,
@@ -89,18 +95,30 @@
         {
           "who": "haru",
           "do": "place",
-          "anchor": "intro_lookout"
+          "anchor": "drain_grate_a"
+        },
+        {
+          "who": "haru",
+          "do": "carry",
+          "prop": "capsule"
         },
         {
           "who": "haru",
           "do": "lookAt",
           "target": {
             "at": [
-              36.0,
-              1.6,
-              -30.0
+              14.0,
+              0.9,
+              -1.0
             ]
           }
+        },
+        {
+          "who": "officer",
+          "do": "human",
+          "archetype": "officer",
+          "anchor": "bicycle_rack",
+          "flashlight": true
         },
         {
           "who": "tetsu",
@@ -108,7 +126,7 @@
         },
         {
           "who": "haru",
-          "action": "on the roof's edge, his head turned to the harbour in the rain"
+          "action": "on the drain grate under the broken pane's drip, the capsule in his mouth, looking out down the arcade"
         }
       ]
     },

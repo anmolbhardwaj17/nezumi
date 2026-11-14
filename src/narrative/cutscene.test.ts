@@ -70,7 +70,7 @@ describe('cutscene files', () => {
       expect(validateCutscene(d as CutsceneDef)).toEqual([]);
     }
     const d = parseCutscene(intro) as CutsceneDef;
-    expect(d.shots[0]?.place?.region).toBe('rooftops');
+    expect(d.shots[0]?.place?.region).toBe('shotengai');
     expect(d.shots.at(-1)?.card).toEqual({ chapter: 1, kind: 'start' });
     expect(d.shots.at(-2)?.id).toBe('CH1_intro_s8');
   });

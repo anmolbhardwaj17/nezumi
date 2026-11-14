@@ -23,6 +23,7 @@ const lim = Object.assign({ dip: 800, stall: 50 }, window.__p7258lim || {});
 // old dip, and under `lim.dip` when the page has the machine to itself (`window.__p7258alone`; measured alone: 150 to 390
 // ms). Under a parallel verify run the swap's warm up (texture uploads, two full frames) runs slower under the black: the
 // opening's s1 to s2 cut measured 608 to 988 ms there. The 800 ms rule of the opening cut is judged by p7_255_s1 (New Game).
+// P7-305: s1 and s2 are both in the shotengai now (a plain cut, no dip), so CH1_intro_s2 is no longer judged as a cut here.
 const OLD = { CH1_intro_s2: 2678, CH1_intro_s6: 1174, CH1_intro_s5: 1384, CH1_end_s7: 1766, M28_flood_s2: 1001, M28_flood_s6: 803 };
 const limitOf = (shot) => Math.min(window.__p7258alone ? lim.dip : Infinity, Math.round(0.75 * (OLD[shot] ?? 1333)));
 const IDS = (window.__p7258ids || ['CH1_intro', 'CH1_end', 'M28_flood']);
