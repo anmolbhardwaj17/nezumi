@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-14T07:54:41.642Z",
+  "updated": "2026-11-14T08:02:07.475Z",
   "phases": [
     {
       "id": "P0",
@@ -21077,10 +21077,11 @@
       "agent": "builder",
       "priority": 3,
       "kind": "polish",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-11-14T00:27:14.893Z"
+      "created": "2026-11-14T00:27:14.893Z",
+      "started": "2026-11-14T07:54:46.921Z"
     },
     {
       "id": "P7-257",
@@ -21220,11 +21221,14 @@
       "agent": "builder",
       "priority": 4,
       "kind": "polish",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-14T03:54:50.723Z",
-      "started": "2026-11-14T07:43:05.829Z"
+      "started": "2026-11-14T07:43:05.829Z",
+      "done": "2026-11-14T08:02:07.456Z",
+      "summary": "Reduce motion defaults from prefers-reduced-motion when no saved answer; pause holds and resumes the current voice file too. Self-check: settings and audio unit tests (first run, saved on and off, voice pause and resume), quick OK.",
+      "commit": "59802136"
     },
     {
       "id": "P7-264",
@@ -21287,11 +21291,14 @@
       "agent": "builder",
       "priority": 3,
       "kind": "polish",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-14T04:28:46.338Z",
-      "started": "2026-11-14T07:43:05.745Z"
+      "started": "2026-11-14T07:43:05.745Z",
+      "done": "2026-11-14T08:02:07.391Z",
+      "summary": "Beer poster canvas ppm 500 (cap 2560 px), board backing 1024, grating tile 0.32 m. Catwalk blurry share 27 to 60 percent down to 10 to 17. Self-check: sheet read (fine mesh grating, sharper poster), rooftops 216 MB of 256 at 60 fps, quick OK.",
+      "commit": "59802136"
     },
     {
       "id": "P7-267",
@@ -21414,10 +21421,11 @@
       "agent": "builder",
       "priority": 3,
       "kind": "perf",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-11-14T07:16:38.645Z"
+      "created": "2026-11-14T07:16:38.645Z",
+      "started": "2026-11-14T07:54:46.968Z"
     }
   ]
 }
