@@ -2694,3 +2694,5 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-14 13:53 [P7-087] done: Rotate card on touch devices held upright, pauses via Game.setHold, resumes on landscape, never on desktop. Self-check: sheet read (card shows, landscape resumes), rotate_screen and rotate_screen_desktop ok, quick OK.
 - 2026-11-14 13:53 [P7-109] done: Art bench vs3d maps portrait_shiro, kit_shiro and market_cat to their 3D cats. Self-check: three bench shots read (card beside each cat), plan tests, quick OK. Market cat spawn in M21 and M47 split to a new task.
 - 2026-11-14 13:53 [P7-274] added: Rotate card larger on phones; market cat in the M21 and M47 fish market
+- 2026-11-14 13:53 [P7-274] start (attempt 1): Rotate card larger on phones; market cat in the M21 and M47 fish market
+- 2026-11-14 14:07 [P7-274] done: Rotate card icon, title and text about 2x on a 390x844 phone. Market cat for M21 and M47 moved to P7-088 (those side job missions have no defs yet). Self-check: rotate_screen shot read, rotatePrompt tests, quick OK.

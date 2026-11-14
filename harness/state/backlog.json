@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-14T08:23:06.776Z",
+  "updated": "2026-11-14T08:37:02.256Z",
   "phases": [
     {
       "id": "P0",
@@ -6223,7 +6223,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "Planner P7: kept at priority 5, after the ship tasks, so a shippable 30-mission build exists first. When this task splits the side jobs, add every new side job task to P7-200's deps (task.mjs deps P7-200 --add ...) so the final bug bash stays last."
+        "Planner P7: kept at priority 5, after the ship tasks, so a shippable 30-mission build exists first. When this task splits the side jobs, add every new side job task to P7-200's deps (task.mjs deps P7-200 --add ...) so the final bug bash stays last.",
+        "From P7-274: when M21 and M47 get mission defs, add the market cat like M38: runtimeActors { fish_market: { cats: ['market'] } }."
       ],
       "created": "2026-10-12T22:26:32.929Z",
       "order": 690
@@ -21469,10 +21470,14 @@
       "agent": "builder",
       "priority": 4,
       "kind": "polish",
-      "status": "todo",
-      "attempts": 0,
+      "status": "done",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-11-14T08:23:06.775Z"
+      "created": "2026-11-14T08:23:06.775Z",
+      "started": "2026-11-14T08:23:16.836Z",
+      "done": "2026-11-14T08:37:02.222Z",
+      "summary": "Rotate card icon, title and text about 2x on a 390x844 phone. Market cat for M21 and M47 moved to P7-088 (those side job missions have no defs yet). Self-check: rotate_screen shot read, rotatePrompt tests, quick OK.",
+      "commit": "5560b74b"
     }
   ]
 }

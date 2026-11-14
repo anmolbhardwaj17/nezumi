@@ -36,3 +36,4 @@ Key bindings, input rules, retry card, line strip, icons and later HUD cards: `u
 - Logo (P7-094): KERN_AFTER Z 5, tail tip half width 1.6, SEAL.rotate 0; title logo 90% at 641 to 1400 px and 16:10 or wider. quick.json area paths must be tracked files or exist on disk.
 - Reduce motion (P7-263): SettingsStore.load() sets it from prefers-reduced-motion only when no saved file answers access.reduceMotion; a saved choice wins; the OS check is the store second constructor argument.
 - Rotate card (P7-087): shows when (pointer: coarse) and innerHeight > innerWidth; Game.setHold keeps the loop stopped whatever setPaused asks; read ui(state).rotatePrompt; scenario field touch: true opens a hasTouch and isMobile page.
+- Rotate card is sized in vw with px caps (icon min(72vw,260px), title min(11vw,56px)); the svg has no width or height attributes.
