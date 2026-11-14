@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-14T09:38:42.862Z",
+  "updated": "2026-11-14T10:13:42.833Z",
   "phases": [
     {
       "id": "P0",
@@ -21837,6 +21837,40 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-14T09:03:38.813Z"
+    },
+    {
+      "id": "P7-292",
+      "phase": "P7",
+      "title": "M30 rooftops night neon floods everything hot pink: Haru and Shiro read magenta",
+      "desc": "Anmol 2026-11-14 (M30 cutscene and beats on the rooftops at night by the neon sign): the whole frame, the grating and both characters read hot pink and over saturated; it should read as a night scene with a pink neon accent, not a pink wash. Cap the neon sign light's intensity and saturation where it hits characters and the floor (keep the sign tube itself bright pink), add cool fill so fur reads its own colour (Haru brown, Shiro white), lower saturation of the rooftops night neon grade. Extend hue_all to flag any single hue flood (magenta and cyan, not only warm) and to include cutscene shots (M30 and the other rooftops and neon cutscenes).",
+      "accept": [
+        "M30 cutscene shots s1 to s7 and the beats before and after read by eye: Haru brown, Shiro white, pink only near the sign; hue_all flags the old frames and passes the new; preset_grade ok; M30 replay ok; quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "mentor",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-14T10:13:42.715Z"
+    },
+    {
+      "id": "P7-293",
+      "phase": "P7",
+      "title": "Find every remaining repeating head nod (hub clan, NPC rats, cats, sniff beat) and break it",
+      "desc": "Anmol 2026-11-14: the face moving up and down still looks natural in some places but repeats the same way in others, like a glitch. P7-254 and P7-260 fixed Haru and cutscene cast rats, but the den hub clan members get no shot flag (head motion fades only through the look at when Haru is near), and other idles may still loop (sniff beat cadence, cats, escort pups, NPC rats in missions). Measure head pitch range and periodicity for every rat and cat idle in the hub, missions and cutscenes; fix any with a dominant period or a range over 2 deg at rest; make beats rarer and varied so no motion repeats within 20 s.",
+      "accept": [
+        "a table of every idle actor with head pitch range and periodicity before and after; none over the limits; 20 s strips of the den hub clan read by eye; rat_idle_life, rat_gait, cut_framing_ch1 ok; quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "mentor",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-14T10:13:42.832Z"
     }
   ]
 }
