@@ -293,4 +293,8 @@ server.on('error', (e) => {
   if (e.code === 'EADDRINUSE') { console.log(`Dashboard already running on http://localhost:${PORT}`); process.exit(0); }
   throw e;
 });
-server.listen(PORT, '127.0.0.1', () => console.log(`NEZUMI dashboard: http://localhost:${PORT}`));
+server.listen(PORT, '127.0.0.1', () => {
+  console.log(`NEZUMI dashboard: http://localhost:${PORT}`);
+  // P7-310: report retention in a detached child (main checkout and every worktree), so the dashboard never waits on it.
+  try { spawn(process.execPath, [H('bin', 'prune.mjs'), '--all', '--quiet'], { cwd: ROOT, stdio: 'ignore', detached: true }).unref(); } catch { /* retention is optional */ }
+});

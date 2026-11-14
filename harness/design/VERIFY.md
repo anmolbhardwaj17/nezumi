@@ -223,6 +223,13 @@ How a look, lighting or atmosphere task proves its change (P2B-002 onwards). Eve
 - **Gem unchanged.** A look task also shows the light gem identical at the region's stealth stations on held steps (`<region>_look` scenarios, `den_bake_light`, `den_probes`): max difference 0.000.
 - **Size rule (P2B-033).** `harness/look_proof` stays under 30 MB on disk (a test fails at 40 MB of git-tracked files; untracked generated output such as aocheck frames does not count, P5-065). Only `before` (the phase-P2 baseline) and `after` (P2B-034) keep their PNG shots. Any other set (a task's `head<task>`, `grade_*`, `*_on` and `*_off` pairs, A/B folders) keeps `shots.json`, its JSON results and JPG contact sheets (1600 px wide, each under 2 MB): before returning, the builder replaces the set's PNGs with a sheet (one labelled `sheet.jpg` per set, or the tool's own comparison sheets). Raw full size shots stay in `harness/reports/` (not committed). P2B-033 pruned the folder from 88.3 MB to 26.5 MB this way.
 
+## Report retention (P7-310)
+
+`harness/reports` once grew to 100 GB (flakecheck, shots, per-task folders, in the main checkout and every worktree). `node harness/bin/prune.mjs [--dry] [--root <dir>] [--all]` stops that. It only touches `harness/reports` (git-ignored; tracked files are skipped). Always kept: `gate/`, `history/`, `latest.json`, every file directly in `reports/` (timings, pid, logs), `fixtures/`. Everything else is kept when it is newer than 2 days, belongs to the newest 3 runs of its flakecheck scenario, is named in `latest.json` or the newest history report, is one of the dashboard's recent shots (80 by first appearance, 10 by write time) or is one of the newest 5 sweep summaries. Rules are pure and tested in `harness/bin/prune.test.mjs`.
+
+- `verify.mjs` (normal runs writing `latest.json`) and `flakecheck.mjs` prune their own checkout at the end and print `prune: freed X MB`. The dashboard starts `prune.mjs --all --quiet` detached when it starts.
+- Verifier worktrees: after the orchestrator records a verifier verdict it runs `node harness/bin/snapshot.mjs --remove [--name verify2]` (`git worktree remove --force` plus `git worktree prune`). The next `snapshot.mjs` call recreates the worktree. Never remove a snapshot while its verifier still runs.
+
 ## Final gate
 
 `node harness/bin/task.mjs gate --final` prints `ALL GATES PASSED` only when:

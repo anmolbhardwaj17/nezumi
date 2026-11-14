@@ -777,6 +777,8 @@ async function finish() {
   writeJSON(path.join(PATHS.reportHistory, `${report.finishedAt.replace(/[:.]/g, '-')}-${mode}.json`), report);
   const hist = fs.readdirSync(PATHS.reportHistory).sort();
   for (const f of hist.slice(0, Math.max(0, hist.length - 40))) fs.unlinkSync(path.join(PATHS.reportHistory, f));
+  // P7-310: report retention. Never fails the run; one line. Child runs (--report, --repeat) skip it, flakecheck prunes at its end.
+  try { const { pruneRoot } = await import('./prune.mjs'); console.log(`prune: freed ${(pruneRoot(ROOT).freedBytes / 1048576).toFixed(1)} MB`); } catch (e) { console.log(`prune: skipped (${String(e.message || e).slice(0, 80)})`); }
   const nMissions = Object.keys(report.missions).length;
   const okMissions = Object.values(report.missions).filter((m) => m.ok).length;
   console.log(`\nVERIFY ${mode.toUpperCase()}: ${report.ok ? 'OK' : 'FAIL'}${nMissions ? `  missions ${okMissions}/${nMissions}` : ''}  console errors ${report.consoleErrors.length}`);

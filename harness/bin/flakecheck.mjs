@@ -104,4 +104,6 @@ let bad = 0;
 for (const r of Object.values(table)) if (r.pass < r.runs) bad++;
 if (args.out && args.out !== true) writeJSON(path.resolve(String(args.out)), { finishedAt: nowISO(), commit: git('rev-parse --short HEAD') || null, runs, jobs, load, ok: !bad && !main.status, table });
 console.log(`\nFLAKECHECK ${bad || main.status ? 'FAIL' : 'OK'}: ${Object.keys(table).length} scenarios x ${runs} runs, --jobs ${jobs}${load ? `, load ${load} page(s) running ${loadSet}` : ''}, ${Math.round((Date.now() - t0) / 1000)} s`);
+// P7-310: report retention (newest 3 runs per scenario survive). Never fails the run.
+try { const { pruneRoot } = await import('./prune.mjs'); console.log(`prune: freed ${(pruneRoot(ROOT).freedBytes / 1048576).toFixed(1)} MB`); } catch { /* retention is optional */ }
 process.exit(bad || main.status ? 1 : 0);
