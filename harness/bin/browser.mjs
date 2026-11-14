@@ -121,8 +121,9 @@ export async function launch({ headed = false } = {}) {
 }
 
 // Open a page and collect console errors / warnings / failed requests.
-export async function openPage(browser, url, { width = 1280, height = 720, dpr = 1 } = {}) {
-  const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: dpr });
+// `touch` (P7-087): a phone or tablet context (hasTouch + isMobile), so `(pointer: coarse)` matches as on a real device.
+export async function openPage(browser, url, { width = 1280, height = 720, dpr = 1, touch = false } = {}) {
+  const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: dpr, ...(touch ? { hasTouch: true, isMobile: true } : {}) });
   const log = { errors: [], warnings: [], failedRequests: [] };
   page.on('console', (msg) => {
     const text = msg.text();

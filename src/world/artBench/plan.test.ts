@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { CAT_LOOKS } from '../../actors/cat/catLook';
 import { COSMETIC_MAKERS } from '../../actors/rat/cosmetics';
 import { RAT_VARIANTS } from '../../actors/rat/params';
 import { Image_IDS, Texture_IDS } from '../../assets/ids.generated';
@@ -7,6 +8,7 @@ import {
   BACKDROP_LOOK,
   GADGET_ICONS,
   LOOKS,
+  PORTRAIT_CAT,
   PORTRAIT_VARIANT,
   WARDROBE_ICONS,
   groundDecalPose,
@@ -86,6 +88,15 @@ describe('art bench plan', () => {
     }
     for (const id of Image_IDS.filter((i) => i.startsWith('backdrop_'))) {
       expect(BACKDROP_LOOK[id], `${id}: add it with its look to BACKDROP_LOOK in src/world/artBench/plan.ts`).toBeDefined();
+    }
+  });
+
+  it('cat portraits map to real cat looks and no rat variant', () => {
+    expect(Object.keys(PORTRAIT_CAT).sort()).toEqual(['portrait_kit_shiro', 'portrait_market_cat', 'portrait_shiro']);
+    for (const [id, look] of Object.entries(PORTRAIT_CAT)) {
+      expect(Object.keys(CAT_LOOKS), id).toContain(look);
+      expect(Image_IDS as readonly string[], id).toContain(id);
+      expect(PORTRAIT_VARIANT[id], id).toBeNull();
     }
   });
 

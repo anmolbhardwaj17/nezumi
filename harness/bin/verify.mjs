@@ -126,9 +126,9 @@ function missionTimeout(id) {
 // `lockstep: true` (P2-093) gives `lockstep=1`: every render frame runs a fixed slice of sim, so a loaded page runs slower
 // instead of catching up in bursts of steps (debug.lockstep in src/debug/api.ts).
 // `query` (P2-101): extra URL params for the page, for example "move=balanced" (a movement preset from the first frame).
-async function freshPage(browser, base, quality, dpr = 1, { showInput = false, lockstep = false, query = '' } = {}) {
+async function freshPage(browser, base, quality, dpr = 1, { showInput = false, lockstep = false, query = '', touch = false } = {}) {
   const extra = query ? `&${String(query).replace(/^[?&]+/, '')}` : '';
-  const { page, log } = await openPage(browser, `${base}index.html?debug=1&verify=1${quality ? `&quality=${encodeURIComponent(quality)}` : ''}${showInput ? '&input=1' : ''}${lockstep ? '&lockstep=1' : ''}${extra}`, { dpr });
+  const { page, log } = await openPage(browser, `${base}index.html?debug=1&verify=1${quality ? `&quality=${encodeURIComponent(quality)}` : ''}${showInput ? '&input=1' : ''}${lockstep ? '&lockstep=1' : ''}${extra}`, { dpr, touch });
   const ready = await waitReady(page);
   return { page, log, ready };
 }
@@ -249,7 +249,7 @@ async function runScenario(browser, base, sc, solo) {
   }
   // A scenario with an overlay gets a static server of its own, so it can run next to the others.
   const ovServer = sc.overlay ? await startServer({ overlay: path.join(ROOT, sc.overlay) }) : null;
-  const { page, log, ready } = await freshPage(browser, ovServer ? ovServer.url : base, sc.quality, sc.dpr || 1, { showInput: sc.showInput === true, lockstep: sc.lockstep === true, query: [typeof sc.query === 'string' ? sc.query : '', SLOW_FRAME_MS && measuresPerf(sc) ? `slowframe=${SLOW_FRAME_MS}` : '', EXTRA_QUERY].filter(Boolean).join('&') });
+  const { page, log, ready } = await freshPage(browser, ovServer ? ovServer.url : base, sc.quality, sc.dpr || 1, { showInput: sc.showInput === true, lockstep: sc.lockstep === true, touch: sc.touch === true, query: [typeof sc.query === 'string' ? sc.query : '', SLOW_FRAME_MS && measuresPerf(sc) ? `slowframe=${SLOW_FRAME_MS}` : '', EXTRA_QUERY].filter(Boolean).join('&') });
   // P2B-105: a repeat run keeps its shots in its own folder (r<k>), so every run's shots can be measured, not only the last.
   const ctx = { page, shotsDir: sc.baseName ? path.join(shotsDir, `r${sc.name.split('#').pop()}`) : shotsDir, shots: [], perf: null };
   const res = { ok: true, shots: ctx.shots, errors: [] };

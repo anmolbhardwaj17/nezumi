@@ -1,5 +1,8 @@
 import * as THREE from 'three';
 import { COSMETIC_MAKERS, RatAnimator, RatModel, RAT_VARIANTS, type RatVariantId } from '../../actors/rat';
+import { CatModel } from '../../actors/cat/catModel';
+import { namedPose } from '../../actors/cat/catPoses';
+import type { CatLook } from '../../actors/cat/catLook';
 import { CrowModel } from '../../actors/crow/crowModel';
 import { perchPose } from '../../actors/crow/crowPose';
 import { assets, getTexture, releaseTexture } from '../../assets/registry';
@@ -19,6 +22,7 @@ import {
   OVERVIEW_SHOTS,
   PORTRAIT_VARIANT,
   PORTRAIT_CROW,
+  PORTRAIT_CAT,
   PROP_SPOT,
   RAT_SPOT,
   RAT_VIEWS,
@@ -269,6 +273,7 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
   const hideRat = (): void => {
     if (rat) rat.model.object.visible = false;
     clearCrow();
+    clearCat();
   };
   // P4-006: a crow beside a crow's portrait (Karasu), standing on the floor at the rat's spot, three quarters to the camera.
   let crow: CrowModel | null = null;
@@ -286,6 +291,27 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
     crow.object.updateMatrixWorld(true);
     const s = crow.scale;
     pose = { pos: [RAT_SPOT[0] - 0.08 * s, 0.2 * s, RAT_SPOT[1] + 0.95 * s], target: [RAT_SPOT[0] - 0.14 * s, 0.17 * s, RAT_SPOT[1]] };
+  };
+
+  // P7-109: a cat beside a cat's portrait (Shiro, the kit, the market cat): standing awake at the rat's spot, three quarters to the camera.
+  let cat: CatModel | null = null;
+  const clearCat = (): void => {
+    cat?.object.removeFromParent();
+    cat?.dispose();
+    cat = null;
+  };
+  const showCat = (look: CatLook): CatModel => {
+    clearCat();
+    const m = new CatModel({ look });
+    m.apply(namedPose('awake'));
+    m.object.position.set(RAT_SPOT[0], 0, RAT_SPOT[1]);
+    m.object.rotation.set(0, 0.5, 0);
+    root.add(m.object);
+    m.object.updateMatrixWorld(true);
+    cat = m;
+    const s = m.look.scale;
+    pose = { pos: [RAT_SPOT[0] - 0.1 * s, 0.2 * s, RAT_SPOT[1] + 1.1 * s], target: [RAT_SPOT[0] - 0.2 * s, 0.17 * s, RAT_SPOT[1]] };
+    return m;
   };
 
   // ---- Camera.
@@ -409,10 +435,14 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
         } else {
           const variant = PORTRAIT_VARIANT[id] ?? null;
           const crowLook = PORTRAIT_CROW[id] ?? null;
+          const catLook = PORTRAIT_CAT[id] ?? null;
           o.card(ref(id), speakerName(speaker), 150, true);
           if (variant) {
             ratView(variant, 'front');
             caption += `  3D variant ${variant}`;
+          } else if (catLook) {
+            showCat(catLook);
+            caption += `  3D cat ${catLook}`;
           } else if (crowLook) {
             showCrow(crowLook);
             caption += `  3D crow ${crowLook}`;
@@ -571,6 +601,7 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
       clearBackdrop();
       clearRat();
       clearCrow();
+      clearCat();
       for (const m of [floorMesh, wallMesh]) m?.geometry.dispose();
       surfaceKit?.dispose();
       baseKit.dispose();
