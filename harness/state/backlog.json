@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-14T02:43:55.166Z",
+  "updated": "2026-11-14T02:50:28.030Z",
   "phases": [
     {
       "id": "P0",
@@ -20828,13 +20828,16 @@
       "agent": "builder",
       "priority": 3,
       "kind": "polish",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "Paused 2026-11-14 07:37 at load 45 (kalesh Godot running); lane builder stopped at start, resume when load drops."
       ],
       "created": "2026-11-13T22:18:58.490Z",
-      "started": "2026-11-14T02:06:53.497Z"
+      "started": "2026-11-14T02:06:53.497Z",
+      "done": "2026-11-14T02:50:27.944Z",
+      "summary": "Saisen box with slats, coins and bell rope, pleated drape, hanging ema plaques, larger foxes with ears, tail and bib, moulded bath stool, framed drain grate; routes unchanged, inari, sento rebaked. Self-check: p7_246 sheet read, inari_shrine and sento medium_dpr2 ok, shrine routes A and B and sento route B ok, quick OK.",
+      "commit": "d6e6b1ad"
     },
     {
       "id": "P7-247",
@@ -21055,11 +21058,14 @@
       "agent": "builder",
       "priority": 4,
       "kind": "polish",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-14T01:12:11.449Z",
-      "started": "2026-11-14T02:06:53.569Z"
+      "started": "2026-11-14T02:06:53.569Z",
+      "done": "2026-11-14T02:50:28.010Z",
+      "summary": "can_drink and can_crushed show one of 8 designs per placement (UV shift when merged, per-instance attribute when instanced), draws unchanged. Self-check: placed can rows read (varied), studioRow draws 2/2/2, quick OK.",
+      "commit": "d6e6b1ad"
     },
     {
       "id": "P7-258",
@@ -21124,10 +21130,11 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-11-14T02:43:55.165Z"
+      "created": "2026-11-14T02:43:55.165Z",
+      "started": "2026-11-14T02:44:01.056Z"
     }
   ]
 }
