@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-14T17:45:09.545Z",
+  "updated": "2026-11-14T18:45:15.916Z",
   "phases": [
     {
       "id": "P0",
@@ -21534,7 +21534,7 @@
       "agent": "builder",
       "priority": 1,
       "kind": "polish",
-      "status": "doing",
+      "status": "done",
       "attempts": 3,
       "notes": [
         "From P7-290 verifier: ea_roof_day_west.png and ea_roof_day_start.png: tall walls on the right are flat blurry single tone beige (no panelling, coping or stains); the two dark poles are plain shafts (add caps or brackets); chimney and vent boxes are plain grey cubes.",
@@ -21542,7 +21542,10 @@
         "attempt 2 failed: Attempt 2 verifier: the look passes (cable floor tar with drain, can, coil; roof C ring dressed; poles clamped; laundry dressed; perf 212 and 169 draws, 217 MB; M22 ok) but rooftops_travel fails for real: textures 66 to 70 over a round trip (also in the builder's own quick, passed at 10:39 before attempt 2). A new attempt 2 material or texture (coatSoft or tar softening, likely a cloned map or patched material) is not released on leave. Fix the leak; add a pail or patch within 1.5 m of the rat on roof B; report roof B noise and where it is measured; M30 replay."
       ],
       "created": "2026-11-14T08:40:30.541Z",
-      "started": "2026-11-14T14:51:46.619Z"
+      "started": "2026-11-14T14:51:46.619Z",
+      "done": "2026-11-14T18:45:13.893Z",
+      "summary": "Parapet feet, hut corner, roof B pots, hose and pail ring, roof C tarp, bricks and pail ring, cable view tar with drain and props, poles clamped, laundry dressed, roof B coat softened. Verifier PASS (attempt 3): roof B noise 12.2, route views all have small things within 2 m (6 shots read), dress, routes A to D, medium_dpr2 60 fps, M22 and M30 ok, quick ok after load reruns; travel and leak count flakes predate the task (P7-308).",
+      "commit": "d0cdb0fd"
     },
     {
       "id": "P7-277",
@@ -22119,13 +22122,13 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "todo",
-      "attempts": 1,
+      "status": "doing",
+      "attempts": 2,
       "notes": [
         "attempt 1 failed: Verifier: look PASS (street at night, lanterns, vending, wet reflections, lens rain, title, ends on Haru; player would post it; cut to s2 smooth with no black); cut_framing_ch1, ch1_intro, M01 and merged touch, menu and rotate scenarios ok. FAIL: p7_255_s1 stalls in the first seen second of s1 even at load 27 to 40 (53 to 275 ms vs 50 ms): profile first-use compile or uploads of the lens rain, drops, wet floor or lanterns and warm them under the opening cover (warmCut); must pass 3 of 3 alone. Also: scenarios.json has two p7_255_s1 entries (delete the old rooftop one at about line 6803); ch1s1_t00 still catches the fade-in and fails lightcheck (capture after the fade or exempt). Polish: flat street end with a blank pale sign behind the 1.5 to 3 s frames; pale light wedge behind Haru at 6 s reads as a flat decal; Haru tiny (25 px) at 0 to 1.5 s."
       ],
       "created": "2026-11-14T12:36:08.109Z",
-      "started": "2026-11-14T13:31:58.581Z"
+      "started": "2026-11-14T18:27:47.869Z"
     },
     {
       "id": "P7-306",
@@ -22162,6 +22165,23 @@
         "Anmol 2026-11-14: the pilot must be a voice casting test. The dialogue has 55 speakers and about 2,500 lines (ginko 763, haru 525, miso 141, tetsu 122, denki 108, kobu 69, dobu_grunt 60, mori 36, young_tetsu 35, shiro 28, karasu 26, gonzo 24, plus about 40 minor humans and rats). Cast every named character its own voice: pick or design an ElevenLabs voice per character from STORY.md voice notes, and give minor speakers about 6 shared archetypes (officer, worker, old man, woman, Dobu thug, child or pup). Generate 3 lines per named character (one calm, one emotional or shouted, one whisper or aside, from their real dialogue) and 2 per archetype, plus the same line twice for 3 main characters to check the voice stays the same between takes. Lock voice id, model and settings per speaker in harness/data/voice_cast.json so the full batch later uses exactly these. Listening page groups by character, with keep, redo or recast per voice. Sound effects and the music cue stay in the pilot too. No full batch until Anmol approves every main voice."
       ],
       "created": "2026-11-14T17:42:13.485Z"
+    },
+    {
+      "id": "P7-308",
+      "phase": "P7",
+      "title": "Flake: region_leak and rooftops_travel texture counts flip under load",
+      "desc": "From the P7-276 verifier: region_leak_rooftops and rooftops_travel flip their texture counts with two pages on a loaded machine (74 to 79, 79 to 75, 58 to 66), also on the commit before P7-275; renderer.info counts only textures drawn at the snapshot. In harness/verify/scripts/region_leak.js and rooftops_travel.js count loaded textures, not drawn ones: force one render of every region mesh before each snapshot, or count registry textures only. A real leak must still fail (negative control).",
+      "accept": [
+        "region_leak_rooftops and rooftops_travel 5 of 5 with --jobs 2 under load; a negative control leak still fails; quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-14T18:45:15.915Z"
     }
   ]
 }
