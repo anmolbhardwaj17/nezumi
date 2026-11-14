@@ -74,6 +74,41 @@ describe('AudioBus', () => {
     expect(snd.play).toHaveBeenCalled();
   });
 
+  it('P7-263: a pause holds a playing voice file by its id and a resume plays the rest; an ended file is not replayed', async () => {
+    let on = true;
+    const snd = { play: vi.fn((id?: number) => (id === undefined ? 7 : id)), stop: vi.fn(), volume: vi.fn(), duration: () => 3, loop: vi.fn(), once: vi.fn(), unload: vi.fn(), pause: vi.fn(), playing: vi.fn(() => on) };
+    const bus = new AudioBus({ urlFor: () => 'assets/audio/vo_ok.mp3', createSound: async () => snd as SoundLike });
+    const v = bus.voice('vo_ok');
+    await v.duration;
+    bus.pauseChatter();
+    expect(snd.pause).toHaveBeenCalledWith(7);
+    expect(bus.resumeChatter()).toBe(true);
+    expect(snd.play).toHaveBeenLastCalledWith(7);
+    expect(snd.play).toHaveBeenCalledTimes(2);
+    expect(bus.resumeChatter()).toBe(false); // nothing more held
+    on = false; // the file ended before the next pause
+    bus.pauseChatter();
+    expect(snd.pause).toHaveBeenCalledTimes(1);
+    expect(bus.resumeChatter()).toBe(false);
+    expect(snd.play).toHaveBeenCalledTimes(2);
+  });
+
+  it('P7-263: a stopped voice is not resumed, and a file without pause is left alone', async () => {
+    const snd = { play: vi.fn(() => 1), stop: vi.fn(), volume: vi.fn(), duration: () => 3, loop: vi.fn(), once: vi.fn(), unload: vi.fn(), pause: vi.fn(), playing: () => true };
+    const bus = new AudioBus({ urlFor: () => 'x.mp3', createSound: async () => snd as SoundLike });
+    const v = bus.voice('vo_ok');
+    await v.duration;
+    bus.pauseChatter();
+    v.stop(); // the dialogue ended under the menu
+    expect(bus.resumeChatter()).toBe(false);
+    expect(snd.play).toHaveBeenCalledTimes(1);
+    const bare: SoundLike = { play: vi.fn(), stop: vi.fn(), volume: vi.fn(), duration: () => 2, loop: vi.fn(), once: vi.fn(), unload: vi.fn() };
+    const bus2 = new AudioBus({ urlFor: () => 'x.mp3', createSound: async () => bare });
+    await bus2.voice('vo_ok').duration;
+    expect(() => bus2.pauseChatter()).not.toThrow();
+    expect(bus2.resumeChatter()).toBe(false);
+  });
+
   it('a sound that fails to load never throws', async () => {
     const bus = new AudioBus({ urlFor: () => 'x.mp3', createSound: async () => Promise.reject(new Error('bad')) });
     expect(await bus.voice('vo_x').duration).toBeNull();

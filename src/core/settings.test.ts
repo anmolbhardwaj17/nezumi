@@ -224,4 +224,33 @@ describe('P2B-025 camera raindrops setting', () => {
     expect(cameraRaindropsOn({ ...s, graphics: { quality: 'low' } }, false)).toBe(false);
     expect(cameraRaindropsOn({ ...s, access: { ...s.access, cameraRaindrops: false } }, false)).toBe(false);
   });
+
+  it('P7-263: Reduce motion follows the OS preference on the first run only', () => {
+    const mem = (): { getItem: (k: string) => string | null; setItem: (k: string, v: string) => void; data: Record<string, string> } => {
+      const data: Record<string, string> = {};
+      return { data, getItem: (k) => data[k] ?? null, setItem: (k, v) => void (data[k] = v) };
+    };
+    const first = mem();
+    expect(new SettingsStore(first, () => true).load().access.reduceMotion).toBe(true); // first run, OS asks for less motion
+    expect(new SettingsStore(first, () => false).load().access.reduceMotion).toBe(false);
+    expect(new SettingsStore(mem(), () => false).load().access.reduceMotion).toBe(false);
+    // a saved choice wins over the OS, both ways
+    const off = mem();
+    new SettingsStore(off, () => false).setAccess({ reduceMotion: false });
+    expect(new SettingsStore(off, () => true).load().access.reduceMotion).toBe(false);
+    const on = mem();
+    new SettingsStore(on, () => false).setAccess({ reduceMotion: true });
+    expect(new SettingsStore(on, () => false).load().access.reduceMotion).toBe(true);
+    // an old file with no answer for it counts as not chosen yet
+    const old = mem();
+    old.setItem(SETTINGS_KEY, JSON.stringify({ version: 4, access: { subtitles: false } }));
+    const loaded = new SettingsStore(old, () => true).load();
+    expect(loaded.access.reduceMotion).toBe(true);
+    expect(loaded.access.subtitles).toBe(false);
+    // the toggle stays off once the player turns it off, and that sticks across a reload
+    const s = new SettingsStore(mem(), () => true);
+    s.load();
+    s.setAccess({ reduceMotion: false });
+    expect(s.access.reduceMotion).toBe(false);
+  });
 });

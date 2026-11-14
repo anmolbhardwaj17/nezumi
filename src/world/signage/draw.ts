@@ -36,6 +36,8 @@ export interface SignSpec {
    * from metres away needs far less: GPU memory at Medium is tight (each 1024 px canvas costs about 2 MB with mipmaps).
    */
   ppm?: number;
+  /** P7-266: the long side's pixel cap (default 1024) for a sign the rat reads from close by (the rooftop beer billboard from its catwalk). */
+  maxPx?: number;
 }
 
 export interface SignTextures {
@@ -205,7 +207,7 @@ function toTexture(c: HTMLCanvasElement): THREE.CanvasTexture {
 }
 
 function canvasSize(spec: SignSpec): { w: number; h: number } {
-  const ppm = Math.min(spec.ppm ?? 900, 1024 / Math.max(spec.width, spec.height));
+  const ppm = Math.min(spec.ppm ?? 900, (spec.maxPx ?? 1024) / Math.max(spec.width, spec.height));
   const w = Math.max(64, Math.round(spec.width * ppm));
   const h = Math.max(64, Math.round(spec.height * ppm));
   return { w, h };

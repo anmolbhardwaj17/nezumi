@@ -37,7 +37,7 @@ export type AudioChannel = 'master' | 'music' | 'sfx' | 'voice' | 'chatter' | 'a
 
 /** Minimal slice of a Howl we use, so tests can fake it. */
 export interface SoundLike {
-  play(): number | void;
+  play(id?: number): number | void;
   stop(): void;
   volume(v?: number): unknown;
   duration(): number;
@@ -46,6 +46,9 @@ export interface SoundLike {
   rate?(v: number): unknown;
   once(event: string, fn: () => void): unknown;
   unload(): void;
+  /** P7-263: Howler's `pause` and `playing`, so a pause holds a voice file where it is (a fake without them is stopped instead). */
+  pause?(id?: number): unknown;
+  playing?(id?: number): boolean;
 }
 
 export interface AudioDeps {
@@ -97,6 +100,10 @@ export interface VoiceHandle {
   /** Length of the file in seconds once known, null when there is no file. */
   duration: Promise<number | null>;
   stop(): void;
+  /** P7-263: holds a playing file where it is (false when nothing was playing or the file has no pause). */
+  pause(): boolean;
+  /** P7-263: plays the rest of a file `pause` held. */
+  resume(): boolean;
 }
 
 /** How one foley sound plays: the occlusion low pass, the reverb send, the pitch jitter and the floor under it. */
@@ -116,7 +123,7 @@ function decodeFile(ctx: AudioContext, url: string): Promise<AudioBuffer | null>
     .catch(() => null);
 }
 
-const SILENT_VOICE: VoiceHandle = { real: false, duration: Promise.resolve(null), stop: () => undefined };
+const SILENT_VOICE: VoiceHandle = { real: false, duration: Promise.resolve(null), stop: () => undefined, pause: () => false, resume: () => false };
 
 /** A spoken line for `AudioBus.speak` (P6-001). */
 export interface SpokenLine extends ChatterLine {
@@ -906,6 +913,8 @@ export class AudioBus {
     }
     this.stats.files++;
     let stopped = false;
+    let held = false;
+    let playId: number | undefined;
     let snd: SoundLike | null = null;
     const gain = this.volumes.voice * this.volumes.master;
     const duration = this.sound(url, false, gain).then((s) => {
@@ -923,7 +932,8 @@ export class AudioBus {
         return null;
       }
       s.volume(gain);
-      s.play();
+      const pid = s.play();
+      if (typeof pid === 'number') playId = pid; // Howler resumes a paused play only by its id
       const d = s.duration();
       return Number.isFinite(d) && d > 0 ? d : null;
     });
@@ -932,7 +942,20 @@ export class AudioBus {
       duration,
       stop: () => {
         stopped = true;
+        held = false;
         snd?.stop();
+      },
+      pause: () => {
+        if (stopped || held || !snd || !snd.pause || snd.playing?.(playId) === false) return false;
+        snd.pause(playId);
+        held = true;
+        return true;
+      },
+      resume: () => {
+        if (stopped || !held || !snd) return false;
+        held = false;
+        snd.play(playId);
+        return true;
       },
     };
     this.currentVoice = handle;
@@ -984,6 +1007,7 @@ export class AudioBus {
    * can go on where the subtitle goes on.
    */
   pauseChatter(): void {
+    this.currentVoice?.pause(); // P7-263: a delivered voice file is held the same way
     const c = this.chatterNow;
     const ctx = c ? this.getContext() : null;
     const left = c && ctx ? c.end - ctx.currentTime : 0;
@@ -994,9 +1018,10 @@ export class AudioBus {
 
   /** P7-154: plays the rest of the chatter a pause cut (nothing if none was cut, or the Chatter volume is 0 now). */
   resumeChatter(): boolean {
+    const voiceBack = this.currentVoice?.resume() ?? false; // P7-263
     const h = this.heldChatter;
     this.heldChatter = null;
-    if (!h) return false;
+    if (!h) return voiceBack;
     const level = this.volumes.chatter * this.volumes.master;
     if (level < 0.0005) return false;
     const ctx = this.getContext();
