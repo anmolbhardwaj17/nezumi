@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-14T00:03:31.943Z",
+  "updated": "2026-11-14T00:07:31.152Z",
   "phases": [
     {
       "id": "P0",
@@ -20873,11 +20873,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-13T22:25:31.453Z",
-      "started": "2026-11-13T23:19:13.125Z"
+      "started": "2026-11-13T23:19:13.125Z",
+      "done": "2026-11-14T00:07:31.131Z",
+      "summary": "The cubes were the boot test scene drawn from the first frame under the title fade; boot now draws nothing until a region loads. New p7_249_load_frames records 9 loads at 50 ms (boot x2, new game, intro hand-off, retry, quality, continue, mission start, travel): 0 half built frames; bootdraw=1 control fails with 38 to 45 cube frames. Self-check: strip and numbers, loading_fast, region_travel, black_cover_stuck, M01 ok, quick ok except the new scenario before its last calibration, rerun alone ok.",
+      "commit": "622f8dcf"
     },
     {
       "id": "P7-250",
