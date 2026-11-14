@@ -158,6 +158,25 @@ export class PropKit {
     const def = this.def(id);
     const b = new PartBuilder();
     def.build(b);
+    return this.finish(id, def, b);
+  }
+
+  /**
+   * P7-270: `prefab` with the frame given back (`slice`) between making the parts and merging them, for a background
+   * build: a big prefab (a vending machine, 218 parts) was one 40 to 60 ms stretch.
+   */
+  async prefabSliced(id: string, slice: () => Promise<void>, overMs = 4): Promise<BuiltPrefab> {
+    const hit = this.built.get(id);
+    if (hit) return hit;
+    const def = this.def(id);
+    const b = new PartBuilder();
+    const t = performance.now();
+    def.build(b);
+    if (performance.now() - t > overMs) await slice();
+    return this.built.get(id) ?? this.finish(id, def, b);
+  }
+
+  private finish(id: string, def: PrefabDef, b: PartBuilder): BuiltPrefab {
     const geos = b.build();
     const out: BuiltPrefab = { def, geos, bounds: boundsOf(geos.values()), triangles: triangleCount(geos.values()) };
     this.built.set(id, out);

@@ -21,14 +21,14 @@ import { PropKit } from '../../prefabs/propKit';
 import { scatter, splitScatter, type ScatterItem } from '../../prefabs/scatter';
 import { clutterCluster, splitClutter } from '../../clutter/clutter';
 import { ClutterSet } from '../../clutter/clutterSet';
-import { buildSign, type SignBuild } from '../../prefabs/sign';
+import { buildSign, signFrameMaterial, type SignBuild } from '../../prefabs/sign';
 import { ensureSignageFonts } from '../../signage/draw';
 import { lightMotionFor, quadCard } from '../../../render/lightMotion';
 import { AWNING_LOOK, awningValance, SHOTENGAI_PREFABS, tobaccoLitQuads, vendingLitQuads, vendingVariant, VENDING_PANEL } from './props';
 import { litQuadGeometry, makeVendingAtlas } from './vendingAtlas';
 import { addWindPiece } from '../../prefabs/windCloth';
-import { diningPixels, shojiPixels } from './pixels';
-import { brickTilePixels, buildStreetEnd, endTime, haloPixels } from './streetEnds';
+import { linearAverage, RAMEN_GLOW_ATLAS, ramenGlowAtlas, ramenGlowPictures } from './pixels';
+import { brickTilePixels, buildStreetEndSliced, endTime, haloPixels } from './streetEnds';
 import { clothNorenFromSign } from '../../prefabs/noren';
 import { instanceSwayer, WindGeometry, WindSet } from '../../../render/wind';
 import type { SteamEmitter } from '../../prefabs/steam';
@@ -290,8 +290,20 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     return t;
   };
   const glowMat = (tex: THREE.Texture, k: number): THREE.MeshStandardMaterial => kit.track(new THREE.MeshStandardMaterial({ color: 0x140e08, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: k, roughness: 1 }));
-  const shojiGlow = [glowMat(glowTex(shojiPixels(31, true), 80, 96), 0.34), glowMat(glowTex(shojiPixels(57, false), 80, 96), 0.34)];
-  const diningGlow = glowMat(glowTex(diningPixels(11), 128, 224), 0.5);
+  // P7-247: the two shoji pictures and the dining room share one atlas and one material (three planes, one draw).
+  const ramenPics = ramenGlowPictures();
+  const ramenGlow = glowMat(glowTex(ramenGlowAtlas(ramenPics), RAMEN_GLOW_ATLAS.w, RAMEN_GLOW_ATLAS.h), RAMEN_GLOW_ATLAS.level);
+  /** The reflection card colour each plane had with its own picture (emissive white x its picture's linear average), sRGB. */
+  const cardHex = (px: Uint8Array): number => new THREE.Color().setRGB(...linearAverage(px), THREE.LinearSRGBColorSpace).getHex();
+  /** A plane of `w` x `h` m showing atlas rect `r` (half a texel in from its edges, so a neighbour never bleeds in). */
+  const glowPlane = (w: number, h: number, r: { x: number; y: number; w: number; h: number }): THREE.PlaneGeometry => {
+    const g = new THREE.PlaneGeometry(w, h);
+    const uv = g.getAttribute('uv') as THREE.BufferAttribute;
+    const A = RAMEN_GLOW_ATLAS;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, (r.x + 0.5 + uv.getX(i) * (r.w - 1)) / A.w, (r.y + 0.5 + uv.getY(i) * (r.h - 1)) / A.h);
+    return g;
+  };
+  const ramenGlowMeshes: THREE.Mesh[] = [];
   // The pachinko doors and the koban's front: bright cool glass lit from inside (kept under the bloom knee).
   // P2B-021: by night their glass is a little dimmer, so its mirror in the wet tile is a soft streak, not a white column.
   const pachinkoK = day ? 0.7 : L.doors.pachinko;
@@ -301,8 +313,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   // P3-023: the koban's red lamp glows red, kept under the night bloom knee (at 2.6 its bloom burnt it to a pale orange).
   const redLamp = kit.track(new THREE.MeshStandardMaterial({ color: 0x4a0806, emissive: 0xff1a0c, emissiveIntensity: 0.85, roughness: 0.4 }));
   practicals.push(
-    ...shojiGlow.map((material) => ({ material, emissiveBase: 0.34, minOn: 0.9 })),
-    { material: diningGlow, emissiveBase: 0.5, minOn: 0.9 },
+    { material: ramenGlow, emissiveBase: RAMEN_GLOW_ATLAS.level, minOn: 0.9 },
     { material: pachinkoGlow, emissiveBase: pachinkoK, minOn: 0.9 },
     { material: kobanGlow, emissiveBase: kobanK, minOn: 0.9 },
     { material: redLamp, emissiveBase: 0.85, minOn: 0.3 },
@@ -385,7 +396,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     const glowMat = kit.track(new THREE.MeshBasicMaterial({ map: haloTex, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
     glowMat.name = 'sg_street_end_glow';
     for (const side of ['west', 'east'] as const) {
-      const built = buildStreetEnd(side, tEnd);
+      const built = await buildStreetEndSliced(side, tEnd, ctx.slice); // P7-270: painted a few ms a frame in a background build
       const parts: Array<[THREE.BufferGeometry | null, THREE.Material, string]> = [
         [built.plain, plainMat, 'plain'],
         [built.brick, brickMat, 'brick'],
@@ -495,8 +506,8 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
       slab(w.x1, xb, W.y0, W.y1);
       // The paper behind the lattice (lit, a painted plane on the window box), wooden lattice bars in front, a sill.
       rowBox(row, w.x0, w.x1, W.y0, W.y1, zf + 0.01, zf + 0.03, woodDark, 'ramen_window', 'wood');
-      const paper = shojiGlow[w === win[0] ? 0 : 1] ?? diningGlow;
-      mesh(new THREE.PlaneGeometry(w.x1 - w.x0, W.y1 - W.y0), paper, [(w.x0 + w.x1) / 2, (W.y0 + W.y1) / 2, row * (zf + 0.009)], { rot: [0, row < 0 ? 0 : Math.PI, 0], dynamic: true });
+      const rect = RAMEN_GLOW_ATLAS.shoji[w === win[0] ? 0 : 1];
+      ramenGlowMeshes.push(mesh(glowPlane(w.x1 - w.x0, W.y1 - W.y0, rect), ramenGlow, [(w.x0 + w.x1) / 2, (W.y0 + W.y1) / 2, row * (zf + 0.009)], { rot: [0, row < 0 ? 0 : Math.PI, 0], dynamic: true }));
       for (let k = 1; k < 5; k++) rowBox(row, w.x0 + (k * (w.x1 - w.x0)) / 5 - 0.012, w.x0 + (k * (w.x1 - w.x0)) / 5 + 0.012, W.y0, W.y1, zf - 0.005, zf + 0.01, woodDark, 'lattice', null);
       for (let k = 1; k < 4; k++) rowBox(row, w.x0, w.x1, W.y0 + (k * (W.y1 - W.y0)) / 4 - 0.012, W.y0 + (k * (W.y1 - W.y0)) / 4 + 0.012, zf - 0.005, zf + 0.01, woodDark, 'lattice', null);
       rowBox(row, w.x0 - 0.04, w.x1 + 0.04, W.y0 - 0.04, W.y0, zf - 0.07, zf - 0.02, woodDark, 'ramen_sill', 'wood');
@@ -507,7 +518,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     rowBox(row, D.x0, D.x1, D.h - 0.06, D.h, zf - 0.04, zf + 0.12, woodDark, 'ramen_head', 'wood');
     rowBox(row, D.x0 + 0.05, D.x1 - 0.05, 0, 0.008, zf - 0.02, zf + 0.12, woodDark, 'ramen_threshold', null);
     // The noren rod (the cloth is the `noren` sign).
-    mesh(new THREE.CylinderGeometry(0.012, 0.012, D.x1 - D.x0 + 0.12, 8), woodDark, [RAMEN_DOOR_X, RAMEN.hangTop + 0.02, row * (zf - 0.06)], { rot: [0, 0, HALF_PI], cast: true });
+    mesh(new THREE.CylinderGeometry(0.012, 0.012, D.x1 - D.x0 + 0.12, 8), woodDark, [RAMEN_DOOR_X, RAMEN.hangTop + 0.02, row * (zf - 0.06)], { rot: [0, 0, HALF_PI] }); // P7-247: no shadow (merges with the front's dark wood)
     // The alcove: floor, side walls, a low ceiling and the warm back wall of the dining room.
     const back = zf + RAMEN.alcove;
     solid([D.x0 - 0.1, -0.3, row < 0 ? -back : SG.wall], [D.x1 + 0.1, 0, row < 0 ? -SG.wall : back], woodDark, 'alcove_floor', 'wood');
@@ -515,7 +526,22 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     rowBox(row, D.x1, D.x1 + 0.2, 0, D.h + 0.3, SG.wall, back, woodDark, 'alcove_e', 'wood');
     rowBox(row, D.x0 - 0.2, D.x1 + 0.2, D.h + 0.3, D.h + 0.4, zf, back, woodDark, 'alcove_ceiling', null);
     rowBox(row, D.x0 - 0.2, D.x1 + 0.2, 0, D.h + 0.3, back, back + 0.1, woodDark, 'alcove_back', 'wood');
-    mesh(new THREE.PlaneGeometry(D.x1 - D.x0 + 0.4, D.h + 0.3), diningGlow, [RAMEN_DOOR_X, (D.h + 0.3) / 2, row * (back - 0.001)], { rot: [0, row < 0 ? 0 : Math.PI, 0], dynamic: true });
+    ramenGlowMeshes.push(mesh(glowPlane(D.x1 - D.x0 + 0.4, D.h + 0.3, RAMEN_GLOW_ATLAS.dining), ramenGlow, [RAMEN_DOOR_X, (D.h + 0.3) / 2, row * (back - 0.001)], { rot: [0, row < 0 ? 0 : Math.PI, 0], dynamic: true }));
+    // P7-247: the three lit planes as one mesh (they never move); out of the bake like the planes were. The atlas's average
+    // is not any one picture's, so each plane keeps its own reflection card (the colour and level its picture gave it).
+    const lit = mergeStaticMeshes(halves[halfOf(RAMEN_DOOR_X)], ramenGlowMeshes, 'ramen_glow');
+    geos.push(...lit.geos);
+    const practical = practicals.find((p) => p.material === ramenGlow);
+    for (const m of lit.meshes) {
+      delete m.userData['bake'];
+      m.userData['reflectCard'] = false;
+    }
+    const facing: V3 = [0, 0, -row];
+    win.forEach((w, i) => {
+      const px = ramenPics.shoji[i === 0 ? 0 : 1];
+      reflectionCards.push({ center: [(w.x0 + w.x1) / 2, (W.y0 + W.y1) / 2, row * (zf + 0.009)], half: [(w.x1 - w.x0) / 2, (W.y1 - W.y0) / 2, 0], color: cardHex(px), intensity: RAMEN_GLOW_ATLAS.shojiLevel, facing, ...(practical ? { practical } : {}) });
+    });
+    reflectionCards.push({ center: [RAMEN_DOOR_X, (D.h + 0.3) / 2, row * (back - 0.001)], half: [(D.x1 - D.x0 + 0.4) / 2, (D.h + 0.3) / 2, 0], color: cardHex(ramenPics.dining), intensity: RAMEN_GLOW_ATLAS.level, facing, ...(practical ? { practical } : {}) });
     // A dining counter base and a stool leg row inside, so the doorway reads as a room.
     rowBox(row, D.x0 + 0.05, D.x1 - 0.05, 0, 0.95, back - 0.35, back - 0.05, wood, 'alcove_counter', 'wood', true);
   };
@@ -692,7 +718,8 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   at('sg_awning_tobacco', (AWNING_TOBACCO.x0 + AWNING_TOBACCO.x1) / 2, 0, SG.front, Math.PI);
   for (let k = 0; k <= 10; k++) at('sg_truss', k * SG.bay, 0, 0);
   for (const l of SODIUM_LAMPS) at('sg_sodium_lamp', l.x, l.y, l.z);
-  at('sg_cables_west', 0, 0, 0);
+  // P7-247: the west cables are their own mesh (below, with the half's far detail); their junction box stays in the batch.
+  at('sg_junction_box', 3.0, 2.93, -SG.front + 0.06);
   at('sg_cables_east', SG.mid, 0, 0);
   at('sg_crates', 19.3, 0, -3.6, 0.1);
   at('open_gutter_pit', DRAIN_A.x, 0, DRAIN_A.z);
@@ -733,6 +760,19 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     keepOut: [DRAIN_A, DRAIN_B].map((d) => ({ kind: 'rect' as const, c: [d.x, d.z] as [number, number], h: [0.4, 0.17] as [number, number], yaw: 0 })),
   });
   const farDetail: Record<HalfId, THREE.Object3D[]> = { west: [], east: [] };
+  // P7-247: the west half's cable bundles, one rubber mesh (the prefab's only surface) out of the batch, so they go with the
+  // half's far detail: 1 to 2 cm cables 12 m and more away are under a pixel. Not a bake occluder (FAR_DETAIL hides it).
+  {
+    const cables = propKit.prefab('sg_cables_west');
+    for (const [mat, geo] of cables.geos) {
+      const m = new THREE.Mesh(geo, propKit.material(mat));
+      m.name = `cables_west:${mat}`;
+      m.castShadow = false;
+      m.receiveShadow = true;
+      halves.west.add(m);
+      farDetail.west.push(m);
+    }
+  }
   for (const [id, g] of clutterSet.groups) {
     halves[id as HalfId].add(g);
     farDetail[id as HalfId].push(g);
@@ -744,7 +784,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     const batch = new PropBatch(propKit, { origin: [HALVES[id].x0, -10], cell: 20 });
     batch.placeAll(byHalf(place, id));
     await batch.prebuild(ctx.slice); // P7-258: the prefabs made a few a frame in a background build
-    const built = batch.build();
+    const built = await batch.buildSliced(ctx.slice); // P7-270: the merge spread over frames too
     await ctx.slice?.();
     halves[id].add(built.group);
     // The small props' own instanced meshes (named `<prefab>:<surface>:x<n>`) go with the half's far detail.
@@ -788,6 +828,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   // P2B-026: the vending display that stutters (its practical and mesh, for the light motion set).
   let vendingFailing: Practical | null = null;
   let vendingFailingMesh: THREE.Mesh | undefined;
+  await ctx.slice?.(); // P7-270: the build's tail spread over frames in a background build
   // ---- The vending machines' lit faces (P7-235): one shared atlas (`vendingAtlas.ts`) on one mesh for the three steady
   // machines and the tobacco window, one for the failing machine (its own material stutters). Each drink machine shows its
   // own product picture, header strip and price display; the tobacco machine its backlit window and 24 pack fronts.
@@ -843,6 +884,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     vendingFailingMesh = failingMesh;
   }
 
+  await ctx.slice?.(); // P7-270: the build's tail spread over frames in a background build
   // ---- Lanterns: red paper chochin under the lantern line, and a pair at the izakaya. One instanced body, one for the caps.
   {
     const prof: THREE.Vector2[] = [];
@@ -914,10 +956,11 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
       colliders.push({ shape: 'cylinder', pos: [P.foot[0], len / 2, P.foot[2]], halfHeight: len / 2, radius: P.radius, tag: 'ramen_drainpipe', surface: 'metal' });
       for (const y of [0.6, 1.5, 2.45]) mesh(new THREE.TorusGeometry(P.radius + 0.004, 0.005, 5, 14), steelDark, [P.foot[0], y, P.foot[2]], { rot: [HALF_PI, 0, 0], half: 'west' });
       // A shoe at the foot (the outlet) and a wet stain under it.
-      mesh(new THREE.CylinderGeometry(P.radius, P.radius * 1.2, 0.08, 12), pipeMat, [P.foot[0], 0.05, P.foot[2] + 0.03], { rot: [0.5, 0, 0], half: 'west' });
+      mesh(new THREE.CylinderGeometry(P.radius, P.radius * 1.2, 0.08, 12), pipeMat, [P.foot[0], 0.05, P.foot[2] + 0.03], { rot: [0.5, 0, 0], cast: true, half: 'west' }); // P7-247: casts, so it merges with the pipe
     }
   }
 
+  await ctx.slice?.(); // P7-270: the build's tail spread over frames in a background build
   // ---- Decals: receipts, butts, grime and water rings on the tile, flyers and rust on the shutters.
   // P2B-021: the cook's clog prints read as white glowing soles on the cooler tile under the dawn sun: toned down (every copy
   // of the id gets the same tint, so the batch count is unchanged).
@@ -961,6 +1004,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     wind.addFlyers(decals.group);
   }
 
+  await ctx.slice?.(); // P7-270: the build's tail spread over frames in a background build
   // ---- Puddles: the west set mirrors the vending glow and the lanterns (one planar reflection on High); the east set is
   // the cheap env puddle on every preset (each planar set re-renders the scene).
   const westSpots: PuddleSpot[] = [
@@ -1008,6 +1052,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     return { id: `drip_${p.id}`, pos: [p.x, top, p.z], height: top - floor, rate: 2.1, heavy: 1.9, lanes: 3, lanesRain: 1, spread: p.spread * 0.8, ring: 0.078, weather: 'wet', stream: 'heavy', sfx: 'sfx_drip_pane', hear: 4 };
   });
 
+  await ctx.slice?.(); // P7-270: the build's tail spread over frames in a background build
   // ---- Light. Motivated practicals (STYLE_BIBLE): sodium pendants, the vending glow, the ramen front, the lanterns, the
   // izakaya neon, the teal drop light, the pachinko doors, the koban. Lights are never added or hidden at runtime.
   const volumes: LightVolume[] = [];
@@ -1103,29 +1148,42 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   ];
   {
     // The vent: a small steel hood with a louvred face on the shop's front over the awning.
-    const ventMat = kit.surface({ color: 0x6a6e74, roughness: 0.5, metalness: 0.35, wet: false });
+    // P7-247: the arcade's rail steel (it was its own material, a draw of its own); merged with the statics.
     const parts: THREE.BufferGeometry[] = [new THREE.BoxGeometry(0.34, 0.24, RAMEN_VENT.d).translate(0, 0, RAMEN_VENT.d / 2)];
     for (let k = 0; k < 4; k++) parts.push(new THREE.BoxGeometry(0.3, 0.012, 0.03).rotateX(0.6).translate(0, -0.08 + k * 0.05, RAMEN_VENT.d + 0.006));
     const g = mergeGeometries(parts);
     for (const p of parts) p.dispose();
-    if (g) mesh(g, ventMat, [RAMEN_VENT.x, RAMEN_VENT.y, -SG.front], { dynamic: true, receive: false });
+    if (g) mesh(g, rail, [RAMEN_VENT.x, RAMEN_VENT.y, -SG.front], { half: 'west' });
   }
 
   // P2B-026 living world (`src/render/lightMotion.ts`): neon buzz, a failing vending display, the train through the roof.
   const motion = lightMotionFor(root);
   let motionScale = 1;
+  await ctx.slice?.(); // P7-270: the build's tail spread over frames in a background build
   // ---- Signage (needs a DOM canvas; skipped in Node tests). Every text is from the word list.
   const signs: SignBuild[] = [];
   if (hasDom) {
     await ensureSignageFonts();
     const byId = new Map<string, SignBuild>();
+    // P7-247: one frame material for every sign; the frames of a half merge into one mesh (the signs never move): one draw
+    // for all of them instead of one each. Out of the bake, as they were (signs need a DOM: a Node build has none, and the
+    // bake layout hash must match the browser's).
+    const frameMat = signFrameMaterial(kit);
+    const frames: Record<HalfId, THREE.Mesh[]> = { west: [], east: [] };
+    let signT = performance.now();
     for (const s of SHOTENGAI_SIGNS) {
+      // P7-270: a sign's canvas costs a few ms: a background build gives the frame back every ~8 ms of them.
+      if (ctx.slice && performance.now() - signT > 8) {
+        await ctx.slice();
+        signT = performance.now();
+      }
       const first = s.faceOf ? byId.get(s.faceOf) : undefined;
-      const b = buildSign(s.spec, kit, first ? { faceOf: first } : {});
+      const b = buildSign(s.spec, kit, { frameMat, ...(first ? { faceOf: first } : {}) });
       byId.set(s.id, b);
       b.group.position.set(...s.pos);
       b.group.rotation.y = s.yaw;
       halves[halfOf(s.pos[0])].add(b.group);
+      if (b.frame) frames[halfOf(s.pos[0])].push(b.frame);
       signs.push(b);
       if (b.practical) practicals.push(b.practical);
       // P2B-026: the izakaya's and the pachinko parlour's neon buzz (irregular small drops, now and then a drop out).
@@ -1143,10 +1201,22 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
       }
       if (s.id === 'noren') clothNoren(b.group, s.spec.width, s.spec.height);
     }
+    for (const id of ['west', 'east'] as HalfId[]) {
+      const merged = mergeStaticMeshes(halves[id], frames[id], `sign_frames_${id}`);
+      geos.push(...merged.geos);
+      for (const m of merged.meshes) {
+        delete m.userData['bake'];
+        m.userData['reflectCard'] = false;
+      }
+      // A half with a single frame leaves it as it was, tagged a bake target by the merge: untag it too.
+      for (const m of frames[id]) if (m.parent) delete m.userData['bake'];
+    }
   }
 
+  await ctx.slice?.(); // P7-270: the build's tail spread over frames in a background build
   // ---- Merge the static hand built meshes by material, per half.
   for (const id of ['west', 'east'] as HalfId[]) {
+    await ctx.slice?.(); // P7-270: one half's merge a frame
     const merged = mergeStaticMeshes(halves[id], statics[id], `shotengai_static_${id}`);
     geos.push(...merged.geos);
     // P3-023: the hall pictures and the koban's glass have explicit cards per pane (one automatic card would span them all).
@@ -1182,6 +1252,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     });
   }
 
+  await ctx.slice?.(); // P7-270: the build's tail spread over frames in a background build
   // ---- Anchors, camera poses.
   const anchors: BuiltRegion['anchors'] = {};
   for (const [name, a] of Object.entries(SHOTENGAI_ANCHORS)) anchors[name] = { pos: new THREE.Vector3(...a.pos), yaw: a.yaw, ...(a.pitch !== undefined ? { pitch: a.pitch } : {}) };

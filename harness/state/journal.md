@@ -2669,3 +2669,5 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-14 11:40 [P7-262] done: Koban booth walls pale via softenMap on the soot texture (no texture MB, +1 draw). Self-check: sheet read (white booth night and day), shotengai_east_medium_dpr2 167 calls ok, bakes fresh, quick OK.
 - 2026-11-14 11:41 [P7-245] start (attempt 1): Alley and rooftop blocks: bricks, doors, AC, shed
 - 2026-11-14 12:25 [P7-245] done: Chamfered clay bricks and stacks (new chamferBox), framed steel arcade door, crate on its side, rooftop AC from the alley build, shed with plank door and store room; 10 bakes redone; shotengai rebake folded into P7-270. Self-check: p7_245 sheet read, rooftops and back_alley medium_dpr2 ok, rooftops route B and alley routes ok, quick (no-checks) OK.
+- 2026-11-14 12:26 [P7-267] start (attempt 1): Kujo flat panels and cage fronts
+- 2026-11-14 12:26 [P7-268] start (attempt 1): Shrine torii segments and Kujo floor arrow decal

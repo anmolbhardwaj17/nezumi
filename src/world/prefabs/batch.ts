@@ -87,7 +87,10 @@ export class PropBatch {
     if (!slice) return;
     let t = performance.now();
     for (const id of new Set(this.items.map((p) => p.id))) {
-      this.kit.prefab(id);
+      const t1 = performance.now();
+      await this.kit.prefabSliced(id, slice);
+      // A prefab that gave the frame back between its parts and its merge starts the frame's share again.
+      if (performance.now() - t1 > budgetMs) t = performance.now();
       if (performance.now() - t > budgetMs) {
         await slice();
         t = performance.now();
@@ -97,6 +100,29 @@ export class PropBatch {
   }
 
   build(): BatchResult {
+    const it = this.steps();
+    for (let r = it.next(); ; r = it.next()) if (r.done) return r.value;
+  }
+
+  /**
+   * P7-270: `build` spread over frames in a background build (a cutscene's look ahead): the same result, with `slice`
+   * awaited whenever about `budgetMs` of merging has run. No `slice`: `build` at once.
+   */
+  async buildSliced(slice: (() => Promise<void>) | undefined, budgetMs = 8): Promise<BatchResult> {
+    if (!slice) return this.build();
+    const it = this.steps();
+    let t = performance.now();
+    for (let r = it.next(); ; r = it.next()) {
+      if (r.done) return r.value;
+      if (performance.now() - t > budgetMs) {
+        await slice();
+        t = performance.now();
+      }
+    }
+  }
+
+  /** The build, yielding after each prefab group and each merged mesh (a point where a background build may give the frame back). */
+  private *steps(): Generator<void, BatchResult, void> {
     const group = new THREE.Group();
     group.name = 'props';
     const geos: THREE.BufferGeometry[] = [];
@@ -162,6 +188,7 @@ export class PropBatch {
           }
         }
       }
+      yield;
     }
     for (const [mk, slot] of merged) {
       const g = slot.geos.length === 1 ? (slot.geos[0] as THREE.BufferGeometry) : mergeGeometries(slot.geos, false);
@@ -175,6 +202,7 @@ export class PropBatch {
       mesh.userData['bake'] = 'occluder';
       group.add(mesh);
       stats.mergedMeshes++;
+      yield;
     }
     stats.meshes = stats.instancedMeshes + stats.mergedMeshes;
 

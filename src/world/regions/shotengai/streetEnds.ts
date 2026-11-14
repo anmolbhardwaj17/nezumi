@@ -269,7 +269,7 @@ export interface EndBuild {
   triangles: number;
 }
 
-function buildEast(time: EndTime): EndBuild {
+function* buildEast(time: EndTime): Generator<void, EndBuild, void> {
   const V = VIADUCT;
   const pal = palette(time);
   const night = time !== 'day';
@@ -329,6 +329,7 @@ function buildEast(time: EndTime): EndBuild {
   // The parapet wall over the cornice (brick, behind the steel deck edge).
   B.quad([V.face + 0.1, V.top + 0.2, -V.half], [V.face + 0.1, V.top + 0.2, V.half], [V.face + 0.1, V.deck + 0.55, V.half], [V.face + 0.1, V.deck + 0.55, -V.half], scale(brick, 0.8), [-1, 0, 0], { cell: 1.2, grime: 0.5 });
 
+  yield;
   // ---- Stone: the impost course at the spring, the cornice, keystones.
   for (const a of arches) {
     const s1 = a.c + R;
@@ -339,6 +340,7 @@ function buildEast(time: EndTime): EndBuild {
   }
   P.box([V.face - 0.16, V.top, -V.half], [V.face + 0.1, V.top + 0.2, V.half], pal.stone, 'ftu', { cell: 1.0, grime: 0.4 });
 
+  yield;
   // ---- The steel deck edge, the parapet rail, the catenary masts.
   P.box([V.face - 0.1, V.deck - 0.5, -V.half], [V.face + 0.1, V.deck, V.half], pal.steel, 'ftu', { cell: 2 });
   for (let s = -V.half; s < V.half; s += 1.2) P.box([V.face - 0.06, V.deck, s], [V.face - 0.02, V.deck + 0.75, s + 0.05], pal.steel, 'flr', { cell: 0 });
@@ -356,13 +358,16 @@ function buildEast(time: EndTime): EndBuild {
     }
   }
 
+  yield;
   // ---- The pavement along the viaduct and the street beyond the drawn asphalt.
   P.box([V.face - 1.4, 0, -V.half], [V.face + 0.01, 0.14, V.half], pal.pavement, 'ft', { cell: 0.7 });
   const F = SG.wall + 8;
   for (const sg of [-1, 1] as const) P.quad([0.3, -0.004, sg * F], [V.face - 1.4, -0.004, sg * F], [V.face - 1.4, -0.004, sg * V.half], [0.3, -0.004, sg * V.half], pal.asphalt, [0, 1, 0], { cell: 1.2 });
 
+  yield;
   // ---- What stands in each arch mouth.
   for (const a of arches) {
+    yield;
     const c = a.c;
     const w = 2 * R;
     // The recess back wall, its floor.
@@ -465,6 +470,7 @@ function buildEast(time: EndTime): EndBuild {
     }
   }
 
+  yield;
   // ---- Out on the pavement: two street lamps (cool LED heads), a drinks machine against a pier, bollards.
   for (const [d, s] of lamps) {
     P.lathe(d, s, [[0, 0.09], [0.4, 0.08], [5.0, 0.06]], scale(pal.steel, 1.6), 8, { cap: true });
@@ -485,6 +491,7 @@ function buildEast(time: EndTime): EndBuild {
   }
   for (let s = -12; s <= 12; s += 3) if (Math.abs(s) > 4) P.lathe(V.face - 1.6, s + 0.5, [[0.14, 0.06], [0.85, 0.06], [0.9, 0.04]], lin(night ? 0x6a6e74 : 0xb4b8bc), 6, { cap: true });
 
+  yield;
   // ---- The city past the viaduct (over its deck), in three rows.
   farCity(P, pal, 61, [
     { d0: 22, d1: 30, hMin: 8, hMax: 14, sMin: -70, sMax: 70 },
@@ -492,8 +499,11 @@ function buildEast(time: EndTime): EndBuild {
     { d0: 66, d1: 80, hMin: 16, hMax: 30, sMin: -120, sMax: 120 },
   ]);
 
+  yield;
+  const plain = P.geometry(SG.x1, 1);
+  yield;
   const out: EndBuild = {
-    plain: P.geometry(SG.x1, 1),
+    plain,
     brick: B.geometry(SG.x1, 1),
     glows: glows.pos.length > 0 ? glows.geometry(SG.x1, 1) : null,
     triangles: P.triangles + B.triangles + glows.pos.length / 9,
@@ -512,7 +522,7 @@ export const WEST = {
   poles: [-10.5, 9.5] as readonly number[],
 } as const;
 
-function buildWest(time: EndTime): EndBuild {
+function* buildWest(time: EndTime): Generator<void, EndBuild, void> {
   const pal = palette(time);
   const night = time !== 'day';
   const D = WEST.face;
@@ -583,6 +593,7 @@ function buildWest(time: EndTime): EndBuild {
     P.box([D - 0.12, 0, s1 - 0.25], [D - 0.04, h, s1 - 0.17], scale(body, 0.6), 'flr', { cell: 0 });
   };
 
+  yield;
   // A: a three storey shop house with a closed shutter, light under it, and a lit fascia.
   {
     const s0 = -24;
@@ -598,6 +609,7 @@ function buildWest(time: EndTime): EndBuild {
       P.quad([D - 0.09, 0.0, s0 + 4], [D - 0.09, 0.0, s0 + 9], [D - 0.09, 0.05, s0 + 9], [D - 0.09, 0.05, s0 + 4], gap, [-1, 0, 0], { cell: 0, emit: gap });
     }
   }
+  yield;
   // The alley gap (s -9.2 to -7.4): dark walls, a lamp over a side door deep inside.
   {
     P.quad([D + 9, 0, -9.2], [D + 9, 0, -7.4], [D + 9, 8, -7.4], [D + 9, 8, -9.2], scale(pal.plaster, 0.6), [-1, 0, 0], { cell: 0.5, grime: 0.4 });
@@ -611,6 +623,7 @@ function buildWest(time: EndTime): EndBuild {
     P.box([D + 2.0, 0, -9.15], [D + 2.6, 0.8, -8.6], lin(0x2a3a4a), 'ftlr', { cell: 0 });
     P.box([D + 5.5, 0, -9.15], [D + 6.1, 0.9, -8.5], scale(pal.wood, 0.8), 'ftlr', { cell: 0 });
   }
+  yield;
   // B: a four storey apartment block with balconies; an izakaya at its foot with a lit glazed front and two lanterns.
   {
     const s0 = -7.4;
@@ -649,6 +662,7 @@ function buildWest(time: EndTime): EndBuild {
     for (const [z0, z1] of [[1.55, 1.62], [2.27, 2.33], [2.98, 3.05]] as const) P.box([D - 0.06, 0, z0], [D - 0.02, 2.3, z1], scale(pal.steel, 1.5), 'f', { cell: 0 });
     P.box([D - 0.6, 2.4, 1.4], [D, 2.5, 3.2], scale(body, 0.7), 'ftu', { cell: 0 });
   }
+  yield;
   // C: a two storey house with a tiled eave; drinks machines at its front.
   {
     const s0 = 3.8;
@@ -669,9 +683,11 @@ function buildWest(time: EndTime): EndBuild {
     const door = night ? scale(pal.plaster, 0.5) : lin(0x8a8a84);
     P.quad([D - 0.02, 0, 9.0], [D - 0.02, 0, 10.6], [D - 0.02, 2.1, 10.6], [D - 0.02, 2.1, 9.0], door, [-1, 0, 0], { cell: 0 });
   }
+  yield;
   // D: a five storey office on the right.
   building(13.6, 26, 15.6, time === 'day' ? lin(0xb4b4ae) : lin(0x66696e), { seed: 4, groundH: 3.4 });
 
+  yield;
   // Utility poles at the far kerb with a crossarm, a transformer and an LED lamp on an arm.
   for (const s of WEST.poles) {
     const d = D - 0.6;
@@ -691,18 +707,38 @@ function buildWest(time: EndTime): EndBuild {
   const F = SG.wall + 2;
   for (const sg of [-1, 1] as const) P.quad([0.3, -0.004, sg * F], [D - 1.0, -0.004, sg * F], [D - 1.0, -0.004, sg * 26], [0.3, -0.004, sg * 26], pal.asphalt, [0, 1, 0], { cell: 1.2 });
 
+  yield;
   // The taller city behind.
   farCity(P, pal, 29, [
     { d0: 22, d1: 30, hMin: 12, hMax: 20, sMin: -60, sMax: 60 },
     { d0: 40, d1: 52, hMin: 15, hMax: 27, sMin: -90, sMax: 90 },
     { d0: 66, d1: 80, hMin: 20, hMax: 34, sMin: -120, sMax: 120 },
   ]);
+  yield;
   return { plain: P.geometry(SG.x0, -1), brick: null, glows: null, triangles: P.triangles };
 }
 
 /** The geometry of one end at one time (world space). */
 export function buildStreetEnd(side: EndSide, time: EndTime): EndBuild {
-  return side === 'east' ? buildEast(time) : buildWest(time);
+  const it = side === 'east' ? buildEast(time) : buildWest(time);
+  for (let r = it.next(); ; r = it.next()) if (r.done) return r.value;
+}
+
+/**
+ * P7-270: the same end built over several frames in a background build (a cutscene's look ahead): `slice` is awaited
+ * whenever about `budgetMs` of painting has run (between layers, buildings and arches). No `slice`: at once.
+ */
+export async function buildStreetEndSliced(side: EndSide, time: EndTime, slice: (() => Promise<void>) | undefined, budgetMs = 8): Promise<EndBuild> {
+  if (!slice) return buildStreetEnd(side, time);
+  const it = side === 'east' ? buildEast(time) : buildWest(time);
+  let t = performance.now();
+  for (let r = it.next(); ; r = it.next()) {
+    if (r.done) return r.value;
+    if (performance.now() - t > budgetMs) {
+      await slice();
+      t = performance.now();
+    }
+  }
 }
 
 /** The end's time from the region variant (the shotengai has night, dawn and day). */

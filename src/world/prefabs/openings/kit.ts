@@ -1399,9 +1399,12 @@ export function pit(b: PartBuilder, s: PitSpec): OpeningShape {
   const hw = s.w / 2, hd = s.d / 2;
   const from = b.parts.length;
   // Walls: four inward facing planes from the floor down.
+  // P7-270: the street pit's walls are the arcade's own sooty concrete (its texture is on the GPU already): wet concrete for
+  // eight triangles under a grate cost the arcade 10.6 MB at Medium.
+  const wallMat = s.theme === 'street' ? 'soot' : 'concrete';
   const wall = (w: number, x: number, z: number, ry: number): void => {
     const g = new THREE.PlaneGeometry(w, s.depth);
-    b.add('concrete', 0x8c857c, g, { at: [x, -s.depth / 2, z], rot: [0, ry, 0] });
+    b.add(wallMat, 0x8c857c, g, { at: [x, -s.depth / 2, z], rot: [0, ry, 0] });
   };
   wall(s.w, 0, -hd, 0);
   wall(s.w, 0, hd, Math.PI);

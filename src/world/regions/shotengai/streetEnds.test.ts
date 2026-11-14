@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SG } from './layout';
-import { brickTilePixels, buildStreetEnd, endTime, haloPixels, type EndSide, type EndTime } from './streetEnds';
+import { brickTilePixels, buildStreetEnd, buildStreetEndSliced, endTime, haloPixels, type EndSide, type EndTime } from './streetEnds';
 
 const TIMES: EndTime[] = ['night', 'dawn', 'day'];
 const SIDES: EndSide[] = ['east', 'west'];
@@ -64,5 +64,18 @@ describe('shotengai street ends (P7-252)', () => {
     expect(endTime('night')).toBe('night');
     expect(endTime('dawn')).toBe('dawn');
     expect(endTime('day')).toBe('day');
+  });
+
+  it('P7-270: the sliced build paints the same geometry, a few steps a frame', async () => {
+    for (const side of SIDES) {
+      const a = buildStreetEnd(side, 'night');
+      let slices = 0;
+      const b = await buildStreetEndSliced(side, 'night', async () => {
+        slices++;
+      }, -1);
+      expect(slices).toBeGreaterThan(4);
+      expect(b.triangles).toBe(a.triangles);
+      expect(Array.from(b.plain?.getAttribute('position').array ?? [])).toEqual(Array.from(a.plain?.getAttribute('position').array ?? []));
+    }
   });
 });

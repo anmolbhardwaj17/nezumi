@@ -148,6 +148,27 @@ export class RegionManager {
     return resolveVariant(this.defs[id], v);
   }
 
+  /**
+   * P7-270 debug: the longest stretches a background build ran between two slices (ms and the call site that ended them),
+   * so a hitch mid shot names its stage (`region('cutAhead').sliceGaps`).
+   */
+  sliceGaps: Array<{ ms: number; at: string }> = [];
+
+  private timedSlice(): () => Promise<void> {
+    let resumed = performance.now();
+    this.sliceGaps = [];
+    return async () => {
+      const ms = performance.now() - resumed;
+      if (ms > 12) {
+        const at = (new Error().stack ?? '').split('\n').slice(2, 4).map((l) => l.trim().replace(/^at /, '').replace(/\(.*\/(src\/[^)]*)\)/, '$1').replace(/https?:\/\/[^ ]*\/assets\//, '')).join(' < ');
+        this.sliceGaps.push({ ms: Math.round(ms), at });
+        if (this.sliceGaps.length > 40) this.sliceGaps.sort((x, y) => y.ms - x.ms).splice(20);
+      }
+      await nextFrame();
+      resumed = performance.now();
+    };
+  }
+
   private async build(id: string, variant: RegionVariant, onProgress?: (fraction: number, stage: string) => Promise<void> | void, background = false): Promise<Resident> {
     const loader = this.loaders[id];
     if (!loader) throw new Error(`unknown region: ${id}`);
@@ -158,7 +179,7 @@ export class RegionManager {
     if (background && mod.shapesAhead) await mod.shapesAhead(v).catch(() => undefined);
     await onProgress?.(0.25, 'build');
     const ctx = this.ctx();
-    const built = await mod.build(background ? { ...ctx, slice: nextFrame } : ctx, v);
+    const built = await mod.build(background ? { ...ctx, slice: this.timedSlice() } : ctx, v);
     this.onStage?.(id, 'built');
     return { built, variantKey: JSON.stringify(v) };
   }

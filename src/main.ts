@@ -144,7 +144,9 @@ async function boot(): Promise<void> {
   // drawn on its own: Anmol saw its cubes at boot before the title came up. It is drawn only when no story mission is built
   // (startStory's fallback) or a debug camera is set on it. Negative control `bootdraw=1`: drawn from the first frame.
   const bootScene = world.scene;
+  const bootWorld = world;
   let bootSceneShown = new URLSearchParams(location.search).get('bootdraw') === '1';
+  if (bootSceneShown) bootWorld.dress?.();
   // Story screens (P2-111, P2-112): the loading screen covers every region and mission change that takes long, the chapter
   // card opens each chapter. Debug and automated pages keep a fixed tip order (seeded) so verify runs repeat.
   const automated = new URLSearchParams(location.search).has('debug') || navigator.webdriver === true;
@@ -1134,6 +1136,7 @@ async function boot(): Promise<void> {
       if (!id || !getMissionDef(id)) {
         before?.();
         bootSceneShown = true;
+        bootWorld.dress?.(); // P7-270: its textures only once it is shown
         startGame(); // no story mission is built yet: the P0 test scene
         return;
       }
@@ -1740,7 +1743,10 @@ async function boot(): Promise<void> {
         getScene: () => game.scene,
         setTimeScale: (n) => game.setTimeScale(n),
         setCamera: (pose) => {
-          if (world.scene === bootScene) bootSceneShown = true; // P7-249: a debug camera on the P0 test scene draws it
+          if (world.scene === bootScene) {
+            bootSceneShown = true; // P7-249: a debug camera on the P0 test scene draws it
+            bootWorld.dress?.();
+          }
           world.manualCamera = true;
           world.camera.position.set(...pose.pos);
           world.camera.lookAt(new THREE.Vector3(...pose.target));

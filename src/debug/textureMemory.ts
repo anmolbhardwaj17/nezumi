@@ -243,11 +243,13 @@ export interface TextureMemoryReport {
   glTextures: number;
   /** Renderbuffer MB (depth and multisample attachments), not part of textureMB. */
   renderbufferMB: number;
-  /** The five biggest textures, `MB WxH`. */
+  /** The biggest textures, `MB WxH` (five unless asked for more). */
   top: string[];
+  /** Renderbuffers, `MB` each, biggest first (only when `topN` asks for more than five). */
+  renderbuffers?: string[];
 }
 
-export function textureMemory(): TextureMemoryReport {
+export function textureMemory(topN = 5): TextureMemoryReport {
   if (!installed) return { textureMB: -1, glTextures: 0, renderbufferMB: -1, top: [] };
   let total = 0;
   let count = 0;
@@ -267,6 +269,7 @@ export function textureMemory(): TextureMemoryReport {
     textureMB: Math.round((total / MB) * 10) / 10,
     glTextures: count,
     renderbufferMB: Math.round((rbTotal / MB) * 10) / 10,
-    top: sizes.slice(0, 5).map((s) => s.label),
+    top: sizes.slice(0, topN).map((s) => s.label),
+    ...(topN > 5 ? { renderbuffers: [...renderbuffers.values()].sort((a, b) => b - a).map((v) => `${(v / MB).toFixed(1)} MB`) } : {}),
   };
 }

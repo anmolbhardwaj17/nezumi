@@ -638,6 +638,11 @@ function sodiumLamp(b: PartBuilder): void {
 }
 
 /** Overhead cable bundles of the west half: sagging black runs along both shop fronts between the bays, ties, a junction box. */
+/**
+ * West half cables. P7-247 (audit row 20): 4 sided tubes with segments by length (about 0.35 m on the long runs), the
+ * brackets on the same rubber surface, so the whole set is one mesh the arcade hides past `FAR_DETAIL` (10.5k triangles
+ * before, about 3k now). The junction box is its own prefab (`sg_junction_box`) in the props batch.
+ */
 function cablesWest(b: PartBuilder): void {
   for (const zs of [-1, 1]) {
     for (const [y, r, c] of [[3.35, 0.012, 0x15171c], [3.42, 0.008, 0x23252a], [3.5, 0.01, 0x101114]] as const) {
@@ -646,14 +651,18 @@ function cablesWest(b: PartBuilder): void {
         const k = ((x - 0.2) % 4) / 4;
         pts.push([x, y - 0.22 * Math.sin(Math.PI * k), zs * (SG.front - 0.08)]);
       }
-      b.tube('rubber', c, pts, r, undefined, 5, 160);
+      b.tube('rubber', c, pts, r, undefined, 4, 56);
     }
-    for (let x = 0.2; x <= 20; x += 4) b.box('paint', 0x3a3e44, [0.04, 0.2, 0.06], { at: [x, 3.45, zs * (SG.front - 0.05)] });
+    for (let x = 0.2; x <= 20; x += 4) b.box('rubber', 0x3a3e44, [0.04, 0.2, 0.06], { at: [x, 3.45, zs * (SG.front - 0.05)] });
   }
-  // Two runs across the arcade (power to the roof lamps), and a junction box.
-  b.tube('rubber', 0x15171c, [[9.6, 3.5, -3.82], [9.7, 3.1, -1.5], [9.75, 3.0, 0], [9.7, 3.1, 1.5], [9.6, 3.5, 3.82]], 0.009, undefined, 5, 40);
-  b.tube('rubber', 0x23252a, [[16.2, 3.6, -3.82], [16.3, 3.25, -1.2], [16.3, 3.2, 1.2], [16.2, 3.6, 3.82]], 0.007, undefined, 5, 40);
-  b.box('enamel', 0x6a7078, [0.28, 0.34, 0.12], { at: [3.0, 3.1, -SG.front + 0.06] });
+  // Two runs across the arcade (power to the roof lamps).
+  b.tube('rubber', 0x15171c, [[9.6, 3.5, -3.82], [9.7, 3.1, -1.5], [9.75, 3.0, 0], [9.7, 3.1, 1.5], [9.6, 3.5, 3.82]], 0.009, undefined, 4, 22);
+  b.tube('rubber', 0x23252a, [[16.2, 3.6, -3.82], [16.3, 3.25, -1.2], [16.3, 3.2, 1.2], [16.2, 3.6, 3.82]], 0.007, undefined, 4, 20);
+}
+
+/** P7-247: the junction box the west cables used to carry (origin on its bottom face, against the north wall). */
+function junctionBox(b: PartBuilder): void {
+  b.box('enamel', 0x6a7078, [0.28, 0.34, 0.12], { at: [0, 0.17, 0] });
 }
 
 /** East half cables in the half's own frame (placed at x 20, so the batch puts them in the east cell). */
@@ -778,6 +787,7 @@ export const SHOTENGAI_PREFABS: readonly PrefabDef[] = [
   def({ id: 'sg_truss', label: 'arcade roof truss', family: 'utility', size: [0.12, 7.99, 8.43], usedBy: ['shotengai'], surface: 'metal', shadow: true, build: truss }),
   def({ id: 'sg_sodium_lamp', label: 'sodium pendant lamp', family: 'utility', size: [0.52, 3.1, 0.52], usedBy: ['shotengai'], surface: 'metal', shadow: false, build: sodiumLamp }),
   def({ id: 'sg_cables_west', label: 'overhead cable bundles (west half)', family: 'utility', size: [19.52, 3.61, 7.78], usedBy: ['shotengai'], surface: 'cloth', shadow: false, build: cablesWest }),
+  def({ id: 'sg_junction_box', label: 'cable junction box on the north wall', family: 'utility', size: [0.28, 0.34, 0.12], usedBy: ['shotengai'], surface: 'metal', shadow: false, build: junctionBox }),
   def({ id: 'sg_cables_east', label: 'overhead cable runs (east half)', family: 'utility', size: [19.5, 3.41, 7.66], usedBy: ['shotengai'], surface: 'cloth', shadow: false, build: cablesEast }),
   def({ id: 'sg_can_crate', label: 'upturned wooden crate, a table for empty cans', family: 'container', size: [CAN_CRATE.w, CAN_CRATE.h, CAN_CRATE.d], usedBy: ['shotengai'], surface: 'wood', shadow: true, build: canCrate, colliders: () => [box([CAN_CRATE.w / 2, CAN_CRATE.h / 2, CAN_CRATE.d / 2], [0, CAN_CRATE.h / 2, 0])] }),
   def({ id: 'sg_crates', label: 'two stacked beer crates', family: 'container', size: [0.5, 0.62, 0.36], usedBy: ['shotengai'], surface: 'cloth', shadow: true, build: crateStack, colliders: () => [box([0.23, 0.31, 0.16], [0, 0.31, 0])] }),

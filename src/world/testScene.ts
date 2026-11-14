@@ -16,6 +16,13 @@ export interface TestScene {
   resize(w: number, h: number): void;
   /** When true, pose() leaves the camera alone (debug.setCamera). */
   manualCamera: boolean;
+  /**
+   * P7-270: puts the registry textures on the floor and the sample slabs (once). Until then they are plain colours and the
+   * scene holds no texture: built at boot and kept for the whole session, it held a reference on the den's brick, the
+   * kitchen's tiles and the street concrete, so a region that released them never freed them (10.6 MB each at Medium).
+   * Called when the scene is first shown (P7-249: only the no-mission fallback or a debug camera draws it).
+   */
+  dress?(): void;
 }
 
 export function buildTestScene(aspect: number): TestScene {
@@ -29,7 +36,12 @@ export function buildTestScene(aspect: number): TestScene {
 
   // Texture repeat is texture-level and the registry texture is shared with every region, so the scale lives in the
   // geometry UVs (tiledPlane, tiledBox) and the material never touches `repeat`.
-  const textured = (id: TextureId, roughness = 0.85): THREE.MeshStandardMaterial => new THREE.MeshStandardMaterial({ map: getTexture(id), roughness });
+  const undressed: Array<[THREE.MeshStandardMaterial, TextureId]> = [];
+  const textured = (id: TextureId, roughness = 0.85): THREE.MeshStandardMaterial => {
+    const m = new THREE.MeshStandardMaterial({ color: 0x8a8680, roughness });
+    undressed.push([m, id]);
+    return m;
+  };
 
   const floor = new THREE.Mesh(tiledPlane(20, 20, tileMeters('tex_concrete_wet')), textured('tex_concrete_wet', 0.8));
   floor.rotation.x = -Math.PI / 2;
@@ -75,6 +87,13 @@ export function buildTestScene(aspect: number): TestScene {
   };
   const api: TestScene = {
     manualCamera: false,
+    dress: () => {
+      for (const [m, id] of undressed.splice(0)) {
+        m.map = getTexture(id);
+        m.color.set(0xffffff);
+        m.needsUpdate = true;
+      }
+    },
     scene,
     camera,
     update: (t) => {

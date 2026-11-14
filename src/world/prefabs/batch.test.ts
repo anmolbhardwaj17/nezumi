@@ -119,4 +119,22 @@ describe('PropBatch', () => {
     expect(r.stats.meshes).toBeLessThan(40);
     r.dispose();
   });
+
+  it('P7-270: a sliced build gives the same meshes and gives frames back between steps', async () => {
+    const k = newKit();
+    const place = (b: PropBatch): PropBatch => {
+      for (let i = 0; i < 40; i++) b.place({ id: i % 3 === 0 ? 'bottle_cap' : i % 3 === 1 ? 'crate_beer' : 'trash_bag', pos: [(i % 8) * 0.7, 0, Math.floor(i / 8) * 0.7], yaw: i });
+      return b;
+    };
+    const a = place(new PropBatch(k, { cell: 2 })).build();
+    let slices = 0;
+    const b = await place(new PropBatch(k, { cell: 2 })).buildSliced(async () => {
+      slices++;
+    }, -1);
+    expect(slices).toBeGreaterThan(3);
+    expect(b.stats).toEqual(a.stats);
+    expect(b.group.children.map((c) => c.name)).toEqual(a.group.children.map((c) => c.name));
+    a.dispose();
+    b.dispose();
+  });
 });

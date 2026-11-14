@@ -167,7 +167,9 @@ function drawerChest(b: PartBuilder): void {
         b.box('paper', k % 3 === 0 ? 0xeadfc2 : 0xdcd0b0, [0.003, 0.026, w * 0.55], { at: [face + s * 0.0015, y + 0.006, z] });
         // Matte knobs (P2-072): worn brass on every fourth drawer, turned wood on the rest. Painted, not metal, so the
         // reflection environment cannot put a chrome rainbow rim on them.
-        b.sphere('paint', k % 4 === 0 ? KNOB_BRASS : KNOB_WOOD, 0.0056, { at: [face + s * 0.006, y - 0.012, z] }, 8);
+        // P7-247: a short tapered peg (6 sides, 20 triangles) in place of an 80 triangle sphere: the same 11 mm bead from the
+        // follow camera, the chest's 118 knobs under 2.4k triangles.
+        b.cyl('paint', k % 4 === 0 ? KNOB_BRASS : KNOB_WOOD, 0.0044, 0.0056, 0.009, { at: [face + s * 0.0045, y - 0.012, z], rot: [0, 0, -s * HALF_PI] }, 6);
       }
     }
   }

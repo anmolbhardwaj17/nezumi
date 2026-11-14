@@ -1179,7 +1179,49 @@ export class RenderSystem {
    * Not `renderer.compileAsync`: it compiles the plain screen variants (tone mapped), which the post pipeline never uses,
    * and those extra programs made the `programs` leak count flip by one between runs.
    */
+  /** P7-270: the scene and its visible lights at the last full `warm` (a later light change recompiles every program). */
+  private warmedFor = '';
+
+  /** The scene's identity and its visible lights by kind and shadow, the part of a program's key a staged actor can change. */
+  private lightKey(): string {
+    const scene = this.scene;
+    if (!scene) return '';
+    let k = scene.uuid;
+    scene.traverseVisible((o) => {
+      const l = o as THREE.Light;
+      if (l.isLight) k += `|${l.type}${l.castShadow ? 's' : ''}`;
+    });
+    return k;
+  }
+
+  /**
+   * P7-270: makes the programs of objects just added to the live scene (a cutscene's staged human on the cut that brought
+   * him in) without the full warm up again: both dither variants of their own materials, then one ordinary frame for their
+   * shadow depth programs. A light shown or hidden since the last full warm (a carrier light) changed every program's key:
+   * then the full `warm` runs, as before.
+   */
+  warmObjects(objects: readonly THREE.Object3D[]): 'objects' | 'full' | 'none' {
+    if (!this.scene || !this.camera) return 'none';
+    if (this.lightKey() !== this.warmedFor) {
+      this.warm();
+      return 'full';
+    }
+    if (objects.length === 0) return 'none';
+    const mats = new Set<THREE.Material>();
+    for (const o of objects) {
+      o.traverse((c) => {
+        const m = (c as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined;
+        if (m) for (const x of Array.isArray(m) ? m : [m]) mats.add(x);
+      });
+    }
+    withDitherVariant(() => this.holdPrograms(objects), false, mats);
+    withDitherVariant(() => this.holdPrograms(objects), true, mats);
+    this.render(0, this.simTime);
+    return 'objects';
+  }
+
   warm(): void {
+    this.warmedFor = this.lightKey();
     // Frustum culling off for this one frame: three only compiles the programs of what is in view, so a lamp or prop behind the
     // camera used to compile on first sight (the region_leak_nav flake: `programs` 35 or 36 depending on where the camera looked).
     const culled: THREE.Object3D[] = [];

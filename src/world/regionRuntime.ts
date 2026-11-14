@@ -1550,10 +1550,15 @@ export class RegionRuntime {
     }
   }
 
-  /** P7-225: draws the scene once through the real pipeline now (a cutscene's staged human, in the cut's black). */
+  /**
+   * P7-225: a cutscene's staged human's programs made now, in the cut's black. P7-270: only his own (`warmObjects`); the
+   * full warm up runs again only when a light changed since the swap's own warm up.
+   */
   warmFrame(): void {
-    this.render.warm();
+    this.lastWarmFrame = this.render.warmObjects(this.guards?.objects() ?? []);
   }
+  /** Debug: what the last `warmFrame` did (`objects`, `full`, `none`). */
+  lastWarmFrame: 'objects' | 'full' | 'none' | null = null;
 
   /** P5-070: the player's hidden parts (`player.warmParts`) compiled for the live scene and pipeline. */
   private warmPlayerParts(): void {
@@ -5242,9 +5247,9 @@ export class RegionRuntime {
   }
 
   /** Debug: what is resident, and the GPU and physics counts the leak check compares. */
-  memory(): Record<string, unknown> {
+  memory(topN = 5): Record<string, unknown> {
     const info = this.render.renderer.info;
-    const gpu = textureMemory();
+    const gpu = textureMemory(topN);
     return {
       geometries: info.memory.geometries,
       // Created and not disposed BufferGeometry (debug registry, -1 when off): exact, unlike the drawn-only renderer count.
@@ -5259,6 +5264,7 @@ export class RegionRuntime {
       // P7-220: GPU memory the way verify's perf gate counts it (textures, renderbuffers; -1 when the probe is off).
       textureMB: gpu.textureMB,
       renderbufferMB: gpu.renderbufferMB,
+      ...(topN > 5 ? { gpuTop: gpu.top, gpuRenderbuffers: gpu.renderbuffers } : {}),
       registryTextures: assets.residentCount,
       registryFileTextures: assets.residentFileCount,
       // P5-045: texture files still loading (their GPU upload comes later): a leak check settles on 0 before it counts.
@@ -5340,9 +5346,12 @@ export class RegionRuntime {
       }
       const mem = textureMemory();
       const level = this.render.quality.level;
-      return { log: this.cutAheadLog.map((r) => ({ ...r })), resident: this.manager.resident(), building: this.manager.resident().length > 0 && [...this.aheadIds].some((id) => this.manager.building(id)), query: this.cutAheadQuery, level, budgetMB: CUT_AHEAD.budgetMB[level], gpuMB: mem.textureMB >= 0 ? Math.round((mem.textureMB + mem.renderbufferMB) * 10) / 10 : null, estimateMB: Math.round(cutAheadBaseMB(this.world?.scene ?? null, this.render.renderer, level) * 10) / 10 };
+      return { sliceGaps: [...this.manager.sliceGaps].sort((x, y) => y.ms - x.ms).slice(0, 12), lastPrewarm: this.lastPrewarm, lastWarmFrame: this.lastWarmFrame, log: this.cutAheadLog.map((r) => ({ ...r })), resident: this.manager.resident(), building: this.manager.resident().length > 0 && [...this.aheadIds].some((id) => this.manager.building(id)), query: this.cutAheadQuery, level, budgetMB: CUT_AHEAD.budgetMB[level], gpuMB: mem.textureMB >= 0 ? Math.round((mem.textureMB + mem.renderbufferMB) * 10) / 10 : null, estimateMB: Math.round(cutAheadBaseMB(this.world?.scene ?? null, this.render.renderer, level) * 10) / 10 };
     }
-    if (cmd === 'memory') return a['owners'] === true ? { ...this.memory(), programOwners: this.programOwners() } : this.memory();
+    if (cmd === 'memory') {
+      const topN = typeof a['top'] === 'number' ? a['top'] : 5;
+      return a['owners'] === true ? { ...this.memory(topN), programOwners: this.programOwners() } : this.memory(topN);
+    }
     // P4-074 read only: for each named dialogue speaker, the nearest drawn actor (`nearestSpeaker`, from `at` or the rat's
     // feet): its distance, its voice range and the names of the objects that draw that speaker.
     if (cmd === 'speakersNear' && this.world) {
@@ -6283,6 +6292,28 @@ export class RegionRuntime {
     if (cmd === 'geometrySummary') return liveGeometrySummary();
     // P3-040: the textures on the GPU now, by type, name, size (and creation site with captureStacks), to diff a count.
     if (cmd === 'gpuTextures') return gpuTextureSummary(this.render.renderer);
+    // P7-270: which meshes of the live scene use each named texture (mesh names, triangles), the biggest users first.
+    if (cmd === 'textureUsers' && this.world) {
+      const users = new Map<string, Array<{ mesh: string; tris: number }>>();
+      this.world.scene.traverse((o) => {
+        const mesh = o as THREE.Mesh;
+        if (!mesh.isMesh) return;
+        const tris = Math.round((mesh.geometry.index?.count ?? mesh.geometry.getAttribute('position')?.count ?? 0) / 3) * ((o as THREE.InstancedMesh).isInstancedMesh ? (o as THREE.InstancedMesh).count : 1);
+        for (const m of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
+          for (const v of Object.values(m as unknown as Record<string, unknown>)) {
+            const t = v as THREE.Texture | null;
+            if (!t || !t.isTexture) continue;
+            const key = t.name || '(no name)';
+            const list = users.get(key) ?? [];
+            list.push({ mesh: `${o.parent?.name ?? ''}/${o.name}`, tris });
+            users.set(key, list);
+          }
+        }
+      });
+      const out: Record<string, string[]> = {};
+      for (const [k, list] of users) out[k] = list.sort((x, y) => y.tris - x.tris).slice(0, 8).map((u) => `${u.mesh} ${u.tris}`);
+      return out;
+    }
     // P3-040: objects of the scene drawn now whose material holds a texture that was disposed (a stale reference: three
     // uploads it again, and that GPU texture is never freed).
     if (cmd === 'staleTextures') {

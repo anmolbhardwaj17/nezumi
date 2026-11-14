@@ -253,3 +253,70 @@ export function pachinkoHallPixels(seed: number, w = 128, h = 96): Uint8Array {
   return out;
 }
 
+
+/** P7-247: where each picture sits in the ramen front's glow atlas (pixels, bottom row first). */
+export const RAMEN_GLOW_ATLAS = {
+  w: 288,
+  h: 224,
+  shoji: [
+    { x: 0, y: 0, w: 80, h: 96 },
+    { x: 80, y: 0, w: 80, h: 96 },
+  ],
+  dining: { x: 160, y: 0, w: 128, h: 224 },
+  /** The atlas's one emissive level (the dining room's); the shoji paper's pixels carry their own 0.34 under it. */
+  level: 0.5,
+  shojiLevel: 0.34,
+} as const;
+
+const toLin = (v: number): number => (v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4));
+const toSrgb = (v: number): number => (v <= 0.0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - 0.055);
+
+/**
+ * P7-247: the ramen front's two shoji pictures and the dining room in one sRGB atlas, so the three lit planes are one draw
+ * with one material at the dining room's level. The shoji pixels are scaled in linear light by 0.34 / 0.5, so they light as
+ * they did at their own 0.34. Pure (the two shoji seeds and the dining seed of the arcade's front).
+ */
+export function ramenGlowAtlas(pics: RamenGlowPictures = ramenGlowPictures()): Uint8Array {
+  const A = RAMEN_GLOW_ATLAS;
+  const out = new Uint8Array(A.w * A.h * 4);
+  const blit = (px: Uint8Array, r: { x: number; y: number; w: number; h: number }, k: number): void => {
+    for (let y = 0; y < r.h; y++) {
+      for (let x = 0; x < r.w; x++) {
+        const s = (y * r.w + x) * 4;
+        const d = ((r.y + y) * A.w + r.x + x) * 4;
+        for (let c = 0; c < 3; c++) out[d + c] = k === 1 ? (px[s + c] ?? 0) : Math.round(255 * toSrgb(toLin((px[s + c] ?? 0) / 255) * k));
+        out[d + 3] = px[s + 3] ?? 255;
+      }
+    }
+  };
+  const k = A.shojiLevel / A.level;
+  const [s0, s1] = A.shoji;
+  blit(pics.shoji[0], s0, k);
+  blit(pics.shoji[1], s1, k);
+  blit(pics.dining, A.dining, 1);
+  return out;
+}
+
+/** The three pictures the ramen front's glow atlas holds (sRGB RGBA, bottom row first). */
+export interface RamenGlowPictures {
+  shoji: [Uint8Array, Uint8Array];
+  dining: Uint8Array;
+}
+
+export function ramenGlowPictures(): RamenGlowPictures {
+  return { shoji: [shojiPixels(31, true), shojiPixels(57, false)], dining: diningPixels(11) };
+}
+
+/** Linear average colour of sRGB RGBA pixels (what a reflection card takes from an emissive map). */
+export function linearAverage(px: Uint8Array): [number, number, number] {
+  let r = 0;
+  let g = 0;
+  let b = 0;
+  const n = Math.floor(px.length / 4);
+  for (let i = 0; i < n; i++) {
+    r += toLin((px[i * 4] ?? 0) / 255);
+    g += toLin((px[i * 4 + 1] ?? 0) / 255);
+    b += toLin((px[i * 4 + 2] ?? 0) / 255);
+  }
+  return n > 0 ? [r / n, g / n, b / n] : [0, 0, 0];
+}

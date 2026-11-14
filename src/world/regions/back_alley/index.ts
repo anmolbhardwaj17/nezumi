@@ -624,7 +624,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   const batch = new PropBatch(propKit, { origin: [-2, -10], cell: 30 });
   batch.placeAll(place);
   await batch.prebuild(ctx.slice); // P7-258: the prefabs made a few a frame in a background build
-  const built = batch.build();
+  const built = await batch.buildSliced(ctx.slice); // P7-270: the merge spread over frames too
   await ctx.slice?.();
   root.add(built.group);
   colliders.push(...built.colliders);

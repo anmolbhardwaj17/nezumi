@@ -30,7 +30,7 @@ export interface PropCost {
   textures: PropTexture[];
   textureMB: number;
   /** Meshes touched (labels), most triangles first, at most 12. */
-  meshes: Array<{ label: string; triangles: number; instanced: boolean }>;
+  meshes: Array<{ label: string; triangles: number; instanced: boolean; draws?: number; mats?: string[] }>;
 }
 
 const MAP_KEYS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'aoMap', 'alphaMap', 'lightMap', 'bumpMap', 'displacementMap', 'specularMap'] as const;
@@ -136,6 +136,7 @@ export function propCost(root: THREE.Object3D, box: PropBox): PropCost {
     if (!touchesBox(mesh, box)) return;
     const matOf = (i: number): THREE.Material | undefined => (Array.isArray(mesh.material) ? mesh.material[i < 0 ? 0 : i] : mesh.material);
     let tris = 0;
+    const draws0 = draws;
     const instanced = !!(mesh as THREE.InstancedMesh).isInstancedMesh;
     if (instanced) {
       const im = mesh as THREE.InstancedMesh;
@@ -166,7 +167,9 @@ export function propCost(root: THREE.Object3D, box: PropBox): PropCost {
     }
     if (!tris) return;
     triangles += tris;
-    meshes.push({ label: labelOf(mesh), triangles: tris, instanced });
+    // P7-270: the draws and material names of each mesh (a merged static mesh draws once per material group).
+    const own = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+    meshes.push({ label: labelOf(mesh), triangles: tris, instanced, draws: draws - draws0, mats: own.map((m) => m.name || `${m.type}#${(m as THREE.MeshStandardMaterial).color?.getHexString() ?? ''}/${(m as THREE.MeshStandardMaterial).emissive?.getHexString() ?? ''}${(m as THREE.MeshStandardMaterial).emissiveMap ? '+map' : ''}`).slice(0, 4) });
   });
   const texSeen = new Set<THREE.Texture>();
   const textures: PropTexture[] = [];
@@ -186,6 +189,6 @@ export function propCost(root: THREE.Object3D, box: PropBox): PropCost {
     materialNames: [...mats].map((m) => m.name || m.type),
     textures,
     textureMB: +textures.reduce((a, t) => a + t.mb, 0).toFixed(2),
-    meshes: meshes.slice(0, 12),
+    meshes: meshes.slice(0, 40),
   };
 }

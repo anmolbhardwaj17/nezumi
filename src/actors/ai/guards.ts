@@ -333,6 +333,11 @@ export class GuardSystem {
     return this.list.get(id);
   }
 
+  /** P7-270: every guard's drawn root (a cutscene's staged humans warm their programs from these). */
+  objects(): THREE.Object3D[] {
+    return [...this.list.values()].map((g) => g.object);
+  }
+
   get guards(): IterableIterator<Guard> {
     return this.list.values();
   }

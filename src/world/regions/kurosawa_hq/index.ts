@@ -757,7 +757,7 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   const batch = new PropBatch(propKit, { origin: [-1, 0], cell: 20 });
   batch.placeAll(smalls);
   await batch.prebuild(ctx.slice);
-  const batched = batch.build();
+  const batched = await batch.buildSliced(ctx.slice); // P7-270: the merge spread over frames too
   root.add(batched.group);
   colliders.push(...batched.colliders);
   disposers.push(() => batched.dispose());

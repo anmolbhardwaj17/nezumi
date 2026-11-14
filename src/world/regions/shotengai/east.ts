@@ -250,7 +250,7 @@ export function buildEast(H: EastHost): EastBuilt {
   // The marquee: two rows of bulbs along the fascia that chase (two instanced sets, alternate bulbs).
   const bulbA = kit.track(new THREE.MeshStandardMaterial({ color: 0x3a2a0a, emissive: 0xffc860, emissiveIntensity: EAST_LOOK.bulbs.on, roughness: 0.3 }));
   const bulbB = kit.track(bulbA.clone());
-  const bulbGeo = new THREE.SphereGeometry(0.017, 8, 6);
+  const bulbGeo = new THREE.SphereGeometry(0.017, 6, 4); // P7-247: 36 triangles a bulb (80 before), lit dots 2.3 m up
   H.geos.push(bulbGeo);
   const bulbSpots: Vec3Tuple[] = [];
   for (const y of [2.3, 2.76]) for (let x = P.x0 + 0.12; x < P.x1 - 0.08; x += 0.1) bulbSpots.push([x, y, front + 0.04]);

@@ -9,6 +9,8 @@ export interface SignBuild {
   practical?: Practical;
   /** The face material (its textures are this sign's own unless it was built with `faceOf`). */
   face: THREE.MeshStandardMaterial;
+  /** The dark frame box (null for posters and stickers): a region whose signs never move may merge it with its statics. */
+  frame: THREE.Mesh | null;
   dispose(): void;
 }
 
@@ -23,7 +25,12 @@ const GLOW = {
  * face looks along +z, so place it on a wall with `group.position` and `rotation.y` as needed. Signage fonts must be
  * loaded (`ensureSignageFonts`) before calling.
  */
-export function buildSign(spec: SignSpec, kit: SurfaceKit, o: { faceOf?: SignBuild } = {}): SignBuild {
+/** The dark painted steel of a sign's frame box. */
+export function signFrameMaterial(kit: SurfaceKit): THREE.MeshStandardMaterial {
+  return kit.surface({ color: 0x0c0d11, roughness: 0.6, metalness: 0.5 });
+}
+
+export function buildSign(spec: SignSpec, kit: SurfaceKit, o: { faceOf?: SignBuild; frameMat?: THREE.Material } = {}): SignBuild {
   // P3-023: a second copy of a sign (`faceOf`, the same words and look) draws with the first one's face material and its
   // textures (no second canvas in GPU memory); the first one's practical drives both.
   const shared = o.faceOf?.face ?? null;
@@ -48,10 +55,11 @@ export function buildSign(spec: SignSpec, kit: SurfaceKit, o: { faceOf?: SignBui
   );
   const group = new THREE.Group();
   const depth = spec.style === 'poster' || spec.style === 'sticker' ? 0.002 : 0.045;
-  const frameMat = kit.surface({ color: 0x0c0d11, roughness: 0.6, metalness: 0.5 });
+  // P7-247: a region may hand every sign one frame material (`frameMat`, the same dark painted steel), so the frames merge.
   const thick = spec.style === 'poster' || spec.style === 'sticker' ? 0 : 0.02;
+  let frame: THREE.Mesh | null = null;
   if (depth > 0.01) {
-    const frame = new THREE.Mesh(new THREE.BoxGeometry(spec.width + thick, spec.height + thick, depth), frameMat);
+    frame = new THREE.Mesh(new THREE.BoxGeometry(spec.width + thick, spec.height + thick, depth), o.frameMat ?? signFrameMaterial(kit));
     frame.position.z = -depth / 2 - 0.0005;
     group.add(frame);
   }
@@ -68,6 +76,7 @@ export function buildSign(spec: SignSpec, kit: SurfaceKit, o: { faceOf?: SignBui
   return {
     group,
     face,
+    frame,
     ...(practical ? { practical } : {}),
     dispose: () => {
       if (tex) disposeSignTextures(tex);
