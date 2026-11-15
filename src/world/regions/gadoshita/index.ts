@@ -26,6 +26,7 @@ import { ClutterSet } from '../../clutter/clutterSet';
 import { trainZone } from '../../../systems/noiseWindows';
 import { PropKit } from '../../prefabs/propKit';
 import { PropBatch } from '../../prefabs/batch';
+import { GD_DRESS_DECALS, GD_DRESS_PLACEMENTS, GD_DRESS_PREFABS, GD_DRESS_SIGNS, GD_DRESS_WALL_DECALS, dressEastWall, smallShutterBox } from './dressing';
 import { DecalBatch } from '../../prefabs/decals';
 import { dustAlphaTexture } from '../../prefabs/overlayTex';
 import { mergeStaticMeshes } from '../../prefabs/mergeStatic';
@@ -194,7 +195,8 @@ function archTopAt(w: number, spring: number, rise: number, dx: number): number 
 async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRegion> {
   const root = new THREE.Group();
   root.name = ID;
-  const propKit = new PropKit();
+  // P7-282: the arch floors' and the east wall's dressing (`dressing.ts`).
+  const propKit = new PropKit().register(GD_DRESS_PREFABS);
   const kit = propKit.surfaces;
   const pb = new PartBuilder();
   const colliders: ColliderDesc[] = [];
@@ -370,6 +372,11 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     g.translate(sx - 0.03, 0, END_ARCH.z);
     pb.add('enamel', 0x34363a, g);
     pbox('metal', 0x6a6c70, [sx - 0.035, 0, ez0], [sx + 0.035, 0.05, ez1]);
+    // P7-282: the end wall round the shut arch: a small roller shutter north of it (the painted shutter material), its box
+    // and rails, the downpipe, the conduit over the arch, the meter and junction boxes (`dressing.ts`).
+    const ss = smallShutterBox();
+    tbox(ss.min, ss.max, shutterMats[0] as THREE.MeshStandardMaterial, 'shutter_small', null);
+    dressEastWall(pbox, (m, c, a, b, r, seg) => pcyl(m, c, a, b, r, seg));
   }
   // Past the west arch: the street toward the arcade's east exit (an emissive card of its lights, a stop for the rat).
   const streetMat = new THREE.MeshBasicMaterial({ vertexColors: true });
@@ -724,6 +731,8 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   place.push({ id: 'trash_bin', pos: [3.2, 0, 0.35], yaw: 0.2 });
   place.push({ id: 'bucket', pos: [10.6, 0, 5.6], yaw: 0.4 });
   place.push({ id: 'crate_wood', pos: [17.0, 0, 5.75], yaw: 0.1 });
+  // P7-282: the arch floors (crate stacks, bag piles, the bicycle, the sleeper's bed, a carton stack).
+  place.push(...GD_DRESS_PLACEMENTS);
   const smalls: Placement[] = [];
   const sm = (id: string, x: number, y: number, z: number, yaw: number, tint?: number): void => {
     smalls.push({ id, pos: [x, y, z], yaw, ...(tint !== undefined ? { tint } : {}) });
@@ -808,6 +817,9 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
       { id: 'decal_grease_stain', pos: [7.25, 0, 4.32], yaw: 0.7, scale: 1.0 },
       { id: 'decal_grease_stain', pos: [6.35, 0, 4.4], yaw: 2.6, scale: 0.8 },
       { id: 'decal_beer_puddle', pos: [13.55, 0, 3.72], yaw: 1.1, scale: 1.0 },
+      // P7-282: oily puddles at the arch mouths, grime under the piles, flyers and rust on the east end wall.
+      ...GD_DRESS_DECALS,
+      ...GD_DRESS_WALL_DECALS,
     ]).build();
     root.add(decals.group);
     disposers.push(() => decals.dispose());
@@ -1004,6 +1016,11 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     ...PILLARS.map((p): readonly [V3, BakeFill] => [[p.x, 1.4, PILLAR.z - PILLAR.half - 0.45], { color: 0xffc090, intensity: 1.0, distance: 1.5, decay: 1.6 }]),
     [[5.3, 0.35, 4.95], { color: 0xff7a30, intensity: 1.0, distance: 1.3, decay: 1.6 }],
     [[0.6, 2.6, END_ARCH.z], { color: 0xffb060, intensity: 1.6, distance: 2.6, decay: 1.6 }],
+    // P7-282: the shutter lamp's and the east bulb's spill on the end wall's corners (the small shutter and the bicycle,
+    // the crate stacks and the poster), the west bulb's on the crates in the north west corner.
+    [[GD.x1 - 0.9, 1.9, 5.0], { color: 0xc8d0e0, intensity: 1.4, distance: 2.4, decay: 1.6 }],
+    [[GD.x1 - 0.9, 1.7, 0.9], { color: 0xd0d4e0, intensity: 1.2, distance: 2.2, decay: 1.6 }],
+    [[1.0, 1.6, 5.0], { color: 0xffc898, intensity: 1.0, distance: 2.0, decay: 1.6 }],
   ];
   for (const [pos, fill] of fills) addBakeFill(root, pos, fill, 'gd_bake_fill');
 
@@ -1078,7 +1095,7 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
       ],
       roaches: [
         { id: 'gd_stall_roaches', y: 0, min: [5.0, 4.05], max: [8.0, 5.0], count: 3, homes: [[5.3, 4.95], [6.3, 4.95], [7.7, 4.95]], avoid: [{ c: [5.72, 4.7], r: 0.35 }] },
-        { id: 'gd_east_roaches', y: 0, min: [19.8, 4.6], max: [22.2, 5.9], count: 3, homes: [[21.0, 5.9], [22.0, 5.85], [20.2, 5.85]] },
+        { id: 'gd_east_roaches', y: 0, min: [19.8, 4.6], max: [22.2, 5.9], count: 3, homes: [[21.0, 5.9], [22.0, 5.85], [20.2, 5.85]], avoid: [{ c: [20.42, 5.66], r: 0.26 }, { c: [21.15, 5.0], r: 0.25 }, { c: [21.8, 5.18], r: 0.27 }, { c: [21.0, 5.55], r: 0.27 }, { c: [21.5, 5.6], r: 0.27 }] },
       ],
     },
     clutter: clutterSet,
@@ -1126,6 +1143,8 @@ export const GADOSHITA_SIGNS: Array<{ id: string; spec: SignSpec; pos: V3; yaw: 
   { id: 'osusume_board', spec: { style: 'wood', lines: ['本日のおすすめ'], orientation: 'v', width: 0.22, height: 0.9, color: '#3a2a1a', ground: '#e8dcc0', ink: '#1a1408', seed: 605 }, pos: [archX(3) + 1.25, 1.5, GD.z1 + 1.395], yaw: Math.PI },
   { id: 'sake_sticker', spec: { style: 'sticker', lines: ['酒'], orientation: 'h', width: 0.08, height: 0.08, color: '#c8281f', ground: '#f4f4f4', seed: 606 }, pos: [STAIR.x0 + 0.15, 0.17, STAIR.z0 - 0.001], yaw: Math.PI },
   { id: 'caution_plate', spec: { style: 'plate', lines: ['注意'], orientation: 'h', width: 0.24, height: 0.1, color: '#f0c020', ground: '#f0c020', ink: '#1a1408', hazard: true, seed: 607 }, pos: [PILLARS[1].x, 1.3, PILLAR.z - PILLAR.half - 0.004], yaw: Math.PI },
+  // P7-282: the faded festival poster and the no parking plate on the east end wall.
+  ...GD_DRESS_SIGNS,
 ];
 
 export const gadoshita: RegionModule = { id: ID, build: (ctx, variant) => build(ctx, variant) };
