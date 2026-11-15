@@ -93,6 +93,7 @@ import {
   WEST_LANDING,
   type AcUnit,
 } from './layout';
+import { dressAlley, STAIR_CONDUIT, STAIR_RAIL, stairRailY } from './dressing';
 
 /**
  * The back alley (regions.json "back_alley", P2-022): 25 m long, 3 m wide and about 10 m tall behind the arcade. Numbers
@@ -592,8 +593,9 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   at('cigarette_butt', 0.3, WEST_LANDING.top, -1.2, 0.4);
   at('cigarette_butt', 0.42, WEST_LANDING.top, -1.06, 2.0);
   at('bottle_cap', 0.4, WEST_LANDING.top, 0.7, 0, { tint: 0xc8281f });
-  at('cigarette_butt', 4.75, S.top, -1.15, 1.0);
-  at('cigarette_butt', 4.9, S.top, -1.12, 2.6);
+  // P7-278: off the doormat (4.72 to 5.32): one by the door's west jamb, one on the mat's edge where a cook stubbed it.
+  at('cigarette_butt', 4.6, S.top, -1.14, 1.0);
+  at('cigarette_butt', 4.66, S.top, -1.31, 2.6);
   if (!past) at('pull_tab', 5.35, S.top, -1.2, 0.8);
   at('lighter', 7.66, VENT_SILL.top, 1.43, 0.3, { tint: 0x3a9aa0 });
   at('bottle_cap', 7.68, VENT_SILL.top, 1.29, 0, { tint: 0x2ee6d6 });
@@ -604,6 +606,45 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   at('coin', 9.4, 0, 1.25, 0.3, { tint: 0xd8b04a });
   at('can_drink', 8.7, 0, 0.6, 0.4, { rot: [HALF_PI, 0, 0], tint: 0xd8433a });
   at('paper_ball', 11.3, 0, -0.4, 0.3);
+  // P7-278: the walls by the kitchen door, the denki vent and the stairs (`dressing.ts`); its wall decals join the batch below.
+  const dressDecals: DecalPlacement[] = [];
+  dressAlley({
+    at,
+    wallDecal: (id, x, y, row, scale, roll = 0, extra = {}) => dressDecals.push({ id, pos: [x, y, row < 0 ? BA.zN + 0.012 : BA.zS - 0.012], yaw: row < 0 ? 0 : Math.PI, scale, orient: 'wall', roll, ...extra }),
+    ground: (id, x, z, yaw, scale = 1, y = 0) => {
+      if (id !== 'decal_grime_smudge' || !flood || y > 0) dressDecals.push({ id, pos: [x, y, z], yaw, scale, orient: 'ground' });
+    },
+  });
+  {
+    // The stair wall's conduit down from its cable run to an outlet box (grey PVC, two clips).
+    const C = STAIR_CONDUIT;
+    const conduit = kit.surface({ color: 0x8a9094, roughness: 0.6 });
+    cyl(C.r, [C.x, C.y0, C.z], [C.x, C.y1, C.z], conduit, 10);
+    mesh(new THREE.BoxGeometry(0.09, 0.12, 0.05), conduit, [C.x, C.y0 - 0.06, BA.zS - 0.025]);
+    mesh(new THREE.BoxGeometry(0.06, 0.006, 0.002), black, [C.x, C.y0 - 0.06, BA.zS - 0.051]);
+    for (const y of [C.y0 + 0.25, C.y1 - 0.2]) mesh(new THREE.BoxGeometry(0.04, 0.012, 0.035), bracketMat, [C.x, y, BA.zS - 0.018]);
+    // Denki's tap (P7-278): a thin black cable from the meter board's foot along the wall over the shelf, in front of the
+    // downpipe, down into the broken vent's east edge (where the workshop's power comes from).
+    if (!past) {
+      const zw = BA.zS - 0.012;
+      const pts: V3[] = [[8.76, 1.5, zw], [8.66, 1.455, zw], [8.2, 1.445, zw], [8.03, 1.44, zw], [7.96, 1.43, BA.zS - 0.105], [7.88, 1.42, zw], [7.72, 1.22, zw], [7.62, 0.98, zw], [7.6, 0.84, zw - 0.01]];
+      mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)), false, 'catmullrom', 0.3), 40, 0.004, 5, false), cable, [0, 0, 0]);
+      for (const [x, y] of [[8.45, 1.45], [7.8, 1.32], [7.64, 1.06]] as const) mesh(new THREE.BoxGeometry(0.014, 0.012, 0.01), frameMat, [x, y, zw]);
+      // Where he spliced it: a grey junction box on the wall by the vent, its lid screw, a strip of red tape.
+      const jb = kit.surface({ color: 0x8a9094, roughness: 0.6 });
+      mesh(new THREE.BoxGeometry(0.075, 0.095, 0.032), jb, [7.69, 1.14, BA.zS - 0.016]);
+      mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.003, 6), frameMat, [7.69, 1.14, BA.zS - 0.033], { rot: [HALF_PI, 0, 0] });
+      mesh(new THREE.BoxGeometry(0.02, 0.06, 0.002), kit.surface({ color: 0xc8281f, roughness: 0.7, wet: false }), [7.71, 1.12, BA.zS - 0.033], { rot: [0, 0, 0.5] });
+    }
+    // The wall side handrail up the lower flight on stand off brackets (wall plates, an arm out to the rail).
+    const R = STAIR_RAIL;
+    cyl(R.r, [R.x0, stairRailY(R.x0), R.z], [R.x1, stairRailY(R.x1), R.z], railMat, 10);
+    for (const x of [R.x0 + 0.08, (R.x0 + R.x1) / 2, R.x1 - 0.08]) {
+      const y = stairRailY(x);
+      mesh(new THREE.BoxGeometry(0.05, 0.08, 0.008), railMat, [x, y - 0.03, BA.zS - 0.004]);
+      mesh(new THREE.BoxGeometry(0.014, 0.014, 0.06), railMat, [x, y - 0.025, BA.zS - 0.035]);
+    }
+  }
   // P3-029 M16 at dusk: the four pup nests (the den's receipt nest, smaller), nest 3 inside a beer crate on its side.
   if (m16) {
     PUP_NESTS.forEach((n, i) => {
@@ -670,7 +711,8 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   };
   for (const it of split.decals) if (it.id !== 'decal_grime_smudge' || !flood) dg(it.id, it.pos[0], it.pos[2], it.yaw, it.scale);
   dg('decal_receipt_crumpled', 0.75, 0.6, 1.1, 1, WEST_LANDING.top);
-  dg('decal_water_ring', 5.1, -1.25, 0.4, 0.8, S.top);
+  dg('decal_water_ring', 5.42, -1.1, 0.4, 0.8, S.top); // P7-278: by the bucket, off the doormat
+  decals.push(...dressDecals);
   const wallDecal = (id: string, x: number, y: number, row: -1 | 1, scale: number, roll = 0): void => {
     decals.push({ id, pos: [x, y, row < 0 ? BA.zN + 0.012 : BA.zS - 0.012], yaw: row < 0 ? 0 : Math.PI, scale, orient: 'wall', roll });
   };

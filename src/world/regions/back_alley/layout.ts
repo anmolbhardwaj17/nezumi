@@ -499,8 +499,12 @@ export interface PlacedSign {
 
 /** Signs. Every text is a word from src/data/signage/words.json (the tests check it). Wall plates face into the alley. */
 export const BACK_ALLEY_SIGNS: PlacedSign[] = [
-  // The kitchen's back door: staff only, and the kitchen's name plate.
-  { id: 'kitchen_staff_only', spec: { style: 'plate', lines: ['関係者以外立入禁止'], orientation: 'h', width: 0.5, height: 0.09, color: '#e8e0d0', ground: '#e8e0d0', ink: '#c8281f', seed: 301 }, pos: [KITCHEN_DOOR_X, 1.55, BA.zN + 0.03], yaw: 0 },
+  // The kitchen's back door: staff only, and the kitchen's name plate. P7-278: the staff only plate was inside the door's
+  // slab (a plate's 4.5 cm frame cannot sit on a door): now a sticker on the door's steel plate (props.ts `kitchenDoor`),
+  // a pull sticker by the handle, a no smoking sticker on the wall where the cooks smoke anyway.
+  { id: 'kitchen_staff_only', spec: { style: 'sticker', lines: ['関係者以外立入禁止'], orientation: 'h', width: 0.5, height: 0.09, color: '#e8e0d0', ink: '#c8281f', seed: 301 }, pos: [KITCHEN_DOOR_X, KITCHEN_DOOR.stoop.top + 1.32, BA.zN + 0.0585], yaw: 0 },
+  { id: 'kitchen_pull', spec: { style: 'sticker', lines: ['引く'], orientation: 'h', width: 0.07, height: 0.045, color: '#c8281f', ink: '#f4f0e6', seed: 309 }, pos: [KITCHEN_DOOR_X + 0.25, KITCHEN_DOOR.stoop.top + 1.195, BA.zN + 0.0566], yaw: 0 },
+  { id: 'kitchen_no_smoking', spec: { style: 'sticker', lines: ['禁煙'], orientation: 'h', width: 0.1, height: 0.055, color: '#e8e0d0', ink: '#c8281f', seed: 310 }, pos: [KITCHEN_DOOR.x1 + 0.18, 0.8, BA.zN + 0.004], yaw: 0 },
   { id: 'kitchen_plate', spec: { style: 'wood', lines: ['厨房'], orientation: 'v', width: 0.1, height: 0.24, color: '#efe6cf', seed: 302 }, pos: [KITCHEN_DOOR.x1 + 0.12, 1.4, BA.zN + 0.012], yaw: 0 },
   // The gas meters: no open flame.
   { id: 'gas_no_flame', spec: { style: 'plate', lines: ['火気厳禁'], orientation: 'h', width: 0.26, height: 0.09, color: '#e3b916', hazard: true, seed: 303 }, pos: [3.4, 1.55, BA.zN + 0.02], yaw: 0 },
@@ -510,6 +514,8 @@ export const BACK_ALLEY_SIGNS: PlacedSign[] = [
   // The roof ladder: rooftop. The apartment stairs: caution (slippery when wet).
   { id: 'ladder_roof', spec: { style: 'plate', lines: ['屋上'], orientation: 'h', width: 0.2, height: 0.09, color: '#e8e0d0', ground: '#e8e0d0', ink: '#1a1408', seed: 306 }, pos: [ROOF_LADDER.x + 0.42, 1.6, BA.zN + 0.012], yaw: 0 },
   { id: 'stairs_caution', spec: { style: 'plate', lines: ['注意'], orientation: 'h', width: 0.2, height: 0.09, color: '#e3b916', hazard: true, seed: 307 }, pos: [STAIRS.x0 - 0.3, 1.1, BA.zS - 0.012], yaw: Math.PI },
+  // P7-278: no bicycle parking, over the parked bicycle at the upper flight's foot.
+  { id: 'stairs_no_bikes', spec: { style: 'plate', lines: ['駐輪禁止'], orientation: 'h', width: 0.3, height: 0.09, color: '#e8e0d0', ground: '#e8e0d0', ink: '#c8281f', seed: 316 }, pos: [12.95, 1.0, BA.zS - 0.012], yaw: Math.PI },
   // At the street end: one way (the street the alley runs onto).
   { id: 'street_one_way', spec: { style: 'plate', lines: ['一方通行'], orientation: 'h', width: 0.42, height: 0.14, color: '#2a62c8', ground: '#2a62c8', ink: '#f4f4f4', seed: 308 }, pos: [23.6, 2.3, BA.zS - 0.012], yaw: Math.PI },
 ];
@@ -520,7 +526,8 @@ export const BACK_ALLEY_SIGNS: PlacedSign[] = [
  * hangs on the arcade's wall where the junction box will be (the kind of tin sign every back street had). Words from the word list.
  */
 export const BACK_ALLEY_PAST_SIGNS: PlacedSign[] = [
-  { id: 'kitchen_staff_only_old', spec: { style: 'wood', lines: ['立入禁止'], orientation: 'h', width: 0.34, height: 0.1, color: '#d8c8a8', seed: 311 }, pos: [KITCHEN_DOOR_X, 1.55, BA.zN + 0.03], yaw: 0 },
+  // P7-278: on the wall west of the door (on the door it was inside the slab).
+  { id: 'kitchen_staff_only_old', spec: { style: 'wood', lines: ['立入禁止'], orientation: 'h', width: 0.34, height: 0.1, color: '#d8c8a8', seed: 311 }, pos: [KITCHEN_DOOR.x0 - 0.3, 1.6, BA.zN + 0.02], yaw: 0 },
   { id: 'kitchen_plate', spec: { style: 'wood', lines: ['厨房'], orientation: 'v', width: 0.1, height: 0.24, color: '#efe6cf', seed: 302 }, pos: [KITCHEN_DOOR.x1 + 0.12, 1.4, BA.zN + 0.012], yaw: 0 },
   { id: 'gas_no_flame', spec: { style: 'plate', lines: ['火気厳禁'], orientation: 'h', width: 0.26, height: 0.09, color: '#d8a820', seed: 313 }, pos: [3.4, 1.55, BA.zN + 0.02], yaw: 0 },
   { id: 'trash_plate_old', spec: { style: 'plate', lines: ['ゴミ'], orientation: 'h', width: 0.24, height: 0.1, color: '#5a7aa8', ground: '#d8d0bc', ink: '#2a3a58', seed: 314 }, pos: [9.9, 1.05, BA.zN + 0.012], yaw: 0 },
