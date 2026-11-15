@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { boundsOf, PartBuilder } from '../../prefabs/parts';
-import { dressFootprints, halfDressingDef, SG_DRESS, SG_DRESS_PREFABS } from './dressing';
+import { dressFootprints, halfDressingDef, LITTER, SG_DRESS, SG_DRESS_PREFABS } from './dressing';
 import {
   ALLEY,
   BIKE_LANE_Z,
@@ -25,6 +25,7 @@ import {
   UMBRELLA_STAND,
   VENDING,
   VENDING_FRONT,
+  WALKWAY,
   halfOf,
 } from './layout';
 
@@ -43,8 +44,15 @@ const KEEP: Array<{ id: string } & Rect> = [
   { id: 'umbrella stand hide', min: [UMBRELLA_STAND.x - 0.3, 3.2], max: [UMBRELLA_STAND.x + 0.3, 4] },
   { id: 'pawn gap', min: [SHUTTER_GAP.x0 - 0.4, -4], max: [SHUTTER_GAP.x1 + 0.4, -3.0] },
   { id: 'can crate', min: [CAN_CRATE.x - 0.6, 2.4], max: [CAN_CRATE.x + 0.6, 4] },
-  { id: 'alley mouth', min: [ALLEY.x0 - 0.05, 2.8], max: [ALLEY.x1 - 0.02, 6.6] },
-  { id: 'pachinko front', min: [PACHINKO.x0 - 0.1, -4], max: [PACHINKO.x1 + 0.1, -2.6] },
+  // P7-277b: the way into the alley up to its link spot (z 4.3) and the arrival camera behind it.
+  { id: 'alley mouth', min: [ALLEY.x0 - 0.05, 2.8], max: [ALLEY.x1 - 0.02, 5.1] },
+  // P7-277b: the doors and the walkers' way to them (the display windows either side may have things in front).
+  { id: 'pachinko doors', min: [PACHINKO.door.x0 - 0.2, -4], max: [PACHINKO.door.x1 + 0.2, -2.6] },
+  // Hidden cheese spots (M04 cheese_pharmacy, M11 and M50 cheese_window) and the way to them.
+  { id: 'cheese window', min: [24.4, -3.9], max: [25.2, -3.2] },
+  { id: 'cheese pharmacy', min: [9.95, -3.9], max: [10.55, -3.2] },
+  // M09's line along the north row from the pawn shop's gap to the noren (gapToNoren: z -3.45 to -3.4).
+  { id: 'M09 north path', min: [7.0, -3.47], max: [10.95, -3.25] },
   { id: 'nobori', min: [NOBORI.x - 0.4, -4], max: [NOBORI.x + 0.4, -3.0] },
   { id: 'ladder', min: [LADDER.x0 - 0.4, -4], max: [LADDER.x1 + 0.5, -3.0] },
   { id: 'koban door', min: [KOBAN.door.x0 - 0.2, 1.6], max: [KOBAN.door.x1 + 0.15, KOBAN.z0] },
@@ -73,7 +81,8 @@ describe('shotengai dressing (P7-277)', () => {
       for (const k of KEEP) expect(overlaps(f, k), `${f.id} at ${f.min.map((v) => v.toFixed(2))} overlaps ${k.id}`).toBe(false);
       // Against the shop fronts, out of the bike lane (an officer rides |z| 1.4) and inside the arcade.
       expect(Math.min(Math.abs(f.min[1]), Math.abs(f.max[1])), f.id).toBeGreaterThan(BIKE_LANE_Z + 0.9);
-      expect(Math.max(Math.abs(f.min[1]), Math.abs(f.max[1])), f.id).toBeLessThanOrEqual(SG.front + 0.01);
+      const inAlley = f.min[0] >= ALLEY.x0 && f.max[0] <= ALLEY.x1;
+      expect(Math.max(Math.abs(f.min[1]), Math.abs(f.max[1])), f.id).toBeLessThanOrEqual(inAlley ? SG.front + ALLEY.depth : SG.front + 0.01);
       expect(f.min[0]).toBeGreaterThan(0.3);
       expect(f.max[0]).toBeLessThan(SG.x1 - 0.3);
       for (const [name, a] of Object.entries(SHOTENGAI_ANCHORS)) {
@@ -83,6 +92,21 @@ describe('shotengai dressing (P7-277)', () => {
       for (const h of SHOTENGAI_HIDE_SPOTS) expect(inside(f, h.pos[0], h.pos[2], 0.2), `${f.id} on hide ${h.id}`).toBe(false);
     }
     for (let i = 0; i < feet.length; i++) for (let j = i + 1; j < feet.length; j++) expect(overlaps(feet[i] as Rect, feet[j] as Rect), `${feet[i]?.id} and ${feet[j]?.id}`).toBe(i < 0);
+  });
+
+  it('the loose pieces keep off hide spots, ground anchors, the walkway middle and its stops (P7-277b)', () => {
+    for (const l of LITTER) {
+      if ((l.y ?? 0) > 1) {
+        // On the roof walkway: by a kick plate (the deck's middle, where the rat, the worker and the hook spots are, stays free).
+        expect(Math.abs(l.z - (WALKWAY.z0 + WALKWAY.z1) / 2), l.id).toBeGreaterThan(0.2);
+        expect(l.z).toBeGreaterThan(WALKWAY.z0);
+        expect(l.z).toBeLessThan(WALKWAY.z1);
+        continue;
+      }
+      for (const h of SHOTENGAI_HIDE_SPOTS) expect(Math.hypot(l.x - h.pos[0], l.z - h.pos[2]), `${l.id} on hide ${h.id}`).toBeGreaterThan(0.3);
+      for (const [name, a] of Object.entries(SHOTENGAI_ANCHORS)) if (a.pos[1] < 0.05) expect(Math.hypot(l.x - a.pos[0], l.z - a.pos[2]), `${l.id} on ${name}`).toBeGreaterThan(0.25);
+      expect(Math.abs(l.z), `${l.id} in the bike lane`).toBeGreaterThan(BIKE_LANE_Z + 0.5);
+    }
   });
 
   it('builds one wall prefab per half, only from the shutters down to the floor', () => {

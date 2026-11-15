@@ -25,6 +25,13 @@
       "framing": "Low from the side at the noren, rain light on the tiles. Ginko and Tetsu in front of Haru.",
       "duration": 3.5,
       "exposure": 1.1,
+      "grade": {
+        "gain": [
+          0.94,
+          1.0,
+          1.05
+        ]
+      },
       "actors": [
         {
           "who": "haru",

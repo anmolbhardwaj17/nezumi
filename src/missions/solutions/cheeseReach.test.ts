@@ -260,7 +260,8 @@ const ROUTES: Record<string, Record<string, CheeseRoute>> = {
     // On the ramen awning by the drainpipe: route A up (the drainpipe), then west along the awning.
     cheese_awning: { region: 'shotengai', start: 'ramen_noren', steps: () => [...routeAUp(), onto(at(M04_MISSION, 'cheese_awning'))] },
     // On the pharmacy's flattened boxes across the arcade.
-    cheese_pharmacy: { region: 'shotengai', start: 'ramen_noren', steps: () => [onto(at(M04_MISSION, 'cheese_pharmacy'), 25)] },
+    // P7-277b: out from the noren and round the broom on pier 8 and the sleeper's bag by the pharmacy's boxes.
+    cheese_pharmacy: { region: 'shotengai', start: 'ramen_noren', steps: () => [goto([6.3, -3.3], { tol: 0.1, timeout: 8 }), goto([8.3, -3.35], { tol: 0.1, timeout: 12 }), onto(at(M04_MISSION, 'cheese_pharmacy'), 25)] },
   },
   M05: {
     // On the tobacconist's awning past the lantern line's end: route A up and along the line, then east along the awning.
