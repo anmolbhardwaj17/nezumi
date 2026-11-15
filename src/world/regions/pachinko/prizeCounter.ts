@@ -45,6 +45,8 @@ const HALF_PI = Math.PI / 2;
 const FACE: Xf['rot'] = [0, -HALF_PI, 0];
 const CHROME = 0xffffff;
 const GOLD_TRIM = 0xd8b050;
+/** P7-284: the cases' pane sheen as a share of the machines' glass gain (0.4 read as white light shafts under the top). */
+export const CASE_SHEEN = 0.06;
 const CASE = 0x3a1426;
 const CASE_DARK = 0x22101a;
 const CASE_BACK = 0x6a3450;
@@ -208,8 +210,9 @@ function displayCase(o: PrizeCounterBuild, x0: number, x1: number, z0: number, z
   }
   boxIn(pb, 'metal', GOLD_TRIM, [x0 - 0.006, topY - 0.016, z0], [x0 + 0.02, topY, z1]);
   pb.box('glow', LED, [0.012, 0.006, len - 0.08], { at: [x0 + 0.035, topY - 0.02, zc] });
-  // Over a dark case the machines' sheen read as light shafts: under half of it.
-  for (let k = 0; k < bays; k++) paneSheen(o.glass, x0 - 0.004, floorY + 0.01, topY - 0.02, z0 + (len * k) / bays + 0.02, z0 + (len * (k + 1)) / bays - 0.02, o.glassGain * 0.4);
+  // Over a dark case the machines' sheen read as light shafts (P7-289 at 0.4, P7-284: still white cones under the top at rat
+  // eye): a faint 0.06 of it.
+  for (let k = 0; k < bays; k++) paneSheen(o.glass, x0 - 0.004, floorY + 0.01, topY - 0.02, z0 + (len * k) / bays + 0.02, z0 + (len * (k + 1)) / bays - 0.02, o.glassGain * CASE_SHEEN);
   // The lower front: a darker inset panel per bay under the glass.
   for (let k = 0; k < bays; k++) pb.box('paint', CASE_DARK, [0.006, floorY - 0.17, len / bays - 0.07], { at: [x0 - 0.002, (floorY + 0.12) / 2, z0 + (len * (k + 0.5)) / bays] });
 }

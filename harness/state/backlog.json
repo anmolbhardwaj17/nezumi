@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-15T12:54:26.101Z",
+  "updated": "2026-11-15T13:34:43.545Z",
   "phases": [
     {
       "id": "P0",
@@ -21702,7 +21702,10 @@
       "kind": "polish",
       "status": "doing",
       "attempts": 1,
-      "notes": [],
+      "notes": [
+        "Built in lane2, committed 2ab0239f, snapshot verify2, verifier running. M12 not built; M17 replayed instead. Knowledge on done: lane middle x 4.7 to 17 kept empty for M17; decal_puddle_oil tint 0x6a6c78 opacity 0.7; flattened cartons tint about 0x8a9096; end-wall corners need bake fills.",
+        "Verifier PASS on snapshot 2ab0239f (2026-11-15): east wall and arch floors read lived in, clear and rain; gadoshita views, routes A and B ok; medium_dpr2 160 draws 209.2 MB 60 fps (final tweak measured); bake fresh; M17 ok (M12 not built); quick OK. Merge waits for the P7-284 commit (docs overlap). Polish: bag heaps balloon-like, top bag sinks; downpipe too clean white; orange stain under the junction box; west arch floor still sparse."
+      ],
       "created": "2026-11-14T08:40:30.830Z",
       "started": "2026-11-15T12:27:53.649Z"
     },
@@ -21747,12 +21750,13 @@
       "agent": "builder",
       "priority": 2,
       "kind": "polish",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "From P7-289 verifier: light shafts under the pachinko upper deck read as strong white vertical cones at rat eye (glitch-like); m11_beat2_gap service gap is dim (mean 0.089)."
       ],
-      "created": "2026-11-14T08:40:30.925Z"
+      "created": "2026-11-14T08:40:30.925Z",
+      "started": "2026-11-15T12:54:37.112Z"
     },
     {
       "id": "P7-285",

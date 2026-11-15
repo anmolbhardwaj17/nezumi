@@ -34,6 +34,7 @@ import { atlasUV, BOARD_SCREEN, boardOf, MACHINE_ATLAS, MACHINE_FRAMES, makeMach
 import { useEnvGain } from '../../../render/envGain';
 import { crownBulbs, glassStreaks, machineMatrix, MachineSet, MK, toHall, type MachinePlace } from './machineKit';
 import { buildPrizeCounter, PRIZE_SIGN_POS } from './prizeCounter';
+import { dressPachinko, GAP_FILL_X, GAP_LAMP } from './dressing';
 import { acquirePrizeAtlas, releasePrizeAtlas, usePrizeSelfLit } from '../../prefabs/prizeAtlas';
 import { LABEL_ATLAS, labelQuad } from '../../prefabs/labelAtlas';
 import {
@@ -160,6 +161,11 @@ export const PACHINKO_LOOK = {
   reelSpeed: 0.006,
   /** P7-236: the glass sheen's gain (two additive streaks across each window, `glassStreaks`). */
   glass: 1.0,
+  /** P7-284: the service gaps' bake fills (was 1.5) and the inspection lamp's pool in island B's gap. */
+  gapFill: 2.1,
+  /** P7-284: less magenta (was 0xe0b0c8: the steel backs read as a plain purple wall), still warm from the machines. */
+  gapFillColor: 0xdcc0bc,
+  gapLamp: 2.0,
   /** P7-289: the prizes in the lit cases: their own albedo added as emission (the cases' LED strips), on top of the hall's light. */
   prizeSelfLit: 0.16,
   /** P7-236: the counter cabinet laminate's tile (m): one panel column per machine (two columns a tile). */
@@ -512,7 +518,8 @@ async function build(ctx: BuildContext, _variant: RegionVariant): Promise<BuiltR
       // A stiffener rib along the back at mid height and a yellow service label on every other panel.
       pbox('steel', 0x50545c, [isl.x0 + M.cap, 0.92, Math.min(bz, row.back) - 0.008], [isl.x1 - M.cap, 0.96, Math.max(bz, row.back) + 0.008]);
       const lz = bz - s * 0.002;
-      for (let i = 1; i < M.n; i += 2) pbox('paper', 0xd8b030, [isl.x0 + M.cap + (i + 0.5) * M.w - 0.05, 1.25, Math.min(bz, lz)], [isl.x0 + M.cap + (i + 0.5) * M.w + 0.05, 1.31, Math.max(bz, lz)]);
+      // (P7-284: none on the panel beside a gap bake fill, x 6.2: a small part there bakes white.)
+      for (let i = 1; i < M.n; i += 2) if (!GAP_FILL_X.some((f) => Math.abs(f - (isl.x0 + M.cap + (i + 0.5) * M.w)) < 0.2)) pbox('paper', 0xd8b030, [isl.x0 + M.cap + (i + 0.5) * M.w - 0.05, 1.25, Math.min(bz, lz)], [isl.x0 + M.cap + (i + 0.5) * M.w + 0.05, 1.31, Math.max(bz, lz)]);
       // The ledge: steel, the length of the row, a lip at its edge.
       const lz0 = row.face;
       const lz1 = row.face + s * M.ledge.out;
@@ -746,6 +753,8 @@ async function build(ctx: BuildContext, _variant: RegionVariant): Promise<BuiltR
     pb.cyl('steel', 0xa8aca8, 0.022, 0.022, PK.z1 - pz0, { at: [xe - 0.12, PK.ceiling - 0.16, (pz0 + PK.z1) / 2], rot: [HALF_PI, 0, 0] }, 10);
     for (let z = pz0 + 0.4; z < PK.z1; z += 1.1) pbox('steel', 0x6a6e76, [xe - 0.14, PK.ceiling - 0.14, z - 0.012], [xe, PK.ceiling - 0.12, z + 0.012]);
   }
+  // ---- P7-284: the corridor's lockers, ball crates, cart, cartons and cables; the service gaps' wiring, ladder, cartons, lamp.
+  for (const s of dressPachinko(pb).solids) col(s.min, s.max, s.tag, s.surface);
   // ---- P3-025: the staff room's wall air conditioner (its hum is in the ambience) over the safe, a drain hose down the wall.
   {
     pbox('plastic', 0xe0dcd0, [18.2, 2.25, PK.z1 - 0.22], [19.0, 2.53, PK.z1]);
@@ -1197,7 +1206,10 @@ async function build(ctx: BuildContext, _variant: RegionVariant): Promise<BuiltR
     [[6.5, 1.4, 11.5], { color: 0xffc060, intensity: 1.0, distance: 2.6, decay: 1.7 }],
     // P3-025: the service gaps (render only: the gem keeps them dark): the machines' colour leaking through the back seams,
     // dim, so the steel backs and the end caps read instead of a black slot.
-    ...ISLANDS.flatMap((isl) => [2.6, 4.4, 6.2, 8.0, 9.8].flatMap((x): Array<readonly [V3, BakeFill]> => [0.6, 1.3].map((y) => [[x, y, (isl.gap0 + isl.gap1) / 2], { color: 0xe0b0c8, intensity: 1.5, distance: 1.6, decay: 1.7 }]))),
+    // P7-284: a little stronger (island B's read 0.089 mean at rat height in M11), and a warmer pool under island B's caged
+    // inspection lamp.
+    ...ISLANDS.flatMap((isl) => GAP_FILL_X.flatMap((x): Array<readonly [V3, BakeFill]> => [0.6, 1.3].map((y) => [[x, y, (isl.gap0 + isl.gap1) / 2], { color: LK.gapFillColor, intensity: LK.gapFill, distance: 1.6, decay: 1.7 }]))),
+    [[GAP_LAMP.x, ISLAND_B.top - 0.4, (ISLAND_B.gap0 + ISLAND_B.gap1) / 2], { color: 0xffdcb0, intensity: LK.gapLamp, distance: 1.8, decay: 1.6 }],
   ];
   for (const [pos, fill] of fills) addBakeFill(root, pos, fill, 'pk_bake_fill');
 
