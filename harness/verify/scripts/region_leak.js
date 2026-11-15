@@ -36,10 +36,18 @@ const snap = async () => {
       await frames(1);
     }
     await frames(45);
-    if (filesLoading() === 0) m = D.region('memory', { owners: true });
+    // P7-308: count LOADED textures, not drawn ones: renderer.info.memory.textures only counts textures a frame drew, which moved
+    // with the camera and the load timing (74 -> 79, 58 -> 66). Upload every texture the scene holds, synchronously before the read.
+    if (filesLoading() === 0) {
+      lt.uploaded = D.region('uploadSceneTextures');
+      m = D.region('memory', { owners: true });
+    }
   }
   lt.snap += performance.now() - ts;
-  if (!m) m = D.region('memory', { owners: true });
+  if (!m) {
+    lt.uploaded = D.region('uploadSceneTextures');
+    m = D.region('memory', { owners: true });
+  }
   // P5-045: the textures on the GPU by name, so a moved `textures` count says which ones moved.
   try {
     m.gpuTex = D.region('gpuTextures') || {};
@@ -74,6 +82,25 @@ const cycle = async () => {
   }
   return snap();
 };
+
+if (cfg.textureNegative) {
+  // P7-308 negative control for the texture count: a texture left on the GPU after a cycle must move `textures` (the counts
+  // above are loaded textures now, and this proves a real leak still fails). Passes only when it does.
+  await cycle();
+  const b = await cycle();
+  const b2 = await cycle();
+  if (b2.textures !== b.textures) return { ok: false, reason: `unstable baseline before the control: textures ${b.textures} -> ${b2.textures}`, log };
+  D.region('leakTexture');
+  try {
+    const m = await cycle();
+    log.push(`leaked cycle ${fmt(m)}`);
+    if (m.textures === b.textures) return { ok: false, reason: `texture negative control: a leaked texture did not change textures (${b.textures}), the leak check is blind`, log };
+    log.push(`texture negative control detected: textures ${b.textures} -> ${m.textures}`);
+  } finally {
+    D.region('leakTexture', { clear: true });
+  }
+  return { ok: true, log };
+}
 
 if (cfg.negative) {
   // Negative control: with dispose turned into a no-op the check must see a leak. Passes only when it does.

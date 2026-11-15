@@ -4,6 +4,8 @@
 // arrives on roof_ladder. Two round trips: geometries, textures, programs and colliders after the second return to the
 // alley must equal the first's (exact: a leak through the link fails).
 const D = window.__nezumi.debug;
+// P7-308: `window.__roofTravel = { negative: true }` leaks a texture in the second round trip and passes only when the compare sees it.
+const NEG = !!(window.__roofTravel && window.__roofTravel.negative);
 const S = window.__sim;
 const log = [];
 const fail = (reason) => ({ ok: false, reason, log });
@@ -15,6 +17,8 @@ const KEYS = ['liveGeometries', 'textures', 'programs', 'colliders', 'physicsWor
 // until the texture count has held still for 90 frames (up to 1200), before sampling the memory.
 const settle = async () => {
   await frames(30);
+  // P7-308: count LOADED textures, not drawn ones (renderer.info counts only what a frame drew, which flipped 58 -> 66 under load).
+  D.region('uploadSceneTextures');
   const loading = () => D.region('memory').textureFilesLoading || 0;
   for (let i = 0; i < 1800 && loading() > 0; i++) await frames(1);
   let last = D.region('memory').textures;
@@ -51,6 +55,8 @@ try {
     const rl2 = D.region('anchorPos', { name: 'roof_ladder' });
     if (!near(D.state().player.pos, rl2)) return fail(`not at roof_ladder: ${JSON.stringify(D.state().player.pos)}`);
     await settle();
+    D.region('uploadSceneTextures');
+    if (NEG && round === 1) D.region('leakTexture');
     const mem = D.region('memory');
     try { mem.gpuTex = D.region('gpuTextures') || {}; } catch (e) { mem.gpuTex = {}; }
     mems.push(mem);
@@ -60,8 +66,10 @@ try {
   log.push(`memory ${KEYS.map((k) => `${k} ${a[k]} -> ${b[k]}`).join(', ')}`);
   if (grew.length > 0) {
     const names = Object.keys({ ...a.gpuTex, ...b.gpuTex }).filter((x) => (a.gpuTex[x] || 0) !== (b.gpuTex[x] || 0)).map((x) => `${a.gpuTex[x] || 0}->${b.gpuTex[x] || 0} ${x}`);
+    if (NEG) { D.region('leakTexture', { clear: true }); return { ok: true, log: [...log, 'texture negative control detected: ' + grew.join(',')] }; }
     return fail(`memory moved over a round trip: ${grew.map((k) => `${k} ${a[k]} -> ${b[k]}`).join(', ')} [${names.join('; ')}]`);
   }
+  if (NEG) return fail('texture negative control: a leaked texture did not move any count, the check is blind');
   return { ok: true, log, summary: { memory: b } };
 } catch (e) {
   return fail(String(e && e.message ? e.message : e));
