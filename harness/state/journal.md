@@ -2800,3 +2800,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-15 08:17 [P7-317] added: Back alley polish: bare wall above the denki vent at dusk, plain lower door face
 - 2026-11-15 08:31 [P7-294] done: Watcher stirs 0.9 s before a glance, sweeps head and chest (drawn only, gaze identical), soft look cone, meter coloured floor wedge, cough, murmur, tension rise and release cues, HUD eye opens with a countdown ring, camera attend nudge without fighting mouse. Verifier PASS: strips readable without HUD, cues logged in order, HUD matches state, stealth lab and m11_plant_window unchanged, camera_corner_turn and mouse_look_real ok, M11 ok, quick OK.
 - 2026-11-15 08:31 [P7-318] added: Watcher look cone faint in lamp-lit rooms
+- 2026-11-15 08:32 [P7-279] start (attempt 1): Harbor: fill the warehouse and finish the crane leg

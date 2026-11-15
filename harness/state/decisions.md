@@ -2917,3 +2917,4 @@ The arcade's lit vending faces (four drink pictures, headers, price displays, th
 - Why: Anmol on M11 step 6: "this human scanning feel and look can be improved". The pale blue "floor" in his shot was the bagman's full vision wedge spread over the staff room floor, not the carpet (cones off, the floor is the grained office carpet).
 
 - 2026-11-15 P7-278: back alley dressing goes in every era (none newer than thirty years), so all four alley bakes were rebaked; Denki cable and splice box are present era only.
+- 2026-11-15 P7-277: shotengai dressing: the east half's grime films and pier conduits are drawn as far detail meshes (hidden beyond 12 m of the half), and east floor props use `_e` prefab copies without dust films, so the west perf view keeps its 209 calls. Why: the west half has no draw headroom and a batched east dust mesh is seen from it down the arcade.

@@ -43,6 +43,7 @@ import { makeHallPicture } from './hallPicture';
 import { buildFaceAtlas, type FaceAtlas, type FacePiece } from '../../prefabs/faceAtlas';
 import { textureAverage } from '../../../render/reflectionCards';
 import { SHOP_FRONT, shopInteriorGeometry, shopInteriorPixels, type ShopBay } from './shopFronts';
+import { SG_DRESS_PREFABS, dressFootprints, dressShotengai, halfDressingDef, type ShutterSpan } from './dressing';
 import {
   ALLEY,
   AWNING_RAMEN,
@@ -276,7 +277,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   halves.west.name = 'shotengai_west';
   halves.east.name = 'shotengai_east';
   root.add(halves.west, halves.east);
-  const propKit = new PropKit().register(SHOTENGAI_PREFABS).register(OPENING_PREFABS);
+  const propKit = new PropKit().register(SHOTENGAI_PREFABS).register(OPENING_PREFABS).register(SG_DRESS_PREFABS);
   const kit: SurfaceKit = propKit.surfaces;
   const colliders: ColliderDesc[] = [];
   const geos: THREE.BufferGeometry[] = [];
@@ -524,6 +525,8 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
 
   // ---- Shop fronts, bay by bay.
   const shopBays: ShopBay[] = [];
+  /** P7-277: every shutter face (for the grime films along the closed ones' bottoms: `dressing.ts`). */
+  const shutterSpans: ShutterSpan[] = [];
   const shutterBay = (row: Row, i: number, x0: number, x1: number, o: { gap?: { x0: number; x1: number; h: number } } = {}): void => {
     const mat = shutterMat;
     const tint = SHUTTER_TINTS[(i * 3 + (row < 0 ? 1 : 4)) % SHUTTER_TINTS.length] ?? 0xffffff;
@@ -533,6 +536,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     const parts: Array<[number, number, number]> = o.gap ? [[x0, o.gap.x0, 0], [o.gap.x0, o.gap.x1, o.gap.h], [o.gap.x1, x1, 0]] : [[x0, x1, halfUp ? SHOP_FRONT.halfUpY : 0]];
     if (halfUp) shopBays.push({ row, x0, x1, h: SHOP_FRONT.halfUpY, seed: i + (row < 0 ? 0 : 11) });
     for (const [a, b, y0] of parts) {
+      shutterSpans.push({ row, x0: a, x1: b, y0 });
       // The shutter's face, its wall behind (the collider covers both), the bottom bar.
       tintShutter(rowBox(row, a, b, y0, SG.shutterH, zf - 0.03, zf, mat, `shutter_${row}_${i}`, null), tint);
       const [z0, z1] = zr(row, zf - 0.03, SG.wall);
@@ -816,10 +820,17 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   at('cigarette_butt', 10.2, 0, 3.3, 1.2);
   at('bottle_cap', 6.9, 0, 2.6, 0, { tint: 0x2ee6d6 });
   at('paper_ball', 14.6, 0, 1.6, 0.3);
-  // Clutter: seeded scatter of the street theme, denser in the dressed west half, light in the plain east half.
+  // P7-277: the piers' meters and conduits, the shutters' grime, goods at the shop feet, the alley mouth's bin, the koban's
+  // planter and cone (`dressing.ts`: on surfaces and decal ids the halves already draw; the west half has no headroom).
+  propKit.register([halfDressingDef('west', shutterSpans), halfDressingDef('east', shutterSpans)]);
+  dressShotengai({ at, decal: (p) => decalsBy[halfOf(p.pos[0])].push(p) }, shutterSpans);
+  const dressFeet = dressFootprints();
+  const underDress = (x: number, z: number): boolean => dressFeet.some((f) => x > f.min[0] - 0.05 && x < f.max[0] + 0.05 && z > f.min[1] - 0.05 && z < f.max[1] + 0.05);
+  // Clutter: seeded scatter of the street theme, denser in the dressed west half, light in the plain east half. P7-277:
+  // what would lie under the new dressing is dropped (the rest of the scatter stays where it was).
   const scattered: ScatterItem[] = [];
   for (const [id, h] of Object.entries(HALVES) as Array<[HalfId, { x0: number; x1: number }]>) {
-    scattered.push(...scatter({ seed: `shotengai_${id}`, area: { min: [h.x0 + 0.3, -SG.pillar + 0.1], max: [h.x1 - 0.3, SG.pillar - 0.1] }, theme: 'street', density: id === 'west' ? 1.4 : 0.45, avoid: SCATTER_AVOID, avoidMargin: 0.06 }));
+    scattered.push(...scatter({ seed: `shotengai_${id}`, area: { min: [h.x0 + 0.3, -SG.pillar + 0.1], max: [h.x1 - 0.3, SG.pillar - 0.1] }, theme: 'street', density: id === 'west' ? 1.4 : 0.45, avoid: SCATTER_AVOID, avoidMargin: 0.06 }).filter((it) => !underDress(it.pos[0], it.pos[2])));
   }
   const split = splitScatter(scattered);
   // P2B-029: the scatter's caps, coins, butts, receipts, bands and tabs react to the rat (their own instanced set per half,
@@ -845,6 +856,20 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
       m.receiveShadow = true;
       halves.west.add(m);
       farDetail.west.push(m);
+    }
+  }
+  // P7-277: the east half's wall films and pier conduits as its own far detail meshes (hidden from the west half's views
+  // down the arcade, where a batched east `dust` mesh was one more draw; never bake occluders).
+  {
+    const dress = propKit.prefab('sg_dress_east');
+    for (const [mat, geo] of dress.geos) {
+      const m = new THREE.Mesh(geo, propKit.material(mat));
+      m.name = `dress_east:${mat}`;
+      m.position.x = HALVES.east.x0;
+      m.castShadow = false;
+      m.receiveShadow = mat !== 'dust';
+      halves.east.add(m);
+      farDetail.east.push(m);
     }
   }
   for (const [id, g] of clutterSet.groups) {
