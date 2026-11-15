@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-15T12:00:30.534Z",
+  "updated": "2026-11-15T12:07:22.645Z",
   "phases": [
     {
       "id": "P0",
@@ -6485,7 +6485,9 @@
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "Flake seen 2026-11-15 (P7-297 quick, load 75): region_travel alley trip 3 texture leak label_atlas, passed alone. File a bug if it repeats at the gate."
+      ],
       "created": "2026-10-13T16:09:44.747Z",
       "order": 240
     },
@@ -22013,11 +22015,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "tooling",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-14T11:26:55.487Z",
-      "started": "2026-11-15T11:27:04.120Z"
+      "started": "2026-11-15T11:27:04.120Z",
+      "done": "2026-11-15T12:07:22.542Z",
+      "summary": "doneguard.mjs: done on builder tasks except kinds tooling, docs, data, content refuses without --verified <PASS line or report path>, records task.verified and the journal line. Self-check: doneguard tests 10/10, harness vitest 394 passed, typecheck ok; live refusal seen on P7-313. Quick: one region_travel label_atlas leak flake under load 75, passed alone (noted, low usage flake rule).",
+      "commit": "264cf47f"
     },
     {
       "id": "P7-298",
