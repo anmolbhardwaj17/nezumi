@@ -152,7 +152,7 @@
     "amount": 0.03
    }
   },
-  "_harbor": "P6-025: Kurohama Harbor in the typhoon: the washed out storm, cold slate shadows, the sodium floods the warm thing; a clear or plain rain night keeps a little more colour.",
+  "_harbor": "P6-025: Kurohama Harbor in the typhoon: the washed out storm, cold slate shadows, the sodium floods the warm thing; a clear or plain rain night keeps a little more colour. P7-280: M42's day takes back some colour (the default day grade read saturation 0.11 on a near white floor): a cool shadow split, a faint warm key.",
   "harbor/night/storm": {
    "saturation": 0.6,
    "contrast": 1.06,
@@ -163,6 +163,18 @@
    "highlightTint": {
     "color": "#ff9e3d",
     "amount": 0.06
+   }
+  },
+  "harbor/day/*": {
+   "saturation": 0.85,
+   "contrast": 1.05,
+   "shadowTint": {
+    "color": "#6f8aa6",
+    "amount": 0.04
+   },
+   "highlightTint": {
+    "color": "#ffd8a8",
+    "amount": 0.025
    }
   },
   "harbor/night/*": {

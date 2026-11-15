@@ -1,4 +1,4 @@
-// P7-288: the shared fire extinguisher in its three regions, at the game camera (cameraPlace: the real follow camera
+// P7-288: the shared fire extinguisher in its regions (P7-280: harbor_dock, harbor_west, harbor_south), at the game camera (cameraPlace: the real follow camera
 // behind the rat) and at rat eye (a fixed low pose), HUD off. Shots ext_<region>_<game|rat|near><tag>.
 // Page-side script (async function body): shoot.mjs --script harness/verify/scripts/p7_288_ext.js [--url "...&exttag=_before"]
 const D = window.__nezumi.debug;
@@ -27,12 +27,27 @@ const VIEWS = [
     rat: { pos: [8.5, 0.09, 9.12], target: [8.95, 0.25, 9.4] },
     near: { pos: [8.3, 0.5, 9.05], target: [8.92, 0.32, 9.4] },
   },
+  // P7-280: the harbor warehouse's three (the dock door's wall, the west door's, the south wall's portal column); one load.
+  ...[
+    ['dock', { feet: [22.7, 0, 17.0], yaw: 0, pitch: 0.12 }, [23.2, 17.5], [22.98, 17.95]],
+    ['west', { feet: [7.0, 0, 11.05], yaw: -P / 2, pitch: 0.12 }, [6.5, 11.3], [6.05, 11.05]],
+    ['south', { feet: [18.0, 0, 3.2], yaw: P, pitch: 0.12 }, [18.25, 2.75], [18.0, 2.25]],
+  ].map(([id, game, eye, wall]) => ({
+    id: `harbor_${id}`, region: 'harbor', variant: { time: 'night', weather: 'storm' }, game,
+    rat: { pos: [eye[0], 0.09, eye[1]], target: [wall[0], 0.62, wall[1]] },
+    near: { pos: [eye[0] + (eye[0] - wall[0]) * 0.1, 0.85, eye[1] + (eye[1] - wall[1]) * 0.1], target: [wall[0], 0.78, wall[1]] },
+  })),
 ];
+let loaded = '';
 const grounded = () => D.state().player && D.state().player.grounded;
 try {
   for (const v of VIEWS.filter((x) => !only.length || only.includes(x.id))) {
-    await D.loadRegion(v.region, v.variant);
-    await S.until(`region ${v.region}`, () => D.state().region === v.region && (!D.state().player || grounded()), 25);
+    const key = `${v.region}/${v.variant.time}/${v.variant.weather}`;
+    if (key !== loaded) {
+      await D.loadRegion(v.region, v.variant);
+      await S.until(`region ${v.region}`, () => D.state().region === v.region && (!D.state().player || grounded()), 25);
+      loaded = key;
+    }
     D.region('aiCones', { on: false });
     await S.waitSim(1.0);
     if (!D.region('cameraPlace', v.game)) log.push(`${v.id}: cameraPlace failed`);

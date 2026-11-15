@@ -3,6 +3,7 @@ import type { PropMatId } from '../../prefabs/propMats';
 import type { DecalPlacement } from '../../prefabs/decals';
 import type { SignSpec } from '../../signage/draw';
 import { LABEL_ATLAS, labelBox } from '../../prefabs/labelAtlas';
+import { EXT_AXIS_Z, EXT_H, EXT_R, fireExtinguisher } from '../../prefabs/library/fireExtinguisher';
 import type { Surface } from '../../../systems/noise';
 import { DOCK_DOOR, PALLET, WEST_DOOR, WH } from './layout';
 import { CRANE } from './docksLayout';
@@ -15,7 +16,7 @@ import { CRANE } from './docksLayout';
  *   - an aisle of goods along the south wall east of the Kujo man's lane, one along the north wall under the floodlight rail
  *     (a pallet jack parked with a pallet of cartons on its forks), and a corner of stock by the west door;
  *   - a desk with a clipboard, a mug and binders by the dock door, a chair, a notice board, hard hats and a hi-vis vest on hooks;
- *   - three wall extinguishers (stand ins until the shared prefab of P7-288), marker plates, conduit along the plinths, signs from
+ *   - three wall extinguishers (the shared prefab of P7-288, its sign over each), conduit along the plinths, signs from
  *     the word list (`WAREHOUSE_SIGNS`), and strip lights hung from the roof deck;
  *   - floor paint (bay lines, the rack's line), painted arrows (`decal_hazard_arrow_floor`) and oil stains (`WAREHOUSE_DECALS`).
  * Every piece is on the region's existing prop surfaces (and the label atlas), and off routes A and B, the staff lanes, M44's and
@@ -112,7 +113,9 @@ export const LOOSE_DRUMS: ReadonlyArray<readonly [number, number, number]> = [
   [9.15, 4.95, 1.7],
 ];
 
-/** Wall extinguishers (stand ins for P7-288's prefab): the wall point at the bracket, the direction out of the wall. */
+/** Wall extinguishers (P7-280: the shared `fireExtinguisher` prefab): the wall point (x, z; y unused), the direction out of the wall. */
+/** The extinguisher body's foot over the floor, hung on its bracket. */
+export const EXT_BASE = 0.42;
 export const EXTINGUISHERS: ReadonlyArray<{ id: string; at: V3; out: 'x+' | 'z+' | 'z-' }> = [
   { id: 'ext_dock', at: [DOCK_DOOR.x0 - 0.42, 0.55, WH.z1], out: 'z-' },
   { id: 'ext_west', at: [WH.x0, 0.55, WEST_DOOR.z1 + 0.55], out: 'x+' },
@@ -404,28 +407,17 @@ export function dressWarehouse(k: WarehouseDressKit): void {
     pb.box('rubber', 0x3a3428, [0.28, 0.07, 0.04], { at: [28.66, 0.035, wz - 0.2] });
   }
 
-  // ---- Wall extinguishers (stand ins) with their marker plates; conduit along the plinths with junction boxes.
+  // ---- Wall extinguishers (P7-280: the shared prefab of P7-288, its bracket and its red sign over it); conduit along the plinths
+  // with junction boxes.
   for (const e of EXTINGUISHERS) {
-    const [wx, y, wz] = e.at;
+    const [wx, , wz] = e.at;
+    const yaw = e.out === 'x+' ? HALF_PI : e.out === 'z+' ? 0 : Math.PI;
+    fireExtinguisher(pb, { at: [wx, 0, wz], yaw }, { base: EXT_BASE });
     const n: V3 = e.out === 'x+' ? [1, 0, 0] : e.out === 'z+' ? [0, 0, 1] : [0, 0, -1];
-    const p = (d: number, dy: number, s = 0): V3 => [wx + n[0] * d + (e.out === 'x+' ? 0 : s), y + dy, wz + n[2] * d + (e.out === 'x+' ? s : 0)];
-    /** A box between two corners given in the wall's frame (out, up, along). */
-    const wb = (mat: PropMatId, color: number, a: V3, b: V3): void => {
-      const lo = p(a[0], a[1], a[2]);
-      const hi = p(b[0], b[1], b[2]);
-      pbox(mat, color, [Math.min(lo[0], hi[0]), lo[1], Math.min(lo[2], hi[2])], [Math.max(lo[0], hi[0]), hi[1], Math.max(lo[2], hi[2])]);
-    };
-    wb('metal', C.dark, [0, 0.18, -0.05], [0.04, 0.22, 0.05]);
-    pcyl('paint', C.red, p(0.12, -0.3), p(0.12, 0.12), 0.075, 14);
-    pb.sphere('paint', C.red, 0.075, { at: p(0.12, 0.12) }, 12);
-    pcyl('metal', C.dark, p(0.12, 0.17), p(0.12, 0.22), 0.018, 8);
-    pcyl('paint', C.black, p(0.12, 0.22, 0), p(0.12, 0.24, 0.07), 0.01, 6);
-    pcyl('rubber', C.black, p(0.12, 0.2, -0.02), p(0.2, -0.05, -0.06), 0.009, 6);
-    pcyl('paint', 0xe0d8c8, p(0.12, -0.08), p(0.12, -0.02), 0.0765, 14);
-    // The marker plate over it: red with a pale band (no words).
-    wb('paint', C.red, [0.004, 0.42, -0.11], [0.012, 0.72, 0.11]);
-    wb('paint', 0xe8e0d0, [0.012, 0.52, -0.08], [0.016, 0.6, 0.08]);
-    col(p(0, -0.32, -0.09).map((v, i) => Math.min(v, p(0.2, 0.25, 0.09)[i] as number)) as V3, p(0, -0.32, -0.09).map((v, i) => Math.max(v, p(0.2, 0.25, 0.09)[i] as number)) as V3, 'extinguisher', 'metal');
+    const reach = EXT_AXIS_Z + EXT_R + 0.012;
+    const a: V3 = [wx - (n[0] ? 0 : 0.09), EXT_BASE, wz - (n[2] ? 0 : 0.09)];
+    const b: V3 = [wx + n[0] * reach + (n[0] ? 0 : 0.09), EXT_BASE + EXT_H, wz + n[2] * reach + (n[2] ? 0 : 0.09)];
+    col([Math.min(a[0], b[0]), a[1], Math.min(a[2], b[2])], [Math.max(a[0], b[0]), b[1], Math.max(a[2], b[2])], 'extinguisher', 'metal');
   }
   const conduit = (x0: number, x1: number, z: number, s: number): void => {
     pcyl('metal', 0x8a9298, [x0, 1.12, z + s * 0.035], [x1, 1.12, z + s * 0.035], 0.012, 6);

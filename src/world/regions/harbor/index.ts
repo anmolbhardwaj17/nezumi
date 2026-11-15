@@ -65,6 +65,7 @@ import {
   type Stack,
 } from './layout';
 import { texAnisotropy } from '../../../render/textureQuality';
+import { softenMap } from '../../../render/mapSoften';
 import { buildSign, type SignBuild } from '../../prefabs/sign';
 import { ensureSignageFonts } from '../../signage/draw';
 import { CRANE_DECALS, dressWarehouse, WAREHOUSE_DECALS, WAREHOUSE_SIGNS } from './dressing';
@@ -98,7 +99,17 @@ export const HARBOR_LOOK = {
     wetness: 0.35,
     // The typhoon: a low slate sky over the rig's blue, the fog thinned so the dock's far lamps read the way on.
     weathers: { storm: { skyTop: 0x0a0d10, skyHorizon: 0x1c2327, fogColor: 0x171d21, fogScale: 0.5, wetness: 0.95, envScale: 1.1 }, rain: { wetness: 0.8, skyTop: 0x0c1116, skyHorizon: 0x262e34 }, clear: { skyTop: 0x0c1218, skyHorizon: 0x2c363e } },
+    // P7-280: M42's day (audit: saturation 0.11, a near white floor). A cooler, bluer sky and fog, a little less exposure, the
+    // key a little lower so the shed's frames get some direction (the day layer replaces the base numbers, never stacks).
+    times: { day: { exposureScale: 0.88, skyTop: 0x7393b2, skyHorizon: 0xb2c4d4, fogColor: 0xa8b8c8, hemiGround: 0x50565c, keyElevationDeg: 48, vignette: 0.32 } },
   } satisfies RegionLook,
+  /**
+   * P7-280: the day's own numbers. The shed's floor was a pale tint under the open day hemisphere (a white floor): by day it is
+   * a darker, slightly warm grey concrete; the render fills that stand in for the sky are warm white, not blue white.
+   */
+  day: { floorTint: 0x9e9a90, yardTint: 0xa4a6a4, fill: 0xf4e6d2, fillOut: 2.2, fillIn: 1.5 },
+  /** P7-280: the route A tarps (`tex_tarp_black_wet`, linear mean 0.023) read as black holes at night: a softened map under a slate tint. */
+  tarp: { tint: 0x424e58, soften: { mean: 0.023, strength: 0.5, min: 0.5, max: 1.4 } },
   /** Skylight panes: the night sky through wired glass, a dull white by day; the storm's flash lifts them. */
   sky: { color: 0x0c1420, night: 0x34506e, day: 0xc8d4dc, nightBase: 0.55, dayBase: 1.4 },
   /** The flash's gains (P5-030 method, render only): the shed's panes, the floods, the render fills, the sky dome (each held under 0.15 display luma). */
@@ -281,13 +292,13 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
 
   // ---- Materials (the art of B-ch5-typhoon where a surface is its subject).
   // P6-025: the shed's floor stays nearly dry in the storm: only the leaks' puddles shine (a wet floor drew the rail floods as long pale bars).
-  const dockFloor = kit.surface({ texture: 'tex_loading_dock_concrete', wet: { dryRoughness: 0.6, wetRoughness: 0.52, darken: 0.97, envBoost: 0.3, cover: 0.3 }, tint: 0xd8dcd8 });
+  const dockFloor = kit.surface({ texture: 'tex_loading_dock_concrete', wet: { dryRoughness: 0.6, wetRoughness: 0.52, darken: 0.97, envBoost: 0.3, cover: 0.3 }, tint: day ? HARBOR_LOOK.day.floorTint : 0xd8dcd8 });
   // The importer's seamless blend doubles the concrete's stains: a 2.4 m repeat shows it as a grid of oil marks, 1.1 m keeps them grit.
   dockFloor.userData['tileMeters'] = 1.1;
-  const yardFloor = kit.surface({ texture: 'tex_loading_dock_concrete', wet: { dryRoughness: rainy ? 0.32 : 0.6, wetRoughness: 0.24, darken: 0.85, envBoost: 0.9, cover: 0.7 }, tint: 0xc0c6c8 });
+  const yardFloor = kit.surface({ texture: 'tex_loading_dock_concrete', wet: { dryRoughness: rainy ? 0.32 : 0.6, wetRoughness: 0.24, darken: 0.85, envBoost: 0.9, cover: 0.7 }, tint: day ? HARBOR_LOOK.day.yardTint : 0xc0c6c8 });
   yardFloor.userData['tileMeters'] = 1.1;
   const palletMat = kit.surface({ texture: 'tex_wooden_pallet', wet: false, tint: 0xe8dcc8 });
-  const tarpMat = kit.surface({ texture: 'tex_tarp_black_wet', wet: false, tint: 0xc8d0d8 });
+  const tarpMat = softenMap(kit.surface({ texture: 'tex_tarp_black_wet', wet: false, tint: HARBOR_LOOK.tarp.tint }), HARBOR_LOOK.tarp.soften);
   const sheet = kit.surface({ texture: 'tex_corrugated_metal', wet: false, tint: 0xd0c8ba });
   // Less metal than the table: the interior env leaves bare steel near black where no lamp reaches.
   sheet.metalness = 0.15;
@@ -651,8 +662,8 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   const stormFills: THREE.PointLight[] = [];
   for (const [x, y, z, cd, dist] of FILLS) {
     const outdoors = x < X0 || z > Z1;
-    const color = day ? 0xe0e8ee : outdoors ? (z > 26 ? 0xffe0bc : x > 40 || x < 30 ? 0xffd0a4 : 0xc4d2dc) : SHED_FILL;
-    const f = new THREE.PointLight(color, cd * (day ? (outdoors ? 2.6 : 1.8) : outdoors ? 1 : HARBOR_LOOK.shedFill), day ? dist * 1.4 : dist, 1.1);
+    const color = day ? HARBOR_LOOK.day.fill : outdoors ? (z > 26 ? 0xffe0bc : x > 40 || x < 30 ? 0xffd0a4 : 0xc4d2dc) : SHED_FILL;
+    const f = new THREE.PointLight(color, cd * (day ? (outdoors ? HARBOR_LOOK.day.fillOut : HARBOR_LOOK.day.fillIn) :outdoors ? 1 : HARBOR_LOOK.shedFill), day ? dist * 1.4 : dist, 1.1);
     f.position.set(x, y, z);
     f.userData['noLight'] = true;
     root.add(f);
