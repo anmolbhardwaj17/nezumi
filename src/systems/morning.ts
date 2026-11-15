@@ -110,7 +110,7 @@ const SHOTENGAI: MorningSpec = {
     { kind: 'twig', x: 12.9, z: 2.3, yaw: 2.8 },
     { kind: 'cloth', x: 16.8, z: 2.0, yaw: 0.2, size: 0.5 },
     { kind: 'sign', x: 20.9, z: 2.9, yaw: 1.8 },
-    { kind: 'plank', x: 26.3, z: -2.7, yaw: 2.5, size: 0.9 },
+    { kind: 'plank', x: 27.3, z: 2.3, yaw: 2.5, size: 0.8 },
     { kind: 'tile', x: 33.1, z: 1.7, yaw: 3.3 },
     { kind: 'twig', x: 37.0, z: -1.7, yaw: 0.4 },
   ],
