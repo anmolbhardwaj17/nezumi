@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-15T15:16:01.599Z",
+  "updated": "2026-11-15T15:29:38.604Z",
   "phases": [
     {
       "id": "P0",
@@ -21782,13 +21782,17 @@
       "agent": "builder",
       "priority": 2,
       "kind": "polish",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "Committed for verifying, snapshot .worktrees/verify. Waiting for the verifier slot (P7-298 verifier running). Verifier must check kujo_look corridor mouths (gas lamp lampReach 1.1 shrinks the red warning pool), M44 (fuse men walk, gas hazard), M43; west hall empty pallet corner very dark at rat eye."
       ],
       "created": "2026-11-14T08:40:30.974Z",
-      "started": "2026-11-15T13:54:19.227Z"
+      "started": "2026-11-15T13:54:19.227Z",
+      "done": "2026-11-15T15:29:38.536Z",
+      "summary": "Kujo dressing (dressing.ts): office second desk, cork board, shredder, whiteboard, A/C, plant, chair; hall hazard paint, drum pallets, trolley, panel, extinguisher; dressing.test keeps routes, M44 fuse men, prisoners' line and cam_hall view clear; gas lamp lampReach 1.1 in kujo stops red light through the chamber wall. Verifier PASS: office and hall read furnished, no red on the desk, gas warning still obvious; kujo views, routes A and B, kujo_look ok; medium_dpr2 193 calls 60 fps; bake fresh; M43 and M44 ok; quick OK.",
+      "verified": "verifier PASS on snapshot c24a37a9 (2026-11-15)",
+      "commit": "60b8db52"
     },
     {
       "id": "P7-286",
@@ -21834,7 +21838,8 @@
       "attempts": 0,
       "notes": [
         "From P7-282 verifier (gadoshita polish): bag heaps read as smooth balloons, top bag sinks into the two under it; downpipe too clean white; odd orange stain under the junction box; west arch floor still sparse.",
-        "From P7-284 verifier (pachinko polish): pk_route_b_2 (0.081) and pk_route_b_4 (0.137) borderline dim, add a small fill at the island B gap ladder; folded step ladder reads like shelf brackets side-on; staff corridor left wall still a plain teal slab past the first cable and carton (add a notice board or pipe run)."
+        "From P7-284 verifier (pachinko polish): pk_route_b_2 (0.081) and pk_route_b_4 (0.137) borderline dim, add a small fill at the island B gap ladder; folded step ladder reads like shelf brackets side-on; staff corridor left wall still a plain teal slab past the first cable and carton (add a notice board or pipe run).",
+        "From P7-285 verifier (kujo polish): west hall empty pallet corner very dark at rat eye; kujo_p2_dock_lip borderline dim; gas warning floor wash smaller with lampReach 1.1, try 1.4 if a playtest wants more."
       ],
       "created": "2026-11-14T08:40:31.072Z"
     },
