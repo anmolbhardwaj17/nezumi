@@ -51,14 +51,14 @@
   }
  },
  "overrides": {
-  "_den": "Warm shadows from the candles and the stove, a teal edge on the brightest highs (the cold leak at the grate and the hatch lamp). P2B-019: stronger, with more contrast, so the look pass reads at 1x. Attempt 2: contrast 1.1 and a stronger split (warm 0.13, teal 0.24, the most the grade takes) over a higher den exposure. P2B-023: grey 0.15, so white and silver highs (Ginko's fur, paper) keep their colour; the teal goes on the coloured highs. P7-229 (base look rule, src/render/baseLook.ts): the burnt orange shadow tint flooded the whole den one orange red (the rat and the wood blended); now a cool slate shadow (0.08), less colour (0.9) and contrast 1.08, so the candles and lanterns carry the warm against a calm base.",
+  "_den": "Warm shadows from the candles and the stove, a teal edge on the brightest highs (the cold leak at the grate and the hatch lamp). P2B-019: stronger, with more contrast, so the look pass reads at 1x. Attempt 2: contrast 1.1 and a stronger split (warm 0.13, teal 0.24, the most the grade takes) over a higher den exposure. P2B-023: grey 0.15, so white and silver highs (Ginko's fur, paper) keep their colour; the teal goes on the coloured highs. P7-229 (base look rule, src/render/baseLook.ts): the burnt orange shadow tint flooded the whole den one orange red (the rat and the wood blended); now a cool slate shadow (0.08), less colour (0.9) and contrast 1.08, so the candles and lanterns carry the warm against a calm base. P7-311: the brick still left a red cast on the spawn frame (0.041 at hue 10); the shadow tint is now a teal slate (#2f4c56, 0.09), the complement of the brick red, so the base reads grey brown (0.031) and the candle pools keep their orange.",
   "den/night/*": {
    "saturation": 0.9,
    "contrast": 1.08,
    "shoulder": -0.12,
    "shadowTint": {
-    "color": "#34485e",
-    "amount": 0.08
+    "color": "#2f4c56",
+    "amount": 0.09
    },
    "highlightTint": {
     "color": "#2ee6d6",

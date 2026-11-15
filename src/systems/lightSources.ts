@@ -22,7 +22,8 @@ export function sourceFromLight(light: THREE.PointLight | THREE.SpotLight): Ligh
       const s = light.userData['stealthIntensity'];
       return typeof s === 'number' ? s : light.intensity;
     },
-    distance: light.distance,
+    // P7-311: a light drawn shorter than the gem reads it keeps its gem reach in `userData.stealthDistance`.
+    distance: typeof light.userData['stealthDistance'] === 'number' ? (light.userData['stealthDistance'] as number) : light.distance,
     decay: light.decay,
     id: light.name || light.uuid.slice(0, 8),
   };

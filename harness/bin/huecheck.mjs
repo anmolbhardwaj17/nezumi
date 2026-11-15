@@ -14,7 +14,8 @@
 // - flood: the share of all chroma (in the base) that sits in the single largest 30 degree hue bin.
 // - lit (P7-292): the chroma of the lit pixels' mean colour (lightness between the 40% and 98% shares and at least 0.25:
 //   the characters, the lit floor; not the dark, not the tubes), litHue its hue. Over litCast (0.05) for a magenta, pink, red,
-//   green or cyan hue (a blue one: coolCast; a warm one is the warm share's job) it is a single hue flood (the M30 neon).
+//   green or cyan hue (a blue one: coolCast; red to red orange, hue 10 to 40: litRedCast 0.07, P7-311; orange to yellow is
+//   the warm share's job) it is a single hue flood (the M30 neon, the M49 neon).
 // FAIL is never set here: the gate is scenario hue_all (P7-230, the same measure on screen, harness/verify/hue_all.json).
 // WARN when the base cast is over BASE_HUE_LIMIT.cast (a cool cast, hue 110 to 300: over coolCast), or warm over
 // BASE_HUE_LIMIT.warm, or the lit cast over its limit. --gate exits 1 on any WARN. A view framed on a lamp's own pool (the den shrine's
@@ -26,10 +27,12 @@ import sharp from 'sharp';
 import { ROOT } from './lib.mjs';
 
 // Mirrors BASE_HUE_LIMIT in src/render/baseLook.ts (kept equal by src/render/baseLook.test.ts).
-export const HUE_LIMIT = { cast: 0.04, warm: 0.4, baseShare: 0.88, chroma: 0.04, coolCast: 0.07, warmHue: [20, 100], coolHue: [110, 300], litCast: 0.05, litFrom: 0.4, litTo: 0.98, litMin: 0.25, litWarmHue: [10, 100], litCoolHue: [225, 300] };
+export const HUE_LIMIT = { cast: 0.04, warm: 0.4, baseShare: 0.88, chroma: 0.04, coolCast: 0.07, warmHue: [20, 100], coolHue: [110, 300], litCast: 0.05, litFrom: 0.4, litTo: 0.98, litMin: 0.25, litWarmHue: [40, 100], litCoolHue: [225, 300], litRedCast: 0.07, litRedHue: [10, 40] };
 
 /** P7-292: the limit on a lit cast of hue h (baseLook.ts litCastLimit): null for a warm hue (the warm share judges it). */
 export function litLimit(h) {
+  // P7-311: red to red orange (a red neon or lantern flood) has its own limit; only orange to yellow is the warm share's.
+  if (h >= HUE_LIMIT.litRedHue[0] && h < HUE_LIMIT.litRedHue[1]) return HUE_LIMIT.litRedCast;
   if (h >= HUE_LIMIT.litWarmHue[0] && h <= HUE_LIMIT.litWarmHue[1]) return null;
   if (h >= HUE_LIMIT.litCoolHue[0] && h <= HUE_LIMIT.litCoolHue[1]) return HUE_LIMIT.coolCast;
   return HUE_LIMIT.litCast;

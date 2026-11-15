@@ -2787,3 +2787,5 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-15 05:29 [P7-311] start (attempt 1): hue_all fails on den_night_clear spawn frame (cast 0.0414 vs 0.04), and M49 climb red neon floods the roof
 - 2026-11-15 05:47 [P7-312] done: Round tapered cedars with bark, root flare and moss, drooping spray foliage, far silhouette ring; ground matched scale with pebble and moss bands and dew puddles; grove mist, moon shafts, fireflies. Verifier PASS: trees read as cedars, ground blends, misty night mood, 60 fps 570k tris 143 draws, shrine routes, look, leak and M23 ok, hue_all and lightcheck ok, quick fresh.
 - 2026-11-15 05:47 [P7-315] added: Shrine polish: break the straight paving to gravel edge, rim light on trunks, hard canopy card edges
+- 2026-11-15 05:57 [P7-306] start (attempt 1): Flake: touch_controls sprint and stick checks under load
+- 2026-11-15 05:57 [P7-308] start (attempt 1): Flake: region_leak and rooftops_travel texture counts flip under load

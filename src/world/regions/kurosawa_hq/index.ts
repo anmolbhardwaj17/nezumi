@@ -4,6 +4,7 @@ import { boxFromBounds, type ColliderDesc } from '../../../physics/colliders';
 import { assets, getTexture, releaseTexture } from '../../../assets/registry';
 import { atmosphereClock } from '../../../render/atmosphere';
 import { addBakeFill, type BakeFill } from '../../../render/bakeData';
+import { setStealthIntensity } from '../../../systems/lightSources';
 import { hashUnit } from '../../../render/flicker';
 import { lightMotionCalm } from '../../../render/lightMotion';
 import { CARRIED_DECAY, READABILITY_DECAY } from '../../../render/lightingRig';
@@ -114,11 +115,18 @@ export const KUROSAWA_LOOK = {
 /** The bake's triangle budget per part (a 20 x 16 m roof). */
 export const KUROSAWA_BAKE_BUDGET = { floor: 700, walls: 500, props: 700 } as const;
 
-/** The lights. Gem read: the neon, the door's lamp, the tank's work lamp. Render only (`fill`): the cold fills that keep the far roof readable. */
-const NEON_LIGHTS: ReadonlyArray<{ id: string; at: Vec3Tuple; cd: number; dist: number }> = [
-  { id: 'neon_kuro', at: [15.2, 3.4, 7.1], cd: 34, dist: 14 },
-  { id: 'neon_sawa', at: [15.2, 3.4, 11.7], cd: 30, dist: 14 },
+/**
+ * The lights. Gem read: the neon, the door's lamp, the tank's work lamp. Render only (`fill`): the cold fills that keep the far roof readable.
+ * P7-311: each neon light is drawn weaker and shorter (`drawn`, `drawnDist`) than the gem reads it (`cd`, `dist`, set with
+ * `setStealthIntensity`): at 34 and 30 cd over 14 m it washed the whole wet roof red to the door (M49_climb s4, s5); now the red
+ * lies on the panels, the bay at the sign's foot and the roof's mirror of the tubes, and the stealth numbers do not move.
+ */
+const NEON_LIGHTS: ReadonlyArray<{ id: string; at: Vec3Tuple; cd: number; dist: number; drawn: number; drawnDist: number }> = [
+  { id: 'neon_kuro', at: [15.2, 3.4, 7.1], cd: 34, dist: 14, drawn: 11, drawnDist: 8 },
+  { id: 'neon_sawa', at: [15.2, 3.4, 11.7], cd: 30, dist: 14, drawn: 10, drawnDist: 8 },
 ];
+/** P7-311: the roof's mirror of a letter (a reflection card, rain and storm): weaker, so the bay reads wet, not painted red. */
+const NEON_CARD = 0.4;
 const DOOR_LAMP = { at: [4.14, 2.12, 7.4] as Vec3Tuple, color: 0xffcf98, cd: 7, dist: 6.5 } as const;
 const TANK_LAMP = { at: [16.6, 2.3, 0.7] as Vec3Tuple, aim: [18.4, 0, 2.6] as Vec3Tuple, color: 0xd8e6f0, cd: 8, dist: 7 } as const;
 const FILLS: ReadonlyArray<readonly [number, number, number, number, number, number]> = [
@@ -128,6 +136,8 @@ const FILLS: ReadonlyArray<readonly [number, number, number, number, number, num
   [11.6, 2.4, 3.2, 5.4, 7, 0xb4c8dc],
   // Behind the sign: its red spilling round the frame.
   [18.6, 3.6, 9.0, 8, 9, 0xc87074],
+  // P7-311: a pale cool fill over the roof in front of the sign, so the wet concrete between the door and the bay reads grey.
+  [11.0, 2.2, 10.4, 6, 8, 0xdfe5f2],
   // The wall under the edge, from far out.
   [26.0, -0.2, 2.4, 42, 11, 0x9aa6b8],
 ];
@@ -663,11 +673,14 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   const reflectionCards: ReflectionCardSpec[] = [];
   let kuroLight: { light: THREE.PointLight; practical: Practical } | null = null;
   for (const l of NEON_LIGHTS) {
-    const p = new THREE.PointLight(KUROSAWA_LOOK.neon.color, l.cd, l.dist, 1.25);
+    const p = new THREE.PointLight(KUROSAWA_LOOK.neon.color, l.drawn, l.drawnDist, 1.25);
     p.name = l.id;
     p.position.set(...l.at);
     root.add(p);
-    const practical: Practical = { light: p, lightBase: l.cd, minOn: 1 };
+    // P7-311: the gem reads the neon at its old strength and reach, whatever is drawn.
+    setStealthIntensity(p, l.cd);
+    p.userData['stealthDistance'] = l.dist;
+    const practical: Practical = { light: p, lightBase: l.drawn, minOn: 1 };
     practicals.push(practical);
     // 黒's light dies with the letter (P6-029): live only, so its bounce is not left on the roof.
     if (l.id === 'neon_kuro') {
@@ -675,7 +688,7 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
       kuroLight = { light: p, practical };
     }
     stormLights.push({ light: p, gain: KUROSAWA_LOOK.flash.neon, practical: true, keepColor: true });
-    if (rainy) reflectionCards.push({ center: [SIGN.x - 0.05, SIGN.y0 + 1.8, l.at[2]], half: [0.02, 1.7, 1.9], color: KUROSAWA_LOOK.neon.color, intensity: 2.2, facing: [-1, 0, 0], practical });
+    if (rainy) reflectionCards.push({ center: [SIGN.x - 0.05, SIGN.y0 + 1.8, l.at[2]], half: [0.02, 1.7, 1.9], color: KUROSAWA_LOOK.neon.color, intensity: NEON_CARD, facing: [-1, 0, 0], practical });
   }
   {
     const p = new THREE.PointLight(DOOR_LAMP.color, DOOR_LAMP.cd, DOOR_LAMP.dist, 1.2);
@@ -855,9 +868,10 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     panel: kuroNeon.panel,
     lightP: kl.practical,
     light: kl.light,
+    stealthBase: (NEON_LIGHTS[0] as { cd: number }).cd,
     setLightBase: (cd) => {
       // The fills follow the letter's light down (P6-032): the south side keeps its red, the panel's back reads.
-      const out = 1 - cd / (NEON_LIGHTS[0] as { cd: number }).cd;
+      const out = 1 - cd / (NEON_LIGHTS[0] as { drawn: number }).drawn;
       const pocket = POCKET_FILL.cd + (POCKET_FILL.down - POCKET_FILL.cd) * out;
       if (rain) {
         rain.setBase(kl.light, cd);

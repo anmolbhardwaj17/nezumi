@@ -1,5 +1,5 @@
 {
-  "_doc": "P7-230 hue gate (scenario hue_all, script harness/verify/scripts/hue_all.js): the base look rule's frame hue limit (src/render/baseLook.ts BASE_HUE_LIMIT, mirrored here and in harness/bin/huecheck.mjs; baseLook.test.ts keeps all three equal) over every look proof pose (harness/look_proof/poses.json, all views but the hub) and the spawn view of every region variant no pose shows. `spawns` lists those variants (name, region, time, weather). `exempt` names a frame (view_pose or a spawn name) that may pass the limit by design, with the reason: it is still measured and logged, never failed. Keep it short: a frame framed on a lamp's own pool, or one whose subject is a warm material (the torii tunnel), nothing else. The connectors: conn_den_kitchen by its look proof poses; the other three by their spawn view (P7-233: each now has a `start` anchor in the pipe, so a load with no trip puts the rat and the camera inside it). P7-292: `limit.lit*` is the lit subject's cast (the pixels between the 40% and 98% lightness shares, at least 0.25: the characters, the lit floor and walls): a magenta, pink, red, green or cyan lean over litCast is a single hue flood (the M30 neon's pink on Haru and Shiro); a warm one is the warm share's job (litWarmHue), a blue one takes coolCast (litCoolHue). `cutscenes` (the night neon and rooftops cutscenes) play from their first shot in the scenario's second step (part cuts) and every shot is measured `at` its seconds (else `cutAt`) as cut_<shot id>; `shots` lists the ones that must be measured.",
+  "_doc": "P7-230 hue gate (scenario hue_all, script harness/verify/scripts/hue_all.js): the base look rule's frame hue limit (src/render/baseLook.ts BASE_HUE_LIMIT, mirrored here and in harness/bin/huecheck.mjs; baseLook.test.ts keeps all three equal) over every look proof pose (harness/look_proof/poses.json, all views but the hub) and the spawn view of every region variant no pose shows. `spawns` lists those variants (name, region, time, weather). `exempt` names a frame (view_pose or a spawn name) that may pass the limit by design, with the reason: it is still measured and logged, never failed. Keep it short: a frame framed on a lamp's own pool, or one whose subject is a warm material (the torii tunnel), nothing else. The connectors: conn_den_kitchen by its look proof poses; the other three by their spawn view (P7-233: each now has a `start` anchor in the pipe, so a load with no trip puts the rat and the camera inside it). P7-292: `limit.lit*` is the lit subject's cast (the pixels between the 40% and 98% lightness shares, at least 0.25: the characters, the lit floor and walls): a magenta, pink, red, green or cyan lean over litCast is a single hue flood (the M30 neon's pink on Haru and Shiro); a warm one is the warm share's job (litWarmHue), a blue one takes coolCast (litCoolHue). `cutscenes` (the night neon and rooftops cutscenes) play from their first shot in the scenario's second step (part cuts) and every shot is measured `at` its seconds (else `cutAt`) as cut_<shot id>; `shots` lists the ones that must be measured. P7-311: a red to red orange lit cast (litRedHue, 10 to 40 degrees: a red neon or lantern washing the floor) takes litRedCast; only orange to yellow (litWarmHue 40 to 100) is left to the warm share. Exemptions rechecked: rooftops_dusk_catwalk (under the limit) and cut_M23_outro_s1 (a small cooling lift on the shot) removed, cut_M49_climb_s4 removed (the neon's drawn light capped).",
   "limit": {
     "cast": 0.04,
     "warm": 0.4,
@@ -19,12 +19,17 @@
     "litTo": 0.98,
     "litMin": 0.25,
     "litWarmHue": [
-      10,
+      40,
       100
     ],
     "litCoolHue": [
       225,
       300
+    ],
+    "litRedCast": 0.07,
+    "litRedHue": [
+      10,
+      40
     ]
   },
   "spawns": [
@@ -257,12 +262,9 @@
   ],
   "exempt": {
     "inari_shrine_table": "framed on the hall lantern's own pool: the offering cloth and the bowls are what the lantern lights, the stone round them stays grey",
-    "gadoshita_grill": "framed on the yakitori grill's own pool: its fire, its lanterns and the railway brick they light; the asphalt and the deck stay grey (P7-230: 0.056 to 0.047 after neutral brick tints, a cooler grade and saturation 1.0)",
-    "rooftops_dusk_catwalk": "the sunset sky (the painted dusk backdrop, the light of the scene) fills the top half of the frame; the roofs and the catwalk under it stay near neutral",
-    "inari_shrine_tunnel": "the senbon torii: the vermilion lacquer is the subject of the view (a material, not a light or grade tint); the floor and the dark between the gates stay grey",
-    "cut_M23_outro_s1": "P7-292 measured, not changed: Haru on the gravel under the hut's wall lamp in the fog; the warm (44%) is that lamp's own pool on the wall and the gravel, the base cast 0.033 is under the limit (M23 was not in P7-292's scope)",
-    "cut_M27_outro_s1": "P7-233: the low sun itself lights the wall (warm share 41 to 62%, base cast at the limit); the reason is in M27_outro's note",
-    "cut_M27_outro_s3": "P7-233: the low sun itself lights the wall (warm share 41 to 58%, base cast at the limit); the reason is in M27_outro's note",
-    "cut_M49_climb_s4": "framed on the 黒沢 neon itself, the subject of the shot (its red tubes fill half the frame and light the wet roof under them); a follow-up judges the roof's red wash by eye"
+    "gadoshita_grill": "framed on the yakitori grill's own pool: its fire, its lanterns and the railway brick they light; the asphalt and the deck stay grey (P7-230: 0.056 to 0.047 after neutral brick tints, a cooler grade and saturation 1.0); P7-311: its lit cast (0.077 at hue 35) is also over the new red orange limit (0.07): the lanterns' own pool on the brick",
+    "inari_shrine_tunnel": "the senbon torii: the vermilion lacquer is the subject of the view (a material, not a light or grade tint); the floor and the dark between the gates stay grey; P7-311: lit 0.116 at hue 18, the lacquer itself, over the red orange limit by design",
+    "cut_M27_outro_s1": "P7-233, rechecked P7-311: the low sun itself lights the wall, the subject of the shot (warm share 58 to 62% on screen, base cast at the limit, lit 0.062 at hue 57, orange so the warm share judges it); the shot already has a cooling grade lift (0.9, 1.02, 1.1), and cooling it under 40% would grey the sunset. The reason is in M27_outro's note",
+    "cut_M27_outro_s3": "P7-233, rechecked P7-311: the low sun itself lights the wall (warm share 58% on screen, base cast at the limit, lit 0.062 at hue 58); the same cooling lift as s1, and the same reason in M27_outro's note"
   }
 }

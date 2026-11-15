@@ -300,6 +300,8 @@ export interface LetterParts {
   panel: Practical;
   lightP: Practical;
   light: THREE.PointLight;
+  /** P7-311: what the gem reads while the letter is lit (the light is drawn weaker, `lightP.lightBase`). Default: the drawn base. */
+  stealthBase?: number;
   /** Sets the light's base where something else also draws it (the storm's flash). */
   setLightBase(cd: number): void;
 }
@@ -348,7 +350,7 @@ export class LetterView {
     const low = Math.max(0, Math.min(1, 1 - (angle - 0.3) / 0.8));
     P.setLightBase(this.lightBase * k * low);
     // The gem reads the neon as it was until it breaks.
-    setStealthIntensity(P.light, dead ? 0 : this.lightBase);
+    setStealthIntensity(P.light, dead ? 0 : (P.stealthBase ?? this.lightBase));
     // The light rides with the letter, never under the roof.
     const [hx, hy] = LETTER_FALL.hinge;
     const dx = this.lightAt.x - hx;

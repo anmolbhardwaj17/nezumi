@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-15T00:17:38.630Z",
+  "updated": "2026-11-15T00:32:51.613Z",
   "phases": [
     {
       "id": "P0",
@@ -22153,10 +22153,13 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
-      "notes": [],
-      "created": "2026-11-14T15:11:58.182Z"
+      "status": "doing",
+      "attempts": 1,
+      "notes": [
+        "Paused 2026-11-15 06:03 (load 26 with two builders); partial work in .worktrees/lane2; resume after P7-311."
+      ],
+      "created": "2026-11-14T15:11:58.182Z",
+      "started": "2026-11-15T00:27:39.101Z"
     },
     {
       "id": "P7-307",
@@ -22189,10 +22192,11 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-11-14T18:45:15.915Z"
+      "created": "2026-11-14T18:45:15.915Z",
+      "started": "2026-11-15T00:27:39.156Z"
     },
     {
       "id": "P7-309",

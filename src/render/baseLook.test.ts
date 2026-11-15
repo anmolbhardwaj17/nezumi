@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
-import { BASE_HUE_LIMIT, BASE_LOOK, BASE_LOOK_REGIONS, COOL_CAST_HUE, LIT_COOL_HUE, LIT_WARM_HUE, WARM_HUE, baseLookProblems, chromaOf, litCastLimit } from './baseLook';
+import { BASE_HUE_LIMIT, BASE_LOOK, BASE_LOOK_REGIONS, COOL_CAST_HUE, LIT_COOL_HUE, LIT_RED_HUE, LIT_WARM_HUE, WARM_HUE, baseLookProblems, chromaOf, litCastLimit } from './baseLook';
 import { GRADE_BOOK } from './grade';
 import { DEN_LOOK } from '../world/regions/den';
 import { PACHINKO_LOOK } from '../world/regions/pachinko';
@@ -94,13 +94,13 @@ describe('base look rule (P7-229, P7-230)', () => {
 
   it('huecheck.mjs and the hue_all gate measure with the same hue limit', () => {
     const src = fs.readFileSync(path.resolve(__dirname, '../../harness/bin/huecheck.mjs'), 'utf8');
-    const m = /export const HUE_LIMIT = \{ cast: ([\d.]+), warm: ([\d.]+), baseShare: ([\d.]+), chroma: ([\d.]+), coolCast: ([\d.]+), warmHue: \[(\d+), (\d+)\], coolHue: \[(\d+), (\d+)\], litCast: ([\d.]+), litFrom: ([\d.]+), litTo: ([\d.]+), litMin: ([\d.]+), litWarmHue: \[(\d+), (\d+)\], litCoolHue: \[(\d+), (\d+)\]/.exec(src);
+    const m = /export const HUE_LIMIT = \{ cast: ([\d.]+), warm: ([\d.]+), baseShare: ([\d.]+), chroma: ([\d.]+), coolCast: ([\d.]+), warmHue: \[(\d+), (\d+)\], coolHue: \[(\d+), (\d+)\], litCast: ([\d.]+), litFrom: ([\d.]+), litTo: ([\d.]+), litMin: ([\d.]+), litWarmHue: \[(\d+), (\d+)\], litCoolHue: \[(\d+), (\d+)\], litRedCast: ([\d.]+), litRedHue: \[(\d+), (\d+)\]/.exec(src);
     expect(m).not.toBeNull();
     const L = BASE_HUE_LIMIT;
-    const want = [L.cast, L.warm, L.baseShare, L.chroma, L.coolCast, ...WARM_HUE, ...COOL_CAST_HUE, L.litCast, L.litFrom, L.litTo, L.litMin, ...LIT_WARM_HUE, ...LIT_COOL_HUE];
-    expect(m?.slice(1, 18).map(Number)).toEqual(want);
+    const want = [L.cast, L.warm, L.baseShare, L.chroma, L.coolCast, ...WARM_HUE, ...COOL_CAST_HUE, L.litCast, L.litFrom, L.litTo, L.litMin, ...LIT_WARM_HUE, ...LIT_COOL_HUE, L.litRedCast, ...LIT_RED_HUE];
+    expect(m?.slice(1, 21).map(Number)).toEqual(want);
     const gate = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../../harness/verify/hue_all.json'), 'utf8')).limit;
-    expect([gate.cast, gate.warm, gate.baseShare, gate.chroma, gate.coolCast, ...gate.warmHue, ...gate.coolHue, gate.litCast, gate.litFrom, gate.litTo, gate.litMin, ...gate.litWarmHue, ...gate.litCoolHue]).toEqual(want);
+    expect([gate.cast, gate.warm, gate.baseShare, gate.chroma, gate.coolCast, ...gate.warmHue, ...gate.coolHue, gate.litCast, gate.litFrom, gate.litTo, gate.litMin, ...gate.litWarmHue, ...gate.litCoolHue, gate.litRedCast, ...gate.litRedHue]).toEqual(want);
   });
 
   it('P7-292: a magenta or cyan lit cast is held to litCast, a warm one is left to the warm share, a blue one takes coolCast', () => {
@@ -108,6 +108,17 @@ describe('base look rule (P7-229, P7-230)', () => {
     expect(litCastLimit(5)).toBe(BASE_HUE_LIMIT.litCast);
     expect(litCastLimit(195)).toBe(BASE_HUE_LIMIT.litCast);
     expect(litCastLimit(40)).toBeNull();
+    expect(litCastLimit(70)).toBeNull();
     expect(litCastLimit(250)).toBe(BASE_HUE_LIMIT.coolCast);
+  });
+
+  it('P7-311: a red to red orange lit cast (a red neon flood) takes litRedCast, between the magenta and no limit', () => {
+    expect(litCastLimit(10)).toBe(BASE_HUE_LIMIT.litRedCast);
+    expect(litCastLimit(17)).toBe(BASE_HUE_LIMIT.litRedCast);
+    expect(litCastLimit(39.5)).toBe(BASE_HUE_LIMIT.litRedCast);
+    expect(litCastLimit(9.5)).toBe(BASE_HUE_LIMIT.litCast);
+    expect(BASE_HUE_LIMIT.litRedCast).toBeGreaterThan(BASE_HUE_LIMIT.litCast);
+    // The old M49 neon on the wet roof (s4 0.107 at 17, s5 0.075 at 19) is over it.
+    expect(0.075).toBeGreaterThan(litCastLimit(19) as number);
   });
 });

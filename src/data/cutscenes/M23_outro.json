@@ -1,7 +1,7 @@
 {
   "id": "M23_outro",
   "mission": "M23",
-  "note": "P7-189 outro (data only, not wired: P7-180 plays it after the mission's last objective, then fades to results). Reuses existing line ids, no new story. Camera points are computed from the anchors and not yet checked in engine: the sequencer's probe pulls a blocked camera in, and the P7-180 builder should look at each shot. Haru at the antenna, away from the white cat (M23_end). Ginko and Denki speak over the radio. Last shot: he looks back over the fog toward the shrine, safe and shaken.",
+  "note": "P7-189 outro (data only, not wired: P7-180 plays it after the mission's last objective, then fades to results). Reuses existing line ids, no new story. Camera points are computed from the anchors and not yet checked in engine: the sequencer's probe pulls a blocked camera in, and the P7-180 builder should look at each shot. Haru at the antenna, away from the white cat (M23_end). Ginko and Denki speak over the radio. Last shot: he looks back over the fog toward the shrine, safe and shaken. P7-311: s1 has a small cooling grade lift (gain 0.94, 1.0, 1.06): the hut lamp's warm on the wall and the gravel went from 44% of the base to 31%, so it no longer needs a hue exemption.",
   "region": "rooftops",
   "variant": {
     "time": "night",
@@ -25,6 +25,13 @@
       "framing": "Close on Haru, panting, fog behind him.",
       "duration": 3.5,
       "exposure": 1.1,
+      "grade": {
+        "gain": [
+          0.94,
+          1.0,
+          1.06
+        ]
+      },
       "actors": [
         {
           "who": "haru",

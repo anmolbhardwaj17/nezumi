@@ -61,7 +61,7 @@ export const COOL_CAST_HUE: readonly [number, number] = [110, 300];
  * takes the looser `coolCast`; any other cast (red, magenta, orange, yellow) keeps `cast`. Scenario hue_all gates it on every
  * look proof pose and region spawn (harness/verify/hue_all.json mirrors these numbers).
  */
-export const BASE_HUE_LIMIT = { cast: 0.04, warm: 0.4, baseShare: 0.88, chroma: 0.04, coolCast: 0.07, litCast: 0.05, litFrom: 0.4, litTo: 0.98, litMin: 0.25 } as const;
+export const BASE_HUE_LIMIT = { cast: 0.04, warm: 0.4, baseShare: 0.88, chroma: 0.04, coolCast: 0.07, litCast: 0.05, litFrom: 0.4, litTo: 0.98, litMin: 0.25, litRedCast: 0.07 } as const;
 
 /**
  * P7-292: the lit subject's flood (Anmol 2026-11-15, M30's finale: "what is this color grading?"). The base cast misses a
@@ -72,11 +72,18 @@ export const BASE_HUE_LIMIT = { cast: 0.04, warm: 0.4, baseShare: 0.88, chroma: 
  * hue (`LIT_WARM_HUE`) is the warm share's job (lamp pools are warm by design), a blue one (`LIT_COOL_HUE`, the night's
  * navy, the drains) takes `coolCast`. Calibrated on every hue_all frame (the highest magenta 0.042, the pachinko service gap;
  * cyan 0.037) against the old M30 finale (0.058 to 0.082 at hue 327 to 349).
+ * P7-311: a red to red orange lit cast (`LIT_RED_HUE`, 10 to 40 degrees: a red neon or a red lantern washing the floor and
+ * the characters) was skipped as warm, so the M49 neon's red on the wet roof (0.107 at hue 17) passed. It now takes
+ * `litRedCast` (0.07): above the magenta limit, since orange lamp pools lean into this band by design (the alley lanterns,
+ * the den's candle floor: up to 0.063), but under the old M49 floods (0.075 to 0.107) and the shrine tunnel's vermilion.
+ * Only hue 40 to 100 (orange to yellow: candles, bulbs, the low sun) is left to the warm share.
  */
-export const LIT_WARM_HUE: readonly [number, number] = [10, 100];
+export const LIT_RED_HUE: readonly [number, number] = [10, 40];
+export const LIT_WARM_HUE: readonly [number, number] = [40, 100];
 export const LIT_COOL_HUE: readonly [number, number] = [225, 300];
 /** P7-292: the limit on a lit cast of hue `h` (degrees), or null when the warm share judges it. */
 export function litCastLimit(h: number): number | null {
+  if (h >= LIT_RED_HUE[0] && h < LIT_RED_HUE[1]) return BASE_HUE_LIMIT.litRedCast;
   if (h >= LIT_WARM_HUE[0] && h <= LIT_WARM_HUE[1]) return null;
   if (h >= LIT_COOL_HUE[0] && h <= LIT_COOL_HUE[1]) return BASE_HUE_LIMIT.coolCast;
   return BASE_HUE_LIMIT.litCast;

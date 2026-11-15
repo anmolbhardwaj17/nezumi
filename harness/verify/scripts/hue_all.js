@@ -24,12 +24,15 @@ const fail = (reason) => ({ ok: false, reason, log, summary: { rows, problems } 
 const LIM = H.limit;
 const exempt = H.exempt || {};
 const only = (new URLSearchParams(location.search).get('hueviews') || '').split(',').filter(Boolean);
-// P7-292: the scenario runs this script twice: `window.__huePart` 'frames' (look proof poses and spawns), then 'cuts' (the
-// cutscenes), each step with its own timeout. Unset: both.
+// P7-292: the scenario runs this script in parts, each step with its own timeout: `window.__huePart` 'poses' (the look proof
+// poses), 'spawns' (the region spawns), 'cuts' (the cutscenes); 'frames' is poses and spawns. Unset: all. P7-311: the
+// frames step ran near its 720 s timeout under load, so the poses and the spawns are now two steps.
 const PART = window.__huePart || 'all';
-const doFrames = PART !== 'cuts';
-const doCuts = PART !== 'frames';
-if ((PART !== 'cuts' && (!P || !Array.isArray(P.views))) || !H || !H.limit || !Array.isArray(H.spawns)) return { ok: false, reason: 'scenario data needs {poses, hue}', log };
+const doPoses = PART === 'all' || PART === 'frames' || PART === 'poses';
+const doSpawns = PART === 'all' || PART === 'frames' || PART === 'spawns';
+const doFrames = doPoses || doSpawns;
+const doCuts = PART === 'all' || PART === 'cuts';
+if ((doPoses && (!P || !Array.isArray(P.views))) || !H || !H.limit || !Array.isArray(H.spawns)) return { ok: false, reason: 'scenario data needs {poses, hue}', log };
 const want = (name) => !only.length || only.some((o) => name === o || name.startsWith(`${o}_`));
 const grounded = () => D.state().player && D.state().player.grounded;
 const r4 = (n) => Math.round(n * 10000) / 10000;
@@ -87,6 +90,7 @@ function hueOf(rgb) {
 
 /** P7-292: the limit on a lit cast of hue h (baseLook.ts litCastLimit): null for a warm hue (the warm share judges it). */
 function litLimit(h) {
+  if (h >= LIM.litRedHue[0] && h < LIM.litRedHue[1]) return LIM.litRedCast;
   if (h >= LIM.litWarmHue[0] && h <= LIM.litWarmHue[1]) return null;
   if (h >= LIM.litCoolHue[0] && h <= LIM.litCoolHue[1]) return LIM.coolCast;
   return LIM.litCast;
@@ -127,7 +131,7 @@ async function load(region, variant) {
 
 try {
   const settle = P && typeof P.settle === 'number' ? P.settle : 0.6;
-  for (const v of (doFrames ? P.views : []).filter((x) => !x.hub && want(x.id))) {
+  for (const v of (doPoses ? P.views : []).filter((x) => !x.hub && want(x.id))) {
     await load(v.region, v.variant);
     for (const [cmd, args] of v.stage || []) D.region(cmd, args);
     for (const p of v.poses) {
@@ -145,7 +149,7 @@ try {
       await measure(`${v.id}_${p.id}`, v.region, v.variant);
     }
   }
-  for (const s of H.spawns.filter((x) => doFrames && want(x.name))) {
+  for (const s of H.spawns.filter((x) => doSpawns && want(x.name))) {
     const variant = { time: s.time, weather: s.weather };
     await load(s.region, variant);
     await measure(s.name, s.region, variant);
@@ -176,7 +180,7 @@ try {
     note(`${c.id}: ${took.size} shots measured`);
     await S.waitSim(0.5);
   }
-  const mine = (k) => (k.startsWith('cut_') ? doCuts : doFrames);
+  const mine = (k) => (k.startsWith('cut_') ? doCuts : H.spawns.some((s) => s.name === k) ? doSpawns : doPoses);
   const unused = Object.keys(exempt).filter((k) => !only.length && mine(k) && !rows.some((r) => r.name === k));
   if (unused.length) problems.push(`exempt names no frame measured: ${unused.join(', ')}`);
   note(`${rows.length} frames, ${rows.filter((r) => r.over && !r.exempt).length} over the limit, ${rows.filter((r) => r.over && r.exempt).length} exempt`);
