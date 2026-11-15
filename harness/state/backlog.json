@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-15T05:27:56.896Z",
+  "updated": "2026-11-15T06:06:10.034Z",
   "phases": [
     {
       "id": "P0",
@@ -21636,13 +21636,16 @@
       "agent": "builder",
       "priority": 2,
       "kind": "polish",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "From the P7-279 verifier: black stretch-wrapped pallet loads read near black at storm night (lighter wrap or rim tint); replace the 3 extinguisher stand-ins in harbor/dressing.ts EXTINGUISHERS with the P7-288 prefab."
       ],
       "created": "2026-11-14T08:40:30.734Z",
-      "started": "2026-11-15T04:53:45.296Z"
+      "started": "2026-11-15T04:53:45.296Z",
+      "done": "2026-11-15T06:06:09.962Z",
+      "summary": "Harbor day look: cooler sky and fog, exposure 0.88, lower key, darker warm floor tint by day, first region day grade harbor/day/* (sat 0.85); route A tarps lifted (softenMap, slate tint); 3 extinguisher stand-ins replaced by the P7-288 prefab; harbor rebaked. Verifier PASS: day reads as a daytime harbor, not grey or washed out; tarps read at storm night; real extinguishers; lightcheck, hue_all, preset_grade ok; harbor views and routes A to D, medium_dpr2 60 fps; M44 and M46 ok; quick OK.",
+      "commit": "dd617b65"
     },
     {
       "id": "P7-281",
@@ -22399,7 +22402,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "Also koban polish from P7-283 verifier: blue mop bucket at the hall view's right edge is large and saturated; interrogation and camera room dressing subtle at rat eye; pachinko extinguisher bracket barely visible from the game camera; take one arcade carton and prize counter label close-up."
+        "Also koban polish from P7-283 verifier: blue mop bucket at the hall view's right edge is large and saturated; interrogation and camera room dressing subtle at rat eye; pachinko extinguisher bracket barely visible from the game camera; take one arcade carton and prize counter label close-up.",
+        "Harbor polish from P7-280 verifier: crane leg yellow very saturated (girder tint 0xd0a028, take some chroma off); storm dock_edge close pose shows a near blown cream surface by a lamp; day sky through the warehouse door is a plain gradient."
       ],
       "created": "2026-11-15T02:47:40.327Z"
     },
