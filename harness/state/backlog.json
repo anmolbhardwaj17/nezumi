@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-15T04:31:18.733Z",
+  "updated": "2026-11-15T04:53:22.569Z",
   "phases": [
     {
       "id": "P0",
@@ -21563,13 +21563,13 @@
       "agent": "builder",
       "priority": 1,
       "kind": "polish",
-      "status": "todo",
-      "attempts": 1,
+      "status": "doing",
+      "attempts": 2,
       "notes": [
         "attempt 1 failed: Verifier: budgets kept (west 209 calls, 217.1 MB), shotengai_look, M04, M09, bakes, quick ok. FAIL: 6 of 9 audit views unchanged at rat height (vending_row, pachinko_entrance, roof_walkway, street_east, street_west, bicycle_rack): piers and shutters still read bare; add larger or denser rat-height items against piers and shutter bottoms in the cells those cameras see, checked in ea_sg_* shots. Alley mouth bin and grey bag cut off at the left frame edge (bag reads as a clipped pipe): pull fully into frame or drop. cut_M04_outro_s1 cast sits on the 0.04 limit and flakes (0.0401 fail, 0.0400 pass): give it a real margin (0.036 or less), rerun hue_all twice. Polish: koban planter shrubs read as dark green melon blobs at night."
       ],
       "created": "2026-11-14T08:40:30.592Z",
-      "started": "2026-11-15T02:30:39.877Z"
+      "started": "2026-11-15T04:34:34.257Z"
     },
     {
       "id": "P7-278",
@@ -21703,11 +21703,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "polish",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-14T08:40:30.877Z",
-      "started": "2026-11-15T03:31:50.089Z"
+      "started": "2026-11-15T03:31:50.089Z",
+      "done": "2026-11-15T04:53:22.501Z",
+      "summary": "Koban hall notice board, water cooler, mop and bucket, clock, coat hooks; hall end cabinet and waste basket; interrogation radiator stain, cup and ashtray; camera room cables and power strip. Verifier PASS: rooms read lived in (hall clearly, others subtly), koban views, routes A to C, medium_dpr2, M35 ok.",
+      "commit": "27ecfd30"
     },
     {
       "id": "P7-284",
@@ -21809,11 +21812,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "mentor",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-14T08:46:51.688Z",
-      "started": "2026-11-15T03:31:50.037Z"
+      "started": "2026-11-15T03:31:50.037Z",
+      "done": "2026-11-15T04:53:22.430Z",
+      "summary": "Shared fireExtinguisher prefab (about 850 tris: lathed body, valve and lever, gauge, hose and nozzle, label, bracket, wall sign) in koban, kujo and pachinko; label atlas 256x320. Verifier PASS: reads as a real extinguisher at game camera and rat eye in all three lightings; dpr2 gates ok; bakes fresh; M35 and M43 ok; harbor carton, kitchen and den labels correct after the merge; quick OK.",
+      "commit": "27ecfd30"
     },
     {
       "id": "P7-289",
@@ -22391,7 +22397,9 @@
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "Also koban polish from P7-283 verifier: blue mop bucket at the hall view's right edge is large and saturated; interrogation and camera room dressing subtle at rat eye; pachinko extinguisher bracket barely visible from the game camera; take one arcade carton and prize counter label close-up."
+      ],
       "created": "2026-11-15T02:47:40.327Z"
     },
     {
