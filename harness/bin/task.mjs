@@ -7,6 +7,7 @@ import os from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { PATHS, ROOT, readJSON, writeJSON, readJSONL, appendJSONL, appendJournal, nowISO, git, parseArgs, splitList, treeHash } from './lib.mjs';
 import { loadMissions, solutionIds, phaseRequired, requiredMissions, missionReasons } from './missionset.mjs';
+import { isPlayerFacing, checkVerified, refusalText } from './doneguard.mjs';
 import { ensureAllCopy, fullRunReasons, decideRetry, failedItems, changedSince, loadSharedPaths, retryFile } from './gatecheck.mjs';
 
 const HELP = `NEZUMI task CLI
@@ -20,7 +21,8 @@ const HELP = `NEZUMI task CLI
                                     ALL_PHASES_DONE            run: task.mjs gate --final
   show <id>                       Full task JSON
   start <id>                      Mark doing (attempts += 1)
-  done <id> --summary "..."       Mark done, journal it
+  done <id> --summary "..."       Mark done, journal it. Player facing tasks (builder, kind not tooling/docs/data/content)
+                                    also need --verified "<verifier report path or PASS line>" (recorded as task.verified)
   fail <id> --reason "..."        Back to todo with the reason (3rd failure => blocked)
   block <id> --reason "..."       Mark blocked
   unblock <id> [--note "..."]     Back to todo, attempts reset
@@ -249,12 +251,16 @@ switch (cmd) {
   case 'done': {
     const b = loadBacklog(); const t = taskById(b, args._[1]);
     if (!args.summary || args.summary === true) { console.error('done needs --summary "what changed and how it was verified"'); process.exit(2); }
+    // P7-297: the quality bar. A player facing task needs a verifier PASS; other tasks may still record one.
+    const ver = checkVerified(args.verified, ROOT);
+    if (isPlayerFacing(t) && !ver.ok) { console.error(refusalText(t, ver)); process.exit(2); }
     t.status = 'done'; t.done = nowISO(); t.summary = String(args.summary);
+    if (ver.ok) t.verified = ver.value;
     t.commit = git('rev-parse --short HEAD') || null;
     saveBacklog(b);
     const st = loadState();
     saveState({ currentTask: null, lastTaskDone: t.id, tasksDoneSinceArtPass: (t.agent === 'art-director' ? 0 : (st.tasksDoneSinceArtPass || 0) + 1) });
-    appendJournal(`[${t.id}] done: ${t.summary}`);
+    appendJournal(`[${t.id}] done: ${t.summary}${t.verified ? ` (verified: ${t.verified})` : ''}`);
     print(`done ${t.id}`); break;
   }
 

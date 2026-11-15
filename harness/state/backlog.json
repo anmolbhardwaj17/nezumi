@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-15T10:50:48.829Z",
+  "updated": "2026-11-15T12:00:30.534Z",
   "phases": [
     {
       "id": "P0",
@@ -21887,7 +21887,9 @@
       "kind": "bug",
       "status": "doing",
       "attempts": 1,
-      "notes": [],
+      "notes": [
+        "Built in lane2, committed edeb67d1, snapshot .worktrees/verify2. Waiting for the verifier slot (P7-313 verifier running). Cause: morning debris plank at (26.3,-2.7) drawn as a plain pale box; now a weathered board, moved to (27.3,2.3)."
+      ],
       "created": "2026-11-14T09:03:38.813Z",
       "started": "2026-11-15T10:50:48.828Z"
     },
@@ -22011,10 +22013,11 @@
       "agent": "builder",
       "priority": 1,
       "kind": "tooling",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-11-14T11:26:55.487Z"
+      "created": "2026-11-14T11:26:55.487Z",
+      "started": "2026-11-15T11:27:04.120Z"
     },
     {
       "id": "P7-298",
@@ -22338,11 +22341,15 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-14T22:36:42.046Z",
-      "started": "2026-11-15T10:24:15.502Z"
+      "started": "2026-11-15T10:24:15.502Z",
+      "done": "2026-11-15T12:00:30.505Z",
+      "summary": "Trip start hitch was the M02 cook built in kitchen prewarm (27.7 ms task); arriving humans now meshed in a worker (humanShapeAhead), connector props sliced. Verifier PASS (snapshot 251bad7a): loading_m01_m02 flakecheck 5/5 at load 15 to 29, own quick OK 43 scenarios 0 errors, cook in M02 and M07 matches the lab reference, M02 and M07 replays ok.",
+      "verified": "verifier PASS on snapshot 251bad7a (2026-11-15)",
+      "commit": "251bad7a"
     },
     {
       "id": "P7-314",
