@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-15T06:55:10.141Z",
+  "updated": "2026-11-15T10:50:48.829Z",
   "phases": [
     {
       "id": "P0",
@@ -21439,14 +21439,17 @@
       "agent": "builder",
       "priority": 3,
       "kind": "perf",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "Verifier: looks and budget ok, but p7_258_cuts could not be judged (load 25 to 47). Rerun alone when uptime load is under 12: node harness/bin/verify.mjs --only p7_258_cuts --no-build in .worktrees/verify2. Pass: done. Fail: fix the look-ahead stalls.",
         "Also rerun p7_255_s1 alone on a quiet machine (failed under load in the P7-007 verify)."
       ],
       "created": "2026-11-14T07:16:38.645Z",
-      "started": "2026-11-14T07:54:46.968Z"
+      "started": "2026-11-14T07:54:46.968Z",
+      "done": "2026-11-15T10:24:08.246Z",
+      "summary": "Perf leftovers already verified for looks and budget; p7_258_cuts and p7_255_s1 rerun alone on a quiet machine (load 4 to 10): both ok, 0 console errors.",
+      "commit": "b2e1a1dd"
     },
     {
       "id": "P7-273",
@@ -21882,10 +21885,11 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-11-14T09:03:38.813Z"
+      "created": "2026-11-14T09:03:38.813Z",
+      "started": "2026-11-15T10:50:48.828Z"
     },
     {
       "id": "P7-292",
@@ -22334,10 +22338,11 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-11-14T22:36:42.046Z"
+      "created": "2026-11-14T22:36:42.046Z",
+      "started": "2026-11-15T10:24:15.502Z"
     },
     {
       "id": "P7-314",
@@ -22351,10 +22356,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "tooling",
-      "status": "todo",
-      "attempts": 0,
+      "status": "done",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-11-14T23:38:40.001Z"
+      "created": "2026-11-14T23:38:40.001Z",
+      "started": "2026-11-15T10:24:15.553Z",
+      "done": "2026-11-15T10:50:41.875Z",
+      "summary": "p7_255_s1 judges the cut frame (i >= lift) and fails on s1 tail frames over 100 ms not under a still; negative control ?p7255block=80 fails at 88 ms. Self-check: verify --only ok (worst 19 to 20 ms), flakecheck 10/10 twice at load 10 to 22, quick ok except one p7_255_s1 first-second flake (unchanged rule, passed 20 reruns; noted per low usage flake rule).",
+      "commit": "dbaf32fa"
     },
     {
       "id": "P7-315",

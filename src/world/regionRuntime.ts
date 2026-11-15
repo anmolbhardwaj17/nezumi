@@ -79,6 +79,7 @@ import { RIVAL_FEEL, type RivalSpec } from '../actors/dobu/rival';
 import type { PupCounts } from '../actors/pup/pupLine';
 import type { LeaderFrame } from '../actors/ai/follower';
 import type { CatPoseName } from '../actors/cat/catPoses';
+import { humanShapeAhead } from '../actors/human/humanShapeAhead';
 import { buildGuardLook, type Guard, type GuardAct, type GuardSeat, type GuardInfo, type GuardLook, type PlayerView } from '../actors/ai/guard';
 import type { RoutePoint } from '../actors/ai/brain';
 import { isCrowSpawn, isGonzoSpawn, isHumanSpawn, isShiroBossSpawn, type ActorSpawn } from '../actors/ai/spawn';
@@ -4349,6 +4350,8 @@ export class RegionRuntime {
     this.tripT0 = performance.now();
     this.tripMarks = [];
     this.markTrip('start');
+    // P7-313: the next region's arriving humans are meshed in a worker while the connector builds and the rat crosses.
+    void this.arrivalShapesAhead(route.to.region).catch(() => false);
     const variant = this.lastVariant ?? this.render.variant;
     const seen = this.saveStore?.get().eventsSeen.includes(connectorSeenKey(route.def.id)) ?? false;
     const mode = tripMode(seen, modeOverride);
@@ -4504,13 +4507,23 @@ export class RegionRuntime {
     if (this.carrierForecast?.(id) || o.carried) showCarrierLights(built.root);
     // P7-098: one body a frame (the cook is about 27 ms), then the stand-ins, so no frame of the trip carries them all.
     const looks: GuardLook[] = [];
+    this.markTrip(`${id} prewarm`);
+    // P7-313: the humans' mesh arrays come from a worker (started with the trip): building them here was one 25 to 30 ms
+    // task (the M02 cook), 106 to 179 ms on a loaded machine, at the start of the trip.
+    let shaped = false;
+    await capWait(this.arrivalShapesAhead(id).then((ok) => (shaped = ok)), SHAPE_WAIT_MS);
+    this.markTrip(`${id} shapes ${shaped ? 'ready' : 'not ready'}`);
     for (const spec of arrival?.actors ?? []) {
       // P3-010: a camera has no human body to build ahead (it is a few boxes, built on spawn).
       if (!isHumanSpawn(spec)) continue;
+      const tl = performance.now();
       looks.push(buildGuardLook(spec, this.game.bus));
+      this.markTrip(`${id} look ${spec.id} ${round1(performance.now() - tl)} ms`);
       await nextFrame();
     }
+    const tw = performance.now();
     const warm = arrival?.warm?.() ?? null;
+    if (warm) this.markTrip(`${id} warm ${round1(performance.now() - tw)} ms`);
     if (looks.length > 0 || warm) await nextFrame();
     // P4-050: the run time actors' stand-ins, their shapes from the workers, in a frame of their own.
     const late = this.runtimeActorForecast(id);
@@ -4590,6 +4603,20 @@ export class RegionRuntime {
       this.markTrip(`${id} drawn index`);
     }
     this.lastPrewarm = { id, ...stats, ms: Math.round(performance.now() - t0) };
+  }
+
+  /**
+   * P7-313: starts the worker builds of the mesh arrays of the humans a mission adds when region `id` loads (its arrival
+   * forecast), so `prewarm` only wraps them in buffers. Resolves true once every one is cached (or there are none).
+   */
+  private arrivalShapesAhead(id: string): Promise<boolean> {
+    const arrival = this.arrivalForecast?.(id) ?? null;
+    const jobs: Array<Promise<boolean>> = [];
+    for (const spec of arrival?.actors ?? []) {
+      if (!isHumanSpawn(spec)) continue;
+      jobs.push(humanShapeAhead(spec.archetype, { ...(spec.bareHands ? { bareHands: true } : {}), ...(spec.carry ? { carry: spec.carry } : {}) }));
+    }
+    return Promise.all(jobs).then((r) => r.every(Boolean));
   }
 
   private prewarmOff = false;
@@ -6481,6 +6508,8 @@ export class RegionRuntime {
       this.game.profileSteps(this.profileN);
       return this.profileN;
     }
+    // P7-313: the last background builds with their longest stretches between slices (wall clock ms).
+    if (cmd === 'buildLog') return this.manager.buildLog.map((b) => ({ ...b, gaps: [...b.gaps].sort((x, y) => y.ms - x.ms).slice(0, 8) }));
     if (cmd === 'loadProfile') return this.loadProfile ? { ...this.loadProfile, after: { ...this.afterLoad, game: this.game.stepProfile } } : null;
     // Negative control (P2-076): no background shader compile before a connector swap.
     if (cmd === 'prewarmOff') return (this.prewarmOff = a['on'] === true);

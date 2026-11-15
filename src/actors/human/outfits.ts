@@ -2111,6 +2111,14 @@ export function buildHumanArrays(v: HumanVariant, key: string = v.id): FinishedH
   return out;
 }
 
+/** P7-313: true when the arrays under `key` are built (`humanShapeAhead`). */
+export const hasHumanArrays = (key: string): boolean => cache.has(key);
+
+/** P7-313: takes arrays a worker built (`humanShapeWorker.ts`) into the page's cache; the main thread's own build wins. */
+export function adoptHumanArrays(key: string, arrays: FinishedHuman): void {
+  if (!cache.has(key)) cache.set(key, arrays);
+}
+
 /**
  * P3-012: where a variant's worn lamp (`HumanVariant.lamp`) ends up on the finished body: the lens and the beam direction in the
  * rest pose after the head scale, head pitch and stoop of `FINISH` (the same bend the mesh gets), canonical 1.70 m units. The

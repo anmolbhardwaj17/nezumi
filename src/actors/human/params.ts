@@ -512,3 +512,24 @@ export function bareHanded(v: HumanVariant): HumanVariant {
   const { idle: _idle, ...rest } = v;
   return { ...rest, holdL: { pose: plain }, holdR: { pose: plain }, swing: { L: 1, R: 1 } };
 }
+
+/** P4-014: what a human can be given to carry in his left hand, with its arm hold. */
+export type CarryItem = 'basket';
+export const CARRY_HOLD: Record<CarryItem, ArmHold> = { basket: { arm: 0.06, ab: 0.16, elbow: 0.2 } };
+
+/** The variant with the carried item in its left hand (that arm barely swings). */
+export function withCarry(v: HumanVariant, item: CarryItem): HumanVariant {
+  return { ...v, holdL: { item, pose: CARRY_HOLD[item] }, swing: { ...v.swing, L: Math.min(v.swing.L, 0.2) } };
+}
+
+/** The body options that change a human's mesh arrays (P2-034 bare hands, P4-014 a carried item). */
+export interface HumanShapeOpts {
+  bareHands?: boolean;
+  carry?: CarryItem;
+}
+
+/** P7-313: the variant a human's mesh is built from, and the key its arrays are cached under (`buildHumanArrays`). */
+export function humanShapeVariant(id: HumanVariantId, o: HumanShapeOpts = {}): { variant: HumanVariant; key: string } {
+  const base = o.bareHands ? bareHanded(humanVariant(id)) : humanVariant(id);
+  return { variant: o.carry ? withCarry(base, o.carry) : base, key: `${id}${o.bareHands ? ':bare' : ''}${o.carry ? `:${o.carry}` : ''}` };
+}

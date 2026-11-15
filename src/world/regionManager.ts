@@ -152,17 +152,28 @@ export class RegionManager {
    * P7-270 debug: the longest stretches a background build ran between two slices (ms and the call site that ended them),
    * so a hitch mid shot names its stage (`region('cutAhead').sliceGaps`).
    */
-  sliceGaps: Array<{ ms: number; at: string }> = [];
+  sliceGaps: Array<{ ms: number; at: string; id?: string; w?: number }> = [];
+  /**
+   * P7-313 debug: the last background builds (wall clock: start, imported, built), each with its longest stretches between
+   * slices, the stretch before the first slice and the tail after the last one included (`region('buildLog')`), so a
+   * hitch in a trip can be matched to the stage that ran in it even when the build began before the trip.
+   */
+  buildLog: Array<{ id: string; start: number; imported: number | null; built: number | null; gaps: Array<{ ms: number; at: string; w: number }> }> = [];
 
-  private timedSlice(): () => Promise<void> {
+  private timedSlice(id: string): () => Promise<void> {
     let resumed = performance.now();
     this.sliceGaps = [];
+    const rec = this.buildLog.find((b) => b.id === id && b.built === null) ?? null;
     return async () => {
       const ms = performance.now() - resumed;
       if (ms > 12) {
         const at = (new Error().stack ?? '').split('\n').slice(2, 4).map((l) => l.trim().replace(/^at /, '').replace(/\(.*\/(src\/[^)]*)\)/, '$1').replace(/https?:\/\/[^ ]*\/assets\//, '')).join(' < ');
-        this.sliceGaps.push({ ms: Math.round(ms), at });
+        this.sliceGaps.push({ ms: Math.round(ms), at, id, w: Math.round(resumed) });
         if (this.sliceGaps.length > 40) this.sliceGaps.sort((x, y) => y.ms - x.ms).splice(20);
+        if (rec) {
+          rec.gaps.push({ ms: Math.round(ms), at, w: Math.round(resumed) });
+          if (rec.gaps.length > 24) rec.gaps.sort((x, y) => y.ms - x.ms).splice(12);
+        }
       }
       await nextFrame();
       resumed = performance.now();
@@ -173,14 +184,27 @@ export class RegionManager {
     const loader = this.loaders[id];
     if (!loader) throw new Error(`unknown region: ${id}`);
     const v = this.variantFor(id, variant);
+    const log = background ? { id, start: Math.round(performance.now()), imported: null as number | null, built: null as number | null, gaps: [] } : null;
+    if (log) {
+      this.buildLog.push(log);
+      if (this.buildLog.length > 8) this.buildLog.shift();
+    }
     const mod = await loader();
     this.onStage?.(id, 'imported');
+    if (log) log.imported = Math.round(performance.now());
     // P7-258: in the background, the bodies the build makes are meshed in workers first (off the main thread).
     if (background && mod.shapesAhead) await mod.shapesAhead(v).catch(() => undefined);
     await onProgress?.(0.25, 'build');
     const ctx = this.ctx();
-    const built = await mod.build(background ? { ...ctx, slice: this.timedSlice() } : ctx, v);
+    const slice = background ? this.timedSlice(id) : null;
+    // P7-313: a background build starts on a frame of its own (the import's or the workers' task may end a frame late).
+    if (slice) await slice();
+    const built = await mod.build(slice ? { ...ctx, slice } : ctx, v);
+    // P7-313: the stretch after a build's last slice (its tail: signs, the static merge, the returned record) ends there,
+    // so the prewarm's first stage that follows starts on a new frame.
+    if (slice) await slice();
     this.onStage?.(id, 'built');
+    if (log) log.built = Math.round(performance.now());
     return { built, variantKey: JSON.stringify(v) };
   }
 

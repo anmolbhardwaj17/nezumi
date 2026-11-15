@@ -393,6 +393,12 @@ try {
   const pl = connPrewarm && connPrewarm.longest ? connPrewarm.longest : null;
   const firstUseMs = connPrewarm && connPrewarm.slowFirstUse ? connPrewarm.slowFirstUse.ms : 0;
   note(`trip start precompile: ${connPrewarm ? `longest slice ${pl ? `${pl.ms} ms (${pl.phase}, ${pl.draws} draws, ${pl.made} made)` : '?'}, slowest first use ${firstUseMs} ms of ${connPrewarm.slowFirstUse ? connPrewarm.slowFirstUse.n : '?'}, frames waited for links ${connPrewarm.waited}` : 'no stats'}`);
+  // P7-313: the background builds around the trip (the kitchen's, started by M02 in the den, can still run at the trip's
+  // start), on the trip's clock, each with its longest stretches between slices, and where the start's longest gap fell.
+  const bl = D.region('buildLog') || [];
+  const rel = (w) => (typeof w === 'number' ? Math.round(w - w1) : null);
+  note(`trip start's longest gap ${startGap} ms in the frame ending at ${gapFrame.t ?? '?'} ms; background builds: ${bl.map((b) => `${b.id} start ${rel(b.start)} imported ${rel(b.imported)} built ${rel(b.built)} [${b.gaps.slice(0, 5).map((g) => `${rel(g.w)}+${g.ms} ${g.at}`).join('; ')}]`).join(' | ') || 'none'}`);
+  note(`trip frames with a main thread gap over 15 ms (end ms+gap, region): ${frames.filter((f) => f.lag > 15).map((f) => `${f.t}+${f.lag} ${f.region === 'conn_den_kitchen' ? 'conn' : f.region}`).join(', ') || 'none'}; start window ends at ${startFrames.length ? startFrames[startFrames.length - 1].t : '?'} ms`);
   const startOutside = startGap >= 100 && !!pl && pl.phase === 'first use' && pl.made === 0 && typeof connPrewarm.waited === 'number' && connPrewarm.waited < 600 && pl.ms >= startGap - 15 && firstUseMs >= 0.8 * startGap && gapFrame.cpuMs !== null && gapFrame.cpuMs <= 50;
   if (startGap >= 100 && !startOutside) return { ok: false, reason: `the trip start blocked the main thread for ${startGap} ms (limit 100)`, log };
   if (startOutside) note(`trip start gap ${startGap} ms is one first use call of a linked program (${firstUseMs} ms): the wait was outside the page`);

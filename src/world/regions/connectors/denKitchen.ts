@@ -257,7 +257,9 @@ async function build(ctx: BuildContext, _variant: RegionVariant): Promise<BuiltR
   k.props.push(...smalls);
   const batch = new PropBatch(propKit, { origin: [-1, -1], cell: 20 });
   batch.placeAll(k.props);
-  const props = batch.build();
+  // P7-313: the props built and merged over frames in the trip's background build (one 19 to 21 ms stretch with the decals).
+  await batch.prebuild(ctx.slice);
+  const props = await batch.buildSliced(ctx.slice);
   root.add(props.group);
   k.colliders.push(...props.colliders);
   disposers.push(() => props.dispose());
@@ -273,7 +275,9 @@ async function build(ctx: BuildContext, _variant: RegionVariant): Promise<BuiltR
     d('decal_water_ring', STEP.x0 + 0.13, STEP.top + 0.002, 2.25, 1.0, 0.4),
     w('decal_rust_streak', x0 + 0.3, 1.2, z1 - 0.004, 0, 1.1),
   ]);
+  await ctx.slice?.();
   const decalsBuilt = decals.build();
+  await ctx.slice?.();
   root.add(decalsBuilt.group);
   disposers.push(() => decalsBuilt.dispose());
 

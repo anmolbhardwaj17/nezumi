@@ -7,7 +7,7 @@ import { GlbHuman } from './glbRig';
 import { Flashlight, WORN_LAMP, humanBeamMaterial, trackBeamAxis } from './flashlight';
 import { buildHumanArrays, lampMount } from './outfits';
 import { FACE_GLSL, faceUniforms } from './face';
-import { BODY, WRIST_Y, type ArmHold, type HumanVariant, type HumanVariantId, bareHanded, humanVariant } from './params';
+import { BODY, WRIST_Y, type CarryItem, type HumanVariant, type HumanVariantId, humanShapeVariant } from './params';
 import type { FinishedGroup, FinishedHuman } from './parts';
 import { BONE_NAMES, type BoneName, PARENT, REST } from './skeleton';
 
@@ -44,14 +44,8 @@ export interface HumanModelOptions {
   carry?: CarryItem;
 }
 
-/** P4-014: what a human can be given to carry in his left hand, with its arm hold. */
-export type CarryItem = 'basket';
-export const CARRY_HOLD: Record<CarryItem, ArmHold> = { basket: { arm: 0.06, ab: 0.16, elbow: 0.2 } };
-
-/** The variant with the carried item in its left hand (that arm barely swings). */
-export function withCarry(v: HumanVariant, item: CarryItem): HumanVariant {
-  return { ...v, holdL: { item, pose: CARRY_HOLD[item] }, swing: { ...v.swing, L: Math.min(v.swing.L, 0.2) } };
-}
+// P7-313: the carry helpers live in params.ts (the human shape worker builds the same variant); kept exported here.
+export { CARRY_HOLD, withCarry, type CarryItem } from './params';
 
 const warned = new Set<string>();
 
@@ -169,9 +163,7 @@ export class HumanModel {
   readonly probeU: ProbeUniforms = probeUniforms();
 
   constructor(id: HumanVariantId, opts: HumanModelOptions = {}) {
-    const base = opts.bareHands ? bareHanded(humanVariant(id)) : humanVariant(id);
-    const v = opts.carry ? withCarry(base, opts.carry) : base;
-    const arraysKey = `${id}${opts.bareHands ? ':bare' : ''}${opts.carry ? `:${opts.carry}` : ''}`;
+    const { variant: v, key: arraysKey } = humanShapeVariant(id, opts);
     this.variant = v;
     const scale = v.height / BODY.height;
     this.rigScale = scale;
