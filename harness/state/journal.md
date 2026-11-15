@@ -2808,3 +2808,5 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-15 10:04 [P7-277] start (attempt 2): Shotengai: dress the bare piers, shutters and the koban corner at rat height
 - 2026-11-15 10:23 [P7-288] done: Shared fireExtinguisher prefab (about 850 tris: lathed body, valve and lever, gauge, hose and nozzle, label, bracket, wall sign) in koban, kujo and pachinko; label atlas 256x320. Verifier PASS: reads as a real extinguisher at game camera and rat eye in all three lightings; dpr2 gates ok; bakes fresh; M35 and M43 ok; harbor carton, kitchen and den labels correct after the merge; quick OK.
 - 2026-11-15 10:23 [P7-283] done: Koban hall notice board, water cooler, mop and bucket, clock, coat hooks; hall end cabinet and waste basket; interrogation radiator stain, cup and ashtray; camera room cables and power strip. Verifier PASS: rooms read lived in (hall clearly, others subtly), koban views, routes A to C, medium_dpr2, M35 ok.
+- 2026-11-15 10:23 [P7-280] start (attempt 1): Harbor day: stop the washed out white floor
+- 2026-11-15 10:57 [P7-319] added: M42 needs a solution script so it can be replayed

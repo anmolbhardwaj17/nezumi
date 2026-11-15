@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-15T04:53:22.569Z",
+  "updated": "2026-11-15T05:27:56.896Z",
   "phases": [
     {
       "id": "P0",
@@ -21636,12 +21636,13 @@
       "agent": "builder",
       "priority": 2,
       "kind": "polish",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "From the P7-279 verifier: black stretch-wrapped pallet loads read near black at storm night (lighter wrap or rim tint); replace the 3 extinguisher stand-ins in harbor/dressing.ts EXTINGUISHERS with the P7-288 prefab."
       ],
-      "created": "2026-11-14T08:40:30.734Z"
+      "created": "2026-11-14T08:40:30.734Z",
+      "started": "2026-11-15T04:53:45.296Z"
     },
     {
       "id": "P7-281",
@@ -22418,6 +22419,21 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-15T03:01:45.073Z"
+    },
+    {
+      "id": "P7-319",
+      "phase": "P7",
+      "title": "M42 needs a solution script so it can be replayed",
+      "desc": "From P7-280: verify.mjs --mission M42 says unknown mission (no src/missions/solutions/M42.solution.ts), so harbor day changes cannot replay it. Write the solution like the other harbor missions (M44, M46). Also from P7-280: the day crane leg girder tint 0xd0a028 reads loud yellow; consider a slightly duller tint.",
+      "accept": [],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "tooling",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-15T05:27:56.895Z"
     }
   ]
 }
