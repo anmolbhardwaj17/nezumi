@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-15T15:40:43.766Z",
+  "updated": "2026-11-15T15:51:37.964Z",
   "phases": [
     {
       "id": "P0",
@@ -22437,11 +22437,15 @@
       "agent": "builder",
       "priority": 2,
       "kind": "polish",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-15T00:17:38.629Z",
-      "started": "2026-11-15T14:57:19.550Z"
+      "started": "2026-11-15T14:57:19.550Z",
+      "done": "2026-11-15T15:51:37.943Z",
+      "summary": "Shrine gate step is a row of uneven chipped stones with moss joints (no straight seam); trunks get bark strips and a faint moon rim; far tree cards redrawn as tufted tiers. Verifier PASS: gate, trees_n, trees_s read by eye, fence reads as lit planks, budget kept (570k tris, 144 calls, 60 fps), shrine views and dress ok, quick OK, M23 ok. Leftover polish (faceted cards looking straight up at rat eye, gritty step fronts) filed as a follow-up.",
+      "verified": "verifier PASS on snapshot e34f1fe9 (2026-11-15)",
+      "commit": "e34f1fe9"
     },
     {
       "id": "P7-316",
@@ -22525,10 +22529,28 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
+      "status": "doing",
+      "attempts": 1,
+      "notes": [],
+      "created": "2026-11-15T14:44:24.070Z",
+      "started": "2026-11-15T15:43:41.553Z"
+    },
+    {
+      "id": "P7-321",
+      "phase": "P7",
+      "title": "Shrine: far canopy cards still faceted looking straight up at rat eye; gate step stone fronts too gritty",
+      "desc": "From the P7-315 verifier: in p7312_v315_trees_s_eye (rat eye looking straight up, top left) a few faceted blue far canopy card shapes remain (not seen from the follow camera). The gate step stone fronts (gate_crop) use a high contrast gritty texture that reads a little like noisy gravel or lichen: lower the contrast or use a larger grain. src/world/regions/inari_shrine/cedars.ts and groundBlend.ts.",
+      "accept": [
+        "trees_s_eye looking up shows no faceted card edges; gate step fronts read as worn stone at 1x; inari_shrine_medium_dpr2 under 600k triangles; quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "polish",
       "status": "todo",
       "attempts": 0,
       "notes": [],
-      "created": "2026-11-15T14:44:24.070Z"
+      "created": "2026-11-15T15:51:37.893Z"
     }
   ]
 }

@@ -2838,3 +2838,6 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-15 21:10 [P7-300] blocked: Paused: Anmol asked for one builder at a time
 - 2026-11-15 21:10 [P7-300] unblocked: Paused 2026-11-15 when Anmol asked for one builder at a time; restart from scratch (any partial lane2 work is in git stash 'P7-300 paused').
 - 2026-11-15 21:10 mentor message mmwi04fyj handled: Done: stopped the lane 2 builder (P7-300 back in the queue, nothing lost). One builder at a time from now on, with one verifier alongside.
+- 2026-11-15 21:13 [P7-320] start (attempt 1): koban_staff_open fails on main: off_hall_b never notices Haru in the open by the rack
+- 2026-11-15 21:21 [P7-321] added: Shrine: far canopy cards still faceted looking straight up at rat eye; gate step stone fronts too gritty
+- 2026-11-15 21:21 [P7-315] done: Shrine gate step is a row of uneven chipped stones with moss joints (no straight seam); trunks get bark strips and a faint moon rim; far tree cards redrawn as tufted tiers. Verifier PASS: gate, trees_n, trees_s read by eye, fence reads as lit planks, budget kept (570k tris, 144 calls, 60 fps), shrine views and dress ok, quick OK, M23 ok. Leftover polish (faceted cards looking straight up at rat eye, gritty step fronts) filed as a follow-up. (verified: verifier PASS on snapshot e34f1fe9 (2026-11-15))
