@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-15T12:27:53.650Z",
+  "updated": "2026-11-15T12:54:26.101Z",
   "phases": [
     {
       "id": "P0",
@@ -21672,13 +21672,17 @@
       "agent": "builder",
       "priority": 2,
       "kind": "polish",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "From the P7-311 verifier: the den hub (den_hub_ginko) reads teal-cyan on walls and floor, mostly from the teal lamp and hub light sign; check it reads neutral when dressing the hub."
       ],
       "created": "2026-11-14T08:40:30.783Z",
-      "started": "2026-11-15T12:07:39.065Z"
+      "started": "2026-11-15T12:07:39.065Z",
+      "done": "2026-11-15T12:54:26.029Z",
+      "summary": "Den dressing (dressing.ts, 8 prefabs, present era only, no colliders, test keeps them off routes, hide spots and M01's walk): cloth patch, seed bags, scraps, caps on the hub floor; map, flyer, rag, bead string, wiring sketch on the north wall; Denki lamp cooled. Verifier PASS: env_audit den night and day read lived in, nothing floats or clips, talk shots clear, past era clean; den_medium_dpr2 156 calls 206.5 MB 60 fps; bake fresh; M01 ok; quick OK.",
+      "verified": "verifier PASS on snapshot cf98d996 (2026-11-15)",
+      "commit": "cf98d996"
     },
     {
       "id": "P7-282",
@@ -22148,7 +22152,9 @@
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From P7-281 verifier (polish): hub floor still reads blue-teal at night (ea_den_night_bench floor 35,54,60), likely grate moonlight or bake: cool the moon or hatch cast on the east room or warm the floor albedo; Denki's wiring sketch is a bright flat white card, dim or warm it; bead string near invisible at game distance; cloth patch reads a bit foil-like; check why DEN_DRESS adds about 15k shadow-pass triangles though prefabs set shadow:false."
+      ],
       "created": "2026-11-14T11:31:10.472Z"
     },
     {
