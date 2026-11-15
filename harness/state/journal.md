@@ -2789,3 +2789,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-15 05:47 [P7-315] added: Shrine polish: break the straight paving to gravel edge, rim light on trunks, hard canopy card edges
 - 2026-11-15 05:57 [P7-306] start (attempt 1): Flake: touch_controls sprint and stick checks under load
 - 2026-11-15 05:57 [P7-308] start (attempt 1): Flake: region_leak and rooftops_travel texture counts flip under load
+- 2026-11-15 06:52 [P7-311] done: Den night shadow tint teal slate (cast 0.041 to 0.029), M49 Kurosawa neon drawn light capped with cool fill (s4 lit 0.107 to 0.045, s5 0.075 to 0.019), M23 s1 cooled, hue_all red band and 3 split steps, exemptions trimmed. Verifier PASS: hue_all 47 frames 0 over, M49 red only near the sign, den spawn neutral warm brick, M49 and preset_grade ok, kept exemptions valid by eye, kurosawa dim shots readable, quick fresh.

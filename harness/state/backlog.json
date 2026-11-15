@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-15T00:32:51.613Z",
+  "updated": "2026-11-15T01:22:56.422Z",
   "phases": [
     {
       "id": "P0",
@@ -21648,7 +21648,9 @@
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From the P7-311 verifier: the den hub (den_hub_ginko) reads teal-cyan on walls and floor, mostly from the teal lamp and hub light sign; check it reads neutral when dressing the hub."
+      ],
       "created": "2026-11-14T08:40:30.783Z"
     },
     {
@@ -22248,13 +22250,16 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "From the P7-292 verifier: hue_all lit skips hues 10 to 100, so red-orange floods (M49_climb s5 lit 0.075 at hue 17) are only caught by cast and warm share; M49_climb s4 exemption is the strongest red flood (cast 0.056, lit 0.107): judge and fix by eye; M23 s1 and M27 s1, s3 exemptions are real warm floods to revisit."
       ],
       "created": "2026-11-14T20:44:49.605Z",
-      "started": "2026-11-14T23:59:43.581Z"
+      "started": "2026-11-14T23:59:43.581Z",
+      "done": "2026-11-15T01:22:56.311Z",
+      "summary": "Den night shadow tint teal slate (cast 0.041 to 0.029), M49 Kurosawa neon drawn light capped with cool fill (s4 lit 0.107 to 0.045, s5 0.075 to 0.019), M23 s1 cooled, hue_all red band and 3 split steps, exemptions trimmed. Verifier PASS: hue_all 47 frames 0 over, M49 red only near the sign, den spawn neutral warm brick, M49 and preset_grade ok, kept exemptions valid by eye, kurosawa dim shots readable, quick fresh.",
+      "commit": "82a80ba5"
     },
     {
       "id": "P7-312",
