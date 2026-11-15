@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-15T14:57:19.550Z",
+  "updated": "2026-11-15T15:16:01.599Z",
   "phases": [
     {
       "id": "P0",
@@ -22069,13 +22069,17 @@
       "agent": "builder",
       "priority": 2,
       "kind": "polish",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "Knowledge on done (koban-and-heist.md): each koban 'f' part material is one region-wide mesh whose bounds are the union of its parts; spreading a material confined to one spot to new places adds a draw (231 to 232), so reuse a material already spread across the region; a 'metal' part (roughness 0.32) facing the evidence room bulb glows white at rat eye, make small levers enamel or paint. Follow-up: index.ts comment on KOBAN_GRAIN is stale (only skirting uses the grain now)."
       ],
       "created": "2026-11-14T11:31:10.206Z",
-      "started": "2026-11-15T13:54:19.281Z"
+      "started": "2026-11-15T13:54:19.281Z",
+      "done": "2026-11-15T15:16:01.558Z",
+      "summary": "Koban furniture: cabinets with toe kick, seams, bevelled drawer fronts, pulls, card holders, locks; Mori's desk modesty panel, pedestal faces, edge band, chair-side drawers; lockers with louvres, handle cups, locks, hinges, name cards; plain painted steel; rebaked. Verifier PASS: propaudit after sheet and koban_look views read as real furniture at game camera and rat eye, no glowing levers; koban_medium_dpr2 231 calls 60 fps; M35 ok; quick OK except the pre-existing koban_staff_open (bug P7-320).",
+      "verified": "verifier PASS on snapshot a93af0d6 (2026-11-15)",
+      "commit": "b6a1c7ce"
     },
     {
       "id": "P7-299",
