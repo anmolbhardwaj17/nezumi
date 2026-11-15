@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-15T06:06:10.034Z",
+  "updated": "2026-11-15T06:55:10.141Z",
   "phases": [
     {
       "id": "P0",
@@ -21563,13 +21563,16 @@
       "agent": "builder",
       "priority": 1,
       "kind": "polish",
-      "status": "doing",
+      "status": "done",
       "attempts": 2,
       "notes": [
         "attempt 1 failed: Verifier: budgets kept (west 209 calls, 217.1 MB), shotengai_look, M04, M09, bakes, quick ok. FAIL: 6 of 9 audit views unchanged at rat height (vending_row, pachinko_entrance, roof_walkway, street_east, street_west, bicycle_rack): piers and shutters still read bare; add larger or denser rat-height items against piers and shutter bottoms in the cells those cameras see, checked in ea_sg_* shots. Alley mouth bin and grey bag cut off at the left frame edge (bag reads as a clipped pipe): pull fully into frame or drop. cut_M04_outro_s1 cast sits on the 0.04 limit and flakes (0.0401 fail, 0.0400 pass): give it a real margin (0.036 or less), rerun hue_all twice. Polish: koban planter shrubs read as dark green melon blobs at night."
       ],
       "created": "2026-11-14T08:40:30.592Z",
-      "started": "2026-11-15T04:34:34.257Z"
+      "started": "2026-11-15T04:34:34.257Z",
+      "done": "2026-11-15T06:55:10.075Z",
+      "summary": "Shotengai dressing attempt 2: rat-height items in every audit view (vending litter, bike things, pier broom and dustpan, ashtray and balls, crate stack and hose reel, walkway tube carton), alley bin inside the alley, lilyturf replaces melon shrubs, M04 s1 grade gain for cast margin, M04 cheese route waypoints. Verifier PASS: every sg_night and sg_day view dressed, nothing cut off, floating or clipping; west 209 calls 217.2 MB (atlas growth), east 165, 60 fps; hue_all ok twice, cut_M04_outro_s1 cast 0.0347; M04 and M09 ok; quick OK.",
+      "commit": "e56f4da8"
     },
     {
       "id": "P7-278",
@@ -22403,7 +22406,8 @@
       "attempts": 0,
       "notes": [
         "Also koban polish from P7-283 verifier: blue mop bucket at the hall view's right edge is large and saturated; interrogation and camera room dressing subtle at rat eye; pachinko extinguisher bracket barely visible from the game camera; take one arcade carton and prize counter label close-up.",
-        "Harbor polish from P7-280 verifier: crane leg yellow very saturated (girder tint 0xd0a028, take some chroma off); storm dock_edge close pose shows a near blown cream surface by a lamp; day sky through the warehouse door is a plain gradient."
+        "Harbor polish from P7-280 verifier: crane leg yellow very saturated (girder tint 0xd0a028, take some chroma off); storm dock_edge close pose shows a near blown cream surface by a lamp; day sky through the warehouse door is a plain gradient.",
+        "Shotengai polish from P7-277 verifier: day street_west and street_east dressing small and distant, one more item per pier; NPC broom handle reads as a large pale yellow bar at the frame edge in day pachinko_entrance and street_west; blue bag at the street_west right edge slightly clipped; green bin at the left edge of koban_corner."
       ],
       "created": "2026-11-15T02:47:40.327Z"
     },
