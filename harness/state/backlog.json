@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-15T15:29:38.604Z",
+  "updated": "2026-11-15T15:40:43.766Z",
   "phases": [
     {
       "id": "P0",
@@ -22123,8 +22123,12 @@
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
-      "created": "2026-11-14T11:31:10.311Z"
+      "notes": [
+        "blocked: Paused: Anmol asked for one builder at a time",
+        "unblocked: Paused 2026-11-15 when Anmol asked for one builder at a time; restart from scratch (any partial lane2 work is in git stash 'P7-300 paused')."
+      ],
+      "created": "2026-11-14T11:31:10.311Z",
+      "started": "2026-11-15T15:29:49.962Z"
     },
     {
       "id": "P7-301",
