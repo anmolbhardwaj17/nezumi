@@ -18,6 +18,7 @@ import { clutterCluster, splitClutter } from '../../clutter/clutter';
 import { ClutterSet } from '../../clutter/clutterSet';
 import { roarZone } from '../../../systems/noiseWindows';
 import { PropKit } from '../../prefabs/propKit';
+import { fireExtinguisher } from '../../prefabs/library/fireExtinguisher';
 import { PropBatch } from '../../prefabs/batch';
 import { DecalBatch, type DecalPlacement } from '../../prefabs/decals';
 import { mergeStaticMeshes } from '../../prefabs/mergeStatic';
@@ -693,11 +694,8 @@ async function build(ctx: BuildContext, _variant: RegionVariant): Promise<BuiltR
     pb.cyl('plastic', 0xd0b020, 0.15, 0.13, 0.28, { at: [14.55, 0.14, 4.2] }, 16);
     col([14.4, 0, 4.05], [14.7, 0.28, 4.35], 'mop_bucket', 'cloth');
     pb.cyl('wood', 0xb89060, 0.012, 0.012, 1.25, { at: [14.6, 0.75, 4.25], rot: [0.12, 0, -0.1] }, 8);
-    pb.cyl('paint', 0xc02020, 0.06, 0.06, 0.45, { at: [15.45, 0.42, 11.3] }, 14);
-    pb.cyl('metal', 0x2a2a2e, 0.02, 0.025, 0.06, { at: [15.45, 0.68, 11.3] }, 10);
-    // (P3-025: it hangs on a wall bracket: a steel strap round it and the plate it is screwed to.)
-    pbox('steel', 0x6a6e76, [15.5, 0.5, 11.27], [CORRIDOR.x1, 0.56, 11.33]);
-    pb.cyl('steel', 0x6a6e76, 0.064, 0.064, 0.03, { at: [15.45, 0.53, 11.3] }, 14);
+    // P7-288: the shared extinguisher hung on the corridor's east wall, its bracket and its sign.
+    fireExtinguisher(pb, { at: [CORRIDOR.x1, 0, 11.3], yaw: -HALF_PI }, { base: 0.42 });
   }
   // ---- P3-025: the corridor's dressing (it read as bare grey lavender walls): a scuffed green grey wainscot under a rail and
   // a dark skirting on both walls, a cork notice board with pinned sheets, the electrical panel with its conduit, the staff

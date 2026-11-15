@@ -4,7 +4,7 @@ import { texAnisotropy } from '../../render/textureQuality';
 
 /**
  * P7-241: the shared label atlas for packaging (cans, kitchen jars, the cigarette pack, the arcade's recycling box
- * stickers). One 256 x 256 canvas with mips (0.35 MB), drawn once and shared by every prop kit while any kit holds it.
+ * stickers). One 256 x 320 canvas with mips (0.44 MB; P7-288 added the bottom 64 rows), drawn once and shared by every prop kit while any kit holds it.
  * Every printed face of these props is on the `label` prop surface, so the whole family is one material: at most one
  * more draw per region batch cell. Invented designs only: colour bands and shapes, no letters.
  *
@@ -12,7 +12,8 @@ import { texAnisotropy } from '../../render/textureQuality';
  * canvas: `labelAtlasPixels` fills each slot with its ground colour at 1/8 size, with the same UVs.
  */
 export const LABEL_W = 256;
-export const LABEL_H = 256;
+/** P7-288: 64 rows were added under the first 256 (the fire extinguisher's prints); every older slot kept its pixels. */
+export const LABEL_H = 320;
 
 export interface LabelRect {
   x: number;
@@ -47,12 +48,20 @@ export const LABEL_ATLAS = {
   carton: r(192, 176, 64, 48),
   tin: r(128, 224, 64, 32),
   teaChest: r(192, 224, 64, 32),
+  /**
+   * P7-288: the fire extinguisher (`library/fireExtinguisher.ts`): the body's printed front panel (a red header, the three
+   * fire class roundels, instruction blocks), the pressure gauge's dial, the red wall sign over it (a pictogram and an
+   * arrow, no letters).
+   */
+  extLabel: r(0, 256, 48, 64),
+  extGauge: r(48, 256, 32, 32),
+  extSign: r(80, 256, 96, 40),
 } as const;
 
 /** Every slot, for tests (no two overlap, all inside the canvas). */
 export function labelRects(): LabelRect[] {
   const A = LABEL_ATLAS;
-  return [...A.cans, ...Object.values(A.jars), A.sifter, A.menmaLid, A.canTop, A.grinder, A.packFront, A.packSide, A.packTop, ...A.stickers, A.carton, A.tin, A.teaChest];
+  return [...A.cans, ...Object.values(A.jars), A.sifter, A.menmaLid, A.canTop, A.grinder, A.packFront, A.packSide, A.packTop, ...A.stickers, A.carton, A.tin, A.teaChest, A.extLabel, A.extGauge, A.extSign];
 }
 
 /** UVs of a rect: [u0, v0, u1, v1] with v0 the rect's bottom. Half a pixel is trimmed so neighbours never bleed in. */
@@ -114,12 +123,22 @@ export function labelBox(b: PartBuilder, size: [number, number, number], faces: 
 
 /**
  * P7-257: a placed can shows one of the 8 can designs, picked from where it stands, with no new draw call. The can wraps
- * fill the atlas's top half (v above 0.5) as a 4 x 2 grid, so a design shift moves a wrap's UVs from its slot to the
+ * fill the atlas's top 128 rows (v above `CAN_V0`) as a 4 x 2 grid, so a design shift moves a wrap's UVs from its slot to the
  * slot `k` further on (mod 8); lids, jars and the rest live below and never move. A merged placement shifts its copy's
  * UVs (`shiftCanLabels`); an instanced one (a batch cell of 4 or more, the reactive clutter) carries the shift per
  * instance (`aCanVariant`) and draws with a label material patched by `useCanVariety`.
  */
 export const CAN_VARIANTS = 8;
+/** The can grid (4 x 2 slots of 64 px from the canvas's top left) in UV terms: v above `CAN_V0` is a can wrap. */
+const CAN_DU = 64 / LABEL_W;
+const CAN_DV = 64 / LABEL_H;
+export const CAN_V0 = 1 - 2 * CAN_DV;
+/** The can slot (0..7) a UV inside the can grid falls in. */
+export function canSlotOf(u: number, v: number): number {
+  const col = Math.min(3, Math.floor(u / CAN_DU));
+  const row = Math.min(1, Math.floor((1 - v) / CAN_DV));
+  return row * 4 + col;
+}
 
 /** The design shift for a can standing at (x, z): 0..7, steady for a placement, different for cans 5 cm apart. */
 export function canVariantAt(x: number, z: number): number {
@@ -131,11 +150,11 @@ export function canVariantAt(x: number, z: number): number {
 
 /** One UV (atlas space, v up) moved `k` can slots on; anything outside the can grid comes back as it was. */
 export function shiftCanUV(u: number, v: number, k: number): [number, number] {
-  if (v <= 0.5 || k % CAN_VARIANTS === 0) return [u, v];
-  const col = Math.min(3, Math.floor(u * 4));
-  const row = Math.min(1, Math.floor((1 - v) * 4));
+  if (v <= CAN_V0 || k % CAN_VARIANTS === 0) return [u, v];
+  const col = Math.min(3, Math.floor(u / CAN_DU));
+  const row = Math.min(1, Math.floor((1 - v) / CAN_DV));
   const j = (((row * 4 + col + k) % CAN_VARIANTS) + CAN_VARIANTS) % CAN_VARIANTS;
-  return [u + ((j % 4) - col) * 0.25, v - (Math.floor(j / 4) - row) * 0.25];
+  return [u + ((j % 4) - col) * CAN_DU, v - (Math.floor(j / 4) - row) * CAN_DV];
 }
 
 /** Shifts every can wrap UV of a (label surface) geometry by `k` slots, in place. */
@@ -160,13 +179,14 @@ export function canVariantGeometry(g: THREE.BufferGeometry, shifts: readonly num
 const VARIETY_DECL = /* glsl */ `
 attribute float aCanVariant;`;
 // The same move as `shiftCanUV`, per vertex on the map UV.
+const glf = (x: number): string => x.toFixed(6);
 const VARIETY_BODY = /* glsl */ `
 #ifdef USE_MAP
-if ( vMapUv.y > 0.5 ) {
-  float cCol = min( 3.0, floor( vMapUv.x * 4.0 ) );
-  float cRow = min( 1.0, floor( ( 1.0 - vMapUv.y ) * 4.0 ) );
+if ( vMapUv.y > ${glf(CAN_V0)} ) {
+  float cCol = min( 3.0, floor( vMapUv.x / ${glf(CAN_DU)} ) );
+  float cRow = min( 1.0, floor( ( 1.0 - vMapUv.y ) / ${glf(CAN_DV)} ) );
   float cJ = mod( cRow * 4.0 + cCol + aCanVariant, 8.0 );
-  vMapUv += vec2( ( mod( cJ, 4.0 ) - cCol ) * 0.25, - ( floor( cJ / 4.0 ) - cRow ) * 0.25 );
+  vMapUv += vec2( ( mod( cJ, 4.0 ) - cCol ) * ${glf(CAN_DU)}, - ( floor( cJ / 4.0 ) - cRow ) * ${glf(CAN_DV)} );
 }
 #endif`;
 
@@ -230,6 +250,9 @@ function groundOf(): Array<[LabelRect, RGB]> {
     [A.carton, [196, 156, 104]],
     [A.tin, [232, 224, 200]],
     [A.teaChest, [226, 214, 180]],
+    [A.extLabel, [236, 232, 222]],
+    [A.extGauge, [240, 240, 236]],
+    [A.extSign, [196, 36, 32]],
   ];
 }
 
@@ -742,6 +765,7 @@ export function drawLabelAtlas(g: CanvasRenderingContext2D): void {
   drawPack(g);
   drawStickers(g);
   drawDenStock(g);
+  drawExtinguisher(g);
 }
 
 /** P7-244: the den stock's prints. Invented marks only, no letters. */
@@ -839,5 +863,150 @@ function drawDenStock(g: CanvasRenderingContext2D): void {
     g.fillRect(x + 32, y + 9, 6, 1.5);
     g.fillRect(x + 32, y + 14, 6, 1.5);
     g.fillRect(x + 32, y + 19, 6, 1.5);
+  });
+}
+
+/**
+ * P7-288: the fire extinguisher's prints. The body's front panel is the familiar Japanese one: cream paper under a red header,
+ * the three fire class roundels (white, yellow, blue), blocks of fine dark print and three small "how to use" boxes. The gauge
+ * dial: a white face, a green band between red ends, a needle in the green. The wall sign: a red plate with a thin white
+ * border, a white extinguisher and flame pictogram (like ISO 7010 F001) and a white arrow pointing down. No letters.
+ */
+function drawExtinguisher(g: CanvasRenderingContext2D): void {
+  const { extLabel, extGauge, extSign } = LABEL_ATLAS;
+  const RED = 'rgb(196,36,32)';
+  const INK = 'rgb(38,34,32)';
+  clip(g, extLabel, () => {
+    const { x, y, w, h } = extLabel;
+    g.fillStyle = 'rgb(236,232,222)';
+    g.fillRect(x, y, w, h);
+    g.fillStyle = RED;
+    g.fillRect(x, y, w, 11);
+    g.fillRect(x, y + h - 3, w, 3);
+    g.fillStyle = 'rgba(250,246,236,0.9)';
+    g.fillRect(x + 8, y + 4, 32, 2.4);
+    // The three fire class roundels, each ringed in dark print.
+    const roundel = (cx: number, c: string): void => {
+      g.fillStyle = INK;
+      g.beginPath();
+      g.arc(cx, y + 19, 5.6, 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = c;
+      g.beginPath();
+      g.arc(cx, y + 19, 4.4, 0, Math.PI * 2);
+      g.fill();
+    };
+    roundel(x + 11, 'rgb(250,250,246)');
+    roundel(x + 24, 'rgb(244,200,36)');
+    roundel(x + 37, 'rgb(40,92,186)');
+    // Fine print: rows of short dark dashes (the instructions).
+    g.fillStyle = 'rgba(38,34,32,0.85)';
+    for (let row = 0; row < 5; row++) {
+      let px = x + 4;
+      const py = y + 28 + row * 3.4;
+      for (let k = 0; px < x + w - 5; k++) {
+        const len = 2 + ((row * 7 + k * 5) % 5);
+        g.fillRect(px, py, len, 1.6);
+        px += len + 1.2;
+      }
+    }
+    // Three "how to use" boxes: a pin pulled, the hose aimed, the lever squeezed (simple strokes).
+    g.strokeStyle = INK;
+    g.lineWidth = 1;
+    for (let k = 0; k < 3; k++) {
+      const bx = x + 4 + k * 14;
+      g.strokeRect(bx + 0.5, y + 46.5, 12, 11);
+      g.fillStyle = RED;
+      g.fillRect(bx + 4, y + 50, 4, 6);
+      g.fillStyle = INK;
+      if (k === 0) g.fillRect(bx + 7, y + 48, 4, 1.5);
+      if (k === 1) g.fillRect(bx + 8, y + 51, 3, 1.5);
+      if (k === 2) g.fillRect(bx + 3, y + 48.5, 6, 1.5);
+    }
+  });
+  clip(g, extGauge, () => {
+    const { x, y, w, h } = extGauge;
+    const cx = x + w / 2;
+    const cy = y + h / 2;
+    g.fillStyle = 'rgb(60,62,66)';
+    g.fillRect(x, y, w, h);
+    g.fillStyle = 'rgb(244,244,240)';
+    g.beginPath();
+    g.arc(cx, cy, 14, 0, Math.PI * 2);
+    g.fill();
+    const arc = (a0: number, a1: number, c: string): void => {
+      g.strokeStyle = c;
+      g.lineWidth = 3.4;
+      g.beginPath();
+      g.arc(cx, cy + 2, 9, a0, a1);
+      g.stroke();
+    };
+    arc(Math.PI * 1.08, Math.PI * 1.32, 'rgb(200,40,34)');
+    arc(Math.PI * 1.32, Math.PI * 1.68, 'rgb(40,160,70)');
+    arc(Math.PI * 1.68, Math.PI * 1.92, 'rgb(200,40,34)');
+    g.strokeStyle = INK;
+    g.lineWidth = 1.4;
+    g.beginPath();
+    g.moveTo(cx, cy + 2);
+    g.lineTo(cx + 3.4, cy - 7);
+    g.stroke();
+    g.fillStyle = INK;
+    g.beginPath();
+    g.arc(cx, cy + 2, 1.8, 0, Math.PI * 2);
+    g.fill();
+  });
+  clip(g, extSign, () => {
+    const { x, y, w, h } = extSign;
+    g.fillStyle = RED;
+    g.fillRect(x, y, w, h);
+    g.strokeStyle = 'rgb(248,244,236)';
+    g.lineWidth = 1.6;
+    g.strokeRect(x + 3, y + 3, w - 6, h - 6);
+    g.fillStyle = 'rgb(248,244,236)';
+    // The extinguisher: a rounded body, the head and lever, the hose curling to a nozzle.
+    const bx = x + 14;
+    const by = y + 14;
+    g.beginPath();
+    g.moveTo(bx, by + 4);
+    g.quadraticCurveTo(bx, by, bx + 4, by);
+    g.lineTo(bx + 6, by);
+    g.quadraticCurveTo(bx + 10, by, bx + 10, by + 4);
+    g.lineTo(bx + 10, by + 19);
+    g.lineTo(bx, by + 19);
+    g.closePath();
+    g.fill();
+    g.fillRect(bx + 3, by - 4, 4, 4);
+    g.fillRect(bx + 1, by - 6, 10, 2);
+    g.strokeStyle = 'rgb(248,244,236)';
+    g.lineWidth = 1.8;
+    g.beginPath();
+    g.moveTo(bx + 7, by - 3);
+    g.bezierCurveTo(bx + 16, by - 3, bx + 15, by + 10, bx + 12, by + 13);
+    g.stroke();
+    // The flame beside it.
+    const fx = x + 36;
+    const fy = y + 33;
+    g.beginPath();
+    g.moveTo(fx, fy);
+    g.bezierCurveTo(fx - 8, fy - 3, fx - 5, fy - 12, fx - 1, fy - 16);
+    g.bezierCurveTo(fx - 1, fy - 10, fx + 2, fy - 11, fx + 3, fy - 20);
+    g.bezierCurveTo(fx + 9, fy - 13, fx + 9, fy - 4, fx, fy);
+    g.closePath();
+    g.fill();
+    g.fillStyle = RED;
+    g.beginPath();
+    g.ellipse(fx + 1, fy - 5, 2.2, 4, 0, 0, Math.PI * 2);
+    g.fill();
+    // A rule between the pictogram and the arrow, then the arrow pointing down at the extinguisher.
+    g.fillStyle = 'rgb(248,244,236)';
+    g.fillRect(x + 52, y + 9, 1.4, h - 18);
+    const ax = x + 72;
+    g.fillRect(ax - 4, y + 8, 8, 13);
+    g.beginPath();
+    g.moveTo(ax - 11, y + 20);
+    g.lineTo(ax + 11, y + 20);
+    g.lineTo(ax, y + 33);
+    g.closePath();
+    g.fill();
   });
 }

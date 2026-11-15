@@ -23,11 +23,13 @@ import { DecalBatch, type DecalPlacement } from '../../prefabs/decals';
 import { mergeStaticMeshes } from '../../prefabs/mergeStatic';
 import { tiledBox, tileForMaterial } from '../../prefabs/geom';
 import { PartBuilder, type V3 } from '../../prefabs/parts';
+import { EXT_AXIS_Z, fireExtinguisher } from '../../prefabs/library/fireExtinguisher';
 import type { PropMatId } from '../../prefabs/propMats';
 import { castsShadow } from '../../prefabs/propMats';
 import { coveredBy, type CoverBox, type CoverCamera } from './coverage';
 import { makeVentFilm } from './ventFilm';
 import { buildExitVentMouth, buildWing, type WingKit } from './wing';
+import { dressKoban } from './dressing';
 import { KobanStaff, STAFF_IDS, type StaffLayout } from './staff';
 import { STATIC, writeStatic } from './monitorStatic';
 import type { GuardSeat } from '../../../actors/ai/guard';
@@ -1146,13 +1148,17 @@ async function build(_ctx: BuildContext, variant: RegionVariant): Promise<BuiltR
     }
     pbox('f', 'plastic', 0x3a4a6a, [bx0, 0.39, bz0], [bx1, 0.42, bz1]);
     col([bx0, 0.39, bz0], [bx1, 0.42, bz1], 'hall_bench', 'metal');
-    // The fire extinguisher on its bracket by the camera room's door, the clock over the office door.
-    pcyl('f', 'enamel', C.red, [W_N.cam[0] - 0.3, 0.45, HALL.z1 - 0.1], [W_N.cam[0] - 0.3, 0.92, HALL.z1 - 0.1], 0.075, 14);
-    pcyl('f', 'metal', C.black, [W_N.cam[0] - 0.3, 0.92, HALL.z1 - 0.1], [W_N.cam[0] - 0.3, 1.0, HALL.z1 - 0.1], 0.02, 8);
-    pbox('f', 'metal', C.black, [W_N.cam[0] - 0.36, 0.55, HALL.z1 - 0.02], [W_N.cam[0] - 0.24, 0.6, HALL.z1]);
-    smalls.push({ id: 'extinguisher', pos: [W_N.cam[0] - 0.3, 0, HALL.z1 - 0.1] });
-    pcyl('f', 'plastic', 0xe8e4d8, [4.6, 2.45, W_S.z1 + 0.005], [4.6, 2.45, W_S.z1 + 0.04], 0.15, 20);
-    pcyl('f', 'plastic', C.black, [4.6, 2.45, W_S.z1 + 0.04], [4.6, 2.45, W_S.z1 + 0.045], 0.13, 20);
+    // The fire extinguisher on its bracket by the camera room's door (P7-288: the shared prefab, its sign over it). The clock
+    // over the office door is in `dressing.ts` (P7-283).
+    fireExtinguisher(pb, { at: [W_N.cam[0] - 0.3, 0, HALL.z1], yaw: Math.PI }, { base: 0.45 });
+    smalls.push({ id: 'extinguisher', pos: [W_N.cam[0] - 0.3, 0, HALL.z1 - EXT_AXIS_Z] });
+  }
+  // ---- P7-283: the bare rooms dressed (the hall's notice board, water cooler, coat hooks, mop bucket and clock; the
+  // interrogation table's cup and ashtray, the radiator's stain; the camera room's floor cables), on existing surfaces.
+  const dress = dressKoban(pb);
+  for (const d of dress.solids) {
+    if (d.box) col(d.box.min, d.box.max, d.tag, d.surface);
+    if (d.cyl) colliders.push({ shape: 'cylinder', pos: [d.cyl.at[0], d.cyl.at[1] + d.cyl.h / 2, d.cyl.at[2]], halfHeight: d.cyl.h / 2, radius: d.cyl.r, tag: d.tag, surface: d.surface });
   }
 
   // ---- The interrogation room: the table, two chairs, the one way mirror, the radiator, the lamp.
@@ -1177,7 +1183,6 @@ async function build(_ctx: BuildContext, variant: RegionVariant): Promise<BuiltR
   stool(1.8, TABLE.z0 - 0.4, 0);
   stool(1.8, TABLE.z1 + 0.4, Math.PI);
   pbox('f', 'paper', C.manila, [1.55, TABLE.top, 8.6], [1.85, TABLE.top + 0.008, 8.85], [0, 0.2, 0]);
-  pcyl('f', 'glass', 0x6a7078, [2.15, TABLE.top, 9.0], [2.15, TABLE.top + 0.025, 9.0], 0.055, 12, 0.06);
   pbox('f', 'paper', C.paper, [2.05, TABLE.top, 8.5], [2.26, TABLE.top + 0.003, 8.8], [0, -0.4, 0]);
   smalls.push({ id: 'interrog_table', pos: [1.8, TABLE.top, 8.8] });
   box([W_IH.x0 - 0.01, MIRROR.y0, MIRROR.z0], [W_IH.x0, MIRROR.y1, MIRROR.z1], mirrorMat, 'one_way_mirror', null);
@@ -1419,6 +1424,7 @@ async function build(_ctx: BuildContext, variant: RegionVariant): Promise<BuiltR
   const g = (id: string, x: number, z: number, yaw: number, scale: number, y = 0.002): DecalPlacement => ({ id, pos: [x, y, z], yaw, scale, orient: 'ground' });
   const w = (id: string, x: number, y: number, z: number, yaw: number, scale: number, roll = 0): DecalPlacement => ({ id, pos: [x, y, z], yaw, scale, orient: 'wall', roll });
   decals.addAll([
+    ...dress.decals,
     g('decal_wet_shoe_prints', 9.6, 1.2, 0.1, 1.0),
     // P5-020: rain walked in: a wet sheen off the front door's mat; under the ceiling leak by the window, its drips' pool.
     g('decal_wet_tile_sheen', 9.45, 1.05, 0.4, 1.3),

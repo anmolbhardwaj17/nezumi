@@ -19,6 +19,7 @@ import { DecalBatch, type DecalPlacement } from '../../prefabs/decals';
 import { mergeStaticMeshes } from '../../prefabs/mergeStatic';
 import { tiledBox, tileForMaterial } from '../../prefabs/geom';
 import { PartBuilder, type V3 } from '../../prefabs/parts';
+import { EXT_AXIS_Z, EXT_R, fireExtinguisher } from '../../prefabs/library/fireExtinguisher';
 import type { PropMatId } from '../../prefabs/propMats';
 import { castsShadow } from '../../prefabs/propMats';
 import { buildGasChambers, gasChamberSpecs } from '../../prefabs/gasChamber';
@@ -770,9 +771,9 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   pbox('f', 'paper', 0xf0eee8, [0.012, 1.38, 5.68], [0.016, 1.62, 5.95]);
   pbox('f', 'paper', 0xfff2a0, [0.012, 1.42, 6.02], [0.016, 1.8, 6.3]);
   pbox('f', 'paper', 0xf0eee8, [0.012, 1.66, 5.7], [0.016, 1.84, 5.9]);
-  pcyl('f', 'enamel', 0xb02a22, [8.85, 0, 9.4], [8.85, 0.45, 9.4], 0.07, 14);
-  pcyl('f', 'metal', 0x2a2e30, [8.85, 0.45, 9.4], [8.85, 0.53, 9.4], 0.02, 8);
-  cylCol([8.85, 0, 9.4], [8.85, 0.5, 9.4], 0.07, 'extinguisher', 'metal');
+  // P7-288: the shared extinguisher, standing on the floor strapped to the lab's east wall, its sign over it.
+  fireExtinguisher(pb, { at: [LAB.x1, 0, 9.4], yaw: -HALF_PI }, { base: 0 });
+  cylCol([LAB.x1 - EXT_AXIS_Z, 0, 9.4], [LAB.x1 - EXT_AXIS_Z, 0.5, 9.4], EXT_R, 'extinguisher', 'metal');
   // A first aid box on the wall (green, a white cross).
   pbox('f', 'plastic', 0x2e8a52, [8.9, 1.3, 7.2], [9.0, 1.6, 7.5]);
   pbox('f', 'plastic', 0xf2f2ee, [8.896, 1.43, 7.31], [8.9, 1.47, 7.39]);

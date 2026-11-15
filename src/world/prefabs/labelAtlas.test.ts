@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { PropKit } from './propKit';
 import { triangleCount } from './parts';
-import { CAN_VARIANTS, canVariantAt, LABEL_H, LABEL_W, labelAtlasPixels, labelRects, labelUV, LABEL_ATLAS, shiftCanUV, type LabelRect } from './labelAtlas';
+import { CAN_V0, CAN_VARIANTS, canSlotOf, canVariantAt, LABEL_H, LABEL_W, labelAtlasPixels, labelRects, labelUV, LABEL_ATLAS, shiftCanUV, type LabelRect } from './labelAtlas';
 import { PropBatch } from './batch';
 import { KITCHEN_PREFABS } from '../regions/ramen_kitchen/props';
 import { SHOTENGAI_PREFABS } from '../regions/shotengai/props';
@@ -12,7 +12,7 @@ const LABELLED = ['can_drink', 'can_crushed', 'cigarette_box', 'kit_jar_chili', 
 const kit = (): PropKit => new PropKit().register(KITCHEN_PREFABS).register(SHOTENGAI_PREFABS);
 
 describe('label atlas (P7-241)', () => {
-  it('every slot fits the 256 x 256 canvas and no two overlap', () => {
+  it('every slot fits the 256 x 320 canvas and no two overlap', () => {
     const all = labelRects();
     for (const r of all) {
       expect(r.x).toBeGreaterThanOrEqual(0);
@@ -33,15 +33,15 @@ describe('label atlas (P7-241)', () => {
     const [u0, v0, u1, v1] = labelUV(LABEL_ATLAS.cans[0] as LabelRect);
     expect(u0).toBeCloseTo(0.5 / 256, 5);
     expect(u1).toBeCloseTo(63.5 / 256, 5);
-    expect(v1).toBeCloseTo(1 - 0.5 / 256, 5);
-    expect(v0).toBeCloseTo(1 - 63.5 / 256, 5);
+    expect(v1).toBeCloseTo(1 - 0.5 / LABEL_H, 5);
+    expect(v0).toBeCloseTo(1 - 63.5 / LABEL_H, 5);
   });
 
   it('the Node fallback is the same layout at 1/8 size', () => {
     const px = labelAtlasPixels();
     expect(px.w).toBe(32);
-    expect(px.h).toBe(32);
-    expect(px.data.length).toBe(32 * 32 * 4);
+    expect(px.h).toBe(40);
+    expect(px.data.length).toBe(32 * 40 * 4);
   });
 
   it('the seven packaging props print on the label surface, inside their UV rects, within budget', () => {
@@ -113,7 +113,7 @@ describe('label atlas (P7-241)', () => {
         expect(q[1]).toBeCloseTo(b1, 6);
       }
     }
-    for (const r of [LABEL_ATLAS.canTop, LABEL_ATLAS.jars.chili, LABEL_ATLAS.packFront, ...LABEL_ATLAS.stickers]) {
+    for (const r of [LABEL_ATLAS.canTop, LABEL_ATLAS.jars.chili, LABEL_ATLAS.packFront, ...LABEL_ATLAS.stickers, LABEL_ATLAS.extLabel, LABEL_ATLAS.extGauge, LABEL_ATLAS.extSign]) {
       const [u0, v0] = labelUV(r);
       expect(shiftCanUV(u0, v0, 3)).toEqual([u0, v0]);
     }
@@ -139,7 +139,7 @@ describe('label atlas (P7-241)', () => {
     const designsOf = (g: THREE.BufferGeometry): Set<number> => {
       const uv = g.getAttribute('uv') as THREE.BufferAttribute;
       const out = new Set<number>();
-      for (let i = 0; i < uv.count; i++) if (uv.getY(i) > 0.5) out.add(Math.floor((1 - uv.getY(i)) * 4) * 4 + Math.floor(uv.getX(i) * 4));
+      for (let i = 0; i < uv.count; i++) if (uv.getY(i) > CAN_V0) out.add(canSlotOf(uv.getX(i), uv.getY(i)));
       return out;
     };
     // Three cans: merged (under the instancing threshold).

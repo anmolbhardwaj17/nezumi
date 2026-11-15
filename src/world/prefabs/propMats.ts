@@ -99,7 +99,7 @@ export const PROP_MATS = {
   straw: { texture: 'tex_shimenawa_rope', width: 256 },
   pipeRust: { texture: 'tex_pipe_rust_wet', width: 512, metalness: 0.2, roughness: 0.8, normalScale: 0.06 },
   tatamiOld: { texture: 'tex_tatami_aged_sepia', width: 512 },
-  /** P7-241: printed packaging (can wraps, jar labels, the cigarette pack, stickers): one shared 256 x 256 atlas. */
+  /** P7-241: printed packaging (can wraps, jar labels, the cigarette pack, stickers, the fire extinguisher): one shared 256 x 320 atlas. */
   label: { atlas: 'label', roughness: 0.5, metalness: 0.15, wet: GLOSS_WET },
   glow: { glow: 2.6 },
   /** Light leaking round the far end of a tunnel: additive, under the bloom threshold. */
