@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-15T13:53:58.585Z",
+  "updated": "2026-11-15T14:16:02.587Z",
   "phases": [
     {
       "id": "P0",
@@ -21754,13 +21754,17 @@
       "agent": "builder",
       "priority": 2,
       "kind": "polish",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "From P7-289 verifier: light shafts under the pachinko upper deck read as strong white vertical cones at rat eye (glitch-like); m11_beat2_gap service gap is dim (mean 0.089)."
       ],
       "created": "2026-11-14T08:40:30.925Z",
-      "started": "2026-11-15T12:54:37.112Z"
+      "started": "2026-11-15T12:54:37.112Z",
+      "done": "2026-11-15T14:16:02.524Z",
+      "summary": "Pachinko dressing (dressing.ts, no new draws): corridor lockers, ball crates, cleaning cart, cable tray, cables; both service gaps get looms, junction boxes, pipes, island B a ladder, cartons, coil, caged lamp; gap fills raised and less magenta; case glass sheen 0.4 to 0.06 (the white cones). Verifier PASS: corridor and gaps read furnished, cones gone, case still glass, gap not washed out; pachinko views, routes A and B, medium_dpr2 134 calls 185 MB 60 fps; bake fresh; M11 and M20 ok; quick OK (5652 tests).",
+      "verified": "verifier PASS on snapshot 49709473 (2026-11-15)",
+      "commit": "1be1c25b"
     },
     {
       "id": "P7-285",
@@ -21778,10 +21782,11 @@
       "agent": "builder",
       "priority": 2,
       "kind": "polish",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-11-14T08:40:30.974Z"
+      "created": "2026-11-14T08:40:30.974Z",
+      "started": "2026-11-15T13:54:19.227Z"
     },
     {
       "id": "P7-286",
@@ -21825,7 +21830,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "From P7-282 verifier (gadoshita polish): bag heaps read as smooth balloons, top bag sinks into the two under it; downpipe too clean white; odd orange stain under the junction box; west arch floor still sparse."
+        "From P7-282 verifier (gadoshita polish): bag heaps read as smooth balloons, top bag sinks into the two under it; downpipe too clean white; odd orange stain under the junction box; west arch floor still sparse.",
+        "From P7-284 verifier (pachinko polish): pk_route_b_2 (0.081) and pk_route_b_4 (0.137) borderline dim, add a small fill at the island B gap ladder; folded step ladder reads like shelf brackets side-on; staff corridor left wall still a plain teal slab past the first cable and carton (add a notice board or pipe run)."
       ],
       "created": "2026-11-14T08:40:31.072Z"
     },
@@ -22060,10 +22066,11 @@
       "agent": "builder",
       "priority": 2,
       "kind": "polish",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-11-14T11:31:10.206Z"
+      "created": "2026-11-14T11:31:10.206Z",
+      "started": "2026-11-15T13:54:19.281Z"
     },
     {
       "id": "P7-299",
