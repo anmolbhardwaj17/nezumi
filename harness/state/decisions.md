@@ -2908,3 +2908,5 @@ The arcade's lit vending faces (four drink pictures, headers, price displays, th
 - Decision: hue_all `lit` judges red to red orange (hue 10 to 40) at `litRedCast` 0.07 (`LIT_RED_HUE`); orange to yellow (40 to 100) stays with the warm share. 0.07 sits over every lantern and candle pool in the game (up to 0.063) and under the old M49 floods. M23_outro s1 gets a small cooling shot lift (0.94, 1.0, 1.06; warm 44% to 31%) and loses its exemption; rooftops_dusk_catwalk was under the limit and loses its exemption; M27_outro s1 and s3 stay exempt (the low sun is the subject, 58 to 62% warm with a cooling lift already).
 - Decision: hue_all runs as three steps with their own timeouts (poses 900 s, spawns 720 s, cutscenes 900 s); the frames step had run near its 720 s under load.
 - Why: Anmol's base look rule (P7-229): one hue never floods the frame; the M49 neon washed the whole wet roof red, and the den spawn failed hue_all on every run.
+
+- 2026-11-15 P7-308: two debug only probe hooks (uploadSceneTextures, leakTexture) in regionRuntime.ts, because textures cannot be forced to upload from page side script; harmless outside debug.

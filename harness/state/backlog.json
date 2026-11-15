@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-15T01:22:56.422Z",
+  "updated": "2026-11-15T01:29:08.785Z",
   "phases": [
     {
       "id": "P0",
@@ -21913,10 +21913,11 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-11-14T11:10:53.465Z"
+      "created": "2026-11-14T11:10:53.465Z",
+      "started": "2026-11-15T01:23:22.145Z"
     },
     {
       "id": "P7-295",
@@ -22155,13 +22156,16 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "Paused 2026-11-15 06:03 (load 26 with two builders); partial work in .worktrees/lane2; resume after P7-311."
       ],
       "created": "2026-11-14T15:11:58.182Z",
-      "started": "2026-11-15T00:27:39.101Z"
+      "started": "2026-11-15T00:27:39.101Z",
+      "done": "2026-11-15T01:29:08.658Z",
+      "summary": "touch_controls sprint loop bounded by frames, sawStick and lastPush recorded in every loop. Self-check: flakecheck touch_controls and ipad_pro 5 of 5 with --load 2, quick OK. The menu tag and key hint size polish was dropped from this batch (player facing, needs a verifier; it also wrapped the key hints).",
+      "commit": "fd51b142"
     },
     {
       "id": "P7-307",
@@ -22194,11 +22198,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-14T18:45:15.915Z",
-      "started": "2026-11-15T00:27:39.156Z"
+      "started": "2026-11-15T00:27:39.156Z",
+      "done": "2026-11-15T01:29:08.723Z",
+      "summary": "Leak checks count loaded textures via region(uploadSceneTextures); negative controls region_leak_texture_negative and rooftops_travel_negative. Self-check: flakecheck region_leak_rooftops and rooftops_travel 5 of 5 with --load 2, negatives pass by failing the compare, quick OK.",
+      "commit": "fd51b142"
     },
     {
       "id": "P7-309",
@@ -22334,6 +22341,23 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-15T00:17:38.629Z"
+    },
+    {
+      "id": "P7-316",
+      "phase": "P7",
+      "title": "Menu tags and key hints 12 px without wrapping in the compact panels",
+      "desc": "From P7-306: on desktop 1920 the compact title, pause and briefing panels have 10 px key hints and 11 px NO SAVE and SOON tags. Raise to 12 px but keep the key hint line on one line at 400 px wide (shorter labels, tighter gaps, or a slightly wider panel).",
+      "accept": [
+        "title, pause and briefing at 1280x720 and 1920x1080 read by the verifier: 12 px text, key hints on one line; menu_compact scenarios ok; quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 4,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-15T01:29:08.785Z"
     }
   ]
 }
