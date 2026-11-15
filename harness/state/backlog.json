@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-15T14:44:41.048Z",
+  "updated": "2026-11-15T14:57:19.550Z",
   "phases": [
     {
       "id": "P0",
@@ -21784,7 +21784,9 @@
       "kind": "polish",
       "status": "doing",
       "attempts": 1,
-      "notes": [],
+      "notes": [
+        "Committed for verifying, snapshot .worktrees/verify. Waiting for the verifier slot (P7-298 verifier running). Verifier must check kujo_look corridor mouths (gas lamp lampReach 1.1 shrinks the red warning pool), M44 (fuse men walk, gas hazard), M43; west hall empty pallet corner very dark at rat eye."
+      ],
       "created": "2026-11-14T08:40:30.974Z",
       "started": "2026-11-15T13:54:19.227Z"
     },
@@ -21802,11 +21804,12 @@
       "agent": "builder",
       "priority": 2,
       "kind": "polish",
-      "status": "todo",
+      "status": "skipped",
       "attempts": 0,
       "notes": [
         "From P7-290 verifier: ea_shrine_fox_statue.png shows tall flat orange brown slabs behind the lantern and fox (placeholder looking, not torii or cedars) and a flat dark green background. Replace with torii or cedar silhouettes or shade and texture them.",
-        "Superseded by P7-312 (full shrine environment rebuild); do it there."
+        "Superseded by P7-312 (full shrine environment rebuild); do it there.",
+        "skipped: Superseded by P7-312 (full shrine environment rebuild, done); leftovers are in P7-315."
       ],
       "created": "2026-11-14T08:40:31.024Z"
     },
@@ -22421,10 +22424,11 @@
       "agent": "builder",
       "priority": 2,
       "kind": "polish",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-11-15T00:17:38.629Z"
+      "created": "2026-11-15T00:17:38.629Z",
+      "started": "2026-11-15T14:57:19.550Z"
     },
     {
       "id": "P7-316",
