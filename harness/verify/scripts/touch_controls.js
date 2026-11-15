@@ -159,16 +159,23 @@ try {
   let objId = M().objective && M().objective.id;
   note(`objective ${objId}: ${M().objective && M().objective.text}`);
   let sawStick = false;
+  // P7-306: the push the stick had on its last frame off the ladder. The game latches that direction as up when the rat grabs
+  // the ladder (P2-171); beat 1's loops record it, since a loaded machine can carry the rat onto the ladder inside beat 1.
+  let lastPush = [0, 1];
   // P7-295: the first stretch is a sprint: the stick pushed to 1.45 of its radius (past the 1.25 sprint ring) toward the
-  // ladder for 0.6 s of sim (or until 1.2 m from it), then the walk below.
+  // ladder. P7-306: the loop counts FRAMES (24 frames, or until 1.2 m from the ladder, or beat 1 done), not sim seconds: a
+  // loaded machine ran fewer than 3 frames in 0.6 s of sim and read no sprint. sawStick is set here too, so a beat 1 that
+  // finishes inside this loop still counts as a stick push; the walk below then only runs if the beat is not done yet.
   const sprint = { t: 0, stamina: 1, speed: 0, flag: 0 };
   const ts = D.clock().t;
-  while (D.clock().t - ts < 0.6) {
+  for (let n = 0; n < 24 && !M().done.includes('m01_move') && P().mode !== 'climb'; n++) {
     const tg = M().target;
     if (!tg) return fail('no objective target in beat 1');
     const v = toward(tg);
     if (v.d < 1.2) break;
+    lastPush = [v.x, v.y];
     await stick(v.x, v.y, 1.45);
+    if (T().stick.down && Math.hypot(T().stick.x, T().stick.y) > 0.3) sawStick = true;
     const tA = D.clock().t;
     const pA = P().pos;
     await S.frames(1);
@@ -183,6 +190,7 @@ try {
     const tg = M().target;
     if (!tg) return fail('no objective target in beat 1');
     const v = toward(tg);
+    if (P().mode !== 'climb') lastPush = [v.x, v.y];
     await stick(v.x, v.y, v.d < 0.5 ? 0.7 : 1.05);
     if (T().stick.down && Math.hypot(T().stick.x, T().stick.y) > 0.3) sawStick = true;
     await S.frames(2);
@@ -195,7 +203,6 @@ try {
 
   // Beat 2: up the chopstick ladder (walk into it) to the shrine. Spot 2 is read on the ladder.
   let spot2 = null;
-  let lastPush = [0, 1];
   const t1 = D.clock().t;
   while (!M().done.includes('m01_climb')) {
     if (D.clock().t - t1 > 40) return fail(`beat 2 not done after 40 s of sim (rat ${JSON.stringify(P().pos)} ${P().mode}, target ${JSON.stringify(M().target)})`);

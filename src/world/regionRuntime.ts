@@ -4680,6 +4680,8 @@ export class RegionRuntime {
 
   /** P4-011: a debug override of the player's rat (`region('playAs')`), staging only. */
   private debugPlayAs: RatVariantId | null = null;
+  /** P7-308: textures the `leakTexture` debug command holds on the GPU (negative control for the texture counts). */
+  private readonly debugLeakedTextures: THREE.Texture[] = [];
 
   private playerVariant(era?: string): RatVariantId {
     const id = this.debugPlayAs ?? this.playerForecast?.(era) ?? null;
@@ -6315,6 +6317,45 @@ export class RegionRuntime {
       const out: Record<string, string[]> = {};
       for (const [k, list] of users) out[k] = list.sort((x, y) => y.tris - x.tris).slice(0, 8).map((u) => `${u.mesh} ${u.tris}`);
       return out;
+    }
+    // P7-308: uploads every texture the live scene's materials and uniforms hold (and its environment and background), so a
+    // leak check counts loaded textures and not drawn ones (renderer.info.memory.textures only counts what a frame drew, which
+    // moves with the camera and with load timing). Disposed textures and ones without image data are skipped. Returns the count.
+    if (cmd === 'uploadSceneTextures' && this.world) {
+      const seen = new Set<THREE.Texture>();
+      const take = (v: unknown): void => {
+        const t = v as THREE.Texture | null | undefined;
+        if (!t || !(t as { isTexture?: boolean }).isTexture || seen.has(t) || t.isRenderTargetTexture || wasDisposed(t) || !t.image) return;
+        seen.add(t);
+      };
+      const scene = this.world.scene;
+      take(scene.environment);
+      take(scene.background);
+      scene.traverse((o) => {
+        const mesh = o as THREE.Mesh;
+        const mats = Array.isArray(mesh.material) ? mesh.material : mesh.material ? [mesh.material] : [];
+        for (const m of mats) {
+          for (const v of Object.values(m as unknown as Record<string, unknown>)) take(v);
+          const u = (m as THREE.ShaderMaterial).uniforms;
+          if (u) for (const k of Object.keys(u)) take(u[k]?.value);
+        }
+      });
+      for (const t of seen) this.render.renderer.initTexture(t);
+      return seen.size;
+    }
+    // P7-308 negative control for the texture counts: a texture on the GPU that nothing disposes (debug only; `{clear: true}` frees them).
+    if (cmd === 'leakTexture') {
+      if (a['clear'] === true) {
+        for (const t of this.debugLeakedTextures) t.dispose();
+        this.debugLeakedTextures.length = 0;
+      } else {
+        const t = new THREE.DataTexture(new Uint8Array([255, 0, 255, 255]), 1, 1);
+        t.name = 'debug_leaked_texture';
+        t.needsUpdate = true;
+        this.render.renderer.initTexture(t);
+        this.debugLeakedTextures.push(t);
+      }
+      return this.debugLeakedTextures.length;
     }
     // P3-040: objects of the scene drawn now whose material holds a texture that was disposed (a stale reference: three
     // uploads it again, and that GPU texture is never freed).

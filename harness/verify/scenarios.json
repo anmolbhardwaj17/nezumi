@@ -17484,6 +17484,23 @@
    "_note": "P4-018: back_alley.roof_ladder to rooftops.ladder_top and back through the real travel path (region('travel')): arrives at ladder_top, then ladder_top (to back_alley) arrives at the alley's roof_ladder; no growth in geometries, textures, programs or colliders after the round trip (exact)."
   },
   {
+   "name": "rooftops_travel_negative",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "eval": "(() => { window.__roofTravel = { negative: true }; return true; })()"
+    },
+    {
+     "script": "harness/verify/scripts/rooftops_travel.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P7-308 negative control: a texture leaked in the second round trip must move the texture count (the check counts loaded textures, so this proves a real leak still fails)."
+  },
+  {
    "name": "rooftops_ladder_climb",
    "lockstep": true,
    "steps": [
@@ -17548,6 +17565,22 @@
     }
    ],
    "_note": "P4-018 leak check: the rooftops (roofs, parapets, the laundry, the shed, the tank, the machine room, the dish, the cable bridge, the mast, the sky ring, the crows, the gust dust, the launcher view) loaded and disposed with exact geometry, texture, program and collider counts."
+  },
+  {
+   "name": "region_leak_texture_negative",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "eval": "(() => { window.__regionLeak = { ids: ['rooftops', 'test_course'], textureNegative: true, variant: { time: 'day', weather: 'clear' } }; return true; })()"
+    },
+    {
+     "script": "harness/verify/scripts/region_leak.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P7-308 negative control: a texture left on the GPU after a rooftops cycle must change the loaded texture count."
   },
   {
    "name": "rooftops_medium_dpr2",
