@@ -4,6 +4,7 @@ import type { PartBuilder, V3 } from '../../prefabs/parts';
 import type { PropMatId } from '../../prefabs/propMats';
 import { beerCrate } from '../../prefabs/library/containers';
 import { dustPatch, wallFilm } from '../../prefabs/openings/kit';
+import { ALLEY_DRESS_PREFABS } from './dressing';
 import { AC1, AC2, AC_DEPTH, AC4, CLOTHES, CRATE_TOP, CRATES, JUNCTION_BOX, laundryAt, METER_BOX, ROOF_LADDER, TOWEL_AC4 } from './layout';
 
 /**
@@ -209,18 +210,66 @@ function roofLadder(b: PartBuilder): void {
 function kitchenDoor(b: PartBuilder): void {
   const w = 0.9;
   const h = 2.0;
-  b.box('enamel', 0x5a6a6e, [w + 0.12, h + 0.06, 0.03], { at: [0, (h + 0.06) / 2, 0.015] });
-  b.box('enamel', 0x7a8a8e, [w, h, 0.04], { at: [0, h / 2, 0.035] });
-  b.box('metal', 0xb8bcc4, [w - 0.04, 0.22, 0.004], { at: [0, 0.13, 0.057] });
-  b.box('metal', 0xc8ccd2, [0.03, 0.14, 0.04], { at: [w / 2 - 0.08, 1.0, 0.07] });
-  b.box('paint', 0x15171a, [0.32, 0.2, 0.006], { at: [0, 1.45, 0.058] });
-  wallFilm(b, 0, 0.4, 0.058, w * 0.9, 0.5, 0x3a3630);
+  // P7-278 (environment audit): the door was a flat pale slab under the sodium lamp. Now a darker green grey steel door
+  // set 1.5 cm back in a chamfered frame, two pressed panels (the lower one a louvred vent), a lever handle on a backplate
+  // with its key cylinder, hinges, a closer, a scuffed kick plate with screws and rust, a rubber sweep, grime and a hand
+  // grease patch round the handle, the steel plate the staff only sticker is on (`BACK_ALLEY_SIGNS`).
+  const DOOR = 0x4e605a;
+  const RIB = 0x5e726a;
+  const f = 0.055;
+  for (const s of [-1, 1]) b.bevelBox('enamel', 0x363e3c, [0.06, h + 0.06, 0.07], { axis: 'y', r: 0.01 }, { at: [s * (w / 2 + 0.03), (h + 0.06) / 2, 0.035] });
+  b.bevelBox('enamel', 0x363e3c, [w + 0.12, 0.06, 0.07], { axis: 'x', r: 0.01 }, { at: [0, h + 0.03, 0.035] });
+  b.bevelBox('enamel', DOOR, [w, h, 0.04], { axis: 'z', r: 0.005 }, { at: [0, h / 2, 0.035] });
+  // Pressed panels: a raised rim round each (lighter on top and left where the lamp catches it, darker under and right).
+  const panel = (y0: number, y1: number): void => {
+    const pw = w - 0.16;
+    b.box('enamel', RIB, [pw, 0.016, 0.006], { at: [0, y1, f + 0.003] });
+    b.box('enamel', 0x3e4e48, [pw, 0.016, 0.006], { at: [0, y0, f + 0.003] });
+    b.box('enamel', RIB, [0.016, y1 - y0, 0.006], { at: [-pw / 2, (y0 + y1) / 2, f + 0.003] });
+    b.box('enamel', 0x3e4e48, [0.016, y1 - y0, 0.006], { at: [pw / 2, (y0 + y1) / 2, f + 0.003] });
+  };
+  panel(1.08, 1.86);
+  panel(0.3, 0.92);
+  // The lower panel's louvred vent (the kitchen breathes through it): dark behind, seven slanted slats, a frame.
+  b.box('paint', 0x0c0d0e, [0.46, 0.24, 0.002], { at: [0, 0.6, f + 0.001] });
+  for (let k = 0; k < 7; k++) b.box('enamel', 0x5a6c64, [0.46, 0.028, 0.004], { at: [0, 0.505 + k * 0.032, f + 0.006], rot: [-0.7, 0, 0] });
+  for (const y of [0.475, 0.725]) b.box('enamel', RIB, [0.5, 0.014, 0.012], { at: [0, y, f + 0.006] });
+  for (const s of [-1, 1]) b.box('enamel', RIB, [0.014, 0.26, 0.012], { at: [s * 0.243, 0.6, f + 0.006] });
+  // Kick plate: brushed steel, four screws, grime from crates and boots, rust blooming at its lower corners.
+  b.box('metal', 0x9ca0a6, [w - 0.06, 0.2, 0.003], { at: [0, 0.12, f + 0.0015] });
+  for (const sx of [-1, 1]) for (const y of [0.04, 0.2]) b.cyl('metal', 0x6a6e72, 0.006, 0.006, 0.004, { at: [sx * (w / 2 - 0.06), y, f + 0.004], rot: [HALF_PI, 0, 0] }, 6);
+  wallFilm(b, -0.12, 0.1, f + 0.0032, 0.3, 0.12, 0x2a2622, 0.1);
+  wallFilm(b, 0.2, 0.14, f + 0.0032, 0.2, 0.08, 0x2a2622, -0.15);
+  for (const s of [-1, 1]) b.box('rust', 0x7a4a2a, [0.07, 0.045, 0.002], { at: [s * (w / 2 - 0.07), 0.04, f + 0.004] });
+  b.box('rubber', 0x15171a, [w - 0.02, 0.014, 0.012], { at: [0, 0.007, f + 0.002] });
+  // The lever handle on the latch side: backplate, rose, stem, the lever pointing at the hinges with a down turned end,
+  // the brass key cylinder under it; hand grease round it.
+  const hx = w / 2 - 0.09;
+  b.bevelBox('enamel', 0x2e3432, [0.05, 0.22, 0.006], { axis: 'y', r: 0.008 }, { at: [hx, 0.95, f + 0.003] });
+  b.cyl('metal', 0xc8ccd2, 0.024, 0.024, 0.012, { at: [hx, 1.0, f + 0.012], rot: [HALF_PI, 0, 0] }, 14);
+  b.cyl('metal', 0xc8ccd2, 0.008, 0.008, 0.04, { at: [hx, 1.0, f + 0.03], rot: [HALF_PI, 0, 0] }, 8);
+  b.bevelBox('metal', 0xd4d8de, [0.13, 0.02, 0.018], { axis: 'x', r: 0.006 }, { at: [hx - 0.06, 1.0, f + 0.05] });
+  b.bevelBox('metal', 0xd4d8de, [0.018, 0.034, 0.018], { axis: 'y', r: 0.006 }, { at: [hx - 0.125, 0.99, f + 0.05] });
+  b.cyl('metal', 0xc8a040, 0.013, 0.013, 0.01, { at: [hx, 0.88, f + 0.009], rot: [HALF_PI, 0, 0] }, 12);
+  b.box('paint', 0x0c0d0e, [0.003, 0.012, 0.001], { at: [hx, 0.88, f + 0.0145] });
+  wallFilm(b, hx - 0.03, 1.0, f + 0.004, 0.16, 0.24, 0x2a2620);
+  // Hinges on the -x edge (a rust run under the lowest), the closer along the top, the sticker's steel plate.
+  for (const y of [0.25, 1.0, 1.75]) b.cyl('metal', 0x5a5e62, 0.012, 0.012, 0.1, { at: [-w / 2 + 0.004, y, f - 0.004] }, 8);
+  b.box('rust', 0x8a5a3a, [0.016, 0.18, 0.002], { at: [-w / 2 + 0.03, 0.12, f + 0.004] });
+  b.box('enamel', 0x2e3236, [0.3, 0.05, 0.05], { at: [-0.2, h - 0.08, f + 0.025] });
+  b.box('enamel', 0x2e3236, [0.26, 0.016, 0.016], { at: [-0.02, h - 0.05, f + 0.045] });
+  b.box('metal', 0xa8acb2, [0.56, 0.11, 0.002], { at: [0, 1.32, f + 0.001] });
+  for (const sx of [-1, 1]) b.cyl('metal', 0x6a6e72, 0.004, 0.004, 0.003, { at: [sx * 0.265, 1.32, f + 0.002], rot: [HALF_PI, 0, 0] }, 6);
+  wallFilm(b, 0, 0.42, f + 0.004, w * 0.9, 0.5, 0x2a2620);
+  // The threshold plate in front of the door's foot.
+  b.box('metal', 0x8a8e94, [w + 0.06, 0.008, 0.06], { at: [0, 0.004, f + 0.025] });
   // The exhaust hood over the door: a steel box with a louvred face, the grease streak under it.
   b.box('enamel', 0x8a8e94, [0.5, 0.3, 0.3], { at: [0.0, h + 0.55, 0.15] });
   for (let k = 0; k < 5; k++) b.box('enamel', 0x5a5e64, [0.44, 0.012, 0.004], { at: [0, h + 0.44 + k * 0.05, 0.302], rot: [-0.5, 0, 0] });
   b.box('paint', 0x2a1e12, [0.12, 0.5, 0.002], { at: [0.08, h + 0.15, 0.001] });
-  // A bell push and the broom against the frame.
-  b.box('plastic', 0xe8e0d0, [0.04, 0.06, 0.02], { at: [w / 2 + 0.14, 1.3, 0.01] });
+  // A bell push (under the kitchen's name plate) and the broom against the frame.
+  b.box('plastic', 0xe8e0d0, [0.04, 0.06, 0.02], { at: [w / 2 + 0.13, 0.98, 0.01] });
+  b.cyl('plastic', 0xc8281f, 0.009, 0.009, 0.006, { at: [w / 2 + 0.13, 0.985, 0.022], rot: [HALF_PI, 0, 0] }, 10);
   b.group({ at: [-w / 2 - 0.16, 0, 0.12], rot: [0.18, 0, 0.05] }, () => {
     b.cyl('wood', 0xc8a070, 0.011, 0.011, 1.15, { at: [0, 0.6, 0] }, 8);
     b.box('plastic', 0x2a5a8a, [0.25, 0.05, 0.05], { at: [0, 0.06, 0] });
@@ -478,5 +527,7 @@ export const BACK_ALLEY_PREFABS: readonly PrefabDef[] = [
       ];
     },
   }),
+  // P7-278: the wall dressing by the kitchen door, the vent and the stairs (`dressing.ts`).
+  ...ALLEY_DRESS_PREFABS,
 ];
 
