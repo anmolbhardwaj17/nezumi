@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-14T23:38:40.002Z",
+  "updated": "2026-11-15T00:17:38.630Z",
   "phases": [
     {
       "id": "P0",
@@ -22244,12 +22244,13 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "From the P7-292 verifier: hue_all lit skips hues 10 to 100, so red-orange floods (M49_climb s5 lit 0.075 at hue 17) are only caught by cast and warm share; M49_climb s4 exemption is the strongest red flood (cast 0.056, lit 0.107): judge and fix by eye; M23 s1 and M27 s1, s3 exemptions are real warm floods to revisit."
       ],
-      "created": "2026-11-14T20:44:49.605Z"
+      "created": "2026-11-14T20:44:49.605Z",
+      "started": "2026-11-14T23:59:43.581Z"
     },
     {
       "id": "P7-312",
@@ -22263,13 +22264,16 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "Paused 2026-11-15 04:36 on Anmol's order mid-build; working tree has partial changes; resume from the current tree."
       ],
       "created": "2026-11-14T21:33:41.150Z",
-      "started": "2026-11-14T22:36:42.221Z"
+      "started": "2026-11-14T22:36:42.221Z",
+      "done": "2026-11-15T00:17:38.559Z",
+      "summary": "Round tapered cedars with bark, root flare and moss, drooping spray foliage, far silhouette ring; ground matched scale with pebble and moss bands and dew puddles; grove mist, moon shafts, fireflies. Verifier PASS: trees read as cedars, ground blends, misty night mood, 60 fps 570k tris 143 draws, shrine routes, look, leak and M23 ok, hue_all and lightcheck ok, quick fresh.",
+      "commit": "7ef57fc4"
     },
     {
       "id": "P7-313",
@@ -22304,6 +22308,23 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-14T23:38:40.001Z"
+    },
+    {
+      "id": "P7-315",
+      "phase": "P7",
+      "title": "Shrine polish: break the straight paving to gravel edge, rim light on trunks, hard canopy card edges",
+      "desc": "From the P7-312 verifier: the gate view still has a straight horizontal paving to gravel edge (now a moss kerb; Anmol may notice): make it broken or wavy or feathered, and sharpen the smeared gravel at 1x; trees_s trunks are uniform matte dark brown: add a faint moon rim light so bark reads; the nearest right trunk in trees_n is a straight evenly lit column (root flare and moss not visible) and the fence is a flat dark mass; far canopy cards show hard polygon edges when looking up.",
+      "accept": [
+        "gate, trees_n, trees_s views read by eye by the verifier: no straight seam, trunks read bark, no hard card edges; inari budget kept; quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-15T00:17:38.629Z"
     }
   ]
 }
