@@ -293,8 +293,9 @@ async function build(_ctx: BuildContext, variant: RegionVariant): Promise<BuiltR
   // worn paint round the same mean colour, not a flat fill.
   const skirtMat = grainMap(kit.surface({ color: 0x2b2a28, roughness: 0.8 }), KOBAN_GRAIN.paint);
   const doorMat = kit.surface({ color: 0x8a949a, roughness: 0.5, metalness: 0.3 });
-  // Painted steel office furniture (the cabinets, the counter, the rack): a light grey green enamel.
-  const steelPaint = grainMap(kit.surface({ color: 0x9aa49e, roughness: 0.45, metalness: 0.3 }), KOBAN_GRAIN.paint);
+  // Painted steel office furniture (the cabinets, the counter, the rack): a light grey green enamel. P7-298: plain paint (the
+  // P7-265 grain fleck read as blotchy green slabs at rat eye); the drawn fronts carry the detail.
+  const steelPaint = kit.surface({ color: 0x9aa49e, roughness: 0.45, metalness: 0.3 });
   const wingFloorMat = kit.surface({ texture: 'tex_vinyl_koban_floor', wet: false, tint: 0x9a968c });
   // The duct's foil faced insulation (crinkled silver), quiet underfoot.
   const foilMat = kit.surface({ color: C.foil, roughness: 0.5, metalness: 0.55 });
@@ -895,18 +896,57 @@ async function build(_ctx: BuildContext, variant: RegionVariant): Promise<BuiltR
 
   let fanBlades: THREE.Mesh | null = null;
   // ---- The file aisle: row A (its 12 cm gap a hide) and row B against the north wall, grey 4 drawer cabinets.
+  // P7-298: each cabinet reads as one at rat height: a dark toe kick, four drawer fronts proud of the carcass with a stepped
+  // bevel (a raised field, a pale top lip, a dark bottom hem), a bar pull on a dark back plate, a chrome card holder with a
+  // cream card (pencil strokes, no readable text), a lock in the top drawer, a seam between cabinets and a lip along the top.
   const cabinets = (x0: number, x1: number, z0: number, z1: number, faceZ: number, tag: string): void => {
     box([x0, 0, z0], [x1, FILES.top, z1], steelPaint, tag, 'metal', { cast: true });
     const n = Math.max(1, Math.round((x1 - x0) / 0.47));
     const w = (x1 - x0) / n;
     const out = faceZ > (z0 + z1) / 2 ? 1 : -1;
+    /** A box on the face: x span, y span, depth off the face (d0 to d1, metres out). */
+    const fb = (mat: PropMatId, color: number, xa: number, xb: number, ya: number, yb: number, d0: number, d1: number): void =>
+      pbox('f', mat, color, [xa, ya, Math.min(faceZ + out * d0, faceZ + out * d1)], [xb, yb, Math.max(faceZ + out * d0, faceZ + out * d1)]);
+    // The toe kick (dark, the whole run) and the lip along the top front edge.
+    fb('enamel', 0x2e3331, x0 + 0.004, x1 - 0.004, 0, 0.07, 0, 0.002);
+    fb('enamel', 0xb4bdb7, x0, x1, FILES.top - 0.018, FILES.top, 0, 0.005);
+    const H = 0.31;
     for (let i = 0; i < n; i++) {
       const cx = x0 + (i + 0.5) * w;
+      // The seam between two cabinets of a run.
+      if (i > 0) fb('enamel', 0x2e3331, x0 + i * w - 0.004, x0 + i * w + 0.004, 0.07, FILES.top - 0.018, 0, 0.002);
       for (let d = 0; d < 4; d++) {
-        const y = 0.08 + d * 0.31 + 0.2;
-        pbox('f', 'metal', C.chrome, [cx - 0.06, y, Math.min(faceZ, faceZ + out * 0.014)], [cx + 0.06, y + 0.018, Math.max(faceZ, faceZ + out * 0.014)]);
-        pbox('f', 'paper', 0xece6d4, [cx - 0.035, y + 0.035, Math.min(faceZ, faceZ + out * 0.003)], [cx + 0.035, y + 0.06, Math.max(faceZ, faceZ + out * 0.003)]);
-        pbox('f', 'enamel', 0x5a605c, [cx - w / 2 + 0.01, 0.08 + d * 0.31 - 0.004, Math.min(faceZ, faceZ + out * 0.002)], [cx + w / 2 - 0.01, 0.08 + d * 0.31, Math.max(faceZ, faceZ + out * 0.002)]);
+        const ya = 0.08 + d * H;
+        const yb = ya + H;
+        const xa = cx - w / 2 + 0.012;
+        const xb = cx + w / 2 - 0.012;
+        // The gap under the front (a dark groove), the front, its raised field, the top lip and bottom hem.
+        fb('enamel', 0x343a37, xa - 0.006, xb + 0.006, ya - 0.006, ya + 0.004, 0, 0.002);
+        fb('enamel', 0x9aa49e, xa, xb, ya + 0.004, yb - 0.006, 0, 0.006);
+        fb('enamel', 0xa7b1ab, xa + 0.02, xb - 0.02, ya + 0.024, yb - 0.026, 0.006, 0.009);
+        fb('enamel', 0xc4ccc7, xa, xb, yb - 0.012, yb - 0.006, 0.006, 0.0075);
+        fb('enamel', 0x6c7671, xa, xb, ya + 0.004, ya + 0.01, 0.006, 0.0075);
+        // The bar pull on its dark plate.
+        const py = ya + 0.2;
+        fb('metal', 0x2a2e2d, cx - 0.075, cx + 0.075, py - 0.018, py + 0.018, 0.009, 0.012);
+        fb('metal', C.chrome, cx - 0.062, cx - 0.05, py - 0.006, py + 0.006, 0.012, 0.026);
+        fb('metal', C.chrome, cx + 0.05, cx + 0.062, py - 0.006, py + 0.006, 0.012, 0.026);
+        fb('metal', 0x9ca2a6, cx - 0.065, cx + 0.065, py - 0.008, py + 0.008, 0.02, 0.03);
+        // The card holder over the pull: a chrome frame, the card, two short pencil strokes on every other card.
+        const cy = ya + 0.25;
+        fb('metal', 0x8a9094, cx - 0.05, cx + 0.05, cy - 0.019, cy + 0.019, 0.009, 0.011);
+        fb('paper', 0xece6d4, cx - 0.043, cx + 0.043, cy - 0.013, cy + 0.013, 0.011, 0.0118);
+        if ((i + d) % 2 === 0) {
+          fb('paper', 0x4a4c56, cx - 0.032, cx + 0.012, cy + 0.002, cy + 0.005, 0.0118, 0.0122);
+          fb('paper', 0x4a4c56, cx - 0.032, cx - 0.004, cy - 0.006, cy - 0.003, 0.0118, 0.0122);
+        }
+        // The lock in the top drawer's corner.
+        if (d === 3) {
+          const ly = yb - 0.045;
+          const lx = xb - 0.04;
+          pcyl('f', 'metal', C.chrome, [lx, ly, faceZ + out * 0.008], [lx, ly, faceZ + out * 0.016], 0.011, 10);
+          fb('metal', 0x2a2e2d, lx - 0.0015, lx + 0.0015, ly - 0.006, ly + 0.006, 0.016, 0.0165);
+        }
       }
     }
   };

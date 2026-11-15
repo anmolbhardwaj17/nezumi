@@ -53,8 +53,6 @@ import {
   wingDoorAt,
 } from './layout';
 import { texAnisotropy } from '../../../render/textureQuality';
-import { grainMap } from '../../../render/mapSoften';
-import { DRAWER_GRAIN } from '../../heist/heistSet';
 
 /**
  * P5-018 koban part 2: Mori's desk (its pedestal drawer with the keypad cover tag and his notebook, the pinboard with M26's 'S'
@@ -135,8 +133,8 @@ export function buildWing(k: WingKit): WingBuilt {
   // east end with two drawer fronts over the heist drawer's bay (solid while shut: the drawer's own front closes it).
   const D = MORI_DESK;
   const P = MORI_PED;
-  // P7-265: the same faint worn paint fleck as the office's steel (`KOBAN_GRAIN.paint`).
-  const deskPaint = grainMap(kit.surface({ color: 0x5d6b62, roughness: 0.55, metalness: 0.45 }), DRAWER_GRAIN);
+  // P7-298: plain painted steel (the P7-265 grain fleck read as a mottled slab at rat eye); the drawn panels carry the detail.
+  const deskPaint = kit.surface({ color: 0x5d6b62, roughness: 0.55, metalness: 0.45 });
   box([D.x0, DESK.top - 0.03, D.z0], [D.x1, DESK.top, D.z1], k.mats.deskTop, 'mori_desk_top', 'wood', { cast: true, nav: 'obstacle' });
   box([D.x0, 0, D.z0 + 0.02], [D.x0 + 0.03, DESK.top - 0.03, D.z1 - 0.02], deskPaint, 'mori_desk_end', 'metal', { nav: 'obstacle' });
   box([D.x0 + 0.03, 0.25, D.z1 - 0.04], [P.x0, DESK.top - 0.03, D.z1 - 0.02], deskPaint, 'mori_desk_modesty', 'metal');
@@ -147,11 +145,64 @@ export function buildWing(k: WingKit): WingBuilt {
   box([P.x0 + 0.02, 0, D.z1 - 0.02], [P.x1 - 0.02, DESK.top - 0.03, D.z1], deskPaint, 'mori_pedestal_back', 'metal');
   box([P.x0 + 0.02, 0, D.z0 + 0.02], [P.x1 - 0.02, dr.y0, D.z1 - 0.02], k.mats.skirt, 'mori_pedestal_plinth', null);
   box([P.x0 + 0.02, bayTop, D.z0], [P.x1 - 0.02, DESK.top - 0.03, D.z1 - 0.02], deskPaint, 'mori_pedestal_block', 'metal');
+  // P7-298: the drawer fronts (south, the chair side) with a stepped bevel, a bar pull on posts, a chrome card holder; a lock
+  // in the top one.
+  const sb = (mat: PropMatId, color: number, xa: number, xb: number, ya: number, yb: number, d0: number, d1: number): void =>
+    pbox('f', mat, color, [xa, ya, D.z0 - d1], [xb, yb, D.z0 - d0]);
   for (const [y0, y1] of [[bayTop + 0.008, 0.49], [0.5, DESK.top - 0.04]] as Array<[number, number]>) {
-    pbox('f', 'enamel', 0x5d6b62, [P.x0 + 0.03, y0, D.z0 - 0.012], [P.x1 - 0.03, y1, D.z0 - 0.001]);
-    pbox('f', 'metal', C.chrome, [MORI_DRAWER_X - 0.08, y1 - 0.06, D.z0 - 0.026], [MORI_DRAWER_X + 0.08, y1 - 0.048, D.z0 - 0.013]);
-    // A paper label slot on each front.
-    pbox('f', 'paper', 0xe8e0c8, [MORI_DRAWER_X - 0.035, y1 - 0.035, D.z0 - 0.0135], [MORI_DRAWER_X + 0.035, y1 - 0.018, D.z0 - 0.012]);
+    const xa = P.x0 + 0.03;
+    const xb = P.x1 - 0.03;
+    sb('enamel', 0x5d6b62, xa, xb, y0, y1, 0.001, 0.012);
+    sb('enamel', 0x6a786f, xa + 0.02, xb - 0.02, y0 + 0.02, y1 - 0.02, 0.012, 0.015);
+    sb('enamel', 0x8a9890, xa, xb, y1 - 0.006, y1, 0.012, 0.0135);
+    sb('enamel', 0x3e4842, xa, xb, y0, y0 + 0.006, 0.012, 0.0135);
+    const py = y1 - 0.06;
+    sb('metal', 0x2a2e2d, MORI_DRAWER_X - 0.09, MORI_DRAWER_X + 0.09, py - 0.016, py + 0.016, 0.015, 0.017);
+    sb('metal', C.chrome, MORI_DRAWER_X - 0.075, MORI_DRAWER_X - 0.063, py - 0.005, py + 0.005, 0.017, 0.03);
+    sb('metal', C.chrome, MORI_DRAWER_X + 0.063, MORI_DRAWER_X + 0.075, py - 0.005, py + 0.005, 0.017, 0.03);
+    sb('metal', 0x9ca2a6, MORI_DRAWER_X - 0.08, MORI_DRAWER_X + 0.08, py - 0.007, py + 0.007, 0.024, 0.033);
+    // A card holder over the pull (a chrome frame, a cream card, no writing).
+    sb('metal', 0x8a9094, MORI_DRAWER_X - 0.045, MORI_DRAWER_X + 0.045, y1 - 0.04, y1 - 0.014, 0.015, 0.017);
+    sb('paper', 0xe8e0c8, MORI_DRAWER_X - 0.038, MORI_DRAWER_X + 0.038, y1 - 0.035, y1 - 0.019, 0.017, 0.0175);
+  }
+  pcyl('f', 'metal', C.chrome, [P.x1 - 0.07, DESK.top - 0.075, D.z0 - 0.012], [P.x1 - 0.07, DESK.top - 0.075, D.z0 - 0.024], 0.011, 10);
+  // P7-298: the desk seen from the office (north) and its west end: a pressed panel on the modesty panel (a raised field, a
+  // stiffening rib, a folded hem, a cable grommet, an asset tag), the pedestal's back the same with a kick plate, the end
+  // panel's outer face pressed with a rubber foot, and a dark vinyl edge band round the top.
+  {
+    const zf = D.z1 - 0.02;
+    const nb = (mat: PropMatId, color: number, xa: number, xb: number, ya: number, yb: number, z0: number, z1: number): void =>
+      pbox('f', mat, color, [xa, ya, z0], [xb, yb, z1]);
+    const mx0 = D.x0 + 0.03;
+    const mx1 = P.x0;
+    nb('enamel', 0x6a786f, mx0 + 0.04, mx1 - 0.04, 0.29, DESK.top - 0.07, zf, zf + 0.004);
+    nb('enamel', 0x7c8a81, mx0 + 0.04, mx1 - 0.04, DESK.top - 0.076, DESK.top - 0.07, zf + 0.004, zf + 0.0055);
+    nb('enamel', 0x46524b, mx0 + 0.04, mx1 - 0.04, 0.29, 0.296, zf + 0.004, zf + 0.0055);
+    nb('enamel', 0x7c8a81, mx0 + 0.04, mx1 - 0.04, 0.476, 0.486, zf + 0.004, zf + 0.008);
+    nb('enamel', 0x46524b, mx0 + 0.04, mx1 - 0.04, 0.47, 0.476, zf + 0.004, zf + 0.007);
+    nb('enamel', 0x4c5851, mx0, mx1, 0.25, 0.27, zf, zf + 0.008);
+    pcyl('f', 'rubber', 0x1c1e20, [mx1 - 0.12, DESK.top - 0.11, zf], [mx1 - 0.12, DESK.top - 0.11, zf + 0.007], 0.024, 14);
+    pcyl('f', 'rubber', 0x0c0d0e, [mx1 - 0.12, DESK.top - 0.11, zf + 0.007], [mx1 - 0.12, DESK.top - 0.11, zf + 0.0075], 0.015, 14);
+    nb('metal', 0xb8bcc0, mx0 + 0.1, mx0 + 0.16, 0.31, 0.33, zf + 0.004, zf + 0.0055);
+    // The pedestal's back (z D.z1): a pressed field, its lip and hem, the kick plate.
+    const pz = D.z1;
+    nb('enamel', 0x6a786f, P.x0 + 0.03, P.x1 - 0.03, 0.08, DESK.top - 0.07, pz, pz + 0.004);
+    nb('enamel', 0x7c8a81, P.x0 + 0.03, P.x1 - 0.03, DESK.top - 0.076, DESK.top - 0.07, pz + 0.004, pz + 0.0055);
+    nb('enamel', 0x46524b, P.x0 + 0.03, P.x1 - 0.03, 0.08, 0.086, pz + 0.004, pz + 0.0055);
+    nb('enamel', 0x2a302c, P.x0, P.x1, 0, 0.05, pz, pz + 0.003);
+    // The end panel's outer face (x D.x0, facing west) and its rubber foot.
+    const ex = D.x0;
+    nb('enamel', 0x6a786f, ex - 0.004, ex, 0.08, DESK.top - 0.07, D.z0 + 0.07, D.z1 - 0.07);
+    nb('enamel', 0x7c8a81, ex - 0.0055, ex - 0.004, DESK.top - 0.076, DESK.top - 0.07, D.z0 + 0.07, D.z1 - 0.07);
+    nb('enamel', 0x46524b, ex - 0.0055, ex - 0.004, 0.08, 0.086, D.z0 + 0.07, D.z1 - 0.07);
+    nb('rubber', 0x1c1e20, ex - 0.003, ex + 0.033, 0, 0.012, D.z0 + 0.02, D.z1 - 0.02);
+    // The edge band round the top (dark grey vinyl, 4 mm proud).
+    const ty0 = DESK.top - 0.032;
+    const ty1 = DESK.top + 0.001;
+    nb('plastic', 0x34383a, D.x0 - 0.004, D.x1 + 0.004, ty0, ty1, D.z1, D.z1 + 0.004);
+    nb('plastic', 0x34383a, D.x0 - 0.004, D.x1 + 0.004, ty0, ty1, D.z0 - 0.004, D.z0);
+    nb('plastic', 0x34383a, D.x0 - 0.004, D.x0, ty0, ty1, D.z0, D.z1);
+    nb('plastic', 0x34383a, D.x1, D.x1 + 0.004, ty0, ty1, D.z0, D.z1);
   }
   k.colliders.push(boxFromBounds([P.x0, 0, D.z0], [P.x1, bayTop, D.z1], { tag: 'mori_pedestal_bay', surface: 'metal' }));
 
@@ -371,20 +422,63 @@ export function buildWing(k: WingKit): WingBuilt {
   const capX0 = CAP_LOCKER.x0;
   box([S.x0, 0, S.z0], [capX0, LOCKER.top, S.z1], lockerMat, 'lockers_s', 'metal', { cast: true, nav: 'obstacle' });
   box([Wr.x0, 0, Wr.z0], [Wr.x1, LOCKER.top, Wr.z1], lockerMat, 'lockers_w', 'metal', { cast: true, nav: 'obstacle' });
-  /** One locker door's details on a face: seams, a handle, the number plate, three vent slots (`face`: +z north or +x east). */
-  const doorDetail = (u0: number, u1: number, face: 'z' | 'x', at: number, n: number): void => {
-    const out = 0.003;
+  /**
+   * One locker door's details on a face (`face`: +z north or +x east). P7-298: the door proud of the carcass with a pale top
+   * lip and a dark hem, five pressed louvres at the top and five at the bottom (a dark slot under a pale hood), a dark handle
+   * cup with a chrome lever and a key lock over it, two hinge knuckles, a name card in a chrome holder (pencil strokes on some,
+   * no readable text). `door: false` draws only the fittings (the capsule locker's own door: its low grille, no bottom louvres).
+   */
+  const doorDetail = (u0: number, u1: number, face: 'z' | 'x', at: number, n: number, o: { door?: boolean; lowVents?: boolean; card?: boolean } = {}): void => {
     const P3 = (u: number, y: number, d: number): V3 => (face === 'z' ? [u, y, at + d] : [at + d, y, u]);
     const bx = (ua: number, ub: number, y0: number, y1: number, d0: number, d1: number, mat: PropMatId, color: number): void => {
       const a = P3(ua, y0, d0);
       const b = P3(ub, y1, d1);
       pbox('f', mat, color, [Math.min(a[0], b[0]), y0, Math.min(a[2], b[2])], [Math.max(a[0], b[0]), y1, Math.max(a[2], b[2])]);
     };
-    bx(u0, u0 + 0.008, 0.02, LOCKER.top - 0.02, 0, out, 'enamel', 0x4a5054);
-    bx(u1 - 0.07, u1 - 0.05, 0.9, 1.08, 0, 0.02, 'metal', C.chrome);
-    bx((u0 + u1) / 2 - 0.05, (u0 + u1) / 2 + 0.05, 1.52, 1.58, 0, 0.002, 'paper', 0xe8e0c8);
-    for (let s = 0; s < 3; s++) bx((u0 + u1) / 2 - 0.09, (u0 + u1) / 2 + 0.09, 1.66 + s * 0.03, 1.672 + s * 0.03, 0, 0.002, 'rubber', 0x2a2c2e);
-    smalls.push({ id: `locker_${n}`, pos: face === 'z' ? [(u0 + u1) / 2, 0, at + 0.1] : [at + 0.1, 0, (u0 + u1) / 2] });
+    const cyl = (u: number, y0: number, y1: number, d: number, r: number, mat: PropMatId, color: number): void => pcyl('f', mat, color, P3(u, y0, d), P3(u, y1, d), r, 8);
+    const mid = (u0 + u1) / 2;
+    const ua = u0 + 0.008;
+    const ub = u1 - 0.008;
+    const D0 = o.door === false ? 0 : 0.005;
+    if (o.door !== false) {
+      // The seam (dark, between doors), the door, its pale top lip and dark hem.
+      bx(u0 - 0.004, u0 + 0.004, 0.055, LOCKER.top - 0.02, 0, 0.002, 'enamel', 0x2e3436);
+      bx(ua, ub, 0.06, LOCKER.top - 0.03, 0, D0, 'enamel', 0x8c9692);
+      bx(ua, ub, LOCKER.top - 0.04, LOCKER.top - 0.03, D0, D0 + 0.0015, 'enamel', 0xb2bab6);
+      bx(ua, ub, 0.06, 0.068, D0, D0 + 0.0015, 'enamel', 0x4e5658);
+    }
+    // The louvres: a dark slot, a pale hood standing out over it.
+    const louvres = (y0: number): void => {
+      for (let s = 0; s < 5; s++) {
+        const y = y0 + s * 0.026;
+        bx(mid - 0.11, mid + 0.11, y, y + 0.009, D0, D0 + 0.002, 'rubber', 0x16191b);
+        bx(mid - 0.115, mid + 0.115, y + 0.009, y + 0.016, D0, D0 + 0.008, 'enamel', 0xaab3ae);
+      }
+    };
+    louvres(1.52);
+    if (o.lowVents !== false) louvres(0.16);
+    // The handle cup (dark), its chrome lever, the key lock above it.
+    const hu = u1 - 0.075;
+    bx(hu - 0.025, hu + 0.025, 0.86, 1.04, D0, D0 + 0.004, 'metal', 0x262a2c);
+    bx(hu - 0.011, hu + 0.011, 0.88, 1.02, D0 + 0.004, D0 + 0.018, 'enamel', 0xa4aaae);
+    {
+      const a = P3(hu, 1.06, D0);
+      const b = P3(hu, 1.06, D0 + 0.01);
+      pcyl('f', 'metal', C.chrome, a, b, 0.012, 10);
+      bx(hu - 0.0015, hu + 0.0015, 1.054, 1.066, D0 + 0.01, D0 + 0.0105, 'metal', 0x262a2c);
+    }
+    // Two hinge knuckles on the hinge side.
+    for (const y of [0.28, 1.5]) cyl(u0 + 0.006, y, y + 0.06, D0 + 0.004, 0.006, 'metal', 0xa8aeb2);
+    // The name card in its chrome holder.
+    if (o.card !== false) {
+      bx(mid - 0.06, mid + 0.06, 1.34, 1.405, D0, D0 + 0.003, 'metal', 0x8a9094);
+      bx(mid - 0.052, mid + 0.052, 1.347, 1.398, D0 + 0.003, D0 + 0.0038, 'paper', 0xece6d4);
+      if (n % 2 === 1) {
+        bx(mid - 0.038, mid + 0.02, 1.374, 1.379, D0 + 0.0038, D0 + 0.0042, 'paper', 0x40424c);
+        bx(mid - 0.038, mid - 0.004, 1.362, 1.366, D0 + 0.0038, D0 + 0.0042, 'paper', 0x40424c);
+      }
+    }
+    if (o.door !== false) smalls.push({ id: `locker_${n}`, pos: face === 'z' ? [mid, 0, at + 0.1] : [at + 0.1, 0, mid] });
   };
   let n = 1;
   for (let u = S.x0 + LOCKER.d; u < capX0 - 0.01; u += 0.5) doorDetail(u, Math.min(capX0, u + 0.5), 'z', S.z1, n++);
@@ -428,9 +522,10 @@ export function buildWing(k: WingKit): WingBuilt {
   for (let x = G.x0; x <= G.x1 - G.bar + 1e-6; x += G.bar + G.gap) pbox('f', 'metal', 0x9aa0a6, [x, G.y0, dz0 + 0.004], [x + G.bar, G.y1, dz1 - 0.004]);
   k.colliders.push(boxFromBounds([G.x0, G.y0, dz0 + 0.004], [G.x1, G.y1, dz1 - 0.004], { tag: CAP_GRILLE_TAG, surface: 'metal' }));
   // Its handle, the evidence seal (a red tag on a wire) and its number plate; the inside's darker floor.
-  pbox('f', 'metal', C.chrome, [CL.x1 - 0.08, 0.9, dz1], [CL.x1 - 0.06, 1.08, dz1 + 0.02]);
-  pbox('f', 'paper', 0xc83a2a, [CL.x1 - 0.1, 0.78, dz1 + 0.012], [CL.x1 - 0.06, 0.84, dz1 + 0.014]);
-  pbox('f', 'paper', 0xe8e0c8, [(CL.x0 + CL.x1) / 2 - 0.05, 1.52, dz1], [(CL.x0 + CL.x1) / 2 + 0.05, 1.58, dz1 + 0.002]);
+  // P7-298: the same louvres (top only: its grille is low), handle cup and lever, lock, hinges and name card as the others.
+  doorDetail(CL.x0, CL.x1, 'z', dz1, n, { door: false, lowVents: false });
+  pbox('f', 'paper', 0xc83a2a, [CL.x1 - 0.1, 0.76, dz1 + 0.004], [CL.x1 - 0.06, 0.82, dz1 + 0.006]);
+  pcyl('f', 'metal', 0x9aa0a6, [CL.x1 - 0.08, 0.82, dz1 + 0.005], [CL.x1 - 0.075, 0.86, dz1 + 0.005], 0.0012, 4);
   // The inside: pale grey paint (the tubes stand out against it), a faint fill inside (render only) so they read through the bars.
   pbox('f', 'paint', 0x6e7270, [CL.x0 + 0.012, LOCKER.floor - 0.002, CL.z0 + 0.012], [CL.x1 - 0.012, LOCKER.floor, dz0]);
   pbox('f', 'paint', 0x4e5254, [CL.x0 + 0.013, LOCKER.floor, CL.z0 + 0.012], [CL.x1 - 0.013, 0.5, CL.z0 + 0.014]);
