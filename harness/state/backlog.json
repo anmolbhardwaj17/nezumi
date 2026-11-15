@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-15T02:47:40.328Z",
+  "updated": "2026-11-15T03:01:45.074Z",
   "phases": [
     {
       "id": "P0",
@@ -21918,11 +21918,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-14T11:10:53.465Z",
-      "started": "2026-11-15T01:23:22.145Z"
+      "started": "2026-11-15T01:23:22.145Z",
+      "done": "2026-11-15T03:01:44.990Z",
+      "summary": "Watcher stirs 0.9 s before a glance, sweeps head and chest (drawn only, gaze identical), soft look cone, meter coloured floor wedge, cough, murmur, tension rise and release cues, HUD eye opens with a countdown ring, camera attend nudge without fighting mouse. Verifier PASS: strips readable without HUD, cues logged in order, HUD matches state, stealth lab and m11_plant_window unchanged, camera_corner_turn and mouse_look_real ok, M11 ok, quick OK.",
+      "commit": "0ed2474c"
     },
     {
       "id": "P7-295",
@@ -22380,6 +22383,23 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-15T02:47:40.327Z"
+    },
+    {
+      "id": "P7-318",
+      "phase": "P7",
+      "title": "Watcher look cone faint in lamp-lit rooms",
+      "desc": "From the P7-294 verifier: in m11_floor_3 and lab_floor_4 the look cone is faint beside the amber desk lamp; give it a slightly brighter or longer reach or a hue distinct from the lamp in lit rooms.",
+      "accept": [
+        "m11 floor and lab floor scan frames read by the verifier: cone direction readable without the head turn; detection unchanged; quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-15T03:01:45.073Z"
     }
   ]
 }
