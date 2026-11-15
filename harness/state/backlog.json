@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-15T01:29:18.554Z",
+  "updated": "2026-11-15T02:47:40.328Z",
   "phases": [
     {
       "id": "P0",
@@ -21563,10 +21563,11 @@
       "agent": "builder",
       "priority": 1,
       "kind": "polish",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-11-14T08:40:30.592Z"
+      "created": "2026-11-14T08:40:30.592Z",
+      "started": "2026-11-15T02:30:39.877Z"
     },
     {
       "id": "P7-278",
@@ -21584,11 +21585,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "polish",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-14T08:40:30.639Z",
-      "started": "2026-11-15T01:29:18.554Z"
+      "started": "2026-11-15T01:29:18.554Z",
+      "done": "2026-11-15T02:47:40.256Z",
+      "summary": "Back alley kitchen door rebuilt (panels, vent, lever, kick plate, grime, threshold), meter board, bottle shelf, mailboxes, hose tap, doormat, crates, drum, downpipes, cable runs, trash bags, stains and flyers, stair rail and conduit, signs fixed (staff only plate was hidden in the door). Verifier PASS: door, vent and stairs read lived in at night, dusk, day; routes, hooks, M16 views, medium_dpr2 161 calls 60 fps; bakes fresh; M05 and M16 ok; quick OK. Polish (dusk vent upper wall, door lower half) to P7-317.",
+      "commit": "078b2488"
     },
     {
       "id": "P7-279",
@@ -22359,6 +22363,23 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-15T01:29:08.785Z"
+    },
+    {
+      "id": "P7-317",
+      "phase": "P7",
+      "title": "Back alley polish: bare wall above the denki vent at dusk, plain lower door face",
+      "desc": "From the P7-278 verifier: ea_alley_dusk_denki_vent: the large dark wall left of and above the vent is bare apart from the fuse box (add a stain, pipe or poster); ea_alley_night_kitchen_back_door: the lower door face is a big even teal slab (a lower stain or tape strip); the staff only and 引く stickers sit above the follow camera frame.",
+      "accept": [
+        "both views read by the verifier; back_alley routes ok; bakes fresh; quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-15T02:47:40.327Z"
     }
   ]
 }
