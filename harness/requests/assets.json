@@ -15522,7 +15522,15 @@
       ],
       "priority": 1,
       "batch": null,
-      "created": "2026-11-13T21:49:51.756Z"
+      "created": "2026-11-13T21:49:51.756Z",
+      "review": {
+        "at": "2026-11-15T10:24:48.434Z",
+        "verdict": "ok",
+        "note": "Opaque by design (fills the frame). Strong dragon board, dark screen hole kept.",
+        "ingestedAt": "2026-11-13T23:51:53.836Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench / pachinko machine atlas: check the screen hole lines up"
+      }
     },
     {
       "id": "decal_vending_drinks",
@@ -15552,7 +15560,15 @@
       ],
       "priority": 1,
       "batch": null,
-      "created": "2026-11-13T21:49:51.815Z"
+      "created": "2026-11-13T21:49:51.815Z",
+      "review": {
+        "at": "2026-11-15T10:24:48.476Z",
+        "verdict": "ok",
+        "note": "Opaque by design. Reads well, no text.",
+        "ingestedAt": "2026-11-13T23:52:09.371Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench; vending machine consumer P7-235 not built yet"
+      }
     },
     {
       "id": "decal_tobacco_packs",
@@ -15580,7 +15596,15 @@
       ],
       "priority": 2,
       "batch": null,
-      "created": "2026-11-13T21:49:51.868Z"
+      "created": "2026-11-13T21:49:51.868Z",
+      "review": {
+        "at": "2026-11-15T10:24:48.518Z",
+        "verdict": "ok",
+        "note": "Opaque by design. Dim and dusty as asked.",
+        "ingestedAt": "2026-11-13T23:52:18.548Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench; vending machine consumer P7-235 not built yet"
+      }
     },
     {
       "id": "decal_vending_side_ad",
@@ -15607,7 +15631,15 @@
       ],
       "priority": 3,
       "batch": null,
-      "created": "2026-11-13T21:49:51.917Z"
+      "created": "2026-11-13T21:49:51.917Z",
+      "review": {
+        "at": "2026-11-15T10:24:48.561Z",
+        "verdict": "ok",
+        "note": "Opaque by design. Can and splash read clearly.",
+        "ingestedAt": "2026-11-13T23:52:31.829Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench; vending machine consumer P7-235 not built yet"
+      }
     }
   ]
 }
