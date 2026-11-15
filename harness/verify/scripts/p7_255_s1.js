@@ -13,6 +13,11 @@
 // judged from its first seen frame. A dip, if s1 moves to another region again, is judged as before.
 // P7-305 attempt 3: stills only at 1.5 and 3 s of the shot's clock, each at least 1.2 s of wall clock after s1 is first seen
 // and ending before the cut minus 0.5 s (none in or next to a judged second: the exact strip, 4.5 s included, is p7_305_strip's).
+// P7-314: the cut frame and the s1 tail are judged too. The frame that ends on s2's first seen frame (a plain cut: the interval
+// from s1's last frame; `gaps[lift]`) counts against the 50 ms stall limit with the first second of s2, and any frame over
+// 100 ms between s1's first second and the cut that is not under a still FAILS (`lim.tail`). Negative control: NEZUMI_QUERY=
+// p7255block=80 blocks the main thread 80 ms in every frame of s1's last 0.1 s (`?p7255block=<ms>`, read from the page's query;
+// off by default), so the cut frame is over 50 ms and the scenario must FAIL.
 // Instrumented: the game's frame trace (`region('frameTrace')`: per frame CPU parts, three's program, texture and geometry
 // counts) and the page's long tasks, so every frame over 33 ms after New Game is logged with its shot, shot clock, whether a
 // still overlapped it, and what ran in it (programs or textures made, the CPU part, events).
@@ -24,11 +29,14 @@ const ui = () => D.ui('state');
 const cut = () => ui().cutscene;
 const frames = [];
 let rec = true;
+const block = Number(new URLSearchParams(location.search).get('p7255block')) || 0;
 const tick = () => {
   // One state read a frame (it builds the whole UI state: two cost the frame they judge).
   const u = ui();
   const c = u.cutscene;
   frames.push({ w: performance.now(), shot: c.shot, fade: c.view ? c.view.fade : 1, playing: c.playing, waiting: c.waiting, load: u.loading ? u.loading.visible : null, t: c.t, st: c.shotT });
+  // Negative control only (?p7255block=<ms>): stall the frame after s1's last frames, so the cut frame is over the limit.
+  if (block && c.shot === 'CH1_intro_s1' && c.shotT >= SHOT_LEN - 0.1) { const e = performance.now() + block; while (performance.now() < e) { /* busy */ } }
   if (rec) requestAnimationFrame(tick);
 };
 const fail = (reason) => ({ ok: false, reason, log });
@@ -111,7 +119,12 @@ try {
   const cutAt = gaps.findIndex((g) => g.shot === 'CH1_intro_s1' && g.waiting);
   const s2At = gaps.findIndex((g) => g.shot === 'CH1_intro_s2' && seen(g));
   const lift = cutAt < 0 ? s2At : gaps.findIndex((g, i) => i > cutAt && g.shot === 'CH1_intro_s2' && seen(g));
-  const after = lift >= 0 ? gaps.filter((g, i) => i > lift && seen(g.from) && g.from.w - gaps[lift].w <= 1000 && !underStill(g)) : [];
+  // P7-314: from the cut frame itself (`i >= lift`): in a plain cut its interval starts on s1's last seen frame, so the cut
+  // frame counts; after a dip it starts on a covered frame and is not judged here.
+  const after = lift >= 0 ? gaps.filter((g, i) => i >= lift && seen(g.from) && g.from.w - gaps[lift].w <= 1000 && !underStill(g)) : [];
+  // P7-314: the s1 tail, from s1's first second to the cut: a frame over 100 ms not under a still.
+  const tail = gaps.filter((g, i) => i > firstShow && (lift < 0 || i < lift) && g.shot === 'CH1_intro_s1' && seen(g.from) && g.from.w - w0 > 1000 && !underStill(g));
+  const tailWorst = Math.max(0, ...tail.map((g) => g.ms));
   const harnessWorst = Math.max(0, ...harness.map((g) => g.ms));
   if (harness.length) note(`stills ${stills.length} (${stills.map(([a, b]) => `${(b - a).toFixed(0)} ms`).join(', ')}): ${harness.length} frames under them, longest ${harnessWorst.toFixed(0)} ms (not judged)`);
   const cutWorst = Math.max(0, ...after.map((g) => g.ms));
@@ -119,7 +132,7 @@ try {
   // its frame index, shot and shot clock, whether a still overlapped it or ended within 150 ms before it, and what the
   // game's frames that ended inside it did (CPU ms and its biggest part, programs, textures and geometries made), the long
   // tasks in it and the events that fired in it. Judged ones (in a first seen second, under no still) are marked J.
-  const judged = new Set([...first, ...after]);
+  const judged = new Set([...first, ...after, ...tail.filter((g) => g.ms > 100)]);
   const nearStill = (g) => stills.some(([a, b]) => g.from.w < b + 150 && g.w > a - 150);
   const endW = lift >= 0 ? gaps[lift].w + 1000 : Infinity;
   let prev = trace.find((t) => t.w <= (firstShow >= 0 ? gaps[firstShow].from.w : 0)) || trace[0];
@@ -137,7 +150,7 @@ try {
     prev = last;
   });
   const worstOf = (arr) => { const g = arr.reduce((m, x) => (x.ms > (m ? m.ms : -1) ? x : m), null); return g ? `${g.ms.toFixed(1)} ms at ${g.shot} ${Number(g.st || 0).toFixed(2)} s (frame ${gaps.indexOf(g) + 1})` : '-'; };
-  note(`worst judged frames: s1 first second ${worstOf(first)}; s2 first second ${worstOf(after)}`);
+  note(`worst judged frames: s1 first second ${worstOf(first)}; s2 cut frame and first second ${worstOf(after)}; s1 tail ${worstOf(tail)}`);
   const progAt = (w) => (trace.filter((t) => t.w <= w).pop() || { prog: '?', tex: '?' });
   if (lift >= 0) { const p0 = progAt(gaps[lift].from.w), p1 = progAt(endW); note(`programs at the cut ${p0.prog} then ${p1.prog} 1 s later; textures ${p0.tex} then ${p1.tex}`); }
   if (keys0) {
@@ -159,8 +172,8 @@ try {
   const hidden1 = cutAt >= 0 && lift >= 0 ? Math.max(0, ...gaps.slice(cutAt, lift + 1).map((g) => g.ms)) : null;
   // No wait at the cut (the same region): a plain cut, 0 ms of black.
   const dipMs = lift >= 0 && cutAt >= 0 ? gaps[lift].w - gaps[cutAt].w : lift >= 0 && cutAt < 0 ? 0 : null;
-  note(`frames ${gaps.length}, median ${median.toFixed(1)} ms; s1 first seen second: ${first.length} frames, longest ${firstWorst.toFixed(1)} ms (hidden under the cover before it: longest ${hidden0.toFixed(0)} ms); cut to s2: black ${dipMs === null ? '-' : dipMs.toFixed(0)} ms (longest hidden frame ${hidden1 === null ? '-' : hidden1.toFixed(0)} ms), then longest ${cutWorst.toFixed(1)} ms in the first second seen`);
-  const lim = Object.assign({ dip: 800, stall: 50 }, window.__p7255lim || {});
+  note(`frames ${gaps.length}, median ${median.toFixed(1)} ms; s1 first seen second: ${first.length} frames, longest ${firstWorst.toFixed(1)} ms (hidden under the cover before it: longest ${hidden0.toFixed(0)} ms); cut to s2: black ${dipMs === null ? '-' : dipMs.toFixed(0)} ms (longest hidden frame ${hidden1 === null ? '-' : hidden1.toFixed(0)} ms), then longest ${cutWorst.toFixed(1)} ms from the cut frame through the first second seen; s1 tail longest ${tailWorst.toFixed(1)} ms (${tail.length} frames)`);
+  const lim = Object.assign({ dip: 800, stall: 50, tail: 100 }, window.__p7255lim || {});
   const prof = D.region('loadProfile');
   if (prof) note(`the cut's swap (ms): ${['region', 'buildMs', 'hooksMs', 'texWaitMs', 'nav', 'playerRest', 'setScene', 'warm', 'dispose'].map((k) => `${k} ${prof[k]}`).join(', ')}`);
   const ch = D.audio('state').chatter;
@@ -169,9 +182,10 @@ try {
   if (aheads) note(`look aheads: ${JSON.stringify(aheads.log.map((l) => ({ id: l.id, mode: l.mode, ready: l.ready, skipped: l.skipped, gpuMB: l.gpuMB, peakMB: l.peakMB })))}`);
   if (firstShow < 0) return fail('s1 never showed');
   if (firstWorst > lim.stall) return fail(`a ${firstWorst.toFixed(0)} ms frozen frame in the first second of s1`);
-  if (cutWorst > lim.stall) return fail(`a ${cutWorst.toFixed(0)} ms frozen frame in the first second of s2 after the dip`);
+  if (cutWorst > lim.stall) return fail(`a ${cutWorst.toFixed(0)} ms frozen frame on the cut frame or in the first second of s2`);
+  if (tailWorst > lim.tail) return fail(`a ${tailWorst.toFixed(0)} ms frozen frame in s1 after its first second (limit ${lim.tail} ms)`);
   if (dipMs === null || dipMs > lim.dip) return fail(`the cut to s2 was ${dipMs === null ? 'not seen' : `${dipMs.toFixed(0)} ms`} of black (limit ${lim.dip} ms)`);
-  return { ok: true, log, summary: { medianMs: median, firstWorstMs: firstWorst, cutWorstMs: cutWorst, hiddenStartMs: hidden0, hiddenCutMs: hidden1, dipMs } };
+  return { ok: true, log, summary: { medianMs: median, firstWorstMs: firstWorst, cutWorstMs: cutWorst, tailWorstMs: tailWorst, hiddenStartMs: hidden0, hiddenCutMs: hidden1, dipMs } };
 } catch (e) {
   rec = false;
   try { D.region('frameTrace', { on: false }); lto && lto.disconnect(); } catch { /* none */ }
