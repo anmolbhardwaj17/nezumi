@@ -5,6 +5,7 @@ import { boxFromBounds, type BoxColliderDesc, type ColliderDesc } from '../../..
 import type { BuildContext, RegionPhysicsApi } from '../../region';
 import { lineAt, lineLength, swayOffset, type BalanceLine } from '../../../systems/balance';
 import { tileForMaterial, type SurfaceKit } from '../../prefabs/geom';
+import { softenMap } from '../../../render/mapSoften';
 import { PartBuilder, type V3 } from '../../prefabs/parts';
 import { castsShadow, type PropMatId } from '../../prefabs/propMats';
 import type { PropKit } from '../../prefabs/propKit';
@@ -251,14 +252,60 @@ export function buildDocks(k: DocksKit): Docks {
   box([CRANE.x0, 0, CRANE.z0], [CRANE.x1, CRANE.top, CRANE.z1], k.concrete, 'crane_base', 'concrete', { cast: true });
   const hs = CRANE.house;
   col([hs.x0, CRANE.top, hs.z0], [hs.x1, hs.top, hs.z1], 'crane_house', 'metal');
-  pbox('paint', C.yellow, [hs.x0, CRANE.top, hs.z0], [hs.x1, hs.top - 0.03, hs.z1]);
+  // P7-279: the house is painted steel plate: the riveted girder art (512 px, no normal: 1.4 MB) softened round its mean under a
+  // crane yellow, so its plate seams, rivets and paint wear read as marks on yellow paint, not as the art's olive green.
+  const girder = softenMap(kit.surface({ texture: 'tex_steel_girder', width: 512, wet: false, tint: 0xd0a028, metalness: 0.15, roughness: 0.6 }), { mean: 0.05, strength: 0.55, min: 0.5, max: 1.35 });
+  girder.userData['tileMeters'] = 0.9;
+  box([hs.x0, CRANE.top, hs.z0], [hs.x1, hs.top - 0.03, hs.z1], girder, 'crane_house_body', null, { cast: true });
   pbox('paint', 0x2c3236, [hs.x0 - 0.03, hs.top - 0.03, hs.z0 - 0.03], [hs.x1 + 0.03, hs.top, hs.z1 + 0.03]);
-  // P6-025: rust runs down the house's wet paint from the roof's seam (a rat's whole view from the base).
-  for (const [z, l, w] of [[23.55, 0.9, 0.05], [23.9, 0.5, 0.03], [24.45, 1.1, 0.06], [24.7, 0.6, 0.04]] as const) pbox('paint', 0x6a4a28, [hs.x0 - 0.002, hs.top - 0.03 - l, z], [hs.x0, hs.top - 0.03, z + w]);
-  for (const [x, l, w] of [[32.9, 0.8, 0.06], [33.6, 1.0, 0.05], [35.0, 0.7, 0.05]] as const) pbox('paint', 0x6a4a28, [x, hs.top - 0.03 - l, hs.z0 - 0.002], [x + w, hs.top - 0.03, hs.z0]);
-  pbox('paint', 0x8a6c14, [hs.x0 - 0.004, CRANE.top + 0.1, hs.z0 + 0.2], [hs.x0, hs.top - 0.2, hs.z0 + 0.72]);
+  // A hazard stripe band round the house's foot and along the base's top edge (the art at 512 px: 1.4 MB), 3 mm proud.
+  const hazard = kit.surface({ texture: 'tex_hazard_stripe_floor', width: 512, wet: false, tint: 0xe8e0d0, roughness: 0.6 });
+  hazard.userData['tileMeters'] = 0.7;
+  const band = (y0: number, y1: number, x0: number, x1: number, z0: number, z1: number, d: number): void => {
+    box([x0 - d, y0, z0 - d], [x0, y1, z1 + d], hazard, 'crane_band', null);
+    box([x1, y0, z0 - d], [x1 + d, y1, z1 + d], hazard, 'crane_band', null);
+    box([x0, y0, z0 - d], [x1, y1, z0], hazard, 'crane_band', null);
+    box([x0, y0, z1], [x1, y1, z1 + d], hazard, 'crane_band', null);
+  };
+  band(CRANE.top + 0.05, CRANE.top + 0.25, hs.x0, hs.x1, hs.z0, hs.z1, 0.003);
+  band(CRANE.top - 0.1, CRANE.top - 0.012, CRANE.x0, CRANE.x1, CRANE.z0, CRANE.z1, 0.003);
+  // The base's steel nosing on its top edges, the house's foot flange bolted down all round (nuts with washers), corner plates.
+  for (const [a, b] of [[[CRANE.x0 - 0.006, CRANE.top - 0.012, CRANE.z0 - 0.006], [CRANE.x1 + 0.006, CRANE.top + 0.004, CRANE.z0 + 0.04]], [[CRANE.x0 - 0.006, CRANE.top - 0.012, CRANE.z1 - 0.04], [CRANE.x1 + 0.006, CRANE.top + 0.004, CRANE.z1 + 0.006]], [[CRANE.x0 - 0.006, CRANE.top - 0.012, CRANE.z0], [CRANE.x0 + 0.04, CRANE.top + 0.004, CRANE.z1]], [[CRANE.x1 - 0.04, CRANE.top - 0.012, CRANE.z0], [CRANE.x1 + 0.006, CRANE.top + 0.004, CRANE.z1]]] as const) pbox('metal', 0x5a6266, [...a] as V3, [...b] as V3);
+  const fl = 0.04;
+  pbox('paint', 0x8a6c14, [hs.x0 - fl, CRANE.top, hs.z0 - fl], [hs.x1 + fl, CRANE.top + 0.025, hs.z1 + fl]);
+  const nut = (x: number, z: number): void => {
+    pb.cyl('metal', 0x5e666c, 0.03, 0.03, 0.004, { at: [x, CRANE.top + 0.027, z] }, 10);
+    pb.cyl('metal', 0x4e565c, 0.019, 0.019, 0.022, { at: [x, CRANE.top + 0.04, z] }, 6);
+    pb.cyl('rust', 0x8a6a50, 0.007, 0.007, 0.016, { at: [x, CRANE.top + 0.058, z] }, 6);
+  };
+  for (let x = hs.x0 + 0.2; x < hs.x1 - 0.1; x += 0.45) for (const z of [hs.z0 - fl / 2, hs.z1 + fl / 2]) nut(x, z);
+  for (let z = hs.z0 + 0.2; z < hs.z1 - 0.1; z += 0.45) {
+    if (Math.abs(z - CRANE.ladderZ) < 0.2) continue;
+    for (const x of [hs.x0 - fl / 2, hs.x1 + fl / 2]) nut(x, z);
+  }
+  for (const [x, z, sx, sz] of [[hs.x0, hs.z0, -1, -1], [hs.x0, hs.z1, -1, 1], [hs.x1, hs.z0, 1, -1], [hs.x1, hs.z1, 1, 1]] as const) {
+    pbox('paint', 0x6a5410, [Math.min(x, x + sx * 0.16), CRANE.top, Math.min(z, z + sz * 0.16)], [Math.max(x, x + sx * 0.16), CRANE.top + 0.03, Math.max(z, z + sz * 0.16)]);
+    nut(x + sx * 0.1, z + sz * 0.1);
+  }
+  // The access door in the west face: a frame, the leaf a little proud, hinges, the handle, a louvre; the roof seam's drip strip.
+  {
+    const d0 = hs.z0 + 0.18;
+    const d1 = hs.z0 + 0.74;
+    const y0 = CRANE.top + 0.3;
+    const y1 = hs.top - 0.2;
+    const x = hs.x0;
+    pbox('paint', 0x6a5410, [x - 0.012, y0 - 0.03, d0 - 0.03], [x, y1 + 0.03, d1 + 0.03]);
+    box([x - 0.02, y0, d0], [x - 0.004, y1, d1], girder, 'crane_door', null);
+    for (const y of [y0 + 0.12, y1 - 0.12]) pcyl('metal', 0x4e565c, [x - 0.022, y - 0.06, d1 - 0.01], [x - 0.022, y + 0.06, d1 - 0.01], 0.012, 8);
+    pcyl('metal', 0x5a6266, [x - 0.02, (y0 + y1) / 2, d0 + 0.08], [x - 0.05, (y0 + y1) / 2, d0 + 0.08], 0.01, 6);
+    pcyl('metal', 0x5a6266, [x - 0.05, (y0 + y1) / 2, d0 + 0.08], [x - 0.05, (y0 + y1) / 2 - 0.02, d0 + 0.2], 0.009, 6);
+    for (let i = 0; i < 5; i++) pbox('paint', C.darkSteel, [x - 0.03, y0 + 0.08 + i * 0.05, d0 + 0.12], [x - 0.02, y0 + 0.1 + i * 0.05, d1 - 0.12]);
+  }
   for (let i = 0; i < 6; i++) pbox('paint', C.darkSteel, [hs.x1, CRANE.top + 0.5 + i * 0.12, hs.z0 + 0.3], [hs.x1 + 0.004, CRANE.top + 0.56 + i * 0.12, hs.z1 - 0.3]);
-  for (let i = 0; i < 10; i++) pbox('paint', i % 2 ? C.black : 0xd0b030, [hs.x0 + i * 0.37, CRANE.top + 0.02, hs.z1], [hs.x0 + (i + 1) * 0.37, CRANE.top + 0.14, hs.z1 + 0.004]);
+  // Stiffener ribs down the long faces, where the plates meet.
+  for (const x of [hs.x0 + 1.2, hs.x0 + 2.45]) {
+    for (const [z0, z1] of [[hs.z0 - 0.025, hs.z0], [hs.z1, hs.z1 + 0.025]] as const) pbox('paint', 0xb48a1c, [x - 0.03, CRANE.top + 0.25, z0], [x + 0.03, hs.top - 0.03, z1]);
+  }
   // The ladder: two stiles either side of the pole line, rungs.
   for (const s of [-1, 1]) pcyl('metal', 0x7a8288, [CRANE.ladderX, CRANE.top, CRANE.ladderZ + s * 0.14], [CRANE.ladderX, hs.top + 0.1, CRANE.ladderZ + s * 0.14], 0.012, 6);
   for (let y = CRANE.top + 0.12; y < hs.top; y += 0.2) pcyl('metal', 0x7a8288, [CRANE.ladderX, y, CRANE.ladderZ - 0.14], [CRANE.ladderX, y, CRANE.ladderZ + 0.14], 0.009, 5);

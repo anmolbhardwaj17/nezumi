@@ -65,6 +65,9 @@ import {
   type Stack,
 } from './layout';
 import { texAnisotropy } from '../../../render/textureQuality';
+import { buildSign, type SignBuild } from '../../prefabs/sign';
+import { ensureSignageFonts } from '../../signage/draw';
+import { CRANE_DECALS, dressWarehouse, WAREHOUSE_DECALS, WAREHOUSE_SIGNS } from './dressing';
 
 const ID = 'harbor';
 
@@ -515,6 +518,12 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
 
   await ctx.slice?.();
 
+  // Small props (prefabs) placed through the build, batched below.
+  const smalls: Placement[] = [];
+  const small = (id: string, x: number, y: number, z: number, yaw = 0): void => {
+    smalls.push({ id, pos: [x, y, z], yaw });
+  };
+
   // ---- The pallet stacks. Route A's stair, the tarped loads, the bales, the stock. Boards merge into one mesh; each stack is one collider.
   const boards = new BoardSet();
   const stacked = (s: Stack, i: number): void => {
@@ -538,6 +547,18 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   // The pallet on the forks (route B's first step).
   stackPallets(boards, { x0: FORK.mastX + 0.16, x1: FORK.tineX1, z0: FORK.z - 0.5, z1: FORK.z + 0.5 }, FORK.tineTop, 1, 77);
   col([FORK.mastX + 0.16, 0, FORK.z - 0.5], [FORK.tineX1, FORK.palletTop, FORK.z + 0.5], 'fork_pallet', 'wood');
+  // P7-279: the warehouse's goods (the rack, the aisles, the desk, the walls' kit, strip lights): `dressing.ts`.
+  let dressSeed = 300;
+  dressWarehouse({
+    pb,
+    pbHigh,
+    highY: HIGH_Y,
+    pbox,
+    pcyl,
+    col,
+    pallets: (x0, z0, x1, z1, y, n) => stackPallets(boards, { x0, x1, z0, z1 }, y, n, (dressSeed += 11)),
+    small,
+  });
   const boardGeo = boards.build();
   mesh(boardGeo, palletMat, [0, 0, 0], true).name = 'harbor_pallets';
 
@@ -723,10 +744,6 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   }
 
   // ---- Small props (prefabs), scatter, decals.
-  const smalls: Placement[] = [];
-  const small = (id: string, x: number, y: number, z: number, yaw = 0): void => {
-    smalls.push({ id, pos: [x, y, z], yaw });
-  };
   for (const [x, z, yaw] of [[17.0, 2.95, 0.3], [17.65, 3.0, 1.2], [17.3, 3.5, 2.4], [28.0, 12.4, 0.8]] as const) small('drum_steel', x, 0, z, yaw);
   for (const [x, z, yaw] of [[9.4, 16.0, 0.2], [27.0, 2.7, 1.3]] as const) small('crate_wood', x, 0, z, yaw);
   // P6-024: wood and beer crates where cardboard and foam stood: each of those textures cost 11 MB of the region's budget.
@@ -818,6 +835,8 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     g('decal_rope_frayed', 48.55, 25.35, 2.3, 0.9),
     g('decal_container_scrape_paint', 3.6, 5.2, 0.15, 1.2, { brightness: 1.6 }),
     g('decal_container_scrape_paint', 3.4, 13.8, 3.0, 1.1, { brightness: 1.6 }),
+    ...WAREHOUSE_DECALS,
+    ...CRANE_DECALS,
   ]);
   const decalsBuilt = decals.build();
   root.add(decalsBuilt.group);
@@ -845,6 +864,21 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     lines,
     boatLight: floodLights.find((l) => l.name === 'flood_boat') ?? null,
   });
+
+  // P7-279: the warehouse's signs and the crane house's (they need a DOM canvas: skipped in Node; every text from the word list).
+  const signs: SignBuild[] = [];
+  if (typeof document !== 'undefined') {
+    await ensureSignageFonts();
+    await ctx.slice?.();
+    const frameMat = kit.surface({ color: 0x2a2e32, roughness: 0.6, metalness: 0.3 });
+    for (const s of WAREHOUSE_SIGNS) {
+      const b = buildSign(s.spec, kit, { frameMat });
+      b.group.position.set(...s.pos);
+      b.group.rotation.y = s.yaw;
+      root.add(b.group);
+      signs.push(b);
+    }
+  }
 
   const puddleSet = createPuddleSet({ ...ctx.quality, planarPuddles: false }, PUDDLES, { y: 0.003, opacity: 0.6, reflectTint: 0xb0bccc, tint: 0x38444e });
   puddleSet.name = 'puddles';
@@ -874,11 +908,22 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     if (mat === lensMat || mat === skyPane) m.userData['reflectCard'] = false;
   }
   const partGeos: THREE.BufferGeometry[] = [];
+  // P7-279: the parts' printed surface is only the warehouse's kraft cartons here: matte (the label's can sheen glinted the render
+  // fills as hot spots on the rack's top cartons).
+  let cartonLabel: THREE.MeshStandardMaterial | null = null;
+  const partMaterial = (mat: PropMatId): THREE.Material => {
+    if (mat !== 'label') return propKit.material(mat);
+    if (!cartonLabel) {
+      cartonLabel = kit.track(new THREE.MeshStandardMaterial({ map: (propKit.material('label') as THREE.MeshStandardMaterial).map, vertexColors: true, roughness: 0.92, metalness: 0 }));
+      cartonLabel.name = 'prop_label_matte';
+    }
+    return cartonLabel;
+  };
   for (const [b, y, tag] of [[pb, 0, 'f'], [pbHigh, HIGH_Y, 'h']] as const) {
     for (const [mat, geo] of b.build()) {
       if (y !== 0) geo.translate(0, y, 0);
       partGeos.push(geo);
-      const m = new THREE.Mesh(geo, propKit.material(mat));
+      const m = new THREE.Mesh(geo, partMaterial(mat));
       m.castShadow = castsShadow(mat) && shadowsOn && mat !== 'glow' && tag === 'f';
       m.receiveShadow = true;
       m.name = `harbor_${tag}_${mat}`;
@@ -1042,6 +1087,7 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
       docks.dispose();
       propKit.dispose();
       decalsBuilt.dispose();
+      for (const s of signs) s.dispose();
     },
   };
 }
