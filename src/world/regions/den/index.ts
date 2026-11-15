@@ -26,6 +26,7 @@ import { holedSlab, openingShape, OPENING_PREFABS, roundTunnel, wallSlab, type P
 import { eraFilter, type Placement } from '../../prefabs/placement';
 import { PropKit } from '../../prefabs/propKit';
 import { scatter, splitScatter } from '../../prefabs/scatter';
+import { denDressing } from './dressing';
 import { buildSign, type SignBuild } from '../../prefabs/sign';
 import type { SignSpec } from '../../signage/draw';
 import { ensureSignageFonts } from '../../signage/draw';
@@ -852,6 +853,8 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   at('rubber_band', 0.2, 0, 1.1, 0.4);
   // The shrine gets its own coin.
   at('coin', SHRINE.cx + 0.05, 0, SHRINE.cz + 0.55, 0.3);
+  // P7-281: the clan's small things on the hub floor and the north wall over the shelves and the bench (`dressing.ts`).
+  if (!past) place.push(...denDressing());
 
   // Clutter: seeded scatter of the den theme (caps, coins, steel balls, receipts) around the furniture.
   const clutter = scatter({
@@ -1109,7 +1112,9 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   // light reads beside it and the tatami no longer burns the talk two-shot.
   candle([TETSU.cx + 0.35, TETSU.top + 0.1, TETSU.cz + 0.15], 0xff9848, 1.45, 3.0, 6.1);
   // P2-066: the lamp's bulb is 0.3 m over the bench top at its back (the rat runs along the bench's front to the LED string).
-  candle(past ? [BENCH.cx + 0.1, 0.4, BENCH.cz + 0.3] : [BENCH.cx + 0.327, BENCH_TOP + 0.285, BENCH.cz - 0.163], past ? 0xffb061 : 0x9fe6ff, past ? 1.2 : 1.5, 3.2, 5.3);
+  // P7-281: Denki's lamp a cool white (was 0x9fe6ff, a saturated cyan that washed the whole east room's floor and brick
+  // one teal blue); the cold accents stay the grate's moonlight and the hatch lamp. Colour only: the gem reads intensity.
+  candle(past ? [BENCH.cx + 0.1, 0.4, BENCH.cz + 0.3] : [BENCH.cx + 0.327, BENCH_TOP + 0.285, BENCH.cz - 0.163], past ? 0xffb061 : 0xcfe6ee, past ? 1.2 : 1.5, 3.2, 5.3);
   // Cold light leaking in through the culvert from the drain beyond (P2-048): it lights the tunnel bricks, the bars and the
   // water at the trench's south end, which was a black hole before. Small and short so the stealth light map barely moves.
   {

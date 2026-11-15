@@ -3,6 +3,7 @@ import { def, type ColliderSpec, type PrefabDef } from '../../prefabs/library/ty
 import { hashNoise, type PartBuilder, type V3 } from '../../prefabs/parts';
 import { CHEST, LADDER, SHRINE, TETSU } from './layout';
 import { buildNest } from './nest';
+import { DEN_DRESS_PREFABS } from './dressing';
 import { LABEL_ATLAS, labelQuad, labelWrap } from '../../prefabs/labelAtlas';
 
 /**
@@ -825,4 +826,5 @@ const garlandDef = def({
   build: garland,
 });
 
-export const DEN_PREFABS: PrefabDef[] = [shrineDef, chestDef, chestStockDef, stoveDef, pantryDef, stallDef, benchDef, benchPastDef, tetsuDef, wardrobeDef, hatchDef, nestDef, lanternDef, garlandDef];
+// P7-281: the hub floor and upper brick dressing (`dressing.ts`).
+export const DEN_PREFABS: PrefabDef[] = [shrineDef, chestDef, chestStockDef, stoveDef, pantryDef, stallDef, benchDef, benchPastDef, tetsuDef, wardrobeDef, hatchDef, nestDef, lanternDef, garlandDef, ...DEN_DRESS_PREFABS];
