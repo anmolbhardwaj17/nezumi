@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-15T12:07:22.645Z",
+  "updated": "2026-11-15T12:27:42.153Z",
   "phases": [
     {
       "id": "P0",
@@ -21268,7 +21268,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "From P7-265: pachinko hall ceiling (#606064) and den_damp (#14171c) are still flat; grainMap fixes both at 0 MB."
+        "From P7-265: pachinko hall ceiling (#606064) and den_damp (#14171c) are still flat; grainMap fixes both at 0 MB.",
+        "From P7-291 verifier: morning debris planks on the shotengai mat (morning_sg_debris.png) read as dark slabs at distance; add wood grain or a lighter edge (src/world/morning/morningDebris.ts)."
       ],
       "created": "2026-11-14T04:28:46.238Z"
     },
@@ -21671,12 +21672,13 @@
       "agent": "builder",
       "priority": 2,
       "kind": "polish",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "From the P7-311 verifier: the den hub (den_hub_ginko) reads teal-cyan on walls and floor, mostly from the teal lamp and hub light sign; check it reads neutral when dressing the hub."
       ],
-      "created": "2026-11-14T08:40:30.783Z"
+      "created": "2026-11-14T08:40:30.783Z",
+      "started": "2026-11-15T12:07:39.065Z"
     },
     {
       "id": "P7-282",
@@ -21887,13 +21889,17 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "Built in lane2, committed edeb67d1, snapshot .worktrees/verify2. Waiting for the verifier slot (P7-313 verifier running). Cause: morning debris plank at (26.3,-2.7) drawn as a plain pale box; now a weathered board, moved to (27.3,2.3)."
       ],
       "created": "2026-11-14T09:03:38.813Z",
-      "started": "2026-11-15T10:50:48.828Z"
+      "started": "2026-11-15T10:50:48.828Z",
+      "done": "2026-11-15T12:27:42.085Z",
+      "summary": "Plank was morning debris (morning.ts, drawn by morningDebris.ts as a pale box); planks now weathered dark boards in the same merged draw, pachinko entrance plank moved off the sightline. Verifier PASS: pachinko_entrance and street_west clean, no black square; shotengai look, routes, morning views and crews, region_anchors ok; quick OK; M50 ok.",
+      "verified": "verifier PASS on snapshot edeb67d1 (2026-11-15)",
+      "commit": "8a29faf3"
     },
     {
       "id": "P7-292",
