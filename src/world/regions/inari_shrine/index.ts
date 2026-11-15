@@ -36,7 +36,7 @@ import type { Placement } from '../../prefabs/placement';
 import { buildSign, type SignBuild } from '../../prefabs/sign';
 import { ensureSignageFonts } from '../../signage/draw';
 import { shrineCatNav } from './catNav';
-import { crownGeometry, forestRingCards, groveAtlasTexture, groveCedars, trunkCentre, trunkGeometry, trunkRadius, type GroveLight } from './cedars';
+import { addTrunkRim, crownGeometry, forestRingCards, groveAtlasTexture, groveCedars, trunkCentre, trunkGeometry, trunkRadius, type GroveLight } from './cedars';
 import {
   BAMBOO,
   BUSHES,
@@ -77,7 +77,7 @@ import {
   VERANDA_DRESS,
 } from './dressing';
 import { Fireflies } from './fireflies';
-import { edgeBands, edgePebbles, paveEdges, wetPatches, type PaveRect, type WetPatch } from './groundBlend';
+import { edgeBands, edgePebbles, lipJoints, lipStones, paveEdges, stepLipGeometry, wetPatches, type PaveRect, type StepLip, type WetPatch } from './groundBlend';
 import {
   BASIN,
   CAP_TOP,
@@ -207,6 +207,9 @@ const WET_PATCHES: readonly WetPatch[] = [
   [9.1, 0.0035, 7.3, 0.3, 0.45],
   [18.2, 0.0035, 7.4, 0.32, 0.45],
 ];
+/** P7-315 the precinct's lip at the top of the steps (`groundBlend.ts` `lipStones`). */
+const SHRINE_LIP: StepLip = { x: STEPS_TOP_X, z0: STEPS.z0, z1: STEPS.z1, tread: stepTop(STEPS.n - 1), paveZ: [SANDO.z0, SANDO.z1], paveTop: PAVE };
+
 /** P7-312 needle drifts along the sando's edges (x, z on the gravel). */
 const SEAM_NEEDLES: ReadonlyArray<readonly [number, number]> = [[5.25, 4.24], [6.95, 5.77], [4.6, 5.76], [16.4, 5.78], [18.0, 4.23], [20.1, 5.77]];
 
@@ -1329,6 +1332,20 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     });
   }
   for (const [i, m] of mossLines().entries()) mossStrip(pbF, m.a, m.c, m.w, i + 500);
+  // P7-315: moss and grit in the lip stones' joints at the top of the steps, a tuft or two at their backs on the gravel.
+  {
+    const stones = lipStones(SHRINE_LIP);
+    for (const [i, [, z]] of lipJoints(stones).entries()) {
+      const s = stones[i]!;
+      const top = Math.min(s.top, stones[i + 1]!.top);
+      mossStrip(pbF, [SHRINE_LIP.x - 0.004, top - 0.003, z], [SHRINE_LIP.x + 0.1 + 0.08 * h01(i, 131), top - 0.003, z], 0.012, i + 560);
+      needleDrift(pbF, [SHRINE_LIP.x - 0.07, SHRINE_LIP.tread, z + (h01(i, 132) - 0.5) * 0.1], 0.05, 0.08, i + 570, 6);
+    }
+    for (const [i, s] of stones.entries()) {
+      if (s.zb > SANDO.z0 && s.za < SANDO.z1) continue;
+      grassTuft(pbF, [SHRINE_LIP.x + s.depth + 0.02, 0, s.za + (s.zb - s.za) * (0.2 + 0.6 * h01(i, 133))], 0.05 + 0.03 * h01(i, 134), i + 580);
+    }
+  }
   for (const [i, [x, y, z, rx, rz]] of NEEDLE_DRIFTS.entries()) needleDrift(pbF, [x, y, z], rx, rz, i + 700, Math.round(30 + rx * 60));
   // P7-312: fallen needles along the sando's edges (the seam with the gravel).
   for (const [i, [x, z]] of SEAM_NEEDLES.entries()) needleDrift(pbF, [x, 0, z], 0.2, 0.055, i + 760, 22);
@@ -1481,6 +1498,16 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
       m.userData['reflectCard'] = false;
       root.add(m);
     }
+    // P7-315 the lip at the top of the steps: old step stones of their own widths and overhangs over a stone riser face
+    // (no more straight line of paving over a gravel face).
+    const lg = stepLipGeometry(SHRINE_LIP, tileForMaterial(stoneMat));
+    geosOwn.push(lg);
+    const lip = new THREE.Mesh(lg, stoneMat);
+    lip.name = 'ish_step_lip';
+    lip.receiveShadow = true;
+    lip.castShadow = false;
+    lip.userData['reflectCard'] = false;
+    root.add(lip);
   }
 
   // ---- The human navmesh floor: the precinct at y 0 (hidden; the solid colliders taller than a step are its obstacles).
@@ -1671,6 +1698,8 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
       lamps: night ? lamps : [],
       haze: crownHaze,
     };
+    // P7-315: the moon's faint rim on the bark (by night; a softer one in the day's diffuse light).
+    addTrunkRim(barkMat, light.keyDir, night ? 1 : 0.4);
     const tg = trunkGeometry(grove, tileMeters('tex_bark_cedar'), light);
     geosOwn.push(tg);
     const tm = new THREE.Mesh(tg, barkMat);

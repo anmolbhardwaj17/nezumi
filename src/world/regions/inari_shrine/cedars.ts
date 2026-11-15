@@ -205,9 +205,12 @@ export function trunkGeometry(trees: readonly Cedar[], tile: number, light: Grov
         const occ = 0.35 + 0.65 * smooth(t.crown0 * 0.6, t.crown0 + 2, y) * 0.7;
         lightAt(light, p, n, occ, t.near ? 1 - smooth(1.5, 6, y) * 0.8 : 0.3, c);
         const ao = 0.3 + 0.7 * smooth(0, 1.1, y);
-        let r0 = c.r * ao * tint[0];
-        let g0 = c.g * ao * tint[1];
-        let b0 = c.b * ao * tint[2];
+        // P7-315: long bark strips (sugi bark peels in vertical ribbons): a slow light and dark streak round the girth that
+        // wanders up the bole, so a lit trunk is not one even column.
+        const strip = 0.66 + 0.68 * (0.5 + 0.5 * hashNoise(Math.cos(a) * 2.6, y * 0.12, Math.sin(a) * 2.6, t.seed + 11));
+        let r0 = c.r * ao * tint[0] * strip;
+        let g0 = c.g * ao * tint[1] * strip;
+        let b0 = c.b * ao * tint[2] * strip;
         // Moss on the root flare and the foot, most on the north side (the shade).
         const m = (1 - smooth(0.1, 0.85 + 0.3 * h01(t.seed, s), y)) * (0.45 + 0.55 * Math.max(0, Math.sin(a))) * 0.85;
         r0 += (c.r * ao * moss[0] - r0) * m;
@@ -232,6 +235,53 @@ export function trunkGeometry(trees: readonly Cedar[], tile: number, light: Grov
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   g.setIndex(idx);
   return g;
+}
+
+/** P7-315 the moon's rim on the trunks (render only): colour (sRGB hex), strength, falloff power, fade with distance. */
+export const TRUNK_RIM = { color: 0xb4c6e6, k: 0.2, pow: 2.0, near: 7, far: 34 } as const;
+
+/**
+ * P7-315: a faint moonlit rim on the unlit bark (the trunks read as dark matte columns otherwise): a fresnel edge, strongest
+ * on the side toward the moon, carrying the bark map's own grain (a grey of the texel), fading with distance (the veiled
+ * far trunks keep their silhouettes). Patches `mat` in place.
+ */
+export function addTrunkRim(mat: THREE.MeshBasicMaterial, keyDir: THREE.Vector3, strength = 1): void {
+  const col = new THREE.Color(TRUNK_RIM.color).multiplyScalar(TRUNK_RIM.k * strength);
+  const prev = mat.onBeforeCompile;
+  const prevKey = mat.customProgramCacheKey;
+  mat.onBeforeCompile = function (sh, renderer) {
+    prev.call(this, sh, renderer);
+    sh.uniforms['uRimCol'] = { value: col };
+    sh.uniforms['uRimKey'] = { value: keyDir.clone().normalize() };
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vRimN;\nvarying vec3 vRimP;')
+      .replace('#include <project_vertex>', '#include <project_vertex>\nvRimN = normalize(mat3(modelMatrix) * normal);\nvRimP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', `#include <common>\nvarying vec3 vRimN;\nvarying vec3 vRimP;\nuniform vec3 uRimCol;\nuniform vec3 uRimKey;`)
+      .replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+{
+  vec3 rn = normalize(vRimN);
+  vec3 rv = cameraPosition - vRimP;
+  float rd = length(rv);
+  float ndv = abs(dot(rn, rv / rd));
+  float side = 0.3 + 0.7 * clamp(dot(normalize(vec3(rn.x, 0.0, rn.z) + 1e-4), normalize(vec3(uRimKey.x, 0.0, uRimKey.z) + 1e-4)) * 0.5 + 0.5, 0.0, 1.0);
+  float fade = 1.0 - clamp((rd - ${TRUNK_RIM.near.toFixed(1)}) / ${(TRUNK_RIM.far - TRUNK_RIM.near).toFixed(1)}, 0.0, 0.85);
+  float rim = pow(1.0 - ndv, ${TRUNK_RIM.pow.toFixed(2)}) * side * fade;
+  #ifdef USE_MAP
+  float grain = dot(sampledDiffuseColor.rgb, vec3(0.3, 0.59, 0.11));
+  #else
+  float grain = 0.15;
+  #endif
+  diffuseColor.rgb += uRimCol * rim * (0.25 + 4.0 * grain);
+}`,
+      );
+  };
+  mat.customProgramCacheKey = function () {
+    return `${prevKey.call(this)}|ish_trunk_rim`;
+  };
+  mat.needsUpdate = true;
 }
 
 // ---- The atlas ---------------------------------------------------------------------------------------------------------
@@ -285,6 +335,8 @@ export function groveAtlasPixels(): Uint8Array {
         const x = sx + Math.cos(ang - curl) * len * t;
         const y = sy + Math.sin(ang - curl) * len * t;
         const jit = 0.75 + 0.5 * h01(k * 31 + j, 7);
+        // P7-315: stop short of the rect's edges (a tuft cut by the edge left a straight line on the card's tip).
+        if (x > x1 - 6 || y < 5 || y > ATLAS.h - 5) break;
         disc(x, y, (r0 + (r1 - r0) * t) * jit, l0 + 0.32 * t + 0.1 * (h01(k * 17 + j, 9) - 0.5), t, x0, x1);
       }
     };
@@ -310,43 +362,52 @@ export function groveAtlasPixels(): Uint8Array {
       }
     }
     // The tip: a tuft of short cords.
-    for (let m = 0; m < 3; m++) cord(x0 + 238, axisY(238), (m - 1) * 0.45, 14, 4, 2.6, 300 + m, 0.62);
+    for (let m = 0; m < 3; m++) cord(x0 + 236, axisY(236), (m - 1) * 0.45, 12, 4, 2.6, 300 + m, 0.62);
   }
-  // ---- The far silhouette: a narrow ragged cone of drooping tiers on a thin trunk (bottom up).
+  // ---- The far silhouette: a narrow cone of drooping tiers on a thin trunk (bottom up). P7-315: every tier is a branch
+  // of needle tufts (discs, like the spray) drooping out from the trunk on each side, tufts hanging under it, so the outline
+  // is lumpy all round (the old filled rows read as hard flat polygons from under the canopy).
   {
     const [x0, , w] = ATLAS.tree;
     const cx = x0 + w / 2;
+    const lo = x0 + 3;
+    const hi = x0 + w - 3;
     for (let py = 0; py < 22; py++) for (let px = Math.round(cx - 3); px <= Math.round(cx + 3); px++) {
       alpha[py * W + px] = 1;
       lum[py * W + px] = 0.35;
     }
-    const top = 252;
-    const foot = 16;
-    // Each side its own drooping tiers (periods and phases differ, so the tiers never line up across the trunk), a slow
-    // wander of the outline; tufts hang off the rims at random rows.
-    for (let py = foot; py < top; py++) {
+    const top = 248;
+    const foot = 18;
+    // The trunk's column of foliage (no sky through the middle), narrowing to the top.
+    for (let py = foot; py < top; py += 3) {
       const u = (py - foot) / (top - foot);
+      disc(cx + (h01(py, 24) - 0.5) * 3, py, 3 + 11 * Math.pow(1 - u, 1.1), 0.4, 0, lo, hi);
+    }
+    let ty = foot + 4;
+    for (let k = 0; ty < top - 4; k++) {
+      const u = (ty - foot) / (top - foot);
+      const maxHw = (w / 2 - 9) * Math.pow(1 - u, 0.9) + 3;
       for (const side of [-1, 1]) {
         const sk = side > 0 ? 0 : 1;
-        const period = 17 + 9 * h01(Math.floor((py - foot) / 20), 15 + sk);
-        const tier = 1 - (((py - foot) * 1.0 + sk * 9) % period) / period;
-        const hw = (w / 2 - 7) * Math.pow(1 - u, 0.9) * (0.62 + 0.38 * tier) + 1.5;
-        // Smooth noise only (a per row rag read as horizontal stripes on the far cards).
-        const wander = (hashNoise(Math.floor(py / 9), sk * 3.1, 0, 17) * (1 - (py % 9) / 9) + hashNoise(Math.floor(py / 9) + 1, sk * 3.1, 0, 17) * ((py % 9) / 9)) * 6 * (1 - u * 0.6);
-        const ex = Math.max(1, hw + wander);
-        for (let px = Math.floor(cx - (side < 0 ? ex : 0)); px <= Math.ceil(cx + (side > 0 ? ex : 0)); px++) {
-          if (px < x0 + 2 || px >= x0 + w - 2) continue;
-          const d = Math.abs(px + 0.5 - cx);
-          const cover = Math.min(1, Math.max(0, ex + 0.5 - d));
-          const i = py * W + px;
-          if (cover > alpha[i]!) {
-            alpha[i] = cover;
-            lum[i] = 0.4 + 0.22 * (1 - tier) + (side > 0 ? 0.08 : 0) * (d / Math.max(1, ex));
-          }
+        // Sides out of step: each side's branch its own height and reach.
+        const by = ty + sk * 4 * h01(k, 25);
+        const hw = maxHw * (0.7 + 0.3 * h01(k * 2 + sk, 26));
+        const n = Math.max(3, Math.ceil(hw / 2.2));
+        const droop = 3 + hw * (0.3 + 0.15 * h01(k * 2 + sk, 27));
+        for (let j = 0; j <= n; j++) {
+          const t = j / n;
+          const x = cx + side * hw * t;
+          const y = by + 2 * t - droop * t * t;
+          const r = (5.8 - 2.4 * t) * (1 - u * 0.4) * (0.75 + 0.5 * h01(k * 31 + j, 28 + sk));
+          disc(x, y, r, 0.42 + 0.2 * t, t, lo, hi);
+          // Tufts hanging under the branch.
+          if (j > 0 && h01(k * 37 + j, 30 + sk) < 0.7) disc(x - side * 1.5, y - 3 - 3.5 * h01(k * 41 + j, 32), r * 0.8, 0.4 + 0.15 * t, t, lo, hi);
         }
-        if (h01(py, 21 + sk) < 0.05 && u < 0.9) disc(cx + side * ex * 0.92, py - 2, 2 + 3 * h01(py, 23 + sk) * (1 - u), 0.48, 1, x0 + 2, x0 + w - 2);
       }
+      ty += (8 + 5 * h01(k, 29)) * (1 - u * 0.35);
     }
+    // The leader.
+    for (let py = top - 6; py < top + 5; py += 2) disc(cx, py, 2.2 - (py - top + 6) * 0.12, 0.5, 1, lo, hi);
   }
   // ---- The solid patch (the cores): mottled, opaque.
   {

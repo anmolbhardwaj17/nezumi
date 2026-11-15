@@ -146,6 +146,157 @@ export function edgeBands(edges: readonly Edge[]): THREE.BufferGeometry {
   return g;
 }
 
+/**
+ * P7-315 the precinct's lip at the top of the steps: where the sando meets the top step there was one straight line the
+ * whole width (the paving's edge over the gravel's riser face). It is now a row of old step stones (render only, under 4 mm
+ * proud of the paving, sitting on the colliders' edge): each its own width, its own overhang over the riser (0.4 to 1.8
+ * cm), chipped corners, a worn dip in the front edge, a ragged back edge on the gravel, joints between them for moss. A
+ * flush stone face covers the riser under them.
+ */
+export interface StepLip {
+  /** The riser's x (the precinct starts here, the top step's tread lies at -x). */
+  x: number;
+  z0: number;
+  z1: number;
+  /** The top step's tread (y). */
+  tread: number;
+  /** The paving's z range and top: stones over it stand just proud of it (never level: no z fighting). */
+  paveZ: readonly [number, number];
+  paveTop: number;
+}
+
+export interface LipStone {
+  za: number;
+  zb: number;
+  /** Overhang toward -x over the riser, depth toward +x into the precinct, top y, the slab's thickness. */
+  over: number;
+  depth: number;
+  top: number;
+  thick: number;
+  /** The plan outline (x, z), counter clockwise seen from above. */
+  outline: Array<[number, number]>;
+}
+
+/** The lip's stones (pure: placement only). */
+export function lipStones(L: StepLip): LipStone[] {
+  const out: LipStone[] = [];
+  let z = L.z0;
+  for (let k = 0; z < L.z1 - 0.01; k++) {
+    let w = 0.34 + 0.28 * h01(k, 51);
+    if (L.z1 - (z + w) < 0.24) w = L.z1 - z;
+    const za = z + (k === 0 ? 0 : 0.004);
+    const zb = Math.min(L.z1, z + w) - (z + w >= L.z1 - 1e-6 ? 0 : 0.004);
+    z += w;
+    const onPave = zb > L.paveZ[0] && za < L.paveZ[1];
+    const over = 0.004 + 0.014 * h01(k, 52);
+    const depth = onPave ? 0.2 + 0.12 * h01(k, 53) : 0.13 + 0.17 * h01(k, 53);
+    const top = onPave ? L.paveTop + 0.0018 + 0.0018 * h01(k, 54) : 0.006 + 0.007 * h01(k, 54);
+    const x0 = L.x - over;
+    const x1 = L.x + depth;
+    const chip = (j: number): number => 0.008 + 0.026 * h01(k * 7 + j, 55);
+    const c0 = chip(0);
+    const c1 = chip(1);
+    const c2 = chip(2);
+    const c3 = chip(3);
+    // Each stone set a little askew: its front runs from x0 at za to x0 + skew at zb (the joints show as steps in the
+    // nosing's line).
+    const skew = (h01(k, 60) - 0.5) * 0.03;
+    const fx = (zz: number): number => x0 + skew * ((zz - za) / Math.max(0.01, zb - za));
+    // The outline runs front left, back left, back right, front right, then back along the front (bites out of the
+    // nosing on the way: a stone in two loses a 2 to 5 cm chunk of its front edge).
+    const backWob = onPave ? 0 : (h01(k, 58) - 0.5) * 0.06;
+    const outline: Array<[number, number]> = [
+      [fx(za + c0), za + c0],
+      [fx(za) + c0 * 0.8, za],
+      [x1 - c1, za],
+      [x1, za + c1 * 0.7],
+      [x1 + backWob, (za + zb) / 2],
+      [x1, zb - c2 * 0.7],
+      [x1 - c2, zb],
+      [fx(zb) + c3 * 0.8, zb],
+      [fx(zb - c3), zb - c3],
+    ];
+    const span = zb - c3 - (za + c0);
+    if (h01(k, 61) < 0.6 && span > 0.2) {
+      const bw = 0.05 + 0.08 * h01(k, 62);
+      const bz = za + c0 + 0.04 + (span - bw - 0.08) * h01(k, 63);
+      const bd = 0.02 + 0.03 * h01(k, 64);
+      outline.push([fx(bz + bw), bz + bw], [fx(bz + bw * 0.7) + bd, bz + bw * 0.7], [fx(bz + bw * 0.35) + bd * 0.8, bz + bw * 0.35], [fx(bz), bz]);
+    } else {
+      const dz = za + (zb - za) * (0.3 + 0.4 * h01(k, 57));
+      outline.push([fx(dz) + 0.004 + 0.009 * h01(k, 56), dz]);
+    }
+    out.push({ za, zb, over, depth, top, thick: 0.05 + 0.015 * h01(k, 59), outline });
+  }
+  return out;
+}
+
+/** The joints between the lip's stones (x, z at the front of each joint), for moss and grit. */
+export function lipJoints(stones: readonly LipStone[]): Array<[number, number]> {
+  const out: Array<[number, number]> = [];
+  for (let i = 1; i < stones.length; i++) out.push([0, (stones[i - 1]!.zb + stones[i]!.za) / 2]);
+  return out;
+}
+
+/**
+ * The lip's geometry (stone textured, uv in metres over `tile`): each stone a slab with a worn bevel round its top (the
+ * outline's ring 4 mm down, an inset ring on top), and one flush stone face over the riser under the slabs.
+ */
+export function stepLipGeometry(L: StepLip, tile: number): THREE.BufferGeometry {
+  const pos: number[] = [];
+  const uv: number[] = [];
+  const tri = (a: readonly number[], b: readonly number[], c: readonly number[], side: boolean): void => {
+    for (const p of [a, b, c]) {
+      pos.push(p[0]!, p[1]!, p[2]!);
+      uv.push(side ? (p[2]! + p[0]!) / tile : p[0]! / tile, side ? p[1]! / tile : p[2]! / tile);
+    }
+  };
+  for (const s of lipStones(L)) {
+    const n = s.outline.length;
+    let cx = 0;
+    let cz = 0;
+    for (const [x, z] of s.outline) {
+      cx += x / n;
+      cz += z / n;
+    }
+    // Worn: the nosing (the front, toward -x) rounded off more than the sides and back.
+    const front = (x: number): number => Math.max(0, 1 - (x - (L.x - s.over)) / 0.06);
+    const outer = s.outline.map(([x, z], i) => [x, s.top - 0.004 - 0.008 * front(x) * (0.5 + 0.5 * h01(i + s.za * 97, 65)), z] as const);
+    const inner = s.outline.map(([x, z]) => {
+      const dx = cx - x;
+      const dz = cz - z;
+      const d = Math.hypot(dx, dz) || 1;
+      const inset = 0.008 + 0.014 * front(x);
+      return [x + (dx / d) * inset, s.top, z + (dz / d) * inset] as const;
+    });
+    const bottom = s.outline.map(([x, z]) => [x, s.top - s.thick, z] as const);
+    const c = [cx, s.top, cz] as const;
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n;
+      // The outline runs clockwise seen from above (+y): wind the top's triangles to face up.
+      tri(c, inner[j]!, inner[i]!, false);
+      tri(inner[i]!, inner[j]!, outer[j]!, false);
+      tri(inner[i]!, outer[j]!, outer[i]!, false);
+      tri(outer[i]!, outer[j]!, bottom[j]!, true);
+      tri(outer[i]!, bottom[j]!, bottom[i]!, true);
+    }
+  }
+  // The riser's stone face under the slabs (facing -x).
+  const fx = L.x - 0.002;
+  const yTop = L.paveTop - 0.04;
+  tri([fx, L.tread, L.z0], [fx, yTop, L.z1], [fx, yTop, L.z0], true);
+  tri([fx, L.tread, L.z0], [fx, L.tread, L.z1], [fx, yTop, L.z1], true);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.computeVertexNormals();
+  // The riser face sits in the nosing's shade: its normals tipped down so the sky and the lanterns light it less (render
+  // only, no extra material).
+  const nr = g.getAttribute('normal') as THREE.BufferAttribute;
+  for (let i = nr.count - 6; i < nr.count; i++) nr.setXYZ(i, -0.8, -0.6, 0);
+  return g;
+}
+
 /** A wet patch: centre x, y (its floor), z, radius (m), and how wet (its centre's alpha). */
 export type WetPatch = readonly [number, number, number, number, number];
 

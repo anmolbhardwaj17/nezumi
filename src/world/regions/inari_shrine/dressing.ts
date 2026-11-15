@@ -488,8 +488,7 @@ export function mossLines(): Array<{ a: V3; c: V3; w: number }> {
     const x = stepX(k + 1) - 0.025;
     out.push({ a: [x, stepTop(k) + 0.001, STEPS.z0 + 0.04], c: [x, stepTop(k) + 0.001, STEPS.z1 - 0.04], w: 0.035 });
   }
-  // The precinct's edge at the top of the steps and the bank's top beside them.
-  out.push({ a: [STEPS_TOP_X + 0.03, 0.002, STEPS.z0 + 0.05], c: [STEPS_TOP_X + 0.03, 0.002, STEPS.z1 - 0.05], w: 0.04 });
+  // (P7-315: the precinct's edge at the top of the steps has its moss in the lip stones' joints, index.ts, not a line.)
   // The south fence's kerb foot (the precinct side) and the north fence's foot.
   out.push({ a: [STEPS_TOP_X + 0.2, 0.002, FENCE.zS + 0.15], c: [FENCE.xE - 0.3, 0.002, FENCE.zS + 0.15], w: 0.05 });
   out.push({ a: [STEPS_TOP_X + 0.2, 0.002, FENCE.zN - 0.08], c: [16.1, 0.002, FENCE.zN - 0.08], w: 0.05 });
