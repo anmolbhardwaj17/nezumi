@@ -68,6 +68,11 @@ export interface GasChamberSpec {
   lamp?: Vec3Tuple;
   /** Which way the lamp's lens faces (a unit vector). Default -x (out of the min x mouth). */
   lampFace?: Vec3Tuple;
+  /**
+   * P7-285: the reach (m) of the lamp's render only light. Default `GAS_LAMP.distance`. Unshadowed, it lights through walls: a mouth
+   * beside another room (the Kujo office and service corridor) takes a shorter reach so its red stays in the corridor.
+   */
+  lampReach?: number;
   /** Where the vents are (the fill and clear sounds). Default: the middle of the box's top. */
   vents?: Vec3Tuple[];
   /** Render only: the residue stains on the chamber floor (count; default 3, 0 for none). */

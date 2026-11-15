@@ -28,6 +28,7 @@ import { coveredBy, type CoverBox, type CoverCamera } from '../koban/coverage';
 import { DrainStorm, type StormLightSpec } from '../storm_drains/storm';
 import { PRISONER_LOOKS as LINE_LOOKS } from '../../../actors/prisoner/prisonerLine';
 import { CageDoors, type CageDoor } from './cageDoors';
+import { dressKujo } from './dressing';
 import { buildPart2, type Part2 } from './part2';
 import { CagedRats } from './prisoners';
 import {
@@ -210,6 +211,8 @@ const FILLS: ReadonlyArray<readonly [number, number, number]> = [
 ];
 
 type Lvl = 'f' | 'h' | 'n' | 'o';
+/** P7-285: the gas lamps' render only reach (m): the light sits 0.5 m from the chambers' outer walls; at 1.1 m its floor pool still fills the mouths' end of the corridor. */
+export const GAS_LAMP_REACH = 1.1;
 const HIGH_Y = 2.6;
 
 async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRegion> {
@@ -1113,6 +1116,10 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
       if (!instant) for (const pos of [[19.0, 0.8, 4.5], [20.5, 0.8, 8.8]] as Vec3Tuple[]) physApi?.bus.emit('sfx:play', { id: 'sfx_cage_bars_rattle', pos });
     },
   });
+  // P7-285: the office's and the hall's clutter (`dressing.ts`) on their own builders, its solids, the coffee ring sheets.
+  const dress = dressKujo(pbOffice, pbNorth);
+  for (const s of dress.solids) colliders.push(boxFromBounds(s.min, s.max, { tag: s.tag, surface: s.surface }));
+  decals.addAll(dress.decals);
   decals.addAll([
     g('decal_floor_drain_steel', 18.8, 15.0, 0.2, 1),
     g('decal_floor_drain_steel', 12.4, 7.4, 0, 0.9),
@@ -1305,7 +1312,8 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     squeezeGaps: KUJO_SQUEEZE,
     hideSpots: KUJO_HIDE_SPOTS,
     // P6-022: the ring reads in the corridor's band only: the office and the service corridor lie within 3 m of a chamber, behind walls.
-    gasChambers: gasChamberSpecs(CHAMBERS).map((c) => ({ ...c, hudZ: [GAS.z0, GAS.z1] as const })),
+    // P7-285: the lamps' red ends short of the office and the service corridor (it lit the office's furniture through the wall).
+    gasChambers: gasChamberSpecs(CHAMBERS).map((c) => ({ ...c, hudZ: [GAS.z0, GAS.z1] as const, lampReach: GAS_LAMP_REACH })),
     actors,
     practicals,
     shadow: { center: new THREE.Vector3(12.5, 0, 5.5), halfSize: 13, follow: true },

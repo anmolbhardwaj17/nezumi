@@ -226,6 +226,10 @@ describe('kujo_facility: the human navmesh', () => {
         [EVAC_ROUTE[1] as Vec3Tuple, DOCK_POSTS[1]?.pos as Vec3Tuple],
         [[16.0, 0, 5.0], anchor('security_office')],
         [[16.0, 0, 5.0], [12.0, 0, 1.0]],
+        // P7-285: M44's two men from the dock's posts to the hall box on the south wall (past the dressing), the west hall.
+        [DOCK_POSTS[0]?.pos as Vec3Tuple, [11.3, 0, 11.95]],
+        [DOCK_POSTS[1]?.pos as Vec3Tuple, [12.45, 0, 12.05]],
+        [EVAC_ROUTE[3] as Vec3Tuple, [10.2, 0, 18.0]],
       ] as Array<[Vec3Tuple, Vec3Tuple]>) {
         const p = nav.findPath(a, b);
         expect(p, `${a} to ${b}`).not.toBeNull();

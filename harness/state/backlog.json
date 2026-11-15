@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-15T14:16:02.587Z",
+  "updated": "2026-11-15T14:44:41.048Z",
   "phases": [
     {
       "id": "P0",
@@ -22068,7 +22068,9 @@
       "kind": "polish",
       "status": "doing",
       "attempts": 1,
-      "notes": [],
+      "notes": [
+        "Knowledge on done (koban-and-heist.md): each koban 'f' part material is one region-wide mesh whose bounds are the union of its parts; spreading a material confined to one spot to new places adds a draw (231 to 232), so reuse a material already spread across the region; a 'metal' part (roughness 0.32) facing the evidence room bulb glows white at rat eye, make small levers enamel or paint. Follow-up: index.ts comment on KOBAN_GRAIN is stale (only skirting uses the grain now)."
+      ],
       "created": "2026-11-14T11:31:10.206Z",
       "started": "2026-11-15T13:54:19.281Z"
     },
@@ -22493,6 +22495,23 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-15T05:27:56.895Z"
+    },
+    {
+      "id": "P7-320",
+      "phase": "P7",
+      "title": "koban_staff_open fails on main: off_hall_b never notices Haru in the open by the rack",
+      "desc": "Found by the P7-298 builder: koban_staff_open (a negative control) fails 0/3 on main 1be1c25b with the same numbers every run: off_hall_b's notice peaks at 0.263 and the nearest pass is 0.28 m, so the officer never notices Haru standing in the open by the rack. Not a flake. Likely from the P7-283 camera room and hall dressing (a prop now blocks the sight line, or the officer path moved) or a light or bake change that lowered Haru's visibility there. Find the cause with git bisect over the koban commits since the last green run, fix the game (not the probe) unless the probe's spot is now truly hidden by intended dressing, then decide with a decisions.md line.",
+      "accept": [
+        "koban_staff_open 3 of 3; koban_staff and M35 ok; quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-15T14:44:24.070Z"
     }
   ]
 }

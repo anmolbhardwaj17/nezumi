@@ -317,7 +317,8 @@ export function buildPart2(K: KujoKit): Part2 {
     for (const z of [s.z0 + 0.25, s.z1 - 0.25]) pbox('n', 'plastic', 0x30383e, [s.x0 + 0.012, s.top - 0.002, z - 0.012], [s.x1 - 0.012, s.top + 0.002, z + 0.012]);
     colliders.push(boxFromBounds([s.x0, 0, s.z0], [s.x1, s.top, s.z1], { tag: 'hall_stack', surface: 'cardboard' }));
   };
-  for (const s of HALL_STACKS) stack(s);
+  // P7-285: a stack marked `drums` is a pallet of sealed drums, built (with its collider) by `dressing.ts`.
+  for (const s of HALL_STACKS) if (!s.drums) stack(s);
   const drum = (x: number, z: number, color: number): void => {
     pcyl('n', 'plastic', color, [x, 0, z], [x, 0.88, z], 0.28, 18);
     for (const y of [0.3, 0.6]) pcyl('n', 'plastic', color - 0x060a0e, [x, y - 0.015, z], [x, y + 0.015, z], 0.285, 18);

@@ -238,11 +238,13 @@ export interface HallStack {
   z1: number;
   top: number;
   color: number;
+  /** P7-285: a pallet of four sealed drums (`dressing.ts`) instead of cartons. */
+  drums?: boolean;
 }
 export const HALL_STACKS: readonly HallStack[] = [
   { x0: 15.1, x1: 16.2, z0: 12.0, z1: 13.0, top: 1.0, color: 0x8c9498 },
   { x0: 15.1, x1: 16.2, z0: 13.4, z1: 14.4, top: 1.3, color: 0x7c8a94 },
-  { x0: 15.1, x1: 16.2, z0: 14.8, z1: 15.8, top: 0.9, color: 0x96a0a6 },
+  { x0: 15.1, x1: 16.2, z0: 14.8, z1: 15.8, top: 0.98, color: 0x96a0a6, drums: true },
   { x0: 19.6, x1: 20.8, z0: 18.4, z1: 19.6, top: 1.2, color: 0x7c8a94 },
   { x0: 21.2, x1: 22.4, z0: 18.4, z1: 19.6, top: 0.8, color: 0x8c9498 },
   { x0: 12.6, x1: 13.8, z0: 18.5, z1: 19.7, top: 1.1, color: 0x96a0a6 },

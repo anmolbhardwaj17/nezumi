@@ -104,7 +104,7 @@ export class GasChamberView {
         m.castShadow = false;
         m.receiveShadow = true;
       }
-      const light = new THREE.PointLight(GAS_LAMP.color, 0, GAS_LAMP.distance, GAS_LAMP.decay);
+      const light = new THREE.PointLight(GAS_LAMP.color, 0, c.lampReach ?? GAS_LAMP.distance, GAS_LAMP.decay);
       light.name = `gas_lamp_light_${c.id}`;
       // Out in front of the lens and under it, in the world (not turned with the lamp): the lintel it hangs on never burns.
       light.position.set(p[0] + f[0] * GAS_LAMP.out, p[1] + f[1] * GAS_LAMP.out - GAS_LAMP.down, p[2] + f[2] * GAS_LAMP.out);
