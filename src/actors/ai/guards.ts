@@ -100,6 +100,11 @@ export class GuardSystem {
     this.scene.add(guard.object);
     this.scene.add(guard.cone.object);
     if (guard.hose) this.scene.add(guard.hose.object);
+    // P7-294: a counting man's soft look cone (drawn while he looks up).
+    if (guard.wash) {
+      this.scene.add(guard.wash.object);
+      guard.wash.object.visible = this.cones;
+    }
     guard.cone.visible = this.cones;
     guard.cone.tint = this.coneTint;
     this.list.set(spec.id, guard);
@@ -302,10 +307,26 @@ export class GuardSystem {
     for (const { cam } of this.cams.values()) cam.cone.tint = k;
   }
 
+  /**
+   * P7-294: the eyes of a counting man in the first moments of a look begun with the rat near him (`Guard.scanAttend`), or null:
+   * the camera may turn a little to show him when he is off screen (never against look input, `CameraRig`).
+   */
+  scanAttend(): Vec3Tuple | null {
+    for (const g of this.list.values()) {
+      const at = g.scanAttend();
+      if (at) return at;
+    }
+    return null;
+  }
+
   /** Shows or hides the vision cones on the floor of every guard (and of those spawned later). */
   setConesVisible(on: boolean): void {
     this.cones = on;
-    for (const g of this.list.values()) g.cone.visible = on;
+    for (const g of this.list.values()) {
+      g.cone.visible = on;
+      // P7-294: the look cone is a stealth read too: it hides with the wedges (a cutscene shot).
+      if (g.wash) g.wash.object.visible = on;
+    }
     for (const { cam } of this.cams.values()) cam.cone.visible = on;
   }
 

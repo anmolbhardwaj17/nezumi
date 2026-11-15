@@ -8,6 +8,7 @@ import { BODY } from './params';
 import type { HumanModel } from './humanModel';
 import { HUMAN_IDLES, IdleLayer, type IdleAct, type IdleContext } from './idleLayer';
 import { BroomProp } from './idleProps';
+import { SCAN, type ScanPose } from '../ai/watchScan';
 
 export interface HumanMotion {
   state: HumanState;
@@ -49,6 +50,12 @@ export interface HumanMotion {
    * down and recover on top of whatever the state draws (`sneezePose`).
    */
   sneeze?: { t: number; blind: number };
+  /**
+   * P7-294: a counting man's scan (`ai/watchScan.ts`), on top of the seated pose: the sweep of his head and shoulders while he
+   * looks, the stir before a glance (hands still, a breath, a shift) and sitting up tall. The sweep is kept in `scanYaw` so the
+   * guard takes it back out of the gaze his senses use.
+   */
+  scan?: ScanPose | null;
 }
 
 export type HumanEvent =
@@ -98,6 +105,8 @@ export class HumanAnimator {
   private readonly idleCounter = { x: 0, y: 0, z: 0 };
   /** Seed of this human's idle picker (a guard sets it from its id, so each person has his own rhythm). */
   idleSeed = 1;
+  /** P7-294: the scan sweep drawn this step (rad, the sum over spine, chest and head): the guard's gaze takes it back out. */
+  scanYaw = 0;
 
   constructor(readonly model: HumanModel, timeOffset = 0) {
     this.time = timeOffset;
@@ -207,7 +216,7 @@ export class HumanAnimator {
         solveStomp(t, this.stateTime, this.style, m.stompZ);
         break;
       case 'sit':
-        if (m.count !== undefined) solveCount(t, this.time, this.style, this.rig(m.seat), this.rig(m.counter), this.rig(m.footZ), this.rig(m.handZ), m.count);
+        if (m.count !== undefined) solveCount(t, this.time, this.style, this.rig(m.seat), this.rig(m.counter), this.rig(m.footZ), this.rig(m.handZ), m.count, m.scan?.beat ?? 0);
         else solveSit(t, this.time, this.style, this.rig(m.seat), this.rig(m.counter), this.rig(m.footZ), this.rig(m.handZ));
         break;
       case 'ride':
@@ -275,6 +284,29 @@ export class HumanAnimator {
       const o = sneezePose(m.sneeze.t, m.sneeze.blind);
       this.pose.chestPitch += o.chest;
       this.pose.headPitch += o.head;
+    }
+    // P7-294: a counting man's scan, on top of the seated pose (only while he sits: a blend out of the seat drops it).
+    this.scanYaw = 0;
+    const sc = m.scan;
+    if (sc && m.state === 'sit') {
+      const y = sc.yaw;
+      this.pose.spineYaw += SCAN.share.spine * y;
+      this.pose.chestYaw += SCAN.share.chest * y;
+      this.pose.headYaw += SCAN.share.head * y;
+      this.scanYaw = y;
+      // The stir: a breath (the chest lifts back), a shift onto one hip, the head a little up off the cash (still looking down).
+      const b = sc.beat;
+      const breath = b * b * (3 - 2 * b);
+      this.pose.chestPitch -= 0.08 * breath;
+      this.pose.spineRoll += 0.05 * b;
+      this.pose.headRoll -= 0.05 * b;
+      this.pose.headPitch -= 0.14 * b;
+      // Sitting up tall while he looks (the head keeps its own pitch).
+      const tall = sc.tall;
+      this.pose.spinePitch -= 0.07 * tall;
+      this.pose.headPitch += 0.05 * tall;
+      // A lean into the side he looks at.
+      this.pose.chestRoll += 0.09 * (y / SCAN.sweep) * tall;
     }
     // P2B-031: the idle layer moves the left arm (and the towel or the broom), never the torso or the head.
     if (HUMAN_IDLES.on && (this.idleLayer || m.idle)) this.applyIdle(h, m);

@@ -1322,3 +1322,40 @@ describe('guide frame', () => {
     expect(after.length).toBeLessThan(0.75);
   });
 });
+
+describe('P7-294: the watcher nudge (CAMERA.attend)', () => {
+  const floorWorld = (): PhysicsWorld => {
+    const w = new PhysicsWorld();
+    w.addStatics([boxFromBounds([-10, -0.3, -10], [10, 0, 10])]);
+    w.step();
+    return w;
+  };
+  // A watcher's eyes 2 m off to the rat's right (+x), the camera looking along +z: 1.57 rad off the view's middle.
+  const attend = { x: 2, y: 1.2, z: 0 };
+  it('turns the view until he is at its edge (within the cone), not centred, at a capped rate', () => {
+    const rig = new CameraRig(floorWorld(), 0);
+    let maxStep = 0;
+    let prev = rig.yaw;
+    for (let i = 0; i < 120; i++) {
+      rig.update(1 / 60, { feet: feetAt(0, 0), facing: 0, attend });
+      maxStep = Math.max(maxStep, Math.abs(rig.yaw - prev));
+      prev = rig.yaw;
+    }
+    const toward = Math.atan2(2, 0);
+    expect(Math.abs(toward - rig.yaw)).toBeCloseTo(CAMERA.attend.cone, 2);
+    expect(maxStep).toBeLessThanOrEqual(CAMERA.attend.rate / 60 + 1e-6);
+  });
+  it('never turns while the player owns the yaw (P7-231: look input since the stick was last pushed)', () => {
+    const rig = new CameraRig(floorWorld(), 0);
+    rig.applyLook({ x: 0.0001, y: 0 }, defaultSettings().camera);
+    const y0 = rig.yaw;
+    for (let i = 0; i < 180; i++) rig.update(1 / 60, { feet: feetAt(0, 0), facing: 0, attend });
+    expect(rig.yaw).toBeCloseTo(y0, 6);
+    expect(rig.attendInfo.on).toBe(false);
+  });
+  it('leaves a watcher already in view alone', () => {
+    const rig = new CameraRig(floorWorld(), 0);
+    for (let i = 0; i < 60; i++) rig.update(1 / 60, { feet: feetAt(0, 0), facing: 0, attend: { x: 0.5, y: 1.2, z: 2 } });
+    expect(rig.yaw).toBeCloseTo(0, 6);
+  });
+});

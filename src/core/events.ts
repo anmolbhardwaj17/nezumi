@@ -289,6 +289,12 @@ export interface GameEvents {
    */
   'ai:glance': { id: string; up: boolean; pos: Vec3Tuple; window: number; why?: 'glance' | 'heard' | null };
   /**
+   * P7-294: a counting man's scan (`ai/watchScan.ts`): `beat` (he stirs, just before his own glance), `look` (his head comes
+   * up, with `why`), `release` (back down to the cash). `pos` his eyes, `dist` m to the rat (-1: none); `near` when within
+   * `SCAN.cueRange` (the cues sound only then).
+   */
+  'ai:scan': { id: string; phase: 'beat' | 'look' | 'release'; why?: 'glance' | 'heard' | 'seen'; pos: Vec3Tuple; dist: number; near: boolean };
+  /**
    * P6-013: a hazmat staff's filter breath (every 3 s on his age clock): from his mask at `pos`, `dist` m from the rat (-1: no
    * rat), `heard` when the rat is within the breath's range (the sound plays then), `age` his clock.
    */

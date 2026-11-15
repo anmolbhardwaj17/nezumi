@@ -1,3 +1,4 @@
+import { watchScanDebug } from '../actors/ai/watchScan';
 import { liveGeometryCount, liveGeometrySummary, setCaptureStacks, setSuppressDispose } from '../debug/geometryRegistry';
 import { poseSlices, POSE_SLICE } from './poseSlices';
 import { textureMemory } from '../debug/textureMemory';
@@ -1751,6 +1752,8 @@ export class RegionRuntime {
       ...(built.cameraGuide ? { cameraGuide: (f: Vec3Tuple, facing: number) => built.cameraGuide?.(f, facing) ?? null } : {}),
       // P4-029: the kitten on young Tetsu's trail stays in the follow camera's view.
       cameraFollower: () => this.kitten?.cameraTarget() ?? null,
+      // P7-294: a counting man looking up near the rat: the camera may turn a little to show him (never against look input).
+      cameraAttend: () => this.guards?.scanAttend() ?? null,
       // P5-029: in a boss fight the boss camera frames Gonzo, his grunts near Haru and the danger (BossHost.cameraFrame).
       cameraBoss: (f: Vec3Tuple) => this.bossCamFrame(f),
       ...(built.tubeAt ? { tubeAt: (f: Vec3Tuple, behind?: { yaw: number; dist: number }) => built.tubeAt?.(f, behind) ?? null } : {}),
@@ -7201,6 +7204,11 @@ export class RegionRuntime {
       poleCamDebug.noCut = a['on'] === true;
       return { on: poleCamDebug.noCut };
     }
+    // P7-294 debug (negative control): {on: true} a counting man's scan reads the old way (no stir, sweep, look cone, cues, nudge).
+    if (cmd === 'scanOld') {
+      watchScanDebug.old = a['on'] === true;
+      return { on: watchScanDebug.old };
+    }
     // P7-231 debug (negative control): {on: true} the old wall rules (top down lift, overlook yaw stop, swing back after a
     // look) come back (camera_corner_turn must then fail).
     if (cmd === 'cameraWallOld') {
@@ -7858,6 +7866,8 @@ export class RegionRuntime {
       overlook: p.rig.overlookInfo,
       /** P7-231: the player owns the yaw (look since the last stick push), the wall pull (arm pulled in, lens opened) and its weight. */
       wallPull: p.rig.wallPullInfo,
+      // P7-294: the watcher nudge (turning toward a counting man who looked up off screen).
+      attend: p.rig.attendInfo,
       /** P4-055: the hide peek view (weights, the framed target, the plan, the view's yaw turn off the orbit). */
       peek: p.rig.peekInfo,
       // P4-067: the fight framing's weight (a rival framed beside the rat).

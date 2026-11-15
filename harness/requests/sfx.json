@@ -6852,6 +6852,58 @@
       ],
       "priority": 2,
       "created": "2026-11-13T10:30:47.049Z"
+    },
+    {
+      "id": "sfx_watcher_cough",
+      "desc": "a middle aged man at a desk clears his throat and shifts on a creaky office chair, short, tired, a little phlegmy, close, dry room",
+      "prompt": null,
+      "duration_s": 1.2,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M11"
+      ],
+      "priority": 2,
+      "created": "2026-11-15T01:33:38.827Z"
+    },
+    {
+      "id": "sfx_watcher_hm_murmur",
+      "desc": "a man murmurs a low suspicious 'hm?' under his breath as he looks up from counting money, wordless, short, close",
+      "prompt": null,
+      "duration_s": 0.8,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M11"
+      ],
+      "priority": 2,
+      "created": "2026-11-15T01:33:38.864Z"
+    },
+    {
+      "id": "sfx_watcher_tension_rise",
+      "desc": "a soft rising tension swell for a stealth game: a low string or synth tremolo that climbs over two seconds as a guard looks around, quiet, no hit at the end",
+      "prompt": null,
+      "duration_s": 2.4,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M11"
+      ],
+      "priority": 2,
+      "created": "2026-11-15T01:33:38.900Z"
+    },
+    {
+      "id": "sfx_watcher_tension_release",
+      "desc": "a short soft release after a stealth tension swell: a low breath out of strings or synth, falling and settling, quiet",
+      "prompt": null,
+      "duration_s": 1.4,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M11"
+      ],
+      "priority": 2,
+      "created": "2026-11-15T01:33:38.936Z"
     }
   ]
 }

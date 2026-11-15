@@ -80,6 +80,11 @@ export interface VerbContext {
    * space auto follow is off, so without it the camera stayed looking down the pipe's first leg after a bend.
    */
   cameraGuide?: (feet: Vec3Tuple, facing: number) => number | { yaw: number; arm: number; pitch: number } | null;
+  /**
+   * P7-294: a watcher the camera may turn a little to show, the first moments of his scan (M11's bagman looking up), or null:
+   * his eyes. Only when he is off screen and the player does not own the view (`CameraRig` `attend`).
+   */
+  cameraAttend?: () => Vec3Tuple | null;
   /** P4-029: a follower the follow camera keeps in view (the kitten on young Tetsu's trail), or null (`CAMERA.follower`). */
   cameraFollower?: () => Vec3Tuple | null;
   /** P5-029: while a boss fight runs, what the boss camera frames beside Haru (`bossCam.ts`), else null. */

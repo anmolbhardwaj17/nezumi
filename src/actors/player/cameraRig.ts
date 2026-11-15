@@ -378,6 +378,14 @@ export const CAMERA = {
    */
   foe: { arm: 1.0, pitch: 0.36, shift: 0.45, maxShift: 0.32, near: 2.6, tau: 0.35, cone: 0.55, swingRate: 2.6, afterLook: 1.0 },
   /**
+   * P7-294: a watcher's scan starting near the rat (`CameraFrameInput.attend`, his eyes; M11's bagman looking up): when he is
+   * more than `off` rad off the view's middle (off screen or at its edge) the yaw turns at up to `rate` rad/s until he is
+   * within `cone` rad: a nudge that shows him, never a cut and never centred. Only while the player does not own the yaw
+   * (P7-231 `lookOwn`: any look input since the stick was last pushed), `afterLook` s after the last look input, and never in
+   * a guide, a boss fight, a fight, a shot, a hide, a squeeze or a tube.
+   */
+  attend: { off: 0.62, cone: 0.5, rate: 1.6, afterLook: 1.2 },
+  /**
    * Framing guard (P2-059, TECH.md "Framing"): the middle of the rat's screen box (its 9 x 12 x 23 cm box, as
    * `region('ratScreen')` projects it) is kept within `band` of the half height from the centre (0.69: inside the middle
    * 70% with a margin). Outside it the view tips by exactly the missing angle that step (a double jump, a drop past a deck
@@ -461,6 +469,8 @@ export interface CameraFrameInput {
   follower?: { x: number; y: number; z: number };
   /** P4-067: the rival Haru fights, to frame beside him (`CAMERA.foe`). */
   foe?: { x: number; y: number; z: number };
+  /** P7-294: a watcher looking up near the rat (his eyes): the view may turn a little to show him (`CAMERA.attend`). */
+  attend?: { x: number; y: number; z: number } | null;
   /** P5-029: a boss fight runs: Gonzo, the grunts near Haru, the valve Haru turns share the frame (`bossCam.ts`). */
   boss?: BossFrameIn | null;
   /**
@@ -768,10 +778,18 @@ export class CameraRig {
   private stickMag = 0;
   /** P7-231: the player looked since the move stick was last pushed: the yaw is theirs (`CAMERA.wallPull` (1)). */
   private lookOwn = false;
+  /** P7-294: the attend nudge turned the yaw last step (rad), and it is turning toward a watcher now (`CAMERA.attend`). */
+  private attendTurn = 0;
+  private attending = false;
   /** P7-231: the arm is pulled in against a wall in the open this step, and the eased lens weight (`CAMERA.wallPull` (2)). */
   private pullOn = false;
   private pullS = 0;
   /** P7-231 (probe): the player owns the yaw, the wall pull is on, and its lens weight. */
+  /** P7-294: the watcher nudge: turning now, and the last step's turn (rad). */
+  get attendInfo(): { on: boolean; turn: number } {
+    return { on: this.attending, turn: Math.round(this.attendTurn * 10000) / 10000 };
+  }
+
   get wallPullInfo(): { lookOwn: boolean; on: boolean; weight: number; tip: number; tipBy: number; tipLow: number; tipRoom: number; tipRays: number[] } {
     return { lookOwn: this.lookOwn, on: this.pullOn, weight: Math.round(this.pullS * 1000) / 1000, tip: Math.round(this.tipS * 1000) / 1000, tipBy: Math.round(this.tipBy * 1000) / 1000, tipLow: Math.round(this.tipLow * 1000) / 1000, tipRoom: Math.round(this.tipRoom * 1000) / 1000, tipRays: [...this.tipRays] };
   }
@@ -2104,6 +2122,21 @@ export class CameraRig {
         this.yaw = wrapAngle(this.yaw + Math.sign(d) * Math.min(Math.abs(d), Fo.swingRate * step * Math.min(1, this.foeS * 1.5)));
       }
     }
+    // P7-294: a watcher's scan began off screen: a short nudge that brings him into the view's edge (never against look input).
+    this.attendTurn = 0;
+    const At = CAMERA.attend;
+    if (input.attend && !foeIn && !bossIn && !guided && !tube && !this.shot && hide < 0.02 && sq < 0.05 && !this.lookOwn && this.sinceLook > At.afterLook && Math.hypot(input.attend.x - input.feet.x, input.attend.z - input.feet.z) > 0.2) {
+      const toward = Math.atan2(input.attend.x - input.feet.x, input.attend.z - input.feet.z);
+      const diff = wrapAngle(toward - this.yaw);
+      if (Math.abs(diff) > At.off || (this.attending && Math.abs(diff) > At.cone)) {
+        const want = wrapAngle(toward - Math.sign(diff) * At.cone);
+        const d = wrapAngle(want - this.yaw);
+        const turn = Math.sign(d) * Math.min(Math.abs(d), At.rate * step);
+        this.yaw = wrapAngle(this.yaw + turn);
+        this.attendTurn = turn;
+        this.attending = true;
+      } else this.attending = false;
+    } else this.attending = false;
     // P5-029: the orbit swings to the boss plan's yaw (no look input lately), capped and eased near it: never a cut.
     if (bossIn && this.bossPlan && this.bossS > 0.02 && !guided && this.sinceLook > BOSS_CAM.afterLook) {
       let d = wrapAngle(this.bossPlan.yaw - this.yaw);

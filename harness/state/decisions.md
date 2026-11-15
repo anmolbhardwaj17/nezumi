@@ -2910,3 +2910,8 @@ The arcade's lit vending faces (four drink pictures, headers, price displays, th
 - Why: Anmol's base look rule (P7-229): one hue never floods the frame; the M49 neon washed the whole wet roof red, and the den spawn failed hue_all on every run.
 
 - 2026-11-15 P7-308: two debug only probe hooks (uploadSceneTextures, leakTexture) in regionRuntime.ts, because textures cannot be forced to upload from page side script; harmless outside debug.
+
+## 2026-11-15 P7-294 the watcher's scan reads in the world, detection untouched
+- Decision: a counting watcher's scan is a performance layered on the glance clock (`watchScan.ts`): a 0.9 s stir before his own glance, a head and shoulder sweep while he looks, a soft look cone from his eyes (`lookWash.ts`, no light, nothing the light sampler sees), his floor wedge in the watch meter's colours (`ConeView.setGlow`), sounds only with the rat within 4.6 m, and a camera nudge (`CAMERA.attend`) that never runs while the player owns the yaw (P7-231). The sweep is drawn on the pose and subtracted from `Guard.gaze()` (`HumanAnimator.scanYaw`), so what he senses, and every detection number, stays as before.
+- Only the counting seat (`GuardSeat.count`) uses the watch meter, so only M11's bagman (and the stealth lab's) gets it; patrol look arounds keep their own read (the floor cone already sweeps with their head).
+- Why: Anmol on M11 step 6: "this human scanning feel and look can be improved". The pale blue "floor" in his shot was the bagman's full vision wedge spread over the staff room floor, not the carpet (cones off, the floor is the grained office carpet).

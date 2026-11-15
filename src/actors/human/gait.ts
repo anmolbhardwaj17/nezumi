@@ -777,12 +777,13 @@ export const COUNT = {
   abR: -0.3,
 } as const;
 
-export function solveCount(p: HumanPose, t: number, st: HumanStyle = DEFAULT_STYLE, seat = 0.46, counter = 0.72, footZ = 0.44, handZ = 0.42, lift = 0): HumanPose {
+export function solveCount(p: HumanPose, t: number, st: HumanStyle = DEFAULT_STYLE, seat = 0.46, counter = 0.72, footZ = 0.44, handZ = 0.42, lift = 0, still = 0): HumanPose {
   solveSit(p, t, st, seat, counter, footZ, handZ);
   const up = clamp01(lift);
-  const down = 1 - up;
-  p.spinePitch += 0.05 * down;
-  p.chestPitch += 0.06 * down - 0.07 * up;
+  // P7-294: `still` (0..1, the stir before a glance) stops the thumbing too, as a look up does.
+  const down = (1 - up) * (1 - clamp01(still));
+  p.spinePitch += 0.05 * (1 - up);
+  p.chestPitch += 0.06 * (1 - up) - 0.07 * up;
   p.headPitch = lerp(COUNT.headDown, COUNT.headUp, up) + 0.015 * Math.sin(0.5 * t);
   p.headYaw = 0.04 * Math.sin(0.4 * t) * (0.3 + 0.7 * up);
   // A stroke: the right hand comes forward and up off the bundle, then back down onto it.

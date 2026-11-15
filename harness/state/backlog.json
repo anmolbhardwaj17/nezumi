@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-15T01:29:08.785Z",
+  "updated": "2026-11-15T01:29:18.554Z",
   "phases": [
     {
       "id": "P0",
@@ -21584,10 +21584,11 @@
       "agent": "builder",
       "priority": 1,
       "kind": "polish",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-11-14T08:40:30.639Z"
+      "created": "2026-11-14T08:40:30.639Z",
+      "started": "2026-11-15T01:29:18.554Z"
     },
     {
       "id": "P7-279",

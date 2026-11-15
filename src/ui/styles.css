@@ -656,20 +656,18 @@ html[data-sub-size='large'] { --sub-size: 27px; }
 .hud-watch[data-cb='1'][data-band='amber'] { --watch: #b9a3e8; }
 .hud-watch[data-cb='1'][data-band='red'] { --watch: #ff9e3d; border-color: rgba(255, 158, 61, 0.75); }
 .hud-watch-eye { flex: none; display: block; overflow: visible; }
-.hud-watch-eye .lid { fill: rgba(11, 14, 20, 0.9); stroke: var(--bone); stroke-width: 2.4; stroke-linejoin: round; }
+.hud-watch-eye .ring-track { fill: rgba(11, 14, 20, 0.55); stroke: rgba(232, 224, 208, 0.16); stroke-width: 4; }
+.hud-watch-eye .ring { fill: none; stroke: var(--watch); stroke-width: 4; stroke-linecap: round; filter: drop-shadow(0 0 3px var(--watch)); }
+.hud-watch-eye .lid { fill: rgba(11, 14, 20, 0.9); stroke: var(--bone); stroke-width: 2.2; stroke-linejoin: round; }
 .hud-watch-eye .iris { fill: var(--watch); filter: drop-shadow(0 0 4px var(--watch)); }
 .hud-watch-eye .pupil { fill: var(--ink); }
 .hud-watch-eye .glint { fill: var(--bone); }
-.hud-watch-eye .lidline { fill: none; stroke: var(--watch); stroke-width: 3.4; stroke-linecap: round; filter: drop-shadow(0 0 3px var(--watch)); }
-.hud-watch-eye .lash { fill: none; stroke: var(--watch); stroke-width: 2.4; stroke-linecap: round; }
-.hud-watch[data-phase='down'] .hud-watch-eye .open { display: none; }
-.hud-watch[data-phase='up'] .hud-watch-eye .shut { display: none; }
+.hud-watch-eye .lidline { fill: none; stroke: var(--watch); stroke-width: 3; stroke-linecap: round; filter: drop-shadow(0 0 3px var(--watch)); }
+.hud-watch-eye .lash { fill: none; stroke: var(--watch); stroke-width: 2.2; stroke-linecap: round; }
 .hud-watch-body { display: flex; flex-direction: column; gap: 4px; min-width: 150px; }
 .hud-watch-kicker { font-size: 13px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--sodium); line-height: 1; }
 .hud-watch-label { font-size: 18px; font-weight: 600; letter-spacing: 0.04em; line-height: 1.1; color: var(--bone); text-shadow: 0 1px 0 var(--ink); }
 .hud-watch-sub { font-size: 14px; font-weight: 600; letter-spacing: 0.04em; line-height: 1.1; color: var(--watch); }
-.hud-watch-track { height: 6px; background: rgba(232, 224, 208, 0.16); overflow: hidden; border-radius: 3px; }
-.hud-watch-fill { height: 100%; background: var(--watch); transform-origin: left center; box-shadow: 0 0 6px var(--watch); }
 .hud-watch-countbox { flex: none; display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 34px; }
 .hud-watch-count { min-width: 26px; font-size: 26px; font-weight: 700; line-height: 1; text-align: center; color: var(--watch); font-variant-numeric: tabular-nums; text-shadow: 0 0 8px rgba(0, 0, 0, 0.6); }
 .hud-watch-unit { font-size: 11px; font-weight: 600; letter-spacing: 0.08em; line-height: 1; white-space: nowrap; color: var(--bone); opacity: 0.8; }

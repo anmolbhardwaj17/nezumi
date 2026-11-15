@@ -39,6 +39,13 @@ const CALM: RGB = [0.26, 0.5, 0.82];
 const WARY: RGB = [1.0, 0.7, 0.2];
 const ALERT: RGB = [1.0, 0.24, 0.18];
 
+/**
+ * P7-294: a watcher's look wedge (`ConeView.setGlow`): a soft amber (his own glance) or red (stirred), at this share of the
+ * normal alpha, so the floor under his gaze warms instead of turning into a flat pale sheet.
+ */
+export const SCAN_GLOW = { count: [0.36, 0.72, 0.34] as RGB, glance: [0.95, 0.6, 0.22] as RGB, stirred: [1.0, 0.26, 0.18] as RGB, alpha: 0.38 } as const;
+export type GlowTone = 'count' | 'glance' | 'stirred';
+
 /** Tint per brain state: calm and pale, wary amber while he suspects, red while he chases. */
 export function coneColor(state: AiState): RGB {
   switch (state) {
@@ -186,6 +193,20 @@ export class ConeView {
     this.lastState = null;
   }
 
+  /**
+   * P7-294: a counting watcher's wedge (the bagman): soft, its edges not boosted, in the watch meter's colours (`SCAN_GLOW`:
+   * green while he counts, amber for his own glance, red when stirred), fading with `k` (his head lift), so it reads as where
+   * his eyes fall, not as a flat pale sheet over the floor. Null: the state's colours as always.
+   */
+  private glow: { k: number; tone: GlowTone } | null = null;
+  setGlow(g: { k: number; tone: GlowTone } | null): void {
+    const a = this.glow;
+    if (!g && !a) return;
+    if (g && a && Math.abs(g.k - a.k) < 0.02 && g.tone === a.tone) return;
+    this.glow = g ? { k: Math.min(1, Math.max(0, g.k)), tone: g.tone } : null;
+    this.lastState = null;
+  }
+
   /** P2-020: hides the wedge while its guard is off stage (a bicycle patrol between laps), whatever `visible` says. */
   setSuppressed(on: boolean): void {
     this.mesh.visible = !on;
@@ -229,17 +250,18 @@ export class ConeView {
 
   private fill(occluded: (from: Vec3Tuple, to: Vec3Tuple) => boolean, foot: Vec3Tuple, gaze: number, eye: number, state: AiState, inner = 0): void {
     this.lastState = state;
-    const [r0, g0, b0] = coneColor(state);
+    const gl = this.glow;
+    const [r0, g0, b0] = gl ? SCAN_GLOW[gl.tone] : coneColor(state);
     const cr = r0 * this.tint;
     const cg = g0 * this.tint;
     const cb = b0 * this.tint;
-    const dim = state === 'alert' ? 1.6 : 1;
+    const dim = gl ? SCAN_GLOW.alpha * gl.k : state === 'alert' ? 1.6 : 1;
     for (const f of this.fans) {
       for (let c = 0; c <= f.columns; c++) {
         const t = c / f.columns;
         const a = (t * 2 - 1) * f.half * (this.focus?.half ?? 1);
         const reach = this.reach(f, gaze + a, foot, eye, occluded);
-        const edge = c === 0 || c === f.columns ? f.edge : 1;
+        const edge = !gl && (c === 0 || c === f.columns) ? f.edge : 1;
         const sx = Math.sin(a);
         const sz = Math.cos(a);
         for (let r = 0; r < f.rings; r++) {

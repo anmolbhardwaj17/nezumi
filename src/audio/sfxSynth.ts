@@ -88,6 +88,8 @@ export const SFX_LOOP_MIX = 0.78;
 
 /** Keyword rules on the id (first match wins). Ids other systems cover never reach these (see `placeholderRoute`). */
 const RULES: Array<[RegExp, SfxClass]> = [
+  // P7-294: a watcher's scan: the tension swell as he looks round and its release are air (a swell), not a hit.
+  [/watcher_tension_(rise|release)/, 'whoosh'],
   // Chapter 5 (the raid, the facility, the harbor, the typhoon, the epilogue): ids the general keywords below miss.
   [/klaxon|siren/, 'buzz'],
   // P6-011 (with the P6-009 requests): the Kujo trap's clamp snaps shut; the boat's timer ticks, its gangway clanks up, its

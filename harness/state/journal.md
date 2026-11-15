@@ -2794,3 +2794,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-15 06:59 [P7-306] done: touch_controls sprint loop bounded by frames, sawStick and lastPush recorded in every loop. Self-check: flakecheck touch_controls and ipad_pro 5 of 5 with --load 2, quick OK. The menu tag and key hint size polish was dropped from this batch (player facing, needs a verifier; it also wrapped the key hints).
 - 2026-11-15 06:59 [P7-308] done: Leak checks count loaded textures via region(uploadSceneTextures); negative controls region_leak_texture_negative and rooftops_travel_negative. Self-check: flakecheck region_leak_rooftops and rooftops_travel 5 of 5 with --load 2, negatives pass by failing the compare, quick OK.
 - 2026-11-15 06:59 [P7-316] added: Menu tags and key hints 12 px without wrapping in the compact panels
+- 2026-11-15 06:59 [P7-278] start (attempt 1): Back alley: dress the blank walls by the kitchen door, the denki vent and the stairs

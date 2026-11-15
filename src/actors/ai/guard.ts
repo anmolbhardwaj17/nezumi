@@ -32,6 +32,8 @@ import { cappedGain, DISTRACTION_GAIN, guardGain, hear, stimulusFromNoise, type 
 import { hypot2 } from './math';
 import { GLANCE, GlanceClock, countingSenses, glanceSeed, type GlanceNow } from './glance';
 import { humanBand, LookUp } from './lookUp';
+import { SCAN, WatchScan, scanCues, watchScanDebug, type ScanPhase } from './watchScan';
+import { LookWash } from './lookWash';
 import { facesPoint, perceive, sighted, type Perception } from './perception';
 import { chooseSearchSpots, type SearchCandidate } from './search';
 import { StompShadow } from './stompShadow';
@@ -229,6 +231,11 @@ export interface GuardInfo {
    * the glance window (index, start, end on his age clock) running or next, and whether the counting senses apply now.
    */
   counting?: { up: boolean; lift: number; window: number; start: number; end: number; eyesDown: boolean; why: CountWhy; left: number } | null;
+  /**
+   * P7-294: how his scan reads (a counting man only, `watchScan.ts`): the phase (`beat` the stir before his glance, `look`), the
+   * eased beat and sweep (rad, drawn on the pose and taken back out of `yaw`), the look cone's strength and whether it is drawn.
+   */
+  scan?: { phase: ScanPhase; beat: number; sweep: number; tall: number; t: number; wash: { drawn: boolean; strength: number; heat: number; yaw: number } | null } | null;
   /** P2-029: what he makes of the escort now (null without one), and which target the meter last filled from. */
   escort?: { sees: boolean; zone: Perception['zone']; blind: Perception['reason']; rate: number } | null;
   focus?: 'player' | 'escort';
@@ -836,6 +843,14 @@ export class Guard {
     if (!s?.count) {
       this.glance = null;
       this.glanceNow = null;
+      this.scan = null;
+      this.wash?.dispose();
+      this.wash = null;
+    } else if (!this.scan) {
+      this.scan = new WatchScan();
+      this.wash = new LookWash(this.spec.id);
+      // Spawned already (a later sit): join his scene; at spawn the guard system adds it.
+      this.actor.object.parent?.add(this.wash.object);
     }
     if (!s) this.seated = false;
     else if (fresh) this.seatHands = { z: s.handZ ?? 0.42, y: s.counter };
@@ -852,6 +867,11 @@ export class Guard {
   private glanceNow: GlanceNow | null = null;
   private countSenses: ArchetypeTuning | null = null;
   private countLift = 0;
+  /** P7-294: the scan's performance and cues (a counting seat only) and its soft look cone (added to the scene by the system). */
+  private scan: WatchScan | null = null;
+  wash: LookWash | null = null;
+  /** P7-294: sim seconds since his current look began, and whether the rat was near him then (the camera nudge reads it). */
+  private scanNear = false;
   private glanceUp = false;
   /** P5-074: what last stirred him (a heard noise or a sight of the rat), for the HUD's reason while he is up. */
   private stirredBy: 'heard' | 'seen' = 'seen';
@@ -917,6 +937,44 @@ export class Guard {
   }
 
   /**
+   * P7-294: the scan's performance and cues (`watchScan.ts`), after the glance clock: bus `ai:scan` on each edge (the stir before
+   * his glance, a look up, back to the cash) and, while the rat is within `SCAN.cueRange` m of him, its sound: a cough as he
+   * stirs, a murmured "hm?" and a rising sting as he looks up, a release as he looks back down. Senses untouched.
+   */
+  private stepScan(dt: number, env: GuardEnv): void {
+    const sc = this.scan;
+    if (!sc) return;
+    const st = this.brain.state;
+    const calm = this.seated && (st === 'idle' || st === 'patrol' || st === 'return') && !this.caught && !!this.glanceNow;
+    const g = this.glanceNow;
+    const events = sc.step(dt, calm && g && !watchScanDebug.old ? { calm, why: this.countWhy(), left: this.countLeft(), lift: this.countLift, window: g.window.index } : null);
+    if (!events.length) return;
+    const head = this.headPoint();
+    const rat = env.player()?.pos ?? null;
+    const dist = rat ? Math.hypot(rat[0] - head[0], rat[1] - head[1], rat[2] - head[2]) : Infinity;
+    const near = dist <= SCAN.cueRange;
+    for (const e of events) {
+      if (e.type === 'look') this.scanNear = near;
+      this.bus.emit('ai:scan', { id: this.spec.id, phase: e.type, ...(e.type === 'look' ? { why: e.why } : {}), pos: r3(head), dist: Number.isFinite(dist) ? Number(dist.toFixed(2)) : -1, near });
+      if (!near) continue;
+      for (const c of scanCues(e)) this.bus.emit('sfx:play', { id: c.id, pos: head, gain: c.gain });
+    }
+  }
+
+  /** P7-294: his eyes, about (the seated eye height over his feet): where the scan's cues sound from. */
+  private headPoint(): Vec3Tuple {
+    const eye = this.seatSpec ? this.seatSpec.seat + SEAT.eye : this.tuning.eyeHeight;
+    return [this.pos[0], this.pos[1] + eye, this.pos[2]];
+  }
+
+  /** P7-294: a counting man in the first `SCAN.nudge` s of a look begun with the rat near: the point the camera may turn to. */
+  scanAttend(): Vec3Tuple | null {
+    const sc = this.scan;
+    if (!sc || sc.phase !== 'look' || !this.scanNear || sc.t > SCAN.nudge) return null;
+    return this.headPoint();
+  }
+
+  /**
    * P2-034: the seated motion, or null when he does not sit this step (no seat, not calm, away from home, walking). Calm and
    * at the stool he slides onto it and sits; he swivels toward the seat's yaw, or toward a noise he looks up at.
    */
@@ -950,6 +1008,7 @@ export class Guard {
       handZ: this.seatHands.z,
       ...(s.footZ !== undefined ? { footZ: s.footZ } : {}),
       ...(s.count ? { count: this.countLift } : {}),
+      ...(s.count && this.scan ? { scan: this.scan.pose() } : {}),
       turn: this.turn * 0.3,
     };
   }
@@ -1154,7 +1213,8 @@ export class Guard {
   /** World yaw the eyes point along: the body plus the sweep of pelvis, spine, chest and head (a walking head cancels out). */
   gaze(): number {
     const p = this.actor.anim.pose;
-    return wrapAngle(this.yaw + p.pelvisYaw + p.spineYaw + p.chestYaw + p.headYaw);
+    // P7-294: a counting man's scan sweep is drawn only: his senses keep the gaze they had (`HumanAnimator.scanYaw`).
+    return wrapAngle(this.yaw + p.pelvisYaw + p.spineYaw + p.chestYaw + p.headYaw - this.actor.anim.scanYaw);
   }
 
   private onNoise(e: GameEvents['noise:emit']): void {
@@ -1232,6 +1292,7 @@ export class Guard {
     if (this.sleeper) return this.stepSleeper(dt, env, this.sleeper);
     if (this.tailWalk) return this.stepTail(dt, env, this.tailWalk);
     this.stepGlance(dt);
+    this.stepScan(dt, envIn);
     if (this.bike?.ride.away) return this.stepAway(dt);
     if (this.acting) return this.stepAct(dt, this.acting);
     if (blind && !this.caught && !this.bike) return this.stepBlind(dt, env);
@@ -1422,6 +1483,12 @@ export class Guard {
     this.shadow.update(this.attack, this.pos[1]);
     // P3-011: counting with his eyes on the cash, the wedge shows the counting senses.
     if (this.glance) this.cone.setFocus(this.eyesDown() ? { half: GLANCE.counting.halfAngle, range: GLANCE.counting.range } : null);
+    // P7-294: his look warms the floor under his gaze (fading in with his head), not a flat pale sheet.
+    // Counting (and the stir) the narrow wedge stays, soft and green as on the watch meter.
+    if (this.scan) {
+      const ph = this.scan.phase;
+      this.cone.setGlow(!this.seated || ph === 'off' ? null : ph === 'look' ? { k: Math.max(0.5, this.countLift), tone: this.scan.why === 'glance' ? 'glance' : 'stirred' } : { k: 0.8, tone: 'count' });
+    }
     this.cone.step(this.pos, this.gaze(), this.brain.state, env.occluded, this.band().down);
     // P2-025: the hose runs while he works; once he goes to look at something (or chases, searches, attacks) it is off.
     if (this.hose) {
@@ -2083,6 +2150,19 @@ export class Guard {
     }
     if (this.torch) this.updateTorch();
     this.updateHose();
+    this.placeWash();
+  }
+
+  /** P7-294: the look cone on his eyes (render frame), its strength the head lift, red when something stirred him. */
+  private placeWash(): void {
+    const w = this.wash;
+    if (!w) return;
+    const sc = this.scan;
+    const on = !!sc && sc.phase === 'look' && this.seated && !this.ambient;
+    w.strength = on ? this.countLift : 0;
+    w.heat = sc?.why === 'heard' || sc?.why === 'seen' ? 1 : 0;
+    this.actor.object.updateMatrixWorld(true);
+    w.place(this.actor.model.sockets.head);
   }
 
   info(): GuardInfo {
@@ -2128,6 +2208,18 @@ export class Guard {
       ...(this.ambient ? { ambient: true } : {}),
       ...(this.glance && this.glanceNow
         ? { counting: { up: this.looksUp(), lift: Number(this.countLift.toFixed(3)), window: this.glanceNow.window.index, start: Number((this.glanceNow.window.start + this.glanceOff).toFixed(3)), end: Number((this.glanceNow.window.end + this.glanceOff).toFixed(3)), eyesDown: this.eyesDown(), why: this.countWhy(), left: Number(this.countLeft().toFixed(2)) } }
+        : {}),
+      ...(this.scan
+        ? {
+            scan: {
+              phase: this.scan.phase,
+              beat: Number(this.scan.beatW.toFixed(3)),
+              sweep: Number(this.scan.yaw.toFixed(3)),
+              tall: Number(this.scan.tallW.toFixed(3)),
+              t: Number(this.scan.t.toFixed(2)),
+              wash: this.wash ? (({ drawn, strength, heat, yaw }) => ({ drawn, strength, heat, yaw }))(this.wash.describe()) : null,
+            },
+          }
         : {}),
       escort: this.escortPerception ? escortSight(this.escortPerception) : null,
       focus: this.focus,
@@ -2179,6 +2271,7 @@ export class Guard {
     if (this.torchLight) this.carriers?.give(this.torchLight);
     this.bike?.dispose();
     this.hose?.dispose();
+    this.wash?.dispose();
     this.object.removeFromParent();
     this.actor.object.removeFromParent();
     this.actor.dispose();
