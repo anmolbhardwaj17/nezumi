@@ -61,6 +61,9 @@ import {
   GIRDER_S,
   GRILL,
   HALF_PI,
+  YAKI_HOOD,
+  YAKI_LANTERN,
+  YAKI_MENU,
   LANTERN_POST,
   OPEN_NORTH,
   PILLAR,
@@ -513,6 +516,65 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
       const x = G.x0 + 0.12 + i * 0.12;
       pcyl('wood', 0xc8b083, [x, G.top + 0.006, G.z0 - 0.05], [x + 0.01, G.top + 0.006, G.z1 + 0.03], 0.0018, 5);
       for (let k = 0; k < 4; k++) pb.box('wood', 0x7a4126, [0.018, 0.014, 0.018], { at: [x + k * 0.0025, G.top + 0.013, G.z0 + 0.04 + k * 0.045], rot: [0, k * 0.5, 0] });
+    }
+    // P7-301: the stall at rat eye (it read as a dark red slab): battens and a menu strip on the counter's front, the hood over
+    // the grill with its lamp, flue and straps, the stall's own lantern, a cup of skewers and a tray of raw ones on the counter.
+    // Everything on surfaces this batch already draws; the hood's collider is the one new solid (overhead, off the floor).
+    {
+      // The counter front: pale vertical boards (the dark body shows in the joints), dark battens over them, a row of paper
+      // menu tags (blank strokes) along its top rail.
+      for (let x = C.x0 + 0.004, k = 0; x < C.x1 - 0.05; x += 0.15, k++) pbox('wood', k % 3 === 1 ? 0xc49a6c : k % 3 === 2 ? 0xd4aa7a : 0xcca272, [x, 0.1, C.z0 - 0.004], [Math.min(x + 0.144, C.x1 - 0.004), C.top - 0.045, C.z0]);
+      // (The battens stop under the tags' rail and leave the beer poster clear.)
+      for (let x = C.x0 + 0.15; x < C.x1 - 0.1; x += 0.3) if (Math.abs(x - 6.6) > 0.26) pbox('wood', 0x5a3c26, [x - 0.018, 0.1, C.z0 - 0.012], [x + 0.018, 0.57, C.z0 + 0.03]);
+      for (let k = 0; k < 9; k++) {
+        const x = C.x0 + 0.24 + k * 0.105;
+        if (x > GRILL.x0 - 0.05) break;
+        pbox('paper', k % 4 === 2 ? 0xe8c8a0 : 0xf0e6d0, [x, 0.6, C.z0 - 0.006], [x + 0.07, 0.82, C.z0 - 0.002]);
+        for (let s = 0; s < 3; s++) pbox('paint', 0x2a1e16, [x + 0.028, 0.77 - s * 0.045, C.z0 - 0.0075], [x + 0.042, 0.79 - s * 0.045 - (s === 2 ? 0.01 : 0), C.z0 - 0.0055]);
+      }
+      for (const [a, b] of [[C.x0, 6.38], [6.82, C.x1]] as const) pbox('wood', 0x4a3222, [a, 0.57, C.z0 - 0.014], [b, 0.59, C.z0 + 0.03]);
+      // The hood: a skirt round its mouth, a tapered canopy, a sooty underside, a lamp strip under its front lip, the flue.
+      const H = YAKI_HOOD;
+      const hw = H.x1 - H.x0;
+      const hd = H.z1 - H.z0;
+      const hx = (H.x0 + H.x1) / 2;
+      const hz = (H.z0 + H.z1) / 2;
+      col([H.x0, H.y0, H.z0], [H.x1, H.y1, H.z1], 'yakitori_hood', 'metal');
+      for (const [a, b] of [[[H.x0, H.y0, H.z0], [H.x1, H.y0 + H.skirt, H.z0 + 0.01]], [[H.x0, H.y0, H.z1 - 0.01], [H.x1, H.y0 + H.skirt, H.z1]], [[H.x0, H.y0, H.z0], [H.x0 + 0.01, H.y0 + H.skirt, H.z1]], [[H.x1 - 0.01, H.y0, H.z0], [H.x1, H.y0 + H.skirt, H.z1]]] as Array<[V3, V3]>) pbox('enamel', 0xc4c8cc, a, b);
+      // A four sided frustum, flat shaded (the round cylinder's normals dropped; `pb.add` makes face normals).
+      const frustum = new THREE.CylinderGeometry(0.2 / Math.SQRT2, 1 / Math.SQRT2, 1, 4, 1, false).rotateY(Math.PI / 4);
+      const canopy = frustum.toNonIndexed();
+      frustum.dispose();
+      canopy.deleteAttribute('normal');
+      canopy.scale(hw, H.y1 - H.y0 - H.skirt, hd);
+      pb.add('enamel', 0xb4b8bc, canopy, { at: [hx, H.y0 + H.skirt + (H.y1 - H.y0 - H.skirt) / 2, hz] });
+      pbox('paint', 0x1e1a18, [H.x0 + 0.01, H.y0 + H.skirt - 0.004, H.z0 + 0.01], [H.x1 - 0.01, H.y0 + H.skirt, H.z1 - 0.01]);
+      pbox('glow', 0xffe2b8, [H.x0 + 0.08, H.y0 + 0.004, H.z0 + 0.02], [H.x1 - 0.08, H.y0 + 0.018, H.z0 + 0.045]);
+      pbox('steel', 0x6a6e72, [H.x0 + 0.06, H.y0 + 0.018, H.z0 + 0.015], [H.x1 - 0.06, H.y0 + 0.024, H.z0 + 0.05]);
+      pcyl('enamel', 0xa8acb0, [hx + 0.25, H.y1 - 0.02, hz + 0.06], [hx + 0.25, H.flue, hz + 0.06], 0.055, 10);
+      pb.cyl('steel', 0x6a6e72, 0.085, 0.06, 0.04, { at: [hx + 0.25, H.flue + 0.02, hz + 0.06] }, 10);
+      // Two straps from the canopy's back up to the girder's bottom flange.
+      for (const x of [H.x0 + 0.15, H.x1 - 0.15]) pcyl('steel', 0x4a4c50, [x, H.y1 - 0.06, H.z1 - 0.08], [x, GIRDER.top - GIRDER.web, GIRDER.z - 0.03], 0.008, 4);
+      // The stall's lantern off the hood's west corner (one more instance of the lanterns' draw), its arm and cord.
+      const Ln = YAKI_LANTERN;
+      lanterns.push({ x: Ln.x, y: Ln.y, z: Ln.z, s: Ln.s });
+      pbox('steel', 0x4a4c50, [Ln.x - 0.006, H.y0 + 0.02, Ln.z - 0.006], [H.x0, H.y0 + 0.032, Ln.z + 0.006]);
+      pb.cyl('metal', 0x1a1a1a, 0.0025, 0.0025, H.y0 + 0.02 - (Ln.y + 0.3 * Ln.s), { at: [Ln.x, (H.y0 + 0.02 + Ln.y + 0.3 * Ln.s) / 2, Ln.z] }, 4);
+      // A cup of clean skewers and a tray of raw ones (pale chicken, green leek) on the counter, west of the grill.
+      pb.cyl('wood', 0x8a6a42, 0.035, 0.03, 0.11, { at: [5.82, C.top + 0.055, C.z0 + 0.12] }, 10);
+      for (let k = 0; k < 14; k++) {
+        const a = k * 2.4;
+        const r = 0.012 + (k % 3) * 0.006;
+        pcyl('wood', 0xd8c49a, [5.82 + Math.cos(a) * r, C.top + 0.03, C.z0 + 0.12 + Math.sin(a) * r], [5.82 + Math.cos(a) * (r + 0.02), C.top + 0.24 + (k % 4) * 0.012, C.z0 + 0.12 + Math.sin(a) * (r + 0.02)], 0.0018, 4);
+      }
+      pbox('steel', 0x9a9ea2, [6.12, C.top, C.z0 + 0.06], [6.4, C.top + 0.012, C.z0 + 0.24]);
+      for (let i = 0; i < 6; i++) {
+        const z = C.z0 + 0.085 + i * 0.026;
+        pcyl('wood', 0xd8c49a, [6.13, C.top + 0.02, z], [6.39, C.top + 0.02, z], 0.0016, 4);
+        for (let k = 0; k < 4; k++) pb.box('wood', (k + i) % 3 === 1 ? 0x6a8a3a : 0xe0b8a0, [0.022, 0.016, 0.02], { at: [6.27 + k * 0.026, C.top + 0.022, z], rot: [0, 0.3 * k, 0] });
+      }
+      // The menu board's foot (the board is the `yakitori_menu` sign).
+      pbox('wood', 0x5a3c26, [YAKI_MENU.x - 0.12, C.top, YAKI_MENU.z], [YAKI_MENU.x + 0.12, C.top + 0.025, YAKI_MENU.z + 0.09]);
     }
     // The charcoal box: a dented tin box of glowing charcoal on the floor by P1.
     const B = CHARCOAL_BOX;
@@ -1015,6 +1077,10 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     // The track pillars' lane faces (black steel boxes read as holes in the frame) and the charcoal box's glow on P1's foot.
     ...PILLARS.map((p): readonly [V3, BakeFill] => [[p.x, 1.4, PILLAR.z - PILLAR.half - 0.45], { color: 0xffc090, intensity: 1.0, distance: 1.5, decay: 1.6 }]),
     [[5.3, 0.35, 4.95], { color: 0xff7a30, intensity: 1.0, distance: 1.3, decay: 1.6 }],
+    // P7-301: the grill's coals and the hood's lamp on the yakitori counter's front and the hood (it read as a dark slab).
+    [[7.0, 0.5, 4.25], { color: 0xff9a58, intensity: 1.3, distance: 1.6, decay: 1.6 }],
+    [[5.95, 0.6, 4.3], { color: 0xffb070, intensity: 1.0, distance: 1.4, decay: 1.6 }],
+    [[7.0, 1.3, 4.3], { color: 0xffd0a0, intensity: 1.0, distance: 1.4, decay: 1.6 }],
     [[0.6, 2.6, END_ARCH.z], { color: 0xffb060, intensity: 1.6, distance: 2.6, decay: 1.6 }],
     // P7-282: the shutter lamp's and the east bulb's spill on the end wall's corners (the small shutter and the bicycle,
     // the crate stacks and the poster), the west bulb's on the crates in the north west corner.
@@ -1139,7 +1205,9 @@ export const GADOSHITA_SIGNS: Array<{ id: string; spec: SignSpec; pos: V3; yaw: 
   { id: 'izakaya_box', spec: { style: 'box', lines: ['居酒屋'], orientation: 'h', width: 0.9, height: 0.3, color: '#e2382b', ground: '#f4ece0', ink: '#2a1408', seed: 602, ppm: 400 }, pos: [13.75, 3.22, GIRDER_N.z - GIRDER_N.flange / 2 - 0.03], yaw: Math.PI },
   // Open, on the izakaya's west post; beer on the yakitori counter's front; today's pick on the izakaya's back wall; sake on a crate.
   { id: 'open_plate', spec: { style: 'wood', lines: ['営業中'], orientation: 'v', width: 0.1, height: 0.32, color: '#6a4a2a', ground: '#d8c8a0', ink: '#1a1408', seed: 603 }, pos: [ROD.posts[0], 1.2, ROD.postZ - 0.032], yaw: Math.PI },
-  { id: 'beer_poster', spec: { style: 'poster', lines: ['ビール'], orientation: 'h', width: 0.4, height: 0.18, color: '#c8281f', ground: '#f0e8d0', seed: 604 }, pos: [6.6, 0.55, YAKI_COUNTER.z0 - 0.002], yaw: Math.PI },
+  // P7-301: the stall's menu board on its counter's east end: yakitori, beer, sake.
+  { id: 'yakitori_menu', spec: { style: 'wood', lines: ['焼き鳥', 'ビール', '酒'], orientation: 'h', width: YAKI_MENU.w, height: YAKI_MENU.h, color: '#4a3220', ground: '#e8dcc0', ink: '#1a1408', seed: 608, ppm: 500 }, pos: [YAKI_MENU.x, YAKI_COUNTER.top + 0.025 + YAKI_MENU.h / 2 + 0.01, YAKI_MENU.z], yaw: Math.PI },
+  { id: 'beer_poster', spec: { style: 'poster', lines: ['ビール'], orientation: 'h', width: 0.4, height: 0.18, color: '#c8281f', ground: '#f0e8d0', seed: 604 }, pos: [6.6, 0.55, YAKI_COUNTER.z0 - 0.006], yaw: Math.PI },
   { id: 'osusume_board', spec: { style: 'wood', lines: ['本日のおすすめ'], orientation: 'v', width: 0.22, height: 0.9, color: '#3a2a1a', ground: '#e8dcc0', ink: '#1a1408', seed: 605 }, pos: [archX(3) + 1.25, 1.5, GD.z1 + 1.395], yaw: Math.PI },
   { id: 'sake_sticker', spec: { style: 'sticker', lines: ['酒'], orientation: 'h', width: 0.08, height: 0.08, color: '#c8281f', ground: '#f4f4f4', seed: 606 }, pos: [STAIR.x0 + 0.15, 0.17, STAIR.z0 - 0.001], yaw: Math.PI },
   { id: 'caution_plate', spec: { style: 'plate', lines: ['注意'], orientation: 'h', width: 0.24, height: 0.1, color: '#f0c020', ground: '#f0c020', ink: '#1a1408', hazard: true, seed: 607 }, pos: [PILLARS[1].x, 1.3, PILLAR.z - PILLAR.half - 0.004], yaw: Math.PI },

@@ -63,13 +63,13 @@
   },
   {
    "id": "sg_ramen_front",
-   "label": "shotengai Hotaru Ramen shop front (noren, awning, sign)",
+   "label": "shotengai Hotaru Ramen shop front (noren, awning, sign, the dining alcove behind the door)",
    "region": "shotengai",
    "time": "night",
    "min": [
     4.1,
     -0.02,
-    -4.3
+    -5.05
    ],
    "max": [
     7.9,

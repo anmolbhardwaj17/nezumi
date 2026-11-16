@@ -61,6 +61,8 @@ import {
   LANTERN_LINE,
   RAMEN,
   RAMEN_DOOR_X,
+  RAMEN_KOSHI,
+  RAMEN_LEAF,
   RAMEN_VENT,
   RECYCLE_BIN,
   roofY,
@@ -330,7 +332,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   const dayLift = (hex: number, k: number): THREE.Color | number => (day ? new THREE.Color(hex).multiplyScalar(k) : hex);
   const soot = kit.surface({ texture: 'tex_concrete_soot', tint: dayLift(0x9a948c, 2.6) });
   const pillarMat = kit.surface({ texture: 'tex_concrete_soot', tint: dayLift(0xc8c0b4, 2.0) });
-  const wood = kit.surface({ texture: 'tex_wood_old', tint: 0xb08a62 });
+  const wood = kit.surface({ texture: 'tex_wood_old', tint: 0xdcb48a }); // P7-301: was 0xb08a62 (the front read as dark brick at rat eye)
   const woodDark = kit.surface({ texture: 'tex_wood_old', tint: 0x6a4a32 });
   // P6-038: by day the street past each end is a strip under the sky, painted plain (the texture's 11 MB put the arcade over the Medium budget).
   // P7-213: the washed day asphalt (the morning after the typhoon) decoded at 256 px with no normal map (about 0.35 MB: the
@@ -572,7 +574,22 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     for (const w of win) {
       const xa = w === win[0] ? RAMEN.x0 : D.x1;
       const xb = w === win[0] ? D.x0 : RAMEN.x1;
-      slab(xa, xb, 0, W.y0);
+      // P7-301: under the windows a shop front at rat eye, not a flat board wall: a stone plinth, a koshi wainscot (dark
+      // slats over a paler board, the gaps 1.5 cm deep) and a rail under the sill. Every part is on a material the west
+      // statics already merge (+0 draws), none proud of the old face, whose collider stays as it was.
+      {
+        const [cz0, cz1] = zr(row, zf - 0.02, SG.wall);
+        colliders.push(boxFromBounds([xa, 0, cz0], [xb, W.y0, cz1], { tag: 'ramen_front', surface: 'wood' }));
+        rowBox(row, xa, xb, 0, RAMEN_KOSHI.plinth, zf - 0.02, SG.wall, pillarMat, 'ramen_plinth', null);
+        rowBox(row, xa, xb, RAMEN_KOSHI.plinth, RAMEN_KOSHI.rail, zf - 0.005, SG.wall, wood, 'ramen_koshi_board', null);
+        const n = Math.floor((xb - xa - 0.04) / RAMEN_KOSHI.pitch);
+        const x0 = (xa + xb) / 2 - ((n - 1) * RAMEN_KOSHI.pitch) / 2;
+        for (let k = 0; k < n; k++) {
+          const x = x0 + k * RAMEN_KOSHI.pitch;
+          rowBox(row, x - RAMEN_KOSHI.slat / 2, x + RAMEN_KOSHI.slat / 2, RAMEN_KOSHI.plinth, RAMEN_KOSHI.rail, zf - 0.02, zf - 0.005, woodDark, 'ramen_koshi', null);
+        }
+        rowBox(row, xa, xb, RAMEN_KOSHI.rail, W.y0, zf - 0.02, SG.wall, woodDark, 'ramen_rail', null);
+      }
       slab(xa, xb, W.y1, SG.shutterH + 0.25);
       slab(xa, w.x0, W.y0, W.y1);
       slab(w.x1, xb, W.y0, W.y1);
@@ -589,6 +606,27 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     for (const x of [D.x0, D.x1 - 0.05]) rowBox(row, x, x + 0.05, 0, D.h, zf - 0.04, zf + 0.12, woodDark, 'ramen_jamb', 'wood');
     rowBox(row, D.x0, D.x1, D.h - 0.06, D.h, zf - 0.04, zf + 0.12, woodDark, 'ramen_head', 'wood');
     rowBox(row, D.x0 + 0.05, D.x1 - 0.05, 0, 0.008, zf - 0.02, zf + 0.12, woodDark, 'ramen_threshold', null);
+    // P7-301: the front's frame: dark corner posts and a beam over the door head and the windows (1.5 cm proud, no colliders).
+    for (const [a, b] of [[RAMEN.x0, RAMEN.x0 + 0.1], [RAMEN.x1 - 0.1, RAMEN.x1]] as const) rowBox(row, a, b, 0, SG.shutterH + 0.25, zf - 0.035, zf - 0.02, woodDark, 'ramen_post', null);
+    rowBox(row, RAMEN.x0 + 0.1, RAMEN.x1 - 0.1, D.h, D.h + 0.1, zf - 0.035, zf - 0.02, woodDark, 'ramen_beam', null);
+    // P7-301: the sliding door, half open: one leaf across the doorway's west half (a kick panel, lit paper panes in a
+    // lattice), so the doorway reads as a shop's door and not a blank hole. Its collider leaves the east half open.
+    {
+      const L = RAMEN_LEAF;
+      const top = D.h - 0.06;
+      const [lz0, lz1] = zr(row, L.z0, L.z1);
+      colliders.push(boxFromBounds([L.x0, 0, lz0], [L.x1, top, lz1], { tag: 'ramen_door_leaf', surface: 'wood' }));
+      for (const [a, b] of [[L.x0, L.x0 + L.stile], [L.x1 - L.stile, L.x1]] as const) rowBox(row, a, b, 0.004, top, L.z0, L.z1, woodDark, 'ramen_leaf', null);
+      rowBox(row, L.x0 + L.stile, L.x1 - L.stile, top - 0.05, top, L.z0, L.z1, woodDark, 'ramen_leaf', null);
+      rowBox(row, L.x0 + L.stile, L.x1 - L.stile, L.panel, L.panel + 0.05, L.z0, L.z1, woodDark, 'ramen_leaf', null);
+      rowBox(row, L.x0 + L.stile, L.x1 - L.stile, 0.004, 0.05, L.z0, L.z1, woodDark, 'ramen_leaf', null);
+      rowBox(row, L.x0 + L.stile, L.x1 - L.stile, 0.05, L.panel, L.z0 + 0.008, L.z1 - 0.008, wood, 'ramen_leaf_panel', null);
+      const p = { x0: L.x0 + L.stile, x1: L.x1 - L.stile, y0: L.panel + 0.05, y1: top - 0.05 };
+      ramenGlowMeshes.push(mesh(glowPlane(p.x1 - p.x0, p.y1 - p.y0, RAMEN_GLOW_ATLAS.shoji[1]), ramenGlow, [(p.x0 + p.x1) / 2, (p.y0 + p.y1) / 2, row * (L.z0 + 0.012)], { rot: [0, row < 0 ? 0 : Math.PI, 0], dynamic: true }));
+      for (let k = 1; k < 3; k++) rowBox(row, p.x0 + (k * (p.x1 - p.x0)) / 3 - 0.01, p.x0 + (k * (p.x1 - p.x0)) / 3 + 0.01, p.y0, p.y1, L.z0 + 0.002, L.z0 + 0.012, woodDark, 'ramen_leaf_lattice', null);
+      const rows = Math.round((p.y1 - p.y0) / 0.22);
+      for (let k = 1; k < rows; k++) rowBox(row, p.x0, p.x1, p.y0 + (k * (p.y1 - p.y0)) / rows - 0.01, p.y0 + (k * (p.y1 - p.y0)) / rows + 0.01, L.z0 + 0.002, L.z0 + 0.012, woodDark, 'ramen_leaf_lattice', null);
+    }
     // The noren rod (the cloth is the `noren` sign).
     mesh(new THREE.CylinderGeometry(0.012, 0.012, D.x1 - D.x0 + 0.12, 8), woodDark, [RAMEN_DOOR_X, RAMEN.hangTop + 0.02, row * (zf - 0.06)], { rot: [0, 0, HALF_PI] }); // P7-247: no shadow (merges with the front's dark wood)
     // The alcove: floor, side walls, a low ceiling and the warm back wall of the dining room.
@@ -613,6 +651,13 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
       const px = ramenPics.shoji[i === 0 ? 0 : 1];
       reflectionCards.push({ center: [(w.x0 + w.x1) / 2, (W.y0 + W.y1) / 2, row * (zf + 0.009)], half: [(w.x1 - w.x0) / 2, (W.y1 - W.y0) / 2, 0], color: cardHex(px), intensity: RAMEN_GLOW_ATLAS.shojiLevel, facing, ...(practical ? { practical } : {}) });
     });
+    {
+      // P7-301: the door leaf's paper (the east window's picture).
+      const L = RAMEN_LEAF;
+      const y0 = L.panel + 0.05;
+      const y1 = D.h - 0.11;
+      reflectionCards.push({ center: [(L.x0 + L.x1) / 2, (y0 + y1) / 2, row * (L.z0 + 0.012)], half: [(L.x1 - L.x0) / 2 - L.stile, (y1 - y0) / 2, 0], color: cardHex(ramenPics.shoji[1]), intensity: RAMEN_GLOW_ATLAS.shojiLevel, facing, ...(practical ? { practical } : {}) });
+    }
     reflectionCards.push({ center: [RAMEN_DOOR_X, (D.h + 0.3) / 2, row * (back - 0.001)], half: [(D.x1 - D.x0 + 0.4) / 2, (D.h + 0.3) / 2, 0], color: cardHex(ramenPics.dining), intensity: RAMEN_GLOW_ATLAS.level, facing, ...(practical ? { practical } : {}) });
     // A dining counter base and a stool leg row inside, so the doorway reads as a room.
     rowBox(row, D.x0 + 0.05, D.x1 - 0.05, 0, 0.95, back - 0.35, back - 0.05, wood, 'alcove_counter', 'wood', true);
@@ -1211,6 +1256,10 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     addBakeFill(halves.west, [TOBACCO.x + TOBACCO.cup.dx, 0.25, TOBACCO_FRONT - 0.35], { color: 0x2ee6d6, intensity: L.drop.fill, distance: L.drop.fillReach, decay: 1.7 }, 'fill_drop_teal');
     // The top strip's teal on the shutter over the machine: a patch that shows over the bicycles from down the arcade.
     addBakeFill(halves.west, [TOBACCO.x, TOBACCO.h + 0.1, TOBACCO_FRONT + 0.12], { color: 0x2ee6d6, intensity: L.drop.halo, distance: L.drop.haloReach, decay: 1.7 }, 'fill_drop_halo');
+    // P7-301: the dining room's lamp on the ramen alcove's counter and side walls (the doorway read as a black hole at rat eye).
+    addBakeFill(halves.west, [RAMEN_DOOR_X + 0.15, 1.5, -(SG.front + RAMEN.alcove * 0.55)], { color: 0xffc080, intensity: 1.4, distance: 1.3, decay: 1.6 }, 'fill_ramen_alcove');
+    // P7-301: the lattice windows' glow up on the awning's lining (from rat eye the awning is its underside).
+    addBakeFill(halves.west, [(AWNING_RAMEN.x0 + AWNING_RAMEN.x1) / 2, 1.85, (AWNING_RAMEN.z0 + AWNING_RAMEN.z1) / 2], { color: 0xffb878, intensity: 0.9, distance: 1.3, decay: 1.6 }, 'fill_ramen_awning');
   }
 
   // P2-020: pooled carrier lights for the bicycle patrol's headlight (spawned by M04, M05, M09 or a scenario) and, P2-033,

@@ -5,6 +5,7 @@ import { propCost, type PropCost } from '../../debug/propCost';
 import { PREFABS } from '../prefabs/library';
 import type { PrefabDef } from '../prefabs/library/types';
 import { PropKit } from '../prefabs/propKit';
+import { PartBuilder } from '../prefabs/parts';
 import { PropBatch, type BatchResult } from '../prefabs/batch';
 import { SHOTENGAI_PREFABS } from './shotengai/props';
 import { DEN_PREFABS } from './den/props';
@@ -112,6 +113,18 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
     let obj = objects.get(id);
     if (!obj) {
       obj = kit.object(id);
+      // P7-301: the parts the region adds beside the prefab on their own (`PrefabDef.studio`: the awning's swaying valance).
+      const extra = kit.def(id).studio;
+      if (extra) {
+        const b = new PartBuilder();
+        extra(b);
+        for (const [mat, geo] of b.build()) {
+          geos.push(geo);
+          const m = new THREE.Mesh(geo, kit.material(mat));
+          m.receiveShadow = true;
+          obj.add(m);
+        }
+      }
       objects.set(id, obj);
       root.add(obj);
     }

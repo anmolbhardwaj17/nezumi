@@ -488,6 +488,11 @@ function recycleBin(b: PartBuilder): void {
   buildLowCan(b, LABEL_ATLAS.cans[4] as LabelRect, { at: [0.08, 0.0325, -d / 2 - 0.06], rot: [0, 1.9, HALF_PI] });
 }
 
+/** P7-301: the pale piping along the plain (unstriped) awning's front edge and its valance's print. */
+const AWNING_PIPING = 0xe4dccb;
+/** P7-301: the valance panels (from the middle one) that carry the firefly crest. */
+const VALANCE_CREST = [-4, 0, 4];
+
 /** A cloth awning on steel arms, wall at z = 0, top at the awning height, a valance along its front edge. */
 function awning(b: PartBuilder, w: number, depth: number, cloth: number, stripe: number | null): void {
   const top = AWNING_TOP;
@@ -503,6 +508,15 @@ function awning(b: PartBuilder, w: number, depth: number, cloth: number, stripe:
   b.add('steel', 0x9aa0a8, new THREE.CylinderGeometry(0.012, 0.012, w, 8), { at: [0, top - 0.035, depth - 0.02], rot: [0, 0, HALF_PI] });
   // Rain marks: darker wet edge along the front.
   b.box('cloth', 0x000000, [w, 0.0005, 0.06], { at: [0, top + 0.0003, depth - 0.03] });
+  // P7-301: what a rat sees of it is the underside: the canvas's paler lining with the sewn seams between its widths (a
+  // darker line every 55 cm, front to back), and a pale piping along the front edge over the valance.
+  if (stripe === null) {
+    const under = new THREE.Color(cloth).lerp(new THREE.Color(0xb4bcd4), 0.45).getHex();
+    b.box('cloth', under, [w - 0.004, 0.002, depth - 0.004], { at: [0, top - 0.031, depth / 2] });
+    const seams = Math.max(1, Math.round(w / 0.55));
+    for (let i = 1; i < seams; i++) b.box('cloth', new THREE.Color(cloth).multiplyScalar(0.6).getHex(), [0.01, 0.0015, depth - 0.006], { at: [-w / 2 + (i * w) / seams, top - 0.0325, depth / 2] });
+    b.box('cloth', AWNING_PIPING, [w + 0.004, 0.01, 0.008], { at: [0, top - 0.002, depth + 0.001] });
+  }
 }
 
 /**
@@ -522,6 +536,16 @@ export function awningValance(w: number, depth: number, cloth: number, stripe: n
       build: (b) => {
         b.box('cloth', col, [w / n - 0.004, 0.16, 0.012], { at: [x, top - 0.1, depth + 0.004] });
         b.add('cloth', col, new THREE.CylinderGeometry(w / n / 2 - 0.002, w / n / 2 - 0.002, 0.012, 10, 1, false, 0, Math.PI), { at: [x, top - 0.18, depth + 0.004], rot: [HALF_PI, 0, 0] });
+        // P7-301: the plain valance's print: a pale band top and bottom, and the shop's firefly crest (a ring round a warm
+        // dot) on three panels, 1.5 mm proud of the cloth's front.
+        if (stripe === null) {
+          const zp = depth + 0.0115;
+          for (const y of [top - 0.036, top - 0.158]) b.box('cloth', AWNING_PIPING, [w / n - 0.004, 0.01, 0.002], { at: [x, y, zp] });
+          if (VALANCE_CREST.includes(i - Math.floor(n / 2))) {
+            b.add('cloth', AWNING_PIPING, new THREE.RingGeometry(0.032, 0.042, 20), { at: [x, top - 0.097, zp] });
+            b.add('cloth', 0xf0c860, new THREE.CircleGeometry(0.011, 10), { at: [x + 0.008, top - 0.091, zp] });
+          }
+        }
       },
     });
   }
@@ -767,6 +791,10 @@ export const SHOTENGAI_PREFABS: readonly PrefabDef[] = [
     shadow: true,
     build: (b) => awning(b, AWNING_RAMEN.x1 - AWNING_RAMEN.x0, AWNING_RAMEN.z1 - AWNING_RAMEN.z0, AWNING_LOOK.ramen.cloth, AWNING_LOOK.ramen.stripe),
     colliders: () => awningCollider(AWNING_RAMEN.x1 - AWNING_RAMEN.x0, AWNING_RAMEN.z1 - AWNING_RAMEN.z0),
+    // The valance is the region's wind mesh (`awningValance`); the prop studio shows it with the awning.
+    studio: (b) => {
+      for (const p of awningValance(AWNING_RAMEN.x1 - AWNING_RAMEN.x0, AWNING_RAMEN.z1 - AWNING_RAMEN.z0, AWNING_LOOK.ramen.cloth, AWNING_LOOK.ramen.stripe)) p.build(b);
+    },
   }),
   def({
     id: 'sg_awning_tobacco',

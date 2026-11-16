@@ -119,6 +119,15 @@ export const WIRE_Y1 = ROD.y + ROD.r - WIRE.r;
 export const YAKI_COUNTER = { x0: 5.4, x1: 7.8, z0: 5.0, z1: 5.5, top: 0.9 } as const;
 export const GRILL = { x0: 6.4, x1: 7.6, z0: 4.6, z1: 4.88, top: 0.85, legs: 0.68 } as const;
 export const CHARCOAL_BOX = { x0: 5.5, x1: 5.95, z0: 4.55, z1: 4.85, h: 0.27 } as const;
+/**
+ * P7-301: the sheet steel hood over the grill (its skirt's bottom `y0`, the canopy's top `y1`, the flue's top), hung from
+ * the steel girder by two straps (route B's balance line runs over it at 2.3 m; nothing here rises past the girder's 2.0 m
+ * underside), and the stall's own red lantern off its west corner.
+ */
+export const YAKI_HOOD = { x0: 6.3, x1: 7.7, z0: 4.47, z1: 4.98, y0: 1.5, skirt: 0.07, y1: 1.74, flue: 1.96 } as const;
+export const YAKI_LANTERN = { x: 6.13, y: 1.17, z: 4.56, s: 0.75 } as const;
+/** P7-301: the menu board standing on the counter's east end, facing the lane. */
+export const YAKI_MENU = { x: 7.6, z: 5.035, w: 0.3, h: 0.4 } as const;
 /** The grill's smoke: a plume over the coals and its drift toward the stair (route A's wire runs through it). */
 export const SMOKE = [
   // The plume over the coals, and where it drifts east under the girder over the stair top and the wire's start.

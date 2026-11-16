@@ -41,6 +41,11 @@ export interface PrefabDef {
    * where it stands (`canVariantAt`), with no new draw. A placement tint is ignored (the design is the colour).
    */
   labelVariety?: boolean;
+  /**
+   * P7-301: parts the region builds beside this prefab on their own (the ramen awning's valance is a wind mesh that sways),
+   * in the prefab's coordinates. Only the prop studio (`prop_studio`) draws them, so the audit judges the whole thing.
+   */
+  studio?(b: PartBuilder): void;
 }
 
 export const def = (d: PrefabDef): PrefabDef => d;
