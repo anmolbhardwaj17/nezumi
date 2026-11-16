@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-16T17:22:14.127Z",
+  "updated": "2026-11-16T21:05:56.370Z",
   "phases": [
     {
       "id": "P0",
@@ -21839,7 +21839,8 @@
       "notes": [
         "From P7-282 verifier (gadoshita polish): bag heaps read as smooth balloons, top bag sinks into the two under it; downpipe too clean white; odd orange stain under the junction box; west arch floor still sparse.",
         "From P7-284 verifier (pachinko polish): pk_route_b_2 (0.081) and pk_route_b_4 (0.137) borderline dim, add a small fill at the island B gap ladder; folded step ladder reads like shelf brackets side-on; staff corridor left wall still a plain teal slab past the first cable and carton (add a notice board or pipe run).",
-        "From P7-285 verifier (kujo polish): west hall empty pallet corner very dark at rat eye; kujo_p2_dock_lip borderline dim; gas warning floor wash smaller with lampReach 1.1, try 1.4 if a playtest wants more."
+        "From P7-285 verifier (kujo polish): west hall empty pallet corner very dark at rat eye; kujo_p2_dock_lip borderline dim; gas warning floor wash smaller with lampReach 1.1, try 1.4 if a playtest wants more.",
+        "From P7-300 verifier (polish): back alley beer crates (red, yellow) and drain watch post crates (blue, yellow, red) are very saturated against the dim alley and sewer palettes; mute them a little. Kurosawa tank seams and rivets are faint at game distance; no in-game shot frames the watch post or the whole tank yet."
       ],
       "created": "2026-11-14T08:40:31.072Z"
     },
@@ -22121,14 +22122,19 @@
       "agent": "builder",
       "priority": 2,
       "kind": "polish",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "blocked: Paused: Anmol asked for one builder at a time",
-        "unblocked: Paused 2026-11-15 when Anmol asked for one builder at a time; restart from scratch (any partial lane2 work is in git stash 'P7-300 paused')."
+        "unblocked: Paused 2026-11-15 when Anmol asked for one builder at a time; restart from scratch (any partial lane2 work is in git stash 'P7-300 paused').",
+        "2026-11-16: verifier stopped by Anmol mid-run (was replaying M31 and M33). No verdict. On resume: rerun the verifier on snapshot .worktrees/verify (commit e2490124, still in place)."
       ],
       "created": "2026-11-14T11:31:10.311Z",
-      "started": "2026-11-16T16:29:57.260Z"
+      "started": "2026-11-16T16:29:57.260Z",
+      "done": "2026-11-16T21:05:56.297Z",
+      "summary": "Back alley crate stacks are 4 moulded beer crates with bottles (still climbable), drain watch post stands on 3 moulded crates with a lashed board deck (the floating board was the audit isolate box catching the yard wall), Kurosawa tank has plate courses, seams, rivets, hoops, rust and a cooler matte red; rebaked back_alley, storm_drains, kurosawa_hq. Verifier PASS: propaudit after sheets read as real props; back_alley, storm_drains, kurosawa medium_dpr2 ok; back_alley_route climbs the stack, route_hooks ok; region_leak_kurosawa_hq ok; M31 and M33 ok; quick OK except the pre-existing drain_link leak (P7-322).",
+      "verified": "verifier PASS on snapshot e2490124 (2026-11-17)",
+      "commit": "4048e58a"
     },
     {
       "id": "P7-301",
@@ -22557,7 +22563,8 @@
       "status": "doing",
       "attempts": 1,
       "notes": [
-        "Unrelated cosmetic from P7-320 verifier, fold in if handy: src/actors/ai/guard.ts shoeBlocked doc comment sits between faceRat's doc comment and faceRat; shoeBlocked has no direct unit test (covered by stealth_lab_hide and koban_staff)."
+        "Unrelated cosmetic from P7-320 verifier, fold in if handy: src/actors/ai/guard.ts shoeBlocked doc comment sits between faceRat's doc comment and faceRat; shoeBlocked has no direct unit test (covered by stealth_lab_hide and koban_staff).",
+        "2026-11-16: builder stopped by Anmol mid-attempt. Partial, unverified, uncommitted changes in the main tree: inari_shrine cedars.ts, groundBlend.ts, index.ts, src/actors/ai/guard.ts (comment move) and new guardShoe.test.ts. On resume: continue from the current tree."
       ],
       "created": "2026-11-15T15:51:37.893Z",
       "started": "2026-11-16T17:22:14.127Z"

@@ -351,3 +351,4 @@
 {"id":"mmwi04fyj","ts":"2026-11-15T15:40:49.824Z","reply":"Done: stopped the lane 2 builder (P7-300 back in the queue, nothing lost). One builder at a time from now on, with one verifier alongside.","tasks":[]}
 {"id":"mmwi263bw","ts":"2026-11-15T16:38:05.783Z","reply":"Paused. Stopped the P7-320 builder and its runs. Its unfinished, unverified change stays uncommitted in the tree for when work resumes. No agents are running.","tasks":[]}
 {"id":"mmwjjqa1f","ts":"2026-11-16T17:37:25.810Z","reply":"Will do: finish P7-321 (builder) and the P7-300 verifier, record their results, then start nothing new until you say continue.","tasks":[]}
+{"id":"mmwjr1pht","ts":"2026-11-16T21:02:27.076Z","reply":"Resumed: P7-321 builder running (you resumed it), P7-300 verifier restarted on its snapshot. Then P7-322 and the remaining P7 environment and prop tasks, one builder at a time.","tasks":[]}
