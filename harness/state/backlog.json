@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-15T16:38:05.741Z",
+  "updated": "2026-11-16T16:47:21.906Z",
   "phases": [
     {
       "id": "P0",
@@ -22121,14 +22121,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "polish",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "blocked: Paused: Anmol asked for one builder at a time",
         "unblocked: Paused 2026-11-15 when Anmol asked for one builder at a time; restart from scratch (any partial lane2 work is in git stash 'P7-300 paused')."
       ],
       "created": "2026-11-14T11:31:10.311Z",
-      "started": "2026-11-15T15:29:49.962Z"
+      "started": "2026-11-16T16:29:57.260Z"
     },
     {
       "id": "P7-301",
@@ -22529,14 +22529,18 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "Paused 2026-11-15 by Anmol ('pause all work') mid-attempt. Working tree keeps the partial change (harness/verify/scripts/koban_staff.js edited, probably logging; check before keeping). Bisect worktree .worktrees/p7320bisect left in place. Resume with the builder from the current tree.",
         "Correction: the partial change also edits src/actors/ai/guard.ts, perception.ts, src/core/events.ts and adds src/actors/ai/bump.test.ts (unverified, uncommitted). The bisect worktree was already removed."
       ],
       "created": "2026-11-15T14:44:24.070Z",
-      "started": "2026-11-15T15:43:41.553Z"
+      "started": "2026-11-15T15:43:41.553Z",
+      "done": "2026-11-16T16:47:21.844Z",
+      "summary": "Root cause (bisect, first bad 6220494d): the open rat was never seen; the control passed only on body shoves. Fix in the game: a guard who walks into a rat in the open within 0.34 m goes suspicious (meter floor 0.42, once per 3 s), never for hidden, slotted, under-cover or blocked rats, never in the shrug or when already aware. Verifier PASS: koban_staff_open 3/3, koban_staff ok (hidden rat peak 0), stealth_lab_* ok, quick OK; M35, M04, M11, M43, M10, M31 all ok with 0 detections (same as before).",
+      "verified": "verifier PASS on snapshot 679960f3 (2026-11-16)",
+      "commit": "679960f3"
     },
     {
       "id": "P7-321",
@@ -22552,7 +22556,9 @@
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "Unrelated cosmetic from P7-320 verifier, fold in if handy: src/actors/ai/guard.ts shoeBlocked doc comment sits between faceRat's doc comment and faceRat; shoeBlocked has no direct unit test (covered by stealth_lab_hide and koban_staff)."
+      ],
       "created": "2026-11-15T15:51:37.893Z"
     }
   ]
