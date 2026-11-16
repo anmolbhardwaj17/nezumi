@@ -307,6 +307,8 @@ try {
     }
     await S.shot('koban_staff_open');
   }
+  // P7-320: any walk into Haru (he feels the rat on his shoe), quoted.
+  summary.bumps = since(tC, 'ai:bump').map((e) => `${(e.t - tBlind).toFixed(1)} ${e.data.id} meter ${e.data.meter.toFixed(2)}`);
   summary.checked = checked ? { at: +(checked.t - tBlind).toFixed(2), pos: checked.data.at } : null;
   summary.checker = { peak: +peak.toFixed(3), nearest: +near.toFixed(2), states: since(tC, 'ai:state').filter((e) => e.data.id === who).map((e) => `${(e.t - tBlind).toFixed(1)} ${e.data.from}>${e.data.to} (${e.data.reason})`) };
   summary.staff = staffSummary(t0);

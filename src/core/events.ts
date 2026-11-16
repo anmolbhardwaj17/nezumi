@@ -277,6 +277,8 @@ export interface GameEvents {
    * him to the keypad), `back` (back to his work). `at` is where he goes, `why` what set it off.
    */
   'ai:patrol': { id: string; phase: 'stretch' | 'sit' | 'swap' | 'coffee' | 'look' | 'check' | 'checked' | 'dispatch' | 'back'; at?: Vec3Tuple; why?: string };
+  /** P7-320: a calm man walked into the rat in the open and felt it (`BUMP`): the meter after it. */
+  'ai:bump': { id: string; pos: Vec3Tuple; meter: number };
   /**
    * P3-009: a guard on the spill chore (`Guard.attendSpill`, steel balls): `called` (he heard or saw the spill, `how`, and
    * walks to `pos`, the spot he sweeps from), `sweep` (he stands there sweeping), `done` (swept, he goes back to work),

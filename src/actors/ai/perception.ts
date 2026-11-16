@@ -186,3 +186,37 @@ export function perceive(observer: Observer, target: Target, env: SightEnv): Per
   const rate = a.fillRate * falloff * lightMultiplier(env.light, a.lightFloor) * move * (target.reared ? REARED_MULT : 1) * sizeFactor(target.scale) * smoke;
   return { rate, zone, reason: smoke < 1 ? 'smoke' : 'seen', distance: dist, angleDeg, elevDeg, beam: reach };
 }
+
+/**
+ * P7-320: a man who walks into the rat feels it on his shoe. His walking body (the 0.22 m cylinder) shoves a rat that stands
+ * in the open on the floor in his way; before this only the rat's shoved step was heard (+0.22 on a still rat), so whether he
+ * noticed hung on how many times his path happened to clip it. Now the bump itself makes him look down: the meter is raised
+ * to at least `floor` (suspicious, past the re-arm margin). Not a hidden rat, not one up on a top or under him in a slot, and
+ * only when his own step moved him toward it (a rat that runs into a standing man's heel is a footstep, not a bump).
+ */
+export const BUMP = {
+  /** Feet to rat centre (m): his body radius 0.22 plus the rat's half width and a hair. */
+  reach: 0.34,
+  /** The rat's feet at most this far above or below his (m). */
+  maxRise: 0.2,
+  /** His step speed (m/s) at or over which it counts as walking into the rat. */
+  minSpeed: 0.25,
+  /** The meter after a bump: at least this (suspicious is 0.3, plus the 0.1 re-arm margin). */
+  floor: 0.42,
+  /** Seconds before another bump counts (one shove is one notice). */
+  again: 3,
+} as const;
+
+/** True when a man whose feet moved from `prev` to `feet` in `dt` s walked into a rat at `rat` (see `BUMP`). Pure. */
+export function walkedInto(o: { prev: Vec3Tuple; feet: Vec3Tuple; dt: number; rat: Vec3Tuple; hidden: boolean }): boolean {
+  if (o.hidden || o.dt <= 0) return false;
+  if (Math.abs(o.rat[1] - o.feet[1]) > BUMP.maxRise) return false;
+  const rx = o.rat[0] - o.feet[0];
+  const rz = o.rat[2] - o.feet[2];
+  if (Math.hypot(rx, rz) > BUMP.reach) return false;
+  const sx = o.feet[0] - o.prev[0];
+  const sz = o.feet[2] - o.prev[2];
+  const step = Math.hypot(sx, sz);
+  if (step / o.dt < BUMP.minSpeed) return false;
+  return sx * rx + sz * rz > 0;
+}

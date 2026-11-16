@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-15T15:51:37.964Z",
+  "updated": "2026-11-15T16:38:05.741Z",
   "phases": [
     {
       "id": "P0",
@@ -22531,7 +22531,10 @@
       "kind": "bug",
       "status": "doing",
       "attempts": 1,
-      "notes": [],
+      "notes": [
+        "Paused 2026-11-15 by Anmol ('pause all work') mid-attempt. Working tree keeps the partial change (harness/verify/scripts/koban_staff.js edited, probably logging; check before keeping). Bisect worktree .worktrees/p7320bisect left in place. Resume with the builder from the current tree.",
+        "Correction: the partial change also edits src/actors/ai/guard.ts, perception.ts, src/core/events.ts and adds src/actors/ai/bump.test.ts (unverified, uncommitted). The bisect worktree was already removed."
+      ],
       "created": "2026-11-15T14:44:24.070Z",
       "started": "2026-11-15T15:43:41.553Z"
     },

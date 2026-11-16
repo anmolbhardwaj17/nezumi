@@ -34,7 +34,7 @@ import { GLANCE, GlanceClock, countingSenses, glanceSeed, type GlanceNow } from 
 import { humanBand, LookUp } from './lookUp';
 import { SCAN, WatchScan, scanCues, watchScanDebug, type ScanPhase } from './watchScan';
 import { LookWash } from './lookWash';
-import { facesPoint, perceive, sighted, type Perception } from './perception';
+import { BUMP, facesPoint, perceive, sighted, walkedInto, type Perception } from './perception';
 import { chooseSearchSpots, type SearchCandidate } from './search';
 import { StompShadow } from './stompShadow';
 import type { ActorSpawn, ResolvedSpawn } from './spawn';
@@ -362,6 +362,8 @@ export class Guard {
   private prev: Vec3Tuple;
   private arrived = true;
   private age = 0;
+  /** P7-320: age (s) from which another walk into the rat counts (`BUMP.again`). */
+  private bumpAgain = 0;
   private serial = -1;
   private heard = false;
   /** P5-054: the floor of the last noise he heard (`noise:emit` surface), for the caught toast's "Too loud on tile". */
@@ -1392,6 +1394,25 @@ export class Guard {
       this.noteAlert(was, 'sight');
       this.heard = false;
       this.focus = 'player';
+    } else if (
+      pv &&
+      !this.bike &&
+      !this.crew &&
+      this.shrugT <= 0 &&
+      this.meter.value < BUMP.floor &&
+      this.age >= this.bumpAgain &&
+      walkedInto({ prev: this.prev, feet: this.pos, dt, rat: pv.pos, hidden: pv.hidden }) &&
+      !this.shoeBlocked(pv.pos, env)
+    ) {
+      // P7-320: he walked into the rat in the open: he feels it on his shoe and looks down (`BUMP`). Only a rat his shoe can
+      // touch: not one behind a wall, a cabinet face or a slot lintel (the same two rays that keep his stomp off a slotted rat).
+      this.bumpAgain = this.age + BUMP.again;
+      const was = this.meter.state;
+      this.meter.stimulate(Math.max(0, BUMP.floor - this.meter.value), [pv.pos[0], pv.pos[1], pv.pos[2]]);
+      this.noteAlert(was, 'sight');
+      this.heard = false;
+      this.focus = 'player';
+      this.bus.emit('ai:bump', { id: this.spec.id, pos: [pv.pos[0], pv.pos[1], pv.pos[2]], meter: this.meter.value });
     } else if (ev && cmd.searchAt && this.foundBySearch(cmd.searchAt, ev, env)) {
       this.meter.stimulate(1, [ev.pos[0], ev.pos[1], ev.pos[2]]);
       this.heard = false;
@@ -1914,6 +1935,12 @@ export class Guard {
   }
 
   /** Close to a rat he can reach: stands his ground and turns to face it (the stomp or the grab starts from here). */
+  /** P7-320: a collider between his shoe and the rat, or a ceiling within 25 cm over it (a slot, under a cabinet). */
+  private shoeBlocked(rat: Vec3Tuple, env: GuardEnv): boolean {
+    const low: Vec3Tuple = [rat[0], rat[1] + 0.06, rat[2]];
+    return env.occluded([this.pos[0], this.pos[1] + 0.1, this.pos[2]], low) || env.occluded(low, [rat[0], rat[1] + 0.25, rat[2]]);
+  }
+
   private faceRat(dt: number, pv: PlayerView): HumanMotion {
     // Turn a little past the rat: the stomping foot is the right one, so it lands on the rat when he looks slightly to its left.
     const want = bearing(this.pos, pv.pos) + AIM_OFFSET;
