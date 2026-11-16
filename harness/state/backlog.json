@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-16T21:19:49.496Z",
+  "updated": "2026-11-16T21:26:03.401Z",
   "phases": [
     {
       "id": "P0",
@@ -21840,7 +21840,8 @@
         "From P7-282 verifier (gadoshita polish): bag heaps read as smooth balloons, top bag sinks into the two under it; downpipe too clean white; odd orange stain under the junction box; west arch floor still sparse.",
         "From P7-284 verifier (pachinko polish): pk_route_b_2 (0.081) and pk_route_b_4 (0.137) borderline dim, add a small fill at the island B gap ladder; folded step ladder reads like shelf brackets side-on; staff corridor left wall still a plain teal slab past the first cable and carton (add a notice board or pipe run).",
         "From P7-285 verifier (kujo polish): west hall empty pallet corner very dark at rat eye; kujo_p2_dock_lip borderline dim; gas warning floor wash smaller with lampReach 1.1, try 1.4 if a playtest wants more.",
-        "From P7-300 verifier (polish): back alley beer crates (red, yellow) and drain watch post crates (blue, yellow, red) are very saturated against the dim alley and sewer palettes; mute them a little. Kurosawa tank seams and rivets are faint at game distance; no in-game shot frames the watch post or the whole tank yet."
+        "From P7-300 verifier (polish): back alley beer crates (red, yellow) and drain watch post crates (blue, yellow, red) are very saturated against the dim alley and sewer palettes; mute them a little. Kurosawa tank seams and rivets are faint at game distance; no in-game shot frames the watch post or the whole tank yet.",
+        "From P7-321 verifier (shrine polish, low): looking straight up at trees_n a pale blue-white soft glare blob sits beside the torii (stays with crowns hidden: lantern light volume or mist sprite); gate step fronts now a little plain."
       ],
       "created": "2026-11-14T08:40:31.072Z"
     },
@@ -22560,14 +22561,18 @@
       "agent": "builder",
       "priority": 3,
       "kind": "polish",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "Unrelated cosmetic from P7-320 verifier, fold in if handy: src/actors/ai/guard.ts shoeBlocked doc comment sits between faceRat's doc comment and faceRat; shoeBlocked has no direct unit test (covered by stealth_lab_hide and koban_staff).",
         "2026-11-16: builder stopped by Anmol mid-attempt. Partial, unverified, uncommitted changes in the main tree: inari_shrine cedars.ts, groundBlend.ts, index.ts, src/actors/ai/guard.ts (comment move) and new guardShoe.test.ts. On resume: continue from the current tree."
       ],
       "created": "2026-11-15T15:51:37.893Z",
-      "started": "2026-11-16T17:22:14.127Z"
+      "started": "2026-11-16T17:22:14.127Z",
+      "done": "2026-11-16T21:26:03.330Z",
+      "summary": "Shrine crown and forest cards fade edge on (addCardFade), no tuft cut at atlas edges, uneven darker crown cores; gate step fronts on a softened 2x stone (the grit came from the magnified normal map); guard.ts comment fix and a shoeBlocked unit test. Verifier PASS: straight-up rat eye at trees_s shows soft foliage with no card edges, step fronts read as worn stone at 1x, 572k triangles 60 fps, shrine views and dress ok, guardShoe test ok, quick OK, M23 ok.",
+      "verified": "verifier PASS on snapshot 8898f78a (2026-11-17)",
+      "commit": "fab72e10"
     },
     {
       "id": "P7-322",
