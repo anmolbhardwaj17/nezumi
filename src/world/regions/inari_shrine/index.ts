@@ -13,6 +13,7 @@ import type { GlareSource } from '../../../render/glare';
 import type { DripEmitter } from '../../../render/drips';
 import type { SteamEmitter } from '../../prefabs/steam';
 import { candleFlicker } from '../../../render/flicker';
+import { softenMap } from '../../../render/mapSoften';
 import { lightMotionFor } from '../../../render/lightMotion';
 import { instanceSwayer, WindGeometry, WindSet } from '../../../render/wind';
 import { setStealthIntensity } from '../../../systems/lightSources';
@@ -36,7 +37,7 @@ import type { Placement } from '../../prefabs/placement';
 import { buildSign, type SignBuild } from '../../prefabs/sign';
 import { ensureSignageFonts } from '../../signage/draw';
 import { shrineCatNav } from './catNav';
-import { addTrunkRim, crownGeometry, forestRingCards, groveAtlasTexture, groveCedars, trunkCentre, trunkGeometry, trunkRadius, type GroveLight } from './cedars';
+import { addCardFade, addTrunkRim, crownGeometry, forestRingCards, groveAtlasTexture, groveCedars, trunkCentre, trunkGeometry, trunkRadius, type GroveLight } from './cedars';
 import {
   BAMBOO,
   BUSHES,
@@ -209,6 +210,18 @@ const WET_PATCHES: readonly WetPatch[] = [
 ];
 /** P7-315 the precinct's lip at the top of the steps (`groundBlend.ts` `lipStones`). */
 const SHRINE_LIP: StepLip = { x: STEPS_TOP_X, z0: STEPS.z0, z1: STEPS.z1, tread: stepTop(STEPS.n - 1), paveZ: [SANDO.z0, SANDO.z1], paveTop: PAVE };
+/**
+ * P7-321 the lip's fronts (the slabs' fronts and sides, the riser face): `tex_stone_shrine` at `tile` times the paving's
+ * tile, softened round its mean (`softenMap`: `soften.mean` is the map's linear luminance, `mean` its linear channel
+ * means; the colour keeps the face's mean albedo that of the tops) and a much flatter normal (at the paving's 1 the
+ * magnified normal map lit the 5 cm fronts as dark blotches).
+ */
+export const SHRINE_LIP_FRONT = {
+  tile: 2,
+  mean: [0.091, 0.0888, 0.075] as const,
+  soften: { mean: 0.0883, strength: 0.45, min: 0.7, max: 1.3 },
+  normalScale: 0.15,
+} as const;
 
 /** P7-312 needle drifts along the sando's edges (x, z on the gravel). */
 const SEAM_NEEDLES: ReadonlyArray<readonly [number, number]> = [[5.25, 4.24], [6.95, 5.77], [4.6, 5.76], [16.4, 5.78], [18.0, 4.23], [20.1, 5.77]];
@@ -363,6 +376,8 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   disposers.push(() => groveAtlas.dispose());
   const crownMat = kit.track(new THREE.MeshBasicMaterial({ color: 0xffffff, map: groveAtlas, vertexColors: true, fog: false, alphaTest: 0.42, side: THREE.DoubleSide }));
   crownMat.name = 'ish_crowns';
+  // P7-321: cards seen edge on fade out (no hard shards looking straight up into the crowns).
+  addCardFade(crownMat);
   const crownHaze = new THREE.Color(night ? SHRINE_LOOK.crownHaze : 0x8a9aa8);
   // The paper glow of every lantern (the festival string, the kento's windows, the stone lanterns' fireboxes, the hall's).
   const paperMat = kit.surface({ texture: 'tex_paper_lantern', tint: 0xffffff, emissive: 0xff7a3a, emissiveIntensity: 0.9, wet: false });
@@ -1500,14 +1515,26 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     }
     // P7-315 the lip at the top of the steps: old step stones of their own widths and overhangs over a stone riser face
     // (no more straight line of paving over a gravel face).
-    const lg = stepLipGeometry(SHRINE_LIP, tileForMaterial(stoneMat));
-    geosOwn.push(lg);
-    const lip = new THREE.Mesh(lg, stoneMat);
-    lip.name = 'ish_step_lip';
-    lip.receiveShadow = true;
-    lip.castShadow = false;
-    lip.userData['reflectCard'] = false;
-    root.add(lip);
+    // P7-321: the slabs' fronts, sides and the riser face on a softened copy of the stone (`SHRINE_LIP_FRONT`): the masonry
+    // map's lichen and joints squeezed into 5 cm fronts read as gritty gravel at 1x; at twice the tile, its variation
+    // halved and its normal flattened they read as worn stone. The tops keep the paving's stone.
+    const LF = SHRINE_LIP_FRONT;
+    const frontMat = softenMap(kit.surface({ texture: 'tex_stone_shrine', tint: 0xd8d4cc, wet: rainy, normalScale: LF.normalScale }), LF.soften);
+    // The softened map averages mix(1, channel mean / mean, strength) per channel: the colour makes the face's mean albedo
+    // the tint times the map's channel means, as on the tops.
+    const keep = (c: number): number => c / (1 + (c / LF.soften.mean - 1) * LF.soften.strength);
+    frontMat.color.multiply(new THREE.Color().setRGB(keep(LF.mean[0]), keep(LF.mean[1]), keep(LF.mean[2])));
+    frontMat.name = 'ish_step_lip_front';
+    for (const [part, mat, tile] of [['top', stoneMat, 1], ['sides', frontMat, LF.tile]] as const) {
+      const lg = stepLipGeometry(SHRINE_LIP, tileForMaterial(stoneMat) * tile, part);
+      geosOwn.push(lg);
+      const lip = new THREE.Mesh(lg, mat);
+      lip.name = part === 'top' ? 'ish_step_lip' : 'ish_step_lip_front';
+      lip.receiveShadow = true;
+      lip.castShadow = false;
+      lip.userData['reflectCard'] = false;
+      root.add(lip);
+    }
   }
 
   // ---- The human navmesh floor: the precinct at y 0 (hidden; the solid colliders taller than a step are its obstacles).

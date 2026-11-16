@@ -240,12 +240,16 @@ export function lipJoints(stones: readonly LipStone[]): Array<[number, number]> 
 
 /**
  * The lip's geometry (stone textured, uv in metres over `tile`): each stone a slab with a worn bevel round its top (the
- * outline's ring 4 mm down, an inset ring on top), and one flush stone face over the riser under the slabs.
+ * outline's ring 4 mm down, an inset ring on top), and one flush stone face over the riser under the slabs. `part` picks
+ * the tops (the bevel and the top faces), the sides (the slabs' fronts, sides and the riser face) or both. P7-321: the
+ * sides take their own softened material in the region (the masonry map's lichen and joints, squeezed into 5 cm fronts,
+ * read as gritty gravel), so the two parts are built apart.
  */
-export function stepLipGeometry(L: StepLip, tile: number): THREE.BufferGeometry {
+export function stepLipGeometry(L: StepLip, tile: number, part: 'all' | 'top' | 'sides' = 'all'): THREE.BufferGeometry {
   const pos: number[] = [];
   const uv: number[] = [];
   const tri = (a: readonly number[], b: readonly number[], c: readonly number[], side: boolean): void => {
+    if ((side && part === 'top') || (!side && part === 'sides')) return;
     for (const p of [a, b, c]) {
       pos.push(p[0]!, p[1]!, p[2]!);
       uv.push(side ? (p[2]! + p[0]!) / tile : p[0]! / tile, side ? p[1]! / tile : p[2]! / tile);
@@ -292,8 +296,10 @@ export function stepLipGeometry(L: StepLip, tile: number): THREE.BufferGeometry 
   g.computeVertexNormals();
   // The riser face sits in the nosing's shade: its normals tipped down so the sky and the lanterns light it less (render
   // only, no extra material).
-  const nr = g.getAttribute('normal') as THREE.BufferAttribute;
-  for (let i = nr.count - 6; i < nr.count; i++) nr.setXYZ(i, -0.8, -0.6, 0);
+  if (part !== 'top') {
+    const nr = g.getAttribute('normal') as THREE.BufferAttribute;
+    for (let i = nr.count - 6; i < nr.count; i++) nr.setXYZ(i, -0.8, -0.6, 0);
+  }
   return g;
 }
 

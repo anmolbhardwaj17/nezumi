@@ -1934,13 +1934,13 @@ export class Guard {
     return k < 1 ? { state: 'turn', turn: 0 } : { state: 'ride', speed: 0 };
   }
 
-  /** Close to a rat he can reach: stands his ground and turns to face it (the stomp or the grab starts from here). */
   /** P7-320: a collider between his shoe and the rat, or a ceiling within 25 cm over it (a slot, under a cabinet). */
   private shoeBlocked(rat: Vec3Tuple, env: GuardEnv): boolean {
     const low: Vec3Tuple = [rat[0], rat[1] + 0.06, rat[2]];
     return env.occluded([this.pos[0], this.pos[1] + 0.1, this.pos[2]], low) || env.occluded(low, [rat[0], rat[1] + 0.25, rat[2]]);
   }
 
+  /** Close to a rat he can reach: stands his ground and turns to face it (the stomp or the grab starts from here). */
   private faceRat(dt: number, pv: PlayerView): HumanMotion {
     // Turn a little past the rat: the stomping foot is the right one, so it lands on the rat when he looks slightly to its left.
     const want = bearing(this.pos, pv.pos) + AIM_OFFSET;

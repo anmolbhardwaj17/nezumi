@@ -284,6 +284,44 @@ export function addTrunkRim(mat: THREE.MeshBasicMaterial, keyDir: THREE.Vector3,
   mat.needsUpdate = true;
 }
 
+/**
+ * P7-321: how a crown or forest card fades as it turns edge on to the camera (|n.v| from `lo`, gone, to `hi`, whole). An
+ * alpha tested spray seen within a few degrees of its plane squeezes into long hard edged shards (the faceted blue shapes
+ * looking straight up from the rat's eye); faded out, the cards that face the eye carry the crown.
+ */
+export const CARD_FADE = { lo: 0.1, hi: 0.34 } as const;
+
+/**
+ * P7-321: fades the alpha of `mat`'s cards by the angle they are seen at (`CARD_FADE`), from the face's own normal (screen
+ * derivatives of the world position: the cards' normals all point up). Patches `mat` in place, chaining any earlier
+ * onBeforeCompile and program key.
+ */
+export function addCardFade(mat: THREE.MeshBasicMaterial): void {
+  const prev = mat.onBeforeCompile;
+  const prevKey = mat.customProgramCacheKey;
+  mat.onBeforeCompile = function (sh, renderer) {
+    prev.call(this, sh, renderer);
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vCardP;')
+      .replace('#include <project_vertex>', '#include <project_vertex>\nvCardP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vCardP;')
+      .replace(
+        '#include <alphatest_fragment>',
+        `{
+  vec3 cn = normalize(cross(dFdx(vCardP), dFdy(vCardP)));
+  float ce = abs(dot(cn, normalize(cameraPosition - vCardP)));
+  diffuseColor.a *= smoothstep(${CARD_FADE.lo.toFixed(3)}, ${CARD_FADE.hi.toFixed(3)}, ce);
+}
+#include <alphatest_fragment>`,
+      );
+  };
+  mat.customProgramCacheKey = function () {
+    return `${prevKey.call(this)}|ish_card_fade`;
+  };
+  mat.needsUpdate = true;
+}
+
 // ---- The atlas ---------------------------------------------------------------------------------------------------------
 
 /**
@@ -335,9 +373,11 @@ export function groveAtlasPixels(): Uint8Array {
         const x = sx + Math.cos(ang - curl) * len * t;
         const y = sy + Math.sin(ang - curl) * len * t;
         const jit = 0.75 + 0.5 * h01(k * 31 + j, 7);
-        // P7-315: stop short of the rect's edges (a tuft cut by the edge left a straight line on the card's tip).
-        if (x > x1 - 6 || y < 5 || y > ATLAS.h - 5) break;
-        disc(x, y, (r0 + (r1 - r0) * t) * jit, l0 + 0.32 * t + 0.1 * (h01(k * 17 + j, 9) - 0.5), t, x0, x1);
+        const r = (r0 + (r1 - r0) * t) * jit;
+        // P7-315: stop short of the rect's edges (a tuft cut by the edge left a straight line on the card's tip). P7-321: by
+        // the tuft's radius too (a 6 px tuft 5 px from the edge was still cut flat).
+        if (x + r > x1 - 2 || y - r < 2 || y + r > ATLAS.h - 2) break;
+        disc(x, y, r, l0 + 0.32 * t + 0.1 * (h01(k * 17 + j, 9) - 0.5), t, x0, x1);
       }
     };
     // The axis.
@@ -378,6 +418,8 @@ export function groveAtlasPixels(): Uint8Array {
     }
     const top = 248;
     const foot = 18;
+    // The radius a tuft at x may have and stay 2 px inside the rect's usable span.
+    const roomAt = (x: number): number => Math.max(0, Math.min(x - lo, hi - x) - 2);
     // The trunk's column of foliage (no sky through the middle), narrowing to the top.
     for (let py = foot; py < top; py += 3) {
       const u = (py - foot) / (top - foot);
@@ -398,10 +440,14 @@ export function groveAtlasPixels(): Uint8Array {
           const t = j / n;
           const x = cx + side * hw * t;
           const y = by + 2 * t - droop * t * t;
-          const r = (5.8 - 2.4 * t) * (1 - u * 0.4) * (0.75 + 0.5 * h01(k * 31 + j, 28 + sk));
+          // P7-321: no tuft reaches the rect's edge (`lo`, `hi`): a tuft cut there left a straight vertical edge on the
+          // bottom tiers, a hard facet on the forest cards seen from below.
+          const r = Math.min(roomAt(x), (5.8 - 2.4 * t) * (1 - u * 0.4) * (0.75 + 0.5 * h01(k * 31 + j, 28 + sk)));
+          if (r < 1) continue;
           disc(x, y, r, 0.42 + 0.2 * t, t, lo, hi);
           // Tufts hanging under the branch.
-          if (j > 0 && h01(k * 37 + j, 30 + sk) < 0.7) disc(x - side * 1.5, y - 3 - 3.5 * h01(k * 41 + j, 32), r * 0.8, 0.4 + 0.15 * t, t, lo, hi);
+          const hx = x - side * 1.5;
+          if (j > 0 && h01(k * 37 + j, 30 + sk) < 0.7) disc(hx, y - 3 - 3.5 * h01(k * 41 + j, 32), Math.min(roomAt(hx), r * 0.8), 0.4 + 0.15 * t, t, lo, hi);
         }
       }
       ty += (8 + 5 * h01(k, 29)) * (1 - u * 0.35);
@@ -469,6 +515,9 @@ export function groveAtlasTexture(): THREE.DataTexture {
 
 // ---- Crowns ------------------------------------------------------------------------------------------------------------
 
+/** P7-321 the crowns' cores: sides, radius wobble (fraction), shade against the sprays' inner shade. */
+export const CORE = { seg: 10, wobble: 0.35, dark: 0.7 } as const;
+
 /** Linear foliage albedo (the atlas's grey times this): a deep cedar green. */
 const LEAF = new THREE.Color().setRGB(0.05, 0.085, 0.05);
 
@@ -522,8 +571,8 @@ export function crownGeometry(trees: readonly Cedar[], light: GroveLight): { nea
   const ea = rows.map(P);
   const eb = rows.map(P);
   const sprayU = (s: number, v: number): [number, number] => atlasUv(ATLAS.spray, 0.02 + s * 0.96, v);
-  const shade = (t: Cedar, p: THREE.Vector3, s: number, out: THREE.Color, n: THREE.Vector3, keyOcc: number, inner: number): void => {
-    lightAt(light, p, n, keyOcc, t.near ? 0.55 : 0.15, lit);
+  const shade = (t: Cedar, p: THREE.Vector3, s: number, out: THREE.Color, n: THREE.Vector3, keyOcc: number, inner: number, lampK = t.near ? 0.55 : 0.15): void => {
+    lightAt(light, p, n, keyOcc, lampK, lit);
     const k = inner + (1 - inner) * s;
     out.setRGB(LEAF.r * lit.r * k, LEAF.g * lit.g * k, LEAF.b * lit.b * k);
     // The atlas's grey is about 0.55: the veil target over it.
@@ -598,10 +647,12 @@ export function crownGeometry(trees: readonly Cedar[], light: GroveLight): { nea
         T.quad(new THREE.Vector3(b0.x - sx, b0.y, b0.z - sz), new THREE.Vector3(b1.x - sx * 0.3, b1.y, b1.z - sz * 0.3), new THREE.Vector3(b1.x + sx * 0.3, b1.y, b1.z + sz * 0.3), new THREE.Vector3(b0.x + sx, b0.y, b0.z + sz), sprayU(0, 0), sprayU(1, 0), sprayU(1, 1), sprayU(0, 1), cols[0]!, cols[1]!, cols[1]!, cols[0]!);
       }
     }
-    // The core: a dark narrow cone inside the sprays (no sky through the middle of a crown).
+    // The core: a dark narrow cone inside the sprays (no sky through the middle of a crown). P7-321: from straight under
+    // a crown its underside showed as a pale regular heptagon (lit from the lanterns below, lighter than the sprays round
+    // it): now ten sides of uneven radius, shaded as the sprays are (normals up and out, no lantern light) and darker.
     {
-      const seg = 7;
-      const ring = (u: number): Array<{ p: THREE.Vector3; c: THREE.Color }> => {
+      const seg = CORE.seg;
+      const ring = (u: number, ri: number): Array<{ p: THREE.Vector3; c: THREE.Color }> => {
         const y = t.crown0 + 0.5 + u * (span - 1.2);
         const [cx, cz] = trunkCentre(t, y);
         // Narrowing to the trunk at its foot (an open flat bottom read as a hard dark disc from under the crowns).
@@ -609,19 +660,20 @@ export function crownGeometry(trees: readonly Cedar[], light: GroveLight): { nea
         const out: Array<{ p: THREE.Vector3; c: THREE.Color }> = [];
         for (let s = 0; s <= seg; s++) {
           const a = (s / seg) * Math.PI * 2 + t.seed;
-          const p = new THREE.Vector3(cx + Math.cos(a) * r, t.y + y - 0.3 * r, cz + Math.sin(a) * r);
+          const rr = r * (1 - CORE.wobble / 2 + CORE.wobble * h01(t.seed * 11 + ri * 17 + (s % seg), 77));
+          const p = new THREE.Vector3(cx + Math.cos(a) * rr, t.y + y - 0.3 * r, cz + Math.sin(a) * rr);
           const c = new THREE.Color();
-          nrm.set(Math.cos(a), 0.3, Math.sin(a)).normalize();
-          shade(t, p, 0, c, nrm, 0.3, 0.42);
+          nrm.set(Math.cos(a) * 0.55, 0.75, Math.sin(a) * 0.55).normalize();
+          shade(t, p, 0, c, nrm, 0.3, 0.42 * CORE.dark, 0);
           out.push({ p, c });
         }
         return out;
       };
       const us = [0, 0.12, 0.35, 0.65, 0.88, 1];
-      let prev = ring(us[0]!);
+      let prev = ring(us[0]!, 0);
       const su = atlasUv(ATLAS.solid, 0.5, 0.5);
       for (let i = 1; i < us.length; i++) {
-        const cur = ring(us[i]!);
+        const cur = ring(us[i]!, i);
         for (let s = 0; s < seg; s++) T.quad(prev[s]!.p, cur[s]!.p, cur[s + 1]!.p, prev[s + 1]!.p, su, su, su, su, prev[s]!.c, cur[s]!.c, cur[s + 1]!.c, prev[s + 1]!.c);
         prev = cur;
       }
