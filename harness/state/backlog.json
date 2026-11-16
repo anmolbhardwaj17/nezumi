@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-16T21:51:46.418Z",
+  "updated": "2026-11-16T22:33:49.142Z",
   "phases": [
     {
       "id": "P0",
@@ -22193,12 +22193,13 @@
       "agent": "builder",
       "priority": 2,
       "kind": "polish",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "From P7-281 verifier (polish): hub floor still reads blue-teal at night (ea_den_night_bench floor 35,54,60), likely grate moonlight or bake: cool the moon or hatch cast on the east room or warm the floor albedo; Denki's wiring sketch is a bright flat white card, dim or warm it; bead string near invisible at game distance; cloth patch reads a bit foil-like; check why DEN_DRESS adds about 15k shadow-pass triangles though prefabs set shadow:false."
       ],
-      "created": "2026-11-14T11:31:10.472Z"
+      "created": "2026-11-14T11:31:10.472Z",
+      "started": "2026-11-16T22:33:49.141Z"
     },
     {
       "id": "P7-304",
