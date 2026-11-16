@@ -139,47 +139,27 @@ function junctionBox(b: PartBuilder): void {
 
 /**
  * Two columns of two beer crates (yellow and red plastic), the top crates full of empties, a flattened cardboard box laid
- * over the top (the cat's bed in M05; the rat walks on it).
+ * over the top (the cat's bed in M05; the rat walks on it). P7-300: each crate is the moulded `beerCrate` (framed walls
+ * with open windows, handle slots, corner ribs, a rim lip, the divider grid), turned so its short end with the handle
+ * slot faces the alley; the lower crates hold plain bottles (seen only through the windows), the top crates capped
+ * empties standing level with the rim under the cardboard.
  */
 function crateStack(b: PartBuilder): void {
   const cw = (CRATES.x1 - CRATES.x0) / 2;
   const d = CRATES.z1 - CRATES.z0;
   const h = CRATES.h;
   const cols = [[0xd09a1c, 0xb82a1c], [0xb82a1c, 0xd09a1c]] as const;
+  // Which of the 5 x 4 cells hold a bottle, per crate (a few gaps so the windows do not show a solid wall of glass).
+  const full = [[0, 1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 13, 14, 15, 16, 18, 19], [0, 1, 3, 4, 5, 6, 7, 9, 10, 12, 13, 14, 15, 17, 18, 19]] as const;
   for (let c = 0; c < 2; c++) {
     const x = -cw / 2 + c * cw;
     for (let r = 0; r < CRATES.rows; r++) {
       const col = cols[c]?.[r] ?? 0xd09a1c;
-      const dark = r === 0 ? 0x5a1a10 : 0x6a2a14;
-      const y = r * h;
-      const tw = cw - 0.012;
-      b.group({ at: [x, y, 0], rot: [0, (c - 0.5) * 0.02 * (r + 1), 0] }, () => {
-        b.box('plastic', col, [tw, 0.02, d - 0.01], { at: [0, 0.01, 0] });
-        // Four walls with a lattice of square vents and a rim round the top.
-        for (const s of [-1, 1]) {
-          b.box('plastic', col, [tw, h - 0.03, 0.012], { at: [0, h / 2 - 0.005, s * (d / 2 - 0.012)] });
-          b.box('plastic', col, [0.012, h - 0.03, d - 0.01], { at: [s * (tw / 2 - 0.007), h / 2 - 0.005, 0] });
-          // Hand holes in every side, the vent grid under them (dark slots), the moulded maker's mark.
-          b.box('paint', dark, [0.11, 0.035, 0.014], { at: [0, h - 0.06, s * (d / 2 - 0.012)] });
-          b.box('paint', dark, [0.014, 0.035, 0.08], { at: [s * (tw / 2 - 0.007), h - 0.06, 0] });
-          for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) {
-            b.box('paint', dark, [0.05, 0.05, 0.014], { at: [-0.105 + i * 0.07, 0.07 + j * 0.08, s * (d / 2 - 0.0115)] });
-            if (i < 3) b.box('paint', dark, [0.014, 0.05, 0.05], { at: [s * (tw / 2 - 0.0065), 0.07 + j * 0.08, -0.08 + i * 0.08] });
-          }
-          b.box('plastic', 0xe8e0d0, [0.06, 0.02, 0.002], { at: [0.11, 0.2, s * (d / 2 - 0.004)] });
-        }
-        for (const s of [-1, 1]) {
-          b.box('plastic', col, [tw + 0.006, 0.014, 0.022], { at: [0, h - 0.007, s * (d / 2 - 0.011)] });
-          b.box('plastic', col, [0.022, 0.014, d - 0.02], { at: [s * (tw / 2 - 0.008), h - 0.007, 0] });
-        }
-        // Empties in the crate (only the top ones show).
-        for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) {
-          if ((i + j + c + r) % 5 === 0) continue;
-          const bx = -0.13 + i * 0.087;
-          const bz = -0.09 + j * 0.09;
-          b.cyl('glass', 0x4a2a12, 0.014, 0.017, 0.24, { at: [bx, 0.135, bz] }, 10);
-          b.cyl('metal', 0xc9ccd2, 0.0155, 0.0155, 0.006, { at: [bx, 0.258, bz] }, 10);
-        }
+      const top = r === CRATES.rows - 1;
+      b.group({ at: [x, r * h, 0], rot: [0, HALF_PI + (c - 0.5) * 0.02 * (r + 1), 0] }, () => {
+        beerCrate(b, { w: d - 0.012, d: cw - 0.014, h, color: col, bottles: full[(c + r) % 2] ?? [], plainBottles: !top });
+        // The maker's sticker on the top band of the end that faces the alley (local +x is world -z), beside the handle slot.
+        b.box('paper', 0xe0d8c4, [0.003, 0.026, 0.07], { at: [(d - 0.012) / 2 + 0.0015, h - 0.031, c ? -0.115 : 0.115], rot: [0.03 * (r - 0.5), 0, 0] });
       });
     }
   }

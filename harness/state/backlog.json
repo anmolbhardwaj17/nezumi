@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-16T16:47:21.906Z",
+  "updated": "2026-11-16T17:21:56.432Z",
   "phases": [
     {
       "id": "P0",
@@ -22560,6 +22560,23 @@
         "Unrelated cosmetic from P7-320 verifier, fold in if handy: src/actors/ai/guard.ts shoeBlocked doc comment sits between faceRat's doc comment and faceRat; shoeBlocked has no direct unit test (covered by stealth_lab_hide and koban_staff)."
       ],
       "created": "2026-11-15T15:51:37.893Z"
+    },
+    {
+      "id": "P7-322",
+      "phase": "P7",
+      "title": "drain_link leaks about 32 geometries per storm drains round trip (liveGeometries 303 over the limit)",
+      "desc": "Found by the P7-300 builder: drain_link fails every run, not a flake: liveGeometries 303 against its limit, about 32 geometries leaked per drains round trip. It fails the same way on main before P7-300 (HEAD fort.ts, --no-checks), so it predates that task. Find which storm_drains (or connector) build does not dispose its geometries on unload (fort.ts builders, junk fortress, raft, current channel) with region('buildLog') or a geometry census before and after a round trip, and dispose them. Do not raise the limit.",
+      "accept": [
+        "drain_link 3 of 3; region_leak scenarios for storm_drains ok; M23 or another drains mission ok; quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-16T17:21:56.431Z"
     }
   ]
 }

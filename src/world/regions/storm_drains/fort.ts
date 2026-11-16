@@ -21,7 +21,8 @@ import type { PropKit } from '../../prefabs/propKit';
 import { PropBatch } from '../../prefabs/batch';
 import { DecalBatch, type DecalPlacement } from '../../prefabs/decals';
 import type { Placement } from '../../prefabs/placement';
-import type { V3 } from '../../prefabs/parts';
+import { PartBuilder, type V3 } from '../../prefabs/parts';
+import { beerCrate } from '../../prefabs/library/containers';
 import { castsShadow, type PropMatId } from '../../prefabs/propMats';
 import { SurfaceKit, tiledBox, tileOf } from '../../prefabs/geom';
 import type { Surface } from '../../../systems/noise';
@@ -474,14 +475,66 @@ export async function buildFort(ctx: BuildContext, root: THREE.Group, propKit: P
       colliders.push({ shape: 'box', pos: [c.x, DECK + 0.25, c.z], half: [STEP_CRATE.w / 2, 0.25, STEP_CRATE.d / 2], tag: 'fort_cover', surface: 'wood' });
     }
   }
-  // ---- The watch post: a crate tower by the channel, a plank deck on it, a rag on a stick.
-  for (let i = 0; i < WATCH.crates; i++) crate(WATCH.x + 0.004 * (i % 2), DECK + i * STEP_CRATE.h, WATCH.z, tints[(i + 2) % 3] as number, i % 2 ? 0.04 : -0.03);
+  // ---- The watch post (P7-300): three moulded beer crates stacked by the channel (`beerCrate`, their own builder from the
+  // deck up, not baked, like the textured crates), a deck of four old boards nailed to two battens that rest on the top
+  // crate's rim, cords lashing the battens down to the crate's middle rail, a rag on a stick lashed to a cleat at the corner.
   colliders.push({ shape: 'box', pos: [WATCH.x, DECK + (WATCH.crates * STEP_CRATE.h) / 2, WATCH.z], half: [STEP_CRATE.w / 2, (WATCH.crates * STEP_CRATE.h) / 2, STEP_CRATE.d / 2], tag: 'fort_watch', surface: 'wood' });
+  const wpb = new PartBuilder();
+  // Old crates gone dull in the drain's damp (the yard's other crates are as muted).
+  const watchTints = [0x34566e, 0x9c8238, 0x8a3e30] as const;
+  for (let i = 0; i < WATCH.crates; i++) {
+    wpb.group({ at: [WATCH.x + 0.004 * (i % 2), i * STEP_CRATE.h, WATCH.z], rot: [0, i % 2 ? 0.04 : -0.03, 0] }, () =>
+      beerCrate(wpb, { w: STEP_CRATE.w, d: STEP_CRATE.d, h: STEP_CRATE.h - 0.004, color: watchTints[i % 3] as number, bottles: [] }),
+    );
+  }
   {
     const tp = watchTop();
-    solid([WATCH.x - 0.26, tp - 0.03, WATCH.z - 0.28], [WATCH.x + 0.26, tp, WATCH.z + 0.18], 'wood', 0x7a6450, { tag: 'fort_watch_deck', surface: 'wood' });
-    pb.cyl('wood', 0x6a5440, 0.006, 0.007, 0.42, { at: [WATCH.x + 0.22, tp + 0.21, WATCH.z + 0.14] }, 6);
-    pb.box('cloth', 0x5b5a2e, [0.12, 0.09, 0.004], { at: [WATCH.x + 0.28, tp + 0.34, WATCH.z + 0.14], rot: [0.05, 0, 0.08] });
+    const rim = DECK + WATCH.crates * STEP_CRATE.h - 0.004;
+    const zf = WATCH.z + 0.18;
+    const zb = WATCH.z - 0.28;
+    solid([WATCH.x - 0.26, tp - 0.03, zb], [WATCH.x + 0.26, tp, zf], 'wood', 0x7a6450, { tag: 'fort_watch_deck', surface: 'wood', draw: false });
+    const bt = tp - rim - 0.018;
+    for (const sx of [-1, 1]) pb.box('wood', 0x5e4c3a, [0.032, bt, zf - zb - 0.03], { at: [WATCH.x + sx * 0.165, rim + bt / 2, (zf + zb) / 2 - 0.005] });
+    // Four boards across the battens, a finger's gap between them, each its own tone and a hair off square.
+    const boards = [
+      { w: 0.108, tone: 0x7a6450, yaw: 0.012, dx: 0.004, len: 0.52 },
+      { w: 0.104, tone: 0x6c5844, yaw: -0.01, dx: -0.006, len: 0.5 },
+      { w: 0.11, tone: 0x846c56, yaw: 0.008, dx: 0.002, len: 0.52 },
+      { w: 0.1, tone: 0x705a46, yaw: -0.014, dx: -0.01, len: 0.49 },
+    ];
+    let z = zf;
+    for (const bd of boards) {
+      const cz = z - bd.w / 2;
+      pb.box('wood', bd.tone, [bd.len, 0.018, bd.w], { at: [WATCH.x + bd.dx, tp - 0.009, cz], rot: [0, bd.yaw, 0] });
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) pb.cyl('steel', 0x2a2c30, 0.0035, 0.0035, 0.002, { at: [WATCH.x + sx * 0.165, tp + 0.001, cz + sz * bd.w * 0.28] }, 6);
+      z -= bd.w + 0.012;
+    }
+    // Cords from each batten's ends over the board edge and down to the top crate's middle rail.
+    const rail = DECK + (WATCH.crates - 1) * STEP_CRATE.h + (0.045 + STEP_CRATE.h - 0.054) / 2;
+    const face = STEP_CRATE.d / 2 + 0.01;
+    for (const sx of [-1, 1]) {
+      const x = WATCH.x + sx * 0.165;
+      pb.tube('cloth', 0x8a7a5a, [[x, tp + 0.003, zf - 0.03], [x, tp + 0.002, zf + 0.003], [x + sx * 0.004, tp - 0.03, WATCH.z + face + 0.01], [x + sx * 0.008, rail + 0.012, WATCH.z + face]], 0.003, undefined, 4, 8);
+      pb.tube('cloth', 0x847454, [[x, tp + 0.003, WATCH.z - 0.1], [x, tp + 0.002, WATCH.z - face - 0.006], [x - sx * 0.006, rail + 0.012, WATCH.z - face]], 0.003, undefined, 4, 6);
+      for (const zz of [WATCH.z + face, WATCH.z - face]) pb.torus('cloth', 0x7a6a4c, 0.0115, 0.0036, { at: [x + sx * 0.006, rail, zz], rot: [0, HALF_PI, 0] }, 4, 8);
+    }
+    // The rag on a stick, lashed to a cleat nailed at the deck's front corner.
+    const sx0 = WATCH.x + 0.22;
+    const sz0 = WATCH.z + 0.14;
+    pb.box('wood', 0x5a4836, [0.016, 0.035, 0.04], { at: [sx0 + 0.016, tp + 0.0175, sz0] });
+    pb.cyl('wood', 0x6a5440, 0.006, 0.007, 0.42, { at: [sx0, tp + 0.21, sz0] }, 6);
+    for (const y of [tp + 0.012, tp + 0.026]) pb.torus('cloth', 0x8a7a5a, 0.021, 0.0028, { at: [sx0 + 0.0085, y, sz0], rot: [HALF_PI, 0, 0] }, 4, 12);
+    pb.box('cloth', 0x5b5a2e, [0.12, 0.09, 0.004], { at: [sx0 + 0.06, tp + 0.34, sz0], rot: [0.05, 0, 0.08] });
+  }
+  for (const [mat, geo] of wpb.build()) {
+    geo.translate(0, DECK, 0);
+    geosOwn.push(geo);
+    const m = new THREE.Mesh(geo, propKit.material(mat));
+    m.name = `fort_watch_${mat}`;
+    m.castShadow = castsShadow(mat);
+    m.receiveShadow = true;
+    drawn.push(m);
+    root.add(m);
   }
   addSentryLamps(root, 1);
   for (const [tint, list] of crateGeos) {

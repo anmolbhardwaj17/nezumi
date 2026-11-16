@@ -189,7 +189,7 @@ const PUDDLES: PuddleSpot[] = [
   { x: 17.4, z: 3.0, rx: 0.7, rz: 0.4, seed: 7.1, yaw: 1.1 },
 ];
 
-const C = { steel: 0x5c6468, dark: 0x343a3e, red: 0x8a2a20, white: 0xc8cac4, lag: 0xa09888, tank: 0x5a6a68, coping: 0x8a8e88 } as const;
+const C = { steel: 0x5c6468, dark: 0x343a3e, red: 0x8a2a20, white: 0xc8cac4, lag: 0xa09888, tank: 0x56687a, coping: 0x8a8e88 } as const;
 
 async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRegion> {
   const root = new THREE.Group();
@@ -454,16 +454,98 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     }
     box([G.x0, G.top - G.t, G.z0], [G.x1, G.top, G.z1], kit.surface({ color: 0x4e565a, roughness: 0.55, metalness: 0.4 }), 'gallery', 'metal', { cast: true });
     for (const [x0, z0, x1, z1] of [[G.x0, G.z0, G.x1, G.z0 + 0.02], [G.x0, G.z1 - 0.02, G.x1, G.z1], [G.x0, G.z0, G.x0 + 0.02, G.z1], [G.x1 - 0.02, G.z0, G.x1, G.z1]] as const) pbox('paint', C.dark, [x0, G.top - 0.13, z0], [x1, G.top + 0.006, z1]);
-    pb.cyl('paint', C.tank, T.r, T.r, T.h, { at: [T.x, T.y0 + T.h / 2, T.z] }, 28);
-    pb.cyl('paint', 0x4e5c5a, 0.05, T.r + 0.04, T.cap, { at: [T.x, y1 + T.cap / 2, T.z] }, 28);
-    pb.cyl('paint', C.dark, T.r + 0.05, T.r + 0.05, 0.06, { at: [T.x, T.y0 - 0.03, T.z] }, 28);
-    for (const y of [T.y0 + 0.5, T.y0 + 1.1, T.y0 + 1.7]) pb.torus('metal', 0x7a8288, T.r + 0.008, 0.012, { at: [T.x, y, T.z], rot: [HALF_PI, 0, 0] }, 5, 32);
-    // Rust runs under the hoops and a gauge pipe on the west side, the side a rat comes from.
-    for (let i = 0; i < 9; i++) {
-      const a = 2.0 + i * 0.47;
-      const y0 = T.y0 + 0.5 - (i % 3) * 0.12;
-      pbox('paint', 0x6e4a34, [T.x + Math.sin(a) * (T.r + 0.002) - 0.02, y0 - 0.34, T.z + Math.cos(a) * (T.r + 0.002) - 0.02], [T.x + Math.sin(a) * (T.r + 0.004) + 0.02, y0, T.z + Math.cos(a) * (T.r + 0.004) + 0.02]);
+    // P7-300: the drum in three courses of eight riveted plates (each a little off the others' tone), every course lapped
+    // inside the one under it, a riveted strap over each vertical seam, a rivet row over each lap, three steel hoops with
+    // their tensioner lugs, thin rust runs under the rivets and hoops, a rusty foot; the cone with its rim angle, an access
+    // hatch toward the ladder and a vent cap. Weathered grey green paint (the neon's red only lights it).
+    // P7-300: `C.tank` is a cool weathered grey, its red channel the weakest: under the neon it goes a dull red, not a painted one.
+    const ch = T.h / 3;
+    const rivet = new THREE.CylinderGeometry(0.0038, 0.0066, 0.006, 6, 1).rotateX(HALF_PI);
+    const rivetAt = (rr: number, th: number, y: number): void => {
+      pb.add('metal', 0x5a605c, rivet.clone(), { at: [T.x + Math.sin(th) * (rr + 0.002), y, T.z + Math.cos(th) * (rr + 0.002)], rot: [0, th, 0] });
+    };
+    const courseR = (k: number): number => T.r + (2 - k) * 0.005;
+    // Each plate is 5 flat facets: where a facet's face is at angle `th` (a facet's middle sits 3.5 mm inside the radius).
+    const FACET = Math.PI / 20;
+    const facet = (k: number, th: number): { r: number; yaw: number } => {
+      const off = k % 2 ? Math.PI / 8 : 0;
+      const j = Math.floor((th - off) / FACET);
+      const yaw = off + (j + 0.5) * FACET;
+      return { r: (courseR(k) * Math.cos(FACET / 2)) / Math.cos(th - yaw), yaw };
+    };
+    for (let k = 0; k < 3; k++) {
+      const rr = courseR(k);
+      const off = k % 2 ? Math.PI / 8 : 0;
+      for (let p = 0; p < 8; p++) {
+        const th = off + (p * Math.PI) / 4;
+        const tone = new THREE.Color(C.tank).multiplyScalar(0.88 + 0.24 * hashUnit(k * 8 + p, 31)).getHex();
+        pb.add('paintOld', tone, new THREE.CylinderGeometry(rr, rr, ch + 0.006, 5, 1, true, th, Math.PI / 4), { at: [T.x, T.y0 + ch * (k + 0.5), T.z] });
+        // The strap over the seam where this plate starts, five rivets down it.
+        pb.box('paintOld', 0x56626a, [0.026, ch - 0.01, 0.004], { at: [T.x + Math.sin(th) * (rr + 0.002), T.y0 + ch * (k + 0.5), T.z + Math.cos(th) * (rr + 0.002)], rot: [0, th, 0] });
+        for (let i = 0; i < 5; i++) rivetAt(rr + 0.004, th, T.y0 + ch * k + 0.06 + (i * (ch - 0.12)) / 4);
+      }
+      // The rivet row along the lap at this course's top (the next course tucks inside it).
+      if (k < 2) {
+        for (let i = 0; i < 80; i++) {
+          const th = (k % 2 ? Math.PI / 8 : 0) + ((i + 0.5) * FACET) / 2;
+          const f = facet(k, th);
+          const at: V3 = [T.x + Math.sin(th) * f.r + Math.sin(f.yaw) * 0.002, T.y0 + ch * (k + 1) - 0.022, T.z + Math.cos(th) * f.r + Math.cos(f.yaw) * 0.002];
+          pb.add('metal', 0x5a605c, rivet.clone(), { at, rot: [0, f.yaw, 0] });
+        }
+      }
     }
+    rivet.dispose();
+    pb.cyl('paint', C.dark, T.r, T.r, 0.012, { at: [T.x, T.y0 + 0.006, T.z] }, 24);
+    // The seat ring the drum stands on, on the gallery's deck.
+    pb.cyl('paint', C.dark, T.r + 0.05, T.r + 0.05, 0.06, { at: [T.x, T.y0 - 0.03, T.z] }, 32);
+    // The hoops, one round the middle of each course, a tensioner lug (two ears and a bolt) on the west side of each.
+    for (let k = 0; k < 3; k++) {
+      const y = T.y0 + ch * (k + 0.5);
+      const R = courseR(k) + 0.012;
+      pb.torus('metal', 0x6a7276, R, 0.011, { at: [T.x, y, T.z], rot: [HALF_PI, 0, 0] }, 4, 40);
+      const th = -HALF_PI + 0.35 + k * 0.5;
+      for (const d of [-0.035, 0.035]) pb.box('metal', 0x5a6266, [0.022, 0.04, 0.03], { at: [T.x + Math.sin(th) * R + Math.cos(th) * d, y, T.z + Math.cos(th) * R - Math.sin(th) * d], rot: [0, th, 0] });
+      pb.cyl('metal', 0x7a8288, 0.007, 0.007, 0.11, { at: [T.x + Math.sin(th) * (R + 0.012), y, T.z + Math.cos(th) * (R + 0.012)], rot: [0, th, HALF_PI] }, 6);
+    }
+    // Rust runs: thin brown stains from a rivet or a hoop down the plate, each a short wide head and a long thin tail.
+    for (let i = 0; i < 18; i++) {
+      const th = 0.3 + i * 0.37 + 0.2 * hashUnit(i, 7);
+      const k = i % 3;
+      const f = facet(k, th);
+      const rr = f.r + 0.0012;
+      const yTop = i % 2 ? T.y0 + ch * (k + 1) - 0.03 : T.y0 + ch * (k + 0.5) - 0.015;
+      const len = 0.12 + 0.3 * hashUnit(i, 11);
+      const w = 0.014 + 0.016 * hashUnit(i, 13);
+      const tone = i % 3 === 1 ? 0x463a30 : 0x3a2e28;
+      const at = (y: number): V3 => [T.x + Math.sin(th) * rr, y, T.z + Math.cos(th) * rr];
+      pb.box('paintOld', tone, [w, 0.05, 0.0015], { at: at(yTop - 0.025), rot: [0, f.yaw, 0] });
+      pb.box('paintOld', tone, [w * 0.45, len, 0.0012], { at: at(yTop - 0.05 - len / 2), rot: [0, f.yaw, 0] });
+    }
+    // The foot of the drum: rust blooms where the rain stands on the gallery.
+    for (let i = 0; i < 4; i++) {
+      // On the bottom course's own facets (its plates start at 0), 1.5 mm proud.
+      const th0 = (4 + i * 10) * FACET;
+      const rb = courseR(0) + 0.0015 / Math.cos(FACET / 2);
+      pb.add('paintOld', 0x58463a, new THREE.CylinderGeometry(rb, rb, 0.05 + 0.03 * (i % 2), 3, 1, true, th0, 3 * FACET), { at: [T.x, T.y0 + 0.022 + 0.015 * (i % 2), T.z] });
+    }
+    // The cone, its rim angle, the access hatch toward the ladder and the vent cap at the top.
+    pb.cyl('paintOld', 0x4e5c5a, 0.05, T.r + 0.04, T.cap, { at: [T.x, y1 + T.cap / 2, T.z] }, 32);
+    pb.torus('paintOld', 0x3e4846, T.r + 0.035, 0.014, { at: [T.x, y1 + 0.006, T.z], rot: [HALF_PI, 0, 0] }, 4, 40);
+    {
+      const th = Math.atan2(LADDER.x - T.x, LADDER.z - T.z);
+      const rad = 0.62;
+      const slope = Math.atan2(T.cap, T.r + 0.04 - 0.05);
+      const hy = y1 + T.cap * (1 - (rad - 0.05) / (T.r + 0.04 - 0.05));
+      pb.group({ at: [T.x + Math.sin(th) * rad, hy, T.z + Math.cos(th) * rad], rot: [0, th, 0] }, () => {
+        pb.group({ rot: [slope, 0, 0] }, () => {
+          pb.box('paintOld', 0x56625e, [0.34, 0.03, 0.3], { at: [0, 0.012, 0] });
+          pb.box('metal', 0x6a7276, [0.12, 0.012, 0.02], { at: [0, 0.03, 0.12] });
+          for (const d of [-0.1, 0.1]) pb.box('metal', 0x5a6266, [0.05, 0.02, 0.02], { at: [d, 0.025, -0.15] });
+        });
+      });
+    }
+    pb.cyl('paintOld', 0x4a5654, 0.05, 0.05, 0.12, { at: [T.x, y1 + T.cap + 0.04, T.z] }, 10);
+    pb.cyl('paintOld', 0x3e4846, 0.012, 0.11, 0.05, { at: [T.x, y1 + T.cap + 0.125, T.z] }, 12);
     pcyl('metal', 0x8a9298, [T.x - T.r - 0.05, T.y0 + 0.2, T.z + 0.2], [T.x - T.r - 0.05, y1 - 0.2, T.z + 0.2], 0.012, 6);
     colliders.push({ shape: 'cylinder', pos: [T.x, T.y0 + T.h / 2, T.z], halfHeight: T.h / 2 + 0.06, radius: T.r, tag: 'tank', surface: 'metal' });
     // The ladder: two rails, rungs a rat's stride apart.

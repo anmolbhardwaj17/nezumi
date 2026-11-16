@@ -45,6 +45,8 @@ const MATTE_WET = { wetRoughness: 0.45, darken: 0.7, envBoost: 1.2 } as const;
 export const PROP_MATS = {
   /** Painted or moulded surface: crates, bins, tool handles. */
   paint: { roughness: 0.55, metalness: 0.05, wet: MATTE_WET },
+  /** P7-300: old paint gone chalky in the weather (the Kurosawa water tank): no sheen for a neon to lay a hot stripe on. */
+  paintOld: { roughness: 0.86, metalness: 0.04, wet: MATTE_WET },
   plastic: { roughness: 0.38, metalness: 0, wet: GLOSS_WET },
   rubber: { roughness: 0.92, metalness: 0, wet: MATTE_WET },
   /** Black bin bags: stretched, shiny. */
