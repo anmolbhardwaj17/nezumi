@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-16T17:21:56.432Z",
+  "updated": "2026-11-16T17:22:14.127Z",
   "phases": [
     {
       "id": "P0",
@@ -22554,12 +22554,13 @@
       "agent": "builder",
       "priority": 3,
       "kind": "polish",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "Unrelated cosmetic from P7-320 verifier, fold in if handy: src/actors/ai/guard.ts shoeBlocked doc comment sits between faceRat's doc comment and faceRat; shoeBlocked has no direct unit test (covered by stealth_lab_hide and koban_staff)."
       ],
-      "created": "2026-11-15T15:51:37.893Z"
+      "created": "2026-11-15T15:51:37.893Z",
+      "started": "2026-11-16T17:22:14.127Z"
     },
     {
       "id": "P7-322",
