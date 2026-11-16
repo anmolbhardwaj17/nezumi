@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { def, type ColliderSpec, type PrefabDef } from '../../prefabs/library/types';
-import { hashNoise, type PartBuilder, type V3 } from '../../prefabs/parts';
+import { flipped, hashNoise, type PartBuilder, type V3 } from '../../prefabs/parts';
 import { CHEST, LADDER, SHRINE, TETSU } from './layout';
 import { buildNest } from './nest';
 import { DEN_DRESS_PREFABS } from './dressing';
@@ -29,18 +29,47 @@ function cap(b: PartBuilder, color: number, at: V3, rot?: V3): void {
   b.lathe('metal', color, CAP_PROFILE, { at, ...(rot ? { rot } : {}) }, 12);
 }
 
-/** P7-244: what stands on the dais top (meters over the dais, z from the dais centre; the back edge is -SHRINE.hz). */
+/**
+ * P7-244: what stands on the dais top (meters over the dais, z from the dais centre; the back edge is -SHRINE.hz).
+ * P7-303: the hokora grew (19 x 8.5 x 20 cm, was 14 x 6 x 15) so it reads over the dais' edge from the floor and the hub
+ * camera; the torii and the offering stand moved forward to make room. The candle spools stay put (their stubs collide).
+ */
 export const SHRINE_TOP = {
   step: 0.05,
-  hokora: { w: 0.14, d: 0.06, body: 0.15 },
-  toriiZ: -0.26,
+  hokora: { w: 0.19, d: 0.085, body: 0.2 },
+  toriiZ: -0.225,
   stand: 0.04,
-  standZ: -0.18,
+  standZ: -0.14,
   candleX: 0.21,
   candleZ: -0.22,
   /** The spools' height: the candle stubs stand on them. */
   candleY: 0.09,
 } as const;
+
+/** Kohaku (red and white) shrine curtain stripes, P7-303. */
+const MAKU_RED = 0x9a2a22;
+const MAKU_WHITE = 0xcfc4b2;
+
+/**
+ * P7-303: a cloth hung in pleats, in the XY plane facing +z, top edge at y = 0, from x0 to x1: `drop` m deep, pleats `pitch`
+ * m apart up to `amp` deep, the hem swagged up toward the tie points every `swag` m. One stripe of the curtain per call
+ * (a stripe is one colour), the pleat hollows shaded into the vertex colours (cloth at rat scale reads as a board without).
+ */
+function pleatStripe(b: PartBuilder, color: number, x0: number, x1: number, drop: number, pitch: number, amp: number, swag: number, at: V3): void {
+  const g = new THREE.PlaneGeometry(x1 - x0, drop, 6, 5);
+  const pos = g.getAttribute('position') as THREE.BufferAttribute;
+  const fold = (x: number): number => Math.sin((x / pitch) * Math.PI * 2);
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i) + (x0 + x1) / 2;
+    const down = (drop / 2 - pos.getY(i)) / drop;
+    const lift = swag > 0 ? 0.22 * drop * (1 - Math.abs(Math.sin((x / swag) * Math.PI))) * down : 0;
+    pos.setXYZ(i, x, -down * drop + lift, amp * (0.35 + 0.65 * down) * (0.5 + 0.5 * fold(x)));
+  }
+  g.computeVertexNormals();
+  const from = b.parts.length;
+  b.add('cloth', color, g, { at });
+  b.shade(from, (x) => 0.62 + 0.45 * (0.5 + 0.5 * fold(x - at[0])));
+}
 
 function shrineAndDais(b: PartBuilder): void {
   const { hx, hz, h } = SHRINE;
@@ -49,61 +78,151 @@ function shrineAndDais(b: PartBuilder): void {
   b.box('brick', 0xe6d8cc, [hx * 2, brickH, hz * 2], { at: [0, brickH / 2, 0] });
   b.box('lacquer', 0xd8d0c8, [hx * 2 + 0.004, 0.012, hz * 2 + 0.004], { at: [0, brickH + 0.006, 0] });
   b.box('wood', 0xeadcc4, [hx * 2, 0.094, hz * 2], { at: [0, h - 0.047, 0] });
+  // P7-303: the brick block framed in old cedar: corner posts up to the lacquer band and a plinth board along the front,
+  // so the dais reads as built furniture, not a lump of wall.
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) b.box('wood', 0xd8b888, [0.036, brickH, 0.036], { at: [sx * (hx - 0.004), brickH / 2, sz * (hz - 0.004)] });
+  for (const sx of [-1, 1]) b.box('wood', 0xb8986c, [hx - 0.09, 0.036, 0.008], { at: [sx * (hx + 0.09) / 2, 0.018, hz + 0.002] });
+  // P7-303: a red and white curtain (maku) hung in swags under the wooden top along the front, left and right of the
+  // chopstick ladder (its rails stand at x +-5 cm), a straw cord along its top and a red tassel at every tie.
+  const curtainZ = hz + 0.004;
+  const capY = brickH - 0.002;
+  for (const s of [-1, 1]) {
+    const inner = 0.085;
+    const outer = hx - 0.004;
+    const n = 8;
+    const sw = (outer - inner) / n;
+    for (let k = 0; k < n; k++) {
+      const a = s * (inner + k * sw);
+      const c = s * (inner + (k + 1) * sw);
+      pleatStripe(b, k % 2 ? MAKU_WHITE : MAKU_RED, Math.min(a, c), Math.max(a, c), 0.105, sw / 1.5, 0.006, (outer - inner) / 2, [0, capY, curtainZ]);
+    }
+    const ropePts: V3[] = [];
+    for (let k = 0; k <= 8; k++) {
+      const x = s * (inner + ((outer - inner) * k) / 8);
+      ropePts.push([x, capY + 0.002 - 0.004 * Math.sin((k / 8) * Math.PI * 2) ** 2, curtainZ + 0.006]);
+    }
+    b.tube('straw', 0xe6d2a0, ropePts, 0.0045, undefined, 6, 24);
+    for (const t of [0, 0.5, 1]) {
+      const x = s * (inner + (outer - inner) * t);
+      b.sphere('cloth', MAKU_RED, 0.006, { at: [x, capY - 0.004, curtainZ + 0.008] }, 7);
+      b.cyl('cloth', 0xc8342a, 0.0035, 0.007, 0.03, { at: [x, capY - 0.024, curtainZ + 0.008] }, 7);
+    }
+  }
   // P7-244 (audit row 12): the shrine rises over the dais' edge so it reads from the floor and the hub camera: a little
   // cedar hokora on a step against the back, the torii in front of it, the offerings on a raised white stand, and the
   // candle pair up on two thread spools (the candles are `candle_stub` placements at `SHRINE_TOP.candleY`).
   const T = SHRINE_TOP;
   const hz0 = -SHRINE.hz + 0.004;
   b.box('wood', 0xcdb08a, [T.hokora.w + 0.06, T.step, T.hokora.d + 0.012], { at: [0, h + T.step / 2, hz0 + (T.hokora.d + 0.012) / 2] });
+  b.box('wood', 0xbfa07a, [T.hokora.w * 0.6, T.step * 0.5, 0.02], { at: [0, h + T.step * 0.25, hz0 + T.hokora.d + 0.022] });
   b.group({ at: [0, h + T.step, hz0 + 0.006 + T.hokora.d / 2] }, () => {
     const { w, d, body } = T.hokora;
-    // Body: pale cedar, a darker frame round the front, the round gold mirror and a zigzag of white paper.
+    // P7-303: pale cedar walls, a dark sanctum behind two lattice doors swung open, the round gold mirror on its stand
+    // inside, a zigzag of white paper over the doorway and a straw rope with paper streamers across the front.
     b.box('wood', 0xf0dcb8, [w, body, d], { at: [0, body / 2, 0] });
-    for (const x of [-1, 1]) b.box('wood', 0x9a7450, [0.012, body, 0.006], { at: [x * (w / 2 - 0.006), body / 2, d / 2 + 0.002] });
-    b.box('wood', 0x9a7450, [w, 0.012, 0.006], { at: [0, body - 0.006, d / 2 + 0.002] });
-    b.box('wood', 0x9a7450, [w, 0.012, 0.006], { at: [0, 0.006, d / 2 + 0.002] });
-    b.cyl('paint', GOLD, 0.028, 0.028, 0.004, { at: [0, body * 0.52, d / 2 + 0.004], rot: [HALF_PI, 0, 0] }, 14);
-    b.cyl('paint', 0x7a5a2a, 0.031, 0.031, 0.003, { at: [0, body * 0.52, d / 2 + 0.0025], rot: [HALF_PI, 0, 0] }, 14);
-    for (let i = 0; i < 4; i++) b.box('paper', 0xf6f2e8, [0.012, 0.016, 0.002], { at: [(i % 2 ? 1 : -1) * 0.004, body - 0.022 - i * 0.014, d / 2 + 0.006], rot: [0, 0, (i % 2 ? 1 : -1) * 0.5] });
-    // Gabled roof: two dark boards over the ridge, eaves out past the body on every side, a gold ridge cap.
+    const door = { w: w / 2 - 0.016, h: body - 0.05 };
+    b.box('wood', 0x2a1e16, [door.w * 2, door.h, 0.004], { at: [0, 0.02 + door.h / 2, d / 2 + 0.0005] });
+    for (const x of [-1, 1]) b.box('wood', 0x9a7450, [0.016, body, 0.008], { at: [x * (w / 2 - 0.008), body / 2, d / 2 + 0.003] });
+    b.box('wood', 0x9a7450, [w, 0.02, 0.008], { at: [0, body - 0.01, d / 2 + 0.003] });
+    b.box('wood', 0x9a7450, [w + 0.012, 0.02, 0.012], { at: [0, 0.01, d / 2 + 0.003] });
+    b.cyl('wood', 0x7a5a3a, 0.006, 0.008, 0.035, { at: [0, 0.0375, d / 2 - 0.006] }, 8);
+    b.cyl('paint', GOLD, 0.03, 0.03, 0.004, { at: [0, 0.085, d / 2 - 0.004], rot: [HALF_PI, 0, 0] }, 18);
+    b.torus('paint', 0x7a5a2a, 0.031, 0.0025, { at: [0, 0.085, d / 2 - 0.002] }, 4, 18);
+    for (const s of [-1, 1]) {
+      // A lattice door, hinged on the frame's front and swung open flat against the front wall (163 degrees): clear of
+      // the torii's lintels just in front.
+      b.group({ at: [s * (w / 2 - 0.016), 0.02, d / 2 + 0.01], rot: [0, s * 2.85, 0] }, () => {
+        const cx = -s * door.w / 2;
+        for (const x of [0, -s * door.w]) b.box('wood', 0x8a6444, [0.007, door.h, 0.006], { at: [x - s * 0.0035 * (x === 0 ? 1 : -1), door.h / 2, 0] });
+        for (const y of [0.0035, door.h - 0.0035, door.h / 2]) b.box('wood', 0x8a6444, [door.w, 0.007, 0.006], { at: [cx, y, 0] });
+        for (let k = 1; k <= 2; k++) b.box('wood', 0xa07a56, [0.003, door.h, 0.003], { at: [cx - s * (door.w / 2 - (k * door.w) / 3), door.h / 2, 0] });
+        for (let k = 1; k <= 5; k++) if (k !== 3) b.box('wood', 0xa07a56, [door.w, 0.003, 0.003], { at: [cx, (k * door.h) / 6, 0] });
+        b.sphere('metal', GOLD, 0.003, { at: [-s * (door.w - 0.008), door.h / 2, 0.004] }, 6);
+      });
+    }
+    for (let i = 0; i < 4; i++) b.box('paper', 0xf6f2e8, [0.012, 0.016, 0.002], { at: [(i % 2 ? 1 : -1) * 0.004, body - 0.032 - i * 0.013, d / 2 + 0.009], rot: [0, 0, (i % 2 ? 1 : -1) * 0.5] });
+    // The straw rope across the front under the eave, sagging, with three paper streamers (shide) hanging from it.
+    const rope: V3[] = [];
+    for (let k = 0; k <= 6; k++) {
+      const t = k / 6;
+      rope.push([-w / 2 - 0.004 + t * (w + 0.008), body - 0.004 - 0.014 * Math.sin(t * Math.PI), d / 2 + 0.014]);
+    }
+    b.tube('straw', 0xead6a4, rope, 0.0042, undefined, 6, 18);
+    for (const x of [-0.055, 0, 0.055]) {
+      const ry = body - 0.004 - 0.014 * Math.sin(((x + w / 2 + 0.004) / (w + 0.008)) * Math.PI);
+      for (let k = 0; k < 3; k++) b.box('paper', 0xfaf6ec, [0.009, 0.012, 0.0012], { at: [x + (k % 2 ? 0.0035 : -0.0035), ry - 0.009 - k * 0.0105, d / 2 + 0.015], rot: [0, 0, (k % 2 ? 1 : -1) * 0.45] });
+    }
+    // Gabled roof: two verdigris copper boards over the ridge, deep eaves out past the body on every side, a dark ridge
+    // beam with gold caps at its ends.
     const ry = body + 0.002;
     const slope = 0.5;
-    const half = w / 2 + 0.03;
+    const half = w / 2 + 0.035;
     const run = half / Math.cos(slope);
-    for (const x of [-1, 1]) b.box('lacquer', 0x2a2220, [run, 0.008, d + 0.05], { at: [x * half / 2, ry + Math.tan(slope) * half / 2, 0], rot: [0, 0, -x * slope] });
-    b.box('paint', GOLD, [0.012, 0.008, d + 0.054], { at: [0, ry + Math.tan(slope) * half + 0.002, 0] });
+    const from = b.parts.length;
+    for (const x of [-1, 1]) b.box('paintOld', 0x4a7262, [run, 0.009, d + 0.065], { at: [x * half / 2, ry + Math.tan(slope) * half / 2, 0], rot: [0, 0, -x * slope] });
+    b.shade(from, (_x, y) => 0.7 + 0.3 * Math.min(1, Math.max(0, (y - ry) / (Math.tan(slope) * half))));
+    for (const x of [-1, 1]) b.box('wood', 0x4a3424, [run, 0.006, 0.006], { at: [x * half / 2, ry + Math.tan(slope) * half / 2 - 0.006, (d + 0.065) / 2 - 0.003], rot: [0, 0, -x * slope] });
+    b.box('wood', 0x3a2a20, [0.014, 0.012, d + 0.07], { at: [0, ry + Math.tan(slope) * half + 0.003, 0] });
+    for (const z of [-1, 1]) b.box('paint', GOLD, [0.016, 0.014, 0.004], { at: [0, ry + Math.tan(slope) * half + 0.003, z * (d + 0.074) / 2] });
   });
-  // The torii in front of the hokora, standing on the dais.
+  // The torii in front of the hokora, standing on the dais (P7-303: 24 cm, its lintel's ends turned up).
   const pz = T.toriiZ;
-  for (const x of [-0.07, 0.07]) b.cyl('lacquer', RED, 0.008, 0.009, 0.185, { at: [x, h + 0.0925, pz] }, 8);
-  b.box('lacquer', RED, [0.18, 0.012, 0.022], { at: [0, h + 0.191, pz] });
-  b.box('lacquer', 0x1c1816, [0.19, 0.005, 0.024], { at: [0, h + 0.199, pz] });
-  b.box('lacquer', RED, [0.15, 0.008, 0.014], { at: [0, h + 0.145, pz] });
+  const th = 0.235;
+  for (const x of [-0.1, 0.1]) {
+    b.cyl('lacquer', RED, 0.009, 0.011, th, { at: [x, h + th / 2, pz] }, 10);
+    b.cyl('lacquer', 0x1c1816, 0.013, 0.013, 0.014, { at: [x, h + 0.007, pz] }, 10);
+  }
+  b.box('lacquer', RED, [0.25, 0.014, 0.024], { at: [0, h + th - 0.007, pz] });
+  b.box('lacquer', 0x1c1816, [0.25, 0.007, 0.028], { at: [0, h + th + 0.0035, pz] });
+  for (const x of [-1, 1]) b.box('lacquer', 0x1c1816, [0.03, 0.007, 0.028], { at: [x * 0.137, h + th + 0.007, pz], rot: [0, 0, x * 0.32] });
+  b.box('lacquer', RED, [0.23, 0.01, 0.016], { at: [0, h + th - 0.055, pz] });
+  b.box('lacquer', RED, [0.014, 0.04, 0.012], { at: [0, h + th - 0.032, pz] });
   // Omamori hanging from the crossbar: cord, red pouch, gold band and a bead.
-  b.cyl('rubber', GOLD, 0.0008, 0.0008, 0.05, { at: [0, h + 0.12, pz + 0.01] }, 4);
-  b.box('cloth', RED, [0.03, 0.042, 0.009], { at: [0, h + 0.08, pz + 0.01] });
-  b.box('cloth', GOLD, [0.031, 0.006, 0.0095], { at: [0, h + 0.095, pz + 0.01] });
-  b.sphere('metal', GOLD, 0.004, { at: [0, h + 0.055, pz + 0.01] }, 8);
+  b.cyl('rubber', GOLD, 0.0008, 0.0008, 0.05, { at: [0.05, h + th - 0.08, pz + 0.01] }, 4);
+  b.box('cloth', RED, [0.03, 0.042, 0.009], { at: [0.05, h + th - 0.12, pz + 0.01] });
+  b.box('cloth', GOLD, [0.031, 0.006, 0.0095], { at: [0.05, h + th - 0.105, pz + 0.01] });
+  b.sphere('metal', GOLD, 0.004, { at: [0.05, h + th - 0.145, pz + 0.01] }, 8);
+  // P7-303: the offering cloth on the dais under the stand: white with a red border, lying in soft creases.
+  {
+    const cw = 0.4;
+    const cd = 0.17;
+    const g = new THREE.PlaneGeometry(cw, cd, 12, 6);
+    g.rotateX(-HALF_PI);
+    const pos = g.getAttribute('position') as THREE.BufferAttribute;
+    const crease = (x: number, z: number): number => 0.0012 * (0.5 + 0.5 * Math.sin(x * 61 + z * 23)) * (0.5 + 0.5 * Math.cos(z * 47));
+    for (let i = 0; i < pos.count; i++) pos.setY(i, crease(pos.getX(i), pos.getZ(i)));
+    g.computeVertexNormals();
+    const from = b.parts.length;
+    b.add('cloth', 0xb02a22, g.clone(), { at: [0, h + 0.0012, T.standZ] });
+    b.add('cloth', 0xf2ece0, g.clone().scale(0.84, 1, 0.7), { at: [0, h + 0.0022, T.standZ] });
+    g.dispose();
+    b.shade(from, (_x, y) => 0.8 + 0.25 * Math.min(1, Math.max(0, (y - h - 0.001) / 0.0024)));
+  }
   // The offering stand: a white lacquer tray on a low plinth, the cap pile on it (rows of 5, 4, 3, 2, two deep), an offering
-  // coin and a thimble of tea with a stick of incense burning in it.
+  // coin, a thimble of tea with a stick of incense burning in it and (P7-303) two mikan on a white dish.
   const sy = h + T.stand;
   const sz0 = T.standZ;
-  b.box('lacquer', 0xffffff, [0.34, 0.012, 0.13], { at: [0, sy - 0.006, sz0] });
-  b.box('wood', 0xd8c8a8, [0.3, T.stand - 0.012, 0.11], { at: [0, h + (T.stand - 0.012) / 2, sz0] });
+  b.box('lacquer', 0xd8d0c4, [0.34, 0.012, 0.13], { at: [0, sy - 0.006, sz0] });
+  b.box('wood', 0xd8c8a8, [0.3, T.stand - 0.012 - 0.003, 0.11], { at: [0, h + 0.003 + (T.stand - 0.015) / 2, sz0] });
   let n = 0;
   for (let lvl = 0; lvl < 4; lvl++) {
     const count = 5 - lvl;
     for (let i = 0; i < count; i++) {
       for (const dz of [-0.0145, 0.0145]) {
         const x = (i - (count - 1) / 2) * 0.028;
-        cap(b, pick(CAP_COLORS, n++), [x, sy + lvl * 0.0056, sz0 - 0.01 + dz]);
+        cap(b, pick(CAP_COLORS, n++), [x, sy + lvl * 0.0056, sz0 - 0.012 + dz]);
       }
     }
   }
-  b.cyl('metal', GOLD, 0.0115, 0.0115, 0.002, { at: [0.12, sy + 0.001, sz0 + 0.03] }, 14);
+  b.cyl('metal', GOLD, 0.0115, 0.0115, 0.002, { at: [0.0, sy + 0.001, sz0 + 0.046] }, 14);
   b.lathe('metal', 0xd4d4dc, [[0, 0.0216], [0.0055, 0.0212], [0.0078, 0.0188], [0.0085, 0.012], [0.0092, 0.0035], [0.0102, 0], [0.0098, 0.003], [0.0092, 0.012], [0.0085, 0.0205], [0, 0.024]], { at: [-0.12, sy, sz0 + 0.03] }, 12);
   b.cyl('wood', 0xc9a46a, 0.0007, 0.0007, 0.05, { at: [-0.12, sy + 0.03, sz0 + 0.03], rot: [0.08, 0, 0.1] }, 4);
   b.sphere('glow', 0xff7a3a, 0.0015, { at: [-0.1185, sy + 0.057, sz0 + 0.0305] }, 5);
+  b.cyl('paint', 0xf4f0e8, 0.026, 0.02, 0.006, { at: [0.12, sy + 0.003, sz0 + 0.025] }, 14);
+  for (const [dx, dz] of [[-0.009, 0.004], [0.01, -0.005]] as const) {
+    b.sphere('paint', 0xf08a1e, 0.0135, { at: [0.12 + dx, sy + 0.006 + 0.012, sz0 + 0.025 + dz], scale: [1, 0.85, 1] }, 10);
+    b.cyl('wood', 0x4a6a2a, 0.0015, 0.0015, 0.003, { at: [0.12 + dx, sy + 0.006 + 0.0235, sz0 + 0.025 + dz] }, 4);
+  }
   // The candle pair's stands: two wooden thread spools, red thread wound on them.
   for (const x of [-T.candleX, T.candleX]) {
     for (const y of [0.004, T.candleY - 0.004]) b.cyl('wood', 0xd8bc90, 0.03, 0.03, 0.008, { at: [x, h + y, T.candleZ] }, 10);
@@ -126,7 +245,7 @@ const shrineDef = def({
   id: 'den_shrine',
   label: 'bottle-cap shrine on its dais, with the chopstick ladder',
   family: 'masonry',
-  size: [SHRINE.hx * 2 + 0.004, SHRINE.h + 0.263, 0.73],
+  size: [SHRINE.hx * 2 + 0.004, SHRINE.h + 0.333, 0.73],
   usedBy: ['den'],
   surface: 'wood',
   shadow: true,
@@ -355,34 +474,71 @@ const chestStockDef = def({
   colliders: () => [box([CHEST.thickness / 2, CHEST_STOCK.h / 2, CHEST.length / 2], [0, CHEST_STOCK.h / 2, 0])],
 });
 
-/** Obaa Miso's stove: a tin can with a vent, bottle-cap pot rests, a pot, a flue to the kitchen above, a chopping block. Wall at z = -0.28. */
+/**
+ * Obaa Miso's stove: a big tin can (P7-303: its faded paint label still on it, not a black box) with a fire door swung
+ * open on the coals, a ring burner glowing under a dented copper kettle on three bottle-cap rests, a flue out of the can's
+ * back up the wall to the kitchen above, and a chopping block. Wall at z = -0.28.
+ */
 function stove(b: PartBuilder): void {
   const sx = -0.08;
   const sz = -0.13;
-  b.cyl('rust', 0xd6b896, 0.092, 0.095, 0.22, { at: [sx, 0.11, sz] }, 18);
-  b.torus('steel', 0xa0a4ab, 0.093, 0.0045, { at: [sx, 0.218, sz], rot: [HALF_PI, 0, 0] }, 5, 18);
-  b.torus('steel', 0x8c9098, 0.095, 0.0035, { at: [sx, 0.05, sz], rot: [HALF_PI, 0, 0] }, 5, 18);
-  // Vent door at the front with the fire glowing behind it.
-  b.box('rubber', 0x120e0c, [0.07, 0.075, 0.014], { at: [sx, 0.075, sz + 0.088] });
-  b.box('glow', 0xff8a2a, [0.05, 0.034, 0.004], { at: [sx, 0.058, sz + 0.093] });
-  b.box('steel', 0x9aa0a8, [0.082, 0.007, 0.012], { at: [sx, 0.118, sz + 0.09] });
-  // Pot rests (three bottle caps) and the pot.
+  const R = 0.093;
+  const top = 0.22;
+  // The can: pale tin, a printed band of faded red and cream round its middle, soot darker toward the top, rolled rims.
+  let from = b.parts.length;
+  b.cyl('enamel', 0xa8a092, R - 0.001, R + 0.002, top, { at: [sx, top / 2, sz] }, 20);
+  b.cyl('paint', 0x9a4632, R + 0.0012, R + 0.0018, 0.07, { at: [sx, 0.15, sz] }, 20);
+  b.cyl('paint', 0xc8bc9e, R + 0.0016, R + 0.002, 0.014, { at: [sx, 0.15, sz] }, 20);
+  // Soot up the top, rust and grime round the foot, streaks down the sides (an old can, not a new tin).
+  b.shade(from, (x, y, z) => (0.95 - 0.4 * Math.max(0, (y - 0.12) / 0.1) - 0.25 * Math.max(0, 1 - y / 0.04)) * (0.82 + 0.18 * (0.5 + 0.5 * Math.sin(Math.atan2(z - sz, x - sx) * 7 + y * 30))));
+  for (const y of [0.05, 0.1, 0.19]) b.torus('steel', 0xa0a4ab, R + 0.002, 0.0028, { at: [sx, y, sz], rot: [HALF_PI, 0, 0] }, 5, 20);
+  b.torus('steel', 0x8c9098, R, 0.0045, { at: [sx, top - 0.002, sz], rot: [HALF_PI, 0, 0] }, 5, 20);
+  // The fire door: a dark iron frame round the mouth, the coals glowing in it (brighter at their middle), little flames
+  // licking up, the door swung open on its left hinge.
+  const fz = sz + R;
+  b.box('rust', 0x3a2c24, [0.082, 0.07, 0.012], { at: [sx, 0.07, fz - 0.004] });
+  for (const y of [-1, 1]) b.box('rust', 0x5a463a, [0.082, 0.009, 0.006], { at: [sx, 0.07 + y * 0.0305, fz + 0.004] });
+  for (const x of [-1, 1]) b.box('rust', 0x5a463a, [0.009, 0.07, 0.006], { at: [sx + x * 0.0365, 0.07, fz + 0.004] });
+  from = b.parts.length;
+  b.box('glow', 0xb83c0e, [0.064, 0.052, 0.002], { at: [sx, 0.068, fz + 0.0025] });
+  b.shade(from, (x, y) => 0.45 + 0.55 * (1 - Math.min(1, Math.hypot((x - sx) / 0.032, (y - 0.058) / 0.03))));
+  for (const [dx, hgt] of [[-0.018, 0.022], [0, 0.03], [0.016, 0.02]] as const) b.cyl('glow', 0xd8661a, 0, 0.007, hgt, { at: [sx + dx, 0.05 + hgt / 2, fz + 0.0065], scale: [1, 1, 0.4] }, 6);
+  for (const [dx, dy] of [[-0.02, 0.048], [0.004, 0.046], [0.022, 0.05]] as const) b.sphere('glow', 0xc8400e, 0.006, { at: [sx + dx, dy, fz + 0.006], scale: [1.3, 0.7, 0.5] }, 6);
+  b.group({ at: [sx - 0.041, 0.07, fz + 0.006], rot: [0, -1.9, 0] }, () => {
+    b.box('rust', 0x7a6050, [0.072, 0.062, 0.005], { at: [0.036, 0, 0] });
+    for (const y of [-0.012, 0, 0.012]) b.box('rust', 0x3a2c24, [0.04, 0.004, 0.003], { at: [0.036, y, 0.003] });
+    b.cyl('steel', 0x8c9098, 0.004, 0.004, 0.012, { at: [0.066, 0, 0.006], rot: [HALF_PI, 0, 0] }, 6);
+  });
+  for (const y of [0.05, 0.09]) b.cyl('steel', 0x6a6e74, 0.004, 0.004, 0.014, { at: [sx - 0.041, y, fz + 0.006] }, 6);
+  // The top: a dark plate with a ring burner glowing round its middle, little flame tips round the ring, three pot
+  // rests (bottle caps) standing on it.
+  b.cyl('rust', 0x4a3a30, R - 0.004, R - 0.004, 0.004, { at: [sx, top + 0.001, sz] }, 20);
+  b.torus('glow', 0xff8a30, 0.042, 0.0045, { at: [sx, top + 0.004, sz], rot: [HALF_PI, 0, 0] }, 5, 20);
+  for (let i = 0; i < 10; i++) {
+    const a = (i / 10) * Math.PI * 2;
+    b.cyl('glow', i % 2 ? 0xffc060 : 0x7ab8ff, 0, 0.004, 0.012, { at: [sx + Math.cos(a) * 0.042, top + 0.011, sz + Math.sin(a) * 0.042] }, 5);
+  }
   for (let i = 0; i < 3; i++) {
     const a = i * 2.094 + 0.4;
-    cap(b, 0xb8bcc4, [sx + Math.cos(a) * 0.04, 0.22, sz + Math.sin(a) * 0.04]);
+    cap(b, 0xb8bcc4, [sx + Math.cos(a) * 0.062, top + 0.003, sz + Math.sin(a) * 0.062]);
   }
-  const outer: Array<[number, number]> = [[0, 0], [0.05, 0], [0.058, 0.012], [0.062, 0.08], [0.066, 0.088]];
-  const inner: Array<[number, number]> = [[0.066, 0.088], [0.062, 0.084], [0.058, 0.014], [0, 0.014]];
-  b.lathe('metal', 0x3a3a40, outer, { at: [sx, 0.2258, sz] }, 18);
-  b.lathe('metal', 0x2c2c32, inner, { at: [sx, 0.2258, sz] }, 18);
-  b.cyl('glue', 0xa8723a, 0.056, 0.056, 0.002, { at: [sx, 0.2258 + 0.068, sz] }, 18);
-  b.torus('metal', 0x2c2c32, 0.012, 0.0022, { at: [sx + 0.074, 0.2258 + 0.07, sz], rot: [0, HALF_PI, 0] }, 4, 10);
-  // Wooden spoon (a chopstick) resting in the pot.
-  b.cyl('wood', 0xe0c88e, 0.0028, 0.0034, 0.13, { at: [sx + 0.02, 0.2258 + 0.1, sz - 0.01], rot: [0.5, 0, -0.4] }, 5);
-  // Flue: up from the lid, a bend, then along the back wall to the ceiling.
-  const flue: V3[] = [[sx - 0.02, 0.3, sz - 0.02], [sx - 0.02, 0.5, sz - 0.04], [sx - 0.02, 0.7, sz - 0.12], [sx - 0.02, 0.9, sz - 0.14], [sx - 0.02, 1.9, sz - 0.14]];
-  b.tube('rust', 0xc8b49a, flue, 0.028, undefined, 8, 20);
-  for (const y of [1.0, 1.5]) b.box('steel', 0x9aa0a8, [0.07, 0.016, 0.03], { at: [sx - 0.02, y, sz - 0.135] });
+  // The kettle: a dented copper belly on the rests, a domed lid with a black knob, a spout up the front right, a wire
+  // bail with a wrapped grip over the top.
+  const ky = top + 0.009;
+  from = b.parts.length;
+  b.lathe('metal', 0xc8845a, [[0, 0], [0.05, 0], [0.06, 0.008], [0.066, 0.028], [0.062, 0.048], [0.048, 0.064], [0.03, 0.07], [0.028, 0.072], [0, 0.072]], { at: [sx, ky, sz] }, 20);
+  b.shade(from, (x, y, z) => 0.82 + 0.25 * Math.min(1, (y - ky) / 0.05) - 0.12 * (0.5 + 0.5 * Math.sin((x - sx) * 140 + (z - sz) * 90)));
+  b.lathe('metal', 0xb87a52, [[0.031, 0], [0.026, 0.008], [0.012, 0.014], [0, 0.015]], { at: [sx, ky + 0.07, sz] }, 16);
+  b.sphere('rubber', 0x1c1a18, 0.0065, { at: [sx, ky + 0.088, sz], scale: [1, 0.8, 1] }, 8);
+  b.tube('metal', 0xc07a50, [[sx + 0.045, ky + 0.02, sz + 0.03], [sx + 0.07, ky + 0.04, sz + 0.046], [sx + 0.085, ky + 0.07, sz + 0.055], [sx + 0.092, ky + 0.084, sz + 0.06]], 0.0062, undefined, 7, 10);
+  b.torus('metal', 0xa86a44, 0.0062, 0.0014, { at: [sx + 0.092, ky + 0.084, sz + 0.06], rot: [HALF_PI - 0.6, 0, 0.5] }, 4, 10);
+  b.add('steel', 0x9aa0a8, new THREE.TorusGeometry(0.061, 0.0018, 4, 16, Math.PI), { at: [sx, ky + 0.05, sz], rot: [0, 0.6, 0] });
+  b.cyl('rubber', 0x2a2420, 0.004, 0.004, 0.04, { at: [sx, ky + 0.111, sz], rot: [0, 0.6, HALF_PI] }, 6);
+  // Flue: out of the can's back, a bend, then up the back wall to the ceiling, a collar and two wall brackets.
+  const flue: V3[] = [[sx + 0.03, 0.17, sz - 0.07], [sx + 0.03, 0.17, sz - 0.11], [sx + 0.02, 0.24, sz - 0.14], [sx + 0.02, 0.5, sz - 0.14], [sx + 0.02, 1.9, sz - 0.14]];
+  b.tube('rust', 0xc8b49a, flue, 0.026, undefined, 8, 20);
+  b.cyl('steel', 0x8c9098, 0.03, 0.03, 0.02, { at: [sx + 0.02, 0.4, sz - 0.14] }, 10);
+  for (const y of [1.0, 1.5]) b.box('steel', 0x9aa0a8, [0.07, 0.016, 0.03], { at: [sx + 0.02, y, sz - 0.135] });
   // Chopping block with a rice ball, a knife and a bowl.
   b.box('wood', 0xcbb08e, [0.19, 0.1, 0.2], { at: [0.14, 0.05, -0.05] });
   b.sphere('paint', 0xf2eee2, 0.024, { at: [0.12, 0.124, -0.07], scale: [1, 0.9, 1] }, 10);
@@ -685,24 +841,126 @@ const tetsuDef = def({
   },
 });
 
-/** The wardrobe: two posts and a bar, hats and scarves on hangers, a steel mirror, sunglasses. Wall at z = -0.15. */
+/** P7-303: the wardrobe rail's height and depth (its hangers hook over it). */
+const RAIL = { y: 0.54, z: -0.05 } as const;
+
+/**
+ * P7-303: a garment on a hanger from the wardrobe rail, centred on x: a wooden hanger hooked over the rail by a wire hook,
+ * the cloth a front and a back layer pinched together at the sides, hanging from the hanger's shoulders in vertical folds
+ * that deepen toward a flared hem, the folds' hollows shaded (flat cloth reads as a card at rat scale). `bands` are
+ * stripes across it (an obi, a hem band) that follow the folds; `sleeves` hang two from the shoulders.
+ */
+function garment(b: PartBuilder, x: number, w: number, h: number, color: number, seed: number, opts: { bands?: Array<[number, number, number]>; sleeves?: boolean } = {}): void {
+  const shoulder = RAIL.y - 0.02;
+  const slope = 0.012;
+  const pitch = w / (2.5 + (seed % 2));
+  const fold = (u: number): number => Math.sin((u / pitch) * Math.PI * 2 + seed);
+  /** The cloth surface at (u across, down 0..1), for the front (+1) or back (-1) layer. */
+  const at = (u: number, down: number, side: number): V3 => {
+    const edge = Math.min(1, Math.abs(u) / (w / 2));
+    const flare = 1 + 0.14 * down ** 1.4;
+    const y = shoulder + 0.003 - slope * edge * (1 - down) - down * h + 0.004 * down * Math.sin(u * 90 + seed);
+    const z = side * 0.0045 * (1 - edge ** 4) * (1 - 0.4 * down) + 0.0055 * (0.25 + 0.75 * down) * fold(u);
+    return [x + u * flare, y, RAIL.z + z];
+  };
+  const layer = (side: number, u0: number, u1: number, d0: number, d1: number, col: number, lift = 0): void => {
+    const g = new THREE.PlaneGeometry(1, 1, 10, 8);
+    const pos = g.getAttribute('position') as THREE.BufferAttribute;
+    for (let i = 0; i < pos.count; i++) {
+      const u = u0 + (pos.getX(i) + 0.5) * (u1 - u0);
+      const down = d0 + (0.5 - pos.getY(i)) * (d1 - d0);
+      const p = at(u, down, side);
+      pos.setXYZ(i, p[0], p[1], p[2] + side * lift);
+    }
+    g.computeVertexNormals();
+    const geo = side > 0 ? g : flipped(g);
+    if (geo !== g) g.dispose(); // flipped makes a copy: the plane is a temporary (region_leak counts every geometry)
+    const from = b.parts.length;
+    b.add('cloth', col, geo);
+    b.shade(from, (px, py) => (0.45 + 0.7 * (0.5 + 0.5 * fold((px - x) / 1.07))) * (0.8 + 0.25 * Math.min(1, (shoulder - py) / h)));
+  };
+  for (const side of [1, -1]) {
+    layer(side, -w / 2, w / 2, 0, 1, color);
+    // The inside faces (seen up the hem from a rat's eye), a shade darker.
+    const g = new THREE.PlaneGeometry(1, 1, 10, 4);
+    const pos = g.getAttribute('position') as THREE.BufferAttribute;
+    for (let i = 0; i < pos.count; i++) {
+      const p = at(-w / 2 + (pos.getX(i) + 0.5) * w, 0.6 + (0.5 - pos.getY(i)) * 0.4, side);
+      pos.setXYZ(i, p[0], p[1], p[2] - side * 0.0004);
+    }
+    g.computeVertexNormals();
+    const inner = side > 0 ? flipped(g) : g;
+    if (inner !== g) g.dispose();
+    b.add('cloth', new THREE.Color(color).multiplyScalar(0.55).getHex(), inner);
+  }
+  for (const [d0, d1, col] of opts.bands ?? []) for (const side of [1, -1]) layer(side, -w / 2 - 0.0005, w / 2 + 0.0005, d0, d1, col, 0.0007);
+  if (opts.sleeves) {
+    for (const s of [-1, 1]) {
+      const top = at(s * w / 2, 0.02, 1);
+      const len = h * 0.62;
+      const from = b.parts.length;
+      b.cyl('cloth', color, 0.009, 0.012, len, { at: [top[0] + s * 0.006, top[1] - len / 2, RAIL.z], rot: [0, 0, s * 0.08] }, 8);
+      b.shade(from, (_px, py) => 0.7 + 0.35 * Math.min(1, (top[1] - py) / len));
+      b.cyl('cloth', new THREE.Color(color).multiplyScalar(0.7).getHex(), 0.0125, 0.0125, 0.008, { at: [top[0] + s * (0.006 + len * 0.04), top[1] - len + 0.004, RAIL.z], rot: [0, 0, s * 0.08] }, 8);
+    }
+  }
+  // The hanger: a shallow wooden arch along the shoulders, the neck, and a wire hook over the rail.
+  for (const s of [-1, 1]) b.cyl('wood', 0xb08a5a, 0.0026, 0.0026, w / 2 + 0.004, { at: [x + s * (w / 4 + 0.002), shoulder - slope / 2 + 0.002, RAIL.z], rot: [0, 0, s * (HALF_PI - Math.atan2(slope, w / 2))] }, 6);
+  const neckTop = RAIL.y - 0.0085;
+  b.cyl('metal', 0xb8bcc4, 0.0012, 0.0012, neckTop - shoulder, { at: [x, (neckTop + shoulder) / 2, RAIL.z] }, 4);
+  b.add('metal', 0xb8bcc4, new THREE.TorusGeometry(0.0085, 0.0012, 4, 14, Math.PI * 1.65), { at: [x, RAIL.y, RAIL.z], rot: [0, HALF_PI, -HALF_PI] });
+}
+
+/**
+ * P7-303: a scarf hung over the rail at x: two lengths of soft cloth down the front and back, round over the rail, a twist
+ * of fold down each length, a fringe on both ends.
+ */
+function railScarf(b: PartBuilder, x: number, w: number, front: number, back: number, color: number, fringe: number, seed: number): void {
+  const r = 0.0085;
+  const total = front + back + Math.PI * r;
+  const g = new THREE.PlaneGeometry(w, total, 4, 28);
+  const pos = g.getAttribute('position') as THREE.BufferAttribute;
+  const path = (t: number): [number, number] => {
+    if (t < front) return [RAIL.y - (front - t), r];
+    if (t < front + Math.PI * r) {
+      const a = (t - front) / r;
+      return [RAIL.y + Math.sin(a) * r, Math.cos(a) * r];
+    }
+    return [RAIL.y - (t - front - Math.PI * r), -r];
+  };
+  for (let i = 0; i < pos.count; i++) {
+    const t = total / 2 - pos.getY(i);
+    const [y, z] = path(t);
+    const hang = Math.max(0, Math.abs(y - RAIL.y) / Math.max(front, back));
+    const u = pos.getX(i);
+    const wave = 0.004 * hang * Math.sin((u / w) * Math.PI * 2 + seed + t * 30);
+    pos.setXYZ(i, x + u * (1 - 0.25 * (1 - hang)), y, RAIL.z + z + Math.sign(z) * wave);
+  }
+  g.computeVertexNormals();
+  const from = b.parts.length;
+  // The plane maps mirrored on the front length, so its flipped copy is the outside of the whole scarf.
+  b.add('cloth', new THREE.Color(color).multiplyScalar(0.7).getHex(), g);
+  b.add('cloth', color, flipped(g));
+  b.shade(from, (px, py) => 0.62 + 0.45 * (0.5 + 0.5 * Math.sin(((px - x) / w) * Math.PI * 2 + seed + py * 40)));
+  for (const [len, side] of [[front, 1], [back, -1]] as const) {
+    for (let k = 0; k < 5; k++) b.box('cloth', fringe, [0.0018, 0.012, 0.0015], { at: [x - w * 0.4 + (k * w * 0.8) / 4, RAIL.y - len - 0.006, RAIL.z + side * r] });
+  }
+}
+
+/** The wardrobe: two posts and a rail, the clan's clothes on hangers and two scarves over the rail, a steel mirror, a fedora and sunglasses. Wall at z = -0.15. */
 function wardrobe(b: PartBuilder): void {
   b.box('wood', 0xcab08a, [0.5, 0.04, 0.28], { at: [0, 0.02, 0] });
-  for (const x of [-0.23, 0.23]) b.cyl('wood', 0xcab08a, 0.01, 0.012, 0.52, { at: [x, 0.3, -0.05] }, 6);
-  b.cyl('wood', 0xe0c88e, 0.006, 0.006, 0.5, { at: [0, 0.54, -0.05], rot: [0, 0, HALF_PI] }, 6);
-  const fabrics: Array<[number, number, number, number, number]> = [
-    [-0.15, 0.4, 0x4a5a78, 0.05, 0.2],
-    [-0.05, 0.43, 0x6a3a3a, 0.07, 0.16],
-    [0.06, 0.38, 0x2a2418, 0.1, 0.2],
-    [0.17, 0.43, 0x5a6a4a, 0.06, 0.16],
-  ];
-  for (const [x, y, col, w, h] of fabrics) {
-    b.box('cloth', col, [w, h, 0.01], { at: [x, y, -0.05] });
-    b.cyl('wood', 0xe0c88e, 0.002, 0.002, 0.05, { at: [x, y + h / 2 + 0.02, -0.05], rot: [0, 0, 0.7] }, 4);
-  }
-  b.box('cloth', GOLD, [0.1, 0.012, 0.011], { at: [0.06, 0.34, -0.05] });
-  // Red bandana cone, fedora on a base peg, sunglasses on the plank.
-  b.cyl('cloth', RED, 0.0, 0.045, 0.06, { at: [-0.2, 0.42, 0.0], scale: [1, 1, 0.3] }, 4);
+  for (const x of [-0.23, 0.23]) b.cyl('wood', 0xcab08a, 0.01, 0.012, 0.52, { at: [x, 0.3, RAIL.z] }, 6);
+  b.cyl('wood', 0xe0c88e, 0.006, 0.006, 0.5, { at: [0, RAIL.y, RAIL.z], rot: [0, 0, HALF_PI] }, 6);
+  for (const x of [-0.23, 0.23]) b.sphere('wood', 0xb89a70, 0.012, { at: [x, RAIL.y + 0.012, RAIL.z] }, 8);
+  // P7-303 (was flat cards): a red bandana and a maroon scarf over the rail, an indigo haori with sleeves, a black coat
+  // with a gold obi, a moss green shirt with a pale hem band, each on its own hanger.
+  railScarf(b, -0.198, 0.03, 0.13, 0.09, 0xc8342a, 0xe8d0b0, 1);
+  garment(b, -0.115, 0.068, 0.17, 0x4f6390, 2, { sleeves: true, bands: [[0.9, 0.96, 0x2e3a58]] });
+  railScarf(b, -0.03, 0.032, 0.17, 0.12, 0x8a3a36, 0x5a2420, 4);
+  garment(b, 0.048, 0.088, 0.2, 0x2e2a28, 5, { bands: [[0.3, 0.38, GOLD]] });
+  garment(b, 0.157, 0.062, 0.15, 0x667a50, 6, { bands: [[0.86, 0.92, 0xd8ccae]] });
+  // Fedora on a base peg, sunglasses on the plank.
   b.cyl('cloth', 0x2a2a30, 0.03, 0.032, 0.036, { at: [0.15, 0.058, 0.07] }, 12);
   b.cyl('cloth', 0x2a2a30, 0.056, 0.056, 0.004, { at: [0.15, 0.042, 0.07] }, 14);
   b.cyl('cloth', 0xc83a2a, 0.0325, 0.0325, 0.008, { at: [0.15, 0.062, 0.07] }, 12);
@@ -731,16 +989,48 @@ const wardrobeDef = def({
  */
 function hatch(b: PartBuilder): void {
   // A woven mat (the burlap weave, P2-048 attempt 3: flat cloth read as a plain red slab in the hatch close up).
-  b.box('burlap', 0xd04a3a, [0.3, 0.006, 0.2], { at: [0, 0.003, 0.17] });
-  b.box('burlap', 0x6a5440, [0.3, 0.0065, 0.016], { at: [0, 0.003, 0.09] });
-  b.box('burlap', 0x6a5440, [0.3, 0.0065, 0.016], { at: [0, 0.003, 0.25] });
+  // P7-303: still read as a slab: now a thick woven mat with a bound edge, two pale woven bands, a worn and grubby middle
+  // where the clan wipes its paws, and fringes of loose threads off both short ends. It lies on the soft route's towel
+  // (`SOFT_ROUTE.towel`, 8 mm), which covered it and its border showed through.
+  const w = 0.3;
+  const d = 0.2;
+  const zc = 0.17;
+  const t = 0.004;
+  let from = b.parts.length;
+  b.box('burlap', 0xc0503e, [w - 0.02, t, d - 0.02], { at: [0, t / 2, zc] });
+  b.shade(from, (x, _y, z) => 0.62 + 0.4 * Math.min(1, Math.hypot(x / (w * 0.32), (z - zc) / (d * 0.3)) ** 1.5));
+  // The bound edge: a rolled border of dark cloth round all four sides, a little proud of the weave.
+  from = b.parts.length;
+  for (const s of [-1, 1]) {
+    b.cyl('cloth', 0x5a3a2c, 0.0035, 0.0035, w, { at: [0, 0.0035, zc + s * (d / 2 - 0.004)], rot: [0, 0, HALF_PI] }, 6);
+    b.cyl('cloth', 0x5a3a2c, 0.0035, 0.0035, d - 0.008, { at: [s * (w / 2 - 0.004), 0.0035, zc], rot: [HALF_PI, 0, 0] }, 6);
+  }
+  b.shade(from, (_x, y) => 0.7 + 0.5 * Math.min(1, y / 0.006));
+  // Two pale woven bands across the short way.
+  for (const x of [-0.09, 0.09]) b.box('burlap', 0xe0c8a0, [0.018, 0.0012, d - 0.024], { at: [x, t + 0.0005, zc] });
+  // Fringes: loose threads off both short ends, splayed a little.
+  for (const s of [-1, 1]) {
+    for (let k = 0; k < 13; k++) {
+      const z = zc - d / 2 + 0.012 + (k / 12) * (d - 0.024);
+      const len = 0.014 + 0.006 * (hashNoise(k, s, 3) * 0.5 + 0.5);
+      b.box('cloth', 0xd8b890, [len, 0.0016, 0.0022], { at: [s * (w / 2 + len / 2 - 0.002), 0.0012, z], rot: [0, hashNoise(k, s, 4) * 0.35, 0] });
+    }
+  }
+  // Grit and a few dry paw prints on the worn middle.
+  for (let k = 0; k < 4; k++) {
+    const x = -0.05 + k * 0.035;
+    const z = zc + (k % 2 ? 0.02 : -0.015);
+    for (const [dx, dz, r] of [[0, 0, 0.006], [-0.006, -0.009, 0.0025], [0, -0.011, 0.0025], [0.006, -0.009, 0.0025]] as const) {
+      b.cyl('burlap', 0x6a3a2c, r, r, 0.0006, { at: [x + dx, t + 0.0003, z + dz] }, 8);
+    }
+  }
 }
 
 const hatchDef = def({
   id: 'den_hatch',
-  label: 'red doormat in front of the round hatch',
+  label: 'red woven doormat in front of the round hatch (the hatch is open_hatch_tunnel)',
   family: 'masonry',
-  size: [0.3, 0.0065, 0.2],
+  size: [0.335, 0.007, 0.2],
   usedBy: ['den', 'M01'],
   surface: 'cloth',
   shadow: false,

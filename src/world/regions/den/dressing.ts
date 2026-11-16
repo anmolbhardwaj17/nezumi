@@ -315,11 +315,12 @@ export const WALL_SKETCH = { w: 0.2, h: 0.15 } as const;
 function wallSketch(b: PartBuilder): void {
   const { w, h } = WALL_SKETCH;
   const g = sheetGeometry(w, h, 71, [0.002, 0.002, 0.003, 0.002], 0, 0.011);
-  sheet(b, 0xccd2cc, 0xaab0aa, g, [0, h / 2, 0.0012]);
+  // P7-303: an old warm grey sheet (it was a bright cool white card under Denki's lamp).
+  sheet(b, 0xa49c86, 0x857e6c, g, [0, h / 2, 0.0012]);
   const z = 0.0016;
   b.group({ at: [0, h / 2, 0] }, () => {
-    for (let k = -4; k <= 4; k++) line(b, 0xa4b4c0, k * 0.02, -h / 2 + 0.012, k * 0.02, h / 2 - 0.012, z - 0.0001, 0.0006);
-    for (let k = -3; k <= 3; k++) line(b, 0xa4b4c0, -w / 2 + 0.012, k * 0.02, w / 2 - 0.012, k * 0.02, z - 0.0001, 0.0006);
+    for (let k = -4; k <= 4; k++) line(b, 0x8a9296, k * 0.02, -h / 2 + 0.012, k * 0.02, h / 2 - 0.012, z - 0.0001, 0.0006);
+    for (let k = -3; k <= 3; k++) line(b, 0x8a9296, -w / 2 + 0.012, k * 0.02, w / 2 - 0.012, k * 0.02, z - 0.0001, 0.0006);
     const ink = 0x34363c;
     // The loop.
     line(b, ink, -0.07, 0.04, 0.07, 0.04, z);
@@ -350,14 +351,15 @@ function beadString(b: PartBuilder): void {
     const t = i / n;
     pts.push([-span / 2 + t * span, top - sag * (1 - (2 * t - 1) ** 2), 0.007 + 0.002 * hashNoise(i, 1, 7)]);
   }
-  b.tube('rubber', 0x3a2a22, pts, 0.0009, undefined, 4, 40);
+  b.tube('rubber', 0x3a2a22, pts, 0.0013, undefined, 4, 40);
   const curve = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)));
-  const colors: Array<[PropMatId, number]> = [['wood', 0x8a5a3a], ['glass', 0xc8a050], ['plastic', 0xb8322a], ['wood', 0x6a4a30], ['glass', 0x4a9a96], ['plastic', 0xe8e0d0]];
-  const beads = 15;
+  // P7-303: bigger, paler beads (at 5 mm they vanished at game distance).
+  const colors: Array<[PropMatId, number]> = [['wood', 0xb07a4a], ['glass', 0xe0b860], ['plastic', 0xd8402e], ['wood', 0x9a6a40], ['glass', 0x5ec0b8], ['plastic', 0xf0e8d8]];
+  const beads = 13;
   for (let i = 0; i < beads; i++) {
     const p = curve.getPoint(0.08 + (i / (beads - 1)) * 0.84);
     const [mat, color] = colors[i % colors.length]!;
-    const r = mat === 'wood' ? 0.0058 : 0.0048;
+    const r = mat === 'wood' ? 0.0085 : 0.0072;
     b.sphere(mat, color, r, { at: [p.x, p.y, Math.max(p.z, r + 0.001)] }, 8);
   }
   for (const s of [-1, 1]) {

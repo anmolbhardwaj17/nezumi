@@ -90,6 +90,8 @@ import { buildDampPatches } from './damp';
  */
 
 const HALF_PI = Math.PI / 2;
+/** The soft route's folded towel by the hatch (its top; the doormat lies on it, P7-303). */
+const TOWEL_TOP = 0.008;
 const pick = <T>(list: readonly T[], i: number): T => list[((i % list.length) + list.length) % list.length] as T;
 /**
  * P2B-009: the den's visible light sources for the Medium reflection cards (its glow props are merged prop batches, and
@@ -727,9 +729,9 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
       colliders.push(yawBox(cx, t / 2, cz, [len / 2, t / 2, R.width / 2], yaw, `soft_runner_${i}`, 'cloth'));
     }
     const tw = R.towel;
-    rb.box('cloth', 0x9c917c, [tw.x1 - tw.x0, 0.008, tw.z1 - tw.z0], { at: [(tw.x0 + tw.x1) / 2, 0.004, (tw.z0 + tw.z1) / 2] });
+    rb.box('cloth', 0x9c917c, [tw.x1 - tw.x0, TOWEL_TOP, tw.z1 - tw.z0], { at: [(tw.x0 + tw.x1) / 2, TOWEL_TOP / 2, (tw.z0 + tw.z1) / 2] });
     rb.box('cloth', 0x6e3a30, [tw.x1 - tw.x0 + 0.002, 0.0085, 0.025], { at: [(tw.x0 + tw.x1) / 2, 0.004, tw.z0 + 0.06] });
-    colliders.push(boxFromBounds([tw.x0, 0, tw.z0], [tw.x1, 0.008, tw.z1], { tag: 'soft_towel', surface: 'cloth' }));
+    colliders.push(boxFromBounds([tw.x0, 0, tw.z0], [tw.x1, TOWEL_TOP, tw.z1], { tag: 'soft_towel', surface: 'cloth' }));
     if (!past) {
       // Denki's LED bead string (a balance line): a black wire tied at the bench's front corner, beads hanging under it (the paws
       // walk the top), tied off on a chopstick post that stands in a thimble of bottle caps by the hatch.
@@ -784,7 +786,8 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   at(past ? 'den_bench_past' : 'den_bench', BENCH.cx, 0, BENCH.cz);
   at('den_tetsu_mat', TETSU.cx, 0, TETSU.cz);
   at('den_wardrobe', WARDROBE.cx, 0, WARDROBE.cz, HALF_PI);
-  at('den_hatch', HATCH.x, 0, HATCH.z, -HALF_PI);
+  // P7-303: the doormat lies on the soft route's towel (it was under it, its border poking through).
+  at('den_hatch', HATCH.x, TOWEL_TOP, HATCH.z, -HALF_PI);
   // Openings (P2-048): the tunnel behind the hatch, the culvert at the trench's south end, a gnawed hole in Haru's room.
   at('open_hatch_tunnel', HATCH.x, 0, HATCH.z, -HALF_PI);
   at('open_culvert', CULVERT_X, -TRENCH.depth, DEN.z1, Math.PI);

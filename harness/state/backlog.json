@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-16T22:53:26.867Z",
+  "updated": "2026-11-16T23:18:42.439Z",
   "phases": [
     {
       "id": "P0",
@@ -22604,6 +22604,40 @@
       "summary": "The drains leak was in the sento: its cooler bottle merge disposed only the indexed originals, leaking 32 toNonIndexed copies per sento build; both sets now disposed after the merge. Census flat (207 sento, 332 drains per round trip). Verifier PASS: drain_link, region_leak_sento and region_leak_storm_drains 3/3; cooler and bottles render fully at rat eye, sento views and look ok; M31 and M26 ok; quick OK (fresh tree).",
       "verified": "verifier PASS on snapshot 65b37051 (2026-11-17)",
       "commit": "7f8db07e"
+    },
+    {
+      "id": "P7-323",
+      "phase": "P7",
+      "title": "PropBatch: key merged meshes by shadow so shadow:false props stop casting",
+      "desc": "Found by the P7-303 builder: PropBatch merges by (surface, cell) and a merged mesh casts if any member casts, so props marked shadow:false still cast. The den is one 20 m cell, so DEN_DRESS adds about 15k shadow-pass triangles. Add the shadow flag to the merge key (or split cast and non-cast members) so non-casting props never reach the shadow pass. Shared system: every region uses PropBatch.",
+      "accept": [
+        "den shadow-pass triangles drop by about 15k with DEN_DRESS; no region gains a draw over its budget (medium_dpr2 for den, shotengai west and east, koban, harbor, pachinko, kujo); shadows of casting props unchanged by eye in 3 regions; quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "perf",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-16T23:18:42.389Z"
+    },
+    {
+      "id": "P7-324",
+      "phase": "P7",
+      "title": "Den hub floor reads blue-teal at night (east room)",
+      "desc": "From the P7-281 and P7-303 verifiers and builder: the den hub floor in the east room reads blue-teal at night (ea_den_night_bench floor about 35,54,60) from the grate moonlight, the hatch lamp and the den grade's teal slate shadow. Denki's lamp was already cooled to white. Decide the fix (cool the moon or hatch cast on the east room, warm the floor albedo, or a local grade) without losing the style bible teal accents; the den hub is in 15 missions. Also: the indigo soft-route runner reads as a flat blue slab; the cloth patch reads a bit foil-like.",
+      "accept": [
+        "den_night_bench and den_hub_rank floors read neutral grey-brown by eye, accents kept; huecheck ok; den_medium_dpr2 ok; den rebaked; M01 ok; quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-16T23:18:42.439Z"
     }
   ]
 }
