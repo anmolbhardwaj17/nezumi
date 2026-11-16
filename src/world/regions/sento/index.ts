@@ -789,8 +789,10 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
           lit.push(bottleGeometry(t, [inner.x0 + 0.1 + ((i + ri) % 3) * 0.012, row.y + 0.001, z], (((i * 7 + ri * 3) % 5) - 2) * 0.12));
         });
       });
-      const litGeo = mergeGeometries(lit.map((g) => (g.index ? g.toNonIndexed() : g)), false);
-      lit.forEach((g) => g.dispose());
+      // P7-322: the non-indexed copies are new geometries too; dispose both sets (32 leaked per sento load before).
+      const litFlat = lit.map((g) => (g.index ? g.toNonIndexed() : g));
+      const litGeo = mergeGeometries(litFlat, false);
+      for (const g of new Set([...lit, ...litFlat])) g.dispose();
       if (!litGeo) throw new Error('sento cooler merge failed');
       const coolerTex = makeCoolerAtlas();
       disposers.push(() => coolerTex.dispose());
