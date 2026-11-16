@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-16T22:33:49.142Z",
+  "updated": "2026-11-16T22:53:26.867Z",
   "phases": [
     {
       "id": "P0",
@@ -21841,7 +21841,8 @@
         "From P7-284 verifier (pachinko polish): pk_route_b_2 (0.081) and pk_route_b_4 (0.137) borderline dim, add a small fill at the island B gap ladder; folded step ladder reads like shelf brackets side-on; staff corridor left wall still a plain teal slab past the first cable and carton (add a notice board or pipe run).",
         "From P7-285 verifier (kujo polish): west hall empty pallet corner very dark at rat eye; kujo_p2_dock_lip borderline dim; gas warning floor wash smaller with lampReach 1.1, try 1.4 if a playtest wants more.",
         "From P7-300 verifier (polish): back alley beer crates (red, yellow) and drain watch post crates (blue, yellow, red) are very saturated against the dim alley and sewer palettes; mute them a little. Kurosawa tank seams and rivets are faint at game distance; no in-game shot frames the watch post or the whole tank yet.",
-        "From P7-321 verifier (shrine polish, low): looking straight up at trees_n a pale blue-white soft glare blob sits beside the torii (stays with crowns hidden: lantern light volume or mist sprite); gate step fronts now a little plain."
+        "From P7-321 verifier (shrine polish, low): looking straight up at trees_n a pale blue-white soft glare blob sits beside the torii (stays with crowns hidden: lantern light volume or mist sprite); gate step fronts now a little plain.",
+        "From P7-301 verifier (polish): yakitori hood underside a near-black plane at rat eye; ramen awning standalone audit tile reads as a dark navy slab (fine in game); ramen doormat a flat bright red rectangle; ramen rat-eye view a bit dim."
       ],
       "created": "2026-11-14T08:40:31.072Z"
     },
@@ -22152,11 +22153,15 @@
       "agent": "builder",
       "priority": 2,
       "kind": "polish",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-14T11:31:10.365Z",
-      "started": "2026-11-16T21:40:14.614Z"
+      "started": "2026-11-16T21:40:14.614Z",
+      "done": "2026-11-16T22:53:26.794Z",
+      "summary": "Ramen front: plinth, koshi wainscot, posts, beam, half-open sliding door with lit paper panes, warmer wood; awning lining, seams, piping and a printed valance. Yakitori stall: board cladding with battens, menu tags, enamel hood with lamp strip, flue, own lantern, skewers, menu board. +0 draws in the arcade west (209 calls, 217 MB), gadoshita 162. Verifier PASS: both read as real props at game camera and rat eye, Japanese signs render; shotengai_west and gadoshita medium_dpr2 ok; gadoshita routes A and B and region_leak ok; M04 and M17 ok; own quick OK.",
+      "verified": "verifier PASS on snapshot 4ba1a76b (2026-11-17)",
+      "commit": "d0fbdd14"
     },
     {
       "id": "P7-302",
