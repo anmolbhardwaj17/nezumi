@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-16T23:19:00.530Z",
+  "updated": "2026-11-16T23:51:37.454Z",
   "phases": [
     {
       "id": "P0",
@@ -22198,13 +22198,17 @@
       "agent": "builder",
       "priority": 2,
       "kind": "polish",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "From P7-281 verifier (polish): hub floor still reads blue-teal at night (ea_den_night_bench floor 35,54,60), likely grate moonlight or bake: cool the moon or hatch cast on the east room or warm the floor albedo; Denki's wiring sketch is a bright flat white card, dim or warm it; bead string near invisible at game distance; cloth patch reads a bit foil-like; check why DEN_DRESS adds about 15k shadow-pass triangles though prefabs set shadow:false."
       ],
       "created": "2026-11-14T11:31:10.472Z",
-      "started": "2026-11-16T22:33:49.141Z"
+      "started": "2026-11-16T22:33:49.141Z",
+      "done": "2026-11-16T23:51:37.378Z",
+      "summary": "Den hub props rebuilt: roofed hokora with candles, offerings on a cloth and a curtain; stove drum with burner glow, kettle and flue; wardrobe garments pleated on hangers with a rail scarf; framed porthole hatch and a fringed doormat on the soft route towel; Denki's sketch dimmed, beads larger. Verifier PASS: propaudit and in-game shots read as real props, shrine a lit focal point in M01, talk shots clear, past den keeps its sepia look; den_medium_dpr2 and den bake ok; M01 ok; own quick OK.",
+      "verified": "verifier PASS on snapshot ad11100f (2026-11-17)",
+      "commit": "f5544d46"
     },
     {
       "id": "P7-304",
@@ -22637,7 +22641,9 @@
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From P7-303 verifier: the wardrobe garments sit in a dark corner (small and dim at normal distance), a little rim light would help; white-yellow glow blob on the floor beside the bowl in den_hub_miso (pre-existing); den hatch hinges not visible at play distance."
+      ],
       "created": "2026-11-16T23:18:42.439Z"
     }
   ]
