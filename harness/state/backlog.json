@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-16T21:05:56.370Z",
+  "updated": "2026-11-16T21:19:49.496Z",
   "phases": [
     {
       "id": "P0",
@@ -22581,10 +22581,13 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
-      "notes": [],
-      "created": "2026-11-16T17:21:56.431Z"
+      "status": "doing",
+      "attempts": 1,
+      "notes": [
+        "2026-11-17: drain_link PASSED in the P7-321 builder's quick run on main 6f... (after P7-300 merged); it failed every run before. Confirm with 3 runs first: if it now passes 3/3, find out why (P7-300 changed storm_drains/fort.ts builders) and close the task with that evidence rather than a code change."
+      ],
+      "created": "2026-11-16T17:21:56.431Z",
+      "started": "2026-11-16T21:19:49.495Z"
     }
   ]
 }
