@@ -1115,6 +1115,22 @@ export class CameraRig {
     this.swoopS = 1;
     this.lensS = CAMERA.fov.base;
     this.desiredS = CAMERA.distance.walk * this.armK;
+    // P7-334: the clocks and side choices the wall swings and nudges read start fresh too. The idle swing's judgement clock
+    // (`faceAge`, up to `faceSwing.rest` s left from the last pose) decided on which step of the settle the first judgement
+    // ran, so at back_alley denki_vent the camera came out east (yaw 0.9) or west (-1.0) of the rat by what came before.
+    this.faceAge = 0;
+    this.faceNow = this.wallNow = 0;
+    this.faceTrace = { why: '', yaws: [] };
+    this.sinceLook = 99;
+    this.sinceCut = 99;
+    this.stickMag = 0;
+    this.attending = false;
+    this.attendTurn = 0;
+    this.lineS = 0;
+    this.poleYaw = null;
+    this.poleCut = false;
+    // The last frame's "held out past a thin thing" belongs to the old camera spot.
+    this.state.through = false;
     this.fresh = true;
   }
 
@@ -3428,7 +3444,8 @@ export class CameraRig {
     // view with this step's tilt, else a level view of the counters reads as floor.
     const sp = this.state.position;
     this.fwdV.set(0, 0, -1).applyQuaternion(this.state.quaternion);
-    const tilt = this.sinceSnap > 0 && sp.lengthSq() > 0 ? Math.max(0, Math.asin(Math.max(-1, Math.min(1, this.fwdV.y))) - lookAngles({ x: sp.x, y: sp.y, z: sp.z }, rat).pitch) : 0;
+    // P7-334: not on the first step after a snap (the last frame is the old pose's camera, anywhere in the region).
+    const tilt = !this.fresh && sp.lengthSq() > 0 ? Math.max(0, Math.asin(Math.max(-1, Math.min(1, this.fwdV.y))) - lookAngles({ x: sp.x, y: sp.y, z: sp.z }, rat).pitch) : 0;
     const costAt = (yaw: number, lift = this.faceLift): { face: number; wall: number; c: number } | null => {
       const e = eAt(lift);
       const len = this.clearLength(yaw, e, arm, CAMERA.probeRadius);

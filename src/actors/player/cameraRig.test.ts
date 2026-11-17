@@ -1359,3 +1359,36 @@ describe('P7-294: the watcher nudge (CAMERA.attend)', () => {
     expect(rig.yaw).toBeCloseTo(0, 6);
   });
 });
+
+describe('P7-334: a snap frames the same whatever came before', () => {
+  it('a still rat in a corner settles to the same camera after different prior poses and look input', () => {
+    const w = makeWorld();
+    const corner = feetAt(-TEST_ROOM.halfX + 0.12, -TEST_ROOM.halfZ + 0.12);
+    const run = (prior: (rig: CameraRig) => void): number[] => {
+      const rig = new CameraRig(w, 0);
+      prior(rig);
+      rig.snap(0.3, 0.22);
+      const s = rig.settle({ feet: corner, facing: 0.3 }, 40);
+      return [rig.yaw, rig.camYaw, s.position.x, s.position.y, s.position.z, s.length];
+    };
+    const fresh = run(() => {});
+    const priors: ((rig: CameraRig) => void)[] = [
+      // Still in the same corner a while (the idle swing judged and rested), facing another way.
+      (rig) => {
+        rig.snap(-1.2, 0.3);
+        for (let i = 0; i < 50; i++) rig.update(1 / 60, { feet: corner, facing: -1.2 });
+      },
+      // Across the room, with look input just before the snap.
+      (rig) => {
+        for (let i = 0; i < 30; i++) rig.update(1 / 60, { feet: feetAt(1.2, 1.0), facing: 2 });
+        rig.applyLook({ x: 0.4, y: 0 }, defaultSettings().camera);
+        rig.moveYaw(0, 1);
+        rig.update(1 / 60, { feet: feetAt(1.2, 1.0), facing: 2, motion: { vx: 0, vz: 1, vy: 0, supported: true, free: true } });
+      },
+    ];
+    for (const p of priors) {
+      const got = run(p);
+      for (let i = 0; i < fresh.length; i++) expect(got[i]).toBeCloseTo(fresh[i] ?? 0, 6);
+    }
+  });
+});
