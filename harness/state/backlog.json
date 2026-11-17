@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-17T14:19:02.529Z",
+  "updated": "2026-11-17T14:26:20.385Z",
   "phases": [
     {
       "id": "P0",
@@ -23054,6 +23054,23 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-17T14:06:25.742Z"
+    },
+    {
+      "id": "P7-342",
+      "phase": "P7",
+      "title": "Every mission mechanic easy on phone, tablet and laptop (Anmol)",
+      "desc": "Anmol 2026-11-17: mission mechanics (cooking, saving the cat and the rest) must be easy to play on phone, tablet and laptop, never too complex. Touch tests today cover movement, some routes, kitten follow, tail hold, lines and typhoon gusts only. Audit every core mission's special mechanic by touch at 844x390 (phone) and 1180x820 (tablet) and by keyboard: gnaw and slow gnaw, carry, bulky carry and deliver, hide, keypad, magnet charm, heist entry choice, ally escort commands and mass escort, sneak takedown, bottlecap shield, pepper pellet, swim and rising water, currents and floating platforms, gas cycle puzzle, boss chase, boss fight and final boss, group combat, and any cooking or minigame step. For each: what input it needs, whether the touch layout has a clear button for it (no hidden gestures, no two-finger combos beyond move plus look), whether timing windows are forgiving (no frame-tight inputs; on touch at least as wide as on keyboard), and whether a first-time player is told what to press on that device. Write the table to docs/MOBILE_MECHANICS.md. Fix simple gaps directly (missing touch button or prompt, too-tight windows on touch); file a separate task for anything bigger.",
+      "accept": [
+        "docs/MOBILE_MECHANICS.md lists every core mission mechanic with input, touch control, timing window, device prompt and status; every mechanic playable by touch with a visible control; a touch scenario plays each mission mechanic's key moment at phone size (new scenarios where missing, can be short beats); prompts show the right device's control; keyboard and gamepad unchanged; quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "mentor",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-17T14:26:20.385Z"
     }
   ]
 }
