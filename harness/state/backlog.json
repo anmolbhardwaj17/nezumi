@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-17T03:06:26.585Z",
+  "updated": "2026-11-17T03:06:55.637Z",
   "phases": [
     {
       "id": "P0",
@@ -21834,8 +21834,8 @@
       "agent": "builder",
       "priority": 2,
       "kind": "polish",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "From P7-282 verifier (gadoshita polish): bag heaps read as smooth balloons, top bag sinks into the two under it; downpipe too clean white; odd orange stain under the junction box; west arch floor still sparse.",
         "From P7-284 verifier (pachinko polish): pk_route_b_2 (0.081) and pk_route_b_4 (0.137) borderline dim, add a small fill at the island B gap ladder; folded step ladder reads like shelf brackets side-on; staff corridor left wall still a plain teal slab past the first cable and carton (add a notice board or pipe run).",
@@ -21844,9 +21844,11 @@
         "From P7-321 verifier (shrine polish, low): looking straight up at trees_n a pale blue-white soft glare blob sits beside the torii (stays with crowns hidden: lantern light volume or mist sprite); gate step fronts now a little plain.",
         "From P7-301 verifier (polish): yakitori hood underside a near-black plane at rat eye; ramen awning standalone audit tile reads as a dark navy slab (fine in game); ramen doormat a flat bright red rectangle; ramen rat-eye view a bit dim.",
         "From P7-309 verifier: sg_route_b_alley.png lightcheck WARN too dim (mean 0.072), borderline; check whether it predates P7-309.",
-        "From P7-304 verifier: prop studio audit tile kit_counter_b still shows a round hot spot on a door (studio fill too close to deep props; game lights differ); kit_counter_a a faint glow at rat eye; drains reach umbrella sits in an unlit corner."
+        "From P7-304 verifier: prop studio audit tile kit_counter_b still shows a round hot spot on a door (studio fill too close to deep props; game lights differ); kit_counter_a a faint glow at rat eye; drains reach umbrella sits in an unlit corner.",
+        "2026-11-17: the collected polish notes 1 to 7 moved to new tasks (gadoshita and shotengai, pachinko and kujo, crates and watch post, shrine). Do only the original scope plus note 8's kitchen part: prop studio audit tile kit_counter_b round hot spot (studio fill too close to deep props) and kit_counter_a faint glow at rat eye."
       ],
-      "created": "2026-11-14T08:40:31.072Z"
+      "created": "2026-11-14T08:40:31.072Z",
+      "started": "2026-11-17T03:06:55.636Z"
     },
     {
       "id": "P7-288",
@@ -22712,6 +22714,74 @@
         "From P7-324 verifier: den west room floor in den_night_spawn leans slightly purple-pink (unchanged from before); check while working in the west corner."
       ],
       "created": "2026-11-17T02:29:25.310Z"
+    },
+    {
+      "id": "P7-327",
+      "phase": "P7",
+      "title": "Gadoshita and shotengai polish from verifiers",
+      "desc": "Collected from P7-282, P7-301 and P7-309 verifiers. Gadoshita: bag heaps read as smooth balloons and the top bag sinks into the two under it; the downpipe is too clean white; odd orange stain under the junction box; west arch floor still sparse; yakitori hood underside a near-black plane at rat eye. Shotengai: ramen doormat a flat bright red rectangle; ramen rat-eye view a bit dim; ramen awning standalone audit tile a dark navy slab (fine in game); sg_route_b_alley.png borderline dim (mean 0.072), check whether it predates P7-309.",
+      "accept": [
+        "env_audit gado and the ramen front views read by eye with each note fixed or explained; gadoshita and shotengai_west medium_dpr2 ok (west at or under 250 draws); both rebaked; M04 and M17 ok; quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-17T03:06:55.410Z"
+    },
+    {
+      "id": "P7-328",
+      "phase": "P7",
+      "title": "Pachinko and kujo dim corners and flat walls",
+      "desc": "Collected from P7-284 and P7-285 verifiers. Pachinko: pk_route_b_2 (0.081) and pk_route_b_4 (0.137) borderline dim, add a small fill at the island B gap ladder; the folded step ladder reads like shelf brackets side-on; the staff corridor left wall is still a plain teal slab past the first cable and carton (add a notice board or pipe run). Kujo: the west hall empty pallet corner is very dark at rat eye; kujo_p2_dock_lip borderline dim; the gas warning floor wash is smaller with lampReach 1.1 (try 1.4 if it reads too small).",
+      "accept": [
+        "pk_route_b_2 and _4 and the kujo dock and west hall views out of borderline dim; ladder reads as a ladder; corridor left wall dressed; gas warning still obvious; pachinko and kujo medium_dpr2 ok; rebaked; M11, M20, M43, M44 ok; quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-17T03:06:55.455Z"
+    },
+    {
+      "id": "P7-329",
+      "phase": "P7",
+      "title": "Mute bright crates in the alley and drains; frame the watch post and tank",
+      "desc": "Collected from P7-300 and P7-304 verifiers. The back alley beer crates (red, yellow) and the drain watch post crates (blue, yellow, red) are very saturated against the dim alley and sewer palettes: mute them a little (tint at placement, keep the moulded beerCrate). Kurosawa tank seams and rivets are faint at game distance. No in-game shot frames the watch post or the whole tank yet: add env_audit or look views for both. The drains reach umbrella sits in an unlit corner.",
+      "accept": [
+        "new views of the watch post and the tank read by eye; crates read muted but still coloured in back_alley and the fort; huecheck ok; back_alley, storm_drains, kurosawa medium_dpr2 ok; rebaked; M31 and M33 ok; quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-17T03:06:55.500Z"
+    },
+    {
+      "id": "P7-330",
+      "phase": "P7",
+      "title": "Shrine: soft glare blob looking up at trees_n; plain gate step fronts",
+      "desc": "From the P7-321 verifier (low): looking straight up at trees_n from rat eye a pale blue-white soft glare blob sits beside the torii; it stays with every crown hidden (likely the festival lantern light volume or a mist sprite): find it and soften or move it if it reads as a glitch. The gate step fronts now read a little plain after P7-321 softened them.",
+      "accept": [
+        "straight-up rat eye at trees_n reads by eye with no odd blob; gate step fronts read as worn stone with some detail at 1x; inari_shrine_medium_dpr2 under 600k; M23 ok; quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 4,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-17T03:06:55.546Z"
     }
   ]
 }
