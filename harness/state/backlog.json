@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-17T16:32:17.313Z",
+  "updated": "2026-11-17T16:39:06.529Z",
   "phases": [
     {
       "id": "P0",
@@ -23111,7 +23111,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "Polish from P7-338 verifier: phone caption about 25 px from REAR UP; line strip about 16 px from pause; phone chapter card labels CHAPTER 1 and GUTTER BORN about 9 to 10 px (raise to 11 or 12)."
+        "Polish from P7-338 verifier: phone caption about 25 px from REAR UP; line strip about 16 px from pause; phone chapter card labels CHAPTER 1 and GUTTER BORN about 9 to 10 px (raise to 11 or 12).",
+        "P7-347 did: fight strip type 12 px or more, LINE button clear of the chip, strips 22 px from pause, chapter card labels raised. Left: captions over 2 lines on phone and the caption to REAR UP gap need a rule (shorter phone dialogue lines or a wider box when the stick is idle); a phone toast can sit over the boss bar in a boss fight; M40 combo chip plus strip plus boss bar covered by unit tests only."
       ],
       "created": "2026-11-17T15:00:07.196Z"
     },
@@ -23185,7 +23186,9 @@
       "kind": "bug",
       "status": "doing",
       "attempts": 1,
-      "notes": [],
+      "notes": [
+        "Flake noted (low usage rule): touch_mech_carry heist case timed out once in 6 runs ('touch goto [1.5,0.01,1.92] timed out'), passed on rerun with no code change. File as a bug if it fails again."
+      ],
       "created": "2026-11-17T15:58:33.745Z",
       "started": "2026-11-17T16:07:35.038Z"
     },
