@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-17T12:11:21.142Z",
+  "updated": "2026-11-17T12:37:47.499Z",
   "phases": [
     {
       "id": "P0",
@@ -23023,12 +23023,13 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "Correction from the P7-331 verifier: the stall is not harbor_medium_dpr2 (perf scenarios run first and it passed, 60 fps). In the combined --only run views_day, views_storm and route_c printed ok, then harbor_route_d never printed and Chrome sat idle. harbor_route_d passes alone in the same snapshot (86 s). So it is route_d after other harbor scenarios in one run: a leftover state or a wait without a timeout. Log /tmp/p331v.log."
       ],
-      "created": "2026-11-17T12:05:55.689Z"
+      "created": "2026-11-17T12:05:55.689Z",
+      "started": "2026-11-17T12:37:47.498Z"
     }
   ]
 }
