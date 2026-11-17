@@ -26,6 +26,7 @@ import type { Placement } from '../../prefabs/placement';
 import { buildKujoCageMesh } from '../../raid/kujoCage';
 import { BOOT_SCALE, bootTrail } from '../../../systems/raid';
 import { DrainStorm } from '../storm_drains/storm';
+import { setStealthIntensity } from '../../../systems/lightSources';
 import { buildDocks } from './docks';
 import { RAT_VARIANTS } from '../../../actors/rat';
 import { PRISONER_LOOKS } from '../../../actors/prisoner/prisonerLine';
@@ -118,6 +119,13 @@ export const HARBOR_LOOK = {
   shedFill: 1.7,
   /** The bake's look at night (the day bake is AO only). */
   bake: { night: { bounceGain: 14, bouncePow: 1.3, aoPow: 1.6 } } as Partial<Record<string, BakeLookTweak>>,
+  /**
+   * P7-331: a flood's drawn share of its candela on the soaked night dock (rain or storm). dock_e's direct pool burned near
+   * white on the wet dock floor at dock_edge; it draws weaker, its shaft, glare and card follow the drawn number, and the
+   * stealth gem keeps the full candela (`setStealthIntensity` after the storm registers its lights). The bake is the clear
+   * night's, so it is unchanged.
+   */
+  wetNightDrawn: { dock_e: 0.4 } as Partial<Record<string, number>>,
 } as const;
 
 /** P6-025: the bake's triangle budget per part (the 60 x 40 m shell stays coarse; `tessOf` in the build). */
@@ -295,7 +303,8 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   const dockFloor = kit.surface({ texture: 'tex_loading_dock_concrete', wet: { dryRoughness: 0.6, wetRoughness: 0.52, darken: 0.97, envBoost: 0.3, cover: 0.3 }, tint: day ? HARBOR_LOOK.day.floorTint : 0xd8dcd8 });
   // The importer's seamless blend doubles the concrete's stains: a 2.4 m repeat shows it as a grid of oil marks, 1.1 m keeps them grit.
   dockFloor.userData['tileMeters'] = 1.1;
-  const yardFloor = kit.surface({ texture: 'tex_loading_dock_concrete', wet: { dryRoughness: rainy ? 0.32 : 0.6, wetRoughness: 0.24, darken: 0.85, envBoost: 0.9, cover: 0.7 }, tint: day ? HARBOR_LOOK.day.yardTint : 0xc0c6c8 });
+  // P7-331: a little less mirror in the rain (patches 0.25, were 0.21): the lamps' streaks on the dock and the yard burned near white.
+  const yardFloor = kit.surface({ texture: 'tex_loading_dock_concrete', wet: { dryRoughness: rainy ? 0.36 : 0.6, wetRoughness: 0.28, darken: 0.85, envBoost: 0.9, cover: 0.7 }, tint: day ? HARBOR_LOOK.day.yardTint : 0xc0c6c8 });
   yardFloor.userData['tileMeters'] = 1.1;
   const palletMat = kit.surface({ texture: 'tex_wooden_pallet', wet: false, tint: 0xe8dcc8 });
   const tarpMat = softenMap(kit.surface({ texture: 'tex_tarp_black_wet', wet: false, tint: HARBOR_LOOK.tarp.tint }), HARBOR_LOOK.tarp.soften);
@@ -611,6 +620,8 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   pb.torus('metal', C.steel, 0.05, 0.007, { at: [RISER.x + 0.1, 0.74, RISER.z], rot: [0, HALF_PI, 0] }, 5, 12);
 
   const floodLights: THREE.SpotLight[] = [];
+  /** P7-331: floods drawn under their candela, and the candela the gem keeps reading. */
+  const gemKept: Array<[THREE.SpotLight, number]> = [];
   const volumes: LightVolume[] = [];
   const glare: GlareSource[] = [];
   const reflectionCards: ReflectionCardSpec[] = [];
@@ -618,21 +629,27 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     const onBoat = f.id === 'boat';
     const indoors = f.at[0] > X0 && f.at[0] < X1 && f.at[2] > Z0 && f.at[2] < Z1;
     const color = indoors && !day ? SHED_LAMP : f.color;
-    const l = new THREE.SpotLight(color, f.cd, f.dist, f.id === 'yard' ? 0.95 : 0.85, 0.75, 1.25);
+    // P7-331: what the lamp draws (render), against `f.cd` what the gem reads.
+    const drawn = f.cd * (rainy && !day ? (HARBOR_LOOK.wetNightDrawn[f.id] ?? 1) : 1);
+    const l = new THREE.SpotLight(color, drawn, f.dist, f.id === 'yard' ? 0.95 : 0.85, 0.75, 1.25);
     l.name = `flood_${f.id}`;
     l.position.set(...f.at);
     l.target.position.set(...f.aim);
     l.castShadow = false;
     root.add(l, l.target);
-    const practical: Practical = { light: l, lightBase: f.cd, minOn: 1 };
+    if (drawn !== f.cd) {
+      setStealthIntensity(l, f.cd);
+      gemKept.push([l, f.cd]);
+    }
+    const practical: Practical = { light: l, lightBase: drawn, minOn: 1 };
     practicals.push(practical);
     floodLights.push(l);
     if (!day && (STORM_FLOODS as readonly string[]).includes(f.id)) {
       const axis = new THREE.Vector3(f.aim[0] - f.at[0], f.aim[1] - f.at[1], f.aim[2] - f.at[2]).normalize();
       const dir: Vec3Tuple = [axis.x, axis.y, axis.z];
       // Rain in the beam: a storm's shaft. The boat's rides on the boat (it never leaves while it is seen from here: the shaft fades with it).
-      if (rainy) volumes.push({ ...HARBOR_VOLUME, id: `harbor_vol_${f.id}`, from: [...f.at], dir, color: f.color, light: l, lightBase: f.cd });
-      glare.push({ ...HARBOR_GLARE, id: `harbor_glare_${f.id}`, at: [...f.at], axis: dir, color: f.color, light: l, lightBase: f.cd });
+      if (rainy) volumes.push({ ...HARBOR_VOLUME, id: `harbor_vol_${f.id}`, from: [...f.at], dir, color: f.color, light: l, lightBase: drawn });
+      glare.push({ ...HARBOR_GLARE, id: `harbor_glare_${f.id}`, at: [...f.at], axis: dir, color: f.color, light: l, lightBase: drawn });
       if (rainy) reflectionCards.push({ center: [...f.at], half: [0.16, 0.12, 0.1], color: f.color, intensity: 3.2, practical });
     }
     if (onBoat) continue; // The boat draws its own lamp (it moves with it).
@@ -962,6 +979,8 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     : null;
   // Plain rain has no lightning.
   if (rain && !stormy) rain.pin(0);
+  // P7-331: the storm registers a practical's gem number from its drawn one; a flood drawn weaker keeps its full candela.
+  for (const [light, cd] of gemKept) setStealthIntensity(light, cd);
   const camPos = new THREE.Vector3();
   // P6-025: the night storm's sky and the sea's slams.
   const night = variant.time !== 'day';

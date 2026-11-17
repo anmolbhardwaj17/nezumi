@@ -1,4 +1,5 @@
 import * as fs from 'node:fs';
+import * as THREE from 'three';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Vec3Tuple } from '../../../core/events';
 import { REGION_DEFS } from '../../../data/regions';
@@ -17,7 +18,7 @@ import { lineLength } from '../../../systems/balance';
 import { gustAt, shelterAt } from '../../../systems/gusts';
 import { BOAT_RUN, BoatRun, boatPullAt, gangwayLiftAt, ropeSlipAt } from './boatDeparture';
 import { BOAT, BOLLARD, DOCK, DOCK_GUSTS, DOCK_SHELTERS, ROPE, ROW_1, ROW_2, SEA_KILL, WIND } from './docksLayout';
-import { BUILT_ANCHOR_IDS, HARBOR_ANCHORS, HARBOR_BALANCE, harborBalance, HARBOR_POLES, PALLET, RAIL, ROUTES, STAIR, STUB_ANCHOR_IDS, type RouteLeg } from './layout';
+import { BUILT_ANCHOR_IDS, FLOODS, HARBOR_ANCHORS, HARBOR_BALANCE, harborBalance, HARBOR_POLES, PALLET, RAIL, ROUTES, STAIR, STUB_ANCHOR_IDS, type RouteLeg } from './layout';
 
 let built: BuiltRegion;
 let physics: PhysicsWorld;
@@ -231,6 +232,14 @@ describe('harbor docks (P6-024): ropes, boat, wind, sea', () => {
       expect(gustAt(DOCK_GUSTS, open, t)?.push[1]).toBeCloseTo(1.2, 3);
       expect(gustAt(DOCK_GUSTS, HARBOR_ANCHORS['d_row']?.pos as Vec3Tuple, t)?.shelter).toBe('lee_row_1');
       expect(gustAt(DOCK_GUSTS, [42.5, 1.2, 27.5], t)?.level).toBeGreaterThan(0.9);
+      // P7-331: dock_e draws weaker on the soaked night dock; the stealth gem keeps its full candela (the storm registers after).
+      const dockE = storm.root.getObjectByName('flood_dock_e') as THREE.SpotLight;
+      const cd = FLOODS.find((f) => f.id === 'dock_e')?.cd ?? 0;
+      expect(dockE.userData['stealthIntensity']).toBe(cd);
+      expect(dockE.intensity).toBeLessThan(cd * 0.5);
+      expect((storm.root.getObjectByName('flood_crane') as THREE.SpotLight).userData['stealthIntensity']).toBe(FLOODS.find((f) => f.id === 'crane')?.cd);
+      // The clear night draws dock_e at its candela.
+      expect((built.root.getObjectByName('flood_dock_e') as THREE.SpotLight).intensity).toBe(cd);
     } finally {
       storm.dispose();
     }
