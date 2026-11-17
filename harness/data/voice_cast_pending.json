@@ -1,0 +1,41 @@
+{
+  "_doc": "Anmol picks made 2026-11-17 while the free plan had only 3 voice slots (all used by haru, ginko, miso). Create these from their generated_voice_id (text-to-voice create) once slots are free, then move them into voice_cast.json. Preview ids may expire; if so, rerun design for that character with the stored prompt and seed.",
+  "pending": {
+    "tetsu": {
+      "preview": 1,
+      "toon": "none",
+      "prompt": "An old male cartoon rat, a grizzled yakuza boss with a scarred snout. Deep, gravelly baritone with warmth underneath, wise and dry. Steady, punchy delivery with short pauses like a larger-than-life animated crime boss, never slow or drawn out. Slight rough Japanese-flavored English accent.",
+      "preview_entry": {
+        "n": 1,
+        "id": "fJOYrUHeN5dg8LE2NAdH",
+        "duration": 17.2435625,
+        "language": "en",
+        "seed": null,
+        "files": {
+          "raw": "assets_inbox/audio_pilot/voices/design/tetsu/preview_1_raw.mp3",
+          "light": "assets_inbox/audio_pilot/voices/design/tetsu/preview_1_light.mp3",
+          "strong": "assets_inbox/audio_pilot/voices/design/tetsu/preview_1_strong.mp3"
+        },
+        "at": "2026-11-17T16:12:32.456Z"
+      }
+    },
+    "denki": {
+      "preview": 3,
+      "toon": "none",
+      "prompt": "A young male cartoon mouse, tiny and hyper, a gadget tinkerer who chews wires. High, squeaky, nasal tenor, excitable and breathless, rapid-fire technical babble. Very fast, bouncy, animated delivery like a cartoon inventor, never slow. Neutral accent with a nerdy edge.",
+      "preview_entry": {
+        "n": 3,
+        "id": "FtqvuuqGNeLvJgl9pQfK",
+        "duration": 12.201875,
+        "language": "en",
+        "seed": null,
+        "files": {
+          "raw": "assets_inbox/audio_pilot/voices/design/denki/preview_3_raw.mp3",
+          "light": "assets_inbox/audio_pilot/voices/design/denki/preview_3_light.mp3",
+          "strong": "assets_inbox/audio_pilot/voices/design/denki/preview_3_strong.mp3"
+        },
+        "at": "2026-11-17T16:12:48.506Z"
+      }
+    }
+  }
+}
