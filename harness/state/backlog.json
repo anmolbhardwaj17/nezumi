@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-17T15:04:52.696Z",
+  "updated": "2026-11-17T15:17:23.168Z",
   "phases": [
     {
       "id": "P0",
@@ -22311,7 +22311,7 @@
       "agent": "builder",
       "priority": 2,
       "kind": "tooling",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "Anmol 2026-11-14: the pilot must be a voice casting test. The dialogue has 55 speakers and about 2,500 lines (ginko 763, haru 525, miso 141, tetsu 122, denki 108, kobu 69, dobu_grunt 60, mori 36, young_tetsu 35, shiro 28, karasu 26, gonzo 24, plus about 40 minor humans and rats). Cast every named character its own voice: pick or design an ElevenLabs voice per character from STORY.md voice notes, and give minor speakers about 6 shared archetypes (officer, worker, old man, woman, Dobu thug, child or pup). Generate 3 lines per named character (one calm, one emotional or shouted, one whisper or aside, from their real dialogue) and 2 per archetype, plus the same line twice for 3 main characters to check the voice stays the same between takes. Lock voice id, model and settings per speaker in harness/data/voice_cast.json so the full batch later uses exactly these. Listening page groups by character, with keep, redo or recast per voice. Sound effects and the music cue stay in the pilot too. No full batch until Anmol approves every main voice.",
@@ -22320,7 +22320,10 @@
         "Anmol set a 9000 credit limit on the nezumi API key itself (ElevenLabs side). Keep the script's own floor too; on a quota or limit error the script stops cleanly and reports credits used."
       ],
       "created": "2026-11-14T17:42:13.485Z",
-      "started": "2026-11-17T15:00:21.295Z"
+      "started": "2026-11-17T15:00:21.295Z",
+      "done": "2026-11-17T15:17:23.149Z",
+      "summary": "Voices only (Anmol 2026-11-17). harness/bin/elevenlabs.mjs (status, voices, tts --dry and --approved, check): key from .env only and redacted, balance read before every call with a 1000 credit floor, 9000 key cap and a run budget, credit log per call. 54 pilot clips: 3 library or premade candidates each for haru, ginko, miso, tetsu, denki, kobu on the same calm, urgent and emotional lines (v3). Auto checks 38 pass, 15 warn, 1 fail (haru Liam calm too quiet). Listening page at /listening saves picks to harness/data/voice_cast.json. Credits used about 800 of 10000. Self-checked: dry run 54 calls estimate 3645; npm test 5720 passed; typecheck clean; key grep 0 hits in repo, history and logs.",
+      "commit": "3f9ca303"
     },
     {
       "id": "P7-308",
