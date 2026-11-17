@@ -2949,3 +2949,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-17 21:56 [P7-349] added: Voice round 3: Kobu plus every side character, Anmol picks
 - 2026-11-17 21:56 mentor message mmwkwnlqj handled: Tetsu and Denki voices created (5 of 30 slots used). Filed round 3 (P7-349): Kobu from cartoon library voices, plus voices for every side character and shared voices for small roles, all on the Listening page for you to finalize.
 - 2026-11-17 21:57 mentor message mmwkwotn4 handled: Made slower Denki versions (0.9x and 0.85x) and 3 new, more feminine Ginko previews. Pick on the Listening page or tell me which; the cast list updates.
+- 2026-11-17 22:01 mentor message mmwkwt7in handled: Saved: Ginko is the new preview 3 with light toon; Denki stays preview 3 at 0.85x speed. Main cast locked.

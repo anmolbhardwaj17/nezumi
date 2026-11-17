@@ -26,20 +26,22 @@
       "none": false,
       "round": 2,
       "designed": true,
-      "voice_id": "LuKXwUhwqRFbDjPqljE5",
+      "voice_id": "yB2FY9FdYJjO1F70vRun",
       "name": "nezumi_ginko",
       "source": "designed",
-      "preview_id": "LuKXwUhwqRFbDjPqljE5",
-      "preview_n": 1,
+      "preview_id": "yB2FY9FdYJjO1F70vRun",
+      "preview_n": 3,
       "seed": null,
-      "design_prompt": "An adult female cartoon rat in her thirties, sleek and sharp, a clan lieutenant and handler. Cool, smooth alto, dry and deadpan with a hint of a smirk, precise diction, rare warm smiles. Brisk, crisp, clipped delivery like an animated sidekick with attitude, never slow or sleepy. Neutral accent with a faint noir edge.",
+      "design_prompt": "An adult female cartoon rat in her thirties, sleek, graceful and sharp, a clan lieutenant and handler. Clearly feminine, warm and smooth mezzo-soprano voice with a velvety tone, cool and composed, dry wit with a hint of a smile, precise diction. Brisk, crisp delivery like a confident animated heroine, never slow, never husky or masculine. Neutral accent with a faint noir elegance.",
       "design_model": "eleven_ttv_v3",
       "sample_text": "The rain will not wait. Neither will I. Look around, then move. The fridge. Hide under it. Now. Then I will carry it as you did. Slowly, and with stubbornness.",
       "toon": {
-        "level": "none"
+        "level": "light",
+        "semitones": 3,
+        "tempo": 1.15
       },
-      "note": "",
-      "at": "2026-11-17T16:16:38.659Z"
+      "note": "Anmol 2026-11-17: redesigned more feminine, preview 3 light toon",
+      "at": "2026-11-17T16:31:12.503Z"
     },
     "miso": {
       "character": "miso",
@@ -96,9 +98,11 @@
       "design_model": "eleven_ttv_v3",
       "sample_text": "Oh, and Obaa Miso left this for you. A hachimaki. For luck, she says. Water rising! Low ring flooded! Beautiful! They are slow in it! Parts! Soldering iron! Three coils! My whole life is in these boxes!",
       "toon": {
-        "level": "none"
+        "level": "custom",
+        "semitones": 0,
+        "tempo": 0.85
       },
-      "note": "Anmol pick 2026-11-17: preview 3 raw",
+      "note": "Anmol pick 2026-11-17: preview 3 raw; Anmol 2026-11-17: slowed to 0.85x, pitch kept",
       "at": "2026-11-17T16:26:37.602Z"
     }
   }
