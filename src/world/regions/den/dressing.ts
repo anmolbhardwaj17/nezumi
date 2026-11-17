@@ -131,6 +131,14 @@ function clothBand(b: PartBuilder, x0: number, x1: number, color: number): void 
     pos.setXYZ(i, x, t + clothFold(x, z), z);
   }
   g.computeVertexNormals();
+  // P7-324: the folds' normals two thirds of the way back to up: the 8 mm wrinkles caught Denki's lamp in hard crinkled
+  // glints that read as foil; the fold shade below carries the folds.
+  const nrm = g.getAttribute('normal') as THREE.BufferAttribute;
+  const n = new THREE.Vector3();
+  for (let i = 0; i < nrm.count; i++) {
+    n.set(nrm.getX(i) * 0.35, nrm.getY(i) * 0.35 + 0.65, nrm.getZ(i) * 0.35).normalize();
+    nrm.setXYZ(i, n.x, n.y, n.z);
+  }
   const from = b.parts.length;
   b.add('cloth', color, g);
   // The folds' shade in the cloth's colour (the troughs darker, the ridges lit): at rat scale the folds' own normals barely

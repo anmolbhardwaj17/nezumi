@@ -13,6 +13,7 @@ import type { LightVolume } from '../../../render/volumes';
 import type { DripEmitter } from '../../../render/drips';
 import { lightMotionFor } from '../../../render/lightMotion';
 import { candleFlicker } from '../../../render/flicker';
+import type { LightSource } from '../../../systems/light';
 import { setStealthIntensity } from '../../../systems/lightSources';
 import type { BuildContext, BuiltRegion, CameraPose, RegionModule } from '../../region';
 import { DecalBatch, type DecalPlacement } from '../../prefabs/decals';
@@ -21,7 +22,7 @@ import { mergeStaticMeshes } from '../../prefabs/mergeStatic';
 import { addBakeFill, type BakeFill } from '../../../render/bakeData';
 import { SurfaceKit, tileForMaterial, tileOf, tiledBox } from '../../prefabs/geom';
 import { wallSconce } from '../../prefabs/lamp';
-import { PartBuilder, projectUV, type V3 } from '../../prefabs/parts';
+import { hashNoise, PartBuilder, projectUV, type V3 } from '../../prefabs/parts';
 import { holedSlab, openingShape, OPENING_PREFABS, roundTunnel, wallSlab, type Pt } from '../../prefabs/openings';
 import { eraFilter, type Placement } from '../../prefabs/placement';
 import { PropKit } from '../../prefabs/propKit';
@@ -102,8 +103,9 @@ const DEN_REFLECTION_CARDS: ReflectionCardSpec[] = [
   { center: [DRAIN_LAMP.x, DRAIN_LAMP.y, DRAIN_LAMP.z], half: [0.02, 0.025, 0.02], color: 0xffc890, intensity: 4 },
   { center: [-1.75, 1.12, 0.35], half: [0.07, 0.09, 0.07], color: 0xff7a4a, intensity: 1.6 },
   { center: [TETSU.cx + 0.35, TETSU.top + 0.06, TETSU.cz + 0.15], half: [0.012, 0.03, 0.012], color: 0xffb061, intensity: 3 },
-  { center: [STOVE.cx - 0.08, 0.1, STOVE.cz + 0.3], half: [0.08, 0.04, 0.02], color: 0xff8a3a, intensity: 1.2 },
-  { center: [BENCH.cx + 0.327, BENCH_TOP + 0.29, BENCH.cz - 0.163], half: [0.015, 0.015, 0.015], color: 0xbfeaff, intensity: 3 },
+  // P7-324: on the can's fire door (the old card floated 33 cm out over the floor with the old light).
+  { center: [STOVE.cx - 0.08, 0.07, STOVE.cz - 0.03], half: [0.04, 0.03, 0.01], color: 0xff8a3a, intensity: 1.2 },
+  { center: [BENCH.cx + 0.327, BENCH_TOP + 0.29, BENCH.cz - 0.163], half: [0.015, 0.015, 0.015], color: 0xffe6c8, intensity: 3 },
 ];
 
 /** Edge of the den's planar puddle reflection target on High (P2-119: 1024 before). */
@@ -124,8 +126,12 @@ export const DEN_VOLUMES = {
   hatch: { shape: 'cone', dir: [-0.5, -1, 0], length: 1.0, radius: [0.04, 0.45], color: 0xa8f2e0, strength: 1.0, fade: [0.1, 0.3], noise: { scale: 3, scroll: [0, -0.03, 0.01], amount: 0.4 }, motes: 1 },
 } satisfies Record<string, Omit<LightVolume, 'id' | 'from'>>;
 
-/** P2B-023: the hatch lamp's light (its bulb stays teal 0x5ff2c8): pale, so Ginko under it reads silver. */
-const HATCH_LAMP_LIGHT = 0xcfe9e2;
+/**
+ * P2B-023: the hatch lamp's light (its bulb stays teal 0x5ff2c8): pale, so Ginko under it reads silver. P7-324: paler still
+ * (was 0xcfe9e2: with the grade's teal shadow it read as a teal floor across the east room); the teal stays on the bulb, the
+ * cone and the bake rim round the hatch.
+ */
+const HATCH_LAMP_LIGHT = 0xdde8e4;
 /** The gnawed mouse hole in the west wall of Haru's room (P2-048), z of its centre. */
 const MOUSE_HOLE_Z = 0.3;
 /**
@@ -156,6 +162,20 @@ export const DEN_LOOK = {
   brick: 0xa8a098,
   brickDark: 0xb2aaa2,
   vault: 0xb2aaa2,
+  /**
+   * P7-324: the east room floor read blue teal at night (ea_den_night_bench floor about 46,74,86; now about 64,68,65). The
+   * cold lights are colour only (the gem reads their intensity): the grate's moonlight a paler grey blue (was 0x8fd6ff, a
+   * saturated cyan whose 4.5 m reach washed the whole east room; the cyan stays on the shaft, the panel and the pool's bake
+   * fill) and Denki's lamp a warm white work light (P7-281 0xcfe6ee; the probes turned the follow fill cyan beside it).
+   * Ungraded the east floor was then neutral, and the grade's teal slate shadow (which holds the west room's red brick
+   * down) turned it blue: the east slab (`floorEast`) is a warmer grey brown, the west slab keeps its cool grey (`floor`).
+   */
+  moon: 0xb4c8d6,
+  /** P7-324: the soft route runner's two cloths (tints on the pale laundry cloth map: a faded indigo). */
+  runner: [0x60667e, 0x5a6076] as const,
+  denki: 0xffdcb4,
+  floor: 0xd0d6de,
+  floorEast: 0xf2ccb4,
   /** Brick relief (materials.json has 0.3): the darker brick lost its mortar lines in the grazing candle light at 0.3. */
   brickNormal: 0.6,
   /**
@@ -193,12 +213,15 @@ const DEN_BAKE_FILLS: ReadonlyArray<readonly [[number, number, number], BakeFill
   // P2B-019 look pass: the shrine candles' spill down the dais face onto the ladder (the M01 climb), warm.
   [[SHRINE.cx, 0.42, SHRINE.cz + SHRINE.hz + 0.45], { color: 0xffa04a, intensity: 2.0, distance: 1.6, decay: 1.7 }],
   // The cold grate light on the floor and the wall round Tetsu's mat (Tetsu's candle drowned its bounce), cyan.
-  [[GRATE.x - 0.1, 0.5, GRATE.z - 0.35], { color: 0x6fd8ff, intensity: 0.5, distance: 2.0, decay: 1.7 }],
+  // P7-324: the two wide washes take the moonlight's paler grey blue (the saturated cyan over 2 m read as a teal floor all
+  // round the mat and the east room); the cyan stays on the tight pool below, the shaft and the panel.
+  [[GRATE.x - 0.1, 0.5, GRATE.z - 0.35], { color: 0xb4c8d6, intensity: 0.5, distance: 2.0, decay: 1.7 }],
   // and its wash down the south wall under the grate, behind Tetsu (the cool edge of the talk two-shot).
-  [[GRATE.x, 0.95, DEN.z1 - 0.3], { color: 0x6fd8ff, intensity: 0.5, distance: 1.8, decay: 1.7 }],
+  [[GRATE.x, 0.95, DEN.z1 - 0.3], { color: 0xb4c8d6, intensity: 0.5, distance: 1.8, decay: 1.7 }],
   // Attempt 2: the grate's moonlight pool on the open floor in front of Tetsu's mat (cyan, tight: the den's one cold pool,
   // read from the hatch side and the clan row).
-  [[GRATE.x + 0.1, 0.25, TETSU.cz - TETSU.hz - 0.3], { color: 0x6fd8ff, intensity: 0.9, distance: 1.1, decay: 1.7 }],
+  // P7-324: tighter (1.1 to 0.75 m, 0.9 to 0.7) so it is a pool at the shaft's foot, not the floor round Haru in the talk.
+  [[GRATE.x + 0.1, 0.25, TETSU.cz - TETSU.hz - 0.3], { color: 0x6fd8ff, intensity: 0.7, distance: 0.75, decay: 1.7 }],
   // The hatch lamp's teal on the brick round the hatch (the clan's door reads from across the den).
   [[DEN.x1 - 0.3, 0.6, HATCH.z], { color: 0x5ff2c8, intensity: 0.9, distance: 1.7, decay: 1.7 }],
   // Attempt 2: a tight teal rim on the hatch's jambs and sill, so the opening reads as a lit doorway from the clan row.
@@ -293,6 +316,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   const practicals: Practical[] = [];
   const volumes: LightVolume[] = [];
   const flickers: FlickerLight[] = [];
+  const stealthLights: LightSource[] = [];
   const disposers: Array<() => void> = [];
   const hasDom = typeof document !== 'undefined';
 
@@ -302,7 +326,11 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   // Den floor (P2-072): warm neutral grey under the lanterns (the old cool tint plus the neon env read purple and teal), only
   // damp in rain (a sheltered vault floor, not a street), real size grit and faint bumps from materials.json.
   // P2-114 attempt 2: a cool grey slab as bright as before (it was warm 0xd9d2c8: with the brick and the nest the whole frame was one brown); the candles warm it in their pools.
-  const concrete = kit.surface({ texture: 'tex_concrete_wet', tint: 0xd0d6de, wet: { wetRoughness: 0.72, darken: 0.82, envBoost: 0.7, cover: 0.2 } });
+  const concrete = kit.surface({ texture: 'tex_concrete_wet', tint: DEN_LOOK.floor, wet: { wetRoughness: 0.72, darken: 0.82, envBoost: 0.7, cover: 0.2 } });
+  // P7-324: the east room's slab (Tetsu's mat, Denki's bench, the hatch) its own warmer grey brown: lit by the pale cold
+  // lights it read neutral before the grade, and the grade's teal slate shadow (which holds the west room's brick red down)
+  // turned it blue teal. Present and past alike (the sepia flattens it).
+  const concreteEast = kit.surface({ texture: 'tex_concrete_wet', tint: DEN_LOOK.floorEast, wet: { wetRoughness: 0.72, darken: 0.82, envBoost: 0.7, cover: 0.2 } });
   const slime = kit.surface({ texture: 'tex_drain_slime', tint: 0x6f8478 });
   const steel = kit.surface({ texture: 'tex_steel_brushed', tint: 0x9aa0a8 });
   const rust = kit.surface({ texture: 'tex_metal_rust', tint: 0xcdbba5 });
@@ -342,7 +370,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   const top = DEN.vaultTop + WALL_EXTRA;
   // ---- Floor: west and east of the trench, the trench bed in slime brick.
   solid([DEN.x0, -0.3, DEN.z0], [TRENCH.x0, 0, DEN.z1], concrete, 'floor_west', 'concrete');
-  solid([TRENCH.x1, -0.3, DEN.z0], [DEN.x1, 0, DEN.z1], concrete, 'floor_east', 'concrete');
+  solid([TRENCH.x1, -0.3, DEN.z0], [DEN.x1, 0, DEN.z1], concreteEast, 'floor_east', 'concrete');
   solid([TRENCH.x0, -0.4, DEN.z0], [TRENCH.x1, -TRENCH.depth, DEN.z1], slime, 'trench_bed', 'water');
   // Ramp out of the trench at the north end: its top climbs from the bed at z = -1.4 to the floor at z = -2.
   {
@@ -712,6 +740,8 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     // The soft route (M01 beat 5): a worn indigo runner from the pipe to the hatch and a folded towel by the hatch. Cloth steps
     // are a quarter of a concrete step, so walking here does not wake the pups either side.
     const R = SOFT_ROUTE;
+    const runnerMat = kit.surface({ texture: 'tex_laundry_cloth', tint: DEN_LOOK.runner[0], wet: false });
+    const runnerMat2 = kit.surface({ texture: 'tex_laundry_cloth', tint: DEN_LOOK.runner[1], wet: false });
     for (let i = 0; i + 1 < R.runner.length; i++) {
       const a = R.runner[i] as [number, number];
       const b = R.runner[i + 1] as [number, number];
@@ -720,13 +750,28 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
       const cx = (a[0] + b[0]) / 2;
       const cz = (a[1] + b[1]) / 2;
       const t = R.top - i * 0.0005;
-      rb.box('cloth', i === 0 ? 0x2e3a52 : 0x293449, [len, t, R.width], { at: [cx, t / 2, cz], rot: [0, yaw, 0] });
+      // P7-324: woven cloth (the laundry cloth map tinted a faded indigo, matt, 50 cm a repeat), was a flat vertex coloured box
+      // that read as a blue slab with a plastic sheen in the rain look.
+      mesh(tiledBox(len, t, R.width, 0.5), i === 0 ? runnerMat : runnerMat2, [cx, t / 2, cz], { rot: [0, yaw, 0] });
       // Faded woven bands across it every 45 cm (an old tenugui pattern, grey with dirt, not white).
       for (let k = 0.22; k < len - 0.1; k += 0.45) {
         const u = k - len / 2;
         rb.box('cloth', 0x6e6a5e, [0.014, t + 0.0006, R.width * 0.96], { at: [cx + Math.cos(yaw) * u, (t + 0.0006) / 2, cz - Math.sin(yaw) * u], rot: [0, yaw, 0] });
       }
       colliders.push(yawBox(cx, t / 2, cz, [len / 2, t / 2, R.width / 2], yaw, `soft_runner_${i}`, 'cloth'));
+      // P7-324: frayed threads off the runner's two outer ends.
+      for (const end of [i === 0 ? -1 : 0, i + 2 === R.runner.length ? 1 : 0]) {
+        if (!end) continue;
+        const ex = cx + Math.cos(yaw) * end * len / 2;
+        const ez = cz - Math.sin(yaw) * end * len / 2;
+        for (let k = 0; k < 9; k++) {
+          const v = -R.width / 2 + 0.014 + (k * (R.width - 0.028)) / 8;
+          const fl = 0.01 + 0.008 * Math.abs(hashNoise(k, i, end, 7));
+          const ux = ex + Math.cos(yaw) * end * (fl / 2 - 0.002) + Math.sin(yaw) * v;
+          const uz = ez - Math.sin(yaw) * end * (fl / 2 - 0.002) + Math.cos(yaw) * v;
+          rb.box('cloth', 0x3c4664, [fl, 0.0008, 0.0014], { at: [ux, 0.0004, uz], rot: [0, yaw + 0.3 * hashNoise(k, 3, i, 7), 0] });
+        }
+      }
     }
     const tw = R.towel;
     rb.box('cloth', 0x9c917c, [tw.x1 - tw.x0, TOWEL_TOP, tw.z1 - tw.z0], { at: [(tw.x0 + tw.x1) / 2, TOWEL_TOP / 2, (tw.z0 + tw.z1) / 2] });
@@ -1059,7 +1104,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   for (const c of grate.children) statics.push(c as THREE.Mesh);
   // P2B-019: a cyan moonlight through the grate (was a pale 0xaecbff that Tetsu's candle washed out); colour only, so the
   // light gem is unchanged.
-  const coldLight = new THREE.PointLight(0x8fd6ff, 1.6, 4.5, 1.7);
+  const coldLight = new THREE.PointLight(DEN_LOOK.moon, 1.6, 4.5, 1.7);
   coldLight.position.set(GRATE.x, gy - 0.35, gz - 0.2);
   root.add(coldLight);
   // P2B-024: the moonlight shaft through the grate, down across the mat's front edge onto the open floor (the cyan pool).
@@ -1097,27 +1142,52 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
 
   await ctx.slice?.(); // P7-098: a background build spreads over frames
   // ---- Light. Motivated practicals (STYLE_BIBLE): candle pools, stove fire, lantern, Denki's lamp, the teal hatch lamp.
-  const candle = (pos: V3, color: number, intensity: number, distance: number, phase: number): void => {
-    const light = new THREE.PointLight(color, intensity, distance, 1.7);
+  /**
+   * A candle's light. P7-324 `gem`: the light is drawn (and baked) at `pos` and `draw` times its intensity, but the light gem
+   * reads it as before: a stealth only source at `gem.at` with the full intensity and the same flutter (`noLight` takes the
+   * drawn one out of the gem), so moving or dimming a light that burnt a surface changes nothing in stealth.
+   */
+  const candle = (pos: V3, color: number, intensity: number, distance: number, phase: number, gem?: { at: V3; draw: number }): void => {
+    const draw = gem?.draw ?? 1;
+    const light = new THREE.PointLight(color, intensity * draw, distance, 1.7);
     light.position.set(...pos);
     root.add(light);
-    const practical: Practical = { light, lightBase: intensity, minOn: 0.5 };
+    const practical: Practical = { light, lightBase: intensity * draw, minOn: 0.5 };
     practicals.push(practical);
     flickers.push({ practical, phase });
+    if (gem) {
+      light.userData['noLight'] = true;
+      stealthLights.push({
+        kind: 'point',
+        pos: [...gem.at],
+        // The drawn light's own stealth number (`setStealthIntensity` in the update: base x level x flutter) back to full.
+        get intensity(): number {
+          if (!light.visible) return 0;
+          const s = light.userData['stealthIntensity'];
+          return (typeof s === 'number' ? s : light.intensity) / draw;
+        },
+        distance,
+        decay: 1.7,
+        id: 'den_stove_gem',
+      });
+    }
   };
   // P2-071: about 20% up from the first pass, the night den sat just under the readability WARN line (mean 0.084).
   candle([-1.75, 1.12, 0.35], 0xff7a4a, 1.85, 4.4, 0.9);
   // The shrine candles' pool. P2-047: at 7 cm over the dais and 15 cm in from the ladder it burnt the head of a rat climbing
   // over the edge white (den_verb_climb); 32 cm up over the shrine's middle it lights the dais and the climber evenly.
   candle([SHRINE.cx, SHRINE.h + 0.32, SHRINE.cz - 0.05], 0xffa04a, 2.8, 4.4, 1.7);
-  candle([STOVE.cx - 0.08, 0.12, STOVE.cz + 0.3], 0xff8a3a, 2.3, 3.4, 2.9);
+  // P7-324: the stove's glow is drawn 42 cm up, 20 cm out from the can's fire door, at 0.6 of its old candela (12 cm over the
+  // open floor 33 cm out it burnt a white yellow blob beside Miso's bowl in den_hub_miso: the floor under it got about 15
+  // times a candle pool's light); the gem still reads it at the old place and strength.
+  candle([STOVE.cx - 0.08, 0.42, STOVE.cz + 0.17], 0xff8a3a, 2.3, 3.4, 2.9, { at: [STOVE.cx - 0.08, 0.12, STOVE.cz + 0.3], draw: 0.6 });
   // P2B-019: a deeper amber than the old 0xffb061 (colour only, the light gem reads the intensity), so the grate's cold
   // light reads beside it and the tatami no longer burns the talk two-shot.
   candle([TETSU.cx + 0.35, TETSU.top + 0.1, TETSU.cz + 0.15], 0xff9848, 1.45, 3.0, 6.1);
   // P2-066: the lamp's bulb is 0.3 m over the bench top at its back (the rat runs along the bench's front to the LED string).
   // P7-281: Denki's lamp a cool white (was 0x9fe6ff, a saturated cyan that washed the whole east room's floor and brick
   // one teal blue); the cold accents stay the grate's moonlight and the hatch lamp. Colour only: the gem reads intensity.
-  candle(past ? [BENCH.cx + 0.1, 0.4, BENCH.cz + 0.3] : [BENCH.cx + 0.327, BENCH_TOP + 0.285, BENCH.cz - 0.163], past ? 0xffb061 : 0xcfe6ee, past ? 1.2 : 1.5, 3.2, 5.3);
+  candle(past ? [BENCH.cx + 0.1, 0.4, BENCH.cz + 0.3] : [BENCH.cx + 0.327, BENCH_TOP + 0.285, BENCH.cz - 0.163], past ? 0xffb061 : DEN_LOOK.denki, past ? 1.2 : 1.5, 3.2, 5.3);
   // Cold light leaking in through the culvert from the drain beyond (P2-048): it lights the tunnel bricks, the bars and the
   // water at the trench's south end, which was a black hole before. Small and short so the stealth light map barely moves.
   {
@@ -1172,6 +1242,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
       [brick, ['den_shell_brick', 'walls']],
       [brickDark, ['den_shell_brick_dark', 'pier']],
       [concrete, ['den_shell_floor', 'floor']],
+      [concreteEast, ['den_shell_floor_east', 'floor']],
       [slime, ['den_shell_trench', 'trench']],
     ]);
     let n = 0;
@@ -1364,6 +1435,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     look: DEN_LOOK.look,
     bakeLook: DEN_LOOK.bake,
     practicals,
+    stealthLights,
     shadow: { center: new THREE.Vector3(0, 0, 0), halfSize: 5, follow: true },
     groundY: 0,
     onPhysics: (api) => {

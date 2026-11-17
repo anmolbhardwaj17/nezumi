@@ -152,7 +152,8 @@ export function toggleLights(scene: THREE.Scene, match: string | null, visible: 
   scene.traverse((o) => {
     const l = o as THREE.Light;
     if (!l.isLight) return;
-    const line = `${l.type}:${l.name || l.parent?.name || '?'} ${l.intensity.toFixed(2)}${l.castShadow ? ' shadow' : ''}${l.visible ? '' : ' hidden'}`;
+    // P7-324: the colour too (a flickering candle's intensity changes between calls; match a light by its colour).
+    const line = `${l.type}:${l.name || l.parent?.name || '?'} ${l.intensity.toFixed(2)} #${l.color.getHexString()}${l.castShadow ? ' shadow' : ''}${l.visible ? '' : ' hidden'}`;
     if (re && re.test(line)) l.visible = visible;
     out.push(line);
   });

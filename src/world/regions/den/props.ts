@@ -722,7 +722,7 @@ function bench(b: PartBuilder): void {
   b.cyl('steel', 0x6a6e76, 0.03, 0.032, 0.008, { at: [0.4, top + 0.004, -0.13] }, 12);
   b.tube('steel', 0x8c9098, [[0.4, top + 0.008, -0.13], [0.4, top + 0.17, -0.13], [0.37, top + 0.28, -0.15], [0.335, top + 0.31, -0.16]], 0.0028, undefined, 5, 14);
   b.cyl('paint', 0x23282e, 0.006, 0.03, 0.045, { at: [0.32, top + 0.305, -0.165], rot: [0, 0, 0.9] }, 12);
-  b.sphere('glow', 0xbfeaff, 0.013, { at: [0.327, top + 0.29, -0.163] }, 8);
+  b.sphere('glow', 0xfff0dc, 0.013, { at: [0.327, top + 0.29, -0.163] }, 8);
   // A chewed cable end and a half built gadget (tin with wires).
   b.cyl('metal', 0xc8c2b0, 0.03, 0.03, 0.025, { at: [0.12, top + 0.0125, 0.1] }, 12);
   // (P2-066: the cable's end stays off the front 9 cm strip, where the rat runs to the LED string.)
