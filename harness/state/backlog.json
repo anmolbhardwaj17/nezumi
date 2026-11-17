@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-17T11:35:04.743Z",
+  "updated": "2026-11-17T11:50:19.382Z",
   "phases": [
     {
       "id": "P0",
@@ -22912,14 +22912,18 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "Anmol 2026-11-17, also in scope: (1) the objective and hint tags at top left (step lines like 'Look around', 'Walk to the chopstick ladder', what to do next) are too big on phone; (2) the 'dim' element at bottom left (likely the light or stealth gem with its dim/lit label) is too big on phone and tablet. Scale both down on phone and tablet like the chapter cards and captions; desktop unchanged; acceptance shots must include both.",
         "Anmol 2026-11-17, scope widened to the whole in-game HUD: every element shown during play (hints, objective tags, checkpoint cleared and other toasts, the dim gem, prompts, item pickups, chapter card, captions) covers too much of the phone screen. Phone needs a real compact mode: smaller sizes, tucked into the edges and corners, toasts short and one at a time, hints that fade after a few seconds, nothing in the middle third of the screen except what must be read right now. Tablet: same elements, reduced a little. Desktop unchanged. Acceptance adds a coverage number: on phone the HUD (excluding touch controls) covers at most about 12 percent of the screen during normal play and at most about 20 percent while a caption or toast shows, measured with element rects in a scenario."
       ],
       "created": "2026-11-17T09:39:14.077Z",
-      "started": "2026-11-17T09:42:18.447Z"
+      "started": "2026-11-17T09:42:18.447Z",
+      "done": "2026-11-17T11:50:19.313Z",
+      "summary": "One HUD scale --hud-k: phone 0.74, tablet 0.86, desktop 1. Phone: compact tracker, hint folds after 6 s and returns on a new goal or tap, toasts at the top edge one at a time; captions, chapter card, typed captions and save mark scaled. Verifier PASS: 5 hud_coverage plus ui_mobile, ui_hud_den, chapter_card, m01_subtitles, ui_p7_013, ui_prompts ok; phone coverage 24.8 to 6.6 percent in play, 35.5 to 17.2 with a caption, 29.4 to 9.0 with a toast; tablet 6.3; desktop unchanged; readable, clear of the rat and touch controls. Tail-hold and line strip left for P7-338.",
+      "verified": "verifier PASS on snapshot f119840e (2026-11-17)",
+      "commit": "5bf550b9"
     },
     {
       "id": "P7-336",
@@ -22933,14 +22937,18 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "Anmol: it works sometimes, fails other times (intermittent). Check event order and timing: stale rects after resize or rotation or HUD scale, touch id mix-ups with two fingers, cancel not resetting the stick (0,0 = top left), overlays swallowing touches. The scenario must repeat sequences.",
         "Anmol 2026-11-17: the joystick is far too sensitive on phone and tablet compared to the laptop. A small push moves the rat too fast and every turn is too quick, so it is hard to play. Fix: a dead zone (about 12 percent), an eased response curve so a small push walks or sneaks and only a near full push runs, a knob travel radius sized to the thumb (not to the screen), turn rate on touch matched to keyboard feel, and touch camera rotate sensitivity lowered with smoothing. Match laptop speeds: the same push depth gives the same gait thresholds as the keyboard walk, run and sneak. Acceptance adds a probe: rat speed and turn rate per stick depth (0.2, 0.5, 0.8, 1.0) compared to keyboard walk and run."
       ],
       "created": "2026-11-17T09:42:46.512Z",
-      "started": "2026-11-17T09:42:46.634Z"
+      "started": "2026-11-17T09:42:46.634Z",
+      "done": "2026-11-17T11:50:19.240Z",
+      "summary": "Touch fix: moves and lifts heard on the window, any lift frees its finger, reused ids drop old grabs, unseen fingers take stick or look on first move, leaving the page releases all; no page zoom. Feel: 12 percent dead zone, sneak under half depth, walk to 0.9, run past the rim, 50 px knob travel, keyboard turn rates, touch look 0.003 rad/px eased. Verifier PASS: touch_repeat, touch_feel, touch_controls, ipad_pro, touch_menus_phone, mouse_look_real_negative, camera_settings ok; touch walk 1.00 to 1.10 vs keyboard 1.07, run 2.52 equal, turns not faster than keyboard; knob at the touch point; desktop M01 and M02 ok; quick fresh and ok.",
+      "verified": "verifier PASS on snapshot f119840e (2026-11-17)",
+      "commit": "5bf550b9"
     },
     {
       "id": "P7-337",
@@ -22977,7 +22985,9 @@
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "Polish from P7-335 verifier: tablet joystick base is very faint at idle (p7_335_1180x820_play)."
+      ],
       "created": "2026-11-17T10:43:31.195Z"
     },
     {
