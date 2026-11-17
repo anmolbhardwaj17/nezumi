@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-17T18:19:54.876Z",
+  "updated": "2026-11-17T18:25:04.615Z",
   "phases": [
     {
       "id": "P0",
@@ -23285,7 +23285,8 @@
         "Anmol 2026-11-17: generate without acting directions first (add v3 tags later only if delivery is flat); 60 to 80 MB of voice mp3 in public/assets is fine. Each step on his approval: 3 line test done (vo_M01_001 to 003, 33 credits, 0 failed), then chapter 1, then the rest.",
         "Chapter 1 complete 2026-11-17: 409 lines, 0 failed, 17 MB, about 7,950 credits in total (real rate about 0.43 credits per character, not 0.22). Balance 58,113. Waiting for Anmol to listen before chapters 2 to 5 (about 33,000 credits at the real rate).",
         "All voices generated 2026-11-17: 2366 lines (6 kit_shiro mews skipped by design), 0 failed, 1 warning (vo_M41_220 ginko hot peak -0.9 dB, still under 0 dB), 90 MB, chapters 2 to 5 cost 33,394 credits, about 41,300 in total. Balance 24,719. Left for done: in-game playback check by a verifier (M01 and one later mission) once Anmol wants Claude usage spent again.",
-        "Anmol 2026-11-17: echo test (gentle and medium ffmpeg cleanup) made no audible difference; keep voices as generated. Next: match captions and cutscenes to the audio (the verifier reports caption vs clip length mismatches; fix those in a follow-up)."
+        "Anmol 2026-11-17: echo test (gentle and medium ffmpeg cleanup) made no audible difference; keep voices as generated. Next: match captions and cutscenes to the audio (the verifier reports caption vs clip length mismatches; fix those in a follow-up).",
+        "attempt 1 failed: Verifier FAIL on a177d11b: coverage fine (2198 of 2206 referenced ids have clips; 6 kit_shiro mews skipped by design, 2 TEST fixtures), subtitles already follow voice length plus 0.25 s, quick OK. But --mission M01,M41 0/2: the line-cut check in src/missions/runtime/mission.ts checkCut (and lastStory) compares against the text estimate seconds, while real playback is voice length plus 0.25 s, so a shorter voice line is flagged as cut (M01_060 up 2.35 of 2.51 s; M41_040 up 5.93 of 6.16 s). Fix: use the effective on screen time (voice duration plus tail) in checkCut and lastStory; confirm audio.stats shows voices playing in M01; rerun M01, M41 and a few missions per chapter."
       ],
       "created": "2026-11-17T17:24:19.201Z"
     }
