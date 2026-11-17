@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-17T16:39:06.529Z",
+  "updated": "2026-11-17T16:39:19.942Z",
   "phases": [
     {
       "id": "P0",
@@ -23221,13 +23221,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "Anmol 2026-11-17: Denki (preview 3) is too fast: made design/denki/preview_3_slow90 and slow85 (atempo, pitch kept); once he picks a speed, store it in voice_cast.json denki toon as tempo (0.9 or 0.85) and apply in tts. Ginko should be more feminine: prompt rewritten (clearly feminine mezzo-soprano, not husky), 3 new previews made (159 credits), old raw previews kept in design/_old_ginko; his new pick replaces nezumi_ginko.",
         "Anmol 2026-11-17: redesign the Listening page: light mode and very simple. One card per character: name, who they are in one short line, then big Play buttons for each option (label like 'Option 1', 'Option 1 cartoon', no LUFS or peak numbers; hide auto check details behind a small 'details' link, show only a red warning if a clip failed). One clear 'Use this voice' button per option; the chosen one shows a green 'Chosen' tag. Done characters (haru, ginko, miso, tetsu, denki) collapse into a 'Finished cast' list at the top with a Play sample each. Characters still to pick come first. No jargon (toon becomes 'more cartoon'), short plain sentences, no em dashes. Works on laptop and phone width. Remove the out of date '3 voice slots' text."
       ],
-      "created": "2026-11-17T16:26:57.463Z"
+      "created": "2026-11-17T16:26:57.463Z",
+      "started": "2026-11-17T16:39:19.942Z"
     }
   ]
 }

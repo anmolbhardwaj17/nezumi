@@ -2951,3 +2951,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-17 21:57 mentor message mmwkwotn4 handled: Made slower Denki versions (0.9x and 0.85x) and 3 new, more feminine Ginko previews. Pick on the Listening page or tell me which; the cast list updates.
 - 2026-11-17 22:01 mentor message mmwkwt7in handled: Saved: Ginko is the new preview 3 with light toon; Denki stays preview 3 at 0.85x speed. Main cast locked.
 - 2026-11-17 22:02 mentor message mmwkwugks handled: Kobu and the side characters are voice round 3 (P7-349), next after the phone HUD fix. The same task redesigns the Listening page: light mode, one simple card per character, big play buttons, a 'Use this voice' button, no tech numbers.
+- 2026-11-17 22:09 [P7-349] start (attempt 1): Voice round 3: Kobu plus every side character, Anmol picks
