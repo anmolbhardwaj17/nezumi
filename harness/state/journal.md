@@ -2912,3 +2912,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-17 15:21 mentor message mmwkijjkv handled: Filed P7-337: a phone sized long play soak across 12 or more region changes, restarts and respawns, checking GPU counts and memory stay flat. It runs after the phone controls and HUD work.
 - 2026-11-17 15:46 mentor message mmwkjff3b handled: Added to P7-336: a dead zone, a gentler response curve so a small push walks and only a full push runs, slower turns and camera rotate on touch, matched to the laptop feel.
 - 2026-11-17 16:13 [P7-338] added: Phone HUD: tail-hold panel and swing or zip line strip still large
+- 2026-11-17 16:13 [P7-337] start (attempt 1): Phone memory soak: long play across many regions stays flat (Anmol)
