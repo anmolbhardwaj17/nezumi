@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-17T17:40:32.039Z",
+  "updated": "2026-11-17T17:48:18.520Z",
   "phases": [
     {
       "id": "P0",
@@ -23282,7 +23282,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "Anmol 2026-11-17: generate without acting directions first (add v3 tags later only if delivery is flat); 60 to 80 MB of voice mp3 in public/assets is fine. Each step on his approval: 3 line test done (vo_M01_001 to 003, 33 credits, 0 failed), then chapter 1, then the rest."
+        "Anmol 2026-11-17: generate without acting directions first (add v3 tags later only if delivery is flat); 60 to 80 MB of voice mp3 in public/assets is fine. Each step on his approval: 3 line test done (vo_M01_001 to 003, 33 credits, 0 failed), then chapter 1, then the rest.",
+        "Chapter 1 complete 2026-11-17: 409 lines, 0 failed, 17 MB, about 7,950 credits in total (real rate about 0.43 credits per character, not 0.22). Balance 58,113. Waiting for Anmol to listen before chapters 2 to 5 (about 33,000 credits at the real rate)."
       ],
       "created": "2026-11-17T17:24:19.201Z"
     }
