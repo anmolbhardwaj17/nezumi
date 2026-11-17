@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-17T01:54:16.650Z",
+  "updated": "2026-11-17T02:29:38.837Z",
   "phases": [
     {
       "id": "P0",
@@ -22638,10 +22638,11 @@
       "agent": "builder",
       "priority": 3,
       "kind": "perf",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-11-16T23:18:42.389Z"
+      "created": "2026-11-16T23:18:42.389Z",
+      "started": "2026-11-17T02:29:38.837Z"
     },
     {
       "id": "P7-324",
@@ -22684,6 +22685,23 @@
       "summary": "Kitchen floor showed faint bake streaks fanning from the drain (clear in an x6 bake on/off diff); now built with the shared floorPieces (moved to prefabs/openings/floorPieces.ts, shotengai unchanged); ramen_kitchen night and past_day rebaked. Verifier PASS: top and rat-eye night views clean, x6 diff shows smooth washes, kitchen look and views ok, shotengai floor still clean, M02 ok, quick OK.",
       "verified": "verifier PASS on snapshot 4fc66c3c (2026-11-17)",
       "commit": "c4eb6640"
+    },
+    {
+      "id": "P7-326",
+      "phase": "P7",
+      "title": "Den wardrobe garments dim in the west corner; hatch hinges not visible",
+      "desc": "From P7-303 and P7-324: the wardrobe garments are small and dim at normal distance in the den's west corner; a bake fill painted the brick above it red and barely lifted them, so fix it on the prop side (paler cloth, a small emissive trim or a hanging bulb that is part of the prop). The den hatch hinges are not visible at play distance (make them larger or lighter). The wet floor shows a white sheen of the hatch lamp in the runner view (pre-existing): check it reads as wet, not as a glitch.",
+      "accept": [
+        "den_night_views and a west corner view read by eye: garments readable at normal distance, hinges visible on the hatch, nothing overbright; den_medium_dpr2 ok; den rebaked; M01 ok; quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-17T02:29:25.310Z"
     }
   ]
 }
