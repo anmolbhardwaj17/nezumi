@@ -248,14 +248,17 @@ export function lipJoints(stones: readonly LipStone[]): Array<[number, number]> 
 export function stepLipGeometry(L: StepLip, tile: number, part: 'all' | 'top' | 'sides' = 'all'): THREE.BufferGeometry {
   const pos: number[] = [];
   const uv: number[] = [];
-  const tri = (a: readonly number[], b: readonly number[], c: readonly number[], side: boolean): void => {
+  const col: number[] = [];
+  const tri = (a: readonly number[], b: readonly number[], c: readonly number[], side: boolean, shade: readonly [number, number, number] = [1, 1, 1]): void => {
     if ((side && part === 'top') || (!side && part === 'sides')) return;
-    for (const p of [a, b, c]) {
+    for (const [i, p] of [a, b, c].entries()) {
       pos.push(p[0]!, p[1]!, p[2]!);
       uv.push(side ? (p[2]! + p[0]!) / tile : p[0]! / tile, side ? p[1]! / tile : p[2]! / tile);
+      const v = shade[i]!;
+      col.push(v * lipTint(v)[0], v, v * lipTint(v)[1]);
     }
   };
-  for (const s of lipStones(L)) {
+  for (const [k, s] of lipStones(L).entries()) {
     const n = s.outline.length;
     let cx = 0;
     let cz = 0;
@@ -281,18 +284,52 @@ export function stepLipGeometry(L: StepLip, tile: number, part: 'all' | 'top' | 
       tri(c, inner[j]!, inner[i]!, false);
       tri(inner[i]!, inner[j]!, outer[j]!, false);
       tri(inner[i]!, outer[j]!, outer[i]!, false);
-      tri(outer[i]!, outer[j]!, bottom[j]!, true);
-      tri(outer[i]!, bottom[j]!, bottom[i]!, true);
+      // P7-330: the side in columns about 3.5 cm wide and two rows (a worn arris band at the top), each corner shaded by
+      // `lipShade` (the stone's own tone, damp at the foot, stains running down, pale chips on the arris).
+      const o0 = outer[i]!;
+      const o1 = outer[j]!;
+      const b0 = bottom[i]!;
+      const b1 = bottom[j]!;
+      const cols = Math.max(1, Math.min(14, Math.round(Math.hypot(o1[0] - o0[0], o1[2] - o0[2]) / 0.035)));
+      const at = (t: number, f: number): [number, number, number] => {
+        const top = [o0[0] + (o1[0] - o0[0]) * t, o0[1] + (o1[1] - o0[1]) * t, o0[2] + (o1[2] - o0[2]) * t];
+        const bot = [b0[0] + (b1[0] - b0[0]) * t, b0[1] + (b1[1] - b0[1]) * t, b0[2] + (b1[2] - b0[2]) * t];
+        return [bot[0]! + (top[0]! - bot[0]!) * f, bot[1]! + (top[1]! - bot[1]!) * f, bot[2]! + (top[2]! - bot[2]!) * f];
+      };
+      // Breakpoints along the side: the columns, plus on a long front run (facing -x) now and then a hairline crack from
+      // the arris down (a dark vertex between two clean ones, gone at the foot).
+      const ts: number[] = [];
+      for (let q = 0; q <= cols; q++) ts.push(q / cols);
+      const run = Math.hypot(o1[0] - o0[0], o1[2] - o0[2]);
+      const crackAt = o0[0] < L.x + 0.03 && o1[0] < L.x + 0.03 && run > 0.12 && lipHash(k * 31 + i * 7 + 4) > 0.25 ? 0.2 + 0.6 * lipHash(k * 31 + i * 7 + 5) : -1;
+      const crackW = 0.011 / Math.max(run, 0.01);
+      if (crackAt > 0) ts.push(crackAt - crackW, crackAt, crackAt + crackW);
+      ts.sort((x, y) => x - y);
+      const sh = (t: number, f: number): number => lipShade(k, k * 977 + i * 41 + Math.round(t * cols), f) * (crackAt > 0 && Math.abs(t - crackAt) < 1e-9 ? 0.3 + 0.7 * (1 - f) ** 2 : 1);
+      for (let q = 0; q + 1 < ts.length; q++) {
+        const t0 = ts[q]!;
+        const t1 = ts[q + 1]!;
+        if (t1 - t0 < 1e-6) continue;
+        for (const [f0, f1] of [[0, LIP_ARRIS], [LIP_ARRIS, 1]] as const) {
+          const a0 = at(t0, f1);
+          const a1 = at(t1, f1);
+          const z0 = at(t0, f0);
+          const z1 = at(t1, f0);
+          tri(a0, a1, z1, true, [sh(t0, f1), sh(t1, f1), sh(t1, f0)]);
+          tri(a0, z1, z0, true, [sh(t0, f1), sh(t1, f0), sh(t0, f0)]);
+        }
+      }
     }
   }
-  // The riser's stone face under the slabs (facing -x).
+  // The riser's stone face under the slabs (facing -x): darkest up under the nosing.
   const fx = L.x - 0.002;
   const yTop = L.paveTop - 0.04;
-  tri([fx, L.tread, L.z0], [fx, yTop, L.z1], [fx, yTop, L.z0], true);
-  tri([fx, L.tread, L.z0], [fx, L.tread, L.z1], [fx, yTop, L.z1], true);
+  tri([fx, L.tread, L.z0], [fx, yTop, L.z1], [fx, yTop, L.z0], true, [0.9, 0.62, 0.62]);
+  tri([fx, L.tread, L.z0], [fx, L.tread, L.z1], [fx, yTop, L.z1], true, [0.9, 0.9, 0.62]);
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  if (part !== 'top') g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   g.computeVertexNormals();
   // The riser face sits in the nosing's shade: its normals tipped down so the sky and the lanterns light it less (render
   // only, no extra material).
@@ -301,6 +338,34 @@ export function stepLipGeometry(L: StepLip, tile: number, part: 'all' | 'top' | 
     for (let i = nr.count - 6; i < nr.count; i++) nr.setXYZ(i, -0.8, -0.6, 0);
   }
   return g;
+}
+
+/** P7-330: the lip fronts' worn arris band (fraction of the slab's height from the top's edge down is 1 - this). */
+export const LIP_ARRIS = 0.86;
+
+/**
+ * P7-330 the lip fronts' shade (a vertex colour, about 1 on average, the material's map under it): each stone its own tone,
+ * damp and dark at the foot, dark stains running down some columns, a lighter worn arris with pale chips. `col` is a
+ * column key (hashed), `f` the height up the front (0 foot, 1 top edge).
+ */
+export function lipShade(stone: number, col: number, f: number): number {
+  const tone = 0.8 + 0.34 * lipHash(stone * 13 + 1);
+  const height = f >= 0.999 ? 1.24 : f >= LIP_ARRIS - 1e-6 ? 1.0 : 0.6;
+  const s = lipHash(col * 3 + 2);
+  const stain = s > 0.62 ? 1 - 0.45 * ((s - 0.62) / 0.38) * (f >= 0.999 ? 0.4 : 1) : 1;
+  const chip = f >= 0.999 && lipHash(col * 5 + 3) > 0.78 ? 1.25 : 1;
+  return tone * height * stain * chip;
+}
+
+/** P7-330: an even hash in 0..1 (the shared `h01` is value noise, bunched round 0.5: too few stains and chips). */
+function lipHash(n: number): number {
+  const v = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+  return v - Math.floor(v);
+}
+
+/** P7-330: the damp foot leans a touch green (moss), the arris stays neutral: red and blue over green. */
+function lipTint(v: number): readonly [number, number] {
+  return v < 0.85 ? [0.95, 0.9] : [1, 1];
 }
 
 /** A wet patch: centre x, y (its floor), z, radius (m), and how wet (its centre's alpha). */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { lipJoints, lipStones, stepLipGeometry, type StepLip } from './groundBlend';
+import { LIP_ARRIS, lipJoints, lipShade, lipStones, stepLipGeometry, type StepLip } from './groundBlend';
 import { PAVE, SANDO, STEPS, STEPS_TOP_X, stepTop } from './layout';
 
 const LIP: StepLip = { x: STEPS_TOP_X, z0: STEPS.z0, z1: STEPS.z1, tread: stepTop(STEPS.n - 1), paveZ: [SANDO.z0, SANDO.z1], paveTop: PAVE };
@@ -42,6 +42,28 @@ describe('P7-315 the lip at the top of the steps', () => {
     let up = 0;
     for (let i = 0; i < n.count; i++) if (n.getY(i) > 0.9) up++;
     expect(up).toBeGreaterThan(stones.length * 9);
+    g.dispose();
+  });
+
+  it('P7-330: shades the fronts (a darker foot, a lighter arris, stains, a little under 1 on average); the tops carry no colour', () => {
+    const g = stepLipGeometry(LIP, 1.2, 'sides');
+    const c = g.getAttribute('color');
+    const p = g.getAttribute('position');
+    expect(c.count).toBe(p.count);
+    let sum = 0;
+    let lo = Infinity;
+    let hi = -Infinity;
+    for (let i = 0; i < c.count; i++) {
+      sum += c.getY(i);
+      lo = Math.min(lo, c.getY(i));
+      hi = Math.max(hi, c.getY(i));
+    }
+    expect(sum / c.count).toBeGreaterThan(0.7);
+    expect(sum / c.count).toBeLessThan(1.1);
+    expect(hi - lo).toBeGreaterThan(0.4);
+    expect(lipShade(0, 5, 0)).toBeLessThan(lipShade(0, 5, LIP_ARRIS));
+    expect(lipShade(0, 5, LIP_ARRIS)).toBeLessThan(lipShade(0, 5, 1));
+    expect(stepLipGeometry(LIP, 1.2, 'top').getAttribute('color')).toBeUndefined();
     g.dispose();
   });
 });

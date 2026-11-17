@@ -219,7 +219,7 @@ const SHRINE_LIP: StepLip = { x: STEPS_TOP_X, z0: STEPS.z0, z1: STEPS.z1, tread:
 export const SHRINE_LIP_FRONT = {
   tile: 2,
   mean: [0.091, 0.0888, 0.075] as const,
-  soften: { mean: 0.0883, strength: 0.45, min: 0.7, max: 1.3 },
+  soften: { mean: 0.0883, strength: 0.7, min: 0.6, max: 1.4 },
   normalScale: 0.15,
 } as const;
 
@@ -245,7 +245,9 @@ export const SHRINE_VOLUMES = {
   window: { shape: 'box', length: 1.4, half: [0.2, 0.18], strength: 0.4, fade: [0.03, 0.35], noise: { scale: 1.6, scroll: [0.03, -0.02, 0.02], amount: 0.5 }, motes: 0.4 },
   shoji: { shape: 'box', length: 1.6, half: [1.1, 0.8], strength: 0.22, fade: [0.03, 0.4], noise: { scale: 1.4, scroll: [0.04, -0.02, 0.02], amount: 0.5 }, motes: 0.3 },
   string: { shape: 'box', length: 1.8, half: [2.9, 0.3], strength: 0.26, fade: [0.03, 0.3], noise: { scale: 1.4, scroll: [0.05, -0.02, 0.02], amount: 0.55 }, motes: 0.5 },
-  moon: { shape: 'box', length: 3.2, half: [0.34, 0.55], strength: 0.3, fade: [0.08, 0.25], noise: { scale: 1.2, scroll: [0.04, -0.03, 0.02], amount: 0.5 }, moteBand: [0.5, 0.95], motes: 0.6 },
+  // P7-330: the moon's shaft starts just over the torii tops (`MOON_GAP`), soft at its top: from 3.4 m it hung over the
+  // break as a pale blob in the sky to a rat looking straight up beside the tunnel (a box seen end on from below).
+  moon: { shape: 'box', length: 2.5, half: [0.34, 0.55], strength: 0.3, fade: [0.35, 0.25], noise: { scale: 1.2, scroll: [0.04, -0.03, 0.02], amount: 0.5 }, moteBand: [0.4, 0.95], motes: 0.6 },
   // P7-312: moonlight falling slant through gaps in the cedars' crowns beyond the fences.
   canopy: { shape: 'box', length: 7.5, half: [0.32, 0.6], strength: 0.2, fade: [0.1, 0.3], noise: { scale: 0.9, scroll: [0.03, -0.02, 0.02], amount: 0.6 }, moteBand: [0.6, 1.0], motes: 0.3 },
 } satisfies Record<string, Omit<LightVolume, 'id' | 'from' | 'dir' | 'color'>>;
@@ -262,7 +264,9 @@ export const SHRINE_GLARE = {
 
 /** P7-312: the moon's direction down (night key: azimuth 50, elevation 48 degrees) and where its shafts start in the crowns. */
 const MOON_DOWN: V3 = [-0.513, -0.743, -0.43];
-const MOON_SHAFTS: readonly V3[] = [[13.6, 6.2, -0.6], [12.6, 6.6, 14.2], [24.2, 6.6, 13.8]];
+/** P7-330: how far over the torii tops (m) the moon's shaft through the break starts. */
+const MOON_GAP = 0.3;
+const MOON_SHAFTS: readonly V3[] =[[13.6, 6.2, -0.6], [12.6, 6.6, 14.2], [24.2, 6.6, 13.8]];
 /** P7-312: the grove's mist between the tree rows: its colour and opacity by weather (night only). */
 export const GROVE_MIST = { color: 0x6e7a92, opacity: { fog: 0.17, clear: 0.07 } } as const;
 /** The grove's mist banks (seeded): two rows south, two north, one east, each bank 4 to 7 m wide and 2.4 to 4 m tall. */
@@ -1525,6 +1529,8 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     const keep = (c: number): number => c / (1 + (c / LF.soften.mean - 1) * LF.soften.strength);
     frontMat.color.multiply(new THREE.Color().setRGB(keep(LF.mean[0]), keep(LF.mean[1]), keep(LF.mean[2])));
     frontMat.name = 'ish_step_lip_front';
+    // P7-330: the fronts' own shade in vertex colour (`lipShade`: each stone's tone, a damp foot, stains, a worn arris).
+    frontMat.vertexColors = true;
     for (const [part, mat, tile] of [['top', stoneMat, 1], ['sides', frontMat, LF.tile]] as const) {
       const lg = stepLipGeometry(SHRINE_LIP, tileForMaterial(stoneMat) * tile, part);
       geosOwn.push(lg);
@@ -1605,7 +1611,7 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     vol('ish_vol_shoji', 'shoji', [(ENGAWA.x0 + ENGAWA.x1) / 2, ENGAWA.top + 0.85, PRIEST_HOUSE.z0 - 0.02], [0, -0.25, -1], LIGHTS.shoji.color, { side: [1, 0, 0] });
     // P7-312: shafts of moonlight through the canopy (along the moon's direction, from the crowns down to the hill).
     for (const [i, from] of MOON_SHAFTS.entries()) vol(`ish_vol_canopy_${i}`, 'canopy', from, MOON_DOWN, 0x9ab0d8, { side: [MOON_DOWN[2], 0, -MOON_DOWN[0]] });
-    vol('ish_vol_moon', 'moon', [(TUNNEL.breakX0 + TUNNEL.breakX1) / 2, 3.4, TORII.z + 0.55], [0, -1, -0.22], 0x9ab0d8, { side: [1, 0, 0] });
+    vol('ish_vol_moon', 'moon', [(TUNNEL.breakX0 + TUNNEL.breakX1) / 2, TORII.top + MOON_GAP, TORII.z + 0.3], [0, -1, -0.22], 0x9ab0d8, { side: [1, 0, 0] });
   }
   // Drips in the fog (condensation off the hall's eave edge onto the gravel, down the rain chain into the basin); in rain
   // the chain carries a stream.
