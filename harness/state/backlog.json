@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-17T20:29:43.926Z",
+  "updated": "2026-11-17T20:30:09.444Z",
   "phases": [
     {
       "id": "P0",
@@ -23331,7 +23331,7 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-17T20:28:58.568Z",
-      "order": 20
+      "order": 30
     },
     {
       "id": "P7-354",
@@ -23351,7 +23351,25 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-17T20:28:58.626Z",
-      "order": 30
+      "order": 40
+    },
+    {
+      "id": "P7-355",
+      "phase": "P7",
+      "title": "Rain sound too loud in rain scenes (Anmol)",
+      "desc": "Anmol 2026-11-18: the rain sounds are too loud in some places, wherever it rains. Now that every line is voiced, rain can mask dialogue. Find every rain ambience and rain one-shot (src/data/ambience.json, region weather, storm and typhoon layers, rain on tin or metal, drips) and measure its loudness against voice (about -20 LUFS) and music. Bring rain down so it sits under dialogue: a lower base level, extra ducking while a voice line plays, and a cap on stacked rain layers (storm plus local rain on tin). Keep storms dramatic but never louder than voices. Batch with P7-352 (same audio bus) in one builder run.",
+      "accept": [
+        "a loudness table before and after per rain layer and region; rain at least about 8 to 10 dB under voice while a line plays; storm missions still read as stormy; M01 (rain) and one storm mission replay ok; quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "mentor",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-17T20:30:09.386Z",
+      "order": 20
     }
   ]
 }
