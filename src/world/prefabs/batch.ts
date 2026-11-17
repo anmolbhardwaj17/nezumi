@@ -26,6 +26,8 @@ export interface BatchStats {
   /** Draw calls if every part were its own mesh, which is what naive placement costs. */
   naiveMeshes: number;
   triangles: number;
+  /** Triangles one shadow pass draws (casting instances and the casting members of merged meshes, P7-323). */
+  shadowTriangles: number;
   colliders: number;
 }
 
@@ -42,6 +44,47 @@ const cellKey = (x: number, z: number, cell: number, o: readonly [number, number
 function tintColors(geo: THREE.BufferGeometry, tint: THREE.Color): void {
   const col = geo.getAttribute('color') as THREE.BufferAttribute;
   for (let i = 0; i < col.count; i++) col.setXYZ(i, col.getX(i) * tint.r, col.getY(i) * tint.g, col.getZ(i) * tint.b);
+}
+
+/**
+ * P7-323: the index a merged mesh's shadow pass draws, without its `never` members (explicit `shadow: false` props), in
+ * the merged geometry's vertex numbering (the parts in `geos` order, as `mergeGeometries` lays them). Null when every
+ * member casts. A cut index instead of a split mesh: no extra draw, and the merged geometry (which the bake layout hash
+ * reads) stays the same.
+ */
+export function shadowIndexOf(geos: readonly THREE.BufferGeometry[], never: readonly boolean[]): THREE.BufferAttribute | null {
+  if (!never.some(Boolean)) return null;
+  const out: number[] = [];
+  let base = 0;
+  geos.forEach((g, i) => {
+    const n = g.getAttribute('position').count;
+    if (!never[i]) {
+      if (g.index) for (let k = 0; k < g.index.count; k++) out.push(g.index.getX(k) + base);
+      else for (let k = 0; k < n; k++) out.push(k + base);
+    }
+    base += n;
+  });
+  return new THREE.BufferAttribute(base > 65535 ? new Uint32Array(out) : new Uint16Array(out), 1);
+}
+
+/**
+ * Draws `idx` in place of the mesh's own index (or none) in every shadow pass only. The main pass, the bake and the hash
+ * see the full geometry. A mesh whose `idx` is empty still casts nothing.
+ */
+function useShadowIndex(mesh: THREE.Mesh, idx: THREE.BufferAttribute): void {
+  if (idx.count === 0) {
+    mesh.castShadow = false;
+    return;
+  }
+  let own: THREE.BufferAttribute | null = null;
+  mesh.userData['shadowIndex'] = idx;
+  mesh.onBeforeShadow = (_r, _o, _c, _s, geo) => {
+    own = geo.index;
+    geo.index = idx;
+  };
+  mesh.onAfterShadow = (_r, _o, _c, _s, geo) => {
+    geo.index = own;
+  };
 }
 
 /**
@@ -126,7 +169,7 @@ export class PropBatch {
     const group = new THREE.Group();
     group.name = 'props';
     const geos: THREE.BufferGeometry[] = [];
-    const stats: BatchStats = { placements: this.items.length, meshes: 0, instancedMeshes: 0, mergedMeshes: 0, naiveMeshes: 0, triangles: 0, colliders: 0 };
+    const stats: BatchStats = { placements: this.items.length, meshes: 0, instancedMeshes: 0, mergedMeshes: 0, naiveMeshes: 0, triangles: 0, shadowTriangles: 0, colliders: 0 };
 
     // Group by (prefab, cell) to choose instancing, the rest by (surface, cell, shadow) for merging.
     const byPrefabCell = new Map<string, Placement[]>();
@@ -136,7 +179,7 @@ export class PropBatch {
       list.push(p);
       byPrefabCell.set(k, list);
     }
-    const merged = new Map<string, { mat: PropMatId; cast: boolean; geos: THREE.BufferGeometry[] }>();
+    const merged = new Map<string, { mat: PropMatId; cast: boolean; geos: THREE.BufferGeometry[]; never: boolean[] }>();
     const m = new THREE.Matrix4();
     const tint = new THREE.Color();
 
@@ -145,6 +188,8 @@ export class PropBatch {
       if (!first) continue;
       const built = this.kit.prefab(first.id);
       const cast = built.def.shadow ?? built.def.size[1] >= 0.1;
+      // P7-323: an explicit `shadow: false` stays out of a merged mesh's shadow pass even when the mesh casts.
+      const never = built.def.shadow === false;
       stats.naiveMeshes += list.length * built.geos.size;
       stats.triangles += list.length * built.triangles;
       if (list.length >= this.instanceMin) {
@@ -161,6 +206,7 @@ export class PropBatch {
           if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
           mesh.computeBoundingSphere();
           mesh.castShadow = cast && castsShadow(mat);
+          if (mesh.castShadow) stats.shadowTriangles += Math.floor((draw.geo.index?.count ?? draw.geo.getAttribute('position').count) / 3) * list.length;
           mesh.receiveShadow = true;
           mesh.name = `${first.id}:${mat}:x${list.length}`;
           // P2B-006: props get no per vertex bake (the file would be over its size limit, and the screen space AO shades them);
@@ -180,10 +226,12 @@ export class PropBatch {
             if (pt !== undefined) tintColors(g, tint.set(pt));
             if (mat === 'label' && built.def.labelVariety) shiftCanLabels(g, canVariantAt(p.pos[0], p.pos[2]));
             const mk = `${mat}|${cellId}`;
-            const slot = merged.get(mk) ?? { mat, cast: false, geos: [] };
-            // One mesh per surface and cell: it casts if any prop in it does (small props then ground themselves too).
+            const slot = merged.get(mk) ?? { mat, cast: false, geos: [], never: [] };
+            // One mesh per surface and cell: it casts if any prop in it does (default small props then ground themselves
+            // too); `shadow: false` members are cut from its shadow pass (`shadowIndexOf`).
             slot.cast = slot.cast || cast;
             slot.geos.push(g);
+            slot.never.push(never);
             merged.set(mk, slot);
           }
         }
@@ -191,12 +239,15 @@ export class PropBatch {
       yield;
     }
     for (const [mk, slot] of merged) {
+      const shadowIdx = slot.cast && castsShadow(slot.mat) ? shadowIndexOf(slot.geos, slot.never) : null;
       const g = slot.geos.length === 1 ? (slot.geos[0] as THREE.BufferGeometry) : mergeGeometries(slot.geos, false);
       if (!g) throw new Error(`prop merge failed for ${mk}`);
       if (slot.geos.length > 1) slot.geos.forEach((x) => x.dispose());
       geos.push(g);
       const mesh = new THREE.Mesh(g, this.kit.material(slot.mat));
       mesh.castShadow = slot.cast && castsShadow(slot.mat);
+      if (shadowIdx) useShadowIndex(mesh, shadowIdx);
+      if (mesh.castShadow) stats.shadowTriangles += Math.floor(((shadowIdx ?? g.index)?.count ?? g.getAttribute('position').count) / 3);
       mesh.receiveShadow = true;
       mesh.name = `merged:${mk}`;
       mesh.userData['bake'] = 'occluder';

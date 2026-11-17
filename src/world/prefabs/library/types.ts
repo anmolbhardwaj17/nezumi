@@ -35,7 +35,11 @@ export interface PrefabDef {
   surface?: Surface;
   /** Newer than the flood thirty years ago: hidden when a region builds its past (flashback) era (`eraFilter`). */
   modern?: boolean;
-  /** Casts shadows (default: taller than 10 cm). Shadow passes count as draw calls, so small things stay out. */
+  /**
+   * Casts shadows (default: taller than 10 cm). Shadow passes count as draw calls, so small things stay out. A merged
+   * (surface, cell) mesh casts when any member casts; a default small member then casts with it, but an explicit `false`
+   * is left out of that mesh's shadow pass (P7-323).
+   */
   shadow?: boolean;
   /**
    * P7-257: its print is a can wrap from the label atlas: each placement shows one of the 8 can designs, picked from

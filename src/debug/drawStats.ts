@@ -70,8 +70,9 @@ export function captureDrawStats(scene: THREE.Scene, mainCamera: THREE.Camera, f
       prevRender.call(this, r, s, cam, geo, mat, group);
     };
     d.onBeforeShadow = function (this: THREE.Object3D, r, obj, cam, shadowCam, geo, depthMat, group) {
-      add('shadow', d, geo, depthMat, group);
+      // Counted after the object's own hook: a merged prop mesh swaps in its shadow index there (P7-323).
       prevShadow.call(this, r, obj, cam, shadowCam, geo, depthMat, group);
+      add('shadow', d, geo, depthMat, group);
     };
     restore.push(() => {
       if (ownRender) d.onBeforeRender = prevRender;

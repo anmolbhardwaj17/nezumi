@@ -120,6 +120,45 @@ describe('PropBatch', () => {
     r.dispose();
   });
 
+  it('P7-323: shadow: false props stay out of a casting merged mesh shadow pass, with no extra draw', () => {
+    const k = newKit();
+    const alone = new PropBatch(k).place({ id: 'crate_wood', pos: [1, 0, 1] }).build();
+    const loose = ['chopsticks', 'yakitori_skewer', 'can_crushed', 'bottle_cap', 'matchbox'];
+    const b = new PropBatch(k).place({ id: 'crate_wood', pos: [1, 0, 1] });
+    loose.forEach((id, i) => b.place({ id, pos: [2 + i * 0.3, 0, 1] }));
+    const mixed = b.build();
+    expect(loose.every((id) => k.def(id).shadow === false)).toBe(true);
+    expect(mixed.stats.triangles).toBeGreaterThan(alone.stats.triangles);
+    expect(mixed.stats.shadowTriangles).toBe(alone.stats.shadowTriangles);
+    // Same meshes as before the change: one per surface, casting where the crate's surface casts.
+    const castingMats = new Set(alone.group.children.filter((c) => c.castShadow).map((c) => c.name));
+    for (const c of mixed.group.children) if (castingMats.has(c.name)) expect(c.castShadow).toBe(true);
+    const cut = mixed.group.children.filter((c) => c.userData['shadowIndex']) as THREE.Mesh[];
+    expect(cut.length).toBeGreaterThan(0);
+    for (const mesh of cut) {
+      const own = mesh.geometry.index;
+      const idx = mesh.userData['shadowIndex'] as THREE.BufferAttribute;
+      const full = own ? own.count : mesh.geometry.getAttribute('position').count;
+      expect(idx.count).toBeGreaterThan(0);
+      expect(idx.count).toBeLessThan(full);
+      const args = [null, mesh, null, null, mesh.geometry, null, null] as unknown as Parameters<THREE.Mesh['onBeforeShadow']>;
+      mesh.onBeforeShadow(...args);
+      expect(mesh.geometry.index).toBe(idx);
+      mesh.onAfterShadow(...args);
+      expect(mesh.geometry.index).toBe(own);
+    }
+    alone.dispose();
+    mixed.dispose();
+  });
+
+  it('P7-323: a merged mesh of only shadow: false props casts nothing', () => {
+    const k = newKit();
+    const r = new PropBatch(k).place({ id: 'chopsticks', pos: [1, 0, 1] }).place({ id: 'matchbox', pos: [1.2, 0, 1] }).build();
+    expect(r.group.children.every((c) => !c.castShadow)).toBe(true);
+    expect(r.stats.shadowTriangles).toBe(0);
+    r.dispose();
+  });
+
   it('P7-270: a sliced build gives the same meshes and gives frames back between steps', async () => {
     const k = newKit();
     const place = (b: PropBatch): PropBatch => {
