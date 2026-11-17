@@ -70,13 +70,14 @@
     },
     "kobu": {
       "name": "Kobu",
-      "prompt": "A small, round cartoon rat pup character from an animated adventure, the youngest of the gang. Light, bright, squeaky male character voice with a playful wobble, eager and a little nervous, proud when he finds his courage. Quick, bouncy, excitable animated delivery, never slow or whiny. Neutral accent.",
+      "prompt": "A young boy cartoon rat pup, about 8 years old, small and chubby, clumsy and easily scared. High, squeaky, child-like boy voice, enthusiastic and tearful by turns, proud when he is brave. Quick, excited, animated delivery like a cartoon kid, never slow or whiny. Neutral accent.",
       "sampleText": "Rain hides our steps. Ginko said so! The cap! It is running away! Haru... I am being brave. Come back.",
       "sampleLines": [
         "vo_M41_bark_kobu_rain_3",
         "vo_M14_080",
         "vo_M41_bark_kobu_left_behind_3"
-      ]
+      ],
+      "blocked": "ElevenLabs Voice Design refused this prompt and a no-age rewording (HTTP 403 blocked_generation, 2026-11-17). Kobu comes from a library voice instead (P7-349); do not reword to get around the filter."
     }
   },
   "outputs": {
