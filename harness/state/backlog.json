@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-17T17:48:18.520Z",
+  "updated": "2026-11-17T18:12:48.220Z",
   "phases": [
     {
       "id": "P0",
@@ -23283,7 +23283,8 @@
       "attempts": 0,
       "notes": [
         "Anmol 2026-11-17: generate without acting directions first (add v3 tags later only if delivery is flat); 60 to 80 MB of voice mp3 in public/assets is fine. Each step on his approval: 3 line test done (vo_M01_001 to 003, 33 credits, 0 failed), then chapter 1, then the rest.",
-        "Chapter 1 complete 2026-11-17: 409 lines, 0 failed, 17 MB, about 7,950 credits in total (real rate about 0.43 credits per character, not 0.22). Balance 58,113. Waiting for Anmol to listen before chapters 2 to 5 (about 33,000 credits at the real rate)."
+        "Chapter 1 complete 2026-11-17: 409 lines, 0 failed, 17 MB, about 7,950 credits in total (real rate about 0.43 credits per character, not 0.22). Balance 58,113. Waiting for Anmol to listen before chapters 2 to 5 (about 33,000 credits at the real rate).",
+        "All voices generated 2026-11-17: 2366 lines (6 kit_shiro mews skipped by design), 0 failed, 1 warning (vo_M41_220 ginko hot peak -0.9 dB, still under 0 dB), 90 MB, chapters 2 to 5 cost 33,394 credits, about 41,300 in total. Balance 24,719. Left for done: in-game playback check by a verifier (M01 and one later mission) once Anmol wants Claude usage spent again."
       ],
       "created": "2026-11-17T17:24:19.201Z"
     }
