@@ -2977,3 +2977,6 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-18 02:00 [P7-355] added: Rain sound too loud in rain scenes (Anmol)
 - 2026-11-18 02:00 order set: P7-352, P7-355, P7-353, P7-354
 - 2026-11-18 02:00 mentor message mmwl5cczb handled: Filed P7-355 at priority 1: rain brought down under dialogue, ducked while voices play, storms still dramatic. It runs in the same builder as P7-352 (sound when away), since both are audio.
+- 2026-11-18 05:10 mentor message mmwlc56fy handled: Starting P7-352 with P7-355 (one Sonnet builder), then P7-346 (Opus, from its stash). Each verified, committed and pushed. Nothing else.
+- 2026-11-18 05:10 [P7-352] start (attempt 1): Sound goes away when the player leaves the tab or app, and comes back on return (Anmol)
+- 2026-11-18 05:10 [P7-355] start (attempt 1): Rain sound too loud in rain scenes (Anmol)
