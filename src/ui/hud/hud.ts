@@ -8,7 +8,7 @@ import type { EventBus, GameEvents, Vec3Tuple } from '../../core/events';
 import type { PromptDevice } from '../../core/input';
 import { renderPromptText } from '../glyphs/draw';
 import type { GlyphSource } from '../glyphs/context';
-import { holdVerb, promptTextLabel } from '../glyphs/promptText';
+import { holdVerb, parsePromptText, promptTextLabel } from '../glyphs/promptText';
 import { actionGlyph, type Glyph } from '../glyphs/spec';
 import type { SettingsStore } from '../../core/settings';
 import type { MissionFacts } from '../../missions/runtime/mission';
@@ -727,6 +727,16 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
   let promptSerial = -1;
   let promptGlyph: Glyph | null = null;
   let hintText = '';
+  /** P7-342: the method hint of the step now, unruled, and the button actions it names (cached by text). */
+  let touchHint = '';
+  let touchHintParsed: { text: string; actions: string[] } = { text: '', actions: [] };
+  const touchHintActions = (): string[] => {
+    if (touchHintParsed.text !== touchHint) {
+      const actions = parsePromptText(touchHint).flatMap((p) => ('action' in p ? [p.action] : []));
+      touchHintParsed = { text: touchHint, actions: [...new Set(actions)] };
+    }
+    return touchHintParsed.actions;
+  };
   let hintKeyDrawn = '';
   let hintVerb = holdVerb();
   let hintLabel = '';
@@ -944,6 +954,8 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     let text = '';
     let sub = '';
     let hint = '';
+    /** P7-342: the step's method hint before the Hints rule takes it down (the touch buttons read it). */
+    let rawHint = '';
     let alt = '';
     let step = 0;
     let hintRuled = false;
@@ -955,6 +967,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
       kicker = `${d.title}  ·  Step ${d.step} of ${d.total}`;
       text = d.text;
       hint = d.hint ?? '';
+      rawHint = hint;
       if (d.progress) sub = `${d.progress.have} / ${d.progress.need}`;
     } else if (held) {
       // P4-057: the step just finished, with its tick (no hint: the next step's comes with it).
@@ -970,6 +983,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
       // P6-002: the method comes and goes by the rule; the step number, the goal and the marker never do.
       hintRuled = hasHint && src.stepHint?.hintUp(f.id) === false;
       hint = hintRuled ? '' : (f.objective.hint ?? '');
+      rawHint = f.objective.hint ?? '';
       // P5-015: an either-order pair shows both open steps, one line each, with the "Do either first" hint.
       const open = f.anyOf ? f.anyOf.members.filter((m) => !m.done) : [];
       if (f.anyOf && open.length >= 2) {
@@ -978,6 +992,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
         text = open[0]?.text ?? text;
         alt = open.slice(1).map((m) => m.text).join('  /  ');
         hint = f.anyOf.hint;
+        rawHint = hint;
         hintRuled = false;
       }
       if (f.objective.progress) sub = `${f.objective.progress.have} / ${f.objective.progress.need}`;
@@ -993,6 +1008,8 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     // P2-171: a context hint for the place wins over the objective's hint, and shows alone when there is no objective.
     const place = held ? null : (src.contextHint?.() ?? null);
     if (place) hint = place;
+    // P7-342: the touch buttons the method names (the hint as written, before the Hints setting folds it away).
+    touchHint = place ?? (text === '' ? '' : rawHint);
     const hintOnly = text === '' && place !== null;
     tracker.hidden = text === '' && !hintOnly;
     trackerKick.hidden = hintOnly;
@@ -2009,7 +2026,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     items: () => itemRects(),
     ratRect: () => ratRect,
     touchContext: (): HudTouchContext => {
-      if (!active) return { prompt: null, gadget: null, throwLeft: null, ally: null, fight: null };
+      if (!active) return { prompt: null, gadget: null, throwLeft: null, ally: null, fight: null, hintActions: [] };
       const f = src.fight?.() ?? null;
       fightShown = f && f.on ? { shield: f.shield === true } : null;
       return {
@@ -2018,6 +2035,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
         throwLeft: throwShown ? throwShown.left : null,
         ally: allyShown && allyShown.commands ? { holdWord: allyShown.order === 'wait' ? 'Follow' : 'Wait' } : null,
         fight: fightShown,
+        hintActions: touchHintActions(),
       };
     },
     describe() {

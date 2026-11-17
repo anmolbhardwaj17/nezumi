@@ -44,10 +44,10 @@ export interface WorkshopPage {
  * P5-012: a gadget's controls on its page, from the live bindings ("Hold Q or RMB to raise it, LB on a pad."): every key and
  * mouse button bound, then the pad button in the pad's own family. Only gadgets listed here get the line.
  */
-const GADGET_CONTROLS: Record<string, { action: 'block' | 'gadget'; text: string }> = {
-  bottlecap_shield: { action: 'block', text: 'Hold {k} to raise it' },
+const GADGET_CONTROLS: Record<string, { action: 'block' | 'gadget'; text: string; touch: string }> = {
+  bottlecap_shield: { action: 'block', text: 'Hold {k} to raise it', touch: 'In a fight, hold the Block button to raise it.' },
   // P5-016: the magnet is one press of the gadget button with small metal in front.
-  magnet_charm: { action: 'gadget', text: 'Press {k} with small metal in front to pull it' },
+  magnet_charm: { action: 'gadget', text: 'Press {k} with small metal in front to pull it', touch: 'Face small metal and tap the Pull button.' },
 };
 
 /** "a spring, an LED bead and a wire coil" from part names ("Spring", "LED bead", "Wire coil"). */
@@ -63,6 +63,8 @@ export function createWorkshopPage(parent: HTMLElement, opts: WorkshopPageOption
   const controlsLine = (id: string): string | null => {
     const c = GADGET_CONTROLS[id];
     if (!c) return null;
+    // P7-342: on a touch screen the line names the on screen button, never keys or a pad.
+    if (opts.input.promptDevice === 'touch') return c.touch;
     const b = opts.input.getBindings?.() ?? defaultBindings();
     const keys = b[c.action].map((x) => x.source).filter((src) => !isPadSource(src) && !src.startsWith('act:'));
     const pad = primarySource(b, c.action, 'gamepad');

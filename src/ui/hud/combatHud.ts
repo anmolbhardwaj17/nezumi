@@ -148,7 +148,10 @@ export function createCombatHud(parent: HTMLElement, glyphs: GlyphSource): Comba
       // Never on a subtitle: with a line up whose box reaches the strip's corner, the strip sits above the box.
       strip.style.bottom = '';
       const sub = document.querySelector('.subtitle-box') as HTMLElement | null;
-      if (sub && !sub.hidden && sub.offsetParent !== null) {
+      // P7-342: in touch mode the strip sits at the top (the subtitle at the bottom): never lifted, which sent it down over the
+      // button cluster on a phone.
+      const topStrip = document.body.classList.contains('touch-mode');
+      if (!topStrip && sub && !sub.hidden && sub.offsetParent !== null) {
         const q = sub.getBoundingClientRect();
         const r = boxOf(strip);
         if (q.width > 0 && r.x0 < q.right + 8 && r.x1 > q.left - 8 && r.y1 > q.top - 8) strip.style.bottom = `${Math.round(fr.h - q.top + 10)}px`;

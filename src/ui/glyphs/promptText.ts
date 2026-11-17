@@ -50,6 +50,8 @@ const TOUCH_REWRITES: readonly (readonly [RegExp, string])[] = [
   [/Hold \{sprint\}/g, 'Push the stick to its edge {sprint}'],
   // The touch Sneak button is a toggle: a tap, never a hold.
   [/\{hold\} \{sneak\}/g, 'Tap {sneak}'],
+  // P7-342: lines written as a plain "Hold" (the line's Down row, M49's brace, M18's way down) read the same on touch.
+  [/\bHold \{sneak\}/g, 'Tap {sneak}'],
   // Two thumb instructions read as two lines (the tracker hint keeps line breaks), never one wrapped mid phrase.
   [/\s+·\s+/g, '\n'],
 ];

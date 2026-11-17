@@ -47,9 +47,30 @@ describe('context buttons (P7-007)', () => {
     const all = contextButtons({ prompt: { action: 'interact', verb: 'Pick up' }, gadget: 'thread_line', throwLeft: 2, ally: { holdWord: 'Wait' }, fight: { shield: true } }, { mode: 'ground' });
     expect(new Set(all.map((b) => b.slot)).size).toBe(all.length);
   });
+  it('P7-342: a fight verb the hint names gets its button outside a fight', () => {
+    const crow = { ...none, hintActions: ['dodge'] };
+    expect(actions(crow, { mode: 'ground' })).toContain('dodge');
+    expect(actions(crow, { mode: 'hide', hidden: true })).not.toContain('dodge');
+    expect(actions(crow, { mode: 'climb' })).not.toContain('dodge');
+    expect(actions({ ...none, hintActions: ['attack'] }, { mode: 'ground' })).toContain('attack');
+    // Block only with the shield in the slot.
+    expect(actions({ ...none, hintActions: ['block'] }, { mode: 'ground' })).not.toContain('block');
+    expect(actions({ ...none, hintActions: ['block'] }, { mode: 'ground', shield: { equipped: true } })).toContain('block');
+    // No double: in a fight, or with the Takedown prompt on the context button.
+    const fight = contextButtons({ ...none, fight: { shield: false }, hintActions: ['dodge', 'attack'] }, { mode: 'ground' });
+    expect(fight.filter((b) => b.action === 'dodge')).toHaveLength(1);
+    const td = contextButtons({ ...none, prompt: { action: 'attack', verb: 'Takedown' }, hintActions: ['attack'] }, { mode: 'ground' });
+    expect(td.filter((b) => b.action === 'attack')).toHaveLength(1);
+  });
+  it('P7-342: throw shows where a throw can leave (ground or a balance line, mouth empty)', () => {
+    expect(actions({ ...none, throwLeft: 2 }, { mode: 'balance' })).toContain('throw');
+    expect(actions({ ...none, throwLeft: 2 }, { mode: 'ground', carrying: 'capsule' })).not.toContain('throw');
+    expect(actions({ ...none, throwLeft: 2 }, { mode: 'climb' })).not.toContain('throw');
+  });
   it('short verbs', () => {
     expect(shortVerb('Hide')).toBe('Hide');
     expect(shortVerb('Talk to Ginko')).toBe('Talk');
+    expect(shortVerb('Pick up the ledger')).toBe('Pick up');
   });
 });
 

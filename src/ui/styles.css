@@ -1573,3 +1573,9 @@ body.touch-mode .subtitle-box { left: auto; transform: none; right: calc(env(saf
   .hud-line .hud-fight-kicker { font-size: 16.5px; }
   .hud-line .hud-fight-key { font-size: 19px; }
 }
+/* P7-342: a phone on its side in touch mode: the fight strip at the top right keeps clear of the button cluster under it.
+   It scales with the HUD and drops its sub lines (as the line strip does), so five rows end above Dodge, Throw and Line. */
+@media (max-width: 640px), (max-height: 500px) {
+  body.touch-mode .hud-fight { scale: var(--hud-k); transform-origin: right top; }
+  body.touch-mode .hud-fight-sub { display: none; }
+}

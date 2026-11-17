@@ -23,10 +23,15 @@ export interface HudTouchContext {
   ally: { holdWord: string } | null;
   /** A fight is on (the strip shows), and whether the shield is the slot's gadget. */
   fight: { shield: boolean } | null;
+  /**
+   * P7-342: the button actions the step's method hint names ("Press {dodge} just before a diving crow lands"). A verb the game
+   * tells the player to press gets its button even outside a fight (M22's crow dive, M30's tank leap, M49's pin).
+   */
+  hintActions?: readonly string[];
 }
 
 /** Nothing on the HUD (a cutscene, or before the first update). */
-export const NO_TOUCH_HUD: HudTouchContext = { prompt: null, gadget: null, throwLeft: null, ally: null, fight: null };
+export const NO_TOUCH_HUD: HudTouchContext = { prompt: null, gadget: null, throwLeft: null, ally: null, fight: null, hintActions: [] };
 
 /** The player facts the buttons need (a subset of the player snapshot). */
 export interface TouchPlayerFacts {
@@ -39,6 +44,8 @@ export interface TouchPlayerFacts {
   chewing?: boolean;
   /** A hold to use under way (a valve): the interact button stays while held. */
   hold?: { id: string } | null;
+  /** P7-342: the bottle-cap shield's state (a hinted Block button needs it in the slot). */
+  shield?: { equipped: boolean } | null;
 }
 
 /** Where a button sits in the right hand cluster (styles.css `.touch-btn[data-slot]`). */
@@ -57,12 +64,23 @@ export interface TouchButtonSpec {
 
 /** Modes where the rat stands and can squeak (the player squeaks on the ground and on a balance line). */
 const SQUEAK_MODES = new Set(['ground', 'balance']);
+/** P7-342: modes a throw leaves from (throwSystem's `free`: on the ground or a balance line). */
+const THROW_MODES = new Set(['ground', 'balance']);
+/** P7-342: modes where a hinted fight verb (dodge, bite) gets its button: the rat is on its feet, not tucked or climbing. */
+const HINT_VERB_MODES = new Set(['ground', 'balance', 'air', 'swim']);
+
+/** Particles that belong to the verb before them ("Pick up", "Climb out", "Turn on"). */
+const PARTICLES = new Set(['up', 'out', 'off', 'on', 'in', 'down', 'back']);
 
 /** A verb short enough for a button ("Hide", "Pick up"), else its first word ("Talk to Ginko" is "Talk"). */
 export function shortVerb(verb: string, max = 9): string {
   const v = verb.trim();
   if (v.length <= max) return v;
-  const first = v.split(/\s+/)[0] ?? v;
+  const words = v.split(/\s+/);
+  const first = words[0] ?? v;
+  // P7-342: a phrasal verb keeps its particle ("Pick up the ledger" is "Pick up", never a bare "Pick").
+  const two = `${first} ${words[1] ?? ''}`;
+  if (words[1] && PARTICLES.has(words[1].toLowerCase()) && two.length <= max) return two;
   return first.length <= max + 2 ? first : `${first.slice(0, max)}`;
 }
 
@@ -98,13 +116,21 @@ export function contextButtons(hud: HudTouchContext, p: TouchPlayerFacts | null)
   if (hud.gadget === 'thread_line' && prompt?.action !== 'gadget' && (line || hud.prompt === null)) {
     out.push({ action: 'gadget', slot: 'gadget', label: 'Line', kind: 'hold' });
   }
-  if (hud.throwLeft !== null && hud.throwLeft > 0 && mode === 'ground') out.push({ action: 'throw', slot: 'throw', label: 'Throw', kind: 'hold' });
+  if (hud.throwLeft !== null && hud.throwLeft > 0 && THROW_MODES.has(mode) && !p?.carrying) out.push({ action: 'throw', slot: 'throw', label: 'Throw', kind: 'hold' });
 
   if (hud.fight) {
     if (prompt?.action !== 'attack') out.push({ action: 'attack', slot: 'attack', label: 'Bite', kind: 'hold' });
     out.push({ action: 'dodge', slot: 'dodge', label: 'Dodge', kind: 'hold' });
     if (hud.fight.shield) out.push({ action: 'block', slot: 'block', label: 'Block', kind: 'hold' });
   }
+  // P7-342: a fight verb the step's hint names, outside a fight: a crow's dive or Shiro's leap (Dodge), a pin (Bite), the
+  // shield's guard (Block, only with the shield in the slot). Same slots as in a fight.
+  const named = new Set(hud.hintActions ?? []);
+  const has = (a: string): boolean => out.some((b) => b.action === a);
+  const onFeet = HINT_VERB_MODES.has(mode) && !p?.hidden;
+  if (onFeet && named.has('dodge') && !has('dodge')) out.push({ action: 'dodge', slot: 'dodge', label: 'Dodge', kind: 'hold' });
+  if (onFeet && named.has('attack') && !has('attack')) out.push({ action: 'attack', slot: 'attack', label: 'Bite', kind: 'hold' });
+  if (onFeet && named.has('block') && (p?.shield?.equipped || hud.fight?.shield) && !has('block')) out.push({ action: 'block', slot: 'block', label: 'Block', kind: 'hold' });
   if (hud.ally) {
     out.push({ action: 'ally_hold', slot: 'ally_hold', label: hud.ally.holdWord, kind: 'hold' });
     out.push({ action: 'ally_distract', slot: 'ally_distract', label: 'Distract', kind: 'hold' });

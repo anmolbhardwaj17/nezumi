@@ -130,6 +130,9 @@ describe('prompt text for thumbs (P7-295)', () => {
     expect(touchPromptText('Hold {sprint} and cross as it goes dark')).toBe('Push the stick to its edge {sprint} and cross as it goes dark');
     expect(touchPromptText('Hold {sprint} Up')).toBe('{sprint} Stick to its edge: up');
     expect(touchPromptText('{hold} {sneak} to sneak')).toBe('Tap {sneak} to sneak');
+    // P7-342: the touch Sneak button is a toggle, so a plain "Hold {sneak}" reads Tap too.
+    expect(touchPromptText('Hold {sneak} Down')).toBe('Tap {sneak} Down');
+    expect(touchPromptText('Hold {sneak} to brace when the arrow shows')).toBe('Tap {sneak} to brace when the arrow shows');
   });
   it('keeps every other device on the text as written, and leaves thumb-ready text alone', () => {
     const t = '{look} Look around  ·  {move} Walk';
