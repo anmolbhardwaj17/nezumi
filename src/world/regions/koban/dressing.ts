@@ -1,6 +1,6 @@
 import type { PartBuilder, V3 } from '../../prefabs/parts';
 import type { DecalPlacement } from '../../prefabs/decals';
-import { CAMROOM, HALF_PI, HALL, MON_DESK, RADIATOR, TABLE, W_S } from './layout';
+import { CAMROOM, HALF_PI, HALL, INTERROG, MON_DESK, RADIATOR, TABLE, W_S } from './layout';
 
 /**
  * P7-283: the bare rooms of the koban dressed (the P7-273 environment audit found the hall, the hall's end, the interrogation
@@ -40,6 +40,13 @@ export const NOTICE = { x0: 5.5, x1: 6.85, y0: 1.05, y1: 1.78 } as const;
 export const COOLER = { x: 9.45, w: 0.3, d: 0.3, h: 0.94 } as const;
 export const COAT_RAIL = { x0: 9.6, x1: 10.3, y: 1.68 } as const;
 export const MOP_BUCKET = { x: 4.3, z: HALL.z1 - 0.2, r: 0.162, h: 0.295 } as const;
+/** The bucket's plastic: a worn slate blue grey (P7-317). */
+export const MOP_BLUE = 0x56656f;
+/** P7-317: the interrogation room's archive boxes against its north wall (x of the lidded stack; a box `w` x `h` x `d`). */
+export const ARCHIVE = { x: 2.95, z: INTERROG.z1 - 0.17, w: 0.4, h: 0.28, d: 0.32 } as const;
+/** P7-317: the camera room's carton of tape cassettes under the desk's west end, the noodle cup on the floor by the chair. */
+export const TAPE_BOX = { x: 4.26, z: 10.5, w: 0.36, h: 0.16, d: 0.24 } as const;
+export const NOODLE = { x: 4.55, z: 10.02 } as const;
 /** The clock over the office door (the same spot as before). */
 const CLOCK = { x: 4.6, y: 2.45 } as const;
 
@@ -175,9 +182,10 @@ export function dressKoban(b: PartBuilder): KobanDressing {
   // ---- The mop in its wringer bucket in the north west corner.
   {
     const { x, z, r, h } = MOP_BUCKET;
+    // P7-317: a dull slate blue (the old saturated blue read loud at the hall view's edge).
     b.lathe(
       'plastic',
-      0x3a6a9a,
+      MOP_BLUE,
       [
         [0, 0.008],
         [r - 0.03, 0.008],
@@ -209,7 +217,7 @@ export function dressKoban(b: PartBuilder): KobanDressing {
       const t = 0.18 + (k % 3) * 0.05;
       b.box('cloth', 0xcfc6b2, [0.022, t, 0.012], { at: [x - 0.04 + Math.cos(a) * 0.035, 0.2 + t / 2 - 0.05, z + Math.sin(a) * 0.035], rot: [Math.sin(a) * 0.35, a, -Math.cos(a) * 0.35] });
     }
-    b.cyl('metal', 0x2a4a7a, 0.03, 0.03, 0.04, { at: [x - 0.04, 0.33, z] }, 10);
+    b.cyl('metal', 0x3a4652, 0.03, 0.03, 0.04, { at: [x - 0.04, 0.33, z] }, 10);
     const top: V3 = [HALL.x0 + 0.06, 1.38, N - 0.05];
     const foot: V3 = [x - 0.04, 0.33, z];
     const d: V3 = [top[0] - foot[0], top[1] - foot[1], top[2] - foot[2]];
@@ -218,7 +226,7 @@ export function dressKoban(b: PartBuilder): KobanDressing {
     const az = Math.atan2(d[2], d[0]);
     b.group({ at: foot, rot: [0, -az, 0] }, () => {
       b.cyl('metal', 0xb4b8bc, 0.011, 0.011, len, { at: [Math.sin(tilt) * (len / 2), Math.cos(tilt) * (len / 2), 0], rot: [0, 0, -tilt] }, 8);
-      b.cyl('plastic', 0x2a4a7a, 0.014, 0.014, 0.05, { at: [Math.sin(tilt) * (len - 0.03), Math.cos(tilt) * (len - 0.03), 0], rot: [0, 0, -tilt] }, 8);
+      b.cyl('plastic', 0x3a4652, 0.014, 0.014, 0.05, { at: [Math.sin(tilt) * (len - 0.03), Math.cos(tilt) * (len - 0.03), 0], rot: [0, 0, -tilt] }, 8);
     });
     solids.push({ cyl: { at: [x, 0, z], r, h }, tag: 'mop_bucket', surface: 'cloth' });
   }
@@ -322,8 +330,70 @@ export function dressKoban(b: PartBuilder): KobanDressing {
     solids.push({ cyl: { at: wb, r: 0.13, h: 0.31 }, tag: 'interrog_bin', surface: 'metal' });
   }
 
+  // P7-317 (the P7-283 verifier: the room's dressing is subtle at the rat's eye): a stack of archive boxes against the north
+  // wall east of the table (seen past the table's east leg from the door), the third on the floor beside them with its lid
+  // off and the case files standing in it; a buff case folder dropped on the floor under the table's north side. All on
+  // paper and plastic (not baked parts: the bake stays fresh), clear of route C's line to the grille.
+  {
+    const ab = ARCHIVE;
+    const box = (x: number, y: number, z: number, yaw: number, lid: boolean): void => {
+      b.group({ at: [x, y, z], rot: [0, yaw, 0] }, () => {
+        b.box('paper', 0xb88f58, [ab.w, ab.h, ab.d], { at: [0, ab.h / 2, 0] });
+        // The hand hole on the short end facing the room and a white label with a ruled line, the lid's lip.
+        b.box('paper', 0x3a3026, [0.08, 0.026, 0.002], { at: [0, ab.h * 0.72, ab.d / 2 + 0.001] });
+        b.box('paper', 0xeeeae0, [0.12, 0.07, 0.0015], { at: [-0.06, ab.h * 0.38, ab.d / 2 + 0.001] });
+        b.box('paper', 0x5a5a56, [0.09, 0.006, 0.0004], { at: [-0.06, ab.h * 0.4, ab.d / 2 + 0.002] });
+        b.box('paper', 0xa83228, [0.03, 0.03, 0.0004], { at: [0.08, ab.h * 0.38, ab.d / 2 + 0.002] });
+        if (lid) b.box('paper', 0xc09862, [ab.w + 0.012, 0.045, ab.d + 0.012], { at: [0, ab.h - 0.0215, 0] });
+        else {
+          // Open: case files standing in it (buff, pale blue, one grey), their tabs up.
+          const cols = [0xc8b48a, 0xb8c8d4, 0xc8b48a, 0x8a8e92, 0xc8b48a];
+          cols.forEach((c, k) => b.box('paper', c, [ab.w - 0.04, ab.h - 0.03 + (k % 2) * 0.03, 0.012], { at: [0, (ab.h - 0.03 + (k % 2) * 0.03) / 2 + 0.01, -ab.d / 2 + 0.05 + k * 0.05], rot: [0.05 * (k - 2), 0, 0] }));
+        }
+      });
+    };
+    // Turned round (yaw PI) so the hand hole and the label face the room.
+    box(ab.x, 0, ab.z, Math.PI + 0.04, true);
+    box(ab.x + 0.01, ab.h, ab.z - 0.01, Math.PI - 0.09, true);
+    box(ab.x - ab.w - 0.06, 0, ab.z + 0.01, Math.PI + 0.12, false);
+    solids.push({ box: { min: [ab.x - ab.w * 1.5 - 0.1, 0, ab.z - ab.d / 2 - 0.02], max: [ab.x + ab.w / 2 + 0.02, ab.h * 2, INTERROG.z1] }, tag: 'archive_boxes', surface: 'cloth' });
+    // The dropped folder: a flat buff card half open, two sheets slid out of it.
+    b.box('paper', 0xc8b48a, [0.24, 0.002, 0.31], { at: [1.55, 0.001, 9.95], rot: [0, 0.35, 0] });
+    b.box('paper', 0xeeeae2, [0.21, 0.0015, 0.29], { at: [1.66, 0.0028, 9.86], rot: [0, 0.6, 0] });
+    b.box('paper', 0xe6e2d8, [0.21, 0.0015, 0.29], { at: [1.72, 0.0042, 9.8], rot: [0, 0.85, 0] });
+  }
+
   // ---- The camera room: cables over the floor (none in the rat's line from the grille to the rack).
   {
+    // P7-317: under the desk's west end a carton of tape cassettes (open, the black cases standing in it, white spine
+    // labels), and an instant noodle cup left on the floor by the chair with its lid peeled back and chopsticks across it.
+    {
+      const t = TAPE_BOX;
+      b.box('paper', 0xb88a50, [t.w, t.h, t.d], { at: [t.x, t.h / 2, t.z] });
+      b.box('paper', 0x9a7444, [t.w + 0.004, 0.012, t.d + 0.004], { at: [t.x, t.h - 0.006, t.z] });
+      // Flaps folded out on the long sides.
+      // Flaps opened up and out on the long sides (their inner edge on the rim).
+      for (const s of [-1, 1]) b.box('paper', 0xc09458, [t.w, 0.002, 0.11], { at: [t.x, t.h + 0.043, t.z + s * (t.d / 2 + 0.034)], rot: [-s * 0.9, 0, 0] });
+      // A white shipping label on the front.
+      b.box('paper', 0xeeeae0, [0.14, 0.07, 0.0015], { at: [t.x + 0.06, t.h * 0.5, t.z - t.d / 2 - 0.001] });
+      for (let k = 0; k < 8; k++) {
+        const x = t.x - t.w / 2 + 0.035 + k * 0.041;
+        const tall = k % 3 === 1 ? 0.025 : 0;
+        const ch = 0.19 + tall;
+        b.box('plastic', 0x1c1c1e, [0.026, ch, 0.103], { at: [x, ch / 2 + 0.008, t.z], rot: [0, 0, (k % 2 ? 1 : -1) * 0.04] });
+        // The end label facing the room (above the carton's rim).
+        b.box('paper', k % 4 === 2 ? 0xe8d070 : 0xf0eee6, [0.02, 0.07, 0.0015], { at: [x, ch - 0.03 + 0.008, t.z - 0.0523] });
+      }
+      solids.push({ box: { min: [t.x - t.w / 2, 0, t.z - t.d / 2], max: [t.x + t.w / 2, t.h + 0.08, t.z + t.d / 2] }, tag: 'tape_box', surface: 'cloth' });
+      const n = NOODLE;
+      b.lathe('plastic', 0xf2efe6, [[0, 0], [0.036, 0], [0.039, 0.004], [0.048, 0.095], [0.05, 0.1], [0.046, 0.1], [0.044, 0.095], [0, 0.095]], { at: [n.x, 0, n.z] }, 16);
+      b.cyl('plastic', 0xc8302a, 0.0475, 0.043, 0.03, { at: [n.x, 0.065, n.z] }, 16);
+      b.cyl('plastic', 0x6a4a22, 0.044, 0.044, 0.002, { at: [n.x, 0.088, n.z] }, 16);
+      // The paper lid peeled half back, standing up off the rim.
+      b.cyl('paper', 0xe8dcc0, 0.05, 0.05, 0.0015, { at: [n.x - 0.03, 0.12, n.z], rot: [0, 0, 1.15] }, 16);
+      for (const dz of [-0.008, 0.008]) b.box('plastic', 0xd8c09a, [0.2, 0.006, 0.006], { at: [n.x + 0.03, 0.104, n.z + dz], rot: [0, 0.15, 0.08] });
+      solids.push({ cyl: { at: [n.x, 0, n.z], r: 0.05, h: 0.1 }, tag: 'noodle_cup', surface: 'cloth' });
+    }
     const y = 0.005;
     const cab = (pts: Array<[number, number]>, c: number, r = 0.005): void => {
       b.tube('rubber', c, pts.map(([x, z]) => [x, y + r - 0.005, z] as V3), r, undefined, 5, Math.max(10, pts.length * 5));

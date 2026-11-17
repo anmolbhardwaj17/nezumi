@@ -15,7 +15,8 @@ import { BA, KITCHEN_DOOR, KITCHEN_DOOR_X, STAIRS, STAIR_LANDING_Y, VENT, VENT_S
  *     old oil drum further east, soot over the door's foot and a water stain beside it;
  *   - by the denki vent: a downpipe east of the vent's ledge, a rusty bracket shelf with bottles, a jar, a paint can and a
  *     rag, a second meter board over it with its conduits, a cable run along the wall, water stains under the ledge and the
- *     pipe's joint, soot over the vent (Denki's warm air);
+ *     pipe's joint, soot over the vent (Denki's warm air); P7-317 torn flyers either side of the vent, a grey conduit up from
+ *     an outlet box and damp blooms on the bare wall over AC4's east side;
  *   - by the stairs: a bank of four mailboxes on the landing wall under the bulkhead lamp, a cable run and a conduit with
  *     its outlet box over the lower flight, a stain down from the landing, two trash bags at the foot of the upper flight
  *     next to the parked bicycle (under a no bicycle parking plate: `BACK_ALLEY_SIGNS`).
@@ -53,6 +54,10 @@ export const DRESS = {
   shelf: { x: 8.32, y: 0.98 },
   meterS: { x: 8.92, y: 1.5 },
   cableVent: { x: 8.63, y: 2.36 },
+  /** P7-317: the flyers east of the vent (under the fuse box) and west of it, the conduit west of the vent (AC4's east side is 6.3). */
+  flyerE: { x: 7.78, y: 0.98 },
+  flyerW: { x: 7.02, y: 0.9 },
+  conduit: { x: 6.74, y: 0.96 },
   /** Over the lower flight: the cable run, the conduit down to its outlet box; on the landing wall: the mailboxes. */
   cableStairs: { x: 10.75, y: 2.5 },
   outlet: { x: 10.42, y: 1.62 },
@@ -150,6 +155,27 @@ function mailboxes(b: PartBuilder): void {
   wallFilm(b, 0, 0.06, d + 0.0075, w * 0.9, 0.1, 0x3a342c);
 }
 
+/** P7-317: the grey conduit up the wall west of the denki vent (origin at its outlet box's foot on the wall). */
+export const VENT_CONDUIT = { len: 2.5, r: 0.012 } as const;
+
+/** A grey PVC conduit from an outlet box up the wall to the roof's cable run: clips, a joint, rust and grime under them. */
+function ventConduit(b: PartBuilder): void {
+  const { len, r } = VENT_CONDUIT;
+  b.bevelBox('enamel', 0x7a8086, [0.08, 0.1, 0.05], { axis: 'z', r: 0.006 }, { at: [0, 0.05, 0.025] });
+  b.box('enamel', 0x8a9096, [0.066, 0.086, 0.004], { at: [0, 0.05, 0.052] });
+  for (const sx of [-1, 1]) b.cyl('metal', 0x6a6e72, 0.004, 0.004, 0.003, { at: [sx * 0.024, 0.05, 0.055], rot: [HALF_PI, 0, 0] }, 6);
+  b.cyl('paint', 0x8a9094, r, r, len, { at: [0, 0.1 + len / 2, r + 0.008] }, 10);
+  // The joint sleeve a third of the way up, the clips.
+  b.cyl('paint', 0x7e8488, r + 0.003, r + 0.003, 0.05, { at: [0, 0.9, r + 0.008] }, 10);
+  for (const y of [0.45, 1.25, 2.05]) {
+    b.box('metal', 0x8a8e92, [0.036, 0.012, 0.03], { at: [0, y, r + 0.004] });
+    b.box('rust', 0x6a4028, [0.016, 0.14, 0.0015], { at: [0.004, y - 0.08, 0.001] });
+  }
+  // A grey lead out of the box's foot, dipping into a hole in the wall under it.
+  b.tube('rubber', 0x2a2c2e, [[0.015, 0.0, 0.025], [0.02, -0.05, 0.03], [0.03, -0.1, 0.012], [0.032, -0.12, 0.0]], 0.005, undefined, 5, 10);
+  wallFilm(b, 0, -0.06, 0.0008, 0.14, 0.12, 0x2a2622);
+}
+
 /** The kitchen's doormat: ribbed black rubber, worn grey where the cooks step, grime over it. */
 function doorMat(b: PartBuilder): void {
   const { w, d, t } = DOOR_MAT;
@@ -164,6 +190,7 @@ export const ALLEY_DRESS_PREFABS: readonly PrefabDef[] = [
   def({ id: 'ba_wall_shelf', label: 'rusty bracket shelf with bottles, a jar, a paint can and a rag', family: 'furniture', size: [0.62, 0.39, 0.208], usedBy: ['back_alley'], surface: 'metal', shadow: true, build: wallShelf, colliders: () => [box([WALL_SHELF.w / 2, 0.005, WALL_SHELF.d / 2], [0, -0.005, WALL_SHELF.d / 2]), { shape: 'cylinder', pos: [-0.24, 0.195, 0.08], halfHeight: 0.195, radius: 0.048 }] }),
   def({ id: 'ba_mailboxes', label: 'bank of four steel mailboxes, flyers in one slot', family: 'utility', size: [0.5, 0.36, 0.154], usedBy: ['back_alley'], surface: 'metal', shadow: false, build: mailboxes, colliders: () => [box([MAILBOXES.w / 2, MAILBOXES.h / 2, MAILBOXES.d / 2], [0, MAILBOXES.h / 2, MAILBOXES.d / 2])] }),
   def({ id: 'ba_hose_tap', label: 'brass garden tap with a green hose coiled on a bracket', family: 'utility', size: [0.27, 0.027, 0.1], usedBy: ['back_alley'], surface: 'metal', shadow: false, build: hoseTap }),
+  def({ id: 'ba_vent_conduit', label: 'grey conduit up the wall from an outlet box, clips and rust runs', family: 'utility', size: [0.14, 2.6, 0.057], usedBy: ['back_alley'], surface: 'metal', shadow: false, build: ventConduit }),
   def({ id: 'ba_door_mat', label: 'ribbed rubber doormat with grime', family: 'small', size: [0.6, 0.006, 0.32], usedBy: ['back_alley'], surface: 'cloth', shadow: false, build: doorMat }),
 ];
 
@@ -200,6 +227,17 @@ export function dressAlley(o: AlleyDressOut): void {
   o.wallDecal('decal_torn_flyer', VENT.x + 0.4, VENT_SILL.top + 0.85, 1, 0.5, 0.08);
   o.wallDecal('decal_rust_streak', VENT.x + 0.12, VENT_SILL.top - 0.2, 1, 0.45);
   o.wallDecal('decal_rust_streak', D.shelf.x + 0.23, D.shelf.y - 0.38, 1, 0.6);
+  // P7-317: the bare soot wall round the vent (the follow camera sees it from either side of the ledge). East of the vent,
+  // under the fuse box: a torn flyer at the rat's eye, a damp bloom and rust run under the box. West of it (over AC4's east
+  // side): a second flyer, a grey conduit up from an outlet box, a damp bloom and soot high up, rust under a conduit clip.
+  o.wallDecal('decal_torn_flyer', D.flyerE.x, D.flyerE.y, 1, 0.62, -0.12);
+  stain(D.flyerE.x - 0.06, D.flyerE.y - 0.22, 1, 0.4, 0.05);
+  o.wallDecal('decal_rust_streak', D.flyerE.x - 0.16, D.flyerE.y + 0.14, 1, 0.38);
+  o.wallDecal('decal_torn_flyer', D.flyerW.x, D.flyerW.y, 1, 0.5, 0.07);
+  o.at('ba_vent_conduit', D.conduit.x, D.conduit.y, BA.zS, Math.PI);
+  stain(D.flyerW.x - 0.15, 2.0, 1, 0.9, 0.04);
+  o.wallDecal('decal_rust_streak', D.conduit.x + 0.01, D.conduit.y + 0.34, 1, 0.4);
+  o.wallDecal('decal_soot_smear', D.flyerW.x - 0.1, 2.75, 1, 0.75, 0.2);
   // ---- By the stairs.
   o.at('cable_run', D.cableStairs.x, D.cableStairs.y, BA.zS, Math.PI, { rot: [-HALF_PI, 0, 0] });
   o.at('ba_mailboxes', D.mailboxes.x, D.mailboxes.y, BA.zS, Math.PI);

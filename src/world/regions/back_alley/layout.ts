@@ -503,7 +503,7 @@ export const BACK_ALLEY_SIGNS: PlacedSign[] = [
   // slab (a plate's 4.5 cm frame cannot sit on a door): now a sticker on the door's steel plate (props.ts `kitchenDoor`),
   // a pull sticker by the handle, a no smoking sticker on the wall where the cooks smoke anyway.
   { id: 'kitchen_staff_only', spec: { style: 'sticker', lines: ['関係者以外立入禁止'], orientation: 'h', width: 0.5, height: 0.09, color: '#e8e0d0', ink: '#c8281f', seed: 301 }, pos: [KITCHEN_DOOR_X, KITCHEN_DOOR.stoop.top + 1.32, BA.zN + 0.0585], yaw: 0 },
-  { id: 'kitchen_pull', spec: { style: 'sticker', lines: ['引く'], orientation: 'h', width: 0.07, height: 0.045, color: '#c8281f', ink: '#f4f0e6', seed: 309 }, pos: [KITCHEN_DOOR_X + 0.25, KITCHEN_DOOR.stoop.top + 1.195, BA.zN + 0.0566], yaw: 0 },
+  { id: 'kitchen_pull', spec: { style: 'sticker', lines: ['引く'], orientation: 'h', width: 0.07, height: 0.045, color: '#c8281f', ink: '#f4f0e6', seed: 309 }, pos: [KITCHEN_DOOR_X + 0.25, KITCHEN_DOOR.stoop.top + 0.82, BA.zN + 0.0566], yaw: 0 },
   { id: 'kitchen_no_smoking', spec: { style: 'sticker', lines: ['禁煙'], orientation: 'h', width: 0.1, height: 0.055, color: '#e8e0d0', ink: '#c8281f', seed: 310 }, pos: [KITCHEN_DOOR.x1 + 0.18, 0.8, BA.zN + 0.004], yaw: 0 },
   { id: 'kitchen_plate', spec: { style: 'wood', lines: ['厨房'], orientation: 'v', width: 0.1, height: 0.24, color: '#efe6cf', seed: 302 }, pos: [KITCHEN_DOOR.x1 + 0.12, 1.4, BA.zN + 0.012], yaw: 0 },
   // The gas meters: no open flame.

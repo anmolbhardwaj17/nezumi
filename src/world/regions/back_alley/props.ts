@@ -241,6 +241,17 @@ function kitchenDoor(b: PartBuilder): void {
   b.box('metal', 0xa8acb2, [0.56, 0.11, 0.002], { at: [0, 1.32, f + 0.001] });
   for (const sx of [-1, 1]) b.cyl('metal', 0x6a6e72, 0.004, 0.004, 0.003, { at: [sx * 0.265, 1.32, f + 0.002], rot: [HALF_PI, 0, 0] }, 6);
   wallFilm(b, 0, 0.42, f + 0.004, w * 0.9, 0.5, 0x2a2620);
+  // P7-317: the lower face under the louvre was one even teal slab at the rat's eye. A dent patched with two short strips of
+  // old grey cloth tape (grime over them), soft black boot scuffs over the kick plate where the door is kicked open with full
+  // hands, and rust bleeding from the louvre frame's lower corners.
+  wallFilm(b, -0.17, 0.355, f + 0.0034, 0.22, 0.13, 0x1a1e1c, 0.2);
+  b.box('cloth', 0x5c605a, [0.2, 0.044, 0.0012], { at: [-0.17, 0.36, f + 0.0056], rot: [0, 0, 0.07] });
+  b.box('cloth', 0x52564f, [0.13, 0.042, 0.0012], { at: [-0.19, 0.35, f + 0.0068], rot: [0, 0, -0.55] });
+  wallFilm(b, -0.17, 0.355, f + 0.0076, 0.24, 0.1, 0x2a2622, 0.1);
+  for (const [x, y, sw, sh, r] of [[0.06, 0.26, 0.2, 0.05, 0.2], [0.24, 0.27, 0.12, 0.045, -0.3], [-0.07, 0.25, 0.14, 0.04, -0.08]] as const) {
+    wallFilm(b, x, y, f + 0.0034, sw, sh, 0x0e0d0c, r);
+  }
+  for (const s of [-1, 1]) wallFilm(b, s * 0.232, 0.42, f + 0.0034, 0.035, 0.11, 0x5a3420);
   // The threshold plate in front of the door's foot.
   b.box('metal', 0x8a8e94, [w + 0.06, 0.008, 0.06], { at: [0, 0.004, f + 0.025] });
   // The exhaust hood over the door: a steel box with a louvred face, the grease streak under it.

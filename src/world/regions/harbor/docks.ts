@@ -253,8 +253,9 @@ export function buildDocks(k: DocksKit): Docks {
   const hs = CRANE.house;
   col([hs.x0, CRANE.top, hs.z0], [hs.x1, hs.top, hs.z1], 'crane_house', 'metal');
   // P7-279: the house is painted steel plate: the riveted girder art (512 px, no normal: 1.4 MB) softened round its mean under a
-  // crane yellow, so its plate seams, rivets and paint wear read as marks on yellow paint, not as the art's olive green.
-  const girder = softenMap(kit.surface({ texture: 'tex_steel_girder', width: 512, wet: false, tint: 0xd0a028, metalness: 0.15, roughness: 0.6 }), { mean: 0.05, strength: 0.55, min: 0.5, max: 1.35 });
+  // crane yellow, so its plate seams, rivets and paint wear read as marks on yellow paint, not as the art's olive green. P7-317:
+  // a weathered yellow (0xd0a028 with about 30% of its chroma taken off: it read as a loud sign yellow by day).
+  const girder = softenMap(kit.surface({ texture: 'tex_steel_girder', width: 512, wet: false, tint: 0xc2a04c, metalness: 0.15, roughness: 0.6 }), { mean: 0.05, strength: 0.55, min: 0.5, max: 1.35 });
   girder.userData['tileMeters'] = 0.9;
   box([hs.x0, CRANE.top, hs.z0], [hs.x1, hs.top - 0.03, hs.z1], girder, 'crane_house_body', null, { cast: true });
   pbox('paint', 0x2c3236, [hs.x0 - 0.03, hs.top - 0.03, hs.z0 - 0.03], [hs.x1 + 0.03, hs.top, hs.z1 + 0.03]);

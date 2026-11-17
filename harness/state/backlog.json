@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-17T05:47:45.773Z",
+  "updated": "2026-11-17T06:27:49.506Z",
   "phases": [
     {
       "id": "P0",
@@ -22523,7 +22523,8 @@
         "Also koban polish from P7-283 verifier: blue mop bucket at the hall view's right edge is large and saturated; interrogation and camera room dressing subtle at rat eye; pachinko extinguisher bracket barely visible from the game camera; take one arcade carton and prize counter label close-up.",
         "Harbor polish from P7-280 verifier: crane leg yellow very saturated (girder tint 0xd0a028, take some chroma off); storm dock_edge close pose shows a near blown cream surface by a lamp; day sky through the warehouse door is a plain gradient.",
         "Shotengai polish from P7-277 verifier: day street_west and street_east dressing small and distant, one more item per pier; NPC broom handle reads as a large pale yellow bar at the frame edge in day pachinko_entrance and street_west; blue bag at the street_west right edge slightly clipped; green bin at the left edge of koban_corner.",
-        "Shotengai note moved to P7-327; this task covers back alley, koban and harbor."
+        "Shotengai note moved to P7-327; this task covers back alley, koban and harbor.",
+        "Storm dock_edge patch split to P7-331 (stealth light); audit pose framing to P7-332."
       ],
       "created": "2026-11-15T02:47:40.327Z",
       "started": "2026-11-17T05:38:35.685Z"
@@ -22804,6 +22805,40 @@
       "summary": "Shrine moon shaft ish_vol_moon now starts 0.3 m above the torii tops (was in open sky), so the end-on blob looking straight up at trees_n is gone. Gate step fronts get per-stone tone, a damp foot, stains, a worn chipped edge and hairline cracks. Verifier PASS: before and after straight-up shots compared, no cut-off shaft in normal views, steps read as worn stone at 1x, inari_shrine_views and medium_dpr2 ok (574k tris, 60 fps), M23 ok, quick fresh and ok.",
       "verified": "verifier PASS on snapshot a175cecb (2026-11-17)",
       "commit": "a175cecb"
+    },
+    {
+      "id": "P7-331",
+      "phase": "P7",
+      "title": "Harbor storm dock_edge: near white floor patch under dock_e's light",
+      "desc": "Split from P7-317. At harbor storm dock_edge a near white floor patch (max luma 0.93, 10% of the lower right above 0.85) is dock_e's direct light pool, not the reflection card or SSR (ablation in p7_317_dockab_*). Lower dock_e's drawn intensity (cd 105) while keeping the stealth light gem reading 105: DrainStorm registers stealth intensity from the drawn value, so set the drawn value after registration.",
+      "accept": [
+        "storm dock_edge has no blown patch by eye; light gem at dock_e unchanged; harbor storm views ok; harbor routes C and D ok; rebaked; quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-17T06:27:45.026Z"
+    },
+    {
+      "id": "P7-332",
+      "phase": "P7",
+      "title": "env_audit alley and koban poses frame from a different side each run",
+      "desc": "Found in P7-317: the env_audit camera at denki_vent and koban poses lands east or west of the rat between runs, so before and after shots are not comparable. Make the audit pose camera deterministic (fixed yaw, settle frames, or set the follow camera directly).",
+      "accept": [
+        "3 runs of the alley and koban env_audit poses give the same framing; quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "tooling",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-17T06:27:45.078Z"
     }
   ]
 }
