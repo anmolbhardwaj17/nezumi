@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-17T15:25:59.439Z",
+  "updated": "2026-11-17T15:58:33.808Z",
   "phases": [
     {
       "id": "P0",
@@ -23163,6 +23163,40 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-17T15:25:59.439Z"
+    },
+    {
+      "id": "P7-347",
+      "phase": "P7",
+      "title": "Phone touch HUD top right crowding: status chips under buttons, boss bar over chips and Dodge",
+      "desc": "From P7-342 at 844x390 in touch mode: status chips sit under the pause button in the same column as the upper touch buttons (pepper chip under Throw in M30, Ginko chip under Distract in M38), the fight strip covers the shield chip, and the boss bar is pushed down under the tracker and crosses the chips (M40) and the Dodge button (M49). Buttons still work but chips cannot be read. One layout pass for the phone top right: give chips their own row or move them beside the tracker, place the boss bar top centre clear of the tracker and buttons.",
+      "accept": [
+        "p7_342 phone shots for M30, M38, M40, M49 show every chip readable, the boss bar clear of chips and buttons, all buttons tappable; hud_coverage limits kept; tablet and desktop unchanged; touch_mech scenarios ok; quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-17T15:58:33.745Z"
+    },
+    {
+      "id": "P7-348",
+      "phase": "P7",
+      "title": "Takedown prompt shows at 0.8 m but the bite only springs at 0.5 m",
+      "desc": "From P7-342, all devices: the sneak takedown prompt appears from 0.8 m but the takedown only fires within 0.5 m; a press in between throws a plain bite and starts a fight. Make the ranges agree, or let a press under the prompt step in and spring the takedown.",
+      "accept": [
+        "a press anywhere the prompt shows performs the takedown (probe at 0.45, 0.6 and 0.8 m); takedown and fight scenarios ok; M33 ok; quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-17T15:58:33.808Z"
     }
   ]
 }
