@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-17T15:21:53.176Z",
+  "updated": "2026-11-17T15:23:19.043Z",
   "phases": [
     {
       "id": "P0",
@@ -23142,7 +23142,9 @@
       "kind": "mentor",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "Anmol 2026-11-17: use ElevenLabs Voice Design (custom voices from a text prompt) instead of library voices. One account is kept, so designed voices are fine. For each main character write a design prompt from STORY.md and the dialogue: species (a rat), age, size, energy, accent, pace (quick, snappy, cartoon or anime style, never slow), and a sample line from their real dialogue. Use the text-to-voice design endpoint to make 3 previews per character (v3 based design where available), listen-ready on the Listening page, then save the picked preview as a voice in the account (text-to-voice create) and record its voice id in voice_cast.json. Keep the toon post process as an optional extra per character (Anmol can compare raw vs light vs strong). Anmol listens on the laptop (localhost:4477/listening), not the phone. Budget about 1500 credits; report credits per design call. Design prompts and picks recorded in harness/data/voice_design.json so they can be redone."
+      ],
       "created": "2026-11-17T15:21:53.176Z"
     }
   ]
