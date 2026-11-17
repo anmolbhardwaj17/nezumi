@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-17T07:50:44.406Z",
+  "updated": "2026-11-17T08:22:48.275Z",
   "phases": [
     {
       "id": "P0",
@@ -22788,7 +22788,8 @@
         "Kurosawa polish from P7-287 verifier: kurosawa_wall_tetsu_parapet close-up is dim (mean 0.076); new roof edge litter and puddles show only in close-ups, an edge light or a parapet pose would bring them out.",
         "Polish from P7-328 verifier: pk_route_b_2 dim margin thin (0.099 vs 0.09); kujo west pallet lamp lens has a hot white core; kujo gas corridor red wall glow is a flat soft patch.",
         "Polish from P7-330 verifier: a thin teal ring shows at the rat's feet on the shrine gate step (p7_330_after_lip_game), predates P7-330; find what it is and whether it should show there.",
-        "Polish from P7-317 verifier: large torn flyer right of the denki vent floats with no edge shadow; distant koban hall bucket reads tan."
+        "Polish from P7-317 verifier: large torn flyer right of the denki vent floats with no edge shadow; distant koban hall bucket reads tan.",
+        "Polish from P7-333 verifier: harbor_storm_facility_gate floor streaks are the glossiest floor left (fine for soaked docks, first to soften if Anmol says so); roof puddles slightly less reflective, could take a touch more shine."
       ],
       "created": "2026-11-17T03:06:55.500Z"
     },
@@ -22864,11 +22865,15 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-17T06:41:10.013Z",
-      "started": "2026-11-17T06:50:03.727Z"
+      "started": "2026-11-17T06:50:03.727Z",
+      "done": "2026-11-17T08:22:48.196Z",
+      "summary": "Cause: smooth wet patches over bumpy normal maps sparkled like plastic at rat eye (den damp patches 0.36 rough under a 0.3 film; back alley flood kept 0.19 mirror patches). Shared specular anti-alias in src/render/roughness.ts (roughness widened by normal-map variance, capped +0.08); den wet cover and damp film to about 0.5 to 0.63; back alley floorFlood about 0.5; new floor census debug tool. Verifier PASS: ba_route_b_pipe and campipe now matte or damp, koban unchanged, rooftop, shotengai, harbor and kurosawa still wet, metal and lacquer normal; 8 named scenarios ok incl. region_travel and region_anchors (earlier fails were load flakes); M16 and M01 ok; quick rerun on snapshot ok.",
+      "verified": "verifier PASS on snapshot 32ca7872 (2026-11-17)",
+      "commit": "262103ad"
     },
     {
       "id": "P7-334",
