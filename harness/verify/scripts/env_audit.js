@@ -16,6 +16,7 @@ const mode = q.get('eamode') || 'walk';
 const tag = q.get('eatag') ? `_${q.get('eatag')}` : '';
 const want = (name) => !only.length || only.some((o) => name === o || name.startsWith(o));
 const P = Math.PI;
+const DBG = q.get('eadbg') === '1';
 const grounded = () => D.state().player && D.state().player.grounded;
 
 const DEN = [
@@ -180,6 +181,11 @@ async function load(region, variant) {
 
 async function place(p) {
   if (!D.region('cameraPlace', { feet: p.feet, yaw: p.yaw, pitch: p.pitch })) return false;
+  if (DBG) camNote(`${p.id}@0`);
+  // P7-332: the first cameraPlace settles from the camera the last pose left, and a wall hugging arm picks its side from
+  // that start (denki_vent came out east or west of the rat with the frames since the last pose). A second one settles
+  // from the first one's end, which is the same every run.
+  D.region('cameraPlace', { feet: p.feet, yaw: p.yaw, pitch: p.pitch });
   await S.waitSim(0.8);
   if (p.camera) {
     D.setCamera(p.camera);
@@ -188,6 +194,15 @@ async function place(p) {
   D.hud(false);
   await S.frames(3);
   return true;
+}
+
+// The camera now (position, rig yaw, visible yaw, wall pull, watcher nudge) in the log: the sameness check between runs.
+function camNote(name) {
+  const c = D.region('cameraInfo', {});
+  if (!c) return;
+  const r = (v) => (Array.isArray(v) ? v.map((x) => +x.toFixed(3)) : typeof v === 'number' ? +v.toFixed(3) : v);
+  const pl = D.state().player;
+  note(`cam ${name} rat ${JSON.stringify(pl && pl.pos && pl.pos.map((x) => +x.toFixed(3)))} grounded ${pl && pl.grounded} pos ${JSON.stringify(r(c.pos))} yaw ${r(c.yaw)} camYaw ${r(c.camYaw)} wall ${JSON.stringify(c.wallPull)} attend ${JSON.stringify(c.attend)}`);
 }
 
 // Fog off on the layers a variant reads (the base, its time, its weather): applyRegionLook lays them in that order.
@@ -235,6 +250,7 @@ try {
       await load(v.region, v.variant);
       for (const p of v.poses) {
         if (!(await place(p))) { note(`${v.id}_${p.id}: cameraPlace failed`); continue; }
+        camNote(`${v.id}_${p.id}`);
         await window.__shot(`ea_${v.id}_${p.id}${tag}`);
         n++;
       }
