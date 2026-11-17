@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-17T16:57:29.131Z",
+  "updated": "2026-11-17T16:58:21.522Z",
   "phases": [
     {
       "id": "P0",
@@ -23234,6 +23234,23 @@
       ],
       "created": "2026-11-17T16:26:57.463Z",
       "started": "2026-11-17T16:39:19.942Z"
+    },
+    {
+      "id": "P7-350",
+      "phase": "P7",
+      "title": "Wire voice round 3 picks (groups and covers) into the voice generation step",
+      "desc": "From P7-349: round 3 picks in voice_cast.json are keyed by group id with a covers list of speakers (for example police_officer covers the 5 officer types). Make the TTS batch step resolve each voice.json line's speaker to its cast entry (direct or via covers), apply that entry's toon or tempo, and fail loudly for any speaker with no voice. Dry run lists every speaker with its voice and line count.",
+      "accept": [
+        "dry run maps every speaker in voice.json to a cast voice or lists it as missing; unit tests for covers lookup and toon or tempo; typecheck and tests pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "tooling",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-17T16:58:21.521Z"
     }
   ]
 }
