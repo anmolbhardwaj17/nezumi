@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-17T02:45:05.263Z",
+  "updated": "2026-11-17T03:06:26.585Z",
   "phases": [
     {
       "id": "P0",
@@ -22638,11 +22638,15 @@
       "agent": "builder",
       "priority": 3,
       "kind": "perf",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-16T23:18:42.389Z",
-      "started": "2026-11-17T02:29:38.837Z"
+      "started": "2026-11-17T02:29:38.837Z",
+      "done": "2026-11-17T03:06:26.568Z",
+      "summary": "PropBatch casting meshes swap in a second index during shadow passes that leaves out explicit shadow:false members (no new draws, bakes unchanged). Den shadow pass 125,951 to 87,268 triangles; shotengai west and east lower; koban unchanged. Verifier PASS: seven medium_dpr2 draws unchanged (den 161, sg west 208, east 165, koban 231, harbor 208, pachinko 134, kujo 193), 60 fps; before/after diffs 0.00 to 0.08% with no lost casters or floating look; harbor day shadows normal, no main-pass geometry missing; region_leak ok; M04 and M46 ok; quick OK.",
+      "verified": "verifier PASS on snapshot 82e6c4bc (2026-11-17)",
+      "commit": "82e6c4bc"
     },
     {
       "id": "P7-324",
