@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-17T04:18:38.721Z",
+  "updated": "2026-11-17T05:16:41.382Z",
   "phases": [
     {
       "id": "P0",
@@ -22748,11 +22748,15 @@
       "agent": "builder",
       "priority": 3,
       "kind": "polish",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-17T03:06:55.455Z",
-      "started": "2026-11-17T04:09:45.990Z"
+      "started": "2026-11-17T04:09:45.990Z",
+      "done": "2026-11-17T05:16:41.311Z",
+      "summary": "Pachinko: gap ladder turned so it reads as a ladder, staff corridor wall gets pipes, red valve, gauge and safety board, bake fills lift route B (pk_route_b_2 0.081 to 0.099, _4 0.137 to 0.150). Kujo: bulkhead lamps with bake fills at the west hall pallet corner and dock, paler pallets (dock lip 0.085 to 0.148, west pallets 0.126 to 0.225); gas lamp reach kept 1.1 since 1.4 leaked red into the office. Verifier PASS: pachinko and kujo views and routes ok, lightcheck 0 borderline over 89 shots, both medium_dpr2 60 fps, bakes 61/61, M43 and M44 ok, quick fresh and ok.",
+      "verified": "verifier PASS on snapshot bb3659a0 (2026-11-17)",
+      "commit": "bb3659a0"
     },
     {
       "id": "P7-329",
@@ -22769,7 +22773,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "Kurosawa polish from P7-287 verifier: kurosawa_wall_tetsu_parapet close-up is dim (mean 0.076); new roof edge litter and puddles show only in close-ups, an edge light or a parapet pose would bring them out."
+        "Kurosawa polish from P7-287 verifier: kurosawa_wall_tetsu_parapet close-up is dim (mean 0.076); new roof edge litter and puddles show only in close-ups, an edge light or a parapet pose would bring them out.",
+        "Polish from P7-328 verifier: pk_route_b_2 dim margin thin (0.099 vs 0.09); kujo west pallet lamp lens has a hot white core; kujo gas corridor red wall glow is a flat soft patch."
       ],
       "created": "2026-11-17T03:06:55.500Z"
     },
@@ -22785,10 +22790,11 @@
       "agent": "builder",
       "priority": 4,
       "kind": "polish",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-11-17T03:06:55.546Z"
+      "created": "2026-11-17T03:06:55.546Z",
+      "started": "2026-11-17T05:08:21.510Z"
     }
   ]
 }
