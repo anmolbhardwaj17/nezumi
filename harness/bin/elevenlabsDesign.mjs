@@ -83,7 +83,7 @@ export async function designCharacter(client, design, character, { maxCredits = 
     fs.mkdirSync(path.dirname(R(raw)), { recursive: true });
     fs.writeFileSync(R(raw), Buffer.from(p.audio_base_64, 'base64'));
     const files = { raw };
-    for (const level of ['light', 'strong']) { files[level] = previewFilePath(character, n, level); applyToon(R(raw), R(files[level]), tool[level]); }
+    if (!(design.characters[character] || {}).noToon) for (const level of ['light', 'strong']) { files[level] = previewFilePath(character, n, level); applyToon(R(raw), R(files[level]), tool[level]); }
     rows.push({ n, id: p.generated_voice_id, duration: p.duration_secs, language: p.language || null, seed: call.body.seed ?? null, files, at: nowISO() });
   });
   design.outputs[character] = [...prior, ...rows];
@@ -96,6 +96,49 @@ export async function designCharacter(client, design, character, { maxCredits = 
   writeJSON(DESIGN_FILE, design);
   say(`  ok ${character}: ${rows.length} previews, ${credits} credits`);
   return { previews: rows, credits, text: res.json.text };
+}
+
+/**
+ * Round 3 (P7-349): previews from existing Voice Library voices (Kobu and the pups, because Voice Design refuses child-like voices).
+ * One text-to-speech call per candidate voice, then the same raw, light and strong files as a designed preview.
+ * The library voice is used by its id and is not added to the account (no voice slot).
+ */
+export async function libraryCharacter(client, design, character, { maxCredits = 300, usedThisRun = 0, say = console.log } = {}) {
+  const c = design.characters[character];
+  const text = String(c.libraryText || '');
+  if (!c.libraryVoices || !c.libraryVoices.length || text.length < 20) throw new Error(`${character}: no library voices or no text`);
+  const tool = design.toon || DEFAULT_TOON;
+  const rows = []; let credits = 0;
+  design.outputs = design.outputs || {};
+  for (const [i, v] of c.libraryVoices.entries()) {
+    const n = i + 1;
+    const sub = await client.subscription(); // before EVERY call
+    const g = guardCall(withLedger(sub), text.length, { usedThisRun: usedThisRun + credits, maxCredits });
+    if (!g.ok) throw Object.assign(new Error(`guard: ${g.reason}`), { guard: true });
+    const res = await fetch(`${API}/v1/text-to-speech/${v.voiceId}?output_format=mp3_44100_128`, { method: 'POST', headers: { 'xi-api-key': loadKey(), 'Content-Type': 'application/json' }, body: JSON.stringify({ text, model_id: 'eleven_v3', voice_settings: { stability: 0.5, similarity_boost: 0.75 } }) });
+    if (!res.ok) {
+      const t = client.clean(String(await res.text()).slice(0, 300));
+      logCredit({ kind: 'tts', character, voice: v.name, credits: 0, ok: false, status: res.status, error: t });
+      const e = new Error(`library voice ${v.name} failed: HTTP ${res.status} ${t}`); e.quota = res.status === 401 || res.status === 402; throw e;
+    }
+    const cost = Number(res.headers.get('character-cost')) || text.length;
+    const raw = previewFilePath(character, n, 'raw');
+    fs.mkdirSync(path.dirname(R(raw)), { recursive: true });
+    fs.writeFileSync(R(raw), Buffer.from(await res.arrayBuffer()));
+    const files = { raw };
+    for (const level of ['light', 'strong']) { files[level] = previewFilePath(character, n, level); applyToon(R(raw), R(files[level]), tool[level]); }
+    const a = analyzeFile(R(raw));
+    rows.push({ n, id: v.voiceId, library: true, name: v.name, publicOwnerId: v.publicOwnerId, duration: a.durationSec ?? null, files, at: nowISO() });
+    credits += cost;
+    logCredit({ kind: 'tts', character, voice: v.name, voiceId: v.voiceId, chars: text.length, credits: cost, balanceBefore: g.remaining, ok: true, file: raw });
+    say(`  ok ${character} ${v.name}: ${cost} credits`);
+  }
+  design.outputs[character] = rows;
+  const checks = readJSON(CHECKS_FILE, {});
+  for (const row of rows) for (const f of Object.values(row.files)) checks[path.relative(PILOT_DIR, R(f))] = analyzeFile(R(f));
+  writeJSON(CHECKS_FILE, checks);
+  writeJSON(DESIGN_FILE, design);
+  return { previews: rows, credits };
 }
 
 /** Save one preview as a voice in the account. Checks the free voice slots first. */

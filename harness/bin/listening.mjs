@@ -40,23 +40,41 @@ export function listeningState() {
   return { plan, files, cast, credits, design: designState(checks) };
 }
 
-/** Round 2 (P7-345): per character, the design prompt, the sample text and each preview with its raw, light and strong files. */
+/**
+ * Per character: who they are, the sample text and each option with its raw, light ("more cartoon") and strong files.
+ * Round 3 (P7-349) adds who, covers (every speaker the voice is used for), library options and noToon (humans).
+ * `finished` is the locked main cast with one sample file each.
+ */
 function designState(checks) {
   const d = readJSON(DESIGN, null);
   if (!d) return null;
+  const rel = (f) => path.relative(AUDIO_ROOT, R(f));
+  const ok = (r) => fs.existsSync(path.join(AUDIO_ROOT, r));
   const characters = {};
   for (const [ch, c] of Object.entries(d.characters || {})) {
     const previews = ((d.outputs || {})[ch] || []).map((p) => {
       const files = {};
       for (const [kind, f] of Object.entries(p.files || {})) {
-        const rel = path.relative(AUDIO_ROOT, R(f));
-        if (fs.existsSync(path.join(AUDIO_ROOT, rel))) files[kind] = { rel, check: checks[rel] || null };
+        const r = rel(f);
+        if (ok(r)) files[kind] = { rel: r, check: checks[r] || null };
       }
-      return { n: p.n, id: p.id, duration: p.duration, files };
+      return { n: p.n, id: p.id, name: p.name || null, library: !!p.library, duration: p.duration, files };
     });
-    characters[ch] = { name: c.name, prompt: c.prompt, sampleText: c.sampleText, previews };
+    characters[ch] = { name: c.name, who: c.who || '', round: c.round || 2, covers: c.covers || [], lineCount: c.lineCount || 0, group: !!c.group, noToon: !!c.noToon, library: !!c.library, blocked: c.blocked || '', prompt: c.prompt, sampleText: c.libraryText || c.sampleText, previews };
   }
-  return { model: d.model, toon: d.toon || DEFAULT_TOON, characters };
+  const cast = readJSON(CAST, { cast: {} }).cast || {};
+  const finished = [];
+  for (const [ch, e] of Object.entries(cast)) {
+    if (!e || e.none || !(d.characters || {})[ch] || (d.characters[ch].round || 2) !== 2) continue;
+    const prev = ((d.outputs || {})[ch] || []).find((p) => p.id === e.preview_id);
+    if (!prev) continue;
+    const lvl = e.toon && e.toon.level;
+    let f = lvl === 'light' || lvl === 'strong' ? prev.files[lvl] : prev.files.raw;
+    if (lvl === 'custom' && e.toon.tempo) { const alt = f && f.replace(/raw\.mp3$/, `slow${Math.round(e.toon.tempo * 100)}.mp3`); if (alt && ok(rel(alt))) f = alt; }
+    const r = f ? rel(f) : null;
+    finished.push({ character: ch, name: d.characters[ch].name, note: lvl === 'light' ? 'a little more cartoon' : lvl === 'strong' ? 'strong cartoon' : lvl === 'custom' ? 'slowed a little' : 'natural', rel: r && ok(r) ? r : null });
+  }
+  return { model: d.model, toon: d.toon || DEFAULT_TOON, characters, finished };
 }
 
 export function saveCast(body) {
@@ -100,7 +118,9 @@ function writeCast(entry) {
   writeJSON(CAST, cur);
 }
 
-/** Save a round 2 pick. Creates the voice in the account first (needs body.confirm === true). `client` is injectable for tests. */
+const coversOf = (design, character) => ((design.characters[character] || {}).covers || []).map((x) => String(x).split(' ')[0]);
+
+/** Save a round 2 or 3 pick. Creates the voice in the account first (needs body.confirm === true). `client` is injectable for tests. */
 export async function saveDesignPick(body, client = null) {
   const design = readJSON(DESIGN);
   const character = String((body && body.character) || '');
@@ -111,11 +131,19 @@ export async function saveDesignPick(body, client = null) {
   if (!prev) throw new Error('Unknown preview.');
   const cast = readJSON(CAST, { cast: {} }).cast || {};
   const old = cast[character];
+  const covers = coversOf(design, character);
+  if (prev.library) { // a Voice Library voice: used by its id, no voice slot, no API call
+    if (old && old.designed && old.voice_id) await deleteVoice(client || makeClient(), old.voice_id);
+    const entry = { ...buildDesignCastEntry(design, character, body, { voice_id: prev.id, name: prev.name }, nowISO()), round: 3, designed: false, source: 'library', publicOwnerId: prev.publicOwnerId || null, library_name: prev.name, covers };
+    delete entry.design_prompt; delete entry.design_model;
+    writeCast(entry);
+    return entry;
+  }
   const c = client || makeClient();
   if (old && old.designed && old.voice_id) await deleteVoice(c, old.voice_id); // one voice per character: replace the old one
   const name = `nezumi_${character}`;
   const voice = await createVoice(c, { name, description: design.characters[character].prompt, generatedVoiceId: prev.id, labels: { project: 'nezumi', character } });
-  const entry = buildDesignCastEntry(design, character, body, { voice_id: voice.voice_id, name }, nowISO());
+  const entry = { ...buildDesignCastEntry(design, character, body, { voice_id: voice.voice_id, name }, nowISO()), round: design.characters[character].round || 2, covers };
   writeCast(entry);
   return entry;
 }

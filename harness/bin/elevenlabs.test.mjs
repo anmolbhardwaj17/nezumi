@@ -131,3 +131,31 @@ describe('voice design helpers (P7-345)', () => {
     expect(buildDesignCastEntry(d, 'haru', { previewId: 'gen123', toon: 'none' }, { voice_id: 'v1' }, 'x').toon).toEqual({ level: 'none' });
   });
 });
+
+describe('voice round 3 data (P7-349)', () => {
+  const r3 = Object.entries(design.characters).filter(([, c]) => c.round === 3);
+  it('every designable side character or group has a valid design call and previews', () => {
+    for (const [ch, c] of r3) {
+      if (c.library) continue;
+      expect(buildDesignCall(design, ch).body.text.length).toBeGreaterThanOrEqual(100);
+      expect((design.outputs[ch] || []).length).toBe(3);
+      if (c.noToon) expect(design.outputs[ch].every((p) => !p.files.light && !p.files.strong)).toBe(true);
+    }
+  });
+  it('Kobu and the pups use Voice Library voices and are never sent to Voice Design', () => {
+    for (const ch of ['kobu', 'pups']) {
+      const c = design.characters[ch];
+      expect(c.library).toBe(true);
+      expect(c.libraryVoices.length).toBeGreaterThanOrEqual(2);
+      for (const v of c.libraryVoices) expect(v.voiceId).toMatch(/^[A-Za-z0-9]{20}$/);
+      expect(design.outputs[ch].every((p) => p.library && p.files.raw && p.files.light && p.files.strong)).toBe(true);
+    }
+  });
+  it('every speaker with lines is covered by a main voice, a round 3 voice or is a sound effect', () => {
+    const main = ['haru', 'ginko', 'miso', 'tetsu', 'denki', 'kobu'];
+    const covered = new Set(main);
+    for (const [ch, c] of r3) { covered.add(ch); for (const x of c.covers || []) covered.add(x.split(' ')[0]); }
+    const missing = [...new Set(voice.lines.map((l) => l.speaker))].filter((s) => !covered.has(s));
+    expect(missing).toEqual(['kit_shiro']);
+  });
+});

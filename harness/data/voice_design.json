@@ -77,7 +77,443 @@
         "vo_M14_080",
         "vo_M41_bark_kobu_left_behind_3"
       ],
-      "blocked": "ElevenLabs Voice Design refused this prompt and a no-age rewording (HTTP 403 blocked_generation, 2026-11-17). Kobu comes from a library voice instead (P7-349); do not reword to get around the filter."
+      "blocked": "ElevenLabs Voice Design refused this prompt and a no-age rewording (HTTP 403 blocked_generation, 2026-11-17). Kobu comes from a library voice instead (P7-349); do not reword to get around the filter.",
+      "round": 3,
+      "who": "The small clan pup. Squeaky, eager, scared easily.",
+      "lineCount": 69,
+      "library": true,
+      "libraryText": "Haru! My feet are stuck! It is like... cheese, but evil! I am free! My paws are free! Haru, you are the best! Haru? Haru, where are you?",
+      "libraryVoices": [
+        {
+          "voiceId": "mdzEgLpu0FjTwYs5oot0",
+          "name": "Moxy",
+          "libraryName": "Moxy - Hyped Mouse",
+          "publicOwnerId": "aee151101b46b155b13df42143ebaa5748407abb863e7eeb8ee16ba6854fc327",
+          "why": "A happy cartoon mouse. Hyped and bright."
+        },
+        {
+          "voiceId": "iHiL14jSTiWXy4nzDtbq",
+          "name": "Mister Mouse",
+          "libraryName": "Mister Mouse",
+          "publicOwnerId": "618ca3642582f1a2342b56cea7d7d8d1568d3b676a1eaa9d124b229de54d92fe",
+          "why": "Cheerful, high-pitched cartoon mouse voice."
+        },
+        {
+          "voiceId": "4NJLA7OQNVkeKe4jVdHw",
+          "name": "Sean",
+          "libraryName": "Sean - Squeaky voice",
+          "publicOwnerId": "c9c06184bd3a04cd6740738d9d8a5022fee00f26f37a7c69f4651fdd99c84f54",
+          "why": "High, squeaky, energetic cartoon voice."
+        }
+      ]
+    },
+    "young_tetsu": {
+      "name": "Young Tetsu",
+      "round": 3,
+      "who": "Tetsu as a young rat in the two flashback missions. Brave, warm, a little reckless.",
+      "covers": [
+        "young_tetsu 35"
+      ],
+      "lineCount": 35,
+      "group": false,
+      "noToon": false,
+      "prompt": "A young adult male cartoon rat in his early twenties, a brave, warm, slightly reckless clan apprentice. Clear, bright, earnest tenor with a light Japanese-flavored English accent. Quick, heartfelt delivery like an animated hero, never slow or drawn out.",
+      "sampleText": "Someone is crying. Out by the back door. Cook first. Then the little one. One fish cake. The old cook will not miss it. Much.",
+      "sampleLines": [
+        "vo_M24_030",
+        "vo_M24_040",
+        "vo_M24_050"
+      ]
+    },
+    "shiro": {
+      "name": "Shiro",
+      "round": 3,
+      "who": "A white cat, the hunter. Soft, cold, almost whispering. Also voices the white cat in M23.",
+      "covers": [
+        "shiro 28",
+        "white_cat 7"
+      ],
+      "lineCount": 35,
+      "group": true,
+      "noToon": false,
+      "prompt": "An adult male white cat, a calm, patient hunter. Soft, smooth, almost whispering baritone, menace without any volume, precise diction, a slight Japanese-flavored English accent. Cool and velvety like a noir villain in an animated film, unhurried but never drawn out.",
+      "sampleText": "Little rat. You came back. Little rat. You carry the smell of the gutter. I can still smell you. Wet linen does not hide fear.",
+      "sampleLines": [
+        "vo_M30_090",
+        "vo_M23_140",
+        "vo_M30_150"
+      ]
+    },
+    "karasu": {
+      "name": "Karasu",
+      "round": 3,
+      "who": "A crow who trades secrets for shiny things. Slow, sly, theatrical. Also voices the ordinary crows.",
+      "covers": [
+        "karasu 26",
+        "crow 8"
+      ],
+      "lineCount": 34,
+      "group": true,
+      "noToon": false,
+      "prompt": "An adult male crow, a sly rooftop information broker. Slow, theatrical drawl with a croaky, gravelly texture, amused and mischievous, relishing every word, with a dry cackle now and then. Mid-low pitch, light rough accent, like a charismatic animated trickster.",
+      "sampleText": "Ah. The little runner. Mind the gull droppings. Kaa! Too slow! Good. Sit. We shall speak of shiny things.",
+      "sampleLines": [
+        "vo_M21_190",
+        "vo_M22_b01",
+        "vo_M21_210"
+      ]
+    },
+    "gonzo": {
+      "name": "Gonzo",
+      "round": 3,
+      "who": "Boss of the Dobu-kai gang. A huge, brutal, boastful rat.",
+      "covers": [
+        "gonzo 24"
+      ],
+      "lineCount": 24,
+      "group": false,
+      "noToon": false,
+      "prompt": "A huge adult male brown rat, a boastful gang boss. Very deep, booming bass with a wet, gravelly growl, mocking and amused, loud and swaggering, rough street accent. Like an animated cartoon villain, with fast, punchy delivery.",
+      "sampleText": "So this is the courier. Smaller than I thought. Tell the old man the gutters belong to the Dobu-kai now.",
+      "sampleLines": [
+        "vo_M20_190",
+        "vo_M20_200"
+      ]
+    },
+    "mori": {
+      "name": "Inspector Mori",
+      "round": 3,
+      "who": "A human police inspector. Calm, dry, methodical. Short Japanese phrases only.",
+      "covers": [
+        "mori 19"
+      ],
+      "lineCount": 19,
+      "group": false,
+      "noToon": true,
+      "prompt": "Human: a normal human voice, no cartoon effect. A middle-aged Japanese man, a calm, dry police inspector. Low, steady, quiet voice with natural spoken Japanese pronunciation, methodical and watchful, speaking in short phrases and rarely raising his voice.",
+      "sampleText": "Hm... kore wa. Nezumi no shiwaza ka. Nan da? Dare ka iru na. Dare da! Okashii na. Sate, tsugi da. Kore wa... kajiri ato ka.",
+      "sampleLines": [
+        "vo_M09_040",
+        "vo_M09_060",
+        "vo_bark_mori_suspicious",
+        "vo_bark_mori_investigating",
+        "vo_bark_mori_alert",
+        "vo_bark_mori_lost",
+        "vo_bark_mori_back_to_work",
+        "vo_M10_290"
+      ]
+    },
+    "market_cat": {
+      "name": "Market cat",
+      "round": 3,
+      "who": "A lazy tomcat at the fish market. Low, smug, purring. Speaks English to rats.",
+      "covers": [
+        "market_cat 10"
+      ],
+      "lineCount": 10,
+      "group": false,
+      "noToon": false,
+      "prompt": "A lazy adult tomcat dozing at a fish market. Low, smug, purring voice with a sleepy drawl, content one moment and suspicious the next, relaxed lilt. Like an animated cartoon alley cat, neutral accent.",
+      "sampleText": "Mmm. Fish. I smell rat. Fresh rat. Come out, little thief. Rat! Mine! Hm. Gone. Shame. Back to my crate.",
+      "sampleLines": [
+        "vo_M21_b04",
+        "vo_bark_market_cat_suspicious",
+        "vo_bark_market_cat_investigating",
+        "vo_bark_market_cat_alert",
+        "vo_bark_market_cat_lost",
+        "vo_bark_market_cat_back_to_work"
+      ]
+    },
+    "dobu_lieutenant": {
+      "name": "Dobu-kai Lieutenant",
+      "round": 3,
+      "who": "The gang lieutenant. Deep, cold, smug.",
+      "covers": [
+        "dobu_lieutenant 10"
+      ],
+      "lineCount": 10,
+      "group": false,
+      "noToon": false,
+      "prompt": "An adult male rat, a rival gang lieutenant. Deep, cold, smug voice, clipped and menacing, every word deliberate. Rough street accent, like an animated cartoon henchman.",
+      "sampleText": "There you are, little thief. Stop. Right. There. You cannot hide in a train. My bite is bigger than your shield.",
+      "sampleLines": [
+        "vo_M37_110",
+        "vo_M37_b01",
+        "vo_M37_b02",
+        "vo_M37_b03"
+      ]
+    },
+    "rival_grunt": {
+      "name": "Dobu-kai rats (gruff)",
+      "round": 3,
+      "who": "The everyday gang rats: grunts, sentries and the envoy. Gruff, bored, mocking.",
+      "covers": [
+        "dobu_grunt 60",
+        "dobu_sentry 14",
+        "dobu_envoy 3"
+      ],
+      "lineCount": 77,
+      "group": true,
+      "noToon": false,
+      "prompt": "A rough adult male rat, a rank-and-file street gang member. Gruff, bored and mocking, raspy mid-low voice, rough accent, quick-tempered with short barking delivery. Like an animated cartoon thug.",
+      "sampleText": "Hey, little runner. Nice chain. Looks heavy. Lamp is low. Who has the oil? Nezumi-gumi. Brave of you to come.",
+      "sampleLines": [
+        "vo_M17_060",
+        "vo_M31_b01",
+        "vo_M38_110"
+      ]
+    },
+    "rival_young": {
+      "name": "Dobu-kai rats (young)",
+      "round": 3,
+      "who": "The young gang rats: thieves and swimmers. Fast, cocky, shouting.",
+      "covers": [
+        "dobu_thief 9",
+        "dobu_swimmer 10"
+      ],
+      "lineCount": 19,
+      "group": true,
+      "noToon": false,
+      "prompt": "A fast young adult male rat, a cocky gang thief. Breathless and cheeky, laughing taunts and wet shouting, rough accent, high energy. Like a lively animated cartoon sidekick.",
+      "sampleText": "Catch me if you can! Over the edge! Climb! Too slow, runner! Cold water! Move, move! Huh? Who is there?",
+      "sampleLines": [
+        "vo_bark_dobu_thief_catch",
+        "vo_M36_b01",
+        "vo_bark_dobu_thief_slow",
+        "vo_M36_b02",
+        "vo_bark_dobu_thief_suspicious"
+      ]
+    },
+    "police_officer": {
+      "name": "Police officers",
+      "round": 3,
+      "who": "Every beat and bike officer. Alert, clipped, a bit bored. Short Japanese phrases.",
+      "covers": [
+        "officer_foot 16",
+        "officer 7",
+        "officer_sleepy 7",
+        "officer_shift 7",
+        "officer_bike 5"
+      ],
+      "lineCount": 42,
+      "group": true,
+      "noToon": true,
+      "prompt": "Human: a normal human voice, no cartoon effect. A Japanese man in his thirties, a beat police officer. Alert, clipped and official, a little bored and tired, natural spoken Japanese pronunciation, an everyday uniformed patrol voice.",
+      "sampleText": "Matsuri da na. Oi... nan da? Fuwaa... nemui. Koutai da! Ima no oto wa? Hito ga ooi na. Dare ka iru? Mou sukoshi dake...",
+      "sampleLines": [
+        "vo_bark_officer_foot_matsuri",
+        "vo_bark_officer_suspicious",
+        "vo_M15_b01",
+        "vo_M15_b03",
+        "vo_bark_officer_bike_suspicious",
+        "vo_bark_officer_foot_hito",
+        "vo_bark_officer_investigating",
+        "vo_M15_b02"
+      ]
+    },
+    "yakuza_men": {
+      "name": "Yakuza guards",
+      "round": 3,
+      "who": "Yakuza guards, the bagman and the dogcatcher. Gruff, suspicious, sharp.",
+      "covers": [
+        "yakuza_guard 13",
+        "bagman 8",
+        "dogcatcher 7"
+      ],
+      "lineCount": 28,
+      "group": true,
+      "noToon": true,
+      "prompt": "Human: a normal human voice, no cartoon effect. A Japanese man in his forties, a yakuza guard. Low, rough and gruff, suspicious and sharp, sometimes shouting, natural spoken Japanese pronunciation.",
+      "sampleText": "Nan da, omae? Ichi, ni, san, shi... Neko ga iru zo. Okashii zo. Mada tarinai na. Tsukamaeta zo! Dare da!",
+      "sampleLines": [
+        "vo_bark_yakuza_guard_suspicious",
+        "vo_bark_bagman_counting",
+        "vo_M28_110",
+        "vo_bark_yakuza_guard_investigating",
+        "vo_M11_b04",
+        "vo_M28_150",
+        "vo_bark_yakuza_guard_alert"
+      ]
+    },
+    "kujo_crew": {
+      "name": "Kujo and dock crew",
+      "round": 3,
+      "who": "Pest control staff, exterminators, dock and maintenance workers, technicians. Flat, businesslike.",
+      "covers": [
+        "kujo_staff 15",
+        "exterminator 8",
+        "dock_worker 8",
+        "maintenance_worker 7",
+        "technician 6"
+      ],
+      "lineCount": 44,
+      "group": true,
+      "noToon": true,
+      "prompt": "Human: a normal human voice, no cartoon effect. A Japanese man in his thirties, a pest control company worker. Flat and businesslike, mild, alert and puzzled by turns, natural spoken Japanese pronunciation, an ordinary working voice.",
+      "sampleText": "Nan da? Yoshi, kaishi da. Nan da? Ame ga furu na. Denki ga kieta? Nanika iru. Nezumi wa inai ka? Ki no sei ka.",
+      "sampleLines": [
+        "vo_bark_kujo_staff_suspicious",
+        "vo_bark_exterminator_kaishi",
+        "vo_bark_dock_worker_suspicious",
+        "vo_bark_maintenance_rain",
+        "vo_M29_b01",
+        "vo_bark_kujo_staff_investigating",
+        "vo_bark_exterminator_inai",
+        "vo_bark_dock_worker_investigating"
+      ]
+    },
+    "drunk": {
+      "name": "The drunk",
+      "round": 3,
+      "who": "A cheerful drunk man outside the izakaya. Slurred, loud, happy.",
+      "covers": [
+        "drunk 11"
+      ],
+      "lineCount": 11,
+      "group": false,
+      "noToon": true,
+      "prompt": "Human: a normal human voice, no cartoon effect. A Japanese man in his forties, a cheerful drunk. Slurred, loud and happy, warm and silly, natural spoken Japanese pronunciation.",
+      "sampleText": "Mou ippai! Ii kibun da! Kampai! Ee? Nani? Dare ga iru no? Nezumi! Nezumi da! Aree? Doko? Maa, ii ka.",
+      "sampleLines": [
+        "vo_M12_b03",
+        "vo_M12_b04",
+        "vo_M12_b05",
+        "vo_bark_drunk_suspicious",
+        "vo_bark_drunk_investigating",
+        "vo_bark_drunk_alert",
+        "vo_bark_drunk_lost",
+        "vo_bark_drunk_back_to_work"
+      ]
+    },
+    "street_human": {
+      "name": "Street humans",
+      "round": 3,
+      "who": "Passers-by: commuters, joggers, bathers, clerks, station staff, shrine helper, crowds.",
+      "covers": [
+        "staff 10",
+        "clerk 9",
+        "commuter 9",
+        "pedestrian 5",
+        "jogger 5",
+        "bather 9",
+        "shrine_helper 7",
+        "crowd 3"
+      ],
+      "lineCount": 57,
+      "group": true,
+      "noToon": true,
+      "prompt": "Human: a normal human voice, no cartoon effect. A Japanese man in his late twenties, an ordinary passer-by. Tired, casual and a little flat, easily startled, natural spoken Japanese pronunciation, a normal everyday voice.",
+      "sampleText": "Kyou mo urusai na. Irasshaimase. Aa, tsukareta. (Ah, I am tired.) Eh? Nani? Nani ka na? Aa, ii kimochi.",
+      "sampleLines": [
+        "vo_M11_b01",
+        "vo_bark_clerk_irasshaimase",
+        "vo_M32_b02",
+        "vo_bark_pedestrian_suspicious",
+        "vo_bark_jogger_investigating",
+        "vo_M26_b05"
+      ]
+    },
+    "older_worker": {
+      "name": "Shop and kitchen men",
+      "round": 3,
+      "who": "Shopkeepers, cooks, market workers, the sweeper. Older, loud, gravelly.",
+      "covers": [
+        "shopkeeper 7",
+        "market_worker 8",
+        "yakitori_master 8",
+        "night_cook 5",
+        "old_cook 8",
+        "izakaya_cook 1",
+        "sweeper 7"
+      ],
+      "lineCount": 44,
+      "group": true,
+      "noToon": true,
+      "prompt": "Human: a normal human voice, no cartoon effect. A Japanese man in his fifties, a gruff shopkeeper and cook. Loud, gravelly and cheerful, weary at night, natural spoken Japanese pronunciation, a normal everyday voice.",
+      "sampleText": "Nan da yo? Sakana wa ikaga? Hai, yaketa yo! Nan da? Kyou mo ame ka. Irasshaimase! Nanika iru zo. Dare ka iru no?",
+      "sampleLines": [
+        "vo_bark_shopkeeper_suspicious",
+        "vo_M21_b01",
+        "vo_bark_yakitori_yaketa",
+        "vo_bark_night_cook_suspicious",
+        "vo_M24_b01",
+        "vo_bark_izakaya_irasshai",
+        "vo_bark_sweeper_investigating",
+        "vo_bark_shopkeeper_investigating"
+      ]
+    },
+    "priest_old": {
+      "name": "Shrine priest",
+      "round": 3,
+      "who": "An old shrine priest. Calm and quiet.",
+      "covers": [
+        "priest 7"
+      ],
+      "lineCount": 7,
+      "group": false,
+      "noToon": true,
+      "prompt": "Human: a normal human voice, no cartoon effect. A very old Japanese man, a shrine priest. Calm, quiet and gentle, slow and thoughtful, natural spoken Japanese pronunciation, a soft aged voice.",
+      "sampleText": "Hm? Nan no oto da? Heiwa da na. Hm? Nan no oto da? Dare ka iru no ka? Nezumi da! Ki no sei da. Yare yare.",
+      "sampleLines": [
+        "vo_M23_b01",
+        "vo_M23_b02",
+        "vo_bark_priest_suspicious",
+        "vo_bark_priest_investigating",
+        "vo_bark_priest_alert",
+        "vo_bark_priest_lost",
+        "vo_bark_priest_back_to_work"
+      ]
+    },
+    "woman": {
+      "name": "Bathhouse attendant",
+      "round": 3,
+      "who": "A middle-aged woman at the bathhouse. Flat and mild.",
+      "covers": [
+        "attendant 8"
+      ],
+      "lineCount": 8,
+      "group": false,
+      "noToon": true,
+      "prompt": "Human: a normal human voice, no cartoon effect. A middle-aged Japanese woman, a bathhouse attendant. Flat, mild and calm, a little tired, natural spoken Japanese pronunciation, a normal everyday voice.",
+      "sampleText": "Nan daro? Dare ka iru no? Nezumi! Dete ike! Ki no sei ka. Sate, souji da. Yuka ga nureteru yo. Ofuro no jikan da.",
+      "sampleLines": [
+        "vo_bark_attendant_suspicious",
+        "vo_bark_attendant_investigating",
+        "vo_bark_attendant_alert",
+        "vo_bark_attendant_lost",
+        "vo_bark_attendant_back_to_work",
+        "vo_M38_b01",
+        "vo_M38_b02"
+      ]
+    },
+    "pups": {
+      "name": "Clan pups",
+      "round": 3,
+      "who": "The small sleepy pups. They share one voice.",
+      "covers": [
+        "pup 8",
+        "pup1 2"
+      ],
+      "lineCount": 10,
+      "group": true,
+      "library": true,
+      "libraryText": "Mmm... five more minutes, Obaa... Huh? Who is there? Tetsu-san, I am scared! Do not drop me!",
+      "libraryVoices": [
+        {
+          "voiceId": "M5t0724ORuAGCh3p3DUR",
+          "name": "Miffy Mouse",
+          "libraryName": "Miffy Mouse - Squeaky, Upbeat Cartoon",
+          "publicOwnerId": "4d49e1f6a4608f4702abcb9914a565b56353fa58abba4b23a34b647e549c3cd6",
+          "why": "Squeaky, upbeat young cartoon voice."
+        },
+        {
+          "voiceId": "fBD19tfE58bkETeiwUoC",
+          "name": "Little Dude",
+          "libraryName": "Little Dude II - Cartoon Character",
+          "publicOwnerId": "46bbce639ad696784c0633df82a9efadb5264b7a83c78753277b09777666051f",
+          "why": "High, energetic cartoon voice with a playful edge."
+        }
+      ]
     }
   },
   "outputs": {
@@ -284,6 +720,723 @@
           "strong": "assets_inbox/audio_pilot/voices/design/denki/preview_3_strong.mp3"
         },
         "at": "2026-11-17T16:12:48.506Z"
+      }
+    ],
+    "young_tetsu": [
+      {
+        "n": 1,
+        "id": "pUQ527zgyE1oeo7wsS7s",
+        "duration": 10.921875,
+        "language": "en",
+        "seed": null,
+        "files": {
+          "raw": "assets_inbox/audio_pilot/voices/design/young_tetsu/preview_1_raw.mp3",
+          "light": "assets_inbox/audio_pilot/voices/design/young_tetsu/preview_1_light.mp3",
+          "strong": "assets_inbox/audio_pilot/voices/design/young_tetsu/preview_1_strong.mp3"
+        },
+        "at": "2026-11-17T16:43:17.404Z"
+      },
+      {
+        "n": 2,
+        "id": "6o97M1seMYP1V22PTOHk",
+        "duration": 9.1716875,
+        "language": "en",
+        "seed": null,
+        "files": {
+          "raw": "assets_inbox/audio_pilot/voices/design/young_tetsu/preview_2_raw.mp3",
+          "light": "assets_inbox/audio_pilot/voices/design/young_tetsu/preview_2_light.mp3",
+          "strong": "assets_inbox/audio_pilot/voices/design/young_tetsu/preview_2_strong.mp3"
+        },
+        "at": "2026-11-17T16:43:17.540Z"
+      },
+      {
+        "n": 3,
+        "id": "Sf2EPTBvgb6cHCmGexDi",
+        "duration": 10.921875,
+        "language": "en",
+        "seed": null,
+        "files": {
+          "raw": "assets_inbox/audio_pilot/voices/design/young_tetsu/preview_3_raw.mp3",
+          "light": "assets_inbox/audio_pilot/voices/design/young_tetsu/preview_3_light.mp3",
+          "strong": "assets_inbox/audio_pilot/voices/design/young_tetsu/preview_3_strong.mp3"
+        },
+        "at": "2026-11-17T16:43:17.714Z"
+      }
+    ],
+    "shiro": [
+      {
+        "n": 1,
+        "id": "FBiqT2hkVCr8wX83cL6m",
+        "duration": 16.041875,
+        "language": "en",
+        "seed": null,
+        "files": {
+          "raw": "assets_inbox/audio_pilot/voices/design/shiro/preview_1_raw.mp3",
+          "light": "assets_inbox/audio_pilot/voices/design/shiro/preview_1_light.mp3",
+          "strong": "assets_inbox/audio_pilot/voices/design/shiro/preview_1_strong.mp3"
+        },
+        "at": "2026-11-17T16:43:29.146Z"
+      },
+      {
+        "n": 2,
+        "id": "LZk5e65XATE5fRt1vF0I",
+        "duration": 14.997,
+        "language": "en",
+        "seed": null,
+        "files": {
+          "raw": "assets_inbox/audio_pilot/voices/design/shiro/preview_2_raw.mp3",
+          "light": "assets_inbox/audio_pilot/voices/design/shiro/preview_2_light.mp3",
+          "strong": "assets_inbox/audio_pilot/voices/design/shiro/preview_2_strong.mp3"
+        },
+        "at": "2026-11-17T16:43:29.324Z"
+      },
+      {
+        "n": 3,
+        "id": "d2RGBHxA3CzLqrkSLqw2",
+        "duration": 16.8516875,
+        "language": "en",
+        "seed": null,
+        "files": {
+          "raw": "assets_inbox/audio_pilot/voices/design/shiro/preview_3_raw.mp3",
+          "light": "assets_inbox/audio_pilot/voices/design/shiro/preview_3_light.mp3",
+          "strong": "assets_inbox/audio_pilot/voices/design/shiro/preview_3_strong.mp3"
+        },
+        "at": "2026-11-17T16:43:29.555Z"
+      }
+    ],
+    "karasu": [
+      {
+        "n": 1,
+        "id": "2KlIuX6VtZAXPFtkZURI",
+        "duration": 15.3105,
+        "language": "en",
+        "seed": null,
+        "files": {
+          "raw": "assets_inbox/audio_pilot/voices/design/karasu/preview_1_raw.mp3",
+          "light": "assets_inbox/audio_pilot/voices/design/karasu/preview_1_light.mp3",
+          "strong": "assets_inbox/audio_pilot/voices/design/karasu/preview_1_strong.mp3"
+        },
+        "at": "2026-11-17T16:43:41.528Z"
+      },
+      {
+        "n": 2,
+        "id": "BdFFRMPfpvmL02jGFEAr",
+        "duration": 13.795375,
+        "language": "en",
+        "seed": null,
+        "files": {
+          "raw": "assets_inbox/audio_pilot/voices/design/karasu/preview_2_raw.mp3",
+          "light": "assets_inbox/audio_pilot/voices/design/karasu/preview_2_light.mp3",
+          "strong": "assets_inbox/audio_pilot/voices/design/karasu/preview_2_strong.mp3"
+        },
+        "at": "2026-11-17T16:43:41.700Z"
+      },
+      {
+        "n": 3,
+        "id": "Vbm2jwNOCFd2Ce6CSeAf",
+        "duration": 14.761875,
+        "language": "en",
+        "seed": null,
+        "files": {
+          "raw": "assets_inbox/audio_pilot/voices/design/karasu/preview_3_raw.mp3",
+          "light": "assets_inbox/audio_pilot/voices/design/karasu/preview_3_light.mp3",
+          "strong": "assets_inbox/audio_pilot/voices/design/karasu/preview_3_strong.mp3"
+        },
+        "at": "2026-11-17T16:43:41.875Z"
+      }
+    ],
+    "gonzo": [
+      {
+        "n": 1,
+        "id": "DmpgJsPcI4WLbCQkpKuz",
+        "duration": 7.238625,
+        "language": "en",
+        "seed": null,
+        "files": {
+          "raw": "assets_inbox/audio_pilot/voices/design/gonzo/preview_1_raw.mp3",
+          "light": "assets_inbox/audio_pilot/voices/design/gonzo/preview_1_light.mp3",
+          "strong": "assets_inbox/audio_pilot/voices/design/gonzo/preview_1_strong.mp3"
+        },
+        "at": "2026-11-17T16:43:50.981Z"
+      },
+      {
+        "n": 2,
+        "id": "0WcfwLqgW1GWt8P2BHim",
+        "duration": 7.6305,
+        "language": "en",
+        "seed": null,
+        "files": {
+          "raw": "assets_inbox/audio_pilot/voices/design/gonzo/preview_2_raw.mp3",
+          "light": "assets_inbox/audio_pilot/voices/design/gonzo/preview_2_light.mp3",
+          "strong": "assets_inbox/audio_pilot/voices/design/gonzo/preview_2_strong.mp3"
+        },
+        "at": "2026-11-17T16:43:51.103Z"
+      },
+      {
+        "n": 3,
+        "id": "jyPXGjwWLCGmfXNq6cQ0",
+        "duration": 6.6900625,
+        "language": "en",
+        "seed": null,
+        "files": {
+          "raw": "assets_inbox/audio_pilot/voices/design/gonzo/preview_3_raw.mp3",
+          "light": "assets_inbox/audio_pilot/voices/design/gonzo/preview_3_light.mp3",
+          "strong": "assets_inbox/audio_pilot/voices/design/gonzo/preview_3_strong.mp3"
+        },
+        "at": "2026-11-17T16:43:51.219Z"
+      }
+    ],
+    "mori": [
+      {
+        "n": 1,
+        "id": "r7yTlkiv9RWCVXabhOHn",
+        "duration": 18.1316875,
+        "language": null,
+        "seed": null,
+        "files": {
+          "raw": "assets_inbox/audio_pilot/voices/design/mori/preview_1_raw.mp3"
+        },
+        "at": "2026-11-17T16:44:03.131Z"
+      },
+      {
+        "n": 2,
+        "id": "F3mrdMrRmDUQHEBQZjIL",
+        "duration": 18.5235625,
+        "language": null,
+        "seed": null,
+        "files": {
+          "raw": "assets_inbox/audio_pilot/voices/design/mori/preview_2_raw.mp3"
+        },
+        "at": "2026-11-17T16:44:03.131Z"
+      },
+      {
+        "n": 3,
+        "id": "shqISkwWlFaCmLfvIRMk",
+        "duration": 18.3668125,
+        "language": null,
+        "seed": null,
+        "files": {
+          "raw": "assets_inbox/audio_pilot/voices/design/mori/preview_3_raw.mp3"
+        },
+        "at": "2026-11-17T16:44:03.131Z"
+      }
+    ],
+    "market_cat": [
+      {
+        "n": 1,
+        "id": "tIGwVnK7ehTXGQrEquW4",
+        "duration": 16.355375,
+        "language": "en",
+        "seed": null,
+        "files": {
+          "raw": "assets_inbox/audio_pilot/voices/design/market_cat/preview_1_raw.mp3",
+          "light": "assets_inbox/audio_pilot/voices/design/market_cat/preview_1_light.mp3",
+          "strong": "assets_inbox/audio_pilot/voices/design/market_cat/preview_1_strong.mp3"
+        },
+        "at": "2026-11-17T16:44:15.489Z"
+      },
+      {
+        "n": 2,
+        "id": "LKnQooRzFYPV8gZhuTX1",
+        "duration": 19.1505,
+        "language": "en",
+        "seed": null,
+        "files": {
+          "raw": "assets_inbox/audio_pilot/voices/design/market_cat/preview_2_raw.mp3",
+          "light": "assets_inbox/audio_pilot/voices/design/market_cat/preview_2_light.mp3",
+          "strong": "assets_inbox/audio_pilot/voices/design/market_cat/preview_2_strong.mp3"
+        },
+        "at": "2026-11-17T16:44:15.699Z"
+      },
+      {
+        "n": 3,
+        "id": "WlieVpxSray14RbXgoDx",
+        "duration": 21.9716875,
+        "language": "en",
+        "seed": null,
+        "files": {
+          "raw": "assets_inbox/audio_pilot/voices/design/market_cat/preview_3_raw.mp3",
+          "light": "assets_inbox/audio_pilot/voices/design/market_cat/preview_3_light.mp3",
+          "strong": "assets_inbox/audio_pilot/voices/design/market_cat/preview_3_strong.mp3"
+        },
+        "at": "2026-11-17T16:44:15.938Z"
+      }
+    ],
+    "dobu_lieutenant": [
+      {
+        "n": 1,
+        "id": "4RezMF0EJDhTkQVezkvE",
+        "duration": 8.361875,
+        "language": "en",
+        "seed": null,
+        "files": {
+          "raw": "assets_inbox/audio_pilot/voices/design/dobu_lieutenant/preview_1_raw.mp3",
+          "light": "assets_inbox/audio_pilot/voices/design/dobu_lieutenant/preview_1_light.mp3",
+          "strong": "assets_inbox/audio_pilot/voices/design/dobu_lieutenant/preview_1_strong.mp3"
+        },
+        "at": "2026-11-17T16:44:26.492Z"
+      },
+      {
+        "n": 2,
+        "id": "UtaBIj4Ddat8PucmthFF",
+        "duration": 7.317,
+        "language": "en",
+        "seed": null,
+        "files": {
+          "raw": "assets_inbox/audio_pilot/voices/design/dobu_lieutenant/preview_2_raw.mp3",
+          "light": "assets_inbox/audio_pilot/voices/design/dobu_lieutenant/preview_2_light.mp3",
+          "strong": "assets_inbox/audio_pilot/voices/design/dobu_lieutenant/preview_2_strong.mp3"
+        },
+        "at": "2026-11-17T16:44:26.625Z"
+      },
+      {
+        "n": 3,
+        "id": "1PgpE2EFsVg8HGW43hRc",
+        "duration": 8.361875,
+        "language": "en",
+        "seed": null,
+        "files": {
+          "raw": "assets_inbox/audio_pilot/voices/design/dobu_lieutenant/preview_3_raw.mp3",
+          "light": "assets_inbox/audio_pilot/voices/design/dobu_lieutenant/preview_3_light.mp3",
+          "strong": "assets_inbox/audio_pilot/voices/design/dobu_lieutenant/preview_3_strong.mp3"
+        },
+        "at": "2026-11-17T16:44:26.756Z"
+      }
+    ],
+    "rival_grunt": [
+      {
+        "n": 1,
+        "id": "zhqtmwprMYzsAFUEb35F",
+        "duration": 8.44025,
+        "language": "en",
+        "seed": null,
+        "files": {
+          "raw": "assets_inbox/audio_pilot/voices/design/rival_grunt/preview_1_raw.mp3",
+          "light": "assets_inbox/audio_pilot/voices/design/rival_grunt/preview_1_light.mp3",
+          "strong": "assets_inbox/audio_pilot/voices/design/rival_grunt/preview_1_strong.mp3"
+        },
+        "at": "2026-11-17T16:44:36.995Z"
+      },
+      {
+        "n": 2,
+        "id": "8rDRsXu7Z5csDzwCe1H8",
+        "duration": 7.6305,
+        "language": "en",
+        "seed": null,
+        "files": {
+          "raw": "assets_inbox/audio_pilot/voices/design/rival_grunt/preview_2_raw.mp3",
+          "light": "assets_inbox/audio_pilot/voices/design/rival_grunt/preview_2_light.mp3",
+          "strong": "assets_inbox/audio_pilot/voices/design/rival_grunt/preview_2_strong.mp3"
+        },
+        "at": "2026-11-17T16:44:37.113Z"
+      },
+      {
+        "n": 3,
+        "id": "7hEJTYM06a9NL11PXWtI",
+        "duration": 8.518625,
+        "language": "en",
+        "seed": null,
+        "files": {
+          "raw": "assets_inbox/audio_pilot/voices/design/rival_grunt/preview_3_raw.mp3",
+          "light": "assets_inbox/audio_pilot/voices/design/rival_grunt/preview_3_light.mp3",
+          "strong": "assets_inbox/audio_pilot/voices/design/rival_grunt/preview_3_strong.mp3"
+        },
+        "at": "2026-11-17T16:44:37.242Z"
+      }
+    ],
+    "rival_young": [
+      {
+        "n": 1,
+        "id": "vVvmrlacRzxz24icSVZI",
+        "duration": 7.8916875,
+        "language": "en",
+        "seed": null,
+        "files": {
+          "raw": "assets_inbox/audio_pilot/voices/design/rival_young/preview_1_raw.mp3",
+          "light": "assets_inbox/audio_pilot/voices/design/rival_young/preview_1_light.mp3",
+          "strong": "assets_inbox/audio_pilot/voices/design/rival_young/preview_1_strong.mp3"
+        },
+        "at": "2026-11-17T16:44:47.132Z"
+      },
+      {
+        "n": 2,
+        "id": "7d3982oMIQB6VB4MJbe9",
+        "duration": 8.1268125,
+        "language": "en",
+        "seed": null,
+        "files": {
+          "raw": "assets_inbox/audio_pilot/voices/design/rival_young/preview_2_raw.mp3",
+          "light": "assets_inbox/audio_pilot/voices/design/rival_young/preview_2_light.mp3",
+          "strong": "assets_inbox/audio_pilot/voices/design/rival_young/preview_2_strong.mp3"
+        },
+        "at": "2026-11-17T16:44:47.255Z"
+      },
+      {
+        "n": 3,
+        "id": "mTZ8671apk1VWKvZxECz",
+        "duration": 9.877,
+        "language": "en",
+        "seed": null,
+        "files": {
+          "raw": "assets_inbox/audio_pilot/voices/design/rival_young/preview_3_raw.mp3",
+          "light": "assets_inbox/audio_pilot/voices/design/rival_young/preview_3_light.mp3",
+          "strong": "assets_inbox/audio_pilot/voices/design/rival_young/preview_3_strong.mp3"
+        },
+        "at": "2026-11-17T16:44:47.392Z"
+      }
+    ],
+    "police_officer": [
+      {
+        "n": 1,
+        "id": "cBwf2COd9sATiq2lpeEJ",
+        "duration": 13.795375,
+        "language": null,
+        "seed": null,
+        "files": {
+          "raw": "assets_inbox/audio_pilot/voices/design/police_officer/preview_1_raw.mp3"
+        },
+        "at": "2026-11-17T16:44:59.225Z"
+      },
+      {
+        "n": 2,
+        "id": "oEX34b2u3yl86UeLamc6",
+        "duration": 13.0900625,
+        "language": null,
+        "seed": null,
+        "files": {
+          "raw": "assets_inbox/audio_pilot/voices/design/police_officer/preview_2_raw.mp3"
+        },
+        "at": "2026-11-17T16:44:59.225Z"
+      },
+      {
+        "n": 3,
+        "id": "ST1J2ogei2Fu2ZBHZ9LO",
+        "duration": 17.321875,
+        "language": null,
+        "seed": null,
+        "files": {
+          "raw": "assets_inbox/audio_pilot/voices/design/police_officer/preview_3_raw.mp3"
+        },
+        "at": "2026-11-17T16:44:59.225Z"
+      }
+    ],
+    "yakuza_men": [
+      {
+        "n": 1,
+        "id": "lA0aiZ43FVsBhWpMQMe3",
+        "duration": 14.761875,
+        "language": null,
+        "seed": null,
+        "files": {
+          "raw": "assets_inbox/audio_pilot/voices/design/yakuza_men/preview_1_raw.mp3"
+        },
+        "at": "2026-11-17T16:45:10.545Z"
+      },
+      {
+        "n": 2,
+        "id": "PklyNxrYEgZ5It5Lydtg",
+        "duration": 14.6051875,
+        "language": null,
+        "seed": null,
+        "files": {
+          "raw": "assets_inbox/audio_pilot/voices/design/yakuza_men/preview_2_raw.mp3"
+        },
+        "at": "2026-11-17T16:45:10.545Z"
+      },
+      {
+        "n": 3,
+        "id": "2pUZ42e0VnWlpBJ8ezdO",
+        "duration": 14.0305,
+        "language": null,
+        "seed": null,
+        "files": {
+          "raw": "assets_inbox/audio_pilot/voices/design/yakuza_men/preview_3_raw.mp3"
+        },
+        "at": "2026-11-17T16:45:10.545Z"
+      }
+    ],
+    "kujo_crew": [
+      {
+        "n": 1,
+        "id": "DzKfRAHQYE4BhSjwkqPc",
+        "duration": 13.1684375,
+        "language": "eu",
+        "seed": null,
+        "files": {
+          "raw": "assets_inbox/audio_pilot/voices/design/kujo_crew/preview_1_raw.mp3"
+        },
+        "at": "2026-11-17T16:45:20.898Z"
+      },
+      {
+        "n": 2,
+        "id": "Yv6g6bPXv4G0AaKglviR",
+        "duration": 12.515375,
+        "language": "eu",
+        "seed": null,
+        "files": {
+          "raw": "assets_inbox/audio_pilot/voices/design/kujo_crew/preview_2_raw.mp3"
+        },
+        "at": "2026-11-17T16:45:20.899Z"
+      },
+      {
+        "n": 3,
+        "id": "mSJTr2odv7JWRwZg7RH5",
+        "duration": 12.59375,
+        "language": "eu",
+        "seed": null,
+        "files": {
+          "raw": "assets_inbox/audio_pilot/voices/design/kujo_crew/preview_3_raw.mp3"
+        },
+        "at": "2026-11-17T16:45:20.900Z"
+      }
+    ],
+    "drunk": [
+      {
+        "n": 1,
+        "id": "U3iE6iIYdCdWUPCxVrQI",
+        "duration": 16.5905,
+        "language": null,
+        "seed": null,
+        "files": {
+          "raw": "assets_inbox/audio_pilot/voices/design/drunk/preview_1_raw.mp3"
+        },
+        "at": "2026-11-17T16:45:33.169Z"
+      },
+      {
+        "n": 2,
+        "id": "7QWwGtRygXnZ1c5IWiwR",
+        "duration": 16.7733125,
+        "language": null,
+        "seed": null,
+        "files": {
+          "raw": "assets_inbox/audio_pilot/voices/design/drunk/preview_2_raw.mp3"
+        },
+        "at": "2026-11-17T16:45:33.170Z"
+      },
+      {
+        "n": 3,
+        "id": "rmcKXq6LO0WRJSzA4b2B",
+        "duration": 19.2288125,
+        "language": null,
+        "seed": null,
+        "files": {
+          "raw": "assets_inbox/audio_pilot/voices/design/drunk/preview_3_raw.mp3"
+        },
+        "at": "2026-11-17T16:45:33.170Z"
+      }
+    ],
+    "street_human": [
+      {
+        "n": 1,
+        "id": "lfNfBiMdaA8otRkyMIDs",
+        "duration": 12.8288125,
+        "language": null,
+        "seed": null,
+        "files": {
+          "raw": "assets_inbox/audio_pilot/voices/design/street_human/preview_1_raw.mp3"
+        },
+        "at": "2026-11-17T16:45:43.802Z"
+      },
+      {
+        "n": 2,
+        "id": "hHm1fphHYaHGIagR794V",
+        "duration": 12.515375,
+        "language": null,
+        "seed": null,
+        "files": {
+          "raw": "assets_inbox/audio_pilot/voices/design/street_human/preview_2_raw.mp3"
+        },
+        "at": "2026-11-17T16:45:43.802Z"
+      },
+      {
+        "n": 3,
+        "id": "hy6D7WfKNiykOjZWC1Py",
+        "duration": 13.4035625,
+        "language": null,
+        "seed": null,
+        "files": {
+          "raw": "assets_inbox/audio_pilot/voices/design/street_human/preview_3_raw.mp3"
+        },
+        "at": "2026-11-17T16:45:43.802Z"
+      }
+    ],
+    "older_worker": [
+      {
+        "n": 1,
+        "id": "glijgQprfJz2yzm6qFol",
+        "duration": 16.198625,
+        "language": null,
+        "seed": null,
+        "files": {
+          "raw": "assets_inbox/audio_pilot/voices/design/older_worker/preview_1_raw.mp3"
+        },
+        "at": "2026-11-17T16:45:55.905Z"
+      },
+      {
+        "n": 2,
+        "id": "C6p0vPpT6bwKS99PqS5w",
+        "duration": 14.3700625,
+        "language": null,
+        "seed": null,
+        "files": {
+          "raw": "assets_inbox/audio_pilot/voices/design/older_worker/preview_2_raw.mp3"
+        },
+        "at": "2026-11-17T16:45:55.905Z"
+      },
+      {
+        "n": 3,
+        "id": "A78zS8cEfSdKoqRaqkjJ",
+        "duration": 14.4484375,
+        "language": null,
+        "seed": null,
+        "files": {
+          "raw": "assets_inbox/audio_pilot/voices/design/older_worker/preview_3_raw.mp3"
+        },
+        "at": "2026-11-17T16:45:55.905Z"
+      }
+    ],
+    "priest_old": [
+      {
+        "n": 1,
+        "id": "jdITDxNx71rhWjBeqnPc",
+        "duration": 13.3251875,
+        "language": "eu",
+        "seed": null,
+        "files": {
+          "raw": "assets_inbox/audio_pilot/voices/design/priest_old/preview_1_raw.mp3"
+        },
+        "at": "2026-11-17T16:46:07.523Z"
+      },
+      {
+        "n": 2,
+        "id": "Fpe7W9FhLsScGeaavgUh",
+        "duration": 18.601875,
+        "language": "eu",
+        "seed": null,
+        "files": {
+          "raw": "assets_inbox/audio_pilot/voices/design/priest_old/preview_2_raw.mp3"
+        },
+        "at": "2026-11-17T16:46:07.523Z"
+      },
+      {
+        "n": 3,
+        "id": "UphciQBTr5KMNh6fbHdK",
+        "duration": 20.6133125,
+        "language": "eu",
+        "seed": null,
+        "files": {
+          "raw": "assets_inbox/audio_pilot/voices/design/priest_old/preview_3_raw.mp3"
+        },
+        "at": "2026-11-17T16:46:07.523Z"
+      }
+    ],
+    "woman": [
+      {
+        "n": 1,
+        "id": "0R8nPhi5hzz8HskHpAJJ",
+        "duration": 14.84025,
+        "language": "eu",
+        "seed": null,
+        "files": {
+          "raw": "assets_inbox/audio_pilot/voices/design/woman/preview_1_raw.mp3"
+        },
+        "at": "2026-11-17T16:46:19.084Z"
+      },
+      {
+        "n": 2,
+        "id": "WECNTwybBqE6IuOHKTLm",
+        "duration": 15.232125,
+        "language": "eu",
+        "seed": null,
+        "files": {
+          "raw": "assets_inbox/audio_pilot/voices/design/woman/preview_2_raw.mp3"
+        },
+        "at": "2026-11-17T16:46:19.084Z"
+      },
+      {
+        "n": 3,
+        "id": "LbWdYQGktOQ4dCLuDOyV",
+        "duration": 17.792125,
+        "language": "eu",
+        "seed": null,
+        "files": {
+          "raw": "assets_inbox/audio_pilot/voices/design/woman/preview_3_raw.mp3"
+        },
+        "at": "2026-11-17T16:46:19.085Z"
+      }
+    ],
+    "kobu": [
+      {
+        "n": 1,
+        "id": "mdzEgLpu0FjTwYs5oot0",
+        "library": true,
+        "name": "Moxy",
+        "publicOwnerId": "aee151101b46b155b13df42143ebaa5748407abb863e7eeb8ee16ba6854fc327",
+        "duration": 14.8,
+        "files": {
+          "raw": "assets_inbox/audio_pilot/voices/design/kobu/preview_1_raw.mp3",
+          "light": "assets_inbox/audio_pilot/voices/design/kobu/preview_1_light.mp3",
+          "strong": "assets_inbox/audio_pilot/voices/design/kobu/preview_1_strong.mp3"
+        },
+        "at": "2026-11-17T16:47:01.655Z"
+      },
+      {
+        "n": 2,
+        "id": "iHiL14jSTiWXy4nzDtbq",
+        "library": true,
+        "name": "Mister Mouse",
+        "publicOwnerId": "618ca3642582f1a2342b56cea7d7d8d1568d3b676a1eaa9d124b229de54d92fe",
+        "duration": 18.08,
+        "files": {
+          "raw": "assets_inbox/audio_pilot/voices/design/kobu/preview_2_raw.mp3",
+          "light": "assets_inbox/audio_pilot/voices/design/kobu/preview_2_light.mp3",
+          "strong": "assets_inbox/audio_pilot/voices/design/kobu/preview_2_strong.mp3"
+        },
+        "at": "2026-11-17T16:47:22.261Z"
+      },
+      {
+        "n": 3,
+        "id": "4NJLA7OQNVkeKe4jVdHw",
+        "library": true,
+        "name": "Sean",
+        "publicOwnerId": "c9c06184bd3a04cd6740738d9d8a5022fee00f26f37a7c69f4651fdd99c84f54",
+        "duration": 14.16,
+        "files": {
+          "raw": "assets_inbox/audio_pilot/voices/design/kobu/preview_3_raw.mp3",
+          "light": "assets_inbox/audio_pilot/voices/design/kobu/preview_3_light.mp3",
+          "strong": "assets_inbox/audio_pilot/voices/design/kobu/preview_3_strong.mp3"
+        },
+        "at": "2026-11-17T16:47:40.528Z"
+      }
+    ],
+    "pups": [
+      {
+        "n": 1,
+        "id": "M5t0724ORuAGCh3p3DUR",
+        "library": true,
+        "name": "Miffy Mouse",
+        "publicOwnerId": "4d49e1f6a4608f4702abcb9914a565b56353fa58abba4b23a34b647e549c3cd6",
+        "duration": 9.04,
+        "files": {
+          "raw": "assets_inbox/audio_pilot/voices/design/pups/preview_1_raw.mp3",
+          "light": "assets_inbox/audio_pilot/voices/design/pups/preview_1_light.mp3",
+          "strong": "assets_inbox/audio_pilot/voices/design/pups/preview_1_strong.mp3"
+        },
+        "at": "2026-11-17T16:48:16.511Z"
+      },
+      {
+        "n": 2,
+        "id": "fBD19tfE58bkETeiwUoC",
+        "library": true,
+        "name": "Little Dude",
+        "publicOwnerId": "46bbce639ad696784c0633df82a9efadb5264b7a83c78753277b09777666051f",
+        "duration": 7.44,
+        "files": {
+          "raw": "assets_inbox/audio_pilot/voices/design/pups/preview_2_raw.mp3",
+          "light": "assets_inbox/audio_pilot/voices/design/pups/preview_2_light.mp3",
+          "strong": "assets_inbox/audio_pilot/voices/design/pups/preview_2_strong.mp3"
+        },
+        "at": "2026-11-17T16:48:33.066Z"
       }
     ]
   },
