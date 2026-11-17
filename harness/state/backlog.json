@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-17T12:05:55.689Z",
+  "updated": "2026-11-17T12:11:21.142Z",
   "phases": [
     {
       "id": "P0",
@@ -22829,11 +22829,15 @@
       "agent": "builder",
       "priority": 3,
       "kind": "polish",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-17T06:27:45.026Z",
-      "started": "2026-11-17T09:06:14.356Z"
+      "started": "2026-11-17T09:06:14.356Z",
+      "done": "2026-11-17T12:11:21.069Z",
+      "summary": "Harbor dock_e draws at 0.4 on rain and storm nights (HARBOR_LOOK.wetNightDrawn) while the stealth gem stays 105 (setStealthIntensity re-run after DrainStorm); rainy yard and dock floor slightly rougher (dry 0.36, wet 0.28). Patch share above 0.85 luma 4.2 to 0.8 percent. Verifier PASS: storm dock_edge no clipped patch and still soaked, facility_gate streaks softer, day rain normal; gem 105 asserted by test; harbor_medium_dpr2 60 fps, views day and storm, routes C and D ok; bakes 61/61; M44 and M46 ok 0 detections; quick fresh and ok.",
+      "verified": "verifier PASS on snapshot 5bf550b9 (2026-11-17)",
+      "commit": "90d85976"
     },
     {
       "id": "P7-332",
@@ -23021,7 +23025,9 @@
       "kind": "bug",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "Correction from the P7-331 verifier: the stall is not harbor_medium_dpr2 (perf scenarios run first and it passed, 60 fps). In the combined --only run views_day, views_storm and route_c printed ok, then harbor_route_d never printed and Chrome sat idle. harbor_route_d passes alone in the same snapshot (86 s). So it is route_d after other harbor scenarios in one run: a leftover state or a wait without a timeout. Log /tmp/p331v.log."
+      ],
       "created": "2026-11-17T12:05:55.689Z"
     }
   ]
