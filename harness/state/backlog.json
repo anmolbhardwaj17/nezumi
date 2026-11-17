@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-17T20:10:25.502Z",
+  "updated": "2026-11-17T20:28:58.627Z",
   "phases": [
     {
       "id": "P0",
@@ -23312,6 +23312,42 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-17T20:10:25.501Z"
+    },
+    {
+      "id": "P7-353",
+      "phase": "P7",
+      "title": "Mission intro scenes: write a short 'why' opening for every core mission (Opus)",
+      "desc": "Anmol 2026-11-18: missions start with Ginko giving orders but no story: why are we doing this, what is at stake. Chapters have intro or end cutscenes and some missions have outros, but no mission has an intro. Write a short opening scene for each of the 30 core missions (3 to 6 lines, 10 to 25 s): what happened, why it matters to Haru and the family, what goes wrong if it fails, and a link from the previous mission's end. In character (STORY.md, existing dialogue, voice_cast.json speakers). Plain short lines, no em dashes. Output src/data/cutscenes/<Mxx>_intro.json in the existing cutscene format plus a review sheet docs/MISSION_INTROS.md for Anmol. Chapter 1 first, then stop for Anmol's review of tone before writing the rest. MODEL: run this agent on Opus (Anmol asked for the strongest model for story writing).",
+      "accept": [
+        "chapter 1 intros written and listed in docs/MISSION_INTROS.md for Anmol to approve; after approval all 30; files parse; speakers all in voice_cast.json; no em dashes"
+      ],
+      "deps": [],
+      "agent": "content-writer",
+      "priority": 2,
+      "kind": "content",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-17T20:28:58.568Z"
+    },
+    {
+      "id": "P7-354",
+      "phase": "P7",
+      "title": "Play mission intro scenes before each mission, skippable, first time only (Opus)",
+      "desc": "Wire src/data/cutscenes/<Mxx>_intro.json into mission start using the existing cutscene player: plays before control on the first start of a mission, skippable (tap or key), not on retries or checkpoint restarts, camera and actor staging that reads well on phone and desktop. Then generate the intro voice lines with the existing voice batch (elevenlabs.mjs, voice_cast.json; about 150 to 200 lines, about 3000 credits) on Anmol's approval. MODEL: run this builder on Opus (staging and feel).",
+      "accept": [
+        "M01 to M03 play their intro on first start, skip works on touch and keyboard, no replay on retry; intro lines voiced; mission replays ok; verifier checks shots at phone and desktop; quick passes"
+      ],
+      "deps": [
+        "P7-353"
+      ],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-17T20:28:58.626Z"
     }
   ]
 }
