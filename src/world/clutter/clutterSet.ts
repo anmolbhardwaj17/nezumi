@@ -71,7 +71,7 @@ export class ClutterSet {
         mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
         list.forEach(({ p, index }, i) => {
           mesh.setMatrixAt(i, this.sim.matrixOf(index, tmpM));
-          mesh.setColorAt(i, tint.set(kit.tintOf(p.id, p.tint) ?? 0xffffff));
+          mesh.setColorAt(i, tint.set(kit.tintOf(p.id, p.tint, mat) ?? 0xffffff));
           (this.slots[index] as Slot[]).push({ mesh, at: i });
         });
         mesh.instanceMatrix.needsUpdate = true;

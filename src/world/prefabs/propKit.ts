@@ -6,6 +6,7 @@ import { SurfaceKit } from './geom';
 import { castsShadow, propMatDef, type PropMatId } from './propMats';
 import { clayBrickTextures, dustAlphaTexture, paintedMetalTextures, shreddedPaperTextures } from './overlayTex';
 import { getTexture, releaseTexture } from '../../assets/registry';
+import { softenMap } from '../../render/mapSoften';
 import { acquireLabelAtlas, canVariantAt, canVariantGeometry, releaseLabelAtlas, useCanVariety } from './labelAtlas';
 
 /** A prefab turned into geometry: one merged geometry per surface, origin on the floor. */
@@ -86,9 +87,15 @@ export class PropKit {
     return { geo: canVariantGeometry(geo, pos.map((p) => canVariantAt(p[0], p[2]))), material: this.canVariety, owned: true };
   }
 
-  /** P7-257: a placement's tint as drawn (a `labelVariety` prefab's design is its colour: no tint). */
-  tintOf(id: string, tint: number | undefined): number | undefined {
-    return this.def(id).labelVariety ? undefined : tint;
+  /**
+   * P7-257: a placement's tint as drawn (a `labelVariety` prefab's design is its colour: no tint). P7-302: with `mat`, a
+   * prefab that lists `tintSurfaces` takes the tint only on those surfaces.
+   */
+  tintOf(id: string, tint: number | undefined, mat?: PropMatId): number | undefined {
+    const d = this.def(id);
+    if (d.labelVariety) return undefined;
+    if (mat !== undefined && d.tintSurfaces && !d.tintSurfaces.includes(mat)) return undefined;
+    return tint;
   }
 
   /**
@@ -147,6 +154,7 @@ export class PropKit {
           : { roughness: d.roughness ?? 0.7, metalness: d.metalness ?? 0, wet: d.wet ? { ...d.wet } : false },
       );
       std.vertexColors = true;
+      if (d.texture && d.soften) softenMap(std, d.soften);
       mat = std;
     }
     return mat;

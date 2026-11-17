@@ -1,5 +1,6 @@
 import type { Surface } from '../../../systems/noise';
 import type { PartBuilder, V3 } from '../parts';
+import type { PropMatId } from '../propMats';
 
 export type PrefabFamily = 'utility' | 'container' | 'masonry' | 'furniture' | 'trap' | 'small' | 'vehicle';
 
@@ -41,6 +42,11 @@ export interface PrefabDef {
    * where it stands (`canVariantAt`), with no new draw. A placement tint is ignored (the design is the colour).
    */
   labelVariety?: boolean;
+  /**
+   * P7-302: the surfaces a placement tint colours (default: every surface). A lighter's tint is its plastic body's colour:
+   * its chrome hood, steel wheel and printed label keep their own colours.
+   */
+  tintSurfaces?: readonly PropMatId[];
   /**
    * P7-301: parts the region builds beside this prefab on their own (the ramen awning's valance is a wind mesh that sways),
    * in the prefab's coordinates. Only the prop studio (`prop_studio`) draws them, so the audit judges the whole thing.

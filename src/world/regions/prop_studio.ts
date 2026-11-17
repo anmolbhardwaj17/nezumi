@@ -113,6 +113,20 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
     let obj = objects.get(id);
     if (!obj) {
       obj = kit.object(id);
+      // P7-302: a prefab whose placements always carry a colour on some surfaces (a lighter's body) shows the row's sample tint.
+      const tinted = kit.def(id).tintSurfaces;
+      if (tinted) {
+        const t = new THREE.Color(0xd8433a);
+        for (const child of obj.children) {
+          const m = child as THREE.Mesh;
+          if (!tinted.some((s) => m.material === kit.material(s))) continue;
+          const g = m.geometry.clone();
+          const col = g.getAttribute('color') as THREE.BufferAttribute;
+          for (let i = 0; i < col.count; i++) col.setXYZ(i, col.getX(i) * t.r, col.getY(i) * t.g, col.getZ(i) * t.b);
+          geos.push(g);
+          m.geometry = g;
+        }
+      }
       // P7-301: the parts the region adds beside the prefab on their own (`PrefabDef.studio`: the awning's swaying valance).
       const extra = kit.def(id).studio;
       if (extra) {

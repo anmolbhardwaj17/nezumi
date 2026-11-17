@@ -155,7 +155,7 @@ export class PropBatch {
           const mesh = new THREE.InstancedMesh(draw.geo, draw.material, list.length);
           list.forEach((p, i) => {
             mesh.setMatrixAt(i, placementMatrix(p, m));
-            mesh.setColorAt(i, tint.set(this.kit.tintOf(p.id, p.tint) ?? 0xffffff));
+            mesh.setColorAt(i, tint.set(this.kit.tintOf(p.id, p.tint, mat) ?? 0xffffff));
           });
           mesh.instanceMatrix.needsUpdate = true;
           if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
@@ -176,7 +176,7 @@ export class PropBatch {
           for (const [mat, geo] of built.geos) {
             const g = geo.clone();
             g.applyMatrix4(m);
-            const pt = this.kit.tintOf(p.id, p.tint);
+            const pt = this.kit.tintOf(p.id, p.tint, mat);
             if (pt !== undefined) tintColors(g, tint.set(pt));
             if (mat === 'label' && built.def.labelVariety) shiftCanLabels(g, canVariantAt(p.pos[0], p.pos[2]));
             const mk = `${mat}|${cellId}`;

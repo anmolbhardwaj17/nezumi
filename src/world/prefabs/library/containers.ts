@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { def, type PrefabDef } from './types';
 import { hashNoise, pointsOf, smoothBlob, type PartBuilder, type V3 } from '../parts';
+import { LABEL_ATLAS, labelQuad } from '../labelAtlas';
 
 const HALF_PI = Math.PI / 2;
 
@@ -98,6 +99,137 @@ function buildTrashBin(b: PartBuilder): void {
     b.add('rubber', 0x20262a, loop, { at: [s * 0.222, 0.4, 0] });
     for (const dz of [-0.04, 0.04]) b.box('paint', 0x3b4840, [0.012, 0.024, 0.014], { at: [s * 0.226, 0.4, dz] });
   }
+}
+
+/** P7-302: the cardboard box (45 x 35 x 30 cm, 4 mm board). */
+function buildCardboardBox(b: PartBuilder): void {
+  const W = 0.45, D = 0.35, H = 0.3, t = 0.004, fd = 0.175;
+  const inside = 0xb08a5c;
+  const edge = 0x9a774c;
+  const A = LABEL_ATLAS;
+  // The board shell: four walls and the floor (paint), the cut top edges a little darker.
+  for (const s of [-1, 1]) {
+    b.box('paint', inside, [W, H, t], { at: [0, H / 2, s * (D / 2 - t / 2)] });
+    b.box('paint', inside, [t, H, D - 2 * t], { at: [s * (W / 2 - t / 2), H / 2, 0] });
+    b.box('paint', edge, [W, 0.0012, t + 0.0004], { at: [0, H + 0.0006, s * (D / 2 - t / 2)] });
+    b.box('paint', edge, [t + 0.0004, 0.0012, D - 2 * t], { at: [s * (W / 2 - t / 2), H + 0.0006, 0] });
+  }
+  b.box('paint', 0x7a5e3e, [W - 2 * t, t, D - 2 * t], { at: [0, t / 2, 0] });
+  // The printed outsides, 0.6 mm proud of the shell.
+  labelQuad(b, A.kraft, W, H, { at: [0, H / 2, D / 2 + 0.0006] });
+  labelQuad(b, A.kraft, W, H, { at: [0, H / 2, -D / 2 - 0.0006], rot: [0, Math.PI, 0] }, 0xf2ece4);
+  labelQuad(b, A.kraftEnd, D, H, { at: [W / 2 + 0.0006, H / 2, 0], rot: [0, HALF_PI, 0] }, 0xf6f0e8);
+  labelQuad(b, A.kraftEnd, D, H, { at: [-W / 2 - 0.0006, H / 2, 0], rot: [0, -HALF_PI, 0] }, 0xeee6dc);
+  // A flap: hinged on the outer top edge of a wall that faces +z in the hinge frame, `lean` radians outward from upright.
+  const flap = (len: number, at: V3, yaw: number, lean: number, tape: boolean): void => {
+    b.group({ at, rot: [0, yaw, 0] }, () => {
+      b.group({ rot: [lean, 0, 0] }, () => {
+        b.box('paint', inside, [len, fd, t], { at: [0, fd / 2, -t / 2] });
+        b.box('paint', edge, [len, 0.0012, t + 0.0004], { at: [0, fd + 0.0006, -t / 2] });
+        labelQuad(b, { ...A.kraftEnd, h: 26 }, len, fd, { at: [0, fd / 2, 0.0006] }, 0xf4eee6);
+        // Half the slit tape along the free edge.
+        if (tape) b.box('paint', 0xc89a58, [len * 0.98, 0.026, 0.0008], { at: [0, fd - 0.013, 0.0012] });
+      });
+    });
+  };
+  flap(W - 0.004, [0, H, D / 2], 0, 0.6, true);
+  flap(W - 0.004, [0, H, -D / 2], Math.PI, 0.3, true);
+  flap(D - 2 * t - 0.004, [W / 2, H, 0], HALF_PI, -0.32, false);
+  flap(D - 2 * t - 0.004, [-W / 2, H, 0], -HALF_PI, -1.2, false);
+  // The cut tape's ends down both end walls, and a shipping sticker with three printed rules.
+  for (const s of [-1, 1]) {
+    b.box('paint', 0xc89a58, [0.0008, 0.07, 0.05], { at: [s * (W / 2 + 0.0012), H - 0.035, 0.004 * s] });
+    b.box('paint', 0xb08446, [0.0008, 0.004, 0.05], { at: [s * (W / 2 + 0.0016), H - 0.0705, 0.004 * s], rot: [0.08 * s, 0, 0] });
+  }
+  b.box('paint', 0xe8e4da, [0.12, 0.075, 0.0008], { at: [-0.11, 0.15, D / 2 + 0.0014], rot: [0, 0, 0.03] });
+  for (const [dy, w] of [[0.018, 0.08], [0.004, 0.09], [-0.012, 0.055]] as const) b.box('paint', 0x3a3530, [w, 0.005, 0.0006], { at: [-0.115 + (w - 0.09) / 2, 0.15 + dy, D / 2 + 0.0024], rot: [0, 0, 0.03] });
+  // The printed handling marks (this way up, fragile) in a ruled box, 1 mm proud of the print: sharp at the rat's eye.
+  const ink = 0x3a2e24;
+  const mz = D / 2 + 0.0016;
+  const mx = 0.135, my = 0.2, fw = 0.075, fh = 0.105, lw = 0.0035;
+  for (const s of [-1, 1]) {
+    b.box('paint', ink, [fw, lw, 0.0006], { at: [mx, my + s * (fh / 2 - lw / 2), mz] });
+    b.box('paint', ink, [lw, fh - 2 * lw, 0.0006], { at: [mx + s * (fw / 2 - lw / 2), my, mz] });
+    // An up arrow: shaft and head.
+    b.box('paint', ink, [0.004, 0.022, 0.0006], { at: [mx + s * 0.016, my + 0.016, mz] });
+    b.add('paint', ink, new THREE.CircleGeometry(0.0095, 3), { at: [mx + s * 0.016, my + 0.031, mz], rot: [0, 0, HALF_PI] });
+  }
+  b.box('paint', ink, [0.052, 0.003, 0.0006], { at: [mx, my - 0.003, mz] });
+  // The glass: an upturned triangle bowl, a stem and a foot.
+  b.add('paint', ink, new THREE.CircleGeometry(0.011, 3), { at: [mx, my - 0.019, mz], rot: [0, 0, -HALF_PI] });
+  b.box('paint', ink, [0.003, 0.012, 0.0006], { at: [mx, my - 0.03, mz] });
+  b.box('paint', ink, [0.016, 0.003, 0.0006], { at: [mx, my - 0.037, mz] });
+}
+
+/** P7-302: the foam fish crate (55 x 40 x 27 cm, 3 cm walls) and its lid slid 20 cm off to +x. */
+function buildStyroCrate(b: PartBuilder): void {
+  const W = 0.55, D = 0.4, H = 0.27, T = 0.03;
+  const foam = 0xffffff;
+  const shade = 0xe6e8e4;
+  b.bevelBox('styrofoam', shade, [W - 0.01, T, D - 0.01], { axis: 'y', r: 0.02, seg: 2 }, { at: [0, T / 2, 0] });
+  for (const s of [-1, 1]) {
+    b.bevelBox('styrofoam', foam, [W - 0.04, H, T], { axis: 'x', r: 0.007, seg: 2 }, { at: [0, H / 2, s * (D / 2 - T / 2)] });
+    b.bevelBox('styrofoam', foam, [T, H, D - 0.04], { axis: 'z', r: 0.007, seg: 2 }, { at: [s * (W / 2 - T / 2), H / 2, 0] });
+    // The rim band (a little proud all round) and the raised rib round the middle.
+    b.bevelBox('styrofoam', foam, [W - 0.05, 0.03, T + 0.008], { axis: 'x', r: 0.008, seg: 2 }, { at: [0, H - 0.015, s * (D / 2 - T / 2 + 0.004)] });
+    b.bevelBox('styrofoam', foam, [T + 0.008, 0.03, D - 0.05], { axis: 'z', r: 0.008, seg: 2 }, { at: [s * (W / 2 - T / 2 + 0.004), H - 0.015, 0] });
+    b.bevelBox('styrofoam', shade, [W - 0.09, 0.016, 0.006], { axis: 'x', r: 0.003 }, { at: [0, 0.12, s * (D / 2 + 0.002)] });
+    b.bevelBox('styrofoam', shade, [0.006, 0.016, D - 0.09], { axis: 'z', r: 0.003 }, { at: [s * (W / 2 + 0.002), 0.12, 0] });
+    // The hand hold: a dark recess under the rim band in each end.
+    b.bevelBox('styrofoam', 0x8c8e8a, [0.0015, 0.022, 0.11], { axis: 'x', r: 0.008, seg: 2 }, { at: [s * (W / 2 + 0.0008), H - 0.06, 0] });
+  }
+  // Rounded corner posts over the wall joints.
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) b.bevelBox('styrofoam', foam, [0.05, H, 0.05], { axis: 'y', r: 0.018, seg: 3 }, { at: [sx * (W / 2 - 0.025), H / 2, sz * (D / 2 - 0.025)] });
+  // Crushed ice in the open end: a pale bed and lumps.
+  b.box('plastic', 0xb4c6ce, [W - 2 * T, 0.004, D - 2 * T], { at: [0, 0.16, 0] });
+  for (let i = 0; i < 12; i++) {
+    const x = -0.22 + (i % 4) * 0.045 + hashNoise(i, 3, 1, 5) * 0.02;
+    const z = -0.13 + Math.floor(i / 4) * 0.12 + hashNoise(i, 7, 2, 5) * 0.03;
+    const r = 0.022 + (i % 3) * 0.006;
+    b.add('plastic', i % 2 ? 0xd8e6ec : 0xc6d8e0, new THREE.IcosahedronGeometry(r, 0), { at: [x, 0.163 + r * 0.4, z], rot: [i * 0.7, i * 1.3, 0], scale: [1, 0.7, 1] });
+  }
+  // The lid, slid off: rounded edges, a raised panel on top, a lip underneath along its edges.
+  b.group({ at: [0.2, H, 0.01], rot: [0, 0.08, 0] }, () => {
+    b.bevelBox('styrofoam', foam, [W, T, D], { axis: 'y', r: 0.022, seg: 3 }, { at: [0, T / 2, 0] });
+    b.bevelBox('styrofoam', shade, [W - 0.12, 0.006, D - 0.12], { axis: 'y', r: 0.02, seg: 2 }, { at: [0, T + 0.003, 0] });
+    b.bevelBox('styrofoam', foam, [W - 0.02, 0.012, 0.012], { axis: 'x', r: 0.005 }, { at: [0, T + 0.006, D / 2 - 0.035] });
+  });
+}
+
+/** P7-302: the mop bucket (a lathe in one piece, outside up, over the rim, inside down). */
+function buildBucket(b: PartBuilder): void {
+  const body = 0xc6a02a;
+  const profile: Array<[number, number]> = [
+    [0, 0.004], [0.112, 0.004], [0.118, 0], [0.124, 0.002], [0.125, 0.016], [0.121, 0.022],
+    [0.126, 0.09], [0.131, 0.094], [0.131, 0.104], [0.128, 0.108],
+    [0.134, 0.17], [0.139, 0.174], [0.139, 0.184], [0.136, 0.188],
+    [0.148, 0.262], [0.156, 0.265], [0.159, 0.272], [0.157, 0.279], [0.15, 0.282], [0.143, 0.279],
+    [0.139, 0.26], [0.117, 0.016], [0, 0.014],
+  ];
+  const from = b.parts.length;
+  b.lathe('plastic', body, profile, undefined, 20);
+  // The inside reads in shade: darker the deeper, by the wall radius at that height.
+  b.shade(from, (x, y, z) => {
+    const r = Math.hypot(x, z);
+    const outer = 0.121 + (Math.max(0.022, Math.min(0.262, y)) - 0.022) * 0.11375;
+    return r < outer - 0.003 && y < 0.276 ? 0.62 + 0.3 * Math.min(1, y / 0.276) : 1;
+  });
+  // Grey mop water two thirds up.
+  b.cyl('paint', 0x4a4a40, 0.1325, 0.1325, 0.002, { at: [0, 0.18, 0] }, 20);
+  // Lugs under the rim, the bail's ends, the bail laid back over the rim, and its plastic grip.
+  const bail: V3[] = [];
+  for (let i = 0; i <= 10; i++) {
+    const a = (i / 10) * Math.PI;
+    bail.push([Math.cos(a) * 0.163, Math.sin(a) * 0.1, 0]);
+  }
+  for (const s of [-1, 1]) {
+    b.bevelBox('plastic', 0xb08c20, [0.014, 0.034, 0.03], { axis: 'x', r: 0.006, seg: 2 }, { at: [s * 0.152, 0.252, 0] });
+    b.cyl('plastic', 0x80868e, 0.0055, 0.0055, 0.006, { at: [s * 0.161, 0.255, 0], rot: [0, 0, HALF_PI] }, 8);
+  }
+  b.group({ at: [0, 0.255, 0], rot: [-1.05, 0, 0] }, () => {
+    b.tube('plastic', 0x9aa0a8, bail, 0.0032, undefined, 5, 16);
+    b.cyl('plastic', 0x2c3036, 0.0085, 0.0085, 0.085, { at: [0, 0.1, 0], rot: [0, 0, HALF_PI] }, 8);
+  });
 }
 
 /** Which of the crate's 5 x 4 cells hold a bottle (row major from -x, -z). */
@@ -209,22 +341,17 @@ export const CONTAINER_PREFABS: PrefabDef[] = [
     colliders: () => [{ shape: 'box', pos: [0, 0.125, 0], half: [0.2, 0.125, 0.15] }],
   }),
   def({
+    // P7-302: the side print is the label atlas's kraft (soft mottle, a printed handling box, a damp tide mark) on a plain
+    // board shell (paint: the plain kraft inside and the cut edges, and it casts the shadow the print does not). Four
+    // flaps hinged on the walls' top edges (two open out, one leans in, one fallen in), cut tape on the ends, a sticker.
     id: 'cardboard_box',
     label: 'cardboard box, flaps open',
     family: 'container',
-    size: [0.45, 0.45, 0.5],
+    size: [0.452, 0.473, 0.494],
     usedBy: ['back_alley', 'shotengai', 'konbini', 'ramen_kitchen', 'koban'],
     surface: 'cardboard',
     build(b) {
-      const W = 0.45, D = 0.35, H = 0.3;
-      b.box('cardboard', 0xffffff, [W, H, D], { at: [0, H / 2, 0] });
-      b.box('paint', 0x18130c, [W - 0.05, 0.002, D - 0.05], { at: [0, H + 0.0005, 0] });
-      b.box('cardboard', 0xe8dcc8, [W, 0.004, 0.17], { at: [0, H + 0.08, -D / 2 - 0.02], rot: [-0.9, 0, 0] });
-      b.box('cardboard', 0xe8dcc8, [W, 0.004, 0.17], { at: [0, H + 0.06, D / 2 + 0.04], rot: [1.15, 0, 0] });
-      b.box('paint', 0xe4dccb, [0.14, 0.09, 0.002], { at: [0.08, 0.17, D / 2 + 0.0012] });
-      b.box('paint', 0x5a5348, [0.1, 0.004, 0.0015], { at: [0.08, 0.19, D / 2 + 0.0024] });
-      b.box('paint', 0x5a5348, [0.07, 0.004, 0.0015], { at: [0.065, 0.165, D / 2 + 0.0024] });
-      b.box('paint', 0xb88a4a, [0.05, H, 0.002], { at: [-0.12, H / 2, D / 2 + 0.001] });
+      buildCardboardBox(b);
     },
     colliders: () => [{ shape: 'box', pos: [0, 0.15, 0], half: [0.225, 0.15, 0.175] }],
   }),
@@ -244,6 +371,9 @@ export const CONTAINER_PREFABS: PrefabDef[] = [
     },
   }),
   def({
+    // P7-302: moulded foam with soft edges: rounded walls and corner posts, a thicker rim band, a raised rib round the
+    // middle, hand holds in the ends, the lid slid off one side (its own raised panel on top), crushed ice inside. The
+    // `styrofoam` surface keeps its map's stains faint (`soften`). Same colliders.
     id: 'styro_crate',
     label: 'styrofoam fish crate, lid ajar',
     family: 'container',
@@ -251,12 +381,7 @@ export const CONTAINER_PREFABS: PrefabDef[] = [
     usedBy: ['fish_market'],
     surface: 'cardboard',
     build(b) {
-      const W = 0.55, D = 0.4, H = 0.27, T = 0.03;
-      b.box('styrofoam', 0xffffff, [W, T, D], { at: [0, T / 2, 0] });
-      for (const sz of [-1, 1]) b.box('styrofoam', 0xf2f2ec, [W, H, T], { at: [0, H / 2, sz * (D / 2 - T / 2)] });
-      for (const sx of [-1, 1]) b.box('styrofoam', 0xf2f2ec, [T, H, D - 2 * T], { at: [sx * (W / 2 - T / 2), H / 2, 0] });
-      b.box('styrofoam', 0xe8e8e0, [W, T, D], { at: [0.2, H + T / 2, 0.01], rot: [0, 0.08, 0] });
-      for (let i = 0; i < 7; i++) b.sphere('plastic', 0xcfe2ea, 0.035, { at: [-0.16 + (i % 4) * 0.1, 0.08 + (i % 3) * 0.015, -0.1 + Math.floor(i / 4) * 0.12], scale: [1, 0.8, 1] }, 7);
+      buildStyroCrate(b);
     },
     colliders: () => {
       const W = 0.55, D = 0.4, H = 0.27, T = 0.03;
@@ -271,18 +396,16 @@ export const CONTAINER_PREFABS: PrefabDef[] = [
     },
   }),
   def({
+    // P7-302: a moulded mop bucket: a foot ring, two ribs, a rolled rim lip, the inside wall down to grey water, two lugs
+    // under the rim holding a wire bail laid back with its grip. Same collider.
     id: 'bucket',
     label: 'mop bucket',
     family: 'container',
-    size: [0.32, 0.345, 0.32],
+    size: [0.326, 0.314, 0.32],
     usedBy: ['ramen_kitchen', 'sento', 'back_alley'],
     surface: 'tile',
     build(b) {
-      b.cyl('plastic', 0xc6a02a, 0.15, 0.12, 0.28, { at: [0, 0.14, 0] }, 20);
-      b.cyl('paint', 0x0a0c10, 0.142, 0.142, 0.002, { at: [0, 0.27, 0] }, 20);
-      b.torus('plastic', 0xb08c20, 0.152, 0.008, { at: [0, 0.28, 0], rot: [HALF_PI, 0, 0] }, 6, 28);
-      b.torus('plastic', 0x9aa0a8, 0.15, 0.0045, { at: [0, 0.28, 0], rot: [1.15, 0, 0] }, 5, 18);
-      b.box('plastic', 0xaa8820, [0.05, 0.02, 0.012], { at: [0, 0.2, 0.135], rot: [-0.2, 0, 0] });
+      buildBucket(b);
     },
     colliders: () => [{ shape: 'convex', points: pointsOf(new THREE.CylinderGeometry(0.15, 0.12, 0.28, 14), { at: [0, 0.14, 0] }) }],
   }),

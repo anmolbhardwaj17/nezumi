@@ -1,10 +1,10 @@
 import * as THREE from 'three';
 import { def, type PrefabDef } from './types';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { hashNoise, pointsOf, type V3 } from '../parts';
+import { hashNoise, pointsOf, type PartBuilder, type V3 } from '../parts';
 import { buildSpoonBase, buildSpoonLever, SPOON_LAUNCHER } from '../spoonLauncher';
 import { buildCan, crushedWrap } from './cans';
-import { LABEL_ATLAS, labelBox, type LabelRect } from '../labelAtlas';
+import { LABEL_ATLAS, labelBox, labelQuad, type LabelRect } from '../labelAtlas';
 
 const HALF_PI = Math.PI / 2;
 
@@ -382,20 +382,19 @@ export const SMALL_PREFABS: PrefabDef[] = [
     },
   }),
   def({
+    // P7-302: a disposable lighter lying on its side: a rounded body (the placement tint is its colour, `tintSurfaces`),
+    // a printed sticker from the label atlas, the dark top collar, a chrome hood with vent slots round the burner, the
+    // ridged steel spark wheel between two ears, and the gas lever.
     id: 'lighter',
     label: 'disposable lighter',
     family: 'small',
-    size: [0.084, 0.02, 0.024],
+    size: [0.084, 0.0145, 0.024],
     usedBy: ['storm_drains', 'back_alley', 'gadoshita', 'M01'],
     surface: 'tile',
     shadow: false,
+    tintSurfaces: ['plastic'],
     build(b) {
-      b.box('plastic', 0xf0f0f0, [0.058, 0.014, 0.024], { at: [-0.009, 0.007, 0] });
-      b.box('paint', 0xe8e0d0, [0.03, 0.0148, 0.012], { at: [-0.012, 0.007, 0] });
-      b.box('metal', 0xd0d0d0, [0.022, 0.014, 0.02], { at: [0.031, 0.007, 0] });
-      b.cyl('steel', 0xa8acb2, 0.0045, 0.0045, 0.008, { at: [0.0285, 0.0155, 0], rot: [HALF_PI, 0, 0] }, 8);
-      b.box('metal', 0xc4c4c4, [0.012, 0.004, 0.012], { at: [0.036, 0.016, 0] });
-      b.box('metal', 0xc4c4c4, [0.012, 0.012, 0.0015], { at: [0.04, 0.0115, 0.0105] });
+      buildLighter(b);
     },
   }),
   def({
@@ -430,19 +429,17 @@ export const SMALL_PREFABS: PrefabDef[] = [
   }),
   def({
     // P3-025: a player's ball cup (the scoop a pachinko player moves balls with), amber plastic, heaped with steel balls.
-    // Left on the ball tray ledges and knocked over on the carpet by the stools.
+    // Left on the ball tray ledges and knocked over on the carpet by the stools. P7-302: a foot ring, a ribbed grip band,
+    // a rolled rim, the inside wall, and a heap of balls standing proud of the rim.
     id: 'ball_cup',
     label: 'pachinko ball cup',
     family: 'small',
-    size: [0.066, 0.08, 0.066],
+    size: [0.067, 0.083, 0.067],
     usedBy: ['pachinko'],
     surface: 'tile',
     shadow: true,
     build(b) {
-      b.lathe('plastic', 0xd8a838, [[0, 0], [0.025, 0], [0.027, 0.004], [0.033, 0.074], [0.0335, 0.077], [0.031, 0.077], [0.025, 0.006], [0, 0.006]], undefined, 14);
-      // The heap: a steel disc just under the rim and a few balls standing proud of it.
-      b.cyl('metal', 0xb8bcc4, 0.031, 0.031, 0.006, { at: [0, 0.068, 0] }, 12);
-      for (const [x, z, y] of [[0, 0, 0.075], [0.012, 0.006, 0.073], [-0.01, 0.01, 0.073], [0.004, -0.013, 0.073], [-0.014, -0.006, 0.072]] as const) b.sphere('metal', 0xdadde4, 0.0055, { at: [x, y, z] }, 6);
+      buildBallCup(b);
     },
     colliders: () => [{ shape: 'box', pos: [0, 0.038, 0], half: [0.026, 0.038, 0.026] }],
   }),
@@ -459,3 +456,44 @@ export const SMALL_PREFABS: PrefabDef[] = [
     },
   }),
 ];
+
+/** P7-302: the lighter, lying on a broad face, its top end toward +x (8.4 x 2.4 x 1.45 cm). */
+function buildLighter(b: PartBuilder): void {
+  const T = 0.0135;
+  // The body: rounded long edges, near white so the placement tint is its colour.
+  b.bevelBox('plastic', 0xf4f4f4, [0.058, T, 0.0235], { axis: 'x', r: 0.0042, seg: 2 }, { at: [-0.013, T / 2, 0] });
+  // The printed sticker on the upper face.
+  labelQuad(b, LABEL_ATLAS.lighter, 0.04, 0.0128, { at: [-0.0155, T + 0.0002, 0], rot: [-HALF_PI, 0, 0] });
+  // The dark top collar the hood sits on.
+  b.bevelBox('paint', 0x2a2a2e, [0.005, T - 0.001, 0.0225], { axis: 'x', r: 0.0038, seg: 2 }, { at: [0.0185, T / 2, 0] });
+  // The chrome hood round the burner (front half of the width), its vent slots on the upper face, the burner nozzle.
+  b.bevelBox('metal', 0xd4d6da, [0.017, T - 0.0015, 0.0125], { axis: 'x', r: 0.0025 }, { at: [0.0295, T / 2, 0.0048] });
+  for (let i = 0; i < 3; i++) b.box('paint', 0x18181a, [0.0018, 0.0003, 0.006], { at: [0.0255 + i * 0.0035, T - 0.0006, 0.0048] });
+  b.cyl('steel', 0x8c9096, 0.0018, 0.0018, 0.003, { at: [0.0388, T / 2, 0.0055], rot: [0, 0, HALF_PI] }, 8);
+  // The spark wheel (axle across the thickness) between two ears, ridged rim from 14 flat sides.
+  b.cyl('steel', 0x9ea2a8, 0.0052, 0.0052, 0.0068, { at: [0.0315, T / 2, -0.0055] }, 14);
+  for (const s of [-1, 1]) b.cyl('metal', 0xc8cace, 0.0026, 0.0026, 0.0012, { at: [0.0315, T / 2 + s * 0.0042, -0.0055] }, 10);
+  b.box('metal', 0xc0c2c6, [0.012, 0.0009, 0.004], { at: [0.0255, T - 0.0009, -0.0055] });
+  b.box('metal', 0xc0c2c6, [0.012, 0.0009, 0.004], { at: [0.0255, 0.0009, -0.0055] });
+  // The gas lever under the wheel.
+  b.bevelBox('paint', 0x2a2a2e, [0.005, T - 0.004, 0.009], { axis: 'y', r: 0.0015 }, { at: [0.0235, T / 2, -0.0062] });
+}
+
+/** P7-302: the ball cup (6.7 cm across, 7.7 cm tall to the rim). */
+function buildBallCup(b: PartBuilder): void {
+  const amber = 0xd8a838;
+  b.lathe('plastic', amber, [[0, 0.001], [0.024, 0.001], [0.0255, 0], [0.0268, 0.0015], [0.027, 0.006], [0.0262, 0.008], [0.0315, 0.068], [0.0332, 0.071], [0.0336, 0.075], [0.0328, 0.0775], [0.0312, 0.0772], [0.0296, 0.072], [0.024, 0.009], [0, 0.009]], undefined, 16);
+  // The grip: twelve upright ribs low on the body.
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    const r = 0.0287;
+    b.box('plastic', 0xc89a30, [0.0022, 0.026, 0.003], { at: [Math.cos(a) * r, 0.03, Math.sin(a) * r], rot: [0, -a, -0.088] });
+  }
+  // The heap: a bed of steel just under the rim and balls standing proud of it.
+  b.cyl('metal', 0xaeb2ba, 0.0296, 0.0296, 0.004, { at: [0, 0.07, 0] }, 14);
+  const balls: Array<[number, number, number]> = [
+    [0, 0.0815, 0], [0.0105, 0.0785, 0.002], [-0.0095, 0.0785, 0.0065], [0.003, 0.0785, -0.0108], [-0.0085, 0.078, -0.0075],
+    [0.0085, 0.078, 0.0095], [0.02, 0.0745, -0.006], [-0.0195, 0.0745, 0.002], [0.006, 0.0745, 0.02], [-0.004, 0.0745, -0.021], [0.016, 0.0745, 0.0145], [-0.0145, 0.0745, -0.0165],
+  ];
+  for (const [x, y, z] of balls) b.add('metal', 0xdadde4, new THREE.SphereGeometry(0.0055, 6, 5), { at: [x, y, z] });
+}

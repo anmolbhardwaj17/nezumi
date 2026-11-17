@@ -56,12 +56,20 @@ export const LABEL_ATLAS = {
   extLabel: r(0, 256, 48, 64),
   extGauge: r(48, 256, 32, 32),
   extSign: r(80, 256, 96, 40),
+  /**
+   * P7-302: the library cardboard box's side (soft mottled kraft, faint flutes, a damp tide mark low down; the printed
+   * handling marks are geometry, sharp up close; the end walls use the left 56 px), and a disposable lighter's printed
+   * sticker (a cream panel, a red band, a round mark, a row of dashes; no letters).
+   */
+  kraft: r(176, 256, 80, 48),
+  kraftEnd: r(176, 256, 56, 48),
+  lighter: r(176, 304, 48, 16),
 } as const;
 
 /** Every slot, for tests (no two overlap, all inside the canvas). */
 export function labelRects(): LabelRect[] {
   const A = LABEL_ATLAS;
-  return [...A.cans, ...Object.values(A.jars), A.sifter, A.menmaLid, A.canTop, A.grinder, A.packFront, A.packSide, A.packTop, ...A.stickers, A.carton, A.tin, A.teaChest, A.extLabel, A.extGauge, A.extSign];
+  return [...A.cans, ...Object.values(A.jars), A.sifter, A.menmaLid, A.canTop, A.grinder, A.packFront, A.packSide, A.packTop, ...A.stickers, A.carton, A.tin, A.teaChest, A.extLabel, A.extGauge, A.extSign, A.kraft, A.lighter];
 }
 
 /** UVs of a rect: [u0, v0, u1, v1] with v0 the rect's bottom. Half a pixel is trimmed so neighbours never bleed in. */
@@ -253,6 +261,8 @@ function groundOf(): Array<[LabelRect, RGB]> {
     [A.extLabel, [236, 232, 222]],
     [A.extGauge, [240, 240, 236]],
     [A.extSign, [196, 36, 32]],
+    [A.kraft, [196, 160, 118]],
+    [A.lighter, [236, 230, 214]],
   ];
 }
 
@@ -766,6 +776,61 @@ export function drawLabelAtlas(g: CanvasRenderingContext2D): void {
   drawStickers(g);
   drawDenStock(g);
   drawExtinguisher(g);
+  drawKraftAndLighter(g);
+}
+
+/** P7-302: the cardboard box's kraft side and the lighter's sticker. Invented marks only, no letters. */
+function drawKraftAndLighter(g: CanvasRenderingContext2D): void {
+  const { kraft, lighter } = LABEL_ATLAS;
+  clip(g, kraft, () => {
+    const { x, y, w, h } = kraft;
+    g.fillStyle = 'rgb(196,160,118)';
+    g.fillRect(x, y, w, h);
+    // Soft mottling: big pale and dark blots, so the side still reads as board when the 80 px are spread over 45 cm.
+    for (let i = 0; i < 26; i++) {
+      const px = x + ((i * 37) % w);
+      const py = y + ((i * 23) % h);
+      const rad = 4 + ((i * 7) % 6);
+      const grd = g.createRadialGradient(px, py, 0, px, py, rad);
+      const c = i % 3 === 0 ? '150,112,70' : '226,192,144';
+      grd.addColorStop(0, `rgba(${c},0.22)`);
+      grd.addColorStop(1, `rgba(${c},0)`);
+      g.fillStyle = grd;
+      g.fillRect(px - rad, py - rad, rad * 2, rad * 2);
+    }
+    // Faint vertical flutes (the corrugation showing through the liner).
+    for (let i = 0; i < w; i += 4) {
+      g.fillStyle = 'rgba(160,122,80,0.10)';
+      g.fillRect(x + i, y, 1.2, h);
+    }
+    // A damp tide mark along the bottom.
+    const tide = g.createLinearGradient(0, y + h - 9, 0, y + h);
+    tide.addColorStop(0, 'rgba(120,84,48,0)');
+    tide.addColorStop(0.35, 'rgba(120,84,48,0.35)');
+    tide.addColorStop(1, 'rgba(96,66,38,0.45)');
+    g.fillStyle = tide;
+    g.fillRect(x, y + h - 9, w, 9);
+  });
+  clip(g, lighter, () => {
+    const { x, y, w, h } = lighter;
+    g.fillStyle = 'rgb(236,230,214)';
+    g.fillRect(x, y, w, h);
+    g.fillStyle = 'rgb(186,40,36)';
+    g.fillRect(x, y, 10, h);
+    g.fillStyle = 'rgb(236,230,214)';
+    g.beginPath();
+    g.arc(x + 5, y + h / 2, 3.2, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = 'rgb(186,40,36)';
+    g.beginPath();
+    g.arc(x + 5, y + h / 2, 1.6, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = 'rgb(40,36,34)';
+    g.fillRect(x + 14, y + 4, 22, 3);
+    for (let i = 0; i < 6; i++) g.fillRect(x + 14 + i * 5, y + 10, 3, 1.6);
+    g.fillStyle = 'rgb(46,96,150)';
+    g.fillRect(x + w - 6, y, 6, h);
+  });
 }
 
 /** P7-244: the den stock's prints. Invented marks only, no letters. */

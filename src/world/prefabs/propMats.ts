@@ -17,6 +17,11 @@ export interface PropMatDef {
   normalScale?: number;
   /** Textured entries only (P7-213): decode the colour map at this width with no normal map (`SurfaceOpts.width`). */
   width?: number;
+  /**
+   * Textured entries only (P7-302): soften the colour map round its mean (`softenMap`), so stains and moulding marks stay
+   * faint under a pale vertex colour. Its own material, the same texture (no new texture MB).
+   */
+  soften?: { mean: number; strength: number; min?: number; max?: number };
   /** Rain behaviour for plain surfaces (textured ones use the table). */
   wet?: Pick<WetSpec, 'wetRoughness' | 'darken' | 'envBoost'> | null;
   /** LEDs and flames: unlit vertex colours pushed above 1 so only they bloom. */
@@ -88,7 +93,8 @@ export const PROP_MATS = {
   soot: { texture: 'tex_concrete_soot' },
   oily: { texture: 'tex_concrete_oily' },
   burlap: { texture: 'tex_burlap_climb' },
-  styrofoam: { texture: 'tex_styrofoam' },
+  /** P7-302: the fish box's foam read as rusty concrete: its stains and panel joints kept at a quarter, beads still in the normal map. */
+  styrofoam: { texture: 'tex_styrofoam', soften: { mean: 0.413, strength: 0.25, min: 0.8, max: 1.06 } },
   bamboo: { texture: 'tex_bamboo_mat' },
   tatami: { texture: 'tex_tatami' },
   lacquer: { texture: 'tex_red_lacquer' },
