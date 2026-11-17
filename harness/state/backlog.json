@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-17T16:05:00.347Z",
+  "updated": "2026-11-17T16:07:32.564Z",
   "phases": [
     {
       "id": "P0",
@@ -23147,7 +23147,8 @@
       "status": "doing",
       "attempts": 1,
       "notes": [
-        "Anmol 2026-11-17: use ElevenLabs Voice Design (custom voices from a text prompt) instead of library voices. One account is kept, so designed voices are fine. For each main character write a design prompt from STORY.md and the dialogue: species (a rat), age, size, energy, accent, pace (quick, snappy, cartoon or anime style, never slow), and a sample line from their real dialogue. Use the text-to-voice design endpoint to make 3 previews per character (v3 based design where available), listen-ready on the Listening page, then save the picked preview as a voice in the account (text-to-voice create) and record its voice id in voice_cast.json. Keep the toon post process as an optional extra per character (Anmol can compare raw vs light vs strong). Anmol listens on the laptop (localhost:4477/listening), not the phone. Budget about 1500 credits; report credits per design call. Design prompts and picks recorded in harness/data/voice_design.json so they can be redone."
+        "Anmol 2026-11-17: use ElevenLabs Voice Design (custom voices from a text prompt) instead of library voices. One account is kept, so designed voices are fine. For each main character write a design prompt from STORY.md and the dialogue: species (a rat), age, size, energy, accent, pace (quick, snappy, cartoon or anime style, never slow), and a sample line from their real dialogue. Use the text-to-voice design endpoint to make 3 previews per character (v3 based design where available), listen-ready on the Listening page, then save the picked preview as a voice in the account (text-to-voice create) and record its voice id in voice_cast.json. Keep the toon post process as an optional extra per character (Anmol can compare raw vs light vs strong). Anmol listens on the laptop (localhost:4477/listening), not the phone. Budget about 1500 credits; report credits per design call. Design prompts and picks recorded in harness/data/voice_design.json so they can be redone.",
+        "Built and tested with a fake client (5728 tests pass, 0 credits used). Blocked on Anmol: the nezumi API key lacks the voice_generation permission (HTTP 401). After he enables Voice Generation (and Voices write), run elevenlabs.mjs design --approved --only haru, check cost and preview count, then the rest; test create and remove with haru before he picks. Follow-ups: account has 3 voice slots for 6 characters (render pattern create, render, delete; seed repeatability unconfirmed); a round 1 save overwrites a round 2 entry in voice_cast.json."
       ],
       "created": "2026-11-17T15:21:53.176Z",
       "started": "2026-11-17T15:58:48.297Z"
