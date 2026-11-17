@@ -2906,3 +2906,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-17 15:12 [P7-336] added: Mobile touch controls broken: camera rotate does nothing, joystick jumps to top left and the rat does not move (Anmol)
 - 2026-11-17 15:12 mentor message mmwki7tmd handled: Filed as P7-336 at priority 1: the joystick and camera rotate on touch are broken. The builder already working on the phone sizes takes it first, with a test that drives real touch input.
 - 2026-11-17 15:12 [P7-336] start (attempt 1): Mobile touch controls broken: camera rotate does nothing, joystick jumps to top left and the rat does not move (Anmol)
+- 2026-11-17 15:13 mentor message mmwki8b2g handled: Noted on P7-336: it fails only sometimes, so the builder hunts timing and touch tracking causes and tests repeated drags, two fingers and rotation.

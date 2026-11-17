@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-17T09:42:46.635Z",
+  "updated": "2026-11-17T09:43:09.167Z",
   "phases": [
     {
       "id": "P0",
@@ -22933,7 +22933,9 @@
       "kind": "bug",
       "status": "doing",
       "attempts": 1,
-      "notes": [],
+      "notes": [
+        "Anmol: it works sometimes, fails other times (intermittent). Check event order and timing: stale rects after resize or rotation or HUD scale, touch id mix-ups with two fingers, cancel not resetting the stick (0,0 = top left), overlays swallowing touches. The scenario must repeat sequences."
+      ],
       "created": "2026-11-17T09:42:46.512Z",
       "started": "2026-11-17T09:42:46.634Z"
     }
