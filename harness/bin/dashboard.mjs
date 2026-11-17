@@ -11,7 +11,7 @@ import { perfSummary } from './perfgate.mjs';
 import { readNotices, openNotices } from './notice.mjs';
 import { solutionIds, countedInRange, missionCounts, isCore } from './missionset.mjs';
 import { playRoots, readCopies, COPY_ROOT } from './playcopy.mjs';
-import { listeningState, saveCast, serveAudio } from './listening.mjs';
+import { listeningState, saveCast, saveDesignPick, removeDesignPick, serveAudio } from './listening.mjs';
 
 const PORT = Number(process.env.NEZUMI_DASHBOARD_PORT || 4477);
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.wasm': 'application/wasm', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.wav': 'audio/wav', '.glb': 'model/gltf-binary', '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf', '.webmanifest': 'application/manifest+json' };
@@ -242,6 +242,12 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET' && p.startsWith('/pilot-audio/')) return serveAudio(req, res, p.slice(13)) || send(res, 404, 'no audio', 'text/plain');
     if (req.method === 'POST' && p === '/api/voice-cast') {
       try { return send(res, 200, saveCast(JSON.parse((await readBody(req, 20000)).toString() || '{}'))); } catch (e) { return send(res, 400, { error: String(e.message || e) }); }
+    }
+    if (req.method === 'POST' && (p === '/api/voice-design-pick' || p === '/api/voice-design-remove')) {
+      try {
+        const body = JSON.parse((await readBody(req, 20000)).toString() || '{}');
+        return send(res, 200, p.endsWith('pick') ? await saveDesignPick(body) : await removeDesignPick(body));
+      } catch (e) { return send(res, 400, { error: String(e.message || e) }); }
     }
     if (req.method === 'GET' && p === '/api/ping') return send(res, 200, { ok: true });
     if (req.method === 'GET' && p === '/api/state') return send(res, 200, buildState());

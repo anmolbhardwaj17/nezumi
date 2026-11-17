@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
-import { parseEnv, redact, slug, voiceFilePath, spokenText, buildCalls, totalCredits, creditsRemaining, guardCall, isQuotaError, isBusyError, parseFfmpegChecks, judgeAudio, buildCastEntry } from './elevenlabsLib.mjs';
+import { parseEnv, redact, slug, voiceFilePath, spokenText, buildCalls, totalCredits, creditsRemaining, guardCall, isQuotaError, isBusyError, parseFfmpegChecks, judgeAudio, buildCastEntry, toonFilter, resolveToon, previewFilePath, buildDesignCall, buildDesignCastEntry, DEFAULT_TOON } from './elevenlabsLib.mjs';
 
 const plan = JSON.parse(fs.readFileSync(new URL('../data/voice_pilot.json', import.meta.url), 'utf8'));
 const voice = JSON.parse(fs.readFileSync(new URL('../requests/voice.json', import.meta.url), 'utf8'));
@@ -86,5 +86,48 @@ describe('voice pilot plan', () => {
       expect(c.candidates.length).toBeLessThanOrEqual(3);
       for (const v of c.candidates) { expect(['premade', 'library']).toContain(v.source); expect(['generated', 'cloned']).not.toContain(v.category); expect(v.why.length).toBeGreaterThan(10); }
     }
+  });
+});
+
+const design = JSON.parse(fs.readFileSync(new URL('../data/voice_design.json', import.meta.url), 'utf8'));
+
+describe('voice design helpers (P7-345)', () => {
+  it('every character has a valid design call: sample text 100 to 1000 chars, prompt says rat or mouse, quick delivery', () => {
+    for (const ch of ['haru', 'ginko', 'miso', 'tetsu', 'denki', 'kobu']) {
+      const call = buildDesignCall(design, ch);
+      expect(call.body.model_id).toBe('eleven_ttv_v3');
+      expect(call.body.text.length).toBeGreaterThanOrEqual(100);
+      expect(call.body.voice_description).toMatch(/\b(rat|mouse)\b/);
+      expect(call.body.voice_description).toMatch(/never slow/);
+      expect(call.credits).toBeGreaterThan(0);
+    }
+    expect(buildDesignCall(design, 'kobu').body.voice_description).toMatch(/boy/);
+  });
+  it('rejects a short sample text and an unknown character', () => {
+    expect(() => buildDesignCall({ characters: { x: { prompt: 'a'.repeat(30), sampleText: 'short' } } }, 'x')).toThrow(/100/);
+    expect(() => buildDesignCall(design, 'nobody')).toThrow(/unknown/);
+  });
+  it('toon filter keeps the total speed exact and refuses out-of-range settings', () => {
+    expect(toonFilter(DEFAULT_TOON.light)).toBe('asetrate=52444,aresample=44100,atempo=0.9670');
+    expect(toonFilter({ semitones: 0, tempo: 1 })).toBe('asetrate=44100,aresample=44100,atempo=1.0000');
+    expect(() => toonFilter({ semitones: 0, tempo: 3 })).toThrow();
+  });
+  it('resolves toon levels', () => {
+    expect(resolveToon('none')).toBeNull();
+    expect(resolveToon('strong')).toEqual({ level: 'strong', semitones: 5, tempo: 1.2 });
+    expect(() => resolveToon('huge')).toThrow();
+    expect(() => resolveToon({ semitones: 40, tempo: 1 })).toThrow();
+  });
+  it('names preview files under design/<character>', () => {
+    expect(previewFilePath('haru', 2, 'light').split('\\').join('/')).toBe('assets_inbox/audio_pilot/voices/design/haru/preview_2_light.mp3');
+  });
+  it('a design pick carries voice id, prompt and toon settings; an unknown preview is refused', () => {
+    const d = { ...design, outputs: { haru: [{ n: 2, id: 'gen123', seed: 7 }] } };
+    const e = buildDesignCastEntry(d, 'haru', { previewId: 'gen123', toon: 'light' }, { voice_id: 'v1' }, '2026-11-17T00:00:00Z');
+    expect(e).toMatchObject({ character: 'haru', designed: true, round: 2, voice_id: 'v1', preview_id: 'gen123', toon: { level: 'light', semitones: 3, tempo: 1.15 } });
+    expect(e.design_prompt).toBe(design.characters.haru.prompt);
+    expect(() => buildDesignCastEntry(d, 'haru', { previewId: 'nope', toon: 'none' }, { voice_id: 'v1' }, 'x')).toThrow(/not one of/);
+    expect(buildDesignCastEntry(d, 'haru', { none: true }, null, 'x')).toMatchObject({ none: true, round: 2 });
+    expect(buildDesignCastEntry(d, 'haru', { previewId: 'gen123', toon: 'none' }, { voice_id: 'v1' }, 'x').toon).toEqual({ level: 'none' });
   });
 });

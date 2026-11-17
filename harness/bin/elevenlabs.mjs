@@ -7,6 +7,11 @@
 //   node harness/bin/elevenlabs.mjs tts --dry              list every call with characters and the credit estimate
 //   node harness/bin/elevenlabs.mjs tts --approved         generate (skips files that already exist; --force redoes them)
 //   node harness/bin/elevenlabs.mjs check                  rerun the auto checks on existing files (no credits)
+//   node harness/bin/elevenlabs.mjs design --dry           Voice Design (P7-345): list every design call with its credit estimate
+//   node harness/bin/elevenlabs.mjs design --approved      make previews per character from harness/data/voice_design.json (--only haru, --force redoes, --max-credits N default 1500)
+//   node harness/bin/elevenlabs.mjs toon --in a.mp3 --out b.mp3 --level light|strong   (or --semitones 3 --tempo 1.15) ffmpeg toon post process
+//   node harness/bin/elevenlabs.mjs voice-delete <voice_id>  remove a voice from the account (frees a slot)
+//   tts --toon   after each clip, also write a toon copy in <character>/toon/ using that character's toon settings in voice_cast.json
 //   options: --plan <file> (default harness/data/voice_pilot.json), --only haru,ginko, --max-credits N (default 6000)
 //
 // Safety: the key is read from .env only (ELEVENLABS_API_KEY) and every printed or logged string is redacted. Before EVERY call the
@@ -15,7 +20,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT, R, H, readJSON, writeJSON, appendJSONL, nowISO } from './lib.mjs';
 import { analyzeFile, haveFfmpeg } from './audiocheck.mjs';
-import { parseEnv, redact, buildCalls, totalCredits, creditsRemaining, guardCall, isQuotaError, isBusyError, CREDIT_FLOOR, KEY_CAP } from './elevenlabsLib.mjs';
+import { designCharacter, makeClient, deleteVoice, applyToon, ledgerTotal as ledgerAll, DESIGN_FILE, CAST_FILE } from './elevenlabsDesign.mjs';
+import { parseEnv, redact, buildCalls, buildDesignCall, resolveToon, DEFAULT_TOON, totalCredits, creditsRemaining, guardCall, isQuotaError, isBusyError, CREDIT_FLOOR, KEY_CAP } from './elevenlabsLib.mjs';
 
 const API = 'https://api.elevenlabs.io';
 const PILOT_DIR = R('assets_inbox', 'audio_pilot', 'voices');
@@ -80,9 +86,7 @@ const JOBS = {
 };
 
 // Backstop for the guard: the subscription count can lag behind real use, so the credits this tool logged count too (the larger wins).
-function ledgerTotal() {
-  try { return fs.readFileSync(CREDIT_LOG, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)).filter((r) => r.kind === 'tts' && r.ok).reduce((a, r) => a + (r.credits || 0), 0); } catch { return 0; }
-}
+const ledgerTotal = ledgerAll;
 const withLedger = (sub) => ({ ...sub, character_count: Math.max(Number(sub.character_count) || 0, ledgerTotal()) });
 
 function logCredit(row) { appendJSONL(CREDIT_LOG, { ts: nowISO(), ...row }); }
@@ -144,6 +148,11 @@ async function cmdTts(args) {
     fs.writeFileSync(R(c.file), r.audio);
     used += r.credits; made++;
     logCredit({ kind: 'tts', character: c.character, voice: c.voice, voiceId: c.voiceId, lineKind: c.lineKind, lineId: c.lineId, model: plan.model, chars: c.chars, credits: r.credits, balanceBefore: g.remaining, ok: true, file: c.file });
+    if (args.toon) {
+      const t = (readJSON(CAST_FILE, { cast: {} }).cast || {})[c.character];
+      const settings = t && t.toon && t.toon.level !== 'none' ? resolveToon(t.toon) : null;
+      if (settings) { const out = path.join(path.dirname(R(c.file)), 'toon', path.basename(c.file)); applyToon(R(c.file), out, settings); say(`  toon ${settings.level} -> ${path.relative(ROOT, out)}`); }
+    }
     const rel = path.relative(PILOT_DIR, R(c.file));
     checks[rel] = analyzeFile(R(c.file));
     writeJSON(checksFile, checks);
@@ -182,6 +191,42 @@ async function cmdVoices(args) {
   }
 }
 
+async function cmdDesign(args) {
+  const design = readJSON(DESIGN_FILE);
+  const only = args.only ? String(args.only).split(',') : Object.keys(design.characters);
+  const maxCredits = args['max-credits'] ? Number(args['max-credits']) : 1500;
+  const wanted = design.defaults.previewsWanted || 3;
+  const calls = only.map((ch) => buildDesignCall(design, ch));
+  const have = (ch) => ((design.outputs || {})[ch] || []).length;
+  const todo = calls.filter((c) => args.force || have(c.character) < wanted);
+  const est = totalCredits(todo);
+  if (args.dry || !args.approved) {
+    say(`DRY RUN design (${todo.length} of ${calls.length} calls would run; model ${design.model}, ${wanted} previews wanted per character)`);
+    for (const c of calls) say(`  ${todo.includes(c) ? 'call' : 'have'}  ${c.character.padEnd(6)} ${String(c.chars).padStart(3)} text chars, estimate ${String(c.credits).padStart(3)} credits, ${have(c.character)} previews saved\n         prompt: ${c.body.voice_description}`);
+    say(`Credit estimate (text length, a high guess): ${est} (run budget ${maxCredits}, floor ${CREDIT_FLOOR}, key cap ${KEY_CAP}).`);
+    try { const s = await subscription(); say(`Balance now: ${creditsRemaining(withLedger(s))} credits usable of ${s.character_limit}; voice slots used ${s.voice_slots_used} of ${s.voice_limit}.`); } catch { /* optional */ }
+    if (!args.dry) say('Nothing was generated. A real run needs --approved.');
+    return;
+  }
+  if (est > maxCredits) fail(`The estimate (${est}) is over the run budget (${maxCredits}).`);
+  const client = makeClient(KEY);
+  const start = await client.subscription();
+  say(`Balance before: ${creditsRemaining(withLedger(start))} credits usable (count ${start.character_count} of ${start.character_limit}).`);
+  let used = 0; let made = 0; let stopped = '';
+  for (const c of todo) {
+    try {
+      // --force replaces the previews of that character; otherwise a call tops up to the wanted count
+      const r = await designCharacter(client, design, c.character, { maxCredits, usedThisRun: used, say, replace: !!args.force || have(c.character) === 0 });
+      used += r.credits; made += r.previews.length;
+    } catch (e) { stopped = e.message; if (e.guard || e.quota || e.permission) break; say(`  FAILED ${c.character}: ${redact(e.message, KEY)}`); }
+  }
+  const end = await subscription();
+  say(`${stopped ? `STOPPED: ${stopped}. ` : ''}Made ${made} previews. Credits used by this run (reported): ${used}. Account change: ${end.character_count - start.character_count}.`);
+  say(`Balance after: ${creditsRemaining(withLedger(end))} credits usable (subscription count ${end.character_count} of ${end.character_limit}).`);
+  logCredit({ kind: 'run', job: 'design', made, credits: used, countBefore: start.character_count, countAfter: end.character_count, stopped });
+  if (stopped) process.exitCode = 3;
+}
+
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   const cmd = args._[0] || 'tts';
@@ -189,8 +234,14 @@ async function main() {
   if (cmd === 'status') { const s = await subscription(); say(`tier ${s.tier}, count ${s.character_count} of ${s.character_limit}, usable ${creditsRemaining(s)} (key cap ${KEY_CAP}, floor ${CREDIT_FLOOR}), voice slots used ${s.voice_slots_used} of ${s.voice_limit}`); }
   else if (cmd === 'tts') await cmdTts(args);
   else if (cmd === 'check') cmdCheck();
+  else if (cmd === 'design') await cmdDesign(args);
+  else if (cmd === 'toon') {
+    if (!args.in || !args.out) fail('toon needs --in and --out.');
+    const t = args.level ? resolveToon(String(args.level), readJSON(DESIGN_FILE, { toon: DEFAULT_TOON }).toon) : { semitones: Number(args.semitones || 0), tempo: Number(args.tempo || 1) };
+    applyToon(path.resolve(String(args.in)), path.resolve(String(args.out)), t); say(`wrote ${args.out}`);
+  } else if (cmd === 'voice-delete') { if (!args._[1]) fail('voice-delete needs a voice id.'); await deleteVoice(makeClient(KEY), String(args._[1])); say('deleted'); }
   else if (cmd === 'voices') await cmdVoices(args);
-  else fail(`Unknown command ${cmd}. Use status, voices, tts or check.`);
+  else fail(`Unknown command ${cmd}. Use status, voices, tts, check, design, toon or voice-delete.`);
 }
 
 main().catch((e) => fail(`elevenlabs.mjs failed: ${e && e.message ? e.message : e}`));

@@ -165,3 +165,69 @@ export function buildCastEntry(plan, character, body, nowIso) {
     model: plan.model, settings: { ...plan.voiceSettings }, note, at: nowIso,
   };
 }
+
+// ---------------------------------------------------------------- voice design (P7-345)
+
+export const DESIGN_MODEL = 'eleven_ttv_v3';
+export const DESIGN_TEXT_MIN = 100;
+export const DESIGN_TEXT_MAX = 1000;
+export const DEFAULT_TOON = { light: { semitones: 3, tempo: 1.15 }, strong: { semitones: 5, tempo: 1.2 } };
+
+/**
+ * ffmpeg audio filter that raises the pitch by `semitones` and makes the clip `tempo` times faster overall (2 means half as long).
+ * asetrate moves pitch and speed together, atempo then takes back the extra speed so the total speed is exactly `tempo`.
+ */
+export function toonFilter({ semitones = 0, tempo = 1 }, sampleRate = 44100) {
+  const ratio = 2 ** (semitones / 12);
+  const at = tempo / ratio;
+  if (!(at >= 0.5 && at <= 2)) throw new Error(`toon settings out of range (semitones ${semitones}, tempo ${tempo})`);
+  return `asetrate=${Math.round(sampleRate * ratio)},aresample=${sampleRate},atempo=${at.toFixed(4)}`;
+}
+
+/** A toon level name ('none', 'light', 'strong') or a { semitones, tempo } object to settings. Returns null for none. */
+export function resolveToon(toon, levels = DEFAULT_TOON) {
+  if (!toon || toon === 'none') return null;
+  if (typeof toon === 'string') { if (!levels[toon]) throw new Error(`unknown toon level ${toon}`); return { level: toon, ...levels[toon] }; }
+  const s = Number(toon.semitones); const t = Number(toon.tempo);
+  if (!Number.isFinite(s) || !Number.isFinite(t) || Math.abs(s) > 12 || t < 0.7 || t > 1.6) throw new Error('toon settings out of range');
+  return { level: toon.level || 'custom', semitones: s, tempo: t };
+}
+
+/** assets_inbox/audio_pilot/voices/design/<character>/preview_<n>_<raw|light|strong>.mp3 (relative to the repo root). */
+export function previewFilePath(character, n, kind = 'raw') {
+  return path.join('assets_inbox', 'audio_pilot', 'voices', 'design', slug(character), `preview_${n}_${slug(kind)}.mp3`);
+}
+
+/**
+ * One design call for one character: the request body, the text length and the credit estimate.
+ * The estimate is the text length (a deliberately high guess: the first real call measures the true cost from the subscription).
+ */
+export function buildDesignCall(design, character) {
+  const c = (design.characters || {})[character];
+  if (!c) throw new Error(`unknown character ${character}`);
+  const d = design.defaults || {};
+  const text = String(c.sampleText || '');
+  if (text.length < DESIGN_TEXT_MIN || text.length > DESIGN_TEXT_MAX) throw new Error(`${character}: sample text must be ${DESIGN_TEXT_MIN} to ${DESIGN_TEXT_MAX} characters (is ${text.length})`);
+  const prompt = String(c.prompt || '');
+  if (prompt.length < 20 || prompt.length > 1000) throw new Error(`${character}: the prompt must be 20 to 1000 characters (is ${prompt.length})`);
+  const body = { voice_description: prompt, text, model_id: design.model || DESIGN_MODEL, guidance_scale: c.guidanceScale ?? d.guidanceScale ?? 5, loudness: c.loudness ?? d.loudness ?? 0.5 };
+  if (c.seed != null) body.seed = c.seed;
+  return { kind: 'design', character, body, chars: text.length, credits: Math.ceil(text.length * (d.creditsPerChar ?? 1)) };
+}
+
+/** What the dashboard sends when Anmol picks one preview and a toon level for one character. */
+export function buildDesignCastEntry(design, character, body, voice, nowIso) {
+  const c = (design.characters || {})[character];
+  if (!c) throw new Error(`unknown character ${character}`);
+  const note = String((body && body.note) || '').trim().slice(0, 600);
+  if (body && body.none) return { character, none: true, round: 2, note, at: nowIso };
+  const out = (design.outputs || {})[character] || [];
+  const prev = out.find((p) => p.id === (body && body.previewId));
+  if (!prev) throw new Error(`preview ${body && body.previewId} is not one of the designed previews for ${character}`);
+  const toon = resolveToon(body.toon, design.toon || DEFAULT_TOON);
+  return {
+    character, none: false, round: 2, designed: true, voice_id: voice.voice_id, name: voice.name || `nezumi_${character}`, source: 'designed',
+    preview_id: prev.id, preview_n: prev.n, seed: prev.seed ?? c.seed ?? null, design_prompt: c.prompt, design_model: design.model || DESIGN_MODEL, sample_text: c.sampleText,
+    toon: toon || { level: 'none' }, note, at: nowIso,
+  };
+}

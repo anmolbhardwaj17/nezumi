@@ -1,0 +1,83 @@
+{
+  "_doc": "P7-345 voice casting round 2: ElevenLabs Voice Design. Prompts and the previews they made. Redo with: node harness/bin/elevenlabs.mjs design --dry / --approved [--only haru] [--force]. Sample text is the character's own pilot lines joined (the API needs 100 to 1000 characters). outputs.<character> lists the previews (generated_voice_id, files raw/light/strong); the dashboard Listening page creates the picked voice in the account.",
+  "model": "eleven_ttv_v3",
+  "defaults": {
+    "guidanceScale": 5,
+    "loudness": 0.5,
+    "creditsPerChar": 1,
+    "previewsWanted": 3
+  },
+  "toon": {
+    "light": {
+      "semitones": 3,
+      "tempo": 1.15
+    },
+    "strong": {
+      "semitones": 5,
+      "tempo": 1.2
+    }
+  },
+  "characters": {
+    "haru": {
+      "name": "Haru",
+      "prompt": "A young male cartoon rat in his early 20s, small and wiry, a cocky sewer-street courier. Bright, light, slightly raspy tenor with a cheeky grin in the voice and the odd nervous giggle, but earnest underneath. Quick, snappy, bouncy delivery like a lively animated hero, never slow or drawn out. Neutral accent with a street-smart swagger. Expressive and playful.",
+      "sampleText": "The arcade at night. All wet and glowing. Tetsu. We have to warn him. Courier Haru. Hm. I like the sound of that.",
+      "sampleLines": [
+        "vo_M04_100",
+        "vo_M40_310",
+        "vo_M10_300"
+      ]
+    },
+    "ginko": {
+      "name": "Ginko",
+      "prompt": "An adult female cartoon rat in her thirties, sleek and sharp, a clan lieutenant and handler. Cool, smooth alto, dry and deadpan with a hint of a smirk, precise diction, rare warm smiles. Brisk, crisp, clipped delivery like an animated sidekick with attitude, never slow or sleepy. Neutral accent with a faint noir edge.",
+      "sampleText": "The rain will not wait. Neither will I. Look around, then move. The fridge. Hide under it. Now. Then I will carry it as you did. Slowly, and with stubbornness.",
+      "sampleLines": [
+        "vo_M01_004",
+        "vo_M02_170",
+        "vo_M50_250"
+      ]
+    },
+    "miso": {
+      "name": "Obaa Miso",
+      "prompt": "An elderly female cartoon rat, a round, loud grandmother who runs a ramen kitchen. Raspy, gravelly, high-energy old woman voice, scolding one moment and tender the next, with a quick cackling laugh. Fast, feisty, animated delivery like a cartoon granny, never slow or frail. Slight Japanese-flavored English accent.",
+      "sampleText": "I tell you the steps. You do the work. That is how I learned. If you drown, I will never forgive you! Of course he did. Haru, come here. You too, Kobu. Hugs first, scolding after.",
+      "sampleLines": [
+        "vo_M03_140",
+        "vo_M47_070",
+        "vo_M07_260"
+      ]
+    },
+    "tetsu": {
+      "name": "Tetsu",
+      "prompt": "An old male cartoon rat, a grizzled yakuza boss with a scarred snout. Deep, gravelly baritone with warmth underneath, wise and dry. Steady, punchy delivery with short pauses like a larger-than-life animated crime boss, never slow or drawn out. Slight rough Japanese-flavored English accent.",
+      "sampleText": "Gas in the pipes. Lights in the walls. They found us, Haru. Haru. I told you to stay home. Go back. This chain was mine once. It is yours now.",
+      "sampleLines": [
+        "vo_M41_010",
+        "vo_M48_270",
+        "vo_M10_250"
+      ]
+    },
+    "denki": {
+      "name": "Denki",
+      "prompt": "A young male cartoon mouse, tiny and hyper, a gadget tinkerer who chews wires. High, squeaky, nasal tenor, excitable and breathless, rapid-fire technical babble. Very fast, bouncy, animated delivery like a cartoon inventor, never slow. Neutral accent with a nerdy edge.",
+      "sampleText": "Oh, and Obaa Miso left this for you. A hachimaki. For luck, she says. Water rising! Low ring flooded! Beautiful! They are slow in it! Parts! Soldering iron! Three coils! My whole life is in these boxes!",
+      "sampleLines": [
+        "vo_M18_250",
+        "vo_M40_130",
+        "vo_M36_020"
+      ]
+    },
+    "kobu": {
+      "name": "Kobu",
+      "prompt": "A young boy cartoon rat pup, about 8 years old, small and chubby, clumsy and easily scared. High, squeaky, child-like boy voice, enthusiastic and tearful by turns, proud when he is brave. Quick, excited, animated delivery like a cartoon kid, never slow or whiny. Neutral accent.",
+      "sampleText": "Rain hides our steps. Ginko said so! The cap! It is running away! Haru... I am being brave. Come back.",
+      "sampleLines": [
+        "vo_M41_bark_kobu_rain_3",
+        "vo_M14_080",
+        "vo_M41_bark_kobu_left_behind_3"
+      ]
+    }
+  },
+  "outputs": {}
+}
