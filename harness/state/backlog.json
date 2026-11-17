@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-17T17:24:19.202Z",
+  "updated": "2026-11-17T17:28:55.760Z",
   "phases": [
     {
       "id": "P0",
@@ -23170,7 +23170,9 @@
       "kind": "bug",
       "status": "doing",
       "attempts": 1,
-      "notes": [],
+      "notes": [
+        "PAUSED 2026-11-17 by Anmol to save Claude usage for the voice work. The builder's unfinished, unverified work (hitchtrace.mjs, hitch_trace.js, programChurn.ts, skinnedVertex.ts, and edits to locomotion, volumes, drawnOccluders, regionRuntime, ratBox, browser.mjs, verify.mjs) is in git stash commit d77392e5710db24701e77aace5a70057a7ff6862, message 'P7-346 paused partial work'. Resume with git stash apply d77392e5710db24701e77aace5a70057a7ff6862, then continue from its traces."
+      ],
       "created": "2026-11-17T15:25:59.439Z",
       "started": "2026-11-17T17:00:40.695Z"
     },
