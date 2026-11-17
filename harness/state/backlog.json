@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-17T08:22:48.275Z",
+  "updated": "2026-11-17T09:15:25.644Z",
   "phases": [
     {
       "id": "P0",
@@ -22827,10 +22827,11 @@
       "agent": "builder",
       "priority": 3,
       "kind": "polish",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-11-17T06:27:45.026Z"
+      "created": "2026-11-17T06:27:45.026Z",
+      "started": "2026-11-17T09:06:14.356Z"
     },
     {
       "id": "P7-332",
@@ -22887,11 +22888,15 @@
       "agent": "builder",
       "priority": 3,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-17T06:49:58.670Z",
-      "started": "2026-11-17T07:50:44.405Z"
+      "started": "2026-11-17T07:50:44.405Z",
+      "done": "2026-11-17T09:15:25.626Z",
+      "summary": "cameraRig snap now resets the idle swing clock and probes, look and cut timers, attend state, line and pole state and through; faceSwing no longer reads the old pose's tilt while fresh. New probe camera_place_reset. Verifier PASS: same yaw at denki_vent after all 8 prior poses for place and respawn, M18 restarts match; 20 camera scenarios ok (13 in fresh quick plus 7 run); M18 and M26 ok with 0 detections; respawn and play shots framed well with a normal settle, no flip.",
+      "verified": "verifier PASS on snapshot 6faf38d3 (2026-11-17)",
+      "commit": "6faf38d3"
     }
   ]
 }
