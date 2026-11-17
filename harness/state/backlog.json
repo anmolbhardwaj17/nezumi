@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-17T00:03:52.978Z",
+  "updated": "2026-11-17T00:16:10.588Z",
   "phases": [
     {
       "id": "P0",
@@ -21842,7 +21842,8 @@
         "From P7-285 verifier (kujo polish): west hall empty pallet corner very dark at rat eye; kujo_p2_dock_lip borderline dim; gas warning floor wash smaller with lampReach 1.1, try 1.4 if a playtest wants more.",
         "From P7-300 verifier (polish): back alley beer crates (red, yellow) and drain watch post crates (blue, yellow, red) are very saturated against the dim alley and sewer palettes; mute them a little. Kurosawa tank seams and rivets are faint at game distance; no in-game shot frames the watch post or the whole tank yet.",
         "From P7-321 verifier (shrine polish, low): looking straight up at trees_n a pale blue-white soft glare blob sits beside the torii (stays with crowns hidden: lantern light volume or mist sprite); gate step fronts now a little plain.",
-        "From P7-301 verifier (polish): yakitori hood underside a near-black plane at rat eye; ramen awning standalone audit tile reads as a dark navy slab (fine in game); ramen doormat a flat bright red rectangle; ramen rat-eye view a bit dim."
+        "From P7-301 verifier (polish): yakitori hood underside a near-black plane at rat eye; ramen awning standalone audit tile reads as a dark navy slab (fine in game); ramen doormat a flat bright red rectangle; ramen rat-eye view a bit dim.",
+        "From P7-309 verifier: sg_route_b_alley.png lightcheck WARN too dim (mean 0.072), borderline; check whether it predates P7-309."
       ],
       "created": "2026-11-14T08:40:31.072Z"
     },
@@ -22329,11 +22330,15 @@
       "agent": "builder",
       "priority": 2,
       "kind": "polish",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-14T19:32:32.775Z",
-      "started": "2026-11-16T23:19:00.529Z"
+      "started": "2026-11-16T23:19:00.529Z",
+      "done": "2026-11-17T00:16:10.523Z",
+      "summary": "The wedge was holed-slab triangles, not a light: each shotengai half's floor is now plain rectangles plus a drain square (floorPieces), same 209 draws; rebaked night, dawn, day. Verifier PASS: opening s1 at 6 s and the gameplay spot (game and top views) show no wedge or black line, floor still wet, vending row not darker; dawn and day clean; bakes fresh; shotengai_look, p7_255_s1, p7_305_strip, routes and west medium_dpr2 ok; M04 ok; quick OK.",
+      "verified": "verifier PASS on snapshot 68e5f915 (2026-11-17)",
+      "commit": "c194507b"
     },
     {
       "id": "P7-310",
