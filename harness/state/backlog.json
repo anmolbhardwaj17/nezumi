@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-17T14:43:07.158Z",
+  "updated": "2026-11-17T14:47:10.466Z",
   "phases": [
     {
       "id": "P0",
@@ -22998,7 +22998,8 @@
       "status": "doing",
       "attempts": 1,
       "notes": [
-        "Polish from P7-335 verifier: tablet joystick base is very faint at idle (p7_335_1180x820_play)."
+        "Polish from P7-335 verifier: tablet joystick base is very faint at idle (p7_335_1180x820_play).",
+        "Anmol 2026-11-17 on the tunnel build (which does include P7-335): the chapter card title block (CHAPTER 1, 溝生まれ, GUTTER BORN) is still too big on phone; P7-335 scaled the caption only. Phone about 55 to 60 percent, tablet about 80 percent, desktop unchanged; also check the other boxed panels."
       ],
       "created": "2026-11-17T10:43:31.195Z",
       "started": "2026-11-17T14:19:02.528Z"
