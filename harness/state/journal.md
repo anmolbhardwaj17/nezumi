@@ -2926,3 +2926,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-17 19:49 [P7-338] start (attempt 1): Phone HUD: tail-hold panel and swing or zip line strip still large
 - 2026-11-17 19:56 [P7-342] added: Every mission mechanic easy on phone, tablet and laptop (Anmol)
 - 2026-11-17 19:56 mentor message mmwkschiq handled: Filed P7-342 at priority 1: every mission mechanic gets checked by touch on phone and tablet and by keyboard, with a visible button, forgiving timing and the right prompt per device, plus a touch test of each key moment. Gaps get fixed or filed.
+- 2026-11-17 20:05 mentor message mmwksod55 handled: Agreed: voices from ElevenLabs by API script, music and common effects separately later. P7-307 is now a voice casting pilot: 2 or 3 voices per main character on the same lines, you pick one each on the dashboard.
