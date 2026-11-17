@@ -8,6 +8,7 @@ export const TARGET_LUFS = -20;
 export const TARGET_TP = -1.5;
 export const RATE_MEASURED = 0.22; // credits per character, measured for v3
 export const RATE_HIGH = 1; // credits per character, worst case (also what the guard assumes before a call)
+export const SUB_TTL_MS = 15000; // re-read the subscription balance at most this often (its endpoint is rate limited)
 export const SEC_PER_CALL = 4; // rough: request plus download of one short line
 export const SEC_POST = 1.2; // rough: ffmpeg two-pass normalise plus the checks
 
@@ -222,9 +223,11 @@ export async function runBatch({ jobs, deps, opts = {} }) {
   async function reserve(job) {
     return exclusive(async () => {
       if (st.stopped) return { ok: false };
-      let sub = null;
-      for (let a = 0; a < 3 && !sub; a++) {
-        try { sub = await deps.subscription(); } catch (e) { if (a === 2) { stop(`cannot read the balance (${e.message})`); return { ok: false }; } await deps.sleep(backoffMs(a, { rand: deps.rand })); }
+      // The subscription endpoint has its own rate limit (HTTP 429 after a few reads a second, 2026-11-17 chapter 1 run).
+      // Read it at most every SUB_TTL_MS; between reads the ledger (this tool's own logged credits) keeps the count current.
+      let sub = (st.subAt && deps.now() - st.subAt < SUB_TTL_MS) ? st.sub : null;
+      for (let a = 0; a < 6 && !sub; a++) {
+        try { sub = await deps.subscription(); st.sub = sub; st.subAt = deps.now(); } catch (e) { if (a === 5) { stop(`cannot read the balance (${e.message})`); return { ok: false }; } await deps.sleep(backoffMs(a + 1, { rand: deps.rand })); }
       }
       const counted = { ...sub, character_count: Math.max(Number(sub.character_count) || 0, Number(deps.ledger()) || 0) };
       const g = guardCall(counted, st.reserved + job.chars * RATE_HIGH, { floor: o.floor, keyCap: o.keyCap });
