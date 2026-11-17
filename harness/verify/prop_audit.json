@@ -468,14 +468,14 @@
    "region": "sento",
    "time": "night",
    "min": [
-    12.2,
+    11.6,
     -0.02,
     0.05
    ],
    "max": [
     13.9,
     2.2,
-    2.2
+    3.2
    ],
    "face": [
     0,
@@ -504,17 +504,17 @@
   },
   {
    "id": "se_bandai",
-   "label": "sento bandai (attendant's booth)",
+   "label": "sento bandai (attendant's booth, its curtain)",
    "region": "sento",
    "time": "night",
    "min": [
-    2.95,
+    2.97,
     -0.02,
     3.45
    ],
    "max": [
-    3.8,
-    1.4,
+    3.9,
+    2.2,
     4.65
    ],
    "face": [

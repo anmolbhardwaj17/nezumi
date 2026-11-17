@@ -94,3 +94,40 @@ describe('chamferBoxGeometry (P7-245)', () => {
     expect(bb.max.z).toBeCloseTo(0.05, 6);
   });
 });
+
+describe('planarUv (P7-299)', () => {
+  it('maps each face of a rounded box by world position, one tile per tileMeters', async () => {
+    const { planarUv } = await import('./geom');
+    const g = bevelBoxGeometry([1.5, 1.2, 1.4], { axis: 'y', r: 0.16, seg: 4 });
+    g.translate(13, 0.8, 0.8);
+    planarUv(g, 0.8);
+    const p = g.getAttribute('position') as THREE.BufferAttribute;
+    const uv = g.getAttribute('uv') as THREE.BufferAttribute;
+    expect(uv.count).toBe(p.count);
+    let side = 0;
+    let top = 0;
+    const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+    for (let t = 0; t < p.count; t += 3) {
+      a.fromBufferAttribute(p, t);
+      b.fromBufferAttribute(p, t + 1);
+      c.fromBufferAttribute(p, t + 2);
+      const n = b.clone().sub(a).cross(c.clone().sub(a)).normalize();
+      for (let k = t; k < t + 3; k++) {
+        expect(Number.isFinite(uv.getX(k)) && Number.isFinite(uv.getY(k))).toBe(true);
+        // The flat north face (normal +z) takes (x, y) / tile, the top cap (normal +y) (x, z) / tile.
+        if (n.z > 0.99) {
+          expect(uv.getX(k)).toBeCloseTo(p.getX(k) / 0.8, 5);
+          expect(uv.getY(k)).toBeCloseTo(p.getY(k) / 0.8, 5);
+          side++;
+        }
+        if (n.y > 0.99) {
+          expect(uv.getX(k)).toBeCloseTo(p.getX(k) / 0.8, 5);
+          expect(uv.getY(k)).toBeCloseTo(p.getZ(k) / 0.8, 5);
+          top++;
+        }
+      }
+    }
+    expect(side).toBeGreaterThan(0);
+    expect(top).toBeGreaterThan(0);
+  });
+});

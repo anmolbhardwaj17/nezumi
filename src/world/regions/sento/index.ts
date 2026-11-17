@@ -26,8 +26,8 @@ import { PropBatch } from '../../prefabs/batch';
 import { DecalBatch, type DecalPlacement } from '../../prefabs/decals';
 import { mergeStaticMeshes } from '../../prefabs/mergeStatic';
 import { dressSento, SENTO_DRESS_FILLS, WALL_LAMP } from './dressing';
-import { tiledBox, tiledPlane, tileForMaterial } from '../../prefabs/geom';
-import { PartBuilder, type V3 } from '../../prefabs/parts';
+import { planarUv, tiledBox, tiledPlane, tileForMaterial } from '../../prefabs/geom';
+import { bevelBoxGeometry, PartBuilder, type V3 } from '../../prefabs/parts';
 import type { PropMatId } from '../../prefabs/propMats';
 import { castsShadow } from '../../prefabs/propMats';
 import type { Placement } from '../../prefabs/placement';
@@ -251,7 +251,10 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   const l12FloorMat = kit.surface({ texture: 'tex_wood_locker', tint: 0xcdc4ba, wet: false });
   const muralMat = kit.surface({ texture: 'tex_sento_fuji_mural', tint: 0xffffff, wet: false });
   const towelMat = kit.surface({ texture: 'tex_towel_terry', tint: 0xf0ece4, wet: false });
-  const boilerMat = kit.surface({ texture: 'tex_boiler_iron', tint: 0xb0aaa4, wet: false });
+  // P7-299: the boiler's riveted shell (a rounded box with world planar UVs), a shade lighter than the old plank box.
+  const boilerMat = kit.surface({ texture: 'tex_boiler_iron', tint: 0xffffff, wet: false });
+  // The art is near black (mean about 0.22): a tint over 1 lifts it to dark iron that still reads under the room's lamp.
+  boilerMat.color.setRGB(2.3, 2.2, 2.1);
   const plasterMat = kit.surface({ color: C.plaster, roughness: 0.9, metalness: 0 });
   const hallPlasterMat = kit.surface({ color: 0xc8d4d8, roughness: 0.85, metalness: 0 });
   const ceilMat = kit.surface({ color: 0x6a5440, roughness: 0.85, metalness: 0 });
@@ -265,8 +268,9 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   // P7-235: the cooler's inside, bottles and sign on its own atlas (the map is set where the cooler is built).
   const coolerMat = kit.track(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35, emissive: 0xffffff, emissiveIntensity: 0.5 }));
   practicals.push({ material: coolerMat, emissiveBase: 0.5, minOn: 0.3 });
-  const fireMat = kit.track(new THREE.MeshStandardMaterial({ color: 0x401808, roughness: 0.8, emissive: 0xff6a1a, emissiveIntensity: 1.6 }));
-  const firePractical: Practical = { material: fireMat, emissiveBase: 1.6, minOn: 0.6 };
+  // P7-299: a deeper orange and lower (at 1.6 the firebox's glow read as one cream white square at the rat's eye).
+  const fireMat = kit.track(new THREE.MeshStandardMaterial({ color: 0x401808, roughness: 0.8, emissive: 0xff4c10, emissiveIntensity: 1.05 }));
+  const firePractical: Practical = { material: fireMat, emissiveBase: 1.05, minOn: 0.6 };
   practicals.push(firePractical);
   // P4-025: the front door's glass lit faintly from the street outside (it read as a black void), and the enamel shades.
   const doorGlassMat = kit.track(new THREE.MeshStandardMaterial({ color: 0x242a30, roughness: 0.3, metalness: 0, emissive: 0x52606c, emissiveIntensity: night ? 0.16 : 0.5 }));
@@ -683,14 +687,73 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     pbox('f', 'enamel', 0x8a8a84, [M.x1 - 0.09, M.seat + 0.22, M.z0 + 0.1], [M.x1 - 0.01, M.seat + 0.28, M.z0 + 0.2]);
     col([M.x0, 0, M.z0], [M.x1, M.seat + 0.08, M.z1], 'massage_chair', 'cloth');
     col([M.x0, M.seat, M.z1 - 0.22], [M.x1, M.back, M.z1], 'massage_chair_back', 'cloth');
-    // The bandai: the attendant's high desk by the noren, a coin tray, a hand bell, a little fan.
+    // The bandai (P7-299: a booth, not a plank box): the attendant's raised desk by the noren, framed and panelled on its
+    // three open faces over a dark toe kick; its counter with a rounded front edge; a front board with a ledge along the
+    // top where the bathers put their coins, low side boards; two posts and a beam over it with a short indigo curtain; on
+    // the ledge a hand bell and a stack of tickets under a clip, on the counter the coin tray, a ledger, a pen and a cup.
     const Bd = BANDAI;
-    tbox([Bd.x0, 0, Bd.z0], [Bd.x1, Bd.h, Bd.z1], lockerMat, 'bandai', 'wood', { cast: true });
-    pbox('f', 'wood', C.darkWood, [Bd.x0 - 0.02, Bd.h, Bd.z0 - 0.02], [Bd.x1 + 0.02, Bd.h + 0.03, Bd.z1 + 0.02]);
-    pbox('f', 'plastic', 0x2a5a4a, [Bd.x0 + 0.2, Bd.h + 0.03, Bd.z0 + 0.15], [Bd.x0 + 0.4, Bd.h + 0.05, Bd.z0 + 0.3]);
-    psph('f', 'enamel', C.brass, [Bd.x0 + 0.6, Bd.h + 0.08, Bd.z0 + 0.25], 0.04, 10, [1, 0.8, 1]);
-    pcyl('f', 'enamel', 0x3a4a5a, [Bd.x0 + 0.55, Bd.h + 0.03, Bd.z1 - 0.2], [Bd.x0 + 0.55, Bd.h + 0.3, Bd.z1 - 0.2], 0.015, 6);
-    pcyl('f', 'plastic', 0x6a8aa0, [Bd.x0 + 0.53, Bd.h + 0.36, Bd.z1 - 0.2], [Bd.x0 + 0.57, Bd.h + 0.36, Bd.z1 - 0.2], 0.12, 16);
+    col([Bd.x0, 0, Bd.z0], [Bd.x1, Bd.h, Bd.z1], 'bandai', 'wood');
+    // The frame is the box's own faces (varnished mid brown: a near black one made the booth one dark block), the panels
+    // raised 6 mm proud in each opening between the rails and stiles. A panel set inside the frame, or under strips laid
+    // over it, had every bake vertex buried under the frame and read black.
+    const fr = 0x7a5638;
+    const st = 0.05;
+    const pp = 0.006;
+    pb.box('paint', fr, [Bd.x1 - Bd.x0, Bd.h - 0.04 - 0.08, Bd.z1 - Bd.z0], { at: [(Bd.x0 + Bd.x1) / 2, (0.08 + Bd.h - 0.04) / 2, (Bd.z0 + Bd.z1) / 2] });
+    pbox('f', 'paint', 0x241a12, [Bd.x0, 0, Bd.z0 + 0.025], [Bd.x1 - 0.025, 0.08, Bd.z1 - 0.025]);
+    const py0 = 0.08 + st;
+    const py1 = Bd.h - 0.04 - st;
+    const zm = (Bd.z0 + Bd.z1) / 2;
+    const xm = (Bd.x0 + Bd.x1) / 2;
+    for (const [za, zb] of [[Bd.z0 + st, zm - st / 2], [zm + st / 2, Bd.z1 - st]] as const) tbox([Bd.x1, py0, za], [Bd.x1 + pp, py1, zb], lockerMat, 'bandai_panel', null);
+    for (const [xa, xb] of [[Bd.x0 + st, xm - st / 2], [xm + st / 2, Bd.x1 - st]] as const) {
+      tbox([xa, py0, Bd.z0 - pp], [xb, py1, Bd.z0], lockerMat, 'bandai_panel', null);
+      tbox([xa, py0, Bd.z1], [xb, py1, Bd.z1 + pp], lockerMat, 'bandai_panel', null);
+    }
+    // The counter: a thick board, its front edge rounded, out over the east face and a little over the ends.
+    const ctop = Bd.h + 0.03;
+    pb.bevelBox('paint', 0x6a4a30, [Bd.x1 + 0.06 - Bd.x0, ctop - (Bd.h - 0.04), Bd.z1 - Bd.z0 + 0.05], { axis: 'z', r: [0, 0.01, 0.018, 0] }, { at: [(Bd.x0 + Bd.x1 + 0.06) / 2, (ctop + Bd.h - 0.04) / 2, (Bd.z0 + Bd.z1) / 2] });
+    // The front board (above the collider: out of reach) with its coin ledge, the low side boards.
+    const fb = { x0: Bd.x1 - 0.03, top: ctop + 0.24 } as const;
+    pbox('f', 'paint', 0x4a3424, [fb.x0, ctop, Bd.z0 - 0.02], [Bd.x1, fb.top, Bd.z1 + 0.02]);
+    pb.bevelBox('paint', 0x6a4a30, [0.13, 0.022, Bd.z1 - Bd.z0 + 0.08], { axis: 'z', r: [0, 0.006, 0.008, 0] }, { at: [Bd.x1 + 0.025, fb.top + 0.011, (Bd.z0 + Bd.z1) / 2] });
+    for (const z of [Bd.z0 - 0.02, Bd.z1 - 0.005]) pbox('f', 'paint', 0x4a3424, [Bd.x0 + 0.3, ctop, z], [Bd.x1, ctop + 0.16, z + 0.025]);
+    // The posts, the beam and the curtain: three indigo panels with a little sway, a dark band at the top.
+    const postTop = 2.12;
+    for (const z of [Bd.z0 - 0.01, Bd.z1 - 0.025]) pbox('f', 'paint', fr, [Bd.x1 - 0.035, fb.top + 0.022, z], [Bd.x1 - 0.005, postTop, z + 0.035]);
+    pbox('f', 'paint', fr, [Bd.x1 - 0.04, postTop, Bd.z0 - 0.03], [Bd.x1, postTop + 0.05, Bd.z1 + 0.03]);
+    for (const z of [Bd.z0 + 0.005, Bd.z1 - 0.01]) pbox('f', 'paint', fr, [W_ENTRY.x1, postTop + 0.01, z - 0.012], [Bd.x1 - 0.035, postTop + 0.04, z + 0.012]);
+    pcyl('f', 'steel', 0x8a8680, [Bd.x1 + 0.012, postTop - 0.01, Bd.z0 - 0.01], [Bd.x1 + 0.012, postTop - 0.01, Bd.z1 + 0.01], 0.006, 6);
+    const panelW = (Bd.z1 - Bd.z0 + 0.02 - 0.03) / 3;
+    for (let i = 0; i < 3; i++) {
+      const z0 = Bd.z0 - 0.01 + i * (panelW + 0.015);
+      pbox('f', 'cloth', C.indigo, [Bd.x1 + 0.006, postTop - 0.36, z0], [Bd.x1 + 0.012, postTop - 0.02, z0 + panelW], [0, 0, (i - 1) * 0.03]);
+      pbox('f', 'cloth', 0x1a2238, [Bd.x1 + 0.0125, postTop - 0.075, z0], [Bd.x1 + 0.0135, postTop - 0.06, z0 + panelW], [0, 0, (i - 1) * 0.03]);
+      const zc = z0 + panelW / 2;
+      pcyl('f', 'cloth', 0xd8d0c0, [Bd.x1 + 0.0115, postTop - 0.2, zc], [Bd.x1 + 0.0135, postTop - 0.2, zc], 0.05, 18);
+      pcyl('f', 'cloth', C.indigo, [Bd.x1 + 0.0125, postTop - 0.2, zc], [Bd.x1 + 0.0145, postTop - 0.2, zc], 0.03, 18);
+    }
+    // On the ledge: the hand bell (a brass dome on a wooden foot, its knob), a stack of tickets under a steel clip.
+    const ly = fb.top + 0.022;
+    const bell = { x: Bd.x1 + 0.03, z: Bd.z0 + 0.16 } as const;
+    pcyl('f', 'paint', 0x3a2a1c, [bell.x, ly, bell.z], [bell.x, ly + 0.012, bell.z], 0.045, 14);
+    psph('f', 'enamel', C.brass, [bell.x, ly + 0.012, bell.z], 0.036, 12, [1, 0.75, 1]);
+    pcyl('f', 'enamel', 0xd8c070, [bell.x, ly + 0.035, bell.z], [bell.x, ly + 0.05, bell.z], 0.006, 6);
+    psph('f', 'enamel', 0xd8c070, [bell.x, ly + 0.053, bell.z], 0.009, 8);
+    const tk = { x: Bd.x1 + 0.03, z: Bd.z1 - 0.2 } as const;
+    pbox('f', 'paper', 0xe8dcc0, [tk.x - 0.035, ly, tk.z - 0.05], [tk.x + 0.035, ly + 0.024, tk.z + 0.05]);
+    for (let i = 1; i < 4; i++) pbox('f', 'paint', 0xb0a488, [tk.x + 0.0355, ly + i * 0.006, tk.z - 0.05], [tk.x + 0.036, ly + i * 0.006 + 0.0012, tk.z + 0.05]);
+    pbox('f', 'paper', 0xc89a5a, [tk.x - 0.034, ly + 0.024, tk.z - 0.048], [tk.x + 0.034, ly + 0.026, tk.z + 0.048]);
+    pbox('f', 'steel', 0x9a9690, [tk.x - 0.022, ly + 0.026, tk.z - 0.055], [tk.x + 0.022, ly + 0.03, tk.z - 0.03]);
+    // On the counter: the coin tray (the coin stack sits in it), a ledger open with a pen across it, a tea cup.
+    pbox('f', 'paint', 0x1e1a18, [Bd.x0 + 0.2, ctop, Bd.z0 + 0.15], [Bd.x0 + 0.4, ctop + 0.02, Bd.z0 + 0.3]);
+    pbox('f', 'paint', 0x6a2418, [Bd.x0 + 0.21, ctop + 0.005, Bd.z0 + 0.16], [Bd.x0 + 0.39, ctop + 0.021, Bd.z0 + 0.29]);
+    pbox('f', 'cloth', 0x2a3a4a, [Bd.x0 + 0.18, ctop, Bd.z0 + 0.48], [Bd.x0 + 0.42, ctop + 0.012, Bd.z0 + 0.8]);
+    pbox('f', 'paper', 0xece4d0, [Bd.x0 + 0.19, ctop + 0.012, Bd.z0 + 0.49], [Bd.x0 + 0.41, ctop + 0.016, Bd.z0 + 0.79]);
+    for (let i = 0; i < 6; i++) pbox('f', 'paint', 0x8a8478, [Bd.x0 + 0.21, ctop + 0.0162, Bd.z0 + 0.52 + i * 0.04], [Bd.x0 + 0.39, ctop + 0.0168, Bd.z0 + 0.523 + i * 0.04]);
+    pcyl('f', 'plastic', 0x2a3a6a, [Bd.x0 + 0.24, ctop + 0.02, Bd.z0 + 0.56], [Bd.x0 + 0.36, ctop + 0.02, Bd.z0 + 0.7], 0.004, 6);
+    pcyl('f', 'enamel', 0xe8e4dc, [Bd.x0 + 0.5, ctop, Bd.z1 - 0.18], [Bd.x0 + 0.5, ctop + 0.06, Bd.z1 - 0.18], 0.03, 14, 0.036);
+    pcyl('f', 'paint', 0x4a5a3a, [Bd.x0 + 0.5, ctop + 0.045, Bd.z1 - 0.18], [Bd.x0 + 0.5, ctop + 0.046, Bd.z1 - 0.18], 0.033, 14);
     // The basket shelf on the east wall: three boards, rattan baskets with folded towels.
     const S = BASKET_SHELF;
     for (const y of S.boards) {
@@ -978,25 +1041,144 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   // ---- The boiler room: the boiler, its flue, the firewood stair, the pipe in from the wall, the sump's outflow, a tank.
   {
     const B = BOILER;
-    tbox([B.x0, 0, B.z0], [B.x1, B.top, B.z1], boilerMat, 'boiler', 'metal', { cast: true });
-    // Rivet rows along its top edge and corners (the small detail).
-    for (let x = B.x0 + 0.06; x < B.x1; x += 0.12) for (const z of [B.z1]) psph('f', 'enamel', 0x2a2a2a, [x, B.top - 0.04, z + 0.004], 0.008, 6);
-    for (let y = 0.1; y < B.top; y += 0.15) psph('f', 'enamel', 0x2a2a2a, [B.x0 - 0.004, y, B.z1 - 0.04], 0.008, 6);
-    // The firebox door on its west face (an iron door ajar, the fire glowing through the gap and its air slots).
-    pbox('f', 'enamel', 0x1e1e20, [B.x0 - 0.04, B.fire.y0 - 0.04, B.fire.z0 - 0.04], [B.x0, B.fire.y1 + 0.04, B.fire.z1 + 0.04]);
-    const glow = mesh(new THREE.PlaneGeometry(B.fire.z1 - B.fire.z0, B.fire.y1 - B.fire.y0), fireMat, [B.x0 - 0.042, (B.fire.y0 + B.fire.y1) / 2, (B.fire.z0 + B.fire.z1) / 2], { dynamic: true, rot: [0, -HALF_PI, 0] });
+    // P7-299: a riveted steel boiler, not a plank box: a firebrick plinth, a rounded steel shell in riveted plates (two
+    // girth seams, two upright seams on the north face), a worn top plate (flat: route A walks it), the firebox's cast frame
+    // with its door ajar and the coals against the glow, an ash door under it, a pressure gauge and a water glass on the
+    // north face, valves and pipes, a safety valve and a manhole on the top's east end, the stack with its collar and damper.
+    col([B.x0, 0, B.z0], [B.x1, B.top, B.z1], 'boiler', 'metal');
+    const bcx = (B.x0 + B.x1) / 2;
+    const bcz = (B.z0 + B.z1) / 2;
+    const bw = B.x1 - B.x0;
+    const bd = B.z1 - B.z0;
+    const R = 0.16;
+    const plinth = 0.14;
+    const plateY = B.top - 0.07;
+    pb.box('clay', 0xd8906a, [bw, plinth, bd], { at: [bcx, plinth / 2, bcz] });
+    // Its mortar joints on the faces the room sees (two courses, joints staggered), 1 mm proud.
+    const mortar = 0x9a9288;
+    pbox('f', 'paint', mortar, [B.x0 - 0.001, 0.066, B.z0 + 0.02], [B.x0, 0.074, B.z1 + 0.001]);
+    pbox('f', 'paint', mortar, [B.x1, 0.066, B.z0 + 0.02], [B.x1 + 0.001, 0.074, B.z1 + 0.001]);
+    pbox('f', 'paint', mortar, [B.x0 - 0.001, 0.066, B.z1], [B.x1 + 0.001, 0.074, B.z1 + 0.001]);
+    for (const [c, y0, y1] of [[0, 0, 0.066], [1, 0.074, plinth]] as const) {
+      for (let x = B.x0 + 0.11 + c * 0.11; x < B.x1 - 0.04; x += 0.22) pbox('f', 'paint', mortar, [x - 0.004, y0, B.z1], [x + 0.004, y1, B.z1 + 0.001]);
+      for (let z = B.z1 - 0.11 - c * 0.11; z > B.z0 + 0.04; z -= 0.22) {
+        pbox('f', 'paint', mortar, [B.x0 - 0.001, y0, z - 0.004], [B.x0, y1, z + 0.004]);
+        pbox('f', 'paint', mortar, [B.x1, y0, z - 0.004], [B.x1 + 0.001, y1, z + 0.004]);
+      }
+    }
+    // The shell in the boiler iron art (plates and bolts), mapped by world position per face (the bevel has no UVs).
+    const shellGeo = bevelBoxGeometry([bw, plateY - plinth, bd], { axis: 'y', r: R, seg: 4 });
+    shellGeo.translate(bcx, (plinth + plateY) / 2, bcz);
+    planarUv(shellGeo, tileForMaterial(boilerMat));
+    mesh(shellGeo, boilerMat, [0, 0, 0], { cast: true }).name = 'sento_boiler_shell';
+    pb.bevelBox('enamel', 0x58534c, [bw, B.top - plateY, bd], { axis: 'y', r: R, seg: 4 }, { at: [bcx, (plateY + B.top) / 2, bcz] });
+    // Girth seams (lap straps 8 mm proud) at the plinth, low and high; the top plate's edge band.
+    const seams = [plinth + 0.03, 0.78, 1.24] as const;
+    for (const y of seams) pb.bevelBox('enamel', 0x3c3935, [bw + 0.016, 0.035, bd + 0.016], { axis: 'y', r: R + 0.008, seg: 4 }, { at: [bcx, y, bcz] });
+    pb.bevelBox('enamel', 0x3c3935, [bw + 0.012, 0.022, bd + 0.012], { axis: 'y', r: R + 0.006, seg: 4 }, { at: [bcx, plateY + 0.004, bcz] });
+    // Upright seams on the north face (the face the room sees past the firewood), and rivet heads along every seam on the
+    // north, west and east faces (flat discs, a shade lighter so they catch the lamp).
+    const upX = [12.86, 13.42] as const;
+    for (const x of upX) pbox('f', 'enamel', 0x3c3935, [x - 0.016, plinth, B.z1], [x + 0.016, plateY, B.z1 + 0.008]);
+    const rivet = 0x6a645c;
+    const rivN = (x: number, y: number): void => pcyl('f', 'enamel', rivet, [x, y, B.z1 + 0.006], [x, y, B.z1 + 0.014], 0.0075, 6);
+    const rivW = (z: number, y: number, x: number = B.x0): void => pcyl('f', 'enamel', rivet, [x - 0.006, y, z], [x - 0.014, y, z], 0.0075, 6);
+    const rivE = (z: number, y: number): void => pcyl('f', 'enamel', rivet, [B.x1 + 0.006, y, z], [B.x1 + 0.014, y, z], 0.0075, 6);
+    const fireZ0 = B.fire.z0 - 0.06;
+    const fireZ1 = B.fire.z1 + 0.06;
+    for (const y of [...seams.slice(1), plateY + 0.004]) {
+      for (let x = B.x0 + R + 0.02; x < B.x1 - R - 0.01; x += 0.075) rivN(x, y);
+      for (let z = B.z0 + R + 0.02; z < B.z1 - R - 0.01; z += 0.075) {
+        rivE(z, y);
+        rivW(z, y);
+      }
+    }
+    for (const x of upX) for (let y = plinth + 0.1; y < plateY - 0.05; y += 0.09) rivN(x, y);
+    // The firebox: a cast iron frame round the opening (on the west face), the glow set back in it, a grate bar and coals
+    // against the glow; the door hangs open on its south hinges (its foot clears the floor: a rat passes under it).
+    const fy0 = B.fire.y0;
+    const fy1 = B.fire.y1;
+    const fx = B.x0 - 0.03;
+    pbox('f', 'enamel', 0x26241f, [fx, fy0 - 0.045, fireZ0], [B.x0, fy0, fireZ1]);
+    pbox('f', 'enamel', 0x26241f, [fx, fy1, fireZ0], [B.x0, fy1 + 0.05, fireZ1]);
+    pbox('f', 'enamel', 0x26241f, [fx, fy0, fireZ0], [B.x0, fy1, B.fire.z0]);
+    pbox('f', 'enamel', 0x26241f, [fx, fy0, B.fire.z1], [B.x0, fy1, fireZ1]);
+    for (const [y, z] of [[fy0 - 0.022, fireZ0 + 0.02], [fy0 - 0.022, fireZ1 - 0.02], [fy1 + 0.025, fireZ0 + 0.02], [fy1 + 0.025, fireZ1 - 0.02]] as const) rivW(z, y, fx);
+    const glow = mesh(new THREE.PlaneGeometry(B.fire.z1 - B.fire.z0, fy1 - fy0), fireMat, [B.x0 - 0.008, (fy0 + fy1) / 2, (B.fire.z0 + B.fire.z1) / 2], { dynamic: true, rot: [0, -HALF_PI, 0] });
     glow.name = 'sento_firebox';
     glow.userData['reflectCard'] = false;
-    pbox('f', 'enamel', 0x2a2a2c, [B.x0 - 0.2, B.fire.y0, B.fire.z0 - 0.02], [B.x0 - 0.17, B.fire.y1, B.fire.z0 + 0.22], [0, 0.9, 0]);
-    // A pressure gauge on its north face, a valve wheel.
-    pcyl('f', 'enamel', 0x2a2a2a, [12.7, 1.3, B.z1], [12.7, 1.3, B.z1 + 0.05], 0.07, 16);
-    pcyl('f', 'plastic', 0xf0ece0, [12.7, 1.3, B.z1 + 0.05], [12.7, 1.3, B.z1 + 0.055], 0.06, 16);
-    pbox('f', 'paint', 0x8a1a10, [12.69, 1.29, B.z1 + 0.056], [12.74, 1.3, B.z1 + 0.06], [0, 0, 0.5]);
-    pb.torus('enamel', 0x8a1a10, 0.06, 0.008, { at: [13.3, 1.0, B.z1 + 0.08] }, 5, 16);
-    // The flue up to the ceiling (riveted bands).
+    pbox('f', 'enamel', 0x1a1816, [B.x0 - 0.02, fy0 + 0.04, B.fire.z0], [B.x0 - 0.012, fy0 + 0.052, B.fire.z1]);
+    for (const [z, r, s] of [[0.55, 0.03, 0x1c1612], [0.63, 0.024, 0x2a1a10], [0.7, 0.032, 0x1a1410], [0.79, 0.026, 0x241812], [0.87, 0.03, 0x1c1612], [0.95, 0.022, 0x2a1a10]] as const) psph('f', 'paint', s, [B.x0 - 0.016, fy0 + 0.035, z], r, 6, [0.5, 0.8, 1]);
+    // P7-299: the fire seen through upright fire bars and a second, higher layer of half burnt wood (the open glow alone
+    // was one flat blown out square at the rat's eye).
+    for (const [z, y, r] of [[0.6, 0.075, 0.026], [0.74, 0.08, 0.03], [0.9, 0.07, 0.024], [0.67, 0.115, 0.02], [0.83, 0.12, 0.022]] as const) psph('f', 'paint', 0x2a1a12, [B.x0 - 0.014, fy0 + y, z], r, 6, [0.45, 0.7, 1.2]);
+    for (let z = B.fire.z0 + 0.07; z < B.fire.z1 - 0.03; z += 0.075) pbox('f', 'enamel', 0x1a1816, [B.x0 - 0.022, fy0, z - 0.006], [B.x0 - 0.012, fy1, z + 0.006]);
+    // The door: swung wide open (about 115 degrees) on two hinges at the frame's south edge, back toward the wall, so the
+    // fire's light (0.35 m out from the opening, no shadows) does not burn its face; a cross rib, an air slide, a latch bar.
+    const doorW = fireZ1 - fireZ0 - 0.02;
+    const doorH = fy1 - fy0 + 0.08;
+    const hingeZ = fireZ0 + 0.005;
+    pb.group({ at: [fx - 0.004, (fy0 + fy1) / 2, hingeZ], rot: [0, -2.0, 0] }, () => {
+      pb.box('enamel', 0x2c2a27, [0.022, doorH, doorW], { at: [-0.011, 0, doorW / 2] });
+      // Its inner face: a sooty lining plate inside a rim (the fire lights this face; bare, it read as a flat orange card).
+      pb.box('paint', 0x16120f, [0.004, doorH - 0.07, doorW - 0.07], { at: [0.002, 0, doorW / 2] });
+      for (const dy of [-0.08, 0.08]) pb.box('paint', 0x0e0c0a, [0.006, 0.012, doorW - 0.12], { at: [0.004, dy, doorW / 2] });
+      pb.box('enamel', 0x3a3631, [0.01, 0.035, doorW - 0.06], { at: [-0.027, 0, doorW / 2] });
+      pb.box('enamel', 0x3a3631, [0.01, doorH - 0.06, 0.035], { at: [-0.027, 0, doorW / 2] });
+      for (const dz of [-0.06, -0.02, 0.02, 0.06]) pb.box('paint', 0x120e0c, [0.004, 0.012, 0.024], { at: [-0.034, doorH / 2 - 0.06, doorW / 2 + dz] });
+      pb.box('steel', 0x9a9690, [0.012, 0.022, 0.16], { at: [-0.04, -0.02, doorW - 0.1] });
+      pb.box('paint', 0x5a3a24, [0.026, 0.026, 0.06], { at: [-0.05, -0.02, doorW - 0.05] });
+    });
+    for (const y of [fy0 + 0.06, fy1 - 0.06]) pcyl('f', 'steel', 0x8a8680, [fx - 0.012, y - 0.04, hingeZ], [fx - 0.012, y + 0.04, hingeZ], 0.01, 8);
+    // The ash door under the firebox (shut): a low plate with a sliding air damper.
+    pbox('f', 'enamel', 0x2c2a27, [B.x0 - 0.02, 0.025, B.fire.z0 + 0.04], [B.x0, fy0 - 0.06, B.fire.z1 - 0.04]);
+    for (const dz of [0.08, 0.16, 0.24, 0.32]) pbox('f', 'paint', 0x120e0c, [B.x0 - 0.024, 0.06, B.fire.z0 + 0.04 + dz], [B.x0 - 0.02, 0.09, B.fire.z0 + 0.055 + dz]);
+    // The pressure gauge on a siphon pipe and the water gauge glass with its two cocks, on the north face east of the
+    // firewood (seen over and past it); a feed valve wheel below them.
+    const gx = 13.62;
+    pcyl('f', 'steel', 0x8a8680, [gx, 1.18, B.z1], [gx, 1.18, B.z1 + 0.05], 0.009, 8);
+    pb.torus('steel', 0x8a8680, 0.022, 0.006, { at: [gx, 1.22, B.z1 + 0.05], rot: [0, HALF_PI, 0] }, 5, 12);
+    pcyl('f', 'enamel', 0xb89040, [gx, 1.36, B.z1 + 0.04], [gx, 1.36, B.z1 + 0.075], 0.068, 18);
+    pcyl('f', 'plastic', 0xf0ece0, [gx, 1.36, B.z1 + 0.075], [gx, 1.36, B.z1 + 0.078], 0.058, 18);
+    pbox('f', 'paint', 0x2a2a2a, [gx - 0.002, 1.36, B.z1 + 0.078], [gx + 0.002, 1.405, B.z1 + 0.081], [0, 0, -0.7]);
+    pbox('f', 'paint', 0xa82418, [gx + 0.02, 1.38, B.z1 + 0.078], [gx + 0.034, 1.384, B.z1 + 0.08], [0, 0, 0.6]);
+    pcyl('f', 'steel', 0x8a8680, [gx, 1.24, B.z1 + 0.05], [gx, 1.3, B.z1 + 0.05], 0.008, 8);
+    const wx = 13.5;
+    for (const y of [0.88, 1.16]) {
+      pcyl('f', 'steel', 0x8a8680, [wx, y, B.z1], [wx, y, B.z1 + 0.05], 0.012, 8);
+      pbox('f', 'paint', 0xa82418, [wx - 0.035, y - 0.006, B.z1 + 0.045], [wx + 0.035, y + 0.006, B.z1 + 0.06]);
+    }
+    pcyl('f', 'glass', 0x9ab0b0, [wx, 0.9, B.z1 + 0.05], [wx, 1.14, B.z1 + 0.05], 0.011, 8);
+    pcyl('f', 'paint', 0x2a3436, [wx, 0.9, B.z1 + 0.05], [wx, 1.02, B.z1 + 0.05], 0.008, 8);
+    for (const x of [wx - 0.022, wx + 0.022]) pcyl('f', 'steel', 0x8a8680, [x, 0.9, B.z1 + 0.05], [x, 1.14, B.z1 + 0.05], 0.003, 4);
+    pcyl('f', 'pipe', 0x8a7a6a, [13.7, 0.42, B.z1], [13.7, 0.42, B.z1 + 0.07], 0.022, 10);
+    pb.torus('enamel', 0x8a1a10, 0.05, 0.007, { at: [13.7, 0.42, B.z1 + 0.08] }, 5, 16);
+    pbox('f', 'enamel', 0x8a1a10, [13.698, 0.38, B.z1 + 0.075], [13.702, 0.46, B.z1 + 0.08]);
+    // A feed pipe out of the east face up the wall corner and a drain cock low on the east face.
+    pcyl('f', 'pipe', 0x7a6a5a, [B.x1, 1.1, 0.9], [14.9, 1.1, 0.9], 0.03, 12);
+    pcyl('f', 'pipe', 0x7a6a5a, [14.9, 1.1, 0.9], [14.9, CEIL.boiler, 0.9], 0.03, 12);
+    pcyl('f', 'enamel', 0x5a4a3a, [B.x1 + 0.01, 1.1, 0.9], [B.x1 + 0.04, 1.1, 0.9], 0.042, 12);
+    pcyl('f', 'pipe', 0x7a6a5a, [B.x1, 0.3, 0.6], [B.x1 + 0.09, 0.3, 0.6], 0.016, 8);
+    pb.torus('enamel', 0x8a1a10, 0.03, 0.005, { at: [B.x1 + 0.09, 0.3, 0.6], rot: [0, HALF_PI, 0] }, 5, 12);
+    // On the top's east end (off route A's line): the safety valve with its weighted lever, a bolted manhole cover.
+    const sv = { x: 13.55, z: 1.15 } as const;
+    pcyl('f', 'enamel', 0x2c2a27, [sv.x, B.top, sv.z], [sv.x, B.top + 0.03, sv.z], 0.05, 12);
+    pcyl('f', 'steel', 0x8a8680, [sv.x, B.top + 0.03, sv.z], [sv.x, B.top + 0.14, sv.z], 0.022, 10);
+    pcyl('f', 'steel', 0x8a8680, [sv.x, B.top + 0.15, sv.z], [sv.x - 0.24, B.top + 0.12, sv.z], 0.006, 6);
+    psph('f', 'enamel', 0x3a3631, [sv.x - 0.24, B.top + 0.12, sv.z], 0.026, 8);
+    cylCol([sv.x, B.top, sv.z], [sv.x, B.top + 0.16, sv.z], 0.05, 'boiler_valve', 'metal');
+    pcyl('f', 'enamel', 0x3c3935, [13.4, B.top, 0.75], [13.4, B.top + 0.005, 0.75], 0.17, 18);
+    for (let k = 0; k < 8; k++) {
+      const a = (k / 8) * Math.PI * 2;
+      pcyl('f', 'enamel', rivet, [13.4 + Math.cos(a) * 0.145, B.top + 0.005, 0.75 + Math.sin(a) * 0.145], [13.4 + Math.cos(a) * 0.145, B.top + 0.014, 0.75 + Math.sin(a) * 0.145], 0.009, 6);
+    }
+    // The stack up to the ceiling: a collar on the top plate, a damper handle, riveted bands.
     const F = B.flue;
     pcyl('f', 'enamel', 0x2a2826, [F.x, B.top, F.z], [F.x, CEIL.boiler, F.z], F.r, 16);
+    pcyl('f', 'enamel', 0x3c3935, [F.x, B.top, F.z], [F.x, B.top + 0.06, F.z], F.r + 0.03, 16);
     for (let y = B.top + 0.3; y < CEIL.boiler; y += 0.4) pcyl('f', 'enamel', 0x1e1c1a, [F.x, y, F.z], [F.x, y + 0.03, F.z], F.r + 0.008, 16);
+    pcyl('f', 'steel', 0x8a8680, [F.x - F.r, B.top + 0.42, F.z], [F.x - F.r - 0.1, B.top + 0.42, F.z], 0.006, 6);
+    pbox('f', 'paint', 0x5a3a24, [F.x - F.r - 0.14, B.top + 0.41, F.z - 0.012], [F.x - F.r - 0.09, B.top + 0.43, F.z + 0.012]);
     cylCol([F.x, B.top, F.z], [F.x, CEIL.boiler, F.z], F.r, 'flue', 'metal');
     lamp(12.6, 5.6, CEIL.boiler, 0.5, LIGHTS.boiler, 'boiler');
     // A caged bulb on the wall over the sump (its steps and the outflow).
@@ -1009,16 +1191,67 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     point([B.x0 - 0.35, 0.45, (B.fire.z0 + B.fire.z1) / 2], LIGHTS.fire, 'sento_fire_light');
   }
   {
-    // The firewood: blocks of split scrap lumber stacked as a stair, log ends on their north faces.
+    // The firewood stacked as a stair (P7-299: split logs, not plank boxes): each block's collider is unchanged; in it lie
+    // rows of split logs along z (round billets and wedge splits, bark brown, their cut ends pale on the north face), the
+    // top row's tops on the block's top (route A lands on them), a dark core behind the gaps.
     const Wd = WOOD_STACK;
+    // An integer hash, not fract(sin(n) * 43758): Math.sin differs in its last bits between Node and Chrome, and that
+    // amplified noise moved log vertices, so the Node build's bake layout hash missed the browser's (a stale bake).
+    const hash = (n: number): number => {
+      let x = Math.imul((n | 0) ^ 0x9e3779b9, 0x85ebca6b);
+      x ^= x >>> 13;
+      x = Math.imul(x, 0xc2b2ae35);
+      x ^= x >>> 16;
+      return (x >>> 0) / 4294967296;
+    };
+    // Bark on the old wood art (grain along each log; the art is dark, so the tints are pale).
+    const bark = [0xc8a07a, 0xb08a66, 0xd4ac84, 0xa88262] as const;
+    const cut = [0xa88a62, 0x987a56, 0xb4966e, 0x8a7050] as const;
+    const pitch = 0.1;
+    /** How far a log's section reaches above (up) and below (down) its axis, for `seg` sides turned by `spin`, in radii. */
+    const reach = (seg: number, spin: number): { up: number; down: number } => {
+      let up = -1;
+      let down = -1;
+      for (let i = 0; i < seg; i++) {
+        // Cylinder points (r sin a, y, r cos a) turned about y by spin, then about x by 90 degrees: world y = -r cos(a + spin).
+        const c = Math.cos((i / seg) * Math.PI * 2 + spin);
+        up = Math.max(up, -c);
+        down = Math.max(down, c);
+      }
+      return { up, down };
+    };
     for (let k = 0; k < Wd.tops.length; k++) {
       const [z0, z1] = woodZ(k);
       const top = Wd.tops[k] as number;
-      tbox([Wd.x0, 0, z0], [Wd.x1, top, z1], lockerMat, 'firewood', 'wood', { cast: true });
-      for (let y = 0.06; y < top - 0.04; y += 0.09) {
-        for (let x = Wd.x0 + 0.05; x < Wd.x1 - 0.03; x += 0.1) {
-          const j = Math.sin(x * 31 + y * 17 + k) * 0.012;
-          pcyl('f', 'wood', (Math.round(x * 50 + y * 30) % 3) ? 0x9a7048 : 0x7a5434, [x + j, y, z1], [x + j, y, z1 + 0.012], 0.038, 7);
+      // The next block north hides this block's north face below its own top.
+      const hiddenBelow = (Wd.tops[k + 1] as number | undefined) ?? 0;
+      col([Wd.x0, 0, z0], [Wd.x1, top, z1], 'firewood', 'wood');
+      pbox('f', 'paint', 0x3a2a1c, [Wd.x0 + 0.03, 0, z0 + 0.01], [Wd.x1 - 0.03, top - 0.04, z1 - 0.025]);
+      const rows = Math.max(1, Math.round(top / (pitch * 0.9)));
+      for (let row = 0; row < rows; row++) {
+        const yc = rows === 1 ? top / 2 : top - 0.045 - ((top - 0.09) * row) / (rows - 1);
+        const shift = row % 2 ? pitch / 2 : 0;
+        const xs: number[] = [];
+        for (let x = Wd.x0 + pitch / 2 + shift; x < Wd.x1 - pitch * 0.3; x += pitch) xs.push(x);
+        for (const [ix, x] of xs.entries()) {
+          const outer = ix === 0 || ix === xs.length - 1;
+          const shown = row === 0 || yc + 0.03 > hiddenBelow;
+          if (!outer && !shown) continue;
+          const n = k * 1000 + row * 37 + Math.round(x * 100);
+          const h = hash(n);
+          const h2 = hash(n * 7 + 3);
+          const wedge = h < 0.25;
+          const seg = wedge ? 3 : 7;
+          const r = (wedge ? 0.05 : 0.043) + h2 * 0.008;
+          const spin = h * Math.PI * 2;
+          const ext = reach(seg, spin);
+          const lx = Math.min(Wd.x1 - r, Math.max(Wd.x0 + r, x + (h2 - 0.5) * 0.012));
+          // The top row's tops on the block's top, the bottom row on the floor.
+          const ly = row === 0 ? top - r * ext.up : row === rows - 1 ? r * ext.down : yc + (h - 0.5) * 0.01;
+          const za = z0 + 0.012 + h2 * 0.02;
+          const zb = z1 - 0.004 - h * 0.008;
+          pb.cyl('wood', bark[Math.floor(h2 * 4) % 4] as number, r, r, zb - za, { at: [lx, ly, (za + zb) / 2], rot: [HALF_PI, spin, 0] }, seg);
+          if (shown) pb.cyl('paint', cut[Math.floor(h * 4) % 4] as number, r * 0.86, r * 0.86, 0.004, { at: [lx, ly, zb + 0.0015], rot: [HALF_PI, spin, 0] }, seg);
         }
       }
     }

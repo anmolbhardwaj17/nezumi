@@ -387,6 +387,10 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   const paperMat = kit.surface({ texture: 'tex_paper_lantern', tint: 0xffffff, emissive: 0xff7a3a, emissiveIntensity: 0.9, wet: false });
   paperMat.emissiveMap = paperMat.map;
   practicals.push({ material: paperMat, emissiveBase: 0.9, minOn: night ? 0.2 : 0 });
+  // P7-299: the kento's paper, set back in its frame: a paler, lower glow than the festival paper (its own copy read as a
+  // flat red square from the path); a dull albedo, since its own candle's light 0.45 m off the north face burned a pale one white.
+  const kentoPaperMat = kit.surface({ color: 0x766c60, roughness: 0.95, metalness: 0, emissive: 0xffbe78, emissiveIntensity: 0.3, wet: false });
+  practicals.push({ material: kentoPaperMat, emissiveBase: 0.3, minOn: night ? 0.2 : 0 });
   const shojiMat = kit.track(new THREE.MeshStandardMaterial({ color: 0xe8dcc0, roughness: 0.9, emissive: 0xffd8a0, emissiveIntensity: night ? 0.55 : 0 }));
   shojiMat.envMapIntensity = 0.1;
   // P4-023: the priest house's glazed sliding door, frosted and lit from the entrance hall behind it.
@@ -724,16 +728,74 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     tbox([K.base.x0, 0, K.base.z0], [K.base.x1, K.base.top, K.base.z1], stoneMat, 'kento_base', 'concrete');
     // P4-023: its body in the old darker cypress (the pale hinoki burned white a hand from its own candle's light).
     tbox([K.x0, K.base.top, K.z0], [K.x1, K.window[0], K.z1], kentoMat, 'kento_body', 'wood', true);
-    // The window storey: corner posts, a paper screen on each face (lit), the top block, the cap.
-    for (const [x, z] of [[K.x0, K.z0], [K.x1, K.z0], [K.x0, K.z1], [K.x1, K.z1]] as const) pbox('p', 'wood', 0x6a5038, [x - (x === K.x0 ? 0 : 0.035), K.window[0], z - (z === K.z0 ? 0 : 0.035)], [x + (x === K.x0 ? 0.035 : 0), K.window[1], z + (z === K.z0 ? 0.035 : 0)]);
-    const paper = new THREE.BoxGeometry(K.x1 - K.x0 - 0.03, K.window[1] - K.window[0], K.z1 - K.z0 - 0.03);
-    const pm = mesh(paper, paperMat, [(K.x0 + K.x1) / 2, (K.window[0] + K.window[1]) / 2, (K.z0 + K.z1) / 2], { dynamic: true });
+    // P7-299: a wooden kento, not a red square on a post: a dark foot plate and a shelf (nakadai) round the post, a framed
+    // fire box (corner posts, top and bottom rails, a shoji lattice over each window) with its paper set 8 mm back inside
+    // the frame and glowing low and warm, a frieze over it and a hipped copper roof with a flat crown (the rat's landing).
+    // Everything stays inside the collider on the west face (the climb face) but the roof's thin eave. The candle's light
+    // stands outside the lantern and casts no shadow, so every face turned to it burns: keep recesses and overhangs shallow.
+    const cx = (K.x0 + K.x1) / 2;
+    const cz = (K.z0 + K.z1) / 2;
+    const [w0, w1] = K.window;
+    const frame = 0x4a3626;
+    pbox('p', 'paint', 0x3a2a1e, [K.x0, K.base.top, K.z0 - 0.012], [K.x1 + 0.012, K.base.top + 0.07, K.z1 + 0.012]);
+    pbox('p', 'paint', 0x3a2a1e, [K.x0, w0 - 0.05, K.z0 - 0.014], [K.x1 + 0.014, w0, K.z1 + 0.014]);
+    // The shelf's brackets under it (south, north and east faces).
+    for (const z of [K.z0 + 0.06, K.z1 - 0.06]) pbox('p', 'paint', 0x32241a, [K.x1, w0 - 0.11, z - 0.012], [K.x1 + 0.012, w0 - 0.05, z + 0.012]);
+    for (const x of [K.x0 + 0.08, K.x1 - 0.08]) for (const z of [K.z0 - 0.012, K.z1]) pbox('p', 'paint', 0x32241a, [x - 0.012, w0 - 0.11, z], [x + 0.012, w0 - 0.05, z + 0.012]);
+    // Corner posts and the top and bottom rails of the fire box (solid bands: the paper box is solid behind them).
+    const post = 0.035;
+    for (const [x, z] of [[K.x0, K.z0], [K.x1, K.z0], [K.x0, K.z1], [K.x1, K.z1]] as const) pbox('p', 'paint', frame, [x - (x === K.x0 ? 0 : post), w0, z - (z === K.z0 ? 0 : post)], [x + (x === K.x0 ? post : 0), w1, z + (z === K.z0 ? post : 0)]);
+    const railLo = 0.035;
+    const railHi = 0.04;
+    pbox('p', 'paint', frame, [K.x0, w0, K.z0], [K.x1, w0 + railLo, K.z1]);
+    pbox('p', 'paint', frame, [K.x0, w1 - railHi, K.z0], [K.x1, w1, K.z1]);
+    const inset = 0.008;
+    const paper = new THREE.BoxGeometry(K.x1 - K.x0 - 2 * inset, w1 - w0, K.z1 - K.z0 - 2 * inset);
+    const pm = mesh(paper, kentoPaperMat, [cx, (w0 + w1) / 2, cz], { dynamic: true });
     pm.name = 'ish_kento_paper';
     pm.userData['reflectCard'] = false;
-    // Thin muntins over the paper (west and east faces: the climb face keeps them flush).
-    for (let y = K.window[0] + 0.1; y < K.window[1] - 0.04; y += 0.1) for (const x of [K.x0 - 0.002, K.x1 - 0.004]) pbox('p', 'wood', 0x5a4030, [x, y, K.z0 + 0.02], [x + 0.006, y + 0.012, K.z1 - 0.02]);
-    tbox([K.x0, K.window[1], K.z0], [K.x1, K.top - 0.02, K.z1], kentoMat, 'kento_head', null);
-    tbox([K.x0 - 0.02, K.top - 0.02, K.z0 - 0.02], [K.x1 + 0.02, K.top, K.z1 + 0.02], darkWoodMat, 'kento_cap', null);
+    // The shoji lattice on each face: two uprights and two cross bars in the opening, from the paper out to 4 mm inside the
+    // face (the west face's bars stay behind the climb face).
+    const bar = 0.008;
+    const ya = w0 + railLo;
+    const yb = w1 - railHi;
+    const lat = 0x5a4232;
+    for (const s of [-1, 1] as const) {
+      // West (s -1) and east (s 1) faces: bars run along z.
+      const xIn = s < 0 ? K.x0 + inset : K.x1 - inset;
+      const xOut = s < 0 ? K.x0 + 0.004 : K.x1 - 0.004;
+      const [xa, xb] = [Math.min(xIn, xOut), Math.max(xIn, xOut)];
+      for (const t of [1 / 3, 2 / 3]) {
+        const z = K.z0 + post + (K.z1 - K.z0 - 2 * post) * t;
+        pbox('p', 'paint', lat, [xa, ya, z - bar / 2], [xb, yb, z + bar / 2]);
+        const y = ya + (yb - ya) * t;
+        pbox('p', 'paint', lat, [xa, y - bar / 2, K.z0 + post], [xb, y + bar / 2, K.z1 - post]);
+      }
+      // South (s -1) and north (s 1) faces: bars run along x.
+      const zIn = s < 0 ? K.z0 + inset : K.z1 - inset;
+      const zOut = s < 0 ? K.z0 + 0.004 : K.z1 - 0.004;
+      const [za, zb] = [Math.min(zIn, zOut), Math.max(zIn, zOut)];
+      for (const t of [1 / 3, 2 / 3]) {
+        const x = K.x0 + post + (K.x1 - K.x0 - 2 * post) * t;
+        pbox('p', 'paint', lat, [x - bar / 2, ya, za], [x + bar / 2, yb, zb]);
+        const y = ya + (yb - ya) * t;
+        pbox('p', 'paint', lat, [K.x0 + post, y - bar / 2, za], [K.x1 - post, y + bar / 2, zb]);
+      }
+    }
+    // The frieze over the fire box, then the hipped roof: a square frustum (a four sided cylinder turned 45 degrees) from
+    // its eave out over every face down to its flat crown, and a thin fascia under the eave's edge.
+    const roofY0 = K.top - 0.085;
+    tbox([K.x0, w1, K.z0], [K.x1, roofY0, K.z1], kentoMat, 'kento_head', null);
+    const half = (K.x1 - K.x0) / 2;
+    const eave = 0.034;
+    const crown = half + 0.018;
+    const roof = 0x4e6a5c;
+    pb.cyl('paint', roof, crown * Math.SQRT2, (half + eave) * Math.SQRT2, 0.072, { at: [cx, roofY0 + 0.036, cz], rot: [0, Math.PI / 4, 0] }, 4, true);
+    // Its soffit near black: the candle's shadowless light just under it burned a lighter one white.
+    pbox('p', 'paint', 0x0a0806, [cx - half - eave, roofY0 - 0.002, cz - half - eave], [cx + half + eave, roofY0 + 0.001, cz + half + eave]);
+    pbox('p', 'paint', 0x5a7868, [cx - crown, roofY0 + 0.072, cz - crown], [cx + crown, K.top, cz + crown]);
+    // A ridge knob would sit where the rat lands: a low copper boss at each crown corner instead.
+    for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const) psph('p', 'paint', 0x6a8a78, [cx + dx * (crown - 0.012), K.top, cz + dz * (crown - 0.012)], 0.011, 6, [1, 0.6, 1]);
     col([K.x0, K.base.top, K.z0], [K.x1, K.top, K.z1], 'kento', 'wood');
     // Its candle behind the paper (P4-023: the gem's light sits just off the north window, toward the path; inside the
     // kento's collider the gem never saw it).

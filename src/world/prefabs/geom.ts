@@ -42,6 +42,34 @@ export function tiledPlane(w: number, h: number, tileMeters: number): THREE.Plan
   return g;
 }
 
+/**
+ * P7-299: world planar UVs for a non indexed geometry with no useful UVs (a `bevelBoxGeometry`): each triangle is projected
+ * on the axis plane its face normal points along most (x faces take (z, y), y faces (x, z), z faces (x, y)), one texture
+ * tile per `tileMeters`. Call it after the geometry is placed (the UVs follow world position).
+ */
+export function planarUv(geo: THREE.BufferGeometry, tileMeters: number): THREE.BufferGeometry {
+  const pos = geo.getAttribute('position') as THREE.BufferAttribute;
+  const uv = new Float32Array(pos.count * 2);
+  const a = new THREE.Vector3();
+  const b = new THREE.Vector3();
+  const c = new THREE.Vector3();
+  for (let t = 0; t + 2 < pos.count; t += 3) {
+    a.fromBufferAttribute(pos, t);
+    b.fromBufferAttribute(pos, t + 1);
+    c.fromBufferAttribute(pos, t + 2);
+    const n = b.clone().sub(a).cross(c.clone().sub(a));
+    const [ax, ay, az] = [Math.abs(n.x), Math.abs(n.y), Math.abs(n.z)];
+    for (let k = 0; k < 3; k++) {
+      const p = k === 0 ? a : k === 1 ? b : c;
+      const [u, v] = ay >= ax && ay >= az ? [p.x, p.z] : ax >= az ? [p.z, p.y] : [p.x, p.y];
+      uv[(t + k) * 2] = u / tileMeters;
+      uv[(t + k) * 2 + 1] = v / tileMeters;
+    }
+  }
+  geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  return geo;
+}
+
 /** Meters per texture repeat of a material made by `SurfaceKit.surface` (plain colour materials get `fallback`). */
 export const tileForMaterial = (mat: THREE.Material, fallback = 0.5): number => (mat.userData['tileMeters'] as number | undefined) ?? fallback;
 
