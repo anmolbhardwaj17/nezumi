@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-17T18:25:04.615Z",
+  "updated": "2026-11-17T18:25:13.324Z",
   "phases": [
     {
       "id": "P0",
@@ -23146,12 +23146,13 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "doing",
+      "status": "skipped",
       "attempts": 1,
       "notes": [
         "Anmol 2026-11-17: use ElevenLabs Voice Design (custom voices from a text prompt) instead of library voices. One account is kept, so designed voices are fine. For each main character write a design prompt from STORY.md and the dialogue: species (a rat), age, size, energy, accent, pace (quick, snappy, cartoon or anime style, never slow), and a sample line from their real dialogue. Use the text-to-voice design endpoint to make 3 previews per character (v3 based design where available), listen-ready on the Listening page, then save the picked preview as a voice in the account (text-to-voice create) and record its voice id in voice_cast.json. Keep the toon post process as an optional extra per character (Anmol can compare raw vs light vs strong). Anmol listens on the laptop (localhost:4477/listening), not the phone. Budget about 1500 credits; report credits per design call. Design prompts and picks recorded in harness/data/voice_design.json so they can be redone.",
         "Built and tested with a fake client (5728 tests pass, 0 credits used). Blocked on Anmol: the nezumi API key lacks the voice_generation permission (HTTP 401). After he enables Voice Generation (and Voices write), run elevenlabs.mjs design --approved --only haru, check cost and preview count, then the rest; test create and remove with haru before he picks. Follow-ups: account has 3 voice slots for 6 characters (render pattern create, render, delete; seed repeatability unconfirmed); a round 1 save overwrites a round 2 entry in voice_cast.json.",
-        "Live: 15 designed previews for haru, ginko, miso, tetsu, denki (796 credits; 7401 left). Kobu blocked twice by ElevenLabs safety filter (child voice design, HTTP 403 blocked_generation, 0 credits). Do not keep rewording to get past it; Kobu needs another route chosen by Anmol (library cartoon voice, round 1 candidate, or a recorded voice)."
+        "Live: 15 designed previews for haru, ginko, miso, tetsu, denki (796 credits; 7401 left). Kobu blocked twice by ElevenLabs safety filter (child voice design, HTTP 403 blocked_generation, 0 credits). Do not keep rewording to get past it; Kobu needs another route chosen by Anmol (library cartoon voice, round 1 candidate, or a recorded voice).",
+        "skipped: Superseded: Voice Design tooling built here, previews made, and the cast finalized by Anmol through P7-349 (voice_cast.json, 24 picks)."
       ],
       "created": "2026-11-17T15:21:53.176Z",
       "started": "2026-11-17T15:58:48.297Z"
@@ -23279,8 +23280,8 @@
       "agent": "builder",
       "priority": 1,
       "kind": "content",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "Anmol 2026-11-17: generate without acting directions first (add v3 tags later only if delivery is flat); 60 to 80 MB of voice mp3 in public/assets is fine. Each step on his approval: 3 line test done (vo_M01_001 to 003, 33 credits, 0 failed), then chapter 1, then the rest.",
         "Chapter 1 complete 2026-11-17: 409 lines, 0 failed, 17 MB, about 7,950 credits in total (real rate about 0.43 credits per character, not 0.22). Balance 58,113. Waiting for Anmol to listen before chapters 2 to 5 (about 33,000 credits at the real rate).",
@@ -23288,7 +23289,8 @@
         "Anmol 2026-11-17: echo test (gentle and medium ffmpeg cleanup) made no audible difference; keep voices as generated. Next: match captions and cutscenes to the audio (the verifier reports caption vs clip length mismatches; fix those in a follow-up).",
         "attempt 1 failed: Verifier FAIL on a177d11b: coverage fine (2198 of 2206 referenced ids have clips; 6 kit_shiro mews skipped by design, 2 TEST fixtures), subtitles already follow voice length plus 0.25 s, quick OK. But --mission M01,M41 0/2: the line-cut check in src/missions/runtime/mission.ts checkCut (and lastStory) compares against the text estimate seconds, while real playback is voice length plus 0.25 s, so a shorter voice line is flagged as cut (M01_060 up 2.35 of 2.51 s; M41_040 up 5.93 of 6.16 s). Fix: use the effective on screen time (voice duration plus tail) in checkCut and lastStory; confirm audio.stats shows voices playing in M01; rerun M01, M41 and a few missions per chapter."
       ],
-      "created": "2026-11-17T17:24:19.201Z"
+      "created": "2026-11-17T17:24:19.201Z",
+      "started": "2026-11-17T18:25:13.323Z"
     }
   ]
 }
