@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-17T03:06:55.637Z",
+  "updated": "2026-11-17T04:18:38.721Z",
   "phases": [
     {
       "id": "P0",
@@ -21834,7 +21834,7 @@
       "agent": "builder",
       "priority": 2,
       "kind": "polish",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "From P7-282 verifier (gadoshita polish): bag heaps read as smooth balloons, top bag sinks into the two under it; downpipe too clean white; odd orange stain under the junction box; west arch floor still sparse.",
@@ -21848,7 +21848,11 @@
         "2026-11-17: the collected polish notes 1 to 7 moved to new tasks (gadoshita and shotengai, pachinko and kujo, crates and watch post, shrine). Do only the original scope plus note 8's kitchen part: prop studio audit tile kit_counter_b round hot spot (studio fill too close to deep props) and kit_counter_a faint glow at rat eye."
       ],
       "created": "2026-11-14T08:40:31.072Z",
-      "started": "2026-11-17T03:06:55.636Z"
+      "started": "2026-11-17T03:06:55.636Z",
+      "done": "2026-11-17T04:18:38.651Z",
+      "summary": "Kurosawa roof: parapet puddles, debris, litter, south and east cable runs, old AC unit in the far corner (only new solid, fight lines open). Sento changing room: umbrella stand moved into the entrance view, slipper rack, warm wall lamp (bake fills only), towel basket, standing fan. Kitchen back door: shared bamboo broom and rice sack, both eras, bin hide way kept. Prop studio adds the shown prop's colliders, so the counter hot spot is gone. Verifier PASS: shiro_cam, kurosawa_views, sento_views, sento_medium_dpr2 (60 fps), ramen_kitchen_night_views ok; bake test 61/61; M49 and M26 ok with 0 detections; props grounded and readable; quick fresh and ok.",
+      "verified": "verifier PASS on snapshot 15e9f2aa (2026-11-17)",
+      "commit": "15e9f2aa"
     },
     {
       "id": "P7-288",
@@ -22744,10 +22748,11 @@
       "agent": "builder",
       "priority": 3,
       "kind": "polish",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-11-17T03:06:55.455Z"
+      "created": "2026-11-17T03:06:55.455Z",
+      "started": "2026-11-17T04:09:45.990Z"
     },
     {
       "id": "P7-329",
@@ -22763,7 +22768,9 @@
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "Kurosawa polish from P7-287 verifier: kurosawa_wall_tetsu_parapet close-up is dim (mean 0.076); new roof edge litter and puddles show only in close-ups, an edge light or a parapet pose would bring them out."
+      ],
       "created": "2026-11-17T03:06:55.500Z"
     },
     {
