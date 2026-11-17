@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-17T11:50:19.382Z",
+  "updated": "2026-11-17T12:05:55.689Z",
   "phases": [
     {
       "id": "P0",
@@ -23006,6 +23006,23 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-17T11:34:06.424Z"
+    },
+    {
+      "id": "P7-340",
+      "phase": "P7",
+      "title": "harbor_medium_dpr2 hangs in the verify snapshot (browser idle, no timeout inside verify)",
+      "desc": "Twice on 2026-11-17 (snapshots 7b13c451 at high load and 5bf550b9 at load 8) verify --only ...,harbor_medium_dpr2 in .worktrees/verify stopped after harbor_route_d: Chrome idle at 0.4 percent CPU, no new shots, the run never ends (once for 2 h). The P7-331 builder ran harbor_medium_dpr2 ok in the main checkout. Find where it waits (scenario script wait without a timeout, an asset or file missing in a worktree, the harbor storm or region load never firing ready) and fix it; also give verify.mjs a per scenario wall clock timeout so one stuck scenario fails with a reason instead of hanging the whole run.",
+      "accept": [
+        "harbor_medium_dpr2 runs ok in a fresh snapshot worktree 3 times; a scenario forced to hang fails with a timeout reason within its limit and the run continues; quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-17T12:05:55.689Z"
     }
   ]
 }
