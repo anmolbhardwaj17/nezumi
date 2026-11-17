@@ -70,7 +70,7 @@
     },
     "kobu": {
       "name": "Kobu",
-      "prompt": "A young boy cartoon rat pup, about 8 years old, small and chubby, clumsy and easily scared. High, squeaky, child-like boy voice, enthusiastic and tearful by turns, proud when he is brave. Quick, excited, animated delivery like a cartoon kid, never slow or whiny. Neutral accent.",
+      "prompt": "A small, round cartoon rat pup character from an animated adventure, the youngest of the gang. Light, bright, squeaky male character voice with a playful wobble, eager and a little nervous, proud when he finds his courage. Quick, bouncy, excitable animated delivery, never slow or whiny. Neutral accent.",
       "sampleText": "Rain hides our steps. Ginko said so! The cap! It is running away! Haru... I am being brave. Come back.",
       "sampleLines": [
         "vo_M41_bark_kobu_rain_3",
@@ -79,5 +79,212 @@
       ]
     }
   },
-  "outputs": {}
+  "outputs": {
+    "haru": [
+      {
+        "n": 1,
+        "id": "2s6pAHNlXHaotb2qUBap",
+        "duration": 8.518625,
+        "language": "en",
+        "seed": null,
+        "files": {
+          "raw": "assets_inbox/audio_pilot/voices/design/haru/preview_1_raw.mp3",
+          "light": "assets_inbox/audio_pilot/voices/design/haru/preview_1_light.mp3",
+          "strong": "assets_inbox/audio_pilot/voices/design/haru/preview_1_strong.mp3"
+        },
+        "at": "2026-11-17T16:11:46.421Z"
+      },
+      {
+        "n": 2,
+        "id": "QXBp6Jz4umtzBEIQkvjo",
+        "duration": 8.675375,
+        "language": "en",
+        "seed": null,
+        "files": {
+          "raw": "assets_inbox/audio_pilot/voices/design/haru/preview_2_raw.mp3",
+          "light": "assets_inbox/audio_pilot/voices/design/haru/preview_2_light.mp3",
+          "strong": "assets_inbox/audio_pilot/voices/design/haru/preview_2_strong.mp3"
+        },
+        "at": "2026-11-17T16:11:46.645Z"
+      },
+      {
+        "n": 3,
+        "id": "mNFyzq2kRD6Zb4cItg9x",
+        "duration": 8.9105,
+        "language": "en",
+        "seed": null,
+        "files": {
+          "raw": "assets_inbox/audio_pilot/voices/design/haru/preview_3_raw.mp3",
+          "light": "assets_inbox/audio_pilot/voices/design/haru/preview_3_light.mp3",
+          "strong": "assets_inbox/audio_pilot/voices/design/haru/preview_3_strong.mp3"
+        },
+        "at": "2026-11-17T16:11:46.871Z"
+      }
+    ],
+    "ginko": [
+      {
+        "n": 1,
+        "id": "LuKXwUhwqRFbDjPqljE5",
+        "duration": 12.0451875,
+        "language": "en",
+        "seed": null,
+        "files": {
+          "raw": "assets_inbox/audio_pilot/voices/design/ginko/preview_1_raw.mp3",
+          "light": "assets_inbox/audio_pilot/voices/design/ginko/preview_1_light.mp3",
+          "strong": "assets_inbox/audio_pilot/voices/design/ginko/preview_1_strong.mp3"
+        },
+        "at": "2026-11-17T16:12:07.125Z"
+      },
+      {
+        "n": 2,
+        "id": "l0aNIPOFZXL5kLP4WhQO",
+        "duration": 11.235375,
+        "language": "en",
+        "seed": null,
+        "files": {
+          "raw": "assets_inbox/audio_pilot/voices/design/ginko/preview_2_raw.mp3",
+          "light": "assets_inbox/audio_pilot/voices/design/ginko/preview_2_light.mp3",
+          "strong": "assets_inbox/audio_pilot/voices/design/ginko/preview_2_strong.mp3"
+        },
+        "at": "2026-11-17T16:12:07.471Z"
+      },
+      {
+        "n": 3,
+        "id": "N3AbeKjcSwvud0HOSnkt",
+        "duration": 12.7505,
+        "language": "en",
+        "seed": null,
+        "files": {
+          "raw": "assets_inbox/audio_pilot/voices/design/ginko/preview_3_raw.mp3",
+          "light": "assets_inbox/audio_pilot/voices/design/ginko/preview_3_light.mp3",
+          "strong": "assets_inbox/audio_pilot/voices/design/ginko/preview_3_strong.mp3"
+        },
+        "at": "2026-11-17T16:12:07.734Z"
+      }
+    ],
+    "miso": [
+      {
+        "n": 1,
+        "id": "cvPXEQXDiABjBLK8RHLY",
+        "duration": 13.87375,
+        "language": "en",
+        "seed": null,
+        "files": {
+          "raw": "assets_inbox/audio_pilot/voices/design/miso/preview_1_raw.mp3",
+          "light": "assets_inbox/audio_pilot/voices/design/miso/preview_1_light.mp3",
+          "strong": "assets_inbox/audio_pilot/voices/design/miso/preview_1_strong.mp3"
+        },
+        "at": "2026-11-17T16:12:20.144Z"
+      },
+      {
+        "n": 2,
+        "id": "W7WqW7IvtdfhKTGGQgox",
+        "duration": 14.2916875,
+        "language": "en",
+        "seed": null,
+        "files": {
+          "raw": "assets_inbox/audio_pilot/voices/design/miso/preview_2_raw.mp3",
+          "light": "assets_inbox/audio_pilot/voices/design/miso/preview_2_light.mp3",
+          "strong": "assets_inbox/audio_pilot/voices/design/miso/preview_2_strong.mp3"
+        },
+        "at": "2026-11-17T16:12:20.407Z"
+      },
+      {
+        "n": 3,
+        "id": "oVjpDBFrmuEjxbrAocjU",
+        "duration": 16.5905,
+        "language": "en",
+        "seed": null,
+        "files": {
+          "raw": "assets_inbox/audio_pilot/voices/design/miso/preview_3_raw.mp3",
+          "light": "assets_inbox/audio_pilot/voices/design/miso/preview_3_light.mp3",
+          "strong": "assets_inbox/audio_pilot/voices/design/miso/preview_3_strong.mp3"
+        },
+        "at": "2026-11-17T16:12:20.723Z"
+      }
+    ],
+    "tetsu": [
+      {
+        "n": 1,
+        "id": "fJOYrUHeN5dg8LE2NAdH",
+        "duration": 17.2435625,
+        "language": "en",
+        "seed": null,
+        "files": {
+          "raw": "assets_inbox/audio_pilot/voices/design/tetsu/preview_1_raw.mp3",
+          "light": "assets_inbox/audio_pilot/voices/design/tetsu/preview_1_light.mp3",
+          "strong": "assets_inbox/audio_pilot/voices/design/tetsu/preview_1_strong.mp3"
+        },
+        "at": "2026-11-17T16:12:32.456Z"
+      },
+      {
+        "n": 2,
+        "id": "PJduA72Y0eRKouY6dFwn",
+        "duration": 16.8516875,
+        "language": "en",
+        "seed": null,
+        "files": {
+          "raw": "assets_inbox/audio_pilot/voices/design/tetsu/preview_2_raw.mp3",
+          "light": "assets_inbox/audio_pilot/voices/design/tetsu/preview_2_light.mp3",
+          "strong": "assets_inbox/audio_pilot/voices/design/tetsu/preview_2_strong.mp3"
+        },
+        "at": "2026-11-17T16:12:32.878Z"
+      },
+      {
+        "n": 3,
+        "id": "TAB2luE6YV7r1Bv2GY6L",
+        "duration": 14.84025,
+        "language": "en",
+        "seed": null,
+        "files": {
+          "raw": "assets_inbox/audio_pilot/voices/design/tetsu/preview_3_raw.mp3",
+          "light": "assets_inbox/audio_pilot/voices/design/tetsu/preview_3_light.mp3",
+          "strong": "assets_inbox/audio_pilot/voices/design/tetsu/preview_3_strong.mp3"
+        },
+        "at": "2026-11-17T16:12:33.165Z"
+      }
+    ],
+    "denki": [
+      {
+        "n": 1,
+        "id": "x1JAc2nkksIor8gr42Y0",
+        "duration": 12.201875,
+        "language": "en",
+        "seed": null,
+        "files": {
+          "raw": "assets_inbox/audio_pilot/voices/design/denki/preview_1_raw.mp3",
+          "light": "assets_inbox/audio_pilot/voices/design/denki/preview_1_light.mp3",
+          "strong": "assets_inbox/audio_pilot/voices/design/denki/preview_1_strong.mp3"
+        },
+        "at": "2026-11-17T16:12:48.019Z"
+      },
+      {
+        "n": 2,
+        "id": "PDNm5SnFA9pYnVCymKl5",
+        "duration": 14.2133125,
+        "language": "en",
+        "seed": null,
+        "files": {
+          "raw": "assets_inbox/audio_pilot/voices/design/denki/preview_2_raw.mp3",
+          "light": "assets_inbox/audio_pilot/voices/design/denki/preview_2_light.mp3",
+          "strong": "assets_inbox/audio_pilot/voices/design/denki/preview_2_strong.mp3"
+        },
+        "at": "2026-11-17T16:12:48.265Z"
+      },
+      {
+        "n": 3,
+        "id": "FtqvuuqGNeLvJgl9pQfK",
+        "duration": 12.201875,
+        "language": "en",
+        "seed": null,
+        "files": {
+          "raw": "assets_inbox/audio_pilot/voices/design/denki/preview_3_raw.mp3",
+          "light": "assets_inbox/audio_pilot/voices/design/denki/preview_3_light.mp3",
+          "strong": "assets_inbox/audio_pilot/voices/design/denki/preview_3_strong.mp3"
+        },
+        "at": "2026-11-17T16:12:48.506Z"
+      }
+    ]
+  },
+  "credits": {}
 }
