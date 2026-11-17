@@ -8,7 +8,9 @@ export const TARGET_LUFS = -20;
 export const TARGET_TP = -1.5;
 export const RATE_MEASURED = 0.22; // credits per character, measured for v3
 export const RATE_HIGH = 1; // credits per character, worst case (also what the guard assumes before a call)
-export const SUB_TTL_MS = 15000; // re-read the subscription balance at most this often (its endpoint is rate limited)
+// Anmol 2026-11-17: no balance reads during a run (he checks the portal). The balance is read once at the start;
+// after that the ledger (credits this tool logged) plus the key cap on ElevenLabs' side and the run budget guard it.
+export const SUB_TTL_MS = Number.POSITIVE_INFINITY;
 export const SEC_PER_CALL = 4; // rough: request plus download of one short line
 export const SEC_POST = 1.2; // rough: ffmpeg two-pass normalise plus the checks
 
