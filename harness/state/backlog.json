@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-17T05:16:41.382Z",
+  "updated": "2026-11-17T05:47:45.773Z",
   "phases": [
     {
       "id": "P0",
@@ -22517,14 +22517,16 @@
       "agent": "builder",
       "priority": 3,
       "kind": "polish",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "Also koban polish from P7-283 verifier: blue mop bucket at the hall view's right edge is large and saturated; interrogation and camera room dressing subtle at rat eye; pachinko extinguisher bracket barely visible from the game camera; take one arcade carton and prize counter label close-up.",
         "Harbor polish from P7-280 verifier: crane leg yellow very saturated (girder tint 0xd0a028, take some chroma off); storm dock_edge close pose shows a near blown cream surface by a lamp; day sky through the warehouse door is a plain gradient.",
-        "Shotengai polish from P7-277 verifier: day street_west and street_east dressing small and distant, one more item per pier; NPC broom handle reads as a large pale yellow bar at the frame edge in day pachinko_entrance and street_west; blue bag at the street_west right edge slightly clipped; green bin at the left edge of koban_corner."
+        "Shotengai polish from P7-277 verifier: day street_west and street_east dressing small and distant, one more item per pier; NPC broom handle reads as a large pale yellow bar at the frame edge in day pachinko_entrance and street_west; blue bag at the street_west right edge slightly clipped; green bin at the left edge of koban_corner.",
+        "Shotengai note moved to P7-327; this task covers back alley, koban and harbor."
       ],
-      "created": "2026-11-15T02:47:40.327Z"
+      "created": "2026-11-15T02:47:40.327Z",
+      "started": "2026-11-17T05:38:35.685Z"
     },
     {
       "id": "P7-318",
@@ -22733,7 +22735,9 @@
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "Moved from P7-317: shotengai polish from P7-277 verifier: day street_west and street_east dressing small and distant, one more item per pier; NPC broom handle reads as a large pale yellow bar at the frame edge in day pachinko_entrance and street_west; blue bag at the street_west right edge slightly clipped; green bin at the left edge of koban_corner."
+      ],
       "created": "2026-11-17T03:06:55.410Z"
     },
     {
@@ -22774,7 +22778,8 @@
       "attempts": 0,
       "notes": [
         "Kurosawa polish from P7-287 verifier: kurosawa_wall_tetsu_parapet close-up is dim (mean 0.076); new roof edge litter and puddles show only in close-ups, an edge light or a parapet pose would bring them out.",
-        "Polish from P7-328 verifier: pk_route_b_2 dim margin thin (0.099 vs 0.09); kujo west pallet lamp lens has a hot white core; kujo gas corridor red wall glow is a flat soft patch."
+        "Polish from P7-328 verifier: pk_route_b_2 dim margin thin (0.099 vs 0.09); kujo west pallet lamp lens has a hot white core; kujo gas corridor red wall glow is a flat soft patch.",
+        "Polish from P7-330 verifier: a thin teal ring shows at the rat's feet on the shrine gate step (p7_330_after_lip_game), predates P7-330; find what it is and whether it should show there."
       ],
       "created": "2026-11-17T03:06:55.500Z"
     },
@@ -22790,11 +22795,15 @@
       "agent": "builder",
       "priority": 4,
       "kind": "polish",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-17T03:06:55.546Z",
-      "started": "2026-11-17T05:08:21.510Z"
+      "started": "2026-11-17T05:08:21.510Z",
+      "done": "2026-11-17T05:47:45.701Z",
+      "summary": "Shrine moon shaft ish_vol_moon now starts 0.3 m above the torii tops (was in open sky), so the end-on blob looking straight up at trees_n is gone. Gate step fronts get per-stone tone, a damp foot, stains, a worn chipped edge and hairline cracks. Verifier PASS: before and after straight-up shots compared, no cut-off shaft in normal views, steps read as worn stone at 1x, inari_shrine_views and medium_dpr2 ok (574k tris, 60 fps), M23 ok, quick fresh and ok.",
+      "verified": "verifier PASS on snapshot a175cecb (2026-11-17)",
+      "commit": "a175cecb"
     }
   ]
 }
