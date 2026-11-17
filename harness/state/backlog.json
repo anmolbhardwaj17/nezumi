@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-16T23:51:37.454Z",
+  "updated": "2026-11-17T00:03:35.552Z",
   "phases": [
     {
       "id": "P0",
@@ -22645,6 +22645,23 @@
         "From P7-303 verifier: the wardrobe garments sit in a dark corner (small and dim at normal distance), a little rim light would help; white-yellow glow blob on the floor beside the bowl in den_hub_miso (pre-existing); den hatch hinges not visible at play distance."
       ],
       "created": "2026-11-16T23:18:42.439Z"
+    },
+    {
+      "id": "P7-325",
+      "phase": "P7",
+      "title": "Ramen kitchen floor: check for baked wedges from the holed drain slab",
+      "desc": "From P7-309: the shotengai's hard lit wedge and black diagonal came from a floor slab with the drain hole cut in it (long thin triangles that spread dark bake points). ramen_kitchen's floor is still one slab with its drain cut in (src/world/regions/ramen_kitchen/index.ts about line 236). Shoot it from above and at rat eye at night with the bake on and off; if it shows wedges or lines, build it from floorPieces (src/world/regions/shotengai/layout.ts) and rebake every ramen_kitchen time.",
+      "accept": [
+        "top and rat-eye kitchen floor views read by eye: no baked wedge or line; ramen_kitchen bakes fresh; kitchen look and views ok; M02 ok; quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-17T00:03:35.552Z"
     }
   ]
 }

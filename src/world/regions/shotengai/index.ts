@@ -53,6 +53,7 @@ import {
   CAN_CRATE,
   DRAIN_A,
   DRAIN_B,
+  floorPieces,
   FLOOR_SURFACES,
   HALVES,
   halfOf,
@@ -420,8 +421,14 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   // The colliders are plain boxes (the rat walks over the grates); the human navmesh floor is a hidden box over the arcade.
   const F = SG.wall;
   for (const [id, h] of Object.entries(HALVES) as Array<[HalfId, { x0: number; x1: number }]>) {
-    const holes = [DRAIN_A, DRAIN_B].filter((d) => halfOf(d.x) === id).map((d) => ({ x: d.x, z: d.z, outline: openingShape('open_gutter_pit').cut }));
-    mesh(holedSlab(floorSlab(h.x0, h.x1, -F, F, -0.3, 0, holes, tileOf('tex_tile_arcade_wet'))), tile, [0, 0, 0], { half: id });
+    const drains = [DRAIN_A, DRAIN_B].filter((d) => halfOf(d.x) === id);
+    // P7-309: the slab is cut in plain rectangles round a small piece holding the drain pit. One slab with the hole in it
+    // triangulated into slivers fanning from the hole to the far corners, and the bake's vertex light spread along them in
+    // hard edged wedges and lines (the pale wedge by the vending row's west end in the opening's s1).
+    for (const r of floorPieces(h.x0, h.x1, -F, F, drains, 0.8)) {
+      const holes = drains.filter((d) => d.x > r.x0 && d.x < r.x1 && d.z > r.z0 && d.z < r.z1).map((d) => ({ x: d.x, z: d.z, outline: openingShape('open_gutter_pit').cut }));
+      mesh(holedSlab(floorSlab(r.x0, r.x1, r.z0, r.z1, -0.3, 0, holes, tileOf('tex_tile_arcade_wet'))), tile, [0, 0, 0], { half: id });
+    }
     colliders.push(boxFromBounds([h.x0, -0.3, -F], [h.x1, 0, F], { tag: `floor_${id}`, surface: 'tile' }));
   }
   const navFloor = new THREE.Mesh(tiledBox(SG.x1 - 0.6, 0.3, 2 * SG.front - 0.1, 1), tile);
