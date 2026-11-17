@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-17T14:57:43.182Z",
+  "updated": "2026-11-17T15:00:07.243Z",
   "phases": [
     {
       "id": "P0",
@@ -23082,6 +23082,40 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-17T14:26:20.385Z"
+    },
+    {
+      "id": "P7-343",
+      "phase": "P7",
+      "title": "Phone HUD: fight strip type too small; LINE button under the Thread-Line chip; long captions reach 3 lines",
+      "desc": "From P7-338: on phone the fight strip kicker and sub land near 10 px after the 0.74 scale; the LINE touch button sits a few px under the Thread-Line chip; captions over about 100 characters wrap to 3 lines in the narrow touch gap. Raise fight strip type to 12 px or more on phone, clear the LINE button from the chip, and cap caption lines at 2 (shorter lines in the script or a slightly wider box when no stick is held).",
+      "accept": [
+        "phone and tablet shots of a fight, a thread line moment and a long caption: type 12 px or more, no overlap, at most 2 caption lines; hud_coverage within limits; desktop unchanged; quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-17T15:00:07.196Z"
+    },
+    {
+      "id": "P7-344",
+      "phase": "P7",
+      "title": "Flat grey band across the view in M18 shotengai shots",
+      "desc": "Seen by the P7-338 builder: in M18 shotengai shots (p7_338_line_844x390.png and _1180x820.png) a flat grey horizontal band crosses the view at a different height each run. Not HUD. Likely a lamp beam, light volume or world quad near the camera. Find it and fix or hide it when the camera is close.",
+      "accept": [
+        "M18 shotengai line moment shots on 3 runs show no band; shotengai views and medium_dpr2 ok; M18 ok; quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-17T15:00:07.243Z"
     }
   ]
 }
