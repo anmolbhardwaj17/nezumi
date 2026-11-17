@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-17T15:18:24.841Z",
+  "updated": "2026-11-17T15:21:53.176Z",
   "phases": [
     {
       "id": "P0",
@@ -23127,6 +23127,23 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-17T15:00:07.243Z"
+    },
+    {
+      "id": "P7-345",
+      "phase": "P7",
+      "title": "Voice casting round 2: cartoonish rat voices, quicker delivery (Anmol)",
+      "desc": "Anmol 2026-11-17 after the P7-307 pilot: the voices do not sound cartoonish enough for rat characters, and in longer dialogue they sound slow. Round 2: (1) a post process step in elevenlabs.mjs (ffmpeg pitch up and tempo up, per character settings in voice_cast.json, applied to every generated line) using the light or strong toon test Anmol prefers (assets_inbox/audio_pilot/voices/_toon: light = +3 semitones and 1.15x speed, strong = +5 semitones and 1.2x); (2) new candidates from the library searched for cartoon, animated, character, squeaky, high energy voices, generated with a faster voice speed setting (1.1 to 1.2 where the model supports it) and v3 tags for energy; (3) Listening page shows each candidate raw and with the toon step so Anmol picks voice plus toon level per character. Keep within about 1500 credits (key cap 9000, about 8200 left).",
+      "accept": [
+        "Listening page shows round 2 candidates raw and toon processed per character; picks save voice id, speed and toon settings to voice_cast.json; credits used reported; key never logged; typecheck and tests pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "mentor",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-17T15:21:53.176Z"
     }
   ]
 }
