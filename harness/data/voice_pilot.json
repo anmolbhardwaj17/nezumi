@@ -1,0 +1,338 @@
+{
+  "_doc": "P7-307 voice casting pilot. Three candidate voices per main speaker, the same 3 real lines each (lines come from harness/requests/voice.json, same ids and text). Run: node harness/bin/elevenlabs.mjs tts --dry. Only premade and Voice Library voices, never designed or cloned. Picks are saved by the dashboard Listening page to harness/data/voice_cast.json.",
+  "model": "eleven_v3",
+  "outputFormat": "mp3_44100_128",
+  "voiceSettings": {
+    "stability": 0.5,
+    "similarity_boost": 0.75
+  },
+  "characters": {
+    "haru": {
+      "name": "Haru",
+      "brief": "Young male, early 20s energy, light and fast, cheeky, nervous laughs. Player character.",
+      "lines": [
+        {
+          "kind": "calm",
+          "id": "vo_M04_100",
+          "tag": "[quietly, wondering]",
+          "text": "The arcade at night. All wet and glowing.",
+          "direction": "quiet, wondering"
+        },
+        {
+          "kind": "urgent",
+          "id": "vo_M40_310",
+          "tag": "[low, urgent]",
+          "text": "Tetsu. We have to warn him.",
+          "direction": "low, urgent"
+        },
+        {
+          "kind": "emotional",
+          "id": "vo_M10_300",
+          "tag": "[warmly, a little emotional]",
+          "text": "Courier Haru. Hm. I like the sound of that.",
+          "direction": "light, warm, still emotional"
+        }
+      ],
+      "candidates": [
+        {
+          "name": "Liam",
+          "voiceId": "TX3LPaxmHKxFdv7VOQHJ",
+          "source": "premade",
+          "why": "Premade. Young, energetic, confident social media creator. Closest premade to light, fast and cocky."
+        },
+        {
+          "name": "Valf",
+          "voiceId": "loY1uopAz31XyhAEhNSa",
+          "source": "library",
+          "publicOwnerId": "edb29bf3ecacd3634096c4bc62c0537e04cbfb94cf27cd2babced5c1709800d6",
+          "category": "high_quality",
+          "libraryName": "Valf - Young, Playful & Sarcastic",
+          "why": "Very young, playful and sarcastic, made for cartoons. Gives the cheeky edge."
+        },
+        {
+          "name": "Lukas",
+          "voiceId": "wSqOdjeNqDrHcoK0zorF",
+          "source": "library",
+          "publicOwnerId": "59b69ab0c20dacf272109a7a9f65228f6767244c99a93f287eec05754f550f7a",
+          "category": "professional",
+          "libraryName": "Lukas - Excited youthful young man",
+          "why": "Young man, excited, hopeful, confident. The earnest side of Haru."
+        }
+      ]
+    },
+    "ginko": {
+      "name": "Ginko",
+      "brief": "Adult female, cool alto, precise, deadpan, rare smiles audible. Clan handler.",
+      "lines": [
+        {
+          "kind": "calm",
+          "id": "vo_M01_004",
+          "tag": "[deadpan, quiet]",
+          "text": "The rain will not wait. Neither will I. Look around, then move.",
+          "direction": "deadpan, instructive, quiet"
+        },
+        {
+          "kind": "urgent",
+          "id": "vo_M02_170",
+          "tag": "[whispers, urgent]",
+          "text": "The fridge. Hide under it. Now.",
+          "direction": "low, urgent"
+        },
+        {
+          "kind": "emotional",
+          "id": "vo_M50_250",
+          "tag": "[low, moved]",
+          "text": "Then I will carry it as you did. Slowly, and with stubbornness.",
+          "direction": "low, moved"
+        }
+      ],
+      "candidates": [
+        {
+          "name": "Nixie",
+          "voiceId": "hgnWqggl2GuD6Xmc3ymR",
+          "source": "library",
+          "publicOwnerId": "d75afdc7f8909a458e8b255c44440d1248a410217cc4af5e160be7b49e767a80",
+          "category": "professional",
+          "libraryName": "Nixie - Flat & Effortlessly Cool",
+          "why": "Flat, sardonic, effortlessly cool. The deadpan is built in."
+        },
+        {
+          "name": "Lia",
+          "voiceId": "u6a6bRv82Zfi9NzoIqvt",
+          "source": "library",
+          "publicOwnerId": "c175136d2654486b92e9a2c2e83bc31dee510255df7d5e5d6c7e729234851d99",
+          "category": "professional",
+          "libraryName": "Lia - Japanese Accented English",
+          "why": "Native Japanese woman speaking English, calm and fluent. Matches the light Japanese accent."
+        },
+        {
+          "name": "Yuki",
+          "voiceId": "DiHqGqDdN8tWkUxlsPeg",
+          "source": "library",
+          "publicOwnerId": "64cbc624eb5aab4e95a968e1f41d75402277cca6e549036ed17e56ea33bbbc9e",
+          "category": "high_quality",
+          "libraryName": "Yuki - Gentle and Precise",
+          "why": "Soft-spoken, gentle and precise, light Japanese accent. A quieter Ginko."
+        }
+      ]
+    },
+    "miso": {
+      "name": "Obaa Miso",
+      "brief": "Elderly female, raspy, loud, scolding then tender, quick laugh. Clan cook.",
+      "lines": [
+        {
+          "kind": "calm",
+          "id": "vo_M03_140",
+          "tag": "[softly, nostalgic]",
+          "text": "I tell you the steps. You do the work. That is how I learned.",
+          "direction": "softer, nostalgic"
+        },
+        {
+          "kind": "urgent",
+          "id": "vo_M47_070",
+          "tag": "[shouting, worried]",
+          "text": "If you drown, I will never forgive you!",
+          "direction": "shouting, worried"
+        },
+        {
+          "kind": "emotional",
+          "id": "vo_M07_260",
+          "tag": "[tenderly, warm]",
+          "text": "Of course he did. Haru, come here. You too, Kobu. Hugs first, scolding after.",
+          "direction": "raspy, tender"
+        }
+      ],
+      "candidates": [
+        {
+          "name": "Nana Margaret",
+          "voiceId": "xIzR6egd3S3LJZbVW0c1",
+          "source": "library",
+          "publicOwnerId": "a94a9f377c73aede55c18062ec4a353157e2898a7f0dcb96bbb492b6084a0e87",
+          "category": "professional",
+          "libraryName": "Nana Margaret - Little Old Lady",
+          "why": "Authentic little old lady, realistic phrasing. Safest grandmother."
+        },
+        {
+          "name": "Dolly",
+          "voiceId": "nyQ6Ftl3gFwx4EgtQvN1",
+          "source": "library",
+          "publicOwnerId": "a2fe1b5dbe6549a2197b9fae653dd11d187709530e0c2bd15f94eb6ba4176050",
+          "category": "professional",
+          "libraryName": "Dolly - Southern Hospitality",
+          "why": "Warm, rich, mature, lots of character. Can carry the loud scolding."
+        },
+        {
+          "name": "Seer Morganna",
+          "voiceId": "7NsaqHdLuKNFvEfjpUno",
+          "source": "library",
+          "publicOwnerId": "a42905fd2095e55c89320aa75143b885e3ccd020577c280c8c0d0d022f3cfe44",
+          "category": "high_quality",
+          "libraryName": "Seer Morganna - Intimidating, and Clear",
+          "why": "Old, wise, intimidating and clear. The fierce side of Miso."
+        }
+      ]
+    },
+    "tetsu": {
+      "name": "Tetsu",
+      "brief": "Old male, low gravelly baritone, slow, pauses, warm underneath. Clan oyabun.",
+      "lines": [
+        {
+          "kind": "calm",
+          "id": "vo_M41_010",
+          "tag": "[slowly, low]",
+          "text": "Gas in the pipes. Lights in the walls. They found us, Haru.",
+          "direction": "slow, low, calm"
+        },
+        {
+          "kind": "urgent",
+          "id": "vo_M48_270",
+          "tag": "[firm, slow]",
+          "text": "Haru. I told you to stay home. Go back.",
+          "direction": "slow, firm"
+        },
+        {
+          "kind": "emotional",
+          "id": "vo_M10_250",
+          "tag": "[slowly, tenderly]",
+          "text": "This chain was mine once. It is yours now.",
+          "direction": "slow, low, tender"
+        }
+      ],
+      "candidates": [
+        {
+          "name": "Alden",
+          "voiceId": "S9V0fuqWOqX0i8Kb8ctu",
+          "source": "library",
+          "publicOwnerId": "0dfab6bb4d3f33c52d27c99dd7122d364a296dc0f8a34f1f2f769a5a43ec0247",
+          "category": "professional",
+          "libraryName": "Alden - Tired Old Man",
+          "why": "Tired old man, soft vocal fry, weary. The haunted side of Tetsu."
+        },
+        {
+          "name": "Old Outlaw",
+          "voiceId": "dWi43pgmQOjZTMYtl9lg",
+          "source": "library",
+          "publicOwnerId": "1bdf478ac5e1a81b0b8423faadde277a29cb25195ed2c86adcb0622464c9b930",
+          "category": "high_quality",
+          "libraryName": "Matthew Schmitz - Old Outlaw Cowboy",
+          "why": "Low, gravelly, slow, restrained and reflective. Closest to the gravelly baritone."
+        },
+        {
+          "name": "Bill",
+          "voiceId": "pqHfZKP75CvOlQylNhV4",
+          "source": "premade",
+          "why": "Premade. Old, wise, mature and balanced. A clean, safe fallback."
+        }
+      ]
+    },
+    "denki": {
+      "name": "Denki",
+      "brief": "Young male or androgynous, very fast, high, excitable, technical babble. Mouse tinkerer.",
+      "lines": [
+        {
+          "kind": "calm",
+          "id": "vo_M18_250",
+          "tag": "[fast, warm]",
+          "text": "Oh, and Obaa Miso left this for you. A hachimaki. For luck, she says.",
+          "direction": "fast, warm"
+        },
+        {
+          "kind": "urgent",
+          "id": "vo_M40_130",
+          "tag": "[very fast, excited]",
+          "text": "Water rising! Low ring flooded! Beautiful! They are slow in it!",
+          "direction": "very fast, radio crackle"
+        },
+        {
+          "kind": "emotional",
+          "id": "vo_M36_020",
+          "tag": "[scared, very fast]",
+          "text": "Parts! Soldering iron! Three coils! My whole life is in these boxes!",
+          "direction": "very fast, scared"
+        }
+      ],
+      "candidates": [
+        {
+          "name": "Sheldon",
+          "voiceId": "uWNz6TbvrJHW6G4bBMPw",
+          "source": "library",
+          "publicOwnerId": "0a45225660b19e76730b18c9c1d7475a5276960ecbbc580433d25fea186a68b8",
+          "category": "professional",
+          "libraryName": "Sheldon - Quirky, Clever, Enthusiastic",
+          "why": "Nerdy, quirky, clever, enthusiastic young voice. Technical babble fits."
+        },
+        {
+          "name": "Minty",
+          "voiceId": "1lXLcaBSLzgfQ2dCVmRt",
+          "source": "library",
+          "publicOwnerId": "40323fd28caa45bdc0dde9baa5ef300f405cc61ae725ce9be544e1c2aeb50bea",
+          "category": "professional",
+          "libraryName": "Minty - The Holiday Elf",
+          "why": "Mischievous, high-pitched, slightly raspy elf. Small and squeaky edge."
+        },
+        {
+          "name": "Laura",
+          "voiceId": "FGY2WhTYpPnrIDTdsKH5",
+          "source": "premade",
+          "why": "Premade. Young, enthusiastic, quirky attitude. Reads as androgynous when pushed fast."
+        }
+      ]
+    },
+    "kobu": {
+      "name": "Kobu",
+      "brief": "Child-like, squeaky, enthusiastic, scared easily. Clan pup.",
+      "lines": [
+        {
+          "kind": "calm",
+          "id": "vo_M41_bark_kobu_rain_3",
+          "tag": "[whispers, proud]",
+          "text": "Rain hides our steps. Ginko said so!",
+          "direction": "squeaky, whisper, proud"
+        },
+        {
+          "kind": "urgent",
+          "id": "vo_M14_080",
+          "tag": "[panicked, squeaky]",
+          "text": "The cap! It is running away!",
+          "direction": "squeaky, panicked"
+        },
+        {
+          "kind": "emotional",
+          "id": "vo_M41_bark_kobu_left_behind_3",
+          "tag": "[tearful, tiny voice]",
+          "text": "Haru... I am being brave. Come back.",
+          "direction": "tiny, tearful, trying hard"
+        }
+      ],
+      "candidates": [
+        {
+          "name": "Piku",
+          "voiceId": "EeQEodFZVtBkjtgK3HBc",
+          "source": "library",
+          "publicOwnerId": "7398804d9eaf2f463899a907587c33a390591775784f87857b6d0e1e4e3e66f6",
+          "category": "high_quality",
+          "libraryName": "Piku - Expressive Kid Character",
+          "why": "Expressive kid character, innocent and naturally dramatic."
+        },
+        {
+          "name": "Chutki",
+          "voiceId": "Jr72SE8p9OcJmr8hyX0D",
+          "source": "library",
+          "publicOwnerId": "7398804d9eaf2f463899a907587c33a390591775784f87857b6d0e1e4e3e66f6",
+          "category": "high_quality",
+          "libraryName": "Chutki - Cute Kids Cartoon Character",
+          "why": "Bubbly, giggly, endlessly energetic kid cartoon voice."
+        },
+        {
+          "name": "Gudiya",
+          "voiceId": "e3FEEanj39p8QCSMe8iV",
+          "source": "library",
+          "publicOwnerId": "7398804d9eaf2f463899a907587c33a390591775784f87857b6d0e1e4e3e66f6",
+          "category": "professional",
+          "libraryName": "Gudiya - Innocent Kid Narrator",
+          "why": "Innocent kid narrator, cute, full of wonder."
+        }
+      ]
+    }
+  }
+}

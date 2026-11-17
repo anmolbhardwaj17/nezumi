@@ -11,6 +11,7 @@ import { perfSummary } from './perfgate.mjs';
 import { readNotices, openNotices } from './notice.mjs';
 import { solutionIds, countedInRange, missionCounts, isCore } from './missionset.mjs';
 import { playRoots, readCopies, COPY_ROOT } from './playcopy.mjs';
+import { listeningState, saveCast, serveAudio } from './listening.mjs';
 
 const PORT = Number(process.env.NEZUMI_DASHBOARD_PORT || 4477);
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.wasm': 'application/wasm', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.wav': 'audio/wav', '.glb': 'model/gltf-binary', '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf', '.webmanifest': 'application/manifest+json' };
@@ -235,6 +236,13 @@ const server = http.createServer(async (req, res) => {
     const p = url.pathname;
     if (!tunnelAllowed(req, url, res)) return send(res, 403, 'Forbidden', 'text/plain');
     if (req.method === 'GET' && (p === '/' || p === '/index.html')) return serveFile(res, [H('dashboard')], 'index.html') || send(res, 404, 'missing dashboard', 'text/plain');
+    // P7-307: the Listening page (voice casting pilot).
+    if (req.method === 'GET' && p === '/listening') return serveFile(res, [H('dashboard')], 'listening.html') || send(res, 404, 'missing listening page', 'text/plain');
+    if (req.method === 'GET' && p === '/api/listening') return send(res, 200, listeningState());
+    if (req.method === 'GET' && p.startsWith('/pilot-audio/')) return serveAudio(req, res, p.slice(13)) || send(res, 404, 'no audio', 'text/plain');
+    if (req.method === 'POST' && p === '/api/voice-cast') {
+      try { return send(res, 200, saveCast(JSON.parse((await readBody(req, 20000)).toString() || '{}'))); } catch (e) { return send(res, 400, { error: String(e.message || e) }); }
+    }
     if (req.method === 'GET' && p === '/api/ping') return send(res, 200, { ok: true });
     if (req.method === 'GET' && p === '/api/state') return send(res, 200, buildState());
     if (req.method === 'GET' && p.startsWith('/vshots/')) return serveFile(res, [VERIFY_SHOTS], p.slice(8)) || send(res, 404, 'no shot', 'text/plain');

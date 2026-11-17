@@ -52,6 +52,8 @@
   .play.off { background: var(--asphalt); color: var(--mute); pointer-events: none; }
   nav.tabs { display: flex; gap: 6px; flex-wrap: wrap; border-bottom: 1px solid var(--line); margin-bottom: 22px; }
   nav.tabs button { background: none; border: none; border-bottom: 2px solid transparent; border-radius: 0; padding: 8px 12px 10px; font-size: 15px; color: var(--mute); }
+  nav.tabs a.tablink { display: inline-block; padding: 8px 12px 10px; font-size: 15px; color: var(--cyan); text-decoration: none; border-bottom: 2px solid transparent; }
+  nav.tabs a.tablink:hover { border-bottom-color: var(--cyan); }
   nav.tabs button.on { color: var(--bone); border-bottom-color: var(--sodium); }
   nav.tabs .badge { background: var(--lantern); color: #fff; border-radius: 10px; padding: 0 7px; font-size: 12px; margin-left: 6px; }
   h2 { font-family: var(--serif); font-weight: 800; font-size: 24px; margin: 26px 0 10px; }
@@ -169,6 +171,7 @@
       <button data-tab="perf">Performance</button>
       <button data-tab="messages">Messages<span class="badge" id="msgBadge" hidden></span></button>
       <button data-tab="journal">Journal</button>
+      <a class="tablink" href="listening">Listening</a>
     </nav>
 
     <section data-panel="overview" id="p-overview"></section>
