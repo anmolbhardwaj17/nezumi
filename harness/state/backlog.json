@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-17T01:04:54.251Z",
+  "updated": "2026-11-17T01:33:46.083Z",
   "phases": [
     {
       "id": "P0",
@@ -22651,12 +22651,13 @@
       "agent": "builder",
       "priority": 3,
       "kind": "polish",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "From P7-303 verifier: the wardrobe garments sit in a dark corner (small and dim at normal distance), a little rim light would help; white-yellow glow blob on the floor beside the bowl in den_hub_miso (pre-existing); den hatch hinges not visible at play distance."
       ],
-      "created": "2026-11-16T23:18:42.439Z"
+      "created": "2026-11-16T23:18:42.439Z",
+      "started": "2026-11-17T01:33:46.082Z"
     },
     {
       "id": "P7-325",
