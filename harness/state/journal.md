@@ -2958,3 +2958,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-17 22:30 [P7-346] start (attempt 1): Periodic lag: game stutters for a while, smooths, then stutters again (Anmol)
 - 2026-11-17 22:54 [P7-351] added: Generate every voice line from the final cast (chapter by chapter, before 2026-12-17)
 - 2026-11-17 22:54 mentor message mmwkypddy handled: All 24 voice picks saved (22 of 30 slots). Next: wire the shared group voices into the generator (P7-350), then generate every line chapter by chapter (P7-351) before 17 Dec. You will need to raise the key cap to about 70,000 first.
+- 2026-11-17 22:59 [P7-350] start (attempt 1): Wire voice round 3 picks (groups and covers) into the voice generation step

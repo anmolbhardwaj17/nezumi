@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-17T17:28:55.760Z",
+  "updated": "2026-11-17T17:29:04.477Z",
   "phases": [
     {
       "id": "P0",
@@ -23254,12 +23254,13 @@
       "agent": "builder",
       "priority": 2,
       "kind": "tooling",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "Polish from P7-349 verifier: the page is very long (16.6k px at 1280); collapse cards or add jump links; 'even more cartoon' labels wrap and make rows uneven; HEAD on /pilot-audio returns 404 (GET is fine). Dashboard ran stale code after the builder changed listening.mjs: after any dashboard code change, restart with dashkeep stop and start."
       ],
-      "created": "2026-11-17T16:58:21.521Z"
+      "created": "2026-11-17T16:58:21.521Z",
+      "started": "2026-11-17T17:29:04.476Z"
     },
     {
       "id": "P7-351",
