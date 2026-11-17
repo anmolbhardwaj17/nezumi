@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-17T09:15:25.644Z",
+  "updated": "2026-11-17T09:39:14.078Z",
   "phases": [
     {
       "id": "P0",
@@ -22897,6 +22897,23 @@
       "summary": "cameraRig snap now resets the idle swing clock and probes, look and cut timers, attend state, line and pole state and through; faceSwing no longer reads the old pose's tilt while fresh. New probe camera_place_reset. Verifier PASS: same yaw at denki_vent after all 8 prior poses for place and respawn, M18 restarts match; 20 camera scenarios ok (13 in fresh quick plus 7 run); M18 and M26 ok with 0 detections; respawn and play shots framed well with a normal settle, no flip.",
       "verified": "verifier PASS on snapshot 6faf38d3 (2026-11-17)",
       "commit": "6faf38d3"
+    },
+    {
+      "id": "P7-335",
+      "phase": "P7",
+      "title": "Phone and tablet: smaller chapter cards and captions (Anmol)",
+      "desc": "Anmol 2026-11-17 on mobile: the chapter title cards (chapter name and the text with it) and the captions or subtitles are too big on phone and tablet and need to be reduced. Scale them by viewport: phone portrait and landscape, tablet portrait and landscape. Keep desktop unchanged. Captions must stay readable (no smaller than a sensible minimum), never cover the rat or the HUD, and wrap cleanly. Check every caption style (dialogue subtitles, cutscene captions, tips if they share the style) and the chapter card in and out animation.",
+      "accept": [
+        "phone (390x844 and 844x390) and tablet (820x1180 and 1180x820) shots of a chapter card and a dialogue caption: smaller, readable, not covering the rat or HUD, no overflow or clipping; desktop shots unchanged; the mobile UI scenarios ok; quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "mentor",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-17T09:39:14.077Z"
     }
   ]
 }
