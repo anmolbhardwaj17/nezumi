@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-17T15:00:07.243Z",
+  "updated": "2026-11-17T15:00:21.295Z",
   "phases": [
     {
       "id": "P0",
@@ -22311,15 +22311,16 @@
       "agent": "builder",
       "priority": 2,
       "kind": "tooling",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "Anmol 2026-11-14: the pilot must be a voice casting test. The dialogue has 55 speakers and about 2,500 lines (ginko 763, haru 525, miso 141, tetsu 122, denki 108, kobu 69, dobu_grunt 60, mori 36, young_tetsu 35, shiro 28, karasu 26, gonzo 24, plus about 40 minor humans and rats). Cast every named character its own voice: pick or design an ElevenLabs voice per character from STORY.md voice notes, and give minor speakers about 6 shared archetypes (officer, worker, old man, woman, Dobu thug, child or pup). Generate 3 lines per named character (one calm, one emotional or shouted, one whisper or aside, from their real dialogue) and 2 per archetype, plus the same line twice for 3 main characters to check the voice stays the same between takes. Lock voice id, model and settings per speaker in harness/data/voice_cast.json so the full batch later uses exactly these. Listening page groups by character, with keep, redo or recast per voice. Sound effects and the music cue stay in the pilot too. No full batch until Anmol approves every main voice.",
         "Scope change (Anmol 2026-11-17): VOICES ONLY. No sound effects or music in this pilot. Pilot = casting: for each main speaker (haru, ginko, miso, tetsu, denki, kobu) try 2 or 3 candidate ElevenLabs voices on the same 3 short lines from their dialogue (one calm, one urgent, one emotional), v3 model with audio tags where useful. About 40 to 50 files, well under 10k credits; dry run prints the estimate first. Listening page groups by character so Anmol picks one voice per character; picks are saved to a voice cast file (character to voice id and settings) used by the later batch. Key from .env ELEVENLABS_API_KEY only, never logged.",
         "Key added by Anmol 2026-11-17 and checked: account tier payg, 10000 of 10000 credits left, resets 2026-12-15. Because the tier is pay as you go, the script must read /v1/user/subscription before every call and stop when fewer than 1000 credits would remain, so it never bills past the free credits. Run P7-307 next after P7-338 (Anmol wants voices now), before P7-342.",
         "Anmol set a 9000 credit limit on the nezumi API key itself (ElevenLabs side). Keep the script's own floor too; on a quota or limit error the script stops cleanly and reports credits used."
       ],
-      "created": "2026-11-14T17:42:13.485Z"
+      "created": "2026-11-14T17:42:13.485Z",
+      "started": "2026-11-17T15:00:21.295Z"
     },
     {
       "id": "P7-308",
