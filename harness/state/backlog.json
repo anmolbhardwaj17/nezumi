@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-17T09:39:14.078Z",
+  "updated": "2026-11-17T09:41:51.199Z",
   "phases": [
     {
       "id": "P0",
@@ -22912,7 +22912,9 @@
       "kind": "mentor",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "Anmol 2026-11-17, also in scope: (1) the objective and hint tags at top left (step lines like 'Look around', 'Walk to the chopstick ladder', what to do next) are too big on phone; (2) the 'dim' element at bottom left (likely the light or stealth gem with its dim/lit label) is too big on phone and tablet. Scale both down on phone and tablet like the chapter cards and captions; desktop unchanged; acceptance shots must include both."
+      ],
       "created": "2026-11-17T09:39:14.077Z"
     }
   ]
