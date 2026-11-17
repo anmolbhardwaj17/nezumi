@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-17T15:00:21.295Z",
+  "updated": "2026-11-17T15:04:52.696Z",
   "phases": [
     {
       "id": "P0",
@@ -22996,7 +22996,7 @@
       "agent": "builder",
       "priority": 2,
       "kind": "polish",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "Polish from P7-335 verifier: tablet joystick base is very faint at idle (p7_335_1180x820_play).",
@@ -23004,7 +23004,11 @@
         "Anmol 2026-11-17: dialogue captions (speaker name plus subtitle) still too big on phone. Phone about 60 to 65 percent, max about 60 percent screen width, 2 lines, body at least 12 px; tablet about 80 percent; desktop unchanged."
       ],
       "created": "2026-11-17T10:43:31.195Z",
-      "started": "2026-11-17T14:19:02.528Z"
+      "started": "2026-11-17T14:19:02.528Z",
+      "done": "2026-11-17T15:04:52.630Z",
+      "summary": "Tail-hold card and line strip on the shared HUD scale (2x2 strip on phone and tablet, clear of the chip, LINE and pause); tablet stick idle opacity 0.72; chapter card --card-k 0.58 phone, 0.8 tablet (title block about 20 to 11 percent of phone height, SKIP keeps 44 px); dialogue caption about 60 percent on phone (12 px, at most 60vw, 2 lines) and 80 percent on tablet; desktop unchanged. Verifier PASS as cited.",
+      "verified": "PASS: verifier on snapshot 75ed3da0 (2026-11-17): 11 named scenarios ok, quick fresh and ok, phone chapter card title block about 11 percent of height, caption 2 lines clear of rat and controls, line strip and tail card compact, tablet trimmed with visible stick, desktop unchanged",
+      "commit": "b04754af"
     },
     {
       "id": "P7-339",
@@ -23098,7 +23102,9 @@
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "Polish from P7-338 verifier: phone caption about 25 px from REAR UP; line strip about 16 px from pause; phone chapter card labels CHAPTER 1 and GUTTER BORN about 9 to 10 px (raise to 11 or 12)."
+      ],
       "created": "2026-11-17T15:00:07.196Z"
     },
     {
