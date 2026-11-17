@@ -123,6 +123,10 @@ export function createLineHud(parent: HTMLElement, glyphs: GlyphSource): LineHud
       root.style.right = s === 'left' ? 'auto' : '';
       root.style.top = s === 'top' ? `${Math.round(fr.top)}px` : '';
       root.style.bottom = s === 'top' ? 'auto' : s === 'left' ? `${Math.round(fr.leftBottom)}px` : '';
+      // P7-338: the strip is scaled (`--hud-k`) about the corner it is pinned to, so its edge stays where it is placed.
+      root.style.transformOrigin = s === 'left' ? 'left bottom' : s === 'top' ? 'right top' : '';
+      // The touch layout pins the corner to the top right (`body.touch-mode .hud-fight`, `bottom: auto`): the scale then grows down from the top.
+      if (s === 'corner' && document.body.classList.contains('touch-mode')) root.style.transformOrigin = 'right top';
       if (s === 'top' || !subBox || subBox.width <= 0) return;
       const r = boxOf(root);
       if (r.x0 < subBox.right + 8 && r.x1 > subBox.left - 8 && r.y1 > subBox.top - 8) root.style.bottom = `${Math.round(Math.max(fr.h - subBox.top + 10, s === 'left' ? fr.leftBottom : 0))}px`;
@@ -143,7 +147,10 @@ export function createLineHud(parent: HTMLElement, glyphs: GlyphSource): LineHud
       place(c.s);
       if (c.at === undefined) return;
       if (c.s === 'top') root.style.top = `${Math.round(c.at)}px`;
-      else root.style.bottom = `${Math.round(c.at)}px`;
+      else {
+        root.style.bottom = `${Math.round(c.at)}px`;
+        root.style.top = 'auto';
+      }
     };
     const inFrame = (): boolean => {
       const r = boxOf(root);

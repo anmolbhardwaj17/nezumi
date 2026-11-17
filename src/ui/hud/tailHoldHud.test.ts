@@ -31,4 +31,20 @@ describe('tailHoldBox', () => {
     const b = tailHoldBox(1280, 720, H, [rat], null);
     expect(rectsOverlap(box(b), rat, TAIL_HOLD_HUD.gap)).toBe(false);
   });
+  it('P7-338: at a HUD scale the card keeps its drawn size inside the margins and clear of a subject', () => {
+    const k = 0.74;
+    const b = tailHoldBox(844, 390, H, [], null, k);
+    const drawn = b.w * k;
+    expect(b.x).toBe(Math.round((844 - drawn) / 2));
+    expect(drawn).toBeLessThan(TAIL_HOLD_HUD.shortW);
+    expect(b.y + H * k).toBeCloseTo(390 - TAIL_HOLD_HUD.margin, 0);
+    const shiro: Rect = { x0: 250, y0: 90, x1: 420, y1: 340 };
+    const c = tailHoldBox(844, 390, H, [shiro], null, k);
+    expect(rectsOverlap({ x0: c.x, y0: c.y, x1: c.x + c.w * k, y1: c.y + H * k }, shiro, TAIL_HOLD_HUD.gap)).toBe(false);
+  });
+  it('P7-338: a narrow window at a scale stays inside the gutter', () => {
+    const b = tailHoldBox(390, 800, H, [], null, 1.25);
+    expect(b.x).toBe(16);
+    expect(b.w * 1.25).toBeCloseTo(358, 3);
+  });
 });

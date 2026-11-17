@@ -1282,12 +1282,6 @@ body.retry-card-up .hud-prompt-slot { opacity: 0; }
 .hud-tailhold-keys { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 22px; min-height: 26px; }
 .hud-tailhold-key { display: inline-flex; align-items: center; gap: 7px; }
 .hud-tailhold-word { font-size: 15px; font-weight: 700; color: var(--bone); white-space: nowrap; }
-@media (max-height: 480px) {
-  .hud-tailhold { gap: 4px; padding: 5px 9px 6px; }
-  .hud-tailhold-icon { width: 22px; height: 22px; }
-  .hud-tailhold-track { height: 24px; }
-  .hud-tailhold-word { font-size: 13px; }
-}
 .hud-boss { position: absolute; left: 50%; top: 16px; box-sizing: border-box; padding: 6px 12px 9px; background: var(--panel); border: 1px solid var(--edge); box-shadow: var(--glow); transition: opacity 200ms, border-color 160ms; animation: hud-health-in 220ms ease-out; pointer-events: none; }
 .hud-boss::before { content: ''; position: absolute; left: -4px; top: -4px; width: 10px; height: 10px; border-left: 2px solid var(--lantern-red); border-top: 2px solid var(--lantern-red); }
 .hud-boss.away { opacity: 0.18; }
@@ -1364,7 +1358,7 @@ body.retry-card-up .hud-prompt-slot { opacity: 0; }
 /* P7-335: the same rules carry the compact scale on phones and tablets (the block at the end of this file sets --hud-k). */
 @media (min-width: 1600px) and (min-height: 900px), (pointer: coarse) and (max-width: 1599px), (max-width: 1023px), (max-width: 640px), (max-height: 500px) {
   /* `scale`, not `transform`: a panel's own entrance keyframe animates transform. */
-  .hud-tracker, .hud-optional, .hud-tail, .hud-watch { scale: var(--hud-k); transform-origin: left top; }
+  .hud-tracker, .hud-optional, .hud-tail, .hud-watch, .hud-tailhold { scale: var(--hud-k); transform-origin: left top; }
   .hud-watch[data-side='right'], .hud-status { transform-origin: right top; }
   .hud-status { scale: var(--hud-k); }
   .hud-gem, .hud-hidden { scale: var(--hud-k); transform-origin: left bottom; }
@@ -1383,7 +1377,7 @@ body.retry-card-up .hud-prompt-slot { opacity: 0; }
   .hud-prompt { scale: var(--hud-k); transform-origin: 0 0; }
   .hud-squeak, .hud-cover-tag, .hud-boss-pointer { transform-origin: 0 0; }
   .hud .glyph { zoom: var(--hud-k); }
-  .hud-tracker .glyph, .hud-optional .glyph, .hud-tail .glyph, .hud-watch .glyph, .hud-status .glyph, .hud-gem .glyph, .hud-hidden .glyph, .hud-fight .glyph, .hud-toast .glyph, .hud-marker .glyph, .hud-prompt .glyph, .hud-squeak .glyph, .hud-cover-tag .glyph, .hud-boss-pointer .glyph { zoom: 1; }
+  .hud-tracker .glyph, .hud-optional .glyph, .hud-tail .glyph, .hud-watch .glyph, .hud-status .glyph, .hud-gem .glyph, .hud-hidden .glyph, .hud-fight .glyph, .hud-tailhold .glyph, .hud-toast .glyph, .hud-marker .glyph, .hud-prompt .glyph, .hud-squeak .glyph, .hud-cover-tag .glyph, .hud-boss-pointer .glyph { zoom: 1; }
 }
 
 /* ---------- P7-087, P7-296: the "Turn your phone sideways" screen (src/ui/rotatePrompt.ts) ---------- */
@@ -1458,8 +1452,8 @@ body.retry-card-up .hud-prompt-slot { opacity: 0; }
 /* The stick rests, dim, above the light gem; it jumps to where the thumb lands. */
 .touch-stick {
   position: absolute; left: 0; top: 0; width: calc(var(--u) * 2.03); height: calc(var(--u) * 2.03); box-sizing: border-box; border-radius: 50%;
-  border: 2px solid rgba(232, 224, 208, 0.35); background: radial-gradient(circle, rgba(11, 14, 20, 0.15) 0%, rgba(11, 14, 20, 0.42) 100%);
-  transform: translate(calc(var(--sa-l) + var(--u) * 1.2), calc(100vh - var(--sa-b) - var(--u) * 4.1)); opacity: 0.5; pointer-events: none; transition: opacity 140ms;
+  border: 2px solid rgba(232, 224, 208, 0.5); background: radial-gradient(circle, rgba(11, 14, 20, 0.15) 0%, rgba(11, 14, 20, 0.42) 100%);
+  transform: translate(calc(var(--sa-l) + var(--u) * 1.2), calc(100vh - var(--sa-b) - var(--u) * 4.1)); opacity: 0.72; pointer-events: none; transition: opacity 140ms;
 }
 .touch-stick.active { opacity: 1; border-color: rgba(46, 230, 214, 0.6); transition: none; }
 .touch-stick.sprint { border-color: var(--sodium); box-shadow: 0 0 14px rgba(255, 158, 61, 0.45); }
@@ -1513,23 +1507,36 @@ body.touch-mode .subtitle-box { left: auto; transform: none; right: calc(env(saf
    rules are the P7-013 block above (its media list takes these sizes too); hudScaleFor in src/ui/hud/layout.ts mirrors the
    queries for the JS boxes. Desktop (1024 px and up with a mouse) stays at 1. Type that the scale would take under about
    12 px is set larger here, so it lands at 12 px or more. */
-@media (pointer: coarse) and (max-width: 1599px), (max-width: 1023px) { :root { --hud-k: 0.86; } }
-@media (max-width: 640px), (max-height: 500px) { :root { --hud-k: 0.74; } }
+@media (pointer: coarse) and (max-width: 1599px), (max-width: 1023px) { :root { --hud-k: 0.86; --card-k: 0.8; } }
+@media (max-width: 640px), (max-height: 500px) { :root { --hud-k: 0.74; --card-k: 0.58; } }
 @media (pointer: coarse) and (max-width: 1599px), (max-width: 1023px), (max-width: 640px), (max-height: 500px) {
+  /* P7-338: the strips' small type lands at 12 px or more once scaled (x0.86: 14 px; the phone block below sets its own). */
+  .hud-fight-kicker, .hud-fight-sub { font-size: 14px; }
+  /* The line strip (swing, zip) lays its rows out two by two without their second lines, so it stays low (x0.86 and x0.74). */
+  .hud-line { display: grid; grid-template-columns: auto auto; column-gap: 18px; max-width: none; }
+  .hud-line .hud-fight-kicker { grid-column: 1 / -1; }
+  .hud-line .hud-fight-row { white-space: nowrap; }
+  .hud-line .hud-fight-sub { display: none; }
   /* The save mark is placed from code by its top left corner; its box (scaled) stays in the corner (saveMark.update). */
   .hud-save { scale: var(--hud-k); transform-origin: left top; }
   .hud-save .glyph { zoom: 1; }
   /* The opening's typed captions (place names, rules, name tags) and the chapter card scale with the HUD. */
   .cut-caps { scale: var(--hud-k); transform-origin: left top; max-width: calc(62vw / var(--hud-k)); }
   .chapter-card .ink-logo { width: calc(clamp(170px, 17vw, 300px) * var(--hud-k)); }
-  .chapter-caption .ink-ja { font-size: calc(clamp(54px, 9vw, 132px) * var(--hud-k)); }
-  .chapter-caption .ink-en { font-size: max(15px, calc(clamp(20px, 2.6vw, 38px) * var(--hud-k))); }
-  .chapter-caption .ink-kicker { font-size: max(12px, calc(clamp(14px, 1.6vw, 20px) * var(--hud-k))); }
-  .chapter-caption .ink-rule { width: calc(min(220px, 40vw) * var(--hud-k)); }
-  .chapter-card .ink-skip { font-size: 14px; }
+  /* P7-338: the chapter card's title block (kicker, Japanese title, English line, rule) at --card-k of its desktop size: 0.8 on a
+     tablet, 0.58 on a phone (set with --hud-k below); it stays in the lower left. SKIP keeps a touch sized box. */
+  .chapter-caption { gap: calc(clamp(8px, 1.4vh, 14px) * var(--card-k)); }
+  .chapter-caption .ink-ja { font-size: calc(clamp(54px, 9vw, 132px) * var(--card-k)); }
+  .chapter-caption .ink-en { font-size: max(13px, calc(clamp(20px, 2.6vw, 38px) * var(--card-k))); }
+  .chapter-caption .ink-kicker { font-size: max(12px, calc(clamp(14px, 1.6vw, 20px) * var(--card-k))); }
+  .chapter-caption .ink-rule { width: calc(min(220px, 40vw) * var(--card-k)); }
+  .chapter-card .ink-skip { font-size: 14px; min-height: 44px; padding: 0 6px; }
   /* Dialogue: a smaller line, a smaller portrait. */
-  .subtitle-box .sub-text { font-size: max(13px, calc(var(--sub-size) * var(--hud-k))); }
+  /* P7-338: the dialogue caption (name tag, line, box) at 80% of its desktop size on a tablet (13 px or more). */
+  .subtitle-box .sub-text { font-size: max(13px, calc(var(--sub-size) * 0.8)); }
   .subtitle-box .sub-name { font-size: 12px; }
+  .subtitle-box .sub-portrait { width: 52px; height: 52px; font-size: 26px; }
+  .subtitle-box { padding: 7px 16px 7px 7px; gap: 12px; }
 }
 @media (max-width: 640px), (max-height: 500px) {
   /* Phone: the tracker is the step badge, the goal and (for a while) the hint, no kicker line; small labels set so they
@@ -1551,4 +1558,18 @@ body.touch-mode .subtitle-box { left: auto; transform: none; right: calc(env(saf
   .hud-tracker img { width: 40px; height: 40px; }
   .hud-step { width: 40px; height: 40px; }
   .hud-chip-text { font-size: 20px; }
+  /* P7-338: the dialogue caption on a phone: about 60% of desktop (portrait 40 px, line 12 px or more, name 12 px), at most 60% of
+     the width (touch mode keeps its own right edge and narrows within it), low, so it stays two lines and off the buttons. */
+  .subtitle-box, body.touch-mode .subtitle-box { width: min(60vw, 720px); gap: 8px; padding: 5px 10px 5px 5px; bottom: max(8px, env(safe-area-inset-bottom)); }
+  body.touch-mode .subtitle-box { width: min(60vw, 720px, calc(100vw - var(--touch-sub-right, calc(var(--touch-u, 60px) * 5.75)) - max(190px, calc(var(--touch-u, 60px) * 3.23 + 24px)) - env(safe-area-inset-right, 0px) - env(safe-area-inset-left, 0px))); }
+  .subtitle-box.no-portrait, body.touch-mode .subtitle-box.no-portrait { padding-left: 10px; min-height: 44px; }
+  .subtitle-box .sub-text, body.touch-mode .subtitle-box .sub-text { font-size: max(12px, calc(var(--sub-size) * 0.6)); line-height: 1.25; }
+  .subtitle-box .sub-name, body.touch-mode .subtitle-box .sub-name { font-size: 12px; margin-bottom: 0; }
+  .subtitle-box .sub-portrait, body.touch-mode .subtitle-box .sub-portrait { width: 40px; height: 40px; font-size: 18px; }
+  /* P7-338: the tail hold card and the line strip sit on the same scale (placed from code in tailHoldHud.ts and lineHud.ts, which
+     read hudScaleFor). Their small type is set so it lands at 12 px or more once scaled; the line strip drops its second
+     line of each row (the key and its word say it) and lays its four rows out two by two, so it stays low and clear of the context button. */
+  .hud-tailhold-title, .hud-tailhold-word { font-size: 16.5px; }
+  .hud-line .hud-fight-kicker { font-size: 16.5px; }
+  .hud-line .hud-fight-key { font-size: 19px; }
 }

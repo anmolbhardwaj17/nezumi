@@ -31,6 +31,8 @@ export interface TailHoldFrame {
   keepOff: readonly Rect[];
   /** Another panel across the bottom (the subtitles), or null. */
   bottom: Rect | null;
+  /** P7-338: the HUD scale (`--hud-k`, `hudScaleFor`): the card is drawn at this scale about its top left corner. */
+  k?: number;
 }
 
 export interface TailHoldHudView {
@@ -45,16 +47,20 @@ export interface TailHoldHudView {
  * Where the card goes: bottom middle, over the subtitles when they show. If that covers the rat or Shiro: the bottom's right corner, then its left, then up the screen's bottom half,
  * then the first of those again however it lies. Pure.
  */
-export function tailHoldBox(w: number, h: number, height: number, keepOff: readonly Rect[], bottom: Rect | null): { x: number; y: number; w: number } {
+export function tailHoldBox(w: number, h: number, cssHeight: number, keepOff: readonly Rect[], bottom: Rect | null, k = 1): { x: number; y: number; w: number } {
   const T = TAIL_HOLD_HUD;
-  const width = Math.min(h < T.shortH ? T.shortW : T.maxW, w - T.margin * 2);
+  // P7-338: `w` is the card's CSS width and `cssHeight` its own height; on the screen it is k times each (CSS `scale`, origin top left),
+  // so every position below works on the drawn size.
+  const cssWidth = Math.min(h < T.shortH ? T.shortW : T.maxW, (w - T.margin * 2) / k);
+  const width = cssWidth * k;
+  const height = cssHeight * k;
   const mid = Math.round((w - width) / 2);
   const right = Math.round(w - width - T.margin);
   const left = T.margin;
   const low = Math.round((bottom ? bottom.y0 - T.gap : h - T.margin) - height);
   const clear = (x: number, y: number): boolean => !keepOff.some((r) => rectsOverlap({ x0: x, y0: y, x1: x + width, y1: y + height }, r, T.gap));
-  for (let y = low; y >= h * 0.5 - height; y -= 8) for (const x of [mid, right, left]) if (clear(x, y)) return { x, y, w: width };
-  return { x: mid, y: low, w: width };
+  for (let y = low; y >= h * 0.5 - height; y -= 8) for (const x of [mid, right, left]) if (clear(x, y)) return { x, y, w: cssWidth };
+  return { x: mid, y: low, w: cssWidth };
 }
 
 /**
@@ -156,7 +162,8 @@ export function createTailHoldHud(parent: HTMLElement, glyphs: GlyphSource, icon
       gustMark.style.opacity = h.gust.toFixed(2);
     }
     const height = root.offsetHeight;
-    const box = tailHoldBox(f.w, f.h, height, f.keepOff, f.bottom);
+    const k = f.k ?? 1;
+    const box = tailHoldBox(f.w, f.h, height, f.keepOff, f.bottom, k);
     root.style.left = `${box.x}px`;
     root.style.top = `${box.y}px`;
     root.style.width = `${box.w}px`;
@@ -171,7 +178,8 @@ export function createTailHoldHud(parent: HTMLElement, glyphs: GlyphSource, icon
       glyphs: g,
       device: glyphs.promptDevice,
       keys: keys.textContent,
-      box: [box.x, box.y, box.x + box.w, box.y + height],
+      box: [box.x, box.y, Math.round(box.x + box.w * k), Math.round(box.y + height * k)],
+      k,
     };
   }
 

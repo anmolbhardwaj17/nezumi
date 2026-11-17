@@ -1834,7 +1834,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
       // P5-098: the rivals' pips keep off the status chips and the boss bar (last frame's box) as well.
       const pipPanels = bossNow ? [...statusRects, ...bossBar.rects().map((q) => q.rect)] : statusRects;
       combat.update(fh, { camera, w, h, ratRect, bossRect, panels: pipPanels, hidden: hiddenRat, lesson: lesson?.row ?? null, now: popNow() });
-      lineStrip.update({ w, h, ratRect, mode: (p as HudPlayer).mode ?? null, fight: (fh?.on ?? false) || lesson !== null, top: (statusRects.length > 0 ? Math.max(...statusRects.map((r) => r.y1)) : 120) + 12, leftBottom: h - (rectOf(gem)?.y0 ?? h - 80) + 12, keepOff: [rectOf(tracker)].filter((r): r is Rect => r !== null) });
+      lineStrip.update({ w, h, ratRect, mode: (p as HudPlayer).mode ?? null, fight: (fh?.on ?? false) || lesson !== null, top: (statusRects.length > 0 ? Math.max(...statusRects.map((r) => r.y1)) : 120) + 12, leftBottom: h - (rectOf(gem)?.y0 ?? h - 80) + 12, keepOff: [rectOf(tracker), ...statusRects].filter((r): r is Rect => r !== null) });
       // P5-025: the boss bar, between the objective card and the status chips.
       const statusBox = statusRects.length > 0 ? { x0: Math.min(...statusRects.map((r) => r.x0)), y0: Math.min(...statusRects.map((r) => r.y0)), x1: Math.max(...statusRects.map((r) => r.x1)), y1: Math.max(...statusRects.map((r) => r.y1)) } : null;
       bossBar.update(bossNow, { w, h, ratRect, bossRect, card: rectOf(tracker), status: statusBox, dt });
@@ -1845,7 +1845,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
       const tailNow = src.tailHold?.() ?? null;
       if (tailNow || !tailCard.root.hidden) {
         const keep = tailNow ? pointsRect(camera, tailNow.keepOff, w, h, TAIL_KEEP_PAD) : null;
-        tailCard.update(tailNow, { w, h, keepOff: [ratRect, keep ?? bossRect].filter((r): r is Rect => r !== null), bottom: subtitleRect() });
+        tailCard.update(tailNow, { w, h, keepOff: [ratRect, keep ?? bossRect].filter((r): r is Rect => r !== null), bottom: subtitleRect(), k: hk });
       }
       const ring = fh && fh.on && fh.lock && !hiddenRat ? { pos: fh.lock.pos, radius: TARGET_RING_R } : null;
       src.targetRing?.(ring);
