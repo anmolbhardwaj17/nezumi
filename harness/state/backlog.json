@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-17T00:52:06.280Z",
+  "updated": "2026-11-17T01:04:54.251Z",
   "phases": [
     {
       "id": "P0",
@@ -21843,7 +21843,8 @@
         "From P7-300 verifier (polish): back alley beer crates (red, yellow) and drain watch post crates (blue, yellow, red) are very saturated against the dim alley and sewer palettes; mute them a little. Kurosawa tank seams and rivets are faint at game distance; no in-game shot frames the watch post or the whole tank yet.",
         "From P7-321 verifier (shrine polish, low): looking straight up at trees_n a pale blue-white soft glare blob sits beside the torii (stays with crowns hidden: lantern light volume or mist sprite); gate step fronts now a little plain.",
         "From P7-301 verifier (polish): yakitori hood underside a near-black plane at rat eye; ramen awning standalone audit tile reads as a dark navy slab (fine in game); ramen doormat a flat bright red rectangle; ramen rat-eye view a bit dim.",
-        "From P7-309 verifier: sg_route_b_alley.png lightcheck WARN too dim (mean 0.072), borderline; check whether it predates P7-309."
+        "From P7-309 verifier: sg_route_b_alley.png lightcheck WARN too dim (mean 0.072), borderline; check whether it predates P7-309.",
+        "From P7-304 verifier: prop studio audit tile kit_counter_b still shows a round hot spot on a door (studio fill too close to deep props; game lights differ); kit_counter_a a faint glow at rat eye; drains reach umbrella sits in an unlit corner."
       ],
       "created": "2026-11-14T08:40:31.072Z"
     },
@@ -22227,11 +22228,15 @@
       "agent": "builder",
       "priority": 3,
       "kind": "polish",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-14T11:31:10.525Z",
-      "started": "2026-11-17T00:03:52.926Z"
+      "started": "2026-11-17T00:03:52.926Z",
+      "done": "2026-11-17T01:04:54.115Z",
+      "summary": "Umbrella with 8 panels, scalloped hem, seams, rib tips, runner and tip; moulded ribbed raft lid and white foam float with pads and tape (colliders, size, top unchanged); kitchen cabinet doors with pulls, kick plate and enamel nosing; prop studio fill moved to the prop face (the counter hot spot). Verifier PASS: propaudit sheet reads as real props, rafts float and carry the rat in flow_lab; storm_drains, reach and ramen_kitchen medium_dpr2 ok; bakes fresh; M02 ok; quick OK.",
+      "verified": "verifier PASS on snapshot 4fc66c3c (2026-11-17)",
+      "commit": "c4eb6640"
     },
     {
       "id": "P7-305",
@@ -22665,11 +22670,15 @@
       "agent": "builder",
       "priority": 3,
       "kind": "polish",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-17T00:03:35.552Z",
-      "started": "2026-11-17T00:03:52.977Z"
+      "started": "2026-11-17T00:03:52.977Z",
+      "done": "2026-11-17T01:04:54.186Z",
+      "summary": "Kitchen floor showed faint bake streaks fanning from the drain (clear in an x6 bake on/off diff); now built with the shared floorPieces (moved to prefabs/openings/floorPieces.ts, shotengai unchanged); ramen_kitchen night and past_day rebaked. Verifier PASS: top and rat-eye night views clean, x6 diff shows smooth washes, kitchen look and views ok, shotengai floor still clean, M02 ok, quick OK.",
+      "verified": "verifier PASS on snapshot 4fc66c3c (2026-11-17)",
+      "commit": "c4eb6640"
     }
   ]
 }
