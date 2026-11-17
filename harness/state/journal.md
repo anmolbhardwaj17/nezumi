@@ -2902,3 +2902,7 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-17 15:09 [P7-335] added: Phone and tablet: smaller chapter cards and captions (Anmol)
 - 2026-11-17 15:09 mentor message mmwki39oy handled: Filed as P7-335 at priority 1: chapter cards and captions scale down on phone and tablet, desktop stays the same. It is next after the harbor task that is finishing now.
 - 2026-11-17 15:11 mentor message mmwki6mx8 handled: Added to P7-335: the top left objective and hint tags and the bottom left dim light gem scale down on phone and tablet too, with the chapter cards and captions. Desktop stays the same.
+- 2026-11-17 15:12 [P7-335] start (attempt 1): Phone and tablet: smaller chapter cards and captions (Anmol)
+- 2026-11-17 15:12 [P7-336] added: Mobile touch controls broken: camera rotate does nothing, joystick jumps to top left and the rat does not move (Anmol)
+- 2026-11-17 15:12 mentor message mmwki7tmd handled: Filed as P7-336 at priority 1: the joystick and camera rotate on touch are broken. The builder already working on the phone sizes takes it first, with a test that drives real touch input.
+- 2026-11-17 15:12 [P7-336] start (attempt 1): Mobile touch controls broken: camera rotate does nothing, joystick jumps to top left and the rat does not move (Anmol)

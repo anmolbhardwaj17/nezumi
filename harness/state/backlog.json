@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-17T09:41:51.199Z",
+  "updated": "2026-11-17T09:42:46.635Z",
   "phases": [
     {
       "id": "P0",
@@ -22789,7 +22789,8 @@
         "Polish from P7-328 verifier: pk_route_b_2 dim margin thin (0.099 vs 0.09); kujo west pallet lamp lens has a hot white core; kujo gas corridor red wall glow is a flat soft patch.",
         "Polish from P7-330 verifier: a thin teal ring shows at the rat's feet on the shrine gate step (p7_330_after_lip_game), predates P7-330; find what it is and whether it should show there.",
         "Polish from P7-317 verifier: large torn flyer right of the denki vent floats with no edge shadow; distant koban hall bucket reads tan.",
-        "Polish from P7-333 verifier: harbor_storm_facility_gate floor streaks are the glossiest floor left (fine for soaked docks, first to soften if Anmol says so); roof puddles slightly less reflective, could take a touch more shine."
+        "Polish from P7-333 verifier: harbor_storm_facility_gate floor streaks are the glossiest floor left (fine for soaked docks, first to soften if Anmol says so); roof puddles slightly less reflective, could take a touch more shine.",
+        "From P7-331 builder: harbor_dock_medium_dpr2 perf view is ugly (rat tail coiled against its back, camera inside the crane base dither fade); predates P7-331."
       ],
       "created": "2026-11-17T03:06:55.500Z"
     },
@@ -22910,12 +22911,31 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "Anmol 2026-11-17, also in scope: (1) the objective and hint tags at top left (step lines like 'Look around', 'Walk to the chopstick ladder', what to do next) are too big on phone; (2) the 'dim' element at bottom left (likely the light or stealth gem with its dim/lit label) is too big on phone and tablet. Scale both down on phone and tablet like the chapter cards and captions; desktop unchanged; acceptance shots must include both."
       ],
-      "created": "2026-11-17T09:39:14.077Z"
+      "created": "2026-11-17T09:39:14.077Z",
+      "started": "2026-11-17T09:42:18.447Z"
+    },
+    {
+      "id": "P7-336",
+      "phase": "P7",
+      "title": "Mobile touch controls broken: camera rotate does nothing, joystick jumps to top left and the rat does not move (Anmol)",
+      "desc": "Anmol 2026-11-17 on his phone (the verified play copy at /play/ through a Cloudflare tunnel, served from .worktrees/playcopy): (1) touching the rotate or look control to change direction does not turn the camera, he cannot rotate the 3D view; (2) holding and dragging the joystick, the rat does not move and the joystick knob shows up at the top left of the screen instead of under his thumb. Likely the touch position math (wrong origin: page vs client coordinates, a getBoundingClientRect before layout, a CSS transform or scale on the HUD, or pointer events with touch-action missing) or input not reaching the player. Reproduce with Playwright touch emulation (hasTouch, isMobile) at 390x844 and 844x390 on the built game, not only dev.",
+      "accept": [
+        "with touch emulation on the built game at phone and tablet sizes: dragging the joystick moves the rat and the knob stays under the touch point; dragging on the look area or the rotate control turns the camera; both work together (multi touch); the mobile control scenarios ok and a new scenario covers both; desktop mouse and keyboard unchanged; M01 played with touch input ok; quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "doing",
+      "attempts": 1,
+      "notes": [],
+      "created": "2026-11-17T09:42:46.512Z",
+      "started": "2026-11-17T09:42:46.634Z"
     }
   ]
 }
