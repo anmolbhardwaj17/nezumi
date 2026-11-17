@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-17T15:58:48.297Z",
+  "updated": "2026-11-17T16:05:00.347Z",
   "phases": [
     {
       "id": "P0",
@@ -23086,11 +23086,15 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-17T14:26:20.385Z",
-      "started": "2026-11-17T15:18:24.841Z"
+      "started": "2026-11-17T15:18:24.841Z",
+      "done": "2026-11-17T16:05:00.325Z",
+      "summary": "docs/MOBILE_MECHANICS.md audits 29 core mission mechanics (18 ok, 10 fixed, 1 follow-up P7-348). Fixes: hinted Dodge, Bite and Block touch buttons outside fights, Throw on ground or balance line, Pick up label, hint actions kept when hint text is hidden, Tap instead of Hold on touch, fight strip no longer pushed over buttons in touch mode, workshop touch wording. New touch_mechanics.js (22 cases, real touches through visible 44 px buttons) and four touch_mech scenarios. Phone top right crowding filed as P7-347. Verifier PASS as cited.",
+      "verified": "PASS: verifier on snapshot d516c78d (2026-11-17): MOBILE_MECHANICS.md 29 rows spot-checked against code; touch_mech_carry, fight, boss, tablet and touch_controls ok; phone shots show labelled touch buttons and touch prompts; M01 and M33 keyboard ok; quick fresh and ok",
+      "commit": "62f4318d"
     },
     {
       "id": "P7-343",
