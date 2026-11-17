@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-17T01:33:46.083Z",
+  "updated": "2026-11-17T01:54:16.650Z",
   "phases": [
     {
       "id": "P0",
@@ -22180,11 +22180,15 @@
       "agent": "builder",
       "priority": 2,
       "kind": "polish",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-14T11:31:10.418Z",
-      "started": "2026-11-17T00:52:06.280Z"
+      "started": "2026-11-17T00:52:06.280Z",
+      "done": "2026-11-17T01:54:16.617Z",
+      "summary": "Cardboard box (kraft on the label atlas, open flap, marks as paint geometry), styro crate (soft white foam, lipped lid), bucket (rim lip, ribs, lugs, bail), ball cup (ribbed, balls inside), lighter (hood, wheel, printed body; tint on plastic only via tintSurfaces); 21 bakes refreshed. Verifier PASS: propaudit after sheet reads as real props; draws vs parent: shotengai_west 209 to 208, back_alley 161 to 162 (label), pachinko, harbor, harbor_dock unchanged; placements in shotengai, harbor and pachinko grounded and tinted right; bake tests and region_leak ok; M11, M04, M46 ok; quick OK.",
+      "verified": "verifier PASS on snapshot 83630237 (2026-11-17)",
+      "commit": "7a9a6191"
     },
     {
       "id": "P7-303",
