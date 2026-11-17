@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-17T09:45:47.057Z",
+  "updated": "2026-11-17T09:51:53.396Z",
   "phases": [
     {
       "id": "P0",
@@ -22939,6 +22939,23 @@
       ],
       "created": "2026-11-17T09:42:46.512Z",
       "started": "2026-11-17T09:42:46.634Z"
+    },
+    {
+      "id": "P7-337",
+      "phase": "P7",
+      "title": "Phone memory soak: long play across many regions stays flat (Anmol)",
+      "desc": "Anmol 2026-11-17 asked whether old things get removed so the game does not grow heavy and crash the browser. Region unload disposes GPU resources and region_travel checks one round trip, but nothing tests a long session on a phone. Add a soak scenario on the built game with touch emulation at 390x844: travel through at least 12 region changes (den, kitchen, shotengai, back alley, drains, rooftops and back, repeated), plus a mission restart and a few checkpoint respawns, about 10 minutes of sim time. Sample live geometries, textures, programs, JS heap (performance.memory or CDP Runtime.getHeapUsage) and renderer.info after each region change. Fail if any GPU count grows across repeat visits of the same region or the heap trend after GC (force GC via CDP HeapProfiler.collectGarbage) grows more than about 10 percent from the second loop to the last. Keep it out of quick (it is long); add it to the phase gate set.",
+      "accept": [
+        "the soak scenario runs on the built game at phone size and prints a per region table of counts and heap; counts flat across repeat visits; heap trend within limits; any leak found is filed as a bug with the leaking resource named; gate set includes it; typecheck and tests pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "tooling",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-17T09:51:53.396Z"
     }
   ]
 }

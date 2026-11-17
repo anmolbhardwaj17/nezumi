@@ -2908,3 +2908,5 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-17 15:12 [P7-336] start (attempt 1): Mobile touch controls broken: camera rotate does nothing, joystick jumps to top left and the rat does not move (Anmol)
 - 2026-11-17 15:13 mentor message mmwki8b2g handled: Noted on P7-336: it fails only sometimes, so the builder hunts timing and touch tracking causes and tests repeated drags, two fingers and rotation.
 - 2026-11-17 15:15 mentor message mmwkibows handled: Added to P7-335: a compact phone HUD for every element (hints, checkpoint toasts, the dim gem, prompts, cards, captions): smaller, at the edges, short-lived, never in the middle of the view. Tablet gets a smaller trim. Desktop stays the same. A screen coverage check is part of the acceptance.
+- 2026-11-17 15:21 [P7-337] added: Phone memory soak: long play across many regions stays flat (Anmol)
+- 2026-11-17 15:21 mentor message mmwkijjkv handled: Filed P7-337: a phone sized long play soak across 12 or more region changes, restarts and respawns, checking GPU counts and memory stay flat. It runs after the phone controls and HUD work.
