@@ -155,7 +155,17 @@ export class DialogueSystem {
     const t1 = frameTraceOn() ? performance.now() : 0;
     const v = this.audio.speak({ voice: line.voice, speaker: line.speaker, text: line.text, emotion: line.emotion, seconds: lineSeconds(line), key: line.id });
     if (t1) frameTraceEvent('dlg:speak', performance.now() - t1);
-    if (v.real) void v.duration.then((d) => (d !== null && token === this.lineToken ? this.runner.setVoiceDuration(d) : undefined));
+    if (v.real) {
+      const dialogue = this.runner.id;
+      const lineId = line.id ?? null;
+      void v.duration.then((d) => {
+        if (d === null || token !== this.lineToken) return;
+        this.runner.setVoiceDuration(d);
+        // The voice length, not the text estimate, is what the player must hear whole: mission checks follow it. The
+        // tail after it is only a pause (a dialogue waiting for the line end drops it), so it is not counted.
+        this.bus.emit('dialogue:voice', { dialogue, line: lineId, seconds: d });
+      });
+    }
   }
 
   private onEnd(id: string): void {

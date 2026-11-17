@@ -458,6 +458,7 @@ export class MissionRuntime {
         this.onSpeaker(e.dialogue ?? null, e.line ?? null, e.speaker, e.offscreen, e.seconds ?? 0, e.away);
         this.onTalkLine(e.dialogue ?? null, e.line ?? null, e.speaker, e.offscreen);
       }),
+      host.bus.on('dialogue:voice', (e) => this.onVoiceSeconds(e.dialogue, e.line, e.seconds)),
       host.bus.on('dialogue:end', () => this.overlap?.ended()),
     );
   }
@@ -1657,6 +1658,12 @@ export class MissionRuntime {
       this.lineCheck.violations.push(`${run.elapsed.toFixed(1)} s cut: ${last.dialogue}${last.line ? ` ${last.line}` : ''} "${last.text}" up ${(now - last.at).toFixed(2)} s of ${last.seconds.toFixed(2)} s, replaced by ${dialogue}${lineId ? ` ${lineId}` : ''}`);
     }
     this.lastStory = story ? { dialogue, line: lineId, text, at: now, seconds, token: run.token } : null;
+  }
+
+  /** A voiced line must stay up its voice length (not the text estimate): the cut check uses that time. */
+  private onVoiceSeconds(dialogue: string | null, lineId: string | null, seconds: number): void {
+    const last = this.lastStory;
+    if (last && last.dialogue === dialogue && last.line === lineId) last.seconds = seconds;
   }
 
   /**

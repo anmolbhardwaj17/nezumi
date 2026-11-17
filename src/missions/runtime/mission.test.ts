@@ -213,6 +213,22 @@ describe('MissionRuntime line pace and cuts (P2-129)', () => {
     expect(lines(mr).violations[0]).toMatch(/cut: TEST_story S_2 "line S_2" up 1\.0\d s of 2\.00 s, replaced by TEST_other O_1/);
   });
 
+  it('a voiced line uses its real on-screen time: shorter than the estimate is no cut, longer is one', async () => {
+    const { host, mr } = rig(def);
+    await mr.start('TEST');
+    // Estimate 4 s, voice 1.5 s: the next line at 1.8 s is fine.
+    line(host, 'TEST_story', 'S_1', 4);
+    host.bus.emit('dialogue:voice', { dialogue: 'TEST_story', line: 'S_1', seconds: 1.5 });
+    host.tick(1.8);
+    line(host, 'TEST_story', 'S_2', 4);
+    expect(lines(mr).violations).toEqual([]);
+    // Estimate 1 s, voice 3 s: the next line at 2 s cuts it.
+    host.bus.emit('dialogue:voice', { dialogue: 'TEST_story', line: 'S_2', seconds: 3 });
+    host.tick(2);
+    line(host, 'TEST_other', 'O_1', 1);
+    expect(lines(mr).violations[0]).toMatch(/cut: TEST_story S_2 .* of 3\.00 s/);
+  });
+
   it('keeps a pace table: the first instruction of each objective and its delay; a late one is a violation', async () => {
     const { host, mr } = rig(def);
     await mr.start('TEST');

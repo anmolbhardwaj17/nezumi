@@ -29,7 +29,7 @@ const BEATS = {
 };
 // [mission, autopilot timeScale, seconds of the line left when the objective ends (null: the line just started)]
 const RUNS = window.__beatRuns || [['M01', 4, 2.5], ['M01', 1, 2.5], ['M01', 4, null], ['M01', 1, null], ['M02', 4, 2.5]];
-const KEEP = new Set(['dialogue:line', 'dialogue:end', 'objective_start']);
+const KEEP = new Set(['dialogue:line', 'dialogue:voice', 'dialogue:end', 'objective_start']);
 const collector = () => {
   const got = [];
   let lastT = -Infinity;
@@ -81,7 +81,9 @@ try {
       const e = ev[i];
       if (e.type !== 'dialogue:line') continue;
       const next = ev.slice(i + 1).find((x) => x.type === 'dialogue:line' || x.type === 'dialogue:end');
-      shown.set(e.data.line, { up: next ? next.t - e.t : null, need: e.data.seconds, text: e.data.text, dialogue: e.data.dialogue, t: e.t });
+      // P7-351: a voiced line must stay up its voice length (the `dialogue:voice` event), not the text estimate.
+      const voice = ev.slice(i + 1).find((x) => x.type === 'dialogue:voice' && x.data.line === e.data.line && (!next || x.t <= next.t));
+      shown.set(e.data.line, { up: next ? next.t - e.t : null, need: voice ? voice.data.seconds : e.data.seconds, text: e.data.text, dialogue: e.data.dialogue, t: e.t });
     }
     note(`${tag}: objectives ${ev.filter((e) => e.type === 'objective_start').map((e) => `${e.data.id}@${e.t.toFixed(1)}`).join(' ')}`);
     for (const [id, s] of shown) note(`  ${s.t.toFixed(1)} ${id} up ${s.up === null ? 'still' : s.up.toFixed(2)} s (read ${s.need ? s.need.toFixed(2) : '?'}) ${s.dialogue}: ${s.text.slice(0, 50)}`);

@@ -912,11 +912,14 @@ export class AudioBus {
     this.log.push({ t: this.now(), type: e.channel === 'ambience' ? 'ambience:stop' : 'loop:stop', id });
   }
 
+  /** Check staging only (P7-351): voice files count as not delivered, so every line takes the procedural chatter path. */
+  voiceFilesOff = false;
+
   /** Plays a voice line by id. Silent (and quiet in the console) when the file has not been delivered. */
   voice(id: string, onFail?: () => void): VoiceHandle {
     this.currentVoice?.stop();
     this.currentVoice = null;
-    const url = this.deps.urlFor(id);
+    const url = this.voiceFilesOff ? null : this.deps.urlFor(id);
     if (!url) {
       this.stats.voiceMissing++;
       return SILENT_VOICE;
@@ -1320,7 +1323,7 @@ export class AudioBus {
     const c = this.chatterNow;
     const left = c ? c.end - (this.getContext()?.currentTime ?? c.end) : 0;
     const playing = c && left > 0 ? { speaker: c.speaker, syllables: c.syllables, seconds: r4(c.seconds), left: r4(left) } : null;
-    return { ...this.chatterStats, msMax: r4(this.chatterStats.msMax), playing, missing: this.stats.voiceMissing, files: this.stats.files };
+    return { ...this.chatterStats, msMax: r4(this.chatterStats.msMax), playing, missing: this.stats.voiceMissing, files: this.stats.files, failed: this.stats.voiceFailed };
   }
 
   /**

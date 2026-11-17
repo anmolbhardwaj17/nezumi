@@ -243,7 +243,7 @@ export interface ProbeState {
    * P6-001: the procedural chatter. `lines` played, `cut` stopped early, `skipped` at volume 0, `msMax` the worst render of
    * a line, `playing` the one sounding now, `missing` voice ids with no file, `files` voice and sfx files played.
    */
-  chatter: { lines: number; cut: number; skipped: number; resumed: number; msMax: number; prepared: number; preparedHits: number; playing: { speaker: string; syllables: number; seconds: number; left: number } | null; missing: number; files: number };
+  chatter: { lines: number; cut: number; skipped: number; resumed: number; msMax: number; prepared: number; preparedHits: number; playing: { speaker: string; syllables: number; seconds: number; left: number } | null; missing: number; files: number; failed: number };
 }
 
 export type AudioLogEvent =

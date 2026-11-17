@@ -631,6 +631,12 @@ async function runMission(browser, base, id) {
       }
     }
     {
+      // P7-351: the voice files really played in the run (files loaded, missing ids, failed loads).
+      const au = await debugCall(page, 'audio', ['state'], 5000);
+      const ch = au.ok ? au.value?.chatter : null;
+      if (ch) res.voice = { files: ch.files, missing: ch.missing, failed: ch.failed ?? null };
+    }
+    {
       // When each objective and checkpoint was reached (mission clock), for the pacing of a run.
       const ev = await debugCall(page, 'events', [], 5000);
       if (ev.ok && Array.isArray(ev.value)) res.timeline = ev.value.filter((e) => ['objective_complete', 'checkpoint'].includes(e.type)).map((e) => `${Number(e.t).toFixed(0)} ${e.type} ${e.data?.id ?? ''}`);
@@ -703,7 +709,7 @@ async function runMission(browser, base, id) {
   res.ms = Date.now() - t0;
   report.missions[id] = res;
   if (!res.ok) fail(`mission ${id}: ${res.reason}`);
-  console.log(`  mission ${id}: ${res.ok ? 'ok' : 'FAIL ' + res.reason} (${res.movePreset ?? '?'}, ${Math.round(res.ms / 1000)} s, mission clock ${res.gameMs != null ? Math.round(res.gameMs / 1000) : '-'} s, detections ${res.detections ?? '-'}, cook state changes ${res.aiChanges ?? '-'}, objective lines ${res.linesChecked ?? '-'})`);
+  console.log(`  mission ${id}: ${res.ok ? 'ok' : 'FAIL ' + res.reason} (${res.movePreset ?? '?'}, ${Math.round(res.ms / 1000)} s, mission clock ${res.gameMs != null ? Math.round(res.gameMs / 1000) : '-'} s, detections ${res.detections ?? '-'}, cook state changes ${res.aiChanges ?? '-'}, objective lines ${res.linesChecked ?? '-'}${res.voice ? `, voice files ${res.voice.files} missing ${res.voice.missing} failed ${res.voice.failed ?? '-'}` : ''})`);
   await page.close();
 }
 

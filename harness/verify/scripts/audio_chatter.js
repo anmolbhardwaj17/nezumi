@@ -6,7 +6,8 @@
 // 3. The pause menu stops the chatter: the talk does not run on under it. P7-154: closing the menu resumes the rest of the line.
 // 4. The Chatter slider at 0: the line still shows, nothing plays, the meter stays silent. Voice stays apart from it.
 // 5. The render never costs a frame: the probe's worst line is under 12 ms.
-// A delivered voice file silencing the chatter is a unit test (chatter.test.ts): the game has no voice file to play here.
+// P7-351: the game now has voice files for every line, so the check starts with `voiceFiles {on: false}` (every file counts as
+// not delivered): the chatter must still work when a voice file is missing. A delivered file silencing the chatter is a unit test (chatter.test.ts).
 const D = window.__nezumi.debug;
 const S = window.__sim;
 const log = [];
@@ -34,6 +35,7 @@ const silent = () => waitWall('the meter to fall silent', () => st().meter.rmsDb
 
 try {
   await waitWall('a running AudioContext', () => st().context.created && st().context.state === 'running', 10);
+  D.audio('voiceFiles', { on: false });
   for (const k of ['music', 'sfx', 'ambience']) set(k, 0);
   await S.frames(3);
   await silent();
