@@ -6,6 +6,7 @@
 //   node harness/bin/elevenlabs.mjs voices --gender female --age old [--search x] [--accent x]   search the Voice Library (no credits)
 //   node harness/bin/elevenlabs.mjs tts --dry              list every call with characters and the credit estimate
 //   node harness/bin/elevenlabs.mjs tts --approved         generate (skips files that already exist; --force redoes them)
+//   node harness/bin/elevenlabs.mjs batch --dry [--chapter 1|--missions M01,M02]   P7-350: every voice.json line from the final cast (also `tts --all`); real run needs --approved; see docs/VOICE_RUN.md
 //   node harness/bin/elevenlabs.mjs check                  rerun the auto checks on existing files (no credits)
 //   node harness/bin/elevenlabs.mjs design --dry           Voice Design (P7-345): list every design call with its credit estimate
 //   node harness/bin/elevenlabs.mjs design --approved      make previews per character from harness/data/voice_design.json (--only haru, --force redoes, --max-credits N default 1500)
@@ -22,7 +23,9 @@ import path from 'node:path';
 import { ROOT, R, H, readJSON, writeJSON, appendJSONL, nowISO } from './lib.mjs';
 import { analyzeFile, haveFfmpeg } from './audiocheck.mjs';
 import { designCharacter, libraryCharacter, makeClient, deleteVoice, applyToon, ledgerTotal as ledgerAll, DESIGN_FILE, CAST_FILE } from './elevenlabsDesign.mjs';
-import { parseEnv, redact, buildCalls, buildDesignCall, resolveToon, DEFAULT_TOON, totalCredits, creditsRemaining, guardCall, isQuotaError, isBusyError, CREDIT_FLOOR, KEY_CAP } from './elevenlabsLib.mjs';
+import { buildSpeakerMap, buildVoiceJobs, selectJobs, speakerTable, estimateByChapter, fmtDuration, runBatch, MAX_CONCURRENCY, RATE_MEASURED } from './voiceBatch.mjs';
+import { makeRealDeps, REPORT_DIR, STATE_FILE, LOG_FILE } from './voiceBatchIo.mjs';
+import { parseEnv, redact, buildCalls, buildDesignCall, resolveToon, DEFAULT_TOON, totalCredits, creditsRemaining, guardCall, isQuotaError, isBusyError, CREDIT_FLOOR, settings, parseKeyCap, setKeyCap } from './elevenlabsLib.mjs';
 
 const API = 'https://api.elevenlabs.io';
 const PILOT_DIR = R('assets_inbox', 'audio_pilot', 'voices');
@@ -33,6 +36,7 @@ let KEY = '';
 function loadKey() {
   const env = parseEnv(fs.existsSync(R('.env')) ? fs.readFileSync(R('.env'), 'utf8') : '');
   KEY = env.ELEVENLABS_API_KEY || '';
+  setKeyCap(parseKeyCap(env));
   if (!KEY) { console.error('No ELEVENLABS_API_KEY in .env.'); process.exit(2); }
 }
 const say = (s) => console.log(redact(s, KEY));
@@ -112,7 +116,7 @@ async function cmdTts(args) {
   if (args.dry || !args.approved) {
     say(`DRY RUN (${todo.length} of ${calls.length} calls would run; ${calls.length - todo.length} files already exist)`);
     for (const c of calls) say(`  ${fs.existsSync(R(c.file)) && !args.force ? 'have' : 'call'}  ${c.character.padEnd(6)} ${c.voice.padEnd(14)} ${c.lineKind.padEnd(9)} ${String(c.chars).padStart(3)} chars x${c.rate} = ${String(c.credits).padStart(3)} credits  ${c.file}`);
-    say(`Total characters: ${todo.reduce((a, c) => a + c.chars, 0)}. Credit estimate: ${est} (run budget ${maxCredits}, floor ${CREDIT_FLOOR}, key cap ${KEY_CAP}).`);
+    say(`Total characters: ${todo.reduce((a, c) => a + c.chars, 0)}. Credit estimate: ${est} (run budget ${maxCredits}, floor ${CREDIT_FLOOR}, key cap ${settings.keyCap}).`);
     try { const s = await subscription(); say(`Balance now: ${creditsRemaining(s)} credits usable of ${s.character_limit} (tier ${s.tier}).`); } catch { /* optional */ }
     if (!args.dry) say('Nothing was generated. A real run needs --approved.');
     return;
@@ -181,6 +185,64 @@ function cmdCheck() {
   say(`Checked ${Object.keys(checks).length} files: ${by.pass} pass, ${by.warn} warn, ${by.fail} fail.`);
 }
 
+// ---------------------------------------------------------------- batch (P7-350): every line in voice.json, from the final cast
+async function cmdBatch(args) {
+  const plan = readJSON(DEFAULT_PLAN);
+  const castFile = readJSON(CAST_FILE);
+  const voice = readJSON(R('harness', 'requests', 'voice.json'));
+  const skipFile = readJSON(H('data', 'voice_skip.json'), { skip: {} });
+  const missionsFile = readJSON(H('data', 'missions.json'), { missions: [] });
+  const map = buildSpeakerMap(castFile, { model: plan.model });
+  const all = buildVoiceJobs(voice.lines, map, { skip: skipFile.skip, missionsFile });
+  if (all.unmapped.length) {
+    for (const u of all.unmapped) console.error(`UNMAPPED speaker "${u.speaker}": ${u.lines} lines (${u.ids.slice(0, 3).join(', ')}...) have no voice in voice_cast.json and no entry in voice_skip.json.`);
+    fail(`${all.unmapped.length} unmapped speaker(s). Fix voice_cast.json (covers) or voice_skip.json first. Nothing was generated.`);
+  }
+  const split = (v) => (v && v !== true ? String(v).split(',').map((x) => x.trim()).filter(Boolean) : null);
+  const jobs = selectJobs(all.jobs, { chapters: split(args.chapter), missions: split(args.missions), limit: args.limit ? Number(args.limit) : null });
+  if (!jobs.length) fail('No lines match --chapter / --missions.');
+  const concurrency = Math.min(MAX_CONCURRENCY, Math.max(1, Number(args.concurrency) || MAX_CONCURRENCY));
+  const est = estimateByChapter(jobs, { concurrency });
+  const state = readJSON(STATE_FILE, { lines: {} });
+  const haveFinal = (j) => fs.existsSync(R(j.final)) && ((state.lines || {})[j.id] ? ['pass', 'warn'].includes(state.lines[j.id].verdict) : true);
+  const done = jobs.filter(haveFinal).length;
+  const maxCredits = args['max-credits'] ? Number(args['max-credits']) : Math.ceil(est.total.chars * (RATE_MEASURED + 0.13)); // measured rate plus about 60 percent
+  const label = args.chapter ? `chapter ${args.chapter}` : args.missions ? `missions ${args.missions}` : 'ALL lines';
+
+  if (args.dry || !args.approved) {
+    say(`DRY RUN batch, ${label}: ${jobs.length} lines, 0 unmapped, ${all.skipped.length} skipped by policy (voice_skip.json). ${done} already have a clip.`);
+    say('Speaker -> cast voice (toon) | lines | characters');
+    for (const r of speakerTable(all.jobs, all.skipped)) say(`  ${r.speaker.padEnd(19)} -> ${r.castKey.padEnd(15)} ${r.voiceName.padEnd(24)} ${r.toon.padEnd(18)} | ${String(r.lines).padStart(4)} | ${String(r.chars).padStart(5)}`);
+    say(`Chapter table (low = ${RATE_MEASURED} credits per char measured for v3, high = 1 per char; time at concurrency ${concurrency}, a rough ${'4 s per call + 1.2 s ffmpeg'}):`);
+    say('  chapter  lines   chars  credits low  credits high  time');
+    for (const r of est.rows) say(`  ${r.chapter.padEnd(7)} ${String(r.lines).padStart(6)} ${String(r.chars).padStart(7)} ${String(r.creditsLow).padStart(12)} ${String(r.creditsHigh).padStart(13)}  ${fmtDuration(r.seconds)}`);
+    say(`  TOTAL   ${String(est.total.lines).padStart(6)} ${String(est.total.chars).padStart(7)} ${String(est.total.creditsLow).padStart(12)} ${String(est.total.creditsHigh).padStart(13)}  ${fmtDuration(est.total.seconds)}`);
+    say(`Run budget (--max-credits) would be ${maxCredits}; floor ${CREDIT_FLOOR}; key cap ${settings.keyCap}; concurrency ${concurrency}. Output: public/assets/audio/voice/<id>.mp3, registered in the manifest; raw downloads in assets_inbox/voice_raw/.`);
+    try { const s = await subscription(); say(`Balance now: ${creditsRemaining(withLedger(s))} credits usable (count ${s.character_count} of ${s.character_limit}, tier ${s.tier}).`); } catch { /* optional */ }
+    if (!args.dry) say('Nothing was generated. A real run needs --approved.');
+    return;
+  }
+
+  const deps = makeRealDeps();
+  let stopNow = false;
+  deps.shouldStop = () => stopNow;
+  process.on('SIGINT', () => { if (stopNow) process.exit(130); stopNow = true; console.log('Stop requested: finishing the lines in flight, then saving. Press Ctrl-C again to quit at once.'); });
+  const start = await subscription();
+  deps.log(`BATCH START ${label}: ${jobs.length} lines (${done} already done), budget ${maxCredits}, concurrency ${concurrency}, key cap ${settings.keyCap}, balance ${creditsRemaining(withLedger(start))} usable.`);
+  const report = await runBatch({ jobs, deps, opts: { concurrency, maxCredits, keyCap: settings.keyCap, force: !!args.force, progressEvery: 50 } });
+  const end = await subscription();
+  const out = { at: nowISO(), label, args: { chapter: args.chapter || null, missions: args.missions || null, maxCredits, concurrency, force: !!args.force }, ...report, accountChange: end.character_count - start.character_count, balanceAfter: creditsRemaining(withLedger(end)) };
+  fs.mkdirSync(REPORT_DIR, { recursive: true });
+  const reportFile = path.join(REPORT_DIR, `batch_${nowISO().replace(/[:.]/g, '-')}.json`);
+  writeJSON(reportFile, out);
+  writeJSON(path.join(REPORT_DIR, 'batch_latest.json'), out);
+  logCredit({ kind: 'run', job: 'voice-batch', label, made: report.made, postOnly: report.postOnly, credits: report.creditsUsed, countBefore: start.character_count, countAfter: end.character_count, stopped: report.stopped });
+  deps.log(`BATCH DONE ${label}: made ${report.made}, re-processed ${report.postOnly}, skipped ${report.skipped}, failed ${report.failed.length}, warnings ${report.warned.length}, left ${report.remaining}. Credits ${report.creditsUsed} (account change ${out.accountChange}). ${report.stopped ? `STOPPED: ${report.stopped}. ` : ''}Balance after ${out.balanceAfter}.`);
+  for (const f of report.failed.slice(0, 20)) deps.log(`  FAILED ${f.id} (${f.speaker}): ${f.reason}`);
+  deps.log(`Report: ${path.relative(ROOT, reportFile)}; log: ${path.relative(ROOT, LOG_FILE)}`);
+  if (report.stopped || report.failed.length) process.exitCode = 3;
+}
+
 async function cmdVoices(args) {
   const q = new URLSearchParams({ page_size: String(args.limit || 20), language: 'en' });
   for (const k of ['gender', 'age', 'accent', 'search', 'descriptive', 'use_cases', 'category']) if (args[k]) q.set(k, String(args[k]));
@@ -205,7 +267,7 @@ async function cmdDesign(args) {
   if (args.dry || !args.approved) {
     say(`DRY RUN design (${todo.length} of ${calls.length} calls would run; model ${design.model}, ${wanted} previews wanted per character)`);
     for (const c of calls) say(`  ${todo.includes(c) ? 'call' : 'have'}  ${c.character.padEnd(6)} ${String(c.chars).padStart(3)} text chars, estimate ${String(c.credits).padStart(3)} credits, ${have(c.character)} previews saved\n         prompt: ${c.body.voice_description}`);
-    say(`Credit estimate (text length, a high guess): ${est} (run budget ${maxCredits}, floor ${CREDIT_FLOOR}, key cap ${KEY_CAP}).`);
+    say(`Credit estimate (text length, a high guess): ${est} (run budget ${maxCredits}, floor ${CREDIT_FLOOR}, key cap ${settings.keyCap}).`);
     try { const s = await subscription(); say(`Balance now: ${creditsRemaining(withLedger(s))} credits usable of ${s.character_limit}; voice slots used ${s.voice_slots_used} of ${s.voice_limit}.`); } catch { /* optional */ }
     if (!args.dry) say('Nothing was generated. A real run needs --approved.');
     return;
@@ -264,7 +326,8 @@ async function main() {
   const args = parseArgs(process.argv.slice(2));
   const cmd = args._[0] || 'tts';
   loadKey();
-  if (cmd === 'status') { const s = await subscription(); say(`tier ${s.tier}, count ${s.character_count} of ${s.character_limit}, usable ${creditsRemaining(s)} (key cap ${KEY_CAP}, floor ${CREDIT_FLOOR}), voice slots used ${s.voice_slots_used} of ${s.voice_limit}`); }
+  if (cmd === 'status') { const s = await subscription(); say(`tier ${s.tier}, count ${s.character_count} of ${s.character_limit}, usable ${creditsRemaining(s)} (key cap ${settings.keyCap}, floor ${CREDIT_FLOOR}), voice slots used ${s.voice_slots_used} of ${s.voice_limit}`); }
+  else if (cmd === 'batch' || (cmd === 'tts' && args.all)) await cmdBatch(args);
   else if (cmd === 'tts') await cmdTts(args);
   else if (cmd === 'check') cmdCheck();
   else if (cmd === 'design') await cmdDesign(args);
@@ -275,7 +338,7 @@ async function main() {
     applyToon(path.resolve(String(args.in)), path.resolve(String(args.out)), t); say(`wrote ${args.out}`);
   } else if (cmd === 'voice-delete') { if (!args._[1]) fail('voice-delete needs a voice id.'); await deleteVoice(makeClient(KEY), String(args._[1])); say('deleted'); }
   else if (cmd === 'voices') await cmdVoices(args);
-  else fail(`Unknown command ${cmd}. Use status, voices, tts, check, design, toon or voice-delete.`);
+  else fail(`Unknown command ${cmd}. Use status, voices, tts, batch, check, design, toon or voice-delete.`);
 }
 
 main().catch((e) => fail(`elevenlabs.mjs failed: ${e && e.message ? e.message : e}`));

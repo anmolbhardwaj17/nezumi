@@ -25,7 +25,7 @@ const KEEP_SWEEPS = 5;
 
 /** Top-level names (or files directly in reports/) that are never pruned. */
 export function isAlwaysKept(rel) {
-  return !rel.includes('/') || rel.startsWith('gate/') || rel.startsWith('history/') || rel.startsWith('fixtures/');
+  return !rel.includes('/') || rel.startsWith('gate/') || rel.startsWith('history/') || rel.startsWith('fixtures/') || rel.startsWith('elevenlabs/');
 }
 
 /** Pure: which flakecheck run a file belongs to, or null. A run is one scenario (or mission) and its repeat number k. */

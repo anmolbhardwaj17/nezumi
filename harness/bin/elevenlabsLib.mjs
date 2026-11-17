@@ -5,6 +5,14 @@ import path from 'node:path';
 export const CREDIT_FLOOR = 1000;
 export const KEY_CAP = 9000;
 
+/** The key's own credit cap lives in ElevenLabs; the tool mirrors it. Set `ELEVENLABS_KEY_CAP=70000` in .env (default 9000). */
+export const settings = { keyCap: KEY_CAP };
+export function parseKeyCap(env) {
+  const n = Number(env && env.ELEVENLABS_KEY_CAP);
+  return Number.isFinite(n) && n > 0 ? Math.floor(n) : KEY_CAP;
+}
+export const setKeyCap = (n) => { settings.keyCap = n; return n; };
+
 /** Parse a .env file body. Returns a plain object; never logs. */
 export function parseEnv(text) {
   const out = {};
@@ -67,9 +75,9 @@ export function buildCalls(plan, only) {
 export const totalCredits = (calls) => calls.reduce((a, c) => a + c.credits, 0);
 
 /** Credits left under both limits: the account's own and Anmol's key cap. */
-export function creditsRemaining(sub) {
+export function creditsRemaining(sub, keyCap = settings.keyCap) {
   const count = Number(sub.character_count) || 0;
-  return Math.min((Number(sub.character_limit) || 0) - count, KEY_CAP - count);
+  return Math.min((Number(sub.character_limit) || 0) - count, keyCap - count);
 }
 
 /**
@@ -77,13 +85,13 @@ export function creditsRemaining(sub) {
  * Stops when fewer than `floor` credits of the ACCOUNT would remain after this call, when the key's cap would be passed,
  * or when a run budget is used up.
  */
-export function guardCall(sub, cost, { floor = CREDIT_FLOOR, usedThisRun = 0, maxCredits = Infinity } = {}) {
+export function guardCall(sub, cost, { floor = CREDIT_FLOOR, usedThisRun = 0, maxCredits = Infinity, keyCap = settings.keyCap } = {}) {
   const count = Number(sub.character_count) || 0;
   const accountLeft = (Number(sub.character_limit) || 0) - count;
-  const remaining = creditsRemaining(sub);
+  const remaining = creditsRemaining(sub, keyCap);
   const after = accountLeft - cost;
   if (after < floor) return { ok: false, remaining, after, reason: `only ${accountLeft} credits left in the account; this call costs ${cost}; the floor is ${floor}` };
-  if (count + cost > KEY_CAP) return { ok: false, remaining, after, reason: `the key cap of ${KEY_CAP} credits would be passed (${count} used, call costs ${cost})` };
+  if (count + cost > keyCap) return { ok: false, remaining, after, reason: `the key cap of ${keyCap} credits would be passed (${count} used, call costs ${cost})` };
   if (usedThisRun + cost > maxCredits) return { ok: false, remaining, after, reason: `run budget of ${maxCredits} credits would be passed (${usedThisRun} used, call costs ${cost})` };
   return { ok: true, remaining, after, reason: '' };
 }

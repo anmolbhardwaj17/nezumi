@@ -5,7 +5,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { R, H, readJSON, writeJSON, appendJSONL, nowISO } from './lib.mjs';
 import { analyzeFile } from './audiocheck.mjs';
-import { parseEnv, redact, creditsRemaining, guardCall, isQuotaError, isBusyError, buildDesignCall, previewFilePath, toonFilter, resolveToon, DEFAULT_TOON } from './elevenlabsLib.mjs';
+import { parseEnv, redact, creditsRemaining, guardCall, isQuotaError, isBusyError, parseKeyCap, setKeyCap, buildDesignCall, previewFilePath, toonFilter, resolveToon, DEFAULT_TOON } from './elevenlabsLib.mjs';
 
 const API = 'https://api.elevenlabs.io';
 export const DESIGN_FILE = H('data', 'voice_design.json');
@@ -16,6 +16,7 @@ const PILOT_DIR = R('assets_inbox', 'audio_pilot', 'voices');
 
 export function loadKey() {
   const env = parseEnv(fs.existsSync(R('.env')) ? fs.readFileSync(R('.env'), 'utf8') : '');
+  setKeyCap(parseKeyCap(env));
   return env.ELEVENLABS_API_KEY || '';
 }
 
@@ -29,7 +30,9 @@ export function makeClient(key = loadKey()) {
     return { status: res.status, ok: res.ok, json, headers: res.headers };
   }
   const subscription = async () => { const r = await api('GET', '/v1/user/subscription'); if (!r.ok) throw new Error(`Cannot read the subscription (HTTP ${r.status}).`); return r.json; };
-  return { api, subscription, clean };
+  /** The raw Response (no JSON parse), for audio bodies and headers. */
+  const fetchRaw = (method, p, body) => fetch(API + p, { method, headers: { 'xi-api-key': key, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  return { api, subscription, clean, fetchRaw };
 }
 
 /** Credits this tool logged (tts and design). The subscription count can lag, so the larger of the two counts. */

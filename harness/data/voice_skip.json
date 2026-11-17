@@ -1,0 +1,6 @@
+{
+  "_doc": "Speakers in harness/requests/voice.json that get NO text-to-speech clip, with the reason. The batch dry run lists them and still FAILS on any speaker that is neither here nor in voice_cast.json (directly or in a covers list).",
+  "skip": {
+    "kit_shiro": "Young Shiro the kitten: mews only, no words. Made as sound effects, not as voice (voice.json profile: 'Sound effect style')."
+  }
+}
