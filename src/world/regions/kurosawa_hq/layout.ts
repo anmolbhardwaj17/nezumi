@@ -115,6 +115,12 @@ export const GUY = { r: 0.008, from: [15.05, GUY_BLOCK.top, 9.6] as Vec3Tuple, t
 /** The other two guys (drawn only): their feet on the north parapet. */
 export const GUY_FEET: readonly Vec3Tuple[] = [[17.9, PARAPET.h, 15.9], [13.5, PARAPET.h, 15.9]];
 
+/**
+ * P7-287: an old AC condenser on two blocks in the far (north east) corner, its back 3 cm off the north parapet, behind the
+ * sign frame's north end and east of the north guy's foot: out of every fight line (`arena.ts` blocks it like the plant).
+ */
+export const AC_UNIT = { x0: 18.78, x1: 19.6, z0: 15.42, z1: 15.77, top: 0.66 } as const;
+
 /** The sign's frame under the edge: a steel deck along the east wall (Shiro's let go), and the strut that brings a rat back to the gap. */
 export const GANTRY = { x0: 20.06, x1: 20.96, z0: 0.4, z1: 14.6, top: -1.3, t: 0.06 } as const;
 export const STRUT = { x: 20.08, z: 2.2, r: 0.024 } as const;

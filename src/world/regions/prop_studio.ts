@@ -7,11 +7,12 @@ import type { PrefabDef } from '../prefabs/library/types';
 import { PropKit } from '../prefabs/propKit';
 import { PartBuilder } from '../prefabs/parts';
 import { PropBatch, type BatchResult } from '../prefabs/batch';
+import { placementColliders } from '../prefabs/placement';
 import { SHOTENGAI_PREFABS } from './shotengai/props';
 import { DEN_PREFABS } from './den/props';
 import { KITCHEN_PREFABS } from './ramen_kitchen/props';
 import { BACK_ALLEY_PREFABS } from './back_alley/props';
-import type { BuildContext, BuiltRegion, RegionModule } from '../region';
+import type { BuildContext, BuiltRegion, RegionModule, RegionPhysicsApi } from '../region';
 
 /**
  * prop_studio (P7-234 prop audit, debug region, never used by missions): every prefab of every registry (the shared
@@ -84,6 +85,24 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
     rat.object.updateMatrixWorld(true);
   };
 
+  // ---- P7-287: the shown prop's colliders go into the physics world, so the follow fill and rim see it as the game's lights
+  // see a prop (the rig's clearance rays: the fill dims and the rim backs off a face the rat stands at). With only the floor
+  // colliding, the fill burned a round hot spot into a deep prop's door (kit_counter_b) and the rim lit kit_counter_a from
+  // inside.
+  const PROP_TAG = 'studio_prop';
+  let phys: RegionPhysicsApi | null = null;
+  const setPropColliders = (id: string | null): void => {
+    if (!phys) return;
+    phys.removeStatics(PROP_TAG);
+    if (!id) return;
+    const own = placementColliders({ id, pos: [0, 0, 0] }, { tag: PROP_TAG }, (k) => kit.def(k));
+    if (own.length) phys.addStatics(own);
+    else {
+      const b = kit.prefab(id).bounds;
+      phys.addStatics([boxFromBounds([b.min.x, Math.max(0, b.min.y), b.min.z], [b.max.x, Math.max(0.01, b.max.y), b.max.z], { tag: PROP_TAG, surface: 'wood' })]);
+    }
+  };
+
   // ---- The props, built on first show.
   const objects = new Map<string, THREE.Group>();
   let current: THREE.Group | null = null;
@@ -144,6 +163,7 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
     }
     obj.visible = true;
     current = obj;
+    setPropColliders(id);
     const { size, centre, bounds } = sizeOf(id);
     const tan = Math.tan(((FOV / 2) * Math.PI) / 180);
     const half = Math.hypot(size.x / 2, size.z / 2);
@@ -183,6 +203,7 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
     if (!sourceOf.has(id)) return { ok: false, error: `unknown prefab: ${id}` };
     if (current) current.visible = false;
     current = null;
+    setPropColliders(null);
     for (const r of rows.splice(0)) {
       r.group.removeFromParent();
       r.dispose();
@@ -253,6 +274,9 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
     groundY: 0,
     cameraRig,
     lightFocus,
+    onPhysics: (api) => {
+      phys = api;
+    },
     debugCommand,
     update: (_t, dt) => ratAnim.update(Math.min(dt, 0.05), { speed: 0, forced: 'idle' }),
     dispose: () => {

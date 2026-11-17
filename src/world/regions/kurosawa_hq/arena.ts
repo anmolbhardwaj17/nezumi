@@ -1,6 +1,6 @@
 import type { Vec3Tuple } from '../../../core/events';
 import type { ShiroArena, ShiroPose, StrikeLine } from '../../../actors/boss/shiroArena';
-import { BOLTS, CATWALK, FALL_LANE, FRAME, GALLERY, GAP, GUY_BLOCK, KUROSAWA_ANCHORS, LETTER_FALL, MAST, PARAPET, PLANT, ROOF, SIGN, TAIL_HOLD_SPOT, SKYLIGHT, SLICK, STAIR, TANK, TANK_LEGS, VENT, VENTS } from './layout';
+import { AC_UNIT, BOLTS, CATWALK, FALL_LANE, FRAME, GALLERY, GAP, GUY_BLOCK, KUROSAWA_ANCHORS, LETTER_FALL, MAST, PARAPET, PLANT, ROOF, SIGN, TAIL_HOLD_SPOT, SKYLIGHT, SLICK, STAIR, TANK, TANK_LEGS, VENT, VENTS } from './layout';
 
 /**
  * The roof as Shiro's fight sees it (P6-027; `shiroBrain` and the arena hazards read it): where a point stands, the arena's bounds, the things
@@ -54,6 +54,8 @@ export const ARENA_BLOCKERS: readonly Blocker[] = [
   { id: 'sign_frame', x0: SIGN.x, z0: SIGN.kuro.z0 - 0.2, x1: 18.0, z1: SIGN.sawa.z1 + 0.2 },
   ...VENTS.map((v) => post(v.id, v.x, v.z, VENT.r)),
   ...SLAM_POSTS.map((p) => post(p.id, p.x, p.z, p.r)),
+  // P7-287: last, so the older blockers keep their order (the walk graph's way points).
+  { id: 'ac_unit', x0: AC_UNIT.x0, z0: AC_UNIT.z0, x1: AC_UNIT.x1, z1: AC_UNIT.z1 },
 ];
 
 const pt = (id: string): Vec3Tuple => KUROSAWA_ANCHORS[id]?.pos as Vec3Tuple;

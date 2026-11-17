@@ -23,6 +23,7 @@ import { mergeStaticMeshes } from '../../prefabs/mergeStatic';
 import { PartBuilder, type V3 } from '../../prefabs/parts';
 import { castsShadow, type PropMatId } from '../../prefabs/propMats';
 import { PropKit } from '../../prefabs/propKit';
+import { dressRoofParts, ROOF_EDGE_DECALS, ROOF_EDGE_PUDDLES, ROOF_EDGE_SMALLS } from './dressing';
 import type { Placement } from '../../prefabs/placement';
 import type { BuildContext, BuiltRegion, CameraPose, RegionModule, RegionPhysicsApi, RegionVariant } from '../../region';
 import { StormSky } from '../harbor/stormFx';
@@ -849,8 +850,10 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   small('cable_coil', 12.9, 1.0, 1.1);
   small('drum_steel', 4.7, 5.1, 0.9);
   small('drain_grate', 3.0, 3.0, 0.2);
+  // P7-287: the parapets' edges (litter blown against them, two cable runs, the old AC in the far corner): `dressing.ts`.
+  dressRoofParts(pb, colliders);
   const batch = new PropBatch(propKit, { origin: [-1, 0], cell: 20 });
-  batch.placeAll(smalls);
+  batch.placeAll([...smalls, ...ROOF_EDGE_SMALLS]);
   await batch.prebuild(ctx.slice);
   const batched = await batch.buildSliced(ctx.slice); // P7-270: the merge spread over frames too
   root.add(batched.group);
@@ -875,15 +878,16 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     g('decal_grime_smudge', 8.9, 5.5, 0.8, 1.5, 0.003, { opacity: 0.45 }),
     g('decal_grime_smudge', 14.2, 8.6, 2.2, 1.4, 0.003, { opacity: 0.45 }),
     g('decal_cigarette_butts', 5.0, 6.3, 1.3, 0.7),
+    ...ROOF_EDGE_DECALS,
   ]);
   const decalsBuilt = decals.build();
   root.add(decalsBuilt.group);
 
-  const puddleSet = createPuddleSet({ ...ctx.quality, planarPuddles: false }, PUDDLES, { y: 0.004, opacity: 0.65, reflectTint: 0xc8a0a0, tint: 0x38343c });
+  const puddleSet = createPuddleSet({ ...ctx.quality, planarPuddles: false }, [...PUDDLES, ...ROOF_EDGE_PUDDLES], { y: 0.004, opacity: 0.65, reflectTint: 0xc8a0a0, tint: 0x38343c });
   puddleSet.name = 'puddles';
   root.add(puddleSet);
   geosOwn.push(puddleSet.geometry);
-  const foleySpots: FoleySpot[] = PUDDLES.map((p) => ({ x: p.x, z: p.z, rx: p.rx * 0.85, rz: p.rz * 0.85, yaw: p.yaw ?? 0, surface: 'water' }));
+  const foleySpots: FoleySpot[] = [...PUDDLES, ...ROOF_EDGE_PUDDLES].map((p) => ({ x: p.x, z: p.z, rx: p.rx * 0.85, rz: p.rz * 0.85, yaw: p.yaw ?? 0, surface: 'water' }));
 
   await ctx.slice?.();
 

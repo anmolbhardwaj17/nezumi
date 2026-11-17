@@ -6,6 +6,7 @@ import type { Placement } from '../../prefabs/placement';
 import type { DecalPlacement } from '../../prefabs/decals';
 import { dustPatch, wallFilm } from '../../prefabs/openings/kit';
 import { beerCrate } from '../../prefabs/library/containers';
+import { dustpan, houki } from '../../prefabs/library/broom';
 import { LABEL_ATLAS, labelBox, labelWrap } from '../../prefabs/labelAtlas';
 import { HALVES, KOBAN, SG, VENDING, VENDING_FRONT, halfOf, type HalfId } from './layout';
 
@@ -332,32 +333,9 @@ function crateStack(b: PartBuilder): void {
  */
 function pierBroom(b: PartBuilder): void {
   const tilt = Math.atan2(0.17, 1.06);
-  b.group({ at: [-0.09, 0, 0.19], rot: [-tilt, 0, 0.05] }, () => {
-    // The twig fan: a flat tapered bundle, loose twigs fanned out at its foot, two red cords round its neck.
-    b.cyl('cloth', 0x9a8456, 0.026, 0.13, 0.34, { at: [0, 0.17, 0], scale: [1, 1, 0.3] }, 12);
-    for (let i = 0; i < 9; i++) {
-      const a = (i / 8 - 0.5) * 0.62;
-      b.group({ at: [0, 0.3, 0], rot: [0, 0, a] }, () => b.cyl('cloth', i % 2 ? 0x8a7244 : 0xa89062, 0.003, 0.004, 0.31, { at: [0, -0.155, (hash(i, 5) - 0.5) * 0.03] }, 4));
-    }
-    for (const y of [0.27, 0.31]) b.torus('cloth', 0xa82a24, 0.03, 0.004, { at: [0, y, 0], rot: [HALF_PI, 0, 0], scale: [1, 0.4, 1] }, 4, 12);
-    // The bamboo handle with its nodes.
-    b.cyl('paint', 0xc4aa6c, 0.012, 0.012, 0.8, { at: [0, 0.7, 0] }, 8);
-    for (const y of [0.42, 0.68, 0.94]) b.cyl('paint', 0x9a8250, 0.0135, 0.0135, 0.008, { at: [0, y, 0] }, 8);
-    b.cyl('paint', 0x6a5634, 0.013, 0.013, 0.01, { at: [0, 1.1, 0] }, 8);
-  });
-  // The dustpan: a blue plastic pan (floor, back and sides, a lid over half of it) and its handle up the face.
-  b.group({ at: [0.15, 0, 0.11], rot: [0, -0.06, 0] }, () => {
-    const pw = 0.24;
-    const pd = 0.17;
-    b.box('plastic', 0x2c5a9e, [pw, 0.006, pd], { at: [0, 0.003, 0] });
-    b.box('plastic', 0x264f8c, [pw, 0.1, 0.008], { at: [0, 0.05, -pd / 2] });
-    for (const s of [-1, 1]) b.box('plastic', 0x2c5a9e, [0.008, 0.07, pd - 0.02], { at: [s * (pw / 2 - 0.004), 0.035, -0.01], rot: [-0.25, 0, 0] });
-    b.box('plastic', 0x30629f, [pw, 0.008, pd * 0.5], { at: [0, 0.095, -pd / 2 + pd * 0.25], rot: [0.32, 0, 0] });
-    b.group({ at: [0, 0.1, -pd / 2 + 0.004] }, () => {
-      b.cyl('paint', 0x2a2c30, 0.011, 0.011, 0.74, { at: [0, 0.37, 0] }, 8);
-      b.cyl('plastic', 0x264f8c, 0.014, 0.014, 0.1, { at: [0, 0.69, 0] }, 8);
-    });
-  });
+  // The broom and the pan are the shared builders (`library/broom.ts`, P7-287).
+  b.group({ at: [-0.09, 0, 0.19], rot: [-tilt, 0, 0.05] }, () => houki(b));
+  b.group({ at: [0.15, 0, 0.11], rot: [0, -0.06, 0] }, () => dustpan(b));
   dustPatch(b, 0.02, 0.1, 0.24, 0.11, 73, 0x2a2622);
 }
 

@@ -29,6 +29,7 @@ import { ClutterSet } from '../../clutter/clutterSet';
 import { buildSign, type SignBuild } from '../../prefabs/sign';
 import { ensureSignageFonts } from '../../signage/draw';
 import { JAR_IDS, KITCHEN_PREFABS } from './props';
+import { KITCHEN_DRESS_PLACEMENTS, KITCHEN_DRESS_PREFABS } from './dressing';
 import {
   BIN,
   CLOG,
@@ -171,7 +172,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   const wind = new WindSet('ramen_kitchen', variant.weather);
   const root = new THREE.Group();
   root.name = 'ramen_kitchen';
-  const propKit = new PropKit().register(KITCHEN_PREFABS).register(OPENING_PREFABS);
+  const propKit = new PropKit().register(KITCHEN_PREFABS).register(KITCHEN_DRESS_PREFABS).register(OPENING_PREFABS);
   const kit: SurfaceKit = propKit.surfaces;
   const colliders: ColliderDesc[] = [];
   const geos: THREE.BufferGeometry[] = [];
@@ -438,6 +439,8 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     // P4-011: the cook's low step in front of the sink (the kitten hops onto it).
     at('kit_step_board', STEP_BOARD.x, 0, STEP_BOARD.z, 0);
   }
+  // P7-287: the back door corner (a broom hung east of the frame, a sack of rice west of it): `dressing.ts`.
+  place.push(...KITCHEN_DRESS_PLACEMENTS);
   at('stool_round', VX + 0.3, 0, 0.55, 0.4);
   at('bottle_beer', VX + 0.48, 0, NOREN.z0 + 0.18, 0);
   // Clutter: seeded scatter of the kitchen theme over the free floor.

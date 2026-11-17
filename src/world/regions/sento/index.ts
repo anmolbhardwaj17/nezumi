@@ -25,6 +25,7 @@ import { PropKit } from '../../prefabs/propKit';
 import { PropBatch } from '../../prefabs/batch';
 import { DecalBatch, type DecalPlacement } from '../../prefabs/decals';
 import { mergeStaticMeshes } from '../../prefabs/mergeStatic';
+import { dressSento, SENTO_DRESS_FILLS, WALL_LAMP } from './dressing';
 import { tiledBox, tiledPlane, tileForMaterial } from '../../prefabs/geom';
 import { PartBuilder, type V3 } from '../../prefabs/parts';
 import type { PropMatId } from '../../prefabs/propMats';
@@ -570,11 +571,7 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     // A potted plant and a hand bell on its top (the small detail).
     pcyl('f', 'clay', 0x8a5a3a, [0.19, G.base + G.rows * G.cellH + 0.04, 3.9], [0.19, G.base + G.rows * G.cellH + 0.2, 3.9], 0.08, 12, 0.1);
     psph('f', 'paint', 0x2e4a2a, [0.19, G.base + G.rows * G.cellH + 0.3, 3.9], 0.14, 10, [1, 0.8, 1]);
-    // The umbrella stand by the door.
-    pcyl('f', 'enamel', 0x3a4a46, [2.48, 0, 0.3], [2.48, 0.45, 0.3], 0.1, 14);
-    col([2.38, 0, 0.2], [2.58, 0.45, 0.4], 'umbrella_stand', 'metal');
-    pcyl('f', 'paint', 0x1a2a4a, [2.46, 0.3, 0.29], [2.43, 0.95, 0.24], 0.012, 6);
-    pcyl('f', 'paint', 0x8a2a20, [2.5, 0.3, 0.32], [2.56, 0.88, 0.36], 0.012, 6);
+    // P7-287: the umbrella stand stands in the corner west of the door now, beside a slipper rack (`dressing.ts`).
     lamp(1.4, 2.5, CEIL.entrance, 0.45, LIGHTS.entrance, 'entrance');
   }
 
@@ -806,6 +803,21 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     // P4-025: two enamel shaded pendants over the room's middle (spots: the locker tops stay out of their cones).
     shaded(5.4, 2.6, CEIL.changing, 0.5, LIGHTS.changing, 'changing_w');
     shaded(8.4, 2.6, CEIL.changing, 0.5, LIGHTS.changing, 'changing_e');
+    // P7-287: the warm wall lamp over the basket shelf (east end): its shade and bulb lit like the pendants', its light only a
+    // bake fill (`SENTO_DRESS_FILLS`), so the gem and every stealth number stay as they were.
+    {
+      const [bx, by, bz] = WALL_LAMP.bulb;
+      const shadeGeo = new THREE.CylinderGeometry(0.03, 0.12, 0.1, 18, 1, true);
+      mesh(shadeGeo, shadeMat, [bx, by + 0.05, bz], { dynamic: true }).name = 'sento_shade_wall';
+      const inner = mesh(shadeGeo.clone(), shadeInMat, [bx, by + 0.05, bz], { dynamic: true });
+      inner.scale.set(0.985, 0.99, 0.985);
+      inner.userData['reflectCard'] = false;
+      const bulb = mesh(new THREE.SphereGeometry(0.035, 12, 8), globeMat, [bx, by, bz], { dynamic: true });
+      bulb.name = 'sento_bulb_wall';
+      bulb.userData['reflectCard'] = false;
+    }
+    // P7-287: the entrance's slipper rack and umbrella stand, the changing room's fan, towel basket and the lamp's bracket.
+    dressSento({ b: pb, colliders });
   }
 
   await ctx.slice?.();
@@ -1375,7 +1387,7 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
       [[10.4, 2.0, 11.2], { color: 0xffd8b0, intensity: 1.4, distance: 2.4, decay: 1.6 }],
       [[0.6, 2.4, 10.5], { color: 0xffd8b0, intensity: 1.4, distance: 2.4, decay: 1.6 }],
     ];
-    for (const [pos, fill] of fills) addBakeFill(root, pos, fill, 'sento_bake_fill');
+    for (const [pos, fill] of [...fills, ...SENTO_DRESS_FILLS]) addBakeFill(root, pos, fill, 'sento_bake_fill');
   }
   // The firebox flickers (drawn through the light motion set, steady with the no flashing setting); the gem keeps reading
   // the flutter either way (`update`).
