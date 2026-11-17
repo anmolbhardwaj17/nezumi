@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { def, type ColliderSpec, type PrefabDef } from './types';
-import { flipped, trimeshOf, type V3, type Xf } from '../parts';
+import { trimeshOf, type V3, type Xf } from '../parts';
 
 const HALF_PI = Math.PI / 2;
 
@@ -51,7 +51,8 @@ const umbrellaCap = (phiStart = 0, phiLength = Math.PI * 2, seg = 16): THREE.Buf
   g.translate(0, sphereR, 0);
   return g;
 };
-const umbrellaXf = (): Xf => ({ at: [0, 0.012, 0], rot: [UMBRELLA.tilt, 0, 0.05] });
+/** P7-304: lifted onto its tip (the ferrule under the apex, 3.3 cm long) so the tip meets the floor. */
+const umbrellaXf = (): Xf => ({ at: [0, 0.034, 0], rot: [UMBRELLA.tilt, 0, 0.05] });
 
 const ribPoints = (az: number, bend = 0): V3[] => {
   const pts: V3[] = [];
@@ -62,6 +63,57 @@ const ribPoints = (az: number, bend = 0): V3[] => {
   }
   return pts;
 };
+
+/** The canopy's height over its apex at radius `r` (a sphere through the rim, as `umbrellaCap`). */
+const canopyY = (r: number): number => {
+  const { radius, depth } = UMBRELLA;
+  const sphereR = radius / Math.sin(2 * Math.atan(depth / radius));
+  return sphereR - Math.sqrt(Math.max(0, sphereR * sphereR - r * r));
+};
+
+/**
+ * P7-304: one gore (the cloth between two ribs) as its own facets: straight across between the ribs with a little billow,
+ * and a scalloped hem (pulled in between the rib tips), so the eight panels and the rib lines read from outside the bowl
+ * (the smooth sphere cap read as a flat dark bowl). `outer` faces down and out (the side a rat sees), else up into the bowl.
+ */
+function goreGeometry(az0: number, az1: number, outer: boolean, lift = 0): THREE.BufferGeometry {
+  const NT = 5;
+  const NS = 3;
+  const R = UMBRELLA.radius;
+  const pos: number[] = [];
+  for (let i = 0; i <= NT; i++) {
+    for (let k = 0; k <= NS; k++) {
+      const s = k / NS;
+      const hem = 1 - 0.075 * Math.sin(Math.PI * s);
+      const t = (i / NT) * hem;
+      const r = R * t;
+      const a0: V3 = [Math.cos(az0) * r, canopyY(r), Math.sin(az0) * r];
+      const a1: V3 = [Math.cos(az1) * r, canopyY(r), Math.sin(az1) * r];
+      // Across the gore the cloth runs straight from rib to rib, bellied 6 mm out between them.
+      const billow = 0.006 * Math.sin(Math.PI * s) * Math.min(1, t * 2);
+      const am = (az0 + az1) / 2;
+      pos.push(
+        a0[0] + (a1[0] - a0[0]) * s + Math.cos(am) * billow * 0.45,
+        a0[1] + (a1[1] - a0[1]) * s - billow + lift,
+        a0[2] + (a1[2] - a0[2]) * s + Math.sin(am) * billow * 0.45,
+      );
+    }
+  }
+  const idx: number[] = [];
+  const at = (i: number, k: number): number => i * (NS + 1) + k;
+  for (let i = 0; i < NT; i++) {
+    for (let k = 0; k < NS; k++) {
+      const a = at(i, k), b = at(i + 1, k), c = at(i, k + 1), d = at(i + 1, k + 1);
+      if (outer) idx.push(a, b, c, c, b, d);
+      else idx.push(a, c, b, c, d, b);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
 
 function shelfPieces(): { shelves: Array<{ y: number }>; posts: V3[] } {
   return { shelves: [0.12, 0.5, 0.88, 1.26, 1.64].map((y) => ({ y })), posts: [[-0.435, 0, -0.185], [0.435, 0, -0.185], [-0.435, 0, 0.185], [0.435, 0, 0.185]] };
@@ -165,22 +217,43 @@ export const FURNITURE_PREFABS: PrefabDef[] = [
     surface: 'cloth',
     build(b) {
       b.group(umbrellaXf(), () => {
+        // P7-304: eight faceted gores in two blues, paler outside (the side a rat sees, lit only from below and the side),
+        // each a little darker at the apex; ribs and stretchers inside, black rib tips past the scalloped hem, the top
+        // cap and the metal tip (ferrule) under the apex that the umbrella rests on, the runner on the shaft. Still only
+        // cloth, steel and wood (three draws): the black plastic bits are dark 'wood'.
         const panels = 8;
+        const step = (Math.PI * 2) / panels;
         for (let i = 0; i < panels; i++) {
-          const start = (i / panels) * Math.PI * 2;
-          const cap = umbrellaCap(start, Math.PI * 2 / panels, 3);
-          const tone = i % 2 ? 0x3a4d86 : 0x46598f;
-          b.add('cloth', tone, cap.clone());
-          b.add('cloth', 0x2b3866, flipped(cap));
-          cap.dispose();
+          const f = b.parts.length;
+          b.add('cloth', i % 2 ? 0x92a6da : 0xa6b6e6, goreGeometry(i * step, (i + 1) * step, true));
+          b.add('cloth', i % 2 ? 0x2f3d70 : 0x37467a, goreGeometry(i * step, (i + 1) * step, false, 0.002));
+          b.shade(f, (x, _y, z) => 0.78 + 0.22 * Math.min(1, Math.hypot(x, z) / (UMBRELLA.radius * 0.6)));
         }
         for (let i = 0; i < panels; i++) {
-          const az = (i / panels) * Math.PI * 2 + Math.PI / panels * 0;
-          b.tube('steel', 0xb0b4ba, ribPoints(az, i === 3 ? 0.05 : 0), 0.0032, undefined, 4, 8);
+          const az = i * step;
+          const pts = ribPoints(az).map(([x, , z]): V3 => [x, canopyY(Math.hypot(x, z)) + 0.005, z]);
+          b.tube('steel', 0xb0b4ba, pts, 0.0032, undefined, 3, 5);
+          // Outside, the seam over the rib: a pale stitched ridge, so the panels read from under the bowl.
+          b.tube('cloth', 0xa2b2e0, ribPoints(az).slice(1).map(([x, , z]): V3 => [x, canopyY(Math.hypot(x, z)) - 0.0015, z]), 0.0022, undefined, 3, 4);
+          // The rib tip: a black plastic cap 1.4 cm past the hem, along the rib (rib 0 snapped: its cap is on the broken end).
+          const r1 = UMBRELLA.radius;
+          const r2 = r1 + 0.014;
+          if (i !== 0) b.tube('wood', 0x15171a, [[Math.cos(az) * (r1 - 0.004), canopyY(r1), Math.sin(az) * (r1 - 0.004)], [Math.cos(az) * r2, canopyY(r1) + 0.009, Math.sin(az) * r2]], 0.0045, undefined, 5, 1);
+          // The stretcher from the runner up the shaft to the rib's middle.
+          const rm = UMBRELLA.radius * 0.5;
+          b.tube('steel', 0x9ea2a8, [[Math.cos(az) * 0.012, 0.15, Math.sin(az) * 0.012], [Math.cos(az) * rm, canopyY(rm) + 0.006, Math.sin(az) * rm]], 0.0022, undefined, 4, 1);
         }
-        b.tube('steel', 0xb0b4ba, [[0.46, UMBRELLA.depth + 0.01, 0.12], [0.58, UMBRELLA.depth + 0.07, 0.2], [0.62, UMBRELLA.depth + 0.15, 0.24]], 0.0032, undefined, 4, 6);
+        // Rib 0 snapped in the wind: its last section bends up and out from the hem, the tip cap on its end.
+        const y0 = canopyY(UMBRELLA.radius) + 0.004;
+        const snap: V3[] = [[0.44, y0, 0], [0.5, y0 + 0.04, 0.05], [0.56, y0 + 0.1, 0.13], [0.6, y0 + 0.15, 0.2]];
+        b.tube('steel', 0xb0b4ba, snap, 0.0032, undefined, 4, 6);
+        b.tube('wood', 0x15171a, [[0.597, y0 + 0.145, 0.193], [0.606, y0 + 0.158, 0.21]], 0.0045, undefined, 5, 1);
         b.cyl('steel', 0xc4c8ce, 0.007, 0.007, 0.95, { at: [0, 0.475, 0] }, 8);
-        b.cyl('steel', 0x8a8e96, 0.017, 0.017, 0.03, { at: [0, 0.013, 0] }, 8);
+        b.cyl('wood', 0x1c1f24, 0.013, 0.011, 0.035, { at: [0, 0.15, 0] }, 10);
+        // Outside the apex: the black top cap over the gores' meeting point and the tip below it.
+        b.cyl('wood', 0x1c1f24, 0.02, 0.014, 0.012, { at: [0, -0.004, 0] }, 12);
+        b.cyl('steel', 0xc4c8ce, 0.0035, 0.006, 0.02, { at: [0, -0.019, 0] }, 8);
+        b.sphere('steel', 0xc4c8ce, 0.0038, { at: [0, -0.029, 0] }, 8);
         b.cyl('wood', 0x3a2a1e, 0.012, 0.012, 0.18, { at: [0, 0.86, 0] }, 8);
         b.tube('wood', 0x3a2a1e, [[0, 0.95, 0], [0.02, 1.0, 0], [0.07, 1.02, 0], [0.1, 0.98, 0]], 0.012, undefined, 6, 10);
       });
@@ -191,7 +264,7 @@ export const FURNITURE_PREFABS: PrefabDef[] = [
       cap.dispose();
       return [
         { shape: 'trimesh', vertices, indices },
-        { shape: 'cylinder', pos: new THREE.Vector3(0, 0.5, 0).applyEuler(new THREE.Euler(UMBRELLA.tilt, 0, 0.05)).add(new THREE.Vector3(0, 0.012, 0)).toArray() as V3, halfHeight: 0.45, radius: 0.008, rot: [UMBRELLA.tilt, 0, 0.05] },
+        { shape: 'cylinder', pos: new THREE.Vector3(0, 0.5, 0).applyEuler(new THREE.Euler(UMBRELLA.tilt, 0, 0.05)).add(new THREE.Vector3(0, umbrellaXf().at?.[1] ?? 0, 0)).toArray() as V3, halfHeight: 0.45, radius: 0.008, rot: [UMBRELLA.tilt, 0, 0.05] },
       ];
     },
   }),

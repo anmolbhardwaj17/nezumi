@@ -87,7 +87,7 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
   // ---- The props, built on first show.
   const objects = new Map<string, THREE.Group>();
   let current: THREE.Group | null = null;
-  const pose = { pos: new THREE.Vector3(1.2, 0.6, 1.8), target: new THREE.Vector3(0, 0.3, 0) };
+  const pose = { pos: new THREE.Vector3(1.2, 0.6, 1.8), target: new THREE.Vector3(0, 0.3, 0), focus: new THREE.Vector3(0, 0, 0) };
   const focus = new THREE.Vector3();
   const toCam = new THREE.Vector3();
   let aspect = 16 / 9;
@@ -150,6 +150,11 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
     }
     pose.target.set(centre.x, bounds.min.y + tgtY, centre.z);
     pose.pos.set(centre.x + dir.x * dist, camY, centre.z + dir.z * dist);
+    // P7-304: the follow fill and rim stand at the prop's face toward the camera, as in play they stand at the rat, outside
+    // every prop: at the footprint's middle the fill sat just in front of a deep prop's face (a counter's door) and burned a
+    // white hot spot into it.
+    const front = Math.abs(dir.x) * (size.x / 2) + Math.abs(dir.z) * (size.z / 2);
+    pose.focus.set(centre.x + dir.x * front, 0, centre.z + dir.z * front);
     placeRat(bounds.min.x - 0.13, bounds.max.z - Math.min(0.08, size.z * 0.3), 0.6);
     await frames(4);
     const pad = 0.005;
@@ -184,6 +189,7 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
     plain.dispose();
     const span = n * step;
     pose.target.set(0, size.y * 0.5, -0.04);
+    pose.focus.set(pose.target.x, 0, pose.target.z);
     if (view === 'rat') pose.pos.set(0.05, Math.max(0.07, size.y * 0.75), span * 0.62 + 0.15);
     else pose.pos.set(0.15, Math.max(0.45, span * 0.5), span * 0.8 + 0.3);
     placeRat(-span / 2 - 0.12, 0.08, 0.6);
@@ -215,7 +221,7 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
     return true;
   };
   const lightFocus = (): { feet: THREE.Vector3; toCamera: THREE.Vector3 } => {
-    focus.set(pose.target.x, 0, pose.target.z);
+    focus.copy(pose.focus);
     toCam.set(pose.pos.x - focus.x, 0, pose.pos.z - focus.z);
     return { feet: focus, toCamera: toCam };
   };

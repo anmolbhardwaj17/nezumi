@@ -40,33 +40,48 @@ function framedFront(b: PartBuilder, x: number, y: number, z: number, w: number,
   const rot: V3 = side > 0 ? [0, 0, 0] : [0, Math.PI, 0];
   b.add('enamel', DOOR, ring, { at: [x, y, z], rot });
   // The recessed panel: a plain face 3 mm out, darker at the bottom (kitchen grime and the frame's shadow).
+  // P7-304: matte `paint`, not enamel: the enamel's sheen put a hot spot in the middle of every panel under a lamp.
   const f = b.parts.length;
-  b.add('enamel', DOOR_PANEL, new THREE.PlaneGeometry(iw * 2, ih * 2), { at: [x, y, z + side * 0.003], rot });
+  b.add('paint', DOOR_PANEL, new THREE.PlaneGeometry(iw * 2, ih * 2), { at: [x, y, z + side * 0.003], rot });
   b.shade(f, (_x, py) => 0.82 + 0.18 * Math.min(1, Math.max(0, (py - (y - ih)) / (ih * 2))));
 }
 
-/** A bar pull on two standoffs, `len` long, vertical or flat, 2.2 cm off the face plane `z` (toward `side`). */
+/**
+ * A bar pull on two standoffs, `len` long, vertical or flat, about 2.4 cm off the face plane `z` (toward `side`). P7-304: a
+ * round 1.5 cm steel bar on round standoffs (a 1.1 cm square bar did not read).
+ */
 function barPull(b: PartBuilder, x: number, y: number, z: number, len: number, vertical: boolean, side: number): void {
-  const zz = z + side * (FRONT + 0.015);
-  b.box('metal', HANDLE, vertical ? [0.011, len, 0.011] : [len, 0.011, 0.011], { at: [x, y, zz] });
+  const zz = z + side * (FRONT + 0.016);
+  b.cyl('metal', HANDLE, 0.0075, 0.0075, len, { at: [x, y, zz], rot: vertical ? [0, 0, 0] : [0, 0, HALF_PI] }, 10);
+  // The standoffs reach back to the recessed panel's plane (3 mm), so a pull over the panel never floats.
   for (const e of [-1, 1]) {
-    const o = e * (len / 2 - 0.012);
-    b.box('metal', 0xb0b5bc, [0.008, 0.008, 0.02], { at: vertical ? [x, y + o, z + side * (FRONT + 0.006)] : [x + o, y, z + side * (FRONT + 0.006)] });
+    const o = e * (len / 2 - 0.016);
+    const zc = z + side * ((0.003 + FRONT + 0.016) / 2);
+    const at: V3 = vertical ? [x, y + o, zc] : [x + o, y, zc];
+    b.cyl('metal', 0xb8bdc4, 0.0055, 0.0065, FRONT + 0.013, { at, rot: [HALF_PI, 0, 0] }, 8);
   }
 }
 
 /**
- * A steel cabinet (P7-242): a recessed black kick plate, the steel body, a bevelled steel top with a rolled front lip, and
+ * A steel cabinet (P7-242): a grey kick plate (P7-304), the steel body, a bevelled steel top with a rolled front lip, and
  * on the front (+z; `both` also the back, an island) framed enamel doors in pairs with vertical bar pulls at the meeting
  * edges. `drawers` puts a row of framed drawer fronts with flat pulls over the doors. Fronts stay within `FRONT` of the body.
  */
 function cabinet(b: PartBuilder, w: number, d: number, both: boolean, drawers = false): void {
-  b.box('paint', 0x14171b, [w - 0.04, 0.08, d - 0.1], { at: [0, 0.04, 0] });
+  // P7-304: a grey sheet kick plate 1.2 cm back from the doors (the old black recess read as a gap under the body), its
+  // bottom edge scuffed darker by mops and boots.
+  b.box('enamel', 0x7c838b, [w - 0.02, 0.08, d - 0.024], { at: [0, 0.04, 0] });
+  for (const side of both ? [1, -1] : [1]) b.box('paint', 0x3e444b, [w - 0.02, 0.016, 0.001], { at: [0, 0.008, side * ((d - 0.024) / 2 + 0.0005)] });
   b.box('steel', STEEL, [w, 0.78, d], { at: [0, 0.47, 0] });
   // The top: a 4 cm slab with its front (and an island's back) edge rounded, and a rolled lip under the front edge.
   const r = 0.014;
   b.bevelBox('steel', STEEL_LIGHT, [w + 0.03, 0.04, d + 0.03], { axis: 'x', r: [0, 0, r, both ? r : 0], seg: 3 }, { at: [0, COUNTER_H - 0.02, 0] });
-  for (const side of both ? [1, -1] : [1]) b.box('steel', STEEL_DARK, [w + 0.03, 0.022, 0.012], { at: [0, COUNTER_H - 0.05, side * (d / 2 + 0.009)] });
+  for (const side of both ? [1, -1] : [1]) {
+    b.box('steel', STEEL_DARK, [w + 0.03, 0.022, 0.012], { at: [0, COUNTER_H - 0.05, side * (d / 2 + 0.009)] });
+    // P7-304: the top's front edge as a pale sheet steel nosing (the brushed slab's edge read near black from the floor;
+    // polished 'metal' glinted white under the follow fill).
+    b.box('enamel', 0xc8cdd3, [w + 0.03, 0.024, 0.002], { at: [0, COUNTER_H - 0.027, side * ((d + 0.03) / 2 + 0.001)] });
+  }
   const n = Math.max(2, Math.round(w / 0.55));
   const pw = w / n;
   const gap = 0.006;
@@ -81,7 +96,8 @@ function cabinet(b: PartBuilder, w: number, d: number, both: boolean, drawers = 
       framedFront(b, x, dy, z, pw - gap, dh, 0.045, side);
       // Doors hang in pairs that meet in the middle: the pull sits at the meeting edge (a last odd door: its left edge).
       const towardRight = i % 2 === 0 && i < n - 1;
-      const px = x + (towardRight ? 1 : -1) * (pw / 2 - 0.045) * side;
+      // P7-304: the pull stands on the middle of the frame's stile (it straddled the stile's edge and the recessed panel).
+      const px = x + (towardRight ? 1 : -1) * (pw / 2 - gap / 2 - 0.0225) * side;
       barPull(b, px, top - 0.13, z, 0.16, true, side);
       if (drawers) {
         framedFront(b, x, 0.75, z, pw - gap, 0.16, 0.03, side);

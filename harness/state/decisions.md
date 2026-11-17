@@ -2939,3 +2939,7 @@ The arcade's lit vending faces (four drink pictures, headers, price displays, th
 ## 2026-11-17 Shotengai floor in plain pieces round the drains (P7-309)
 The shotengai floor slab of each half is cut into plain rectangles plus a 1.6 m square holding the drain pit (`floorPieces`, layout.ts), instead of one holed slab. All three bakes (night, dawn, day) rebaked.
 Why: the hard pale wedge and black line by the vending row in the opening's s1 were not a light's shadow: the one holed slab triangulated into slivers from the drain to the far corners, and the vertex bake spread along them. Same draws (statics merge per material).
+
+## 2026-11-17 P7-304/P7-325 prop studio light focus and the shared floor cutter
+prop_studio's follow fill and rim now stand at the shown prop's face toward the camera, not at its footprint middle; `floorPieces` moved to `src/world/prefabs/openings/floorPieces.ts` (shotengai layout re-exports it) and the ramen kitchen floor uses it.
+Why: in play the fill stands at the rat, which is never inside a prop; at the middle of a deep prop (kit_counter_a) it sat at the door face and burned a hot spot the re-score blamed on the material. The kitchen's holed floor slab showed the same sliver streaks as the arcade's in an amplified bake diff.

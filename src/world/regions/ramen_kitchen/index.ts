@@ -18,7 +18,7 @@ import { DecalBatch, type DecalPlacement } from '../../prefabs/decals';
 import { PropBatch } from '../../prefabs/batch';
 import { SurfaceKit, tileForMaterial, tiledBox, tiledPlane } from '../../prefabs/geom';
 import { PartBuilder, type V3 } from '../../prefabs/parts';
-import { floorSlab, holedSlab, openingShape, OPENING_PREFABS, rectOutline, SILL_SINK, wallSlab, type Pt } from '../../prefabs/openings';
+import { floorPieces, floorSlab, holedSlab, openingShape, OPENING_PREFABS, rectOutline, SILL_SINK, wallSlab, type Pt } from '../../prefabs/openings';
 import { eraFilter, type Placement } from '../../prefabs/placement';
 import { PropKit } from '../../prefabs/propKit';
 import { addBakeFill, type BakeFill } from '../../../render/bakeData';
@@ -233,7 +233,13 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   floor.userData['nav'] = 'floor';
   floor.visible = false;
   navFloor.push(floor);
-  mesh(holedSlab(floorSlab(VX, KITCHEN.x1, KITCHEN.z0, KITCHEN.z1, -0.3, 0, [{ x: DRAIN.x, z: DRAIN.z, outline: openingShape('open_drain_pit').cut }], tileForMaterial(tile))), tile, [0, 0, 0]);
+  // P7-325: the slab is cut in plain rectangles round a 0.8 m square holding the drain pit (`floorPieces`, as the arcade's
+  // P7-309): one slab with the hole in it triangulated into slivers fanning from the pit to the far corners, and the bake's
+  // vertex light streaked along them.
+  for (const r of floorPieces(VX, KITCHEN.x1, KITCHEN.z0, KITCHEN.z1, [DRAIN], 0.4)) {
+    const holes = DRAIN.x > r.x0 && DRAIN.x < r.x1 && DRAIN.z > r.z0 && DRAIN.z < r.z1 ? [{ x: DRAIN.x, z: DRAIN.z, outline: openingShape('open_drain_pit').cut }] : [];
+    mesh(holedSlab(floorSlab(r.x0, r.x1, r.z0, r.z1, -0.3, 0, holes, tileForMaterial(tile))), tile, [0, 0, 0]);
+  }
 
   // ---- Walls. The west wall has the noren doorway; the south wall a real door opening behind the back door; the east
   // wall a gnawed mouse hole (P2-048). Walls with holes are extruded with the cut; colliders stay the plain boxes.

@@ -5,6 +5,7 @@ import { crackedBricks, culvert, gnawedHole, pipeGap, pit, roundTunnel, brokenVe
 
 export * from './outline';
 export * from './cut';
+export * from './floorPieces';
 export { underGap, gnawedHole, pit, culvert, roundTunnel, pipeGap, brokenVent, crackedBricks, dustPatch, wallFilm, wallSpill, SILL_SINK, FLOOR_LIFT, type OpeningShape } from './kit';
 
 /**
