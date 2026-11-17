@@ -2863,3 +2863,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-17 05:33 [P7-304] start (attempt 1): Open umbrella, raft floats, kitchen counter doors
 - 2026-11-17 05:33 [P7-325] start (attempt 1): Ramen kitchen floor: check for baked wedges from the holed drain slab
 - 2026-11-17 05:46 [P7-309] done: The wedge was holed-slab triangles, not a light: each shotengai half's floor is now plain rectangles plus a drain square (floorPieces), same 209 draws; rebaked night, dawn, day. Verifier PASS: opening s1 at 6 s and the gameplay spot (game and top views) show no wedge or black line, floor still wet, vending row not darker; dawn and day clean; bakes fresh; shotengai_look, p7_255_s1, p7_305_strip, routes and west medium_dpr2 ok; M04 ok; quick OK. (verified: verifier PASS on snapshot 68e5f915 (2026-11-17))
+- 2026-11-17 06:22 [P7-302] start (attempt 1): Small containers: cardboard box, styro crate, bucket, ball cup, lighter
