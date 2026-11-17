@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-17T10:16:40.574Z",
+  "updated": "2026-11-17T10:43:31.196Z",
   "phases": [
     {
       "id": "P0",
@@ -22957,6 +22957,23 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-17T09:51:53.396Z"
+    },
+    {
+      "id": "P7-338",
+      "phase": "P7",
+      "title": "Phone HUD: tail-hold panel and swing or zip line strip still large",
+      "desc": "From P7-335: tailHoldHud and lineHud are placed from code and do not use --hud-k, so on a phone they stay large (tail_hold_short shot). Put them on the shared HUD scale and the phone edge layout.",
+      "accept": [
+        "phone 844x390 and tablet shots of tail hold and a swing or zip line: scaled like the rest of the HUD, readable, nothing covering the rat; hud_coverage stays within limits; desktop unchanged; quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-17T10:43:31.195Z"
     }
   ]
 }
