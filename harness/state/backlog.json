@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-17T16:13:41.613Z",
+  "updated": "2026-11-17T16:26:57.464Z",
   "phases": [
     {
       "id": "P0",
@@ -23205,6 +23205,23 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-17T15:58:33.808Z"
+    },
+    {
+      "id": "P7-349",
+      "phase": "P7",
+      "title": "Voice round 3: Kobu plus every side character, Anmol picks",
+      "desc": "Anmol upgraded to Creator (129k credits, 30 voice slots, cycle ends 2026-12-17; he may cancel, so all voicing must finish before then). Main cast saved in voice_cast.json: haru, ginko, miso, tetsu, denki (designed voices). Round 3: (1) Kobu: ElevenLabs blocks designing a child-like voice (HTTP 403 twice; do not reword to get around it). Search the Voice Library for existing cartoon character voices (small, high, excitable animated critter, not a real child's voice), 3 candidates, each raw and with light and strong toon, on the Listening page. (2) Side characters from harness/requests/voice.json: give each named character with 10 or more lines its own voice (designed from a prompt written from STORY.md, quick cartoonish rat, human or animal as the story says; 2 or 3 previews each), and group the small roles (officers, staff, shopkeeper, jogger, drunk, clerk, crowd and similar) into a few shared voices by type (for example police officer, shop worker, street human, rival rat grunt) with 2 previews each. Humans in the story should sound like normal humans, not rats. (3) Listening page: a Round 3 section per character or group; picks create the voice and save to voice_cast.json (slots: keep total under 30; shared voices count once). Budget about 3000 credits; the nezumi key is capped at 9000 total, so check headroom first and report.",
+      "accept": [
+        "Round 3 section lists Kobu library candidates and every side character or group with previews raw and toon; picks save and create voices within 30 slots; credits used reported; key never logged; typecheck and tests pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "mentor",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-17T16:26:57.463Z"
     }
   ]
 }
