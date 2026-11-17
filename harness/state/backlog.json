@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-17T06:37:50.249Z",
+  "updated": "2026-11-17T06:41:10.014Z",
   "phases": [
     {
       "id": "P0",
@@ -22845,6 +22845,23 @@
       "notes": [],
       "created": "2026-11-17T06:27:45.078Z",
       "started": "2026-11-17T06:28:10.390Z"
+    },
+    {
+      "id": "P7-333",
+      "phase": "P7",
+      "title": "Floors too shiny and fake in some places (Anmol)",
+      "desc": "Anmol 2026-11-17: in some places the ground looks very shiny and fake, while koban hall looks amazing. He named 'beat pipe 1' (likely ba_route_b_pipe in the back alley, or campipe_*_1), and says other places have it too. Audit floor materials across all regions at rat eye and follow camera, night and day: find floors whose roughness, specular, wet or reflection setup (SSR, reflection cards, env map intensity, clearcoat) makes them read as glossy plastic. Use koban hall as the reference look. Fix per region (or the shared floor material if one cause covers many), keeping wet puddles where the style bible wants them but small and believable.",
+      "accept": [
+        "a before and after sheet of every region floor flagged as too shiny; ba_route_b_pipe and the campipe shots read as matte or damp, not plastic; koban hall unchanged; no region gets flat or dull; affected regions rebaked; medium_dpr2 ok for changed regions; quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "mentor",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-17T06:41:10.013Z"
     }
   ]
 }
