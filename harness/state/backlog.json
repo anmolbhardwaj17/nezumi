@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-17T12:37:47.499Z",
+  "updated": "2026-11-17T12:47:56.013Z",
   "phases": [
     {
       "id": "P0",
@@ -22112,11 +22112,15 @@
       "agent": "builder",
       "priority": 2,
       "kind": "polish",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-14T11:31:10.257Z",
-      "started": "2026-11-17T11:35:04.743Z"
+      "started": "2026-11-17T11:35:04.743Z",
+      "done": "2026-11-17T12:47:55.942Z",
+      "summary": "Sento boiler rebuilt as an iron and brick firebox with a riveted open door, grate, gauge, stack and a firewood stack; bandai as a raised booth with counter, ledge, crest curtain and clutter; shrine kento as a roofed lantern box with a paper window and dimmer glow. Verifier PASS: propaudit sheets read as the intended objects; kento halo and firebox glow fine; sento and inari medium_dpr2 60 fps; bakes 61/61; sento and shrine routes A and B ok, boiler_valve off route A; M26 ok 0 detections; quick fresh and ok.",
+      "verified": "verifier PASS on snapshot 02d03c04 (2026-11-17)",
+      "commit": "3769d2f0"
     },
     {
       "id": "P7-300",
@@ -22791,7 +22795,8 @@
         "Polish from P7-330 verifier: a thin teal ring shows at the rat's feet on the shrine gate step (p7_330_after_lip_game), predates P7-330; find what it is and whether it should show there.",
         "Polish from P7-317 verifier: large torn flyer right of the denki vent floats with no edge shadow; distant koban hall bucket reads tan.",
         "Polish from P7-333 verifier: harbor_storm_facility_gate floor streaks are the glossiest floor left (fine for soaked docks, first to soften if Anmol says so); roof puddles slightly less reflective, could take a touch more shine.",
-        "From P7-331 builder: harbor_dock_medium_dpr2 perf view is ugly (rat tail coiled against its back, camera inside the crane base dither fade); predates P7-331."
+        "From P7-331 builder: harbor_dock_medium_dpr2 perf view is ugly (rat tail coiled against its back, camera inside the crane base dither fade); predates P7-331.",
+        "Polish from P7-299 verifier: sento firewood log ends low poly at rat eye; boiler body mostly hidden behind firewood in game view; bandai lower front is a plain paneled cabinet at rat eye; thin bright edge on the kento roof in propaudit framing only."
       ],
       "created": "2026-11-17T03:06:55.500Z"
     },
