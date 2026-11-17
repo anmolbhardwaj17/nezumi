@@ -303,6 +303,20 @@ async function runAction(ctx, step) {
             return null;
           }
         });
+        // P7-337: the JS heap after a forced GC (CDP HeapProfiler.collectGarbage, then Runtime.getHeapUsage), for a memory soak:
+        // `await window.__heapSample()` -> {usedMB, totalMB} or null. performance.memory is not enough: it counts garbage.
+        let heapCdp = null;
+        await page.exposeFunction('__heapSample', async () => {
+          try {
+            if (!heapCdp) heapCdp = await page.context().newCDPSession(page);
+            await heapCdp.send('HeapProfiler.collectGarbage');
+            await heapCdp.send('HeapProfiler.collectGarbage');
+            const h = await heapCdp.send('Runtime.getHeapUsage');
+            return { usedMB: Math.round((h.usedSize / 1048576) * 100) / 100, totalMB: Math.round((h.totalSize / 1048576) * 100) / 100 };
+          } catch {
+            return null;
+          }
+        });
         ctx.shotExposed = true;
       }
       // P5-036: real (trusted) mouse and keyboard input for page-side scripts, through Playwright's page.mouse and
