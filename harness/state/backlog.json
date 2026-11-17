@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-17T17:00:34.433Z",
+  "updated": "2026-11-17T17:00:40.695Z",
   "phases": [
     {
       "id": "P0",
@@ -23168,10 +23168,11 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-11-17T15:25:59.439Z"
+      "created": "2026-11-17T15:25:59.439Z",
+      "started": "2026-11-17T17:00:40.695Z"
     },
     {
       "id": "P7-347",
