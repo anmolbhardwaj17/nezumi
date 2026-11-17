@@ -2962,3 +2962,5 @@ Why: no stealth number, route, hide spot or fight line may move for dressing; a 
 
 ## 2026-11-17 Harbor clear day wears the city day painting (P7-317)
 The harbor by day in clear weather had no backdrop (only the dome's plain gradient through the warehouse door). It now uses `backdrop_city_day` (already delivered, usedBy harbor) on the same band, its waterline at 0.54. Why: no new art request or texture budget (the day rain variant already loads one backdrop of the same size), and the painting's bay, towers, hills and cloud read as Kurohama from the docks.
+
+- 2026-11-17: No repeat work in builders (Anmol). Briefs say: verify --quick once at the very end only, one verify or shoot run at a time, no reruns or reshoots of things the change does not touch, existing shots are the before baseline, no extra probes beyond the acceptance. The orchestrator stops an early quick or a second parallel run when it sees one. Why: Anmol saw builders repeating work that was not needed, which costs usage and machine time.
