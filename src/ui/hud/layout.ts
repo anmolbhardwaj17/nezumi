@@ -105,6 +105,27 @@ export function hudScaleFor(w: number, h: number, coarse = false): number {
   return 1;
 }
 
+/**
+ * P7-347: how far left (px, zero or negative) a right-anchored box must move to clear the touch buttons under it. Each blocker
+ * that overlaps the box (with `gap`) pushes it left of that blocker; a few passes catch a second button beyond the first.
+ * Gives up (0) when the box would leave `minX`: the caller then keeps its own place and the verify scenarios flag it.
+ */
+export function clearLeftOf(box: Rect, blockers: readonly Rect[], gap = 8, minX = 0): number {
+  let dx = 0;
+  for (let pass = 0; pass < 4; pass++) {
+    let moved = false;
+    for (const b of blockers) {
+      const x0 = box.x0 + dx;
+      const x1 = box.x1 + dx;
+      if (x1 + gap <= b.x0 || x0 - gap >= b.x1 || box.y1 + gap <= b.y0 || box.y0 - gap >= b.y1) continue;
+      dx = b.x0 - gap - box.x1;
+      moved = true;
+    }
+    if (!moved) break;
+  }
+  return box.x0 + dx < minX ? 0 : dx;
+}
+
 /** P5-041: the objective marker steps aside within this distance of its target (3D, m): the prompt takes over there. */
 export const MARKER_HOLD_M = 0.3;
 

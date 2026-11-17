@@ -22,4 +22,15 @@ describe('boss bar placement (P5-025)', () => {
     expect(b.y).toBeGreaterThan(120);
     expect(b.x + b.w).toBeLessThanOrEqual(844);
   });
+  it('P7-347: on a phone the bar fills the gap between the card and the chips when it cannot be centred', () => {
+    const b = bossBarBox(844, 268, 553, 120, BOSS_BAR.phoneMinW, true);
+    expect(b.under).toBe(false);
+    expect(b.y).toBe(BOSS_BAR.top);
+    expect(b.x).toBeGreaterThanOrEqual(268 + BOSS_BAR.gap);
+    expect(b.x + b.w).toBeLessThanOrEqual(553 - BOSS_BAR.gap);
+    expect(b.w).toBeGreaterThanOrEqual(BOSS_BAR.phoneMinW);
+  });
+  it('P7-347: under the card only when even the gap is too small', () => {
+    expect(bossBarBox(844, 268, 500, 120, BOSS_BAR.phoneMinW, true).under).toBe(true);
+  });
 });

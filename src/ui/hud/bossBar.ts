@@ -29,13 +29,16 @@ export interface BossHud {
   scale?: number;
 }
 
-export const BOSS_BAR = { maxW: 520, minW: 300, top: 16, gap: 14, trailHold: 0.35, trailDrain: 0.6 } as const;
+export const BOSS_BAR = { maxW: 520, minW: 300, phoneMinW: 240, top: 16, gap: 14, trailHold: 0.35, trailDrain: 0.6 } as const;
 
 /** Where the bar goes (CSS px): centred, between `left` (the objective card's right edge) and `right` (the status chips' left edge). */
-export function bossBarBox(w: number, left: number, right: number, below: number): { x: number; y: number; w: number; under: boolean } {
+export function bossBarBox(w: number, left: number, right: number, below: number, minW: number = BOSS_BAR.minW, sideSpan = false): { x: number; y: number; w: number; under: boolean } {
   const half = Math.min(w / 2 - left - BOSS_BAR.gap, right - w / 2 - BOSS_BAR.gap);
   const width = Math.min(BOSS_BAR.maxW, Math.floor(half * 2));
-  if (width >= BOSS_BAR.minW) return { x: Math.round((w - width) / 2), y: BOSS_BAR.top, w: width, under: false };
+  if (width >= minW) return { x: Math.round((w - width) / 2), y: BOSS_BAR.top, w: width, under: false };
+  // P7-347 (a phone): not enough room to centre it, but the gap between card and chips is wide enough: the bar fills that gap.
+  const span = right - left - 2 * BOSS_BAR.gap;
+  if (sideSpan && span >= minW) return { x: Math.round(left + BOSS_BAR.gap), y: BOSS_BAR.top, w: Math.floor(Math.min(BOSS_BAR.maxW, span)), under: false };
   // No room beside the card: under it, as wide as fits.
   const ww = Math.max(220, Math.min(BOSS_BAR.maxW, w - 32));
   return { x: Math.round((w - ww) / 2), y: Math.round(below + 10), w: ww, under: true };
@@ -50,6 +53,10 @@ export interface BossBarFrame {
   /** The objective card's box and the status chips' box now (null when not shown). */
   card: Rect | null;
   status: Rect | null;
+  /** P7-347: a phone: the bar may be as narrow as `BOSS_BAR.phoneMinW` before it drops under the objective card. */
+  phone?: boolean;
+  /** P7-347: a top edge for the bar (under the chips that sit left of the touch fight strip); only when it is not under the card. */
+  topY?: number;
   /** Seconds of this frame (the trail drains on it). */
   dt: number;
 }
@@ -133,8 +140,9 @@ export function createBossBar(parent: HTMLElement): BossBarView {
     // Place it between the objective card and the status chips.
     const left = f.card ? f.card.x1 : 0;
     const right = f.status ? f.status.x0 : f.w;
-    const box = bossBarBox(f.w, left, right, f.card ? f.card.y1 : 0);
+    const box = bossBarBox(f.w, left, right, f.card ? f.card.y1 : 0, f.phone ? BOSS_BAR.phoneMinW : BOSS_BAR.minW, f.phone === true);
     root.style.left = `${box.x}px`;
+    if (!box.under && f.topY !== undefined) box.y = Math.round(f.topY);
     root.style.top = `${box.y}px`;
     root.style.width = `${box.w}px`;
     const r = root.getBoundingClientRect();

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { arcDash, awaySide, besideRat, noiseRingMeters, pipsBeside, pushClear, ratOverlaps, rectAt, borderLength, borderParam, borderPoint, clampToEdge, markerOpacity, markerRect, pillClear, rectsOverlap, decayNoise, formatClock, gemColor, gemStep, hudScaleFor, projectToScreen, slideAlongBorder, type Rect } from './layout';
+import { arcDash, awaySide, clearLeftOf, besideRat, noiseRingMeters, pipsBeside, pushClear, ratOverlaps, rectAt, borderLength, borderParam, borderPoint, clampToEdge, markerOpacity, markerRect, pillClear, rectsOverlap, decayNoise, formatClock, gemColor, gemStep, hudScaleFor, projectToScreen, slideAlongBorder, type Rect } from './layout';
 
 const cam = (): THREE.PerspectiveCamera => {
   const c = new THREE.PerspectiveCamera(70, 16 / 9, 0.02, 100);
@@ -269,5 +269,23 @@ describe('P7-251 HUD scale boxes', () => {
     const e = markerRect(500, 400, true, true, 1.25);
     expect(e.y0).toBeCloseTo(400 - 62 * 1.25 - 44 * 1.25, 6);
     expect(markerRect(500, 400, false)).toEqual({ x0: 466, y0: 354, x1: 534, y1: 416 });
+  });
+});
+
+describe('right-anchored box clear of touch buttons (P7-347)', () => {
+  const box: Rect = { x0: 560, y0: 120, x1: 770, y1: 160 };
+  it('stays put with no blocker over it', () => {
+    expect(clearLeftOf(box, [{ x0: 783, y0: 10, x1: 830, y1: 60 }])).toBe(0);
+  });
+  it('moves left of a button under it', () => {
+    const dx = clearLeftOf(box, [{ x0: 750, y0: 127, x1: 800, y1: 178 }], 8);
+    expect(box.x1 + dx).toBe(742);
+  });
+  it('catches a second button past the first', () => {
+    const dx = clearLeftOf(box, [{ x0: 750, y0: 127, x1: 800, y1: 178 }, { x0: 700, y0: 100, x1: 742, y1: 150 }], 8);
+    expect(box.x1 + dx).toBeLessThanOrEqual(692);
+  });
+  it('gives up when it would leave the screen', () => {
+    expect(clearLeftOf(box, [{ x0: 300, y0: 100, x1: 800, y1: 200 }], 8, 200)).toBe(0);
   });
 });

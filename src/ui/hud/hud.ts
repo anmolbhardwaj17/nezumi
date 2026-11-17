@@ -19,7 +19,7 @@ import { createEye, type EyeWidget } from './eyeView';
 import { eyeAngle, eyeColor, eyeKind, eyeShape, nearbyEyes, ringPoint, spreadAngles, type EyeKind, type EyeSource } from './eyes';
 import { carryIconId, carryName } from './carryName';
 import { NoticeQueue } from './noticeQueue';
-import { arcDash, awaySide, MARKER_HOLD_M, markerDistance, besideRat, clampToEdge, pipsBeside, decayNoise, formatClock, GEM_STEPS, gemColor, gemStep, hudScaleFor, isPhoneHud, markerOpacity, markerRect, pillClear, projectToScreen, pushClear, ratOverlaps, rectAt, slideAlongBorder, type HudItemRect, type RatSide, type Rect } from './layout';
+import { arcDash, awaySide, clearLeftOf, MARKER_HOLD_M, markerDistance, besideRat, clampToEdge, pipsBeside, decayNoise, formatClock, GEM_STEPS, gemColor, gemStep, hudScaleFor, isPhoneHud, markerOpacity, markerRect, pillClear, projectToScreen, pushClear, ratOverlaps, rectAt, slideAlongBorder, type HudItemRect, type RatSide, type Rect } from './layout';
 import type { NoiseRingState } from './noiseRing3d';
 import type { GoalRingState } from './goalRing3d';
 import { createCombatHud } from './combatHud';
@@ -1346,6 +1346,34 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     return out;
   }
 
+  /** P7-347: the shift (CSS px, the `translate` property: never scaled) the touch layout gives the status chips. */
+  let statusShift = { x: 0, y: 0 };
+  function placeStatusTouch(w: number, h: number): void {
+    const on = isPhoneHud(w, h) && document.body.classList.contains('touch-mode') && status.children.length > 0;
+    const r = status.getBoundingClientRect();
+    if (!on || r.width <= 0 || r.height <= 0) {
+      if (statusShift.x !== 0 || statusShift.y !== 0) {
+        statusShift = { x: 0, y: 0 };
+        status.style.translate = '';
+      }
+      return;
+    }
+    const nat: Rect = { x0: r.left - statusShift.x, y0: r.top - statusShift.y, x1: r.right - statusShift.x, y1: r.bottom - statusShift.y };
+    const strip = (combat.rects().find((q) => q.name === 'fight') ?? lineStrip.rects()[0])?.rect ?? null;
+    const dy = 0;
+    const moved: Rect = strip ? { x0: nat.x0 + (strip.x0 - 8 - nat.x1), y0: nat.y0, x1: strip.x0 - 8, y1: nat.y1 } : nat;
+    const blockers: Rect[] = [];
+    document.querySelectorAll<HTMLElement>('.touch-btn, .touch-pause').forEach((b) => {
+      const q = b.getBoundingClientRect();
+      if (q.width > 0 && q.height > 0) blockers.push({ x0: q.left, y0: q.top, x1: q.right, y1: q.bottom });
+    });
+    const dx = Math.round(moved.x1 - nat.x1 + clearLeftOf(moved, blockers, 8, 0));
+    if (dx !== statusShift.x || dy !== statusShift.y) {
+      statusShift = { x: dx, y: dy };
+      status.style.translate = `${dx}px ${dy}px`;
+    }
+  }
+
   /** P4-083: what the save mark keeps clear of. */
   function saveAvoid(): Rect[] {
     const out: Rect[] = [];
@@ -1847,14 +1875,24 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
         const q = e.getBoundingClientRect();
         return q.width > 0 && q.height > 0 ? { x0: q.left, y0: q.top, x1: q.right, y1: q.bottom } : null;
       };
+      // P7-347: on a phone in touch mode the chips sit in the top row beside the pause button; with the fight strip up they sit
+      // left of it, and left of any touch button they would still cover.
+      placeStatusTouch(w, h);
+      // (the line strip owns the top right on a phone in touch mode: the chips move left of it, so it keeps off the objective card only)
+      const touchPhone = isPhoneHud(w, h) && document.body.classList.contains('touch-mode');
       const statusRects = Array.from(status.children).map((c) => rectOf(c as HTMLElement)).filter((r): r is Rect => r !== null);
       // P5-098: the rivals' pips keep off the status chips and the boss bar (last frame's box) as well.
       const pipPanels = bossNow ? [...statusRects, ...bossBar.rects().map((q) => q.rect)] : statusRects;
       combat.update(fh, { camera, w, h, ratRect, bossRect, panels: pipPanels, hidden: hiddenRat, lesson: lesson?.row ?? null, now: popNow() });
-      lineStrip.update({ w, h, ratRect, mode: (p as HudPlayer).mode ?? null, fight: (fh?.on ?? false) || lesson !== null, top: (statusRects.length > 0 ? Math.max(...statusRects.map((r) => r.y1)) : 120) + 12, leftBottom: h - (rectOf(gem)?.y0 ?? h - 80) + 12, keepOff: [rectOf(tracker), ...statusRects].filter((r): r is Rect => r !== null) });
+      lineStrip.update({ w, h, ratRect, mode: (p as HudPlayer).mode ?? null, fight: (fh?.on ?? false) || lesson !== null, top: (statusRects.length > 0 ? Math.max(...statusRects.map((r) => r.y1)) : 120) + 12, leftBottom: h - (rectOf(gem)?.y0 ?? h - 80) + 12, keepOff: [rectOf(tracker), ...(touchPhone ? [] : statusRects)].filter((r): r is Rect => r !== null) });
       // P5-025: the boss bar, between the objective card and the status chips.
       const statusBox = statusRects.length > 0 ? { x0: Math.min(...statusRects.map((r) => r.x0)), y0: Math.min(...statusRects.map((r) => r.y0)), x1: Math.max(...statusRects.map((r) => r.x1)), y1: Math.max(...statusRects.map((r) => r.y1)) } : null;
-      bossBar.update(bossNow, { w, h, ratRect, bossRect, card: rectOf(tracker), status: statusBox, dt });
+      // P7-347: with the touch fight strip up (top right, the chips left of it) the bar keeps left of the strip and drops under the chips.
+      // (a faded out chip keeps its box: only a chip that shows pushes the bar down)
+      const shownChips = Array.from(status.children).filter((c) => !c.classList.contains('away') && Number(getComputedStyle(c).opacity) > 0.05).map((c) => rectOf(c as HTMLElement)).filter((r): r is Rect => r !== null);
+      const shownChipsBottom = shownChips.length > 0 ? Math.max(...shownChips.map((r) => r.y1)) : null;
+      const stripBox = document.body.classList.contains('touch-mode') ? combat.rects().find((q) => q.name === 'fight')?.rect ?? null : null;
+      bossBar.update(bossNow, { w, h, ratRect, bossRect, card: rectOf(tracker), status: stripBox ?? statusBox, topY: stripBox && shownChipsBottom !== null ? shownChipsBottom + 8 : undefined, dt, phone: isPhoneHud(w, h) });
       const subtitleRect = (): Rect | null => {
         const e = document.querySelector<HTMLElement>('.subtitle-box');
         return e && e.offsetParent !== null ? rectOf(e) : null;

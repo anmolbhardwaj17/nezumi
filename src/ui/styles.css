@@ -1490,6 +1490,13 @@ body.retry-card-up .hud-prompt-slot { opacity: 0; }
 body.touch-mode .hud-fight { bottom: auto; top: max(16px, env(safe-area-inset-top)); right: calc(env(safe-area-inset-right, 0px) + var(--touch-u, 60px) * 1.2 + 14px); }
 /* In touch mode the status chips move down under the pause button. */
 body.touch-mode .hud-status { top: calc(max(16px, env(safe-area-inset-top)) + var(--touch-u, 60px) * 1.25); }
+/* P7-347: on a phone the chips take the top row beside the pause button instead (the button column under it is the upper touch
+   buttons': Throw, Squeak). hud.ts shifts them under the fight strip and left of any button they would still cover. */
+@media (max-width: 640px), (max-height: 500px) {
+  body.touch-mode .hud-status { top: calc(env(safe-area-inset-top, 0px) + var(--touch-u, 60px) * 0.25); right: calc(env(safe-area-inset-right, 0px) + var(--touch-u, 60px) * 1.2 + 22px); }
+  /* P7-343: the strips (fight, line) 22 px off the pause button, not 14. */
+  body.touch-mode .hud-fight { right: calc(env(safe-area-inset-right, 0px) + var(--touch-u, 60px) * 1.2 + 22px); }
+}
 /* P7-007: the full screen offer on the first touch: a small card top middle, over play and the title, never over the controls. */
 #ui-root > .fs-offer { position: fixed; z-index: 60; right: calc(env(safe-area-inset-right, 0px) + var(--touch-u, 60px) * 1.4); top: calc(env(safe-area-inset-top, 0px) + 12px); display: flex; align-items: center; gap: 12px; padding: 8px 10px 8px 16px; max-width: calc(100vw - 32px); box-sizing: border-box; background: var(--panel); border: 1px solid var(--edge); box-shadow: var(--glow); font: 600 17px/1.1 var(--font-ui); color: var(--bone); pointer-events: auto; }
 #ui-root > .fs-offer[hidden] { display: none; }
@@ -1572,6 +1579,12 @@ body.touch-mode .subtitle-box { left: auto; transform: none; right: calc(env(saf
   .hud-tailhold-title, .hud-tailhold-word { font-size: 16.5px; }
   .hud-line .hud-fight-kicker { font-size: 16.5px; }
   .hud-line .hud-fight-key { font-size: 19px; }
+  /* P7-347: the fight strip's own small type lands at 12 px or more once scaled (the kicker was 10.4, the keys 11.8). */
+  .hud-fight-kicker, .hud-fight-sub { font-size: 16.5px; }
+  .hud-fight-key { font-size: 17px; }
+  /* P7-347: the chapter card's two small labels (CHAPTER 1, the English name) read 9 to 10 px tall on a phone: 14 and 15 px. */
+  .chapter-caption .ink-kicker { font-size: max(14px, calc(clamp(14px, 1.6vw, 20px) * var(--card-k))); }
+  .chapter-caption .ink-en { font-size: max(15px, calc(clamp(20px, 2.6vw, 38px) * var(--card-k))); }
 }
 /* P7-342: a phone on its side in touch mode: the fight strip at the top right keeps clear of the button cluster under it.
    It scales with the HUD and drops its sub lines (as the line strip does), so five rows end above Dodge, Throw and Line. */

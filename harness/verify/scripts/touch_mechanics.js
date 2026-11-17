@@ -158,9 +158,39 @@ const mission = async (id, checkpoint) => {
   }
   await touchOn();
 };
+// P7-347: on a phone nothing in the top right may sit on anything else: the status chips, the fight strip and the boss bar clear
+// of each other, of the touch buttons and the pause button, and the bar clear of the objective card.
+const PHONE_AFTER = new Set(['boss_chase', 'ally', 'boss_fight', 'final_boss', 'pepper_pellet', 'shield', 'group_combat', 'takedown']);
+const topRightClear = () => {
+  if (!(W() <= 640 || H() <= 500)) return;
+  const live = (n) => {
+    const r = n.getBoundingClientRect();
+    const cs = getComputedStyle(n);
+    if (r.width <= 0 || r.height <= 0 || cs.visibility === 'hidden' || Number(cs.opacity) < 0.5) return null;
+    return { x0: r.left, y0: r.top, x1: r.right, y1: r.bottom };
+  };
+  const parts = [];
+  document.querySelectorAll('.hud-status > *').forEach((n, i) => { const r = live(n); if (r) parts.push({ name: `chip${i}`, r }); });
+  for (const [name, sel] of [['strip', '.hud-fight'], ['boss', '.hud-boss'], ['card', '.hud-tracker'], ['extra', '.hud-optional']]) {
+    const n = document.querySelector(sel);
+    const r = n && !n.hidden ? live(n) : null;
+    if (r) parts.push({ name, r });
+  }
+  const btns = [];
+  document.querySelectorAll('.touch-btn, .touch-pause').forEach((n) => { const r = live(n); if (r) btns.push({ name: `btn:${n.dataset.action || 'pause'}`, r }); });
+  const hit = (a, b) => a.r.x0 < b.r.x1 - 1 && a.r.x1 > b.r.x0 + 1 && a.r.y0 < b.r.y1 - 1 && a.r.y1 > b.r.y0 + 1;
+  const bad = [];
+  for (let i = 0; i < parts.length; i++) {
+    for (let j = i + 1; j < parts.length; j++) if (hit(parts[i], parts[j])) bad.push(`${parts[i].name} on ${parts[j].name}`);
+    for (const b of btns) if (parts[i].name !== 'card' && parts[i].name !== 'extra' && hit(parts[i], b)) bad.push(`${parts[i].name} on ${b.name}`);
+  }
+  if (bad.length) throw new Error(`phone top right overlap: ${bad.join(', ')}`);
+};
 const shot = async (name) => {
   await S.frames(2);
+  topRightClear();
   await S.shot(`p7_342_${name}_${W()}x${H()}`);
+  if (PHONE_AFTER.has(name) && W() <= 640 || PHONE_AFTER.has(name) && H() <= 500) await S.shot(`p7_347_${name}_${W()}x${H()}`);
 };
 
 // ---- the cases. Each returns a short fact line for the log; a throw fails it.
