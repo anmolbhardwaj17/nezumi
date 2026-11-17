@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PartBuilder, triangleCount } from '../../prefabs/parts';
-import { dressPachinko, type PachinkoDressSolid } from './dressing';
-import { BACK_EXIT_X, CORRIDOR, ISLANDS, M11_CCTV, PACHINKO_ANCHORS, ROUTES, STAFF_DOOR, STAFF_ROOM } from './layout';
+import { dressPachinko, gapLadderPlacement, type PachinkoDressSolid } from './dressing';
+import { BACK_EXIT_X, CORRIDOR, ISLAND_B, ISLANDS, M11_CCTV, PACHINKO_ANCHORS, ROUTES, STAFF_DOOR, STAFF_ROOM } from './layout';
 
 /** Plan distance from a segment a-b to a solid's footprint (0 when it crosses it). */
 function clearance(s: PachinkoDressSolid, ax: number, az: number, bx: number, bz: number): number {
@@ -56,6 +56,15 @@ describe('pachinko dressing (P7-284)', () => {
       expect(a, id).toBeDefined();
       for (const s of corridor) expect(clearance(s, a![0], a![2], a![0], a![2]), `${id} vs ${s.tag}`).toBeGreaterThan(0.2);
     }
+  });
+
+  it('stands the step ladder turned to the gap (its face shows down it) clear of both backs and their pipes and boxes (P7-328)', () => {
+    const g = gapLadderPlacement(ISLAND_B);
+    expect(g.yaw).toBeGreaterThan(0.35);
+    // The south back's supply pipe stands 4.8 cm out; the north back's loom and junction boxes 4.4 cm.
+    expect(g.min[2]).toBeGreaterThanOrEqual(ISLAND_B.gap0 + 0.049);
+    expect(g.max[2]).toBeLessThanOrEqual(ISLAND_B.gap1 - 0.045);
+    expect(d.solids.find((s) => s.tag === 'gap_ladder')).toBeDefined();
   });
 
   it('keeps the gap pieces inside their gaps and east of the chimney the wall kicks use', () => {

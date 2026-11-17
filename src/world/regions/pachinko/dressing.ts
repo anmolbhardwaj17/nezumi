@@ -15,10 +15,11 @@ import { CORRIDOR, HALF_PI, ISLANDS, ISLAND_B, MACHINE, machineX, type Island } 
  *     crates under the board (the top crate of each full of balls), flattened cartons leaning on the east wall by the carton
  *     stack, a cleaning cart on the east wall north of the office door (bucket and wringer, a mop, a bin bag, sprays and a
  *     towel roll on its top), a wire cable tray with its cables along the west wall under the duct's collar (two cables sag
- *     out of it), and two cables from the electrical panel down to a wall socket with a plug and a coiled cord.
+ *     out of it), and two cables from the electrical panel down to a wall socket with a plug and a coiled cord. P7-328: on the
+ *     east wall south of the panel, a pipe riser pair (a gate valve, a gauge) and a staff safety board.
  *   The service gaps (both islands, east of the chimney): a wiring loom along each back panel with cable ties, a junction box
  *     with a status LED behind every machine, the loom's riser up to the cover at the chimney's east edge; in island B's gap
- *     (the one the rat climbs) a folded step ladder leaning on the south back, cartons, a cable coil and a caged inspection
+ *     (the one the rat climbs) a folded step ladder leaning skewed on the south back, cartons, a cable coil and a caged inspection
  *     lamp hung under the cover (its warm pool is a bake fill in `index.ts`); in island A's a carton and a coil.
  *
  * Nothing stands in a route or a staff path: the corridor pieces stay within 0.43 m of a wall and out of the doors, the
@@ -43,12 +44,47 @@ export const LOCKERS = { x0: CORRIDOR.x0 + 0.004, x1: CORRIDOR.x0 + 0.3, z0: 7.9
 export const CRATES = { x0: CORRIDOR.x0 + 0.026, d: 0.26, w: 0.4, h: 0.24, stacks: [{ z: 7.32, n: 3 }, { z: 7.74, n: 2 }] } as const;
 export const CART = { x0: 15.22, x1: CORRIDOR.x1 - 0.026, z0: 10.46, z1: 11.0, h: 0.88 } as const;
 export const SHEETS = { x0: CORRIDOR.x1 - 0.14, z0: 7.74, z1: 8.4, h: 0.72 } as const;
+/**
+ * P7-328: the east wall's pipe pair: out from behind the carton stack (`z0`) along the wall at `yA` (grey) and `yB` (copper),
+ * up at `zA` and `zB` (short of the electrical panel at z 7.2), the axes `out` m off the wall; the safety board over them.
+ */
+export const EAST_RISERS = { z0: 6.3, yA: 0.38, yB: 0.52, zA: 7.12, zB: 7.03, out: 0.05 } as const;
+export const SAFETY_BOARD = { z0: 6.4, z1: 6.9, y0: 1.16, y1: 1.72 } as const;
 /** The cable tray's height on the west wall (under the duct's collar at y 2.58). */
 const TRAY_Y = 2.44;
 /** The service gaps' bake fills stand at these x (index.ts), at 0.6 and 1.3 m over the gap's middle. */
 export const GAP_FILL_X: readonly number[] = [2.6, 4.4, 6.2, 8.0, 9.8];
-/** Island B's gap pieces (x ranges). */
-export const GAP_LADDER = { x0: 3.72, x1: 4.08, h: 1.3 } as const;
+/** Island B's gap pieces (x ranges). The ladder's footprint square to the back; it stands turned by `yaw` and leant by `lean`. */
+export const GAP_LADDER = { x0: 3.74, x1: 4.06, h: 1.3, yaw: 0.42, lean: 0.07 } as const;
+
+/**
+ * Where the step ladder stands in island B's gap (P7-328): its foot (x, z), the turn and the lean, and the box round it.
+ * The foot is set so the ladder's nearest point is 5 cm off the south back (clear of the supply pipe's front, 4.8 cm out).
+ */
+export function gapLadderPlacement(isl: Island): { x: number; z: number; yaw: number; lean: number; min: V3; max: V3 } {
+  const L = GAP_LADDER;
+  const w = L.x1 - L.x0;
+  const x = (L.x0 + L.x1) / 2;
+  const cl = Math.cos(L.lean);
+  const sl = Math.sin(L.lean);
+  const cy = Math.cos(L.yaw);
+  const sy = Math.sin(L.yaw);
+  const pts: V3[] = [];
+  for (const lx of [-w / 2 - 0.004, w / 2 + 0.004])
+    for (const ly of [0, L.h])
+      for (const lz of [-0.042, 0.054]) {
+        // Lean about the ladder's width axis (the top goes back, -z), then the turn about y.
+        const y1 = ly * cl + lz * sl;
+        const z1 = -ly * sl + lz * cl;
+        pts.push([lx * cy + z1 * sy, y1, -lx * sy + z1 * cy]);
+      }
+  const minZ = Math.min(...pts.map((p) => p[2]));
+  const z = isl.gap0 + 0.05 - minZ;
+  const xs = pts.map((p) => p[0] + x);
+  const ys = pts.map((p) => p[1]);
+  const zs = pts.map((p) => p[2] + z);
+  return { x, z, yaw: L.yaw, lean: L.lean, min: [Math.min(...xs), 0, Math.min(...zs)], max: [Math.max(...xs), Math.max(...ys), Math.max(...zs)] };
+}
 /** The lamp hangs over machine 8's panel (no service label there: a label beside its fill bakes white). */
 export const GAP_LAMP = { x: 6.75 } as const;
 
@@ -248,6 +284,87 @@ export function dressPachinko(b: PartBuilder): PachinkoDressing {
     for (let i = 0; i < 3; i++) b.torus('rubber', 0x2a2a2e, 0.07 - i * 0.006, 0.0055, { at: [sx - 0.14 + i * 0.008, 0.006 + i * 0.008, 7.22 - i * 0.006], rot: [HALF_PI, 0, 0] }, 5, 20);
   }
 
+  // ---- P7-328: the east wall between the carton stack and the electrical panel (a plain teal wainscot at rat height, the
+  // corridor's mouth): a pipe pair out from behind the carton stack along the wall at knee height on stand-off clips, a gate
+  // valve with a red handwheel on the grey one, both turning up by the panel to the ceiling (a pressure gauge on the copper
+  // riser), and over them a staff safety board (an aluminium frame, a shift grid, a first aid card, a caution card; no text).
+  {
+    const R = EAST_RISERS;
+    const x = xe - R.out;
+    const yTop = 3.3;
+    const clip = (r: number, at: V3, along: 'y' | 'z'): void => {
+      b.torus('steel', 0x5a5e64, r + 0.003, 0.003, { at, rot: along === 'y' ? [HALF_PI, 0, 0] : [0, 0, 0] }, 4, 12);
+      box('steel', 0x5a5e64, [x + r, at[1] - 0.012, at[2] - 0.006], [xe, at[1] + 0.012, at[2] + 0.006]);
+    };
+    for (const [y, zUp, r, c] of [[R.yA, R.zA, 0.02, 0x8e949a], [R.yB, R.zB, 0.013, 0xb07848]] as const) {
+      // Along the wall (out from behind the stack), the elbow, up to the ceiling.
+      b.cyl('steel', c, r, r, zUp - R.z0, { at: [x, y, (R.z0 + zUp) / 2], rot: [HALF_PI, 0, 0] }, 10);
+      b.sphere('steel', c, r * 1.12, { at: [x, y, zUp] }, 10);
+      b.cyl('steel', c, r, r, yTop - y, { at: [x, (yTop + y) / 2, zUp] }, 10);
+      for (const z of [R.z0 + 0.25, R.z0 + 0.62]) clip(r, [x, y, z], 'z');
+      for (let yc = y + 0.45; yc < yTop - 0.1; yc += 0.8) clip(r, [x, yc, zUp], 'y');
+    }
+    // The gate valve on the grey pipe: a flanged body round the run, the stem out to the corridor, a red handwheel, 3 spokes.
+    {
+      const y = R.yA;
+      const z = R.z0 + 0.44;
+      b.cyl('metal', 0x5a5e64, 0.03, 0.03, 0.1, { at: [x, y, z], rot: [HALF_PI, 0, 0] }, 12);
+      for (const dz of [-0.055, 0.055]) b.cyl('metal', 0x4a4e54, 0.034, 0.034, 0.012, { at: [x, y, z + dz], rot: [HALF_PI, 0, 0] }, 12);
+      b.cyl('steel', 0x9aa0a8, 0.006, 0.006, 0.07, { at: [x - 0.05, y, z], rot: [0, 0, HALF_PI] }, 6);
+      b.torus('paint', 0xb82020, 0.04, 0.005, { at: [x - 0.085, y, z], rot: [0, HALF_PI, 0] }, 6, 18);
+      for (let k = 0; k < 3; k++) b.box('paint', 0xa01c1c, [0.006, 0.08, 0.006], { at: [x - 0.085, y, z], rot: [(k * Math.PI) / 3, 0, 0] });
+    }
+    // The pressure gauge on the copper riser: a dial facing the corridor, a pale face and a dark needle.
+    {
+      const y = 0.98;
+      const z = R.zB;
+      b.cyl('steel', 0x8a8e94, 0.004, 0.004, 0.04, { at: [x - 0.03, y, z], rot: [0, 0, HALF_PI] }, 6);
+      b.cyl('metal', 0x3a3e44, 0.034, 0.034, 0.022, { at: [x - 0.06, y, z], rot: [0, 0, HALF_PI] }, 16);
+      b.cyl('paper', 0xe8e4d8, 0.028, 0.028, 0.002, { at: [x - 0.072, y, z], rot: [0, 0, HALF_PI] }, 16);
+      b.box('paint', 0x1a1a1a, [0.001, 0.022, 0.003], { at: [x - 0.0735, y + 0.004, z + 0.004], rot: [0.6, 0, 0] });
+      b.box('paint', 0xc02020, [0.001, 0.012, 0.004], { at: [x - 0.0735, y + 0.018, z - 0.012], rot: [-0.7, 0, 0] });
+    }
+    // The safety board: an aluminium frame round a white board, the sheets pinned on it.
+    const S = SAFETY_BOARD;
+    const xf = xe - 0.016;
+    box('steel', 0xa8acb0, [xf, S.y0 - 0.02, S.z0 - 0.02], [xe, S.y1 + 0.02, S.z1 + 0.02]);
+    box('paint', 0xe4e6e2, [xf - 0.002, S.y0, S.z0], [xf, S.y1, S.z1]);
+    const xs = xf - 0.003;
+    // The shift grid: a sheet with a dark header bar and ruled rows and columns.
+    {
+      const z0 = S.z0 + 0.03;
+      const z1 = z0 + 0.21;
+      const y1 = S.y1 - 0.04;
+      const y0 = y1 - 0.29;
+      box('paper', 0xf0eee6, [xs, y0, z0], [xs + 0.001, y1, z1]);
+      box('paint', 0x2a3a5a, [xs - 0.0006, y1 - 0.03, z0 + 0.01], [xs, y1 - 0.01, z1 - 0.01]);
+      for (let i = 0; i < 7; i++) box('paint', 0x8a8e96, [xs - 0.0006, y1 - 0.06 - i * 0.032, z0 + 0.01], [xs, y1 - 0.057 - i * 0.032, z1 - 0.01]);
+      for (let j = 1; j < 5; j++) box('paint', 0x8a8e96, [xs - 0.0006, y0 + 0.02, z0 + 0.01 + j * 0.038], [xs, y1 - 0.045, z0 + 0.013 + j * 0.038]);
+      // A few cells inked in (marker ticks).
+      for (const [i, j] of [[0, 1], [1, 3], [2, 0], [3, 2], [4, 4], [5, 1]] as const) box('paint', 0x2a4a9a, [xs - 0.0008, y1 - 0.082 - i * 0.032, z0 + 0.018 + j * 0.038], [xs - 0.0002, y1 - 0.066 - i * 0.032, z0 + 0.04 + j * 0.038]);
+      b.sphere('plastic', 0xc8281f, 0.006, { at: [xs - 0.004, y1 - 0.008, (z0 + z1) / 2] }, 6);
+    }
+    // The first aid card: green with a white cross; the caution card: yellow with a black edged triangle.
+    {
+      const z0 = S.z1 - 0.18;
+      const z1 = S.z1 - 0.03;
+      const yc = S.y1 - 0.13;
+      box('paper', 0x2a8a4a, [xs, yc - 0.09, z0], [xs + 0.001, yc + 0.09, z1]);
+      const zc = (z0 + z1) / 2;
+      box('paper', 0xf4f4ee, [xs - 0.0006, yc - 0.045, zc - 0.014], [xs, yc + 0.045, zc + 0.014]);
+      box('paper', 0xf4f4ee, [xs - 0.0006, yc - 0.014, zc - 0.045], [xs, yc + 0.014, zc + 0.045]);
+      b.sphere('plastic', 0xc8281f, 0.006, { at: [xs - 0.004, yc + 0.08, zc] }, 6);
+      const yw = S.y0 + 0.1;
+      box('paper', 0xe8c020, [xs, yw - 0.07, z0 + 0.01], [xs + 0.001, yw + 0.07, z1 - 0.01]);
+      b.group({ at: [xs - 0.0004, yw - 0.005, zc], rot: [0, -HALF_PI, 0] }, () => {
+        const tri = new THREE.Shape([new THREE.Vector2(-0.05, -0.04), new THREE.Vector2(0.05, -0.04), new THREE.Vector2(0, 0.045)]);
+        b.add('paint', 0x1a1a1a, new THREE.ShapeGeometry(tri), {});
+      });
+      b.box('paint', 0xe8c020, [0.0008, 0.034, 0.008], { at: [xs - 0.0009, yw - 0.008, zc] });
+      b.sphere('plastic', 0x2a62b0, 0.006, { at: [xs - 0.004, yw + 0.06, zc] }, 6);
+    }
+  }
+
   // ---- The service gaps.
   for (const isl of ISLANDS) dressGap(b, isl, solid);
 
@@ -324,21 +441,34 @@ function dressGap(b: PartBuilder, isl: Island, solid: (min: V3, max: V3, tag: st
     for (let i = 0; i < 4; i++) b.torus('rubber', i % 2 ? 0x2a2a2e : 0x1c1c1e, 0.075 - i * 0.005, 0.0065, { at: [x + i * 0.006, 0.0065 + i * 0.0075, z - i * 0.004], rot: [HALF_PI, 0, 0] }, 5, 22);
   };
   if (isB) {
-    // The folded step ladder leaning on the south back's supply pipe (its back legs clear the pipe's front at 1.12 m).
+    // The folded step ladder leaning on the south back's supply pipe, shoved in skewed (P7-328: square to the back, the camera
+    // down the gap saw it edge on, its treads as shelf brackets; turned, both stiles show with the treads between them).
     const L = GAP_LADDER;
-    const lean = 0.11;
-    const zBack = isl.gap0 + 0.014;
-    solid([L.x0 - 0.01, 0, zBack], [L.x1 + 0.01, L.h, zBack + 0.26], 'gap_ladder', 'metal');
-    b.group({ at: [(L.x0 + L.x1) / 2, 0, zBack + 0.055 + Math.sin(lean) * L.h], rot: [-lean, 0, 0] }, () => {
-      const w = L.x1 - L.x0;
+    const w = L.x1 - L.x0;
+    const ladder = (): void => {
       for (const sx of [-1, 1]) {
-        b.box('metal', 0x8e9296, [0.03, L.h - 0.04, 0.022], { at: [sx * (w / 2 - 0.015), (L.h - 0.04) / 2, 0] });
+        // The front stile (a channel: a lit face and a dark return), the rear leg folded against it, the rubber foot.
+        b.box('metal', 0x9a9ea2, [0.03, L.h - 0.04, 0.022], { at: [sx * (w / 2 - 0.015), (L.h - 0.04) / 2, 0] });
+        b.box('metal', 0x5e6266, [0.004, L.h - 0.06, 0.018], { at: [sx * (w / 2 - 0.032), (L.h - 0.06) / 2, 0.001] });
         b.box('metal', 0x7e8286, [0.024, L.h - 0.12, 0.016], { at: [sx * (w / 2 - 0.015), (L.h - 0.12) / 2, -0.03] });
         b.box('rubber', 0x1a1a1c, [0.034, 0.025, 0.03], { at: [sx * (w / 2 - 0.015), 0.012, 0] });
+        b.box('rubber', 0x1a1a1c, [0.028, 0.02, 0.022], { at: [sx * (w / 2 - 0.015), 0.01, -0.03] });
       }
-      for (let y = 0.28; y < L.h - 0.2; y += 0.26) b.box('metal', 0x7a7e82, [w - 0.03, 0.022, 0.07], { at: [0, y, 0.012] });
-      b.box('plastic', 0x2a2a2e, [w + 0.02, 0.05, 0.064], { at: [0, L.h - 0.03, 0] });
-    });
+      // The treads: ribbed steps with a dark front lip, right across between the stiles.
+      for (let y = 0.28; y < L.h - 0.2; y += 0.26) {
+        b.box('metal', 0x8a8e92, [w - 0.03, 0.02, 0.07], { at: [0, y, 0.014] });
+        b.box('metal', 0x4a4e52, [w - 0.03, 0.026, 0.006], { at: [0, y - 0.003, 0.05] });
+      }
+      // The rear legs' cross brace, the spreader strap folded down the side, the top cap.
+      b.box('metal', 0x6e7276, [w - 0.04, 0.016, 0.01], { at: [0, 0.42, -0.03] });
+      b.box('steel', 0xa0a4a8, [0.004, 0.36, 0.012], { at: [w / 2 + 0.002, 0.62, -0.014], rot: [0.06, 0, 0] });
+      b.box('plastic', 0x2a2a2e, [w + 0.02, 0.05, 0.064], { at: [0, L.h - 0.03, -0.006] });
+      b.box('plastic', 0xc8a020, [w - 0.06, 0.004, 0.04], { at: [0, L.h - 0.003, -0.006] });
+    };
+    // Built round its foot, leant back, then turned about the vertical (`gapLadderPlacement` places it; the test checks the gap).
+    const G = gapLadderPlacement(isl);
+    b.group({ at: [G.x, 0, G.z], rot: [0, G.yaw, 0] }, () => b.group({ rot: [-G.lean, 0, 0] }, ladder));
+    solid(G.min, G.max, 'gap_ladder', 'metal');
     carton(5.75, isl.gap1 - 0.042 - 0.13, 0.3, 0.26, 0.22, 0, 0, 'gap_carton_1', 0xc4a474);
     carton(5.74, isl.gap1 - 0.052 - 0.11, 0.26, 0.22, 0.17, 0.22, 0.07, null, 0xb08e60);
     carton(8.05, isl.gap0 + 0.05 + 0.12, 0.34, 0.24, 0.26, 0, -0.05, 'gap_carton_2', 0xc8a878);

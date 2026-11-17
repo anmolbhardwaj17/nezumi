@@ -5,7 +5,7 @@ import { LABEL_ATLAS, labelQuad } from '../../prefabs/labelAtlas';
 import { EXT_AXIS_Z, EXT_H, EXT_R, fireExtinguisher } from '../../prefabs/library/fireExtinguisher';
 import type { PartBuilder, V3 } from '../../prefabs/parts';
 import type { PropMatId } from '../../prefabs/propMats';
-import { CEIL, HALF_PI, HALL, HALL_STACKS, OFFICE, W_N, type HallStack } from './layout';
+import { APRON, CEIL, HALF_PI, HALL, HALL_STACKS, OFFICE, W_N, type HallStack } from './layout';
 
 /**
  * P7-285: the security office and the conveyor hall furnished (the P7-273 environment audit found both bare cold panels with a
@@ -53,6 +53,30 @@ export const DRUM_PALLETS: readonly HallStack[] = [
 ];
 export const EMPTY_PALLETS = { x0: 9.3, x1: 10.5, z0: 18.6, z1: 19.8, n: 4 } as const;
 export const PANEL = { x0: 13.95, x1: 14.45, y0: 1.15, y1: 1.75, d: 0.12 } as const;
+/** P7-328: a caged bulkhead lamp on a wall: the wall point under it and the way it faces (+1 east, -1 west). */
+export interface Bulkhead {
+  at: V3;
+  face: 1 | -1;
+}
+export const CORNER_LAMP: Bulkhead = { at: [HALL.x0, 2.3, (EMPTY_PALLETS.z0 + EMPTY_PALLETS.z1) / 2], face: 1 };
+/** Where the corner lamp's pool (its bake fill in index.ts) is centred: 0.6 m off the wall, 1.5 m up. */
+export const cornerLampPool = (): V3 => [CORNER_LAMP.at[0] + 0.6, 1.5, CORNER_LAMP.at[2]];
+export const DOCK_LAMPS: readonly Bulkhead[] = [
+  { at: [APRON.x0, 2.4, 20.8], face: 1 },
+  { at: [APRON.x1, 2.4, 20.8], face: -1 },
+];
+
+/** A caged bulkhead lamp facing along x off its wall: the back plate, the body, the lit lens, the cage, its conduit up the wall. */
+function bulkhead(b: PartBuilder, L: Bulkhead): void {
+  b.group({ at: L.at, rot: [0, L.face > 0 ? 0 : Math.PI, 0] }, () => {
+    b.box('paint', 0x4a5258, [0.02, 0.2, 0.16], { at: [0.01, 0, 0] });
+    b.cyl('metal', 0x5c666c, 0.062, 0.066, 0.06, { at: [0.05, 0, 0], rot: [0, 0, -HALF_PI] }, 16);
+    b.sphere('glow', 0xe8f2ff, 0.054, { at: [0.08, 0, 0], scale: [0.55, 1, 1] }, 14);
+    b.torus('metal', 0x4a5258, 0.058, 0.005, { at: [0.082, 0, 0], rot: [0, HALF_PI, 0] }, 4, 16);
+    for (const a of [0, Math.PI / 3, (2 * Math.PI) / 3]) b.box('metal', 0x4a5258, [0.006, 0.118, 0.006], { at: [0.112, 0, 0], rot: [a, 0, 0] });
+    b.cyl('metal', 0x7a848a, 0.011, 0.011, 0.5, { at: [0.016, 0.35, 0] }, 8);
+  });
+}
 export const EXT_X = 14.78;
 /** The hall's south wall face. */
 const ZS = W_N.z1;
@@ -493,21 +517,30 @@ export function dressKujo(office: PartBuilder, hall: PartBuilder): KujoDressing 
     solid([dx - 0.176, d, dz - 0.176], [dx + 0.176, d + 0.51, dz + 0.176], 'hall_trolley_drum', 'metal');
   }
 
-  // ---- Empty pallets stacked in the west corner (one skewed), strapping offcuts on the floor.
+  // ---- Empty pallets stacked in the west corner (one skewed), strapping offcuts on the floor. P7-328: paler weathered wood
+  // (the tan read as dark green grey slabs in the corner's cold light).
   {
     const E = EMPTY_PALLETS;
+    const from = hall.parts.length;
     for (let k = 0; k < E.n; k++) {
       const y = k * 0.14;
       const sk = k === 2 ? 0.06 : 0;
       hall.group({ at: [(E.x0 + E.x1) / 2, 0, (E.z0 + E.z1) / 2], rot: [0, sk, 0] }, () => {
         const hx = (E.x1 - E.x0) / 2 - 0.03;
         const hz = (E.z1 - E.z0) / 2 - 0.03;
-        for (const z of [-hz + 0.05, 0, hz - 0.05]) hall.box('paint', 0x8e8068, [hx * 2, 0.105, 0.09], { at: [0, y + 0.0625, z] });
-        for (let x = -hx + 0.05; x < hx; x += 0.16) hall.box('paint', k % 2 === 0 ? 0x9a8c74 : 0x928468, [0.1, 0.025, hz * 2], { at: [x, y + 0.1275, 0] });
+        for (const z of [-hz + 0.05, 0, hz - 0.05]) hall.box('paint', 0xa69c88, [hx * 2, 0.105, 0.09], { at: [0, y + 0.0625, z] });
+        for (let x = -hx + 0.05; x < hx; x += 0.16) hall.box('paint', k % 2 === 0 ? 0xb8ae98 : 0xaea48e, [0.1, 0.025, hz * 2], { at: [x, y + 0.1275, 0] });
       });
     }
+    // The lamp over them (CORNER_LAMP, its pool a bake fill on the walls and floor) lights their tops and the wall side: part
+    // builder meshes take no bake, so its light is painted into their vertex colours (about x1.6 at the foot to x1.8 on top).
+    const lamp = cornerLampPool();
+    hall.shade(from, (x, y, z) => 1 + 1.1 * Math.max(0, 1 - Math.hypot(x - lamp[0], y - lamp[1], z - lamp[2]) / 3.0) ** 0.8);
     solid([E.x0, 0, E.z0], [E.x1, E.n * 0.14, E.z1], 'hall_pallets', 'wood');
   }
+  // ---- P7-328: caged bulkhead lamps (lit lenses; their pools are bake fills in index.ts): one on the west wall over the empty
+  // pallets (the corner read very dark at rat eye), one on each cheek of the loading dock over the lip.
+  for (const L of [CORNER_LAMP, ...DOCK_LAMPS]) bulkhead(hall, L);
   const strap = (x: number, z: number, a0: number, seed: number, c: number): void => {
     let px = x;
     let pz = z;

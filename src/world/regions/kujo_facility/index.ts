@@ -28,7 +28,7 @@ import { coveredBy, type CoverBox, type CoverCamera } from '../koban/coverage';
 import { DrainStorm, type StormLightSpec } from '../storm_drains/storm';
 import { PRISONER_LOOKS as LINE_LOOKS } from '../../../actors/prisoner/prisonerLine';
 import { CageDoors, type CageDoor } from './cageDoors';
-import { dressKujo } from './dressing';
+import { cornerLampPool, DOCK_LAMPS, dressKujo } from './dressing';
 import { buildPart2, type Part2 } from './part2';
 import { CagedRats } from './prisoners';
 import {
@@ -211,7 +211,10 @@ const FILLS: ReadonlyArray<readonly [number, number, number]> = [
 ];
 
 type Lvl = 'f' | 'h' | 'n' | 'o';
-/** P7-285: the gas lamps' render only reach (m): the light sits 0.5 m from the chambers' outer walls; at 1.1 m its floor pool still fills the mouths' end of the corridor. */
+/**
+ * P7-285: the gas lamps' render only reach (m): the light sits 0.5 m from the chambers' outer walls; at 1.1 m its floor pool still fills the mouths' end of the corridor.
+ * P7-328 tried 1.4 for a bigger floor wash: it barely grew and laid a red streak on the office floor through the wall; kept 1.1.
+ */
 export const GAS_LAMP_REACH = 1.1;
 const HIGH_Y = 2.6;
 
@@ -1165,6 +1168,9 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     [[17.2, 2.4, 20.8], { color: T0.color, intensity: 1.6, distance: 3.0, decay: 1.6 }],
     [[10.6, 2.6, 18.4], { color: T0.color, intensity: 1.2, distance: 3.2, decay: 1.6 }],
     [[23.8, 2.6, 18.8], { color: T0.color, intensity: 1.2, distance: 3.2, decay: 1.6 }],
+    // P7-328: the bulkhead lamps' pools (dressing.ts): the west corner over the empty pallets, the dock's lip and leveller.
+    [cornerLampPool(), { color: T0.color, intensity: 2.0, distance: 2.8, decay: 1.6 }],
+    ...DOCK_LAMPS.map((L): readonly [V3, BakeFill] => [[L.at[0] + L.face * 0.8, 1.0, L.at[2] + 0.15], { color: T0.color, intensity: 3.0, distance: 2.4, decay: 1.6 }]),
   ];
   for (const [pos, fill] of bakeFills) addBakeFill(root, pos, fill, 'kujo_bake_fill');
 

@@ -99,6 +99,8 @@ try {
     { name: 'dock_stacks', feet: [18.6, 0, 17.2], yaw: 0.5, pitch: 0.1 },
     { name: 'dock_lip', feet: [17.2, 0, 21.2], yaw: 0, pitch: 0.05 },
     { name: 'dock_back', feet: [17.2, 0, 20.6], yaw: P, pitch: 0.12 },
+    // P7-328: the hall's west corner (the empty pallets under the bulkhead lamp), at rat eye.
+    { name: 'west_pallets', feet: [11.4, 0, 17.4], yaw: -0.75, pitch: 0.1, noSmall: true },
     { name: 'vestibule', feet: [8.4, 0, 12.9], yaw: -P / 2, pitch: 0.1, noSmall: true },
   ]);
   // Fixed close ups: the master switch under the desk, the wheel, the feed on the wall of monitors.

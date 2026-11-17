@@ -1202,7 +1202,11 @@ async function build(ctx: BuildContext, _variant: RegionVariant): Promise<BuiltR
     [[14.9, 2.1, 5.35], { color: 0xd8e8f0, intensity: 1.0, distance: 1.6, decay: 1.6 }],
     // Route B's conduit by the duct's mouth (the ceiling and the duct's underside over island B's east end).
     [[10.6, 2.3, 7.5], { color: 0xffd8b0, intensity: 2.0, distance: 1.6, decay: 1.6 }],
-    [[10.5, 2.2, 11.4], { color: 0xffc8a0, intensity: 1.6, distance: 2.4, decay: 1.6 }],
+    // P7-328: the north wall behind the conduit (pk_route_b_4 read 59% near black on the climb): stronger, and a low warm one.
+    [[10.5, 2.2, 11.4], { color: 0xffc8a0, intensity: 3.0, distance: 2.4, decay: 1.6 }],
+    [[11.1, 1.1, 11.5], { color: 0xffc8a0, intensity: 1.6, distance: 2.0, decay: 1.6 }],
+    // (and the ceiling over it, 1.9 m clear of the duct's north side)
+    [[11.0, 2.95, 10.4], { color: 0xffe8d0, intensity: 2.4, distance: 1.6, decay: 1.6 }],
     [[6.5, 1.4, 11.5], { color: 0xffc060, intensity: 1.0, distance: 2.6, decay: 1.7 }],
     // P3-025: the service gaps (render only: the gem keeps them dark): the machines' colour leaking through the back seams,
     // dim, so the steel backs and the end caps read instead of a black slot.
@@ -1210,6 +1214,11 @@ async function build(ctx: BuildContext, _variant: RegionVariant): Promise<BuiltR
     // inspection lamp.
     ...ISLANDS.flatMap((isl) => GAP_FILL_X.flatMap((x): Array<readonly [V3, BakeFill]> => [0.6, 1.3].map((y) => [[x, y, (isl.gap0 + isl.gap1) / 2], { color: LK.gapFillColor, intensity: LK.gapFill, distance: 1.6, decay: 1.7 }]))),
     [[GAP_LAMP.x, ISLAND_B.top - 0.4, (ISLAND_B.gap0 + ISLAND_B.gap1) / 2], { color: 0xffdcb0, intensity: LK.gapLamp, distance: 1.8, decay: 1.6 }],
+    // P7-328: island B's west end caps, which the camera hugs on the chimney climb (pk_route_b_2 read 0.081 mean): the west
+    // aisle's warm machine light on them.
+    [[1.5, 1.0, (ISLAND_B.gap0 + ISLAND_B.gap1) / 2], { color: 0xffc8a8, intensity: 3.0, distance: 1.8, decay: 1.7 }],
+    // And the step ladder's face toward the chimney (it stood a black silhouette down the gap); 0.35 m off its nearest stile.
+    [[3.35, 0.95, (ISLAND_B.gap0 + ISLAND_B.gap1) / 2], { color: LK.gapFillColor, intensity: 1.2, distance: 1.1, decay: 1.7 }],
   ];
   for (const [pos, fill] of fills) addBakeFill(root, pos, fill, 'pk_bake_fill');
 
