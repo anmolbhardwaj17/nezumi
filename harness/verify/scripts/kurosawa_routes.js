@@ -147,6 +147,22 @@ const brace = async (keepMoving) => {
   D.input('sneak', false);
   return true;
 };
+/**
+ * P7-340: waits (braced when exposed, standing still when sheltered) until the zone is quiet, a frame every pass: `brace`
+ * returns at once in shelter, so `while (phase !== 'quiet') await brace()` spun on microtasks and froze the page (the same
+ * loop hung harbor_route_d).
+ */
+const waitQuiet = async (simSec = 30) => {
+  const t0 = S.clock().t;
+  while (gustNow().phase !== 'quiet') {
+    if (S.clock().t - t0 > simSec) throw new Error(`the gust never went quiet in ${simSec} s of sim (phase ${gustNow().phase})`);
+    sample();
+    if (!(await brace())) {
+      stop();
+      await S.frames(1);
+    }
+  }
+};
 /** Steers toward (x, z), bracing at each warning unless `noBrace` (`sneak` keeps the sneak on: a sneaking rat need not stop). */
 const goto = async (x, z, o = {}) => {
   const tol = o.tol ?? 0.08;
@@ -308,20 +324,14 @@ try {
     await turnTo(P / 2);
     await levelCamera(0.14);
     await S.shot(`${pre}_foot`);
-    while (gustNow().phase !== 'quiet') {
-      sample();
-      await brace();
-    }
+    await waitQuiet();
     await hop('B: the guy block', 15.05, 9.6, 0.34);
     await goto(15.05, 9.56, { tol: 0.03, sneak: true, minY: 0.3, timeout: 6 });
     await turnTo(0.14);
     await levelCamera(0.25);
     await S.shot(`${pre}_wire_foot`);
     // Wait out a gust in the block's corner: a run up the wire is 2 to 3 s, a gust at its middle throws a gallop off.
-    while (gustNow().phase !== 'quiet') {
-      sample();
-      await brace();
-    }
+    await waitQuiet();
     summary.wire = await alongLine('B: the guy wire', 15.66, 13.85, (p) => p[1] > 1.7, { sprint: true, brace: true, minY: 0.3 });
     await S.shot(`${pre}_collar`);
     await goto(16.1, 13.85, { tol: 0.06, minY: 1.7, noBrace: true });

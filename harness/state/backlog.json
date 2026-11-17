@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-17T12:47:56.013Z",
+  "updated": "2026-11-17T14:06:25.791Z",
   "phases": [
     {
       "id": "P0",
@@ -23031,10 +23031,28 @@
       "status": "doing",
       "attempts": 1,
       "notes": [
-        "Correction from the P7-331 verifier: the stall is not harbor_medium_dpr2 (perf scenarios run first and it passed, 60 fps). In the combined --only run views_day, views_storm and route_c printed ok, then harbor_route_d never printed and Chrome sat idle. harbor_route_d passes alone in the same snapshot (86 s). So it is route_d after other harbor scenarios in one run: a leftover state or a wait without a timeout. Log /tmp/p331v.log."
+        "Correction from the P7-331 verifier: the stall is not harbor_medium_dpr2 (perf scenarios run first and it passed, 60 fps). In the combined --only run views_day, views_storm and route_c printed ok, then harbor_route_d never printed and Chrome sat idle. harbor_route_d passes alone in the same snapshot (86 s). So it is route_d after other harbor scenarios in one run: a leftover state or a wait without a timeout. Log /tmp/p331v.log.",
+        "Route flake seen once before the fix, not since in 8 runs: harbor_route_d 'the ladder: not up the pole (climb:climb_start) at 32.11,0.43,24.16'. Noted per low usage flake rule; file if it recurs at the gate."
       ],
       "created": "2026-11-17T12:05:55.689Z",
       "started": "2026-11-17T12:37:47.498Z"
+    },
+    {
+      "id": "P7-341",
+      "phase": "P7",
+      "title": "region_anchors: add progress marks or a larger budget so load does not fail it",
+      "desc": "From P7-340: region_anchors has no S.progress marks and a 120 s script budget; on a loaded machine it took 149 s and failed (24 s alone). Add progress marks per anchor so the new wall clock watchdog and the script budget both see it moving, and size the budget from timings.",
+      "accept": [
+        "region_anchors ok alone and under a second concurrent quick run; quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "tooling",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-17T14:06:25.742Z"
     }
   ]
 }

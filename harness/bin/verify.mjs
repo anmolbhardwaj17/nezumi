@@ -26,6 +26,8 @@ import { pickQuick, describePick, changedScenarioNames, useCommitFiles } from '.
 import { FRAME_MS_FAIL, FRAME_MS_WARN, LOAD_PER_CORE_MAX, frameTimeGate, loadText, perfSummary, perfTable, runOrder } from './perfgate.mjs';
 import { gpuCostText, measureGpuCost } from './gpucost.mjs';
 import { checkVerifyArgs, scenarioNames, missionIds, VERIFY_BOOLEANS } from './cliguard.mjs';
+import { baseLimit, enter, runWithWatchdog, within } from './scenariowatch.mjs';
+import { armJsStack, hangDiag, procsLine } from './hangdiag.mjs';
 
 // --help or -h prints the usage above and exits without running anything (verifiers started real runs by asking for help).
 if (process.argv.includes('--help') || process.argv.includes('-h')) {
@@ -179,6 +181,14 @@ const SLOW_FRAME_MS = Math.max(0, Number(process.env.NEZUMI_SLOW_FRAME_MS) || 0)
 // P2B-011: NEZUMI_MUTE=1 adds `mute=1` (the master bus gain is 0), so audio_probe's meter checks must fail.
 const EXTRA_QUERY = [String(process.env.NEZUMI_QUERY || '').replace(/^[?&]+/, ''), process.env.NEZUMI_MUTE === '1' ? 'mute=1' : ''].filter(Boolean).join('&');
 if (EXTRA_QUERY) console.log(`verify: negative control on (NEZUMI_QUERY / NEZUMI_MUTE): every scenario page gets ?${EXTRA_QUERY}`);
+// P7-340 negative control: NEZUMI_HANG=<scenario>[@<step index, default 0>] freezes that scenario's page at that step (its
+// main thread spins), so nothing on it answers again. The scenario must fail on the wall clock watchdog and the run go on.
+const HANG_AT = (() => {
+  const m = /^([^@\s]+)(?:@(\d+))?$/.exec(String(process.env.NEZUMI_HANG || '').trim());
+  return m ? { name: m[1], step: Number(m[2] || 0) } : null;
+})();
+const JS_STACK = process.env.NEZUMI_JSSTACK === '1';
+if (HANG_AT) console.log(`verify: negative control on (NEZUMI_HANG): ${HANG_AT.name} freezes at step ${HANG_AT.step + 1}`);
 // NEZUMI_PERF_STRICT=1: the GPU timer p95 over 22 ms fails on its own (default: only when frames really drop, see perfgate.mjs).
 const PERF_STRICT = process.env.NEZUMI_PERF_STRICT === '1';
 // P2B-102: after the raw window every perf block gets the stable GPU cost (`perf.gpuCost`, harness/bin/gpucost.mjs: the
@@ -211,7 +221,8 @@ const PRESET_BUDGET = {
 // in perfgate.mjs); the art bench (317 shots, one long page) runs alone after the pool. --jobs N or NEZUMI_JOBS sets the
 // pool size (default 4, 1 = fully serial).
 const JOBS = Math.max(1, Number(args.jobs || process.env.NEZUMI_JOBS || 4) | 0);
-const TIMINGS_FILE = path.join(PATHS.reports || path.dirname(PATHS.reportLatest), 'timings.json');
+const REPORTS_DIR = PATHS.reports || path.dirname(PATHS.reportLatest);
+const TIMINGS_FILE = path.join(REPORTS_DIR, 'timings.json');
 
 // --only measures every picked perf scenario (P2-118: frame time checks need it), --quick never does.
 function measuresPerf(sc) { return !!(sc.perf && (mode === 'all' || mode === 'only')); }
@@ -240,28 +251,49 @@ if (args.dry && (mode === 'all' || mode === 'only')) {
   process.exit(0);
 }
 
-async function runScenario(browser, base, sc, solo) {
+async function runScenario(browser, base, sc, solo, watch = null) {
   const scT0 = Date.now();
   // A scenario may serve a scratch overlay first (a rigged model ingested in a scratch copy, see modelfixture.mjs): `prepare` builds it.
   if (sc.prepare) {
+    enter(watch, 'prepare');
     const pr = spawnSync(sc.prepare, { shell: true, cwd: ROOT, encoding: 'utf8', timeout: 240000 });
     if (pr.status !== 0) fail(`scenario ${sc.name}: prepare failed: ${(pr.stdout || '') + (pr.stderr || '')}`.slice(0, 600));
   }
   // A scenario with an overlay gets a static server of its own, so it can run next to the others.
   const ovServer = sc.overlay ? await startServer({ overlay: path.join(ROOT, sc.overlay) }) : null;
+  if (watch) watch.ovServer = ovServer;
+  enter(watch, 'open');
   const { page, log, ready } = await freshPage(browser, ovServer ? ovServer.url : base, sc.quality, sc.dpr || 1, { showInput: sc.showInput === true, lockstep: sc.lockstep === true, touch: sc.touch === true, query: [typeof sc.query === 'string' ? sc.query : '', SLOW_FRAME_MS && measuresPerf(sc) ? `slowframe=${SLOW_FRAME_MS}` : '', EXTRA_QUERY].filter(Boolean).join('&') });
   // P2B-105: a repeat run keeps its shots in its own folder (r<k>), so every run's shots can be measured, not only the last.
+  if (watch) { watch.page = page; watch.log = log; }
+  // P7-340: NEZUMI_JSSTACK=1 arms the page's debugger, so a hang can be paused for its JS stack (hangdiag.mjs).
+  const armed = JS_STACK && ready.ok ? await armJsStack(page) : null;
+  if (watch) watch.armed = armed;
   const ctx = { page, shotsDir: sc.baseName ? path.join(shotsDir, `r${sc.name.split('#').pop()}`) : shotsDir, shots: [], perf: null };
   const res = { ok: true, shots: ctx.shots, errors: [] };
   const extra = []; // lines printed once the scenario is done
   if (!ready.ok) { res.ok = false; res.errors.push(ready.reason); }
   else {
-    for (const step of sc.steps || []) {
+    for (const [index, step] of (sc.steps || []).entries()) {
+      enter(watch, { step, index });
+      // P7-340: a forced hang (negative control NEZUMI_HANG=<scenario>): the page's main thread spins at this step, so no
+      // evaluate is ever answered again, as when harbor_route_d's renderer froze. The wall clock watchdog must end it.
+      if (HANG_AT && HANG_AT.name === sc.name && HANG_AT.step === index) page.evaluate(() => { for (;;) { /* the frozen renderer */ } }).catch(() => {});
       const r = await runStep(ctx, step);
-      if (!r.ok) { res.ok = false; res.errors.push(r.error); break; }
+      if (!r.ok) {
+        res.ok = false; res.errors.push(r.error);
+        // P7-340: a page that stopped answering: what its processes were doing (hangdiag.mjs), before anything closes it.
+        if (/never answered|did not answer|does not answer/.test(String(r.error))) {
+          res.hang = await hangDiag(browser, REPORTS_DIR, sc.name, page, armed);
+          extra.push(`  ${sc.name}: the page stopped answering; processes: ${procsLine(res.hang)}${res.hang.samples?.length ? ` (stack samples in ${path.relative(ROOT, res.hang.dir)})` : ''}`);
+        }
+        break;
+      }
     }
+    enter(watch, 'checks');
     // Rubric 12 (P2-045): the debug input box is in a scenario's shots only when the scenario asks for it (showInput: true).
-    const inputBox = await page.evaluate(() => !!document.getElementById('debug-input-overlay')).catch(() => null);
+    // P7-340: bounded, a page that stopped answering (a script that timed out on it) must not hang the run here.
+    const inputBox = await within(10000, () => page.evaluate(() => !!document.getElementById('debug-input-overlay')), null);
     if (inputBox === true && sc.showInput !== true) { res.ok = false; res.errors.push('debug input box is on screen but the scenario did not ask for it (showInput)'); }
     if (inputBox === false && sc.showInput === true) { res.ok = false; res.errors.push('showInput is set but the debug input box is missing'); }
     if (ctx.scriptResult) res.script = { ok: ctx.scriptResult.ok, reason: ctx.scriptResult.reason || null, checkpoints: ctx.scriptResult.checkpoints || null, log: ctx.scriptResult.log || null, byId: ctx.scriptResult.byId || null };
@@ -270,6 +302,7 @@ async function runScenario(browser, base, sc, solo) {
     // A script's `summary` is kept with or without metrics (P2B-002: look_proof returns the camera of every shot).
     if (ctx.scriptResult && ctx.scriptResult.summary) res.summary = ctx.scriptResult.summary;
     if (measuresPerf(sc)) {
+      enter(watch, 'perf');
       const power = powerInfo();
       const r = await measurePerf(ctx);
       if (r.ok) {
@@ -286,6 +319,7 @@ async function runScenario(browser, base, sc, solo) {
   }
   if (ctx.problems && ctx.problems.length) { res.ok = false; res.errors.push(...ctx.problems.slice(0, 3)); }
   if (log.errors.length) { res.ok = false; res.errors.push(`${log.errors.length} console error(s)`); }
+  enter(watch, 'light');
   if (REPEAT && ctx.shots.length) await repeatLight(sc, res);
   if (sc.name === 'art_bench' && ready.ok && res.ok) artBenchCheck(res, Date.now() - scT0);
   // The budget is GPU memory: textures plus renderbuffers (depth and multisample buffers count too).
@@ -319,6 +353,7 @@ async function runScenario(browser, base, sc, solo) {
       if (pb.fail) { res.ok = false; res.errors.push(msg); } else { report.warnings.push(msg); extra.push(`  WARN ${msg}`); }
     }
   }
+  if (watch?.abandoned) return { res, log }; // the watchdog already failed it and recycled the page (P7-340)
   if (!res.ok) fail(`scenario ${sc.name}: ${res.errors[0]}`);
   if (res.perf && !sc.budgetMB && res.perf.textureMB > TEXTURE_BUDGET_MB) {
     const msg = `texture memory ${res.perf.textureMB} MB in ${sc.name} is over the ${TEXTURE_BUDGET_MB} MB budget (top: ${(res.perf.textureTop || []).join(', ')})`;
@@ -326,6 +361,7 @@ async function runScenario(browser, base, sc, solo) {
     extra.push(`  WARN ${msg}`);
   }
   const texNote = res.perf && res.perf.textureMB >= 0 ? `, ${res.perf.textureMB} MB tex` : '';
+  enter(watch, 'close');
   await page.close();
   if (ovServer) await ovServer.close();
   res.ms = Date.now() - scT0;
@@ -335,7 +371,56 @@ async function runScenario(browser, base, sc, solo) {
   return { res, log };
 }
 
-async function runScenarios(browser, base) {
+// P7-340: the browser the scenarios open pages in. A scenario the watchdog ended whose page will not close leaves the browser
+// suspect: the next scenario opens in a fresh one (the old one is closed in the background, bounded).
+const browsers = { current: null, all: [], stale: false, relaunch: null, recycled: 0 };
+async function liveBrowser() {
+  if (browsers.stale && !browsers.relaunch) {
+    const old = browsers.current;
+    browsers.relaunch = launch({ headed: !!args.headed }).then((l) => {
+      browsers.current = l.browser; browsers.all.push(l.browser); browsers.stale = false; browsers.recycled++;
+      console.log('  browser: relaunched after a scenario that would not close (P7-340)');
+      within(30000, () => old.close());
+    }).finally(() => { browsers.relaunch = null; });
+  }
+  if (browsers.relaunch) await browsers.relaunch;
+  return browsers.current;
+}
+
+/**
+ * P7-340: one scenario under the wall clock watchdog (scenariowatch.mjs). A stuck scenario fails with the step it was in and
+ * the last mark or log line its page gave; its page is closed (bounded) so the run goes on, and when even that fails the
+ * browser is replaced for the scenarios after it.
+ */
+async function runWatched(base, sc, solo, hints) {
+  const hint = REPEAT ? 0 : (hints[sc.baseName || sc.name] || 0);
+  const lim = baseLimit(sc, hint);
+  const browser = await liveBrowser();
+  const w = await runWithWatchdog((watch) => runScenario(browser, base, sc, solo, watch), { name: sc.name, baseMs: lim.ms, baseWhy: lim.why });
+  if (!w.timedOut) {
+    if (w.error) throw w.error;
+    return w.value;
+  }
+  const { watch } = w;
+  const page = watch.page;
+  // What the page last said: its progress mark and log tail, if it still answers (3 s).
+  const said = page ? await within(3000, () => page.evaluate(() => ({ mark: window.__scriptProgress || null, log: Array.isArray(window.__scriptLog) ? window.__scriptLog.slice(-3) : null })), null) : null;
+  const where = said ? [said.mark ? `last mark ${said.mark.n} ${said.mark.label}` : 'no progress mark', said.log && said.log.length ? `last log: ${said.log.map((x) => String(x).slice(0, 200)).join(' || ')}` : ''].filter(Boolean).join('; ') : 'the page does not answer';
+  const reason = `${w.why}; ${where}`;
+  const diag = await hangDiag(browser, REPORTS_DIR, sc.name, page, watch.armed || null);
+  let closed = !page;
+  if (page) closed = (await within(15000, () => page.close({ runBeforeUnload: false }).then(() => true), false)) || (await within(15000, () => page.context().close().then(() => true), false));
+  if (watch.ovServer) within(5000, () => watch.ovServer.close());
+  if (!closed) browsers.stale = true;
+  const log = watch.log || { errors: [], warnings: [], failedRequests: [] };
+  const res = { ok: false, shots: [], errors: [reason], ms: w.ms, parallel: !solo, timedOut: { limitMs: w.limitMs, step: watch.label, closed }, hang: diag };
+  fail(`scenario ${sc.name}: ${reason}`);
+  console.log(`  scenario ${sc.name}: FAIL ${reason}${closed ? '' : ' (its page would not close: the browser is replaced)'}`);
+  console.log(`  ${sc.name}: processes at the timeout: ${procsLine(diag)}${diag.samples?.length ? ` (stack samples in ${path.relative(ROOT, diag.dir)})` : ''}`);
+  return { res, log };
+}
+
+async function runScenarios(base) {
   let list = pickScenarios();
 
   if (onlyPats && !list.length) fail(`--only matched no scenario: ${onlyPats.join(',')}`);
@@ -347,7 +432,7 @@ async function runScenarios(browser, base) {
   // three DPR 2 scenarios read 3 to 4 times the GPU time they read alone).
   if (perf.length) console.log(`  perf first, alone (${perf.length}): ${perf.map((s) => s.name).join(' ')}`);
   const perfT0 = Date.now();
-  for (const sc of perf) done.set(sc.name, await runScenario(browser, base, sc, true));
+  for (const sc of perf) done.set(sc.name, await runWatched(base, sc, true, hints));
   report.perfFirstMs = Date.now() - perfT0;
   report.runOrder = { perf: perf.map((s) => s.name), pool: pool.length, after: after.map((s) => s.name) };
   // Longest first (times of the last runs) so the pool ends together instead of one worker running a 40 s scenario last.
@@ -360,13 +445,13 @@ async function runScenarios(browser, base) {
   const worker = async () => {
     while (queue.length) {
       const { s } = queue.shift();
-      done.set(s.name, await runScenario(browser, base, s, jobs <= 1));
+      done.set(s.name, await runWatched(base, s, jobs <= 1, hints));
     }
   };
   await Promise.all(Array.from({ length: jobs }, worker));
   report.poolMs = Date.now() - poolT0; report.jobs = jobs;
   // The art bench: alone, after the pool (it measures nothing, it is just one long page).
-  for (const sc of after) done.set(sc.name, await runScenario(browser, base, sc, true));
+  for (const sc of after) done.set(sc.name, await runWatched(base, sc, true, hints));
   // Fold results into the report in scenarios.json order, so the report does not depend on which page finished first.
   for (const sc of list) {
     const d = done.get(sc.name);
@@ -376,7 +461,8 @@ async function runScenarios(browser, base) {
   }
   if (!REPEAT) try {
     const t = { ...hints };
-    for (const [n, d] of done) t[n] = d.res.ms;
+    // P7-340: a run the watchdog ended is not a usual time (it would triple the next limit).
+    for (const [n, d] of done) if (!d.res.timedOut) t[n] = d.res.ms;
     writeJSON(TIMINGS_FILE, t);
   } catch { /* hints are optional */ }
 }
@@ -648,6 +734,7 @@ async function main() {
   try {
     const l = await launch({ headed: !!args.headed });
     browser = l.browser; report.gl = l.gl; report.perfJudged = !l.gl.software;
+    browsers.current = browser; browsers.all.push(browser);
     console.log(`  webgl: ${l.gl.renderer}${l.gl.software ? ' (software: perf not judged)' : ''}`);
 
     // 3. Boot
@@ -668,16 +755,17 @@ async function main() {
     if (!ready.ok) { fail(`boot: ${ready.reason}`); return; }
 
     // 4. Scenarios (quick and all)
-    if (mode !== 'mission') await runScenarios(browser, server.url);
+    if (mode !== 'mission') await runScenarios(server.url);
+    if (browsers.recycled) report.browserRecycled = browsers.recycled;
 
     // 5. Missions
     const missions = missionList();
     if (mode === 'all') report.missionsExpected = missions;
-    for (const id of missions) await runMission(browser, server.url, id);
+    for (const id of missions) await runMission(await liveBrowser(), server.url, id);
   } catch (e) {
     fail(String(e.message || e));
   } finally {
-    try { await browser?.close(); } catch { /* ignore */ }
+    for (const b of browsers.all.length ? browsers.all : [browser]) await within(30000, () => b?.close());
     await server.close();
   }
 }

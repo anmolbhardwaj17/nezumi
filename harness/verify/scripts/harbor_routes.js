@@ -238,6 +238,22 @@ const brace = async (keepMoving) => {
   D.input('sneak', false);
   return true;
 };
+/**
+ * P7-340: waits (braced when exposed, standing still when sheltered) until the zone is quiet. Every pass waits a frame:
+ * `brace` returns at once in shelter, and the old `while (phase !== 'quiet') await brace()` then spun on microtasks only, so
+ * no frame ran, the phase never changed and the page froze (harbor_route_d at rope a, about 1 run in 3 under load).
+ */
+const waitQuiet = async (simSec = 30) => {
+  const t0 = now();
+  while (gustNow().phase !== 'quiet') {
+    if (now() - t0 > simSec) throw new Error(`the gust never went quiet in ${simSec} s of sim (phase ${gustNow().phase})`);
+    sample();
+    if (!(await brace())) {
+      stop();
+      await S.frames(1);
+    }
+  }
+};
 /** `goto` broken into braced steps: at a warning the rat stops, braces, then goes on. */
 const gotoB = async (x, z, o = {}) => {
   const tol = o.tol ?? 0.08;
@@ -339,10 +355,7 @@ try {
     await gotoB(36.6, 20.8, { sprint: true, keep: true, tol: 0.12, minY: 2.5 });
     await S.shot(`${pre}_row_1`);
     // The run up: no bracing inside the jump's last metres, the wait is before it.
-    while (gustNow().phase !== 'quiet') {
-      sample();
-      await brace();
-    }
+    await waitQuiet();
     const tG = now();
     let air = 0;
     for (let i = 0; i < 900; i++) {
@@ -373,10 +386,7 @@ try {
     await turnTo(0);
     await levelCamera(0.2);
     await S.shot(`${pre}_bollard`);
-    while (gustNow().phase !== 'quiet') {
-      sample();
-      await brace();
-    }
+    await waitQuiet();
     await hop('C: the bollard', 47.8, 25.95, 0.4);
     await turnTo(-0.66);
     await levelCamera(0.28);
@@ -408,10 +418,7 @@ try {
     await turnTo(0.66);
     await levelCamera(0.28);
     await S.shot(`${pre}_rope_foot`);
-    while (gustNow().phase !== 'quiet') {
-      sample();
-      await brace();
-    }
+    await waitQuiet();
     summary.rope = await alongLine('D: rope a', 42.1, 28.4, (p) => p[1] > 1.4, { sneak: true, minY: 0.3 });
     await S.shot(`${pre}_rail`);
     if (Math.abs(pos()[1] - 1.9) < 0.05) await dropTo('D: the deck', 1, 1, 1.48, { sneak: true, mag: 0.5 });

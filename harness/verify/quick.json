@@ -696,6 +696,8 @@
     { "path": "harness/verify/anatomy_targets.json", "scenarios": ["rat_face", "rat_ear_seat"] },
     { "path": "harness/bin/browser.mjs", "scenarios": ["hud_off_rat", "m01_subtitles", "debug_input_overlay", "title_reduced_motion"] },
     { "path": "harness/bin/waitpredicate.mjs", "scenarios": ["stealth_lab_sight", "stealth_lab_hide", "stealth_lab_alert"] },
+    { "path": "harness/bin/scenariowatch.mjs", "scenarios": ["harbor_route_d", "harbor_route_c"] },
+    { "path": "harness/bin/hangdiag.mjs", "scenarios": ["harbor_route_d"] },
     { "path": "harness/bin/seqsheet", "scenarios": ["move_seq_w_gait_walk"] },
     { "path": "harness/bin/screencast", "scenarios": ["loading_m01_m02", "transitions"] },
     { "path": "harness/bin/frameseq.mjs", "scenarios": ["transitions"] },
