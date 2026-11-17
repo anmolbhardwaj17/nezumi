@@ -2860,3 +2860,5 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-17 04:49 [P7-309] start (attempt 1): Shotengai night bake: hard-edged lit wedge on the wet floor by the vending row
 - 2026-11-17 05:21 [P7-303] done: Den hub props rebuilt: roofed hokora with candles, offerings on a cloth and a curtain; stove drum with burner glow, kettle and flue; wardrobe garments pleated on hangers with a rail scarf; framed porthole hatch and a fringed doormat on the soft route towel; Denki's sketch dimmed, beads larger. Verifier PASS: propaudit and in-game shots read as real props, shrine a lit focal point in M01, talk shots clear, past den keeps its sepia look; den_medium_dpr2 and den bake ok; M01 ok; own quick OK. (verified: verifier PASS on snapshot ad11100f (2026-11-17))
 - 2026-11-17 05:33 [P7-325] added: Ramen kitchen floor: check for baked wedges from the holed drain slab
+- 2026-11-17 05:33 [P7-304] start (attempt 1): Open umbrella, raft floats, kitchen counter doors
+- 2026-11-17 05:33 [P7-325] start (attempt 1): Ramen kitchen floor: check for baked wedges from the holed drain slab
