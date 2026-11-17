@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-17T10:43:41.370Z",
+  "updated": "2026-11-17T11:34:06.425Z",
   "phases": [
     {
       "id": "P0",
@@ -22953,11 +22953,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "tooling",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-17T09:51:53.396Z",
-      "started": "2026-11-17T10:43:41.369Z"
+      "started": "2026-11-17T10:43:41.369Z",
+      "done": "2026-11-17T11:34:06.351Z",
+      "summary": "New memory_soak_phone scenario (gate set only, never in quick): built game, touch, 844x390 (upright phones show the rotate card), DPR 2; 4 loops through den, kitchen, arcade, back alley, rooftops, drains, plus M01 start, 3 respawns, restart, abandon each loop; GC forced via CDP before heap samples. Result: no leak. Counts identical in loops 2 to 4, heap after GC +2.7% from loop 2 to 4 (limit 10%). One-time +8 geometries, +1 texture, +2 programs after the first mission, constant afterwards. Self-checked: soak run ok, typecheck ok, npm test 5699 passed, quick fresh and ok on the same tree.",
+      "commit": "f1a5eff4"
     },
     {
       "id": "P7-338",
@@ -22975,6 +22978,23 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-17T10:43:31.195Z"
+    },
+    {
+      "id": "P7-339",
+      "phase": "P7",
+      "title": "First mission leaves +8 geometries, +1 texture, +2 programs resident for the session",
+      "desc": "From P7-337 soak: after the first mission of a session every region keeps 8 more live geometries, a 64x64 unnamed texture and about 2 programs (a sprite and a depth program). Constant afterwards, so not growth; likely the objective marker sprite or a lazy cache. Name it with a dev build and region('captureStacks') (never in a soak), then dispose it on mission end or document it as an intended cache.",
+      "accept": [
+        "the resource is named; either disposed on mission end (den after mission equals den before in memory_soak_phone) or recorded as an intended cache in knowledge; region_travel ok; quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 4,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-17T11:34:06.424Z"
     }
   ]
 }
