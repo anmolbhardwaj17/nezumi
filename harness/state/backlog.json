@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-17T06:41:10.014Z",
+  "updated": "2026-11-17T06:49:58.671Z",
   "phases": [
     {
       "id": "P0",
@@ -22840,11 +22840,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "tooling",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-17T06:27:45.078Z",
-      "started": "2026-11-17T06:28:10.390Z"
+      "started": "2026-11-17T06:28:10.390Z",
+      "done": "2026-11-17T06:49:58.574Z",
+      "summary": "env_audit place() now settles the camera twice, so the side a wall-hugging arm picks no longer depends on the previous pose; new cam log line per shot. Self-checked: before 4 runs gave denki_vent yaw 0.9, -1.0, 0.9, 0.9; after 3 runs of alley and koban gave identical cam lines (20 each); typecheck ok, npm test 5685 passed, quick fresh and ok on the same tree.",
+      "commit": "8c942b4b"
     },
     {
       "id": "P7-333",
@@ -22862,6 +22865,23 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-11-17T06:41:10.013Z"
+    },
+    {
+      "id": "P7-334",
+      "phase": "P7",
+      "title": "cameraRig keeps wall side state across player.place, so a respawn can frame from either side",
+      "desc": "Found in P7-332: after player.place, the first camera settle at alley denki_vent picks its wall side (yaw 0.9 or -1.0) from state left by the previous pose (cameraRig tightHide or avoid side choice). Reset that state on place or respawn so a real respawn frames the same every time.",
+      "accept": [
+        "a probe placing the rat at denki_vent after different prior poses gives the same yaw on the first settle; camera scenarios in quick ok; M18 ok"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-17T06:49:58.670Z"
     }
   ]
 }
