@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-17T15:23:19.043Z",
+  "updated": "2026-11-17T15:25:59.439Z",
   "phases": [
     {
       "id": "P0",
@@ -23146,6 +23146,23 @@
         "Anmol 2026-11-17: use ElevenLabs Voice Design (custom voices from a text prompt) instead of library voices. One account is kept, so designed voices are fine. For each main character write a design prompt from STORY.md and the dialogue: species (a rat), age, size, energy, accent, pace (quick, snappy, cartoon or anime style, never slow), and a sample line from their real dialogue. Use the text-to-voice design endpoint to make 3 previews per character (v3 based design where available), listen-ready on the Listening page, then save the picked preview as a voice in the account (text-to-voice create) and record its voice id in voice_cast.json. Keep the toon post process as an optional extra per character (Anmol can compare raw vs light vs strong). Anmol listens on the laptop (localhost:4477/listening), not the phone. Budget about 1500 credits; report credits per design call. Design prompts and picks recorded in harness/data/voice_design.json so they can be redone."
       ],
       "created": "2026-11-17T15:21:53.176Z"
+    },
+    {
+      "id": "P7-346",
+      "phase": "P7",
+      "title": "Periodic lag: game stutters for a while, smooths, then stutters again (Anmol)",
+      "desc": "Anmol 2026-11-17 playing the play copy: after a while the game starts to lag, then smooths out, then hangs again, in waves. P7-337 soak showed memory flat, so look for periodic spikes, not growth. Record a long session (10 min sim, the built game, phone size touch with Low and Medium presets, plus desktop Medium; add CDP CPU throttle 4x for a phone like run) and log per frame: frame time, long tasks over 50 ms, GC events and heap before and after (CDP HeapProfiler or PerformanceObserver gc), shader program compiles and texture uploads (renderer.info deltas), region prefetch or stream events, bake and probe loads, audio decode. Find what lines up with the slow stretches. Likely suspects: per frame allocations causing GC pauses (vectors, arrays, closures in hot loops, HUD DOM churn), first use shader compiles or uploads, background region prefetch, bake apply, particle or decal pools growing. Fix the top causes. Add a hitch scenario that fails on more than N frames over 50 ms per minute or any frame over 150 ms outside region loads.",
+      "accept": [
+        "a frame time trace before and after showing the stutter waves and their cause named; top causes fixed; hitch scenario added to the gate set (and a short form to quick if under 60 s); 99th percentile frame time and count of frames over 50 ms down clearly on phone Low and desktop Medium; memory_soak_phone still ok; quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-17T15:25:59.439Z"
     }
   ]
 }

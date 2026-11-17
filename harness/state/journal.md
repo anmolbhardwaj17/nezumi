@@ -2939,3 +2939,5 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-17 20:51 [P7-345] added: Voice casting round 2: cartoonish rat voices, quicker delivery (Anmol)
 - 2026-11-17 20:51 mentor message mmwkubx7y handled: Made a free test: one line per character, raw, light toon (+3 semitones, 1.15x) and strong toon (+5, 1.2x). Filed P7-345 for round 2: cartoon library voices at faster speed plus the toon step you prefer.
 - 2026-11-17 20:53 mentor message mmwkudrh8 handled: Yes. Round 2 (P7-345) now uses Voice Design: a written prompt per character (a quick, cartoonish rat with their age and attitude), 3 previews each on the Listening page on your laptop, and the one you pick is saved as a voice in your account.
+- 2026-11-17 20:55 [P7-346] added: Periodic lag: game stutters for a while, smooths, then stutters again (Anmol)
+- 2026-11-17 20:55 mentor message mmwkuh78l handled: Filed P7-346 at priority 1: record a long play session frame by frame, find what lines up with the lag waves (memory clean up pauses, first time shader work, background loading, effect pools), fix the top causes, and add a stutter test so it stays fixed.
