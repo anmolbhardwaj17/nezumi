@@ -104,6 +104,477 @@
       },
       "note": "Anmol pick 2026-11-17: preview 3 raw; Anmol 2026-11-17: slowed to 0.85x, pitch kept",
       "at": "2026-11-17T16:26:37.602Z"
+    },
+    "rival_grunt": {
+      "character": "rival_grunt",
+      "none": false,
+      "round": 3,
+      "designed": true,
+      "voice_id": "zhqtmwprMYzsAFUEb35F",
+      "name": "nezumi_rival_grunt",
+      "source": "designed",
+      "preview_id": "zhqtmwprMYzsAFUEb35F",
+      "preview_n": 1,
+      "seed": null,
+      "design_prompt": "A rough adult male rat, a rank-and-file street gang member. Gruff, bored and mocking, raspy mid-low voice, rough accent, quick-tempered with short barking delivery. Like an animated cartoon thug.",
+      "design_model": "eleven_ttv_v3",
+      "sample_text": "Hey, little runner. Nice chain. Looks heavy. Lamp is low. Who has the oil? Nezumi-gumi. Brave of you to come.",
+      "toon": {
+        "level": "none"
+      },
+      "note": "",
+      "at": "2026-11-17T17:18:54.061Z",
+      "covers": [
+        "dobu_grunt",
+        "dobu_sentry",
+        "dobu_envoy"
+      ]
+    },
+    "kobu": {
+      "character": "kobu",
+      "none": false,
+      "round": 3,
+      "designed": false,
+      "voice_id": "mdzEgLpu0FjTwYs5oot0",
+      "name": "Moxy",
+      "source": "library",
+      "preview_id": "mdzEgLpu0FjTwYs5oot0",
+      "preview_n": 1,
+      "seed": null,
+      "sample_text": "Rain hides our steps. Ginko said so! The cap! It is running away! Haru... I am being brave. Come back.",
+      "toon": {
+        "level": "none"
+      },
+      "note": "",
+      "at": "2026-11-17T17:19:10.910Z",
+      "publicOwnerId": "aee151101b46b155b13df42143ebaa5748407abb863e7eeb8ee16ba6854fc327",
+      "library_name": "Moxy",
+      "covers": []
+    },
+    "street_human": {
+      "character": "street_human",
+      "none": false,
+      "round": 3,
+      "designed": true,
+      "voice_id": "lfNfBiMdaA8otRkyMIDs",
+      "name": "nezumi_street_human",
+      "source": "designed",
+      "preview_id": "lfNfBiMdaA8otRkyMIDs",
+      "preview_n": 1,
+      "seed": null,
+      "design_prompt": "Human: a normal human voice, no cartoon effect. A Japanese man in his late twenties, an ordinary passer-by. Tired, casual and a little flat, easily startled, natural spoken Japanese pronunciation, a normal everyday voice.",
+      "design_model": "eleven_ttv_v3",
+      "sample_text": "Kyou mo urusai na. Irasshaimase. Aa, tsukareta. (Ah, I am tired.) Eh? Nani? Nani ka na? Aa, ii kimochi.",
+      "toon": {
+        "level": "none"
+      },
+      "note": "",
+      "at": "2026-11-17T17:19:30.264Z",
+      "covers": [
+        "staff",
+        "clerk",
+        "commuter",
+        "pedestrian",
+        "jogger",
+        "bather",
+        "shrine_helper",
+        "crowd"
+      ]
+    },
+    "kujo_crew": {
+      "character": "kujo_crew",
+      "none": false,
+      "round": 3,
+      "designed": true,
+      "voice_id": "DzKfRAHQYE4BhSjwkqPc",
+      "name": "nezumi_kujo_crew",
+      "source": "designed",
+      "preview_id": "DzKfRAHQYE4BhSjwkqPc",
+      "preview_n": 1,
+      "seed": null,
+      "design_prompt": "Human: a normal human voice, no cartoon effect. A Japanese man in his thirties, a pest control company worker. Flat and businesslike, mild, alert and puzzled by turns, natural spoken Japanese pronunciation, an ordinary working voice.",
+      "design_model": "eleven_ttv_v3",
+      "sample_text": "Nan da? Yoshi, kaishi da. Nan da? Ame ga furu na. Denki ga kieta? Nanika iru. Nezumi wa inai ka? Ki no sei ka.",
+      "toon": {
+        "level": "none"
+      },
+      "note": "",
+      "at": "2026-11-17T17:19:43.753Z",
+      "covers": [
+        "kujo_staff",
+        "exterminator",
+        "dock_worker",
+        "maintenance_worker",
+        "technician"
+      ]
+    },
+    "older_worker": {
+      "character": "older_worker",
+      "none": false,
+      "round": 3,
+      "designed": true,
+      "voice_id": "C6p0vPpT6bwKS99PqS5w",
+      "name": "nezumi_older_worker",
+      "source": "designed",
+      "preview_id": "C6p0vPpT6bwKS99PqS5w",
+      "preview_n": 2,
+      "seed": null,
+      "design_prompt": "Human: a normal human voice, no cartoon effect. A Japanese man in his fifties, a gruff shopkeeper and cook. Loud, gravelly and cheerful, weary at night, natural spoken Japanese pronunciation, a normal everyday voice.",
+      "design_model": "eleven_ttv_v3",
+      "sample_text": "Nan da yo? Sakana wa ikaga? Hai, yaketa yo! Nan da? Kyou mo ame ka. Irasshaimase! Nanika iru zo. Dare ka iru no?",
+      "toon": {
+        "level": "none"
+      },
+      "note": "",
+      "at": "2026-11-17T17:19:58.059Z",
+      "covers": [
+        "shopkeeper",
+        "market_worker",
+        "yakitori_master",
+        "night_cook",
+        "old_cook",
+        "izakaya_cook",
+        "sweeper"
+      ]
+    },
+    "police_officer": {
+      "character": "police_officer",
+      "none": false,
+      "round": 3,
+      "designed": true,
+      "voice_id": "ST1J2ogei2Fu2ZBHZ9LO",
+      "name": "nezumi_police_officer",
+      "source": "designed",
+      "preview_id": "ST1J2ogei2Fu2ZBHZ9LO",
+      "preview_n": 3,
+      "seed": null,
+      "design_prompt": "Human: a normal human voice, no cartoon effect. A Japanese man in his thirties, a beat police officer. Alert, clipped and official, a little bored and tired, natural spoken Japanese pronunciation, an everyday uniformed patrol voice.",
+      "design_model": "eleven_ttv_v3",
+      "sample_text": "Matsuri da na. Oi... nan da? Fuwaa... nemui. Koutai da! Ima no oto wa? Hito ga ooi na. Dare ka iru? Mou sukoshi dake...",
+      "toon": {
+        "level": "none"
+      },
+      "note": "",
+      "at": "2026-11-17T17:20:10.473Z",
+      "covers": [
+        "officer_foot",
+        "officer",
+        "officer_sleepy",
+        "officer_shift",
+        "officer_bike"
+      ]
+    },
+    "young_tetsu": {
+      "character": "young_tetsu",
+      "none": false,
+      "round": 3,
+      "designed": true,
+      "voice_id": "pUQ527zgyE1oeo7wsS7s",
+      "name": "nezumi_young_tetsu",
+      "source": "designed",
+      "preview_id": "pUQ527zgyE1oeo7wsS7s",
+      "preview_n": 1,
+      "seed": null,
+      "design_prompt": "A young adult male cartoon rat in his early twenties, a brave, warm, slightly reckless clan apprentice. Clear, bright, earnest tenor with a light Japanese-flavored English accent. Quick, heartfelt delivery like an animated hero, never slow or drawn out.",
+      "design_model": "eleven_ttv_v3",
+      "sample_text": "Someone is crying. Out by the back door. Cook first. Then the little one. One fish cake. The old cook will not miss it. Much.",
+      "toon": {
+        "level": "light",
+        "semitones": 3,
+        "tempo": 1.15
+      },
+      "note": "",
+      "at": "2026-11-17T17:20:24.158Z",
+      "covers": [
+        "young_tetsu"
+      ]
+    },
+    "shiro": {
+      "character": "shiro",
+      "none": false,
+      "round": 3,
+      "designed": true,
+      "voice_id": "FBiqT2hkVCr8wX83cL6m",
+      "name": "nezumi_shiro",
+      "source": "designed",
+      "preview_id": "FBiqT2hkVCr8wX83cL6m",
+      "preview_n": 1,
+      "seed": null,
+      "design_prompt": "An adult male white cat, a calm, patient hunter. Soft, smooth, almost whispering baritone, menace without any volume, precise diction, a slight Japanese-flavored English accent. Cool and velvety like a noir villain in an animated film, unhurried but never drawn out.",
+      "design_model": "eleven_ttv_v3",
+      "sample_text": "Little rat. You came back. Little rat. You carry the smell of the gutter. I can still smell you. Wet linen does not hide fear.",
+      "toon": {
+        "level": "light",
+        "semitones": 3,
+        "tempo": 1.15
+      },
+      "note": "",
+      "at": "2026-11-17T17:20:46.199Z",
+      "covers": [
+        "shiro",
+        "white_cat"
+      ]
+    },
+    "karasu": {
+      "character": "karasu",
+      "none": false,
+      "round": 3,
+      "designed": true,
+      "voice_id": "2KlIuX6VtZAXPFtkZURI",
+      "name": "nezumi_karasu",
+      "source": "designed",
+      "preview_id": "2KlIuX6VtZAXPFtkZURI",
+      "preview_n": 1,
+      "seed": null,
+      "design_prompt": "An adult male crow, a sly rooftop information broker. Slow, theatrical drawl with a croaky, gravelly texture, amused and mischievous, relishing every word, with a dry cackle now and then. Mid-low pitch, light rough accent, like a charismatic animated trickster.",
+      "design_model": "eleven_ttv_v3",
+      "sample_text": "Ah. The little runner. Mind the gull droppings. Kaa! Too slow! Good. Sit. We shall speak of shiny things.",
+      "toon": {
+        "level": "none"
+      },
+      "note": "",
+      "at": "2026-11-17T17:21:08.281Z",
+      "covers": [
+        "karasu",
+        "crow"
+      ]
+    },
+    "yakuza_men": {
+      "character": "yakuza_men",
+      "none": false,
+      "round": 3,
+      "designed": true,
+      "voice_id": "lA0aiZ43FVsBhWpMQMe3",
+      "name": "nezumi_yakuza_men",
+      "source": "designed",
+      "preview_id": "lA0aiZ43FVsBhWpMQMe3",
+      "preview_n": 1,
+      "seed": null,
+      "design_prompt": "Human: a normal human voice, no cartoon effect. A Japanese man in his forties, a yakuza guard. Low, rough and gruff, suspicious and sharp, sometimes shouting, natural spoken Japanese pronunciation.",
+      "design_model": "eleven_ttv_v3",
+      "sample_text": "Nan da, omae? Ichi, ni, san, shi... Neko ga iru zo. Okashii zo. Mada tarinai na. Tsukamaeta zo! Dare da!",
+      "toon": {
+        "level": "none"
+      },
+      "note": "",
+      "at": "2026-11-17T17:21:20.622Z",
+      "covers": [
+        "yakuza_guard",
+        "bagman",
+        "dogcatcher"
+      ]
+    },
+    "gonzo": {
+      "character": "gonzo",
+      "none": false,
+      "round": 3,
+      "designed": true,
+      "voice_id": "DmpgJsPcI4WLbCQkpKuz",
+      "name": "nezumi_gonzo",
+      "source": "designed",
+      "preview_id": "DmpgJsPcI4WLbCQkpKuz",
+      "preview_n": 1,
+      "seed": null,
+      "design_prompt": "A huge adult male brown rat, a boastful gang boss. Very deep, booming bass with a wet, gravelly growl, mocking and amused, loud and swaggering, rough street accent. Like an animated cartoon villain, with fast, punchy delivery.",
+      "design_model": "eleven_ttv_v3",
+      "sample_text": "So this is the courier. Smaller than I thought. Tell the old man the gutters belong to the Dobu-kai now.",
+      "toon": {
+        "level": "none"
+      },
+      "note": "",
+      "at": "2026-11-17T17:21:41.673Z",
+      "covers": [
+        "gonzo"
+      ]
+    },
+    "mori": {
+      "character": "mori",
+      "none": false,
+      "round": 3,
+      "designed": true,
+      "voice_id": "F3mrdMrRmDUQHEBQZjIL",
+      "name": "nezumi_mori",
+      "source": "designed",
+      "preview_id": "F3mrdMrRmDUQHEBQZjIL",
+      "preview_n": 2,
+      "seed": null,
+      "design_prompt": "Human: a normal human voice, no cartoon effect. A middle-aged Japanese man, a calm, dry police inspector. Low, steady, quiet voice with natural spoken Japanese pronunciation, methodical and watchful, speaking in short phrases and rarely raising his voice.",
+      "design_model": "eleven_ttv_v3",
+      "sample_text": "Hm... kore wa. Nezumi no shiwaza ka. Nan da? Dare ka iru na. Dare da! Okashii na. Sate, tsugi da. Kore wa... kajiri ato ka.",
+      "toon": {
+        "level": "none"
+      },
+      "note": "",
+      "at": "2026-11-17T17:21:58.684Z",
+      "covers": [
+        "mori"
+      ]
+    },
+    "rival_young": {
+      "character": "rival_young",
+      "none": false,
+      "round": 3,
+      "designed": true,
+      "voice_id": "mTZ8671apk1VWKvZxECz",
+      "name": "nezumi_rival_young",
+      "source": "designed",
+      "preview_id": "mTZ8671apk1VWKvZxECz",
+      "preview_n": 3,
+      "seed": null,
+      "design_prompt": "A fast young adult male rat, a cocky gang thief. Breathless and cheeky, laughing taunts and wet shouting, rough accent, high energy. Like a lively animated cartoon sidekick.",
+      "design_model": "eleven_ttv_v3",
+      "sample_text": "Catch me if you can! Over the edge! Climb! Too slow, runner! Cold water! Move, move! Huh? Who is there?",
+      "toon": {
+        "level": "light",
+        "semitones": 3,
+        "tempo": 1.15
+      },
+      "note": "",
+      "at": "2026-11-17T17:22:19.938Z",
+      "covers": [
+        "dobu_thief",
+        "dobu_swimmer"
+      ]
+    },
+    "drunk": {
+      "character": "drunk",
+      "none": false,
+      "round": 3,
+      "designed": true,
+      "voice_id": "rmcKXq6LO0WRJSzA4b2B",
+      "name": "nezumi_drunk",
+      "source": "designed",
+      "preview_id": "rmcKXq6LO0WRJSzA4b2B",
+      "preview_n": 3,
+      "seed": null,
+      "design_prompt": "Human: a normal human voice, no cartoon effect. A Japanese man in his forties, a cheerful drunk. Slurred, loud and happy, warm and silly, natural spoken Japanese pronunciation.",
+      "design_model": "eleven_ttv_v3",
+      "sample_text": "Mou ippai! Ii kibun da! Kampai! Ee? Nani? Dare ga iru no? Nezumi! Nezumi da! Aree? Doko? Maa, ii ka.",
+      "toon": {
+        "level": "none"
+      },
+      "note": "",
+      "at": "2026-11-17T17:22:32.775Z",
+      "covers": [
+        "drunk"
+      ]
+    },
+    "market_cat": {
+      "character": "market_cat",
+      "none": false,
+      "round": 3,
+      "designed": true,
+      "voice_id": "WlieVpxSray14RbXgoDx",
+      "name": "nezumi_market_cat",
+      "source": "designed",
+      "preview_id": "WlieVpxSray14RbXgoDx",
+      "preview_n": 3,
+      "seed": null,
+      "design_prompt": "A lazy adult tomcat dozing at a fish market. Low, smug, purring voice with a sleepy drawl, content one moment and suspicious the next, relaxed lilt. Like an animated cartoon alley cat, neutral accent.",
+      "design_model": "eleven_ttv_v3",
+      "sample_text": "Mmm. Fish. I smell rat. Fresh rat. Come out, little thief. Rat! Mine! Hm. Gone. Shame. Back to my crate.",
+      "toon": {
+        "level": "light",
+        "semitones": 3,
+        "tempo": 1.15
+      },
+      "note": "",
+      "at": "2026-11-17T17:22:58.211Z",
+      "covers": [
+        "market_cat"
+      ]
+    },
+    "dobu_lieutenant": {
+      "character": "dobu_lieutenant",
+      "none": false,
+      "round": 3,
+      "designed": true,
+      "voice_id": "1PgpE2EFsVg8HGW43hRc",
+      "name": "nezumi_dobu_lieutenant",
+      "source": "designed",
+      "preview_id": "1PgpE2EFsVg8HGW43hRc",
+      "preview_n": 3,
+      "seed": null,
+      "design_prompt": "An adult male rat, a rival gang lieutenant. Deep, cold, smug voice, clipped and menacing, every word deliberate. Rough street accent, like an animated cartoon henchman.",
+      "design_model": "eleven_ttv_v3",
+      "sample_text": "There you are, little thief. Stop. Right. There. You cannot hide in a train. My bite is bigger than your shield.",
+      "toon": {
+        "level": "none"
+      },
+      "note": "",
+      "at": "2026-11-17T17:23:14.648Z",
+      "covers": [
+        "dobu_lieutenant"
+      ]
+    },
+    "pups": {
+      "character": "pups",
+      "none": false,
+      "round": 3,
+      "designed": false,
+      "voice_id": "M5t0724ORuAGCh3p3DUR",
+      "name": "Miffy Mouse",
+      "source": "library",
+      "preview_id": "M5t0724ORuAGCh3p3DUR",
+      "preview_n": 1,
+      "seed": null,
+      "toon": {
+        "level": "none"
+      },
+      "note": "",
+      "at": "2026-11-17T17:23:28.045Z",
+      "publicOwnerId": "4d49e1f6a4608f4702abcb9914a565b56353fa58abba4b23a34b647e549c3cd6",
+      "library_name": "Miffy Mouse",
+      "covers": [
+        "pup",
+        "pup1"
+      ]
+    },
+    "woman": {
+      "character": "woman",
+      "none": false,
+      "round": 3,
+      "designed": true,
+      "voice_id": "0R8nPhi5hzz8HskHpAJJ",
+      "name": "nezumi_woman",
+      "source": "designed",
+      "preview_id": "0R8nPhi5hzz8HskHpAJJ",
+      "preview_n": 1,
+      "seed": null,
+      "design_prompt": "Human: a normal human voice, no cartoon effect. A middle-aged Japanese woman, a bathhouse attendant. Flat, mild and calm, a little tired, natural spoken Japanese pronunciation, a normal everyday voice.",
+      "design_model": "eleven_ttv_v3",
+      "sample_text": "Nan daro? Dare ka iru no? Nezumi! Dete ike! Ki no sei ka. Sate, souji da. Yuka ga nureteru yo. Ofuro no jikan da.",
+      "toon": {
+        "level": "none"
+      },
+      "note": "",
+      "at": "2026-11-17T17:23:42.753Z",
+      "covers": [
+        "attendant"
+      ]
+    },
+    "priest_old": {
+      "character": "priest_old",
+      "none": false,
+      "round": 3,
+      "designed": true,
+      "voice_id": "jdITDxNx71rhWjBeqnPc",
+      "name": "nezumi_priest_old",
+      "source": "designed",
+      "preview_id": "jdITDxNx71rhWjBeqnPc",
+      "preview_n": 1,
+      "seed": null,
+      "design_prompt": "Human: a normal human voice, no cartoon effect. A very old Japanese man, a shrine priest. Calm, quiet and gentle, slow and thoughtful, natural spoken Japanese pronunciation, a soft aged voice.",
+      "design_model": "eleven_ttv_v3",
+      "sample_text": "Hm? Nan no oto da? Heiwa da na. Hm? Nan no oto da? Dare ka iru no ka? Nezumi da! Ki no sei da. Yare yare.",
+      "toon": {
+        "level": "none"
+      },
+      "note": "",
+      "at": "2026-11-17T17:23:50.762Z",
+      "covers": [
+        "priest"
+      ]
     }
   }
 }
