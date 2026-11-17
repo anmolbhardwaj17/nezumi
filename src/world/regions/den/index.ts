@@ -117,6 +117,8 @@ const DEN_PUDDLE_LOOK = { opacity: 0.55, reflectTint: 0xd2c6b4, saturation: 0.4,
 const WALL_EXTRA = 0.6; // gable walls and pier reach above the vault so nothing leaks light behind them
 /** Rise of the pier's segmental arch (P2-048): the haunches come down to 1.15 m, the crown stays at PIER.archBottom. */
 const PIER_ARCH_RISE = 0.35;
+/** P7-333: the slab is only damp in rain (a sheltered vault): patches about 0.63 rough over half of it, never a mirror. */
+export const DEN_FLOOR_WET = { wetRoughness: 0.72, darken: 0.82, envBoost: 0.7, cover: 0.5 } as const;
 /**
  * P2B-024 light shafts (render only, `src/render/volumes.ts`): the grate's cold moonlight slanting down to the floor in
  * front of Tetsu's mat, and the hatch lamp's pale teal cone over the threshold. Strength is display light per metre.
@@ -326,11 +328,13 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   // Den floor (P2-072): warm neutral grey under the lanterns (the old cool tint plus the neon env read purple and teal), only
   // damp in rain (a sheltered vault floor, not a street), real size grit and faint bumps from materials.json.
   // P2-114 attempt 2: a cool grey slab as bright as before (it was warm 0xd9d2c8: with the brick and the nest the whole frame was one brown); the candles warm it in their pools.
-  const concrete = kit.surface({ texture: 'tex_concrete_wet', tint: DEN_LOOK.floor, wet: { wetRoughness: 0.72, darken: 0.82, envBoost: 0.7, cover: 0.2 } });
+  // P7-333: the damp spread over half the slab (cover 0.2 to 0.5): the same mean wetness in a fifth of the floor had made
+  // its patches a 0.36 roughness mirror, and the stove and candles lay plastic glare pools on them (campipe, den_stove).
+  const concrete = kit.surface({ texture: 'tex_concrete_wet', tint: DEN_LOOK.floor, wet: DEN_FLOOR_WET });
   // P7-324: the east room's slab (Tetsu's mat, Denki's bench, the hatch) its own warmer grey brown: lit by the pale cold
   // lights it read neutral before the grade, and the grade's teal slate shadow (which holds the west room's brick red down)
   // turned it blue teal. Present and past alike (the sepia flattens it).
-  const concreteEast = kit.surface({ texture: 'tex_concrete_wet', tint: DEN_LOOK.floorEast, wet: { wetRoughness: 0.72, darken: 0.82, envBoost: 0.7, cover: 0.2 } });
+  const concreteEast = kit.surface({ texture: 'tex_concrete_wet', tint: DEN_LOOK.floorEast, wet: DEN_FLOOR_WET });
   const slime = kit.surface({ texture: 'tex_drain_slime', tint: 0x6f8478 });
   const steel = kit.surface({ texture: 'tex_steel_brushed', tint: 0x9aa0a8 });
   const rust = kit.surface({ texture: 'tex_metal_rust', tint: 0xcdbba5 });

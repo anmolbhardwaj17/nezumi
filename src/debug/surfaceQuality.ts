@@ -58,7 +58,7 @@ const FILTERS: Record<number, string> = {
   [THREE.LinearMipmapLinearFilter]: 'linear_mip_linear',
 };
 
-const labelOf = (o: THREE.Object3D): string => {
+export const labelOf = (o: THREE.Object3D): string => {
   const names: string[] = [];
   for (let p: THREE.Object3D | null = o; p && names.length < 3; p = p.parent) if (p.name) names.push(p.name);
   return names.reverse().join('/') || o.type;
@@ -73,7 +73,7 @@ const hasMips = (t: THREE.Texture): boolean =>
   (t.generateMipmaps || t.mipmaps.length > 1) && t.minFilter !== THREE.NearestFilter && t.minFilter !== THREE.LinearFilter;
 
 /** True for a material that is not a surface the sweep judges (films, FX, additive glows). */
-function skipMaterial(m: THREE.Material | undefined): boolean {
+export function skipMaterial(m: THREE.Material | undefined): boolean {
   if (!m || !m.visible) return true;
   if (m.blending === THREE.AdditiveBlending) return true;
   if (m.transparent && m.opacity < 0.08) return true;
@@ -90,7 +90,7 @@ function glowing(m: THREE.Material): boolean {
   return !!(m as THREE.MeshBasicMaterial).isMeshBasicMaterial && !(m as THREE.MeshBasicMaterial).map && m.transparent;
 }
 
-interface Candidate {
+export interface Candidate {
   mesh: THREE.Mesh;
   bvh: MeshBVH;
   /** World matrix per copy (one for a plain mesh). */
@@ -100,7 +100,7 @@ interface Candidate {
   side: THREE.Side;
 }
 
-function candidates(scene: THREE.Object3D): Candidate[] {
+export function candidates(scene: THREE.Object3D): Candidate[] {
   scene.updateMatrixWorld(true);
   const out: Candidate[] = [];
   const im4 = new THREE.Matrix4();

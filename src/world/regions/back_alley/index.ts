@@ -163,6 +163,11 @@ export const BACK_ALLEY_LOOK = {
   /** Wet specs per surface (laid over materials.json's), and the rust's dry roughness. */
   rough: {
     floor: { wetRoughness: 0.34, cover: 0.65 },
+    /**
+     * P7-333: the floor under the heavy rain and storm flood. The water sheet is the mirror; the floor under it at the rain
+     * floor's 0.19 mirror patches glittered through the water at the rat's feet (ba_route_b_pipe). Damp, about 0.5.
+     */
+    floorFlood: { wetRoughness: 0.6, cover: 0.5 },
     asphalt: { wetRoughness: 0.5 },
     corrugated: { wetRoughness: 0.26, darken: 0.72 },
     rust: { wetRoughness: 0.5, darken: 0.8 },
@@ -242,7 +247,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   // and the windows lie in it), the asphalt a duller one, the stair rust matte and the cladding a little glossier where
   // wet. The soot walls stay dry (wet patches on them made the SSR trace the walls: +1 ms on High).
   const R = lookOn ? L.rough : null;
-  const floorMat = kit.surface({ texture: 'tex_concrete_wet', tint: day ? 0xc8c4bc : T.floor, ...(R ? { wet: R.floor } : {}) });
+  const floorMat = kit.surface({ texture: 'tex_concrete_wet', tint: day ? 0xc8c4bc : T.floor, ...(R ? { wet: flood ? R.floorFlood : R.floor } : {}) });
   const stepMat = kit.surface({ texture: 'tex_concrete_wet', tint: T.step, ...(R ? { wet: R.floor } : {}) });
   const asphalt = kit.surface({ texture: 'tex_asphalt_wet', tint: 0x9aa0a8, ...(R ? { wet: R.asphalt } : {}) });
   const wallN = kit.surface({ texture: 'tex_concrete_soot', tint: T.wallN });

@@ -88,3 +88,21 @@ describe('wet patch mask', () => {
     expect(far / 2000).toBeGreaterThan(0.08);
   });
 });
+
+describe('specular anti-alias (P7-333)', () => {
+  it('widens a smooth roughness by the normal variance, capped, and leaves rough surfaces nearly alone', async () => {
+    const { aaRoughness, AA_MAX } = await import('./roughness');
+    expect(aaRoughness(0.2, 0)).toBeCloseTo(0.2, 6);
+    expect(aaRoughness(0.2, 0.02)).toBeGreaterThan(0.35);
+    expect(aaRoughness(0.2, 10)).toBeCloseTo(Math.sqrt(Math.sqrt(0.0016 + AA_MAX)), 6);
+    expect(aaRoughness(0.9, 0.02) - 0.9).toBeLessThan(0.02);
+  });
+
+  it('is compiled into every packed material after the wet mask', () => {
+    const sh = compile(packedMat(true));
+    const f = sh.fragmentShader;
+    expect(f).toContain('float roughVar');
+    expect(f.indexOf('roughPatch( vRoughWorld )')).toBeLessThan(f.indexOf('float roughA = roughnessFactor * roughnessFactor'));
+    expect(compile(packedMat(false)).fragmentShader).toContain('float roughA = roughnessFactor * roughnessFactor');
+  });
+});

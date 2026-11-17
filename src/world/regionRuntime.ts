@@ -7000,6 +7000,22 @@ export class RegionRuntime {
         }),
       );
     }
+    if (cmd === 'floorCensus' && this.world) {
+      // Debug (P7-333): the gloss setup of each floor material the camera sees (roughness, env map, wet spec, env sheen at the
+      // view angle), plus the look's wetness and env intensity. Own chunk.
+      const world = this.world;
+      const look = this.render.look;
+      const env = this.built?.env ?? null;
+      return import('../debug/floorCensus').then((m) => ({
+        wetness: look.wetness,
+        envIntensity: look.lighting.envIntensity,
+        env,
+        ...m.floorCensus(world.scene, world.camera, {
+          ...(typeof a['cols'] === 'number' ? { cols: a['cols'] } : {}),
+          ...(typeof a['rows'] === 'number' ? { rows: a['rows'] } : {}),
+        }),
+      }));
+    }
     if (cmd === 'drawStats' && this.world) {
       // Debug (P2-119): draw calls and triangles of the next frame by pass (main, shadow, reflections) and by object.
       return captureDrawStats(this.world.scene, this.world.camera);

@@ -12,6 +12,12 @@ import * as THREE from 'three';
  * broken highlights, not a uniform sheen. The mirror value is picked so the mean roughness at full wetness stays the old
  * uniform wet roughness (the brightness of a wet floor on average is unchanged). Walls get the same mask sheared up the
  * wall (streaks).
+ *
+ * P7-333 specular anti-alias: a bumpy normal map seen from afar (a floor at rat eye) packs many bumps into one pixel, and a
+ * smooth (wet) roughness then sparkles: each pixel catches a lamp or not, and the floor reads as glittering plastic. The
+ * patch widens the roughness by the normal map's variance under the pixel (Toksvig: the mip filtered normal's shortening,
+ * plus the screen derivative of the normal across the pixel), capped (`AA_MAX`). A near puddle (magnified texels) keeps its
+ * crisp mirror; a far one goes to a soft sheen. A rough dry floor barely moves.
  */
 
 export interface RoughUniforms {
@@ -28,7 +34,7 @@ export interface RoughUniforms {
 }
 
 /** Program cache key part: the same patched code everywhere, so materials share programs (the uniforms are per material). */
-export const ROUGH_PROGRAM_KEY = 'rough1';
+export const ROUGH_PROGRAM_KEY = 'rough2';
 const KEY = 'packedRough';
 
 /** Patch edge half width in noise units: narrow, so a patch reads as a wet puddle edge, not a gradient. */
@@ -133,11 +139,30 @@ const VERT_BODY = `
 		roughWp = instanceMatrix * roughWp;
 	#endif
 	vRoughWorld = ( modelMatrix * roughWp ).xyz;`;
+/** P7-333 specular AA: gain on the normal variance (in GGX alpha squared) and its cap. */
+export const AA_GAIN = 1.0;
+export const AA_MAX = 0.08;
+
+/** Pure copy of the shader's widening: roughness after adding normal variance `variance` (alpha squared units). */
+export function aaRoughness(roughness: number, variance: number): number {
+  const a = roughness * roughness;
+  return Math.min(1, Math.sqrt(Math.sqrt(a * a + Math.min(AA_MAX, Math.max(0, variance) * AA_GAIN))));
+}
+
 const FRAG_DECL = 'uniform float roughRef;\n';
 const FRAG_WET_DECL = `varying vec3 vRoughWorld;\nuniform float roughWet;\nuniform float roughMirror;\nuniform float roughDull;\nuniform float roughCut;\n${GLSL_NOISE}`;
 const FRAG_BODY = `
 	vec4 roughPacked = texture2D( normalMap, vNormalMapUv );
-	roughnessFactor = roughPacked.a * ( roughness / roughRef );`;
+	roughnessFactor = roughPacked.a * ( roughness / roughRef );
+	vec3 roughN = roughPacked.xyz * 2.0 - 1.0;
+	float roughLen = max( length( roughN ), 1e-3 );
+	vec2 roughDx = dFdx( roughN.xy ) * normalScale;
+	vec2 roughDy = dFdy( roughN.xy ) * normalScale;
+	float roughVar = 0.5 * dot( normalScale, normalScale ) * max( 0.0, ( 1.0 - roughLen ) / roughLen ) + 0.5 * ( dot( roughDx, roughDx ) + dot( roughDy, roughDy ) );`;
+/** P7-333: applied last (after the wet mask), so the far mirror patches soften too. */
+const FRAG_AA = `
+	float roughA = roughnessFactor * roughnessFactor;
+	roughnessFactor = min( 1.0, sqrt( sqrt( roughA * roughA + min( ${AA_MAX.toFixed(3)}, roughVar * ${AA_GAIN.toFixed(3)} ) ) ) );`;
 const FRAG_WET = `
 	if ( roughWet > 0.0 ) {
 		float roughM = smoothstep( roughCut - ${PATCH_SOFT.toFixed(3)}, roughCut + ${PATCH_SOFT.toFixed(3)}, roughPatch( vRoughWorld ) ) * roughWet;
@@ -174,7 +199,7 @@ export function usePackedRoughness(mat: THREE.MeshStandardMaterial, ref: number)
     maps = maps.replace('vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz', 'vec3 mapN = roughPacked.xyz');
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>\n${FRAG_DECL}${wet ? FRAG_WET_DECL : ''}`)
-      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>${FRAG_BODY}${wet ? FRAG_WET : ''}`)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>${FRAG_BODY}${wet ? FRAG_WET : ''}${FRAG_AA}`)
       .replace('#include <normal_fragment_maps>', maps);
     if (wet) shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>\n${VERT_DECL}`).replace('#include <project_vertex>', `#include <project_vertex>${VERT_BODY}`);
   };

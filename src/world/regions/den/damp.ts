@@ -76,12 +76,16 @@ export function dampTexture(size = 128): THREE.DataTexture {
   return t;
 }
 
+/** P7-333: damp concrete, a soft sheen (the candles still glint on it), not a glossy film. */
+export const DAMP_ROUGHNESS = 0.5;
+
 /** Builds the patches as one instanced mesh on the floor (y 1.2 mm, under the decals at 1.5 mm). */
 export function buildDampPatches(patches: readonly DampPatch[]): { mesh: THREE.InstancedMesh; dispose(): void } {
   const tex = dampTexture();
   // Wet concrete: darker (multiplied by the alpha blend toward a deep cool grey) and glossier, so the candles glint on it.
   // P2-128 attempt 2: 0.62 opacity and roughness 0.38 barely showed; the floor still read clean.
-  const mat = new THREE.MeshStandardMaterial({ color: 0x14171c, roughness: 0.3, metalness: 0, transparent: true, opacity: 0.72, alphaMap: tex, depthWrite: false });
+  // P7-333: roughness 0.3 to DAMP_ROUGHNESS: at 0.3 the stove and candles laid a plastic glare over every patch near them.
+  const mat = new THREE.MeshStandardMaterial({ color: 0x14171c, roughness: DAMP_ROUGHNESS, metalness: 0, transparent: true, opacity: 0.72, alphaMap: tex, depthWrite: false });
   mat.polygonOffset = true;
   mat.polygonOffsetFactor = -1;
   mat.polygonOffsetUnits = -1;

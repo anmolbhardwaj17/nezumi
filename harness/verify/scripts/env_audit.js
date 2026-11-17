@@ -5,6 +5,8 @@
 //   &eamode=ab        the rooftops A/B instead: each pose shot as is, grade off, fog off, AO off, bake off, and grade plus
 //                     fog off (shots rtab_<view>_<pose>_<factor>)
 //   &eatag=flat       a suffix on every shot name (the flat roof texture run uses shoot.mjs --overlay with flat maps)
+//   &eamode=census    P7-333: no shots (unless &eashot=1); each pose logs its floor materials' gloss setup
+//                     (region('floorCensus'): roughness, env map, wet spec, env sheen at the view angle)
 // The poses come from the regions' own view scripts (the player paths) plus a few wider looks along each route.
 const D = window.__nezumi.debug;
 const S = window.__sim;
@@ -243,6 +245,24 @@ try {
           n++;
         }
         D.region('visualClock', { at: null });
+      }
+    }
+  } else if (mode === 'census') {
+    const shoot = q.get('eashot') === '1';
+    for (const v of VIEWS.filter((x) => want(x.id))) {
+      await load(v.region, v.variant);
+      let head = true;
+      for (const p of v.poses) {
+        if (!(await place(p))) { note(`${v.id}_${p.id}: cameraPlace failed`); continue; }
+        const c = await D.region('floorCensus', {});
+        if (!c) { note(`${v.id}_${p.id}: no census`); continue; }
+        if (head) note(`${v.id}: env ${c.env} wetness ${c.wetness} envIntensity ${+c.envIntensity.toFixed(3)}`);
+        head = false;
+        for (const r of c.rows.filter((x) => x.share >= 0.08).slice(0, 3)) {
+          note(`  ${v.id}_${p.id} ${Math.round(r.share * 100)}% ${r.map || r.color} [${r.meshes.slice(0, 2).join(', ')}] rough ${r.roughness} dry ${r.roughDry} mirror ${r.roughMirror} metal ${r.metalness} env ${r.envMap ? r.envMapIntensity : '-'} cos ${r.meanCosV} sheen ${r.sheenDry}/${r.sheenMirror}${r.wet ? ` wet ${JSON.stringify(r.wet)}` : ''}${r.packed ? ` packed ${JSON.stringify(r.packed)}` : ''}`);
+        }
+        if (shoot) await window.__shot(`ea_${v.id}_${p.id}${tag}`);
+        n++;
       }
     }
   } else {
