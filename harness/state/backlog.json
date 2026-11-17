@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-17T02:29:38.837Z",
+  "updated": "2026-11-17T02:45:05.263Z",
   "phases": [
     {
       "id": "P0",
@@ -22656,13 +22656,17 @@
       "agent": "builder",
       "priority": 3,
       "kind": "polish",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "From P7-303 verifier: the wardrobe garments sit in a dark corner (small and dim at normal distance), a little rim light would help; white-yellow glow blob on the floor beside the bowl in den_hub_miso (pre-existing); den hatch hinges not visible at play distance."
       ],
       "created": "2026-11-16T23:18:42.439Z",
-      "started": "2026-11-17T01:33:46.082Z"
+      "started": "2026-11-17T01:33:46.082Z",
+      "done": "2026-11-17T02:45:05.182Z",
+      "summary": "Den east floor neutral at night: paler moon and hatch light, grate bake washes, tighter cyan pool, the east slab's own warm grey-brown material (the den grade kept for the west room); stove light bug fixed (drawn 42 cm up, the stealth gem reads the old spot); woven indigo runner; softer cloth patch. Verifier PASS: bench and rank floors grey-brown, cyan shaft, pool, grate and hatch accents kept, west room brick intact, past still sepia, bowl glow gone; huecheck and hue_all ok; den_medium_dpr2 161 calls 60 fps; den_light_gem and stealth_lab sight, alert, hide ok; M01 and M02 ok; quick OK.",
+      "verified": "verifier PASS on snapshot 59c2e6f3 (2026-11-17)",
+      "commit": "9aef909d"
     },
     {
       "id": "P7-325",
@@ -22700,7 +22704,9 @@
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From P7-324 verifier: den west room floor in den_night_spawn leans slightly purple-pink (unchanged from before); check while working in the west corner."
+      ],
       "created": "2026-11-17T02:29:25.310Z"
     }
   ]
