@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-17T09:43:09.167Z",
+  "updated": "2026-11-17T09:45:47.057Z",
   "phases": [
     {
       "id": "P0",
@@ -22914,7 +22914,8 @@
       "status": "doing",
       "attempts": 1,
       "notes": [
-        "Anmol 2026-11-17, also in scope: (1) the objective and hint tags at top left (step lines like 'Look around', 'Walk to the chopstick ladder', what to do next) are too big on phone; (2) the 'dim' element at bottom left (likely the light or stealth gem with its dim/lit label) is too big on phone and tablet. Scale both down on phone and tablet like the chapter cards and captions; desktop unchanged; acceptance shots must include both."
+        "Anmol 2026-11-17, also in scope: (1) the objective and hint tags at top left (step lines like 'Look around', 'Walk to the chopstick ladder', what to do next) are too big on phone; (2) the 'dim' element at bottom left (likely the light or stealth gem with its dim/lit label) is too big on phone and tablet. Scale both down on phone and tablet like the chapter cards and captions; desktop unchanged; acceptance shots must include both.",
+        "Anmol 2026-11-17, scope widened to the whole in-game HUD: every element shown during play (hints, objective tags, checkpoint cleared and other toasts, the dim gem, prompts, item pickups, chapter card, captions) covers too much of the phone screen. Phone needs a real compact mode: smaller sizes, tucked into the edges and corners, toasts short and one at a time, hints that fade after a few seconds, nothing in the middle third of the screen except what must be read right now. Tablet: same elements, reduced a little. Desktop unchanged. Acceptance adds a coverage number: on phone the HUD (excluding touch controls) covers at most about 12 percent of the screen during normal play and at most about 20 percent while a caption or toast shows, measured with element rects in a scenario."
       ],
       "created": "2026-11-17T09:39:14.077Z",
       "started": "2026-11-17T09:42:18.447Z"
