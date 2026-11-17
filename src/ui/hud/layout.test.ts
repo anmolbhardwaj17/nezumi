@@ -250,6 +250,15 @@ describe('P7-251 HUD scale boxes', () => {
     expect(hudScaleFor(1920, 1080)).toBe(1.25);
     expect(hudScaleFor(2560, 1440)).toBe(1.5);
     expect(hudScaleFor(1600, 899)).toBe(1);
+    // P7-335: phones and tablets; desktop sizes with a mouse stay as they were.
+    expect(hudScaleFor(844, 390)).toBe(0.74);
+    expect(hudScaleFor(390, 844)).toBe(0.74);
+    expect(hudScaleFor(1180, 820, true)).toBe(0.86);
+    expect(hudScaleFor(1366, 1024, true)).toBe(0.86);
+    expect(hudScaleFor(820, 1180)).toBe(0.86);
+    expect(hudScaleFor(1280, 720)).toBe(1);
+    expect(hudScaleFor(1024, 768)).toBe(1);
+    expect(hudScaleFor(1920, 1080, true)).toBe(1.25);
   });
   it('markerRect grows about the spot with k', () => {
     const a = markerRect(500, 400, false);

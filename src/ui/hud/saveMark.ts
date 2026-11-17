@@ -132,7 +132,7 @@ export interface SaveMark {
   /** Takes it off at once (a fail, a restart, a new mission: the save it told of is old news). */
   hide(): void;
   /** Per frame: the opacity on the wall clock, the place clear of `avoid`. `hold` keeps it at full (debug shots). */
-  update(view: { w: number; h: number }, avoid: readonly Rect[], hold: boolean): void;
+  update(view: { w: number; h: number; k?: number }, avoid: readonly Rect[], hold: boolean): void;
   /** What it shows now, or null while hidden. */
   describe(): { text: string; sub: string | null; opacity: number; box: [number, number, number, number]; lifted: boolean } | null;
   /** Its box while drawn (for the HUD's overlap rule), or null. */
@@ -190,7 +190,9 @@ export function createSaveMark(): SaveMark {
       }
       root.hidden = false;
       root.style.opacity = opacity >= 1 ? '' : opacity.toFixed(3);
-      const at = cornerSlot({ w: root.offsetWidth, h: root.offsetHeight }, view, avoid);
+      // P7-335: drawn at the HUD scale `k` about its top left corner (phones and tablets), so its box is the scaled size.
+      const k = view.k ?? 1;
+      const at = cornerSlot({ w: root.offsetWidth * k, h: root.offsetHeight * k }, view, avoid);
       lifted = at.lifted;
       root.style.left = `${Math.round(at.x)}px`;
       root.style.top = `${Math.round(at.y)}px`;

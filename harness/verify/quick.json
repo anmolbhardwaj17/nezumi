@@ -492,9 +492,9 @@
     { "path": "src/render/puddle", "scenarios": ["shotengai_high_puddle", "shotengai_heavy_rain", "back_alley_rain_views", "reflections_high", "reflections_medium", "look_proof"] },
     { "path": "src/render/", "scenarios": ["test_street_day", "den_night_rain", "den_day", "rat_front_night_den", "back_alley_night_views", "shotengai_west_night_views", "ui_quality_switch", "camera_den", "look_proof"] },
 
-    { "path": "src/ui/hud/hud.ts", "scenarios": ["hud_lent_gadget", "optional_row", "step_clarity", "hud_label_centering", "hud_off_rat", "hud_eyes", "ui_prompts", "tail_lab"] },
+    { "path": "src/ui/hud/hud.ts", "scenarios": ["hud_coverage_phone", "hud_lent_gadget", "optional_row", "step_clarity", "hud_label_centering", "hud_off_rat", "hud_eyes", "ui_prompts", "tail_lab"] },
     { "path": "src/ui/hud/", "scenarios": ["step_clarity", "hud_label_centering", "hud_off_rat", "hud_eyes", "ui_hud_den", "ui_prompts", "fight_feedback"] },
-    { "path": "src/ui/styles.css", "scenarios": ["mouse_look_real_negative", "hud_label_centering", "step_clarity", "ui_prompts", "ui_hud_den", "ui_mobile", "hud_off_rat", "title_keyart", "ui_p7_013", "ui_menus"] },
+    { "path": "src/ui/styles.css", "scenarios": ["hud_coverage_phone", "hud_coverage_tablet", "mouse_look_real_negative", "hud_label_centering", "step_clarity", "ui_prompts", "ui_hud_den", "ui_mobile", "hud_off_rat", "title_keyart", "ui_p7_013", "ui_menus"] },
     { "path": "src/ui/menu/resultsScreen.ts", "scenarios": ["results_celebrate", "results_celebrate_phone", "results_next", "core_next"] },
     { "path": "src/ui/menu/resultsSequence.ts", "scenarios": ["results_celebrate"] },
     { "path": "src/ui/menu/haruPreview.ts", "scenarios": ["results_celebrate"] },
@@ -705,9 +705,9 @@
     { "path": "index.html", "scenarios": ["web_head", "title"] },
     { "path": "harness/bin/sharecard.mjs", "scenarios": ["web_head"] },
     { "path": "src/ui/rotatePrompt.ts", "scenarios": ["rotate_screen", "rotate_screen_desktop"] },
-    { "path": "src/ui/touch/", "scenarios": ["touch_controls", "touch_controls_ipad_pro", "touch_menus_phone"] },
+    { "path": "src/ui/touch/", "scenarios": ["touch_repeat", "touch_feel", "touch_controls", "touch_controls_ipad_pro", "touch_menus_phone"] },
     { "path": "harness/verify/scripts/touch_menus.js", "scenarios": ["touch_menus_phone"] },
     { "path": "harness/verify/scripts/menu_compact.js", "scenarios": ["menu_compact_1280x720", "menu_compact_phone"] },
-    { "path": "src/core/input/touch.ts", "scenarios": ["touch_controls"] }
+    { "path": "src/core/input/touch.ts", "scenarios": ["touch_feel", "touch_controls"] }
   ]
 }

@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { contextButtons, shortVerb, type HudTouchContext } from './contextButtons';
-import { STICK, stickBegin, stickMove, stickOutput } from './touchStick';
+import { STICK, stickBegin, stickMove, stickOutput, stickTravel, touchGait } from './touchStick';
 import { shouldOffer } from './fullscreenOffer';
-import { subtitleClearRight, touchUnit } from './touchControls';
+import { subtitleClearRight, touchRole, touchUnit } from './touchControls';
+import { needsReset } from './noZoom';
 
 const none: HudTouchContext = { prompt: null, gadget: null, throwLeft: null, ally: null, fight: null };
 const actions = (h: HudTouchContext, p: Parameters<typeof contextButtons>[1]): string[] => contextButtons(h, p).map((b) => b.action);
@@ -92,5 +93,57 @@ describe('subtitle box clear of the buttons (P7-295)', () => {
   it('ignores buttons above the subtitle band and never goes under 5.3 units', () => {
     expect(subtitleClearRight(['jump', 'dodge', 'block'], 60)).toBeCloseTo(5.3 * 60, 5);
     expect(subtitleClearRight([], 52)).toBeCloseTo(5.3 * 52, 5);
+  });
+});
+
+describe('touch roles and zoom guard (P7-336)', () => {
+  it('the left half takes the stick once, the right half the look', () => {
+    expect(touchRole(100, 844, false)).toBe('stick');
+    expect(touchRole(100, 844, true)).toBeNull();
+    expect(touchRole(600, 844, false)).toBe('look');
+    expect(touchRole(600, 844, true)).toBe('look');
+    expect(touchRole(421.9, 844, false)).toBe('stick');
+    expect(touchRole(422, 844, false)).toBe('look');
+  });
+  it('a zoomed page asks for a reset, scale 1 does not', () => {
+    expect(needsReset(1)).toBe(false);
+    expect(needsReset(1.005)).toBe(false);
+    expect(needsReset(2)).toBe(true);
+    expect(needsReset(undefined)).toBe(false);
+    expect(needsReset(Number.NaN)).toBe(false);
+  });
+});
+
+describe('touch gait (P7-336)', () => {
+  const o = { sneakFrac: 0.45 / 1.1, canCreep: true, sneakOn: false };
+  it('a small push sneaks, a deeper one walks, eased, the full walk from 0.9 depth', () => {
+    expect(touchGait(0, o)).toEqual({ mag: 0, creep: false });
+    const a = touchGait(0.2, o);
+    expect(a.creep).toBe(true);
+    expect(a.mag).toBeCloseTo(0.7);
+    expect(touchGait(0.49, o).creep).toBe(true);
+    const b = touchGait(0.5, o);
+    expect(b.creep).toBe(false);
+    // The walk band starts at the sneak band's top speed (sneak speed), so the speed never jumps.
+    expect(b.mag).toBeCloseTo(o.sneakFrac);
+    const c = touchGait(0.8, o).mag;
+    expect(c).toBeGreaterThan(0.85);
+    expect(c).toBeLessThan(1);
+    expect(touchGait(0.9, o).mag).toBe(1);
+    expect(touchGait(1, o).mag).toBe(1);
+  });
+  it('no creep (a climb, a fight, Toggle sneak): the low band is a slow walk at sneak speeds', () => {
+    const g = touchGait(0.2, { ...o, canCreep: false });
+    expect(g.creep).toBe(false);
+    expect(g.mag).toBeCloseTo(0.7 * o.sneakFrac);
+  });
+  it('with Sneak on, every depth is the sneak gait, full from half depth', () => {
+    expect(touchGait(0.2, { ...o, sneakOn: true })).toEqual({ mag: 0.7, creep: false });
+    expect(touchGait(0.8, { ...o, sneakOn: true }).mag).toBe(1);
+  });
+  it('the knob travel is a thumb, 50 to 60 px, whatever the screen', () => {
+    expect(stickTravel(52)).toBeCloseTo(50.27, 1);
+    expect(stickTravel(70)).toBe(60);
+    expect(stickTravel(40)).toBe(50);
   });
 });

@@ -31,14 +31,24 @@ describe('touch device (P7-007)', () => {
     input.poll(1 / 60);
     expect(input.axis('move').x).toBeCloseTo(0.3);
     expect(input.axis('move').y).toBeCloseTo(0.8);
-    expect(input.axis('look').x).toBeCloseTo(100 * TOUCH_LOOK_SCALE);
-    expect(input.axis('look').y).toBeCloseTo(-20 * TOUCH_LOOK_SCALE);
+    // P7-336: the drag eases out: part of it on this poll, the rest over the next ones, every pixel in the end.
+    const first = input.axis('look').x;
+    expect(first).toBeGreaterThan(0);
+    expect(first).toBeLessThan(100 * TOUCH_LOOK_SCALE);
     expect(input.pressed('jump')).toBe(true);
     expect(input.promptDevice).toBe('touch');
+    let sum = { x: first, y: input.axis('look').y };
     input.endStep();
     touch.setButton('jump', false);
     input.poll(1 / 60);
     expect(input.released('jump')).toBe(true);
+    for (let i = 0; i < 60; i++) {
+      sum = { x: sum.x + input.axis('look').x, y: sum.y + input.axis('look').y };
+      input.endStep();
+      input.poll(1 / 60);
+    }
+    expect(sum.x).toBeCloseTo(100 * TOUCH_LOOK_SCALE, 5);
+    expect(sum.y).toBeCloseTo(-20 * TOUCH_LOOK_SCALE, 5);
     expect(input.axis('look').x).toBe(0);
   });
 

@@ -83,11 +83,23 @@ export function markerRect(x: number, y: number, edge: boolean, themed = false, 
   return r;
 }
 
+/** P7-335: the compact HUD scales (phone, tablet); see the P7-335 block at the end of styles.css. */
+export const HUD_K_PHONE = 0.74;
+export const HUD_K_TABLET = 0.86;
+
+/** P7-335: a phone sized window (the `(max-width: 640px), (max-height: 500px)` query), any pointer. */
+export function isPhoneHud(w: number, h: number): boolean {
+  return w <= 640 || h <= 500;
+}
+
 /**
  * P7-251: the HUD scale for a screen (mirrors the `--hud-k` media queries at the end of styles.css): 1.25 from 1600 by 900,
- * 1.5 from 2200 by 1200, else 1. JS boxes of the world parts (prompt pill, markers, squeak) grow by this.
+ * 1.5 from 2200 by 1200, else 1. JS boxes of the world parts (prompt pill, markers, squeak) grow by this. P7-335: a phone
+ * (640 wide or 500 tall or less) 0.74; a tablet (a coarse pointer under 1600 wide, or any window under 1024 wide) 0.86.
  */
-export function hudScaleFor(w: number, h: number): number {
+export function hudScaleFor(w: number, h: number, coarse = false): number {
+  if (isPhoneHud(w, h)) return HUD_K_PHONE;
+  if ((coarse && w < 1600) || w < 1024) return HUD_K_TABLET;
   if (w >= 2200 && h >= 1200) return 1.5;
   if (w >= 1600 && h >= 900) return 1.25;
   return 1;

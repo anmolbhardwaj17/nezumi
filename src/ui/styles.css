@@ -13,6 +13,9 @@
 
 html, body { margin: 0; height: 100%; background: var(--ink); overflow: hidden; }
 canvas { display: block; width: 100%; height: 100%; }
+/* P7-336: no gesture on the page is a zoom or a pan (a pinch or double tap in a cutscene left the page magnified). A scroll
+   container (a menu list) still scrolls: touch-action only counts up to the nearest scroll container. */
+html, body, canvas { touch-action: none; }
 body { font-family: var(--font-ui); color: var(--bone); }
 
 #hud-root { position: fixed; inset: 0; pointer-events: none; }
@@ -586,7 +589,7 @@ html[data-sub-size='large'] { --sub-size: 27px; }
 .hud-hint { display: block; white-space: pre-line; max-height: 140px; transition: opacity 0.36s ease, max-height 0.36s ease, margin-top 0.36s ease, padding-top 0.36s ease; margin-top: 6px; padding-top: 6px; border-top: 1px solid rgba(46, 230, 214, 0.28); font-size: 18px; font-weight: 600; letter-spacing: 0.04em; line-height: 1.35; color: var(--bone); }
 .hud-hint[hidden] { display: none; }
 /* P6-002: a hint the rule takes down fades and folds. Its time is HINT_FADE_MS. */
-.hud-hint.fading { max-height: 0; margin-top: 0; padding-top: 0; opacity: 0; border-top-color: transparent; overflow: hidden; }
+.hud-hint.fading, .hud-hint.folded { max-height: 0; margin-top: 0; padding-top: 0; opacity: 0; border-top-color: transparent; overflow: hidden; }
 .hud-hint .glyph { margin: 1px 3px; }
 .hud-tracker.flash { animation: hud-flash 900ms ease-out; }
 /* P4-057: the step number on a badge over the objective icon (the icon's 40 px box), a tick in it once the step is done. */
@@ -1358,7 +1361,8 @@ body.retry-card-up .hud-prompt-slot { opacity: 0; }
 :root { --hud-k: 1; }
 @media (min-width: 1600px) and (min-height: 900px) { :root { --hud-k: 1.25; } }
 @media (min-width: 2200px) and (min-height: 1200px) { :root { --hud-k: 1.5; } }
-@media (min-width: 1600px) and (min-height: 900px) {
+/* P7-335: the same rules carry the compact scale on phones and tablets (the block at the end of this file sets --hud-k). */
+@media (min-width: 1600px) and (min-height: 900px), (pointer: coarse) and (max-width: 1599px), (max-width: 1023px), (max-width: 640px), (max-height: 500px) {
   /* `scale`, not `transform`: a panel's own entrance keyframe animates transform. */
   .hud-tracker, .hud-optional, .hud-tail, .hud-watch { scale: var(--hud-k); transform-origin: left top; }
   .hud-watch[data-side='right'], .hud-status { transform-origin: right top; }
@@ -1502,3 +1506,49 @@ body.touch-mode .hud-status { top: calc(max(16px, env(safe-area-inset-top)) + va
    touchControls.ts, P7-295) is the left edge of the buttons in the bottom band plus a gap, so a line never covers Sneak or Rear up;
    on the left it keeps clear of the light gem (190 px) and of the resting stick (3.23 units from the left edge) by 24 px. */
 body.touch-mode .subtitle-box { left: auto; transform: none; right: calc(env(safe-area-inset-right, 0px) + var(--touch-sub-right, calc(var(--touch-u, 60px) * 5.75))); width: min(720px, calc(100vw - var(--touch-sub-right, calc(var(--touch-u, 60px) * 5.75)) - max(190px, calc(var(--touch-u, 60px) * 3.23 + 24px)) - env(safe-area-inset-right, 0px) - env(safe-area-inset-left, 0px))); }
+
+/* ---------- P7-335: the compact HUD on phones and tablets ----------
+   One scale for the whole HUD, the same `--hud-k` the big screens use (P7-013): x0.86 on a tablet (a coarse pointer under
+   1600 px wide, or any window under 1024 px wide), x0.74 on a phone (640 px wide or less, or 500 px tall or less). The scale
+   rules are the P7-013 block above (its media list takes these sizes too); hudScaleFor in src/ui/hud/layout.ts mirrors the
+   queries for the JS boxes. Desktop (1024 px and up with a mouse) stays at 1. Type that the scale would take under about
+   12 px is set larger here, so it lands at 12 px or more. */
+@media (pointer: coarse) and (max-width: 1599px), (max-width: 1023px) { :root { --hud-k: 0.86; } }
+@media (max-width: 640px), (max-height: 500px) { :root { --hud-k: 0.74; } }
+@media (pointer: coarse) and (max-width: 1599px), (max-width: 1023px), (max-width: 640px), (max-height: 500px) {
+  /* The save mark is placed from code by its top left corner; its box (scaled) stays in the corner (saveMark.update). */
+  .hud-save { scale: var(--hud-k); transform-origin: left top; }
+  .hud-save .glyph { zoom: 1; }
+  /* The opening's typed captions (place names, rules, name tags) and the chapter card scale with the HUD. */
+  .cut-caps { scale: var(--hud-k); transform-origin: left top; max-width: calc(62vw / var(--hud-k)); }
+  .chapter-card .ink-logo { width: calc(clamp(170px, 17vw, 300px) * var(--hud-k)); }
+  .chapter-caption .ink-ja { font-size: calc(clamp(54px, 9vw, 132px) * var(--hud-k)); }
+  .chapter-caption .ink-en { font-size: max(15px, calc(clamp(20px, 2.6vw, 38px) * var(--hud-k))); }
+  .chapter-caption .ink-kicker { font-size: max(12px, calc(clamp(14px, 1.6vw, 20px) * var(--hud-k))); }
+  .chapter-caption .ink-rule { width: calc(min(220px, 40vw) * var(--hud-k)); }
+  .chapter-card .ink-skip { font-size: 14px; }
+  /* Dialogue: a smaller line, a smaller portrait. */
+  .subtitle-box .sub-text { font-size: max(13px, calc(var(--sub-size) * var(--hud-k))); }
+  .subtitle-box .sub-name { font-size: 12px; }
+}
+@media (max-width: 640px), (max-height: 500px) {
+  /* Phone: the tracker is the step badge, the goal and (for a while) the hint, no kicker line; small labels set so they
+     land at 12 px or more once scaled. */
+  /* With no kicker line the goal's second line sits beside the step badge (it pokes 7 px out of the icon box): a wider gap. */
+  .hud-tracker { max-width: min(340px, calc((100vw - 32px) / var(--hud-k))); gap: 15px; }
+  .hud-tracker .hud-kicker { display: none; }
+  .hud-optional { font-size: 16.5px; max-width: min(340px, calc((100vw - 32px) / var(--hud-k))); }
+  .hud-gem-label { font-size: 16.5px; }
+  .hud-toast { max-width: min(380px, calc((100vw - 32px) / var(--hud-k))); top: max(10px, env(safe-area-inset-top)); font-size: 17px; }
+  .hud-toast-sub { display: none; }
+  .hud-marker-dist { font-size: 16.5px; }
+  .hud-save-text { font-size: 17px; }
+  .hud-save-sub { font-size: 16.5px; }
+  .hud-watch-sub { font-size: 16.5px; }
+  .hud-watch-kicker { font-size: 16.5px; }
+  /* The narrow (upright) rules above were made for x1: at x0.74 they step back to the base sizes. */
+  .hud-objective { font-size: 22px; }
+  .hud-tracker img { width: 40px; height: 40px; }
+  .hud-step { width: 40px; height: 40px; }
+  .hud-chip-text { font-size: 20px; }
+}

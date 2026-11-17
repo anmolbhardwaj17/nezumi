@@ -16,6 +16,11 @@ export const TOUCH_MOUSE_GRACE_MS = 900;
 export const TOUCH_ACTIVE = 'touch:active';
 /** A pulse for a touch that did not land on a control (a menu tap): it still says the player uses touch. */
 export const TOUCH_TAP = 'touch:tap';
+/**
+ * P7-336: a drag's look is let out over a short ease (time constant, s) instead of all on the poll it came, so a jerky
+ * thumb (touch events come in bursts) turns the camera smoothly. Every pixel of the drag still arrives.
+ */
+export const TOUCH_LOOK_SMOOTH_S = 0.05;
 
 export class TouchDevice implements InputDevice {
   readonly id = 'touch';
@@ -24,6 +29,8 @@ export class TouchDevice implements InputDevice {
   private fingers = 0;
   private lastTouchMs = -Infinity;
   private tapPending = false;
+  /** Drag pixels not yet let out (P7-336 smoothing). */
+  private lookPending = { x: 0, y: 0 };
 
   constructor(private readonly now: () => number = () => performance.now()) {}
 
@@ -34,9 +41,8 @@ export class TouchDevice implements InputDevice {
 
   /** A drag on the look half, in CSS px since the last call. Summed until the next poll. */
   addLook(dx: number, dy: number): void {
-    const s = touchSources('look');
-    if (Number.isFinite(dx)) this.latch.addDelta(s.x, dx);
-    if (Number.isFinite(dy)) this.latch.addDelta(s.y, dy);
+    if (Number.isFinite(dx)) this.lookPending.x += dx;
+    if (Number.isFinite(dy)) this.lookPending.y += dy;
   }
 
   /** An on screen button down or up. A press and release between two polls still counts once (the latch). */
@@ -64,10 +70,23 @@ export class TouchDevice implements InputDevice {
   /** Lets go of everything (the overlay hides, the page loses focus). */
   releaseAll(): void {
     this.stick = { x: 0, y: 0 };
+    this.lookPending = { x: 0, y: 0 };
     this.latch.clearHeld();
   }
 
-  poll(frame: SourceFrame): void {
+  poll(frame: SourceFrame, dtSec = 1 / 60): void {
+    // P7-336: the pending drag eases out (TOUCH_LOOK_SMOOTH_S); a last scrap under a tenth of a pixel goes at once.
+    const p = this.lookPending;
+    if (p.x !== 0 || p.y !== 0) {
+      const k = 1 - Math.exp(-Math.max(0, dtSec) / TOUCH_LOOK_SMOOTH_S);
+      const done = Math.abs(p.x) < 0.1 && Math.abs(p.y) < 0.1;
+      const ox = done ? p.x : p.x * k;
+      const oy = done ? p.y : p.y * k;
+      const s = touchSources('look');
+      this.latch.addDelta(s.x, ox);
+      this.latch.addDelta(s.y, oy);
+      this.lookPending = { x: p.x - ox, y: p.y - oy };
+    }
     const m = touchSources('move');
     if (this.stick.x !== 0) frame.set(m.x, this.stick.x);
     if (this.stick.y !== 0) frame.set(m.y, this.stick.y);

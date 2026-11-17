@@ -319,18 +319,28 @@ async function runAction(ctx, step) {
           else if (op === 'keyDown') await page.keyboard.down(String(a));
           else if (op === 'keyUp') await page.keyboard.up(String(a));
           // P7-007: real (trusted) multi touch through CDP Input.dispatchTouchEvent: `('touchStart' | 'touchMove', id, x, y)`
-          // and `('touchEnd', id)`. Each call sends every finger still down (CDP diffs the list), so two thumbs work at once.
+          // and `('touchEnd', id)`. A start or move sends every finger still down, so two thumbs work at once.
           // P7-007: `('viewport', w, h)` resizes the page mid script (a layout check at several sizes).
           else if (op === 'viewport') await page.setViewportSize({ width: Number(a), height: Number(b) });
+          // P7-336: `('pinch', x, y, scale)` a real two finger pinch (CDP Input.synthesizePinchGesture), to check the page never zooms.
+          else if (op === 'pinch') {
+            if (!ctx.touchCdp) ctx.touchCdp = await page.context().newCDPSession(page);
+            await ctx.touchCdp.send('Input.synthesizePinchGesture', { x: Number(a), y: Number(b), scaleFactor: Number(c) || 2, gestureSourceType: 'touch' });
+          }
           else if (op === 'touchStart' || op === 'touchMove' || op === 'touchEnd') {
             if (!ctx.touchCdp) ctx.touchCdp = await page.context().newCDPSession(page);
             ctx.touchPts ||= new Map();
             const id = Number(a) || 0;
+            // P7-336: one finger lifting while others stay down is a touchEnd that lists only that finger. A touchMove without
+            // it (the old way) never lifted it: the page saw no pointerup, so a two thumb check could never lift one.
+            const lifted = op === 'touchEnd' ? ctx.touchPts.get(id) : undefined;
             if (op === 'touchEnd') ctx.touchPts.delete(id);
             else ctx.touchPts.set(id, { x: Number(b), y: Number(c), id, radiusX: 6, radiusY: 6, force: 1 });
             const pts = [...ctx.touchPts.values()];
-            const type = op === 'touchStart' ? 'touchStart' : op === 'touchEnd' && pts.length === 0 ? 'touchEnd' : 'touchMove';
-            await ctx.touchCdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts });
+            if (op === 'touchEnd') {
+              if (pts.length === 0) await ctx.touchCdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+              else if (lifted) await ctx.touchCdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [lifted] });
+            } else await ctx.touchCdp.send('Input.dispatchTouchEvent', { type: op === 'touchStart' ? 'touchStart' : 'touchMove', touchPoints: pts });
           }
           else throw new Error(`__realInput: unknown op ${op}`);
           return true;

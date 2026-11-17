@@ -126,9 +126,10 @@ export function injectedBinding(action: ActionId): Binding {
 
 /**
  * P7-007: radians of look per CSS pixel of a touch drag on the right half of the screen. Larger than the mouse's, since a
- * phone is narrow: a 300 px drag turns about 80 degrees. The Camera sensitivity setting scales it like the mouse.
+ * phone is narrow. P7-336 (Anmol: too fast on a phone): 0.003, a 300 px drag turns about 52 degrees, and the drag eases
+ * out over TOUCH_LOOK_SMOOTH_S (touch.ts). The Camera sensitivity setting scales it like the mouse.
  */
-export const TOUCH_LOOK_SCALE = 0.0045;
+export const TOUCH_LOOK_SCALE = 0.003;
 
 /**
  * P7-007: source ids the touch device (src/core/input/touch.ts) publishes for an action: one on screen button per button

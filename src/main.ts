@@ -118,6 +118,7 @@ import { TouchDevice } from './core/input/touch';
 import { createTouchControls } from './ui/touch/touchControls';
 import { NO_TOUCH_HUD } from './ui/touch/contextButtons';
 import { createFullscreenOffer } from './ui/touch/fullscreenOffer';
+import { installNoZoom } from './ui/touch/noZoom';
 
 async function boot(): Promise<void> {
   const gameRoot = document.getElementById('game-root') as HTMLElement;
@@ -1571,10 +1572,15 @@ async function boot(): Promise<void> {
   // P7-007: the touch controls (stick, drag, context buttons, pause) and the full screen offer on the first touch.
   const touchControls = createTouchControls(uiRoot, { device: touchDevice, toggleSneak: () => settings.controls.toggleSneak });
   const fullscreenOffer = createFullscreenOffer(uiRoot, fullscreen);
+  // P7-336: the page never zooms (a pinch or double tap in a cutscene left the 3D view cropped and the stick off the thumb).
+  installNoZoom();
   window.addEventListener(
     'pointerdown',
     (e) => {
       if (e.pointerType === 'touch') fullscreenOffer.noteTouch();
+      // P7-335: on a phone the step's hint folds after a few seconds; a tap on the tracker brings it back.
+      const tr = e.pointerType === 'touch' ? hud.trackerRect() : null;
+      if (tr && e.clientX >= tr.x0 && e.clientX <= tr.x1 && e.clientY >= tr.y0 && e.clientY <= tr.y1) hud.peekHint();
     },
     true,
   );
@@ -1970,6 +1976,10 @@ async function boot(): Promise<void> {
               // Debug (shots, P7-097): keep the HUD toast up once shown ({on: true}: the current one or the next) until {on:
               // false}, so a still meant to show it never misses it on a loaded page (the toast is wall clock).
               hud.debugToastHold(args['on'] === true);
+              return true;
+            case 'toastDemo':
+              // P7-335 (UI checks and shots): a HUD toast ({text, sub}) as the caught flow shows one; `toastHold` holds it.
+              hud.toast(String(args['text'] ?? 'Back to the last checkpoint'), 2600, typeof args['sub'] === 'string' ? { sub: args['sub'], icon: 'retry' } : undefined);
               return true;
             case 'checkpointDemo':
               // P4-083 (UI checks and shots): the checkpoint save mark as a save in play shows it ({n, total}); `toastHold` holds it.

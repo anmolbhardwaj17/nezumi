@@ -3,7 +3,8 @@ import { el } from '../menu/dom';
 import { touchIconSvg } from '../glyphs/draw';
 import type { TouchIcon } from '../glyphs/spec';
 import { contextButtons, type HudTouchContext, type TouchButtonSpec, type TouchPlayerFacts, type TouchSlot } from './contextButtons';
-import { STICK, stickBegin, stickMove, stickOutput, type StickState } from './touchStick';
+import { MOVE } from '../../actors/player/moveTuning';
+import { stickBegin, stickMove, stickOutput, stickTravel, touchGait, type StickState } from './touchStick';
 
 /**
  * P7-007: the on screen touch controls. A floating move stick on the left half, a camera drag on the right half, the
@@ -81,6 +82,19 @@ export function touchUnit(w: number, h: number): number {
   return Math.max(52, Math.min(70, 0.074 * Math.min(w, h)));
 }
 
+/** The stick base's diameter in button units (the CSS `.touch-stick` size): its centre sits on the first touch. */
+export const STICK_BASE_U = 2.03;
+
+/**
+ * P7-336: what a touch on the play area becomes: the left half drives the stick (one at a time; a second thumb there is
+ * ignored), the right half drags the look. Also used for a finger the overlay never saw go down (it went down on a chapter
+ * card, a menu or a cutscene, or before the overlay showed): it takes its role on its first move from where it is then.
+ */
+export function touchRole(x: number, width: number, stickHeld: boolean): 'stick' | 'look' | null {
+  if (x < width / 2) return stickHeld ? null : 'stick';
+  return 'look';
+}
+
 type Grab = { role: 'stick'; s: StickState } | { role: 'look'; x: number; y: number } | { role: 'button'; action: ButtonActionId; node: HTMLElement };
 
 export function createTouchControls(parent: HTMLElement, opts: TouchControlsOptions): TouchControls {
@@ -114,24 +128,42 @@ export function createTouchControls(parent: HTMLElement, opts: TouchControlsOpti
   let unit = touchUnit(window.innerWidth, window.innerHeight);
   const grabs = new Map<number, Grab>();
   let sneakHeld = false;
-  let stickOut = { x: 0, y: 0, sprint: false };
+  let stickOut = { x: 0, y: 0, sprint: false, depth: 0, creep: false };
+  /** P7-336: the stick's low band holds Sneak (`touchGait`). */
+  let stickCreep = false;
+  /** The last frame's player and fight facts (the stick's gait reads them). */
+  const facts: { player: TouchPlayerFacts | null; fight: boolean } = { player: null, fight: false };
 
-  const radius = (): number => (STICK.radius * unit) / 60;
+  // P7-336: the knob travel is a thumb's 50 to 60 px (`stickTravel`), not a share of the screen.
+  const radius = (): number => stickTravel(unit);
   const fingers = new Set<number>();
+  /** Where each finger on the glass went down (client px). */
+  const downAt = new Map<number, [number, number]>();
+  /** Fingers that went down on a touch button: they never turn into a stick or look drag (a wiggle on Sneak is not a look). */
+  const onButton = new Set<number>();
 
   const isTouch = (e: PointerEvent): boolean => e.pointerType === 'touch' || e.pointerType === 'pen';
   // Any touch on the page marks touch as the device in use (a tap on the title menu too), and counts the fingers so the
   // browser's compatibility mouse events after a tap are not taken for a real mouse.
   const onAnyDown = (e: PointerEvent): void => {
     if (!isTouch(e)) return;
+    // P7-336: a finger id the browser reuses while an old grab under it never heard its lift: that grab goes first.
+    if (grabs.has(e.pointerId)) release(e.pointerId);
     fingers.add(e.pointerId);
+    downAt.set(e.pointerId, [e.clientX, e.clientY]);
     dev.setFingers(fingers.size);
     dev.noteTouch();
   };
+  // P7-336: moves and lifts are heard on the window, whatever element the finger went down on or is over now (no pointer
+  // capture: a capture moved off the zone fired lostpointercapture on some browsers and dropped the stick mid drag, and a
+  // lift that landed on another layer left a stale stick that ate every later thumb on the left half).
   const onAnyUp = (e: PointerEvent): void => {
     if (!isTouch(e)) return;
     fingers.delete(e.pointerId);
+    downAt.delete(e.pointerId);
+    onButton.delete(e.pointerId);
     dev.setFingers(fingers.size);
+    if (grabs.has(e.pointerId)) release(e.pointerId);
   };
   window.addEventListener('pointerdown', onAnyDown, true);
   window.addEventListener('pointerup', onAnyUp, true);
@@ -146,17 +178,35 @@ export function createTouchControls(parent: HTMLElement, opts: TouchControlsOpti
       return;
     }
     const o = stickOutput(s, r);
+    // The base's own half size (its CSS box), not the deflection radius, so its centre is exactly on the first touch.
+    const half = (STICK_BASE_U * unit) / 2;
     stickBase.classList.add('active');
     stickBase.classList.toggle('sprint', o.sprint);
-    stickBase.style.transform = `translate(${(s.ox - r).toFixed(1)}px, ${(s.oy - r).toFixed(1)}px)`;
+    stickBase.style.transform = `translate(${(s.ox - half).toFixed(1)}px, ${(s.oy - half).toFixed(1)}px)`;
     knob.style.transform = `translate(calc(-50% + ${o.kx.toFixed(1)}px), calc(-50% + ${o.ky.toFixed(1)}px))`;
   };
 
   const applyStick = (s: StickState | null): void => {
     const o = s ? stickOutput(s, radius()) : { x: 0, y: 0, sprint: false };
-    stickOut = { x: o.x, y: o.y, sprint: o.sprint };
-    dev.setStick(o.x, o.y);
+    // P7-336: the push's depth maps onto the keyboard gaits (`touchGait`): a small push sneaks, a deeper one walks, a thumb
+    // past the rim runs. The low band holds Sneak only on open ground with the hold sneak setting and no fight.
+    const depth = Math.hypot(o.x, o.y);
+    const toggle = opts.toggleSneak();
+    const g = o.sprint
+      ? { mag: 1, creep: false }
+      : touchGait(depth, {
+          sneakFrac: MOVE.speed.sneak / MOVE.speed.walk,
+          canCreep: !toggle && (facts.player?.mode ?? 'ground') === 'ground' && !facts.fight,
+          sneakOn: toggle ? facts.player?.sneaking === true : sneakHeld,
+        });
+    const k = depth > 0 ? g.mag / depth : 0;
+    stickOut = { x: o.x * k, y: o.y * k, sprint: o.sprint, depth, creep: g.creep };
+    dev.setStick(stickOut.x, stickOut.y);
     dev.setButton('sprint', o.sprint);
+    if (g.creep !== stickCreep) {
+      stickCreep = g.creep;
+      dev.setButton('sneak', sneakHeld || stickCreep);
+    }
     drawStick(s);
   };
 
@@ -168,7 +218,7 @@ export function createTouchControls(parent: HTMLElement, opts: TouchControlsOpti
         dev.setButton(action, false);
       } else {
         sneakHeld = !sneakHeld;
-        dev.setButton(action, sneakHeld);
+        dev.setButton(action, sneakHeld || stickCreep);
       }
       node.classList.add('pressed');
       setTimeout(() => node.classList.remove('pressed'), 120);
@@ -191,37 +241,60 @@ export function createTouchControls(parent: HTMLElement, opts: TouchControlsOpti
     }
   };
 
+  const stickHeld = (): boolean => {
+    for (const [id, g] of grabs) {
+      if (g.role !== 'stick') continue;
+      // A stick whose finger is no longer on the glass is stale: it lets go so this thumb can take it.
+      if (fingers.has(id)) return true;
+      release(id);
+    }
+    return false;
+  };
+  /** A play area touch at (x, y) takes the stick or the look (`touchRole`). */
+  const begin = (id: number, x: number, y: number): void => {
+    const role = touchRole(x, window.innerWidth, stickHeld());
+    if (role === 'stick') {
+      const s = stickBegin(x, y);
+      grabs.set(id, { role: 'stick', s });
+      applyStick(s);
+    } else if (role === 'look') grabs.set(id, { role: 'look', x, y });
+  };
+
   const onDown = (e: PointerEvent): void => {
     if (!isTouch(e) || !shown) return;
     e.preventDefault();
     const target = e.target as HTMLElement;
     const btn = target.closest<HTMLElement>('.touch-btn');
-    try {
-      root.setPointerCapture?.(e.pointerId);
-    } catch {
-      /* a synthetic pointer cannot be captured: moves still reach the root */
-    }
     if (btn) {
+      onButton.add(e.pointerId);
       const action = btn.dataset['action'] as ButtonActionId | undefined;
       if (!action) return;
       press(action, btn, e.pointerId, specs.find((s) => s.action === action));
       return;
     }
     if (mode !== 'play') return;
-    if (target === left || (e.clientX < window.innerWidth / 2 && target === root)) {
-      // One stick at a time: a second thumb on the left half is ignored.
-      if ([...grabs.values()].some((g) => g.role === 'stick')) return;
-      const s = stickBegin(e.clientX, e.clientY);
-      grabs.set(e.pointerId, { role: 'stick', s });
-      applyStick(s);
-    } else if (target === right || target === root) {
-      grabs.set(e.pointerId, { role: 'look', x: e.clientX, y: e.clientY });
-    }
+    if (target === left || target === right || target === root) begin(e.pointerId, e.clientX, e.clientY);
   };
   const onMove = (e: PointerEvent): void => {
+    if (!isTouch(e)) return;
     const g = grabs.get(e.pointerId);
-    if (!g) return;
-    e.preventDefault();
+    if (!g) {
+      // P7-336: a finger that went down where the overlay could not hear it (a chapter card, a caption tap, a menu, a cutscene,
+      // the rotate card) and is still on the glass takes the stick or the look on its first move in play, from where it is.
+      // The stick's base goes where that finger landed (the base follows a thumb that went far), the look starts here.
+      if (!shown || mode !== 'play' || !fingers.has(e.pointerId) || onButton.has(e.pointerId)) return;
+      const at = downAt.get(e.pointerId);
+      if (at && touchRole(e.clientX, window.innerWidth, stickHeld()) === 'stick' && at[0] < window.innerWidth / 2) {
+        begin(e.pointerId, at[0], at[1]);
+        const a = grabs.get(e.pointerId);
+        if (a?.role === 'stick') {
+          a.s = stickMove(a.s, e.clientX, e.clientY, radius());
+          applyStick(a.s);
+        }
+      } else begin(e.pointerId, e.clientX, e.clientY);
+      return;
+    }
+    if (e.cancelable) e.preventDefault();
     if (g.role === 'stick') {
       g.s = stickMove(g.s, e.clientX, e.clientY, radius());
       applyStick(g.s);
@@ -231,19 +304,20 @@ export function createTouchControls(parent: HTMLElement, opts: TouchControlsOpti
       g.y = e.clientY;
     }
   };
-  const onUp = (e: PointerEvent): void => {
-    if (!grabs.has(e.pointerId)) return;
-    e.preventDefault();
-    release(e.pointerId);
-  };
   root.addEventListener('pointerdown', onDown);
-  root.addEventListener('pointermove', onMove);
-  root.addEventListener('pointerup', onUp);
-  root.addEventListener('pointercancel', onUp);
-  root.addEventListener('lostpointercapture', onUp);
+  window.addEventListener('pointermove', onMove, true);
   // No long press menu, no text selection, no double tap zoom over the controls.
   const stop = (e: Event): void => e.preventDefault();
   root.addEventListener('contextmenu', stop);
+  // P7-336: the page going to the background or losing focus mid drag: no lift will come, so every finger lets go.
+  const onAway = (): void => {
+    if (document.visibilityState === 'visible' && document.hasFocus()) return;
+    fingers.clear();
+    dev.setFingers(0);
+    releaseAll();
+  };
+  window.addEventListener('blur', onAway);
+  document.addEventListener('visibilitychange', onAway);
 
   const releaseAll = (): void => {
     for (const id of [...grabs.keys()]) release(id);
@@ -301,6 +375,8 @@ export function createTouchControls(parent: HTMLElement, opts: TouchControlsOpti
     update(f) {
       setShown(f.show);
       if (!shown) return;
+      facts.player = f.player;
+      facts.fight = !!f.hud.fight;
       const u = touchUnit(window.innerWidth, window.innerHeight);
       const unitChanged = Math.abs(u - unit) > 0.5;
       unit = u;
@@ -364,7 +440,7 @@ export function createTouchControls(parent: HTMLElement, opts: TouchControlsOpti
         }) : [],
         pause: shown && mode === 'play' ? r(pause) : null,
         skip: shown && mode === 'cutscene' ? r(skip) : null,
-        stick: { down: [...grabs.values()].some((g) => g.role === 'stick'), x: Math.round(stickOut.x * 100) / 100, y: Math.round(stickOut.y * 100) / 100, sprint: stickOut.sprint },
+        stick: { down: [...grabs.values()].some((g) => g.role === 'stick'), x: Math.round(stickOut.x * 100) / 100, y: Math.round(stickOut.y * 100) / 100, sprint: stickOut.sprint, depth: Math.round(stickOut.depth * 100) / 100, creep: stickOut.creep, r: Math.round(radius() * 10) / 10 },
         look: [...grabs.values()].some((g) => g.role === 'look'),
         fingers: fingers.size,
       };
@@ -374,6 +450,9 @@ export function createTouchControls(parent: HTMLElement, opts: TouchControlsOpti
       window.removeEventListener('pointerdown', onAnyDown, true);
       window.removeEventListener('pointerup', onAnyUp, true);
       window.removeEventListener('pointercancel', onAnyUp, true);
+      window.removeEventListener('pointermove', onMove, true);
+      window.removeEventListener('blur', onAway);
+      document.removeEventListener('visibilitychange', onAway);
       root.remove();
     },
   };

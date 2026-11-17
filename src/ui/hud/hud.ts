@@ -18,7 +18,8 @@ import { el, iconImg } from '../menu/dom';
 import { createEye, type EyeWidget } from './eyeView';
 import { eyeAngle, eyeColor, eyeKind, eyeShape, nearbyEyes, ringPoint, spreadAngles, type EyeKind, type EyeSource } from './eyes';
 import { carryIconId, carryName } from './carryName';
-import { arcDash, awaySide, MARKER_HOLD_M, markerDistance, besideRat, clampToEdge, pipsBeside, decayNoise, formatClock, GEM_STEPS, gemColor, gemStep, hudScaleFor, markerOpacity, markerRect, pillClear, projectToScreen, pushClear, ratOverlaps, rectAt, slideAlongBorder, type HudItemRect, type RatSide, type Rect } from './layout';
+import { NoticeQueue } from './noticeQueue';
+import { arcDash, awaySide, MARKER_HOLD_M, markerDistance, besideRat, clampToEdge, pipsBeside, decayNoise, formatClock, GEM_STEPS, gemColor, gemStep, hudScaleFor, isPhoneHud, markerOpacity, markerRect, pillClear, projectToScreen, pushClear, ratOverlaps, rectAt, slideAlongBorder, type HudItemRect, type RatSide, type Rect } from './layout';
 import type { NoiseRingState } from './noiseRing3d';
 import type { GoalRingState } from './goalRing3d';
 import { createCombatHud } from './combatHud';
@@ -226,6 +227,10 @@ export interface Hud {
   debugToastHold(on: boolean): void;
   /** P4-083: the checkpoint save mark (bottom right), as a save in play shows it; debug `ui('checkpointDemo')` for UI checks. */
   checkpointSaved(n: number | null, total: number | null): void;
+  /** P7-335: brings a folded hint line back (a tap on the tracker on a phone). */
+  peekHint(): void;
+  /** P7-335: the tracker's screen box, or null while hidden. */
+  trackerRect(): Rect | null;
   destroy(): void;
 }
 
@@ -266,6 +271,8 @@ const EYE_BOX: readonly [number, number] = [74, 70];
 const TOAST_MS = 2600;
 /** P6-002: the hint line's fade, as in `.hud-hint.fading` (ms). */
 const HINT_FADE_MS = 360;
+/** P7-335: on a phone the step's hint line shows this long (sim s), then folds until it changes or a tap on the tracker. */
+const PHONE_HINT_S = 6;
 /** P4-057: how long a finished step stays in the tracker with its tick before the next step shows (ms). */
 const STEP_DONE_MS = 1300;
 /** P5-015: how many extra markers the HUD can draw beside the main one. */
@@ -360,6 +367,8 @@ function drawHoldMeter(pill: HTMLElement | null, k: number | null): number | nul
 export function createHud(parent: HTMLElement, src: HudSource): Hud {
   const root = el('div', 'hud hud-off');
   root.dataset['hud'] = 'root';
+  // P7-335: a coarse primary pointer (a phone or tablet) puts the HUD on its tablet scale (`hudScaleFor`).
+  const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 
   // ---- Objective tracker, top left -------------------------------------------------------------
   const tracker = el('div', 'hud-tracker');
@@ -831,6 +840,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
       if (e.type === 'fail' || e.type === 'restart' || e.type === 'start' || e.type === 'complete') {
         saveMark.hide();
         saveQueue.drop();
+        notices.remove('save');
       }
     }),
     src.bus.on('dialogue:end', (e) => {
@@ -845,14 +855,57 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
 
   /** P4-082: a checkpoint's save mark waiting for a dialogue's end (`CheckpointDef.markAfter`). */
   const saveQueue = new SaveMarkQueue();
+  /** P7-335: notices waiting their turn on a phone. */
+  const notices = new NoticeQueue<{ kind: 'toast'; text: string; ms: number; opts: ToastOpts } | { kind: 'save'; n: number | null; total: number | null }>();
+  /** P7-335: the phone hint fold: the hint (with its goal) last shown and since when (sim s or wall s). */
+  let foldKey = '';
+  let foldSince = 0;
+  const foldNow = (): number => (src.simTime ? src.simTime() : performance.now() / 1000);
+  /** P7-335: on a phone the hint line folds PHONE_HINT_S after it came; a new hint or goal (or `peekHint`) brings it back. */
+  function foldHint(): void {
+    const on = isPhoneHud(window.innerWidth, window.innerHeight) && wantedHint !== '' && !trackerHint.hidden;
+    if (!on) {
+      foldKey = '';
+      trackerHint.classList.remove('folded');
+      return;
+    }
+    const key = `${trackerText.textContent ?? ''}|${wantedHint}`;
+    const now = foldNow();
+    if (key !== foldKey) {
+      foldKey = key;
+      foldSince = now;
+    }
+    trackerHint.classList.toggle('folded', now - foldSince > PHONE_HINT_S);
+  }
 
   function checkpointSaved(n: number | null, total: number | null): void {
+    if (isPhoneHud(window.innerWidth, window.innerHeight) && (noticeUp() || notices.length > 0)) {
+      notices.push('save', { kind: 'save', n, total });
+      return;
+    }
+    drawSave(n, total);
+  }
+
+  function drawSave(n: number | null, total: number | null): void {
     saveMark.show(n, total);
     // Scripts wait for this (the mark runs on the wall clock, like the toast).
     src.bus.emit('hud:save', { n, total });
   }
 
+  /** P7-335: whether a toast or the save mark is up now (on a phone a new notice waits for it). */
+  function noticeUp(): boolean {
+    return toastShows(toastClock, performance.now(), src.simTime ? src.simTime() : null, toastHold) || !saveMark.el.hidden;
+  }
+  /** P7-335: a toast; on a phone it waits while another notice is up (one box at a time). */
   function showToast(text: string, ms: number, opts: ToastOpts = {}): void {
+    if (isPhoneHud(window.innerWidth, window.innerHeight) && (noticeUp() || notices.length > 0)) {
+      notices.push(`toast:${text}`, { kind: 'toast', text, ms, opts });
+      return;
+    }
+    drawToast(text, ms, opts);
+  }
+
+  function drawToast(text: string, ms: number, opts: ToastOpts = {}): void {
     toastText.textContent = text;
     toastSub.textContent = opts.sub ?? '';
     toastSub.hidden = !opts.sub;
@@ -1203,7 +1256,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
    * a tag that would touch a panel, the rat, the marker, an eye or another tag stays hidden this frame.
    */
   function drawCoverTags(camera: THREE.Camera, w: number, h: number, on: boolean): void {
-    const hk = hudScaleFor(w, h);
+    const hk = hudScaleFor(w, h, coarse);
     const spots = on && src.settings.access.objectiveMarker ? (src.coverMarks?.() ?? []) : [];
     coverShown = [];
     if (spots.length > 0 && panelRects === null) panelRects = hudPanelRects();
@@ -1372,12 +1425,19 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     const w = root.clientWidth || window.innerWidth;
     const h = root.clientHeight || window.innerHeight;
     // P7-251: the HUD scale (`--hud-k`): the world parts' boxes grow with their CSS `scale`.
-    const hk = hudScaleFor(w, h);
+    const hk = hudScaleFor(w, h, coarse);
     // P4-083: the save mark in the bottom right corner, moved up out of the way of the subtitle box, the fight strip, the
     // prompt pill, the health pips and the rat (last frame's boxes).
     const held = saveQueue.tick(performance.now());
     if (held) checkpointSaved(held.n, held.total);
-    if (!saveMark.el.hidden) saveMark.update({ w, h }, saveAvoid(), toastHold);
+    // P7-335: on a phone the next waiting notice shows once nothing is up.
+    if (notices.length > 0) {
+      const nx = notices.next(noticeUp());
+      if (nx?.kind === 'toast') drawToast(nx.text, nx.ms, nx.opts);
+      else if (nx) drawSave(nx.n, nx.total);
+    }
+    // P7-335: the scaled save mark keeps its corner (its box is offsetWidth x the HUD scale on a phone or tablet).
+    if (!saveMark.el.hidden) saveMark.update({ w, h, k: hk < 1 ? hk : 1 }, saveAvoid(), toastHold);
     const key = glyphs.promptKey;
     if (frame % 6 === 0 || facts === null) {
       facts = src.facts();
@@ -1385,6 +1445,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
       renderOptional(facts, p);
       renderStatus(p);
     } else if (key !== hintKeyDrawn) drawHint(wantedHint);
+    foldHint();
     // P5-053: the optional row sits 6 px under the tracker. P4-013: the tail meter sits 10 px under them (in the tracker's
     // place when the tracker is hidden).
     if (!optRow.hidden) {
@@ -1922,6 +1983,15 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     checkpointSaved(n, total) {
       checkpointSaved(n, total);
     },
+    peekHint() {
+      foldSince = foldNow();
+      trackerHint.classList.remove('folded');
+    },
+    trackerRect() {
+      if (tracker.hidden) return null;
+      const r = tracker.getBoundingClientRect();
+      return r.width > 0 ? { x0: r.left, y0: r.top, x1: r.right, y1: r.bottom } : null;
+    },
     debugToastHold(on) {
       // On: a toast already gone stays gone; the next one shown stays up. Off: the toast hides on its own clock again.
       if (on && toastExpired(toastClock, performance.now(), src.simTime ? src.simTime() : null)) toastClock = NO_TOAST;
@@ -1985,6 +2055,8 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
         promptGlyph: prompt.hidden || !promptGlyph ? null : { label: promptGlyph.label, kind: promptGlyph.shape.kind, device: promptGlyph.device },
         promptSerial,
         hint: trackerHint.hidden ? null : hintLabel,
+        // P7-335: the hint line folded away on a phone (its text stays; a tap on the tracker brings it back).
+        hintFolded: trackerHint.classList.contains('folded'),
         hintGlyphs: trackerHint.hidden ? [] : hintGlyphs.map((g) => ({ label: g.label, kind: g.shape.kind, device: g.device })),
         hintSerial,
         hintDevice: trackerHint.hidden ? null : (trackerHint.querySelector<HTMLElement>('.glyph')?.dataset['device'] ?? null),
