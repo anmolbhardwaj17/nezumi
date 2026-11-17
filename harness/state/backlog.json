@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-17T17:00:40.695Z",
+  "updated": "2026-11-17T17:24:19.202Z",
   "phases": [
     {
       "id": "P0",
@@ -23258,6 +23258,25 @@
         "Polish from P7-349 verifier: the page is very long (16.6k px at 1280); collapse cards or add jump links; 'even more cartoon' labels wrap and make rows uneven; HEAD on /pilot-audio returns 404 (GET is fine). Dashboard ran stale code after the builder changed listening.mjs: after any dashboard code change, restart with dashkeep stop and start."
       ],
       "created": "2026-11-17T16:58:21.521Z"
+    },
+    {
+      "id": "P7-351",
+      "phase": "P7",
+      "title": "Generate every voice line from the final cast (chapter by chapter, before 2026-12-17)",
+      "desc": "Anmol picked the full cast on 2026-11-17 (harness/data/voice_cast.json, 24 entries, 22 of 30 slots). Generate all lines in harness/requests/voice.json with elevenlabs.mjs tts using each speaker's cast voice, toon or tempo, chapter by chapter (dry run per chapter with credits first). Add a loudness normalise step (about -20 LUFS, peak under -1 dB) and the auto checks; regenerate failed clips once. Ingest into the game's audio assets by voice id so dialogue plays them. Needs Anmol to raise the nezumi key credit cap from 9000 to about 70000 before the first full chapter. Plan cycle ends 2026-12-17 (he may cancel), so finish before then.",
+      "accept": [
+        "every voice.json line has a generated, normalised clip that passes checks (or is listed with a reason); dialogue in M01 and one later mission plays the new voices in game; credits per chapter reported; key never logged; quick passes"
+      ],
+      "deps": [
+        "P7-350"
+      ],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "content",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-17T17:24:19.201Z"
     }
   ]
 }
