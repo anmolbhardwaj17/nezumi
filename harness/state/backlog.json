@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-17T17:36:27.196Z",
+  "updated": "2026-11-17T17:40:32.039Z",
   "phases": [
     {
       "id": "P0",
@@ -23281,7 +23281,9 @@
       "kind": "content",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "Anmol 2026-11-17: generate without acting directions first (add v3 tags later only if delivery is flat); 60 to 80 MB of voice mp3 in public/assets is fine. Each step on his approval: 3 line test done (vo_M01_001 to 003, 33 credits, 0 failed), then chapter 1, then the rest."
+      ],
       "created": "2026-11-17T17:24:19.201Z"
     }
   ]
