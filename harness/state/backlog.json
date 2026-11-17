@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-17T14:47:43.170Z",
+  "updated": "2026-11-17T14:57:43.182Z",
   "phases": [
     {
       "id": "P0",
@@ -23034,14 +23034,18 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "Correction from the P7-331 verifier: the stall is not harbor_medium_dpr2 (perf scenarios run first and it passed, 60 fps). In the combined --only run views_day, views_storm and route_c printed ok, then harbor_route_d never printed and Chrome sat idle. harbor_route_d passes alone in the same snapshot (86 s). So it is route_d after other harbor scenarios in one run: a leftover state or a wait without a timeout. Log /tmp/p331v.log.",
         "Route flake seen once before the fix, not since in 8 runs: harbor_route_d 'the ladder: not up the pole (climb:climb_start) at 32.11,0.43,24.16'. Noted per low usage flake rule; file if it recurs at the gate."
       ],
       "created": "2026-11-17T12:05:55.689Z",
-      "started": "2026-11-17T12:37:47.498Z"
+      "started": "2026-11-17T12:37:47.498Z",
+      "done": "2026-11-17T14:57:42.961Z",
+      "summary": "Cause: harbor_routes.js and kurosawa_routes.js waited out gusts with a loop whose brace() returned at once when sheltered, so no frame ran and the page froze at full CPU (about 1 in 3 runs). New waitQuiet() steps a frame each pass with a 30 s cap. verify.mjs runs each scenario under a wall clock watchdog (3x usual time, min 180 s, wallTimeoutMs override); a stuck one fails with its step and the run continues; hangdiag.mjs saves diagnostics. Verifier PASS as cited; quick OK earlier on the same tree.",
+      "verified": "PASS: verifier on snapshot 42b0109a (2026-11-17): all 5 gust loops replaced with frame-stepping waitQuiet; combined harbor run OK (route_d 92 s, dpr2 60 fps); forced hang failed with a wall clock timeout reason and the other scenario passed; kurosawa_route_a ok; scenariowatch tests 7/7",
+      "commit": "02df9797"
     },
     {
       "id": "P7-341",
@@ -23057,7 +23061,9 @@
       "kind": "tooling",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From the P7-340 verifier (polish): a scenario's own step guard (300 s + 60 s) can exceed the 180 s floor, so a hung fast scenario is caught late (title at 362 s); unproven case: a hang in the first scenario with another queued behind it. Cover both while adding region_anchors progress marks."
+      ],
       "created": "2026-11-17T14:06:25.742Z"
     },
     {
