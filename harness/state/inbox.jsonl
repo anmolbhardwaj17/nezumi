@@ -372,3 +372,4 @@
 {"id":"mmwkze35r","ts":"2026-11-17T17:43:32.223Z","text":"bro no need of balance read, i can check that in portal itself","source":"terminal"}
 {"id":"mmwkzmhv3","ts":"2026-11-17T17:50:04.527Z","text":"go rest","source":"terminal"}
 {"id":"mmwl0ov94","ts":"2026-11-17T18:19:54.808Z","text":"I don't see any difference. Let's keep it as it is and just do the matching of captions and cutscenes with the audio. It's okay, we'll see.","source":"terminal"}
+{"id":"mmwl4mzhd","ts":"2026-11-17T20:10:25.441Z","text":"So I want to know, in the game, do we have a proper system that when I'm not on this tab, the audio goes away? for phone as well. For example, if I swipe up the Chrome browser or any browser, it goes away. The sound. And when I'm back, it comes back.","source":"terminal"}

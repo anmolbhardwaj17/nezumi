@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-17T19:57:38.367Z",
+  "updated": "2026-11-17T20:10:25.502Z",
   "phases": [
     {
       "id": "P0",
@@ -23295,6 +23295,23 @@
       "summary": "All 2366 voice lines generated with ElevenLabs from the final 24 voice cast (about 41,300 credits), normalised to about -20 LUFS and registered in the asset manifest; kit_shiro mews skipped by design. Mission cut check, dialogue_pace and beat_overlap now use the real voice length (dialogue:voice event); audio_chatter tests the fallback with voice files off. Verifier PASS as cited.",
       "verified": "PASS: verifier on snapshot 4b090e89 (2026-11-18): quick fresh and OK; M01 (23 voice files, 0 missing, 0 failed), M41 (39, 0, 0), M24 (27, 3 missing = kit_shiro mews by design, 0 failed) all ok with 0 console errors; dialogue_pace 3.25 s limit justified",
       "commit": "4b090e89"
+    },
+    {
+      "id": "P7-352",
+      "phase": "P7",
+      "title": "Sound goes away when the player leaves the tab or app, and comes back on return (Anmol)",
+      "desc": "Anmol 2026-11-18: when he switches tab or swipes the browser away on a phone, the sound must stop, and come back when he returns. Today only save.flush runs on visibilitychange (src/main.ts); the AudioContext and the voice HTMLAudio element keep running (desktop and Android can keep playing; iOS can come back silent with the context stuck in suspended or interrupted). Build: on visibilitychange hidden, pagehide and window blur on touch devices, fade the master bus to 0 over about 0.2 s, suspend the AudioContext, pause the current voice element (keep its position) and open the pause menu if in play; on visible or pageshow, resume the context (handle iOS 'interrupted' state and a resume that needs the next user tap), fade back in, resume the held voice line, and stay on the pause screen until the player taps Resume. No double resume, no sound while the page is hidden, bfcache restore works.",
+      "accept": [
+        "a scenario hides and shows the page (CDP Emulation or document visibility override) during a voiced line and music: master output silent and context suspended while hidden, back within 0.5 s after show, the voice line continues from where it stopped, game on the pause screen; same at phone size with touch; unit tests for the state machine; no console errors; quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "mentor",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-11-17T20:10:25.501Z"
     }
   ]
 }
