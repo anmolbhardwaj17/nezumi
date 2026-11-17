@@ -2893,3 +2893,6 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-17 12:19 [P7-334] added: cameraRig keeps wall side state across player.place, so a respawn can frame from either side
 - 2026-11-17 12:20 [P7-333] start (attempt 1): Floors too shiny and fake in some places (Anmol)
 - 2026-11-17 12:21 mentor message mmwkc3oaf handled: Agreed. The floor builder had started a quick run at the start beside another run; I stopped it and told it: quick once at the end, one run at a time, no repeat shots or probes. Every builder brief now says the same.
+- 2026-11-17 13:19 [P7-319] start (attempt 1): M42 needs a solution script so it can be replayed
+- 2026-11-17 13:20 [P7-319] skipped: M42 is held back by the core 30 plan (docs/CORE_30.md, 2026-10-13; chapter5Flow HELD list): no mission def or hitching mechanic exists, so no solution script is possible. Harbor replays use M44 and M46.
+- 2026-11-17 13:20 [P7-334] start (attempt 1): cameraRig keeps wall side state across player.place, so a respawn can frame from either side

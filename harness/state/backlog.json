@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-17T06:50:03.728Z",
+  "updated": "2026-11-17T07:50:44.406Z",
   "phases": [
     {
       "id": "P0",
@@ -22560,10 +22560,13 @@
       "agent": "builder",
       "priority": 3,
       "kind": "tooling",
-      "status": "todo",
-      "attempts": 0,
-      "notes": [],
-      "created": "2026-11-15T05:27:56.895Z"
+      "status": "skipped",
+      "attempts": 1,
+      "notes": [
+        "skipped: M42 is held back by the core 30 plan (docs/CORE_30.md, 2026-10-13; chapter5Flow HELD list): no mission def or hitching mechanic exists, so no solution script is possible. Harbor replays use M44 and M46."
+      ],
+      "created": "2026-11-15T05:27:56.895Z",
+      "started": "2026-11-17T07:49:47.387Z"
     },
     {
       "id": "P7-320",
@@ -22879,10 +22882,11 @@
       "agent": "builder",
       "priority": 3,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-11-17T06:49:58.670Z"
+      "created": "2026-11-17T06:49:58.670Z",
+      "started": "2026-11-17T07:50:44.405Z"
     }
   ]
 }
