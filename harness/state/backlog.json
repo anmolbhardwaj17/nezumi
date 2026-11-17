@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-17T09:51:53.396Z",
+  "updated": "2026-11-17T10:16:40.574Z",
   "phases": [
     {
       "id": "P0",
@@ -22935,7 +22935,8 @@
       "status": "doing",
       "attempts": 1,
       "notes": [
-        "Anmol: it works sometimes, fails other times (intermittent). Check event order and timing: stale rects after resize or rotation or HUD scale, touch id mix-ups with two fingers, cancel not resetting the stick (0,0 = top left), overlays swallowing touches. The scenario must repeat sequences."
+        "Anmol: it works sometimes, fails other times (intermittent). Check event order and timing: stale rects after resize or rotation or HUD scale, touch id mix-ups with two fingers, cancel not resetting the stick (0,0 = top left), overlays swallowing touches. The scenario must repeat sequences.",
+        "Anmol 2026-11-17: the joystick is far too sensitive on phone and tablet compared to the laptop. A small push moves the rat too fast and every turn is too quick, so it is hard to play. Fix: a dead zone (about 12 percent), an eased response curve so a small push walks or sneaks and only a near full push runs, a knob travel radius sized to the thumb (not to the screen), turn rate on touch matched to keyboard feel, and touch camera rotate sensitivity lowered with smoothing. Match laptop speeds: the same push depth gives the same gait thresholds as the keyboard walk, run and sneak. Acceptance adds a probe: rat speed and turn rate per stick depth (0.2, 0.5, 0.8, 1.0) compared to keyboard walk and run."
       ],
       "created": "2026-11-17T09:42:46.512Z",
       "started": "2026-11-17T09:42:46.634Z"
