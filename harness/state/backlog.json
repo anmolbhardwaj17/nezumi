@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-17T14:06:25.791Z",
+  "updated": "2026-11-17T14:19:02.529Z",
   "phases": [
     {
       "id": "P0",
@@ -22992,12 +22992,13 @@
       "agent": "builder",
       "priority": 2,
       "kind": "polish",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "Polish from P7-335 verifier: tablet joystick base is very faint at idle (p7_335_1180x820_play)."
       ],
-      "created": "2026-11-17T10:43:31.195Z"
+      "created": "2026-11-17T10:43:31.195Z",
+      "started": "2026-11-17T14:19:02.528Z"
     },
     {
       "id": "P7-339",
