@@ -2971,3 +2971,6 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-18 01:58 [P7-353] added: Mission intro scenes: write a short 'why' opening for every core mission (Opus)
 - 2026-11-18 01:58 [P7-354] added: Play mission intro scenes before each mission, skippable, first time only (Opus)
 - 2026-11-18 01:58 mentor message mmwl5auc4 handled: Filed P7-353 (write mission intro scenes) and P7-354 (play them in game), both marked to run on Opus, waiting for your go.
+- 2026-11-18 01:59 [P7-353] moved P7 -> P7, priority 1
+- 2026-11-18 01:59 [P7-354] moved P7 -> P7, priority 1
+- 2026-11-18 01:59 order set: P7-352, P7-353, P7-354

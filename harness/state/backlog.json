@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-17T20:28:58.627Z",
+  "updated": "2026-11-17T20:29:43.926Z",
   "phases": [
     {
       "id": "P0",
@@ -23172,7 +23172,8 @@
       "status": "doing",
       "attempts": 1,
       "notes": [
-        "PAUSED 2026-11-17 by Anmol to save Claude usage for the voice work. The builder's unfinished, unverified work (hitchtrace.mjs, hitch_trace.js, programChurn.ts, skinnedVertex.ts, and edits to locomotion, volumes, drawnOccluders, regionRuntime, ratBox, browser.mjs, verify.mjs) is in git stash commit d77392e5710db24701e77aace5a70057a7ff6862, message 'P7-346 paused partial work'. Resume with git stash apply d77392e5710db24701e77aace5a70057a7ff6862, then continue from its traces."
+        "PAUSED 2026-11-17 by Anmol to save Claude usage for the voice work. The builder's unfinished, unverified work (hitchtrace.mjs, hitch_trace.js, programChurn.ts, skinnedVertex.ts, and edits to locomotion, volumes, drawnOccluders, regionRuntime, ratBox, browser.mjs, verify.mjs) is in git stash commit d77392e5710db24701e77aace5a70057a7ff6862, message 'P7-346 paused partial work'. Resume with git stash apply d77392e5710db24701e77aace5a70057a7ff6862, then continue from its traces.",
+        "Anmol 2026-11-18: P7-352, P7-353 and P7-354 go before resuming this one."
       ],
       "created": "2026-11-17T15:25:59.439Z",
       "started": "2026-11-17T17:00:40.695Z"
@@ -23311,7 +23312,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [],
-      "created": "2026-11-17T20:10:25.501Z"
+      "created": "2026-11-17T20:10:25.501Z",
+      "order": 10
     },
     {
       "id": "P7-353",
@@ -23323,12 +23325,13 @@
       ],
       "deps": [],
       "agent": "content-writer",
-      "priority": 2,
+      "priority": 1,
       "kind": "content",
       "status": "todo",
       "attempts": 0,
       "notes": [],
-      "created": "2026-11-17T20:28:58.568Z"
+      "created": "2026-11-17T20:28:58.568Z",
+      "order": 20
     },
     {
       "id": "P7-354",
@@ -23342,12 +23345,13 @@
         "P7-353"
       ],
       "agent": "builder",
-      "priority": 2,
+      "priority": 1,
       "kind": "feature",
       "status": "todo",
       "attempts": 0,
       "notes": [],
-      "created": "2026-11-17T20:28:58.626Z"
+      "created": "2026-11-17T20:28:58.626Z",
+      "order": 30
     }
   ]
 }
