@@ -30,7 +30,7 @@
     },
     "ginko": {
       "name": "Ginko",
-      "prompt": "An adult female cartoon rat in her thirties, sleek and sharp, a clan lieutenant and handler. Cool, smooth alto, dry and deadpan with a hint of a smirk, precise diction, rare warm smiles. Brisk, crisp, clipped delivery like an animated sidekick with attitude, never slow or sleepy. Neutral accent with a faint noir edge.",
+      "prompt": "An adult female cartoon rat in her thirties, sleek, graceful and sharp, a clan lieutenant and handler. Clearly feminine, warm and smooth mezzo-soprano voice with a velvety tone, cool and composed, dry wit with a hint of a smile, precise diction. Brisk, crisp delivery like a confident animated heroine, never slow, never husky or masculine. Neutral accent with a faint noir elegance.",
       "sampleText": "The rain will not wait. Neither will I. Look around, then move. The fridge. Hide under it. Now. Then I will carry it as you did. Slowly, and with stubbornness.",
       "sampleLines": [
         "vo_M01_004",
@@ -124,8 +124,8 @@
     "ginko": [
       {
         "n": 1,
-        "id": "LuKXwUhwqRFbDjPqljE5",
-        "duration": 12.0451875,
+        "id": "hbDJVLOIpRx3t5qVbj53",
+        "duration": 12.437,
         "language": "en",
         "seed": null,
         "files": {
@@ -133,12 +133,12 @@
           "light": "assets_inbox/audio_pilot/voices/design/ginko/preview_1_light.mp3",
           "strong": "assets_inbox/audio_pilot/voices/design/ginko/preview_1_strong.mp3"
         },
-        "at": "2026-11-17T16:12:07.125Z"
+        "at": "2026-11-17T16:27:45.256Z"
       },
       {
         "n": 2,
-        "id": "l0aNIPOFZXL5kLP4WhQO",
-        "duration": 11.235375,
+        "id": "Jhr9NywXBJT0HpofhfvZ",
+        "duration": 13.638625,
         "language": "en",
         "seed": null,
         "files": {
@@ -146,12 +146,12 @@
           "light": "assets_inbox/audio_pilot/voices/design/ginko/preview_2_light.mp3",
           "strong": "assets_inbox/audio_pilot/voices/design/ginko/preview_2_strong.mp3"
         },
-        "at": "2026-11-17T16:12:07.471Z"
+        "at": "2026-11-17T16:27:45.455Z"
       },
       {
         "n": 3,
-        "id": "N3AbeKjcSwvud0HOSnkt",
-        "duration": 12.7505,
+        "id": "yB2FY9FdYJjO1F70vRun",
+        "duration": 14.2133125,
         "language": "en",
         "seed": null,
         "files": {
@@ -159,7 +159,7 @@
           "light": "assets_inbox/audio_pilot/voices/design/ginko/preview_3_light.mp3",
           "strong": "assets_inbox/audio_pilot/voices/design/ginko/preview_3_strong.mp3"
         },
-        "at": "2026-11-17T16:12:07.734Z"
+        "at": "2026-11-17T16:27:45.636Z"
       }
     ],
     "miso": [

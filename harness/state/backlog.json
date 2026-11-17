@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-17T16:26:57.464Z",
+  "updated": "2026-11-17T16:27:54.301Z",
   "phases": [
     {
       "id": "P0",
@@ -23220,7 +23220,9 @@
       "kind": "mentor",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "Anmol 2026-11-17: Denki (preview 3) is too fast: made design/denki/preview_3_slow90 and slow85 (atempo, pitch kept); once he picks a speed, store it in voice_cast.json denki toon as tempo (0.9 or 0.85) and apply in tts. Ginko should be more feminine: prompt rewritten (clearly feminine mezzo-soprano, not husky), 3 new previews made (159 credits), old raw previews kept in design/_old_ginko; his new pick replaces nezumi_ginko."
+      ],
       "created": "2026-11-17T16:26:57.463Z"
     }
   ]
