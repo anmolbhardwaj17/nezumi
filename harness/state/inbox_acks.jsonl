@@ -380,3 +380,4 @@
 {"id":"mmwl5cczb","ts":"2026-11-17T20:30:09.493Z","reply":"Filed P7-355 at priority 1: rain brought down under dialogue, ducked while voices play, storms still dramatic. It runs in the same builder as P7-352 (sound when away), since both are audio.","tasks":["P7-355"]}
 {"id":"mmwlc56fy","ts":"2026-11-17T23:40:31.619Z","reply":"Starting P7-352 with P7-355 (one Sonnet builder), then P7-346 (Opus, from its stash). Each verified, committed and pushed. Nothing else.","tasks":["P7-352","P7-355","P7-346"]}
 {"id":"mmwm1vc54","ts":"2026-11-18T11:40:42.578Z","reply":"Confirmed by the trace: the worst stalls are region changes and the seconds after arrival. Filed P7-356 on Opus to target exactly that, starting from the paused lag-fix work.","tasks":["P7-356"]}
+{"id":"mmwm67tuw","ts":"2026-11-18T13:42:23.876Z","reply":"Committed the lag work as 53669893 and marked P7-346 and P7-356 PARTIAL. Quick runs now as a safety check.","tasks":["P7-346","P7-356"]}
