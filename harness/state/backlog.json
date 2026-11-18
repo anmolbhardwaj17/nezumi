@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-18T16:05:40.532Z",
+  "updated": "2026-11-18T16:06:16.199Z",
   "phases": [
     {
       "id": "P0",
@@ -23339,7 +23339,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "DIRECTION from Anmol 2026-11-18 (overrides the review stop): NO approval step, write all 30 intros in one go. Tone: nice and mysterious, in the game's own style (STYLE_BIBLE, night city noir). Tell the story only through the characters' own dialogue, no narrator: who needs what and why (we have to take this to that person, because...), the history or stakes behind it. Every intro must SHOW who the mission is about: if a package goes to someone, cut to that person's face and them doing their thing; if a police officer, guard, cat, rival or boss is the danger, show them on their beat. Write shot notes per line (who is on screen, what they are doing, where) so P7-354 can stage it."
+        "DIRECTION from Anmol 2026-11-18 (overrides the review stop): NO approval step, write all 30 intros in one go. Tone: nice and mysterious, in the game's own style (STYLE_BIBLE, night city noir). Tell the story only through the characters' own dialogue, no narrator: who needs what and why (we have to take this to that person, because...), the history or stakes behind it. Every intro must SHOW who the mission is about: if a package goes to someone, cut to that person's face and them doing their thing; if a police officer, guard, cat, rival or boss is the danger, show them on their beat. Write shot notes per line (who is on screen, what they are doing, where) so P7-354 can stage it.",
+        "Anmol 2026-11-18: also show the ENVIRONMENT where the script mentions it: where you have to go (the target building, the route, the rooftop, the drain mouth, the shrine), as establishing shots in the shot notes, not only people."
       ],
       "created": "2026-11-17T20:28:58.568Z",
       "order": 20
@@ -23361,7 +23362,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "DIRECTION from Anmol 2026-11-18: stage each intro from P7-353's shot notes: speaking characters on screen, and cut-aways that show the mission's subject (the recipient's face doing their thing, the patrolling officer, the guard, the cat, the rival or boss). Moody, mysterious framing in the game's style; short (10 to 25 s); skippable; first time only."
+        "DIRECTION from Anmol 2026-11-18: stage each intro from P7-353's shot notes: speaking characters on screen, and cut-aways that show the mission's subject (the recipient's face doing their thing, the patrolling officer, the guard, the cat, the rival or boss). Moody, mysterious framing in the game's style; short (10 to 25 s); skippable; first time only.",
+        "Anmol 2026-11-18: stage establishing shots of the places the lines mention (the destination, the route, landmarks) using the region's real geometry, alongside the character cut-aways."
       ],
       "created": "2026-11-17T20:28:58.626Z",
       "order": 30

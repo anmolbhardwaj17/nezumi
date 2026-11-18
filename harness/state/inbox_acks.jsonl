@@ -382,3 +382,4 @@
 {"id":"mmwm1vc54","ts":"2026-11-18T11:40:42.578Z","reply":"Confirmed by the trace: the worst stalls are region changes and the seconds after arrival. Filed P7-356 on Opus to target exactly that, starting from the paused lag-fix work.","tasks":["P7-356"]}
 {"id":"mmwm67tuw","ts":"2026-11-18T13:42:23.876Z","reply":"Committed the lag work as 53669893 and marked P7-346 and P7-356 PARTIAL. Quick runs now as a safety check.","tasks":["P7-346","P7-356"]}
 {"id":"mmwmbc34t","ts":"2026-11-18T16:05:40.573Z","reply":"Got it. No approval step. Mysterious, in-style intros told only through the characters' own lines, and each one shows who the mission is about (the recipient, the officer, the guard). Written on both tickets.","tasks":["P7-353","P7-354"]}
+{"id":"mmwmbcune","ts":"2026-11-18T16:06:16.242Z","reply":"Added: intros also show the places the lines mention, like the destination, the route and landmarks, as establishing shots.","tasks":["P7-353","P7-354"]}
