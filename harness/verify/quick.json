@@ -2,7 +2,7 @@
   "_doc": "verify --quick (P2-167) = the core set plus at most maxExtras scenarios mapped to the changed files (git status vs HEAD, untracked included). An area path is a prefix of a changed file; a file uses only its most specific areas (the longest matching path), so a fallback like src/ui/ never adds its list on top of src/ui/hud/. Test files and harness/state map to nothing. A changed harness/verify/scripts/<name>.js adds every scenario that uses it, a changed scenarios.json entry adds that scenario; both rank first. Extras rank by path length, exact names before a prefix*, then how many changed files point at them; the rest print as skipped by the cap. Keep areas narrow: list the scenarios that really exercise the files, not every scenario of a region. Selection code: harness/bin/quickset.mjs (tests: quickset.test.mjs). --quick --dry [--changed a,b] prints the set and why. --quick --full runs every non-allOnly scenario. The full set runs in the sweep and at phase gates.",
   "maxExtras": 12,
   "core": [
-    "title", "test_scene", "test_street_night_rain", "test_room_walk", "rat_lineup", "rat_anatomy", "rat_gait", "player_rat_gait",
+    "hitch_quick", "title", "test_scene", "test_street_night_rain", "test_room_walk", "rat_lineup", "rat_anatomy", "rat_gait", "player_rat_gait",
     "camera_settings", "camera_walls", "test_course_run", "test_course_verbs", "den_night_views", "den_verbs", "ramen_kitchen_night_views",
     "ramen_kitchen_route", "region_leak", "region_travel", "region_anchors", "mission_test", "ui_menus", "ui_hud_mission", "m01_pups",
     "den_light_gem", "stealth_lab_sight", "stealth_lab_alert", "stealth_lab_hide", "m02_caught", "tight_spaces", "teleport_pose", "mouse_look_real"

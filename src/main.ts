@@ -52,6 +52,7 @@ import { movePresetName, setMovePreset } from './actors/player/moveTuning';
 import { loadUiFonts } from './ui/fonts';
 import { createTitleScreen, type TitleScreen } from './ui/title';
 import { isQualityLevel } from './render/quality';
+import { pageDeviceClass, playPreloadAllowed } from './world/backgroundBuilds';
 import { initRapier } from './physics/rapier';
 import { initNav } from './world/nav/recast';
 import { RenderSystem } from './render/renderSystem';
@@ -515,7 +516,9 @@ async function boot(): Promise<void> {
       setWater: (zone) => regions.water.set(zone),
       removeWater: (id) => void regions.water.remove(id),
       setNeeded: (ids) => regions.manager.setNeeded(ids),
-      preload: (id) => regions.manager.preload(id, regions.manager.variantFor(id, regions.currentVariant())),
+      // P7-356: on a phone or the Low preset the next region is not built during play (each build slice there is a visible
+      // hitch); the trip builds it under its cover instead.
+      preload: (id) => (playPreloadAllowed(pageDeviceClass(render.quality.level)) ? regions.manager.preload(id, regions.manager.variantFor(id, regions.currentVariant())) : Promise.resolve()),
       // P2-032: cutscene objectives play on the sequencer when a cutscene file exists.
       // P4-093: a finale that keeps its chapter cards for after the results plays without them (the story flow shows them).
       playCutscene: (id) => (hasCutscene(id) ? playCutscene(id, { finale: isFinaleCut() }) : null),
@@ -1686,7 +1689,10 @@ async function boot(): Promise<void> {
       if (!sceneIds.has(s)) sceneIds.set(s, ++sceneSerial);
       canvasNow = { content: s === bootScene ? 'placeholder' : 'scene', scene: sceneIds.get(s) ?? 0, finished: s !== bootScene && finishedScenes.has(s) };
     }
-    frameTruth.note({ w: Date.now(), ...canvasNow, cover: Math.round(readCover(document) * 1000) / 1000 });
+    const cover = Math.round(readCover(document) * 1000) / 1000;
+    frameTruth.note({ w: Date.now(), ...canvasNow, cover });
+    // P7-356: the hitch trace's recorder reads how much of the last drawn frame was covered (a stall under a cover is hidden).
+    (window as unknown as { __coverLast?: number }).__coverLast = cover;
   };
   let hudWasOn = false;
   let renderFrame = 0;

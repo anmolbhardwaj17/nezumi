@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Rect } from './layout';
+import { skinnedVertex } from '../../render/skinnedVertex';
 
 /**
  * The rat's real screen box (P2-115): projected from points of its skinned body, tail excluded. The old `ratScreen` proxy
@@ -126,7 +127,7 @@ export class RatBodyBox {
     let visible = true;
     const v = this.v;
     for (const i of this.indices) {
-      this.mesh.getVertexPosition(i, v);
+      skinnedVertex(this.mesh, i, v);
       v.applyMatrix4(mw);
       if (this.cv.copy(v).applyMatrix4(inv).z > -1e-3) visible = false;
       v.project(camera);
@@ -168,7 +169,7 @@ export function skinnedBodyPoints(mesh: THREE.SkinnedMesh, root: THREE.Object3D 
   const mw = mesh.matrixWorld;
   const out: Array<[number, number, number]> = [];
   for (const i of idx) {
-    mesh.getVertexPosition(i, v);
+    skinnedVertex(mesh, i, v);
     v.applyMatrix4(mw);
     out.push([v.x, v.y, v.z]);
   }

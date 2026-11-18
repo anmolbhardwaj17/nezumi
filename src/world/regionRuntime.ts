@@ -100,6 +100,7 @@ import { captureDrawStats, findNanPixels, toggleDraws, toggleLights } from '../d
 import { propCost, type PropBox } from '../debug/propCost';
 import { PropIsolation } from '../debug/propIsolate';
 import { frameTraceEvent, frameTraceTake, lastPerfSamples, recentCpuMs, setFrameTrace } from '../debug/frameProbe';
+import { startProgramChurn } from '../debug/programChurn';
 import { dripLandingsIn, hashDrip } from '../render/drips';
 import { atmosphereClock, atmosphereInfo, atmospherePin } from '../render/atmosphere';
 import { lightMotionCalm, lightMotionSync } from '../render/lightMotion';
@@ -194,6 +195,11 @@ export interface FadeApi {
 export interface LoadOptions {
   /** Called between the stages of the load (P2-112: feeds the loading screen's progress bar). */
   onProgress?: LoadProgress;
+  /**
+   * P7-356: a region prewarmed under a plain trip's cover still gets the swap's warm up draw (its programs and textures
+   * are done, so it is short), which uploads the few things only a drawn frame does (the same counts as a plain load).
+   */
+  rewarm?: boolean;
   /** Anchor the player starts on. Default: the link back to `from`, else `start`, else the first `spawn*` anchor. */
   spawn?: string;
   /** The region the player is coming from (picks the arrival anchor through its link). */
@@ -286,6 +292,8 @@ const GAS_MUSIC_RANGE = 6;
 
 /** P2-076: a `pass` trip (debug) stays in the connector at least this long before it hands over (s of sim). */
 const PASS_MIN_SEC = 0.25;
+/** P7-356: climbables within this many metres (across) of a trip's arrival get their climb profile in the swap. */
+const ARRIVAL_WARM_M = 1.5;
 /** P2-182: what covers a quick region swap: the held last frame, or the black fade. */
 type SwapCover = 'freeze' | 'black';
 
@@ -414,6 +422,8 @@ export class RegionRuntime {
   /** Human navmesh of the current region (null when the region has no navSources), cached per region and variant while it is current. */
   private nav: HumanNav | null = null;
   private navCache: { key: string; sig: string; nav: HumanNav } | null = null;
+  /** P7-356: the next region's navmesh built ahead under a plain trip's cover while the current region keeps its own. */
+  private navAhead: { key: string; sig: string; nav: HumanNav } | null = null;
   private navHelper: THREE.Object3D | null = null;
   /** Navmesh debug draw state survives region loads, like the collider draw. */
   private navDebugOn = false;
@@ -1470,7 +1480,7 @@ export class RegionRuntime {
     // P2B-003: the pooled carrier lights are hidden unless the mission brings a carried light here (shown before the warm up).
     if (this.carrierForecast?.(id) || opts.carried) showCarrierLights(built.root);
     // A region compiled and uploaded in the background (P2-076, `prewarm`) skips the warm up frame: it is its cost.
-    if (!this.prewarmed.has(built)) {
+    if (!this.prewarmed.has(built) || opts.rewarm) {
       ratModel?.setFade(0.5);
       this.render.warm();
       ratModel?.setFade(1);
@@ -3395,6 +3405,8 @@ export class RegionRuntime {
 
   /** Built regions whose programs, textures and buffers `prewarm` made ready (their load skips `RenderSystem.warm`). */
   private readonly prewarmed = new WeakSet<BuiltRegion>();
+  /** P7-346 debug: the running program churn probe's stop. */
+  private churnStop: (() => unknown) | null = null;
   /** Rat models (and noise rings, P2-169) of players torn down in a load, disposed at its end once the new ones hold their programs. */
   private readonly retiredModels: Array<{ dispose(): void }> = [];
   private readonly navInputs = new WeakMap<BuiltRegion, { input: ReturnType<typeof navInputFromRegion> | null; sig: string }>();
@@ -3406,12 +3418,15 @@ export class RegionRuntime {
    * cache, so the swap reuses it. Only while the current region has none (the connector), so nothing in use is dropped.
    */
   private prebuildNav(built: BuiltRegion, variant: RegionVariant): void {
-    if (this.navCache || this.nav) return;
+    const key = `${built.id}|${variant.time}|${variant.weather}|${variant.era}`;
+    if (this.navCache?.key === key || this.navAhead?.key === key) return;
     const { input, sig } = this.navInputOf(built);
     if (!input) return;
     const nav = buildHumanNav(input);
     if (!nav) return;
-    this.navCache = { key: `${built.id}|${variant.time}|${variant.weather}|${variant.era}`, sig, nav };
+    // P7-356: a region with a navmesh of its own (a plain trip, not a connector) keeps it; the new one waits beside it.
+    this.navAhead?.nav.dispose();
+    this.navAhead = { key, sig, nav };
     // P7-098: the first queries on a new navmesh are slow (a guard's spawn snap and first path, about 1 ms in the first
     // frame after a hand over): ask one of each now, in the background. Queries change nothing.
     const at = Object.values(built.anchors).map((a) => ('pos' in a ? a.pos : a));
@@ -3427,6 +3442,13 @@ export class RegionRuntime {
     this.nav = null;
     const { input, sig } = this.navInputOf(built);
     const key = `${built.id}|${variant.time}|${variant.weather}|${variant.era}`;
+    // P7-356: the navmesh built ahead for this region takes the cache's place (the old region's goes); any other is dropped.
+    const ahead = this.navAhead;
+    this.navAhead = null;
+    if (ahead && input && ahead.key === key && ahead.sig === sig && !ahead.nav.disposed) {
+      if (this.navCache && this.navCache.nav !== ahead.nav) this.navCache.nav.dispose();
+      this.navCache = ahead;
+    } else ahead?.nav.dispose();
     const hit = this.navCache;
     if (hit && (!input || hit.key !== key || hit.sig !== sig || hit.nav.disposed)) {
       hit.nav.dispose();
@@ -4323,9 +4345,19 @@ export class RegionRuntime {
       const cover = this.fade?.cover;
       if (cover) {
         // P2-112: the loading screen (or the plain fade for a quick load) covers the walk; it fades back by itself.
+        this.tripT0 = performance.now();
+        this.tripMarks = [];
+        this.markTrip('start');
         await cover.run({ kind: 'travel', region: link.to }, async (progress) => {
           await this.manager.preload(link.to, this.manager.variantFor(link.to, variant));
-          await this.load(link.to, undefined, { from, onProgress: progress });
+          this.markTrip(`${link.to} built`);
+          // P7-356: compiled, uploaded and its arrival built in slices under the cover (as a connector trip does), so the
+          // swap skips its warm up: in one task it was 0.75 to 1.3 s on a phone (4x throttle), the loading screen frozen.
+          await this.prewarm(link.to, variant);
+          this.markTrip('swap');
+          await this.load(link.to, undefined, { from, onProgress: progress, rewarm: true });
+          this.markTrip('swapped');
+          this.warmArrivalSurfaces();
         });
       } else {
         await Promise.all([this.fade?.to(1, 160), this.manager.preload(link.to, this.manager.variantFor(link.to, variant))]);
@@ -4783,6 +4815,7 @@ export class RegionRuntime {
     this.tripLoading = false;
     trip.record.swapMs = round1(performance.now() - t0);
     this.markTrip('swapped');
+    this.warmArrivalSurfaces();
     this.firstStepAhead(to.region, trip.record);
     // P2-182: the held frame (or the black) dissolves into the next region's first drawn frame.
     void this.uncoverSwap(cover, 260);
@@ -4793,6 +4826,17 @@ export class RegionRuntime {
       if (!this.saveStore.get().eventsSeen.includes(key)) this.saveStore.update((d) => void d.eventsSeen.push(key));
     }
     this.endTrip('arrived', { from: trip.fromRegion, to: to.region, spawn, connector: trip.record });
+  }
+
+  /**
+   * P7-356: right after a trip's swap, still under its cover: the climb profiles by the arrival (the rat may start on one).
+   * The rest are built on the first walk up to them, as before: spread in the background (`warmSurfacesSpread`) one slice
+   * of a tall surface was a 254 ms frame on a phone, seconds after the arrival.
+   */
+  private warmArrivalSurfaces(): void {
+    const p = this.player;
+    if (!p) return;
+    this.markTrip(`arrival surfaces ${p.warmSurfacesNear(ARRIVAL_WARM_M)}`);
   }
 
   /** P7-098: the player's climb profiles worked out in the background, about 6 ms a frame. */
@@ -6535,6 +6579,18 @@ export class RegionRuntime {
     // Debug, read only (P5-069): the scene objects whose material draws with three's program `id` ("name<parent<...:type").
     if (cmd === 'programUsers') return this.programUsers(Number(a['id']));
     if (cmd === 'renderTimes') return { render: [...this.render.renderTimes], cpu: recentCpuMs() };
+    // Debug (P7-346): which materials look their program up again during play, `{on: true}` starts, `{on: false}` reports.
+    if (cmd === 'programChurn') {
+      if (a['on'] === true && this.world) {
+        this.churnStop?.();
+        const r = this.render.renderer;
+        this.churnStop = startProgramChurn([this.world.scene], (m) => r.properties.get(m) as Record<string, unknown>);
+        return true;
+      }
+      const out = this.churnStop?.() ?? null;
+      this.churnStop = null;
+      return out;
+    }
     // Debug (P7-305): the frame trace, `{on: true}` starts it (cleared), `{on: false}` stops it; no argument reads it.
     if (cmd === 'frameTrace') {
       if (typeof a['on'] === 'boolean') {

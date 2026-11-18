@@ -5,6 +5,9 @@ import { FOOT_GAITS, FootPlanner, isFront, type GroundFn, type GroundHit, type P
 import { contactWorld, LegSolver, legDefs, REACH, type LegBones, type LegDef } from './footIk';
 import { gallopStride, solveGait, type RatState } from './gait';
 import type { RatModel } from './ratModel';
+import { skinnedVertex } from '../../render/skinnedVertex';
+
+const isSkinned = (m: THREE.Mesh): m is THREE.SkinnedMesh => (m as THREE.SkinnedMesh).isSkinnedMesh === true;
 
 /**
  * The foot IK layer of the rat (P2-054): the foot planner (`feet.ts`) plants each foot at a world point found by a short
@@ -906,7 +909,7 @@ export class RatLocomotion {
       if (this.loadOf !== load) this.measureLoad(load);
       for (const sk of this.loadSkins) sk.skeleton.update();
       for (const { mesh, i } of this.loadVerts) {
-        mesh.getVertexPosition(i, p).applyMatrix4(mesh.matrixWorld);
+        (isSkinned(mesh) ? skinnedVertex(mesh, i, p) : mesh.getVertexPosition(i, p)).applyMatrix4(mesh.matrixWorld);
         const lever = Math.max(0.02 * sc, Math.hypot(p.x - pivot.x, p.z - pivot.z));
         for (const tau of [0, ahead]) {
           const g = gf(p.x + this.vel.x * tau, p.z + this.vel.z * tau, p.y + 0.06 * sc);

@@ -226,7 +226,8 @@ const TIMINGS_FILE = path.join(REPORTS_DIR, 'timings.json');
 
 // --only measures every picked perf scenario (P2-118: frame time checks need it), --quick never does.
 function measuresPerf(sc) { return !!(sc.perf && (mode === 'all' || mode === 'only')); }
-function runsAlone(sc) { return measuresPerf(sc) || sc.name === 'art_bench'; }
+// P7-346: `solo: true` (the hitch traces judge real time frame times) runs alone after the pool, like the art bench.
+function runsAlone(sc) { return measuresPerf(sc) || sc.name === 'art_bench' || sc.solo === true; }
 const orderOf = (list) => runOrder(list, { measures: measuresPerf, solo: runsAlone });
 
 /** The scenarios this mode picks, in scenarios.json order (before the run order is applied). */

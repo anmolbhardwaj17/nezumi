@@ -170,23 +170,25 @@ export function coneK0(v: LightVolume): number {
  * Where a ray (world origin, unit direction) crosses a volume: [t0, t1] in metres along it, or null. The same cut the
  * effect makes per pixel (kept in TS for the tests). `inv` is the inverse of `volumeBasis`.
  */
-export function chordThrough(v: LightVolume, inv: THREE.Matrix4, origin: THREE.Vector3, dir: THREE.Vector3): [number, number] | null {
+export function chordThrough(v: LightVolume, inv: THREE.Matrix4, origin: THREE.Vector3, dir: THREE.Vector3, out: [number, number] = [0, 0]): [number, number] | null {
+  // P7-346: no closures or tuples per call (rayAddsFor runs this for every grid ray and volume each frame); `out` is filled.
   const o = _a.copy(origin).applyMatrix4(inv);
   // The linear part only, not normalised: t stays in world metres along `dir`.
   const d = _b.copy(dir).applyMatrix3(_m3.setFromMatrix4(inv));
-  const slab = (oc: number, dc: number, lo: number, hi: number): [number, number] => {
-    if (Math.abs(dc) < 1e-9) return oc >= lo && oc <= hi ? [-Infinity, Infinity] : [Infinity, -Infinity];
-    const a = (lo - oc) / dc;
-    const b = (hi - oc) / dc;
-    return a < b ? [a, b] : [b, a];
-  };
-  let [lo, hi] = slab(o.y, d.y, 0, 1);
+  slab(o.y, d.y, 0, 1);
+  let lo = _slab[0]!;
+  let hi = _slab[1]!;
   if (v.shape === 'box') {
-    const sx = slab(o.x, d.x, -1, 1);
-    const sz = slab(o.z, d.z, -1, 1);
-    lo = Math.max(lo, sx[0], sz[0]);
-    hi = Math.min(hi, sx[1], sz[1]);
-    return hi > lo ? [lo, hi] : null;
+    slab(o.x, d.x, -1, 1);
+    lo = Math.max(lo, _slab[0]!);
+    hi = Math.min(hi, _slab[1]!);
+    slab(o.z, d.z, -1, 1);
+    lo = Math.max(lo, _slab[0]!);
+    hi = Math.min(hi, _slab[1]!);
+    if (!(hi > lo)) return null;
+    out[0] = lo;
+    out[1] = hi;
+    return out;
   }
   const k0 = coneK0(v);
   const b = 1 - k0;
@@ -219,7 +221,26 @@ export function chordThrough(v: LightVolume, inv: THREE.Matrix4, origin: THREE.V
       else lo = Math.max(lo, rb);
     }
   }
-  return hi > lo ? [lo, hi] : null;
+  if (!(hi > lo)) return null;
+  out[0] = lo;
+  out[1] = hi;
+  return out;
+}
+
+/** The slab's [lo, hi] span of t (a typed array: a module `let` holding a double allocates on every write). */
+const _slab = new Float64Array(2);
+/** The [lo, hi] span of t where oc + t * dc lies in [lo, hi], into _slab. */
+function slab(oc: number, dc: number, lo: number, hi: number): void {
+  if (Math.abs(dc) < 1e-9) {
+    const inside = oc >= lo && oc <= hi;
+    _slab[0] = inside ? -Infinity : Infinity;
+    _slab[1] = inside ? Infinity : -Infinity;
+    return;
+  }
+  const a = (lo - oc) / dc;
+  const b = (hi - oc) / dc;
+  _slab[0] = a < b ? a : b;
+  _slab[1] = a < b ? b : a;
 }
 
 /** The soft density of a volume at a local point (0..1): sides, ends and the fall along the length. */
@@ -895,7 +916,7 @@ export function rayAddsFor(list: ReadonlyArray<{ spec: LightVolume; worldInv: TH
       _rd.set(((i + 0.5) / gx) * 2 - 1, ((j + 0.5) / gy) * 2 - 1, 0.5).unproject(camera).sub(_ro).normalize();
       let add = 0;
       for (const v of list) {
-        const c = chordThrough(v.spec, v.worldInv, _ro, _rd);
+        const c = chordThrough(v.spec, v.worldInv, _ro, _rd, _chord);
         if (!c) continue;
         const t0 = Math.max(0, c[0]);
         const t1 = Math.min(VOLUME_FRAME.maxT, c[1]);
@@ -914,6 +935,7 @@ export function rayAddsFor(list: ReadonlyArray<{ spec: LightVolume; worldInv: TH
   return out;
 }
 
+const _chord: [number, number] = [0, 0];
 const corners: THREE.Vector3[] = Array.from({ length: 8 }, () => new THREE.Vector3());
 const _vp = new THREE.Matrix4();
 const _cam = new THREE.Vector3();

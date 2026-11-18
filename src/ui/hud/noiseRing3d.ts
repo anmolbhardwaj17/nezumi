@@ -80,7 +80,10 @@ export class NoiseRingFx {
 
   constructor() {
     const mat = (color: number, opacity: number): THREE.MeshBasicMaterial =>
-      new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, depthTest: true, toneMapped: false, fog: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+      // P7-346: forceSinglePass: three draws a transparent double sided material twice (back faces, then front), setting
+      // `needsUpdate` before each, so every frame looked up its program twice per part (the hitch trace's program churn).
+      // The ring is flat on the floor: one pass draws the same.
+      new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, depthTest: true, toneMapped: false, fog: false, side: THREE.DoubleSide, forceSinglePass: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
     this.ring = new THREE.Mesh(new THREE.RingGeometry(0.93, 1, 72, 1), mat(CYAN, 0.8));
     this.fill = new THREE.Mesh(new THREE.CircleGeometry(0.93, 72), mat(CYAN, 0.07));
     this.pulse = new THREE.Mesh(new THREE.RingGeometry(0.93, 1, 72, 1), mat(SODIUM, 0.7));

@@ -165,7 +165,10 @@ describe('label atlas (P7-241)', () => {
     const c = new THREE.Color();
     metal.getColorAt(0, c);
     expect(c.r).toBeCloseTo(1, 5);
-    expect(metal.material).toBe(k.material('metal'));
+    // P7-346: instanced batches draw with the surface's instancing twin (never shared with a plain mesh).
+    expect(metal.material).toBe(k.instancedMaterial('metal'));
+    expect(metal.material).not.toBe(k.material('metal'));
+    expect((metal.material as THREE.Material).name).toBe(k.material('metal').name);
     mr.dispose();
     ir.dispose();
     k.dispose();

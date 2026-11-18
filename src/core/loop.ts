@@ -18,6 +18,12 @@ export interface FixedStepOptions {
   maxFrameSec?: number;
   /** Hard cap on steps per frame so a slow frame cannot spiral. */
   maxSteps?: number;
+  /**
+   * P7-356: a real frame longer than this (seconds) is a stall (a region swap, a long GC, a busy phone), not a slow device:
+   * it runs at most `stallSteps` steps (times the time scale) and the rest of its time is dropped, not chased.
+   */
+  stallSec?: number;
+  stallSteps?: number;
 }
 
 export interface AdvanceResult {
@@ -30,6 +36,10 @@ export class FixedStepLoop {
   readonly stepSec: number;
   private readonly maxFrameSec: number;
   private readonly maxSteps: number;
+  private readonly stallSec: number;
+  private readonly stallSteps: number;
+  /** P7-356 probe: stalled frames seen and the sim seconds they dropped instead of chasing. */
+  readonly stallStats = { frames: 0, dropped: 0 };
   private accumulator = 0;
   private scale = 1;
   private pausedFlag = false;
@@ -59,6 +69,8 @@ export class FixedStepLoop {
     this.stepSec = 1 / (opts.hz ?? FIXED_HZ);
     this.maxFrameSec = opts.maxFrameSec ?? 0.25;
     this.maxSteps = opts.maxSteps ?? 12;
+    this.stallSec = opts.stallSec ?? 0.1;
+    this.stallSteps = opts.stallSteps ?? 2;
   }
 
   get timeScale(): number {
@@ -165,7 +177,18 @@ export class FixedStepLoop {
       return { steps: 0, alpha: this.exactAlpha ? 1 : Math.min(1, this.accumulator / this.stepSec) };
     }
     // Lockstep: the frame is worth exactly `timeScale` steps, whatever the real frame took.
-    this.accumulator += this.feelSim(this.lock ? this.scale * this.stepSec : Math.min(frameSec, this.maxFrameSec) * this.scale, true);
+    // P7-356: a stalled frame is worth `stallSteps` steps: catching the whole stall up made the next frame (12 steps) slow
+    // too, a second hitch right after the first.
+    let real = Math.min(frameSec, this.maxFrameSec);
+    if (!this.lock && frameSec > this.stallSec) {
+      const cap = this.stallSteps * this.stepSec;
+      if (real > cap) {
+        this.stallStats.frames++;
+        this.stallStats.dropped += (real - cap) * this.scale;
+        real = cap;
+      }
+    }
+    this.accumulator += this.feelSim(this.lock ? this.scale * this.stepSec : real * this.scale, true);
     let steps = 0;
     // A step may pause the loop (the debug sim hold): no further step runs in this frame, so the hold lands on that exact step.
     while (!this.pausedFlag && this.accumulator >= this.stepSec - 1e-9 && steps < this.maxSteps) {

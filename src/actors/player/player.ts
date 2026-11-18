@@ -4530,6 +4530,29 @@ export class PlayerSystem {
   }
 
   /**
+   * P7-356: the profiles of the climbables and upright poles within `r` m (across) of the feet, now. The swap of a trip
+   * runs it under its cover: the rat arriving at the foot of the alley's 7.4 m ladder built that profile in its first
+   * drawn frames (216 ms on a phone, the first frame after the cover lifted). Returns how many it warmed.
+   */
+  warmSurfacesNear(r: number): number {
+    const [fx, fy, fz] = this.controller.feetPosition();
+    const near = (x: number, y0: number, z: number, h: number): boolean => (fx - x) ** 2 + (fz - z) ** 2 <= r * r && fy >= y0 - r && fy <= y0 + h + r;
+    let n = 0;
+    for (const c of this.ctx?.climbables ?? []) {
+      if (!near(c.base[0], c.base[1], c.base[2], c.height)) continue;
+      this.surfaceDriver.warm(c, this.ratGround);
+      n++;
+    }
+    for (const p of this.ctx?.poles ?? []) {
+      if (!PlayerSystem.upright(p) || !near(p.foot[0], p.foot[1], p.foot[2], p.top[1] - p.foot[1])) continue;
+      const face = this.poleFaceOf(p, Math.atan2(fx - p.foot[0], fz - p.foot[2]));
+      this.surfaceDriver.warm(face, this.ratGround);
+      n++;
+    }
+    return n;
+  }
+
+  /**
    * P7-098: `warmSurfaces` a slice per `next()` (a tall pole is about 40 ms in one go), so a caller can spread it over
    * frames. The profiles come out the same.
    */

@@ -11,20 +11,22 @@ import type { GroundFn } from '../rat/feet';
  * normal. So the ray is solid; when it starts inside, it goes on from just below the slab.
  */
 export function makeRatGround(physics: PhysicsWorld, reach = 0.16): GroundFn {
+  // P7-346: the lean down ray (`rayDown`, no objects per ray): the tail samples this about a hundred times a step.
+  const n = physics.downNormal;
   return (x, z, yRef) => {
     let y = yRef;
     let left = reach;
     for (let i = 0; i < 3 && left > 0; i++) {
-      const hit = physics.raycastWorld({ x, y, z }, { x: 0, y: -1, z: 0 }, left, true);
-      if (!hit) return null;
-      if (hit.toi > 1e-6) {
-        if (hit.normal.y < 0.5) return null;
-        return { y: hit.point.y, nx: hit.normal.x, ny: hit.normal.y, nz: hit.normal.z };
+      const toi = physics.rayDown(x, y, z, left, true);
+      if (toi < 0) return null;
+      if (toi > 1e-6) {
+        if (n.y < 0.5) return null;
+        return { y: y - toi, nx: n.x, ny: n.y, nz: n.z };
       }
       // Inside a collider: find where the ray leaves it and look again from just under that.
-      const out = physics.raycastWorld({ x, y, z }, { x: 0, y: -1, z: 0 }, left, false);
-      if (!out) return null;
-      const step = out.toi + 0.0005;
+      const out = physics.rayDown(x, y, z, left, false);
+      if (out < 0) return null;
+      const step = out + 0.0005;
       y -= step;
       left -= step;
     }

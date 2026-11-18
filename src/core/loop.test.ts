@@ -42,10 +42,27 @@ describe('FixedStepLoop', () => {
   });
 
   it('clamps long frames and caps steps (no spiral of death)', () => {
-    const { loop } = make({ maxFrameSec: 0.25, maxSteps: 8 });
+    const { loop } = make({ maxFrameSec: 0.25, maxSteps: 8, stallSec: 1e9 });
     const r = loop.advance(10);
     expect(r.steps).toBe(8);
     expect(loop.advance(S).steps).toBe(1);
+  });
+
+  it('P7-356: a stalled frame runs at most stallSteps steps (times the time scale) and drops the rest', () => {
+    const { loop } = make({ stallSec: 0.1, stallSteps: 2 });
+    expect(loop.advance(1.4).steps).toBe(2);
+    expect(loop.stallStats.frames).toBe(1);
+    expect(loop.advance(S).steps).toBe(1);
+    // A slow device (a 90 ms frame is not a stall) still catches up in full.
+    expect(loop.advance(0.09).steps).toBeGreaterThanOrEqual(5);
+    const fast = make({ stallSec: 0.1, stallSteps: 2 });
+    fast.loop.setTimeScale(4);
+    expect(fast.loop.advance(0.5).steps).toBe(8);
+    // Lockstep ignores the rule (every frame is worth timeScale steps).
+    const lock = make({ stallSec: 0.1, stallSteps: 2 });
+    lock.loop.setLockstep(true);
+    lock.loop.setTimeScale(4);
+    expect(lock.loop.advance(1.4).steps).toBe(4);
   });
 
   it('timeScale 2 doubles steps, 0.5 halves them', () => {

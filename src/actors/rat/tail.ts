@@ -59,6 +59,8 @@ export const DEFAULT_TAIL_STEP: TailStepOpts = {
 
 /** Inner ground samples per segment for `floorAt` (evenly spaced, 1/6 to 5/6). */
 const SEG_SAMPLES = 5;
+/** P7-346: a ground sample is asked again once it moved this far (m) since its last ask with the same `floorAt`. */
+const ASK_AGAIN = 0.001;
 /** Extra room (m) over a step edge for the skinned tube (it sags a little below its bones where it bends over a corner). */
 const EDGE_PAD = 0.0015;
 /** Largest rise (share of the segment length) the final pass turns a segment up by to keep it out of the ground (30 degrees). */
@@ -75,6 +77,9 @@ export class VerletChain {
   /** Scratch: ground under each point, and under each segment's inner samples (`SEG_SAMPLES` per segment). */
   private readonly pf: Float64Array;
   private readonly sf: Float64Array;
+  /** P7-346: where each ground sample was last asked (x, y, z; points then segment samples) and of which `floorAt`. */
+  private readonly askedAt: Float64Array;
+  private askedOf: ((x: number, z: number, y: number) => number) | null = null;
 
   constructor(segLen: number[], root: V3, dir: V3) {
     this.segLen = segLen.slice();
@@ -83,6 +88,7 @@ export class VerletChain {
     this.prev = new Float64Array(this.n * 3);
     this.pf = new Float64Array(this.n);
     this.sf = new Float64Array(Math.max(0, this.n - 1) * SEG_SAMPLES);
+    this.askedAt = new Float64Array((this.n + Math.max(0, this.n - 1) * SEG_SAMPLES) * 3).fill(Number.NaN);
     this.reset(root, dir);
   }
 
@@ -167,7 +173,7 @@ export class VerletChain {
         const dx = (p[b] ?? 0) - (p[a] ?? 0);
         const dy = (p[b + 1] ?? 0) - (p[a + 1] ?? 0);
         const dz = (p[b + 2] ?? 0) - (p[a + 2] ?? 0);
-        const len = Math.hypot(dx, dy, dz) || 1e-9;
+        const len = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-9;
         const diff = (len - (this.segLen[i] ?? len)) / len;
         const wa = i === 0 ? 0 : 0.5;
         const wb = i === 0 ? 1 : 0.5;
@@ -228,7 +234,7 @@ export class VerletChain {
       const dx = (p[b] ?? 0) - (p[a] ?? 0);
       const dy = (p[b + 1] ?? 0) - (p[a + 1] ?? 0);
       const dz = (p[b + 2] ?? 0) - (p[a + 2] ?? 0);
-      const len = Math.hypot(dx, dy, dz) || 1e-9;
+      const len = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-9;
       const s = (this.segLen[i] ?? len) / len;
       p[b] = (p[a] ?? 0) + dx * s;
       p[b + 1] = (p[a + 1] ?? 0) + dy * s;
@@ -255,10 +261,21 @@ export class VerletChain {
     }
   }
 
-  /** Ground under every point and under each segment's inner samples, where the chain is now (`floorAt`). */
+  /**
+   * Ground under every point and under each segment's inner samples, where the chain is now (`floorAt`). P7-346: a sample
+   * that moved under `ASK_AGAIN` since the same `floorAt` was last asked there keeps that answer (the final pass of a
+   * step re-samples points the solve moved a hair; every ask is a physics ray, a hundred a step).
+   */
   private sampleGround(floorAt: (x: number, z: number, y: number) => number): void {
     const p = this.pos;
-    for (let i = 0; i < this.n; i++) this.pf[i] = floorAt(p[i * 3] ?? 0, p[i * 3 + 2] ?? 0, p[i * 3 + 1] ?? 0);
+    if (this.askedOf !== floorAt) {
+      this.askedOf = floorAt;
+      this.askedAt.fill(Number.NaN);
+    }
+    for (let i = 0; i < this.n; i++) {
+      const v = this.ask(floorAt, i, p[i * 3] ?? 0, p[i * 3 + 1] ?? 0, p[i * 3 + 2] ?? 0);
+      if (v !== null) this.pf[i] = v;
+    }
     for (let i = 0; i < this.n - 1; i++) {
       const a = i * 3;
       const b = a + 3;
@@ -267,9 +284,21 @@ export class VerletChain {
         const x = (p[a] ?? 0) + ((p[b] ?? 0) - (p[a] ?? 0)) * s;
         const y = (p[a + 1] ?? 0) + ((p[b + 1] ?? 0) - (p[a + 1] ?? 0)) * s;
         const z = (p[a + 2] ?? 0) + ((p[b + 2] ?? 0) - (p[a + 2] ?? 0)) * s;
-        this.sf[i * SEG_SAMPLES + k] = floorAt(x, z, y);
+        const v = this.ask(floorAt, this.n + i * SEG_SAMPLES + k, x, y, z);
+        if (v !== null) this.sf[i * SEG_SAMPLES + k] = v;
       }
     }
+  }
+
+  /** The ground at sample `j`, or null when it moved under `ASK_AGAIN` since its last ask (the stored answer holds). */
+  private ask(floorAt: (x: number, z: number, y: number) => number, j: number, x: number, y: number, z: number): number | null {
+    const q = this.askedAt;
+    const o = j * 3;
+    if (Math.abs(x - (q[o] ?? Number.NaN)) < ASK_AGAIN && Math.abs(z - (q[o + 2] ?? Number.NaN)) < ASK_AGAIN && Math.abs(y - (q[o + 1] ?? Number.NaN)) < ASK_AGAIN) return null;
+    q[o] = x;
+    q[o + 1] = y;
+    q[o + 2] = z;
+    return floorAt(x, z, y);
   }
 
   /**

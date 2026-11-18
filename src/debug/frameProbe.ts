@@ -70,10 +70,12 @@ export function frameEnd(cpuMs: number, parts?: Record<string, number>): void {
   if (began && timer) timer.end();
   began = false;
   if (recording) cpu.push(cpuMs);
-  // The CPU ms of the last 120 frames and where it went, always (P2-076: what a long frame at a region swap spends).
-  const r = (v: number): number => Math.round(v * 10) / 10;
-  recentCpu.push({ ms: r(cpuMs), ...(parts ? Object.fromEntries(Object.entries(parts).map(([k, v]) => [k, r(v)])) : {}) });
-  if (recentCpu.length > 120) recentCpu.shift();
+  // The CPU ms of the last 120 frames and where it went, always (P2-076: what a long frame at a region swap spends). A ring of
+  // the frame's own parts object, rounded only when read (P7-346: no garbage per frame).
+  recentMs[recentAt] = cpuMs;
+  recentParts[recentAt] = parts ?? null;
+  recentAt = (recentAt + 1) % RECENT;
+  if (recentN < RECENT) recentN++;
 }
 
 /**
@@ -119,9 +121,22 @@ export function frameTracePush(e: FrameTraceEntry): void {
   if (trace.length > 3000) trace.shift();
 }
 
-const recentCpu: Array<Record<string, number>> = [];
+const RECENT = 120;
+const recentMs = new Float64Array(RECENT);
+const recentParts: Array<Record<string, number> | null> = new Array<Record<string, number> | null>(RECENT).fill(null);
+let recentAt = 0;
+let recentN = 0;
 /** Debug: the CPU ms of the last 120 frames (total and parts), newest last. */
-export const recentCpuMs = (): Array<Record<string, number>> => [...recentCpu];
+export const recentCpuMs = (): Array<Record<string, number>> => {
+  const r = (v: number): number => Math.round(v * 10) / 10;
+  const out: Array<Record<string, number>> = [];
+  for (let k = recentN; k > 0; k--) {
+    const i = (recentAt - k + RECENT) % RECENT;
+    const parts = recentParts[i];
+    out.push({ ms: r(recentMs[i] ?? 0), ...(parts ? Object.fromEntries(Object.entries(parts).map(([n, v]) => [n, r(v)])) : {}) });
+  }
+  return out;
+};
 
 /** Debug (P2B-003, `region('perfSamples')`): the GPU and CPU ms of every frame of the last `debug.perf` window, in order. */
 export const lastPerfSamples = (): { gpu: number[]; cpu: number[] } => ({ gpu: gpu.map((v) => Math.round(v * 100) / 100), cpu: cpu.map((v) => Math.round(v * 100) / 100) });

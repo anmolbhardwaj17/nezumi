@@ -154,7 +154,8 @@ export class DrawnOccluders {
     const dx = b.x - a.x;
     const dy = b.y - a.y;
     const dz = b.z - a.z;
-    const len = Math.hypot(dx, dy, dz);
+    // P7-346: not Math.hypot (its arguments make garbage on every call; the camera asks this many times a frame).
+    const len = Math.sqrt(dx * dx + dy * dy + dz * dz);
     if (len < 1e-6 || this.tris.length === 0) return null;
     const ux = dx / len;
     const uy = dy / len;
@@ -163,29 +164,18 @@ export class DrawnOccluders {
       this.stamp.fill(0);
       this.query = 1;
     }
-    const [nx, ny, nz] = this.dims;
+    // P7-346: no arrays or closures per call (the camera asks this many times a frame).
+    const nx = this.dims[0]!;
+    const ny = this.dims[1]!;
+    const nz = this.dims[2]!;
     const S = this.size;
     const o = this.origin;
     // Clip the segment to the grid box.
-    let t0 = 0;
-    let t1 = len;
-    const start = [a.x, a.y, a.z];
-    const dir = [ux, uy, uz];
-    const ext = [nx * S, ny * S, nz * S];
-    for (let k = 0; k < 3; k++) {
-      const p = (start[k] as number) - o[k]!;
-      const d = dir[k] as number;
-      if (Math.abs(d) < 1e-12) {
-        if (p < 0 || p > (ext[k] as number)) return null;
-        continue;
-      }
-      let ta = -p / d;
-      let tb = ((ext[k] as number) - p) / d;
-      if (ta > tb) [ta, tb] = [tb, ta];
-      t0 = Math.max(t0, ta);
-      t1 = Math.min(t1, tb);
-      if (t0 > t1) return null;
-    }
+    clipT[0] = 0;
+    clipT[1] = len;
+    if (!clipAxis(a.x - o[0]!, ux, nx * S) || !clipAxis(a.y - o[1]!, uy, ny * S) || !clipAxis(a.z - o[2]!, uz, nz * S)) return null;
+    const t0 = clipT[0]!;
+    const t1 = clipT[1]!;
     const px = a.x + ux * t0 - o[0];
     const py = a.y + uy * t0 - o[1];
     const pz = a.z + uz * t0 - o[2];
@@ -195,10 +185,9 @@ export class DrawnOccluders {
     const stepX = ux > 0 ? 1 : -1;
     const stepY = uy > 0 ? 1 : -1;
     const stepZ = uz > 0 ? 1 : -1;
-    const next = (c: number, p: number, u: number): number => (Math.abs(u) < 1e-12 ? Infinity : ((u > 0 ? (c + 1) * S : c * S) - p) / u);
-    let tMaxX = t0 + next(cx, px, ux);
-    let tMaxY = t0 + next(cy, py, uy);
-    let tMaxZ = t0 + next(cz, pz, uz);
+    let tMaxX = t0 + nextCell(cx, px, ux, S);
+    let tMaxY = t0 + nextCell(cy, py, uy, S);
+    let tMaxZ = t0 + nextCell(cz, pz, uz, S);
     const tDX = Math.abs(ux) < 1e-12 ? Infinity : S / Math.abs(ux);
     const tDY = Math.abs(uy) < 1e-12 ? Infinity : S / Math.abs(uy);
     const tDZ = Math.abs(uz) < 1e-12 ? Infinity : S / Math.abs(uz);
@@ -351,4 +340,21 @@ export class DrawnOccluders {
     const t = (e2x * qx + e2y * qy + e2z * qz) * inv;
     return t >= 0 && t <= maxT ? t : null;
   }
+}
+
+/** The segment's clipped span [t0, t1] (a typed array: a module `let` holding a double allocates on every write). */
+const clipT = new Float64Array(2);
+/** One axis of the segment against the grid box [0, ext] (p relative to the grid origin): narrows clipT; false when it misses. */
+function clipAxis(p: number, d: number, ext: number): boolean {
+  if (Math.abs(d) < 1e-12) return p >= 0 && p <= ext;
+  const ta = -p / d;
+  const tb = (ext - p) / d;
+  clipT[0] = Math.max(clipT[0]!, ta < tb ? ta : tb);
+  clipT[1] = Math.min(clipT[1]!, ta < tb ? tb : ta);
+  return clipT[0]! <= clipT[1]!;
+}
+
+/** Distance along the ray to the next cell boundary on one axis (DDA). */
+function nextCell(c: number, p: number, u: number, S: number): number {
+  return Math.abs(u) < 1e-12 ? Infinity : ((u > 0 ? (c + 1) * S : c * S) - p) / u;
 }

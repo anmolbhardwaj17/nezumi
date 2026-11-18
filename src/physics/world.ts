@@ -258,6 +258,28 @@ export class PhysicsWorld {
     };
   }
 
+  /**
+   * P7-346: `raycastWorld` straight down from (x, y, z) for the rat's feet and tail ground (`makeRatGround`), without
+   * building a hit record: one reused ray, no origin, direction, point or normal objects per call. The tail asks this a
+   * hundred times a step, which was a third of the game's garbage (the hitch trace). Returns the hit distance, or -1 for no
+   * hit; the normal's y is in `downNormal`.
+   */
+  rayDown(x: number, y: number, z: number, maxDist: number, solid: boolean): number {
+    const ray = (this.downRay ??= new this.R.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: -1, z: 0 }));
+    ray.origin.x = x;
+    ray.origin.y = y;
+    ray.origin.z = z;
+    const hit = this.world.castRayAndGetNormal(ray, maxDist, solid, this.R.QueryFilterFlags.EXCLUDE_SENSORS, cameraQueryGroups());
+    if (!hit) return -1;
+    this.downNormal.x = hit.normal.x;
+    this.downNormal.y = hit.normal.y;
+    this.downNormal.z = hit.normal.z;
+    return hit.timeOfImpact;
+  }
+  private downRay: RAPIERNS.Ray | null = null;
+  /** The surface normal of the last `rayDown` hit. */
+  readonly downNormal = { x: 0, y: 1, z: 0 };
+
   raycastWorld(origin: Vec3, dir: Vec3, maxDist: number, solid = true): RayHit | null {
     const ray = new this.R.Ray(origin, dir);
     const hit = this.world.castRayAndGetNormal(ray, maxDist, solid, this.R.QueryFilterFlags.EXCLUDE_SENSORS, cameraQueryGroups());

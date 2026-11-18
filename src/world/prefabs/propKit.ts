@@ -24,6 +24,8 @@ export interface BuiltPrefab {
 export class PropKit {
   readonly surfaces = new SurfaceKit();
   private readonly mats = new Map<PropMatId, THREE.Material>();
+  /** P7-346: each surface's twin for InstancedMesh draws (`instanced`). */
+  private readonly instMats = new Map<PropMatId, THREE.Material>();
   private readonly subs = new Map<PropMatId, PropMatId>();
   private readonly built = new Map<string, BuiltPrefab>();
   /** Region local prefabs (the den's shrine, stove, bench) that are not in the shared library. */
@@ -78,13 +80,30 @@ export class PropKit {
    * caller disposes the geometry. `pos` per instance picks the design (where the placement stands).
    */
   instanced(id: string, mat: PropMatId, geo: THREE.BufferGeometry, pos: ReadonlyArray<readonly [number, number, number]>): { geo: THREE.BufferGeometry; material: THREE.Material; owned: boolean } {
-    if (mat !== 'label' || !this.def(id).labelVariety) return { geo, material: this.material(mat), owned: false };
+    if (mat !== 'label' || !this.def(id).labelVariety) return { geo, material: this.instancedMaterial(mat), owned: false };
     this.canVariety ??= (() => {
       const m = this.ownMaterial('label', 'can_variety');
       useCanVariety(m);
       return m;
     })();
     return { geo: canVariantGeometry(geo, pos.map((p) => canVariantAt(p[0], p[2]))), material: this.canVariety, owned: true };
+  }
+
+  /**
+   * P7-346: the material InstancedMesh batches of a surface draw with: a twin of `material(id)` (made the same way, same
+   * name), never used by a plain mesh. three keeps one current program per material and looks it up again (its parameters
+   * and the long cache key string) whenever the next draw differs in instancing, so a surface drawn both by an instanced
+   * batch and by a merged mesh (the den's coins and bottle caps next to its merged metal) did that lookup twice a frame
+   * for every such surface: CPU and garbage every frame (the hitch trace's program churn). Same programs, nothing compiles.
+   */
+  instancedMaterial(id: PropMatId): THREE.Material {
+    const resolved = this.subs.get(id) ?? id;
+    const hit = this.instMats.get(resolved);
+    if (hit) return hit;
+    const mat = this.make(resolved);
+    mat.name = this.material(resolved).name;
+    this.instMats.set(resolved, mat);
+    return mat;
   }
 
   /**
@@ -218,6 +237,7 @@ export class PropKit {
     for (const p of this.built.values()) for (const g of p.geos.values()) g.dispose();
     this.built.clear();
     this.mats.clear();
+    this.instMats.clear();
     this.surfaces.dispose();
     this.dustAlpha?.dispose();
     this.dustAlpha = null;

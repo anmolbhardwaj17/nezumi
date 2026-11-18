@@ -94,13 +94,14 @@ async function probeGL(browser) {
 }
 
 // Launch Chromium trying hardware GL first, then SwiftShader. Returns {browser, gl}.
-export async function launch({ headed = false } = {}) {
+// `extraArgs` (P7-346): more Chromium flags (hitchtrace.mjs: --enable-precise-memory-info for a heap read every frame).
+export async function launch({ headed = false, extraArgs = [] } = {}) {
   let pw;
   try { pw = await import('playwright'); }
   catch { throw new Error('playwright is not installed. Run: npm install && npx playwright install chromium'); }
   // P2B-011: the AudioContext may run without a gesture in the harness (verify, shoot), so the audio probe's meter is real.
   // A test-harness launch option only: the game still makes no context before a user gesture (audioBus.ts warmOnGesture).
-  const audio = ['--autoplay-policy=no-user-gesture-required'];
+  const audio = ['--autoplay-policy=no-user-gesture-required', ...extraArgs];
   const gpu = [...audio, ...(process.platform === 'darwin' ? ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] : ['--ignore-gpu-blocklist', '--enable-gpu'])];
   const soft = [...audio, '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
   const attempts = [

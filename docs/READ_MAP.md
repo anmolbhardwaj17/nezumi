@@ -138,6 +138,7 @@ Notes: `harness/state/knowledge/rendering-and-lighting.md`
 - Base look rule (P7-229: calm base, warm only on lights, the hue limit): `src/render/baseLook.ts` (+ test), `RegionLook.fillColor` in `look.ts`, tool `harness/bin/huecheck.mjs`; P7-230 gate: scenario `hue_all` (`harness/verify/scripts/hue_all.js`, data `harness/verify/hue_all.json`); decisions.md 2026-11-13 "Base look rule" and "Warmth audit".
 - Lost WebGL context and stuck black covers (P7-227): `src/render/contextGuard.ts`, `src/ui/blackGuard.ts`, `src/ui/gfxNote.ts`, the P7-227 block in `src/main.ts`; scenarios `gfx_context_loss`, `black_cover_stuck`.
 - Precompile and camera occluder plumbing: `src/render/gpuFence.ts`, `materialPrograms.ts`, `unlitPrograms.ts`, `screenTarget.ts`, `shadowPrograms.ts`, `uploadBudget.ts`, `actorOccluders.ts`, `drawnOccluders.ts` (ARCH "Look and life module map (P2B)" and "Source map").
+- Stutter and per frame garbage (P7-346): `src/render/skinnedVertex.ts` (skinned vertex reads without garbage), `src/debug/programChurn.ts` (`region('programChurn')`), `PropKit.instancedMaterial`, tool `harness/bin/hitchtrace.mjs` (P7-356: per trip breakdown, cover per frame, the 10 s after arrivals); region trip stalls (P7-356): `src/world/backgroundBuilds.ts`, `RegionRuntime.travel`/`prewarm`, `FixedStepLoop` stall cap; scenarios `hitch_quick`, `hitch_phone_low`, `hitch_desktop_medium` (script `hitch_trace.js`). Notes in `verify-perf-and-budgets.md`.
 - Lighting, atmosphere, living world or sound: the "Look and life" area below.
 
 ## Look and life
