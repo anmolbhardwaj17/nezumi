@@ -19094,6 +19094,804 @@
       "duration": 1.12,
       "type": "voice",
       "ingestedAt": "2026-11-17T18:12:15.371Z"
+    },
+    "vo_M01_intro_020": {
+      "path": "assets/audio/voice/vo_M01_intro_020.mp3",
+      "duration": 3.15,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:27:20.388Z"
+    },
+    "vo_M01_intro_010": {
+      "path": "assets/audio/voice/vo_M01_intro_010.mp3",
+      "duration": 3.28,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:27:20.463Z"
+    },
+    "vo_M01_intro_030": {
+      "path": "assets/audio/voice/vo_M01_intro_030.mp3",
+      "duration": 4.56,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:27:20.758Z"
+    },
+    "vo_M01_intro_040": {
+      "path": "assets/audio/voice/vo_M01_intro_040.mp3",
+      "duration": 1.82,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:27:22.000Z"
+    },
+    "vo_M02_intro_020": {
+      "path": "assets/audio/voice/vo_M02_intro_020.mp3",
+      "duration": 2.32,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:27:22.985Z"
+    },
+    "vo_M02_intro_010": {
+      "path": "assets/audio/voice/vo_M02_intro_010.mp3",
+      "duration": 6.4,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:27:23.146Z"
+    },
+    "vo_M04_intro_010": {
+      "path": "assets/audio/voice/vo_M04_intro_010.mp3",
+      "duration": 5.13,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:27:25.530Z"
+    },
+    "vo_M02_intro_030": {
+      "path": "assets/audio/voice/vo_M02_intro_030.mp3",
+      "duration": 6.24,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:27:25.614Z"
+    },
+    "vo_M02_intro_040": {
+      "path": "assets/audio/voice/vo_M02_intro_040.mp3",
+      "duration": 5.6,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:27:25.837Z"
+    },
+    "vo_M04_intro_020": {
+      "path": "assets/audio/voice/vo_M04_intro_020.mp3",
+      "duration": 2.88,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:27:27.199Z"
+    },
+    "vo_M04_intro_040": {
+      "path": "assets/audio/voice/vo_M04_intro_040.mp3",
+      "duration": 4.32,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:27:27.991Z"
+    },
+    "vo_M04_intro_030": {
+      "path": "assets/audio/voice/vo_M04_intro_030.mp3",
+      "duration": 7.12,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:27:28.334Z"
+    },
+    "vo_M04_intro_050": {
+      "path": "assets/audio/voice/vo_M04_intro_050.mp3",
+      "duration": 3.36,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:27:29.201Z"
+    },
+    "vo_M05_intro_020": {
+      "path": "assets/audio/voice/vo_M05_intro_020.mp3",
+      "duration": 3.51,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:27:30.289Z"
+    },
+    "vo_M05_intro_010": {
+      "path": "assets/audio/voice/vo_M05_intro_010.mp3",
+      "duration": 4.64,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:27:30.375Z"
+    },
+    "vo_M05_intro_030": {
+      "path": "assets/audio/voice/vo_M05_intro_030.mp3",
+      "duration": 3.46,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:27:31.730Z"
+    },
+    "vo_M05_intro_040": {
+      "path": "assets/audio/voice/vo_M05_intro_040.mp3",
+      "duration": 4.39,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:27:32.563Z"
+    },
+    "vo_M07_intro_010": {
+      "path": "assets/audio/voice/vo_M07_intro_010.mp3",
+      "duration": 3.92,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:27:32.875Z"
+    },
+    "vo_M07_intro_020": {
+      "path": "assets/audio/voice/vo_M07_intro_020.mp3",
+      "duration": 4.08,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:27:33.505Z"
+    },
+    "vo_M07_intro_030": {
+      "path": "assets/audio/voice/vo_M07_intro_030.mp3",
+      "duration": 1.2,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:27:34.278Z"
+    },
+    "vo_M07_intro_040": {
+      "path": "assets/audio/voice/vo_M07_intro_040.mp3",
+      "duration": 4.96,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:27:35.276Z"
+    },
+    "vo_M07_intro_050": {
+      "path": "assets/audio/voice/vo_M07_intro_050.mp3",
+      "duration": 4.08,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:27:35.617Z"
+    },
+    "vo_M09_intro_030": {
+      "path": "assets/audio/voice/vo_M09_intro_030.mp3",
+      "duration": 2.48,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:27:37.577Z"
+    },
+    "vo_M09_intro_020": {
+      "path": "assets/audio/voice/vo_M09_intro_020.mp3",
+      "duration": 6.16,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:27:37.937Z"
+    },
+    "vo_M09_intro_010": {
+      "path": "assets/audio/voice/vo_M09_intro_010.mp3",
+      "duration": 3.3,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:27:38.964Z"
+    },
+    "vo_M09_intro_040": {
+      "path": "assets/audio/voice/vo_M09_intro_040.mp3",
+      "duration": 2.12,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:27:39.292Z"
+    },
+    "vo_M10_intro_010": {
+      "path": "assets/audio/voice/vo_M10_intro_010.mp3",
+      "duration": 4.56,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:27:40.020Z"
+    },
+    "vo_M10_intro_020": {
+      "path": "assets/audio/voice/vo_M10_intro_020.mp3",
+      "duration": 3.07,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:27:40.802Z"
+    },
+    "vo_M10_intro_030": {
+      "path": "assets/audio/voice/vo_M10_intro_030.mp3",
+      "duration": 4.64,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:27:41.697Z"
+    },
+    "vo_M10_intro_040": {
+      "path": "assets/audio/voice/vo_M10_intro_040.mp3",
+      "duration": 3.12,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:27:41.946Z"
+    },
+    "vo_M10_intro_050": {
+      "path": "assets/audio/voice/vo_M10_intro_050.mp3",
+      "duration": 3.44,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:27:42.731Z"
+    },
+    "vo_M11_intro_010": {
+      "path": "assets/audio/voice/vo_M11_intro_010.mp3",
+      "duration": 5.12,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:27:43.870Z"
+    },
+    "vo_M11_intro_020": {
+      "path": "assets/audio/voice/vo_M11_intro_020.mp3",
+      "duration": 2.16,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:27:44.208Z"
+    },
+    "vo_M11_intro_030": {
+      "path": "assets/audio/voice/vo_M11_intro_030.mp3",
+      "duration": 3.2,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:27:44.607Z"
+    },
+    "vo_M11_intro_040": {
+      "path": "assets/audio/voice/vo_M11_intro_040.mp3",
+      "duration": 3.59,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:27:45.667Z"
+    },
+    "vo_M16_intro_010": {
+      "path": "assets/audio/voice/vo_M16_intro_010.mp3",
+      "duration": 1.2,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:27:46.372Z"
+    },
+    "vo_M16_intro_020": {
+      "path": "assets/audio/voice/vo_M16_intro_020.mp3",
+      "duration": 4.32,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:27:46.699Z"
+    },
+    "vo_M16_intro_030": {
+      "path": "assets/audio/voice/vo_M16_intro_030.mp3",
+      "duration": 2.99,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:27:47.375Z"
+    },
+    "vo_M16_intro_040": {
+      "path": "assets/audio/voice/vo_M16_intro_040.mp3",
+      "duration": 4.56,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:27:48.376Z"
+    },
+    "vo_M16_intro_050": {
+      "path": "assets/audio/voice/vo_M16_intro_050.mp3",
+      "duration": 3.52,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:27:48.576Z"
+    },
+    "vo_M17_intro_010": {
+      "path": "assets/audio/voice/vo_M17_intro_010.mp3",
+      "duration": 2.96,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:27:49.947Z"
+    },
+    "vo_M17_intro_030": {
+      "path": "assets/audio/voice/vo_M17_intro_030.mp3",
+      "duration": 2.16,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:27:50.233Z"
+    },
+    "vo_M17_intro_020": {
+      "path": "assets/audio/voice/vo_M17_intro_020.mp3",
+      "duration": 4,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:27:51.193Z"
+    },
+    "vo_M18_intro_010": {
+      "path": "assets/audio/voice/vo_M18_intro_010.mp3",
+      "duration": 1.83,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:27:51.676Z"
+    },
+    "vo_M17_intro_040": {
+      "path": "assets/audio/voice/vo_M17_intro_040.mp3",
+      "duration": 3.92,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:27:51.749Z"
+    },
+    "vo_M18_intro_020": {
+      "path": "assets/audio/voice/vo_M18_intro_020.mp3",
+      "duration": 2.56,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:27:52.732Z"
+    },
+    "vo_M18_intro_040": {
+      "path": "assets/audio/voice/vo_M18_intro_040.mp3",
+      "duration": 2.64,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:27:53.364Z"
+    },
+    "vo_M18_intro_030": {
+      "path": "assets/audio/voice/vo_M18_intro_030.mp3",
+      "duration": 3.94,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:27:53.609Z"
+    },
+    "vo_M18_intro_050": {
+      "path": "assets/audio/voice/vo_M18_intro_050.mp3",
+      "duration": 2.44,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:27:54.068Z"
+    },
+    "vo_M20_intro_020": {
+      "path": "assets/audio/voice/vo_M20_intro_020.mp3",
+      "duration": 3,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:27:55.415Z"
+    },
+    "vo_M20_intro_010": {
+      "path": "assets/audio/voice/vo_M20_intro_010.mp3",
+      "duration": 4,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:27:55.605Z"
+    },
+    "vo_M20_intro_030": {
+      "path": "assets/audio/voice/vo_M20_intro_030.mp3",
+      "duration": 3.28,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:27:55.859Z"
+    },
+    "vo_M22_intro_020": {
+      "path": "assets/audio/voice/vo_M22_intro_020.mp3",
+      "duration": 2.72,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:27:57.446Z"
+    },
+    "vo_M20_intro_040": {
+      "path": "assets/audio/voice/vo_M20_intro_040.mp3",
+      "duration": 3.68,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:27:57.566Z"
+    },
+    "vo_M22_intro_010": {
+      "path": "assets/audio/voice/vo_M22_intro_010.mp3",
+      "duration": 4.4,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:27:57.760Z"
+    },
+    "vo_M22_intro_050": {
+      "path": "assets/audio/voice/vo_M22_intro_050.mp3",
+      "duration": 4.24,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:27:59.975Z"
+    },
+    "vo_M22_intro_040": {
+      "path": "assets/audio/voice/vo_M22_intro_040.mp3",
+      "duration": 3.95,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:28:00.107Z"
+    },
+    "vo_M22_intro_030": {
+      "path": "assets/audio/voice/vo_M22_intro_030.mp3",
+      "duration": 7.2,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:28:00.262Z"
+    },
+    "vo_M23_intro_020": {
+      "path": "assets/audio/voice/vo_M23_intro_020.mp3",
+      "duration": 3.6,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:28:01.800Z"
+    },
+    "vo_M23_intro_030": {
+      "path": "assets/audio/voice/vo_M23_intro_030.mp3",
+      "duration": 3.59,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:28:02.012Z"
+    },
+    "vo_M23_intro_010": {
+      "path": "assets/audio/voice/vo_M23_intro_010.mp3",
+      "duration": 1.36,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:28:02.077Z"
+    },
+    "vo_M24_intro_020": {
+      "path": "assets/audio/voice/vo_M24_intro_020.mp3",
+      "duration": 3.12,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:28:03.639Z"
+    },
+    "vo_M24_intro_010": {
+      "path": "assets/audio/voice/vo_M24_intro_010.mp3",
+      "duration": 4.16,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:28:03.853Z"
+    },
+    "vo_M24_intro_030": {
+      "path": "assets/audio/voice/vo_M24_intro_030.mp3",
+      "duration": 4.4,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:28:04.462Z"
+    },
+    "vo_M24_intro_050": {
+      "path": "assets/audio/voice/vo_M24_intro_050.mp3",
+      "duration": 3.2,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:28:05.799Z"
+    },
+    "vo_M24_intro_040": {
+      "path": "assets/audio/voice/vo_M24_intro_040.mp3",
+      "duration": 4.8,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:28:05.919Z"
+    },
+    "vo_M26_intro_010": {
+      "path": "assets/audio/voice/vo_M26_intro_010.mp3",
+      "duration": 4.54,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:28:06.467Z"
+    },
+    "vo_M26_intro_030": {
+      "path": "assets/audio/voice/vo_M26_intro_030.mp3",
+      "duration": 3.45,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:28:07.851Z"
+    },
+    "vo_M26_intro_040": {
+      "path": "assets/audio/voice/vo_M26_intro_040.mp3",
+      "duration": 2.48,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:28:07.922Z"
+    },
+    "vo_M26_intro_020": {
+      "path": "assets/audio/voice/vo_M26_intro_020.mp3",
+      "duration": 5.36,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:28:08.147Z"
+    },
+    "vo_M26_intro_050": {
+      "path": "assets/audio/voice/vo_M26_intro_050.mp3",
+      "duration": 1.83,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:28:09.150Z"
+    },
+    "vo_M27_intro_020": {
+      "path": "assets/audio/voice/vo_M27_intro_020.mp3",
+      "duration": 6.19,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:28:10.287Z"
+    },
+    "vo_M27_intro_010": {
+      "path": "assets/audio/voice/vo_M27_intro_010.mp3",
+      "duration": 4.62,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:28:10.417Z"
+    },
+    "vo_M27_intro_030": {
+      "path": "assets/audio/voice/vo_M27_intro_030.mp3",
+      "duration": 4.47,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:28:11.387Z"
+    },
+    "vo_M27_intro_040": {
+      "path": "assets/audio/voice/vo_M27_intro_040.mp3",
+      "duration": 3.28,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:28:11.774Z"
+    },
+    "vo_M27_intro_050": {
+      "path": "assets/audio/voice/vo_M27_intro_050.mp3",
+      "duration": 0.88,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:28:12.221Z"
+    },
+    "vo_M28_intro_010": {
+      "path": "assets/audio/voice/vo_M28_intro_010.mp3",
+      "duration": 3.84,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:28:13.531Z"
+    },
+    "vo_M28_intro_020": {
+      "path": "assets/audio/voice/vo_M28_intro_020.mp3",
+      "duration": 4.24,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:28:13.789Z"
+    },
+    "vo_M28_intro_030": {
+      "path": "assets/audio/voice/vo_M28_intro_030.mp3",
+      "duration": 3.84,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:28:14.254Z"
+    },
+    "vo_M28_intro_050": {
+      "path": "assets/audio/voice/vo_M28_intro_050.mp3",
+      "duration": 2.24,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:28:15.341Z"
+    },
+    "vo_M28_intro_040": {
+      "path": "assets/audio/voice/vo_M28_intro_040.mp3",
+      "duration": 3.68,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:28:15.550Z"
+    },
+    "vo_M30_intro_010": {
+      "path": "assets/audio/voice/vo_M30_intro_010.mp3",
+      "duration": 4.88,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:28:16.322Z"
+    },
+    "vo_M30_intro_020": {
+      "path": "assets/audio/voice/vo_M30_intro_020.mp3",
+      "duration": 2.56,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:28:17.000Z"
+    },
+    "vo_M30_intro_030": {
+      "path": "assets/audio/voice/vo_M30_intro_030.mp3",
+      "duration": 4.25,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:28:17.854Z"
+    },
+    "vo_M30_intro_040": {
+      "path": "assets/audio/voice/vo_M30_intro_040.mp3",
+      "duration": 3.37,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:28:18.080Z"
+    },
+    "vo_M31_intro_010": {
+      "path": "assets/audio/voice/vo_M31_intro_010.mp3",
+      "duration": 3.12,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:28:19.022Z"
+    },
+    "vo_M31_intro_020": {
+      "path": "assets/audio/voice/vo_M31_intro_020.mp3",
+      "duration": 3.68,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:28:19.551Z"
+    },
+    "vo_M31_intro_030": {
+      "path": "assets/audio/voice/vo_M31_intro_030.mp3",
+      "duration": 4.84,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:28:20.930Z"
+    },
+    "vo_M31_intro_040": {
+      "path": "assets/audio/voice/vo_M31_intro_040.mp3",
+      "duration": 4.08,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:28:21.251Z"
+    },
+    "vo_M31_intro_050": {
+      "path": "assets/audio/voice/vo_M31_intro_050.mp3",
+      "duration": 4.4,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:28:21.789Z"
+    },
+    "vo_M33_intro_010": {
+      "path": "assets/audio/voice/vo_M33_intro_010.mp3",
+      "duration": 4.61,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:28:23.313Z"
+    },
+    "vo_M33_intro_020": {
+      "path": "assets/audio/voice/vo_M33_intro_020.mp3",
+      "duration": 5.52,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:28:23.710Z"
+    },
+    "vo_M33_intro_030": {
+      "path": "assets/audio/voice/vo_M33_intro_030.mp3",
+      "duration": 3.92,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:28:24.314Z"
+    },
+    "vo_M33_intro_040": {
+      "path": "assets/audio/voice/vo_M33_intro_040.mp3",
+      "duration": 2.88,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:28:24.902Z"
+    },
+    "vo_M33_intro_050": {
+      "path": "assets/audio/voice/vo_M33_intro_050.mp3",
+      "duration": 2.56,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:28:25.241Z"
+    },
+    "vo_M35_intro_010": {
+      "path": "assets/audio/voice/vo_M35_intro_010.mp3",
+      "duration": 3.44,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:28:26.206Z"
+    },
+    "vo_M35_intro_020": {
+      "path": "assets/audio/voice/vo_M35_intro_020.mp3",
+      "duration": 3.76,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:28:26.904Z"
+    },
+    "vo_M35_intro_030": {
+      "path": "assets/audio/voice/vo_M35_intro_030.mp3",
+      "duration": 3.22,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:28:27.115Z"
+    },
+    "vo_M35_intro_040": {
+      "path": "assets/audio/voice/vo_M35_intro_040.mp3",
+      "duration": 4.69,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:28:28.413Z"
+    },
+    "vo_M38_intro_020": {
+      "path": "assets/audio/voice/vo_M38_intro_020.mp3",
+      "duration": 5.28,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:28:29.392Z"
+    },
+    "vo_M38_intro_010": {
+      "path": "assets/audio/voice/vo_M38_intro_010.mp3",
+      "duration": 6.16,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:28:29.532Z"
+    },
+    "vo_M38_intro_030": {
+      "path": "assets/audio/voice/vo_M38_intro_030.mp3",
+      "duration": 4.4,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:28:30.603Z"
+    },
+    "vo_M38_intro_040": {
+      "path": "assets/audio/voice/vo_M38_intro_040.mp3",
+      "duration": 4.33,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:28:31.515Z"
+    },
+    "vo_M40_intro_010": {
+      "path": "assets/audio/voice/vo_M40_intro_010.mp3",
+      "duration": 4.88,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:28:31.751Z"
+    },
+    "vo_M40_intro_020": {
+      "path": "assets/audio/voice/vo_M40_intro_020.mp3",
+      "duration": 4.24,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:28:32.361Z"
+    },
+    "vo_M40_intro_040": {
+      "path": "assets/audio/voice/vo_M40_intro_040.mp3",
+      "duration": 3.84,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:28:33.711Z"
+    },
+    "vo_M40_intro_030": {
+      "path": "assets/audio/voice/vo_M40_intro_030.mp3",
+      "duration": 5.68,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:28:34.277Z"
+    },
+    "vo_M40_intro_050": {
+      "path": "assets/audio/voice/vo_M40_intro_050.mp3",
+      "duration": 4.08,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:28:34.480Z"
+    },
+    "vo_M41_intro_010": {
+      "path": "assets/audio/voice/vo_M41_intro_010.mp3",
+      "duration": 3.44,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:28:35.498Z"
+    },
+    "vo_M41_intro_020": {
+      "path": "assets/audio/voice/vo_M41_intro_020.mp3",
+      "duration": 4.64,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:28:36.334Z"
+    },
+    "vo_M41_intro_040": {
+      "path": "assets/audio/voice/vo_M41_intro_040.mp3",
+      "duration": 0.96,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:28:36.651Z"
+    },
+    "vo_M41_intro_030": {
+      "path": "assets/audio/voice/vo_M41_intro_030.mp3",
+      "duration": 4.56,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:28:36.769Z"
+    },
+    "vo_M43_intro_010": {
+      "path": "assets/audio/voice/vo_M43_intro_010.mp3",
+      "duration": 3.6,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:28:38.344Z"
+    },
+    "vo_M43_intro_020": {
+      "path": "assets/audio/voice/vo_M43_intro_020.mp3",
+      "duration": 5.52,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:28:38.905Z"
+    },
+    "vo_M43_intro_030": {
+      "path": "assets/audio/voice/vo_M43_intro_030.mp3",
+      "duration": 3.59,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:28:38.982Z"
+    },
+    "vo_M43_intro_040": {
+      "path": "assets/audio/voice/vo_M43_intro_040.mp3",
+      "duration": 2.56,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:28:40.225Z"
+    },
+    "vo_M44_intro_020": {
+      "path": "assets/audio/voice/vo_M44_intro_020.mp3",
+      "duration": 2.24,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:28:40.582Z"
+    },
+    "vo_M44_intro_010": {
+      "path": "assets/audio/voice/vo_M44_intro_010.mp3",
+      "duration": 3.68,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:28:40.697Z"
+    },
+    "vo_M44_intro_030": {
+      "path": "assets/audio/voice/vo_M44_intro_030.mp3",
+      "duration": 2.4,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:28:41.831Z"
+    },
+    "vo_M46_intro_010": {
+      "path": "assets/audio/voice/vo_M46_intro_010.mp3",
+      "duration": 2.16,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:28:42.226Z"
+    },
+    "vo_M44_intro_040": {
+      "path": "assets/audio/voice/vo_M44_intro_040.mp3",
+      "duration": 4.24,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:28:42.840Z"
+    },
+    "vo_M46_intro_020": {
+      "path": "assets/audio/voice/vo_M46_intro_020.mp3",
+      "duration": 3.84,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:28:43.552Z"
+    },
+    "vo_M46_intro_030": {
+      "path": "assets/audio/voice/vo_M46_intro_030.mp3",
+      "duration": 2.85,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:28:43.943Z"
+    },
+    "vo_M46_intro_040": {
+      "path": "assets/audio/voice/vo_M46_intro_040.mp3",
+      "duration": 1.92,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:28:44.330Z"
+    },
+    "vo_M49_intro_010": {
+      "path": "assets/audio/voice/vo_M49_intro_010.mp3",
+      "duration": 4.24,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:28:45.662Z"
+    },
+    "vo_M49_intro_030": {
+      "path": "assets/audio/voice/vo_M49_intro_030.mp3",
+      "duration": 2.49,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:28:45.802Z"
+    },
+    "vo_M50_intro_010": {
+      "path": "assets/audio/voice/vo_M50_intro_010.mp3",
+      "duration": 1.36,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:28:47.007Z"
+    },
+    "vo_M49_intro_020": {
+      "path": "assets/audio/voice/vo_M49_intro_020.mp3",
+      "duration": 4.79,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:28:47.135Z"
+    },
+    "vo_M49_intro_040": {
+      "path": "assets/audio/voice/vo_M49_intro_040.mp3",
+      "duration": 4,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:28:47.551Z"
+    },
+    "vo_M50_intro_030": {
+      "path": "assets/audio/voice/vo_M50_intro_030.mp3",
+      "duration": 2.72,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:28:48.515Z"
+    },
+    "vo_M50_intro_020": {
+      "path": "assets/audio/voice/vo_M50_intro_020.mp3",
+      "duration": 4.4,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:28:48.963Z"
+    },
+    "vo_M50_intro_040": {
+      "path": "assets/audio/voice/vo_M50_intro_040.mp3",
+      "duration": 6.32,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:28:50.138Z"
+    },
+    "vo_M50_intro_050": {
+      "path": "assets/audio/voice/vo_M50_intro_050.mp3",
+      "duration": 2.78,
+      "type": "voice",
+      "ingestedAt": "2026-11-18T20:28:50.405Z"
     }
   },
   "models": {}
