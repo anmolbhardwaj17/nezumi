@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-18T16:07:56.363Z",
+  "updated": "2026-11-18T16:22:01.913Z",
   "phases": [
     {
       "id": "P0",
@@ -23336,7 +23336,7 @@
       "agent": "content-writer",
       "priority": 1,
       "kind": "content",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "DIRECTION from Anmol 2026-11-18 (overrides the review stop): NO approval step, write all 30 intros in one go. Tone: nice and mysterious, in the game's own style (STYLE_BIBLE, night city noir). Tell the story only through the characters' own dialogue, no narrator: who needs what and why (we have to take this to that person, because...), the history or stakes behind it. Every intro must SHOW who the mission is about: if a package goes to someone, cut to that person's face and them doing their thing; if a police officer, guard, cat, rival or boss is the danger, show them on their beat. Write shot notes per line (who is on screen, what they are doing, where) so P7-354 can stage it.",
@@ -23346,7 +23346,10 @@
       ],
       "created": "2026-11-17T20:28:58.568Z",
       "order": 20,
-      "started": "2026-11-18T16:06:45.017Z"
+      "started": "2026-11-18T16:06:45.017Z",
+      "done": "2026-11-18T16:22:01.893Z",
+      "summary": "30 mission intro scenes (src/data/cutscenes/<Mxx>_intro.json) told through the characters, with shot notes for cut-aways to the mission's subject and establishing shots of the places mentioned; each follows the previous outro, chapter end or card without repeating it; curious, warm tone. 133 lines (6,086 characters) registered in voice.json for voicing, no audio made. Review sheet docs/MISSION_INTROS.md with the full story chain. Self-checked: all 30 files parse, cutscene check and full test suite pass (5794 tests), no em dashes, all speakers in the cast, anchors confirmed.",
+      "commit": "ad7ec505"
     },
     {
       "id": "P7-354",
