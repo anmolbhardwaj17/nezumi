@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-18T16:06:16.199Z",
+  "updated": "2026-11-18T16:06:45.018Z",
   "phases": [
     {
       "id": "P0",
@@ -23336,14 +23336,15 @@
       "agent": "content-writer",
       "priority": 1,
       "kind": "content",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "DIRECTION from Anmol 2026-11-18 (overrides the review stop): NO approval step, write all 30 intros in one go. Tone: nice and mysterious, in the game's own style (STYLE_BIBLE, night city noir). Tell the story only through the characters' own dialogue, no narrator: who needs what and why (we have to take this to that person, because...), the history or stakes behind it. Every intro must SHOW who the mission is about: if a package goes to someone, cut to that person's face and them doing their thing; if a police officer, guard, cat, rival or boss is the danger, show them on their beat. Write shot notes per line (who is on screen, what they are doing, where) so P7-354 can stage it.",
         "Anmol 2026-11-18: also show the ENVIRONMENT where the script mentions it: where you have to go (the target building, the route, the rooftop, the drain mouth, the shrine), as establishing shots in the shot notes, not only people."
       ],
       "created": "2026-11-17T20:28:58.568Z",
-      "order": 20
+      "order": 20,
+      "started": "2026-11-18T16:06:45.017Z"
     },
     {
       "id": "P7-354",

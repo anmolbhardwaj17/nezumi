@@ -2989,3 +2989,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-11-18 19:12 mentor message mmwm67tuw handled: Committed the lag work as 53669893 and marked P7-346 and P7-356 PARTIAL. Quick runs now as a safety check.
 - 2026-11-18 21:35 mentor message mmwmbc34t handled: Got it. No approval step. Mysterious, in-style intros told only through the characters' own lines, and each one shows who the mission is about (the recipient, the officer, the guard). Written on both tickets.
 - 2026-11-18 21:36 mentor message mmwmbcune handled: Added: intros also show the places the lines mention, like the destination, the route and landmarks, as establishing shots.
+- 2026-11-18 21:36 [P7-353] start (attempt 1): Mission intro scenes: write a short 'why' opening for every core mission (Opus)
