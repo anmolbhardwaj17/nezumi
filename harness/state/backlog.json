@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-18T16:07:30.244Z",
+  "updated": "2026-11-18T16:07:56.363Z",
   "phases": [
     {
       "id": "P0",
@@ -23341,7 +23341,8 @@
       "notes": [
         "DIRECTION from Anmol 2026-11-18 (overrides the review stop): NO approval step, write all 30 intros in one go. Tone: nice and mysterious, in the game's own style (STYLE_BIBLE, night city noir). Tell the story only through the characters' own dialogue, no narrator: who needs what and why (we have to take this to that person, because...), the history or stakes behind it. Every intro must SHOW who the mission is about: if a package goes to someone, cut to that person's face and them doing their thing; if a police officer, guard, cat, rival or boss is the danger, show them on their beat. Write shot notes per line (who is on screen, what they are doing, where) so P7-354 can stage it.",
         "Anmol 2026-11-18: also show the ENVIRONMENT where the script mentions it: where you have to go (the target building, the route, the rooftop, the drain mouth, the shrine), as establishing shots in the shot notes, not only people.",
-        "Anmol 2026-11-18: each intro must flow from what plays right before it (the previous mission's outro, a chapter end scene, the chapter card or results, or the hub), pick up in time, place, mood and cast, never repeat the outro, and open the new chapter after a chapter card. Each intro gets a 'follows' field; MISSION_INTROS.md shows the whole chain."
+        "Anmol 2026-11-18: each intro must flow from what plays right before it (the previous mission's outro, a chapter end scene, the chapter card or results, or the hub), pick up in time, place, mood and cast, never repeat the outro, and open the new chapter after a chapter card. Each intro gets a 'follows' field; MISSION_INTROS.md shows the whole chain.",
+        "Tone agreed 2026-11-18: mysterious means curious and atmospheric, not grim: start mid-moment, hold one piece back, show before explaining, small payoff hints, partial reveals, quiet beats; keep NEZUMI's warmth and humour (at least one light or warm beat per intro)."
       ],
       "created": "2026-11-17T20:28:58.568Z",
       "order": 20,
