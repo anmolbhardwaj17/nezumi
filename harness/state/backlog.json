@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-17T23:40:31.763Z",
+  "updated": "2026-11-18T00:36:08.540Z",
   "phases": [
     {
       "id": "P0",
@@ -23173,7 +23173,8 @@
       "attempts": 1,
       "notes": [
         "PAUSED 2026-11-17 by Anmol to save Claude usage for the voice work. The builder's unfinished, unverified work (hitchtrace.mjs, hitch_trace.js, programChurn.ts, skinnedVertex.ts, and edits to locomotion, volumes, drawnOccluders, regionRuntime, ratBox, browser.mjs, verify.mjs) is in git stash commit d77392e5710db24701e77aace5a70057a7ff6862, message 'P7-346 paused partial work'. Resume with git stash apply d77392e5710db24701e77aace5a70057a7ff6862, then continue from its traces.",
-        "Anmol 2026-11-18: P7-352, P7-353 and P7-354 go before resuming this one."
+        "Anmol 2026-11-18: P7-352, P7-353 and P7-354 go before resuming this one.",
+        "Anmol 2026-11-18: find the fix within the 2 attempts per cause; if not found or not solved, stop, leave the work in the working tree (uncommitted), record what was found and done on this ticket, and pause it. Push P7-352 and P7-355 independently."
       ],
       "created": "2026-11-17T15:25:59.439Z",
       "started": "2026-11-17T17:00:40.695Z"
@@ -23309,12 +23310,16 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-17T20:10:25.501Z",
       "order": 10,
-      "started": "2026-11-17T23:40:31.712Z"
+      "started": "2026-11-17T23:40:31.712Z",
+      "done": "2026-11-18T00:36:08.444Z",
+      "summary": "Sound leaves with the page: on hide, pagehide or touch blur the master fades to 0, the context suspends, the voice line is held and the pause menu opens; on show the context resumes (iOS interrupted resume waits for the next tap), sound fades back and the line continues after Resume. New awayState and awayWatch with unit tests and two scenarios. Not tested on a real iOS device.",
+      "verified": "PASS: verifier on snapshot 67bb4b33 (2026-11-18): audio_away and audio_away_phone ok (hidden: master 0 and suspended after 0.23 s, voice held; shown: back after 0.16 s, voice resumed not restarted; touch blur and focus ok; desktop blur no-op); quick ok; M01 and M46 ok",
+      "commit": "3a0d772b"
     },
     {
       "id": "P7-353",
@@ -23366,12 +23371,16 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-11-17T20:30:09.386Z",
       "order": 20,
-      "started": "2026-11-17T23:40:31.763Z"
+      "started": "2026-11-17T23:40:31.763Z",
+      "done": "2026-11-18T00:36:08.520Z",
+      "summary": "Rain layers play at 0.6 gain, stacked rain capped at a power sum of 0.7, and all rain ducks 9 dB while a voice plays; thunder and wind untouched. Worst case rain is 4.9 dB under a voice without a line and 13.9 dB under while one plays (shotengai heavy rain was louder than voices before).",
+      "verified": "PASS: verifier on snapshot 67bb4b33 (2026-11-18): rainMix tests cover every region and weather (cap, 9 dB duck, storm at least as loud as rain); audio_mix and audio_regions ok; M01 and M46 ok with voice failed 0",
+      "commit": "3a0d772b"
     }
   ]
 }
