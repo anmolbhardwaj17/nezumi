@@ -36,11 +36,11 @@
       "design_model": "eleven_ttv_v3",
       "sample_text": "The rain will not wait. Neither will I. Look around, then move. The fridge. Hide under it. Now. Then I will carry it as you did. Slowly, and with stubbornness.",
       "toon": {
-        "level": "light",
-        "semitones": 3,
-        "tempo": 1.15
+        "level": "custom",
+        "semitones": 1.5,
+        "tempo": 1.0905
       },
-      "note": "Anmol 2026-11-17: redesigned more feminine, preview 3 light toon",
+      "note": "Anmol 2026-11-17: redesigned more feminine, preview 3 light toon; Anmol 2026-11-18: version C, clean pitch +1.5 semitones with speed following (no atempo smear, fixes the echo)",
       "at": "2026-11-17T16:31:12.503Z"
     },
     "miso": {
